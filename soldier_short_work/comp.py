@@ -103,7 +103,11 @@ def ss_(a, b, x):
     t = min(1.0, max(0.0, (x - a) / (b - a))); return t * t * (3 - 2 * t)
 
 
+SRC_OFFSET = {'13': 66}        # dawn: skip the awkward paper-reading start; begin after he lowers the order (orig. 31.5 s)
+
+
 def frame_from(nm, g):
+    g = g + SRC_OFFSET.get(nm, 0)
     fn = os.path.join(ROOT, nm, f'g{g:04d}.jpg')
     im = Image.open(fn).convert('RGB')
     z, cx, cy = crop_for(nm, g)

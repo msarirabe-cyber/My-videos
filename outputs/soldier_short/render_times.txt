@@ -17,3 +17,4 @@ ALLDONE
 TOTAL shot rendering: 27394s (7h 37m) for 1113 rendered frames (avg 24.6 s/frame); plus 162s composite/upscale/encode => about 7h 39m
 (shot 9 = the continuous take that replaced shots 9-11)
 re-composite with bookshop/dawn zoom crops: 156s
+re-cut: dawn scene starts after the order is lowered (skips 2.2 s); final length 33.5 s
