@@ -86,9 +86,32 @@ def shot_at(g):
     return cur[0]
 
 
+def crop_for(nm, g):
+    """(zoom, centre x, centre y) in normalised frame coords; zoom 1 = full frame."""
+    if nm == '12':                                   # bookshop: push in on his head/shoulders so the hand moving back stays out of frame
+        k = ss_(814, 828, g)
+        z = 1 + 1.3 * k + 0.2 * ss_(828, 882, g)
+        cx = 0.45 - 0.15 * min(1, max(0, (g - 815) / 55)); cy = 0.39
+        return z, 0.5 + (cx - 0.5) * k, 0.5 + (cy - 0.5) * k
+    if nm == '13':                                   # dawn: crop just above the feet
+        k = min(1, max(0, (g - 880) / 191))
+        return 1.3, 0.47 + 0.05 * ss_(930, 1000, g) + 0.09 * ss_(1000, 1060, g), 0.385
+    return 1.0, 0.5, 0.5
+
+
+def ss_(a, b, x):
+    t = min(1.0, max(0.0, (x - a) / (b - a))); return t * t * (3 - 2 * t)
+
+
 def frame_from(nm, g):
     fn = os.path.join(ROOT, nm, f'g{g:04d}.jpg')
-    return np.asarray(Image.open(fn).convert('RGB').resize((W, H), Image.LANCZOS), np.float32)
+    im = Image.open(fn).convert('RGB')
+    z, cx, cy = crop_for(nm, g)
+    if z > 1.001:
+        w, h = im.size; cw, ch = w / z, h / z
+        x0 = min(max(0, cx * w - cw / 2), w - cw); y0 = min(max(0, cy * h - ch / 2), h - ch)
+        im = im.crop((int(x0), int(y0), int(x0 + cw), int(y0 + ch)))
+    return np.asarray(im.resize((W, H), Image.LANCZOS), np.float32)
 
 
 def whip(a, amount, direction=1):
