@@ -1,2 +1,3 @@
 Soldier Short render log (720x1280, Cycles CPU 4 cores, 12 samples + denoise, no motion blur)
 shot 1   frames    1-  75    75 frames     955s  (12.7 s/frame)
+shot 2   frames   70- 150    81 frames    2434s  (30.0 s/frame)
