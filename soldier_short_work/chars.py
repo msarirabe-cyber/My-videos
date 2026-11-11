@@ -56,8 +56,13 @@ class Poser:
     def rest_world(self, b): return self.arm.matrix_world @ self.head[b]
 
     def apply(self, pose, frame=None):
-        dirs = {k: self.Rarm.inverted() @ Vector(v) for k, v in pose.get('dirs', {}).items()}
-        rots = pose.get('rots', {}); local = pose.get('local', {})
+        yaw = pose.get('yaw', 0.0); Ry_ = Rz(yaw)
+        dirs = {k: self.Rarm.inverted() @ (Ry_ @ Vector(v)) for k, v in pose.get('dirs', {}).items()}
+        dirs.update({k: self.Rarm.inverted() @ Vector(v) for k, v in pose.get('wdirs', {}).items()})
+        rots = dict(pose.get('rots', {})); local = pose.get('local', {})
+        if yaw: rots[self.root] = Ry_ @ rots.get(self.root, Matrix.Identity(3))
+        ups = {k: Ry_ @ Vector(v) for k, v in pose.get('up', {}).items()}
+        ups.update({k: Vector(v) for k, v in pose.get('wup', {}).items()})
         Rw = {}
         bones = self.arm.data.bones
         for n in self.order:
@@ -71,10 +76,10 @@ class Poser:
             else:
                 R = rots.get(n, Matrix.Identity(3))
                 W = Rp @ (self.Rarm.inverted() @ R @ self.Rarm)
-            if n in pose.get('up', {}):
+            if n in ups:
                 d = (W @ self.d0[n]).normalized()
                 zc = W @ (B @ Vector((0, 0, 1)))
-                zt = self.Rarm.inverted() @ Vector(pose['up'][n])
+                zt = self.Rarm.inverted() @ ups[n]
                 zc = (zc - d * zc.dot(d)).normalized(); zt = (zt - d * zt.dot(d)).normalized()
                 ang = math.atan2(d.dot(zc.cross(zt)), zc.dot(zt))
                 W = Matrix.Rotation(ang, 3, d) @ W
@@ -104,10 +109,19 @@ def two_bone(S, W, l1, l2, pole):
 def reach(P, pose, side, wrist_target, pole, hand_dir, names=None):
     """Solve shoulder->wrist with IK given the rest of `pose` (applies pose once to find the shoulder)."""
     names = names or (f'upper_arm.{side}', f'forearm.{side}', f'hand.{side}')
+    clav = f'clavicle.{side}'
+    if clav in P.d0 and names[0] == f'upper_arm.{side}':     # let the collarbone take ~25% of the reach
+        pose.setdefault('wdirs', {}).pop(clav, None)
+        P.apply(pose)
+        C = P.bone_world_head(clav); Sh = P.bone_world_head(names[0])
+        rest = (Sh - C).normalized(); want = (Vector(wrist_target) - Sh).normalized()
+        pose['wdirs'][clav] = (rest * 0.78 + want * 0.22).normalized()
     P.apply(pose)
     S = P.bone_world_head(names[0])
     ua, fa = two_bone(S, Vector(wrist_target), P.world_len(names[0]), P.world_len(names[1]), Vector(pole))
-    pose['dirs'][names[0]] = ua; pose['dirs'][names[1]] = fa; pose['dirs'][names[2]] = nz(hand_dir)
+    wd = pose.setdefault('wdirs', {})
+    wd[names[0]] = ua; wd[names[1]] = fa; wd[names[2]] = nz(hand_dir)
+    for n in names: pose['dirs'].pop(n, None)
     return pose
 
 
@@ -178,6 +192,9 @@ def load_marine(variant='young', name='A'):
             if m: o.data.materials[i] = m.copy()
     fix_jacket_weights(meshes)
     transfer_weights_from_body(meshes, ('Trousers',))
+    for o in meshes:                                   # volume-preserving skinning: no collapsed shoulders on big arm rotations
+        for md in o.modifiers:
+            if md.type == 'ARMATURE': md.use_deform_preserve_volume = True
     if variant == 'old': age_marine(meshes)
     return arm, meshes, col
 
