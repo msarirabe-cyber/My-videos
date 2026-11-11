@@ -13,3 +13,6 @@ shot 12  frames  787- 882    96 frames     942s  (9.8 s/frame)
 shot 13  frames  877-1071   195 frames    6343s  (32.5 s/frame)
 composite + upscale to 1080x1920 + encode: 162s
 this run total: 14234s
+ALLDONE
+TOTAL shot rendering: 27394s (7h 37m) for 1113 rendered frames (avg 24.6 s/frame); plus 162s composite/upscale/encode => about 7h 39m
+(shot 9 = the continuous take that replaced shots 9-11)
