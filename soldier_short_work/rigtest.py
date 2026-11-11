@@ -35,6 +35,7 @@ for f in range(NF):
             pose['dirs'][k] = (pose['dirs'][k] * (1 - s) + tmp['dirs'][k] * s).normalized()
         pose['local'].update({k: tuple(v * (1 - s) for v in val) for k, val in finger_curl('R', curl, 0.25).items()})
         pose['local'].update({f'thumb{j}.R': (0, 0, -0.15 * s) for j in (1, 2, 3)})
+        if s > 0.5: pose['up'] = {'hand.R': nz((-0.45, -0.55, 0.7))}       # back of the hand faces out/away from him
     P.apply(pose, frame=f + 1)
 
 sc.frame_start, sc.frame_end = 1, NF; sc.render.fps = FPS

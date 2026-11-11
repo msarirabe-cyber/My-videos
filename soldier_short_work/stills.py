@@ -60,6 +60,11 @@ elif CH == 'E':
     brow = head + Vector((-0.08, -0.10, 0.15))
     hd = nz((0.8, -0.15, 0.55))
     reach(P, pose, 'R', brow - hd * P.world_len('hand.R'), Vector((-1, -0.35, -0.6)), hd)
+    upv = [float(x) for x in os.environ.get('E_UP', '-1,0,0').split(',')]
+    hdv = [float(x) for x in os.environ.get('E_HD', '0.8,-0.15,0.55').split(',')]
+    hd = nz(hdv)
+    reach(P, pose, 'R', brow - hd * P.world_len('hand.R'), Vector((-1, -0.35, -0.6)), hd)
+    pose['up'] = {'hand.R': nz(upv)}
     P.apply(pose)
 
 # ---------- studio

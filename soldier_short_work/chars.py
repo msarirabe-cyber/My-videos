@@ -71,6 +71,13 @@ class Poser:
             else:
                 R = rots.get(n, Matrix.Identity(3))
                 W = Rp @ (self.Rarm.inverted() @ R @ self.Rarm)
+            if n in pose.get('up', {}):
+                d = (W @ self.d0[n]).normalized()
+                zc = W @ (B @ Vector((0, 0, 1)))
+                zt = self.Rarm.inverted() @ Vector(pose['up'][n])
+                zc = (zc - d * zc.dot(d)).normalized(); zt = (zt - d * zt.dot(d)).normalized()
+                ang = math.atan2(d.dot(zc.cross(zt)), zc.dot(zt))
+                W = Matrix.Rotation(ang, 3, d) @ W
             Rw[n] = W
             q = (B.inverted() @ (Rp.inverted() @ W) @ B).to_quaternion()
             pb = self.arm.pose.bones[n]; pb.rotation_quaternion = q
@@ -170,25 +177,48 @@ def load_marine(variant='young', name='A'):
         for i, m in enumerate(o.data.materials):
             if m: o.data.materials[i] = m.copy()
     fix_jacket_weights(meshes)
+    transfer_weights_from_body(meshes, ('Trousers',))
     if variant == 'old': age_marine(meshes)
     return arm, meshes, col
 
 
 def fix_jacket_weights(meshes):
-    """Sleeveless jacket: move any forearm/hand/finger influence to the upper arm / chest (stops flecks flying off)."""
+    """Sleeveless jacket: it should follow the torso only. Move all arm/hand influence to the chest/clavicles."""
+    keep = {'hips', 'spine', 'chest', 'neck', 'clavicle.L', 'clavicle.R'}
     for o in meshes:
         if not o.name.startswith('Jacket'): continue
         names = {g.index: g.name for g in o.vertex_groups}
-        bad = {i for i, n in names.items() if n.split('.')[0] in ('forearm', 'hand') or n[:-3] in FINGERS or n.startswith('thumb')}
         for v in o.data.vertices:
-            moved = 0.0
-            for g in list(v.groups):
-                if g.group in bad: moved += g.weight; o.vertex_groups[g.group].remove([v.index])
-            if moved > 0:
-                side = 'L' if v.co.x > 0 else 'R'
-                tgt = o.vertex_groups.get(f'upper_arm.{side}') or o.vertex_groups.get('chest')
-                cur = next((g.weight for g in v.groups if g.group == tgt.index), 0.0)
-                tgt.add([v.index], cur + moved, 'REPLACE')
+            ws = {names[g.group]: g.weight for g in v.groups}
+            moved = sum(w for n, w in ws.items() if n not in keep)
+            if moved <= 0: continue
+            for n in ws:
+                if n not in keep: o.vertex_groups[n].remove([v.index])
+            side = 'L' if v.co.x > 0 else 'R'
+            for n, share in (('chest', 0.75), (f'clavicle.{side}', 0.25)):
+                g = o.vertex_groups[n]; g.add([v.index], ws.get(n, 0.0) + moved * share, 'REPLACE')
+
+
+def transfer_weights_from_body(meshes, prefixes):
+    """Clothes follow the skin: copy weights from the 6 nearest body vertices (inverse-distance averaged)."""
+    from mathutils import kdtree
+    body = [o for o in meshes if o.name.startswith('Vietnam_T_pose')][0]
+    kd = kdtree.KDTree(len(body.data.vertices))
+    for v in body.data.vertices: kd.insert(v.co, v.index)
+    kd.balance()
+    bw = [{body.vertex_groups[g.group].name: g.weight for g in v.groups if g.weight > 0} for v in body.data.vertices]
+    for o in meshes:
+        if not o.name.startswith(prefixes): continue
+        for vg in list(o.vertex_groups): vg.remove([v.index for v in o.data.vertices])
+        for v in o.data.vertices:
+            acc = {}; tot = 0.0
+            for co, i, d in kd.find_n(v.co, 6):
+                w = 1.0 / (d + 1e-3) ** 2; tot += w
+                for n, x in bw[i].items(): acc[n] = acc.get(n, 0.0) + x * w
+            for n, x in acc.items():
+                x /= tot
+                if x < 0.01: continue
+                g = o.vertex_groups.get(n) or o.vertex_groups.new(name=n); g.add([v.index], x, 'REPLACE')
 
 
 def _insert_color_fx(m, fn):
