@@ -488,3 +488,95 @@ def shot13():
 
 SHOTS_B = {'4': shot4, '5': shot5, '6': shot6, '7': shot7, '8a': lambda: shot8('young'), '8b': lambda: shot8('old'),
            '9': shot9, '10': shot10, '11': shot11, '12': shot12, '13': shot13}
+
+
+# ======================================================================= 9-11 as ONE continuous take (19.3 - 26.3 s)
+def spline_cam(keys, t):
+    """keys: [(time, pos, target)] -> smooth Catmull-Rom interpolation"""
+    ts = [k[0] for k in keys]
+    i = max(0, min(len(keys) - 2, sum(1 for x in ts if x <= t) - 1))
+    t0, t1 = ts[i], ts[i + 1]; u = min(1, max(0, (t - t0) / (t1 - t0)))
+    def cr(idx):
+        p0 = Vector(keys[max(0, i - 1)][idx]); p1 = Vector(keys[i][idx]); p2 = Vector(keys[i + 1][idx]); p3 = Vector(keys[min(len(keys) - 1, i + 2)][idx])
+        return 0.5 * ((2 * p1) + (-p0 + p2) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (-p0 + 3 * p1 - 3 * p2 + p3) * u ** 3)
+    return cr(1), cr(2)
+
+
+def shot9_long():
+    cam_fill(8)
+    clearing()
+    B, PB, legsB = marine('old', 'B', 0); rifleB = build_rifle('RifleB')
+    Darm, Dm = import_usd_char(os.path.join(ASSETS, 'Man_Player.usdz'), 1.78, 'Rig_D'); PD = Poser(Darm, 'hips')
+    PD.apply(stand_pose()); bpy.context.view_layer.update()
+    ch = PD.bone_world_head('chest')
+    pack = build_backpack(); attach_to_bone(pack, Darm, 'chest', Matrix.Translation((0, ch.y + 0.16, ch.z + 0.08)))
+    yawD = math.pi
+    rnd = random.Random(9); leaves = []
+    for i in range(5):
+        side = -1 if i % 2 == 0 else 1
+        o = instance('jt6', Vector((side * 0.35, -3.6, 0.0)), rnd.uniform(0, 6), 0.75, name=f'Leaf{i}'); leaves.append((o, side))
+    BH = Vector((0, 0, 1.62))
+    keys = [(19.25, (0.33, -5.05, 1.78), (0.0, 0.0, 1.45)),
+            (21.3, (0.42, -4.55, 1.7), (0.0, 0.0, 1.5)),
+            (22.6, (0.95, -4.95, 1.75), (0.0, 0.0, 1.55)),
+            (23.6, (1.35, -4.25, 1.6), (0.0, 0.0, 1.55)),
+            (24.6, (1.4, -2.2, 1.1), (0.0, 0.0, 1.65)),
+            (25.4, (0.85, -1.3, 0.85), (0.0, 0.0, 2.1)),
+            (26.45, (0.6, -1.15, 0.8), (0.0, 0.1, 2.55))]
+    for g in range(FIRST, LAST + 1):
+        t = T(g); lt = t - 19.3
+        # ---- D: push the leaves (0-1.1), then raise both hands (2.4-2.9) and hold
+        push = ss(0.2, 1.1, lt); hands = ss(2.4, 2.9, lt)
+        dy = -4.6 + 0.5 * ss(0, 2.0, lt)
+        pd = stand_pose(); pd['yaw'] = yawD; pd['loc'] = Vector((0, dy, 0))
+        PD.apply(pd)
+        for sd, sx in (('L', 1), ('R', -1)):
+            sh = PD.bone_world_head(f'upper_arm.{sd}')
+            tgt = sh + rot_off((sx * (0.15 + 0.45 * push), -0.45 + 0.1 * push, -0.05 - 0.15 * push), yawD)
+            reach(PD, pd, sd, tgt, rot_off((sx, 0.3, -1), yawD), rot_off(nz((sx * push, -1, 0.2)), yawD))
+            if hands > 0:
+                for k, v in ((f'upper_arm.{sd}', rot_off(nz((sx * 0.75, -0.05, 0.25)), yawD)), (f'forearm.{sd}', rot_off(nz((sx * 0.08, -0.15, 1)), yawD)),
+                             (f'hand.{sd}', rot_off(nz((sx * 0.05, -0.1, 1)), yawD))):
+                    pd['wdirs'][k] = (pd['wdirs'][k] * (1 - hands) + v * hands).normalized()
+        PD.apply(pd, frame=g)
+        for o, side in leaves:
+            o.rotation_euler = (0, side * 0.9 * push, o.rotation_euler.z); o.keyframe_insert('rotation_euler', frame=g)
+        # ---- B: raise rifle (0.9-1.9), shake head (3.2-4.6), lower it a little and look up (5.0-5.6)
+        rk = 0.55 * ss(0.9, 1.9, lt) * (1 - 0.6 * ss(4.9, 5.4, lt))
+        pb = stand_pose()
+        aim_pose(PB, pb, rifleB, g, rk, 0.0)
+        shake = math.sin((lt - 3.2) * 2 * math.pi * 1.8) * math.radians(22) * ss(3.2, 3.5, lt) * (1 - ss(4.3, 4.6, lt))
+        up = ss(5.0, 5.6, lt)
+        pb['rots']['head'] = Rz(shake) @ Rx(math.radians(-4) * (1 - up) - 0.42 * up); pb['rots']['neck'] = Rz(shake * 0.4) @ Rx(-0.32 * up)
+        PB.apply(pb, frame=g)
+        # ---- one camera, always moving (handheld wobble while the rifle is on him)
+        pos, tgt = spline_cam(keys, t)
+        hh = ss(22.2, 22.6, t) * (1 - ss(24.2, 24.6, t))
+        jit = Vector((rnd.gauss(0, 0.005), rnd.gauss(0, 0.003), rnd.gauss(0, 0.005))) * hh
+        cam.data.lens = 32 + 10 * ss(24.6, 26.3, t); cam.data.keyframe_insert('lens', frame=g)
+        key_cam(cam, g, pos + jit, tgt, roll=rnd.gauss(0, 0.006) * hh)
+
+
+SHOTS_B['9'] = shot9_long
+
+
+# sweeping versions of 12 and 13: add an arc to the existing moves
+_old12, _old13 = shot12, shot13
+def shot12_sweep():
+    _old12()
+    for g in range(FIRST, LAST + 1):
+        k = (T(g) - 26.3) / 3.0
+        a = math.radians(-18 + 36 * k)
+        pos = Vector((-0.6 + 1.7 * k, -2.35 + 0.35 * math.sin(math.pi * k), 1.45 + 0.25 * k))
+        key_cam(cam, g, pos, Vector((0.35 + 0.2 * k, 0.9, 1.5)), roll=0.03 * math.sin(math.pi * k))
+SHOTS_B['12'] = shot12_sweep
+
+
+def shot13_sweep():
+    _old13()
+    for g in range(FIRST, LAST + 1):
+        k = (T(g) - 29.2) / 6.5; k2 = k * k * (3 - 2 * k) * 0.7 + k * 0.3
+        a = math.radians(-35 + 55 * k2); d = 6.6 - 2.4 * k2
+        pos = Vector((math.sin(a) * d, -math.cos(a) * d, 1.9 - 0.45 * k2))
+        key_cam(cam, g, pos, Vector((0, 0, 1.15 + 0.05 * k2)))
+SHOTS_B['13'] = shot13_sweep

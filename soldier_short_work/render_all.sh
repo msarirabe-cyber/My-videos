@@ -13,7 +13,7 @@ Claude-Session: https://claude.ai/code/session_01VrAXegqeWkwW6fWrNmqJWz" >/dev/n
 cp $S/work/{chars.py,env.py,shots.py,shots_b.py,comp.py,audio.py,render_all.sh,newspaper.png,leaflet.png,order.png,bubble_officer.png,dave_cardigan.jpg,dave_suit.jpg} $R/soldier_short_work/ 2>/dev/null
 [ -f $LOG ] || echo "Soldier Short render log (720x1280, Cycles CPU 4 cores, ${SAMPLES} samples + denoise, no motion blur)" > $LOG
 T0=$(date +%s)
-for spec in "1 1 75" "2 70 150" "3 145 228" "4 223 324" "5 319 411" "6 412 474" "7 475 519" "8a 520 555" "8b 550 579" "9 580 669" "10 670 729" "11 730 792" "12 787 882" "13 877 1071"; do
+for spec in "1 1 75" "2 70 150" "3 145 228" "4 223 324" "5 319 411" "6 412 474" "7 475 519" "8a 520 555" "8b 550 579" "9 580 792" "12 787 882" "13 877 1071"; do
   set -- $spec; N=$1; F=$2; L=$3
   if [ -f $OUTD/shots/shot$N.mp4 ]; then continue; fi
   s0=$(date +%s)

@@ -73,7 +73,7 @@ def draw_caption(img, t):
 
 import random
 SH = [('1', 1), ('2', 73), ('3', 148), ('4', 226), ('5', 322), ('6', 412), ('7', 475), ('8a', 520), ('8b', 553), ('9', 580),
-      ('10', 670), ('11', 730), ('12', 790), ('13', 880)]
+      ('12', 790), ('13', 880)]
 CUTS = {73: 'whip', 148: 'whip', 226: 'whip', 322: 'whip', 790: 'whip', 880: 'whip', 553: 'dissolve'}
 ROOT = shots[0][0] if shots else '.'                       # dir that holds one sub-dir per shot: ROOT/<shot>/gNNNN.jpg
 BUB = Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'bubble_officer.png')).convert('RGBA').crop((130, 110, 670, 650))
