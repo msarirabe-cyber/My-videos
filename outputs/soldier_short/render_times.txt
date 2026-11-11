@@ -1,0 +1,1 @@
+Soldier Short render log (720x1280, Cycles CPU 4 cores, 12 samples + denoise, no motion blur)

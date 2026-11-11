@@ -189,7 +189,19 @@ def splash(loc, frame, count=900, speed=3.2, name='Splash'):
 
 def render_settings(res=(540, 960), samples=16, exposure=0.0):
     sc = bpy.context.scene
-    sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = samples; sc.cycles.use_denoising = True
+    eng = os.environ.get('ENGINE', 'CYCLES')
+    sc.render.use_motion_blur = False
+    sc.render.use_persistent_data = True                      # keep BVH/textures between frames
+    if eng == 'EEVEE':
+        sc.render.engine = 'BLENDER_EEVEE'; sc.eevee.taa_render_samples = max(8, samples)
+        try: sc.eevee.use_shadows = True; sc.eevee.use_raytracing = False
+        except Exception: pass
+    else:
+        sc.render.engine = 'CYCLES'
+    sc.cycles.device = 'CPU'; sc.cycles.samples = samples; sc.cycles.use_denoising = True
+    sc.cycles.use_adaptive_sampling = True; sc.cycles.adaptive_threshold = 0.05
+    try: sc.cycles.denoiser = 'OPENIMAGEDENOISE'; sc.cycles.denoising_prefilter = 'FAST'
+    except Exception: pass
     sc.cycles.max_bounces = 6; sc.cycles.diffuse_bounces = 2; sc.cycles.glossy_bounces = 2; sc.cycles.transmission_bounces = 4
     sc.cycles.transparent_max_bounces = 12; sc.cycles.volume_bounces = 0
     sc.render.resolution_x, sc.render.resolution_y = res

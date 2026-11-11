@@ -71,53 +71,103 @@ def draw_caption(img, t):
     return img
 
 
-def load(g):
-    for d, f, l in shots:
-        if f <= g <= l and os.path.exists(os.path.join(d, f'g{g:04d}.jpg')):
-            return d
-    return None
+import random
+SH = [('1', 1), ('2', 73), ('3', 148), ('4', 226), ('5', 322), ('6', 412), ('7', 475), ('8a', 520), ('8b', 553), ('9', 580),
+      ('10', 670), ('11', 730), ('12', 790), ('13', 880)]
+CUTS = {73: 'whip', 148: 'whip', 226: 'whip', 322: 'whip', 790: 'whip', 880: 'whip', 553: 'dissolve'}
+ROOT = shots[0][0] if shots else '.'                       # dir that holds one sub-dir per shot: ROOT/<shot>/gNNNN.jpg
+BUB = Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'bubble_officer.png')).convert('RGBA').crop((130, 110, 670, 650))
 
 
-def frame_from(d, g):
-    return np.asarray(Image.open(os.path.join(d, f'g{g:04d}.jpg')).convert('RGB').resize((W, H)), np.float32)
+def shot_at(g):
+    cur = SH[0]
+    for nm, st in SH:
+        if g >= st: cur = (nm, st)
+    return cur[0]
+
+
+def frame_from(nm, g):
+    fn = os.path.join(ROOT, nm, f'g{g:04d}.jpg')
+    return np.asarray(Image.open(fn).convert('RGB').resize((W, H), Image.LANCZOS), np.float32)
 
 
 def whip(a, amount, direction=1):
     if amount < 1: return a
     n = 9; acc = np.zeros_like(a)
-    for k in range(n):
-        acc += np.roll(a, int(direction * amount * (k / (n - 1) - 0.5)), axis=1)
+    for k in range(n): acc += np.roll(a, int(direction * amount * (k / (n - 1) - 0.5)), axis=1)
     return acc / n
 
 
-def shot_for(g):
-    """shot index whose primary range contains g (cut frames start a new shot)"""
-    cs = sorted(cuts)
-    idx = sum(1 for c in cs if g >= c)
-    return idx
+def rain(img, g):
+    r = random.Random(g); d = ImageDraw.Draw(img, 'RGBA')
+    for _ in range(260):
+        x = r.uniform(-50, W); y = r.uniform(-100, H); L = r.uniform(0.04, 0.09) * H
+        d.line((x, y, x + L * 0.12, y + L), fill=(200, 215, 235, r.randint(35, 90)), width=max(1, int(W / 540)))
+    return img
+
+
+def popup(img, t):
+    st = 18.0
+    if t < st: return img
+    a = min(1, (t - st) / 0.15); sc_ = 1 + 0.35 * max(0, 1 - (t - st) / 0.2)
+    f = ImageFont.truetype(FONT, int(W * 0.12 * sc_)); layer = Image.new('RGBA', img.size, (0, 0, 0, 0)); d = ImageDraw.Draw(layer)
+    txt = '1945 \u2192 1974'; tw = d.textlength(txt, font=f); x = (W - tw) / 2; y = H * 0.12
+    d.text((x, y), txt, font=f, fill=(255, 214, 90, int(255 * a)), stroke_width=int(W * 0.007), stroke_fill=(0, 0, 0, int(220 * a)))
+    return Image.alpha_composite(img.convert('RGBA'), layer).convert('RGB')
+
+
+def bubble(img, t):
+    st = 24.55
+    if t < st: return img
+    gk = min(1, (t - st) / 0.5); gk = 1 - (1 - gk) ** 3
+    cx, cy, R = W * 0.5, H * 0.27, W * 0.36 * gk
+    layer = Image.new('RGBA', img.size, (0, 0, 0, 0)); d = ImageDraw.Draw(layer)
+    r = random.Random(4)
+    for i in range(16):                                    # cloud puffs around the rim
+        a = i / 16 * 6.283; pr = R * (0.28 + 0.06 * r.random())
+        d.ellipse((cx + math.cos(a) * R * 0.92 - pr, cy + math.sin(a) * R * 0.82 - pr, cx + math.cos(a) * R * 0.92 + pr, cy + math.sin(a) * R * 0.82 + pr), fill=(236, 240, 246, 245))
+    d.ellipse((cx - R, cy - R * 0.9, cx + R, cy + R * 0.9), fill=(236, 240, 246, 250))
+    for k, (dx, dy, rr) in enumerate(((0.05, 1.25, 0.12), (0.08, 1.55, 0.08), (0.1, 1.8, 0.05))):
+        if gk > 0.3 + 0.2 * k:
+            d.ellipse((cx + dx * W - rr * W * gk, cy + dy * R + 0.0 - rr * W * gk, cx + dx * W + rr * W * gk, cy + dy * R + rr * W * gk), fill=(236, 240, 246, 240))
+    if R > 10:
+        inner = int(R * 1.5)
+        b = BUB.resize((inner, inner), Image.LANCZOS)
+        warm = Image.new('RGBA', b.size, (255, 236, 200, 0)); b = Image.alpha_composite(warm, b)
+        mask = Image.new('L', b.size, 0); ImageDraw.Draw(mask).ellipse((inner * 0.12, inner * 0.1, inner * 0.88, inner * 0.82), fill=255)
+        mask = mask.filter(ImageFilter.GaussianBlur(inner * 0.03))
+        ba = b.split()[3]; from PIL import ImageChops; b.putalpha(ImageChops.multiply(ba, mask))
+        layer.alpha_composite(b, (int(cx - inner / 2), int(cy - inner * 0.48)))
+    out = Image.alpha_composite(img.convert('RGBA'), layer).convert('RGB')
+    zk = max(0.0, (t - 25.55) / 0.75); zk = zk * zk * (3 - 2 * zk) if zk < 1 else 1
+    if zk > 0:                                              # zoom into the bubble
+        z = 1 + 1.8 * zk; w2, h2 = W / z, H / z
+        x0 = cx - w2 / 2; y0 = (cy + 0.05 * H) - h2 / 2
+        x0 = min(max(0, x0), W - w2); y0 = min(max(0, y0), H - h2)
+        out = out.crop((int(x0), int(y0), int(x0 + w2), int(y0 + h2))).resize((W, H), Image.LANCZOS)
+    return out
 
 
 for g in range(FIRST, LAST + 1):
     t = (g - 1) / FPS
     img = None
-    for c, typ in cuts.items():
+    for c, typ in CUTS.items():
         if c - 3 <= g <= c + 2:
             p = (g - (c - 3) + 0.5) / 6.0
-            A = shots[shot_for(c - 1)]; B = shots[shot_for(c)]
-            fa = frame_from(A[0], min(g, A[2])); fb = frame_from(B[0], max(g, B[1]))
+            A = shot_at(c - 1); B = shot_at(c)
+            fa = frame_from(A, g); fb = frame_from(B, g)
             if typ == 'whip':
                 amt = math.sin(math.pi * p) * W * 0.55
-                blurA = whip(fa, amt, 1); blurB = whip(fb, amt, 1)
                 mix = min(1, max(0, (p - 0.35) / 0.3))
-                arr = blurA * (1 - mix) + blurB * mix
+                arr = whip(fa, amt) * (1 - mix) + whip(fb, amt) * mix
                 arr = arr * (1 - 0.15 * math.sin(math.pi * p))
             else:
                 arr = fa * (1 - p) + fb * p
-            img = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8))
-            break
+            img = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8)); break
     if img is None:
-        s = shots[shot_for(g)]
-        img = Image.fromarray(frame_from(s[0], g).astype(np.uint8))
+        img = Image.fromarray(frame_from(shot_at(g), g).astype(np.uint8))
+    if 520 <= g <= 579: img = popup(rain(img, g), t)
+    if 730 <= g <= 789: img = bubble(img, t)
     img = draw_caption(img, t)
     img.save(os.path.join(OUT, f'c{g:04d}.jpg'), quality=93)
 print('COMP DONE', FIRST, LAST, len(CAPS), 'captions')

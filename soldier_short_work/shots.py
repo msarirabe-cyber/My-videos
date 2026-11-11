@@ -46,7 +46,7 @@ def carry(P, pose, yaw, rifle, frame, height=0.30, curl=1.2, fwd_dist=0.34):
     rifle.rotation_mode = 'QUATERNION'; rifle.rotation_quaternion = rifle.matrix_world.to_quaternion()
     rifle.keyframe_insert('location', frame=frame); rifle.keyframe_insert('rotation_quaternion', frame=frame)
     fn = nz(f); un = nz(u); rn = fn.cross(un).normalized()
-    hR = nz(fn * 0.55 - un * 0.35 + rot_off((0, -0.5, 0), yaw))
+    hR = nz(fn * 0.3 - un * 0.75 + rot_off((0, -0.35, 0), yaw))
     reach(P, pose, 'R', grip - hR * 0.07 + un * 0.02, rot_off((-0.7, 0.4, -1.0), yaw), hR)
     pose['wup'] = {'hand.R': un}
     hg = grip + fn * 0.36
@@ -189,8 +189,11 @@ def shot3():
         key_cam(cam, g, loc, tgt)
 
 
-cam = cam_obj({'1': 24, '2': 35, '3': 50}.get(SHOT, 35))
-{'1': shot1, '2': shot2, '3': shot3}[SHOT]()
+cam = cam_obj({'1': 24, '2': 35, '3': 50, '4': 40, '5': 20, '6': 45, '7': 30, '8a': 70, '8b': 70, '9': 32, '10': 35,
+               '11': 35, '12': 30, '13': 35}.get(SHOT, 35))
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'shots_b.py')).read())
+SHOTS = {'1': shot1, '2': shot2, '3': shot3}; SHOTS.update(SHOTS_B)
+SHOTS[SHOT]()
 sc.frame_start, sc.frame_end = FIRST, LAST
 render_settings(RES, SAMPLES, exposure=0.0)
 ONLY = [int(x) for x in os.environ['ONLY'].split(',')] if os.environ.get('ONLY') else None
@@ -198,6 +201,7 @@ for g in range(FIRST, LAST + 1):
     if ONLY and g not in ONLY: continue
     fn = os.path.join(OUT, f'g{g:04d}.jpg')
     if os.path.exists(fn): continue
+    _t0 = __import__('time').time()
     sc.frame_set(g); sc.render.filepath = fn; bpy.ops.render.render(write_still=True)
-    print('FRAME', g, flush=True)
+    print('FRAME', g, round(__import__('time').time() - _t0, 1), flush=True)
 print('DONE', SHOT)
