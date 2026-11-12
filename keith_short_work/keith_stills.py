@@ -21,7 +21,7 @@ elif CH in ('grandma', 'grandpa', 'searcher_d'):
     if CH != 'grandma': put_hat(arm, P, 'Head', 'fedora' if CH == 'grandpa' else 'knit', (0.15, 0.12, 0.09) if CH == 'grandpa' else (0.1, 0.12, 0.2), lift=0.16, scale=0.95)
 elif CH == 'searcher_i':
     arm, objs, P = load_iwi(); P.apply(stand_pose())
-    put_hat(arm, P, 'head', 'knit', (0.45, 0.4, 0.3), lift=0.13)
+    put_hat(arm, P, 'head', 'knit', (0.45, 0.4, 0.3), lift=0.13, fwd=-0.03)
 _ms = [o for o in bpy.data.objects if o.type == 'MESH' and o.parent == arm]
 _dz = -lowest_z(leg_meshes(_ms) if CH != 'keith' else _ms)
 arm.location.z += _dz; bpy.context.view_layer.update()
