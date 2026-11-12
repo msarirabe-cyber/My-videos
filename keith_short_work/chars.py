@@ -57,7 +57,13 @@ class Poser:
 
     def apply(self, pose, frame=None):
         yaw = pose.get('yaw', 0.0); Ry_ = Rz(yaw)
-        dirs = {k: self.Rarm.inverted() @ (Ry_ @ Vector(v)) for k, v in pose.get('dirs', {}).items()}
+        def _dir(k, v):
+            if isinstance(v, tuple) and len(v) == 2 and v[0] == 'rest':          # flat foot: rest direction (+ pitch delta, toe-down positive)
+                r = Ry_ @ (self.Rarm @ self.d0[k]); h = Vector((r.x, r.y, 0)); hl = h.length or 1e-6
+                e = math.atan2(r.z, hl) - v[1]
+                return h / hl * math.cos(e) + Vector((0, 0, math.sin(e)))
+            return Ry_ @ Vector(v)
+        dirs = {k: self.Rarm.inverted() @ _dir(k, v) for k, v in pose.get('dirs', {}).items() if k in self.d0}
         dirs.update({k: self.Rarm.inverted() @ Vector(v) for k, v in pose.get('wdirs', {}).items()})
         rots = dict(pose.get('rots', {})); local = pose.get('local', {})
         if yaw: rots[self.root] = Ry_ @ rots.get(self.root, Matrix.Identity(3))
@@ -155,8 +161,8 @@ def gait(phi, w_wk, w_sp, w_st, legs_len, sides=(('L', 1), ('R', -1))):
         knee = (math.radians(6) + math.radians(52) * swing ** 1.6) * w_wk + (math.radians(10) + math.radians(110) * swing ** 1.5) * w_sp
         dirs[f'thigh.{sd}'] = nz((sx * 0.05, -math.sin(th), -math.cos(th)))
         dirs[f'shin.{sd}'] = nz((sx * 0.025, -math.sin(th - knee), -math.cos(th - knee)))
-        fa = 0.08 + 0.25 * swing * (w_wk + w_sp) - 0.25 * max(0, -math.sin(ph)) * w_sp
-        dirs[f'foot.{sd}'] = nz((sx * 0.05, -math.cos(fa), -math.sin(fa)))
+        fa = 0.25 * swing * (w_wk + w_sp) - 0.25 * max(0, -math.sin(ph)) * w_sp - 0.12 * max(0.0, math.sin(ph)) * (w_wk + w_sp)
+        dirs[f'foot.{sd}'] = ('rest', fa)          # flat sole on the ground; toe drops in swing, heel-strike lifts the toe slightly
         hs.append(legs_len[0] * math.cos(th) + legs_len[1] * math.cos(th - knee))
         ka = 0.75 * w_wk + 1.15 * w_sp
         a = -ka * th
@@ -175,7 +181,7 @@ def stand_pose(extra_drop=0.0):
     dirs = {}
     for sd, sx in (('L', 1), ('R', -1)):
         dirs[f'thigh.{sd}'] = nz((sx * 0.04, 0, -1)); dirs[f'shin.{sd}'] = nz((sx * 0.02, 0.0, -1))
-        dirs[f'foot.{sd}'] = nz((sx * 0.12, -1, -0.08))
+        dirs[f'foot.{sd}'] = ('rest', 0.0)
         dirs[f'upper_arm.{sd}'] = nz((sx * 0.13, 0.02, -1)); dirs[f'forearm.{sd}'] = nz((sx * 0.06, -0.12, -1))
         dirs[f'hand.{sd}'] = nz((sx * 0.02, -0.08, -1))
     return dict(dirs=dirs, rots={}, local={}, loc=Vector((0, 0, extra_drop)))

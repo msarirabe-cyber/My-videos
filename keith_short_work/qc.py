@@ -129,6 +129,24 @@ def run(frames, ground_fn=lambda x, y: 0.0, out=None, max_bend=70.0, max_twist=9
                 tw = (tw + 180) % 360 - 180
                 if bend > max_bend: issues.append(dict(f=f, kind='wrist_bend', who=nm, side=sd, deg=round(bend)))
                 if abs(tw) > max_twist: issues.append(dict(f=f, kind='wrist_twist', who=nm, side=sd, deg=round(tw)))
+        # 1c) planted feet flat: toe must not be lifted more than 10 deg above the foot's rest angle
+        for nm, c in CHARS.items():
+            gr = c['ground'](f) if callable(c['ground']) else c['ground']
+            if not gr: continue
+            arm = c['arm']; feet = []
+            for sd in ('L', 'R'):
+                fb = c['roles'].get(f'foot.{sd}')
+                if not fb or fb not in arm.pose.bones: continue
+                pb = arm.pose.bones[fb]; h = arm.matrix_world @ pb.head; t = arm.matrix_world @ pb.tail
+                b = arm.data.bones[fb]; rh = arm.matrix_world @ b.head_local; rt = arm.matrix_world @ b.tail_local
+                el = lambda a, b_: math.degrees(math.atan2(b_.z - a.z, max(1e-6, ((b_ - a).to_2d()).length)))
+                fwd = (t - h).normalized(); upright = (arm.matrix_world @ pb.head).z > 0 and abs(el(h, t)) < 40
+                knee = c['roles'].get(f'shin.{sd}')
+                standing = knee in arm.pose.bones and (arm.matrix_world @ arm.pose.bones[knee].head).z > h.z + 0.15 if knee else True
+                if upright and standing: feet.append((min(h.z, t.z), el(h, t) - el(rh, rt), sd))
+            if feet:
+                z, d, sd = min(feet)                        # the planted (lowest) foot
+                if d > 10: issues.append(dict(f=f, kind='toe_up', who=nm, side=sd, deg=round(d)))
         # 2a) feet on the terrain (characters flagged ground=True)
         for nm, c in CHARS.items():
             gr = c['ground'](f) if callable(c['ground']) else c['ground']

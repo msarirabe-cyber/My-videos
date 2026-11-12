@@ -51,8 +51,11 @@ def father_pickup(k, pose_baby_world):
     st = ss(0.55, 1.0, k)
     if st > 0:
         sp = stand_pose()['dirs']
-        for kk in ('thigh.L', 'shin.L', 'foot.L', 'thigh.R', 'shin.R', 'foot.R'):
+        for kk in ('thigh.L', 'shin.L', 'thigh.R', 'shin.R'):
             p['dirs'][kk] = (p['dirs'][kk] * (1 - st) + sp[kk] * st).normalized()
+        for kk in ('foot.L', 'foot.R'):                               # tucked toes -> flat sole, smoothly
+            flat = (PA.Rarm @ PA.d0[kk]).normalized()
+            p['dirs'][kk] = (Vector(p['dirs'][kk]) * (1 - st) + flat * st).normalized()
     p['rots'] = {'hips': Rx(0.55 * (1 - k)), 'spine': Rx(0.6 * (1 - k) + 0.1), 'chest': Rx(0.55 * (1 - k)), 'neck': Rx(-0.35 * (1 - k) - 0.1), 'head': Rx(-0.1 - 0.15 * k)}
     return p
 
@@ -152,7 +155,7 @@ w.node_tree.nodes['Background'].inputs[0].default_value = (0.62, 0.66, 0.72, 1);
 ld = bpy.data.lights.new('Sun', 'SUN'); ld.energy = 1.6; ld.angle = math.radians(10); so = bpy.data.objects.new('Sun', ld); sc.collection.objects.link(so); so.rotation_euler = (math.radians(55), 0, math.radians(30))
 if os.environ.get('QC'):
     import qc
-    ROLE = {k: k for k in ['forearm.L', 'forearm.R', 'hand.L', 'hand.R'] + [f'{f}{j}.{sd}' for f in ('index', 'middle', 'ring', 'pinky', 'thumb') for j in (1, 2, 3) for sd in 'LR']}
+    ROLE = {k: k for k in ['foot.L', 'foot.R', 'shin.L', 'shin.R', 'forearm.L', 'forearm.R', 'hand.L', 'hand.R'] + [f'{f}{j}.{sd}' for f in ('index', 'middle', 'ring', 'pinky', 'thumb') for j in (1, 2, 3) for sd in 'LR']}
     qc.char('Keith', K, Kobjs, BABY_MAP, ground=lambda f: f < 66, radii=qc.CHILD_R)
     qc.char('Allen', A, [o for o in Aobjs if o.type == 'MESH'], ROLE, feet=Aleg)
     heads = [o for o in Aobjs if o.type == 'MESH' and ('Hair' in o.name or o.name == '__1')]
