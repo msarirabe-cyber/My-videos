@@ -359,3 +359,84 @@ def tree(loc, h_fn, scale=1.0, rot=0.0):
     e = bpy.data.objects.new('Tree', None); e.instance_type = 'COLLECTION'; e.instance_collection = col
     e.location = (loc[0], loc[1], h_fn(loc[0], loc[1]) - 0.05); e.rotation_euler = (0, 0, rot); e.scale = (scale,) * 3
     bpy.context.scene.collection.objects.link(e); return e
+
+
+# ------------------------------------------------------------------ ranch day (grass) — contrasts with the snowy wilderness
+def world_sky(strength=1.0):
+    """clear blue afternoon sky built in code (horizon haze -> blue zenith)"""
+    sc = bpy.context.scene; w = bpy.data.worlds.new('WSky'); sc.world = w; w.use_nodes = True; nt = w.node_tree
+    tc = nt.nodes.new('ShaderNodeTexCoord'); sep = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(tc.outputs['Generated'], sep.inputs[0])
+    cr = nt.nodes.new('ShaderNodeValToRGB'); e = cr.color_ramp.elements
+    e[0].position = 0.48; e[0].color = (0.82, 0.84, 0.8, 1); e[1].position = 0.8; e[1].color = (0.22, 0.42, 0.8, 1)
+    nt.links.new(sep.outputs['Z'], cr.inputs[0]); nt.links.new(cr.outputs[0], nt.nodes['Background'].inputs['Color'])
+    nt.nodes['Background'].inputs['Strength'].default_value = strength
+
+
+def grass_material(name='Grass'):
+    m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']
+    tc = nt.nodes.new('ShaderNodeTexCoord')
+    n = nt.nodes.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = 0.25; n.inputs['Detail'].default_value = 6
+    nt.links.new(tc.outputs['Object'], n.inputs['Vector'])
+    cr = nt.nodes.new('ShaderNodeValToRGB'); e = cr.color_ramp.elements
+    e[0].position = 0.35; e[0].color = (0.05, 0.11, 0.02, 1); e[1].position = 0.72; e[1].color = (0.17, 0.17, 0.05, 1)
+    nt.links.new(n.outputs['Fac'], cr.inputs[0]); nt.links.new(cr.outputs[0], b.inputs['Base Color'])
+    b.inputs['Roughness'].default_value = 0.85
+    vn = nt.nodes.new('ShaderNodeTexNoise'); vn.inputs['Scale'].default_value = 40; nt.links.new(tc.outputs['Object'], vn.inputs['Vector'])
+    bp = nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.4; nt.links.new(vn.outputs['Fac'], bp.inputs['Height']); nt.links.new(bp.outputs['Normal'], b.inputs['Normal'])
+    return m
+
+
+def _blade_material():
+    m = bpy.data.materials.new('GrassBlade'); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']
+    oi = nt.nodes.new('ShaderNodeObjectInfo'); cr = nt.nodes.new('ShaderNodeValToRGB'); e = cr.color_ramp.elements
+    e[0].position = 0.0; e[0].color = (0.06, 0.16, 0.025, 1); e[1].position = 1.0; e[1].color = (0.24, 0.24, 0.06, 1)
+    nt.links.new(oi.outputs['Random'], cr.inputs[0]); nt.links.new(cr.outputs[0], b.inputs['Base Color'])
+    b.inputs['Roughness'].default_value = 0.6
+    try: b.inputs['Transmission Weight'].default_value = 0.15
+    except Exception: pass
+    return m
+
+
+def grass_clump(seed=1, blades=9):
+    """one clump of curved tapered blades (instanced thousands of times)"""
+    rng = random.Random(seed); bm = bmesh.new()
+    for _ in range(blades):
+        a = rng.uniform(0, 2 * math.pi); r0 = rng.uniform(0, 0.025); h = rng.uniform(0.07, 0.15); lean = rng.uniform(0.15, 0.5); w = 0.0045
+        base = Vector((math.cos(a) * r0, math.sin(a) * r0, 0)); d = Vector((math.cos(a), math.sin(a), 0)); side = Vector((-d.y, d.x, 0))
+        segs = 4; prev = None
+        for k in range(segs + 1):
+            u = k / segs; p = base + d * (lean * h * u * u) + Vector((0, 0, h * u)); ww = w * (1 - u) + 0.0004
+            pair = (bm.verts.new(p - side * ww), bm.verts.new(p + side * ww))
+            if prev: bm.faces.new((prev[0], prev[1], pair[1], pair[0]))
+            prev = pair
+    me = bpy.data.meshes.new('GrassClump'); bm.to_mesh(me); bm.free()
+    for f in me.polygons: f.use_smooth = True
+    o = bpy.data.objects.new('GrassClump', me); bpy.context.scene.collection.objects.link(o)
+    o.data.materials.append(_blade_material()); o.hide_render = True; o.location = (0, 0, -50)
+    return o
+
+
+def grass_field(center, size, h_fn, density=110, mask=None, res=140, name='GrassField'):
+    """instanced grass clumps over a patch conformed to the terrain; mask(x, y) -> 0..1 thins/removes grass"""
+    bpy.ops.mesh.primitive_grid_add(x_subdivisions=res, y_subdivisions=res, size=size, location=(center[0], center[1], 0))
+    o = bpy.context.object; o.name = name
+    vg = o.vertex_groups.new(name='grassmask')
+    for v in o.data.vertices:
+        w = o.matrix_world @ v.co; v.co.z = h_fn(w.x, w.y) - 0.005
+        vg.add([v.index], float(mask(w.x, w.y)) if mask else 1.0, 'REPLACE')
+    clump = grass_clump()
+    mod = o.modifiers.new('Grass', 'NODES'); ng = bpy.data.node_groups.new('GrassGN', 'GeometryNodeTree'); mod.node_group = ng
+    ng.interface.new_socket('Geometry', in_out='INPUT', socket_type='NodeSocketGeometry')
+    ng.interface.new_socket('Geometry', in_out='OUTPUT', socket_type='NodeSocketGeometry')
+    N = ng.nodes; L = ng.links
+    gi = N.new('NodeGroupInput'); go = N.new('NodeGroupOutput')
+    dist = N.new('GeometryNodeDistributePointsOnFaces'); dist.distribute_method = 'RANDOM'; dist.inputs['Density'].default_value = density; dist.inputs['Seed'].default_value = 3
+    na = N.new('GeometryNodeInputNamedAttribute'); na.data_type = 'FLOAT'; na.inputs['Name'].default_value = 'grassmask'
+    L.new(gi.outputs[0], dist.inputs['Mesh']); L.new(na.outputs['Attribute'], dist.inputs[5])
+    inst = N.new('GeometryNodeInstanceOnPoints'); oi = N.new('GeometryNodeObjectInfo'); oi.inputs['Object'].default_value = clump
+    rr = N.new('FunctionNodeRandomValue'); rr.data_type = 'FLOAT_VECTOR'; rr.inputs[0].default_value = (-0.12, -0.12, 0); rr.inputs[1].default_value = (0.12, 0.12, 6.283)
+    rs = N.new('FunctionNodeRandomValue'); rs.data_type = 'FLOAT'; rs.inputs[0].default_value = 0.6; rs.inputs[1].default_value = 1.5
+    L.new(dist.outputs['Points'], inst.inputs['Points']); L.new(oi.outputs['Geometry'], inst.inputs['Instance'])
+    L.new(rr.outputs[0], inst.inputs['Rotation']); L.new(rs.outputs[0], inst.inputs['Scale'])
+    L.new(inst.outputs[0], go.inputs[0])
+    return o

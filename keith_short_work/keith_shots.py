@@ -94,11 +94,16 @@ def h_B(x, y):
 
 
 def scene_B(first=FIRST, last=LAST):
-    world_grey(0.55); sun(0.7, (55, 0, 30), (0.95, 0.97, 1.0), angle=25)
+    # green, sunny ranch afternoon: deliberately unlike the snowy wilderness (it is far away from where he is found)
+    world_sky(1.5); sun(4.8, (50, 0, 30), (1.0, 0.92, 0.8), angle=3)
     BARN = (0.0, 14.0); BROT = math.radians(150)
     flat = lambda x, y: h_B(x, y) * min(1, max(0, (math.hypot(x - BARN[0], y - BARN[1]) - 9.5) / 4.0))
-    terrain(160, (0, 10, 0), flat, res=170, bare=0.15)
+    tf = terrain(160, (0, 10, 0), flat, res=170, bare=0.15); tf.name = 'Ranchfield'; tf.data.materials[0] = grass_material()
     bobjs, (x0, x1, y0, y1) = barn(BARN, BROT, flat(*BARN))
+    def off_barn(x, y, m=0.35):
+        dx, dy = x - BARN[0], y - BARN[1]; lx = dx * math.cos(-BROT) - dy * math.sin(-BROT); ly = dx * math.sin(-BROT) + dy * math.cos(-BROT)
+        ex = max(x0 - m - lx, lx - x1 - m, 0); ey = max(y0 - m - ly, ly - y1 - m, 0)
+        return min(1.0, math.hypot(ex, ey) / 0.25)
     cb, sb = math.cos(BROT), math.sin(BROT)
     corners = [Vector((BARN[0] + x * cb - y * sb, BARN[1] + x * sb + y * cb, 0)) for x in (x0, x1) for y in (y0, y1)]
     front = sorted(corners, key=lambda c: c.y)[:2]
@@ -107,14 +112,15 @@ def scene_B(first=FIRST, last=LAST):
     fence([(-15, 3.5), (-4, 3.5)], flat, 'FenceL'); fence([(3, 3.5), (15, 3.5)], flat, 'FenceR'); fence([(15, 3.5), (15, 20)], flat, 'FenceS')
     for p, r in (((7.5, 7.2), 2.2), ((9.8, 9.0), 1.7), ((11.0, 5.8), 2.9)): cow(p, r, flat, (first, last))
     for p, r, s in (((-30, 45), 0.3, 1.0), ((22, 50), 1.9, 1.1), ((-55, 20), 0.9, 0.9), ((55, 25), 2.6, 1.0)): pines(p, r, s, flat)
-    falling_snow((C.x + 2, C.y - 2, 0), size=(30, 30), height=14, count=5000, first=first, last=last, speed=0.8)
+    grass_field((C.x + 3.0, C.y - 4.0), 40, flat, density=110, mask=off_barn)
     # grandparents chatting by the yard
     GM, GMo, PGM = load_rpm('grandma'); GP, GPo, PGP = load_rpm('grandpa'); GPHAT = put_hat(GP, PGP, 'Head', 'fedora', (0.15, 0.12, 0.09), scale=0.95)
     GPOS = {'gm': Vector((C.x + 3.2, C.y - 3.0, 0)), 'gp': Vector((C.x + 4.0, C.y - 2.4, 0))}
     K, Kobjs, PK = keith()
     start = C + Vector((2.3, -2.7, 0))
-    path = [(4.4, start), (6.3, start + Vector((-0.35, 0.15, 0))), (9.6, C + Vector((0.9, -1.0, 0))), (12.2, C + Vector((-0.6, 0.6, 0))),
-            (13.0, C + Vector((-1.2, 1.4, 0)))]
+    # route keeps clear of the three barrels standing against the barn wall near the corner
+    path = [(4.4, start), (6.3, start + Vector((-0.35, 0.15, 0))), (9.6, C + Vector((0.9, -1.0, 0))), (10.9, C + Vector((-0.45, -0.85, 0))),
+            (12.2, C + Vector((-0.55, 0.0, 0))), (13.0, C + Vector((-0.15, 0.75, 0)))]
     def kpos(t):
         for (t0, p0), (t1, p1) in zip(path[:-1], path[1:]):
             if t <= t1: u = max(0, (t - t0) / (t1 - t0)); return p0.lerp(p1, u), (p1 - p0)

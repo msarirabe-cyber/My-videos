@@ -25,7 +25,8 @@ def put(buf, x, at, g=1.0):
 # wind: band-passed noise with slow gusts (stronger at night / on the hill)
 wind = filt(rng.normal(0, 1, N), 80, 900) * (0.55 + 0.45 * np.sin(2 * np.pi * 0.07 * t + 1) ** 2) * (0.7 + 0.3 * np.sin(2 * np.pi * 0.23 * t) ** 2)
 wind += filt(rng.normal(0, 1, N), 1200, 4000) * 0.08 * (np.sin(2 * np.pi * 0.11 * t) ** 4)
-wind *= 1 - 0.75 * env(30.1, 32.9, 0.3)                       # indoors (kitchen newspaper): almost no wind
+wind *= 1 - 0.75 * env(30.1, 32.9, 0.3)
+wind *= 1 - 0.6 * env(4.4, 14.4, 0.3)                         # calm sunny ranch: just a light breeze                       # indoors (kitchen newspaper): almost no wind
 
 # snow crunch footsteps
 sfx = np.zeros(N)
@@ -33,7 +34,14 @@ def crunch(at, g=1.0, L=0.12):
     n = int(L * SR); tt = np.arange(n) / SR
     x = filt(rng.normal(0, 1, n), 600, 7000) * np.exp(-tt * 28) * (1 + 0.6 * np.sign(np.sin(2 * np.pi * 230 * tt + rng.uniform(0, 6))))
     put(sfx, x, at, g)
-for k in np.arange(4.5, 12.8, 1 / 3.6): crunch(k + rng.uniform(-0.02, 0.02), 0.12, 0.08)          # toddler steps
+def rustle(at, g=1.0, L=0.09):                                                                       # soft grass step
+    n = int(L * SR); tt = np.arange(n) / SR
+    put(sfx, filt(rng.normal(0, 1, n), 250, 2600) * np.exp(-tt * 40), at, g)
+for k in np.arange(4.5, 12.8, 1 / 3.6): rustle(k + rng.uniform(-0.02, 0.02), 0.06)                   # toddler steps in the ranch grass
+def chirp(at, g=0.05):                                                                               # songbird: the sunny ranch, far from the snow
+    n = int(0.11 * SR); tt = np.arange(n) / SR; f = 3600 + 1400 * np.sin(np.pi * tt / tt[-1]) * rng.uniform(0.6, 1.2)
+    put(sfx, np.sin(2 * np.pi * np.cumsum(f) / SR) * np.sin(np.pi * tt / tt[-1]) ** 2, at, g)
+for k in (4.9, 5.05, 6.8, 7.0, 7.15, 9.4, 9.55, 11.2, 11.36, 12.9, 13.05): chirp(k + rng.uniform(-0.03, 0.03), rng.uniform(0.03, 0.06))
 for k in np.arange(14.6, 17.3, 0.42): crunch(k, 0.1)                                                 # searchers fanning out
 for k in np.arange(21.9, 23.9, 0.5): crunch(k, 0.12)                                                 # night search
 for k in np.arange(24.0, 25.4, 0.48): crunch(k, 0.2)                                                 # father leads the party
