@@ -39,9 +39,9 @@ class Person:
         self.ankle_h = (self.arm.matrix_world @ self.arm.pose.bones[m['foot.L']].head).z - lowest_z(self.feet)
         self.grip_curl = 1.45 if kind == 'iwi' else 1.3
 
-    def give_flashlight(self, side='R', energy=60, beam_len=6.0, glow=0.18):
+    def give_flashlight(self, side='R', energy=60, beam_len=6.0, glow=0.18, volume=0.0):
         assert self.map is IDENT, 'flashlight grip is tuned for the marine-layout rigs only'
-        self.light = build_flashlight('Flash_' + self.name, beam_len, energy, glow); self.light_side = side
+        self.light = build_flashlight('Flash_' + self.name, beam_len, energy, glow, volume); self.light_side = side
         self.light.rotation_mode = 'QUATERNION'
         return self.light
 
@@ -109,11 +109,12 @@ def walk(pp, t, pos, heading, frame, h_fn, w_wk=1.0, w_sp=0.0, phi=None, light_a
 
 def _hold_light(pp, pose, yaw, aim):
     P, m, sd = pp.P, pp.map, pp.light_side; sx = 1 if sd == 'L' else -1
-    fwd = Rz(yaw) @ Vector((0, -1, 0)); lat = Rz(yaw) @ Vector((sx, 0, 0)); up = Vector((0, 0, 1))
+    sw = getattr(pp, 'sweep', 0.0)
+    fwd = Rz(yaw + sw) @ Vector((0, -1, 0)); lat = Rz(yaw + sw) @ Vector((sx, 0, 0)); up = Vector((0, 0, 1))
     ua, fa, hd = m[f'upper_arm.{sd}'], m[f'forearm.{sd}'], m[f'hand.{sd}']
     P.apply(pose); S = P.bone_world_head(ua); L = pp.armlen
     # forearm angled forward-down, elbow slightly bent, fist held in front of the hip, thumb forward
-    W = S + fwd * ((0.16 - 0.3 * max(0.0, aim - 0.45)) * L) + lat * (0.06 * L) - up * (0.9 * L)                 # arm hangs almost straight, fist beside the thigh
+    W = S + fwd * ((0.18 - 0.3 * max(0.0, aim - 0.45)) * L) + lat * (0.2 * L) - up * (0.88 * L)                 # arm hangs almost straight, fist beside the thigh
     pole = lat * 0.6 - fwd * 0.5 - up * 0.2
     a = 0.15 + 0.55 * aim                                                         # wrist tipped back -> beam (across the fist) points down by a
     hand_dir = (-up * math.cos(a) - fwd * math.sin(a)).normalized()

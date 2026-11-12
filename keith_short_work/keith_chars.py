@@ -278,7 +278,7 @@ def load_iwi(coat=(0.3, 0.18, 0.08), pants=(0.12, 0.1, 0.08), name='Rig_IWI'):
 
 
 # ------------------------------------------------------------------ flashlight with a visible beam
-def build_flashlight(name='Flashlight', beam_len=6.0, energy=60, glow=0.18):
+def build_flashlight(name='Flashlight', beam_len=6.0, energy=60, glow=0.18, volume=0.0):
     body = mat('FlashBody', (0.05, 0.06, 0.05), 0.4, 0.8)
     bm = bmesh.new(); _cyl(bm, (0, -0.1, 0), (0, 0.08, 0), 0.018, 16); _cyl(bm, (0, 0.08, 0), (0, 0.13, 0), 0.028, 16)
     me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); me.materials.append(body)
@@ -305,6 +305,12 @@ def build_flashlight(name='Flashlight', beam_len=6.0, energy=60, glow=0.18):
     nt.links.new(inv.outputs[0], mix.inputs[0]); nt.links.new(em.outputs[0], mix.inputs[1]); nt.links.new(tr.outputs[0], mix.inputs[2])
     nt.links.new(mix.outputs[0], nt.nodes['Material Output'].inputs['Surface'])
     em.inputs['Strength'].default_value = glow
+    if volume > 0:                                   # real light shaft: thin scattering volume inside the cone, no surface
+        for n in list(nt.nodes):
+            if n.type != 'OUTPUT_MATERIAL': nt.nodes.remove(n)
+        vs = nt.nodes.new('ShaderNodeVolumeScatter'); vs.inputs['Density'].default_value = volume
+        vs.inputs['Color'].default_value = (1.0, 0.92, 0.78, 1)
+        out = nt.nodes['Material Output']; nt.links.new(vs.outputs[0], out.inputs['Volume'])
     cone.data.materials.append(bm_); cone.visible_shadow = False
     try: cone.visible_diffuse = False; cone.visible_glossy = False
     except Exception: pass

@@ -290,7 +290,92 @@ def scene_D(first=FIRST, last=LAST):
     return dict(h=h_D, people=[SG], expo=-0.15)
 
 
-info = {'A': scene_A, 'B': scene_B, 'C': scene_C, 'D': scene_D}[SCENE]()
+# ============================================================ E: night pine forest, snowing, searchers with sweeping beams (camera weaves)
+def h_E(x, y):
+    return 0.08 * math.sin(x * 0.33) * math.cos(y * 0.27) + 0.03 * math.sin(x * 0.9 + y * 0.5)
+
+
+TREE_SCALE = 1.8
+
+
+def forest_trees(h_fn, x0, x1, y0, y1, keep_clear, spacing=4.2, seed=8, proxies_near=None):
+    """individual pines on a jittered grid; none within keep_clear(x, y) metres of a path. hidden trunk proxies for QC."""
+    rng = random.Random(seed); out = []; prox = []
+    col, info = pine_single()
+    assert info['low_branch'] * TREE_SCALE * 0.85 > 1.95, 'lowest branches must clear the searchers heads'
+    y = y0
+    while y < y1:
+        x = x0 + rng.uniform(0, spacing)
+        while x < x1:
+            px, py = x + rng.uniform(-1.3, 1.3), y + rng.uniform(-1.3, 1.3)
+            if keep_clear(px, py) > 1.4:
+                s = TREE_SCALE * rng.uniform(0.85, 1.15)
+                out.append(tree((px, py), h_fn, s, rng.uniform(0, 6.28)))
+                if proxies_near and proxies_near(px, py) < 4.0:
+                    bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=info['trunk_r'] * s + 0.03, depth=info['low_branch'] * s,
+                                                        location=(px, py, h_fn(px, py) + info['low_branch'] * s / 2))
+                    c = bpy.context.object; c.name = f'TrunkProxy{len(prox)}'; c.hide_render = True; prox.append(c)
+            x += spacing * rng.uniform(0.85, 1.15)
+        y += spacing * 0.9
+    return out, prox
+
+
+def scene_E(first=FIRST, last=LAST):
+    from keith_crowd import walk
+    night(0.11, 0.3, 215)
+    terrain(160, (0, 20, 0), h_E, res=170, bare=0.0)
+    lanes = [(-4.2, 0.4, 1.05, 0.0), (0.2, -1.6, 1.1, 2.1), (4.4, 0.8, 1.0, 4.0)]      # x, y0, speed, phase
+    path = lambda i, t: Vector((lanes[i][0] + 0.25 * math.sin(t * 0.6 + i), lanes[i][1] + lanes[i][2] * (t - 21.7), 0))
+    keys = [(21.6, Vector((-6.0, -5.2, 1.5)), Vector((-1.5, 1.0, 1.0))),
+            (22.3, Vector((-2.1, -3.4, 1.35)), Vector((0.8, 1.5, 0.9))),
+            (23.0, Vector((2.2, -1.9, 1.45)), Vector((0.6, 3.0, 0.9))),
+            (23.6, Vector((2.3, 0.0, 1.7)), Vector((-1.0, 4.0, 0.9))),
+            (24.1, Vector((1.8, 1.4, 1.9)), Vector((-2.5, 5.2, 0.9)))]
+    cam_pts = [spline(keys, 21.6 + k * 0.05)[0] for k in range(52)]
+    def clear(px, py):                                   # >1.4 means OK: 1.4 m from a searcher lane, 1.0 m from the camera path
+        dc = min(math.hypot(px - c.x, py - c.y) for c in cam_pts)
+        dl = min(abs(px - l[0]) for l in lanes) if -4 < py < 9 else 99
+        return 2.0 if (dc > 1.0 and dl > 1.4) else 0.0
+    trees, prox = forest_trees(h_E, -24, 24, -14, 40, clear, spacing=3.6, proxies_near=lambda x, y: min(abs(x - l[0]) for l in lanes) if -4 < y < 9 else 99)
+    falling_snow((0, 3, 0), size=(20, 22), height=10, count=7000, first=first, last=last, speed=0.8)
+    people = searchers_setup([('searcher_g', 'SG', True), ('allen', 'AL', True), ('iwi', 'SI', True)], glow=0.0)
+    for pp in people:
+        bpy.data.objects[pp.light.name + 'Spot'].data.energy = 80
+        beam = bpy.data.objects[pp.light.name + 'Beam']; beam.hide_render = False
+        m_ = bpy.data.materials.new(pp.name + 'Vol'); m_.use_nodes = True; nt = m_.node_tree
+        for n in list(nt.nodes):
+            if n.type != 'OUTPUT_MATERIAL': nt.nodes.remove(n)
+        vs = nt.nodes.new('ShaderNodeVolumeScatter'); vs.inputs['Density'].default_value = 0.08; vs.inputs['Color'].default_value = (1, 0.93, 0.8, 1)
+        nt.links.new(vs.outputs[0], nt.nodes['Material Output'].inputs['Volume']); beam.data.materials[0] = m_
+    for g in range(first, last + 1):
+        t = T(g)
+        for i, pp in enumerate(people):
+            pp.sweep = 0.5 * math.sin(t * 1.5 + lanes[i][3])
+            look = Rz(0.6 * pp.sweep)
+            p1 = path(i, t); p2 = path(i, t + 0.05)
+            walk(pp, t, p1, (p2 - p1).normalized(), g, h_E, phi=lanes[i][3] + 2 * math.pi * 0.9 * (t - 21.7), look=look, light_aim=0.25)
+    # soft cool moonlight fill that follows the search party (no shadows: reaches under the canopy)
+    fd = bpy.data.lights.new('MoonFill', 'AREA'); fd.energy = 900; fd.size = 14; fd.color = (0.55, 0.65, 1.0); fd.use_shadow = False
+    fo = bpy.data.objects.new('MoonFill', fd); sc.collection.objects.link(fo); fo.rotation_euler = (math.radians(25), 0, math.radians(200))
+    for g in range(first, last + 1, 5):
+        c = sum((path(i, T(g)) for i in range(3)), Vector()) / 3
+        fo.location = c + Vector((-3, -5, 9)); fo.keyframe_insert('location', frame=g)
+    cam = cam_obj(28)
+    for g in range(first, last + 1):
+        t = T(g); loc, _ = spline(keys, t)
+        ctr = sum((path(i, t) for i in range(3)), Vector()) / 3
+        near = min((path(i, t) for i in range(3)), key=lambda p: (p - Vector((loc.x, loc.y, 0))).length)
+        tgt = near.lerp(ctr + Vector((0, 1.5, 0)), 0.35) + Vector((0, 0, 1.05))
+        for i, pp in enumerate(people):                              # the camera never passes through anyone
+            d = Vector((loc.x, loc.y, 0)) - path(i, t)
+            if d.length < 1.2: loc = Vector((path(i, t).x + d.x / max(d.length, 1e-3) * 1.2, path(i, t).y + d.y / max(d.length, 1e-3) * 1.2, loc.z))
+        key_cam(cam, g, loc, tgt, roll=0.03 * math.sin(t * 1.9))
+    qc_people(people)
+    for c in prox: qc.prop(c)
+    return dict(h=h_E, people=people, expo=0.0)
+
+
+info = {'A': scene_A, 'B': scene_B, 'C': scene_C, 'D': scene_D, 'E': scene_E}[SCENE]()
 if os.environ.get('LIST'):
     for o in bpy.data.objects:
         pass

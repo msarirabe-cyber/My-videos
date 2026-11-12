@@ -295,3 +295,65 @@ def print_decals(prints, h_fn, name='PrintDecals'):
     o = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o)
     o.data.materials.append(mat('PrintShadow', (0.28, 0.33, 0.44), 0.9))
     return o
+
+
+_ONE = {}
+
+
+def pine_single():
+    """one tree cut out of the pine-forest patch (trunk + the branch cards nearest to it), base at the origin.
+    returns (collection for instancing, info dict: height, crown radius, lowest branch height, trunk radius)"""
+    if 'col' in _ONE: return _ONE['col'], _ONE['info']
+    src = pine_collection().objects[0]
+    me = src.data
+    import collections
+    # loose parts
+    adj = collections.defaultdict(list)
+    for e in me.edges: a, b = e.vertices; adj[a].append(b); adj[b].append(a)
+    seen = [False] * len(me.vertices); parts = []
+    for i in range(len(me.vertices)):
+        if seen[i]: continue
+        st = [i]; seen[i] = True; comp = []
+        while st:
+            x = st.pop(); comp.append(x)
+            for y in adj[x]:
+                if not seen[y]: seen[y] = True; st.append(y)
+        parts.append(comp)
+    V = np.array([v.co[:] for v in me.vertices])
+    trunks = [p for p in parts if len(p) >= 60]
+    tc = np.array([V[p][:, :2].mean(0) for p in trunks])
+    pick = int(np.argmin(np.linalg.norm(tc, axis=1)))                 # the trunk nearest the patch centre
+    owner = {}
+    for p in parts:
+        c = V[p][:, :2].mean(0); owner_i = int(np.argmin(np.linalg.norm(tc - c, axis=1)))
+        if owner_i == pick: owner.setdefault('keep', []).extend(p)
+    keep = sorted(set(owner['keep'])); remap_ = {o: n for n, o in enumerate(keep)}
+    base = np.array([tc[pick][0], tc[pick][1], V[trunks[pick]][:, 2].min()])
+    nv = (V[keep] - base).tolist()
+    faces = []
+    for poly in me.polygons:
+        if all(v in remap_ for v in poly.vertices): faces.append([remap_[v] for v in poly.vertices])
+    nm = bpy.data.meshes.new('PineOne'); nm.from_pydata(nv, [], faces); nm.update()
+    # carry UVs
+    if me.uv_layers:
+        uvl = nm.uv_layers.new(); src_uv = me.uv_layers.active.data; k = 0
+        for poly in me.polygons:
+            if all(v in remap_ for v in poly.vertices):
+                for li in poly.loop_indices:
+                    uvl.data[k].uv = src_uv[li].uv; k += 1
+    for m in me.materials: nm.materials.append(m)
+    ob = bpy.data.objects.new('PineOne', nm)
+    col = bpy.data.collections.new('PineOneLib'); col.objects.link(ob)
+    A = np.array(nv); r = np.hypot(A[:, 0], A[:, 1])
+    trunk_local = np.array(nv)[[remap_[v] for v in trunks[pick]]]
+    info = dict(height=float(A[:, 2].max()), crown=float(r.max()), low_branch=float(A[r > 0.35][:, 2].min()) if (r > 0.35).any() else 0.0,
+                trunk_r=float(np.hypot(trunk_local[:, 0], trunk_local[:, 1]).max()))
+    _ONE['col'] = col; _ONE['info'] = info
+    return col, info
+
+
+def tree(loc, h_fn, scale=1.0, rot=0.0):
+    col, info = pine_single()
+    e = bpy.data.objects.new('Tree', None); e.instance_type = 'COLLECTION'; e.instance_collection = col
+    e.location = (loc[0], loc[1], h_fn(loc[0], loc[1]) - 0.05); e.rotation_euler = (0, 0, rot); e.scale = (scale,) * 3
+    bpy.context.scene.collection.objects.link(e); return e
