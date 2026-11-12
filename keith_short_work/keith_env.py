@@ -225,3 +225,73 @@ def render_settings(res, samples):
     sc.render.resolution_x, sc.render.resolution_y = res; sc.render.use_motion_blur = False; sc.render.use_persistent_data = True
     sc.view_settings.view_transform = 'AgX'; sc.view_settings.exposure = float(os.environ.get('EXPO', '-0.6'))
     sc.render.image_settings.file_format = 'JPEG'; sc.render.image_settings.quality = 92; sc.render.fps = 30
+
+
+# ------------------------------------------------------------------ tiny footprints pressed into the snow
+def trail_prints(path_x, y0, y1, step=0.21, lateral=0.055, seed=5):
+    """toddler steps along x = path_x(y): list of (x, y, heading_angle, side)"""
+    rng = random.Random(seed); out = []; y = y0; i = 0
+    while y < y1:
+        x = path_x(y); dx = (path_x(y + 0.05) - x) / 0.05
+        ang = math.atan2(dx, 1.0) + rng.uniform(-0.12, 0.12)
+        sd = 1 if i % 2 else -1
+        nx, ny = math.cos(ang), -math.sin(ang)                      # lateral unit (right of travel)
+        out.append((x + sd * lateral * nx + rng.uniform(-0.01, 0.01), y + sd * lateral * ny, ang, sd))
+        y += step * rng.uniform(0.9, 1.1); i += 1
+    return out
+
+
+def _print_depth(px, py, prints, L=0.115, W=0.05):
+    """depth (m) of the imprint at points px, py (numpy): heel + sole ellipse and 5 toe dots"""
+    d = np.zeros_like(px)
+    for x, y, ang, sd in prints:
+        c, s = math.cos(ang), math.sin(ang)
+        u = (px - x) * s + (py - y) * c                              # along the foot (+ = toes)
+        v = (px - x) * c - (py - y) * s                              # across
+        near = (np.abs(u) < 0.12) & (np.abs(v) < 0.08)
+        if not near.any(): continue
+        uu, vv = u[near], v[near]
+        sole = 1 - ((uu - 0.0) / (L * 0.42)) ** 2 - (vv / (W * (0.42 + 0.18 * np.clip(uu / L + 0.3, 0, 1)))) ** 2
+        dep = np.clip(sole * 2.2, 0, 1) ** 0.6 * 0.016
+        for k in range(5):                                            # toes: big toe on the inner side
+            tu = L * 0.55 - abs(k - 0.4 * (1 - sd)) * 0.004 - k * 0.0025
+            tv = (-sd) * (W * 0.42) + sd * k * W * 0.2
+            r = 0.0095 - k * 0.001
+            t = 1 - ((uu - tu) ** 2 + (vv - tv) ** 2) / (r * r)
+            dep = np.maximum(dep, np.clip(t * 2.5, 0, 1) ** 0.6 * 0.012)
+        d[near] = np.maximum(d[near], dep)
+    return d
+
+
+def print_strip(prints, path_x, y0, y1, h_fn, width=0.42, res=0.008, name='PrintStrip'):
+    """high-res snow strip (raised 3 mm) along the trail with the footprints carved in"""
+    nu = int(width / res) + 1; nv = int((y1 - y0) / res) + 1
+    us = np.linspace(-width / 2, width / 2, nu); ys = np.linspace(y0, y1, nv)
+    Y, U = np.meshgrid(ys, us, indexing='ij')
+    X = np.array([path_x(y) for y in ys])[:, None] + U
+    Z = np.vectorize(h_fn)(X, Y) + 0.003
+    edge = np.clip((width / 2 - np.abs(U)) / 0.05, 0, 1)
+    Z = Z - _print_depth(X, Y, prints) * edge - 0.003 * (1 - edge)  # strip edges blend down into the field
+    verts = np.stack([X, Y, Z], -1).reshape(-1, 3)
+    faces = [(j * nu + i, j * nu + i + 1, (j + 1) * nu + i + 1, (j + 1) * nu + i) for j in range(nv - 1) for i in range(nu - 1)]
+    me = bpy.data.meshes.new(name); me.from_pydata(verts.tolist(), [], faces); me.update()
+    for p in me.polygons: p.use_smooth = True
+    o = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o)
+    o.data.materials.append(snow_material(0.0, name + 'Snow'))
+    return o
+
+
+def print_decals(prints, h_fn, name='PrintDecals'):
+    """far-away prints: small dark-blue sunken ovals (cheap)"""
+    bm = bmesh.new()
+    for x, y, ang, sd in prints:
+        c, s = math.cos(ang), math.sin(ang); vs = []
+        for k in range(10):
+            a = 2 * math.pi * k / 10; u = 0.055 * math.cos(a) + 0.01; v = 0.026 * math.sin(a)
+            px, py = x + u * s + v * c, y + u * c - v * s
+            vs.append(bm.verts.new((px, py, h_fn(px, py) + 0.002)))
+        bm.faces.new(vs)
+    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
+    o = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o)
+    o.data.materials.append(mat('PrintShadow', (0.28, 0.33, 0.44), 0.9))
+    return o

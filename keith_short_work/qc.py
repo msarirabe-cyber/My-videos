@@ -16,6 +16,7 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 CHARS, HATS, PROPS, GRIPS, ALLOW = {}, [], [], [], set()
+_PREV_FOOT = {}
 
 
 ADULT_R = {'upper_arm': 0.045, 'forearm': 0.035, 'hand': 0.015, 'index': 0.008, 'middle': 0.008, 'ring': 0.008, 'pinky': 0.007, 'thumb': 0.009,
@@ -160,11 +161,11 @@ def run(frames, ground_fn=lambda x, y: 0.0, out=None, max_bend=70.0, max_twist=9
                 pf, ps, bf, bs = arm.pose.bones[fb], arm.pose.bones[sb], arm.data.bones[fb], arm.data.bones[sb]
                 fd = (mw @ (pf.tail - pf.head)).normalized(); sdv = (mw @ (ps.tail - ps.head)).normalized()
                 rfd = (mw @ (bf.tail_local - bf.head_local)).normalized(); rsd = (mw @ (bs.tail_local - bs.head_local)).normalized()
-                dang = math.degrees(sdv.angle(fd)) - math.degrees(rsd.angle(rfd))     # + = pointed toes, - = flexed up
-                if dang < -25 or dang > 60: issues.append(dict(f=f, kind='ankle_bend', who=nm, side=sd, deg=round(dang)))
+                dang = math.degrees(sdv.angle(fd)) - math.degrees(rsd.angle(rfd))     # - = toes pointed (plantar), + = toes pulled up (dorsal)
+                if dang < -60 or dang > 40: issues.append(dict(f=f, kind='ankle_bend', who=nm, side=sd, deg=round(dang)))
                 exp = R @ rfd
                 a = fd - up * fd.dot(up); b_ = exp - up * exp.dot(up)
-                if a.length > 0.3 and b_.length > 0.3 and not lying:
+                if a.length > 0.3 and b_.length > 0.3 and not lying and abs(sdv.z) > 0.7:     # standing / walking legs only
                     yaw = math.degrees(a.angle(b_))
                     if yaw > 75: issues.append(dict(f=f, kind='foot_backward', who=nm, side=sd, deg=round(yaw)))
                 if lying and fd.z > 0.5: issues.append(dict(f=f, kind='foot_up_lying', who=nm, side=sd, deg=round(math.degrees(math.asin(min(1, fd.z))))))
@@ -175,6 +176,17 @@ def run(frames, ground_fn=lambda x, y: 0.0, out=None, max_bend=70.0, max_twist=9
             tree, V = _bvh(c['feet'])
             if not len(V): continue
             i = int(np.argmin(V[:, 2] - np.array([ground_fn(x, y) for x, y in V[:, :2][::max(1, len(V) // 400)]]).min() * 0)) if False else None
+            # a foot that is standing still (planted) must touch the ground: catches hovering feet when kneeling / standing
+            for sd in ('L', 'R'):
+                fb = c['roles'].get(f'foot.{sd}')
+                if not fb or fb not in c['arm'].pose.bones: continue
+                F = c['arm'].matrix_world @ c['arm'].pose.bones[fb].head
+                near = V[(np.hypot(V[:, 0] - F.x, V[:, 1] - F.y) < 0.16) & (V[:, 2] < F.z + 0.05)]
+                key = (nm, sd); prev = _PREV_FOOT.get(key); _PREV_FOOT[key] = (f, F.copy())
+                if not len(near) or prev is None or prev[0] != f - 1: continue
+                if (F - prev[1]).length < 0.008:
+                    gapf = float(near[:, 2].min() - ground_fn(F.x, F.y))
+                    if gapf > 0.025: issues.append(dict(f=f, kind='foot_floating', who=nm, side=sd, gap_cm=round(gapf * 100, 1)))
             low = V[V[:, 2] < V[:, 2].min() + 0.03]
             gap = float(min(z - ground_fn(x, y) for x, y, z in low[:400]))
             if gap > float_tol: issues.append(dict(f=f, kind='floating', who=nm, gap_cm=round(gap * 100, 1)))

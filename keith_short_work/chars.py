@@ -162,6 +162,8 @@ def gait(phi, w_wk, w_sp, w_st, legs_len, sides=(('L', 1), ('R', -1))):
         dirs[f'thigh.{sd}'] = nz((sx * 0.05, -math.sin(th), -math.cos(th)))
         dirs[f'shin.{sd}'] = nz((sx * 0.025, -math.sin(th - knee), -math.cos(th - knee)))
         fa = 0.25 * swing * (w_wk + w_sp) - 0.25 * max(0, -math.sin(ph)) * w_sp - 0.12 * max(0.0, math.sin(ph)) * (w_wk + w_sp)
+        dorsi = max(0.0, knee - th)                # shin leaning forward over the foot = ankle flexed toes-up
+        if dorsi - fa > math.radians(22): fa = dorsi - math.radians(22)      # heel-off: never more than ~22 deg toes-up
         dirs[f'foot.{sd}'] = ('rest', fa)          # flat sole on the ground; toe drops in swing, heel-strike lifts the toe slightly
         hs.append(legs_len[0] * math.cos(th) + legs_len[1] * math.cos(th - knee))
         ka = 0.75 * w_wk + 1.15 * w_sp

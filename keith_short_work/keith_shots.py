@@ -237,7 +237,60 @@ def scene_C(first=FIRST, last=LAST):
     return dict(h=h_C, people=people)
 
 
-info = {'A': scene_A, 'B': scene_B, 'C': scene_C}[SCENE]()
+# ============================================================ D: night forest floor, tiny footprints, flashlight lands, searcher kneels & points
+def h_D(x, y):
+    return 0.06 * math.sin(x * 0.4) * math.cos(y * 0.23) + 0.03 * math.sin(x * 1.1 + y * 0.6) + 0.004 * y
+
+
+TRAIL_X = lambda y: 0.35 * math.sin(y * 0.16) + 0.15 * math.sin(y * 0.41)
+
+
+def night(strength=0.08, moon=0.22, az=215):
+    world_hdr('qwantani_night_puresky_4k.hdr', strength, rot=0.6)
+    return sun(moon, (52, 0, az), (0.6, 0.7, 1.0), angle=1.5)
+
+
+def scene_D(first=FIRST, last=LAST):
+    from keith_crowd import pose_person, gait_pose, kneel_pose, blend
+    night(0.08, 0.22, 215)
+    terrain(160, (0, 20, 0), h_D, res=170, bare=0.0)
+    for x, y, r in ((-33, 6, 0.3), (33, 14, 2.2), (-31, 42, 1.4), (34, 48, 0.8), (2, 52, 2.9)): pines((x, y), r, 1.05, h_D)
+    prints = trail_prints(TRAIL_X, -0.6, 34.0)
+    near = [p for p in prints if p[1] < 9.0]; far = [p for p in prints if p[1] >= 9.0]
+    print_strip(near, TRAIL_X, -0.9, 9.2, h_D)
+    print_decals(far, h_D)
+    falling_snow((0, 6, 0), size=(16, 24), height=8, count=2500, first=first, last=last, speed=0.5)
+    SG = searchers_setup([('searcher_g', 'SG', True)], glow=0.0)[0]
+    bpy.data.objects[SG.light.name + 'Spot'].data.energy = 45
+    P0 = Vector((1.05, -2.3, 0)); P1 = Vector((0.62, 0.15, 0)); arrive = 18.75
+    kneel_t = (18.75, 19.3); point_t = (19.3, 19.75)
+    tgt_print = min(prints, key=lambda p: abs(p[1] - 2.3))
+    for g in range(first, last + 1):
+        t = T(g)
+        u = min(1.0, max(0.0, (t - 17.4) / (arrive - 17.4)))
+        pos = P0.lerp(P1, 1 - (1 - u) ** 1.6)                         # eases to a stop at the prints
+        head = nz((tgt_print[0] - pos.x, tgt_print[1] - pos.y, 0))
+        walking = gait_pose(SG, 2 * math.pi * 0.95 * (t - 17.4), w_wk=max(0.0, 1 - ss_(arrive - 0.35, arrive, t)))
+        kn = ss_(*kneel_t, t)
+        gp = blend(walking, kneel_pose(0.45), kn)
+        pu = ss_(*point_t, t)
+        pose_person(SG, gp, pos, head, g, h_D, light_aim=0.45 + 0.75 * kn,
+                    point=Vector((tgt_print[0], tgt_print[1], h_D(tgt_print[0], tgt_print[1]))), point_u=pu, plant=[('L', kn)])
+    cam = cam_obj(32)
+    keys = [(17.30, Vector((0.08, -0.35, 0.19)), Vector((0.0, 1.3, 0.0))),
+            (18.20, Vector((0.02, 0.1, 0.21)), Vector((0.05, 1.6, 0.0))),
+            (18.95, Vector((-1.8, 0.25, 0.75)), Vector((0.55, 0.3, 0.48))),
+            (20.10, Vector((-2.1, 0.6, 0.9)), Vector((0.55, 0.25, 0.5))),
+            (20.45, Vector((-0.55, 2.9, 0.5)), Vector((0.05, 5.2, 0.0))),
+            (21.95, Vector((0.35, 9.5, 3.4)), Vector((0.6, 19.0, 0.3)))]
+    for g in range(first, last + 1):
+        loc, tgt = spline(keys, T(g)); loc.z = max(loc.z, h_D(loc.x, loc.y) + 0.12)
+        key_cam(cam, g, loc, tgt, roll=0.015 * math.sin(T(g) * 1.3))
+    qc_people([SG])
+    return dict(h=h_D, people=[SG], expo=-0.15)
+
+
+info = {'A': scene_A, 'B': scene_B, 'C': scene_C, 'D': scene_D}[SCENE]()
 if os.environ.get('LIST'):
     for o in bpy.data.objects:
         pass
@@ -253,6 +306,7 @@ if os.environ.get('LIST'):
     sys.exit(0)
 sc.frame_start, sc.frame_end = FIRST, LAST
 render_settings(RES, SAMPLES)
+if 'expo' in info and not os.environ.get('EXPO_FORCE'): sc.view_settings.exposure = info['expo']
 if os.environ.get('QC'):
     qc.run(list(range(FIRST, LAST + 1, int(os.environ.get('QC_STEP', '1')))), ground_fn=info['h'], out=os.path.join(OUT, f'qc_{SCENE}.json'))
     sys.exit(0)

@@ -34,6 +34,9 @@ class Person:
         self.armlen = self.P.world_len(m['upper_arm.L']) + self.P.world_len(m['forearm.L'])
         self.feet = leg_meshes(self.meshes) if kind != 'grandma' else self.meshes
         self.light = None; self.light_side = None
+        from keith_chars import lowest_z
+        bpy.context.view_layer.update()
+        self.ankle_h = (self.arm.matrix_world @ self.arm.pose.bones[m['foot.L']].head).z - lowest_z(self.feet)
         self.grip_curl = 1.45 if kind == 'iwi' else 1.3
 
     def give_flashlight(self, side='R', energy=60, beam_len=6.0, glow=0.18):
@@ -110,10 +113,10 @@ def _hold_light(pp, pose, yaw, aim):
     ua, fa, hd = m[f'upper_arm.{sd}'], m[f'forearm.{sd}'], m[f'hand.{sd}']
     P.apply(pose); S = P.bone_world_head(ua); L = pp.armlen
     # forearm angled forward-down, elbow slightly bent, fist held in front of the hip, thumb forward
-    W = S + fwd * (0.38 * L) + lat * (0.05 * L) - up * (0.78 * L)
-    pole = lat * 0.6 - fwd * 0.4 - up * 0.3
-    fdir = (W - S).normalized()
-    hand_dir = (-up - fwd * (0.45 + aim * 0.4)).normalized()                       # wrist tipped so the barrel (across the fist) aims ahead and a little down
+    W = S + fwd * ((0.16 - 0.3 * max(0.0, aim - 0.45)) * L) + lat * (0.06 * L) - up * (0.9 * L)                 # arm hangs almost straight, fist beside the thigh
+    pole = lat * 0.6 - fwd * 0.5 - up * 0.2
+    a = 0.15 + 0.55 * aim                                                         # wrist tipped back -> beam (across the fist) points down by a
+    hand_dir = (-up * math.cos(a) - fwd * math.sin(a)).normalized()
     reach(P, pose, sd, W, pole, hand_dir, names=(ua, fa, hd))
     hd_dir = pose['wdirs'][hd]
     pose.setdefault('wup', {})[hd] = _hand_wup(P, hd, hd_dir, -lat)            # palm faces the thigh, thumb forward
@@ -140,3 +143,123 @@ def _place_light(pp, frame):
     M = Matrix((X, Y, Zv)).transposed().to_4x4(); M.translation = c - Y * (-0.015)
     pp.light.matrix_world = M
     pp.light.keyframe_insert('location', frame=frame); pp.light.keyframe_insert('rotation_quaternion', frame=frame)
+
+
+# ------------------------------------------------------------------ generic poses (canonical: facing -Y), blending, kneel + point
+from mathutils import Quaternion
+
+
+def gait_pose(pp, phi, w_wk=1.0, w_sp=0.0):
+    dirs, rots, drop = gait(phi, w_wk, w_sp, 0.0, pp.legs)
+    pose = dict(dirs=dirs, rots=rots, local={}, loc=Vector((0, 0, 0)))
+    for sd in ('L', 'R'): pose['local'].update(finger_curl(sd, 0.35 + 0.5 * w_sp, 0.2))
+    return pose
+
+
+def kneel_pose(look_down=0.35):
+    """down on the right knee, left foot flat, leaning in to look at the ground ahead"""
+    d = {'thigh.L': nz((0.14, -1, -0.12)), 'shin.L': nz((0.04, 0.1, -1)), 'foot.L': ('rest', 0.0),
+         'thigh.R': nz((-0.12, -0.12, -1)), 'shin.R': nz((-0.03, 1, 0.0)), 'foot.R': nz((-0.02, 1, -0.45)),
+         'upper_arm.L': nz((0.15, -0.1, -1)), 'forearm.L': nz((0.06, -0.35, -1)), 'hand.L': nz((0.03, -0.3, -1)),
+         'upper_arm.R': nz((-0.15, -0.1, -1)), 'forearm.R': nz((-0.06, -0.35, -1)), 'hand.R': nz((-0.03, -0.3, -1))}
+    rots = {'spine': Rx(0.22), 'chest': Rx(0.18), 'neck': Rx(0.12), 'head': Rx(look_down)}
+    pose = dict(dirs=d, rots=rots, local={}, loc=Vector((0, 0, 0)))
+    for sd in ('L', 'R'): pose['local'].update(finger_curl(sd, 0.4, 0.2))
+    return pose
+
+
+def _rest_vec(r):
+    # canonical flat foot (facing -Y): rest foot slopes ~30 deg down to the ball; pitch r tips the toe down
+    e = math.radians(30) + r[1]
+    return Vector((0, -math.cos(e), -math.sin(e)))
+
+
+def _vlerp(a, b, u):
+    ra = isinstance(a, tuple) and a and a[0] == 'rest'; rb = isinstance(b, tuple) and b and b[0] == 'rest'
+    if ra and rb: return ('rest', a[1] + (b[1] - a[1]) * u)
+    if ra: a = _rest_vec(a)
+    if rb: b = _rest_vec(b)
+    return (Vector(a) * (1 - u) + Vector(b) * u).normalized()
+
+
+def blend(pa, pb, u):
+    if u <= 0: return pa
+    if u >= 1: return pb
+    out = dict(dirs={}, rots={}, local={}, loc=Vector((0, 0, 0)))
+    for k in set(pa['dirs']) | set(pb['dirs']):
+        if k in pa['dirs'] and k in pb['dirs']: out['dirs'][k] = _vlerp(pa['dirs'][k], pb['dirs'][k], u)
+        else: out['dirs'][k] = (pa['dirs'] if k in pa['dirs'] else pb['dirs'])[k]
+    for k in set(pa['rots']) | set(pb['rots']):
+        qa = pa['rots'].get(k, Matrix.Identity(3)).to_quaternion(); qb = pb['rots'].get(k, Matrix.Identity(3)).to_quaternion()
+        out['rots'][k] = qa.slerp(qb, u).to_matrix()
+    for k in set(pa['local']) | set(pb['local']):
+        ea = Vector(pa['local'].get(k, (0, 0, 0))); eb = Vector(pb['local'].get(k, (0, 0, 0)))
+        out['local'][k] = tuple(ea * (1 - u) + eb * u)
+    return out
+
+
+def pose_person(pp, gpose, pos, heading, frame, h_fn, light_aim=0.45, point=None, point_u=0.0, plant=None):
+    """apply a generic pose at pos/heading; flashlight hand; optional left-hand pointing at world `point` (blend point_u)"""
+    P, m = pp.P, pp.map
+    yaw = math.atan2(heading.x, -heading.y)
+    pose = remap(gpose, m); pose['yaw'] = yaw
+    pose['loc'] = Vector(pos) - pp.hips_xy()
+    if pp.light: _hold_light(pp, pose, yaw, light_aim)
+    if point is not None and point_u > 0:
+        P.apply(pose); S = P.bone_world_head(m['upper_arm.L'])
+        want = (Vector(point) - S).normalized()
+        hang = Vector((0, 0, -1))
+        d = (hang * (1 - point_u) + want * point_u).normalized()
+        W = S + d * pp.armlen * 0.97
+        side = Rz(yaw) @ Vector((1, 0, 0))
+        reach(P, pose, 'L', W, side * 0.5 - Vector((0, 0, 1)), d, names=(m['upper_arm.L'], m['forearm.L'], m['hand.L']))
+        pose['wup'] = pose.get('wup', {}); pose['wup'][m['hand.L']] = _hand_wup(P, m['hand.L'], d, Vector((0, 0, -1)))   # palm down
+        loc = remap(dict(dirs={}, rots={}, local=finger_curl('L', 1.35 * point_u + 0.4 * (1 - point_u), 0.7), loc=Vector()), m)['local']
+        for j in (1, 2, 3): loc[m[f'index{j}.L']] = (-0.05, 0, 0)          # index finger straight
+        pose['local'].update(loc)
+    P.apply(pose); bpy.context.view_layer.update()
+    snap(P, pose, pp.feet, h_fn(pos[0], pos[1]))
+    if plant:                                               # kneeling: back knee in the snow, back toes tucked on the snow, front foot flat (leg IK)
+        import numpy as np
+        from qc import _bvh
+        gz0 = h_fn(pos[0], pos[1])
+        def part_min(bone, rad, head=True):
+            bpy.context.view_layer.update(); _, V = _bvh(pp.feet)
+            pb = P.arm.pose.bones[bone]; c = P.arm.matrix_world @ (pb.head if head else pb.tail)
+            sel = V[np.linalg.norm(V - np.array(c[:]), axis=1) < rad]
+            return float(sel[:, 2].min()) if len(sel) else c.z
+        u = max(w for _, w in plant)
+        # 1) knee (head of the shin bone) rests 5 mm into the snow
+        kz = part_min(m['shin.R'], 0.09)
+        pose['loc'] = Vector(pose['loc']) + Vector((0, 0, (gz0 - 0.005 - kz) * u)); P.apply(pose)
+        # 2) back toes tucked on the snow: pitch the back shin up until the toe tip touches
+        base = pose['dirs'].get(m['shin.R'])
+        if base is not None and not isinstance(base, tuple):
+            lo, hi = -0.25, 0.6
+            for _ in range(12):
+                p_ = (lo + hi) / 2
+                pose['dirs'][m['shin.R']] = (Vector(base) + Vector((0, 0, math.tan(p_)))).normalized()
+                P.apply(pose)
+                tz = part_min(m['foot.R'], 0.07, head=False)
+                if tz < h_fn(pos[0], pos[1]) + 0.004: lo = p_
+                else: hi = p_
+            pose['dirs'][m['shin.R']] = (Vector(base) * (1 - u) + (Vector(base) + Vector((0, 0, math.tan(lo)))).normalized() * u).normalized()
+            P.apply(pose)
+        # 3) front foot flat on the snow by leg IK
+        for sd, w in plant:
+            if w <= 0: continue
+            th, sh, ft = m[f'thigh.{sd}'], m[f'shin.{sd}'], m[f'foot.{sd}']
+            A = P.bone_world_head(ft)
+            gz = h_fn(A.x, A.y) + pp.ankle_h
+            tgt = Vector((A.x, A.y, max(gz, A.z + (gz - A.z) * w)))
+            knee_dir = Rz(yaw) @ Vector((0, -1, 0.3))
+            reach(P, pose, sd, tgt, knee_dir, Vector((0, 0, -1)), names=(th, sh, ft))
+            pose['wdirs'].pop(ft, None); pose['dirs'][ft] = ('rest', 0.0)
+        P.apply(pose); bpy.context.view_layer.update()
+        from keith_chars import lowest_z
+        lz = lowest_z(pp.feet)
+        if lz < gz0 - 0.008:                                  # nothing may sink into the snow mid-transition
+            pose['loc'] = Vector(pose['loc']) + Vector((0, 0, gz0 - 0.005 - lz)); P.apply(pose); bpy.context.view_layer.update()
+    P.apply(pose, frame=frame)
+    if pp.light: _place_light(pp, frame)
+    return pose
