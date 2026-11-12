@@ -83,7 +83,7 @@ _PINE = {}
 def pine_collection():
     if 'col' in _PINE: return _PINE['col']
     objs = _new_objs(lambda: bpy.ops.import_scene.gltf(filepath=os.path.join(KA, 'a', 'pine-forest', 'source', 'pine.glb')))
-    col = bpy.data.collections.new('PineLib'); bpy.context.scene.collection.children.link(col); col.hide_render = True; col.hide_viewport = True
+    col = bpy.data.collections.new('PineLib')          # not linked to the scene: only its instances render
     for o in objs:
         if o.type == 'MESH' and o.name.startswith('pine'):
             for c in list(o.users_collection): c.objects.unlink(o)

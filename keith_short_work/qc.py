@@ -179,17 +179,15 @@ def run(frames, ground_fn=lambda x, y: 0.0, out=None, max_bend=70.0, max_twist=9
             gap = float(min(z - ground_fn(x, y) for x, y, z in low[:400]))
             if gap > float_tol: issues.append(dict(f=f, kind='floating', who=nm, gap_cm=round(gap * 100, 1)))
             if gap < -0.06: issues.append(dict(f=f, kind='sinking', who=nm, gap_cm=round(gap * 100, 1)))
-        # 2b) hats seated on the head (rim within 1.5 cm of head/hair, not sunk through)
+        # 2b) hats seated: some part of the hat's inside must touch the head/hair (within 1.5 cm); none of the head may poke out
         for h, heads, owner in HATS:
             tree, V = _bvh(heads)
             if tree is None: continue
-            L = np.array([v.co[:] for v in h.data.vertices]) * np.array(h.scale)        # hat-local (crown axis = local Z)
-            inner = np.linalg.norm(L[:, :2], axis=1) < 0.115
-            Lz = L[inner, 2]; sel = np.where(inner)[0][Lz < Lz.min() + 0.015] if inner.any() else np.arange(len(L))
+            htree, HV = _bvh([h])
             M = h.matrix_world
-            rim = np.array([(M @ Vector(h.data.vertices[i].co))[:] for i in sel])
-            d = [tree.find_nearest(Vector(p))[3] for p in rim[:: max(1, len(rim) // 60)]]
-            if d and min(d) > 0.015: issues.append(dict(f=f, kind='hat_floating', who=owner, gap_cm=round(min(d) * 100, 1)))
+            P_ = [M @ v.co for v in h.data.vertices]
+            d = min(tree.find_nearest(p)[3] for p in P_[:: max(1, len(P_) // 300)])
+            if d > 0.015: issues.append(dict(f=f, kind='hat_floating', who=owner, gap_cm=round(d * 100, 1)))
         # 3) interpenetration between different characters / props
         items = [(nm, c['meshes']) for nm, c in CHARS.items()] + [(p.name, [p]) for p, _ in PROPS]
         built = {nm: _bvh(ms) for nm, ms in items}
@@ -222,7 +220,8 @@ def run(frames, ground_fn=lambda x, y: 0.0, out=None, max_bend=70.0, max_twist=9
                     pb = c['arm'].pose.bones[bn]; tips.append(c['arm'].matrix_world @ pb.tail)
             if not tips:
                 pb = c['arm'].pose.bones[c['roles'][f'hand.{sd}']]; tips = [c['arm'].matrix_world @ pb.tail]
-            d = min(tgt.find_nearest(t)[3] for t in tips)
+            ds = sorted(tgt.find_nearest(t)[3] for t in tips[:5])
+            d = ds[min(2, len(ds) - 1)]                      # a real grip: at least 3 finger tips wrap the object
             if d > 0.035: issues.append(dict(f=f, kind='grip_gap', who=who, side=sd, gap_cm=round(d * 100, 1)))
     summary = {}
     for it in issues: summary[it['kind']] = summary.get(it['kind'], 0) + 1

@@ -157,7 +157,87 @@ def scene_B(first=FIRST, last=LAST):
     return dict(h=flat)
 
 
-info = {'A': scene_A, 'B': scene_B}[SCENE]()
+# ============================================================ C: ranch edge at dusk, searchers fan out toward the pines (crane rising)
+def h_C(x, y):
+    return 0.10 * math.sin(x * 0.21) * math.cos(y * 0.15) + 0.04 * math.sin(x * 0.7 + y * 0.5) + 0.012 * max(0, y - 8) ** 1.3
+
+
+def forest(h_fn, y0, y1, x0, x1, step=5.5, seed=3, scale=(0.8, 1.25)):
+    rng = random.Random(seed); out = []
+    y = y0
+    while y < y1:
+        x = x0 + rng.uniform(0, step)
+        while x < x1:
+            out.append(pines((x + rng.uniform(-1.5, 1.5), y + rng.uniform(-1.5, 1.5)), rng.uniform(0, 6.28), rng.uniform(*scale), h_fn)); x += step * rng.uniform(0.8, 1.3)
+        y += step * 0.9
+    return out
+
+
+def dusk_to_night(t0, t1, first, last, s0=0.32, s1=0.06, sun_e=(1.3, 0.0)):
+    world_hdr('evening_road_01_puresky_4k.hdr', s0, rot=2.6)
+    bg = bpy.context.scene.world.node_tree.nodes['Background']
+    sn = sun(sun_e[0], (84, 0, 200), (1.0, 0.45, 0.25), angle=3)
+    moon = sun(0.0, (50, 0, 40), (0.55, 0.65, 1.0), angle=2)
+    for g in range(first, last + 1, 3):
+        moon.data.energy = 0.35 * ss_(t0, t1, T(g)); moon.data.keyframe_insert('energy', frame=g)
+    for g in range(first, last + 1, 3):
+        u = ss_(t0, t1, T(g))
+        bg.inputs['Strength'].default_value = s0 + (s1 - s0) * u; bg.inputs['Strength'].keyframe_insert('default_value', frame=g)
+        sn.data.energy = sun_e[0] + (sun_e[1] - sun_e[0]) * u; sn.data.keyframe_insert('energy', frame=g)
+
+
+def searchers_setup(spec, glow=0.18):
+    from keith_crowd import Person
+    out = []
+    for kind, name, light in spec:
+        pp = Person(kind, name)
+        if light:
+            fl = pp.give_flashlight('R', glow=glow)
+            if glow <= 0: bpy.data.objects[fl.name + 'Beam'].hide_render = True
+        out.append(pp)
+    return out
+
+
+def qc_people(people, extra_allow=()):
+    for pp in people:
+        qc.char(pp.name, pp.arm, pp.meshes, pp.map, feet=pp.feet)
+        if pp.hat: qc.hat(pp.hat, pp.heads, pp.name)
+        if pp.light:
+            qc.prop(pp.light); qc.allow(pp.name, pp.light.name); qc.grip(FIRST, LAST, pp.name, pp.light_side, pp.light)
+
+
+def scene_C(first=FIRST, last=LAST):
+    from keith_crowd import walk
+    dusk_to_night(14.4, 17.6, first, last)
+    terrain(160, (0, 20, 0), h_C, res=170, bare=0.18)
+    forest(h_C, 52, 75, -80, 80, step=42)                        # each pine instance is a ~50 m forest patch: its near edge sits at y ~ 27
+    fence([(-16, -4.0), (-2.2, -4.0)], h_C, 'FenceL'); fence([(2.2, -4.0), (16, -4.0)], h_C, 'FenceR')
+    bobjs, _ = barn((-11.0, -11.0), math.radians(200), h_C(-11.0, -11.0))
+    falling_snow((0, 2, 0), size=(30, 30), height=12, count=3000, first=first, last=last, speed=0.7)
+    people = searchers_setup([('searcher_g', 'SG', True), ('iwi', 'SI', True), ('searcher_d', 'SD', False)], glow=0.0)
+    # start just past the gate, fan out toward the trees
+    starts = [Vector((-1.2, -1.2, 0)), Vector((1.0, -0.6, 0)), Vector((0.1, -2.6, 0))]
+    heads = [nz((-0.35, 1, 0)), nz((0.3, 1, 0)), nz((0.02, 1, 0))]
+    spd = [1.25, 1.2, 1.3]; ph0 = [0.0, 1.9, 3.7]
+    tA = T(first)
+    for g in range(first, last + 1):
+        t = T(g)
+        for i, pp in enumerate(people):
+            pos = starts[i] + heads[i] * spd[i] * (t - tA)
+            look = Rz(0.35 * math.sin(t * 1.1 + i)) if i != 2 else Rz(0.5 * math.sin(t * 0.9))
+            walk(pp, t, pos, heads[i], g, h_C, phi=ph0[i] + 2 * math.pi * 0.95 * (t - tA), look=look)
+    cam = cam_obj(30)
+    for g in range(first, last + 1):
+        t = T(g); k = ss_(tA, T(last), t)
+        ctr = sum((starts[i] + heads[i] * spd[i] * (t - tA) for i in range(3)), Vector()) / 3
+        loc = ctr + Vector((0.2 - 0.8 * k, -5.6 - 4.0 * k, 1.5 + 7.5 * k))
+        tgt = ctr + Vector((0, 2.0 + 5.0 * k, 0.8 - 0.6 * k))
+        key_cam(cam, g, loc, tgt, roll=0.02 * math.sin(t * 1.7))
+    qc_people(people)
+    return dict(h=h_C, people=people)
+
+
+info = {'A': scene_A, 'B': scene_B, 'C': scene_C}[SCENE]()
 if os.environ.get('LIST'):
     for o in bpy.data.objects:
         pass
@@ -167,6 +247,9 @@ if os.environ.get('LIST'):
             hb = [b for b in o.pose.bones if b.parent is None][0]
             print('POS', o.name, tuple(round(x, 2) for x in (o.matrix_world @ o.pose.bones[hb.name].head)))
     print('POS cam', tuple(round(x, 2) for x in sc.camera.matrix_world.translation))
+    for o in bpy.data.objects:
+        if o.name.startswith('Flash_') and '.' not in o.name and o.type == 'MESH':
+            print('LIGHT', o.name, tuple(round(x, 2) for x in o.matrix_world.translation), 'beam', tuple(round(x, 2) for x in (o.matrix_world.to_3x3() @ Vector((0, 1, 0))).normalized()))
     sys.exit(0)
 sc.frame_start, sc.frame_end = FIRST, LAST
 render_settings(RES, SAMPLES)

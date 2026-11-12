@@ -278,7 +278,7 @@ def load_iwi(coat=(0.3, 0.18, 0.08), pants=(0.12, 0.1, 0.08), name='Rig_IWI'):
 
 
 # ------------------------------------------------------------------ flashlight with a visible beam
-def build_flashlight(name='Flashlight', beam_len=6.0, energy=60):
+def build_flashlight(name='Flashlight', beam_len=6.0, energy=60, glow=0.18):
     body = mat('FlashBody', (0.05, 0.06, 0.05), 0.4, 0.8)
     bm = bmesh.new(); _cyl(bm, (0, -0.1, 0), (0, 0.08, 0), 0.018, 16); _cyl(bm, (0, 0.08, 0), (0, 0.13, 0), 0.028, 16)
     me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); me.materials.append(body)
@@ -286,7 +286,7 @@ def build_flashlight(name='Flashlight', beam_len=6.0, energy=60):
     ld = bpy.data.lights.new(name + 'Spot', 'SPOT'); ld.energy = energy; ld.spot_size = math.radians(28); ld.spot_blend = 0.5
     ld.color = (1.0, 0.86, 0.6); ld.shadow_soft_size = 0.02
     lo = bpy.data.objects.new(name + 'Spot', ld); bpy.context.scene.collection.objects.link(lo); lo.parent = fl
-    lo.location = (0, 0.14, 0); lo.rotation_euler = (math.radians(-90), 0, 0)
+    lo.location = (0, 0.14, 0); lo.rotation_euler = (math.radians(90), 0, 0)     # spot's -Z -> flashlight +Y (out of the lens)
     # visible beam: soft additive cone (emission fading along its length)
     bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=0.03, radius2=beam_len * math.tan(math.radians(13)), depth=beam_len, end_fill_type='NOTHING')
     cone = bpy.context.object; cone.name = name + 'Beam'
@@ -304,7 +304,7 @@ def build_flashlight(name='Flashlight', beam_len=6.0, energy=60):
     inv = nt.nodes.new('ShaderNodeMath'); inv.operation = 'SUBTRACT'; inv.inputs[0].default_value = 1.0; nt.links.new(f2.outputs[0], inv.inputs[1])
     nt.links.new(inv.outputs[0], mix.inputs[0]); nt.links.new(em.outputs[0], mix.inputs[1]); nt.links.new(tr.outputs[0], mix.inputs[2])
     nt.links.new(mix.outputs[0], nt.nodes['Material Output'].inputs['Surface'])
-    em.inputs['Strength'].default_value = 1.5
+    em.inputs['Strength'].default_value = glow
     cone.data.materials.append(bm_); cone.visible_shadow = False
     try: cone.visible_diffuse = False; cone.visible_glossy = False
     except Exception: pass
