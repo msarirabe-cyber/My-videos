@@ -147,6 +147,27 @@ def run(frames, ground_fn=lambda x, y: 0.0, out=None, max_bend=70.0, max_twist=9
             if feet:
                 z, d, sd = min(feet)                        # the planted (lowest) foot
                 if d > 10: issues.append(dict(f=f, kind='toe_up', who=nm, side=sd, deg=round(d)))
+        # 1d) feet never backward / bent the wrong way: ankle angle (shin vs foot) within human range of rest,
+        #     foot heading follows the pelvis (not turned back), and when lying down the feet don't stick up behind
+        for nm, c in CHARS.items():
+            arm = c['arm']; mw = arm.matrix_world.to_3x3(); hb = c['roles'].get('hips')
+            if not hb or hb not in arm.pose.bones: continue
+            R = (mw @ arm.pose.bones[hb].matrix.to_3x3()) @ (mw @ arm.data.bones[hb].matrix_local.to_3x3()).inverted()
+            up = (R @ Vector((0, 0, 1))).normalized(); lying = up.z < 0.5
+            for sd in ('L', 'R'):
+                fb, sb = c['roles'].get(f'foot.{sd}'), c['roles'].get(f'shin.{sd}')
+                if not fb or not sb or fb not in arm.pose.bones or sb not in arm.pose.bones: continue
+                pf, ps, bf, bs = arm.pose.bones[fb], arm.pose.bones[sb], arm.data.bones[fb], arm.data.bones[sb]
+                fd = (mw @ (pf.tail - pf.head)).normalized(); sdv = (mw @ (ps.tail - ps.head)).normalized()
+                rfd = (mw @ (bf.tail_local - bf.head_local)).normalized(); rsd = (mw @ (bs.tail_local - bs.head_local)).normalized()
+                dang = math.degrees(sdv.angle(fd)) - math.degrees(rsd.angle(rfd))     # + = pointed toes, - = flexed up
+                if dang < -25 or dang > 60: issues.append(dict(f=f, kind='ankle_bend', who=nm, side=sd, deg=round(dang)))
+                exp = R @ rfd
+                a = fd - up * fd.dot(up); b_ = exp - up * exp.dot(up)
+                if a.length > 0.3 and b_.length > 0.3 and not lying:
+                    yaw = math.degrees(a.angle(b_))
+                    if yaw > 75: issues.append(dict(f=f, kind='foot_backward', who=nm, side=sd, deg=round(yaw)))
+                if lying and fd.z > 0.5: issues.append(dict(f=f, kind='foot_up_lying', who=nm, side=sd, deg=round(math.degrees(math.asin(min(1, fd.z))))))
         # 2a) feet on the terrain (characters flagged ground=True)
         for nm, c in CHARS.items():
             gr = c['ground'](f) if callable(c['ground']) else c['ground']

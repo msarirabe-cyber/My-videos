@@ -1,3 +1,4 @@
+import os
 """shared poses for the Keith Short"""
 import math, random
 from mathutils import Vector, Matrix
@@ -30,7 +31,7 @@ def baby_facedown(t, y, shiver=1.0, yaw=0.0, x=0.0):
     dirs = {}
     for sd, sx in (('L', 1), ('R', -1)):
         dirs[f'upper_arm.{sd}'] = nz((sx * 0.55, -0.6, -0.15)); dirs[f'forearm.{sd}'] = nz((-sx * 0.35, -0.6, -0.12)); dirs[f'hand.{sd}'] = nz((-sx * 0.3, -0.7, -0.1))
-        dirs[f'thigh.{sd}'] = nz((sx * 0.25, 1, -0.05)); dirs[f'shin.{sd}'] = nz((sx * 0.15, 1, 0.25)); dirs[f'foot.{sd}'] = nz((sx * 0.1, 0.3, 1))
+        dirs[f'thigh.{sd}'] = nz((sx * 0.25, 1, -0.05)); dirs[f'shin.{sd}'] = nz((sx * 0.15, 1, 0.25)); dirs[f'foot.{sd}'] = nz((sx * 0.1, 0.3, 1)) if os.environ.get('KEITH_OLDFEET') else nz((sx * 0.1, 1, -0.3))  # toes back along the leg, tops of feet on the snow
     Ry_ = Rz(yaw); dirs = {k_: Ry_ @ v for k_, v in dirs.items()}
     rots = {'hips': Ry_ @ Rx(math.pi / 2), 'spine': Rx(sh(0.04)) @ Rz(sh(0.03)), 'chest': Rz(sh(0.03)), 'neck': Rz(math.radians(70)) @ Rx(sh(0.05)),
             'head': Rx(sh(0.06))}

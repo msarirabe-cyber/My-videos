@@ -173,6 +173,47 @@ render_settings(RES, SAMPLES)
 if os.environ.get('QC'):
     qc.run(list(range(FIRST, LAST + 1, int(os.environ.get('QC_STEP', '1')))), ground_fn=info['h'], out=os.path.join(OUT, f'qc_{SCENE}.json'))
     sys.exit(0)
+if os.environ.get('MASK'):
+    # no rendering: project Keith's mesh into the camera with a z-buffer and save, per frame, a label map:
+    # 0 = background, 1 = protruding foot (above ankle height), 2 = rest of Keith
+    from bpy_extras.object_utils import world_to_camera_view
+    MD = os.environ['MASK']; os.makedirs(MD, exist_ok=True)
+    K, Kobjs = info['chars'][0]; W, H = RES
+    for g in range(FIRST, LAST + 1):
+        sc.frame_set(g); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
+        P_ = None; zb = np.full((H, W), np.inf); lab = np.zeros((H, W), np.uint8)
+        ank = min((K.matrix_world @ K.pose.bones[BABY_MAP[f'foot.{s}']].head).z for s in 'LR')
+        for o in Kobjs:
+            if o.type != 'MESH': continue
+            gi = {vg.index for vg in o.vertex_groups if 'Foot' in vg.name or 'Toe' in vg.name}
+            e = o.evaluated_get(dg); me = e.to_mesh(); me.calc_loop_triangles()
+            mw = e.matrix_world; ow = o.data.vertices
+            vw = [mw @ v.co for v in me.vertices]
+            pr = np.array([tuple(world_to_camera_view(sc, sc.camera, p)) for p in vw])
+            footw = np.array([sum(gg.weight for gg in ow[i].groups if gg.group in gi) for i in range(len(ow))]) if len(ow) == len(vw) else np.zeros(len(vw))
+            vz = np.array([p.z for p in vw])
+            prot = (footw > 0.3) & (vz > ank - 0.005)
+            px = pr[:, 0] * W; py = (1 - pr[:, 1]) * H; dz = pr[:, 2]
+            for tri in me.loop_triangles:
+                a, b, c = tri.vertices
+                if min(dz[a], dz[b], dz[c]) <= 0: continue
+                xs = (px[a], px[b], px[c]); ys = (py[a], py[b], py[c])
+                x0, x1 = max(0, int(min(xs))), min(W - 1, int(max(xs)) + 1); y0, y1 = max(0, int(min(ys))), min(H - 1, int(max(ys)) + 1)
+                if x0 > x1 or y0 > y1: continue
+                gx, gy = np.meshgrid(np.arange(x0, x1 + 1) + 0.5, np.arange(y0, y1 + 1) + 0.5)
+                den = (ys[1] - ys[2]) * (xs[0] - xs[2]) + (xs[2] - xs[1]) * (ys[0] - ys[2])
+                if abs(den) < 1e-9: continue
+                l0 = ((ys[1] - ys[2]) * (gx - xs[2]) + (xs[2] - xs[1]) * (gy - ys[2])) / den
+                l1 = ((ys[2] - ys[0]) * (gx - xs[2]) + (xs[0] - xs[2]) * (gy - ys[2])) / den; l2 = 1 - l0 - l1
+                ins = (l0 >= -0.02) & (l1 >= -0.02) & (l2 >= -0.02)
+                z = l0 * dz[a] + l1 * dz[b] + l2 * dz[c]
+                sub = zb[y0:y1 + 1, x0:x1 + 1]; upd = ins & (z < sub)
+                sub[upd] = z[upd]
+                lab[y0:y1 + 1, x0:x1 + 1][upd] = 1 if (prot[a] or prot[b] or prot[c]) else 2
+            e.to_mesh_clear()
+        np.save(os.path.join(MD, f'm{g:04d}.npy'), lab)
+        print('MASK', g, int((lab == 1).sum()), flush=True)
+    sys.exit(0)
 ONLY = [int(x) for x in os.environ['ONLY'].split(',')] if os.environ.get('ONLY') else None
 import time
 for g in range(FIRST, LAST + 1):
