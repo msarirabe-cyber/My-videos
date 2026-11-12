@@ -2,7 +2,7 @@
 import bpy, math, os
 from mathutils import Vector, Matrix
 from chars import Poser, gait, reach, finger_curl, remap, nz, Rx, Ry, Rz, DAVE_MAP, stand_pose
-from keith_chars import load_allen, load_rpm, load_iwi, put_hat, build_flashlight, leg_meshes, snap
+from keith_chars import load_allen, load_rpm, load_iwi, put_hat, build_flashlight, leg_meshes, snap, snap_h
 
 IDENT = {k: k for k in ['hips', 'spine', 'chest', 'neck', 'head'] + [f'{b}.{s}' for b in ('clavicle', 'upper_arm', 'forearm', 'hand', 'thigh', 'shin', 'foot') for s in 'LR']
          + [f'{f}{j}.{s}' for f in ('index', 'middle', 'ring', 'pinky', 'thumb') for j in (1, 2, 3) for s in 'LR']}
@@ -102,7 +102,7 @@ def walk(pp, t, pos, heading, frame, h_fn, w_wk=1.0, w_sp=0.0, phi=None, light_a
     if pp.light:
         _hold_light(pp, pose, yaw, light_aim)
     P.apply(pose); bpy.context.view_layer.update()
-    snap(P, pose, pp.feet, h_fn(pos[0], pos[1]), frame=frame)
+    snap_h(P, pose, pp.feet, h_fn, frame=frame)
     if pp.light: _place_light(pp, frame)
     return pose
 
@@ -219,7 +219,7 @@ def pose_person(pp, gpose, pos, heading, frame, h_fn, light_aim=0.45, point=None
         for j in (1, 2, 3): loc[m[f'index{j}.L']] = (-0.05, 0, 0)          # index finger straight
         pose['local'].update(loc)
     P.apply(pose); bpy.context.view_layer.update()
-    snap(P, pose, pp.feet, h_fn(pos[0], pos[1]))
+    snap_h(P, pose, pp.feet, h_fn)
     if plant:                                               # kneeling: back knee in the snow, back toes tucked on the snow, front foot flat (leg IK)
         import numpy as np
         from qc import _bvh

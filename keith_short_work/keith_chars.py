@@ -149,7 +149,7 @@ def put_hat(arm, P, head_bone, kind, color, lift=0.11, fwd=0.0, scale=1.0):
             w = o.matrix_world @ v.co
             if abs(w.x - hp.x) < 0.1 and abs(w.y - hp.y) < 0.12 and w.z > ztop: ztop = w.z
         e.to_mesh_clear()
-    sink = 0.075 if kind == 'knit' else 0.045
+    sink = {'knit': 0.075, 'rancher': 0.085, 'fedora': 0.07}.get(kind, 0.045)       # crown comes down to just above the brow
     h.location = Vector((hp.x, hp.y + fwd, ztop - sink))
     bpy.context.view_layer.update()
     attach_to_bone(h, arm, head_bone, h.matrix_world.copy())
@@ -334,6 +334,26 @@ def snap(P, pose, meshes, ground_z=0.0, frame=None):
     P.apply(pose); bpy.context.view_layer.update()
     dz = ground_z - lowest_z(meshes)
     pose['loc'] = Vector(pose.get('loc', (0, 0, 0))) + Vector((0, 0, dz))
+    P.apply(pose, frame=frame)
+    return pose
+
+
+def snap_h(P, pose, meshes, h_fn, frame=None):
+    """like snap, but on sloped terrain: the lowest point relative to the ground right under it touches the ground"""
+    P.apply(pose); bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get(); best = None
+    for o in meshes:
+        e = o.evaluated_get(dg); me = e.to_mesh(); mw = e.matrix_world
+        zs = [(mw @ v.co) for v in me.vertices]
+        e.to_mesh_clear()
+        if not zs: continue
+        zmin = min(p.z for p in zs)
+        for p in zs:
+            if p.z < zmin + 0.25:
+                d = p.z - h_fn(p.x, p.y)
+                if best is None or d < best: best = d
+    if best is not None:
+        pose['loc'] = Vector(pose.get('loc', (0, 0, 0))) + Vector((0, 0, -best))
     P.apply(pose, frame=frame)
     return pose
 

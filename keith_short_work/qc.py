@@ -181,14 +181,15 @@ def run(frames, ground_fn=lambda x, y: 0.0, out=None, max_bend=70.0, max_twist=9
                 fb = c['roles'].get(f'foot.{sd}')
                 if not fb or fb not in c['arm'].pose.bones: continue
                 F = c['arm'].matrix_world @ c['arm'].pose.bones[fb].head
-                near = V[(np.hypot(V[:, 0] - F.x, V[:, 1] - F.y) < 0.16) & (V[:, 2] < F.z + 0.05)]
-                key = (nm, sd); prev = _PREV_FOOT.get(key); _PREV_FOOT[key] = (f, F.copy())
-                if not len(near) or prev is None or prev[0] != f - 1: continue
-                if (F - prev[1]).length < 0.008:
+                fl = c['arm'].data.bones[fb].length * c['arm'].matrix_world.to_scale()[0]
+                near = V[(np.hypot(V[:, 0] - F.x, V[:, 1] - F.y) < max(0.16, fl * 1.6)) & (V[:, 2] < F.z + 0.05)]
+                key = (nm, sd); hist = _PREV_FOOT.get(key, []); hist = [h for h in hist if h[0] >= f - 2] + [(f, F.copy())]; _PREV_FOOT[key] = hist
+                if not len(near) or len(hist) < 3 or hist[0][0] != f - 2: continue
+                if (hist[1][1] - hist[0][1]).length < 0.008 and (hist[2][1] - hist[1][1]).length < 0.008:      # still for 3 frames = planted
                     gapf = float(near[:, 2].min() - ground_fn(F.x, F.y))
                     if gapf > 0.025: issues.append(dict(f=f, kind='foot_floating', who=nm, side=sd, gap_cm=round(gapf * 100, 1)))
-            low = V[V[:, 2] < V[:, 2].min() + 0.03]
-            gap = float(min(z - ground_fn(x, y) for x, y, z in low[:400]))
+            low = V[V[:, 2] < V[:, 2].min() + 0.25]                       # slope-aware: gap right under every low vertex
+            gap = float(min(z - ground_fn(x, y) for x, y, z in low[:: max(1, len(low) // 1500)]))
             if gap > float_tol: issues.append(dict(f=f, kind='floating', who=nm, gap_cm=round(gap * 100, 1)))
             if gap < -0.06: issues.append(dict(f=f, kind='sinking', who=nm, gap_cm=round(gap * 100, 1)))
         # 2b) hats seated: some part of the hat's inside must touch the head/hair (within 1.5 cm); none of the head may poke out

@@ -54,9 +54,7 @@ def keith(at=None):
 def place(P, pose, meshes, h_fn, frame, ground_meshes=None):
     """apply pose and snap the lowest point of the feet/body onto the terrain under the character"""
     P.apply(pose); bpy.context.view_layer.update()
-    root = P.bone_world_head(P.root)
-    gz = h_fn(root.x, root.y)
-    snap(P, pose, ground_meshes or meshes, gz, frame=frame)
+    snap_h(P, pose, ground_meshes or meshes, h_fn, frame=frame)
 
 
 # ============================================================ A: hillside at dawn, Keith face down in the snow
@@ -375,7 +373,110 @@ def scene_E(first=FIRST, last=LAST):
     return dict(h=h_E, people=people, expo=0.0)
 
 
-info = {'A': scene_A, 'B': scene_B, 'C': scene_C, 'D': scene_D, 'E': scene_E}[SCENE]()
+# ============================================================ F: same hillside at dawn: father leads, spots, sprints, kneels and lifts Keith
+def h_F(x, y):
+    """scene A's hillside seen from the other side: rises toward -Y; flat within 2 m of Keith"""
+    base = 0.16 * (-y) + 0.35 * math.sin(x * 0.18) * math.cos(-y * 0.11) + 0.08 * math.sin(x * 0.9 - y * 0.7)
+    r = math.hypot(x, y); w = min(1, max(0, (r - 2.0) / 2.5)); w = w * w * (3 - 2 * w)
+    return base * w
+
+
+def scene_F(first=FIRST, last=LAST):
+    from keith_crowd import Person, walk, gait_pose, pose_person, blend
+    from keith_pickup import Pickup
+    world_hdr('evening_road_01_puresky_4k.hdr', 0.5, rot=2.6 + math.pi)
+    sun(5.0, (80, 0, 160 + 180), (1.0, 0.6, 0.33), angle=2)
+    terrain(120, (0, -20, 0), h_F, res=170, bare=0.22)
+    for p, r, s in (((-24, -34), 0.3, 1.0), ((20, -40), 1.9, 1.1), ((-42, -12), 0.9, 0.9), ((42, -16), 2.6, 1.0), ((0, -58), 1.2, 1.2)):
+        pines(p, r, s, h_F)
+    falling_snow((0, 2, 0), size=(16, 30), height=8, count=3000, first=first, last=last, speed=0.6)
+    K, Kobjs, PK = keith()
+    # Keith exactly as in scene A (face down, yaw pi/2 at the origin)
+    pose0 = remap(KP.baby_facedown(0.0, 0.0, shiver=1.0, yaw=math.pi / 2), BABY_MAP); place(PK, pose0, Kobjs, h_F, None)
+    KH = PK.bone_world_head(BABY_MAP['hips'])
+    AL = Person('allen', 'AL'); SG = Person('searcher_g', 'SG'); SI = Person('iwi', 'SI')
+    PU = Pickup(AL.P, AL.feet, PK, Kobjs, (KH.x, KH.y), 0.0)
+    stop = PU.AL + AL.hips_xy()                                          # where his hips are when kneeling
+    qc.char('Keith', K, Kobjs, BABY_MAP, radii=qc.CHILD_R, ground=lambda f: f < int(28.6 * 30) + 1)
+    qc.char('AL', AL.arm, AL.meshes, AL.map, feet=AL.feet)
+    PU.qc_names = ('AL', 'Keith')                                       # contact resolve uses the QC's own limb model
+    T_walk, T_spot, T_sprint, T_dec, T_stop, T_down, T_lift, T_held = 23.8, 25.3, 25.6, 27.6, 28.3, 28.6, 29.55, 30.2
+    # path (distance travelled s(t)) up the hill toward -Y, ending at the kneel spot
+    def speed(t):
+        if t < T_spot: return 1.35
+        if t < T_sprint: return 1.35 - 0.3 * ss_(T_spot, T_sprint, t)
+        if t < T_dec: return 1.05 + 3.6 * ss_(T_sprint, T_sprint + 0.45, t)
+        return 4.65 * (1 - ss_(T_dec, T_stop, t))
+    ts = [T_walk + i / 60 for i in range(int((T_stop - T_walk) * 60) + 2)]
+    S = [0.0]
+    for a, b in zip(ts[:-1], ts[1:]): S.append(S[-1] + speed(a) * (b - a))
+    total = S[-1]
+    def father_pos(t):
+        t = min(max(t, T_walk), T_stop); i = min(len(ts) - 2, int((t - T_walk) * 60)); u = (t - ts[i]) * 60
+        s = S[i] + (S[i + 1] - S[i]) * u
+        return Vector((stop.x + 0.6 * math.sin((total - s) * 0.15) * min(1, (total - s) / 3), stop.y + 0.3 + (total - s), 0))
+    heading = Vector((0, -1, 0))
+    phi = 0.0; prev_t = None
+    others = [(SG, Vector((1.4, 1.6, 0)), 0.9), (SI, Vector((-1.3, 2.5, 0)), 2.6)]
+    for g in range(first, last + 1):
+        t = T(g)
+        # ---- the party behind him walks on, then slows to a stop
+        for pp, off, ph in others:
+            wk = 1 - ss_(27.4, 28.4, t)
+            tt = min(t, 28.4)
+            pos = Vector((stop.x, stop.y + total, 0)) + off + Vector((0, -1.15 * (tt - T_walk) - 0.55 * max(0, t - 27.4) * (1 - wk), 0))
+            walk(pp, t, pos, heading, g, h_F, w_wk=wk, phi=ph + 2 * math.pi * 0.9 * (t - T_walk), look=Rx(-0.1 * ss_(T_spot, T_sprint, t)))
+        # ---- the father
+        if t < T_stop:
+            sp = ss_(T_sprint, T_sprint + 0.35, t) * (1 - ss_(T_dec + 0.2, T_stop, t))
+            wk = 1 - sp if t < T_dec else max(0.0, 1 - ss_(T_dec + 0.3, T_stop, t)) * (1 - sp)
+            if prev_t is not None: phi += 2 * math.pi * (0.95 + 0.75 * sp) * (t - prev_t)
+            look = Rz(0.25 * ss_(T_spot, T_spot + 0.2, t) * (1 - ss_(T_sprint, T_sprint + 0.3, t))) @ Rx(-0.18 * ss_(T_spot, T_spot + 0.25, t))
+            walk(AL, t, father_pos(t), heading, g, h_F, w_wk=wk, w_sp=sp, phi=phi, look=look)
+            PK.apply(remap(KP.baby_facedown(t - 23.9, 0.0, shiver=1.0, yaw=math.pi / 2), BABY_MAP)); place(PK, remap(KP.baby_facedown(t - 23.9, 0.0, shiver=1.0, yaw=math.pi / 2), BABY_MAP), Kobjs, h_F, g)
+        else:
+            down = ss_(T_stop, T_down, t); k = ss_(T_down, T_lift, t); rel = ss_(T_lift, T_held, t)
+            from_pose = gait_pose(AL, phi, 0.0, 0.0)
+            PU.frame(g, k, t - 23.9, relief=rel, down=down, from_pose=from_pose, shift=Vector((0, 0.3 * (1 - down), 0)))
+        prev_t = t
+    # Keith: eyes closed until "alive", then open; a small breath
+    body = [o for o in Kobjs if o.type == 'MESH' and o.data.shape_keys and 'Eye_Blink' in o.data.shape_keys.key_blocks][0]
+    kb = body.data.shape_keys.key_blocks
+    for g in range(first, last + 1, 2):
+        t = T(g)
+        kb['Eye_Blink'].value = 1 - ss_(29.15, 29.5, t); kb['Eye_Blink'].keyframe_insert('value', frame=g)
+        br = ss_(29.0, 29.3, t) * (0.5 + 0.5 * math.sin(2 * math.pi * (t - 29.0) / 1.3))
+        kb['Mouth_Lips_Part'].value = 0.35 * br; kb['Mouth_Lips_Part'].keyframe_insert('value', frame=g)
+    # ---- camera: runs alongside, pushes in on Keith, slow rise at the end
+    cam = cam_obj(30)
+    KC = KH.copy(); KC.z = 0.15
+    def held_mid():
+        return (PU.REACH + Vector((0, 0.35, 1.05)))
+    keys = []
+    for tt in (23.75, 24.6, 25.4, 26.2, 26.9):
+        fp = father_pos(tt); fp.z = h_F(fp.x, fp.y); keys.append((tt, fp + Vector((2.6, -0.9, 1.25)), fp + Vector((-0.1, -0.7, 1.0))))
+    keys += [(27.6, KC + Vector((2.0, 2.1, 1.0)), KC + Vector((0, 0, 0.2))),
+             (28.4, KC + Vector((1.35, 0.9, 0.62)), KC + Vector((0, 0.15, 0.2))),
+             (29.3, KC + Vector((1.6, -0.2, 0.95)), held_mid() + Vector((0, 0, -0.1))),
+             (30.3, KC + Vector((1.5, -0.9, 1.4)), held_mid() + Vector((0, 0, 0.05)))]
+    for g in range(first, last + 1):
+        t = T(g)
+        loc, tgt = spline(keys, t)
+        if t < 27.4:                                                   # runs alongside him, framed on him
+            fp = father_pos(t); fp.z = h_F(fp.x, fp.y)
+            l2 = fp + Vector((2.5, 0.1, 1.2)); t2 = fp + Vector((0.0, -0.25, 0.95))
+            u = ss_(26.7, 27.4, t); loc = l2.lerp(loc, u); tgt = t2.lerp(tgt, u)
+        loc.z = max(loc.z, h_F(loc.x, loc.y) + 0.25)
+        key_cam(cam, g, loc, tgt, roll=0.02 * math.sin(t * 2.3))
+    qc_people([SG, SI])
+    if AL.hat: qc.hat(AL.hat, AL.heads, 'AL')
+    qc.allow('AL', 'Keith')
+    held_g = int(29.45 * 30) + 1
+    qc.grip(held_g, last, 'AL', 'R', Kobjs); qc.grip(held_g, last, 'AL', 'L', Kobjs)
+    return dict(h=h_F, people=[AL, SG, SI])
+
+
+info = {'A': scene_A, 'B': scene_B, 'C': scene_C, 'D': scene_D, 'E': scene_E, 'F': scene_F}[SCENE]()
 if os.environ.get('LIST'):
     for o in bpy.data.objects:
         pass
@@ -385,10 +486,24 @@ if os.environ.get('LIST'):
             hb = [b for b in o.pose.bones if b.parent is None][0]
             print('POS', o.name, tuple(round(x, 2) for x in (o.matrix_world @ o.pose.bones[hb.name].head)))
     print('POS cam', tuple(round(x, 2) for x in sc.camera.matrix_world.translation))
+    from qc import _bvh
+    for h, heads, owner in qc.HATS:
+        tr = _bvh(heads)[0]; M = h.matrix_world
+        d = min(tr.find_nearest(M @ v.co)[3] for v in h.data.vertices)
+        hb = h.parent.pose.bones[h.parent_bone] if h.parent_type == 'BONE' else None
+        print('HAT', owner, h.name, 'parent', h.parent.name if h.parent else None, h.parent_bone, 'min_d', round(d, 3), 'hat_z', round(M.translation.z, 3),
+              'headbone_z', round((h.parent.matrix_world @ hb.head).z, 3) if hb else None, [o.name for o in heads])
     for o in bpy.data.objects:
         if o.name.startswith('Flash_') and '.' not in o.name and o.type == 'MESH':
             print('LIGHT', o.name, tuple(round(x, 2) for x in o.matrix_world.translation), 'beam', tuple(round(x, 2) for x in (o.matrix_world.to_3x3() @ Vector((0, 1, 0))).normalized()))
     sys.exit(0)
+if os.environ.get('CAMDBG'):                           # debug: fixed camera relative to a bone's world position, e.g. "AL:hand.L:0.5,0.2,0.1"
+    who, bone, off = os.environ['CAMDBG'].split(':'); off = Vector([float(x) for x in off.split(',')])
+    sc.camera.animation_data_clear(); sc.frame_set(int(os.environ.get('ONLY', str(FIRST)).split(',')[0])); bpy.context.view_layer.update()
+    arm_ = bpy.data.objects['Rig_' + who] if who != 'Keith' else [o for o in bpy.data.objects if o.type == 'ARMATURE' and BABY_MAP['hips'] in o.pose.bones][0]
+    tgt_ = arm_.matrix_world @ arm_.pose.bones[bone].head
+    sc.camera.location = tgt_ + off; sc.camera.rotation_mode = 'QUATERNION'; sc.camera.rotation_quaternion = (tgt_ - sc.camera.location).to_track_quat('-Z', 'Y')
+    sc.camera.data.lens = 40
 sc.frame_start, sc.frame_end = FIRST, LAST
 render_settings(RES, SAMPLES)
 if 'expo' in info and not os.environ.get('EXPO_FORCE'): sc.view_settings.exposure = info['expo']
