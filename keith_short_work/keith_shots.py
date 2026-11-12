@@ -476,7 +476,167 @@ def scene_F(first=FIRST, last=LAST):
     return dict(h=h_F, people=[AL, SG, SI])
 
 
-info = {'A': scene_A, 'B': scene_B, 'C': scene_C, 'D': scene_D, 'E': scene_E, 'F': scene_F}[SCENE]()
+# ============================================================ G: 1952 newspaper on the ranch kitchen table (slow sideways glide)
+def wood_material(name='Wood', c1=(0.32, 0.19, 0.09), c2=(0.18, 0.1, 0.045)):
+    m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']
+    tc = nt.nodes.new('ShaderNodeTexCoord'); mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1.0, 7.0, 1.0)
+    nt.links.new(tc.outputs['Object'], mp.inputs['Vector'])
+    wv = nt.nodes.new('ShaderNodeTexWave'); wv.wave_type = 'BANDS'; wv.inputs['Scale'].default_value = 3.0; wv.inputs['Distortion'].default_value = 6.0; wv.inputs['Detail'].default_value = 3
+    nt.links.new(mp.outputs[0], wv.inputs['Vector'])
+    cr = nt.nodes.new('ShaderNodeValToRGB'); cr.color_ramp.elements[0].color = (*c2, 1); cr.color_ramp.elements[1].color = (*c1, 1)
+    nt.links.new(wv.outputs['Fac'], cr.inputs[0]); nt.links.new(cr.outputs[0], b.inputs['Base Color'])
+    b.inputs['Roughness'].default_value = 0.45
+    bp = nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.08; nt.links.new(wv.outputs['Fac'], bp.inputs['Height']); nt.links.new(bp.outputs['Normal'], b.inputs['Normal'])
+    return m
+
+
+def scene_G(first=FIRST, last=LAST):
+    sc_ = bpy.context.scene
+    w = bpy.data.worlds.new('W'); sc_.world = w; w.use_nodes = True
+    w.node_tree.nodes['Background'].inputs[0].default_value = (0.35, 0.3, 0.25, 1); w.node_tree.nodes['Background'].inputs[1].default_value = 0.15
+    # table
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, -0.025)); tb = bpy.context.object; tb.scale = (1.6, 1.0, 0.05); tb.data.materials.append(wood_material())
+    # back wall with a window glow, out of focus
+    bpy.ops.mesh.primitive_plane_add(size=6, location=(0, 1.6, 1.2), rotation=(math.radians(90), 0, 0)); wl = bpy.context.object
+    wl.data.materials.append(mat('Wall', (0.55, 0.47, 0.36), 0.9))
+    bpy.ops.mesh.primitive_plane_add(size=1, location=(-0.9, 1.58, 0.75), rotation=(math.radians(90), 0, 0)); win = bpy.context.object; win.scale = (0.7, 0.9, 1)
+    wm = bpy.data.materials.new('Window'); wm.use_nodes = True; e = wm.node_tree.nodes['Principled BSDF']
+    e.inputs['Emission Color'].default_value = (0.75, 0.82, 1.0, 1); e.inputs['Emission Strength'].default_value = 3.0; e.inputs['Base Color'].default_value = (0.8, 0.85, 1, 1)
+    win.data.materials.append(wm)
+    # newspaper: gently curled sheet
+    bpy.ops.mesh.primitive_plane_add(size=1, location=(0.05, 0.0, 0.003)); np_ = bpy.context.object
+    np_.scale = (0.38, 0.52, 1); bpy.ops.object.transform_apply(scale=True)
+    md = np_.modifiers.new('sub', 'SUBSURF'); md.subdivision_type = 'SIMPLE'; md.levels = md.render_levels = 5
+    bpy.ops.object.modifier_apply(modifier='sub')
+    for v in np_.data.vertices:
+        v.co.z += 0.012 * (v.co.x / 0.19) ** 2 + 0.006 * math.sin(v.co.y * 9) * max(0, v.co.x / 0.19)
+    for p in np_.data.polygons: p.use_smooth = True
+    np_.rotation_euler = (0, 0, math.radians(-8))
+    pm = bpy.data.materials.new('Paper'); pm.use_nodes = True; pb_ = pm.node_tree.nodes['Principled BSDF']
+    tx = pm.node_tree.nodes.new('ShaderNodeTexImage'); tx.image = bpy.data.images.load(os.path.join(os.environ['KEITH_WORK'], 'newspaper.png'))
+    pm.node_tree.links.new(tx.outputs['Color'], pb_.inputs['Base Color']); pb_.inputs['Roughness'].default_value = 0.85
+    try: pb_.inputs['Subsurface Weight'].default_value = 0.1
+    except Exception: pass
+    np_.data.materials.append(pm)
+    # coffee mug + a folded section under the paper
+    bpy.ops.mesh.primitive_cylinder_add(vertices=40, radius=0.045, depth=0.1, location=(0.33, 0.24, 0.05)); mug = bpy.context.object
+    mug.data.materials.append(mat('Enamel', (0.85, 0.85, 0.8), 0.25))
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.028, minor_radius=0.008, location=(0.385, 0.24, 0.055), rotation=(math.radians(90), 0, 0)); h_ = bpy.context.object
+    h_.data.materials.append(mug.data.materials[0])
+    bpy.ops.mesh.primitive_cylinder_add(vertices=40, radius=0.04, depth=0.002, location=(0.33, 0.24, 0.095)); cof = bpy.context.object; cof.data.materials.append(mat('Coffee', (0.07, 0.035, 0.015), 0.15))
+    bpy.ops.mesh.primitive_plane_add(size=1, location=(-0.32, 0.12, 0.0015)); np2 = bpy.context.object; np2.scale = (0.3, 0.42, 1); np2.rotation_euler = (0, 0, math.radians(14))
+    np2.data.materials.append(mat('Paper2', (0.78, 0.74, 0.64), 0.9))
+    # warm window key light + soft fill
+    for n, loc, e_, col, size in (('Key', (-1.4, 0.8, 1.3), 260, (1.0, 0.86, 0.66), 1.2), ('Fill', (1.2, -1.0, 1.0), 60, (0.8, 0.85, 1.0), 2.0)):
+        ld = bpy.data.lights.new(n, 'AREA'); ld.energy = e_; ld.size = size; ld.color = col
+        o = bpy.data.objects.new(n, ld); sc_.collection.objects.link(o); o.location = loc
+        o.rotation_euler = (Vector((0, 0, 0)) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
+    cam = cam_obj(30); cam.data.dof.use_dof = True; cam.data.dof.aperture_fstop = 4.0
+    head = Vector((0.06, 0.12, 0.01))                                    # the headline on the page
+    for g in range(first, last + 1):
+        t = T(g); k = ss_(T(first), T(last), t)
+        loc = Vector((-0.16 + 0.26 * k, -0.52 + 0.03 * k, 0.62 - 0.04 * k))
+        tgt = head + Vector((-0.05 + 0.08 * k, -0.05, 0))
+        key_cam(cam, g, loc, tgt, roll=0.0)
+        cam.data.dof.focus_distance = (tgt - loc).length; cam.data.dof.keyframe_insert('focus_distance', frame=g)
+    return dict(h=lambda x, y: 0.0, expo=-0.75)
+
+
+# ============================================================ H: night aerial of the wilderness, glowing dotted route from the barn
+def h_H(x, y):
+    return (6.0 * math.sin(x * 0.011 + 0.4) * math.cos(y * 0.009) + 3.0 * math.sin(x * 0.027 + y * 0.019) + 1.2 * math.sin(x * 0.07) * math.cos(y * 0.061))
+
+
+ROUTE = [(0, 0), (30, 40), (20, 95), (55, 150), (110, 175), (130, 235), (100, 290), (140, 345), (190, 370), (215, 425)]
+
+
+def route_pt(u):
+    """Catmull-Rom along ROUTE, u in 0..1"""
+    n = len(ROUTE) - 1; f = min(n - 1e-6, max(0.0, u * n)); i = int(f); s = f - i
+    P = [Vector((*ROUTE[max(0, min(n, i + k))], 0)) for k in (-1, 0, 1, 2)]
+    return 0.5 * ((2 * P[1]) + (-P[0] + P[2]) * s + (2 * P[0] - 5 * P[1] + 4 * P[2] - P[3]) * s * s + (-P[0] + 3 * P[1] - 3 * P[2] + P[3]) * s ** 3)
+
+
+def scene_H(first=FIRST, last=LAST):
+    night(0.07, 0.22, 215)
+    terrain(900, (110, 210, 0), h_H, res=260, bare=0.12)
+    rng = random.Random(21)
+    path_pts = [route_pt(i / 400) for i in range(401)]
+    def near_route(x, y): return min((Vector((x, y, 0)) - p).length for p in path_pts[::4])
+    for i in range(70):                                                   # forest patches, leaving the route itself in the open
+        x, y = rng.uniform(-200, 420), rng.uniform(-150, 560)
+        if near_route(x, y) > 32: pines((x, y), rng.uniform(0, 6.28), rng.uniform(0.9, 1.3), h_H)
+    barn((0.0, -12.0), math.radians(25), h_H(0, -12))
+    fence([(-20, -30), (25, -30)], h_H, 'FenceH')
+    # glowing dotted line, drawn on progressively from the barn
+    gm = bpy.data.materials.new('Glow'); gm.use_nodes = True; nt = gm.node_tree
+    for n in list(nt.nodes):
+        if n.type != 'OUTPUT_MATERIAL': nt.nodes.remove(n)
+    em = nt.nodes.new('ShaderNodeEmission'); em.inputs['Color'].default_value = (1.0, 0.72, 0.28, 1); em.inputs['Strength'].default_value = 14
+    nt.links.new(em.outputs[0], nt.nodes['Material Output'].inputs['Surface'])
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=8, radius=1.0, location=(0, 0, -500)); dot = bpy.context.object; dot.data.materials.append(gm)
+    L = sum((path_pts[i + 1] - path_pts[i]).length for i in range(400)); spacing = 7.0
+    t0, t1 = 33.0, 35.4
+    acc, nxt = 0.0, 0.0
+    for i in range(400):
+        a, b = path_pts[i], path_pts[i + 1]; seg = (b - a).length
+        while nxt <= acc + seg:
+            p = a.lerp(b, (nxt - acc) / seg); p.z = h_H(p.x, p.y) + 1.2
+            d_ = bpy.data.objects.new('Dot', dot.data); sc.collection.objects.link(d_); d_.location = p
+            gon = first + max(0, int(((t0 + (t1 - t0) * nxt / L) * 30) + 1 - first))
+            d_.scale = (0, 0, 0); d_.keyframe_insert('scale', frame=max(first, gon - 1))
+            d_.scale = (1.15, 1.15, 1.15); d_.keyframe_insert('scale', frame=gon + 2)
+            d_.scale = (0.85, 0.85, 0.85); d_.keyframe_insert('scale', frame=gon + 6)
+            nxt += spacing
+        acc += seg
+    bpy.data.objects.remove(dot)
+    # the dot of light marking the end of the route (where he was found)
+    cam = cam_obj(30)
+    for g in range(first, last + 1):
+        t = T(g); k = ss_(T(first), T(last), t)
+        head = route_pt(min(1.0, max(0.0, (t - t0) / (t1 - t0))))
+        focus = route_pt(0.03 + 0.62 * k)
+        loc = focus + Vector((-25 + 10 * k, -95 + 25 * k, 0)); loc.z = h_H(loc.x, loc.y) + 230 - 80 * k
+        tgt = focus.lerp(head, 0.35) + Vector((0, 30, 0)); tgt.z = h_H(tgt.x, tgt.y)
+        key_cam(cam, g, loc, tgt)
+    return dict(h=h_H, expo=-0.35)
+
+
+# ============================================================ I: night forest, the tiny footprints lead into the dark (slow push)
+def h_I(x, y):
+    return 0.05 * math.sin(x * 0.4) * math.cos(y * 0.23) + 0.03 * math.sin(x * 1.1 + y * 0.6)
+
+
+def scene_I(first=FIRST, last=LAST):
+    night(0.24, 0.26, 200)
+    terrain(160, (0, 20, 0), h_I, res=170, bare=0.0)
+    TX = lambda y: 0.3 * math.sin(y * 0.2) + 0.12 * math.sin(y * 0.53)
+    prints = trail_prints(TX, -1.0, 40.0, seed=9)
+    near = [p for p in prints if p[1] < 10.0]; far = [p for p in prints if p[1] >= 10.0]
+    print_strip(near, TX, -1.3, 10.2, h_I, width=2.4, res=0.012); print_decals(far, h_I)
+    pts = [Vector((TX(y), y, 0)) for y in range(-4, 44)]
+    def clear(px, py):
+        return 2.0 if min(math.hypot(px - p.x, py - p.y) for p in pts) > (1.6 if py < 14 else 1.1) else 0.0
+    forest_trees(h_I, -22, 22, -6, 60, clear, spacing=3.3, seed=13)
+    falling_snow((0, 6, 0), size=(14, 26), height=9, count=3500, first=first, last=last, speed=0.45)
+    # faint cold light on the nearest prints, darkness ahead
+    fd = bpy.data.lights.new('Fill', 'AREA'); fd.energy = 90; fd.size = 1.2; fd.color = (0.6, 0.7, 1.0); fd.use_shadow = True     # low raking moonlight: the dents cast tiny shadows
+    fo = bpy.data.objects.new('Fill', fd); sc.collection.objects.link(fo)
+    cam = cam_obj(26)
+    for g in range(first, last + 1):
+        t = T(g); k = (t - T(first)) / (T(last) - T(first)); k = 0.75 * k + 0.25 * ss_(0, 1, k)
+        y = -0.6 + 4.4 * k
+        loc = Vector((TX(y) + 0.05, y, h_I(TX(y), y) + 0.42 - 0.12 * k))
+        ya = y + 3.0; tgt = Vector((TX(ya), ya, h_I(TX(ya), ya) + 0.05 + 0.3 * k))
+        key_cam(cam, g, loc, tgt, roll=0.01 * math.sin(t * 1.1))
+        lp = Vector((TX(y + 4.5) - 2.2, y + 4.5, 0.55)); fo.location = lp
+        fo.rotation_euler = (Vector((TX(y + 1.5), y + 1.5, 0)) - lp).to_track_quat('-Z', 'Y').to_euler()
+        fo.keyframe_insert('location', frame=g); fo.keyframe_insert('rotation_euler', frame=g)
+        fd.energy = 90 * (1 - 0.35 * k); fd.keyframe_insert('energy', frame=g)
+    return dict(h=h_I, expo=0.0)
+
+
+info = {'A': scene_A, 'B': scene_B, 'C': scene_C, 'D': scene_D, 'E': scene_E, 'F': scene_F, 'G': scene_G, 'H': scene_H, 'I': scene_I}[SCENE]()
 if os.environ.get('LIST'):
     for o in bpy.data.objects:
         pass

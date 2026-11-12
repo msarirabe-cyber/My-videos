@@ -263,21 +263,23 @@ def _print_depth(px, py, prints, L=0.115, W=0.05):
     return d
 
 
-def print_strip(prints, path_x, y0, y1, h_fn, width=0.42, res=0.008, name='PrintStrip'):
-    """high-res snow strip (raised 3 mm) along the trail with the footprints carved in"""
+def print_strip(prints, path_x, y0, y1, h_fn, width=0.42, res=0.008, name='PrintStrip', origin=(0, 20, 0)):
+    """high-res snow strip along the trail with the footprints carved in. Its centre sits 3 mm above the field and its
+    edges tuck 4 mm under it (no visible seam); origin = the terrain object's location so the snow texture lines up."""
     nu = int(width / res) + 1; nv = int((y1 - y0) / res) + 1
     us = np.linspace(-width / 2, width / 2, nu); ys = np.linspace(y0, y1, nv)
     Y, U = np.meshgrid(ys, us, indexing='ij')
     X = np.array([path_x(y) for y in ys])[:, None] + U
     Z = np.vectorize(h_fn)(X, Y) + 0.003
-    edge = np.clip((width / 2 - np.abs(U)) / 0.05, 0, 1)
-    Z = Z - _print_depth(X, Y, prints) * edge - 0.003 * (1 - edge)  # strip edges blend down into the field
-    verts = np.stack([X, Y, Z], -1).reshape(-1, 3)
+    edge = np.clip((width / 2 - np.abs(U)) / 0.08, 0, 1)
+    Z = Z - _print_depth(X, Y, prints) * edge - 0.007 * (1 - edge) ** 1.5    # edges dip under the field
+    verts = (np.stack([X, Y, Z], -1) - np.array(origin)).reshape(-1, 3)
     faces = [(j * nu + i, j * nu + i + 1, (j + 1) * nu + i + 1, (j + 1) * nu + i) for j in range(nv - 1) for i in range(nu - 1)]
     me = bpy.data.meshes.new(name); me.from_pydata(verts.tolist(), [], faces); me.update()
     for p in me.polygons: p.use_smooth = True
-    o = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o)
-    o.data.materials.append(snow_material(0.0, name + 'Snow'))
+    o = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o); o.location = origin
+    field = bpy.data.objects.get('Snowfield')
+    o.data.materials.append(field.data.materials[0] if field and field.data.materials else snow_material(0.0, name + 'Snow'))
     return o
 
 
