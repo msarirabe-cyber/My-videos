@@ -1,0 +1,184 @@
+"""Keith Short scenes. usage: python keith_shots.py SCENE OUTDIR FIRST LAST SAMPLES W H   (global frames; env ONLY=, QC=1)"""
+import bpy, sys, os, math, random
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from mathutils import Vector, Matrix, Quaternion
+import numpy as np
+from keith_chars import *
+from keith_env import *
+import keith_poses as KP
+import qc
+
+SCENE, OUT = sys.argv[1], sys.argv[2]
+FIRST, LAST = int(sys.argv[3]), int(sys.argv[4]); SAMPLES = int(sys.argv[5]); RES = (int(sys.argv[6]), int(sys.argv[7]))
+FPS = 30; T = lambda g: (g - 1) / FPS
+os.makedirs(OUT, exist_ok=True)
+bpy.ops.wm.read_factory_settings(use_empty=True)
+sc = bpy.context.scene
+
+
+def ss_(a, b, x):
+    t = min(1.0, max(0.0, (x - a) / (b - a))); return t * t * (3 - 2 * t)
+
+
+def cam_obj(lens):
+    cd = bpy.data.cameras.new('Cam'); cd.lens = lens; cd.sensor_fit = 'VERTICAL'; cd.sensor_height = 24
+    c = bpy.data.objects.new('Cam', cd); sc.collection.objects.link(c); sc.camera = c; return c
+
+
+def key_cam(c, g, loc, tgt, roll=0.0):
+    c.location = loc; q = (Vector(tgt) - Vector(loc)).to_track_quat('-Z', 'Y')
+    c.rotation_mode = 'QUATERNION'; c.rotation_quaternion = q @ Matrix.Rotation(roll, 4, 'Z').to_quaternion()
+    c.keyframe_insert('location', frame=g); c.keyframe_insert('rotation_quaternion', frame=g)
+
+
+def spline(keys, t):
+    ts = [k[0] for k in keys]; i = max(0, min(len(keys) - 2, sum(1 for x in ts if x <= t) - 1))
+    t0, t1 = ts[i], ts[i + 1]; u = min(1, max(0, (t - t0) / (t1 - t0)))
+    def cr(idx):
+        p0 = Vector(keys[max(0, i - 1)][idx]); p1 = Vector(keys[i][idx]); p2 = Vector(keys[i + 1][idx]); p3 = Vector(keys[min(len(keys) - 1, i + 2)][idx])
+        return 0.5 * ((2 * p1) + (-p0 + p2) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (-p0 + 3 * p1 - 3 * p2 + p3) * u ** 3)
+    return cr(1), cr(2)
+
+
+def face_yaw(d):
+    """yaw that turns a character (canonical facing -Y) to face direction d"""
+    return math.atan2(d.x, -d.y)
+
+
+def keith(at=None):
+    K, Kobjs = load_keith(); PK = Poser(K, BABY_MAP['hips'])
+    KP.LEGS_K = (PK.world_len(BABY_MAP['thigh.L']), PK.world_len(BABY_MAP['shin.L']))
+    return K, Kobjs, PK
+
+
+def place(P, pose, meshes, h_fn, frame, ground_meshes=None):
+    """apply pose and snap the lowest point of the feet/body onto the terrain under the character"""
+    P.apply(pose); bpy.context.view_layer.update()
+    root = P.bone_world_head(P.root)
+    gz = h_fn(root.x, root.y)
+    snap(P, pose, ground_meshes or meshes, gz, frame=frame)
+
+
+# ============================================================ A: hillside at dawn, Keith face down in the snow
+def h_A(x, y):
+    base = 0.16 * y + 0.35 * math.sin(x * 0.18) * math.cos(y * 0.11) + 0.08 * math.sin(x * 0.9 + y * 0.7)
+    r = math.hypot(x, y); w = min(1, max(0, (r - 1.0) / 1.8)); w = w * w * (3 - 2 * w)
+    return base * w + (0.0) * (1 - w)
+
+
+def scene_A(first=FIRST, last=LAST, hide_keith_after=None):
+    world_hdr('evening_road_01_puresky_4k.hdr', 0.5, rot=2.6)
+    sun(5.0, (80, 0, 160), (1.0, 0.6, 0.33), angle=2)
+    terrain(120, (0, 20, 0), h_A, res=170, bare=0.22)
+    for p, r, s in (((-22, 32), 0.3, 1.0), ((18, 38), 1.9, 1.1), ((-40, 10), 0.9, 0.9), ((40, 14), 2.6, 1.0), ((0, 55), 1.2, 1.2)):
+        pines(p, r, s, h_A)
+    falling_snow((0, 2, h_A(0, 2)), size=(14, 14), height=8, count=3500, first=first, last=last, speed=0.7)
+    K, Kobjs, PK = keith()
+    for g in range(first, last + 1):
+        t = T(g)
+        pose = remap(KP.baby_facedown(t, 0.0, shiver=1.0, yaw=math.pi / 2), BABY_MAP)
+        place(PK, pose, Kobjs, h_A, g)
+    cam = cam_obj(30)
+    for g in range(first, last + 1):
+        t = T(g); k = ss_(0.0, 4.6, t) * 0.75 + t / 4.6 * 0.25
+        c = PK.bone_world_head(BABY_MAP['chest']) if False else Vector((0.1, 0.0, 0.1))
+        a = math.radians(-35 + 160 * k); d = 0.95 + 2.6 * k; hgt = 0.3 + 1.9 * k
+        loc = c + Vector((math.cos(a) * d, math.sin(a) * d, hgt))
+        loc.z = max(loc.z, h_A(loc.x, loc.y) + 0.15)
+        key_cam(cam, g, loc, c + Vector((0, 0.25 * k, 0.04 + 0.2 * k)), roll=0.05 * (1 - k) * math.sin(t * 2))
+    qc.char('Keith', K, Kobjs, BABY_MAP, radii=qc.CHILD_R)
+    return dict(h=h_A, chars=[(K, Kobjs)])
+
+
+# ============================================================ B: the ranch, grey afternoon (one continuous camera)
+def h_B(x, y):
+    return 0.12 * math.sin(x * 0.17) * math.cos(y * 0.13) + 0.05 * math.sin(x * 0.6 + y * 0.4)
+
+
+def scene_B(first=FIRST, last=LAST):
+    world_grey(0.55); sun(0.7, (55, 0, 30), (0.95, 0.97, 1.0), angle=25)
+    BARN = (0.0, 14.0); BROT = math.radians(150)
+    flat = lambda x, y: h_B(x, y) * min(1, max(0, (math.hypot(x - BARN[0], y - BARN[1]) - 9.5) / 4.0))
+    terrain(160, (0, 10, 0), flat, res=170, bare=0.15)
+    bobjs, (x0, x1, y0, y1) = barn(BARN, BROT, flat(*BARN))
+    cb, sb = math.cos(BROT), math.sin(BROT)
+    corners = [Vector((BARN[0] + x * cb - y * sb, BARN[1] + x * sb + y * cb, 0)) for x in (x0, x1) for y in (y0, y1)]
+    front = sorted(corners, key=lambda c: c.y)[:2]
+    C = min(front, key=lambda c: c.x).copy(); C.z = flat(C.x, C.y)
+    print('BARN corner', C, 'corners', corners)
+    fence([(-15, 3.5), (-4, 3.5)], flat, 'FenceL'); fence([(3, 3.5), (15, 3.5)], flat, 'FenceR'); fence([(15, 3.5), (15, 20)], flat, 'FenceS')
+    for p, r in (((7.5, 7.2), 2.2), ((9.8, 9.0), 1.7), ((11.0, 5.8), 2.9)): cow(p, r, flat, (first, last))
+    for p, r, s in (((-30, 45), 0.3, 1.0), ((22, 50), 1.9, 1.1), ((-55, 20), 0.9, 0.9), ((55, 25), 2.6, 1.0)): pines(p, r, s, flat)
+    falling_snow((C.x + 2, C.y - 2, 0), size=(30, 30), height=14, count=5000, first=first, last=last, speed=0.8)
+    # grandparents chatting by the yard
+    GM, GMo, PGM = load_rpm('grandma'); GP, GPo, PGP = load_rpm('grandpa'); GPHAT = put_hat(GP, PGP, 'Head', 'fedora', (0.15, 0.12, 0.09), scale=0.95)
+    GPOS = {'gm': Vector((C.x + 3.2, C.y - 3.0, 0)), 'gp': Vector((C.x + 4.0, C.y - 2.4, 0))}
+    K, Kobjs, PK = keith()
+    start = C + Vector((2.3, -2.7, 0))
+    path = [(4.4, start), (6.3, start + Vector((-0.35, 0.15, 0))), (9.6, C + Vector((0.9, -1.0, 0))), (12.2, C + Vector((-0.6, 0.6, 0))),
+            (13.0, C + Vector((-1.2, 1.4, 0)))]
+    def kpos(t):
+        for (t0, p0), (t1, p1) in zip(path[:-1], path[1:]):
+            if t <= t1: u = max(0, (t - t0) / (t1 - t0)); return p0.lerp(p1, u), (p1 - p0)
+        return path[-1][1], (path[-1][1] - path[-2][1])
+    for g in range(first, last + 1):
+        t = T(g)
+        for P_, arm_, objs_, key in ((PGM, GM, GMo, 'gm'), (PGP, GP, GPo, 'gp')):
+            pose = remap(stand_pose(), DAVE_MAP)
+            other = GPOS['gp' if key == 'gm' else 'gm']
+            pose['yaw'] = face_yaw(other - GPOS[key]) + 0.25 * math.sin(t * 0.7 + (1 if key == 'gm' else 0))
+            pose['rots'] = {DAVE_MAP['head']: Rz(0.1 * math.sin(t * 1.3)) @ Rx(0.05 * math.sin(t * 0.9))}
+            pose['loc'] = GPOS[key] - (arm_.matrix_world @ arm_.data.bones[DAVE_MAP['hips']].head_local) * Vector((1, 1, 0))
+            place(P_, pose, objs_, flat, g, leg_meshes(objs_) if key != 'gm' else objs_)
+        p, d = kpos(t)
+        tt = t - 4.4
+        pose = KP.baby_toddle(tt, 0.0, freq=1.8, speed=0.0)
+        pose['loc'] = p - (K.matrix_world @ K.data.bones[BABY_MAP['hips']].head_local) * Vector((1, 1, 0))
+        pose = remap(pose, BABY_MAP); pose['yaw'] = face_yaw(d) if d.length > 1e-4 else 0.0
+        place(PK, pose, Kobjs, flat, g)
+        K.hide_render = t > 12.9; K.keyframe_insert('hide_render', frame=g)
+        for o in Kobjs: o.hide_render = t > 12.9; o.keyframe_insert('hide_render', frame=g)
+    cam = cam_obj(32)
+    Kp = lambda t: kpos(t)[0]
+    keys = [(4.3, Kp(4.4) + Vector((2.6, -3.4, 1.9)), Kp(4.4) + Vector((0, 0, 0.4))),
+            (6.3, Kp(6.3) + Vector((0.7, -1.2, 0.7)), Kp(6.3) + Vector((0, 0, 0.35))),
+            (7.8, Kp(7.8) + Vector((-1.0, -3.0, 6.5)), Kp(7.8)),
+            (9.2, C + Vector((5.5, -9.0, 17.0)), C + Vector((5.0, 2.0, 0))),
+            (10.7, C + Vector((5.0, -6.0, 7.0)), C + Vector((0.5, -0.5, 0.3))),
+            (12.2, C + Vector((2.0, -3.6, 2.0)), C + Vector((-0.3, 0.4, 0.4))),
+            (13.4, C + Vector((-1.3, -2.6, 1.6)), C + Vector((-1.4, 1.6, 0.3))),
+            (14.6, C + Vector((-2.6, -0.4, 1.4)), C + Vector((-1.6, 3.5, 0.2)))]
+    for g in range(first, last + 1):
+        loc, tgt = spline(keys, T(g)); loc.z = max(loc.z, flat(loc.x, loc.y) + 0.3)
+        key_cam(cam, g, loc, tgt)
+    qc.char('Keith', K, Kobjs, BABY_MAP, radii=qc.CHILD_R, ground=lambda f: T(f) <= 12.9)
+    qc.char('Grandma', GM, GMo, DAVE_MAP); qc.char('Grandpa', GP, GPo, DAVE_MAP, feet=leg_meshes(GPo))
+    qc.hat(GPHAT, [o for o in GPo if o.type == 'MESH'], 'Grandpa')
+    return dict(h=flat)
+
+
+info = {'A': scene_A, 'B': scene_B}[SCENE]()
+if os.environ.get('LIST'):
+    for o in bpy.data.objects:
+        pass
+    sc.frame_set(int(os.environ.get('LIST'))); bpy.context.view_layer.update()
+    for o in bpy.data.objects:
+        if o.type == 'ARMATURE':
+            hb = [b for b in o.pose.bones if b.parent is None][0]
+            print('POS', o.name, tuple(round(x, 2) for x in (o.matrix_world @ o.pose.bones[hb.name].head)))
+    print('POS cam', tuple(round(x, 2) for x in sc.camera.matrix_world.translation))
+    sys.exit(0)
+sc.frame_start, sc.frame_end = FIRST, LAST
+render_settings(RES, SAMPLES)
+if os.environ.get('QC'):
+    qc.run(list(range(FIRST, LAST + 1, int(os.environ.get('QC_STEP', '1')))), ground_fn=info['h'], out=os.path.join(OUT, f'qc_{SCENE}.json'))
+    sys.exit(0)
+ONLY = [int(x) for x in os.environ['ONLY'].split(',')] if os.environ.get('ONLY') else None
+import time
+for g in range(FIRST, LAST + 1):
+    if ONLY and g not in ONLY: continue
+    fn = os.path.join(OUT, f'g{g:04d}.jpg')
+    if os.path.exists(fn): continue
+    t0 = time.time(); sc.frame_set(g); sc.render.filepath = fn; bpy.ops.render.render(write_still=True)
+    print('FRAME', g, round(time.time() - t0, 1), flush=True)
+print('DONE', SCENE)
