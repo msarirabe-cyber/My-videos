@@ -928,8 +928,8 @@ def build_s7():
     hl = light('hall_spill', 'SPOT', (0.8, -1.3, 2.3), 120, (1.0, 0.9, 0.75), spot=math.radians(70), blend=0.6, size=0.3)
     aim_obj(hl, (1.6, 2.2, 0.0))
     bedding(room)
-    body = room_body(room, hidden=True)
-    sheet = drape('sheet_cover', (0.72, BODY_Y - 0.36, 2.75, BODY_Y + 0.42), body.meshes + [room['bed']], mat('cover_sheet', (0.86, 0.86, 0.84), 0.9), lift=0.02, smooth_it=4, avoid=list(body.meshes))
+    body = room_body(room)                      # never covered: same position as in line 4
+    stain('stain', STAIN_POS, r=0.15)
     c, fl, lt = sets.candle('candle', CANDLE_POS)
     sets.flicker(lt, fl, f0, f1, 3.0, seed=3)
     sets.gemara('gemara', (sets.TABLE['cx'], sets.TABLE['cy'], room['table_top']), rotz=math.pi)
