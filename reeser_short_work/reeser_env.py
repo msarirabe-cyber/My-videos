@@ -12,7 +12,8 @@ SA = os.environ.get('SOLDIER_ASSETS', '')
 
 # room interior extents (floor of Living_Room.usdz)
 RX0, RX1, RY0, RY1, RH = -3.69, 4.47, -5.17, 0.09, 2.9
-WIN = dict(y=-2.45, w=1.1, z0=0.62, z1=2.52)          # window in the west wall (x = RX0)
+BSCALE = 5.0                                           # Old_Apartment_Building scale (its windows are 0.203 x 0.427 model units)
+WIN = dict(y=-2.45, w=0.203 * BSCALE, z0=0.55, z1=0.55 + 0.427 * BSCALE)   # window in the west wall (x = RX0), = one of the building's windows
 DOOR = dict(y=-3.05, w=0.9, h=2.08)                    # front door in the east wall (x = RX1)
 WT = 0.16                                              # wall thickness
 HALL_W = 1.8                                           # hallway east of the apartment
@@ -23,13 +24,19 @@ def ensure_dir(p): os.makedirs(p, exist_ok=True); return p
 
 def support_z(x, y, z_from=1.0, ignore=()):
     """height of the first surface below (x, y, z_from) -> things rest on the rug/floor/table, never under it"""
-    dg = bpy.context.evaluated_depsgraph_get(); sc = bpy.context.scene; o = Vector((x, y, z_from))
+    hid = [bpy.data.objects[n] for n in ignore if n in bpy.data.objects]
+    state = [(h, h.hide_viewport) for h in hid]
+    for h in hid: h.hide_viewport = True
+    if hid: bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get(); sc = bpy.context.scene; o = Vector((x, y, z_from)); res = 0.0
     for _ in range(8):
         hit, loc, nrm, idx, ob, M = sc.ray_cast(dg, o, Vector((0, 0, -1)))
-        if not hit: return 0.0
-        if ob.name in ignore or ob.name.startswith(('Ash', 'Slipper', 'Scorch', 'Spring', 'Flake')): o = loc - Vector((0, 0, 1e-4)); continue
-        return loc.z
-    return 0.0
+        if not hit: break
+        if ob.name.startswith(('Ash', 'Slipper', 'Scorch', 'Spring', 'Flake')): o = loc - Vector((0, 0, 1e-4)); continue
+        res = loc.z; break
+    for h, v in state: h.hide_viewport = v
+    if hid: bpy.context.view_layer.update()
+    return res
 
 
 # ------------------------------------------------------------------ materials
@@ -310,19 +317,20 @@ def front_door():
         for (c, s) in (((xf, yc - w / 2 - 0.045, h / 2), (0.024, 0.09, h + 0.09)), ((xf, yc + w / 2 + 0.045, h / 2), (0.024, 0.09, h + 0.09)),
                        ((xf, yc, h + 0.045), (0.024, w + 0.18, 0.09))):
             box_obj('Casing', c, s, trim)
+    DX = 0.07                                         # leaf sits in the middle of the wall thickness
     hinge = bpy.data.objects.new('DoorHinge', None); link(hinge)
-    hinge.location = (x + 0.02, yc - w / 2, 0.0)
+    hinge.location = (x + DX, yc - w / 2, 0.0); bpy.context.view_layer.update()
     th = 0.045
-    leaf = box_obj('DoorLeaf', (x + 0.02 + th / 2, yc, h / 2 + 0.005), (th, w - 0.01, h - 0.01), paint, bevel=0.004)
+    leaf = box_obj('DoorLeaf', (x + DX + th / 2, yc, h / 2 + 0.005), (th, w - 0.01, h - 0.01), paint, bevel=0.004)
     # raised panels both faces
     for sx in (-1, 1):
         for (zc, ph) in ((0.55, 0.75), (1.48, 0.85)):
-            p = box_obj('DoorPanel', (x + 0.02 + th / 2 + sx * (th / 2 + 0.006), yc, zc), (0.012, w - 0.22, ph), paint, bevel=0.004)
+            p = box_obj('DoorPanel', (x + DX + th / 2 + sx * (th / 2 + 0.006), yc, zc), (0.012, w - 0.22, ph), paint, bevel=0.004)
             p.parent = hinge; p.matrix_parent_inverse = hinge.matrix_world.inverted()
     leaf.parent = hinge; leaf.matrix_parent_inverse = hinge.matrix_world.inverted()
-    ky = yc + w / 2 - 0.07; kz = 0.98
-    ko = doorknob_mesh('KnobOut'); ko.matrix_world = Matrix.Translation((x + 0.02 + th, ky, kz))
-    ki = doorknob_mesh('KnobIn'); ki.matrix_world = Matrix.Translation((x + 0.02, ky, kz)) @ Matrix.Rotation(math.pi, 4, 'Z')
+    ky = yc + w / 2 - 0.07; kz = 1.08
+    ko = doorknob_mesh('KnobOut'); ko.matrix_world = Matrix.Translation((x + DX + th, ky, kz))
+    ki = doorknob_mesh('KnobIn'); ki.matrix_world = Matrix.Translation((x + DX, ky, kz)) @ Matrix.Rotation(math.pi, 4, 'Z')
     for k in (ko, ki): k.parent = hinge; k.matrix_parent_inverse = hinge.matrix_world.inverted()
     return hinge, ko, ki
 
@@ -540,7 +548,7 @@ def ash_figure(seat_pose_fn, chair_c, fwd, seat_z, voxel=0.03):
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
     # remove everything below the knees (the lower legs are gone; only the slipper remains elsewhere)
     me = fig.data; bm = bmesh.new(); bm.from_mesh(me)
-    knee_z = seat_z + 0.02
+    knee_z = seat_z + 0.1                              # cut the lower legs off cleanly above the seat front
     kill = [v for v in bm.verts if v.co.z < knee_z and (Vector((v.co.x, v.co.y)) - Vector((chair_c.x, chair_c.y))).dot(Vector((fwd.x, fwd.y))) > 0.18]
     for v in bm.verts:                                 # settle: ash slumps a little towards the seat
         if v.co.z > seat_z: v.co.z = seat_z + (v.co.z - seat_z) * 0.9
@@ -719,11 +727,14 @@ def hallway(y0=-11.0, y1=5.0):
             box_obj('HallEndN', ((x0 + x1) / 2, y1 + 0.08, h / 2), (HALL_W + 0.4, 0.16, h), paper)]
     # runner rug
     rug = noise_mat('Runner', (0.42, 0.08, 0.07), (0.5, 0.12, 0.09), scale=30, rough=0.95, bump=0.05)
-    objs.append(box_obj('Runner', ((x0 + x1) / 2, (y0 + y1) / 2, 0.004), (0.85, y1 - y0 - 0.6, 0.008), rug))
+    objs.append(box_obj('Runner', ((x0 + x1) / 2, (y0 + y1) / 2, 0.001), (0.85, y1 - y0 - 0.6, 0.002), rug))
     # wainscot on both sides, papered wall on the apartment side (the room wall's outer face is plaster: cover it)
+    gap = (DOOR['y'] - DOOR['w'] / 2 - 0.1, DOOR['y'] + DOOR['w'] / 2 + 0.1)          # no wainscot across Mary's doorway
     for (xx, sx) in ((x0 + 0.01, 1), (x1 - 0.01, -1)):
-        objs.append(box_obj('Wainscot', (xx, (y0 + y1) / 2, 0.45), (0.02, y1 - y0, 0.9), wains))
-        objs.append(box_obj('ChairRail', (xx + sx * 0.012, (y0 + y1) / 2, 0.91), (0.035, y1 - y0, 0.04), wains))
+        spans = [(y0, gap[0]), (gap[1], y1)] if sx > 0 else [(y0, y1)]
+        for (a, b) in spans:
+            objs.append(box_obj('Wainscot', (xx, (a + b) / 2, 0.45), (0.02, b - a, 0.9), wains))
+            objs.append(box_obj('ChairRail', (xx + sx * 0.012, (a + b) / 2, 0.91), (0.035, b - a, 0.04), wains))
     # paper on the apartment side above the wainscot, with the door gap
     for (a, b) in ((y0, DOOR['y'] - DOOR['w'] / 2 - 0.1), (DOOR['y'] + DOOR['w'] / 2 + 0.1, y1)):
         objs.append(box_obj('HallPaperW', (x0 + 0.004, (a + b) / 2, h / 2), (0.008, b - a, h), paper))
@@ -806,6 +817,24 @@ def building(scale=4.5):
     for o in objs:
         if o.parent is None: o.matrix_world = Matrix.Scale(scale, 4) @ o.matrix_world
     bpy.context.view_layer.update()
+    # the model carries back-facing duplicates of its faces (Sketchfab double-siding): keep only the outward one
+    allc = [o.matrix_world @ Vector(c) for o in objs if o.type == 'MESH' for c in o.bound_box]
+    bc = sum(allc, Vector()) / len(allc)
+    for o in objs:
+        if o.type != 'MESH': continue
+        bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+        M = o.matrix_world; R = M.to_3x3(); groups = {}
+        for f in bm.faces: groups.setdefault(frozenset(v.index for v in f.verts), []).append(f)
+        kill = []
+        for fs in groups.values():
+            if len(fs) < 2: continue
+            def outward(f):
+                n = (R @ f.normal).normalized(); c = M @ f.calc_center_median()
+                if abs(n.z) > 0.9 and c.z < bc.z * 0.2: return n.z                 # ground / floors: up
+                d = c - bc; d.z *= 0.3; return n.dot(d.normalized()) if d.length > 1e-6 else n.z
+            fs.sort(key=outward, reverse=True); kill += fs[1:]
+        bmesh.ops.delete(bm, geom=kill, context='FACES'); bm.to_mesh(o.data); bm.free()
+        print('BUILDING dedup', o.name, len(kill))
     glass = [o for o in objs if o.type == 'MESH' and any('glass' in (m.name.lower() if m else '') for m in o.data.materials)]
     wins = []
     for g in glass:
@@ -823,3 +852,206 @@ def building(scale=4.5):
             wins.append((lo, hi))
         bm.free()
     return objs, wins
+
+
+# ------------------------------------------------------------------ outside: the building around Mary's window, ground, palms, neighbours
+def flake_gn(fig, density=260.0, life=7.0, rise=0.55, name='AshFlakesGN'):
+    """deterministic drifting ash flakes (no simulation): points on the ash figure, each flake rises and drifts on a loop
+    u = fract(t/life + rand); visible from frame 1."""
+    bm = bmesh.new(); bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=0.0035)
+    me = bpy.data.meshes.new('Flake'); bm.to_mesh(me); bm.free()
+    fl = bpy.data.objects.new('Flake', me); link(fl); fl.hide_render = True; fl.hide_viewport = True
+    fm = bpy.data.materials.new('FlakeMat'); fm.use_nodes = True; b = fm.node_tree.nodes['Principled BSDF']
+    b.inputs['Base Color'].default_value = (0.42, 0.4, 0.38, 1); b.inputs['Roughness'].default_value = 1.0
+    me.materials.append(fm)
+    holder = bpy.data.objects.new(name, bpy.data.meshes.new(name + 'Mesh')); link(holder)
+    mod = holder.modifiers.new('GN', 'NODES'); ng = bpy.data.node_groups.new(name, 'GeometryNodeTree'); mod.node_group = ng
+    ng.interface.new_socket('Geometry', in_out='INPUT', socket_type='NodeSocketGeometry')
+    ng.interface.new_socket('Geometry', in_out='OUTPUT', socket_type='NodeSocketGeometry')
+    N = ng.nodes; Lk = ng.links
+    go = N.new('NodeGroupOutput')
+    oi = N.new('GeometryNodeObjectInfo'); oi.inputs['Object'].default_value = fig; oi.transform_space = 'RELATIVE'
+    dist = N.new('GeometryNodeDistributePointsOnFaces'); dist.distribute_method = 'RANDOM'; dist.inputs['Density'].default_value = density; dist.inputs['Seed'].default_value = 7
+    Lk.new(oi.outputs['Geometry'], dist.inputs['Mesh'])
+    tm = N.new('GeometryNodeInputSceneTime')
+    def math(op, a=None, b=None, va=None, vb=None):
+        n = N.new('ShaderNodeMath'); n.operation = op
+        if a is not None: Lk.new(a, n.inputs[0])
+        elif va is not None: n.inputs[0].default_value = va
+        if b is not None: Lk.new(b, n.inputs[1])
+        elif vb is not None: n.inputs[1].default_value = vb
+        return n.outputs[0]
+    def rnd(seed, lo=0.0, hi=1.0):
+        r = N.new('FunctionNodeRandomValue'); r.data_type = 'FLOAT'; r.inputs[0].default_value = lo; r.inputs[1].default_value = hi
+        r.inputs['Seed'].default_value = seed; return r.outputs[0]
+    u = math('FRACT', math('ADD', math('DIVIDE', tm.outputs['Seconds'], None, vb=life), rnd(1)))
+    ph = math('MULTIPLY', rnd(2, 0, 6.283), None, vb=1.0)
+    wob = math('MULTIPLY', u, None, vb=6.0)
+    dx = math('MULTIPLY', math('SINE', math('ADD', wob, ph)), math('MULTIPLY', u, None, vb=0.09))
+    dy = math('MULTIPLY', math('COSINE', math('ADD', math('MULTIPLY', wob, None, vb=0.8), ph)), math('MULTIPLY', u, None, vb=0.09))
+    dz = math('MULTIPLY', math('POWER', u, None, vb=0.8), rnd(3, 0.5 * rise, rise))
+    cx = N.new('ShaderNodeCombineXYZ'); Lk.new(dx, cx.inputs[0]); Lk.new(dy, cx.inputs[1]); Lk.new(dz, cx.inputs[2])
+    sp = N.new('GeometryNodeSetPosition'); Lk.new(dist.outputs['Points'], sp.inputs['Geometry']); Lk.new(cx.outputs[0], sp.inputs['Offset'])
+    # fade: scale = sin(pi*u) (grows in, shrinks out)
+    sc = math('MULTIPLY', math('SINE', math('MULTIPLY', u, None, vb=3.14159)), rnd(4, 0.5, 1.6))
+    rr = N.new('FunctionNodeRandomValue'); rr.data_type = 'FLOAT_VECTOR'; rr.inputs[0].default_value = (0, 0, 0); rr.inputs[1].default_value = (6.28, 6.28, 6.28); rr.inputs['Seed'].default_value = 5
+    spin = N.new('ShaderNodeVectorMath'); spin.operation = 'ADD'; Lk.new(rr.outputs[0], spin.inputs[0])
+    cs = N.new('ShaderNodeCombineXYZ'); Lk.new(math('MULTIPLY', u, None, vb=9.0), cs.inputs[0]); Lk.new(math('MULTIPLY', u, None, vb=7.0), cs.inputs[1]); Lk.new(spin.outputs[0], N.new('NodeReroute').inputs[0])
+    Lk.new(cs.outputs[0], spin.inputs[1])
+    ins = N.new('GeometryNodeInstanceOnPoints'); fo = N.new('GeometryNodeObjectInfo'); fo.inputs['Object'].default_value = fl
+    Lk.new(sp.outputs['Geometry'], ins.inputs['Points']); Lk.new(fo.outputs['Geometry'], ins.inputs['Instance'])
+    Lk.new(spin.outputs[0], ins.inputs['Rotation']); Lk.new(sc, ins.inputs['Scale'])
+    Lk.new(ins.outputs[0], go.inputs[0])
+    return holder
+
+
+def palm(loc, h=7.0, seed=1, name='Palm'):
+    rng = random.Random(seed); objs = []
+    bark = noise_mat('PalmBark', (0.3, 0.24, 0.17), (0.42, 0.35, 0.26), scale=30, rough=0.9, bump=0.3)
+    leaf = noise_mat('PalmLeaf', (0.12, 0.22, 0.06), (0.2, 0.32, 0.09), scale=5, rough=0.6, bump=0.05)
+    cu = bpy.data.curves.new(name, 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = 0.16; cu.bevel_resolution = 3
+    sp = cu.splines.new('BEZIER'); sp.bezier_points.add(2); lean = Vector((rng.uniform(-0.6, 0.6), rng.uniform(-0.6, 0.6), 0))
+    for i, p in enumerate(sp.bezier_points):
+        t = i / 2; p.co = Vector(loc) + lean * t * t + Vector((0, 0, h * t)); p.handle_left_type = p.handle_right_type = 'AUTO'
+    tr = bpy.data.objects.new(name, cu); link(tr); cu.materials.append(bark); objs.append(tr)
+    top = Vector(loc) + lean + Vector((0, 0, h))
+    for k in range(9):
+        a = 2 * math.pi * k / 9 + rng.uniform(-0.2, 0.2); L = rng.uniform(2.2, 3.0)
+        bm = bmesh.new(); prev = None
+        for j in range(9):
+            u = j / 8; d = Vector((math.cos(a), math.sin(a), 0)); side = Vector((-d.y, d.x, 0))
+            c = top + d * (L * u) + Vector((0, 0, 0.6 * u - 1.6 * u * u)); w = 0.35 * math.sin(math.pi * min(1, u * 1.1 + 0.05))
+            pair = (bm.verts.new(c - side * w), bm.verts.new(c + side * w))
+            if prev: bm.faces.new((prev[0], prev[1], pair[1], pair[0]))
+            prev = pair
+        me = bpy.data.meshes.new('Frond'); bm.to_mesh(me); bm.free(); me.materials.append(leaf)
+        o = bpy.data.objects.new('Frond', me); link(o); objs.append(o)
+    return objs
+
+
+def exterior():
+    """building placed so that its 2nd-floor window #4 (front facade, rotated to face -X) is Mary's window"""
+    objs, wins = building(BSCALE)
+    roots = [o for o in objs if o.parent is None]
+    rot = Matrix.Rotation(-math.pi / 2, 4, 'Z')
+    # target pane (model units, before rotation): front facade y=-0.693, x 0.52..0.722, z 0.904..1.331 (2nd floor)
+    cx_m, z0_m = 0.621 * BSCALE, 0.904 * BSCALE
+    off = Vector((RX0 - WT - 0.012 - (-0.693 * BSCALE), WIN['y'] - (-cx_m), WIN['z0'] - z0_m))   # facade just outside our wall
+    for o in roots: o.matrix_world = Matrix.Translation(off) @ rot @ o.matrix_world
+    bpy.context.view_layer.update()
+    # remove Mary's pane (the window is open) and any building geometry that would show inside the room
+    for o in objs:
+        if o.type != 'MESH': continue
+        bm = bmesh.new(); bm.from_mesh(o.data); M = o.matrix_world; kill = []
+        for f in bm.faces:
+            c = M @ f.calc_center_median()
+            inside = (RX0 - WT < c.x < RX1 + WT + 0.1) and (RY0 - WT - 0.05 < c.y < RY1 + WT + 0.05) and (-0.3 < c.z < RH + 0.4)
+            pane = abs(c.y - WIN['y']) < WIN['w'] * 0.6 and WIN['z0'] - 0.05 < c.z < WIN['z1'] + 0.05 and RX0 - 0.6 < c.x < RX0 + 0.2
+            if inside or (pane and any('glass' in (m.name.lower() if m else '') for m in o.data.materials)): kill.append(f)
+        bmesh.ops.delete(bm, geom=kill, context='FACES'); bm.to_mesh(o.data); bm.free()
+    gz = off.z
+    ground = noise_mat('Lawn', (0.16, 0.22, 0.07), (0.24, 0.3, 0.1), scale=0.4, rough=0.9, bump=0.1)
+    box_obj('Ground', (0, 0, gz - 0.06), (220, 220, 0.1), ground)
+    road = noise_mat('Asphalt', (0.07, 0.07, 0.07), (0.11, 0.11, 0.1), scale=5, rough=0.85, bump=0.1)
+    box_obj('Road', (off.x - 22.0, 0, gz - 0.005), (9.0, 220, 0.02), road)
+    walk = noise_mat('Sidewalk', (0.5, 0.48, 0.44), (0.58, 0.56, 0.52), scale=6, rough=0.8, bump=0.05)
+    box_obj('Sidewalk', (off.x - 15.5, 0, gz + 0.005), (2.4, 220, 0.04), walk)
+    bb = [o.matrix_world @ Vector(c) for o in objs if o.type == 'MESH' for c in o.bound_box]
+    bbox = (min(p.x for p in bb), max(p.x for p in bb), min(p.y for p in bb), max(p.y for p in bb))
+    neigh = neighbourhood(off, gz, bbox)
+    palms = []
+    for k, (dy, dx) in enumerate(((-12, -14), (-3, -14.5), (8, -13.8), (17, -14.2), (-22, -13.5), (26, -14))):
+        palms += palm((off.x + dx, WIN['y'] + dy, gz), h=6.0 + (k % 3), seed=k)
+    return dict(objs=objs, off=off, ground_z=gz, neighbours=neigh, palms=palms)
+
+
+def settle(o, ignore=()):
+    """drop/raise an object so its lowest point rests exactly on the surface below it"""
+    bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
+    e = o.evaluated_get(dg); me = e.to_mesh(); M = o.matrix_world
+    V = [M @ v.co for v in me.vertices]; e.to_mesh_clear()
+    if not V: return 0.0
+    lo = min(V, key=lambda p: p.z)
+    root = o
+    while root.parent is not None: root = root.parent
+    fam = [root] + list(root.children_recursive)
+    z = support_z(lo.x, lo.y, lo.z + 0.2, ignore=tuple(ignore) + tuple(f.name for f in fam))
+    d = z - lo.z
+    root = o
+    while root.parent is not None: root = root.parent
+    root.location.z += d; bpy.context.view_layer.update()
+    return d
+
+
+# ------------------------------------------------------------------ neighbourhood around the building (1950s Florida town)
+def facade_mat(name, wall, seed=0):
+    """stucco wall with a grid of dark windows (brick texture used as a window pattern)"""
+    m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']
+    tc = nt.nodes.new('ShaderNodeTexCoord'); sep = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(tc.outputs['Object'], sep.inputs[0])
+    # use (x+y, z) so windows appear on all four sides
+    add = nt.nodes.new('ShaderNodeMath'); add.operation = 'ADD'; nt.links.new(sep.outputs['X'], add.inputs[0]); nt.links.new(sep.outputs['Y'], add.inputs[1])
+    cmb = nt.nodes.new('ShaderNodeCombineXYZ'); nt.links.new(add.outputs[0], cmb.inputs[0]); nt.links.new(sep.outputs['Z'], cmb.inputs[1])
+    br = nt.nodes.new('ShaderNodeTexBrick'); br.inputs['Scale'].default_value = 1.0; br.offset = 0.0
+    br.inputs['Brick Width'].default_value = 2.4; br.inputs['Row Height'].default_value = 2.9; br.inputs['Mortar Size'].default_value = 0.75
+    br.inputs['Color1'].default_value = (0.06, 0.07, 0.08, 1); br.inputs['Color2'].default_value = (0.1, 0.11, 0.12, 1); br.inputs['Mortar'].default_value = (*wall, 1)
+    nt.links.new(cmb.outputs[0], br.inputs['Vector'])
+    nt.links.new(br.outputs['Color'], b.inputs['Base Color']); b.inputs['Roughness'].default_value = 0.85
+    return m
+
+
+def hip_roof(c, sx, sy, h, z0, m, name='Roof'):
+    bm = bmesh.new(); o = 0.35
+    a = [bm.verts.new((c.x + dx * (sx / 2 + o), c.y + dy * (sy / 2 + o), z0)) for dx, dy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    r = min(sx, sy) * 0.5
+    t = [bm.verts.new((c.x - max(0, sx / 2 - r) * (sx >= sy), c.y - max(0, sy / 2 - r) * (sy > sx), z0 + h)),
+         bm.verts.new((c.x + max(0, sx / 2 - r) * (sx >= sy), c.y + max(0, sy / 2 - r) * (sy > sx), z0 + h))]
+    if sx >= sy:
+        bm.faces.new((a[0], a[1], t[1], t[0])); bm.faces.new((a[2], a[3], t[0], t[1])); bm.faces.new((a[1], a[2], t[1])); bm.faces.new((a[3], a[0], t[0]))
+    else:
+        bm.faces.new((a[1], a[2], t[1], t[0])); bm.faces.new((a[3], a[0], t[0], t[1])); bm.faces.new((a[0], a[1], t[0])); bm.faces.new((a[2], a[3], t[1]))
+    bm.faces.new(list(reversed(a)))
+    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); me.materials.append(m)
+    ob = bpy.data.objects.new(name, me); link(ob); return ob
+
+
+def neighbourhood(off, gz, building_box, seed=11):
+    """street grid, low stucco houses with tile roofs, a few 3-4 storey blocks, palms - so the building sits in a town"""
+    rng = random.Random(seed)
+    road = noise_mat('Asphalt2', (0.07, 0.07, 0.07), (0.11, 0.11, 0.1), scale=5, rough=0.85, bump=0.1)
+    walk = noise_mat('Sidewalk2', (0.5, 0.48, 0.44), (0.58, 0.56, 0.52), scale=6, rough=0.8, bump=0.05)
+    cx0 = off.x; cy0 = off.y
+    xs_roads = [cx0 - 22.0, cx0 + 24.0, cx0 - 68.0, cx0 + 70.0]
+    ys_roads = [cy0 - 30.0, cy0 + 34.0, cy0 - 76.0, cy0 + 80.0]
+    for x in xs_roads[1:]:
+        box_obj('Road', (x, cy0, gz - 0.005), (9.0, 220, 0.02), road); box_obj('Sidewalk', (x + 6.0, cy0, gz + 0.005), (2.4, 220, 0.04), walk); box_obj('Sidewalk', (x - 6.0, cy0, gz + 0.005), (2.4, 220, 0.04), walk)
+    for y in ys_roads:
+        box_obj('RoadX', (cx0, y, gz - 0.004), (220, 9.0, 0.022), road); box_obj('SidewalkX', (cx0, y + 6.0, gz + 0.006), (220, 2.4, 0.042), walk); box_obj('SidewalkX', (cx0, y - 6.0, gz + 0.006), (220, 2.4, 0.042), walk)
+    box_obj('Sidewalk', (xs_roads[0] + 6.0, cy0, gz + 0.005), (2.4, 220, 0.04), walk)
+    walls = [(0.93, 0.86, 0.72), (0.86, 0.72, 0.62), (0.74, 0.84, 0.8), (0.95, 0.92, 0.85), (0.9, 0.78, 0.8), (0.82, 0.86, 0.7)]
+    roofs = [noise_mat('RoofTile', (0.55, 0.22, 0.12), (0.65, 0.3, 0.16), scale=12, rough=0.8, bump=0.2),
+             noise_mat('RoofTile2', (0.6, 0.6, 0.58), (0.7, 0.7, 0.68), scale=12, rough=0.8, bump=0.1)]
+    fmats = [facade_mat(f'Facade{i}', w) for i, w in enumerate(walls)]
+    plain = [noise_mat(f'Stucco_{i}', tuple(c * 0.93 for c in w), w, scale=2, rough=0.9, bump=0.03) for i, w in enumerate(walls)]
+    bx0, bx1, by0, by1 = building_box
+    blocks = []
+    xe = sorted(xs_roads); ye = sorted(ys_roads)
+    for xa, xb in zip(xe[:-1], xe[1:]):
+        for ya, yb in zip(ye[:-1], ye[1:]):
+            x0, x1 = xa + 8.5, xb - 8.5; y0, y1 = ya + 8.5, yb - 8.5
+            nx = max(1, int((x1 - x0) // 13)); ny = max(1, int((y1 - y0) // 13))
+            for i in range(nx):
+                for j in range(ny):
+                    if 0 < i < nx - 1 and 0 < j < ny - 1: continue                 # back gardens in the middle of the block
+                    cx = x0 + (i + 0.5) * (x1 - x0) / nx + rng.uniform(-1, 1); cy = y0 + (j + 0.5) * (y1 - y0) / ny + rng.uniform(-1, 1)
+                    if bx0 - 6 < cx < bx1 + 6 and by0 - 6 < cy < by1 + 6: continue    # Mary's building + its yard
+                    tall = rng.random() < 0.18
+                    sx_, sy_ = rng.uniform(8, 11), rng.uniform(8, 11)
+                    h = rng.uniform(9, 13) if tall else rng.uniform(3.2, 6.5)
+                    k = rng.randrange(len(walls))
+                    b = box_obj('House', (cx, cy, gz + h / 2), (sx_, sy_, h), fmats[k] if (tall or h > 5) else plain[k])
+                    blocks.append(b)
+                    if not tall: blocks.append(hip_roof(Vector((cx, cy, 0)), sx_, sy_, rng.uniform(1.6, 2.6), gz + h, roofs[rng.random() < 0.3]))
+                    else: box_obj('Parapet', (cx, cy, gz + h + 0.3), (sx_ + 0.3, sy_ + 0.3, 0.6), plain[k])
+                    if rng.random() < 0.45:
+                        palm((cx + rng.choice((-1, 1)) * (sx_ / 2 + 2.0), cy + rng.uniform(-3, 3), gz), h=rng.uniform(6, 9), seed=rng.randrange(1000))
+    return blocks

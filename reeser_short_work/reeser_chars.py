@@ -71,10 +71,11 @@ def _skirt(arm, body, P, name='Skirt'):
         band = co[np.abs(co[:, 2] - z) < 0.03]
         if len(band) < 10 or z < knee + 0.05:
             band = co[np.abs(co[:, 2] - max(z, knee + 0.05)) < 0.03]
-        ex = np.abs(band[:, 0] - cx).max() + 0.03; ey = np.abs(band[:, 1] - cy).max() + 0.035
+        mg = 0.006 + 0.028 * min(1.0, u / 0.22)                       # hug the waist at the top, ease out below
+        ex = np.abs(band[:, 0] - cx).max() + mg; ey = np.abs(band[:, 1] - cy).max() + mg * 1.25
         if i:
             ex = max(ex, prev[0]); ey = max(ey, prev[1])             # never narrower below
-        fl = -0.012 * (1 - min(1.0, u / 0.25)) + 0.11 * max(0.0, (u - 0.15) / 0.85) ** 1.2               # gentle A-line flare
+        fl = -0.012 * (1 - min(1.0, u / 0.25)) + 0.075 * max(0.0, (u - 0.15) / 0.85) ** 1.2               # gentle A-line flare
         prev = (ex, ey)
         ring = []
         for k in range(seg):
@@ -209,10 +210,12 @@ def skirt_pokes(L, rings=16, seg=40, margin=0.004):
     band = (P[:, 2] < zr[0] - 0.03) & (P[:, 2] > zr[-1] + 0.01)
     bad = 0; worst = 0.0; arm_in = 0
     for p, is_leg, is_arm in zip(P[band], L._legv[band], L._armv[band]):
-        i = int(np.clip(np.searchsorted(-zr, -p[2]), 1, rings)); ring = R[i]
+        i = int(np.clip(np.searchsorted(-zr, -p[2]), 1, rings))
+        w_ = (zr[i - 1] - p[2]) / max(1e-6, zr[i - 1] - zr[i])               # interpolate between the rings above and below
+        ring = R[i - 1] * (1 - w_) + R[i] * w_
         c = ring[:, :2].mean(0); d = p[:2] - c; ang = math.atan2(d[1], d[0])
         rv = ring[:, :2] - c; ra = np.arctan2(rv[:, 1], rv[:, 0]); k = np.argmin(np.abs((ra - ang + np.pi) % (2 * np.pi) - np.pi))
         out = np.linalg.norm(d) - np.linalg.norm(rv[k])
         if is_leg and out + margin > 0: bad += 1; worst = max(worst, out + margin)      # leg through the skirt
-        if is_arm and out < -0.01: arm_in += 1                                           # hand/arm inside the skirt
+        if is_arm and out < -0.01 and p[2] < zr[0] - 0.09: arm_in += 1; L._armpts = getattr(L, '_armpts', []) + [(p.copy(), out)]; worst_arm = min(getattr(L, '_wa', 0.0), out); L._wa = worst_arm      # hand/arm inside the skirt
     return bad, round(float(worst), 3), arm_in

@@ -62,16 +62,49 @@ def build_set(with_exterior=False):
     scorch = scorch_decal(c + fwd * 0.15, 1.2)
     shelf = shelf_with_items()
     fig, piles = ash_figure(lambda arm, P: seat_character(arm, P, c, fwd, seat_z2), c, fwd, seat_z2)
-    # the ash rests in the seat: lowest ash near the seat centre sinks 2 cm into the burned cushion
-    dg = bpy.context.evaluated_depsgraph_get(); fe = fig.evaluated_get(dg); fm = fe.to_mesh()
-    Pz = [(fig.matrix_world @ v.co) for v in fm.vertices]; fe.to_mesh_clear()
-    zmin = min(p.z for p in Pz if (Vector((p.x, p.y)) - Vector((c.x, c.y))).length < 0.3)
-    fig.location.z += seat_z2 - 0.02 - zmin
-    print('ASH sink', round(seat_z2 - 0.02 - zmin, 3))
+    # the ash rests on the burned seat: sample the underside of the figure, measure the gap to the chair surface right below
+    # each sample (figure hidden while casting) and lift/lower it so nothing sinks deeper than 1.5 cm
+    dg = bpy.context.evaluated_depsgraph_get(); fe = fig.evaluated_get(dg); fm = fe.to_mesh(); M = fig.matrix_world
+    pts = []
+    for p_ in fm.polygons:
+        if p_.normal.z < -0.5: pts.append(M @ p_.center)
+    fe.to_mesh_clear()
+    pts = sorted(pts, key=lambda q: q.z)[::max(1, len(pts) // 400)]
+    fig.hide_viewport = True
+    for pl in piles: pl.hide_viewport = True
+    bpy.context.view_layer.update(); dg2 = bpy.context.evaluated_depsgraph_get(); scn = bpy.context.scene; gaps = []
+    for q in pts:
+        hit, loc, nr, i_, ob, M2 = scn.ray_cast(dg2, q + Vector((0, 0, 0.4)), Vector((0, 0, -1)))
+        if hit and ob.name.startswith(('Object_13', 'Spring')) and (Vector((q.x - c.x, q.y - c.y, 0))).dot(fwd) < 0.3: gaps.append(q.z - loc.z)
+    fig.hide_viewport = False
+    for pl in piles: pl.hide_viewport = False
+    bpy.context.view_layer.update()
+    gaps = np.array(gaps); dz = -0.004 - float(np.percentile(gaps, 3)) if len(gaps) else 0.0
+    fig.location.z += dz
+    g2 = gaps + dz
+    print('ASH fit dz', round(dz, 3), 'gap pct5/50/95', [round(float(np.percentile(g2, k)), 3) for k in (5, 50, 95)])
+    # bake the crumble modifiers, then let the underside settle onto the chair: any vertex below the chair surface
+    # under it is lifted to just above it (ash conforms to the seat instead of passing through it)
+    bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
+    me_b = bpy.data.meshes.new_from_object(fig.evaluated_get(dg)); old = fig.data
+    fig.modifiers.clear(); fig.data = me_b; bpy.data.meshes.remove(old)
+    fig.hide_viewport = True; bpy.context.view_layer.update(); dg2 = bpy.context.evaluated_depsgraph_get()
+    M = fig.matrix_world; Mi = M.inverted(); moved = 0
+    for v in me_b.vertices:
+        w = M @ v.co
+        if w.z > seat_z2 + 0.25: continue
+        hit, loc, nr, i_, ob, M2 = scn.ray_cast(dg2, w + Vector((0, 0, 0.5)), Vector((0, 0, -1)))
+        if hit and ob.name.startswith('Object_13') and w.z < loc.z + 0.004:
+            w.z = loc.z + 0.004 - 0.25 * max(0.0, loc.z - w.z) * 0.0; v.co = Mi @ w; moved += 1
+    fig.hide_viewport = False; bpy.context.view_layer.update()
+    for f_ in me_b.polygons: f_.use_smooth = True
+    print('ASH conform moved', moved)
     side = Vector((-fwd.y, fwd.x, 0))
     sp = c + fwd * 0.98 + side * 0.14; sp.z = support_z(sp.x, sp.y, 0.5)
     sl = slipper(sp, math.atan2(fwd.y, fwd.x) + 0.35)
     hall = hallway()
+    for n in ('Vase', 'Clock', 'MeltedPlastic'):
+        if n in bpy.data.objects: settle(bpy.data.objects[n])
     S = dict(R=R, O=O, chair_c=c, fwd=fwd, side=side, seat_z=seat_z2, springs=sprs, scorch=scorch, shelf=shelf, fig=fig, piles=piles,
              slipper=sl, hall=hall)
     print('SET chair', tuple(round(x, 2) for x in c), 'fwd', tuple(round(x, 2) for x in fwd), 'seat', round(seat_z2, 3))
@@ -80,8 +113,10 @@ def build_set(with_exterior=False):
 
 def interior_light(strength=1.0, haze=0.0):
     """dim morning light: soft daylight through the west window + low ambient"""
-    w = world_hdr('evening_road_01_puresky_4k.hdr', 0.6 * strength, rot=1.2)
-    s = sun(1.8 * strength, (62, 0, -95), (1.0, 0.86, 0.68), angle=4)
+    w = world_hdr('evening_road_01_puresky_4k.hdr', 1.1 * strength, rot=1.2)
+    s = sun(3.4 * strength, (0, 0, 0), (1.0, 0.8, 0.6), angle=3)
+    d = Vector((0.78, 0.32, -0.55)).normalized()                      # warm low sun from the west-southwest: lights the facade and comes in the window
+    s.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
     ad = bpy.data.lights.new('WinFill', 'AREA'); ad.energy = 120 * strength; ad.size = 1.1; ad.size_y = 1.9; ad.shape = 'RECTANGLE'; ad.color = (1.0, 0.9, 0.78)
     a = bpy.data.objects.new('WinFill', ad); link(a); a.location = (RX0 + 0.05, WIN['y'], (WIN['z0'] + WIN['z1']) / 2)
     a.rotation_euler = (0, math.radians(-90), 0)
