@@ -1,0 +1,1 @@
+export REESER_ASSETS=$SCRATCH/reeser/x/reeser_short REESER_WORK=$SCRATCH/reeser/work KEITH_ASSETS=$SCRATCH/keith/x/keith_short KEITH_WORK=$SCRATCH/keith/work SOLDIER_ASSETS=$SCRATCH/soldier/x/soldier_short MARINE_BLEND=$SCRATCH/marine/out/marine_rigged_fingers.blend SOLDIER_WORK=$SCRATCH/work
