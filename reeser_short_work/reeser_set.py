@@ -102,11 +102,12 @@ def build_set(with_exterior=False):
     side = Vector((-fwd.y, fwd.x, 0))
     sp = c + fwd * 0.98 + side * 0.14; sp.z = support_z(sp.x, sp.y, 0.5)
     sl = slipper(sp, math.atan2(fwd.y, fwd.x) + 0.35)
+    foot = slipper_foot(sl) if os.environ.get('FOOT', '1') == '1' else None
     hall = hallway()
     for n in ('Vase', 'Clock', 'MeltedPlastic'):
         if n in bpy.data.objects: settle(bpy.data.objects[n])
     S = dict(R=R, O=O, chair_c=c, fwd=fwd, side=side, seat_z=seat_z2, springs=sprs, scorch=scorch, shelf=shelf, fig=fig, piles=piles,
-             slipper=sl, hall=hall)
+             slipper=sl, foot=foot, hall=hall)
     print('SET chair', tuple(round(x, 2) for x in c), 'fwd', tuple(round(x, 2) for x in fwd), 'seat', round(seat_z2, 3))
     return S
 

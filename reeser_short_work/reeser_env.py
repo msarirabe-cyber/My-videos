@@ -1066,3 +1066,62 @@ def neighbourhood(off, gz, building_box, seed=11):
                     if rng.random() < 0.45:
                         palm((cx + rng.choice((-1, 1)) * (sx_ / 2 + 2.0), cy + rng.uniform(-3, 3), gz), h=rng.uniform(6, 9), seed=rng.randrange(1000))
     return blocks
+
+
+def slipper_foot(root, name='SlipperFoot'):
+    """a foot resting in the slipper (blurred out in the compositor). Built in the slipper's local frame:
+    sole on the slipper's footbed, toes under the vamp, ankle ending a little above the joint in grey ash."""
+    L, Wd, T = 0.245, 0.086, 0.011; x_open = -0.02
+    def half_w(x):
+        u = x / (0.5 * L)
+        if u > 1 or u < -1: return 0.0
+        return 0.5 * Wd * math.sqrt(max(0.0, 1 - u * u)) ** 0.75 * (1.0 + 0.16 * u)
+    def bed(x): return T + 0.012 * max(0.0, (-x / (0.5 * L) - 0.3) / 0.7) + 0.0012
+    def vamp_h(x): return 0.04 * math.sin(0.5 * math.pi * min(1.0, (0.5 * L - x) / 0.07)) ** 0.8
+    def height(x):
+        if x >= x_open: return 0.8 * vamp_h(x) - 0.002
+        u = (x_open - x) / (x_open + 0.072)                       # 0 at the opening .. 1 at the ankle
+        hb = 0.8 * vamp_h(x_open) - 0.002
+        return hb + (0.07 - hb) * math.sin(0.5 * math.pi * min(1.0, u)) if x > -0.072 else 0.07 - 0.25 * (-0.072 - x)
+    x0, x1 = -0.5 * L + 0.016, 0.5 * L - 0.02
+    bm = bmesh.new(); nx, nu = 30, 20; rings = []
+    for j in range(nx + 1):
+        x = x0 + (x1 - x0) * (1 - math.cos(math.pi * j / nx)) / 2
+        hw = 0.82 * half_w(x); z0 = bed(x); h = height(x)
+        tip = min(1.0, (x1 - x) / 0.025, (x - x0) / 0.02) ** 0.5           # round the toe and heel ends
+        hw *= max(0.25, tip); h *= max(0.35, tip)
+        ring = []
+        for i in range(nu):
+            a = 2 * math.pi * i / nu; ca, sa = math.cos(a), math.sin(a)
+            z = z0 + h * max(0.0, sa) + 0.004 * min(0.0, sa)         # flat-ish sole
+            ring.append(bm.verts.new((x, hw * ca, z)))
+        rings.append(ring)
+    for j in range(nx):
+        for i in range(nu): bm.faces.new((rings[j][i], rings[j][(i + 1) % nu], rings[j + 1][(i + 1) % nu], rings[j + 1][i]))
+    bm.faces.new(list(reversed(rings[0]))); bm.faces.new(rings[-1])
+    # ankle column rising from the back of the foot, ending in an uneven ash cap
+    ax, ay = -0.07, 0.0; nz, na = 10, 20; cols = []
+    for k in range(nz + 1):
+        z = bed(ax) + 0.03 + 0.075 * k / nz; rx = 0.031 - 0.005 * k / nz; ry = 0.027 - 0.004 * k / nz
+        col = []
+        for i in range(na):
+            a = 2 * math.pi * i / na
+            dz = 0.008 * math.sin(3 * a + 1.3) + 0.005 * math.cos(5 * a) if k == nz else 0.0
+            col.append(bm.verts.new((ax + rx * math.cos(a), ay + ry * math.sin(a), z + dz)))
+        cols.append(col)
+    for k in range(nz):
+        for i in range(na): bm.faces.new((cols[k][i], cols[k][(i + 1) % na], cols[k + 1][(i + 1) % na], cols[k + 1][i]))
+    bm.faces.new(list(reversed(cols[0])))
+    top = bm.faces.new(cols[-1]); top.material_index = 1
+    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
+    for f in me.polygons: f.use_smooth = True
+    o = bpy.data.objects.new(name, me); link(o)
+    sub = o.modifiers.new('Sub', 'SUBSURF'); sub.levels = 1; sub.render_levels = 2
+    skin = bpy.data.materials.new('FootSkin'); skin.use_nodes = True; b = skin.node_tree.nodes['Principled BSDF']
+    b.inputs['Base Color'].default_value = (0.62, 0.45, 0.36, 1); b.inputs['Roughness'].default_value = 0.5
+    try: b.inputs['Subsurface Weight'].default_value = 0.15
+    except Exception: pass
+    me.materials.append(skin); me.materials.append(mat('FootAsh', (0.22, 0.21, 0.2), 0.95))
+    o.parent = root; o.matrix_parent_inverse = Matrix.Identity(4); o.matrix_basis = Matrix.Identity(4)
+    o['exposed_x'] = x_open + 0.004
+    return o

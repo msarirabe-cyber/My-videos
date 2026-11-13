@@ -78,8 +78,34 @@ def shot_at(g):
     return cur
 
 
+FOOT = {}
+for _nm in ('AB', 'CDE', 'F', 'GH'):
+    try: FOOT[_nm] = json.load(open(os.path.join(ROOT, _nm, 'foot_screen.json')))
+    except Exception: FOOT[_nm] = {}
+
+
+def foot_blur(im, nm, g):
+    """blur out the foot in the slipper: feathered outline of its visible part, strong blur + slight mosaic"""
+    from PIL import ImageDraw, ImageFilter
+    e = FOOT.get(nm, {}).get(str(g))
+    if not e or len(e['hull']) < 3: return im
+    Wi, Hi = im.size
+    P = [(u * Wi, v * Hi) for u, v in e['hull']]
+    xs = [p[0] for p in P]; ys = [p[1] for p in P]; ext = max(max(xs) - min(xs), max(ys) - min(ys))
+    if ext < Wi * 0.012: return im                                    # a few pixels: nothing to see
+    cx, cy = sum(xs) / len(xs), sum(ys) / len(ys)
+    P = [(cx + (x - cx) * 1.15, cy + (y - cy) * 1.15) for x, y in P]     # a little margin
+    m = Image.new('L', im.size, 0); ImageDraw.Draw(m).polygon(P, fill=255)
+    m = m.filter(ImageFilter.GaussianBlur(max(2, ext * 0.06)))
+    k = max(5, int(ext / 6))
+    mos = im.resize((max(1, Wi // k), max(1, Hi // k)), Image.BILINEAR).resize(im.size, Image.BILINEAR)
+    bl = mos.filter(ImageFilter.GaussianBlur(max(4, ext * 0.07)))
+    return Image.composite(bl, im, m)
+
+
 def frame_from(nm, g):
     im = Image.open(os.path.join(ROOT, nm, f'g{g:04d}.jpg')).convert('RGB')
+    im = foot_blur(im, nm, g)
     return np.asarray(im.resize((W, H), Image.LANCZOS), np.float32)
 
 

@@ -321,6 +321,42 @@ def subscribe_button(loc, t_pop=36.95):
 
 SCENES = {'AB': scene_AB, 'CDE': scene_CDE, 'F': scene_F, 'GH': scene_GH}
 info = SCENES[SCENE]()
+if os.environ.get('FOOTSCREEN'):
+    # screen-space outline of the visible part of the foot (above the slipper opening) for the compositor's blur
+    from bpy_extras.object_utils import world_to_camera_view
+    sc.render.resolution_x, sc.render.resolution_y = RES; sc.render.resolution_percentage = 100
+    fo = info['S'].get('foot'); cam = info['cam']; res = {}
+    def hull(P):
+        P = sorted(set(P))
+        if len(P) < 3: return P
+        cr = lambda o, a_, b_: (a_[0] - o[0]) * (b_[1] - o[1]) - (a_[1] - o[1]) * (b_[0] - o[0])
+        lo, up = [], []
+        for q in P:
+            while len(lo) >= 2 and cr(lo[-2], lo[-1], q) <= 0: lo.pop()
+            lo.append(q)
+        for q in reversed(P):
+            while len(up) >= 2 and cr(up[-2], up[-1], q) <= 0: up.pop()
+            up.append(q)
+        return lo[:-1] + up[:-1]
+    ex = fo['exposed_x']
+    for g in range(FIRST, LAST + 1):
+        sc.frame_set(g); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
+        fe = fo.evaluated_get(dg); me = fe.to_mesh(); M = fo.matrix_world
+        P = []; n_in = 0
+        for v in me.vertices:
+            if v.co.x > ex: continue
+            q = world_to_camera_view(sc, cam, M @ v.co)
+            if q.z <= 0: continue
+            P.append((round(q.x, 4), round(1 - q.y, 4)))
+            if 0 <= q.x <= 1 and 0 <= q.y <= 1 and v.index % 3 == 0:
+                w = M @ v.co; o_ = cam.matrix_world.translation; d_ = w - o_; dist = d_.length
+                hit, hl, hn, hi, hob, hm = sc.ray_cast(dg, o_, d_.normalized(), distance=dist - 0.004)
+                if not hit or hob.name.startswith(('SlipperFoot', 'Flake')): n_in += 1
+        fe.to_mesh_clear()
+        if n_in: res[g] = dict(n=n_in, hull=hull(P))
+    json.dump(res, open(os.path.join(OUT, 'foot_screen.json'), 'w'))
+    print('FOOTSCREEN', SCENE, len(res), 'frames', sorted(res)[:1], sorted(res)[-1:] if res else None)
+    sys.exit(0)
 if os.environ.get('QC'):
     import reeser_qc as Q
     dg = bpy.context.evaluated_depsgraph_get(); ob = bpy.data.objects
