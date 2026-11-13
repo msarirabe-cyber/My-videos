@@ -31,11 +31,11 @@ def body_pose(L, phi, w_wk, t, look=(0.0, 0.0)):
     for sd, sx in (('L', 1), ('R', -1)):
         ph = phi if sx == 1 else phi + math.pi
         a = -math.radians(16) * math.sin(ph + 0.25) * w_wk                       # swing opposite to the same-side leg
-        el = math.radians(16) + math.radians(10) * max(0.0, -math.sin(ph + 0.6)) * w_wk
-        pose['dirs'][f'upper_arm.{sd}'] = nz((sx * 0.46, math.sin(a), -math.cos(a)))                # clear of the full skirt
-        pose['dirs'][f'forearm.{sd}'] = nz((sx * 0.28, math.sin(a) - math.sin(el), -math.cos(a + el)))
+        el = math.radians(7) + math.radians(12) * max(0.0, -math.sin(ph + 0.6)) * w_wk          # nearly straight arm, elbow follows through
+        pose['dirs'][f'upper_arm.{sd}'] = nz((sx * 0.5, math.sin(a), -math.cos(a)))                # clear of the full skirt
+        pose['dirs'][f'forearm.{sd}'] = nz((sx * 0.3, math.sin(a) - math.sin(el), -math.cos(a + el)))
         pose['dirs'].pop(f'hand.{sd}', None)
-        pose['local'].update(finger_curl(sd, 0.32 + 0.08 * math.sin(ph), 0.2))
+        pose['local'].update(finger_curl(sd, 0.16 + 0.06 * math.sin(ph), 0.2))       # relaxed, nearly straight fingers
     return pose, drop
 
 
@@ -49,9 +49,9 @@ def hold_telegram_left(L, pose, yaw, t, near=0.0):
     ua, fa, hd = m['upper_arm.L'], m['forearm.L'], m['hand.L']
     P.apply(pose); S = P.bone_world_head(ua); A = L.armlen
     bob = 0.012 * math.sin(t * 2 * math.pi * 1.05)
-    W = S + fwd * ((0.46 - 0.18 * near) * A) + lat * ((0.12 + 0.1 * near) * A) - up * ((0.6 + 0.08 * near) * A - bob)
-    hand_dir = (fwd * 0.92 - lat * 0.3 + up * 0.04).normalized()
-    reach(P, pose, 'L', W, lat * 0.9 - up * 0.3 - fwd * 0.2, hand_dir, names=(ua, fa, hd), max_bend=55)
+    W = S + fwd * ((0.46 - 0.4 * near) * A) + lat * ((0.12 + 0.26 * near) * A) - up * ((0.6 - 0.04 * near) * A - bob)        # at the door: letter held by her left hip
+    hand_dir = (fwd * (0.92 - 0.45 * near) - lat * (0.3 + 0.35 * near) + up * 0.04).normalized()      # at the door the hand turns in, fingers off the door
+    reach(P, pose, 'L', W, lat * 0.35 - up * 0.9 - fwd * 0.15, hand_dir, names=(ua, fa, hd), max_bend=55)       # elbow down by her side
     pose.setdefault('wup', {})[hd] = _hand_wup(P, hd, pose['wdirs'][hd], (up + lat * 0.25).normalized())             # palm up (slightly outward to cancel the forearm roll)
     loc = {}
     for fi, f in enumerate(('index', 'middle', 'ring', 'pinky')):
@@ -79,7 +79,7 @@ def place_telegram(L, env_obj, frame):
     return c
 
 
-GRIP = dict(palm_off=-0.04, along=0.065, curl=1.6, c1=1.3, thumb=0.8, tx=1.0, ty=0.6, tz=0.3, hf=0.5, hl=1.0, hu=0.0, pf=-0.1, pu=-1.0)
+GRIP = dict(back=0.009, palm_off=-0.04, along=0.065, curl=1.6, c1=1.3, thumb=0.8, tx=1.0, ty=0.6, tz=0.3, hf=0.5, hl=1.0, hu=0.0, pf=-0.1, pu=-1.0)
 
 
 def grip_knob_right(L, pose, yaw, knob_ball, k, yank=0.0):
@@ -96,12 +96,14 @@ def grip_knob_right(L, pose, yaw, knob_ball, k, yank=0.0):
     pw = (up * GRIP['pu'] - lat_r * GRIP['pf']).normalized()
     palm = (pw - hand_dir * pw.dot(hand_dir)).normalized()
     # lean in a little while reaching
-    lean = 0.38 * _ease(k) * (1 - _ease(yank))
+    lean = 0.28 * _ease(k) * (1 - _ease(yank))
     sp = m['spine']; pose['rots'][sp] = Rx(lean) @ pose['rots'].get(sp, Matrix.Identity(3))
-    on_w = knob_ball - palm * GRIP['palm_off'] - hand_dir * GRIP['along']
+    on_w = knob_ball - palm * GRIP['palm_off'] - hand_dir * GRIP['along'] - fwd * GRIP.get('back', 0.0)
     back_w = S + fwd * (0.45 * A) + lat_r * (0.32 * A) - up * (0.25 * A)          # yanked back and up, near the chest
     pre_w = on_w - up * 0.07 - fwd * 0.05 + lat_r * 0.03                 # comes in from below and to the right
-    if yank > 0: W = on_w.lerp(back_w, _ease(yank))
+    if yank > 0:
+        mid = on_w - fwd * 0.09 - up * 0.03
+        W = on_w.lerp(mid, _ease(yank / 0.35)) if yank < 0.35 else mid.lerp(back_w, _ease((yank - 0.35) / 0.65))
     elif k < 0.75:
         u_ = _ease(k / 0.75); W = rest_w.lerp(pre_w, u_) + lat_r * (0.08 * math.sin(math.pi * u_))     # swing out round the skirt
     else: W = pre_w.lerp(on_w, _ease((k - 0.75) / 0.25))

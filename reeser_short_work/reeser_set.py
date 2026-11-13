@@ -94,8 +94,8 @@ def build_set(with_exterior=False):
         w = M @ v.co
         if w.z > seat_z2 + 0.25: continue
         hit, loc, nr, i_, ob, M2 = scn.ray_cast(dg2, w + Vector((0, 0, 0.5)), Vector((0, 0, -1)))
-        if hit and ob.name.startswith('Object_13') and w.z < loc.z + 0.004:
-            w.z = loc.z + 0.004 - 0.25 * max(0.0, loc.z - w.z) * 0.0; v.co = Mi @ w; moved += 1
+        if hit and ob.name.startswith("Object_13") and w.z < loc.z + 0.002:
+            w.z = loc.z + 0.002 - 0.25 * max(0.0, loc.z - w.z) * 0.0; v.co = Mi @ w; moved += 1
     fig.hide_viewport = False; bpy.context.view_layer.update()
     for f_ in me_b.polygons: f_.use_smooth = True
     print('ASH conform moved', moved)

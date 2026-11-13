@@ -39,14 +39,23 @@ def chunk(ws):
     for k, w in enumerate(ws):
         cur.append(w); nxt = ws[k + 1] if k + 1 < len(ws) else None
         if nxt is None or w[0][-1] in '.,!?' or (nxt[1] - w[2]) > 0.28: phrases.append(cur); cur = []
+    SMALL = {'a', 'an', 'the', 'in', 'with', 'to', 'of', 'her', 'his', 'its', 'my', 'for', 'and', 'but', 'that', 'had', 'was', 'she', 'he'}
+    def cost(ch):
+        n = len(ch); c = {1: 4.0, 2: 0.0, 3: 0.2}.get(n, 99.0)
+        if ch[-1][0].lower().strip('.,!?') in SMALL and not ch[-1][0][-1] in '.,!?': c += 3.0
+        if ch[0][0].lower() == 'it': c += 3.0                      # 'IT' belongs with the verb before it
+        return c
     out = []
     for ph in phrases:
         n = len(ph)
         if n <= 3: out.append(ph); continue
-        sizes = {4: [2, 2], 5: [3, 2], 6: [3, 3], 7: [3, 2, 2], 8: [3, 3, 2], 9: [3, 3, 3]}.get(n) or ([3] * (n // 3) + ([n % 3] if n % 3 else []))
-        if sizes[-1] == 1: sizes[-1] = 2; sizes[-2] -= 1
-        i = 0
-        for z in sizes: out.append(ph[i:i + z]); i += z
+        best = [0.0] + [1e9] * n; prev = [0] * (n + 1)
+        for j in range(1, n + 1):
+            for k in (1, 2, 3):
+                if j - k >= 0 and best[j - k] + cost(ph[j - k:j]) < best[j]: best[j] = best[j - k] + cost(ph[j - k:j]); prev[j] = j - k
+        cuts = []; j = n
+        while j > 0: cuts.append((prev[j], j)); j = prev[j]
+        for a_, b_ in reversed(cuts): out.append(ph[a_:b_])
     return out
 
 

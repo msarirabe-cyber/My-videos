@@ -135,10 +135,10 @@ def scene_CDE():
         pose, drop = body_pose(LL, phi, w, t, look)
         pose = remap(pose, LL.map); pose['yaw'] = yaw; pose['loc'] = pos - LL.hips_xy()
         snap_h(LL.P, pose, LL.feet, hfloor)                                # height first, then the hands are solved at that height
-        hold_telegram_left(LL, pose, yaw, t, near=_ease((t - 13.0) / 0.6) * (1 - _ease((t - 16.0) / 0.6)))
-        if t >= 13.3:
+        if t >= 13.3:                                                       # right hand first: it sets the lean the left arm rides on
             k = _ease((t - 13.85) / 1.25); yk = _ease((t - 15.45) / 0.35)
             grip_knob_right(LL, pose, yaw, kball, k, yank=yk)
+        hold_telegram_left(LL, pose, yaw, t, near=_ease((t - 13.0) / 0.6) * (1 - _ease((t - 16.0) / 0.6)))
         if t >= 13.8 and t < 15.6:
             from reeser_anim import resolve_knob_contact
             resolve_knob_contact(LL, pose, kball, frame=g)
@@ -147,7 +147,9 @@ def scene_CDE():
         tpos = place_telegram(LL, env, g)
         hp = LL.arm.matrix_world @ LL.arm.pose.bones['Hips'].head
         track[g] = (hp.copy(), tpos.copy())
-    # skirt/hand checks are run in QC mode
+    # skirt follows her legs exactly: bake a per-frame point cache (legs never poke through)
+    from reeser_chars import bake_skirt_cache
+    bake_skirt_cache(LL, FIRST, LAST, os.path.join(RW, f'skirt_{FIRST}_{LAST}.pc2'))
     S['landlady'] = LL; S['telegram'] = env; S['kball'] = kball
     # ---------------- camera
     tg = lambda t: None
@@ -163,8 +165,8 @@ def scene_CDE():
         keys.append((tk, loc, tgt, 28 + 6 * tel))
     keys += [
         (13.55, Vector((hall['x1'] - 0.3, kball.y + 0.42, 1.22)), kball + Vector((0, -0.1, 0.05)), 40),
-        (13.9, kball + Vector((0.3, 0.27, 0.05)), kball + Vector((0, 0, -0.01)), 50),
-        (15.2, kball + Vector((0.33, 0.12, 0.03)), kball + Vector((0.01, -0.01, -0.01)), 52),
+        (13.9, kball + Vector((0.3, 0.24, -0.15)), kball + Vector((0, 0, -0.01)), 46),
+        (15.2, kball + Vector((0.27, 0.22, -0.17)), kball + Vector((0.0, -0.01, -0.015)), 48),
         (15.9, kball + Vector((0.48, 0.3, 0.16)), kball + Vector((0.05, -0.08, 0.02)), 40),
         (16.6, Vector((hx0 + 0.42, -2.55, 1.4)), Vector((RX1 - 0.5, DOOR['y'], 1.3)), 26),
         (17.15, Vector((RX1 + 0.05, DOOR['y'] + 0.12, 1.5)), Vector((RX1 - 2.0, DOOR['y'] + 0.2, 1.25)), 22),
@@ -172,8 +174,9 @@ def scene_CDE():
         (21.6, c + f * 1.45 + sd * 0.25 + Vector((0, 0, 1.2)), c + Vector((0, 0, 0.72)), 26),
         (22.6, Vector((1.6, -3.3, 1.5)), Vector((1.9, 0.0, 1.25)), 20),
         (23.4, Vector((1.35, -2.2, 1.5)), Vector((-1.5, 0.05, 1.45)), 20),
-        (24.0, Vector((1.0, -2.9, 1.55)), Vector((0.2, -5.1, 1.55)), 26),
-        (24.5, Vector((0.55, -4.25, 1.66)), Vector((0.27, -5.06, 1.68)), 34),
+        (23.75, Vector((1.0, -3.0, 1.58)), Vector((0.2, -5.1, 1.55)), 26),
+        (24.15, Vector((0.6, -4.15, 1.66)), Vector((0.27, -5.06, 1.68)), 34),
+        (24.6, s + Vector((0.25, -0.95, 0.75)), s + Vector((0, 0, 0.03)), 32),
         (25.3, s + Vector((0.08, -0.5, 0.3)), s + Vector((0, 0, 0.03)), 40),
         (26.5, s + Vector((-0.12, -0.42, 0.12)), s + Vector((0, 0, 0.03)), 45),
         (27.7, s + Vector((-0.3, -0.26, 0.1)), s + Vector((0, 0, 0.03)), 45),
@@ -212,9 +215,10 @@ def scene_F():
     # camera: slow sideways glide across the headline, slightly descending
     pc = Vector((x1 - 0.43, dy, pz))
     head = paper.matrix_world @ Vector((0, 0.16, 0))                          # headline area (upper part of the page)
-    keys = [(27.55, head + Vector((-0.42, -0.34, 0.5)), head + Vector((0.0, -0.1, 0)), 32),
-            (29.3, head + Vector((-0.4, -0.02, 0.44)), head + Vector((0.0, 0.0, 0)), 34),
-            (31.15, head + Vector((-0.38, 0.32, 0.4)), head + Vector((0.0, 0.1, 0)), 36)]
+    hc = paper.matrix_world @ Vector((0, 0.2, 0))                               # middle of the headline block
+    keys = [(27.55, hc + Vector((-0.62, -0.2, 0.62)), hc + Vector((0.0, -0.05, 0)), 30),
+            (29.3, hc + Vector((-0.6, 0.0, 0.6)), hc, 30),
+            (31.15, hc + Vector((-0.58, 0.2, 0.58)), hc + Vector((0.0, 0.05, 0)), 31)]
     cam = cam_obj(32); key_camera(cam, keys, FIRST, LAST, lambda t: 0.04)
     return dict(cam=cam, S=S, paper=paper)
 
@@ -260,16 +264,27 @@ def scene_GH():
     settle(C['saucer'])
     c, f, sd = S['chair_c'], S['fwd'], S['side']
     # subscribe button next to the chair (pops at "subscribe")
-    btn = subscribe_button(c - sd * 0.32 + f * 0.32 + Vector((0, 0, 1.38)))
+    btn = subscribe_button(c - sd * 0.5 + f * 0.7 + Vector((0, 0, 1.2)))
     top = lambda t: cpos + Vector((0, 0, 0.17 + (0.095 - 0.17) * min(1, max(0, (t - 31.0) / 11.2)) + 0.02))
     fig = c + Vector((0, 0, 0.85)); mid = c.lerp(cpos, 0.45) + Vector((0, 0, 0.72))
     keys = [(30.85, top(31.0) + Vector((0.2, -0.12, 0.03)), top(31.0) + Vector((0, 0, -0.01)), 60),
             (32.4, top(32.4) + Vector((0.34, -0.2, 0.06)), top(32.4) + Vector((0, 0, -0.03)), 50),
-            (34.0, cpos + Vector((0.95, 0.12, 0.45)), cpos.lerp(fig, 0.35), 32),
+            (34.0, cpos + Vector((1.25, 0.45, 0.7)), cpos.lerp(fig, 0.4), 28),
             (35.6, c + f * 1.9 + sd * 0.75 + Vector((0, 0, 1.1)), mid, 24),
             (38.5, c + f * 2.0 + sd * 0.35 + Vector((0, 0, 1.15)), mid - sd * 0.1, 24),
             (42.4, c + f * 1.85 + sd * 0.0 + Vector((0, 0, 1.2)), mid - sd * 0.18, 24)]
     cam = cam_obj(50); key_camera(cam, keys, FIRST, LAST, lambda t: 0.02 * math.sin(t * 0.8))
+    # put the button beside the chair where the moving camera keeps it in frame (left side, upper-middle) at 37.6 s
+    gref = max(FIRST, min(LAST, int(37.6 * FPS) + 1)); sc.frame_set(gref); bpy.context.view_layer.update()
+    cm = cam.matrix_world; d_ = (c - cm.translation).length * 0.85
+    fr = cam.data.view_frame(scene=sc)                       # camera-space frame corners (z = -1 plane)
+    xs = [v.x for v in fr]; ys = [v.y for v in fr]
+    px = min(xs) + 0.52 * (max(xs) - min(xs)); py = min(ys) + 0.8 * (max(ys) - min(ys))
+    ray = (cm.to_3x3() @ Vector((px, py, fr[0].z))).normalized()
+    bloc = cm.translation + ray * d_
+    btn.location = bloc
+    for g in range(FIRST, LAST + 1):
+        btn.location = bloc + Vector((0, 0, 0.012 * math.sin(T(g) * 2.2))); btn.keyframe_insert('location', frame=g)
     for g in range(FIRST, LAST + 1):                       # button faces the camera
         sc.frame_set(g); bpy.context.view_layer.update()
         d = cam.matrix_world.translation - btn.matrix_world.translation; d.z = 0
@@ -280,13 +295,13 @@ def scene_GH():
 def subscribe_button(loc, t_pop=36.95):
     """red rounded SUBSCRIBE button (plane + text), scales in with a little overshoot and bobs"""
     root = bpy.data.objects.new('Subscribe', None); link(root); root.location = loc
-    bpy.ops.mesh.primitive_plane_add(size=1.0); pl = bpy.context.object; pl.name = 'SubBtn'; pl.scale = (0.46, 0.13, 1)
+    bpy.ops.mesh.primitive_plane_add(size=1.0); pl = bpy.context.object; pl.name = 'SubBtn'; pl.scale = (0.62, 0.17, 1)
     pl.rotation_euler = (math.pi / 2, 0, 0); bv = pl.modifiers.new('B', 'BEVEL'); bv.affect = 'VERTICES'; bv.width = 0.06; bv.segments = 8
     m = bpy.data.materials.new('SubRed'); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']
-    b.inputs['Base Color'].default_value = (0.85, 0.02, 0.02, 1); b.inputs['Emission Color'].default_value = (1, 0.05, 0.05, 1); b.inputs['Emission Strength'].default_value = 1.5
+    b.inputs['Base Color'].default_value = (0.6, 0.0, 0.0, 1); b.inputs['Emission Color'].default_value = (0.85, 0.01, 0.01, 1); b.inputs['Emission Strength'].default_value = 0.9
     pl.data.materials.append(m); pl.parent = root
     bpy.ops.object.text_add(); tx = bpy.context.object; tx.name = 'SubText'; tx.data.body = 'SUBSCRIBE'; tx.data.align_x = 'CENTER'; tx.data.align_y = 'CENTER'
-    tx.data.size = 0.075; tx.data.extrude = 0.002
+    tx.data.size = 0.1; tx.data.extrude = 0.002
     try: tx.data.font = bpy.data.fonts.load('/usr/share/fonts/opentype/inter/Inter-ExtraBold.otf')
     except Exception: pass
     wm = bpy.data.materials.new('SubWhite'); wm.use_nodes = True; wb = wm.node_tree.nodes['Principled BSDF']

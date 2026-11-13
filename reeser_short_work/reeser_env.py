@@ -664,7 +664,7 @@ def candle(loc, first, last, t_burn=(31.0, 42.2), h0=0.16, h1=0.1, fps=30, name=
     objs = []
     wax = bpy.data.materials.new('Wax'); wax.use_nodes = True; b = wax.node_tree.nodes['Principled BSDF']
     b.inputs['Base Color'].default_value = (0.92, 0.88, 0.78, 1); b.inputs['Roughness'].default_value = 0.35
-    try: b.inputs['Subsurface Weight'].default_value = 0.6; b.inputs['Subsurface Radius'].default_value = (0.9, 0.6, 0.35); b.inputs['Subsurface Scale'].default_value = 0.02
+    try: b.inputs['Subsurface Weight'].default_value = 0.25; b.inputs['Subsurface Radius'].default_value = (0.9, 0.6, 0.35); b.inputs['Subsurface Scale'].default_value = 0.01
     except Exception: pass
     root = bpy.data.objects.new(name, None); link(root); root.location = loc
     bpy.ops.mesh.primitive_cylinder_add(vertices=40, radius=0.022, depth=1.0, location=(0, 0, 0.5)); body = bpy.context.object; body.name = 'CandleBody'
@@ -684,8 +684,19 @@ def candle(loc, first, last, t_burn=(31.0, 42.2), h0=0.16, h1=0.1, fps=30, name=
     bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=10, radius=1.0, location=(0, 0, 0.022)); fl = bpy.context.object; fl.name = 'Flame'
     fl.scale = (0.0065, 0.0065, 0.017); fl.parent = top
     fm = bpy.data.materials.new('Flame'); fm.use_nodes = True; nt = fm.node_tree; nt.nodes.remove(nt.nodes['Principled BSDF'])
-    em = nt.nodes.new('ShaderNodeEmission'); em.inputs['Color'].default_value = (1.0, 0.62, 0.22, 1); em.inputs['Strength'].default_value = 30
-    nt.links.new(em.outputs[0], nt.nodes['Material Output'].inputs['Surface']); fl.data.materials.append(fm)
+    # warm flame: dim blue base, bright yellow-white core, orange tip, soft edges (transparent at grazing angles)
+    tc = nt.nodes.new('ShaderNodeTexCoord'); sep = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(tc.outputs['Generated'], sep.inputs[0])
+    cr = nt.nodes.new('ShaderNodeValToRGB'); e = cr.color_ramp.elements
+    e[0].position = 0.0; e[0].color = (0.1, 0.2, 0.9, 1); e[1].position = 1.0; e[1].color = (0.9, 0.22, 0.03, 1)
+    e2 = cr.color_ramp.elements.new(0.2); e2.color = (1.0, 0.78, 0.4, 1)
+    e3 = cr.color_ramp.elements.new(0.6); e3.color = (1.0, 0.5, 0.12, 1)
+    nt.links.new(sep.outputs['Z'], cr.inputs[0])
+    em = nt.nodes.new('ShaderNodeEmission'); em.inputs['Strength'].default_value = 2.2; nt.links.new(cr.outputs[0], em.inputs['Color'])
+    lw = nt.nodes.new('ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value = 0.55
+    tr = nt.nodes.new('ShaderNodeBsdfTransparent'); mx = nt.nodes.new('ShaderNodeMixShader')
+    nt.links.new(lw.outputs['Facing'], mx.inputs[0]); nt.links.new(em.outputs[0], mx.inputs[1]); nt.links.new(tr.outputs[0], mx.inputs[2])
+    nt.links.new(mx.outputs[0], nt.nodes['Material Output'].inputs['Surface']); fl.data.materials.append(fm)
+    fl.scale = (0.006, 0.006, 0.019)
     ld = bpy.data.lights.new('CandleLight', 'POINT'); ld.energy = 6; ld.color = (1.0, 0.66, 0.32); ld.shadow_soft_size = 0.01
     lo = bpy.data.objects.new('CandleLight', ld); link(lo); lo.parent = top; lo.location = (0, 0, 0.03)
     rng = random.Random(9)

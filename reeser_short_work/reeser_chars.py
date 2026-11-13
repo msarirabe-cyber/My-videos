@@ -219,3 +219,63 @@ def skirt_pokes(L, rings=16, seg=40, margin=0.004):
         if is_leg and out + margin > 0: bad += 1; worst = max(worst, out + margin)      # leg through the skirt
         if is_arm and out < -0.01 and p[2] < zr[0] - 0.09: arm_in += 1; L._armpts = getattr(L, '_armpts', []) + [(p.copy(), out)]; worst_arm = min(getattr(L, '_wa', 0.0), out); L._wa = worst_arm      # hand/arm inside the skirt
     return bad, round(float(worst), 3), arm_in
+
+
+def bake_skirt_cache(L, first, last, path, rings=16, seg=40, margin=0.02):
+    """per frame: take the armature-deformed skirt and push each ring out wherever a leg would poke through
+    (radial, smoothed round the ring and between rings); baked to a PC2 point cache that replaces the armature deform"""
+    import struct
+    sk = L.skirt; sol = sk.modifiers.get('Thick'); sol.show_viewport = False; sol.show_render = False
+    body = L.meshes[0]
+    if not hasattr(L, '_legv'): skirt_pokes(L)
+    legidx = np.where(L._legv)[0]; armidx = np.where(L._armv)[0]
+    n = (rings + 1) * seg; frames = []
+    for g in range(first, last + 1):
+        bpy.context.scene.frame_set(g); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
+        se = sk.evaluated_get(dg); sm = se.to_mesh(); M = sk.matrix_world
+        R = np.array([M @ sm.vertices[i].co for i in range(n)]).reshape(rings + 1, seg, 3); se.to_mesh_clear()
+        be = body.evaluated_get(dg); bm = be.to_mesh(); MB = body.matrix_world; bm2 = bm
+        P = np.array([MB @ bm.vertices[int(i)].co for i in legidx])
+        A_ = np.array([MB @ bm2.vertices[int(i)].co for i in armidx]) if len(armidx) else np.zeros((0, 3))
+        out = R.copy(); delta = np.zeros((rings + 1, seg)); squeeze = np.zeros((rings + 1, seg)); legreq = np.zeros((rings + 1, seg))
+        for i in range(1, rings + 1):
+            z = R[i, :, 2].mean(); c = R[i, :, :2].mean(0)
+            band = P[np.abs(P[:, 2] - z) < 0.035]
+            if not len(band): continue
+            d = band[:, :2] - c; ang = np.arctan2(d[:, 1], d[:, 0]); rad = np.linalg.norm(d, axis=1)
+            rv = R[i, :, :2] - c; ra = np.arctan2(rv[:, 1], rv[:, 0]); rr = np.linalg.norm(rv, axis=1)
+            for k in range(seg):
+                w = np.abs((ang - ra[k] + np.pi) % (2 * np.pi) - np.pi) < math.radians(18)
+                if w.any(): legreq[i, k] = rad[w].max() + margin; delta[i, k] = max(0.0, legreq[i, k] - rr[k])
+            ab = A_[np.abs(A_[:, 2] - z) < 0.045] if len(A_) else A_
+            if len(ab) and i > 2:
+                d2 = ab[:, :2] - c; ang2 = np.arctan2(d2[:, 1], d2[:, 0]); rad2 = np.linalg.norm(d2, axis=1)
+                for k in range(seg):
+                    w = np.abs((ang2 - ra[k] + np.pi) % (2 * np.pi) - np.pi) < math.radians(15)
+                    if w.any(): squeeze[i, k] = max(0.0, rr[k] - (rad2[w].min() - 0.02))
+        for _ in range(2):                                            # smooth round the ring and between rings
+            delta = np.maximum(delta, 0.5 * delta + 0.25 * (np.roll(delta, 1, 1) + np.roll(delta, -1, 1)))
+            dv = delta.copy(); dv[1:-1] = np.maximum(delta[1:-1], 0.5 * delta[1:-1] + 0.25 * (delta[:-2] + delta[2:])); delta = dv
+        be.to_mesh_clear()
+        for _ in range(2):
+            squeeze = np.maximum(squeeze, 0.5 * squeeze + 0.25 * (np.roll(squeeze, 1, 1) + np.roll(squeeze, -1, 1)))
+        for i in range(rings + 1):
+            c = R[i, :, :2].mean(0); rv = R[i, :, :2] - c; rr = np.linalg.norm(rv, axis=1, keepdims=True)
+            # legs win: the fabric is pressed in by a hand only as far as the legs inside allow
+            newr = np.maximum(rr[:, 0] + delta[i] - squeeze[i], np.maximum(legreq[i], 0.6 * rr[:, 0]))
+            newr = np.where(delta[i] > 0, rr[:, 0] + delta[i], newr)
+            out[i, :, :2] = c + rv / np.maximum(rr, 1e-6) * newr[:, None]
+        Mi = np.array(M.inverted())
+        loc = out.reshape(-1, 3) @ Mi[:3, :3].T + Mi[:3, 3]
+        frames.append(loc.astype(np.float32))
+    with open(path, 'wb') as f:
+        f.write(b'POINTCACHE2\0'); f.write(struct.pack('<iiffi', 1, n, float(first), 1.0, len(frames)))
+        for fr in frames: f.write(fr.tobytes())
+    am = sk.modifiers.get('Arm')
+    if am: sk.modifiers.remove(am)
+    mc = sk.modifiers.new('Cache', 'MESH_CACHE'); mc.cache_format = 'PC2'; mc.filepath = path
+    mc.frame_start = float(first); mc.frame_scale = 1.0; mc.deform_mode = 'OVERWRITE'
+    mc.forward_axis = 'POS_Y'; mc.up_axis = 'POS_Z'
+    while sk.modifiers[0] != mc: bpy.ops.object.modifier_move_up({'object': sk}, modifier=mc.name) if False else sk.modifiers.move(sk.modifiers.find(mc.name), 0)
+    sol.show_viewport = True; sol.show_render = True
+    return path
