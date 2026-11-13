@@ -78,22 +78,33 @@ for f in frames:
     scn.frame_set(f)
     dg = bpy.context.evaluated_depsgraph_get()
     ENV = env_bvh(static)
-    # ---- characters: lowest point must rest on something
+    # ---- characters: something must rest on a surface (support), nothing may sink into one
+    allv, allp = [], []
+    for o in static:
+        if any(k in o.name for k in ('blanket', 'sheet_cover')): continue   # covers lie ON the body: not supports
+        vs, ps = world_tris(o, dg)
+        off = len(allv); allv += vs; allp += [tuple(i + off for i in p) for p in ps]
+    ENVALL = BVHTree.FromPolygons(allv, allp)
     for who, objs in actors.items():
         body = [o for o in objs if is_actor_mesh(o)]
         if not body or all(o.hide_render for o in body): continue
-        low = None
+        pts = []
         for o in body:
-            vs, _ = world_tris(o, dg)
-            for p in vs:
-                if low is None or p.z < low.z: low = p
-        s = surface_below(low, set())
-        if s is None:
-            report['float'].append((f, who, 'nothing under lowest point', round(low.z, 3)))
-        else:
-            gap = low.z - s[0]
-            if gap > 0.015: report['float'].append((f, who, f'floating {gap*1000:.0f} mm above {s[1]}', round(low.z, 3)))
-            if gap < -0.015: report['float'].append((f, who, f'sunk {-gap*1000:.0f} mm into {s[1]}', round(low.z, 3)))
+            vs, _ = world_tris(o, dg); pts += vs
+        lowz = min(p.z for p in pts)
+        cand = [p for p in pts if p.z < lowz + 0.25]
+        best_gap, worst_sink = None, 0.0
+        for p in cand[::2]:
+            loc, nor, idx, dist = ENVALL.ray_cast(p + Vector((0, 0, 0.03)), Vector((0, 0, -1)), 2.0)
+            if loc is None: continue
+            gap = p.z - loc.z
+            if best_gap is None or gap < best_gap: best_gap = gap
+        if best_gap is None:
+            report['float'].append((f, who, 'nothing under the body', round(lowz, 3)))
+        elif best_gap > 0.015:
+            report['float'].append((f, who, f'floating {best_gap*1000:.0f} mm (closest support)', round(lowz, 3)))
+        elif best_gap < -0.015:
+            report['float'].append((f, who, f'sunk {-best_gap*1000:.0f} mm', round(lowz, 3)))
     # ---- interpenetration > 5 mm: each mover shrunk by 5 mm vs everything else (unshrunk)
     mb = {}; mv = {}
     for o in movers:

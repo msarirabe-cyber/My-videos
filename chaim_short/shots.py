@@ -262,7 +262,7 @@ def shul_man(idx, kind, pos, yaw, phase, f0, f1, rnd):
             wrist = Bm @ Vector((sg * (0.152 if w3d else 0.142), 0.0, -0.034 if w3d else -0.03))
             a.arm_ik(s, wrist, Vector((sg * 0.6, 0.3, -1)))
             a.hand(s, B3 @ Vector((-sg, 0, 0)), B3 @ Vector((0, 0, 1)))
-            a.curl(s, 0.0, thumb=0.55 if w3d else 0.35)
+            a.curl(s, 0.0, thumb=0.62 if w3d else 0.35)
         return book
     book = neutral()
     a.commit(f0 - 5)
@@ -327,7 +327,7 @@ def build_s1():
 def stair_plant(i, side):
     xa, xb = sets.stair_x(i)
     y = (sets.STAIR['y0'] + sets.STAIR['y1']) / 2 + (0.1 if side == 'L' else -0.1)
-    return Vector(((xa + xb) / 2 - 0.09, y, sets.stair_top_z(i)))
+    return Vector(((xa + xb) / 2 - 0.07, y, sets.stair_top_z(i)))
 
 def counselor_s2(cn, f0, f1, room):
     """Counselor hurries up the last steps, along the hallway and opens the door (right hand on knob)."""
@@ -451,12 +451,24 @@ def drape(name, region, targets, m, res=0.035, lift=0.018, hang=None, floor=0.0,
                 lift_idx.update(o.data.polygons[a_].vertices)
         if not lift_idx: break
         for i in lift_idx: o.data.vertices[i].co.z += 0.004
+        # cloth tents smoothly over what pushed it up (raise-only smoothing: cannot create new intersections)
+        W_ = nx + 1
+        zs = [vv.co.z for vv in o.data.vertices]
+        for _ in range(3):
+            z2 = zs[:]
+            for j in range(1, ny):
+                for i in range(1, nx):
+                    k_ = j * W_ + i
+                    avg = (zs[k_ - 1] + zs[k_ + 1] + zs[k_ - W_] + zs[k_ + W_]) / 4
+                    z2[k_] = max(zs[k_], 0.5 * zs[k_] + 0.5 * avg)
+            zs = z2
+        for k_, vv in enumerate(o.data.vertices): vv.co.z = zs[k_]
         o.data.update()
     return o
 
 def bedding(room, with_blanket=True):
     top = room['bed_top']
-    m_sheet = mat('sheet', (0.82, 0.82, 0.8), 0.9)
+    m_sheet = mat('sheet', (0.5, 0.55, 0.62), 0.9)
     m_pillow = mat('pillow', (0.85, 0.85, 0.82), 0.9)
     m_blanket = mat('blanket', (0.2, 0.24, 0.32), 0.95)
     b = sets.BED
@@ -503,10 +515,10 @@ def room_body(room, hidden=False):
 def dorm_lights(kind):
     if kind == 'day_bright':  # s2-s4: bright morning room (matches the doorway in s2)
         world_color((0.02, 0.02, 0.025), 1)
-        wg = light('window_glow', 'AREA', (1.3, 3.25, 1.6), 450, (0.95, 0.95, 1.0), size=1.2)
+        wg = light('window_glow', 'AREA', (1.3, 3.25, 1.6), 260, (0.95, 0.95, 1.0), size=1.2)
         wg.rotation_euler = (math.radians(-90), 0, 0)
-        light('room_fill', 'AREA', (1.5, 1.7, 2.62), 380, (1.0, 0.95, 0.88), size=2.0)
-        hl = light('hall_spill', 'SPOT', (0.8, -1.3, 2.3), 200, (1.0, 0.9, 0.75), spot=math.radians(70), blend=0.6, size=0.3)
+        light('room_fill', 'AREA', (1.5, 1.7, 2.62), 190, (1.0, 0.95, 0.88), size=2.0)
+        hl = light('hall_spill', 'SPOT', (0.8, -1.3, 2.3), 150, (1.0, 0.9, 0.75), spot=math.radians(70), blend=0.6, size=0.3)
         aim_obj(hl, (1.6, 2.2, 0.0))
         return
     if kind == 'day_dim':     # s3/s4: morning, curtains drawn, hallway spill
@@ -580,10 +592,10 @@ def build_s3():
         Fw, Lw = fwd(math.pi), left(math.pi)
         ch = cn.P('chest')
         for s, sg in (('L', 1), ('R', -1)):
-            wrist = ch + Fw * (0.22 + 0.04 * smooth(u * 3)) + Lw * sg * 0.2 + Vector((0, 0, -0.12 + 0.05 * smooth(u * 3)))
+            wrist = ch + Fw * (0.14 + 0.03 * smooth(u * 3)) + Lw * sg * 0.2 + Vector((0, 0, -0.24 + 0.04 * smooth(u * 3)))
             cn.arm_ik(s, wrist, Vector((sg * 0.5, 0.2, -1)) if False else (Lw * sg + Vector((0, 0, -1))))
-            cn.hand(s, Fw * 0.4 + Vector((0, 0, 1)), Fw)
-            cn.curl(s, 0.2, thumb=0.15)
+            cn.hand(s, Fw * 0.5 + Vector((0, 0, 1)), Fw)
+            cn.curl(s, 0.35, thumb=0.25)
         cn.look(Fw + Vector((0.25, 0, -0.35)) + Vector((0.02 * math.sin(f * 0.4), 0, 0)))
         cn.commit(f)
     cn.finalize()
@@ -594,13 +606,20 @@ def build_s3():
     aim_obj(face_l, (0.82, 0.0, 1.65))
     cam = camera('Cam', 30)
     head = cn.root.matrix_world @ cn.P('head')
-    E0 = Vector((1.02, 0.78, 1.7)); E1 = Vector((1.45, 0.95, 1.55)); E2 = Vector((1.72, 1.3, 1.35))
-    T0 = head + Vector((0, 0, 0.05)); T1 = Vector((2.1, 2.6, 0.45)); T2 = Vector((1.9, 2.6, 0.3))
-    def eye(u, f): return catmull([E0, E0.lerp(E1, 0.4), E1, E2], smooth(u)) + handheld(f, 0.006, 3)
+    # push in on his face, then swing past him into the room (look DIRECTION is blended, never the aim point)
+    E = [Vector((1.18, 1.3, 1.6)), Vector((1.02, 0.82, 1.68)), Vector((1.3, 0.9, 1.6)), Vector((1.72, 1.3, 1.35))]
+    def eye(u, f): return catmull(E, u) + handheld(f, 0.006, 3)
+    face = head + Vector((0, 0, 0.05))
+    room_dirs = [Vector((2.3, 2.9, 1.15)), Vector((2.1, 2.6, 0.45)), Vector((1.9, 2.6, 0.3))]
     def tgt(u, f):
-        if u < 0.3: return T0
-        return T0.lerp(T1, smooth((u - 0.3) / 0.4)).lerp(T2, smooth((u - 0.7) / 0.3))
-    animate_camera(cam, f0, f1, eye, tgt, lens_fn=lambda u, f: 32 - 10 * smooth((u - 0.25) / 0.5))
+        e = eye(u, f)
+        d_face = (face - e).normalized()
+        d_room = (room_dirs[0] - e).normalized().lerp((room_dirs[1] - e).normalized(), smooth((u - 0.62) / 0.2))
+        d_room = d_room.lerp((room_dirs[2] - e).normalized(), smooth((u - 0.82) / 0.18))
+        w = smooth((u - 0.34) / 0.3)
+        d = d_face.slerp(d_room.normalized(), w) if hasattr(d_face, 'slerp') else d_face.lerp(d_room, w)
+        return e + d.normalized() * 1.5
+    animate_camera(cam, f0, f1, eye, tgt, lens_fn=lambda u, f: 30 + 6 * smooth(u / 0.3) - 14 * smooth((u - 0.35) / 0.45))
     return cam
 
 # ---------------------------------------------------------------- S4
@@ -615,7 +634,7 @@ def build_s4():
     sets.flicker(lt, fl, f0, f1, 3.0, seed=2)
     sets.gemara('gemara', (sets.TABLE['cx'], sets.TABLE['cy'], room['table_top']), rotz=math.pi)
     cam = camera('Cam', 26)
-    E = [Vector((2.85, 1.55, 1.15)), Vector((2.3, 1.5, 0.95)), Vector((1.8, 1.45, 0.78)), Vector((1.45, 1.5, 0.62))]
+    E = [Vector((1.95, 1.2, 1.55)), Vector((1.8, 1.32, 1.2)), Vector((1.62, 1.42, 0.85)), Vector((1.45, 1.5, 0.62))]
     T = [Vector((2.55, BODY_Y, 0.55)), Vector((2.05, BODY_Y, 0.35)), Vector((1.6, BODY_Y, 0.15)), Vector((1.2, BODY_Y + 0.05, 0.08))]
     animate_camera(cam, f0, f1, lambda u, f: catmull(E, 0.04 + 0.96 * u) + handheld(f, 0.004, 4), lambda u, f: catmull(T, 0.04 + 0.96 * u))
     return cam
@@ -811,32 +830,34 @@ def build_s6():
                 for k in fc.keyframe_points: k.interpolation = 'CONSTANT'
     # door slowly opens, silhouette in the doorway, hallway light throws its shadow across the bed
     door = room['door']
-    fd0, fd1 = f0 + 30, f0 + 58
+    fd0, fd1 = f0 + 34, f0 + 52
     for f in range(f0, f1 + 1, 2):
         door.rotation_euler.z = math.radians(75) * smooth((f - fd0) / (fd1 - fd0)); door.keyframe_insert('rotation_euler', frame=f)
     EVENTS.setdefault('creak_slow', []).append(fd0)
     k = make_dave('figure', 'black', height=1.82)
     for f in range(f0, f1 + 1, 2):
-        u = smooth((f - (fd0 + 8)) / 22.0)
+        u = smooth((f - (fd0 + 6)) / 18.0)
         stand(k, (0.8, -0.55 + 0.4 * u, 0), math.pi, stance=0.12, foot_fwd=(0.05 * u, -0.03))
         arms_hang(k, math.pi, curl=0.5)
         k.commit(f)
     k.finalize()
     hall = light('hall_back', 'SPOT', (0.85, -1.75, 1.95), 0, (1.0, 0.88, 0.7), spot=math.radians(60), blend=0.4, size=0.05)
     aim_obj(hall, (2.3, 2.2, 0.55))
-    for f, e in ((fd0 - 2, 0), (fd0 + 6, 0), (fd1, 900)):
+    for f, e in ((fd0 - 2, 0), (fd0 + 4, 60), (fd1 - 4, 900)):
         hall.data.energy = e; hall.data.keyframe_insert('energy', frame=f)
     light('hall_glow', 'AREA', (0.8, -1.2, 2.6), 0, (1.0, 0.9, 0.75), size=1.0)
     EVENTS['black'] = 478
-    cam = camera('Cam', 40)
-    E = [Vector((2.05, 1.45, 2.0)), Vector((2.45, 2.45, 1.97)), Vector((2.7, 3.1, 1.86)), Vector((2.72, 3.18, 1.8))]
-    clock_p = Vector(sets.CLOCK) + Vector((0, 0.05, 0))
-    door_p = Vector((0.75, 0.0, 1.05))
+    cam = camera('Cam', 30)
+    clock_p = Vector(sets.CLOCK) + Vector((0, -0.05, 0))
+    face_p = Vector((2.45, 3.0, 0.72))
+    door_p = Vector((0.8, 0.0, 1.05))
+    E = [Vector((1.7, 1.45, 1.75)), Vector((1.62, 1.25, 1.62)), Vector((1.55, 1.12, 1.55))]
     def tgt(u, f):
-        w = smooth((f - (f0 + 26)) / 24.0)
-        return clock_p.lerp(door_p, w)
-    animate_camera(cam, f0, f1, lambda u, f: catmull(E, min(1.0, (f - f0) / 70.0)) + Vector((0.0015 * (f - f0), 0.0015 * (f - f0), 0)) + handheld(f, 0.006, 7), tgt,
-                   lens_fn=lambda u, f: 42 - 18 * smooth((f - (f0 + 20)) / 30.0))
+        a1 = smooth((f - (f0 + 26)) / 16.0)      # clock -> Chaim asleep (and the light reaching his bed)
+        a2 = smooth((f - (f0 + 43)) / 13.0)      # -> the doorway and the silhouette
+        return clock_p.lerp(face_p, a1).lerp(door_p, a2)
+    animate_camera(cam, f0, f1, lambda u, f: catmull(E, min(1.0, (f - f0) / 67.0)) + handheld(f, 0.006, 7), tgt,
+                   lens_fn=lambda u, f: 34 - 10 * smooth((f - (f0 + 44)) / 22.0))
     return cam
 
 # ---------------------------------------------------------------- S7
@@ -916,7 +937,7 @@ def build_s7():
     p1 = make_dave('cop1', 'police', height=1.82)
     p2 = make_man('cop2', 'police', height=1.8)
     for a, pos, yaw, tgt_fn in ((p1, (1.05, 1.05, 0), math.pi * 0.78, lambda f: Vector((0.45 + 0.3 * math.sin(f * 0.05), 2.1, 0.8))),
-                                (p2, (1.78, 1.12, 0), math.pi * 1.16, lambda f: Vector((2.4 + 0.35 * math.sin(f * 0.04 + 1), 2.6, 0.4)))):
+                                (p2, (1.92, 1.08, 0), math.pi * 1.16, lambda f: Vector((2.4 + 0.35 * math.sin(f * 0.04 + 1), 2.6, 0.4)))):
         for f in range(f0, f1 + 1, 2):
             stand(a, pos, yaw, stance=0.13, pitch=0.08)
             Fw, Lw = fwd(yaw), left(yaw)

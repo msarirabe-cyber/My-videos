@@ -131,11 +131,11 @@ def build_synagogue():
 
 # ============================================================== dorm interior
 ROOM = dict(x0=0.0, x1=3.0, y0=0.0, y1=3.4, h=2.7, door=(0.35, 1.25), door_h=2.08, win=(0.8, 1.8, 0.95, 2.2))
-HALL = dict(y0=-1.9, y1=-0.12, x0=-6.2, x1=4.2)
-STAIR = dict(n=16, rise=0.17, run=0.28, xtop=-1.0, y0=-1.85, y1=-0.8)
+HALL = dict(y0=-1.9, y1=-0.12, x0=-7.0, x1=4.2)
+STAIR = dict(n=16, rise=0.17, run=0.35, xtop=-1.0, y0=-1.85, y1=-0.8)
 BED = dict(x0=2.02, x1=2.97, y0=1.35, y1=3.35, top=0.52)       # mattress top height filled in by build
 TABLE = dict(cx=0.6, cy=2.03, w=0.85, d=0.85, h=0.76)
-CLOCK = (2.35, 0.0, 2.05)
+CLOCK = (2.5, 3.4, 2.02)          # on the back wall, above the head of the bed (faces into the room)
 
 def stair_top_z(i):
     """Top of step i (1..n), step n is the hallway floor level."""
@@ -289,7 +289,7 @@ def build_dorm(variant='night', door_open=0.0, with_partner_chair=True):
         box_mm(f'sbook{yb_:.2f}', (0.03, yb_, 1.58), (0.03 + rnd.uniform(0.15, 0.2), yb_ + t, 1.58 + hgt), mat(f'bk{len(bcols)}{rnd.randint(0,4)}', rnd.choice(bcols), 0.6))
         yb_ += t + 0.004
     # wall clock (front wall, inside)
-    out['clock'] = build_clock(CLOCK)
+    out['clock'] = build_clock(CLOCK, facing=-1)
     # desk lamp on the table (switched per shot)
     lamp_base = cyl('lamp_base', 0.07, 0.02, (0.28, 2.33, out['table_top']), mat('lamp_metal', (0.1, 0.1, 0.1), 0.4, metal=0.6))
     cyl('lamp_stem', 0.01, 0.38, (0.28, 2.33, out['table_top'] + 0.02), mat('lamp_metal', (0.1, 0.1, 0.1), 0.4, metal=0.6), seg=8)
@@ -360,7 +360,17 @@ def _top_z_at(o, xy):
     return (o.matrix_world @ loc).z if ok else None
 
 
-def build_clock(pos):
+def build_clock(pos, facing=1):
+    """Wall clock; facing=+1 faces +y (wall behind at -y), facing=-1 faces -y."""
+    before = set(bpy.data.objects)
+    hands = _build_clock_parts((0.0, 0.0, 0.0))
+    root = empty('clock_root', pos)
+    root.rotation_euler.z = 0.0 if facing > 0 else math.pi
+    for o in set(bpy.data.objects) - before:
+        if o.parent is None and o is not root: o.parent = root
+    return hands
+
+def _build_clock_parts(pos):
     x, y, z = pos
     m_case = mat('clock_case', (0.12, 0.08, 0.05), 0.4)
     m_face = mat('clock_face', (0.92, 0.9, 0.84), 0.6)
@@ -444,7 +454,7 @@ def candle(name, loc, height=0.16, lit=True):
     wick = cyl(name + '_wick', 0.0015, 0.012, (0, 0, 0.02 + height), mat('wick', (0.02, 0.02, 0.02), 0.9), seg=6); wick.parent = root
     flame = lt = None
     if lit:
-        flame = sphere(name + '_flame', 0.009, (0, 0, 0.02 + height + 0.022), emission_mat('flame', (1.0, 0.62, 0.22), 30.0), seg=12, scale=(1, 1, 2.4))
+        flame = sphere(name + '_flame', 0.009, (0, 0, 0.02 + height + 0.022), emission_mat('flame', (1.0, 0.62, 0.22), 12.0), seg=12, scale=(1, 1, 2.4))
         flame.parent = root
         glow = sphere(name + '_glow', 0.02, (0, 0, 0.02 + height + 0.024), mat('flameglow', (1, 0.5, 0.15), 0.5, emit=(1, 0.55, 0.2), estr=2.0, alpha=0.12), seg=12, scale=(1, 1, 1.8))
         glow.parent = root
