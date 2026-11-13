@@ -272,7 +272,7 @@ def counselor_s2(cn, f0, f1, room):
         return math.pi / 2 + (math.pi / 2) * smooth(t)   # +x on the stairs, turning to face the door (+y)
     door = room['door']; W = room['door_w']
     def door_angle(f):
-        return math.radians(55) * smooth((f - (f1 - 6)) / 14.0)
+        return math.radians(70) * smooth((f - (f1 - 11)) / 16.0)   # swings open smoothly under his hand
     def knob_world(f):
         ang = door_angle(f)
         hinge = door.location
@@ -295,7 +295,7 @@ def counselor_s2(cn, f0, f1, room):
     EVENTS.setdefault('steps', []).extend(sound)
     for f in range(f1 - 8, f1 + 1):
         door.rotation_euler.z = door_angle(f); door.keyframe_insert('rotation_euler', frame=f)
-    EVENTS.setdefault('creak', []).append(f1 - 5)
+    EVENTS.setdefault('creak', []).append(f1 - 10)
 
 BODY_Y = 2.55
 CANDLE_POS = (1.36, 2.2, 0.0)
@@ -430,6 +430,17 @@ def build_s2():
         light(f'hallL{k}', 'AREA', (x, -1.0, 2.6), 90, (1.0, 0.95, 0.85), size=0.8)
     light('stair_fill', 'POINT', (-3.5, -1.3, 0.5), 40, (1.0, 0.9, 0.8), size=0.5)
     light('cam_fill', 'POINT', (0.3, -1.8, 1.8), 15, (1.0, 0.92, 0.85), size=0.6)
+    # the room behind the door: same dim morning light and contents as the next shot (no black hole)
+    # bright morning room behind the door
+    wg = light('window_glow', 'AREA', (1.3, 3.25, 1.6), 450, (0.95, 0.95, 1.0), size=1.2)
+    wg.rotation_euler = (math.radians(-90), 0, 0)
+    light('room_fill', 'AREA', (1.5, 1.7, 2.62), 380, (1.0, 0.95, 0.88), size=2.0)
+    light('room_fill2', 'POINT', (0.8, 1.2, 1.8), 60, (1.0, 0.95, 0.88), size=0.8)
+    bedding(room)
+    room_body(room)
+    stain('stain', STAIN_POS, r=0.15)
+    sets.candle('candle', CANDLE_POS)
+    sets.gemara('gemara', (sets.TABLE['cx'], sets.TABLE['cy'], room['table_top']), rotz=math.pi)
     cn = make_dave('counselor', 'counselor')
     counselor_s2(cn, f0, f1, room)
     cn.finalize()
