@@ -688,7 +688,7 @@ def make_man(name, role, height=1.78):
     return a
 
 
-def kippah(actor, col=(0.012, 0.012, 0.014), r=0.066, back=0.035):
+def kippah(actor, col=(0.012, 0.012, 0.014), r=0.066, back=0.055):
     """Small dome resting on the crown (sampled over its rim so it never hovers), parented to the head bone."""
     actor.sync(bpy.context.scene.frame_current)
     bpy.context.view_layer.update()
@@ -718,8 +718,15 @@ def kippah(actor, col=(0.012, 0.012, 0.014), r=0.066, back=0.035):
     if hc is None or not hs: return None
     hs.sort()
     base = hs[len(hs) // 4]          # rim rests on the hair (lower quartile), centre bulges over the crown
-    k = sphere(actor.name + '_kippah', r, c0 + up * (base + 0.002), mat('kippah%.2f' % col[0], col, 1.0, spec=0.05), seg=20,
-               scale=(1, 1, max(0.3, (hc - base + 0.012) / r)))
+    # a real dome: open hemispherical cap whose rim sits on the hair, tall enough to clear the crown
+    bm = bmesh.new()
+    bmesh.ops.create_uvsphere(bm, u_segments=32, v_segments=16, radius=r)
+    bmesh.ops.delete(bm, geom=[vv for vv in bm.verts if vv.co.z < -1e-5], context='VERTS')
+    height = max(0.62 * r, hc - base + 0.016)
+    for vv in bm.verts: vv.co.z *= height / r
+    k = mesh_obj(actor.name + '_kippah', bm, mat('kippah%.2f' % col[0], col, 1.0, spec=0.05), smooth=True)
+    sol = k.modifiers.new('sol', 'SOLIDIFY'); sol.thickness = 0.003; sol.offset = -1
+    k.location = c0 + up * (base - 0.002)
     k.rotation_euler = Vector((0, 0, 1)).rotation_difference(up).to_euler()
     bone_parent(k, actor.arm, actor.B('head'))
     return k
