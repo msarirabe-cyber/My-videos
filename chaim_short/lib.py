@@ -688,8 +688,12 @@ def make_man(name, role, height=1.78):
     return a
 
 
-def kippah(actor, col=(0.012, 0.012, 0.014), r=0.066, back=0.055):
-    """Small dome resting on the crown (sampled over its rim so it never hovers), parented to the head bone."""
+KIPPOT = []   # (kippah object, actor) for the automatic check
+
+def kippah(actor, col=(0.012, 0.012, 0.014), r=0.068, back=None):
+    """Round domed kippah resting on the crown, parented to the head bone.
+    The hair directly under it is pressed down beneath the dome (as a real kippah flattens hair), so
+    nothing passes through it and its rim lies on the hair all the way round (never hovering)."""
     actor.sync(bpy.context.scene.frame_current)
     bpy.context.view_layer.update()
     hw = actor.root.matrix_world
@@ -697,39 +701,163 @@ def kippah(actor, col=(0.012, 0.012, 0.014), r=0.066, back=0.055):
     fw = (hw.to_3x3() @ actor.face_dir()).normalized()
     side = fw.cross(up).normalized(); fw = up.cross(side).normalized()
     top = hw @ actor.P('head_end')
+    hlen = (top - (hw @ actor.P('head'))).length
+    back = 0.15 * hlen if back is None else back
     c0 = top - fw * back
     dg = bpy.context.evaluated_depsgraph_get()
     def cast(p):
         best = None
         for o in actor.meshes:
             oe = o.evaluated_get(dg); mi = o.matrix_world.inverted()
-            ok, loc, nor, idx = oe.ray_cast(mi @ (p + up * 0.4), (mi.to_3x3() @ -up).normalized())
+            ok, loc, nor, idx = oe.ray_cast(mi @ (p + up * 0.3), (mi.to_3x3() @ -up).normalized())
             if ok:
-                w = o.matrix_world @ loc
-                d = (w - p).dot(up)
+                d = ((o.matrix_world @ loc) - p).dot(up)
                 if best is None or d > best: best = d
+        if best is None or best < -0.06: return None
         return best
-    hs = []
-    for k in range(10):
-        a = 2 * math.pi * k / 10
-        h = cast(c0 + (side * math.cos(a) + fw * math.sin(a)) * r * 0.8)
-        if h is not None: hs.append(h)
+    nseg = 36
+    for _ in range(10):
+        rim = [cast(c0 + (side * math.cos(2 * math.pi * i / nseg) + fw * math.sin(2 * math.pi * i / nseg)) * r) for i in range(nseg)]
+        if all(x is not None for x in rim): break
+        r *= 0.93
+    if any(x is None for x in rim): return None
     hc = cast(c0)
-    if hc is None or not hs: return None
-    hs.sort()
-    base = hs[len(hs) // 4]          # rim rests on the hair (lower quartile), centre bulges over the crown
-    # a real dome: open hemispherical cap whose rim sits on the hair, tall enough to clear the crown
+    rim_s = sorted(rim)
+    base = rim_s[len(rim_s) // 3]                 # rim plane
+    H = min(0.62 * r, max(0.45 * r, hc - base + 0.004))
+    def zc(rho, th=None):
+        z = base + H * math.sqrt(max(0.0, 1 - rho * rho))
+        if th is not None:   # rim follows the hair height all the way round (blended smoothly into the dome)
+            fi = (th % (2 * math.pi)) / (2 * math.pi) * nseg
+            i0 = int(fi) % nseg; t = fi - int(fi)
+            rz = rim[i0] * (1 - t) + rim[(i0 + 1) % nseg] * t
+            z += (min(rz, base + 0.004) - base) * rho ** 2 if rz < base else 0.0
+        return z
+    # --- the dome (open cap)
+    nring = 10
     bm = bmesh.new()
-    bmesh.ops.create_uvsphere(bm, u_segments=32, v_segments=16, radius=r)
-    bmesh.ops.delete(bm, geom=[vv for vv in bm.verts if vv.co.z < -1e-5], context='VERTS')
-    height = max(0.62 * r, hc - base + 0.016)
-    for vv in bm.verts: vv.co.z *= height / r
+    pole = bm.verts.new((0, 0, zc(0)))
+    rings = [[bm.verts.new((r * (j / nring) * math.cos(2 * math.pi * i / nseg), r * (j / nring) * math.sin(2 * math.pi * i / nseg), zc(j / nring, 2 * math.pi * i / nseg)))
+              for i in range(nseg)] for j in range(1, nring + 1)]
+    for i in range(nseg): bm.faces.new((pole, rings[0][i], rings[0][(i + 1) % nseg]))
+    for j in range(nring - 1):
+        for i in range(nseg):
+            i2 = (i + 1) % nseg
+            bm.faces.new((rings[j][i], rings[j + 1][i], rings[j + 1][i2], rings[j][i2]))
     k = mesh_obj(actor.name + '_kippah', bm, mat('kippah%.2f' % col[0], col, 1.0, spec=0.05), smooth=True)
-    sol = k.modifiers.new('sol', 'SOLIDIFY'); sol.thickness = 0.003; sol.offset = -1
-    k.location = c0 + up * (base - 0.002)
-    k.rotation_euler = Vector((0, 0, 1)).rotation_difference(up).to_euler()
+    sol = k.modifiers.new('sol', 'SOLIDIFY'); sol.thickness = 0.002; sol.offset = 1.0
+    R = Matrix((side, fw, up)).transposed()
+    k.matrix_world = Matrix.Translation(c0) @ R.to_4x4()
+    k['kippah_of'] = actor.name
+    KIPPOT.append((k, actor))
+    # --- press the hair under the dome down to just beneath it (re-measured until it holds)
+    Ri = R.transposed()
+    arm = actor.arm; pb = arm.pose.bones[actor.B('head')]
+    D3 = (arm.matrix_world @ pb.matrix @ arm.data.bones[pb.name].matrix_local.inverted() @ arm.matrix_world.inverted()).to_3x3()
+    # refine the hair/head meshes around the kippah so large hair strands can bend under it
+    for rnd_ in range(5):
+        bpy.context.view_layer.update()
+        dg = bpy.context.evaluated_depsgraph_get()
+        for o in actor.meshes:
+            oe = o.evaluated_get(dg); me = oe.to_mesh()
+            if len(me.vertices) != len(o.data.vertices): oe.to_mesh_clear(); continue
+            qs = [Ri @ ((o.matrix_world @ vv.co) - c0) for vv in me.vertices]
+            oe.to_mesh_clear()
+            bm2 = bmesh.new(); bm2.from_mesh(o.data); bm2.verts.ensure_lookup_table()
+            sel = []
+            for e in bm2.edges:
+                a_, b_ = qs[e.verts[0].index], qs[e.verts[1].index]
+                if max(a_.z, b_.z) < base - 0.04: continue
+                L = (a_ - b_).length
+                if L < 0.006: continue
+                # closest approach of the edge to the kippah axis (in the kippah's plane)
+                d = Vector((b_.x - a_.x, b_.y - a_.y)); p = Vector((a_.x, a_.y))
+                t = 0.0 if d.length_squared < 1e-12 else max(0.0, min(1.0, -p.dot(d) / d.length_squared))
+                if (p + d * t).length < 1.4 * r: sel.append(e)
+            if sel:
+                bmesh.ops.subdivide_edges(bm2, edges=sel, cuts=1, use_grid_fill=True)
+                bmesh.ops.triangulate(bm2, faces=[f for f in bm2.faces if len(f.verts) > 4])
+                bm2.to_mesh(o.data); o.data.update()
+            bm2.free()
+    for it in range(6):
+        bpy.context.view_layer.update()
+        dg = bpy.context.evaluated_depsgraph_get()
+        moved = 0
+        for o in actor.meshes:
+            oe = o.evaluated_get(dg); me = oe.to_mesh()
+            wpos = [o.matrix_world @ vv.co for vv in me.vertices]
+            oe.to_mesh_clear()
+            if len(wpos) != len(o.data.vertices): continue
+            inv = (D3 @ o.matrix_world.to_3x3()).inverted()
+            deltas = {}
+            for idx, w in enumerate(wpos):
+                q = Ri @ (w - c0)
+                rho = Vector((q.x, q.y)).length / r
+                if rho > 1.15 or q.z < base - 0.06: continue
+                th = math.atan2(q.y, q.x)
+                if rho <= 1.0:
+                    tgt = zc(rho, th) - 0.003
+                else:          # soft fall-off just outside the rim: no step in the hair
+                    t = (rho - 1.0) / 0.15
+                    edge = zc(1.0, th) - 0.003
+                    tgt = edge + t * (q.z - edge) if q.z > edge else q.z
+                if q.z > tgt + 1e-4:
+                    deltas[idx] = inv @ (R @ Vector((0, 0, (tgt - q.z) * 1.05)))
+            if not deltas: continue
+            moved += len(deltas)
+            for idx, d in deltas.items(): o.data.vertices[idx].co += d
+            if o.data.shape_keys:
+                for kb in o.data.shape_keys.key_blocks:
+                    for idx, d in deltas.items(): kb.data[idx].co += d
+            o.data.update()
+        if moved == 0: break
+    # final safety pass: any kippah point that still has hair above it is lifted just clear of it
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get()
+    mw = k.matrix_world
+    for vv in k.data.vertices:
+        s = cast(mw @ vv.co)
+        if s is not None and s > -0.0025:
+            vv.co.z += s + 0.0025
+    # rim settles onto the hair everywhere (no hovering spots)
+    for vv in list(k.data.vertices)[-nseg:]:
+        s = cast(mw @ vv.co)
+        if s is not None and s < -0.003:
+            vv.co.z += s + 0.0025
+    k.data.update()
     bone_parent(k, actor.arm, actor.B('head'))
     return k
+
+
+def check_kippah(k, actor, frames):
+    """Scripted check: at each frame, cast from every kippah vertex down the head axis onto the head/hair.
+    Returns (max_rim_gap, min_clearance): rim gap > 5 mm = floating, clearance < 0 = passes through."""
+    scn = bpy.context.scene
+    worst_gap, worst_clear = 0.0, 1.0
+    for f in frames:
+        scn.frame_set(f)
+        dg = bpy.context.evaluated_depsgraph_get()
+        mw = k.matrix_world
+        up = (mw.to_3x3() @ Vector((0, 0, 1))).normalized()
+        verts = [mw @ vv.co for vv in k.data.vertices]
+        rim = verts[-36:]
+        def surf(p):
+            best = None
+            for o in actor.meshes:
+                oe = o.evaluated_get(dg); mi = o.matrix_world.inverted()
+                ok, loc, nor, idx = oe.ray_cast(mi @ (p + up * 0.3), (mi.to_3x3() @ -up).normalized())
+                if ok:
+                    d = ((o.matrix_world @ loc) - p).dot(up)
+                    if best is None or d > best: best = d
+            if best is not None and best < -0.06: return None
+            return best
+        for p in verts:
+            s = surf(p)
+            if s is not None: worst_clear = min(worst_clear, -s)   # distance of vertex above the surface
+        for p in rim:
+            s = surf(p)
+            worst_gap = max(worst_gap, 1.0 if s is None else -s)   # rim over empty air counts as floating
+    return worst_gap, worst_clear
 
 
 def actor_world_min_z(actor, frame=None):

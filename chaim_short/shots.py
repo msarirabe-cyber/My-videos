@@ -934,4 +934,18 @@ def build(shot):
     os.makedirs(os.path.join(REPO, 'build'), exist_ok=True)
     with open(os.path.join(REPO, 'build', f'events_{shot}.json'), 'w') as fh:
         json.dump(EVENTS, fh)
+    check_all_kippot(f0, f1)
     return s
+
+def check_all_kippot(f0, f1, step=6):
+    """Scripted check of every kippah over the whole shot: rim on the hair (<= 5 mm), nothing through it."""
+    import lib
+    frames = list(range(f0, f1 + 1, step)) + [f1]
+    bad = 0
+    for k, a in lib.KIPPOT:
+        gap, clr = lib.check_kippah(k, a, frames)
+        ok = gap <= 0.005 and clr >= 0.0
+        bad += not ok
+        print(f'KIPPAH_CHECK {a.name}: rim gap {gap*1000:.1f} mm, min clearance {clr*1000:.1f} mm -> {"OK" if ok else "FAIL"}', flush=True)
+    bpy.context.scene.frame_set(f0)
+    return bad
