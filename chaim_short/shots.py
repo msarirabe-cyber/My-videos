@@ -5,19 +5,7 @@ from mathutils import Vector, Matrix, Quaternion
 from lib import *
 import sets
 
-# frame ranges in the final edit (start, end inclusive) – cut points sit in the voice pauses
-SHOTS = {
-    's1': (0, 58),      # "The boy didn't show up for prayers"
-    's2': (59, 121),    # "So the dorm counselor went to wake him up."
-    's3': (122, 207),   # "He found him dead, with severe injuries to his head."
-    's4': (208, 295),   # "His feet were on the bed... while his head was on the floor."
-    's5a': (296, 365),  # "The student was Chaim Weiss, a top student at a"
-    's5b': (366, 410),  # "Talmudic school in New York."
-    's6': (411, 525),   # "Sometime after midnight, the killer came in... and killed him without a struggle."
-    's7': (526, 666),   # "Police searched for clues... found almost nothing... except a candle burning next to him."
-    's8': (667, 721),   # "They never figured out why it happened."
-    's9': (722, 820),   # "And it remains a mystery... to this day." + 1.5 s tail
-}
+from shots_timing import SHOTS, TOTAL_FRAMES, POPUPS
 EVENTS = {}  # sound events written for the mixer
 
 def fwd(yaw): return Vector((math.sin(yaw), -math.cos(yaw), 0))
