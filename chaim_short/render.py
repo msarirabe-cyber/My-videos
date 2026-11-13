@@ -1,0 +1,34 @@
+"""Render frames of one shot.
+usage: python render.py SHOT [--frames all|a-b|a,b,c] [--res W H] [--samples N] [--out DIR] [--step K]"""
+import sys, os, time, argparse
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bpy
+argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
+ap = argparse.ArgumentParser()
+ap.add_argument('shot'); ap.add_argument('--frames', default='all'); ap.add_argument('--res', nargs=2, type=int, default=[720, 1280])
+ap.add_argument('--samples', type=int, default=8); ap.add_argument('--out', default=None); ap.add_argument('--step', type=int, default=1)
+ap.add_argument('--blend', default=None)
+a = ap.parse_args(argv)
+import shots
+t0 = time.time()
+s = shots.build(a.shot)
+print(f'BUILD {a.shot} {time.time() - t0:.1f}s', flush=True)
+if a.blend: bpy.ops.wm.save_as_mainfile(filepath=a.blend)
+f0, f1 = shots.SHOTS[a.shot]
+if a.frames == 'all': frames = list(range(f0, f1 + 1, a.step))
+elif '-' in a.frames: x, y = map(int, a.frames.split('-')); frames = list(range(x, y + 1, a.step))
+else: frames = [int(x) for x in a.frames.split(',')]
+s.render.resolution_x, s.render.resolution_y = a.res
+s.render.resolution_percentage = 100
+s.cycles.samples = a.samples
+s.render.image_settings.file_format = 'PNG'
+s.render.image_settings.color_mode = 'RGB'
+out = a.out or os.path.join(shots.REPO, 'build', 'frames')
+os.makedirs(out, exist_ok=True)
+for f in frames:
+    t = time.time()
+    s.frame_set(f)
+    s.render.filepath = os.path.join(out, f'{f:04d}.png')
+    bpy.ops.render.render(write_still=True)
+    print(f'FRAME {f} {time.time() - t:.1f}s', flush=True)
+print(f'TOTAL {a.shot} {time.time() - t0:.1f}s', flush=True)
