@@ -316,6 +316,7 @@ class Actor:
         self.frames = {}
         self.animated = set()
         self.reset()
+        if self.map['head_end'] is None: self.P('head_end')   # cache the rest head axis
         # rest metrics (character space)
         self.ankle_h = {s: self.P(s + 'foot').z for s in 'LR'}
         self.foot_vec = {s: self.P(s + 'toe') - self.P(s + 'foot') for s in 'LR'}
@@ -346,7 +347,9 @@ class Actor:
     def P(self, logical):
         """Current joint (bone head) position in character space."""
         if logical == 'head_end' and self.map['head_end'] is None:
-            return self.P('head') + (self.P('head') - self.P('neck')).normalized() * 0.2
+            if not hasattr(self, '_he_rest'):   # rest-pose head axis (rig has no head-top bone)
+                self._he_rest = (self.P('head') - self.P('neck')).normalized() * 0.2
+            return self.P('head') + self.bone_rot('head') @ self._he_rest
         if logical.endswith('4') and logical not in self.map or (logical in self.map and self.map[logical] is None):
             pass
         if logical not in self.map:  # finger tip for rigs without tip bones
@@ -690,7 +693,7 @@ def make_man(name, role, height=1.78):
 
 KIPPOT = []   # (kippah object, actor) for the automatic check
 
-def kippah(actor, col=(0.012, 0.012, 0.014), r=0.068, back=None):
+def kippah(actor, col=(0.012, 0.012, 0.014), r=0.068, back=None, frames=None):
     """Round domed kippah resting on the crown, parented to the head bone.
     The hair directly under it is pressed down beneath the dome (as a real kippah flattens hair), so
     nothing passes through it and its rim lies on the hair all the way round (never hovering)."""
@@ -819,12 +822,95 @@ def kippah(actor, col=(0.012, 0.012, 0.014), r=0.068, back=None):
         s = cast(mw @ vv.co)
         if s is not None and s > -0.0025:
             vv.co.z += s + 0.0025
+    mw = k.matrix_world
     # rim settles onto the hair everywhere (no hovering spots)
     for vv in list(k.data.vertices)[-nseg:]:
         s = cast(mw @ vv.co)
         if s is not None and s < -0.003:
             vv.co.z += s + 0.0025
     k.data.update()
+    from mathutils.bvhtree import BVHTree
+    def exact_press():
+        for it in range(20):
+            bpy.context.view_layer.update()
+            dg = bpy.context.evaluated_depsgraph_get()
+            ke = k.evaluated_get(dg); kme = ke.to_mesh()
+            kb = BVHTree.FromPolygons([k.matrix_world @ vv.co for vv in kme.vertices], [tuple(p.vertices) for p in kme.polygons])
+            ke.to_mesh_clear()
+            hits = 0
+            for o in actor.meshes:
+                oe = o.evaluated_get(dg); me = oe.to_mesh()
+                wpos = [o.matrix_world @ vv.co for vv in me.vertices]
+                polys = [tuple(p.vertices) for p in me.polygons]
+                oe.to_mesh_clear()
+                if len(wpos) != len(o.data.vertices): continue
+                ov = BVHTree.FromPolygons(wpos, polys).overlap(kb)
+                if not ov: continue
+                idxs = set(i for pi, _ in ov for i in polys[pi])
+                tri_sets = [polys[pi] for pi, _ in ov]
+                inv = (D3 @ o.matrix_world.to_3x3()).inverted()
+                deltas = {}
+                for idx in idxs:
+                    p = wpos[idx]
+                    down = None
+                    loc, nor, fi, dist = kb.ray_cast(p - up * 0.0005, up, 0.2)       # kippah above this point?
+                    if loc is not None:
+                        gap = dist
+                        down = max(0.0, 0.003 - gap) + 0.001 * it
+                    else:
+                        loc, nor, fi, dist = kb.ray_cast(p + up * 0.2, -up, 0.4)      # point is above / inside the shell
+                        if loc is not None:
+                            down = (p - loc).dot(up) + 0.003 + 0.001 * it
+                        else:
+                            down = 0.003 + 0.001 * it                                  # just outside the rim
+                    if down > 1e-5:
+                        deltas[idx] = inv @ (-up * down)
+                for tri in tri_sets:   # a crossing triangle none of whose corners is inside: push it all down
+                    if not any(i in deltas for i in tri):
+                        for i in tri: deltas[i] = inv @ (-up * (0.003 + 0.002 * it))
+                hits += len(deltas)
+                for idx, d in deltas.items(): o.data.vertices[idx].co += d
+                if o.data.shape_keys:
+                    for kbk in o.data.shape_keys.key_blocks:
+                        for idx, d in deltas.items(): kbk.data[idx].co += d
+                o.data.update()
+            if hits == 0: break
+    def settle_rim():
+        bpy.context.view_layer.update()
+        mw_ = k.matrix_world
+        for vv in list(k.data.vertices)[-nseg:]:
+            s_ = cast(mw_ @ vv.co)
+            if s_ is not None and s_ < -0.003: vv.co.z += s_ + 0.0025
+        k.data.update()
+    # exact passes: hair/head triangles still intersecting the (solidified) kippah are pressed beneath it,
+    # alternating with re-settling the rim onto the hair (never hovering)
+    exact_press(); settle_rim(); exact_press(); settle_rim(); exact_press()
+    if frames:   # the head moves (swaying): keep the hair clear of the kippah in every one of these poses
+        f_rest = bpy.context.scene.frame_current
+        bone_parent(k, actor.arm, actor.B('head'))
+        up0 = up
+        for _rep in range(4):
+            for fr in frames:
+                bpy.context.scene.frame_set(fr); bpy.context.view_layer.update()
+                Kw = k.matrix_world
+                up = (Kw.to_3x3() @ Vector((0, 0, 1))).normalized()
+                D3 = (arm.matrix_world @ pb.matrix @ arm.data.bones[pb.name].matrix_local.inverted() @ arm.matrix_world.inverted()).to_3x3()
+                exact_press()
+            # re-settle the rim at the rest pose so it stays on the (pressed) hair
+            bpy.context.scene.frame_set(f_rest); bpy.context.view_layer.update()
+            up = up0
+            mwk = k.matrix_world; worst = 0.0
+            for vv in list(k.data.vertices)[-nseg:]:
+                s_ = cast(mwk @ vv.co)
+                if s_ is not None: worst = max(worst, -s_)
+            if worst <= 0.0042: break
+            mi = mwk.inverted().to_3x3()
+            for vv in list(k.data.vertices)[-nseg:]:
+                s_ = cast(mwk @ vv.co)
+                if s_ is not None and s_ < -0.003: vv.co += mi @ (up * (s_ + 0.0025))
+            k.data.update()
+        bpy.context.scene.frame_set(f_rest); bpy.context.view_layer.update()
+        return k
     bone_parent(k, actor.arm, actor.B('head'))
     return k
 
@@ -857,6 +943,14 @@ def check_kippah(k, actor, frames):
         for p in rim:
             s = surf(p)
             worst_gap = max(worst_gap, 1.0 if s is None else -s)   # rim over empty air counts as floating
+        # exact test: any hair/head triangle intersecting the (solidified) kippah = passes through
+        from mathutils.bvhtree import BVHTree
+        ke = k.evaluated_get(dg); kme = ke.to_mesh()
+        kb = BVHTree.FromPolygons([mw @ vv.co for vv in kme.vertices], [tuple(p.vertices) for p in kme.polygons]); ke.to_mesh_clear()
+        for o in actor.meshes:
+            oe = o.evaluated_get(dg); me = oe.to_mesh()
+            ob = BVHTree.FromPolygons([o.matrix_world @ vv.co for vv in me.vertices], [tuple(p.vertices) for p in me.polygons]); oe.to_mesh_clear()
+            if ob.overlap(kb): worst_clear = min(worst_clear, -0.001)
     return worst_gap, worst_clear
 
 
@@ -910,6 +1004,8 @@ def dorm_parts():
         for c in comps:
             cs = [bm.verts[i].co for i in c]
             if all(lo[k] <= min(p[k] for p in cs) and max(p[k] for p in cs) <= hi[k] for k in range(3)):
+                # drop the table's under-rails (apron): they would cut into seated legs
+                if key == 'table' and min(p.z for p in cs) > 1.0 and max(p.z for p in cs) < 1.465: continue
                 keep.update(c)
         nb = bm.copy(); nb.verts.ensure_lookup_table()
         bmesh.ops.delete(nb, geom=[nb.verts[i] for i in range(len(nb.verts)) if i not in keep], context='VERTS')

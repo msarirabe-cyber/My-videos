@@ -179,6 +179,8 @@ def build_dorm(variant='night', door_open=0.0, with_partner_chair=True):
         box_mm(f'casL_{side}', (d0 - 0.08, yy - 0.015, 0), (d0, yy + 0.015, R['door_h']), m_trim)
         box_mm(f'casR_{side}', (d1, yy - 0.015, 0), (d1 + 0.08, yy + 0.015, R['door_h']), m_trim)
         box_mm(f'casT_{side}', (d0 - 0.08, yy - 0.015, R['door_h']), (d1 + 0.08, yy + 0.015, R['door_h'] + 0.08), m_trim)
+    # threshold under the doorway (fills the wall gap so the floor is continuous)
+    box_mm('threshold', (d0, -0.125, -0.12), (d1, 0.0, 0.0), m_trim)
     # door: hinge at (d0, -0.03), opens inward (+y) by rotating +z
     hinge = empty('door_hinge', (d0 + 0.01, -0.06, 0.0))
     W = d1 - d0 - 0.02
@@ -257,24 +259,13 @@ def build_dorm(variant='night', door_open=0.0, with_partner_chair=True):
     bpy.context.view_layer.update(); mn, mx = bbox_world(tbl)
     tbl.location += Vector((TABLE['cx'] - (mn.x + mx.x) / 2, TABLE['cy'] - (mn.y + mx.y) / 2, -mn.z))
     out['table'] = tbl
-    # chairs: Chaim's (south side, facing +y) and the partner's (north side, facing -y)
-    mn, mx = bbox_world(chair); sz = mx - mn
-    chair.scale = (0.46 / sz.x, 0.5 / sz.y, 0.92 / sz.z)
-    bpy.context.view_layer.update()
-    chairs = [chair]
+    # chairs (built here: plain wooden chairs, no arms). Chaim's faces +y, the partner's faces -y
+    chairs = [simple_chair('chair_chaim', (TABLE['cx'], TABLE['cy'] - 0.62), facing=1)]
     if with_partner_chair:
-        c2 = chair.copy(); c2.data = chair.data; link(c2); chairs.append(c2)
-    # source chair: backrest side? determine by geometry (top part offset)
-    me = chair.data
-    hi = [vv.co for vv in me.vertices if vv.co.z > 0.8 * max(p.co.z for p in me.vertices)]
-    back_y = sum(p.y for p in hi) / len(hi)  # backrest is on this local y side
-    for k, c in enumerate(chairs):
-        want_back = -1 if k == 0 else 1  # chaim sits facing +y -> backrest at -y
-        c.rotation_euler.z = 0 if (back_y < 0) == (want_back < 0) else math.pi
-        bpy.context.view_layer.update(); mn, mx = bbox_world(c)
-        cy = TABLE['cy'] - 0.62 if k == 0 else TABLE['cy'] + 0.62
-        c.location += Vector((TABLE['cx'] - (mn.x + mx.x) / 2, cy - (mn.y + mx.y) / 2, -mn.z))
+        chairs.append(simple_chair('chair_partner', (TABLE['cx'], TABLE['cy'] + 0.62), facing=-1))
     out['chairs'] = chairs
+    for o in (chair,):
+        bpy.data.objects.remove(o)
     mn, mx = bbox_world(ns); sz = mx - mn
     ns.scale = (0.45 / sz.x, 0.42 / sz.y, 0.55 / sz.z)
     bpy.context.view_layer.update(); mn, mx = bbox_world(ns)
@@ -314,7 +305,7 @@ def build_dorm(variant='night', door_open=0.0, with_partner_chair=True):
     box_mm('hall_wallW', (H['x0'] - 0.12, H['y0'], -3.0), (H['x0'], H['y1'], R['h']), m_hallwall)
     box_mm('stairwell_wallN', (H['x0'], S['y1'] - 0.1, -3.0), (S['xtop'], S['y1'], -0.12), m_hallwall)
     box_mm('lower_floor', (H['x0'], H['y0'], -2.84), (S['xtop'], S['y1'], -2.72), m_hallfloor)
-    for i in range(1, S['n']):
+    for i in range(1, S['n'] + 1):
         xa, xb = stair_x(i)
         z = stair_top_z(i)
         box_mm(f'step{i}', (xa, S['y0'], z - 0.17 if i > 1 else -2.72), (xb, S['y1'], z), m_stair)
@@ -333,6 +324,31 @@ def build_dorm(variant='night', door_open=0.0, with_partner_chair=True):
         sphere(f'hall_knob{k}', 0.03, (x + 0.82, -0.17, 0.98), m_metal, seg=12)
     # number plate on Chaim's door frame
     return out
+
+SEAT_H = 0.46
+def simple_chair(name, xy, facing=1):
+    """Wooden chair: seat top at SEAT_H, backrest on the side opposite to `facing` (+1 = sitter faces +y)."""
+    m = wood_mat('chair_wood', (0.22, 0.12, 0.06), 6, 0.45)
+    x, y = xy; w, d = 0.42, 0.42
+    root = empty(name, (x, y, 0))
+    parts = [box_mm(name + '_seat', (-w / 2, -d / 2, SEAT_H - 0.03), (w / 2, d / 2, SEAT_H), m, bevel=0.006)]
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            top = SEAT_H - 0.03 if sy == facing else 0.92
+            parts.append(box_mm(f'{name}_leg{sx}{sy}', (sx * w / 2 - (0.035 if sx > 0 else 0), sy * d / 2 - (0.035 if sy > 0 else 0), 0),
+                                (sx * w / 2 + (0 if sx > 0 else 0.035), sy * d / 2 + (0 if sy > 0 else 0.035), top), m))
+    by = -facing * d / 2
+    parts.append(box_mm(name + '_back', (-w / 2 + 0.035, by - 0.012 + (0.017 if facing > 0 else -0.017), 0.62), (w / 2 - 0.035, by + 0.012 + (0.017 if facing > 0 else -0.017), 0.88), m, bevel=0.004))
+    for p in parts:
+        p.location += Vector((x, y, 0))
+    # join into one object so it is checked/handled as one prop
+    bpy.ops.object.select_all(action='DESELECT')
+    for p in parts: p.select_set(True)
+    bpy.context.view_layer.objects.active = parts[0]
+    bpy.ops.object.join()
+    o = parts[0]; o.name = name
+    bpy.data.objects.remove(root)
+    return o
 
 def _top_z_at(o, xy):
     """Highest surface z of object o above point xy (ray cast from above)."""
@@ -521,10 +537,37 @@ def _import_building():
     r.scale = (BLD_SCALE,) * 3
     bpy.context.view_layer.update()
     # drop the model's own ground plate (we build our own street) – keeps nothing floating
+    # the model stores every face twice (back to back, opposite normals): Cycles then self-shadows them
+    # black. Keep only the copy facing away from the building centre.
+    for o in objs:
+        if o.type != 'MESH': continue
+        me = o.data
+        bm = bmesh.new(); bm.from_mesh(me)
+        ctr = sum((vv.co for vv in bm.verts), Vector()) / max(1, len(bm.verts))
+        seen = {}
+        kill = []
+        for f in bm.faces:
+            key = tuple(sorted(tuple(round(c, 4) for c in vv.co) for vv in f.verts))
+            if key in seen:
+                g = seen[key]
+                out_f = (f.calc_center_median() - ctr).dot(f.normal)
+                out_g = (g.calc_center_median() - ctr).dot(g.normal)
+                kill.append(f if out_f < out_g else g)
+                if out_f >= out_g: seen[key] = f
+            else:
+                seen[key] = f
+        bmesh.ops.delete(bm, geom=list(set(kill)), context='FACES_ONLY')
+        bm.to_mesh(me); bm.free()
+        if me.has_custom_normals:
+            with bpy.context.temp_override(object=o, active_object=o, selected_objects=[o], selected_editable_objects=[o]):
+                bpy.ops.mesh.customdata_custom_splitnormals_clear()
+    keep = []
     for o in objs:
         if o.type == 'MESH' and o.data.materials and o.data.materials[0].name.startswith('Ground'):
             bpy.data.objects.remove(o)
-    return [o for o in objs if o.name in bpy.data.objects]
+        else:
+            keep.append(o)
+    return keep
 
 def remove_glass_at(objs, center, radius=0.6):
     """Delete glass faces of the building near a world point (to open his window)."""

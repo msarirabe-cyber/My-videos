@@ -26,10 +26,10 @@ def arms_hang(a, yaw, swingL=0.0, swingR=0.0, curl=0.35, elbow=0.3, spread=0.12)
 def stand(a, pos, yaw, stance=0.11, pitch=0.0, hip_drop=0.02, foot_fwd=(0.0, 0.0)):
     a.reset()
     F, Lt = fwd(yaw), left(yaw)
-    a.place(Vector(pos) + Vector((0, 0, a.hip_h - hip_drop)), yaw, pitch)
+    a.place(Vector(pos) + Vector((0, 0, a.hip_h - hip_drop + 0.012)), yaw, pitch)
     for s, sg, ff in (('L', 1, foot_fwd[0]), ('R', -1, foot_fwd[1])):
         ank = Vector(pos) + Lt * sg * stance + F * ff
-        ank.z = Vector(pos).z + a.ankle_h[s]
+        ank.z = Vector(pos).z + a.ankle_h[s] + 0.012
         a.leg(s, ank, F)
 
 def gait(a, plants, f0, f1, swing=7, lift=0.09, yaw_fn=None, pitch=0.12, bob=0.025, arm_amp=0.45,
@@ -49,9 +49,11 @@ def gait(a, plants, f0, f1, swing=7, lift=0.09, yaw_fn=None, pitch=0.12, bob=0.0
             lo = fl - swing
             if f <= lo: return prev[1].copy(), 0.0
             u = (f - lo) / swing
-            q = prev[1].lerp(nxt[1], smooth(u))
             dz = nxt[1].z - prev[1].z
-            q.z = prev[1].z + dz * smooth(min(1.0, u * 1.7)) + lift * math.sin(math.pi * u) + (0.05 if dz > 0.05 else 0) * math.sin(math.pi * u)
+            # going up a step: lift first, then move forward (toes clear the step nose)
+            uh = smooth((u - 0.25) / 0.75) if dz > 0.05 else smooth(u)
+            q = prev[1].lerp(nxt[1], uh)
+            q.z = prev[1].z + dz * smooth(min(1.0, u * 2.2)) + lift * math.sin(math.pi * u) + (0.06 if dz > 0.05 else 0) * math.sin(math.pi * min(1.0, u * 1.2))
             return q, u
         return prev[1].copy(), 0.0
     steps = []
@@ -76,7 +78,7 @@ def gait(a, plants, f0, f1, swing=7, lift=0.09, yaw_fn=None, pitch=0.12, bob=0.0
         a.reset()
         a.place(hips, yaw, pitch)
         for s, fp in (('L', fl_), ('R', fr_)):
-            ank = fp.copy(); ank.z += a.ankle_h[s]
+            ank = fp.copy(); ank.z += a.ankle_h[s] + 0.012   # sole thickness: rests on, not in, the floor
             a.leg(s, ank, F)
         rel = (fl_ - fr_).dot(F)
         sw = max(-1, min(1, rel / 0.5)) * arm_amp
@@ -92,49 +94,116 @@ def gait(a, plants, f0, f1, swing=7, lift=0.09, yaw_fn=None, pitch=0.12, bob=0.0
                 if f0 <= fl <= f1: sound.append(fl)
 
 # ---------------------------------------------------------------- shul (S1)
-def tallit(a, name):
-    """White tallit with black stripes draped over shoulders and back, parented to the chest bone."""
-    sh_l, sh_r = a.P('Larm'), a.P('Rarm')
-    neck = a.P('neck')
-    c = (sh_l + sh_r) / 2
-    half = (sh_l - sh_r).length / 2
-    bm = bmesh.new(); uvl = bm.loops.layers.uv.new()
-    nseg, nring = 28, 9
-    a0, a1 = math.radians(-128), math.radians(128)   # around the back; front left open
-    top = neck.z + 0.02; bot = a.P('hips').z - 0.28
-    rows = []
-    for j in range(nring + 1):
-        t = j / nring
-        z = top + (bot - top) * t
-        # shoulder bump: narrow at the top, widening to the body below
-        rx = (half * 0.55 + 0.03) + (half + 0.11 - (half * 0.55 + 0.03)) * min(1, t * 3.2) + 0.03 * t
-        ry = 0.10 + 0.07 * min(1, t * 3.2) + 0.03 * t
-        zz = z - 0.05 * (1 - min(1, t * 3.2))
-        row = []
+def tallit(a, name, neutral_frame, sway_frames=()):
+    """White tallit with black stripes, FITTED to this man's body at the neutral pose:
+    an upper part (neck to waist, moves with the chest) and a lower part (waist to thighs, moves with
+    the hips). Each ring's radius per direction = body extent there + margin, so it never cuts into him."""
+    bpy.context.scene.frame_set(neutral_frame); bpy.context.view_layer.update()
+    a.sync(neutral_frame)
+    dg = bpy.context.evaluated_depsgraph_get()
+    ri = a.root.matrix_world.inverted()
+    pts = []
+    for o in a.meshes:
+        oe = o.evaluated_get(dg); me = oe.to_mesh()
+        pts += [ri @ (o.matrix_world @ vv.co) for vv in me.vertices]
+        oe.to_mesh_clear()
+    neck = a.P('neck'); hips = a.P('hips'); chest = a.P('chest')
+    cx, cy = 0.0, chest.y
+    nseg = 32
+    def ring_r(z, dz, margin, a0, a1):
+        rr = []
         for i in range(nseg + 1):
             ang = a0 + (a1 - a0) * i / nseg
-            x = c.x + rx * math.sin(ang)
-            y = c.y + 0.02 + ry * math.cos(ang)   # +y is the back (character faces -y)
-            row.append(bm.verts.new((x, y, zz)))
-        rows.append(row)
-    for j in range(nring):
-        for i in range(nseg):
-            f = bm.faces.new((rows[j][i], rows[j][i + 1], rows[j + 1][i + 1], rows[j + 1][i]))
-            for lp, (u, vv) in zip(f.loops, ((i / nseg, j / nring), ((i + 1) / nseg, j / nring), ((i + 1) / nseg, (j + 1) / nring), (i / nseg, (j + 1) / nring))):
-                lp[uvl].uv = (u, vv)
-    corners = [rows[nring][0].co.copy(), rows[nring][nseg].co.copy()]
-    o = mesh_obj(name + '_tallit', bm, tallit_mat(), smooth=True)
-    o.modifiers.new('sol', 'SOLIDIFY').thickness = 0.006
-    o.matrix_world = a.root.matrix_world @ o.matrix_world
-    # tzitzit at the four lower corners
-    m_w = mat('tzitzit', (0.95, 0.95, 0.92), 0.8)
-    for i, cc in enumerate(corners):
-        p = a.root.matrix_world @ cc
-        for k in range(3):
-            t = cyl(f'{name}_tz{i}{k}', 0.0025, 0.22, p + Vector((0.006 * k, 0, -0.22)), m_w, seg=5)
-            parent_keep(t, o)
-    bone_parent(o, a.arm, a.B('chest'))
-    return o
+            best = 0.0
+            for p in pts:
+                if abs(p.z - z) > dz or p.z > neck.z + 0.03: continue
+                dx, dy = p.x - cx, p.y - cy
+                pa = math.atan2(dx, dy)            # 0 = back (+y)
+                if abs(((pa - ang + math.pi) % (2 * math.pi)) - math.pi) < math.radians(8):
+                    best = max(best, math.hypot(dx, dy))
+            rr.append(best)
+        # fill empty sectors, smooth a little (radius never below the measured extent)
+        for i in range(len(rr)):
+            if rr[i] == 0.0: rr[i] = max(rr) * 0.7
+        sm = [max(rr[max(0, i - 1):i + 2]) for i in range(len(rr))]
+        return [x + margin for x in sm]
+    m_t = tallit_mat()
+    parts = []
+    z_w = hips.z + 0.06
+    for part, (ztop, zbot, margin, bone, a0, a1) in (('upper', (neck.z - 0.01, hips.z - 0.02, 0.024, 'chest', math.radians(-128), math.radians(128))),):
+        nring = 7
+        bm = bmesh.new(); uvl = bm.loops.layers.uv.new()
+        rows = []; prev = None
+        for j in range(nring + 1):
+            t = j / nring
+            z = ztop + (zbot - ztop) * t
+            rr = ring_r(z, 0.04, margin, a0, a1)
+            if prev is not None:                    # cloth hangs: never narrower than the ring above (upper part)
+                if part == 'upper': rr = [max(x, y_ * 0.97) for x, y_ in zip(rr, prev)]
+            prev = rr
+            row = []
+            for i in range(nseg + 1):
+                ang = a0 + (a1 - a0) * i / nseg
+                row.append(bm.verts.new((cx + rr[i] * math.sin(ang), cy + rr[i] * math.cos(ang), z)))
+            rows.append(row)
+        vbase = 0.0 if part == 'upper' else 0.45
+        for j in range(nring):
+            for i in range(nseg):
+                f = bm.faces.new((rows[j][i], rows[j][i + 1], rows[j + 1][i + 1], rows[j + 1][i]))
+                for lp, (u, vv) in zip(f.loops, ((i / nseg, j / nring), ((i + 1) / nseg, j / nring), ((i + 1) / nseg, (j + 1) / nring), (i / nseg, (j + 1) / nring))):
+                    lp[uvl].uv = (u, vv)
+        corners = [rows[nring][0].co.copy(), rows[nring][nseg].co.copy()]
+        for f_ in bm.faces:   # normals outward (away from the body) so the cloth thickness goes outward
+            c_ = f_.calc_center_median()
+            if f_.normal.dot(Vector((c_.x - cx, c_.y - cy, 0))) < 0: f_.normal_flip()
+        o = mesh_obj(f'{name}_tallit_{part}', bm, m_t, smooth=True)
+        sol = o.modifiers.new('sol', 'SOLIDIFY'); sol.thickness = 0.005; sol.offset = 1.0
+        o.matrix_world = a.root.matrix_world @ o.matrix_world
+        if part == 'upper':
+            m_w = mat('tzitzit', (0.95, 0.95, 0.92), 0.8)
+            for ci, cc in enumerate(corners):
+                rad = Vector((cc.x - cx, cc.y - cy, 0)).normalized()
+                p = a.root.matrix_world @ (cc + rad * 0.035)
+                for kk in range(3):
+                    tz = cyl(f'{name}_tallit_tz{ci}{kk}', 0.0025, 0.13, p + Vector((0.006 * kk, 0, -0.13)), m_w, seg=5)
+                    parent_keep(tz, o)
+        bone_parent(o, a.arm, a.B(bone))
+        parts.append(o)
+    refit_tallit(a, parts, cx, cy, sway_frames)
+    return parts
+
+def refit_tallit(a, parts, cx, cy, frames, margin=0.014):
+    """Push every tallit vertex outward (from the body axis, in the part's own space) until it clears
+    the body by `margin` in every sampled pose (the parts follow chest / hips bones)."""
+    import numpy as np
+    need = {o.name: np.zeros(len(o.data.vertices)) for o in parts}
+    for f in frames:
+        bpy.context.scene.frame_set(f); bpy.context.view_layer.update()
+        dg = bpy.context.evaluated_depsgraph_get()
+        W = []
+        for o in a.meshes:
+            oe = o.evaluated_get(dg); me = oe.to_mesh()
+            mw = np.array(o.matrix_world)
+            co = np.array([vv.co[:] for vv in me.vertices]); oe.to_mesh_clear()
+            W.append(co @ mw[:3, :3].T + mw[:3, 3])
+        W = np.concatenate(W)
+        for o in parts:
+            mi = np.array(o.matrix_world.inverted())
+            P = W @ mi[:3, :3].T + mi[:3, 3]              # body points in the part's local space
+            pr = np.hypot(P[:, 0] - cx, P[:, 1] - cy); pa = np.arctan2(P[:, 0] - cx, P[:, 1] - cy)
+            V = np.array([vv.co[:] for vv in o.data.vertices])
+            va = np.arctan2(V[:, 0] - cx, V[:, 1] - cy)
+            for i in range(len(V)):
+                m = (np.abs(P[:, 2] - V[i, 2]) < 0.03) & (np.abs((pa - va[i] + np.pi) % (2 * np.pi) - np.pi) < np.radians(7))
+                if m.any(): need[o.name][i] = max(need[o.name][i], pr[m].max() + margin)
+    for o in parts:
+        for i, vv in enumerate(o.data.vertices):
+            dx, dy = vv.co.x - cx, vv.co.y - cy
+            r = math.hypot(dx, dy)
+            if r < need[o.name][i] and r > 1e-6:
+                k = need[o.name][i] / r
+                vv.co.x = cx + dx * k; vv.co.y = cy + dy * k
+        o.data.update()
 
 _tm = None
 def tallit_mat():
@@ -185,11 +254,15 @@ def shul_man(idx, kind, pos, yaw, phase, f0, f1, rnd):
         stand(a, (0, 0, 0), 0.0, stance=0.1)
         chest = a.P('chest')
         book = Vector((0, chest.y - 0.36, chest.z - 0.12))
+        Bm = Matrix.Translation(book + Vector((0, 0, 0.012))) @ Matrix.Rotation(-0.6, 4, 'X')
+        B3 = Bm.to_3x3()
         for s, sg in (('L', 1), ('R', -1)):
-            wrist = book + Vector((sg * 0.13, 0.05, -0.03))
+            # palm under each half of the open book (tilted toward him), fingers toward the spine, thumb on the page edge
+            w3d = a.kind == 'w3d'   # Dave's hands are thicker: hold slightly lower, thumb looser
+            wrist = Bm @ Vector((sg * (0.152 if w3d else 0.142), 0.0, -0.034 if w3d else -0.03))
             a.arm_ik(s, wrist, Vector((sg * 0.6, 0.3, -1)))
-            a.hand(s, Vector((-sg * 0.7, -0.6, 0.1)), Vector((0, 0.2, 1)))
-            a.curl(s, 0.45, thumb=0.2)
+            a.hand(s, B3 @ Vector((-sg, 0, 0)), B3 @ Vector((0, 0, 1)))
+            a.curl(s, 0.0, thumb=0.55 if w3d else 0.35)
         return book
     book = neutral()
     a.commit(f0 - 5)
@@ -208,10 +281,11 @@ def shul_man(idx, kind, pos, yaw, phase, f0, f1, rnd):
     bpy.context.view_layer.update()
     # book between the hands (neutral pose), parented to the chest bone so it follows the sway
     sb = siddur(f'w{idx}_siddur')
-    sb.matrix_world = a.root.matrix_world @ Matrix.Translation(book) @ Matrix.Rotation(-0.6, 4, 'X')
+    sb.matrix_world = a.root.matrix_world @ Matrix.Translation(book + Vector((0, 0, 0.012))) @ Matrix.Rotation(-0.6, 4, 'X')
     bone_parent(sb, a.arm, a.B('chest'))
-    tallit(a, f'w{idx}')
-    kippah(a, col=(0.02, 0.02, 0.025) if rnd.random() < 0.7 else (0.9, 0.9, 0.9))
+    tallit(a, f'w{idx}', f0 - 5, sway_frames=[f0 - 5] + list(range(f0, f1 + 1, 4)))
+    bpy.context.scene.frame_set(f0 - 5)
+    kippah(a, col=(0.02, 0.02, 0.025) if rnd.random() < 0.7 else (0.9, 0.9, 0.9), frames=list(range(f0, f1 + 1, 2)))
     return a
 
 def build_s1():
@@ -226,8 +300,9 @@ def build_s1():
             for k, x in enumerate(sets.SHUL_SEATS_R):
                 if side == 1 and (r, k) == sets.EMPTY_SEAT: continue
                 if k == 3 and rnd.random() < 0.5: continue
+                if os.environ.get('SHUL_MAX') and idx >= int(os.environ['SHUL_MAX']): continue   # quick tests only
                 kind = 'dave' if (idx % 2 == 0) else 'man'
-                pos = Vector((side * x + rnd.uniform(-0.05, 0.05), y + 0.5, 0.0))
+                pos = Vector((side * x + rnd.uniform(-0.04, 0.04), y + 0.24, 0.0))
                 yaw = math.pi + rnd.uniform(-0.12, 0.12)   # facing +y (the aron)
                 actors.append(shul_man(idx, kind, pos, yaw, rnd.uniform(0, 6.28), f0, f1, rnd))
                 idx += 1
@@ -236,23 +311,23 @@ def build_s1():
     sb = siddur('empty_siddur'); sb.location = (ex, ey - 0.22, 0.47)  # left on the empty bench
     cam = camera('Cam', 20)
     # rush down the aisle, then swing right onto the gap in row 4 (his place, empty)
-    gap = Vector((ex, ey + 0.5, 0.0))
-    P0 = Vector((0.0, -2.8, 1.72)); P1 = Vector((-0.05, 1.6, 1.68)); P2 = Vector((0.12, ey + 0.2, 1.62)); P3 = Vector((0.3, ey + 0.5, 1.58))
-    T_far = Vector((0.3, 14.0, 1.7)); T_end = Vector((ex + 1.3, ey + 0.52, 0.8))
+    gap = Vector((ex, ey + 0.24, 0.0))
+    P0 = Vector((0.35, -2.8, 1.72)); P1 = Vector((0.42, 1.6, 1.66)); P2 = Vector((0.3, ey - 0.1, 1.6)); P3 = Vector((0.3, ey + 0.24, 1.58))
+    T_far = Vector((1.6, 12.0, 1.35)); T_end = Vector((ex + 1.3, ey + 0.26, 0.8))
     def eye(u, f):
         if u < 0.74: p = catmull([P0, P1, P2], ease_out(u / 0.74) * 0.999)
         else: p = P2.lerp(P3, smooth((u - 0.74) / 0.26))
         return p + handheld(f, 0.01, 1)
     def tgt(u, f):
         return T_far.lerp(T_end, smooth((u - 0.5) / 0.42))
-    animate_camera(cam, f0, f1, eye, tgt, lens_fn=lambda u, f: 20 + 6 * smooth((u - 0.5) / 0.5))
+    animate_camera(cam, f0, f1, eye, tgt, lens_fn=lambda u, f: 16 + 8 * smooth((u - 0.5) / 0.5))
     return cam
 
 # ---------------------------------------------------------------- dorm helpers
 def stair_plant(i, side):
     xa, xb = sets.stair_x(i)
     y = (sets.STAIR['y0'] + sets.STAIR['y1']) / 2 + (0.1 if side == 'L' else -0.1)
-    return Vector(((xa + xb) / 2 - 0.02, y, sets.stair_top_z(i)))
+    return Vector(((xa + xb) / 2 - 0.09, y, sets.stair_top_z(i)))
 
 def counselor_s2(cn, f0, f1, room):
     """Counselor hurries up the last steps, along the hallway and opens the door (right hand on knob)."""
@@ -298,8 +373,9 @@ def counselor_s2(cn, f0, f1, room):
     EVENTS.setdefault('creak', []).append(f1 - 10)
 
 BODY_Y = 2.55
-CANDLE_POS = (1.36, 2.2, 0.0)
-STAIN_POS = (1.12, 2.82, 0.0015)
+LIE = dict(hx=1.80, ax=2.36, az=0.092, kx=1.95, kz=0.63)
+CANDLE_POS = (1.3, 2.04, 0.0)
+STAIN_POS = (1.0, 2.6, 0.0015)
 
 def boy_lying(a, head_pos, bed_top):
     """Feet on the bed, body sloping down, head on the floor, face turned away (+y side)."""
@@ -309,22 +385,25 @@ def boy_lying(a, head_pos, bed_top):
     L = U.cross(Fc)
     q = Matrix((L, -Fc, U)).transposed().to_quaternion()
     a.rot('hips', q)
-    hips = Vector((1.92, BODY_Y, 0.16))
+    hips = Vector((LIE['hx'], BODY_Y, 0.16))
     a.move('hips', hips - a.P('hips'))
     a.bend('spine', -0.05, Vector((0, 1, 0)))
     for s, dy in (('L', 0.1), ('R', -0.1)):
-        ank = Vector((2.5, BODY_Y + dy * 1.4, bed_top + 0.065))
-        a.ik2(s + 'thigh', s + 'shin', s + 'foot', ank, Vector((0.3, dy, 1)))
+        ank = Vector((LIE['ax'], BODY_Y + dy * 1.4, bed_top + LIE['az']))
+        # thigh rises steeply to a knee just outside the bed edge, calf lies over the mattress to the heel
+        knee = Vector((LIE['kx'], BODY_Y + dy * 1.25, LIE['kz']))
+        a.aim(s + 'thigh', s + 'shin', knee - a.P(s + 'thigh'))
+        a.aim(s + 'shin', s + 'foot', ank - a.P(s + 'shin'))
         a.aim(s + 'foot', s + 'toe', Vector((0.25, dy * 2, 1)))
     for s, dy in (('L', 1), ('R', -1)):
         sh = a.P(s + 'arm')
-        wrist = Vector((sh.x + 0.42, sh.y + dy * 0.2, 0.05))
+        wrist = Vector((sh.x + 0.38, sh.y + dy * (0.05 if dy > 0 else 0.2), 0.05))
         a.arm_ik(s, wrist, Vector((0, dy, -0.4)))
         a.hand(s, Vector((1, dy * 0.3, 0)), Vector((0, 0, -1)))
         a.curl(s, 0.45, thumb=0.3)
     a.look(Vector((-0.15, 1.0, 0.12)), w_neck=0.5)
 
-def drape(name, region, targets, m, res=0.035, lift=0.018, hang=None, floor=0.0, smooth_it=2):
+def drape(name, region, targets, m, res=0.035, lift=0.018, hang=None, floor=0.0, smooth_it=2, avoid=None):
     """A cloth-like sheet: grid over region (x0,y0,x1,y1) projected down onto target objects."""
     bpy.context.view_layer.update()
     dg = bpy.context.evaluated_depsgraph_get()
@@ -358,7 +437,21 @@ def drape(name, region, targets, m, res=0.035, lift=0.018, hang=None, floor=0.0,
         for i in range(nx):
             bm.faces.new((vs[j][i], vs[j][i + 1], vs[j + 1][i + 1], vs[j + 1][i]))
     o = mesh_obj(name, bm, m, smooth=True)
-    o.modifiers.new('sol', 'SOLIDIFY').thickness = 0.004
+    sol = o.modifiers.new('sol', 'SOLIDIFY'); sol.thickness = 0.004; sol.offset = 1.0   # thickness goes upward
+    # correction: lift any part of the cloth that still intersects what it lies on, until nothing crosses
+    from mathutils.bvhtree import BVHTree
+    for it in range(40):
+        bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
+        cb = BVHTree.FromPolygons([o.matrix_world @ vv.co for vv in o.data.vertices], [tuple(p.vertices) for p in o.data.polygons])
+        lift_idx = set()
+        for t in (avoid if avoid is not None else targets):
+            te = t.evaluated_get(dg); tm = te.to_mesh()
+            tb = BVHTree.FromPolygons([t.matrix_world @ vv.co for vv in tm.vertices], [tuple(p.vertices) for p in tm.polygons]); te.to_mesh_clear()
+            for a_, b_ in cb.overlap(tb):
+                lift_idx.update(o.data.polygons[a_].vertices)
+        if not lift_idx: break
+        for i in lift_idx: o.data.vertices[i].co.z += 0.004
+        o.data.update()
     return o
 
 def bedding(room, with_blanket=True):
@@ -408,6 +501,14 @@ def room_body(room, hidden=False):
     return a
 
 def dorm_lights(kind):
+    if kind == 'day_bright':  # s2-s4: bright morning room (matches the doorway in s2)
+        world_color((0.02, 0.02, 0.025), 1)
+        wg = light('window_glow', 'AREA', (1.3, 3.25, 1.6), 450, (0.95, 0.95, 1.0), size=1.2)
+        wg.rotation_euler = (math.radians(-90), 0, 0)
+        light('room_fill', 'AREA', (1.5, 1.7, 2.62), 380, (1.0, 0.95, 0.88), size=2.0)
+        hl = light('hall_spill', 'SPOT', (0.8, -1.3, 2.3), 200, (1.0, 0.9, 0.75), spot=math.radians(70), blend=0.6, size=0.3)
+        aim_obj(hl, (1.6, 2.2, 0.0))
+        return
     if kind == 'day_dim':     # s3/s4: morning, curtains drawn, hallway spill
         world_color((0.02, 0.02, 0.025), 1)
         hl = light('hall_spill', 'SPOT', (0.8, -1.3, 2.3), 260, (1.0, 0.9, 0.75), spot=math.radians(70), blend=0.6, size=0.3)
@@ -466,7 +567,7 @@ def build_s2():
 def build_s3():
     f0, f1 = SHOTS['s3']
     room = sets.build_dorm('day', door_open=math.radians(82))
-    dorm_lights('day_dim')
+    dorm_lights('day_bright')
     bedding(room)
     body = room_body(room)
     stain('stain', STAIN_POS, r=0.15)
@@ -506,7 +607,7 @@ def build_s3():
 def build_s4():
     f0, f1 = SHOTS['s4']
     room = sets.build_dorm('day', door_open=math.radians(82))
-    dorm_lights('day_dim')
+    dorm_lights('day_bright')
     bedding(room)
     body = room_body(room)
     stain('stain', STAIN_POS, r=0.15)
@@ -520,15 +621,15 @@ def build_s4():
     return cam
 
 # ---------------------------------------------------------------- S5a (flashback)
-def sit(a, chair_xy, seat_z, yaw, lean=0.25, feet_fwd=0.45):
+def sit(a, chair_xy, seat_z, yaw, lean=0.25, feet_fwd=0.45, feet_x=0.0, lift=0.0):
     a.reset()
     F, Lt = fwd(yaw), left(yaw)
-    hips = Vector((chair_xy[0], chair_xy[1], seat_z)) + F * 0.02
-    hips.z = seat_z + (a.hip_h - a.P('Lthigh').z) + 0.07
+    hips = Vector((chair_xy[0], chair_xy[1], seat_z)) + F * 0.0
+    hips.z = seat_z + (a.hip_h - a.P('Lthigh').z) + 0.145 + lift
     a.place(hips, yaw, lean)
     for s, sg in (('L', 1), ('R', -1)):
-        ank = hips + F * feet_fwd + Lt * sg * 0.12
-        ank.z = a.ankle_h[s]
+        ank = hips + F * feet_fwd + Lt * (sg * 0.12 + feet_x)
+        ank.z = a.ankle_h[s] + 0.012
         a.leg(s, ank, F, knee_dir=F + Vector((0, 0, 0.6)))
 
 def build_s5a():
@@ -541,13 +642,13 @@ def build_s5a():
     cx, cy = sets.TABLE['cx'], sets.TABLE['cy']
     st_base = box_mm('shtender_base', (cx - 0.2, cy - 0.16, tt), (cx + 0.2, cy + 0.06, tt + 0.02), m_w)
     slope = math.radians(28)
-    board = box('shtender_board', (0.44, 0.3, 0.015), (cx, cy - 0.04, tt + 0.02 + 0.15 * math.sin(slope) + 0.01), m_w, rot=(slope, 0, 0))
+    board = box('shtender_board', (0.44, 0.3, 0.015), (cx, cy - 0.04, tt + 0.02 + 0.15 * math.sin(slope) + 0.01), m_w, rot=(-slope, 0, 0))
     back = box_mm('shtender_back', (cx - 0.2, cy + 0.04, tt + 0.02), (cx + 0.2, cy + 0.06, tt + 0.16), m_w)
-    lip = box_mm('shtender_lip', (cx - 0.22, cy - 0.19, tt + 0.02), (cx + 0.22, cy - 0.16, tt + 0.05), m_w)
+    lip = box_mm('shtender_lip', (cx - 0.22, cy - 0.19, tt), (cx + 0.22, cy - 0.16, tt + 0.05), m_w)
     bpy.context.view_layer.update()
     # gemara lies on the slanted board, facing Chaim (south side)
     g = sets.gemara('gemara', (0, 0, 0), scale=0.75)
-    g.matrix_world = Matrix.Translation(board.matrix_world @ Vector((0, 0, 0.0075))) @ Matrix.Rotation(slope, 4, 'X') @ Matrix.Rotation(math.pi, 4, 'Z')
+    g.matrix_world = Matrix.Translation(board.matrix_world @ Vector((0, 0, 0.0075))) @ Matrix.Rotation(-slope, 4, 'X') @ Matrix.Rotation(math.pi, 4, 'Z')
     bpy.context.view_layer.update()
     gm = g.matrix_world
     # people
@@ -557,33 +658,35 @@ def build_s5a():
     for c in room['chairs']:
         mn, mx = bbox_world(c)
         seats.append(((mn.x + mx.x) / 2, (mn.y + mx.y) / 2, sets._top_z_at(c, Vector(((mn.x + mx.x) / 2, (mn.y + mx.y) / 2)))))
+    def hand_flat(a_, s_, p, fdir, curl=0.12):
+        """Hand resting palm-down on the tabletop at p; elbow swung outward (stays above the table)."""
+        fdir = Vector(fdir).normalized()
+        sg = 1 if s_ == 'L' else -1
+        Lw = left(math.pi if a_ is ch else 0.0)
+        wrist = p - fdir * 0.05 + Vector((0, 0, 0.037))
+        a_.arm_ik(s_, wrist, Lw * sg + Vector((0, 0, 0.25)))
+        a_.hand(s_, fdir + Vector((0, 0, 0.1)), Vector((0, 0, -1)))   # fingers level, tips just on the wood
+        a_.curl(s_, 0.0, thumb=-0.25)
+    bn = (gm.to_3x3() @ Vector((0, 0, 1))).normalized()
+    tip = gm @ Vector((0.06, 0.1, 0.0)) + bn * 0.06          # fingertip hovers just above the text
+    point_dir = Vector((0, -0.8, -0.6)).normalized()
+    front = sets.TABLE['cy'] - sets.TABLE['d'] / 2              # Chaim's table edge
+    back_e = sets.TABLE['cy'] + sets.TABLE['d'] / 2             # partner's table edge
     for f in range(f0, f1 + 1, 2):
         ph = 2 * math.pi * f / (FPS * 1.1)
-        # Chaim: leaning in, left hand holding the Gemara's side edge, right hand on the page
-        sit(ch, seats[0][:2], seats[0][2], math.pi, lean=0.32 + 0.06 * math.sin(ph))
-        Fw, Lw = fwd(math.pi), left(math.pi)
-        bn = (gm.to_3x3() @ Vector((0, 0, 1))).normalized()
-        # left hand (his left = -x when facing +y) grips the book edge at world -x side
-        e = gm @ Vector((0.232, -0.02, 0.0))   # gemara local +x is world -x (rotated 180)
-        ch.arm_ik('L', e + Vector((-0.05, -0.06, 0.02)), Vector((-0.6, -0.2, -1)))
-        ch.hand('L', Vector((0.55, 0.75, -0.1)), Vector((0.9, 0, 0.3)))
-        ch.curl('L', 1.05, thumb=0.5)
-        e2 = gm @ Vector((-0.12, -0.08, 0.03))
-        ch.arm_ik('R', e2 + bn * 0.05 + Vector((0.03, -0.07, 0.0)), Vector((0.6, -0.3, -1)))
-        ch.hand('R', Vector((-0.25, 1, -0.45)), -bn)
-        ch.curl('R', 0.35, thumb=0.3)
-        ch.look(Vector((0, 1, -0.75)))
+        # Chaim: leaning in toward the Gemara, both hands resting flat on the table either side of the stand
+        sit(ch, seats[0][:2], seats[0][2], math.pi, lean=0.13 + 0.04 * math.sin(ph), feet_fwd=0.36, feet_x=-0.07)
+        hand_flat(ch, 'L', Vector((cx - 0.335, front + 0.14, tt)), (0.2, 1, 0))
+        hand_flat(ch, 'R', Vector((cx + 0.335, front + 0.14, tt)), (-0.2, 1, 0))
+        ch.look(Vector((0, 1, -0.8)))
         ch.commit(f)
-        # partner: facing -y, pointing at the text with his right index finger, left hand on the table
-        sit(pt, seats[1][:2], seats[1][2], 0.0, lean=0.3 + 0.05 * math.sin(ph + 2))
-        F2, L2 = fwd(0.0), left(0.0)
-        tip = gm @ Vector((0.05, 0.05, 0.02))
-        pt.arm_ik('R', tip + Vector((0.02, 0.17, 0.06)), Vector((-0.6, 0.3, -1)))
-        pt.hand('R', (tip - pt.P('Rhand')).normalized(), Vector((0.3, 0, -1)))
-        pt.curl('R', [0.08, 1.45, 1.45, 1.45], thumb=0.9)
-        pt.arm_ik('L', Vector((cx + 0.28, cy + 0.22, tt + 0.045)), Vector((0.6, 0.3, -1)))
-        pt.hand('L', Vector((-0.4, -1, 0)), Vector((0, 0, -1)))
-        pt.curl('L', 0.3, thumb=0.2)
+        # partner (facing -y): pointing at the text from above, left hand flat on the table
+        sit(pt, seats[1][:2], seats[1][2], 0.0, lean=0.13 + 0.04 * math.sin(ph + 2), feet_fwd=0.36, feet_x=-0.07, lift=0.025)
+        wrist = tip - point_dir * 0.175 + Vector((0, 0, 0.0))
+        pt.arm_ik('R', wrist, Vector((-0.7, 0.3, -1)))
+        pt.hand('R', point_dir, Vector((0, -0.2, -1)).cross(point_dir).cross(point_dir) * -1)
+        pt.curl('R', [0.05, 1.5, 1.5, 1.5], thumb=0.9)
+        hand_flat(pt, 'L', Vector((cx + 0.33, back_e - 0.12, tt)), (0.2, -1, 0))
         pt.look(Vector((0, -1, -0.8)))
         pt.commit(f)
     ch.finalize(); pt.finalize()
@@ -605,7 +708,7 @@ def build_s5a():
 # ---------------------------------------------------------------- S5b exterior night
 def build_s5b():
     f0, f1 = SHOTS['s5b']
-    world_hdr(SKY_NIGHT, 0.6, rot_z=1.0)
+    world_hdr(SKY_NIGHT, 0.22, rot_z=1.0)
     objs = sets.build_exterior('night')
     light_windows(objs, lit_frac=0.35, his_lit=True)
     light('moonL', 'SUN', (0, 0, 20), 0.25, (0.6, 0.7, 1.0), rot=(math.radians(55), 0, math.radians(30)))
@@ -625,11 +728,17 @@ def light_windows(objs, lit_frac=0.3, his_lit=True, dawn=False):
         me.materials.clear(); me.materials.append(m_dark); me.materials.append(m_lit)
         mw = o.matrix_world
         bm = bmesh.new(); bm.from_mesh(me)
-        groups = {}
+        # one group per window pane: faces connected through shared vertices
+        groups = {}; seen = set(); gid = 0
         for f in bm.faces:
-            c = mw @ f.calc_center_median()
-            key = (round(c.x, 0), round(c.y, 0), round(c.z / 3.2))
-            groups.setdefault(key, []).append(f)
+            if f.index in seen: continue
+            st = [f]; seen.add(f.index); comp = []
+            while st:
+                x = st.pop(); comp.append(x)
+                for vv in x.verts:
+                    for g in vv.link_faces:
+                        if g.index not in seen: seen.add(g.index); st.append(g)
+            groups[gid] = comp; gid += 1
         for key, fs in groups.items():
             c = mw @ fs[0].calc_center_median()
             lit = rnd.random() < lit_frac
@@ -651,10 +760,10 @@ def build_s6():
         U = Vector((0, 1, 0.06)).normalized(); Fc = Vector((0.15, 0, 1)); Fc = (Fc - U * Fc.dot(U)).normalized()
         q = Matrix((U.cross(Fc), -Fc, U)).transposed().to_quaternion()
         ch.rot('hips', q)
-        hips = Vector((2.5, 2.25, top + 0.12 + 0.004 * math.sin(f * 0.25)))
+        hips = Vector((2.5, 2.25, top + 0.12))
         ch.move('hips', hips - ch.P('hips'))
         for s, dx in (('L', -0.1), ('R', 0.1)):
-            ch.ik2(s + 'thigh', s + 'shin', s + 'foot', Vector((2.5 + dx, 1.55, top + 0.07)), Vector((dx, 0.2, 1)))
+            ch.ik2(s + 'thigh', s + 'shin', s + 'foot', Vector((2.5 + dx, 1.56, top + 0.058)), Vector((dx, 0.2, 1)))
             ch.aim(s + 'foot', s + 'toe', Vector((dx, -0.4, 1)))
         for s, dx in (('L', -1), ('R', 1)):
             sh = ch.P(s + 'arm')
@@ -677,8 +786,21 @@ def build_s6():
         oe.to_mesh_clear()
     ch.root.location.z -= zmin - (top + 0.01)
     bpy.context.view_layer.update()
+    # pillow fitted under the head: its top meets the back of his head (no sinking in, no gap)
+    dg = bpy.context.evaluated_depsgraph_get(); hz = 1e9
+    for o in ch.meshes:
+        oe = o.evaluated_get(dg); me = oe.to_mesh()
+        for vv in me.vertices:
+            w = o.matrix_world @ vv.co
+            if w.y > sets.BED['y1'] - 0.5 and abs(w.x - 2.5) < 0.25: hz = min(hz, w.z)
+        oe.to_mesh_clear()
+    pmn, pmx = bbox_world(pil)
+    want = max(top + 0.04, hz - 0.001)
+    pil.scale.z *= (want - pmn.z) / (pmx.z - pmn.z)
+    pil.location.z += pmn.z - bbox_world(pil)[0].z
+    bpy.context.view_layer.update()
     # blanket draped over him (chest down), hanging over the bed's open side
-    blank = drape('blanket', (sets.BED['x0'] + 0.02, sets.BED['y0'] + 0.08, sets.BED['x1'] - 0.03, 2.62), [ch.meshes[i] for i in range(len(ch.meshes))] + [room['bed']], mat('blanket', (0.2, 0.24, 0.33), 0.95), lift=0.025, floor=top)
+    blank = drape('blanket', (sets.BED['x0'] + 0.02, sets.BED['y0'] + 0.14, sets.BED['x1'] - 0.03, 2.62), [ch.meshes[i] for i in range(len(ch.meshes))] + [room['bed']], mat('blanket', (0.2, 0.24, 0.33), 0.95), lift=0.012, floor=top, res=0.015, avoid=list(ch.meshes))
     clock = room['clock']
     for f in range(f0, f1 + 1):
         t = 11 * 3600 + 59 * 60 + 52 + (f - f0) / FPS
@@ -707,17 +829,19 @@ def build_s6():
     light('hall_glow', 'AREA', (0.8, -1.2, 2.6), 0, (1.0, 0.9, 0.75), size=1.0)
     EVENTS['black'] = 478
     cam = camera('Cam', 40)
-    E = [Vector((2.25, 2.2, 2.0)), Vector((2.5, 2.8, 1.95)), Vector((2.7, 3.12, 1.85)), Vector((2.72, 3.18, 1.8))]
+    E = [Vector((2.05, 1.45, 2.0)), Vector((2.45, 2.45, 1.97)), Vector((2.7, 3.1, 1.86)), Vector((2.72, 3.18, 1.8))]
     clock_p = Vector(sets.CLOCK) + Vector((0, 0.05, 0))
     door_p = Vector((0.75, 0.0, 1.05))
     def tgt(u, f):
         w = smooth((f - (f0 + 26)) / 24.0)
         return clock_p.lerp(door_p, w)
-    animate_camera(cam, f0, f1, lambda u, f: catmull(E, min(1.0, (f - f0) / 70.0)) + Vector((0, 0.002 * (f - f0), 0)) + handheld(f, 0.006, 7), tgt,
+    animate_camera(cam, f0, f1, lambda u, f: catmull(E, min(1.0, (f - f0) / 70.0)) + Vector((0.0015 * (f - f0), 0.0015 * (f - f0), 0)) + handheld(f, 0.006, 7), tgt,
                    lens_fn=lambda u, f: 42 - 18 * smooth((f - (f0 + 20)) / 30.0))
     return cam
 
 # ---------------------------------------------------------------- S7
+FL_CURL, FL_THUMB, FL_PALM = 1.2, 0.75, 0.037
+
 def flashlight(a, s, name):
     """Flashlight gripped in hand s: barrel across the palm, fingers wrapped around it."""
     m_b = mat('flashlight', (0.03, 0.03, 0.035), 0.35, metal=0.6)
@@ -726,20 +850,20 @@ def flashlight(a, s, name):
     h = a.P(s + 'hand'); mid = a.P(s + 'middle1'); idx = a.P(s + 'index1'); pk = a.P(s + 'pinky1')
     palm = a.cur_palm(s)
     fdir = (mid - h).normalized()
-    axis = (idx - pk).normalized()          # barrel points out of the thumb/index side
-    c = h + fdir * 0.075 + palm * 0.028
+    axis = (idx - pk).normalized()          # barrel points out of the thumb/index side (= beam direction)
+    c = h + fdir * 0.075 + palm * (FL_PALM + (0.007 if a.kind == 'man' else 0.0))
     root = empty(name)
     q = Vector((0, 0, 1)).rotation_difference(hw.to_3x3() @ axis)
     root.matrix_world = Matrix.Translation(hw @ c) @ q.to_matrix().to_4x4()
-    body = cyl(name + '_body', 0.017, 0.24, (0, 0, -0.1), m_b, seg=16); body.parent = root
+    body = cyl(name + '_body', 0.017, 0.2, (0, 0, -0.06), m_b, seg=16); body.parent = root
     head = cyl(name + '_head', 0.027, 0.05, (0, 0, 0.14), m_b, seg=16, r2=0.027); head.parent = root
     lens = cyl(name + '_lens', 0.022, 0.002, (0, 0, 0.19), emission_mat('fl_lens', (1, 0.97, 0.9), 40), seg=16); lens.parent = root
     sp = light(name + '_spot', 'SPOT', (0, 0, 0.2), 120, (1.0, 0.97, 0.9), spot=math.radians(28), blend=0.35, size=0.01)
     sp.parent = root; sp.rotation_euler = (math.pi, 0, 0)   # spot looks down its -z: flip to +z
     # visible beam (soft cone)
     bm = bmesh.new()
-    bmesh.ops.create_cone(bm, cap_ends=False, segments=24, radius1=0.02, radius2=0.65, depth=2.6)
-    bmesh.ops.translate(bm, verts=bm.verts, vec=(0, 0, 1.3 + 0.19))
+    bmesh.ops.create_cone(bm, cap_ends=False, segments=24, radius1=0.022, radius2=0.3, depth=1.0)
+    bmesh.ops.translate(bm, verts=bm.verts, vec=(0, 0, 0.5 + 0.19))
     beam = mesh_obj(name + '_beam', bm, beam_mat(), smooth=True); beam.parent = root
     beam.visible_shadow = False
     bone_parent(root, a.arm, a.B(s + 'hand'))
@@ -753,18 +877,20 @@ def beam_mat():
     nt = m.node_tree
     for n in list(nt.nodes): nt.nodes.remove(n)
     out = nt.nodes.new('ShaderNodeOutputMaterial')
-    em = nt.nodes.new('ShaderNodeEmission'); em.inputs[0].default_value = (1, 0.96, 0.88, 1); em.inputs[1].default_value = 0.6
+    em = nt.nodes.new('ShaderNodeEmission'); em.inputs[0].default_value = (1, 0.96, 0.88, 1); em.inputs[1].default_value = 0.35
     tr = nt.nodes.new('ShaderNodeBsdfTransparent')
     lw = nt.nodes.new('ShaderNodeLayerWeight'); lw.inputs[0].default_value = 0.35
     gc = nt.nodes.new('ShaderNodeTexCoord'); sep = nt.nodes.new('ShaderNodeSeparateXYZ')
     nt.links.new(gc.outputs['Generated'], sep.inputs[0])
-    fade = nt.nodes.new('ShaderNodeMath'); fade.operation = 'SUBTRACT'; fade.inputs[0].default_value = 1.0
-    nt.links.new(sep.outputs[2], fade.inputs[1])
+    fade0 = nt.nodes.new('ShaderNodeMath'); fade0.operation = 'SUBTRACT'; fade0.inputs[0].default_value = 1.0
+    nt.links.new(sep.outputs[2], fade0.inputs[1])
+    fade = nt.nodes.new('ShaderNodeMath'); fade.operation = 'POWER'; fade.inputs[1].default_value = 2.0
+    nt.links.new(fade0.outputs[0], fade.inputs[0])
     fac = nt.nodes.new('ShaderNodeMath'); fac.operation = 'MULTIPLY'
     inv = nt.nodes.new('ShaderNodeMath'); inv.operation = 'SUBTRACT'; inv.inputs[0].default_value = 1.0
     nt.links.new(lw.outputs['Facing'], inv.inputs[1])
     nt.links.new(inv.outputs[0], fac.inputs[0]); nt.links.new(fade.outputs[0], fac.inputs[1])
-    sc = nt.nodes.new('ShaderNodeMath'); sc.operation = 'MULTIPLY'; sc.inputs[1].default_value = 0.22
+    sc = nt.nodes.new('ShaderNodeMath'); sc.operation = 'MULTIPLY'; sc.inputs[1].default_value = 0.07
     nt.links.new(fac.outputs[0], sc.inputs[0])
     mix = nt.nodes.new('ShaderNodeMixShader')
     nt.links.new(sc.outputs[0], mix.inputs[0]); nt.links.new(tr.outputs[0], mix.inputs[1]); nt.links.new(em.outputs[0], mix.inputs[2])
@@ -782,15 +908,15 @@ def build_s7():
     aim_obj(hl, (1.6, 2.2, 0.0))
     bedding(room)
     body = room_body(room, hidden=True)
-    sheet = drape('sheet_cover', (0.72, BODY_Y - 0.42, 2.75, BODY_Y + 0.42), body.meshes + [room['bed']], mat('cover_sheet', (0.86, 0.86, 0.84), 0.9), lift=0.02, smooth_it=4)
+    sheet = drape('sheet_cover', (0.72, BODY_Y - 0.36, 2.75, BODY_Y + 0.42), body.meshes + [room['bed']], mat('cover_sheet', (0.86, 0.86, 0.84), 0.9), lift=0.02, smooth_it=4, avoid=list(body.meshes))
     c, fl, lt = sets.candle('candle', CANDLE_POS)
     sets.flicker(lt, fl, f0, f1, 3.0, seed=3)
     sets.gemara('gemara', (sets.TABLE['cx'], sets.TABLE['cy'], room['table_top']), rotz=math.pi)
     # two officers with flashlights
     p1 = make_dave('cop1', 'police', height=1.82)
     p2 = make_man('cop2', 'police', height=1.8)
-    for a, pos, yaw, tgt_fn in ((p1, (0.95, 0.85, 0), math.pi * 0.92, lambda f: Vector((0.45 + 0.3 * math.sin(f * 0.05), 2.1, 0.8))),
-                                (p2, (1.75, 0.75, 0), math.pi * 1.12, lambda f: Vector((2.4 + 0.35 * math.sin(f * 0.04 + 1), 2.6, 0.4)))):
+    for a, pos, yaw, tgt_fn in ((p1, (1.05, 1.05, 0), math.pi * 0.78, lambda f: Vector((0.45 + 0.3 * math.sin(f * 0.05), 2.1, 0.8))),
+                                (p2, (1.78, 1.12, 0), math.pi * 1.16, lambda f: Vector((2.4 + 0.35 * math.sin(f * 0.04 + 1), 2.6, 0.4)))):
         for f in range(f0, f1 + 1, 2):
             stand(a, pos, yaw, stance=0.13, pitch=0.08)
             Fw, Lw = fwd(yaw), left(yaw)
@@ -799,8 +925,10 @@ def build_s7():
             d = (tgt_fn(f) - sh).normalized()
             wrist = sh + d * 0.46 + Lw * 0.06 + Vector((0, 0, -0.05))
             a.arm_ik('R', wrist, Vector((0, 0, -1)) - Lw * 0.5)
-            a.hand('R', d, -Lw + Vector((0, 0, -0.3)))
-            a.curl('R', 1.45, thumb=1.0)
+            # grip: barrel (index->pinky axis) along the beam direction, fingers wrapped round it
+            fd = d.cross(Lw).normalized()
+            a.hand('R', fd, -Lw)
+            a.curl('R', FL_CURL - (0.08 if a.kind == 'man' else -0.05), thumb=(-0.25 if a.kind == 'man' else FL_THUMB))
             a.arms_left = True
             sw = 0.1 * math.sin(f * 0.05)
             dL = Vector((0, 0, -1)) + Lw * 0.15 + Fw * sw
@@ -817,10 +945,10 @@ def build_s7():
         flashlight(a, 'R', nm)
         police_cap(a)
     EVENTS['radio'] = [f0 + 10, f0 + 70]
-    cam = camera('Cam', 24)
+    cam = camera('Cam', 18)
     cand = Vector(CANDLE_POS) + Vector((0, 0, 0.2))
-    E = [Vector((0.6, 0.25, 1.65)), Vector((1.0, 0.55, 1.5)), Vector((1.25, 0.95, 1.1)), Vector((1.3, 1.25, 0.55)), Vector((1.31, 1.42, 0.3))]
-    T = [Vector((1.4, 1.6, 1.2)), Vector((1.6, 2.0, 0.7)), Vector((1.35, 1.7, 0.25)), cand, cand]
+    E = [Vector((1.42, 0.12, 1.75)), Vector((1.42, 0.45, 1.45)), Vector((1.41, 0.8, 0.75)), Vector((1.38, 1.5, 0.5)), Vector((1.36, 1.84, 0.3))]
+    T = [Vector((1.4, 1.6, 1.05)), Vector((1.45, 2.2, 0.75)), Vector((1.37, 2.2, 0.3)), cand, cand]
     fpush = 607
     def eye(u, f):
         if f < fpush: return catmull(E[:3], (f - f0) / (fpush - f0)) + handheld(f, 0.008, 8)
@@ -828,29 +956,55 @@ def build_s7():
     def tgt(u, f):
         if f < fpush: return catmull(T[:3], (f - f0) / (fpush - f0))
         return catmull(T[2:], (f - fpush) / (f1 - fpush))
-    animate_camera(cam, f0, f1, eye, tgt, lens_fn=lambda u, f: 24 + 16 * smooth((f - fpush) / (f1 - fpush)))
+    animate_camera(cam, f0, f1, eye, tgt, lens_fn=lambda u, f: 18 + 22 * smooth((f - fpush) / (f1 - fpush)))
     return cam
 
 def police_cap(a):
+    """Peaked police cap sized from the actual head + hair: every hair/head point above the band's
+    lower edge lies inside the cap (nothing pokes through) and the band touches the head where it is
+    widest (not floating). Parented to the head bone."""
+    a.sync(bpy.context.scene.frame_current)
     bpy.context.view_layer.update()
-    hit = head_surface_point(a, offset_xy=(0, 0.0))
-    if not hit: return
-    p, n = hit
-    m_cap = mat('cap', (0.03, 0.04, 0.09), 0.6); m_peak = mat('peak', (0.01, 0.01, 0.01), 0.2)
-    m_badge = mat('badge', (0.85, 0.7, 0.25), 0.3, metal=1)
+    dg = bpy.context.evaluated_depsgraph_get()
     hw = a.root.matrix_world
     up = (hw.to_3x3() @ (a.P('head_end') - a.P('head'))).normalized()
     F = (hw.to_3x3() @ a.face_dir()).normalized()
+    Lx = F.cross(up).normalized(); F = up.cross(Lx).normalized()
+    R = Matrix((Lx, -F, up)).transposed()           # local: x = left, y = back, z = up
+    top = hw @ a.P('head_end')
+    pts = []
+    for o in a.meshes:
+        oe = o.evaluated_get(dg); me = oe.to_mesh()
+        for vv in me.vertices:
+            q = R.transposed() @ ((o.matrix_world @ vv.co) - top)
+            if q.z > -0.16 and Vector((q.x, q.y)).length < 0.2: pts.append(q)
+        oe.to_mesh_clear()
+    zmax = max(q.z for q in pts)
+    zb = zmax - 0.085                                # band lower edge, ~8.5 cm below the crown
+    ring = [q for q in pts if q.z >= zb]
+    cx = (max(q.x for q in ring) + min(q.x for q in ring)) / 2
+    cy = (max(q.y for q in ring) + min(q.y for q in ring)) / 2
+    ex = max(abs(q.x - cx) for q in ring); ey = max(abs(q.y - cy) for q in ring)
+    k = max(math.sqrt(((q.x - cx) / ex) ** 2 + ((q.y - cy) / ey) ** 2) for q in ring)
+    ex, ey = ex * k + 0.004, ey * k + 0.004
+    m_cap = mat('cap', (0.03, 0.04, 0.09), 0.6); m_peak = mat('peak', (0.01, 0.01, 0.01), 0.2)
+    m_badge = mat('badge', (0.85, 0.7, 0.25), 0.3, metal=1)
     root = empty(a.name + '_cap')
-    Lx = F.cross(up).normalized()
-    M = Matrix((Lx, -F, up)).transposed().to_4x4()
-    root.matrix_world = Matrix.Translation(p - up * 0.075) @ M
-    band = cyl(a.name + '_capband', 0.105, 0.075, (0, 0.0, 0), m_cap, seg=28); band.parent = root
-    crown = cyl(a.name + '_capcrown', 0.12, 0.035, (0, 0.012, 0.075), m_cap, seg=28, r2=0.13); crown.parent = root
-    crown.scale = (1, 1.08, 1)
-    pk = sphere(a.name + '_peak', 0.11, (0, -0.075, 0.012), m_peak, seg=20, scale=(0.9, 0.55, 0.12)); pk.parent = root
-    bd = cyl(a.name + '_badge', 0.018, 0.006, (0, -0.104, 0.05), m_badge, seg=12, rot=(math.pi / 2, 0, 0)); bd.parent = root
+    root.matrix_world = Matrix.Translation(top) @ R.to_4x4() @ Matrix.Translation((cx, cy, zb))
+    hb = zmax - zb + 0.012
+    bmb = bmesh.new()   # open band (no bottom disc cutting through the head)
+    bmesh.ops.create_cone(bmb, cap_ends=False, segments=32, radius1=1.0, radius2=1.0, depth=hb)
+    bmesh.ops.translate(bmb, verts=bmb.verts, vec=(0, 0, hb / 2))
+    band = mesh_obj(a.name + '_capband', bmb, m_cap, smooth=True); band.parent = root
+    band.modifiers.new('sol', 'SOLIDIFY').thickness = 0.004
+    band.scale = (ex, ey, 1)
+    crown = cyl(a.name + '_capcrown', 1.0, 0.03, (0, 0.01, hb), m_cap, seg=32, r2=1.12); crown.parent = root
+    crown.scale = (ex * 1.08, ey * 1.12, 1)
+    pk = sphere(a.name + '_cappeak', 1.0, (0, -ey - 0.062, 0.014), m_peak, seg=20, scale=(ex * 0.92, 0.06, 0.011)); pk.parent = root
+    bd = cyl(a.name + '_capbadge', 0.017, 0.005, (0, -ey - 0.002, hb * 0.6), m_badge, seg=12, rot=(math.pi / 2, 0, 0)); bd.parent = root
     bone_parent(root, a.arm, a.B('head'))
+    for c in root.children: bone_parent(c, a.arm, a.B('head'))
+    return root
 
 # ---------------------------------------------------------------- S8
 def build_s8():
@@ -876,7 +1030,7 @@ def build_s8():
 # ---------------------------------------------------------------- S9 exterior dawn
 def build_s9():
     f0, f1 = SHOTS['s9']
-    world_hdr(SKY_DAWN, 0.9, rot_z=2.4)
+    world_hdr(SKY_DAWN, 0.55, rot_z=2.4)
     objs = sets.build_exterior('dawn')
     light_windows(objs, lit_frac=0.08, his_lit=False)
     sets.remove_glass_at(objs, sets.HIS_WINDOW, radius=1.0)
