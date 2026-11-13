@@ -32,6 +32,7 @@ b0 = L.meshes[0]; gn = {g.index: g.name for g in b0.vertex_groups}; cnt = Counte
 for i in np.where(dd < 0.029)[0]:
     v = b0.data.vertices[int(i)]; gmax = max(v.groups, key=lambda g: g.weight); cnt[gn[gmax.group]] += 1
 print('INSIDE by bone', dict(cnt))
+print('DOORX verts past door face', int(((Pv[:, 0] < 4.588) & (np.abs(Pv[:, 1] - (-3.05)) < 0.45) & (Pv[:, 2] < 2.0)).sum()), 'min x', round(float(Pv[:, 0].min()), 4))
 print('PALM', round(((W @ arm.pose.bones['RightHand'].head) - kb).length, 3))
 import os as _o, itertools
 Sh_ = W @ arm.pose.bones['RightArm'].head; Wr_ = W @ arm.pose.bones['RightHand'].head
