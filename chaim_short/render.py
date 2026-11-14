@@ -7,17 +7,21 @@ argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
 ap = argparse.ArgumentParser()
 ap.add_argument('shot'); ap.add_argument('--frames', default='all'); ap.add_argument('--res', nargs=2, type=int, default=[720, 1280])
 ap.add_argument('--samples', type=int, default=8); ap.add_argument('--out', default=None); ap.add_argument('--step', type=int, default=1)
-ap.add_argument('--blend', default=None)
+ap.add_argument('--blend', default=None); ap.add_argument('--skip-existing', action='store_true')
 a = ap.parse_args(argv)
 import shots
-t0 = time.time()
-s = shots.build(a.shot)
-print(f'BUILD {a.shot} {time.time() - t0:.1f}s', flush=True)
-if a.blend: bpy.ops.wm.save_as_mainfile(filepath=a.blend)
 f0, f1 = shots.SHOTS[a.shot]
 if a.frames == 'all': frames = list(range(f0, f1 + 1, a.step))
 elif '-' in a.frames: x, y = map(int, a.frames.split('-')); frames = list(range(x, y + 1, a.step))
 else: frames = [int(x) for x in a.frames.split(',')]
+if a.skip_existing:
+    frames = [f for f in frames if not os.path.exists(os.path.join(a.out or os.path.join(shots.REPO, 'build', 'frames'), f'{f:04d}.png'))]
+    print(f'TODO {len(frames)} frames', flush=True)
+    if not frames: raise SystemExit(0)
+t0 = time.time()
+s = shots.build(a.shot)
+print(f'BUILD {a.shot} {time.time() - t0:.1f}s', flush=True)
+if a.blend: bpy.ops.wm.save_as_mainfile(filepath=a.blend)
 s.render.resolution_x, s.render.resolution_y = a.res
 s.render.resolution_percentage = 100
 s.cycles.samples = a.samples
