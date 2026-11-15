@@ -11,6 +11,7 @@ import bullet_sets as sets, bullet_chars as chars
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
 OUT = argv[0] if argv else os.path.join(REPO, 'outputs', 'stills_bullet')
 SAMPLES = int(argv[argv.index('--samples') + 1]) if '--samples' in argv else 24
+ONLY = argv[argv.index('--only') + 1].split(',') if '--only' in argv else None
 os.makedirs(OUT, exist_ok=True)
 t0 = time.time()
 s = kit.setup_render(False)
@@ -46,7 +47,7 @@ pose_stand(girl, Vector((-0.4, -0.6, sets.HOUSE['floor'])), math.radians(-25))
 
 bro = chars.make_brother()
 gun = chars.revolver('revolver')
-yawb = math.radians(-120)
+yawb = math.radians(30)
 kit.stand(bro, Vector((6.2, -1.2, 0)), yawb)
 kit.arms_hang(bro, yawb, swingL=0.05, swingR=0.0, curl=0.35)
 # right hand: revolver pointing down-forward by the hip
@@ -66,6 +67,7 @@ cam = lib.camera('Still', 35)
 s.render.resolution_x, s.render.resolution_y = 540, 960
 s.cycles.samples = SAMPLES
 def shot(name, eye, tgt, lens, hide=()):
+    if ONLY and not any(name.startswith(x) for x in ONLY): return
     for o in hide: o.hide_render = True
     cam.location = eye; cam.rotation_euler = lib.look_rot(eye, tgt); cam.data.lens = lens
     s.render.filepath = os.path.join(OUT, name + '.png')
@@ -74,9 +76,9 @@ def shot(name, eye, tgt, lens, hide=()):
     print('STILL', name, round(time.time() - t0, 1), flush=True)
 
 shot('b1_henry_1883', Vector((5.0, -7.2, 0)) + Vector((1.2, -2.6, 1.35)), Vector((5.0, -7.2, 1.0)), 40)
-shot('b2_henry_20_years_later', old_pos + kit.left(math.radians(40)) * 2.3 + kit.fwd(math.radians(40)) * 1.0 + Vector((0, 0, 1.45)), old_pos + kit.fwd(math.radians(40)) * 0.45 + Vector((0, 0, 1.45)), 32)
+shot('b2_henry_20_years_later', old_pos + kit.fwd(math.radians(40)) * 0.8 + kit.left(math.radians(40)) * 2.3 + Vector((0, 0, 1.5)), old_pos + kit.fwd(math.radians(40)) * 0.35 + Vector((0, 0, 1.3)), 30)
 shot('b3_girlfriend', Vector((-1.3, -2.15, 1.55)), Vector((-0.4, -0.6, 1.2)), 30)
-shot('b4_brother', Vector((6.2, -1.2, 0)) + Vector((-2.5, -1.2, 1.45)), Vector((6.2, -1.2, 1.0)), 38)
+shot('b4_brother', Vector((6.2, -1.2, 0)) + kit.fwd(yawb) * 2.6 + kit.left(yawb) * 0.9 + Vector((0, 0, 1.4)), Vector((6.2, -1.2, 1.05)), 38)
 shot('b5_farmhouse', Vector((9.5, -14.0, 2.2)), Vector((0.0, 0.0, 2.2)), 28)
 shot('b6_big_tree', sets.TREE + Vector((-4.0, 4.6, 0.5)), sets.TREE + Vector((0, 0, 4.2)), 17)
 print('TOTAL', time.time() - t0, flush=True)

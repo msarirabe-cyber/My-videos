@@ -790,3 +790,103 @@ def place_in_hand(a, s, obj, grip_axis_local=Vector((0, 0, 1)), aim_local=Vector
     obj.matrix_world = Matrix.Translation(p) @ R.to_4x4() @ Matrix.Diagonal((*sc, 1))
     bpy.context.view_layer.update()
     lib.bone_parent(obj, a.arm, a.map[s + 'hand'])
+
+
+# ---------------------------------------------------------------- footstep gait (from the Chaim short)
+def smooth(t):
+    t = max(0.0, min(1.0, t)); return t * t * (3 - 2 * t)
+
+def gait(a, plants, f0, f1, swing=7, lift=0.09, yaw_fn=None, pitch=0.12, bob=0.025, arm_amp=0.45,
+         hip_extra=None, upper=None, sound=None, look=None):
+    """Footstep-driven walk. plants: list of (side, ankle point on the surface, frame landed); the first entry
+    of each side is its starting plant. Feet never slide; hips are kept low enough for both legs to reach."""
+    by = {'L': [], 'R': []}
+    for s, p, fl in plants: by[s].append((fl, Vector(p)))
+    for s in by: by[s].sort(key=lambda x: x[0])
+    def foot_at(s, f):
+        lst = by[s]; prev = lst[0]
+        for k, (fl, p) in enumerate(lst):
+            if fl <= f: prev = (fl, p); continue
+            lo = fl - swing
+            if f <= lo: return prev[1].copy(), 0.0
+            u = (f - lo) / swing
+            dz = p.z - prev[1].z
+            q = prev[1].lerp(p, smooth(u))
+            q.z = prev[1].z + dz * smooth(min(1.0, u * 2.2)) + lift * math.sin(math.pi * u)
+            return q, u
+        return prev[1].copy(), 0.0
+    for f in range(f0, f1 + 1):
+        fl_, ul = foot_at('L', f); fr_, ur = foot_at('R', f)
+        yaw = yaw_fn(f) if yaw_fn else 0.0
+        F, Lt = fwd(yaw), left(yaw)
+        mid = (fl_ + fr_) / 2
+        hx = mid + F * 0.03
+        want = (fl_.z + fr_.z) / 2 + a.hip_h * 0.965 - bob * (0.5 - 0.5 * math.cos(2 * math.pi * (ul + ur)))
+        lim = 1e9
+        for s, sg, fp in (('L', 1, fl_), ('R', -1, fr_)):
+            hipj = hx + Lt * sg * 0.09
+            dxy = (Vector((fp.x, fp.y, 0)) - Vector((hipj.x, hipj.y, 0))).length
+            L = a.leg_len[s] * 0.985
+            lim = min(lim, fp.z + a.ankle_h[s] + math.sqrt(max(0.0, L * L - dxy * dxy)))
+        hz = min(want, lim - 0.01)
+        hips = Vector((hx.x, hx.y, hz))
+        if hip_extra: hips += hip_extra(f)
+        a.reset()
+        a.place(hips, yaw, pitch)
+        for s, fp in (('L', fl_), ('R', fr_)):
+            ank = fp.copy(); ank.z += a.ankle_h[s] + 0.012
+            a.leg(s, ank, F)
+        rel = (fl_ - fr_).dot(F)
+        sw = max(-1, min(1, rel / 0.5)) * arm_amp
+        if upper: upper(a, f, yaw, sw)
+        else: arms_hang(a, yaw, swingL=-sw, swingR=sw, curl=0.4)
+        if look: a.look(look(f))
+        else: a.look(F + Vector((0, 0, -0.1)))
+        a.commit(f)
+    if sound is not None:
+        for s in by:
+            for fl, p in by[s][1:]:
+                if f0 <= fl <= f1: sound.append(fl)
+
+def steps_line(start, direction, n, stride, f_start, f_step, stance=0.11, first='L', z=0.0):
+    """Plants for walking n steps along `direction` from `start` (feet start side by side)."""
+    d = Vector(direction).normalized(); lat = Vector((-d.y, d.x, 0))
+    pl = [('L', Vector(start) + lat * stance + Vector((0, 0, z)), f_start - 100), ('R', Vector(start) - lat * stance + Vector((0, 0, z)), f_start - 100)]
+    side = first
+    for i in range(n):
+        k = i + 1
+        dist = stride * k if i < n - 1 else stride * (k - 0.5)
+        sg = 1 if side == 'L' else -1
+        pl.append((side, Vector(start) + d * dist + lat * sg * stance + Vector((0, 0, z)), f_start + f_step * k))
+        side = 'R' if side == 'L' else 'L'
+    # closing step: the trailing foot comes alongside
+    last = pl[-1]; other = 'R' if last[0] == 'L' else 'L'; sg = 1 if other == 'L' else -1
+    end = Vector(start) + d * stride * (n - 0.5) + lat * sg * stance + Vector((0, 0, z))
+    pl.append((other, end, f_start + f_step * (n + 1)))
+    return pl
+
+def emissive_fade_mat(name, col, strength=6.0, axis=2, invert=False, power=1.6):
+    """Emission that fades along an object-space axis (0..1 over the generated coordinate), via alpha mix."""
+    m = bpy.data.materials.new(name); m.use_nodes = True
+    nt = m.node_tree
+    for n in list(nt.nodes): nt.nodes.remove(n)
+    out = nt.nodes.new('ShaderNodeOutputMaterial')
+    em = nt.nodes.new('ShaderNodeEmission'); em.inputs[0].default_value = (*col, 1); em.inputs[1].default_value = strength
+    tr = nt.nodes.new('ShaderNodeBsdfTransparent')
+    tc = nt.nodes.new('ShaderNodeTexCoord'); sep = nt.nodes.new('ShaderNodeSeparateXYZ')
+    nt.links.new(tc.outputs['Generated'], sep.inputs[0])
+    oi = nt.nodes.new('ShaderNodeObjectInfo')
+    mul = nt.nodes.new('ShaderNodeMath'); mul.operation = 'MULTIPLY'
+    g = sep.outputs[axis]
+    if invert:
+        inv = nt.nodes.new('ShaderNodeMath'); inv.operation = 'SUBTRACT'; inv.inputs[0].default_value = 1.0
+        nt.links.new(g, inv.inputs[1]); g = inv.outputs[0]
+    pw = nt.nodes.new('ShaderNodeMath'); pw.operation = 'POWER'; pw.inputs[1].default_value = power
+    nt.links.new(g, pw.inputs[0]); nt.links.new(pw.outputs[0], mul.inputs[0]); nt.links.new(oi.outputs['Alpha'], mul.inputs[1])
+    mix = nt.nodes.new('ShaderNodeMixShader')
+    nt.links.new(mul.outputs[0], mix.inputs[0]); nt.links.new(tr.outputs[0], mix.inputs[1]); nt.links.new(em.outputs[0], mix.inputs[2])
+    nt.links.new(mix.outputs[0], out.inputs[0])
+    return m
+
+def key_alpha(o, f, alpha):
+    o.color = (o.color[0], o.color[1], o.color[2], alpha); o.keyframe_insert('color', frame=f)

@@ -12,6 +12,7 @@ argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
 OUT = argv[0] if argv else os.path.join(REPO, 'outputs', 'stills_plane')
 SAMPLES = int(argv[argv.index('--samples') + 1]) if '--samples' in argv else 24
 PASS = argv[argv.index('--pass') + 1] if '--pass' in argv else 'ground'
+ONLY = argv[argv.index('--only') + 1].split(',') if '--only' in argv else None
 os.makedirs(OUT, exist_ok=True)
 t0 = time.time()
 s = kit.setup_render(False)
@@ -20,6 +21,7 @@ cam = lib.camera('Still', 35); cam.data.clip_end = 40000
 s.render.resolution_x, s.render.resolution_y = 540, 960
 s.cycles.samples = SAMPLES
 def shot(name, eye, tgt, lens, roll=0.0):
+    if ONLY and not any(name.startswith(x) for x in ONLY): return
     cam.location = eye; cam.rotation_euler = lib.look_rot(eye, tgt, math.radians(roll)); cam.data.lens = lens
     s.render.filepath = os.path.join(OUT, name + '.png')
     bpy.ops.render.render(write_still=True)
@@ -42,7 +44,7 @@ if PASS == 'ground':
     shot('p1_plane_1989_runway', Vector((-21, -15, 1.4)), Vector((-2, 0, 2.6)), 30)
     shot('p2_cabin_from_behind', Vector((3.7, -0.3, 3.85)), Vector((-6, -0.1, 3.25)), 18)
     shot('p3_skeleton_passengers', Vector((-6.15, -0.25, 3.65)), Vector((-3.0, -0.6, 3.25)), 20)
-    shot('p4_captain', Vector((-8.62, -0.05, 3.78)), Vector((-7.95, -0.5, 3.62)), 16)
+    shot('p4_captain', Vector((-8.42, 0.12, 3.86)), Vector((-8.0, -0.48, 3.62)), 16)
     shot('p5_airport_workers', Vector((10.5, -9.5, 1.6)), Vector((2.0, 0.0, 2.2)), 26)
     shot('p6_control_tower', Vector((-60, 10, 3)), T + Vector((0, 0, 22)), 30)
 else:
