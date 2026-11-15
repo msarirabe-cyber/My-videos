@@ -196,7 +196,7 @@ def build_B2():
     cam = shot_camera(26)
     C = lambda f: fn(f)[0] + Vector((-1.0, 0, 2.2))
     rel = [(0, (6, -6, -14.0), 14, 22), (10, (-4, -18, -3), -10, 24), (22, (-14, -9, 5), 12, 22), (34, (-10, 12, 9), -14, 22),
-           (46, (4, 21, 2), 8, 24), (58, (10, 22, 9), -6, 22), (64, (8, 24, 10), 0, 22)]
+           (46, (-4, 21, 2), 8, 24), (56, (-14, 19, 6), -6, 22), (64, (-18, 16, 6), 0, 22)]
     kit.cam_keys(cam, f0, f1, follow_keys(C, f0, rel), seed=13)
     ev('engine', f0); ev('wind', f0); ev('whoosh_fast', f0)
     return s
@@ -234,7 +234,7 @@ def build_C():
     bb = g.node_tree.nodes['Principled BSDF']; bb.inputs['Transmission Weight'].default_value = 1.0; bb.inputs['IOR'].default_value = 1.08
     bb.inputs['Roughness'].default_value = 0.0; bb.inputs['Base Color'].default_value = (1, 1, 1, 1); bb.inputs['IOR'].default_value = 1.02
     rp.data.materials.append(g)
-    kit.keyed_visibility(rp, [(vanish - 1, vanish + 8)])
+    kit.keyed_visibility(rp, [(-1000, -999)])           # ripple removed after review (it swallowed the camera)
     for ff, sc in ((vanish - 1, 3.0), (vanish + 8, 22.0)):
         rp.scale = (sc, sc, sc * 0.5); rp.keyframe_insert('scale', frame=ff)
     cam = shot_camera(24)
@@ -311,7 +311,7 @@ def build_E1():
     cam = shot_camera(24)
     head = console_front + Vector((0, 0, 1.6))
     keys = [(f0, scope_c + Vector((0.9, -1.4, 0.7)), scope_c, -12, 24), (f0 + 10, scope_c + Vector((0.25, 0.35, 0.45)), scope_c, 8, 30),
-            (f0 + 22, head + Vector((-1.3, 0.95, 0.35)), head + Vector((0, 0.35, -0.2)), -10, 30), (f0 + 34, head + Vector((0.6, 1.15, 0.3)), head + Vector((0, 0.35, -0.2)), 6, 34),
+            (f0 + 22, head + Vector((-1.0, 1.0, 0.75)), head + Vector((0, 0.3, -0.25)), -10, 30), (f0 + 34, head + Vector((0.6, 1.1, 0.65)), head + Vector((0, 0.3, -0.25)), 6, 34),
             (f1, head + Vector((1.4, 0.2, 0.6)), T + Vector((40, -60, 40)), 25, 22)]        # whip out of the window
     kit.cam_keys(cam, f0, f1, keys, shake=kit.beat_shake([(beep0 + 10, 0.8)], amp=0.02, decay=5), seed=16)
     return s
@@ -442,7 +442,7 @@ def door_panel(P):
         o = lib.mesh_obj(name, bm, mat_); o.data.materials.append(seam)
         o.location = Vector((DOOR.x - w / 2, 0, DOOR.z))
         return o
-    glow = build('door_opening', 0.005, lib.emission_mat('cabin_dark', (0.09, 0.055, 0.03), 1.0))
+    glow = build('door_opening', 0.005, lib.emission_mat('cabin_dark', (0.03, 0.022, 0.016), 1.0))
     for p_ in glow.data.polygons: p_.material_index = 0
     o = build('cabin_door', 0.012, alu)
     sol = o.modifiers.new('s', 'SOLIDIFY'); sol.thickness = 0.03; sol.offset = 1.0

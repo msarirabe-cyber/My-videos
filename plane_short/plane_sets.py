@@ -305,7 +305,7 @@ def newspaper_texture(path, headline='GHOST PLANE LANDS\nWITH 92 SKELETONS!', w=
         if os.path.exists(cand): serif = cand; break
     serif = serif or F
     d.rectangle((0, 0, w, 210), fill=(20, 20, 20))
-    d.text((w / 2, 105), 'WEEKLY WORLD TIMES', font=ImageFont.truetype(serif, 104), fill=(240, 240, 240), anchor='mm')
+    d.text((w / 2, 105), 'WEEKLY WORLD TIMES', font=ImageFont.truetype(serif, 82), fill=(240, 240, 240), anchor='mm')
     d.text((60, 235), 'NOVEMBER 1989', font=ImageFont.truetype(F, 34), fill=(30, 30, 30))
     d.text((w - 60, 235), '50 CENTS', font=ImageFont.truetype(F, 34), fill=(30, 30, 30), anchor='ra')
     d.line((40, 285, w - 40, 285), fill=(20, 20, 20), width=5)
