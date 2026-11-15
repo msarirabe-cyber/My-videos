@@ -38,7 +38,7 @@ The times below come from the voice's pauses (ffmpeg silencedetect) and a word-b
 
 ## SCENES (seconds from the voice file)
 A 0.00-4.30 "The bullet missed him... but killed him twenty years later."
-  Extreme slow motion: the bullet is almost frozen, spinning slowly (small heat trail). The camera orbits it smoothly the whole time (about one full turn every 2.5 s), spiraling from front to back along its path, changing direction once with gentle height changes (toned down after review: the faster version was too crazy); soft motion blur on the background. The bullet stays sharp and centred the whole time. No crash zooms in this scene. Pop-up "20 YEARS LATER?" at ~2.0s. Ends with a whip-blur out into the 1883 farmhouse.
+  Slow motion: the bullet flies along its trajectory toward the big tree, spinning slowly with a heat trail. The camera follows it calmly, trailing just behind and beside it with a gentle drift (toned down after review), the tree growing ahead. The bullet stays sharp and centred. Pop-up "20 YEARS LATER?" at ~2.0s. Whip-blur out into the 1883 farmhouse.
 B 4.30-11.30 "In 1883, Henry Ziegland, who wasn't subscribed to my channel, broke up with his girlfriend in Texas."
   Inside the farmhouse: Henry yelling at his girlfriend, big angry gestures; she backs away, crying. Pop-ups "1883" (~4.5s), "NOT SUBSCRIBED" (~7.2s, on "wasn't subscribed") then "TEXAS" (~10.6s). Camera drifts around them.
 C 11.30-13.95 "And her brother was furious."

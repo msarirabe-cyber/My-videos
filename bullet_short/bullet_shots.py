@@ -81,58 +81,43 @@ def shock_ring(name, at, normal, f, life=20, r_end=0.18):
 
 # ---------------------------------------------------------------- shot A: the bullet in slow motion
 def build_A():
-    """Extreme slow motion: the bullet is almost frozen, spinning slowly; the camera orbits it nonstop in fast
-    360-degree spirals (front -> back along its path), switching orbit direction and height every half second.
-    Fixed lens (no zooms); the bullet stays sharp and centred, the background streaks with motion blur."""
+    """Slow motion: the bullet flies along its trajectory toward the big tree, spinning slowly with a heat
+    trail. The camera follows it calmly - trailing just behind and beside it with a gentle drift - while the
+    tree grows ahead. The bullet stays sharp and centred."""
     f0, f1 = SHOTS['A']
     s = base_scene(f0, f1)
     s.render.motion_blur_shutter = 0.5
     farm = sets.build_farm(interior=False)
     b = bullet_obj()
-    trail = heat_trail('trail', length=0.45)
-    start = sets.TREE + Vector((-7.0, -2.6, 1.55))
-    end = start + (sets.TREE + Vector((-2.1, -0.75, 1.55)) - start).normalized() * 0.35   # ~35 cm in 4.3 s: almost frozen
+    trail = heat_trail('trail', length=0.6)
+    start = sets.TREE + Vector((-9.0, -3.3, 1.55))
+    end = sets.TREE + Vector((-1.6, -0.55, 1.55))           # stops ~1 m short of the trunk (it lodges in scene E)
     d = (end - start).normalized()
-    up = Vector((0, 0, 1)); r = d.cross(up).normalized(); u_ = r.cross(d).normalized()
-    def pos(f): return start.lerp(end, (f - f0) / (f1 - f0))
+    up = Vector((0, 0, 1)); r = d.cross(up).normalized()
+    def pos(f): return start.lerp(end, smooth((f - f0) / (f1 - f0)) * 0.25 + 0.75 * (f - f0) / (f1 - f0))
     rot0 = d.to_track_quat('-Y', 'Z')
     for f in range(f0 - 1, f1 + 2):
         p = pos(f)
         b.location = p; b.keyframe_insert('location', frame=f)
-        b.rotation_mode = 'QUATERNION'; b.rotation_quaternion = rot0 @ Quaternion(Vector((0, -1, 0)), 0.035 * (f - f0))
+        b.rotation_mode = 'QUATERNION'; b.rotation_quaternion = rot0 @ Quaternion(Vector((0, -1, 0)), 0.06 * (f - f0))
         b.keyframe_insert('rotation_quaternion', frame=f)
         trail.location = p; trail.keyframe_insert('location', frame=f)
         trail.rotation_mode = 'QUATERNION'; trail.rotation_quaternion = rot0; trail.keyframe_insert('rotation_quaternion', frame=f)
     lib.linear_keys(b); lib.linear_keys(trail)
-    cam = shot_camera(50, dof=(b, 2.8))
-    # orbit: angle around the bullet's flight axis; direction and height switch every 12 frames (0.5 s),
-    # eased over 4 frames so the move never stops; axial position spirals from the front to the back
-    seg = 52; w = 0.105                     # rad / frame  (~360 degrees in 2.5 s), one direction change
-    heights = [0.35, -0.2, 0.25]
-    theta = 0.0; prev = None
-    R = 0.32
+    cam = shot_camera(40, dof=(b, 2.8))
+    prev = None
     for f in range(f0, f1 + 1):
-        k = (f - f0) // seg; t_in = (f - f0) % seg
-        sgn = 1 if k % 2 == 0 else -1
-        prev_sgn = -sgn if k > 0 else sgn
-        ramp = min(1.0, (t_in + 1) / 14.0)
-        omega = w * (prev_sgn + (sgn - prev_sgn) * smooth(ramp))
-        theta += omega
-        h0 = heights[max(0, k - 1)] if k > 0 else heights[0]; h1 = heights[min(k, len(heights) - 1)]
-        elev = h0 + (h1 - h0) * smooth(min(1.0, (t_in + 1) / 30.0))
-        axial = 0.28 * math.cos(math.pi * (f - f0) / (f1 - f0))       # front (+) -> back (-)
-        radial = r * math.cos(theta) + u_ * math.sin(theta)
+        u = (f - f0) / (f1 - f0)
         p = pos(f)
-        e = p + d * axial + (radial * math.cos(elev) + up * math.sin(elev)) * R
+        side = 0.09 + 0.04 * math.sin(u * math.pi * 1.5)          # gentle drift, nearly straight behind
+        e = p - d * (0.6 - 0.15 * u) + r * side + up * (0.07 + 0.03 * math.sin(u * math.pi))
         cam.location = e
         rot = lib.look_rot(e, p, 0.0)
         if prev is not None: rot.make_compatible(prev)
-        prev = rot
-        cam.rotation_euler = rot
+        prev = rot; cam.rotation_euler = rot
         cam.keyframe_insert('location', frame=f); cam.keyframe_insert('rotation_euler', frame=f)
     lib.linear_keys(cam)
-    ev('whoosh_slow', f0)
-    for k in range(1, (f1 - f0) // seg + 1): ev('whoosh_fast', f0 + k * seg)
+    ev('whoosh_slow', f0); ev('whoosh_slow', f0 + 40)
     return s
 
 # ---------------------------------------------------------------- shots B + C: the argument, out of the window, the brother

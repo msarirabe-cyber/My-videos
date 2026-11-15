@@ -156,7 +156,7 @@ def build_B1():
     LIV = Vector((-1.4, -1.35, 3.9))             # the SANTIAGO 513 lettering
     # starts tight on the lettering, zooms out to reveal the new plane
     keys = [(f0, LIV + Vector((0.0, -7.5, -0.2)), LIV, 0, 85), (f0 + 12, LIV + Vector((0.4, -9.0, -0.4)), LIV, 0, 50),
-            (f0 + 28, C + Vector((-4, -15, 0.8)), C + Vector((-1.5, 0, 0.6)), 0, 28), (f1, C + Vector((-12, -16, 1.4)), C, 0, 24)]
+            (f0 + 28, C + Vector((-4, -15, 3.0)), C + Vector((-1.5, 0, 0.6)), 0, 28), (f1, C + Vector((-12, -16, 2.6)), C, 0, 24)]
     kit.cam_keys(cam, f0, f1, keys, seed=12)
     ev('wind', f0)
     return s
