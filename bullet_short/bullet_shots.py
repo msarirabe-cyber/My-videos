@@ -501,15 +501,16 @@ def build_E():
     # hat flies off at the graze, tumbling backwards
     hat = h.hat
     s.frame_set(graze); bpy.context.view_layer.update()
-    mw = hat.matrix_world.copy()
-    hat.parent = None; hat.matrix_world = mw
-    p0 = mw.to_translation(); r0 = mw.to_euler()
+    hat = kit.swap_to_free_copy(hat, graze)
+    p0 = hat.location.copy(); r0 = hat.rotation_euler.copy()
     hat.keyframe_insert('location', frame=graze); hat.keyframe_insert('rotation_euler', frame=graze)
-    v = path_dir * 0.9 + Vector((0, 0, 0.7)); p = p0.copy(); r = Vector(r0[:])
+    v = path_dir * 0.8 + Vector((0, 0, 2.6)); p = p0.copy(); r = Vector(r0[:])
     for k in range(1, f1 - graze + 1):
         dt = 0.35 / FPS
-        if p.z > 0.04:
-            p = p + v * dt; v.z -= 9.81 * dt * 0.5; r = r + Vector((2.2, 0.8, 1.4)) * dt * 6
+        if p.z > 0.07:
+            p = p + (Vector((0, 0, v.z)) if k <= 5 else v) * dt; v.z -= 9.81 * dt * 0.5
+            if k > 5: r = r + Vector((2.2, 0.8, 1.4)) * dt * 6        # straight up off the head first, then tumble
+            if p.z <= 0.07: p.z = 0.065; r = Vector((0.0, 0.0, r.z))        # lands flat on its brim
         hat.location = p; hat.rotation_euler = r
         hat.keyframe_insert('location', frame=graze + k); hat.keyframe_insert('rotation_euler', frame=graze + k)
     # bark splinters at the hit (slow motion)
@@ -739,6 +740,7 @@ def build_I():
             h.look(fwd(yh) + Vector((0, 0, 1.0 * u)))
         h.commit(f)
     h.finalize()
+    kit.ground_fix(h, range(impact, f1 + 1))
     hat = h.hat
     # dynamite at the base until the blast
     dyn = chars.dynamite('dynamite')
@@ -792,10 +794,10 @@ def build_I():
     puff('fall_dust', stand_pos - fwd(yh) * 1.2 + Vector((0, 0, 0.1)), impact + 12, life=f1 - impact - 12, r1=1.2, col=(0.6, 0.5, 0.38), drift=Vector((0, 0, 0.3)), density=3)
     # hat falls off as he falls
     s.frame_set(impact); bpy.context.view_layer.update()
-    mw = hat.matrix_world.copy(); hat.parent = None; hat.matrix_world = mw
+    hat = kit.swap_to_free_copy(hat, impact); c0 = hat.location.copy()
     hat.keyframe_insert('location', frame=impact); hat.keyframe_insert('rotation_euler', frame=impact)
-    land = stand_pos - fwd(yh) * 0.4 + left(yh) * 0.55 + Vector((0, 0, 0.02))
-    hat.location = mw.to_translation() + Vector((0, 0, 0.25)) - fwd(yh) * 0.2; hat.rotation_euler = (0.6, 0.3, 0.4); hat.keyframe_insert('location', frame=impact + 6); hat.keyframe_insert('rotation_euler', frame=impact + 6)
+    land = stand_pos - fwd(yh) * 0.4 + left(yh) * 0.55 + Vector((0, 0, 0.06))
+    hat.location = c0 + Vector((0, 0, 0.25)) - fwd(yh) * 0.2; hat.rotation_euler = (0.6, 0.3, 0.4); hat.keyframe_insert('location', frame=impact + 6); hat.keyframe_insert('rotation_euler', frame=impact + 6)
     hat.location = land; hat.rotation_euler = (0, 0, 0.9); hat.keyframe_insert('location', frame=impact + 16); hat.keyframe_insert('rotation_euler', frame=impact + 16)
     ev('explosion', blast); ev('whoosh_slow', loose); ev('impact', impact); ev('thump', impact + 14)
     cam = shot_camera(24)
@@ -825,7 +827,7 @@ def build_J():
     hat = kit.fitted_hat if False else None
     # fallen hat (a fresh hat mesh built from the old Henry model, then the model is removed)
     h = chars.make_henry('oldhenry_tmp', old=True)
-    hat = h.hat; mw = hat.matrix_world.copy(); hat.parent = None; hat.matrix_world = mw
+    hat = h.hat; kit.detach(hat)
     for o in list(h.objs) + [h.root]:
         if o.name in bpy.data.objects and o is not hat: bpy.data.objects.remove(o)
     for o in list(bpy.data.objects):

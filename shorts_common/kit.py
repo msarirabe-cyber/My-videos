@@ -189,7 +189,7 @@ def attach_to_head(actor, o):
 HATS = []   # (hat object, actor) for checks
 
 def fitted_hat(actor, name, kind='cowboy', col=(0.18, 0.12, 0.07), band_col=(0.05, 0.04, 0.03), parts=('Hair', 'Head', 'hair', 'Avatar', 'IWI', 'Skin_Head'),
-               tilt=0.0, extra_gap=0.004):
+               tilt=0.0, extra_gap=0.008):
     """Hat that rests on the head: the crown's inner wall touches the widest part of the head/hair at the band
     height and every head/hair point above the band is inside the crown (nothing pokes through); the brim is
     above every point that lies outside the crown. Built at the rest pose and parented to the head bone.
@@ -895,3 +895,46 @@ def emissive_fade_mat(name, col, strength=6.0, axis=2, invert=False, power=1.6):
 
 def key_alpha(o, f, alpha):
     o.color = (o.color[0], o.color[1], o.color[2], alpha); o.keyframe_insert('color', frame=f)
+
+def detach(o):
+    """Unparent `o` keeping its world placement, and move its origin to the centre of its mesh (so it can fly
+    and tumble about itself). Returns the new world centre."""
+    bpy.context.view_layer.update()
+    mw = o.matrix_world.copy()
+    o.parent = None; o.matrix_world = mw
+    me = o.data
+    me.transform(mw); o.matrix_world = Matrix()
+    vs = [v.co for v in me.vertices]
+    c = Vector(((min(v.x for v in vs) + max(v.x for v in vs)) / 2, (min(v.y for v in vs) + max(v.y for v in vs)) / 2,
+                (min(v.z for v in vs) + max(v.z for v in vs)) / 2))
+    me.transform(Matrix.Translation(-c)); o.location = c
+    for ch in o.children:
+        ch.matrix_parent_inverse = Matrix.Translation(-c) @ ch.matrix_parent_inverse
+    bpy.context.view_layer.update()
+    return c
+
+def ground_fix(actor, frames, floor=0.0, clearance=0.004):
+    """Keyframe the actor's root height so its lowest evaluated point sits `clearance` above the floor on
+    the given frames (for falls / lying poses where the pose engine can't see the mesh)."""
+    sc = bpy.context.scene
+    base = actor.root.location.copy()
+    for f in frames:
+        actor.root.location = base; actor.root.keyframe_insert('location', frame=f)
+    for f in frames:
+        sc.frame_set(f); dg = bpy.context.evaluated_depsgraph_get(); z = 1e9
+        for o in actor.meshes:
+            me = o.evaluated_get(dg).to_mesh()
+            z = min(z, min((o.matrix_world @ v.co).z for v in me.vertices)); o.evaluated_get(dg).to_mesh_clear()
+        actor.root.location = base + Vector((0, 0, floor + clearance - z)); actor.root.keyframe_insert('location', frame=f)
+
+def swap_to_free_copy(o, at_frame):
+    """Hide a bone-parented object from `at_frame` on and return a free (detached, re-centred) copy that
+    takes over from that frame: the original stays exactly on the head until then."""
+    sc = bpy.context.scene; sc.frame_set(at_frame); bpy.context.view_layer.update()
+    c = o.copy(); c.data = o.data.copy(); link(c)
+    c.parent = o.parent; c.parent_type = o.parent_type; c.parent_bone = o.parent_bone; c.matrix_parent_inverse = o.matrix_parent_inverse.copy()
+    c.matrix_world = o.matrix_world.copy()
+    detach(c)
+    keyed_visibility(o, [(-100000, at_frame - 1)])
+    keyed_visibility(c, [(at_frame, 100000)])
+    return c

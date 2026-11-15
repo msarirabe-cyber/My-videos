@@ -62,6 +62,8 @@ def make_henry(name='henry', old=False):
             o.data.materials[0] = m
     kit.moustache(a, name + '_moustache', col=(0.5, 0.48, 0.45) if old else (0.07, 0.045, 0.03))
     hat = kit.fitted_hat(a, name + '_hat', 'cowboy', col=(0.2, 0.14, 0.09) if not old else (0.17, 0.14, 0.11), band_col=(0.05, 0.035, 0.025))
+    if old:     # older Henry's fuller grey hair: sit the hat 3 mm higher (one hair strand touched it in shot I)
+        bpy.context.view_layer.update(); hat.matrix_world = Matrix.Translation((0, 0, 0.003)) @ hat.matrix_world
     a.hat = hat
     return a
 
@@ -166,6 +168,7 @@ def arm_classifier(a):
 def make_brother(name='brother'):
     body, arm = kit.rig_tpose_obj(name, kit.IWI, 1.83, flip=False)
     a = kit.RiggedActor(name, body, arm)
+    a.sole = 0.006          # boot soles sit 6 mm lower on this model (gait check showed 15 mm gaps)
     shirt = kit.fabric(name + '_shirt', (0.36, 0.1, 0.07), rough=0.85, noise=0.1, scale=150)       # faded red
     vest = kit.fabric(name + '_vest', (0.025, 0.022, 0.02), rough=0.7, noise=0.15, scale=220)      # black vest
     hand, sleeve = arm_classifier(a)

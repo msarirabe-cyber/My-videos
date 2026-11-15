@@ -97,7 +97,7 @@ for f in frames:
                 dd = max(depth(vs1, ps1, ov, b2), depth(vs2, ps2, [(y, x) for x, y in ov], b1))
                 if dd > 0.005: report['clip'].append((f, n1, n2, round(dd * 1000)))
 for hat, actor in kit.HATS:
-    if hat.name in bpy.data.objects and visible(hat):
+    if hat.name in bpy.data.objects and visible(hat) and hat.parent is not None and actor.arm.name in bpy.data.objects:
         w = kit.check_hat(hat, actor, frames[::2])
         if w > 0: report['hat'].append((hat.name, 'head/hair touches the inside of the hat'))
 def summ(lst):
