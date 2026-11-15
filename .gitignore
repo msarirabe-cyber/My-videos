@@ -7,3 +7,4 @@ bullet_short/*.zip
 bullet_short/*.usdz
 plane_short/*.zip
 plane_short/*.usdz
+__pycache__/
