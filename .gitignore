@@ -1,3 +1,9 @@
 .assets/
 chaim_short/__pycache__/
 build/
+# joined bundles and the assets unpacked from them (the split zips are already committed)
+*_full.zip
+bullet_short/*.zip
+bullet_short/*.usdz
+plane_short/*.zip
+plane_short/*.usdz
