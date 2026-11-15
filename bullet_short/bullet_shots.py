@@ -702,7 +702,7 @@ def build_H():
             (swings[0], chest - Lt * 1.3 - F * 0.3 + Vector((0, 0, -0.3)), sets.TREE - F * 0.5 + Vector((0, 0, 1.0)), 8, 28),
             (swings[0] + 9, chest - F * 2.0 + Vector((0, 0, 0.5)), sets.TREE - F * 0.5 + Vector((0, 0, 1.0)), 0, 26),        # round behind him, not through him
             (swings[1] - 6, chest - Lt * 1.3 - F * 1.0 + Vector((0, 0, 0.4)), sets.TREE - F * 0.5 + Vector((0, 0, 1.0)), -12, 26),
-            (swings[1] + 4, sets.TREE - F * 0.75 + Lt * 0.95 + Vector((0, 0, 1.25)), sets.TREE - F * sets.TREE_R + Vector((0, 0, 1.05)), 6, 45),
+            (swings[1] + 4, sets.TREE - F * 0.9 - Lt * 1.6 + Vector((0, 0, 1.3)), sets.TREE - F * sets.TREE_R + Vector((0, 0, 1.05)), 6, 40),
             (crouch0 + 6, base_pt + Lt * 1.6 - F * 0.1 + Vector((0, 0, 0.8)), base_pt + Vector((0, 0, 0.3)), -8, 26),
             (light_f, tip + Lt * 0.95 - F * 0.05 + Vector((0, 0, 0.3)), tip, 10, 35),
             (f1, tip + Lt * 0.38 + F * 0.02 + Vector((0, 0, 0.1)), tip, -4, 50)]       # push in on the fuse
@@ -797,7 +797,7 @@ def build_I():
         bul.rotation_mode = 'QUATERNION'; bul.rotation_quaternion = rot @ Quaternion(Vector((0, -1, 0)), 0.08 * f); bul.keyframe_insert('rotation_quaternion', frame=f)
     kit.keyed_visibility(bul, [(xray0, impact)])
     trail = heat_trail('trail2', length=0.6); trail.parent = bul
-    kit.keyed_visibility(trail, [(loose, impact)])
+    kit.keyed_visibility(trail, [(loose, impact - 9)])         # trail off before it reaches the camera side
     puff('fall_dust', stand_pos - fwd(yh) * 1.2 + Vector((0, 0, 0.1)), impact + 12, life=f1 - impact - 12, r1=1.2, col=(0.6, 0.5, 0.38), drift=Vector((0, 0, 0.3)), density=3)
     # hat falls off as he falls
     s.frame_set(impact); bpy.context.view_layer.update()
