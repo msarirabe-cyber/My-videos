@@ -191,6 +191,10 @@ RNG = np.random.default_rng(5)
 def noise(n): return RNG.standard_normal(n)
 
 def sfx(kind):
+    x, g = _sfx(kind)
+    return np.nan_to_num(x), g
+
+def _sfx(kind):
     """Synthesized sound effects. Returns (mono array, gain)."""
     if kind == 'whoosh_fast':
         n = int(0.45 * SR); t = np.arange(n) / SR
@@ -202,7 +206,7 @@ def sfx(kind):
     if kind == 'whoosh_slow':
         n = int(1.6 * SR); t = np.arange(n) / SR
         x = lowpass(noise(n), 900) + 0.6 * np.sin(2 * np.pi * (70 - 25 * t) * t)
-        return norm(x * np.sin(np.pi * t / t[-1]) ** 1.5), 0.2
+        return norm(x * np.clip(np.sin(np.pi * t / t[-1]), 0, 1) ** 1.5), 0.2
     if kind == 'ring':
         n = int(0.5 * SR); t = np.arange(n) / SR
         return norm(np.sin(2 * np.pi * (180 - 120 * t) * t) * env(n, 0.01, 0.15)), 0.05
@@ -360,9 +364,21 @@ def build_audio(T, voice_path, dur, events, out_wav, style):
             i = int(fr / FPS * SR)
             if i >= N: continue
             m = min(len(x), N - i); mix[i:i + m] += g * x[:m]
-    e = lowpass(np.abs(voice), 6.0); e = e / (e.max() + 1e-9)
-    mix *= (1 - 0.5 * np.clip(e * 3, 0, 1))          # duck under the voice: voice loudest
-    final = voice + mix
+    # voice first: compress the voice (even level), duck music + effects hard while anyone speaks
+    env_v = lowpass(np.abs(voice), 8.0); ref = np.percentile(env_v[env_v > 1e-4], 90) if (env_v > 1e-4).any() else 1.0
+    gain = np.clip((ref / np.maximum(env_v, 1e-4)) ** 0.5, 1.0, 2.5)            # lift quiet words up to +8 dB
+    gain = lowpass(gain, 20.0)
+    voice = voice * gain
+    voice = voice / (np.abs(voice).max() + 1e-9) * 0.95
+    speaking = np.clip(lowpass(np.abs(voice), 3.0) / (ref + 1e-9) * 4.0, 0, 1)
+    speaking = np.maximum.accumulate(speaking[::-1])[::-1] * 0 + speaking            # (keep shape)
+    mix = highpass(mix, 120.0) * 0.5 + lowpass(mix, 120.0) * 0.6                      # keep effects out of the low voice band
+    mix = mix * (1 - 0.93 * speaking)                                                 # about -25 dB under speech
+    # limit effect peaks so no transient beats the voice
+    peak = np.abs(voice).max()
+    over = np.abs(mix) > 0.35 * peak
+    mix[over] = np.sign(mix[over]) * (0.35 * peak + 0.15 * (np.abs(mix[over]) - 0.35 * peak))
+    final = np.nan_to_num(voice + mix)
     final = final / max(1.0, np.abs(final).max() / 0.97)
     wavfile.write(out_wav, SR, (final * 32767).astype(np.int16))
     os.remove(tmp)
