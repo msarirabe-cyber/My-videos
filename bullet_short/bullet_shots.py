@@ -835,12 +835,12 @@ def build_J():
         if o.name in bpy.data.objects and o is not hat: bpy.data.objects.remove(o)
     for o in list(bpy.data.objects):
         if o.name.startswith('oldhenry_tmp_moustache'): bpy.data.objects.remove(o)
-    hat.location = spot + left(yh) * 0.3 + Vector((0, 0, 0.0)); hat.rotation_euler = (0, 0, 0.9)
+    hat.location = spot + Vector((-0.42, 0.36, 0.0)); hat.rotation_euler = (0, 0, 0.9)      # behind the bullet as seen by the camera
     bpy.context.view_layer.update()
     lowz = min((hat.matrix_world @ Vector(c)).z for c in hat.bound_box)
     hat.location.z -= lowz - 0.001
     bul = bullet_obj('old_bullet')
-    bul.rotation_euler = (math.pi / 2, 0, 0.7); bul.location = spot + Vector((0, 0, 0.0062 * 1.6))
+    bul.rotation_euler = (0, 0, 0.7); bul.location = spot + Vector((0, 0, 0.0062 * 1.6))       # lying on its side
     for i in range(5):
         puff(f'smoke{i}', spot + Vector((i * 1.2 - 2, 2.5, 0.5)), f0 - 10 + i * 8, life=f1 - f0 + 20, r1=3.5, col=(0.62, 0.56, 0.48),
              drift=Vector((3.0, -1.0, 0.8)), density=1.6)
