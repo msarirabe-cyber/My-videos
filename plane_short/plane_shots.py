@@ -131,8 +131,11 @@ def build_A():
     # camera stays clear of the wings: below them, above them, or outside the wingtips
     rel = [(0, (-16, -7.0, -0.9), -4, 24), (12, (-8, -5.5, -1.2), 8, 22), (24, (-1, -18.5, -1.0), -14, 26), (36, (6, -9.0, 3.2), 6, 24),
            (48, (4, 2.0, 4.8), 22, 20), (60, (-4, 7.0, 3.4), -10, 22), (72, (-13, 4.0, -1.0), 12, 24), (84, (-7, -1.2, 5.2), -20, 20),
-           (96, (4, -9.5, 3.2), 6, 22), (102, (7, -11.0, 2.8), 0, 24)]
+           (92, (1, -10.0, 1.6), 0, 28)]
     keys = [(f0 + fr, PL(f0 + fr) + Vector(off), PL(f0 + fr) + Vector((-3.0, 0, 0)), roll, lens) for fr, off, roll, lens in rel]
+    # ends in a zoom up onto the fuselage lettering (matches the zoom out at the start of 1954)
+    LIV = lambda f: Vector((X(f) - axle_x - 1.4, -1.35, 3.9))
+    keys += [(f0 + 98, LIV(f0 + 98) + Vector((0.3, -8.5, -0.4)), LIV(f0 + 98), 0, 45), (f1, LIV(f1) + Vector((0.0, -7.5, -0.2)), LIV(f1), 0, 85)]
     kit.cam_keys(cam, f0, f1, keys, shake=kit.beat_shake([(f0 + 5, 1.0), (f0 + 19, 0.6)], amp=0.06, decay=5), seed=11)
     ev('engine', f0); ev('screech', f0 + 5); ev('screech', f0 + 19); ev('thump', f0 + 5)
     return s
@@ -150,8 +153,10 @@ def build_B1():
     P = ps.Plane('new')
     cam = shot_camera(26)
     C = Vector((-1.0, 0, 2.2))
-    keys = [(f0, C + Vector((-16, -11, 0.6)), C, 4, 24), (f0 + 20, C + Vector((-9, -15, 1.4)), C, -3, 24),
-            (f0 + 40, C + Vector((2, -17, 2.4)), C, 3, 24), (f1, C + Vector((10, -14, 3.2)), C, 0, 24)]
+    LIV = Vector((-1.4, -1.35, 3.9))             # the SANTIAGO 513 lettering
+    # starts tight on the lettering, zooms out to reveal the new plane
+    keys = [(f0, LIV + Vector((0.0, -7.5, -0.2)), LIV, 0, 85), (f0 + 12, LIV + Vector((0.4, -9.0, -0.4)), LIV, 0, 50),
+            (f0 + 28, C + Vector((-4, -15, 0.8)), C + Vector((-1.5, 0, 0.6)), 0, 28), (f1, C + Vector((-12, -16, 1.4)), C, 0, 24)]
     kit.cam_keys(cam, f0, f1, keys, seed=12)
     ev('wind', f0)
     return s
