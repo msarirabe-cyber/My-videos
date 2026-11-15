@@ -196,6 +196,8 @@ def cloud_deck(z=-60.0, size=24000, name='clouds', dark=False):
     b.inputs['Emission Color'].default_value = (0.75, 0.8, 0.9, 1); b.inputs['Emission Strength'].default_value = 0.14 if not dark else 0.03
     o.data.materials.append(m)
     for p in o.data.polygons: p.use_smooth = True
+    # the cloud layer must not darken the scene (it is not a solid roof): no shadows, no bounce
+    o.visible_shadow = False; o.visible_diffuse = False; o.visible_glossy = False
     return o
 
 def ocean(name='ocean', size=3000, dark=True):
@@ -210,7 +212,7 @@ def ocean(name='ocean', size=3000, dark=True):
     d = o.modifiers.new('d', 'DISPLACE'); d.texture = tx; d.strength = 0.8; d.texture_coords = 'GLOBAL'
     m = bpy.data.materials.new(name + '_m'); m.use_nodes = True
     nt = m.node_tree; b = nt.nodes['Principled BSDF']
-    b.inputs['Base Color'].default_value = (0.01, 0.025, 0.04, 1) if dark else (0.02, 0.08, 0.12, 1)
+    b.inputs['Base Color'].default_value = (0.02, 0.05, 0.08, 1) if dark else (0.02, 0.08, 0.12, 1)
     b.inputs['Roughness'].default_value = 0.08; b.inputs['Specular IOR Level'].default_value = 0.7
     tc = nt.nodes.new('ShaderNodeTexCoord'); wv = nt.nodes.new('ShaderNodeTexWave'); wv.inputs['Scale'].default_value = 0.08
     wv.inputs['Distortion'].default_value = 8; wv.inputs['Detail'].default_value = 6
@@ -267,8 +269,8 @@ def airport(length=1800, width=45):
     out.append(cyl('tower_shaft', 3.2, 26, T, concrete, seg=8))
     out.append(cyl('tower_floor', 6.0, 0.6, T + Vector((0, 0, 26)), concrete, seg=8))
     glassm = bpy.data.materials.new('tower_glass'); glassm.use_nodes = True
-    gb = glassm.node_tree.nodes['Principled BSDF']; gb.inputs['Base Color'].default_value = (0.25, 0.35, 0.35, 1)
-    gb.inputs['Roughness'].default_value = 0.05; gb.inputs['Metallic'].default_value = 0.6
+    gb = glassm.node_tree.nodes['Principled BSDF']; gb.inputs['Base Color'].default_value = (0.7, 0.85, 0.85, 1)
+    gb.inputs['Roughness'].default_value = 0.03; gb.inputs['Transmission Weight'].default_value = 1.0
     out.append(cyl('tower_cab', 5.6, 3.2, T + Vector((0, 0, 26.6)), glassm, seg=8, r2=6.2))
     out.append(cyl('tower_roof', 6.6, 0.5, T + Vector((0, 0, 29.8)), concrete, seg=8))
     out.append(cyl('tower_mast', 0.12, 5, T + Vector((0, 0, 30.3)), mat('mast', (0.7, 0.1, 0.08), 0.5), seg=8))
@@ -309,7 +311,7 @@ def newspaper_texture(path, headline='GHOST PLANE LANDS\nWITH 92 SKELETONS!', w=
     d.line((40, 285, w - 40, 285), fill=(20, 20, 20), width=5)
     y = 320
     for line in headline.split('\n'):
-        f = ImageFont.truetype(F, 120 if len(line) < 18 else 100)
+        f = ImageFont.truetype(F, 92)
         d.text((w / 2, y + 60), line, font=f, fill=(15, 15, 15), anchor='mm'); y += 140
     # photo box: grainy plane silhouette over clouds
     px0, py0, px1, py1 = 60, y + 30, w - 60, y + 700
@@ -341,6 +343,15 @@ def newspaper_texture(path, headline='GHOST PLANE LANDS\nWITH 92 SKELETONS!', w=
     im.save(path)
     return path
 
+def uv_plane(name, w, h, loc, m, rot=(0, 0, 0)):
+    """Rectangle with UVs (0..1) so an image texture maps onto it."""
+    bm = bmesh.new(); bm.loops.layers.uv.new('UVMap')
+    bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=0.5, calc_uvs=True)
+    for v in bm.verts: v.co.x *= w; v.co.y *= h
+    o = mesh_obj(name, bm, m)
+    o.location = loc; o.rotation_euler = rot
+    return o
+
 def newsstand(name='stand', tex=None):
     """Kiosk front with a rack; the tabloid (front page facing -Y) sits in the rack. Returns (objs, paper)."""
     wood = lib.wood_mat('kiosk_wood', (0.18, 0.2, 0.12), scale=5)
@@ -355,9 +366,17 @@ def newsstand(name='stand', tex=None):
     ti = nt.nodes.new('ShaderNodeTexImage'); ti.image = bpy.data.images.load(tex, check_existing=True)
     nt.links.new(ti.outputs[0], b.inputs['Base Color']); b.inputs['Roughness'].default_value = 0.85
     # the paper: 0.6 x 0.85, leaning on the rack, front facing -Y
-    paper = lib.plane(name + '_paper', 0.6, 0.85, (0, 0.28, 1.0 + 0.85 / 2 + 0.25), m, rot=(math.radians(80), 0, 0))
+    # papers stand on the counter top and lean back against the rack face (resting on both)
+    def lean(nm, x, w, h, mat_):
+        yb, yr, zt = 0.10, 0.299, 1.0
+        ang = math.asin((yr - yb) / h)
+        ctr = (x, yb + (yr - yb) / 2, zt + 0.0015 + h * math.cos(ang) / 2)
+        return uv_plane(nm, w, h, ctr, mat_, rot=(math.pi / 2 - ang, 0, 0))
+    paper = lean(name + '_paper', 0.0, 0.6, 0.85, m)
+    out.append(lib.light(name + '_light', 'AREA', (0.0, -1.4, 2.6), 120, col=(1.0, 0.95, 0.88), size=1.5))
+    out[-1].rotation_euler = (math.radians(35), 0, 0)
     # other papers in the rack (plain)
     for i, x in enumerate((-0.95, 0.95)):
-        out.append(lib.plane(f'{name}_paper_o{i}', 0.55, 0.8, (x, 0.29, 1.0 + 0.4 + 0.3), mat('paper_o', (0.8, 0.78, 0.72), 0.85), rot=(math.radians(80), 0, 0)))
+        out.append(lean(f'{name}_paper_o{i}', x, 0.55, 0.8, mat('paper_o', (0.8, 0.78, 0.72), 0.85)))
     out.append(paper)
     return out, paper

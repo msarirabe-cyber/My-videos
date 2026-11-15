@@ -196,7 +196,7 @@ def build_B2():
     cam = shot_camera(26)
     C = lambda f: fn(f)[0] + Vector((-1.0, 0, 2.2))
     rel = [(0, (6, -6, -14.0), 14, 22), (10, (-4, -18, -3), -10, 24), (22, (-14, -9, 5), 12, 22), (34, (-10, 12, 9), -14, 22),
-           (46, (4, 19, 2), 8, 24), (58, (14, 8, 6), -6, 22), (64, (16, 4, 7), 0, 22)]
+           (46, (4, 21, 2), 8, 24), (58, (10, 22, 9), -6, 22), (64, (8, 24, 10), 0, 22)]
     kit.cam_keys(cam, f0, f1, follow_keys(C, f0, rel), seed=13)
     ev('engine', f0); ev('wind', f0); ev('whoosh_fast', f0)
     return s
@@ -207,8 +207,8 @@ def build_C():
     s = base_scene(f0, f1, 0.5)
     ps.ocean(dark=True)
     ps.cloud_deck(z=420, dark=True, name='overcast')
-    w = lib.world_color((0.05, 0.07, 0.1), 1.0)
-    moon = lib.light('moon', 'SUN', (0, 0, 10), 1.2, col=(0.7, 0.8, 1.0)); moon.rotation_euler = (math.radians(55), 0, math.radians(30))
+    w = lib.world_color((0.14, 0.18, 0.26), 1.0)
+    moon = lib.light('moon', 'SUN', (0, 0, 10), 3.0, col=(0.75, 0.85, 1.0)); moon.rotation_euler = (math.radians(60), 0, math.radians(30))
     P, pr, piv = plane_rig('new')
     vanish = f0 + 54                      # 'vanished' ~11.66 s
     v = 70.0
@@ -232,15 +232,15 @@ def build_C():
     rp = lib.sphere('ripple', 1.0, fn(vanish)[0] + Vector((-2, 0, 2.2)), None, seg=32)
     g = bpy.data.materials.new('ripple_m'); g.use_nodes = True
     bb = g.node_tree.nodes['Principled BSDF']; bb.inputs['Transmission Weight'].default_value = 1.0; bb.inputs['IOR'].default_value = 1.08
-    bb.inputs['Roughness'].default_value = 0.0; bb.inputs['Base Color'].default_value = (1, 1, 1, 1)
+    bb.inputs['Roughness'].default_value = 0.0; bb.inputs['Base Color'].default_value = (1, 1, 1, 1); bb.inputs['IOR'].default_value = 1.02
     rp.data.materials.append(g)
-    kit.keyed_visibility(rp, [(vanish - 2, vanish + 14)])
-    for ff, sc in ((vanish - 2, 3.0), (vanish + 14, 30.0)):
+    kit.keyed_visibility(rp, [(vanish - 1, vanish + 8)])
+    for ff, sc in ((vanish - 1, 3.0), (vanish + 8, 22.0)):
         rp.scale = (sc, sc, sc * 0.5); rp.keyframe_insert('scale', frame=ff)
     cam = shot_camera(24)
     C = lambda f: fn(min(f, vanish))[0] + Vector((-1.0, 0, 2.2)) + (Vector((-v * (f - vanish) / FPS * 0.3, 0, 0)) if f > vanish else Vector())
-    rel = [(0, (10, -16, 3), -12, 22), (12, (-6, -19, -2), 10, 24), (24, (-16, -4, 5), -14, 22), (36, (-12, 14, 1), 12, 22),
-           (48, (2, 19, -3), -8, 24), (60, (12, 10, 4), 6, 22), (76, (16, -8, 2), -4, 22)]
+    rel = [(0, (14, -22, 3), -12, 22), (12, (-8, -26, -2), 10, 24), (24, (-24, -6, 5), -14, 22), (36, (-17, 20, 1), 12, 22),
+           (48, (2, 27, -3), -8, 24), (60, (17, 15, 4), 6, 22), (76, (22, -12, 2), -4, 22)]
     kit.cam_keys(cam, f0, f1, follow_keys(C, f0, rel), seed=14)
     ev('engine', f0); ev('wind', f0); ev('vanish', vanish - 6)
     return s
@@ -250,8 +250,8 @@ def build_D():
     f0, f1 = SHOTS['D']
     s = base_scene(f0, f1, 0.5)
     ps.ocean(dark=True)
-    lib.world_color((0.08, 0.1, 0.14), 1.0)
-    moon = lib.light('moon', 'SUN', (0, 0, 10), 1.4, col=(0.7, 0.8, 1.0)); moon.rotation_euler = (math.radians(55), 0, math.radians(30))
+    lib.world_color((0.16, 0.2, 0.28), 1.0)
+    moon = lib.light('moon', 'SUN', (0, 0, 10), 3.0, col=(0.75, 0.85, 1.0)); moon.rotation_euler = (math.radians(65), 0, math.radians(200))
     cam = shot_camera(24)
     keys = [(f0, Vector((0, 0, 160)), Vector((40, 60, 120)), -10, 22), (f0 + 18, Vector((10, 20, 90)), Vector((60, 120, 20)), 15, 22),
             (f0 + 36, Vector((25, 50, 40)), Vector((60, 140, 0)), -20, 20), (f0 + 54, Vector((35, 70, 8)), Vector((45, 120, 0)), 8, 18),
@@ -286,7 +286,7 @@ def build_E1():
     lib.linear_keys(piv)
     beep0 = f0 + 8
     kit.keyed_visibility(blip, [(beep0, f1 + 5)])
-    lib.light('cab_light', 'AREA', T + Vector((0, -2.5, 29.3)), 120, col=(1.0, 0.92, 0.8), size=2.0)
+    lib.light('cab_light', 'AREA', T + Vector((0, -2.5, 29.3)), 320, col=(1.0, 0.92, 0.8), size=2.5)
     c = pc.make_controller()
     console_front = scope_c + Vector((0, -0.85, 0)); console_front.z = T.z + 26.6
     yw = 0.0            # facing +Y? he faces the console (toward +Y): fwd(yaw) = (sin, -cos) -> +Y for yaw = pi
@@ -311,7 +311,7 @@ def build_E1():
     cam = shot_camera(24)
     head = console_front + Vector((0, 0, 1.6))
     keys = [(f0, scope_c + Vector((0.9, -1.4, 0.7)), scope_c, -12, 24), (f0 + 10, scope_c + Vector((0.25, 0.35, 0.45)), scope_c, 8, 30),
-            (f0 + 22, head + Vector((-0.8, 0.9, -0.1)), head, -10, 30), (f0 + 34, head + Vector((0.3, 0.75, 0.05)), head, 6, 40),
+            (f0 + 22, head + Vector((-1.3, 0.95, 0.35)), head + Vector((0, 0.35, -0.2)), -10, 30), (f0 + 34, head + Vector((0.6, 1.15, 0.3)), head + Vector((0, 0.35, -0.2)), 6, 34),
             (f1, head + Vector((1.4, 0.2, 0.6)), T + Vector((40, -60, 40)), 25, 22)]        # whip out of the window
     kit.cam_keys(cam, f0, f1, keys, shake=kit.beat_shake([(beep0 + 10, 0.8)], amp=0.02, decay=5), seed=16)
     return s
@@ -340,8 +340,8 @@ def build_E2():
         smoke_puff(f'tds{i}', Vector((fn(td)[0].x - 1, side, 0.25)), td, life=18, drift=Vector((10, 0, 0.6)))
     cam = shot_camera(30)
     C = lambda f: fn(f)[0] + Vector((-1.0, 0, 2.2))
-    keys = [(f0, T + Vector((0, -10, 29)), Vector(fn(f0)[0]) + Vector((0, 0, 40)), 20, 18),
-            (f0 + 14, T + Vector((15, -30, 26)), C(f0 + 14), -6, 26),
+    keys = [(f0, T + Vector((0, -10, 29)), C(f0), 20, 60),
+            (f0 + 14, T + Vector((15, -30, 26)), C(f0 + 14), -6, 70),
             (f0 + 30, C(f0 + 30) + Vector((-30, -40, -20)), C(f0 + 30), 8, 32),
             (f0 + 46, C(f0 + 46) + Vector((-20, -26, -12)), C(f0 + 46), -10, 30),
             (f0 + 58, C(f0 + 58) + Vector((-14, -16, -6)), C(f0 + 58), 6, 28),
@@ -352,7 +352,9 @@ def build_E2():
     return s
 
 # ---------------------------------------------------------------- F: workers run up to the doors
-DOOR = Vector((4.9, -1.32, 2.7))           # cabin door on the port side, aft (world, plane parked at the origin)
+DOOR = Vector((3.25, -1.2, 3.45))          # cabin door on the port side, aft of the wing (world, plane parked at the origin)
+DOOR_W, DOOR_H = 0.8, 1.4
+STEP_Y = (-2.35, -1.95)                    # boarding stand: two steps (y centres), tops at 0.35 m and 0.7 m
 
 def run_plants(start, end, n, f_start, f_step, stance=0.1):
     d = (end - start); return kit.steps_line(start, d, n, d.length / (n - 0.5), f_start, f_step, stance=stance)
@@ -366,21 +368,26 @@ def build_F():
     P = ps.Plane('old')
     door = door_panel(P)
     workers = [pc.make_worker(1, 'man'), pc.make_worker(2, 'man'), pc.make_worker(3, 'man')]
-    ends = [DOOR + Vector((0.2, -0.75, -2.7)), DOOR + Vector((1.3, -1.4, -2.7)), DOOR + Vector((-0.9, -1.5, -2.7))]
+    stand = boarding_stand()
+    ends = [Vector((DOOR.x + 0.05, STEP_Y[0] - 0.55, 0)), Vector((DOOR.x + 1.4, -3.0, 0)), Vector((DOOR.x - 1.1, -3.1, 0))]
     dirs = [Vector((-0.55, 0.83, 0)), Vector((-0.6, 0.8, 0)), Vector((-0.45, 0.89, 0))]
     starts = [e - d.normalized() * 13.8 for e, d in zip(ends, dirs)]          # 12 running strides of ~1.2 m
     steps = []
     for i, (a, st, en) in enumerate(zip(workers, starts, ends)):
         n = 12
         pl = run_plants(st, en, n, f0 - 3 + i, 4, stance=0.09)
+        if i == 0:      # up the boarding stand: two steps, then reach for the handle
+            fl = max(p_[2] for p_ in pl)
+            pl += [('L', Vector((DOOR.x + 0.12, STEP_Y[0], 0.35)), fl + 6), ('R', Vector((DOOR.x - 0.08, STEP_Y[1], 0.7)), fl + 12),
+                   ('L', Vector((DOOR.x + 0.12, STEP_Y[1] + 0.05, 0.7)), fl + 18)]
         yw = math.atan2((en - st).normalized().x, -(en - st).normalized().y)
-        arrive = f0 - 3 + i + 4 * (n + 1)
+        arrive = f0 - 3 + i + 4 * (n + 1) + (18 if i == 0 else 0)
         def upper(a_, f, yaw, sw, arrive=arrive, i=i):
             F, Lt = fwd(yaw), left(yaw)
             if i == 0 and f > arrive - 2:
                 # first worker grabs the door handle
                 u = smooth((f - (arrive - 2)) / 6.0)
-                handle = DOOR + Vector((0.35, -0.05, -1.05))
+                handle = Vector(door['handle']) + Vector((0, -0.04, 0))
                 a_.arm_ik('R', (a_.P('hips') - Lt * 0.25).lerp(handle - Vector((0, -0.05, 0)), u), -Lt + Vector((0, 0, -0.6)))
                 a_.hand('R', Vector((0, 1, 0)), Vector((0, 0, -1)) if False else Vector((-1, 0, 0)))
                 a_.curl('R', 1.3 * u, thumb=0.9 * u)
@@ -401,38 +408,57 @@ def build_F():
     cam = shot_camera(24)
     def W0(f):
         workers[0].sync(f); return workers[0].P('chest')
-    keys = [(f0, W0(f0) + Vector((-2.2, -2.6, 0.2)), W0(f0), -10, 22), (f0 + 12, W0(f0 + 12) + Vector((-2.6, 1.2, -0.3)), W0(f0 + 12), 8, 24),
-            (f0 + 24, W0(f0 + 24) + Vector((1.6, -2.4, 0.5)), W0(f0 + 24), -12, 22), (f0 + 38, W0(f0 + 38) + Vector((-1.8, -2.8, 0.2)), DOOR, 6, 22),
+    keys = [(f0, W0(f0) + Vector((-3.0, -3.4, 0.9)), W0(f0), -10, 22), (f0 + 12, W0(f0 + 12) + Vector((-3.4, 0.6, 0.6)), W0(f0 + 12), 8, 24),
+            (f0 + 18, W0(f0 + 18) + Vector((-2.4, -2.6, 1.0)), W0(f0 + 18), 0, 24),
+            (f0 + 24, W0(f0 + 24) + Vector((1.6, -3.2, 0.9)), W0(f0 + 24), -12, 22), (f0 + 38, W0(f0 + 38) + Vector((-1.8, -2.8, 0.2)), DOOR, 6, 22),
             (f1, DOOR + Vector((-1.2, -2.6, 0.5)), DOOR + Vector((0.3, 0, -0.5)), -4, 26)]
     kit.cam_keys(cam, f0, f1, keys, shake=kit.beat_shake([(f0, 0.5)], amp=0.03, decay=8), seed=18)
     return s
 
 def door_panel(P):
-    """A rectangular cabin door shell on the port side (curved to the fuselage), hinged at its front edge."""
+    """Cabin door on the port side, curved to the fuselage (vertices placed on the skin by ray casts), hinged
+    at its front edge, with a dark seam; behind it a dim cabin glow shows once it swings open."""
     alu = [m for m in bpy.data.materials if m.name.startswith('alu_')][0]
-    bm = bmesh.new()
-    w, h = 0.85, 1.75
-    rows = []
-    for j in range(8):
-        z = DOOR.z - h / 2 + h * j / 7
-        row = []
-        for i in range(2):
-            x = DOOR.x - w / 2 + w * i
-            row.append(bm.verts.new((x - DOOR.x + w / 2, 0.0, z - DOOR.z)))
-        rows.append(row)
-    for r0, r1 in zip(rows[:-1], rows[1:]): bm.faces.new((r0[0], r0[1], r1[1], r1[0]))
-    o = lib.mesh_obj('cabin_door', bm, alu)
-    sol = o.modifiers.new('s', 'SOLIDIFY'); sol.thickness = 0.04
-    o.location = Vector((DOOR.x - w / 2, DOOR.y - 0.01, DOOR.z))
-    seam = lib.mat('seam', (0.05, 0.05, 0.05), 0.6)
-    for nm, sz, off in (('t', (w + 0.04, 0.02, 0.02), (0, 0, h / 2 + 0.01)), ('b', (w + 0.04, 0.02, 0.02), (0, 0, -h / 2 - 0.01)),
-                        ('l', (0.02, 0.02, h), (-w / 2 - 0.01, 0, 0)), ('r', (0.02, 0.02, h), (w / 2 + 0.01, 0, 0))):
-        lib.box('door_seam_' + nm, sz, DOOR + Vector(off) + Vector((0, 0.0, 0)), seam)
-    # dim cabin glow seen through the opening once the door swings away
-    glow = lib.box('door_opening', (w, 0.01, h), DOOR + Vector((0, 0.012, 0)), lib.mat('cabin_glow', (0.12, 0.09, 0.06), 0.9, emit=(1.0, 0.75, 0.45), estr=0.6))
-    handle = lib.box('door_handle', (0.16, 0.04, 0.03), DOOR + Vector((0.3, -0.05, -1.05 + 0.7)), lib.mat('handle_m', (0.15, 0.15, 0.15), 0.4, metal=0.8))
+    seam = lib.mat('seam', (0.03, 0.03, 0.03), 0.6)
+    skin = [o for o in P.meshes if o.name not in ('Object_1', 'Object_86') and o.data.materials and 'glass' not in o.data.materials[0].name]
+    env, _ = pc.world_bvh(skin)
+    w, h = DOOR_W, DOOR_H; nx, nz = 6, 14
+    def surf(x, z):
+        hit = env.ray_cast(Vector((x, -4.0, z)), Vector((0, 1, 0)), 4.0)
+        return hit[0].y if hit[0] is not None else DOOR.y
+    def build(name, off, mat_, inset=0.0):
+        bm = bmesh.new(); rows = []
+        for j in range(nz + 1):
+            z = DOOR.z - h / 2 + inset + (h - 2 * inset) * j / nz
+            row = []
+            for i in range(nx + 1):
+                x = DOOR.x - w / 2 + inset + (w - 2 * inset) * i / nx
+                row.append(bm.verts.new((x - (DOOR.x - w / 2), surf(x, z) - off, z - DOOR.z)))
+            rows.append(row)
+        for j in range(nz):
+            for i in range(nx):
+                f = bm.faces.new((rows[j][i], rows[j][i + 1], rows[j + 1][i + 1], rows[j + 1][i]))
+                if j in (0, nz - 1) or i in (0, nx - 1): f.material_index = 1
+        o = lib.mesh_obj(name, bm, mat_); o.data.materials.append(seam)
+        o.location = Vector((DOOR.x - w / 2, 0, DOOR.z))
+        return o
+    glow = build('door_opening', 0.005, lib.emission_mat('cabin_dark', (0.09, 0.055, 0.03), 1.0))
+    for p_ in glow.data.polygons: p_.material_index = 0
+    o = build('cabin_door', 0.012, alu)
+    sol = o.modifiers.new('s', 'SOLIDIFY'); sol.thickness = 0.03; sol.offset = 1.0
+    hz = DOOR.z - h / 2 + 0.16
+    handle = lib.box('door_handle', (0.16, 0.04, 0.03), Vector((DOOR.x + 0.25, surf(DOOR.x + 0.25, hz) - 0.035, hz)),
+                     lib.mat('handle_m', (0.15, 0.15, 0.15), 0.4, metal=0.8))
     lib.parent_keep(handle, o)
+    o['handle'] = tuple(handle.location)
     return o
+
+def boarding_stand():
+    m = lib.mat('stand_metal', (0.35, 0.36, 0.38), 0.5, metal=0.6)
+    out = []
+    for i, (y, top) in enumerate(zip(STEP_Y, (0.35, 0.7))):
+        out.append(lib.box_mm(f'stand_step{i}', (DOOR.x - 0.45, y - 0.2, 0.0), (DOOR.x + 0.45, y + 0.2, top), m))
+    return out
 
 # ---------------------------------------------------------------- G1: the door swings open
 def build_G1():
@@ -446,7 +472,7 @@ def build_G1():
         door.rotation_euler = (0, 0, ang); door.keyframe_insert('rotation_euler', frame=ff)
     cam = shot_camera(24)
     keys = [(f0, DOOR + Vector((1.6, -3.0, -0.3)), DOOR, 10, 24), (f0 + 8, DOOR + Vector((0.2, -1.8, 0.05)), DOOR, -6, 26),
-            (f1, DOOR + Vector((-0.05, -0.4, 0.05)), DOOR + Vector((-0.3, 1.0, 0.0)), 0, 24)]
+            (f1, DOOR + Vector((-0.05, -0.95, 0.05)), DOOR + Vector((-0.3, 1.0, 0.0)), 0, 24)]
     kit.cam_keys(cam, f0, f1, keys, shake=kit.beat_shake([(f0 + 2, 1.0)], amp=0.04, decay=5), seed=19)
     ev('door', f0); ev('whoosh_fast', f1 - 4)
     return s
@@ -515,21 +541,23 @@ def build_I():
     nt.links.new(ti.outputs[0], b.inputs['Base Color']); nt.links.new(ti.outputs['Alpha'], b.inputs['Alpha'])
     try: sm.surface_render_method = 'BLENDED'
     except Exception: pass
-    st = lib.plane('fake_stamp', 0.5, 0.21, (0, 0, 0), sm)
-    st.parent = paper; st.location = (0.0, 0.05, 0.004); st.rotation_euler = (0, 0, math.radians(-12))
+    st = ps.uv_plane('fake_stamp', 0.5, 0.21, (0, 0, 0), sm)
+    st.parent = paper; st.location = (0.0, -0.02, 0.004); st.rotation_euler = (0, 0, math.radians(-12))
     for ff, sc in ((stamp_f - 3, 2.6), (stamp_f, 1.0), (stamp_f + 2, 0.92), (stamp_f + 5, 1.0)):
         st.scale = (sc, sc, sc); st.keyframe_insert('scale', frame=ff)
     kit.keyed_visibility(st, [(stamp_f - 3, f1 + 5)])
-    cam = shot_camera(30)
+    cam = shot_camera(45)
     P0 = paper.matrix_world.to_translation()
+    N = (paper.matrix_world.to_3x3() @ Vector((0, 0, 1))).normalized()      # front-page normal
     keys = []
+    # slow spin around the stand, the front page always readable; closest at the FAKE stamp
     for k, fr in enumerate(range(f0, f1 + 1, 16)):
-        ang = math.radians(-35 + 70 * k / ((f1 - f0) / 16)) + (0.0)
-        dist = 1.6 if fr < stamp_f + 10 else 2.2
-        if f0 + 4 <= fr <= stamp_f + 8: dist = 1.25
-        eye = P0 + Vector((math.sin(ang) * dist, -math.cos(ang) * dist, 0.15 + 0.1 * math.sin(k)))
-        keys.append((fr, eye, P0 + Vector((0, 0, -0.05)), 6 * math.sin(k * 1.7), 30))
-    keys.append((f1, keys[-1][1] + Vector((0.2, 0, 0)), P0, 0, 30))
+        u = (fr - f0) / (f1 - f0)
+        ang = math.radians(-28 + 56 * u)
+        dist = 1.5 if abs(fr - stamp_f) < 24 else 1.75 + 0.35 * u
+        d = Vector((math.sin(ang), -math.cos(ang), 0.12)).normalized()
+        keys.append((fr, P0 + d * dist, P0 + Vector((0, 0, -0.03)), 4 * math.sin(k * 1.3), 45))
+    keys.append((f1, keys[-1][1] + Vector((0.15, 0, 0)), P0, 0, 45))
     kit.cam_keys(cam, f0, f1, keys, shake=kit.beat_shake([(stamp_f, 1.0)], amp=0.02, decay=5), seed=22)
     ev('whoosh_fast', f0); ev('stamp', stamp_f); ev('pop', 840)
     return s
