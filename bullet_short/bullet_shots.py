@@ -86,7 +86,7 @@ def build_A():
     Fixed lens (no zooms); the bullet stays sharp and centred, the background streaks with motion blur."""
     f0, f1 = SHOTS['A']
     s = base_scene(f0, f1)
-    s.render.motion_blur_shutter = 0.35
+    s.render.motion_blur_shutter = 0.5
     farm = sets.build_farm(interior=False)
     b = bullet_obj()
     trail = heat_trail('trail', length=0.45)
@@ -107,19 +107,19 @@ def build_A():
     cam = shot_camera(50, dof=(b, 2.8))
     # orbit: angle around the bullet's flight axis; direction and height switch every 12 frames (0.5 s),
     # eased over 4 frames so the move never stops; axial position spirals from the front to the back
-    seg = 12; w = 0.36                      # rad / frame  (~360 degrees in 0.73 s)
-    heights = [0.55, -0.35, 0.25, -0.6, 0.45, -0.2, 0.6, -0.45, 0.3]
+    seg = 52; w = 0.105                     # rad / frame  (~360 degrees in 2.5 s), one direction change
+    heights = [0.35, -0.2, 0.25]
     theta = 0.0; prev = None
     R = 0.32
     for f in range(f0, f1 + 1):
         k = (f - f0) // seg; t_in = (f - f0) % seg
         sgn = 1 if k % 2 == 0 else -1
         prev_sgn = -sgn if k > 0 else sgn
-        ramp = min(1.0, (t_in + 1) / 4.0)
+        ramp = min(1.0, (t_in + 1) / 14.0)
         omega = w * (prev_sgn + (sgn - prev_sgn) * smooth(ramp))
         theta += omega
         h0 = heights[max(0, k - 1)] if k > 0 else heights[0]; h1 = heights[min(k, len(heights) - 1)]
-        elev = h0 + (h1 - h0) * smooth(min(1.0, (t_in + 1) / 6.0))
+        elev = h0 + (h1 - h0) * smooth(min(1.0, (t_in + 1) / 30.0))
         axial = 0.28 * math.cos(math.pi * (f - f0) / (f1 - f0))       # front (+) -> back (-)
         radial = r * math.cos(theta) + u_ * math.sin(theta)
         p = pos(f)
