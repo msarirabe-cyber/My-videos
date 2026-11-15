@@ -62,6 +62,10 @@ def draw_popup(img, text, f, f0, f1, scale, style):
     layer = Image.new('RGBA', img.size, (0, 0, 0, 0)); d = ImageDraw.Draw(layer)
     cx, cy = W / 2, H * 0.25
     bb = d.textbbox((cx, cy), text, font=font, anchor='mm'); pad = int(22 * scale * s)
+    if (bb[2] - bb[0]) + 2 * pad > W * 0.9:        # fit long pop-ups inside the frame
+        k = W * 0.9 / ((bb[2] - bb[0]) + 2 * pad)
+        font = ImageFont.truetype(FONT, max(8, int(fs * k))); pad = int(pad * k)
+        bb = d.textbbox((cx, cy), text, font=font, anchor='mm')
     col = {'big': (205, 25, 30), 'red': (205, 25, 30), 'loc': (15, 15, 18)}[style]
     if style == 'red':      # crossed-out style: red box, white text, a strike line
         d.rounded_rectangle((bb[0] - pad, bb[1] - pad, bb[2] + pad, bb[3] + pad), radius=int(14 * scale), fill=(*col, int(235 * alpha)))

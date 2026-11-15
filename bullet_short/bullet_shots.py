@@ -712,8 +712,8 @@ def build_H():
     keys = [(f0, chest - Lt * 1.6 + F * 0.4 + Vector((0, 0, 0.2)), sets.TREE + Vector((0, 0, 1.0)) - F * 0.5, -10, 24),
             (swings[0], chest - Lt * 1.3 - F * 0.3 + Vector((0, 0, -0.3)), sets.TREE - F * 0.5 + Vector((0, 0, 1.0)), 8, 28),
             (swings[1] - 6, chest + Lt * 1.5 - F * 0.2 + Vector((0, 0, 0.4)), sets.TREE - F * 0.5 + Vector((0, 0, 1.0)), -12, 26),
-            (swings[1] + 4, sets.TREE - F * 0.9 + Lt * 0.6 + Vector((0, 0, 1.1)), sets.TREE - F * sets.TREE_R + Vector((0, 0, 1.05)), 6, 45),
-            (crouch0 + 6, base_pt - F * 1.4 - Lt * 0.9 + Vector((0, 0, 0.8)), base_pt + Vector((0, 0, 0.3)), -8, 26),
+            (swings[1] + 4, sets.TREE - F * 0.75 + Lt * 0.95 + Vector((0, 0, 1.25)), sets.TREE - F * sets.TREE_R + Vector((0, 0, 1.05)), 6, 45),
+            (crouch0 + 6, base_pt - F * 1.1 + Lt * 1.05 + Vector((0, 0, 0.75)), base_pt + Vector((0, 0, 0.3)), -8, 26),
             (light_f, tip - F * 0.9 + Lt * 0.5 + Vector((0, 0, 0.25)), tip, 10, 35),
             (f1, tip - F * 0.32 + Lt * 0.18 + Vector((0, 0, 0.06)), tip, -4, 60)]       # push in on the fuse
     kit.cam_keys(cam, f0, f1, keys, shake=kit.beat_shake([(swings[0], 0.6), (swings[1], 0.6)], amp=0.02, decay=4), seed=32)

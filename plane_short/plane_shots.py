@@ -438,7 +438,12 @@ def door_panel(P):
     o = lib.mesh_obj('cabin_door', bm, alu)
     sol = o.modifiers.new('s', 'SOLIDIFY'); sol.thickness = 0.04
     o.location = Vector((DOOR.x - w / 2, DOOR.y - 0.01, DOOR.z))
-    edge = lib.box('door_seam', (w + 0.04, 0.012, h + 0.04), DOOR + Vector((0, 0.015, 0)), lib.mat('seam', (0.05, 0.05, 0.05), 0.6))
+    seam = lib.mat('seam', (0.05, 0.05, 0.05), 0.6)
+    for nm, sz, off in (('t', (w + 0.04, 0.02, 0.02), (0, 0, h / 2 + 0.01)), ('b', (w + 0.04, 0.02, 0.02), (0, 0, -h / 2 - 0.01)),
+                        ('l', (0.02, 0.02, h), (-w / 2 - 0.01, 0, 0)), ('r', (0.02, 0.02, h), (w / 2 + 0.01, 0, 0))):
+        lib.box('door_seam_' + nm, sz, DOOR + Vector(off) + Vector((0, 0.0, 0)), seam)
+    # dim cabin glow seen through the opening once the door swings away
+    glow = lib.box('door_opening', (w, 0.01, h), DOOR + Vector((0, 0.012, 0)), lib.mat('cabin_glow', (0.12, 0.09, 0.06), 0.9, emit=(1.0, 0.75, 0.45), estr=0.6))
     handle = lib.box('door_handle', (0.16, 0.04, 0.03), DOOR + Vector((0.3, -0.05, -1.05 + 0.7)), lib.mat('handle_m', (0.15, 0.15, 0.15), 0.4, metal=0.8))
     lib.parent_keep(handle, o)
     return o
