@@ -37,8 +37,7 @@ The times below come from the voice's pauses (ffmpeg silencedetect) and a word-b
 - Build in code: a small 1880s Texas wooden farmhouse with a window, a dusty yard and fence, an 1880s revolver, the bullet, a dynamite bundle with a fuse, bark splinters, dust and smoke for the blast.
 
 ## SCENES (seconds from the voice file)
-A 0.00-4.30 "The bullet missed him... but killed him twenty years later."
-  Slow motion: the bullet flies along its trajectory toward the big tree, spinning slowly with a heat trail. The camera follows it calmly, trailing just behind and beside it with a gentle drift (toned down after review), the tree growing ahead. The bullet stays sharp and centred. Pop-up "20 YEARS LATER?" at ~2.0s. Whip-blur out into the 1883 farmhouse.
+A (removed after review: the video starts at "In 1883"; the voice is cut at 4.29 s and every scene below runs 4.29 s earlier, total 34.0 s = 32.5 s voice + 1.5 s tail).
 B 4.30-11.30 "In 1883, Henry Ziegland, who wasn't subscribed to my channel, broke up with his girlfriend in Texas."
   Inside the farmhouse: Henry yelling at his girlfriend, big angry gestures; she backs away, crying. Pop-ups "1883" (~4.5s), "NOT SUBSCRIBED" (~7.2s, on "wasn't subscribed") then "TEXAS" (~10.6s). Camera drifts around them.
 C 11.30-13.95 "And her brother was furious."

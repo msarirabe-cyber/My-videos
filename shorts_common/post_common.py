@@ -383,7 +383,7 @@ def main():
     sys.path.insert(0, os.path.join(REPO, f'{a.short}_short'))
     T = importlib.import_module(f'{a.short}_timing')
     end = a.end if a.end is not None else T.TOTAL_FRAMES - 1
-    words = [(w, s, e) for w, s, e in json.load(open(os.path.join(REPO, f'{a.short}_short', 'words.json')))]
+    words = [(w, s, e) for w, s, e in json.load(open(os.path.join(REPO, f'{a.short}_short', getattr(T, 'WORDS', 'words.json'))))]
     groups = caption_groups(T, words)
     extra = getattr(T, 'OVERLAYS', [])
     tmpdir = os.path.join(REPO, 'build', a.short, 'post_' + os.path.basename(a.out).split('.')[0])

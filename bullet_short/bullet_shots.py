@@ -715,7 +715,7 @@ def build_I():
     yw = yaw_to(OLD_SPOT, sets.TREE)
     F, Lt = fwd(yw), left(yw)
     stand_pos = sets.TREE - F * 4.2 - Lt * 0.4          # he backed away from the fuse
-    blast = f0 + 6; xray0, xray1 = f0 + 14, f0 + 44; impact = 778
+    blast = f0 + 6; xray0, xray1 = f0 + 14, f0 + 44; impact = f0 + 89
     yh = yaw_to(stand_pos, sets.TREE)
     for f in range(f0, f1 + 1):
         if f < impact:
