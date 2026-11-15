@@ -101,7 +101,7 @@ def ground(size=400):
 def farmhouse(interior=True):
     H = HOUSE; t = H['t']; fz = H['floor']; wh = H['wall_h']
     ext = board_mat('clapboard', (0.42, 0.36, 0.29), horizontal=True, board=0.17)
-    intw = board_mat('int_planks', (0.5, 0.36, 0.22), horizontal=False, board=0.2, rough=0.7)
+    intw = board_mat('int_planks', (0.46, 0.38, 0.3), horizontal=False, board=0.2, rough=0.7)
     floorm = lib.wood_mat('floor_planks', (0.32, 0.2, 0.11), planks=True, rough=0.6)
     trim = lib.wood_mat('trim', (0.25, 0.18, 0.12), scale=8)
     roofm = board_mat('shingles', (0.23, 0.2, 0.18), horizontal=True, board=0.14, rough=0.9)
@@ -390,7 +390,7 @@ def forest(center=Vector((0, 0, 0)), r0=28, r1=70, n=60, seed=2, avoid=()):
 
 def interior_lights(strength=1.0):
     H = HOUSE; fz = H['floor']
-    out = [light('room_fill', 'AREA', (0.0, 0.0, fz + H['wall_h'] - 0.1), 110 * strength, col=(1.0, 0.9, 0.78), size=3.0),
+    out = [light('room_fill', 'AREA', (0.0, 0.0, fz + H['wall_h'] - 0.1), 110 * strength, col=(1.0, 0.95, 0.9), size=3.0),
            light('lamp_pt', 'POINT', (-0.9, 1.0, fz + 0.95), 25 * strength, col=(1.0, 0.7, 0.4), size=0.05)]
     return out
 

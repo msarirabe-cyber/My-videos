@@ -37,3 +37,5 @@ SCRIPT = ("The bullet missed him... but killed him twenty years later. "
           "It was too big to cut down... so he used dynamite. "
           "The blast blew the old bullet out of the trunk... straight into Henry's head, killing him. "
           "Twenty years late... but right on target.")
+MUSIC = 'western'
+OVERLAYS = []
