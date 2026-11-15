@@ -139,44 +139,23 @@ def build_A():
 
 # ---------------------------------------------------------------- B1: 1954 take-off on a bright day
 def build_B1():
+    """1954, bright day: the shiny new plane stands parked on the runway (not moving, propellers still);
+    only the camera moves around it."""
     f0, f1 = SHOTS['B1']
-    s = base_scene(f0, f1, 0.6)
+    s = base_scene(f0, f1, 0.5)
     kit.sun_sky(elev=48, rot=150, strength=0.12, sun_energy=4.2)
     ap, T = ps.airport()
     for o in ap:
         if o.name.startswith(('tower', 'terminal', 'term_win')): o.hide_render = True
     P = ps.Plane('new')
-    props = split_props(P)
-    wl, wr = main_wheel_points(P)
-    axle_x = (wl.x + wr.x) / 2
-    piv = lib.empty('plane_pivot', (axle_x, 0, 0)); lib.parent_keep(P.root, piv)
-    x0 = 60.0
-    def state(f):
-        t = (f - f0) / FPS
-        x = x0 - (24.0 * t + 6.0 * t * t)                 # accelerating down the runway
-        lift = max(0.0, t - 1.0)
-        z = 5.0 * lift * lift                              # lift-off after 1 s, climbing
-        pitch = math.radians(-9.5) * (1 - smooth(t / 0.6)) + math.radians(7) * smooth(lift / 0.6)
-        return x, z, pitch
-    for f in range(f0 - 2, f1 + 2):
-        x, z, pitch = state(f)
-        piv.location = (x, 0, z); piv.keyframe_insert('location', frame=f)
-        piv.rotation_euler = (0, -pitch, 0); piv.keyframe_insert('rotation_euler', frame=f)
-    spin_props(props, f0, f1, 1.35)
-    cam = shot_camera(24)
-    def PL(f):
-        x, z, _ = state(f); return Vector((x - 1.0, 0, z + 2.2))
-    rel = [(0, (-14, 9, -1.0), 10, 22), (12, (-6, 7.5, -1.2), -12, 20), (24, (2, 17.5, -0.6), 8, 26), (36, (6, -8, 3.6), -16, 22),
-           (46, (-4, -9, 6.0), 12, 24), (57, (-10, -3, 14.0), -8, 22)]
-    keys = [(f0 + fr, PL(f0 + fr) + Vector(off), PL(f0 + fr) + Vector((-4.0, 0, 0)), roll, lens) for fr, off, roll, lens in rel]
-    kit.cam_keys(cam, f0, f1, keys, shake=kit.beat_shake([(f0, 0.5)], amp=0.03, decay=6), seed=12)
-    ev('engine', f0)
+    cam = shot_camera(26)
+    C = Vector((-1.0, 0, 2.2))
+    keys = [(f0, C + Vector((-16, -11, 0.6)), C, 4, 24), (f0 + 20, C + Vector((-9, -15, 1.4)), C, -3, 24),
+            (f0 + 40, C + Vector((2, -17, 2.4)), C, 3, 24), (f1, C + Vector((10, -14, 3.2)), C, 0, 24)]
+    kit.cam_keys(cam, f0, f1, keys, seed=12)
+    ev('wind', f0)
     return s
 
-
-
-
-# ---------------------------------------------------------------- shared bits
 def plane_rig(state, props=True):
     P = ps.Plane(state)
     pr = split_props(P) if props else []
