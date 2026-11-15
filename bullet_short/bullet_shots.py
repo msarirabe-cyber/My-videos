@@ -189,11 +189,11 @@ def girl_backing(g, f0, f1, sound):
         sg = 1 if sd == 'L' else -1
         pl.append((sd, GP + back * dist + Lt * sg * stance, fl))
     def upper(a, f, yaw_, sw):
-        u = smooth((f - (f0 + 20)) / 30.0)
+        u = smooth((f - (f0 + 4)) / 26.0)
         # hands rise from her sides to her face
         head = a.P('head')
         for s, sg in (('L', 1), ('R', -1)):
-            hang = a.P('hips') + Lt * sg * 0.26 + F * 0.02 + Vector((0, 0, -0.05))
+            hang = a.P('hips') + Lt * sg * 0.4 + F * 0.06 + Vector((0, 0, 0.08))     # outside the skirt
             face = head + F * 0.1 + Lt * sg * 0.045 + Vector((0, 0, -0.02))
             w = hang.lerp(face - F * 0.06 - Vector((0, 0, 0.06)), u)
             a.arm_ik(s, w, Lt * sg * 0.9 + Vector((0, 0, -0.7)))
@@ -288,8 +288,8 @@ def build_BC():
         (f0 + 176, W + Vector((0.45, 0.02, 0.0)), mid + Vector((0.5, 0, 0)), 0, 20),   # through the open sash
         (f0 + 188, W + Vector((1.4, -0.6, 0.15)), W + Vector((0.3, 0.6, 0.1)), 18, 22),  # swing round outside
         (f0 + 200, face_b + Vector((-0.42, -0.85, 0.08)), face_b, 10, 24),     # round to his front (window side)
-        (f0 + 214, face_b + Vector((-0.45, -0.4, 0.02)), face_b, -6, 30),           # push in
-        (f1, face_b + Vector((-0.4, -0.14, 0.0)), face_b, 0, 40),                   # in on the face
+        (f0 + 214, face_b + Vector((-0.6, -0.6, 0.02)), face_b, -6, 28),           # push in
+        (f1, face_b + Vector((-0.55, -0.4, 0.0)), face_b + Vector((0, 0, -0.05)), 0, 32),                   # in on the face
     ]
     kit.cam_keys(cam, f0, f1, keys, shake=kit.beat_shake([(f0 + 12, 0.6), (f0 + 72, 0.6), (f0 + 140, 0.6), (f0 + 214, 1.0)], amp=0.01, decay=5), seed=7)
     ev('yell', f0 + 2); ev('yell', f0 + 50); ev('yell', f0 + 104); ev('yell', f0 + 160)
@@ -639,8 +639,9 @@ def build_H():
             h.arm_ik('R', grip_hi, -Lt * 0.8 + Vector((0, 0, -0.5)))
             h.arm_ik('L', grip_lo, Lt * 0.6 + Vector((0, 0, -0.6)))
             hd = (grip_hi - grip_lo).normalized()
-            h.hand('R', hd.cross(Lt).normalized() * -1 if False else (F + Vector((0, 0, -0.3))).normalized(), -Lt)
-            h.hand('L', (F + Vector((0, 0, -0.3))).normalized(), -Lt)
+            fdir = hd.cross(Lt).normalized()
+            if fdir.length < 1e-6: fdir = Vector((0, 0, -1))
+            h.hand('R', fdir, -fdir.cross(hd)); h.hand('L', fdir, fdir.cross(hd))
             h.curl('R', 1.35, thumb=0.9); h.curl('L', 1.35, thumb=0.9)
             h.look(F + Vector((0, 0, -0.25)))
         else:
@@ -664,7 +665,7 @@ def build_H():
     h.finalize()
     # axe in the hands (parented to the right hand), dynamite placed at the base
     s.frame_set(f0); h.sync(f0)
-    kit.place_in_hand(h, 'R', ax, grip_axis_local=Vector((0, 0, 1)), aim_local=Vector((0, -1, 0)), palm_off=0.024, along=0.0)
+    kit.place_in_hand(h, 'R', ax, grip_axis_local=Vector((0, 0, 1)), aim_local=Vector((0, -1, 0)), palm_off=0.02, along=0.0)
     kit.keyed_visibility_tree = None
     for o in [ax] + list(ax.children): kit.keyed_visibility(o, [(f0, crouch0 - 1)])
     dyn.location = base_pt - F * 0.03; dyn.rotation_euler = (0.25, 0, yw)
@@ -682,6 +683,7 @@ def build_H():
     flame.scale = (0.7, 0.7, 1.6); kit.keyed_visibility(flame, [(light_f - 6, light_f + 2)])
     spark = lib.light('spark', 'POINT', tip, 0.0, col=(1.0, 0.65, 0.3), size=0.02)
     rng = random.Random(4)
+    spark.data.energy = 0; spark.data.keyframe_insert('energy', frame=f0); spark.data.keyframe_insert('energy', frame=light_f - 7)
     for f in range(light_f - 6, f1 + 1):
         spark.data.energy = (8 if f < light_f else 25 + 20 * rng.random()); spark.data.keyframe_insert('energy', frame=f)
     sp = []
@@ -698,11 +700,12 @@ def build_H():
     chest = pos + Vector((0, 0, 1.35))
     keys = [(f0, chest - Lt * 1.6 + F * 0.4 + Vector((0, 0, 0.2)), sets.TREE + Vector((0, 0, 1.0)) - F * 0.5, -10, 24),
             (swings[0], chest - Lt * 1.3 - F * 0.3 + Vector((0, 0, -0.3)), sets.TREE - F * 0.5 + Vector((0, 0, 1.0)), 8, 28),
+            (swings[0] + 9, chest - F * 2.0 + Vector((0, 0, 0.5)), sets.TREE - F * 0.5 + Vector((0, 0, 1.0)), 0, 26),        # round behind him, not through him
             (swings[1] - 6, chest + Lt * 1.5 - F * 0.2 + Vector((0, 0, 0.4)), sets.TREE - F * 0.5 + Vector((0, 0, 1.0)), -12, 26),
             (swings[1] + 4, sets.TREE - F * 0.75 + Lt * 0.95 + Vector((0, 0, 1.25)), sets.TREE - F * sets.TREE_R + Vector((0, 0, 1.05)), 6, 45),
-            (crouch0 + 6, base_pt - F * 1.1 + Lt * 1.05 + Vector((0, 0, 0.75)), base_pt + Vector((0, 0, 0.3)), -8, 26),
-            (light_f, tip - F * 0.9 + Lt * 0.5 + Vector((0, 0, 0.25)), tip, 10, 35),
-            (f1, tip - F * 0.32 + Lt * 0.18 + Vector((0, 0, 0.06)), tip, -4, 60)]       # push in on the fuse
+            (crouch0 + 6, base_pt + Lt * 1.6 - F * 0.1 + Vector((0, 0, 0.8)), base_pt + Vector((0, 0, 0.3)), -8, 26),
+            (light_f, tip + Lt * 0.95 - F * 0.05 + Vector((0, 0, 0.3)), tip, 10, 35),
+            (f1, tip + Lt * 0.38 + F * 0.02 + Vector((0, 0, 0.1)), tip, -4, 50)]       # push in on the fuse
     kit.cam_keys(cam, f0, f1, keys, shake=kit.beat_shake([(swings[0], 0.6), (swings[1], 0.6)], amp=0.02, decay=4), seed=32)
     return s
 
@@ -748,9 +751,9 @@ def build_I():
     dyn.location = base_pt - F * 0.03; dyn.rotation_euler = (0.25, 0, yw)
     for o in [dyn] + list(dyn.children): kit.keyed_visibility(o, [(f0, blast - 1)])
     # fireball + dust/smoke + wood chips (slow motion)
-    fb = lib.sphere('fireball', 1.0, base_pt + Vector((0, 0, 0.3)), lib.emission_mat('fire', (1.0, 0.55, 0.15), 25), seg=24)
+    fb = lib.sphere('fireball', 1.0, base_pt + Vector((0, 0, 0.3)), lib.emission_mat('fire', (1.0, 0.42, 0.08), 6), seg=24)
     fb.color = (1, 1, 1, 1)
-    for ff, sc in ((blast - 1, 0.01), (blast, 0.4), (blast + 6, 1.3), (blast + 14, 1.6), (blast + 22, 0.01)):
+    for ff, sc in ((blast - 1, 0.01), (blast, 0.3), (blast + 5, 0.9), (blast + 10, 1.0), (blast + 16, 0.01)):
         fb.scale = (sc, sc, sc * 0.8); fb.keyframe_insert('scale', frame=ff)
     L = lib.light('blast_light', 'POINT', base_pt + Vector((0, 0, 0.5)), 0.0, col=(1.0, 0.6, 0.3), size=0.5)
     for ff, e in ((blast - 1, 0), (blast, 60000), (blast + 10, 20000), (blast + 24, 0)):

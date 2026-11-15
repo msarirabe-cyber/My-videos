@@ -169,7 +169,7 @@ def make_brother(name='brother'):
     body, arm = kit.rig_tpose_obj(name, kit.IWI, 1.83, flip=False)
     a = kit.RiggedActor(name, body, arm)
     a.sole = 0.006          # boot soles sit 6 mm lower on this model (gait check showed 15 mm gaps)
-    shirt = kit.fabric(name + '_shirt', (0.36, 0.1, 0.07), rough=0.85, noise=0.1, scale=150)       # faded red
+    shirt = kit.fabric(name + '_shirt', (0.09, 0.12, 0.2), rough=0.85, noise=0.1, scale=150)       # faded blue work shirt (red read as bare skin in sunlight)
     vest = kit.fabric(name + '_vest', (0.025, 0.022, 0.02), rough=0.7, noise=0.15, scale=220)      # black vest
     hand, sleeve = arm_classifier(a)
     Ri = a.root.matrix_world.inverted()
@@ -256,5 +256,6 @@ def axe(name):
     h = cyl(name + '_handle', 0.016, 0.82, (0, 0, 0), wood, seg=12, r2=0.014); h.scale = (1, 1.35, 1); h.parent = root
     hd = box(name + '_head', (0.03, 0.13, 0.07), (0, -0.035, 0.78), steel, bevel=0.005); hd.parent = root
     edge = box(name + '_edge', (0.012, 0.03, 0.1), (0, -0.105, 0.78), steel, bevel=0.003); edge.parent = root
-    root['head'] = (0.0, -0.12, 0.78)
+    for ch in root.children: ch.location.z -= 0.45          # origin at the upper grip (0.45 m up the handle)
+    root['head'] = (0.0, -0.12, 0.33)
     return root
