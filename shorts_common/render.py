@@ -31,6 +31,10 @@ if a.blend: bpy.ops.wm.save_as_mainfile(filepath=a.blend)
 s.render.resolution_x, s.render.resolution_y = a.res
 s.render.resolution_percentage = 100
 s.cycles.samples = a.samples
+if os.environ.get('FAST_CHECK'):      # frame-check pass: no motion blur, coarse volumes, fewer bounces
+    s.render.use_motion_blur = False
+    s.cycles.volume_step_rate = 4.0; s.cycles.volume_max_steps = 64
+    s.cycles.max_bounces = 3; s.cycles.use_adaptive_sampling = True
 s.render.image_settings.file_format = 'PNG'
 s.render.image_settings.color_mode = 'RGB'
 os.makedirs(out, exist_ok=True)

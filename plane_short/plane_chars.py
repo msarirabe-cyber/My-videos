@@ -328,10 +328,10 @@ def fill_cabin(P, n_variants=5, seed=5):
 # ---------------------------------------------------------------- the captain
 YOKE_L = dict(center=Vector((-8.261, -0.38, 3.585)), outer=Vector((-8.261, -0.535, 3.575)), inner=Vector((-8.261, -0.225, 3.575)))
 
-def make_captain(P):
+def make_captain(P, palm_gap=0.038, curl=0.95, back=0.06, height=1.5, fwd_feet=0.42):
     """Skeleton captain in the left pilot seat, pilot cap, navy uniform, bony fingers wrapped around the
     horns of the control yoke. Built at the plane's current placement (plane root at its build location)."""
-    a = SkelActor('captain')
+    a = SkelActor('captain', height=height)
     hat = kit.fitted_hat(a, 'captain_cap', 'pilot', col=(0.04, 0.05, 0.1), band_col=(0.6, 0.48, 0.15), parts=('BONES_HEAD',))
     seat = bpy.data.objects['Object_53']
     env, _ = world_bvh([seat])
@@ -351,9 +351,10 @@ def make_captain(P):
     a.place(Vector((0, 0, seat_h + 0.1)), 0.0, pitch=-0.06)
     for s, sg in (('L', 1), ('R', -1)):
         th = a.P(s + 'thigh')
-        ank = Vector((th.x + sg * 0.05, th.y - 0.5, a.ankle_h[s] + 0.004))
-        a.leg(s, ank, Vector((sg * 0.05, -1, 0)), knee_dir=Vector((0, -1, 0.5)))
-    a.bend('spine1', 0.12, Vector((1, 0, 0)))
+        # legs fit in the 27 cm gap between the yoke column (left) and the throttle pedestal (right)
+        ank = Vector((-0.125 if s == 'L' else -0.262, th.y - fwd_feet, a.ankle_h[s] + 0.004))
+        a.leg(s, ank, Vector((-0.05, -1, 0)), knee_dir=Vector(((-0.125 if s == 'L' else -0.262) - th.x, -0.45, -0.1)))
+    a.bend('spine1', 0.24, Vector((1, 0, 0)))
     a.rot('head', Quaternion(Vector((1, 0, 0)), 0.25) @ Quaternion(Vector((0, 1, 0)), 0.12))
     fdir = Ri.to_3x3() @ Vector((-1, 0, 0))                 # forward (toward the panel) in character space
     for s, key, palm_w in (('L', 'outer', Vector((0, 1, 0))), ('R', 'inner', Vector((0, -1, 0)))):
@@ -361,10 +362,10 @@ def make_captain(P):
         palm = (Ri.to_3x3() @ palm_w).normalized()          # palm faces the wheel centre
         f = (fdir - palm * fdir.dot(palm)).normalized()
         f = (f + Vector((0, 0, 0.25))).normalized()
-        wrist = g - palm * 0.028 - f * 0.065
+        wrist = g - palm * palm_gap - f * back
         a.arm_ik(s, wrist, Vector((-palm.x * 0.6, 0.3, -0.6)))
         a.hand(s, f, palm)
-        a.curl(s, 1.25, thumb=0.9)
+        a.curl(s, curl, thumb=0.9 * curl / 1.25)
     a.commit(0); a.finalize()
     suit = suit_for(a, 'captain_suit', (0.045, 0.05, 0.1), (0.04, 0.045, 0.09))
     o = bake_static(a, [hat, suit], name='captain')
@@ -374,7 +375,15 @@ def make_captain(P):
     # report contact between fingertips and the yoke horns
     yoke = bpy.data.objects['Object_36']
     yb, _ = world_bvh([yoke]); cb, cvs = world_bvh([o])
-    print('CAPTAIN yoke overlaps', len(cb.overlap(yb)), 'seat overlaps', len(cb.overlap(env)), flush=True)
+    # fingertip contact: distance from the finger-bone meshes to the yoke
+    depth = 0.0
+    for v in cvs:
+        loc, nor, idx, dist = yb.find_nearest(v)
+        if loc is not None and dist < 0.03 and (v - loc).dot(nor) < 0: depth = max(depth, dist)
+    print('CAPTAIN max finger depth inside the yoke (mm)', round(depth * 1000, 1), flush=True)
+    near = [yb.find_nearest(v)[3] for v in cvs]
+    close = sum(1 for d in near if d is not None and d < 0.012)
+    print('CAPTAIN yoke overlaps', len(cb.overlap(yb)), 'seat overlaps', len(cb.overlap(env)), 'verts within 12mm of yoke', close, flush=True)
     return o, o2
 
 # ---------------------------------------------------------------- airport people (1989)
@@ -463,6 +472,7 @@ def make_worker(i, kind='man'):
             mc = m.copy(); body.data.materials[k] = mc
             if 'Bottom' in m.name: lib.recolor_flat(mc, (0.08, 0.1, 0.15), 0.5, rough=0.85)
             if 'Top' in m.name: body.data.materials[k] = vest
+        a.sole = 0.045          # IWI shoes: the sole reaches lower than the fitted ankle height suggests
     ear_defenders(a, f'worker{i}_muffs')
     return a
 

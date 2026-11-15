@@ -350,6 +350,7 @@ def puff(name, at, f, life=40, r1=0.6, col=(0.7, 0.68, 0.64), drift=Vector((0, 0
         o.scale = (sc,) * 3; o.keyframe_insert('scale', frame=ff)
         o.location = Vector(at) + drift * dp; o.keyframe_insert('location', frame=ff)
         kit.key_alpha(o, ff, al)
+    kit.keyed_visibility(o, [(f, f + life)])          # volumes cost a lot even when faded: render only while alive
     return o
 
 def chips(name, at, normal, f, n=40, speed=3.0, size=0.025, seed=1, col=(0.55, 0.38, 0.22), life=40, slow=1.0):

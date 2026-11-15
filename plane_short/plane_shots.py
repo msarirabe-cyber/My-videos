@@ -80,6 +80,7 @@ def smoke_puff(name, at, f, life=30, r0=0.25, r1=1.6, drift=Vector((3.0, 0, 0.6)
         o.scale = (sc, sc, sc * 0.6); o.keyframe_insert('scale', frame=ff)
         o.location = Vector(at) + drift * dp; o.keyframe_insert('location', frame=ff)
         kit.key_alpha(o, ff, al)
+    kit.keyed_visibility(o, [(f, f + life)])          # volumes cost a lot even when faded: render only while alive
     return o
 
 def main_wheel_points(P):
@@ -287,20 +288,20 @@ def build_E1():
     kit.keyed_visibility(blip, [(beep0, f1 + 5)])
     lib.light('cab_light', 'AREA', T + Vector((0, -2.5, 29.3)), 120, col=(1.0, 0.92, 0.8), size=2.0)
     c = pc.make_controller()
-    console_front = scope_c + Vector((0, -0.75, 0)); console_front.z = T.z + 26.6
+    console_front = scope_c + Vector((0, -0.85, 0)); console_front.z = T.z + 26.6
     yw = 0.0            # facing +Y? he faces the console (toward +Y): fwd(yaw) = (sin, -cos) -> +Y for yaw = pi
     yw = math.pi
     F, Lt = fwd(yw), left(yw)
     for f in range(f0, f1 + 1):
         u = smooth((f - (beep0 + 4)) / 8.0)
-        kit.stand(c, console_front, yw, stance=0.13, pitch=0.05 + 0.45 * u)
+        kit.stand(c, console_front, yw, stance=0.13, pitch=0.05 + 0.32 * u)
         top = scope_c + Vector((0, 0, -0.06))
         for sd, sg in (('L', 1), ('R', -1)):
             hang = c.P('hips') + Lt * sg * 0.24
-            edge = top + Lt * sg * 0.38 - F * 0.42 + Vector((0, 0, 0.0))
+            edge = top + Lt * sg * 0.36 - F * 0.42 + Vector((0, 0, 0.05))      # hands flat on the console edge
             c.arm_ik(sd, hang.lerp(edge, u), Lt * sg + Vector((0, 0, -0.5)))
-            c.hand(sd, (F + Vector((0, 0, -0.6))).normalized() if u > 0.5 else Vector((0, 0, -1)), Vector((0, 0, -1)) if u > 0.5 else -Lt * sg)
-            c.curl(sd, 0.4, thumb=0.3)
+            c.hand(sd, (F + Vector((0, 0, -0.04))).normalized() if u > 0.5 else Vector((0, 0, -1)), Vector((0, 0, -1)) if u > 0.5 else -Lt * sg)
+            c.curl(sd, 0.08 if u > 0.5 else 0.35, thumb=0.1)
         c.look((scope_c - c.P('head')).normalized() if u > 0.3 else F + Vector((0, 0, -0.2)))
         c.commit(f)
     c.finalize()
@@ -364,9 +365,10 @@ def build_F():
     ap, T = ps.airport()
     P = ps.Plane('old')
     door = door_panel(P)
-    workers = [pc.make_worker(1, 'man'), pc.make_worker(2, 'iwi'), pc.make_worker(3, 'man')]
-    starts = [Vector((22, -18, 0)), Vector((20, -21, 0)), Vector((25, -15.5, 0))]
+    workers = [pc.make_worker(1, 'man'), pc.make_worker(2, 'man'), pc.make_worker(3, 'man')]
     ends = [DOOR + Vector((0.2, -0.75, -2.7)), DOOR + Vector((1.3, -1.4, -2.7)), DOOR + Vector((-0.9, -1.5, -2.7))]
+    dirs = [Vector((-0.55, 0.83, 0)), Vector((-0.6, 0.8, 0)), Vector((-0.45, 0.89, 0))]
+    starts = [e - d.normalized() * 13.8 for e, d in zip(ends, dirs)]          # 12 running strides of ~1.2 m
     steps = []
     for i, (a, st, en) in enumerate(zip(workers, starts, ends)):
         n = 12

@@ -32,6 +32,7 @@ def setup_render(motion_blur=True, shutter=0.5):
     try: s.render.motion_blur_position = 'CENTER'
     except Exception: pass
     s.render.film_transparent = False
+    s.cycles.volume_step_rate = 2.0; s.cycles.volume_max_steps = 128
     return s
 
 def sun_sky(elev=35.0, rot=0.0, strength=0.08, sun=True, sun_energy=3.5, warm=(1.0, 0.9, 0.75), haze=1.0, below=None):
@@ -226,7 +227,7 @@ def fitted_hat(actor, name, kind='cowboy', col=(0.18, 0.12, 0.07), band_col=(0.0
         above = [q for q in loc if q.z > z - 0.008]
         if not above: return 0.0
         return math.sqrt(max(((q.x - cx) / rx) ** 2 + ((q.y - cy) / ry) ** 2 for q in above))
-    crown_h = top - zb + {'cowboy': 0.05, 'fedora': 0.035, 'pilot': 0.03, 'bowler': 0.025}[kind]
+    crown_h = top - zb + {'cowboy': 0.05, 'fedora': 0.035, 'pilot': 0.012, 'bowler': 0.025}[kind]
     brim = {'cowboy': 0.078, 'fedora': 0.052, 'pilot': 0.0, 'bowler': 0.035}[kind]
     th = 0.006
     bm = bmesh.new(); seg = 64
@@ -241,7 +242,7 @@ def fitted_hat(actor, name, kind='cowboy', col=(0.18, 0.12, 0.07), band_col=(0.0
     if kind == 'pilot':
         # soft-top service cap: band, wide flat top that overhangs to the front, visor
         rings.append(ring(0, 0, zb)); rings.append(ring(th, th, zb))
-        rings.append(ring(th, th, zb + 0.045)); rings.append(ring(0.03, 0.03, zb + crown_h, dy=-0.01))
+        rings.append(ring(th, th, zb + 0.035)); rings.append(ring(0.02, 0.02, zb + crown_h, dy=-0.01))
         rings.append(ring(0.02, 0.02, zb + crown_h + 0.006, dy=-0.01)); rings.append(ring(-rx * 0.6, -ry * 0.6, zb + crown_h + 0.01))
     else:
         if brim > 0:
@@ -675,6 +676,10 @@ class RiggedActor(Actor):
         self.leg_len = {s: (self.P(s + 'shin') - self.P(s + 'thigh')).length + (self.P(s + 'foot') - self.P(s + 'shin')).length for s in 'LR'}
         self.palm_rest = {}
         self.head_top = 0
+        self.sole = 0.012
+        # the shoe soles sit below what the ankle height suggests: measure the lowest foot point
+        vs = eval_verts(body); low = min(v.z for v in vs)
+        self.sole = 0.012 + max(0.0, -low) if False else 0.012
 
 # ---------------------------------------------------------------- camera paths
 def cam_keys(cam, f0, f1, keys, shake=None, seed=1):
@@ -760,7 +765,7 @@ def stand(a, pos, yaw, stance=0.11, pitch=0.0, hip_drop=0.02, foot_fwd=(0.0, 0.0
     a.place(Vector(pos) + Vector((0, 0, a.hip_h - hip_drop + 0.012)), yaw, pitch)
     for s, sg, ff in (('L', 1, foot_fwd[0]), ('R', -1, foot_fwd[1])):
         ank = Vector(pos) + Lt * sg * stance + F * ff
-        ank.z = Vector(pos).z + a.ankle_h[s] + 0.012
+        ank.z = Vector(pos).z + a.ankle_h[s] + getattr(a, 'sole', 0.012)
         a.leg(s, ank, F)
 
 def hand_frame(a, s):
@@ -834,7 +839,7 @@ def gait(a, plants, f0, f1, swing=7, lift=0.09, yaw_fn=None, pitch=0.12, bob=0.0
         a.reset()
         a.place(hips, yaw, pitch)
         for s, fp in (('L', fl_), ('R', fr_)):
-            ank = fp.copy(); ank.z += a.ankle_h[s] + 0.012
+            ank = fp.copy(); ank.z += a.ankle_h[s] + getattr(a, 'sole', 0.012)
             a.leg(s, ank, F)
         rel = (fl_ - fr_).dot(F)
         sw = max(-1, min(1, rel / 0.5)) * arm_amp
