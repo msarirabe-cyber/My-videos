@@ -440,7 +440,7 @@ def build_D():
     mz = gun.matrix_world @ Vector(gun['muzzle'])
     dirn = (head_t - mz).normalized()
     muzzle_flash('flash', mz, dirn, fire)
-    puff('gunsmoke', mz + dirn * 0.15, fire, life=40, r1=0.45, drift=dirn * 0.6 + Vector((0, 0, 0.3)), density=4)
+    puff('gunsmoke', mz + dirn * 0.12, fire, life=30, r1=0.25, col=(0.55, 0.53, 0.5), drift=dirn * 0.5 + Vector((0, 0, 0.25)), density=2)
     for f in steps: ev('step_dirt', f)
     ev('gunshot', fire); ev('whoosh_fast', fire - 10)
     cam = shot_camera(28)
@@ -451,9 +451,9 @@ def build_D():
             (f0 + 10, BP(f0 + 10) + Vector((-0.6, -2.0, 0.6)), BP(f0 + 10), 8, 26),
             (f0 + 20, BP(f0 + 20) + Vector((-2.0, 0.4, -0.3)), BP(f0 + 20), -14, 24),
             (f0 + 30, BP(f0 + 30) + Vector((0.6, 1.6, 0.4)), head_t, 10, 22),
-            (f0 + 38, mz + Vector((-0.55, -0.55, 0.12)), mz + dirn * 0.3, -6, 50),        # crash zoom on the barrel
-            (fire, mz + Vector((-0.35, -0.42, 0.08)), mz + dirn * 0.4, 4, 85),
-            (fire + 10, mz + Vector((-0.9, -1.1, 0.4)), head_t, -12, 30),
+            (f0 + 38, mz - dirn * 0.9 + left(yb) * 0.6 + Vector((0, 0, 0.15)), mz + dirn * 0.3, -6, 45),        # zoom on the barrel
+            (fire, mz - dirn * 0.6 + left(yb) * 0.55 + Vector((0, 0, 0.12)), mz + dirn * 0.4, 4, 50),
+            (fire + 10, mz - dirn * 1.0 + left(yb) * 0.9 + Vector((0, 0, 0.4)), head_t, -12, 30),
             (f1, head_t + Vector((-1.4, -1.8, 0.2)), head_t, 6, 28)]
     kit.cam_keys(cam, f0, f1, keys, shake=kit.beat_shake([(fire, 1.0)], amp=0.04, decay=4), seed=21)
     return s
@@ -478,10 +478,10 @@ def build_E():
     sc = scratch(h, 'scratch')
     if sc: kit.keyed_visibility(sc, [(graze + 1, 100000)])
     # bullet path: from the brother's muzzle height past the left cheek into the trunk
-    s.frame_set(graze); bpy.context.view_layer.update()
+    s.frame_set(graze); bpy.context.view_layer.update(); h.sync(graze)
     head = h.root.matrix_world @ h.P('head') + Vector((0, 0, 0.06))
     Lh = left(yh)
-    cheek_pass = head + Lh * 0.12
+    cheek_pass = head + Lh * 0.095 + fwd(yh) * 0.03
     start = B_STOP + Vector((0, 0, 1.55))
     end = HIT
     bul = bullet_obj('bullet')
@@ -685,7 +685,7 @@ def build_H():
     rng = random.Random(4)
     spark.data.energy = 0; spark.data.keyframe_insert('energy', frame=f0); spark.data.keyframe_insert('energy', frame=light_f - 7)
     for f in range(light_f - 6, f1 + 1):
-        spark.data.energy = (8 if f < light_f else 25 + 20 * rng.random()); spark.data.keyframe_insert('energy', frame=f)
+        spark.data.energy = (1.0 if f < light_f else 2.5 + 2.0 * rng.random()); spark.data.keyframe_insert('energy', frame=f)
     sp = []
     for i in range(14):
         o = lib.sphere(f'spark{i}', 0.003, tip, lib.emission_mat(f'spk{i}', (1.0, 0.8, 0.4), 60), seg=6)
@@ -701,7 +701,7 @@ def build_H():
     keys = [(f0, chest - Lt * 1.6 + F * 0.4 + Vector((0, 0, 0.2)), sets.TREE + Vector((0, 0, 1.0)) - F * 0.5, -10, 24),
             (swings[0], chest - Lt * 1.3 - F * 0.3 + Vector((0, 0, -0.3)), sets.TREE - F * 0.5 + Vector((0, 0, 1.0)), 8, 28),
             (swings[0] + 9, chest - F * 2.0 + Vector((0, 0, 0.5)), sets.TREE - F * 0.5 + Vector((0, 0, 1.0)), 0, 26),        # round behind him, not through him
-            (swings[1] - 6, chest + Lt * 1.5 - F * 0.2 + Vector((0, 0, 0.4)), sets.TREE - F * 0.5 + Vector((0, 0, 1.0)), -12, 26),
+            (swings[1] - 6, chest - Lt * 1.3 - F * 1.0 + Vector((0, 0, 0.4)), sets.TREE - F * 0.5 + Vector((0, 0, 1.0)), -12, 26),
             (swings[1] + 4, sets.TREE - F * 0.75 + Lt * 0.95 + Vector((0, 0, 1.25)), sets.TREE - F * sets.TREE_R + Vector((0, 0, 1.05)), 6, 45),
             (crouch0 + 6, base_pt + Lt * 1.6 - F * 0.1 + Vector((0, 0, 0.8)), base_pt + Vector((0, 0, 0.3)), -8, 26),
             (light_f, tip + Lt * 0.95 - F * 0.05 + Vector((0, 0, 0.3)), tip, 10, 35),
@@ -739,7 +739,11 @@ def build_I():
             for sd, sg in (('L', 1), ('R', -1)):
                 ank = stand_pos + left(yh) * sg * 0.13 + back * 0.05 * u; ank.z = h.ankle_h[sd] + 0.012
                 h.leg(sd, ank, fwd(yh))
-            kit.arms_hang(h, yh, swingL=-1.2 * u, swingR=-1.0 * u, curl=0.3, elbow=0.2, spread=0.35 + 0.4 * u)
+            Fw, Lw = fwd(yh), left(yh)
+            for sd, sg in (('L', 1), ('R', -1)):
+                d1 = (Vector((0, 0, -1)) * (1 - u) + (Lw * sg * 0.85 - Fw * 0.5) * u).normalized()
+                h.aim(sd + 'arm', sd + 'fore', d1); h.aim(sd + 'fore', sd + 'hand', (d1 - Fw * 0.3 * u).normalized())
+                h.curl(sd, 0.3, thumb=0.2)
             h.look(fwd(yh) + Vector((0, 0, 1.0 * u)))
         h.commit(f)
     h.finalize()
@@ -760,8 +764,8 @@ def build_I():
         L.data.energy = e; L.data.keyframe_insert('energy', frame=ff)
     for i in range(6):
         a_ = 2 * math.pi * i / 6
-        puff(f'dust{i}', base_pt + Vector((math.cos(a_) * 0.4, math.sin(a_) * 0.4, 0.3)), blast + i, life=f1 - blast, r1=3.0 + i * 0.3,
-             col=(0.55, 0.46, 0.35), drift=Vector((math.cos(a_) * 2, math.sin(a_) * 2, 1.2)), density=3.5)
+        puff(f'dust{i}', base_pt + Vector((math.cos(a_) * 0.4, math.sin(a_) * 0.4, 0.3)), blast + i, life=min(50, f1 - blast), r1=2.4 + i * 0.3,
+             col=(0.62, 0.52, 0.4), drift=Vector((math.cos(a_) * 2, math.sin(a_) * 2, 1.2)), density=1.2)
     chips('blastchips', base_pt + Vector((0, 0, 0.3)), -F + Vector((0, 0, 0.6)), blast, n=60, speed=6.0, size=0.05, seed=7,
           col=(0.45, 0.3, 0.16), life=f1 - blast, slow=0.4)
     # x-ray: the trunk turns translucent blue for a moment, showing the old bullet inside being blasted loose
@@ -779,7 +783,7 @@ def build_I():
     kit.keyed_visibility(xt, [(xray0, xray1)])
     kit.keyed_visibility(trunk, [(f0, xray0 - 1), (xray1 + 1, f1 + 10)])
     # the old bullet: buried at HIT, blasted loose, flies to Henry's head
-    s.frame_set(impact); bpy.context.view_layer.update()
+    s.frame_set(impact); bpy.context.view_layer.update(); h.sync(impact)
     head_hit = h.root.matrix_world @ h.P('head') + Vector((0, 0, 0.05))
     bul = bullet_obj('old_bullet')
     dirn = (head_hit - HIT).normalized()
