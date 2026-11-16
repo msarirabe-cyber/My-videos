@@ -84,7 +84,7 @@ def inflate_legs(a, o, top=0.03, bottom=0.019):
         bpy.ops.object.modifier_move_to_index(modifier='inflate', index=0)
 
 # ---------------------------------------------------------------- girlfriend
-def make_girl(name='girl'):
+def make_girl(name='girl', hem_z=0.05):
     a = Actor(name, kit.CATH, 'w3d', 1.66)
     body = a.meshes[0]
     hands = _hand_bones(a)
@@ -109,7 +109,7 @@ def make_girl(name='girl'):
         Image.fromarray((np.clip(res, 0, 1) * 255).astype(np.uint8)).save(out)
     m = body.data.materials[0].copy(); body.data.materials[0] = m
     lib.set_base_image(m, out)
-    a.skirt = skirt(a, name + '_skirt')
+    a.skirt = skirt(a, name + '_skirt', hem_z=hem_z)
     return a
 
 def skirt(a, name, hem_r=0.34, hem_z=0.05, col=(0.19, 0.075, 0.105)):

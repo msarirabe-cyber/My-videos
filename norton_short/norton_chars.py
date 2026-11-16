@@ -87,7 +87,7 @@ def make_officer(name, chief=False):
     return a
 
 def make_shopkeeper(name='shopkeeper'):
-    a = bchars.make_girl(name)
+    a = bchars.make_girl(name, hem_z=0.15)       # hem clear of the sloped street while walking
     return a
 
 def make_townsman(name, kind='man', hat=None, role='crowd_brown'):        # regular people: no hats (review)

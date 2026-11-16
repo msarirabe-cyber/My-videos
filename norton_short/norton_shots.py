@@ -12,6 +12,7 @@ from kit import fwd, left, smooth
 from lib import mat, box, box_mm, cyl, sphere
 import norton_sets as ns, norton_chars as nc
 from norton_timing import SHOTS, TOTAL_FRAMES, FPS
+TUNE = json.loads(os.environ.get('NORTON_TUNE', '{}'))          # hand-clearance tuning (frame check)
 EVENTS = {}
 def ev(kind, frame): EVENTS.setdefault(kind, []).append(int(frame))
 exec(open(os.path.join(HERE, 'salute_pose.py')).read())
@@ -51,6 +52,9 @@ def clone_actor(a, name, offset, yaw_off=0.0):
     root = lib.empty(name + '_ROOT', a.root.location + Vector(offset))
     root.rotation_euler = (0, 0, yaw_off)
     arm = a.arm.copy(); lib.link(arm); arm.parent = root
+    # keep the original's parent chain (Man Player's armature sits under a 0.01-scale FBX empty, not the root directly)
+    P = a.arm.matrix_world @ a.arm.matrix_basis.inverted()
+    arm.matrix_parent_inverse = a.root.matrix_world.inverted() @ P
     arm.animation_data_create(); arm.animation_data.action = a.arm.animation_data.action
     objs = [arm]
     if not hasattr(a, '_parts'): a._parts = list(a.root.children_recursive)      # cached: scanning grows with every clone
@@ -134,7 +138,8 @@ def build_B():
         u = smooth((f - tip0) / 6.0) * (1 - smooth((f - (tip1 - 6)) / 6.0))
         if u > 0:
             F_, L_ = fwd(yaw_), left(yaw_)
-            brim = a.P('head') + F_ * 0.13 - L_ * 0.05 + Vector((0, 0, 0.17))
+            bf, bz = TUNE.get('Bf', 0.13), TUNE.get('Bz', 0.11)
+            brim = a.P('head') + F_ * bf - L_ * 0.05 + Vector((0, 0, bz))
             hang = a.P('hips') - L_ * 0.25
             a.arm_ik('R', hang.lerp(brim - F_ * 0.02 - Vector((0, 0, 0.05)), u), -L_ + Vector((0, 0, -0.4)))
             a.hand('R', (Vector((0, 0, 1)) * 0.6 + L_ * 0.6).normalized(), -F_)
@@ -207,7 +212,7 @@ def build_C():
         else:
             u = smooth((f - t_crash) / 6.0)
             for sd, sg in (('L', 1), ('R', -1)):
-                side_head = a.P('head') + Lt * sg * 0.12 + Vector((0, 0, 0.06)) + F * 0.0
+                side_head = a.P('head') + Lt * sg * TUNE.get('Cl', 0.14) + Vector((0, 0, TUNE.get('Cz', 0.0))) + F * 0.0
                 a.arm_ik(sd, (a.P('hips') + Lt * sg * 0.25).lerp(side_head - Lt * sg * 0.0 + Vector((0, 0, -0.03)), u), Lt * sg + Vector((0, 0, -0.3)))
                 a.hand(sd, Vector((0, 0, 1)), -Lt * sg)
                 a.curl(sd, 0.5, thumb=0.4)
@@ -298,7 +303,7 @@ def build_F1():
     lib.light('desk_lamp', 'POINT', (0.35, 0.25, 1.25), 60, col=(1.0, 0.8, 0.55), size=0.1)
     lib.world_color((0.2, 0.17, 0.13), 1.0)
     n = nc.make_norton('norton', uniform=True)
-    pos = Vector((0.05, -0.55, 0.0)); yaw = 0.0                    # standing at the desk, writing (+y forward is away from camera? fwd(0) = -y)
+    pos = Vector((0.05, -0.65, 0.0)); yaw = 0.0                    # standing at the desk, writing (+y forward is away from camera? fwd(0) = -y)
     yaw = math.pi                                                   # faces +y (the desk)
     q = quill('quill')
     sign0 = f0 + 24
@@ -512,7 +517,7 @@ def build_I(part=1):
         def cpose(a, f, yaw_):
             F, Lt = fwd(yaw_), left(yaw_)
             for sd, sg in (('L', 1), ('R', -1)):            # hands on the cuffs / Norton's wrists (world space)
-                a.arm_ik(sd, npos + Vector((sg * 0.09, 0.3, 1.0)), Lt * sg * 0.8 + Vector((0, 0, -0.5)))
+                a.arm_ik(sd, npos + Vector((sg * TUNE.get('Ix', 0.13), TUNE.get('Iy', 0.45), 1.0)), Lt * sg * 0.8 + Vector((0, 0, -0.5)))
                 a.hand(sd, F + Vector((0, 0, -0.2)), -Lt * sg); a.curl(sd, 0.9, thumb=0.6)
             a.look(F + Vector((0, 0, -0.4)))
         still_pose(n, npos, yaw, f0 - 1, f1 + 1, npose)
@@ -594,7 +599,7 @@ def build_J2():
     sal0 = f0 + 18
     def upper(a, f, yaw_, sw):
         if sal0 + 6 <= f <= sal0 + 34:
-            kit.arms_hang(a, yaw_, swingL=-sw, swingR=0, curl=0.4); salute(a, yaw_, dict(f=0.2, l=0.11, z=0.13))   # returns the salute
+            kit.arms_hang(a, yaw_, swingL=-sw, swingR=0, curl=0.4); salute(a, yaw_, dict(f=TUNE.get('Jf', 0.23), l=0.11, z=TUNE.get('Jz', 0.13)))   # returns the salute
         else:
             kit.arms_hang(a, yaw_, swingL=-sw, swingR=sw, curl=0.4)
     walker(n, start, yaw, f0 - 2, f1 + 2, stride=0.5, step=12, upper=upper, look=lambda f: fwd(math.pi) - left(math.pi) * (0.7 if sal0 <= f <= sal0 + 34 else 0.0))
@@ -630,7 +635,7 @@ def build_K():
     kit.sun_sky(elev=30, rot=60, strength=0.12, sun_energy=3.8, warm=(1.0, 0.85, 0.65))
     ns.bay_hill()
     n = nc.make_norton('norton', uniform=True)
-    pos = Vector((0, 0, 30.0)); yaw = math.pi                   # faces +y (the bay)
+    pos = Vector((0, 0, 30.0 - 0.013)); yaw = math.pi           # faces +y (the bay); feet on the curved hill top
     order = ns.uv_quad('order', 0.21, 0.28, (0, 0, 0), ns.img_mat('order_m', ns.proclamation_texture(os.path.join(REPO, 'build', 'norton', 'proclamation.png'))))
     def pose(a, f, yaw_):
         F, Lt = fwd(yaw_), left(yaw_)
