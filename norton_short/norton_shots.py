@@ -612,9 +612,14 @@ def build_J2():
     def N(f):
         n.sync(f); return n.root.matrix_world @ n.P('chest')
     cops_c = Vector((1.4, 9.5, ns.gz(9.5) + 1.2))
-    keys = [(f0, N(f0) + Vector((-1.6, -3.4, 0.6)), N(f0) * 0.55 + cops_c * 0.45, 0, 22),
-            (sal0 + 8, N(sal0 + 8) + Vector((-2.2, -2.2, 0.5)), N(sal0 + 8) * 0.5 + cops_c * 0.5, 0, 24),
-            (f1, N(f1) + Vector((-2.6, 0.4, 0.5)), N(f1) * 0.6 + cops_c * 0.4, 0, 24)]          # tracks with him past the saluting officers
+    o0, o1, o2 = Vector((-1.6, -3.4, 0.6)), Vector((-2.2, -2.2, 0.5)), Vector((-2.6, 0.4, 0.5))
+    keys = []                                   # keyed every 6 frames on his position: he stays framed as he passes them
+    for f in list(range(f0, f1, 6)) + [f1]:
+        if f <= sal0 + 8:
+            u = (f - f0) / (sal0 + 8 - f0); off = o0.lerp(o1, u); w = 0.55 - 0.05 * u
+        else:
+            u = (f - sal0 - 8) / (f1 - sal0 - 8); off = o1.lerp(o2, u); w = 0.5 + 0.35 * u
+        keys.append((f, N(f) + off, N(f) * w + cops_c * (1 - w), 0, 22 + 2 * min(1.0, (f - f0) / (sal0 + 8 - f0))))
     flat_cam(cam, f0, f1, keys)
     return s
 
@@ -641,10 +646,12 @@ def build_K():
     n.shape(f0 + 10, mouthSmile=0.5)
     cam = shot_camera(28)
     head = pos + Vector((0, 0, 1.6))
-    keys = [(f0, head + Vector((1.4, 2.2, -0.1)), head + Vector((0, 0, -0.2)), 0, 30),
-            (f0 + 26, head + Vector((1.0, -2.2, 0.4)), head + Vector((-0.2, 3.0, -0.7)), 0, 24),  # over his shoulder, pointing arm in frame
-            (f0 + 48, head + Vector((0.8, -3.0, 1.6)), head + Vector((-0.1, 5.0, -1.6)), 0, 22),
-            (f1, head + Vector((0.5, -4.2, 3.2)), head + Vector((0, 9.0, -2.6)), 0, 22)]      # rises behind him, bay beyond
+    keys = []                                   # orbit at a safe distance: front-right -> over his shoulder (no pass through him)
+    for f in range(f0, f0 + 49, 6):
+        u = smooth((f - f0) / 48.0); th = math.radians(35 + 125 * u); dist = 2.5 + 0.6 * u
+        eye = head + Vector((math.sin(th), math.cos(th), 0)) * dist + Vector((0, 0, -0.1 + 0.7 * u))
+        keys.append((f, eye, head + Vector((0, 1.2 * u * u, -0.25 - 0.35 * u)), 0, 30 - 6 * u))      # stays on him
+    keys.append((f1, head + Vector((0.5, -4.2, 3.2)), head + Vector((0, 9.0, -2.6)), 0, 22))      # rises behind him, bay beyond
     flat_cam(cam, f0, f1, keys)
     return s
 
@@ -662,8 +669,8 @@ def build_L1():
             bob = 0.06 * math.sin((f - f0) * 1.4 + i)
             a.bend('spine1', 0.12 + bob, Lt)
             if i % 2 == 0:                               # pointing
-                a.arm_ik('R', a.P('Rarm') + (F + Vector((0, 0, 0.25))).normalized() * 0.58, -Lt + Vector((0, 0, -0.3)))
-                a.hand('R', (F + Vector((0, 0, 0.25))).normalized(), Vector((0, 0, -1))); a.curl('R', [0.05, 1.4, 1.5, 1.5], thumb=0.6)
+                a.arm_ik('R', a.P('Rarm') + (F + Vector((0, 0, 0.55))).normalized() * 0.58, -Lt + Vector((0, 0, -0.3)))
+                a.hand('R', (F + Vector((0, 0, 0.55))).normalized(), Vector((0, 0, -1))); a.curl('R', [0.05, 1.4, 1.5, 1.5], thumb=0.6)
             else:                                        # holding the belly
                 for sd, sg in (('L', 1), ('R', -1)):
                     a.arm_ik(sd, a.P('hips') + F * 0.22 + Lt * sg * 0.08 + Vector((0, 0, 0.12)), Lt * sg + Vector((0, 0, -0.5)))
@@ -674,7 +681,8 @@ def build_L1():
         people.append(a)
     cam = shot_camera(28)
     c = Vector((0, 12.4, ns.gz(12.4) + 1.5))
-    keys = [(f0, c + Vector((-2.8, -3.0, 0.2)), c, 0, 26), (f1, c + Vector((2.6, -2.8, 0.4)), c, 0, 28)]
+    keys = [(f0, c + Vector((-1.8, -2.3, 0.1)), c + Vector((-0.8, 0, 0.1)), 0, 32),            # close on the laughing faces
+            (f1, c + Vector((1.6, -2.2, 0.2)), c + Vector((0.8, 0, 0.1)), 0, 34)]
     flat_cam(cam, f0, f1, keys)
     ev('laugh', f0)
     return s
