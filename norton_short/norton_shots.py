@@ -395,14 +395,14 @@ def build_G():
     def N(f):
         n.sync(f); return n.root.matrix_world @ n.P('chest')
     Lt, F = left(math.pi), fwd(math.pi)
-    keys = [(f0, N(f0) - Lt * 2.4 + F * 0.5 + Vector((0, 0, 0.1)), N(f0), 0, 30)]
-    for k in (8, 16, 24):                                            # tracks with him: no lag between keys
-        u = k / 30.0
-        keys.append((f0 + k, N(f0 + k) - Lt * (2.4 - 0.2 * u) + F * (0.5 - 0.8 * u) + Vector((0, 0, 0.1 * (1 - u))), N(f0 + k), 0, 30))
-    keys += [(f0 + 30, N(f0 + 30) - Lt * 2.2 - F * 0.3, N(f0 + 30), 0, 30),
-            (stop0 + 6, N(stop0) - Lt * 1.0 - F * 1.6 + Vector((0, 0, 0.3)), lamp, 0, 28),
-            (stop1, N(stop1) + Lt * 0.9 - F * 2.0 + Vector((0, 0, 0.4)), N(stop1) + Vector((0, 0, 0.3)), 0, 30),     # arc around him
-            (f1, N(f1) + Lt * 2.2 + F * 1.6 + Vector((0, 0, 0.2)), N(f1), 0, 30)]
+    # one continuous orbit around him (side -> behind, looking up the street at the lamp -> other side), keyed every 6
+    # frames on his actual position so he never leaves the frame
+    keys = []
+    for f in list(range(f0, f1, 6)) + [f1]:
+        u = (f - f0) / (f1 - f0); th = math.pi * (0.1 + 0.8 * smooth(u))
+        dist = 2.4 - 0.5 * math.sin(math.pi * u)
+        eye = N(f) + (-Lt * math.cos(th) - F * math.sin(th)) * dist + Vector((0, 0, 0.15 + 0.25 * math.sin(math.pi * u)))
+        keys.append((f, eye, N(f) + Vector((0, 0, 0.05)), 0, 30))
     flat_cam(cam, f0, f1, keys)
     ev('street', f0)
     return s
@@ -492,57 +492,58 @@ def cuff_pair(a, name):
     rings[2].hide_render = True
     return rings
 
-def build_I():
-    f0, f1 = SHOTS['I']
+def build_I(part=1):
+    """I1: the arrest (Norton + officer). I2: hard cut to the angry crowd (separate shot: nothing pops in)."""
+    f0, f1 = SHOTS[f'I{part}']
     s = base_scene(f0, f1)
     ns.daylight(1.0); ns.street(y0=-20.0, y1=70.0)
-    split = 787                                   # 32.3 s: the angry crowd
     npos = Vector((0.6, 10.0, ns.gz(10.0))); yaw = math.pi
-    n = nc.make_norton('norton', uniform=True)
-    c = nc.make_officer('officer')
     cpos = npos + Vector((0, 0.6, ns.gz(10.6) - ns.gz(10.0)))
-    def npose(a, f, yaw_):
-        F, Lt = fwd(yaw_), left(yaw_)
-        for sd, sg in (('L', 1), ('R', -1)):            # wrists together in front (cuffed)
-            a.arm_ik(sd, a.P('hips') - F * 0.0 + F * 0.28 + Lt * sg * 0.06 + Vector((0, 0, 0.05)), Lt * sg * 0.8 + Vector((0, 0, -0.5)))
-            a.hand(sd, F + Vector((0, 0, -0.3)), -Lt * sg); a.curl(sd, 0.5, thumb=0.4)
-        a.look((cpos + Vector((0, 0, 1.6)) - (npos + Vector((0, 0, 1.6)))).normalized() + Vector((0, 0, 0.15)))
-    def cpose(a, f, yaw_):
-        F, Lt = fwd(yaw_), left(yaw_)
-        npos_l = npos - cpos
-        for sd, sg in (('L', 1), ('R', -1)):            # hands on the cuffs / Norton's wrists
-            a.arm_ik(sd, npos + Vector((sg * 0.09, 0.3, 1.0)), Lt * sg * 0.8 + Vector((0, 0, -0.5)))       # on the cuffs (world space)
-            a.hand(sd, F + Vector((0, 0, -0.2)), -Lt * sg); a.curl(sd, 0.9, thumb=0.6)
-        a.look(F + Vector((0, 0, -0.4)))
-    still_pose(n, npos, yaw, f0 - 1, split + 1, npose)
-    still_pose(c, cpos, 0.0, f0 - 1, split + 1, cpose)
-    n.shape(f0, browDownLeft=0.0, mouthFrownLeft=0.0); n.shape(f0 + 10, browInnerUp=0.0, browDownLeft=0.8, browDownRight=0.8, mouthFrownLeft=0.7, mouthFrownRight=0.7)
-    s.frame_set(f0); n.sync(f0); rings = cuff_pair(n, 'cuffs')
-    # the angry crowd: townsfolk shaking fists
-    crowd = []
+    cam = shot_camera(30)
+    if part == 1:
+        n = nc.make_norton('norton', uniform=True)
+        c = nc.make_officer('officer')
+        def npose(a, f, yaw_):
+            F, Lt = fwd(yaw_), left(yaw_)
+            for sd, sg in (('L', 1), ('R', -1)):            # wrists together in front (cuffed)
+                a.arm_ik(sd, a.P('hips') + F * 0.28 + Lt * sg * 0.06 + Vector((0, 0, 0.05)), Lt * sg * 0.8 + Vector((0, 0, -0.5)))
+                a.hand(sd, F + Vector((0, 0, -0.3)), -Lt * sg); a.curl(sd, 0.5, thumb=0.4)
+            a.look((cpos + Vector((0, 0, 1.6)) - (npos + Vector((0, 0, 1.6)))).normalized() + Vector((0, 0, 0.15)))
+        def cpose(a, f, yaw_):
+            F, Lt = fwd(yaw_), left(yaw_)
+            for sd, sg in (('L', 1), ('R', -1)):            # hands on the cuffs / Norton's wrists (world space)
+                a.arm_ik(sd, npos + Vector((sg * 0.09, 0.3, 1.0)), Lt * sg * 0.8 + Vector((0, 0, -0.5)))
+                a.hand(sd, F + Vector((0, 0, -0.2)), -Lt * sg); a.curl(sd, 0.9, thumb=0.6)
+            a.look(F + Vector((0, 0, -0.4)))
+        still_pose(n, npos, yaw, f0 - 1, f1 + 1, npose)
+        still_pose(c, cpos, 0.0, f0 - 1, f1 + 1, cpose)
+        n.shape(f0, browDownLeft=0.0, mouthFrownLeft=0.0)
+        n.shape(f0 + 10, browInnerUp=0.0, browDownLeft=0.8, browDownRight=0.8, mouthFrownLeft=0.7, mouthFrownRight=0.7)
+        s.frame_set(f0); n.sync(f0); cuff_pair(n, 'cuffs')
+        head = npos + Vector((0, 0, 1.55)); mid = head + Vector((0, 0.3, -0.4))
+        keys = [(f0, head + Vector((2.3, -0.4, 0.1)), mid, 0, 30),              # both of them, the cuffs
+                (f0 + 28, head + Vector((2.0, 1.2, -0.2)), mid, 0, 30),         # arcs round the officer
+                (f1, head + Vector((1.5, 0.8, 0.05)), head + Vector((0, 0, -0.05)), 0, 32)]    # onto Norton's frown (front-side)
+        flat_cam(cam, f0, f1, keys)
+        ev('cuffs', f0 + 8)
+        return s
+    # part 2: the angry crowd, townsfolk shaking fists (raised high and out in front: clear of their heads)
     rng = random.Random(9)
     for i in range(7):
         a = nc.make_townsman(f'ang{i}', kind='man' if i % 2 == 0 else 'dave', role=('crowd_brown', 'crowd_grey', 'mourner')[i % 3])
         pos = Vector((-3.0 + i * 1.0, 20.0 + rng.uniform(-0.6, 0.6), 0)); pos.z = ns.gz(pos.y)
         def fist(a, f, yaw_, i=i):
             F, Lt = fwd(yaw_), left(yaw_)
-            shake = 0.06 * math.sin((f - split) * 1.2 + i)
-            a.arm_ik('R', a.P('head') - Lt * 0.15 + F * 0.12 + Vector((0, 0, 0.2 + shake)), -Lt + Vector((0, 0, -0.3)))
+            shake = 0.06 * math.sin((f - f0) * 1.2 + i)
+            a.arm_ik('R', a.P('head') - Lt * 0.22 + F * 0.3 + Vector((0, 0, 0.3 + shake)), -Lt + Vector((0, 0, -0.3)))
             a.hand('R', Vector((0, 0, 1)), F); a.curl('R', 1.5, thumb=1.0)
             a.look(F + Vector((0, 0, 0.05)))
-        still_pose(a, pos, 0.0, split - 1, f1 + 1, fist)
-        a.shape(split, browDownLeft=1.0, browDownRight=1.0, jawOpen=0.4, mouthFrownLeft=0.7, mouthFrownRight=0.7)
-        crowd.append(a)
-        for o in [a.root] + list(a.root.children_recursive):
-            if o.type != 'EMPTY': kit.keyed_visibility(o, [(split, f1 + 5)])
-    cam = shot_camera(30)
-    head = npos + Vector((0, 0, 1.55))
-    keys = [(f0, head + Vector((2.2, 0.3, 0.0)), head + Vector((0, 0.3, -0.45)), 0, 30),
-            (f0 + 30, head + Vector((1.5, 0.1, -0.15)), head + Vector((0, 0.3, -0.5)), 0, 34),
-            (split, Vector((0.0, 15.2, ns.gz(15.2) + 1.65)), Vector((0, 20, ns.gz(20) + 1.5)), 0, 28),
+        still_pose(a, pos, 0.0, f0 - 1, f1 + 1, fist)
+        a.shape(f0, browDownLeft=1.0, browDownRight=1.0, jawOpen=0.4, mouthFrownLeft=0.7, mouthFrownRight=0.7)
+    keys = [(f0, Vector((0.0, 15.2, ns.gz(15.2) + 1.65)), Vector((0, 20, ns.gz(20) + 1.5)), 0, 28),
             (f1, Vector((0.0, 14.2, ns.gz(14.2) + 5.2)), Vector((0, 20, ns.gz(20) + 1.3)), 0, 26)]     # crane up over the angry crowd
     flat_cam(cam, f0, f1, keys)
-    ev('cuffs', f0 + 8); ev('angry_crowd', split)
+    ev('angry_crowd', f0)
     return s
 
 # ---------------------------------------------------------------- J1: the chief unlocks the cuffs
@@ -691,7 +692,7 @@ def build_L2():
     ev('triumph', 1031)
     return s
 
-BUILDERS = {'A': build_A, 'B': build_B, 'C': build_C, 'DE': build_DE, 'F1': build_F1, 'F2': build_F2, 'G': build_G, 'H1': build_H1, 'H2': build_H2, 'I': build_I, 'J1': build_J1, 'J2': build_J2, 'K': build_K, 'L1': build_L1, 'L2': build_L2}
+BUILDERS = {'A': build_A, 'B': build_B, 'C': build_C, 'DE': build_DE, 'F1': build_F1, 'F2': build_F2, 'G': build_G, 'H1': build_H1, 'H2': build_H2, 'I1': lambda: build_I(1), 'I2': lambda: build_I(2), 'J1': build_J1, 'J2': build_J2, 'K': build_K, 'L1': build_L1, 'L2': build_L2}
 
 def build(shot):
     EVENTS.clear()

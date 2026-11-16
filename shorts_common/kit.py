@@ -1092,8 +1092,8 @@ def sword(actor, name, side='L'):
     hit = surface_point(actor, hip + Vector((sg * 0.5, 0.0, -0.02)), Vector((-sg, 0, 0)))
     p = hit[0] if hit else hip + Vector((sg * 0.18, 0, 0))
     root = empty(name, p + Vector((sg * 0.035, 0.02, 0)))
-    blade = box(f'{name}_scabbard', (0.022, 0.012, 0.8), (0, 0, -0.4), sc, bevel=0.004); blade.parent = root
-    tip = cyl(f'{name}_tip', 0.012, 0.03, (0, 0, -0.83), gold, seg=10); tip.parent = root
+    blade = box(f'{name}_scabbard', (0.022, 0.012, 0.7), (0, 0, -0.35), sc, bevel=0.004); blade.parent = root
+    tip = cyl(f'{name}_tip', 0.012, 0.03, (0, 0, -0.73), gold, seg=10); tip.parent = root
     grip = cyl(f'{name}_grip', 0.011, 0.11, (0, 0, 0.02), mat('grip', (0.9, 0.88, 0.8), 0.5), seg=10); grip.parent = root
     guard = box(f'{name}_guard', (0.09, 0.012, 0.012), (0, 0, 0.02), gold); guard.parent = root
     pommel = sphere(f'{name}_pommel', 0.016, (0, 0, 0.135), gold, seg=10); pommel.parent = root

@@ -14,14 +14,15 @@ SHOTS = {
     'G': (535, 639),    # 22.30-26.65 inspecting the city
     'H1': (640, 682),   # 26.65-28.45 banknotes close-up
     'H2': (683, 731),   # 28.45-30.50 shop counter
-    'I': (732, 823),    # 30.50-34.35 arrested, the city gets mad
+    'I1': (732, 786),   # 30.50-32.75 arrested
+    'I2': (787, 823),   # 32.79-34.35 the city gets mad
     'J1': (824, 864),   # 34.35-36.05 police station: unlocked, let go
     'J2': (865, 924),   # 36.05-38.55 officers salute
     'K': (925, 994),    # 38.55-41.45 orders a bridge across the bay
     'L1': (995, 1028),  # 41.45-42.85 everyone laughed
     'L2': (1029, 1098), # 42.85-45.78 present day: the bridge
 }
-CUTS = [110, 223, 323, 465, 510, 535, 640, 683, 732, 824, 865, 925, 995, 1029]
+CUTS = [110, 223, 323, 465, 510, 535, 640, 683, 732, 787, 824, 865, 925, 995, 1029]
 POPUPS = [  # (text, first, last, style)
     ('1880', 18, 54, 'big'),
     ('THE EMPEROR?', 70, 108, 'big'),
