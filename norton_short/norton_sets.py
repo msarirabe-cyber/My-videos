@@ -344,7 +344,8 @@ def mirror_room():
     floor = lib.wood_mat('room_floor', (0.3, 0.2, 0.12), planks=True)
     out.append(box_mm('room_floor', (-2.5, -2.5, -0.05), (2.5, 2.5, 0.0), floor))
     for nm, mn, mx_ in (('w_back', (-2.5, 2.5, 0), (2.5, 2.62, 2.8)), ('w_left', (-2.62, -2.5, 0), (-2.5, 2.5, 2.8)),
-                        ('w_right', (2.5, -2.5, 0), (2.62, 2.5, 2.8)), ('ceil', (-2.6, -2.6, 2.8), (2.6, 2.6, 2.9))):
+                        ('w_right', (2.5, -2.5, 0), (2.62, 2.5, 2.8)), ('w_front', (-2.5, -2.62, 0), (2.5, -2.5, 2.8)),
+                        ('ceil', (-2.6, -2.6, 2.8), (2.6, 2.6, 2.9))):
         out.append(box_mm(nm, mn, mx_, wall))
     frame = lib.wood_mat('mirror_frame', (0.32, 0.18, 0.08), scale=10)
     mm = bpy.data.materials.new('mirror_glass'); mm.use_nodes = True
@@ -426,8 +427,8 @@ def shop_counter():
     out.append(box_mm('counter', (-1.6, 0.0, 0.0), (1.6, 0.7, 1.0), wood))
     out.append(box_mm('counter_top', (-1.7, -0.05, 1.0), (1.7, 0.75, 1.05), lib.wood_mat('ctop', (0.25, 0.14, 0.07), scale=6, rough=0.3)))
     brass = mat('register_brass', (0.75, 0.55, 0.2), 0.3, metal=1.0)
-    out.append(box_mm('register', (0.7, 0.2, 1.05), (1.25, 0.65, 1.4), brass, bevel=0.02))
-    out.append(box_mm('register_top', (0.75, 0.35, 1.4), (1.2, 0.6, 1.55), brass, bevel=0.02))
+    out.append(box_mm('register', (-1.55, 0.2, 1.05), (-1.0, 0.65, 1.4), brass, bevel=0.02))
+    out.append(box_mm('register_top', (-1.5, 0.35, 1.4), (-1.05, 0.6, 1.55), brass, bevel=0.02))
     rng = random.Random(6)
     for k, z in enumerate((0.9, 1.45, 2.0, 2.55)):
         out.append(box_mm(f'shelf{k}', (-3.5, 1.85, z), (3.5, 2.2, z + 0.04), wood))

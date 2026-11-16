@@ -189,11 +189,11 @@ def build_C():
     s = base_scene(f0, f1)
     ns.daylight(0.95)
     objs, board = ns.waterfront()
-    up = ns.price_text('price_up', board, '12¢  ↑'); crash = ns.price_text('price_down', board, '3¢  ↓', col=(0.95, 0.25, 0.2))
+    up = ns.price_text('price_up', board, '$0.12 ▲'); crash = ns.price_text('price_down', board, '$0.03 ▼', col=(0.95, 0.25, 0.2))
     t_crash = f0 + 48                                         # 11.3 s
     kit.keyed_visibility(up, [(f0 - 5, t_crash - 1)]); kit.keyed_visibility(crash, [(t_crash, f1 + 5)])
     n = nc.make_norton('norton')
-    pos = Vector((-1.2, 1.0, 0.0)); yaw = math.radians(-35)
+    pos = Vector((-1.2, 1.0, 0.0)); yaw = math.radians(10)
     sacks_pt = Vector((3.5, 3.6, 1.2))
     def pose(a, f, yaw_):
         F, Lt = fwd(yaw_), left(yaw_)
@@ -220,11 +220,11 @@ def build_C():
     norton_face_light(head)
     cam = shot_camera(28)
     F = fwd(yaw)
-    keys = [(f0, head + F * 3.2 + left(yaw) * 2.0 + Vector((0, 0, 0.3)), (head + sacks_pt) / 2, 0, 24),
-            (f0 + 26, head + F * 2.6 - left(yaw) * 1.6 + Vector((0, 0, 0.6)), sacks_pt, 0, 24),
-            (t_crash - 6, Vector((-3.5, 1.4, 2.2)), Vector((-3.5, 4.5, 2.2)), 0, 34),              # the board
-            (t_crash + 8, Vector((-3.4, 2.4, 2.25)), Vector((-3.5, 4.5, 2.1)), 0, 40),
-            (t_crash + 22, head + F * 1.6 + Vector((0, 0, 0.0)), head, 0, 34),
+    keys = [(f0, Vector((-1.4, -3.0, 1.7)), Vector((0.6, 2.2, 1.3)), 0, 24),                          # Norton + the rice stack
+            (f0 + 24, Vector((0.2, -3.6, 2.0)), Vector((1.2, 2.6, 1.2)), 0, 22),
+            (t_crash - 8, Vector((-3.3, 1.2, 2.1)), Vector((-3.5, 4.5, 2.2)), 0, 30),              # the price board
+            (t_crash + 8, Vector((-3.4, 2.3, 2.2)), Vector((-3.5, 4.5, 2.05)), 0, 34),
+            (t_crash + 22, head + F * 1.7 + Vector((0, 0, 0.0)), head, 0, 34),
             (f1, head + F * 0.85, head + Vector((0, 0, 0.02)), 0, 40)]                             # fast push-in on his face
     flat_cam(cam, f0, f1, keys)
     ev('harbor', f0); ev('sad_trombone', f0 + 66)
@@ -260,12 +260,12 @@ def build_DE():
     cam = shot_camera(32)
     mirror_c = Vector((0, 2.42, 1.4))
     # glide around him to see him in the mirror; match cut on the reflection; fast pull back to reveal him
-    keys = [(f0, head + Vector((1.2, -1.1, 0.05)), mirror_c, 0, 30),
-            (f0 + 40, head + Vector((0.55, -0.75, 0.0)), mirror_c, 0, 34),
-            (cut - 4, head + Vector((0.3, -0.5, 0.02)), mirror_c + Vector((0, 0, 0.2)), 0, 40),
-            (cut + 4, head + Vector((0.3, -0.5, 0.02)), mirror_c + Vector((0, 0, 0.2)), 0, 40),
-            (cut + 34, head + Vector((-0.6, -1.4, -0.1)), pos + Vector((0, 0, 1.1)), 0, 28),
-            (f1, head + Vector((-0.9, -2.1, -0.25)), pos + Vector((0, 0, 1.0)), 0, 24)]
+    keys = [(f0, Vector((1.5, -0.9, 1.85)), mirror_c, 0, 28),
+            (f0 + 40, Vector((0.95, -0.1, 1.8)), mirror_c, 0, 32),
+            (cut - 4, Vector((0.7, 0.45, 1.78)), mirror_c + Vector((0, 0, 0.15)), 0, 36),     # tight on the reflection
+            (cut + 4, Vector((0.7, 0.45, 1.78)), mirror_c + Vector((0, 0, 0.15)), 0, 36),     # match cut: now in uniform
+            (cut + 34, Vector((-0.9, -0.9, 1.6)), pos + Vector((0, 0, 1.15)), 0, 28),         # pulls back fast
+            (f1, Vector((-1.4, -1.9, 1.45)), pos + Vector((0, 0, 1.05)), 0, 24)]
     flat_cam(cam, f0, f1, keys)
     ev('sting_small', cut)
     return s
@@ -310,19 +310,19 @@ def build_F1():
             u = (f - sign0) / 18.0
             wob = Vector((0.06 * math.sin(u * 6.0) * min(1, u), -0.03 + 0.05 * u, 0)) if u < 1.2 else Vector((0.06, 0.03, 0.02))
         tip = paper_c + Vector((0.0, -0.06, 0.004)) + wob
-        a.arm_ik('R', tip + Vector((-0.05, -0.1, 0.09)) - (a.root.location if False else Vector()), -Lt * 0.5 + Vector((0, 0, -0.8)))
-        a.hand('R', (Vector((0, 1, 0)) + Vector((0, 0, -0.6))).normalized(), Vector((-0.4, 0, -1)))
-        a.curl('R', [0.8, 1.0, 1.2, 1.3], thumb=0.9)
-        a.arm_ik('L', paper_c + Vector((-0.18, 0.05, 0.03)), Lt + Vector((0, 0, -0.6)))
+        a.arm_ik('R', tip + Vector((0.035, -0.07, 0.065)), Vector((1, 0, -0.6)))
+        a.hand('R', (Vector((0, 1, 0)) + Vector((0, 0, -1.0))).normalized(), Vector((-0.6, 0, -1)))
+        a.curl('R', [0.75, 1.1, 1.3, 1.4], thumb=1.0)
+        a.arm_ik('L', paper_c + Vector((-0.24, -0.16, 0.035)), Lt + Vector((0, 0, -0.6)))
         a.hand('L', Vector((0, 1, 0)), Vector((0, 0, -1))); a.curl('L', 0.15, thumb=0.2)
         a.look((paper_c - (pos + Vector((0, 0, 1.6)))).normalized())
     still_pose(n, pos, yaw, f0 - 1, f1 + 1, pose)
     s.frame_set(f0); n.sync(f0)
-    kit.place_in_hand(n, 'R', q, grip_axis_local=Vector((0, 0, 1)), aim_local=Vector((0, -1, 0)), palm_off=0.012, along=0.02)
+    kit.place_in_hand(n, 'R', q, grip_axis_local=Vector((1, 0, 0)), aim_local=Vector((0, 0, -1)), palm_off=0.022, along=0.0)
     cam = shot_camera(45)
-    keys = [(f0, paper_c + Vector((0.45, -0.25, 0.3)), paper_c, 0, 45),
-            (f0 + 20, paper_c + Vector((0.25, -0.35, 0.22)), paper_c + Vector((0, -0.04, 0)), 0, 50),
-            (f1, paper_c + Vector((-0.15, -0.3, 0.2)), paper_c + Vector((0.03, -0.02, 0)), 0, 55)]
+    keys = [(f0, paper_c + Vector((0.55, 0.35, 0.45)), paper_c + Vector((0, -0.05, 0.03)), 0, 38),
+            (f0 + 20, paper_c + Vector((0.4, 0.42, 0.38)), paper_c + Vector((0, -0.05, 0.03)), 0, 42),
+            (f1, paper_c + Vector((0.15, 0.5, 0.36)), paper_c + Vector((0.02, -0.04, 0.02)), 0, 45)]
     flat_cam(cam, f0, f1, keys)
     ev('quill', f0 + 2); ev('quill', sign0)
     return s
@@ -367,7 +367,7 @@ def build_G():
     ns.daylight(1.0); ns.street(y0=-20.0, y1=80.0)
     n = nc.make_norton('norton', uniform=True)
     lamp_y = 15.0; lamp = Vector((-(ns.ROAD_W / 2 + 0.35), lamp_y, ns.gz(lamp_y) + 3.3))
-    yaw = 0.0
+    yaw = math.pi                                  # up the street (+y)
     start = Vector((-2.6, 2.0, 0)); stop0, stop1 = f0 + 52, f0 + 76         # stops to inspect the gas lamp
     def behind(a, f, yaw_, sw):
         F, Lt = fwd(yaw_), left(yaw_)
@@ -377,7 +377,7 @@ def build_G():
     def look(f):
         if stop0 - 6 <= f <= stop1:
             return (lamp - (n.root.matrix_world @ n.P('head'))).normalized()
-        return fwd(0.0) + Vector((0, 0, -0.02))
+        return fwd(math.pi) + Vector((0, 0, -0.02))
     # walk, stop, walk: plants generated in two legs
     d = fwd(yaw); stride = 0.5; step = 13
     pl = slope_plants(start, d, 5, stride, f0 - 6, step)
@@ -388,15 +388,15 @@ def build_G():
     kit.gait(n, pl, f0, f1, swing=9, lift=0.07, yaw_fn=lambda f: yaw, pitch=0.02, bob=0.02, upper=behind, look=look, sound=steps)
     n.finalize()
     for f in steps: ev('step_wood', f)
-    for i, (x, y, yw) in enumerate(((1.2, 9.0, math.pi), (2.8, 22.0, math.pi), (-3.8, 30.0, math.pi))):
+    for i, (x, y, yw) in enumerate(((1.2, 12.0, 0.0), (2.8, 22.0, 0.0), (-0.6, 30.0, 0.0))):
         a = nc.make_townsman(f'pg{i}', kind='man' if i % 2 == 0 else 'dave', role=('crowd_brown', 'crowd_grey', 'crowd_brown')[i])
         walker(a, Vector((x, y, 0)), yw, f0 - 2, f1 + 2, stride=0.45, step=12,
-               look=lambda f, a=a: ((n.root.matrix_world @ n.P('head')) - (a.root.matrix_world @ a.P('head'))).normalized() if False else fwd(math.pi) + left(math.pi) * 0.6)
+               look=lambda f: fwd(0.0) + left(0.0) * 0.6)
         a.shape(f0, mouthSmile=0.7)
     cam = shot_camera(30)
     def N(f):
         n.sync(f); return n.root.matrix_world @ n.P('chest')
-    Lt, F = left(0.0), fwd(0.0)
+    Lt, F = left(math.pi), fwd(math.pi)
     keys = [(f0, N(f0) - Lt * 2.4 + F * 0.5 + Vector((0, 0, 0.1)), N(f0), 0, 30),
             (f0 + 30, N(f0 + 30) - Lt * 2.2 - F * 0.3, N(f0 + 30), 0, 30),
             (stop0 + 6, N(stop0) - Lt * 1.0 - F * 1.6 + Vector((0, 0, 0.3)), lamp, 0, 28),
@@ -473,8 +473,8 @@ def build_H2():
     for ff, x in ((take + 8, 0.3), (take + 16, -0.15)):
         goods.location.x = x; goods.keyframe_insert('location', frame=ff)
     cam = shot_camera(30)
-    keys = [(f0, Vector((1.6, -1.6, 1.7)), mid, 0, 28), (f0 + 20, Vector((0.9, -1.0, 1.5)), mid, 0, 32),
-            (f1, Vector((0.55, -0.55, 1.4)), mid + Vector((0, 0.2, 0.15)), 0, 34)]
+    keys = [(f0, Vector((1.5, -1.9, 2.05)), Vector((0, 0.45, 1.25)), 0, 22), (f0 + 20, Vector((1.0, -1.3, 1.85)), Vector((0, 0.5, 1.25)), 0, 24),
+            (f1, Vector((0.55, -0.55, 1.7)), Vector((0, 0.7, 1.3)), 0, 26)]          # pushes in over his shoulder, over the counter
     flat_cam(cam, f0, f1, keys)
     ev('register', take + 4)
     return s
@@ -496,7 +496,7 @@ def build_I():
     s = base_scene(f0, f1)
     ns.daylight(1.0); ns.street(y0=-20.0, y1=70.0)
     split = 787                                   # 32.3 s: the angry crowd
-    npos = Vector((0.6, 10.0, ns.gz(10.0))); yaw = 0.0
+    npos = Vector((0.6, 10.0, ns.gz(10.0))); yaw = math.pi
     n = nc.make_norton('norton', uniform=True)
     c = nc.make_officer('officer')
     cpos = npos + Vector((0, 0.6, ns.gz(10.6) - ns.gz(10.0)))
@@ -510,11 +510,11 @@ def build_I():
         F, Lt = fwd(yaw_), left(yaw_)
         npos_l = npos - cpos
         for sd, sg in (('L', 1), ('R', -1)):            # hands on the cuffs / Norton's wrists
-            a.arm_ik(sd, npos_l + Vector((0, 0, 1.03)) + Lt * sg * 0.12 + Vector((0, 0.32, 0)), Lt * sg * 0.8 + Vector((0, 0, -0.5)))
+            a.arm_ik(sd, npos + Vector((sg * 0.09, 0.3, 1.0)), Lt * sg * 0.8 + Vector((0, 0, -0.5)))       # on the cuffs (world space)
             a.hand(sd, F + Vector((0, 0, -0.2)), -Lt * sg); a.curl(sd, 0.9, thumb=0.6)
         a.look(F + Vector((0, 0, -0.4)))
     still_pose(n, npos, yaw, f0 - 1, split + 1, npose)
-    still_pose(c, cpos, math.pi, f0 - 1, split + 1, cpose)
+    still_pose(c, cpos, 0.0, f0 - 1, split + 1, cpose)
     n.shape(f0, browDownLeft=0.0, mouthFrownLeft=0.0); n.shape(f0 + 10, browInnerUp=0.0, browDownLeft=0.8, browDownRight=0.8, mouthFrownLeft=0.7, mouthFrownRight=0.7)
     s.frame_set(f0); n.sync(f0); rings = cuff_pair(n, 'cuffs')
     # the angry crowd: townsfolk shaking fists
@@ -529,17 +529,17 @@ def build_I():
             a.arm_ik('R', a.P('head') - Lt * 0.15 + F * 0.12 + Vector((0, 0, 0.2 + shake)), -Lt + Vector((0, 0, -0.3)))
             a.hand('R', Vector((0, 0, 1)), F); a.curl('R', 1.5, thumb=1.0)
             a.look(F + Vector((0, 0, 0.05)))
-        still_pose(a, pos, math.pi, split - 1, f1 + 1, fist)
+        still_pose(a, pos, 0.0, split - 1, f1 + 1, fist)
         a.shape(split, browDownLeft=1.0, browDownRight=1.0, jawOpen=0.4, mouthFrownLeft=0.7, mouthFrownRight=0.7)
         crowd.append(a)
         for o in [a.root] + list(a.root.children_recursive):
             if o.type != 'EMPTY': kit.keyed_visibility(o, [(split, f1 + 5)])
     cam = shot_camera(30)
     head = npos + Vector((0, 0, 1.55))
-    keys = [(f0, head + Vector((2.0, -1.8, 0.0)), head + Vector((0, 0.3, -0.45)), 0, 30),
-            (f0 + 30, head + Vector((1.2, -1.0, -0.2)), head + Vector((0, 0.3, -0.5)), 0, 34),
-            (split, Vector((0.0, 12.0, ns.gz(12) + 1.7)), Vector((0, 20, ns.gz(20) + 1.5)), 0, 30),
-            (f1, Vector((0.0, 13.0, ns.gz(13) + 6.5)), Vector((0, 20, ns.gz(20) + 1.2)), 0, 26)]     # crane up over the angry crowd
+    keys = [(f0, head + Vector((2.2, 0.3, 0.0)), head + Vector((0, 0.3, -0.45)), 0, 30),
+            (f0 + 30, head + Vector((1.5, 0.1, -0.15)), head + Vector((0, 0.3, -0.5)), 0, 34),
+            (split, Vector((0.0, 15.2, ns.gz(15.2) + 1.65)), Vector((0, 20, ns.gz(20) + 1.5)), 0, 28),
+            (f1, Vector((0.0, 14.2, ns.gz(14.2) + 5.2)), Vector((0, 20, ns.gz(20) + 1.3)), 0, 26)]     # crane up over the angry crowd
     flat_cam(cam, f0, f1, keys)
     ev('cuffs', f0 + 8); ev('angry_crowd', split)
     return s
@@ -564,7 +564,7 @@ def build_J1():
     def cpose(a, f, yaw_):
         F, Lt = fwd(yaw_), left(yaw_)
         u = smooth((f - off - 4) / 10.0)
-        a.arm_ik('R', (npos - cpos) + Vector((0, 0.3, 1.05)) - Lt * 0.03 if u < 0.5 else a.P('hips') - Lt * 0.25, -Lt + Vector((0, 0, -0.5)))
+        a.arm_ik('R', npos + Vector((0.04, 0.3, 1.0)) if u < 0.5 else a.P('hips') - Lt * 0.25, -Lt + Vector((0, 0, -0.5)))
         a.hand('R', F + Vector((0, 0, -0.2)), Vector((0, 0, -1))); a.curl('R', 0.9, thumb=0.7)
         if u > 0:                                       # gestures toward the door
             a.arm_ik('L', a.P('Larm') + (Lt * 0.6 + F * 0.3 + Vector((0, 0, -0.1))) * 0.62 * u + (a.P('hips') + Lt * 0.25 - a.P('Larm')) * (1 - u), Lt + Vector((0, 0, -0.4)))
@@ -588,14 +588,14 @@ def build_J2():
     s = base_scene(f0, f1)
     ns.daylight(1.0); ns.street(y0=-20.0, y1=70.0)
     n = nc.make_norton('norton', uniform=True)
-    yaw = 0.0; start = Vector((-0.8, 6.0, 0))
+    yaw = math.pi; start = Vector((-0.8, 4.0, 0))
     sal0 = f0 + 18
     def upper(a, f, yaw_, sw):
         if sal0 + 6 <= f <= sal0 + 34:
             kit.arms_hang(a, yaw_, swingL=-sw, swingR=0, curl=0.4); salute(a, yaw_, dict(f=0.2, l=0.11, z=0.13))   # returns the salute
         else:
             kit.arms_hang(a, yaw_, swingL=-sw, swingR=sw, curl=0.4)
-    walker(n, start, yaw, f0 - 2, f1 + 2, stride=0.5, step=12, upper=upper, look=lambda f: fwd(0.0) + left(0.0) * (0.7 if sal0 <= f <= sal0 + 34 else 0.0))
+    walker(n, start, yaw, f0 - 2, f1 + 2, stride=0.5, step=12, upper=upper, look=lambda f: fwd(math.pi) - left(math.pi) * (0.7 if sal0 <= f <= sal0 + 34 else 0.0))
     cops = []
     for k, (x, y) in enumerate(((1.4, 9.0), (1.4, 10.0))):
         c = nc.make_officer(f'cop{k}')
@@ -603,15 +603,16 @@ def build_J2():
         def cpose(a, f, yaw_):
             if f >= sal0: salute(a, yaw_)
             a.look(fwd(yaw_) + Vector((0, 0, 0.0)))
-        still_pose(c, pos, math.radians(90), f0 - 1, f1 + 1, cpose)
+        still_pose(c, pos, math.radians(-90), f0 - 1, f1 + 1, cpose)
         cops.append(c)
     n.shape(sal0 + 6, mouthSmile=0.0); n.shape(sal0 + 14, mouthSmile=0.7)
     cam = shot_camera(30)
     def N(f):
         n.sync(f); return n.root.matrix_world @ n.P('chest')
-    keys = [(f0, N(f0) + Vector((3.4, -1.6, 0.2)), N(f0) + Vector((1.0, 2.0, 0)), 0, 28),
-            (sal0 + 8, N(sal0 + 8) + Vector((2.8, -0.4, 0.3)), (N(sal0 + 8) + Vector((1.4, 3.5, 0))), 0, 30),
-            (f1, N(f1) + Vector((2.6, 2.6, 0.3)), N(f1), 0, 30)]
+    cops_c = Vector((1.4, 9.5, ns.gz(9.5) + 1.2))
+    keys = [(f0, N(f0) + Vector((-1.6, -3.4, 0.6)), N(f0) * 0.55 + cops_c * 0.45, 0, 22),
+            (sal0 + 8, N(sal0 + 8) + Vector((-2.2, -2.2, 0.5)), N(sal0 + 8) * 0.5 + cops_c * 0.5, 0, 24),
+            (f1, N(f1) + Vector((-2.6, 0.4, 0.5)), N(f1) * 0.6 + cops_c * 0.4, 0, 24)]          # tracks with him past the saluting officers
     flat_cam(cam, f0, f1, keys)
     return s
 
@@ -638,9 +639,10 @@ def build_K():
     n.shape(f0 + 10, mouthSmile=0.5)
     cam = shot_camera(28)
     head = pos + Vector((0, 0, 1.6))
-    keys = [(f0, head + Vector((1.6, -1.6, 0.0)), head + Vector((0, 3, 0)), 0, 30),
-            (f0 + 30, head + Vector((1.2, 0.6, 1.2)), head + Vector((0, 60, -10)), 0, 26),
-            (f1, head + Vector((0.0, 30.0, 40.0)), Vector((0, 900, 20)), 0, 22)]       # rises past him over the bay
+    keys = [(f0, head + Vector((1.4, 2.2, -0.1)), head + Vector((0, 0, -0.2)), 0, 30),
+            (f0 + 26, head + Vector((1.0, -2.2, 0.4)), head + Vector((-0.2, 3.0, -0.7)), 0, 24),  # over his shoulder, pointing arm in frame
+            (f0 + 48, head + Vector((0.8, -3.0, 1.6)), head + Vector((-0.1, 5.0, -1.6)), 0, 22),
+            (f1, head + Vector((0.5, -4.2, 3.2)), head + Vector((0, 9.0, -2.6)), 0, 22)]      # rises behind him, bay beyond
     flat_cam(cam, f0, f1, keys)
     return s
 
@@ -665,7 +667,7 @@ def build_L1():
                     a.arm_ik(sd, a.P('hips') + F * 0.22 + Lt * sg * 0.08 + Vector((0, 0, 0.12)), Lt * sg + Vector((0, 0, -0.5)))
                     a.hand(sd, -Lt * sg, -F); a.curl(sd, 0.3, thumb=0.2)
             a.look(F + Vector((0, 0, 0.2 + bob)))
-        still_pose(a, pos, math.pi, f0 - 1, f1 + 1, laugh)
+        still_pose(a, pos, 0.0, f0 - 1, f1 + 1, laugh)
         a.shape(f0, mouthSmile=1.0, jawOpen=0.45, eyeSquintLeft=0.6, eyeSquintRight=0.6)
         people.append(a)
     cam = shot_camera(28)

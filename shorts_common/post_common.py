@@ -135,6 +135,21 @@ def draw_radar(img, f, f0, f1, scale):
         d.line((cx, cy, cx + R * math.cos(aa), cy + R * math.sin(aa)), fill=(120, 255, 150, int(255 * al * (1 - k / 10))), width=int(5 * scale))
     img.alpha_composite(layer)
 
+def draw_bridgeline(img, f, f0, f1, scale):
+    """Dotted yellow line drawing across the bay where the bridge should go, with a label."""
+    W, H = img.size
+    u = max(0.0, min(1.0, (f - f0) / 20.0)); al = min(1.0, (f - f0) / 4.0, (f1 - f) / 4.0 + 0.001)
+    layer = Image.new('RGBA', img.size, (0, 0, 0, 0)); d = ImageDraw.Draw(layer)
+    y = H * 0.5; x0, x1 = W * 0.04, W * 0.96
+    n = 22
+    for i in range(int(n * u)):
+        if i % 2 == 0:
+            d.line((x0 + (x1 - x0) * i / n, y, x0 + (x1 - x0) * (i + 1) / n, y), fill=(255, 215, 60, int(255 * al)), width=max(3, int(10 * scale)))
+    if u >= 1:
+        f_ = ImageFont.truetype(FONT, int(44 * scale))
+        d.text((W / 2, y - 50 * scale), 'BRIDGE HERE!', font=f_, fill=(255, 215, 60, int(255 * al)), anchor='mm', stroke_width=int(4 * scale), stroke_fill=(0, 0, 0, int(255 * al)))
+    img.alpha_composite(layer)
+
 def draw_subscribe(img, f, f0, scale):
     W, H = img.size
     t = (f - f0) / FPS
@@ -466,6 +481,7 @@ def main():
                 if kind == 'subscribe': draw_subscribe(img, f, f0, scale)
                 if kind == 'crashx': draw_crashx(img, f, f0, f1, scale)
                 if kind == 'radar': draw_radar(img, f, f0, f1, scale)
+                if kind == 'bridgeline': draw_bridgeline(img, f, f0, f1, scale)
         t = f / FPS
         for t0, t1, text in groups:
             if t0 <= t < t1: draw_caption(img, text, t, t0, scale); break
