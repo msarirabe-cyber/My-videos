@@ -90,7 +90,7 @@ def make_shopkeeper(name='shopkeeper'):
     a = bchars.make_girl(name)
     return a
 
-def make_townsman(name, kind='man', hat='bowler', role='crowd_brown'):
+def make_townsman(name, kind='man', hat=None, role='crowd_brown'):        # regular people: no hats (review)
     if kind == 'man':
         tops = {'crowd_brown': (0.22, 0.15, 0.09), 'crowd_grey': (0.25, 0.25, 0.26), 'mourner': (0.04, 0.04, 0.045)}
         a = dressed_man(name, tops.get(role, (0.2, 0.18, 0.15)), (0.08, 0.07, 0.065))

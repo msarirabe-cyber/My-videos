@@ -24,13 +24,7 @@ def place(a, x, y, yaw, arms=None):
     a.look(kit.fwd(yaw) + Vector((0, 0, -0.03)))
     a.commit(F); a.finalize()
 
-def salute(a, yaw):
-    F_, L_ = kit.fwd(yaw), kit.left(yaw)
-    head = a.P('head')
-    brow = head + F_ * 0.12 - L_ * 0.045 + Vector((0, 0, 0.1))            # right fingertips at the right brow
-    a.arm_ik('R', brow - L_ * 0.13 - F_ * 0.02 - Vector((0, 0, 0.02)), -L_ * 1.0 + F_ * 0.3 + Vector((0, 0, -0.2)))
-    a.hand('R', (L_ * 1.0 + Vector((0, 0, 0.25))).normalized(), -F_ * 0.6 + Vector((0, 0, -0.8)))
-    a.curl('R', 0.05, thumb=0.1)
+exec(open(os.path.join(HERE, 'salute_pose.py')).read())
 
 def hands_behind(a, yaw):
     F_, L_ = kit.fwd(yaw), kit.left(yaw)

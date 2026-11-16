@@ -32,7 +32,7 @@ Realistic 3D game look, warm 1850s-1880s San Francisco daylight. The times below
   catherine-fun.zip = the shopkeeper and crowd members (1860s dresses).
   Old_Apartment_Building.usdz = buildings lining the street (repaint as 1860s San Francisco storefronts).
   Sky: soldier_short/evening_road_01_puresky_4k.hdr (warm), or build a bright daytime sky in code.
-- Build in code: a steep 1860s San Francisco street with wooden storefronts and gas lamps (no horse or cart, per review), the waterfront with rice sacks and a ship, a stock/market board, a newspaper printing office with a printing press, an 1859 newspaper, Norton's homemade banknotes, a small shop counter, a police station, handcuffs, the San Francisco Bay, and a modern suspension bridge across the bay for the final shot. Funeral crowd: instance the characters with varied 1880s clothes and hats.
+- Build in code: a steep 1860s San Francisco street with wooden storefronts and gas lamps (no horse or cart, per review), the waterfront with rice sacks and a ship, a stock/market board, a newspaper printing office with a printing press, an 1859 newspaper, Norton's homemade banknotes, a small shop counter, a police station, handcuffs, the San Francisco Bay, and a modern suspension bridge across the bay for the final shot. Funeral crowd: instance the characters with varied 1880s clothes (no hats on regular people, per review; only Norton and the police wear hats).
 
 ## SCENES (seconds from the voice file)
 A 0.00-4.60 "Thousands of people showed up to bury the Emperor of the United States."
