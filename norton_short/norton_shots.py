@@ -52,7 +52,8 @@ def clone_actor(a, name, offset, yaw_off=0.0):
     arm = a.arm.copy(); lib.link(arm); arm.parent = root
     arm.animation_data_create(); arm.animation_data.action = a.arm.animation_data.action
     objs = [arm]
-    for o in list(a.root.children_recursive):
+    if not hasattr(a, '_parts'): a._parts = list(a.root.children_recursive)      # cached: scanning grows with every clone
+    for o in a._parts:
         if o is a.arm or o.type == 'ARMATURE': continue
         c = o.copy(); lib.link(c)
         if c.parent is a.arm or o.parent is a.arm: c.parent = arm
@@ -80,12 +81,6 @@ def build_A():
         walker(a, Vector((x, y, 0)), yaw, f0 - 2, f1 + 2, stride=0.5, step=14, upper=mourner_upper,
                look=lambda f: fwd(0.0) + Vector((0, 0, -0.35)), pitch=0.12, arm_amp=0.0)
         walkers.append(a)
-    # rows of the procession behind: linked copies of the six walkers
-    for r in list(range(1, 22)) + list(range(-6, 0)):
-        for i, a in enumerate(walkers):
-            if r < 0 and i % 2: continue
-            dy = -r * 1.35 + rng.uniform(-0.2, 0.2)
-            clone_actor(a, f'mw{i}_r{r}', (rng.uniform(-0.15, 0.15), dy, ns.gz(dy) - ns.gz(0)))
     # mourners lining the boardwalks: baked standing figures, linked copies
     import plane_chars as pc
     bakes = []
@@ -108,11 +103,18 @@ def build_A():
     cam = shot_camera(28)
     def keyc(f, eye, tgt, lens):
         return (f, Vector(eye), Vector(tgt), 0, lens)
-    keys = [keyc(f0, (0.6, -13.0, ns.gz(-13) + 1.4), (0, -4.0, ns.gz(-4) + 1.4), 28),
+    keys = [keyc(f0, (3.0, -15.0, ns.gz(-15) + 1.5), (0, -4.0, ns.gz(-4) + 1.3), 28),
             keyc(f0 + 30, (1.6, -16.0, ns.gz(-16) + 4.0), (0, -6.0, ns.gz(-6) + 1.2), 26),
             keyc(f0 + 70, (2.0, -22.0, ns.gz(-22) + 14.0), (0, -4.0, ns.gz(-4) + 0.5), 24),
             keyc(f1, (2.4, -26.0, ns.gz(-26) + 22.0), (0, 0.0, ns.gz(0)), 22)]
     kit.cam_keys(cam, f0, f1, keys, seed=1)
+    # (done last: every later scene update would re-evaluate all the copied armatures)
+    # rows of the procession behind: linked copies of the six walkers
+    for r in list(range(1, 22)) + list(range(-6, 0)):
+        for i, a in enumerate(walkers):
+            if r < 0 and i % 2: continue
+            dy = -r * 1.35 + rng.uniform(-0.2, 0.2)
+            clone_actor(a, f'mw{i}_r{r}', (rng.uniform(-0.15, 0.15), dy, ns.gz(dy) - ns.gz(0)))
     ev('crowd_murmur', f0)
     return s
 
@@ -138,7 +140,7 @@ def build_B():
             a.curl('R', 0.9 * u + 0.4 * (1 - u), thumb=0.6)
     look = lambda f: (fwd(0.0) + Vector((0, 0, 0.02))) if not (tip0 - 4 <= f <= tip1) else (fwd(0.0) + left(0.0) * 0.8)
     steps = []
-    walker(n, start, yaw, f0 - 2, f1 + 2, stride=0.6, step=12, upper=upper, look=look, sound=steps, pitch=0.04, arm_amp=0.45)
+    walker(n, start, yaw, f0 - 2, f1 + 2, stride=0.55, step=11, upper=upper, look=look, sound=steps, pitch=0.04, arm_amp=0.45)
     for f in steps: ev('step_wood', f)
     # a lady passing the other way (he tips his hat to her) and a few townsfolk
     lady = nc.make_shopkeeper('lady')

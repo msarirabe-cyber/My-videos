@@ -57,7 +57,7 @@ def draw_popup(img, text, f, f0, f1, scale, style):
     p = min(1.0, t / 0.22)
     s = max(0.05, 1 + 2.2 * (p - 1) ** 3 + 1.2 * (p - 1) ** 2 if p < 1 else 1.0)
     alpha = min(1.0, (f1 - f) / FPS / 0.12)
-    fs = int((96 if style in ('big', 'red') else 70) * scale * s)
+    fs = int((96 if style in ('big', 'red', 'gold') else 70) * scale * s)
     font = ImageFont.truetype(FONT, max(8, fs))
     layer = Image.new('RGBA', img.size, (0, 0, 0, 0)); d = ImageDraw.Draw(layer)
     cx, cy = W / 2, H * 0.25
@@ -66,7 +66,7 @@ def draw_popup(img, text, f, f0, f1, scale, style):
         k = W * 0.9 / ((bb[2] - bb[0]) + 2 * pad)
         font = ImageFont.truetype(FONT, max(8, int(fs * k))); pad = int(pad * k)
         bb = d.textbbox((cx, cy), text, font=font, anchor='mm')
-    col = {'big': (205, 25, 30), 'red': (205, 25, 30), 'loc': (15, 15, 18)}[style]
+    col = {'big': (205, 25, 30), 'red': (205, 25, 30), 'loc': (15, 15, 18), 'gold': (170, 120, 20)}[style]
     if style == 'red':      # crossed-out style: red box, white text, a strike line
         d.rounded_rectangle((bb[0] - pad, bb[1] - pad, bb[2] + pad, bb[3] + pad), radius=int(14 * scale), fill=(*col, int(235 * alpha)))
         d.text((cx, cy), text, font=font, fill=(255, 255, 255, int(255 * alpha)), anchor='mm')
@@ -225,6 +225,14 @@ def _sfx(kind):
     if kind == 'breath':
         n = int(1.0 * SR); t = np.arange(n) / SR
         return norm(bandpass(noise(n), 300, 2000) * np.sin(np.pi * t / t[-1]) ** 2), 0.05
+    if kind == 'crowd_murmur':
+        n = int(4.8 * SR); t = np.arange(n) / SR
+        x = sum(bandpass(noise(n), 250 + 60 * k, 900 + 80 * k) * (0.5 + 0.5 * np.sin(2 * np.pi * (0.7 + 0.3 * k) * t + k)) for k in range(5))
+        return norm(x * np.minimum(1, t / 0.5) * np.minimum(1, (t[-1] - t) / 0.6)), 0.1
+    if kind == 'street':
+        n = int(4.8 * SR); t = np.arange(n) / SR
+        x = bandpass(noise(n), 200, 2500) * 0.4 + sum(bandpass(noise(n), 300, 1200) * np.exp(-((t - c) / 0.4) ** 2) for c in (0.8, 2.1, 3.5))
+        return norm(x * np.minimum(1, t / 0.4) * np.minimum(1, (t[-1] - t) / 0.5)), 0.08
     if kind == 'run_step':
         n = int(0.14 * SR); t = np.arange(n) / SR
         return norm(np.sin(2 * np.pi * 80 * t) * env(n, 0.002, 0.03) + 0.6 * bandpass(noise(n), 800, 4000) * env(n, 0.001, 0.02)), 0.12
@@ -333,6 +341,29 @@ def music(style, dur):
                     out[i:i + m] += 0.12 * np.sin(2 * np.pi * np.cumsum(f) / SR) * np.minimum(1, ts / 0.04) * np.minimum(1, (d_ - ts) / 0.08)
                 tt += d_
         out = norm(out) * 0.11
+    elif style == 'piano':
+        # light, playful old-timey (ragtime-ish) piano: oom-pah left hand + bouncy right-hand melody
+        bpm = 132; beat = 60 / bpm
+        def tone(f, d, a=0.3):
+            m = int(d * SR); ts = np.arange(m) / SR
+            x = sum(np.sin(2 * np.pi * f * k * ts) * (0.6 ** (k - 1)) for k in range(1, 6)) * np.exp(-ts / (0.35 + 0.15 * (f < 200)))
+            x *= np.minimum(1, ts / 0.004)
+            return a * x
+        bass = [(98.0, (196.0, 246.9, 293.7)), (146.8, (220.0, 261.6, 293.7)), (98.0, (196.0, 246.9, 293.7)), (130.8, (196.0, 261.6, 329.6))]
+        mel = [392.0, 440.0, 493.9, 587.3, 523.3, 493.9, 440.0, 392.0, 329.6, 392.0, 440.0, 392.0, 493.9, 440.0, 392.0, 349.2]
+        i = 0; tt = 0.0
+        while tt < dur:
+            b, chord = bass[(i // 2) % len(bass)]
+            a0 = int(tt * SR)
+            src = tone(b, beat * 0.9, 0.35) if i % 2 == 0 else sum(tone(c, beat * 0.6, 0.12) for c in chord)
+            m = min(len(src), N - a0); out[a0:a0 + m] += src[:m]
+            for h in (0, 0.5):
+                note = mel[(2 * i + int(h * 2)) % len(mel)]
+                a1 = int((tt + h * beat) * SR); s2 = tone(note * (1 if (i // 8) % 2 == 0 else 1.125), beat * 0.45, 0.16)
+                m = min(len(s2), N - a1)
+                if m > 0: out[a1:a1 + m] += s2[:m]
+            tt += beat; i += 1
+        out = norm(lowpass(out, 3500)) * 0.11
     else:  # 'mystery': fast pulsing minor arpeggio + low drone
         bpm = 128; step = 60 / bpm / 4
         arp = [220.0, 261.6, 329.6, 392.0, 329.6, 261.6, 207.7, 246.9]

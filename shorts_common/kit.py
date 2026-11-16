@@ -830,6 +830,7 @@ def gait(a, plants, f0, f1, swing=7, lift=0.09, yaw_fn=None, pitch=0.12, bob=0.0
             q.z = prev[1].z + dz * smooth(min(1.0, u * 2.2)) + lift * math.sin(math.pi * u)
             return q, u
         return prev[1].copy(), 0.0
+    a.reset(); hip_above_thigh = a.hip_h - (a.P('Lthigh').z + a.P('Rthigh').z) / 2     # hips joint sits above the thigh joints
     for f in range(f0, f1 + 1):
         fl_, ul = foot_at('L', f); fr_, ur = foot_at('R', f)
         yaw = yaw_fn(f) if yaw_fn else 0.0
@@ -842,7 +843,7 @@ def gait(a, plants, f0, f1, swing=7, lift=0.09, yaw_fn=None, pitch=0.12, bob=0.0
             hipj = hx + Lt * sg * 0.09
             dxy = (Vector((fp.x, fp.y, 0)) - Vector((hipj.x, hipj.y, 0))).length
             L = a.leg_len[s] * 0.985
-            lim = min(lim, fp.z + a.ankle_h[s] + math.sqrt(max(0.0, L * L - dxy * dxy)))
+            lim = min(lim, fp.z + a.ankle_h[s] + math.sqrt(max(0.0, L * L - dxy * dxy)) + hip_above_thigh)
         hz = min(want, lim - 0.01)
         hips = Vector((hx.x, hx.y, hz))
         if hip_extra: hips += hip_extra(f)
