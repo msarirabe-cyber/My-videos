@@ -9,6 +9,7 @@ import bpy, bmesh
 from mathutils import Vector, Matrix, Quaternion
 import kit, lib
 from kit import fwd, left, smooth
+from lib import mat, box, box_mm, cyl, sphere
 import norton_sets as ns, norton_chars as nc
 from norton_timing import SHOTS, TOTAL_FRAMES, FPS
 EVENTS = {}
