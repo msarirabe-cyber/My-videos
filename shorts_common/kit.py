@@ -299,7 +299,7 @@ def fitted_hat(actor, name, kind='cowboy', col=(0.18, 0.12, 0.07), band_col=(0.0
     Mh = Matrix(((X.x, Y.x, Z.x, O.x), (X.y, Y.y, Z.y, O.y), (X.z, Y.z, Z.z, O.z), (0, 0, 0, 1)))
     if tilt: Mh = Mh @ Matrix.Rotation(tilt, 4, 'X')
     bmesh.ops.transform(bm, matrix=Mh, verts=bm.verts)
-    m = fabric(name + '_felt', col, rough=0.9, sheen=0.2, noise=0.08, scale=140)
+    m = fabric(name + '_felt', col, rough=0.9, sheen=0.0 if kind == 'tophat' else 0.2, noise=0.08, scale=140)   # sheen greys a black silk hat
     o = mesh_obj(name, bm, m, smooth=True)
     o.data.materials.append(fabric(name + '_band', band_col, rough=0.7))
     # band ring material: faces whose centre is within 1.2 cm above the brim

@@ -215,13 +215,15 @@ def build_C():
     still_pose(n, pos, yaw, f0 - 1, f1 + 1, pose)
     expr(n, f0, mouthSmile=0.6, jawOpen=0.0, browInnerUp=0.0, eyeWideLeft=0, eyeWideRight=0)
     expr(n, t_crash, mouthSmile=0.0, jawOpen=0.0)
-    expr(n, t_crash + 6, mouthSmile=0.0, jawOpen=0.35, browInnerUp=1.0, eyeWideLeft=1.0, eyeWideRight=1.0)
+    expr(n, t_crash + 6, mouthSmile=0.0, jawOpen=0.6, mouthOpen=0.5, mouthFrownLeft=0.8, mouthFrownRight=0.8,
+         browInnerUp=1.0, browOuterUpLeft=0.6, browOuterUpRight=0.6, eyeWideLeft=1.0, eyeWideRight=1.0)
     head = pos + Vector((0, 0, 1.6))
-    norton_face_light(head)
+    norton_face_light(head, 25)
     cam = shot_camera(28)
     F = fwd(yaw)
-    keys = [(f0, Vector((-1.4, -3.0, 1.7)), Vector((0.6, 2.2, 1.3)), 0, 24),                          # Norton + the rice stack
-            (f0 + 24, Vector((0.2, -3.6, 2.0)), Vector((1.2, 2.6, 1.2)), 0, 22),
+    mid = Vector((1.15, 2.3, 1.15))                                                            # between Norton and the sacks
+    keys = [(f0, Vector((-3.5, -4.0, 1.9)), mid, 0, 24),                                       # Norton + the rice stack
+            (f0 + 24, Vector((-2.6, -3.4, 1.8)), mid + Vector((-0.3, 0, 0.05)), 0, 24),
             (t_crash - 8, Vector((-3.3, 1.2, 2.1)), Vector((-3.5, 4.5, 2.2)), 0, 30),              # the price board
             (t_crash + 8, Vector((-3.4, 2.3, 2.2)), Vector((-3.5, 4.5, 2.05)), 0, 34),
             (t_crash + 22, head + F * 1.7 + Vector((0, 0, 0.0)), head, 0, 34),
@@ -346,16 +348,12 @@ def build_F2():
         platen.location.z = z; platen.keyframe_insert('location', frame=ff)
     tex = ns.newspaper_1859(os.path.join(REPO, 'build', 'norton', 'paper_1859.png'))
     paper = ns.uv_quad('paper1859', 0.6, 0.8, (0, -0.15, 0.97), ns.img_mat('np1859', tex, 0.85), rot=(0, 0, 0))
-    # flies off the press toward the camera, flipping up to face it
-    for ff, loc, rot in ((slam + 10, (0, -0.15, 0.97), (0, 0, 0)), (slam + 16, (0.1, -0.9, 1.4), (math.radians(60), 0, 0.1)),
-                         (f1, (0.0, -1.55, 1.55), (math.radians(88), 0, 0.0))):
-        paper.location = loc; paper.rotation_euler = rot
-        paper.keyframe_insert('location', frame=ff); paper.keyframe_insert('rotation_euler', frame=ff)
+    # stays on the bed (nothing floats): the camera comes down onto the printed page instead
     lib.light('pr_light', 'AREA', (0, -1.5, 3.2), 300, col=(1.0, 0.86, 0.66), size=2.5)
     lib.world_color((0.15, 0.13, 0.1), 1.0)
     cam = shot_camera(28)
-    keys = [(f0, Vector((1.8, -1.4, 1.6)), Vector((0, 0, 1.2)), 0, 26), (slam + 10, Vector((0.9, -2.0, 1.5)), Vector((0, -0.4, 1.1)), 0, 30),
-            (f1, Vector((0.0, -2.35, 1.6)), Vector((0, -1.55, 1.55)), 0, 34)]
+    keys = [(f0, Vector((1.8, -1.4, 1.6)), Vector((0, 0, 1.2)), 0, 26), (slam + 10, Vector((0.9, -1.9, 1.5)), Vector((0, -0.3, 1.0)), 0, 30),
+            (f1, Vector((0.0, -0.62, 1.68)), Vector((0, -0.15, 0.97)), 0, 32)]                 # down onto the page (platen is up)
     flat_cam(cam, f0, f1, keys)
     ev('press_slam', slam)
     return s
@@ -397,8 +395,11 @@ def build_G():
     def N(f):
         n.sync(f); return n.root.matrix_world @ n.P('chest')
     Lt, F = left(math.pi), fwd(math.pi)
-    keys = [(f0, N(f0) - Lt * 2.4 + F * 0.5 + Vector((0, 0, 0.1)), N(f0), 0, 30),
-            (f0 + 30, N(f0 + 30) - Lt * 2.2 - F * 0.3, N(f0 + 30), 0, 30),
+    keys = [(f0, N(f0) - Lt * 2.4 + F * 0.5 + Vector((0, 0, 0.1)), N(f0), 0, 30)]
+    for k in (8, 16, 24):                                            # tracks with him: no lag between keys
+        u = k / 30.0
+        keys.append((f0 + k, N(f0 + k) - Lt * (2.4 - 0.2 * u) + F * (0.5 - 0.8 * u) + Vector((0, 0, 0.1 * (1 - u))), N(f0 + k), 0, 30))
+    keys += [(f0 + 30, N(f0 + 30) - Lt * 2.2 - F * 0.3, N(f0 + 30), 0, 30),
             (stop0 + 6, N(stop0) - Lt * 1.0 - F * 1.6 + Vector((0, 0, 0.3)), lamp, 0, 28),
             (stop1, N(stop1) + Lt * 0.9 - F * 2.0 + Vector((0, 0, 0.4)), N(stop1) + Vector((0, 0, 0.3)), 0, 30),     # arc around him
             (f1, N(f1) + Lt * 2.2 + F * 1.6 + Vector((0, 0, 0.2)), N(f1), 0, 30)]
