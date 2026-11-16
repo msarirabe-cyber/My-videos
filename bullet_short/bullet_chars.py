@@ -67,7 +67,7 @@ def make_henry(name='henry', old=False):
     a.hat = hat
     return a
 
-def inflate_legs(a, o, top=0.025, bottom=0.017):
+def inflate_legs(a, o, top=0.03, bottom=0.019):
     """Trouser legs: push the bare-leg skin out along its normals (before the armature deforms it) so it
     reads as loose cloth as wide as the shorts' hem, tapering toward the boots."""
     Ri = a.root.matrix_world.inverted()

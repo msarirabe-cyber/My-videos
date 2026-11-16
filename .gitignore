@@ -8,3 +8,4 @@ bullet_short/*.usdz
 plane_short/*.zip
 plane_short/*.usdz
 __pycache__/
+norton_short/__pycache__/

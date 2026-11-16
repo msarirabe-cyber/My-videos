@@ -206,7 +206,7 @@ def fitted_hat(actor, name, kind='cowboy', col=(0.18, 0.12, 0.07), band_col=(0.0
     # keep only the cranium region (above the eyes) for the fit
     near = [q for q in loc if q.z > top - 0.16]
     cx = sum(q.x for q in near) / len(near); cy = sum(q.y for q in near) / len(near)
-    depth = {'cowboy': 0.1, 'fedora': 0.09, 'pilot': 0.08, 'bowler': 0.09}[kind]
+    depth = {'cowboy': 0.1, 'fedora': 0.09, 'pilot': 0.08, 'bowler': 0.09, 'tophat': 0.085}[kind]
     zb = top - depth
     def fit(zb):
         above = [q for q in loc if q.z > zb - 0.006]
@@ -227,8 +227,8 @@ def fitted_hat(actor, name, kind='cowboy', col=(0.18, 0.12, 0.07), band_col=(0.0
         above = [q for q in loc if q.z > z - 0.008]
         if not above: return 0.0
         return math.sqrt(max(((q.x - cx) / rx) ** 2 + ((q.y - cy) / ry) ** 2 for q in above))
-    crown_h = top - zb + {'cowboy': 0.05, 'fedora': 0.035, 'pilot': 0.012, 'bowler': 0.025}[kind]
-    brim = {'cowboy': 0.078, 'fedora': 0.052, 'pilot': 0.0, 'bowler': 0.035}[kind]
+    crown_h = top - zb + {'cowboy': 0.05, 'fedora': 0.035, 'pilot': 0.012, 'bowler': 0.025, 'tophat': 0.11}[kind]
+    brim = {'cowboy': 0.078, 'fedora': 0.052, 'pilot': 0.0, 'bowler': 0.035, 'tophat': 0.04}[kind]
     th = 0.006
     bm = bmesh.new(); seg = 64
     def ring(r_add_x, r_add_y, z, scale=1.0, dx=0.0, dy=0.0, zfn=None):
@@ -259,7 +259,15 @@ def fitted_hat(actor, name, kind='cowboy', col=(0.18, 0.12, 0.07), band_col=(0.0
             for fr in (1.0, 0.75, 0.5, 0.25):
                 rings.append(ring(brim * fr, brim * fr * 0.88, zb + th, zfn=curl(fr)))
         rings.append(ring(th, th, zb + th))
-        if kind == 'bowler':
+        if kind == 'tophat':
+            # tall straight stovepipe crown, slightly wider at the top, flat top
+            for u in (0.25, 0.5, 0.75, 0.97):
+                zz = zb + th + (crown_h - th) * u
+                rings.append(ring(th, th, zz, scale=max(1.0 + 0.04 * u, need_scale(zz) + 0.012)))
+            rings.append(ring(th - 0.003, th - 0.003, zb + crown_h, scale=1.04))
+            rings.append(ring(-rx * 0.5, -ry * 0.5, zb + crown_h))
+            rings.append(ring(-rx * 0.97, -ry * 0.97, zb + crown_h))
+        elif kind == 'bowler':
             for k in range(1, 7):
                 u = k / 6; zz = zb + th + crown_h * u
                 sc = max(math.sqrt(max(0.02, 1 - (max(0, u - 0.35) / 0.65) ** 2)), need_scale(zz) + 0.01)
@@ -316,6 +324,8 @@ def fitted_hat(actor, name, kind='cowboy', col=(0.18, 0.12, 0.07), band_col=(0.0
     bpy.context.view_layer.update()
     lib.bone_parent(o, actor.arm, actor.map['head'])
     bpy.context.view_layer.update()
+    o['band_z'] = zb; o['top_z'] = zb + crown_h
+    o['frame'] = [list(r) for r in Mh]
     HATS.append((o, actor))
     return o
 
@@ -938,3 +948,173 @@ def swap_to_free_copy(o, at_frame):
     keyed_visibility(o, [(-100000, at_frame - 1)])
     keyed_visibility(c, [(at_frame, 100000)])
     return c
+
+
+# ---------------------------------------------------------------- facial hair, uniform parts
+def _head_bvh(actor, parts):
+    O, X, Y, Z = head_frame(actor)
+    dg = bpy.context.evaluated_depsgraph_get(); Ri = actor.root.matrix_world.inverted()
+    vs, ps = [], []
+    for o in actor.meshes:
+        if not part_match(o, parts): continue
+        oe = o.evaluated_get(dg); me = oe.to_mesh(); mw = Ri @ o.matrix_world
+        off = len(vs)
+        for vv in me.vertices:
+            p = mw @ vv.co; vs.append(Vector(((p - O).dot(X), (p - O).dot(Y), (p - O).dot(Z))))
+        ps += [tuple(i + off for i in p.vertices) for p in me.polygons]
+        oe.to_mesh_clear()
+    Mh = Matrix(((X.x, Y.x, Z.x, O.x), (X.y, Y.y, Z.y, O.y), (X.z, Y.z, Z.z, O.z), (0, 0, 0, 1)))
+    return BVHTree.FromPolygons(vs, ps), vs, Mh
+
+def hair_mat(name, col):
+    m = bpy.data.materials.new(name); m.use_nodes = True
+    b = m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (*col, 1); b.inputs['Roughness'].default_value = 0.8
+    nz = m.node_tree.nodes.new('ShaderNodeTexWave'); nz.inputs['Scale'].default_value = 160; nz.inputs['Distortion'].default_value = 8
+    nz.bands_direction = 'Z' if hasattr(nz, 'bands_direction') else nz.bands_direction
+    bp = m.node_tree.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.6
+    m.node_tree.links.new(nz.outputs['Fac'], bp.inputs['Height']); m.node_tree.links.new(bp.outputs[0], b.inputs['Normal'])
+    return m
+
+def beard(actor, name, col=(0.12, 0.08, 0.05), parts=('Avatar', 'Head', 'Skin_Head'), side_whiskers=True):
+    """Full beard + side whiskers: a shell over the jaw, chin and cheeks (rays toward the head axis), thicker
+    at the chin, leaving the mouth free; parented to the head bone."""
+    actor.reset()
+    bvh, vs, Mh = _head_bvh(actor, parts)
+    top = max(v.z for v in vs if abs(v.x) < 0.03 and v.y < 0.05)
+    mid = [v for v in vs if abs(v.x) < 0.01 and v.z > top - 0.2]
+    nose = min(mid, key=lambda v: v.y)
+    z_mouth = nose.z - 0.026; z_chin = nose.z - 0.068; z_ear = nose.z + 0.035
+    cy = sum(v.y for v in vs if v.z > top - 0.15) / max(1, len([v for v in vs if v.z > top - 0.15]))
+    na, nz = 37, 16
+    angs = [math.radians(-110 + 220 * i / (na - 1)) for i in range(na)]       # 0 = front (-y)
+    zs = [z_chin - 0.012 + (z_ear - (z_chin - 0.012)) * k / (nz - 1) for k in range(nz)]
+    grid = {}
+    for i, a in enumerate(angs):
+        d = Vector((math.sin(a), -math.cos(a), 0))
+        for k, z in enumerate(zs):
+            front = abs(a) < math.radians(55)
+            inc = (z < z_mouth - 0.008) if front else (side_whiskers and z < z_ear and abs(a) < math.radians(105))
+            if not inc: continue
+            org = Vector((0, cy, z)) + d * 0.3
+            hit = bvh.ray_cast(org, -d, 0.3)
+            if hit[0] is None: continue
+            chin = max(0.0, 1 - abs(a) / math.radians(70)) * max(0.0, 1 - (z - (z_chin - 0.012)) / 0.06)
+            th = 0.009 + 0.02 * chin
+            grid[(i, k)] = (hit[0] + d * th, hit[0] - d * 0.003)           # outward = back along the ray
+    bm = bmesh.new(); outv = {}; inv = {}
+    for key, (po, pi) in grid.items():
+        outv[key] = bm.verts.new(po); inv[key] = bm.verts.new(pi)
+    for i in range(na - 1):
+        for k in range(nz - 1):
+            q = [(i, k), (i + 1, k), (i + 1, k + 1), (i, k + 1)]
+            if all(x in outv for x in q):
+                bm.faces.new([outv[x] for x in q]); bm.faces.new([inv[x] for x in reversed(q)])
+    # close the open edges (outer shell to inner shell)
+    bm.edges.ensure_lookup_table()
+    def boundary(vmap):
+        return {e for e in bm.edges if len(e.link_faces) == 1 and e.verts[0] in vmap.values()}
+    rev_o = {v: k for k, v in outv.items()}
+    for e in list(bm.edges):
+        if len(e.link_faces) == 1 and e.verts[0] in rev_o and e.verts[1] in rev_o:
+            a_, b_ = rev_o[e.verts[0]], rev_o[e.verts[1]]
+            try: bm.faces.new((e.verts[1], e.verts[0], inv[a_], inv[b_]))
+            except ValueError: pass
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bmesh.ops.transform(bm, matrix=Mh, verts=bm.verts)
+    o = mesh_obj(name, bm, hair_mat(name + '_m', col), smooth=True)
+    sub = o.modifiers.new('sub', 'SUBSURF'); sub.levels = 1; sub.render_levels = 1
+    o.parent = actor.root; bpy.context.view_layer.update(); lib.bone_parent(o, actor.arm, actor.map['head'])
+    return o
+
+def surface_point(actor, origin, direction, parts=None):
+    """Ray from origin (character space) along direction onto the actor's evaluated meshes; returns (point, normal)."""
+    dg = bpy.context.evaluated_depsgraph_get(); Ri = actor.root.matrix_world.inverted(); best = None
+    for o in actor.meshes:
+        if parts and not part_match(o, parts): continue
+        oe = o.evaluated_get(dg); M = Ri @ o.matrix_world; Mi = M.inverted()
+        ok, loc, nor, idx = oe.ray_cast(Mi @ origin, (Mi.to_3x3() @ direction).normalized())
+        if ok:
+            p = M @ loc
+            if best is None or (p - origin).length < (best[0] - origin).length:
+                best = (p, (M.to_3x3() @ nor).normalized())
+    return best
+
+def attach(actor, o, logical):
+    o.parent = actor.root; bpy.context.view_layer.update(); lib.bone_parent(o, actor.arm, actor.map[logical])
+
+def epaulets(actor, name, gold=None):
+    """Gold epaulets lying on top of each shoulder (between the neck and the shoulder joint), with a short
+    fringe on the outer edge; attached to the upper arm so they follow it."""
+    gold = gold or mat('gold', (0.85, 0.62, 0.18), 0.3, metal=1.0)
+    out = []
+    for s, sg in (('L', 1), ('R', -1)):
+        sh = actor.P(s + 'arm'); nk = actor.P('neck')
+        c = sh.lerp(nk, 0.35); c.y = sh.y
+        hit = surface_point(actor, c + Vector((0, 0, 0.4)), Vector((0, 0, -1)))
+        if hit is None: continue
+        p, n = hit
+        pad = cyl(f'{name}_{s}_pad', 0.045, 0.01, (0, 0, 0), gold, seg=24); pad.scale = (1.35, 0.85, 1)
+        pad.location = p + Vector((0, 0, 0.001))
+        pad.rotation_euler = (0, sg * 0.3, 0)
+        parts = [pad]
+        for i in range(9):          # fringe hanging on the outer shoulder, touching the sleeve
+            yy = p.y - 0.035 + 0.07 * i / 8
+            hit2 = surface_point(actor, Vector((sg * 0.6, yy, p.z - 0.03)), Vector((-sg, 0, 0)))
+            if hit2 is None: continue
+            q = hit2[0] + Vector((sg * 0.004, 0, 0))
+            parts.append(cyl(f'{name}_{s}_fr{i}', 0.004, 0.035, q + Vector((0, 0, -0.015)), gold, seg=6))
+        for o in parts:
+            attach(actor, o, s + 'arm'); out.append(o)
+    return out
+
+def buttons(actor, name, rows=(-0.055, 0.055), n=6, brass=None):
+    brass = brass or mat('brass_btn', (0.8, 0.6, 0.2), 0.25, metal=1.0)
+    out = []
+    chest = actor.P('chest'); hips = actor.P('hips')
+    for k in range(n):
+        z = hips.z + 0.12 + (chest.z + 0.12 - hips.z - 0.12) * k / (n - 1)
+        for x in rows:
+            hit = surface_point(actor, Vector((x, -0.5, z)), Vector((0, 1, 0)))
+            if hit is None: continue
+            p, nrm = hit
+            b = sphere(f'{name}_{k}_{x}', 0.008, p + nrm * 0.004, brass, seg=10); b.scale = (1, 1, 0.6)
+            b.rotation_euler = nrm.to_track_quat('Z', 'Y').to_euler()
+            attach(actor, b, 'chest' if z > (hips.z + chest.z) / 2 else 'spine'); out.append(b)
+    return out
+
+def sword(actor, name, side='L'):
+    """Ceremonial sword in a scabbard at the hip, hanging back and out (clear of the leg)."""
+    steel = mat('sword_steel', (0.7, 0.7, 0.72), 0.2, metal=1.0); sc = mat('scabbard', (0.05, 0.05, 0.06), 0.4, metal=0.3)
+    gold = mat('gold', (0.85, 0.62, 0.18), 0.3, metal=1.0)
+    sg = 1 if side == 'L' else -1
+    hip = actor.P('hips')
+    hit = surface_point(actor, hip + Vector((sg * 0.5, 0.0, -0.02)), Vector((-sg, 0, 0)))
+    p = hit[0] if hit else hip + Vector((sg * 0.18, 0, 0))
+    root = empty(name, p + Vector((sg * 0.035, 0.02, 0)))
+    blade = box(f'{name}_scabbard', (0.022, 0.012, 0.8), (0, 0, -0.4), sc, bevel=0.004); blade.parent = root
+    tip = cyl(f'{name}_tip', 0.012, 0.03, (0, 0, -0.83), gold, seg=10); tip.parent = root
+    grip = cyl(f'{name}_grip', 0.011, 0.11, (0, 0, 0.02), mat('grip', (0.9, 0.88, 0.8), 0.5), seg=10); grip.parent = root
+    guard = box(f'{name}_guard', (0.09, 0.012, 0.012), (0, 0, 0.02), gold); guard.parent = root
+    pommel = sphere(f'{name}_pommel', 0.016, (0, 0, 0.135), gold, seg=10); pommel.parent = root
+    root.rotation_euler = (math.radians(-38), math.radians(sg * 12), 0)        # hangs back and out
+    attach(actor, root, 'hips')
+    return root
+
+def plume(actor, hat, name, col=(0.95, 0.95, 0.95)):
+    """White feather plume: a flat, tapering, curved feather rising from the front of the crown and arching back."""
+    top = hat['top_z']; Mh = Matrix(hat['frame'])
+    bm = bmesh.new(); n = 16; rows = []
+    for k in range(n + 1):
+        u = k / n
+        ang = math.radians(10 + 95 * u)                      # rises then arches back
+        c = Vector((0.0, -0.05 + 0.13 * (1 - math.cos(ang)) * 0.9, top - 0.03 + 0.15 * math.sin(ang) * 0.9))
+        w = 0.035 * math.sin(math.pi * min(1.0, u * 1.05)) + 0.003
+        rows.append([bm.verts.new(c + Vector((-w, 0, 0))), bm.verts.new(c + Vector((0, 0, 0.006))), bm.verts.new(c + Vector((w, 0, 0)))])
+    for r0, r1 in zip(rows[:-1], rows[1:]):
+        bm.faces.new((r0[0], r0[1], r1[1], r1[0])); bm.faces.new((r0[1], r0[2], r1[2], r1[1]))
+    bmesh.ops.transform(bm, matrix=Mh, verts=bm.verts)
+    m = fabric(name + '_m', col, rough=0.95, noise=0.25, scale=400)
+    o = mesh_obj(name, bm, m, smooth=True)
+    so = o.modifiers.new('s', 'SOLIDIFY'); so.thickness = 0.003
+    o.parent = actor.root; bpy.context.view_layer.update(); lib.bone_parent(o, actor.arm, actor.map['head'])
+    return o

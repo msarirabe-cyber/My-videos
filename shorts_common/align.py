@@ -4,7 +4,7 @@ Transcript: spoken words, numbers written as words. Each output entry: [word, st
 import sys, wave, json, subprocess, tempfile, os, re
 from pocketsphinx import Decoder
 voice, tx, out = sys.argv[1:4]
-EXTRA = {'ziegland': 'Z IY G L AH N D', 'santiago': 'S AE N T IY AA G OW', "henry's": 'HH EH N R IY Z',
+EXTRA = {'norton': 'N AO R T AH N', 'joshua': 'JH AA SH UW AH', 'ziegland': 'Z IY G L AH N D', 'santiago': 'S AE N T IY AA G OW', "henry's": 'HH EH N R IY Z',
          'skeletons': 'S K EH L AH T AH N Z', 'chaim': 'HH AY M', 'weiss': 'V AY S'}
 words = [w for w in re.sub(r"[^a-z' ]", ' ', open(tx).read().lower()).split()]
 tmp = tempfile.mktemp(suffix='.wav')

@@ -9,7 +9,7 @@ REPO = os.path.dirname(HERE)
 FPS = 24
 FONT = '/usr/share/fonts/opentype/inter/Inter-ExtraBold.otf'
 SR = 48000
-SPOKEN = {'1883': 3, '1954': 3, '1989': 3, '513': 2, 'thirty-five': 2, 'ninety-two': 2, 'thirty-five.': 2}
+SPOKEN = {'1859': 3, '1883': 3, '1954': 3, '1989': 3, '513': 2, 'thirty-five': 2, 'ninety-two': 2, 'thirty-five.': 2}
 
 # ------------------------------------------------------------------ captions
 def caption_groups(T, words):
