@@ -215,7 +215,7 @@ def hills(rng):
             out.append(box(f'hh{i}_{k}', (6, 5, 5), (px, py, pz + 1.5), houses[k % 3]))
     return out
 
-def street(y0=-30.0, y1=60.0, seed=3, cart=True, with_bricks=True):
+def street(y0=-30.0, y1=60.0, seed=3, cart=False, with_bricks=True):
     """The 1860s San Francisco street: cobbled road on a 6 % grade, wooden boardwalks, false-front storefronts
     both sides, gas lamps, a horse cart; brick blocks and hills behind."""
     rng = random.Random(seed)

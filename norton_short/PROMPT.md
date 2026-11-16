@@ -32,7 +32,7 @@ Realistic 3D game look, warm 1850s-1880s San Francisco daylight. The times below
   catherine-fun.zip = the shopkeeper and crowd members (1860s dresses).
   Old_Apartment_Building.usdz = buildings lining the street (repaint as 1860s San Francisco storefronts).
   Sky: soldier_short/evening_road_01_puresky_4k.hdr (warm), or build a bright daytime sky in code.
-- Build in code: a steep 1860s San Francisco street with wooden storefronts and gas lamps, a horse-drawn cart, the waterfront with rice sacks and a ship, a stock/market board, a newspaper printing office with a printing press, an 1859 newspaper, Norton's homemade banknotes, a small shop counter, a police station, handcuffs, the San Francisco Bay, and a modern suspension bridge across the bay for the final shot. Funeral crowd: instance the characters with varied 1880s clothes and hats.
+- Build in code: a steep 1860s San Francisco street with wooden storefronts and gas lamps (no horse or cart, per review), the waterfront with rice sacks and a ship, a stock/market board, a newspaper printing office with a printing press, an 1859 newspaper, Norton's homemade banknotes, a small shop counter, a police station, handcuffs, the San Francisco Bay, and a modern suspension bridge across the bay for the final shot. Funeral crowd: instance the characters with varied 1880s clothes and hats.
 
 ## SCENES (seconds from the voice file)
 A 0.00-4.60 "Thousands of people showed up to bury the Emperor of the United States."
@@ -62,4 +62,4 @@ L 41.45-45.80 "Everyone laughed... until they built it."
 
 ## CAPTIONS & SOUND
 - Captions: white bold, 2-3 words at a time, centered lower-middle, timed word by word to norton_voice.mp3.
-- Sound: voice loudest; crowd murmur (A), street noise with horse hooves (B, G), seagulls and harbor (C), a sad trombone on "lost everything", a printing press slam (F), a cash register ding (H), handcuffs click (I), an angry crowd (I), a crowd laughing (L), a big triumphant sting on "until they built it"; a light, playful old-timey piano music bed.
+- Sound: voice loudest; crowd murmur (A), street noise (B, G; no horse hooves), seagulls and harbor (C), a sad trombone on "lost everything", a printing press slam (F), a cash register ding (H), handcuffs click (I), an angry crowd (I), a crowd laughing (L), a big triumphant sting on "until they built it"; a light, playful old-timey piano music bed.
