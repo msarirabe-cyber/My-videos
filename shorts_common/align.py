@@ -5,7 +5,7 @@ import sys, wave, json, subprocess, tempfile, os, re
 from pocketsphinx import Decoder
 voice, tx, out = sys.argv[1:4]
 EXTRA = {'norton': 'N AO R T AH N', 'joshua': 'JH AA SH UW AH', 'ziegland': 'Z IY G L AH N D', 'santiago': 'S AE N T IY AA G OW', "henry's": 'HH EH N R IY Z',
-         'skeletons': 'S K EH L AH T AH N Z', 'chaim': 'HH AY M', 'weiss': 'V AY S', 'adar': 'AH D AA R', 'rishon': 'R IY SH OW N', "two's": 'T UW Z', "one's": 'W AH N Z'}
+         'skeletons': 'S K EH L AH T AH N Z', 'chaim': 'HH AY M', 'weiss': 'V AY S', 'adar': 'AH D AA R', 'rishon': 'R IY SH OW N', "two's": 'T UW Z', "one's": 'W AH N Z', 'jerome': 'JH ER OW M', 'legless': 'L EH G L AH S', 'scotia': 'S K OW SH AH'}
 words = [w for w in re.sub(r"[^a-z' ]", ' ', open(tx).read().lower()).split()]
 tmp = tempfile.mktemp(suffix='.wav')
 subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', voice, '-ar', '16000', '-ac', '1', tmp], check=True)
