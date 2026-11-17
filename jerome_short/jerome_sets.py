@@ -268,7 +268,13 @@ def import_usdz(path, name, loc, scale=1.0, rot=0.0):
 def cliffs():
     """The rocky shoreline: Cliff_Face as the headland behind the beach (left), Rock_Cliff out on the right."""
     r1, m1 = import_usdz(os.path.join(HERE, 'Cliff_Face.usdz'), 'cliffface', V((-9.0, 3.0, sand_z(-9, 3) - 0.15)), scale=3.2, rot=math.radians(-35))
-    r2, m2 = import_usdz(os.path.join(HERE, 'Rock_Cliff.usdz'), 'rockcliff', V((9.5, 5.5, sand_z(9.5, 5.5) - 0.2)), scale=1.6, rot=math.radians(150))
+    r2, m2 = import_usdz(os.path.join(HERE, 'Rock_Cliff.usdz'), 'rockcliff', V((15.0, 9.5, sand_z(15.0, 9.5) - 0.2)), scale=1.6, rot=math.radians(110))
+    for o in m1 + m2:                    # scanned materials: fully opaque (no see-through veil)
+        for m in o.data.materials:
+            if not m or not m.use_nodes: continue
+            for b in [n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED']:
+                for l in list(b.inputs['Alpha'].links): m.node_tree.links.remove(l)
+                b.inputs['Alpha'].default_value = 1.0
     return (r1, m1), (r2, m2)
 
 def beach_set(f0, f1, ramps=(), fog=0.035):

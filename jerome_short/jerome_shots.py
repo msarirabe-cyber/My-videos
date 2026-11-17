@@ -18,12 +18,13 @@ import poses as ap
 from jerome_timing import *
 V = Vector
 EVENTS = {}; TRACK = {}
+NO_BLUR = {k: (a - 1, b + 1) for k, (a, b, fac) in RAMPS.items()}      # slow-motion windows: no motion blur (it smears the slowed ocean)
 def ev(kind, frame): EVENTS.setdefault(kind, []).append(int(frame))
 
 def base_scene(f0, f1, shutter=0.5):
     s = kit.setup_render(True, shutter=shutter)
     s.frame_start, s.frame_end = f0, f1
-    s.cycles.transparent_max_bounces = 3; s.cycles.diffuse_bounces = 1; s.cycles.max_bounces = 3
+    s.cycles.transparent_max_bounces = 8; s.cycles.diffuse_bounces = 1; s.cycles.max_bounces = 3
     s.cycles.caustics_reflective = False; s.cycles.caustics_refractive = False
     s.render.use_simplify = True
     try: s.cycles.texture_limit_render = '1024'
@@ -71,6 +72,8 @@ def seated_jerome(seat_pt, yaw, surf, f0, f1, cover=None, width=0.3, reach=0.38,
     j.root.location.z -= off - 0.001
     bpy.context.scene.frame_set(f0); bpy.context.view_layer.update()
     j.sync(f0); hp = j.root.matrix_world @ j.P('hips')
+    j.blanket = None                                  # review: no cloth on the legs; Jerome is framed from the waist up
+    return j
     cv = cover or surf
     bl = jc.drape_blanket(j, name + '_blanket', V((hp.x, hp.y, 0)), yaw, -width, width, -0.04, reach, cv, f0)
     if slide:
@@ -83,6 +86,15 @@ def seated_jerome(seat_pt, yaw, surf, f0, f1, cover=None, width=0.3, reach=0.38,
         kb.value = 1.0; kb.keyframe_insert('value', frame=fb)
     j.blanket = bl
     return j
+
+def wu(j, f, dirn, d, side=0.0, h=0.56, tgt_h=0.63):
+    """Waist-up framing of Jerome: camera at distance d in direction dirn (world, horizontal) from his chest,
+    at chest height, aimed just below his chin; the lens is chosen so the bottom of the frame stays above his hips."""
+    j.sync(f); hp = j.root.matrix_world @ j.P('hips')
+    dirn = V((dirn.x, dirn.y, 0)).normalized()
+    eye = hp + dirn * d + V((0, 0, h)); tgt = hp + V((0, 0, tgt_h))
+    lens = max(24.0, 31.6 * (eye - tgt).length * 0.98)
+    return eye, tgt, lens
 
 def jerome_head(j, up=0.0):
     def fn(f):
@@ -104,15 +116,15 @@ def build_A():
     j = seated_jerome(B['seat'] + V((0, -0.05, 0)), JEROME_YAW, [B['rock']], f0, f1, step=8,
                       look=lambda f: fwd(JEROME_YAW) + V((0, 0, -0.08)))
     J = j.root.matrix_world @ j.P('hips'); F = fwd(JEROME_YAW); L = left(JEROME_YAW)
-    lap = J + F * 0.3 + V((0, 0, -0.05))
     c = shot_camera(24)
+    e3, t3, l3 = wu(j, 60, F * 0.9 - L * 0.45, 1.25); e4, t4, l4 = wu(j, 77, F * 0.95 - L * 0.3, 1.15); e5, t5, l5 = wu(j, f1, F * 0.6 + L * 0.8, 1.6)
     cam(c, f0, f1, [
-        (f0, (-3.3, -5.2, 0.28), J + V((0, 0, 0.3)), 22),            # skimming low over the pebbles, fast
-        (f0 + 22, (-2.3, -2.2, 0.38), J + V((0, 0, 0.35)), 24),
-        (f0 + 42, (-2.6, 0.6, 1.3), J + V((0, 0, 0.4)), 26),            # rises and arcs round him
-        (60, J + F * 1.9 - L * 0.9 + V((0, 0, 0.55)), lap, 30),        # snaps to the reveal...
-        (77, J + F * 1.7 - L * 0.6 + V((0, 0, 0.45)), lap + V((0, 0, 0.02)), 31),   # ...slow motion
-        (f1, J + F * 2.5 + L * 1.0 + V((0, 0, 0.9)), J + V((0, 0, 0.3)), 27)])   # fast again, arcing on
+        (f0, J - F * 6.2 - L * 1.4 + V((0, 0, 0.35)), J + V((0, 0, 0.75)), 24),     # skimming low over the pebbles, behind him
+        (f0 + 22, J - F * 3.0 - L * 0.9 + V((0, 0, 0.75)), J + V((0, 0, 0.8)), 26),
+        (f0 + 42, J - F * 0.6 - L * 2.2 + V((0, 0, 1.1)), J + V((0, 0, 0.75)), 28),   # rises and arcs round him
+        (60, e3, t3, l3),                                                            # snaps to the reveal (waist up)...
+        (77, e4, t4, l4),                                                            # ...slow motion
+        (f1, e5, t5, l5)])                                                           # fast again, arcing on
     ev('impact', T_REVEAL)
     return s
 
@@ -183,8 +195,8 @@ def build_B2():
         (f0 + 14, K(f0 + 14) + V((1.2, -1.5, -0.15)), K(f0 + 14) + V((0.4, 0, -0.3)), 28),
         (209, kp + V((1.05, -0.65, 0.0)), kp + V((0, 0, -0.04)), 34),          # snaps onto his face: jaw drops (slow-mo)
         (228, kp + V((0.95, -0.5, 0.02)), kp + V((0, 0, -0.03)), 36),
-        (244, kp + V((-0.55, -0.45, 0.25)), J + V((0, 0, 0.4)), 30),            # swings over his shoulder
-        (f1, kp + V((-0.35, -0.15, 0.2)) + (J - kp).normalized() * 1.6, J + V((0, 0, 0.35)), 32)])   # pushing toward Jerome
+        (244, kp + V((-0.55, -0.45, 0.25)), J + V((0, 0, 0.75)), 34),           # swings over his shoulder
+        (f1, kp + V((-0.35, -0.15, 0.2)) + (J - kp).normalized() * 1.8, J + V((0, 0, 0.72)), 48)])   # pushing toward Jerome (his back)
     track('kid', f0, f1, lambda f: K(f) + V((0, 0, 0.2)))
     return s
 
@@ -193,16 +205,12 @@ def build_C():
     f0, f1 = SHOTS['C']
     s = base_scene(f0, f1)
     B = beach(f0, f1)
-    j = seated_jerome(B['seat'] + V((0, -0.05, 0)), JEROME_YAW, [B['rock']], f0, f1, step=12, reach=0.46,
-                      slide=(T_SLIDE0, T_SLIDE1, 0.33), look=lambda f: fwd(JEROME_YAW) + V((0, 0, -0.12)))
-    J = j.root.matrix_world @ j.P('hips'); F = fwd(JEROME_YAW); L = left(JEROME_YAW)
-    st = J + F * 0.38 + V((0, 0, -0.06))
-    ev('cloth', T_SLIDE0)
+    j = seated_jerome(B['seat'] + V((0, -0.05, 0)), JEROME_YAW, [B['rock']], f0, f1, step=12,
+                      look=lambda f: fwd(JEROME_YAW) + V((0, 0, -0.12)))
+    F = fwd(JEROME_YAW); L = left(JEROME_YAW)
     c = shot_camera(35)
-    cam(c, f0, f1, [
-        (f0, st + F * 1.35 + L * 0.5 + V((0, 0, 0.55)), st + V((0, 0, 0.05)), 34),     # slow smooth push in
-        (f0 + 45, st + F * 1.05 + L * 0.35 + V((0, 0, 0.42)), st, 38),
-        (f1, st + F * 0.72 + L * 0.2 + V((0, 0, 0.3)), st, 42)])
+    keys = [(f0, *wu(j, f0, F + L * 0.6, 1.9)), (f0 + 45, *wu(j, f0 + 45, F + L * 0.35, 1.5)), (f1, *wu(j, f1, F + L * 0.15, 1.15))]
+    cam(c, f0, f1, [(f, e, t, l) for f, e, t, l in keys])                              # slow smooth push in, waist up
     return s
 
 def build_D():
@@ -211,17 +219,15 @@ def build_D():
     B = beach(f0, f1)
     j = seated_jerome(B['seat'] + V((0, -0.05, 0)), JEROME_YAW, [B['rock']], f0, f1, step=12, reach=0.33,
                       look=lambda f: fwd(JEROME_YAW) + V((0, 0, -0.18)))
-    J = j.root.matrix_world @ j.P('hips'); F = fwd(JEROME_YAW); L = left(JEROME_YAW)
+    F = fwd(JEROME_YAW); L = left(JEROME_YAW)
     j.sync(f0)
-    stL = j.root.matrix_world @ j.cut['L'] if False else None
-    st = J + F * 0.4 + L * 0.1 + V((0, 0, -0.04))
     face = j.root.matrix_world @ j.P('head') + V((0, 0, 0.06))
-    hand = j.root.matrix_world @ j.P('Lhand')
+    chest = j.root.matrix_world @ j.P('chest')
     c = shot_camera(50)
     cam(c, f0, f1, [
-        (f0, st + F * 0.55 + L * 0.35 + V((0, 0, 0.15)), st, 55),                     # macro on the bandage
-        (f0 + 24, hand + F * 0.5 + L * 0.3 + V((0, 0, 0.2)), hand, 50),                # glides along: his hand on the blanket
-        (f1, face + F * 0.75 + L * 0.25 + V((0, 0, -0.05)), face, 45)])               # up to his tired face
+        (f0, chest + F * 0.62 - L * 0.4 + V((0, 0, 0.02)), chest + V((0, 0, 0.0)), 48),     # close on his worn shirt and coat
+        (f0 + 30, chest + F * 0.7 - L * 0.1 + V((0, 0, 0.2)), chest + V((0, 0, 0.18)), 48),  # glides up
+        (f1, face + F * 0.75 + L * 0.25 + V((0, 0, -0.05)), face, 45)])                      # to his tired face
     return s
 
 # ---------------------------------------------------------------- E, F: villagers around him
@@ -285,10 +291,11 @@ def build_E():
     ev('mumble', T_JEROME)
     face = j.root.matrix_world @ j.P('head')
     c = shot_camera(28)
+    e2, t2, l2 = wu(j, f0 + 50, -L * 1.0 + F * 0.4, 1.6)
     cam(c, f0, f1, [
-        (f0, J + F * 3.4 + L * 2.2 + V((0, 0, 1.7)), J + F * 0.8 + V((0, 0, 0.3)), 26),     # arcs round the group
-        (f0 + 26, J + F * 3.0 - L * 1.4 + V((0, 0, 1.2)), J + F * 0.7 + V((0, 0, 0.35)), 27),
-        (f0 + 50, J - L * 1.9 + F * 1.2 + V((0, 0, 0.9)), J + V((0, 0, 0.5)), 30),
+        (f0, J - F * 2.6 + L * 1.6 + V((0, 0, 1.5)), J + F * 1.1 + V((0, 0, 0.5)), 26),     # behind him: the villagers' faces
+        (f0 + 26, J - F * 2.2 - L * 1.5 + V((0, 0, 1.3)), J + F * 1.0 + V((0, 0, 0.55)), 27),  # arcs round the group
+        (f0 + 50, e2, t2, l2),
         (T_JEROME - 6, face + F * 0.95 + L * 0.35 + V((0, 0, -0.08)), face, 40),           # onto his face (slow-mo)
         (533, face + F * 0.85 + L * 0.3 + V((0, 0, -0.07)), face, 42),
         (f1, face + F * 1.3 - L * 0.4 + V((0, 0, 0.05)), face, 36)])
@@ -307,10 +314,11 @@ def build_F():
     for k in (0, 30): ev('waves', f0 + k)
     face = j.root.matrix_world @ j.P('head')
     c = shot_camera(32)
+    e0, t0, l0 = wu(j, f0, F * 0.7 - L * 0.7, 1.2)
     cam(c, f0, f1, [
-        (f0, face + F * 0.9 - L * 0.7 + V((0, 0, 0.0)), face + V((0, 0, -0.05)), 38),
-        (f0 + 25, face + F * 1.8 - L * 1.4 + V((0, 0, 0.3)), face + V((0, 0, -0.2)), 32),     # pulling back
-        (f1, face + F * 3.4 - L * 2.2 + V((0, 0, 0.9)), face + V((0, 0, -0.4)), 26)])
+        (f0, e0, t0, l0),                                                                   # his face, staring
+        (f0 + 25, face - F * 1.2 - L * 1.4 + V((0, 0, 0.35)), face + F * 2.0 + V((0, 0, -0.3)), 30),   # behind him: the sea
+        (f1, face - F * 3.0 - L * 1.6 + V((0, 0, 1.0)), face + F * 4.0 + V((0, 0, -0.6)), 26)])        # pulling back
     track('jhead', f0, f1, jerome_head(j))
     return s
 
@@ -342,10 +350,10 @@ def build_G():
     R = interior(f0, f1)
     bd = R['bed']; bpy.context.view_layer.update()
     bed_parts = [o for o in bd.children if o.type == 'MESH']
-    yaw = math.radians(-90)                                    # sitting on the bed facing +x (into the room)
+    yaw = math.radians(90)                                     # sitting on the bed facing +x (into the room)
     seat = bd.matrix_world @ V((0.05, -0.1, 0.55))
     j = seated_jerome(seat, yaw, [o for o in bed_parts if 'mattress' in o.name or 'quilt' in o.name], f0, f1, step=6,
-                      cover=bed_parts, width=0.3, reach=0.36, look=lambda f: (fwd(-math.pi / 2) + V((0, 0, -0.1))).normalized())
+                      cover=bed_parts, width=0.3, reach=0.36, look=lambda f: (fwd(math.pi / 2) + V((0, 0, -0.1))).normalized())
     J = j.root.matrix_world @ j.P('hips'); head = j.root.matrix_world @ j.P('head')
     vis = []
     spots = [(V((-0.75, 0.55, 0)), 'man', 'crowd_grey'), (V((-0.7, 1.35, 0)), 'woman', None), (V((-0.75, 2.1, 0)), 'dave', 'crowd_brown')]
@@ -362,11 +370,11 @@ def build_G():
     c = shot_camera(28)
     def vh(i): return ROOM + spots[i][0] + V((0, 0, 1.4))
     cam(c, f0, f1, [
-        (f0, ROOM + V((1.3, -1.9, 1.7)), J + V((0, 0, 0.4)), 24),
-        (f0 + 20, vh(0) + V((1.2, -0.8, 0.1)), (vh(0) + head) / 2, 28),          # glides past each visitor
-        (f0 + 50, vh(1) + V((1.25, -0.7, 0.05)), (vh(1) + head) / 2, 28),
-        (f0 + 78, vh(2) + V((1.3, -0.5, 0.1)), (vh(2) + head) / 2, 28),
-        (f1, head + V((1.1, 0.4, 0.1)), head + V((0, 0, -0.1)), 32)])             # Jerome's blank stare
+        (f0, *wu(j, f0, V((1.0, -0.6, 0)), 1.9)),
+        (f0 + 20, vh(0) + V((1.2, -0.8, 0.1)), head + V((0, 0, -0.05)), 44),         # glides past each visitor
+        (f0 + 50, vh(1) + V((1.25, -0.7, 0.05)), head + V((0, 0, -0.05)), 44),
+        (f0 + 78, vh(2) + V((1.3, -0.5, 0.1)), head + V((0, 0, -0.05)), 44),
+        (f1, *wu(j, f1, V((1.0, 0.25, 0)), 1.3))])                              # Jerome's blank stare, waist up
     return s
 
 # ---------------------------------------------------------------- H1: the official pays the family
@@ -443,10 +451,11 @@ def build_H2():
     ev('tick_fast', 768)
     J = j.root.matrix_world @ j.P('hips'); fp = R['fireplace']
     c = shot_camera(26)
+    Fc = fwd(cy); Lc = left(cy)
     cam(c, f0, f1, [
-        (f0, ROOM + V((-1.8, -2.0, 1.9)), J + V((0.3, 0.3, 0.4)), 24),
-        (f0 + 24, ROOM + V((-0.9, -1.0, 1.4)), (J + fp) / 2 + V((0, 0, 0.3)), 27),     # pushing in toward the fireplace
-        (f1, ROOM + V((-0.1, -0.2, 1.1)), fp + V((0, 0, 0.2)), 30)])
+        (f0, *wu(j, f0, Fc - Lc * 0.5, 2.2)),
+        (f0 + 30, *wu(j, f0 + 30, Fc - Lc * 0.2, 1.6)),                                   # pushing in toward the fireplace
+        (f1, *wu(j, f1, Fc + Lc * 0.35, 1.2))])
     return s
 
 # ---------------------------------------------------------------- I: SEE JEROME - 5 CENTS

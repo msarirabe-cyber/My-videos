@@ -38,9 +38,12 @@ if os.environ.get('FAST_CHECK'):      # frame-check pass: no motion blur, coarse
 s.render.image_settings.file_format = 'PNG'
 s.render.image_settings.color_mode = 'RGB'
 os.makedirs(out, exist_ok=True)
+nb = getattr(shots, 'NO_BLUR', {}).get(a.shot)          # frame windows rendered without motion blur (slow motion)
+mb0 = s.render.use_motion_blur
 for f in frames:
     t = time.time()
     s.frame_set(f)
+    if nb: s.render.use_motion_blur = mb0 and not (nb[0] <= f <= nb[1])
     s.render.filepath = os.path.join(out, f'{f:04d}.png')
     bpy.ops.render.render(write_still=True)
     print(f'FRAME {f} {time.time() - t:.1f}s', flush=True)
