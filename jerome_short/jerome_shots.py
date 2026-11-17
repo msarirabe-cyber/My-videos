@@ -170,7 +170,7 @@ def build_B2():
     J = j.root.matrix_world @ j.P('hips')
     k = jc.make_kid('kid')
     yaw = math.radians(90)                                    # running along the beach toward +x
-    start = V((-7.6, -1.6, 0))
+    start = V((-5.6, -2.8, 0))
     st_ = jc.stick('stick', 0.8)
     sw_hand = []
     def upper(a, f, yaw_, sw):
@@ -244,6 +244,18 @@ def build_D():
     return s
 
 # ---------------------------------------------------------------- E, F: villagers around him
+def settle(a, frame):
+    """Move an actor so its lowest points (boots) rest exactly on the rendered sand."""
+    bpy.context.scene.frame_set(frame); bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get(); pts = []
+    for o in a.meshes:
+        if o.hide_render: continue
+        oe = o.evaluated_get(dg); me = oe.to_mesh(); pts += [o.matrix_world @ v.co for v in me.vertices]; oe.to_mesh_clear()
+    lowz = min(p.z for p in pts)
+    gaps = [p.z - js.ground_z(p.x, p.y) for p in pts if p.z < lowz + 0.08]
+    a.root.location.z -= min(gaps) - 0.002
+    bpy.context.view_layer.update()
+
 def crouch(a, pos, yaw, f, gesture=0.0, look=None):
     kit.stand(a, pos, yaw, hip_drop=0.44, pitch=0.32, stance=0.14, foot_fwd=(0.12, -0.06))
     F, L = fwd(yaw), left(yaw)
@@ -277,9 +289,9 @@ def villagers_scene(f0, f1, B, J, ramp_gesture=True, look_each_other=False):
             if look_each_other and f > f0 + 14:
                 lk = (other + V((0, 0, 0.9)) - (p + V((0, 0, 0.9)))).normalized()
             crouch(a, p, yaw, f, gesture=g, look=lk); a.commit(f)
-        a.finalize(); out.append(a)
+        a.finalize(); settle(a, f0); out.append(a)
     w = jc.villager('vil2', 'woman')
-    p = J + F * 0.7 + L * 1.5; p = V((p.x, p.y, js.ground_z(p.x, p.y))); js.clear_pebbles([(p.x, p.y)])
+    p = J - F * 1.0 - L * 0.7; p = V((p.x, p.y, js.ground_z(p.x, p.y))); js.clear_pebbles([(p.x, p.y)])
     to = (J - p); yaw = math.atan2(to.x, -to.y)
     for f in range(f0, f1 + 1, 4):
         kit.stand(w, p, yaw); kit.arms_hang(w, yaw, curl=0.4)
@@ -310,7 +322,7 @@ def build_E():
         (f0, J - F * 2.6 + L * 1.6 + V((0, 0, 1.5)), J + F * 1.1 + V((0, 0, 0.5)), 26),     # behind him: the villagers' faces
         (f0 + 26, J - F * 2.2 - L * 1.5 + V((0, 0, 1.3)), J + F * 1.0 + V((0, 0, 0.55)), 27),  # arcs round the group
         (f0 + 50, e2, t2, l2),
-        (504, J + F * 1.7 - L * 0.4 + V((0, 0, 1.5)), J + V((0, 0, 0.75)), 34),     # over the villagers' heads
+        (504, *wu(j, 504, F - L * 0.15, 1.45)),                                  # between the villagers, waist up
         (T_JEROME - 6, face + F * 0.95 + L * 0.35 + V((0, 0, -0.08)), face, 40),           # onto his face (slow-mo)
         (533, face + F * 0.85 + L * 0.3 + V((0, 0, -0.07)), face, 42),
         (f1, face + F * 1.3 - L * 0.4 + V((0, 0, 0.05)), face, 36)])
