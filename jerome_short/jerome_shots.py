@@ -200,7 +200,7 @@ def build_B2():
         oe = o.evaluated_get(dg); me = oe.to_mesh(); pts += [o.matrix_world @ v.co for v in me.vertices]; oe.to_mesh_clear()
     lowz = min(p.z for p in pts); gap = min(p.z - js.ground_z(p.x, p.y) for p in pts if p.z < lowz + 0.06) - 0.002
     k.root.location.z = 0.0; k.root.keyframe_insert('location', index=2, frame=T_SPOT - 2)
-    k.root.location.z = -gap; k.root.keyframe_insert('location', index=2, frame=T_SPOT + 6)
+    k.root.location.z = -gap - 0.018; k.root.keyframe_insert('location', index=2, frame=T_SPOT + 6)
     s.frame_set(f0); bpy.context.view_layer.update(); k.sync(f0)
     kit.place_in_hand(k, 'R', st_, grip_axis_local=V((0, 0, 1)), aim_local=V((0, -1, 0)), palm_off=0.02, along=0.0)
     s.frame_set(f0)
@@ -285,7 +285,7 @@ def villagers_scene(f0, f1, B, J, ramp_gesture=True, look_each_other=False):
     """Two men crouching in front of him, a woman standing behind them."""
     F = fwd(JEROME_YAW); L = left(JEROME_YAW)
     out = []
-    spots = [(J + F * 1.15 + L * 0.45, 'man', 'crowd_brown'), (J + F * 1.05 - L * 0.55, 'man', 'crowd_grey')]
+    spots = [(J + F * 1.15 + L * 0.6, 'man', 'crowd_brown'), (J + F * 1.0 - L * 1.0, 'man', 'crowd_grey')]
     for i, (p, kind, role) in enumerate(spots):
         a = jc.villager(f'vil{i}', kind, role)
         p = V((p.x, p.y, js.ground_z(p.x, p.y)))
