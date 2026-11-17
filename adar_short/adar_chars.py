@@ -1,7 +1,7 @@
 """Characters of the Adar Short.
 
 Boy 1 (older, BLUE): taller (1.66 m), slimmer face, short dark curly hair (new mesh), no glasses (review),
-darker skin, navy kippah.
+light olive skin (review: not dark), navy kippah.
 Boy 2 (younger, ORANGE): shorter (1.60 m), stockier build, rounder face, light ginger-brown straight hair
 with a side part (the model's hair, recoloured, part line added), freckles, lighter skin, black velvet kippah.
 Both are the "3D Character Young Boy" model (no second free rigged teen model was reachable from here);
@@ -297,7 +297,7 @@ def make_boy(which, name=None):
     height = 1.66 if which == 1 else 1.60
     a = lib.Actor(name, lib.BOY, 'w3d', height, drop=('Icosphere', 'Glasses'))
     bpy.context.view_layer.update()
-    skin_cols = {1: ((0.56, 0.38, 0.27), None), 2: ((1.0, 0.93, 0.88), ((1.0, 0.86, 0.78), 0.12))}
+    skin_cols = {1: ((1.0, 0.95, 0.9), ((1.0, 0.87, 0.74), 0.12)), 2: ((1.0, 0.93, 0.88), ((1.0, 0.86, 0.78), 0.12))}
     done = {}
     for o in a.meshes:
         for i, m in enumerate(o.data.materials):
@@ -418,7 +418,7 @@ def make_baby(which, name=None, loc=Vector((0, 0, 0)), yaw=0.0):
     bpy.context.view_layer.update()
     # skin + face
     mb = body.data.materials[0].copy(); body.data.materials[0] = mb
-    if which == 1: tint(mb, (0.6, 0.42, 0.31))
+    if which == 1: tint(mb, (1.0, 0.93, 0.86), 1.0, ((1.0, 0.86, 0.74), 0.08))
     else: tint(mb, (1.0, 0.95, 0.9), 1.0, ((1.0, 0.88, 0.8), 0.1))
     pb_ = [n_ for n_ in mb.node_tree.nodes if n_.type == 'BSDF_PRINCIPLED'][0]
     for inp, val in (('Roughness', 0.62), ('Specular IOR Level', 0.25), ('Coat Weight', 0.0)):
