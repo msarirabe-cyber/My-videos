@@ -68,6 +68,37 @@ def sand_z(x, y):
     if y < -6: base += min(0.6, (-6 - y) * 0.05)
     return base + 0.03 * noise.noise(V((x * 0.35, y * 0.35, 0.0)))
 
+_GROUND = {}
+def ground_z(x, y):
+    """Height of the actual sand mesh (ray cast), so feet rest exactly on what is rendered."""
+    o = bpy.data.objects.get('sand')
+    if o is None: return sand_z(x, y)
+    key = o.as_pointer()
+    if key not in _GROUND:
+        from mathutils.bvhtree import BVHTree
+        me = o.data; M = o.matrix_world
+        _GROUND.clear(); _GROUND[key] = BVHTree.FromPolygons([M @ v.co for v in me.vertices], [p.vertices[:] for p in me.polygons])
+    hit = _GROUND[key].ray_cast(V((x, y, 50.0)), V((0, 0, -1)), 100.0)
+    return hit[0].z if hit[0] is not None else sand_z(x, y)
+
+def clear_pebbles(points, r=0.45):
+    """Remove the pebbles within r of the given (x, y) points (under people's feet)."""
+    o = bpy.data.objects.get('pebbles')
+    if o is None: return
+    bm = bmesh.new(); bm.from_mesh(o.data); bm.verts.ensure_lookup_table()
+    seen = set(); kill = []
+    for v in bm.verts:
+        if v.index in seen: continue
+        isl = []; st = [v]
+        while st:
+            x = st.pop()
+            if x.index in seen: continue
+            seen.add(x.index); isl.append(x)
+            for e in x.link_edges: st.append(e.other_vert(x))
+        c = sum((q.co for q in isl), V()) / len(isl)
+        if any((V((c.x, c.y)) - V((p[0], p[1]))).length < r for p in points): kill += isl
+    bmesh.ops.delete(bm, geom=kill, context='VERTS'); bm.to_mesh(o.data); bm.free(); o.data.update()
+
 def beach(x0=-40, x1=40, y0=-30, y1=24, res=0.5):
     nx, ny = int((x1 - x0) / res), int((y1 - y0) / res)
     bm = bmesh.new(); vs = []

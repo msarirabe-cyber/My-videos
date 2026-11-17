@@ -186,7 +186,7 @@ def build_B2():
     to_j = lambda f: ((J + V((0, 0, 0.4))) - (k.root.matrix_world @ k.P('head'))).normalized()
     ap.run(k, start, yaw, f0 - 6, f1, 3.6, step=8, stance=4, sound=steps, upper=upper,
            look=lambda f: (fwd(yaw) + V((0, 0, -0.05))) if f < T_SPOT - 4 else V((0.55, 0.8, -0.05)).normalized(),
-           decel_from=T_SPOT - 10, decel_len=14, ground=js.sand_z)
+           decel_from=T_SPOT - 10, decel_len=14, ground=js.ground_z)
     for f in range(f0, f1 + 1, 2):
         sh = smooth((f - T_SPOT) / 6.0)
         expr(k, f, jawOpen=0.75 * sh, mouthOpen=0.4 * sh, eyeWideLeft=0.8 * sh, eyeWideRight=0.8 * sh, browInnerUp=0.9 * sh, mouthSmile=0.3 * (1 - sh))
@@ -206,6 +206,7 @@ def build_B2():
         (f0 + 14, K(f0 + 14) + V((1.2, -1.5, -0.15)), K(f0 + 14) + V((0.4, 0, -0.3)), 28),
         (209, kp + dj * 1.0 + rt * 0.35 + V((0, 0, 0.0)), kp + V((0, 0, -0.04)), 34),    # snaps onto his shocked face (slow-mo)
         (230, kp + dj * 0.9 + rt * 0.2 + V((0, 0, 0.02)), kp + V((0, 0, -0.03)), 36),
+        (238, kp + rt * 1.15 + V((0, 0, 0.3)), (kp + J) / 2 + V((0, 0, 0.2)), 34),    # wide round his side, never through him
         (246, kp - dj * 0.55 + rt * 0.35 + V((0, 0, 0.2)), J + V((0, 0, 0.75)), 40),    # swings round over his right shoulder
         (f1, kp - dj * 0.2 + rt * 0.3 + V((0, 0, 0.2)) + dj * 1.6, J + V((0, 0, 0.72)), 50)])   # pushing toward Jerome
     track('kid', f0, f1, lambda f: K(f) + V((0, 0, 0.2)))
@@ -266,7 +267,8 @@ def villagers_scene(f0, f1, B, J, ramp_gesture=True, look_each_other=False):
     spots = [(J + F * 1.15 + L * 0.45, 'man', 'crowd_brown'), (J + F * 1.05 - L * 0.55, 'man', 'crowd_grey')]
     for i, (p, kind, role) in enumerate(spots):
         a = jc.villager(f'vil{i}', kind, role)
-        p = V((p.x, p.y, max(js.sand_z(p.x + dx, p.y + dy) for dx in (-0.25, 0, 0.25) for dy in (-0.25, 0, 0.25)) + 0.004))
+        p = V((p.x, p.y, js.ground_z(p.x, p.y)))
+        js.clear_pebbles([(p.x, p.y)])
         to = (J - p); yaw = math.atan2(to.x, -to.y)
         other = spots[1 - i][0]
         for f in range(f0, f1 + 1, 2):
@@ -277,7 +279,7 @@ def villagers_scene(f0, f1, B, J, ramp_gesture=True, look_each_other=False):
             crouch(a, p, yaw, f, gesture=g, look=lk); a.commit(f)
         a.finalize(); out.append(a)
     w = jc.villager('vil2', 'woman')
-    p = J + F * 0.7 - L * 1.5; p = V((p.x, p.y, max(js.sand_z(p.x + dx, p.y + dy) for dx in (-0.25, 0, 0.25) for dy in (-0.25, 0, 0.25)) + 0.004))
+    p = J + F * 0.7 + L * 1.5; p = V((p.x, p.y, js.ground_z(p.x, p.y))); js.clear_pebbles([(p.x, p.y)])
     to = (J - p); yaw = math.atan2(to.x, -to.y)
     for f in range(f0, f1 + 1, 4):
         kit.stand(w, p, yaw); kit.arms_hang(w, yaw, curl=0.4)
@@ -308,7 +310,7 @@ def build_E():
         (f0, J - F * 2.6 + L * 1.6 + V((0, 0, 1.5)), J + F * 1.1 + V((0, 0, 0.5)), 26),     # behind him: the villagers' faces
         (f0 + 26, J - F * 2.2 - L * 1.5 + V((0, 0, 1.3)), J + F * 1.0 + V((0, 0, 0.55)), 27),  # arcs round the group
         (f0 + 50, e2, t2, l2),
-        (504, J + F * 1.6 - L * 0.9 + V((0, 0, 0.75)), J + V((0, 0, 0.72)), 36),
+        (504, J + F * 1.7 - L * 0.4 + V((0, 0, 1.5)), J + V((0, 0, 0.75)), 34),     # over the villagers' heads
         (T_JEROME - 6, face + F * 0.95 + L * 0.35 + V((0, 0, -0.08)), face, 40),           # onto his face (slow-mo)
         (533, face + F * 0.85 + L * 0.3 + V((0, 0, -0.07)), face, 42),
         (f1, face + F * 1.3 - L * 0.4 + V((0, 0, 0.05)), face, 36)])
@@ -407,7 +409,7 @@ def build_H1():
     o = FRONT
     official = jc.villager('official', 'official')
     dad = jc.villager('dad', 'man', 'crowd_brown'); mom = jc.villager('mom', 'woman')
-    po, pd, pm = o + V((0.15, -1.15, 0)), o + V((-0.3, -0.33, 0.15)), o + V((0.45, -0.3, 0.15))
+    po, pd, pm = o + V((0.15, -1.15, 0)), o + V((-0.35, -0.33, 0.15)), o + V((0.28, -0.3, 0.15))
     yo = math.radians(180); yd = math.radians(-10); ym = math.radians(15)     # official faces the door (+y); family face out
     T_GIVE = 718
     hand_pt = (po + pd) / 2 + V((0, 0, 1.05))
