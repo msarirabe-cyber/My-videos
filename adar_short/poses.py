@@ -9,7 +9,7 @@ def sit(a, seat, yaw, hands='thighs', lean=0.0):
     """Seated on a bench: seat = point on the seat top under the hips (world). Feet flat on the floor."""
     F, L = fwd(yaw), left(yaw)
     a.reset()
-    hip_up = 0.085
+    hip_up = 0.115
     hips = seat + Vector((0, 0, hip_up)) + F * 0.02
     a.place(hips, yaw, -0.06 + lean)
     for s, sg in (('L', 1), ('R', -1)):
@@ -88,7 +88,7 @@ def run(a, start, yaw, f0, f1, speed, step=8, stance=4, phase=0, look=None, uppe
             if i + 1 < len(lst) and tk + stance < f < lst[i + 1][0]:
                 t0_, t1_ = tk + stance, lst[i + 1][0]; u = (f - t0_) / (t1_ - t0_)
                 q = pk.lerp(lst[i + 1][1], u * u * (3 - 2 * u))
-                q.z += 0.26 * math.sin(math.pi * u) * (1.0 if (lst[i + 1][1] - pk).length > 0.3 else 0.2)
+                q.z += 0.17 * math.sin(math.pi * u) * (1.0 if (lst[i + 1][1] - pk).length > 0.3 else 0.2)
                 q -= F * 0.12 * math.sin(math.pi * u) * (1 - u)
                 return q, False, u
         return lst[0][1].copy(), True, 0.0

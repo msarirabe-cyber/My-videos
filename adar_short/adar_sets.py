@@ -55,7 +55,7 @@ def calendar_land(light=1.0, sun_rot=25.0):
     grade()
     return fl, sun
 
-def grade(exposure=-0.3, look='AgX - Punchy'):
+def grade(exposure=-0.12, look='AgX - Punchy'):
     s = bpy.context.scene
     s.view_settings.exposure = exposure
     try: s.view_settings.look = look

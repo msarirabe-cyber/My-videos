@@ -99,9 +99,9 @@ def build_A():
         (f0, M(f0) + V((1.5, 3.8, -0.4)), M(f0) + V((0, 0, 0.05)), 24),          # low, ahead of them, already pulling back
         (f0 + 18, M(f0 + 18) + V((2.3, 3.2, 0.0)), M(f0 + 18), 25),
         (f0 + 36, M(f0 + 36) + V((2.8, 2.7, 0.5)), M(f0 + 36) + V((0, 0.2, 0.1)), 26),
-        (f0 + 52, M(f0 + 52) + V((2.9, 3.2, 1.0)), M(f0 + 52) + V((0, 0.4, 0.2)), 26),  # rising: the banner over them
-        (T_CROSS2 - 2, V((2.4, 5.2, 2.0)), V((0.1, 0.5, 1.3)), 24),                     # past the line, looking back
-        (f1, V((1.6, 7.0, 1.7)), M(f1) + V((0, 0, 0.15)), 26)])
+        (f0 + 52, M(f0 + 52) + V((3.7, 3.0, 1.0)), M(f0 + 52) + V((0, 0.4, 0.2)), 26),  # rising: the banner over them (wide of the posts)
+        (T_CROSS2 - 2, V((2.9, 4.0, 1.9)), V((0.1, 0.4, 1.3)), 25),                     # past the line, looking back
+        (f1, V((1.6, 5.4, 1.6)), M(f1) + V((0, 0, 0.15)), 27)])
     track('b1', f0, f1, head_of(b1, 0.32)); track('b2', f0, f1, head_of(b2, 0.32))
     return s
 
@@ -110,7 +110,7 @@ def build_B1():
     s = base_scene(f0, f1)
     st.calendar_land(); st.track(); st.finish_banner()
     b1 = ac.make_boy(1); b2 = ac.make_boy(2)
-    yaw2 = math.radians(10); yaw1 = math.radians(-40)
+    yaw2 = math.radians(10); yaw1 = math.radians(100)
     pos2 = V((0.6, 3.6, 0)); pos1 = V((-0.55, 2.3, 0))
     def p2(a, f):
         poses.celebrate(a, yaw2, f, f0 - 3)
@@ -134,8 +134,8 @@ def build_B1():
     c = shot_camera(32)
     h1 = head_of(b1)(f0); h2 = head_of(b2)(f0)
     cam(c, f0, f1, [
-        (f0, h1 + V((-0.55, -1.25, -0.05)), h1 + V((0.05, 0, -0.08)), 34),     # Boy 1's confused face
-        (f0 + 13, h1 + V((0.3, -1.8, 0.0)), (h1 + h2) / 2 + V((0, 0, -0.2)), 30),
+        (f0, h1 + V((0.75, -1.15, -0.05)), h1 + V((0.0, 0, -0.1)), 34),       # Boy 1's confused face
+        (f0 + 13, h1 + V((0.6, -1.9, 0.0)), (h1 + h2) / 2 + V((0, 0, -0.2)), 30),
         (f1, h2 + V((0.55, -1.95, 0.05)), h2 + V((0, 0, -0.35)), 30)])          # glide to Boy 2 celebrating
     track('b1', f0, f1, head_of(b1, 0.32)); track('b2', f0, f1, head_of(b2, 0.32))
     ev('cheer', f0 + 2)
@@ -153,6 +153,7 @@ def blocks_scene(animate, f0):
             key_loc(r, 122, V((x0, BLK_Y, 0))); key_loc(r, 138, V((FINAL_X[k], BLK_Y, 0)))
         r = B['ADAR1'].root
         key_loc(r, 133, V((FINAL_X['ADAR1'], BLK_Y, 6.0)))
+        for o in B['ADAR1'].objs: kit.keyed_visibility(o, [(133, 5000)])
         for f in range(134, T_DROP + 1):                      # falls (accelerating) onto the floor
             u = (f - 133) / (T_DROP - 133); key_loc(r, f, V((FINAL_X['ADAR1'], BLK_Y, 6.0 * (1 - u * u))))
         r.scale = (1, 1, 1); r.keyframe_insert('scale', frame=T_DROP)
@@ -195,8 +196,8 @@ def build_C():
         (f0, (0.2, 9.0, 1.05), (-0.75, BLK_Y, 0.85), 30),
         (f0 + 16, (-1.6, 9.3, 0.75), (-0.75, BLK_Y - 0.4, 0.7), 30),     # arc left, low
         (T_RISHON + 4, (-1.4, 9.7, 0.75), (-0.75, BLK_Y - 0.9, 0.55), 32),   # the sign
-        (f0 + 52, (-0.2, 10.0, 1.05), (-0.75, BLK_Y, 0.85), 32),           # arc right, rising
-        (f1, (-0.75, 10.45, 1.0), (-0.75, BLK_Y, 0.95), 32)])             # pushing into the gold face
+        (f0 + 52, (-0.3, 9.4, 1.05), (-0.75, BLK_Y, 0.8), 30),             # arc right, rising
+        (f1, (-0.75, 9.85, 0.95), (-0.75, BLK_Y, 0.8), 30)])              # pushing in toward the gold face
     return s
 
 # ---------------------------------------------------------------- calendar pages (D..I)
@@ -238,8 +239,8 @@ def build_D():
     c = shot_camera(30)
     hb = V((c21.x, PY_ - 0.95, 0.75))
     cam(c, f0, f1, [
-        (f0, (-0.75, 10.45, 1.0), (-0.75, PY_, 0.95), 32),
-        (f0 + 13, (-0.3, 8.0, 2.0), (P1X, PY_, 1.9), 26),         # pulls back as it opens
+        (f0, (-0.75, 9.85, 0.95), (-0.75, PY_, 0.8), 30),
+        (f0 + 13, (-0.3, 7.9, 2.0), (P1X, PY_, 1.9), 26),         # pulls back as it opens
         (f0 + 26, (-1.9, 8.4, 1.75), (-0.9, PY_, 1.5), 27),       # arc left
         (T_DAY21 + 3, (-1.6, 9.0, 1.35), (c21.x, PY_, 1.05), 30),  # onto day 21
         (T_BABY1 + 12, (-0.6, 9.2, 1.3), hb + V((0, 0.4, 0.15)), 30),   # the baby
@@ -292,14 +293,14 @@ def build_F():
     c = shot_camera(28)
     mid = V((1.05, PY_ - 1.2, 0.72))
     cam(c, f0, f1, [
-        (f0, mid + V((-0.9, -1.3, 0.25)), mid + V((0, 0, 0.0)), 30),        # low, both babies
-        (f0 + 22, mid + V((0.1, -1.55, 0.6)), mid + V((0, 0.1, 0.1)), 30),
-        (f0 + 44, mid + V((0.8, -1.9, 1.1)), mid + V((0, 0.4, 0.35)), 28),     # rising
-        (f1, mid + V((0.3, -2.6, 1.75)), mid + V((0, 0.8, 0.7)), 26)])        # up: the pages behind
+        (f0, mid + V((-0.55, -1.1, 0.75)), mid + V((0, 0.05, -0.05)), 30),   # looking down into both bassinets
+        (f0 + 22, mid + V((0.15, -1.3, 0.95)), mid + V((0, 0.1, 0.0)), 30),
+        (f0 + 44, mid + V((0.6, -1.7, 1.35)), mid + V((0, 0.35, 0.25)), 28),   # rising
+        (f1, mid + V((0.2, -2.3, 1.9)), mid + V((0, 0.8, 0.75)), 26)])         # up: the pages behind
     track('bb1', f0, f1, lambda f: by1.head_world()); track('bb2', f0, f1, lambda f: by2.head_world())
     return s
 
-def wobble(pg, f, amp=0.06, n=14):
+def wobble(pg, f, amp=0.11, n=14):
     r = pg.root
     for k in range(n + 1):
         a = amp * math.exp(-k / 5.0) * (1 if k % 2 == 0 else -1) * (0 if k == 0 else 1)
@@ -407,7 +408,7 @@ def build_J2():
     root, objs, (W, H, T) = st.siddur('siddur')
     book_rot = (Matrix.Rotation(y2, 3, 'Z') @ Matrix.Rotation(math.radians(-55), 3, 'X'))
     kit.stand(b2, pos2, y2)
-    bc = b2.root.matrix_world @ (b2.P('chest') + F2 * 0.32 + V((0, 0, -0.1)))
+    bc = b2.root.matrix_world @ (b2.P('chest') + F2 * 0.39 + V((0, 0, -0.07)))
     root.location = bc; root.rotation_euler = book_rot.to_euler()
     for f in range(f0, f1 + 1, 2):
         kit.stand(b2, pos2, y2)
@@ -430,7 +431,7 @@ def build_J2():
     ac.add_kippah(b1); ac.add_kippah(b2)
     # family / congregation around the front of the bimah, smiling, throwing soft candies
     fam = []
-    spots = [(V((-1.75, -0.35, 0)), 'dave'), (V((1.8, -0.3, 0)), 'man'), (V((-0.95, -0.9, 0)), 'man'), (V((0.95, -0.95, 0)), 'dave')]
+    spots = [(V((-1.8, -0.3, 0)), 'dave'), (V((1.55, -0.45, 0)), 'man'), (V((-0.45, -0.55, 0)), 'man'), (V((0.6, -0.62, 0)), 'dave')]
     rnd = random.Random(4)
     cols = [(0.95, 0.2, 0.25), (0.2, 0.6, 0.95), (0.98, 0.8, 0.15), (0.3, 0.8, 0.35), (0.9, 0.4, 0.9)]
     land_pts = []
@@ -459,7 +460,7 @@ def build_J2():
         # candies: released at the top of each throw, arc onto the bimah floor in front of Boy 2, then rest
         for k, tf in enumerate(throws):
             rel = tf
-            a.sync(rel); hand = a.root.matrix_world @ a.P('Rhand') + V((0, 0, 0.05))
+            a.sync(rel); fw_ = fwd(yaw); hand = a.root.matrix_world @ a.P('Rhand') + V((fw_.x, fw_.y, 0)) * 0.2 + V((0, 0, 0.12))
             for j in range(2):
                 tgt = V((pos2.x + rnd.uniform(-0.8, 0.7), bim.y - 0.75 + rnd.uniform(0, 0.25), bim.z + 0.018))
                 land_pts.append(tgt)
@@ -483,10 +484,10 @@ def build_J2():
     c = shot_camera(24)
     hb1 = seat + V((0, 0, 0.75))
     cam(c, f0, f1, [
-        (f0, (2.9, -3.8, 2.7), (0.0, 0.7, 1.3), 22),             # high, wide: the shul, the bimah
-        (f0 + 20, (1.7, -2.0, 1.95), (-0.1, 0.8, 1.35), 26),      # crane down and in
-        (f0 + 42, (0.6, -1.5, 1.6), (-0.3, 0.6, 1.2), 28),        # around past the family
-        (f1, (-0.15, -3.0, 1.35), (-0.75, -0.2, 1.0), 26)])       # Boy 1 waiting on the bench, Boy 2 behind
+        (f0, (3.3, -2.8, 2.7), (0.0, 0.7, 1.3), 22),             # high, wide: the shul, the bimah, the family
+        (f0 + 22, (2.4, 0.0, 1.95), (-0.1, 0.85, 1.35), 27),      # crane down beside the bimah: Boy 2, tallit and siddur
+        (f0 + 44, (1.3, -1.9, 1.75), (-0.6, 0.0, 1.15), 26),      # swing back over the benches
+        (f1, (-0.1, -3.3, 1.5), (-1.1, -0.7, 0.95), 26)])         # Boy 1 waiting on the bench, Boy 2 behind
     track('b1', f0, f1, lambda f: hb1 + V((0, 0, 0.55)))
     return s
 

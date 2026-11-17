@@ -63,8 +63,16 @@ for f in frames:
         for o in body: pts += tris(o, dg)[0]
         lowz = min(p.z for p in pts); cand = [p for p in pts if p.z < lowz + 0.2]
         best = None
+        E = ENV
+        own = [e for e in env if e[0].split('_')[0] == who]
+        if own:                                    # a character's own unrigged parts (a baby's swaddle) are not a floor
+            vv, pp = [], []
+            for e in env:
+                if e in own: continue
+                off = len(vv); vv += e[2]; pp += [tuple(i + off for i in q) for q in e[3]]
+            E = BVHTree.FromPolygons(vv, pp)
         for p in cand[::3]:
-            hit = ENV.ray_cast(p + Vector((0, 0, 0.03)), Vector((0, 0, -1)), 2.0)
+            hit = E.ray_cast(p + Vector((0, 0, 0.03)), Vector((0, 0, -1)), 2.0)
             if hit[0] is None: continue
             g = p.z - hit[0].z
             if best is None or g < best: best = g
