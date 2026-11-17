@@ -486,8 +486,8 @@ def build_J2():
     cam(c, f0, f1, [
         (f0, (3.3, -2.8, 2.7), (0.0, 0.7, 1.3), 22),             # high, wide: the shul, the bimah, the family
         (f0 + 22, (2.4, 0.0, 1.95), (-0.1, 0.85, 1.35), 27),      # crane down beside the bimah: Boy 2, tallit and siddur
-        (f0 + 44, (1.3, -1.9, 1.75), (-0.6, 0.0, 1.15), 26),      # swing back over the benches
-        (f1, (-0.1, -3.3, 1.5), (-1.1, -0.7, 0.95), 26)])         # Boy 1 waiting on the bench, Boy 2 behind
+        (f0 + 44, (1.7, -1.9, 2.65), (-0.6, 0.1, 1.1), 25),       # swing back up over the family's heads
+        (f1, (0.1, -3.4, 1.85), (-1.1, -0.6, 1.0), 26)])          # Boy 1 waiting on the bench, Boy 2 behind
     track('b1', f0, f1, lambda f: hb1 + V((0, 0, 0.55)))
     return s
 

@@ -9,7 +9,7 @@ def sit(a, seat, yaw, hands='thighs', lean=0.0):
     """Seated on a bench: seat = point on the seat top under the hips (world). Feet flat on the floor."""
     F, L = fwd(yaw), left(yaw)
     a.reset()
-    hip_up = 0.115
+    hip_up = 0.125
     hips = seat + Vector((0, 0, hip_up)) + F * 0.02
     a.place(hips, yaw, -0.06 + lean)
     for s, sg in (('L', 1), ('R', -1)):
@@ -26,7 +26,7 @@ def sit(a, seat, yaw, hands='thighs', lean=0.0):
             a.hand(s, (F + Vector((0, 0, -0.35))).normalized(), Vector((0, 0, -1)))
             a.curl(s, 0.3, thumb=0.2)
 
-def hold_book(a, yaw, book_center, book_rot, W, curl=0.55):
+def hold_book(a, yaw, book_center, book_rot, W, curl=0.0):
     """Both hands hold the open book at its outer edges: palms on the back covers, fingers under,
     thumbs over the page edges. book_rot: 3x3 rotation of the book (x across, y up the page, z out)."""
     F, L = fwd(yaw), left(yaw)
@@ -34,12 +34,12 @@ def hold_book(a, yaw, book_center, book_rot, W, curl=0.55):
     for s, sg in (('L', 1), ('R', -1)):
         # actor's left hand on the side of the book toward the actor's left
         ex = bx if bx.dot(L) * sg > 0 else -bx
-        edge = book_center + ex * (W * 0.95) - bz * 0.03 - by * 0.01
-        a.arm_ik(s, edge + ex * 0.02 - F * 0.0, L * sg * 0.9 + Vector((0, 0, -0.6)))
-        fdir = (-ex * 0.75 + by * 0.25).normalized()      # fingers reach in across the back cover
+        edge = book_center + ex * (W * 0.95) - bz * 0.045 - by * 0.01
+        a.arm_ik(s, edge + ex * 0.03 - F * 0.0, L * sg * 0.9 + Vector((0, 0, -0.6)))
+        fdir = (-ex * 0.75 + by * 0.25 - bz * 0.12).normalized()      # fingers reach in across the back cover
         palm = bz.copy()                                  # palm faces the cover (toward the reader)
         a.hand(s, fdir, palm)
-        a.curl(s, curl, thumb=0.75)
+        a.curl(s, curl, thumb=-0.15)                        # fingers flat on the back cover, thumb along the side edge
 
 def shrug(a, yaw, u):
     """Hands out, palms up, shoulders lifted (u in 0..1)."""

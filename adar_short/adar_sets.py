@@ -402,7 +402,7 @@ def siddur(name, col=(0.06, 0.08, 0.25)):
     pm = mat(name + '_pages', (0.96, 0.94, 0.88), 0.7)
     root = lib.empty(name + '_ROOT')
     objs = []
-    W, H, T = 0.105, 0.17, 0.012
+    W, H, T = 0.105, 0.17, 0.006
     for sg in (-1, 1):
         half = lib.empty(f'{name}_half{sg}'); half.parent = root
         half.rotation_euler = (0, sg * math.radians(-10), 0)
