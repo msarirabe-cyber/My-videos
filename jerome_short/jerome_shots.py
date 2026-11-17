@@ -192,6 +192,15 @@ def build_B2():
         expr(k, f, jawOpen=0.75 * sh, mouthOpen=0.4 * sh, eyeWideLeft=0.8 * sh, eyeWideRight=0.8 * sh, browInnerUp=0.9 * sh, mouthSmile=0.3 * (1 - sh))
     k.finalize()
     for f in steps: ev('run_step', f)
+    js.clear_pebbles([(start.x + 0.35 * i, start.y) for i in range(16)], r=0.3)
+    # once he has stopped, his boots rest exactly on the sand
+    s.frame_set(T_SPOT + 20); bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get(); pts = []
+    for o in k.meshes:
+        oe = o.evaluated_get(dg); me = oe.to_mesh(); pts += [o.matrix_world @ v.co for v in me.vertices]; oe.to_mesh_clear()
+    lowz = min(p.z for p in pts); gap = min(p.z - js.ground_z(p.x, p.y) for p in pts if p.z < lowz + 0.06) - 0.002
+    k.root.location.z = 0.0; k.root.keyframe_insert('location', index=2, frame=T_SPOT - 2)
+    k.root.location.z = -gap; k.root.keyframe_insert('location', index=2, frame=T_SPOT + 6)
     s.frame_set(f0); bpy.context.view_layer.update(); k.sync(f0)
     kit.place_in_hand(k, 'R', st_, grip_axis_local=V((0, 0, 1)), aim_local=V((0, -1, 0)), palm_off=0.02, along=0.0)
     s.frame_set(f0)
@@ -322,7 +331,7 @@ def build_E():
         (f0, J - F * 2.6 + L * 1.6 + V((0, 0, 1.5)), J + F * 1.1 + V((0, 0, 0.5)), 26),     # behind him: the villagers' faces
         (f0 + 26, J - F * 2.2 - L * 1.5 + V((0, 0, 1.3)), J + F * 1.0 + V((0, 0, 0.55)), 27),  # arcs round the group
         (f0 + 50, e2, t2, l2),
-        (504, *wu(j, 504, F - L * 0.15, 1.45)),                                  # between the villagers, waist up
+        (504, *wu(j, 504, F, 0.92)),                                             # in between the villagers, waist up
         (T_JEROME - 6, face + F * 0.95 + L * 0.35 + V((0, 0, -0.08)), face, 40),           # onto his face (slow-mo)
         (533, face + F * 0.85 + L * 0.3 + V((0, 0, -0.07)), face, 42),
         (f1, face + F * 1.3 - L * 0.4 + V((0, 0, 0.05)), face, 36)])
