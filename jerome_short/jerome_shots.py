@@ -120,8 +120,8 @@ def build_A():
     e3, t3, l3 = wu(j, 60, F * 0.9 - L * 0.45, 1.25); e4, t4, l4 = wu(j, 77, F * 0.95 - L * 0.3, 1.15); e5, t5, l5 = wu(j, f1, F * 0.6 + L * 0.8, 1.6)
     cam(c, f0, f1, [
         (f0, J - F * 6.2 - L * 1.4 + V((0, 0, 0.35)), J + V((0, 0, 0.75)), 24),     # skimming low over the pebbles, behind him
-        (f0 + 22, J - F * 3.0 - L * 0.9 + V((0, 0, 0.75)), J + V((0, 0, 0.8)), 26),
-        (f0 + 42, J - F * 0.6 - L * 2.2 + V((0, 0, 1.1)), J + V((0, 0, 0.75)), 28),   # rises and arcs round him
+        (f0 + 22, J - F * 2.6 - L * 0.5 + V((0, 0, 0.95)), J + V((0, 0, 0.85)), 30),   # right behind him: his back hides his lap
+        (f0 + 42, *wu(j, f0 + 42, -L * 1.0 - F * 0.15, 1.5)),                         # rises and arcs round him, waist up
         (60, e3, t3, l3),                                                            # snaps to the reveal (waist up)...
         (77, e4, t4, l4),                                                            # ...slow motion
         (f1, e5, t5, l5)])                                                           # fast again, arcing on
