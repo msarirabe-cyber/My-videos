@@ -9,7 +9,7 @@ REPO = os.path.dirname(HERE)
 FPS = 24
 FONT = '/usr/share/fonts/opentype/inter/Inter-ExtraBold.otf'
 SR = 48000
-SPOKEN = {'twenty-first': 2, '1859': 3, '1883': 3, '1954': 3, '1989': 3, '513': 2, 'thirty-five': 2, 'ninety-two': 2, 'thirty-five.': 2}
+SPOKEN = {'twenty-first': 2, '1863': 3, '1912': 2, '1859': 3, '1883': 3, '1954': 3, '1989': 3, '513': 2, 'thirty-five': 2, 'ninety-two': 2, 'thirty-five.': 2}
 
 # ------------------------------------------------------------------ captions
 def caption_groups(T, words):
@@ -241,6 +241,69 @@ def draw_togo(img, f, f0, f1, scale):
     x = min(max(p[0], 150 * scale), W - 150 * scale)
     tag(img, '19 DAYS TO GO', x, p[1] - 10 * scale, (25, 75, 205), scale * (0.6 + 0.4 * k), al, 32)
 
+def draw_saw(img, f, f0, f1, scale):
+    """A small surgeon's bone-saw icon above the SKILLED SURGEON pop-up."""
+    W, H = img.size; t = (f - f0) / FPS; k = min(1.0, t / 0.2); al = min(1.0, (f1 - f) / 4.0 + 0.0001)
+    layer = Image.new('RGBA', img.size, (0, 0, 0, 0)); d = ImageDraw.Draw(layer)
+    cx, cy, s_ = W / 2, H * 0.17, scale * (0.5 + 0.5 * k)
+    d.rounded_rectangle((cx - 120 * s_, cy - 55 * s_, cx + 120 * s_, cy + 55 * s_), radius=int(18 * s_), fill=(255, 255, 255, int(230 * al)))
+    blade = [(cx - 85 * s_, cy - 22 * s_), (cx + 55 * s_, cy - 22 * s_), (cx + 55 * s_, cy + 8 * s_), (cx - 85 * s_, cy + 8 * s_)]
+    d.polygon(blade, fill=(150, 155, 160, int(255 * al)))
+    for i in range(14):
+        x = cx - 85 * s_ + i * 10 * s_
+        d.polygon([(x, cy + 8 * s_), (x + 10 * s_, cy + 8 * s_), (x + 5 * s_, cy + 17 * s_)], fill=(150, 155, 160, int(255 * al)))
+    d.rounded_rectangle((cx + 52 * s_, cy - 32 * s_, cx + 95 * s_, cy + 26 * s_), radius=int(10 * s_), fill=(90, 55, 30, int(255 * al)))
+    img.alpha_composite(layer)
+
+def draw_bubble(img, text, f, f0, f1, scale, track='jhead'):
+    W, H = img.size
+    p = tpos(track, f, W, H)
+    if not p: return
+    t = (f - f0) / FPS; k = min(1.0, t / 0.18); al = min(k, (f1 - f) / 4.0 + 0.0001)
+    font = ImageFont.truetype(FONT, int(56 * scale * (0.6 + 0.4 * k)))
+    layer = Image.new('RGBA', img.size, (0, 0, 0, 0)); d = ImageDraw.Draw(layer)
+    x = min(max(p[0] + 120 * scale, 170 * scale), W - 170 * scale); y = max(p[1] - 150 * scale, 120 * scale)
+    bb = d.textbbox((x, y), text, font=font, anchor='mm'); pad = int(24 * scale)
+    box = (bb[0] - pad, bb[1] - pad, bb[2] + pad, bb[3] + pad)
+    d.ellipse((box[0] - 10 * scale, box[1] - 6 * scale, box[2] + 10 * scale, box[3] + 6 * scale), fill=(255, 255, 255, int(240 * al)), outline=(20, 20, 20, int(255 * al)), width=max(2, int(4 * scale)))
+    tail = [((box[0] + box[2]) / 2 - 18 * scale, box[3]), ((box[0] + box[2]) / 2 + 10 * scale, box[3]), (p[0] + 10 * scale, p[1] - 30 * scale)]
+    d.polygon(tail, fill=(255, 255, 255, int(240 * al)))
+    d.text((x, y), text, font=font, fill=(20, 20, 20, int(255 * al)), anchor='mm')
+    img.alpha_composite(layer)
+
+def draw_langs(img, f, f0, f1, scale, T):
+    """ENGLISH, FRENCH, LATIN, ITALIAN, SPANISH pop up one by one, each struck through with a red X."""
+    W, H = img.size
+    layer = Image.new('RGBA', img.size, (0, 0, 0, 0)); d = ImageDraw.Draw(layer)
+    font = ImageFont.truetype(FONT, int(50 * scale))
+    al = min(1.0, (f1 - f) / 4.0 + 0.0001)
+    for i, (t0, word) in enumerate(T.LANG_T):
+        if f < t0: continue
+        k = min(1.0, (f - t0) / 4.0)
+        y = H * 0.1 + i * 78 * scale; x = W / 2
+        bb = d.textbbox((x, y), word, font=font, anchor='mm'); pad = int(14 * scale)
+        d.rounded_rectangle((bb[0] - pad, bb[1] - pad, bb[2] + pad, bb[3] + pad), radius=int(10 * scale), fill=(255, 255, 255, int(235 * al * k)))
+        d.text((x, y), word, font=font, fill=(25, 25, 30, int(255 * al * k)), anchor='mm')
+        if f >= t0 + 9:
+            kx = min(1.0, (f - t0 - 9) / 3.0); wd = int(9 * scale)
+            x0, y0, x1, y1 = bb[0] - pad, bb[1] - pad, bb[2] + pad, bb[3] + pad
+            d.line((x0, y0, x0 + (x1 - x0) * kx, y0 + (y1 - y0) * kx), fill=(220, 20, 25, int(255 * al)), width=wd)
+            d.line((x1, y0, x1 - (x1 - x0) * kx, y0 + (y1 - y0) * kx), fill=(220, 20, 25, int(255 * al)), width=wd)
+    img.alpha_composite(layer)
+
+def draw_counter(img, f, f0, f1, scale):
+    W, H = img.size
+    u = max(0.0, min(1.0, (f - f0) / max(1, (f1 - f0 - 8))))
+    year = int(round(1863 + (1912 - 1863) * u))
+    al = min(1.0, (f - f0) / 3.0, (f1 - f) / 3.0 + 0.0001)
+    layer = Image.new('RGBA', img.size, (0, 0, 0, 0)); d = ImageDraw.Draw(layer)
+    font = ImageFont.truetype(FONT, int(110 * scale)); f2 = ImageFont.truetype(FONT, int(40 * scale))
+    cx, cy = W / 2, H * 0.2
+    d.rounded_rectangle((cx - 210 * scale, cy - 85 * scale, cx + 210 * scale, cy + 95 * scale), radius=int(18 * scale), fill=(15, 15, 18, int(220 * al)))
+    d.text((cx, cy - 20 * scale), str(year), font=font, fill=(255, 215, 120, int(255 * al)), anchor='mm')
+    d.text((cx, cy + 62 * scale), '1863  →  1912', font=f2, fill=(255, 255, 255, int(255 * al)), anchor='mm')
+    img.alpha_composite(layer)
+
 # ------------------------------------------------------------------ whip
 def whip(arr, w, dx, dy):
     if w <= 0: return arr
@@ -423,6 +486,49 @@ def _sfx(kind):
     if kind == 'ding':
         n = int(1.0 * SR); t = np.arange(n) / SR
         return norm(np.sin(2 * np.pi * 1318.5 * t) * env(n, 0.002, 0.35) + 0.5 * np.sin(2 * np.pi * 1975.5 * t) * env(n, 0.002, 0.2)), 0.14
+    if kind == 'waves':
+        n = int(4.0 * SR); t = np.arange(n) / SR
+        x = lowpass(noise(n), 900) * (0.35 + 0.65 * np.sin(np.pi * np.clip(t / 3.6, 0, 1)) ** 2) + 0.3 * bandpass(noise(n), 1500, 5000) * np.exp(-((t - 1.6) / 0.5) ** 2)
+        return norm(x * np.minimum(1, t / 0.3) * np.minimum(1, (t[-1] - t) / 0.4)), 0.18
+    if kind == 'gull':
+        n = int(1.1 * SR); t = np.arange(n) / SR; x = np.zeros(n)
+        for k, t0 in enumerate((0.0, 0.32, 0.6)):
+            m = (t >= t0) & (t < t0 + 0.28); tt = t[m] - t0
+            f = 1700 - 900 * tt / 0.28; ph = 2 * np.pi * np.cumsum(f) / SR
+            x[m] = (np.sin(ph) + 0.3 * np.sin(2 * ph)) * np.sin(np.pi * tt / 0.28)
+        return norm(bandpass(x, 600, 5000)), 0.07
+    if kind == 'cloth':
+        n = int(0.7 * SR); t = np.arange(n) / SR
+        return norm(bandpass(noise(n), 800, 5000) * np.sin(np.pi * t / t[-1]) ** 2), 0.1
+    if kind == 'mumble':
+        n = int(0.7 * SR); t = np.arange(n) / SR
+        f = 105 + 15 * np.sin(2 * np.pi * 3 * t); ph = 2 * np.pi * np.cumsum(f) / SR
+        x = sum(np.sin(k * ph) / k for k in range(1, 8)) * (0.6 + 0.4 * np.sin(2 * np.pi * 5 * t)) * np.sin(np.pi * t / t[-1])
+        return norm(lowpass(x, 900)), 0.12
+    if kind == 'buzzer':
+        n = int(0.35 * SR); t = np.arange(n) / SR
+        x = np.sign(np.sin(2 * np.pi * 150 * t)) * 0.6 + np.sign(np.sin(2 * np.pi * 155 * t)) * 0.4
+        return norm(lowpass(x, 2500) * np.minimum(1, t / 0.01) * np.minimum(1, (t[-1] - t) / 0.03)), 0.16
+    if kind == 'fire':
+        n = int(0.4 * SR); t = np.arange(n) / SR
+        x = lowpass(noise(n), 500) * 0.4 + highpass(noise(n), 2000) * (RNG.random(n) > 0.993) * 3
+        return norm(x * np.minimum(1, t / 0.05) * np.minimum(1, (t[-1] - t) / 0.05)), 0.06
+    if kind in ('coins', 'coin'):
+        n = int(0.6 * SR); t = np.arange(n) / SR; x = np.zeros(n)
+        for k, t0 in enumerate((0.0, 0.07, 0.15, 0.22) if kind == 'coins' else (0.0,)):
+            i = int(t0 * SR); m = n - i; tt = np.arange(m) / SR
+            x[i:] += (np.sin(2 * np.pi * (3200 + 300 * k) * tt) + 0.6 * np.sin(2 * np.pi * (5100 + 200 * k) * tt)) * np.exp(-tt / 0.06)
+        return norm(x), 0.12
+    if kind == 'tick_fast':
+        n = int(1.8 * SR); t = np.arange(n) / SR; x = np.zeros(n)
+        for t0 in np.arange(0, 1.75, 0.07):
+            i = int(t0 * SR); m = min(int(0.02 * SR), n - i); tt = np.arange(m) / SR
+            x[i:i + m] += np.sin(2 * np.pi * 2400 * tt) * np.exp(-tt / 0.004)
+        return norm(x), 0.1
+    if kind == 'horn':
+        n = int(3.0 * SR); t = np.arange(n) / SR
+        x = sum(np.sin(2 * np.pi * f * t) / (k + 1) for k, f in enumerate((92.0, 184.0, 276.0)))
+        return norm(lowpass(x, 700) * np.minimum(1, t / 0.4) * np.exp(-t / 1.6)), 0.2
     if kind == 'sob':
         return np.zeros(10), 0.0
     if kind == 'yell':
@@ -624,6 +730,11 @@ def main():
                 if kind == 'elevendays': draw_elevendays(img, f, f0, f1, scale)
                 if kind == 'olderarrow': draw_olderarrow(img, f, f0, f1, scale)
                 if kind == 'togo': draw_togo(img, f, f0, f1, scale)
+                if kind == 'saw': draw_saw(img, f, f0, f1, scale)
+                if kind == 'bubble_jerome': draw_bubble(img, 'JEROME', f, f0, f1, scale)
+                if kind == 'bubble_dots': draw_bubble(img, '...', f, f0, f1, scale)
+                if kind == 'langs': draw_langs(img, f, f0, f1, scale, T)
+                if kind == 'counter': draw_counter(img, f, f0, f1, scale)
         t = f / FPS
         for t0, t1, text in groups:
             if t0 <= t < t1: draw_caption(img, text, t, t0, scale); break

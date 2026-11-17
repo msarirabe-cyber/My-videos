@@ -41,18 +41,25 @@ def dawn_sky(strength=0.55, grey=0.55, sun=True, sun_energy=1.2):
         lamp.rotation_euler = (math.radians(72), 0, math.radians(200)); lamp.data.angle = math.radians(8)
     return w, lamp
 
-def fog_box(center, size, density=0.025, col=(0.78, 0.8, 0.83), name='fog'):
-    o = box(name, size, center)
-    m = bpy.data.materials.new(name + '_m'); m.use_nodes = True
-    nt = m.node_tree; nt.nodes.remove(nt.nodes['Principled BSDF'])
-    pv = nt.nodes.new('ShaderNodeVolumePrincipled'); pv.inputs['Density'].default_value = density
-    pv.inputs['Color'].default_value = (*col, 1)
-    try: pv.inputs['Anisotropy'].default_value = 0.2
-    except Exception: pass
-    nt.links.new(pv.outputs[0], nt.nodes['Material Output'].inputs['Volume'])
-    o.data.materials.append(m)
-    o.visible_shadow = False
-    return o
+def fog_box(center, size, density=0.025, col=(0.7, 0.72, 0.75), name='fog'):
+    """Fog by distance, done in the compositor from the mist pass (much cheaper than a volume): the image is
+    mixed toward the fog colour with the camera distance; `density` maps to the distance where it is ~full."""
+    s = bpy.context.scene
+    s.view_layers[0].use_pass_mist = True
+    w = s.world
+    w.mist_settings.start = 2.0; w.mist_settings.depth = max(8.0, 2.6 / max(density, 1e-4)); w.mist_settings.falloff = 'QUADRATIC'
+    ng = bpy.data.node_groups.new('FogComp', 'CompositorNodeTree')
+    ng.interface.new_socket('Image', in_out='OUTPUT', socket_type='NodeSocketColor')
+    s.compositing_node_group = ng
+    nt = ng
+    rl = nt.nodes.new('CompositorNodeRLayers')
+    mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MIX'
+    mx.inputs[7].default_value = (*col, 1)
+    mp = nt.nodes.new('ShaderNodeMath'); mp.operation = 'MULTIPLY'; mp.inputs[1].default_value = 0.92
+    nt.links.new(rl.outputs['Mist'], mp.inputs[0]); nt.links.new(mp.outputs[0], mx.inputs[0])
+    nt.links.new(rl.outputs['Image'], mx.inputs[6])
+    out = nt.nodes.new('NodeGroupOutput'); nt.links.new(mx.outputs[2], out.inputs[0])
+    return None
 
 # ------------------------------------------------------------------ the beach
 def sand_z(x, y):
@@ -158,7 +165,8 @@ def wash(f0, f1, ramps=(), x0=-30, x1=30, name='wash', y_line=4.6):
     edge2 = nt.nodes.new('ShaderNodeMapRange'); edge2.inputs['From Min'].default_value = 1.0; edge2.inputs['From Max'].default_value = 0.8
     nt.links.new(sep.outputs[1], edge2.inputs[0])
     mn = nt.nodes.new('ShaderNodeMath'); mn.operation = 'MINIMUM'; nt.links.new(edge.outputs[0], mn.inputs[0]); nt.links.new(edge2.outputs[0], mn.inputs[1])
-    th = nt.nodes.new('ShaderNodeMapRange'); th.inputs['From Min'].default_value = 0.42; th.inputs['From Max'].default_value = 0.62
+    th = nt.nodes.new('ShaderNodeMapRange'); th.inputs['From Min'].default_value = 0.55; th.inputs['From Max'].default_value = 0.68
+    th.inputs['To Max'].default_value = 0.75
     nt.links.new(nz.outputs['Fac'], th.inputs[0])
     al = nt.nodes.new('ShaderNodeMath'); al.operation = 'MULTIPLY'; nt.links.new(th.outputs[0], al.inputs[0]); nt.links.new(mn.outputs[0], al.inputs[1])
     nt.links.new(al.outputs[0], b.inputs['Alpha'])
@@ -378,7 +386,11 @@ def farmhouse_interior(origin):
     objs.append(box_mm('fh_floor', o + V((-3, -2.5, -0.1)), o + V((3, 2.5, 0)), fl))
     objs.append(box_mm('fh_ceiling', o + V((-3, -2.5, 2.6)), o + V((3, 2.5, 2.7)), wall))
     objs.append(box_mm('fh_wall_n', o + V((-3, 2.5, 0)), o + V((3, 2.65, 2.6)), wall))
-    objs.append(box_mm('fh_wall_e', o + V((3, -2.5, 0)), o + V((3.15, 2.5, 2.6)), wall))
+    # east wall with a second window (seen past the fireplace)
+    objs.append(box_mm('fh_wall_e1', o + V((3, -2.5, 0)), o + V((3.15, 0.1, 2.6)), wall))
+    objs.append(box_mm('fh_wall_e2', o + V((3, 1.3, 0)), o + V((3.15, 2.5, 2.6)), wall))
+    objs.append(box_mm('fh_wall_e3', o + V((3, 0.1, 0)), o + V((3.15, 1.3, 0.95)), wall))
+    objs.append(box_mm('fh_wall_e4', o + V((3, 0.1, 2.0)), o + V((3.15, 1.3, 2.6)), wall))
     # west wall with the window (x = -3): pieces around a window opening
     objs.append(box_mm('fh_wall_w1', o + V((-3.15, -2.5, 0)), o + V((-3, -0.2, 2.6)), wall))
     objs.append(box_mm('fh_wall_w2', o + V((-3.15, 1.1, 0)), o + V((-3, 2.5, 2.6)), wall))
@@ -395,6 +407,12 @@ def farmhouse_interior(origin):
     nt.links.new(em.outputs[0], nt.nodes['Material Output'].inputs['Surface'])
     season = lib.plane('season', 3.0, 2.0, o + V((-3.6, 0.45, 1.5)), sm, rot=(math.pi / 2, 0, math.pi / 2))
     objs.append(season); season.visible_shadow = False
+    season2 = lib.plane('season2', 3.0, 2.0, o + V((3.6, 0.7, 1.5)), sm, rot=(math.pi / 2, 0, math.pi / 2))
+    objs.append(season2); season2.visible_shadow = False
+    frm2 = lib.wood_mat('fh_frame', (0.6, 0.55, 0.45), scale=6)
+    objs.append(box_mm('fh_win2_mull', o + V((3.03, 0.68, 0.95)), o + V((3.12, 0.72, 2.0)), frm2))
+    objs.append(box_mm('fh_win2_mull2', o + V((3.03, 0.1, 1.46)), o + V((3.12, 1.3, 1.5)), frm2))
+    objs.append(box_mm('fh_win2_sill', o + V((2.92, 0.05, 0.9)), o + V((3.15, 1.35, 0.96)), frm2))
     # south wall (y = -2.5) with the door
     objs.append(box_mm('fh_wall_s1', o + V((-3, -2.65, 0)), o + V((-0.9, -2.5, 2.6)), wall))
     objs.append(box_mm('fh_wall_s2', o + V((0.0, -2.65, 0)), o + V((3, -2.5, 2.6)), wall))
