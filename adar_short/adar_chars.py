@@ -1,6 +1,6 @@
 """Characters of the Adar Short.
 
-Boy 1 (older, BLUE): taller (1.66 m), slimmer face, short dark curly hair (new mesh), round glasses (new),
+Boy 1 (older, BLUE): taller (1.66 m), slimmer face, short dark curly hair (new mesh), no glasses (review),
 darker skin, navy kippah.
 Boy 2 (younger, ORANGE): shorter (1.60 m), stockier build, rounder face, light ginger-brown straight hair
 with a side part (the model's hair, recoloured, part line added), freckles, lighter skin, black velvet kippah.
@@ -315,7 +315,7 @@ def make_boy(which, name=None):
     if which == 1:
         face_shape(a, -0.085)
         curly_hair(a, name + '_curls')
-        a.glasses = round_glasses(a, name + '_glasses')
+        a.glasses = []                                   # no glasses (review)
     else:
         face_shape(a, 0.075, cheek_round=0.004)
         build_width(a, 0.075)
