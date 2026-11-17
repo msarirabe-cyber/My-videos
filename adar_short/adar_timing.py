@@ -32,22 +32,7 @@ T_MERGE0, T_MERGE1 = 542, 578; T_MARKS = 602
 T_2ND = 690; T_21ST = 710
 T_TEEN = 770
 T_SUB = 948
-POPUPS = [  # (text, first, last, style)
-    ('LEAP YEAR', T_LEAP, 150, 'gold'),
-    ('+1 MONTH', T_DROP + 2, 178, 'big'),
-    ('BOY 1 BORN', 300, 335, 'blue'),
-    ('BOY 2 BORN', 404, 437, 'orange'),
-    ('SIMPLE, RIGHT?', T_SIMPLE, 504, 'loc'),
-    ('NO.', T_NO, 523, 'slam'),
-    ('REGULAR YEAR', 530, 566, 'loc'),
-    ('ONLY ONE ADAR', 569, 600, 'gold'),
-    ('SAME MONTH', 638, 662, 'big'),
-    ('2ND', T_2ND, 709, 'orangebig'),
-    ('21ST', 733, 756, 'bluebig'),
-    ('BAR MITZVAH!', 851, 884, 'gold'),
-    ('YOUNGER = FIRST', 886, 905, 'orange2'),
-    ("YOU'RE SMART ENOUGH", T_SUB, 1029, 'loc'),
-]
+POPUPS = []          # review: no text banners at the top
 FLASHES = []
 SCRIPT = ("The younger boy turned thirteen before the older boy did. "
           "You see, a Jewish leap year adds an extra month before Adar. "
