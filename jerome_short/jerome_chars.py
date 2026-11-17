@@ -64,7 +64,7 @@ def make_jerome(name='jerome'):
     a = kit.RiggedActor(name, body, arm)
     a.sole = 0.006
     mats = [m.name if m else '' for m in body.data.materials]
-    shirt = kit.fabric(name + '_shirt', (0.78, 0.76, 0.7), rough=0.9, noise=0.16, scale=120)      # dirty white shirt
+    shirt = kit.fabric(name + '_shirt', (0.62, 0.6, 0.55), rough=0.92, noise=0.22, scale=60)      # worn, dirty off-white shirt
     coat = kit.fabric(name + '_coat', (0.03, 0.027, 0.025), rough=0.85, noise=0.12, scale=160)    # dark wool coat
     for i, m in enumerate(body.data.materials):
         if m is None: continue
@@ -81,8 +81,9 @@ def make_jerome(name='jerome'):
     Ri = a.root.matrix_world.inverted()
     hips = a.P('hips'); neck = a.P('neck')
     for p, f in zip(body.data.polygons, kit.eval_faces(body)):
-        if p.material_index == skin_i and sleeve_f(f): p.material_index = ci; continue     # long coat sleeves
-        if p.material_index != top_i: continue
+        if p.material_index == skin_i and sleeve_f(f): p.material_index = si; continue     # long shirt sleeves
+        if p.material_index == top_i: p.material_index = si                                # one plain worn shirt (review)
+        continue
         c = Ri @ f.center
         # open coat: the shirt shows down the front centre (and a torn flap), the rest is the coat
         front = c.y < hips.y - 0.02 and abs(c.x - hips.x) < 0.075 + 0.03 * max(0.0, (c.z - hips.z) / 0.5) and c.z < neck.z + 0.02
