@@ -332,6 +332,31 @@ def boat(name, loc, rot=0.0, col=(0.55, 0.15, 0.1)):
     root.location = loc; root.rotation_euler = (0, 0, rot)
     return root
 
+def town(origin, scale=150.0):
+    """"Solo Town Preview Free Low Poly" (Lady Lion Studios, CC BY): the sky sphere is dropped, the town is
+    scaled to real size, centred on `origin` with its ground at origin.z. Returns (root, meshes, spire_top)."""
+    before = set(bpy.data.objects)
+    bpy.ops.wm.usd_import(filepath=os.path.join(HERE, 'Solo_Town.usdz'))
+    new = [o for o in bpy.data.objects if o not in before]
+    for o in list(new):
+        if o.type in ('CAMERA', 'LIGHT') or (o.type == 'MESH' and max(o.dimensions) > 2.5 and max(o.matrix_world.to_scale()) < 5):
+            bpy.data.objects.remove(o)
+    new = [o for o in bpy.data.objects if o not in before]
+    ms = [o for o in new if o.type == 'MESH']
+    root = lib.empty('town_ROOT')
+    for o in new:
+        if o.parent is None: o.parent = root
+    root.scale = (scale,) * 3
+    bpy.context.view_layer.update()
+    pts = [o.matrix_world @ V(c) for o in ms for c in o.bound_box]
+    mn = V([min(p[i] for p in pts) for i in range(3)]); mx = V([max(p[i] for p in pts) for i in range(3)])
+    root.location = V(origin) - V(((mn.x + mx.x) / 2, (mn.y + mx.y) / 2, mn.z))
+    bpy.context.view_layer.update()
+    top = max(ms, key=lambda o: max((o.matrix_world @ V(c)).z for c in o.bound_box))
+    tp = [top.matrix_world @ V(c) for c in top.bound_box]
+    spire = V((sum(p.x for p in tp) / 8, sum(p.y for p in tp) / 8, max(p.z for p in tp)))
+    return root, ms, spire, (mx - mn)
+
 def village(origin):
     """The tiny fishing village on a grassy point (aerial shot): houses, the white church, a wharf, boats."""
     o = V(origin)
@@ -348,6 +373,7 @@ def village(origin):
         for i in range(N + 1):
             x = -S / 2 + S * i / N; y = -S / 2 + S * j / N
             z = 2.0 - max(0.0, y - 10) * 0.25 + 0.6 * noise.noise(V((x * 0.05, y * 0.05, 1)))
+            if -40 < x < 40 and -60 < y < 7: z = min(z, 2.5)          # flat under the town
             r.append(bm.verts.new(o + V((x, y, max(z, -2.0)))))
         rows.append(r)
     for j in range(N):
@@ -355,20 +381,17 @@ def village(origin):
             bm.faces.new((rows[j][i], rows[j][i + 1], rows[j + 1][i + 1], rows[j + 1][i]))
     land = lib.mesh_obj('village_land', bm, gm)
     def gzz(x, y): return o.z + 2.0 - max(0.0, y - 10) * 0.25 + 0.6 * noise.noise(V((x * 0.05, y * 0.05, 1)))
-    rnd = random.Random(5)
     cols = [(0.86, 0.84, 0.78), (0.55, 0.16, 0.12), (0.5, 0.5, 0.48), (0.8, 0.76, 0.6), (0.3, 0.38, 0.45)]
     objs = [land]
-    spots = [(-18, -6), (-10, -10), (-3, -4), (6, -9), (14, -5), (-14, 4), (-4, 6), (12, 6), (20, -12), (-24, -12), (2, -18), (-16, -20)]
-    for k, (x, y) in enumerate(spots):
-        objs.append(house(f'house{k}', o + V((x, y, gzz(x, y) - o.z - 0.2)), w=rnd.uniform(3.5, 5), d=rnd.uniform(4.5, 6.5), h=rnd.uniform(2.6, 3.4),
-                          col=cols[k % len(cols)], rot=rnd.uniform(-0.3, 0.3)))
-    objs.append(church('church', o + V((4, 0, gzz(4, 0) - o.z - 0.2)), rot=0.15))
+    troot, tms, spire, tsize = town(o + V((0, -26, 2.55)))
+    objs.append(troot)
+    village.spire = spire; village.size = tsize
     # wharf + boats
     wm = lib.wood_mat('wharf', (0.35, 0.28, 0.2), scale=3, planks=True)
-    objs.append(box('wharf', (3, 16, 0.4), o + V((-6, 24, SEA - o.z + 0.9)), wm))
+    objs.append(box('wharf', (3, 16, 0.4), o + V((-6, 34, SEA - o.z + 0.9)), wm))
     for k in range(6):
-        objs.append(cyl(f'wharf_post{k}', 0.15, 3.0, o + V((-7.4 + 2.8 * (k % 2), 17 + 5 * (k // 2), SEA - o.z - 2.0)), wm, seg=8))
-    for k, (x, y, r) in enumerate(((-1, 22, 0.2), (-11, 26, -0.4), (3, 30, 0.6), (-4, 34, 0.1))):
+        objs.append(cyl(f'wharf_post{k}', 0.15, 3.0, o + V((-7.4 + 2.8 * (k % 2), 27 + 5 * (k // 2), SEA - o.z - 2.0)), wm, seg=8))
+    for k, (x, y, r) in enumerate(((-1, 32, 0.2), (-11, 36, -0.4), (3, 40, 0.6), (-4, 44, 0.1))):
         objs.append(boat(f'boat{k}', o + V((x, y, SEA - o.z + 0.05)), rot=r, col=cols[(k + 1) % len(cols)]))
     return objs
 

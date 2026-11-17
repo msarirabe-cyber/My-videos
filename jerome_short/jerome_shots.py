@@ -127,14 +127,14 @@ def build_B1():
     sea = js.ocean(f0, f1, y0=VILLAGE.y + 12, name='vsea'); sea.location.x += VILLAGE.x
     js.fog_box(VILLAGE + V((0, 0, 20)), (400, 400, 60), density=0.006)
     js.grade(0.1)
-    o = VILLAGE; steeple = o + V((4, -5.5, 15))
+    o = VILLAGE; sp = js.village.spire
     c = shot_camera(24)
     cam(c, f0, f1, [
-        (f0, o + V((-48, 70, 26)), o + V((0, 5, 4)), 22),            # in fast from over the sea
-        (f0 + 22, o + V((-24, 34, 20)), o + V((0, -2, 5)), 24),
-        (f0 + 46, o + V((-4, 12, 22)), steeple, 26),                  # swoops past the steeple
-        (f0 + 68, o + V((16, 2, 17)), steeple + V((0, 0, -4)), 26),
-        (f1, o + V((30, -18, 24)), o + V((0, 0, 2)), 24)])            # banks away over the roofs
+        (f0, o + V((-42, 62, 30)), o + V((0, -18, 6)), 22),           # in fast from over the sea
+        (f0 + 22, o + V((-30, 24, 24)), o + V((-4, -24, 8)), 24),
+        (f0 + 46, sp + V((10, 22, 5)), sp + V((0, 0, -4)), 26),          # swoops past the church spire
+        (f0 + 68, sp + V((24, 4, -1)), sp + V((0, 0, -7)), 26),
+        (f1, o + V((40, -6, 30)), o + V((0, -26, 4)), 24)])              # banks away over the roofs
     for k in (0, 40, 80): ev('waves', f0 + k)
     ev('gull', f0 + 10); ev('gull', f0 + 55)
     return s
