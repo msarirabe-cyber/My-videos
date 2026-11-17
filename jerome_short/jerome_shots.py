@@ -200,7 +200,7 @@ def build_B2():
         oe = o.evaluated_get(dg); me = oe.to_mesh(); pts += [o.matrix_world @ v.co for v in me.vertices]; oe.to_mesh_clear()
     lowz = min(p.z for p in pts); gap = min(p.z - js.ground_z(p.x, p.y) for p in pts if p.z < lowz + 0.06) - 0.002
     k.root.location.z = 0.0; k.root.keyframe_insert('location', index=2, frame=T_SPOT - 2)
-    k.root.location.z = -gap - 0.018; k.root.keyframe_insert('location', index=2, frame=T_SPOT + 6)
+    k.root.location.z = -gap - 0.003; k.root.keyframe_insert('location', index=2, frame=T_SPOT + 6)
     s.frame_set(f0); bpy.context.view_layer.update(); k.sync(f0)
     kit.place_in_hand(k, 'R', st_, grip_axis_local=V((0, 0, 1)), aim_local=V((0, -1, 0)), palm_off=0.02, along=0.0)
     s.frame_set(f0)
@@ -285,7 +285,7 @@ def villagers_scene(f0, f1, B, J, ramp_gesture=True, look_each_other=False):
     """Two men crouching in front of him, a woman standing behind them."""
     F = fwd(JEROME_YAW); L = left(JEROME_YAW)
     out = []
-    spots = [(J + F * 1.15 + L * 0.6, 'man', 'crowd_brown'), (J + F * 1.0 - L * 1.0, 'man', 'crowd_grey')]
+    spots = [(J + F * 1.55 + L * 0.8, 'man', 'crowd_brown'), (J + F * 1.45 - L * 1.1, 'man', 'crowd_grey')]
     for i, (p, kind, role) in enumerate(spots):
         a = jc.villager(f'vil{i}', kind, role)
         p = V((p.x, p.y, js.ground_z(p.x, p.y)))
@@ -331,7 +331,7 @@ def build_E():
         (f0, J - F * 2.6 + L * 1.6 + V((0, 0, 1.5)), J + F * 1.1 + V((0, 0, 0.5)), 26),     # behind him: the villagers' faces
         (f0 + 26, J - F * 2.2 - L * 1.5 + V((0, 0, 1.3)), J + F * 1.0 + V((0, 0, 0.55)), 27),  # arcs round the group
         (f0 + 50, e2, t2, l2),
-        (504, *wu(j, 504, F, 0.92)),                                             # in between the villagers, waist up
+        (504, face + F * 0.62 - L * 0.55 + V((0, 0, 0.12)), face + V((0, 0, -0.08)), 36),   # in close by his face, above the crouching villagers' heads
         (T_JEROME - 6, face + F * 0.95 + L * 0.35 + V((0, 0, -0.08)), face, 40),           # onto his face (slow-mo)
         (533, face + F * 0.85 + L * 0.3 + V((0, 0, -0.07)), face, 42),
         (f1, face + F * 1.3 - L * 0.4 + V((0, 0, 0.05)), face, 36)])
@@ -410,7 +410,7 @@ def build_G():
         (f0 + 20, (vh(0) + head) / 2 + V((0.15, -1.5, 0.1)), (vh(0) + head) / 2, 30),   # glides past each visitor (profiles)
         (f0 + 50, (vh(1) + head) / 2 + V((0.2, -1.55, 0.1)), (vh(1) + head) / 2, 30),
         (f0 + 78, (vh(2) + head) / 2 + V((0.25, -1.6, 0.15)), (vh(2) + head) / 2, 30),
-        (f1, *wu(j, f1, V((1.0, 0.25, 0)), 1.3))])                              # Jerome's blank stare, waist up
+        (f1, *wu(j, f1, V((0.5, -1.0, 0)), 1.2))])                              # Jerome's blank stare, waist up (clear of the visitors)
     return s
 
 # ---------------------------------------------------------------- H1: the official pays the family
