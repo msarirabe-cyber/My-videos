@@ -57,7 +57,9 @@ def empty(name, loc=(0, 0, 0)):
 _mcache = {}
 def mat(name, col=(0.8, 0.8, 0.8), rough=0.6, metal=0.0, emit=None, estr=0.0, alpha=1.0, spec=0.5):
     key = name
-    if key in _mcache and _mcache[key].name in bpy.data.materials:
+    try: _ok = key in _mcache and _mcache[key].name in bpy.data.materials
+    except ReferenceError: _ok = False
+    if _ok:
         return _mcache[key]
     m = bpy.data.materials.new(name)
     m.use_nodes = True
