@@ -147,7 +147,8 @@ def make_jerome(name='jerome'):
             st.rotation_euler = ax.to_track_quat('Z', 'Y').to_euler()
             st.location = a.root.matrix_world @ (base - ax * 0.011)
             kit.attach(a, st, s + 'thigh'); a.bandages.append(st)
-    a.meshes += [o for o in a.bandages if o.type == 'MESH' and 'bandage' in o.name]
+    for o in a.bandages:                                   # review: no bandages shown (he is framed from the waist up)
+        o.hide_render = True; o.hide_viewport = True
     return a
 
 def sit_pose(a, seat, yaw, look=None, hands=None, lean=0.0, thigh_drop=0.12, spread=0.06):
