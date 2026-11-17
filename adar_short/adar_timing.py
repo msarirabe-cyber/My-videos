@@ -61,4 +61,4 @@ SCRIPT = ("The younger boy turned thirteen before the older boy did. "
           "So when they turn thirteen, which is when a Jewish boy becomes a man... the younger one becomes a man first. "
           "If you followed that... you're smart enough to subscribe.")
 MUSIC = 'playful'
-OVERLAYS = [('labels', 0, 110), ('elevendays', T_ELEVEN, 437), ('togo', 860, 905), ('subscribe', T_SUB, 1029)]
+OVERLAYS = [('labels', 2, 110), ('elevendays', T_ELEVEN, 396), ('olderarrow', T_OLDER, 504), ('togo', 862, 905), ('subscribe', T_SUB, 1029)]

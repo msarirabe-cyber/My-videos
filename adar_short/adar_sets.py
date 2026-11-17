@@ -26,6 +26,18 @@ def emis_mat(name, col, base=None, strength=0.0):
     m = mat(name, base or col, 0.5, emit=col, estr=strength)
     return m
 
+def hide_at(o, f):
+    """Hide an object from frame f on, without touching its visibility before f."""
+    o.hide_render = True; o.hide_viewport = True
+    o.keyframe_insert('hide_render', frame=f); o.keyframe_insert('hide_viewport', frame=f)
+    for fc in lib.all_fcurves(o.animation_data.action):
+        for k in fc.keyframe_points: k.interpolation = 'CONSTANT'
+    o.hide_render = False; o.hide_viewport = False
+    if len([k for fc in lib.all_fcurves(o.animation_data.action) if fc.data_path == 'hide_render' for k in fc.keyframe_points]) == 1:
+        o.keyframe_insert('hide_render', frame=0); o.keyframe_insert('hide_viewport', frame=0)
+        for fc in lib.all_fcurves(o.animation_data.action):
+            for k in fc.keyframe_points: k.interpolation = 'CONSTANT'
+
 # ------------------------------------------------------------------ world
 def calendar_land(light=1.0, sun_rot=25.0):
     """Bright open space: warm cream floor with faint large tiles, soft blue sky, warm sun."""
@@ -186,7 +198,7 @@ class Page:
         wm = mat(f'{self.name}_nw{d}', (1, 1, 1), 0.4)
         n2 = text(f'{self.name}_n{d}_w', nt.data.body, 0.15, nt.location.copy(), wm, extrude=0.003, align='LEFT')
         n2.location = nt.location; n2.location.y -= 0.0005; n2.parent = self.root
-        kit.keyed_visibility(n2, [(f, 5000)]); kit.keyed_visibility(nt, [(0, f - 1)])
+        kit.keyed_visibility(n2, [(f, 5000)]); hide_at(nt, f)
         out = [n2]
         if label:
             lt = text(f'{self.name}_lab{d}', label, 0.075, (c.x, c.y - 0.0115, c.z - 0.07), wm, extrude=0.002)

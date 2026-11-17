@@ -9,7 +9,7 @@ REPO = os.path.dirname(HERE)
 FPS = 24
 FONT = '/usr/share/fonts/opentype/inter/Inter-ExtraBold.otf'
 SR = 48000
-SPOKEN = {'1859': 3, '1883': 3, '1954': 3, '1989': 3, '513': 2, 'thirty-five': 2, 'ninety-two': 2, 'thirty-five.': 2}
+SPOKEN = {'twenty-first': 2, '1859': 3, '1883': 3, '1954': 3, '1989': 3, '513': 2, 'thirty-five': 2, 'ninety-two': 2, 'thirty-five.': 2}
 
 # ------------------------------------------------------------------ captions
 def caption_groups(T, words):
@@ -57,7 +57,10 @@ def draw_popup(img, text, f, f0, f1, scale, style):
     p = min(1.0, t / 0.22)
     s = max(0.05, 1 + 2.2 * (p - 1) ** 3 + 1.2 * (p - 1) ** 2 if p < 1 else 1.0)
     alpha = min(1.0, (f1 - f) / FPS / 0.12)
-    fs = int((96 if style in ('big', 'red', 'gold') else 70) * scale * s)
+    if style == 'slam':      # slams in from huge
+        s = 1.0 + 1.6 * max(0.0, 1 - t / 0.12) ** 2 if t < 0.12 else 1.0 + 0.06 * math.exp(-(t - 0.12) * 18) * math.cos((t - 0.12) * 60)
+    base = {'big': 96, 'red': 96, 'gold': 96, 'slam': 190, 'bluebig': 150, 'orangebig': 150, 'blue': 90, 'orange': 90, 'orange2': 76}.get(style, 70)
+    fs = int(base * scale * s)
     font = ImageFont.truetype(FONT, max(8, fs))
     layer = Image.new('RGBA', img.size, (0, 0, 0, 0)); d = ImageDraw.Draw(layer)
     cx, cy = W / 2, H * 0.25
@@ -66,7 +69,8 @@ def draw_popup(img, text, f, f0, f1, scale, style):
         k = W * 0.9 / ((bb[2] - bb[0]) + 2 * pad)
         font = ImageFont.truetype(FONT, max(8, int(fs * k))); pad = int(pad * k)
         bb = d.textbbox((cx, cy), text, font=font, anchor='mm')
-    col = {'big': (205, 25, 30), 'red': (205, 25, 30), 'loc': (15, 15, 18), 'gold': (170, 120, 20)}[style]
+    col = {'big': (205, 25, 30), 'red': (205, 25, 30), 'loc': (15, 15, 18), 'gold': (170, 120, 20), 'slam': (215, 20, 25), 'blue': (25, 75, 205),
+           'bluebig': (25, 75, 205), 'orange': (230, 100, 10), 'orangebig': (230, 100, 10), 'orange2': (230, 100, 10)}[style]
     if style == 'red':      # crossed-out style: red box, white text, a strike line
         d.rounded_rectangle((bb[0] - pad, bb[1] - pad, bb[2] + pad, bb[3] + pad), radius=int(14 * scale), fill=(*col, int(235 * alpha)))
         d.text((cx, cy), text, font=font, fill=(255, 255, 255, int(255 * alpha)), anchor='mm')
@@ -161,6 +165,81 @@ def draw_subscribe(img, f, f0, scale):
     d.rounded_rectangle((cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2), radius=int(16 * scale * s), fill=(230, 20, 25, 255))
     d.text((cx, cy), 'SUBSCRIBE', font=ImageFont.truetype(FONT, max(8, int(52 * scale * s))), fill=(255, 255, 255, 255), anchor='mm')
     img.alpha_composite(layer)
+
+# ------------------------------------------------------------------ tracked overlays (Adar)
+TRACKS = {}
+def load_tracks(short):
+    TRACKS.clear()
+    for p in glob.glob(os.path.join(REPO, 'build', short, 'track_*.json')):
+        for k, v in json.load(open(p)).items():
+            TRACKS.setdefault(k, {}).update({int(f): xy for f, xy in v.items()})
+def tpos(name, f, W, H):
+    d = TRACKS.get(name, {})
+    if f not in d: return None
+    x, y, z = d[f]
+    if z <= 0: return None
+    return x * W, y * H
+
+def tag(img, text, x, y, col, scale, al=1.0, size=40, arrow=True):
+    layer = Image.new('RGBA', img.size, (0, 0, 0, 0)); d = ImageDraw.Draw(layer)
+    font = ImageFont.truetype(FONT, int(size * scale))
+    bb = d.textbbox((x, y), text, font=font, anchor='mb'); pad = int(12 * scale)
+    box = (bb[0] - pad, bb[1] - pad, bb[2] + pad, bb[3] + pad)
+    d.rounded_rectangle(box, radius=int(10 * scale), fill=(*col, int(235 * al)))
+    if arrow:
+        cx = (box[0] + box[2]) / 2; by = box[3]; w = 14 * scale
+        d.polygon([(cx - w, by - 1), (cx + w, by - 1), (cx, by + w * 1.2)], fill=(*col, int(235 * al)))
+    d.text((x, y), text, font=font, fill=(255, 255, 255, int(255 * al)), anchor='mb')
+    img.alpha_composite(layer)
+
+def draw_labels(img, f, f0, f1, scale):
+    W, H = img.size
+    al = min(1.0, (f - f0) / 4.0, (f1 - f) / 4.0 + 0.0001)
+    for name, text, col in (('b1', 'OLDER', (25, 75, 205)), ('b2', 'YOUNGER', (230, 100, 10))):
+        p = tpos(name, f, W, H)
+        if p and -0.1 * W < p[0] < 1.1 * W: tag(img, text, p[0], p[1] - 20 * scale, col, scale, al, 34)
+
+def draw_elevendays(img, f, f0, f1, scale):
+    W, H = img.size
+    a = tpos('c21', f, W, H); b = tpos('c2', f, W, H)
+    if not a or not b: return
+    al = min(1.0, (f - f0) / 3.0, (f1 - f) / 5.0 + 0.0001)
+    u = max(0.0, min(1.0, (f - f0) / 22.0)); n = min(11, int(u * 11 + 0.999)) if f > f0 else 0
+    layer = Image.new('RGBA', img.size, (0, 0, 0, 0)); d = ImageDraw.Draw(layer)
+    ctrl = ((a[0] + b[0]) / 2, min(a[1], b[1]) - 0.16 * H)
+    def bez(t): return ((1 - t) ** 2 * a[0] + 2 * (1 - t) * t * ctrl[0] + t * t * b[0], (1 - t) ** 2 * a[1] + 2 * (1 - t) * t * ctrl[1] + t * t * b[1])
+    N = 44
+    for i in range(int(N * u)):
+        if i % 2 == 0: d.line([bez(i / N), bez((i + 1) / N)], fill=(255, 255, 255, int(255 * al)), width=max(3, int(9 * scale)))
+    for k in range(1, n + 1):
+        px, py = bez(k / 11.0); r = 7 * scale
+        d.ellipse((px - r, py - r, px + r, py + r), fill=(255, 200, 40, int(255 * al)))
+    img.alpha_composite(layer)
+    if n > 0:
+        px, py = bez(0.5)
+        tag(img, f'+{n} DAY' + ('S' if n > 1 else ''), px, py - 26 * scale, (20, 20, 24), scale, al, 46, arrow=False)
+
+def draw_olderarrow(img, f, f0, f1, scale):
+    W, H = img.size
+    p = tpos('bb1', f, W, H)
+    if not p: return
+    t = (f - f0) / FPS; k = min(1.0, t / 0.2); bounce = 18 * scale * math.sin(t * 9) * math.exp(-t * 1.5)
+    al = min(1.0, (f1 - f) / 4.0 + 0.0001)
+    x, y = p[0], p[1] - 70 * scale - bounce
+    layer = Image.new('RGBA', img.size, (0, 0, 0, 0)); d = ImageDraw.Draw(layer)
+    s_ = scale * (0.4 + 0.6 * k)
+    d.polygon([(x - 26 * s_, y - 70 * s_), (x + 26 * s_, y - 70 * s_), (x + 26 * s_, y - 30 * s_), (x + 52 * s_, y - 30 * s_), (x, y + 18 * s_), (x - 52 * s_, y - 30 * s_), (x - 26 * s_, y - 30 * s_)],
+              fill=(25, 75, 205, int(245 * al)), outline=(255, 255, 255, int(255 * al)))
+    img.alpha_composite(layer)
+    tag(img, 'OLDER', x, y - 80 * s_, (25, 75, 205), s_, al, 52, arrow=False)
+
+def draw_togo(img, f, f0, f1, scale):
+    W, H = img.size
+    p = tpos('b1', f, W, H)
+    if not p: return
+    k = min(1.0, (f - f0) / 5.0); al = min(k, (f1 - f) / 4.0 + 0.0001)
+    x = min(max(p[0], 150 * scale), W - 150 * scale)
+    tag(img, '19 DAYS TO GO', x, p[1] - 10 * scale, (25, 75, 205), scale * (0.6 + 0.4 * k), al, 32)
 
 # ------------------------------------------------------------------ whip
 def whip(arr, w, dx, dy):
@@ -314,6 +393,36 @@ def _sfx(kind):
     if kind == 'pop':
         n = int(0.2 * SR); t = np.arange(n) / SR
         return norm(np.sin(2 * np.pi * (500 + 900 * t) * t) * env(n, 0.001, 0.05)), 0.3
+    if kind == 'cheer':
+        n = int(1.6 * SR); t = np.arange(n) / SR
+        x = sum(bandpass(noise(n), 400 + 150 * k, 1500 + 300 * k) * (0.6 + 0.4 * np.sin(2 * np.pi * (3 + k) * t + k)) for k in range(6))
+        return norm(x * np.minimum(1, t / 0.08) * np.exp(-t / 0.8)), 0.16
+    if kind == 'clunk':
+        n = int(0.7 * SR); t = np.arange(n) / SR
+        x = np.sin(2 * np.pi * (85 - 30 * t) * t) * env(n, 0.001, 0.14) + 0.5 * np.sin(2 * np.pi * 210 * t) * env(n, 0.001, 0.05) + 0.4 * lowpass(noise(n), 900) * env(n, 0.0005, 0.03)
+        return norm(x), 0.5
+    if kind == 'coo':
+        n = int(0.55 * SR); t = np.arange(n) / SR
+        f = 420 + 160 * np.sin(np.pi * t / t[-1]); ph = 2 * np.pi * np.cumsum(f) / SR
+        x = (np.sin(ph) + 0.35 * np.sin(2 * ph) + 0.15 * np.sin(3 * ph)) * np.sin(np.pi * t / t[-1]) ** 1.5
+        return norm(bandpass(x, 300, 2500)), 0.12
+    if kind == 'tick':
+        n = int(0.06 * SR); t = np.arange(n) / SR
+        return norm(np.sin(2 * np.pi * 2200 * t) * env(n, 0.0005, 0.008) + 0.3 * highpass(noise(n), 3000) * env(n, 0.0003, 0.004)), 0.14
+    if kind == 'scratch':
+        n = int(0.5 * SR); t = np.arange(n) / SR
+        f = 900 * (1 - t / t[-1]) ** 2 + 120; ph = 2 * np.pi * np.cumsum(f) / SR
+        x = bandpass(noise(n), 500, 4000) * (0.5 + 0.5 * np.sign(np.sin(ph))) + 0.4 * np.sin(ph * 0.5)
+        return norm(x * env(n, 0.002, 0.25)), 0.32
+    if kind == 'clap':
+        n = int(0.12 * SR)
+        return norm(bandpass(noise(n), 900, 4500) * env(n, 0.0005, 0.018)), 0.07
+    if kind == 'candy':
+        n = int(0.08 * SR); t = np.arange(n) / SR
+        return norm(bandpass(noise(n), 2500, 7000) * env(n, 0.0003, 0.01) + 0.4 * np.sin(2 * np.pi * 1800 * t) * env(n, 0.0005, 0.01)), 0.08
+    if kind == 'ding':
+        n = int(1.0 * SR); t = np.arange(n) / SR
+        return norm(np.sin(2 * np.pi * 1318.5 * t) * env(n, 0.002, 0.35) + 0.5 * np.sin(2 * np.pi * 1975.5 * t) * env(n, 0.002, 0.2)), 0.14
     if kind == 'sob':
         return np.zeros(10), 0.0
     if kind == 'yell':
@@ -379,6 +488,31 @@ def music(style, dur):
                 if m > 0: out[a1:a1 + m] += s2[:m]
             tt += beat; i += 1
         out = norm(lowpass(out, 3500)) * 0.11
+    elif style == 'playful':
+        # light, bouncy pizzicato + glockenspiel bed (major key), plus soft claps on 2 and 4
+        bpm = 120; beat = 60 / bpm
+        def pluck(fq, d, a=0.3):
+            m = int(d * SR); ts = np.arange(m) / SR
+            return a * (np.sin(2 * np.pi * fq * ts) + 0.3 * np.sin(4 * np.pi * fq * ts)) * np.exp(-ts / 0.12) * np.minimum(1, ts / 0.003)
+        def glock(fq, d, a=0.12):
+            m = int(d * SR); ts = np.arange(m) / SR
+            return a * (np.sin(2 * np.pi * fq * ts) + 0.25 * np.sin(2 * np.pi * fq * 2.76 * ts)) * np.exp(-ts / 0.5) * np.minimum(1, ts / 0.002)
+        bass = [130.8, 196.0, 174.6, 196.0, 220.0, 196.0, 174.6, 164.8]
+        mel = [523.3, 659.3, 784.0, 659.3, 587.3, 698.5, 880.0, 784.0, 659.3, 587.3, 523.3, 587.3, 659.3, 784.0, 1046.5, 784.0]
+        i = 0; tt = 0.0
+        while tt < dur:
+            a0 = int(tt * SR)
+            for src in (pluck(bass[(i // 2) % len(bass)], beat, 0.35), pluck(bass[(i // 2) % len(bass)] * 1.5, beat * 0.5, 0.12)):
+                m = min(len(src), N - a0)
+                if m > 0: out[a0:a0 + m] += src[:m]
+            if i % 2 == 0:
+                src = glock(mel[(i // 2) % len(mel)], beat * 2, 0.14); m = min(len(src), N - a0)
+                if m > 0: out[a0:a0 + m] += src[:m]
+            if i % 4 in (1, 3):
+                m = min(int(0.1 * SR), N - a0)
+                if m > 0: out[a0:a0 + m] += 0.15 * bandpass(noise(m), 1000, 4000) * env(m, 0.0005, 0.02)
+            tt += beat / 2; i += 1
+        out = norm(lowpass(out, 6000)) * 0.11
     else:  # 'mystery': fast pulsing minor arpeggio + low drone
         bpm = 128; step = 60 / bpm / 4
         arp = [220.0, 261.6, 329.6, 392.0, 329.6, 261.6, 207.7, 246.9]
@@ -448,6 +582,8 @@ def main():
     words = [(w, s, e) for w, s, e in json.load(open(os.path.join(REPO, f'{a.short}_short', getattr(T, 'WORDS', 'words.json'))))]
     groups = caption_groups(T, words)
     extra = getattr(T, 'OVERLAYS', [])
+    load_tracks(a.short)
+    nowhip = set(getattr(T, 'NOCUT_WHIP', []))
     tmpdir = os.path.join(REPO, 'build', a.short, 'post_' + os.path.basename(a.out).split('.')[0])
     os.makedirs(tmpdir, exist_ok=True)
     def load(f):
@@ -456,6 +592,7 @@ def main():
     # whip directions from the frames around each cut
     dirs = {}
     for c in T.CUTS:
+        if c in nowhip: continue
         if a.start <= c <= end + 3:
             A_, B_ = load(c - 2), load(c - 1)
             dirs[c] = motion_dir(A_, B_) if A_ is not None and B_ is not None else (1.0, 0.0)
@@ -463,6 +600,7 @@ def main():
         arr = load(f)
         H, W, _ = arr.shape; scale = W / 720.0
         for c in T.CUTS:
+            if c in nowhip: continue
             k = f - c
             if -3 <= k <= 2:
                 w = [0.35, 0.7, 1.0, 1.0, 0.7, 0.35][k + 3]
@@ -482,6 +620,10 @@ def main():
                 if kind == 'crashx': draw_crashx(img, f, f0, f1, scale)
                 if kind == 'radar': draw_radar(img, f, f0, f1, scale)
                 if kind == 'bridgeline': draw_bridgeline(img, f, f0, f1, scale)
+                if kind == 'labels': draw_labels(img, f, f0, f1, scale)
+                if kind == 'elevendays': draw_elevendays(img, f, f0, f1, scale)
+                if kind == 'olderarrow': draw_olderarrow(img, f, f0, f1, scale)
+                if kind == 'togo': draw_togo(img, f, f0, f1, scale)
         t = f / FPS
         for t0, t1, text in groups:
             if t0 <= t < t1: draw_caption(img, text, t, t0, scale); break

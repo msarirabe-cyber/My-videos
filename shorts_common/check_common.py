@@ -84,8 +84,9 @@ for f in frames:
         return d
     for n1, (w1, b1, vs1, ps1) in mb.items():
         for n2, b2, vs2, ps2 in env:
-            if n2 in ('ground', 'airport_grass', 'street', 'floor', 'runway', 'apron', 'taxi'):   # feet are tested by FLOAT/SINK
+            if n2 in ('ground', 'airport_grass', 'street', 'floor', 'runway', 'apron', 'taxi', 'shul_floor', 'track') or n2.startswith(('lane_', 'chk_')):   # feet are tested by FLOAT/SINK
                 continue
+            if n2.split('_')[0] == w1: continue        # a character's own unrigged parts (a baby's swaddle)
             ov = b1.overlap(b2)
             if ov:
                 dd = depth(vs1, ps1, ov, b2)
