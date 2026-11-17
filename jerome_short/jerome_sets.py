@@ -132,7 +132,7 @@ def beach(x0=-40, x1=40, y0=-30, y1=24, res=0.5):
     for p in o.data.polygons: p.use_smooth = True
     return o
 
-def ocean(f0, f1, ramps=(), y0=5.5, name='sea', size=70, rep=5, wave=0.16):
+def ocean(f0, f1, ramps=(), y0=6.2, name='sea', size=70, rep=5, wave=0.16):
     """Animated ocean (Ocean modifier) at sea level; time keyed per frame so speed ramps slow the waves too.
     ramps: list of (frame_a, frame_b, factor) slow-motion windows."""
     bpy.ops.mesh.primitive_plane_add(size=1)
@@ -528,7 +528,7 @@ def farmhouse_interior(origin):
     objs.append(cyl('lamp_base', 0.06, 0.1, o + V((2.2, -1.2, 0.78)), mat('brass', (0.7, 0.5, 0.2), 0.3, metal=0.9), seg=16))
     objs.append(sphere('lamp_glass', 0.07, o + V((2.2, -1.2, 0.95)), mat('lampglow', (1, 0.8, 0.5), 0.1, emit=(1.0, 0.7, 0.35), estr=8)))
     lib.light('lamp_light', 'POINT', o + V((2.2, -1.2, 1.0)), 80, col=(1.0, 0.72, 0.4), size=0.15)
-    lib.light('room_fill', 'AREA', o + V((0, -1.5, 2.5)), 60, col=(1.0, 0.8, 0.6), size=3.0)
+    lib.light('room_fill', 'AREA', o + V((0, -1.5, 2.5)), 140, col=(1.0, 0.8, 0.6), size=3.0)
     return dict(objs=objs, season=season, season_mat=sm, chair=chair, bed=bed_, door=door, fire=fire, origin=o, fireplace=o + V((fx, 2.2, 0.5)))
 
 def rocking_chair(name, loc, rot=0.0):
