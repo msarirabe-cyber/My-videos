@@ -44,7 +44,7 @@ POPUPS = [  # (text, first, last, style)
     ('SAME MONTH', 638, 662, 'big'),
     ('2ND', T_2ND, 709, 'orangebig'),
     ('21ST', 733, 756, 'bluebig'),
-    ('BAR MITZVAH!', 851, 905, 'gold'),
+    ('BAR MITZVAH!', 851, 884, 'gold'),
     ('YOUNGER = FIRST', 886, 905, 'orange2'),
     ("YOU'RE SMART ENOUGH", T_SUB, 1029, 'loc'),
 ]
@@ -61,4 +61,4 @@ SCRIPT = ("The younger boy turned thirteen before the older boy did. "
           "So when they turn thirteen, which is when a Jewish boy becomes a man... the younger one becomes a man first. "
           "If you followed that... you're smart enough to subscribe.")
 MUSIC = 'playful'
-OVERLAYS = [('labels', 2, 110), ('elevendays', T_ELEVEN, 396), ('olderarrow', T_OLDER, 504), ('togo', 862, 905), ('subscribe', T_SUB, 1029)]
+OVERLAYS = [('labels', 2, 110), ('elevendays', T_ELEVEN, 396), ('olderarrow', T_OLDER, 504), ('togo', 886, 905), ('subscribe', T_SUB, 1029)]

@@ -488,7 +488,7 @@ def build_J2():
         (f0 + 22, (2.4, 0.0, 1.95), (-0.1, 0.85, 1.35), 27),      # crane down beside the bimah: Boy 2, tallit and siddur
         (f0 + 44, (1.7, -1.9, 2.65), (-0.6, 0.1, 1.1), 25),       # swing back up over the family's heads
         (f1, (0.1, -3.4, 1.85), (-1.1, -0.6, 1.0), 26)])          # Boy 1 waiting on the bench, Boy 2 behind
-    track('b1', f0, f1, lambda f: hb1 + V((0, 0, 0.55)))
+    track('b1', f0, f1, head_of(b1, 0.1))
     return s
 
 # ---------------------------------------------------------------- K: both boys, subscribe
