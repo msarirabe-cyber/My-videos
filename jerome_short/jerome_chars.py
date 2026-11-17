@@ -271,9 +271,7 @@ def make_kid(name='kid'):
                 if (M @ p.center).z < knee_z - 0.03: p.material_index = si          # knee breeches: socks below
     # suspenders: two brown straps over the shoulders (thin boxes conformed to the chest/back via nearest surface)
     a.straps = suspenders(a, name + '_susp')
-    sys.path.insert(0, os.path.join(REPO, 'adar_short')); import adar_chars
-    adar_chars.flatten_hair(a, k=0.4, side_part=False)
-    a.hat = kit.fitted_hat(a, name + '_cap', 'pilot', col=(0.07, 0.065, 0.06), band_col=(0.05, 0.045, 0.04))
+    a.hat = None                                     # no hat (review: too big)
     return a
 
 def suspenders(a, name):
@@ -329,6 +327,6 @@ def villager(name, kind, role='crowd_brown'):
         a = lib.make_dave(name, 'black' if False else 'shul', 1.8)
         m = a.meshes[0].data.materials[0].copy(); a.meshes[0].data.materials[0] = m
         lib.set_base_image(m, nchars.dave_role_texture('business'))
-        a.hat = kit.fitted_hat(a, name + '_hat', 'tophat', col=(0.02, 0.02, 0.022), band_col=(0.05, 0.05, 0.05), parts=('Avatar',))
+        a.hat = None                                 # no hat (review)
         return a
     return nchars.make_townsman(name, kind=kind, role=role)
