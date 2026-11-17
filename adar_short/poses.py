@@ -64,7 +64,7 @@ def run_upper(a, f, yaw, sw):
         a.hand(s, (F + Vector((0, 0, 0.4))).normalized(), -L * sg)
         a.curl(s, 0.75, thumb=0.5)
 
-def run(a, start, yaw, f0, f1, speed, step=8, stance=4, phase=0, look=None, upper=None, sound=None, decel_from=None, decel_len=24):
+def run(a, start, yaw, f0, f1, speed, step=8, stance=4, phase=0, look=None, upper=None, sound=None, decel_from=None, decel_len=24, ground=None):
     """Running: one foot on the ground at a time (short stance under the hips, flight in between), planted
     feet never slide; arms pump opposite to the legs. speed in m/s; optional deceleration to a stop."""
     F, L = fwd(yaw), left(yaw)
@@ -78,7 +78,7 @@ def run(a, start, yaw, f0, f1, speed, step=8, stance=4, phase=0, look=None, uppe
     k = 0; t = f0 - 2 * step + phase
     while t <= f1 + 2 * step:
         s = 'L' if k % 2 == 0 else 'R'; sg = 1 if s == 'L' else -1
-        p = path(t + stance / 2) + L * sg * 0.085; p.z = 0.0
+        p = path(t + stance / 2) + L * sg * 0.085; p.z = ground(p.x, p.y) if ground else 0.0
         plants[s].append((t, p)); k += 1; t += step
     a.reset(); hip_above = a.hip_h - (a.P('Lthigh').z + a.P('Rthigh').z) / 2
     def foot(s, f):

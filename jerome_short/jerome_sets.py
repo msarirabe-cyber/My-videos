@@ -121,7 +121,7 @@ def ocean(f0, f1, ramps=(), y0=5.5, name='sea', size=70, rep=5, wave=0.16):
         md.time = t + 10.0; md.keyframe_insert('time', frame=f)
     m = bpy.data.materials.new(name + '_m'); m.use_nodes = True
     nt = m.node_tree; b = nt.nodes['Principled BSDF']
-    b.inputs['Base Color'].default_value = (0.05, 0.08, 0.09, 1); b.inputs['Roughness'].default_value = 0.08
+    b.inputs['Base Color'].default_value = (0.05, 0.08, 0.09, 1); b.inputs['Roughness'].default_value = 0.22
     try:
         b.inputs['Transmission Weight'].default_value = 0.0; b.inputs['IOR'].default_value = 1.33
     except Exception: pass
@@ -131,13 +131,13 @@ def ocean(f0, f1, ramps=(), y0=5.5, name='sea', size=70, rep=5, wave=0.16):
     cr = nt.nodes.new('ShaderNodeMix'); cr.data_type = 'RGBA'
     cr.inputs[6].default_value = (0.05, 0.08, 0.09, 1); cr.inputs[7].default_value = (0.8, 0.82, 0.82, 1)
     nt.links.new(mr.outputs[0], cr.inputs[0]); nt.links.new(cr.outputs[2], b.inputs['Base Color'])
-    rr = nt.nodes.new('ShaderNodeMapRange'); rr.inputs['To Min'].default_value = 0.06; rr.inputs['To Max'].default_value = 0.8
+    rr = nt.nodes.new('ShaderNodeMapRange'); rr.inputs['To Min'].default_value = 0.22; rr.inputs['To Max'].default_value = 0.8
     nt.links.new(mr.outputs[0], rr.inputs[0]); nt.links.new(rr.outputs[0], b.inputs['Roughness'])
     o.data.materials.append(m)
     o.visible_shadow = False
     return o
 
-def wash(f0, f1, ramps=(), x0=-30, x1=30, name='wash', y_line=4.6):
+def wash(f0, f1, ramps=(), x0=-30, x1=30, name='wash', y_line=6.0):
     """The surf running up the beach: a thin foamy sheet on the sand that slides up and back (on the sand, never
     above it: its height follows the sand)."""
     nx, ny = 120, 14

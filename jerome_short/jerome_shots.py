@@ -186,7 +186,7 @@ def build_B2():
     to_j = lambda f: ((J + V((0, 0, 0.4))) - (k.root.matrix_world @ k.P('head'))).normalized()
     ap.run(k, start, yaw, f0 - 6, f1, 3.6, step=8, stance=4, sound=steps, upper=upper,
            look=lambda f: (fwd(yaw) + V((0, 0, -0.05))) if f < T_SPOT - 4 else V((0.55, 0.8, -0.05)).normalized(),
-           decel_from=T_SPOT - 10, decel_len=14)
+           decel_from=T_SPOT - 10, decel_len=14, ground=js.sand_z)
     for f in range(f0, f1 + 1, 2):
         sh = smooth((f - T_SPOT) / 6.0)
         expr(k, f, jawOpen=0.75 * sh, mouthOpen=0.4 * sh, eyeWideLeft=0.8 * sh, eyeWideRight=0.8 * sh, browInnerUp=0.9 * sh, mouthSmile=0.3 * (1 - sh))
@@ -199,13 +199,15 @@ def build_B2():
         k.sync(f); return k.root.matrix_world @ k.P('head')
     c = shot_camera(26)
     kp = K(T_SPOT + 4)
+    dj = V(((J - kp).x, (J - kp).y, 0)).normalized(); rt = V((dj.y, -dj.x, 0))
+    if rt.x < 0: rt = -rt                                   # the side away from the cliff (+x)
     cam(c, f0, f1, [
         (f0, K(f0) + V((1.6, -2.0, -0.2)), K(f0) + V((0, 0, -0.35)), 26),      # tracking alongside, fast
         (f0 + 14, K(f0 + 14) + V((1.2, -1.5, -0.15)), K(f0 + 14) + V((0.4, 0, -0.3)), 28),
-        (209, kp + V((1.05, -0.65, 0.0)), kp + V((0, 0, -0.04)), 34),          # snaps onto his face: jaw drops (slow-mo)
-        (228, kp + V((0.95, -0.5, 0.02)), kp + V((0, 0, -0.03)), 36),
-        (244, kp + V((-0.55, -0.45, 0.25)), J + V((0, 0, 0.75)), 34),           # swings over his shoulder
-        (f1, kp + V((-0.35, -0.15, 0.2)) + (J - kp).normalized() * 1.8, J + V((0, 0, 0.72)), 48)])   # pushing toward Jerome (his back)
+        (209, kp + dj * 1.0 + rt * 0.35 + V((0, 0, 0.0)), kp + V((0, 0, -0.04)), 34),    # snaps onto his shocked face (slow-mo)
+        (230, kp + dj * 0.9 + rt * 0.2 + V((0, 0, 0.02)), kp + V((0, 0, -0.03)), 36),
+        (246, kp - dj * 0.55 + rt * 0.35 + V((0, 0, 0.2)), J + V((0, 0, 0.75)), 40),    # swings round over his right shoulder
+        (f1, kp - dj * 0.2 + rt * 0.3 + V((0, 0, 0.2)) + dj * 1.6, J + V((0, 0, 0.72)), 50)])   # pushing toward Jerome
     track('kid', f0, f1, lambda f: K(f) + V((0, 0, 0.2)))
     return s
 
@@ -218,8 +220,9 @@ def build_C():
                       look=lambda f: fwd(JEROME_YAW) + V((0, 0, -0.12)))
     F = fwd(JEROME_YAW); L = left(JEROME_YAW)
     c = shot_camera(35)
-    keys = [(f0, *wu(j, f0, F + L * 0.6, 1.9)), (f0 + 45, *wu(j, f0 + 45, F + L * 0.35, 1.5)), (f1, *wu(j, f1, F + L * 0.15, 1.15))]
-    cam(c, f0, f1, [(f, e, t, l) for f, e, t, l in keys])                              # slow smooth push in, waist up
+    def k_(f, dirn, d):
+        e, t, _ = wu(j, f, dirn, d); return (f, e, t, 56)
+    cam(c, f0, f1, [k_(f0, F + L * 0.6, 1.6), k_(f0 + 45, F + L * 0.35, 1.3), k_(f1, F + L * 0.15, 1.0)])   # slow push in, waist up
     return s
 
 def build_D():
@@ -263,7 +266,7 @@ def villagers_scene(f0, f1, B, J, ramp_gesture=True, look_each_other=False):
     spots = [(J + F * 1.15 + L * 0.45, 'man', 'crowd_brown'), (J + F * 1.05 - L * 0.55, 'man', 'crowd_grey')]
     for i, (p, kind, role) in enumerate(spots):
         a = jc.villager(f'vil{i}', kind, role)
-        p = V((p.x, p.y, js.sand_z(p.x, p.y)))
+        p = V((p.x, p.y, max(js.sand_z(p.x + dx, p.y + dy) for dx in (-0.25, 0, 0.25) for dy in (-0.25, 0, 0.25)) + 0.004))
         to = (J - p); yaw = math.atan2(to.x, -to.y)
         other = spots[1 - i][0]
         for f in range(f0, f1 + 1, 2):
@@ -274,7 +277,7 @@ def villagers_scene(f0, f1, B, J, ramp_gesture=True, look_each_other=False):
             crouch(a, p, yaw, f, gesture=g, look=lk); a.commit(f)
         a.finalize(); out.append(a)
     w = jc.villager('vil2', 'woman')
-    p = J + F * 1.8 + L * 0.05; p = V((p.x, p.y, js.sand_z(p.x, p.y)))
+    p = J + F * 0.7 - L * 1.5; p = V((p.x, p.y, max(js.sand_z(p.x + dx, p.y + dy) for dx in (-0.25, 0, 0.25) for dy in (-0.25, 0, 0.25)) + 0.004))
     to = (J - p); yaw = math.atan2(to.x, -to.y)
     for f in range(f0, f1 + 1, 4):
         kit.stand(w, p, yaw); kit.arms_hang(w, yaw, curl=0.4)
@@ -305,6 +308,7 @@ def build_E():
         (f0, J - F * 2.6 + L * 1.6 + V((0, 0, 1.5)), J + F * 1.1 + V((0, 0, 0.5)), 26),     # behind him: the villagers' faces
         (f0 + 26, J - F * 2.2 - L * 1.5 + V((0, 0, 1.3)), J + F * 1.0 + V((0, 0, 0.55)), 27),  # arcs round the group
         (f0 + 50, e2, t2, l2),
+        (504, J + F * 1.6 - L * 0.9 + V((0, 0, 0.75)), J + V((0, 0, 0.72)), 36),
         (T_JEROME - 6, face + F * 0.95 + L * 0.35 + V((0, 0, -0.08)), face, 40),           # onto his face (slow-mo)
         (533, face + F * 0.85 + L * 0.3 + V((0, 0, -0.07)), face, 42),
         (f1, face + F * 1.3 - L * 0.4 + V((0, 0, 0.05)), face, 36)])
@@ -326,8 +330,8 @@ def build_F():
     e0, t0, l0 = wu(j, f0, F * 0.7 - L * 0.7, 1.2)
     cam(c, f0, f1, [
         (f0, e0, t0, l0),                                                                   # his face, staring
-        (f0 + 25, face - F * 1.2 - L * 1.4 + V((0, 0, 0.35)), face + F * 2.0 + V((0, 0, -0.3)), 30),   # behind him: the sea
-        (f1, face - F * 3.0 - L * 1.6 + V((0, 0, 1.0)), face + F * 4.0 + V((0, 0, -0.6)), 26)])        # pulling back
+        (f0 + 25, face - sea_dir * 1.3 - L * 0.6 + V((0, 0, 0.3)), face + sea_dir * 3.0 + V((0, 0, -0.4)), 30),   # behind him: the sea
+        (f1, face - sea_dir * 3.0 - L * 0.8 + V((0, 0, 1.0)), face + sea_dir * 5.0 + V((0, 0, -0.8)), 26)])     # pulling back
     track('jhead', f0, f1, jerome_head(j))
     return s
 
@@ -379,10 +383,10 @@ def build_G():
     c = shot_camera(28)
     def vh(i): return ROOM + spots[i][0] + V((0, 0, 1.4))
     cam(c, f0, f1, [
-        (f0, *wu(j, f0, V((1.0, -0.6, 0)), 1.9)),
-        (f0 + 20, vh(0) + V((1.2, -0.8, 0.1)), head + V((0, 0, -0.05)), 44),         # glides past each visitor
-        (f0 + 50, vh(1) + V((1.25, -0.7, 0.05)), head + V((0, 0, -0.05)), 44),
-        (f0 + 78, vh(2) + V((1.3, -0.5, 0.1)), head + V((0, 0, -0.05)), 44),
+        (f0, ROOM + V((0.6, -1.7, 1.9)), head + V((0, 0, -0.15)), 26),
+        (f0 + 20, (vh(0) + head) / 2 + V((0.15, -1.5, 0.1)), (vh(0) + head) / 2, 30),   # glides past each visitor (profiles)
+        (f0 + 50, (vh(1) + head) / 2 + V((0.2, -1.55, 0.1)), (vh(1) + head) / 2, 30),
+        (f0 + 78, (vh(2) + head) / 2 + V((0.25, -1.6, 0.15)), (vh(2) + head) / 2, 30),
         (f1, *wu(j, f1, V((1.0, 0.25, 0)), 1.3))])                              # Jerome's blank stare, waist up
     return s
 
@@ -403,7 +407,7 @@ def build_H1():
     o = FRONT
     official = jc.villager('official', 'official')
     dad = jc.villager('dad', 'man', 'crowd_brown'); mom = jc.villager('mom', 'woman')
-    po, pd, pm = o + V((0.15, -1.6, 0)), o + V((-0.3, -0.75, 0.15)), o + V((0.45, -0.72, 0.15))
+    po, pd, pm = o + V((0.15, -1.15, 0)), o + V((-0.3, -0.33, 0.15)), o + V((0.45, -0.3, 0.15))
     yo = math.radians(180); yd = math.radians(-10); ym = math.radians(15)     # official faces the door (+y); family face out
     T_GIVE = 718
     hand_pt = (po + pd) / 2 + V((0, 0, 1.05))
@@ -438,7 +442,8 @@ def build_H1():
     cam(c, f0, f1, [
         (f0, o + V((-2.6, -4.0, 1.9)), o + V((0, -1.0, 1.3)), 24),               # fast glide in
         (f0 + 16, o + V((-1.6, -2.3, 1.45)), hand_pt, 30),
-        (T_GIVE + 4, o + V((1.3, -2.0, 1.25)), hand_pt, 34),                    # whips round the hand-over
+        (T_GIVE - 6, o + V((-0.4, -2.9, 1.35)), hand_pt, 32),
+        (T_GIVE + 4, o + V((1.4, -2.6, 1.3)), hand_pt, 34),                     # whips round the hand-over
         (f1, o + V((2.2, -3.2, 1.7)), o + V((0, -1.0, 1.35)), 28)])
     return s
 
@@ -474,7 +479,7 @@ def build_I():
     Fx = exterior(f0, f1)
     o = FRONT
     kinds = [('woman', None), ('man', 'crowd_grey'), ('dave', 'crowd_brown'), ('man', 'crowd_brown'), ('woman', None)]
-    line = [o + V((1.1, -1.3, 0)), o + V((0.05, -2.1, 0)), o + V((0.1, -2.9, 0)), o + V((-0.05, -3.7, 0)), o + V((0.1, -4.5, 0))]
+    line = [o + V((1.1, -1.5, 0)), o + V((0.05, -2.1, 0)), o + V((0.1, -2.9, 0)), o + V((-0.05, -3.7, 0)), o + V((0.1, -4.5, 0))]
     peek = o + V((0.0, -0.45, 0.15))
     T_COIN = 834
     ppl = []
@@ -528,8 +533,8 @@ def build_J():
     ev('wind', f0)
     c = shot_camera(30)
     cam(c, f0, f1, [
-        (f0, cr + V((2.6, -6.5, 5.0)), cr + V((0, 0, -0.2)), 26),        # cranes down to the cross
-        (f0 + 26, cr + V((1.4, -3.6, 2.0)), cr, 30),
+        (f0, cr + V((1.6, -4.6, 2.6)), cr + V((0, 0, -0.1)), 34),       # cranes down to the cross
+        (f0 + 26, cr + V((1.1, -3.0, 1.2)), cr, 34),
         (f1, cr + V((0.6, -1.9, 0.25)), cr + V((0, 0, 0.02)), 34)])
     return s
 
@@ -538,7 +543,7 @@ def build_K():
     f0, f1 = SHOTS['K']
     s = base_scene(f0, f1)
     B = beach(f0, f1)
-    sh = js.ship('ghost', V((14, 95, js.SEA + 0.4)), rot=math.radians(80))
+    sh = js.ship('ghost', V((10, 55, js.SEA + 0.4)), rot=math.radians(80)); sh.scale = (1.3, 1.3, 1.3)
     for o in [sh] + list(sh.children_recursive):
         if o.type != 'MESH': continue
         for m in o.data.materials:
@@ -546,16 +551,16 @@ def build_K():
             b.inputs['Alpha'].default_value = 1.0; b.inputs['Alpha'].keyframe_insert('default_value', frame=960)
             b.inputs['Alpha'].default_value = 0.0; b.inputs['Alpha'].keyframe_insert('default_value', frame=1045)
     for f in (f0, 1075):
-        sh.location = V((14 + (f - f0) * 0.02, 95 + (f - f0) * 0.04, js.SEA + 0.4)); sh.keyframe_insert('location', frame=f)
+        sh.location = V((10 + (f - f0) * 0.03, 55 + (f - f0) * 0.05, js.SEA + 0.4)); sh.keyframe_insert('location', frame=f)
     ev('horn', 965)
     seat = B['seat']
     c = shot_camera(24)
     cam(c, f0, f1, [
         (f0, seat + V((-4.0, -3.0, 0.7)), seat + V((0, 0, 0.1)), 24),            # glides along the rocks: empty
         (f0 + 30, seat + V((-1.6, -1.2, 0.5)), seat + V((0.4, 2, 0.4)), 26),
-        (f0 + 60, seat + V((1.2, -0.6, 0.9)), V((14, 95, 3)), 30),               # out to sea: the ship
-        (f0 + 100, seat + V((2.8, -0.2, 1.3)), V((14, 95, 3)), 32),
-        (f1, seat + V((4.4, 0.6, 1.6)), V((15, 97, 2)), 32)])                    # keeps moving after the voice ends
+        (f0 + 60, seat + V((1.2, -0.6, 2.6)), V((12, 57, 5)), 55),               # out to sea: the ship in the fog
+        (f0 + 100, seat + V((2.8, -0.2, 3.0)), V((13, 59, 5)), 60),
+        (f1, seat + V((4.4, 0.6, 3.3)), V((14, 61, 4.5)), 60)])                  # keeps moving after the voice ends
     return s
 
 BUILDERS = {'A': build_A, 'B1': build_B1, 'B2': build_B2, 'C': build_C, 'D': build_D, 'E': build_E, 'F': build_F,
