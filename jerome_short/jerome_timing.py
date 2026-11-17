@@ -24,15 +24,7 @@ NOCUT_WHIP = [370]                    # C -> D is one continuous glide along the
 RAMPS = {'A': (60, 77, 0.25), 'B2': (209, 228, 0.3), 'E': (514, 533, 0.3)}     # slow-motion windows (frames, speed)
 T_REVEAL = 67; T_SPOT = 206; T_SLIDE0, T_SLIDE1 = 304, 322; T_JEROME = 520
 LANG_T = [(619, 'ENGLISH'), (635, 'FRENCH'), (648, 'LATIN'), (662, 'ITALIAN'), (681, 'SPANISH')]
-POPUPS = [  # (text, first, last, style)
-    ('NO LEGS', 70, 94, 'red'),
-    ('1863', 102, 150, 'big'),
-    ('NOVA SCOTIA', 159, 183, 'loc'),
-    ('SKILLED SURGEON', 338, 369, 'loc'),
-    ('$2 A WEEK', 722, 745, 'gold'),
-    ('1912', 912, 937, 'big'),
-    ('WHO WAS HE?', 973, 1075, 'red'),
-]
+POPUPS = []          # review: no text except the subtitles
 FLASHES = []
 SCRIPT = ("They found a man sitting on the beach... with both of his legs cut off. "
           "In 1863, in a tiny village in Nova Scotia, a little boy spotted a legless stranger on the rocks by the water. "
@@ -45,4 +37,4 @@ SCRIPT = ("They found a man sitting on the beach... with both of his legs cut of
           "And one family even charged people to come see him. "
           "Jerome died in 1912... and no one ever found out who he was, or who left him on that beach.")
 MUSIC = 'mystery'
-OVERLAYS = [('saw', 338, 369), ('bubble_jerome', T_JEROME, 541), ('bubble_dots', 556, 593), ('langs', 600, 699), ('counter', 768, 811)]
+OVERLAYS = []        # review: no text except the subtitles
