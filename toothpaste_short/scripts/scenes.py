@@ -478,7 +478,7 @@ def build(S, F_, OFF, BATH, LET, worker, ceo, engs, customer, bear, cam, LAST, s
         if not (5.0 < y < 7.0):
             return 0.0
         return max(0.0, min(3.2, 3.2 * (-11.2 - x) / 4.8 + 0.0)) if x > -16 else 3.2
-    jp = Path([Vector((-15.58, 6.0, 0)), Vector((-10.4, 6.0, 0))], ground)
+    jp = Path([Vector((-15.635, 6.0, 0)), Vector((-10.455, 6.0, 0))], ground)
 
     def ceo_J(t, f):
         P, loc, yaw = walk(ceo, jp, t, 30.9, 32.8, step=0.6, lift=0.10, arm_swing=0.24, ease_kind='linear', root_ground=rground)
@@ -582,10 +582,12 @@ def build(S, F_, OFF, BATH, LET, worker, ceo, engs, customer, bear, cam, LAST, s
 
     def worker_K2(t, f):
         P = idle(worker, t, seed=0.2, amount=0.5)
-        u = ease((t - 38.0) / 0.25)
+        u = ease((t - 38.0) / 0.3)
         for l, sg in (('L', 1), ('R', -1)):
-            ear = Vector((sg * 0.10, 0.04, 1.64))
-            P['hand_' + l] = P['hand_' + l].lerp(ear, u)
+            ear = Vector((sg * 0.125, 0.0, 1.62))
+            way = Vector((sg * 0.30, -0.22, 1.30))
+            h0 = P['hand_' + l]
+            P['hand_' + l] = h0.lerp(way, min(1, u * 2)) if u < 0.5 else way.lerp(ear, (u - 0.5) * 2)
             P['palm_' + l] = Vector((-sg, 0, 0)); P['hdir_' + l] = Vector((0, 0.3, 1))
             P['pole_' + l] = (sg * 0.9, 0.2, -0.2)
             P['curl_' + l] = (0.1, 0.15, 0.15, 0.15, 0.15)
@@ -631,8 +633,10 @@ def build(S, F_, OFF, BATH, LET, worker, ceo, engs, customer, bear, cam, LAST, s
         P = idle(worker, t, seed=0.15)
         u = ease((t - 43.75) / 0.3)
         tap = 0.018 * max(0.0, math.sin((t - 44.1) * 2 * math.pi * 3.0)) if 44.1 < t < 45.2 else 0.0
-        temple = Vector((-0.115, -0.05, 1.67 + tap))
-        P['hand_R'] = P['hand_R'].lerp(temple, u)
+        temple = Vector((-0.125, -0.06, 1.67 + tap))
+        way = Vector((-0.30, -0.28, 1.35))
+        h0 = P['hand_R']
+        P['hand_R'] = h0.lerp(way, min(1, u * 2)) if u < 0.5 else way.lerp(temple, (u - 0.5) * 2)
         P['palm_R'] = P['palm_R'].lerp(Vector((0.6, 0.3, 0)), u)
         P['hdir_R'] = Vector((0.3, 0.1, 1)); P['pole_R'] = (-0.9, 0.0, -0.3)
         P['curl_R'] = (0.7, 0.0, 0.95, 0.95, 0.95)
