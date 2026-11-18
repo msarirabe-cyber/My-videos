@@ -9,7 +9,7 @@ def render_setup(w=720, h=1280, samples=8):
     s.render.fps = 30
     e = s.eevee
     e.taa_render_samples = samples
-    e.shadow_resolution_scale = 0.5
+    e.shadow_resolution_scale = 1.0
     e.shadow_ray_count = 1
     e.shadow_step_count = 2
     s.view_settings.view_transform = 'AgX'

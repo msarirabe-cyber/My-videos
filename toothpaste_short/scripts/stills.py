@@ -29,18 +29,15 @@ def place(c, loc, yaw):
 
 
 FRAME = 100
+from poses import ARMS_CROSSED
 sets.animate_robots(130, -1)
 s.frame_set(FRAME)
 # ---------------- worker: arms crossed next to the fan, belt behind him
 place(worker, (sets.FAN_X - 0.7, 1.25, 0), 0)
 H = worker.head
-worker.apply({'hand_L': Vector((-0.07, -0.25, 1.17)), 'hand_R': Vector((0.07, -0.29, 1.21)),
-              'hdir_L': Vector((-1, 0.1, 0.05)), 'hdir_R': Vector((1, 0.2, 0.05)),
-              'palm_L': Vector((0, 1, -0.2)), 'palm_R': Vector((0, 1, 0.1)),
-              'pole_L': (0.5, 0.1, -1), 'pole_R': (-0.5, 0.1, -1),
-              'curl_L': (0.4, 0.6, 0.6, 0.6, 0.6), 'curl_R': (0.4, 0.6, 0.6, 0.6, 0.6),
-              'head': (0.05, 0.0, 0.12), 'torso': (-0.03, 0, 0.0),
-              'foot_L': (0.12, 0.02, worker.ankle_h), 'foot_R': (-0.13, -0.04, worker.ankle_h), 'fyaw_L': 0.15, 'fyaw_R': -0.2})
+worker.apply(dict(ARMS_CROSSED, **{'head': (0.05, 0.0, 0.12), 'torso': (-0.03, 0, 0.0),
+              'foot_L': (0.12, 0.02, worker.ankle_h), 'foot_R': (-0.13, -0.04, worker.ankle_h), 'fyaw_L': 0.15, 'fyaw_R': -0.2}))
+
 # ---------------- CEO in his glass office, thumbs up
 place(ceo, sets.OFFICE + Vector((0.6, 0.6, 0)), 20)
 sh = ceo.head['RightArm']

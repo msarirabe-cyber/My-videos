@@ -63,7 +63,6 @@ def worker():
         setattr(c, key, Vector((cen.x, max(p.y for p in q) + 0.012, cen.z)))
     gl.hide_render = True; gl.hide_viewport = True
     add_cap(c)
-    add_overall_bib(c)
     make_wink(c)
     return c
 
