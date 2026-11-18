@@ -806,9 +806,9 @@ def build_office():
     hd.rotation_euler = (math.pi / 2, 0, 0); hd.location = (0.05, 0, 0.05); hd.parent = mug
     mug.location = o + desk + Vector((0.55, -0.15, 0.78))
     # chair
-    cube('chair_seat', (0.55, 0.55, 0.08), o + desk + Vector((0, -0.62, 0.48)), m['black'], C, bevel=0.03)
-    cube('chair_back', (0.55, 0.08, 0.7), o + desk + Vector((0, -0.94, 0.9)), m['black'], C, bevel=0.03)
-    cyl('chair_post', 0.03, 0.44, o + desk + Vector((0, -0.62, 0.22)), m['chrome'], C)
+    cube('chair_seat', (0.55, 0.55, 0.08), o + desk + Vector((0, -0.80, 0.48)), m['black'], C, bevel=0.03)
+    cube('chair_back', (0.55, 0.08, 0.7), o + desk + Vector((0, -1.10, 0.9)), m['black'], C, bevel=0.03)
+    cyl('chair_post', 0.03, 0.44, o + desk + Vector((0, -0.80, 0.22)), m['chrome'], C)
     # plants, shelves, award
     for i, p in enumerate(((-5.8, 5, 0), (5.8, 5, 0), (-5.8, -4, 0))):
         cyl(f'pot{i}', 0.25, 0.5, o + Vector(p) + Vector((0, 0, 0.25)), m['white'], C)

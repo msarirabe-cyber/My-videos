@@ -220,19 +220,27 @@ def walk(c, path, t, t0, t1, step=0.36, lift=0.09, arm_swing=0.16, bounce=0.022,
             side = Vector((dir_.y, -dir_.x, 0)) * (-sg)   # character's left = +X when facing -Y
             q = p + Vector((-dir_.y, dir_.x, 0)) * (sg * hw)
             return q
+        swing_g = None
         if w < 0.55 or not moving:
             fp = plant(k); lz = 0.0; pitch = 0.0
         else:
             v = (w - 0.55) / 0.45
             vv = ease(v)
-            fp = plant(k).lerp(plant(k + 1), vv)
+            p0_, p1_ = plant(k), plant(k + 1)
+            fp = p0_.lerp(p1_, vv)
             lz = lift * math.sin(math.pi * v)
             pitch = -0.45 * math.sin(math.pi * min(1, v * 1.6)) * (1 - v) + 0.15 * math.sin(math.pi * v)
+            g0_, g1_ = path.ground(p0_.x, p0_.y), path.ground(p1_.x, p1_.y)
+            if g0_ != g1_:
+                # clear every step in between: stay at the higher level, drop/climb only near the end
+                hi = max(g0_, g1_, path.ground(fp.x, fp.y))
+                drop = ease(max(0.0, (v - 0.6) / 0.4))
+                swing_g = hi + (g1_ - hi) * drop if g1_ < hi else hi
         if not moving:
             # settle: both feet under the body
             p_end, dir_ = path.at(s)
             fp = p_end + Vector((-dir_.y, dir_.x, 0)) * (sg * hw)
-        gz = path.ground(fp.x, fp.y)
+        gz = path.ground(fp.x, fp.y) if swing_g is None else swing_g
         rel = rq @ (fp - root)
         rg = (root_ground or path.ground)(root.x, root.y)
         P['foot_' + l] = Vector((rel.x, rel.y, c.ankle_h + gz - rg + lz))

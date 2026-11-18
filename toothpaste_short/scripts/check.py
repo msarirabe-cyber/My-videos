@@ -10,9 +10,10 @@ a = sys.argv[sys.argv.index('--') + 1:]
 bpy.ops.wm.open_mainfile(filepath=a[0])
 REP = a[1]
 f0, f1, step = (int(a[2]), int(a[3]), int(a[4])) if len(a) > 4 else (0, 1455, 1)
+ONLY = [r for r in a[5].split(',')] if len(a) > 5 else None
 S = bpy.context.scene
 
-CHARS = [o for o in S.objects if o.name.startswith('CH_')]
+CHARS = [o for o in S.objects if o.name.startswith('CH_') and (not ONLY or o.name in ONLY)]
 SEMS = {'Left': 1, 'Right': -1}
 
 

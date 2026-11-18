@@ -422,7 +422,7 @@ def build(S, F_, OFF, BATH, LET, worker, ceo, engs, customer, bear, cam, LAST, s
     key_vis([OFF['screen0']], [(F(30.0), NF)])
     H_pos = O + Vector((0, 0.86, 0)); H_yaw = math.pi
     mug = OFF['mug']
-    seat_hips = Vector((0, 0.10, -0.395))
+    seat_hips = Vector((0, 0.10, -0.245))
 
     def lid_edge(f):
         S.frame_set(f)
@@ -437,7 +437,7 @@ def build(S, F_, OFF, BATH, LET, worker, ceo, engs, customer, bear, cam, LAST, s
         P = idle(ceo, t, seed=0.9, amount=0.5)
         P['hips'] = seat_hips + Vector((0, 0, 0.004 * math.sin(t * 1.7)))
         P['torso'] = (0.15, 0, 0)
-        P['foot_L'] = Vector((0.14, -0.40, ceo.ankle_h)); P['foot_R'] = Vector((-0.14, -0.40, ceo.ankle_h))
+        P['foot_L'] = Vector((0.14, -0.33, ceo.ankle_h)); P['foot_R'] = Vector((-0.14, -0.33, ceo.ankle_h))
         P['fyaw_L'] = P['fyaw_R'] = 0.0
         # right hand: holds the mug - sip at 25.8-26.4, rest, sip again at 30.2 (then spit)
         mouth = Vector((-0.05, -0.17, 1.26))
@@ -482,11 +482,13 @@ def build(S, F_, OFF, BATH, LET, worker, ceo, engs, customer, bear, cam, LAST, s
         if not (5.0 < y < 7.0):
             return 0.0
         return max(0.0, min(3.2, 3.2 * (-11.2 - x) / 4.8 + 0.0)) if x > -16 else 3.2
-    jp = Path([Vector((-15.635, 6.0, 0)), Vector((-10.455, 6.0, 0))], ground)
+    jp = Path([Vector((-13.385, 6.0, 0)), Vector((-10.385, 6.0, 0))], ground)
 
     def ceo_J(t, f):
-        P, loc, yaw = walk(ceo, jp, t, 30.9, 32.8, step=0.6, lift=0.10, arm_swing=0.24, ease_kind='linear', root_ground=rground)
+        P, loc, yaw = walk(ceo, jp, t, 30.9, 32.8, step=0.3, lift=0.07, arm_swing=0.24, ease_kind='linear', root_ground=rground)
         P['torso'] = addv(P['torso'], (0.10, 0, 0))
+        if -16.2 < loc.x < -11.0:      # on the stairs: sink the hips so the lower foot reaches its step
+            P['hips'] = P['hips'] + Vector((0, 0, -0.06))
         return P, loc, yaw
     ce.seg(927, 992, ceo_J)
     jp2 = Path([Vector((sets.FAN_X - 3.4, 2.6, 0)), Vector((sets.FAN_X - 1.55, 1.75, 0))])
@@ -564,9 +566,9 @@ def build(S, F_, OFF, BATH, LET, worker, ceo, engs, customer, bear, cam, LAST, s
     def jcam(f):
         S.frame_set(f)
         return ceo.root.location.copy()
-    shots.append(Shot(928, 992, [(0.0, (-15.0, 4.2, 4.6), Vector((-15.4, 6.0, 4.1)), 22),
-                                 (0.5, (-12.9, 4.0, 3.2), Vector((-13.1, 6.0, 2.7)), 22),
-                                 (1.0, (-10.2, 4.0, 1.7), Vector((-10.5, 6.0, 1.2)), 22)], 'linear'))
+    shots.append(Shot(928, 992, [(0.0, (-13.0, 4.1, 3.6), Vector((-13.3, 6.0, 2.9)), 22),
+                                 (0.5, (-11.7, 4.0, 2.7), Vector((-11.9, 6.0, 2.0)), 22),
+                                 (1.0, (-10.1, 4.0, 1.75), Vector((-10.4, 6.0, 1.2)), 22)], 'linear'))
     whips.append((988, 992, -55, 0))
     fh = FANP + Vector((0, 0, 1.12))
     cface = Vector((sets.FAN_X - 1.55, 1.75, 1.62))
@@ -598,11 +600,11 @@ def build(S, F_, OFF, BATH, LET, worker, ceo, engs, customer, bear, cam, LAST, s
         P = idle(worker, t, seed=0.2, amount=0.5)
         u = ease((t - 38.0) / 0.3)
         for l, sg in (('L', 1), ('R', -1)):
-            ear = Vector((sg * 0.135, -0.01, 1.52))
+            ear = Vector((sg * 0.165, -0.10, 1.50))
             way = Vector((sg * 0.30, -0.22, 1.30))
             h0 = P['hand_' + l]
             P['hand_' + l] = h0.lerp(way, min(1, u * 2)) if u < 0.5 else way.lerp(ear, (u - 0.5) * 2)
-            P['palm_' + l] = Vector((-sg, 0, 0)); P['hdir_' + l] = Vector((0, -0.1, 1))
+            P['palm_' + l] = Vector((-sg, 0, 0)); P['hdir_' + l] = Vector((-sg * 0.25, 0.45, 1))
             P['pole_' + l] = (sg * 1.0, 0.0, -0.4)
             P['curl_' + l] = (0.1, 0.15, 0.15, 0.15, 0.15)
         P['head'] = (0.12, 0.0, 0.18 * math.sin(t * 9) * u)
