@@ -174,6 +174,7 @@ def add_mouth_keys(a, body, jaw_deg=9.0, half_w=0.021):
     o.matrix_world = a.root.matrix_world.copy()
     kit.attach(a, o, 'head')
     a.meshes.append(o)
+    for kb in (kj, kp, oj, op): kb.value = 0.0                     # new keys start fully on in this Blender: rest closed
 
 def sit_pose(a, seat, yaw, look=None, hands=None, lean=0.0, thigh_drop=0.12, spread=0.06):
     """Jerome (no legs) sitting upright on the base of his torso at seat (world point, z = surface height),
