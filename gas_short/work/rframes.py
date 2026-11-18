@@ -12,10 +12,20 @@ sc.render.use_motion_blur = os.environ.get("NOBLUR") != "1"; sc.render.motion_bl
 os.makedirs(out, exist_ok=True)
 if "-" in frames and "," not in frames: a, b = map(int, frames.split("-")); fl = list(range(a, b + 1))
 else: fl = [int(x) for x in frames.split(",")]
+if os.environ.get("CAMERA"): sc.camera = bpy.data.objects[os.environ["CAMERA"]]
+SEL = os.environ.get("SELECTIVE_BLUR") == "1"
+def cam_speed(f):
+    sc.frame_set(f); m0 = sc.camera.matrix_world.copy(); sc.frame_set(f + 1); m1 = sc.camera.matrix_world.copy()
+    d = (m1.translation - m0.translation).length
+    a = m0.to_quaternion().rotation_difference(m1.to_quaternion()).angle
+    return d, a
 t0 = time.time()
 for f in fl:
+    if SEL:
+        d, a = cam_speed(f); sc.render.use_motion_blur = d > 0.12 or a > 0.035
+        sc.frame_set(f)
     p = os.path.join(out, f"{f:04d}.png")
     if os.path.exists(p) and len(argv) > 5 and argv[5] == "skip": continue
     sc.frame_set(f); sc.render.filepath = p; t = time.time(); bpy.ops.render.render(write_still=True)
-    print("FRAME", f, round(time.time() - t, 1), flush=True)
+    print("FRAME", f, round(time.time() - t, 1), "blur" if sc.render.use_motion_blur else "", flush=True)
 print("TOTAL", round(time.time() - t0, 1))
