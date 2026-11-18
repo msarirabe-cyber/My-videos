@@ -100,23 +100,42 @@ def add_overall_bib(c):
 
 
 def remove_nose_cards(c):
-    """The face texture has a small transparent patch (hair strands) used by little cards in the
-    nostrils.  With opaque skin they show as white blobs, so delete the polygons mapped to that patch."""
+    """Small hair-card / teeth islands near the nose show as white blobs (the teeth poke through
+    the upper lip and the strand cards are opaque).  Delete just those small islands."""
     import bmesh
+    mouth = Vector((0.0, -0.10, 1.59))
     for o in c.meshes:
         if not any(m and m.name.startswith('Bodymat_1') for m in o.data.materials):
             continue
-        bm = bmesh.new(); bm.from_mesh(o.data)
+        mw = o.matrix_world
+        bm = bmesh.new(); bm.from_mesh(o.data); bm.faces.ensure_lookup_table()
         uv = bm.loops.layers.uv.active
-        kill = []
+        seen, kill = set(), []
         for f in bm.faces:
-            us = [l[uv].uv for l in f.loops]
+            if f.index in seen:
+                continue
+            comp, st = [], [f]; seen.add(f.index)
+            while st:
+                g = st.pop(); comp.append(g)
+                for e in g.edges:
+                    for h in e.link_faces:
+                        if h.index not in seen:
+                            seen.add(h.index); st.append(h)
+            if len(comp) > 400:
+                continue
+            cen = sum((mw @ q.calc_center_median() for q in comp), Vector()) / len(comp)
+            us = [l[uv].uv for q in comp for l in q.loops]
             mu = sum(u.x for u in us) / len(us); mv = sum(u.y for u in us) / len(us)
-            if 0.49 < mu < 0.62 and 0.28 < mv < 0.42:
-                kill.append(f)
-        print('nose cards removed:', len(kill))
+            near_mouth = (cen - mouth).length < 0.06
+            if near_mouth and (mv < 0.1 or 0.28 < mv < 0.42):
+                kill += comp
+        print('nose/teeth islands removed:', len(kill))
         bmesh.ops.delete(bm, geom=kill, context='FACES')
         bm.to_mesh(o.data); bm.free()
+    # the dark orange eye-lining shell makes the eyes look heavy and squinty -> hide it
+    for o in c.meshes:
+        if any(m and m.name.startswith('Bodymat_0') for m in o.data.materials):
+            o.hide_render = True; o.hide_viewport = True
 
 
 def make_wink(c):
@@ -154,6 +173,7 @@ def make_wink(c):
             w = (1 - lat / (1.25 * r)) * (1 - abs(h + 0.3 * r) / (0.3 * r))
             w = max(0.0, min(1.0, w))
             sk.data[i].co = v.co + up * 0.18 * r * w
+    sk.value = 0.0
     c.wink = sk
 
 
