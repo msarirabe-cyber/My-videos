@@ -1,0 +1,4 @@
+{"shots": [["A", 1], ["B", 123]],
+ "cuts": {"123": "whip"},
+ "flashes": [0.55, 1.25],
+ "popups": [[2.25, 3.95, "SUED HIMSELF?!", "wobble"], [4.2, 5.5, "1993", "pop"], [7.35, 8.4, "NOT SUBSCRIBED", "label", 0.12]]}

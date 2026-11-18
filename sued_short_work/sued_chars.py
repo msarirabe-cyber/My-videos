@@ -247,7 +247,7 @@ def load_robert(outfit='flannel', name=None):
                 dm = o.modifiers.new('Wrinkles', 'DISPLACE'); dm.strength = 0.006; dm.mid_level = 0.5
                 tx = bpy.data.textures.new('wrinkle', 'CLOUDS'); tx.noise_scale = 0.05; dm.texture = tx; dm.texture_coords = 'GLOBAL'
                 o.modifiers.move(len(o.modifiers) - 1, 0)
-            elif 'Shorts' in nm: recolor2(m, pants, keep_lum=0.97, gain=1.0); lit_inside(m)
+            elif 'Shorts' in nm: recolor2(m, pants, keep_lum=0.97, gain=0.68); lit_inside(m)
             elif 'Boots' in nm and outfit == 'prison': recolor_mat(m, (0.9, 0.88, 0.85), keep_lum=0.4)       # white canvas slip-ons
             elif 'Skin_Arm' in m.name:
                 region_mask(o, 'sleeve', lambda Pp: np.clip((wr.x - 0.03 - np.abs(Pp[:, 0])) / 0.02, 0, 1))

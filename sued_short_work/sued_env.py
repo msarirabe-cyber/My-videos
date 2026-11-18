@@ -269,9 +269,9 @@ def light_bulb(name='Bulb'):
 def mugshot_set():
     TX.height_chart(tex_path('height_chart.jpg')); TX.placard(tex_path('placard.jpg'))
     wall = plane('MugWall', (0, 0.55, 1.5), 3.2, 3.0, img_mat('HeightChart', tex_path('height_chart.jpg'), 0.85))
-    box('MugWallBack', (0, 0.6, 1.5), (3.4, 0.08, 3.0), mat('Block', (0.6, 0.6, 0.6), 0.9))
-    fl = box('MugFloor', (0, -1.0, -0.02), (8, 8, 0.04), noise_mat('Lino', (0.3, 0.3, 0.32), (0.36, 0.36, 0.38), scale=3, rough=0.6, bump=0.02))
-    for x in (-1.75, 1.75): box('MugSide', (x, -0.6, 1.5), (0.1, 2.4, 3.0), mat('BlockSide', (0.5, 0.52, 0.5), 0.9))
+    box('MugWallBack', (0, 0.6, 1.6), (9.0, 0.08, 3.2), noise_mat('Block', (0.52, 0.54, 0.52), (0.58, 0.6, 0.58), scale=2, rough=0.9, bump=0.03))
+    fl = box('MugFloor', (0, -3.0, -0.02), (10, 12, 0.04), noise_mat('Lino', (0.3, 0.3, 0.32), (0.36, 0.36, 0.38), scale=3, rough=0.6, bump=0.02))
+    box('MugCeil', (0, -3.0, 3.2), (10, 12, 0.05), mat('MugCeilM', (0.7, 0.7, 0.7), 0.8))
     plac = box('Placard', (0, 0, 0), (0.42, 0.012, 0.22), mat('PlacardEdge', (0.05, 0.05, 0.05), 0.5), bevel=0.003)
     face = plane('PlacardFace', (0, -0.0065, 0), 0.41, 0.213, img_mat('PlacardTex', tex_path('placard.jpg'), 0.6), normal='-Y'); parent_keep(face, plac)
     return dict(wall=wall, floor=fl, placard=plac)
@@ -565,10 +565,11 @@ def cell_set():
     bars = []
     for x in np.arange(-1.05, 1.06, 0.13):
         if -1.0 <= x <= -0.2: continue
-        bars.append(cyl('Bar', (x, -1.5, 0), (x, -1.5, H), 0.016, steel, seg=10))
-    box('BarTop', (0, -1.5, H - 0.05), (2.2, 0.06, 0.1), steel); box('BarBottom', (0, -1.5, 0.02), (2.2, 0.06, 0.04), steel)
+        bars.append(cyl('Bar', (x, -1.5, 0.07), (x, -1.5, H), 0.016, steel, seg=10))
+    box('BarTop', (0, -1.5, H - 0.05), (2.2, 0.06, 0.1), steel); box('BarBottom', (0.4, -1.5, 0.095), (1.4, 0.06, 0.05), steel)
+    for x in (-1.08, 1.08): box('BarPost', (x, -1.5, H / 2), (0.06, 0.06, H), steel)
     box('BarMid', (0.4, -1.5, 1.1), (1.4, 0.04, 0.05), steel)
-    door = bpy.data.objects.new('CellDoor', None); link(door); door.location = (-0.6, -1.5, 0); bpy.context.view_layer.update()
+    door = bpy.data.objects.new('CellDoor', None); link(door); door.location = (-0.6, -1.56, 0); bpy.context.view_layer.update()
     dp = []
     for x in np.arange(-0.36, 0.37, 0.13): dp.append(cyl('DoorBar', (x, -0.045, 0.06), (x, -0.045, H - 0.12), 0.016, steel, seg=10))
     dp += [box('DoorRail', (0, -0.045, H - 0.14), (0.8, 0.05, 0.06), steel), box('DoorRail', (0, -0.045, 0.06), (0.8, 0.05, 0.06), steel),
@@ -585,7 +586,7 @@ def cell_set():
     box('Pillow', (cx, cy + 0.75, 0.56), (0.5, 0.3, 0.08), mat('Pillow', (0.86, 0.86, 0.84), 0.9), bevel=0.035, seg=3)
     box('Desk', (-0.85, 0.6, 0.74), (0.45, 0.7, 0.04), mat('DeskSteel', (0.42, 0.44, 0.42), 0.4, 0.7))
     box('DeskBracket', (-1.08, 0.6, 0.6), (0.04, 0.6, 0.24), mat('DeskSteel2', (0.42, 0.44, 0.42), 0.4, 0.7))
-    cyl('Stool', (-0.72, 0.15, 0), (-0.72, 0.15, 0.44), 0.04, frame); cyl('StoolTop', (-0.72, 0.15, 0.44), (-0.72, 0.15, 0.47), 0.17, frame, seg=24)
+    cyl('Stool', (-0.28, 0.62, 0), (-0.28, 0.62, 0.44), 0.04, frame); cyl('StoolTop', (-0.28, 0.62, 0.44), (-0.28, 0.62, 0.47), 0.17, frame, seg=24)
     t = lathe('Toilet', [(0.0, 0.0), (0.16, 0.0), (0.2, 0.38), (0.22, 0.42), (0.18, 0.42), (0.16, 0.3)], mat('ToiletSteel', (0.7, 0.72, 0.74), 0.2, 1.0))
     t.location = (0.0, 1.25, 0)
     box('CellWindow', (0, 1.5, 2.15), (0.6, 0.02, 0.35), emit_mat('CellWinGlow', (0.75, 0.85, 1.0), 2.0))
@@ -599,4 +600,50 @@ def cell_set():
     area('CellKey', (0.0, 0.0, H - 0.1), (0, 0, 0), 70, 0.6, (1.0, 0.95, 0.85))
     area('CorrLight', (0, -2.6, H - 0.1), (0, -2.6, 0), 70, 1.5, (0.92, 0.95, 1.0))
     area('CellFill', (0.0, -3.4, 1.8), (0, 0.3, 1.0), 35, 2.5, (0.9, 0.93, 1.0))
-    return dict(door=door, cot=Vector((cx, cy, 0.525)), desk=Vector((-0.85, 0.6, 0.76)), stool=Vector((-0.72, 0.15, 0.47)), H=H)
+    return dict(door=door, cot=Vector((cx, cy, 0.525)), desk=Vector((-0.85, 0.6, 0.76)), stool=Vector((-0.28, 0.62, 0.47)), H=H)
+
+
+
+def rubber_stamp(name='Stamp'):
+    """wooden knob handle + block + red rubber face; origin at the rubber face centre, handle up (+Z)"""
+    w = wood_mat('StampWood', (0.45, 0.25, 0.1), (0.32, 0.16, 0.06), scale=5, rough=0.35)
+    blk = box(name + 'Block', (0, 0, 0.022), (0.075, 0.045, 0.03), w, bevel=0.004)
+    rub = box(name + 'Rubber', (0, 0, 0.004), (0.072, 0.042, 0.008), mat('StampRubber', (0.6, 0.05, 0.05), 0.7))
+    neck = cyl(name + 'Neck', (0, 0, 0.037), (0, 0, 0.075), 0.011, w)
+    knob = sphere(name + 'Knob', (0, 0, 0.088), 0.022, w, scale=(1, 1, 0.85))
+    root = bpy.data.objects.new(name, None); link(root)
+    for p in (blk, rub, neck, knob): parent_keep(p, root)
+    return root
+
+
+def crumpled_paper(name='Crumpled', r=0.045):
+    m = mat('CrumpledPaper', (0.9, 0.89, 0.84), 0.85)
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=r); o = bpy.context.object; o.name = name
+    d = o.modifiers.new('C', 'DISPLACE'); tx = bpy.data.textures.new('crumple', 'VORONOI'); tx.noise_scale = 0.02; d.texture = tx; d.strength = 0.018
+    o.data.materials.append(m)
+    return o
+
+
+def moth(name='Moth'):
+    """small grey moth: body + two wings hinged on the body (flap by rotating 'MothWingL/R' about local Y)"""
+    m = noise_mat('MothWing', (0.42, 0.38, 0.32), (0.55, 0.5, 0.42), scale=40, rough=0.9, bump=0.2)
+    body = sphere(name, (0, 0, 0), 0.006, mat('MothBody', (0.3, 0.26, 0.2), 0.9), scale=(1, 2.6, 1))
+    wings = []
+    for sx in (-1, 1):
+        bm = bmesh.new(); vs = [bm.verts.new(p) for p in ((0, 0.008, 0), (sx * 0.028, 0.012, 0), (sx * 0.03, -0.012, 0), (0, -0.01, 0))]
+        bm.faces.new(vs if sx > 0 else list(reversed(vs))); me = bpy.data.meshes.new(name + 'Wing'); bm.to_mesh(me); bm.free(); me.materials.append(m)
+        w = bpy.data.objects.new(name + ('WingL' if sx > 0 else 'WingR'), me); link(w); w.parent = body; wings.append(w)
+    return body, wings
+
+
+def pocket_lining(name='Pocket'):
+    """white pocket lining pulled inside out: a soft flat pouch hanging down (origin at its top edge)"""
+    bm = bmesh.new()
+    prof = [(-0.055, 0.0), (0.055, 0.0), (0.06, -0.09), (0.035, -0.15), (-0.035, -0.15), (-0.06, -0.09)]
+    vs = [bm.verts.new((x, 0, z)) for x, z in prof]; bm.faces.new(vs)
+    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
+    o = bpy.data.objects.new(name, me); link(o)
+    so = o.modifiers.new('S', 'SOLIDIFY'); so.thickness = 0.012; so.offset = 0
+    sub = o.modifiers.new('Sub', 'SUBSURF'); sub.levels = 2; sub.render_levels = 2
+    o.data.materials.append(mat('PocketWhite', (0.88, 0.87, 0.82), 0.9))
+    return o
