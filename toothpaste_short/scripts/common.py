@@ -44,7 +44,7 @@ def look_at(cam, loc, target, roll=0.0):
     d = Vector(target) - Vector(loc)
     q = d.to_track_quat('-Z', 'Y')
     cam.rotation_mode = 'XYZ'
-    e = q.to_euler()
+    e = q.to_euler('XYZ', cam.rotation_euler)
     if roll:
         e.rotate_axis('Z', roll)
     cam.rotation_euler = e

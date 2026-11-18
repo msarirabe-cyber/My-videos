@@ -287,7 +287,7 @@ def add_cap(c, color=(0.05, 0.16, 0.42)):
     # safety glasses pushed up on the cap
     bpy.ops.mesh.primitive_cube_add(size=1, location=(0, cy - r * 1.02, crown_z - 0.005))
     gl = bpy.context.active_object; gl.name = c.name + '_glasses'
-    gl.scale = (0.14, 0.01, 0.03); gl.rotation_euler = (math.radians(-55), 0, 0); gl.location.z -= 0.005; gl.location.y += 0.01
+    gl.scale = (0.13, 0.008, 0.028); gl.rotation_euler = (math.radians(-25), 0, 0); gl.location.z -= 0.035; gl.location.y -= 0.012
     bev = gl.modifiers.new('b', 'BEVEL'); bev.width = 0.005; bev.segments = 3
     gl.data.materials.append(mat('safety_glass', (0.15, 0.2, 0.22), 0.05, alpha=0.75))
     for o in (cap, brim, patch, gl):

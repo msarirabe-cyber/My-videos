@@ -433,6 +433,7 @@ def robot_ik(r, target):
 
 def animate_robots(nframes, empty_idx):
     """Each robot handles alternate boxes. Returns tube objects placed in boxes."""
+    empties = set(empty_idx) if isinstance(empty_idx, (list, tuple, set)) else {empty_idx}
     C = col('factory')
     tube_m = bpy.data.materials['tube']
     period = SPACING / BELT_V
@@ -494,7 +495,7 @@ def animate_robots(nframes, empty_idx):
                 else:
                     u = min(1, (t - tx - 0.4) / 0.6)
                     p = Vector((bx, 0, BELT_Z + 0.6)).lerp(pick + Vector((0, 0, 0.25)), u); grip = 0
-                if i == empty_idx:
+                if i in empties:
                     # the robot "misses": it carries nothing for this box
                     grip = 0
             yaw, th1, th2 = robot_ik(r, p)
@@ -509,7 +510,7 @@ def animate_robots(nframes, empty_idx):
                 fg.keyframe_insert('location', index=0, frame=f)
         # tubes: carried, then inside the box
         for tx, i in seq:
-            if i == empty_idx:
+            if i in empties:
                 continue
             tb = cyl(f'tube_{i:03d}', 0.03, 0.30, (0, 0, 0), tube_m, C, rot=(0, math.radians(90), 0), verts=12)
             tubes[i] = tb
@@ -714,7 +715,9 @@ def build_exterior(m):
     for nm, sz, loc in (('ext_n', (49.4, 0.3, 10.6), (0, 12.55, 5.3)), ('ext_s', (49.4, 0.3, 10.6), (0, -12.55, 5.3)),
                         ('ext_e', (0.3, 25.4, 10.6), (24.55, 0, 5.3)), ('ext_w', (0.3, 25.4, 10.6), (-24.55, 0, 5.3))):
         cube(nm, sz, loc, shell_m, C)
-    cube('ext_band', (49.5, 25.5, 0.8), (0, 0, 10.6), m['teal'], C)
+    for nm, sz, loc in (('band_n', (49.6, 0.4, 0.8), (0, 12.6, 10.6)), ('band_s', (49.6, 0.4, 0.8), (0, -12.6, 10.6)),
+                        ('band_e', (0.4, 25.6, 0.8), (24.6, 0, 10.6)), ('band_w', (0.4, 25.6, 0.8), (-24.6, 0, 10.6))):
+        cube(nm, sz, loc, m['teal'], C)
     # roof top skin with skylight hole
     rm = mat('roof_top', (0.4, 0.42, 0.45), 0.8)
     cube('rt_a', (20.6, 25.4, 0.1), (-14.1, 0, 10.45), rm, C)
