@@ -85,3 +85,45 @@ def hold_in_fist(obj, arm, side, axis_local=Vector((0, -1, 0)), grip_local=Vecto
     if frame is not None:
         obj.keyframe_insert('location', frame=frame); obj.keyframe_insert('rotation_quaternion', frame=frame)
     return hf
+
+
+def fist_on_handle(P, arm, pose, side, grip_pt, handle_dir, finger_hint, pole, N=lambda n: n, iters=4, extra_apply=None):
+    """solve the arm so the fist closes around a handle at grip_pt running along handle_dir (pinky -> index side),
+    fingers wrapping roughly along finger_hint. Iterates: reach the wrist, then roll the hand about its finger axis."""
+    hd = Vector(handle_dir).normalized()
+    f = Vector(finger_hint); f = (f - hd * f.dot(hd)).normalized()
+    names = (N(f'upper_arm.{side}'), N(f'forearm.{side}'), N(f'hand.{side}'))
+    hb = N(f'hand.{side}')
+    pose.setdefault('wup', {})
+    hf = None
+    for k in range(iters):
+        if hf is None:
+            wrist = Vector(grip_pt) - f * 0.09
+        else:
+            wrist = wrist + (Vector(grip_pt) - hf['c'])
+        reach(P, pose, side, wrist, pole, f, names=names, max_bend=70.0)
+        if hf is not None:
+            # roll: rotate the current bone Z about the hand axis by the angle from the measured pinky->index axis to hd
+            Mb = arm.matrix_world @ arm.pose.bones[hb].matrix
+            zc = Mb.col[2].xyz.normalized(); yb = Mb.col[1].xyz.normalized()
+            a_now = hf['a'] - yb * hf['a'].dot(yb); a_want = hd - yb * hd.dot(yb)
+            if a_now.length > 1e-6 and a_want.length > 1e-6:
+                a_now.normalize(); a_want.normalize()
+                ang = math.atan2(yb.dot(a_now.cross(a_want)), a_now.dot(a_want))
+                pose['wup'][hb] = Matrix.Rotation(ang, 3, yb) @ zc
+        P.apply(pose)
+        if extra_apply: extra_apply(pose)
+        hf = hand_frame(arm, side, N)
+    return hf
+
+
+def place_handle(obj, grip_pt, handle_dir, up_hint=Vector((0, 0, 1)), axis_local=Vector((0, 1, 0)), grip_local=Vector((0, -0.2, 0)), frame=None):
+    """object pose from its handle: local axis_local -> handle_dir, local grip point at grip_pt"""
+    hd = Vector(handle_dir).normalized(); al = Vector(axis_local).normalized()
+    q = al.rotation_difference(hd)
+    zl = q @ Vector((0, 0, 1)); zl = zl - hd * zl.dot(hd); uh = Vector(up_hint) - hd * Vector(up_hint).dot(hd)
+    if zl.length > 1e-6 and uh.length > 1e-6:
+        zl.normalize(); uh.normalize(); q = Quaternion(hd, math.atan2(hd.dot(zl.cross(uh)), zl.dot(uh))) @ q
+    obj.rotation_mode = 'QUATERNION'; obj.rotation_quaternion = q; obj.location = Vector(grip_pt) - q @ Vector(grip_local)
+    if frame is not None:
+        obj.keyframe_insert('location', frame=frame); obj.keyframe_insert('rotation_quaternion', frame=frame)

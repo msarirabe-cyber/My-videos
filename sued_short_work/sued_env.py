@@ -241,8 +241,9 @@ def gavel(name='Gavel'):
     head = cyl(name, (-0.065, 0, 0), (0.065, 0, 0), 0.03, w, seg=24)
     for sx in (-1, 1): parent_keep(cyl(name + 'Band', (sx * 0.045, 0, 0), (sx * 0.052, 0, 0), 0.0315, mat('GavelBand', (0.75, 0.6, 0.25), 0.3, 1.0), seg=24), head)
     handle = cyl(name + 'Handle', (0, -0.02, 0), (0, -0.25, 0), 0.011, w, seg=12, r2=0.013)
-    parent_keep(handle, head)
-    return head
+    root = bpy.data.objects.new(name + 'Root', None); link(root)
+    parent_keep(head, root); parent_keep(handle, root)
+    return root
 
 
 def sound_block(name='SoundBlock'):
@@ -326,7 +327,7 @@ def streetlight(loc, yaw, night, name='StreetLight', h=6.5):
     if night:
         bpy.context.view_layer.update()
         p = root.matrix_world @ Vector((-1.75, 0, h - 0.2))
-        spot(name + 'Spot', p, p + Vector((0, 0, -1)), 1500, 130, 0.7, (1.0, 0.7, 0.38), radius=0.2)
+        spot(name + 'Spot', p, p + Vector((0, 0, -1)), 2600, 130, 0.7, (1.0, 0.74, 0.45), radius=0.2)
     return root
 
 
@@ -339,7 +340,7 @@ def lamp_post(loc, night, name='LampPost', h=3.6):
     globe = cyl(name + 'Globe', (0, 0, h - 0.42), (0, 0, h - 0.08), 0.145, emit_mat('LampGlobe', (1.0, 0.85, 0.6), 18.0 if night else 0.2), seg=8, r2=0.185)
     cap = cyl(name + 'Cap', (0, 0, h - 0.05), (0, 0, h + 0.12), 0.22, blk, seg=8, r2=0.02)
     root = group(name + 'Root', [base, pole, cage, globe, cap]); root.location = loc
-    if night: point(name + 'Light', Vector(loc) + Vector((0, 0, h - 0.25)), 400, 0.12, (1.0, 0.78, 0.5))
+    if night: point(name + 'Light', Vector(loc) + Vector((0, 0, h - 0.25)), 900, 0.12, (1.0, 0.8, 0.55))
     return root
 
 
@@ -424,8 +425,8 @@ def street_set(night=False, length=70.0, seed=3):
     lp = Vector((4.55, 6.0, CURB))
     lamp_post(lp, night)
     if night:
-        world_hdr('qwantani_night_puresky_4k.hdr', 0.012, rot=0.3)
-        area('MoonS', (-20, -10, 20), (0, 0, 0), 900, 10, (0.55, 0.65, 1.0))
+        world_hdr('qwantani_night_puresky_4k.hdr', 0.05, rot=0.3)
+        area('MoonS', (-20, -10, 20), (0, 0, 0), 4500, 14, (0.6, 0.7, 1.0))
     else:
         world_hdr('evening_road_01_puresky_4k.hdr', 1.0, rot=2.2)
         sun(4.0, (-0.45, 0.5, -0.75), (1.0, 0.92, 0.82), angle=1.5)
@@ -521,9 +522,9 @@ def courtroom_set():
     em = plane('Emblem', (0, 4.88, 3.4), 1.5, 1.5, img_mat('EmblemTex', tex_path('emblem.png'), 0.45, alpha=True), normal='-Y')
     # judge's chair (high back leather)
     leather = mat('Leather', (0.05, 0.03, 0.02), 0.35)
-    box('JudgeSeat', (0, 3.65, PZ + 0.48), (0.6, 0.55, 0.1), leather, bevel=0.03)
-    box('JudgeBackrest', (0, 3.95, PZ + 1.0), (0.62, 0.12, 0.95), leather, bevel=0.04)
-    cyl('JudgeChairPost', (0, 3.65, PZ), (0, 3.65, PZ + 0.43), 0.035, mat('ChairSteel', (0.3, 0.3, 0.3), 0.3, 1.0))
+    box('JudgeSeat', (0, 3.48, PZ + 0.48), (0.6, 0.55, 0.1), leather, bevel=0.03)
+    box('JudgeBackrest', (0, 3.8, PZ + 1.0), (0.62, 0.12, 0.95), leather, bevel=0.04)
+    cyl('JudgeChairPost', (0, 3.48, PZ), (0, 3.48, PZ + 0.43), 0.035, mat('ChairSteel', (0.3, 0.3, 0.3), 0.3, 1.0))
     sb = sound_block(); sb.location = (0.62, 2.72, 1.29)
     gv = gavel(); gv.location = (0.62, 2.72, 1.29 + 0.03 + 0.03); gv.rotation_euler = (0, 0, math.radians(30))
     papers = box('BenchPapers', (-0.5, 2.85, 1.292), (0.3, 0.36, 0.006), mat('Paper', (0.92, 0.91, 0.86), 0.8))
@@ -543,7 +544,7 @@ def courtroom_set():
     world_color((0.6, 0.6, 0.6), 0.12)
     area('CourtKey', (0, -1.0, RH - 0.3), (0, 3.5, 1.4), 420, 4.0, (1.0, 0.94, 0.85))
     area('CourtFill', (0, 1.5, RH - 0.3), (0, 3.5, 0), 140, 6.0, (1.0, 0.95, 0.88))
-    return dict(PZ=PZ, judge_seat=Vector((0, 3.65, PZ + 0.53)), bench_top=1.29, gavel=gv, block=sb, can=can, papers=papers)
+    return dict(PZ=PZ, judge_seat=Vector((0, 3.48, PZ + 0.53)), bench_top=1.29, gavel=gv, block=sb, can=can, papers=papers)
 
 
 def cell_set():

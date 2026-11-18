@@ -66,6 +66,7 @@ elif which == 'drunk':
     HD.hold(bt, arm, 'R', 'bottle')
     set_face(meshes, jaw=0.25, smile=0.6, cross=0.25, brows=0.6)
     hp = B.track[-1][0]
+    area('DrunkFill', hp + Vector((1.6, 2.4, 1.2)), hp + Vector((0, 0, 0.3)), 220, 2.0, (0.75, 0.82, 1.0))
     shot('robert_drunk', hp + Vector((1.5, 2.2, 0.25)), hp + Vector((-0.15, 0, 0.05)), 32)
 elif which == 'prisoner':
     S = cell_set()
@@ -99,11 +100,28 @@ elif which == 'mug':
     shot('robert_mugshot_face', (0.0, -1.2, 1.6), (0, 0, 1.52), 50)
 elif which == 'court':
     S = courtroom_set()
-    arm_j, _, _, _ = judge_at_bench(S)
-    bpy.context.view_layer.update()
-    HD.hold_in_fist(S['gavel'], arm_j, 'R', Vector((0, 1, 0)), Vector((0, -0.21, 0)), N=lambda n: JUDGE_MAP.get(n, n), toward='index')
-    S['block'].location = (-0.62, 2.72, 1.29)
-    shot('judge', (0.55, 1.15, 1.7), (0.0, 3.6, 1.62), 34)
+    BLK = Vector((-0.32, 3.0, 1.29)); S['block'].location = BLK
+    blk_top = BLK + Vector((0, 0, 0.03))
+    arm_j, meshes_j, Pj, Bj = judge_at_bench(S)
+    Nj = lambda n: JUDGE_MAP.get(n, n)
+    def strike(grip, hdir):
+        def upper(pose, ctx):
+            pose['local'].update(rpm_fingers('R', 1.3, 0.9, c1=1.15))
+            reach(Pj, pose, 'L', Vector((0.2, 3.0, 1.33)), Vector((0.5, 0.2, -1)), nz((0.1, -1, -0.15)), names=(Nj('upper_arm.L'), Nj('forearm.L'), Nj('hand.L')))
+            pose['local'].update(rpm_fingers('L', 0.35, 0.2))
+            HD.fist_on_handle(Pj, arm_j, pose, 'R', grip, hdir, Vector((0.6, 0, -0.4)), Vector((-0.8, 0.4, -0.6)), N=Nj)
+        seat_pose(Bj, S['judge_seat'], 0.0, floor_z=S['PZ'], feet_fwd=0.4, upper=upper, look=(0.15, -0.2))
+        HD.place_handle(S['gavel'], grip, hdir, up_hint=Vector((0, 0, 1)))
+        hf = HD.hand_frame(arm_j, 'R', Nj); print('GRIPERR', round((hf['c'] - grip).length, 4))
+    bpy.context.view_layer.update(); sh = Pj.bone_world_head('RightArm'); print('SHOULDER', sh)
+    head_hit = blk_top + Vector((0, 0, 0.031))
+    for name, hdir, grip in (('judge_up', nz((0.0, -0.25, 1.0)), sh + Vector((-0.12, -0.3, 0.22))),
+                             ('judge_mid', nz((0.0, -1.0, 0.55)), sh + Vector((-0.12, -0.4, 0.0))),
+                             ('judge_hit', None, None)):
+        if name == 'judge_hit':
+            hdir = nz((-0.1, -1.0, -0.15)); grip = head_hit - hdir * 0.2
+        strike(grip, hdir)
+        shot(name, (0.55, 1.75, 1.62), (-0.3, 3.3, 1.55), 36)
     shot('courtroom', (1.4, -4.2, 2.0), (0.0, 3.0, 1.5), 18)
 elif which == 'door':
     S = house_front_set(True)

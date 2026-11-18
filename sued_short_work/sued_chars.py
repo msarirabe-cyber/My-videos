@@ -68,6 +68,18 @@ def recolor2(m, color=None, flannel=None, mask=None, keep_lum=0.6, rough=0.85, g
     except Exception: pass
 
 
+def lit_inside(m, k=0.55):
+    """the inside (back faces) of a garment shows its fabric colour instead of a dark hole"""
+    nt = m.node_tree; b = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
+    out = next(n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL')
+    src = b.inputs['Base Color'].links[0].from_socket if b.inputs['Base Color'].links else None
+    geo = nt.nodes.new('ShaderNodeNewGeometry'); em = nt.nodes.new('ShaderNodeEmission'); em.inputs['Strength'].default_value = k
+    if src is not None: nt.links.new(src, em.inputs['Color'])
+    mx = nt.nodes.new('ShaderNodeMixShader')
+    nt.links.new(geo.outputs['Backfacing'], mx.inputs[0]); nt.links.new(b.outputs[0], mx.inputs[1]); nt.links.new(em.outputs[0], mx.inputs[2])
+    nt.links.new(mx.outputs[0], out.inputs['Surface'])
+
+
 def _stubble(m, mask):
     """darken the lower face with a fine speckle (stubble) inside a vertex-colour mask"""
     nt = m.node_tree; b = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
@@ -172,6 +184,27 @@ def rigid_head_safe(arm, meshes, head_bone='head'):
                 hg.add([v.index], 1.0, 'REPLACE')
 
 
+def slim_sleeves(meshes):
+    """close the gap between the T-shirt sleeves and the arm (the dark inside of the sleeve showed at the shoulder)"""
+    sh = next((o for o in meshes if 'T_shirt' in o.name), None)
+    ar = next((o for o in meshes if o.data.materials and o.data.materials[0] and 'Skin_Arm' in o.data.materials[0].name), None)
+    if not sh or not ar: return
+    A = np.array([v.co[:] for v in ar.data.vertices])
+    xs = 0.16
+    for v in sh.data.vertices:
+        p = v.co
+        if abs(p.x) < xs: continue
+        side = 1 if p.x > 0 else -1
+        sl = A[(np.abs(A[:, 0] - p.x) < 0.012) & (A[:, 0] * side > 0)]
+        if len(sl) < 6: continue
+        c = sl[:, 1:].mean(0); r_arm = np.percentile(np.linalg.norm(sl[:, 1:] - c, axis=1), 85)
+        d = Vector((p.y - c[0], p.z - c[1])); r = d.length
+        k = min(1.0, (abs(p.x) - xs) / 0.05)
+        r_new = r + (max(r_arm + 0.005, r * 0.55) - r) * k
+        if r > 1e-6: d *= r_new / r
+        v.co.y, v.co.z = c[0] + d.x, c[1] + d.y
+
+
 def slim_shorts(meshes):
     """pull the wide shorts legs in so they read as long trousers over the (masked) leg skin"""
     sh = next((o for o in meshes if 'Shorts' in o.name), None); lg = next((o for o in meshes if o.data.materials and o.data.materials[0] and 'Skin_Leg' in o.data.materials[0].name), None)
@@ -199,7 +232,7 @@ def load_robert(outfit='flannel', name=None):
         a = o.data.attributes.new('restpos', 'FLOAT_VECTOR', 'POINT')
         for i, v in enumerate(o.data.vertices): a.data[i].vector = o.matrix_world @ v.co
     F = face_rig(meshes)
-    slim_shorts(meshes)
+    slim_shorts(meshes); slim_sleeves(meshes)
     rigid_head_safe(arm, meshes); auto_fingers(arm, meshes)
     P = Poser(arm, 'hips')
     wr = arm.matrix_world @ arm.data.bones['hand.L'].head_local; an = arm.matrix_world @ arm.data.bones['foot.L'].head_local
@@ -210,11 +243,11 @@ def load_robert(outfit='flannel', name=None):
         for m in o.data.materials:
             if not m or not m.use_nodes: continue
             if 'T_shirt' in nm:
-                recolor2(m, keep_lum=0.75, **shirt)
+                recolor2(m, keep_lum=0.75, **shirt); lit_inside(m)
                 dm = o.modifiers.new('Wrinkles', 'DISPLACE'); dm.strength = 0.006; dm.mid_level = 0.5
                 tx = bpy.data.textures.new('wrinkle', 'CLOUDS'); tx.noise_scale = 0.05; dm.texture = tx; dm.texture_coords = 'GLOBAL'
                 o.modifiers.move(len(o.modifiers) - 1, 0)
-            elif 'Shorts' in nm: recolor2(m, pants, keep_lum=0.97, gain=1.0)
+            elif 'Shorts' in nm: recolor2(m, pants, keep_lum=0.97, gain=1.0); lit_inside(m)
             elif 'Boots' in nm and outfit == 'prison': recolor_mat(m, (0.9, 0.88, 0.85), keep_lum=0.4)       # white canvas slip-ons
             elif 'Skin_Arm' in m.name:
                 region_mask(o, 'sleeve', lambda Pp: np.clip((wr.x - 0.03 - np.abs(Pp[:, 0])) / 0.02, 0, 1))
@@ -313,3 +346,13 @@ def judge_robe(arm, body):
 def load_guard():
     os.environ['IWI_FLIP'] = '1'
     return load_iwi(coat=(0.1, 0.13, 0.22), pants=(0.07, 0.08, 0.11), name='Rig_Guard')
+
+
+def rpm_fingers(side, curl, thumb=0.5, c1=None):
+    """RPM (judge) finger curl: the fingers close about +X local; thumb folds in about +Z/+X"""
+    mx = 'Right' if side == 'R' else 'Left'; out = {}
+    for f in ('Index', 'Middle', 'Ring', 'Pinky'):
+        for j in (1, 2, 3): out[f'{mx}Hand{f}{j}'] = ((c1 if (c1 is not None and j == 1) else curl), 0, 0)
+    sg = 1 if side == 'R' else -1
+    out[f'{mx}HandThumb1'] = (thumb * 0.3, 0, sg * thumb * 0.5); out[f'{mx}HandThumb2'] = (thumb * 0.6, 0, 0); out[f'{mx}HandThumb3'] = (thumb * 0.5, 0, 0)
+    return out
