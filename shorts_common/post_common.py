@@ -661,6 +661,11 @@ def build_audio(T, voice_path, dur, events, out_wav, style):
     gain = lowpass(gain, 20.0)
     voice = voice * gain
     voice = voice / (np.abs(voice).max() + 1e-9) * 0.95
+    for t0, t1, db in getattr(T, 'BOOST', []):                    # single words made louder (smooth 40 ms edges, soft limit)
+        env = np.zeros(N); a0, a1 = int(t0 * SR), int(t1 * SR); env[a0:a1] = 1.0
+        env = np.convolve(env, np.ones(int(0.04 * SR)) / int(0.04 * SR), mode='same')
+        voice = voice * (1 + (10 ** (db / 20) - 1) * env)
+    av = np.abs(voice); voice = np.where(av > 0.8, np.sign(voice) * (0.8 + 0.17 * np.tanh((av - 0.8) / 0.17)), voice)
     speaking = np.clip(lowpass(np.abs(voice), 3.0) / (ref + 1e-9) * 4.0, 0, 1)
     speaking = np.maximum.accumulate(speaking[::-1])[::-1] * 0 + speaking            # (keep shape)
     mix = highpass(mix, 120.0) * 0.5 + lowpass(mix, 120.0) * 0.6                      # keep effects out of the low voice band

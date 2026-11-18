@@ -40,3 +40,4 @@ MUSIC = 'mystery'
 OVERLAYS = []        # review: no text except the subtitles
 MUTE = [(15.45, 18.45)]          # review: those lines are also out of the voice and the subtitles
 REMOVE_FRAMES = (370, 442)      # review: shot D and the lines "His wounds were still healing, and still bandaged" are cut out (15.42-18.46 s)
+BOOST = [(21.6, 22.38, 9.0)]     # review: the mumbled 'Jerome' is made louder (+9 dB)

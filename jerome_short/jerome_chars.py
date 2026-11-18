@@ -113,7 +113,67 @@ def make_jerome(name='jerome'):
     if hasattr(a, 'meshes') and cap not in a.meshes: a.meshes.append(cap)
     a.cap_drop = hips.z - (cutz + 0.012 - rz)              # hips bone height above the bottom of the seat (rest pose)
     a.bandages = []
+    add_mouth_keys(a, body)
     return a
+
+def add_mouth_keys(a, body, jaw_deg=9.0, half_w=0.021):
+    """The IWI model has no face shapes and its lips are only painted on: build shape keys so Jerome can speak.
+    jawOpen: chin, lower lip and lower teeth swing down about a hinge in front of the ears, and a dark mouth
+    opening (a thin lens that sits on the face along the lip line) opens between the lips.
+    mouthPucker: the lips round and push forward (for J / R / O). Built in character (root) space."""
+    hinge = V((0.0, 0.005, 1.61))
+    def slit_z(x): return 1.5868 + 0.003 * min(1.0, abs(x) / 0.024) ** 2
+    M = a.root.matrix_world.inverted() @ body.matrix_world; Mi = M.inverted()
+    me = body.data
+    P = [M @ v.co for v in me.vertices]
+    bvh = BVHTree.FromPolygons(P, [list(pp.vertices) for pp in me.polygons])
+    if not me.shape_keys: body.shape_key_add(name='Basis')
+    kj = body.shape_key_add(name='jawOpen', from_mix=False); kp = body.shape_key_add(name='mouthPucker', from_mix=False)
+    rot = Matrix.Rotation(math.radians(jaw_deg), 3, 'X')          # front is -y: the chin swings down
+    def ramp(x, a0, a1): return max(0.0, min(1.0, (x - a0) / (a1 - a0)))
+    def jaw_w(p): return ramp(slit_z(p.x) - p.z, 0.0, 0.0006) * ramp(p.z, 1.49, 1.535) * ramp(-p.y, -0.03, 0.02) * (1 - ramp(abs(p.x), 0.06, 0.085))
+    def jawed(p, w): return p.lerp(hinge + rot @ (p - hinge), w)
+    mouth = V((0.0, -0.108, slit_z(0)))
+    def pucker(p, w=1.0):
+        d = V(((p.x - mouth.x) / 0.032, (p.y - mouth.y) / 0.03, (p.z - mouth.z) / 0.018)).length
+        if d >= 1.0 or p.y > -0.06: return p
+        wp = (1 - d) ** 1.5 * w
+        return V((p.x * (1 - 0.22 * wp), p.y - 0.006 * wp, p.z))
+    for i, p in enumerate(P):
+        if abs(p.x) > 0.085 or p.y > 0.03 or p.z < 1.47 or p.z > 1.6: continue
+        w = jaw_w(p)
+        if w > 0: kj.data[i].co = Mi @ jawed(p, w)
+        q = pucker(p)
+        if q is not p: kp.data[i].co = Mi @ q
+    # the dark mouth opening: a lens between the upper lip (fixed) and the lower lip (moves with the jaw)
+    nx, ny = 21, 5
+    top = []
+    for k in range(nx):
+        x = -half_w + 2 * half_w * k / (nx - 1)
+        hit = bvh.ray_cast(V((x, -0.25, slit_z(x))), V((0, 1, 0)), 0.5)
+        top.append(hit[0] + V((0, -0.0012, 0)) if hit[0] is not None else V((x, -0.105, slit_z(x))))
+    bm = bmesh.new(); rows = []
+    for r in range(ny):
+        rows.append([bm.verts.new(top[k]) for k in range(nx)])
+    for r in range(ny - 1):
+        for k in range(nx - 1):
+            bm.faces.new((rows[r][k], rows[r][k + 1], rows[r + 1][k + 1], rows[r + 1][k]))
+    me2 = bpy.data.meshes.new(a.name + '_mouth'); bm.to_mesh(me2); bm.free()
+    o = bpy.data.objects.new(a.name + '_mouth', me2); lib.link(o)
+    o.data.materials.append(mat(a.name + '_mouth_m', (0.035, 0.012, 0.012), 0.7))
+    o.shape_key_add(name='Basis'); oj = o.shape_key_add(name='jawOpen', from_mix=False); op = o.shape_key_add(name='mouthPucker', from_mix=False)
+    for r in range(ny):
+        t = r / (ny - 1)
+        for k in range(nx):
+            x = -half_w + 2 * half_w * k / (nx - 1)
+            prof = max(0.0, 1 - (x / half_w) ** 2) ** 0.5
+            p0 = top[k]; low = jawed(p0, 1.0)
+            idx = r * nx + k
+            oj.data[idx].co = p0.lerp(low, t * prof) + V((0, -0.0006 * t * prof, 0))
+            op.data[idx].co = pucker(p0)
+    o.matrix_world = a.root.matrix_world.copy()
+    kit.attach(a, o, 'head')
+    a.meshes.append(o)
 
 def sit_pose(a, seat, yaw, look=None, hands=None, lean=0.0, thigh_drop=0.12, spread=0.06):
     """Jerome (no legs) sitting upright on the base of his torso at seat (world point, z = surface height),
