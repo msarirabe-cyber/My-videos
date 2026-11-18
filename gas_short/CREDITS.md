@@ -1,0 +1,3 @@
+This work is based on "Cool Man" (https://sketchfab.com/3d-models/cool-man-ad14b71697dd4ea7836c1f06c75e5f72) by ardhanaputra (https://sketchfab.com/ardhanaputra) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Modified: recolored.
+This work is based on "Mr Man Walking" (https://sketchfab.com/3d-models/mr-man-walking-98ccac2b0e2845789b6f789978ca06ed) by Instinto Ideal Studio (https://sketchfab.com/instideal2019) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Modified: recolored.
+"Dancer girl" by [creator name] ([Sketchfab link]) - [license]. Modified: recolored, re-animated.

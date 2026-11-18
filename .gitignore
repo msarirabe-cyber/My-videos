@@ -1,0 +1,4 @@
+gas_full.zip
+gas_short/*.zip
+gas_short/assets/
+gas_short/work/__pycache__/
