@@ -274,6 +274,7 @@ def mugshot_set():
     box('MugCeil', (0, -3.0, 3.2), (10, 12, 0.05), mat('MugCeilM', (0.7, 0.7, 0.7), 0.8))
     plac = box('Placard', (0, 0, 0), (0.42, 0.012, 0.22), mat('PlacardEdge', (0.05, 0.05, 0.05), 0.5), bevel=0.003)
     face = plane('PlacardFace', (0, -0.0065, 0), 0.41, 0.213, img_mat('PlacardTex', tex_path('placard.jpg'), 0.6), normal='-Y'); parent_keep(face, plac)
+    sub_poster((-2.3, 0.552, 2.25), '-Y'); sub_poster((2.35, 0.552, 1.55), '-Y', 0.6)
     return dict(wall=wall, floor=fl, placard=plac)
 
 
@@ -430,6 +431,8 @@ def street_set(night=False, length=70.0, seed=3):
     else:
         world_hdr('evening_road_01_puresky_4k.hdr', 1.0, rot=2.2)
         sun(4.0, (-0.45, 0.5, -0.75), (1.0, 0.92, 0.82), angle=1.5)
+    for k_, (x, y, yw, sc_) in enumerate(((9.0, 1.5, -1.3, 0.5), (-8.8, -7.0, 1.3, 0.55), (9.3, 13.0, -1.2, 0.45), (-9.0, 19.0, 1.4, 0.5), (8.9, -12.5, -1.4, 0.5))):
+        sub_sign(Vector((x, y, CURB)), yw, sc_, name=f'SubSign{k_}')
     return dict(sidewalk_x=SW_X, curb=CURB, lamp_post=lp)
 
 
@@ -495,6 +498,7 @@ def house_front_set(night=True):
     # inside, by the door: the TV and floor lamp he steals
     tv = crt_tv('TV'); tv.location = (0.7, 1.6, PZ)
     lamp = floor_lamp('StolenLamp'); lamp.location = (-0.75, 1.9, PZ)
+    sub_poster((-2.0, -0.006, 1.35), '-Y', 0.6); sub_sign(Vector((3.3, -3.6, 0.0)), -0.4, 0.5)
     return dict(hinge=hinge, porch_z=PZ, step=STEP, door_w=dw, tv=tv, lamp=lamp)
 
 
@@ -544,6 +548,7 @@ def courtroom_set():
     world_color((0.6, 0.6, 0.6), 0.12)
     area('CourtKey', (0, -1.0, RH - 0.3), (0, 3.5, 1.4), 420, 4.0, (1.0, 0.94, 0.85))
     area('CourtFill', (0, 1.5, RH - 0.3), (0, 3.5, 0), 140, 6.0, (1.0, 0.95, 0.88))
+    sub_poster((4.94, 0.6, 2.2), '-X', 0.8); sub_poster((-4.94, -3.0, 2.3), '+X', 0.8); sub_poster((3.4, 4.94, 2.9), '-Y', 0.7)
     return dict(PZ=PZ, judge_seat=Vector((0, 3.48, PZ + 0.53)), bench_top=1.29, gavel=gv, block=sb, can=can, papers=papers)
 
 
@@ -600,6 +605,7 @@ def cell_set():
     area('CellKey', (0.0, 0.0, H - 0.1), (0, 0, 0), 70, 0.6, (1.0, 0.95, 0.85))
     area('CorrLight', (0, -2.6, H - 0.1), (0, -2.6, 0), 70, 1.5, (0.92, 0.95, 1.0))
     area('CellFill', (0.0, -3.4, 1.8), (0, 0.3, 1.0), 35, 2.5, (0.9, 0.93, 1.0))
+    sub_poster((0.55, 1.495, 1.55), '-Y', 0.55); sub_poster((-1.3, -3.645, 1.55), '+Y', 0.7); sub_poster((1.095, -0.75, 1.65), '-X', 0.5)
     return dict(door=door, cot=Vector((cx, cy, 0.525)), desk=Vector((-0.85, 0.6, 0.76)), stool=Vector((-0.28, 0.62, 0.47)), H=H)
 
 
@@ -647,3 +653,27 @@ def pocket_lining(name='Pocket'):
     sub = o.modifiers.new('Sub', 'SUBSURF'); sub.levels = 2; sub.render_levels = 2
     o.data.materials.append(mat('PocketWhite', (0.88, 0.87, 0.82), 0.9))
     return o
+
+
+# ------------------------------------------------------------------ subscribe buttons hidden around the sets (running gag)
+def _sub_tex():
+    p_ = tex_path('subscribe.png')
+    if not os.path.exists(p_): TX.sign(p_, 'SUBSCRIBE', (215, 20, 20, 255), (255, 255, 255, 255), W=1400, H=380, radius=120, size=190)
+    if 'SubPosterMat' not in bpy.data.materials:
+        m = img_mat('SubPosterMat', p_, 0.4, alpha=True, emission=0.35); m.name = 'SubPosterMat'
+    return bpy.data.materials['SubPosterMat']
+
+
+def sub_poster(c, normal, w=0.7, name='SubPoster'):
+    """flat SUBSCRIBE button on a wall (normal: '-Y', '+Y', '+X', '-X')"""
+    return plane(name, c, w, w * 380 / 1400, _sub_tex(), normal=normal)
+
+
+def sub_sign(loc, yaw, s=0.55, name='SubSign'):
+    """small standing SUBSCRIBE button on two legs (front faces local -Y)"""
+    b = box(name, (0, 0, 0.62 * s / 0.55 + 0.26 * s), (1.9 * s, 0.12 * s, 0.52 * s), mat('SubRed2', (0.75, 0.02, 0.02), 0.35), bevel=0.04 * s)
+    f = plane(name + 'Face', (0, -0.062 * s, 0.62 * s / 0.55 + 0.26 * s), 1.86 * s, 0.5 * s, _sub_tex(), normal='-Y')
+    legs = [cyl(name + 'Leg', (sx * 0.6 * s, 0, 0), (sx * 0.6 * s, 0, 0.62 * s / 0.55), 0.03 * s / 0.55 * 0.6, mat('SubLegM2', (0.2, 0.2, 0.2), 0.4, 0.6)) for sx in (-1, 1)]
+    root = group(name + 'Root', [b, f] + legs)
+    root.matrix_world = Matrix.Translation(loc) @ Matrix.Rotation(yaw, 4, 'Z')
+    return root
