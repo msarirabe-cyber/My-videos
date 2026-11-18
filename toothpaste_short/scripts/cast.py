@@ -62,6 +62,7 @@ def worker():
         cen = sum(q, Vector()) / len(q)
         setattr(c, key, Vector((cen.x, max(p.y for p in q) + 0.012, cen.z)))
     gl.hide_render = True; gl.hide_viewport = True
+    remove_nose_cards(c)
     add_cap(c)
     make_wink(c)
     return c
@@ -96,6 +97,26 @@ def add_overall_bib(c):
     for o in [bib, patch] + btn:
         attach(o, c, 'Spine1')
     c.bib = bib
+
+
+def remove_nose_cards(c):
+    """The face texture has a small transparent patch (hair strands) used by little cards in the
+    nostrils.  With opaque skin they show as white blobs, so delete the polygons mapped to that patch."""
+    import bmesh
+    for o in c.meshes:
+        if not any(m and m.name.startswith('Bodymat_1') for m in o.data.materials):
+            continue
+        bm = bmesh.new(); bm.from_mesh(o.data)
+        uv = bm.loops.layers.uv.active
+        kill = []
+        for f in bm.faces:
+            us = [l[uv].uv for l in f.loops]
+            mu = sum(u.x for u in us) / len(us); mv = sum(u.y for u in us) / len(us)
+            if 0.49 < mu < 0.62 and 0.28 < mv < 0.42:
+                kill.append(f)
+        print('nose cards removed:', len(kill))
+        bmesh.ops.delete(bm, geom=kill, context='FACES')
+        bm.to_mesh(o.data); bm.free()
 
 
 def make_wink(c):
