@@ -192,7 +192,7 @@ def p_point(a):
 def p_frantic(a):
     for side, sg in (("Left", 1), ("Right", -1)):
         aim_bone(MG, side + "Arm", -a["up"] * 0.6 + a["left"] * sg * 0.45 + a["fwd"] * 0.3)
-        aim_bone(MG, side + "ForeArm", a["up"] * 0.4 + a["fwd"] * 0.7 + a["left"] * sg * 0.2); set_palm(MG, side, a["fwd"]); curl(MG, side, 8)
+        aim_bone(MG, side + "ForeArm", a["up"] * 0.8 + a["fwd"] * 0.3 + a["left"] * sg * 0.45); set_palm(MG, side, a["fwd"]); curl(MG, side, 8)
 MG_STAND = mg_capture(lambda a: None); MG_HIPS = mg_capture(p_hips); MG_FRANTIC = mg_capture(p_frantic)
 
 def walk_path(pts, t, t0, speed):
@@ -426,16 +426,16 @@ def cam_G(t):
     u = seg(t, 20.35, 21.75)
     return Vector((19.55, -3.15, 1.5)).lerp(Vector((20.5, -3.0, 1.55)), u), HS + Vector((0, 0, -0.06)), 0, 28 + 8 * u
 def cam_H1(t):
-    u = seg(t, 21.75, 23.4); c = Vector((2.1, 136.2 + 2.4 * u, 1.1))      # follows the robbers
-    ang = -60 + 95 * u                                                        # swings from behind-right to their side
-    return orbit(c, 3.2 - 0.6 * u, ang, -0.3 + 0.5 * u), c.lerp(Vector((8, 185, 2.5)), 0.25 * u), 0, 22
+    u = seg(t, 21.75, 23.4); c = Vector((2.1, 135.6 + 1.5 * (t - 21.75), 1.1))   # midpoint between the two robbers
+    ang = -75 + 40 * u                                                        # swings from behind-right toward their side
+    return orbit(c, 4.2, ang, -0.2 + 0.7 * u), c + Vector((0, 0.8, 0.1)), 0, 22
 def cam_H2(t):
     pts = [(23.4, (3.0, 140, 3.0)), (24.0, (8.0, 175, 3.2)), (24.5, (14.0, 187.0, 1.8)), (24.85, (16.6, 187.3, 1.7)), (25.2, (19.2, 187.4, 1.75))]
     lk = [(23.4, (12, 190, 1.5)), (24.0, (16, 188.5, 1.6)), (24.5, (21.3, 187.4, 1.55)), (25.2, (21.3, 187.3, 1.6))]
     return catmull(pts, t), catmull(lk, t), 0, 22 if t < 24.4 else 26
 def cam_I(t):
     u = seg(t, 25.2, 26.55)
-    return Vector((-1.0, 175.0, 1.7)).lerp(Vector((8.6, 188.2, 1.6)), u), Vector((14.5, 190, 1.6)).lerp(Vector((15.75, 190, 1.3)), u), 0, 24 + 8 * u
+    return Vector((-1.0, 175.0, 1.7)).lerp(Vector((5.2, 183.0, 1.7)), u), Vector((14.5, 190, 1.6)).lerp(Vector((15.75, 190, 1.3)), u), 0, 24 + 14 * u
 def cam_J(t):
     h = C2_HEAD; u = seg(t, 26.55, 27.6)
     return h + Vector((-0.75 + 0.2 * u, 0.04, 0.0)), h + Vector((0, 0, 0.0)), 0, 50
