@@ -25,6 +25,25 @@ def bake_lids(ch, frames, lidf):
             a = lidf(f); a = a[li] if isinstance(a, tuple) else a
             piv.rotation_euler = (r0.x + math.radians(a), r0.y, r0.z); piv.keyframe_insert("rotation_euler", index=0, frame=f)
 
+def free_spot(pc, r, h, meshes):
+    """cup-sized cylinder touching the palm with the fewest body vertices inside it"""
+    import numpy as np
+    dg = bpy.context.evaluated_depsgraph_get()
+    pts = []
+    for m in meshes:
+        me = m.evaluated_get(dg).to_mesh(); a = np.empty(len(me.vertices) * 3); me.vertices.foreach_get("co", a)
+        M_ = np.array(m.matrix_world); pts.append(a.reshape(-1, 3) @ M_[:3, :3].T + M_[:3, 3])
+    pts = np.concatenate(pts); pts = pts[np.linalg.norm(pts - np.array(pc), axis=1) < 0.3]
+    best, bc = None, 1e9
+    for ang in range(0, 360, 30):
+        for d in (0.045, 0.06, 0.075):
+            for dz in (-0.09, -0.065, -0.04):
+                c = Vector(pc) + Vector((math.cos(math.radians(ang)) * d, math.sin(math.radians(ang)) * d, dz))
+                rad = np.hypot(pts[:, 0] - c.x, pts[:, 1] - c.y); n = int(((rad < r) & (pts[:, 2] > c.z) & (pts[:, 2] < c.z + h)).sum())
+                score = n * 10 + d * 100
+                if score < bc: best, bc = c, score
+    return best
+
 def bake_everything(frames):
     t0 = time.time()
     # ---- clerk ----
@@ -52,6 +71,10 @@ def bake_everything(frames):
     print("characters baked", round(time.time() - t0, 1), flush=True)
     # ---- props ----
     key_lighting()
+    fill = area("h1_fill", (5.0, 131.0, 2.6), 3, 0, (1.0, 0.75, 0.5), PROPS)
+    fill.rotation_euler = (Vector((2.0, 137.5, 1.0)) - Vector((5.0, 131.0, 2.6))).to_track_quat("-Z", "Y").to_euler()
+    for f in frames:
+        fill.data.energy = 450 if shot_at(f)[0] == "H1" else 0; fill.data.keyframe_insert("energy", frame=f)
     shot = {f: shot_at(f)[0] for f in frames}
     dr = P["drawer"]
     for f in frames:
@@ -95,17 +118,20 @@ def bake_everything(frames):
         # cup: on the counter unless he is sipping
         if n == "C" and t >= 8.82:
             pc = palm_center(CL, "Left"); a_ = char_axes(CL)
-            cup.location = pc - Vector((0, 0, 0.06)) + a_["left"] * 0.0; cup.rotation_euler = (0, 0, 0)
+            cup.location = free_spot(pc, 0.042, 0.13, [m for m in CL["meshes"] if not m.hide_render])
+            cup.rotation_euler = (0, 0, 0)
             if t > 9.05:
-                tilt = seg(t, 9.05, 9.25) * 0.5; cup.rotation_euler = Euler((0, -tilt, 0))
+                tilt = seg(t, 9.05, 9.25) * 0.18; cup.rotation_euler = Euler((0, -tilt, 0))
         else:
             cup.location = CUP_HOME; cup.rotation_euler = (0, 0, 0)
         cup.keyframe_insert("location", frame=f); cup.keyframe_insert("rotation_euler", frame=f)
         # duffel: on the counter in E2 / start of F, then carried by rob2
         st2 = RS["rob2"][frames.index(f)]
-        if n == "E2" or (n == "F" and t < 18.45): bag.location = BAG_E; bag.rotation_euler = (0, 0, math.pi / 2)
+        if (n == "E2" or n == "F") and not st2[4].get("bag"): bag.location = BAG_E; bag.rotation_euler = (0, 0, math.pi / 2)
         elif st2[4].get("bag"):
-            pc = palm_center(R2, "Right"); bag.location = pc - Vector((0, 0, 0.385)); bag.rotation_euler = (0, 0, st2[2])
+            pc = palm_center(R2, "Left"); ax2 = Vector((math.cos(st2[2] - math.pi / 2), math.sin(st2[2] - math.pi / 2), 0))  # facing dir
+            side = -Vector((ax2.y, -ax2.x, 0))   # character's left side
+            bag.location = pc - Vector((0, 0, 0.37)); bag.rotation_euler = (0, 0, lerp_ang(math.pi / 2, st2[2] + math.pi / 2, seg(t, 18.25, 18.7)))
         else: bag.location = bag_rest
         bag.keyframe_insert("location", frame=f); bag.keyframe_insert("rotation_euler", frame=f)
         # bills in rob1's hand while moving drawer -> bag
@@ -116,9 +142,9 @@ def bake_everything(frames):
         else: cash_hand.location = (0, -206, 0)
         cash_hand.keyframe_insert("location", frame=f); cash_hand.keyframe_insert("rotation_euler", frame=f)
         # sign in K2
-        if n == "K2" and t > 31.0:
+        if n == "K2" and t > 31.42:
             pc = palm_center(CL, "Right"); a_ = char_axes(CL)
-            sign.location = pc + Vector((0, 0, 0.12)) + a_["fwd"] * 0.03; sign.rotation_euler = (0, 0, -math.pi / 2)
+            sign.location = pc + Vector((0, 0, 0.215)) + a_["fwd"] * 0.05; sign.rotation_euler = (0, 0, -math.pi / 2)
         else: sign.location = (0, -207, 0)
         sign.keyframe_insert("location", frame=f); sign.keyframe_insert("rotation_euler", frame=f)
     for o in (cup, bag, cash_hand, sign):

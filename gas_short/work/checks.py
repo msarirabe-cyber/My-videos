@@ -97,6 +97,21 @@ for f in frames:
                     loc, nor, idx, dist = bvh.find_nearest(Mi @ Vector(p), 0.03)
                     if loc is not None and (Mi @ Vector(p) - loc).dot(nor) < -0.012: n_in += 1
             if n_in > 3: report["inter"].append([f, names[i], names[j], "pts_inside", n_in])
+    # held / carried props vs bodies (oriented box test in prop space; hands excluded)
+    for pn in ("duffel", "cup", "sign", "cash_in_hand"):
+        po = bpy.data.objects.get(pn)
+        if not po or po.matrix_world.translation.y < -150: continue
+        kids = [po] + [c for c in po.children_recursive if c.type == "MESH"]
+        for nm in V:
+            for mn, a in V[nm].items():
+                mo = bpy.data.objects[mn]
+                for k in kids:
+                    if k.type != "MESH": continue
+                    Mi = np.array(k.matrix_world.inverted()); loc = a @ Mi[:3, :3].T + Mi[:3, 3]
+                    bb = np.array([list(c) for c in k.bound_box]); lo, hi = bb.min(0), bb.max(0)
+                    ins = np.all((loc > lo + 0.004) & (loc < hi - 0.004), 1)
+                    grip = pn == "cash_in_hand" or k.name.startswith("duffel_handle") or (pn == "cup" and nm == "clerk")
+                    if ins.sum() > (400 if grip else 25): report["inter"].append([f, nm + ":" + mn, k.name, "verts_in_prop", int(ins.sum())])
     # resting props
     cup = bpy.data.objects["cup"]; z = cup.matrix_world.translation.z
     if abs(z - 1.0) > 0.005 and abs(z - 1.0) < 0.15 and (cup.matrix_world.translation - Vector((20.72, -3.32, 1.0))).length < 0.01: report["rest"].append([f, "cup", z])

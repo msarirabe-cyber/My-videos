@@ -164,7 +164,7 @@ print("FACE", FACE_DIR_SLEEP, HEAD_SLEEP, HEAD_SIT)
 
 def cam_A1(t):
     pts = [(0.0, (0.5, -75, 4.5)), (0.45, (1.5, -38, 3.0)), (0.85, (6.5, -9, 3.3)), (1.12, (12.0, -0.6, 2.2)), (1.30, (15.6, 0.0, 1.75)),
-           (1.47, (17.8, -0.4, 1.7)), (1.60, (19.0, -1.2, 1.65))]
+           (1.47, (18.3, -1.9, 1.8)), (1.60, (19.45, -3.75, 1.78))]
     look = [(0.0, (3, 0, 3.5)), (0.45, (9, 0, 3.0)), (0.85, (16, 0, 1.8)), (1.12, (18, 0, 1.6)), (1.30, (20, -1.5, 1.4)),
             (1.47, tuple(HEAD_SLEEP)), (1.60, tuple(HEAD_SLEEP))]
     return catmull(pts, t), catmull(look, t), 0.0, 20 if t < 1.1 else 24
@@ -184,8 +184,8 @@ def cam_A2(t):
 
 def cam_B1(t):
     u = ease((t - 3.4) / 2.1)
-    loc = Vector((-14, -30, 26)).lerp(Vector((-4, 12, 15)), u)
-    tgt = Vector((13, -4, 0)).lerp(Vector((18, 0, 1)), u)
+    loc = Vector((-22, -42, 30)).lerp(Vector((2, 16, 11)), u)
+    tgt = Vector((10, -8, 0)).lerp(Vector((19, 0, 1.5)), u)
     return loc, tgt, 0, 24
 
 def cam_B2(t):

@@ -208,13 +208,13 @@ def bill_stack(name, col, n=1):
     return o
 
 def duffel(col):
-    d = add_prim("cyl", "duffel", rot=(0, math.radians(90), 0), scale=(0.17, 0.17, 0.33), m=M["duffel"], col=col, vertices=24)
+    d = add_prim("cyl", "duffel", rot=(0, math.radians(90), 0), scale=(0.13, 0.13, 0.26), m=M["duffel"], col=col, vertices=24)
     bpy.ops.object.select_all(action="DESELECT"); d.select_set(True); bpy.context.view_layer.objects.active = d
     bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
-    for v in d.data.vertices: v.co.z += 0.17   # origin at the bottom centre: bag rests on its origin
-    bev(d, 0.06, 4)
-    zip_ = box("duffel_zip", -0.3, 0.3, -0.008, 0.008, 0.335, 0.345, M["metal"], col); zip_.parent = d; zip_.matrix_parent_inverse = d.matrix_world.inverted()
-    hd = add_prim("torus", "duffel_handle", loc=(0, 0, 0.36), rot=(math.radians(90), 0, 0), m=M["duffel"], col=col, major_radius=0.09, minor_radius=0.015)
+    for v in d.data.vertices: v.co.z += 0.13   # origin at the bottom centre: bag rests on its origin
+    bev(d, 0.045, 4)
+    zip_ = box("duffel_zip", -0.23, 0.23, -0.008, 0.008, 0.255, 0.265, M["metal"], col); zip_.parent = d; zip_.matrix_parent_inverse = d.matrix_world.inverted()
+    hd = add_prim("torus", "duffel_handle", loc=(0, 0, 0.28), rot=(math.radians(90), 0, 0), m=M["duffel"], col=col, major_radius=0.07, minor_radius=0.013)
     hd.scale = (1, 1.3, 1); hd.parent = d; hd.matrix_parent_inverse = d.matrix_world.inverted()
     return d
 

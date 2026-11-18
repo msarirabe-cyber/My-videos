@@ -23,7 +23,7 @@ def clerk_from_sit(fn):
 
 def p_yawn(a):
     rot_bone(CL, "Spine2", a["left"], -8); rot_bone(CL, "Neck", a["left"], -12); rot_bone(CL, "Head", a["left"], -14)
-    m = face_pt(CL, 0.16, -0.07); ik_arm(CL, "Right", m + a["fwd"] * 0.02 - a["up"] * 0.05, -a["left"] * 0.6 - a["up"])
+    m = face_pt(CL, 0.16, -0.05); ik_arm(CL, "Right", m + a["fwd"] * 0.03 - a["up"] * 0.03, -a["left"] * 0.6 - a["up"])
     aim_bone(CL, "RightHand", a["left"] * 0.8 + a["up"] * 0.4); set_palm(CL, "Right", -a["fwd"]); curl(CL, "Right", 25)
     # left arm stretches up and out
     aim_bone(CL, "LeftArm", a["left"] * 0.6 + a["up"] * 0.8); aim_bone(CL, "LeftForeArm", a["left"] * 0.2 + a["up"] * 1.0); curl(CL, "Left", 30)
@@ -44,12 +44,24 @@ CUPREACH = clerk_from_sit(p_cup_reach)
 def p_sip(a):
     rot_bone(CL, "Head", a["left"], -10)
     m = face_pt(CL, 0.14, -0.08)
-    ik_arm(CL, "Left", m + a["left"] * 0.05 - a["up"] * 0.03, a["left"] - a["up"])
+    ik_arm(CL, "Left", m + a["left"] * 0.06 + a["fwd"] * 0.06 - a["up"] * 0.03, a["left"] - a["up"])
     aim_bone(CL, "LeftHand", -a["left"] * 0.7 + a["up"] * 0.6); set_palm(CL, "Left", -a["left"] + a["fwd"] * 0.3); curl(CL, "Left", 55, 30)
 SIP = clerk_from_sit(p_sip)
 def p_droop(a):
     for b, d in (("Spine1", 6), ("Spine2", 6), ("Neck", 12), ("Head", 10)): rot_bone(CL, b, a["left"], d)
 DROOP = clerk_from_sit(p_droop)
+def p_lift(a):
+    for b, d in (("Spine", 5), ("Spine1", 5)): rot_bone(CL, b, a["left"], d)
+    chest = bone_world(CL, "Spine2"); Cn = Vector((20.72, chest.y, TOP + 0.2))
+    for side, sg in (("Left", 1), ("Right", -1)):
+        ik_arm(CL, side, Cn + a["left"] * sg * 0.12, a["left"] * sg - a["up"] * 0.6); set_palm(CL, side, -a["up"]); curl(CL, side, 18)
+LIFT = clerk_from_sit(p_lift)
+def p_pull(a):
+    chest = bone_world(CL, "Spine2")
+    for side, sg in (("Left", 1), ("Right", -1)):
+        tgt = Vector((21.12, chest.y, 1.08)) + a["left"] * sg * 0.16
+        ik_arm(CL, side, tgt, a["left"] * sg - a["up"] * 0.8); set_palm(CL, side, -a["left"] * sg); curl(CL, side, 25)
+PULL = clerk_from_sit(p_pull)
 def p_arms_on_counter(a):
     for b, d in (("Spine", 8), ("Spine1", 8), ("Spine2", 6)): rot_bone(CL, b, a["left"], d)
     chest = bone_world(CL, "Spine2"); Cn = Vector((20.62, chest.y, TOP))
@@ -101,7 +113,9 @@ def clerk_pose(f):
         else: p = blend(CUPREACH, SIP, seg(t, 8.95, 9.2)); lid = 10 + 40 * seg(t, 9.0, 9.35)
         return p, dict(lid=lid)
     if n == "D":
-        if t < 10.25: p = blend(DROOP, FOLD, seg(t, 9.35, 10.2)); lid = 50
+        if t < 9.6: p = blend(DROOP, PULL, seg(t, 9.35, 9.6)); lid = 50
+        elif t < 9.8: p = blend(PULL, LIFT, seg(t, 9.6, 9.8)); lid = 50
+        elif t < 10.25: p = blend(LIFT, FOLD, seg(t, 9.8, 10.2)); lid = 50
         else: p = blend(FOLD, sleep, seg(t, 10.25, 10.95)); lid = 50 + 35 * seg(t, 10.3, 10.9)
         return p, dict(lid=lid)
     if n == "E1":
@@ -194,7 +208,7 @@ def heading_rot(h): return math.atan2(h.y, h.x) + math.pi / 2   # rest faces -Y
 
 # ================= manager timeline =================
 apply_pose(CL, SLEEP_A); _sh = bone_world(CL, "RightArm")
-MG_E_END = Vector((_sh.x + 0.32, _sh.y + 0.5, 0))
+MG_E_END = Vector((_sh.x + 0.26, _sh.y + 0.4, 0))
 MG_E_PATH = [(19.5, -0.55, 0), (20.6, -0.6, 0), (21.5, -0.95, 0), (MG_E_END.x + 0.05, -1.65, 0), tuple(MG_E_END)]
 MG_E_ROT = heading_rot(Vector((_sh.x - MG_E_END.x, _sh.y - MG_E_END.y, 0)).normalized())
 print("MG_E_END", MG_E_END, "shoulder", _sh)
@@ -208,7 +222,7 @@ def manager_state(f):
             pos, hd, d = walk_path(MG_E_PATH, t, 12.0, spd); ph = (d / M_STRIDE) * R_N
             i = int(ph) % R_N; return M_CYC[i], pos + Vector((0, 0, M_DZ[i])), heading_rot(hd), True
         a_ = char_axes(MG)
-        return MG_SHAKE, Vector(MG_E_PATH[-1]), MG_E_ROT, True
+        return blend(MG_SHAKE, MG_FRANTIC, seg(t, 13.72, 13.95)), Vector(MG_E_PATH[-1]), MG_E_ROT, True
     if n in ("E3", "G"):
         return (MG_POINT if n == "E3" else MG_STAND), Vector(MG_E_PATH[-1]), MG_E_ROT, True
     if n in ("K1", "K2"):
@@ -232,8 +246,8 @@ MG_POINT = mg_capture(p_point)
 apply_pose(CL, sit_pose(30))
 
 # ================= robbers timeline =================
-R1_E = Vector((21.2, -1.62, 0)); R2_E = Vector((19.72, -1.55, 0))
-BAG_E = Vector((20.42, -1.6, TOP))
+R1_E = Vector((21.1, -1.62, 0)); R2_E = Vector((19.9, -1.55, 0))
+BAG_E = Vector((20.32, -1.6, TOP))
 def rob_capture(ch, loc, rotz, fn):
     ch["root"].location = loc; ch["root"].rotation_euler = (0, 0, rotz)
     apply_pose(ch, {}); a = char_axes(ch)
@@ -241,18 +255,19 @@ def rob_capture(ch, loc, rotz, fn):
         aim_bone(ch, side + "Arm", -a["up"] + a["left"] * sg * 0.2 + a["fwd"] * 0.03)
         aim_bone(ch, side + "ForeArm", -a["up"] + a["left"] * sg * 0.08 + a["fwd"] * 0.25); set_palm(ch, side, -a["left"] * sg); curl(ch, side, 25)
     fn(a); return capture(ch)
-def r1_grab(hand_tgt):
+def r1_grab(hand_tgt, pole_up=-0.5):
     def f(a):
         rot_bone(R1, "Spine1", a["left"], 18); rot_bone(R1, "Spine2", a["left"], 10)
         rot_bone(R1, "Head", a["up"], -10)
-        ik_arm(R1, "Right", hand_tgt, -a["left"] - a["up"] * 0.5); aim_bone(R1, "RightHand", -a["up"] * 0.7 + a["fwd"] * 0.3); set_palm(R1, "Right", -a["up"]); curl(R1, "Right", 60, 35)
+        ik_arm(R1, "Right", hand_tgt, -a["left"] + a["up"] * pole_up); aim_bone(R1, "RightHand", -a["up"] * 0.7 + a["fwd"] * 0.3); set_palm(R1, "Right", -a["up"]); curl(R1, "Right", 60, 35)
         ik_arm(R1, "Left", bone_world(R1, "Hips") + a["left"] * 0.25 + a["fwd"] * 0.1 + Vector((0, 0, -0.05)), a["left"] - a["fwd"])
         curl(R1, "Left", 20)
     return f
 R1_ROT = heading_rot(Vector((-0.55, -0.7, 0)).normalized())
-DRAWER_CASH = Vector((20.7, -2.3, TOP + 0.1)); BAG_MOUTH = BAG_E + Vector((0, 0, 0.36))
+DRAWER_CASH = Vector((20.7, -2.3, TOP + 0.1)); BAG_MOUTH = BAG_E + Vector((0, 0, 0.28))
 R1_AT_DRAWER = rob_capture(R1, R1_E, R1_ROT, r1_grab(DRAWER_CASH + Vector((0, 0, 0.03))))
-R1_AT_BAG = rob_capture(R1, R1_E, R1_ROT, r1_grab(BAG_MOUTH + Vector((0.12, 0, 0.06))))
+R1_UP = rob_capture(R1, R1_E, R1_ROT, r1_grab((DRAWER_CASH + BAG_MOUTH) / 2 + Vector((0.12, 0, 0.32)), 0.4))
+R1_AT_BAG = rob_capture(R1, R1_E, R1_ROT, r1_grab(BAG_MOUTH + Vector((0.12, 0, 0.21)), 0.4))
 def r1_look_shrug(shrug):
     def f(a):
         rot_bone(R1, "Head", a["up"], -45 * (1 - shrug) + 20 * shrug)   # looks at the clerk, then at his partner
@@ -260,7 +275,7 @@ def r1_look_shrug(shrug):
             for b in ("LeftShoulder", "RightShoulder"): rot_bone(R1, b, a["fwd"], 0)
             for side, sg in (("Left", 1), ("Right", -1)):
                 rot_bone(R1, side + "Shoulder", a["fwd"], -12 * sg)
-                tgt = bone_world(R1, "Hips") + a["left"] * sg * 0.42 + a["fwd"] * 0.28 + Vector((0, 0, 0.08))
+                tgt = bone_world(R1, "Hips") + a["left"] * sg * 0.32 + a["fwd"] * 0.14 + Vector((0, 0, 0.2))
                 ik_arm(R1, side, tgt, a["left"] * sg - a["up"] * 0.8); aim_bone(R1, side + "Hand", a["left"] * sg * 0.7 + a["fwd"] * 0.5)
                 set_palm(R1, side, a["up"]); curl(R1, side, 12)
             rot_bone(R1, "Head", a["fwd"], 12)
@@ -268,15 +283,37 @@ def r1_look_shrug(shrug):
             for side, sg in (("Left", 1), ("Right", -1)):
                 aim_bone(R1, side + "Arm", -a["up"] + a["left"] * sg * 0.15); aim_bone(R1, side + "ForeArm", -a["up"] + a["fwd"] * 0.25); curl(R1, side, 25)
     return f
-R1_LOOK = rob_capture(R1, R1_E, R1_ROT, r1_look_shrug(0)); R1_SHRUG = rob_capture(R1, R1_E, R1_ROT, r1_look_shrug(1))
+R1_F = Vector((21.5, -1.5, 0)); R1_FROT = heading_rot(Vector((-0.3, -1.0, 0)).normalized())
+R1_LOOK = rob_capture(R1, R1_F, R1_FROT, r1_look_shrug(0)); R1_SHRUG = rob_capture(R1, R1_F, R1_FROT, r1_look_shrug(1))
 def r2_hold_bag(a):
-    ik_arm(R2, "Left", BAG_MOUTH + Vector((0, 0.1, 0.0)), a["left"] - a["up"] * 0.4); aim_bone(R2, "LeftHand", a["fwd"] * 0.6 - a["up"] * 0.4); set_palm(R2, "Left", -a["left"]); curl(R2, "Left", 70, 40)
-    ik_arm(R2, "Right", BAG_MOUTH + Vector((0, -0.1, 0.0)), -a["left"] - a["up"] * 0.4); aim_bone(R2, "RightHand", a["fwd"] * 0.6 - a["up"] * 0.4); set_palm(R2, "Right", a["left"]); curl(R2, "Right", 70, 40)
-    rot_bone(R2, "Spine1", a["left"], 12); rot_bone(R2, "Head", a["up"], 25)
+    ik_arm(R2, "Left", BAG_E + Vector((0, 0, 0.385)), a["left"] - a["up"] * 0.4); aim_bone(R2, "LeftHand", a["fwd"] * 0.6 - a["up"] * 0.6); set_palm(R2, "Left", -a["left"]); curl(R2, "Left", 70, 40)
+    rot_bone(R2, "Head", a["up"], 25)
 R2_HOLD = rob_capture(R2, R2_E, math.pi / 2, r2_hold_bag)
-R2_GRIP = grip_quats(R2, R_CYC[0], "Right", 75, 45)
-R1_EXIT = [(21.2, -1.62, 0), (21.15, -0.75, 0), (20.0, -0.35, 0), (16.4, 0.0, 0), (13.0, 0.0, 0)]
-R2_EXIT = [(19.72, -1.55, 0), (18.6, -0.6, 0), (16.4, 0.2, 0), (13.0, 0.3, 0)]
+
+R2_GRIP = grip_quats(R2, R_CYC[0], "Left", 75, 45)
+HANDLE = BAG_E + Vector((0, 0, 0.385))
+def r2_grab(lift):
+    def f(a):
+        tgt = HANDLE + Vector((0, 0, 0.16 * lift)) - a["fwd"] * 0.04 * lift + a["left"] * 0.12 * lift
+        ik_arm(R2, "Left", tgt, a["left"] - a["up"] * 0.4); aim_bone(R2, "LeftHand", a["fwd"] * 0.6 - a["up"] * 0.6); set_palm(R2, "Left", -a["left"]); curl(R2, "Left", 70, 40)
+        rot_bone(R2, "Head", a["up"], 20)
+    return f
+R2_GRAB = rob_capture(R2, R2_E, math.pi / 2, r2_grab(0)); R2_LIFT = rob_capture(R2, R2_E, math.pi / 2, r2_grab(1))
+def r2_carry(a):
+    aim_bone(R2, "LeftArm", -a["up"] + a["left"] * 0.42 + a["fwd"] * 0.05); aim_bone(R2, "LeftForeArm", -a["up"] + a["left"] * 0.22 + a["fwd"] * 0.05)
+    aim_bone(R2, "LeftHand", -a["up"] + a["left"] * 0.1); set_palm(R2, "Left", -a["left"]); curl(R2, "Left", 75, 45)
+_c = rob_capture(R2, R2_E, math.pi / 2, r2_carry)
+R2_CARRY = {R2["bmap"][b]: _c[R2["bmap"][b]] for b in ("LeftShoulder", "LeftArm", "LeftForeArm", "LeftHand")}
+R2_CARRY.update(R2_GRIP)
+def r2_side(a):
+    aim_bone(R2, "LeftArm", -a["up"] * 0.55 + a["left"] * 0.85 + a["fwd"] * 0.1); aim_bone(R2, "LeftForeArm", -a["up"] + a["left"] * 0.35)
+    aim_bone(R2, "LeftHand", -a["up"] + a["left"] * 0.1); set_palm(R2, "Left", -a["left"]); curl(R2, "Left", 75, 45)
+_c = rob_capture(R2, R2_E, math.pi / 2, r2_side)
+R2_SIDE = {R2["bmap"][b]: _c[R2["bmap"][b]] for b in ("LeftShoulder", "LeftArm", "LeftForeArm", "LeftHand")}; R2_SIDE.update(R2_GRIP)
+def lerp_ang(a, b, w):
+    d = (b - a + math.pi) % (2 * math.pi) - math.pi; return a + d * w
+R1_EXIT = [(21.5, -1.5, 0), (21.5, -1.2, 0), (21.3, -0.55, 0), (20.0, -0.3, 0), (16.4, 0.0, 0), (13.0, 0.0, 0)]
+R2_EXIT = [(19.9, -1.55, 0), (18.6, -0.6, 0), (16.4, 0.2, 0), (13.0, 0.3, 0)]
 R_ROAD = {"rob1": [(2.6, 136.0, 0), (2.6, 160, 0)], "rob2": [(1.6, 135.2, 0), (1.6, 160, 0)]}
 WALK_SPEED_F = 2.0
 def rob_state(ch, f):
@@ -288,18 +325,26 @@ def rob_state(ch, f):
         return R_CYC[i], pos, heading_rot(hd)
     if n == "E2":
         if r1:
-            ph = ((t - 14.55) / 0.62) % 1.0; w = 0.5 - 0.5 * math.cos(ph * 2 * math.pi)
-            return blend(R1_AT_DRAWER, R1_AT_BAG, w), R1_E, R1_ROT, True, dict(cash_in_hand=w < 0.55 and ph < 0.5)
+            ph = ((t - 14.55) / 0.62) % 1.0   # drawer -> up and over -> bag -> up -> drawer
+            u = ph * 4 % 1.0; k = smooth(u); seq = [(R1_AT_DRAWER, R1_UP), (R1_UP, R1_AT_BAG), (R1_AT_BAG, R1_UP), (R1_UP, R1_AT_DRAWER)][int(ph * 4) % 4]
+            return blend(seq[0], seq[1], k), R1_E, R1_ROT, True, dict(cash_in_hand=ph < 0.5)
         return R2_HOLD, R2_E, math.pi / 2, True, {}
     if n == "F":
         if t < 18.45:
             p = R1_LOOK if t < 17.95 else blend(R1_LOOK, R1_SHRUG, seg(t, 17.95, 18.2))
-            return (p, R1_E, R1_ROT, True, {}) if r1 else (R2_HOLD, R2_E, math.pi / 2, True, dict(bag=False))
+            if r1: return p, R1_F, R1_FROT, True, {}
+            if t < 17.95: return R2_HOLD, R2_E, math.pi / 2, True, dict(bag=False)
+            if t < 18.2: return blend(R2_HOLD, R2_GRAB, seg(t, 17.95, 18.15)), R2_E, math.pi / 2, True, dict(bag=False)
+            return blend(R2_GRAB, R2_LIFT, seg(t, 18.2, 18.45)), R2_E, math.pi / 2, True, dict(bag=True)
         p, pos, rz = walking(R1_EXIT if r1 else R2_EXIT, 18.45, WALK_SPEED_F)
-        return (p if r1 else with_grip(p, R2_GRIP)), pos, rz, True, dict(bag=not r1)
+        w = seg(t, 18.45, 18.75)
+        rz = lerp_ang(R1_FROT if r1 else math.pi / 2, rz, w)
+        if r1: return blend(R1_SHRUG, p, w), pos, rz, True, {}
+        if t < 18.7: return blend(R2_LIFT, with_grip(p, R2_SIDE), seg(t, 18.45, 18.68)), pos, rz, True, dict(bag=True)
+        return blend(with_grip(p, R2_SIDE), with_grip(p, R2_CARRY), seg(t, 18.7, 19.0)), pos, rz, True, dict(bag=True)
     if n == "H1":
         p, pos, rz = walking(R_ROAD[ch["name"]], 21.75, 1.5)
-        return (p if r1 else with_grip(p, R2_GRIP)), pos, rz, True, dict(bag=not r1)
+        return (p if r1 else with_grip(p, R2_CARRY)), pos, rz, True, dict(bag=not r1)
     return R_CYC[0], Vector((0, -200 - (5 if r1 else 0), 0)), 0.0, False, {}
 
 # ================= second clerk (station 2) =================
@@ -381,15 +426,16 @@ def cam_G(t):
     u = seg(t, 20.35, 21.75)
     return Vector((19.55, -3.15, 1.5)).lerp(Vector((20.5, -3.0, 1.55)), u), HS + Vector((0, 0, -0.06)), 0, 28 + 8 * u
 def cam_H1(t):
-    u = seg(t, 21.75, 23.4)
-    return Vector((3.6, 129.5, 0.6)).lerp(Vector((3.0, 133.5, 1.0)), u), Vector((2.2, 140, 1.2)).lerp(Vector((6, 180, 2.0)), u), 0, 22
+    u = seg(t, 21.75, 23.4); c = Vector((2.1, 136.2 + 2.4 * u, 1.1))      # follows the robbers
+    ang = -60 + 95 * u                                                        # swings from behind-right to their side
+    return orbit(c, 3.2 - 0.6 * u, ang, -0.3 + 0.5 * u), c.lerp(Vector((8, 185, 2.5)), 0.25 * u), 0, 22
 def cam_H2(t):
     pts = [(23.4, (3.0, 140, 3.0)), (24.0, (8.0, 175, 3.2)), (24.5, (14.0, 187.0, 1.8)), (24.85, (16.6, 187.3, 1.7)), (25.2, (19.2, 187.4, 1.75))]
     lk = [(23.4, (12, 190, 1.5)), (24.0, (16, 188.5, 1.6)), (24.5, (21.3, 187.4, 1.55)), (25.2, (21.3, 187.3, 1.6))]
     return catmull(pts, t), catmull(lk, t), 0, 22 if t < 24.4 else 26
 def cam_I(t):
     u = seg(t, 25.2, 26.55)
-    return Vector((-1.0, 175.0, 1.7)).lerp(Vector((3.2, 179.5, 1.9)), u), Vector((14.5, 190, 1.6)), 0, 24
+    return Vector((-1.0, 175.0, 1.7)).lerp(Vector((8.6, 188.2, 1.6)), u), Vector((14.5, 190, 1.6)).lerp(Vector((15.75, 190, 1.3)), u), 0, 24 + 8 * u
 def cam_J(t):
     h = C2_HEAD; u = seg(t, 26.55, 27.6)
     return h + Vector((-0.75 + 0.2 * u, 0.04, 0.0)), h + Vector((0, 0, 0.0)), 0, 50
@@ -398,8 +444,11 @@ def cam_J2(t):
     return orbit(HEAD_SLEEP, 0.75 - 0.15 * u, FACE_ANG, 0.06), HEAD_SLEEP - Vector((0, 0, 0.02)), 0, 40
 def cam_K1(t):
     u = seg(t, 27.6, 30.6)
-    return Vector((17.6, -4.6, 1.9)).lerp(Vector((19.0, -4.9, 1.7)), u), Vector((19.4, -2.0, 1.2)).lerp(Vector((20.4, -2.7, 1.25)), u), 0, 22
+    tgt = HEAD_SLEEP.lerp(Vector((20.2, -2.6, 1.3)), seg(t, 28.4, 30.2))
+    return Vector((19.55, -4.25, 1.55)).lerp(Vector((18.3, -4.4, 1.85)), u), tgt, 0, 30 - 8 * u
 def cam_K2(t):
-    u = seg(t, 30.6, 34.0); mid = Vector((20.1, -2.75, 1.3)); ang = 235 - 95 * (u * 0.85 + 0.15 * u * u)
-    return orbit(mid, 2.1 - 0.4 * u, ang, 0.35 + 0.25 * u), mid + Vector((0, 0, 0.08)), 0, 24
+    if t < 31.15:   # push in on his face: one eye opens
+        u = seg(t, 30.6, 31.15); return orbit(HEAD_SLEEP, 0.95 - 0.35 * u, FACE_ANG, 0.08), HEAD_SLEEP, 0, 34
+    u = seg(t, 31.15, 34.0); mid = Vector((20.15, -2.85, 1.35)); ang = 195 - 70 * u
+    return orbit(mid, 1.9 + 0.2 * u, ang, 0.3 + 0.2 * u), mid + Vector((0, 0, 0.05)), 0, 26
 CAMS.update(C=cam_C, D=cam_D, E1=cam_E1, E2=cam_E2, E3=cam_E3, F=cam_F, G=cam_G, H1=cam_H1, H2=cam_H2, I=cam_I, J=cam_J, K1=cam_K1, K2=cam_K2)
