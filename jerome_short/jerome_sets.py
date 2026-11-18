@@ -655,17 +655,26 @@ def grave_hill(origin):
     hill = lib.mesh_obj('hill', bm, gm)
     for p in hill.data.polygons: p.use_smooth = True
     objs.append(hill)
-    # review: no cross. A plain weathered wooden headboard with a rounded top, sunk into the ground
-    cw = lib.wood_mat('board_w', (0.42, 0.36, 0.28), scale=10, rough=0.85)
-    gz = o.z + hz(0, 0)
-    up = box('headboard', (0.55, 0.06, 0.75), o + V((0, 0, hz(0, 0) - 0.2 + 0.375)), cw); objs.append(up)
-    top = cyl('headboard_top', 0.275, 0.06, o + V((0, 0, hz(0, 0) + 0.55)), cw, seg=40, rot=(math.pi / 2, 0, 0)); objs.append(top)
-    ink = mat('carved', (0.12, 0.09, 0.06), 0.9)
-    objs.append(text3d('board_t1', 'JEROME', 0.075, o + V((0, -0.0335, hz(0, 0) + 0.66)), ink, extrude=0.001))
-    objs.append(text3d('board_t2', '1912', 0.06, o + V((0, -0.0335, hz(0, 0) + 0.55)), ink, extrude=0.001))
+    # review: no cross. One weathered stone headstone with a rounded top, sunk into the ground, the name cut into it
+    stone = mat('headstone_m', (0.46, 0.45, 0.42), 0.85)
+    hw, th, z0, zr = 0.28, 0.09, -0.25, 0.42            # half width, thickness, bottom (sunk), where the arch starts
+    prof = [(-hw, z0), (hw, z0), (hw, zr)] + [(hw * math.cos(math.pi * k / 24), zr + hw * math.sin(math.pi * k / 24)) for k in range(1, 24)] + [(-hw, zr)]
+    bm = bmesh.new()
+    fr = [bm.verts.new((x, -th / 2, z)) for x, z in prof]; bk = [bm.verts.new((x, th / 2, z)) for x, z in prof]
+    n = len(prof)
+    bm.faces.new(fr[::-1]); bm.faces.new(bk)
+    for i in range(n):
+        bm.faces.new((fr[i], fr[(i + 1) % n], bk[(i + 1) % n], bk[i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    hs = lib.mesh_obj('headstone', bm, stone); hs.location = o + V((0, 0, hz(0, 0)))
+    md = hs.modifiers.new('bev', 'BEVEL'); md.width = 0.008; md.segments = 2
+    objs.append(hs)
+    ink = mat('carved', (0.08, 0.075, 0.07), 0.9)
+    objs.append(text3d('stone_t1', 'JEROME', 0.1, o + V((0, -th / 2 - 0.0015, hz(0, 0) + 0.5)), ink, extrude=0.001))
+    objs.append(text3d('stone_t2', '1912', 0.08, o + V((0, -th / 2 - 0.0015, hz(0, 0) + 0.36)), ink, extrude=0.001))
     mound = sphere('grave_mound', 1.0, o + V((0, -1.1, hz(0, -1.1) - 0.42)), mat('mound', (0.22, 0.2, 0.13), 0.95), seg=24, scale=(0.55, 1.0, 0.5))
     objs.append(mound)
-    return dict(objs=objs, cross=o + V((0, 0, hz(0, 0) + 0.6)), hz=lambda x, y: o.z + hz(x - o.x, y - o.y))
+    return dict(objs=objs, cross=o + V((0, 0, hz(0, 0) + 0.45)), hz=lambda x, y: o.z + hz(x - o.x, y - o.y))
 
 # ------------------------------------------------------------------ the ghost ship
 def ship(name, loc, rot=0.0):

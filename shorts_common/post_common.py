@@ -752,7 +752,21 @@ def main():
     cmd = ['ffmpeg', '-loglevel', 'error', '-y', '-framerate', str(FPS), '-start_number', str(a.start), '-i', os.path.join(tmpdir, '%04d.png'),
            '-ss', f'{a.start / FPS:.4f}', '-t', f'{dur:.4f}', '-i', wav] + vf + \
           ['-c:v', 'libx264', '-preset', 'slow', '-crf', '17', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', a.out]
+    rm = getattr(T, 'REMOVE_FRAMES', None)               # a stretch of picture + sound taken out of the finished video
+    if rm:
+        full = a.out[:-4] + '.full.mp4'; cmd[-1] = full
     subprocess.run(cmd, check=True)
+    if rm:
+        r0, r1 = rm[0] - a.start, rm[1] - a.start; xf = 0.04
+        ta, tb = r0 / FPS, (r1 + 1) / FPS
+        fc = (f'[0:v]trim=end_frame={r0},setpts=PTS-STARTPTS[v0];[0:v]trim=start_frame={r1 + 1},setpts=PTS-STARTPTS[v1];'
+              f'[v0][v1]concat=n=2:v=1:a=0[v];'
+              f'[0:a]atrim=end={ta + xf / 2:.5f},asetpts=PTS-STARTPTS[a0];[0:a]atrim=start={tb - xf / 2:.5f},asetpts=PTS-STARTPTS[a1];'
+              f'[a0][a1]acrossfade=d={xf}[a]')
+        subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', full, '-filter_complex', fc, '-map', '[v]', '-map', '[a]',
+                        '-c:v', 'libx264', '-preset', 'slow', '-crf', '17', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k',
+                        '-movflags', '+faststart', a.out], check=True)
+        os.remove(full)
     print('wrote', a.out)
 
 if __name__ == '__main__':

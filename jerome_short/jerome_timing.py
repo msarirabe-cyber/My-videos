@@ -39,3 +39,4 @@ SCRIPT = ("They found a man sitting on the beach... with both of his legs cut of
 MUSIC = 'mystery'
 OVERLAYS = []        # review: no text except the subtitles
 MUTE = [(17.02, 18.45)]          # review: the line 'and still bandaged' is taken out of the voice and the subtitles
+REMOVE_FRAMES = (409, 442)      # review: the silent gap left by the removed line is cut out of the video (17.04-18.46 s)
