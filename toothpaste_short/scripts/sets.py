@@ -92,7 +92,7 @@ def uv_cube(me):
         for l in f.loops:
             u = (l.vert.co[a] - mn[a]) / (sz[a] or 1)
             w = (l.vert.co[b] - mn[b]) / (sz[b] or 1)
-            if (ax == 0 and n[0] < 0) or (ax == 1 and n[1] > 0):
+            if (ax == 0 and n[0] > 0) or (ax == 1 and n[1] < 0):
                 u = 1 - u
             l[uv].uv = (u, w)
     bm.to_mesh(me); bm.free()

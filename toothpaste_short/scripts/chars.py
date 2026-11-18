@@ -63,7 +63,7 @@ def load(name, rest=True):
     return root, objs
 
 
-KEEP_ALPHA = ('hair', 'lash', 'brow', 'beard', 'moustache', 'glass', 'cornea', 'tear', 'occlusion', 'eyewear')
+KEEP_ALPHA = ('scalp', 'hair', 'lash', 'brow', 'beard', 'moustache', 'glass', 'cornea', 'tear', 'occlusion', 'eyewear')
 
 
 def fix_alpha(meshes):
@@ -74,6 +74,12 @@ def fix_alpha(meshes):
             if not m or m.name in seen or not m.use_nodes:
                 continue
             seen.add(m.name)
+            if any(k in m.name.lower() for k in ('skin', 'body')):
+                for n in m.node_tree.nodes:
+                    if n.type == 'BSDF_PRINCIPLED':
+                        for l in list(n.inputs['Metallic'].links):
+                            m.node_tree.links.remove(l)
+                        n.inputs['Metallic'].default_value = 0.0
             if any(k in m.name.lower() for k in KEEP_ALPHA):
                 continue
             for n in m.node_tree.nodes:

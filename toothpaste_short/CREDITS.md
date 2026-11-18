@@ -3,7 +3,10 @@
 "IWI Male Character 04" (https://skfb.ly/oG79D) by ilkay.ivrendi is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: recolored.
 "Catherine (Fun)" (https://skfb.ly/onsDF) by Vladislav Kolesnikov is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: recolored.
 
-Extra models (clothing recoloured for this short):
+Main cast - ONLY the user-uploaded models are used (worker = Mr Man Walking, CEO = Man top Model,
+engineers = Cool Man x3, customer = Dancer girl, mascot = bear). The four bundle models above are not used.
+
+Models used (clothing recoloured for this short):
 "Dancer girl" (https://skfb.ly/6Rs7C) by vaess is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: recoloured outfit.
 "RUNING CHARACTERS" (https://skfb.ly/6x9Bx) by NORBERTO-3D is licensed under Creative Commons Attribution-ShareAlike (http://creativecommons.org/licenses/by-sa/4.0/). Modified: only the bear mascot is used.
 "Cool Man" (https://skfb.ly/oCXuY) by ardhanaputra is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: recoloured jacket and trousers, added hard hat.

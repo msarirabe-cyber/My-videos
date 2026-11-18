@@ -242,31 +242,33 @@ def prep_worker():
 
 # ---------------------------------------------------------------- props on heads
 def attach(obj, c, sem):
-    """Parent obj (already placed in char space at rest) to a bone, keep transform."""
+    """Parent obj (already placed in char space, root at origin) to a bone, keep its transform."""
     bpy.context.view_layer.update()
-    mw = c.root.matrix_world.inverted()  # obj given in char space; root at origin now
+    mw = obj.matrix_world.copy()
     obj.parent = c.arm
     obj.parent_type = 'BONE'
     obj.parent_bone = c.map[sem]
+    obj.matrix_parent_inverse = Matrix()
     bpy.context.view_layer.update()
-    pb = c.arm.pose.bones[c.map[sem]]
-    bone_world = c.arm.matrix_world @ pb.matrix @ Matrix.Translation((0, pb.length, 0))
-    obj.matrix_parent_inverse = bone_world.inverted()
+    obj.matrix_world = mw
+    bpy.context.view_layer.update()
 
 
 def head_metrics(c):
-    h = c.head['Head']; top = c.tail['Head']
+    h = c.head['Head']
+    tz = getattr(c, 'top_z', None)
+    top = Vector((0, h.y, tz)) if tz else c.tail['Head']
     return h, top
 
 
 def add_cap(c, color=(0.05, 0.16, 0.42)):
     h, top = head_metrics(c)
-    crown_z = top.z - 0.02
+    crown_z = top.z + 0.005
     cy = h.y - 0.005
-    r = 0.105
+    r = 0.112
     bpy.ops.mesh.primitive_uv_sphere_add(radius=r, segments=32, ring_count=16, location=(0, cy, crown_z - 0.07))
     cap = bpy.context.active_object; cap.name = c.name + '_cap'
-    cap.scale = (1.0, 1.12, 0.78)
+    cap.scale = (1.0, 1.1, 0.72)
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='DESELECT'); bpy.ops.object.mode_set(mode='OBJECT')
     for v in cap.data.vertices:
         v.select = v.co.z < -0.002
@@ -279,15 +281,15 @@ def add_cap(c, color=(0.05, 0.16, 0.42)):
     brim.scale = (1.05, 0.75, 1); brim.rotation_euler = (math.radians(-8), 0, 0)
     brim.data.materials.append(mat('cap_' + c.name, color, 0.8))
     # SMILEX patch
-    bpy.ops.mesh.primitive_plane_add(size=0.05, location=(0, cy - r * 1.1 + 0.012, crown_z - 0.03))
-    patch = bpy.context.active_object; patch.rotation_euler = (math.radians(75), 0, 0); patch.scale = (1.4, 0.6, 1)
+    bpy.ops.mesh.primitive_plane_add(size=0.03, location=(0, cy - r * 1.1 + 0.02, crown_z - 0.04))
+    patch = bpy.context.active_object; patch.rotation_euler = (math.radians(70), 0, 0); patch.scale = (1.4, 0.7, 1)
     patch.data.materials.append(mat('teal_patch', (0.0, 0.62, 0.6), 0.5))
     # safety glasses pushed up on the cap
     bpy.ops.mesh.primitive_cube_add(size=1, location=(0, cy - r * 1.02, crown_z - 0.005))
     gl = bpy.context.active_object; gl.name = c.name + '_glasses'
-    gl.scale = (0.15, 0.012, 0.035); gl.rotation_euler = (math.radians(-35), 0, 0)
+    gl.scale = (0.14, 0.01, 0.03); gl.rotation_euler = (math.radians(-55), 0, 0); gl.location.z -= 0.005; gl.location.y += 0.01
     bev = gl.modifiers.new('b', 'BEVEL'); bev.width = 0.005; bev.segments = 3
-    gl.data.materials.append(mat('safety_glass', (0.75, 0.9, 1.0), 0.05, alpha=0.45))
+    gl.data.materials.append(mat('safety_glass', (0.15, 0.2, 0.22), 0.05, alpha=0.75))
     for o in (cap, brim, patch, gl):
         for p in o.data.polygons:
             p.use_smooth = True

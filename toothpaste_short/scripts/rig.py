@@ -15,7 +15,7 @@ from mathutils import Vector, Matrix, Quaternion, Euler
 SIDES = (('L', 'Left', 1.0), ('R', 'Right', -1.0))
 FINGERS = ('Thumb', 'Index', 'Middle', 'Ring', 'Pinky')
 CORE = ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head']
-SEM = list(CORE)
+SEM = list(CORE) + ['Jaw']
 for _, S, _s in SIDES:
     SEM += [S + 'Shoulder', S + 'Arm', S + 'ForeArm', S + 'Hand']
     SEM += [f'{S}Hand{f}{i}' for f in FINGERS for i in (1, 2, 3)]
@@ -195,6 +195,8 @@ class Char:
 
         for s in CORE:
             place(s)
+        if 'Jaw' in self.map:
+            D['Jaw'] = D['Head'] @ rot((1, 0, 0), P.get('jaw', 0.0))
         for l, S, sg in SIDES:
             sh = P.get('shrug_' + l, 0.0)
             D[S + 'Shoulder'] = D['Spine2'] @ rot((0, 1, 0), -sg * sh)
