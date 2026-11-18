@@ -53,7 +53,7 @@ def materials():
     M["counter_top"] = mat("counter_top", (0.12, 0.12, 0.13), 0.25, noise=(80, 0.15))
     M["shelf"] = mat("shelf", (0.3, 0.31, 0.33), 0.45, metal=0.3)
     M["tube"] = emis("tube", (0.85, 0.95, 1.0), 6)
-    M["canopy_light"] = emis("canopy_light", (1, 0.98, 0.92), 30)
+    M["canopy_light"] = emis("canopy_light", (1, 0.98, 0.92), 6)
     M["sign_red"] = emis("sign_red", (1.0, 0.08, 0.03), 6)
     M["sign_white"] = emis("sign_white", (1, 1, 1), 8)
     M["sign_green"] = emis("sign_green", (0.1, 1.0, 0.25), 6)
@@ -110,7 +110,7 @@ def station(prefix, col, sign_text, sign_mat):
     for lx in (6.5, 9, 11.5):
         for ly in (-5.5, -2, 2, 5.5):
             box(prefix + f"cl{lx}{ly}", lx - 0.5, lx + 0.5, ly - 0.5, ly + 0.5, 5.18, 5.2, M["canopy_light"], col)
-    area(prefix + "canopy_area", (9, 0, 5.1), 8, 3500, (1, 0.97, 0.9), col, sy=14)
+    area(prefix + "canopy_area", (9, 0, 5.1), 8, 1300, (1, 0.97, 0.9), col, sy=14)
     pump(prefix + "pumpA", 9, -3, col); pump(prefix + "pumpB", 9, 3, col)
     # store shell: front x=16, back x=25, y -6..6, h 3.6
     W, H, T = 0.15, 3.6, 0.15
@@ -333,8 +333,8 @@ def night_world():
     ramp = nt.nodes.new("ShaderNodeValToRGB")
     nt.links.new(tc.outputs["Generated"], mp.inputs["Vector"]); nt.links.new(mp.outputs["Vector"], sky.inputs["Vector"])
     nt.links.new(sky.outputs["Fac"], ramp.inputs["Fac"]); nt.links.new(ramp.outputs["Color"], bg.inputs["Color"])
-    ramp.color_ramp.elements[0].color = (0.004, 0.008, 0.025, 1); ramp.color_ramp.elements[1].color = (0.012, 0.02, 0.05, 1)
+    ramp.color_ramp.elements[0].color = (0.006, 0.012, 0.035, 1); ramp.color_ramp.elements[1].color = (0.02, 0.035, 0.08, 1)
     bg.inputs["Strength"].default_value = 1.0
     moon = bpy.data.objects.new("moon", bpy.data.lights.new("moon", "SUN")); sc.collection.objects.link(moon)
-    moon.data.energy = 0.25; moon.data.color = (0.55, 0.65, 1.0); moon.rotation_euler = (math.radians(50), 0, math.radians(-60)); moon.data.angle = math.radians(1)
+    moon.data.energy = 0.6; moon.data.color = (0.55, 0.65, 1.0); moon.rotation_euler = (math.radians(50), 0, math.radians(-60)); moon.data.angle = math.radians(1)
     return dict(world=w, bg=bg, ramp=ramp, moon=moon)

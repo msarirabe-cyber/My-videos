@@ -173,7 +173,130 @@ def capture(ch):
     return {pb.name: (pb.rotation_quaternion.copy(), pb.location.copy()) for pb in ch["arm"].pose.bones}
 
 def apply_pose(ch, pose):
+    if not pose:
+        for pb in ch["arm"].pose.bones:
+            pb.rotation_mode = "QUATERNION"; pb.rotation_quaternion = (1, 0, 0, 0); pb.location = (0, 0, 0)
+        bpy.context.view_layer.update(); return
     for pb in ch["arm"].pose.bones:
         if pb.name in pose:
             pb.rotation_mode = "QUATERNION"; pb.rotation_quaternion, pb.location = pose[pb.name][0].copy(), pose[pb.name][1].copy()
     bpy.context.view_layer.update()
+
+def ik_arm(ch, side, target, pole):
+    """analytic two-bone IK: aim upper arm & forearm so the hand bone head lands on target"""
+    S = bone_world(ch, side + "Arm"); E0 = bone_world(ch, side + "ForeArm"); H0 = bone_world(ch, side + "Hand")
+    L1 = (E0 - S).length; L2 = (H0 - E0).length
+    d = Vector(target) - S; D = min(d.length, (L1 + L2) * 0.999); D = max(D, abs(L1 - L2) + 1e-3)
+    u = d.normalized(); p = Vector(pole) - u * Vector(pole).dot(u); p.normalize()
+    a = (L1 * L1 - L2 * L2 + D * D) / (2 * D); h = math.sqrt(max(L1 * L1 - a * a, 0))
+    E = S + u * a + p * h
+    aim_bone(ch, side + "Arm", E - S)
+    aim_bone(ch, side + "ForeArm", Vector(target) - bone_world(ch, side + "ForeArm"))
+    return E
+
+def ik_leg(ch, side, target, pole):
+    S = bone_world(ch, side + "UpLeg"); E0 = bone_world(ch, side + "Leg"); H0 = bone_world(ch, side + "Foot")
+    L1 = (E0 - S).length; L2 = (H0 - E0).length
+    d = Vector(target) - S; D = min(d.length, (L1 + L2) * 0.999)
+    u = d.normalized(); p = Vector(pole) - u * Vector(pole).dot(u); p.normalize()
+    a = (L1 * L1 - L2 * L2 + D * D) / (2 * D); h = math.sqrt(max(L1 * L1 - a * a, 0))
+    E = S + u * a + p * h
+    aim_bone(ch, side + "UpLeg", E - S); aim_bone(ch, side + "Leg", Vector(target) - bone_world(ch, side + "Leg"))
+    return E
+
+def bone_dir(ch, cname):
+    return (bone_world(ch, cname, True) - bone_world(ch, cname)).normalized()
+
+def palm_normal(ch, side):
+    d = bone_dir(ch, side + "Hand")
+    lat = bone_world(ch, side + "HandIndex1") - bone_world(ch, side + "HandPinky1")
+    n = d.cross(lat).normalized()
+    return n if side == "Left" else -n
+
+def set_palm(ch, side, want):
+    """twist hand about its own axis so the palm faces `want` (world)"""
+    d = bone_dir(ch, side + "Hand"); cur = palm_normal(ch, side)
+    w = Vector(want) - d * Vector(want).dot(d); c = cur - d * cur.dot(d)
+    if w.length < 1e-4 or c.length < 1e-4: return
+    w.normalize(); c.normalize()
+    ang = math.degrees(math.atan2(c.cross(w).dot(d), c.dot(w)))
+    rot_bone(ch, side + "Hand", d, ang)
+
+FINGERS = ("Index", "Middle", "Ring", "Pinky")
+def curl(ch, side, amount, thumb=None, spread=0.0):
+    """amount in degrees per joint (0 = straight). curls toward the palm"""
+    for f in FINGERS:
+        for j in (1, 2, 3):
+            cn = f"{side}Hand{f}{j}"
+            if cn not in ch["bmap"]: continue
+            pn = palm_normal(ch, side); d = bone_dir(ch, cn)
+            ax = d.cross(pn)
+            if ax.length > 1e-4: rot_bone(ch, cn, ax, amount * (0.8 if j == 1 else 1.0))
+    th = amount * 0.5 if thumb is None else thumb
+    for j in (2, 3):
+        cn = f"{side}HandThumb{j}"
+        if cn not in ch["bmap"]: continue
+        pn = palm_normal(ch, side); d = bone_dir(ch, cn); ax = d.cross(pn)
+        if ax.length > 1e-4: rot_bone(ch, cn, ax, th)
+
+def blend(p1, p2, w):
+    if w <= 0: return p1
+    if w >= 1: return p2
+    out = {}
+    for k, (q1, l1) in p1.items():
+        q2, l2 = p2.get(k, (q1, l1))
+        if q1.dot(q2) < 0: q2 = -q2
+        out[k] = (q1.slerp(q2, w), l1.lerp(l2, w))
+    return out
+
+def smooth(x): x = min(max(x, 0.0), 1.0); return x * x * (3 - 2 * x)
+
+class Sampler:
+    """evaluate a (layered) action's fcurves into a pose dict without touching the scene"""
+    def __init__(self, ch, action):
+        cb = action.layers[0].strips[0].channelbag(action.slots[0])
+        self.c = {}
+        for fc in cb.fcurves:
+            if not fc.data_path.startswith("pose.bones"): continue
+            bn = fc.data_path.split('"')[1]; prop = fc.data_path.rsplit(".", 1)[1]
+            self.c.setdefault(bn, {}).setdefault(prop, {})[fc.array_index] = fc
+        self.rest = {pb.name: (Quaternion(), Vector()) for pb in ch["arm"].pose.bones}
+        self.range = tuple(action.frame_range)
+    def __call__(self, f, strip_root=None):
+        out = dict(self.rest)
+        for bn, props in self.c.items():
+            q = Quaternion([props.get("rotation_quaternion", {}).get(i).evaluate(f) if i in props.get("rotation_quaternion", {}) else (1, 0, 0, 0)[i] for i in range(4)])
+            q.normalize()
+            l = Vector([props["location"][i].evaluate(f) if i in props.get("location", {}) else 0 for i in range(3)]) if "location" in props else Vector()
+            out[bn] = (q, l)
+        return out
+
+# ---------------- direction-based retarget (handles T-pose vs A-pose rests) ----------------
+RT_BONES = ["Hips", "Spine", "Spine1", "Spine2", "Neck", "Head",
+            "LeftShoulder", "LeftArm", "LeftForeArm", "LeftHand", "RightShoulder", "RightArm", "RightForeArm", "RightHand",
+            "LeftUpLeg", "LeftLeg", "LeftFoot", "LeftToeBase", "RightUpLeg", "RightLeg", "RightFoot", "RightToeBase"]
+
+def local_dirs(ch, bones=RT_BONES):
+    """bone directions + hips frame, expressed in the character root frame (rotation only)"""
+    bpy.context.view_layer.update()
+    Rinv = ch["root"].matrix_world.to_3x3().normalized().inverted()
+    out = {}
+    for b in bones:
+        if b in ch["bmap"]: out[b] = (Rinv @ bone_dir(ch, b)).normalized()
+    # hips side axis (left hip -> right hip) for pelvis twist
+    out["_hipside"] = (Rinv @ (bone_world(ch, "RightUpLeg") - bone_world(ch, "LeftUpLeg"))).normalized()
+    out["_hipz"] = (Rinv @ (bone_world(ch, "Hips") - ch["root"].matrix_world.translation)).z / ch["root"].matrix_world.to_scale().z
+    return out
+
+def apply_dirs(ch, dirs, hip_scale=1.0, rest_hipz=None):
+    """pose target from rest so every bone points along dirs (root frame)"""
+    for pb in ch["arm"].pose.bones: pb.rotation_quaternion = (1, 0, 0, 0); pb.location = (0, 0, 0)
+    bpy.context.view_layer.update()
+    R = ch["root"].matrix_world.to_3x3().normalized()
+    # pelvis: align hip side axis and spine direction
+    cur_side = (bone_world(ch, "RightUpLeg") - bone_world(ch, "LeftUpLeg")).normalized()
+    q = cur_side.rotation_difference(R @ dirs["_hipside"]); ax, an = q.to_axis_angle()
+    if an > 1e-4: rot_bone(ch, "Hips", ax, math.degrees(an))
+    for b in RT_BONES[1:]:
+        if b in dirs and b in ch["bmap"]: aim_bone(ch, b, R @ dirs[b])
+    return capture(ch)

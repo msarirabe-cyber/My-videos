@@ -156,3 +156,27 @@ def manager(name):
         for o in (lan, badge): parent_to_bone(o, ch, "Spine2"); extras.append(o)
     ch["extras"] = extras
     return ch
+
+def add_eyelids(ch):
+    """upper-lid hemispheres over each eye, parented to Head. object rotation about local X: -40 open, 0 droopy, 85 closed"""
+    import numpy as np
+    eyes = [m for m in ch["meshes"] if any(s and "Eye" in s.name for s in m.data.materials)]
+    skin_m = [s for m in ch["meshes"] for s in m.data.materials if s and "Skin" in s.name][0]
+    img = [n for n in skin_m.node_tree.nodes if n.type == "TEX_IMAGE"][0].image
+    px = np.array(img.pixels[:]).reshape(-1, 4)[:, :3]
+    px = px[(px.sum(1) > 0.6)]; col = tuple(float(c) for c in np.median(px, 0))
+    lidm = mat("lid_" + ch["name"], tuple(c ** 2.2 for c in col), 0.5)
+    bpy.context.view_layer.update()
+    lids = []
+    for i, e in enumerate(eyes):
+        lo, hi = world_bbox([e]); c = (lo + hi) / 2; r = max(hi.x - lo.x, hi.z - lo.z) / 2
+        piv = bpy.data.objects.new(f"{ch['name']}_lid{i}", None); ch["col"].objects.link(piv); piv.location = c
+        s = add_prim("sphere", f"{ch['name']}_lidmesh{i}", loc=c, scale=(r * 1.12, r * 1.12, r * 1.12), m=lidm, col=ch["col"], segments=24, ring_count=12)
+        bm = bmesh.new(); bm.from_mesh(s.data)
+        bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < -0.02], context="VERTS"); bm.to_mesh(s.data); bm.free()
+        for p in s.data.polygons: p.use_smooth = True
+        s.modifiers.new("sol", "SOLIDIFY").thickness = 0.15
+        s.parent = piv; s.matrix_parent_inverse = piv.matrix_world.inverted()
+        parent_to_bone(piv, ch, "Head"); lids.append(piv)
+    ch["lids"] = lids; ch["lid_rest"] = [l.rotation_euler.copy() for l in lids]
+    return lids

@@ -2,3 +2,9 @@ gas_full.zip
 gas_short/*.zip
 gas_short/assets/
 gas_short/work/__pycache__/
+gas_short/work/frames_*/
+gas_short/work/*.blend
+gas_short/work/*.blend1
+gas_short/work/*.log
+gas_short/work/soundtrack.wav
+gas_short/outputs/*_frames/
