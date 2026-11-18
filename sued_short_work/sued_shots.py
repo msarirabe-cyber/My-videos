@@ -497,13 +497,13 @@ def scene_F():
 def scene_GH():
     S = cell_set()
     arm, meshes, P, F = load_robert('prison'); B = Body(arm, meshes, P)
-    seat = Vector((-0.28, 0.62, 0.47)); desk = S['desk']; yaw = math.pi / 2              # facing -X toward the desk
+    seat = Vector((-0.28, 0.62, 0.47)); desk = S['desk']; yaw = -math.pi / 2             # facing -X toward the desk
     pz = desk.z + 0.002
     # paper: 8 progressively written versions stacked, one visible at a time; text faces him (top toward the wall)
     papers = []
     for k in range(9):
         fn = tex_path(f'lawsuit_{k}.jpg'); TX.lawsuit(fn, written=k / 8.0)
-        p_ = paper_sheet(f'Lawsuit{k}', fn); p_.location = (desk.x + 0.02, desk.y - 0.02, pz); p_.rotation_euler = (0, 0, -math.pi / 2 + 0.08)
+        p_ = paper_sheet(f'Lawsuit{k}', fn); p_.location = (desk.x + 0.02, desk.y - 0.02, pz); p_.rotation_euler = (0, 0, math.pi / 2 + 0.08)
         papers.append(p_)
     pen = pencil(); pen.rotation_mode = 'QUATERNION'
     pen_rest = Vector((desk.x + 0.12, desk.y + 0.22, pz + 0.0045))
@@ -516,7 +516,7 @@ def scene_GH():
         proud = ss_(T_PROUD, T_PROUD + 0.3, t)
         grab = ss_(T_GRAB - 0.25, T_GRAB, t)
         u = (t - T_WRITE0) * 9.0
-        tip = Vector((desk.x - 0.03 - 0.07 * ((t * 1.7) % 1.0), desk.y - 0.06 + 0.035 * math.sin(u) + 0.02 * ((t * 0.9) % 1.0), pz + 0.001))
+        tip = Vector((desk.x - 0.07 + 0.11 * wr + 0.004 * math.sin(u * 1.3), desk.y - 0.08 + 0.12 * ((t * 1.1) % 1.0) + 0.004 * math.sin(u * 3.1), pz + 0.001))
         tip.z += 0.004 * max(0.0, math.sin(u * 0.5 + 1))                       # lifts between words
         pdir = nz((0.55, 0.3, 0.8))                                             # tip -> eraser
         def upper(pose, ctx, t=t, grab=grab, tip=tip, proud=proud):
@@ -531,20 +531,20 @@ def scene_GH():
                     pose['local'].update(loc)
                 return
             # left hand flat on the paper corner
-            lw = Vector((desk.x + 0.1, desk.y + 0.13, pz + 0.05))
-            reach(P, pose, 'L', lw, Vector((0.5, 0.3, -0.8)), nz((-1, -0.25, 0.04))); pose['wup']['hand.L'] = Vector((0, 0, 1))
+            lw = Vector((desk.x + 0.06, desk.y - 0.16, pz + 0.05))
+            reach(P, pose, 'L', lw, Vector((0.5, -0.6, -0.8)), nz((-1, 0.3, 0.04))); pose['wup']['hand.L'] = Vector((0, 0, 1))
             pose['local'].update(finger_curl('L', 0.05, 0.1))
             if grab < 1.0 and t < T_GRAB:
                 rw = (hp + ctx['side'] * -0.3 + Vector((0, 0, 0.1))).lerp(pen_rest + Vector((0.03, 0.02, 0.06)), grab)
-                reach(P, pose, 'R', rw, Vector((-0.3, 0.4, -0.8)), nz((-1, 0.2, -0.4)))
+                reach(P, pose, 'R', rw, Vector((0.3, 0.6, -0.8)), nz((-1, 0.2, -0.4)))
                 pose['local'].update(finger_curl('R', 0.4 + 0.6 * grab, 0.4 + 0.4 * grab))
             else:
                 gp = tip + pdir * 0.09
                 pose['local'].update(finger_curl('R', 0.95, 0.85))
-                HD.fist_on_handle(P, arm, pose, 'R', gp, pdir, nz((-0.6, -0.3, -0.6)), Vector((-0.4, 0.5, -0.8)))
+                HD.fist_on_handle(P, arm, pose, 'R', gp, pdir, nz((-0.6, -0.3, -0.6)), Vector((0.4, 0.6, -0.8)))
         nod = math.sin((t - T_PROUD) * 14) * 0.12 * proud
         lookw = (0.0, -0.35 * (1 - proud) + nod + 0.05 * proud)
-        seat_pose(B, seat, yaw + math.radians(-35) * proud, upper=upper, look=(math.radians(25) * proud, lookw[1]), lean=math.radians(18) * (1 - proud) * ss_(T_GRAB - 0.3, T_GRAB, t) - math.radians(5) * proud,
+        seat_pose(B, seat, yaw + math.radians(55) * proud, upper=upper, look=(math.radians(25) * proud, lookw[1]), lean=math.radians(18) * (1 - proud) * ss_(T_GRAB - 0.3, T_GRAB, t) - math.radians(5) * proud,
                   frame=g, t=t, feet_fwd=0.45)
         if t >= T_GRAB:
             gp = tip + pdir * 0.09
@@ -559,9 +559,9 @@ def scene_GH():
     sh = seat + Vector((0, 0, 0.75))
     keys = [(18.9, sh + Vector((1.0, -0.9, 0.35)), Vector((desk.x, desk.y, 1.0)), 24), (19.6, sh + Vector((0.3, 0.32, 0.6)), Vector((desk.x, desk.y, pz)) + Vector((0.05, 0, 0.05)), 28),
             (21.2, sh + Vector((0.18, 0.22, 0.55)), Vector((desk.x, desk.y - 0.02, pz)) + Vector((0.03, 0, 0.0)), 32), (22.3, sh + Vector((0.15, 0.2, 0.5)), Vector((desk.x, desk.y - 0.02, pz)), 34),
-            (22.55, sh + Vector((0.6, 0.3, 0.6)), sh + Vector((-0.2, 0, -0.1)), 30),
-            (22.85, sh + Vector((1.0, -0.7, 0.2)), sh + Vector((0, 0, 0.25)), 28), (23.6, sh + Vector((1.15, -1.5, 0.25)), sh + Vector((0, 0, 0.3)), 24),
-            (24.7, sh + Vector((1.25, -1.85, 0.3)), sh + Vector((0, 0, 0.32)), 22)]
+            (22.55, sh + Vector((0.25, -0.35, 0.45)), sh + Vector((-0.25, 0, -0.1)), 30),
+            (22.85, sh + Vector((-0.15, -1.0, 0.15)), sh + Vector((-0.1, 0, 0.1)), 28), (23.6, sh + Vector((-0.3, -1.55, 0.2)), sh + Vector((-0.1, 0, 0.12)), 24),
+            (24.7, sh + Vector((-0.35, -1.8, 0.25)), sh + Vector((-0.1, 0, 0.14)), 22)]
     cam = cam_obj(28); key_camera(cam, keys, roll_fn=lambda t: 0.04 * math.sin(t * 1.8))
     return dict(cam=cam, rob=(arm, meshes, B), props=[pen] + papers)
 
@@ -745,13 +745,13 @@ def scene_K():
 
 # ============================================================ L: the judge reads it, raises an eyebrow, nods (35.75 - 38.05)
 def judge_paper_pose(P, arm, pose, Nj, c, f_, up_):
-    """both hands hold the sheet at its side edges (thumbs on the front)"""
+    """both hands grip the sheet's lower side edges: fist closed around the edge, thumb on the front"""
     side = f_.cross(up_).normalized()
     for s_, sx in (('L', 1), ('R', -1)):
-        edge = c - side * sx * 0.1                                  # judge's left hand on the sheet's left (from his view)
-        w = edge - side * sx * 0.035 + f_ * 0.0 - up_ * 0.02
-        reach(P, pose, s_, w, Vector((sx * 0.6, 0.3, -0.8)), (side * sx * 0.2 + up_ * 1.0).normalized(), names=(Nj(f'upper_arm.{s_}'), Nj(f'forearm.{s_}'), Nj(f'hand.{s_}')))
-        pose['local'].update(rpm_fingers(s_, 0.7, 0.6, c1=0.5))
+        edge = c - side * sx * 0.1 - up_ * 0.04
+        gp = edge - side * sx * 0.012
+        pose['local'].update(rpm_fingers(s_, 1.05, 0.9, c1=0.9))
+        HD.fist_on_handle(P, arm, pose, s_, gp, up_, -f_ - side * sx * 0.3, Vector((sx * 0.6, 0.3, -0.8)), N=Nj, radius=0.006)
 
 
 def scene_L():
@@ -913,6 +913,9 @@ if os.environ.get('QC'):
     import sued_qc as Q
     Q.run(info, SCENE, FIRST, LAST, OUT, int(os.environ.get('QC_STEP', '1')))
     sys.exit(0)
+if os.environ.get('CAMOVR'):
+    v_ = [float(x) for x in os.environ['CAMOVR'].split(',')]
+    c_ = info['cam']; c_.animation_data_clear(); c_.data.animation_data_clear(); aim(c_, Vector(v_[:3]), Vector(v_[3:6])); c_.data.lens = v_[6]
 render_setup(RES, SPP)
 ONLY = [int(x) for x in os.environ['ONLY'].split(',')] if os.environ.get('ONLY') else None
 STEP = int(os.environ.get('STEP', '1'))

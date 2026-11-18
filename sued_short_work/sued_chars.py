@@ -249,6 +249,10 @@ def load_robert(outfit='flannel', name=None):
                 o.modifiers.move(len(o.modifiers) - 1, 0)
             elif 'Shorts' in nm: recolor2(m, pants, keep_lum=0.97, gain=0.68); lit_inside(m)
             elif 'Boots' in nm and outfit == 'prison': recolor_mat(m, (0.9, 0.88, 0.85), keep_lum=0.4)       # white canvas slip-ons
+            elif 'Skin_Body' in m.name:                      # torso skin that pokes through the shirt takes the shirt colour
+                nkz = (arm.matrix_world @ arm.data.bones['neck'].head_local).z - 0.04
+                region_mask(o, 'undershirt', lambda Pp: np.clip((nkz - Pp[:, 2]) / 0.02, 0, 1))
+                recolor2(m, mask='undershirt', keep_lum=0.75, **shirt)
             elif 'Skin_Arm' in m.name:
                 region_mask(o, 'sleeve', lambda Pp: np.clip((wr.x - 0.03 - np.abs(Pp[:, 0])) / 0.02, 0, 1))
                 recolor2(m, mask='sleeve', keep_lum=0.9, gain=0.8, **shirt)
