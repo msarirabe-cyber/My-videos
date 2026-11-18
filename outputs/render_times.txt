@@ -1,0 +1,4 @@
+TOTAL 4075.4s for 364 frames
+TOTAL 4576.7s for 364 frames
+TOTAL 5132.1s for 364 frames
+TOTAL 4748.4s for 364 frames
