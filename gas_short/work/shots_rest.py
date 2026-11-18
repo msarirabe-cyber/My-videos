@@ -74,7 +74,7 @@ def p_confused(a):
 CONFUSED = clerk_from_sit(p_confused)
 def p_chest(a):
     for b, d in (("Spine1", 4), ("Neck", 8)): rot_bone(CL, b, a["left"], d)
-    c = bone_world(CL, "Spine2") + a["fwd"] * 0.16 + a["left"] * 0.06 + Vector((0, 0, 0.03))
+    c = bone_world(CL, "Spine2") + a["fwd"] * 0.17 + a["left"] * 0.04 + Vector((0, 0, -0.05))
     ik_arm(CL, "Right", c, -a["left"] - a["up"] * 0.5); aim_bone(CL, "RightHand", a["left"] * 0.9 + a["up"] * 0.2)
     set_palm(CL, "Right", -a["fwd"]); curl(CL, "Right", 12)
 CHEST = clerk_from_sit(p_chest)
@@ -129,8 +129,13 @@ def detrended_walk(ch, smp):
         p = dict(p); p[hipb] = (q, l - (l1 - l0) * (i / n)); cyc.append(p)
     # stride in world units: apply start/end poses, measure hips travel
     apply_pose(ch, smp(a)); h0 = bone_world(ch, "Hips"); apply_pose(ch, smp(b)); h1 = bone_world(ch, "Hips")
-    d = h1 - h0; d.z = 0
-    return cyc, d.length / ch["root"].matrix_world.to_scale().x, n
+    d = h1 - h0; d.z = 0; dist = d.length
+    if dist < 1e-3:   # in-place cycle: distance per cycle = 2 x foot sweep along the walking axis
+        ys = []
+        for p in cyc:
+            apply_pose(ch, p); ys.append((bone_world(ch, "LeftFoot") - ch["root"].matrix_world.translation).dot(char_axes(ch)["fwd"]))
+        dist = 2 * (max(ys) - min(ys))
+    return cyc, dist / ch["root"].matrix_world.to_scale().x, n
 for chx in (R1, R2):
     chx["root"].location = (0, -200, 0); chx["root"].rotation_euler = (0, 0, 0)
 R_CYC, R_STRIDE, R_N = detrended_walk(R1, WALK_R)          # stride for scale 1 root
@@ -143,7 +148,7 @@ M_CYC = []; M_DZ = []
 for i in range(R_N):
     apply_pose(R1, R_CYC[i]); dirs = local_dirs(R1)
     p = apply_dirs(MG, dirs); M_CYC.append(p)
-    fz = min(bone_world(MG, "LeftFoot").z, bone_world(MG, "RightFoot").z); M_DZ.append(MG_REST_FOOT - fz)
+    fz = min(bone_world(MG, "LeftFoot").z, bone_world(MG, "RightFoot").z); M_DZ.append(MG_REST_FOOT - fz + 0.03)
 MG_LEGLEN = (bone_world(MG, "Hips") - bone_world(MG, "LeftFoot")).length
 R1_LEGLEN = None
 apply_pose(R1, {}); R1_LEGLEN = (bone_world(R1, "Hips") - bone_world(R1, "LeftFoot")).length / R1["root"].matrix_world.to_scale().x
@@ -188,7 +193,11 @@ def path_len(pts): return sum((Vector(pts[i + 1]) - Vector(pts[i])).length for i
 def heading_rot(h): return math.atan2(h.y, h.x) + math.pi / 2   # rest faces -Y
 
 # ================= manager timeline =================
-MG_E_PATH = [(19.5, -0.55, 0), (20.6, -0.6, 0), (21.45, -0.95, 0), (21.6, -1.7, 0), (21.6, -2.05, 0)]
+apply_pose(CL, SLEEP_A); _sh = bone_world(CL, "RightArm")
+MG_E_END = Vector((_sh.x + 0.32, _sh.y + 0.5, 0))
+MG_E_PATH = [(19.5, -0.55, 0), (20.6, -0.6, 0), (21.5, -0.95, 0), (MG_E_END.x + 0.05, -1.65, 0), tuple(MG_E_END)]
+MG_E_ROT = heading_rot(Vector((_sh.x - MG_E_END.x, _sh.y - MG_E_END.y, 0)).normalized())
+print("MG_E_END", MG_E_END, "shoulder", _sh)
 MG_K_PATH = [(16.9, -0.2, 0), (18.4, -1.1, 0), (19.45, -2.35, 0)]
 def manager_state(f):
     """-> (pose, root_loc, root_rotz, visible)"""
@@ -199,9 +208,9 @@ def manager_state(f):
             pos, hd, d = walk_path(MG_E_PATH, t, 12.0, spd); ph = (d / M_STRIDE) * R_N
             i = int(ph) % R_N; return M_CYC[i], pos + Vector((0, 0, M_DZ[i])), heading_rot(hd), True
         a_ = char_axes(MG)
-        return MG_SHAKE, Vector(MG_E_PATH[-1]), 0.0, True
+        return MG_SHAKE, Vector(MG_E_PATH[-1]), MG_E_ROT, True
     if n in ("E3", "G"):
-        return (MG_POINT if n == "E3" else MG_STAND), Vector(MG_E_PATH[-1]), 0.0, True
+        return (MG_POINT if n == "E3" else MG_STAND), Vector(MG_E_PATH[-1]), MG_E_ROT, True
     if n in ("K1", "K2"):
         L = path_len(MG_K_PATH); spd = 1.55
         if t < 27.6 + L / spd:
@@ -212,7 +221,7 @@ def manager_state(f):
     return MG_STAND, Vector((0, -210, 0)), 0.0, False
 
 # shaking pose: at final spot, right hand on clerk's right shoulder
-MG["root"].location = Vector(MG_E_PATH[-1]); MG["root"].rotation_euler = (0, 0, 0)
+MG["root"].location = Vector(MG_E_PATH[-1]); MG["root"].rotation_euler = (0, 0, MG_E_ROT)
 apply_pose(CL, SLEEP_A); SH = bone_world(CL, "RightArm") + Vector((0, 0, 0.07))
 def p_shake(a):
     ik_arm(MG, "Right", SH + a["fwd"] * -0.02 + Vector((0, 0, 0.03)), a["left"] * -1 - a["up"] * 0.4)
@@ -359,10 +368,10 @@ def cam_E1(t):
     return Vector((19.75, -1.35, 1.75)).lerp(Vector((20.15, -2.0, 1.65)), u), Vector((21.45, -2.5, 1.35)), 0, 26 + 6 * u
 def cam_E2(t):
     u = seg(t, 14.55, 15.95)
-    return Vector((19.05, -0.75, 1.95)).lerp(Vector((19.5, -1.15, 1.75)), u), Vector((20.75, -2.0, 1.15)).lerp(Vector((20.6, -1.9, 1.15)), u), 0, 24 + 6 * u
+    return Vector((18.55, -3.4, 2.15)).lerp(Vector((18.95, -2.85, 1.95)), u), Vector((20.75, -1.95, 1.2)).lerp(Vector((20.8, -2.1, 1.15)), u), 0, 22 + 6 * u
 def cam_E3(t):
     u = seg(t, 15.95, 17.55)
-    return Vector((21.35, -1.45, 1.55)).lerp(Vector((21.0, -1.85, 1.35)), u), Vector((20.72, -2.3, 1.08)).lerp(Vector((20.75, -2.32, 1.1)), u), 0, 24 + 10 * u
+    return Vector((21.35, -1.55, 1.75)).lerp(Vector((21.15, -1.95, 1.5)), u), Vector((20.9, -2.3, 1.05)).lerp(Vector((20.9, -2.32, 1.05)), u), 0, 24 + 10 * u
 def cam_F(t):
     if t < 18.45:
         u = seg(t, 17.55, 18.45); return Vector((19.3, -0.3, 1.8)).lerp(Vector((19.6, -0.55, 1.75)), u), Vector((21.1, -1.9, 1.45)), 0, 26

@@ -137,7 +137,7 @@ def station(prefix, col, sign_text, sign_mat):
             box(prefix + f"tube{lx}{ly}", lx - 0.6, lx + 0.6, ly - 0.15, ly + 0.15, H - 0.06, H - 0.02, M["tube"], col)
     area(prefix + "store_area", (20.5, 0, H - 0.1), 8, 260, (0.9, 0.97, 1.0), col, sy=11)
     # counter along y at x 20.15..20.85, y -4.6..-1.2
-    box(prefix + "counter", 20.2, 20.85, -4.6, -1.2, 0, 0.96, M["counter"], col, bevel=0.01)
+    box(prefix + "counter", 20.2, 20.7, -4.6, -1.2, 0, 0.96, M["counter"], col, bevel=0.01)
     box(prefix + "countertop", 20.1, 20.95, -4.7, -1.1, 0.96, 1.0, M["counter_top"], col, bevel=0.005)
     # shelves (aisles along x)
     random.seed(len(prefix))
@@ -209,9 +209,10 @@ def bill_stack(name, col, n=1):
 
 def duffel(col):
     d = add_prim("cyl", "duffel", rot=(0, math.radians(90), 0), scale=(0.17, 0.17, 0.33), m=M["duffel"], col=col, vertices=24)
-    bev(d, 0.08, 4)
-    # pivot at bottom: shift mesh up so origin is at bottom-centre
-    for v in d.data.vertices: v.co.x -= 1.0  # rotated: local x maps to world -z
+    bpy.ops.object.select_all(action="DESELECT"); d.select_set(True); bpy.context.view_layer.objects.active = d
+    bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+    for v in d.data.vertices: v.co.z += 0.17   # origin at the bottom centre: bag rests on its origin
+    bev(d, 0.06, 4)
     zip_ = box("duffel_zip", -0.3, 0.3, -0.008, 0.008, 0.335, 0.345, M["metal"], col); zip_.parent = d; zip_.matrix_parent_inverse = d.matrix_world.inverted()
     hd = add_prim("torus", "duffel_handle", loc=(0, 0, 0.36), rot=(math.radians(90), 0, 0), m=M["duffel"], col=col, major_radius=0.09, minor_radius=0.015)
     hd.scale = (1, 1.3, 1); hd.parent = d; hd.matrix_parent_inverse = d.matrix_world.inverted()

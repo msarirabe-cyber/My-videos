@@ -8,7 +8,7 @@ sc.render.engine = "CYCLES"; sc.cycles.samples = samples; sc.cycles.use_denoisin
 sc.cycles.max_bounces = 4; sc.cycles.diffuse_bounces = 2; sc.cycles.glossy_bounces = 2; sc.cycles.transmission_bounces = 4
 sc.render.resolution_x, sc.render.resolution_y = 1080 // div, 1920 // div
 sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"; sc.view_settings.exposure = -0.3
-sc.render.use_motion_blur = True; sc.render.motion_blur_shutter = 0.5; sc.render.use_persistent_data = True
+sc.render.use_motion_blur = os.environ.get("NOBLUR") != "1"; sc.render.motion_blur_shutter = 0.5; sc.render.use_persistent_data = True
 os.makedirs(out, exist_ok=True)
 if "-" in frames and "," not in frames: a, b = map(int, frames.split("-")); fl = list(range(a, b + 1))
 else: fl = [int(x) for x in frames.split(",")]

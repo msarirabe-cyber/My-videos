@@ -39,7 +39,9 @@ def clerk(name, variant=1):
     vest = mat(f"vest_{variant}", vest_col, 0.75, noise=(180, 0.12))
     shirt = mat(f"shirt_{variant}", (0.03, 0.035, 0.05) if variant == 1 else (0.6, 0.6, 0.58), 0.7, noise=(200, 0.1))
     top.data.materials.clear()
-    assign_by_bone(top, [(has("UpLeg", "Leg"), "DELETE"), (is_("Neck"), shirt), (is_(*TORSO), vest), (ALWAYS, shirt)])
+    hz = bone_world(ch, "Hips").z - 0.02; tmw = top.matrix_world
+    assign_by_bone(top, [(has("UpLeg", "Leg"), "DELETE"), (lambda b_, p_: b_ in ("Hips", "Spine") and (tmw @ p_.center).z < hz, "DELETE"),
+                         (is_("Neck"), shirt), (is_(*TORSO), vest), (ALWAYS, shirt)])
     # hair color
     hm = mat(f"hair_{variant}", (0.035, 0.022, 0.015) if variant == 1 else (0.45, 0.22, 0.06), 0.55, noise=(400, 0.25))
     hair.data.materials.clear(); hair.data.materials.append(hm)

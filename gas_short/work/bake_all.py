@@ -8,7 +8,9 @@ def bake_root(ch, states, frames):
     for fc in act.layers[0].strips[0].channelbag(act.slots[0]).fcurves:
         for k in fc.keyframe_points: k.interpolation = "LINEAR"
 
+PERM_HIDDEN = {o.name for o in bpy.data.objects if o.hide_render}
 def vis_keys(objs, frames, visf):
+    objs = [o for o in objs if o.name not in PERM_HIDDEN]
     prev = None
     for f in frames:
         v = visf(f)
@@ -101,7 +103,7 @@ def bake_everything(frames):
         cup.keyframe_insert("location", frame=f); cup.keyframe_insert("rotation_euler", frame=f)
         # duffel: on the counter in E2 / start of F, then carried by rob2
         st2 = RS["rob2"][frames.index(f)]
-        if n == "E2" or (n == "F" and t < 18.45): bag.location = BAG_E; bag.rotation_euler = (0, 0, 0)
+        if n == "E2" or (n == "F" and t < 18.45): bag.location = BAG_E; bag.rotation_euler = (0, 0, math.pi / 2)
         elif st2[4].get("bag"):
             pc = palm_center(R2, "Right"); bag.location = pc - Vector((0, 0, 0.385)); bag.rotation_euler = (0, 0, st2[2])
         else: bag.location = bag_rest
@@ -116,7 +118,7 @@ def bake_everything(frames):
         # sign in K2
         if n == "K2" and t > 31.0:
             pc = palm_center(CL, "Right"); a_ = char_axes(CL)
-            sign.location = pc + Vector((0, 0, 0.12)) + a_["fwd"] * 0.0; sign.rotation_euler = (0, 0, math.pi / 2)
+            sign.location = pc + Vector((0, 0, 0.12)) + a_["fwd"] * 0.03; sign.rotation_euler = (0, 0, -math.pi / 2)
         else: sign.location = (0, -207, 0)
         sign.keyframe_insert("location", frame=f); sign.keyframe_insert("rotation_euler", frame=f)
     for o in (cup, bag, cash_hand, sign):

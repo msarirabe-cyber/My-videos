@@ -28,6 +28,7 @@ POPS = [  # start, end, text, colour
     (31.46, 34.00, "SAFETY FIRST", (255, 214, 0))]
 ZZZ_SHOTS = {"A1": 0.9, "A2": 0.0, "D": 10.96, "E2": 0.0, "F": 0.0, "K1": 0.0}
 FLASHBACK = {"E2", "F"}
+GRADE = {"E1": (1.12, 0.98, 0.85), "E3": (1.12, 0.98, 0.85), "G": (1.12, 0.98, 0.85), "K1": (1.1, 1.06, 0.96), "K2": (1.1, 1.06, 0.96)}
 
 def font(sz): return ImageFont.truetype(FONT, sz)
 
@@ -54,6 +55,9 @@ def pop_scale(u):  # u seconds since start -> overshoot pop
 def composite(img, f):
     t = (f - 1) / FPS; W, H = img.size; s = W / 1080
     o = ov.get(str(f), {}); shot = o.get("shot", "")
+    if shot in GRADE:     # dawn = warm, day = bright & warm
+        a = np.asarray(img.convert("RGB")).astype(np.float32) / 255 * np.array(GRADE[shot])
+        img = Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)).convert("RGBA")
     if shot in FLASHBACK:   # cool blue flashback grade + vignette
         a = np.asarray(img.convert("RGB")).astype(np.float32) / 255
         lum = a @ np.array([0.3, 0.59, 0.11])

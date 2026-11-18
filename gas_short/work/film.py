@@ -53,7 +53,7 @@ rail_x = (bone_world(CL, "LeftFoot").x + ft.x) / 2
 PROPS = bpy.data.collections["PROPS"]
 rail = add_prim("cyl", "foot_rail", loc=(rail_x, -2.9, rail_z), rot=(math.pi / 2, 0, 0), scale=(0.022, 0.022, 1.2), m=M["metal"], col=PROPS, vertices=16)
 for yy in (-3.9, -1.9):
-    box("rail_bracket", 20.85, rail_x, yy - 0.015, yy + 0.015, rail_z - 0.01, rail_z + 0.01, M["metal"], PROPS)
+    box("rail_bracket", 20.7, rail_x, yy - 0.015, yy + 0.015, rail_z - 0.01, rail_z + 0.01, M["metal"], PROPS)
     box("rail_post", rail_x - 0.012, rail_x + 0.012, yy - 0.012, yy + 0.012, 0, rail_z, M["metal"], PROPS)
 print("RAIL", rail_x, rail_z, "seat", seat.z)
 
