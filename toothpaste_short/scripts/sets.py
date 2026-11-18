@@ -92,7 +92,7 @@ def uv_cube(me):
         for l in f.loops:
             u = (l.vert.co[a] - mn[a]) / (sz[a] or 1)
             w = (l.vert.co[b] - mn[b]) / (sz[b] or 1)
-            if (ax == 0 and n[0] > 0) or (ax == 1 and n[1] < 0):
+            if (ax == 0 and n[0] < 0) or (ax == 1 and n[1] > 0):
                 u = 1 - u
             l[uv].uv = (u, w)
     bm.to_mesh(me); bm.free()
@@ -241,7 +241,7 @@ def build_factory(nframes):
         for j in range(3):
             for k in range(4):
                 cube(f'crate{i}_{j}_{k}', (0.7, 0.8, 0.6), (x - 1.15 + k * 0.77, 10.6, 0.35 + j * 1.05),
-                     tex_mat('crate', 'box_side', 0.8, proj='BOX', coords='Object', scale=(1.3, 1.3, 1.3)), C)
+                     tex_mat('boxprint', 'box_side', 0.6), C)
     for i in range(6):
         x = -18 + i * 7 + rnd.uniform(-1, 1)
         cube(f'pallet{i}', (1.2, 1.0, 0.15), (x, -9.5, 0.075), m['wood'], C)
@@ -360,14 +360,14 @@ def build_boxes(C, m, nframes):
             f = bpy.data.objects.new(f'box{i:03d}_flap{s}', fw); C.objects.link(f)
             f.parent = o
             f.location = (0, s * BOX[1] / 2, BOX[2])
-            f.rotation_euler = (0, 0, 0 if s > 0 else math.pi)
+            f.rotation_euler = (0, 0, math.pi if s > 0 else 0)
             flaps.append(f)
         tube = None
         BOXES.append(dict(obj=o, flaps=flaps, tube=tube, empty=False, x0=x0))
     return BOXES
 
 
-def set_flaps(b, f_close_start, f_close_end, open_ang=math.radians(-100)):
+def set_flaps(b, f_close_start, f_close_end, open_ang=math.radians(115)):
     """Flaps open (rotated outward) until the sealer, then fold closed."""
     for k, fl in enumerate(b['flaps']):
         fl.rotation_mode = 'XYZ'
@@ -806,9 +806,9 @@ def build_office():
     hd.rotation_euler = (math.pi / 2, 0, 0); hd.location = (0.05, 0, 0.05); hd.parent = mug
     mug.location = o + desk + Vector((0.55, -0.15, 0.78))
     # chair
-    cube('chair_seat', (0.55, 0.55, 0.08), o + desk + Vector((0, -0.95, 0.48)), m['black'], C, bevel=0.03)
-    cube('chair_back', (0.55, 0.08, 0.7), o + desk + Vector((0, -1.25, 0.9)), m['black'], C, bevel=0.03)
-    cyl('chair_post', 0.03, 0.44, o + desk + Vector((0, -0.95, 0.22)), m['chrome'], C)
+    cube('chair_seat', (0.55, 0.55, 0.08), o + desk + Vector((0, -0.62, 0.48)), m['black'], C, bevel=0.03)
+    cube('chair_back', (0.55, 0.08, 0.7), o + desk + Vector((0, -0.94, 0.9)), m['black'], C, bevel=0.03)
+    cyl('chair_post', 0.03, 0.44, o + desk + Vector((0, -0.62, 0.22)), m['chrome'], C)
     # plants, shelves, award
     for i, p in enumerate(((-5.8, 5, 0), (5.8, 5, 0), (-5.8, -4, 0))):
         cyl(f'pot{i}', 0.25, 0.5, o + Vector(p) + Vector((0, 0, 0.25)), m['white'], C)

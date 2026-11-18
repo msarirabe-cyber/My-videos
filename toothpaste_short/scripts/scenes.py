@@ -95,21 +95,21 @@ def build(S, F_, OFF, BATH, LET, worker, ceo, engs, customer, bear, cam, LAST, s
     # move the power strip onto the belt frame (worker plugs the fan in at hip height)
     strip = bpy.data.objects['power_strip']; plug = bpy.data.objects['fan_plug']
     strip.parent = None; plug.parent = None
-    strip.location = (sets.FAN_X + 0.55, 0.47, 0.56); strip.rotation_euler = (math.pi / 2, 0, 0)
+    strip.location = (sets.FAN_X + 0.16, 0.62, 0.865); strip.rotation_euler = (0, 0, math.pi / 2)
     strip.scale = (1, 1, 1)
     cord = bpy.data.objects['fan_cord']
     cd = cord.data
     cd.splines.clear()
     sp = cd.splines.new('POLY')
-    pts = [(0.08, 0.10, 0.86), (0.16, 0.05, 0.62), (0.30, -0.08, 0.50), (0.45, -0.12, 0.50), (0.55, -0.13, 0.52)]
+    pts = [(0.08, 0.10, 0.86), (0.12, 0.11, 0.90), (0.15, 0.08, 0.96), (0.16, 0.05, 0.95), (0.16, 0.04, 0.935)]
     sp.points.add(len(pts) - 1)
     for p, co in zip(sp.points, pts):
         p.co = (*co, 1)
     hk = cord.modifiers.new('hook', 'HOOK'); hk.object = plug
     hk.vertex_indices_set([len(pts) - 1])
     hk.center = Vector(pts[-1])
-    plug_home = Vector((sets.FAN_X + 0.55, 0.44, 0.56))
-    plug.location = plug_home; plug.rotation_euler = (math.pi / 2, 0, 0)
+    plug_home = Vector((sets.FAN_X + 0.16, 0.66, 0.91))
+    plug.location = plug_home; plug.rotation_euler = (0, 0, 0)
     bpy.context.view_layer.update()
     hk.matrix_inverse = plug.matrix_world.inverted() @ cord.matrix_world
 
@@ -168,9 +168,9 @@ def build(S, F_, OFF, BATH, LET, worker, ceo, engs, customer, bear, cam, LAST, s
         o.material_slots[0].link = 'OBJECT'; o.material_slots[0].material = xr
 
     # ======================================================================= C  7.30-11.40
-    shots.append(Shot(220, 293, [(0.0, (-9.8, -1.55, 1.40), (-8.0, 0.0, 1.0), 24),
-                                 (0.5, (-7.6, -1.45, 1.30), (-5.6, 0.0, 1.05), 24),
-                                 (1.0, (-5.0, -1.35, 1.25), (-3.0, 0.0, 1.0), 24)], 'linear'))
+    shots.append(Shot(220, 293, [(0.0, (-10.2, -2.5, 1.75), (-7.6, 0.2, 1.1), 24),
+                                 (0.5, (-8.0, -2.45, 1.65), (-5.9, 0.0, 1.05), 24),
+                                 (1.0, (-5.4, -2.4, 1.55), (-3.0, 0.0, 1.0), 24)], 'linear'))
     whips.append((289, 293, -50, 0))
     t_a, t_b = 9.8, 11.4
     xa, xb = box_x(25, t_a), box_x(25, t_b)
@@ -194,11 +194,13 @@ def build(S, F_, OFF, BATH, LET, worker, ceo, engs, customer, bear, cam, LAST, s
         fl.rotation_euler[0] = math.radians(-120); fl.keyframe_insert('rotation_euler', index=0, frame=356)
         cfl.append(fl)
     ctr = Track()
-    ctr.key(0.0, hand_L=(0.13, -0.33, 1.02), hand_R=(-0.13, -0.33, 1.02), head=(0.25, 0, 0), torso=(0.05, 0, 0),
+    ctr.key(0.0, hand_L=(0.13, -0.30, 1.13), hand_R=(-0.13, -0.30, 1.13), head=(0.25, 0, 0), torso=(0.05, 0, 0),
             palm_L=(-1, 0, 0.2), palm_R=(1, 0, 0.2), hdir_L=(0, -1, 0.1), hdir_R=(0, -1, 0.1))
     ctr.key(0.45, head=(0.45, 0, 0), torso=(0.12, 0, 0))                      # peeks in: nothing!
-    ctr.key(0.80, head=(0.5, 0.0, 0.0))
-    ctr.key(0.95, 'out', hand_L=(0.36, -0.10, 1.70), hand_R=(-0.36, -0.10, 1.70), head=(-0.25, 0, 0), torso=(-0.12, 0, 0),
+    ctr.key(0.80, head=(0.5, 0.0, 0.0), hand_L=(0.13, -0.31, 1.14), hand_R=(-0.13, -0.31, 1.14))
+    ctr.key(0.86, 'smooth', hand_L=(0.42, -0.22, 1.18), hand_R=(-0.42, -0.22, 1.18), palm_L=(-0.3, -1, 0), palm_R=(0.3, -1, 0),
+            hdir_L=(0.6, -0.3, 0.6), hdir_R=(-0.6, -0.3, 0.6))
+    ctr.key(0.97, 'out', hand_L=(0.36, -0.10, 1.70), hand_R=(-0.36, -0.10, 1.70), head=(-0.25, 0, 0), torso=(-0.12, 0, 0),
             palm_L=(0, -1, 0.3), palm_R=(0, -1, 0.3), hdir_L=(0.3, -0.1, 1), hdir_R=(-0.3, -0.1, 1))
     ctr.key(1.4, hand_L=(0.40, -0.12, 1.74), hand_R=(-0.40, -0.12, 1.74), head=(-0.3, 0.12, 0.0))
 
@@ -224,12 +226,12 @@ def build(S, F_, OFF, BATH, LET, worker, ceo, engs, customer, bear, cam, LAST, s
     off = anim.hold(cbox, customer, 'LeftHand', F(11.4), F(12.3))
     S.frame_set(F(12.3))
     p0 = cbox.location.copy(); q0 = cbox.rotation_quaternion.copy()
-    land = B + Vector((0.45, 0.62, 0.9))
+    land = croot + Vector((0.42, -0.05, 0.0))
     for f in range(F(12.3) + 1, F(12.62) + 1):
         u = (f - F(12.3)) / (F(12.62) - F(12.3))
-        p = p0.lerp(land, u); p.z = p0.z + (land.z - p0.z) * u * u + 0.12 * math.sin(math.pi * u)
+        p = p0.lerp(land, u); p.z = p0.z + (land.z - p0.z) * u * u + 0.05 * math.sin(math.pi * u)
         cbox.location = p
-        cbox.rotation_quaternion = q0.slerp(Euler((0, 0, 0.4)).to_quaternion(), u)
+        cbox.rotation_quaternion = q0.slerp(Euler((0, 0, 0.4)).to_quaternion(), min(1, u * 1.2))
         cbox.keyframe_insert('location', frame=f); cbox.keyframe_insert('rotation_quaternion', frame=f)
     key_vis([cbox] + cfl, [(F(11.4), F(13.5))])
     face = croot + Vector((0, 0, 1.45))
@@ -261,18 +263,18 @@ def build(S, F_, OFF, BATH, LET, worker, ceo, engs, customer, bear, cam, LAST, s
     E_pos = Vector((8.6, -4.6, 0)); E_yaw = math.radians(15)
     etr = Track()
     etr.key(0.0, hand_R=(-0.30, -0.12, 1.22), curl_R=(0.4, 0.3, 0.5, 0.8, 0.8))
-    etr.key(0.25, 'out', hand_R=(-0.26, -0.26, 1.50), curl_R=(0.55, 0.15, 0.55, 0.9, 0.9))
+    etr.key(0.25, 'out', hand_R=(-0.36, -0.20, 1.42), curl_R=(0.55, 0.15, 0.55, 0.9, 0.9))
     etr.key(0.38, curl_R=(0.55, 0.15, 0.6, 0.9, 0.9))
-    etr.key(0.42, 'linear', curl_R=(0.15, 0.2, 1.0, 0.95, 0.95), hand_R=(-0.24, -0.29, 1.47))  # SNAP
-    etr.key(0.7, hand_R=(-0.25, -0.30, 1.42))
+    etr.key(0.42, 'linear', curl_R=(0.15, 0.2, 1.0, 0.95, 0.95), hand_R=(-0.35, -0.22, 1.40))  # SNAP
+    etr.key(0.7, hand_R=(-0.36, -0.22, 1.37))
 
     def ceo_E(t, f):
         tt = t - 13.5
         P = idle(ceo, t, seed=0.2)
         o = etr.at(tt)
         P['hand_R'] = Vector(o['hand_R']); P['curl_R'] = o['curl_R']
-        P['palm_R'] = Vector((0.6, -0.6, 0.2)); P['hdir_R'] = Vector((-0.1, -0.2, 1))
-        P['pole_R'] = (-0.8, 0.4, -0.4)
+        P['palm_R'] = Vector((0.3, -0.9, 0.2)); P['hdir_R'] = Vector((-0.2, -0.2, 1))
+        P['pole_R'] = (-1.0, 0.3, -0.5)
         P['head'] = addv(P['head'], (-0.06, 0, 0.0))
         return P, E_pos, E_yaw
     ce.seg(F(13.5), F(14.25), ceo_E)
@@ -309,8 +311,8 @@ def build(S, F_, OFF, BATH, LET, worker, ceo, engs, customer, bear, cam, LAST, s
             st.location = p; st.rotation_euler = r
             st.keyframe_insert('location', frame=f); st.keyframe_insert('rotation_euler', frame=f)
         key_vis(tree(st), [(f0, NF)])
-    shots.append(Shot(486, 555, [(0.0, (O.x - 2.2, -3.4, 1.9), ct, 24),
-                                 (1.0, (O.x - 3.0, -2.6, 1.4), ct + Vector((0, 0, 0.05)), 30)], 'smooth'))
+    shots.append(Shot(486, 555, [(0.0, (O.x - 3.0, -2.75, 1.45), ct + Vector((0, 0, 0.05)), 30),
+                                 (1.0, (O.x - 3.35, -2.3, 1.2), ct + Vector((0, 0, 0.08)), 34)], 'smooth'))
     whips.append((551, 555, 50, 0))
     # building the scale: parts grow / drop into place with sparks
     sroot = scale['root']
@@ -373,27 +375,29 @@ def build(S, F_, OFF, BATH, LET, worker, ceo, engs, customer, bear, cam, LAST, s
                     P['hips'] = Vector((0, 0, hop - 0.02))
                     for l in 'LR':
                         fp = P['foot_' + l]; P['foot_' + l] = Vector((fp.x, fp.y, fp.z + hop))
-            ry = yaw if f <= 630 else 0.0
-            return P, pos, ry
+            if f <= 630:
+                return P, pos, yaw
+            cheer = [Vector((4.7, -1.7, 0)), Vector((7.9, -1.7, 0)), Vector((8.9, -0.9, 0))][i]
+            return P, cheer, [math.radians(-20), math.radians(15), math.radians(30)][i]
         e.actor.seg(556, 690, eng_F)
     shots.append(Shot(556, 630, [(0.0, (3.2, -5.4, 4.4), Vector((sets.SCALE_X, 0, 1.6)), 22),
                                  (0.6, (4.4, -4.2, 2.3), Vector((sets.SCALE_X, 0, 1.7)), 22),
                                  (1.0, (5.2, -3.7, 1.6), Vector((sets.SCALE_X, 0, 1.6)), 24)], 'smooth'))
     whips.append((626, 630, -45, 0))
-    shots.append(Shot(631, 690, [(0.0, (3.6, -3.2, 1.3), Vector((sets.SCALE_X, 0, 1.3)), 22),
-                                 (0.5, (6.3, -4.4, 1.9), Vector((sets.SCALE_X, 0, 1.5)), 22),
-                                 (1.0, (8.9, -3.0, 2.4), Vector((sets.SCALE_X, 0, 1.5)), 24)], 'smooth'))
+    shots.append(Shot(631, 690, [(0.0, (3.2, -4.6, 2.1), Vector((sets.SCALE_X, 0, 1.3)), 22),
+                                 (0.5, (6.3, -5.4, 2.6), Vector((sets.SCALE_X, 0, 1.4)), 22),
+                                 (1.0, (9.6, -4.3, 2.5), Vector((sets.SCALE_X, 0, 1.4)), 22)], 'smooth'))
     whips.append((686, 690, 0, 55))
 
     # ======================================================================= G  23.00-25.60 office thumbs-up
-    G_pos = O + Vector((0.9, 0.25, 0)); G_yaw = math.radians(-12)
+    G_pos = O + Vector((0.9, 0.25, 0)); G_yaw = math.radians(18)
 
     def ceo_G(t, f):
         P = idle(ceo, t, seed=0.5)
         u = ease((t - 23.0) / 0.35, 'out')
         sh = ceo.head['RightArm']
         P['hand_R'] = P['hand_R'].lerp(sh + Vector((-0.12, -0.36, -0.06)), u)
-        P['palm_R'] = Vector((1, 0, 0)); P['hdir_R'] = Vector((0, -1, 0.15))
+        P['palm_R'] = Vector((1, 0, 0)); P['hdir_R'] = Vector((0, -1, 0.15)); P['pole_R'] = (-0.5, 0.4, -0.6)
         P['curl_R'] = tuple(a + (b - a) * u for a, b in zip((0.3, 0.3, 0.3, 0.3, 0.3), (0.0, 1.0, 1.0, 1.0, 1.0)))
         P['tspread_R'] = 0.9 * u
         P['head'] = addv(P['head'], (-0.04, 0.05, 0.0))
@@ -416,9 +420,9 @@ def build(S, F_, OFF, BATH, LET, worker, ceo, engs, customer, bear, cam, LAST, s
     for f, a in ((0, math.radians(90)), (F(26.5), math.radians(90)), (F(27.4), math.radians(-12))):
         lid.rotation_euler = (a, 0, 0); lid.keyframe_insert('rotation_euler', frame=f)
     key_vis([OFF['screen0']], [(F(30.0), NF)])
-    H_pos = O + Vector((0, 0.55, 0)); H_yaw = math.pi
+    H_pos = O + Vector((0, 0.86, 0)); H_yaw = math.pi
     mug = OFF['mug']
-    seat_hips = Vector((0, 0.10, -0.43))
+    seat_hips = Vector((0, 0.10, -0.395))
 
     def lid_edge(f):
         S.frame_set(f)
@@ -433,11 +437,11 @@ def build(S, F_, OFF, BATH, LET, worker, ceo, engs, customer, bear, cam, LAST, s
         P = idle(ceo, t, seed=0.9, amount=0.5)
         P['hips'] = seat_hips + Vector((0, 0, 0.004 * math.sin(t * 1.7)))
         P['torso'] = (0.15, 0, 0)
-        P['foot_L'] = Vector((0.12, -0.42, ceo.ankle_h)); P['foot_R'] = Vector((-0.12, -0.42, ceo.ankle_h))
+        P['foot_L'] = Vector((0.14, -0.40, ceo.ankle_h)); P['foot_R'] = Vector((-0.14, -0.40, ceo.ankle_h))
         P['fyaw_L'] = P['fyaw_R'] = 0.0
         # right hand: holds the mug - sip at 25.8-26.4, rest, sip again at 30.2 (then spit)
         mouth = Vector((-0.05, -0.17, 1.26))
-        rest = Vector((-0.22, -0.30, 0.92))
+        rest = Vector((-0.20, -0.33, 0.84))
         if t < 25.75:
             u = 0
         elif t < 26.0:
@@ -451,7 +455,7 @@ def build(S, F_, OFF, BATH, LET, worker, ceo, engs, customer, bear, cam, LAST, s
         elif t < 30.25:
             u = ease((t - 30.05) / 0.2)
         else:
-            u = 1 - ease((t - 30.45) / 0.2) if t > 30.45 else 1
+            u = 1 - ease((t - 30.33) / 0.15) if t > 30.33 else 1
         P['hand_R'] = rest.lerp(mouth + Vector((-0.04, -0.04, -0.06)), u)
         P['palm_R'] = Vector((1, 0, 0)); P['hdir_R'] = Vector((0.1, -1, 0.1)).lerp(Vector((0.6, -0.4, 0.5)), u)
         P['curl_R'] = (0.5, 0.65, 0.7, 0.72, 0.75)
@@ -463,7 +467,7 @@ def build(S, F_, OFF, BATH, LET, worker, ceo, engs, customer, bear, cam, LAST, s
             P['palm_L'] = Vector((0, 1, -0.6)); P['hdir_L'] = Vector((0, -1, 0.3))
             P['curl_L'] = (0.3, 0.55, 0.55, 0.55, 0.55)
         else:
-            P['hand_L'] = Vector((0.20, -0.36, 0.85)); P['palm_L'] = Vector((0, 0, -1)); P['hdir_L'] = Vector((-0.2, -1, 0))
+            P['hand_L'] = Vector((0.20, -0.38, 0.815)); P['palm_L'] = Vector((0, 0, -1)); P['hdir_L'] = Vector((-0.2, -1, 0))
             P['curl_L'] = (0.2, 0.25, 0.3, 0.3, 0.3)
         if t >= 30.4:      # spit: jaw drops
             P['jaw'] = 0.32 * ease((t - 30.4) / 0.06)
@@ -514,6 +518,7 @@ def build(S, F_, OFF, BATH, LET, worker, ceo, engs, customer, bear, cam, LAST, s
     for e in engs:
         e.actor.bake(LAST)
     # mug: on the desk, picked into his hand for H/I
+    mug_desk = mug.location.copy()
     S.frame_set(768); bpy.context.view_layer.update()
     hw_ = anim.bone_world(ceo, 'RightHand')
     palm = hw_ @ Vector((0, 0.085, 0))
@@ -521,6 +526,13 @@ def build(S, F_, OFF, BATH, LET, worker, ceo, engs, customer, bear, cam, LAST, s
     mug.location = palm + Vector((0, 0, -0.04)); mug.rotation_euler = (0, 0, 0)
     bpy.context.view_layer.update()
     anim.hold(mug, ceo, 'RightHand', 768, 927)
+    for f in (0, 767):
+        mug.location = mug_desk; mug.rotation_quaternion = (1, 0, 0, 0)
+        mug.keyframe_insert('location', frame=f); mug.keyframe_insert('rotation_quaternion', frame=f)
+    for fc in sets.fcurves(mug.animation_data.action):
+        for k in fc.keyframe_points:
+            if int(k.co[0]) in (767, 927):
+                k.interpolation = 'CONSTANT'
     # coffee spray
     cm = bpy.data.materials['coffee']
     S.frame_set(F(30.42)); bpy.context.view_layer.update()
@@ -539,9 +551,9 @@ def build(S, F_, OFF, BATH, LET, worker, ceo, engs, customer, bear, cam, LAST, s
     shots.append(Shot(769, 828, [(0.0, (O.x + 1.3, 0.35, 1.35), H_pos + Vector((0, 0.15, 1.15)), 26),
                                  (1.0, (O.x + 0.95, 0.75, 1.3), H_pos + Vector((0, 0.25, 1.1)), 32)], 'smooth'))
     scr_c = O + Vector((0, 1.71, 0.93))
-    shots.append(Shot(829, 899, [(0.0, (O.x + 0.45, 0.05, 1.55), scr_c, 30),
-                                 (0.5, (O.x + 0.25, 0.55, 1.35), scr_c, 30),
-                                 (1.0, (O.x + 0.02, 1.25, 1.02), scr_c, 30)], 'smooth'))
+    shots.append(Shot(829, 899, [(0.0, (O.x + 0.55, 0.15, 1.62), scr_c, 30),
+                                 (0.5, (O.x + 0.36, 0.78, 1.46), scr_c, 30),
+                                 (1.0, (O.x + 0.10, 1.32, 1.04), scr_c, 30)], 'smooth'))
     shots.append(Shot(900, 912, [(0.0, (O.x + 0.0, 1.38, 0.97), scr_c, 30),
                                  (1.0, (O.x + 0.0, 1.52, 0.94), scr_c, 30)], 'expo_out'))
     hface = H_pos + Vector((0, 0.05, 1.22))
@@ -557,9 +569,11 @@ def build(S, F_, OFF, BATH, LET, worker, ceo, engs, customer, bear, cam, LAST, s
                                  (1.0, (-10.2, 4.0, 1.7), Vector((-10.5, 6.0, 1.2)), 22)], 'linear'))
     whips.append((988, 992, -55, 0))
     fh = FANP + Vector((0, 0, 1.12))
-    shots.append(Shot(993, 1077, [(0.0, (sets.FAN_X - 2.6, 2.7, 1.75), Vector((sets.FAN_X - 1.2, 1.4, 1.4)), 24),
-                                  (0.4, (sets.FAN_X - 1.9, 2.25, 1.65), fh, 26),
-                                  (1.0, (sets.FAN_X + 0.55, -0.32, 1.24), fh, 34)], 'smooth'))
+    cface = Vector((sets.FAN_X - 1.55, 1.75, 1.62))
+    shots.append(Shot(993, 1077, [(0.0, (sets.FAN_X - 0.55, 2.75, 1.7), cface, 26),
+                                  (0.35, (sets.FAN_X + 0.2, 2.15, 1.6), (cface + fh) / 2, 26),
+                                  (0.7, (sets.FAN_X + 1.0, 1.0, 1.45), fh, 30),
+                                  (1.0, (sets.FAN_X + 0.75, -0.30, 1.30), fh, 34)], 'smooth'))
     whips.append((1073, 1077, 50, 0))
 
     # ======================================================================= K / L / M  worker
@@ -570,7 +584,7 @@ def build(S, F_, OFF, BATH, LET, worker, ceo, engs, customer, bear, cam, LAST, s
 
     def worker_K(t, f):
         P = idle(worker, t, seed=0.6, amount=0.6)
-        P.update({'hand_L': Vector((0.24, -0.43, 0.955)), 'hand_R': Vector((-0.24, -0.43, 0.955)),
+        P.update({'hand_L': Vector((0.24, -0.47, 0.915)), 'hand_R': Vector((-0.24, -0.47, 0.915)),
                   'palm_L': Vector((0, 0, -1)), 'palm_R': Vector((0, 0, -1)), 'hdir_L': Vector((0.1, -1, 0)), 'hdir_R': Vector((-0.1, -1, 0)),
                   'curl_L': (0.2, 0.25, 0.3, 0.3, 0.3), 'curl_R': (0.2, 0.25, 0.3, 0.3, 0.3),
                   'torso': (0.45 + 0.01 * math.sin(t), 0, 0.05), 'hips': Vector((0, 0.09, -0.03)), 'head': (-0.2, 0.05, 0.15),
@@ -584,12 +598,12 @@ def build(S, F_, OFF, BATH, LET, worker, ceo, engs, customer, bear, cam, LAST, s
         P = idle(worker, t, seed=0.2, amount=0.5)
         u = ease((t - 38.0) / 0.3)
         for l, sg in (('L', 1), ('R', -1)):
-            ear = Vector((sg * 0.125, 0.0, 1.62))
+            ear = Vector((sg * 0.135, -0.01, 1.52))
             way = Vector((sg * 0.30, -0.22, 1.30))
             h0 = P['hand_' + l]
             P['hand_' + l] = h0.lerp(way, min(1, u * 2)) if u < 0.5 else way.lerp(ear, (u - 0.5) * 2)
-            P['palm_' + l] = Vector((-sg, 0, 0)); P['hdir_' + l] = Vector((0, 0.3, 1))
-            P['pole_' + l] = (sg * 0.9, 0.2, -0.2)
+            P['palm_' + l] = Vector((-sg, 0, 0)); P['hdir_' + l] = Vector((0, -0.1, 1))
+            P['pole_' + l] = (sg * 1.0, 0.0, -0.4)
             P['curl_' + l] = (0.1, 0.15, 0.15, 0.15, 0.15)
         P['head'] = (0.12, 0.0, 0.18 * math.sin(t * 9) * u)
         P['torso'] = (0.12 * u, 0, 0)
@@ -597,19 +611,20 @@ def build(S, F_, OFF, BATH, LET, worker, ceo, engs, customer, bear, cam, LAST, s
             pass
         return P, K2_pos, math.radians(10)
     wk.seg(1141, 1222, worker_K2)
-    L_pos = Vector((sets.FAN_X + 0.55, 1.08, 0))
-    strip_w = Vector((sets.FAN_X + 0.55, 0.47, 0.56))
+    L_pos = Vector((sets.FAN_X + 0.45, 1.02, 0))
+    strip_w = plug_home.copy()
+    L_yaw = math.atan2(strip_w.x - L_pos.x, -(strip_w.y - L_pos.y))
 
     def worker_L(t, f):
         P = idle(worker, t, seed=0.8, amount=0.4)
-        u = ease((t - 40.8) / 0.7)
-        P['hips'] = Vector((0, 0.08 * u, -0.16 * u))
-        P['torso'] = (0.55 * u, 0, 0)
-        P['head'] = (-0.25 * u, 0, 0)
-        tgt = to_char(L_pos, 0.0, strip_w + Vector((0, 0.02, 0.0)))
-        push = 0.035 * (1 - ease((t - 41.45) / 0.15)) if t > 41.3 else 0.12
-        hand = Vector((-0.12, -0.32, 0.80)).lerp(tgt + Vector((0, push + 0.035, 0.0)), u)
-        P['hand_R'] = hand; P['palm_R'] = Vector((1, 0, 0)); P['hdir_R'] = Vector((0, -1, -0.3))
+        u = ease((t - 40.8) / 0.6)
+        P['hips'] = Vector((0, 0.06 * u, -0.08 * u))
+        P['torso'] = (0.42 * u, 0, 0)
+        P['head'] = (0.30 * u, 0, 0)
+        tgt = to_char(L_pos, L_yaw, strip_w + Vector((0, 0, 0.10)))
+        push = 0.05 * (1 - ease((t - 41.3) / 0.15)) if t > 41.3 else 0.05
+        hand = Vector((-0.15, -0.30, 1.0)).lerp(tgt + Vector((0, 0, push)), u)
+        P['hand_R'] = hand; P['palm_R'] = Vector((1, 0, 0)); P['hdir_R'] = Vector((0, -0.2, -1))
         P['curl_R'] = (0.45, 0.6, 0.65, 0.7, 0.7)
         P['hand_L'] = Vector((0.20, -0.25, 0.72 - 0.05 * u)); P['palm_L'] = Vector((0, 0.3, -1))
         P['foot_L'] = Vector((0.13, 0.04, worker.ankle_h)); P['foot_R'] = Vector((-0.12, -0.10, worker.ankle_h))
@@ -619,13 +634,13 @@ def build(S, F_, OFF, BATH, LET, worker, ceo, engs, customer, bear, cam, LAST, s
             P['hips'] = P['hips'].lerp(Vector((0, 0, -0.01)), v); P['torso'] = (0.55 * (1 - v), 0, 0)
             P['head'] = (0.1, 0, 0.6 * v)
             P['hand_R'] = P['hand_R'].lerp(worker.rest_hand('R', 0.96), v)
-        return P, L_pos, 0.0
+        return P, L_pos, L_yaw
     wk.seg(1223, 1262, worker_L)
 
     def worker_L2(t, f):
         P = idle(worker, t, seed=0.8, amount=0.4)
-        P['head'] = (0.15, 0, 0.6)
-        return P, L_pos, 0.0
+        P['head'] = (0.15, 0, 0.3)
+        return P, L_pos, L_yaw
     wk.seg(1263, 1310, worker_L2)
     M_w = Vector((sets.FAN_X - 0.75, 1.05, 0))
 
@@ -633,7 +648,7 @@ def build(S, F_, OFF, BATH, LET, worker, ceo, engs, customer, bear, cam, LAST, s
         P = idle(worker, t, seed=0.15)
         u = ease((t - 43.75) / 0.3)
         tap = 0.018 * max(0.0, math.sin((t - 44.1) * 2 * math.pi * 3.0)) if 44.1 < t < 45.2 else 0.0
-        temple = Vector((-0.125, -0.06, 1.67 + tap))
+        temple = Vector((-0.115, -0.07, 1.585 + tap))
         way = Vector((-0.30, -0.28, 1.35))
         h0 = P['hand_R']
         P['hand_R'] = h0.lerp(way, min(1, u * 2)) if u < 0.5 else way.lerp(temple, (u - 0.5) * 2)
@@ -678,13 +693,13 @@ def build(S, F_, OFF, BATH, LET, worker, ceo, engs, customer, bear, cam, LAST, s
     # plug in his hand until it's pushed into the strip
     S.frame_set(1223); bpy.context.view_layer.update()
     hw2 = anim.bone_world(worker, 'RightHand')
-    plug.location = hw2 @ Vector((0, 0.07, 0.02))
+    plug.location = hw2 @ Vector((0, 0.08, 0.03))
     bpy.context.view_layer.update()
     plug.rotation_mode = 'QUATERNION'
-    plug.rotation_quaternion = (Matrix.Rotation(math.pi / 2, 4, 'X')).to_quaternion()
+    plug.rotation_quaternion = (1, 0, 0, 0)
     plug.keyframe_insert('location', frame=0); plug.keyframe_insert('rotation_quaternion', frame=0)
     anim.hold(plug, worker, 'RightHand', 1223, F(41.45))
-    plug.location = plug_home; plug.rotation_quaternion = Matrix.Rotation(math.pi / 2, 4, 'X').to_quaternion()
+    plug.location = plug_home; plug.rotation_quaternion = (1, 0, 0, 0)
     plug.keyframe_insert('location', frame=F(41.5)); plug.keyframe_insert('rotation_quaternion', frame=F(41.5))
     # the empty box gets blown off the belt onto the pile (slow motion in the middle)
     b50 = sets.BOXES[50]['obj']
@@ -725,8 +740,8 @@ def build(S, F_, OFF, BATH, LET, worker, ceo, engs, customer, bear, cam, LAST, s
                                    (0.5, (K2_pos.x + 0.2, -1.0, 1.6), k2f, 28),
                                    (1.0, (K2_pos.x + 1.3, -0.4, 1.7), k2f, 30)], 'smooth'))
     whips.append((1218, 1222, -50, 0))
-    shots.append(Shot(1223, 1262, [(0.0, (strip_w.x + 1.6, -0.9, 1.65), strip_w + Vector((-0.1, 0.35, 0.35)), 24),
-                                   (1.0, (strip_w.x + 1.1, -0.6, 1.25), strip_w + Vector((0, 0.15, 0.12)), 28)], 'out'))
+    shots.append(Shot(1223, 1262, [(0.0, (sets.FAN_X + 1.35, 0.0, 1.55), strip_w + Vector((0.1, 0.15, 0.25)), 26),
+                                   (1.0, (sets.FAN_X + 0.95, 0.15, 1.25), strip_w + Vector((0, 0.05, 0.06)), 32)], 'out'))
     whips.append((1258, 1262, 40, 0))
     # tracking the tumbling box: per-frame target on the box
     pts = []

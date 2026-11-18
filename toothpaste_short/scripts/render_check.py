@@ -13,7 +13,8 @@ s.render.use_motion_blur = False
 s.view_settings.view_transform = 'Standard'
 os.makedirs(a[1], exist_ok=True)
 t0 = time.time()
-for f in range(int(a[2]), int(a[3]) + 1):
+frames = [int(x) for x in a[4].split(',')] if len(a) > 4 else range(int(a[2]), int(a[3]) + 1)
+for f in frames:
     s.frame_set(f)
     s.render.filepath = os.path.join(a[1], f'{f:04d}.png')
     bpy.ops.render.render(write_still=True)
