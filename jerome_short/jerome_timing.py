@@ -29,7 +29,7 @@ FLASHES = []
 SCRIPT = ("They found a man sitting on the beach... with both of his legs cut off. "
           "In 1863, in a tiny village in Nova Scotia, a little boy spotted a legless stranger on the rocks by the water. "
           "His legs had been cut off above the knees, by a skilled surgeon. "
-          "His wounds were still healing, and still bandaged. "
+          "His wounds were still healing. "
           "When they asked his name, he mumbled one word: Jerome. "
           "That was almost all he ever said. "
           "He didn't respond in English, French, Latin, Italian or Spanish. "
@@ -38,3 +38,4 @@ SCRIPT = ("They found a man sitting on the beach... with both of his legs cut of
           "Jerome died in 1912... and no one ever found out who he was, or who left him on that beach.")
 MUSIC = 'mystery'
 OVERLAYS = []        # review: no text except the subtitles
+MUTE = [(17.02, 18.45)]          # review: the line 'and still bandaged' is taken out of the voice and the subtitles

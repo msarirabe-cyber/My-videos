@@ -126,14 +126,17 @@ def build_A():
                       look=lambda f: fwd(JEROME_YAW) + V((0, 0, -0.08)))
     J = j.root.matrix_world @ j.P('hips'); F = fwd(JEROME_YAW); L = left(JEROME_YAW)
     c = shot_camera(24)
-    e3, t3, l3 = wu(j, 60, F * 0.9 - L * 0.45, 1.25); e4, t4, l4 = wu(j, 77, F * 0.95 - L * 0.3, 1.15); e5, t5, l5 = wu(j, f1, F * 0.6 + L * 0.8, 1.6)
+    e3, t3, l3 = wu(j, 60, F * 0.9 - L * 0.45, 1.25)
+    d4 = (F * 0.95 - L * 0.3); d4 = V((d4.x, d4.y, 0)).normalized()
+    e5 = J + (F * 0.75 + L * 0.65).normalized() * 2.0 + V((0, 0, 0.55))
     cam(c, f0, f1, [
         (f0, J - F * 6.2 - L * 1.4 + V((0, 0, 0.35)), J + V((0, 0, 0.75)), 24),     # skimming low over the pebbles, behind him
-        (f0 + 22, J - F * 2.6 - L * 0.5 + V((0, 0, 0.95)), J + V((0, 0, 0.85)), 30),   # right behind him: his back hides his lap
+        (f0 + 22, J - F * 2.6 - L * 0.5 + V((0, 0, 0.95)), J + V((0, 0, 0.85)), 30),   # right behind him
         (f0 + 42, *wu(j, f0 + 42, -L * 1.0 - F * 0.15, 1.5)),                         # rises and arcs round him, waist up
-        (60, e3, t3, l3),                                                            # snaps to the reveal (waist up)...
-        (77, e4, t4, l4),                                                            # ...slow motion
-        (f1, e5, t5, l5)])                                                           # fast again, arcing on
+        (60, e3, t3, l3),                                                            # snaps to the reveal...
+        (66, J + d4 * 1.25 + V((0, 0, 0.45)), J + V((0, 0, 0.12)), 32),               # "both of his legs": tilts down to his waist (slow motion)
+        (80, J + d4 * 1.05 + V((0, 0, 0.32)), J + V((0, 0, -0.02)), 32),              # "cut off": nothing below the waist
+        (f1, e5, J + V((0, 0, 0.3)), 30)])                                           # fast again, pulling back round him
     ev('impact', T_REVEAL)
     return s
 
@@ -230,9 +233,15 @@ def build_C():
                       look=lambda f: fwd(JEROME_YAW) + V((0, 0, -0.12)))
     F = fwd(JEROME_YAW); L = left(JEROME_YAW)
     c = shot_camera(35)
+    J = j.root.matrix_world @ j.P('hips')
     def k_(f, dirn, d):
         e, t, _ = wu(j, f, dirn, d); return (f, e, t, 56)
-    cam(c, f0, f1, [k_(f0, F + L * 0.6, 1.6), k_(f0 + 45, F + L * 0.35, 1.3), k_(f1, F + L * 0.15, 1.0)])   # slow push in, waist up
+    def low(f, dirn, d, h, lens):
+        dn = V((dirn.x, dirn.y, 0)).normalized(); return (f, J + dn * d + V((0, 0, h)), J + V((0, 0, -0.02)), lens)
+    cam(c, f0, f1, [k_(f0, F + L * 0.6, 1.6),
+                    low(290, F + L * 0.45, 1.5, 0.42, 34),          # "his legs had been cut off": tilts down to his waist
+                    low(318, F + L * 0.3, 1.25, 0.3, 34),           # holds on the empty space below the waist
+                    k_(f1, F + L * 0.15, 1.0)])                     # rises back to his face
     return s
 
 def build_D():
@@ -556,7 +565,7 @@ def build_J():
     ev('wind', f0)
     c = shot_camera(30)
     cam(c, f0, f1, [
-        (f0, cr + V((1.6, -4.6, 2.6)), cr + V((0, 0, -0.1)), 34),       # cranes down to the cross
+        (f0, cr + V((1.6, -4.6, 2.6)), cr + V((0, 0, -0.1)), 34),       # cranes down to the wooden headboard
         (f0 + 26, cr + V((1.1, -3.0, 1.2)), cr, 34),
         (f1, cr + V((0.6, -1.9, 0.25)), cr + V((0, 0, 0.02)), 34)])
     return s

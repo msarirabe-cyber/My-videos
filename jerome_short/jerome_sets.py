@@ -655,17 +655,17 @@ def grave_hill(origin):
     hill = lib.mesh_obj('hill', bm, gm)
     for p in hill.data.polygons: p.use_smooth = True
     objs.append(hill)
-    # the cross: two weathered boards, the upright sunk into the ground, a carved name on the crossbar
-    cw = lib.wood_mat('cross_w', (0.42, 0.36, 0.28), scale=10, rough=0.85)
+    # review: no cross. A plain weathered wooden headboard with a rounded top, sunk into the ground
+    cw = lib.wood_mat('board_w', (0.42, 0.36, 0.28), scale=10, rough=0.85)
     gz = o.z + hz(0, 0)
-    up = box('cross_up', (0.09, 0.06, 1.3), o + V((0, 0, hz(0, 0) - 0.25 + 0.65)), cw); objs.append(up)
-    bar = box('cross_bar', (0.7, 0.065, 0.13), o + V((0, -0.002, hz(0, 0) + 0.72)), cw); objs.append(bar)
+    up = box('headboard', (0.55, 0.06, 0.75), o + V((0, 0, hz(0, 0) - 0.2 + 0.375)), cw); objs.append(up)
+    top = cyl('headboard_top', 0.275, 0.06, o + V((0, 0, hz(0, 0) + 0.55)), cw, seg=40, rot=(math.pi / 2, 0, 0)); objs.append(top)
     ink = mat('carved', (0.12, 0.09, 0.06), 0.9)
-    objs.append(text3d('cross_t1', 'JEROME', 0.07, o + V((0, -0.0346, hz(0, 0) + 0.745)), ink, extrude=0.001))
-    objs.append(text3d('cross_t2', '1912', 0.055, o + V((0, -0.0346, hz(0, 0) + 0.68)), ink, extrude=0.001))
+    objs.append(text3d('board_t1', 'JEROME', 0.075, o + V((0, -0.0335, hz(0, 0) + 0.66)), ink, extrude=0.001))
+    objs.append(text3d('board_t2', '1912', 0.06, o + V((0, -0.0335, hz(0, 0) + 0.55)), ink, extrude=0.001))
     mound = sphere('grave_mound', 1.0, o + V((0, -1.1, hz(0, -1.1) - 0.42)), mat('mound', (0.22, 0.2, 0.13), 0.95), seg=24, scale=(0.55, 1.0, 0.5))
     objs.append(mound)
-    return dict(objs=objs, cross=o + V((0, 0, hz(0, 0) + 0.7)), hz=lambda x, y: o.z + hz(x - o.x, y - o.y))
+    return dict(objs=objs, cross=o + V((0, 0, hz(0, 0) + 0.6)), hz=lambda x, y: o.z + hz(x - o.x, y - o.y))
 
 # ------------------------------------------------------------------ the ghost ship
 def ship(name, loc, rot=0.0):

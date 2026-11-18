@@ -88,86 +88,47 @@ def make_jerome(name='jerome'):
         # open coat: the shirt shows down the front centre (and a torn flap), the rest is the coat
         front = c.y < hips.y - 0.02 and abs(c.x - hips.x) < 0.075 + 0.03 * max(0.0, (c.z - hips.z) / 0.5) and c.z < neck.z + 0.02
         p.material_index = si if front else ci
-    # --- legs end just above the knees: mask everything below the cut (rest pose, T-pose)
-    knee = {s: a.P(s + 'shin') for s in 'LR'}; thigh = {s: a.P(s + 'thigh') for s in 'LR'}
-    cut = {s: knee[s] + (thigh[s] - knee[s]).normalized() * 0.07 for s in 'LR'}
-    a.cut = cut
+    # --- review: no legs at all. Everything below the crotch is masked off and the open waist is closed by a
+    # rounded seat of trouser cloth, so he sits on the base of his torso.
+    thigh = {s: a.P(s + 'thigh') for s in 'LR'}
+    cutz = min(thigh['L'].z, thigh['R'].z) - 0.045
     me = body.data; M = Ri @ body.matrix_world
-    keep, ring = [], {'L': [], 'R': []}
+    keep, sec = [], []
     for v in me.vertices:
         p = M @ v.co
-        s = 'L' if p.x > hips.x else 'R'
-        ax = (thigh[s] - knee[s]).normalized()
-        h = (p - cut[s]).dot(ax)
-        if p.z > knee[s].z + 0.25 or h > 0: keep.append(v.index)
-        if -0.015 < h < 0.03 and p.z < hips.z: ring[s].append(p)
+        if p.z > cutz: keep.append(v.index)
+        if cutz < p.z < cutz + 0.04 and abs(p.x - hips.x) < 0.3: sec.append(p)
     vg = body.vertex_groups.new(name='kept'); vg.add(keep, 1.0, 'REPLACE')
     mk = body.modifiers.new('mask', 'MASK'); mk.vertex_group = 'kept'
     with bpy.context.temp_override(object=body):
         while body.modifiers[0].name != 'mask':
             bpy.ops.object.modifier_move_up(modifier='mask')
-    # --- bandaged stumps: a rounded wrap closing each cut, built in the rest pose and attached to the thigh
-    gz = gauze(name + '_gauze'); a.bandages = []
-    stitch_m = mat(name + '_stitch', (0.12, 0.1, 0.09), 0.6)
-    for s in 'LR':
-        ax = (thigh[s] - knee[s]).normalized()          # up the thigh
-        pts = ring[s]
-        r = max(((p - cut[s]) - ax * (p - cut[s]).dot(ax)).length for p in pts) + 0.003 if pts else 0.065
-        bm = bmesh.new()
-        nseg, nlen = 28, 7
-        u = ax.orthogonal().normalized(); w = ax.cross(u).normalized()
-        rings = []
-        L0 = 0.07                                        # the wrap starts this far up the thigh
-        for j in range(nlen + 5):
-            if j <= nlen:
-                h = L0 - (L0 + 0.0) * j / nlen; rr = r * (1.0 + 0.04 * math.sin(j * 1.7))
-            else:
-                k = (j - nlen) / 5.0; h = -r * 0.45 * math.sin(k * math.pi / 2); rr = r * math.cos(k * math.pi / 2) * 1.0 + 0.004
-            c = cut[s] + ax * h
-            rings.append([bm.verts.new(c + (u * math.cos(2 * math.pi * i / nseg) + w * math.sin(2 * math.pi * i / nseg)) * rr) for i in range(nseg)])
-        for j in range(len(rings) - 1):
-            for i in range(nseg):
-                i2 = (i + 1) % nseg
-                bm.faces.new((rings[j][i], rings[j][i2], rings[j + 1][i2], rings[j + 1][i]))
-        tip = bm.verts.new(cut[s] - ax * (r * 0.45 + 0.004))
-        for i in range(nseg): bm.faces.new((rings[-1][i], rings[-1][(i + 1) % nseg], tip))
-        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-        me2 = bpy.data.meshes.new(f'{name}_bandage_{s}'); bm.to_mesh(me2); bm.free()
-        o = bpy.data.objects.new(f'{name}_bandage_{s}', me2); lib.link(o); o.data.materials.append(gz)
-        for pp in me2.polygons: pp.use_smooth = True
-        o.matrix_world = a.root.matrix_world.copy()
-        o.modifiers.new('sub', 'SUBSURF').levels = 1
-        kit.attach(a, o, s + 'thigh'); a.bandages.append(o)
-        # a few neat stitches across the edge where two wraps of cloth meet
-        for k in range(5):
-            ang = 2 * math.pi * (0.55 + 0.07 * k) * (1 if s == 'L' else -1)
-            dirn = u * math.cos(ang) + w * math.sin(ang)
-            base = cut[s] + ax * (L0 * 0.45) + dirn * (r * 1.02 + 0.002)
-            st = cyl(f'{name}_stitch_{s}{k}', 0.0012, 0.022, base - ax * 0.011, stitch_m, seg=6)
-            st.rotation_euler = ax.to_track_quat('Z', 'Y').to_euler()
-            st.location = a.root.matrix_world @ (base - ax * 0.011)
-            kit.attach(a, st, s + 'thigh'); a.bandages.append(st)
-    for o in a.bandages:                                   # review: no bandages shown (he is framed from the waist up)
-        o.hide_render = True; o.hide_viewport = True
+    x0 = min(q.x for q in sec); x1 = max(q.x for q in sec); y0 = min(q.y for q in sec); y1 = max(q.y for q in sec)
+    trou = [m for m in body.data.materials if m and 'Bottom' in m.name][0]
+    rz = 0.055
+    cap = sphere(name + '_seat', 1.0, V(((x0 + x1) / 2, (y0 + y1) / 2, cutz + 0.012)), trou, seg=32,
+                 scale=((x1 - x0) / 2 + 0.008, (y1 - y0) / 2 + 0.008, rz))
+    cap.matrix_world = a.root.matrix_world @ Matrix.LocRotScale(cap.location.copy(), None, cap.scale.copy())
+    kit.attach(a, cap, 'hips')
+    if hasattr(a, 'meshes') and cap not in a.meshes: a.meshes.append(cap)
+    a.cap_drop = hips.z - (cutz + 0.012 - rz)              # hips bone height above the bottom of the seat (rest pose)
+    a.bandages = []
     return a
 
 def sit_pose(a, seat, yaw, look=None, hands=None, lean=0.0, thigh_drop=0.12, spread=0.06):
-    """Jerome seated on a flat surface at seat (world point under the hips, z = surface height): thighs forward,
-    stumps ending past the edge or on the surface. Call fit_seat() afterwards to drop him onto the surface."""
+    """Jerome (no legs) sitting upright on the base of his torso at seat (world point, z = surface height),
+    hands flat on the surface either side of his hips. Call seat_offset() afterwards to settle him exactly."""
     F, L = fwd(yaw), left(yaw)
     a.reset()
-    a.place(seat + V((0, 0, 0.12)), yaw, -0.05 + lean)
-    for s, sg in (('L', 1), ('R', -1)):
-        d = (F + L * sg * spread + V((0, 0, -thigh_drop))).normalized()
-        a.aim(s + 'thigh', s + 'shin', d)
-        a.aim(s + 'shin', s + 'foot', (F * 0.3 + V((0, 0, -1))).normalized())
+    a.place(seat + V((0, 0, a.cap_drop + 0.004)), yaw, -0.03 + lean)
     if hands: hands(a)
     else:
+        hp = a.P('hips')
         for s, sg in (('L', 1), ('R', -1)):
-            w = a.P(s + 'thigh').lerp(a.P(s + 'shin'), 0.45) + V((0, 0, 0.11)) + L * sg * 0.02
-            a.arm_ik(s, w, L * sg * 0.8 - F * 0.3 + V((0, 0, -0.3)))
-            a.hand(s, (F + V((0, 0, -0.4))).normalized(), V((0, 0, -1)))
-            a.curl(s, 0.35, thumb=0.25)
+            w = hp + L * sg * 0.25 + F * 0.07; w.z = seat.z + 0.05
+            a.arm_ik(s, w, L * sg * 0.7 - F * 0.5 + V((0, 0, 0.1)))
+            a.hand(s, (F * 0.85 + L * sg * 0.35).normalized(), V((0, 0, -1)))
+            a.curl(s, 0.08, thumb=0.1)
     a.look(look if look is not None else F + V((0, 0, -0.15)))
 
 def seat_offset(a, surfaces_bvh, frame):

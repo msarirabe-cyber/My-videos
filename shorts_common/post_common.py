@@ -642,6 +642,11 @@ def build_audio(T, voice_path, dur, events, out_wav, style):
     subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', voice_path, '-ac', '1', '-ar', str(SR), tmp], check=True)
     sr, v = wavfile.read(tmp); v = v.astype(np.float64) / 32768; v = v / (np.abs(v).max() + 1e-9) * 0.9
     voice = np.zeros(N); voice[:min(N, len(v))] = v[:N]
+    for t0, t1 in getattr(T, 'MUTE', []):                      # spoken words taken out (short fades, no clicks)
+        a0, a1 = int(t0 * SR), int(t1 * SR); fd = int(0.03 * SR)
+        voice[a0:a1] = 0.0
+        voice[max(0, a0 - fd):a0] *= np.linspace(1, 0, a0 - max(0, a0 - fd))
+        voice[a1:a1 + fd] *= np.linspace(0, 1, len(voice[a1:a1 + fd]))
     mix = music(style, dur)
     for kind, frames in events.items():
         x, g = sfx(kind)
@@ -686,6 +691,7 @@ def main():
     T = importlib.import_module(f'{a.short}_timing')
     end = a.end if a.end is not None else T.TOTAL_FRAMES - 1
     words = [(w, s, e) for w, s, e in json.load(open(os.path.join(REPO, f'{a.short}_short', getattr(T, 'WORDS', 'words.json'))))]
+    words = [x for x in words if not any(t0 <= (x[1] + x[2]) / 2 <= t1 for t0, t1 in getattr(T, 'MUTE', []))]
     groups = caption_groups(T, words)
     extra = getattr(T, 'OVERLAYS', [])
     load_tracks(a.short)
