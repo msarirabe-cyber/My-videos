@@ -49,7 +49,7 @@ def wrist_for(obj_matrix, arm, side, name):
     return obj_matrix @ grip_local(name, side).inverted()
 
 
-def hand_frame(arm, side, N=lambda n: n):
+def hand_frame(arm, side, N=lambda n: n, n_off=0.022, f_off=1.05):
     """rig-independent palm frame from the finger joints: c (grip centre, in front of the palm), n (out of the palm),
     f (toward the knuckles), a (pinky -> index side). Works for marine-layout and RPM rigs."""
     bpy.context.view_layer.update()
@@ -62,7 +62,7 @@ def hand_frame(arm, side, N=lambda n: n):
     n = f.cross(a).normalized()
     tip = tp(f'middle3.{side}')
     if (tip - M1).dot(n) < 0: n = -n                      # the palm faces where the fingers curl
-    c = W + f * (L * 1.05) + n * 0.022
+    c = W + f * (L * f_off) + n * n_off
     return dict(c=c, n=n, f=f, a=a, W=W, L=L)
 
 
@@ -87,7 +87,7 @@ def hold_in_fist(obj, arm, side, axis_local=Vector((0, -1, 0)), grip_local=Vecto
     return hf
 
 
-def fist_on_handle(P, arm, pose, side, grip_pt, handle_dir, finger_hint, pole, N=lambda n: n, iters=4, extra_apply=None):
+def fist_on_handle(P, arm, pose, side, grip_pt, handle_dir, finger_hint, pole, N=lambda n: n, iters=4, extra_apply=None, radius=None):
     """solve the arm so the fist closes around a handle at grip_pt running along handle_dir (pinky -> index side),
     fingers wrapping roughly along finger_hint. Iterates: reach the wrist, then roll the hand about its finger axis."""
     hd = Vector(handle_dir).normalized()
@@ -95,6 +95,8 @@ def fist_on_handle(P, arm, pose, side, grip_pt, handle_dir, finger_hint, pole, N
     names = (N(f'upper_arm.{side}'), N(f'forearm.{side}'), N(f'hand.{side}'))
     hb = N(f'hand.{side}')
     pose.setdefault('wup', {})
+    n_off = 0.022 if radius is None else 0.017 + radius
+    f_off = 1.05 if radius is None else 0.95
     hf = None
     for k in range(iters):
         if hf is None:
@@ -113,7 +115,7 @@ def fist_on_handle(P, arm, pose, side, grip_pt, handle_dir, finger_hint, pole, N
                 pose['wup'][hb] = Matrix.Rotation(ang, 3, yb) @ zc
         P.apply(pose)
         if extra_apply: extra_apply(pose)
-        hf = hand_frame(arm, side, N)
+        hf = hand_frame(arm, side, N, n_off, f_off)
     return hf
 
 

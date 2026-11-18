@@ -193,7 +193,7 @@ def bubble_wanted(path, face=None, morph=0.0):
         fc = face.resize((540, 580), Image.LANCZOS)
         layer = Image.new('RGBA', (W, H), (0, 0, 0, 0)); layer.paste(fc, (180, 230))
         a = layer.split()[3].point(lambda v: int(v * morph)); layer.putalpha(a)
-        win = Image.blend(win, Image.new('RGBA', (W, H), (0, 0, 0, 0)), morph) if morph >= 1 else win
+        if morph >= 1: win = Image.new('RGBA', (W, H), (0, 0, 0, 0))
         if morph < 1:
             s2 = sil.copy(); s2.putalpha(s2.split()[3].point(lambda v: int(v * (1 - morph)))); win = Image.new('RGBA', (W, H), (0, 0, 0, 0)); win.alpha_composite(s2)
         win.alpha_composite(layer)

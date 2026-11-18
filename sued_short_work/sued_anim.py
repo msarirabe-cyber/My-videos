@@ -57,16 +57,18 @@ class Steps:
         if t < t_off - 0.12 or t < a[0]:                           # flat stance
             return self._flat(a, B), a[3], 0.0, 1.0, a
         if t < t_off:                                               # heel rises, foot rolls over the toes
-            k = smooth((t - (t_off - 0.12)) / 0.12); pitch = math.radians(28) * k
+            k = smooth((t - (t_off - 0.12)) / 0.12); pitch = math.radians(20) * k
             return self._roll(a, B, pitch), a[3], pitch, 1.0, a
         u = (t - t_off) / sw; e = smooth(u)
-        A = self._roll(a, B, math.radians(28)); C = self._flat(b, B)
+        A = self._roll(a, B, math.radians(20)); C = self._flat(b, B)
         pos = A.lerp(C, e)
+        pos.z = A.z + (C.z - A.z) * (smooth(min(1.0, u * 3.5)) if C.z > A.z + 0.05 else e)        # stepping up: rise early
         dist = (Vector((C.x, C.y)) - Vector((A.x, A.y))).length
         pos.z += (0.05 + 0.08 * min(1.0, dist / 0.7)) * math.sin(math.pi * min(1.0, u * 1.05))       # foot clearance
         pos.z += max(0.0, self.h((A.x + C.x) / 2, (A.y + C.y) / 2) - min(A.z, C.z) + B.ank) * math.sin(math.pi * u) * 0.0
-        pitch = math.radians(28) * (1 - smooth(u / 0.45)) - math.radians(14) * smooth((u - 0.6) / 0.35) * (1 - smooth((u - 0.95) / 0.05))
+        pitch = math.radians(20) * (1 - smooth(u / 0.45)) - math.radians(14) * smooth((u - 0.6) / 0.35) * (1 - smooth((u - 0.95) / 0.05))
         yaw = a[3] + (b[3] - a[3]) * e
+        if pitch < 0: pos.z += 0.075 * math.sin(-pitch)                 # toe-up at heel strike: keep the heel above the ground
         return pos, yaw, pitch, 0.0, None
 
     def _flat(self, p, B):
@@ -74,8 +76,8 @@ class Steps:
 
     def _roll(self, p, B, pitch):
         """heel lifted: rotate the ankle about the toe line"""
-        f = fwd_of(p[3]); toe = self._flat(p, B) + f * B.foot_len * 0.75 - Vector((0, 0, B.ank * 0.85))
-        r = B.foot_len * 0.75; a0 = math.atan2(B.ank * 0.85, r); R = math.hypot(r, B.ank * 0.85)
+        f = fwd_of(p[3]); toe = self._flat(p, B) + f * B.foot_len * 1.2 - Vector((0, 0, B.ank * 0.85))
+        r = B.foot_len * 1.2; a0 = math.atan2(B.ank * 0.85, r); R = math.hypot(r, B.ank * 0.85)
         return toe - f * R * math.cos(a0 + pitch) + Vector((0, 0, R * math.sin(a0 + pitch)))
 
 
@@ -140,9 +142,10 @@ def pose_frame(B, steps, t, frame=None, yaw=None, drunk=0.0, upper=None, look=(0
         hp = Vector((base.x, base.y, z_th)) + sd * sx * B.hip_w / 2 + f * 0.08
         if plant is not None and (pos - hp).length > Lmax:
             for k in range(1, 40):
-                pitch2 = max(pitch, math.radians(1.5 * k)); pos2 = steps._roll(plant, B, pitch2)
+                pitch2 = max(pitch, math.radians(1.0 * k)); pos2 = steps._roll(plant, B, pitch2)
                 if (pos2 - hp).length <= Lmax or k == 39: pos, pitch = pos2, pitch2; break
         feet.append((pos, fy, pitch, w, plant))
+    if drunk > 0: feet = [(pos + Vector((0, 0, 0.008 * drunk)), fy, pitch, w, plant) for (pos, fy, pitch, w, plant) in feet]
     fL, fR = feet; pL, pR = fL[0], fR[0]
     hip_pos = Vector((base.x, base.y, z_th + (B.H0.z - B.thz) - 0.03 * drunk)) + pelvis_extra
     # torso

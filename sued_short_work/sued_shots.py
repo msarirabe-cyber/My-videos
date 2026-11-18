@@ -95,9 +95,9 @@ def scene_A():
     arm, meshes, P, F = load_robert('flannel'); B = Body(arm, meshes, P)
     st = Steps(stand_plants(0.0, Vector((0, 0.06, 0)), 0.0, width=0.12))
     plac = S['placard']; plac.rotation_mode = 'XYZ'
-    money = big_money_text(); money.data.size = 0.3; bpy.context.view_layer.update()
+    money = big_money_text(); money.data.size = 0.36; money.rotation_euler = (math.pi / 2, 0, -0.35); bpy.context.view_layer.update()
     lo = bottom_align(money); money.location.z -= lo
-    m_rest = Vector((1.05, 0.25, money.location.z)); money.location = m_rest
+    m_rest = Vector((1.2, 0.38, money.location.z)); money.location = m_rest
     drop(money, 1.5, m_rest, h0=3.2, bounce=0.12)
     bags = []
     for k, (x, y, t0, s, yw) in enumerate(((-0.72, -0.42, 1.95, 1.0, 0.3), (0.55, -0.62, 2.1, 0.9, -0.4), (-1.12, 0.12, 2.25, 1.1, 0.8),
@@ -128,8 +128,8 @@ def scene_A():
                  tongue=goofy * (0.75 + 0.25 * math.sin(t * 11)), brows=0.6 + 0.4 * look_money, smile=look_money)
     keys = [(0.0, (0.8, -5.2, 2.3), (0.0, 0.0, 1.35), 32), (0.55, (0.3, -2.9, 1.8), (0.0, 0.0, 1.45), 36),
             (1.15, (0.05, -1.35, 1.58), (0.0, 0.0, 1.5), 40), (1.85, (-0.25, -1.2, 1.5), (0.0, 0.0, 1.45), 40),
-            (2.25, (-0.6, -2.6, 1.6), (0.3, 0.0, 1.2), 34), (3.0, (-0.9, -4.6, 1.85), (0.45, 0.0, 0.95), 28),
-            (4.2, (-1.2, -5.3, 2.0), (0.4, 0.0, 0.95), 26)]
+            (2.25, (-0.6, -2.6, 1.6), (0.35, 0.0, 1.15), 32), (3.0, (-0.35, -3.9, 1.75), (0.75, 0.1, 0.9), 27),
+            (4.2, (-0.5, -4.3, 1.8), (0.8, 0.1, 0.9), 26)]
     cam = cam_obj(30); key_camera(cam, keys, roll_fn=lambda t: 0.06 * math.sin(t * 2.2) * (1 - ss_(1.1, 1.4, t)) + 0.04 * math.sin(t * 3) * ss_(2.0, 2.3, t))
     return dict(cam=cam, rob=(arm, meshes, B), props=[plac, money] + bags)
 
@@ -150,7 +150,7 @@ def scene_B():
     face = plane('SubFace', (0, -0.092, 0), 1.86, 0.5, img_mat('SubTex', tex_path('subscribe.png'), 0.4, alpha=True, emission=0.6), normal='-Y'); parent_keep(face, btn)
     legs = [cyl('SubLeg', (sx * 0.6, 0, -1.2), (sx * 0.6, 0, -0.26), 0.035, mat('SubLegM', (0.2, 0.2, 0.2), 0.4, 0.6)) for sx in (-1, 1)]
     for l in legs: parent_keep(l, btn)
-    btn.location = (6.95, -3.6, curb + 1.2); btn.rotation_euler = (0, 0, math.radians(-75)); btn.scale = (1.45, 1.45, 1.45); bpy.context.view_layer.update(); btn.location.z += curb - bottom_align(btn)
+    btn.location = (6.95, -5.0, curb + 1.2); btn.rotation_euler = (0, 0, math.radians(-75)); btn.scale = (1.45, 1.45, 1.45); bpy.context.view_layer.update(); btn.location.z += curb - bottom_align(btn)
     T_GLANCE = 6.55
     for g in range(FIRST, LAST + 1):
         t = T(g); sc.frame_set(g)
@@ -170,10 +170,10 @@ def scene_B():
     def R(t): return robert_path_B(t) + Vector((0, 0, 0.95))
     keys = [(4.0, R(4.0) + Vector((-1.6, -3.2, 2.6)), R(4.0) + Vector((0, 0.3, 0.1)), 26),
             (4.6, R(4.6) + Vector((-1.7, -1.4, 0.9)), R(4.6) + Vector((0, 0.2, 0.2)), 28),
-            (5.4, R(5.4) + Vector((-1.6, 0.6, 0.35)), R(5.4) + Vector((0, 0, 0.15)), 30),
+            (5.4, R(5.4) + Vector((-1.7, 0.8, 0.55)), R(5.4) + Vector((0, 0, 0.3)), 30),
             (6.2, R(6.2) + Vector((-1.4, 2.2, 0.55)), R(6.2) + Vector((0.2, 0, 0.2)), 30),
-            (6.9, R(6.9) + Vector((-2.3, 2.9, 0.9)), (R(6.9) + Vector(btn.location)) / 2 + Vector((0, 0, 0.1)), 24),
-            (7.7, R(7.7) + Vector((-2.0, 1.9, 0.75)), R(7.7) + Vector((0.3, 0.4, 0.15)), 28),
+            (6.9, R(6.9) + Vector((-2.9, 3.4, 0.9)), (R(6.9) + Vector(btn.location)) / 2 + Vector((0, 0, 0.2)), 22),
+            (7.7, R(7.7) + Vector((-2.8, 2.6, 0.8)), (R(7.7) + Vector(btn.location)) / 2 + Vector((0, 0, 0.2)), 22),
             (8.5, R(8.5) + Vector((-1.2, 1.4, 0.45)), R(8.5) + Vector((0, 0, 0.2)), 30)]
     cam = cam_obj(28); key_camera(cam, keys, roll_fn=lambda t: 0.05 * math.sin(t * 1.7))
     return dict(cam=cam, rob=(arm, meshes, B), button=btn)
@@ -198,7 +198,7 @@ def drunk_arms(P, pose, ctx, t, bottle_side='R', swing=True, arm=None):
     gp = hp + f * (0.3 + 0.03 * wob) + sd * sx * 0.16 + Vector((0, 0, 0.12 + 0.03 * math.sin(t * 2.1)))
     hdir = (Vector((0, 0, 1)) + f * 0.25 * wob + sd * sx * 0.15).normalized()
     pose['local'].update(finger_curl(s_, 1.3, 1.0))
-    HD.fist_on_handle(P, arm, pose, s_, gp, hdir, (-sd * sx * 0.3 - f * 1.0).normalized() * -1, sd * sx * 1.0 + Vector((0, 0, -0.7)))
+    HD.fist_on_handle(P, arm, pose, s_, gp, hdir, (-sd * sx * 0.3 - f * 1.0).normalized() * -1, sd * sx * 1.0 + Vector((0, 0, -0.7)), radius=0.032)
     ctx['bottle'] = (gp, hdir)
 
 
@@ -211,7 +211,7 @@ def pole_grip(P, arm, pose, ctx, pole_c, z, k, side='L', radius=0.055):
     """hand wraps the lamp post: palm on the near side, fingers around"""
     hp = ctx['hip']; to = pole_c - hp; to.z = 0; to.normalize()
     sx = 1 if side == 'L' else -1
-    gp = Vector((pole_c.x, pole_c.y, z)) - to * (radius - 0.03)
+    gp = Vector((pole_c.x, pole_c.y, z)) - to * (radius - 0.012)
     start = hp + ctx['side'] * sx * 0.25 + Vector((0, 0, -0.4)) + ctx['f'] * 0.1
     pose['local'].update(finger_curl(side, 1.05 * k, 0.8 * k))
     fh = to.cross(Vector((0, 0, 1))) * sx
@@ -247,8 +247,8 @@ def scene_C():
         place_bottle(bt, upper.ctx, frame=g)
         set_face(meshes, frame=g, smile=0.6 * (1 - hic), jaw=0.25 + 0.6 * hic, cross=0.3, brows=0.5 + 0.4 * hic, up=0.15)
     def R(t): return B.track[max(FIRST, min(LAST, int(round(t * FPS)) + 1))][0]
-    keys = [(8.3, R(8.3) + Vector((-1.2, 2.6, 0.35)), R(8.3) + Vector((0, 0, 0.2)), 26),
-            (8.9, R(8.9) + Vector((-0.6, 2.4, 0.2)), R(8.9) + Vector((0, 0, 0.2)), 27),
+    keys = [(8.3, R(8.3) + Vector((0.7, 2.6, 0.35)), R(8.3) + Vector((0, 0, 0.2)), 26),
+            (8.9, R(8.9) + Vector((0.5, 2.4, 0.25)), R(8.9) + Vector((0, 0, 0.2)), 27),
             (9.4, R(9.4) + Vector((0.25, 2.2, 0.3)), R(9.4).lerp(pole_pt, 0.4) + Vector((0, 0, 0.05)), 28),
             (10.1, R(10.1) + Vector((0.8, 1.9, 0.4)), R(10.1).lerp(pole_pt, 0.45) + Vector((0, 0, 0.1)), 28)]
     cam = cam_obj(28); key_camera(cam, keys, roll_fn=lambda t: 0.07 * math.sin(t * 2.4))
@@ -276,10 +276,10 @@ def scene_D():
     for tt, sd, (x, y) in seq: plants.append((tt, sd, Vector((x, y, 0)), yaw_in + 0.15 * math.sin(tt * 9)))
     plants += [(10.64, 'R', Vector((-0.12, -0.5, 0)), 0.5), (10.74, 'L', Vector((0.13, -0.42, 0)), 0.05),
                (10.84, 'R', Vector((-0.12, -0.3, 0)), 0.0), (10.94, 'L', Vector((0.12, -0.22, 0)), -0.05),
-               (11.04, 'R', Vector((-0.13, 0.15, 0)), 0.1), (11.14, 'L', Vector((0.1, 0.45, 0)), -0.1), (11.24, 'R', Vector((-0.12, 0.8, 0)), 0.0)]
-    # back out, forward-facing (-Y), short fast waddle steps
-    for k, y in enumerate(np.arange(0.85, -1.0, -0.26)):
-        plants.append((11.34 + k * 0.17, 'L' if k % 2 == 0 else 'R', Vector((0.13 if k % 2 == 0 else -0.13, y, 0)), 0.0 + (0.18 if k % 2 == 0 else -0.18)))
+               (11.04, 'R', Vector((0.0, 0.18, 0)), 0.1), (11.13, 'L', Vector((0.12, 0.6, 0)), -0.2), (11.22, 'R', Vector((0.75, 0.98, 0)), -0.3)]
+    # back out, forward-facing (-Y), short fast waddle steps, from where he was hidden behind the wall
+    for k, (x, y) in enumerate(((0.6, 0.85), (0.22, 0.55), (0.1, 0.12), (-0.1, -0.24), (0.12, -0.52), (-0.1, -0.8), (0.11, -0.88))):
+        plants.append((11.36 + k * 0.11, 'L' if k % 2 == 0 else 'R', Vector((x, y, 0)), (0.6 if k < 2 else 0.0) + (0.15 if k % 2 == 0 else -0.15)))
     st = Steps(plants, swing=0.13, h_fn=h_fn)
     tv.rotation_mode = 'QUATERNION'; lamp.rotation_mode = 'QUATERNION'
     tv_home = tv.matrix_world.copy(); lamp_home = lamp.matrix_world.copy()
@@ -314,8 +314,8 @@ def scene_D():
             bpy.context.view_layer.update()
             Ml = arm.matrix_world @ arm.pose.bones['upper_arm.L'].matrix
             sh = Ml.translation; fwd = fwd_of(B.track[g][1]); side = side_of(B.track[g][1])
-            lamp.rotation_quaternion = Vector((0, 0, 1)).rotation_difference((fwd * 1.0 + Vector((0, 0, 0.3))).normalized())
-            lamp.location = sh + side * 0.13 - fwd * 0.72 - Vector((0, 0, 0.37))
+            lamp.rotation_quaternion = Vector((0, 0, 1)).rotation_difference((fwd * 1.0 + Vector((0, 0, 0.08))).normalized())
+            lamp.location = sh + side * 0.17 - fwd * 0.8 - Vector((0, 0, 0.42))
             tv.keyframe_insert('location', frame=g); tv.keyframe_insert('rotation_quaternion', frame=g)
         else:
             pose_frame(B, st, t, frame=g, drunk=1.0, upper=upper, look=(0.15 * math.sin(t * 2.5), -0.05), lean=math.radians(4),
@@ -353,7 +353,7 @@ def judge_frame(S, J, g, t, right=None, left=None, look=(0.12, -0.15), face=None
         else:
             reach(P, pose, 'L', Vector((0.22, 3.0, 1.33)), Vector((0.5, 0.2, -1)), nz((0.1, -1, -0.15)), names=(Nj('upper_arm.L'), Nj('forearm.L'), Nj('hand.L')))
             pose['local'].update(rpm_fingers('L', 0.35, 0.2))
-    seat_pose(B, S['judge_seat'], 0.0, floor_z=S['PZ'], feet_fwd=0.4, upper=upper, look=look, frame=g, t=t)
+    seat_pose(B, S['judge_seat'], 0.0, floor_z=S['PZ'] + 0.012, feet_fwd=0.4, upper=upper, look=look, frame=g, t=t, hips_up=0.14)
     body = meshes[0]
     if face is not None:
         for k_, v_ in face.items():
@@ -386,7 +386,7 @@ def scene_E1():
         gp, hd, k = gavel_strikes(t, hits, sh, blk_top)
         def right(pose, gp=gp, hd=hd):
             pose['local'].update(rpm_fingers('R', 1.3, 0.9, c1=1.15))
-            HD.fist_on_handle(P, arm, pose, 'R', gp, hd, Vector((0.6, 0, -0.4)), Vector((-0.8, 0.4, -0.6)), N=Nj)
+            HD.fist_on_handle(P, arm, pose, 'R', gp, hd, Vector((0.6, 0, -0.4)), Vector((-0.8, 0.4, -0.6)), N=Nj, radius=0.012)
         judge_frame(S, J, g, t, right=right, look=(0.15, -0.22 + 0.05 * k), face={'browDownLeft': 0.8, 'browDownRight': 0.8, 'mouthPressLeft': 0.6, 'mouthPressRight': 0.6})
         HD.place_handle(S['gavel'], gp, hd, frame=g)
     keys = [(11.85, (1.5, -2.8, 1.9), (0, 3.2, 1.5), 24), (12.5, (0.9, -0.2, 1.75), (-0.1, 3.3, 1.5), 28),
@@ -399,15 +399,16 @@ def scene_E2():
     S = cell_set()
     door = S['door']; d_closed = Vector(door.location); d_open = d_closed + Vector((-0.85, 0, 0))
     rob = load_robert('prison', 'Rig_RobertP'); arm, meshes, P, F = rob; B = Body(arm, meshes, P)
-    garm, gmeshes, GP = load_guard(); GB = Body(garm, gmeshes, GP)
+    garm, gmeshes, GP = load_guard(); GB = Body(garm, gmeshes, GP); GB.ank += 0.006
     rp = [(13.2, 'L', (-0.48, -3.0)), (13.48, 'R', (-0.72, -2.55)), (13.76, 'L', (-0.5, -2.05)), (14.04, 'R', (-0.7, -1.55)),
           (14.32, 'L', (-0.45, -1.02)), (14.6, 'R', (-0.6, -0.55)), (14.82, 'L', (-0.3, -0.42)), (15.0, 'R', (-0.56, -0.5))]
     plants = [(tt, sd, Vector((x, y, 0)), math.pi) for tt, sd, (x, y) in rp[:6]]
     plants += [(rp[6][0], 'L', Vector((-0.32, -0.38, 0)), 0.4), (rp[7][0], 'R', Vector((-0.58, -0.44, 0)), 0.1)]   # turns back toward the door
     RST = Steps(plants, swing=0.2)
-    gp_ = [(13.32, 'R', (-1.05, -3.45)), (13.6, 'L', (-0.85, -3.0)), (13.88, 'R', (-1.05, -2.5)), (14.16, 'L', (-0.88, -2.08)),
-           (14.42, 'R', (-1.0, -1.98)), (14.6, 'L', (-1.18, -2.15))]
-    gplants = [(tt, sd, Vector((x, y, 0)), math.pi if tt < 14.4 else math.pi * 0.62) for tt, sd, (x, y) in gp_]
+    gp_ = [(13.25, 'R', (-0.12, -3.35), math.pi), (13.53, 'L', (0.02, -2.9), math.pi), (13.81, 'R', (-0.16, -2.42), math.pi),
+           (14.09, 'L', (0.0, -2.08), math.pi), (14.45, 'R', (-0.42, -2.12), math.pi * 0.9), (14.6, 'L', (-0.62, -2.05), math.pi),
+           (14.75, 'R', (-0.86, -2.15), math.pi), (14.9, 'L', (-0.6, -2.1), math.pi)]
+    gplants = [(tt, sd, Vector((x, y, 0)), yw) for tt, sd, (x, y), yw in gp_]
     GST = Steps(gplants, swing=0.2)
     T_SHUT0, T_SHUT1 = 14.72, 15.05
     for g in range(FIRST, LAST + 1):
@@ -420,7 +421,7 @@ def scene_E2():
         bpy.context.view_layer.update()
         r_arm = arm.matrix_world @ arm.pose.bones['upper_arm.R'].matrix
         grip_pt = r_arm @ Vector((0, P.world_len('upper_arm.R') * 0.45, 0))
-        bar = door.matrix_world @ Vector((0.36, -0.06, 1.05))
+        bar = door.matrix_world @ Vector((-0.05, -0.1, 1.05))
         def gup(pose, ctx, hold=hold, grip_pt=grip_pt, bar=bar, t=t):
             if hold > 0.01:
                 cur = ctx['hip'] + ctx['side'] * 0.3 + Vector((0, 0, -0.35))
@@ -430,11 +431,11 @@ def scene_E2():
             push = ss_(T_SHUT0 - 0.2, T_SHUT0, t) * (1 - ss_(15.2, 15.4, t))
             if push > 0.01:
                 cur = ctx['hip'] - ctx['side'] * 0.3 + Vector((0, 0, -0.35))
-                reach(GP, pose, 'R', cur.lerp(bar + Vector((-0.06, -0.03, 0)), push), Vector((-0.3, -0.5, -1)), nz((1, 0.2, 0.1)))
+                reach(GP, pose, 'R', cur.lerp(bar + Vector((0.0, -0.04, 0)), push), Vector((-0.3, -0.5, -1)), nz((1, 0.2, 0.1)))
                 pose['local'].update(finger_curl('R', 1.0 * push, 0.6 * push))
         pose_frame(GB, GST, t, frame=g, upper=gup, look=(0.0, 0.0))
-    keys = [(13.4, (0.9, -3.25, 1.75), (-0.6, -1.8, 1.2), 22), (14.2, (0.55, -2.65, 1.6), (-0.5, -0.9, 1.25), 24),
-            (14.95, (0.0, -2.35, 1.55), (-0.45, -0.4, 1.4), 28), (15.55, (-0.33, -1.62, 1.55), (-0.45, -0.4, 1.5), 34)]
+    keys = [(13.4, (0.75, -3.5, 1.85), (-0.35, -2.0, 1.15), 18), (14.2, (0.6, -3.4, 1.7), (-0.4, -1.2, 1.2), 20),
+            (14.95, (0.1, -2.9, 1.6), (-0.45, -0.5, 1.4), 26), (15.55, (-0.34, -1.68, 1.55), (-0.45, -0.4, 1.5), 34)]
     cam = cam_obj(22); key_camera(cam, keys, roll_fn=lambda t: 0.04 * math.sin(t * 2.5))
     return dict(cam=cam, rob=(arm, meshes, B), guard=(garm, gmeshes, GB), door=door)
 
@@ -530,15 +531,15 @@ def scene_GH():
                     pose['local'].update(loc)
                 return
             # left hand flat on the paper corner
-            lw = Vector((desk.x + 0.1, desk.y + 0.13, pz + 0.035))
-            reach(P, pose, 'L', lw, Vector((0.5, 0.3, -0.8)), nz((-1, -0.25, -0.35))); pose['wup']['hand.L'] = Vector((0, 0, 1))
-            pose['local'].update(finger_curl('L', 0.15, 0.15))
+            lw = Vector((desk.x + 0.1, desk.y + 0.13, pz + 0.05))
+            reach(P, pose, 'L', lw, Vector((0.5, 0.3, -0.8)), nz((-1, -0.25, 0.04))); pose['wup']['hand.L'] = Vector((0, 0, 1))
+            pose['local'].update(finger_curl('L', 0.05, 0.1))
             if grab < 1.0 and t < T_GRAB:
                 rw = (hp + ctx['side'] * -0.3 + Vector((0, 0, 0.1))).lerp(pen_rest + Vector((0.03, 0.02, 0.06)), grab)
                 reach(P, pose, 'R', rw, Vector((-0.3, 0.4, -0.8)), nz((-1, 0.2, -0.4)))
                 pose['local'].update(finger_curl('R', 0.4 + 0.6 * grab, 0.4 + 0.4 * grab))
             else:
-                gp = tip + pdir * 0.055
+                gp = tip + pdir * 0.09
                 pose['local'].update(finger_curl('R', 0.95, 0.85))
                 HD.fist_on_handle(P, arm, pose, 'R', gp, pdir, nz((-0.6, -0.3, -0.6)), Vector((-0.4, 0.5, -0.8)))
         nod = math.sin((t - T_PROUD) * 14) * 0.12 * proud
@@ -546,9 +547,9 @@ def scene_GH():
         seat_pose(B, seat, yaw + math.radians(-35) * proud, upper=upper, look=(math.radians(25) * proud, lookw[1]), lean=math.radians(18) * (1 - proud) * ss_(T_GRAB - 0.3, T_GRAB, t) - math.radians(5) * proud,
                   frame=g, t=t, feet_fwd=0.45)
         if t >= T_GRAB:
-            gp = tip + pdir * 0.055
+            gp = tip + pdir * 0.09
             if proud > 0.01: HD.hold_in_fist(pen, arm, 'R', Vector((-1, 0, 0)), Vector((0.11, 0, 0)), toward='index')
-            else: HD.place_handle(pen, gp, pdir, axis_local=Vector((-1, 0, 0)), grip_local=Vector((0.115, 0, 0)))
+            else: HD.place_handle(pen, gp, pdir, axis_local=Vector((-1, 0, 0)), grip_local=Vector((0.08, 0, 0)))
         else:
             pen.location = pen_rest; pen.rotation_quaternion = Quaternion((0, 0, 1), 0.4)
         pen.keyframe_insert('location', frame=g); pen.keyframe_insert('rotation_quaternion', frame=g)
@@ -556,10 +557,11 @@ def scene_GH():
         set_face(meshes, frame=g, brows=0.9 * (1 - proud) + proud, jaw=0.15 + 0.35 * scr + 0.2 * proud, smile=0.3 + 0.7 * proud, cross=0.15 * (1 - proud))
     # camera: over the shoulder pushing in to the paper, then a fast pull back
     sh = seat + Vector((0, 0, 0.75))
-    keys = [(18.9, sh + Vector((1.1, -0.9, 0.35)), Vector((desk.x, desk.y, 1.0)), 24), (19.6, sh + Vector((0.55, -0.45, 0.3)), Vector((desk.x, desk.y, pz)) + Vector((0.05, 0, 0.1)), 30),
-            (21.2, sh + Vector((0.3, -0.25, 0.25)), Vector((desk.x, desk.y - 0.02, pz)) + Vector((0.03, 0, 0.02)), 38), (22.3, sh + Vector((0.25, -0.2, 0.22)), Vector((desk.x, desk.y - 0.02, pz)), 40),
-            (22.7, sh + Vector((1.0, -0.9, 0.0)), sh + Vector((0, 0, -0.05)), 30), (23.6, sh + Vector((1.9, -1.1, -0.05)), sh + Vector((0, 0, -0.15)), 26),
-            (24.7, sh + Vector((2.4, -1.25, 0.05)), sh + Vector((0, 0, -0.2)), 24)]
+    keys = [(18.9, sh + Vector((1.0, -0.9, 0.35)), Vector((desk.x, desk.y, 1.0)), 24), (19.6, sh + Vector((0.3, 0.32, 0.6)), Vector((desk.x, desk.y, pz)) + Vector((0.05, 0, 0.05)), 28),
+            (21.2, sh + Vector((0.18, 0.22, 0.55)), Vector((desk.x, desk.y - 0.02, pz)) + Vector((0.03, 0, 0.0)), 32), (22.3, sh + Vector((0.15, 0.2, 0.5)), Vector((desk.x, desk.y - 0.02, pz)), 34),
+            (22.55, sh + Vector((0.6, 0.3, 0.6)), sh + Vector((-0.2, 0, -0.1)), 30),
+            (22.85, sh + Vector((1.0, -0.7, 0.2)), sh + Vector((0, 0, 0.25)), 28), (23.6, sh + Vector((1.15, -1.5, 0.25)), sh + Vector((0, 0, 0.3)), 24),
+            (24.7, sh + Vector((1.25, -1.85, 0.3)), sh + Vector((0, 0, 0.32)), 22)]
     cam = cam_obj(28); key_camera(cam, keys, roll_fn=lambda t: 0.04 * math.sin(t * 1.8))
     return dict(cam=cam, rob=(arm, meshes, B), props=[pen] + papers)
 
@@ -585,20 +587,20 @@ def scene_I1():
         lift = 0.16 * ss_(0.0, 0.5, -d) if d < 0 else 0.13 * ss_(0.06, 0.35, d)
         if -0.12 < d < 0: lift = 0.16 * (-d / 0.12) ** 2 * 0.6
         if t < 24.9: lift = 0.25 - 0.09 * ss_(24.55, 24.9, t)
-        sp = hit + Vector((0.0, 0.0, max(0.0, lift))); stamp.location = sp; stamp.rotation_quaternion = Quaternion((0, 0, 1), -math.pi / 2 + 0.08)
+        sp = hit + Vector((0.0, 0.0, max(0.0, lift))) + Vector((0.12, -0.12, 0.08)) * ss_(0.3, 0.6, d); stamp.location = sp; stamp.rotation_quaternion = Quaternion((0, 0, 1), -math.pi / 2 + 0.08)
         stamp.keyframe_insert('location', frame=g); stamp.keyframe_insert('rotation_quaternion', frame=g)
         def upper(pose, ctx, sp=sp):
-            lw = Vector((desk.x + 0.1, desk.y + 0.13, pz + 0.035))
-            reach(P, pose, 'L', lw, Vector((0.5, 0.3, -0.8)), nz((-1, -0.25, -0.35))); pose['wup']['hand.L'] = Vector((0, 0, 1))
-            pose['local'].update(finger_curl('L', 0.15, 0.15))
+            lw = Vector((desk.x + 0.16, desk.y + 0.3, pz + 0.05))
+            reach(P, pose, 'L', lw, Vector((0.5, 0.3, -0.8)), nz((-1, -0.25, 0.04))); pose['wup']['hand.L'] = Vector((0, 0, 1))
+            pose['local'].update(finger_curl('L', 0.05, 0.1))
             pose['local'].update(finger_curl('R', 1.35, 1.0))
-            HD.fist_on_handle(P, arm, pose, 'R', sp + Vector((0, 0, 0.06)), Vector((0, 0, 1)), nz((-0.3, -1, 0)), Vector((-0.3, 0.6, -0.6)))
+            HD.fist_on_handle(P, arm, pose, 'R', sp + Vector((0, 0, 0.065)), Vector((0, 0, 1)), nz((-0.3, -1, 0)), Vector((-0.3, 0.6, -0.6)), radius=0.012)
         seat_pose(B, seat, yaw, upper=upper, look=(0.0, -0.35), lean=math.radians(16), frame=g, t=t, feet_fwd=0.45)
         set_face(meshes, frame=g, brows=0.9, jaw=0.2, smile=0.5)
     c = Vector((desk.x - 0.01, desk.y - 0.03, pz))
-    keys = [(24.45, c + Vector((0.12, -0.28, 0.24)), c + Vector((0, 0.02, 0)), 34), (25.4, c + Vector((0.2, -0.2, 0.3)), c + Vector((-0.02, -0.01, 0)), 32),
-            (26.2, c + Vector((0.26, -0.05, 0.33)), c + Vector((-0.02, -0.03, 0)), 32), (27.1, c + Vector((0.3, 0.08, 0.4)), c + Vector((-0.02, -0.03, 0)), 30)]
-    cam = cam_obj(34); key_camera(cam, keys, roll_fn=lambda t: math.radians(-90) + 0.05 * math.sin(t * 1.5))
+    keys = [(24.45, c + Vector((-0.2, 0.1, 0.3)), c + Vector((0.01, 0.0, 0)), 34), (25.4, c + Vector((-0.17, 0.04, 0.36)), c + Vector((0.01, -0.02, 0)), 32),
+            (26.2, c + Vector((-0.15, -0.03, 0.4)), c + Vector((0.01, -0.03, 0)), 30), (27.1, c + Vector((-0.17, -0.08, 0.48)), c + Vector((0.01, -0.03, 0)), 28)]
+    cam = cam_obj(34); key_camera(cam, keys, roll_fn=lambda t: 0.05 * math.sin(t * 1.5))
     return dict(cam=cam, rob=(arm, meshes, B), props=[stamp, pa, pb])
 
 
@@ -619,8 +621,7 @@ def scene_I2a():
         place_bottle(bt, upper.ctx, frame=g)
         set_face(meshes, frame=g, smile=0.7, jaw=0.3 + 0.5 * hic, cross=0.35, brows=0.5, up=0.15)
     def R(t): return B.track[max(FIRST, min(LAST, int(round(t * FPS)) + 1))][0]
-    keys = [(26.9, R(26.9) + Vector((-2.0, 1.3, 0.4)), R(26.9) + Vector((0, 0, 0.2)), 30), (28.6, R(28.6) + Vector((-1.9, 0.9, 0.35)), R(28.6) + Vector((0, 0, 0.2)), 30),
-            (30.4, R(30.4) + Vector((-1.8, 0.4, 0.3)), R(30.4) + Vector((0, 0, 0.2)), 30)]
+    keys = [(tk, R(tk) + Vector((-2.0 + 0.1 * (tk - 26.9), 1.3 - 0.25 * (tk - 26.9), 0.4)), R(tk) + Vector((0, 0, 0.2)), 30) for tk in np.arange(26.9, 30.5, 0.3)]
     cam = cam_obj(30); key_camera(cam, keys)
     follow_light('RobFill', lambda t: (R(t) + Vector((-1.6, 1.2, 1.3)), R(t) + Vector((0, 0, 0.3))), 170, 2.0)
     return dict(cam=cam, rob=(arm, meshes, B), props=[bt])
@@ -659,7 +660,7 @@ def scene_I2b():
 def scene_J():
     S = cell_set()
     arm, meshes, P, F = load_robert('prison'); B = Body(arm, meshes, P)
-    pos = Vector((0.0, -0.45, 0)); yaw = 0.0
+    pos = Vector((0.0, 0.1, 0)); yaw = 0.0
     st = Steps(stand_plants(0.0, pos, yaw, width=0.13))
     pk = [pocket_lining('PocketL'), pocket_lining('PocketR')]
     mb, wings = moth(); mb.rotation_mode = 'XYZ'
@@ -673,24 +674,23 @@ def scene_J():
         def upper(pose, ctx, pull=pull, shrug=shrug):
             hp = ctx['hip']; f = ctx['f']; sd = ctx['side']
             for s_, sx in (('L', 1), ('R', -1)):
-                top = hp + sd * sx * 0.19 - f * 0.02 + Vector((0, 0, -0.05))
-                tipp = top + sd * sx * 0.06 - f * 0.08 + Vector((0, 0, -0.13))
-                w = (top + Vector((0, 0, 0.02)) - f * 0.03).lerp(tipp + Vector((0, 0, 0.02)) - f * 0.02, pull)
+                top = hp + sd * sx * 0.21 + f * 0.11 + Vector((0, 0, -0.06))
+                tipp = top + Vector((0, 0, -0.14)) + f * 0.06 + sd * sx * 0.02
+                w = (top + f * 0.03 + Vector((0, 0, 0.03))).lerp(tipp + f * 0.02 + Vector((0, 0, 0.02)), pull)
                 if shrug > 0.01:                                  # palms up shrug
-                    w = w.lerp(hp + sd * sx * 0.38 - f * 0.25 + Vector((0, 0, 0.12)), shrug)
-                reach(P, pose, s_, w, sd * sx * 1.0 + Vector((0, 0, -0.6)), (-f * 0.4 + Vector((0, 0, -0.9)) + sd * sx * 0.2).normalized() if shrug < 0.5 else (-f + sd * sx * 0.4).normalized())
+                    w = w.lerp(hp + sd * sx * 0.38 + f * 0.25 + Vector((0, 0, 0.12)), shrug)
+                reach(P, pose, s_, w, sd * sx * 1.0 + Vector((0, 0, -0.6)), (f * 0.5 + Vector((0, 0, -0.85)) + sd * sx * 0.1).normalized() if shrug < 0.5 else (f + sd * sx * 0.4).normalized())
                 if shrug > 0.5: pose['wup'][f'hand.{s_}'] = Vector((0, 0, -1))
-                pose['local'].update(finger_curl(s_, 1.1 * pull * (1 - shrug), 0.9 * pull * (1 - shrug)))
+                pose['local'].update(finger_curl(s_, 0.9 * pull * (1 - shrug), 1.0 * pull * (1 - shrug)))
+            upper.ctx = ctx
         pose_frame(B, st, t, frame=g, upper=upper, look=(0.0, -0.35 * (1 - shrug) + 0.05), lean=math.radians(10) * (1 - shrug))
         set_face(meshes, frame=g, sad=0.4 + 0.6 * shrug, brows=0.6, jaw=0.2 + 0.3 * shrug)
-        bpy.context.view_layer.update()
-        hm = arm.matrix_world @ arm.pose.bones['hips'].matrix
+        ctx = upper.ctx; hp = ctx['hip']; f = ctx['f']; sd = ctx['side']
         for k_, (o, sx) in enumerate(((pk[0], 1), (pk[1], -1))):
             o.rotation_mode = 'QUATERNION'
-            top = hm @ Vector((sx * 0.19, 0.0, -0.04)) if False else B.track[g][0] + side_of(yaw) * sx * 0.19 - fwd_of(yaw) * 0.0 + Vector((0, 0, -0.05))
-            top += fwd_of(yaw) * 0.075
-            o.location = top; o.rotation_quaternion = Quaternion((0, 0, 1), yaw) @ Quaternion((1, 0, 0), -0.25 * pull)
-            o.scale = (max(1e-3, pull),) * 3; o.hide_render = pull < 0.02
+            o.location = hp + sd * sx * 0.21 + f * 0.11 + Vector((0, 0, -0.06))
+            o.rotation_quaternion = Quaternion((0, 0, 1), ctx['yaw']) @ Quaternion((1, 0, 0), 0.35 * pull)
+            o.scale = (max(1e-3, 1.8 * pull),) * 3; o.hide_render = pull < 0.02
             for p_ in ('location', 'rotation_quaternion', 'scale', 'hide_render'): o.keyframe_insert(p_, frame=g)
         # moth: crawls out of the right pocket and flutters up past his face
         u = t - T_MOTH
@@ -699,14 +699,14 @@ def scene_J():
         else:
             mb.hide_render = False
             mpos = start + Vector((0.25 * math.sin(u * 3.2) - 0.1 * u, 0.5 * u * 0 - 0.35 * u, 0.55 * u + 0.05 * math.sin(u * 17)))
-        mb.location = mpos; mb.rotation_euler = (0.3, 0, 0.6 * math.sin(u * 2)); mb.scale = (1.4, 1.4, 1.4)
+        mb.location = mpos; mb.rotation_euler = (0.3, 0, 0.6 * math.sin(u * 2)); mb.scale = (2.2, 2.2, 2.2)
         for p_ in ('location', 'rotation_euler', 'scale', 'hide_render'): mb.keyframe_insert(p_, frame=g)
         for w_, sx in ((wings[0], 1), (wings[1], -1)):
             w_.rotation_euler = (0, sx * (0.9 * math.sin(t * 55) if u > 0 else 0.4), 0); w_.keyframe_insert('rotation_euler', frame=g)
     c = pos + Vector((0, 0, 0.92))
-    keys = [(30.25, c + Vector((0.6, -1.9, 0.55)), c + Vector((0, 0, 0.25)), 28), (30.9, c + Vector((0.35, -1.25, 0.05)), c + Vector((0, 0, -0.08)), 32),
-            (31.5, c + Vector((0.2, -1.0, 0.15)), c + Vector((0, 0, 0.0)), 34), (32.3, c + Vector((0.15, -1.15, 0.5)), c + Vector((0, 0, 0.35)), 30),
-            (32.9, c + Vector((0.1, -1.3, 0.6)), c + Vector((0, 0, 0.45)), 30)]
+    keys = [(30.25, c + Vector((0.6, -2.1, 0.6)), c + Vector((0, 0, 0.3)), 26), (30.9, c + Vector((0.3, -1.4, 0.1)), c + Vector((0, 0, -0.05)), 36),
+            (31.5, c + Vector((0.2, -1.25, 0.15)), c + Vector((0, 0, 0.0)), 40), (32.3, c + Vector((0.15, -1.4, 0.5)), c + Vector((0, 0, 0.35)), 30),
+            (32.9, c + Vector((0.1, -1.5, 0.65)), c + Vector((0, 0, 0.5)), 28)]
     cam = cam_obj(30); key_camera(cam, keys, roll_fn=lambda t: 0.04 * math.sin(t * 2.0))
     return dict(cam=cam, rob=(arm, meshes, B), props=pk + [mb])
 
@@ -728,7 +728,7 @@ def scene_K():
         hand_on = 1 - ss_(T_PUSH1 - 0.05, T_PUSH1 + 0.2, t)
         def upper(pose, ctx, pp=pp, hand_on=hand_on, t=t):
             hp = ctx['hip']; f = ctx['f']; sd = ctx['side']
-            w = pp + Vector((0.0, 0.08, 0.035))
+            w = pp + Vector((0.0, 0.08, 0.035)); w.y = max(w.y, -1.36)
             rest = hp + f * 0.25 - sd * 0.18 + Vector((0, 0, -0.1))
             reach(P, pose, 'R', rest.lerp(w, hand_on), -sd * 0.6 + Vector((0, 0, 0.5)), nz((0, -1, -0.25))); pose['wup']['hand.R'] = Vector((0, 0, 1))
             pose['local'].update(finger_curl('R', 0.1, 0.1))
@@ -736,7 +736,7 @@ def scene_K():
             pose['local'].update(finger_curl('L', 0.4, 0.3))
         seat_pose(B, seat, yaw, upper=upper, look=(0.0, -0.45 + 0.2 * slide), lean=math.radians(28), frame=g, t=t, feet_fwd=0.12, hips_up=0.0, knee_out=0.35)
         set_face(meshes, frame=g, smile=0.6 + 0.4 * slide, brows=0.8)
-    keys = [(32.7, Vector((0.9, -2.3, 0.55)), Vector((0.35, -1.2, 0.25)), 26), (33.4, Vector((0.85, -1.95, 0.22)), P0.lerp(P1, 0.1) + Vector((0, 0, 0.05)), 28),
+    keys = [(32.7, Vector((0.95, -2.35, 1.05)), Vector((0.35, -1.0, 0.55)), 24), (33.4, Vector((0.85, -1.95, 0.22)), P0.lerp(P1, 0.1) + Vector((0, 0, 0.05)), 28),
             (34.2, Vector((0.9, -2.15, 0.16)), P0.lerp(P1, 0.6), 28), (35.0, Vector((0.75, -2.05, 0.4)), Vector((0.4, -3.4, 0.9)), 26),
             (35.85, Vector((0.6, -1.85, 0.7)), Vector((0.4, -3.64, 1.45)), 26)]
     cam = cam_obj(28); key_camera(cam, keys)
@@ -763,20 +763,20 @@ def scene_L():
     for g in range(FIRST, LAST + 1):
         t = T(g); sc.frame_set(g)
         brow = ss_(36.4, 36.7, t); nod = ss_(37.0, 37.2, t) * math.sin((t - 37.0) * 7) * 0.12 * (1 - ss_(37.9, 38.1, t))
-        c = seat + Vector((0, -0.42, 0.62)); f_ = Vector((0, 1, -0.3)).normalized(); up_ = Vector((0, 0.3, 1)).normalized()
+        c = seat + Vector((0, -0.4, 0.5)); f_ = Vector((0, 1, -0.45)).normalized(); up_ = Vector((0, 0.45, 1)).normalized()
         c += Vector((0, 0, 0.01 * math.sin(t * 2)))
         def right(pose, c=c):
             judge_paper_pose(P, arm, pose, Nj, c, f_, up_)
-        judge_frame(S, J, g, t, right=right, left=lambda pose: None, look=(0.0, -0.3 + nod),
+        judge_frame(S, J, g, t, right=right, left=lambda pose: None, look=(0.0, 0.22 + nod - 0.12 * brow),
                     face={'browOuterUpLeft': 1.0 * brow, 'browInnerUp': 0.3 * brow, 'eyeSquintRight': 0.5 * brow, 'mouthPressLeft': 0.4, 'mouthPucker': 0.3 * brow})
         # sheet faces the judge (text toward him), tilted back
         q = Vector((0, 0, 1)).rotation_difference(-f_)
         q = Quaternion(-f_, math.pi) @ q
         paper.location = c; paper.rotation_quaternion = q
         paper.keyframe_insert('location', frame=g); paper.keyframe_insert('rotation_quaternion', frame=g)
-    hd = seat + Vector((0, 0, 1.15))
-    keys = [(35.65, hd + Vector((0.9, -2.2, 0.15)), hd + Vector((0, 0, -0.15)), 30), (36.5, hd + Vector((0.55, -1.3, 0.05)), hd + Vector((0, 0, -0.05)), 34),
-            (37.3, hd + Vector((0.32, -0.85, 0.05)), hd, 40), (38.15, hd + Vector((0.22, -0.68, 0.06)), hd + Vector((0, 0, 0.02)), 42)]
+    hd = seat + Vector((0, 0, 0.7))
+    keys = [(35.65, hd + Vector((0.9, -2.2, 0.15)), hd + Vector((0, 0, -0.2)), 30), (36.5, hd + Vector((0.5, -1.35, 0.15)), hd + Vector((0, 0, -0.08)), 34),
+            (37.3, hd + Vector((0.32, -0.95, 0.16)), hd + Vector((0, 0, 0.02)), 40), (38.15, hd + Vector((0.24, -0.78, 0.17)), hd + Vector((0, 0, 0.04)), 44)]
     cam = cam_obj(30); key_camera(cam, keys)
     return dict(cam=cam, judge=J, props=[paper])
 
@@ -791,7 +791,7 @@ def scene_M1():
     can = S['can']; can_top = Vector(can.location) + Vector((0, 0, 0.42))
     seat = S['judge_seat']
     T_CR0, T_CR1, T_THROW = 38.1, 38.45, 38.62
-    c0 = seat + Vector((0, -0.42, 0.62)); f_ = Vector((0, 1, -0.3)).normalized(); up_ = Vector((0, 0.3, 1)).normalized()
+    c0 = seat + Vector((0, -0.36, 0.56)); f_ = Vector((0, 1, -0.45)).normalized(); up_ = Vector((0, 0.45, 1)).normalized()
     for g in range(FIRST, LAST + 1):
         t = T(g); sc.frame_set(g)
         cr = ss_(T_CR0, T_CR1, t)
@@ -809,12 +809,12 @@ def scene_M1():
                     w = c + Vector((-sx * 0.045, 0, 0))
                     if s_ == 'R' and throw > 0:
                         sh = P.bone_world_head(Nj('upper_arm.R'))
-                        w = w.lerp(sh + Vector((-0.08, 0.15, 0.32)), throw)
+                        w = w.lerp(sh + Vector((-0.16, 0.04, 0.38)), throw)
                     if s_ == 'L': w = w.lerp(c + Vector((0.25, 0.05, -0.25)), throw)
                     reach(P, pose, s_, w, Vector((sx * 0.6, 0.3, -0.8)), Vector((-sx * 0.8, 0.4, 0.2)).normalized() if throw < 0.5 else Vector((0, 0.3, 1)).normalized(),
                           names=(Nj(f'upper_arm.{s_}'), Nj(f'forearm.{s_}'), Nj(f'hand.{s_}')))
                     pose['local'].update(rpm_fingers(s_, 1.0 * (1 - throw * (s_ == 'R')), 0.8))
-        judge_frame(S, J, g, t, right=right, left=lambda pose: None, look=(0.0, -0.2 + 0.1 * throw),
+        judge_frame(S, J, g, t, right=right, left=lambda pose: None, look=(0.0, 0.2 - 0.25 * throw),
                     face={'browDownLeft': 0.6, 'browDownRight': 0.6, 'mouthFrownLeft': 0.4, 'mouthFrownRight': 0.4})
         bpy.context.view_layer.update()
         q = Quaternion(-f_, math.pi) @ Vector((0, 0, 1)).rotation_difference(-f_)
@@ -836,9 +836,9 @@ def scene_M1():
             ball.rotation_euler = (t * 9, t * 7, 0)
         paper.keyframe_insert('location', frame=g); paper.keyframe_insert('rotation_quaternion', frame=g); paper.keyframe_insert('scale', frame=g); paper.keyframe_insert('hide_render', frame=g)
         for p_ in ('location', 'scale', 'hide_render', 'rotation_euler'): ball.keyframe_insert(p_, frame=g)
-    hd = seat + Vector((0, 0, 1.1))
-    keys = [(38.0, hd + Vector((1.1, -1.6, 0.0)), hd + Vector((0, 0, -0.25)), 28), (38.6, hd + Vector((1.5, -1.9, 0.3)), hd + Vector((-0.4, 0.2, -0.2)), 26),
-            (39.5, hd + Vector((1.9, -2.2, 0.5)), hd + Vector((-0.6, 0.35, -0.35)), 24)]
+    hd = seat + Vector((0, 0, 0.7))
+    keys = [(38.0, hd + Vector((0.8, -1.4, 0.1)), hd + Vector((0, 0, -0.1)), 30), (38.6, hd + Vector((1.0, -1.6, 0.3)), hd + Vector((-0.35, 0.2, 0.0)), 26),
+            (39.5, hd + Vector((1.2, -1.8, 0.4)), hd + Vector((-0.5, 0.3, -0.05)), 24)]
     cam = cam_obj(28); key_camera(cam, keys)
     return dict(cam=cam, judge=J, props=[paper, ball])
 
@@ -847,7 +847,7 @@ def scene_M1():
 def scene_M2():
     S = cell_set()
     arm, meshes, P, F = load_robert('prison'); B = Body(arm, meshes, P)
-    pos = Vector((0.22, -1.2, 0)); yaw = 0.0
+    pos = Vector((0.315, -1.2, 0)); yaw = 0.0
     st = Steps(stand_plants(0.0, pos, yaw, width=0.13))
     bars = [o for o in bpy.data.objects if o.name.startswith('Bar') and o.type == 'MESH' and 'Top' not in o.name and 'Bottom' not in o.name and 'Mid' not in o.name and 'Post' not in o.name]
     def bar_near(x): return min(bars, key=lambda o: abs(o.matrix_world.translation.x - x)).matrix_world.translation.x
@@ -858,13 +858,13 @@ def scene_M2():
         def upper(pose, ctx):
             for s_, sx, bx in (('L', 1, xl), ('R', -1, xr)):
                 gp = Vector((bx, -1.5, 1.38 - 0.06 * drop_))
-                pose['local'].update(finger_curl(s_, 1.35, 1.0))
-                HD.fist_on_handle(P, arm, pose, s_, gp, Vector((0, 0, 1)), Vector((-sx * 0.3, -1, 0)), Vector((sx * 0.8, 0.3, -0.6)))
+                pose['local'].update(finger_curl(s_, 0.85, 0.35))
+                HD.fist_on_handle(P, arm, pose, s_, gp, Vector((0, 0, 1)), Vector((-sx * 0.3, -1, 0)), Vector((sx * 0.8, 0.3, -0.6)), radius=0.02)
         pose_frame(B, st, t, frame=g, upper=upper, look=(0.0, -0.05 - 0.15 * drop_), lean=math.radians(4) + math.radians(6) * drop_, pelvis_extra=Vector((0, 0, -0.03 * drop_)))
         set_face(meshes, frame=g, smile=0.6 * (1 - drop_), brows=0.7 * (1 - drop_), sad=drop_, jaw=0.15 + 0.45 * drop_)
     c = pos + Vector((0, 0, 1.6))
-    keys = [(39.3, c + Vector((0.55, -1.6, 0.05)), c + Vector((0, 0, -0.08)), 32), (40.2, c + Vector((0.3, -1.05, 0.0)), c + Vector((0, 0, -0.06)), 38),
-            (41.4, c + Vector((0.12, -0.78, -0.02)), c + Vector((0, 0, -0.05)), 42)]
+    keys = [(39.3, c + Vector((0.3, -1.6, 0.05)), c + Vector((0, 0, -0.08)), 32), (40.2, c + Vector((0.06, -1.05, 0.0)), c + Vector((0, 0, -0.06)), 38),
+            (41.4, c + Vector((0.0, -0.8, -0.02)), c + Vector((0, 0, -0.05)), 42)]
     cam = cam_obj(32); key_camera(cam, keys)
     return dict(cam=cam, rob=(arm, meshes, B))
 
@@ -872,6 +872,42 @@ def scene_M2():
 SCENES = {'A': scene_A, 'B': scene_B, 'C': scene_C, 'D': scene_D, 'E1': scene_E1, 'E2': scene_E2, 'F': scene_F, 'GH': scene_GH,
           'I1': scene_I1, 'I2a': scene_I2a, 'I2b': scene_I2b, 'J': scene_J, 'K': scene_K, 'L': scene_L, 'M1': scene_M1, 'M2': scene_M2}
 info = SCENES[SCENE]()
+if os.environ.get('DBGX'):
+    from mathutils.bvhtree import BVHTree
+    import reeser_qc as RQ
+    g = int(os.environ['DBGX']); sc.frame_set(g); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
+    tgt = [o for o in bpy.data.objects if o.type == 'MESH' and o.name.startswith(tuple(os.environ['DBGT'].split(',')))]
+    rob = info.get('rob') or info.get('judge') or info.get('guard')
+    for o in rob[1]:
+        if o.type != 'MESH': continue
+        V, F_ = RQ.world_mesh(o, dg)
+        for t_ in tgt:
+            Vt, Ft = RQ.world_mesh(t_, dg); bt = BVHTree.FromPolygons(Vt, Ft)
+            ins = []
+            for i, v in enumerate(V):
+                h = bt.ray_cast(v, Vector((0, 0, 1)), 5.0); hits = 0; p_ = v
+                # inside test: count hits upward
+                n_ = 0; o_ = v.copy()
+                for _ in range(10):
+                    h = bt.ray_cast(o_, Vector((0.0123, 0.0234, 1)).normalized(), 5.0)
+                    if h[0] is None: break
+                    n_ += 1; o_ = h[0] + Vector((0.0123, 0.0234, 1)).normalized() * 1e-4
+                if n_ % 2 == 1: ins.append(i)
+            if ins:
+                from collections import Counter
+                cnt = Counter()
+                for i in ins:
+                    gs = sorted(o.data.vertices[i].groups, key=lambda x: -x.weight)
+                    if gs: cnt[o.vertex_groups[gs[0].group].name] += 1
+                print('DBGX', o.name, t_.name, len(ins), cnt.most_common(6))
+    sys.exit(0)
+if os.environ.get('DBG'):
+    for k_ in ('rob', 'guard'):
+        if k_ in info:
+            tr = info[k_][2].track; ks = sorted(k for k in tr if k > 0)
+            print('TRACK', k_, [(k, tuple(round(x, 2) for x in tr[k][0])) for k in ks[::10]])
+            print('MESH', k_, [(o.name, o.hide_render, tuple(round(x,2) for x in o.matrix_world.translation)) for o in info[k_][1]][:3])
+    sys.exit(0)
 sc.frame_start, sc.frame_end = FIRST, LAST
 if os.environ.get('QC'):
     import sued_qc as Q

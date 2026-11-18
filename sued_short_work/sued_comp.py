@@ -81,6 +81,21 @@ def shot_at(g):
 
 
 def frame_from(nm, g):
+    if nm == 'I2':                                   # split screen: drunk Robert left, prisoner Robert right, slanted divider
+        A = Image.open(os.path.join(ROOT, 'I2a', f'g{g:04d}.jpg')).convert('RGB').resize((W, H), Image.LANCZOS)
+        B = Image.open(os.path.join(ROOT, 'I2b', f'g{g:04d}.jpg')).convert('RGB').resize((W, H), Image.LANCZOS)
+        t = (g - 1) / FPS; slide = W * 0.06 * math.sin((t - 27.0) * 0.9)
+        a_ = np.asarray(A, np.float32); b_ = np.asarray(B, np.float32)
+        out = np.zeros_like(a_)
+        yy, xx = np.mgrid[0:H, 0:W]
+        edge = W * 0.5 + (yy - H / 2) * 0.12
+        left = xx < edge
+        sa = int(W * 0.25 - slide); sb = int(-W * 0.25 + slide)
+        out[left] = np.roll(a_, -int(W * 0.25), axis=1)[left]
+        out[~left] = np.roll(b_, int(W * 0.12), axis=1)[~left]
+        line = np.abs(xx - edge) < max(2, W * 0.007)
+        out[line] = 255
+        return out
     p = os.path.join(ROOT, nm, f'g{g:04d}.jpg')
     im = Image.open(p).convert('RGB')
     return np.asarray(im.resize((W, H), Image.LANCZOS), np.float32)
@@ -103,7 +118,7 @@ def draw_caption(img, t):
             if d.textlength(txt, font=f) > W * 0.88:
                 ws = txt.split(); h = len(ws) // 2 + len(ws) % 2; lines = [' '.join(ws[:h]), ' '.join(ws[h:])]
                 while max(d.textlength(l, font=f) for l in lines) > W * 0.9: f = ImageFont.truetype(FONT, int(f.size * 0.92))
-            y = H * 0.66
+            y = H * 0.76
             for ln in lines:
                 tw = d.textlength(ln, font=f); x = (W - tw) / 2
                 d.text((x + W * 0.004, y + W * 0.006), ln, font=f, fill=(0, 0, 0, int(150 * a)))

@@ -1,0 +1,47 @@
+{
+"scene": "I1",
+"frames": [
+735,
+813,
+2
+],
+"rest": [
+[
+735,
+"rest",
+"StampBlock",
+0.2577
+],
+[
+735,
+"rest",
+"Lawsuit",
+0.0014
+],
+[
+765,
+"rest",
+"StampBlock",
+0.0436
+],
+[
+765,
+"rest",
+"Lawsuit",
+0.0014
+],
+[
+795,
+"rest",
+"StampBlock",
+-0.0834
+],
+[
+795,
+"rest",
+"LawsuitStamped",
+0.0014
+]
+],
+"issues": []
+}

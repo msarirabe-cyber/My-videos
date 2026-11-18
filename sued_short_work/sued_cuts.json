@@ -1,4 +1,6 @@
-{"shots": [["A", 1], ["B", 123]],
- "cuts": {"123": "whip"},
+{"shots": [["A", 1], ["B", 123], ["C", 253], ["D", 300], ["E1", 360], ["E2", 409], ["F", 466], ["GH", 570], ["I1", 738], ["I2", 811], ["J", 910], ["K", 985], ["L", 1074], ["M1", 1143], ["M2", 1183]],
+ "cuts": {"123": "whip", "253": "whip", "300": "whip", "360": "whipv", "409": "whip", "466": "whip", "570": "whip", "738": "whipv", "811": "whip", "910": "whip", "985": "whip", "1074": "whipv", "1143": "whip", "1183": "whip"},
  "flashes": [0.55, 1.25],
- "popups": [[2.25, 3.95, "SUED HIMSELF?!", "wobble"], [4.2, 5.5, "1993", "pop"], [7.35, 8.4, "NOT SUBSCRIBED", "label", 0.12]]}
+ "popups": [[2.25, 3.95, "SUED HIMSELF?!", "wobble"], [4.2, 5.5, "1993", "pop"], [7.35, 8.4, "NOT SUBSCRIBED", "label", 0.12],
+            [9.4, 9.95, "VIRGINIA", "pop"], [13.2, 14.4, "23 YEARS", "pop"], [27.3, 30.2, "VIOLATED|MY OWN RIGHTS", "pop"],
+            [31.3, 32.75, "$0", "pop", 0.08], [37.1, 38.0, "\"INNOVATIVE\"", "pop"], [38.6, 39.42, "DISMISSED", "stamp"]]}

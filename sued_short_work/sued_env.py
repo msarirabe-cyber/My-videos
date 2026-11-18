@@ -522,7 +522,7 @@ def courtroom_set():
     em = plane('Emblem', (0, 4.88, 3.4), 1.5, 1.5, img_mat('EmblemTex', tex_path('emblem.png'), 0.45, alpha=True), normal='-Y')
     # judge's chair (high back leather)
     leather = mat('Leather', (0.05, 0.03, 0.02), 0.35)
-    box('JudgeSeat', (0, 3.48, PZ + 0.48), (0.6, 0.55, 0.1), leather, bevel=0.03)
+    box('JudgeSeat', (0, 3.62, PZ + 0.48), (0.6, 0.36, 0.1), leather, bevel=0.03)
     box('JudgeBackrest', (0, 3.8, PZ + 1.0), (0.62, 0.12, 0.95), leather, bevel=0.04)
     cyl('JudgeChairPost', (0, 3.48, PZ), (0, 3.48, PZ + 0.43), 0.035, mat('ChairSteel', (0.3, 0.3, 0.3), 0.3, 1.0))
     sb = sound_block(); sb.location = (0.62, 2.72, 1.29)
