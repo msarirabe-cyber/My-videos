@@ -333,10 +333,7 @@ def build_E():
     J = j.root.matrix_world @ j.P('hips')
     villagers_scene(f0, f1, B, J)
     ev('mumble', T_JEROME)
-    # lip sync on "Jerome" (21.66-22.31 s): J (lips forward) - E (open) - R (round) - O (open, round) - M (closed)
-    for f, jaw, pk in ((516, 0, 0), (519, 0.05, 0.3), (521, 0.3, 0.55), (524, 0.6, 0.1), (527, 0.3, 0.6),
-                       (530, 0.65, 0.75), (533, 0.4, 0.5), (535, 0.0, 0.15), (538, 0.0, 0.0)):
-        expr(j, f, jawOpen=jaw, mouthPucker=pk)
+    # review: no lip sync (the mouth stays still)
     face = j.root.matrix_world @ j.P('head')
     c = shot_camera(28)
     e2, t2, l2 = wu(j, f0 + 50, -L * 1.0 + F * 0.4, 1.6)
