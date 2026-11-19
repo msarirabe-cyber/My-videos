@@ -1,0 +1,41 @@
+{
+"scene": "GH",
+"frames": [
+928,
+1266,
+1
+],
+"rest": [
+[
+"rest",
+"Slipper",
+-0.0014
+],
+[
+"rest",
+"AshFigure",
+0.002
+],
+[
+"rest",
+"CandleSaucer",
+0.0
+],
+[
+"rest",
+"Vase",
+0
+],
+[
+"rest",
+"Clock",
+0
+],
+[
+"rest",
+"MeltedPlastic",
+0
+]
+],
+"issues": []
+}

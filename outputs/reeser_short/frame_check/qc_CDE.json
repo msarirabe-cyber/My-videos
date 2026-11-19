@@ -1,0 +1,36 @@
+{
+"scene": "CDE",
+"frames": [
+316,
+834,
+1
+],
+"rest": [
+[
+"rest",
+"Slipper",
+-0.0014
+],
+[
+"rest",
+"AshFigure",
+0.002
+],
+[
+"rest",
+"Vase",
+0
+],
+[
+"rest",
+"Clock",
+0
+],
+[
+"rest",
+"MeltedPlastic",
+0
+]
+],
+"issues": []
+}

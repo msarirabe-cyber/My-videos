@@ -1,0 +1,35 @@
+{
+"scene": "K",
+"frames": [
+982,
+1076,
+2
+],
+"rest": [
+[
+982,
+"rest",
+"LawsuitK",
+0.0002
+],
+[
+990,
+"rest",
+"LawsuitK",
+0.0002
+],
+[
+1020,
+"rest",
+"LawsuitK",
+0.0002
+],
+[
+1050,
+"rest",
+"LawsuitK",
+0.0002
+]
+],
+"issues": []
+}
