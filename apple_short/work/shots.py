@@ -699,7 +699,7 @@ def build_N(shot):
         cam, tgt = make_cam(18)
         if shot == 'B1':
             # low, fast push across the junction toward the apple, taxi crossing
-            def P(u): return side * (26 - 13 * ease_out(u, 1.8)) + face * (-6 + 3 * u) + up * (0.6 + 0.9 * u)
+            def P(u): return side * (19 - 7 * ease_out(u, 1.8)) + face * (-5 + 2.5 * u) + up * (0.6 + 0.9 * u)
             path_keys(cam, tgt, f0, f1, P, lambda u: up * (2.5 + 1.0 * u), lambda u: 18 + 4 * u)
             moving_taxi('taxi_m1', None, NY_AVE, 12.0, 140, f0, f1, side * 6.5)
         elif shot == 'B2':
