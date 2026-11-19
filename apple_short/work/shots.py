@@ -421,7 +421,7 @@ def build_B(shot):
         # low tracking push from behind-right: him + the apple ahead, fast forward & rise
         def P(u):
             base = start.lerp(end, u)
-            return base - face * (4.2 - 1.6 * ease_out(u)) - side * (2.6 + 0.8 * u) + Vector((0, 0, 0.55 + 1.6 * ease_in(u, 1.6)))
+            return base - face * (4.2 - 1.6 * ease_out(u)) + side * (2.2 + 0.8 * u) + Vector((0, 0, 0.55 + 1.6 * ease_in(u, 1.6)))
         def LK(u):
             base = start.lerp(end, u)
             return base + face * 2.0 + Vector((0, 0, 1.6 + 1.2 * u)) + side * (-1.2 * u)
