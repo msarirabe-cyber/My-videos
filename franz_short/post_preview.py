@@ -193,13 +193,26 @@ for bar in range(int(dur / (3 * beat)) + 1):
         s = reed(hz(nn), beat * 0.6, v); a = int(tt0 * SR); music[a:a + len(s)] += s[: max(0, n - a)]
 music = music / (np.abs(music).max() + 1e-6)
 
-mix = voice * 1.0 + sfx * 0.32 + music * 0.17
+# voice up front: compress the voice (+6 dB make-up), duck effects/music by ~8 dB while he speaks
+def follow(x, att=0.005, rel=0.12):
+    a1 = math.exp(-1 / (att * SR)); a2 = math.exp(-1 / (rel * SR)); e = np.empty_like(x); acc = 0.0
+    ax = np.abs(x)
+    for i in range(len(x)):
+        c = a1 if ax[i] > acc else a2; acc = c * acc + (1 - c) * ax[i]; e[i] = acc
+    return e
+venv = follow(voice)
+thr = 0.05; ratio = 3.0
+gain = np.where(venv > thr, (thr * (venv / thr) ** (1 / ratio)) / np.maximum(venv, 1e-9), 1.0).astype(np.float32)
+voice_c = voice * gain * 2.0
+talk = np.clip(follow(voice, 0.01, 0.35) / 0.03, 0, 1).astype(np.float32)
+duck = 1.0 - 0.6 * talk
+mix = voice_c * 1.0 + (sfx * 0.32 + music * 0.17) * duck
 fade = np.clip((dur - tt) / 0.15, 0, 1); mix *= fade
 mix = mix / max(1.0, np.abs(mix).max() / 0.97)
 with wave.open(f"{RD}/mix.wav", "wb") as wf:
     wf.setnchannels(1); wf.setsampwidth(2); wf.setframerate(SR); wf.writeframes((mix * 32767).astype(np.int16).tobytes())
 
 subprocess.run(["ffmpeg", "-y", "-v", "error", "-framerate", str(FPS), "-i", f"{RD}/comp/%04d.png", "-i", f"{RD}/mix.wav",
-                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-preset", "medium", "-c:a", "aac", "-b:a", "192k",
+                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-preset", "medium", "-af", "loudnorm=I=-14:TP=-1.0:LRA=9", "-ar", "44100", "-c:a", "aac", "-b:a", "192k",
                 "-shortest", "-movflags", "+faststart", OUTMP4], check=True)
 print("WROTE", OUTMP4)
