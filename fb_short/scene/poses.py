@@ -36,13 +36,13 @@ def look(p, yaw=0.0, pitch=0.0, neck_share=0.4):
     """Turn head: yaw>0 turns toward character's left; pitch>0 looks down."""
     for n, k in (('Neck', neck_share), ('Head', 1 - neck_share)):
         p.rot_world(n, UP, yaw * k)
-        p.rot_world(n, p.axis(n, 0) if False else LEFT, -pitch * k)
+        p.rot_world(n, LEFT, pitch * k)
 
 
 def spine_bend(p, fwd=0.0, side=0.0, twist=0.0):
     for n, k in (('Spine', 0.3), ('Spine1', 0.35), ('Spine2', 0.35)):
         if fwd:
-            p.rot_world(n, LEFT, -fwd * k)
+            p.rot_world(n, LEFT, fwd * k)
         if side:
             p.rot_world(n, FWD, side * k)
         if twist:

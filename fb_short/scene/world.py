@@ -104,6 +104,8 @@ def light(name, kind, loc, energy, color, size=0.2, rot=None, spot=None):
         ld.spot_blend = 0.6
     o = bpy.data.objects.new(name, ld)
     bpy.context.scene.collection.objects.link(o)
+    o.visible_camera = False
+    o.visible_glossy = False
     o.location = loc
     if rot:
         o.rotation_euler = rot

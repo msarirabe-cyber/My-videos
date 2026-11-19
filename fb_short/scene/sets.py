@@ -163,7 +163,7 @@ def wall(name, axis, fixed, a0, a1, z0, z1, t, m, holes=(), cname='set'):
 
 # =========================================================================== house
 H = dict(x0=-6.0, x1=6.0, y0=0.0, y1=7.0, t=0.16, f1=2.7, slab=0.22, f2=5.45, ridge=7.3)
-W1 = dict(x0=-4.65, x1=-3.35, z0=0.85, z1=2.1)   # living-room window he climbs through
+W1 = dict(x0=-4.65, x1=-3.35, z0=0.45, z1=2.35)   # living-room window he climbs through
 DOOR = dict(x0=-1.75, x1=-0.75, z0=0.0, z1=2.12)
 BEDWIN = dict(x0=2.4, x1=3.6, z0=0.9, z1=2.1)
 INNER_DOOR = dict(y0=3.0, y1=4.0, z1=2.1)

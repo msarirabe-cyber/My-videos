@@ -1,2 +1,5 @@
 fb_short/work/assets/
 __pycache__/
+fb_short/work/preview/
+fb_short/work/*.log
+fb_short/work/mix.wav
