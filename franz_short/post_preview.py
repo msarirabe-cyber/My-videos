@@ -126,18 +126,46 @@ def whoosh(t0, sec, gain):
     out = np.zeros(n, np.float32); i0 = int(t0 * SR); out[i0:i0 + m] = (y * env * gain)[: max(0, min(m, n - i0))]
     return out
 
+def sweep_noise(sec, f_path, bw_oct=1.0, seed=0):
+    """Noise through a band-pass whose centre follows f_path(t in 0..1) - STFT overlap-add, audible on phones."""
+    m = int(sec * SR); r = np.random.default_rng(seed); x = r.standard_normal(m + 4096).astype(np.float32)
+    hop = 512; win = np.hanning(2048).astype(np.float32); y = np.zeros(m + 4096, np.float32)
+    freqs = np.fft.rfftfreq(2048, 1 / SR)
+    for st in range(0, m, hop):
+        fc = f_path(st / m)
+        lo, hi = fc / 2 ** (bw_oct / 2), fc * 2 ** (bw_oct / 2)
+        mask = np.exp(-0.5 * (np.log2(np.maximum(freqs, 1) / fc) / (bw_oct / 2)) ** 2)
+        seg = np.fft.irfft(np.fft.rfft(x[st:st + 2048] * win) * mask, 2048)
+        y[st:st + 2048] += seg.astype(np.float32) * win
+    y = y[:m]; return y / (np.abs(y).max() + 1e-6)
+
+def place(sig, t0, gain):
+    out = np.zeros(n, np.float32); i0 = int(t0 * SR); m = min(len(sig), n - i0)
+    out[i0:i0 + m] = sig[:m] * gain; return out
+
+def env_shape(m, attack, release):
+    t_ = np.linspace(0, 1, m); e = np.minimum(1, t_ / attack) * np.minimum(1, (1 - t_) / release)
+    return e.clip(0).astype(np.float32)
+
 sfx = np.zeros(n, np.float32)
-sfx += whoosh(0.0, 0.55, 0.9)                   # the dive
-sfx += whoosh(0.38, 0.25, 0.5)                  # whip onto Franz
-sfx += whoosh(3.6, 0.35, 0.8)                   # whip-pan into Paris
-wind = band_noise(dur, 0.002, 0.03); wind = wind / (np.abs(wind).max() + 1e-6)
-gust = 0.6 + 0.4 * np.sin(np.linspace(0, dur * 2.1, n)) * np.sin(np.linspace(0, dur * 0.7, n))
+# the dive: loud from frame 1, rising whoosh 300 Hz -> 3.5 kHz then falling as we whip onto Franz
+dive = sweep_noise(0.62, lambda u: 300 * (3500 / 300) ** min(1, u / 0.65) if u < 0.65 else 3500 * (700 / 3500) ** ((u - 0.65) / 0.35), 1.2, 1)
+sfx += place(dive * env_shape(len(dive), 0.04, 0.35), 0.0, 1.0)
+whip = sweep_noise(0.22, lambda u: 1200 + 3000 * math.sin(math.pi * u), 0.9, 2)
+sfx += place(whip * env_shape(len(whip), 0.2, 0.5), 0.36, 0.7)          # whip onto Franz
+whip2 = sweep_noise(0.32, lambda u: 900 + 3800 * math.sin(math.pi * u), 0.9, 3)
+sfx += place(whip2 * env_shape(len(whip2), 0.2, 0.5), 3.58, 0.85)       # whip-pan into Paris
 tt = np.arange(n) / SR
-wind_env = np.clip((3.75 - tt) / 0.2, 0, 1)    # wind at the top of the tower (scene A)
-sfx += wind * gust * wind_env * 0.22
-rush = band_noise(dur, 0.01, 0.2); rush = rush / (np.abs(rush).max() + 1e-6)
-rush_env = np.clip((tt - 2.5) / 0.6, 0, 1) * np.clip((3.65 - tt) / 0.05, 0, 1)
-sfx += rush * rush_env * 0.35                   # rushing air as he falls
+# wind at the top of the tower: gusty band 350-1400 Hz plus a faint whistle
+wind = sweep_noise(dur, lambda u: 650 + 250 * math.sin(u * 11) + 150 * math.sin(u * 4.3), 1.6, 4)
+whistle = sweep_noise(dur, lambda u: 1100 + 180 * math.sin(u * 7), 0.12, 5)
+gust = (0.65 + 0.35 * np.sin(2 * np.pi * 0.7 * tt) * np.sin(2 * np.pi * 0.23 * tt + 1)).astype(np.float32)
+wind_env = np.clip((3.75 - tt) / 0.2, 0, 1).astype(np.float32)
+sfx += (wind * 0.45 + whistle * 0.12) * gust * wind_env
+# rushing air while he falls
+rush = sweep_noise(dur, lambda u: 900 + 900 * u, 2.0, 6)
+rush_env = (np.clip((tt - 2.5) / 0.5, 0, 1) * np.clip((3.65 - tt) / 0.05, 0, 1)).astype(np.float32)
+sfx += rush * rush_env * 0.6
 
 # light, playful musette accordion waltz (D major, 3/4, 150 bpm)
 beat = 60 / 150
@@ -165,7 +193,7 @@ for bar in range(int(dur / (3 * beat)) + 1):
         s = reed(hz(nn), beat * 0.6, v); a = int(tt0 * SR); music[a:a + len(s)] += s[: max(0, n - a)]
 music = music / (np.abs(music).max() + 1e-6)
 
-mix = voice * 1.0 + sfx * 0.55 + music * 0.12
+mix = voice * 1.0 + sfx * 0.32 + music * 0.17
 fade = np.clip((dur - tt) / 0.15, 0, 1); mix *= fade
 mix = mix / max(1.0, np.abs(mix).max() / 0.97)
 with wave.open(f"{RD}/mix.wav", "wb") as wf:
