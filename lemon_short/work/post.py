@@ -47,6 +47,9 @@ def text_layer(img, text, cx, cy, sz, fill, stroke, sw, glow=None, scale=1.0, al
     sz = max(4, int(sz * scale)); f = font(sz)
     layer = Image.new("RGBA", img.size, (0, 0, 0, 0)); d = ImageDraw.Draw(layer)
     bb = d.textbbox((0, 0), text, font=f, stroke_width=sw); w, h = bb[2] - bb[0], bb[3] - bb[1]
+    if w > img.size[0] * 0.92:      # fit long captions inside the frame
+        sz = max(4, int(sz * img.size[0] * 0.92 / w)); f = font(sz); sw = max(1, int(sw * img.size[0] * 0.92 / w))
+        bb = d.textbbox((0, 0), text, font=f, stroke_width=sw); w, h = bb[2] - bb[0], bb[3] - bb[1]
     x, y = cx - w / 2 - bb[0], cy - h / 2 - bb[1]
     if glow:
         g = Image.new("RGBA", img.size, (0, 0, 0, 0)); gd = ImageDraw.Draw(g)
