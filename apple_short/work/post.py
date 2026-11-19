@@ -72,10 +72,22 @@ def pop_scale(f, f_on, dur=6):
 def draw_text(im, text, cx, cy, size, fill, stroke=None, scale=1.0, angle=0):
     if scale <= 0.01: return
     W = im.width; fs = max(8, int(size * scale))
+    check = text.endswith(' ✓')
+    if check: text = text[:-2]
     f = ImageFont.truetype(FB, fs)
     tmp = Image.new('RGBA', im.size, (0, 0, 0, 0)); d = ImageDraw.Draw(tmp)
+    extra = 1.05 * fs if check else 0
+    tw = d.textlength(text, font=f) + extra
+    if tw > 0.9 * W:  # never run off the frame (incl. pop overshoot)
+        fs = max(8, int(fs * 0.9 * W / tw)); f = ImageFont.truetype(FB, fs)
+        extra = 1.05 * fs if check else 0; tw = d.textlength(text, font=f) + extra
     sw = max(2, fs // 11)
-    d.text((cx, cy), text, font=f, fill=fill, anchor='mm', stroke_width=sw, stroke_fill=stroke or (0, 0, 0))
+    d.text((cx - extra / 2, cy), text, font=f, fill=fill, anchor='mm', stroke_width=sw, stroke_fill=stroke or (0, 0, 0))
+    if check:  # drawn checkmark (font has no glyph for it)
+        x0 = cx + tw / 2 - 0.8 * fs; c = (70, 230, 90)
+        pts = [(x0, cy), (x0 + 0.28 * fs, cy + 0.3 * fs), (x0 + 0.78 * fs, cy - 0.38 * fs)]
+        d.line(pts, fill=(0, 0, 0), width=int(fs * 0.3), joint='curve')
+        d.line(pts, fill=c, width=int(fs * 0.17), joint='curve')
     if angle: tmp = tmp.rotate(angle, center=(cx, cy), resample=Image.BICUBIC)
     sh = tmp.split()[3].filter(ImageFilter.GaussianBlur(fs / 12))
     shadow = Image.new('RGBA', im.size, (0, 0, 0, 0)); shadow.putalpha(sh.point(lambda v: v * 0.6))
