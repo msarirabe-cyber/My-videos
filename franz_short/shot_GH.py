@@ -247,7 +247,7 @@ def silk_update(f):
 cam = A.Cam(sc)
 CM = pp["CM"]; fwd = pp["cam_fwd"]; right = pp["cam_right"]; op = pp["op"]
 hands_c = PL.CAM_POS + Vector((0, 0, 1.45)) + right * 0.13
-cam.key(G1[0], hands_c + right * 1.4 + fwd * 1.2 + Vector((0, 0, 0.6)), hands_c + right * 2.0, 30)      # whip in
+cam.key(G1[0], hands_c + right * 1.4 + fwd * 1.2 + Vector((0, 0, 0.6)), hands_c + fwd * 3.0 - right * 1.5, 30)      # whip in (from the railing / Paris)
 cam.key(G1[0] + 4, hands_c + right * 1.3 + fwd * 1.1 + Vector((0, 0, 0.5)), hands_c, 32)
 cam.key(POV - 1, hands_c + right * 0.75 + fwd * 0.7 + Vector((0, 0, 0.3)), hands_c, 40)                # push in on the cranking hand
 cam.cut(POV - 1)

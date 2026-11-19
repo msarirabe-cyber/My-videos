@@ -97,7 +97,7 @@ mx.inputs[6].default_value = (0.02, 0.016, 0.012, 1); nt.links.new(ramp.outputs[
 nt.links.new(mx.outputs[2], b.inputs["Base Color"]); b.inputs["Roughness"].default_value = 0.85
 soil = P.mat("Soil", (0.03, 0.02, 0.012), 0.95)
 bm = bmesh.new(); rings = []
-radii = [lambda k: hole_r[k], lambda k: hole_r[k] + 0.06, lambda k: hole_r[k] + 0.18, lambda k: hole_r[k] + 0.4, lambda k: 3.0]
+radii = [lambda k: hole_r[k], lambda k: hole_r[k] + 0.06, lambda k: hole_r[k] + 0.18, lambda k: hole_r[k] + 0.4, lambda k: hole_r[k] + 0.75 + 0.12 * math.sin(k * 0.9)]   # small, ragged cracked rim
 heights = [0.035, 0.05, 0.03, 0.006, 0.003]
 for ri, (rf, hz) in enumerate(zip(radii, heights)):
     ring = []
@@ -120,7 +120,7 @@ for p in hg.data.polygons:
 # the big lawn gets a hole under the patch so no grass shows through
 lawn = d["ground"]
 cut = bpy.data.objects.new("LawnCut", bpy.data.meshes.new("LawnCut")); coll.objects.link(cut)
-cbm = bmesh.new(); bmesh.ops.create_cone(cbm, cap_ends=True, segments=48, radius1=max(hole_r) + 0.3, radius2=max(hole_r) + 0.3, depth=1.0)
+cbm = bmesh.new(); bmesh.ops.create_cone(cbm, cap_ends=True, segments=48, radius1=min(hole_r) + 0.55, radius2=min(hole_r) + 0.55, depth=1.0)
 cbm.to_mesh(cut.data); cbm.free(); cut.location = (cen.x, cen.y, 0); cut.hide_render = True; cut.display_type = 'WIRE'
 bo = lawn.modifiers.new("hole", 'BOOLEAN'); bo.operation = 'DIFFERENCE'; bo.object = cut; bo.solver = 'EXACT'
 
@@ -183,11 +183,18 @@ for ch, nm in ((PO, "Police"), (F1, "Friend1"), (F2, "Friend2")):
     A.reset(armc); C.place_on(ch, xy.x, xy.y, FZ, 0.0); P.arms_down(armc); P.relax_fingers(armc)
     ch["M"] = ch["root"].matrix_world.copy(); ch["rest"] = {p.name: (p.location.copy(), p.rotation_quaternion.copy()) for p in armc.pose.bones}
     hats = hat_of[nm]
-    hat_c = sum((o.matrix_world.translation for o in hats), Vector()) / len(hats)
+    _hv = [o.matrix_world @ v.co for o in hats if o.type == "MESH" for v in o.data.vertices]
+    hat_c = sum(_hv, Vector()) / len(_hv)                                            # real centre of the hat (origins sit at the scene origin)
     head0 = P.wpos(armc, C.pb(armc, "Head"))
     rel = {o.name: (Matrix.Translation(-hat_c) @ o.matrix_world) for o in hats}     # hat parts relative to the hat centre
+    hb_ = C.pb(armc, "Head"); HM0 = armc.matrix_world @ hb_.matrix
+    rel_head = {o.name: HM0.inverted() @ o.matrix_world for o in hats}               # hat parts relative to the head bone
+    for o in hats:                                                                  # detach: keyed in world space from now on
+        mw_ = o.matrix_world.copy(); o.parent = None; o.matrix_world = mw_; o.rotation_mode = 'QUATERNION'
+    def key_hat(hp, f):
+        hp.keyframe_insert("location", frame=f); hp.keyframe_insert("rotation_quaternion", frame=f); hp.keyframe_insert("scale", frame=f)
     delay = {"Police": 0, "Friend1": 4, "Friend2": 7}[nm]
-    for f in list(range(K[0], K[1] + 1, 3)):
+    for f in list(range(K[0], K[1] + 1, 2)):
         PL.rest(ch)
         t = f - HAT0 - delay
         Lf, Fw = P.body_frame(armc)
@@ -201,19 +208,19 @@ for ch, nm in ((PO, "Police"), (F1, "Friend1"), (F2, "Friend2")):
             elif t < 16: tgt = brim + Vector((0, 0, 0.12 * (t - 8) / 8)) + Fw * (0.10 * (t - 8) / 8)
             else: tgt = (brim + Vector((0, 0, 0.12)) + Fw * 0.10).lerp(chest, min(1.0, (t - 16) / 10))
             o = {}
-            P.grip_bar(armc, "Right", tgt, Lf, Vector((0, 0, 1)) + Fw * 0.3, Fw, P.wpos(armc, C.pb(armc, "RightArm")) - Lf * 0.4 + Vector((0, 0, -0.4)),
-                       -1, amount=0.7, fixed_roll=ROLL.get(nm), iters=5, out=o)
-            ROLL.setdefault(nm, o.get("roll"))
+            fdir = (Vector((0, 0, 1)) + Fw * 0.3) if t < 16 else (Vector((0, 0, 1)) + Fw * 0.3).lerp(Fw - Lf * 0.5, min(1.0, (t - 16) / 10))
+            P.grip_bar(armc, "Right", tgt, Lf, fdir, Fw, P.wpos(armc, C.pb(armc, "RightArm")) - Lf * 0.4 + Vector((0, 0, -0.5)),
+                       -1, amount=0.7, iters=6, fixed_roll=ROLL.get((nm, t < 16)), out=o)
+            ROLL.setdefault((nm, t < 16), o.get("roll"))          # orientation solved once per phase (lift / lower)
             if t >= 8:     # the hat travels with his hand
                 g = P.grip_center(armc, "Right")
+                tilt = Matrix.Rotation(math.radians(-25 if t < 16 else -80), 4, 'X')
                 for hp in hats:
-                    hp.matrix_world = Matrix.Translation(g + Vector((0, 0, 0.02)) - Fw * 0.03) @ Matrix.Rotation(math.radians(-25 if t < 16 else -80), 4, Lf.to_track_quat('X', 'Z').to_matrix().col[0].to_3d() if False else 'X') @ rel[hp.name]
-                    hp.keyframe_insert("location", frame=f); hp.keyframe_insert("rotation_euler" if hp.rotation_mode != 'QUATERNION' else "rotation_quaternion", frame=f)
-                    hp.keyframe_insert("scale", frame=f)
-            elif t >= 0:
-                for hp in hats:
-                    hp.keyframe_insert("location", frame=f); hp.keyframe_insert("rotation_euler" if hp.rotation_mode != 'QUATERNION' else "rotation_quaternion", frame=f)
-                    hp.keyframe_insert("scale", frame=f)
+                    hp.matrix_world = Matrix.Translation(g + Vector((0, 0, 0.02)) - Fw * 0.03) @ tilt @ rel[hp.name]; key_hat(hp, f)
+        if t < 8:          # on his head (following every nod)
+            HM = armc.matrix_world @ C.pb(armc, "Head").matrix
+            for hp in hats:
+                hp.matrix_world = HM @ rel_head[hp.name]; key_hat(hp, f)
         A.key_all(armc, ch["root"], f)
 
 # ------------------------------------------------------------------ camera

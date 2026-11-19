@@ -5,7 +5,8 @@ import lib_char as C, lib_people as P, lib_set as L, lib_anim as A
 
 FZ = L.FLOOR_Z
 FRANZ_XY = Vector((0.0, L.RAIL_Y, 0))
-PO_XY = Vector((-1.9, -38.3, 0)); F1_XY = Vector((2.3, -38.4, 0)); F2_XY = Vector((3.1, -38.9, 0))
+PO_XY = Vector((-1.2, -36.0, 0))   # off the film camera line to Franz and off the G1 camera path
+F1_XY = Vector((2.3, -38.4, 0)); F2_XY = Vector((3.1, -38.9, 0))
 CAM_POS = Vector((-3.4, -37.4, FZ))
 
 

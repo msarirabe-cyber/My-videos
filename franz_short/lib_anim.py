@@ -92,5 +92,15 @@ class Cam:
         self.cuts.append(f_before)
 
     def finish(self):
+        # every cut needs a key ON the last frame before it, or the camera glides into the next shot
+        for o in (self.cam, self.tgt, self.cam.data):
+            for fc in fcurves_of(o):
+                have = {int(round(k.co.x)) for k in fc.keyframe_points}
+                for f in self.cuts:
+                    if f not in have:
+                        prev = [k for k in fc.keyframe_points if k.co.x < f]
+                        if prev:   # hold the shot's last keyed value up to the cut (no glide toward the next shot)
+                            fc.keyframe_points.insert(f, max(prev, key=lambda k: k.co.x).co.y, options={'FAST'})
+                fc.update()
         for o in (self.cam, self.tgt, self.cam.data):
             set_interp(o, set(self.cuts), 'CONSTANT')

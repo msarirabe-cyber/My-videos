@@ -58,7 +58,7 @@ def hold_hands(f, rel):
     return lift.lerp(push, sm((f - t0 - 10) / 4))
 
 V_REL = {1: Vector((0.0, -2.2, 0.6)), 2: Vector((0.35, -2.6, 0.5))}
-OMEGA = {1: math.radians(250), 2: math.radians(150)}       # tumbles forward, away from the building; lands crumpled
+OMEGA = {1: math.radians(155), 2: math.radians(160)}       # ~270 deg by impact: both land lying flat (crash), never on their feet
 IMPACT = {}
 
 def dummy_state(k, f, rel):
@@ -265,15 +265,19 @@ cam.key(WIN_SHOT, (-0.5, CT.WALL_Y + 0.15, CT.FLOOR5 + 2.35), Vector((0.45, 1.6,
 cam.key(C1 - 1, (-0.45, CT.WALL_Y + 0.1, CT.FLOOR5 + 2.3), Vector((0.6, 1.4, 0.0)), 24)
 cam.cut(C1 - 1)
 hd = GP + Vector((0, 0, 1.55))
-cam.key(D0, wreck + Vector((-1.6, -1.2, 0.35)), hd + Vector((0, 0, -0.5)), 26)                # low behind the wreckage
-cam.key(PT - 4, wreck + Vector((-0.9, -1.6, 0.6)), hd + Vector((0, 0, -0.2)), 28)
-cam.key(PT + 6, wreck + Vector((-0.6, -1.9, 0.7)), hd + Vector((0, 0, 0.4)), 26)
-cam.key(D1 - 1, wreck + Vector((-0.4, -2.2, 0.9)), hd + Vector((0.5, 2.5, 30.0)), 24)        # fast tilt up to the sky
+away = (wreck - GP); away.z = 0; away.normalize()                                          # beyond the wreckage, facing Franz
+mid_d = wreck.lerp(hd, 0.55)
+cam.key(D0, wreck + away * 1.9 + Vector((0, 0, 0.45)), mid_d, 24)                          # broken dummy in the foreground, Franz behind
+cam.key(PT - 4, wreck + away * 1.6 + Vector((0, 0, 0.55)), mid_d + Vector((0, 0, 0.1)), 24)
+cam.key(PT + 6, wreck + away * 1.5 + Vector((0, 0, 0.6)), hd + Vector((0, 0, 0.2)), 24)
+cam.key(D1 - 1, wreck + away * 1.4 + Vector((0, 0, 0.7)), hd + Vector((-0.5, 2.5, 30.0)), 22)   # fast tilt up to the sky
 cam.finish()
 
 # ------------------------------------------------------------------ checks + render
 S.setup_render(sc, QUALITY)
-sc.view_settings.exposure = 0.85                   # enclosed courtyard: brighter exposure
+sc.view_settings.exposure = 1.15                   # enclosed courtyard: brighter exposure
+_fill = bpy.data.lights.new("CourtFill", 'AREA'); _fill.energy = 2600; _fill.size = 12; _fill.color = (0.9, 0.94, 1.0)
+_fo = bpy.data.objects.new("CourtFill", _fill); _fo.location = (0, 0, 17.5); sc.collection.objects.link(_fo)   # skylight bouncing into the yard
 ck = S.Checker("CD")
 fn = A.objs_of("FranzN")
 ck.feet.append(("FranzN", fn, lambda f: CT.FLOOR5 if f < D0 else 0.0))

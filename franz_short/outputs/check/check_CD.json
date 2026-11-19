@@ -1,0 +1,972 @@
+{
+"shot": "CD",
+"frames": 97,
+"fails": [],
+"rows": [
+{
+"f": 302,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0
+},
+{
+"f": 304,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0
+},
+{
+"f": 306,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0
+},
+{
+"f": 308,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0
+},
+{
+"f": 310,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0
+},
+{
+"f": 312,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0
+},
+{
+"f": 314,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0
+},
+{
+"f": 316,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0
+},
+{
+"f": 318,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0
+},
+{
+"f": 320,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0
+},
+{
+"f": 322,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0
+},
+{
+"f": 324,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0
+},
+{
+"f": 326,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0
+},
+{
+"f": 328,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0
+},
+{
+"f": 330,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0
+},
+{
+"f": 332,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0
+},
+{
+"f": 334,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0
+},
+{
+"f": 336,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0
+},
+{
+"f": 338,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0
+},
+{
+"f": 340,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0
+},
+{
+"f": 342,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0
+},
+{
+"f": 344,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0
+},
+{
+"f": 346,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0
+},
+{
+"f": 348,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0
+},
+{
+"f": 350,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0
+},
+{
+"f": 352,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0
+},
+{
+"f": 354,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0
+},
+{
+"f": 356,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0
+},
+{
+"f": 358,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0
+},
+{
+"f": 360,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0
+},
+{
+"f": 362,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0
+},
+{
+"f": 364,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0
+},
+{
+"f": 366,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0
+},
+{
+"f": 368,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0
+},
+{
+"f": 369,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0
+},
+{
+"f": 370,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0
+},
+{
+"f": 372,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0
+},
+{
+"f": 374,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0
+},
+{
+"f": 376,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0
+},
+{
+"f": 378,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0
+},
+{
+"f": 380,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0
+},
+{
+"f": 382,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0
+},
+{
+"f": 384,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0
+},
+{
+"f": 386,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0,
+"D1_pieces_cm_max": 0.4
+},
+{
+"f": 388,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0,
+"D1_pieces_cm_max": 0.4
+},
+{
+"f": 390,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0,
+"D1_pieces_cm_max": 0.4
+},
+{
+"f": 392,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0,
+"D1_pieces_cm_max": 0.4
+},
+{
+"f": 394,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0,
+"D1_pieces_cm_max": 0.4
+},
+{
+"f": 396,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0,
+"D1_pieces_cm_max": 0.4
+},
+{
+"f": 398,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0,
+"D1_pieces_cm_max": 0.4
+},
+{
+"f": 399,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0,
+"D1_pieces_cm_max": 0.4
+},
+{
+"f": 400,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0,
+"D1_pieces_cm_max": 0.4
+},
+{
+"f": 402,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0,
+"D1_pieces_cm_max": 0.4
+},
+{
+"f": 404,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0,
+"D1_pieces_cm_max": 0.4
+},
+{
+"f": 406,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0,
+"D1_pieces_cm_max": 0.4
+},
+{
+"f": 408,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0,
+"D1_pieces_cm_max": 0.4
+},
+{
+"f": 410,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0,
+"D1_pieces_cm_max": 0.4
+},
+{
+"f": 412,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0,
+"D1_pieces_cm_max": 0.4
+},
+{
+"f": 414,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0,
+"D1_pieces_cm_max": 0.4
+},
+{
+"f": 416,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0,
+"D1_pieces_cm_max": 0.4,
+"D2_pieces_cm_max": 0.4
+},
+{
+"f": 418,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0,
+"D1_pieces_cm_max": 0.4,
+"D2_pieces_cm_max": 0.4
+},
+{
+"f": 420,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0,
+"D1_pieces_cm_max": 0.4,
+"D2_pieces_cm_max": 0.4
+},
+{
+"f": 422,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0,
+"D1_pieces_cm_max": 0.4,
+"D2_pieces_cm_max": 0.4
+},
+{
+"f": 424,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0,
+"D1_pieces_cm_max": 0.4,
+"D2_pieces_cm_max": 0.4
+},
+{
+"f": 426,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0,
+"D1_pieces_cm_max": 0.4,
+"D2_pieces_cm_max": 0.4
+},
+{
+"f": 428,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0,
+"D1_pieces_cm_max": 0.4,
+"D2_pieces_cm_max": 0.4
+},
+{
+"f": 430,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0,
+"D1_pieces_cm_max": 0.4,
+"D2_pieces_cm_max": 0.4
+},
+{
+"f": 432,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0,
+"D1_pieces_cm_max": 0.4,
+"D2_pieces_cm_max": 0.4
+},
+{
+"f": 434,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0,
+"D1_pieces_cm_max": 0.4,
+"D2_pieces_cm_max": 0.4
+},
+{
+"f": 436,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0,
+"D1_pieces_cm_max": 0.4,
+"D2_pieces_cm_max": 0.4
+},
+{
+"f": 438,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0,
+"D1_pieces_cm_max": 0.4,
+"D2_pieces_cm_max": 0.4
+},
+{
+"f": 440,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0,
+"D1_pieces_cm_max": 0.4,
+"D2_pieces_cm_max": 0.4
+},
+{
+"f": 442,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0,
+"D1_pieces_cm_max": 0.4,
+"D2_pieces_cm_max": 0.4
+},
+{
+"f": 444,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0,
+"D1_pieces_cm_max": 0.4,
+"D2_pieces_cm_max": 0.4
+},
+{
+"f": 446,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0,
+"D1_pieces_cm_max": 0.4,
+"D2_pieces_cm_max": 0.4
+},
+{
+"f": 448,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0,
+"D1_pieces_cm_max": 0.4,
+"D2_pieces_cm_max": 0.4
+},
+{
+"f": 450,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0,
+"D1_pieces_cm_max": 0.4,
+"D2_pieces_cm_max": 0.4
+},
+{
+"f": 452,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0,
+"D1_pieces_cm_max": 0.4,
+"D2_pieces_cm_max": 0.4
+},
+{
+"f": 454,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0,
+"D1_pieces_cm_max": 0.4,
+"D2_pieces_cm_max": 0.4
+},
+{
+"f": 456,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0,
+"D1_pieces_cm_max": 0.4,
+"D2_pieces_cm_max": 0.4
+},
+{
+"f": 458,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0,
+"D1_pieces_cm_max": 0.4,
+"D2_pieces_cm_max": 0.4
+},
+{
+"f": 460,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0,
+"D1_pieces_cm_max": 0.4,
+"D2_pieces_cm_max": 0.4
+},
+{
+"f": 462,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0,
+"D1_pieces_cm_max": 0.4,
+"D2_pieces_cm_max": 0.4
+},
+{
+"f": 464,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0,
+"D1_pieces_cm_max": 0.4,
+"D2_pieces_cm_max": 0.4
+},
+{
+"f": 466,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0,
+"D1_pieces_cm_max": 0.4,
+"D2_pieces_cm_max": 0.4
+},
+{
+"f": 468,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0,
+"D1_pieces_cm_max": 0.4,
+"D2_pieces_cm_max": 0.4
+},
+{
+"f": 470,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0,
+"D1_pieces_cm_max": 0.4,
+"D2_pieces_cm_max": 0.4
+},
+{
+"f": 472,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0,
+"D1_pieces_cm_max": 0.4,
+"D2_pieces_cm_max": 0.4
+},
+{
+"f": 474,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0,
+"D1_pieces_cm_max": 0.4,
+"D2_pieces_cm_max": 0.4
+},
+{
+"f": 476,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0,
+"D1_pieces_cm_max": 0.4,
+"D2_pieces_cm_max": 0.4
+},
+{
+"f": 478,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0,
+"D1_pieces_cm_max": 0.4,
+"D2_pieces_cm_max": 0.4
+},
+{
+"f": 480,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0,
+"D1_pieces_cm_max": 0.4,
+"D2_pieces_cm_max": 0.4
+},
+{
+"f": 482,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0,
+"D1_pieces_cm_max": 0.4,
+"D2_pieces_cm_max": 0.4
+},
+{
+"f": 484,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0,
+"D1_pieces_cm_max": 0.4,
+"D2_pieces_cm_max": 0.4
+},
+{
+"f": 486,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0,
+"D1_pieces_cm_max": 0.4,
+"D2_pieces_cm_max": 0.4
+},
+{
+"f": 488,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0,
+"D1_pieces_cm_max": 0.4,
+"D2_pieces_cm_max": 0.4
+},
+{
+"f": 490,
+"feet:FranzN": 0.2,
+"hit:FranzN-set": 0,
+"hit:Dummy1-set": 0,
+"hit:FranzN-Dummy1": 0,
+"hit:Dummy2-set": 0,
+"hit:FranzN-Dummy2": 0,
+"D1_pieces_cm_max": 0.4,
+"D2_pieces_cm_max": 0.4
+}
+]
+}

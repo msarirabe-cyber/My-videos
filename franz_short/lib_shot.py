@@ -65,7 +65,7 @@ def setup_render(sc, quality):
         sc.render.resolution_x, sc.render.resolution_y = 540, 960; sc.cycles.samples = 24
         sc.render.use_motion_blur = True; sc.render.motion_blur_shutter = 0.5
     else:   # final: 720x1280, fast settings, upscaled to 1080x1920 afterwards
-        sc.render.resolution_x, sc.render.resolution_y = 720, 1280; sc.cycles.samples = 20
+        sc.render.resolution_x, sc.render.resolution_y = 720, 1280; sc.cycles.samples = 12
         sc.render.use_motion_blur = True; sc.render.motion_blur_shutter = 0.5
     try:
         sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'

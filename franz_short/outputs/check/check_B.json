@@ -1,0 +1,365 @@
+{
+"shot": "B",
+"frames": 64,
+"fails": [],
+"rows": [
+{
+"f": 176,
+"hit:FranzN-machine": 0,
+"hit:FranzN-chair": 0,
+"soles_treadle_cm": 0.6
+},
+{
+"f": 178,
+"hit:FranzN-machine": 0,
+"hit:FranzN-chair": 0,
+"soles_treadle_cm": 0.8
+},
+{
+"f": 180,
+"hit:FranzN-machine": 0,
+"hit:FranzN-chair": 0,
+"soles_treadle_cm": 0.1
+},
+{
+"f": 182,
+"hit:FranzN-machine": 0,
+"hit:FranzN-chair": 0,
+"soles_treadle_cm": -0.3
+},
+{
+"f": 184,
+"hit:FranzN-machine": 0,
+"hit:FranzN-chair": 0,
+"soles_treadle_cm": -0.3
+},
+{
+"f": 186,
+"hit:FranzN-machine": 0,
+"hit:FranzN-chair": 0,
+"soles_treadle_cm": 0.2
+},
+{
+"f": 188,
+"hit:FranzN-machine": 0,
+"hit:FranzN-chair": 0,
+"soles_treadle_cm": 0.9
+},
+{
+"f": 190,
+"hit:FranzN-machine": 0,
+"hit:FranzN-chair": 0,
+"soles_treadle_cm": 0.7
+},
+{
+"f": 192,
+"hit:FranzN-machine": 0,
+"hit:FranzN-chair": 0,
+"soles_treadle_cm": 0.6
+},
+{
+"f": 194,
+"hit:FranzN-machine": 0,
+"hit:FranzN-chair": 0,
+"soles_treadle_cm": 0.6
+},
+{
+"f": 196,
+"hit:FranzN-machine": 0,
+"hit:FranzN-chair": 0,
+"soles_treadle_cm": 0.9
+},
+{
+"f": 198,
+"hit:FranzN-machine": 0,
+"hit:FranzN-chair": 0,
+"soles_treadle_cm": 0.3
+},
+{
+"f": 200,
+"hit:FranzN-machine": 0,
+"hit:FranzN-chair": 0,
+"soles_treadle_cm": -0.2
+},
+{
+"f": 202,
+"hit:FranzN-machine": 0,
+"hit:FranzN-chair": 0,
+"soles_treadle_cm": -0.4
+},
+{
+"f": 204,
+"hit:FranzN-machine": 0,
+"hit:FranzN-chair": 0,
+"soles_treadle_cm": 0.0
+},
+{
+"f": 206,
+"hit:FranzN-machine": 0,
+"hit:FranzN-chair": 0,
+"soles_treadle_cm": 0.6
+},
+{
+"f": 208,
+"hit:FranzN-machine": 0,
+"hit:FranzN-chair": 0,
+"soles_treadle_cm": 0.8
+},
+{
+"f": 210,
+"hit:FranzN-machine": 0,
+"hit:FranzN-chair": 0,
+"soles_treadle_cm": 0.6
+},
+{
+"f": 212,
+"hit:FranzN-machine": 0,
+"hit:FranzN-chair": 0,
+"soles_treadle_cm": 0.6
+},
+{
+"f": 214,
+"hit:FranzN-machine": 0,
+"hit:FranzN-chair": 0,
+"soles_treadle_cm": 0.8
+},
+{
+"f": 216,
+"hit:FranzN-machine": 0,
+"hit:FranzN-chair": 0,
+"soles_treadle_cm": 0.6
+},
+{
+"f": 218,
+"hit:FranzN-machine": 0,
+"hit:FranzN-chair": 0,
+"soles_treadle_cm": -0.0
+},
+{
+"f": 220,
+"hit:FranzN-machine": 0,
+"hit:FranzN-chair": 0,
+"soles_treadle_cm": -0.4
+},
+{
+"f": 222,
+"hit:FranzN-machine": 0,
+"hit:FranzN-chair": 0,
+"soles_treadle_cm": -0.2
+},
+{
+"f": 224,
+"hit:FranzN-machine": 0,
+"hit:FranzN-chair": 0,
+"soles_treadle_cm": 0.4
+},
+{
+"f": 226,
+"hit:FranzN-machine": 0,
+"hit:FranzN-chair": 0,
+"soles_treadle_cm": 0.9
+},
+{
+"f": 228,
+"hit:FranzN-machine": 0,
+"hit:FranzN-chair": 0,
+"soles_treadle_cm": 0.6
+},
+{
+"f": 230,
+"hit:FranzN-machine": 0,
+"hit:FranzN-chair": 0,
+"soles_treadle_cm": 0.6
+},
+{
+"f": 232,
+"hit:FranzN-machine": 0,
+"hit:FranzN-chair": 0,
+"soles_treadle_cm": 0.7
+},
+{
+"f": 234,
+"hit:FranzN-machine": 0,
+"hit:FranzN-chair": 0,
+"soles_treadle_cm": 0.9
+},
+{
+"f": 235,
+"feet:FranzN": 0.2,
+"hit:FranzN-machine": 0,
+"hit:FranzN-chair": 0,
+"hit:FranzN-heldSuit": 0
+},
+{
+"f": 236,
+"feet:FranzN": 0.2,
+"hit:FranzN-machine": 0,
+"hit:FranzN-chair": 0,
+"hit:FranzN-heldSuit": 0
+},
+{
+"f": 238,
+"feet:FranzN": 0.2,
+"hit:FranzN-machine": 0,
+"hit:FranzN-chair": 0,
+"hit:FranzN-heldSuit": 0
+},
+{
+"f": 240,
+"feet:FranzN": 0.2,
+"hit:FranzN-machine": 0,
+"hit:FranzN-chair": 0,
+"hit:FranzN-heldSuit": 0
+},
+{
+"f": 242,
+"feet:FranzN": 0.2,
+"hit:FranzN-machine": 0,
+"hit:FranzN-chair": 0,
+"hit:FranzN-heldSuit": 0
+},
+{
+"f": 244,
+"feet:FranzN": 0.2,
+"hit:FranzN-machine": 0,
+"hit:FranzN-chair": 0,
+"hit:FranzN-heldSuit": 0
+},
+{
+"f": 246,
+"feet:FranzN": 0.2,
+"hit:FranzN-machine": 0,
+"hit:FranzN-chair": 0,
+"hit:FranzN-heldSuit": 0
+},
+{
+"f": 248,
+"feet:FranzN": 0.2,
+"hit:FranzN-machine": 0,
+"hit:FranzN-chair": 0,
+"hit:FranzN-heldSuit": 0
+},
+{
+"f": 250,
+"feet:FranzN": 0.2,
+"hit:FranzN-machine": 0,
+"hit:FranzN-chair": 0,
+"hit:FranzN-heldSuit": 0
+},
+{
+"f": 252,
+"feet:FranzN": 0.2,
+"hit:FranzN-machine": 0,
+"hit:FranzN-chair": 0,
+"hit:FranzN-heldSuit": 0
+},
+{
+"f": 254,
+"feet:FranzN": 0.2,
+"hit:FranzN-machine": 0,
+"hit:FranzN-chair": 0,
+"hit:FranzN-heldSuit": 0
+},
+{
+"f": 256,
+"feet:FranzN": 0.2,
+"hit:FranzN-machine": 0,
+"hit:FranzN-chair": 0,
+"hit:FranzN-heldSuit": 0
+},
+{
+"f": 258,
+"feet:FranzN": 0.2,
+"hit:FranzN-machine": 0,
+"hit:FranzN-chair": 0,
+"hit:FranzN-heldSuit": 0
+},
+{
+"f": 260,
+"feet:FranzN": 0.2,
+"hit:FranzN-machine": 0,
+"hit:FranzN-chair": 0,
+"hit:FranzN-heldSuit": 0
+},
+{
+"f": 262,
+"feet:FranzS": 0.2
+},
+{
+"f": 264,
+"feet:FranzS": 0.2
+},
+{
+"f": 266,
+"feet:FranzS": 0.2
+},
+{
+"f": 268,
+"feet:FranzS": 0.2
+},
+{
+"f": 270,
+"feet:FranzS": 0.2
+},
+{
+"f": 272,
+"feet:FranzS": 0.2
+},
+{
+"f": 274,
+"feet:FranzS": 0.2
+},
+{
+"f": 276,
+"feet:FranzS": 0.2
+},
+{
+"f": 278,
+"feet:FranzS": 0.2
+},
+{
+"f": 280,
+"feet:FranzS": 0.2
+},
+{
+"f": 282,
+"feet:FranzS": 0.2
+},
+{
+"f": 284,
+"feet:FranzS": 0.2
+},
+{
+"f": 286,
+"feet:FranzS": 0.2
+},
+{
+"f": 288,
+"feet:FranzS": 0.2
+},
+{
+"f": 290,
+"feet:FranzS": 0.2
+},
+{
+"f": 292,
+"feet:FranzS": 0.2
+},
+{
+"f": 294,
+"feet:FranzS": 0.2
+},
+{
+"f": 296,
+"feet:FranzS": 0.2
+},
+{
+"f": 298,
+"feet:FranzS": 0.2
+},
+{
+"f": 300,
+"feet:FranzS": 0.2
+}
+]
+}

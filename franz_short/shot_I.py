@@ -92,7 +92,7 @@ cam.key(I2[1] - 1, (15.0, LAND.y - 28.0, 24.0), Vector((FX, (RY + LAND.y) / 2, m
 cam.cut(I2[1] - 1)
 for f in list(range(I3[0], I3[1], 3)) + [I3[1] - 1]:                                                    # out past the platform edge, looking down at him
     k = (f - I3[0]) / max(1, I3[1] - 1 - I3[0])
-    cam.key(f, (FX + 0.6, RY - 1.7, FZ + 0.6 - 0.2 * k), hips(f), 48 - 8 * k)
+    cam.key(f, (FX + 0.5, RY - 3.2, FZ + 0.9 - 0.2 * k), hips(f), 160 - 30 * k)          # past the edge, long lens on him
 cam.finish()
 
 # ------------------------------------------------------------------ checks + render

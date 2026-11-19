@@ -1,0 +1,445 @@
+{
+"shot": "A",
+"frames": 57,
+"fails": [],
+"rows": [
+{
+"f": 0,
+"feet:Franz": 0.5,
+"feet:Police": 0.2,
+"feet:Friend1": 0.2,
+"feet:Friend2": 0.2,
+"hit:FranzBody-Railing": 0
+},
+{
+"f": 2,
+"feet:Franz": 0.5,
+"feet:Police": 0.2,
+"feet:Friend1": 0.2,
+"feet:Friend2": 0.2,
+"hit:FranzBody-Railing": 0
+},
+{
+"f": 4,
+"feet:Franz": 0.5,
+"feet:Police": 0.2,
+"feet:Friend1": 0.2,
+"feet:Friend2": 0.2,
+"hit:FranzBody-Railing": 0
+},
+{
+"f": 6,
+"feet:Franz": 0.5,
+"feet:Police": 0.2,
+"feet:Friend1": 0.2,
+"feet:Friend2": 0.2,
+"hit:FranzBody-Railing": 0
+},
+{
+"f": 8,
+"feet:Franz": 0.5,
+"feet:Police": 0.2,
+"feet:Friend1": 0.2,
+"feet:Friend2": 0.2,
+"hit:FranzBody-Railing": 0
+},
+{
+"f": 10,
+"feet:Franz": 0.5,
+"feet:Police": 0.2,
+"feet:Friend1": 0.2,
+"feet:Friend2": 0.2,
+"hit:FranzBody-Railing": 0
+},
+{
+"f": 12,
+"feet:Franz": 0.5,
+"feet:Police": 0.2,
+"feet:Friend1": 0.2,
+"feet:Friend2": 0.2,
+"hit:FranzBody-Railing": 0
+},
+{
+"f": 14,
+"feet:Franz": 0.5,
+"feet:Police": 0.2,
+"feet:Friend1": 0.2,
+"feet:Friend2": 0.2,
+"hit:FranzBody-Railing": 0
+},
+{
+"f": 16,
+"feet:Franz": 0.5,
+"feet:Police": 0.2,
+"feet:Friend1": 0.2,
+"feet:Friend2": 0.2,
+"hit:FranzBody-Railing": 0
+},
+{
+"f": 18,
+"feet:Franz": 0.5,
+"feet:Police": 0.2,
+"feet:Friend1": 0.2,
+"feet:Friend2": 0.2,
+"hit:FranzBody-Railing": 0
+},
+{
+"f": 20,
+"feet:Franz": 0.5,
+"feet:Police": 0.2,
+"feet:Friend1": 0.2,
+"feet:Friend2": 0.2,
+"hit:FranzBody-Railing": 0
+},
+{
+"f": 22,
+"feet:Franz": 0.5,
+"feet:Police": 0.2,
+"feet:Friend1": 0.2,
+"feet:Friend2": 0.2,
+"hit:FranzBody-Railing": 0
+},
+{
+"f": 24,
+"feet:Franz": 0.5,
+"feet:Police": 0.2,
+"feet:Friend1": 0.2,
+"feet:Friend2": 0.2,
+"hit:FranzBody-Railing": 0
+},
+{
+"f": 26,
+"feet:Franz": 0.5,
+"feet:Police": 0.2,
+"feet:Friend1": 0.2,
+"feet:Friend2": 0.2,
+"hit:FranzBody-Railing": 0
+},
+{
+"f": 28,
+"feet:Franz": 0.5,
+"feet:Police": 0.2,
+"feet:Friend1": 0.2,
+"feet:Friend2": 0.2,
+"hit:FranzBody-Railing": 0
+},
+{
+"f": 30,
+"feet:Franz": 0.5,
+"feet:Police": 0.2,
+"feet:Friend1": 0.2,
+"feet:Friend2": 0.2,
+"hit:FranzBody-Railing": 0
+},
+{
+"f": 32,
+"feet:Franz": 0.5,
+"feet:Police": 0.2,
+"feet:Friend1": 0.2,
+"feet:Friend2": 0.2,
+"hit:FranzBody-Railing": 0
+},
+{
+"f": 34,
+"feet:Franz": 0.5,
+"feet:Police": 0.2,
+"feet:Friend1": 0.2,
+"feet:Friend2": 0.2,
+"hit:FranzBody-Railing": 0
+},
+{
+"f": 36,
+"feet:Franz": 0.5,
+"feet:Police": 0.2,
+"feet:Friend1": 0.2,
+"feet:Friend2": 0.2,
+"hit:FranzBody-Railing": 0
+},
+{
+"f": 38,
+"feet:Franz": 0.5,
+"feet:Police": 0.2,
+"feet:Friend1": 0.2,
+"feet:Friend2": 0.2,
+"hit:FranzBody-Railing": 0
+},
+{
+"f": 40,
+"feet:Franz": 0.5,
+"feet:Police": 0.2,
+"feet:Friend1": 0.2,
+"feet:Friend2": 0.2,
+"hit:FranzBody-Railing": 0
+},
+{
+"f": 42,
+"feet:Franz": 0.5,
+"feet:Police": 0.2,
+"feet:Friend1": 0.2,
+"feet:Friend2": 0.2,
+"hit:FranzBody-Railing": 0
+},
+{
+"f": 44,
+"feet:Franz": 0.5,
+"feet:Police": 0.2,
+"feet:Friend1": 0.2,
+"feet:Friend2": 0.2,
+"hit:FranzBody-Railing": 0
+},
+{
+"f": 46,
+"feet:Franz": 0.5,
+"feet:Police": 0.2,
+"feet:Friend1": 0.2,
+"feet:Friend2": 0.2,
+"hit:FranzBody-Railing": 0
+},
+{
+"f": 48,
+"feet:Franz": 0.5,
+"feet:Police": 0.2,
+"feet:Friend1": 0.2,
+"feet:Friend2": 0.2,
+"hit:FranzBody-Railing": 0
+},
+{
+"f": 50,
+"feet:Franz": 0.5,
+"feet:Police": 0.2,
+"feet:Friend1": 0.2,
+"feet:Friend2": 0.2,
+"hit:FranzBody-Railing": 0
+},
+{
+"f": 52,
+"feet:Franz": 0.5,
+"feet:Police": 0.2,
+"feet:Friend1": 0.2,
+"feet:Friend2": 0.2,
+"hit:FranzBody-Railing": 0
+},
+{
+"f": 54,
+"feet:Franz": 0.5,
+"feet:Police": 0.2,
+"feet:Friend1": 0.2,
+"feet:Friend2": 0.2,
+"hit:FranzBody-Railing": 0
+},
+{
+"f": 56,
+"feet:Franz": 0.5,
+"feet:Police": 0.2,
+"feet:Friend1": 0.2,
+"feet:Friend2": 0.2,
+"hit:FranzBody-Railing": 0
+},
+{
+"f": 58,
+"feet:Franz": 0.5,
+"feet:Police": 0.2,
+"feet:Friend1": 0.2,
+"feet:Friend2": 0.2,
+"hit:FranzBody-Railing": 0
+},
+{
+"f": 60,
+"feet:Franz": 0.5,
+"feet:Police": 0.2,
+"feet:Friend1": 0.2,
+"feet:Friend2": 0.2,
+"hit:FranzBody-Railing": 0
+},
+{
+"f": 62,
+"feet:Franz": 0.5,
+"feet:Police": 0.2,
+"feet:Friend1": 0.2,
+"feet:Friend2": 0.2,
+"hit:FranzBody-Railing": 0
+},
+{
+"f": 64,
+"feet:Franz": 0.4,
+"feet:Police": 0.2,
+"feet:Friend1": 0.2,
+"feet:Friend2": 0.2,
+"hit:FranzBody-Railing": 0
+},
+{
+"f": 66,
+"feet:Franz": 0.4,
+"feet:Police": 0.2,
+"feet:Friend1": 0.2,
+"feet:Friend2": 0.2,
+"hit:FranzBody-Railing": 0
+},
+{
+"f": 68,
+"feet:Franz": 0.4,
+"feet:Police": 0.2,
+"feet:Friend1": 0.2,
+"feet:Friend2": 0.2,
+"hit:FranzBody-Railing": 0
+},
+{
+"f": 70,
+"feet:Franz": 0.4,
+"feet:Police": 0.2,
+"feet:Friend1": 0.2,
+"feet:Friend2": 0.2,
+"hit:FranzBody-Railing": 0
+},
+{
+"f": 72,
+"feet:Franz": 0.4,
+"feet:Police": 0.2,
+"feet:Friend1": 0.2,
+"feet:Friend2": 0.2,
+"hit:FranzBody-Railing": 0
+},
+{
+"f": 74,
+"feet:Franz": 0.4,
+"feet:Police": 0.2,
+"feet:Friend1": 0.2,
+"feet:Friend2": 0.2,
+"hit:FranzBody-Railing": 0
+},
+{
+"f": 75,
+"feet:Franz": 0.4,
+"feet:Police": 0.2,
+"feet:Friend1": 0.2,
+"feet:Friend2": 0.2,
+"hit:FranzBody-Railing": 0
+},
+{
+"f": 76,
+"feet:Police": 0.2,
+"feet:Friend1": 0.2,
+"feet:Friend2": 0.2,
+"hit:FranzBody-Railing": 0
+},
+{
+"f": 77,
+"feet:Police": 0.2,
+"feet:Friend1": 0.2,
+"feet:Friend2": 0.2,
+"hit:FranzBody-Railing": 0
+},
+{
+"f": 78,
+"feet:Police": 0.2,
+"feet:Friend1": 0.2,
+"feet:Friend2": 0.2,
+"hit:FranzBody-Railing": 0
+},
+{
+"f": 80,
+"feet:Police": 0.2,
+"feet:Friend1": 0.2,
+"feet:Friend2": 0.2,
+"hit:FranzBody-Railing": 0
+},
+{
+"f": 82,
+"feet:Police": 0.2,
+"feet:Friend1": 0.2,
+"feet:Friend2": 0.2,
+"hit:FranzBody-Railing": 0
+},
+{
+"f": 84,
+"feet:Police": 0.2,
+"feet:Friend1": 0.2,
+"feet:Friend2": 0.2,
+"hit:FranzBody-Railing": 0
+},
+{
+"f": 86,
+"feet:Police": 0.2,
+"feet:Friend1": 0.2,
+"feet:Friend2": 0.2,
+"hit:FranzBody-Railing": 0
+},
+{
+"f": 88,
+"feet:Police": 0.2,
+"feet:Friend1": 0.2,
+"feet:Friend2": 0.2,
+"hit:FranzBody-Railing": 0
+},
+{
+"f": 90,
+"feet:Police": 0.2,
+"feet:Friend1": 0.2,
+"feet:Friend2": 0.2,
+"hit:FranzBody-Railing": 0
+},
+{
+"f": 92,
+"feet:Police": 0.2,
+"feet:Friend1": 0.2,
+"feet:Friend2": 0.2,
+"hit:FranzBody-Railing": 0
+},
+{
+"f": 94,
+"feet:Police": 0.2,
+"feet:Friend1": 0.2,
+"feet:Friend2": 0.2,
+"hit:FranzBody-Railing": 0
+},
+{
+"f": 96,
+"feet:Police": 0.2,
+"feet:Friend1": 0.2,
+"feet:Friend2": 0.2,
+"hit:FranzBody-Railing": 0
+},
+{
+"f": 98,
+"feet:Police": 0.2,
+"feet:Friend1": 0.2,
+"feet:Friend2": 0.2,
+"hit:FranzBody-Railing": 0
+},
+{
+"f": 100,
+"feet:Police": 0.2,
+"feet:Friend1": 0.2,
+"feet:Friend2": 0.2,
+"hit:FranzBody-Railing": 0
+},
+{
+"f": 102,
+"feet:Police": 0.2,
+"feet:Friend1": 0.2,
+"feet:Friend2": 0.2,
+"hit:FranzBody-Railing": 0
+},
+{
+"f": 104,
+"feet:Police": 0.2,
+"feet:Friend1": 0.2,
+"feet:Friend2": 0.2,
+"hit:FranzBody-Railing": 0
+},
+{
+"f": 106,
+"feet:Police": 0.2,
+"feet:Friend1": 0.2,
+"feet:Friend2": 0.2,
+"hit:FranzBody-Railing": 0
+},
+{
+"f": 108,
+"feet:Police": 0.2,
+"feet:Friend1": 0.2,
+"feet:Friend2": 0.2,
+"hit:FranzBody-Railing": 0
+}
+]
+}
