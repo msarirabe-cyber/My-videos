@@ -147,8 +147,7 @@ def bend_report(arm):
             hip, knee, ank = w(f"{side}UpLeg"), w(f"{side}Leg"), w(f"{side}Foot")
             th = (knee - hip).normalized(); sh = (ank - knee).normalized()
             ang = math.degrees(th.angle(sh))
-            ha = (ank - hip); k_off = (knee - hip) - ha * ((knee - hip).dot(ha) / max(ha.length_squared, 1e-9))
-            bad = ang > 8 and k_off.dot(fwd) < -0.01          # the knee must sit in FRONT of the hip-ankle line
+            bad = ang > 8 and th.cross(sh).dot(left) < 0     # flexion = the shin rotates backward about the hip's left axis
             out[f"{side}Knee"] = (round(ang, 1), bool(bad or ang > 160))
             sh_, el, wr = w(f"{side}Arm"), w(f"{side}ForeArm"), w(f"{side}Hand")
             ua = (el - sh_).normalized(); fa = (wr - el).normalized()
@@ -181,7 +180,8 @@ class Checker:
                 ta, tb = bvh_of(A, dg), bvh_of(B, dg)
                 n = len(ta.overlap(tb)) if (ta and tb) else 0
             else:
-                n = contact_filtered_overlaps(A, B, hands, dg)
+                arm_, rad_ = hands if isinstance(hands, tuple) else (hands, 0.13)
+                n = contact_filtered_overlaps(A, B, arm_, dg, radius=rad_)
             row[f"hit:{name}"] = n
             if n: row.setdefault("FAIL", []).append(f"{name} intersect {n}")
         for fn in self.extras:                 # custom checks: fn(f) -> (values dict, list of failure strings)

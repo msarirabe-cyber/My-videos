@@ -52,7 +52,7 @@ def wrap_of(f):
 
 
 # ------------------------------------------------------------------ silk
-NU, NV = 10, 28
+NU, NV = 22, 60
 
 
 def make_silk_obj(coll, name="SilkCanopy"):
@@ -84,8 +84,8 @@ def body_slices(meshes, axis_a, axis_b, n=12):
             k = min(n, max(0, int(round(t * n))))
             r = ((p - axis_a) - d * (p - axis_a).dot(d)).length
             rad[k] = max(rad[k], r)
-    for k in range(n + 1):
-        rad[k] = max(rad[max(0, k - 1)], rad[k], rad[min(n, k + 1)])   # dilate a little
+    for _ in range(2):
+        rad = [max(rad[max(0, k - 1)], rad[k], rad[min(n, k + 1)]) for k in range(n + 1)]   # dilate over neighbouring slices
     return rad
 
 
@@ -111,17 +111,53 @@ def update_silk(o, f, sh_l, sh_r, chest, ankle, vel, body_meshes):
             u = i / NU - 0.5
             # streaming sheet
             flutter = 0.18 * v * math.sin(9.0 * v - 14.0 * t + 1.7 * u) + 0.05 * math.sin(23 * v - 31 * t)
-            width = W0 * (0.55 + 0.45 * v)
-            p_s = mid + across * (u * width) + trail * (v * L) + normal * (flutter + 0.08)
+            width = 0.26 + (W0 - 0.26) * v * v          # narrow at the shoulder straps, fanning out behind (clear of his arms)
+            p_s = mid + across * (u * width) + trail * (v * L) + normal * (flutter * v + 0.10)
             if w <= 0:
                 co.append(p_s); continue
-            # wrapped band: helix round the body axis, laid down from the shoulders first
-            local = max(0.0, min(1.0, w * 1.6 - v * 0.6))
-            h = v * 0.92 + u * 0.06
-            k = min(len(rad) - 1, max(0, int(round(h * (len(rad) - 1)))))
-            r = rad[k] + 0.035 + 0.012 * abs(math.sin(7 * v + t))
-            ang = 2 * math.pi * 2.4 * v + 0.6 * u
-            p_w = axis_a + dax * (h * Lb + u * 0.22) + (ref * math.cos(ang) + ref2 * math.sin(ang)) * r
-            co.append(p_s.lerp(p_w, local * local * (3 - 2 * local)))
+            # winding: the part of the sheet up to `w` lies on a spiral round him (outside his arms and body);
+            # the rest streams outward from where the winding has reached
+            def helix(vv):
+                h = vv * 0.92 + u * 0.06
+                k = min(len(rad) - 1, max(0, int(round(h * (len(rad) - 1)))))
+                r = rad[k] + 0.06 + 0.012 * abs(math.sin(7 * vv + t))
+                ang = 2 * math.pi * 2.4 * vv + 0.6 * u
+                d = ref * math.cos(ang) + ref2 * math.sin(ang)
+                return axis_a + dax * (h * Lb + u * 0.22) + d * r, d
+            if v <= w:
+                c, _ = helix(v)
+            else:
+                end, d_r = helix(w)
+                sd = (trail * 0.6 + d_r * 0.8).normalized()
+                c = end + sd * ((v - w) * L) + normal * (flutter * (v - w))
+            co.append(c)
+    ax0 = chest + (chest - ankle).normalized() * 0.05; axd = (ankle - ax0).normalized()
+    co = keep_outside(keep_outside(co, body_meshes, 0.04, ax0, axd), body_meshes, 0.04, ax0, axd)
     flat = [c for p in co for c in p]
     o.data.vertices.foreach_set("co", flat); o.data.update()
+
+
+def keep_outside(points, meshes, margin, axis_a, dax):
+    """Push every silk point that is within `margin` of the body, or inside it, outward AWAY FROM THE BODY'S CENTRE LINE
+    (the coat is an open shell with inconsistent normals, so the mesh normal cannot be trusted for 'outside')."""
+    from mathutils.bvhtree import BVHTree
+    dg = bpy.context.evaluated_depsgraph_get(); V = []; Fc = []
+    for m in meshes:
+        if m.hide_render or not m.visible_get(): continue
+        e = m.evaluated_get(dg); me = e.to_mesh(); mw = e.matrix_world; off = len(V)
+        V += [mw @ v.co for v in me.vertices]; Fc += [tuple(i + off for i in p.vertices) for p in me.polygons]
+        e.to_mesh_clear()
+    if not V: return points
+    bvh = BVHTree.FromPolygons(V, Fc)
+    def radial(q):
+        rel = q - axis_a; al = rel.dot(dax); return al, rel - dax * al
+    out = []
+    for p in points:
+        loc, nrm, idx, dist = bvh.find_nearest(p)
+        if loc is not None and dist < margin:
+            al_p, r_p = radial(p); al_l, r_l = radial(loc)
+            if r_p.length < r_l.length + margin:
+                d = r_l.normalized() if r_l.length > 1e-5 else (r_p.normalized() if r_p.length > 1e-5 else Vector((1, 0, 0)))
+                p = axis_a + dax * al_p + d * (r_l.length + margin)
+        out.append(p)
+    return out

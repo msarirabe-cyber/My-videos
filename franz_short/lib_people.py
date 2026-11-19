@@ -639,7 +639,7 @@ def make_film_camera(coll):
     cyl("CamLensRing", (0, -0.18, H + 0.18), 0.052, 0.02, brass, rot=(math.radians(90), 0, 0))
     cyl("CamMagFront", (0, -0.07, H + 0.39), 0.11, 0.07, wood, rot=(0, math.radians(90), 0))
     cyl("CamMagBack", (0, 0.10, H + 0.39), 0.11, 0.07, wood, rot=(0, math.radians(90), 0))
-    cyl("CamViewfinder", (0.115, -0.08, H + 0.27), 0.012, 0.12, brass, rot=(math.radians(90), 0, 0))
+    cyl("CamViewfinder", (-0.115, -0.08, H + 0.27), 0.012, 0.12, brass, rot=(math.radians(90), 0, 0))   # on the side away from the crank
     # crank on the camera's right side (+X); arm radius 0.09, handle sticking out along +X
     crank_axis = Vector((0.135, 0.04, H + 0.17))          # shaft sticks out 7 cm, so the fist stays clear of the box
     hub = cyl("CamCrankHub", crank_axis, 0.016, 0.07, brass, rot=(0, math.radians(90), 0))

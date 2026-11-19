@@ -18,7 +18,7 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene; sc.render.fps = 30
 d = L.build_all(sc)
 coll = bpy.data.collections.new("People"); sc.collection.children.link(coll)
-FZ = L.FLOOR_Z; RAIL = L.RAIL_TOP; RY = L.RAIL_Y; STEP_TOP = FZ + 0.45 + 0.022
+FZ = L.FLOOR_Z; RAIL = L.RAIL_TOP; RY = L.RAIL_Y; STEP_TOP = FZ + 0.35 + 0.022
 pp = PL.build(coll)
 
 # ------------------------------------------------------------------ Franz (suit)
@@ -40,32 +40,39 @@ def ankle_on(side, level, y_mid):
     a = ANK0[side]; return Vector((a.x, y_mid - MID_OFF[side], level + ANK_H + 0.003))
 
 FLOOR_L = ANK0["Left"] + Vector((0, 0, 0.003)); FLOOR_R = ANK0["Right"] + Vector((0, 0, 0.003))
-STEP_R = ankle_on("Right", STEP_TOP + 0.006, RY + 0.01); TOP_L = ankle_on("Left", RAIL, RY); TOP_R = ankle_on("Right", RAIL, RY)
+STEP_R = ankle_on("Right", STEP_TOP + 0.006, RY + 0.06)   # ball of the foot on the bar
+TOP_L = ankle_on("Left", RAIL, RY); TOP_R = ankle_on("Right", RAIL, RY)
 def air(a, b, h): return (a + b) / 2 + Vector((0, 0.10, h))       # foot lifted along an arc (and back, clear of the rail)
 
 # climb phase table: frame -> (root dy, root dz, pitch deg, left ankle, right ankle, hands on rail, arms-out amount)
-# Every foot move goes UP first (behind the rails), then FORWARD over the rail, then DOWN onto it - never through the bars.
-def up_behind(a, z, back=0.0): return Vector((a.x, a.y + back, z))
+# 1) both feet up onto the foot rail (0.45 m), 2) the left knee rises ABOVE the top rail, then that foot steps onto it,
+# 3) he pushes up and brings the right foot over the top rail the same way. No leg ever passes through a bar.
+STEP_L = ankle_on("Left", STEP_TOP + 0.006, RY + 0.06)
+def P_(a, y, z): return Vector((a.x, y, z))
 g = G2[0]
 CLIMB = [
     (g + 0,  0.00, 0.00,  4, FLOOR_L, FLOOR_R, True, 0),
-    (g + 4,  0.00, -0.02, 6, FLOOR_L, up_behind(STEP_R, STEP_R.z + 0.10, 0.12), True, 0),
-    (g + 8,  -0.07, 0.05, 9, FLOOR_L, STEP_R, True, 0),
-    (g + 12, -0.08, 0.30, 12, Vector((FLOOR_L.x, RY + 0.16, TOP_L.z + 0.10)), STEP_R, True, 0),
-    (g + 17, -0.14, 0.48, 18, TOP_L + Vector((0, 0, 0.08)), STEP_R, True, 0),
-    (g + 20, -0.20, 0.60, 20, TOP_L, STEP_R, True, 0),
-    (g + 23, -0.28, 0.72, 22, TOP_L, up_behind(STEP_R, STEP_R.z + 0.18, 0.12), True, 0),
-    (g + 26, -0.36, 0.78, 24, TOP_L, up_behind(TOP_R, TOP_R.z + 0.10, 0.12), True, 0),
-    (g + 29, -0.44, 0.84, 22, TOP_L, TOP_R + Vector((0, 0, 0.06)), True, 0),
-    (g + 31, -0.45, 0.88, 18, TOP_L, TOP_R, True, 0),
-    (g + 40, -0.48, 1.10, 6, TOP_L, TOP_R, False, 0.6),
-    (g + 46, -0.48, 1.10, 0, TOP_L, TOP_R, False, 1.0),
+    (g + 4,  -0.03, -0.03, 5, FLOOR_L, P_(STEP_R, RY + 0.24, STEP_R.z + 0.12), True, 0),
+    (g + 8,  -0.05, -0.04, 6, FLOOR_L, STEP_R, True, 0),
+    (g + 12, -0.10, 0.04, 8, P_(STEP_L, RY + 0.28, STEP_L.z + 0.06), STEP_R, True, 0),
+    (g + 15, -0.15, 0.30, 6, STEP_L, STEP_R, True, 0),
+    (g + 17, -0.15, 0.30, 8, P_(STEP_L, RY + 0.28, STEP_L.z + 0.05), STEP_R, True, 0),
+    (g + 20, -0.15, 0.365, 10, P_(TOP_L, RY + 0.30, TOP_L.z + 0.08), STEP_R, True, 0),
+    (g + 23, -0.16, 0.36, 12, P_(TOP_L, RY + 0.04, TOP_L.z + 0.10), STEP_R, True, 0),
+    (g + 25, -0.17, 0.36, 12, TOP_L, STEP_R, True, 0),
+    (g + 27, -0.20, 0.50, 14, TOP_L, P_(STEP_R, RY + 0.18, STEP_R.z + 0.04), True, 0),
+    (g + 30, -0.28, 0.75, 22, TOP_L, P_(TOP_R, RY + 0.22, TOP_R.z + 0.20), True, 0),
+    (g + 33, -0.40, 0.85, 26, TOP_L, TOP_R + Vector((0, 0, 0.08)), True, 0),
+    (g + 35, -0.46, 0.95, 24, TOP_L, TOP_R, True, 0),
+    (g + 38, -0.48, 1.00, 18, TOP_L, TOP_R, True, 0),
+    (g + 43, -0.48, 1.10, 6, TOP_L, TOP_R, False, 0.5),
+    (g + 48, -0.48, 1.10, 0, TOP_L, TOP_R, False, 1.0),
 ]
 # keep the rail at the right spot: when standing on it the feet are over RY (root y = Y0 + dy)
 def support(side, a):
     """Which surface a foot is standing on (for the scripted check), or None in the air."""
     if (a - (FLOOR_L if side == "Left" else FLOOR_R)).length < 0.02: return FZ
-    if (a - STEP_R).length < 0.02: return STEP_TOP
+    if (a - STEP_R).length < 0.02 or (a - STEP_L).length < 0.02: return STEP_TOP
     if (a - (TOP_L if side == "Left" else TOP_R)).length < 0.02: return RAIL
     return None
 
@@ -77,28 +84,35 @@ def arms_out(u):
         P.aim(arm, C.pb(arm, f"{side}Hand"), Vector((s * (0.25 + 0.63 * u), -0.12, -0.9 + 0.6 * u)))
     P.relax_fingers(arm)
 
+HIP0 = None
 def body_at(dy, dz, pitch):
+    global HIP0
     A.reset(arm)
-    piv = Vector((FX, Y0, FZ))
+    if HIP0 is None:
+        root.matrix_world = M0; bpy.context.view_layer.update(); HIP0 = P.wpos(arm, C.pb(arm, "Hips"))
+    piv = HIP0                                  # lean the torso about the hips (the hips stay where the table puts them)
     M = Matrix.Translation(piv) @ Matrix.Rotation(math.radians(pitch), 4, 'X') @ Matrix.Translation(-piv) @ M0
     root.matrix_world = Matrix.Translation((0, dy, dz)) @ M; bpy.context.view_layer.update()
 
 def legs(la, ra):
     for side, a in (("Left", la), ("Right", ra)):
-        P.two_bone_ik(arm, C.pb(arm, f"{side}UpLeg"), C.pb(arm, f"{side}Leg"), C.pb(arm, f"{side}Foot"), a, a + Vector((0, -0.6, 0.5)))
+        hip = P.wpos(arm, C.pb(arm, f"{side}UpLeg")); sx = 1 if side == "Left" else -1
+        high = max(0.0, min(1.0, (a.z - (hip.z - 0.45)) / 0.35))                  # foot lifted toward hip height: knee to the chest
+        pole = (hip + a) / 2 + Vector((sx * (0.12 - 0.08 * high), -0.6, 0.25 + 0.6 * high))
+        P.two_bone_ik(arm, C.pb(arm, f"{side}UpLeg"), C.pb(arm, f"{side}Leg"), C.pb(arm, f"{side}Foot"), a, pole)
         P.aim(arm, C.pb(arm, f"{side}Foot"), FOOT_DIR[side]); P.aim(arm, C.pb(arm, f"{side}ToeBase"), TOE_DIR[side])
 
 def soles_fix(la, ra):
     """If a planted foot dips into its surface, lift its ankle target and re-solve (scripted feet check)."""
-    for _ in range(2):
+    for _ in range(4):
         dg = bpy.context.evaluated_depsgraph_get(); redo = False
         for side, a in (("Left", la), ("Right", ra)):
             sup = support(side, a)
             if sup is None: continue
             low = foot_low(side, dg)
             if low < sup + 0.001:
-                if side == "Left": la = la + Vector((0, 0, sup + 0.004 - low))
-                else: ra = ra + Vector((0, 0, sup + 0.004 - low))
+                if side == "Left": la = la + Vector((0, 0, sup + 0.006 - low))
+                else: ra = ra + Vector((0, 0, sup + 0.006 - low))
                 redo = True
         if not redo: return
         legs(la, ra)
@@ -143,7 +157,7 @@ def climb_pose(f):
     return la, ra
 
 FOOT_SUP = {}
-for f in list(range(G1[0], G2[0], 4)) + list(range(G2[0], G2[1], 2)) + [G2[1] - 1]:
+for f in list(range(G1[0], G2[0], 4)) + list(range(G2[0], G2[1])):           # every frame while climbing
     la, ra = climb_pose(max(f, G2[0])); A.key_all(arm, root, f)
     FOOT_SUP[f] = (support("Left", la), support("Right", ra))
 
@@ -175,7 +189,7 @@ def jump_pose(f):
     P.aim(arm, C.pb(arm, "Head"), Vector((0, -0.3, 1)))
     legs(TOP_L, TOP_R); soles_fix(TOP_L, TOP_R)
 
-for f in list(range(H[0], TK + 1, 2)) + [TK]:
+for f in range(H[0], TK + 1):                     # every frame (no interpolation dips into the rail)
     jump_pose(f); A.key_all(arm, root, f)
     FOOT_SUP[f] = (RAIL, RAIL)
 jump_pose(TK); M_T = root.matrix_world.copy(); HIP_T = P.wpos(arm, C.pb(arm, "Hips"))
@@ -216,16 +230,18 @@ for f in list(range(G1[0], H[1] + 1, 1)):
 
 # ------------------------------------------------------------------ silk streaming during the fall
 silk = FL.make_silk_obj(coll, "SilkStream")
-A.key_hide([silk], G1[0], True); A.key_hide([silk], TK - 2, False)
+A.key_hide([silk], G1[0], True); A.key_hide([silk], TK + 1, False)
+pack = [o for o in A.objs_of("FranzS") if "_silk" in o.name and not o.hide_render]     # the folded silk leaves the pack as it streams out
+A.key_hide(pack, G1[0], False); A.key_hide(pack, TK + 1, True)
 body_meshes = A.meshes_of("FranzS", exclude=("Footwear",))
 
 def silk_update(f):
-    if f < TK - 2: return
+    if f < TK + 1: return
     sc.frame_set(f)
     shl = P.wpos(arm, C.pb(arm, "LeftArm")); shr = P.wpos(arm, C.pb(arm, "RightArm"))
     chest = P.wpos(arm, C.pb(arm, "Spine2")); ank = (P.wpos(arm, C.pb(arm, "LeftFoot")) + P.wpos(arm, C.pb(arm, "RightFoot"))) / 2
     back = (P.body_frame(arm)[1]) * -1
-    FL.update_silk(silk, f, shl + back * 0.12, shr + back * 0.12, chest, ank, FL.fall_velocity(f, Z_HIP0) if f > TK else Vector((0, -0.5, 0.5)), body_meshes)
+    FL.update_silk(silk, f, shl + back * 0.20, shr + back * 0.20, chest, ank, FL.fall_velocity(f, Z_HIP0) if f > TK else Vector((0, -0.5, 0.5)), body_meshes)
 
 # ------------------------------------------------------------------ camera
 cam = A.Cam(sc)
@@ -278,13 +294,19 @@ ck.pairs.append(("Franz-silk", A.meshes_of("FranzS", exclude=("Footwear", "_silk
 for nm in ("Friend1", "Friend2", "Police"):
     ck.pairs.append((f"{nm}-Franz", A.meshes_of(nm, exclude=("Shoesmat",)), bodyF))
 cam_parts = [o for o in bpy.data.objects if o.name.startswith(("CamBody", "CamCrank", "CamLens", "CamMag", "CamPlate", "CamView", "Tripod")) and o.type == 'MESH']
-ck.pairs.append(("Cameraman-camera", A.meshes_of("Cameraman", exclude=("Shoesmat",)), cam_parts, CM["arm"]))
+ck.pairs.append(("Cameraman-camera", A.meshes_of("Cameraman", exclude=("Shoesmat",)), cam_parts, (CM["arm"], 0.16)))   # hands rest on / grip the camera
 
 def per_frame(f):
     silk_update(f)
     if f % 2 == 0 or f in (TK,): ck.run(f)
     return dict(head=S.screen(sc, cam.cam, P.wpos(arm, C.pb(arm, "Head"), True)), film=(POV <= f < G2[0]))
 
+import os
+if os.environ.get("DEBUG_SILK"):
+    for f_ in [int(x) for x in os.environ["DEBUG_SILK"].split(",")]:
+        silk_update(f_); bpy.context.view_layer.update()
+        for r in S.overlap_detail(A.meshes_of("FranzS", exclude=("Footwear", "_silk")), [silk]): print("SILKOVL", f_, r)
+    raise SystemExit
 bpy.ops.wm.save_as_mainfile(filepath=f"{S.out_dir(QUALITY)}/shot_GH.blend")
 for shot in ("G1", "G2", "H"):
     fr = None if FRAMES is None else [f for f in FRAMES if S.SHOTS[shot][0] <= f < S.SHOTS[shot][1]]

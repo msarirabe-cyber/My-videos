@@ -63,14 +63,15 @@ for f in list(range(I1[0] - 2, I3[1] + 3, 2)):
 
 # ------------------------------------------------------------------ silk wrapping round him
 silk = FL.make_silk_obj(coll, "SilkWrap")
+for _o in [o for o in A.objs_of("FranzS") if "_silk" in o.name]: _o.hide_render = True; _o.hide_viewport = True   # the silk has left the pack
 body_meshes = A.meshes_of("FranzS", exclude=("Footwear",))
 def silk_update(f):
     sc.frame_set(f)
     shl = P.wpos(arm, C.pb(arm, "LeftArm")); shr = P.wpos(arm, C.pb(arm, "RightArm"))
     l, up, fw = local_frame()
-    chest = P.wpos(arm, C.pb(arm, "Spine2")) + up * 0.12
+    chest = P.wpos(arm, C.pb(arm, "Spine2")) + up * 0.28          # from the collar / hood down
     ank = (P.wpos(arm, C.pb(arm, "LeftLeg")) + P.wpos(arm, C.pb(arm, "RightLeg"))) / 2 * 0.25 + (P.wpos(arm, C.pb(arm, "LeftFoot")) + P.wpos(arm, C.pb(arm, "RightFoot"))) / 2 * 0.75
-    FL.update_silk(silk, f, shl - fw * 0.12, shr - fw * 0.12, chest, ank, FL.fall_velocity(f, Z_HIP0), body_meshes)
+    FL.update_silk(silk, f, shl - fw * 0.20, shr - fw * 0.20, chest, ank, FL.fall_velocity(f, Z_HIP0), body_meshes)
 
 # ------------------------------------------------------------------ the crowd below, behind a rope
 crowd = CR.build_crowd(coll, LAND, n=10, radius=6.2, arc=(200, 340), seed=5)
@@ -86,11 +87,12 @@ for i, f in enumerate(range(I1[0], I1[1] + 1, 4)):                     # fast or
 cam.cut(I1[1] - 1) if False else None
 cam.cut(I1[1] - 1)
 mid_h = (L.FLOOR_Z) / 2
-cam.key(I2[0], (118.0, LAND.y - 18, 32.0), Vector((FX, (RY + LAND.y) / 2, mid_h + 2)), 30)             # wide side view
-cam.key(I2[1] - 1, (104.0, LAND.y - 16, 30.0), Vector((FX, (RY + LAND.y) / 2, mid_h)), 32)
+cam.key(I2[0], (17.0, LAND.y - 31.0, 26.0), Vector((FX, (RY + LAND.y) / 2, mid_h + 1)), 18)           # wide, in front of the tower face
+cam.key(I2[1] - 1, (15.0, LAND.y - 28.0, 24.0), Vector((FX, (RY + LAND.y) / 2, mid_h)), 18)
 cam.cut(I2[1] - 1)
-cam.key(I3[0], (FX + 0.3, RY - 0.35, FZ + 1.55), Vector((FX, LAND.y - 1.5, 0.0)), 24)                   # straight down from the railing
-cam.key(I3[1] - 1, (FX + 0.25, RY - 0.55, FZ + 1.35), Vector((FX, LAND.y - 0.5, 0.0)), 26)
+for f in list(range(I3[0], I3[1], 3)) + [I3[1] - 1]:                                                    # out past the platform edge, looking down at him
+    k = (f - I3[0]) / max(1, I3[1] - 1 - I3[0])
+    cam.key(f, (FX + 0.6, RY - 1.7, FZ + 0.6 - 0.2 * k), hips(f), 48 - 8 * k)
 cam.finish()
 
 # ------------------------------------------------------------------ checks + render
@@ -112,6 +114,33 @@ def per_frame(f):
     return dict(head=S.screen(sc, cam.cam, P.wpos(arm, C.pb(arm, "Head"), True)), body=S.screen(sc, cam.cam, P.wpos(arm, C.pb(arm, "Hips"))),
                 line_top=S.screen(sc, cam.cam, top), line_bot=S.screen(sc, cam.cam, bot))
 
+import os
+print("LAND", tuple(round(x, 2) for x in LAND))
+if os.environ.get("DEBUG_SILK"):
+    for f_ in [int(x) for x in os.environ["DEBUG_SILK"].split(",")]:
+        silk_update(f_); bpy.context.view_layer.update()
+        for r in S.overlap_detail(A.meshes_of("FranzS", exclude=("Footwear",)), [silk]): print("SILKOVL", f_, r)
+        if os.environ.get("DEBUG_AXIS"):
+            l_, up_, fw_ = local_frame()
+            a_ = P.wpos(arm, C.pb(arm, "Spine2")) + up_ * 0.28; a_ = a_ + (a_ - ((P.wpos(arm, C.pb(arm, "LeftLeg")) + P.wpos(arm, C.pb(arm, "RightLeg"))) / 2 * 0.25 + (P.wpos(arm, C.pb(arm, "LeftFoot")) + P.wpos(arm, C.pb(arm, "RightFoot"))) / 2 * 0.75)).normalized() * 0.05
+            b_ = (P.wpos(arm, C.pb(arm, "LeftLeg")) + P.wpos(arm, C.pb(arm, "RightLeg"))) / 2 * 0.25 + (P.wpos(arm, C.pb(arm, "LeftFoot")) + P.wpos(arm, C.pb(arm, "RightFoot"))) / 2 * 0.75
+            for r_ in S.overlap_detail(A.meshes_of("FranzS", exclude=("Footwear",)), [silk]):
+                c_ = Vector(r_[3]); ax_ = b_ - a_; t_ = (c_ - a_).dot(ax_) / ax_.length_squared
+                rr_ = ((c_ - a_) - ax_ * t_).length
+                print("AXIS", f_, "t", round(t_, 3), "radial", round(rr_, 3), "axis len", round(ax_.length, 2), "head", tuple(round(x, 2) for x in P.wpos(arm, C.pb(arm, "Head"))), "a", tuple(round(x, 2) for x in a_), "b", tuple(round(x, 2) for x in b_))
+        if os.environ.get("DEBUG_DEEP"):
+            from mathutils.bvhtree import BVHTree
+            dg = bpy.context.evaluated_depsgraph_get()
+            for m in A.meshes_of("FranzS", exclude=("Footwear",)):
+                if m.hide_render: continue
+                vs, fs = S._eval_world(m, dg); bv = BVHTree.FromPolygons(vs, fs)
+                sv, sf = S._eval_world(silk, dg); n_in = 0; ex = None
+                for p_ in sv:
+                    loc, nrm, idx, dist = bv.find_nearest(p_)
+                    if loc is not None and dist < 0.05:
+                        n_in += 1; ex = (tuple(round(x, 3) for x in p_), round(dist, 3), round((p_ - loc).dot(nrm), 3))
+                print("DEEP", f_, m.name, m.material_slots[0].material.name, "silk verts within 5cm:", n_in, "example", ex)
+    raise SystemExit
 bpy.ops.wm.save_as_mainfile(filepath=f"{S.out_dir(QUALITY)}/shot_I.blend")
 for shot in ("I1", "I2", "I3"):
     fr = None if FRAMES is None else [f for f in FRAMES if S.SHOTS[shot][0] <= f < S.SHOTS[shot][1]]

@@ -155,6 +155,7 @@ A.key_hide([rul], J1[0], True); A.key_hide([rul], T_SIX - 3, False)
 
 # silk wrapped round his legs (static, from the fall's final wrap)
 silk = FL.make_silk_obj(coll, "SilkWrapped")
+for _o in [o for o in A.objs_of("FranzS") if "_silk" in o.name]: _o.hide_render = True; _o.hide_viewport = True   # the silk has left the pack
 legs_top = (P.wpos(arm, C.pb(arm, "LeftFoot")) + P.wpos(arm, C.pb(arm, "RightFoot"))) / 2
 FL.update_silk(silk, FL.S.SHOTS["I1"][1] + 5, P.wpos(arm, C.pb(arm, "LeftArm")), P.wpos(arm, C.pb(arm, "RightArm")),
                P.wpos(arm, C.pb(arm, "Spine2")), legs_top + Vector((0, 0, -0.08)), Vector((0, 0, -5)), A.meshes_of("FranzS", exclude=("Footwear",)))
@@ -223,8 +224,9 @@ cam.key(J1[0] + 10, cen + Vector((1.9, -1.8, 1.0)), legs_c, 26)
 for i, f in enumerate(range(J1[0] + 14, J1[1], 5)):                              # ...and circles the legs
     a = math.radians(-45 + 40 * (i + 1)); cam.key(f, cen + Vector((1.7 * math.cos(a), 1.7 * math.sin(a), 0.75)), legs_c, 26)
 cam.cut(J1[1] - 1)
-cam.key(J2[0], cen + Vector((0.55, -0.62, 0.12)), cen + Vector((0, 0, 1.4)), 18)  # worm's-eye: the ruler and the crowd leaning in
-cam.key(J2[1] - 1, cen + Vector((0.45, -0.52, 0.10)), cen + Vector((-0.1, 0.1, 1.5)), 18)
+_gap = Vector((math.cos(math.radians(-55)), math.sin(math.radians(-55)), 0))           # between two onlookers, the rest fanned out behind the hole
+cam.key(J2[0], cen + _gap * 2.6 + Vector((0, 0, 0.35)), cen + Vector((-0.25, 0.1, 0.8)), 16)  # low and wide: ruler, legs, the crowd leaning in
+cam.key(J2[1] - 1, cen + _gap * 2.2 + Vector((0, 0, 0.3)), cen + Vector((-0.25, 0.1, 0.85)), 16)
 cam.cut(J2[1] - 1)
 rail_mid = Vector((0.6, L.RAIL_Y + 0.5, FZ + 1.5))
 cam.key(K[0], rail_mid + Vector((1.2, -2.2, 0.3)), rail_mid, 30)                 # on the three of them, hats coming off

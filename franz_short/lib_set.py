@@ -177,7 +177,7 @@ def build_floor_and_railing(coll):
         parts.append(box(f"RailPost{i}", (x, RAIL_Y, FLOOR_Z + 0.525), (w, w, 1.05), rail_m, coll))
     L = 2 * CUT_X
     parts.append(box("RailTop", (0, RAIL_Y, RAIL_TOP - 0.025), (L, 0.12, 0.05), rail_m, coll))   # flat, 12 cm wide
-    parts.append(cyl_x("RailStep", (0, RAIL_Y, FLOOR_Z + 0.45), L, 0.022, rail_m, coll))        # foothold at 0.45 m
+    parts.append(cyl_x("RailStep", (0, RAIL_Y, FLOOR_Z + 0.35), L, 0.022, rail_m, coll))        # foothold at 0.35 m
     parts.append(box("RailBottom", (0, RAIL_Y, FLOOR_Z + 0.06), (L, 0.05, 0.03), rail_m, coll))
     # 1912-style open railing: posts, a foot rail at 0.45 m and a flat top rail (no vertical balusters, so a climber's knees can pass)
     return floor, parts
