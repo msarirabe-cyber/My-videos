@@ -319,7 +319,7 @@ def minnesotan_outfit(c):
     dm = coat.modifiers.new('inflate', 'DISPLACE'); dm.strength = 0.03 * k; dm.mid_level = 0.0
     dm.direction = 'NORMAL'
     sm = coat.modifiers.new('thick', 'SOLIDIFY'); sm.thickness = 0.012 * k; sm.offset = 1
-    sub = coat.modifiers.new('smooth', 'SUBSURF'); sub.levels = 1; sub.render_levels = 1
+    pass  # no subdivision: 16 s/frame for no visible gain
     coat.data.polygons.foreach_set('use_smooth', [True] * len(coat.data.polygons))
     # mittens from the hand region of the body mesh
     body = max([o for o in c.meshes if 'Bodymat' in o.data.materials[0].name], key=lambda o: len(o.data.vertices))
@@ -330,7 +330,7 @@ def minnesotan_outfit(c):
     assign(mit, knit_mat('MN_mitten', (0.25, 0.02, 0.035), 260))
     dm = mit.modifiers.new('inflate', 'DISPLACE'); dm.strength = 0.006 * k; dm.mid_level = 0.0
     sm = mit.modifiers.new('thick', 'SOLIDIFY'); sm.thickness = 0.004 * k; sm.offset = 1
-    sub = mit.modifiers.new('smooth', 'SUBSURF'); sub.levels = 1; sub.render_levels = 1
+    pass
     mit.data.polygons.foreach_set('use_smooth', [True] * len(mit.data.polygons))
     # cuff of the mitten: knit band at the wrist
     # knit hat with pom-pom, fitted to the hair

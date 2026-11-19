@@ -503,7 +503,7 @@ def build_MN(shot):
     sp = sidewalk_spot(S['dt'], spot + MN_PERP * 9 + MN_AX * 4, 1.5, 2.2)
     sign.location = (sp.x, sp.y, 0.15)
     sign.rotation_euler.z = math.atan2(MN_AX.y, MN_AX.x) - math.pi / 2 + math.radians(-20)
-    falling_snow(spot + Vector((0, 0, -1)), (50, 50, 16), 9000)
+    falling_snow(spot + Vector((0, 0, -1)), (40, 40, 14), 5000)
     tiny = None
     if shot in ('C1', 'C2', 'D2'):
         pinch_pose(c, f0 - 6); pinch_pose(c, f1 + 6)
@@ -622,3 +622,103 @@ def build(shot):
     if shot == 'D1': return build_D1_noppl()
     if shot == 'D2': return build_D2_noppl()
     return _build_orig(shot)
+
+
+# ================================================================== NO-PEOPLE VERSION (skylines + apples only)
+def mn_sign_near(S, spot, along, perp, rot_deg):
+    sign = welcome_sign()
+    sp = sidewalk_spot(S['dt'], spot + MN_AX * along + MN_PERP * perp, 1.5, 2.2)
+    sign.location = (sp.x, sp.y, 0.15)
+    sign.rotation_euler.z = math.atan2(MN_AX.y, MN_AX.x) - math.pi / 2 + math.radians(rot_deg)
+    for o in [o for o in bpy.data.objects if o.name.startswith('tree')]:
+        if (o.location.xy - sp.xy).length < 7: bpy.data.objects.remove(o)
+    return sign, Vector((sp.x, sp.y, 0.15))
+
+
+def build_N(shot):
+    f0, f1 = SHOTS[shot]
+    up = Vector((0, 0, 1))
+    if shot == 'A1':
+        S = ny_set(apple_on=False); s = S['scene']
+        spot, face0 = ny_stand_spot(S)
+        static_taxis([(spot + face0 * 7.5 + NY_STREET * 9, math.atan2(NY_STREET.y, NY_STREET.x) - math.pi / 2),
+                      (spot + face0 * 12 - NY_STREET * 14, math.atan2(-NY_STREET.y, -NY_STREET.x) - math.pi / 2)])
+        cam, tgt = make_cam(20)
+        start = spot + face0 * 10.5 + NY_STREET * 110 + up * 140
+        end = spot + face0 * 8.0 + NY_STREET * 6 + up * 1.4
+        far = spot + face0 * 9 - NY_STREET * 120 + up * 60          # ends looking up the canyon at the skyline
+        def P(u):
+            k = ease_out(min(1, u / 0.86), 2.8); p = start.lerp(end, k)
+            p.z = start.z + (end.z - start.z) * ease_out(min(1, u / 0.86), 2.2); return p
+        path_keys(cam, tgt, f0, 40, P, lambda u: (spot + face0 * 9).lerp(far, smooth(min(1, u / 0.86))), lambda u: 20 - 4 * smooth(u))
+        whip_out(cam, tgt, 41, 44, -face0 + NY_STREET * 0.3, 45); linear([cam, tgt])
+        return S
+    if shot in ('A2', 'A3', 'C1', 'C2'):
+        S = mn_set(); s = S['scene']
+        spot = mn_spot()
+        sign, sp = mn_sign_near(S, spot, 4, 9, -20)
+        falling_snow(spot - MN_AX * (14 if shot == 'C2' else 0) + Vector((0, 0, -1)), (40, 40, 14), 5000)
+        cam, tgt = make_cam(22)
+        sc = sp + up * 3.0                                            # sign centre
+        if shot == 'A2':
+            start = spot + MN_AX * 55 + MN_PERP * 3 + up * 17
+            end = sc + MN_AX * 9 - MN_PERP * 4 + up * -2.0
+            def P(u):
+                k = ease_out(u, 2.2); p = start.lerp(end, k); p.z = start.z + (end.z - start.z) * ease_out(u, 1.6); return p
+            path_keys(cam, tgt, f0, f1, P, lambda u: (spot + up * 1.0).lerp(sc, smooth(u)), lambda u: 22)
+        elif shot == 'A3':
+            n = Vector((math.sin(-sign.rotation_euler.z), -math.cos(-sign.rotation_euler.z), 0))
+            n = (Matrix.Rotation(sign.rotation_euler.z, 3, 'Z') @ Vector((0, -1, 0)))
+            def P(u):
+                a = math.radians(-25 + 35 * smooth(u))
+                return sc + (Matrix.Rotation(a, 3, 'Z') @ n) * (8.0 - 2.5 * ease_out(u)) + up * (-1.2 + 0.5 * u)
+            path_keys(cam, tgt, f0, f1, P, lambda u: sc + up * 0.1, lambda u: 26 + 4 * u)
+        else:
+            tiny = apple(TINY_H, 'tiny_apple'); apple_material_punch(tiny, 1.5, 1.0)
+            tiny.location = spot + Vector((0, 0, -0.08 * TINY_H)); tiny.rotation_euler.z = math.radians(30)
+            S['tiny'] = tiny
+            tp = spot + up * TINY_H * 0.5
+            if shot == 'C1':
+                start = spot + MN_AX * 8 + MN_PERP * 2.5 + up * 1.6
+                end = spot + MN_AX * 0.22 + MN_PERP * 0.03 + up * 0.04
+                def P(u):
+                    return start.lerp(end, ease_in(min(1, u / 0.92), 1.7) * 0.7 + ease_out(min(1, u / 0.92), 3) * 0.3)
+                path_keys(cam, tgt, f0, f1, P, lambda u: tp, lambda u: 24 + 16 * u)
+            else:
+                look_far = spot - MN_AX * 40 + up * 9
+                def P(u):
+                    a = math.radians(-25 + 40 * u)
+                    return tp + (Matrix.Rotation(a, 3, 'Z') @ MN_AX) * (0.12 - 0.02 * u) + up * 0.006
+                path_keys(cam, tgt, f0, f1, P, lambda u: tp.lerp(look_far, 0.002), lambda u: 30)
+                cam.data.dof.use_dof = True; cam.data.dof.focus_object = tiny; cam.data.dof.aperture_fstop = 5.6
+        return S
+    if shot in ('B1', 'B2', 'B3'):
+        S = ny_set(); s = S['scene']; ap = S['apple']
+        side = LEAN_SIDE; face = Vector((0, 0, 1)).cross(side).normalized()
+        static_taxis([(side * 10 + face * 14, math.atan2(face.y, face.x) - math.pi / 2), (-side * 11 - face * 8, math.atan2(-face.y, -face.x) - math.pi / 2)])
+        cam, tgt = make_cam(18)
+        if shot == 'B1':
+            # low, fast push across the junction toward the apple, taxi crossing
+            def P(u): return side * (26 - 13 * ease_out(u, 1.8)) + face * (-6 + 3 * u) + up * (0.6 + 0.9 * u)
+            path_keys(cam, tgt, f0, f1, P, lambda u: up * (2.5 + 1.0 * u), lambda u: 18 + 4 * u)
+            moving_taxi('taxi_m1', None, NY_AVE, 12.0, 140, f0, f1, side * 6.5)
+        elif shot == 'B2':
+            loc, nrm = ray_obj(ap, side * 20 + up * 0.4, -side, 40)
+            out = (side + face * 0.6).normalized()
+            def P(u):
+                k = ease_out(u, 2.2); return loc + out * (2.2 + 3.6 * k) + up * (0.1 + 9.8 * k)
+            path_keys(cam, tgt, f0, f1, P, lambda u: loc.lerp(up * APPLE_H * 0.62, smooth(u)), lambda u: 20 - 3 * u)
+        else:
+            a0 = math.atan2(side.y, side.x) - math.radians(40)
+            def P(u):
+                a = a0 + math.radians(80) * smooth(u); return Vector((math.cos(a) * 9.0, math.sin(a) * 9.0, 2.2))
+            path_keys(cam, tgt, f0, f1, P, lambda u: up * 3.0, lambda u: 18)
+            moving_taxi('taxi_m1', None, -NY_AVE, 13.0, 186, f0 - 2, f1 + 2, -side * 6.0)
+        return S
+    if shot == 'D1': return build_D1_noppl()
+    if shot == 'D2': return build_D2_noppl()
+
+
+def build_version(shot):
+    if os.environ.get('VERSION', 'people') == 'noppl': return build_N(shot)
+    return build(shot)

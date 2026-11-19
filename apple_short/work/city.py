@@ -121,7 +121,7 @@ def facade_material(snow=False):
     rf = _v(nt, 'ShaderNodeBsdfPrincipled')
     if snow:
         rf.inputs['Base Color'].default_value = (0.86, 0.88, 0.92, 1); rf.inputs['Roughness'].default_value = 0.6
-        rf.inputs['Subsurface Weight'].default_value = 0.2
+        rf.inputs['Subsurface Weight'].default_value = 0.0
     else:
         rf.inputs['Base Color'].default_value = (0.22, 0.22, 0.22, 1); rf.inputs['Roughness'].default_value = 0.9
     mixr = _v(nt, 'ShaderNodeMixShader'); nt.links.new(roof, mixr.inputs[0])
@@ -165,7 +165,7 @@ def ground_material(c, snow=False):
     rc = _v(nt, 'ShaderNodeMapRange'); nt.links.new(noise.outputs['Fac'], rc.inputs[0])
     if snow:
         rc.inputs[3].default_value = 0.78; rc.inputs[4].default_value = 0.92
-        road.inputs['Roughness'].default_value = 0.55; road.inputs['Subsurface Weight'].default_value = 0.15
+        road.inputs['Roughness'].default_value = 0.55; road.inputs['Subsurface Weight'].default_value = 0.0
         road.inputs['Subsurface Radius'].default_value = (0.4, 0.5, 0.7)
     else:
         rc.inputs[3].default_value = 0.035; rc.inputs[4].default_value = 0.075

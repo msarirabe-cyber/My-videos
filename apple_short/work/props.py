@@ -200,7 +200,7 @@ def dress_billboards(city, center=(0, 0), n_dirs=24, heights=(9, 17, 26), maxdis
 def snow_mat():
     m, nt, out = node_mat('snow')
     b = nt.nodes.new('ShaderNodeBsdfPrincipled'); b.inputs['Base Color'].default_value = (0.88, 0.9, 0.95, 1)
-    b.inputs['Roughness'].default_value = 0.55; b.inputs['Subsurface Weight'].default_value = 0.25
+    b.inputs['Roughness'].default_value = 0.55; b.inputs['Subsurface Weight'].default_value = 0.0
     b.inputs['Subsurface Radius'].default_value = (0.3, 0.4, 0.6)
     tc = nt.nodes.new('ShaderNodeTexCoord'); n = nt.nodes.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = 12
     bump = nt.nodes.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 0.35
