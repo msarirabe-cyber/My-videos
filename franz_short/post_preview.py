@@ -8,6 +8,14 @@ RD, OUTMP4 = sys.argv[1], sys.argv[2]
 NF = int(sys.argv[3]) if len(sys.argv) > 3 else 180
 FPS = 30; SR = 44100
 W = json.load(open("/home/user/franz_work/words.json"))["words"]
+# the voice file has ~50 ms of silence before "This": trim it so speech starts at 0 ms, and shift the word times to match
+_raw0 = subprocess.run(["ffmpeg", "-v", "error", "-i", "/home/user/franz_work/assets/franz_voice.mp3", "-t", "1", "-ac", "1", "-ar", "44100",
+                        "-f", "f32le", "-"], capture_output=True).stdout
+_x0 = np.frombuffer(_raw0, np.float32)
+_lvl = np.array([np.sqrt(np.mean(_x0[i:i + 220] ** 2)) for i in range(0, len(_x0) - 220, 220)])
+LEAD = max(0, int(np.argmax(20 * np.log10(_lvl + 1e-9) > -50)) * 220 - 110) / 44100.0
+for w in W:
+    w["s"] = max(0.0, w["s"] - LEAD); w["e"] = max(0.0, w["e"] - LEAD)
 FIX = {"Reichel": "Reichelt"}            # Whisper spelling fixes for the captions
 for w in W:
     core = w["w"].strip(".,!?")
@@ -103,9 +111,12 @@ for f in range(NF):
 
 # ------------------------------------------------------------ sound (synthesized; voice loudest)
 dur = NF / FPS; n = int(dur * SR); rng = np.random.default_rng(3)
-raw = subprocess.run(["ffmpeg", "-v", "error", "-i", "/home/user/franz_work/assets/franz_voice.mp3", "-t", str(dur), "-ac", "1", "-ar", str(SR),
+raw = subprocess.run(["ffmpeg", "-v", "error", "-i", "/home/user/franz_work/assets/franz_voice.mp3", "-t", str(dur + 0.2), "-ac", "1", "-ar", str(SR),
                       "-f", "f32le", "-"], capture_output=True).stdout
-voice = np.frombuffer(raw, np.float32).copy(); voice = np.pad(voice, (0, max(0, n - len(voice))))[:n]
+voice = np.frombuffer(raw, np.float32).copy()[int(LEAD * SR):]
+voice = np.pad(voice, (0, max(0, n - len(voice))))[:n]
+voice[:int(0.003 * SR)] *= np.linspace(0, 1, int(0.003 * SR))      # 3 ms fade-in, no click
+print("trimmed voice lead-in:", round(LEAD * 1000), "ms")
 
 def lp(x, a):   # one-pole low-pass
     y = np.empty_like(x); acc = 0.0
