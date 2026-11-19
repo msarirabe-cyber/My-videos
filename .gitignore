@@ -8,3 +8,4 @@ gas_short/work/*.blend1
 gas_short/work/*.log
 gas_short/work/soundtrack.wav
 gas_short/outputs/*_frames/
+*.mp4_frames/

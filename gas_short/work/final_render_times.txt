@@ -1,0 +1,1 @@
+MAIN_SECONDS=18157 J2_SECONDS=593 (main split over two runs: 14760 s for 1-673, 3397 s for 674-816)
