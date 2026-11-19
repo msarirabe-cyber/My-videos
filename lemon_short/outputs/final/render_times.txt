@@ -1,0 +1,5 @@
+Final render: 1071 frames at 720x1280, Cycles CPU, selective motion blur
+RENDER_S=21201  (330 + 300 estimated for two runs cut short by container restarts, + 20571 for the completed run; ~5 h 53 min)
+POST_S=660      (captions/pop-ups/overlays, upscale to 1080x1920, encode)
+TOTAL_S=21861   (~6 h 4 min)
+Soundtrack: voice only, "idiot" boosted ~+4 dB relative to neighbouring words
