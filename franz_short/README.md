@@ -8,3 +8,9 @@ Step 2 (stills) of `franz_bundle.zip` / PROMPT.md. Blender 5.2.4 (`pip install b
 - `build_stills.py` - builds the platform scene and renders `outputs/stills/`. Expects the bundle assets unzipped under `/home/user/franz_work/assets/`.
 
 Run: `python build_stills.py -- <out_dir> [comma-separated still names]`
+
+## Step 3 - opening preview
+- `whisper_words.py` -> `words.json`: word timestamps of franz_voice.mp3 (Whisper small.en).
+- `build_preview.py` - animates scene A + start of B (Franz balancing on the top rail, crouch, ballistic leap; camera dive / orbit / pull-back / whip / Paris swoop) and renders 540x960 frames (resumable).
+- `post_preview.py` - word-timed captions, pop-ups (IDIOT + arrow tracking Franz, DIED, 1912), synthesized whooshes / wind / air rush / musette waltz under the voice, H.264 encode.
+- Output: `outputs/preview/opening_preview_6s.mp4` (1080x1920 container, rendered at 540x960).
