@@ -94,14 +94,7 @@ def draw_text(im, text, cx, cy, size, fill, stroke=None, scale=1.0, angle=0):
     im.paste(shadow, (int(fs * 0.05), int(fs * 0.07)), shadow); im.paste(tmp, (0, 0), tmp)
 
 
-POPS = [  # text, frame on, frame off, (x, y) relative, size rel. width, colour, angle
-    ('NEW YORK', 2, 44, (0.5, 0.2), 0.16, (255, 214, 0), -4),
-    ('VS', 60, 110, (0.5, 0.36), 0.24, (255, 40, 40), 0),
-    ('MINNESOTA', 85, 110, (0.5, 0.2), 0.14, (120, 210, 255), 4),
-    ('BIG APPLE', 155, 197, (0.5, 0.17), 0.17, (255, 50, 40), -3),
-    ('MINI APPLE', 244, 281, (0.5, 0.17), 0.15, (130, 255, 120), 3),
-    ('EXACT OPPOSITES ✓', 286, 326, (0.5, 0.5), 0.105, (255, 255, 255), 0),
-]
+POPS = []  # no pop-up text: subtitles + MINNEAPOLIS label only
 
 
 def overlays(im, f):
@@ -110,17 +103,21 @@ def overlays(im, f):
         if on <= f <= off:
             sc = pop_scale(f, on)
             draw_text(im, text, x * W, y * H, sz * W, col, scale=sc, angle=ang)
-    # tiny arrow pointing at the tiny apple while MINI APPLE is up
-    if 244 <= f <= 281:
-        sh = shot_of(f); t = TR.get(sh, {}).get('tiny', {}).get(str(f))
-        if t and 0 < t[0] < 1 and 0 < t[1] < 1 and t[2] > 0:
-            tx, ty = t[0] * W, t[1] * H
-            k = pop_scale(f, 244)
-            L = 0.07 * W * k; d = ImageDraw.Draw(im)
-            sx, sy = tx + L * 0.9, ty - L * 1.1
-            d.line([(sx, sy), (tx + 0.012 * W, ty - 0.016 * W)], fill=(130, 255, 120), width=max(3, W // 140))
-            hx, hy = tx + 0.01 * W, ty - 0.012 * W
-            d.polygon([(hx, hy), (hx + 0.028 * W, hy - 0.006 * W), (hx + 0.008 * W, hy - 0.027 * W)], fill=(130, 255, 120))
+    # MINNEAPOLIS label just above the tiny apple, wherever it is on screen
+    sh = shot_of(f); key = 'D2' if sh == 'D' else sh
+    t = TR.get(key, {}).get('tiny', {}).get(str(f)) if key in ('C1', 'C2', 'D2') else None
+    if t and 0 < t[0] < 1 and 0 < t[1] < 1 and t[2] > 0:
+        cx = t[0] * W
+        if key == 'D2':
+            cy = (0.5 + 0.5 * t[1]) * H; h = 0.0095 / t[2] * H
+        else:
+            cy = t[1] * H; h = 0.0144 / t[2] * H
+        ly = max(0.08 * H, cy - h * 0.55 - 0.045 * H)
+        sc = pop_scale(f, {'C1': 198, 'C2': 251, 'D2': 282}[key])
+        draw_text(im, 'MINNEAPOLIS', cx, ly, 0.085 * W, (120, 210, 255), scale=sc)
+        if sc >= 1:  # small pointer down to the apple
+            d = ImageDraw.Draw(im); py = ly + 0.035 * H; s_ = 0.018 * W
+            d.polygon([(cx - s_, py), (cx + s_, py), (cx, py + s_ * 1.2)], fill=(120, 210, 255), outline=(0, 0, 0), width=max(2, W // 300))
     # captions: 2-3 words, word by word
     t = f / FPS
     for g0, g1 in GROUPS:
@@ -132,7 +129,7 @@ def overlays(im, f):
             fsz = int(0.10 * W) if len(full) < 13 else int(0.082 * W)
             fnt = ImageFont.truetype(FB, fsz)
             d = ImageDraw.Draw(im)
-            total = d.textlength(full, font=fnt); x = (W - total) / 2; y = H * (0.69 if f < 282 else 0.86)
+            total = d.textlength(full, font=fnt); x = (W - total) / 2; y = H * (0.69 if f < 282 else 0.5)
             for w in ws:
                 txt = w['w'].upper().strip(',.')
                 if w in shown:
