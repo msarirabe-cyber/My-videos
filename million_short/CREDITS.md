@@ -1,3 +1,5 @@
 This work is based on "Cool Man" (https://sketchfab.com/3d-models/cool-man-ad14b71697dd4ea7836c1f06c75e5f72) by ardhanaputra (https://sketchfab.com/ardhanaputra) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Modified: recolored, re-clothed.
 This work is based on "Mr Man Walking" (https://sketchfab.com/3d-models/mr-man-walking-98ccac2b0e2845789b6f789978ca06ed) by Instinto Ideal Studio (https://sketchfab.com/instideal2019) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Modified: recolored, re-clothed.
-"Dancer girl" - [license to be confirmed by Claude Code from the model files]. Modified: re-clothed, re-animated.
+This work is based on "Gm_Walmart" (https://skfb.ly/p9oIv) by Leafia dev, licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: rescaled, logo replaced with a generic "MEGAMART" sign, entrance opened, combined with other scenery.
+"Dancer girl" - no license information found in the model files (source/Wave Hip Hop Dance (1).fbx); used with the channel owner's approval. Modified: re-clothed, re-animated.
+"Lowpoly convenience store interior" - provided by the channel owner (no license required per owner). Modified: combined with added checkout lane and product displays.

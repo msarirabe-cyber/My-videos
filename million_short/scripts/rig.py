@@ -1,0 +1,186 @@
+"""IK posing, hand framing, finger curls and mocap retargeting for the three mixamo rigs."""
+import bpy, math
+from mathutils import Vector, Matrix, Quaternion
+from common import *
+
+def upd(): bpy.context.view_layer.update()
+
+def empty(name, loc=(0, 0, 0), size=0.05):
+    e = bpy.data.objects.new(name, None); e.empty_display_size = size
+    bpy.context.scene.collection.objects.link(e); e.location = loc
+    e.rotation_mode = 'QUATERNION'
+    return e
+
+class Rig:
+    def __init__(self, c):
+        self.c = c; self.arm = c.arm; self.b = c.bones
+        self.mw = c.arm.matrix_world
+        upd()
+        self.rest_world = {n: (self.arm.matrix_world @ pb.matrix).copy() for n, pb in self.b.items()}
+        self.side = {}
+        self._calib_hands()
+        self._calib_fingers()
+
+    def wpos(self, n, tail=False):
+        pb = self.b[n]
+        return self.arm.matrix_world @ (pb.tail if tail else pb.head)
+
+    def wrot(self, n):
+        return (self.arm.matrix_world @ self.b[n].matrix).to_quaternion().normalized()
+
+    # ---------- hand frame ----------
+    def _calib_hands(self):
+        self.palm_local = {}
+        for s in ("Left", "Right"):
+            h = self.wpos(s + "Hand"); fwd = (self.wpos(s + "HandMiddle1") - h).normalized()
+            across = (self.wpos(s + "HandIndex1") - self.wpos(s + "HandPinky1")).normalized()
+            n = fwd.cross(across).normalized()
+            if s == "Right": n = -n
+            # palm should point roughly toward the thumb side down; check vs thumb
+            th = (self.wpos(s + "HandThumb2") - h)
+            # palm normal: the side the fingers curl toward. thumb sits slightly palm-side
+            if n.dot(th) < 0: n = -n
+            R = self.wrot(s + "Hand").to_matrix().inverted()
+            self.palm_local[s] = (R @ n).normalized()
+            self.fwd_local = Vector((0, 1, 0))
+            self.side[s] = R @ across   # index side, local
+
+    def hand_quat(self, s, fwd, palm):
+        """World rotation for hand bone so fingers point along fwd and palm faces 'palm'."""
+        fwd = Vector(fwd).normalized(); palm = Vector(palm)
+        palm = (palm - fwd * palm.dot(fwd)).normalized()
+        y = Vector((0, 1, 0)); pl = self.palm_local[s]
+        pl = (pl - y * pl.dot(y)).normalized()
+        L = Matrix((y, pl, y.cross(pl))).transposed()
+        W = Matrix((fwd, palm, fwd.cross(palm))).transposed()
+        return (W @ L.inverted()).to_quaternion()
+
+    # ---------- fingers ----------
+    def _calib_fingers(self):
+        """Find, for each finger bone, the local axis+sign that curls it toward the palm."""
+        self.curl = {}
+        for s in ("Left", "Right"):
+            pn_world = self.wrot(s + "Hand") @ self.palm_local[s]
+            for f in ("Index", "Middle", "Ring", "Pinky", "Thumb"):
+                for i in (1, 2, 3):
+                    n = s + "Hand" + f + str(i)
+                    if n not in self.b: continue
+                    pb = self.b[n]
+                    best = None
+                    tgt = pn_world if f != "Thumb" else (pn_world + (self.wpos(s + "HandMiddle1") - self.wpos(s + "HandThumb1")).normalized()).normalized()
+                    for ax in ((1, 0, 0), (0, 0, 1)):
+                        for sg in (1, -1):
+                            q0 = pb.rotation_quaternion.copy()
+                            t0 = self.wpos(n, True)
+                            pb.rotation_quaternion = Quaternion(ax, sg * 0.5); upd()
+                            d = (self.wpos(n, True) - t0).dot(tgt)
+                            pb.rotation_quaternion = q0; upd()
+                            if best is None or d > best[0]: best = (d, ax, sg)
+                    self.curl[n] = (best[1], best[2])
+
+    def key_fingers(self, s, frame, curl=0.0, thumb=None, spread=0.0, per=None):
+        """curl in 0..1 (1 = fist). per: dict finger->curl override."""
+        per = per or {}
+        for f in ("Index", "Middle", "Ring", "Pinky", "Thumb"):
+            cv = per.get(f, curl if f != "Thumb" else (thumb if thumb is not None else curl * 0.6))
+            for i in (1, 2, 3):
+                n = s + "Hand" + f + str(i)
+                if n not in self.b: continue
+                ax, sg = self.curl[n]
+                ang = cv * (math.radians(75) if i == 1 else math.radians(85) if i == 2 else math.radians(60))
+                if f == "Thumb": ang = cv * math.radians(35)
+                pb = self.b[n]
+                pb.rotation_quaternion = Quaternion(ax, sg * ang)
+                pb.keyframe_insert("rotation_quaternion", frame=frame)
+
+    # ---------- IK ----------
+    def setup_ik(self):
+        c = self.c
+        self.tg = {}
+        for s in ("Left", "Right"):
+            # arm
+            ht = empty(c.name + "_hand" + s, self.wpos(s + "Hand"))
+            ht.rotation_quaternion = self.wrot(s + "Hand")
+            ep = empty(c.name + "_elbow" + s, self.wpos(s + "ForeArm") + Vector((0, 0.5, -0.2)))
+            fa = self.b[s + "ForeArm"]
+            ik = fa.constraints.new('IK'); ik.target = ht; ik.pole_target = ep; ik.chain_count = 2
+            ik.use_rotation = False; ik.name = "IK"
+            cr = self.b[s + "Hand"].constraints.new('COPY_ROTATION'); cr.target = ht; cr.name = "HandRot"
+            # leg
+            ft = empty(c.name + "_foot" + s, self.wpos(s + "Foot"))
+            ft.rotation_quaternion = self.wrot(s + "Foot")
+            kp = empty(c.name + "_knee" + s, self.wpos(s + "Leg") + Vector((0, -0.6, 0)))
+            lg = self.b[s + "Leg"]
+            ik2 = lg.constraints.new('IK'); ik2.target = ft; ik2.pole_target = kp; ik2.chain_count = 2; ik2.name = "IK"
+            cr2 = self.b[s + "Foot"].constraints.new('COPY_ROTATION'); cr2.target = ft; cr2.name = "FootRot"
+            for e in (ht, ep, ft, kp):
+                e.parent = c.root
+                e.location = c.root.matrix_world.inverted() @ e.location
+            self.tg[s] = dict(hand=ht, elbow=ep, foot=ft, knee=kp)
+        upd()
+        self._calib_poles()
+
+    def _calib_poles(self):
+        for s in ("Left", "Right"):
+            for limb, bone, upper in (("elbow", "ForeArm", "Arm"), ("knee", "Leg", "UpLeg")):
+                con = self.b[s + bone].constraints["IK"]
+                rest_up = self.rest_world[s + upper].to_quaternion()
+                # bend target slightly so solver has a plane
+                tgt_e = self.tg[s]["hand" if limb == "elbow" else "foot"]
+                mid = self.wpos(s + bone)
+                pole = con.pole_target
+                # place pole along the natural bend direction
+                if limb == "elbow":
+                    bend = Vector((0, 1, 0))   # elbows point backward
+                else:
+                    bend = Vector((0, -1, 0))  # knees forward (character faces -Y)
+                pole.location = pole.parent.matrix_world.inverted() @ (mid + bend * 0.5)
+                best = None
+                for a in range(-180, 181, 3):
+                    con.pole_angle = math.radians(a); upd()
+                    d = self.wrot(s + upper).rotation_difference(rest_up).angle
+                    if best is None or d < best[0]: best = (d, a)
+                con.pole_angle = math.radians(best[1]); upd()
+
+    def set_influence(self, part, val, frame):
+        """part: 'arms','legs','LeftArm' etc"""
+        for s in ("Left", "Right"):
+            if part in ("arms", s + "Arm"):
+                for con in (self.b[s + "ForeArm"].constraints["IK"], self.b[s + "Hand"].constraints["HandRot"]):
+                    con.influence = val; con.keyframe_insert("influence", frame=frame)
+            if part in ("legs", s + "Leg"):
+                for con in (self.b[s + "Leg"].constraints["IK"], self.b[s + "Foot"].constraints["FootRot"]):
+                    con.influence = val; con.keyframe_insert("influence", frame=frame)
+
+    # ---------- keying helpers (world space) ----------
+    def key_hand(self, s, frame, pos, fwd=None, palm=None, quat=None, elbow=None):
+        t = self.tg[s]["hand"]; P = t.parent.matrix_world
+        t.location = P.inverted() @ Vector(pos)
+        q = quat or self.hand_quat(s, fwd, palm)
+        t.rotation_quaternion = P.to_quaternion().inverted() @ q
+        t.keyframe_insert("location", frame=frame); t.keyframe_insert("rotation_quaternion", frame=frame)
+        if elbow is not None:
+            e = self.tg[s]["elbow"]; e.location = P.inverted() @ Vector(elbow); e.keyframe_insert("location", frame=frame)
+
+    def key_foot(self, s, frame, pos, yaw=0.0, pitch=0.0, knee=None):
+        t = self.tg[s]["foot"]; P = t.parent.matrix_world
+        t.location = P.inverted() @ Vector(pos)
+        q = Quaternion((0, 0, 1), yaw) @ Quaternion((1, 0, 0), pitch) @ self.rest_world[s + "Foot"].to_quaternion()
+        t.rotation_quaternion = P.to_quaternion().inverted() @ q
+        t.keyframe_insert("location", frame=frame); t.keyframe_insert("rotation_quaternion", frame=frame)
+        if knee is not None:
+            k = self.tg[s]["knee"]; k.location = P.inverted() @ Vector(knee); k.keyframe_insert("location", frame=frame)
+
+    def key_bone_world_rot(self, n, frame, axis_angles):
+        """Set bone local rotation from a list of (world_axis, angle) applied relative to rest orientation."""
+        pb = self.b[n]
+        q = Quaternion()
+        for ax, ang in axis_angles:
+            q = Quaternion(ax, ang) @ q
+        # convert world delta to local: local = R_rest^-1 * q * R_rest  (parents assumed in rest-ish orientation)
+        R = self.rest_world[n].to_quaternion()
+        pb.rotation_quaternion = R.inverted() @ q @ R
+        pb.keyframe_insert("rotation_quaternion", frame=frame)
+
+    def key_rest(self, n, frame):
+        pb = self.b[n]; pb.rotation_quaternion = (1, 0, 0, 0); pb.keyframe_insert("rotation_quaternion", frame=frame)
