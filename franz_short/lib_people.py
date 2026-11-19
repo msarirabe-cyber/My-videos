@@ -152,13 +152,21 @@ def palm_center(arm, side):
     return (c + w) / 2, (k[0] - k[3]).normalized(), (c - w).normalized()
 
 
+def body_frame(arm):
+    """(left, forward) unit vectors of the character, from its hips (works for any facing)."""
+    l = (wpos(arm, C.pb(arm, "LeftUpLeg")) - wpos(arm, C.pb(arm, "RightUpLeg"))); l.z = 0; l.normalize()
+    f = l.cross(Vector((0, 0, 1))).normalized()
+    return l, f
+
+
 def arms_down(arm, out=0.12, fwd=0.04, bend=0.18):
-    """Natural relaxed arms for a T-posed Mixamo rig (character facing -Y)."""
+    """Natural relaxed arms (any facing)."""
+    L, Fw = body_frame(arm); Z = Vector((0, 0, 1))
     for side, s in (("Left", 1), ("Right", -1)):
         up = C.pb(arm, f"{side}Arm"); lo = C.pb(arm, f"{side}ForeArm"); hd = C.pb(arm, f"{side}Hand")
-        aim(arm, up, Vector((s * out, -fwd, -1)))
-        aim(arm, lo, Vector((s * out * 0.4, -fwd - bend, -1)))
-        aim(arm, hd, Vector((s * out * 0.2, -fwd - bend * 0.8, -1)))
+        aim(arm, up, L * (s * out) + Fw * fwd - Z)
+        aim(arm, lo, L * (s * out * 0.4) + Fw * (fwd + bend) - Z)
+        aim(arm, hd, L * (s * out * 0.2) + Fw * (fwd + bend * 0.8) - Z)
 
 
 def relax_fingers(arm, sign=1):
@@ -656,9 +664,9 @@ def make_film_camera(coll):
     return root, crank, ch
 
 
-def make_dummy(coll, name="Dummy"):
+def make_dummy(coll, name="Dummy", pose="sit"):
     """Tailor's mannequin (wooden head, padded linen body) wearing a mini parachute suit.
-    Built seated: hips at origin height 0 offsets; returns root. Seated on the floor at z=0 (local)."""
+    pose='sit': seated on the floor at z=0 (local), legs forward. pose='stand': standing, feet at z=0. Faces -Y."""
     linen = mat("Linen", (0.45, 0.38, 0.28), 0.8)
     woodh = mat("DummyWood", (0.25, 0.14, 0.06), 0.5)
     suit = mat("DummySuit", (0.055, 0.03, 0.015), 0.85)
@@ -666,31 +674,40 @@ def make_dummy(coll, name="Dummy"):
     root = bpy.data.objects.new(name, None); coll.objects.link(root)
     parts = []
     def ell(nm, c, r, m, rot=(0, 0, 0)):
+        nm = f"{name}_{nm}"
         bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=24, v_segments=16, radius=1)
         for v in bm.verts: v.co = Vector((v.co.x * r[0], v.co.y * r[1], v.co.z * r[2]))
         o = new_obj(nm, bm, m, coll); o.location = c; o.rotation_euler = rot; o.parent = root; parts.append(o); return o
     def limb(nm, a, b, r0, r1, m):
-        a = Vector(a); b = Vector(b); d = b - a
+        a = Vector(a); b = Vector(b); d = b - a; nm0 = nm; nm = f"{name}_{nm}"
         bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=16, radius1=r0, radius2=r1, depth=d.length)
         o = new_obj(nm, bm, m, coll); o.location = (a + b) / 2
         o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = Vector((0, 0, -1)).rotation_difference(d.normalized())
         o.parent = root; parts.append(o)
-        ell(nm + "_j", a, (r0 * 1.02,) * 3, m)
+        ell(nm0 + "_j", a, (r0 * 1.02,) * 3, m)
         return o
-    # seated on floor (z=0), facing -Y, legs straight forward
-    hip_z = 0.11
+    # seated on floor (z=0), facing -Y, legs straight forward  /  standing
+    hip_z = 0.11 if pose == "sit" else 0.86
     ell("D_pelvis", (0, 0, hip_z + 0.06), (0.17, 0.12, 0.10), suit)
     ell("D_torso", (0, 0.01, hip_z + 0.33), (0.17, 0.11, 0.24), suit)
     ell("D_chest", (0, 0.0, hip_z + 0.46), (0.19, 0.115, 0.13), suit)
     limb("D_neck", (0, 0.01, hip_z + 0.56), (0, 0.01, hip_z + 0.64), 0.045, 0.04, linen)
     ell("D_head", (0, 0.0, hip_z + 0.74), (0.085, 0.10, 0.115), woodh)
     for s in (-1, 1):
-        limb(f"D_thigh{s}", (s * 0.09, 0.0, hip_z), (s * 0.10, -0.42, 0.075), 0.075, 0.06, suit)
-        limb(f"D_shin{s}", (s * 0.10, -0.42, 0.075), (s * 0.105, -0.82, 0.055), 0.058, 0.045, suit)
-        ell(f"D_foot{s}", (s * 0.105, -0.86, 0.075), (0.045, 0.05, 0.075), woodh)
-        limb(f"D_uarm{s}", (s * 0.2, 0.0, hip_z + 0.50), (s * 0.26, 0.04, hip_z + 0.24), 0.05, 0.042, suit)
-        limb(f"D_farm{s}", (s * 0.26, 0.04, hip_z + 0.24), (s * 0.27, 0.08, 0.045), 0.042, 0.035, suit)
-        ell(f"D_hand{s}", (s * 0.27, 0.08, 0.035), (0.03, 0.045, 0.035), woodh)
+        if pose == "sit":
+            limb(f"D_thigh{s}", (s * 0.09, 0.0, hip_z), (s * 0.10, -0.42, 0.075), 0.075, 0.06, suit)
+            limb(f"D_shin{s}", (s * 0.10, -0.42, 0.075), (s * 0.105, -0.82, 0.055), 0.058, 0.045, suit)
+            ell(f"D_foot{s}", (s * 0.105, -0.86, 0.075), (0.045, 0.05, 0.075), woodh)
+            limb(f"D_uarm{s}", (s * 0.2, 0.0, hip_z + 0.50), (s * 0.26, 0.04, hip_z + 0.24), 0.05, 0.042, suit)
+            limb(f"D_farm{s}", (s * 0.26, 0.04, hip_z + 0.24), (s * 0.27, 0.08, 0.045), 0.042, 0.035, suit)
+            ell(f"D_hand{s}", (s * 0.27, 0.08, 0.035), (0.03, 0.045, 0.035), woodh)
+        else:
+            limb(f"D_thigh{s}", (s * 0.09, 0.0, hip_z), (s * 0.10, 0.0, 0.47), 0.075, 0.06, suit)
+            limb(f"D_shin{s}", (s * 0.10, 0.0, 0.47), (s * 0.105, 0.0, 0.10), 0.058, 0.045, suit)
+            ell(f"D_foot{s}", (s * 0.105, -0.04, 0.045), (0.045, 0.075, 0.045), woodh)
+            limb(f"D_uarm{s}", (s * 0.2, 0.0, hip_z + 0.50), (s * 0.24, 0.02, hip_z + 0.23), 0.05, 0.042, suit)
+            limb(f"D_farm{s}", (s * 0.24, 0.02, hip_z + 0.23), (s * 0.25, 0.0, hip_z - 0.03), 0.042, 0.035, suit)
+            ell(f"D_hand{s}", (s * 0.25, 0.0, hip_z - 0.07), (0.035, 0.03, 0.045), woodh)
     # mini folded silk on the back
     bm = bmesh.new(); nx, nz = 20, 12; g = []
     for j in range(nz + 1):
@@ -702,7 +719,7 @@ def make_dummy(coll, name="Dummy"):
         g.append(row)
     for j in range(nz):
         for i in range(nx): bm.faces.new((g[j][i], g[j][i + 1], g[j + 1][i + 1], g[j + 1][i]))
-    sk = new_obj("D_silk", bm, silk, coll); sk.modifiers.new("t", 'SOLIDIFY').thickness = 0.005; sk.parent = root; parts.append(sk)
+    sk = new_obj(f"{name}_D_silk", bm, silk, coll); sk.modifiers.new("t", 'SOLIDIFY').thickness = 0.005; sk.parent = root; parts.append(sk)
     return root, parts
 
 
@@ -788,7 +805,7 @@ def palm_normal(arm, side):
     return v.normalized() if v.length > 1e-6 else Vector((0, 0, -1))
 
 
-def orient_hand(arm, side, finger_dir, palm_dir, sign, curl=(1.0,)):
+def orient_hand(arm, side, finger_dir, palm_dir, sign, curl=(1.0,), fixed_roll=None):
     """Point the hand along finger_dir with the palm facing palm_dir. The roll is split
     50/50 between forearm and wrist and the smallest roll is preferred (no twisted wrists)."""
     lo = C.pb(arm, f"{side}ForeArm"); hd = C.pb(arm, f"{side}Hand")
@@ -796,13 +813,15 @@ def orient_hand(arm, side, finger_dir, palm_dir, sign, curl=(1.0,)):
     base_lo = lo.matrix.copy(); hd.rotation_mode = 'QUATERNION'; base_hq = hd.rotation_quaternion.copy()
     lo_ax = (wpos(arm, lo, True) - wpos(arm, lo)).normalized()
     best = None
-    for k in range(-12, 12):
-        a = 2 * math.pi * k / 24
+    cands = [fixed_roll] if fixed_roll is not None else [2 * math.pi * k / 24 for k in range(-12, 12)]
+    for a in cands:
         hd.rotation_quaternion = base_hq
         lo.matrix = base_lo; bpy.context.view_layer.update()
         _roll(arm, lo, base_lo, lo_ax, a * 0.5)
         aim(arm, hd, fd)
         _roll(arm, hd, hd.matrix.copy(), fd, a * 0.5)
+        if fixed_roll is not None:
+            best = (0, a); break
         fist(arm, side, 1.0, sign)
         score = palm_normal(arm, side).dot(pd) - 0.25 * abs(a) / math.pi
         if best is None or score > best[0]: best = (score, a)
@@ -816,7 +835,7 @@ def orient_hand(arm, side, finger_dir, palm_dir, sign, curl=(1.0,)):
     return a
 
 
-def grip_bar(arm, side, target, bar_axis, finger_dir, palm_dir, pole, sign, amount=1.0, iters=10):
+def grip_bar(arm, side, target, bar_axis, finger_dir, palm_dir, pole, sign, amount=1.0, iters=10, fixed_roll=None, out=None):
     """Closed fist around a bar/handle (axis bar_axis) at target, palm facing palm_dir."""
     up = C.pb(arm, f"{side}Arm"); lo = C.pb(arm, f"{side}ForeArm"); hd = C.pb(arm, f"{side}Hand")
     target = Vector(target); ax = Vector(bar_axis).normalized()
@@ -826,7 +845,8 @@ def grip_bar(arm, side, target, bar_axis, finger_dir, palm_dir, pole, sign, amou
     for _ in range(iters):
         reset_fingers(arm, side)
         two_bone_ik(arm, up, lo, hd, wt, pole)
-        orient_hand(arm, side, fd, pd, sign)
+        a_ = orient_hand(arm, side, fd, pd, sign, fixed_roll=fixed_roll)
+        if out is not None: out["roll"] = a_
         fist(arm, side, amount, sign)
         corr = target - grip_center(arm, side)
         if corr.length > 0.1: corr = corr.normalized() * 0.1
@@ -834,7 +854,7 @@ def grip_bar(arm, side, target, bar_axis, finger_dir, palm_dir, pole, sign, amou
     return (grip_center(arm, side) - target).length
 
 
-def flat_hand_on(arm, side, target, finger_dir, pole, sign, palm_dir=Vector((0, 0, -1)), iters=8, lift=0.018):
+def flat_hand_on(arm, side, target, finger_dir, pole, sign, palm_dir=Vector((0, 0, -1)), iters=8, lift=0.018, fixed_roll=None, out=None):
     """Relaxed open hand lying on a surface: palm centre `lift` above target, palm facing palm_dir."""
     up = C.pb(arm, f"{side}Arm"); lo = C.pb(arm, f"{side}ForeArm"); hd = C.pb(arm, f"{side}Hand")
     target = Vector(target) - Vector(palm_dir).normalized() * lift
@@ -842,7 +862,8 @@ def flat_hand_on(arm, side, target, finger_dir, pole, sign, palm_dir=Vector((0, 
     for _ in range(iters):
         reset_fingers(arm, side)
         two_bone_ik(arm, up, lo, hd, wt, pole)
-        orient_hand(arm, side, fd, palm_dir, sign)
+        a_ = orient_hand(arm, side, fd, palm_dir, sign, fixed_roll=fixed_roll)
+        if out is not None: out["roll"] = a_
         for f in ("Index", "Middle", "Ring", "Pinky"):
             curl_finger(arm, side, f, [sign * x for x in (10, 14, 8)])
         curl_finger(arm, side, "Thumb", [sign * 10, sign * 8, 0], axis='X')
