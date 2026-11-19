@@ -9,3 +9,11 @@ gas_short/work/*.log
 gas_short/work/soundtrack.wav
 gas_short/outputs/*_frames/
 *.mp4_frames/
+lemon_short/*.zip
+lemon_short/assets/
+lemon_short/work/__pycache__/
+lemon_short/work/frames_*/
+lemon_short/work/*.blend
+lemon_short/work/*.blend1
+lemon_short/work/*.log
+lemon_short/work/soundtrack.wav
