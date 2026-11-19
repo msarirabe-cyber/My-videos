@@ -134,6 +134,23 @@ for f in range(f0, f1 + 1, a.step):
             loc = t.parent.matrix_world.translation
             ok, l2, n2, i2, ob2, m2 = s.ray_cast(dg, loc + Vector((0, 0, 0.8)), Vector((0, 0, 1)), distance=300)
             if ok and ob2 is city: issue(f, f'{t.name}_under_building', 1)
+    # camera clearance: the lens is never inside / against geometry (flakes excluded)
+    cp = s.camera.matrix_world.translation
+    near = 9
+    for dvec in [(0, 0, 1), (1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0.7, 0.7, 0), (-0.7, 0.7, 0), (0.7, -0.7, 0), (-0.7, -0.7, 0)]:
+        ok, l2, n2, i2, ob2, m2 = s.ray_cast(dg, cp, Vector(dvec), distance=near)
+        if ok and ob2.name not in ('snowfall',):
+            near = min(near, (l2 - cp).length)
+            if (l2 - cp).length < 0.012 and ob2.name != 'tiny_apple': issue(f, f'camera_inside_{ob2.name}', (l2 - cp).length)
+    ok, l2, n2, i2, ob2, m2 = s.ray_cast(dg, cp + Vector((0, 0, 0.001)), Vector((0, 0, 1)), distance=500)
+    if ok and ob2.name == 'city' and n2.z > 0.5: issue(f, 'camera_inside_building', 1)
+    R['stats'].setdefault('cam_clearance', []).append(round(near, 3))
+    # the sign must not cut into a facade
+    sgn = bpy.data.objects.get('welcome_sign')
+    city = bpy.data.objects.get('city')
+    if sgn is not None and city is not None and f == f0:
+        Ts = bvh(sgn, dg); Tb = bvh(bpy.data.objects['welcome_sign_back'], dg); Tc = bvh(city, dg)
+        if Ts.overlap(Tc) or Tb.overlap(Tc): issue(f, 'sign_intersects_building', 1)
     # the welcome sign posts stand on the sidewalk
     sg = bpy.data.objects.get('welcome_sign_root')
     if sg is not None and f == f0:

@@ -647,10 +647,13 @@ def build_N(shot):
         start = spot + face0 * 10.5 + NY_STREET * 110 + up * 140
         end = spot + face0 * 8.0 + NY_STREET * 6 + up * 1.4
         far = spot + face0 * 9 - NY_STREET * 120 + up * 60          # ends looking up the canyon at the skyline
+        end2 = end - NY_STREET * 7 + Vector((0, 0, 0.6))        # keeps pushing up the street after the landing
         def P(u):
-            k = ease_out(min(1, u / 0.86), 2.8); p = start.lerp(end, k)
-            p.z = start.z + (end.z - start.z) * ease_out(min(1, u / 0.86), 2.2); return p
-        path_keys(cam, tgt, f0, 40, P, lambda u: (spot + face0 * 9).lerp(far, smooth(min(1, u / 0.86))), lambda u: 20 - 4 * smooth(u))
+            k = ease_out(min(1, u / 0.72), 2.6); p = start.lerp(end, k)
+            p.z = start.z + (end.z - start.z) * ease_out(min(1, u / 0.72), 2.1)
+            if u > 0.6: p = p + (end2 - end) * smooth((u - 0.6) / 0.4)
+            return p
+        path_keys(cam, tgt, f0, 40, P, lambda u: (spot + face0 * 9).lerp(far, smooth(min(1, u / 0.8))), lambda u: 20 - 4 * smooth(u))
         whip_out(cam, tgt, 41, 44, -face0 + NY_STREET * 0.3, 45); linear([cam, tgt])
         return S
     if shot in ('A2', 'A3', 'C1', 'C2'):
@@ -681,21 +684,24 @@ def build_N(shot):
             if shot == 'C1':
                 start = spot + MN_AX * 8 + MN_PERP * 2.5 + up * 1.6
                 end = spot + MN_AX * 0.22 + MN_PERP * 0.03 + up * 0.04
+                end_b = end + MN_AX * -0.06 + MN_PERP * 0.04
                 def P(u):
-                    return start.lerp(end, ease_in(min(1, u / 0.92), 1.7) * 0.7 + ease_out(min(1, u / 0.92), 3) * 0.3)
-                path_keys(cam, tgt, f0, f1, P, lambda u: tp, lambda u: 24 + 16 * u)
+                    k = min(1, u / 0.7)
+                    p = start.lerp(end, ease_in(k, 1.5) * 0.6 + ease_out(k, 3) * 0.4)
+                    return p.lerp(end_b, smooth((u - 0.7) / 0.3)) if u > 0.7 else p
+                path_keys(cam, tgt, f0, f1, P, lambda u: tp, lambda u: 24 + 20 * min(1, u / 0.7))
             else:
                 look_far = spot - MN_AX * 40 + up * 9
                 def P(u):
-                    a = math.radians(-25 + 40 * u)
-                    return tp + (Matrix.Rotation(a, 3, 'Z') @ MN_AX) * (0.12 - 0.02 * u) + up * 0.006
+                    a = math.radians(-50 + 95 * smooth(u))
+                    return tp + (Matrix.Rotation(a, 3, 'Z') @ MN_AX) * (0.10 - 0.02 * u) + up * (0.004 + 0.012 * u)
                 path_keys(cam, tgt, f0, f1, P, lambda u: tp.lerp(look_far, 0.002), lambda u: 30)
                 cam.data.dof.use_dof = True; cam.data.dof.focus_object = tiny; cam.data.dof.aperture_fstop = 5.6
         return S
     if shot in ('B1', 'B2', 'B3'):
         S = ny_set(); s = S['scene']; ap = S['apple']
         side = LEAN_SIDE; face = Vector((0, 0, 1)).cross(side).normalized()
-        static_taxis([(side * 10 + face * 14, math.atan2(face.y, face.x) - math.pi / 2), (-side * 11 - face * 8, math.atan2(-face.y, -face.x) - math.pi / 2)])
+        static_taxis([(side * 12 - face * 13, math.atan2(face.y, face.x) - math.pi / 2), (-side * 11 - face * 8, math.atan2(-face.y, -face.x) - math.pi / 2)])
         cam, tgt = make_cam(18)
         if shot == 'B1':
             # low, fast push across the junction toward the apple, taxi crossing
@@ -713,7 +719,7 @@ def build_N(shot):
             def P(u):
                 a = a0 + math.radians(80) * smooth(u); return Vector((math.cos(a) * 9.0, math.sin(a) * 9.0, 2.2))
             path_keys(cam, tgt, f0, f1, P, lambda u: up * 3.0, lambda u: 18)
-            moving_taxi('taxi_m1', None, -face, 13.0, 186, f0 - 2, f1 + 2, side * 6.8)
+            moving_taxi('taxi_m1', None, -face, 13.0, 186, f0 - 2, f1 + 2, side * 4.8)
         return S
     if shot == 'D1': return build_D1_noppl()
     if shot == 'D2': return build_D2_noppl()

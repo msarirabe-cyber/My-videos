@@ -219,14 +219,13 @@ def snowbanks(dt, res=0.25, half=200.0, at_dist=4.9, radius=70, seed=2, exclude=
         acc = 0.0
         for i in range(1, len(pts)):
             acc += np.linalg.norm(pts[i] - pts[i - 1])
-            if acc < 1.1: continue
+            if acc < 0.55: continue
             acc = 0
             x, y = pts[i]
             if math.hypot(x, y) > radius: continue
             if exclude is not None and math.hypot(x - exclude[0], y - exclude[1]) < ex_r: continue
-            if rnd.random() < 0.12: continue
-            r = rnd.uniform(0.45, 0.8)
-            m = Matrix.Translation((x, y, -r * 0.35)) @ Matrix.Diagonal((r * 1.5, r * 1.1, r * 0.9, 1))
+            r = rnd.uniform(0.5, 0.75)
+            m = Matrix.Translation((x, y, -r * 0.45)) @ Matrix.Diagonal((r * 1.7, r * 1.3, r * 0.75, 1))
             bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1.0, matrix=m)
     me = bpy.data.meshes.new('snowbanks'); bm.to_mesh(me); bm.free()
     o = bpy.data.objects.new('snowbanks', me); link(o)
