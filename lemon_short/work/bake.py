@@ -465,8 +465,8 @@ def _(t, f):
 def _(t, f):
     u = (t - 9.75) / 1.5
     c = PAPER_D + Vector((0, 0, -0.08))
-    loc = sp(c + Vector((0.62, 0.62, 0.12)), c + Vector((0.36, 0.42, -0.02)), ease_out(u))
-    return loc, c + Vector((0, 0, -0.06 * (1 - u))), 0, 26
+    loc = sp(c + Vector((0.16, 0.2, -0.12)), c + Vector((0.06, 0.15, 0.02)), ease_out(u))
+    return loc, PAPER_D + Vector((0, 0, 0.02)), 0, 16
 @cam("E1")
 def _(t, f):
     u = (t - 11.25) / 1.7
@@ -597,7 +597,7 @@ def _(t, f):
     u = (t - 42.0) / 2.65
     ph = PHONE_TAP[0]
     h = HP["VW"][f]
-    loc = sp(ph + Vector((0.3, -0.35, 0.18)), h + Vector((1.1, -1.9, 0.3)), ease(seg(t, 42.6, 44.6)))
+    loc = sp(h + Vector((-0.26, 0.18, 0.12)), h + Vector((1.1, -1.9, 0.3)), ease(seg(t, 42.6, 44.6)))
     tgt = sp(ph, h + Vector((0, 0, -0.25)), ease(seg(t, 42.6, 43.4)))
     return loc, tgt, 0, 30 - 4 * u
 

@@ -151,7 +151,17 @@ def build(out_path):
     place(fx, click(5000), 42.4, DB(-7)); place(fx, ding() * 0.4, 42.45, DB(-16))
     mu = music()
     ve = np.convolve(np.abs(V), np.ones(4410) / 4410, "same"); duck = 1 - 0.55 * np.clip(ve / (ve.max() * 0.25), 0, 1)
-    mix = V + fx + mu * DB(-20) * duck
+    # user request: voice only (no background sfx / music) and a louder "idiot"
+    import json
+    words = json.load(open(ROOT + "work/words.json"))
+    g = np.ones(N)
+    for w in words:
+        if w["w"].lower().strip(",.!?") == "idiot":
+            a, b = int((w["s"] - 0.04) * SR), int((w["e"] + 0.04) * SR); r = int(0.02 * SR)
+            ramp = np.ones(b - a) * 3.0; ramp[:r] = np.linspace(1, 3.0, r); ramp[-r:] = np.linspace(3.0, 1, r); g[a:b] = ramp
+    V = V * g
+    V = np.tanh(V * 1.15) / np.tanh(1.15)     # soft limit so the boosted word does not clip
+    mix = V
     tail = np.linspace(1, 0, int(1.2 * SR)); mix[-len(tail):] *= tail
     if np.max(np.abs(mix)) > 0.95: mix = norm(mix, 0.95)
     wavfile.write(out_path, SR, (np.stack([mix, mix], 1) * 32767).astype(np.int16))

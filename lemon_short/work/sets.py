@@ -485,10 +485,10 @@ def tv_room(col):
     box("tv_stand", t + Vector((0, 1.6, 0.3)), (1.2, 0.5, 0.6), M["wood_dark"], col)
     box("tv_body", t + Vector((0, 1.62, 0.9)), (0.78, 0.6, 0.6), M["tv_plastic"], col, bevel=0.04)
     box("tv_back", t + Vector((0, 1.85, 0.9)), (0.55, 0.4, 0.45), M["tv_plastic"], col, bevel=0.06)
-    scr = add_prim("plane", "tv_screen", loc=t + Vector((-0.06, 1.315, 0.92)), rot=(math.pi / 2, 0, 0), scale=(0.27, 0.205, 1), col=col)
+    scr = add_prim("plane", "tv_screen", loc=t + Vector((-0.06, 1.312, 0.92)), rot=(math.pi / 2, 0, 0), scale=(0.27, 0.205, 1), col=col)
     scr.data.materials.append(imgmat("tv_screen_m", TEX + "tv_news.png", box=False, emit=2.2, rough=0.08))
     bm = bmesh.new(); bm.from_mesh(scr.data); bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=8); bm.to_mesh(scr.data); bm.free()
-    for v in scr.data.vertices: v.co.z = -0.04 * (v.co.x ** 2 + v.co.y ** 2)   # slight CRT bulge
+    for v in scr.data.vertices: v.co.z = 0.012 * (1.0 - 0.5 * (v.co.x ** 2 + v.co.y ** 2))   # slight CRT bulge toward the viewer
     for i in range(2):
         cyl(f"tv_knob{i}", t + Vector((0.3, 1.31, 1.05 - i * 0.1)), 0.022, 0.02, M["chrome"], col, rot=(math.pi / 2, 0, 0))
     cyl("tv_ant", t + Vector((0.1, 1.7, 1.38)), 0.004, 0.5, M["chrome"], col).rotation_euler = (0.3, 0.4, 0)
