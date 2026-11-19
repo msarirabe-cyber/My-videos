@@ -641,11 +641,11 @@ def make_film_camera(coll):
     cyl("CamMagBack", (0, 0.10, H + 0.39), 0.11, 0.07, wood, rot=(0, math.radians(90), 0))
     cyl("CamViewfinder", (0.115, -0.08, H + 0.27), 0.012, 0.12, brass, rot=(math.radians(90), 0, 0))
     # crank on the camera's right side (+X); arm radius 0.09, handle sticking out along +X
-    crank_axis = Vector((0.115, 0.04, H + 0.17))
-    hub = cyl("CamCrankHub", crank_axis, 0.018, 0.03, brass, rot=(0, math.radians(90), 0))
+    crank_axis = Vector((0.135, 0.04, H + 0.17))          # shaft sticks out 7 cm, so the fist stays clear of the box
+    hub = cyl("CamCrankHub", crank_axis, 0.016, 0.07, brass, rot=(0, math.radians(90), 0))
     crank = bpy.data.objects.new("CrankPivot", None); crank.location = crank_axis; coll.objects.link(crank)
-    ca = boxo("CamCrankArm", (0.135, 0.04, H + 0.17 - 0.045), (0.012, 0.018, 0.10), brass, 0.002)
-    ch = cyl("CamCrankHandle", (0.165, 0.04, H + 0.17 - 0.09), 0.011, 0.07, wood, rot=(0, math.radians(90), 0))
+    ca = boxo("CamCrankArm", (0.175, 0.04, H + 0.17 - 0.045), (0.012, 0.018, 0.10), brass, 0.002)
+    ch = cyl("CamCrankHandle", (0.215, 0.04, H + 0.17 - 0.09), 0.011, 0.07, wood, rot=(0, math.radians(90), 0))
     for o in (hub, ca, ch):
         o.location = o.location - crank_axis; o.parent = crank
     # tripod

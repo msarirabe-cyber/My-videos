@@ -58,7 +58,7 @@ def hold_hands(f, rel):
     return lift.lerp(push, sm((f - t0 - 10) / 4))
 
 V_REL = {1: Vector((0.0, -2.2, 0.6)), 2: Vector((0.35, -2.6, 0.5))}
-OMEGA = {1: math.radians(-250), 2: math.radians(-150)}     # land face-down / upside-down, never upright
+OMEGA = {1: math.radians(250), 2: math.radians(150)}       # tumbles forward, away from the building; lands crumpled
 IMPACT = {}
 
 def dummy_state(k, f, rel):
@@ -156,9 +156,9 @@ def pose_follow(f, u=1.0):
     A.reset(arm); root.matrix_world = M_WIN; bpy.context.view_layer.update()
     P.aim(arm, C.pb(arm, "Head"), Vector((0, -0.45, 1)))
     for side, sg in (("Left", 1), ("Right", -1)):
-        P.aim(arm, C.pb(arm, f"{side}Arm"), Vector((sg * 0.15, -1, 0.15 * u)))
-        P.aim(arm, C.pb(arm, f"{side}ForeArm"), Vector((sg * 0.05, -1, 0.1 * u)))
-        P.aim(arm, C.pb(arm, f"{side}Hand"), Vector((sg * 0.05, -1, 0.0)))
+        P.aim(arm, C.pb(arm, f"{side}Arm"), Vector((sg * 0.18, -0.8, -0.55)))      # arms follow through, below the dummy's path
+        P.aim(arm, C.pb(arm, f"{side}ForeArm"), Vector((sg * 0.06, -0.8, -0.5)))
+        P.aim(arm, C.pb(arm, f"{side}Hand"), Vector((sg * 0.05, -0.8, -0.55)))
     P.relax_fingers(arm)
 
 def pose_lean(f):

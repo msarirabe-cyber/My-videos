@@ -146,7 +146,9 @@ def bend_report(arm):
         try:
             hip, knee, ank = w(f"{side}UpLeg"), w(f"{side}Leg"), w(f"{side}Foot")
             th = (knee - hip).normalized(); sh = (ank - knee).normalized()
-            ang = math.degrees(th.angle(sh)); bad = ang > 8 and (sh - th).dot(fwd) > 0.05   # shin swung forward = backward knee
+            ang = math.degrees(th.angle(sh))
+            ha = (ank - hip); k_off = (knee - hip) - ha * ((knee - hip).dot(ha) / max(ha.length_squared, 1e-9))
+            bad = ang > 8 and k_off.dot(fwd) < -0.01          # the knee must sit in FRONT of the hip-ankle line
             out[f"{side}Knee"] = (round(ang, 1), bool(bad or ang > 160))
             sh_, el, wr = w(f"{side}Arm"), w(f"{side}ForeArm"), w(f"{side}Hand")
             ua = (el - sh_).normalized(); fa = (wr - el).normalized()
@@ -200,11 +202,12 @@ class Checker:
 
 
 # ------------------------------------------------------------------ contact sheets
-def contact_sheets(quality="check", per=30, cols=6, tw_=180, th_=320):
+def contact_sheets(quality="check", per=30, cols=6, tw_=180, th_=320, frange=None):
     from PIL import Image, ImageDraw, ImageFont
     d = out_dir(quality); os.makedirs(d + "/sheets", exist_ok=True)
     font = ImageFont.truetype("/usr/share/fonts/opentype/inter/InterDisplay-Bold.otf", 22)
     frames = sorted(int(x[:4]) for x in os.listdir(d + "/frames") if x.endswith(".png"))
+    if frange: frames = [f for f in frames if frange[0] <= f < frange[1]]
     shot_of = {f: k for k, (a, b) in SHOTS.items() for f in range(a, b)}
     out = []
     for i in range(0, len(frames), per):
