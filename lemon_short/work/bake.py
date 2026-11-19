@@ -438,7 +438,7 @@ def _(t, f):
 def _(t, f):
     u = (t - 2.2) / 2.0
     c = HP["W"][f] + Vector((0, -0.04, 0.05))
-    ang = -160 + 130 * ease(u)
+    ang = -135 + 95 * ease(u)
     r = 0.75 - 0.2 * ease(u)
     loc = orbit(c, r, ang, 0.32 - 0.22 * u)
     tgt = sp(LEMON_B, c, seg(t, 3.0, 3.4))
@@ -532,9 +532,9 @@ def _(t, f):
 @cam("H2")
 def _(t, f):
     u = (t - 24.75) / 1.1
-    c = H2_BAG_COUNTER + Vector((0, 0.1, 0.2))
-    loc = c + Vector((-1.05 + 0.45 * ease(u), -1.45 + 0.25 * u, 0.3 - 0.1 * u))
-    return loc, c + Vector((0, 0.1 - 0.25 * u, 0)), 0, 22
+    c = H2_BAG_COUNTER + Vector((0, 0.25, 0.2))
+    loc = BANK2 + Vector((-0.05 + 0.4 * ease(u), 0.35 + 0.15 * u, 1.78 - 0.1 * u))
+    return loc, sp(c, c + Vector((0, -0.4, 0)), ease(seg(t, 25.45, 25.85))), 0, 22
 @cam("H3")
 def _(t, f):
     u = (t - 25.85) / 1.55
@@ -565,9 +565,9 @@ def _(t, f):
 @cam("I4")
 def _(t, f):
     u = (t - 30.55) / 2.5
-    c = NEWS_C + Vector((0, -0.01, 0.02))
-    loc = c + Vector((0.6 - 0.75 * ease(u), -1.9 + 1.05 * ease_out(u), -0.15 + 0.2 * u))
-    return loc, sp(c + Vector((0.2, 0, 0.1)), c + Vector((0, 0, 0.04)), ease(u)), 0, 26 + 8 * ease(u)
+    c = NEWS_C + Vector((0.18, -0.01, 0.0))
+    loc = c + Vector((0.55 - 0.6 * ease(u), -2.1 + 1.05 * ease_out(u), -0.05 + 0.15 * u))
+    return loc, sp(c + Vector((0.15, 0, 0.1)), c + Vector((-0.12, 0, 0.04)), ease(u)), 0, 24 + 8 * ease(u)
 @cam("J1")
 def _(t, f):
     u = (t - 33.05) / 2.05

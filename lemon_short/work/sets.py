@@ -52,7 +52,7 @@ def base_mats():
         asphalt=mat("asphalt", (0.07, 0.07, 0.075), 0.85, noise=(30, 0.25)),
         sidewalk=mat("sidewalk", (0.45, 0.44, 0.42), 0.85, noise=(20, 0.12)),
         grass=mat("grass", (0.12, 0.25, 0.06), 0.9, noise=(8, 0.3)),
-        river=mat("river", (0.12, 0.22, 0.26), 0.12, noise=(3, 0.15)),
+        river=mat("river", (0.12, 0.22, 0.26), 0.3),
         bridge_yellow=mat("bridge_yellow", (0.85, 0.6, 0.05), 0.45, metal=0.4),
         paper=mat("paper", (0.9, 0.88, 0.82), 0.7),
         lemon=mat("lemon", (0.95, 0.78, 0.05), 0.35, noise=(900, 0.12)),
@@ -387,12 +387,12 @@ def city(col):
     # rivers: Allegheny (from NE) + Monongahela (from SE) meet at the Point and become the Ohio (to W)
     def river(name, p0, p1, w):
         mid = (p0 + p1) / 2; d = p1 - p0
-        o = box(name, Vector((mid.x, mid.y, 0.02)) + c, (d.length, w, 0.1), M["river"], col)
+        o = add_prim("plane", name, loc=Vector((mid.x, mid.y, 0.03 + 0.01 * len(name) % 3 * 0.01)) + c, scale=(d.length / 2, w / 2, 1), m=M["river"], col=col)
         o.rotation_euler.z = math.atan2(d.y, d.x); return o
     river("ohio", Vector((-1200, 0, 0)), Vector((0, 0, 0)), 260)
     river("allegheny", Vector((0, 0, 0)), Vector((900, 700, 0)), 220)
     river("mon", Vector((0, 0, 0)), Vector((900, -700, 0)), 220)
-    cyl("confluence", c + Vector((0, 0, 0.02)), 150, 0.1, M["river"], col, verts=48)
+    add_prim("circle", "confluence", loc=c + Vector((0, 0, 0.035)), scale=(150, 150, 1), m=M["river"], col=col, vertices=48, fill_type="NGON")
     # downtown triangle between the rivers: towers
     mats = [imgmat(n, TEX + n + ".png", 0.03, 0.4) for n in ("bldg_a", "bldg_b", "bldg_c")]
     for i in range(46):
@@ -470,8 +470,8 @@ def street(col):
                 cyl(f"car{i}_w{wx}{wy}", s + Vector((x + wx, -2.2 + wy, 0.33)), 0.33, 0.22, M["black"], col, rot=(math.pi / 2, 0, 0))
     for i in range(-8, 9):
         cyl(f"st_lamp{i}", s + Vector((i * 12 + 3, -0.7, 2.5)), 0.06, 5.0, M["dark_metal"], col, verts=10)
-        cyl(f"st_tree{i}", s + Vector((i * 12 - 3, -0.4, 1.2)), 0.1, 2.4, M["wood_dark"], col, verts=8)
-        add_prim("sphere", f"st_crown{i}", loc=s + Vector((i * 12 - 3, -0.4, 3.0)), scale=(1.2, 1.2, 1.4), m=mat("leaves", (0.1, 0.25, 0.06), 0.8, noise=(5, 0.3)), col=col, segments=12, ring_count=8)
+        cyl(f"st_tree{i}", s + Vector((i * 12 - 3, -0.4, 1.7)), 0.1, 3.4, M["wood_dark"], col, verts=8)
+        add_prim("sphere", f"st_crown{i}", loc=s + Vector((i * 12 - 3, -0.4, 4.2)), scale=(1.1, 1.1, 1.2), m=mat("leaves", (0.1, 0.25, 0.06), 0.8, noise=(5, 0.3)), col=col, segments=12, ring_count=8)
     box("st_far", s + Vector((0, -16, 6)), (200, 2, 12), M["brick"], col)
     sun = bpy.data.objects.new("street_sun", bpy.data.lights.new("street_sun", "SUN")); col.objects.link(sun)
     sun.data.energy = 4.0; sun.rotation_euler = (math.radians(50), 0, math.radians(-25))

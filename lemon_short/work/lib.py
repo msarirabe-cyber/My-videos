@@ -128,7 +128,7 @@ def new_obj(name, mesh, col=None):
 def add_prim(kind, name, loc=(0,0,0), rot=(0,0,0), scale=(1,1,1), m=None, col=None, **kw):
     fn = {"cube": bpy.ops.mesh.primitive_cube_add, "cyl": bpy.ops.mesh.primitive_cylinder_add,
           "sphere": bpy.ops.mesh.primitive_uv_sphere_add, "plane": bpy.ops.mesh.primitive_plane_add,
-          "cone": bpy.ops.mesh.primitive_cone_add, "torus": bpy.ops.mesh.primitive_torus_add}[kind]
+          "cone": bpy.ops.mesh.primitive_cone_add, "torus": bpy.ops.mesh.primitive_torus_add, "circle": bpy.ops.mesh.primitive_circle_add}[kind]
     fn(location=loc, rotation=rot, **kw)
     o = bpy.context.object; o.name = name; o.scale = scale
     if m: o.data.materials.append(m)
