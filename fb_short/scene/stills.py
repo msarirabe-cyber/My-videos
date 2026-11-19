@@ -105,9 +105,9 @@ for k, x in (('cop1', ox + 0.85), ('cop2', ox + 1.4)):
     r.store(f, p, (x, oy - 3.15, 0), yaw_facing(0, 1))
 hide_all(f, ('cop1', 'cop2'))
 P.store(f, poses.stand(P.rest_pose()), FAR, 0, hide=True)
-c = world.cam('cam_police', 28)
-c.location = Vector((ox + 0.6, oy + 0.6, 1.5))
-world.look_at(c, Vector((ox + 1.1, oy - 3.1, 1.2)))
+c = world.cam('cam_police', 30)
+c.location = Vector((ox + 1.0, oy - 0.3, 1.6))
+world.look_at(c, Vector((ox + 1.12, oy - 3.1, 1.3)))
 cams[f] = c
 world.set_state('day', f)
 actors.key_obj(sack, f, Matrix.Translation(FAR), hide=True)

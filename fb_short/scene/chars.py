@@ -93,6 +93,20 @@ def tint_material(mat, color, mix=0.85, rough=None, keep_tex=True):
         bsdf.inputs['Specular IOR Level'].default_value = 0.3
 
 
+def darken_texture(mat, mult):
+    """Multiply the base-color texture by a color (keeps all texture detail)."""
+    nt = mat.node_tree
+    bsdf = [n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'][0]
+    src = bsdf.inputs['Base Color'].links[0].from_socket
+    mx = nt.nodes.new('ShaderNodeMix')
+    mx.data_type = 'RGBA'
+    mx.blend_type = 'MULTIPLY'
+    mx.inputs['Factor'].default_value = 1.0
+    nt.links.new(src, mx.inputs[6])
+    mx.inputs[7].default_value = (*mult, 1)
+    nt.links.new(mx.outputs[2], bsdf.inputs['Base Color'])
+
+
 def plain_mat(name, color, rough=0.6, metal=0.0, emit=None, emit_strength=0.0):
     m = bpy.data.materials.new(name)
     m.use_nodes = True
@@ -529,8 +543,10 @@ def load_mrman(tag, kind):
         tint_material(bottom.data.materials[0], (0.015, 0.022, 0.06), mix=0.5)
         tint_material(shoes.data.materials[0], (0.02, 0.02, 0.02), mix=0.4)
         if kind == 'cop2':
+            # darker skin on the body/face texture only (eyes + lashes untouched)
             for s in skin:
-                tint_material(s.data.materials[0], (0.36, 0.22, 0.15), mix=0.55)
+                if s.data.materials[0].name.startswith('Bodymat_1'):
+                    darken_texture(s.data.materials[0], (0.55, 0.4, 0.32))
         add_cap(tag, meshes, arm)
         add_chest_badge(tag, meshes, arm)
     if kind == 'mom':

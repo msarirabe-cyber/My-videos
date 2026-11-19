@@ -136,7 +136,7 @@ def lights():
     LIGHTS['ceil_day_bed'] = light('ceil_day_bed', 'AREA', (3.0, 4.5, 2.6), 0, (1.0, 0.95, 0.88), size=3.0)
     ox, oy = sets.APT['ox'], sets.APT['oy']
     LIGHTS['apt_ceil'] = light('apt_ceil', 'AREA', (ox, oy, 2.55), 0, (1.0, 0.95, 0.88), size=3.0)
-    LIGHTS['apt_door'] = light('apt_doorlight', 'AREA', (ox + 1.1, oy - 3.5, 1.4), 0, (1.0, 0.97, 0.9), size=1.5, rot=(math.radians(-90), 0, 0))
+    LIGHTS['apt_door'] = light('apt_doorlight', 'AREA', (ox + 1.1, oy - 1.2, 1.75), 0, (1.0, 0.97, 0.9), size=1.5, rot=(math.radians(-90), 0, 0))
 
 
 STATES = {
@@ -144,7 +144,7 @@ STATES = {
     'night': (0.0, 3.5, dict(moon=2.6, sun=0, porch=120, floorlamp=320, monitor=30, bedlamp=80, winmoon=90,
                              ceil_day=0, ceil_day_bed=0, apt_ceil=0, apt_door=0, street=900)),
     'day': (1.0, 1.0, dict(moon=0, sun=4.0, porch=0, floorlamp=0, monitor=6, bedlamp=0, winmoon=0,
-                           ceil_day=250, ceil_day_bed=200, apt_ceil=220, apt_door=300, street=0)),
+                           ceil_day=250, ceil_day_bed=200, apt_ceil=160, apt_door=70, street=0)),
 }
 
 
