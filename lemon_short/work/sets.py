@@ -380,61 +380,16 @@ def apartment(col):
     return hinge
 
 # ======================= PITTSBURGH (aerial) + STREET =======================
-CITY = Vector((0, 3000, 0))
+CITY = Vector((0, 20000, 0))
 def city(col):
-    c = CITY; rnd = random.Random(7)
-    box("city_ground", c + Vector((0, 0, -0.5)), (2400, 2400, 1), M["grass"], col)
-    # rivers: Allegheny (from NE) + Monongahela (from SE) meet at the Point and become the Ohio (to W)
-    def river(name, p0, p1, w):
-        mid = (p0 + p1) / 2; d = p1 - p0
-        o = add_prim("plane", name, loc=Vector((mid.x, mid.y, 0.03 + 0.01 * len(name) % 3 * 0.01)) + c, scale=(d.length / 2, w / 2, 1), m=M["river"], col=col)
-        o.rotation_euler.z = math.atan2(d.y, d.x); return o
-    river("ohio", Vector((-1200, 0, 0)), Vector((0, 0, 0)), 260)
-    river("allegheny", Vector((0, 0, 0)), Vector((900, 700, 0)), 220)
-    river("mon", Vector((0, 0, 0)), Vector((900, -700, 0)), 220)
-    add_prim("circle", "confluence", loc=c + Vector((0, 0, 0.035)), scale=(150, 150, 1), m=M["river"], col=col, vertices=48, fill_type="NGON")
-    # downtown triangle between the rivers: towers
-    mats = [imgmat(n, TEX + n + ".png", 0.03, 0.4) for n in ("bldg_a", "bldg_b", "bldg_c")]
-    for i in range(46):
-        x = rnd.uniform(140, 620); y = rnd.uniform(-0.62, 0.62) * (x - 90) * 0.9
-        h = rnd.uniform(25, 90) * (1.6 if i < 6 else 1.0)
-        w = rnd.uniform(25, 45)
-        box(f"tower{i}", c + Vector((x, y, h / 2)), (w, w * rnd.uniform(0.8, 1.2), h), mats[i % 3], col)
-    # glass castle-ish tower
-    box("ppg", c + Vector((330, 30, 70)), (40, 40, 140), mat("dark_glass", (0.05, 0.08, 0.12), 0.05, metal=0.8), col)
-    # hills with houses
-    for i in range(60):
-        a = rnd.uniform(0, 2 * math.pi); r = rnd.uniform(650, 1100)
-        x, y = math.cos(a) * r, math.sin(a) * r
-        if abs(y) < 160 and x < 0: continue
-        h = add_prim("sphere", f"hill{i}", loc=c + Vector((x, y, -20)), scale=(rnd.uniform(120, 260), rnd.uniform(120, 260), rnd.uniform(40, 90)), m=M["grass"], col=col, segments=16, ring_count=8)
-    for i in range(160):
-        x = rnd.uniform(-900, 900); y = rnd.uniform(-900, 900)
-        if (x < 60 and abs(y) < 170) or (x > 0 and abs(abs(y) - x * 0.78) < 150) or (100 < x < 650 and abs(y) < (x - 90) * 0.6): continue
-        box(f"house{i}", c + Vector((x, y, 4)), (12, 10, 8), mat(f"house_m{i % 4}", [(0.55, 0.3, 0.2), (0.6, 0.6, 0.55), (0.35, 0.3, 0.28), (0.7, 0.65, 0.5)][i % 4], 0.8), col, rot=rnd.uniform(0, 3))
-    # yellow bridges
-    def bridge(name, x, y, length, ang):
-        root = bpy.data.objects.new(name, None); col.objects.link(root); root.location = c + Vector((x, y, 0)); root.rotation_euler.z = ang
-        deck = box(name + "_deck", (0, 0, 18), (length, 18, 2), M["bridge_yellow"], col)
-        deck.parent = root
-        for k in range(-1, 2, 2):
-            for s in (-1, 1):
-                arch = add_prim("torus", f"{name}_arch{k}{s}", loc=(k * length * 0.0, s * 8, 18), rot=(math.pi / 2, 0, 0), m=M["bridge_yellow"], col=col, major_radius=length * 0.42, minor_radius=1.5, major_segments=48)
-                bm = bmesh.new(); bm.from_mesh(arch.data); bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.y < 0], context="VERTS"); bm.to_mesh(arch.data); bm.free()
-                arch.parent = root
-                arch.scale = (1, 0.35, 1)
-        for k in range(-5, 6):
-            cyl(f"{name}_cable{k}", (k * length * 0.07, 8, 18 + 0.35 * length * 0.42 * math.cos(k / 6 * math.pi / 2) / 2), 0.4, 0.35 * length * 0.42 * math.cos(k / 6 * math.pi / 2), M["bridge_yellow"], col, verts=6).parent = root
-        return root
-    bridge("br_ohio", -300, 0, 300, math.pi / 2)
-    bridge("br_alle1", 300, 240, 260, math.radians(-52))
-    bridge("br_alle2", 520, 410, 260, math.radians(-52))
-    bridge("br_mon1", 300, -240, 260, math.radians(52))
-    bridge("br_mon2", 560, -440, 260, math.radians(52))
-    # fountain at the point
-    cyl("point_fountain", c + Vector((40, 0, 0.3)), 18, 0.6, M["concrete"], col)
+    """aerial city: the Manhattan model (CC-BY, from this repo's NYC short) with procedural facades and rivers"""
+    import nyc_city as N
+    city_o, ground = N.load_city(N.NY_C, radius=2600)
+    for o in (city_o, ground):
+        for c_ in list(o.users_collection): c_.objects.unlink(o)
+        col.objects.link(o)
     sun = bpy.data.objects.new("city_sun", bpy.data.lights.new("city_sun", "SUN")); col.objects.link(sun)
-    sun.data.energy = 4.0; sun.rotation_euler = (math.radians(40), math.radians(10), math.radians(-30)); sun.data.angle = math.radians(2)
+    sun.data.energy = 4.0; sun.rotation_euler = (math.radians(42), math.radians(8), math.radians(-35)); sun.data.angle = math.radians(2)
     return sun
 
 STREET = Vector((0, 8000, 0))

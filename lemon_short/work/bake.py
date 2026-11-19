@@ -446,8 +446,8 @@ def _(t, f):
 @cam("C1")
 def _(t, f):
     u = (t - 4.2) / 1.6
-    loc = sp(CITY + Vector((-1100, -700, 620)), CITY + Vector((-230, -260, 95)), ease_out(u))
-    tgt = sp(CITY + Vector((150, 0, 0)), CITY + Vector((360, 40, 40)), ease(u))
+    loc = sp(CITY + Vector((-1400, -1100, 650)), CITY + Vector((-260, -270, 110)), ease_out(u))
+    tgt = sp(CITY + Vector((0, 0, 40)), CITY + Vector((60, 40, 45)), ease(u))
     return loc, tgt, 0, 24
 @cam("C2")
 def _(t, f):
