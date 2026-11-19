@@ -169,7 +169,7 @@ def goofy_parts(ch):
     lipm = mat("mouth_dark", (0.12, 0.03, 0.03), 0.6)
     mouth = add_prim("sphere", "w_mouth", loc=mp + fwd * 0.001 + side * 0.006 + Vector((0, 0, 0.006)), scale=(0.022, 0.005, 0.006), m=lipm, col=ch["col"], segments=20, ring_count=10)
     mouth.rotation_euler = (0, 0, math.atan2(fwd.y, fwd.x) - math.pi / 2); smooth_all(mouth)
-    parts += [tongue, mouth]
+    for o_ in (tongue, mouth): bpy.data.objects.remove(o_)   # removed at the user's request
     # eyebrows
     em = mat("brow", (0.015, 0.01, 0.008), 0.8)
     eyes_c = [e.matrix_world.translation for e in ch["eyes"]]
@@ -181,7 +181,7 @@ def goofy_parts(ch):
         brow.rotation_euler = (0, math.radians(90), math.atan2(side.y, side.x))
         brow.rotation_euler.rotate(Euler((0, 0, 0)))
         brow.matrix_world = Matrix.Translation(bp + bn * 0.002) @ Matrix.Rotation(math.radians(tilt), 4, fwd) @ Matrix.Rotation(math.atan2(side.y, side.x), 4, "Z") @ Matrix.Rotation(math.radians(90), 4, "Y") @ Matrix.Diagonal((0.0045, 0.0045, 0.019, 1))
-        smooth_all(brow); parts.append(brow)
+        bpy.data.objects.remove(brow)   # extra eyebrows removed at the user's request
     # lemon slices in ears: find the head extent along the side axis at ear height
     ez = (eyes_c[0].z + eyes_c[1].z) / 2 - 0.02
     hc = (hb + ht) / 2
