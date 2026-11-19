@@ -119,6 +119,7 @@ def box(name, size, loc, mat, bevel=0.0):
     return o
 
 # ---------------- ALICE ----------------
+CROP_HEM = 0.20   # crop-top hem height above the hip joint (midriff shows below it)
 def make_alice():
     c = load_char("alice", "alice")
     body = c.meshes[0]
@@ -139,11 +140,11 @@ def make_alice():
         ax = abs(p.x)
         # hands keep skin
         if ax > wristx - 0.035: return (0, 0, 0, 0)
-        if p.z > neck - 0.035 and ax < shx: return (0, 0, 0, 0)       # neck/head
-        if p.z > hipz + 0.07 or ax > shx + 0.02:                       # sweatshirt (torso + arms)
-            k = 1 - 0.18 * smooth(hipz + 0.07, hipz + 0.14, p.z) * 0  # flat
-            # ribbed waistband slightly darker
-            if p.z < hipz + 0.12 and ax < shx: return (*[v * 0.8 for v in purple], 1)
+        if p.z > neck - (0.035 if ax < 0.055 else -0.015) and ax < shx: return (0, 0, 0, 0)   # neck/head
+        if ax < shx and hipz + 0.07 < p.z < hipz + CROP_HEM: return (0, 0, 0, 0)   # bare midriff (crop top)
+        if p.z > hipz + 0.07 or ax > shx + 0.02:                       # cropped top (torso + arms)
+            # ribbed hem slightly darker
+            if p.z < hipz + CROP_HEM + 0.025 and ax < shx: return (*[v * 0.8 for v in purple], 1)
             if ax > wristx - 0.09: return (*[v * 0.8 for v in purple], 1)   # cuffs
             return (*purple, 1)
         if p.z > ankz + 0.06: return (*jeans, 1)
