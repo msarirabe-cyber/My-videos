@@ -121,6 +121,29 @@ for f in range(f0, f1 + 1, a.step):
             Tb = bvh(body, dg)
             for t in taxis:
                 if Tb.overlap(bvh(t, dg)): issue(f, 'char_taxi_intersection', 1)
+    # props: taxis on the road, not through the apple or buildings
+    taxis = [o for o in bpy.data.objects if o.name.startswith('taxi') and o.type == 'MESH' and o.name.endswith('_body')]
+    for t in taxis:
+        if f != f0 and not (t.parent and t.parent.animation_data): continue
+        Tt = bvh(t, dg)
+        if ap_ is not None and Tt.overlap(bvh(ap_, dg)): issue(f, f'{t.name}_through_apple', 1)
+        city = bpy.data.objects.get('city')
+        wz = min(ev_verts(w, dg)[:, 2].min() for w in t.parent.children if 'wheel' in w.name)
+        if abs(wz) > 0.02: issue(f, f'{t.name}_wheels_off_ground', wz)
+        if city is not None:
+            loc = t.parent.matrix_world.translation
+            ok, l2, n2, i2, ob2, m2 = s.ray_cast(dg, loc + Vector((0, 0, 0.8)), Vector((0, 0, 1)), distance=300)
+            if ok and ob2 is city: issue(f, f'{t.name}_under_building', 1)
+    # the welcome sign posts stand on the sidewalk
+    sg = bpy.data.objects.get('welcome_sign_root')
+    if sg is not None and f == f0:
+        posts = [o for o in sg.children if o.name.startswith('Cylinder')]
+        for p_ in posts:
+            z = ev_verts(p_, dg)[:, 2].min(); R['stats']['sign_post_min_z'] = round(float(z), 3)
+            if abs(z - 0.0) > 0.2: issue(f, 'sign_post_floating', z)
+    if tiny is not None and c is None:
+        A = ev_verts(tiny, dg); R['stats'].setdefault('tiny_min_z', []).append(round(float(A[:, 2].min()), 4))
+        if A[:, 2].min() < -0.006: issue(f, 'tiny_apple_sunk', A[:, 2].min())
 for k, v in list(R['stats'].items()):
     if isinstance(v, list): R['stats'][k] = {'min': min(v), 'max': max(v), 'n': len(v)}
 print('REPORT ' + json.dumps(R))

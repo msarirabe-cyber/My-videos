@@ -179,7 +179,11 @@ def bp(x, lo, hi):
     b, a_ = butter(2, [lo / (SR / 2), hi / (SR / 2)], 'band'); return lfilter(b, a_, x)
 
 
+SFX_GAIN = 0.45   # user: reduce SFX
+
+
 def place_(mix, sig, t, gain):
+    gain = gain * SFX_GAIN
     i = int(t * SR); j = min(len(mix), i + len(sig))
     if i < len(mix) and j > i: mix[i:j] += sig[:j - i] * gain
 
@@ -216,7 +220,7 @@ def build_audio(dur, path):
             st = sum(tone(r * 4 * m, 0.12, 'square') for m in (1, 1.26, 1.5)) * env(int(0.12 * SR), 0.003, 0.05)
             place_(music, lp(st, 3000), t0, 0.12)
     fade = np.ones_like(music); fe = min(len(music), int(0.6 * SR)); fade[len(music) - fe:] = np.linspace(1, 0.2, fe)
-    mix += music * fade * 0.22
+    mix += music * fade * 0.22 * 0.7 / SFX_GAIN   # music bed: only slightly lower (it is placed with place_ above)
     # city traffic beds (A1, B), wind (Minneapolis)
     def bed(t0, t1, kind, gain, seed):
         n = noise(t1 - t0, seed)

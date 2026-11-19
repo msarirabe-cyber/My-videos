@@ -293,7 +293,7 @@ def grad_dir(dt, p, res=0.25, half=200.0):
 def static_taxis(spots):
     out = []
     for i, (p, yaw) in enumerate(spots):
-        t, w = taxi(f'taxi_p{i}'); t.location = p; t.rotation_euler.z = yaw; out.append(t)
+        t, w = taxi(f'taxi_p{i}'); t.location = (p[0], p[1], 0.0); t.rotation_euler.z = yaw; out.append(t)
     return out
 
 
@@ -426,7 +426,7 @@ def build_B(shot):
             base = start.lerp(end, u)
             return base + face * 2.0 + Vector((0, 0, 1.6 + 1.2 * u)) + side * (-1.2 * u)
         path_keys(cam, tgt, f0, f1, P, LK, lambda u: 18 + 4 * u)
-        moving_taxi('taxi_m1', None, taxi_dir, 12.0, 140, f0, f1, side * 9.0 + face * 0.0)
+        moving_taxi('taxi_m1', None, face, 12.0, 140, f0, f1, side * 9.0)
         static_taxis([(side * 10 + face * 14, math.atan2(face.y, face.x) - math.pi / 2), (-side * 11 - face * 8, math.atan2(-face.y, -face.x) - math.pi / 2)])
         return S
     pos, face, hit, n = lean_on_apple(c, ap, f0 - 5, f1 + 5, side)
@@ -461,7 +461,7 @@ def build_B(shot):
         look = mid + Vector((0, 0, 2.3 if shot == 'B3' else 3.3))
         path_keys(cam, tgt, f0, f1, P, lambda u: look, lambda u: 20 if shot == 'B3' else 22)
         if shot == 'B3':
-            moving_taxi('taxi_m1', None, -taxi_dir, 13.0, 186, f0 - 2, f1 + 2, -side * 7.5 - face * 0.0)
+            moving_taxi('taxi_m1', None, -face, 13.0, 186, f0 - 2, f1 + 2, -side * 7.5)
     return S
 
 
@@ -701,7 +701,7 @@ def build_N(shot):
             # low, fast push across the junction toward the apple, taxi crossing
             def P(u): return side * (19 - 7 * ease_out(u, 1.8)) + face * (-5 + 2.5 * u) + up * (0.6 + 0.9 * u)
             path_keys(cam, tgt, f0, f1, P, lambda u: up * (2.5 + 1.0 * u), lambda u: 18 + 4 * u)
-            moving_taxi('taxi_m1', None, NY_AVE, 12.0, 140, f0, f1, side * 6.5)
+            moving_taxi('taxi_m1', None, face, 12.0, 140, f0, f1, side * 6.8)
         elif shot == 'B2':
             loc, nrm = ray_obj(ap, side * 20 + up * 0.4, -side, 40)
             out = (side + face * 0.6).normalized()
@@ -713,7 +713,7 @@ def build_N(shot):
             def P(u):
                 a = a0 + math.radians(80) * smooth(u); return Vector((math.cos(a) * 9.0, math.sin(a) * 9.0, 2.2))
             path_keys(cam, tgt, f0, f1, P, lambda u: up * 3.0, lambda u: 18)
-            moving_taxi('taxi_m1', None, -NY_AVE, 13.0, 186, f0 - 2, f1 + 2, -side * 6.0)
+            moving_taxi('taxi_m1', None, -face, 13.0, 186, f0 - 2, f1 + 2, side * 6.8)
         return S
     if shot == 'D1': return build_D1_noppl()
     if shot == 'D2': return build_D2_noppl()
