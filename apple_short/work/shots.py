@@ -695,13 +695,13 @@ def build_N(shot):
                 def P(u):
                     a = math.radians(-50 + 95 * smooth(u))
                     return tp + (Matrix.Rotation(a, 3, 'Z') @ MN_AX) * (0.10 - 0.02 * u) + up * (0.004 + 0.012 * u)
-                path_keys(cam, tgt, f0, f1, P, lambda u: tp.lerp(look_far, 0.002), lambda u: 30)
+                path_keys(cam, tgt, f0, f1, P, lambda u: tp + up * 0.002, lambda u: 30)
                 cam.data.dof.use_dof = True; cam.data.dof.focus_object = tiny; cam.data.dof.aperture_fstop = 5.6
         return S
     if shot in ('B1', 'B2', 'B3'):
         S = ny_set(); s = S['scene']; ap = S['apple']
         side = LEAN_SIDE; face = Vector((0, 0, 1)).cross(side).normalized()
-        static_taxis([(side * 12 - face * 13, math.atan2(face.y, face.x) - math.pi / 2), (-side * 11 - face * 8, math.atan2(-face.y, -face.x) - math.pi / 2)])
+        static_taxis([(side * 12 - face * 13, math.atan2(face.y, face.x) - math.pi / 2), (-side * 10 + face * 11, math.atan2(-face.y, -face.x) - math.pi / 2)])
         cam, tgt = make_cam(18)
         if shot == 'B1':
             # low, fast push across the junction toward the apple, taxi crossing
