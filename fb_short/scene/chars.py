@@ -1,0 +1,539 @@
+"""Import + dress the two allowed character models.
+cool_man.zip       -> Jonathan Parker
+mr_man_walking.zip -> dad, mom, son, cop1, cop2 (separate imports, re-dressed)
+"""
+import bpy, bmesh, math, os
+from mathutils import Vector, Matrix
+from rig import Rig, all_children, short
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ASSETS = os.path.join(HERE, '..', 'work', 'assets')
+
+
+def import_gltf(path, tag):
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=path)
+    new = [o for o in bpy.data.objects if o not in before]
+    for o in list(new):
+        if o.name.startswith('Icosphere'):
+            bpy.data.objects.remove(o)
+    new = [o for o in bpy.data.objects if o not in before]
+    root = [o for o in new if o.parent is None][0]
+    root.name = tag + '_root'
+    col = bpy.data.collections.new(tag)
+    bpy.context.scene.collection.children.link(col)
+    for o in new:
+        for c in o.users_collection:
+            c.objects.unlink(o)
+        col.objects.link(o)
+    arm = [o for o in new if o.type == 'ARMATURE'][0]
+    arm.name = tag + '_arm'
+    acts = {}
+    if arm.animation_data:
+        for t in arm.animation_data.nla_tracks:
+            for s in t.strips:
+                if s.action:
+                    acts[s.action.name] = s.action
+        if arm.animation_data.action:
+            acts[arm.animation_data.action.name] = arm.animation_data.action
+        arm.animation_data.action = None
+        for t in list(arm.animation_data.nla_tracks):
+            arm.animation_data.nla_tracks.remove(t)
+    meshes = [o for o in new if o.type == 'MESH']
+    for m in meshes:
+        m.name = tag + '_' + m.data.materials[0].name.split('.')[0]
+    return root, arm, meshes, acts
+
+
+def scale_to(root, meshes, height):
+    bpy.context.view_layer.update()
+    zs = [(o.matrix_world @ Vector(c)).z for o in meshes for c in o.bound_box]
+    h = max(zs) - min(zs)
+    root.scale = root.scale * (height / h)
+    bpy.context.view_layer.update()
+
+
+def mesh_by_mat(meshes, key):
+    return [m for m in meshes if key.lower() in m.data.materials[0].name.lower()]
+
+
+def tint_material(mat, color, mix=0.85, rough=None, keep_tex=True):
+    """Re-color a material: base = mix(texture, color) * color-ish, keeps normal maps."""
+    nt = mat.node_tree
+    bsdf = [n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'][0]
+    link = bsdf.inputs['Base Color'].links
+    src = link[0].from_socket if link else None
+    if src is not None and keep_tex:
+        bw = nt.nodes.new('ShaderNodeRGBToBW')
+        nt.links.new(src, bw.inputs[0])
+        mul = nt.nodes.new('ShaderNodeMix')
+        mul.data_type = 'RGBA'
+        mul.blend_type = 'MULTIPLY'
+        mul.inputs['Factor'].default_value = 1.0
+        # texture luminance (boosted) * target color: keeps folds/weave detail
+        ramp = nt.nodes.new('ShaderNodeMapRange')
+        nt.links.new(bw.outputs[0], ramp.inputs[0])
+        ramp.inputs['From Min'].default_value = 0.0
+        ramp.inputs['From Max'].default_value = 0.8
+        ramp.inputs['To Min'].default_value = 1.0 - mix
+        ramp.inputs['To Max'].default_value = 1.0
+        nt.links.new(ramp.outputs[0], mul.inputs[6])
+        mul.inputs[7].default_value = (*color, 1)
+        nt.links.new(mul.outputs[2], bsdf.inputs['Base Color'])
+    else:
+        for l in list(link):
+            nt.links.remove(l)
+        bsdf.inputs['Base Color'].default_value = (*color, 1)
+    if rough is not None:
+        for l in list(bsdf.inputs['Roughness'].links):
+            nt.links.remove(l)
+        bsdf.inputs['Roughness'].default_value = rough
+    # glTF spec-gloss materials can carry odd specular; tame it
+    if 'Specular IOR Level' in bsdf.inputs and not bsdf.inputs['Specular IOR Level'].links:
+        bsdf.inputs['Specular IOR Level'].default_value = 0.3
+
+
+def plain_mat(name, color, rough=0.6, metal=0.0, emit=None, emit_strength=0.0):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    b = m.node_tree.nodes['Principled BSDF']
+    b.inputs['Base Color'].default_value = (*color, 1)
+    b.inputs['Roughness'].default_value = rough
+    b.inputs['Metallic'].default_value = metal
+    if emit:
+        b.inputs['Emission Color'].default_value = (*emit, 1)
+        b.inputs['Emission Strength'].default_value = emit_strength
+    return m
+
+
+def knit_mat(name, color, scale=180.0, bump=0.25):
+    """Knitted fabric (sweater/beanie/cardigan): color + fine wave bump."""
+    m = plain_mat(name, color, rough=0.9)
+    nt = m.node_tree
+    b = nt.nodes['Principled BSDF']
+    tc = nt.nodes.new('ShaderNodeTexCoord')
+    w = nt.nodes.new('ShaderNodeTexWave')
+    w.inputs['Scale'].default_value = scale
+    w.inputs['Distortion'].default_value = 2.0
+    nt.links.new(tc.outputs['Object'], w.inputs['Vector'])
+    bp = nt.nodes.new('ShaderNodeBump')
+    bp.inputs['Strength'].default_value = bump
+    nt.links.new(w.outputs['Fac'], bp.inputs['Height'])
+    nt.links.new(bp.outputs['Normal'], b.inputs['Normal'])
+    return m
+
+
+def verts_weighted_to(obj, bone_keys, thresh=0.5):
+    idx = {g.index: g.name for g in obj.vertex_groups}
+    out = []
+    for v in obj.data.vertices:
+        w = sum(g.weight for g in v.groups if any(k in short(idx[g.group]) for k in bone_keys))
+        if w >= thresh:
+            out.append(v.index)
+    return out
+
+
+def assign_material_to_verts(obj, vids, mat):
+    obj.data.materials.append(mat)
+    mi = len(obj.data.materials) - 1
+    vs = set(vids)
+    for p in obj.data.polygons:
+        if sum(1 for v in p.vertices if v in vs) * 2 >= len(p.vertices):
+            p.material_index = mi
+
+
+def delete_verts(obj, vids):
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    bm.verts.ensure_lookup_table()
+    bmesh.ops.delete(bm, geom=[bm.verts[i] for i in vids], context='VERTS')
+    bm.to_mesh(obj.data)
+    bm.free()
+
+
+def attach_to_bone(obj, arm, bone_short, rig_world_scale=1.0):
+    """Parent obj to a bone keeping its current world transform."""
+    bname = [b.name for b in arm.data.bones if short(b.name) == bone_short][0]
+    bpy.context.view_layer.update()
+    mw = obj.matrix_world.copy()
+    obj.parent = arm
+    obj.parent_type = 'BONE'
+    obj.parent_bone = bname
+    bpy.context.view_layer.update()
+    obj.matrix_world = mw
+    return obj
+
+
+def bone_world(arm, bone_short):
+    bpy.context.view_layer.update()
+    pb = [p for p in arm.pose.bones if short(p.name) == bone_short][0]
+    return arm.matrix_world @ pb.matrix
+
+
+def shrink_sleeves(top, arm):
+    """Pull forearm-weighted verts toward the forearm bone axis (skinny bare arm)."""
+    bpy.context.view_layer.update()
+    idx = {g.index: g.name for g in top.vertex_groups}
+    mwi = top.matrix_world.inverted()
+    for side in ('Left', 'Right'):
+        b = [x for x in arm.data.bones if short(x.name) == side + 'ForeArm'][0]
+        h = arm.matrix_world @ b.head_local
+        t = arm.matrix_world @ b.tail_local
+        ax = (t - h).normalized()
+        for v in top.data.vertices:
+            w = sum(g.weight for g in v.groups if short(idx[g.group]) in (side + 'ForeArm', side + 'Hand'))
+            if w < 0.3:
+                continue
+            p = top.matrix_world @ v.co
+            proj = h + ax * (p - h).dot(ax)
+            off = p - proj
+            v.co = mwi @ (proj + off * 0.72)
+
+
+def link_to(col_name, obj):
+    col = bpy.data.collections[col_name]
+    for c in obj.users_collection:
+        c.objects.unlink(obj)
+    col.objects.link(obj)
+
+
+# --------------------------------------------------------------------------- props on people
+
+def make_beanie(tag, head_m, head_top, r):
+    """Knit beanie sitting on the head: a squashed hemisphere with a folded cuff."""
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=1)
+    o = bpy.context.object
+    o.name = tag + '_beanie'
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < -0.12], context='VERTS')
+    bm.to_mesh(o.data)
+    bm.free()
+    sol = o.modifiers.new('s', 'SOLIDIFY')
+    sol.thickness = 0.06
+    o.modifiers.new('sub', 'SUBSURF').levels = 1
+    o.data.materials.append(knit_mat(tag + '_beanie_mat', (0.018, 0.018, 0.02), scale=260, bump=0.35))
+    bpy.ops.object.shade_smooth()
+    return o
+
+
+def head_info(meshes, arm):
+    """Center/radii of the head from skin verts weighted to the Head bone (rest pose, world)."""
+    bpy.context.view_layer.update()
+    pts = []
+    for m in meshes:
+        if m.name.endswith('_removed'):
+            continue
+        mn = m.data.materials[0].name.lower()
+        if not ('skin' in mn or 'bodymat' in mn or 'body' in mn):
+            continue
+        idx = {g.index: g.name for g in m.vertex_groups}
+        for v in m.data.vertices:
+            w = sum(g.weight for g in v.groups if short(idx[g.group]) in ('Head', 'HeadTop_End'))
+            if w > 0.6:
+                pts.append(m.matrix_world @ v.co)
+    lo = Vector([min(p[i] for p in pts) for i in range(3)])
+    hi = Vector([max(p[i] for p in pts) for i in range(3)])
+    return (lo + hi) / 2, (hi - lo) / 2, lo, hi
+
+
+def make_dome(name, center, radii, cut_z=-0.1, thick=0.012):
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=40, ring_count=20, radius=1)
+    o = bpy.context.object
+    o.name = name
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < cut_z], context='VERTS')
+    bm.to_mesh(o.data)
+    bm.free()
+    o.scale = radii
+    o.location = center
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    sol = o.modifiers.new('s', 'SOLIDIFY')
+    sol.thickness = thick
+    sol.offset = 1
+    bpy.ops.object.shade_smooth()
+    return o
+
+
+def add_beanie(tag, meshes, arm):
+    c, r, lo, hi = head_info(meshes, arm)
+    hair = [m for m in meshes if 'hair' in m.data.materials[0].name.lower()][0]
+    bpy.context.view_layer.update()
+    hv = [hair.matrix_world @ v.co for v in hair.data.vertices]
+    hlo = Vector([min(p[i] for p in hv) for i in range(3)])
+    hhi = Vector([max(p[i] for p in hv) for i in range(3)])
+    hc = (hlo + hhi) / 2
+    bottom = c.z + r.z * 0.22           # just above the eyebrows
+    top = hhi.z + 0.012
+    rad = Vector(((hhi.x - hlo.x) / 2 * 0.99, (hhi.y - hlo.y) / 2 * 1.0, (top - bottom) * 0.97))
+    # hair under the knit cap is never seen: drop it so no strand pokes through
+    mwi = hair.matrix_world
+    delete_verts(hair, [v.index for v in hair.data.vertices if (mwi @ v.co).z > bottom + 0.03])
+    cen = Vector((hc.x, hc.y, bottom))
+    o = make_dome(tag + '_beanie', cen, rad, cut_z=0.0, thick=0.008)
+    o.data.materials.append(knit_mat(tag + '_beanie_mat', (0.02, 0.02, 0.023), scale=300, bump=0.5))
+    bpy.ops.mesh.primitive_torus_add(major_radius=1, minor_radius=0.05, major_segments=48, minor_segments=10)
+    cuff = bpy.context.object
+    cuff.name = tag + '_beanie_cuff'
+    cuff.scale = (rad.x * 1.0, rad.y * 1.0, 0.5 * rad.x)
+    cuff.location = cen + Vector((0, 0, 0.012))
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    cuff.data.materials.append(o.data.materials[0])
+    bpy.ops.object.shade_smooth()
+    # tip it back a little: lower over the back of the head
+    piv = Vector((hc.x, hc.y, bottom))
+    for x in (o, cuff):
+        x.matrix_world = Matrix.Translation(piv) @ Matrix.Rotation(math.radians(-10), 4, 'X') @ Matrix.Translation(-piv) @ x.matrix_world
+        bpy.context.view_layer.update()
+        attach_to_bone(x, arm, 'Head')
+        link_to(tag, x)
+    return o
+
+
+def add_long_hair(tag, meshes, arm, color):
+    """Shoulder-length hair shell behind/around the head (re-styling the model)."""
+    c, r, lo, hi = head_info(meshes, arm)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=24, radius=1)
+    o = bpy.context.object
+    o.name = tag + '_longhair'
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    # keep back + sides, open the face
+    kill = [v for v in bm.verts if v.co.y < -0.25 and v.co.z < 0.55]
+    bmesh.ops.delete(bm, geom=kill, context='VERTS')
+    for v in bm.verts:
+        if v.co.z < 0:  # stretch the lower half down to the shoulders, flare out a bit
+            v.co.z *= 2.9
+            v.co.x *= 1.0 + 0.12 * (-v.co.z)
+            v.co.y = v.co.y * 0.85 + 0.12
+    bm.to_mesh(o.data)
+    bm.free()
+    o.scale = (r.x * 1.2, r.y * 1.16, r.z * 1.05)
+    o.location = (c.x, c.y + r.y * 0.06, c.z + r.z * 0.12)
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    sol = o.modifiers.new('s', 'SOLIDIFY')
+    sol.thickness = 0.02
+    sol.offset = 1
+    o.modifiers.new('sub', 'SUBSURF').levels = 1
+    m = plain_mat(tag + '_hairmat', color, rough=0.5)
+    nt = m.node_tree
+    b = nt.nodes['Principled BSDF']
+    w = nt.nodes.new('ShaderNodeTexWave')
+    w.wave_type = 'BANDS'
+    w.bands_direction = 'X'
+    w.inputs['Scale'].default_value = 60
+    w.inputs['Distortion'].default_value = 6
+    tc = nt.nodes.new('ShaderNodeTexCoord')
+    nt.links.new(tc.outputs['Object'], w.inputs['Vector'])
+    mapr = nt.nodes.new('ShaderNodeMapRange')
+    nt.links.new(w.outputs['Fac'], mapr.inputs[0])
+    mapr.inputs['To Min'].default_value = 0.6
+    mix = nt.nodes.new('ShaderNodeMix')
+    mix.data_type = 'RGBA'
+    mix.blend_type = 'MULTIPLY'
+    mix.inputs['Factor'].default_value = 1
+    mix.inputs[6].default_value = (*color, 1)
+    nt.links.new(mapr.outputs[0], mix.inputs[7])
+    nt.links.new(mix.outputs[2], b.inputs['Base Color'])
+    bp = nt.nodes.new('ShaderNodeBump')
+    bp.inputs['Strength'].default_value = 0.3
+    nt.links.new(w.outputs['Fac'], bp.inputs['Height'])
+    nt.links.new(bp.outputs['Normal'], b.inputs['Normal'])
+    o.data.materials.append(m)
+    bpy.ops.object.shade_smooth()
+    attach_to_bone(o, arm, 'Head')
+    link_to(tag, o)
+    return o
+
+
+def add_cap(tag, meshes, arm):
+    """Navy police patrol cap with a gold badge."""
+    c, r, lo, hi = head_info(meshes, arm)
+    rad = Vector((r.x * 1.12, r.y * 1.1, r.z * 0.55))
+    cen = Vector((c.x, c.y + r.y * 0.05, hi.z - rad.z * 0.9))
+    navy = plain_mat(tag + '_capmat', (0.012, 0.018, 0.05), rough=0.6)
+    dome = make_dome(tag + '_cap', cen, rad, cut_z=0.0, thick=0.015)
+    dome.data.materials.append(navy)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=1, depth=0.012)
+    brim = bpy.context.object
+    brim.name = tag + '_capbrim'
+    bm = bmesh.new()
+    bm.from_mesh(brim.data)
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.y > 0.05], context='VERTS')
+    bm.to_mesh(brim.data)
+    bm.free()
+    brim.scale = (rad.x * 0.95, rad.y * 1.55, 1)
+    brim.location = (cen.x, cen.y - rad.y * 0.15, cen.z + 0.005)
+    brim.rotation_euler = (math.radians(-8), 0, 0)
+    bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+    brim.data.materials.append(plain_mat(tag + '_brimmat', (0.01, 0.01, 0.012), rough=0.3))
+    bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=0.022, depth=0.006)
+    badge = bpy.context.object
+    badge.name = tag + '_capbadge'
+    badge.rotation_euler = (math.radians(90 - 20), 0, 0)
+    badge.location = (cen.x, cen.y - rad.y * 0.93, cen.z + rad.z * 0.45)
+    badge.data.materials.append(plain_mat(tag + '_gold', (0.8, 0.6, 0.2), rough=0.25, metal=1.0))
+    for x in (dome, brim, badge):
+        attach_to_bone(x, arm, 'Head')
+        link_to(tag, x)
+
+
+def add_chest_badge(tag, meshes, arm):
+    """Gold shield badge on the left chest + duty belt."""
+    top = mesh_by_mat(meshes, 'uniform') or mesh_by_mat(meshes, 'Topmat')
+    t = top[0]
+    vs = [t.matrix_world @ v.co for v in t.data.vertices]
+    zmax = max(v.z for v in vs)
+    chest = [v for v in vs if v.x > 0.07 and v.x < 0.13 and abs(v.z - (zmax - 0.2)) < 0.03]
+    fy = min(v.y for v in chest)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=7, radius=0.03, depth=0.006)
+    b = bpy.context.object
+    b.name = tag + '_badge'
+    b.rotation_euler = (math.radians(90), 0, 0)
+    b.location = (0.1, fy - 0.004, zmax - 0.2)
+    b.data.materials.append(bpy.data.materials.get(tag + '_gold') or plain_mat(tag + '_gold', (0.8, 0.6, 0.2), rough=0.25, metal=1.0))
+    attach_to_bone(b, arm, 'Spine2')
+    link_to(tag, b)
+
+
+def make_sack(name):
+    """Burlap burglar sack: lumpy body + gathered neck + tie."""
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=20, radius=1)
+    o = bpy.context.object
+    o.name = name
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    import random
+    rnd = random.Random(4)
+    for v in bm.verts:
+        z = v.co.z
+        if z > 0.55:  # gather toward neck
+            k = (z - 0.55) / 0.45
+            s = 1 - 0.82 * k
+            v.co.x *= s
+            v.co.y *= s
+            v.co.z = 0.55 + (z - 0.55) * 1.9
+        v.co.z *= 1.0
+        v.co += v.normal * (rnd.random() * 0.06)
+    bm.to_mesh(o.data)
+    bm.free()
+    o.modifiers.new('sub', 'SUBSURF').levels = 1
+    m = plain_mat(name + '_mat', (0.36, 0.27, 0.15), rough=0.95)
+    nt = m.node_tree
+    b = nt.nodes['Principled BSDF']
+    w = nt.nodes.new('ShaderNodeTexNoise')
+    w.inputs['Scale'].default_value = 140
+    bp = nt.nodes.new('ShaderNodeBump')
+    bp.inputs['Strength'].default_value = 0.4
+    nt.links.new(w.outputs['Fac'], bp.inputs['Height'])
+    nt.links.new(bp.outputs['Normal'], b.inputs['Normal'])
+    o.data.materials.append(m)
+    bpy.ops.object.shade_smooth()
+    # rope tie around the neck
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.2, minor_radius=0.045, location=(0, 0, 1.12))
+    t = bpy.context.object
+    t.name = name + '_tie'
+    t.data.materials.append(plain_mat(name + '_rope', (0.5, 0.42, 0.28), rough=0.9))
+    t.parent = o
+    return o
+
+
+# --------------------------------------------------------------------------- characters
+
+def load_parker(beanie=True):
+    root, arm, meshes, acts = import_gltf(os.path.join(ASSETS, 'cool_man', 'scene.gltf'), 'parker')
+    scale_to(root, meshes, 1.80)
+    for m in meshes:
+        n = m.name.lower()
+        mat = m.data.materials[0]
+        if 'glasses' in n:
+            m.hide_render = True
+            m.hide_viewport = True
+            m.name = 'parker_glasses_removed'
+        elif 'outfit_top' in n:
+            tint_material(mat, (0.022, 0.022, 0.026), mix=0.75, rough=0.85)
+        elif 'outfit_bottom' in n:
+            tint_material(mat, (0.03, 0.03, 0.035), mix=0.7)
+        elif 'footwear' in n:
+            tint_material(mat, (0.03, 0.028, 0.026), mix=0.6)
+        elif 'body' in n:
+            # gloves: everything driven by the hand + finger bones
+            vids = verts_weighted_to(m, ['Hand'], 0.5)
+            assign_material_to_verts(m, vids, plain_mat('glove', (0.012, 0.012, 0.014), rough=0.55))
+        elif 'hair' in n:
+            tint_material(mat, (0.05, 0.035, 0.025), mix=0.5)
+    if beanie:
+        add_beanie('parker', meshes, arm)
+    rig = Rig(arm, root)
+    return rig, meshes, acts
+
+
+def load_mrman(tag, kind):
+    root, arm, meshes, acts = import_gltf(os.path.join(ASSETS, 'mr_man', 'scene.gltf'), tag)
+    h = {'dad': 1.80, 'mom': 1.68, 'son': 1.70, 'cop1': 1.83, 'cop2': 1.80}[kind]
+    scale_to(root, meshes, h)
+    if kind == 'mom':
+        # slimmer frame
+        root.scale = (root.scale[0] * 0.92, root.scale[1] * 0.94, root.scale[2])
+    if kind == 'son':
+        root.scale = (root.scale[0] * 0.94, root.scale[1] * 0.95, root.scale[2])
+
+    def get(key):
+        r = mesh_by_mat(meshes, key)
+        return r[0] if r else None
+    beard, mous, eyew = get('Beardmat'), get('Moustachemat'), get('Eyewearmat')
+    top, bottom, shoes, hair = get('Topmat'), get('Bottommat'), get('Shoesmat'), get('Hairmat')
+    skin = [m for m in meshes if m.data.materials[0].name.startswith('Bodymat')]
+
+    def hide(o):
+        o.hide_render = True
+        o.hide_viewport = True
+        o.name = o.name + '_removed'
+    if kind == 'dad':
+        top.data.materials[0] = knit_mat(tag + '_sweater', (0.12, 0.2, 0.09), scale=220, bump=0.3)
+        tint_material(bottom.data.materials[0], (0.42, 0.33, 0.2), mix=0.6)   # khakis
+    elif kind == 'mom':
+        hide(beard); hide(mous); hide(eyew)
+        top.data.materials[0] = knit_mat(tag + '_cardigan', (0.55, 0.22, 0.32), scale=200, bump=0.3)
+        # open cardigan front: a cream top shows down the middle
+        bpy.context.view_layer.update()
+        mw = top.matrix_world
+        zs = [(mw @ v.co).z for v in top.data.vertices]
+        zt = max(zs)
+        vids = [v.index for v in top.data.vertices
+                if abs((mw @ v.co).x) < 0.06 and (mw @ v.co).y < 0.0 and (mw @ v.co).z < zt - 0.05]
+        assign_material_to_verts(top, vids, plain_mat(tag + '_innertop', (0.8, 0.76, 0.66), rough=0.8))
+        tint_material(bottom.data.materials[0], (0.08, 0.12, 0.26), mix=0.7)  # dark jeans
+        tint_material(hair.data.materials[0], (0.16, 0.08, 0.035), mix=0.6)
+    elif kind == 'son':
+        hide(beard); hide(mous); hide(eyew)
+        # short sleeves: drop sleeve verts below the elbow
+        top.data.materials[0] = plain_mat(tag + '_tshirt', (0.62, 0.03, 0.03), rough=0.8)
+        vids = verts_weighted_to(top, ['ForeArm', 'Hand'], 0.3)
+        # shrink the lower sleeve onto the arm and give it skin: bare forearms
+        idx = {g.index: g.name for g in top.vertex_groups}
+        for v in top.data.vertices:
+            if v.index in set(vids):
+                pass
+        assign_material_to_verts(top, vids, plain_mat(tag + '_armskin', (0.56, 0.36, 0.26), rough=0.55))
+        shrink_sleeves(top, arm)
+        tint_material(bottom.data.materials[0], (0.1, 0.16, 0.33), mix=0.6)   # jeans
+        tint_material(hair.data.materials[0], (0.22, 0.13, 0.06), mix=0.6)
+    elif kind in ('cop1', 'cop2'):
+        hide(beard)
+        hide(eyew)
+        if kind == 'cop2':
+            hide(mous)
+        top.data.materials[0] = plain_mat(tag + '_uniform', (0.015, 0.025, 0.07), rough=0.7)
+        tint_material(bottom.data.materials[0], (0.015, 0.022, 0.06), mix=0.5)
+        tint_material(shoes.data.materials[0], (0.02, 0.02, 0.02), mix=0.4)
+        if kind == 'cop2':
+            for s in skin:
+                tint_material(s.data.materials[0], (0.36, 0.22, 0.15), mix=0.55)
+        add_cap(tag, meshes, arm)
+        add_chest_badge(tag, meshes, arm)
+    if kind == 'mom':
+        add_long_hair(tag, meshes, arm, (0.13, 0.065, 0.03))
+    rig = Rig(arm, root)
+    return rig, meshes, acts
