@@ -771,3 +771,83 @@ def rest_hand_on(arm, side, target, finger_dir, pole, sign, iters=5):
         c, _, _ = palm_center(arm, side)
         wt = wt + (target - c)
     return (palm_center(arm, side)[0] - target).length
+
+
+# ---------------------------------------------------------------- natural hand orientation
+def _roll(arm, pbone, base, axis_world, ang):
+    a = _to_arm_dir(arm, axis_world)
+    R = Matrix.Rotation(ang, 3, a) @ base.to_3x3(); N = R.to_4x4(); N.translation = base.translation
+    pbone.matrix = N; bpy.context.view_layer.update()
+
+
+def palm_normal(arm, side):
+    """Direction the palm faces, measured from where the curled fingers go."""
+    w = wpos(arm, C.pb(arm, f"{side}Hand")); k = wpos(arm, C.pb(arm, f"{side}HandMiddle1"))
+    t = wpos(arm, C.pb(arm, f"{side}HandMiddle3"))
+    fd = (k - w).normalized(); v = t - k; v = v - fd * v.dot(fd)
+    return v.normalized() if v.length > 1e-6 else Vector((0, 0, -1))
+
+
+def orient_hand(arm, side, finger_dir, palm_dir, sign, curl=(1.0,)):
+    """Point the hand along finger_dir with the palm facing palm_dir. The roll is split
+    50/50 between forearm and wrist and the smallest roll is preferred (no twisted wrists)."""
+    lo = C.pb(arm, f"{side}ForeArm"); hd = C.pb(arm, f"{side}Hand")
+    fd = Vector(finger_dir).normalized(); pd = Vector(palm_dir); pd = (pd - fd * pd.dot(fd)).normalized()
+    base_lo = lo.matrix.copy(); hd.rotation_mode = 'QUATERNION'; base_hq = hd.rotation_quaternion.copy()
+    lo_ax = (wpos(arm, lo, True) - wpos(arm, lo)).normalized()
+    best = None
+    for k in range(-12, 12):
+        a = 2 * math.pi * k / 24
+        hd.rotation_quaternion = base_hq
+        lo.matrix = base_lo; bpy.context.view_layer.update()
+        _roll(arm, lo, base_lo, lo_ax, a * 0.5)
+        aim(arm, hd, fd)
+        _roll(arm, hd, hd.matrix.copy(), fd, a * 0.5)
+        fist(arm, side, 1.0, sign)
+        score = palm_normal(arm, side).dot(pd) - 0.25 * abs(a) / math.pi
+        if best is None or score > best[0]: best = (score, a)
+    a = best[1]
+    hd.rotation_quaternion = base_hq
+    lo.matrix = base_lo; bpy.context.view_layer.update()
+    _roll(arm, lo, base_lo, lo_ax, a * 0.5)
+    aim(arm, hd, fd)
+    _roll(arm, hd, hd.matrix.copy(), fd, a * 0.5)
+    reset_fingers(arm, side)
+    return a
+
+
+def grip_bar(arm, side, target, bar_axis, finger_dir, palm_dir, pole, sign, amount=1.0, iters=10):
+    """Closed fist around a bar/handle (axis bar_axis) at target, palm facing palm_dir."""
+    up = C.pb(arm, f"{side}Arm"); lo = C.pb(arm, f"{side}ForeArm"); hd = C.pb(arm, f"{side}Hand")
+    target = Vector(target); ax = Vector(bar_axis).normalized()
+    fd = Vector(finger_dir); fd = (fd - ax * fd.dot(ax)).normalized()
+    pd = Vector(palm_dir); pd = (pd - ax * pd.dot(ax) - fd * pd.dot(fd)).normalized()
+    wt = target - fd * 0.08 - pd * 0.02
+    for _ in range(iters):
+        reset_fingers(arm, side)
+        two_bone_ik(arm, up, lo, hd, wt, pole)
+        orient_hand(arm, side, fd, pd, sign)
+        fist(arm, side, amount, sign)
+        corr = target - grip_center(arm, side)
+        if corr.length > 0.1: corr = corr.normalized() * 0.1
+        wt = wt + corr * 0.8
+    return (grip_center(arm, side) - target).length
+
+
+def flat_hand_on(arm, side, target, finger_dir, pole, sign, palm_dir=Vector((0, 0, -1)), iters=8, lift=0.018):
+    """Relaxed open hand lying on a surface: palm centre `lift` above target, palm facing palm_dir."""
+    up = C.pb(arm, f"{side}Arm"); lo = C.pb(arm, f"{side}ForeArm"); hd = C.pb(arm, f"{side}Hand")
+    target = Vector(target) - Vector(palm_dir).normalized() * lift
+    fd = Vector(finger_dir).normalized(); wt = target - fd * 0.06
+    for _ in range(iters):
+        reset_fingers(arm, side)
+        two_bone_ik(arm, up, lo, hd, wt, pole)
+        orient_hand(arm, side, fd, palm_dir, sign)
+        for f in ("Index", "Middle", "Ring", "Pinky"):
+            curl_finger(arm, side, f, [sign * x for x in (10, 14, 8)])
+        curl_finger(arm, side, "Thumb", [sign * 10, sign * 8, 0], axis='X')
+        c, _, _ = palm_center(arm, side)
+        corr = target - c
+        if corr.length > 0.1: corr = corr.normalized() * 0.1
+        wt = wt + corr * 0.8
+    return (palm_center(arm, side)[0] - target).length

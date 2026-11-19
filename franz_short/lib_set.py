@@ -240,7 +240,8 @@ def build_all(scene):
     coll = bpy.data.collections.new("Set"); scene.collection.children.link(coll)
     root, tower = build_tower(coll)
     floor, rail = build_floor_and_railing(coll)
-    ground = build_ground(coll)
-    paris = build_paris(coll)
+    import lib_paris
+    paris = lib_paris.build_paris(coll)          # 1912 Paris: streets, Champ de Mars, Seine, landmarks
+    ground = [o for o in paris if o.name == "ChampDeMars"][0]
     setup_world(scene)
-    return dict(root=root, tower=tower, floor=floor, rail=rail, ground=ground)
+    return dict(root=root, tower=tower, floor=floor, rail=rail, ground=ground, paris=paris)
