@@ -274,13 +274,18 @@ def build_audio(dur, path):
     place_(mix, cym + drum(330, 0.2, 1.5)[:n] if False else cym, 10.0, 0.4); place_(mix, drum(400, 0.15, 2.0), 10.0, 0.4)
     # voice on top (loudest)
     vw = os.path.join(HERE, 'cache', 'voice48k.wav')
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', os.path.join(ROOT, 'apple_voice.mp3'), '-ar', str(SR), '-ac', '1', vw], check=True)
+    # level + compress the voice so it sits loud and even (the opening was the quietest part)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', os.path.join(ROOT, 'apple_voice.mp3'), '-ar', str(SR), '-ac', '1',
+                    '-af', 'dynaudnorm=f=120:g=5:p=0.9:m=20,acompressor=threshold=0.08:ratio=5:attack=3:release=60:makeup=2.5,'
+                           'alimiter=limit=0.95:attack=2:release=40', vw], check=True)
     with wave.open(vw) as w: v = np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(np.float32) / 32768
-    v = v / (np.abs(v).max() + 1e-9) * 0.9
-    bgm = mix.copy()
+    v = v / (np.abs(v).max() + 1e-9) * 0.95
+    bgm = mix * 0.6
+    k0, k1 = int(3.7 * SR), int(4.2 * SR)  # extra-quiet bed under the opening lines
+    bgm[:k0] *= 0.55; bgm[k0:k1] *= np.linspace(0.55, 1, k1 - k0)
     # duck the background under the voice
     venv = np.convolve(np.abs(np.pad(v, (0, max(0, len(mix) - len(v))))[:len(mix)]), np.ones(2400) / 2400, mode='same')
-    duck = 1 - 0.45 * np.clip(venv / 0.05, 0, 1)
+    duck = 1 - 0.7 * np.clip(venv / 0.04, 0, 1)
     out = bgm * duck
     m = min(len(out), len(v)); out[:m] += v[:m]
     out = out / max(1.0, np.abs(out).max() / 0.97)
