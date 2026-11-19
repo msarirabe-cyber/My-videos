@@ -94,7 +94,10 @@ def draw_text(im, text, cx, cy, size, fill, stroke=None, scale=1.0, angle=0):
     im.paste(shadow, (int(fs * 0.05), int(fs * 0.07)), shadow); im.paste(tmp, (0, 0), tmp)
 
 
-POPS = []  # no pop-up text: subtitles + MINNEAPOLIS label only
+POPS = [  # text, frame on, frame off, (x, y) relative, size rel. width, colour, angle
+    ('BIG APPLE', 155, 197, (0.5, 0.17), 0.17, (255, 50, 40), -3),
+    ('MINI APPLE', 244, 281, (0.5, 0.17), 0.15, (130, 255, 120), 3),
+]
 
 
 def overlays(im, f):
@@ -240,17 +243,17 @@ def build_audio(dur, path):
             y = bp(n, 150, 900) * (0.7 + 0.5 * np.sin(np.linspace(0, 6, len(n))) ** 2) * 2
         e = np.ones_like(y); k = int(0.12 * SR); e[:k] = np.linspace(0, 1, k); e[-k:] = np.linspace(1, 0, k)
         place_(mix, y * e, t0, gain)
-    bed(0.0, 1.5, 'traffic', 0.10, 11); bed(3.7, 6.6, 'traffic', 0.09, 12)
-    bed(1.5, 3.7, 'wind', 0.10, 13); bed(6.6, 9.4, 'wind', 0.10, 14); bed(9.4, 10.9, 'wind', 0.04, 15); bed(9.4, 10.9, 'traffic', 0.04, 16)
+    bed(0.0, 1.5, 'traffic', 0.05, 11); bed(3.7, 6.6, 'traffic', 0.09, 12)
+    bed(1.5, 3.7, 'wind', 0.05, 13); bed(6.6, 9.4, 'wind', 0.10, 14); bed(9.4, 10.9, 'wind', 0.04, 15); bed(9.4, 10.9, 'traffic', 0.04, 16)
     # whooshes: dive + whip-pans
-    place_(mix, whoosh(1.2, 21, False), 0.0, 0.22)
-    for c in MAJOR_CUTS: place_(mix, whoosh(0.35, c, True), c / FPS - 0.2, 0.25)
-    for c in MINOR_CUTS: place_(mix, whoosh(0.22, c, True), c / FPS - 0.1, 0.10)
+    place_(mix, whoosh(1.2, 21, False), 0.0, 0.10)  # quieter opening
+    for c in MAJOR_CUTS: place_(mix, whoosh(0.35, c, True), c / FPS - 0.2, 0.12 if c / FPS < 4 else 0.25)
+    for c in MINOR_CUTS: place_(mix, whoosh(0.22, c, True), c / FPS - 0.1, 0.05 if c / FPS < 4 else 0.10)
     # crunchy snow footsteps
     def crunch(seed):
         n = noise(0.22, seed); crack = (np.random.default_rng(seed).random(len(n)) > 0.985) * np.random.default_rng(seed + 1).standard_normal(len(n)) * 3
         return bp(n * 0.5 + crack, 900, 6000) * env(len(n), 0.004, 0.07) * 2
-    for t in (2.1, 2.55, 6.9, 7.35): place_(mix, crunch(int(t * 100)), t, 0.35)
+    for t in (2.1, 2.55, 6.9, 7.35): place_(mix, crunch(int(t * 100)), t, 0.18 if t < 4 else 0.35)
     # taxi honk (B3)
     honk = (tone(415, 0.32, 'square') + tone(520, 0.32, 'square')) * np.minimum(1, np.arange(int(0.32 * SR)) / (0.01 * SR))
     honk[-int(0.03 * SR):] *= np.linspace(1, 0, int(0.03 * SR))
