@@ -1,1 +1,2 @@
 RUN_SECONDS=330 FRAMES_DONE=13 (estimated; interrupted by a container restart)
+RUN_SECONDS=300 FRAMES_DONE=25 (estimated; interrupted by a container restart)
