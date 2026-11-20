@@ -23,17 +23,24 @@ Only **CC BY 4.0** or **CC0** assets go here. No CC BY-NC, no CC BY-SA, no Sketc
 | Eiffel Tower | Full Eiffel Tower (scale x1.0622 for real size: first platform 57 m). | `buildings/eiffel_tower/Eiffel_Tower.usdz` | CC BY 4.0 | "Eiffel Tower" (https://skfb.ly/AIU9) by Johnson Martin is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 | Modern apartment interior | Furnished modern apartment (kitchen, living area, rooms). Used as the man's home in the closet Short. | `buildings/modern_apartment_interior/Modern_apartment_interior.usdz` | CC BY 4.0 | "Modern apartment interior" (https://skfb.ly/pCV6K) by Katydid is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 | Bathroom Interior | Bathroom with shower, sink, towels. | `buildings/bathroom_interior/scene.gltf` | CC BY 4.0 | "Bathroom Interior" (https://skfb.ly/6tLK9) by Oguz Kaya is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
+| Suburban House | American suburban house exterior. | `buildings/suburban_house/Suburban_House.usdz` | CC BY 4.0 | "Suburban House" (https://skfb.ly/6Rs8A) by mbuannoart is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
+| Suburban shabby house low poly | Older suburban house exterior. | `buildings/suburban_shabby_house/Suburban_shabby_house.usdz` | CC BY 4.0 | "Suburban shabby house low poly" (https://skfb.ly/oDYWW) by Simlion is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 
 ## Props
 | Name | What it is | Path | License | Credit line |
 |---|---|---|---|---|
 | Chess | Chessboard with a full set of pieces. | `props/chess/chess.fbx` | CC BY 4.0 | "Chess" (https://skfb.ly/oYQtT) by Verfassen is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 | Apple | Photoscanned apple. | `props/apple/scene.gltf` | CC BY 4.0 | This work is based on "Apple" (https://sketchfab.com/3d-models/apple-da0cfd4c6a4e41c5aaf06797b463235b) by Moshe Caine (https://sketchfab.com/mosheca) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) |
+| Garden/Lawn Relaxing Chair | Lawn chair. | `props/lawn_chair/source/Chair fbx.fbx` | CC BY 4.0 | "Garden/Lawn Relaxing Chair VaibhavJoshiDesigns" (https://skfb.ly/oOSxV) by VaibhavJoshiDesigns is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
+| Retro TV | Old CRT television. | `props/retro_tv/Retro_TV.usdz` | CC BY 4.0 | "Retro TV" (https://skfb.ly/6SJqq) by Alana G is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 
 ## Vehicles
 | Name | What it is | Path | License | Credit line |
 |---|---|---|---|---|
 | WW2 Italian Airplane Fighter Macchi.202 | WW2 fighter plane. | `vehicles/macchi_202/WW2_Italian_Airplane_Fighter_Macchi.usdz` | CC BY 4.0 | "WW2 Italian Airplane Fighter Macchi.202" (https://skfb.ly/oHQoQ) by Nicco3D is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
+| Yak42 | Passenger jet (Soviet-era airliner; repaint to a plain generic livery, no real airline name). | `vehicles/yak42/` | CC BY 4.0 | "Yak42" (https://skfb.ly/ZoBp) by manilov.ap is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
+| Semi Truck Baked | Semi truck. | `vehicles/semi_truck/Semi_Truck_Baked.usdz` | CC BY 4.0 | "Semi Truck Baked" (https://skfb.ly/oPnQ6) by 3DE_Study is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
+| Generic 70s Police Cruiser (+ Civilian Sedan) | 1970s police car and a civilian sedan. | `vehicles/police_cruiser_70s/Generic_70s_Police_Cruiser.usdz` | CC BY 4.0 | "Generic 70s Police Cruiser (+ Civillian Sedan)" (https://skfb.ly/oPXZM) by TapeREC is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 
 ## Animals
 | Name | What it is | Path | License | Credit line |
@@ -50,6 +57,7 @@ Only **CC BY 4.0** or **CC0** assets go here. No CC BY-NC, no CC BY-SA, no Sketc
 | Cliff Face | Scanned cliff face. | `nature/cliff_face/Cliff_Face.usdz` | CC BY 4.0 | "Cliff Face" (https://skfb.ly/oAXsx) by James Tubbritt is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 
 ## Left out on purpose
+- "Boeing 757-200 Icelandair Cockpit" by VTX - CC BY-NC-SA, not allowed (monetized channel). Do not use.
 | Model | Where it is | Why |
 |---|---|---|
 | Douglas DC-3 | plane_bundle | The file's own metadata says "SKETCHFAB Standard" license (by helijah), not CC BY. |
