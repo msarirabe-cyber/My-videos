@@ -766,8 +766,8 @@ def scene_J(S, cam, P):
     tops = []
     for dx in (-0.1, 0.0, 0.1):
         for dy in (-0.1, 0.0, 0.1):
-            hit, loc, n_, i_ = be.ray_cast(mi @ Vector((lap.x + dx, lap.y + dy, lap.z + 0.6)), mi.to_3x3() @ Vector((0, 0, -1)))
-            if hit: tops.append((be.matrix_world @ loc).z)
+            hit, loc, n_, i_ = be.ray_cast(mi @ Vector((lap.x + dx, lap.y + dy, lap.z + 0.2)), mi.to_3x3() @ Vector((0, 0, -1)))
+            if hit and (be.matrix_world @ loc).z < lap.z + 0.15: tops.append((be.matrix_world @ loc).z)
     thigh_top = max(tops) + 0.004 if tops else thigh_top
     bk.location = Vector((lap.x, lap.y, thigh_top)); bk.rotation_quaternion = Quaternion((0, 0, 1), math.radians(90))
     for f in (f0, f1):
