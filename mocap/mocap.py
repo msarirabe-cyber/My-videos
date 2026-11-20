@@ -1483,3 +1483,36 @@ def nod(arm, res, at_frame, count=2, deg=10.0, cycle=0.45, fps=30, smile=None):
     res.M = M
     write_action(T, M, res.hips, res.frames[0], res.action.name)
     return res
+
+
+def head_turn(arm, res, at_frame, deg, ramp=0.35, hold=1.0, fps=30, shake=0):
+    """turn the head (neck 40% + head 60%) about the vertical axis by `deg`
+    (+ = to the character's left), eased in over `ramp` s, held, eased out.
+    shake=N makes N quick left-right head shakes instead (deg = amplitude)."""
+    T = res.T
+    M = res.M.copy()
+    f0 = at_frame - res.frames[0]
+    t = (np.arange(len(M)) - f0) / fps
+    if shake:
+        dur = shake * 0.45
+        w = np.where((t >= 0) & (t < dur), np.sin(np.clip(t, 0, dur) / dur * math.pi * 2 * shake) *
+                     np.sin(np.clip(t, 0, dur) / dur * math.pi) ** 0.5, 0.0)
+    else:
+        e = lambda u: np.clip(u, 0, 1) ** 2 * (3 - 2 * np.clip(u, 0, 1))
+        w = e(t / ramp) * (1 - e((t - ramp - hold) / ramp))
+    for bone, share in (('Neck', 0.4), ('Head', 0.6)):
+        ib = T.j(bone)
+        if ib is None:
+            continue
+        R = rot_axis(np.array([0, 0, 1.0]), np.radians(deg * share) * w)
+        desc = {ib}
+        for i in T.order:
+            if T.parent[i] in desc:
+                desc.add(i)
+        P = target_fk(T, M, res.hips)
+        piv = P[:, ib]
+        for i in desc:
+            M[:, i] = R @ M[:, i]
+    res.M = M
+    write_action(T, M, res.hips, res.frames[0], res.action.name)
+    return res

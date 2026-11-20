@@ -1089,7 +1089,7 @@ def gallop_dist(f, strip_start, table):
     return (k * D + np.interp(r, np.linspace(0, 1, len(tab)), tab)) * HORSE_SCALE
 
 
-def build_masters(n=12, frames=(1, 900), face_img=None, company=None):
+def build_masters(n=12, frames=(1, 900), face_img=None, company=None, prefix='M'):
     """n galloping horse+jockey masters in place at the origin facing +X, each in
     its own collection (excluded from the view layer; used via instancing).
     company: optional list of (label, color) to put a company cloth on each."""
@@ -1097,8 +1097,8 @@ def build_masters(n=12, frames=(1, 900), face_img=None, company=None):
     table = None
     coats = list(COATS)
     for k in range(n):
-        cl = coll(f'Master{k}')
-        h = import_horse(f'MH{k}', coats[k % len(coats)], cl)
+        cl = coll(f'{prefix}aster{k}')
+        h = import_horse(f'{prefix}H{k}', coats[(k + len(prefix)) % len(coats)], cl)
         if table is None:
             table = gallop_root_table(h)
         st = setup_gallop(h, k / n, None, frames)
@@ -1107,13 +1107,18 @@ def build_masters(n=12, frames=(1, 900), face_img=None, company=None):
         silk = SILKS[k % len(SILKS)]
         if company:
             lab, col = company[k % len(company)]
-            company_cloth(h, lab, col, f'MH{k}', cl, frame=frames[0])
-        j = rider(h, silk, f'MJ{k}', cl, frame=frames[0])
+            company_cloth(h, lab, col, f'{prefix}H{k}', cl, frame=frames[0])
+        if face_img:
+            horse_tags(h, face_img, f'{prefix}H{k}_tag', cl, frame=frames[0])
+        j = rider(h, silk, f'{prefix}J{k}', cl, frame=frames[0])
         helmet(j, silk, cl)
         for o in list(bpy.data.objects):
-            if o.name.startswith((f'MJ{k}', f'MH{k}')) and cl not in o.users_collection:
+            if o.name.startswith((f'{prefix}J{k}', f'{prefix}H{k}')) and cl not in o.users_collection:
                 link(o, cl)
         masters.append(dict(coll=cl, horse=h, jockey=j, strip_start=st.frame_start))
+        if face_img:   # remember where the tag sits relative to the horse root (for the camera)
+            tg = bpy.data.objects[f'{prefix}H{k}_tag_-1']
+            masters[-1]['tag_offset'] = np.array(tg.matrix_world.translation) - np.array(h['root'].matrix_world.translation)
     lc = bpy.context.view_layer.layer_collection
     for m in masters:
         lc.children[m['coll'].name].exclude = True
@@ -1121,10 +1126,10 @@ def build_masters(n=12, frames=(1, 900), face_img=None, company=None):
 
 
 def build_pack(masters, table, lanes=20, rows=25, front_x0=0.0, frame0=1, frames=(1, 900),
-               lane_w=2.2, row_gap=5.2, seed=3, c=None):
+               lane_w=2.2, row_gap=5.2, seed=3, c=None, name='Pack', lane_y0=0.0):
     """instances of the masters in a pack running towards +X on the home straight.
     The leading row's nose is at front_x0 at frame0."""
-    c = c or coll('Pack')
+    c = c or coll(name)
     rnd = random.Random(seed)
     W = lanes * lane_w
     fr = np.arange(frames[0], frames[1] + 1, dtype=float)
@@ -1133,14 +1138,15 @@ def build_pack(masters, table, lanes=20, rows=25, front_x0=0.0, frame0=1, frames
         for l in range(lanes):
             k = (r * 5 + l * 7 + rnd.randint(0, 3)) % len(masters)
             m = masters[k]
-            e = bpy.data.objects.new(f'Pack_{r}_{l}', None)
+            e = bpy.data.objects.new(f'{name}_{r}_{l}', None)
             e.instance_type = 'COLLECTION'; e.instance_collection = m['coll']
-            y = -W / 2 + (l + 0.5) * lane_w + rnd.uniform(-0.25, 0.25)
+            y = lane_y0 - W / 2 + (l + 0.5) * lane_w + rnd.uniform(-0.25, 0.25)
             x = front_x0 - r * row_gap + rnd.uniform(-0.6, 0.6)
             d = gallop_dist(fr, m['strip_start'], table) - gallop_dist(frame0, m['strip_start'], table)
             link(e, c)
             e.animation_data_create()
-            act = bpy.data.actions.new(f'PackA_{r}_{l}'); e.animation_data.action = act
+            act = bpy.data.actions.new(f'{name}A_{r}_{l}'); e.animation_data.action = act
+            e['master'] = k
             for idx, vals in ((0, x + d), (1, np.full_like(d, y))):
                 fc = act.fcurves.new('location', index=idx)
                 fc.keyframe_points.add(len(fr))
@@ -1149,3 +1155,161 @@ def build_pack(masters, table, lanes=20, rows=25, front_x0=0.0, frame0=1, frames
                 fc.update()
             empties.append(e)
     return empties
+
+
+# ---------------------------------------------------------------- timing helpers
+def show(objs, ranges, every_child=True):
+    """objects visible only inside the given (first, last) frame ranges"""
+    allo = []
+    for o in objs:
+        allo.append(o)
+        if every_child:
+            allo += list(o.children_recursive)
+    for o in allo:
+        o.hide_render = True
+        o.keyframe_insert('hide_render', frame=0)
+        for a, b in ranges:
+            o.hide_render = False; o.keyframe_insert('hide_render', frame=a)
+            o.hide_render = True; o.keyframe_insert('hide_render', frame=b + 1)
+        if o.animation_data and o.animation_data.action:
+            for fc in o.animation_data.action.fcurves:
+                if fc.data_path == 'hide_render':
+                    for k in fc.keyframe_points:
+                        k.interpolation = 'CONSTANT'
+
+
+def char_objs(ch, extra=()):
+    return [ch['root']] + [o for o in ch['root'].children_recursive] + list(extra)
+
+
+def pop_scale(ob, frame, dur=6, from_s=0.0, to_s=1.0, overshoot=1.15):
+    """scale pop: from_s -> overshoot -> to_s over dur frames"""
+    base = ob.scale.copy()
+    for f, s in ((frame - 1, from_s), (frame, from_s), (frame + dur * 0.6, overshoot * to_s), (frame + dur, to_s)):
+        ob.scale = base * max(s, 1e-4); ob.keyframe_insert('scale', frame=f)
+    ob.scale = base
+
+
+# ---------------------------------------------------------------- money & tickets
+def cash_bundle(name, c=None):
+    """generic play-money bundle (no real currency design)"""
+    green = mat('PlayMoney', (0.30, 0.55, 0.30), 0.7)
+    band = mat('MoneyBand', (0.95, 0.85, 0.55), 0.6)
+    b = box(name, (0.16, 0.07, 0.025), (0, 0, 0), green, c)
+    s = box(name + '_band', (0.03, 0.072, 0.027), (0, 0, 0), band, c); s.parent = b
+    return b
+
+
+def cash_pile(name, n=14, c=None):
+    root = bpy.data.objects.new(name, None); link(root, c)
+    rnd = random.Random(5)
+    k = 0
+    for layer in range(3):
+        for i in range(n // 3):
+            b = cash_bundle(f'{name}_{k}', c)
+            b.location = ((i % 3) * 0.165 - 0.165 + rnd.uniform(-0.01, 0.01), (i // 3) * 0.075 - 0.075, 0.0125 + 0.026 * layer)
+            b.rotation_euler = (0, 0, rnd.uniform(-0.05, 0.05))
+            b.parent = root; k += 1
+    return root
+
+
+def huge_stack(name, c=None):
+    """a HUGE stack of tiny tickets (block of paper with gold bands)"""
+    paper = mat('Paper', (0.96, 0.94, 0.86), 0.7)
+    goldm = gold_mat()
+    st = box(name, (0.22, 0.16, 0.42), (0, 0, 0), paper, c)
+    for k in range(7):
+        b = box(f'{name}_band{k}', (0.222, 0.162, 0.012), (0, 0, -0.18 + k * 0.06), goldm, c); b.parent = st
+    # loose top tickets
+    for k in range(3):
+        t = box(f'{name}_top{k}', (0.085, 0.16, 0.0012), (0.04 * (k - 1), 0, 0.211 + k * 0.0013), paper, c)
+        t.rotation_euler = (0, 0, 0.15 * (k - 1)); t.parent = st
+    return st
+
+
+# ---------------------------------------------------------------- horses standing in the starting gate
+def standing_horse(tag, coat, at, heading_deg, offset_frames=0, c=None):
+    h = import_horse(tag, coat, c)
+    h['root'].location = at; h['root'].rotation_euler = (0, 0, math.radians(heading_deg))
+    arm = h['arm']
+    src = bpy.data.actions.get('Take 001_Skeleton')
+    arm.animation_data.action = None
+    tr = arm.animation_data.nla_tracks.new()
+    k = FPS / 24
+    st = tr.strips.new('idle', 1, src)
+    st.action_frame_start, st.action_frame_end = 100 * k, 650 * k       # calm standing idle
+    st.frame_start = 1 - offset_frames
+    st.repeat = 3
+    return h
+
+
+def horse_tags(h, face_img, name, c=None, frame=1):
+    """gold face tags on both cheeks of the bridle, parented to the head bone"""
+    bpy.context.scene.frame_set(frame)
+    harm = h['arm']
+    body = h['body']
+    groups = {g.index: g.name for g in body.vertex_groups}
+    pts = horse_surface(h, frame)
+    lab = np.array([groups.get(max(v.groups, key=lambda e: e.weight).group, '') if v.groups else '' for v in body.data.vertices])
+    head = pts[lab == 'Bip01 Head_06']
+    hb = np.array(harm.matrix_world @ harm.pose.bones['Bip01 Head_06'].head)
+    nk = np.array(harm.matrix_world @ harm.pose.bones['Bip01 Neck1_05'].head)
+    fwd = hb - nk; fwd[2] = 0; fwd /= np.linalg.norm(fwd)
+    side = np.cross([0, 0, 1.0], fwd)
+    tags = []
+    for sg in (1, -1):
+        rel = head - hb
+        cand = head[(np.abs(rel @ fwd - 0.12) < 0.08) & (rel[:, 2] > -0.25) & (rel[:, 2] < 0.0)]
+        if not len(cand):
+            cand = head
+        p = cand[np.argmax(cand @ side * sg)]
+        t = gold_tag(f'{name}_{sg}', face_img, c, r=0.075)
+        # tag front (-Y local) faces outward (side*sg)
+        t.rotation_mode = 'QUATERNION'
+        t.rotation_quaternion = Vector((0, -1, 0)).rotation_difference(Vector(side * sg))
+        t.location = Vector(p + side * sg * 0.006)
+        bpy.context.view_layer.update()
+        parent_to_bone(t, harm, 'Bip01 Head_06', raw=True)
+        tags.append(t)
+    return tags
+
+
+# ---------------------------------------------------------------- USA map
+USA = [(-124.7, 48.4), (-123.0, 46.2), (-124.1, 43.0), (-124.2, 40.3), (-122.4, 37.5), (-120.6, 34.6), (-117.1, 32.5),
+       (-114.7, 32.7), (-111.1, 31.3), (-108.2, 31.3), (-106.5, 31.8), (-104.5, 29.6), (-103.0, 29.0), (-101.4, 29.8),
+       (-99.5, 27.6), (-97.4, 25.9), (-97.4, 27.8), (-94.7, 29.4), (-91.8, 29.5), (-89.6, 30.2), (-88.0, 30.4),
+       (-85.6, 30.1), (-84.0, 30.1), (-82.8, 28.0), (-81.8, 26.1), (-80.4, 25.2), (-80.1, 26.8), (-80.6, 28.6),
+       (-81.4, 30.7), (-80.9, 32.1), (-79.0, 33.6), (-76.5, 34.8), (-75.5, 35.6), (-76.0, 37.2), (-75.2, 38.4),
+       (-74.0, 40.5), (-71.9, 41.3), (-70.0, 41.7), (-70.6, 42.8), (-70.0, 43.8), (-67.0, 44.8), (-67.8, 47.1),
+       (-69.2, 47.4), (-71.5, 45.0), (-75.0, 44.9), (-76.8, 43.6), (-79.1, 43.3), (-82.5, 41.7), (-83.5, 46.0),
+       (-84.6, 46.5), (-88.4, 48.3), (-95.2, 49.0), (-104.0, 49.0), (-123.3, 49.0)]
+
+
+def usa_map(name, center, width=180.0, c=None):
+    """extruded USA outline (approximate), centred, `width` metres across"""
+    lon = np.array([p[0] for p in USA]); lat = np.array([p[1] for p in USA])
+    x = (lon - lon.mean()) * math.cos(math.radians(38)); y = lat - lat.mean()
+    s = width / (x.max() - x.min())
+    cu = bpy.data.curves.new(name, 'CURVE'); cu.dimensions = '2D'; cu.fill_mode = 'BOTH'
+    cu.extrude = 0.4; cu.bevel_depth = 0.25
+    sp = cu.splines.new('POLY'); sp.points.add(len(x) - 1)
+    for k, (a, b) in enumerate(zip(x * s, y * s)):
+        sp.points[k].co = (a, b, 0, 1)
+    sp.use_cyclic_u = True
+    ob = bpy.data.objects.new(name, cu); ob.location = center
+    m = mat('MapGreen', (0.05, 0.35, 0.15), 0.4, emit=(0.15, 0.55, 0.25), emit_strength=0.6)
+    cu.materials.append(m)
+    link(ob, c)
+    edge = ob.copy(); edge.data = cu.copy(); edge.name = name + '_edge'
+    edge.data.fill_mode = 'NONE'; edge.data.extrude = 0.0; edge.data.bevel_depth = 0.9
+    edge.data.materials.clear(); edge.data.materials.append(mat('MapGoldGlow', (1, 0.7, 0.2), 0.3, 1.0, emit=(1, 0.65, 0.15), emit_strength=3.0))
+    edge.location = (center[0], center[1], center[2] + 0.45)
+    link(edge, c)
+    return ob, edge, (x * s, y * s)
+
+
+def company_icon(name, label, color, c=None, size=4.0):
+    base = cyl(name, size * 0.5, size * 0.25, (0, 0, 0), mat(f'Icon_{label}', color, 0.4), c, verts=32)
+    t = text(name + '_txt', label, size * 0.17, (0, 0, size * 0.126), (0, 0, 0), mat('ClothText', (0.98, 0.98, 0.98), 0.5), c, extrude=0.02)
+    t.parent = base
+    return base
