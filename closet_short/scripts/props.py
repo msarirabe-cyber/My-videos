@@ -59,7 +59,7 @@ def flip_phone(c, image_path=None, name='phone'):
     return root, lid, sm, out
 
 def briefcase(c, name='briefcase'):
-    lea = flat('leather', (0.06, 0.045, 0.035), 0.45)
+    lea = flat('leather', (0.035, 0.022, 0.015), 0.6)
     met = flat('clasp', (0.7, 0.65, 0.5), 0.25, 1.0)
     parts = [box('bc', (0, 0, 0.16), (0.42, 0.1, 0.31), lea, bevel=0.015)]
     parts.append(box('bh', (0, 0, 0.345), (0.13, 0.025, 0.02), lea, bevel=0.006))

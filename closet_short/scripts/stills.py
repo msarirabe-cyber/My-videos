@@ -14,7 +14,7 @@ sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); sc.collect
 sun.data.energy = 3.0; sun.rotation_euler = (math.radians(50), 0, math.radians(30)); sun.data.angle = math.radians(3)
 
 hc = coll('house'); H = house.build(hc)
-for p in [(-1.0, 0.2, 2.25), (2.6, -0.3, 2.25), (2.6, 1.4, 2.25), (0.7, 3.3, 2.25), (0.7, -1.9, 2.25)]:
+for p in [(-1.0, 0.2, 2.25), (2.6, -0.3, 2.25), (2.6, 1.4, 2.25), (0.7, 3.3, 2.05), (0.7, -1.9, 2.25)]:
     ld = bpy.data.lights.new('room', 'AREA'); ld.energy = 160; ld.size = 1.0; ld.color = (1, 0.93, 0.82)
     L = bpy.data.objects.new('room', ld); hc.objects.link(L); L.location = p
 # security camera in the corridor ceiling corner, looking down the corridor (-Y)
@@ -26,23 +26,25 @@ props.mattress_set(hc, o['x0'] + 0.03, o['x1'] - 0.02, o['y0'] + 0.03, o['y1'] -
 H['osh']['updoor_0'].location.y += 0.86
 
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam
+ONLY = os.environ.get('ONLY', '')
 def shot(name, loc, tgt, lens=24, roll=0.0):
+    if ONLY and name[:2] not in ONLY.split(',') and not name.startswith('_'): return
     cam.location = loc; q = (Vector(tgt) - Vector(loc)).to_track_quat('-Z', 'Y'); cam.rotation_euler = q.to_euler()
     cam.rotation_euler.rotate_axis('Z', math.radians(roll)); cam.data.lens = lens; cam.data.clip_start = 0.02
     sc.render.filepath = f'{OUT}/{name}.png'; bpy.ops.render.render(write_still=True); print('STILL', name)
 
 # 1) grainy b/w security-camera picture for the phone screen (empty corridor + kitchen)
 sc.render.resolution_x, sc.render.resolution_y = 320, 240
-shot('_cctv_raw', (1.38, 4.30, 2.22), (0.7, 0.5, 0.9), 14)
+shot('_cctv_raw', (1.3, 4.2, 1.98), (0.7, 0.5, 0.9), 14)
 im = Image.open(f'{OUT}/_cctv_raw.png').convert('L').filter(ImageFilter.GaussianBlur(1.2))
-a = np.asarray(im).astype(float); a = a * 0.9 + np.random.default_rng(1).normal(0, 22, a.shape)
+a = np.asarray(im).astype(float); a = np.clip(a * 1.6 + 25, 0, 255) + np.random.default_rng(1).normal(0, 22, a.shape)
 Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).convert('RGB').save(f'{OUT}/cctv.png')
 sc.render.resolution_x, sc.render.resolution_y = 540, 960
 
 # characters in the house
 cc = coll('chars')
 man = chars.man(cc, (3.1, -0.25, 0)); o1 = chars.officer(cc, 1, (0.0, 3.0, 0)); o2 = chars.officer(cc, 2, (1.1, 3.0, 0))
-for (r, a), at, hd, clip in [((man[0], man[1]), (3.25, -0.22), 90, 'idle_still'), ((o1[0], o1[1]), (1.15, -0.9), 180, 'idle_still'), ((o2[0], o2[1]), (1.25, 0.6), 200, 'idle')]:
+for (r, a), at, hd, clip in [((man[0], man[1]), (3.25, -0.22), 90, 'idle_still'), ((o1[0], o1[1]), (1.05, -0.6), -10, 'idle_still'), ((o2[0], o2[1]), (1.3, 0.5), 15, 'idle_still')]:
     seq = mocap.Sequence(30); seq.add(clip, start=1.0, end=2.0)
     mocap.apply(a, seq, start_frame=1, at=at, heading=hd)
 sc.frame_set(15)
@@ -50,13 +52,13 @@ H['fridge']['fr_door'].rotation_euler.z = math.radians(-95)
 H['fridge']['fz_door'].rotation_euler.z = 0
 # stills
 shot('01_man_fridge', (2.2, -0.9, 1.55), (3.8, -0.15, 1.0), 22)
-shot('02_fridge_food', (3.15, -0.35, 1.25), (4.1, -0.2, 0.75), 30)
-shot('03_officers', (0.95, -2.2, 1.6), (1.15, -0.1, 1.15), 24)
+shot('02_fridge_food', (3.05, -0.62, 1.45), (4.1, -0.2, 0.75), 30)
+shot('03_officers', (1.4, -2.6, 1.6), (1.15, -0.1, 1.1), 24)
 shot('04_tatami_shoji', (2.0, -1.6, 1.7), (-1.0, 0.4, 0.8), 16)
 shot('05_oshiire', (0.4, 0.2, 1.45), (-2.9, 0.2, 1.4), 16)
 shot('06_closet_inside', (-1.5, 0.2, 1.95), (-2.6, -0.25, 1.95), 18)
 shot('07_corridor_door', (1.0, 1.0, 1.6), (0.7, 4.6, 1.2), 16)
-shot('08_seccam', (0.75, 3.5, 1.65), (1.36, 4.36, 2.0), 40)
+shot('08_seccam', (0.6, 3.3, 1.5), (1.36, 4.36, 2.0), 35)
 # props on a neutral stage far away: flip phone with cctv picture, briefcase, flashlight
 pc = coll('props')
 pr, lid, smat, ext = props.flip_phone(pc, f'{OUT}/cctv.png')

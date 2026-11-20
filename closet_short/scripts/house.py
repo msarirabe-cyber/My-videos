@@ -279,5 +279,8 @@ def build(c=None, lights=True):
     fd, flight, froot = fridge(c)
     items = food(c, froot)
     door = front_door(c)
+    # corridor side walls: the model's wall faces there render black -> plaster facing
+    plaster_wall('corr_wall_l', -0.12, -0.10, 2.10, 4.55, 0.0, CORR_CEIL, c)
+    plaster_wall('corr_wall_r', 1.49, 1.51, 2.10, 4.55, 0.0, CORR_CEIL, c)
     low_table(c)
     return dict(shoji=shoji, osh=osh, fridge=fd, fridge_light=flight, food=items, door=door)
