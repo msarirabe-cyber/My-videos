@@ -23,7 +23,7 @@ winm=emit_mat('wl',(1.0,0.7,0.38),2.5)
 for i,cx in enumerate((-3,0,3)):
     for fl,cz in enumerate((1.6,4.6,7.6)):
         if (i,fl)==(1,1): continue
-        box('w',(X+cx,Y-0.02,cz),(1.1,0.04,1.4),winm)
+        box('w',(X+cx,Y-0.12,cz),(1.1,0.04,1.4),winm)
 # dark room behind the dark window (opening + interior) with the masked man standing still
 roomm=mat('droom',(0.03,0.03,0.035),0.8)
 box('hole_back',(X,Y+2.0,4.6),(2.0,0.1,2.6),roomm)
@@ -41,13 +41,22 @@ r,a,ms,lenses=import_masked(at=(X,Y+0.75,3.41))
 seq=mocap.Sequence(); seq.add('idle_still',start=6.0,end=8.0,speed=0.5)
 res=mocap.apply(a,seq,start_frame=F(39.6),heading=0,floor_z=3.41)
 moonlight=light('SPOT',(X+3,Y-6,6),1500,(0.55,0.65,1.0),0.2,name='moonspot',spot=math.radians(12)); aim_at(moonlight,(X,Y+0.75,5.0))
+light('POINT',(X-2,Y-5,3.5),400,(1.0,0.7,0.4),0.2,name='streetlamp')
 light('SUN',(0,0,50),0.15,(0.5,0.6,1.0),rot=(math.radians(50),0,math.radians(20)))
 K=[(38.55,(X+3,Y-26,16),(X,Y,5),24,'lin'),
    (39.95,(X+40,Y-170,150),(X,Y+120,0),20,'out'),            # fast aerial pull-back over the city
    (40.15,(X+30,Y-140,120),(X,Y,8),22,'inout'),
-   (40.95,(X+2.5,Y-14,6.5),(X,Y,4.9),30,'out'),               # dive back toward the one dark window
+   (40.75,(X+2.5,Y-14,6.5),(X,Y,4.9),30,'out'),
+   (41.20,(X+1.4,Y-8.5,5.5),(X,Y+0.75,4.95),34,'inout'),               # dive back toward the one dark window
    (41.95,(X+0.5,Y-4.5,4.95),(X,Y+0.75,4.95),40,'lin')]       # slow push: he is standing there, watching
 cam_path(cam,K,max(f0,F(38.55)),min(f1,F(41.95)))
 optimize()
+
+import os as _os
+if _os.environ.get('DBGCAM'):
+    _v=[float(x) for x in _os.environ['DBGCAM'].split(',')]
+    if cam.animation_data: cam.animation_data_clear()
+    if cam.data.animation_data: cam.data.animation_data_clear()
+    cam.location=_v[:3]; aim_at(cam,_v[3:6]); cam.data.lens=_v[6]
 for f in (LIST or range(max(f0,F(38.55)),min(f1,F(41.95))+1)):
     sc.frame_set(f); sc.render.filepath=out+f'{f:04d}.png'; bpy.ops.render.render(write_still=True)

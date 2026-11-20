@@ -41,11 +41,8 @@ N=len(res.M); i_=lambda t:F(t)-SM
 P=mocap.target_fk(res.T,res.M,res.hips)
 lat=P[:,res.T.map['LeftUpLeg']]-P[:,res.T.map['RightUpLeg']]; lat/=np.linalg.norm(lat,axis=1)[:,None]
 chest=P[:,res.T.map['Spine2']]
-ph_c=chest+np.array([0,-0.30,-0.06])                          # phone in front of the chest, below the face
+ph_c=chest+np.array([0,-0.30,0.0])                          # phone in front of the chest, below the face
 phone,pm=smartphone()
-for f in range(N):
-    phone.location=ph_c[f]; phone.rotation_euler=(math.radians(-55),0,0)
-    phone.keyframe_insert('location',frame=SM+f); phone.keyframe_insert('rotation_euler',frame=SM+f)
 # screen content scrolls while he scrolls / types
 sm=pm.node_tree.nodes['SCROLL']
 for f in range(SM,SM+N,3):
@@ -54,9 +51,15 @@ L_=ph_c+lat*0.05+np.array([0,0.03,-0.085])
 tap=np.array([np.sin(i*0.9)*0.008 if 43.8<=(SM+i-1)/30<45.2 else 0 for i in range(N)])
 R_=ph_c-lat*0.045+np.array([0,0.035,-0.08])+np.stack([np.zeros(N),np.zeros(N),tap],1)
 set_wrists(a,res,{'Left':L_,'Right':R_})
+# the phone lies in the left palm (keyed to the hand bone); the right thumb taps on it
+for f in range(SM,SM+N):
+    sc.frame_set(f)
+    wl=a.matrix_world@bone(a,'LeftHand').head; wr=a.matrix_world@bone(a,'RightHand').head
+    phone.location=(wl+wr)/2+Vector((0,-0.035,0.075)); phone.rotation_euler=(math.radians(-38),0,math.pi)
+    phone.keyframe_insert('location',frame=f); phone.keyframe_insert('rotation_euler',frame=f)
 rep=mocap.check(a,res,obstacles=sofa_m,every=10,verbose=False); print('CHECK young',{k:str(v)[:160] for k,v in rep.items()})
 head=lambda f: (sc.frame_set(f), a.matrix_world@bone(a,'Head').head+Vector((0,0,0.09)))[1]
-hd=head(F(43.0)); PH_=Vector(ph_c[i_(44.2)])
+hd=head(F(43.0)); sc.frame_set(F(44.2)); PH_=phone.matrix_world.translation.copy(); print('PHONE',PH_, hd)
 K=[(41.95,(0.4,-0.4,3.0),(0,0.2,0.6),18,'lin'),                   # top-down on him, rotating down
    (42.90,(0.9,-1.6,1.6),(hd.x,hd.y,hd.z-0.2),24,'out'),
    (43.80,(0.25,-0.75,1.15),tuple(PH_),45,'out'),                   # macro: thumb on the phone
@@ -66,5 +69,12 @@ K=[(41.95,(0.4,-0.4,3.0),(0,0.2,0.6),18,'lin'),                   # top-down on 
    (50.10,(-0.1,-0.95,hd.z+0.02),(hd.x,hd.y,hd.z-0.03),40,'inout')] # slow push in to the end
 cam_path(cam,K,max(f0,F(41.95)),min(f1,F(50.1)))
 optimize()
+
+import os as _os
+if _os.environ.get('DBGCAM'):
+    _v=[float(x) for x in _os.environ['DBGCAM'].split(',')]
+    if cam.animation_data: cam.animation_data_clear()
+    if cam.data.animation_data: cam.data.animation_data_clear()
+    cam.location=_v[:3]; aim_at(cam,_v[3:6]); cam.data.lens=_v[6]
 for f in (LIST or range(max(f0,F(41.95)),min(f1,F(50.1))+1)):
     sc.frame_set(f); sc.render.filepath=out+f'{f:04d}.png'; bpy.ops.render.render(write_still=True)

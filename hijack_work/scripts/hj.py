@@ -509,3 +509,13 @@ def optimize(keep=('lamp_shade', 'screen', 'refl', 'moon', 'daysky', 'feed', 'fr
     sc.cycles.glossy_bounces = 1
     sc.render.use_simplify = True
     sc.cycles.texture_limit_render = '1024'
+
+
+def attach_keyed(obj, arm, canon, offset, frames):
+    """keyframe obj so it rides with a bone (world matrix = bone @ offset) on the given frames"""
+    b = bone(arm, canon)
+    sc = bpy.context.scene
+    for f in frames:
+        sc.frame_set(f)
+        obj.matrix_world = (arm.matrix_world @ b.matrix) @ offset
+        obj.keyframe_insert('location', frame=f); obj.keyframe_insert('rotation_euler', frame=f)

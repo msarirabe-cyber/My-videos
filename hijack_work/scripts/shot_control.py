@@ -26,8 +26,8 @@ for side,dx in (('Left',-0.24),('Right',0.24)):
 rep=mocap.check(a,res,obstacles=[top,bpy.data.objects['console_base']],every=6,verbose=False); print('CHECK gov',{k:str(v)[:150] for k,v in rep.items()})
 K=[(33.00,(0.3,1.45,1.55),(0.3,2.1,1.5),26,'lin'),             # start on the monitor wall, all showing him
    (33.60,(0.9,0.2,1.7),(0.2,1.9,1.3),24,'out'),                 # pull back over the console
-   (34.50,(1.6,-1.4,1.75),(0.1,0.6,1.15),22,'inout')]            # reveal the man leaning over the desk
-cam_path(cam,K,max(f0,F(33.0)),min(f1,F(34.5)))
+   (34.60,(1.65,-1.45,1.75),(0.1,0.6,1.15),22,'inout')]            # reveal the man leaning over the desk
+cam_path(cam,K,max(f0,F(33.0)),min(f1,F(34.6)))
 optimize()
-for f in (LIST or range(max(f0,F(33.0)),min(f1,F(34.5))+1)):
+for f in (LIST or range(max(f0,F(33.0)),min(f1,F(34.6))+1)):
     sc.frame_set(f); sc.render.filepath=out+f'{f:04d}.png'; bpy.ops.render.render(write_still=True)

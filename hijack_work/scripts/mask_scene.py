@@ -7,7 +7,7 @@ args=sys.argv[sys.argv.index('--')+1:]
 part,mode,f0,f1=args[0],args[1],int(args[2]),int(args[3])
 F=lambda t: int(round(t*30))+1
 res=(480,360) if mode=='feed' else (720,1280)
-cam=new_scene(res=res,samples=12 if mode=='feed' else 16)
+cam=new_scene(res=res,samples=10 if mode=='feed' else 8)
 piv,sheet,floor=corrugated_set()
 seq=mocap.Sequence()
 if part=='C':
@@ -34,9 +34,9 @@ if part=='FG':
     Pm=mocap.target_fk(resm.T,resm.M,resm.hips)
     hp=resm.hips[i0].copy()
     fwd=np.cross(Pm[i0,resm.T.map['LeftUpLeg']]-Pm[i0,resm.T.map['RightUpLeg']],[0,0,1.0]); fwd[2]=0; fwd/=np.linalg.norm(fwd)
-    back=-fwd; side=np.cross([0,0,1.0],back)
+    back=fwd.copy(); side=np.cross([0,0,1.0],back)
     B=hp+back*0.13+np.array([0,0,-0.06])                      # backside (trousers)
-    root_at=B+back*0.95+side*0.30
+    root_at=B+back*0.80+side*0.30
     hd_=math.degrees(math.atan2(-(B-root_at)[0],(B-root_at)[1]))+180   # face the masked man (0 = -Y)
     hd_=math.degrees(math.atan2((B-root_at)[0],-(B-root_at)[1]))
     sq=mocap.Sequence(); sq.add('idle_standing',start=6.0,end=9.5)
@@ -73,12 +73,13 @@ if part=='FG':
         track[k]=rest[k]*(1-wgt)+aim*wgt
     set_wrists(as_,ress,{'Right':track})
     sw=flyswatter()
-    hbn=bone(as_,'RightHand')
-    sc0=bpy.context.scene; sc0.frame_set(F(27.78))
-    hm=as_.matrix_world@hbn.matrix
-    # handle along the hand's bone axis, head pointing away from the wrist
-    sw.matrix_world=hm@Matrix.Translation((0,0.06,0))@Matrix.Rotation(math.radians(-90),4,'X')@Matrix.Translation((0,0,0.12))
-    c_=sw.constraints.new('CHILD_OF'); c_.target=as_; c_.subtarget=hbn.name; c_.inverse_matrix=hm.inverted()
+    # handle in the fist, along the hand bone, head pointing out past the fingers
+    for f in range(F(27.1),F(29.4)):
+        sc0.frame_set(f) if False else bpy.context.scene.frame_set(f)
+        wr=as_.matrix_world@bone(as_,'RightHand').head; el=as_.matrix_world@bone(as_,'RightForeArm').head
+        dv=(wr-el).normalized()
+        sw.matrix_world=Matrix.Translation(wr+dv*0.07)@dv.to_track_quat('Z','Y').to_matrix().to_4x4()
+        sw.keyframe_insert('location',frame=f); sw.keyframe_insert('rotation_euler',frame=f)
     # keep only the right arm of the swatter person (the rest is off-screen anyway)
     keep=('RightArm','RightForeArm','RightHand')
     for o in ms_:
@@ -146,10 +147,13 @@ else:
         # reflection of a glowing TV in the sunglasses
         refl=plane('tv_reflection',(0.0,-1.6,1.75),(0.5,0.38),emit_mat('refl',(0.6,0.75,1.0),6.0),rot=(math.pi/2,0,0))
         refl.visible_camera=False
-        h1=H(6.45); fd1=face_dir(); h2=H(7.55); fd2=face_dir(); h3=H(8.3); h4=H(9.0); h5=H(9.85)
-        lensc=lambda h,fd: h+fd*0.085+Vector((0,0,-0.035))
-        K=[(6.40,tuple(lensc(h1,fd1)+fd1*0.30+Vector((0.03,0,0.01))),tuple(lensc(h1,fd1)),85,'lin'),
-           (7.55,tuple(lensc(h2,fd2)+fd2*0.24+Vector((0.02,0,0.0))),tuple(lensc(h2,fd2)),85,'out'),     # macro creep on the lenses
+        def lensc(h,fd):
+            gl=[o for o in ms if 'glasses' in o.data.materials[0].name.lower()]
+            pts=mocap._eval_points(gl,bpy.context.evaluated_depsgraph_get(),step=1)
+            c=Vector(pts.mean(0)); return c
+        h1=H(6.45); fd1=face_dir(); L1=lensc(0,0).copy(); h2=H(7.55); fd2=face_dir(); L2=lensc(0,0).copy(); h3=H(8.3); h4=H(9.0); h5=H(9.85)
+        K=[(6.40,tuple(L1+fd1*0.30+Vector((0.03,0,0.01))),tuple(L1),85,'lin'),
+           (7.55,tuple(L2+fd2*0.24+Vector((0.02,0,0.0))),tuple(L2),85,'out'),     # macro creep on the lenses
            (8.30,(h3.x*0.4+0.2,-2.2,1.45),(h3.x*0.6,0,1.15),35,'out'),                           # fast pull-back: swaying
            (9.05,(1.6,-1.6,1.7),(h4.x*0.5,0.4,1.3),26,'inout'),                                 # wrap round: the spinning wall
            (9.90,(2.1,-0.4,2.1),(0.0,0.8,1.3),24,'inout')]
@@ -169,6 +173,13 @@ else:
            (29.30,tuple(GC2+Vector((0,0,0.03))),tuple(GB),36,'lin')]
     cam_path(cam,K,f0,f1)
 optimize()
+
+import os as _os
+if _os.environ.get('DBGCAM'):
+    _v=[float(x) for x in _os.environ['DBGCAM'].split(',')]
+    if cam.animation_data: cam.animation_data_clear()
+    if cam.data.animation_data: cam.data.animation_data_clear()
+    cam.location=_v[:3]; aim_at(cam,_v[3:6]); cam.data.lens=_v[6]
 sc.frame_start=f0; sc.frame_end=f1
 sc.render.filepath=ROOT+(f'/work/feeds/mask_{part}_{mode}/' if mode=='feed' else f'/work/render/M{part}/')
 LIST=[int(x) for x in args[4].split(',')] if len(args)>4 else None

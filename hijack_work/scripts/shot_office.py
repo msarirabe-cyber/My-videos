@@ -29,15 +29,17 @@ ins2=np.tile(np.array([SL.x+0.02,SL.y-0.13,SL.z+0.02]),(N,1))      # pushed home
 tr=blend_track(N,[(i_(31.95),i_(32.45),8,ins),(i_(32.40),N,4,ins2)],hold)
 set_wrists(a1,res1,{'Right':tr})
 tape=vhs_tape('VHS')
-hb=bone(a1,'RightHand')
-# tape held in the right hand (child of the hand bone) until it is in the slot
-con=tape.constraints.new('CHILD_OF'); con.target=a1; con.subtarget=hb.name
-sc.frame_set(SI)
-hm=(a1.matrix_world@hb.matrix)
-tape.matrix_world=hm@Matrix.Translation((0,0.10,0.0))
-con.inverse_matrix=hm.inverted()
-con.influence=1; con.keyframe_insert('influence',frame=F(32.55))
-con.influence=0; con.keyframe_insert('influence',frame=F(32.56))
+# in the hand (keyed to the hand bone), then pushed into the slot
+for f in range(SI,F(32.40)+1):
+    sc.frame_set(f); wr=a1.matrix_world@bone(a1,'RightHand').head
+    tape.location=wr+Vector((-0.02,0.09,0.03)); tape.rotation_euler=(0,0,0)
+    tape.keyframe_insert('location',frame=f); tape.keyframe_insert('rotation_euler',frame=f)
+sc.frame_set(F(32.40)); m0=tape.matrix_world.copy()
+for k,f in enumerate(range(F(32.41),F(32.70))):
+    w=min(1,(k+1)/8); w=w*w*(3-2*w)
+    tgt=Matrix.Translation((SL.x,SL.y+0.03,SL.z))
+    tape.location=m0.translation.lerp(Vector((SL.x,SL.y+0.04,SL.z)),w); tape.rotation_euler=(0,0,0)
+    tape.keyframe_insert('location',frame=f); tape.keyframe_insert('rotation_euler',frame=f)
 for o in (a1,a2):
     pass
 rep=mocap.check(a1,res1,obstacles=ph_meshes(R['desk']),every=6,verbose=False); print('CHECK fbi1',{k:str(v)[:150] for k,v in rep.items()})
@@ -85,11 +87,18 @@ KK=[(34.60,(C.x-1.05,C.y-1.9,1.75),(C.x,C.y,C.z-0.1),28,'lin'),                 
     (36.15,(C.x+0.1,C.y-2.4,1.5),(C.x+0.95,C.y-1.05,1.35),30,'out'),                    # whip to agent 2: shrug
     (36.85,(C.x+0.3,C.y-2.2,1.45),(C.x+0.95,C.y-1.05,1.3),32,'lin'),
     (37.20,(C.x+0.05,C.y-0.75,C.z+0.02),(C.x,C.y,C.z),40,'out'),                        # to the photo
-    (38.45,(C.x+0.0,C.y-0.42,C.z+0.0),(C.x,C.y,C.z),45,'lin')]                         # slow push into the masked face
+    (38.55,(C.x+0.0,C.y-0.41,C.z+0.0),(C.x,C.y,C.z),45,'lin')]                         # slow push into the masked face
 segs=[]
 for KS in (KI,KK):
     lo,hi=max(f0,F(KS[0][0])),min(f1,F(KS[-1][0]))
     if lo<=hi: cam_path(cam,KS,lo,hi); segs+=list(range(lo,hi+1))
 optimize()
+
+import os as _os
+if _os.environ.get('DBGCAM'):
+    _v=[float(x) for x in _os.environ['DBGCAM'].split(',')]
+    if cam.animation_data: cam.animation_data_clear()
+    if cam.data.animation_data: cam.data.animation_data_clear()
+    cam.location=_v[:3]; aim_at(cam,_v[3:6]); cam.data.lens=_v[6]
 for f in (LIST or segs):
     sc.frame_set(f); sc.render.filepath=out+f'{f:04d}.png'; bpy.ops.render.render(write_still=True)
