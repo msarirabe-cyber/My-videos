@@ -58,3 +58,16 @@ argue,80_48,emotion,arguing,
 sad,142_15,emotion,Sad,long take - use a section
 joy,142_09,emotion,Joy,
 scared,142_16,emotion,Scared,long take - use a section
+idle_still,113_21,idle,Standing Still,calm standing with small head moves
+cheer,79_69,emotion,very happy,arms thrown up around 3.9 s - use as cheer
+walk_frustrated,17_01,walk,walk with anger; frustration,long take - pick a section
+walk_frustrated_2,17_02,walk,walk with anger; frustration,long take - pick a section
+buy_handover,79_16,action,buying something,hands an item/money across a counter
+pay_handover,80_06,action,paying for something,takes out and hands over money
+pass_object,22_13,action,A passes soda to B,reach out and hand an object to someone
+binoculars,79_78,action,taking a movie,both hands raised to the eyes - use for binoculars
+look_at_device,79_80,action,using a palm pilot,holds a small item at chest and looks at it (ticket/phone)
+two_hand_work,80_17,action,hand mixing dough,two hands working together at waist height (tearing paper)
+point,80_14,gesture,teaching,arm extended pointing/presenting
+quarrel,18_10,emotion,quarrel - angry hand gestures,arms out / thrown up while arguing
+jockey_ride,111_15,action,Motorcycle,crouched forward with hands out front - jockey riding pose

@@ -1403,3 +1403,35 @@ def fit_ladder(arm, res, material=None, width=None, allow_lean=False):
         ob.matrix_world = ob.matrix_world @ Matrix.Rotation(-tilt, 4, 'X')
         parts.append(ob)
     return parts
+
+
+# --------------------------------------------------------------------------
+# Small head layers on top of mocap (CMU has no nod clip)
+# --------------------------------------------------------------------------
+def nod(arm, res, at_frame, count=2, deg=10.0, cycle=0.45, fps=30, smile=None):
+    """layer a natural head nod (neck + head, chin down then back) starting at
+    scene frame `at_frame`. Rotates the head chain about the character's own
+    left-right axis, eased, then rewrites the action."""
+    T = res.T
+    M = res.M.copy()
+    P = target_fk(T, M, res.hips)
+    f0 = at_frame - res.frames[0]
+    n = int(count * cycle * fps)
+    t = np.arange(len(M)) - f0
+    w = np.where((t >= 0) & (t < n), np.sin(np.clip(t, 0, n) / max(n, 1) * math.pi * count) ** 2, 0.0)
+    w *= np.where((t >= 0) & (t < n), np.sin(np.clip(t, 0, n) / max(n, 1) * math.pi), 0) ** 0.5   # eases in/out
+    for bone, share in (('Neck', 0.4), ('Head', 0.6)):
+        ib = T.j(bone)
+        if ib is None:
+            continue
+        side = P[:, T.map['LeftUpLeg']] - P[:, T.map['RightUpLeg']]
+        R = rot_axis(side, np.radians(deg * share) * w)
+        desc = {ib}
+        for i in T.order:
+            if T.parent[i] in desc:
+                desc.add(i)
+        for i in desc:
+            M[:, i] = R @ M[:, i]
+    res.M = M
+    write_action(T, M, res.hips, res.frames[0], res.action.name)
+    return res

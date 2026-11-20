@@ -98,6 +98,8 @@ change (degrees) at that clip.
 
 ## Clip index
 
+Not in the CMU set: **nod** (use `mocap.nod(arm, res, frame)` - a head layer on top of any clip), **tear paper** and **binoculars** (closest real clips: `two_hand_work`, `binoculars` = "taking a movie"), **cheer** (`cheer` = "very happy", arms up).
+
 **walk**
 
 | clip | CMU | length | what it is | notes |
@@ -113,6 +115,8 @@ change (degrees) at that clip.
 | `walk_stumble` | 104_13 | 4.6s | StumbleWalk | trips mid-walk |
 | `walk_sneak` | 143_41 | 9.7s | Sneak | tiptoe sneak |
 | `walk_sneaky_2` | 142_22 | 40.0s | Sneaky | long take - use a section |
+| `walk_frustrated` | 17_01 | 40.0s | walk with anger; frustration | long take - pick a section |
+| `walk_frustrated_2` | 17_02 | 40.0s | walk with anger; frustration | long take - pick a section |
 
 **run**
 
@@ -173,6 +177,7 @@ change (degrees) at that clip.
 | `point_direct_traffic` | 13_27 | 34.8s | direct traffic; wave; point | long take |
 | `handshake` | 141_23 | 2.1s | Shake Hands |  |
 | `high_five` | 141_22 | 1.7s | High Five |  |
+| `point` | 80_14 | 14.5s | teaching | arm extended pointing/presenting |
 
 **action**
 
@@ -186,6 +191,13 @@ change (degrees) at that clip.
 | `drive` | 79_76 | 10.5s | driving | seated with wheel |
 | `pick_up_box` | 143_11 | 5.5s | Walk And Pick up Box |  |
 | `stretch_yawn` | 143_30 | 3.1s | Stretch And Yawn |  |
+| `buy_handover` | 79_16 | 6.0s | buying something | hands an item/money across a counter |
+| `pay_handover` | 80_06 | 8.0s | paying for something | takes out and hands over money |
+| `pass_object` | 22_13 | 7.7s | A passes soda to B | reach out and hand an object to someone |
+| `binoculars` | 79_78 | 10.6s | taking a movie | both hands raised to the eyes - use for binoculars |
+| `look_at_device` | 79_80 | 8.2s | using a palm pilot | holds a small item at chest and looks at it (ticket/phone) |
+| `two_hand_work` | 80_17 | 12.0s | hand mixing dough | two hands working together at waist height (tearing paper) |
+| `jockey_ride` | 111_15 | 2.3s | Motorcycle | crouched forward with hands out front - jockey riding pose |
 
 **idle**
 
@@ -195,6 +207,7 @@ change (degrees) at that clip.
 | `idle_pacing` | 143_29 | 9.0s | Pacing |  |
 | `idle_standing` | 111_28 | 15.9s | Standing still |  |
 | `look_around` | 139_01 | 9.1s | Looking Around |  |
+| `idle_still` | 113_21 | 11.4s | Standing Still | calm standing with small head moves |
 
 **emotion**
 
@@ -206,3 +219,5 @@ change (degrees) at that clip.
 | `sad` | 142_15 | 40.0s | Sad | long take - use a section |
 | `joy` | 142_09 | 22.2s | Joy |  |
 | `scared` | 142_16 | 40.0s | Scared | long take - use a section |
+| `cheer` | 79_69 | 6.8s | very happy | arms thrown up around 3.9 s - use as cheer |
+| `quarrel` | 18_10 | 15.1s | quarrel - angry hand gestures | arms out / thrown up while arguing |
