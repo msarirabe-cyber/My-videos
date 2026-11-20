@@ -211,7 +211,7 @@ def ground_z(S, x, y, top=0.6):
     for _ in range(8):
         hit, loc, n, i, ob, m = sc.ray_cast(dg, p, Vector((0, 0, -1)), distance=5)
         if not hit: return 0.0
-        if ob.hide_render or ob.name in skip or n.z < 0.7:
+        if ob.hide_render or ob.name in skip or n.z < 0.7 or ob.name.startswith(("Slide", "DoorMat")):
             p = loc - Vector((0, 0, 0.001)); continue
         return loc.z
     return 0.0

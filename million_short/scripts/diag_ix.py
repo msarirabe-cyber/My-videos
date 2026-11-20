@@ -30,9 +30,9 @@ def char_parts(ch, dg):
             grp.append(o.name.split(".")[0] + ":" + names.get(g, "?").split(":")[-1].rsplit("_", 1)[0])
         oe.to_mesh_clear()
     return BVHTree.FromPolygons(V, Pl), grp
-cases = [(1, S.alice, lane, "lane"), (370, S.alice, [S.tv], "tv"), (470, S.alice, [S.cart] + list(S.cart.children_recursive), "cart"),
-         (520, S.alice, [S.bill], "bill"), (664, S.cashier, lane, "lane"), (700, S.cashier, [S.handset] + list(S.handset.children), "handset"),
-         (760, S.manager, [S.phone] + list(S.phone.children), "phone"), (850, S.alice, list(S.book[0].children_recursive), "book"), (390, S.alice, [S.mw]+list(S.mw.children), "mw")]
+cases = [(360, S.alice, [S.tv], "tv"), (470, S.alice, [S.cart] + list(S.cart.children_recursive), "cart"),
+         (700, S.cashier, [S.handset] + list(S.handset.children), "handset"), (760, S.manager, [S.phone] + list(S.phone.children), "phone"),
+         (850, S.alice, list(S.book[0].children_recursive), "book"), (445, S.alice, [S.tp] + list(S.tp.children), "tp")]
 for f, ch, objs, nm in cases:
     sc.frame_set(f); dg = bpy.context.evaluated_depsgraph_get()
     tc, grp = char_parts(ch, dg); tp, owner, _ = tree(objs, dg)
