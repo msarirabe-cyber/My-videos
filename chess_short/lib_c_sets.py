@@ -377,3 +377,34 @@ def chess_set(coll, loc, rot_z=0.0, table=True):
         return c0 + ex * ((c - 3.5) * SQUARE) + ey * ((r - 3.5) * SQUARE) + Vector((0, 0, top - c0.z))
     out.update(board=board, pieces=pieces, root=piv, square=square, top=top, ex=ex, ey=ey, center=c0)
     return out
+
+
+def treasure2(coll, center, seed=3, radius=0.7, height=0.5, n_coins=2500, spill=60):
+    """Rounded coin heap: gold heap surface (coin-cell texture) + instanced 3D coins on it + coins spilled
+    flat on the floor around it."""
+    import lib_c_props as PR
+    rnd = random.Random(seed)
+    h = PR.heap_mesh(f"Treasure{seed}", coll, center, radius, height, seed=seed, noise_amp=0.06)
+    gold = bpy.data.materials.get("HeapGold")
+    if gold is None:
+        gold = P.mat("HeapGold", (1.0, 0.72, 0.28), 0.25, metal=1.0)
+        nt = gold.node_tree; b = nt.nodes["Principled BSDF"]
+        tc = nt.nodes.new("ShaderNodeTexCoord"); vor = nt.nodes.new("ShaderNodeTexVoronoi"); vor.inputs["Scale"].default_value = 55
+        nt.links.new(tc.outputs["Object"], vor.inputs["Vector"])
+        bp = nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = 0.7; bp.inputs["Distance"].default_value = 0.004
+        nt.links.new(vor.outputs["Distance"], bp.inputs["Height"]); nt.links.new(bp.outputs["Normal"], b.inputs["Normal"])
+    h.data.materials.clear(); h.data.materials.append(gold)
+    ps = h.modifiers.new("coins", 'PARTICLE_SYSTEM').particle_system; st = ps.settings
+    st.type = 'HAIR'; st.count = n_coins; st.hair_length = 1.0; st.render_type = 'OBJECT'
+    cobj = bpy.data.objects.get("CoinInst")
+    if cobj is None:
+        cobj = bpy.data.objects.new("CoinInst", PR.coin_mesh()); bpy.context.scene.collection.objects.link(cobj)
+        cobj.hide_render = True; cobj.hide_viewport = True; cobj.location = (0, 0, -100)
+    st.instance_object = cobj; st.particle_size = 1.0; st.size_random = 0.15
+    st.use_rotations = True; st.rotation_mode = 'NOR'; st.rotation_factor_random = 0.25; st.phase_factor_random = 2.0
+    ps.seed = seed
+    out = [h]
+    for i in range(spill):
+        r = radius * (1.02 + 0.5 * rnd.random() ** 2); a = rnd.random() * 2 * math.pi
+        out.append(PR.coin(coll, f"Spill{seed}_{i}", center + Vector((r * math.cos(a), r * math.sin(a), 0.0015)), (0, 0, rnd.uniform(0, 6.3))))
+    return out

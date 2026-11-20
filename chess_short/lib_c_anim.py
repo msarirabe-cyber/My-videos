@@ -64,10 +64,14 @@ def render_setup(sc, quality="still"):
     sc.render.use_motion_blur = False
     sc.cycles.use_denoising = True
     if quality == "still": sc.cycles.samples = 48; sc.render.resolution_x, sc.render.resolution_y = 720, 1280
-    elif quality == "preview": sc.cycles.samples = 24; sc.render.resolution_x, sc.render.resolution_y = 540, 960
+    elif quality == "preview": sc.cycles.samples = 16; sc.render.resolution_x, sc.render.resolution_y = 540, 960
     elif quality == "check": sc.cycles.samples = 8; sc.render.resolution_x, sc.render.resolution_y = 360, 640
-    elif quality == "final": sc.cycles.samples = 14; sc.render.resolution_x, sc.render.resolution_y = 720, 1280
-    sc.cycles.max_bounces = 6; sc.cycles.transparent_max_bounces = 8
+    elif quality == "final": sc.cycles.samples = 12; sc.render.resolution_x, sc.render.resolution_y = 720, 1280
+    sc.cycles.max_bounces = 4; sc.cycles.diffuse_bounces = 2; sc.cycles.glossy_bounces = 2
+    sc.cycles.transmission_bounces = 4; sc.cycles.transparent_max_bounces = 6; sc.cycles.volume_bounces = 0
+    sc.cycles.use_adaptive_sampling = True; sc.cycles.adaptive_threshold = 0.04
+    sc.cycles.caustics_reflective = False; sc.cycles.caustics_refractive = False
+    sc.cycles.use_fast_gi = True; sc.cycles.fast_gi_method = 'REPLACE'; sc.cycles.ao_bounces_render = 1
     sc.render.fps = 30
 
 
@@ -102,3 +106,74 @@ def footstool(arm, coll, frame, floor_z, material, pad=0.12):
     o.location = ((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, floor_z + (gap - 0.002) / 2)
     b = o.modifiers.new("b", 'BEVEL'); b.width = min(0.012, (gap - 0.002) / 2.2); b.segments = 3
     return o, gap
+
+
+# ---------------------------------------------------------------- hand / pose overlays on top of mocap
+import lib_char as C
+import lib_people as P
+
+
+def overlay(arm, frames, weight, pose_fn, bone_keys):
+    """For each frame: evaluate the mocap pose, run pose_fn(f) (IK / finger poses), blend the result
+    with the mocap pose by weight(f) and key the listed bones (rotation_quaternion)."""
+    sc = bpy.context.scene
+    pbs = []
+    for k in bone_keys:
+        try: pbs.append(C.pb(arm, k))
+        except KeyError: pass
+    for f in frames:
+        w = weight(f)
+        if w <= 0: continue
+        sc.frame_set(f)
+        base = {pb.name: pb.rotation_quaternion.copy() for pb in pbs}
+        pose_fn(f)
+        bpy.context.view_layer.update()
+        for pb in pbs:
+            pb.rotation_quaternion = base[pb.name].slerp(pb.rotation_quaternion, min(1.0, w))
+            pb.keyframe_insert("rotation_quaternion", frame=f)
+    sc.frame_set(frames[0])
+
+
+def ease_window(a, b, ramp):
+    """weight 0 -> 1 over [a-ramp, a], 1 on [a, b], 1 -> 0 over [b, b+ramp] (smoothstep)."""
+    def w(f):
+        if f < a - ramp or f > b + ramp: return 0.0
+        if f < a: t = (f - (a - ramp)) / ramp
+        elif f > b: t = 1 - (f - b) / ramp
+        else: return 1.0
+        return t * t * (3 - 2 * t)
+    return w
+
+
+ARM_BONES = [f"{s}{b}" for s in ("Left", "Right") for b in ("Shoulder", "Arm", "ForeArm", "Hand")]
+FINGERS = [f"{s}Hand{f}{i}" for s in ("Left", "Right") for f in ("Thumb", "Index", "Middle", "Ring", "Pinky") for i in (1, 2, 3)]
+
+
+def finger_tip(arm, side, finger):
+    """tip of the finger: head of the last phalanx + up to 2.2 cm along it (some rigs have very long end bones)"""
+    b = C.pb(arm, f"{side}Hand{finger}3")
+    h = P.wpos(arm, b); t = P.wpos(arm, b, tail=True)
+    d = t - h
+    return h + d.normalized() * min(d.length, 0.022) if d.length > 1e-6 else h
+
+
+def pinch_pose(arm, side, sign, amount=1.0):
+    """Index and thumb tips meet (pinch), the other fingers curled out of the way."""
+    P.reset_fingers(arm, side)
+    P.curl_finger(arm, side, "Index", [sign * amount * x for x in (35, 40, 25)])
+    for f, a in (("Middle", (60, 70, 45)), ("Ring", (70, 80, 50)), ("Pinky", (75, 85, 55))):
+        P.curl_finger(arm, side, f, [sign * amount * x for x in a])
+    P.curl_finger(arm, side, "Thumb", [sign * amount * x for x in (25, 30, 25)], axis='X')
+
+
+def point_up_pose(arm, side, sign):
+    """Index straight, other fingers curled into the palm, thumb resting on the middle finger."""
+    P.reset_fingers(arm, side)
+    for f, a in (("Middle", (85, 95, 60)), ("Ring", (85, 95, 60)), ("Pinky", (85, 95, 60))):
+        P.curl_finger(arm, side, f, [sign * x for x in a])
+    P.curl_finger(arm, side, "Index", [sign * x for x in (2, 2, 0)])
+    P.curl_finger(arm, side, "Thumb", [sign * x for x in (40, 45, 30)], axis='X')
+
+
+def body_LF(arm):
+    return P.body_frame(arm)
