@@ -48,6 +48,8 @@ def bp_fast(x, lo, hi):
 
 def put(buf, sig, at, gain=1.0):
     i = int(at * SR)
+    if i < 0:
+        sig, i = sig[-i:], 0
     if i >= len(buf):
         return
     sig = sig[:len(buf) - i]
@@ -176,16 +178,26 @@ def ding():
     return (np.sin(2 * np.pi * 1568 * tt) + 0.4 * np.sin(2 * np.pi * 3136 * tt)) * np.exp(-tt * 7) * 0.22
 
 
+def echo(v):
+    """voice echo: a few fading, slightly darker repeats"""
+    out = v.copy()
+    for d, g in ((0.11, 0.42), (0.22, 0.26), (0.33, 0.15), (0.44, 0.08)):
+        i = int(d * SR)
+        out[i:] += lp_fast(v, 3500)[:-i] * g
+    return out / (np.abs(out).max() + 1e-9)
+
+
 # ------------------------------------------------------------- timeline
 def build():
     mix = np.zeros(N)
     voice = load_voice()
     v = np.zeros(N); v[:min(N, len(voice))] = voice[:N]
+    v = echo(v)
     mix += v * db(-1)
-    mix += music() * db(-7)
-    put(mix, bugle(), 0.0, db(-8))
+    mix += music() * db(-10)
+    # (no bugle / race sounds at the start - owner wants only voice + music there)
     # race sounds: (start, end, closeness, crowd)
-    for a, b, close, cr in ((0.0, 4.45, 1.0, 0.8), (4.4, 5.35, 1.3, 1.0), (5.35, 8.4, 0.25, 0.6),
+    for a, b, close, cr in ((4.4, 5.35, 1.3, 1.0), (5.35, 8.4, 0.25, 0.6),
                             (12.7, 14.4, 1.0, 1.0), (19.2, 21.6, 0.9, 0.5), (25.9, 28.8, 0.8, 1.0)):
         if a >= DUR:
             continue
@@ -193,16 +205,18 @@ def build():
         h = hooves(b - a, 30, close) * env(int((b - a) * SR), 0.08, 0.15)
         put(mix, h, a, db(-9))
         put(mix, crowd(b - a, cr), a, db(-14))
+    mix = v * db(-1) + (mix - v * db(-1)) * db(-3)        # everything except the voice a bit quieter
     for at in (6.75, 6.85, 7.05):
         put(mix, paper_tear(), at, db(-8))
     for at in (10.5, 16.3, 18.8):
         put(mix, cha_ching(), at, db(-9))
     put(mix, whoosh(0.7), 15.65, db(-8))
     for p in POPUPS:
-        put(mix, ding(), p['t0'], db(-12))
+        if p['t0'] >= 4.4:
+            put(mix, ding(), p['t0'], db(-12))
     # keep the voice on top: duck everything else under it
     venv = np.convolve(np.abs(v), np.ones(int(0.05 * SR)) / int(0.05 * SR), 'same')
-    duck = 1 - 0.35 * np.clip(venv / (venv.max() * 0.25), 0, 1)
+    duck = 1 - 0.5 * np.clip(venv / (venv.max() * 0.25), 0, 1)
     mix = v * db(-1) + (mix - v * db(-1)) * duck
     mix /= max(1.0, np.abs(mix).max() / 0.95)
     return mix
@@ -212,6 +226,8 @@ if __name__ == '__main__':
     out = sys.argv[1]
     m = build()
     st = np.stack([m, m], 1)
-    subprocess.run(['ffmpeg', '-y', '-v', 'quiet', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', out],
+    subprocess.run(['ffmpeg', '-y', '-v', 'quiet', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-',
+                    '-af', 'acompressor=threshold=-18dB:ratio=3:attack=5:release=80,loudnorm=I=-13:TP=-1.0:LRA=7',
+                    '-ar', str(SR), out],
                    input=st.astype(np.float32).tobytes())
     print('wrote', out, len(m) / SR, 's')
