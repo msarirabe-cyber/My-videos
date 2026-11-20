@@ -181,7 +181,7 @@ def ding():
 def echo(v):
     """voice echo: a few fading, slightly darker repeats"""
     out = v.copy()
-    for d, g in ((0.11, 0.42), (0.22, 0.26), (0.33, 0.15), (0.44, 0.08)):
+    for d, g in ((0.09, 0.20), (0.18, 0.09), (0.27, 0.04)):
         i = int(d * SR)
         out[i:] += lp_fast(v, 3500)[:-i] * g
     return out / (np.abs(out).max() + 1e-9)
