@@ -150,7 +150,9 @@ def ghost_building(ms):
         nt.links.new(lw.outputs["Facing"], ramp.inputs[0]); nt.links.new(ramp.outputs[0], mx.inputs[0])
         nt.links.new(tr.outputs[0], mx.inputs[1]); nt.links.new(em.outputs[0], mx.inputs[2]); nt.links.new(mx.outputs[0], out.inputs[0])
     saved = {}
-    for o in ms:
+    for o in ms:   # interior-effect room boxes only add clutter in X-ray: hide them
+        if o.name.startswith(("pCube", "pCylinder")) and not o.name.startswith("pCube3"):
+            o.hide_render = True
         saved[o.name] = [s_.material for s_ in o.material_slots]
         for s_ in o.material_slots: s_.material = g
         o.visible_shadow = False

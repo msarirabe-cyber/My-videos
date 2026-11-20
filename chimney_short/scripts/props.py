@@ -145,7 +145,15 @@ def handcuffs(name="Cuffs", c=None):
 def loose_brick(name, c=None):
     """One real brick (21.5 x 10.2 x 6.5 cm) with chipped bevels and a little mortar on it."""
     from sets import brick_mats
-    b = box(name, (0.215, 0.102, 0.065), (0, 0, 0), pbr_tex(name + "_m", "red_brick_03", scale=4.0), bevel=0.006, c=c, seg=3)
+    m = bpy.data.materials.get("LooseBrickClay")
+    if m is None:
+        m = bpy.data.materials.new("LooseBrickClay"); m.use_nodes = True; nt = m.node_tree; p = nt.nodes["Principled BSDF"]
+        nz = nt.nodes.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 40; nz.inputs["Detail"].default_value = 10
+        ramp = nt.nodes.new("ShaderNodeValToRGB"); ramp.color_ramp.elements[0].color = (*lin((0.42, 0.17, 0.11)), 1); ramp.color_ramp.elements[1].color = (*lin((0.62, 0.29, 0.19)), 1)
+        nt.links.new(nz.outputs["Fac"], ramp.inputs[0]); nt.links.new(ramp.outputs[0], p.inputs["Base Color"])
+        bp = nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = 0.35; nz2 = nt.nodes.new("ShaderNodeTexNoise"); nz2.inputs["Scale"].default_value = 160
+        nt.links.new(nz2.outputs["Fac"], bp.inputs["Height"]); nt.links.new(bp.outputs[0], p.inputs["Normal"]); p.inputs["Roughness"].default_value = 0.9
+    b = box(name, (0.215, 0.102, 0.065), (0, 0, 0), m, bevel=0.006, c=c, seg=3)
     tex = bpy.data.textures.new(name + "_chip", 'VORONOI'); tex.noise_scale = 0.04
     sub = b.modifiers.new("sub", 'SUBSURF'); sub.levels = 2; sub.render_levels = 2; sub.subdivision_type = 'SIMPLE'
     d = b.modifiers.new("chip", 'DISPLACE'); d.texture = tex; d.strength = 0.003

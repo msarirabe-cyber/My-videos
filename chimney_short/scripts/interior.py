@@ -86,8 +86,32 @@ def build_fireplace(c=None):
         parts.append(cyl(f"Log{i}", 0.05, 0.5, (x + dx * 0.4, wy - d + 0.28 - dx * 0.2, fz + 0.26 + 0.1 * i), logm, 14, rot=(0, math.radians(90), math.radians(10 * (1 - 2 * i))), c=c))
     return parts
 
+def hires_surfaces(objs):
+    """Big floor / wall / ceiling planes: swap the blurry PS1 atlas for real PBR wood + brick."""
+    bpy.context.view_layer.update()
+    wood = pbr_tex("FloorWood", "wood_floor_deck", scale=0.55, rough_mult=0.9)
+    brick = pbr_tex("WallBrick", "red_brick_03", scale=0.9)
+    n = 0
+    for o in objs:
+        if o.type != 'MESH' or not o.material_slots or not o.material_slots[0].material: continue
+        if not o.material_slots[0].material.name.startswith("bar_atlas"): continue
+        lo, hi = bounds([o]); d = hi - lo
+        thin = [i for i in range(3) if d[i] < 0.06]
+        if len(thin) != 1: continue
+        big = sorted([d[i] for i in range(3) if i != thin[0]])
+        if big[0] < 2.5: continue
+        m = wood if (thin[0] == 2 and hi[2] < 2.2) else brick
+        for sl in o.material_slots: sl.material = m
+        n += 1
+    return n
+
 def build_interior(c=None):
     objs = import_any(os.path.join(ASSETS, "buildings/barranco_bar/source/bar_end.fbx"))
     root = group(objs, "BAR_INT")
     upgrade_materials(objs)
+    print("HIRES planes", hires_surfaces(objs))
+    slate = mat("Chalkboard", (0.05, 0.065, 0.07), 0.9)
+    for o in objs:   # the menu board has readable text -> plain chalkboard
+        if o.name.startswith("Plane.103"):
+            for sl in o.material_slots: sl.material = slate
     return root, objs

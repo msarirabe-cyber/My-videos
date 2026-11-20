@@ -42,7 +42,7 @@ for job in jobs:
         for o in objs:   # move the chairs/table that hide the fireplace
             if o.type == 'MESH':
                 lo, hi = bounds([o])
-                if hi[1] > FP["wall_y"] - 2.6 and lo[1] < FP["wall_y"] and abs((lo[0] + hi[0]) / 2 - FP["x"]) < 1.4 and lo[2] > 1.9 and hi[2] < 3.2:
+                if hi[1] > FP["wall_y"] - 2.6 and lo[1] < FP["wall_y"] and abs((lo[0] + hi[0]) / 2 - FP["x"]) < 1.4 and lo[2] > 1.9 and hi[2] < 3.7 and (hi[0]-lo[0]) < 2.5:
                     o.hide_render = True
         cam = camera(lens=22); aim(cam, (FP["x"] + 0.5, FP["wall_y"] - 3.4, FP["floor_z"] + 1.45), (FP["x"], FP["wall_y"], FP["floor_z"] + 0.85)); render(f"{OUT}/04_bar_inside_fireplace.png")
         cam.data.lens = 16; aim(cam, (-2.0, 12.6, 1.6), (1.0, 26, 1.4)); render(f"{OUT}/04b_bar_inside_wide.png")
@@ -62,10 +62,7 @@ for job in jobs:
         sc.render.resolution_x, sc.render.resolution_y = 1080, 1920
         aim(cam, (-3.0 + 2.6, -1.5 - 1.6, 1.25), (-3.0, -1.5, 1.05)); cam.data.lens = 40; render(f"{OUT}/06a_jesse_side.png")
         for o in j.meshes: o["soot"] = 1.0
-        hat = santa_hat(); bpy.context.view_layer.update()
-        top = head_top(j); hd = bone_head(j, "Head")
-        hat.location = (hd.x, hd.y + 0.01, top - 0.10); hat.rotation_euler = (math.radians(-8), 0, math.radians(200))
-        attach(j, hat, "Head")
+        hat = santa_hat(); fit_hat(j, hat, (-6, 0, 200))
         aim(cam, (-3.0 + 0.4, -1.5 - 1.9, 1.62), (-3.0, -1.5, 1.45)); cam.data.lens = 60; render(f"{OUT}/06b_jesse_sooty_santa_hat.png")
     elif job == "vehicles":
         W = build_world(neighbors=False)
@@ -77,13 +74,13 @@ for job in jobs:
         tbl = box("Table", (3.2, 1.6, 0.05), (0, 0, -0.025), pbr_tex("TableC", "concrete_floor_worn_001", scale=1.5))
         bpy.ops.object.light_add(type='AREA', location=(0.5, -1.5, 2.2)); A = bpy.context.object; A.data.energy = 300; A.data.size = 2; A.rotation_euler = (math.radians(40), 0, math.radians(15))
         lad_root, _ = ladder((-1.35, 0.3, 0.0), (-1.35, 0.3 + 0.0001, 1.6) if False else (-1.35 + 0.001, 0.3, 1.6), name="LadderDemo")
-        lad_root.rotation_euler = (math.radians(-90), 0, 0); lad_root.location = (-1.25, 0.6, 0.04)
-        ph = smartphone("PhoneDemo"); ph.location = (-0.35, 0.0, 0.0045 + 0.004); ph.rotation_euler = (math.radians(90), 0, math.radians(15))
+        lad_root.rotation_euler = (math.radians(-90), 0, math.radians(90)); lad_root.location = (-1.5, -0.45, 0.04)
+        ph = smartphone("PhoneDemo"); ph.location = (-0.35, 0.0, 0.0045 + 0.004); ph.rotation_euler = (math.radians(-90), 0, math.radians(15))
         hat = santa_hat("HatDemo"); hat.location = (0.25, 0.2, 0.03)
         cf, _ = handcuffs("CuffsDemo"); cf.location = (0.75, -0.25, 0.006); cf.rotation_euler = (math.radians(90), 0, math.radians(20))
         for i in range(4):
             b = loose_brick(f"BrickDemo{i}"); b.location = (1.15 + (i % 2) * 0.26, 0.15 + (i // 2) * 0.16, 0.0325 + (0.065 if i == 3 else 0)); b.rotation_euler = (0, 0, math.radians(8 * i))
-        cam = camera(lens=35); aim(cam, (0.1, -2.4, 1.35), (0.05, 0.1, 0.05))
+        cam = camera(lens=30); aim(cam, (0.0, -2.9, 1.6), (0.0, 0.1, 0.05))
         sc.render.resolution_x, sc.render.resolution_y = 1920, 1080; render(f"{OUT}/08_props.png")
         aim(cam, (-0.35, -0.25, 0.18), (-0.35, 0.0, 0.0)); cam.data.lens = 50
         sc.render.resolution_x, sc.render.resolution_y = 1080, 1080; render(f"{OUT}/08b_phone_closeup.png")

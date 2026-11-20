@@ -254,3 +254,25 @@ def police_cap(c, name):
     badge = box(name + "_capbadge", (0.028, 0.005, 0.032), (hd.x, hd.y - 0.142, top - 0.04), mat("CapBadge", (0.85, 0.68, 0.25), 0.25, 1.0), bevel=0.003)
     for o in (band, crown, visor, badge): smooth_shade(o); attach(c, o, "Head")
     c.hat = [band, crown, visor, badge]
+
+def fit_hat(c, hat, tilt=(-8, 0, 200)):
+    """Size + seat the Santa hat on the head: the fur band sits at the hairline around the hair, nothing pokes through."""
+    bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
+    hd = bone_head(c, "Head"); top = head_top(c)
+    zb = top - 0.072
+    pts = []
+    for o in c.meshes:
+        if o.hide_render: continue
+        e = o.evaluated_get(dg); me = e.to_mesh()
+        for v in me.vertices:
+            p = e.matrix_world @ v.co
+            if abs(p.z - zb) < 0.02 and abs(p.x - hd.x) < 0.16 and abs(p.y - hd.y) < 0.18: pts.append(p)
+        e.to_mesh_clear()
+    cx = sum(p.x for p in pts) / len(pts); cy = sum(p.y for p in pts) / len(pts)
+    rx = max(abs(p.x - cx) for p in pts); ry = max(abs(p.y - cy) for p in pts)
+    s = max(rx / 0.118, ry / (0.118 * 1.08)) * 1.0
+    hat.scale = (s, s, s)
+    hat.location = (cx, cy, zb + 0.005)
+    hat.rotation_euler = tuple(math.radians(a) for a in tilt)
+    attach(c, hat, "Head")
+    return hat
