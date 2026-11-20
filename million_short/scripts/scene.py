@@ -12,69 +12,65 @@ def R2(deg, v): return yawq(deg) @ Vector(v)
 class Scene: pass
 
 def make_purse_and_strap(c, r):
-    """Shoulder bag at Alice's left hip, strap over her left shoulder. Skinned to the rig (no floating)."""
+    """Shoulder bag hanging at Alice's back-left hip; strap over her left shoulder, lying on
+    the surface of her back. Skinned to the rig so it never floats or cuts through her."""
     body = c.meshes[0]
     upd()
-    sh = r.wpos("LeftArm"); sp = r.wpos("LeftShoulder"); hip = r.wpos("LeftUpLeg")
-    # find shoulder top surface by raycast down
-    dg = bpy.context.evaluated_depsgraph_get(); be = body.evaluated_get(dg); mi = be.matrix_world.inverted()
+    dg = bpy.context.evaluated_depsgraph_get(); be = body.evaluated_get(dg)
+    mw = be.matrix_world; mi = mw.inverted()
     def surf(p, d):
-        hit, loc, n, i = be.ray_cast(mi @ (p - d * 0.5), mi.to_3x3() @ d)
-        return be.matrix_world @ loc if hit else None
-    top = surf(Vector(((sh.x + sp.x) / 2, sh.y, sh.z + 0.3)), Vector((0, 0, -1)))
-    side = surf(Vector((hip.x + 0.5, hip.y, hip.z + 0.05)), Vector((-1, 0, 0)))
-    bag_c = Vector((side.x + 0.045, hip.y + 0.0, hip.z - 0.02))
+        hit, loc, n, i = be.ray_cast(mi @ (p - d * 0.6), (mi.to_3x3() @ d).normalized())
+        return mw @ loc if hit else None
+    sh = r.wpos("LeftArm"); nk = r.wpos("Neck"); hip = r.wpos("LeftUpLeg")
+    sx = sh.x - 0.005                                    # strap crosses the shoulder between neck and arm
+    top = surf(Vector((sx, sh.y, sh.z + 0.6)), Vector((0, 0, -1)))   # ray starts 0.6 below the start point
+    bag_x = 0.10; bag_zc = hip.z + 0.02; bw, bd, bh = 0.22, 0.065, 0.16
+    # back surface bulge over the bag's height range -> bag sits against it
+    hits = [surf(Vector((bag_x + dx, 0.5, bag_zc + dz)), Vector((0, -1, 0))) for dx in (-0.1, -0.05, 0, 0.05) for dz in (-0.08, 0, 0.08)]
+    by = max(h.y for h in hits if h is not None)
+    bag_c = Vector((bag_x, by + bd / 2 + 0.006, bag_zc))
     pm = SB.col_mat("PurseLeather", (0.42, 0.20, 0.10), 0.45)
-    bag = SB.box("Purse", (0.07, 0.24, 0.17), bag_c, pm, bevel=0.012)
-    # strap: front and back runs from bag top to shoulder top
+    bag = SB.box("Purse", (bw, bd, bh), bag_c, pm, bevel=0.012)
     me = bpy.data.meshes.new("Strap"); bm = bmesh.new()
-    pts_f = []; pts_b = []
-    n = 14
-    for i in range(n + 1):
-        t = i / n
-        for arr, dy in ((pts_f, -0.07), (pts_b, 0.07)):
-            a = Vector((bag_c.x - 0.01, bag_c.y + dy, bag_c.z + 0.085))
-            b = Vector((top.x, top.y + dy * 0.5, top.z + 0.008))
-            p = a.lerp(b, t)
-            arr.append(p)
-    # push strap points out of the body surface
-    def outside(p):
-        best = None
-        for d in (Vector((1, 0, 0)), Vector((0, 0, 1)), Vector((0, 1, 0)), Vector((0, -1, 0))):
-            s = surf(p + d * 0.4, -d)
-            if s is not None and (s - p).dot(d) > -0.001:
-                q = s + d * 0.008
-                if best is None or (q - p).length < (best - p).length: best = q
-        return best if best is not None else p
-    w = 0.012
-    verts = []
-    for arr in (pts_f, pts_b):
-        row = []
-        for p in arr:
-            p2 = outside(p) if (p - top).length < 0.35 else p
-            row.append((bm.verts.new(p2 + Vector((0, 0, 0))), bm.verts.new(p2 + Vector((0.004, 0, 0)))))
-        verts.append(row)
-    for row in verts:
-        for i in range(len(row) - 1):
-            bm.faces.new((row[i][0], row[i + 1][0], row[i + 1][1], row[i][1]))
-    # join over the shoulder
-    bm.faces.new((verts[0][-1][0], verts[1][-1][0], verts[1][-1][1], verts[0][-1][1]))
+    rows = []
+    for run, dx in ((0, -0.06), (1, 0.06)):
+        a = Vector((bag_x + dx, bag_c.y - 0.01, bag_zc + bh / 2))      # strap end on bag top
+        pts = []
+        n = 20
+        for i in range(n + 1):
+            t = i / n
+            x = a.x + (sx - a.x) * t; z = a.z + (top.z - a.z) * t
+            if z > top.z - 0.05:
+                # over the shoulder: follow the top surface
+                p = surf(Vector((x, top.y, top.z + 0.06 - 0.6)), Vector((0, 0, -1)))
+                p = p + Vector((0, 0, 0.006)) if p else Vector((x, top.y, z))
+            else:
+                p = surf(Vector((x, -0.4, z)), Vector((0, -1, 0)))
+                p = Vector((x, max(p.y + 0.006, a.y if z < bag_zc + bh else -1), z)) if p else Vector((x, a.y, z))
+            pts.append(p)
+        rows.append(pts)
+    # front run goes over the shoulder and down the front a little (to the collarbone) and back:
+    pts_all = rows[0] + list(reversed(rows[1]))
+    w = 0.018
+    vs = []
+    for p in pts_all:
+        vs.append((bm.verts.new(p + Vector((-w / 2, 0, 0))), bm.verts.new(p + Vector((w / 2, 0, 0)))))
+    for i in range(len(vs) - 1):
+        bm.faces.new((vs[i][0], vs[i + 1][0], vs[i + 1][1], vs[i][1]))
     bm.to_mesh(me); bm.free()
     strap = SB.put(bpy.data.objects.new("Strap", me)); me.materials.append(pm)
-    sol = strap.modifiers.new("sol", 'SOLIDIFY'); sol.thickness = 0.004
-    # skin bag+strap: lower part follows Spine/hips, upper part follows Spine2/shoulder
+    sol = strap.modifiers.new("sol", 'SOLIDIFY'); sol.thickness = 0.003; sol.offset = 1
     for o in (bag, strap):
         vg_s = o.vertex_groups.new(name=c.bones["Spine"].name)
-        vg_u = o.vertex_groups.new(name=c.bones["LeftShoulder"].name)
-        mw = o.matrix_world
+        vg_u = o.vertex_groups.new(name=c.bones["Spine2"].name)
+        ow = o.matrix_world
         for v in o.data.vertices:
-            z = (mw @ v.co).z
-            t = max(0.0, min(1.0, (z - (bag_c.z + 0.1)) / (top.z - bag_c.z - 0.1)))
+            z = (ow @ v.co).z
+            t = max(0.0, min(1.0, (z - (bag_zc + bh / 2)) / (top.z - bag_zc - bh / 2)))
             vg_s.add([v.index], 1 - t, 'REPLACE'); vg_u.add([v.index], t, 'REPLACE')
-        # convert to armature-space parenting: parent to armature w/ modifier
-        mwc = o.matrix_world.copy()
-        o.parent = c.arm; o.matrix_world = mwc
+        upd(); mwc = o.matrix_world.copy(); o.parent = c.arm; o.matrix_world = mwc
         m = o.modifiers.new("arm", 'ARMATURE'); m.object = c.arm
+        o.modifiers.move(len(o.modifiers) - 1, 0)
     return bag, strap
 
 def build():

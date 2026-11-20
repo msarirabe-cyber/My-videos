@@ -574,7 +574,7 @@ def build_town(wm_bbox=None):
     nt = grass.node_tree; p = nt.nodes["Principled BSDF"]
     n = nt.nodes.new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value = 0.05
     cr = nt.nodes.new("ShaderNodeValToRGB")
-    cr.color_ramp.elements[0].color = (*lin((0.22, 0.31, 0.13)), 1); cr.color_ramp.elements[1].color = (*lin((0.28, 0.36, 0.17)), 1)
+    cr.color_ramp.elements[0].color = (*lin((0.20, 0.27, 0.13)), 1); cr.color_ramp.elements[1].color = (*lin((0.25, 0.31, 0.16)), 1)
     tc = nt.nodes.new("ShaderNodeTexCoord"); nt.links.new(tc.outputs["Object"], n.inputs[0])
     nt.links.new(n.outputs["Fac"], cr.inputs[0]); nt.links.new(cr.outputs[0], p.inputs["Base Color"])
     box("Ground", (5000, 5000, 0.02), (0, 0, -0.03), grass)

@@ -121,26 +121,36 @@ class Rig:
         self._calib_poles()
 
     def _calib_poles(self):
+        """Bend each limb toward a test target and pick the pole_angle that makes the
+        elbow/knee point at the pole target (robust for any rest pose / bone roll)."""
         for s in ("Left", "Right"):
-            for limb, bone, upper in (("elbow", "ForeArm", "Arm"), ("knee", "Leg", "UpLeg")):
+            sg = 1 if s == "Left" else -1
+            for limb, bone, upper, endn in (("elbow", "ForeArm", "Arm", "Hand"), ("knee", "Leg", "UpLeg", "Foot")):
                 con = self.b[s + bone].constraints["IK"]
-                rest_up = self.rest_world[s + upper].to_quaternion()
-                # bend target slightly so solver has a plane
-                tgt_e = self.tg[s]["hand" if limb == "elbow" else "foot"]
-                mid = self.wpos(s + bone)
+                tgt = self.tg[s]["hand" if limb == "elbow" else "foot"]
                 pole = con.pole_target
-                # place pole along the natural bend direction
+                P = tgt.parent.matrix_world
+                root = self.wpos(s + upper); L1 = (self.wpos(s + bone) - root).length; L2 = (self.wpos(s + endn) - self.wpos(s + bone)).length
                 if limb == "elbow":
-                    bend = Vector((0, 1, 0))   # elbows point backward
+                    tpos = root + Vector((sg * 0.05, -0.05, -(L1 + L2) * 0.55))
+                    ppos = root + Vector((sg * 0.6, 0.3, -0.2))
                 else:
-                    bend = Vector((0, -1, 0))  # knees forward (character faces -Y)
-                pole.location = pole.parent.matrix_world.inverted() @ (mid + bend * 0.5)
+                    tpos = root + Vector((0, 0.05, -(L1 + L2) * 0.75))
+                    ppos = root + Vector((0, -0.8, -0.3))
+                t_loc0, p_loc0 = tgt.location.copy(), pole.location.copy()
+                tgt.location = P.inverted() @ tpos; pole.location = P.inverted() @ ppos
                 best = None
-                for a in range(-180, 181, 3):
+                for a in range(-180, 180, 2):
                     con.pole_angle = math.radians(a); upd()
-                    d = self.wrot(s + upper).rotation_difference(rest_up).angle
-                    if best is None or d < best[0]: best = (d, a)
-                con.pole_angle = math.radians(best[1]); upd()
+                    mid = self.wpos(s + bone)
+                    base = (root + self.wpos(s + endn)) / 2
+                    d = (mid - base)
+                    if d.length < 1e-6: continue
+                    want = ppos - base
+                    score = d.normalized().dot(want.normalized())
+                    if best is None or score > best[0]: best = (score, a)
+                con.pole_angle = math.radians(best[1])
+                tgt.location = t_loc0; pole.location = p_loc0; upd()
 
     def set_influence(self, part, val, frame):
         """part: 'arms','legs','LeftArm' etc"""

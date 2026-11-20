@@ -4,3 +4,5 @@ assets/dancer/
 build/tex/
 __pycache__/
 *.blend1
+build/*
+!build/words.json
