@@ -1,0 +1,161 @@
+{
+ "rich_porch": {
+  "self": {
+   "r_forearm x torso": [
+    1,
+    3.6285723267049317,
+    [
+     19
+    ]
+   ]
+  },
+  "floor": [],
+  "props": {},
+  "joints": {},
+  "slide_cm": {
+   "Left": [
+    3.8,
+    0.0
+   ],
+   "Right": [
+    2.3,
+    0.0
+   ]
+  }
+ },
+ "rich_walk": {
+  "self": {},
+  "floor": [],
+  "props": {},
+  "joints": {},
+  "slide_cm": {
+   "Left": [
+    1.5,
+    0.0
+   ],
+   "Right": [
+    1.4,
+    0.0
+   ]
+  }
+ },
+ "rich_counter": {
+  "self": {},
+  "floor": [],
+  "props": {},
+  "joints": {},
+  "slide_cm": {
+   "Left": [
+    1.8,
+    0.0
+   ],
+   "Right": [
+    2.6,
+    0.0
+   ]
+  }
+ },
+ "clerk": {
+  "self": {},
+  "floor": [],
+  "props": {},
+  "joints": {},
+  "slide_cm": {
+   "Left": [
+    0.8,
+    0.0
+   ],
+   "Right": [
+    2.3,
+    0.0
+   ]
+  }
+ },
+ "customer": {
+  "self": {},
+  "floor": [],
+  "props": {},
+  "joints": {},
+  "slide_cm": {
+   "Left": [
+    2.1,
+    0.0
+   ],
+   "Right": [
+    2.0,
+    0.0
+   ]
+  }
+ },
+ "agent": {
+  "self": {},
+  "floor": [],
+  "props": {},
+  "joints": {},
+  "slide_cm": {
+   "Left": [
+    2.2,
+    0.0
+   ],
+   "Right": [
+    1.5,
+    0.0
+   ]
+  }
+ },
+ "rich_sign": {
+  "self": {},
+  "floor": [],
+  "props": {},
+  "joints": {},
+  "slide_cm": {
+   "Left": [
+    2.1,
+    0.0
+   ],
+   "Right": [
+    2.3,
+    0.0
+   ]
+  }
+ },
+ "rich_waiting": {
+  "self": {},
+  "floor": [],
+  "props": {
+   "PorchBench <- thigh": [
+    [
+     448,
+     2.2
+    ]
+   ]
+  },
+  "joints": {},
+  "slide_cm": {
+   "Left": [
+    2.1,
+    0.0
+   ],
+   "Right": [
+    1.9,
+    0.0
+   ]
+  }
+ },
+ "rich_deed": {
+  "self": {},
+  "floor": [],
+  "props": {},
+  "joints": {},
+  "slide_cm": {
+   "Left": [
+    0.2,
+    0.0
+   ],
+   "Right": [
+    1.3,
+    0.0
+   ]
+  }
+ }
+}

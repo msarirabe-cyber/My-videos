@@ -26,8 +26,18 @@ if cur:
 POPS = [
     (0.32, 2.10, 'RICH DUDE', YEL, 'auto_rich'),
     (2.72, 3.80, '...NOT REALLY RICH?', WHITE, None),
-    (5.94, 7.00, 'PIGEON - $10', YEL, None),
+    (5.94, 6.40, 'PIGEON - $10', YEL, None),
+    (7.62, 8.32, 'MANSION? NO.', WHITE, None),
+    (9.58, 10.50, 'WORTH MILLIONS', YEL, None),
+    (12.34, 13.05, 'SELL IT', WHITE, None),
+    (13.86, 14.60, 'MONTHS', YEL, None),
+    (15.96, 16.70, 'LIQUIDITY', YEL, None),
+    (17.12, 19.10, 'HOW FAST → CASH', YEL, None),
+    (20.52, 21.55, 'WORTH MORE', YEL, None),
+    (22.02, 23.05, 'MONEY ON PAPER', WHITE, None),
+    (23.54, 26.20, 'MONEY IN YOUR HAND', YEL, None),
 ]
+DISCLAIMER = (24.2, 26.2, 'Not financial advice')
 
 
 def outline_text(d, xy, text, font, fill, stroke):
@@ -63,6 +73,11 @@ def frame_overlay(im, t):
                 ax, ay0, ay1 = W * 0.5, y + fs * 0.8, H * 0.36
                 d.line([(ax, ay0), (ax, ay1)], fill=YEL, width=max(2, W // 60))
                 d.polygon([(ax - W * 0.04, ay1 - H * 0.02), (ax + W * 0.04, ay1 - H * 0.02), (ax, ay1 + H * 0.015)], fill=YEL)
+    s, e, txt = DISCLAIMER
+    if s <= t < e:
+        font = ImageFont.truetype(BOLD, max(7, int(W * 0.032)))
+        d.text((W * 0.97, H * 0.975), txt, font=font, fill=(255, 255, 255), stroke_width=max(1, W // 300),
+               stroke_fill=(0, 0, 0), anchor='rd')
     return im
 
 

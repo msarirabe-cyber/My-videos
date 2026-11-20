@@ -271,10 +271,10 @@ def build_petshop():
     box('ShopWindow', o + Vector((-1.9, -4.0, 1.7)), (4.8, 0.04, 2.2), M('shop_glass', (0.8, 0.9, 0.95), 0.02, 0, 0, 1, 0.95))
     door = box('ShopDoor', o + Vector((2.9, -3.95, 1.3)), (1.7, 0.08, 2.6), M('door_green', (0.12, 0.32, 0.2), 0.4))
     # door hinges on its left edge: parent to a pivot so it can swing
-    piv = bpy.data.objects.new('ShopDoorPivot', None); link(piv); piv.location = o + Vector((2.05, -3.95, 0))
+    piv = bpy.data.objects.new('ShopDoorPivot', None); link(piv); piv.location = o + Vector((3.75, -3.95, 0))
     bpy.context.view_layer.update()
     door.parent = piv; door.matrix_parent_inverse = piv.matrix_world.inverted()
-    box('DoorHandle', o + Vector((3.55, -4.02, 1.1)), (0.04, 0.06, 0.25), gold).parent = door
+    dh = box('DoorHandle', o + Vector((2.25, -4.02, 1.1)), (0.04, 0.06, 0.25), gold); dh.parent = door; dh.matrix_parent_inverse = door.matrix_world.inverted()
     bell = cyl('DoorBell', o + Vector((2.9, -3.75, 2.75)), 0.07, 0.1, gold, 16, r2=0.02)
     # counter: Poly Haven modern_wooden_cabinet, raised to counter height, with a code top
     C = o + Vector((0, 0.6, 0))
@@ -481,7 +481,7 @@ def dress_rich(arm, meshes):
     lens = M('sunglass_lens', (0.02, 0.02, 0.03), 0.05, 0.5)
     for m in meshes:  # face glasses off: the sunglasses sit pushed up on his head instead
         if any(s.material and 'Glasses' in s.material.name for s in m.material_slots):
-            m.hide_render = True; m.hide_viewport = True
+            m.hide_render = True; m.hide_viewport = True; m['keep_hidden'] = 1
     bpy.context.view_layer.update()
     # watch on the left wrist
     h, t = bone_head(arm, 'LeftHand'); fa, _ = bone_head(arm, 'LeftForeArm')
