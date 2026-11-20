@@ -192,7 +192,7 @@ def living_room(variant='A'):
     rim = light('AREA', (0, -2.0, 2.0), 40, (0.5, 0.62, 1.0), 1.2, name='rim')
     aim_at(rim, (0, -0.9, 1.0)); R['rim'] = rim
     # TV glow on the faces (driven with the feed)
-    glow = light('AREA', (0, 1.55, shi[2] + 0.28), 30, (0.6, 0.75, 1.0), 0.5, name='tv_glow')
+    glow = light('AREA', (0, 1.28, shi[2] + 0.5), 30, (0.6, 0.75, 1.0), 0.5, name='tv_glow')
     aim_at(glow, (0, -1.1, 1.0)); R['glow'] = glow
     return R
 
@@ -320,8 +320,8 @@ def corrugated_set(loc=(0, 0, 0)):
     piv = bpy.data.objects.new('sheet_pivot', None); bpy.context.scene.collection.objects.link(piv)
     piv.location = (x, y + 1.6, z + 1.4)
     # corrugation as real geometry: a wave-displaced plane
-    bpy.ops.mesh.primitive_grid_add(x_subdivisions=160, y_subdivisions=2, size=1, location=(0, 0, 0))
-    sh = bpy.context.object; sh.name = 'metal_sheet'; sh.scale = (5.0, 4.0, 1)
+    bpy.ops.mesh.primitive_grid_add(x_subdivisions=300, y_subdivisions=2, size=1, location=(0, 0, 0))
+    sh = bpy.context.object; sh.name = 'metal_sheet'; sh.scale = (9.0, 4.4, 1)
     bpy.ops.object.transform_apply(scale=True)
     for v in sh.data.vertices:
         v.co.z = 0.035 * math.sin(v.co.x * 2 * math.pi / 0.076)
@@ -342,7 +342,7 @@ def corrugated_set(loc=(0, 0, 0)):
 
 
 # ---------------------------------------------------------------- street (exterior of a room)
-def street(seed=1, room_house_w=5.5):
+def street(seed=1, room_house_w=5.5, own_tint=(0.85, 0.6, 0.5)):
     """night street of brick two-flats. The room is at the origin; its house
     front (with the room window) is at y=-2.3. Street at y=-9..-15, houses across at y<-17."""
     rng = np.random.default_rng(seed)
@@ -358,9 +358,10 @@ def street(seed=1, room_house_w=5.5):
     P = []
     # the room's own house: brick shell around the room, front face at y=-2.3 with the window hole
     X0, X1 = -room_house_w / 2 - 0.2, room_house_w / 2 + 0.2
-    P += wall_with_window('facade', X0, X1, -2.32, 0, 6.2, (0.0, 1.5, 0.85, 1.25), brick, thick=0.1)
-    P.append(box('house_side_l', (X0, 0.2, 3.1), (0.1, 5.0, 6.2), brick))
-    P.append(box('house_side_r', (X1, 0.2, 3.1), (0.1, 5.0, 6.2), brick))
+    own = pbr('brick_own', 'brick_wall_02', 0.5, tint=own_tint)
+    P += wall_with_window('facade', X0, X1, -2.32, 0, 6.2, (0.0, 1.5, 0.85, 1.25), own, thick=0.1)
+    P.append(box('house_side_l', (X0, 0.2, 3.1), (0.1, 5.0, 6.2), own))
+    P.append(box('house_side_r', (X1, 0.2, 3.1), (0.1, 5.0, 6.2), own))
     P.append(box('house_back', (0, 2.65, 3.1), (X1 - X0, 0.1, 6.2), brick))
     P.append(box('house_upper_floor', (0, 0.2, 2.6), (X1 - X0, 5.0, 0.2), roof))
     for cx in (-1.4, 1.4):
@@ -622,3 +623,10 @@ def popcorn_bowl(name='bowl'):
         k = bpy.context.object; k.data.materials.append(pop); k.parent = b
         kernels.append(k)
     return b
+
+
+def moon(loc, r=6.0):
+    m = emit_mat('moon', (0.85, 0.9, 1.0), 8.0)
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=r, location=loc, segments=32, ring_count=16)
+    o = bpy.context.object; o.name = 'MOON'; o.data.materials.append(m)
+    return o

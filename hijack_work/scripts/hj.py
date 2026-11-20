@@ -434,3 +434,60 @@ def add_limit_constraints(arm, res):
                 clipped.append((pb.name, a, float(E[:, i].min()), float(E[:, i].max())))
         pb.rotation_mode = 'QUATERNION'
     return clipped
+
+
+def actor(kind, at, heading, seq, start_frame=1, name=None):
+    """import a character standing at `at` (x, y) and retarget `seq` there.
+    (mocap.apply's own `at` mirrors the position when the rig is turned, so
+    the character is placed by import instead.) kind: 'masked' or a MR_VARIANTS key"""
+    if kind == 'masked':
+        root, arm, meshes, extra = import_masked(at=(at[0], at[1], 0), name=name or 'masked')
+    else:
+        root, arm, meshes = import_mrman(kind, at=(at[0], at[1], 0), name=name)
+        extra = None
+    res = mocap.apply(arm, seq, start_frame=start_frame, heading=heading)
+    return root, arm, meshes, res, extra
+
+
+# ---------------------------------------------------------------- camera paths
+def _ease(x, kind):
+    x = min(1.0, max(0.0, x))
+    if kind == 'out':          # fast start, soft landing (but never fully stops)
+        return 0.82 * (1 - (1 - x) ** 3) + 0.18 * x
+    if kind == 'inout':
+        return 0.85 * (x * x * (3 - 2 * x)) + 0.15 * x
+    return x
+
+
+def _cr(p0, p1, p2, p3, u):
+    p0, p1, p2, p3 = map(np.array, (p0, p1, p2, p3))
+    return 0.5 * ((2 * p1) + (-p0 + p2) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (-p0 + 3 * p1 - 3 * p2 + p3) * u ** 3)
+
+
+def cam_path(cam, keys, f0, f1, fps=30, roll_keys=None):
+    """keys: list of (t, pos, target, lens, ease) - Catmull-Rom through the
+    positions/targets, eased per segment; keyed on every frame (linear)"""
+    ts = [k[0] for k in keys]
+    for f in range(f0, f1 + 1):
+        t = (f - 1) / fps
+        i = max(0, min(len(keys) - 2, int(np.searchsorted(ts, t, side='right')) - 1))
+        a, b = keys[i], keys[i + 1]
+        u = _ease((t - a[0]) / (b[0] - a[0]), b[4])
+        g = lambda j, k: keys[max(0, min(len(keys) - 1, j))][k]
+        pos = _cr(g(i - 1, 1), a[1], b[1], g(i + 2, 1), u)
+        da = (Vector(a[2]) - Vector(a[1])).normalized(); db = (Vector(b[2]) - Vector(b[1])).normalized()
+        qa = da.to_track_quat('-Z', 'Y'); qb = db.to_track_quat('-Z', 'Y')
+        lens = a[3] + (b[3] - a[3]) * u
+        cam.location = pos
+        q = qa.slerp(qb, u)
+        cam.rotation_euler = q.to_euler()
+        if roll_keys:
+            r = np.interp(t, [k[0] for k in roll_keys], [k[1] for k in roll_keys])
+            cam.rotation_euler.rotate_axis('Z', math.radians(r))
+        cam.data.lens = lens
+        cam.keyframe_insert('location', frame=f); cam.keyframe_insert('rotation_euler', frame=f)
+        cam.data.keyframe_insert('lens', frame=f)
+    for ad in (cam.animation_data, cam.data.animation_data):
+        for fc in ad.action.fcurves:
+            for k in fc.keyframe_points:
+                k.interpolation = 'LINEAR'

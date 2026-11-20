@@ -3,3 +3,9 @@ hijack_short/*
 !hijack_short/CREDITS.md
 # Poly Haven CC0 downloads - re-fetch with scripts/phdl.py
 ph/
+work/render/
+work/feeds/
+work/test/
+work/assemble_tmp/
+work/audio/*.wav
+!work/audio/mix.wav
