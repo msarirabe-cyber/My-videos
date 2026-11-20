@@ -81,8 +81,7 @@ def build():
     S.cop1 = CH.make_mr("cop1", "cop1"); S.cop2 = CH.make_mr("cop2", "cop2")
     S.manager = CH.make_manager()
     # second officer slightly shorter & stockier so they read as different people
-    S.cop2.root.scale = tuple(v * k for v, k in zip(S.cop2.root.scale, (1.04, 1.04, 0.97)))
-    S.cop1.root.scale = tuple(v * k for v, k in zip(S.cop1.root.scale, (1.0, 1.0, 1.03)))
+    S.cop2.root.scale = tuple(v * k for v, k in zip(S.cop2.root.scale, (1.07, 1.07, 1.0)))
     upd()
     for ch in (S.alice, S.cashier, S.cop1, S.cop2, S.manager):
         ch.rig = Rig(ch); ch.rig.setup_ik()
@@ -132,7 +131,7 @@ def grip_target(r, s, point, fwd, palm, radius=0.017):
     k = knuckle_len(r, s)
     return Vector(point) - fwd * (0.75 * k) - palm * (radius + 0.022)
 
-def pose_push_cart(S, f, yaw_deg, cart_pos=None, curl=0.62):
+def pose_push_cart(S, f, yaw_deg, cart_pos=None, curl=0.5):
     """Alice gripping the handle with both hands (overhand)."""
     a = S.alice; r = a.rig; cart = S.cart
     hl = Vector(cart["handle_local"])
@@ -143,7 +142,7 @@ def pose_push_cart(S, f, yaw_deg, cart_pos=None, curl=0.62):
         p = hw @ p_local
         fwd = R2(yaw_deg, (0, -0.55, -0.83))
         palm = R2(yaw_deg, (0, 0.2, -1))
-        wrist = grip_target(r, s, p, fwd, palm)
+        wrist = grip_target(r, s, p, fwd, palm, radius=0.03)
         elbow = wrist + R2(yaw_deg, (sx * 0.35, 0.45, -0.4))
         r.key_hand(s, f, wrist, fwd=fwd, palm=palm, elbow=elbow)
         r.key_fingers(s, f, curl=curl, thumb=0.7)
