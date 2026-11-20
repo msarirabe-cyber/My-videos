@@ -147,14 +147,16 @@ else:
         refl=plane('tv_reflection',(0.0,-1.6,1.75),(0.5,0.38),emit_mat('refl',(0.6,0.75,1.0),6.0),rot=(math.pi/2,0,0))
         refl.visible_camera=False
         h1=H(6.45); fd1=face_dir(); h2=H(7.55); fd2=face_dir(); h3=H(8.3); h4=H(9.0); h5=H(9.85)
-        lensc=lambda h: h+Vector((0,0,-0.005))
-        K=[(6.40,tuple(lensc(h1)+fd1*0.34+Vector((0.03,0,0.01))),tuple(lensc(h1)),85,'lin'),
-           (7.55,tuple(lensc(h2)+fd2*0.26+Vector((0.02,0,0.0))),tuple(lensc(h2)),85,'out'),     # macro creep on the lenses
+        lensc=lambda h,fd: h+fd*0.085+Vector((0,0,-0.035))
+        K=[(6.40,tuple(lensc(h1,fd1)+fd1*0.30+Vector((0.03,0,0.01))),tuple(lensc(h1,fd1)),85,'lin'),
+           (7.55,tuple(lensc(h2,fd2)+fd2*0.24+Vector((0.02,0,0.0))),tuple(lensc(h2,fd2)),85,'out'),     # macro creep on the lenses
            (8.30,(h3.x*0.4+0.2,-2.2,1.45),(h3.x*0.6,0,1.15),35,'out'),                           # fast pull-back: swaying
            (9.05,(1.6,-1.6,1.7),(h4.x*0.5,0.4,1.3),26,'inout'),                                 # wrap round: the spinning wall
            (9.90,(2.1,-0.4,2.1),(0.0,0.8,1.3),24,'inout')]
     else:
         g=[H(t) for t in (19.5,21.9,22.7,23.7,25.1,26.1,26.6,27.5,28.7)]
+        GB=Vector(B); bk=Vector(back); sd=Vector(side)
+        GC1=GB+bk*1.75-sd*1.05+Vector((0,0,0.45)); GC2=GB+bk*1.55-sd*0.95+Vector((0,0,0.4))
         K=[(19.50,(0.1,-3.1,1.55),(g[0].x,0,1.3),40,'lin'),
            (21.90,(0.05,-2.0,1.5),(g[1].x,g[1].y,g[1].z-0.25),40,'inout'),                    # slow creeping push-in (90 s)
            (22.70,(0.3,-2.7,0.9),(g[2].x,g[2].y,g[2].z-0.1),32,'out'),                         # laughing: pull back + drop low
@@ -162,9 +164,9 @@ else:
            (25.10,(-1.9,-0.6,1.5),(g[4].x,g[4].y,1.2),30,'inout'),                            # humming/conducting: orbit
            (26.10,(-1.45,-0.45,1.55),(g[5].x,g[5].y,1.25),34,'lin'),                          # distorted voice: slow push
            (26.60,(-1.6,-2.2,1.35),(g[6].x,g[6].y,1.15),30,'out'),                             # turns round (wall behind him)
-           (27.50,(-1.2,-1.9,1.1),(g[7].x,g[7].y,0.95),34,'inout'),
-           (28.70,(-1.0,-1.7,1.05),(g[8].x,g[8].y,0.9),36,'inout'),
-           (29.30,(-0.95,-1.65,1.05),(g[8].x,g[8].y,0.9),36,'lin')]
+           (27.50,tuple(GC1),tuple(GB),34,'inout'),
+           (28.70,tuple(GC2),tuple(GB),36,'inout'),
+           (29.30,tuple(GC2+Vector((0,0,0.03))),tuple(GB),36,'lin')]
     cam_path(cam,K,f0,f1)
 optimize()
 sc.frame_start=f0; sc.frame_end=f1

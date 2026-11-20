@@ -42,7 +42,7 @@ seq=mocap.Sequence(); seq.add('idle_still',start=6.0,end=8.0,speed=0.5)
 res=mocap.apply(a,seq,start_frame=F(39.6),heading=0,floor_z=3.41)
 moonlight=light('SPOT',(X+3,Y-6,6),1500,(0.55,0.65,1.0),0.2,name='moonspot',spot=math.radians(12)); aim_at(moonlight,(X,Y+0.75,5.0))
 light('SUN',(0,0,50),0.15,(0.5,0.6,1.0),rot=(math.radians(50),0,math.radians(20)))
-K=[(38.55,(X+1.5,Y-14,12),(X,Y,5),24,'lin'),
+K=[(38.55,(X+3,Y-26,16),(X,Y,5),24,'lin'),
    (39.95,(X+40,Y-170,150),(X,Y+120,0),20,'out'),            # fast aerial pull-back over the city
    (40.15,(X+30,Y-140,120),(X,Y,8),22,'inout'),
    (40.95,(X+2.5,Y-14,6.5),(X,Y,4.9),30,'out'),               # dive back toward the one dark window

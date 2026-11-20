@@ -41,7 +41,7 @@ N=len(res.M); i_=lambda t:F(t)-SM
 P=mocap.target_fk(res.T,res.M,res.hips)
 lat=P[:,res.T.map['LeftUpLeg']]-P[:,res.T.map['RightUpLeg']]; lat/=np.linalg.norm(lat,axis=1)[:,None]
 chest=P[:,res.T.map['Spine2']]
-ph_c=chest+np.array([0,-0.33,-0.22])                          # phone in front of the chest, below the face
+ph_c=chest+np.array([0,-0.30,-0.06])                          # phone in front of the chest, below the face
 phone,pm=smartphone()
 for f in range(N):
     phone.location=ph_c[f]; phone.rotation_euler=(math.radians(-55),0,0)
@@ -50,9 +50,9 @@ for f in range(N):
 sm=pm.node_tree.nodes['SCROLL']
 for f in range(SM,SM+N,3):
     t=(f-1)/30; sm.inputs['Location'].default_value[2]=(t*0.35 if t<43.8 else 43.8*0.35); sm.inputs['Location'].keyframe_insert('default_value',index=2,frame=f)
-L_=ph_c+lat*0.045+np.array([0,0.02,-0.06])
+L_=ph_c+lat*0.05+np.array([0,0.03,-0.085])
 tap=np.array([np.sin(i*0.9)*0.008 if 43.8<=(SM+i-1)/30<45.2 else 0 for i in range(N)])
-R_=ph_c-lat*0.03+np.array([0,0.03,-0.055])+np.stack([np.zeros(N),np.zeros(N),tap],1)
+R_=ph_c-lat*0.045+np.array([0,0.035,-0.08])+np.stack([np.zeros(N),np.zeros(N),tap],1)
 set_wrists(a,res,{'Left':L_,'Right':R_})
 rep=mocap.check(a,res,obstacles=sofa_m,every=10,verbose=False); print('CHECK young',{k:str(v)[:160] for k,v in rep.items()})
 head=lambda f: (sc.frame_set(f), a.matrix_world@bone(a,'Head').head+Vector((0,0,0.09)))[1]
