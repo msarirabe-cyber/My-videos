@@ -20,13 +20,13 @@ props_ = props.mattress_set(hc, O_['x0'] + 0.03, O_['x1'] - 0.03, O_['y0'] + 0.0
 SH = H['shoji']          # panels 0..3 along y; odd ones on the front track
 cc = coll('chars')
 
-def officer_with_torch(variant, at, heading, seq, f0, name, floor_z=0.0):
+def officer_with_torch(variant, at, heading, seq, f0, name, floor_z=0.0, torch_hand='LeftHand'):
     o = chars.officer(cc, variant, (*at, 0), name)
     r = mocap.apply(o[1], seq, start_frame=f0, at=at, heading=heading, floor_z=floor_z)
     P = anim.joints(o[1], r)
     tr, beam = props.flashlight(cc, name + '_torch')
     beam.data.energy = 90
-    anim.carry(tr, r, P, 'LeftHand', drop=0.0, palm=0.05, tilt=(math.radians(-12), 0))
+    anim.carry(tr, r, P, torch_hand, drop=0.0, palm=0.05, tilt=(math.radians(-12), 0))
     return o, r, P, tr
 
 def slide_with_hand(panel, r, P, hand, f_a, f_b, axis=1):
@@ -59,7 +59,13 @@ def j_seq(end=None, hold=0.0):
     q = mocap.Sequence(30); q.add('idle_still', start=1.0, end=2.0); q.add('wave', start=2.9, end=end or 5.2, blend=0.4, hold=hold); return q
 probe = chars.officer(cc, 2, (-1.80, -0.10, 0.07), 'probe')
 rp = mocap.apply(probe[1], j_seq(), start_frame=F(27.6), at=(-1.80, -0.10), heading=-90, floor_z=0.07)
-Pp = anim.joints(probe[1], rp); hp_ = anim.joint(rp, Pp, 'RightHand')
+Pp = anim.joints(probe[1], rp)
+_r, _l = anim.joint(rp, Pp, 'RightHand'), anim.joint(rp, Pp, 'LeftHand')
+_k = int(np.argmax(np.maximum(_r[:60, 2], _l[:60, 2])))
+DOOR_HAND = 'RightHand' if _r[_k, 2] >= _l[_k, 2] else 'LeftHand'     # the raised hand goes on the door
+TORCH_HAND = 'LeftHand' if DOOR_HAND == 'RightHand' else 'RightHand'
+print('door hand', DOOR_HAND)
+hp_ = anim.joint(rp, Pp, DOOR_HAND)
 k0 = int(np.argmax(hp_[:60, 2]))
 # first stroke towards +Y after the top of the reach
 k1 = k0
@@ -74,16 +80,20 @@ print('door stroke frames', k0, k1, 'dy', hp_[k1, 1] - hp_[k0, 1], 'clip end', e
 for o in char_objs(probe[0]): bpy.data.objects.remove(o, do_unlink=True)
 REG.pop()
 seqj = j_seq(end_t, hold=3.5)
-oj, rj, Pj, tj = officer_with_torch(2, (-1.80, -0.10), -90, seqj, F(27.6), 'offj', floor_z=0.07)   # stands on the tatami
-hj = anim.joint(rj, Pj, 'RightHand'); i0 = rj.frames[0]
+oj, rj, Pj, tj = officer_with_torch(2, (-1.80, -0.10), -90, seqj, F(27.6), 'offj', floor_z=0.07, torch_hand=TORCH_HAND)   # stands on the tatami
+hj = anim.joint(rj, Pj, DOOR_HAND); i0 = rj.frames[0]
 pull = UP.matrix_world @ Vector((0.012, (house.OSH['y1'] - house.OSH['y0']) / 4 - 0.08, 0.14))
 print('pull at', pull, 'hand at stroke start', hj[k0])
 # the door follows the hand along +Y during the stroke (hand on the pull), then rests open
 UP.keyframe_insert('location', frame=1)
 base = UP.location.copy(); h0 = hj[k0, 1]; prev = 0.0
 for i in range(k0, len(hj)):
-    d = max(prev, min(0.86, hj[i, 1] - h0)); prev = d
-    UP.location = base + Vector((0, d, 0)); UP.keyframe_insert('location', frame=i0 + i)
+    if hj[i, 2] > 1.72:          # only while his hand is up on the door's pull
+        d = max(prev, min(0.86, hj[i, 1] - h0)); prev = d
+    UP.location = base + Vector((0, prev, 0)); UP.keyframe_insert('location', frame=i0 + i)
+print('door opened by hand', prev)
+# across the cut to the reveal (he pushed it further while off screen): open enough to see her
+UP.location = base + Vector((0, 0.86, 0)); UP.keyframe_insert('location', frame=F(30.6))
 show_between(char_objs(oj[0]) + [tj] + list(tj.children_recursive), F(27.5), F(30.55))
 opened = prev
 # ---- K/L: the woman curled up on the mattress in the upper closet
@@ -134,7 +144,7 @@ cp.add(26.6, 27.4, ((-0.6, 0.9, 1.25), (0.8, 1.0, 1.2), 20, -10), ((-1.5, 0.4, 1
 # F24 slow creeping push towards the high little closet
 cp.add(27.4, 28.3, ((-0.2, 0.25, 1.35), (-2.1, 0.2, 1.9), 26, 0), ((-0.75, 0.22, 1.42), (-2.1, 0.2, 1.9), 28, 0), lin)
 # F25 low angle looking up at the officer's hand sliding the tiny door open
-cp.add(28.3, 30.6, ((-1.15, -0.95, 0.95), (-2.05, 0.0, 1.85), 22, 8), ((-1.3, -0.75, 1.05), (-2.05, 0.1, 1.9), 24, 12), ease_out)
+cp.add(28.3, 30.6, ((-1.15, 1.0, 0.95), (-2.05, 0.15, 1.85), 22, -8), ((-1.3, 0.8, 1.05), (-2.05, 0.1, 1.9), 24, -12), ease_out)
 # F26 through the opening: the woman (big reveal, slow push)
 cp.add(30.6, 33.2, ((WH.x + 0.95, WH.y - 0.25, WH.z + 0.12), tuple(WH), 26, 0), ((WH.x + 0.7, WH.y - 0.18, WH.z + 0.08), tuple(WH), 30, 0), lin)
 # F27 lateral dolly along the water bottles and towel

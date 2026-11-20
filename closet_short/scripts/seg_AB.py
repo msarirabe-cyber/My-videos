@@ -36,8 +36,8 @@ CC = house.CORR_CEIL
 seccam, scn = props.security_cam(hc, (hand.x, hand.y + 0.20, CC - 0.004), 0)
 seccam.rotation_euler = (math.pi, 0, math.pi)
 props.cable(hc, [(hand.x, hand.y + 0.45, CC - 0.01), (1.47, hand.y + 0.45, CC - 0.01), (1.47, hand.y + 0.45, 0.3)], 'cable_a')
-show_between(char_objs(m1[0]), 1, F(1.95))
-show_between(char_objs(m2[0]), F(1.95) + 1, F(4.15))
+show_between(char_objs(m1[0]), 1, F(1.78) - 1)
+show_between(char_objs(m2[0]), F(1.78), F(4.15))
 # --- the dark figure (the woman) crossing the far end, seen through the corridor in the CCTV view
 wc = coll('woman')
 w = chars.woman_option(wc, (2.7, 1.35, 0), 'woman_b')
@@ -56,7 +56,9 @@ cp = CamPath(cam)
 cp.add(0.0, 1.1, ((hf.x + 0.40, hf.y - 0.16, hf.z + 0.02), hf, 32, 4), ((2.45, -1.0, 1.78), (4.05, -0.22, 0.95), 22, -3))     # fast pull-back
 cp.add(1.1, 1.78, ((2.45, -1.0, 1.78), (4.05, -0.22, 0.95), 22, -3), ((3.42, -0.48, 1.12), (4.05, -0.24, 0.9), 34, 0))        # push to the gap
 A3 = (0.62, 4.32, 1.55)
-cp.add(1.78, 2.15, ((3.42, -0.48, 1.12), (4.05, -0.24, 0.9), 34, 0), (A3, tuple(body), 26, 8), ease_inout, via=(1.0, 1.2, 1.6))   # whip/travel into the corridor
+# hard cut (1 of the 0-3 allowed): no clean flight path exists from the fridge into the hallway,
+# so the hallway framing starts with its own fast push-in
+cp.add(1.78, 2.15, ((0.5, 4.45, 1.45), tuple(body), 22, 10), (A3, tuple(body), 26, 8), ease_out)
 A3b = (0.78, 4.22, 1.62)
 cp.add(2.15, 3.1, (A3, tuple(body), 26, 8), (A3b, tuple(body), 28, 4), lin)                                   # creep on the hands
 cp.add(3.1, 4.3, (A3b, tuple(lensp), 28, 4), (tuple(lensp + lens_dir * 0.04), tuple(lensp + lens_dir * -1.0), 55, 0), lambda x: x ** 2.2)   # push into the lens
