@@ -536,7 +536,7 @@ if os.environ.get('CHECK'):
     json.dump(rep, open(os.path.join(OUT, 'mocap_check.json'), 'w'), indent=1, default=str)
 
 # ================================================================ render
-SLOW0 = 1.4   # owner: start closer to his face, slowed down
+SLOW0 = 0   # (3x slow-mo opening, not used)
 t0 = time.time()
 frames = list(map(int, os.environ['FRAMES'].split(','))) if os.environ.get('FRAMES') else range(FIRST, LAST + 1)
 for f in frames:

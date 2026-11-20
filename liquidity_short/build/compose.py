@@ -85,7 +85,10 @@ def frame_overlay(im, t):
 tmp = tempfile.mkdtemp()
 n = int(round(DUR * FPS))
 for i in range(n):
-    src = os.path.join(FR, f'f{i + 1:04d}.png')
+    # owner: video starts at SRC0 s and is slowed slightly so it ends with the voice (no re-render)
+    SRC0 = float(os.environ.get('SRC0', 0)); SRC_LEN = float(os.environ.get('SRC_LEN', DUR))
+    ts = SRC0 + (i / FPS) * (SRC_LEN - SRC0) / DUR
+    src = os.path.join(FR, f'f{min(int(SRC_LEN * FPS), int(round(ts * FPS)) + 1):04d}.png')
     im = Image.open(src).convert('RGB')
     frame_overlay(im, i / FPS).save(os.path.join(tmp, f'o{i + 1:04d}.png'))
 
