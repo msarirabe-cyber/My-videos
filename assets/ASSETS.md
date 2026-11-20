@@ -25,6 +25,8 @@ Only **CC BY 4.0** or **CC0** assets go here. No CC BY-NC, no CC BY-SA, no Sketc
 | Bathroom Interior | Bathroom with shower, sink, towels. | `buildings/bathroom_interior/scene.gltf` | CC BY 4.0 | "Bathroom Interior" (https://skfb.ly/6tLK9) by Oguz Kaya is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 | Suburban House | American suburban house exterior. | `buildings/suburban_house/Suburban_House.usdz` | CC BY 4.0 | "Suburban House" (https://skfb.ly/6Rs8A) by mbuannoart is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 | Suburban shabby house low poly | Older suburban house exterior. | `buildings/suburban_shabby_house/Suburban_shabby_house.usdz` | CC BY 4.0 | "Suburban shabby house low poly" (https://skfb.ly/oDYWW) by Simlion is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
+| Building + Interior Effect | City building with shop fronts and interior effect. Used as the bar exterior in the chimney Short. | `buildings/building_interior_effect/source/maya2sketchfab.fbx` | CC BY 4.0 | "Building + Interior Effect" (https://skfb.ly/6WMXx) by Daniele Cocchi is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
+| Barranco Bar | Bar interior (low-poly PS1 style - upgrade materials and lighting to match the realistic look). | `buildings/barranco_bar/source/bar_end.fbx` | CC BY 4.0 | "Barranco Bar \| PS1 Environment(Optimized/Mobile)" (https://skfb.ly/pCKOz) by McPato is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 
 ## Props
 | Name | What it is | Path | License | Credit line |
@@ -41,6 +43,8 @@ Only **CC BY 4.0** or **CC0** assets go here. No CC BY-NC, no CC BY-SA, no Sketc
 | Yak42 | Passenger jet (Soviet-era airliner; repaint to a plain generic livery, no real airline name). | `vehicles/yak42/` | CC BY 4.0 | "Yak42" (https://skfb.ly/ZoBp) by manilov.ap is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 | Semi Truck Baked | Semi truck. | `vehicles/semi_truck/Semi_Truck_Baked.usdz` | CC BY 4.0 | "Semi Truck Baked" (https://skfb.ly/oPnQ6) by 3DE_Study is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 | Generic 70s Police Cruiser (+ Civilian Sedan) | 1970s police car and a civilian sedan. | `vehicles/police_cruiser_70s/Generic_70s_Police_Cruiser.usdz` | CC BY 4.0 | "Generic 70s Police Cruiser (+ Civillian Sedan)" (https://skfb.ly/oPXZM) by TapeREC is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
+| Fire Truck | Modern fire truck. | `vehicles/fire_truck/source/fire truck.glb` | CC BY 4.0 | "Fire Truck" (https://skfb.ly/oxUMS) by amongus is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
+| Police car | Modern police car. | `vehicles/police_car_modern/Police_car.usdz` | CC BY 4.0 | "Police car" (https://skfb.ly/6RrGy) by SpatialNeglect is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 
 ## Animals
 | Name | What it is | Path | License | Credit line |
