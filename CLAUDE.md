@@ -22,7 +22,8 @@ The owner works only from a phone: keep messages short and clear, show stills as
 - Write a CREDITS.md for every video with each model's full credit line and "Modified: ..." notes.
 - **No real brand logos** (Facebook, Walmart, etc.) - make a generic look-alike. No copies of real money.
 - Free props/skies/textures: Poly Haven (CC0) is OK.
-- **Shared asset library:** before building ANY model in code, check `assets/` (see `assets/ASSETS.md`), then Poly Haven (CC0). Build in code only if neither has it, and say what you built. Only CC BY / CC0 assets go into `assets/`; add new ones there with their credit line.
+- **Shared asset library:** use models from `assets/` (see `assets/ASSETS.md`), then Poly Haven (CC0). Only CC BY / CC0 assets go into `assets/`; add new ones there with their credit line.
+- **DO NOT BUILD MODELS IN CODE.** No boxy, blocky, or primitive-shape stand-ins for people, vehicles, buildings, furniture, props, animals, or plants - ever. The ONLY things you may make in code are: ropes, cables, wires and strings (curves), simple particles (sparks, dust, steam, rain, snow, confetti), water/sky/fog effects, and perfectly simple round objects like balloons. If a needed model is missing from assets/ and Poly Haven, STOP at the stills checkpoint and give me a list of exactly which models to upload (with Sketchfab search words). Never render a video with a code-built stand-in.
 
 ## 3. CHARACTER ANIMATION
 - **Use real motion capture first.** If a mocap/ or mixamo/ folder exists, use those clips (retargeted to the character) for walking, running, sitting, climbing, falling, gestures, etc. Only animate by hand when no clip fits - and then copy how a real human moves.
