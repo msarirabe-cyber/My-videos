@@ -35,7 +35,7 @@ elif which == 'backyard':
     setup_render(720, 1280, 64); sets.hdri(strength=1.0, rot=2.4); N = sets.neighborhood()
     yx, yy, _ = N['yard']; at = (yx, yy, 0)
     arm, ch, s = larry_chair(at, heading=0)
-    cl, bl, rp = props.balloon_cluster(45, anchors=[(-.3 * s, -.45 * s, .5 * s), (.3 * s, -.45 * s, .5 * s), (-.25 * s, .3 * s, .9 * s), (.25 * s, .3 * s, .9 * s)])
+    cl, bl, rp = props.balloon_cluster(45, anchors=[(-.36 * s, -.06 * s, .70 * s), (.36 * s, -.06 * s, .70 * s), (-.25 * s, .3 * s, .9 * s), (.25 * s, .3 * s, .9 * s)])
     bpy.context.view_layer.update(); H = ch.location; cl.location = (H.x, H.y, 0)
     for k, dx in (('friend_cap', -2.2), ('friend_tank', 2.3)):
         fat = (yx + dx, yy - .6, 0); r, farm, fms = chars.make_extra(k, fat); chars.idle_pose(farm, fat, heading=(90 if dx < 0 else -90) , t=1.5)
@@ -59,21 +59,19 @@ elif which == 'street':
 elif which == 'sky':
     setup_render(720, 1280, 64); sets.hdri(strength=1.1, rot=1.0)
     Z = 4800.0; at = (0, 0, Z); arm, ch, s = larry_chair(at, heading=0, t=2.0)
-    cl, bl, rp = props.balloon_cluster(45, anchors=[(-.3 * s, -.45 * s, .5 * s), (.3 * s, -.45 * s, .5 * s), (-.25 * s, .3 * s, .9 * s), (.25 * s, .3 * s, .9 * s)])
+    cl, bl, rp = props.balloon_cluster(45, anchors=[(-.36 * s, -.06 * s, .70 * s), (.36 * s, -.06 * s, .70 * s), (-.25 * s, .3 * s, .9 * s), (.25 * s, .3 * s, .9 * s)])
     cl.location = (ch.location.x, ch.location.y, Z)
     sets.cloud_layer(z=Z - 1500)
     city = new_mat('land', (.33, .36, .27), rough=1); sets.plane('land', (200000, 200000), (0, 0, 0), city)
     c, l = props.cooler(); c.scale = (.8, .8, .8); c.rotation_euler = (0, 0, math.pi / 2); c.location = (ch.location.x + .345, ch.location.y - .19, Z + .72 * s - .41); 
-    g = props.pellet_gun(); g.rotation_euler = (math.radians(90), 0, .12); gx, gy = ch.location.x + .05, ch.location.y - .30
-    bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); top = -1e9
-    for o in mocap.body_meshes(arm):
-        e = o.evaluated_get(dg); me = e.to_mesh(); co = np.empty(len(me.vertices) * 3); me.vertices.foreach_get('co', co); mw = np.array(e.matrix_world)
-        p = co.reshape(-1, 3) @ mw[:3, :3].T + mw[:3, 3]; e.to_mesh_clear()
-        m = (abs(p[:, 1] - gy) < .05) & (abs(p[:, 0] - gx) < .30) & (p[:, 2] < Z + .75 * s)      # thighs under the gun line
-        if m.any(): top = max(top, p[m][:, 2].max())
-    g.location = (gx, gy, top + .024); print('GUN rests at', round(top - Z, 3))
+    g = props.pellet_gun(); g.rotation_euler = (math.radians(90), 0, .10); g.location = (ch.location.x + .05, ch.location.y - .34, Z + .75)
+    body = mocap.body_meshes(arm) + meshes(ch) + rp
+    left = sets.rest_on(g, body); print('GUN z above chair floor', round(g.location.z - Z, 3), 'triangles still touching:', left)
+    print('COOLER vs chair/body touching:', sets.intersections([c], body))
     camera((4.5, -11, Z + 2.2), (0, 0, Z + 3.6), 26); render(OUT + '/09_sky_larry_balloons.png')
     camera((1.0, -2.3, Z + 1.35), (0, 0, Z + .8), 40); render(OUT + '/10_sky_larry_close.png')
+    camera((-.9, -1.1, Z + .95), (0, -.3, Z + .55), 45); render(OUT + '/10b_gun_on_lap_left.png')
+    camera((1.5, -.35, Z + .62), (0, -.35, Z + .56), 50); render(OUT + '/10c_gun_on_lap_side.png')
 elif which == 'vehicles':
     setup_render(1600, 900, 64); sets.hdri(strength=1.0, rot=2.4); ground((.2, .2, .2))
     j = sets.jet(); j.location = (0, 12, 0); j.rotation_euler = (0, 0, math.radians(-55))

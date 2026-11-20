@@ -207,3 +207,26 @@ def cloud_layer(z=0.0, size=40000, name='clouds'):
     assign(o, m)
     for p in o.data.polygons: p.use_smooth = True
     return o
+
+
+def _bvh(objs):
+    from mathutils.bvhtree import BVHTree
+    dg = bpy.context.evaluated_depsgraph_get(); V = []; F = []
+    for o in objs:
+        e = o.evaluated_get(dg); me = e.to_mesh(); mw = e.matrix_world; n = len(V)
+        V += [mw @ v.co for v in me.vertices]; F += [[n + i for i in p.vertices] for p in me.polygons]; e.to_mesh_clear()
+    return BVHTree.FromPolygons(V, F)
+
+def rest_on(obj, obstacles, start_drop=.15, step=.003, gap=.004, max_up=.6):
+    """drop `obj` straight down onto `obstacles` (real evaluated meshes, exact triangle test): returns with it resting on top, touching nothing"""
+    bpy.context.view_layer.update(); tree = _bvh(obstacles); z0 = obj.location.z
+    def hits(z):
+        obj.location.z = z; bpy.context.view_layer.update(); return len(_bvh([obj]).overlap(tree))
+    z = z0 - start_drop
+    while z < z0 + max_up and hits(z): z += step        # rise out of anything it starts inside
+    while z > z0 - 1.0 and not hits(z - step): z -= step  # then settle down until first contact
+    obj.location.z = z + gap; bpy.context.view_layer.update()
+    return hits(obj.location.z)
+
+def intersections(a_objs, b_objs):
+    bpy.context.view_layer.update(); return len(_bvh(a_objs).overlap(_bvh(b_objs)))
