@@ -85,7 +85,7 @@ def carry_sack_pose(F, side='Right'):
     """Fist at the front of the shoulder, sack slung over it. Returns sack world matrix."""
     s = 1 if side == 'Left' else -1
     sh = F.head_w(side + 'Arm')
-    tgt = sh + F.fwd * 0.2 + Vector((0, 0, -0.06)) + F.left * (s * -0.03)
+    tgt = sh + F.fwd * 0.2 + Vector((0, 0, -0.06)) + F.left * (s * 0.07)
     pole = -F.fwd * 0.3 + Vector((0, 0, -1)) + F.left * s * 0.6
     finger = (-F.fwd * 0.6 + Vector((0, 0, -0.5)) + F.left * s * 0.2)
     palm = -F.fwd
@@ -97,8 +97,8 @@ def sack_over_shoulder(F, side='Right'):
     s = 1 if side == 'Left' else -1
     neck = F.palm_center(side)
     sh = F.head_w(side + 'Arm')
-    body = sh - F.fwd * 0.34 + Vector((0, 0, -0.18)) + F.left * s * 0.04
-    return sack_matrix(neck, body)
+    body = sh - F.fwd * 0.42 + Vector((0, 0, -0.1)) + F.left * s * 0.2
+    return sack_matrix(neck, body, scale=0.2)
 
 
 def sack_matrix(neck, body, scale=0.21):
