@@ -36,7 +36,7 @@ def set_opening():
     fr = mat('win_frame', (0.97, 0.97, 0.95), 0.6)
     box('door_frame_t', (dx, WALL_Y - 0.05, 2.27), (1.30, 0.16, 0.14), fr)
     for s in (-1, 1): box('door_frame_s', (dx + s * 0.58, WALL_Y - 0.05, 1.10), (0.12, 0.16, 2.20), fr)
-    box('door_step', (dx, WALL_Y - 0.30, 0.04), (1.6, 0.60, 0.08), mat('step', (0.80, 0.79, 0.76), 0.9))
+    box('door_step', (dx, WALL_Y - 0.30, 0.004), (1.6, 0.60, 0.008), mat('step', (0.74, 0.73, 0.70), 0.9))
     leaf = box('door_leaf_open', (dx + 0.50, WALL_Y + 0.42, 1.10), (0.05, 0.92, 2.12), mat('home_door', (0.30, 0.42, 0.40), 0.5))
     window(bpy.data.objects['home'], 1.3, 1.95, 1.2, 1.4, WALL_Y, shutters=(0.62, 0.72, 0.78))
     window(bpy.data.objects['home'], -4.4, 1.95, 1.2, 1.4, WALL_Y, shutters=(0.62, 0.72, 0.78))
@@ -150,6 +150,20 @@ def set_plaza():
     cyl('fountain_bowl', (0.5, 7.2, 1.32), 0.55, 0.12, st, seg=24, r2=0.75)
     skyline(y=120)
     return dict()
+
+
+def set_stroller(slope=4.0):
+    """sloped sidewalk: the world stays flat (mocap floor), the camera is rolled by `slope` degrees
+    and the building leans the same amount, so on screen the walls are upright and the street runs downhill to the right"""
+    street_base()
+    f = facade('hill_house', -9, 9, (0.92, 0.90, 0.85), WALL_Y, 9.6, 3, shutters=(0.70, 0.74, 0.66), door=-3.3, door_c=(0.36, 0.44, 0.50))
+    box('under', (0, WALL_Y + 0.4, -1.0), (18, 0.8, 2.0), mat('wall_hill_house', (0.92, 0.90, 0.85), 0.9), f)
+    f.rotation_euler = (0, math.radians(-slope), 0)
+    planter = dressing('planter_box_01', (0, 0, 0), 0, width=0.9)
+    lamp = dressing('street_lamp_01', (2.0, 1.75, 0), 0)
+    lamp.rotation_euler = (0, math.radians(-slope), 0)
+    skyline()
+    return dict(planter=planter, slope=slope)
 
 
 SETS = dict(opening=set_opening, ladder=set_ladder, fruit=set_fruit, cafe=set_cafe, door=set_door, plaza=set_plaza)

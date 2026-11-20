@@ -310,6 +310,7 @@ def _weights(o, pred):
 
 
 def load_char(model, name, height=1.8, at=(0, 0, 0), wide=1.0):
+    _mats_before = set(bpy.data.materials)
     path = os.path.join(ASSETS, 'characters', model, 'scene.gltf')
     before = set(bpy.data.materials)
     root, arm, meshes = su.import_character(path, height, at, name)
@@ -505,6 +506,7 @@ def make_hero(at=(0, 0, 0)):
     put_hat_on(c)
     make_mailbag(c)
     make_thermos(c)
+    c.hand_rest = {s_: hand_frame(c, s_) for s_ in ('Left', 'Right')}
     c.source = 'assets/characters/cool_man/scene.gltf'
     return c
 
@@ -614,7 +616,8 @@ def make_thermos(c):
 
 def curl_fingers(c, side, amount=1.0, thumb=0.6, frame=None):
     """finger pose for gripping (allowed on top of mocap): every knuckle bends toward the palm"""
-    hand, mid, across, n, fwd = hand_frame_pose(c, side)
+    hand, mid, across, n, fwd = c.hand_rest[side] if hasattr(c, 'hand_rest') else hand_frame(c, side)
+    act = c.arm.animation_data.action if c.arm.animation_data else None
     for pb in c.arm.pose.bones:
         cn = mocap.canonical(pb.name) or ''
         if not cn.startswith(side + 'Hand') or cn == side + 'Hand' or pb.name.startswith('Ctrl'):
@@ -632,6 +635,9 @@ def curl_fingers(c, side, amount=1.0, thumb=0.6, frame=None):
         if is_thumb:
             axis_w = -axis_w
         R = (c.arm.matrix_world.to_3x3() @ pb.bone.matrix_local.to_3x3()).inverted() @ axis_w
+        if act is not None and frame is None:       # static grip: drop the mocap's relaxed-curl keys
+            for fc in [f for f in act.fcurves if f.data_path == 'pose.bones["%s"].rotation_quaternion' % pb.name]:
+                act.fcurves.remove(fc)
         pb.rotation_mode = 'QUATERNION'
         from mathutils import Quaternion
         pb.rotation_quaternion = Quaternion(R.normalized(), ang)
@@ -762,13 +768,14 @@ class Layered(mocap.Sequence):
     def __init__(self, base):
         self.fps = base.fps; self.base = base; self.items = base.items; self.layers = []
 
-    def layer(self, seq, joints, weight=1.0, offset=0):
-        self.layers.append((seq, joints, weight, offset)); return self
+    def layer(self, seq, joints, weight=1.0, offset=0, index=None):
+        """index: optional per-output-frame frame numbers into `seq` (to hold / replay / reverse a move)"""
+        self.layers.append((seq, joints, weight, offset, index)); return self
 
     def build(self):
         ref, loc, root, marks = self.base.build()
         loc = loc.copy(); F = len(loc)
-        for seq, joints, weight, offset in self.layers:
+        for seq, joints, weight, offset, index in self.layers:
             r2, l2, _, _ = seq.build() if hasattr(seq, 'build') else seq
             idx = []
             for j, n in enumerate(ref.names):
@@ -777,7 +784,12 @@ class Layered(mocap.Sequence):
                     if ref.names[k] in joints: idx.append(j); break
                     k = ref.parents[k]
             fi = np.clip(np.arange(F) - offset, 0, len(l2) - 1)
-            w = np.broadcast_to(np.asarray(weight, float), (F,)).copy()
+            if index is not None:
+                ix = np.asarray(index, float); ix = np.concatenate([ix, np.repeat(ix[-1:], max(0, F - len(ix)))])[:F]
+                i0 = np.clip(np.floor(ix).astype(int), 0, len(l2) - 1); i1 = np.clip(i0 + 1, 0, len(l2) - 1)
+                l2 = mocap.slerp_mats(l2[i0], l2[i1], (ix - np.floor(ix))[:, None]); fi = np.arange(F)
+            w = np.atleast_1d(np.asarray(weight, float))
+            w = np.concatenate([w, np.repeat(w[-1:], max(0, F - len(w)))])[:F]
             loc[:, idx] = mocap.slerp_mats(loc[:, idx], l2[fi][:, idx], w[:, None])
         return ref, loc, root, marks
 
