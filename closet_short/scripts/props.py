@@ -85,22 +85,17 @@ def mattress_set(c, x0, x1, y0, y1, z):
     mat = flat('mattress_plain', (0.42, 0.40, 0.37), 0.95)
     cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
     m = box('mattress', (cx, cy, z + 0.03), (x1 - x0 - 0.12, y1 - y0 - 0.2, 0.06), mat, c, bevel=0.025)
-    bl = tex('blanket', 'terry_cloth', 3.0, 'object', tint=(0.55, 0.5, 0.42), rough=1.0)
-    blanket = box('blanket', (cx + 0.05, cy + 0.15, z + 0.075), (x1 - x0 - 0.25, 0.9, 0.03), bl, c, bevel=0.012)
     pet = flat('pet', (0.9, 0.95, 0.97), 0.05, trans=0.9); cap = flat('bluecap', (0.1, 0.3, 0.8), 0.4)
     water = flat('water', (0.8, 0.9, 1.0), 0.02, trans=1.0)
     bottles = []
-    for i, (dx, dy, lie) in enumerate([(0.0, 0.0, False), (0.09, 0.02, False), (0.03, 0.11, True), (0.15, 0.08, False)]):
-        b = join([cyl('wb', (0, 0, 0.11), 0.035, 0.22, pet), cyl('wn', (0, 0, 0.235), 0.015, 0.03, pet),
-                  cyl('wc', (0, 0, 0.255), 0.016, 0.015, cap), cyl('ww', (0, 0, 0.08 if i % 2 else 0.05), 0.033, 0.16 if i % 2 else 0.1, water)], f'water_{i}')
-        link(b, c)
-        if lie:
-            b.rotation_euler = (math.pi / 2, 0, 0.4); b.location = (x1 - 0.2 + dx, cy - 0.05 + dy, z + 0.095)
-        else:
-            b.location = (x1 - 0.1 - dx, cy - 0.12 + dy, z + 0.06)
-        bottles.append(b)
+    # standing in the narrow strip between the head end of the mattress and the side wall (on the closet floor)
+    for i, dx in enumerate((0.13, 0.27, 0.41)):
+        b = join([cyl('wb', (0, 0, 0.11), 0.033, 0.22, pet), cyl('wn', (0, 0, 0.235), 0.015, 0.03, pet),
+                  cyl('wc', (0, 0, 0.255), 0.016, 0.015, cap), cyl('ww', (0, 0, 0.08 if i % 2 else 0.05), 0.031, 0.16 if i % 2 else 0.1, water)], f'water_{i}')
+        link(b, c); b.location = (x1 - dx, y0 + 0.038, z - 0.03); bottles.append(b)
     tw = tex('towel', 'terry_cloth', 4.0, 'object', tint=(0.95, 0.95, 0.9), rough=1.0)
-    towel = box('towel', (x0 + 0.2, y0 + 0.2, z + 0.08), (0.22, 0.3, 0.04), tw, c, bevel=0.015)
+    towel = box('towel', (cx - 0.05, y0 + 0.36, z + 0.066), (0.3, 0.28, 0.012), tw, c, bevel=0.004)   # folded under her head
+    blanket = None
     return dict(mattress=m, blanket=blanket, bottles=bottles, towel=towel)
 
 def police_cap(c, name='cap'):

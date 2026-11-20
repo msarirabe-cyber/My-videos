@@ -21,7 +21,7 @@ lad1 = mocap.fit_ladder(w1[1], r1, tex('ladder_wood', 'japanese_cedar_planks', 2
 show_between(char_objs(w1[0]), F(36.5), F(38.25)); show_between(list(lad1) if isinstance(lad1, (list, tuple)) else [lad1], F(36.5), F(38.25))
 # F30: eating his yogurt at the dining table (spoon in the cup)
 w2 = chars.woman_option(wc, (2.55, -0.42, 0), 'woman_eat')
-s2 = mocap.Sequence(30); s2.add('drink_coffee', start=1.2, end=3.0)
+s2 = mocap.Sequence(30); s2.add('drink_coffee', start=1.9, end=3.6)
 r2 = mocap.apply(w2[1], s2, start_frame=F(38.1), at=(2.55, -0.42), heading=0)
 P2 = anim.joints(w2[1], r2)
 yog = H['food']['yogurt_2'].copy(); yog.data = H['food']['yogurt_2'].data; hc.objects.link(yog); yog.parent = None

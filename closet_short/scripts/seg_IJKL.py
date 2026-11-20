@@ -1,6 +1,7 @@
 """I (25.5-27.4) officers search, J (27.4-30.6) the tiny closet high in the wall, K (30.6-34.6) the woman, L (34.6-36.6) a year passes"""
 import sys; sys.path.insert(0, '/home/user/My-videos/closet_short/scripts')
 from common import *
+from common import REG
 from anim import F, CamPath, ease_out, ease_inout, lin, show_between, char_objs
 RES = (int(os.environ.get('RX', 540)), int(os.environ.get('RY', 960)))
 sc, cam = setup(RES, int(os.environ.get('SAMPLES', 16)))
@@ -52,23 +53,39 @@ print('shoji slid', d3, d1)
 show_between(char_objs(o1[0]) + [t1] + list(t1.children_recursive) + char_objs(o2[0]) + [t2] + list(t2.children_recursive), F(25.4), F(28.2))
 # ---- J: officer 2 reaches up and slides the tiny upper closet door open (28.4-29.0)
 UP = H['osh']['updoor_0']
-seqj = mocap.Sequence(30); seqj.add('idle_still', start=1.0, end=2.0); seqj.add('wave', start=2.9, end=5.2, blend=0.4)
+# reach up (wave clip: the arm rising), then ONE sideways stroke with the hand on the pull = slide the door,
+# then hold that pose (Sequence hold) - the hand stays on the door; no waving
+def j_seq(end=None, hold=0.0):
+    q = mocap.Sequence(30); q.add('idle_still', start=1.0, end=2.0); q.add('wave', start=2.9, end=end or 5.2, blend=0.4, hold=hold); return q
+probe = chars.officer(cc, 2, (-1.80, -0.10, 0.07), 'probe')
+rp = mocap.apply(probe[1], j_seq(), start_frame=F(27.6), at=(-1.80, -0.10), heading=-90, floor_z=0.07)
+Pp = anim.joints(probe[1], rp); hp_ = anim.joint(rp, Pp, 'RightHand')
+k0 = int(np.argmax(hp_[:60, 2]))
+# first stroke towards +Y after the top of the reach
+k1 = k0
+while k1 + 1 < len(hp_) and hp_[k1 + 1, 1] >= hp_[k1, 1] - 0.002: k1 += 1
+if hp_[k1, 1] - hp_[k0, 1] < 0.08:   # it first swings -Y: wait for the +Y stroke
+    k = k1
+    while k + 1 < len(hp_) and hp_[k + 1, 1] <= hp_[k, 1] + 0.002: k += 1
+    k0 = k; k1 = k0
+    while k1 + 1 < len(hp_) and hp_[k1 + 1, 1] >= hp_[k1, 1] - 0.002: k1 += 1
+end_t = 2.9 + (k1 - 18) / 30.0
+print('door stroke frames', k0, k1, 'dy', hp_[k1, 1] - hp_[k0, 1], 'clip end', end_t)
+for o in char_objs(probe[0]): bpy.data.objects.remove(o, do_unlink=True)
+REG.pop()
+seqj = j_seq(end_t, hold=3.5)
 oj, rj, Pj, tj = officer_with_torch(2, (-1.80, -0.10), -90, seqj, F(27.6), 'offj', floor_z=0.07)   # stands on the tatami
 hj = anim.joint(rj, Pj, 'RightHand'); i0 = rj.frames[0]
-win = range(F(28.2) - i0, F(29.3) - i0)
-kmax = max(win, key=lambda i: hj[i, 2]); print('officer hand max', hj[kmax], 'frame', i0 + kmax)
 pull = UP.matrix_world @ Vector((0.012, (house.OSH['y1'] - house.OSH['y0']) / 4 - 0.08, 0.14))
-print('pull at', pull)
-# slide the door with his hand from the top of the reach, towards -Y? door 0 is the -Y half: slide it +Y behind door 1
+print('pull at', pull, 'hand at stroke start', hj[k0])
+# the door follows the hand along +Y during the stroke (hand on the pull), then rests open
 UP.keyframe_insert('location', frame=1)
-base = UP.location.copy(); prev = 0.0; h0 = hj[kmax, 1]
-for f in range(i0 + kmax, F(29.4)):
-    d = max(prev, hj[f - i0, 1] - h0); prev = d
-    UP.location = base + Vector((0, d * 1.0, 0)); UP.keyframe_insert('location', frame=f)
-for f in range(F(29.4), F(36.6)):
-    UP.location = base + Vector((0, max(prev, 0.86), 0)) if f > F(29.6) else base + Vector((0, prev + (0.86 - prev) * (f - F(29.4)) / 6, 0))
-    UP.keyframe_insert('location', frame=f)
+base = UP.location.copy(); h0 = hj[k0, 1]; prev = 0.0
+for i in range(k0, len(hj)):
+    d = max(prev, min(0.86, hj[i, 1] - h0)); prev = d
+    UP.location = base + Vector((0, d, 0)); UP.keyframe_insert('location', frame=i0 + i)
 show_between(char_objs(oj[0]) + [tj] + list(tj.children_recursive), F(27.5), F(30.55))
+opened = prev
 # ---- K/L: the woman curled up on the mattress in the upper closet
 wc = coll('woman')
 O = house.OSH; fz = O['top'] + 0.03 + 0.06
@@ -91,7 +108,7 @@ sc.frame_set(F(31.5)); bpy.context.view_layer.update()
 WH = w[1].matrix_world @ w[1].pose.bones['Head'].head; print('woman head', WH)
 import scene_utils as su
 print('woman mesh bounds', su.mesh_bounds(w[2]))
-area('closet_fill', (-2.45, 0.2, 2.12), 3, (0.7, 0.75, 0.9), 0.5, (math.pi, 0, 0))
+fill = area('closet_fill', (-2.45, 0.2, 2.12), 7, (0.7, 0.75, 0.9), 0.5, (math.pi, 0, 0))
 show_between(char_objs(w[0]), F(28.9), F(36.7))
 # fear on her face as the light hits her (31.0 s on)
 km = [o for o in w[2] if o.data.shape_keys][0].data.shape_keys.key_blocks
@@ -101,10 +118,13 @@ for name_, v in (('browInnerUp', 1.0), ('eyeWideLeft', 0.9), ('eyeWideRight', 0.
         for t, val in ((30.8, 0.0), (31.25, v), (34.4, v * 0.8)):
             k.value = val; k.keyframe_insert('value', frame=F(t))
 # L: a year passes - light through the crack of the door: day -> night -> day (ticking clock)
-crack = area('crack_light', (-1.9, -0.69, 1.92), 0, (1.0, 0.9, 0.75), 0.6, (0, math.radians(-90), 0))
-for t, e, col in ((34.6, 120, (1.0, 0.9, 0.75)), (35.1, 6, (0.35, 0.45, 1.0)), (35.6, 120, (1.0, 0.9, 0.75)), (36.1, 6, (0.35, 0.45, 1.0)), (36.55, 120, (1.0, 0.9, 0.75))):
+cl = bpy.data.lights.new('crack_light', 'POINT'); cl.shadow_soft_size = 0.05
+crack = bpy.data.objects.new('crack_light', cl); hc.objects.link(crack); crack.location = (-1.98, -0.69, 1.92)
+for t, e, col in ((34.6, 0, (1.0, 0.9, 0.75)), (34.61, 45, (1.0, 0.9, 0.75)), (35.1, 3, (0.35, 0.45, 1.0)), (35.6, 45, (1.0, 0.9, 0.75)), (36.1, 3, (0.35, 0.45, 1.0)), (36.55, 45, (1.0, 0.9, 0.75))):
     crack.data.energy = e; crack.data.color = col
     crack.data.keyframe_insert('energy', frame=F(t)); crack.data.keyframe_insert('color', frame=F(t))
+    fill.data.energy = 7 if t < 34.6 else (12 if e > 10 else 0.6); fill.data.color = col if t >= 34.6 else (0.7, 0.75, 0.9)
+    fill.data.keyframe_insert('energy', frame=F(t)); fill.data.keyframe_insert('color', frame=F(t))
 # ---- camera
 cp = CamPath(cam)
 # F22 side tracking along the paper doors as they are pulled open
@@ -118,12 +138,12 @@ cp.add(28.3, 30.6, ((-1.15, -0.95, 0.95), (-2.05, 0.0, 1.85), 22, 8), ((-1.3, -0
 # F26 through the opening: the woman (big reveal, slow push)
 cp.add(30.6, 33.2, ((WH.x + 0.95, WH.y - 0.25, WH.z + 0.12), tuple(WH), 26, 0), ((WH.x + 0.7, WH.y - 0.18, WH.z + 0.08), tuple(WH), 30, 0), lin)
 # F27 lateral dolly along the water bottles and towel
-cp.add(33.2, 34.6, ((-1.85, -0.55, 1.95), (-2.35, -0.5, 1.78), 30, 0), ((-1.85, 0.0, 1.95), (-2.4, 0.15, 1.78), 30, 0), ease_inout)
+cp.add(33.2, 34.6, ((-1.75, -0.85, 1.92), (-2.3, -0.62, 1.74), 32, 0), ((-1.75, -0.45, 1.92), (-2.35, -0.6, 1.74), 32, 0), ease_inout)
 # F28 her view from inside: the crack of light at the door, a year in seconds
-cp.add(34.6, 36.6, ((-2.78, WH.y + 0.15, WH.z + 0.08), (-2.05, -0.69, 1.9), 20, 0), ((-2.76, WH.y + 0.12, WH.z + 0.07), (-2.05, -0.69, 1.9), 22, 0), lin)
+cp.add(34.6, 36.6, ((-2.86, WH.y + 0.32, min(WH.z + 0.16, 2.14)), (-2.05, -0.62, 1.88), 18, 0), ((-2.84, WH.y + 0.28, min(WH.z + 0.15, 2.13)), (-2.05, -0.62, 1.88), 20, 0), lin)
 cp.bake(F(25.5), F(36.6))
 # in L the upper door is almost closed again (a crack)
-for f, y in ((F(34.55), None), (F(34.6), 0.03)):
+for f, y in ((F(34.55), None), (F(34.6), 0.07)):
     if y is None: UP.keyframe_insert('location', frame=f); continue
     UP.location = base + Vector((0, y, 0)); UP.keyframe_insert('location', frame=f)
 fs, fe = int(os.environ.get('FSTART', F(25.5))), int(os.environ.get('FEND', F(36.6) - 1))
