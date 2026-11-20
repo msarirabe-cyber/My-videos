@@ -536,11 +536,17 @@ if os.environ.get('CHECK'):
     json.dump(rep, open(os.path.join(OUT, 'mocap_check.json'), 'w'), indent=1, default=str)
 
 # ================================================================ render
+SLOW0 = 1.4   # owner: start closer to his face, slowed down
 t0 = time.time()
 frames = list(map(int, os.environ['FRAMES'].split(','))) if os.environ.get('FRAMES') else range(FIRST, LAST + 1)
 for f in frames:
     p = os.path.join(OUT, f'f{f:04d}.png')
     if os.path.exists(p) and not os.environ.get('FORCE'):
         continue
-    scn.frame_set(f); scn.render.filepath = p; bpy.ops.render.render(write_still=True)
+    if SLOW0 and f <= F(2.1) - 1:   # opening slow-mo: 0-2.1 s shows source 1.4-2.1 s (3x slower)
+        src = F(SLOW0) + (f - 1) * (F(2.1) - F(SLOW0)) / (F(2.1) - 1)
+        scn.frame_set(int(src), subframe=src - int(src))
+    else:
+        scn.frame_set(f)
+    scn.render.filepath = p; bpy.ops.render.render(write_still=True)
 print('RENDER_SECONDS', round(time.time() - t0, 1), flush=True)
