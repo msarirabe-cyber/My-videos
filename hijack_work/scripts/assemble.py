@@ -11,7 +11,7 @@ for f in range(1,last+1):
         p=f'{d}/{f:04d}.png'
         if os.path.exists(p): src=p
     if src is None: missing.append(f); continue
-    os.symlink(src,f'{tmp}/{f:04d}.png')
+    os.symlink(os.path.abspath(src),f'{tmp}/{f:04d}.png')
 if missing: print('MISSING',missing[:20],len(missing)); sys.exit(1)
 dur=last/30
 subprocess.run(['ffmpeg','-v','error','-y','-framerate','30','-i',f'{tmp}/%04d.png','-i',ROOT+'/work/audio/mix.wav',
