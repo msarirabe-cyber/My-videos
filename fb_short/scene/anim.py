@@ -132,7 +132,7 @@ def climb_out_pose(u):
     poses.look(p, pitch=0.25 - 0.3 * u, yaw=0.1)
     F = Frame(P, p, loc, yaw)
     # right knee on the sill, shin lying back on the stool
-    F.foot('Right', Vector((-4.14, 0.5, 0.62)), F.fwd * 1 + Vector((0, 0, -0.6)), F.fwd * -1 + Vector((0, 0, -0.3)))
+    F.foot('Right', Vector((-4.14, 0.5, 0.645)), F.fwd * 1 + Vector((0, 0, -0.6)), F.fwd * -1 + Vector((0, 0, -0.3)))
     # left leg over the sill, foot lowering to the ground outside
     F.foot('Left', motion.lerpv((-3.82, -0.32, 0.30), (-3.82, -0.40, 0.11), ease(u)),
            F.fwd + Vector((0, 0, 0.3)), F.fwd * 0.6 + Vector((0, 0, -0.4)))
@@ -793,7 +793,7 @@ def M2(t, st):
             sg = 1 if side == 'Left' else -1
             cheek = hd + F.fwd * 0.08 + F.left * sg * 0.085 + Vector((0, 0, 0.05))
             rest = F.head_w(side + 'Arm') + F.fwd * 0.05 + Vector((0, 0, -0.55))
-            F.hand(side, rest.lerp(cheek - F.fwd * 0.02 + Vector((0, 0, -0.1)), shock), -F.fwd * 0.2 + Vector((0, 0, -1)) + F.left * sg,
+            F.hand(side, rest.lerp(cheek + F.fwd * 0.02 + Vector((0, 0, -0.1)), shock), -F.fwd * 0.2 + Vector((0, 0, -1)) + F.left * sg,
                    Vector((0, 0, 1)), -F.left * sg, curl=0.2, thumb=0.2)
     st.cast['mom'] = (p, loc, yaw)
     # son: both hands on top of his head
@@ -809,7 +809,7 @@ def M2(t, st):
             sg = 1 if side == 'Left' else -1
             top = hd + F.left * sg * 0.07 + Vector((0, 0, 0.13)) - F.fwd * 0.02
             rest = F.head_w(side + 'Arm') + F.left * sg * 0.12 + Vector((0, 0, -0.5))
-            F.hand(side, rest.lerp(top + F.left * sg * 0.1 + Vector((0, 0, -0.02)), shock), -F.fwd * 0.4 + Vector((0, 0, -0.3)) + F.left * sg * 1.2,
+            F.hand(side, rest.lerp(top + F.left * sg * 0.14 + Vector((0, 0, -0.02)), shock), -F.fwd * 0.4 + Vector((0, 0, -0.3)) + F.left * sg * 1.2,
                    -F.left * sg + Vector((0, 0, 0.3)), Vector((0, 0, -1)), curl=0.4, thumb=0.3)
     st.cast['son'] = (p, loc, yaw)
     # camera: from beside the mirror, looking back at the faces over the open box
