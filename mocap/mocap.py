@@ -876,6 +876,12 @@ def write_action(T, M, hips, start_frame=1, name='mocap'):
         q[t, flip] *= -1
     hi = T.map['Hips']
     hips_arm = (hips - T.W[:3, 3]) @ np.linalg.inv(T.W[:3, :3]).T
+    p = T.parent[hi]
+    if p >= 0:
+        # the hips bone has a parent bone (e.g. Sketchfab '_rootJoint') that is rotated too
+        # (heading): its rotation also turns the hips' location, so undo it about the parent head
+        S = np.einsum('ij,fjk,kl->fil', T.Rw.T, M[:, p] @ T.R[p].T, T.Rw)     # parent pose rot, armature space
+        hips_arm = np.einsum('fji,fj->fi', S, hips_arm - T.Hl[p]) + T.Hl[p]  # S^T (x - parent head) + parent head
     loc = (hips_arm - T.Hl[hi]) @ T.Rl[hi]          # = Rl^T (p - head)
     if arm.animation_data is None:
         arm.animation_data_create()
