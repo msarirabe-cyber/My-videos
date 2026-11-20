@@ -71,3 +71,9 @@ two_hand_work,80_17,action,hand mixing dough,two hands working together at waist
 point,80_14,gesture,teaching,arm extended pointing/presenting
 quarrel,18_10,emotion,quarrel - angry hand gestures,arms out / thrown up while arguing
 jockey_ride,111_15,action,Motorcycle,crouched forward with hands out front - jockey riding pose
+kneel,23_03,action,"A sits, holds face in hands; B kneels, comforts A (subject B)",goes down on one knee at ~1.2 s and stays kneeling to ~4.5 s
+place_object,69_72,action,"walk up to object, pick up object, set down in another place",bends and sets an object down around 3.3 s and 7.4 s
+drag_heavy,81_07,action,pull heavy object,leans back and pulls a heavy object while stepping backward (use ~4-10 s)
+sit_ground,82_05,sit,sitting on ground relaxing,sits on the floor knees up leaning back on hands; not cross-legged
+surprised,120_15,emotion,Mickey Surprised,big startled jump back at ~4.5 s (cartoonish - use the first 0.5 s of the reaction for a shock)
+laugh_2,80_44,emotion,laughing,second laugh take
