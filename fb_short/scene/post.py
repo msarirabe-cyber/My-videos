@@ -45,7 +45,9 @@ def pop_scale(t, t0, dur=0.22):
         return 0.0
     if u >= 1:
         return 1.0
-    return math.sin(u * math.pi * 0.75) / math.sin(math.pi * 0.75) * (1 + 0.18 * math.sin(u * math.pi))
+    c1 = 1.6
+    c3 = c1 + 1
+    return 1 + c3 * (u - 1) ** 3 + c1 * (u - 1) ** 2      # ease-out-back, peaks ~1.1
 
 
 def draw_text_box(base, text, cx, cy, size, color, sc, text_color=(255, 255, 255), pad=0.35, radius=0.25, rot=0.0):
@@ -57,6 +59,9 @@ def draw_text_box(base, text, cx, cy, size, color, sc, text_color=(255, 255, 255
     tw, th = bb[2] - bb[0], bb[3] - bb[1]
     p = int(size * pad)
     w, h = tw + 2 * p, th + 2 * p
+    if w * 1.12 > base.width * 0.94:            # keep the overshoot inside the frame
+        return draw_text_box(base, text, cx, cy, size * base.width * 0.94 / (w * 1.12), color, sc, text_color, pad, radius, rot)
+    cx = min(max(cx, w * 0.6 + 10), base.width - w * 0.6 - 10)
     layer = Image.new('RGBA', (w + 20, h + 20), (0, 0, 0, 0))
     d = ImageDraw.Draw(layer)
     d.rounded_rectangle([12, 14, 12 + w, 14 + h], int(h * radius), fill=(0, 0, 0, 110))      # shadow
