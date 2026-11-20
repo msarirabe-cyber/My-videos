@@ -184,8 +184,8 @@ def A2(t, st):
 def A3(t, st):
     st.chair = CHAIR_BACK
     u = (t - 2.2) / 1.175
-    v = ease_out(u * 1.15)
-    loc = motion.lerpv((-4.2, 2.35, 1.3), (SCREEN_C.x + 0.78, D['y'] + 0.01, SCREEN_C.z + 0.02), v)
+    v = 0.88 * ease_out(u * 1.1) + 0.12 * u
+    loc = motion.lerpv((-4.2, 2.35, 1.3), (SCREEN_C.x + 0.72, D['y'] + 0.01, SCREEN_C.z + 0.02), v)
     st.cam = (loc, SCREEN_C + Vector((0, 0, -0.01)), motion.lerpv((22, 0, 0), (33, 0, 0), v).x, 0.0)
     st.sash = 1.0
     st.screen = (6, 0.0)
@@ -205,7 +205,7 @@ def screen_point(px, py, scroll_fixed=True):
 @shot(3.375, 5.22)
 def B(t, st):
     u = (t - 3.375) / (5.22 - 3.375)
-    v = ease_in_out_fast(u)
+    v = 0.8 * ease_in_out_fast(u) + 0.2 * u
     loc = catmull([(-16.0, -12.0, 1.2), (-13.0, -15.5, 5.0), (-9.0, -21.0, 13.0)], v)
     tgt = catmull([(-4.0, -11.5, 1.6), (-3.0, -6.0, 2.0), (-2.0, -1.0, 2.5)], v)
     st.cam = (loc, tgt, 26, 0.0)
@@ -305,7 +305,7 @@ def climb_in_pose(u):
     """u 0..1: hands on the inside stool, right knee onto the sill, left foot still outside."""
     yaw = math.pi                                         # facing +Y (into the house)
     p = poses.stand(P.rest_pose())
-    hips = motion.lerpv((-3.98, -0.52, 0.95), (-3.98, -0.12, 0.90), ease(u))
+    hips = motion.lerpv((-3.98, -0.55, 0.86), (-3.98, -0.14, 0.86), ease(u))
     loc = motion.place_hips(P, p, yaw, hips)
     F = Frame(P, p, loc, yaw)
     poses.spine_bend(p, fwd=0.35 + 0.45 * ease(u))
@@ -392,8 +392,9 @@ def dresser_pose(u):
         ang = -math.radians(105) * k
         hinge = Vector((c.x, c.y + d / 2, c.z + h))
         edge = hinge + Matrix.Rotation(ang, 3, 'X') @ Vector((0, -d - 0.004, 0.012))
-        F.hand('Right', edge + Vector((0, -0.07, 0.02)), -F.fwd * 0.3 + Vector((0, 0, -1)) - F.left * 0.6,
-               F.fwd + Vector((0, 0, -0.3)), Vector((0, 0.3, 1)), curl=0.75, thumb=0.6)
+        lipdir = (Matrix.Rotation(ang, 3, 'X') @ Vector((0, -1, 0))).normalized()
+        F.hand('Right', edge + lipdir * 0.085 + Vector((0, 0, -0.025)), -F.fwd * 0.3 + Vector((0, 0, -1)) - F.left * 0.6,
+               -lipdir + Vector((0, 0, 0.15)), Vector((0, 0, 1)) - lipdir * 0.3, curl=0.55, thumb=0.35)
     elif u < 0.62:                                        # reach in and close the fist on the rings + necklace
         lid = 1.0
         k = ease((u - 0.32) / 0.3)
