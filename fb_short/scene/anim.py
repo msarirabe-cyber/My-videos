@@ -315,7 +315,7 @@ def climb_in_pose(u):
     F.foot('Left', Vector((-4.12, -0.62 + 0.18 * u, 0.155)), F.fwd + Vector((0, 0, 0.2)), F.fwd)
     # right knee comes up and onto the sill
     k = ease(min(1, u * 1.4))
-    F.foot('Right', motion.lerpv((-3.84, -0.75, 0.12), (-3.84, -0.38, 0.62), k), F.fwd + Vector((0, 0, 0.4)),
+    F.foot('Right', motion.lerpv((-3.84, -0.75, 0.12), (-3.84, -0.38, 0.645), k), F.fwd + Vector((0, 0, 0.4)),
            F.fwd * -1 + Vector((0, 0, -0.2)))
     # both hands grip the inside stool/sill
     for side, x in (('Left', -4.34), ('Right', -3.62)):
@@ -551,7 +551,7 @@ def Hshot(t, st):
         poses.spine_bend(p, fwd=0.35 * math.sin(k * math.pi))
         F = Frame(P, p, loc0, yaw)
         top = SACK_FLOOR + Vector((0, 0, 0.21 * 0.97 + 0.21 * 1.45))
-        start = F.head_w('RightArm') + F.fwd * 0.1 + Vector((0, 0, -0.55))
+        start = F.head_w('RightArm') + F.fwd * 0.1 - F.left * 0.27 + Vector((0, 0, -0.45))
         tgt = start.lerp(top + Vector((0, 0, 0.05)), k)
         F.hand('Right', tgt, -F.fwd * 0.3 + Vector((0, 0, -1)) - F.left * 0.6, Vector((0, 0, -1)), -F.left, curl=1.1 - 0.6 * max(0, k - 0.8) / 0.2, thumb=0.6)
         st.sack = actors.sack_matrix(F.palm_center('Right'), F.palm_center('Right') + Vector((0, 0, -1))) if k < 0.95 else actors.sack_on_floor(SACK_FLOOR)
@@ -735,11 +735,11 @@ def fam_walk(k, t, delay, path=FAM_PATH, rate=0.8):
 def M1(t, st):
     st.chair = CHAIR_BACK
     u = t - 25.59
-    st.door = ease(min(1, max(0, (u - 0.1) / 0.4)))
+    st.door = ease(min(1, u / 0.3))
     st.screen = (6, 0.0)
     st.loot = None
     st.lid = 0.0
-    for k, dl in (('dad', -3.75), ('mom', -2.97), ('son', -2.19)):
+    for k, dl in (('dad', -3.55), ('mom', -2.77), ('son', -1.99)):
         st.cast[k] = fam_walk(k, u, dl)
     # camera inside, pulls back as they come in
     v = ease_in_out_fast(u / 1.31)
@@ -929,7 +929,7 @@ def parker_on_couch(t, look_k):
 
 def cops(t, look_each=0.0):
     out = {}
-    for k, x in (('cop1', OX + 0.84), ('cop2', OX + 1.37)):
+    for k, x in (('cop1', OX + 0.76), ('cop2', OX + 1.45)):
         r = CAST[k][0]
         p = poses.stand(r.rest_pose(), curl=0.4)
         sg = 1 if k == 'cop1' else -1

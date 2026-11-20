@@ -214,14 +214,18 @@ def run(S, P, pm, CAST, frames, sack, out_path, FAR):
                         d = seg_dist(p1, q1, p2, q2)
                         if d < r1 + r2 - 0.02:
                             fr.setdefault('body', []).append('%s.%s through %s.%s' % (names[i], ka, names[j], kb))
-        # sack vs Parker's body (capsules vs sphere)
+        # sack mesh vs Parker's body capsules (vertex depth inside each capsule)
         if not sack.hide_render and 'parker' in caps and (sack.matrix_world.translation - FAR).length > 1:
-            sc_ = sack.matrix_world.to_scale()[0]
-            cen = sack.matrix_world.translation
+            SV = char_verts([sack], dg)
             for kc, (p1, q1, r1) in caps['parker'].items():
-                d = seg_dist(p1, q1, cen, cen)
-                if d < r1 + sc_ * 0.95 - 0.035:
-                    fr.setdefault('body', []).append('sack through parker.%s (%.1f cm)' % (kc, (r1 + sc_ * 0.95 - d) * 100))
+                a_ = np.array(p1)
+                ab = np.array(q1) - a_
+                L2 = max(1e-9, ab.dot(ab))
+                tt = np.clip((SV - a_) @ ab / L2, 0, 1)
+                d = np.linalg.norm(SV - (a_ + tt[:, None] * ab), axis=1)
+                depth = (r1 - d).max()
+                if depth > 0.03:
+                    fr.setdefault('body', []).append('sack through parker.%s (%.1f cm)' % (kc, depth * 100))
         # sack resting
         if not sack.hide_render and (sack.matrix_world.translation - FAR).length > 1:
             e = sack.evaluated_get(dg)
