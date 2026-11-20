@@ -11,12 +11,37 @@ def empty(name, loc=(0, 0, 0), size=0.05):
     e.rotation_mode = 'QUATERNION'
     return e
 
+def anim_curves(idb):
+    ad = getattr(idb, "animation_data", None)
+    if not ad or not ad.action: return []
+    act = ad.action
+    try:
+        return list(act.fcurves)
+    except AttributeError:
+        out = []
+        for layer in act.layers:
+            for strip in layer.strips:
+                for cb in strip.channelbags:
+                    out += list(cb.fcurves)
+        return out
+
+def obj_matrix_at(o, f):
+    """World matrix of an unparented object at frame f, from its own fcurves (no depsgraph needed)."""
+    loc = o.location.copy(); rot = o.rotation_euler.copy(); scl = o.scale.copy()
+    for fc in anim_curves(o):
+        if fc.data_path == "location": loc[fc.array_index] = fc.evaluate(f)
+        elif fc.data_path == "rotation_euler": rot[fc.array_index] = fc.evaluate(f)
+    return Matrix.LocRotScale(loc, rot, scl)
+
 class Rig:
     def __init__(self, c):
         self.c = c; self.arm = c.arm; self.b = c.bones
         self.mw = c.arm.matrix_world
         upd()
         self.rest_world = {n: (self.arm.matrix_world @ pb.matrix).copy() for n, pb in self.b.items()}
+        R0 = c.root.matrix_world.inverted()
+        self.restp = {n: R0 @ (self.arm.matrix_world @ pb.head) for n, pb in self.b.items()}   # char frame (root space)
+        self.rest_world_tail = {n: R0 @ (self.arm.matrix_world @ pb.tail) for n, pb in self.b.items()}
         self.side = {}
         self._calib_hands()
         self._calib_fingers()
@@ -164,7 +189,7 @@ class Rig:
 
     # ---------- keying helpers (world space) ----------
     def key_hand(self, s, frame, pos, fwd=None, palm=None, quat=None, elbow=None):
-        t = self.tg[s]["hand"]; P = t.parent.matrix_world
+        t = self.tg[s]["hand"]; P = obj_matrix_at(t.parent, frame)
         t.location = P.inverted() @ Vector(pos)
         q = quat or self.hand_quat(s, fwd, palm)
         t.rotation_quaternion = P.to_quaternion().inverted() @ q
@@ -173,7 +198,7 @@ class Rig:
             e = self.tg[s]["elbow"]; e.location = P.inverted() @ Vector(elbow); e.keyframe_insert("location", frame=frame)
 
     def key_foot(self, s, frame, pos, yaw=0.0, pitch=0.0, knee=None):
-        t = self.tg[s]["foot"]; P = t.parent.matrix_world
+        t = self.tg[s]["foot"]; P = obj_matrix_at(t.parent, frame)
         t.location = P.inverted() @ Vector(pos)
         q = Quaternion((0, 0, 1), yaw) @ Quaternion((1, 0, 0), pitch) @ self.rest_world[s + "Foot"].to_quaternion()
         t.rotation_quaternion = P.to_quaternion().inverted() @ q

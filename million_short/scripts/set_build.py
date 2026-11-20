@@ -713,14 +713,23 @@ def make_police_car(origin):
     def P(o): parts.append(o); return o
     # floor & body (open-ish shell: floor, sides below windows, roof)
     P(box("CarFloor", (4.6, 1.75, 0.08), (ox + 0.4, oy, oz + 0.12), trim))
-    P(box("RockerL", (4.6, 0.08, 0.55), (ox + 0.4, oy + 0.88, oz + 0.43), white))
+    # +Y side: rear door opening (x from ox-0.85 to ox+0.5) with the door swung open
+    P(box("RockerLf", (1.85, 0.08, 0.55), (ox + 1.775, oy + 0.88, oz + 0.43), white))
+    P(box("RockerLr", (0.8, 0.08, 0.55), (ox - 1.25, oy + 0.88, oz + 0.43), white))
+    P(box("SillL", (1.35, 0.08, 0.14), (ox - 0.175, oy + 0.88, oz + 0.23), white))
+    door = P(box("RearDoor", (1.3, 0.07, 0.95), (0, 0, 0), white))
+    door.data.transform(Matrix.Translation((-0.65, 0, 0)))
+    door.location = (ox + 0.5, oy + 0.9, oz + 0.70); door.rotation_euler = (0, 0, math.radians(-68))
+    dwin = P(box("RearDoorWin", (1.1, 0.01, 0.42), (-0.62, 0.0, 0.62), glass)); dwin.parent = door
+    dtr = P(box("RearDoorTrim", (1.25, 0.02, 0.5), (-0.65, -0.045, 0.0), trim)); dtr.parent = door
     P(box("RockerR", (4.6, 0.08, 0.55), (ox + 0.4, oy - 0.88, oz + 0.43), white))
-    P(box("DoorTrimL", (4.4, 0.03, 0.42), (ox + 0.4, oy + 0.835, oz + 0.62), trim))
+    P(box("DoorTrimLf", (1.8, 0.03, 0.42), (ox + 1.4, oy + 0.835, oz + 0.62), trim))
     P(box("DoorTrimR", (4.4, 0.03, 0.42), (ox + 0.4, oy - 0.835, oz + 0.62), trim))
     P(box("Roof", (2.4, 1.6, 0.06), (ox + 0.25, oy, oz + 1.38), black))
     P(box("Headliner", (2.3, 1.5, 0.01), (ox + 0.25, oy, oz + 1.345), col_mat("Headliner", (0.55, 0.55, 0.52), 0.9)))
+    P(box("Window", (2.2, 0.01, 0.45), (ox + 0.25, oy - 0.86, oz + 1.08), glass))
+    P(box("WindowLf", (0.85, 0.01, 0.45), (ox + 0.95, oy + 0.86, oz + 1.08), glass))
     for s in (1, -1):
-        P(box("Window", (2.2, 0.01, 0.45), (ox + 0.25, oy + s * 0.86, oz + 1.08), glass))
         P(box("Pillar", (0.08, 0.06, 0.5), (ox - 0.9, oy + s * 0.85, oz + 1.1), black))
         P(box("PillarB", (0.08, 0.06, 0.5), (ox + 0.5, oy + s * 0.85, oz + 1.1), black))
     P(box("RearGlass", (0.01, 1.5, 0.42), (ox - 0.98, oy, oz + 1.1), glass))
