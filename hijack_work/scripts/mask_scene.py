@@ -33,10 +33,12 @@ if part=='FG':
     i0=F(27.80)-start
     Pm=mocap.target_fk(resm.T,resm.M,resm.hips)
     hp=resm.hips[i0].copy()
-    fwd=np.cross(Pm[i0,resm.T.map['LeftUpLeg']]-Pm[i0,resm.T.map['RightUpLeg']],[0,0,1.0]); fwd[2]=0; fwd/=np.linalg.norm(fwd)
-    back=fwd.copy(); side=np.cross([0,0,1.0],back)
+    i1=F(28.1)-start
+    fwd=Pm[i1,resm.T.map['Head']]-Pm[i1,resm.T.map['Hips']]; fwd[2]=0; fwd/=np.linalg.norm(fwd)   # bent over: the head is in front
+    back=-fwd; side=np.cross([0,0,1.0],back)
+    hp=resm.hips[i1].copy()
     B=hp+back*0.13+np.array([0,0,-0.06])                      # backside (trousers)
-    root_at=B+back*0.80+side*0.30
+    root_at=B+back*0.82
     hd_=math.degrees(math.atan2(-(B-root_at)[0],(B-root_at)[1]))+180   # face the masked man (0 = -Y)
     hd_=math.degrees(math.atan2((B-root_at)[0],-(B-root_at)[1]))
     sq=mocap.Sequence(); sq.add('idle_standing',start=6.0,end=9.5)
@@ -77,7 +79,7 @@ if part=='FG':
     for f in range(F(27.1),F(29.4)):
         sc0.frame_set(f) if False else bpy.context.scene.frame_set(f)
         wr=as_.matrix_world@bone(as_,'RightHand').head; el=as_.matrix_world@bone(as_,'RightForeArm').head
-        dv=(wr-el).normalized()
+        dv=(Vector(B)-wr).normalized()             # swatter points at his backside
         sw.matrix_world=Matrix.Translation(wr+dv*0.07)@dv.to_track_quat('Z','Y').to_matrix().to_4x4()
         sw.keyframe_insert('location',frame=f); sw.keyframe_insert('rotation_euler',frame=f)
     # keep only the right arm of the swatter person (the rest is off-screen anyway)
@@ -160,7 +162,7 @@ else:
     else:
         g=[H(t) for t in (19.5,21.9,22.7,23.7,25.1,26.1,26.6,27.5,28.7)]
         GB=Vector(B); bk=Vector(back); sd=Vector(side)
-        GC1=GB+bk*1.75-sd*1.05+Vector((0,0,0.45)); GC2=GB+bk*1.55-sd*0.95+Vector((0,0,0.4))
+        GC1=GB+sd*2.2+bk*0.1+Vector((0,0,0.35)); GC2=GB+sd*2.0+bk*0.1+Vector((0,0,0.3))
         K=[(19.50,(0.1,-3.1,1.55),(g[0].x,0,1.3),40,'lin'),
            (21.90,(0.05,-2.0,1.5),(g[1].x,g[1].y,g[1].z-0.25),40,'inout'),                    # slow creeping push-in (90 s)
            (22.70,(0.3,-2.7,0.9),(g[2].x,g[2].y,g[2].z-0.1),32,'out'),                         # laughing: pull back + drop low
