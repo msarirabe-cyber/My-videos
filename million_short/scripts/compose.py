@@ -49,6 +49,7 @@ def pop_scale(t, t0):
 def draw_popup(img, text, style, t, t0, t1, anchor_pt, pos):
     W, H = img.size
     s = pop_scale(t, t0)
+    if s < 0.05: return
     if s <= 0 or t > t1: return
     bg, fg = STYLES[style]
     fs = H * 0.062
@@ -108,7 +109,7 @@ def draw_subscribe(img, t):
     d.rounded_rectangle([cx - bw / 2, cy - bh / 2, cx + bw / 2, cy + bh / 2], radius=bh * 0.22, fill=col + (255,), outline=(0, 0, 0, 255), width=max(2, int(H * 0.004)))
     label = "SUBSCRIBED" if clicked else "SUBSCRIBE"
     fs = bh * 0.55
-    while d.textlength(label, font=font(fs)) > bw * 0.85: fs *= 0.95
+    while fs > 6 and d.textlength(label, font=font(fs)) > bw * 0.85: fs *= 0.95
     d.text((cx, cy), label, font=font(fs), fill=(255, 255, 255, 255), anchor="mm")
     # cursor arrow moving in to click
     k = max(0.0, min(1.0, (t - (t0 + 0.2)) / (tc - t0 - 0.2)))
@@ -134,6 +135,8 @@ def main():
     for i, fp in enumerate(frames):
         n = int(re.findall(r"(\d+)", os.path.basename(fp))[0])
         t = (n - 1) / FPS
+        cpath = os.path.join(odir, "c_%04d.png" % (i + 1))
+        if os.environ.get("SKIP_EXISTING") and os.path.getsize(cpath if os.path.exists(cpath) else fp) and os.path.exists(cpath): continue
         img = Image.open(fp).convert("RGBA")
         if size and img.size != size: img = img.resize(size, Image.LANCZOS)
         P = pts.get(str(n), {})
