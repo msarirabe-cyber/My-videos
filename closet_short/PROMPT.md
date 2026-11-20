@@ -2,7 +2,7 @@
 
 **READ CLAUDE.md IN THE REPO ROOT FIRST AND FOLLOW ALL ITS RULES** - especially section 11 (all body movement from the mocap library), section 13 (camera playbook: a new framing every 1.2-1.6 s joined by fast clean travel moves, camera never still), and section 7 (everything said is shown as it's said; NO TEXT ON SCREEN EXCEPT SUBTITLES). Check assets/ (then Poly Haven CC0) for sets and props before building anything in code. This file only says WHAT happens.
 
-Make a 43.8-second vertical (1080x1920) 3D animated Short timed to closet_voice.mp3 (42.3s of voice + 1.5s tail).
+Make a 44.6-second vertical (1080x1920) 3D animated Short timed to closet_voice.mp3 (43.1s: 42.3s of voice + a short echo tail, then 1.5s more). The voice has a room echo on purpose.
 Look: realistic 3D game graphics. A small, quiet traditional Japanese house in a suburb of Fukuoka, 2008: tatami floors, sliding paper doors (shoji), wooden hallway, a small kitchen with a fridge, a bathroom with a small tub. Daytime scenes in soft daylight; the "creepy" beats in dim, cool light (curtains drawn, light coming through the paper doors). Creepy, but never cruel to the woman - she's a homeless person, show her as frightened and human, not as a monster.
 
 ## CHARACTERS - ONLY THESE MODELS
@@ -10,6 +10,12 @@ Look: realistic 3D game graphics. A small, quiet traditional Japanese house in a
 - dancer-girl.zip (source/Wave Hip Hop Dance (1).fbx) = THE WOMAN: a thin Japanese woman in her late 50s, messy graying hair tied back, a plain worn cardigan and long skirt. FIRST check her license (inside the zip/FBX or assets/ASSETS.md): CC BY = OK, add the credit; NC, SA, or no license = STOP and tell me before using her. Never use her dance animation - mocap only.
 - mr_man_walking.zip = TWO JAPANESE POLICE OFFICERS (navy-blue uniforms, caps, utility belts), each clearly different.
 - No people built in code, no older character models.
+
+## SETS - USE THESE MODELS FIRST, AND AS MUCH AS POSSIBLE FROM THE REPO
+- "Modern apartment interior" by Katydid (CC BY, https://skfb.ly/pCV6K) = THE MAN'S HOME (kitchen, hallway, rooms) for scenes A, B, D, E, F, I, J, L, M. Find it in the repo (it may be at the repo root, in assets/, or have a different name; move a copy into assets/buildings/ and list it in assets/ASSETS.md). Give it Japanese touches so it reads as a home in Fukuoka: sliding paper shoji doors on the rooms, a tatami-mat room, and the oshiire wall closet with the high upper compartment (built to fit its walls). Keep everything else from the model.
+- "Bathroom Interior" by Oguz Kaya (CC BY, https://skfb.ly/6tLK9) = THE BATHROOM in scene M (steam drifting out; she showers off-screen - show only the steam, the running water, and the door). Same: find it, copy into assets/buildings/, list it in ASSETS.md.
+- If either model is NOT in the repo yet, STOP after the stills checkpoint and tell me - don't build a replacement in code.
+- For everything else, use assets/ FIRST and as much as possible: the office for scene G, the neighborhood/houses for the aerial in scene C, furniture, the fridge, the table, dishes, phones, the police officers' gear - list at the stills checkpoint which asset each thing came from. Then Poly Haven CC0. Build in code only what neither has, and list what you built.
 
 ## PROPS (assets/ and Poly Haven first)
 Fridge with food (a yogurt cup, a juice bottle, rice, eggs), a small dining table, a ceiling-corner security camera, a flip phone (2008) whose screen shows a grainy black-and-white camera picture (no readable text), an office desk, an oshiire closet (a wall closet with sliding doors and a high upper compartment), a thin mattress, a few plastic water bottles, a small towel.
@@ -39,7 +45,7 @@ K 29.5-33.4 "And inside... was a woman. Curled up on a mattress... with bottles 
   Through the opening (no clipping): the woman curled up on a thin mattress in the tiny space, a few plastic water bottles beside her, a towel. She looks up into the flashlight, frightened. Hold with a slow push (a big reveal - up to 3 s).
 L 33.4-35.8 "She'd been living there... for a whole year."
   Time-lapse inside the closet from her view: the light through the crack of the door changes from day to night to day again, quickly, while she stays curled up.
-M 35.8-43.8 "She would sneak out while he was at work... eat his food... shower in his bathroom... and climb back in before he got home."
+M 35.8-44.6 "She would sneak out while he was at work... eat his food... shower in his bathroom... and climb back in before he got home."
   Fast chain of framings (one per phrase): she slides out of the closet and climbs down onto the floor (feet on the floor, hands gripping the edge); she eats a yogurt at his table with a spoon; the bathroom door with steam drifting out; she climbs back up into the closet (hands gripping, knee on the edge) and slides the door shut - just as the front door opens and he walks in, unaware. Ending move: slow push-in on the closed closet door until the last frame.
 
 ## CAPTIONS & SOUND
