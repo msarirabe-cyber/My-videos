@@ -221,3 +221,13 @@ Not in the CMU set: **nod** (use `mocap.nod(arm, res, frame)` - a head layer on 
 | `scared` | 142_16 | 40.0s | Scared | long take - use a section |
 | `cheer` | 79_69 | 6.8s | very happy | arms thrown up around 3.9 s - use as cheer |
 | `quarrel` | 18_10 | 15.1s | quarrel - angry hand gestures | arms out / thrown up while arguing |
+
+## Added clips (chess video)
+`kneel` (23_03), `place_object` (69_72), `drag_heavy` (81_07), `sit_ground` (82_05),
+`surprised` (120_15), `laugh_2` (80_44). Retarget tested on Cool Man and Mr Man Walking:
+no self-intersection, no floor problems, no joint-limit hits, 0.0 cm foot slide after planting
+(except `kneel` on Mr Man: the left hand touches the thigh - fine as a hand-on-knee, check per shot).
+No CMU clip exists for **clapping**, **sitting cross-legged** or **raising one finger**; those
+are posed by hand following CLAUDE.md section 10 (allowed by section 3 when no clip fits).
+
+`mocap.py` now also runs on Blender 4.4+ / 5.x (layered actions: `fcurve_ensure_for_datablock`).

@@ -883,7 +883,11 @@ def write_action(T, M, hips, start_frame=1, name='mocap'):
     arm.animation_data.action = act
     frames = np.arange(F, dtype=float) + start_frame
     def put(path, idx, vals, group):
-        fc = act.fcurves.new(path, index=idx, action_group=group)
+        if hasattr(act, 'fcurves') and hasattr(act.fcurves, 'new'):     # Blender <= 4.3
+            fc = act.fcurves.new(path, index=idx, action_group=group)
+        else:                                                         # Blender 4.4+ layered actions
+            fc = act.fcurve_ensure_for_datablock(arm, path, index=idx, group_name=group)
+            fc.keyframe_points.clear()
         fc.keyframe_points.add(F)
         fc.keyframe_points.foreach_set('co', np.stack([frames, vals], 1).ravel())
         fc.keyframe_points.foreach_set('interpolation', [1] * F)   # LINEAR
