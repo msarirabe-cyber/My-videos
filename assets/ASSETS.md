@@ -21,6 +21,8 @@ Only **CC BY 4.0** or **CC0** assets go here. No CC BY-NC, no CC BY-SA, no Sketc
 | Army Base | Military base with buildings. | `buildings/army_base/Army_Base.usdz` | CC BY 4.0 | "Army Base" (https://skfb.ly/oyMnC) by walter sanchez is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 | the "free cars barn" | Barn interior with cars. | `buildings/free_cars_barn/the_free_cars_barn.usdz` | CC BY 4.0 | "the "free cars barn"" (https://skfb.ly/oxRY9) by SPLEEN VISION is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 | Eiffel Tower | Full Eiffel Tower (scale x1.0622 for real size: first platform 57 m). | `buildings/eiffel_tower/Eiffel_Tower.usdz` | CC BY 4.0 | "Eiffel Tower" (https://skfb.ly/AIU9) by Johnson Martin is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
+| Modern apartment interior | Furnished modern apartment (kitchen, living area, rooms). Used as the man's home in the closet Short. | `buildings/modern_apartment_interior/Modern_apartment_interior.usdz` | CC BY 4.0 | "Modern apartment interior" (https://skfb.ly/pCV6K) by Katydid is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
+| Bathroom Interior | Bathroom with shower, sink, towels. | `buildings/bathroom_interior/scene.gltf` | CC BY 4.0 | "Bathroom Interior" (https://skfb.ly/6tLK9) by Oguz Kaya is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 
 ## Props
 | Name | What it is | Path | License | Credit line |
