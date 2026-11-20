@@ -623,7 +623,7 @@ def scene_H(S, cam, P):
     fw = f0 + 18
     walk_path(S, m, S.walk_manager, f0, fw, pts, 1.1, lift=0.005)
     idle(m, fw + 6)
-    key_root(m, fw + 6, 9.45, 0.02, 0)
+    key_root(m, fw + 6, 9.45, 0.02, 180)
     rm.set_influence("arms", 0.0, fw); rm.set_influence("arms", 1.0, fw + 6)
     upd(); bpy.context.scene.frame_set(fw + 6)
     arms_down(m, fw + 6)
@@ -653,7 +653,7 @@ def scene_H(S, cam, P):
     for f in range(f0, f1 + 1):
         bpy.context.scene.frame_set(f)
         p = m.root.location.copy(); t = ease((f - f0) / (f1 - f0), 'out')
-        cam.put(f, Vector((7.95 + 0.15 * t, 1.75 - 0.15 * t, 1.62)), Vector((p.x, p.y, 1.35)), 24 + 6 * t)
+        cam.put(f, Vector((9.1 + 0.15 * t, 1.85 - 0.25 * t, 1.62)), Vector((p.x, p.y, 1.4)), 24 + 8 * t)
 
 # ------------------------------------------------------------------ scene I
 def scene_I(S, cam, P):
@@ -679,9 +679,9 @@ def scene_I(S, cam, P):
     for f in range(f0, f1 + 1):
         t = ease((f - f0 - 22) / 26.0, 'io')
         bpy.context.scene.frame_set(f)
-        doors = Vector((0.0, -2.1, 1.35)); face = ch_bone_world(a, "Head").translation + Vector((0, 0, 0.05))
+        doors = Vector((0.0, -2.4, 1.25)); face = ch_bone_world(a, "Head").translation + Vector((0, 0, 0.05))
         tgt = doors.lerp(face, t)
-        cam.put(f, Vector((4.4 + 1.2 * t, 0.3 - 0.2 * t, 1.7 - 0.1 * t)), tgt, 22 + 14 * t)
+        cam.put(f, Vector((0.5 + 5.9 * t, 0.45 - 0.95 * t, 1.65)), tgt, 22 + 14 * t)
 
 def doors_anim2(S, f_open, f_close):
     for d in S.set["doors"]:
@@ -838,8 +838,8 @@ def build(scenes):
     upd()
     S.walk_alice = WK.make_table(src_mr, S.alice, 24)
     S.walk_mr = WK.make_table(src_mr, S.cop1, 24)
-    S.walk_manager = WK.make_table(src_cm, S.manager, 24, root_motion=True)
-    S.alice.stride = 1.47; S.cop1.stride = 1.61 * 1.03; S.cop2.stride = 1.61 * 0.97; S.manager.stride = 1.55
+    S.walk_manager = WK.make_table(src_mr, S.manager, 24)
+    S.alice.stride = 1.47; S.cop1.stride = 1.61 * 1.03; S.cop2.stride = 1.61 * 0.97; S.manager.stride = 1.61
     for o in (src_mr.arm, src_cm.arm):
         o.animation_data.action = None
     key_visible(char_objects(S.alice) + char_objects(S.cashier) + [S.cart] + list(S.cart.children_recursive), 1, True)

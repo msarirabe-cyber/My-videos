@@ -39,7 +39,7 @@ class Rig:
         self.mw = c.arm.matrix_world
         upd()
         self.rest_world = {n: (self.arm.matrix_world @ pb.matrix).copy() for n, pb in self.b.items()}
-        R0 = c.root.matrix_world.inverted()
+        R0 = (Matrix.Translation(c.root.matrix_world.translation) @ c.root.matrix_world.to_quaternion().to_matrix().to_4x4()).inverted()   # unscaled char frame
         self.restp = {n: R0 @ (self.arm.matrix_world @ pb.head) for n, pb in self.b.items()}   # char frame (root space)
         self.rest_world_tail = {n: R0 @ (self.arm.matrix_world @ pb.tail) for n, pb in self.b.items()}
         self.side = {}

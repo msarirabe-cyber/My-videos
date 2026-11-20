@@ -662,6 +662,8 @@ def build_entrance(T):
         d["closed_x"] = x
         doors.append(d)
     box("DoorMat", (2.4, 1.6, 0.012), (0, -1.1, 0.04), col_mat("Mat", (0.15, 0.15, 0.17), 0.95))
+    L = bpy.data.objects.new("DoorwayLight", bpy.data.lights.new("DoorwayLight", 'AREA')); put(L)
+    L.data.size = 2.0; L.data.size_y = 2.4; L.data.shape = 'RECTANGLE'; L.data.energy = 250; L.location = (0, -2.3, 2.4)
     CUR[0] = None
     return doors
 

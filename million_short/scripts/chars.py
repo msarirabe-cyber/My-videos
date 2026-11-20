@@ -265,7 +265,7 @@ def make_manager():
     # remove coat tails below the belt
     me = top.data; mw = top.matrix_world
     bm = bmesh.new(); bm.from_mesh(me)
-    kill = [v for v in bm.verts if (mw @ v.co).z < hip - 0.02 or ((mw @ v.co).z > neck - 0.06 and (mw @ v.co).y > 0.02 and abs((mw @ v.co).x) < 0.2)]
+    kill = [v for v in bm.verts if ((mw @ v.co).z > neck - 0.06 and (mw @ v.co).y > 0.02 and abs((mw @ v.co).x) < 0.2)]
     bmesh.ops.delete(bm, geom=kill, context='VERTS'); bm.to_mesh(me); bm.free()
     vest_shader(top, blue, white, shx + 0.02, chest - 0.12, 0.5, shirt_alpha=1.0)
     # tie: tapered strip down the V-neck, skinned to Spine2/Spine1
