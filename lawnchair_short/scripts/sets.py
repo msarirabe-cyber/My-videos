@@ -113,7 +113,7 @@ def living_room(name='living_room'):
     plain = {}
     for o in list(meshes(r)):
         mn = o.data.materials[0].name if o.data.materials else ''
-        if mn in ('lambert28SG', 'lambert29SG', 'lambert30SG', 'lambert31SG', 'lambert12SG', 'lambert18SG'):   # film posters / flat-screen TV / wall art: real brands, not 1982
+        if mn in ('lambert28SG', 'lambert29SG', 'lambert30SG', 'lambert31SG', 'lambert12SG', 'lambert18SG', 'lambert13SG'):   # + modern game console   # film posters / flat-screen TV / wall art: real brands, not 1982
             bpy.data.objects.remove(o)
     normalise(r, height=2.7); return wrap(r)
 

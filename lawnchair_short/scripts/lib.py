@@ -163,3 +163,7 @@ def dup(root, name=None):
     c = rec(root, None)
     if name: c.name = name
     return c
+
+def final_render():
+    """FINAL quality chosen by the owner: HIGH = true 1080x1920 (no upscale), medium samples, denoised"""
+    return setup_render(1080, 1920, samples=96)
