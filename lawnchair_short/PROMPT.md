@@ -2,7 +2,7 @@
 
 **READ CLAUDE.md IN THE REPO ROOT FIRST AND FOLLOW ALL ITS RULES** - especially: section 11 (ALL body movement from the mocap library), section 13 (camera playbook), section 7 (everything said is SEEN as it's said; no text except subtitles - this is an idiot video, so the "IDIOT" pop-up with an arrow is allowed at the very start), section 10 (human body), hands, nothing floats (except the balloons and the flying chair, which are MEANT to fly), nothing goes through anything, no motion blur, both checkpoints, and the frame-by-frame check. This file says WHAT happens.
 
-Make a 50.8-second vertical (1080x1920) 3D animated Short timed to lawnchair_voice.mp3 (49.3 s with a short echo tail, then 1.5 s more). The voice is sped up and has a room echo on purpose.
+Make a 49.8-second vertical (1080x1920) 3D animated Short timed to lawnchair_voice.mp3 (48.3 s with a short echo tail, then 1.5 s more). This is a NEW recording, so all times below are approximate - use Whisper. The voice is sped up and has a room echo on purpose.
 Look: realistic 3D game graphics, sunny 1982 Southern California (palm trees, flat-roof suburban houses, blue sky, the ocean in the distance). Up high: bright sky, a white cloud layer below, the city tiny far below. The power-line scene is at dusk (the light shifts from day to dusk for that story beat).
 
 TIMES BELOW ARE ESTIMATES from word counts and pauses. USE WHISPER for exact word times and line every framing up with its words. There are 34 framings (about 1.3-1.6 s each, as section 13 asks); keep the order and the moves, and stretch or squeeze each one to its words.
