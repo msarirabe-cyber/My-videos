@@ -5,7 +5,7 @@
 Make a 49.8-second vertical (1080x1920) 3D animated Short timed to lawnchair_voice.mp3 (48.3 s with a short echo tail, then 1.5 s more). This is a NEW recording, so all times below are approximate - use Whisper. The voice is sped up and has a room echo on purpose.
 Look: realistic 3D game graphics, sunny 1982 Southern California (palm trees, flat-roof suburban houses, blue sky, the ocean in the distance). Up high: bright sky, a white cloud layer below, the city tiny far below. The power-line scene is at dusk (the light shifts from day to dusk for that story beat).
 
-THIS VIDEO OVERRIDES CLAUDE.md SECTIONS 6 AND 13 ON CAMERA SPEED: smooth and clear, not fast - see CAMERA STYLE below.
+Camera: follow the CAMERA STYLE below (it matches CLAUDE.md section 6).
 
 ## CHARACTERS - ONLY THESE MODELS (assets/characters)
 - cool_man = LARRY WALTERS: early 30s, short brown hair, a thick mustache, aviator sunglasses, a plaid short-sleeve shirt, jeans, sneakers. Same look the whole video. In the sky scenes add a little frost to the mustache and glasses (scene K).
@@ -19,62 +19,62 @@ Needed: a passenger jet (exterior) and its cockpit interior, a 1980s semi truck 
 
 ## SCENES AND SHOTS
 Times are approximate. USE WHISPER for exact word times and line every shot up with its words.
-CAMERA STYLE FOR THIS VIDEO: SMOOTH AND CLEAR, NOT FAST.
-- Every shot is one smooth, steady, gently eased camera move (a slow push-in, slow pull-back, gentle glide, slow orbit or slow crane). No whips, no snaps, no fast spins.
-- Each shot lasts about 2-3 seconds so the viewer can clearly see what's happening.
-- Moving from one shot to the next: a smooth camera glide (about 0.6-1 second) or a soft 6-frame dissolve. No hard jumps.
-- The subject is always clearly framed and easy to read; never move the camera so much that the action gets confusing.
-- The camera never stops completely - even holds drift very slowly.
+CAMERA STYLE: BRISK, ALWAYS MOVING, ALWAYS FOCUSED.
+- Lots of camera movement, at a brisk pace - not slow and drifting, not fast and frantic. Moves are smooth and eased (no shaking, no snaps).
+- EVERY move has a purpose: it follows, reveals, or pushes in on THE FOCUS of that moment. Never move just to move. Never random.
+- THE FOCUS is always the thing the voice is talking about right then (the person, object, or action). It is always clearly in frame, sharp, and easy to read. When the voice moves on to something new, the camera moves to that new thing.
+- Each shot below names its FOCUS. If the FOCUS changes inside a shot, the camera carries the eye from one to the next (follow the rope, follow the falling sandwich, turn with his look).
+- Moving between shots: a brisk camera move that carries the eye to the next FOCUS (about half a second), or a quick dissolve for time jumps.
 
 A - 0-3s: "This IDIOT got himself STUCK... in the SKY."
-1. Close on Larry's terrified face high in the sky, wind in his hair, "IDIOT" pops up with an arrow. The camera slowly pulls back and rises to reveal the huge balloon cluster above him and the clouds far below.
+1. FOCUS: Larry's terrified face, then the balloons above him, then the sky around him. Start close on his face ("IDIOT" pops up with an arrow), then the camera briskly pulls back and rises to reveal the huge balloon cluster ("STUCK") and the open sky with clouds far below ("SKY").
 
 B - 3-10s: the setup
-2. Smooth glide down through the clouds to a wide aerial of 1982 California by the ocean ("You see, in 1982").
-3. Gentle side track alongside his semi truck on the coast road, then a slow push through the windshield to Larry driving, both hands on the wheel ("a truck driver in California named Larry Walters").
-4. Larry on his couch at home; close on his hand turning the TV knob right past a channel ("who wasn't subscribed to my channel").
-5. A dream bubble slowly grows out of his head as he leans back and smiles ("had a dream").
+2. FOCUS: 1982 California. A brisk dive down through the clouds to an aerial of the suburbs by the ocean ("You see, in 1982").
+3. FOCUS: the truck, then Larry. The camera tracks alongside his semi truck on the coast road ("a truck driver in California"), then pushes through the windshield to Larry driving, both hands on the wheel ("named Larry Walters").
+4. FOCUS: his hand on the TV knob. Larry on his couch; the camera pushes in to his hand turning the knob right past a channel ("who wasn't subscribed to my channel").
+5. FOCUS: the dream bubble. It grows out of his head as he leans back and smiles; the camera rises toward it ("had a dream").
 
 C - 10-11s: "to FLY."
-6. Gentle glide inside the dream bubble: Larry soaring over the clouds with his arms out. The bubble softly fades away.
+6. FOCUS: dream-Larry flying. The camera flies alongside him inside the bubble as he soars over the clouds, arms out.
 
 D - 11-16s: the balloons
-7. Slow low-angle push as he carries a big box of balloons into the backyard ("bought forty-five giant weather balloons").
-8. Close on his hand turning the helium valve; slow pull-back as the balloon fills up big over him ("filled them with helium").
-9. Slow crane following the rope up from his hands tying a knot on the lawn chair to the cluster of 45 balloons ("tied them to his lawn chair").
+7. FOCUS: Larry carrying the box of balloons. Low-angle camera moving backward in front of him as he walks into the backyard ("bought forty-five giant weather balloons").
+8. FOCUS: the helium valve, then the balloon. Close on his hand turning the valve, then the camera pulls back as the balloon fills up big over him ("filled them with helium").
+9. FOCUS: the rope and knot, then the balloon cluster. The camera follows the rope up from his hands tying the knot on the lawn chair to the cluster of 45 balloons ("tied them to his lawn chair").
 
 E - 16-21s: packing
-10. Slow top-down drift over the chair as sandwiches and a soda go into the cooler bag ("sandwiches, a soda").
-11. Gentle over-the-shoulder push as he sits down and lays the pellet gun across his lap ("and a pellet gun, so he could pop the balloons when he wanted to come down").
+10. FOCUS: the sandwiches and soda. Top-down, the camera moves with his hands as they put them in the cooler bag beside the seat ("sandwiches, a soda").
+11. FOCUS: the pellet gun, then the balloons. Over his shoulder as he sits and lays the pellet gun across his lap ("and a pellet gun"), then the camera tilts up the gun barrel to the balloons above ("so he could pop the balloons when he wanted to come down").
 
 F - 21-24s: "His PLAN was to float about thirty feet over his BACKYARD."
-12. Smooth wide shot: his friends hold the ropes, the chair lifts gently to about 10 meters, Larry waves. Slow glide at chair height.
+12. FOCUS: Larry in the chair rising, then the backyard. His friends hold the ropes; the chair lifts to about 10 meters and the camera rises with him as he waves, then tilts down to show the backyard below ("over his BACKYARD").
 
 G - 24-27s: "But when he cut the rope... he went FLYIN'."
-13. Close on his pocketknife cutting the rope; it snaps ("cut the rope").
-14. The chair lifts away quickly upward while the camera follows smoothly from below, keeping Larry's shocked face clear ("he went FLYIN'").
+13. FOCUS: the knife on the rope. Close on his pocketknife cutting the rope; it snaps ("cut the rope").
+14. FOCUS: Larry shooting up. The camera launches up with the chair, keeping his shocked face clear; a sandwich falls past the camera ("he went FLYIN'").
 
 H - 27-28s: "Sixteen thousand feet."
-15. Slow, steady pull-back high above: the city tiny below, the chair small under its balloons.
+15. FOCUS: the height. A steady pull-back high above: the city tiny below, the chair small under its balloons.
 
 I - 28-30s: "Right into the airspace of Los Angeles International Airport."
-16. Slow orbit from in front of Larry to behind him, revealing jets lined up landing at the airport far below; one jet glides past in the distance.
+16. FOCUS: the jets and the airport. The camera orbits from in front of Larry to behind him, revealing jets lined up landing at the airport far below; one jet passes in the distance.
 
 J - 30-32s: "And pilots reported him to the tower."
-17. Inside the cockpit, a slow push past the pilot's shoulder to the windshield: a man in a lawn chair floats by outside. The pilot leans forward, then picks up the radio.
+17. FOCUS: the pilot. Inside the cockpit, the camera pushes past the pilot's shoulder to the windshield - a man in a lawn chair floats by - then turns back to the pilot as he grabs the radio and talks ("reported him to the tower").
 
 K - 32-36s: frozen, shooting balloons, floating down
-18. Slow orbit around the chair as the sun moves and the clouds drift below; slow push-in to his face: frost on his mustache and sunglasses, shivering ("forty-five minutes, frozen and terrified").
-19. Low angle past his shoulder: he aims up with both hands and pops a few balloons; the camera then glides down with the chair as it slowly descends ("shooting balloons... and slowly floated down").
+18. FOCUS: time passing, then his frozen face. The camera orbits the chair as the sun moves and the clouds drift below ("after about forty-five minutes"), then pushes in to his face: frost on his mustache and sunglasses, shivering ("frozen and terrified").
+19. FOCUS: the gun popping balloons, then the chair descending. Low angle past his shoulder as he aims up with both hands and pops a few balloons ("shooting balloons"), then the camera moves down with the chair as it sinks ("and slowly floated down").
 
 L - 36-40s: power lines and the blackout
-20. Dusk. Smooth glide along the power lines as his ropes drape over them with a small spark; the chair dangles above the street. Slow crane up to an aerial as the neighborhood's lights go out block by block.
+20. FOCUS: the power lines, then the neighborhood lights. Dusk. The camera follows the dangling ropes onto the power lines (a small spark) and the chair hanging above the street ("right into some power lines"), then cranes up to an aerial as the lights go out block by block ("knocked out the electricity for a whole neighborhood").
 
 M - 40-42s: "The police arrested him the moment he landed."
-21. His sneakers touch the street; a police car pulls up; gentle push past the officer's shoulder as he handcuffs Larry, who is still holding half a sandwich.
+21. FOCUS: his feet landing, then the handcuffs. His sneakers touch the street ("the moment he landed"); the camera moves past the officer's shoulder as he handcuffs Larry, who is still holding half a sandwich ("the police arrested him").
 
 N - 42-50s: "If you ever had an encounter with an idiot... post it in the comments..."
-22. Slow side track as the police car drives off - Larry in the back, the lawn chair strapped to the roof with balloons still bobbing - then a slow crane up over the dark neighborhood as one last balloon floats up into the evening sky. Keeps moving gently until the last frame.
+22. FOCUS: the police car with the lawn chair on its roof, then the last balloon. The camera tracks alongside the car as it drives off - Larry in the back, the chair strapped to the roof, balloons still bobbing - then rises over the dark neighborhood following one last balloon up into the evening sky. Keeps moving until the last frame.
 
 
 ## CAPTIONS & SOUND
@@ -85,4 +85,4 @@ N - 42-50s: "If you ever had an encounter with an idiot... post it in the commen
 ## CHECK BEFORE RENDERING
 - A shot list with all 22 shots: start, length, camera move, start and end framing, how it connects to the next.
 - Every word the voice says is visible at that moment (Whisper word times).
-- Every move smooth and eased, no whips or snaps; each shot about 2-3 s; no still camera; no move repeated back-to-back.
+- Every shot names its FOCUS, the FOCUS matches the words at that moment and is always clear; brisk, purposeful, eased moves; no random or frantic moves; no still camera; no move repeated back-to-back.
