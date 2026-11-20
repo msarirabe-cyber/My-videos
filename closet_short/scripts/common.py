@@ -51,12 +51,19 @@ def render_range(f0, f1, cam=None, out=OUTF, prefix='f'):
 REG = []
 _apply = mocap.apply
 def _apply_reg(arm, seq, *a, **k):
-    r = _apply(arm, seq, *a, **k); REG.append((arm, r)); return r
+    r = _apply(arm, seq, *a, **k)
+    mocap.fix_floor(arm, r)          # no vertex below the floor (stool / tatami / genkan) on any frame
+    REG.append((arm, r)); return r
 mocap.apply = _apply_reg
 
 def run_checks(out_json):
     import json
     rep = {}
+    for o in bpy.data.objects:       # checks need every character evaluated on every frame
+        if o.animation_data and o.animation_data.action:
+            for fc in anim._fcurves(o):
+                if fc.data_path in ('hide_render', 'hide_viewport'): o.animation_data.action.fcurves.remove(fc) if hasattr(o.animation_data.action, 'fcurves') else None
+        if o.type in ('MESH', 'ARMATURE', 'EMPTY'): o.hide_viewport = False
     for arm, r in REG:
         top = arm
         while top.parent: top = top.parent

@@ -11,8 +11,8 @@ HEAD = 180   # facing +Y, towards the desk
 at = (A.x - 0.05, A.y - 0.32)
 m = chars.man(cc, (*at, 0), 'man_office')
 seq = mocap.Sequence(30)
-seq.add('two_hand_work', start=2.0, end=3.6)          # sorting papers at the desk (19.3-20.9)
-seq.add('look_at_device', start=0.5, end=3.0, blend=0.4)  # picks the phone up and looks at it
+seq.add('buy_handover', start=1.0, end=2.6)           # working with papers at the desk (19.3-20.9)
+seq.add('drink_coffee', start=0.5, end=3.0, blend=0.4)    # picks the phone up and looks at it
 seq.add('surprised', start=0.6, end=2.6, blend=0.3)    # shock
 seq.add('phone_answer', start=1.0, end=3.2, blend=0.35)   # phone to the ear: calls the police
 r = mocap.apply(m[1], seq, start_frame=F(19.3), at=at, heading=HEAD)

@@ -982,6 +982,8 @@ def apply(arm, seq, start_frame=1, at=None, heading=None, floor_z=0.0,
     Rm = rot_axis('Z', math.radians(-psi))
     at_l = Rm @ (np.array([at[0], at[1], 0.0]) - base) + base if turned else np.array([at[0], at[1], 0.0])
     M, hips = place(M, hips, at=(at_l[0], at_l[1]), heading=heading - psi, floor_z=floor_z)
+    if floor_z:
+        hips = hips + np.array([0.0, 0.0, floor_z])   # stand on a raised floor (stool, tatami ...)
     info = {'scale': scale, 'marks': marks}
     rad = None
     if fix_arm_collisions:

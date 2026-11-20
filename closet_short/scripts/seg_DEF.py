@@ -47,7 +47,7 @@ show_between(char_objs(m1[0]) + [bc], F(9.5), F(11.0))
 m2 = chars.man(cc, (3.28, -0.05, 0), 'man_fridge2')
 seq = mocap.Sequence(30)
 seq.add('look_around', start=0.2, end=1.1)
-seq.add('look_at_device', start=0.9, end=2.3, blend=0.35)
+seq.add('drink_coffee', start=0.6, end=2.2, blend=0.35)   # holds the bottle up to look at it
 seq.add('shrug', start=0.2, end=2.1, blend=0.35)
 r2 = mocap.apply(m2[1], seq, start_frame=F(11.0), at=(3.28, -0.05), heading=90)
 P2 = anim.joints(m2[1], r2)
@@ -61,7 +61,7 @@ for t, a in ((11.0, -55), (11.35, -100)):
 show_between(char_objs(m2[0]), F(10.95), F(15.95))
 # --- F F14-F16: under the kitchen camera with his flip phone
 m3 = chars.man(cc, (3.75, -1.25, 0), 'man_phone')
-seq = mocap.Sequence(30); seq.add('look_at_device', start=0.6, end=4.4)
+seq = mocap.Sequence(30); seq.add('drink_coffee', start=0.6, end=4.4)   # holds the phone up in front of him
 r3 = mocap.apply(m3[1], seq, start_frame=F(15.9), at=(3.72, -1.2), heading=55)
 P3 = anim.joints(m3[1], r3)
 ph_root, ph_lid, ph_sm, ph_ext = props.flip_phone(cc, '/home/user/work/stills/cctv.png', 'phone_f')
