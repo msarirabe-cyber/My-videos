@@ -15,8 +15,8 @@ sc=bpy.context.scene
 R=living_room('A')
 bpy.data.objects.remove(bpy.data.objects['win_fr_m'])      # camera flies through the window: no middle bar
 g=R['glass']; g.visible_camera=True; g.keyframe_insert('visible_camera',frame=1)
-g.visible_camera=False; g.keyframe_insert('visible_camera',frame=F(1.40))
-street(); neighborhood(avoid=((12,-62,14),)); beacons=tower((12,-62,0),88); city_far(yr=(60,420))
+g.visible_camera=False; g.keyframe_insert('visible_camera',frame=F(0.70))
+street(); neighborhood(avoid=()); beacons=tower((16,95,0),88); city_far(yr=(60,420))
 # ---- TV feed (pre-composited per global frame)
 nt=R['screen_mat'].node_tree
 t=nt.nodes.new('ShaderNodeTexImage'); t.image=bpy.data.images.load(ROOT+'/work/feeds/tvA/0001.png')
@@ -79,12 +79,10 @@ for f in range(f0,f1+1):
 scr=bpy.data.objects[R['tv']['screen']]; slo,shi_=bounds([scr]); SC=Vector(((slo[0]+shi_[0])/2,slo[1],(slo[2]+shi_[2])/2))
 dh=rd.hips[0]; sh_=rs.hips[0]
 faces=Vector(((dh[0]+sh_[0])/2,dh[1]+0.05,1.12))
-K=[(0.00,(2,-75,95),(9,-58,72),24,'lin'),
-   (0.45,(1,-48,52),(0.5,-10,8),24,'lin'),
-   (0.95,(0.3,-17,9),(0,-2.3,1.6),26,'inout'),
-   (1.30,(0.05,-4.0,1.62),(0,0,1.3),24,'inout'),
-   (1.52,(0,-2.2,1.5),(0,1.6,1.05),22,'lin'),                 # through the open window frame
-   (1.95,(0.15,-0.9,1.45),tuple(SC),22,'inout'),              # over the couch, TV ahead
+K=[(0.00,(2.4,-10.5,2.3),(0,-2.3,1.7),24,'lin'),                # right outside their house, already moving fast
+   (0.55,(0.1,-4.0,1.62),(0,0,1.35),24,'inout'),
+   (0.80,(0,-2.2,1.55),(0,1.6,1.1),22,'lin'),                    # through the open window
+   (1.40,(0.15,-0.85,1.65),tuple(SC),22,'inout'),                # over their heads, TV ahead
    (2.50,(1.45,0.35,1.25),tuple(faces),26,'out'),             # wrap-around: faces + TV glow
    (3.30,(0.05,SC.y-0.55,SC.z+0.02),tuple(SC),30,'out'),     # fast push-in to the screen
    (3.45,(0.3,SC.y-0.75,SC.z),(0.2,-0.5,1.1),28,'out'),       # whip round to the faces
