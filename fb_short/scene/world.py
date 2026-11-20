@@ -106,6 +106,7 @@ def light(name, kind, loc, energy, color, size=0.2, rot=None, spot=None):
     bpy.context.scene.collection.objects.link(o)
     o.visible_camera = False
     o.visible_glossy = False
+    o.visible_transmission = False
     o.location = loc
     if rot:
         o.rotation_euler = rot

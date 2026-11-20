@@ -143,8 +143,8 @@ def A1(t, st):
     st.parker = (p, loc, yaw)
     st.sack = M
     st.sash = 1.0
-    path = [(-1.0, 12.0, 11.0), (-2.4, 4.5, 9.2), (-3.4, -1.0, 5.2), (-3.5, -2.55, 1.55)]
-    tg = [(-3.0, 0.0, 6.0), (-3.6, -1.0, 2.5), (-3.9, -0.2, 1.2), (-3.97, -0.1, 1.15)]
+    path = [(-2.3, 3.6, 9.2), (-2.9, -2.2, 6.6), (-3.4, -2.9, 3.4), (-3.5, -2.55, 1.55)]
+    tg = [(-3.3, -4.5, 1.0), (-3.85, -0.4, 0.9), (-3.95, -0.2, 1.05), (-3.97, -0.1, 1.15)]
     v = ease_in_out_fast(u)
     st.cam = (catmull(path, v), catmull(tg, v), 24, 0.0)
     st.anchors['parker_head'] = F.head_w('Head') + Vector((0, 0, 0.22))
@@ -288,7 +288,13 @@ for f in frames:
     pts = {}
     for k, v in anchors[f]['pts'].items():
         c = world_to_camera_view(S, cam, Vector(v))
-        pts[k] = [c.x, 1 - c.y, c.z]
+        # occluded anchors (something solid between camera and point) are reported as behind
+        dg = bpy.context.evaluated_depsgraph_get()
+        o = cam.matrix_world.translation
+        dv = Vector(v) - o
+        hit = S.ray_cast(dg, o, dv.normalized(), distance=max(0.0, dv.length - 0.35))
+        z = c.z if not (hit[0] and not hit[4].name.startswith(('parker', 'sack', 'screen', 'glass', 'w1_'))) else -1
+        pts[k] = [c.x, 1 - c.y, z]
     anchors[f]['px'] = pts
 json.dump(anchors, open(os.path.join(OUT, 'anchors_%d_%d.json' % (F0, F1)), 'w'))
 
