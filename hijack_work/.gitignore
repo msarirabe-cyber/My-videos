@@ -13,3 +13,6 @@ work/log_*.txt
 work/*.log
 work/test_done.txt
 work/*.sh
+work/sheets/
+work/todo.txt
+work/final_*.txt

@@ -83,8 +83,9 @@ K=[(0.00,(2.4,-10.5,2.3),(0,-2.3,1.7),24,'lin'),                # right outside 
    (0.55,(0.1,-4.0,1.62),(0,0,1.35),24,'inout'),
    (0.80,(0,-2.2,1.55),(0,1.6,1.1),22,'lin'),                    # through the open window
    (1.40,(0.15,-0.85,1.65),tuple(SC),22,'inout'),                # over their heads, TV ahead
-   (1.95,(0.75,0.55,1.5),(-0.9,-0.5,1.0),24,'inout'),          # turning round past the lamp side
-   (2.50,(1.45,0.35,1.25),tuple(faces),26,'out'),             # wrap-around: faces + TV glow
+   (1.75,(0.75,0.75,1.45),tuple(SC),24,'inout'),               # sliding round toward the TV side
+   (2.05,(1.25,0.45,1.3),tuple(faces),26,'out'),               # whip round: their faces in the TV glow
+   (2.50,(1.45,0.35,1.25),tuple(faces),26,'lin'),
    (3.30,(0.05,SC.y-0.55,SC.z+0.02),tuple(SC),30,'out'),     # fast push-in to the screen
    (3.45,(0.3,SC.y-0.75,SC.z),(0.2,-0.5,1.1),28,'out'),       # whip round to the faces
    (4.30,(0.0,0.45,1.15),tuple(faces),35,'out'),              # pull back from the frozen faces
