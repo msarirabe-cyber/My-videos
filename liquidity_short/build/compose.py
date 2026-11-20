@@ -23,7 +23,7 @@ if cur:
     groups.append(cur)
 
 # pop-ups: (start, end, text, color, arrow_to (x,y as fraction) or None)
-POPS = [
+POPS_OFF = [
     (0.32, 2.10, 'RICH DUDE', YEL, 'auto_rich'),
     (2.72, 3.80, '...NOT REALLY RICH?', WHITE, None),
     (5.94, 6.40, 'PIGEON - $10', YEL, None),
@@ -37,7 +37,8 @@ POPS = [
     (22.02, 23.05, 'MONEY ON PAPER', WHITE, None),
     (23.54, 26.20, 'MONEY IN YOUR HAND', YEL, None),
 ]
-DISCLAIMER = (24.2, 26.2, 'Not financial advice')
+POPS = []           # owner: no text besides subtitles
+DISCLAIMER = (0, 0, '')
 
 
 def outline_text(d, xy, text, font, fill, stroke):
