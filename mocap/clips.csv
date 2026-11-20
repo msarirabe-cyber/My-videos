@@ -1,0 +1,79 @@
+name,cmu_id,category,cmu_description,notes
+walk,143_32,walk,Walk,clean straight walk - default walk
+walk_casual,35_01,walk,walk,short straight walk
+walk_basic,16_15,walk,walk,
+walk_happy,104_11,walk,HappyGoLuckWalk,bouncy cheerful walk
+walk_excited,104_12,walk,ExcitedWalk,
+walk_sad,82_10,walk,sad walk forward,
+walk_drunk,91_09,walk,DrunkWalk,long take - use a section
+walk_drunk_2,137_16,walk,Drunk Walk,
+walk_stumble,104_13,walk,StumbleWalk,trips mid-walk
+walk_sneak,143_41,walk,Sneak,tiptoe sneak
+walk_sneaky_2,142_22,walk,Sneaky,long take - use a section
+run,143_42,run,Run,4.5 s run - default run
+run_short,143_01,run,Run,0.8 s - one stride cycle; loop it
+walk_to_run,127_04,run,Walk to Run,
+run_jog,16_35,run,run/jog,
+run_to_stop,143_02,run,Run to Stop,
+run_start,143_03,run,Start to Run,
+sit_down_get_up,143_18,sit,Sit Down And Get Up,needs a chair (auto-fitted by retarget.py)
+get_up_from_chair,111_09,sit,Get up from chair,starts seated
+sit_stool_stand_up,13_01,sit,sit on high stool; stand up,high stool
+sit_on_stool,141_17,sit,Sit on Stool,
+climb_ladder,143_37,climb,Climb Up And Down Ladder,needs a ladder (auto-fitted by retarget.py)
+climb_ladder_2,13_33,climb,climb ladder,
+climb_stairs,143_17,climb,Walk Up Stairs And Over,needs steps
+climb_stairs_2,111_27,climb,Walking up stairs,needs steps
+jump_forward,143_05,jump,Jumping Distances,
+jump_up,13_39,jump,jump,
+jump_vertical,16_01,jump,jump,
+fall_on_face,90_16,fall,fall on face,
+fall_banana_slip,90_17,fall,BannanaPeelSlip,slip backwards
+fall_rug_pull,90_18,fall,RugPullFall,
+get_up_from_floor,111_06,fall,Get up from floor,
+get_up_from_floor_2,111_08,fall,Get up from floor,
+lay_down,111_12,fall,Lay down,
+wave,143_25,gesture,Waving,
+wave_hello,141_16,gesture,Wave Hello,
+shrug,141_21,gesture,Shrug,
+shrug_2,111_25,gesture,Shrug,
+point_direct_traffic,13_27,gesture,direct traffic; wave; point,long take
+handshake,141_23,gesture,Shake Hands,
+high_five,141_22,gesture,High Five,
+typing_laptop,79_85,action,typing on a laptop,seated at a desk
+write_whiteboard,79_31,action,writing on a chalkboard,
+phone_answer,79_36,action,answering the phone,
+drink_coffee,79_41,action,sipping coffee,
+tv_channel_surf,79_75,action,channel surfing,seated with remote
+drive,79_76,action,driving,seated with wheel
+pick_up_box,143_11,action,Walk And Pick up Box,
+stretch_yawn,143_30,action,Stretch And Yawn,
+idle,141_20,idle,Waiting,standing idle - default idle
+idle_pacing,143_29,idle,Pacing,
+idle_standing,111_28,idle,Standing still,
+look_around,139_01,idle,Looking Around,
+laugh,79_70,emotion,laughing,
+cry,79_72,emotion,crying,
+argue,80_48,emotion,arguing,
+sad,142_15,emotion,Sad,long take - use a section
+joy,142_09,emotion,Joy,
+scared,142_16,emotion,Scared,long take - use a section
+idle_still,113_21,idle,Standing Still,calm standing with small head moves
+cheer,79_69,emotion,very happy,arms thrown up around 3.9 s - use as cheer
+walk_frustrated,17_01,walk,walk with anger; frustration,long take - pick a section
+walk_frustrated_2,17_02,walk,walk with anger; frustration,long take - pick a section
+buy_handover,79_16,action,buying something,hands an item/money across a counter
+pay_handover,80_06,action,paying for something,takes out and hands over money
+pass_object,22_13,action,A passes soda to B,reach out and hand an object to someone
+binoculars,79_78,action,taking a movie,both hands raised to the eyes - use for binoculars
+look_at_device,79_80,action,using a palm pilot,holds a small item at chest and looks at it (ticket/phone)
+two_hand_work,80_17,action,hand mixing dough,two hands working together at waist height (tearing paper)
+point,80_14,gesture,teaching,arm extended pointing/presenting
+quarrel,18_10,emotion,quarrel - angry hand gestures,arms out / thrown up while arguing
+jockey_ride,111_15,action,Motorcycle,crouched forward with hands out front - jockey riding pose
+kneel,23_03,action,"A sits, holds face in hands; B kneels, comforts A (subject B)",goes down on one knee at ~1.2 s and stays kneeling to ~4.5 s
+place_object,69_72,action,"walk up to object, pick up object, set down in another place",bends and sets an object down around 3.3 s and 7.4 s
+drag_heavy,81_07,action,pull heavy object,leans back and pulls a heavy object while stepping backward (use ~4-10 s)
+sit_ground,82_05,sit,sitting on ground relaxing,sits on the floor knees up leaning back on hands; not cross-legged
+surprised,120_15,emotion,Mickey Surprised,big startled jump back at ~4.5 s (cartoonish - use the first 0.5 s of the reaction for a shock)
+laugh_2,80_44,emotion,laughing,second laugh take

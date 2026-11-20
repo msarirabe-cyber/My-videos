@@ -1,1 +1,7 @@
+__pycache__/
+*.pyc
+index_full.zip
+*_full.zip
 million_full.zip
+*_short/*.zip
+*_short/*.mp3
