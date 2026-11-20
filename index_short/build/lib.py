@@ -213,11 +213,15 @@ def smart_guy(at=(0, 0, 0), heading=0.0, c=None):
     return ch
 
 
-RICH = [   # suit color, trouser color, hair color, extras
-    dict(tag='RichA', suit=(0.45, 0.05, 0.07), pants=(0.12, 0.02, 0.03), hair=(0.05, 0.035, 0.03), hat=False, cigar=True, h=1.84),
-    dict(tag='RichB', suit=(0.06, 0.25, 0.12), pants=(0.03, 0.08, 0.04), hair=(0.55, 0.42, 0.25), hat=True, cigar=False, h=1.78),
-    dict(tag='RichC', suit=(0.55, 0.50, 0.42), pants=(0.30, 0.27, 0.22), hair=(0.25, 0.25, 0.26), hat=False, cigar=False, h=1.86),
-    dict(tag='RichD', suit=(0.18, 0.08, 0.30), pants=(0.06, 0.04, 0.10), hair=(0.02, 0.02, 0.02), hat=False, cigar=False, h=1.80),
+RICH = [   # same model, clearly different faces: beard / moustache / hair / glasses / height
+    dict(tag='RichA', suit=(0.45, 0.05, 0.07), pants=(0.12, 0.02, 0.03), hair=(0.05, 0.035, 0.03),
+         beard=False, moustache=False, hairon=True, glasses='sun', cigar=True, h=1.88),
+    dict(tag='RichB', suit=(0.06, 0.25, 0.12), pants=(0.03, 0.08, 0.04), hair=(0.42, 0.40, 0.38),
+         beard=True, moustache=True, hairon=True, glasses=None, cigar=False, h=1.74),
+    dict(tag='RichC', suit=(0.55, 0.50, 0.42), pants=(0.30, 0.27, 0.22), hair=(0.30, 0.16, 0.06),
+         beard=False, moustache=True, hairon=False, glasses='sun', cigar=False, h=1.82),
+    dict(tag='RichD', suit=(0.18, 0.08, 0.30), pants=(0.06, 0.04, 0.10), hair=(0.62, 0.48, 0.25),
+         beard=True, moustache=False, hairon=True, glasses='clear', cigar=False, h=1.79),
 ]
 
 
@@ -227,9 +231,19 @@ def rich_dude(i, at=(0, 0, 0), heading=0.0, c=None):
     tint(M(ch, 'Topmat'), d['suit'], contrast=0.7, rough=0.5)
     tint(M(ch, 'Bottommat'), d['pants'], contrast=0.7)
     tint(M(ch, 'Shoesmat'), (0.03, 0.02, 0.02), rough=0.25)
-    tint(M(ch, 'Hairmat'), d['hair'], keep=0.0)
+    tint(M(ch, 'Hairmat'), d['hair'])
     tint(M(ch, 'Moustachemat'), d['hair']); tint(M(ch, 'Beardmat'), d['hair'])
-    tint(M(ch, 'Eyewearmat'), (0.01, 0.01, 0.012), rough=0.1)       # sunglasses
+    if d['glasses'] == 'sun':
+        tint(M(ch, 'Eyewearmat'), (0.01, 0.01, 0.012), rough=0.1)
+    elif d['glasses'] == 'clear':
+        tint(M(ch, 'Eyewearmat'), (0.55, 0.42, 0.12), rough=0.3)     # gold frames
+    show = {'Beardmat': d['beard'], 'Moustachemat': d['moustache'], 'Hairmat': d['hairon'],
+            'Eyewearmat': d['glasses'] is not None}
+    for o in ch['meshes']:
+        base = o.data.materials[0].name.split(':')[-1] if o.data.materials else ''
+        if base in show and not show[base]:
+            o.hide_render = True; o.hide_viewport = True
+    ch['meshes'] = [o for o in ch['meshes'] if not o.hide_render]
     ch['spec'] = d
     return ch
 
@@ -1009,7 +1023,7 @@ def cigar(ch, c=None):
     hd = np.array(ch['arm'].matrix_world @ ch['arm'].pose.bones[bone_name(ch['arm'], 'Head')].head)
     # mouth: front-most head vertices at ~ 35% of head height
     zlo, zhi = p[:, 2].min(), p[:, 2].max()
-    band = p[np.abs(p[:, 2] - (zlo + 0.28 * (zhi - zlo))) < 0.015]
+    band = p[np.abs(p[:, 2] - (zlo + 0.17 * (zhi - zlo))) < 0.012]
     fwd = band.mean(0) - hd; fwd[2] = 0; fwd /= np.linalg.norm(fwd)
     tip = band[np.argmax((band - hd) @ fwd)]
     brown = mat('Cigar', (0.25, 0.12, 0.05), 0.7)

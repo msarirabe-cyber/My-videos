@@ -30,7 +30,7 @@ if not ONLY or 'chars' in ONLY:
         lib.pose_idle(d, 1.0 + i * 3.0, heading=180)
         dudes.append(d)
     bpy.context.scene.frame_set(1)
-    lib.top_hat(dudes[1]); lib.cigar(dudes[0])
+    lib.cigar(dudes[0])
     for k, d in enumerate(dudes):
         t = lib.ticket(f'Ticket{k}', f'WIN #{(3, 7, 12, 5)[k]}')
         lib.in_hand(d, t, 'Right', frame=1)
@@ -45,13 +45,15 @@ if not ONLY or 'chars' in ONLY:
     render('01_characters')
     lib.look(cam, (0.0, y + 2.4, 1.6), (0, y, 1.25), 45)
     render('01b_smart_guy')
-    lib.look(cam, (-1.9, y + 2.8, 1.5), (-1.9, y - 0.5, 1.3), 40)
-    render('01c_rich_dudes_close')
+    for k, x in enumerate((-2.6, -1.3, 1.3, 2.6)):
+        lib.look(cam, (x, y + 1.3, 1.62), (x, y - 0.3 * abs(x), 1.55), 50)
+        bpy.context.scene.render.resolution_x = bpy.context.scene.render.resolution_y = 540
+        render(f'01c_dude_{k}', 32)
+    bpy.context.scene.render.resolution_x, bpy.context.scene.render.resolution_y = RES
     for ch in [sg] + dudes:
         r = lib.mocap.check(ch['arm'], ch['res'], every=5)
     bpy.context.scene.frame_set(1)
-    hp = lib.part_points(dudes[1], ['Head'])
-    print('HAT GAP cm', round((bpy.data.objects['RichB_brim'].matrix_world.translation.z - 0.006 - hp[np.linalg.norm(hp[:, :2] - np.array(bpy.data.objects['RichB_hat'].matrix_world.translation[:2]), axis=1) < 0.09][:, 2].max()) * 100, 1))
+
 
 # 2. horses: 5 coats standing + galloping horse with jockey
 if not ONLY or 'horses' in ONLY:
