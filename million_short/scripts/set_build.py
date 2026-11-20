@@ -485,6 +485,17 @@ def make_cart(name="Cart"):
 BILL_W, BILL_H = 0.156, 0.066
 def make_bill(T, name="Bill"):
     m = uv_mat("BillMat", T["bill"], 0.6)
+    # readable from both sides: mirror U on back faces
+    nt = m.node_tree; tex = [n for n in nt.nodes if n.type == 'TEX_IMAGE'][0]
+    uv = nt.nodes.new("ShaderNodeUVMap"); sep = nt.nodes.new("ShaderNodeSeparateXYZ"); com = nt.nodes.new("ShaderNodeCombineXYZ")
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    inv = nt.nodes.new("ShaderNodeMath"); inv.operation = 'SUBTRACT'; inv.inputs[0].default_value = 1.0
+    mix = nt.nodes.new("ShaderNodeMix"); mix.data_type = 'FLOAT'
+    nt.links.new(uv.outputs["UV"], sep.inputs[0]); nt.links.new(sep.outputs[0], inv.inputs[1])
+    nt.links.new(geo.outputs["Backfacing"], mix.inputs["Factor"])
+    nt.links.new(sep.outputs[0], mix.inputs[2]); nt.links.new(inv.outputs[0], mix.inputs[3])
+    nt.links.new(mix.outputs[0], com.inputs[0]); nt.links.new(sep.outputs[1], com.inputs[1])
+    nt.links.new(com.outputs[0], tex.inputs["Vector"])
     o = plane(name, BILL_W, BILL_H, (0, 0, 0), m, rot=(0, 0, 0))
     s = o.modifiers.new("sol", 'SOLIDIFY'); s.thickness = 0.0004; s.offset = 0
     o.rotation_mode = 'QUATERNION'

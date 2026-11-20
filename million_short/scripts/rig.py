@@ -96,9 +96,11 @@ class Rig:
                     for ax in ((1, 0, 0), (0, 0, 1)):
                         for sg in (1, -1):
                             q0 = pb.rotation_quaternion.copy()
-                            t0 = self.wpos(n, True)
+                            nxt = n[:-1] + str(i + 1)
+                            tipf = (lambda: self.wpos(nxt)) if nxt in self.b else (lambda: self.wpos(n, True))
+                            t0 = tipf()
                             pb.rotation_quaternion = Quaternion(ax, sg * 0.5); upd()
-                            d = (self.wpos(n, True) - t0).dot(tgt)
+                            d = (tipf() - t0).dot(tgt)
                             pb.rotation_quaternion = q0; upd()
                             if best is None or d > best[0]: best = (d, ax, sg)
                     self.curl[n] = (best[1], best[2])
