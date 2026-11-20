@@ -177,6 +177,7 @@ def vest_region(ch, top, vest_mat):
         rel = Vector(w) - nb; side = abs(rel.dot(L)); fwd = rel.dot(F)
         v = 1.0 - sstep(0.15, 0.35, arm_w[i])                       # no sleeves
         v *= 1.0 - sstep(0.15, 0.45, neck_w[i]) * sstep(-0.10, -0.04, rel.z)
+        v *= 1.0 - sstep(-0.09, -0.05, rel.z) * (1.0 if fwd < 0.02 else 0.0)   # hood / back collar stay cream
         vw = 0.012 + max(0.0, rel.z + 0.30) * 0.12                  # V opening half-width
         if fwd > 0: v *= sstep(vw, vw + 0.012, side)
         v *= 1.0 - sstep(0.17, 0.20, side)

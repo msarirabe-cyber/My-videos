@@ -22,7 +22,7 @@ def shot(loc, tgt, lens, fn, res=(720, 1280), frame=None):
 
 def idle(ch, at, heading, clip='idle_still', start=0.5, floor=0.15, seed=0):
     seq = mocap.Sequence(30); seq.add(clip, start=start, end=start + 3.0)
-    res = mocap.apply(ch['arm'], seq, start_frame=1, at=at, heading=heading, floor_z=floor)
+    res = AN.apply_at(ch, seq, at=at, heading=heading, floor_z=floor)
     CP.blink_track(ch, 1, 90, seed=seed)
     return res
 
@@ -35,7 +35,7 @@ if which == 'room':
         S.gltf_prop(coll, f'Vase{k}', S.PH + ('brass_vase_02/brass_vase_02.gltf' if k % 2 else 'brass_pot_01/brass_pot_01.gltf'), (x, y, 0.687), k, 1.6)
     king = CP.make_king(coll)
     seq = mocap.Sequence(30); seq.add('get_up_from_chair', start=0.0, end=0.5, hold=3.0)
-    rk = mocap.apply(king['arm'], seq, start_frame=1, at=(0, 13.1), heading=0, floor_z=0.687)
+    rk = AN.apply_at(king, seq, at=(0, 13.1), heading=0, floor_z=0.687)
     d = AN.seat_on(king['arm'], rk, 20, 1.13, (0, 13.12), back_y=13.37)
     AN.footstool(king['arm'], coll, 20, 0.687, CP.brocade('Cushion', (0.35, 0.02, 0.03), (1, 0.75, 0.3), 60, 0.4))
     CP.blink_track(king, 1, 90, seed=3)
@@ -73,9 +73,10 @@ if which == 'castle':
     S.world(sc, 0.9, sun_dir=(0.95, 0.0, 2.3), sun_energy=4.5)
     C = S.castle(coll)
     shot((70, -95, 60), (0, 0, 5), 32, 'castle_aerial.png')
+    if 'aerial' in sys.argv: sys.exit(0)
     root, bed, gate, bo = PR.dump_truck(coll)
     root.location = (0, 3.5, 0); root.rotation_euler = (0, 0, math.pi)      # backed in, rear toward the centre
-    bed.rotation_euler = (math.radians(-40), 0, 0); gate.rotation_euler = (math.radians(-35), 0, 0)
+    bed.rotation_euler = (math.radians(-45), 0, 0); gate.rotation_euler = (math.radians(30), 0, 0)
     h = PR.heap_mesh('RiceMountain', coll, Vector((0, -2.5, 0.03)), 4.2, 2.2, seed=2)
     PR.scatter_grains_on(h, 20000)
     shot((-9, -9, 2.2), (0, 0, 2.2), 24, 'courtyard_truck.png')
@@ -85,9 +86,9 @@ if which == 'props':
     import bmesh
     bm = bmesh.new(); bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=30)
     P.new_obj('floor', bm, S.pbr_mat('Marble', 'floor_tiles_02', 0.6, (1.0, 0.96, 0.9), 0.6), coll)
-    sp = PR.spoon(coll); sp.location = (-0.55, -0.1, 0.1); sp.rotation_euler = (0, 0, 0.4)
+    sp = PR.spoon(coll); sp.location = (-0.42, -0.25, 0.0015); sp.rotation_euler = (0, 0, 0.5)
     PR.heap_mesh('SpoonRice', coll, sp.location + Vector((0, 0, 0.004)), 0.032, 0.02)
-    s = PR.sack(coll); s.location = (0.55, 0.45, 0)
+    s = PR.sack(coll); s.location = (0.75, 1.1, 0)
     j = PR.glass_jar(coll); j.location = (-0.2, 0.25, 0)
     for k in range(5): PR.note_bundle(coll, f'nb{k}', 10, (-0.2 + random.uniform(-0.02, 0.02), 0.25 + random.uniform(-0.01, 0.01), 0.006 + k * 0.006), random.uniform(-0.5, 0.5))
     PR.note_bundle(coll, 'nbOut', 10, (0.05, -0.05, 0.0), 0.3)
@@ -96,9 +97,10 @@ if which == 'props':
     for k in range(40):
         r = 0.09 * math.sqrt(rnd.random()); a = rnd.random() * 6.28
         PR.coin(coll, f'c{k}', (-0.25 + r * math.cos(a), -0.2 + r * math.sin(a), 0.0014 + 0.0028 * rnd.randint(0, 3)), (rnd.uniform(-.1, .1), rnd.uniform(-.1, .1), rnd.uniform(0, 6)))
-    shot((0.0, -1.55, 0.75), (0.05, 0.15, 0.2), 38, 'props.png', res=(1280, 720))
+    shot((0.05, -1.75, 0.75), (0.15, 0.4, 0.25), 32, 'props.png', res=(1280, 720))
     for o in list(coll.objects):
         if o.type == 'MESH': o.hide_render = True
-    e, amt = PR.earth(coll, 'Earth', 1.0, 0.75); e.location = (0, 0, 0); e.rotation_euler = (0.3, 0, 2.2)
+    e, amt = PR.earth(coll, 'Earth', 1.0, 0.5); e.location = (0, 0, 0); e.rotation_euler = (0.3, 0, 2.2)
+    sun = bpy.data.objects['Sun']; sun.rotation_euler = (math.radians(70), 0, math.radians(-30))
     sc.world.node_tree.nodes['Background'].inputs['Strength'].default_value = 0.0
     shot((0, -3.6, 0.3), (0, 0, 0), 50, 'earth_rice.png', res=(720, 720))

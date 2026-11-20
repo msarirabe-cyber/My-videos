@@ -97,11 +97,11 @@ def heap_mesh(name, coll, center, radius, height, seg=96, rings=40, noise_amp=0.
 def rice_heap_mat():
     m = bpy.data.materials.get("RiceHeap")
     if m: return m
-    m = M("RiceHeap", (0.92, 0.90, 0.83), 0.55)
+    m = M("RiceHeap", (0.90, 0.86, 0.76), 0.55)
     nt = m.node_tree; b = nt.nodes["Principled BSDF"]
     b.inputs["Subsurface Weight"].default_value = 0.2
     tc = nt.nodes.new("ShaderNodeTexCoord")
-    vor = nt.nodes.new("ShaderNodeTexVoronoi"); vor.inputs["Scale"].default_value = 260.0; vor.voronoi_dimensions = '3D'
+    vor = nt.nodes.new("ShaderNodeTexVoronoi"); vor.inputs["Scale"].default_value = 140.0; vor.voronoi_dimensions = '3D'
     st = nt.nodes.new("ShaderNodeMapping"); st.inputs["Scale"].default_value = (1.0, 2.6, 1.0)
     nt.links.new(tc.outputs["Object"], st.inputs["Vector"]); nt.links.new(st.outputs["Vector"], vor.inputs["Vector"])
     bp = nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = 0.9; bp.inputs["Distance"].default_value = 0.002
@@ -167,20 +167,23 @@ def spoon(coll, name="Spoon"):
 def burlap_mat():
     m = bpy.data.materials.get("Burlap")
     if m: return m
-    m = M("Burlap", (0.55, 0.42, 0.25), 0.95)
+    m = M("Burlap", (0.42, 0.30, 0.16), 0.95)
     nt = m.node_tree; b = nt.nodes["Principled BSDF"]
     tc = nt.nodes.new("ShaderNodeTexCoord")
-    w1 = nt.nodes.new("ShaderNodeTexWave"); w1.inputs["Scale"].default_value = 90; w1.bands_direction = 'X'
-    w2 = nt.nodes.new("ShaderNodeTexWave"); w2.inputs["Scale"].default_value = 90; w2.bands_direction = 'Z'
+    w1 = nt.nodes.new("ShaderNodeTexWave"); w1.inputs["Scale"].default_value = 38; w1.bands_direction = 'X'
+    w2 = nt.nodes.new("ShaderNodeTexWave"); w2.inputs["Scale"].default_value = 38; w2.bands_direction = 'Z'
     for w in (w1, w2): nt.links.new(tc.outputs["Object"], w.inputs["Vector"])
     mx = nt.nodes.new("ShaderNodeMath"); mx.operation = 'MULTIPLY'
     nt.links.new(w1.outputs["Fac"], mx.inputs[0]); nt.links.new(w2.outputs["Fac"], mx.inputs[1])
-    bp = nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = 0.6
+    bp = nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = 0.8
     nt.links.new(mx.outputs[0], bp.inputs["Height"]); nt.links.new(bp.outputs["Normal"], b.inputs["Normal"])
+    # fibre colour variation
+    cr = nt.nodes.new("ShaderNodeValToRGB"); cr.color_ramp.elements[0].color = (0.30, 0.21, 0.11, 1); cr.color_ramp.elements[1].color = (0.55, 0.42, 0.25, 1)
+    nt.links.new(mx.outputs[0], cr.inputs["Fac"]); nt.links.new(cr.outputs["Color"], b.inputs["Base Color"])
     return m
 
 
-def sack(coll, name="Sack", h=1.15, r=0.42):
+def sack(coll, name="Sack", h=0.95, r=0.33):
     """Big burlap rice sack (bulging, gathered and tied at the top). Bottom at z=0."""
     bm = bmesh.new(); N = 40; rows = []
     prof = []
@@ -195,8 +198,9 @@ def sack(coll, name="Sack", h=1.15, r=0.42):
         row = []
         for i in range(N):
             a = 2 * math.pi * i / N
-            wob = 1 + 0.03 * math.sin(5 * a + z * 7) * (z / h)
-            row.append(bm.verts.new((rr * wob * math.cos(a), rr * 0.82 * wob * math.sin(a), z)))
+            wob = 1 + 0.06 * math.sin(5 * a + z * 9) * (z / h) + 0.04 * math.sin(3 * a - z * 5)
+            sag = 1 + 0.12 * max(0.0, 0.35 - z / h)          # heavy grain slumps the bottom outward
+            row.append(bm.verts.new((rr * wob * sag * math.cos(a), rr * 0.70 * wob * sag * math.sin(a), z)))
         rows.append(row)
     for a, b in zip(rows[:-1], rows[1:]): P.bridge(bm, a, b)
     bm.faces.new(rows[0][::-1])
@@ -214,7 +218,7 @@ def sack(coll, name="Sack", h=1.15, r=0.42):
 def dump_truck(coll, name="Truck"):
     """Generic modern rigid dump truck (no logos). Origin at ground under the rear axle, facing -Y
     (cab at -Y, bed at +Y). Returns (root, bed_pivot)."""
-    paint = M("TruckPaint", (0.95, 0.55, 0.05), 0.35, Coat_Weight=0.6) if False else M("TruckPaint", (0.95, 0.55, 0.05), 0.35)
+    paint = M("TruckPaint", (0.85, 0.52, 0.04), 0.4, Coat_Weight=0.5)
     dark = M("TruckDark", (0.04, 0.04, 0.045), 0.6); steel = M("TruckSteel", (0.55, 0.55, 0.55), 0.35, 1.0)
     glass = M("TruckGlass", (0.05, 0.08, 0.1), 0.05); tire = M("Tire", (0.02, 0.02, 0.02), 0.85)
     root = bpy.data.objects.new(name, None); coll.objects.link(root)
@@ -240,7 +244,16 @@ def dump_truck(coll, name="Truck"):
             w = P.new_obj(name + f"Wheel{y}{s}", bm, tire, coll); w.location = (s * 1.05, y, 0.55); w.parent = root
             bm2 = bmesh.new(); bmesh.ops.create_cone(bm2, cap_ends=True, segments=24, radius1=0.3, radius2=0.3, depth=0.47,
                                                      matrix=Matrix.Rotation(math.pi / 2, 4, 'Y'))
-            hub = P.new_obj(name + f"Hub{y}{s}", bm2, steel, coll); hub.location = (s * 1.05, y, 0.55); hub.parent = root
+            hub = P.new_obj(name + f"Hub{y}{s}", bm2, M("Rim", (0.25, 0.25, 0.27), 0.5, 0.6), coll); hub.location = (s * 1.05, y, 0.55); hub.parent = root
+            # fender over each wheel
+            fb = bmesh.new(); N = 10
+            for k in range(N + 1):
+                a = math.pi * k / N
+                fb.verts.new((s * 1.05 - 0.27, y + 0.7 * math.cos(a), 0.55 + 0.7 * math.sin(a)))
+                fb.verts.new((s * 1.05 + 0.27, y + 0.7 * math.cos(a), 0.55 + 0.7 * math.sin(a)))
+            fb.verts.ensure_lookup_table()
+            for k in range(N): fb.faces.new((fb.verts[2 * k], fb.verts[2 * k + 1], fb.verts[2 * k + 3], fb.verts[2 * k + 2]))
+            fo = P.new_obj(name + f"Fender{y}{s}", fb, dark, coll); fo.modifiers.new("t", 'SOLIDIFY').thickness = 0.02; fo.parent = root
     # tipping bed: pivot at the rear end (y=+1.9, z=1.35)
     piv = bpy.data.objects.new(name + "BedPivot", None); coll.objects.link(piv); piv.parent = root; piv.location = (0, 1.9, 1.35)
     bed = bmesh.new()
@@ -256,6 +269,22 @@ def dump_truck(coll, name="Truck"):
     gate_piv = bpy.data.objects.new(name + "GatePivot", None); coll.objects.link(gate_piv); gate_piv.parent = piv; gate_piv.location = (0, 0.0, H)
     gb = bmesh.new(); bmesh.ops.create_cube(gb, size=1.0); g = P.new_obj(name + "Gate", gb, paint, coll, smooth=False)
     g.scale = (W, T, H); g.location = (0, 0.02, -H / 2); g.parent = gate_piv
+    # cab details: mirrors, steps, roof visor, fuel tank, exhaust stack, bed ribs
+    for sd in (-1, 1):
+        box(name + f"MirrorArm{sd}", (sd * 1.38, -4.95, 2.6), (0.3, 0.04, 0.04), dark, bev=0.005)
+        box(name + f"Mirror{sd}", (sd * 1.55, -4.95, 2.45), (0.06, 0.12, 0.35), dark, bev=0.01)
+        box(name + f"Step{sd}", (sd * 1.15, -4.2, 0.75), (0.35, 0.6, 0.05), steel, bev=0.005)
+    box(name + "Visor", (0, -5.05, 2.98), (2.4, 0.35, 0.06), dark, bev=0.01)
+    box(name + "CabBase", (0, -4.25, 1.25), (2.47, 1.92, 0.25), dark, bev=0.03)
+    bmt = bmesh.new(); bmesh.ops.create_cone(bmt, cap_ends=True, segments=24, radius1=0.28, radius2=0.28, depth=1.0, matrix=Matrix.Rotation(math.pi / 2, 4, 'X'))
+    tank = P.new_obj(name + "Tank", bmt, steel, coll); tank.location = (1.15, -2.8, 0.85); tank.parent = root
+    bme = bmesh.new(); bmesh.ops.create_cone(bme, cap_ends=True, segments=16, radius1=0.07, radius2=0.07, depth=1.6)
+    ex = P.new_obj(name + "Exhaust", bme, steel, coll); ex.location = (-1.15, -3.25, 2.4); ex.parent = root
+    for k in range(5):
+        rb = bmesh.new(); bmesh.ops.create_cube(rb, size=1.0); bmesh.ops.scale(rb, vec=(W + 0.1, 0.08, 0.1), verts=rb.verts)
+        bmesh.ops.translate(rb, vec=(0, -0.4 - k * 1.15, H * 0.5), verts=rb.verts)
+        ro = P.new_obj(name + f"Rib{k}", rb, paint, coll, smooth=False); ro.parent = piv; ro.scale = (1, 1, 1)
+        ro.data.transform(Matrix.Scale(1.0, 4)); 
     # hydraulic ram
     box(name + "Ram", (0, -2.6, 1.6), (0.18, 0.18, 0.9), steel, bev=0.02)
     return root, piv, gate_piv, bo

@@ -23,12 +23,28 @@ def part_points(arm, groups, frame):
     return pts[sel]
 
 
+def apply_at(ch, seq, at=(0.0, 0.0), heading=0.0, floor_z=0.0, start_frame=1):
+    """mocap.apply at the origin facing -Y, then move/turn the whole character (root object) to
+    `at` / `heading` (degrees, 0 = facing -Y, 90 = facing +X). Works around a placement bug in
+    mocap.apply for heading != 0. res.xform = the applied world transform; res.hips_w = world hips."""
+    arm = ch["arm"]
+    res = mocap.apply(arm, seq, start_frame=start_frame, at=(0.0, 0.0), heading=0.0, floor_z=floor_z)
+    top = top_of(arm)
+    X = Matrix.Translation((at[0], at[1], 0.0)) @ Matrix.Rotation(math.radians(heading), 4, 'Z')
+    top.matrix_world = X @ top.matrix_world
+    bpy.context.view_layer.update()
+    res.xform = X
+    R = np.array(X.to_3x3()); t = np.array(X.translation)
+    res.hips_w = res.hips @ R.T + t
+    return res
+
+
 def seat_on(arm, res, frame, seat_top, seat_xy, back_y=None, facing=Vector((0, -1, 0)), back_gap=0.01, back_pts=None):
     """Move the whole character so that at `frame` the buttocks/thighs rest on a seat of height
     seat_top (lowest seat-part point = seat_top + 3 mm), centred over seat_xy; if back_y is
     given, the back is moved to touch the backrest plane (y = back_y, character facing -Y)."""
     pts = part_points(arm, {'hips', 'thigh'}, frame)
-    hip = Vector(res.hips[frame - res.frames[0]])
+    hip = Vector((getattr(res, "hips_w", res.hips))[frame - res.frames[0]])
     near = pts[np.linalg.norm(pts[:, :2] - np.array(hip[:2]), axis=1) < 0.25]
     dz = seat_top + 0.003 - near[:, 2].min()
     d = Vector((seat_xy[0] - hip.x, seat_xy[1] - hip.y, dz))

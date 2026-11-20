@@ -55,7 +55,7 @@ def world(sc, strength=0.8, sun_dir=(0.95, 0.0, 2.3), sun_energy=4.5, sun_col=(1
 
 
 # ------------------------------------------------------------------ restyle helpers
-def restyle_palace(mat, marble=True, gold_hue=(0.06, 0.17), keep_red=True, warm=(1.0, 0.95, 0.86), rough=0.35):
+def restyle_palace(mat, marble=True, gold_hue=(0.06, 0.17), keep_red=True, warm=(1.0, 0.95, 0.86), rough=0.35, floor_tex=None):
     """Recolour a textured material: yellow/orange -> metallic gold, pale/cream -> polished cream
     marble with faint veins, reds stay as rich red silk/lacquer."""
     nt = mat.node_tree; b = [n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'][0]
@@ -92,6 +92,26 @@ def restyle_palace(mat, marble=True, gold_hue=(0.06, 0.17), keep_red=True, warm=
         mv = nt.nodes.new("ShaderNodeMix"); mv.data_type = 'RGBA'; mv.blend_type = 'MULTIPLY'
         nt.links.new(pale.outputs[0], mv.inputs["Factor"]); nt.links.new(cream.outputs[2], mv.inputs[6]); nt.links.new(vr.outputs["Color"], mv.inputs[7])
         out_col = mv.outputs[2]
+    # deep crimson instead of bright red (hue near 0, saturated)
+    redm = band(hsv.outputs[0], -0.2, 0.035)
+    redm2 = nt.nodes.new("ShaderNodeMath"); redm2.operation = 'MULTIPLY'; nt.links.new(redm, redm2.inputs[0]); nt.links.new(sat_hi.outputs[0], redm2.inputs[1])
+    dk = nt.nodes.new("ShaderNodeMix"); dk.data_type = 'RGBA'; dk.blend_type = 'MULTIPLY'
+    nt.links.new(redm2.outputs[0], dk.inputs["Factor"]); nt.links.new(out_col, dk.inputs[6]); dk.inputs[7].default_value = (0.55, 0.42, 0.42, 1)
+    out_col = dk.outputs[2]
+    if floor_tex:
+        # polished marble tiles on pale horizontal surfaces (floors, steps)
+        geo = nt.nodes.new("ShaderNodeNewGeometry"); sn = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(geo.outputs["Normal"], sn.inputs["Vector"])
+        up = nt.nodes.new("ShaderNodeMapRange"); up.inputs["From Min"].default_value = 0.85; up.inputs["From Max"].default_value = 0.95
+        nt.links.new(sn.outputs["Z"], up.inputs["Value"])
+        fm = nt.nodes.new("ShaderNodeMath"); fm.operation = 'MULTIPLY'; nt.links.new(up.outputs[0], fm.inputs[0]); nt.links.new(pale.outputs[0], fm.inputs[1])
+        tc2 = nt.nodes.new("ShaderNodeTexCoord"); mp2 = nt.nodes.new("ShaderNodeMapping"); mp2.inputs["Scale"].default_value = (0.45, 0.45, 0.45)
+        nt.links.new(tc2.outputs["Object"], mp2.inputs["Vector"])
+        ft = nt.nodes.new("ShaderNodeTexImage"); ft.image = floor_tex; nt.links.new(mp2.outputs["Vector"], ft.inputs["Vector"])
+        tint = nt.nodes.new("ShaderNodeMix"); tint.data_type = 'RGBA'; tint.blend_type = 'MULTIPLY'; tint.inputs["Factor"].default_value = 1
+        nt.links.new(ft.outputs["Color"], tint.inputs[6]); tint.inputs[7].default_value = (1.05, 0.98, 0.88, 1)
+        fmix = nt.nodes.new("ShaderNodeMix"); fmix.data_type = 'RGBA'
+        nt.links.new(fm.outputs[0], fmix.inputs["Factor"]); nt.links.new(out_col, fmix.inputs[6]); nt.links.new(tint.outputs[2], fmix.inputs[7])
+        out_col = fmix.outputs[2]
     # gold colour
     gmix = nt.nodes.new("ShaderNodeMix"); gmix.data_type = 'RGBA'
     nt.links.new(gm.outputs[0], gmix.inputs["Factor"]); nt.links.new(out_col, gmix.inputs[6]); gmix.inputs[7].default_value = (1.0, 0.70, 0.26, 1)
@@ -205,7 +225,7 @@ def throne_room(coll):
     for o in meshes:
         for s in o.material_slots:
             if s.material and s.material.name not in done:
-                restyle_palace(s.material); done.add(s.material.name)
+                restyle_palace(s.material, floor_tex=bpy.data.images.load(PH + "floor_tiles_02/diff.jpg", check_existing=True)); done.add(s.material.name)
     # gold armrests on the central throne (the low-poly throne has none)
     gold = P.mat("ThroneGold", (1.0, 0.72, 0.28), 0.25, metal=1.0)
     arms = []
@@ -280,7 +300,7 @@ def castle(coll, ground_z=0.0):
     for o in meshes:      # remove the scan's blurry, sloped courtyard 'floor'
         cut_verts(o, lambda w: math.hypot(w.x, w.y) < COURT_R - 0.3 and w.z < ground_z + 2.6)
     for s_ in meshes[0].material_slots:
-        restyle_palace(s_.material, marble=False, gold_hue=(0.07, 0.12), warm=(1.12, 0.98, 0.80), rough=0.75)
+        restyle_palace(s_.material, marble=False, gold_hue=(0.07, 0.12), warm=(1.18, 1.0, 0.76), rough=0.75)
     # paved courtyard (the scan's courtyard floor is a blurry hole)
     bm = bmesh.new(); bmesh.ops.create_circle(bm, cap_ends=True, segments=96, radius=COURT_R + 1.2)
     fl = P.new_obj("CourtFloor", bm, pbr_mat("CourtStone", "floor_pattern_02", 0.35, (1.05, 0.95, 0.82)), coll)
@@ -292,7 +312,11 @@ def castle(coll, ground_z=0.0):
         a = 2 * math.pi * (k + 0.5) / 10
         p = Vector((math.cos(a), math.sin(a), 0)) * (GALLERY_R - 0.4) + Vector((0, 0, ground_z + BANNER_TOP))
         ban.append(drape(coll, f"CourtBanner{k}", p, 1.3, 4.2, -Vector((math.cos(a), math.sin(a), 0)), red if k % 2 else gold, folds=2, depth=0.05, n=(10, 20)))
-    return dict(meshes=meshes, root=piv, floor=fl, banners=ban)
+    # surrounding land (the scan is a square tile): wide terrain plane slightly below the tile edges
+    bm = bmesh.new(); bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=1200)
+    land = P.new_obj("Land", bm, pbr_mat("Land", "aerial_grass_rock", 0.006, (0.75, 0.85, 0.6)), coll)
+    land.location = (0, 0, ground_z - 26.0)
+    return dict(meshes=meshes, root=piv, floor=fl, banners=ban, land=land)
 
 
 # ------------------------------------------------------------------ chess
