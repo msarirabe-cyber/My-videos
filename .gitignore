@@ -3,6 +3,7 @@ __pycache__/
 fb_short/work/preview/
 fb_short/work/*.log
 fb_short/work/mix.wav
+fb_short/work/mix_raw.wav
 fb_short/work/sheets/
 fb_short/work/preview_c/
 fb_short/work/check/
@@ -10,3 +11,6 @@ fb_short/work/fbf/
 fb_short/work/fbf_sheets/
 fb_short/work/full/
 fb_short/work/full_c/
+fb_short/work/captest/
+fb_short/work/full_old/
+fb_short/work/*.log

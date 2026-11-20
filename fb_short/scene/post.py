@@ -265,7 +265,7 @@ def main():
         im = Image.open(p).convert('RGBA')
         if scale:
             im = im.resize(scale, Image.LANCZOS)
-        popups(im, f, anchors)
+        # no pop-ups/arrows: subtitles only
         captions(im, f, chunks)
         im.convert('RGB').save(os.path.join(od, 'c%04d.png' % f))
     first = int(os.path.basename(files[0])[1:5])

@@ -364,35 +364,109 @@ def add_long_hair(tag, meshes, arm, color):
 
 
 def add_cap(tag, meshes, arm):
-    """Navy police patrol cap with a gold badge."""
+    """Navy police patrol cap: straight band fitted round the head, flat slightly flared crown,
+    stiff black visor at the front, gold badge on the front of the crown."""
     c, r, lo, hi = head_info(meshes, arm)
-    rad = Vector((r.x * 1.12, r.y * 1.1, r.z * 0.55))
-    cen = Vector((c.x, c.y + r.y * 0.05, hi.z - rad.z * 0.9))
-    navy = plain_mat(tag + '_capmat', (0.012, 0.018, 0.05), rough=0.6)
-    dome = make_dome(tag + '_cap', cen, rad, cut_z=0.0, thick=0.015)
-    dome.data.materials.append(navy)
-    bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=1, depth=0.012)
-    brim = bpy.context.object
-    brim.name = tag + '_capbrim'
+    hair = [m for m in meshes if 'hair' in m.data.materials[0].name.lower()][0]
+    bpy.context.view_layer.update()
+    bottom = c.z + r.z * 0.22           # sits just above the eyebrows, level all round
+    # fit the band around everything (hair + skin) above the band line
+    pts = []
+    for m in meshes:
+        if m.name.endswith('_removed') or m.hide_render:
+            continue
+        mn = m.data.materials[0].name.lower()
+        if not ('hair' in mn or 'skin' in mn or 'bodymat' in mn or 'body' in mn):
+            continue
+        mw = m.matrix_world
+        for v in m.data.vertices:
+            p = mw @ v.co
+            if bottom - 0.005 < p.z < hi.z + 0.05 and abs(p.x - c.x) < r.x * 1.6 and abs(p.y - c.y) < r.y * 1.6:
+                pts.append(p)
+    plo = Vector([min(p[i] for p in pts) for i in range(3)])
+    phi = Vector([max(p[i] for p in pts) for i in range(3)])
+    cx, cy = (plo.x + phi.x) / 2, (plo.y + phi.y) / 2
+    rx, ry = (phi.x - plo.x) / 2 + 0.006, (phi.y - plo.y) / 2 + 0.006
+    top = max(phi.z, hi.z) + 0.018
+    # hair under the cap is never seen
+    mwi = hair.matrix_world
+    delete_verts(hair, [v.index for v in hair.data.vertices if (mwi @ v.co).z > bottom + 0.02])
+    N = 48
     bm = bmesh.new()
-    bm.from_mesh(brim.data)
-    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.y > 0.05], context='VERTS')
-    bm.to_mesh(brim.data)
+    rings = [(bottom, 1.0), (bottom + (top - bottom) * 0.55, 1.0), (top - 0.008, 1.09), (top, 1.08)]
+    vs = []
+    for z, k in rings:
+        vs.append([bm.verts.new((cx + rx * k * math.cos(2 * math.pi * i / N), cy + ry * k * math.sin(2 * math.pi * i / N), z))
+                   for i in range(N)])
+    for j in range(len(vs) - 1):
+        for i in range(N):
+            bm.faces.new((vs[j][i], vs[j][(i + 1) % N], vs[j + 1][(i + 1) % N], vs[j + 1][i]))
+    bm.faces.new(vs[-1])
+    me = bpy.data.meshes.new(tag + '_cap')
+    bm.to_mesh(me)
     bm.free()
-    brim.scale = (rad.x * 0.95, rad.y * 1.55, 1)
-    brim.location = (cen.x, cen.y - rad.y * 0.15, cen.z + 0.005)
-    brim.rotation_euler = (math.radians(-8), 0, 0)
-    bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
-    brim.data.materials.append(plain_mat(tag + '_brimmat', (0.01, 0.01, 0.012), rough=0.3))
-    bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=0.022, depth=0.006)
+    crown = bpy.data.objects.new(tag + '_cap', me)
+    bpy.context.scene.collection.objects.link(crown)
+    sol = crown.modifiers.new('s', 'SOLIDIFY')
+    sol.thickness = 0.006
+    sol.offset = -1
+    crown.modifiers.new('bev', 'BEVEL').width = 0.003
+    for poly in me.polygons:
+        poly.use_smooth = True
+    navy = plain_mat(tag + '_capmat', (0.012, 0.018, 0.05), rough=0.6)
+    me.materials.append(navy)
+    # black hat band strip
+    bm = bmesh.new()
+    vb = [[bm.verts.new((cx + rx * 1.004 * math.cos(2 * math.pi * i / N), cy + ry * 1.004 * math.sin(2 * math.pi * i / N), z))
+           for i in range(N)] for z in (bottom, bottom + 0.022)]
+    for i in range(N):
+        bm.faces.new((vb[0][i], vb[0][(i + 1) % N], vb[1][(i + 1) % N], vb[1][i]))
+    me2 = bpy.data.meshes.new(tag + '_capband')
+    bm.to_mesh(me2)
+    bm.free()
+    band = bpy.data.objects.new(tag + '_capband', me2)
+    bpy.context.scene.collection.objects.link(band)
+    band.modifiers.new('s', 'SOLIDIFY').thickness = 0.003
+    blk = plain_mat(tag + '_brimmat', (0.008, 0.008, 0.01), rough=0.25)
+    me2.materials.append(blk)
+    # visor: front half-ring from the band line, reaching ~6 cm out, angled down
+    bm = bmesh.new()
+    inner, outer = [], []
+    M = 20
+    for i in range(M + 1):
+        a_ = math.pi + math.pi * i / M          # front half (-Y side)
+        ca, sa = math.cos(a_), math.sin(a_)
+        ext = 0.062 * max(0.0, -sa) ** 0.6     # deepest at the middle, tapering to the sides
+        inner.append(bm.verts.new((cx + rx * ca, cy + ry * sa, bottom + 0.002)))
+        outer.append(bm.verts.new((cx + (rx + ext * 0.5) * ca, cy + (ry + ext) * sa, bottom + 0.002 - ext * 0.42)))
+    for i in range(M):
+        bm.faces.new((inner[i], inner[i + 1], outer[i + 1], outer[i]))
+    me3 = bpy.data.meshes.new(tag + '_capbrim')
+    bm.to_mesh(me3)
+    bm.free()
+    brim = bpy.data.objects.new(tag + '_capbrim', me3)
+    bpy.context.scene.collection.objects.link(brim)
+    brim.modifiers.new('s', 'SOLIDIFY').thickness = 0.005
+    for poly in me3.polygons:
+        poly.use_smooth = True
+    me3.materials.append(blk)
+    # badge on the front of the crown
+    bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=0.02, depth=0.005)
     badge = bpy.context.object
     badge.name = tag + '_capbadge'
-    badge.rotation_euler = (math.radians(90 - 20), 0, 0)
-    badge.location = (cen.x, cen.y - rad.y * 0.93, cen.z + rad.z * 0.45)
+    zb = bottom + (top - bottom) * 0.55
+    badge.rotation_euler = (math.radians(90), 0, 0)
+    badge.location = (cx, cy - ry * 1.02 - 0.004, zb)
     badge.data.materials.append(plain_mat(tag + '_gold', (0.8, 0.6, 0.2), rough=0.25, metal=1.0))
-    for x in (dome, brim, badge):
+    # mesh coords above are rest-pose: parent to the Head bone in its rest position
+    prev = arm.data.pose_position
+    arm.data.pose_position = 'REST'
+    bpy.context.view_layer.update()
+    for x in (crown, band, brim, badge):
         attach_to_bone(x, arm, 'Head')
         link_to(tag, x)
+    arm.data.pose_position = prev
+    bpy.context.view_layer.update()
 
 
 def add_chest_badge(tag, meshes, arm):
