@@ -152,8 +152,8 @@ else:
             pts=mocap._eval_points(gl,bpy.context.evaluated_depsgraph_get(),step=1)
             c=Vector(pts.mean(0)); return c
         h1=H(6.45); fd1=face_dir(); L1=lensc(0,0).copy(); h2=H(7.55); fd2=face_dir(); L2=lensc(0,0).copy(); h3=H(8.3); h4=H(9.0); h5=H(9.85)
-        K=[(6.40,tuple(L1+fd1*0.30+Vector((0.03,0,0.01))),tuple(L1),85,'lin'),
-           (7.55,tuple(L2+fd2*0.24+Vector((0.02,0,0.0))),tuple(L2),85,'out'),     # macro creep on the lenses
+        K=[(6.40,tuple(L1+fd1*0.85+Vector((0.04,0,0.02))),tuple(L1),85,'lin'),
+           (7.55,tuple(L2+fd2*0.66+Vector((0.03,0,0.0))),tuple(L2),85,'out'),     # macro creep on the lenses
            (8.30,(h3.x*0.4+0.2,-2.2,1.45),(h3.x*0.6,0,1.15),35,'out'),                           # fast pull-back: swaying
            (9.05,(1.6,-1.6,1.7),(h4.x*0.5,0.4,1.3),26,'inout'),                                 # wrap round: the spinning wall
            (9.90,(2.1,-0.4,2.1),(0.0,0.8,1.3),24,'inout')]
