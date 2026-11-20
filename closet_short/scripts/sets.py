@@ -97,7 +97,7 @@ def town(c, seed=3):
     import random; rnd = random.Random(seed)
     T = TOWN_AT
     road = tex('road', 'asphalt_02', 0.35, 'world', tint=(0.75, 0.75, 0.75))
-    lot = tex('lot', 'concrete_tiles', 0.5, 'world', tint=(0.6, 0.6, 0.58))
+    lot = tex('lot', 'concrete_tiles', 0.5, 'world', tint=(0.55, 0.56, 0.57))
     box('ground', T + Vector((0, 0, -0.06)), (200, 200, 0.06), lot, c)
     box('road', T + Vector((0, -6.0, -0.02)), (200, 4.5, 0.04), road, c)
     box('road2', T + Vector((0, 15.5, -0.02)), (200, 4.0, 0.04), road, c)

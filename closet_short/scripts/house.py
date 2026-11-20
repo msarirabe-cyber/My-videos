@@ -280,6 +280,7 @@ def build(c=None, lights=True):
     items = food(c, froot)
     door = front_door(c)
     # corridor side walls: the model's wall faces there render black -> plaster facing
+    box('corr_floor', (0.685, 3.08, 0.004), (1.60, 2.02, 0.008), tex('corr_floor', 'hinoki_planks', 0.8, 'world', tint=(1.0, 0.92, 0.82), rot90=True), c)
     plaster_wall('corr_wall_l', -0.12, -0.10, 2.10, 4.55, 0.0, CORR_CEIL, c)
     plaster_wall('corr_wall_r', 1.49, 1.51, 2.10, 4.55, 0.0, CORR_CEIL, c)
     low_table(c)
