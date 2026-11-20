@@ -543,6 +543,53 @@ def leg_ik(T, M, hips, side, target, P=None):
     return M
 
 
+def fix_knees(T, M, hips, min_flex=3.0):
+    """CLAUDE.md 10.2: knees never bend backwards. On frames where a knee is
+    straight or hyper-extended, bend it forward to `min_flex` degrees with a
+    forward knee pole (ankle position kept within ~1 mm)."""
+    P = target_fk(T, M, hips)
+    fwd = np.cross(P[:, T.map['LeftUpLeg']] - P[:, T.map['RightUpLeg']], np.array([0, 0, 1.0]))
+    fwd[:, 2] = 0; fwd /= np.linalg.norm(fwd, axis=-1, keepdims=True) + 1e-9
+    side = np.cross(fwd, np.array([0, 0, 1.0]))
+    fixed = 0
+    for s in ('Left', 'Right'):
+        iu, il, ia = T.map[s + 'UpLeg'], T.map[s + 'Leg'], T.map[s + 'Foot']
+        hp, kn, an = P[:, iu], P[:, il], P[:, ia]
+        u, v = kn - hp, an - kn
+        a, b = np.linalg.norm(u, axis=-1), np.linalg.norm(v, axis=-1)
+        flex = np.degrees(np.arcsin(np.clip(-(np.cross(u, v) * side).sum(-1) / (a * b + 1e-9), -1, 1)))
+        bad = flex < min_flex
+        if not bad.any():
+            continue
+        fixed += int(bad.sum())
+        d = np.sqrt(a * a + b * b + 2 * a * b * np.cos(np.radians(min_flex)))
+        dirv = (an - hp) / (np.linalg.norm(an - hp, axis=-1, keepdims=True) + 1e-9)
+        tgt = np.where(bad[:, None], hp + dirv * np.minimum(d, np.linalg.norm(an - hp, axis=-1))[:, None], an)
+        pole = kn + fwd * 0.5 + (kn - hp) * 0.0
+        # keep frames that are fine untouched: IK only changes bad frames
+        Mn = leg_ik_pole(T, M, hips, s, tgt, pole, P)
+        M = np.where(bad[:, None, None, None], Mn, M)
+        P = target_fk(T, M, hips)
+    return M, fixed
+
+
+def leg_ik_pole(T, M, hips, side, target, pole, P=None):
+    """two-bone leg IK with an explicit knee pole point"""
+    if P is None:
+        P = target_fk(T, M, hips)
+    iu, il, ia = T.map[side + 'UpLeg'], T.map[side + 'Leg'], T.map[side + 'Foot']
+    hp, kn, an = P[:, iu], P[:, il], P[:, ia]
+    new_knee, new_ank = two_bone_ik(hp, kn, an, target, pole)
+    M = M.copy()
+    R1 = swing(kn - hp, new_knee - hp)
+    kn1 = hp + np.einsum('fij,fj->fi', R1, kn - hp)
+    an1 = kn1 + np.einsum('fij,fj->fi', R1, an - kn)
+    R2 = swing(an1 - kn1, new_ank - kn1)
+    M[:, iu] = R1 @ M[:, iu]
+    M[:, il] = R2 @ R1 @ M[:, il]
+    return M
+
+
 def contacts(pos, fps, thr_speed, min_len=3):
     """boolean contact flags from low speed"""
     v = np.linalg.norm(np.gradient(smooth(pos, 1.0), axis=0), axis=-1) * fps
@@ -980,6 +1027,7 @@ def apply(arm, seq, start_frame=1, at=None, heading=None, floor_z=0.0,
     if plant_feet:
         M, hips, finfo = foot_plant(T, M, hips, seq.fps, floor_z)
         info.update(finfo)
+    M, info['knees_fixed'] = fix_knees(T, M, hips)
     if turned:
         # turn the character back; express the motion in world space again
         piv = Matrix.Translation(Vector(base))

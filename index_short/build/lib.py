@@ -1072,3 +1072,80 @@ def pose_idle(ch, start=0.5, clip='idle_standing', frame=1, seconds=1.0, heading
     res = mocap.apply(ch['arm'], seq, start_frame=frame, heading=heading)
     ch['res'] = res
     return res
+
+
+# ---------------------------------------------------------------- the pack (500 horses)
+SILKS = [(0.80, 0.05, 0.05), (0.05, 0.25, 0.75), (0.95, 0.75, 0.05), (0.05, 0.50, 0.20), (0.95, 0.95, 0.95),
+         (0.55, 0.10, 0.60), (0.95, 0.40, 0.05), (0.05, 0.05, 0.05), (0.90, 0.30, 0.55), (0.10, 0.65, 0.70),
+         (0.60, 0.35, 0.10), (0.30, 0.30, 0.85)]
+
+
+def gallop_dist(f, strip_start, table):
+    """distance travelled (m) by a horse whose gallop strip starts at strip_start"""
+    tab, D = table
+    loop_scene = FPS / STRIDES_PER_S
+    u = (np.asarray(f, float) - strip_start) / loop_scene
+    k = np.floor(u); r = u - k
+    return (k * D + np.interp(r, np.linspace(0, 1, len(tab)), tab)) * HORSE_SCALE
+
+
+def build_masters(n=12, frames=(1, 900), face_img=None, company=None):
+    """n galloping horse+jockey masters in place at the origin facing +X, each in
+    its own collection (excluded from the view layer; used via instancing).
+    company: optional list of (label, color) to put a company cloth on each."""
+    masters = []
+    table = None
+    coats = list(COATS)
+    for k in range(n):
+        cl = coll(f'Master{k}')
+        h = import_horse(f'MH{k}', coats[k % len(coats)], cl)
+        if table is None:
+            table = gallop_root_table(h)
+        st = setup_gallop(h, k / n, None, frames)
+        h['root'].rotation_euler = (0, 0, math.radians(90))      # face +X
+        bpy.context.view_layer.update()
+        silk = SILKS[k % len(SILKS)]
+        if company:
+            lab, col = company[k % len(company)]
+            company_cloth(h, lab, col, f'MH{k}', cl, frame=frames[0])
+        j = rider(h, silk, f'MJ{k}', cl, frame=frames[0])
+        helmet(j, silk, cl)
+        for o in list(bpy.data.objects):
+            if o.name.startswith((f'MJ{k}', f'MH{k}')) and cl not in o.users_collection:
+                link(o, cl)
+        masters.append(dict(coll=cl, horse=h, jockey=j, strip_start=st.frame_start))
+    lc = bpy.context.view_layer.layer_collection
+    for m in masters:
+        lc.children[m['coll'].name].exclude = True
+    return masters, table
+
+
+def build_pack(masters, table, lanes=20, rows=25, front_x0=0.0, frame0=1, frames=(1, 900),
+               lane_w=2.2, row_gap=5.2, seed=3, c=None):
+    """instances of the masters in a pack running towards +X on the home straight.
+    The leading row's nose is at front_x0 at frame0."""
+    c = c or coll('Pack')
+    rnd = random.Random(seed)
+    W = lanes * lane_w
+    fr = np.arange(frames[0], frames[1] + 1, dtype=float)
+    empties = []
+    for r in range(rows):
+        for l in range(lanes):
+            k = (r * 5 + l * 7 + rnd.randint(0, 3)) % len(masters)
+            m = masters[k]
+            e = bpy.data.objects.new(f'Pack_{r}_{l}', None)
+            e.instance_type = 'COLLECTION'; e.instance_collection = m['coll']
+            y = -W / 2 + (l + 0.5) * lane_w + rnd.uniform(-0.25, 0.25)
+            x = front_x0 - r * row_gap + rnd.uniform(-0.6, 0.6)
+            d = gallop_dist(fr, m['strip_start'], table) - gallop_dist(frame0, m['strip_start'], table)
+            link(e, c)
+            e.animation_data_create()
+            act = bpy.data.actions.new(f'PackA_{r}_{l}'); e.animation_data.action = act
+            for idx, vals in ((0, x + d), (1, np.full_like(d, y))):
+                fc = act.fcurves.new('location', index=idx)
+                fc.keyframe_points.add(len(fr))
+                fc.keyframe_points.foreach_set('co', np.stack([fr, vals], 1).ravel())
+                fc.keyframe_points.foreach_set('interpolation', [1] * len(fr))
+                fc.update()
+            empties.append(e)
+    return empties
