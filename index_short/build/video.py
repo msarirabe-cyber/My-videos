@@ -149,7 +149,7 @@ for i, dg in ((0, -55), (1, -50), (2, -45)):
     mocap.head_turn(dudes[i]['arm'], dudes[i]['res'], T(14.45) + 3 * i, dg, ramp=0.3, hold=1.0)
 
 # tear the tickets (B3): whole ticket until TEAR, two halves (one per hand) until TOSS, then they fall
-TEAR, TOSS = T(6.85), T(7.25)
+TEAR, TOSS = T(6.75), T(7.05)
 paper = lib.mat('Paper', (0.96, 0.94, 0.86), 0.7)
 for i in (0, 1):
     dd = dudes[i]
@@ -320,14 +320,14 @@ def shot(a, b):
 def a1(f):
     u = (f - 1) / (T(1.5) - 1)
     x = frontA(f) - 34 + 30 * u
-    return (x, PACK_EDGE - 1.6, 1.35 + 0.25 * math.sin(u * 3)), (x + 9, PACK_EDGE + 7, 1.1), 20
+    return (x, PACK_EDGE - 2.5, 1.4 + 0.25 * math.sin(u * 3)), (x + 9, PACK_EDGE + 6, 1.1), 20
 
 
 @shot(1.5, 2.9)        # A2: fast rise up and over the pack to the aerial
 def a2(f):
     u = ease_out((f - T(1.5)) / (T(2.9) - T(1.5)))
     fx = frontA(f)
-    return lerp((fx - 4, PACK_EDGE - 1.6, 1.6), (fx + 30, -38, 62), u), lerp((fx + 8, -10, 1.2), (fx - 45, 2, 0), u), 20 + 2 * u
+    return lerp((fx - 4, PACK_EDGE - 2.5, 1.6), (fx + 30, -38, 62), u), lerp((fx + 8, -10, 1.2), (fx - 45, 2, 0), u), 20 + 2 * u
 
 
 @shot(2.9, 4.4)        # A3: swoop down onto the rich dudes (they are in frame from the first frame)
@@ -355,8 +355,8 @@ def b2(f):
 def b3(f):
     u = ease((f - T(6.4)) / (T(7.25) - T(6.4)))
     c = np.array([25.1, DUDE_Y, 1.2])
-    a = math.radians(-20 + 22 * u)
-    return c + np.array([6.2 * math.sin(a), 6.2 * math.cos(a), 0.5]), c, 30
+    pos = c + np.array([lerp(4.2, 3.4, u), 2.35, 0.55])            # between the rail and the pack
+    return pos, c + np.array([-0.4, -0.2, 0.0]), 24
 
 
 @shot(7.25, 8.45)      # B4: purple dude walks away frustrated - tracking with him
