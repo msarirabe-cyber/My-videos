@@ -183,7 +183,7 @@ def living_room(variant='A'):
     if variant == 'A':
         ph('throw_pillows_01', loc=(-0.75, -1.25, 0.47), rot_z=math.pi, size=(0, 0.5))
     # wall clock (hands animated by the shot) on the right wall
-    clk = wall_clock((X1 - 0.07, 0.6, 1.85), math.pi / 2)
+    clk = wall_clock((X1 - 0.07, 0.6, 1.85), -math.pi / 2)
     R['clock'] = clk
     # moonlight through the window + cool rim from behind
     moon = light('SUN', (0, 0, 10), 0.6, (0.55, 0.65, 1.0), rot=(math.radians(62), 0, math.radians(180)), name='moon')
@@ -414,13 +414,13 @@ def neighborhood(seed=5, ymin=-210, ymax=-30, xr=170, avoid=((35, -160, 14),)):
             bpy.context.object.data.materials.append(sl)
 
 
-def city_far(seed=3, count=260, yr=(-420, -120)):
+def city_far(seed=3, count=260, yr=(-420, -120), clear=0.0):
     """far skyline blocks with lit windows"""
     rng = np.random.default_rng(seed)
     wm = window_shader('far_windows', 0.22)
     for i in range(count):
         x = rng.uniform(-300, 300); y = rng.uniform(*yr)
-        if abs(x - 40) < 20 and abs(y + 200) < 20:
+        if (abs(x - 40) < 20 and abs(y + 200) < 20) or math.hypot(x, y) < clear:
             continue
         w = rng.uniform(10, 26); h = rng.uniform(8, 60) * (1.8 if rng.random() < 0.08 else 1)
         box('far', (x, y, h / 2), (w, rng.uniform(10, 26), h), wm)

@@ -12,8 +12,8 @@ F=lambda t:int(round(t*30))+1
 cam=new_scene(res=(720,1280),samples=spp,pct=pct)
 world_hdri(PH+'/qwantani_night_puresky.hdr',0.35,tint=(0.6,0.7,1.0))
 sc=bpy.context.scene
-city_far(seed=11,count=900,yr=(-450,450))
-neighborhood(seed=4,ymin=-120,ymax=-20,xr=120,avoid=())
+city_far(seed=11,count=900,yr=(-450,450),clear=45)
+neighborhood(seed=4,ymin=-200,ymax=-60,xr=160,avoid=())
 box('ground',(0,0,-0.1),(1200,1200,0.1),mat('g',(0.02,0.02,0.025),0.9))
 # the building with THE window: brick 3-flat, all windows lit except one dark one
 brick=pbr('brick','brick_wall_02',0.5,tint=(0.6,0.5,0.45))
@@ -40,7 +40,7 @@ for fl,cz in ((0,1.6),(2,7.6)):
 r,a,ms,lenses=import_masked(at=(X,Y+0.75,3.41))
 seq=mocap.Sequence(); seq.add('idle_still',start=6.0,end=8.0,speed=0.5)
 res=mocap.apply(a,seq,start_frame=F(39.6),heading=0,floor_z=3.41)
-moonlight=light('SPOT',(X+3,Y-6,6),300,(0.55,0.65,1.0),0.2,name='moonspot',spot=math.radians(12)); aim_at(moonlight,(X,Y+0.75,5.0))
+moonlight=light('SPOT',(X+3,Y-6,6),1500,(0.55,0.65,1.0),0.2,name='moonspot',spot=math.radians(12)); aim_at(moonlight,(X,Y+0.75,5.0))
 light('SUN',(0,0,50),0.15,(0.5,0.6,1.0),rot=(math.radians(50),0,math.radians(20)))
 K=[(38.55,(X+1.5,Y-14,12),(X,Y,5),24,'lin'),
    (39.95,(X+40,Y-170,150),(X,Y+120,0),20,'out'),            # fast aerial pull-back over the city

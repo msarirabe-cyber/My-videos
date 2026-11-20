@@ -12,3 +12,4 @@ work/audio/*.wav
 work/log_*.txt
 work/*.log
 work/test_done.txt
+work/*.sh

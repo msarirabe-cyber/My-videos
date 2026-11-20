@@ -22,6 +22,8 @@ elif part=='FG':
     seq.add('point',start=4.0,end=6.6,blend=0.4)            # 23.8 humming, conducting
     seq.add('place_object',start=1.6,end=5.4,blend=0.4)     # 26.5 turns around, bends forward
 r,arm,ms,resm,lenses=actor('masked',(0,0),0,seq,start_frame=start)
+from couch import ground_feet
+print('GROUNDED',ground_feet(arm,resm))
 rep=mocap.check(arm,resm,obstacles=[floor],every=5,verbose=False)
 print('CHECK',json.dumps({k:(v if not isinstance(v,dict) else {kk:str(vv)[:80] for kk,vv in v.items()}) for k,v in rep.items()})[:600])
 head=lambda: arm.matrix_world@bone(arm,'Head').head+Vector((0,0,0.09))
@@ -91,6 +93,10 @@ if part=='FG':
             nm=mocap.canonical(vg.get(gi,''))
             if not (nm in keep or 'RightHand' in vg.get(gi,'')): kill.append(v)
         bmesh.ops.delete(bm,geom=kill,context='VERTS'); bm.to_mesh(o.data); bm.free()
+    for o in list(ms_)+[sw]+list(sw.children):
+        o.hide_render=True; o.keyframe_insert('hide_render',frame=1)
+        o.hide_render=False; o.keyframe_insert('hide_render',frame=F(27.2))
+        o.hide_render=True; o.keyframe_insert('hide_render',frame=F(29.3))
 hb=bone(arm,'Head')
 _rest=(arm.matrix_world@hb.bone.matrix_local).to_3x3()
 _ax=max(range(3),key=lambda i: abs(_rest.col[i].normalized().dot(Vector((0,-1,0)))))
@@ -140,11 +146,10 @@ else:
         # reflection of a glowing TV in the sunglasses
         refl=plane('tv_reflection',(0.0,-1.6,1.75),(0.5,0.38),emit_mat('refl',(0.6,0.75,1.0),6.0),rot=(math.pi/2,0,0))
         refl.visible_camera=False
-        h1=H(6.45); h2=H(7.55); h3=H(8.3); h4=H(9.0); h5=H(9.85)
-        fd=face_dir()
+        h1=H(6.45); fd1=face_dir(); h2=H(7.55); fd2=face_dir(); h3=H(8.3); h4=H(9.0); h5=H(9.85)
         lensc=lambda h: h+Vector((0,0,-0.005))
-        K=[(6.40,tuple(lensc(h1)+fd*0.30+Vector((0.04,0,0.01))),tuple(lensc(h1)),85,'lin'),
-           (7.55,tuple(lensc(h2)+fd*0.22+Vector((0.02,0,0.0))),tuple(lensc(h2)),85,'out'),     # macro creep on the lenses
+        K=[(6.40,tuple(lensc(h1)+fd1*0.34+Vector((0.03,0,0.01))),tuple(lensc(h1)),85,'lin'),
+           (7.55,tuple(lensc(h2)+fd2*0.26+Vector((0.02,0,0.0))),tuple(lensc(h2)),85,'out'),     # macro creep on the lenses
            (8.30,(h3.x*0.4+0.2,-2.2,1.45),(h3.x*0.6,0,1.15),35,'out'),                           # fast pull-back: swaying
            (9.05,(1.6,-1.6,1.7),(h4.x*0.5,0.4,1.3),26,'inout'),                                 # wrap round: the spinning wall
            (9.90,(2.1,-0.4,2.1),(0.0,0.8,1.3),24,'inout')]
@@ -156,10 +161,10 @@ else:
            (23.70,(-0.6,-1.9,1.45),(g[3].x,g[3].y,g[3].z-0.15),30,'inout'),                   # mumbling close to the lens: slide
            (25.10,(-1.9,-0.6,1.5),(g[4].x,g[4].y,1.2),30,'inout'),                            # humming/conducting: orbit
            (26.10,(-1.45,-0.45,1.55),(g[5].x,g[5].y,1.25),34,'lin'),                          # distorted voice: slow push
-           (26.60,(-2.6,-0.2,1.3),(g[6].x,g[6].y,1.1),30,'out'),                              # turns round: side view
-           (27.50,(-2.9,-1.2,1.25),(g[7].x,g[7].y,1.0),28,'inout'),
-           (28.70,(-3.3,-1.0,1.35),(g[8].x,g[8].y,1.0),26,'inout'),
-           (29.30,(-3.5,-0.9,1.4),(g[8].x,g[8].y,1.0),26,'lin')]
+           (26.60,(-1.6,-2.2,1.35),(g[6].x,g[6].y,1.15),30,'out'),                             # turns round (wall behind him)
+           (27.50,(-1.2,-1.9,1.1),(g[7].x,g[7].y,0.95),34,'inout'),
+           (28.70,(-1.0,-1.7,1.05),(g[8].x,g[8].y,0.9),36,'inout'),
+           (29.30,(-0.95,-1.65,1.05),(g[8].x,g[8].y,0.9),36,'lin')]
     cam_path(cam,K,f0,f1)
 optimize()
 sc.frame_start=f0; sc.frame_end=f1

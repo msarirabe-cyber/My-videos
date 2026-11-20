@@ -16,7 +16,7 @@ wall=pbr('wallC','plastered_wall_02',0.8,tint=(0.55,0.6,0.7))
 floor=pbr('floorC','dirty_carpet',1.2,tint=(0.3,0.3,0.33))
 box('f',(0,0,-0.05),(6,6,0.1),floor); box('c',(0,0,2.55),(6,6,0.1),wall)
 box('wb',(0,2.4,1.25),(6,0.12,2.5),wall); box('wl',(-2.6,0,1.25),(0.12,6,2.5),wall); box('wr',(2.6,0,1.25),(0.12,6,2.5),wall); box('wf',(0,-3.0,1.25),(6,0.12,2.5),wall)
-sofa=ph('sofa_02',loc=(0,0.35,0),rot_z=0,size=(0,2.0))          # faces -Y
+sofa=ph('sofa_02',loc=(0,0.35,0),rot_z=math.pi,size=(0,2.0))    # faces -Y
 # modern flat TV on a low cabinet behind the couch
 cab=box('cabinet',(0,2.05,0.25),(1.6,0.4,0.5),mat('cab',(0.06,0.05,0.05),0.4))
 box('tv_body',(0,2.2,1.05),(1.25,0.05,0.72),mat('tvb',(0.01,0.01,0.012),0.3,0.4))

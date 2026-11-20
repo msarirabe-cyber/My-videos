@@ -58,10 +58,11 @@ def seat_chars(sofa, seats, fwd=(0, 1, 0)):
     meshes = ph_meshes(sofa)
     x0 = seats[0][1].hips[0][0]
     cy = sofa.location.y
-    p = ray(meshes, (x0, cy + 0.15, 3), (0, 0, -1))
+    p = ray(meshes, (x0, cy + 0.15 * fwd[1], 3), (0, 0, -1))
     sofa.scale.z *= seat_top / p.z
     bpy.context.view_layer.update()
     # back-most point of the backs (world y), backrest front must be just behind it
+    sg = 1.0 if fwd[1] > 0 else -1.0          # sofa faces +Y (sg=1) or -Y (sg=-1)
     back_y = np.inf
     for a, r in seats:
         P = mocap.target_fk(r.T, r.M, r.hips)
@@ -69,9 +70,9 @@ def seat_chars(sofa, seats, fwd=(0, 1, 0)):
         for b in ('Spine', 'Spine1', 'Spine2'):
             j = r.T.j(b)
             if j is not None:
-                back_y = min(back_y, P[:, j, 1].min() - rad)
-    p2 = ray(meshes, (x0, cy + 2.0, seat_top + 0.18), (0, -1, 0))
-    sofa.location.y += (back_y - 0.01) - p2.y
+                back_y = min(back_y, (sg * P[:, j, 1]).min() - rad)
+    p2 = ray(meshes, (x0, cy + 2.0 * sg, seat_top + 0.18), (0, -sg, 0))
+    sofa.location.y += sg * ((back_y - 0.01) - sg * p2.y)
     bpy.context.view_layer.update()
     return meshes, seat_top
 
@@ -113,3 +114,21 @@ def set_wrists(arm, res, tracks):
         P = mocap.target_fk(T, res.M, res.hips)
         res.M = mocap.arm_ik(T, res.M, res.hips, side, tgt, P)
     mocap.write_action(T, res.M, res.hips, res.frames[0], res.action.name)
+
+
+def ground_feet(arm, res, floor_z=0.0):
+    """lower the body on frames where neither foot touches the floor (no floating)"""
+    T = res.T
+    P = mocap.target_fk(T, res.M, res.hips)
+    h0 = min(T.head('LeftFoot')[2], T.head('RightFoot')[2]) - T.head('LeftToeBase')[2] * 0 - 0.0
+    # rest: feet on the floor at import; ankle height above the floor
+    ank0 = min(T.head('LeftFoot')[2], T.head('RightFoot')[2]) - floor_z
+    low = np.minimum(P[:, T.map['LeftFoot'], 2], P[:, T.map['RightFoot'], 2]) - floor_z
+    toe = np.minimum(P[:, T.map['LeftToeBase'], 2], P[:, T.map['RightToeBase'], 2]) - floor_z
+    toe0 = T.head('LeftToeBase')[2] - floor_z
+    off = np.minimum(low - ank0, toe - toe0)
+    off = np.where(off > 0.005, off, 0.0)
+    off = mocap.smooth(off[:, None], 2.0)[:, 0]
+    res.hips = res.hips.copy(); res.hips[:, 2] -= off
+    mocap.write_action(T, res.M, res.hips, res.frames[0], res.action.name)
+    return float(off.max())

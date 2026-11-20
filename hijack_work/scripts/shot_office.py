@@ -20,7 +20,7 @@ SI=F(31.2)
 s1=mocap.Sequence(); s1.add('look_at_device',start=1.0,end=3.0)
 r1,a1,m1,res1,_=actor('fbi1',(SL.x-0.05,SL.y-0.62),180,s1,start_frame=SI)
 s2=mocap.Sequence(); s2.add('idle_standing',start=6.0,end=8.0)
-r2,a2,m2,res2,_=actor('fbi2',(SL.x+0.75,SL.y-0.55),215,s2,start_frame=SI)
+r2,a2,m2,res2,_=actor('fbi2',(SL.x-0.8,SL.y-0.5),150,s2,start_frame=SI)
 N=len(res1.M); i_=lambda t:F(t)-SI
 P=mocap.target_fk(res1.T,res1.M,res1.hips)
 hold=P[:,res1.T.map['RightHand']].copy()
@@ -47,7 +47,7 @@ cork=R['cork']
 s3=mocap.Sequence(); s3.add('write_whiteboard',start=0.3,end=4.3)
 r3,a3,m3,res3,_=actor('fbi1',(cork['centre'].x-0.15,cork['y']-0.58),180,s3,start_frame=SK,name='fbi1K')
 s4=mocap.Sequence(); s4.add('idle_standing',start=8.0,end=9.4); s4.add('shrug',start=0.0,end=2.2,blend=0.4); s4.add('idle_standing',start=9.0,end=10.5,blend=0.5)
-r4,a4,m4,res4,_=actor('fbi2',(cork['centre'].x+0.95,cork['y']-1.05),160,s4,start_frame=SK,name='fbi2K')
+r4,a4,m4,res4,_=actor('fbi2',(cork['centre'].x+0.95,cork['y']-1.05),15,s4,start_frame=SK,name='fbi2K')
 N3=len(res3.M); k_=lambda t:F(t)-SK
 P3=mocap.target_fk(res3.T,res3.M,res3.hips)
 press=np.tile(np.array([cork['centre'].x+0.02,cork['y']-0.06,cork['centre'].z-0.05]),(N3,1))
@@ -72,11 +72,14 @@ def vis(objs,fa,fb):
         o.hide_render=False; o.keyframe_insert('hide_render',frame=fa)
         o.hide_render=True; o.keyframe_insert('hide_render',frame=fb)
 vis(m1+m2+[tape],SI,F(33.2)); vis(m3+m4,SK,F(39))
+for o in bpy.data.objects:
+    if o.name.startswith('desk_lamp') or (o.parent and o.parent.name.startswith('desk_lamp')):
+        o.hide_render=False; o.keyframe_insert('hide_render',frame=1); o.hide_render=True; o.keyframe_insert('hide_render',frame=SK)
 # ---------------- camera
 C=cork['centre']
-KI=[(31.40,(SL.x-0.9,SL.y-0.45,top+0.35),(SL.x-0.1,SL.y-0.3,top+0.22),35,'lin'),      # along the desk: tape in hand
-    (32.20,(SL.x-0.45,SL.y-0.35,top+0.25),(SL.x,SL.y,SL.z),38,'inout'),                 # tracking to the VCR
-    (32.95,(SL.x+0.25,SL.y-0.30,top+0.2),(SL.x,SL.y,SL.z),40,'inout')]
+KI=[(31.40,(SL.x+1.05,SL.y-1.15,1.55),(SL.x-0.15,SL.y-0.45,1.2),26,'lin'),            # agents + the tape in his hand
+    (32.20,(SL.x+0.8,SL.y-0.8,1.32),(SL.x-0.02,SL.y-0.2,SL.z+0.05),30,'inout'),          # tracking along the desk to the VCR
+    (32.95,(SL.x+0.6,SL.y-0.6,1.18),(SL.x,SL.y,SL.z),34,'inout')]
 KK=[(34.60,(C.x-1.05,C.y-1.9,1.75),(C.x,C.y,C.z-0.1),28,'lin'),                        # over the shoulder: pinning
     (35.85,(C.x-0.55,C.y-1.45,1.65),(C.x+0.2,C.y,C.z-0.2),30,'inout'),
     (36.15,(C.x+0.1,C.y-2.4,1.5),(C.x+0.95,C.y-1.05,1.35),30,'out'),                    # whip to agent 2: shrug
