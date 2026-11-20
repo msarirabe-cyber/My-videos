@@ -42,13 +42,15 @@ The owner works only from a phone: keep messages short and clear, show stills as
 - **Nothing goes through anything else - including body parts:** hands through bodies, arms through torsos, legs through each other, fingers through objects, bodies through chairs/desks/cars/counters, clothes through bodies, objects through walls. Sitting characters sit ON the seat; legs go UNDER desks.
 
 ## 6. CAMERA
-- **FIRST 3 SECONDS = THE MOST MOVEMENT OF THE WHOLE VIDEO.** The camera is already moving fast at frame 1; something new every second. Subject visible in frame 1. Never a still start.
-- **New visual every 2-3 seconds, never longer.**
-- **Fast camera moves so it's never boring - but ONLY as long as the scene stays clear** and easy to understand. Quick pushes and pull-backs, swoops, fast orbits, tracking shots, rises and dives, clean fast pans between shots.
+- **BRISK, ALWAYS MOVING, ALWAYS FOCUSED.** Lots of camera movement at a brisk pace - not slow and drifting, not fast and frantic. Smooth, eased moves; no shaking, no snaps.
+- **Every move has a purpose:** it follows, reveals, or pushes in on THE FOCUS of that moment. Never move just to move. Never random.
+- **THE FOCUS is always the thing the voice is talking about right then** (the person, object, or action). It is always clearly in frame, sharp, and easy to read. When the voice moves on to something new, the camera moves to that new thing - carrying the eye from one to the next (follow a rope, a falling object, a look).
+- **In every shot list, name the FOCUS of every shot.**
+- The first 3 seconds have the most movement - the camera is already moving at frame 1, subject visible in frame 1. Never a still start.
 - **Never repeat a camera move right after itself, even in a different form** (a fast push-in then a slow push-in counts as a repeat) - unless the next shot is a different scene.
-- **NO MOTION BLUR anywhere** (turn it off, including fast pans) and **NO RANDOM COLORS**, color flashes, or tints, even when moving fast.
-- The camera never fully stops - even "holds" creep slowly. No random shaking.
-- Smooth eased moves (no robotic straight-line moves). Wide lens for action, longer lens for faces.
+- **NO MOTION BLUR anywhere** and **NO RANDOM COLORS**, color flashes, or tints.
+- The camera never fully stops - even holds keep a small purposeful move.
+- Wide lens for action, longer lens for faces.
 
 ## 7. STORY, TIMING & LOOK
 - **Whatever the voice mentions at that moment is the visual focus** and clearly in frame.
@@ -193,13 +195,14 @@ Numbers are for a normal healthy adult. Use them when posing, when animating by 
 ---
 
 ## 13. CAMERA PLAYBOOK (measured frame-by-frame from 5 reference Shorts)
-These numbers come from optical-flow measurement of five reference Shorts. Follow them for every video. Sections 6 and 7 still apply (NO motion blur, no text except subtitles).
+These numbers come from optical-flow measurement of five reference Shorts. Follow them for every video. Section 6 comes FIRST: brisk, clear, always focused on what the voice is talking about - use the numbers below only where they fit that (if a move here would be frantic or unclear, make it brisker-but-clear instead). Section 7 still applies (no text except subtitles).
 
 ### 13.1 The numbers
+- **Every framing has a FOCUS** (what the voice is talking about) and the move serves it.
 - **The camera NEVER stops.** In the references 0-4% of frames are still, and the longest still moment is 0.27 s. Even a "hold" drifts: push or pull so the subject changes size by 10-20% per second, or slide 8-25% of the frame width per second.
 - **A new framing every 1.2-1.6 seconds** for action/true-story videos (about 2 s for calm or fairy-tale stories). A 30 s video = 17-24 framings. A 55 s video = 35-45 framings.
 - **Longest hold: 2-4 seconds**, only for a big reveal, a dream bubble, an anatomy cutaway, or a line of dialogue - and still creeping.
-- **Framings are joined by FAST TRAVEL MOVES, not hard cuts.** The camera physically flies from one subject to the next in 8-13 frames (0.3-0.45 s). The whole video should feel like one flying camera. Hard cuts are rare (0-3 per video), only for time jumps or flashbacks, and then as a 3-7 frame dissolve or a 3-frame white flash.
+- **Framings are joined by FAST TRAVEL MOVES, not hard cuts.** The camera physically moves from one FOCUS to the next in about 12-18 frames (0.4-0.6 s) - brisk, smooth, eased, never a blur of motion. The whole video should feel like one flying camera. Hard cuts are rare (0-3 per video), only for time jumps or flashbacks, and then as a 3-7 frame dissolve or a 3-frame white flash.
 - **Push-ins and pull-backs are about 50/50** - alternate them. Never the same move twice in a row.
 - **Easing:** moves start fast and land soft (most of the distance is covered in the first half of the move).
 - Faster moves inside a framing: up to 30-45% size change per second, or 30-60% of the frame width per second, when following action.
