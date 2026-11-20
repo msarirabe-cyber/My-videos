@@ -440,6 +440,7 @@ def scene_C(S, cam, P):
         ry = ay + reach[nm]
         for o in [item] + list(item.children):
             o.hide_render = False; o.keyframe_insert("hide_render", frame=f0)
+        S.riser.location = (ax, ry, 0.40); S.riser.keyframe_insert("location", frame=f0)
         # Alice facing the riser (+Y)
         key_root(a, f0, ax, ay, 180); idle(a, f0)
         r.set_influence("arms", 1.0, f0); r.set_influence("legs", 0.0, f0)
@@ -486,7 +487,7 @@ def scene_C(S, cam, P):
         S.placed[nm] = (place_local[nm], f1)
     (a0, a1), (b0, b1), (c0, c1) = shots
     cam.move(a0, a1, (3.0, 1.9, 2.4), (3.3, 1.95, 1.4), (4.2, 2.92, 0.8), (4.4, 2.7, 1.0), 20, 22, 'out')
-    cam.move(b0, b1, (5.7, 1.95, 1.45), (5.65, 1.95, 1.45), (6.9, 3.4, 1.1), (4.4, 2.8, 1.0), 22, 22, 'out')
+    cam.move(b0, b1, (3.35, 1.9, 1.55), (3.4, 1.92, 1.55), (2.0, 3.6, 1.0), (4.45, 2.85, 1.0), 22, 22, 'out')
     cam.move(c0, c1, (3.4, 3.62, 0.7), (3.5, 3.55, 2.0), (4.3, 2.8, 1.0), (4.75, 2.7, 0.95), 20, 20, 'io')
     for o in [S.riser] + list(S.riser.children):
         o.hide_render = False; o.keyframe_insert("hide_render", frame=a0)
@@ -512,7 +513,7 @@ def scene_D(S, cam, P):
         bpy.context.scene.frame_set(f)
         c = cart.location.copy()
         t = (f - f0) / (f1 - f0)
-        cam.put(f, Vector((c.x + 1.0, c.y + 0.75 - 0.3 * t, 1.7)), Vector((c.x - 0.05, c.y + 0.6, 0.95)), 20)
+        cam.put(f, Vector((c.x + 1.55, c.y + 0.2 - 0.3 * t, 1.6)), Vector((c.x - 0.05, c.y + 0.75, 0.9)), 24)
 
 # ------------------------------------------------------------------ scene E
 def scene_E(S, cam, P):
@@ -550,7 +551,7 @@ def scene_E(S, cam, P):
     pinch_curl(rc, "Left", h - 4); rc.key_fingers("Left", h - 8, curl=0.15, thumb=0.2)
     lean(c, h - 8, 10, 0, 0, (0, 0, 0)); lean(c, h, 14, 0, 0, (4, 0, 0))
     # cashier brings it up close to his face and squints (head tilt, lean in)
-    near = Vector((8.38, 0.68, 1.50))
+    near = Vector((8.32, 0.70, 1.24))
     qN = rc.hand_quat("Left", (-0.15, 1, 0.15), (1, 0, 0))
     rc.key_hand("Left", h + 14, near, quat=qN, elbow=near + Vector((0.25, -0.25, -0.3)))
     rc.key_hand("Left", g1, near + Vector((0.0, 0.0, 0.015)), quat=qN, elbow=near + Vector((0.25, -0.25, -0.3)))
@@ -586,7 +587,7 @@ def scene_F(S, cam, P):
     S.screens[1].hide_render = False; S.screens[1].keyframe_insert("hide_render", frame=f0 + 3)
     bake_follow(S.bill, c, "LeftHand", f0, f1, flip_inv_offset(c, bill_offset_pinch(c, "Left")))
     # camera: fast pull-back revealing both of them and the screen
-    cam.move(f0, f1, (7.95, 0.25, 1.15), (7.2, -1.35, 1.75), (7.75, 0.82, 1.05), (8.05, 0.85, 1.2), 30, 24, 'out')
+    cam.move(f0, f1, (7.75, -0.05, 1.25), (7.6, -0.9, 1.55), (7.9, 0.9, 1.2), (7.95, 0.9, 1.25), 26, 24, 'out')
 
 # ------------------------------------------------------------------ scene G
 BILL_SPOT = Vector((8.33, 1.0, 0.9 + 0.0004))
@@ -626,7 +627,7 @@ def scene_G(S, cam, P):
     lean(c, f0 + 26, 3, -4, 0, (6, 0, -10)); lean(c, f1 - 10, 3, -4, 0, (-4, 0, -14)); lean(c, f1, 3, -4, 0, (2, 0, -10))
     bake_follow(hs, c, "RightHand", f0 + 13, f1, off)
     # camera: low-angle orbit-rise around the cashier
-    cam.orbit(f0, f1, (8.66, 0.9), 1.75, 1.0, 1.5, 200, 150, (8.66, 1.0, 1.45), 24, 'io')
+    cam.orbit(f0, f1, (8.66, 0.9), 1.0, 1.3, 1.55, 215, 150, (8.66, 1.0, 1.45), 22, 'io')
     P["handset_off"] = True
 
 # ------------------------------------------------------------------ scene H
@@ -895,6 +896,7 @@ def build(scenes):
         if nm in scenes:
             fn(S, cam, P)
     # cart contents: items keyed in world in C; parent-space keys for the rest of the film handled by cart_state
+    finalize_cuts(S)          # hold cart/characters across cuts before items ride the cart
     cart_state(S, scenes)
     cam.bake()
     finalize_cuts(S)
