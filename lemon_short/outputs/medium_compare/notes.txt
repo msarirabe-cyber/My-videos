@@ -1,0 +1,4 @@
+Partial result (run aborted by request). Frame 460 (19.1 s), medium settings = Cycles 32 spp, adaptive threshold 0.02.
+Render time/frame: 720p ~70 s, native 1080p ~158 s. Real-ESRGAN (CPU): general-x4v3 ~12 s, x2plus ~41 s.
+PSNR vs native 1080p: Lanczos 42.1 dB, ESRGAN x4v3 38.1 dB, ESRGAN x2plus 37.1 dB.
+Not done: 3 s clip, flicker check, face check (no clear face frame was rendered before the abort).
