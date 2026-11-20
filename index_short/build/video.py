@@ -408,7 +408,7 @@ def b3(f):
     u = ease((f - T(6.4)) / (T(7.25) - T(6.4)))
     c = np.array([25.1, DUDE_Y, 1.2])
     pos = c + np.array([lerp(4.2, 3.4, u), 2.35, 0.55])            # between the rail and the pack
-    return pos, c + np.array([-0.4, -0.2, 0.0]), 24
+    return pos, c + np.array([-0.4, -0.2, 0.1]), 38
 
 
 @shot(7.25, 8.45)      # B4: purple dude walks away frustrated - tracking with him
