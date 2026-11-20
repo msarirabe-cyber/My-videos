@@ -513,7 +513,7 @@ def scene_D(S, cam, P):
         bpy.context.scene.frame_set(f)
         c = cart.location.copy()
         t = (f - f0) / (f1 - f0)
-        cam.put(f, Vector((c.x + 1.55, c.y + 0.2 - 0.3 * t, 1.6)), Vector((c.x - 0.05, c.y + 0.75, 0.9)), 24)
+        cam.put(f, Vector((c.x - 1.05, c.y + 0.1 - 0.25 * t, 1.7)), Vector((c.x + 0.05, c.y + 0.7, 0.9)), 18)
 
 # ------------------------------------------------------------------ scene E
 def scene_E(S, cam, P):
@@ -587,7 +587,7 @@ def scene_F(S, cam, P):
     S.screens[1].hide_render = False; S.screens[1].keyframe_insert("hide_render", frame=f0 + 3)
     bake_follow(S.bill, c, "LeftHand", f0, f1, flip_inv_offset(c, bill_offset_pinch(c, "Left")))
     # camera: fast pull-back revealing both of them and the screen
-    cam.move(f0, f1, (7.75, -0.05, 1.25), (7.6, -0.9, 1.55), (7.9, 0.9, 1.2), (7.95, 0.9, 1.25), 26, 24, 'out')
+    cam.move(f0, f1, (6.75, -0.55, 1.45), (6.25, -1.35, 1.75), (7.95, 0.92, 1.2), (8.0, 0.92, 1.25), 24, 22, 'out')
 
 # ------------------------------------------------------------------ scene G
 BILL_SPOT = Vector((8.33, 1.0, 0.9 + 0.0004))
@@ -994,6 +994,8 @@ if __name__ == "__main__":
     project_points(S, start, end, os.path.join(out, "points.json"))
     json.dump(P, open(os.path.join(out, "params.json"), "w"))
     sc.render.filepath = out + "/f_"
+    if os.environ.get("RESUME"):
+        sc.render.use_overwrite = False; sc.render.use_placeholder = True
     if os.environ.get("SAVE_BLEND"): bpy.ops.wm.save_as_mainfile(filepath=A("build", tag + ".blend"))
     t1 = time.time()
     if os.environ.get("FRAMES"):
