@@ -36,6 +36,8 @@ def import_gltf(path, tag):
                     acts[s.action.name] = s.action
         if arm.animation_data.action:
             acts[arm.animation_data.action.name] = arm.animation_data.action
+        import re as _re
+        acts = {_re.sub(r'\.\d{3}$', '', k): v for k, v in acts.items()}
         arm.animation_data.action = None
         for t in list(arm.animation_data.nla_tracks):
             arm.animation_data.nla_tracks.remove(t)
@@ -455,6 +457,41 @@ def make_sack(name):
 
 # --------------------------------------------------------------------------- characters
 
+def add_jaw(meshes, arm):
+    """'jaw' shape key on the Cool Man head + teeth: lower jaw rotates open (mouth-open reaction)."""
+    c, r, lo, hi = head_info(meshes, arm)
+    bpy.context.view_layer.update()
+    teeth = [m for m in meshes if 'teeth' in m.data.materials[0].name.lower()][0]
+    tz = [(teeth.matrix_world @ v.co).z for v in teeth.data.vertices]
+    mouth_z = (min(tz) + max(tz)) / 2 - 0.002          # between the lips, from the model's own teeth
+    pivot = Vector((c.x, c.y + 0.3 * r.y, mouth_z + 0.03))
+    R = Matrix.Rotation(math.radians(11), 4, 'X')
+    for m in meshes:
+        mn = m.data.materials[0].name.lower()
+        if not ('skin' in mn or 'teeth' in mn):
+            continue
+        idx = {g.index: g.name for g in m.vertex_groups}
+        if not m.data.shape_keys:
+            m.shape_key_add(name='Basis')
+        k = m.shape_key_add(name='jaw', from_mix=False)
+        mw = m.matrix_world
+        mwi = mw.inverted()
+        for v in m.data.vertices:
+            w = sum(g.weight for g in v.groups if short(idx[g.group]) in ('Head', 'HeadTop_End', 'Neck'))
+            p = mw @ v.co
+            if w < 0.3 or p.y > c.y + 0.25 * r.y:
+                continue
+            # falloff: full below the mouth line, fading 1.5 cm above it, fading toward the neck
+            a = min(1.0, max(0.0, (mouth_z + 0.002 - p.z) / 0.008))
+            a *= min(1.0, max(0.0, (p.z - (lo.z - 0.02)) / 0.04))
+            if 'teeth' in mn:
+                a = 1.0 if p.z < mouth_z + 0.004 else 0.0
+            if a <= 0:
+                continue
+            q = pivot + (R @ (p - pivot))
+            k.data[v.index].co = mwi @ p.lerp(q, a)
+
+
 def load_parker(beanie=True):
     root, arm, meshes, acts = import_gltf(os.path.join(ASSETS, 'cool_man', 'scene.gltf'), 'parker')
     scale_to(root, meshes, 1.80)
@@ -479,6 +516,7 @@ def load_parker(beanie=True):
             tint_material(mat, (0.05, 0.035, 0.025), mix=0.5)
     if beanie:
         add_beanie('parker', meshes, arm)
+    add_jaw(meshes, arm)
     rig = Rig(arm, root)
     return rig, meshes, acts
 

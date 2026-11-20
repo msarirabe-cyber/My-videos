@@ -133,6 +133,7 @@ def lights():
     LIGHTS['monitor'] = light('monitor_glow', 'AREA', (d['x'] + 0.3, d['y'], d['top'] + 0.38), 12, (0.45, 0.62, 1.0), size=0.38,
                               rot=(0, math.radians(90), 0))
     LIGHTS['bedlamp'] = light('bedlamp', 'POINT', (3.2, 6.6, 1.0), 25, (1.0, 0.68, 0.38), size=0.1)
+    LIGHTS['bedfill'] = light('bedfill', 'AREA', (1.6, 5.0, 2.55), 0, (0.55, 0.68, 1.0), size=2.0)
     # moonlight through the living-room window (fills the burglar inside)
     LIGHTS['winmoon'] = light('winmoon', 'AREA', (-4.0, 0.4, 1.5), 25, (0.5, 0.65, 1.0), size=1.2, rot=(math.radians(-90), 0, 0))
     LIGHTS['ceil_day'] = light('ceil_day', 'AREA', (-3.0, 3.5, 2.6), 0, (1.0, 0.95, 0.88), size=3.5)
@@ -144,9 +145,9 @@ def lights():
 
 STATES = {
     # name: (world day mix, world strength, {light: energy})
-    'night': (0.0, 3.5, dict(moon=2.6, sun=0, porch=120, floorlamp=320, monitor=30, bedlamp=80, winmoon=90,
+    'night': (0.0, 3.5, dict(moon=2.6, sun=0, porch=120, floorlamp=320, monitor=30, bedlamp=80, bedfill=70, winmoon=90,
                              ceil_day=0, ceil_day_bed=0, apt_ceil=0, apt_door=0, street=900)),
-    'day': (1.0, 1.0, dict(moon=0, sun=4.0, porch=0, floorlamp=0, monitor=6, bedlamp=0, winmoon=0,
+    'day': (1.0, 1.0, dict(moon=0, sun=4.0, porch=0, floorlamp=0, monitor=6, bedlamp=0, bedfill=0, winmoon=0,
                            ceil_day=250, ceil_day_bed=200, apt_ceil=160, apt_door=70, street=0)),
 }
 

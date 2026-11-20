@@ -437,7 +437,7 @@ def desk_area(cname):
     for sy in (y - 0.42, y + 0.42):
         box('speaker', x + 0.06, x + 0.18, sy - 0.05, sy + 0.05, top, top + 0.2, plastic, cname, bevel=0.005)
     # keyboard (beige-black, 2009) with key grid
-    kx = x + 0.47
+    kx = x + 0.58
     kb = box('keyboard', kx - 0.08, kx + 0.08, y - 0.22, y + 0.22, top, top + 0.025, plastic, cname, bevel=0.004)
     kb.rotation_euler = (0, math.radians(-4), 0)
     keym = mat('keycap', (0.07, 0.07, 0.08), rough=0.45)
@@ -456,8 +456,8 @@ def desk_area(cname):
     k.data.materials.append(keym)
     put(k, cname)
     # mouse + pad (right side of user: user faces -X, so his right is -Y... user's right = +Y? facing -X, right hand is at +Y)
-    my = y + 0.42
-    mx = x + 0.47
+    my = y + 0.36
+    mx = x + 0.58
     box('mousepad', mx - 0.11, mx + 0.11, my - 0.12, my + 0.12, top, top + 0.003, mat('pad', (0.05, 0.1, 0.25), rough=0.9), cname)
     bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12, radius=1, location=(mx, my, top + 0.003))
     mo = bpy.context.object
@@ -482,6 +482,21 @@ def desk_area(cname):
 
 
 def office_chair(seat_z, cx, cy, cname='interior'):
+    before = set(bpy.data.objects)
+    _office_chair(seat_z, cx, cy, cname)
+    root = bpy.data.objects.new('chair_root', None)
+    bpy.context.scene.collection.objects.link(root)
+    put(root, cname)
+    root.location = (cx, cy, 0)
+    bpy.context.view_layer.update()
+    for o in bpy.data.objects:
+        if o not in before and o is not root and o.parent is None:
+            o.parent = root
+            o.matrix_parent_inverse = root.matrix_world.inverted()
+    return root
+
+
+def _office_chair(seat_z, cx, cy, cname='interior'):
     m = mat('chair_fabric', (0.06, 0.06, 0.07), rough=0.8, noise=0.2, nscale=60)
     metal = mat('chair_metal', (0.3, 0.3, 0.32), rough=0.3, metal=1)
     seat = box('chair_seat', cx - 0.24, cx + 0.24, cy - 0.24, cy + 0.24, seat_z - 0.08, seat_z, m, cname, bevel=0.03)
@@ -732,12 +747,12 @@ def apartment():
     # couch facing the door (+Y back against back wall)
     cm = mat('apt_couch', (0.42, 0.3, 0.16), rough=0.9, noise=0.2, nscale=12, bump=0.2, bscale=80)
     cx, cy = ox - 0.3, oy + 1.6
-    box('apt_couch_base', cx - 1.2, cx + 1.2, cy - 0.45, cy + 0.45, 0.08, 0.44, cm, cname, bevel=0.04)
-    box('apt_couch_back', cx - 1.2, cx + 1.2, cy + 0.2, cy + 0.55, 0.44, 0.95, cm, cname, bevel=0.06)
-    box('apt_couch_armL', cx - 1.35, cx - 1.1, cy - 0.45, cy + 0.55, 0.08, 0.66, cm, cname, bevel=0.05)
-    box('apt_couch_armR', cx + 1.1, cx + 1.35, cy - 0.45, cy + 0.55, 0.08, 0.66, cm, cname, bevel=0.05)
+    box('apt_couch_base', cx - 1.2, cx + 1.2, cy - 0.45, cy + 0.45, 0.08, 0.29, cm, cname, bevel=0.04)
+    box('apt_couch_back', cx - 1.2, cx + 1.2, cy + 0.2, cy + 0.55, 0.29, 0.86, cm, cname, bevel=0.06)
+    box('apt_couch_armL', cx - 1.35, cx - 1.1, cy - 0.45, cy + 0.55, 0.08, 0.58, cm, cname, bevel=0.05)
+    box('apt_couch_armR', cx + 1.1, cx + 1.35, cy - 0.45, cy + 0.55, 0.08, 0.58, cm, cname, bevel=0.05)
     for i, x in enumerate((cx - 0.55, cx + 0.55)):
-        box('apt_cushion%d' % i, x - 0.53, x + 0.53, cy - 0.45, cy + 0.22, 0.44, 0.55, cm, cname, bevel=0.05)
+        box('apt_cushion%d' % i, x - 0.53, x + 0.53, cy - 0.45, cy + 0.22, 0.29, 0.385, cm, cname, bevel=0.05)
     # coffee table with pizza box + soda can, TV on the left
     wood = stripes_mat('wood', (0.25, 0.13, 0.06), (0.35, 0.19, 0.09), 25, 'X')
     box('apt_table', cx - 0.6, cx + 0.6, cy - 1.35, cy - 0.85, 0.38, 0.43, wood, cname)

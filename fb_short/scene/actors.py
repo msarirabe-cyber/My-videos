@@ -85,7 +85,7 @@ def carry_sack_pose(F, side='Right'):
     """Fist at the front of the shoulder, sack slung over it. Returns sack world matrix."""
     s = 1 if side == 'Left' else -1
     sh = F.head_w(side + 'Arm')
-    tgt = sh + F.fwd * 0.10 + Vector((0, 0, 0.02)) + F.left * (s * -0.02)
+    tgt = sh + F.fwd * 0.2 + Vector((0, 0, -0.06)) + F.left * (s * -0.03)
     pole = -F.fwd * 0.3 + Vector((0, 0, -1)) + F.left * s * 0.6
     finger = (-F.fwd * 0.6 + Vector((0, 0, -0.5)) + F.left * s * 0.2)
     palm = -F.fwd
@@ -124,12 +124,12 @@ def sack_on_floor(pos, scale=0.21, tilt=0.0):
 def type_pose(F, t=0.0, kb_center=None):
     """Both hands on the keyboard, fingertips on keys; small alternating finger taps by t."""
     d = sets.DESK
-    kc = Vector(kb_center) if kb_center is not None else Vector((d['x'] + 0.47, d['y'], d['top'] + 0.035))
+    kc = Vector(kb_center) if kb_center is not None else Vector((d['x'] + 0.58, d['y'], d['top'] + 0.035))
     for side, off in (('Left', -0.09), ('Right', 0.07)):
         s = 1 if side == 'Left' else -1
         # wrist sits ~8 cm behind the fingertips, ~4 cm above the keys
         tip = kc + F.left * (s * 0.085) + F.fwd * 0.0
-        wrist = tip - F.fwd * 0.115 + Vector((0, 0, 0.045))
+        wrist = tip - F.fwd * 0.115 + Vector((0, 0, 0.065))
         pole = -F.fwd * 0.4 + Vector((0, 0, -1)) + F.left * s * 0.5
         finger = F.fwd + Vector((0, 0, -0.32))
         palm = Vector((0, 0, -1)) + F.fwd * 0.3
@@ -149,7 +149,7 @@ def type_pose(F, t=0.0, kb_center=None):
 def mouse_pose(F, side, mouse_obj, scroll=0.0):
     """Hand resting on the mouse; index finger on the wheel (curled a bit less)."""
     mp = mouse_obj.matrix_world.translation
-    wrist = mp - F.fwd * 0.085 + Vector((0, 0, 0.05))
+    wrist = mp - F.fwd * 0.085 + Vector((0, 0, 0.062))
     s = 1 if side == 'Left' else -1
     pole = -F.fwd * 0.4 + Vector((0, 0, -1)) + F.left * s * 0.6
     F.hand(side, wrist, pole, F.fwd + Vector((0, 0, -0.45)), Vector((0, 0, -1)) + F.fwd * 0.2, curl=0.45, thumb=0.3)
