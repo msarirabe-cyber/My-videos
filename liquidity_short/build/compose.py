@@ -95,14 +95,14 @@ SFX_AT = [('whoosh', 0.0, -4), ('record_scratch', 2.46, -6), ('door_bell', 4.8, 
           ('tick', 13.1, -14), ('tick', 13.6, -14), ('tick', 14.1, -14), ('splash', 15.9, -5), ('thunk', 19.9, -4),
           ('register_drawer', 23.3, -7), ('pigeon_coo', 24.0, -12)]
 ins = ['-i', VOICE, '-i', os.path.join(SFX, 'music.wav')]
-flt = ['[1:a]volume=1.0[v]', '[2:a]volume=-21dB[m]']
+flt = ['[1:a]loudnorm=I=-12:TP=-1:LRA=7,volume=2.0[v]', '[2:a]volume=-27dB[m]']
 labels = ['[v]', '[m]']
 k = 3
 for name, at, db in SFX_AT:
     if at >= DUR:
         continue
     ins += ['-i', os.path.join(SFX, name + '.wav')]
-    flt.append(f'[{k}:a]volume={db}dB,adelay={int(at * 1000)}|{int(at * 1000)}[s{k}]'); labels.append(f'[s{k}]'); k += 1
+    flt.append(f'[{k}:a]volume={db - 12}dB,adelay={int(at * 1000)}|{int(at * 1000)}[s{k}]'); labels.append(f'[s{k}]'); k += 1
 flt.append(''.join(labels) + f'amix=inputs={len(labels)}:normalize=0,atrim=0:{DUR},alimiter=limit=0.95[a]')
 cmd = ['ffmpeg', '-y', '-loglevel', 'error', '-framerate', str(FPS), '-i', os.path.join(tmp, 'o%04d.png')] + ins + \
       ['-filter_complex', ';'.join(flt), '-map', '0:v', '-map', '[a]', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '23',
