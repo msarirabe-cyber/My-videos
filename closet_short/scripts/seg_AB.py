@@ -20,10 +20,12 @@ r1 = mocap.apply(m1[1], seq, start_frame=1, at=(3.28, -0.05), heading=90)
 P1 = anim.joints(m1[1], r1); head1 = anim.joint(r1, P1, 'Head')
 # --- man on a stool mounting the camera under the (lower) corridor ceiling (F3-F4)
 STOOL = (0.90, 3.50)
-m2 = chars.man(cc, (STOOL[0], STOOL[1], 0.0), 'man_mount')   # the hallway ceiling is low: he reaches it from the floor
+stool, sn = props.ph_model('folding_wooden_stool', c=hc, loc=(*STOOL, 0), rot_z=0, name='stool')   # Poly Haven CC0
+stool.scale = (1, 1, 0.82)            # 0.36 m step: his head stays clear of the low hallway ceiling
+m2 = chars.man(cc, (STOOL[0], STOOL[1], 0.36), 'man_mount')
 seq = mocap.Sequence(30); seq.add('write_whiteboard', start=0.6, end=4.6)
 T0 = F(1.75)
-r2 = mocap.apply(m2[1], seq, start_frame=T0, at=STOOL, heading=180)
+r2 = mocap.apply(m2[1], seq, start_frame=T0, at=STOOL, heading=180, floor_z=0.36)   # stands ON the stool
 P2 = anim.joints(m2[1], r2); rh = anim.joint(r2, P2, 'RightHand')
 k = int(np.argmax(rh[:, 2])); hand = Vector(rh[k])
 print('hand max at clip frame', k, 'pos', hand)
@@ -54,7 +56,7 @@ cp = CamPath(cam)
 cp.add(0.0, 1.1, ((hf.x + 0.40, hf.y - 0.16, hf.z + 0.02), hf, 32, 4), ((2.45, -1.0, 1.78), (4.05, -0.22, 0.95), 22, -3))     # fast pull-back
 cp.add(1.1, 1.78, ((2.45, -1.0, 1.78), (4.05, -0.22, 0.95), 22, -3), ((3.42, -0.48, 1.12), (4.05, -0.24, 0.9), 34, 0))        # push to the gap
 A3 = (0.62, 4.32, 1.55)
-cp.add(1.78, 2.15, ((3.42, -0.48, 1.12), (4.05, -0.24, 0.9), 34, 0), (A3, tuple(body), 26, 8), ease_inout, via=(1.6, 0.8, 1.95))   # whip/travel into the corridor
+cp.add(1.78, 2.15, ((3.42, -0.48, 1.12), (4.05, -0.24, 0.9), 34, 0), (A3, tuple(body), 26, 8), ease_inout, via=(1.0, 1.2, 1.6))   # whip/travel into the corridor
 A3b = (0.78, 4.22, 1.62)
 cp.add(2.15, 3.1, (A3, tuple(body), 26, 8), (A3b, tuple(body), 28, 4), lin)                                   # creep on the hands
 cp.add(3.1, 4.3, (A3b, tuple(lensp), 28, 4), (tuple(lensp + lens_dir * 0.04), tuple(lensp + lens_dir * -1.0), 55, 0), lambda x: x ** 2.2)   # push into the lens
