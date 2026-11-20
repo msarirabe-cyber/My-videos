@@ -146,6 +146,7 @@ for i, dd in dudes.items():
     t = lib.ticket(f'Ticket{i}', f'WIN #{(3, 7, 12, 5)[i]}')
     lib.in_hand(dd, t, side, frame=1)
     tickets[i] = t
+lib.show([tickets[2]], [(1, T(23.5))])     # put away before the binoculars come out (off screen)
 d2 = dudes[2]
 mocap.nod(d2['arm'], d2['res'], T(5.75), count=1, deg=-22, cycle=0.9)      # looks up at the scoreboard
 mocap.nod(d2['arm'], d2['res'], T(6.3), count=1, deg=26, cycle=1.6)        # head drops
