@@ -26,9 +26,9 @@ A 0.0-3.0 "This IDIOT got himself STUCK... in the SKY."
 B 3.2-10.0 "You SEE, in nineteen eighty-TWO, a truck driver in California named Larry Walters, who wasn't subscribed to my channel, had a dream..."
  3. 3.2-4.6 Dive down through the clouds to a tilted high aerial of a 1982 California suburb by the ocean.
  4. 4.6-6.0 "a truck driver in California": side tracking along a big rig on a coastal highway, Larry in the cab, his elbow out the window.
- 5. 6.0-7.4 "named Larry Walters": through-glass push through the windshield to a close-up of Larry driving (both hands on the wheel).
- 6. 7.4-9.2 "who wasn't subscribed to my channel": macro insert: at home on his couch, Larry's hand turns the channel knob of an old CRT TV - it clicks right past a channel without stopping. No readable text on the TV.
- 7. 9.2-10.0 "had a dream...": a dream bubble (round cloud vignette) grows out of his head as he leans back on the couch, smiling.
+ 5. 6.0-6.9 "named Larry Walters": through-glass push through the windshield to a close-up of Larry driving (both hands on the wheel).
+ 6. 6.9-8.6 "who wasn't subscribed to my channel": macro insert: at home on his couch, Larry's hand turns the channel knob of an old CRT TV - it clicks right past a channel without stopping. No readable text on the TV.
+ 7. 8.6-10.0 "had a dream...": a dream bubble (round cloud vignette) grows out of his head as he leans back on the couch, smiling.
 C 10.2-10.8 "to FLY."
  8. Object-follow INSIDE the dream bubble: dream-Larry soars over the clouds with his arms out; the bubble pops at the end.
 D 10.8-15.9 "So he bought forty-five giant weather balloons, filled them with helium, and tied them to his lawn chair."
