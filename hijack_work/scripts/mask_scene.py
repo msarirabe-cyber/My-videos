@@ -161,6 +161,7 @@ else:
            (28.70,(-3.3,-1.0,1.35),(g[8].x,g[8].y,1.0),26,'inout'),
            (29.30,(-3.5,-0.9,1.4),(g[8].x,g[8].y,1.0),26,'lin')]
     cam_path(cam,K,f0,f1)
+optimize()
 sc.frame_start=f0; sc.frame_end=f1
 sc.render.filepath=ROOT+(f'/work/feeds/mask_{part}_{mode}/' if mode=='feed' else f'/work/render/M{part}/')
 LIST=[int(x) for x in args[4].split(',')] if len(args)>4 else None

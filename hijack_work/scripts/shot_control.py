@@ -28,5 +28,6 @@ K=[(33.00,(0.3,1.45,1.55),(0.3,2.1,1.5),26,'lin'),             # start on the mo
    (33.60,(0.9,0.2,1.7),(0.2,1.9,1.3),24,'out'),                 # pull back over the console
    (34.50,(1.6,-1.4,1.75),(0.1,0.6,1.15),22,'inout')]            # reveal the man leaning over the desk
 cam_path(cam,K,max(f0,F(33.0)),min(f1,F(34.5)))
+optimize()
 for f in (LIST or range(max(f0,F(33.0)),min(f1,F(34.5))+1)):
     sc.frame_set(f); sc.render.filepath=out+f'{f:04d}.png'; bpy.ops.render.render(write_still=True)

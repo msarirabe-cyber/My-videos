@@ -84,6 +84,7 @@ for KK in (K,K2,K3):
     a0,a1=F(KK[0][0]),F(KK[-1][0])
     lo,hi=max(f0,a0),min(f1,a1)
     if lo<=hi: cam_path(cam,KK,lo,hi)
+optimize()
 sc.frame_start=f0; sc.frame_end=f1
 sc.render.filepath=out
 def segs():

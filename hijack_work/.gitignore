@@ -9,3 +9,6 @@ work/test/
 work/assemble_tmp/
 work/audio/*.wav
 !work/audio/mix.wav
+work/log_*.txt
+work/*.log
+work/test_done.txt

@@ -491,3 +491,21 @@ def cam_path(cam, keys, f0, f1, fps=30, roll_keys=None):
         for fc in ad.action.fcurves:
             for k in fc.keyframe_points:
                 k.interpolation = 'LINEAR'
+
+
+def optimize(keep=('lamp_shade', 'screen', 'refl', 'moon', 'daysky', 'feed', 'frozen', 'office_screen', 'ph_screen')):
+    """faster renders: emissive surfaces that are not real light sources (windows,
+    beacons, LEDs, knobs) are not sampled as lights; adaptive sampling"""
+    for m in bpy.data.materials:
+        if not any(k in m.name.lower() for k in keep):
+            try:
+                m.cycles.emission_sampling = 'NONE'
+            except Exception:
+                pass
+    sc = bpy.context.scene
+    sc.cycles.use_adaptive_sampling = True
+    sc.cycles.adaptive_threshold = 0.03
+    sc.cycles.diffuse_bounces = 2
+    sc.cycles.glossy_bounces = 1
+    sc.render.use_simplify = True
+    sc.cycles.texture_limit_render = '1024'

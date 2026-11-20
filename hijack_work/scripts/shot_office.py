@@ -87,5 +87,6 @@ segs=[]
 for KS in (KI,KK):
     lo,hi=max(f0,F(KS[0][0])),min(f1,F(KS[-1][0]))
     if lo<=hi: cam_path(cam,KS,lo,hi); segs+=list(range(lo,hi+1))
+optimize()
 for f in (LIST or segs):
     sc.frame_set(f); sc.render.filepath=out+f'{f:04d}.png'; bpy.ops.render.render(write_still=True)

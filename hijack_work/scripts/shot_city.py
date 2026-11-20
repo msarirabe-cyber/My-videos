@@ -48,5 +48,6 @@ K=[(38.55,(X+1.5,Y-14,12),(X,Y,5),24,'lin'),
    (40.95,(X+2.5,Y-14,6.5),(X,Y,4.9),30,'out'),               # dive back toward the one dark window
    (41.95,(X+0.5,Y-4.5,4.95),(X,Y+0.75,4.95),40,'lin')]       # slow push: he is standing there, watching
 cam_path(cam,K,max(f0,F(38.55)),min(f1,F(41.95)))
+optimize()
 for f in (LIST or range(max(f0,F(38.55)),min(f1,F(41.95))+1)):
     sc.frame_set(f); sc.render.filepath=out+f'{f:04d}.png'; bpy.ops.render.render(write_still=True)

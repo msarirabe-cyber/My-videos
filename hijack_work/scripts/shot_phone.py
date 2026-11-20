@@ -65,5 +65,6 @@ K=[(41.95,(0.4,-0.4,3.0),(0,0.2,0.6),18,'lin'),                   # top-down on 
    (46.70,(-0.45,-1.9,1.22),(0,1.0,1.1),28,'inout'),
    (50.10,(-0.1,-0.95,hd.z+0.02),(hd.x,hd.y,hd.z-0.03),40,'inout')] # slow push in to the end
 cam_path(cam,K,max(f0,F(41.95)),min(f1,F(50.1)))
+optimize()
 for f in (LIST or range(max(f0,F(41.95)),min(f1,F(50.1))+1)):
     sc.frame_set(f); sc.render.filepath=out+f'{f:04d}.png'; bpy.ops.render.render(write_still=True)

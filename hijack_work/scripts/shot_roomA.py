@@ -83,6 +83,7 @@ K=[(0.00,(2.4,-10.5,2.3),(0,-2.3,1.7),24,'lin'),                # right outside 
    (0.55,(0.1,-4.0,1.62),(0,0,1.35),24,'inout'),
    (0.80,(0,-2.2,1.55),(0,1.6,1.1),22,'lin'),                    # through the open window
    (1.40,(0.15,-0.85,1.65),tuple(SC),22,'inout'),                # over their heads, TV ahead
+   (1.95,(0.75,0.55,1.5),(-0.9,-0.5,1.0),24,'inout'),          # turning round past the lamp side
    (2.50,(1.45,0.35,1.25),tuple(faces),26,'out'),             # wrap-around: faces + TV glow
    (3.30,(0.05,SC.y-0.55,SC.z+0.02),tuple(SC),30,'out'),     # fast push-in to the screen
    (3.45,(0.3,SC.y-0.75,SC.z),(0.2,-0.5,1.1),28,'out'),       # whip round to the faces
@@ -90,8 +91,16 @@ K=[(0.00,(2.4,-10.5,2.3),(0,-2.3,1.7),24,'lin'),                # right outside 
    (5.05,(-0.75,0.35,1.2),(-0.2,-1.0,1.0),30,'inout'),        # slide across the faces
    (5.40,(-0.25,SC.y-1.0,SC.z+0.05),tuple(SC),40,'out'),     # whip to the TV as he fades in
    (6.40,(0.0,SC.y-0.36,SC.z),tuple(SC),42,'out'),           # push in on the grin
-   (6.60,(0.0,SC.y-0.28,SC.z),tuple(SC),42,'lin')]
+   (6.60,(0.0,SC.y-0.28,SC.z),tuple(SC),42,'lin'),
+   (9.85,(0.0,SC.y-0.30,SC.z),tuple(SC),42,'lin'),              # out of the TV ...
+   (10.60,(0.95,0.75,1.2),tuple(faces),26,'out'),               # fast pull-back: son covers his ears, dad recoils
+   (11.95,(0.6,0.45,1.18),tuple(faces),30,'inout'),
+   (12.30,(2.0,0.62,1.85),(2.6,0.6,1.85),50,'out'),             # whip to the wall clock: macro
+   (13.55,(2.14,0.61,1.85),(2.6,0.6,1.85),55,'lin'),
+   (14.05,(2.0,-1.9,1.5),(-0.3,0.6,0.9),26,'out'),              # tracking: TV back to sports, dad lowers his hands
+   (15.00,(1.75,-1.55,1.42),(-0.3,0.6,0.9),28,'lin')]
 cam_path(cam,K,f0,f1)
+optimize()
 for f in (LIST or []):
     sc.frame_set(f); print("CAMDBG",f,[round(v,2) for v in cam.location],(cam.matrix_world.to_3x3()@Vector((0,0,-1))).to_tuple(2), faces, SC)
 sc.frame_start=f0; sc.frame_end=f1
