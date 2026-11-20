@@ -92,6 +92,34 @@ def draw_caption(img, text, t, t0):
     f = font(fs * s)
     outlined(d, (W / 2, H * 0.70), text, f, (255, 255, 255, 255), (0, 0, 0, 255), max(3, int(H * 0.0065)))
 
+def draw_subscribe(img, t):
+    """Red SUBSCRIBE button pops up (31.0 s) and gets clicked by a cursor (31.6 s)."""
+    t0, tc = 30.95, 31.55
+    if t < t0: return
+    W, H = img.size
+    s = pop_scale(t, t0)
+    pressed = tc <= t < tc + 0.12
+    clicked = t >= tc
+    layer = Image.new("RGBA", img.size, (0, 0, 0, 0)); d = ImageDraw.Draw(layer)
+    bw, bh = W * 0.62 * s, H * 0.075 * s
+    if pressed: bw *= 0.94; bh *= 0.94
+    cx, cy = W / 2, H * 0.83
+    col = (110, 110, 110) if clicked else (215, 25, 30)
+    d.rounded_rectangle([cx - bw / 2, cy - bh / 2, cx + bw / 2, cy + bh / 2], radius=bh * 0.22, fill=col + (255,), outline=(0, 0, 0, 255), width=max(2, int(H * 0.004)))
+    label = "SUBSCRIBED" if clicked else "SUBSCRIBE"
+    fs = bh * 0.55
+    while d.textlength(label, font=font(fs)) > bw * 0.85: fs *= 0.95
+    d.text((cx, cy), label, font=font(fs), fill=(255, 255, 255, 255), anchor="mm")
+    # cursor arrow moving in to click
+    k = max(0.0, min(1.0, (t - (t0 + 0.2)) / (tc - t0 - 0.2)))
+    k = 1 - (1 - k) ** 3
+    px = cx + W * 0.30 * (1 - k) + bw * 0.18; py = cy + H * 0.12 * (1 - k) + bh * 0.15
+    sc_ = H * 0.045
+    arrow = [(0, 0), (0, 1.0), (0.28, 0.75), (0.45, 1.1), (0.58, 1.04), (0.42, 0.7), (0.78, 0.7)]
+    pts = [(px + x * sc_, py + y * sc_) for x, y in arrow]
+    d.polygon(pts, fill=(255, 255, 255, 255), outline=(0, 0, 0, 255), width=max(2, int(H * 0.003)))
+    img.alpha_composite(layer)
+
 def main():
     fdir, out = sys.argv[1], sys.argv[2]
     pts = json.load(open(os.path.join(fdir, "points.json")))
@@ -112,6 +140,7 @@ def main():
         for (text, t0, t1, style, anc, pos) in POPUPS:
             if t0 <= t <= t1 + 0.0001:
                 draw_popup(img, text, style, t, t0, t1, P.get(anc) if anc else None, pos)
+        draw_subscribe(img, t)
         for (t0, t1, txt) in caps:
             if t0 <= t < t1: draw_caption(img, txt, t, t0)
         img.convert("RGB").save(os.path.join(odir, "c_%04d.png" % (i + 1)))

@@ -222,7 +222,7 @@ def build_displays(T, S):
     # TV boxes standing in a row on a pallet at x=-0.6
     box("PalletTV", (1.2, 1.0, 0.12), (-0.6, 6.2, 0.06), wood)
     D["tv_spot"] = Vector((-0.6, 5.86, 0.12))
-    for i, dy in enumerate((0.0, 0.17, 0.34)):
+    for i, dy in enumerate((0.17, 0.34)):
         o = tv_box(T, "TVdisp%d" % i); o.location = (-0.6, 5.86 + dy, 0.12)
     # microwave rack at x=2.2
     box("MWRack", (1.2, 0.5, 0.02), (2.2, 6.35, 0.80), shelfm)
@@ -668,3 +668,83 @@ def build_all():
     build_town(W["bbox"])
     exclude_hidden()
     return dict(T=T, doors=doors, lane=lane, protos=protos, sun=sun, W=W, I=I, D=D)
+
+# ------------------------------------------------------------------ late props
+def register_screens(T, lane):
+    """Two screen materials for the register: normal total and the absurd change."""
+    import textures as TX2
+    p1 = TX2.register_screen([("TOTAL", 40, (200, 220, 255)), ("$1,600.00", 90, (255, 255, 255)), ("CASH:  $1,000,000.00", 40, (120, 255, 140))], "screen_total")
+    p2 = TX2.register_screen([("CASH  $1,000,000.00", 38, (200, 220, 255)), ("CHANGE:", 60, (255, 220, 60)), ("$998,400", 110, (80, 255, 120))], "screen_change")
+    scr = lane["screen"]
+    faces = []
+    for nm, p in (("ScreenTotal", p1), ("ScreenChange", p2)):
+        f = plane(nm, 0.33, 0.235, (scr.location.x - 0.0215, scr.location.y, scr.location.z), uv_mat(nm + "Mat", p, 0.3, emit=1.2),
+                  rot=(math.pi / 2, 0, -math.pi / 2))
+        faces.append(f)
+    return faces
+
+def make_phone_book(T, name="PhoneBook"):
+    """Open phone book: two page blocks + cover, origin at spine bottom. One page can flip (child 'Flip')."""
+    pagem = uv_mat("PhoneBookPages", T["phonebook"], 0.8)
+    cover = col_mat("BookCover", (0.95, 0.80, 0.15), 0.6)
+    root = bpy.data.objects.new(name, None); put(root); root.rotation_mode = 'QUATERNION'
+    W, D, th = 0.21, 0.27, 0.025
+    for sx in (-1, 1):
+        blk = box(name + "_blk%d" % sx, (W, D, th), (sx * W / 2, 0, th / 2), cover); blk.parent = root
+    # page images on top (left/right halves of the texture)
+    top = plane(name + "_pages", 2 * W, D, (0, 0, th + 0.0008), pagem, rot=(0, 0, 0)); top.parent = root
+    flip_pivot = bpy.data.objects.new(name + "_flip", None); put(flip_pivot); flip_pivot.parent = root
+    flip_pivot.location = (0, 0, th + 0.0016); flip_pivot.rotation_mode = 'XYZ'
+    pg = box(name + "_page", (W * 0.98, D * 0.98, 0.0008), (W / 2, 0, 0), col_mat("PaperY", (0.98, 0.92, 0.55), 0.8))
+    pg.parent = flip_pivot
+    root["flip"] = flip_pivot.name
+    return root, flip_pivot
+
+def make_police_car(origin):
+    """Police cruiser (exterior shell + back-seat interior). Faces +X. origin = floor centre of the rear seat area."""
+    CUR[0] = coll("PoliceCar")
+    ox, oy, oz = origin
+    black = col_mat("CruiserBlack", (0.03, 0.03, 0.035), 0.3, 0.3)
+    white = col_mat("CruiserWhite", (0.92, 0.92, 0.92), 0.3, 0.2)
+    seat = col_mat("SeatVinyl", (0.10, 0.10, 0.11), 0.55)
+    trim = col_mat("Trim", (0.18, 0.18, 0.2), 0.6)
+    glass = MAT["Glass"]
+    parts = []
+    def P(o): parts.append(o); return o
+    # floor & body (open-ish shell: floor, sides below windows, roof)
+    P(box("CarFloor", (4.6, 1.75, 0.08), (ox + 0.4, oy, oz + 0.12), trim))
+    P(box("RockerL", (4.6, 0.08, 0.55), (ox + 0.4, oy + 0.88, oz + 0.43), white))
+    P(box("RockerR", (4.6, 0.08, 0.55), (ox + 0.4, oy - 0.88, oz + 0.43), white))
+    P(box("DoorTrimL", (4.4, 0.03, 0.42), (ox + 0.4, oy + 0.835, oz + 0.62), trim))
+    P(box("DoorTrimR", (4.4, 0.03, 0.42), (ox + 0.4, oy - 0.835, oz + 0.62), trim))
+    P(box("Roof", (2.4, 1.6, 0.06), (ox + 0.25, oy, oz + 1.38), black))
+    P(box("Headliner", (2.3, 1.5, 0.01), (ox + 0.25, oy, oz + 1.345), col_mat("Headliner", (0.55, 0.55, 0.52), 0.9)))
+    for s in (1, -1):
+        P(box("Window", (2.2, 0.01, 0.45), (ox + 0.25, oy + s * 0.86, oz + 1.08), glass))
+        P(box("Pillar", (0.08, 0.06, 0.5), (ox - 0.9, oy + s * 0.85, oz + 1.1), black))
+        P(box("PillarB", (0.08, 0.06, 0.5), (ox + 0.5, oy + s * 0.85, oz + 1.1), black))
+    P(box("RearGlass", (0.01, 1.5, 0.42), (ox - 0.98, oy, oz + 1.1), glass))
+    P(box("Hood", (1.5, 1.75, 0.5), (ox + 2.1, oy, oz + 0.45), black))
+    P(box("Trunk", (1.0, 1.75, 0.55), (ox - 1.45, oy, oz + 0.47), black))
+    P(box("Windshield", (0.01, 1.5, 0.5), (ox + 1.4, oy, oz + 1.08), glass))
+    # rear bench seat: cushion top at oz+0.48, backrest leaning back
+    P(box("SeatCushion", (0.55, 1.5, 0.16), (ox - 0.38, oy, oz + 0.40), seat, bevel=0.03))
+    bk = P(box("SeatBack", (0.14, 1.5, 0.62), (ox - 0.78, oy, oz + 0.78), seat, bevel=0.03)); bk.rotation_euler = (0, math.radians(-12), 0)
+    # cage partition + front seat backs
+    me = bpy.data.meshes.new("Cage"); bm = bmesh.new()
+    bmesh.ops.create_grid(bm, x_segments=14, y_segments=8, size=0.5)
+    bmesh.ops.scale(bm, vec=(1.5, 0.75, 1), verts=bm.verts); bm.to_mesh(me); bm.free()
+    cage = P(put(bpy.data.objects.new("Cage", me))); me.materials.append(col_mat("Steel", (0.7, 0.7, 0.72), 0.3, 1.0))
+    cage.location = (ox + 0.55, oy, oz + 1.0); cage.rotation_euler = (0, math.radians(90), 0)
+    wf = cage.modifiers.new("wf", 'WIREFRAME'); wf.thickness = 0.008
+    P(box("CageFrame", (0.06, 1.55, 0.06), (ox + 0.55, oy, oz + 0.62), trim))
+    for s in (1, -1):
+        P(box("FrontSeat", (0.15, 0.55, 0.62), (ox + 0.75, oy + s * 0.4, oz + 0.75), seat, bevel=0.03))
+    # light bar on the roof
+    P(box("LightBarR", (0.25, 0.6, 0.08), (ox + 0.25, oy + 0.32, oz + 1.45), col_mat("LBRed", (0.8, 0.05, 0.05), 0.2)))
+    P(box("LightBarB", (0.25, 0.6, 0.08), (ox + 0.25, oy - 0.32, oz + 1.45), col_mat("LBBlue", (0.05, 0.15, 0.8), 0.2)))
+    for x in (-1.35, 1.95):
+        for s in (1, -1):
+            P(cyl("CarWheel", 0.33, 0.25, (ox + x, oy + s * 0.82, oz + 0.33), col_mat("Tire", (0.03, 0.03, 0.03), 0.8), 20, rot=(math.pi / 2, 0, 0)))
+    CUR[0] = None
+    return dict(seat_top=oz + 0.48, seat_front_x=ox - 0.105, floor_z=oz + 0.16, parts=parts)

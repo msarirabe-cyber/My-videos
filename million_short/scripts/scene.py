@@ -94,7 +94,7 @@ def build():
     S.lamp = SB.lamp()
     S.groceries = []
     S.handset = SB.make_phone_handset(); S.phone = SB.make_smartphone(); S.clip = SB.make_clipboard()
-    S.trash = SB.make_trash((9.05, -0.35))
+    S.trash = SB.make_trash((9.05, 0.35))
     S.cuffs = SB.make_cuffs()
     return S
 
