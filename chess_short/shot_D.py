@@ -17,6 +17,7 @@ seq.add('shrug', start=0.15, end=2.2, blend=0.3)
 seq.add('idle_still', start=0.5, end=3.0, blend=0.4)
 rk = AN.apply_at(king, seq, at=(0.0, 12.55), heading=0, floor_z=0.687, start_frame=f0 - 10)
 print('KING_MARKS', rk.info['marks'])
+ground_fix(king, f0 - 10, f1)
 LAUGH1 = SH.SHOTS['D2'][0]
 
 
@@ -35,19 +36,25 @@ CP.blink_track(king, f0 - 10, f1, seed=4, wide=[])
 
 # ------------------------------------------------------------------ inventor at the table, calm, small nod
 inv = CP.make_inventor(coll)
-seq = mocap.Sequence(30); seq.add('idle_still', start=2.0, end=6.0)
+seq = mocap.Sequence(30); seq.add('idle_still', start=0.5, end=4.5)
 ri = AN.apply_at(inv, seq, at=(0.0, 5.75), heading=180, floor_z=0.15, start_frame=f0 - 10)
+clear_of(inv, cs['table_meshes'], list(range(f0 - 10, f1, 4))); ground_fix(inv, f0 - 10, f1)
 d3 = SH.SHOTS['D3'][0]
-try:
-    mocap.nod(inv['arm'], ri, at_frame=F(wn('laugh', 15.52)) - ri.frames[0], count=1, deg=8.0)
-except Exception as e:
-    print('NOD_FAIL', e)
+T_NOD = F(wn('laugh', 15.52))
+def nod(f):
+    a = inv['arm']; L, Fw = P.body_frame(a); nk = C.pb(a, 'Head')
+    k = math.sin(math.pi * min(1.0, max(0.0, (f - T_NOD + 6) / 14.0)))
+    AN.level_head(a, pitch_min=-4, pitch_max=10)          # head level, looking up at the king a little
+    L, Fw = P.body_frame(a)
+    P._roll(a, nk, nk.matrix.copy(), L, math.radians(9 * k))
+AN.overlay(inv['arm'], list(range(f0 - 10, f1 + 1)), lambda f: 1.0, nod, ['Head'])
 CP.blink_track(inv, f0 - 10, f1, seed=5)
 
 # servants at the sides
-for i, (at, hd) in enumerate([((-2.2, 8.4), -110), ((2.3, 8.2), 110)]):
+for i, (at, hd) in enumerate([((-2.75, 7.5), -110), ((2.95, 7.4), 110)]):
     ch = CP.make_servant(coll, i); s_ = mocap.Sequence(30); s_.add('idle_still', start=3.0 + i, end=8.0 + i)
-    AN.apply_at(ch, s_, at=at, heading=hd, floor_z=0.15, start_frame=f0 - 10); CP.blink_track(ch, f0 - 10, f1, seed=30 + i)
+    AN.apply_at(ch, s_, at=at, heading=hd, floor_z=0.0, start_frame=f0 - 10); CP.blink_track(ch, f0 - 10, f1, seed=30 + i)
+    ground_fix(ch, f0 - 10, f1)
 
 # ------------------------------------------------------------------ camera
 cam = LA.Cam(sc)
@@ -67,4 +74,13 @@ cam.key(a, ih + Vector((0.55, 1.2, -0.05)), ih + Vector((0, 0, -0.1)), 45)      
 cam.key(b - 1, ih + Vector((-0.25, 1.25, -0.02)), ih + Vector((0, 0, -0.08)), 48)
 cam.finish()
 
+import os
+if os.environ.get('DBG'):
+    a = inv['arm']
+    for f in range(SH.SHOTS['D3'][0], SH.SHOTS['D3'][1], 5):
+        sc.frame_set(f); L, Fw = P.body_frame(a)
+        hd = (a.matrix_world @ C.pb(a, 'Head').matrix).to_3x3().col[1].normalized()
+        nk = (a.matrix_world @ C.pb(a, 'Neck').matrix).to_3x3().col[1].normalized()
+        print('DBG', f, 'head side', round(math.degrees(math.asin(hd.dot(L))), 1), 'neck side', round(math.degrees(math.asin(nk.dot(L))), 1), 'fw', round(math.degrees(math.asin(hd.dot(Fw))), 1))
+    raise SystemExit
 render_shots(sc, ['D1', 'D2', 'D3'], quality, only)

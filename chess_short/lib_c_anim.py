@@ -28,9 +28,12 @@ def apply_at(ch, seq, at=(0.0, 0.0), heading=0.0, floor_z=0.0, start_frame=1):
     `at` / `heading` (degrees, 0 = facing -Y, 90 = facing +X). Works around a placement bug in
     mocap.apply for heading != 0. res.xform = the applied world transform; res.hips_w = world hips."""
     arm = ch["arm"]
-    res = mocap.apply(arm, seq, start_frame=start_frame, at=(0.0, 0.0), heading=0.0, floor_z=floor_z)
+    # foot planting grounds to the rig's own rest floor (z = 0) whatever floor_z says, so retarget on
+    # z = 0 and lift the whole character onto the real floor afterwards
+    res = mocap.apply(arm, seq, start_frame=start_frame, at=(0.0, 0.0), heading=0.0, floor_z=0.0)
+    limit_joints(arm)
     top = top_of(arm)
-    X = Matrix.Translation((at[0], at[1], 0.0)) @ Matrix.Rotation(math.radians(heading), 4, 'Z')
+    X = Matrix.Translation((at[0], at[1], floor_z)) @ Matrix.Rotation(math.radians(heading), 4, 'Z')
     top.matrix_world = X @ top.matrix_world
     bpy.context.view_layer.update()
     res.xform = X
@@ -164,6 +167,36 @@ def pinch_pose(arm, side, sign, amount=1.0):
     for f, a in (("Middle", (60, 70, 45)), ("Ring", (70, 80, 50)), ("Pinky", (75, 85, 55))):
         P.curl_finger(arm, side, f, [sign * amount * x for x in a])
     P.curl_finger(arm, side, "Thumb", [sign * amount * x for x in (25, 30, 25)], axis='X')
+    if amount >= 0.99:
+        close_pinch(arm, side)
+
+
+def close_pinch(arm, side, tol=0.005):
+    """Turn the thumb base (and curl the index a bit more) until the thumb tip touches the index tip."""
+    from mathutils import Quaternion
+    th = C.pb(arm, f"{side}HandThumb1"); ix = [C.pb(arm, f"{side}HandIndex{i}") for i in (2, 3)]
+    def err():
+        return (finger_tip(arm, side, "Thumb") - finger_tip(arm, side, "Index")).length
+    base = th.rotation_quaternion.copy(); e = err()
+    for stepd in (10, 5, 2.5):
+        improved = True
+        while improved and e > tol:
+            improved = False
+            for b, axis in ((th, (1, 0, 0)), (th, (0, 0, 1)), (th, (0, 1, 0)), (ix[0], (1, 0, 0))):
+                for sg in (1, -1):
+                    old = b.rotation_quaternion.copy()
+                    b.rotation_quaternion = old @ Quaternion(Vector(axis), math.radians(stepd * sg))
+                    if b is th and b.rotation_quaternion.rotation_difference(base).angle > math.radians(55):
+                        b.rotation_quaternion = old; continue
+                    if b is not th and abs(b.rotation_quaternion.angle) > math.radians(95):
+                        b.rotation_quaternion = old; continue
+                    bpy.context.view_layer.update(); e2 = err()
+                    if e2 < e - 1e-4:
+                        e = e2; improved = True; break
+                    b.rotation_quaternion = old
+                if improved: break
+    bpy.context.view_layer.update()
+    return e
 
 
 def point_up_pose(arm, side, sign):
@@ -177,3 +210,33 @@ def point_up_pose(arm, side, sign):
 
 def body_LF(arm):
     return P.body_frame(arm)
+
+
+def level_head(arm, side_max=6.0, pitch_min=-12.0, pitch_max=15.0, pitch=None):
+    """Remove an unnatural sideways head tilt and keep the head pitch in a natural range
+    (mocap clips sometimes leave the head cocked to one side). Works on the Head bone only."""
+    hdb = C.pb(arm, 'Head')
+    for _ in range(2):
+        L, Fw = P.body_frame(arm)
+        u = (arm.matrix_world @ hdb.matrix).to_3x3().col[1].normalized()
+        s = math.degrees(math.asin(max(-1, min(1, u.dot(L))))); fw = math.degrees(math.asin(max(-1, min(1, u.dot(Fw)))))
+        st = max(-side_max, min(side_max, s)); ft = pitch if pitch is not None else max(pitch_min, min(pitch_max, fw))
+        if abs(s - st) > 0.2: P._roll(arm, hdb, hdb.matrix.copy(), Fw, math.radians(s - st))
+        if abs(fw - ft) > 0.2: P._roll(arm, hdb, hdb.matrix.copy(), L, math.radians(ft - fw))
+
+
+
+def limit_joints(arm):
+    """Blender 'Limit Rotation' constraints from the human joint limits (CLAUDE.md 10.2) on the hinge joints:
+    knees bend 0-140 deg one way only (max 3 deg past straight). On both rigs the knee hinge is the Leg bone's
+    local X axis, normal bending is negative."""
+    for side in ('Left', 'Right'):
+        try:
+            pb = C.pb(arm, f'{side}Leg')
+        except KeyError:
+            continue
+        if any(c.type == 'LIMIT_ROTATION' for c in pb.constraints):
+            continue
+        c = pb.constraints.new('LIMIT_ROTATION'); c.name = 'KneeLimit'; c.owner_space = 'LOCAL'
+        c.use_limit_x = True; c.min_x = math.radians(-145); c.max_x = math.radians(3)
+        c.use_limit_z = True; c.min_z = math.radians(-25); c.max_z = math.radians(25)

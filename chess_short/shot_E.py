@@ -29,18 +29,19 @@ if part == 'E12':
     sv = CP.make_servant(coll, 1); arm = sv['arm']
     seq = mocap.Sequence(30); seq.add('idle_still', start=1.0, end=5.0)
     AN.apply_at(sv, seq, at=(0.62, 6.35), heading=-90, floor_z=0.15, start_frame=f0 - 10)       # standing at the +x side, facing -x
-    sp = PR.spoon(coll); sp.rotation_euler = (0, 0, 0.0)
+    clear_of(sv, cs['table_meshes'], list(range(f0 - 10, f1, 4))); ground_fix(sv, f0 - 10, f1)
+    sp = PR.spoon(coll); sp.rotation_euler = (0, 0, math.pi)      # handle toward the servant (+x)
     PR.heap_mesh('SpoonRice', coll, Vector((0, 0, 0.004)), 0.031, 0.017, seg=32, rings=10).parent = sp
     rest = s10 + Vector((0.075, -0.055, 0.055))            # beside square 10, level, bowl hovering over the board
     start = rest + Vector((0.32, -0.05, 0.12))
     for f in range(f0 - 10, f1 + 1):
-        k = min(1.0, max(0.0, (f - (T_SPOON - 22)) / 22.0)); k = 1 - (1 - k) ** 3
+        k = min(1.0, max(0.0, (f - (T_SPOON - 14)) / 14.0)); k = 1 - (1 - k) ** 3
         sp.location = start.lerp(rest, k) + Z * (0.004 * math.sin(f * 0.2) * (1 - k * 0.7))
         sp.keyframe_insert('location', frame=f)
     sp.hide_render = True; sp.keyframe_insert('hide_render', frame=f0 - 10)
-    sp.hide_render = False; sp.keyframe_insert('hide_render', frame=T_SPOON - 23)
+    sp.hide_render = False; sp.keyframe_insert('hide_render', frame=T_SPOON - 15)
     for ch_ in sp.children:
-        ch_.hide_render = True; ch_.keyframe_insert('hide_render', frame=f0 - 10); ch_.hide_render = False; ch_.keyframe_insert('hide_render', frame=T_SPOON - 23)
+        ch_.hide_render = True; ch_.keyframe_insert('hide_render', frame=f0 - 10); ch_.hide_render = False; ch_.keyframe_insert('hide_render', frame=T_SPOON - 15)
     HANDLE = Vector((-0.16, 0.0, 0.022))                  # grip point on the handle (spoon local)
 
     def grip_spoon(f):
@@ -50,14 +51,14 @@ if part == 'E12':
         P.grip_bar(arm, 'Right', g, ax, -Z * 0.3 + Fw * 0.2, Fw * 0.2 - Z, P.wpos(arm, C.pb(arm, 'RightArm')) - L * 0.4 - Z * 0.3,
                    SGN['Right'], amount=0.9, iters=5, fixed_roll=GR.get('roll'), out=GR)
     GR = {}
-    AN.overlay(arm, list(range(T_SPOON - 26, SH.SHOTS['E1'][1] + 1)), AN.ease_window(T_SPOON - 22, SH.SHOTS['E1'][1], 4), grip_spoon,
+    AN.overlay(arm, list(range(T_SPOON - 26, SH.SHOTS['E1'][1] + 1)), AN.ease_window(T_SPOON - 15, SH.SHOTS['E1'][1], 4), grip_spoon,
                [b for b in AN.ARM_BONES if b.startswith('Right')] + [b for b in AN.FINGERS if b.startswith('Right')])
     CP.blink_track(sv, f0 - 10, f1, seed=40)
     # ---------------------------------------------------------- E2: two servants drag the big sack toward the table
     sa = CP.make_servant(coll, 0); scc = CP.make_servant(coll, 2)
     T_SACK = F(wn('sack', 19.12))
     dr = []
-    for ch_, x in ((sa, -0.32), (scc, 0.32)):
+    for ch_, x in ((sa, -0.42), (scc, 0.42)):
         s_ = mocap.Sequence(30); s_.add('drag_heavy', start=3.4, end=5.6)
         r_ = AN.apply_at(ch_, s_, at=(0, 0), heading=0, floor_z=0.15, start_frame=SH.SHOTS['E2'][0] - 4)
         dr.append((ch_, r_, x))
@@ -75,6 +76,7 @@ if part == 'E12':
         bpy.context.view_layer.update()
         pa = hips_xy(ch_, fa)
         top.location += Vector((x - pa.x, 4.0 - pa.y, 0)); bpy.context.view_layer.update()
+        ground_fix(ch_, fa - 4, fb)
     # sack: its upper body follows the hands, bottom slides on the floor behind
     sack = PR.sack(coll); sack.rotation_mode = 'XYZ'
     for f in range(fa - 4, fb + 1):
@@ -85,7 +87,7 @@ if part == 'E12':
         Fw_ = Vector((0, -1, 0))                         # sack lies toward -y (away from the servants' backs)
         tilt = math.radians(48)
         hgt = 0.95 * 0.80
-        base = Vector((top_c.x, top_c.y - math.sin(tilt) * hgt - 0.05, 0.15))
+        base = Vector((top_c.x, top_c.y - math.sin(tilt) * hgt - 0.30, 0.15))
         sack.location = base; sack.rotation_euler = (-tilt, 0, 0)
         sack.keyframe_insert('location', frame=f); sack.keyframe_insert('rotation_euler', frame=f)
     for ch_, r_, x in dr:
@@ -126,12 +128,13 @@ else:
     root.rotation_euler = (0, 0, math.pi)              # cab toward +y? (rear toward -y) -> rotate so rear faces the centre
     p_out = Vector((0, -7.6, 0)); p_in = Vector((0, -2.2, 0))
     root.rotation_euler = (0, 0, 0)                    # cab at -y, rear (+y) faces the courtyard centre
+    ARR = T_TRUCK - 4
     for f in range(f0 - 5, f1 + 1):
-        k = min(1.0, max(0.0, (f - (f0 - 5)) / (T_TRUCK + 4 - (f0 - 5)))); k = 1 - (1 - k) ** 2.2
+        k = min(1.0, max(0.0, (f - (f0 + 6)) / (ARR - (f0 + 6)))); k = 1 - (1 - k) ** 2.2
         root.location = p_out.lerp(p_in, k); root.keyframe_insert('location', frame=f)
-    TIP0 = T_TRUCK + 2
+    TIP0 = ARR - 2
     for f in range(TIP0, f1 + 1):
-        k = min(1.0, (f - TIP0) / 24.0); k = k * k * (3 - 2 * k)
+        k = min(1.0, (f - TIP0) / 14.0); k = k * k * (3 - 2 * k)
         bed.rotation_euler = (math.radians(-48 * k), 0, 0); bed.keyframe_insert('rotation_euler', frame=f)
         gate.rotation_euler = (math.radians(35 * min(1, k * 2)), 0, 0); gate.keyframe_insert('rotation_euler', frame=f)
     bed.rotation_euler = (0, 0, 0); bed.keyframe_insert('rotation_euler', frame=TIP0 - 1)
@@ -143,19 +146,20 @@ else:
     PR.scatter_grains_on(mount, 30000, seed=5)
     stream = PR.heap_mesh('Stream', coll, Vector((0, 0, 0)), 0.9, 2.6, seg=32, rings=10, seed=9)
     for f in range(f0 - 5, f1 + 1):
-        k = max(0.0, (f - (TIP0 + 10)) / max(1, f1 - (TIP0 + 10)))
+        k = max(0.0, min(1.0, (f - (TIP0 + 6)) / max(1, f1 - 4 - (TIP0 + 6)))) ** 0.8
         sc.frame_set(f)
         rear = root.matrix_world @ Vector((0, 2.3, 0))
         mount.location = Vector((rear.x, rear.y + 3.0 * (0.4 + 0.6 * k), 0)); mount.scale = (0.25 + 0.75 * k, 0.25 + 0.75 * k, max(0.001, k))
         mount.keyframe_insert('location', frame=f); mount.keyframe_insert('scale', frame=f)
         load.scale = (1.0, 2.1, max(0.05, 1 - k)); load.keyframe_insert('scale', frame=f)
-        on = 1.0 if f >= TIP0 + 10 else 0.0
+        on = 1.0 if f >= TIP0 + 6 else 0.0
         stream.location = Vector((rear.x, rear.y + 0.8, 0)); stream.rotation_euler = (0, 0, 0)
         stream.scale = (0.45 * on + 1e-3, 0.45 * on + 1e-3, 1.0 * on + 1e-3)
         stream.keyframe_insert('location', frame=f); stream.keyframe_insert('scale', frame=f)
     cam = LA.Cam(sc)
-    cam.key(f0, Vector((-6.5, 3.5, 1.4)), Vector((0, -9.0, 2.0)), 24)
-    cam.key(T_TRUCK, Vector((-7.2, 4.6, 2.2)), Vector((0, -4.5, 2.0)), 22)
-    cam.key(f1 - 1, Vector((-8.2, 6.0, 3.8)), Vector((0, -2.5, 1.8)), 22)
+    cam.key(f0, Vector((-5.5, 6.5, 2.0)), Vector((4.0, 1.0, 1.2)), 24)               # the empty courtyard (truck out of frame)
+    cam.key(T_TRUCK - 12, Vector((-5.8, 6.6, 2.4)), Vector((2.5, -0.5, 1.4)), 24)     # swings toward the entrance as it backs in
+    cam.key(T_TRUCK, Vector((-6.5, 6.8, 3.0)), Vector((0, -2.5, 1.6)), 22)
+    cam.key(f1 - 1, Vector((-8.0, 7.5, 4.6)), Vector((0, -1.0, 1.4)), 22)
     cam.finish()
     render_shots(sc, ['E3'], quality, only)

@@ -40,6 +40,7 @@ elif part == 'F2':
         flood.scale = (14 + 46 * k, 14 + 46 * k, 13 + 17 * k); flood.keyframe_insert('scale', frame=f)
     cam = LA.Cam(sc)
     cam.key(f0, Vector((0, -18, 16)), Vector((0, 0, 10)), 24)
+    cam.key(f0 + 9, Vector((4, -30, 46)), Vector((0, 0, 8)), 24)          # up and over the towers
     cam.key(f1 - 1, Vector((40, -120, 95)), Vector((0, 0, 8)), 24)
     cam.finish()
 
@@ -52,7 +53,7 @@ elif part == 'F3':
     T_W = F(wn('entire', 23.64))
     for f in range(f0 - 5, f1 + 1):
         k = max(0.0, min(1.0, (f - (T_W - 4)) / 22.0)); k = k * k * (3 - 2 * k)
-        amt.outputs[0].default_value = 0.15 + 0.85 * k; amt.outputs[0].keyframe_insert('default_value', frame=f)
+        amt.outputs[0].default_value = 0.12 + 0.48 * k; amt.outputs[0].keyframe_insert('default_value', frame=f)
         e.rotation_euler = (0.35, 0, 2.6 + 0.012 * (f - f0)); e.keyframe_insert('rotation_euler', frame=f)
     # stars
     import bmesh
@@ -92,17 +93,17 @@ elif part == 'F4':
         L, Fw = P.body_frame(karm)
         for side, s in (('Left', 1), ('Right', -1)):
             sh = P.wpos(karm, C.pb(karm, f'{side}Arm'))
-            tgt = Vector((sh.x, sh.y, LEVEL + 0.02)) + L * (0.28 * s) + Fw * 0.28
+            tgt = Vector((sh.x, sh.y, LEVEL + 0.02)) + L * (0.20 * s) + Fw * 0.36
             P.flat_hand_on(karm, side, tgt, (Fw * 0.8 + L * 0.4 * s), sh + L * (0.5 * s) - Fw * 0.1, SGN[side],
                            palm_dir=-Z, lift=0.016, iters=5, fixed_roll=AR.get(side), out=AR.setdefault('o' + side, {}))
             AR.setdefault(side, AR['o' + side].get('roll'))
     AR = {}
     AN.overlay(karm, list(range(f0 - 5, f1 + 1)), lambda f: 1.0, arms_on_rice, AN.ARM_BONES + AN.FINGERS)
-    CP.blink_track(king, f0 - 5, f1, seed=9, every=(200, 300), wide=[(f0, f1)])
+    CP.blink_track(king, f0 - 5, f1, seed=9, every=(900, 1000), wide=[(f0, f1)])     # shocked: eyes stay wide, no blink in 1.5 s
     sc.frame_set(f0 + 10); kh = head(king)
     cam = LA.Cam(sc)
     cam.key(f0, kh + Vector((0.6, -1.9, 0.25)), kh + Vector((0, 0, -0.2)), 30)       # quick push toward the shocked face
     cam.key(f1 - 1, kh + Vector((0.3, -1.1, 0.1)), kh + Vector((0, 0, -0.12)), 38)
     cam.finish()
 
-render_shots(sc, [part], quality, only)
+render_shots(sc, [part], quality, only, skip_feet=(part == 'F4'))

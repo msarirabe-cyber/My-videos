@@ -52,6 +52,10 @@ wr = P.wpos(arm, C.pb(arm, 'LeftHand')); L, Fw = P.body_frame(arm)
 goal = p_top - Fw * 0.06 - L * 0.01
 top.location += Vector((goal.x - wr.x, goal.y - wr.y, 0))
 bpy.context.view_layer.update()
+import lib_c_scene as LS
+BACK = LS.clear_of(inv, cs['table_meshes'], list(range(0, SH.SHOTS['B3'][1], 3)))      # legs never inside the table
+print('INV_BACK', BACK)
+LS.ground_fix(inv, 0, SH.SHOTS['B3'][1])
 SGN = {'Left': 1, 'Right': -1}
 
 
@@ -91,8 +95,9 @@ CP.blink_track(inv, 0, SH.SHOTS['B3'][1], seed=1)
 king = CP.make_king(coll)
 seq = mocap.Sequence(30)
 seq.add('get_up_from_chair', start=0.0, end=0.5, hold=2.25)
-seq.add('get_up_from_chair', start=2.45, end=3.95, blend=0.25)
-seq.add('quarrel', start=0.95, end=2.6, blend=0.35)
+seq.add('get_up_from_chair', start=2.45, end=3.85, blend=0.25, speed=1.15)
+seq.add('walk', start=0.25, end=0.75, blend=0.3)
+seq.add('quarrel', start=1.0, end=2.6, blend=0.3)
 seq.add('idle_still', start=0.5, end=3.0, blend=0.4)
 rk = AN.apply_at(king, seq, at=(0, 13.1), heading=0, floor_z=0.687)
 print('KING_MARKS', rk.info['marks'])
@@ -101,7 +106,7 @@ d = AN.seat_on(king['arm'], rk, 20, 1.13, (0, 13.12), back_y=13.37)
 karm = king['arm']
 import numpy as np
 fz = []; fxy = []
-for f in range(1, SH.SHOTS['B3'][1], 6):
+for f in range(1, SH.SHOTS['B3'][1], 2):
     pts = AN.part_points(karm, {'foot'}, f); fz.append(pts[:, 2].min()); fxy.append(pts[:, :2])
 gap = min(fz) - 0.687
 allxy = np.concatenate(fxy); lo_, hi_ = allxy.min(0), allxy.max(0)
@@ -110,6 +115,12 @@ bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
 rug = P.new_obj('KingRug', bm, CP.brocade('RugMat', (0.35, 0.02, 0.03), (1, 0.75, 0.3), 25, 0.4), coll)
 rug.scale = (hi_[0] - lo_[0] + 0.35, hi_[1] - lo_[1] + 0.35, max(0.004, gap - 0.002)); rug.location = ((lo_[0] + hi_[0]) / 2, (lo_[1] + hi_[1]) / 2, 0.687 + rug.scale.z / 2)
 print('KING_GAP', round(gap, 3))
+import lib_c_scene as LS
+LS.ground_fix(king, 0, SH.SHOTS['B3'][1])
+import os
+if os.environ.get('DBGK'):
+    print('KFZ', [(f, round(z - 0.687, 3)) for f, z in zip(range(1, SH.SHOTS['B3'][1], 2), fz)]); raise SystemExit
+
 CLAP0, CLAP1 = F(tw('loved')) - 4, F(tw('game', end=True))
 
 
@@ -136,9 +147,10 @@ CP.blink_track(king, 0, SH.SHOTS['B3'][1], seed=3)
 
 # ------------------------------------------------------------------ servants watching at the sides
 sv = [CP.make_servant(coll, i) for i in range(2)]
-for i, (ch, at, hd) in enumerate(zip(sv, [(-2.2, 8.4), (2.3, 8.2)], [-110, 110])):
+for i, (ch, at, hd) in enumerate(zip(sv, [(-2.75, 7.5), (2.95, 7.4)], [-110, 110])):
     s_ = mocap.Sequence(30); s_.add('idle_still', start=1.0 + i, end=9.0 + i)
-    AN.apply_at(ch, s_, at=at, heading=hd, floor_z=0.15)
+    AN.apply_at(ch, s_, at=at, heading=hd, floor_z=0.0)        # on the hall floor beside the raised runway
+    LS.ground_fix(ch, 0, SH.SHOTS['B3'][1])
     CP.blink_track(ch, 0, SH.SHOTS['B3'][1], seed=10 + i)
 
 # ------------------------------------------------------------------ camera
@@ -167,8 +179,5 @@ cam.key(b30, hh + Vector((0.25, 1.45, 0.05)), hh + Vector((0, 0, -0.18)), 42)
 cam.key(SH.SHOTS['B3'][1] - 1, hh + Vector((0.12, 1.2, 0.04)), hh + Vector((0, 0, -0.15)), 44)
 cam.finish()
 
-for shot in ('A1', 'A2', 'B1', 'B2', 'B3'):
-    a, b = SH.SHOTS[shot]
-    fr = [f for f in (only or range(a, b)) if a <= f < b]
-    if quality == 'preview': fr = [f for f in fr if f <= 180]
-    if fr: SH.render_range(sc, shot, quality, frames=fr, skip_existing=not only)
+import lib_c_scene as LS
+LS.render_shots(sc, ['A1', 'A2', 'B1', 'B2', 'B3'], quality, only, cap=180 if quality == 'preview' else None)

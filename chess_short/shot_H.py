@@ -62,6 +62,7 @@ seq.add('idle_still', start=2.0, end=5.0, blend=0.4)
 AN.apply_at(inv, seq, at=(0, 0), heading=0, floor_z=0.15, start_frame=f0 - 12)
 LOW = T_DROP - 9
 align_hand(inv, LOW, 'Left', (JAR.x - 0.02, JAR.y), back=0.08)
+ground_fix(inv, f0 - 12, f1); clear_of(inv, cs['table_meshes'], list(range(f0 - 12, f1, 2)), max_back=0.7)
 REL = T_DROP - 7
 drop = PR.note_bundle(coll, 'Drop', 10, (0, 0, 0), 0)
 def over_jar(f):
@@ -82,7 +83,7 @@ drop.hide_render = True; drop.keyframe_insert('hide_render', frame=T_DROP + 1)  
 CP.blink_track(inv, f0 - 12, f1, seed=12)
 
 # ------------------------------------------------------------------ calendar (pages flip, no numbers)
-CAL = JAR + Vector((-0.24, -0.05, 0.0))
+CAL = JAR + Vector((-0.24, 0.08, 0.0))
 paper = bpy.data.materials.new('CalPage'); paper.use_nodes = True
 nt = paper.node_tree; bsdf = nt.nodes['Principled BSDF']
 tc = nt.nodes.new('ShaderNodeTexCoord'); sep = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(tc.outputs['Generated'], sep.inputs['Vector'])
@@ -96,24 +97,35 @@ mix1 = nt.nodes.new('ShaderNodeMix'); mix1.data_type = 'RGBA'; mix1.inputs[6].de
 nt.links.new(gl.outputs[0], mix1.inputs['Factor'])
 mix2 = nt.nodes.new('ShaderNodeMix'); mix2.data_type = 'RGBA'; mix2.inputs[7].default_value = (0.6, 0.06, 0.05, 1)
 nt.links.new(hdr.outputs[0], mix2.inputs['Factor']); nt.links.new(mix1.outputs[2], mix2.inputs[6]); nt.links.new(mix2.outputs[2], bsdf.inputs['Base Color'])
-stand = bmesh.new(); bmesh.ops.create_cube(stand, size=1.0)
-st = P.new_obj('CalStand', stand, CP.cloth('CalWood', (0.3, 0.15, 0.06), 0.5), coll); st.scale = (0.17, 0.12, 0.012); st.location = CAL + Z * 0.006
-ring = bpy.data.objects.new('CalRing', None); coll.objects.link(ring); ring.location = CAL + Vector((0, 0.0, 0.20))
+# desk flip-calendar: an A-frame stand, pages hang on the front, flip toward the camera, over the top, down the back
+RING_H, PAGE_H, PAGE_W, LEAN = 0.25, 0.20, 0.19, math.radians(18)
+wood = CP.cloth('CalWood', (0.3, 0.15, 0.06), 0.5)
+ring = bpy.data.objects.new('CalRing', None); coll.objects.link(ring); ring.location = CAL + Z * RING_H
+for nm, th in (('CalBack', -LEAN), ('CalFront', LEAN)):          # the two boards of the A-frame
+    bb = bmesh.new(); bmesh.ops.create_cube(bb, size=1.0)
+    for v in bb.verts: v.co = Vector((v.co.x * (PAGE_W + 0.02), v.co.y * 0.006, (v.co.z - 0.5) * (RING_H / math.cos(LEAN))))
+    bo = P.new_obj(nm, bb, wood, coll); bo.parent = ring; bo.rotation_euler = (th, 0, 0)
+    bo.location = (0, (-0.004 if th > 0 else 0.0), 0)
+rod = bmesh.new(); bmesh.ops.create_cone(rod, cap_ends=True, segments=12, radius1=0.006, radius2=0.006, depth=PAGE_W + 0.03)
+ro = P.new_obj('CalRod', rod, PR.M('CalBrass', (0.8, 0.6, 0.25), 0.3, 1.0), coll); ro.parent = ring; ro.rotation_euler = (0, math.radians(90), 0)
 pages = []
 for k in range(36):
     pb = bmesh.new(); bmesh.ops.create_grid(pb, x_segments=8, y_segments=8, size=0.5)
-    for v in pb.verts: v.co = Vector((v.co.x * 0.30, 0.0, -0.18 - v.co.y * 0.36))
-    pg = P.new_obj(f'Page{k}', pb, paper, coll); pg.parent = ring; pg.location = (0, 0.0006 * k, 0)
+    for v in pb.verts: v.co = Vector((v.co.x * PAGE_W * 2, 0.0, -(v.co.y + 0.5) * PAGE_H))
+    pg = P.new_obj(f'Page{k}', pb, paper, coll); pg.parent = ring
+    pg.location = (0, 0, 0); pg.rotation_euler = (LEAN + math.radians(0.25 * (35 - k)), 0, 0)   # stacked on the front board
     bm_ = pg.modifiers.new('bend', 'SIMPLE_DEFORM'); bm_.deform_method = 'BEND'; bm_.deform_axis = 'X'; bm_.angle = 0
     pages.append(pg)
 h2a, h2b = SH.SHOTS['H2']
-for k, pg in enumerate(pages):
-    t = h2a - 2 + k * (h2b - h2a + 4) / len(pages)
-    pg.rotation_euler = (0, 0, 0); pg.keyframe_insert('rotation_euler', frame=int(t))
-    pg.modifiers['bend'].angle = 0; pg.modifiers['bend'].keyframe_insert('angle', frame=int(t))
-    pg.rotation_euler = (math.radians(-175), 0, 0); pg.keyframe_insert('rotation_euler', frame=int(t) + 3)
-    pg.modifiers['bend'].angle = math.radians(25); pg.modifiers['bend'].keyframe_insert('angle', frame=int(t) + 1)
-    pg.modifiers['bend'].angle = 0; pg.modifiers['bend'].keyframe_insert('angle', frame=int(t) + 3)
+for k, pg in enumerate(pages):              # the top page (k = 35) flips first
+    t = int(h2a - 2 + (35 - k) * (h2b - h2a + 2) / len(pages))
+    r0 = pg.rotation_euler.x
+    pg.keyframe_insert('rotation_euler', frame=t)
+    pg.modifiers['bend'].angle = 0; pg.modifiers['bend'].keyframe_insert('angle', frame=t)
+    pg.rotation_euler.x = math.radians(190); pg.keyframe_insert('rotation_euler', frame=t + 2)
+    pg.modifiers['bend'].angle = math.radians(-30); pg.modifiers['bend'].keyframe_insert('angle', frame=t + 2)
+    pg.rotation_euler.x = 2 * math.pi - LEAN - math.radians(0.25 * k); pg.keyframe_insert('rotation_euler', frame=t + 4)
+    pg.modifiers['bend'].angle = 0; pg.modifiers['bend'].keyframe_insert('angle', frame=t + 4)
 
 # ------------------------------------------------------------------ camera
 cam = LA.Cam(sc); cam.cam.data.dof.use_dof = True; cam.cam.data.dof.aperture_fstop = 4.0
@@ -124,12 +136,12 @@ cam.key(T_DROP - 4, JAR + Vector((0.42, 0.55, 0.42)), JAR + Vector((0, -0.05, 0.
 cam.key(b - 1, JAR + Vector((0.30, 0.40, 0.30)), JAR + Vector((0, 0, 0.14)), 45)
 cam.cut(b - 1)
 a, b = SH.SHOTS['H2']
-cam.key(a, CAL + Vector((0.05, -0.55, 0.28)), CAL + Vector((0.08, 0, 0.18)), 40)          # the calendar, jar behind
-cam.key(b - 1, CAL + Vector((0.12, -0.48, 0.26)), CAL + Vector((0.10, 0, 0.17)), 42)
+cam.key(a, CAL + Vector((0.16, 0.62, 0.26)), CAL + Vector((0.09, 0, 0.14)), 40)          # the calendar flipping, the jar beside it
+cam.key(b - 1, CAL + Vector((0.02, 0.56, 0.22)), CAL + Vector((0.10, 0, 0.13)), 42)
 cam.cut(b - 1)
 a, b = SH.SHOTS['H3']
-cam.key(a, JAR + Vector((0.0, -0.55, 0.20)), JAR + Vector((0, 0, 0.16)), 40)              # low on the jar, rising as it overflows
-cam.key(b - 1, JAR + Vector((0.12, -0.75, 0.55)), JAR + Vector((0, 0, 0.20)), 38)
+cam.key(a, JAR + Vector((0.0, 0.55, 0.20)), JAR + Vector((0, 0, 0.16)), 40)              # low on the jar, rising as it overflows
+cam.key(b - 1, JAR + Vector((-0.12, 0.75, 0.55)), JAR + Vector((0, 0, 0.20)), 38)
 cam.finish()
 for f, p in [(SH.SHOTS['H1'][0], JAR + Z * 0.25), (SH.SHOTS['H2'][0] - 1, JAR + Z * 0.2), (SH.SHOTS['H2'][0], CAL + Z * 0.15), (SH.SHOTS['H3'][0] - 1, CAL + Z * 0.15), (SH.SHOTS['H3'][0], JAR + Z * 0.18), (f1, JAR + Z * 0.2)]:
     dof.location = p; dof.keyframe_insert('location', frame=f)

@@ -19,6 +19,7 @@ if part == 'I1':
     king = CP.make_king(coll); karm = king['arm']
     seq = mocap.Sequence(30); seq.add('two_hand_work', start=1.0, end=3.0)
     AN.apply_at(king, seq, at=(0.55, 10.0), heading=-120, floor_z=0.687, start_frame=f0 - 8)   # beside the right heap, facing it
+    ground_fix(king, f0 - 8, f1)
     # a coin passes from hand to hand while he counts
     c = PR.coin(coll, 'Counting', (0, 0, 0))
     for f in range(f0 - 8, f1 + 1):
@@ -55,9 +56,11 @@ else:
         # thighs out and forward, knees bent, shins crossed (left over right)
         for side, s, dz in (('Left', 1, 0.0), ('Right', -1, -0.04)):
             up, lo, ft = C.pb(arm, f'{side}UpLeg'), C.pb(arm, f'{side}Leg'), C.pb(arm, f'{side}Foot')
-            P.aim(arm, up, Fw * 0.62 + L * (0.75 * s) - Z * 0.12)
-            P.aim(arm, lo, -L * (0.95 * s) + Fw * 0.22 + Z * dz)
-            P.aim(arm, ft, -L * (0.6 * s) + Fw * 0.3 - Z * 0.7)
+            t_ = (Fw * 0.62 + L * (0.75 * s) - Z * 0.12).normalized(); s_ = (-L * (0.95 * s) + Fw * 0.22 + Z * dz).normalized()
+            h_ = s_.cross(t_).normalized()                       # knee hinge axis (bone local X), so the knee only bends its natural way
+            P.aim(arm, up, t_, up=h_.cross(t_))
+            P.aim(arm, lo, s_, up=h_.cross(s_))
+            P.aim(arm, ft, -L * (0.85 * s) + Fw * 0.30 - Z * 0.12)      # foot lies on its outer edge under the other shin
         # breathing: tiny spine pitch
         sp = C.pb(arm, 'Spine1'); P._roll(arm, sp, sp.matrix.copy(), L, math.radians(1.2 * math.sin(2 * math.pi * f / 120.0)))
         # hands resting on the knees
@@ -82,7 +85,7 @@ else:
     cam = LA.Cam(sc)
     cam.key(f0, ih + Vector((0.55, -1.6, -0.35)), ih + Vector((0.12, 0, -0.45)), 35)        # inventor + hourglass
     cam.key(F(wn('patient', 38.08)) + 6, ih + Vector((0.8, -2.6, 0.2)), ih + Vector((0.1, 0, -0.5)), 32)
-    cam.key(f1 - 1, ih + Vector((3.5, -14.0, 7.5)), ih + Vector((0, 0, -0.9)), 28)          # slowly rises and pulls back
+    cam.key(f1 - 1, ih + Vector((2.0, -7.5, 11.5)), ih + Vector((0, 0, -1.2)), 28)          # slowly rises and pulls back
     cam.finish()
 
 render_shots(sc, [part], quality, only)

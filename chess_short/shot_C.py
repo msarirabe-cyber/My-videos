@@ -17,11 +17,14 @@ COUNT = {0: 1, 1: 2, 2: 4, 3: 8, 4: 16, 5: 32}
 # ------------------------------------------------------------------ servant leaning over the board
 sv = CP.make_servant(coll, 0); arm = sv['arm']
 seq = mocap.Sequence(30)
-seq.add('place_object', start=2.28, end=2.62, speed=0.6, hold=4.6)
-seq.add('place_object', start=3.50, end=4.30, blend=0.25)
+# kneels on one knee at the low table (kneeling clip), the left hand works over squares 1-3
+seq.add('kneel', start=1.3, end=2.1, hold=5.6)
 r = AN.apply_at(sv, seq, at=(0, 0), heading=0, floor_z=0.15, start_frame=f0 - 12)
 HOLD = f0 + 4
 align_hand(sv, HOLD, 'Left', (sq(1).x, sq(1).y - 0.02), back=0.07)
+BACK = clear_of(sv, cs['table_meshes'], list(range(f0 - 12, f1, 4)))
+print('SV_BACK', BACK)
+ground_fix(sv, f0 - 12, f1)
 Z = Vector((0, 0, 1))
 
 
@@ -73,17 +76,17 @@ cam = LA.Cam(sc); cam.cam.data.clip_start = 0.005
 cam.cam.data.dof.use_dof = True; cam.cam.data.dof.aperture_fstop = 2.8
 s0, s1, s2 = sq(0), sq(1), sq(2)
 a, b = SH.SHOTS['C1']
-cam.key(a, s0 + Vector((0.34, -0.10, 0.10)), s0 + Vector((0.0, 0.01, 0.0)), 60)
-cam.key(b - 1, s0 + Vector((0.26, -0.13, 0.06)), s0 + Vector((0.0, 0.005, 0.0)), 70)
+cam.key(a, s0 + Vector((0.20, 0.36, 0.16)), s0 + Vector((0.0, -0.01, 0.0)), 50)       # across the board: hand + square
+cam.key(b - 1, s0 + Vector((0.10, 0.25, 0.09)), s0 + Vector((0.0, -0.005, 0.0)), 60)
 cam.cut(b - 1)
 a, b = SH.SHOTS['C2']
 mid = (s1 + s2) / 2
-cam.key(a, mid + Vector((-0.05, -0.20, 0.22)), mid + Vector((0, 0.01, 0)), 50)
-cam.key(b - 1, mid + Vector((0.07, -0.17, 0.16)), mid + Vector((0.01, 0.01, 0)), 55)
+cam.key(a, mid + Vector((-0.24, 0.20, 0.10)), mid + Vector((0, -0.01, 0)), 45)       # low sideways slide
+cam.key(b - 1, mid + Vector((-0.10, 0.24, 0.16)), mid + Vector((0.01, -0.01, 0)), 50)
 cam.cut(b - 1)
 a, b = SH.SHOTS['C3']
 s4 = sq(4)
-cam.key(a, s4 + Vector((0.0, 0.13, 0.06)), s4 + Vector((0, -0.02, 0)), 40)
+cam.key(a, s4 + Vector((0.03, 0.15, 0.24)), s4 + Vector((0, -0.03, 0)), 40)
 cam.key(a + 10, s4 + Vector((0.02, 0.24, 0.32)), s4 + Vector((0, -0.03, 0)), 32)
 cam.key(b - 1, s4 + Vector((0.08, 0.55, 1.0)), s4 + Vector((0.02, -0.08, 0)), 28)
 cam.finish()
@@ -94,7 +97,7 @@ LA.set_interp(dof, {SH.SHOTS['C2'][0] - 1, SH.SHOTS['C3'][0] - 1}, 'CONSTANT')
 
 import os
 if os.environ.get('DBG'):
-    for f in (205, 216, 223, 285, 291, 321):
+    for f in (205, 216, 223, 285, 291, 321, 345):
         sc.frame_set(f)
         print('DBG', f, 'pinch', tuple(round(x, 3) for x in pinch_point(arm, 'Left')), 'hover', tuple(round(x, 3) for x in hover(f)),
               'hips', tuple(round(x, 3) for x in P.wpos(arm, C.pb(arm, 'Hips'))), 'face', tuple(round(x, 2) for x in P.body_frame(arm)[1]))

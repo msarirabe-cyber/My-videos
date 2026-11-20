@@ -39,7 +39,7 @@ for i in range(6):
     Lg = bpy.data.lights.new(f'Spark{i}', 'POINT'); Lg.energy = 0.0; Lg.color = (1.0, 0.8, 0.4); Lg.shadow_soft_size = 0.01
     lo = bpy.data.objects.new(f'Spark{i}', Lg); coll.objects.link(lo); lo.location = sq(i) + Z * 0.05
     t = T_NOW + 6 + i * 3
-    for ff, e in ((t - 2, 0.0), (t + 1, 3.0), (t + 6, 0.0)): Lg.energy = e; Lg.keyframe_insert('energy', frame=ff)
+    for ff, e in ((t - 2, 0.0), (t + 1, 0.7), (t + 6, 0.0)): Lg.energy = e; Lg.keyframe_insert('energy', frame=ff)
 
 # ------------------------------------------------------------------ G2/G3: one coin makes another, then more
 c0 = sq(27) + Z * 0.0014                                       # a clear square near the board centre
