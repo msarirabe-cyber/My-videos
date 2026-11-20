@@ -22,6 +22,7 @@ The owner works only from a phone: keep messages short and clear, show stills as
 - Write a CREDITS.md for every video with each model's full credit line and "Modified: ..." notes.
 - **No real brand logos** (Facebook, Walmart, etc.) - make a generic look-alike. No copies of real money.
 - Free props/skies/textures: Poly Haven (CC0) is OK.
+- **Shared asset library:** before building ANY model in code, check `assets/` (see `assets/ASSETS.md`), then Poly Haven (CC0). Build in code only if neither has it, and say what you built. Only CC BY / CC0 assets go into `assets/`; add new ones there with their credit line.
 
 ## 3. CHARACTER ANIMATION
 - **Use real motion capture first.** If a mocap/ or mixamo/ folder exists, use those clips (retargeted to the character) for walking, running, sitting, climbing, falling, gestures, etc. Only animate by hand when no clip fits - and then copy how a real human moves.
