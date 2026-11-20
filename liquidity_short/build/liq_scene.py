@@ -265,20 +265,22 @@ def build_petshop():
     box('ShopFrontL', o + Vector((-4.3, -4, 1.8)), (1.4, 0.2, 3.6), wall_m)
     box('ShopFrontM', o + Vector((1.25, -4, 1.8)), (1.5, 0.2, 3.6), wall_m)
     box('ShopFrontR', o + Vector((4.4, -4, 1.8)), (1.2, 0.2, 3.6), wall_m)
-    box('ShopFrontTop', o + Vector((-1.5, -4, 3.2)), (5.6, 0.2, 0.8), wall_m)
+    box('ShopFrontTop', o + Vector((-1.9, -4, 3.2)), (4.8, 0.2, 0.8), wall_m)
     box('ShopFrontTop2', o + Vector((2.9, -4, 3.25)), (1.8, 0.2, 0.7), wall_m)
-    box('ShopFrontLow', o + Vector((-1.5, -4, 0.3)), (5.6, 0.2, 0.6), wall_m)
-    box('ShopWindow', o + Vector((-1.5, -4.0, 1.7)), (5.6, 0.04, 2.2), M('shop_glass', (0.8, 0.9, 0.95), 0.02, 0, 0, 1, 0.95))
+    box('ShopFrontLow', o + Vector((-1.9, -4, 0.3)), (4.8, 0.2, 0.6), wall_m)
+    box('ShopWindow', o + Vector((-1.9, -4.0, 1.7)), (4.8, 0.04, 2.2), M('shop_glass', (0.8, 0.9, 0.95), 0.02, 0, 0, 1, 0.95))
     door = box('ShopDoor', o + Vector((2.9, -3.95, 1.3)), (1.7, 0.08, 2.6), M('door_green', (0.12, 0.32, 0.2), 0.4))
     # door hinges on its left edge: parent to a pivot so it can swing
     piv = bpy.data.objects.new('ShopDoorPivot', None); link(piv); piv.location = o + Vector((2.05, -3.95, 0))
-    mw = door.matrix_world.copy(); door.parent = piv; door.matrix_world = mw
+    bpy.context.view_layer.update()
+    door.parent = piv; door.matrix_parent_inverse = piv.matrix_world.inverted()
     box('DoorHandle', o + Vector((3.55, -4.02, 1.1)), (0.04, 0.06, 0.25), gold).parent = door
     bell = cyl('DoorBell', o + Vector((2.9, -3.75, 2.75)), 0.07, 0.1, gold, 16, r2=0.02)
     # counter: Poly Haven modern_wooden_cabinet, raised to counter height, with a code top
     C = o + Vector((0, 0.6, 0))
     cab, cms = A.ph('modern_wooden_cabinet', C, 'Counter', length=4.0)
-    cab.scale = (cab.scale[0], cab.scale[1] * 1.4, cab.scale[2] * 1.45)
+    s0 = cab.scale[0]   # uniform scale from length=4; now set real counter depth 0.75 m and height 0.98 m
+    cab.scale = (s0, 0.75 / 0.52, 0.98 / 0.68)
     bpy.context.view_layer.update()
     ctop = A.top_z(cms)
     counter_top_z = ctop + 0.05
@@ -358,10 +360,12 @@ def build_street(o):
     A.ph('metal_trash_can', o + Vector((-6.5, -9.3, 0.15)), 'Trash', drop=['rust', 'lid'], height=0.9)
     A.ph('modular_street_seating', o + Vector((-2.0, -9.4, 0.15)), 'StreetSeat', keep=['seat', 'legs_single', 'back_support', 'arm_rest_01', 'crossbar'], drop=['seat_bench'], height=0.92, rot_z=math.radians(180))
     # distant city: Manhattan (CC BY), far behind the street
+    global CITY
     city, cms = A.repo('Manhattan.usdz', o + Vector((0, 420, -1.0)), 'City', length=900.0)
     cm = A.tex_mat('painted_plaster_wall', 0.05, tint=(0.62, 0.66, 0.72))
     for m in cms:
         m.data.materials.clear(); m.data.materials.append(cm)
+    CITY = cms
 
 
 # ---------------------------------------------------------------- props
