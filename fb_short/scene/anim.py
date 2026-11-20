@@ -735,11 +735,11 @@ def fam_walk(k, t, delay, path=FAM_PATH, rate=0.8):
 def M1(t, st):
     st.chair = CHAIR_BACK
     u = t - 25.59
-    st.door = ease(min(1, u / 0.45))
+    st.door = ease(min(1, max(0, (u - 0.1) / 0.4)))
     st.screen = (6, 0.0)
     st.loot = None
     st.lid = 0.0
-    for k, dl in (('dad', -3.2), ('mom', -2.42), ('son', -1.64)):
+    for k, dl in (('dad', -3.75), ('mom', -2.97), ('son', -2.19)):
         st.cast[k] = fam_walk(k, u, dl)
     # camera inside, pulls back as they come in
     v = ease_in_out_fast(u / 1.31)
@@ -903,9 +903,9 @@ def O(t, st):
         u = ease((t - 31.55) / 0.3)
         cl = (nm + n * 0.42).lerp(ph + n * 0.45, u)
         st.cam = (cl, nm.lerp(ph, u), 40, 0.0)
-    else:                    # drop down to the friends list
+    else:                    # drop down to the friends list, then keep creeping in
         u = ease((t - 32.28) / 0.35)
-        cl = (ph + n * 0.45).lerp(fr_ + n * 0.5, u)
+        cl = (ph + n * 0.45).lerp(fr_ + n * 0.5, u) - n * 0.12 * max(0, (t - 32.63) / 0.67)
         st.cam = (cl, ph.lerp(fr_, u), 40, 0.0)
     for key, (c_, e_) in (('name', (nm, nme)), ('photo', (ph, phe)), ('friends', (fr_, fre))):
         st.anchors[key] = c_
@@ -929,7 +929,7 @@ def parker_on_couch(t, look_k):
 
 def cops(t, look_each=0.0):
     out = {}
-    for k, x in (('cop1', OX + 0.75), ('cop2', OX + 1.47)):
+    for k, x in (('cop1', OX + 0.84), ('cop2', OX + 1.37)):
         r = CAST[k][0]
         p = poses.stand(r.rest_pose(), curl=0.4)
         sg = 1 if k == 'cop1' else -1
