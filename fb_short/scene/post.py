@@ -185,8 +185,9 @@ def popups(base, f, anchors):
         elif k == 'circle':
             a = anchor_px(anchors, f, e['anchor'], W, H)
             if a:
-                rad = anchors[str(f)].get('px', {}).get(e['anchor'] + '_r')
-                r = (rad[0] * W if rad else 200 * s) * (0.6 + 0.4 * sc)
+                ed = anchor_px(anchors, f, e['anchor'] + '_edge', W, H)
+                r = (math.hypot(ed[0] - a[0], ed[1] - a[1]) * 1.15 if ed else 200 * s) * (0.6 + 0.4 * sc)
+                r = max(90 * s, min(r, W * 0.46))
                 d = ImageDraw.Draw(base)
                 for c, wd in (((0, 0, 0, 255), int(22 * s)), (e['color'] + (255,), int(14 * s))):
                     d.ellipse([a[0] - r, a[1] - r * 0.75, a[0] + r, a[1] + r * 0.75], outline=c, width=wd)

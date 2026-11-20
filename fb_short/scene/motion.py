@@ -80,3 +80,19 @@ def aim_leg(F, side, knee_w, foot_w):
 
 def lerpv(a, b, u):
     return Vector(a).lerp(Vector(b), u)
+
+
+_FOOT_REF = {}
+
+
+def ground(rig, pose, loc, yaw):
+    """Shift the root up/down so the lowest foot/toe joint sits at its standing height (feet on the floor)."""
+    from actors import Frame
+    import poses as _poses
+    key = id(rig)
+    if key not in _FOOT_REF:
+        Fs = Frame(rig, _poses.stand(rig.rest_pose()), (0, 0, 0), 0.0)
+        _FOOT_REF[key] = min(Fs.head_w(b).z for b in ('LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase'))
+    F = Frame(rig, pose, loc, yaw)
+    low = min(F.head_w(b).z for b in ('LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase'))
+    return Vector(loc) + Vector((0, 0, _FOOT_REF[key] - low))

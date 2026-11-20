@@ -83,7 +83,7 @@ _p = P.sample(pacts['sit'], 100)
 _F = Frame(P, _p, (0, 0, 0), yaw_facing(-1, 0))
 SIT_HIP0 = _F.head_w('Hips')
 SIT_LOC = Vector((D['x'] + 1.0, D['y'], 0)) - Vector((SIT_HIP0.x, SIT_HIP0.y, 0))
-SEAT_Z = 0.39
+SEAT_Z = 0.365
 CHAIR = Vector((D['x'] + 1.03, D['y'], 0))
 chair = sets.office_chair(SEAT_Z, CHAIR.x, CHAIR.y)
 CHAIR_BACK = 0.4
@@ -132,7 +132,7 @@ def climb_out_pose(u):
     poses.look(p, pitch=0.25 - 0.3 * u, yaw=0.1)
     F = Frame(P, p, loc, yaw)
     # right knee on the sill, shin lying back on the stool
-    F.foot('Right', Vector((-4.14, 0.5, 0.6)), F.fwd * 1 + Vector((0, 0, -0.6)), F.fwd * -1 + Vector((0, 0, -0.3)))
+    F.foot('Right', Vector((-4.14, 0.5, 0.62)), F.fwd * 1 + Vector((0, 0, -0.6)), F.fwd * -1 + Vector((0, 0, -0.3)))
     # left leg over the sill, foot lowering to the ground outside
     F.foot('Left', motion.lerpv((-3.82, -0.32, 0.30), (-3.82, -0.40, 0.11), ease(u)),
            F.fwd + Vector((0, 0, 0.3)), F.fwd * 0.6 + Vector((0, 0, -0.4)))
@@ -312,10 +312,10 @@ def climb_in_pose(u):
     poses.look(p, pitch=-0.25)
     F = Frame(P, p, loc, yaw)
     # left foot stays on the ground outside
-    F.foot('Left', Vector((-4.12, -0.62 + 0.18 * u, 0.12)), F.fwd + Vector((0, 0, 0.2)), F.fwd)
+    F.foot('Left', Vector((-4.12, -0.62 + 0.18 * u, 0.155)), F.fwd + Vector((0, 0, 0.2)), F.fwd)
     # right knee comes up and onto the sill
     k = ease(min(1, u * 1.4))
-    F.foot('Right', motion.lerpv((-3.84, -0.75, 0.12), (-3.84, -0.38, 0.6), k), F.fwd + Vector((0, 0, 0.4)),
+    F.foot('Right', motion.lerpv((-3.84, -0.75, 0.12), (-3.84, -0.38, 0.62), k), F.fwd + Vector((0, 0, 0.4)),
            F.fwd * -1 + Vector((0, 0, -0.2)))
     # both hands grip the inside stool/sill
     for side, x in (('Left', -4.34), ('Right', -3.62)):
@@ -571,11 +571,12 @@ def Hshot(t, st):
         p = poses.lerp_pose(p0r, p1, ks)
         seat_back = loc1 + Vector((CHAIR_BACK, 0, 0))
         loc = loc0r.lerp(seat_back, ks).lerp(loc1, kr)
+        loc = motion.ground(P, p, loc, yaw)
         F = Frame(P, p, loc, yaw)
         grab = ease(min(1, k / 0.5))
         for side in ('Left', 'Right'):
             sg = 1 if side == 'Left' else -1
-            edge = Vector((D['x'] + 0.725, D['y'] + F.left.y * sg * 0.24, D['top'] + 0.035))
+            edge = Vector((D['x'] + 0.725, D['y'] + F.left.y * sg * 0.24, D['top'] + 0.058))
             rest = F.head_w(side + 'Arm') + F.left * sg * 0.12 + F.fwd * 0.15 + Vector((0, 0, -0.35))
             F.hand(side, rest.lerp(edge, grab), -F.fwd * 0.3 + Vector((0, 0, -1)) + F.left * sg * 0.7,
                    F.fwd + Vector((0, 0, -0.4)), Vector((0, 0, -1)), curl=0.4 + 0.5 * grab, thumb=0.4)
@@ -644,7 +645,7 @@ def J(t, st):
 
 
 # --------------------------------------------------------------------------- K 20.80-22.42  runs off with the jewelry
-K_PATH = [(D['x'] + 1.07, D['y'] - 0.3), (-4.35, 1.45), (-3.98, 0.62)]
+K_PATH = [(D['x'] + 1.07, D['y'] - 0.3), (-4.35, 1.45), (-3.98, 0.88)]
 
 
 @shot(20.80, 22.42)
@@ -664,6 +665,7 @@ def K(t, st):
         p = poses.lerp_pose(p1, p0, k)
         st.chair = CHAIR_BACK * ease(min(1, k * 1.6))
         loc = (loc1 + Vector((st.chair, 0, 0))).lerp(loc0 + Vector((0.12, 0, 0)), ease(max(0, (k - 0.3) / 0.7)))
+        loc = motion.ground(P, p, loc, yaw)
         F = Frame(P, p, loc, yaw)
         top = SACK_FLOOR + Vector((0, 0, 0.21 * 0.97 + 0.21 * 1.45))
         F.hand('Right', top.lerp(F.head_w('RightArm') + Vector((0, 0, -0.55)), k), -F.fwd * 0.3 + Vector((0, 0, -1)) - F.left * 0.6,
@@ -727,7 +729,7 @@ def M1(t, st):
     st.screen = (6, 0.0)
     st.loot = None
     st.lid = 0.0
-    for k, dl in (('dad', -3.2), ('mom', -2.6), ('son', -2.0)):
+    for k, dl in (('dad', -3.2), ('mom', -2.42), ('son', -1.64)):
         st.cast[k] = fam_walk(k, u, dl)
     # camera inside, pulls back as they come in
     v = ease_in_out_fast(u / 1.31)
@@ -910,7 +912,7 @@ def parker_on_couch(t, look_k):
     p = P.sample(pacts['sit'], 60)
     F0 = Frame(P, p, (0, 0, 0), yaw)
     hip = F0.head_w('Hips')
-    loc = Vector((COUCH.x + 0.35, COUCH.y - 0.05, 0)) - Vector((hip.x, hip.y, 0))
+    loc = Vector((COUCH.x + 0.35, COUCH.y - 0.14, 0)) - Vector((hip.x, hip.y, 0))
     poses.look(p, pitch=-0.25 * look_k, yaw=-0.3 * look_k)
     return p, loc, yaw
 

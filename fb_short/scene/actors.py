@@ -149,7 +149,7 @@ def type_pose(F, t=0.0, kb_center=None):
 def mouse_pose(F, side, mouse_obj, scroll=0.0):
     """Hand resting on the mouse; index finger on the wheel (curled a bit less)."""
     mp = mouse_obj.matrix_world.translation
-    wrist = mp - F.fwd * 0.085 + Vector((0, 0, 0.062))
+    wrist = mp - F.fwd * 0.085 + Vector((0, 0, 0.078))
     s = 1 if side == 'Left' else -1
     pole = -F.fwd * 0.4 + Vector((0, 0, -1)) + F.left * s * 0.6
     F.hand(side, wrist, pole, F.fwd + Vector((0, 0, -0.45)), Vector((0, 0, -1)) + F.fwd * 0.2, curl=0.45, thumb=0.3)
