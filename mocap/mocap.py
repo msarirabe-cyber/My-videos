@@ -976,6 +976,13 @@ def apply(arm, seq, start_frame=1, at=None, heading=None, floor_z=0.0,
     Rm = rot_axis('Z', math.radians(-psi))
     at_l = Rm @ (np.array([at[0], at[1], 0.0]) - base) + base if turned else np.array([at[0], at[1], 0.0])
     M, hips = place(M, hips, at=(at_l[0], at_l[1]), heading=heading - psi, floor_z=floor_z)
+    # bones ABOVE the hips (the rig's root joint) must not take the heading turn:
+    # the hips path is already turned, so a turned parent would turn it twice
+    # (the character walked sideways whenever heading != the way it was facing)
+    k = T.parent[T.map['Hips']]
+    while k >= 0:
+        M[:, k] = T.R[k]
+        k = T.parent[k]
     info = {'scale': scale, 'marks': marks}
     rad = None
     if fix_arm_collisions:
@@ -993,6 +1000,10 @@ def apply(arm, seq, start_frame=1, at=None, heading=None, floor_z=0.0,
         M = Rp @ M
         hips = (hips - base) @ Rp.T + base
         T = Target(arm)
+        k = T.parent[T.map['Hips']]
+        while k >= 0:                      # (see above) the root joint keeps its rest rotation
+            M[:, k] = T.R[k]
+            k = T.parent[k]
     act = write_action(T, M, hips, start_frame, name or ('mocap_' + '+'.join(i['clip'] for i in seq.items)))
     r = Result()
     r.action, r.M, r.hips, r.T, r.info, r.rad = act, M, hips, T, info, rad

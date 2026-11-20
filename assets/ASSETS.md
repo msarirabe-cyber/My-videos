@@ -49,6 +49,23 @@ Only **CC BY 4.0** or **CC0** assets go here. No CC BY-NC, no CC BY-SA, no Sketc
 | Rock Cliff (Tirán - Moaña) | Scanned sea cliff. | `nature/rock_cliff/Rock_Cliff.usdz` | CC BY 4.0 | "Rock Cliff ( Tirán - Moaña)" (https://skfb.ly/6SI7K) by Alexandre González Rivas is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 | Cliff Face | Scanned cliff face. | `nature/cliff_face/Cliff_Face.usdz` | CC BY 4.0 | "Cliff Face" (https://skfb.ly/oAXsx) by James Tubbritt is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 
+## Poly Haven (CC0)
+Downloaded with `kind_short/build/get_polyhaven.py <id>` (glTF + 1k textures) into `polyhaven/<id>/<id>.gltf`. CC0 - no credit needed.
+| Name | What it is |
+|---|---|
+| `cardboard_box_01` | Taped cardboard box |
+| `outdoor_table_chair_set_01` | Folding cafe table with two chairs |
+| `round_wooden_table_01` | Round pedestal table |
+| `street_lamp_01` | Black cast-iron street lamp |
+| `potted_plant_02` | Leafy plant in a clay pot |
+| `planter_box_01` | Wooden planter box |
+| `metal_trash_can` | Two metal trash cans (clean and rusty) |
+| `fire_hydrant` | Red fire hydrants (clean and aged) |
+| `wooden_ladder` | Wooden A-frame step ladder |
+| `painted_wooden_bench` | Red painted bench |
+
+Not added: `modified_thermos` (has a brand-style label plate).
+
 ## Left out on purpose
 | Model | Where it is | Why |
 |---|---|---|
