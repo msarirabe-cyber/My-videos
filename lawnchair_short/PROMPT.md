@@ -12,10 +12,12 @@ Camera: follow the CAMERA STYLE below (it matches CLAUDE.md section 6).
 - mr_man_walking = everyone else, clearly different copies: two friends on the ground (a t-shirt and a ball cap; a tank top), an airline pilot and co-pilot (white shirts, captain's hats), two 1980s police officers (tan/khaki uniforms).
 - No people built in code, no other character models.
 
-## VEHICLES, SETS & PROPS - assets/ first, then Poly Haven CC0
-Needed: a passenger jet (exterior) and its cockpit interior, a 1980s semi truck cab, a 1980s police car, an old CRT TV with a channel knob, a helium tank, a cooler bag, an aluminum folding lawn chair (webbed seat), 45 big weather balloons (about 2.5 m wide each when full, pale/translucent), a pellet gun, ropes/tether lines, a backyard with a fence, a suburban street with wooden power poles and power lines.
-- Build in code only simple things that look fine built simply: the balloons, ropes, the lawn chair, power lines/poles, the cooler bag, the helium tank, clouds.
-- If NO passenger jet, cockpit, semi truck, or police car model is in assets/ or on Poly Haven, STOP at the stills checkpoint and tell me which ones are missing - I will upload CC BY models. Don't build those vehicles in code.
+## VEHICLES, SETS & PROPS - MODELS ONLY, NOTHING BUILT IN CODE
+Follow CLAUDE.md: no code-built stand-ins. Use these from assets/ (see assets/ASSETS.md) plus the models I upload for this video (look for them in assets/ and the repo root; move new ones into assets/ with their credit line):
+- Already in assets/: cool_man and mr_man_walking (all people); Living Room (Larry's couch scene); the sky/clouds from a Poly Haven CC0 HDRI.
+- I'm uploading: a passenger jet, a jet cockpit interior, a semi truck, a 1980s police car, an aluminum lawn chair, a weather balloon, a CRT TV, a helium tank, a cooler, a pellet gun, a pocketknife, a sandwich, a soda can, suburban houses, a wooden fence, a utility pole, palm trees, and cardboard boxes (or Poly Haven's).
+- Made in code ONLY: the ropes/tethers, the power lines (wires between the poles), sparks, and the balloon cluster (copies of the weather balloon model, or simple round balloons if that model is missing).
+- If anything on the list is missing, STOP at the stills checkpoint and tell me exactly what's missing - don't substitute.
 
 ## SCENES AND SHOTS
 Times are approximate. USE WHISPER for exact word times and line every shot up with its words.
