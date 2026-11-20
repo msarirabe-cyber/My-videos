@@ -74,7 +74,7 @@ for i in range(n):
     frame_overlay(im, i / FPS).save(os.path.join(tmp, f'o{i + 1:04d}.png'))
 
 # audio: voice loudest, sfx under it, music bed low
-SFX_AT = [('whoosh', 0.0, -4), ('record_scratch', 2.46, -6), ('door_bell', 5.15, -8), ('pigeon_coo', 5.9, -10),
+SFX_AT = [('whoosh', 0.0, -4), ('record_scratch', 2.46, -6), ('door_bell', 4.8, -8), ('pigeon_coo', 5.9, -10),
           ('pigeon_coo', 8.0, -12), ('cha_ching', 8.85, -6), ('hammer', 10.9, -8), ('hammer', 11.3, -8), ('hammer', 11.7, -8),
           ('page_flip', 13.1, -10), ('page_flip', 13.35, -10), ('page_flip', 13.6, -10), ('page_flip', 13.85, -10),
           ('tick', 13.1, -14), ('tick', 13.6, -14), ('tick', 14.1, -14), ('splash', 15.9, -5), ('thunk', 19.9, -4),

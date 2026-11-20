@@ -47,14 +47,26 @@ seq.add('cheer', start=2.7, end=3.95, speed=0.5)                # arms rise and 
 seq.add('shrug', start=0.15, end=1.7, blend=0.4, hold=0.6)      # pride drains: palms-up shrug (2.1 - 3.8 s)
 res1 = mocap.apply(arm1, seq, start_frame=1, at=(0, -1.7), heading=0, floor_z=1.2)
 
-# rich dude #2: on the street, walks to the shop door and in
-r2, arm2, m2 = L.load_character(os.path.join(A, 'rich'), 1.82, (DOOR.x - 1.6, -7.0, 0.15), 'RichStreet')
+# rich dude #2: on the street, walks across the sidewalk to the shop door and in (steady CMU walk)
+START2 = Vector((DOOR.x - 2.2, -8.6, 0))
+r2, arm2, m2 = L.load_character(os.path.join(A, 'rich'), 1.82, (0, 0, 0), 'RichStreet')
 L.dress_rich(arm2, m2)
 seq2 = mocap.Sequence(FPS)
-seq2.add('walk', start=0.4, end=4.2)
-H2 = 180 - math.degrees(math.asin(1.6 / math.hypot(1.6, 3.6)))
-res2 = mocap.apply(arm2, seq2, start_frame=F(3.3), at=(DOOR.x - 1.6, -7.0), heading=H2, floor_z=0.15)
-# the walk crosses from the sidewalk (z 0.15) onto the shop floor (z 0): small step down at the door is fine
+seq2.add('walk_basic', start=0.0, end=3.9, speed=1.2)
+seq2.add('walk_basic', start=0.3, end=3.9, blend=0.4, speed=1.2)
+res2 = mocap.apply(arm2, seq2, start_frame=F(1.4), at=(0, 0), heading=0)   # walks toward -Y from the origin
+# turn the whole (foot-planted) motion so it heads for the shop door, then move it to the start point
+d = (DOOR + Vector((0, 1.0, 0))) - START2
+phi = math.atan2(d.x, -d.y)
+from mathutils import Quaternion
+qz = Quaternion((0, 0, 1), phi)
+r2.rotation_mode = 'QUATERNION'
+r2.rotation_quaternion = qz @ r2.rotation_quaternion
+r2.location = START2 + qz @ Vector(r2.location)
+bpy.context.view_layer.update()
+_hb = arm2.pose.bones[L.bone_name(arm2, 'Hips')]
+for _f in (115, 140, 156, 169, 180):
+    scn.frame_set(_f); print('HIPS', _f, [round(v, 2) for v in arm2.matrix_world @ _hb.head], 'door', [round(v,2) for v in DOOR])
 
 # ---------------------------------------------------------------- pigeon (repo model, small real movements)
 cage = shop['cage']
@@ -70,10 +82,10 @@ for f in range(1, 181, 3):
 
 # ---------------------------------------------------------------- door + bell
 piv = shop['door_pivot']
-piv.rotation_euler = (0, 0, 0); piv.keyframe_insert('rotation_euler', frame=F(5.15))
-piv.rotation_euler = (0, 0, math.radians(95)); piv.keyframe_insert('rotation_euler', frame=F(5.6))
+piv.rotation_euler = (0, 0, 0); piv.keyframe_insert('rotation_euler', frame=F(4.8))
+piv.rotation_euler = (0, 0, math.radians(95)); piv.keyframe_insert('rotation_euler', frame=F(5.25))
 bell = shop['bell']
-for k, f in enumerate(range(F(5.15), F(6.6), 2)):
+for k, f in enumerate(range(F(4.8), F(6.6), 2)):
     a = math.radians(25) * math.exp(-(k * 2) / 18) * (1 if k % 2 == 0 else -1)
     bell.rotation_euler = (a, 0, 0); bell.keyframe_insert('rotation_euler', frame=f)
 
@@ -109,8 +121,8 @@ camB1 = make_cam('CamB1', [
 ], [(2.1, 32), (3.8, 45)])
 # street tracking: follow the walker's hips from the side
 camB2 = make_cam('CamB2', [
-    (3.8, V(DOOR.x - 5.2, -9.4, 1.6) if False else V((DOOR.x - 5.0, -9.6, 1.7)), V((DOOR.x - 1.2, -6.2, 1.2))),
-    (5.2, V((DOOR.x - 2.8, -9.9, 1.8)), V((DOOR.x - 0.3, -4.6, 1.3))),
+    (3.8, V((397.9, -7.3, 1.6)), V((401.8, -5.6, 1.15))),   # side-on tracking shot along his path to the door
+    (5.2, V((399.4, -6.2, 1.7)), V((402.8, -3.6, 1.2))),
 ], [(3.8, 26), (5.2, 26)])
 cc = shop['counter']
 camB3 = make_cam('CamB3', [

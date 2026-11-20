@@ -332,9 +332,9 @@ def build_street(o):
     asphalt = A.tex_mat('clean_asphalt', 0.25)
     walk = A.tex_mat('concrete_pavers', 0.6)
     facade = A.tex_mat('painted_plaster_wall', 0.4, tint=(0.35, 0.6, 0.45))
-    box('Sidewalk', o + Vector((0, -7, 0.075)), (60, 6, 0.15), walk)
-    box('Road', o + Vector((0, -16, -0.02)), (80, 12, 0.04), asphalt)
-    box('StreetGround', o + Vector((0, 10, -0.06)), (80, 30, 0.04), walk)
+    box('Sidewalk', o + Vector((0, -7, -0.075)), (60, 6, 0.15), walk)
+    box('Road', o + Vector((0, -16, -0.17)), (80, 12, 0.04), asphalt)
+    box('StreetGround', o + Vector((0, 11.0, -0.03)), (80, 30, 0.04), walk)
     # shop facade (front of the room) with sign
     box('FacadeL', o + Vector((-4.3, -4.12, 2.2)), (1.6, 0.06, 4.4), facade)
     box('FacadeR', o + Vector((4.45, -4.12, 2.2)), (1.3, 0.06, 4.4), facade)
@@ -355,10 +355,10 @@ def build_street(o):
         r2.location.y = apt.location.y + 2.0
     # street furniture (Poly Haven CC0)
     for i, x in enumerate((-9, 9)):
-        A.ph('street_lamp_01', o + Vector((x, -9.6, 0.15)), f'Lamp{i}', height=3.9)
-    A.ph('fire_hydrant', o + Vector((6.5, -9.4, 0.15)), 'Hydrant', drop=['aged'], height=0.8)
-    A.ph('metal_trash_can', o + Vector((-6.5, -9.3, 0.15)), 'Trash', drop=['rust', 'lid'], height=0.9)
-    A.ph('modular_street_seating', o + Vector((-2.0, -9.4, 0.15)), 'StreetSeat', keep=['seat', 'legs_single', 'back_support', 'arm_rest_01', 'crossbar'], drop=['seat_bench'], height=0.92, rot_z=math.radians(180))
+        A.ph('street_lamp_01', o + Vector((x, -9.6, 0.0)), f'Lamp{i}', height=3.9)
+    A.ph('fire_hydrant', o + Vector((6.5, -9.4, 0.0)), 'Hydrant', drop=['aged'], height=0.8)
+    A.ph('metal_trash_can', o + Vector((-6.5, -9.3, 0.0)), 'Trash', drop=['rust', 'lid'], height=0.9)
+    A.ph('modular_street_seating', o + Vector((-2.0, -9.4, 0.0)), 'StreetSeat', keep=['seat', 'legs_single', 'back_support', 'arm_rest_01', 'crossbar'], drop=['seat_bench'], height=0.92, rot_z=math.radians(180))
     # distant city: Manhattan (CC BY), far behind the street
     global CITY
     city, cms = A.repo('Manhattan.usdz', o + Vector((0, 420, -1.0)), 'City', length=900.0)
