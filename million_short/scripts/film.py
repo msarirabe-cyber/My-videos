@@ -300,7 +300,7 @@ def scene_B(S, cam, P):
     c0, c1 = scn("B2", 7.5, 9.2)
     d0, d1 = scn("B3", 9.2, 11.27)
     # Alice walks across the plaza to the doors and inside
-    pts = [Vector((0.6, -9.2, 0.0)), Vector((0.0, -3.0, 0.0)), Vector((0.0, 0.6, 0.0)), Vector((0.4, 1.4, 0.0))]
+    pts = [Vector((0.45, -5.9, 0.0)), Vector((0.0, -3.4, 0.0)), Vector((0.0, 0.6, 0.0)), Vector((0.5, 1.6, 0.0))]
     for p_ in pts: p_.z = ground_z(S, p_.x, p_.y)
     speed = 1.30
     r.set_influence("arms", 0.0, c0 - 1)
@@ -308,7 +308,8 @@ def scene_B(S, cam, P):
     walk_path(S, a, S.walk_alice, c0, d1, pts, speed, lift=0.008)
     lean(a, c0, 0, 0, 0, (0, 0, 0))
     # sliding doors open as she approaches
-    t_open = c0 + int((6.2 - 1.3) / speed * FPS) - 14
+    d_door = (pts[0] - pts[1]).length + (pts[1].y - (-3.0))
+    t_open = c0 + int(d_door / speed * FPS) - 12
     doors_anim(S, t_open, d1 + 5)
     P["door_open_t"] = (t_open - 1) / FPS
     # cameras: B2 fast pull-back in front of her (she walks toward camera), low
@@ -613,7 +614,7 @@ def scene_H(S, cam, P):
     for f in range(f0, f1 + 1):
         bpy.context.scene.frame_set(f)
         p = m.root.location.copy(); t = ease((f - f0) / (f1 - f0), 'out')
-        cam.put(f, Vector((p.x - 1.9 + 0.3 * t, p.y - 0.4 + 0.3 * t, 1.5)), Vector((p.x, p.y + 0.15, 1.45)), 26)
+        cam.put(f, Vector((p.x - 2.3 + 0.35 * t, p.y - 1.1 + 0.45 * t, 1.55)), Vector((p.x, p.y, 1.35)), 24)
 
 # ------------------------------------------------------------------ scene I
 def scene_I(S, cam, P):
@@ -800,6 +801,7 @@ def build(scenes):
     S.alice.stride = 1.47; S.cop1.stride = 1.61 * 1.03; S.cop2.stride = 1.61 * 0.97; S.manager.stride = 1.55
     for o in (src_mr.arm, src_cm.arm):
         o.animation_data.action = None
+    key_visible(char_objects(S.alice) + char_objects(S.cashier) + [S.cart] + list(S.cart.children_recursive), 1, True)
     for ch in (S.cop1, S.cop2, S.manager):
         objs = char_objects(ch)
         if ch is S.manager: objs += [S.clip]
@@ -905,5 +907,10 @@ if __name__ == "__main__":
     sc.render.filepath = out + "/f_"
     if os.environ.get("SAVE_BLEND"): bpy.ops.wm.save_as_mainfile(filepath=A("build", tag + ".blend"))
     t1 = time.time()
+    if os.environ.get("FRAMES"):
+        for fr_ in [int(x) for x in os.environ["FRAMES"].split(",")]:
+            sc.frame_set(fr_); sc.render.filepath = out + "/f_%04d.png" % fr_
+            bpy.ops.render.render(write_still=True)
+        sys.exit(0)
     bpy.ops.render.render(animation=True)
     print("RENDER_SECONDS", round(time.time() - t1, 1), "frames", end - start + 1)

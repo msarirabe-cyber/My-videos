@@ -746,5 +746,7 @@ def make_police_car(origin):
     for x in (-1.35, 1.95):
         for s in (1, -1):
             P(cyl("CarWheel", 0.33, 0.25, (ox + x, oy + s * 0.82, oz + 0.33), col_mat("Tire", (0.03, 0.03, 0.03), 0.8), 20, rot=(math.pi / 2, 0, 0)))
+    L = bpy.data.objects.new("CarFill", bpy.data.lights.new("CarFill", 'AREA')); put(L)
+    L.data.size = 1.2; L.data.energy = 60; L.location = (ox + 0.2, oy, oz + 1.30)
     CUR[0] = None
     return dict(seat_top=oz + 0.48, seat_front_x=ox - 0.105, floor_z=oz + 0.16, parts=parts)

@@ -76,13 +76,14 @@ def make_table(src, tgt, n=24, root_motion=False):
                 M.translation = tgt.arm.matrix_world.inverted() @ head_w
             else:
                 M.translation = cur.translation
-            # keep bone scale from current matrix
             sx = cur.to_scale()
             pb.matrix = M @ Matrix.Diagonal((*sx, 1.0))
+            pb.scale = (1, 1, 1)
             upd()
             pose[b] = (pb.rotation_quaternion.copy(), pb.location.copy())
         table.append(pose)
-    for pb in tgt.arm.pose.bones: pb.rotation_quaternion = (1, 0, 0, 0); pb.location = (0, 0, 0)
+    for pb in tgt.arm.pose.bones:
+        pb.rotation_quaternion = (1, 0, 0, 0); pb.location = (0, 0, 0); pb.scale = (1, 1, 1)
     upd()
     return table
 
