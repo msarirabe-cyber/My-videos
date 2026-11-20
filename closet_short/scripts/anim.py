@@ -76,13 +76,38 @@ def joints(arm, res):
 def joint(res, P, name):
     return P[:, res.T.map[name]]
 
-def carry(obj, res, P, hand='RightHand', drop=0.0, f0=None):
-    """keyframe a carried object so its handle (origin+drop up) stays in the hand every frame"""
+def carry(obj, res, P, hand='RightHand', drop=0.0, f0=None, tilt=(0.0, 0.0), fwd_off=0.0, frames=None, yaw_off=0.0, palm=0.0):
+    """keyframe a carried object so its grip point (origin + drop up) stays in the hand every frame.
+    tilt = (pitch, roll) radians relative to the body facing; fwd_off pushes it forward of the hand"""
     T = res.T; hi = T.map[hand]; hp = T.map['Hips']
     for i in range(len(P)):
         f = res.frames[0] + i
         h = P[i, hi]
+        if palm:   # from the wrist joint forward to the middle of the palm
+            fa = T.map[hand.replace('Hand', 'ForeArm')]; dv = P[i, hi] - P[i, fa]; h = h + dv / (np.linalg.norm(dv) + 1e-9) * palm
         fwd = res.M[i, hp] @ T.R[hp].T @ np.array([0, -1.0, 0])
         yaw = math.atan2(fwd[1], fwd[0]) + math.pi / 2
-        obj.location = (h[0], h[1], h[2] - drop); obj.rotation_euler = (0, 0, yaw)
+        if frames and not (frames[0] <= f <= frames[1]): continue
+        fv = np.array([math.cos(yaw - math.pi / 2), math.sin(yaw - math.pi / 2), 0.0])
+        obj.location = (h[0] + fv[0] * fwd_off, h[1] + fv[1] * fwd_off, h[2] - drop)
+        obj.rotation_euler = Euler((tilt[0], tilt[1], yaw + yaw_off), 'ZXY') if False else (tilt[0], tilt[1], yaw + yaw_off)
         obj.keyframe_insert('location', frame=f); obj.keyframe_insert('rotation_euler', frame=f)
+
+def ray_down(x, y, z0=2.0, ignore=()):
+    sc = bpy.context.scene; dg = bpy.context.evaluated_depsgraph_get()
+    o = Vector((x, y, z0))
+    for _ in range(10):
+        r = sc.ray_cast(dg, o, Vector((0, 0, -1)))
+        if not r[0]: return None
+        if r[4] in ignore: o = r[1] - Vector((0, 0, 0.001)); continue
+        return r[1], r[4]
+def ray(o, d):
+    sc = bpy.context.scene; dg = bpy.context.evaluated_depsgraph_get()
+    r = sc.ray_cast(dg, Vector(o), Vector(d).normalized())
+    return (r[1], r[4]) if r[0] else (None, None)
+
+def rel(base, heading, fwd=0.0, right=0.0, up=0.0):
+    """point relative to a character: heading in mocap degrees (0 = facing -Y, 90 = +X)"""
+    base = tuple(base) + (0.0,) * (3 - len(base))
+    h = math.radians(heading); f = Vector((math.sin(h), -math.cos(h), 0)); r = Vector((f.y, -f.x, 0))
+    return tuple(Vector(base) + f * fwd + r * right + Vector((0, 0, up)))

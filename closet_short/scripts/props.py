@@ -82,7 +82,7 @@ def flashlight(c, name='torch', on=True):
 
 def mattress_set(c, x0, x1, y0, y1, z):
     """thin mattress, water bottles, towel inside the upper closet (built in code; PH terry_cloth texture)"""
-    mat = tex('mattress', 'terry_cloth', 3.0, 'object', tint=(0.62, 0.66, 0.72), rough=0.95)
+    mat = flat('mattress_plain', (0.42, 0.40, 0.37), 0.95)
     cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
     m = box('mattress', (cx, cy, z + 0.03), (x1 - x0 - 0.12, y1 - y0 - 0.2, 0.06), mat, c, bevel=0.025)
     bl = tex('blanket', 'terry_cloth', 3.0, 'object', tint=(0.55, 0.5, 0.42), rough=1.0)
@@ -95,12 +95,12 @@ def mattress_set(c, x0, x1, y0, y1, z):
                   cyl('wc', (0, 0, 0.255), 0.016, 0.015, cap), cyl('ww', (0, 0, 0.08 if i % 2 else 0.05), 0.033, 0.16 if i % 2 else 0.1, water)], f'water_{i}')
         link(b, c)
         if lie:
-            b.rotation_euler = (math.pi / 2, 0, 0.4); b.location = (x1 - 0.2 + dx, y0 + 0.12 + dy, z + 0.035)
+            b.rotation_euler = (math.pi / 2, 0, 0.4); b.location = (x1 - 0.2 + dx, cy - 0.05 + dy, z + 0.095)
         else:
-            b.location = (x1 - 0.12 - dx, y0 + 0.08 + dy, z)
+            b.location = (x1 - 0.1 - dx, cy - 0.12 + dy, z + 0.06)
         bottles.append(b)
     tw = tex('towel', 'terry_cloth', 4.0, 'object', tint=(0.95, 0.95, 0.9), rough=1.0)
-    towel = box('towel', (x1 - 0.18, y1 - 0.22, z + 0.02), (0.22, 0.3, 0.04), tw, c, bevel=0.015)
+    towel = box('towel', (x0 + 0.2, y0 + 0.2, z + 0.08), (0.22, 0.3, 0.04), tw, c, bevel=0.015)
     return dict(mattress=m, blanket=blanket, bottles=bottles, towel=towel)
 
 def police_cap(c, name='cap'):

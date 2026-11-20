@@ -6,7 +6,7 @@ ZOFF = -0.1388
 # key layout (meters, floor z=0)
 TATAMI = (-2.06, 0.67, -1.60, 2.04)      # x0,x1,y0,y1
 SHOJI_X = 0.70
-OSH = dict(x0=-2.96, x1=-2.06, y0=-0.71, y1=1.11, shelf=0.80, top=1.80, ceil=2.36)
+OSH = dict(x0=-2.96, x1=-2.06, y0=-0.71, y1=1.11, shelf=0.80, top=1.62, ceil=2.18)
 FRIDGE = dict(at=(4.18, -0.22), rot=0.0, d=0.66, w=0.68, h=1.80)   # replaces the model's built-in (non-opening) fridge
 DOOR = dict(x0=0.25, x1=1.15, y=4.56)
 CEIL = 2.37
@@ -57,6 +57,10 @@ def import_apartment(c):
         k = delete_faces(o, lambda p: in_box(p, x0 + 0.02, SHOJI_X + 0.4, y0 - 0.5, y1 - 0.03, 0.015, 2.05)
                          or in_box(p, OSH['x0'] + 0.03, x0 + 0.02, OSH['y0'] - 0.3, OSH['y1'] + 0.3, 0.015, 2.30))
         if k: print('deleted', k, 'faces from', n)
+    # doorway through the model's hallway end wall
+    for n in [o.name for o in new if o.type == 'MESH']:
+        k = delete_faces(O[n], lambda p: in_box(p, DOOR['x0'] - 0.02, DOOR['x1'] + 0.02, DOOR['y'] - 0.08, DOOR['y'] + 0.4, -0.05, 2.13))
+        if k: print('doorway: deleted', k, 'faces from', n)
     # the model's fridge (baked into the back kitchen unit) - replaced by an opening one
     k = delete_faces(O['Material3.012'], lambda p: p.x > FRIDGE['at'][0] - 0.36)
     print('deleted', k, 'fridge faces')
@@ -171,7 +175,7 @@ def oshiire(c):
                   box(f'up{i}_fr', (0, hw / 2 - 0.012, uh / 2), (0.028, 0.024, uh), wm),
                   box(f'up{i}_ft', (0, 0, uh - 0.012), (0.028, hw, 0.024), wm),
                   box(f'up{i}_fb', (0, 0, 0.012), (0.028, hw, 0.024), wm),
-                  cyl(f'up{i}_pull', (0.012, (hw / 2 - 0.08) * (1 if i == 0 else -1), uh / 2), 0.022, 0.006, flat('pull', (0.08, 0.07, 0.06), 0.4, 0.6), axis='X')],
+                  cyl(f'up{i}_pull', (0.012, (hw / 2 - 0.08) * (1 if i == 0 else -1), 0.14), 0.022, 0.006, flat('pull', (0.08, 0.07, 0.06), 0.4, 0.6), axis='X')],
                  f'updoor_{i}')
         link(d, c); d.location = (xi1 + (0.0 if i == 0 else 0.03), y0 + hw * (i + 0.5), o['top'] + 0.04)
         doors[f'updoor_{i}'] = d
@@ -241,13 +245,16 @@ def food(c, root):
     return items
 
 def front_door(c):
-    d = DOOR; wm = tex('door_wood', 'japanese_cedar_planks', 1.5, 'object', tint=(0.6, 0.45, 0.3), rough=0.45)
+    d = DOOR; wm = flat('door_flat', (0.30, 0.19, 0.11), 0.45)
     frame = flat('door_frame', (0.12, 0.09, 0.07), 0.5)
     w = d['x1'] - d['x0']
     box('door_frame_l', (d['x0'] - 0.03, d['y'], 1.05), (0.06, 0.12, 2.1), frame, c)
     box('door_frame_r', (d['x1'] + 0.03, d['y'], 1.05), (0.06, 0.12, 2.1), frame, c)
     box('door_frame_t', ((d['x0'] + d['x1']) / 2, d['y'], 2.13), (w + 0.12, 0.12, 0.06), frame, c)
-    plaster_wall('door_wall', -0.13, 1.52, d['y'] + 0.06, d['y'] + 0.16, 0, CEIL + 0.02, c)
+    # wall around the doorway (opening x0..x1, h 2.1) - outside is visible when the door opens
+    plaster_wall('door_wall_l', -0.13, d['x0'] - 0.06, d['y'] + 0.06, d['y'] + 0.16, 0, CEIL + 0.02, c)
+    plaster_wall('door_wall_r', d['x1'] + 0.06, 1.52, d['y'] + 0.06, d['y'] + 0.16, 0, CEIL + 0.02, c)
+    plaster_wall('door_wall_t', d['x0'] - 0.06, d['x1'] + 0.06, d['y'] + 0.06, d['y'] + 0.16, 2.16, CEIL + 0.02, c)
     piv = bpy.data.objects.new('front_door', None); c.objects.link(piv); piv.location = (d['x0'], d['y'], 0)
     leaf = box('front_door_leaf', (w / 2, 0, 1.05), (w - 0.01, 0.045, 2.08), wm, c, bevel=0.005); leaf.parent = piv
     for s in (-1, 1):
@@ -281,6 +288,7 @@ def build(c=None, lights=True):
     door = front_door(c)
     # corridor side walls: the model's wall faces there render black -> plaster facing
     box('corr_floor', (0.685, 3.08, 0.004), (1.60, 2.02, 0.008), tex('corr_floor', 'hinoki_planks', 0.8, 'world', tint=(1.0, 0.92, 0.82), rot90=True), c)
+    plaster_wall('kit_wall_r', 4.50, 4.516, -2.40, -0.58, 0.0, CEIL + 0.02, c)
     plaster_wall('corr_wall_l', -0.12, -0.10, 2.10, 4.55, 0.0, CORR_CEIL, c)
     plaster_wall('corr_wall_r', 1.49, 1.51, 2.10, 4.55, 0.0, CORR_CEIL, c)
     low_table(c)

@@ -49,7 +49,8 @@ def tex_nodes(nt, folder, scale=1.0, coords='world', tint=None, rot90=False):
     if rot90: mp.inputs['Rotation'].default_value = (0, 0, math.pi / 2)
     L.new(src, mp.inputs['Vector'])
     out = []
-    for f, nc in (('Diffuse.jpg', False), ('Rough.jpg', True), ('nor_gl.jpg', True)):
+    # tangent-space normal maps need UVs; many imported model meshes have none (renders black) -> uv only
+    for f, nc in (('Diffuse.jpg', False), ('Rough.jpg', True), ('nor_gl.jpg', True) if coords == 'uv' else ('__none__', True)):
         p = f'{PH}/{folder}/{f}'
         if not os.path.exists(p): out.append(None); continue
         t = N.new('ShaderNodeTexImage'); t.image = _img(p, nc)

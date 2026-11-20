@@ -33,6 +33,8 @@ def house_day(c=None, extra_lights=True):
     return H
 
 def render_range(f0, f1, cam=None, out=OUTF, prefix='f'):
+    if os.environ.get('CHECK'):
+        run_checks(os.environ['CHECK']); return
     sc = bpy.context.scene; os.makedirs(out, exist_ok=True)
     if cam: sc.camera = cam
     only = [int(x) for x in os.environ.get('ONLYF', '').split(',') if x]
@@ -44,3 +46,29 @@ def render_range(f0, f1, cam=None, out=OUTF, prefix='f'):
         sc.frame_set(f); sc.render.filepath = p
         bpy.ops.render.render(write_still=True)
         print('FRAME', prefix, f, flush=True)
+
+# ---- scripted checks (CLAUDE.md 8 / 10.11): every mocap.apply is registered; CHECK=1 runs mocap.check on all
+REG = []
+_apply = mocap.apply
+def _apply_reg(arm, seq, *a, **k):
+    r = _apply(arm, seq, *a, **k); REG.append((arm, r)); return r
+mocap.apply = _apply_reg
+
+def run_checks(out_json):
+    import json
+    rep = {}
+    for arm, r in REG:
+        top = arm
+        while top.parent: top = top.parent
+        print('== CHECK', top.name, r.frames)
+        try:
+            rr = mocap.check(arm, r, obstacles=[], every=2)
+        except Exception as e:
+            rr = {'error': str(e)}
+        rep[f'{top.name} {r.frames}'] = rr
+    def clean(o):
+        if isinstance(o, dict): return {str(k): clean(v) for k, v in o.items()}
+        if isinstance(o, (list, tuple)): return [clean(v) for v in o]
+        if isinstance(o, (np.floating, np.integer)): return o.item()
+        return o
+    json.dump(clean(rep), open(out_json, 'w'), indent=1)

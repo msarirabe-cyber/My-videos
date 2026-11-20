@@ -26,7 +26,7 @@ def office(c):
     desk, _ = props.ph_model('metal_office_desk', c=c, loc=o + Vector((0, 0.4, 0)), rot_z=0, name='office_desk')
     chair, _ = props.ph_model('modern_arm_chair_01', c=c, loc=o + Vector((0, -0.45, 0)), rot_z=math.pi, name='office_chair')
     pads, _ = props.ph_model('office_notepads', c=c, loc=o + Vector((-0.55, 0.45, 0.79)), scale=0.55, name='notepads')
-    lap, _ = props.ph_model('classic_laptop', c=c, loc=o + Vector((0.25, 0.55, 0.79)), rot_z=math.pi, name='laptop')
+    lap, _ = props.ph_model('classic_laptop', c=c, loc=o + Vector((0.35, 0.6, 0.79)), rot_z=math.pi, scale=0.5, name='laptop')
     plant, _ = props.ph_model('potted_plant_01', c=c, loc=o + Vector((-1.7, 1.2, 0)), name='office_plant')
     # a second desk behind (other workers' area, empty)
     d2, _ = props.ph_model('metal_office_desk', c=c, loc=o + Vector((2.6, 0.4, 0)), rot_z=0, name='office_desk2')
