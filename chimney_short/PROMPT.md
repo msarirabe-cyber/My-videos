@@ -11,8 +11,9 @@ THE SHOTS: follow chimney_short/PLAN.txt exactly (20 shots, each with its FOCUS)
 - mr_man_walking = firefighters (full turnout gear, helmets), two police officers (modern dark-navy uniforms). Clearly different copies.
 
 ## MODELS (assets/ first - see assets/ASSETS.md)
-- I will upload: a small bar/pub building with a brick chimney (exterior), a bar interior with a fireplace, a modern fire truck, and a modern police car. Move them into assets/ with their credit lines. If any is missing, STOP at the stills checkpoint and tell me.
-- Build in code (realistic, detailed, not boxy): the chimney cutaway (made by cutting the bar model's chimney open), bricks being pulled off, an aluminum ladder, the phone, the Santa hat, Christmas string lights, soot, falling snow.
+- THE BAR = the CAFE model I uploaded (find it in the repo - it may be at the root or have a different name; move it into assets/buildings/ and list it in assets/ASSETS.md). Turn it into a small neighborhood BAR: dim warm lighting, bar stools at the counter, shelves of bottles behind the counter, beer taps, a pool table if there's room, string Christmas lights in the window, a generic bar sign shape with no readable text. ADD A BRICK CHIMNEY: a narrow square brick chimney (inside opening about 45 cm / 18 in) rising from the flat roof, connected inside to a small brick fireplace on the bar's wall, with a 90-degree bend halfway down (that's where Jesse gets stuck). The chimney and fireplace must look real - proper bricks with mortar, soot inside, a metal cap on top - not a plain box. Show the converted bar and the chimney at the stills checkpoint.
+- I will also upload: a modern fire truck and a modern police car. Move them into assets/ with their credit lines. If either is missing, STOP at the stills checkpoint and tell me.
+- Build in code (realistic, detailed, not boxy): the chimney cutaway (cut the chimney open on one side), bricks being pulled off, an aluminum ladder, the phone, the Santa hat, Christmas string lights, soot, falling snow.
 
 ## SOUND
 Voice loudest; night crickets and distant traffic (B), sneaker steps, ladder rattle (C), scraping bricks and grunts (D, E), heavy breathing in the dark (E, F), phone beeps (G), fire truck siren and radio (H), handcuff click (H), a phone camera shutter (I), a small "jingle bell" on the Santa hat (I). NO MUSIC.
