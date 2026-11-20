@@ -66,11 +66,11 @@ for a,res in seats:
 scr=bpy.data.objects[R['tv']['screen']]; slo,shi_=bounds([scr]); SC=Vector(((slo[0]+shi_[0])/2,slo[1],(slo[2]+shi_[2])/2))
 faces=Vector((0.0,-0.95,1.12))
 K=[(15.00,(-30,-60,6),(-60,-300,140),20,'lin'),                 # looking up: the moon races across the sky
-   (15.70,(-20,-48,14),(-10,-60,40),22,'inout'),
-   (16.20,(-4,-22,9),(0,-2.3,1.6),24,'out'),                     # swoop down to the other house
+   (15.70,(-20,-48,24),(-10,-60,40),22,'inout'),
+   (16.20,(-4,-24,12),(0,-2.3,1.6),24,'out'),                     # swoop down to the other house
    (16.75,(0,-4.0,1.6),(0,0,1.35),24,'inout'),
    (16.95,(0,-2.2,1.5),(0,1.6,1.05),22,'lin'),                   # through the open window
-   (17.55,(-0.65,-1.75,1.55),tuple(SC),24,'out'),                # over the husband's shoulder to the TV
+   (17.55,(-0.95,-1.7,1.65),tuple(SC),24,'out'),                # over the husband's shoulder to the TV
    (18.35,(-0.35,-0.2,1.35),tuple(SC),30,'inout'),               # push toward the TV: he appears
    (18.60,(0.6,0.75,1.0),tuple(faces),28,'out'),                 # whip round to the couple
    (19.45,(0.15,1.05,1.05),tuple(faces),32,'lin')]               # pull back: she grabs his arm
