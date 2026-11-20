@@ -11,11 +11,12 @@ F, wn = SH.F, SH.wn
 Z = Vector((0, 0, 1))
 f0, f1 = SH.SHOTS['H1'][0], SH.SHOTS['H3'][1]
 sc, coll = new_scene(quality, f0 - 12, f1)
+sc.cycles.max_bounces = 10; sc.cycles.transmission_bounces = 10; sc.cycles.transparent_max_bounces = 10   # light reaches inside the glass jar
 R, cs = room(sc, coll, treasure=False, pieces=False)
 cs['board'].hide_render = True
 for o in [cs['root']] + list(cs['root'].children): o.hide_render = True
 TABLE_Z = max((o.matrix_world @ Vector(c)).z for o in cs['table_meshes'] for c in o.bound_box)
-JAR = Vector((0.08, 6.62, TABLE_Z))
+JAR = Vector((0.08, 6.44, TABLE_Z))           # near the front edge, within the inventor's reach
 jar = PR.glass_jar(coll); jar.location = JAR
 rnd = random.Random(8)
 
@@ -23,8 +24,8 @@ rnd = random.Random(8)
 fill = bpy.data.objects.new('Fill', None); coll.objects.link(fill); fill.location = JAR + Z * 0.008
 bundles = []
 for k in range(26):
-    b = PR.note_bundle(coll, f'In{k}', 10, (rnd.uniform(-0.01, 0.01), rnd.uniform(-0.01, 0.01), 0.0058 * k), rnd.uniform(-0.6, 0.6))
-    b.parent = fill; bundles.append(b)
+    b = PR.note_bundle(coll, f'In{k}', 10, (rnd.uniform(-0.004, 0.004), rnd.uniform(-0.004, 0.004), 0.0058 * k), rnd.uniform(-0.6, 0.6))
+    b.parent = fill; bundles.append(b); b.scale = (0.86, 0.86, 1.0)      # corners stay inside the glass (inner radius 8.4 cm)
 T_DROP = F(wn('dollars', 31.42))
 T_GROW = F(wn('grows', 32.18)); T_OVER = F(wn('over', 34.54))
 for k, b in enumerate(bundles):
@@ -55,35 +56,37 @@ for k in range(40):
 # ------------------------------------------------------------------ inventor drops the bundle in
 inv = CP.make_inventor(coll); arm = inv['arm']
 seq = mocap.Sequence(30)
-seq.add('idle_still', start=1.0, end=1.6)
-seq.add('place_object', start=2.25, end=2.55, speed=0.7, hold=0.35)
-seq.add('place_object', start=3.55, end=4.3, blend=0.25)
+# standing upright, feet planted, left arm reaching out over the table (clip time 2.4 s = the release)
+_s0 = 2.4 - ((T_DROP - 7) - (f0 - 12)) / 30.0
+seq.add('pass_object', start=_s0, end=3.3)
 seq.add('idle_still', start=2.0, end=5.0, blend=0.4)
 AN.apply_at(inv, seq, at=(0, 0), heading=0, floor_z=0.15, start_frame=f0 - 12)
 LOW = T_DROP - 9
-align_hand(inv, LOW, 'Left', (JAR.x - 0.02, JAR.y), back=0.08)
+align_hand(inv, LOW, 'Left', (JAR.x - 0.02, JAR.y), back=-0.06)
 ground_fix(inv, f0 - 12, f1); clear_of(inv, cs['table_meshes'], list(range(f0 - 12, f1, 2)), max_back=0.7)
 REL = T_DROP - 7
-drop = PR.note_bundle(coll, 'Drop', 10, (0, 0, 0), 0)
+drop = PR.note_bundle(coll, 'Drop', 10, (0, 0, 0), 0); drop.scale = (0.86, 0.86, 1.0)
 def over_jar(f):
     k = min(1.0, max(0.0, (f - (f0 - 4)) / max(1, REL - (f0 - 4))))
-    return JAR + Z * (0.27 + 0.10 * (1 - k)) + Vector((0, -0.01, 0))
+    return JAR + Z * (0.50 + 0.08 * (1 - k)) + Vector((0, -0.03, 0))      # ~25 cm above the jar mouth
 AN.overlay(arm, list(range(f0 - 12, REL + 10)), AN.ease_window(f0 - 6, REL, 9), lambda f: pinch_at(arm, 'Left', over_jar, f),
            AN.ARM_BONES[:4] + [b for b in AN.FINGERS if b.startswith('Left')])
 for f in range(f0 - 12, T_DROP + 2):
     sc.frame_set(f)
     if f <= REL:
-        pp = pinch_point(arm, 'Left'); drop.location = pp + Vector((0.07, 0, -0.035)); drop.rotation_euler = (math.radians(70), 0, 0)
+        pp = pinch_point(arm, 'Left'); drop.location = pp - Z * 0.07; drop.rotation_euler = (0, math.radians(90), 0)     # hangs from the fingers by its top end
+        REL_P = drop.location.copy()
     else:
         t = (f - REL) / (T_DROP + 1 - REL)
-        drop.location = (JAR + Z * 0.235).lerp(JAR + Z * 0.012, t * t); drop.rotation_euler = (math.radians(70 * (1 - t)), 0, 0)
+        drop.location = REL_P.lerp(JAR + Z * 0.012, t * t)              # falls (gravity: t^2) through the mouth into the jar
+        drop.rotation_euler = (0, math.radians(90 * (1 - min(1.0, max(0.0, (t - 0.85) / 0.15)))), 0)   # tips flat only inside, near the bottom
     drop.keyframe_insert('location', frame=f); drop.keyframe_insert('rotation_euler', frame=f)
 drop.hide_render = False; drop.keyframe_insert('hide_render', frame=T_DROP)
 drop.hide_render = True; drop.keyframe_insert('hide_render', frame=T_DROP + 1)       # becomes bundle 0 in the jar
 CP.blink_track(inv, f0 - 12, f1, seed=12)
 
 # ------------------------------------------------------------------ calendar (pages flip, no numbers)
-CAL = JAR + Vector((-0.24, 0.08, 0.0))
+CAL = JAR + Vector((-0.36, 0.02, 0.0))
 paper = bpy.data.materials.new('CalPage'); paper.use_nodes = True
 nt = paper.node_tree; bsdf = nt.nodes['Principled BSDF']
 tc = nt.nodes.new('ShaderNodeTexCoord'); sep = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(tc.outputs['Generated'], sep.inputs['Vector'])
@@ -117,15 +120,16 @@ for k in range(36):
     bm_ = pg.modifiers.new('bend', 'SIMPLE_DEFORM'); bm_.deform_method = 'BEND'; bm_.deform_axis = 'X'; bm_.angle = 0
     pages.append(pg)
 h2a, h2b = SH.SHOTS['H2']
-for k, pg in enumerate(pages):              # the top page (k = 35) flips first
-    t = int(h2a - 2 + (35 - k) * (h2b - h2a + 2) / len(pages))
-    r0 = pg.rotation_euler.x
+N_FLIP = 9                                  # few, clearly readable flips: one every 3 frames, 6 frames each
+for j in range(N_FLIP):                     # the top page (k = 35) flips first
+    k = 35 - j; pg = pages[k]
+    t = h2a - 3 + j * 3
     pg.keyframe_insert('rotation_euler', frame=t)
     pg.modifiers['bend'].angle = 0; pg.modifiers['bend'].keyframe_insert('angle', frame=t)
-    pg.rotation_euler.x = math.radians(190); pg.keyframe_insert('rotation_euler', frame=t + 2)
-    pg.modifiers['bend'].angle = math.radians(-30); pg.modifiers['bend'].keyframe_insert('angle', frame=t + 2)
-    pg.rotation_euler.x = 2 * math.pi - LEAN - math.radians(0.25 * k); pg.keyframe_insert('rotation_euler', frame=t + 4)
-    pg.modifiers['bend'].angle = 0; pg.modifiers['bend'].keyframe_insert('angle', frame=t + 4)
+    pg.rotation_euler.x = math.radians(105); pg.keyframe_insert('rotation_euler', frame=t + 3)
+    pg.modifiers['bend'].angle = math.radians(-25); pg.modifiers['bend'].keyframe_insert('angle', frame=t + 3)
+    pg.rotation_euler.x = 2 * math.pi - LEAN - math.radians(0.25 * k); pg.keyframe_insert('rotation_euler', frame=t + 6)
+    pg.modifiers['bend'].angle = 0; pg.modifiers['bend'].keyframe_insert('angle', frame=t + 6)
 
 # ------------------------------------------------------------------ camera
 cam = LA.Cam(sc); cam.cam.data.dof.use_dof = True; cam.cam.data.dof.aperture_fstop = 4.0
@@ -136,8 +140,8 @@ cam.key(T_DROP - 4, JAR + Vector((0.42, 0.55, 0.42)), JAR + Vector((0, -0.05, 0.
 cam.key(b - 1, JAR + Vector((0.30, 0.40, 0.30)), JAR + Vector((0, 0, 0.14)), 45)
 cam.cut(b - 1)
 a, b = SH.SHOTS['H2']
-cam.key(a, CAL + Vector((0.16, 0.62, 0.26)), CAL + Vector((0.09, 0, 0.14)), 40)          # the calendar flipping, the jar beside it
-cam.key(b - 1, CAL + Vector((0.02, 0.56, 0.22)), CAL + Vector((0.10, 0, 0.13)), 42)
+cam.key(a, CAL + Vector((0.52, 0.50, 0.24)), CAL + Vector((0.02, 0, 0.17)), 40)          # 3/4 side view: each page arcs over the top
+cam.key(b - 1, CAL + Vector((0.40, 0.58, 0.20)), CAL + Vector((0.03, 0, 0.16)), 42)
 cam.cut(b - 1)
 a, b = SH.SHOTS['H3']
 cam.key(a, JAR + Vector((0.0, 0.55, 0.20)), JAR + Vector((0, 0, 0.16)), 40)              # low on the jar, rising as it overflows

@@ -282,6 +282,7 @@ def turban(ch, coll, mat_cloth, height=0.10, bulge=1.18, jewel=None, feather=Fal
         fm = P.mat("Feather", (0.95, 0.93, 0.88), 0.7, sheen=1.0)
         fo = P.new_obj(ch["name"] + "_feather", bmf, fm, coll); fo.modifiers.new("t", 'SOLIDIFY').thickness = 0.002
         objs.append(fo)
+    bpy.context.view_layer.update()                       # apply the jewel locations before tilting
     pivot = Vector((cx, cy + ry, base_z))
     R = Matrix.Translation(pivot) @ Matrix.Rotation(math.radians(-tilt), 4, 'X') @ Matrix.Translation(-pivot)
     for x in objs: x.matrix_world = R @ x.matrix_world
@@ -369,19 +370,19 @@ def eyelids(ch, coll, eyes, skin_col):
     """Upper eyelids: skin-coloured caps around each eyeball, pivoting on the eye centre.
     Animate with set_lids(ch, frame, closed=0..1). Open = cap tucked up under the brow."""
     arm = ch["arm"]; hb = C.pb(arm, "Head")
-    m = P.mat(ch["name"] + "_lid", skin_col, 0.5)
+    m = P.mat(ch["name"] + "_lid", skin_col, 0.6)
     lids = []
     L, F = P.body_frame(arm)
     for c, r in eyes:
         bm = bmesh.new()
-        rr = r * 1.10
+        rr = r * 1.07
         N, M = 20, 8
         rows = []
         for j in range(M + 1):
             th = math.radians(5 + 100 * j / M)        # polar angle from straight up
             row = []
             for i in range(N + 1):
-                ph = math.radians(-80 + 160 * i / N)  # azimuth around the front
+                ph = math.radians(-68 + 136 * i / N)  # azimuth around the front
                 d = Vector((0, 0, math.cos(th))) + (F * math.cos(ph) + L * math.sin(ph)) * math.sin(th)
                 row.append(bm.verts.new(c + d * rr))
             rows.append(row)
@@ -418,7 +419,10 @@ def blink_track(ch, f0, f1, seed=1, every=(60, 150), wide=None):
     """Blinks every 2-5 s (4 frames each). wide: list of (fa, fb) frame ranges with wide-open eyes."""
     rnd = random.Random(seed); f = f0 + rnd.randint(10, 60)
     set_lids(ch, f0, 0.0)
+    busy = [(a - 6, b + 6) for (a, b) in (wide or [])]
     while f < f1:
+        if any(a <= f <= b for a, b in busy):
+            f += rnd.randint(*every); continue
         set_lids(ch, f - 2, 0.0); set_lids(ch, f, 1.0); set_lids(ch, f + 2, 0.0)
         f += rnd.randint(*every)
     for (a, b) in (wide or []):
@@ -443,7 +447,7 @@ def make_inventor(coll, name="Inventor"):
     ch["extras"] = []
     vest_region(ch, top, brocade("Vest", (0.03, 0.06, 0.05), (0.55, 0.45, 0.2), 140, 0.1, rough=0.7, obj_scale=top.matrix_world.to_scale()[0]))
     ch["eyes"] = eye_centers(ch, [o for o in ch["meshes"] if o.material_slots and "Eye" in o.material_slots[0].material.name])
-    ch["extras"] += eyelids(ch, coll, ch["eyes"], (0.55, 0.36, 0.25))
+    ch["extras"] += eyelids(ch, coll, ch["eyes"], (0.36, 0.20, 0.14))
     for o in [x for x in bpy.data.objects if x.name.startswith(name)]:
         if o.name in bpy.context.scene.collection.objects: P.link(o, coll)
     return ch
@@ -470,7 +474,7 @@ def make_king(coll, name="King"):
     ch["extras"] += turban(ch, coll, brocade("KingTurban", (0.80, 0.25, 0.02), (1.0, 0.8, 0.35), 160, 0.35, wraps=True), height=0.12, bulge=1.25, jewel=(0.6, 0.02, 0.05), feather=True)
     C.clear_anim(ch["arm"]); bpy.context.view_layer.update()
     ch["eyes"] = eye_centers(ch, key="Bodymat_0")
-    ch["extras"] += eyelids(ch, coll, ch["eyes"], (0.62, 0.42, 0.30))
+    ch["extras"] += eyelids(ch, coll, ch["eyes"], (0.30, 0.16, 0.10))
     for o in [x for x in bpy.data.objects if x.name.startswith(name)]:
         if o.name in bpy.context.scene.collection.objects: P.link(o, coll)
     return ch
@@ -509,7 +513,7 @@ def make_servant(coll, k=0):
     if d["turban"]:
         ch["extras"] += turban(ch, coll, cloth(name + "Turban", d["turban"], 0.85), height=0.085, bulge=1.1)
     ch["eyes"] = eye_centers(ch, key="Bodymat_0")
-    ch["extras"] += eyelids(ch, coll, ch["eyes"], (0.55, 0.38, 0.27))
+    ch["extras"] += eyelids(ch, coll, ch["eyes"], (0.32, 0.18, 0.12))
     for o in [x for x in bpy.data.objects if x.name.startswith(name)]:
         if o.name in bpy.context.scene.collection.objects: P.link(o, coll)
     return ch

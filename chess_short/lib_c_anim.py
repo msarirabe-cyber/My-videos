@@ -129,9 +129,11 @@ def overlay(arm, frames, weight, pose_fn, bone_keys):
         if w <= 0: continue
         sc.frame_set(f)
         base = {pb.name: pb.rotation_quaternion.copy() for pb in pbs}
+        base_s = {pb.name: pb.scale.copy() for pb in pbs}
         pose_fn(f)
         bpy.context.view_layer.update()
         for pb in pbs:
+            pb.scale = base_s[pb.name]                      # matrix-based posing can leave a stray scale: bones never stretch
             pb.rotation_quaternion = base[pb.name].slerp(pb.rotation_quaternion, min(1.0, w))
             pb.keyframe_insert("rotation_quaternion", frame=f)
     sc.frame_set(frames[0])

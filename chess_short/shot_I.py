@@ -48,6 +48,11 @@ else:
     seq = mocap.Sequence(30); seq.add('idle_still', start=1.0, end=5.0)
     AN.apply_at(inv, seq, at=(0, 0), heading=0, floor_z=0.0, start_frame=f0 - 8)
     L0, F0 = Vector((1, 0, 0)), Vector((0, -1, 0))
+    # the cross-legged legs below are aimed along each knee's hinge axis, so they can't bend the wrong way; the
+    # local-space knee Limit Rotation constraint fights that explicit pose and shears the foot, so mute it here
+    for b in arm.pose.bones:
+        for c in b.constraints:
+            if c.name == 'KneeLimit': c.mute = True
     # cross-legged legs + hands on knees, on top of the idle upper body
     BREATH = {}
 

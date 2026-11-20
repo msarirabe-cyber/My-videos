@@ -85,7 +85,8 @@ def heap_mesh(name, coll, center, radius, height, seg=96, rings=40, noise_amp=0.
             h += noise_amp * height * noise.noise(Vector((x * 0.7 / max(radius, 1e-3) * 6 + seed, y * 6 / max(radius, 1e-3) * 0.7, seed))) * math.sin(math.pi * t)
             row.append(bm.verts.new(Vector(center) + Vector((x, y, max(0.0, h)))))
         grid.append(row)
-    c = bm.verts.new(Vector(center) + Vector((0, 0, height)))
+    ztop = sum(v.co.z for v in grid[1]) / seg                 # centre at the level of the first ring: no spike
+    c = bm.verts.new(Vector((center[0], center[1], ztop)))
     for i in range(seg): bm.faces.new((c, grid[1][i], grid[1][(i + 1) % seg]))
     for j in range(1, rings):
         for i in range(seg):
