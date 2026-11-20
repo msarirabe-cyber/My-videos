@@ -11,3 +11,6 @@
 
 The render was interrupted twice by container restarts and resumed from the last saved frame each time (no frames re-rendered).
 Output: `million_short_1080x1920.mp4` — 33.83 s, 1080x1920, 30 fps, H.264 + AAC.
+
+## Audio revision
+Voice-over compressed (4:1) and raised about 8 dB relative to the music and ambience. A small-room reverb was added (early reflections plus a 0.45 s darkened tail, about 22% wet), and a clean limiter replaced the old soft-clip. Loudness went from −17.0 to −12.0 LUFS, with a true peak of −0.6 dBFS. Only the audio was remixed; the picture is unchanged.

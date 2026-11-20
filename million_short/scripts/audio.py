@@ -100,13 +100,45 @@ def ambience(total, beeps=None):
         if 0 <= p < n: out[p:p + len(b)] += b[:n - p] * 0.5
     return out
 
+def room_ir(rt60=0.45, pre=0.012, seed=7):
+    """Small-room impulse response: discrete early reflections + decaying, darkened noise tail."""
+    from scipy.signal import lfilter
+    rng = np.random.default_rng(seed); n = int(rt60 * 1.2 * SR); ir = np.zeros(n)
+    for d, g in [(0.007, .5), (0.011, .42), (0.017, .35), (0.023, .3), (0.031, .24), (0.041, .2), (0.053, .15)]:
+        ir[int(d * SR)] += g * rng.choice([-1, 1])
+    t = np.arange(n) / SR; tail = rng.standard_normal(n) * np.exp(-6.9 * t / rt60) * 0.12
+    tail[:int(pre * SR)] = 0
+    tail = lfilter([0.25], [1, -0.75], tail)  # darker tail like a furnished room
+    return ir + tail
+
+def voice_fx(v, wet=0.22):
+    """Compress, lift and place the voice in a small room."""
+    from scipy.signal import fftconvolve, butter, sosfilt
+    v = sosfilt(butter(2, 90, "hp", fs=SR, output="sos"), v)
+    env = np.sqrt(lp(v * v, 0.002) + 1e-10); thr = 0.02
+    gain = np.where(env > thr, (env / thr) ** (1 / 4.0 - 1), 1.0)  # 4:1 compression
+    v = v * lp(gain, 0.02)
+    v = limit(v * 0.9 / np.percentile(np.abs(v), 99.95), 0.98)  # level up, catch the rare transient
+    w = fftconvolve(v, room_ir())[:len(v)]; w *= np.sqrt(np.mean(v * v) / (np.mean(w * w) + 1e-12))
+    return (1 - wet * 0.5) * v + wet * w
+
+def limit(x, ceil=0.95):
+    a = np.abs(x); g = np.minimum(1.0, ceil / (a + 1e-9))
+    # smooth gain: instant attack via min-filter, slow release
+    from scipy.ndimage import minimum_filter1d
+    g = minimum_filter1d(g, int(0.004 * SR)); out = np.empty_like(g); cur = 1.0; r = 1 - np.exp(-1 / (0.08 * SR))
+    for i in range(0, len(g), 64):
+        blk = g[i:i + 64]; m = blk.min()
+        cur = min(m, cur + (1 - cur) * r * 64); out[i:i + 64] = cur
+    return np.clip(x * out, -ceil, ceil)
+
 def mix(path, t_start, dur, slap_t=0.6, extra=None):
     total = 34.0
     v = load_voice(); voice = np.zeros(int(total * SR)); voice[:len(v)] = v[:len(voice)]
-    voice *= 0.9 / (np.abs(voice).max() + 1e-9)
+    voice = voice_fx(voice) * 1.3
     mus = music(total)
     # duck music under the voice
-    envv = lp(np.abs(voice), 0.0005); duck = 1 - 0.55 * np.clip(envv / (envv.max() + 1e-9) * 4, 0, 1)
+    envv = lp(np.abs(voice), 0.0005); duck = 1 - 0.65 * np.clip(envv / (envv.max() + 1e-9) * 4, 0, 1)
     beeps = [1.6, 3.9, 12.7, 16.6, 18.9, 30.4]
     amb = ambience(total, beeps)
     fx = np.zeros(int(total * SR))
@@ -114,9 +146,9 @@ def mix(path, t_start, dur, slap_t=0.6, extra=None):
     for name, t, g in events:
         s = sfx(name); p = int(t * SR)
         if 0 <= p < len(fx): fx[p:p + len(s)] += g * s[:len(fx) - p]
-    out = voice + 0.22 * mus * duck + 0.6 * amb + 0.55 * fx
+    out = voice + 0.16 * mus * duck + 0.45 * amb + 0.5 * fx
     out = out[int(t_start * SR):int((t_start + dur) * SR)]
-    out = np.tanh(out * 1.1) * 0.95
+    out = limit(out, 0.85)
     st = np.stack([out, out], 1).astype(np.float32)
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "-", path],
                    input=st.tobytes(), check=True)
