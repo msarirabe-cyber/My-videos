@@ -46,7 +46,7 @@ P=mocap.target_fk(rd.T,rd.M,rd.hips)
 chest=lambda s: P[:,rd.T.map['Spine2']]+np.array([0,0.24,-0.02])+ (P[:,rd.T.map['LeftUpLeg']]-P[:,rd.T.map['RightUpLeg']])*(0.6 if s=='Left' else -0.6)
 for s in ('Left','Right'):
     base=thigh_point(P,rd.T,s,up=0.115,out=0.035)
-    tr=blend_track(N,[(F(10.3)-1,F(13.9)-1,int(0.45*30) if True else 0,chest(s))],base)
+    tr=blend_track(N,[(F(10.3)-1,F(14.95)-1,18,chest(s))],base)   # hands up in shock; lowered slowly 14.35-14.95
     # slower release: re-blend the end over 1.2 s
     set_wrists(dad,rd,{s:tr})
 # son: popcorn bowl on the lap, both hands on its rim; covers his ears at "horrible"
@@ -97,9 +97,12 @@ K=[(0.00,(2.4,-10.5,2.3),(0,-2.3,1.7),24,'lin'),                # right outside 
    (10.60,(0.95,0.75,1.2),tuple(faces),26,'out'),               # fast pull-back: son covers his ears, dad recoils
    (11.95,(0.6,0.45,1.18),tuple(faces),30,'inout'),
    (12.30,(2.0,0.62,1.85),(2.6,0.6,1.85),50,'out'),             # whip to the wall clock: macro
-   (13.55,(2.14,0.61,1.85),(2.6,0.6,1.85),55,'lin'),
-   (14.05,(-1.75,-1.95,1.5),(0.2,0.7,0.85),26,'out'),           # tracking: TV back to sports, dad lowers his hands
-   (15.00,(-1.5,-1.6,1.42),(0.2,0.7,0.85),28,'lin')]
+   (12.60,(2.04,0.62,1.85),(2.6,0.6,1.85),51,'lin'),
+   (13.25,(2.10,0.61,1.85),(2.6,0.6,1.85),54,'lin'),
+   (13.55,(2.13,0.61,1.85),(2.6,0.6,1.85),55,'lin'),
+   (14.05,(-1.75,-1.95,1.5),(0.2,0.7,0.85),26,'out'),           # tracking: TV back to sports
+   (14.45,(1.25,0.15,1.3),(-0.42,-1.0,1.0),30,'out'),           # whip to the dad: he slowly lowers his hands
+   (15.00,(1.05,0.0,1.27),(-0.42,-1.0,1.0),34,'lin')]
 cam_path(cam,K,f0,f1)
 optimize()
 for f in (LIST or []):
