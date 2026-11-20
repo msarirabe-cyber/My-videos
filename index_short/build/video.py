@@ -82,7 +82,7 @@ W_MASTER = tagged[winner['master']]
 stall_horses, stall_tags = [], []
 coats = list(lib.COATS)
 for i, (sx, sy) in enumerate(stalls):
-    h = lib.standing_horse(f'SH{i}', coats[i % 5], (sx - 0.4, sy, 0), 90, offset_frames=i * 37)
+    h = lib.standing_horse(f'SH{i}', coats[i % 5], (sx + 1.0, sy, 0), 90, offset_frames=i * 37)
     stall_horses.append(h)
 for i, h in enumerate(stall_horses):
     tg = lib.horse_tags(h, FACE, f'SH{i}_tag', frame=T(11.4))
@@ -206,7 +206,7 @@ apply(clerk, [idle(10.0, 1.0), ('buy_handover', 1.4, 5.0, 0.4), idle(6.0, 2.0), 
       heading=180, floor=0.1, name='Clerk')
 richF = lib.rich_dude(0, at=(BOOTH[0] + 0.1, BOOTH[1] + 1.25, 0), heading=0)
 richF['root'].name = 'RichA_booth'
-apply(richF, [idle(17.6, 1.0), ('buy_handover', 1.5, 5.0, 0.4), idle(6.0, 2.0)], heading=0, name='RichA_booth')
+apply(richF, [idle(9.0, 1.0), idle(8.8, 2.0), ('buy_handover', 1.4, 5.0, 0.4), idle(9.0, 2.0)], heading=0, name='RichA_booth')
 lib.cigar(richF)
 lib.show(lib.char_objs(richF), [(T(18.2), T(19.25))])
 
@@ -244,11 +244,11 @@ lib.show([pile], [(T(18.2), T(19.25))])
 bino = lib.binoculars('Bino'); lib.in_hand(dudes[2], bino, 'Right', frame=T(24.9), along=0.03)
 lib.show([bino], [(T(24.3), END)])
 # G: pie chart assembling in the sky above the track
-PIE_C = np.array([-10.0, 12.0, 32.0])
-pie = lib.pie_chart('Pie', 48, 9.0)
+PIE_C = np.array([30.0, -4.0, 15.0])
+pie = lib.pie_chart('Pie', 48, 6.5)
 rnd = np.random.default_rng(3)
 for k, p in enumerate(pie):
-    p.rotation_euler = (math.radians(80), 0, 0)
+    p.rotation_euler = (math.radians(75), 0, math.radians(-12))
     tgt = PIE_C.copy()
     off = rnd.normal(0, 1, 3) * 22 + np.array([0, 0, 15])
     f_in = T(20.35) + int(k * 0.5)
@@ -354,9 +354,9 @@ def b2(f):
 @shot(6.4, 7.25)       # B3: two dudes tear up their tickets - small orbit
 def b3(f):
     u = ease((f - T(6.4)) / (T(7.25) - T(6.4)))
-    c = np.array([25.1, DUDE_Y, 1.25])
-    a = math.radians(-25 + 30 * u)
-    return c + np.array([4.2 * math.sin(a), 4.2 * math.cos(a) * 0.55 + 0.6, 0.45]), c, 35
+    c = np.array([25.1, DUDE_Y, 1.2])
+    a = math.radians(-20 + 22 * u)
+    return c + np.array([6.2 * math.sin(a), 6.2 * math.cos(a), 0.5]), c, 30
 
 
 @shot(7.25, 8.45)      # B4: purple dude walks away frustrated - tracking with him
@@ -370,21 +370,21 @@ def b4(f):
 def c1(f):
     u = ease_out((f - T(8.45)) / (T(10.3) - T(8.45)))
     hp = hips_pos(sg1)
-    return lerp(hp + np.array([2.4, 3.6, 4.5]), hp + np.array([1.6, 1.9, 0.75]), u), lerp(hp + np.array([0, -0.6, 0]), hp + np.array([-0.2, -0.8, 0.35]), u), 30
+    return lerp(hp + np.array([2.8, 1.2, 4.5]), hp + np.array([2.3, 0.4, 0.75]), u), lerp(hp + np.array([-0.3, -0.7, 0]), hp + np.array([-0.4, -0.9, 0.4]), u), 28
 
 
 @shot(10.3, 11.4)      # C2: over the counter - clerk hands him the huge stack (slow side push)
 def c2(f):
     u = ease((f - T(10.3)) / (T(11.4) - T(10.3)))
-    c = np.array([BOOTH[0], BOOTH[1] + 0.6, 1.35])
-    return c + np.array([2.6 - 0.6 * u, 0.9, 0.35]), c, 32
+    c = np.array([BOOTH[0], BOOTH[1] + 0.85, 1.35])
+    return c + np.array([3.4 - 0.5 * u, 0.5, 0.35]), c, 24
 
 
 @shot(11.4, 12.6)      # C3: the horses in the stalls get their gold tags - fast lateral dolly
 def c3(f):
     u = ease((f - T(11.4)) / (T(12.6) - T(11.4)))
     y = lerp(-9.5, 8.0, u)
-    return (GATE_X + 3.4, y - 3.2, 2.1), (GATE_X + 0.4, y, 1.75), 26
+    return (GATE_X + 5.6, y - 3.4, 2.3), (GATE_X + 2.6, y, 1.8), 28
 
 
 @shot(12.6, 14.45)     # D1: race finish, then whip to the winner's gold tag and ride along
@@ -406,8 +406,8 @@ def d1(f):
 def d2(f):
     u = ease((f - T(14.45)) / (T(15.7) - T(14.45)))
     c = head_pos(sg2)
-    a = math.radians(15 - 25 * u)
-    return c + np.array([4.2 * math.sin(a) - 1.8, -4.4 * math.cos(a), -0.1]), c + np.array([-2.4, 0, -0.3]), 26
+    off = lerp((2.9, -3.4, -0.05), (2.3, -3.0, -0.1), u)
+    return c + off, c + np.array([-1.6, 1.2, -0.35]), 26
 
 
 @shot(15.7, 17.45)     # E: fast pull back from the smart guy holding the stack -> INDEX FUND folder
@@ -420,7 +420,7 @@ def e1(f):
 @shot(17.45, 18.25)    # F1: one TECH CO horse alone - low tracking alongside
 def f1(f):
     p = np.array(solo.matrix_world.translation)
-    return p + np.array([2.0, -6.0, 1.2]), p + np.array([0.5, 0, 1.3]), 32
+    return p + np.array([1.6, -4.2, 1.3]), p + np.array([0.3, 0, 1.25]), 30
 
 
 @shot(18.25, 19.25)    # F2: red rich dude pushes all his cash across the window - rising shot
@@ -462,7 +462,7 @@ def i2(f):
     u = (f - T(25.85)) / (T(28.81) - T(25.85))
     c = hips_pos(sg3) + np.array([0, 0, 0.55])
     a = math.radians(-30 + 40 * u)
-    return c + np.array([4.6 * math.sin(a), -4.6 * math.cos(a), 0.5 + 0.4 * u]), c + np.array([0, 2.5, 0.2]), 26
+    return c + np.array([3.4 * math.sin(a), -3.4 * math.cos(a), 0.35 + 0.3 * u]), c + np.array([0, 2.0, 0.25]), 28
 
 
 def camera_keys(first, last):

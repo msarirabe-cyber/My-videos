@@ -193,11 +193,11 @@ def build():
         h = hooves(b - a, 30, close) * env(int((b - a) * SR), 0.08, 0.15)
         put(mix, h, a, db(-9))
         put(mix, crowd(b - a, cr), a, db(-14))
-    for at in (6.55, 6.95, 7.3):
+    for at in (6.8, 6.9, 7.2):
         put(mix, paper_tear(), at, db(-8))
-    for at in (9.5, 15.9):
+    for at in (10.5, 16.3, 18.8):
         put(mix, cha_ching(), at, db(-9))
-    put(mix, whoosh(0.7), 15.55, db(-8))
+    put(mix, whoosh(0.7), 15.65, db(-8))
     for p in POPUPS:
         put(mix, ding(), p['t0'], db(-12))
     # keep the voice on top: duck everything else under it
