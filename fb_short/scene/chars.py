@@ -450,7 +450,7 @@ def make_sack(name):
     bpy.ops.mesh.primitive_torus_add(major_radius=0.2, minor_radius=0.045, location=(0, 0, 1.12))
     t = bpy.context.object
     t.name = name + '_tie'
-    t.data.materials.append(plain_mat(name + '_rope', (0.5, 0.42, 0.28), rough=0.9))
+    t.data.materials.append(plain_mat(name + '_rope', (0.2, 0.15, 0.09), rough=0.95))
     t.parent = o
     return o
 

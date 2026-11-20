@@ -381,7 +381,7 @@ def dresser_pose(u):
     d = sets.JBOX['d']
     # left hand holds the sack by the neck, low at his left side, a bit forward
     sh = F.head_w('LeftArm')
-    F.hand('Left', sh + F.fwd * 0.28 + F.left * 0.12 + Vector((0, 0, -0.42)), -F.fwd + Vector((0, 0, -1)) + F.left,
+    F.hand('Left', sh + F.fwd * 0.28 + F.left * 0.3 + Vector((0, 0, -0.38)), -F.fwd + Vector((0, 0, -1)) + F.left,
            F.fwd * 0.3 + Vector((0, 0, -1)), -F.left, curl=1.15, thumb=0.7)
     sackM = actors.sack_hanging(F, 'Left')
     lid = 0.0
@@ -464,6 +464,17 @@ def Fb(t, st):
 G_T = 12.6 + 1.35   # time into the F2 walk where he freezes
 
 
+def swing(d0, d1, u):
+    """Direction rotating level (about Z) from d0 to d1, pitch blended - a whip pan that never dips."""
+    a0, a1 = math.atan2(d0.y, d0.x), math.atan2(d1.y, d1.x)
+    da = (a1 - a0 + math.pi) % (2 * math.pi) - math.pi
+    a = a0 + da * u
+    p0 = math.atan2(d0.z, Vector((d0.x, d0.y)).length)
+    p1 = math.atan2(d1.z, Vector((d1.x, d1.y)).length)
+    p = p0 + (p1 - p0) * u
+    return Vector((math.cos(a) * math.cos(p), math.sin(a) * math.cos(p), math.sin(p)))
+
+
 def frozen_pose(t):
     p, loc, yaw, M, F = tiptoe_path(G_T - 12.6, F2_PATH)
     # head turns slowly toward the computer
@@ -492,16 +503,14 @@ def G(t, st):
     to_scr.normalize()
     if t < 14.6:            # front 3/4 on him, he turns his head
         st.cam = (head + to_scr * 1.6 - to_scr.cross(Vector((0, 0, 1))) * 0.7 + Vector((0, 0, 0.05)), head + Vector((0, 0, -0.15)), 32, 0.0)
-    elif t < 15.0:          # whip to the glowing screen
+    elif t < 15.0:          # whip-pan (level yaw swing) from his face round to the glowing screen
         u = ease((t - 14.6) / 0.4)
         cl = head + to_scr * 1.6
-        tgt = (head + Vector((0, 0, -0.1))).lerp(SCREEN_C, u)
-        st.cam = (cl, tgt, motion.lerpv((32, 0, 0), (40, 0, 0), u).x, 0.0)
-    else:                   # whip back to his face, lit blue
+        st.cam = (cl, cl + swing(head - cl, SCREEN_C - cl, u), motion.lerpv((32, 0, 0), (40, 0, 0), u).x, 0.0)
+    else:                   # whip back to his face, now lit blue
         u = ease_out((t - 15.0) / 0.35)
         cl = head + to_scr * 1.05 + Vector((0, 0, -0.04))
-        tgt = SCREEN_C.lerp(head, u)
-        st.cam = (cl, tgt, 45, 0.0)
+        st.cam = (cl, cl + swing(SCREEN_C - cl, head - cl, u), 45, 0.0)
     st.anchors['parker_head'] = head + Vector((0, 0, 0.22))
 
 
@@ -669,7 +678,7 @@ def K(t, st):
         loc = motion.ground(P, p, loc, yaw)
         F = Frame(P, p, loc, yaw)
         top = SACK_FLOOR + Vector((0, 0, 0.21 * 0.97 + 0.21 * 1.45))
-        F.hand('Right', top.lerp(F.head_w('RightArm') + Vector((0, 0, -0.55)), k), -F.fwd * 0.3 + Vector((0, 0, -1)) - F.left * 0.6,
+        F.hand('Right', top.lerp(F.head_w('RightArm') - F.left * 0.24 + Vector((0, 0, -0.5)), k), -F.fwd * 0.3 + Vector((0, 0, -1)) - F.left * 0.6,
                Vector((0, 0, -1)), -F.left, curl=1.1, thumb=0.6)
         st.parker = (p, loc, yaw)
         st.sack = actors.sack_matrix(F.palm_center('Right'), F.palm_center('Right') + Vector((0, 0, -1))) if k > 0.15 else actors.sack_on_floor(SACK_FLOOR)
@@ -680,7 +689,7 @@ def K(t, st):
         F = Frame(P, p, loc, yaw)
         poses.spine_bend(p, fwd=0.22)
         F = Frame(P, p, loc, yaw)
-        F.hand('Right', F.head_w('RightArm') + F.fwd * 0.12 - F.left * 0.12 + Vector((0, 0, -0.5)), -F.fwd * 0.3 + Vector((0, 0, -1)) - F.left * 0.6,
+        F.hand('Right', F.head_w('RightArm') + F.fwd * 0.1 - F.left * 0.27 + Vector((0, 0, -0.45)), -F.fwd * 0.3 + Vector((0, 0, -1)) - F.left * 0.6,
                Vector((0, 0, -1)), -F.left, curl=1.1, thumb=0.6)
         st.parker = (p, loc, yaw)
         st.sack = actors.sack_hanging(F, 'Right')
@@ -692,7 +701,7 @@ def K(t, st):
         st.sack = M
     # camera holds on the computer, profile still open; he runs in the background
     v = ease(u / 1.62)
-    st.cam = (motion.lerpv((-4.45, 4.15, 1.3), (-4.6, 4.0, 1.25), v), Vector((-5.15, 1.7, 1.0)), 21, 0.0)
+    st.cam = (motion.lerpv((-4.15, 4.75, 1.4), (-4.35, 4.55, 1.32), v), Vector((-5.1, 1.6, 1.0)), 21, 0.0)
     F = Frame(P, st.parker[0], st.parker[1], st.parker[2])
     st.anchors['parker_head'] = F.head_w('Head') + Vector((0, 0, 0.22))
 
