@@ -1,4 +1,4 @@
-CRIMINAL SANTA - 20 SHOTS, ABOUT 41 SECONDS
+CRIMINAL SANTA - 21 SHOTS, ABOUT 46 SECONDS
 (Times are approximate - match every shot to the exact words with Whisper)
 
 CAMERA STYLE: BRISK, ALWAYS MOVING, ALWAYS FOCUSED.
@@ -7,14 +7,14 @@ CAMERA STYLE: BRISK, ALWAYS MOVING, ALWAYS FOCUSED.
 - THE FOCUS is always the thing the voice is talking about right then. It is always clearly in frame, sharp, and easy to read. When the voice moves on, the camera carries the eye to the next thing.
 - Moving between shots: a brisk camera move that carries the eye to the next FOCUS (about half a second), or a quick dissolve for time jumps.
 
-LOOK: night, mid-December 2017, a small strip-mall bar in a quiet California suburb. Blue moonlight, warm Christmas lights on the bar's roof edge and window, a neon-free generic bar sign shape (no readable text). The bar has a brick chimney on its flat roof.
+LOOK: night, mid-December 2017, a quiet California street. Blue moonlight, warm Christmas lights on the bar's roof edge and window. The bar's sign has no readable text. The bar has a narrow brick chimney on its roof.
 
 A - 0-4.1s: "This IDIOT tried to rob a BAR... but ended up calling the police on HIMSELF."
 1. FOCUS: Jesse stuck in the chimney, then his phone. Start close on his face, upside down inside the dark chimney, lit only by his phone screen ("IDIOT" pops up with an arrow). The camera briskly pulls back through a cutaway of the brick chimney to show his whole body jammed at the bend ("tried to rob a BAR"), then pushes in on the phone at his ear ("calling the police on HIMSELF").
 
 B - 4.5-11s: the setup
-2. FOCUS: the bar at night. The camera glides down from the night sky over the roofs to the little bar with Christmas lights and its brick chimney ("You see, in twenty SEVENTEEN, a dude in California").
-3. FOCUS: Jesse. He walks along the dark parking lot toward the bar, hoodie up, looking around; the camera tracks beside him and pushes in on his face ("named Jesse Berube").
+2. FOCUS: the bar at night. The camera glides down from the night sky over the roofs to the bar with Christmas lights and its brick chimney ("You see, in twenty SEVENTEEN, a dude in California").
+3. FOCUS: Jesse. He walks along the dark sidewalk toward the bar, hoodie up, looking around; the camera tracks beside him and pushes in on his face ("named Jesse Berube").
 4. FOCUS: his thumb skipping past a channel. Close on his phone in his hand: his thumb scrolls right past a video channel without stopping (no readable text on the screen) ("who wasn't subscribed to my channel").
 5. FOCUS: the bar's front door. Over his shoulder as he looks at the locked bar door and rubs his hands together ("decided to break into a bar").
 
@@ -33,18 +33,21 @@ E - 22-25.5s: stuck
 
 F - 26-27.5s: can't move
 13. FOCUS: the sky above. The camera looks up the chimney to the small square of night sky far above; his hand reaches up but can't get there ("He couldn't go up").
-14. FOCUS: the fireplace below. The camera dives down the chimney to the dark bar fireplace below; his dangling hand stops short of it ("He couldn't go down").
+14. FOCUS: the fireplace below. The camera dives down the chimney to the dark bar fireplace below, inside the bar; his dangling hand stops short of it ("He couldn't go down").
 
 G - 28-32.8s: the call
 15. FOCUS: his hand and phone. Close on him wriggling his phone out of his pocket in the tiny space ("So he did the only thing he could do... he pulled out his phone").
 16. FOCUS: his thumb dialing, then his face. Close on the phone screen as his thumb taps three times (no readable numbers), then the camera moves to his embarrassed face with the phone at his ear ("and called 911... on himself").
 
 H - 33.4-35.8s: the rescue and arrest
-17. FOCUS: the firefighters. A fire truck's lights flash on the roof edge; firefighters on the roof pull bricks away from the chimney and lift him out by the arms ("The firefighters got him out").
-18. FOCUS: the handcuffs. In the parking lot, a police officer cuffs him (hands behind his back), soot all over his face and clothes ("and then the police arrested him").
+17. FOCUS: the firefighters. The fire truck's lights flash below; firefighters on the roof pull bricks away from the chimney and lift him out by the arms ("The firefighters got him out").
+18. FOCUS: the handcuffs. On the sidewalk next to the police car, an officer cuffs him (hands behind his back), soot all over his face and clothes ("and then the police arrested him").
 
-I - 36.2-41.4s: "criminal Santa"
+I - 36.2-39.0s: "criminal Santa"
 19. FOCUS: the officer's phone photo. An officer snaps a photo of him with a phone; the camera moves past the officer's shoulder to the photo on the screen (no readable text) ("They even posted about it").
-20. FOCUS: Jesse in a Santa hat. Another officer plops a red Santa hat on his sooty head; he looks up with a sigh as the camera pushes in on his face; then the camera rises past the Christmas lights to the chimney and up into the night sky as snow starts to fall ("calling him a criminal Santa"). Keeps moving until the last frame.
+20. FOCUS: Jesse in a Santa hat. Another officer plops a red Santa hat on his sooty head; he looks up with a sigh as the camera pushes in on his face ("calling him a criminal Santa").
+
+J - 39.4-46.0s: "If you ever had an encounter with an idiot, post it in the comments... and I'll make a video of the best ones."
+21. FOCUS: Jesse in the back of the police car, then the chimney and sky. The police car drives off; the camera tracks alongside - Jesse in the back seat in his Santa hat, pressing his face to the window. Then the camera rises past the bar's Christmas lights and the chimney up into the night sky as snow starts to fall. Keeps moving until the last frame.
 
 THROUGHOUT: real motion capture for every movement, brisk and focused camera, no text except subtitles and the opening "IDIOT", no motion blur, never the same camera move twice in a row, sound effects for every action, NO MUSIC (I add it in editing).
