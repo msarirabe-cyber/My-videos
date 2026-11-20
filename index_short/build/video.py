@@ -42,8 +42,8 @@ LANES, LANE_W = 20, 2.05
 PACK_EDGE = -LANES * LANE_W / 2
 plain, table = lib.build_masters(12, (1, END), prefix='M')
 tagged, _ = lib.build_masters(12, (1, END), face_img=FACE, prefix='T')
-COMPANY = [('TECH CO', (0.05, 0.22, 0.60)), ('BURGER CO', (0.75, 0.15, 0.05)), ('CAR CO', (0.15, 0.15, 0.17)),
-           ('BANK CO', (0.05, 0.35, 0.18)), ('SODA CO', (0.80, 0.05, 0.10)), ('OIL CO', (0.05, 0.05, 0.05)),
+COMPANY = [('SODA CO', (0.80, 0.05, 0.10)), ('BURGER CO', (0.75, 0.15, 0.05)), ('CAR CO', (0.15, 0.15, 0.17)),
+           ('BANK CO', (0.05, 0.35, 0.18)), ('TECH CO', (0.05, 0.22, 0.60)), ('OIL CO', (0.05, 0.05, 0.05)),
            ('SHOE CO', (0.45, 0.10, 0.55)), ('PHONE CO', (0.10, 0.45, 0.75)), ('TOY CO', (0.95, 0.50, 0.05)),
            ('AIR CO', (0.25, 0.55, 0.85))]
 company, _ = lib.build_masters(10, (1, END), company=COMPANY, prefix='C')
@@ -68,8 +68,8 @@ lib.show(packG, [(T(19.2), T(21.8))])
 lib.show(packI, [(T(24.4), END)])
 # single TECH CO horse for F
 solo = bpy.data.objects.new('SoloTech', None); lib.link(solo)
-solo.instance_type = 'COLLECTION'; solo.instance_collection = company[0]['coll']
-d0 = lib.gallop_dist(np.arange(1, END + 1), company[0]['strip_start'], table)
+solo.instance_type = 'COLLECTION'; solo.instance_collection = company[4]['coll']
+d0 = lib.gallop_dist(np.arange(1, END + 1), company[4]['strip_start'], table)
 for f in range(1, END + 1):
     solo.location = (-60 + d0[f - 1] - d0[T(17.4) - 1], -4.0, 0); solo.keyframe_insert('location', frame=f)
 lib.show([solo], [(T(17.4), T(18.25))])
@@ -472,7 +472,7 @@ def e1(f):
 @shot(17.45, 18.25)    # F1: one TECH CO horse alone - low tracking alongside
 def f1(f):
     p = np.array(solo.matrix_world.translation)
-    return p + np.array([1.6, 4.2, 1.3]), p + np.array([0.3, 0, 1.25]), 30      # sunny side (other side is backlit)
+    return p + np.array([1.6, -4.2, 1.3]), p + np.array([0.3, 0, 1.25]), 30
 
 
 @shot(18.25, 19.25)    # F2: red rich dude pushes all his cash across the window - rising shot
