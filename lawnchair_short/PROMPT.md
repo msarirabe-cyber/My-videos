@@ -71,7 +71,8 @@ N 42.4-50.7 "If you ever had an encounter with an idiot, post it in the comments
 
 ## CAPTIONS & SOUND
 - Captions: white bold, black outline, 2-3 words at a time, lower-middle, word-timed to lawnchair_voice.mp3. The only text besides the opening "IDIOT".
-- Sound: voice loudest; wind high up (A, H, I, K), a truck engine (B), a TV channel click (6), a dreamy chime (7, 8), cardboard boxes (9), helium hiss and a rubbery stretch (10), rope creak (11), cooler zip and soda can (12), a rope snap and a rocket whoosh (17, 18), a jet roar passing (21), cockpit radio chatter (22, 23), chattering teeth (25), pellet gun pops and balloon bursts (26), an electric zap and a power-down hum (28, 30), a police siren and handcuffs (31, 32), a car driving off (33); a goofy, upbeat 80s-style synth music bed.
+- Sound: voice loudest; wind high up (A, H, I, K), a truck engine (B), a TV channel click (6), a dreamy chime (7, 8), cardboard boxes (9), helium hiss and a rubbery stretch (10), rope creak (11), cooler zip and soda can (12), a rope snap and a rocket whoosh (17, 18), a jet roar passing (21), cockpit radio chatter (22, 23), chattering teeth (25), pellet gun pops and balloon bursts (26), an electric zap and a power-down hum (28, 30), a police siren and handcuffs (31, 32), a car driving off (33).
+- NO MUSIC - I will add the music myself in editing. Voice and sound effects only. Also export a second version with the voice only (no sound effects) as lawnchair_voice_only.mp4, plus the sound effects alone as lawnchair_sfx.wav, so I can mix them myself.
 
 ## CHECK BEFORE RENDERING
 - A shot list with all 34 framings: start, length, move name, start and end framing, how it connects to the next.
