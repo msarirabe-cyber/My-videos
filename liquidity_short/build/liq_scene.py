@@ -134,13 +134,14 @@ def palm(name, at, h=8.0, lean=(0.0, 0.0)):
 
 
 def build_mansion():
-    white = M('mansion_white', (0.93, 0.92, 0.89), 0.45)
-    trim = M('mansion_trim', (0.98, 0.98, 0.97), 0.35)
+    import liq_assets as A
+    white = A.tex_mat('white_stucco', 0.35)
+    trim = A.tex_mat('marble_01', 0.6)
     glass = M('glass', (0.25, 0.42, 0.6), 0.05, 0.3)
     gold = M('gold', (1.0, 0.62, 0.12), 0.28, 1.0)
     roof = M('roof', (0.55, 0.57, 0.6), 0.6)
-    lawn = M('lawn', (0.18, 0.45, 0.14), 0.9)
-    stone = M('drive', (0.82, 0.79, 0.72), 0.7)
+    lawn = A.tex_mat('sparse_grass', 0.3, hsv=(0.62, 1.15, 1.7))
+    stone = A.tex_mat('patterned_concrete_pavers', 0.4)
     wood = M('door_wood', (0.22, 0.12, 0.07), 0.4)
     water = M('water', (0.45, 0.75, 0.9), 0.02, 0.0, 0, 1, 0.85)
     hedge = M('hedge', (0.1, 0.32, 0.1), 0.8)
@@ -195,12 +196,17 @@ def build_mansion():
     cyl('FountainBowlWater', F + Vector((0, 0, 2.48)), 1.3, 0.05, water, 32)
     cyl('FountainTop', F + Vector((0, 0, 3.0)), 0.18, 1.0, trim, 16)
     sphere('FountainJet', F + Vector((0, 0, 3.6)), 0.25, water, (1, 1, 1.6))
-    # hedges and palms along the drive
+    # hedges (code), real palms (Jungle Trees, CC BY), iron gate + potted plants (Poly Haven, CC0)
     for s in (-1, 1):
         box(f'Hedge{s}', (s * 15, -6.5, 0.6), (8, 1.2, 1.2), hedge, bevel=0.3)
         for i, y in enumerate((-22, -32, -42, -52)):
-            palm(f'Palm{s}_{i}', (s * 5.5, y, 0), 8.5 + (i % 2) * 1.2, (0.06 * s, 0.02))
-        palm(f'PalmH{s}', (s * 19, -3, 0), 10.5, (0.05 * s, -0.03))
+            A.palm(f'Palm{s}_{i}', Vector((s * 5.8, y, 0)), 8.5 + (i % 2) * 1.5, idx=(3, 5)[i % 2], rot_z=i * 1.3 + s)
+        A.palm(f'PalmH{s}', Vector((s * 19.5, -3.5, 0)), 10.5, idx=4, rot_z=s * 0.7)
+        A.ph('potted_plant_01', Vector((s * 1.9, -1.2, 1.2)), f'DoorPlant{s}', height=1.5)
+        A.ph('potted_plant_02', Vector((s * 6.6, -5.4, 0.0)), f'StepPlant{s}', height=1.0)
+    gate, gms = A.ph('large_iron_gate', Vector((0, -70, 0)), 'Gate', height=3.0, width=5.4)
+    for s in (-1, 1):
+        box(f'GatePier{s}', (s * 1.95, -70, 1.7), (0.8, 0.8, 3.4), trim)
     return F
 
 
@@ -242,43 +248,45 @@ def wire_cage(name, at, r=0.22, h=0.42, bars=20, mat=None, parent=None):
 
 
 def build_petshop():
+    """interior (code room shell with Poly Haven textures + Poly Haven furniture) and the street outside."""
+    import liq_assets as A
     o = SHOP
-    floor_m = M('shop_floor', (0.55, 0.38, 0.24), 0.55)
-    wall_m = M('shop_wall', (0.80, 0.70, 0.55), 0.8)
-    wall2 = M('shop_wall_green', (0.28, 0.48, 0.32), 0.8)
-    wood = M('counter_wood', (0.45, 0.28, 0.15), 0.45)
+    floor_m = A.tex_mat('wood_floor', 0.6, hsv=(0.5, 1.0, 1.5))
+    wall_m = A.tex_mat('painted_plaster_wall', 0.5, tint=(1.0, 0.93, 0.8))
+    wall2 = A.tex_mat('painted_plaster_wall', 0.5, tint=(0.55, 0.78, 0.6))
     top_m = M('counter_top', (0.75, 0.72, 0.66), 0.3)
-    dark = M('register_dark', (0.08, 0.08, 0.09), 0.35)
     gold = M('gold', (1.0, 0.62, 0.12), 0.28, 1.0)
-    screen = M('register_screen', (0.2, 0.8, 0.5), 0.2, 0, 2.0)
-    shelf_m = M('shelf', (0.85, 0.82, 0.75), 0.6)
-    # room 10 x 8 x 3.6, door on -Y wall at x=+3
+    # room 10 x 8 x 3.6; front wall (y=-4) has a shop window and the door at x=+2.9
     box('ShopFloor', o + Vector((0, 0, -0.05)), (10, 8, 0.1), floor_m)
     box('ShopBack', o + Vector((0, 4, 1.8)), (10, 0.2, 3.6), wall2)
     box('ShopLeft', o + Vector((-5, 0, 1.8)), (0.2, 8, 3.6), wall_m)
     box('ShopRight', o + Vector((5, 0, 1.8)), (0.2, 8, 3.6), wall_m)
-    box('ShopCeil', o + Vector((0, 0, 3.65)), (10, 8, 0.1), wall_m)
-    box('ShopFrontL', o + Vector((-1.5, -4, 1.8)), (7, 0.2, 3.6), wall_m)
+    box('ShopCeil', o + Vector((0, 0, 3.65)), (10, 8, 0.1), M('ceiling', (0.9, 0.88, 0.84), 0.8))
+    box('ShopFrontL', o + Vector((-4.3, -4, 1.8)), (1.4, 0.2, 3.6), wall_m)
+    box('ShopFrontM', o + Vector((1.25, -4, 1.8)), (1.5, 0.2, 3.6), wall_m)
     box('ShopFrontR', o + Vector((4.4, -4, 1.8)), (1.2, 0.2, 3.6), wall_m)
-    box('ShopFrontTop', o + Vector((2.9, -4, 3.1)), (1.8, 0.2, 1.0), wall_m)
-    box('ShopWindow', o + Vector((-2.0, -4.0, 1.7)), (3.5, 0.22, 1.6), M('glass', (0.25, 0.42, 0.6)))
-    # door (open inward a bit) + bell
-    door = box('ShopDoor', o + Vector((2.9, -3.95, 1.3)), (1.7, 0.08, 2.6), M('door_green', (0.15, 0.35, 0.22), 0.4))
+    box('ShopFrontTop', o + Vector((-1.5, -4, 3.2)), (5.6, 0.2, 0.8), wall_m)
+    box('ShopFrontTop2', o + Vector((2.9, -4, 3.25)), (1.8, 0.2, 0.7), wall_m)
+    box('ShopFrontLow', o + Vector((-1.5, -4, 0.3)), (5.6, 0.2, 0.6), wall_m)
+    box('ShopWindow', o + Vector((-1.5, -4.0, 1.7)), (5.6, 0.04, 2.2), M('shop_glass', (0.8, 0.9, 0.95), 0.02, 0, 0, 1, 0.95))
+    door = box('ShopDoor', o + Vector((2.9, -3.95, 1.3)), (1.7, 0.08, 2.6), M('door_green', (0.12, 0.32, 0.2), 0.4))
+    # door hinges on its left edge: parent to a pivot so it can swing
+    piv = bpy.data.objects.new('ShopDoorPivot', None); link(piv); piv.location = o + Vector((2.05, -3.95, 0))
+    mw = door.matrix_world.copy(); door.parent = piv; door.matrix_world = mw
+    box('DoorHandle', o + Vector((3.55, -4.02, 1.1)), (0.04, 0.06, 0.25), gold).parent = door
     bell = cyl('DoorBell', o + Vector((2.9, -3.75, 2.75)), 0.07, 0.1, gold, 16, r2=0.02)
-    # counter along x, customer side = -Y
+    # counter: Poly Haven modern_wooden_cabinet, raised to counter height, with a code top
     C = o + Vector((0, 0.6, 0))
-    box('CounterBody', C + Vector((0, 0, 0.5)), (4.2, 0.8, 1.0), wood, bevel=0.01)
-    box('CounterTop', C + Vector((0, -0.05, 1.03)), (4.4, 0.95, 0.06), top_m, bevel=0.01)
-    counter_top_z = 1.06
-    # register on the right of the counter
+    cab, cms = A.ph('modern_wooden_cabinet', C, 'Counter', length=4.0)
+    cab.scale = (cab.scale[0], cab.scale[1] * 1.4, cab.scale[2] * 1.45)
+    bpy.context.view_layer.update()
+    ctop = A.top_z(cms)
+    counter_top_z = ctop + 0.05
+    box('CounterTop', C + Vector((0, -0.04, ctop + 0.025)), (4.2, 0.95, 0.05), top_m, bevel=0.01)
+    # cash register (Poly Haven, CC0), drawer object kept separate for the drawer slide
     R = C + Vector((1.4, 0.05, counter_top_z))
-    box('RegBody', R + Vector((0, 0, 0.12)), (0.45, 0.4, 0.24), dark, bevel=0.01)
-    box('RegDrawer', R + Vector((0, -0.21, 0.06)), (0.42, 0.04, 0.1), M('register_drawer', (0.15, 0.15, 0.16), 0.35))
-    sc = box('RegScreen', R + Vector((0, 0.08, 0.36)), (0.3, 0.04, 0.2), dark)
-    box('RegScreenGlow', R + Vector((0, 0.055, 0.36)), (0.26, 0.01, 0.15), screen)
-    for i in range(3):
-        for j in range(3):
-            box(f'RegKey{i}{j}', R + Vector((-0.12 + i * 0.08, -0.1 + j * 0.06, 0.245)), (0.05, 0.04, 0.015), shelf_m)
+    reg, rms = A.ph('CashRegister_01', R, 'Register', height=0.42, rot_z=math.radians(180))
+    drawer = [m for m in rms if 'drawer' in m.name.lower()]
     # the pigeon cage on the counter (left), + price tag
     cage = wire_cage('PigeonCage', C + Vector((-0.6, -0.1, counter_top_z)), 0.30, 0.50, 26)
     tag_m = M('tag_paper', (0.99, 0.97, 0.9), 0.6)
@@ -288,25 +296,72 @@ def build_petshop():
     t = text('PriceTagText', 'PIGEON - $10', C + Vector((-0.1, -0.395, counter_top_z + 0.09)), 0.045, red, extrude=0.002)
     t.rotation_euler = (math.radians(78), 0, 0)
     box('TagStand', C + Vector((-0.1, -0.36, counter_top_z + 0.005)), (0.1, 0.06, 0.01), tag_m)
-    # back shelves with pet food boxes and more cages
-    colors = [(0.85, 0.2, 0.2), (0.2, 0.45, 0.85), (0.95, 0.75, 0.15), (0.3, 0.7, 0.3), (0.9, 0.5, 0.15)]
-    for k, z in enumerate((0.9, 1.6, 2.3)):
-        box(f'Shelf{k}', o + Vector((-1.5, 3.7, z)), (5.5, 0.5, 0.05), shelf_m)
-        for i in range(9):
-            col = colors[(i + k * 2) % len(colors)]
-            box(f'Food{k}_{i}', o + Vector((-4 + i * 0.6, 3.7, z + 0.2)), (0.4, 0.3, 0.35), M(f'food{(i + k * 2) % 5}', col, 0.5))
+    # back wall: Poly Haven shelves with boxes and crates; more cages on stands
+    for i, x in enumerate((-3.6, -2.4, -1.2)):
+        A.ph('Shelf_01', o + Vector((x, 3.75, 0)), f'Shelf{i}', height=2.1)
+    for i, (x, z) in enumerate(((-3.6, 0.95), (-2.4, 0.95), (-1.2, 1.35), (-3.6, 1.75))):
+        A.ph('cardboard_box_01', o + Vector((x, 3.75, z)), f'Box{i}', height=0.28)
+    A.ph('wooden_crate_01', o + Vector((0.6, 3.5, 0)), 'Crate0', length=0.8)
+    A.ph('wooden_crate_01', o + Vector((0.6, 3.5, 0.36)), 'Crate1', length=0.8, rot_z=0.1)
+    A.ph('potted_plant_02', o + Vector((-4.3, -3.3, 0)), 'ShopPlant', height=0.9)
+    clock, _ = A.ph('wall_clock', o + Vector((2.3, 3.88, 2.5)), 'ShopClock', height=0.35)
+    clock.rotation_euler = (math.radians(90), 0, 0) if False else clock.rotation_euler
+    wood = A.tex_mat('wood_floor', 0.8, tint=(0.8, 0.6, 0.45))
     for i, (x, y) in enumerate(((3.2, 3.2), (4.1, 2.4), (3.6, 1.2))):
-        stand = box(f'CageStand{i}', o + Vector((x, y, 0.45)), (0.5, 0.5, 0.9), wood)
+        box(f'CageStand{i}', o + Vector((x, y, 0.45)), (0.5, 0.5, 0.9), wood)
         wire_cage(f'Cage{i}', o + Vector((x, y, 0.9)), 0.2, 0.38)
-    hang = wire_cage('HangCage', o + Vector((-3.8, 1.5, 1.9)), 0.2, 0.36)
+    wire_cage('HangCage', o + Vector((-3.8, 1.5, 1.9)), 0.2, 0.36)
     cyl('HangChain', o + Vector((-3.8, 1.5, 3.05)), 0.006, 1.2, M('cage_wire', (0.75, 0.72, 0.6), 0.3, 1.0))
     # warm interior lights
     for x in (-2.5, 2.5):
         bpy.ops.object.light_add(type='AREA', location=o + Vector((x, 0, 3.5)))
-        L = bpy.context.object; L.data.energy = 220; L.data.size = 2.5; L.data.color = (1.0, 0.88, 0.7)
+        Lt = bpy.context.object; Lt.data.energy = 220; Lt.data.size = 2.5; Lt.data.color = (1.0, 0.88, 0.7)
     bpy.ops.object.light_add(type='POINT', location=o + Vector((0, -2, 2.6)))
     bpy.context.object.data.energy = 60; bpy.context.object.data.color = (1, 0.9, 0.75)
-    return {'counter': C, 'top_z': counter_top_z, 'cage': cage, 'register': R, 'door': door, 'bell': bell}
+    build_street(o)
+    return {'counter': C, 'top_z': counter_top_z, 'cage': cage, 'register': R, 'drawer': drawer,
+            'door': door, 'door_pivot': piv, 'bell': bell}
+
+
+def build_street(o):
+    """outside the pet shop: sidewalk + road, the shop facade between two Old Apartment Buildings
+    (CC BY, jimbogies), street furniture from Poly Haven, Manhattan (CC BY) far behind."""
+    import liq_assets as A
+    asphalt = A.tex_mat('clean_asphalt', 0.25)
+    walk = A.tex_mat('concrete_pavers', 0.6)
+    facade = A.tex_mat('painted_plaster_wall', 0.4, tint=(0.35, 0.6, 0.45))
+    box('Sidewalk', o + Vector((0, -7, 0.075)), (60, 6, 0.15), walk)
+    box('Road', o + Vector((0, -16, -0.02)), (80, 12, 0.04), asphalt)
+    box('StreetGround', o + Vector((0, 10, -0.06)), (80, 30, 0.04), walk)
+    # shop facade (front of the room) with sign
+    box('FacadeL', o + Vector((-4.3, -4.12, 2.2)), (1.6, 0.06, 4.4), facade)
+    box('FacadeR', o + Vector((4.45, -4.12, 2.2)), (1.3, 0.06, 4.4), facade)
+    box('FacadeTop', o + Vector((0, -4.15, 4.05)), (10.4, 0.06, 0.9), facade)
+    box('ShopRoof', o + Vector((0, 0.1, 4.45)), (10.4, 8.6, 0.12), M('roof_tar', (0.25, 0.25, 0.26), 0.9))
+    box('ShopSideL', o + Vector((-5.15, 0, 2.25)), (0.1, 8.4, 4.5), facade)
+    box('ShopSideR', o + Vector((5.15, 0, 2.25)), (0.1, 8.4, 4.5), facade)
+    box('FacadeMid', o + Vector((1.25, -4.12, 1.8)), (1.5, 0.06, 3.58), facade)
+    sign = box('ShopSign', o + Vector((-0.5, -4.2, 4.05)), (4.2, 0.08, 0.7), M('sign_cream', (0.97, 0.93, 0.8), 0.5))
+    text('ShopSignText', 'PET SHOP', o + Vector((-0.5, -4.26, 4.05)), 0.45, M('sign_green', (0.08, 0.35, 0.18), 0.5), extrude=0.02)
+    box('Awning', o + Vector((-1.5, -4.6, 3.45)), (5.8, 1.0, 0.06), M('awning', (0.12, 0.45, 0.25), 0.6)).rotation_euler = (math.radians(-15), 0, 0)
+    # neighbours: Old Apartment Building either side (scaled to 5 floors ~ 15 m)
+    apt, ams = A.repo('Old_Apartment_Building.usdz', o + Vector((0, 0, 0)), 'Apt', height=15.0)
+    mn, mx = A._bounds(ams)
+    apt.location.y += 4.35 - mn.y            # building starts behind the shop room; the shop is a one-storey front
+    for s in (-1, 1):
+        r2, m2 = A.repo('Old_Apartment_Building.usdz', o + Vector((s * (mx.x - mn.x + 1.0), 0, 0)), f'Apt{s}', height=15.0)
+        r2.location.y = apt.location.y + 2.0
+    # street furniture (Poly Haven CC0)
+    for i, x in enumerate((-9, 9)):
+        A.ph('street_lamp_01', o + Vector((x, -9.6, 0.15)), f'Lamp{i}', height=3.9)
+    A.ph('fire_hydrant', o + Vector((6.5, -9.4, 0.15)), 'Hydrant', drop=['aged'], height=0.8)
+    A.ph('metal_trash_can', o + Vector((-6.5, -9.3, 0.15)), 'Trash', drop=['rust', 'lid'], height=0.9)
+    A.ph('modular_street_seating', o + Vector((-2.0, -9.4, 0.15)), 'StreetSeat', keep=['seat', 'legs_single', 'back_support', 'arm_rest_01', 'crossbar'], drop=['seat_bench'], height=0.92, rot_z=math.radians(180))
+    # distant city: Manhattan (CC BY), far behind the street
+    city, cms = A.repo('Manhattan.usdz', o + Vector((0, 420, -1.0)), 'City', length=900.0)
+    cm = A.tex_mat('painted_plaster_wall', 0.05, tint=(0.62, 0.66, 0.72))
+    for m in cms:
+        m.data.materials.clear(); m.data.materials.append(cm)
 
 
 # ---------------------------------------------------------------- props
@@ -514,16 +569,13 @@ def dress_clerk(arm, meshes):
 
 
 def dress_agent(arm, meshes):
-    board = M('clipboard', (0.55, 0.38, 0.2), 0.5)
-    paper = M('cal_paper', (0.99, 0.99, 0.97), 0.6)
-    clip = M('chrome', (0.8, 0.8, 0.82), 0.2, 1.0)
+    import liq_assets as A
     h, t = bone_head(arm, 'LeftHand')
-    c = h + (t - h) * 1.2 + Vector((0, -0.06, 0))
-    cb = box('Clipboard', c, (0.23, 0.31, 0.008), board)
-    pp = box('ClipPaper', c + Vector((0, 0, 0.006)), (0.2, 0.26, 0.002), paper)
-    cl = box('ClipClip', c + Vector((0, 0.14, 0.01)), (0.08, 0.03, 0.012), clip)
-    for o in (cb, pp, cl):
-        parent_to_bone(o, arm, bone_name(arm, 'LeftHand'))
+    c = h + (t - h) * 1.3
+    cb, cms = A.ph('clipboard', c + Vector((0, -0.05, -0.17)), 'Clipboard', length=0.33)
+    cb.rotation_euler = (math.radians(90), 0, 0)
+    bpy.context.view_layer.update()
+    parent_to_bone(cb, arm, bone_name(arm, 'LeftHand'))
     return cb
 
 

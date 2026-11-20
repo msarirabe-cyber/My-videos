@@ -5,7 +5,7 @@ import sys, os, math, time
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import bpy
 from mathutils import Vector
-import liq_scene as L
+import liq_scene as L, liq_assets as LA
 import mocap, scene_utils as su
 
 A, OUT = sys.argv[-2], sys.argv[-1]
@@ -19,7 +19,8 @@ scn.render.use_motion_blur = False
 scn.view_settings.view_transform = 'AgX'; scn.view_settings.look = 'AgX - Medium High Contrast'; scn.view_settings.exposure = -0.35
 cam = bpy.data.objects.new('Cam', bpy.data.cameras.new('Cam')); scn.collection.objects.link(cam); scn.camera = cam
 
-L.world_day()
+LA.set_root(A)
+LA.world_hdri(0.9)
 F = L.build_mansion()
 sign = L.for_sale_sign()
 shop = L.build_petshop()
@@ -68,6 +69,7 @@ shot('05_customer', (58, -10, 1.0), 4.2, 15, 6, 50)
 shot('06_mansion', (0, 2, 5), 62, 20, 9, 30)
 shot('07_mansion_door', (0, -3, 3), 22, 8, 6, 30)
 s = L.SHOP
+shot('08b_street', L.SHOP + Vector((0, -4, 3.5)), 17, -12, 6, 24)
 shot('08_pet_shop', s + Vector((0, 0.6, 1.2)), 3.8, 12, 2, 18)
 shot('09_pigeon_cage', cz + Vector((0, 0, 0.18)), 1.1, 20, 6, 50)
 shot('10_pigeon_closeup', cz + Vector((0, 0, 0.17)), 0.55, 35, 4, 70)
