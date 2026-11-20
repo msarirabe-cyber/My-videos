@@ -193,7 +193,7 @@ def build():
         h = hooves(b - a, 30, close) * env(int((b - a) * SR), 0.08, 0.15)
         put(mix, h, a, db(-9))
         put(mix, crowd(b - a, cr), a, db(-14))
-    for at in (6.8, 6.9, 7.2):
+    for at in (6.75, 6.85, 7.05):
         put(mix, paper_tear(), at, db(-8))
     for at in (10.5, 16.3, 18.8):
         put(mix, cha_ching(), at, db(-9))

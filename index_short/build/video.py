@@ -90,6 +90,11 @@ for i, h in enumerate(stall_horses):
         lib.pop_scale(t, T(11.55) + i * 2, dur=5)
     stall_tags += tg
 lib.show([h['root'] for h in stall_horses], [(T(11.3), T(12.7))])
+# low fill sun from the track side so the stall fronts are not in shadow (C3 only)
+bpy.ops.object.light_add(type='SUN', rotation=(math.radians(72), 0, math.radians(90)))
+gate_fill = bpy.context.object; gate_fill.name = 'GateFill'; gate_fill.data.energy = 2.2
+gate_fill.data.color = (1.0, 0.97, 0.92)
+lib.show([gate_fill], [(T(11.4), T(12.6))])
 
 # ================================================================== people
 def apply(ch, items, at=None, heading=None, floor=APRON_Z, name=''):
@@ -229,19 +234,66 @@ stack_s = lib.huge_stack('StackSG')
 lib.in_hand(sg1, stack_s, 'Right', frame=T(11.1))
 lib.show([stack_s], [(T(11.05), T(11.45))])
 # D2/E: stack (rail) -> gold INDEX FUND folder; I2: giant stack at the finish line
-stack_r = lib.huge_stack('StackRail'); lib.in_hand(sg2, stack_r, 'Right', frame=T(14.4))
+def hold_low(ch, ob, frame, down=0.08, out=0.07, scale=0.62):
+    """smaller stack held lower and a bit out from the chest, so it stays clear
+    of the face when the head bows"""
+    scn.frame_set(frame); bpy.context.view_layer.update()
+    arm = ch['arm']; W = arm.matrix_world
+    L = np.array(W @ arm.pose.bones[lib.bone_name(arm, 'LeftArm')].head)
+    R = np.array(W @ arm.pose.bones[lib.bone_name(arm, 'RightArm')].head)
+    fwd = np.cross(L - R, [0, 0, 1.0]); fwd[2] = 0; fwd /= np.linalg.norm(fwd)
+    loc, rot, sc = ob.matrix_world.decompose()
+    ob.matrix_world = Matrix.LocRotScale(loc + Vector((*(fwd * out)[:2], -down)), rot, sc * scale)
+    bpy.context.view_layer.update()
+
+
+stack_r = lib.huge_stack('StackRail'); lib.in_hand(sg2, stack_r, 'Right', frame=T(14.4)); hold_low(sg2, stack_r, T(14.4))
 folder = lib.gold_folder('IndexFolder'); folder.scale = (1.4, 1.4, 1.4)
 lib.in_hand(sg2, folder, 'Right', frame=T(16.3))
 lib.show([stack_r], [(T(14.4), T(16.3))]); lib.show([folder], [(T(16.3), T(17.45))])
 lib.pop_scale(folder, T(16.3), dur=6)
-stack_f = lib.huge_stack('StackFinish'); lib.in_hand(sg3, stack_f, 'Right', frame=T(26.0))
+stack_f = lib.huge_stack('StackFinish'); lib.in_hand(sg3, stack_f, 'Right', frame=T(26.0)); hold_low(sg3, stack_f, T(26.0))
 # F2: cash pile pushed across the window by the red rich dude
 pile = lib.cash_pile('CashPile', 15)
 for f, y in ((T(18.2), BOOTH[1] + 0.55), (T(18.55), BOOTH[1] + 0.55), (T(19.0), BOOTH[1] + 0.0)):
     pile.location = (BOOTH[0] + 0.05, y, BOOTH[2] + 1.06); pile.keyframe_insert('location', frame=f)
 lib.show([pile], [(T(18.2), T(19.25))])
 # I1: binoculars in the bald dude's hands
-bino = lib.binoculars('Bino'); lib.in_hand(dudes[2], bino, 'Right', frame=T(24.9), along=0.03)
+bino = lib.binoculars('Bino')
+
+
+def bino_to_eyes(ch, ob, t_from):
+    """the retargeted binocular clip lifts the hands only to the mouth: move both
+    wrists (arm IK, hands keep their rotation) so the binoculars sit in front of
+    the eyes while they are raised; tubes point forward"""
+    res = ch['res']; T_ = res.T; f0 = res.frames[0]
+    P = mocap.target_fk(T_, res.M, res.hips)
+    iH, iR, iL = T_.map['Head'], T_.map['RightHand'], T_.map['LeftHand']
+    up = np.array([0, 0, 1.0])
+    fwd = np.cross(P[:, T_.map['LeftArm']] - P[:, T_.map['RightArm']], up); fwd[:, 2] = 0
+    fwd /= np.linalg.norm(fwd, axis=1)[:, None]
+    eye = P[:, iH] + up * 0.10 + fwd * 0.09
+    want = eye + fwd * 0.12
+    d = np.linalg.norm(P[:, iR] - eye, axis=1)
+    k_from = T(t_from) - f0
+    w = np.clip((0.42 - d) / 0.15, 0, 1); w = w * w * (3 - 2 * w); w[:k_from] = 0
+    kr = k_from + int(np.argmin(d[k_from:]))
+    print('BINO raised at frame', f0 + kr, 'hand-eye', round(float(d[kr]), 3), 'w>0.5:', int((w > 0.5).sum()), 'frames')
+    lib.in_hand(ch, ob, 'Right', frame=f0 + kr)
+    bpy.context.view_layer.update()
+    loc, _, sc = ob.matrix_world.decompose()
+    ob.matrix_world = Matrix.LocRotScale(loc, Vector((0, 1, 0)).rotation_difference(Vector(fwd[kr])), sc)
+    rel = res.M[kr, iR].T @ (np.array(loc) - P[kr, iR])
+    cur = P[:, iR] + np.einsum('fij,j->fi', res.M[:, iR], rel)
+    delta = (want - cur) * w[:, None]
+    M = mocap.arm_ik(T_, res.M, res.hips, 'Right', P[:, iR] + delta, P=P)
+    M = mocap.arm_ik(T_, M, res.hips, 'Left', P[:, iL] + delta)
+    res.M = M
+    mocap.write_action(T_, M, res.hips, f0, res.action.name)
+    bpy.context.view_layer.update()
+
+
+bino_to_eyes(dudes[2], bino, 23.8)
 lib.show([bino], [(T(24.3), END)])
 # G: pie chart assembling in the sky above the track
 PIE_C = np.array([30.0, -4.0, 15.0])
@@ -383,8 +435,8 @@ def c2(f):
 @shot(11.4, 12.6)      # C3: the horses in the stalls get their gold tags - fast lateral dolly
 def c3(f):
     u = ease((f - T(11.4)) / (T(12.6) - T(11.4)))
-    y = lerp(-9.5, 8.0, u)
-    return (GATE_X + 5.6, y - 3.4, 2.3), (GATE_X + 2.6, y, 1.8), 28
+    y = lerp(-8.5, 7.5, u)
+    return (GATE_X + 7.0, y - 1.6, 2.1), (GATE_X + 2.0, y, 1.6), 28
 
 
 @shot(12.6, 14.45)     # D1: race finish, then whip to the winner's gold tag and ride along
@@ -420,7 +472,7 @@ def e1(f):
 @shot(17.45, 18.25)    # F1: one TECH CO horse alone - low tracking alongside
 def f1(f):
     p = np.array(solo.matrix_world.translation)
-    return p + np.array([1.6, -4.2, 1.3]), p + np.array([0.3, 0, 1.25]), 30
+    return p + np.array([1.6, 4.2, 1.3]), p + np.array([0.3, 0, 1.25]), 30      # sunny side (other side is backlit)
 
 
 @shot(18.25, 19.25)    # F2: red rich dude pushes all his cash across the window - rising shot
