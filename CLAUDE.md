@@ -52,9 +52,10 @@ The owner works only from a phone: keep messages short and clear, show stills as
 
 ## 7. STORY, TIMING & LOOK
 - **Whatever the voice mentions at that moment is the visual focus** and clearly in frame.
+- **EVERYTHING the voice mentions must be SEEN on screen at the exact moment it's said** (word-timed with Whisper) - every person, object, place, number, and idea. Nothing appears late or early.
+- **NO TEXT ON SCREEN EXCEPT THE SUBTITLES.** No pop-ups, labels, titles, numbers, arrows with words, signs, or notes - show every idea with visuals instead (a growing pile instead of an amount, real objects instead of labels). This overrides any pop-ups written in a video's PROMPT.md. **The ONLY exception:** in "idiot" videos, the word "IDIOT" (with an arrow at the person) may pop up at the very beginning.
 - Time everything to the voice with speech recognition (Whisper) - word-level timing, not guesses.
 - Look: realistic 3D game graphics, normal human proportions. Lighting: night (blue moonlight + warm lights) OR bright daylight - one base look per video; light may shift for a story beat (night -> dawn). Rim light behind characters so they stand out. Few extras, spread out, plain clothes.
-- Pop-up graphics (yellow/white bold words, arrows, labels) on key words/objects.
 - Captions: white bold, black outline, 2-3 words at a time, centered lower-middle, word-timed to the voice.
 - Sound: voice always loudest; sound effects for every action; a music bed that fits the tone.
 - Ending: the voice ends 0.5-2 seconds before the video ends; the last image keeps moving.
@@ -188,3 +189,54 @@ Numbers are for a normal healthy adult. Use them when posing, when animating by 
 ## 12. BLENDER INSTALL
 - If Blender isn't installed, `pip install bpy==4.2.0` into a Python 3.11 venv
   works (download.blender.org is blocked by the network proxy here).
+
+---
+
+## 13. CAMERA PLAYBOOK (measured frame-by-frame from 5 reference Shorts)
+These numbers come from optical-flow measurement of five reference Shorts. Follow them for every video. Sections 6 and 7 still apply (NO motion blur, no text except subtitles).
+
+### 13.1 The numbers
+- **The camera NEVER stops.** In the references 0-4% of frames are still, and the longest still moment is 0.27 s. Even a "hold" drifts: push or pull so the subject changes size by 10-20% per second, or slide 8-25% of the frame width per second.
+- **A new framing every 1.2-1.6 seconds** for action/true-story videos (about 2 s for calm or fairy-tale stories). A 30 s video = 17-24 framings. A 55 s video = 35-45 framings.
+- **Longest hold: 2-4 seconds**, only for a big reveal, a dream bubble, an anatomy cutaway, or a line of dialogue - and still creeping.
+- **Framings are joined by FAST TRAVEL MOVES, not hard cuts.** The camera physically flies from one subject to the next in 8-13 frames (0.3-0.45 s). The whole video should feel like one flying camera. Hard cuts are rare (0-3 per video), only for time jumps or flashbacks, and then as a 3-7 frame dissolve or a 3-frame white flash.
+- **Push-ins and pull-backs are about 50/50** - alternate them. Never the same move twice in a row.
+- **Easing:** moves start fast and land soft (most of the distance is covered in the first half of the move).
+- Faster moves inside a framing: up to 30-45% size change per second, or 30-60% of the frame width per second, when following action.
+
+### 13.2 Openings (first 2 seconds) - use one of these
+a. Start tight on a face, then pull back FAST through a window/windshield/doorway to reveal the scene (about 1 s), then push back in.
+b. Start behind someone's shoulder, pushing toward what they are looking at.
+c. Start top-down on the subject, then pull up and rotate as the action starts.
+d. Start close behind the subject and pull back steadily as they move away or climb.
+The first travel move to a new framing happens by 1.5 s.
+
+### 13.3 The move list (pick a different one for each framing)
+1. **Over-the-shoulder push** (1.5 s): behind one character, pushing toward the other.
+2. **Front retreat:** camera in front of a walking/running character, moving backward at their speed, slightly low (2-2.5 s). The pursuer is visible behind them.
+3. **Whip-follow:** when a character bolts, the camera swings with them in 0.3 s, then tracks them.
+4. **Wrap-around:** orbit 180 degrees from in front of a moving character to behind them, revealing what is ahead (1-1.5 s).
+5. **Through-glass:** push or pull through a windshield/window (0.5-1 s), no clipping.
+6. **POV:** rear-view mirror, looking back through the rear window, driver's-eye view (1.5-2.5 s with a slow creep).
+7. **Macro insert:** a hand and an object filling the frame (gear shifter, pen, knife, key, finger on a map), 1-1.5 s, slow creep. The important object may have a soft glowing outline.
+8. **Crane-up to aerial:** launch up from the subject to a tilted high angle and follow them down the street (1.5-2 s), then dive back down to them.
+9. **Dive-in cutaway:** fly into the body or object for an X-ray/anatomy view (2 s hold with a slow push).
+10. **Object-follow:** ride along with a flying or falling object (1-1.5 s), slow motion allowed here only.
+11. **Line-follow:** travel along a rope/chain/road/cable to arrive at the next subject.
+12. **Foreground wipe:** a body, post, fence, or door passes right in front of the lens to hide the change of scene.
+13. **Reveal pan:** pan slowly from one character to reveal another right behind or beside them.
+14. **Side tracking:** camera runs alongside a moving character in profile.
+15. **Slow lateral dolly** along a line of people or a long object (2 s).
+16. **Ending move:** a slow push-in on a face, or a slow overhead rotate, that keeps moving until the last frame.
+
+### 13.4 Angles and light
+- Low angle looking up for threats and heroes. High angle looking down for victims and the final beat.
+- Tilt the camera (roll 10-30 degrees) at danger and at the climax.
+- Wide-angle lens close to the face for fear; longer lens for calm medium shots.
+- Light may change for a story beat: red on the face when danger appears, a 3-frame white flash for a gunshot or headlights, night turning to dawn at the rescue.
+
+### 13.5 How to chain framings
+About 60% fast travel moves (whip-follow, wrap-around, crane, through-glass), 15% foreground wipes, 10% dive-ins, 15% dissolve / white flash / hard cut. The references blur their fast moves; in MY videos motion blur is OFF, so make the travel moves clean, fast, and eased, and let a foreground wipe or the speed itself hide the change.
+
+### 13.6 Check before rendering
+Write a shot list with, for each framing: start time, length, move name from 13.3, start framing, end framing, and how it connects to the next one. Verify: no framing longer than 4 s, average 1.2-2 s, no still camera anywhere, no move repeated back-to-back, push/pull roughly balanced.
