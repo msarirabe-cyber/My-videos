@@ -8,7 +8,7 @@ sc.render.engine = "CYCLES"; sc.cycles.samples = samples; sc.cycles.use_denoisin
 sc.cycles.max_bounces = 4; sc.cycles.diffuse_bounces = 2; sc.cycles.glossy_bounces = 2; sc.cycles.transmission_bounces = 4
 sc.render.resolution_x, sc.render.resolution_y = 1080 // div, 1920 // div
 if os.environ.get("RES"): sc.render.resolution_x, sc.render.resolution_y = map(int, os.environ["RES"].split("x"))
-sc.cycles.adaptive_threshold = 0.05
+sc.cycles.adaptive_threshold = float(os.environ.get("ADAPT", "0.05"))
 sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"; sc.view_settings.exposure = -0.3
 sc.render.use_motion_blur = os.environ.get("NOBLUR") != "1"; sc.render.motion_blur_shutter = 0.5; sc.render.use_persistent_data = True
 os.makedirs(out, exist_ok=True)
