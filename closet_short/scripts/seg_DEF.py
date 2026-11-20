@@ -51,6 +51,7 @@ seq.add('drink_coffee', start=0.6, end=2.2, blend=0.35)   # holds the bottle up 
 seq.add('shrug', start=0.2, end=2.1, blend=0.35)
 r2 = mocap.apply(m2[1], seq, start_frame=F(11.0), at=(3.28, -0.05), heading=90)
 P2 = anim.joints(m2[1], r2)
+anim.grip(m2[1], 'Right')
 jb = H['food']['juice']
 held = jb.copy(); held.data = jb.data; hc.objects.link(held); held.parent = None
 anim.carry(held, r2, P2, 'RightHand', drop=0.16, fwd_off=0.0, frames=(F(11.75), F(14.3)), palm=0.075)
@@ -64,6 +65,7 @@ m3 = chars.man(cc, (3.75, -1.25, 0), 'man_phone')
 seq = mocap.Sequence(30); seq.add('drink_coffee', start=0.6, end=4.4)   # holds the phone up in front of him
 r3 = mocap.apply(m3[1], seq, start_frame=F(15.9), at=(3.72, -1.2), heading=55)
 P3 = anim.joints(m3[1], r3)
+anim.grip(m3[1], 'Right')
 ph_root, ph_lid, ph_sm, ph_ext = props.flip_phone(cc, '/home/user/work/stills/cctv.png', 'phone_f')
 ph_lid.rotation_euler.x = math.radians(20)
 anim.carry(ph_root, r3, P3, 'RightHand', drop=0.0, fwd_off=0.0, tilt=(math.radians(-50), 0), yaw_off=0, palm=0.07)
@@ -77,7 +79,8 @@ cp.add(9.6, 11.0, ((0.86, 3.75, 1.32), (0.68, 5.0, 1.25), 26, 0), ((0.98, 2.35, 
 cp.add(11.0, 11.9, ((2.45, -0.62, 1.72), (4.0, -0.2, 0.95), 28, 0), ((2.95, -0.42, 1.62), (4.0, -0.2, 0.95), 36, 0), ease_out)
 # F11 macro: his hand holding up the nearly empty juice bottle (creep)
 hj = Vector(anim.joint(r2, P2, 'RightHand')[F(12.3) - F(11.0)])
-cp.add(11.9, 12.7, (anim.rel(hj, 90, 0.30, 0.30, 0.08), tuple(hj + Vector((0, 0, -0.06))), 40, 3), (anim.rel(hj, 90, 0.26, 0.24, 0.06), tuple(hj + Vector((0, 0, -0.06))), 46, 0), lin)
+fj = anim.follow(r2, P2, 'RightHand', (0, 0, 0.02))
+cp.add(11.9, 12.7, (anim.rel(hj, 90, 0.22, 0.7, 0.12), fj, 34, 3), (anim.rel(hj, 90, 0.2, 0.6, 0.1), fj, 38, 0), lin)
 # F12 wrap-around orbit while he shrugs
 hd = Vector(anim.joint(r2, P2, 'Head')[F(13.4) - F(11.0)])
 def orb(a, r=1.25, z=0.0):
@@ -91,9 +94,10 @@ cp.add(15.9, 17.3, ((3.2, -0.6, 1.0), (4.0, -1.5, 1.3), 24, 0), ((3.6, -1.0, 1.8
 # F15 line-follow: down the cable to the router, on to the phone in his hand
 php = Vector(anim.joint(r3, P3, 'RightHand')[F(18.4) - F(15.9)])
 A15 = anim.rel(php, 55, -0.12, 0.32, 0.38)
-cp.add(17.3, 18.6, ((4.15, -1.5, 1.98), (4.5, -1.55, 1.75), 30, -6), (A15, tuple(php), 34, 0), ease_inout, via=(4.25, -1.6, 1.15))
+cp.add(17.3, 17.85, ((4.15, -1.5, 1.98), (4.5, -1.55, 1.75), 30, -6), (A15, tuple(php), 34, 0), ease_out, via=(4.25, -1.6, 1.2))
 # F16 macro: thumb on the keys, over his right shoulder (creep)
-cp.add(18.6, 19.3, (anim.rel(php, 55, -0.06, 0.18, 0.26), tuple(php), 40, 0), (anim.rel(php, 55, -0.04, 0.15, 0.22), tuple(php), 45, 0), lin)
+fp = anim.follow(r3, P3, 'RightHand')
+cp.add(17.85, 19.3, (anim.rel(php, 55, -0.06, 0.2, 0.3), fp, 36, 0), (anim.rel(php, 55, -0.04, 0.15, 0.24), fp, 44, 0), lin)
 cp.bake(F(9.6), F(19.3))
 fs, fe = int(os.environ.get('FSTART', F(9.6))), int(os.environ.get('FEND', F(19.3) - 1))
 render_range(max(fs, F(9.6)), min(fe, F(19.3) - 1), cam)

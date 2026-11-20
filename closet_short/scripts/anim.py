@@ -1,5 +1,6 @@
 """camera paths (eased, never still, no motion blur), visibility keys, hand helpers"""
 from lib import *
+from mathutils import Quaternion
 import mocap
 FPS = 30
 
@@ -29,7 +30,8 @@ class CamPath:
                     pos = (1 - x) ** 2 * A + 2 * (1 - x) * x * C + x * x * B
                 else:
                     pos = Vector(a[0]).lerp(Vector(b[0]), x)
-                tgt = Vector(a[1]).lerp(Vector(b[1]), x)
+                ta = a[1](t) if callable(a[1]) else a[1]; tb = b[1](t) if callable(b[1]) else b[1]
+                tgt = Vector(ta).lerp(Vector(tb), x)
                 lens = a[2] + (b[2] - a[2]) * x; roll = a[3] + (b[3] - a[3]) * x
                 return pos, tgt, lens, roll
         return None
@@ -111,3 +113,32 @@ def rel(base, heading, fwd=0.0, right=0.0, up=0.0):
     base = tuple(base) + (0.0,) * (3 - len(base))
     h = math.radians(heading); f = Vector((math.sin(h), -math.cos(h), 0)); r = Vector((f.y, -f.x, 0))
     return tuple(Vector(base) + f * fwd + r * right + Vector((0, 0, up)))
+
+def follow(res, P, joint, off=(0, 0, 0)):
+    """camera target that follows a joint over time (for CamPath)"""
+    J = P[:, res.T.map[joint]]
+    def f(t):
+        i = int(round(t * FPS)) + 1 - res.frames[0]; i = max(0, min(len(J) - 1, i))
+        return tuple(J[i] + np.array(off))
+    return f
+
+def grip(arm, side='Right', deg=55.0, thumb=25.0):
+    """curl one hand's fingers (finger pose for holding an object) on top of the mocap action"""
+    import re
+    act = arm.animation_data.action
+    for pb in arm.pose.bones:
+        n = pb.name.split(':')[-1]
+        m = re.match(side + r'Hand(Thumb|Index|Middle|Ring|Pinky)(\d)', n)
+        if not m: continue
+        ang = math.radians(thumb if m.group(1) == 'Thumb' else deg)
+        q = Euler((ang, 0, 0)).to_quaternion()
+        fcs = [fc for fc in _fcurves(arm) if fc.data_path == f'pose.bones["{pb.name}"].rotation_quaternion']
+        if len(fcs) == 4:
+            fcs.sort(key=lambda fc: fc.array_index)
+            n_ = len(fcs[0].keyframe_points)
+            for i in range(n_):
+                cur = Quaternion([fcs[k].keyframe_points[i].co[1] for k in range(4)]) @ q
+                for k in range(4): fcs[k].keyframe_points[i].co[1] = cur[k]
+            for fc in fcs: fc.update()
+        else:
+            pb.rotation_mode = 'QUATERNION'; pb.rotation_quaternion = pb.rotation_quaternion @ q
