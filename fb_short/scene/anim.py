@@ -507,10 +507,10 @@ def G(t, st):
         u = ease((t - 14.6) / 0.4)
         cl = head + to_scr * 1.6
         st.cam = (cl, cl + swing(head - cl, SCREEN_C - cl, u), motion.lerpv((32, 0, 0), (40, 0, 0), u).x, 0.0)
-    else:                   # whip back to his face, now lit blue
-        u = ease_out((t - 15.0) / 0.35)
-        cl = head + to_scr * 1.05 + Vector((0, 0, -0.04))
-        st.cam = (cl, cl + swing(SCREEN_C - cl, head - cl, u), 45, 0.0)
+    else:                   # cut back to his face, lit blue by the screen; quick push in
+        u = ease_out((t - 15.0) / 0.95)
+        cl = head + to_scr * (1.25 - 0.3 * u) + Vector((0, 0, -0.04))
+        st.cam = (cl, head, 45, 0.0)
     st.anchors['parker_head'] = head + Vector((0, 0, 0.22))
 
 
@@ -697,8 +697,12 @@ def K(t, st):
         k = (u - 1.3) / 0.32
         st.chair = CHAIR_BACK
         p, loc, yaw, M, F = climb_out_pose(min(1, 0.2 + k))
+        # sack carried in the hand, hanging outside the window (reads clearly from inside)
+        F = Frame(P, p, loc, yaw)
+        F.hand('Right', F.head_w('RightArm') + F.fwd * 0.3 - F.left * 0.22 + Vector((0, 0, -0.42)),
+               -F.fwd * 0.3 + Vector((0, 0, -1)) - F.left * 0.6, Vector((0, 0, -1)) + F.fwd * 0.3, -F.left, curl=1.1, thumb=0.6)
         st.parker = (p, loc, yaw)
-        st.sack = M
+        st.sack = actors.sack_hanging(F, 'Right')
     # camera holds on the computer, profile still open; he runs in the background
     v = ease(u / 1.62)
     st.cam = (motion.lerpv((-4.15, 4.75, 1.4), (-4.35, 4.55, 1.32), v), Vector((-5.1, 1.6, 1.0)), 21, 0.0)
