@@ -84,13 +84,13 @@ def jet(name='jet', gear=True):
         for o in meshes(r):
             l, h = wbounds([o])
             if h[2] < flo[2] + .25 or ('Torus' in o.name) or ('koleso' in (o.data.materials[0].name)): o.hide_render = True
-    r['fus_z'] = float(zc); return r
+    r['fus_z'] = float(zc); return wrap(r)
 
 def truck(name='truck'):
-    r, new = imp(A + '/vehicles/semi_truck/Semi_Truck_Baked.usdz', name); normalise(r, length=2.55, axis=0); return r
+    r, new = imp(A + '/vehicles/semi_truck/Semi_Truck_Baked.usdz', name); normalise(r, length=2.55, axis=0); return wrap(r)
 
 def police_car(name='police_car'):
-    r, new = imp(A + '/vehicles/police_cruiser_70s/Generic_70s_Police_Cruiser.usdz', name); normalise(r, length=5.5, axis=1); return r
+    r, new = imp(A + '/vehicles/police_cruiser_70s/Generic_70s_Police_Cruiser.usdz', name); normalise(r, length=5.5, axis=1); return wrap(r)
 
 def house(kind='a', name='house', color=None, yaw=0.0):
     p = {'a': '/buildings/suburban_house/Suburban_House.usdz', 'b': '/buildings/suburban_shabby_house/Suburban_shabby_house.usdz'}[kind]
@@ -106,7 +106,7 @@ def tv(name='retro_tv'):
     r, new = imp(A + '/props/retro_tv/Retro_TV.usdz', name)
     for o in list(meshes(r)):
         if 'brand' in o.name.lower(): bpy.data.objects.remove(o)        # no brand names / text on screen
-    normalise(r, length=.62, axis=1); return r
+    normalise(r, length=.62, axis=1); return wrap(r)
 
 def living_room(name='living_room'):
     r, new = imp(A + '/buildings/living_room/Living_Room.usdz', name)
@@ -115,7 +115,7 @@ def living_room(name='living_room'):
         mn = o.data.materials[0].name if o.data.materials else ''
         if mn in ('lambert28SG', 'lambert29SG', 'lambert30SG', 'lambert31SG', 'lambert12SG', 'lambert18SG'):   # film posters / flat-screen TV / wall art: real brands, not 1982
             bpy.data.objects.remove(o)
-    normalise(r, height=2.7); return r
+    normalise(r, height=2.7); return wrap(r)
 
 def tex_mat(name, file, scale, rough=.9, tintc=None):
     m = new_mat(name, (.5, .5, .5), rough=rough); nt = m.node_tree
@@ -137,38 +137,45 @@ def plane(name, size, loc, mat):
 
 HOUSE_COLS = [(.85, .78, .55), (.6, .75, .8), (.9, .9, .85), (.8, .6, .5), (.65, .78, .6), (.9, .82, .7), (.75, .7, .85), (.82, .82, .62)]
 
-def neighborhood(blocks=1, seed=5, with_poles=True):
-    """Larry's street: road along X at y=0, his lot at x=0 on the +Y side (backyard behind the house), houses both sides, palms, poles, ocean to -Y far away"""
+def neighborhood(seed=5, with_poles=True, streets=(-2, -1, 0, 1, 2), lots=range(-8, 9)):
+    """Larry's suburb: parallel streets along X every 74 m (street 0 at y=0), houses on both sides of every street,
+    fenced backyards between the rows, palms, power poles on street 0, ocean far to -Y. Larry's lot: x=0, +Y side of street 0."""
     rnd = random.Random(seed); out = {}
-    plane('ground', (700, 700), (0, 0, -.02), grass_mat())
-    plane('road', (700, 8), (0, 0, 0), asphalt())
-    walk = props.noise_bump(new_mat('sidewalk', (.55, .54, .5), rough=.9), 200, .3)
-    for sy in (-1, 1): plane('walk', (700, 1.6), (0, sy * 5.0, .012), walk)
-    line = new_mat('roadline', (.85, .7, .15), rough=.7)
-    for i in range(-30, 30): plane('dash', (3, .14), (i * 9, 0, .004), line)
-    lot = 20.0; i0 = -4; houses = []
-    for row, sy in enumerate((1, -1)):
-        for i in range(i0, 5):
-            x = i * lot; kind = 'a' if (i + row) % 2 == 0 else 'b'
-            col = HOUSE_COLS[rnd.randrange(len(HOUSE_COLS))]
-            h = house(kind, f'house_{row}_{i}', col, yaw={'a': (math.pi if sy > 0 else 0) , 'b': (0 if sy > 0 else math.pi)}[kind])
-            h.location = (x, sy * 15.5, 0); houses.append(h)
-            plane('drive', (3.2, 9), (x + 6.5, sy * 10.3, .006), walk)
-    out['houses'] = houses
-    # Larry's backyard: behind house (0, +15.5): y from 23 to 37, fenced
-    fm = []
-    for (x0, y0, L, yaw) in ((-9.5, 37, 19, 0), (-9.5, 23, 14, math.pi / 2), (9.5, 23, 14, math.pi / 2)):
-        f = props.fence(L, 1.8, 'fence', seed=int(x0 + y0)); f.location = (x0, y0, 0); f.rotation_euler = (0, 0, yaw); fm.append(f)
-    out['fences'] = fm; out['yard'] = (0, 30, 0)
-    pal = []
-    for i in range(-4, 5):
-        for sy in (-1, 1):
-            if rnd.random() < .8:
-                p = props.palm(rnd.uniform(9, 14), 'palm', seed=rnd.randrange(999), lean=rnd.uniform(.1, .8)); p.location = (i * lot + 9.3 + rnd.uniform(-1, 1), sy * 6.4, 0); pal.append(p)
-    out['palms'] = pal
+    plane('ground', (1600, 1600), (0, 0, -.02), grass_mat())
+    walk = props.noise_bump(new_mat('sidewalk', (.55, .54, .5), rough=.9), 200, .3); line = new_mat('roadline', (.85, .7, .15), rough=.7)
+    road = asphalt(); lot = 20.0; SP = 74.0; houses = []; protos = {}; x0 = lots[0] * lot - 30; x1 = lots[-1] * lot + 30; L = x1 - x0; xc = (x0 + x1) / 2
+    def proto(kind, ci):
+        if (kind, ci) not in protos:
+            protos[(kind, ci)] = house(kind, f'houseproto_{kind}{ci}', HOUSE_COLS[ci]); protos[(kind, ci)].location = (0, 0, -500)
+        return protos[(kind, ci)]
+    dash = plane('dash', (3, .14), (0, 0, .004), line); drive = plane('drive', (3.2, 9), (0, 0, .006), walk)
+    fproto = props.fence(lot, 1.8, 'fenceproto', seed=3); fside = props.fence(14, 1.8, 'fenceside', seed=4)
+    palms = [props.palm(rnd.uniform(9, 14), 'palmproto', seed=rnd.randrange(999), lean=rnd.uniform(.1, .8)) for _ in range(6)]
+    pal = []; fm = []
+    for sidx in streets:
+        ys = sidx * SP
+        plane('road', (L, 8), (xc, ys, 0), road)
+        for sy in (-1, 1): plane('walk', (L, 1.6), (xc, ys + sy * 5.0, .012), walk)
+        for i in range(int(L / 9)):
+            d = dash.copy(); bpy.context.scene.collection.objects.link(d); d.location = (x0 + 4 + i * 9, ys, .004)
+        for row, sy in enumerate((1, -1)):
+            for i in lots:
+                x = i * lot; kind = 'a' if (i + row + sidx) % 2 == 0 else 'b'
+                h = dup(proto(kind, rnd.randrange(len(HOUSE_COLS))), f'house_{sidx}_{row}_{i}')
+                h.rotation_euler = (0, 0, {'a': (math.pi if sy > 0 else 0), 'b': (0 if sy > 0 else math.pi)}[kind]); h.location = (x, ys + sy * 15.5, 0); houses.append(h)
+                d = drive.copy(); bpy.context.scene.collection.objects.link(d); d.location = (x + 6.5, ys + sy * 10.3, .006)
+                if sy > 0:
+                    f = fproto.copy(); bpy.context.scene.collection.objects.link(f); f.location = (x - lot / 2, ys + sy * 37, 0); fm.append(f)       # back fence (shared with the row behind)
+                f = fside.copy(); bpy.context.scene.collection.objects.link(f); f.rotation_euler = (0, 0, math.pi / 2); f.location = (x - lot / 2 + .5, ys + (23 if sy > 0 else -37), 0); fm.append(f)
+                if rnd.random() < .7:
+                    p = palms[rnd.randrange(6)].copy(); bpy.context.scene.collection.objects.link(p); p.rotation_euler = (0, 0, rnd.uniform(0, 6.28))
+                    p.location = (x + 9.3 + rnd.uniform(-1, 1), ys + sy * 6.4, 0); pal.append(p)
+    for o in [dash, drive, fproto, fside] + palms: o.location = (0, 0, -500)
+    for cx in (x0 + 4, x1 - 4): plane('crossroad', (8, (streets[-1] - streets[0]) * SP + 100), (cx, (streets[0] + streets[-1]) * SP / 2, .001), road)
+    out['houses'] = houses; out['fences'] = fm; out['yard'] = (0, 30, 0); out['palms'] = pal
     if with_poles:
         poles = []; wm = new_mat('wire', (.03, .03, .03), rough=.5)
-        for i in range(-3, 4):
+        for i in range(-6, 7):
             p = props.power_pole('pole'); p.location = (i * 28.0, -6.6, 0); p.rotation_euler = (0, 0, math.pi / 2); poles.append(p)
         bpy.context.view_layer.update(); wires = []
         for a, b in zip(poles[:-1], poles[1:]):

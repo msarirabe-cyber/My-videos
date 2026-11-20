@@ -55,7 +55,7 @@ elif which == 'street':
         at = (1.2 + i * 1.0, -2.6 + i * .5, 0); r, arm, ms = chars.make_extra(k, at); chars.idle_pose(arm, at, heading=20, t=1.2 + i)
     bpy.context.scene.frame_set(1)
     camera((7.5, -5.2, 1.5), (-1, -1.6, 1.2), 30); render(OUT + '/07_street_police.png')
-    camera((-45, -50, 42), (0, 12, 0), 30); render(OUT + '/08_neighborhood_aerial.png')
+    camera((-95, -150, 120), (0, 20, 0), 30); render(OUT + '/08_neighborhood_aerial.png')
 elif which == 'sky':
     setup_render(720, 1280, 64); sets.hdri(strength=1.1, rot=1.0)
     Z = 4800.0; at = (0, 0, Z); arm, ch, s = larry_chair(at, heading=0, t=2.0)
@@ -64,7 +64,14 @@ elif which == 'sky':
     sets.cloud_layer(z=Z - 1500)
     city = new_mat('land', (.33, .36, .27), rough=1); sets.plane('land', (200000, 200000), (0, 0, 0), city)
     c, l = props.cooler(); c.scale = (.8, .8, .8); c.rotation_euler = (0, 0, math.pi / 2); c.location = (ch.location.x + .345, ch.location.y - .19, Z + .72 * s - .41); 
-    g = props.pellet_gun(); g.location = (ch.location.x, ch.location.y - .28, Z + .56); g.rotation_euler = (math.radians(90), 0, .15)
+    g = props.pellet_gun(); g.rotation_euler = (math.radians(90), 0, .12); gx, gy = ch.location.x + .05, ch.location.y - .30
+    bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); top = -1e9
+    for o in mocap.body_meshes(arm):
+        e = o.evaluated_get(dg); me = e.to_mesh(); co = np.empty(len(me.vertices) * 3); me.vertices.foreach_get('co', co); mw = np.array(e.matrix_world)
+        p = co.reshape(-1, 3) @ mw[:3, :3].T + mw[:3, 3]; e.to_mesh_clear()
+        m = (abs(p[:, 1] - gy) < .05) & (abs(p[:, 0] - gx) < .30) & (p[:, 2] < Z + .75 * s)      # thighs under the gun line
+        if m.any(): top = max(top, p[m][:, 2].max())
+    g.location = (gx, gy, top + .024); print('GUN rests at', round(top - Z, 3))
     camera((4.5, -11, Z + 2.2), (0, 0, Z + 3.6), 26); render(OUT + '/09_sky_larry_balloons.png')
     camera((1.0, -2.3, Z + 1.35), (0, 0, Z + .8), 40); render(OUT + '/10_sky_larry_close.png')
 elif which == 'vehicles':

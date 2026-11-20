@@ -146,3 +146,20 @@ def area(loc, target, size, energy, color=(1, 1, 1)):
 
 def render(path):
     bpy.context.scene.render.filepath = path; bpy.ops.render.render(write_still=True)
+
+def wrap(root, name=None):
+    """freeze a normalised model under a fresh parent at the origin, so setting .location later can't undo the floor offset"""
+    w = bpy.data.objects.new(name or root.name + '_w', None); bpy.context.scene.collection.objects.link(w); root.parent = w
+    for k in root.keys(): w[k] = root[k]
+    return w
+
+def dup(root, name=None):
+    """linked copy of a whole hierarchy (shares mesh data - cheap instances)"""
+    def rec(o, parent):
+        c = o.copy(); bpy.context.scene.collection.objects.link(c); c.parent = parent
+        if parent is not None: c.matrix_parent_inverse = o.matrix_parent_inverse.copy()
+        for ch in o.children: rec(ch, c)
+        return c
+    c = rec(root, None)
+    if name: c.name = name
+    return c
