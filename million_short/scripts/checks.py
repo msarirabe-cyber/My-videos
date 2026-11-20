@@ -58,6 +58,11 @@ issues = []
 def flag(f, kind, msg): issues.append((f, kind, msg))
 
 ground_cache = {}
+# rest heights of foot/toe bone heads above the floor = minimum allowed (shoe sole on the floor)
+FOOT_MIN = {}
+for n, c in chars.items():
+    FOOT_MIN[n] = {b: min(c.rig.restp["Left" + b].z, c.rig.restp["Right" + b].z) for b in ("Foot", "ToeBase")}
+print("FOOT_MIN", FOOT_MIN)
 for f in range(f_a, f_b + 1, step):
     sc.frame_set(f)
     dg = bpy.context.evaluated_depsgraph_get()
@@ -70,12 +75,12 @@ for f in range(f_a, f_b + 1, step):
             for b in ("Foot", "ToeBase"):
                 p = r.wpos(s + b)
                 key = (round(p.x, 1), round(p.y, 1))
-                if key not in ground_cache: ground_cache[key] = FM.ground_z(S, p.x, p.y)
+                if key not in ground_cache: ground_cache[key] = FM.ground_z(S, p.x, p.y, 0.5)
                 gz = ground_cache[key]
                 if n == "alice" and "J" in FM.SCN and FM.SCN["J"][0] <= f <= FM.SCN["J"][1]: gz = S.car["floor_z"]
                 h = p.z - gz
-                lim = 0.03 if b == "ToeBase" else 0.06
-                if h < (0.0 if b == "ToeBase" else 0.05): flag(f, "feet", "%s %s%s %.3f below expected (h=%.3f)" % (n, s, b, lim, h))
+                lo = FOOT_MIN[n][b]
+                if h < lo - 0.006: flag(f, "feet", "%s %s%s sinks into floor (%.3f below rest height)" % (n, s, b, lo - h))
         # --- elbows / knees
         for s in ("Left", "Right"):
             for up, mid, end, nm in (("Arm", "ForeArm", "Hand", "elbow"), ("UpLeg", "Leg", "Foot", "knee")):

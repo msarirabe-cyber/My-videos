@@ -96,7 +96,7 @@ def hand_on_hip(ch, s, f, curl=0.35):
     r.key_hand(s, f, wrist, fwd=fingers, palm=-lat, elbow=elbow)
     r.key_fingers(s, f, curl=curl, thumb=0.1)
 
-def hands_on_counter(ch, f, edge_x, y, z=0.935, dy=0.22):
+def hands_on_counter(ch, f, edge_x, y, z=0.95, dy=0.22):
     r = ch.rig
     for s, sg in (("Left", -1), ("Right", 1)):
         wrist = Vector((edge_x, y + sg * dy, z))
@@ -145,7 +145,7 @@ def scene_A(S, cam, P):
     bill_rest = Vector((7.71, 0.76, 0.9 + 0.0004))
     k = SC.knuckle_len(ra, "Right")
     palm_down = Vector((0, 0, -1)); fingers = Vector((1, 0, 0))
-    wrist_slap = bill_rest - fingers * (0.55 * k) + Vector((0, 0, 0.026))
+    wrist_slap = bill_rest - fingers * (0.55 * k) + Vector((0, 0, 0.042))
     elbow_d = Vector((7.15, 0.45, 1.0))
     ra.key_hand("Right", f0, Vector((7.50, 0.70, 1.42)), fwd=(0.6, 0, 0.25), palm=(0.15, 0, -1), elbow=Vector((7.25, 0.45, 1.2)))
     ra.key_hand("Right", slap - 9, Vector((7.53, 0.71, 1.50)), fwd=(0.5, 0, 0.45), palm=(0.3, 0, -1), elbow=Vector((7.2, 0.45, 1.25)))
@@ -204,15 +204,16 @@ def scn(name, t0, t1):
     SCN[name] = (F(t0) if t0 > 0 else 1, F(t1) - 1)
     return SCN[name]
 
-def ground_z(S, x, y):
+def ground_z(S, x, y, top=0.6):
     sc = bpy.context.scene; dg = bpy.context.evaluated_depsgraph_get()
-    p = Vector((x, y, 2.5))
-    for _ in range(6):
-        hit, loc, n, i, ob, m = sc.ray_cast(dg, p, Vector((0, 0, -1)))
+    p = Vector((x, y, top))
+    skip = getattr(S, "dynamic", set())
+    for _ in range(8):
+        hit, loc, n, i, ob, m = sc.ray_cast(dg, p, Vector((0, 0, -1)), distance=5)
         if not hit: return 0.0
-        if ob.name.startswith(("Floor", "Object", "Store", "Lot", "Ground", "DoorMat", "Sidewalk")) or ob.name in S.ground_names:
-            return loc.z
-        p = loc - Vector((0, 0, 0.002))
+        if ob.hide_render or ob.name in skip or n.z < 0.7:
+            p = loc - Vector((0, 0, 0.001)); continue
+        return loc.z
     return 0.0
 
 def root_M(pos, yaw_deg):
@@ -389,8 +390,8 @@ def carry(S, ch, item, f_pick, f_place, f_rel, pick_M, place_M, grips, curl=0.55
         for (s, lp, fl, pl) in grips:
             R = q.to_matrix()
             gp = M @ Vector(lp)
-            r.key_hand(s, f, SC.grip_target(r, s, gp, R @ Vector(fl), R @ Vector(pl), radius=0.0), fwd=R @ Vector(fl), palm=R @ Vector(pl))
-            r.key_fingers(s, f, curl=curl, thumb=0.45)
+            r.key_hand(s, f, SC.grip_target(r, s, gp, R @ Vector(fl), R @ Vector(pl), radius=0.012), fwd=R @ Vector(fl), palm=R @ Vector(pl))
+            r.key_fingers(s, f, curl=0.18, thumb=0.25)
 
 def set_world(o, M, f):
     if o.parent is not None:
@@ -448,11 +449,12 @@ def scene_C(S, cam, P):
         # reach in
         for (s_, lp, fl_, pl) in grips:
             Rw = pick.to_3x3(); gp = pick @ Vector(lp)
-            w = SC.grip_target(r, s_, gp, Rw @ Vector(fl_), Rw @ Vector(pl), 0.0)
+            w = SC.grip_target(r, s_, gp, Rw @ Vector(fl_), Rw @ Vector(pl), 0.012)
             out = Vector((-0.05 if s_ == "Left" else 0.05, -0.05, 0.08))
             r.key_hand(s_, fr - 3, w + out, fwd=Rw @ Vector(fl_), palm=Rw @ Vector(pl))
             r.key_fingers(s_, fr - 3, curl=0.1, thumb=0.2)
             r.key_hand(s_, fr, w, fwd=Rw @ Vector(fl_), palm=Rw @ Vector(pl))
+            r.key_fingers(s_, fr, curl=0.18, thumb=0.25)
         lean(a, f0, 0, 0, 0, (8, 0, 0)); lean(a, fr, 12, 0, 0, (18, 0, 0))
         # hold still on the riser until fl, then carry while she turns right 90 deg and steps toward the cart
         set_world(item, pick, fl)
@@ -594,17 +596,18 @@ def scene_G(S, cam, P):
     w_grab = SC.grip_target(rc, "Right", base + Vector((0, 0, 0.0)), Vector((0, 1, 0)), Vector((0, 0, -1)), 0.02)
     rc.key_hand("Right", f0 + 4, w_grab + Vector((0.05, 0, 0.12)), quat=gq, elbow=w_grab + Vector((0.3, -0.3, 0.0)))
     rc.key_hand("Right", f0 + 12, w_grab, quat=gq, elbow=w_grab + Vector((0.3, -0.3, 0.0)))
-    rc.key_fingers("Right", f0 + 8, curl=0.2); rc.key_fingers("Right", f0 + 12, curl=0.8, thumb=0.6)
+    rc.key_fingers("Right", f0 + 8, curl=0.2); rc.key_fingers("Right", f0 + 12, curl=0.5, thumb=0.45)
     bpy.context.scene.frame_set(f0 + 12); upd()
-    off = phone_offset(c, "Right", 0.06, 0.03)
+    off = phone_offset(c, "Right", 0.06, 0.045)
     upd()
     head = ch_bone_world(c, "Head").translation
     fwd, left = char_axes(c)
     ear = head - left * 0.11 + fwd * 0.02
     eq = rc.hand_quat("Right", (Vector((0, 0, 1)) + fwd * 0.3).normalized(), left)
-    rc.key_hand("Right", f0 + 26, ear - left * 0.03 + Vector((0, 0, -0.06)), quat=eq, elbow=ear + Vector((0.05, 0.0, -0.35)) - left * 0.25)
-    rc.key_hand("Right", f1, ear - left * 0.03 + Vector((0, 0, -0.06)), quat=eq, elbow=ear + Vector((0.05, 0.0, -0.35)) - left * 0.25)
-    rc.key_fingers("Right", f1, curl=0.8, thumb=0.6)
+    wr = ear - left * 0.06 + fwd * 0.05 + Vector((0, 0, -0.13))
+    rc.key_hand("Right", f0 + 26, wr, quat=eq, elbow=ear + Vector((0, 0, -0.4)) - left * 0.3 + fwd * 0.1)
+    rc.key_hand("Right", f1, wr, quat=eq, elbow=ear + Vector((0, 0, -0.4)) - left * 0.3 + fwd * 0.1)
+    rc.key_fingers("Right", f1, curl=0.5, thumb=0.45)
     lean(c, f0 + 26, 3, -4, 0, (6, 0, -10)); lean(c, f1 - 10, 3, -4, 0, (-4, 0, -14)); lean(c, f1, 3, -4, 0, (2, 0, -10))
     bake_follow(hs, c, "RightHand", f0 + 13, f1, off)
     # camera: low-angle orbit-rise around the cashier
@@ -639,15 +642,16 @@ def scene_H(S, cam, P):
     hip = rmh.wpos("RightUpLeg")
     pocket = Vector((m.root.location.x, m.root.location.y, hip.z)) - left * 0.2 + fwd * 0.02
     rmh.key_hand("Right", fw + 14, pocket, fwd=(Vector((0, 0, -1)) + fwd * 0.2).normalized(), palm=left, elbow=pocket + Vector((0, 0, 0.3)) - fwd * 0.3 - left * 0.05)
-    rmh.key_fingers("Right", fw + 14, curl=0.6, thumb=0.5)
+    rmh.key_fingers("Right", fw + 14, curl=0.45, thumb=0.4)
     ear = head + left * -0.11 + fwd * 0.02
     eq = rmh.hand_quat("Right", (Vector((0, 0, 1)) + fwd * 0.3).normalized(), left)
-    rmh.key_hand("Right", f1 - 4, ear - left * 0.035 + Vector((0, 0, -0.05)), quat=eq, elbow=ear + Vector((0, 0, -0.35)) - left * 0.25)
-    rmh.key_hand("Right", f1, ear - left * 0.035 + Vector((0, 0, -0.05)), quat=eq, elbow=ear + Vector((0, 0, -0.35)) - left * 0.25)
-    rmh.key_fingers("Right", f1, curl=0.6, thumb=0.5)
+    wr = ear - left * 0.06 + fwd * 0.05 + Vector((0, 0, -0.13))
+    rmh.key_hand("Right", f1 - 4, wr, quat=eq, elbow=ear + Vector((0, 0, -0.4)) - left * 0.3 + fwd * 0.1)
+    rmh.key_hand("Right", f1, wr, quat=eq, elbow=ear + Vector((0, 0, -0.4)) - left * 0.3 + fwd * 0.1)
+    rmh.key_fingers("Right", f1, curl=0.45, thumb=0.4)
     bpy.context.scene.frame_set(fw + 14); upd()
     H = ch_bone_world(m, "RightHand")
-    offp = phone_offset(m, "Right", 0.07, 0.016)
+    offp = phone_offset(m, "Right", 0.07, 0.03)
     bake_follow(ph, m, "RightHand", fw + 14, f1, offp)
     # camera: fast tracking dolly alongside the manager as he walks in, ending on the call
     for f in range(f0, f1 + 1):
@@ -706,7 +710,7 @@ def scene_J(S, cam, P):
     ra.set_influence("legs", 1.0, f0); ra.set_influence("legs", 1.0, f1)
     ra.set_influence("legs", 0.0, f0 - 1); ra.set_influence("legs", 0.0, f1 + 1)
     upd(); bpy.context.scene.frame_set(f0)
-    sit_hips(a, f0, car["seat_top"] + 0.08); sit_hips(a, f1, car["seat_top"] + 0.08)
+    sit_hips(a, f0, car["seat_top"] + 0.13); sit_hips(a, f1, car["seat_top"] + 0.13)
     fl = car["floor_z"]
     for s_, dy in (("Left", 0.11), ("Right", -0.11)):
         ra.key_foot(s_, f0, (hip_x + 0.52, seat_y + dy, fl + 0.085), yaw=math.radians(90), knee=(sx + 0.8, seat_y + dy, 0.9))
@@ -739,7 +743,14 @@ def scene_J(S, cam, P):
     knee = (ra.wpos("LeftLeg") + ra.wpos("RightLeg")) / 2
     thigh_top = max(ra.wpos("LeftLeg").z, ra.wpos("LeftUpLeg").z) + 0.07
     lap = (ra.wpos("LeftUpLeg") + ra.wpos("RightUpLeg")) / 2 * 0.45 + knee * 0.55
-    bk.location = Vector((lap.x, lap.y, thigh_top)); bk.rotation_quaternion = Quaternion((0, 0, 1), math.radians(90)) @ Quaternion((1, 0, 0), math.radians(-8))
+    body = a.meshes[0]; dg = bpy.context.evaluated_depsgraph_get(); be = body.evaluated_get(dg); mi = be.matrix_world.inverted()
+    tops = []
+    for dx in (-0.1, 0.0, 0.1):
+        for dy in (-0.1, 0.0, 0.1):
+            hit, loc, n_, i_ = be.ray_cast(mi @ Vector((lap.x + dx, lap.y + dy, lap.z + 0.6)), mi.to_3x3() @ Vector((0, 0, -1)))
+            if hit: tops.append((be.matrix_world @ loc).z)
+    thigh_top = max(tops) + 0.004 if tops else thigh_top
+    bk.location = Vector((lap.x, lap.y, thigh_top)); bk.rotation_quaternion = Quaternion((0, 0, 1), math.radians(90))
     for f in (f0, f1):
         bk.keyframe_insert("location", frame=f); bk.keyframe_insert("rotation_quaternion", frame=f)
     for o in [bk] + list(bk.children_recursive):
@@ -825,6 +836,7 @@ def build(scenes):
     cam_obj = add_camera((0, -5, 2), (0, 0, 1), 30)
     cam = Cam(); P = {}
     S.ground_names = set()
+    S.dynamic = set()
     S.screens = SB.register_screens(S.set["T"], S.set["lane"])
     S.screens[1].hide_render = True; S.screens[1].keyframe_insert("hide_render", frame=1)
     S.screens[0].keyframe_insert("hide_render", frame=1)
@@ -853,6 +865,9 @@ def build(scenes):
     S.handset.hide_render = False; S.handset.keyframe_insert("hide_render", frame=1)
     S.handset.location = (8.28, 1.35, 0.95 + 0.0175 + 0.002); S.handset.rotation_mode = 'QUATERNION'
     S.handset.keyframe_insert("location", frame=1); S.handset.keyframe_insert("rotation_quaternion", frame=1)
+    for ch in (S.alice, S.cashier, S.cop1, S.cop2, S.manager):
+        S.dynamic |= {o.name for o in char_objects(ch)}
+    S.dynamic |= {o.name for o in [S.cart] + list(S.cart.children_recursive)}
     scn("A", 0, 4.89)
     endA = scene_A(S, cam, P)
     stage = {"tv": 1, "mw": 2, "tp": 3}

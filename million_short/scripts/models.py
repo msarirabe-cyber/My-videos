@@ -5,7 +5,7 @@ from common import *
 
 WM_SCALE = 6.0
 WM_ENTRANCE = Vector((-5.67, -1.86, 0.0))   # model-space centre of the entrance (front faces +X)
-INT_OFFSET = Vector((4.5, 2.39, 0.0))       # interior: front wall outer face at y=-2.0, doorway at x=0
+INT_OFFSET = Vector((4.5, 2.39, -0.03))   # interior floor top lands at z=0       # interior: front wall outer face at y=-2.0, doorway at x=0
 DOOR_W, DOOR_H = 2.2, 2.45                  # cut doorway (world)
 DOOR_Y = -2.2                               # plane of the Walmart storefront glass
 
