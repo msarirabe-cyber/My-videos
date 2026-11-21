@@ -4,9 +4,9 @@ import math
 import numpy as np
 import bpy
 from mathutils import Matrix, Vector, Quaternion
+import common
 from common import *
 
-WALK_SPEED = 0.85          # playback rate of the 'walk' clip -> ~1.35 m/s, ~1.9 steps per second
 
 
 def ease(t):
@@ -65,27 +65,57 @@ def hero_apply(c, base, n_frames, at, heading, sips=(), start_frame=1, extra_lay
     return res
 
 
-def walk_base(start=0.2, seconds=5.0, speed=WALK_SPEED):
-    b = mocap.Sequence(FPS); b.add('walk', start=start, end=min(6.4, start + seconds * speed), speed=speed)
+WCLIP, WSPEED, WCYC, WEND = 'walk_basic', 1.15, (1.2333, 2.4), 3.8     # 2 steps per second, ~1.16 m/s
+
+
+def walk_seq(start=0.05, seconds=4.0, bl=0.2):
+    """a steady straight walk of any length: the walk_basic clip, its middle stride cycle looped"""
+    sp = WSPEED; b = mocap.Sequence(FPS); need = seconds * sp
+    while start >= WCYC[1] - 0.05: start -= (WCYC[1] - WCYC[0])
+    if start + need <= WEND:
+        b.add(WCLIP, start=start, end=start + need, speed=sp); return b
+    b.add(WCLIP, start=start, end=WCYC[1] + bl * sp, speed=sp)
+    left = need - (WCYC[1] - start)
+    while True:
+        if left <= WEND - WCYC[0] - bl * sp:
+            b.add(WCLIP, start=WCYC[0], end=min(WEND, WCYC[0] + left + bl * sp), speed=sp, blend=bl); break
+        b.add(WCLIP, start=WCYC[0], end=WCYC[1] + bl * sp, speed=sp, blend=bl)
+        left -= (WCYC[1] - WCYC[0])
     return b
 
 
-def plan_walk(c, target_index, side, seconds, at_y, heading=90, speed=WALK_SPEED, foot_x=0.0, sips=(), min_start=0.1):
+def straighten(c, make_res, at, heading, n):
+    """the clip drifts a few degrees sideways: turn the start heading so he walks dead straight"""
+    res = make_res(at, heading)
+    h = jpos(res, 'Hips'); n = min(n, len(h) - 1)
+    d = h[n] - h[0]
+    want = math.radians(heading - 90)            # heading 90 = +X
+    got = math.atan2(d[1], d[0])
+    return heading - math.degrees(got - want)
+
+
+def plan_walk(c, target_index, side, seconds, at_y, heading=90, foot_x=0.0, sips=(), extra_layers=(), x_at=None):
     """a straight hero walk in which a `side` foot plants on output frame index `target_index`
-    with its ankle at x = foot_x. Returns (res, contact)"""
-    probe = mocap.Sequence(FPS); probe.add('walk', start=min_start, end=6.4, speed=speed)
-    r0 = mocap.apply(c.arm, probe, start_frame=1, at=(0, at_y), heading=heading)
-    cs = [k for k in foot_contacts(r0) if k[0] == side and k[1] >= target_index]
-    k = cs[0]
-    start = min_start + (k[1] - target_index) / FPS * speed
-    base = walk_base(start, seconds + 0.5, speed)
-    res = hero_apply(c, base, int(seconds * FPS) + 20, (0, at_y), heading, sips)
-    cs = [q for q in foot_contacts(res) if q[0] == side]
-    k = min(cs, key=lambda q: abs(q[1] - target_index))
-    dx = foot_x - k[3][0]
-    res = hero_apply(c, base, int(seconds * FPS) + 20, (dx, at_y), heading, sips)
-    cs = [q for q in foot_contacts(res) if q[0] == side]
-    k = min(cs, key=lambda q: abs(q[1] - target_index))
+    with its ankle at x = foot_x (or, with side=None, his hips are at x = x_at[1] on frame x_at[0]).
+    Returns (res, contact)"""
+    n = int(seconds * FPS) + 20
+    start = 0.05
+    if side is not None:
+        r0 = mocap.apply(c.arm, walk_seq(0.05, 6.0), start_frame=1, at=(0, at_y), heading=heading)
+        k = [q for q in foot_contacts(r0) if q[0] == side and q[1] >= target_index][0]
+        start = 0.05 + (k[1] - target_index) / FPS * WSPEED
+    base = walk_seq(start, seconds + 0.5)
+    mk = lambda at, hd: hero_apply(c, base, n, at, hd, sips, extra_layers=extra_layers)
+    hd = straighten(c, mk, (0, at_y), heading, int(seconds * FPS))
+    res = mk((0, at_y), hd)
+    if side is not None:
+        k = min([q for q in foot_contacts(res) if q[0] == side], key=lambda q: abs(q[1] - target_index))
+        dx = foot_x - k[3][0]
+    else:
+        dx = x_at[1] - jpos(res, 'Hips')[x_at[0], 0]; k = None
+    res = mk((dx, at_y), hd)
+    if side is not None:
+        k = min([q for q in foot_contacts(res) if q[0] == side], key=lambda q: abs(q[1] - target_index))
     mocap.fix_floor(c.arm, res)
     return res, k
 
@@ -161,5 +191,65 @@ def drift(cam, n_frames, dx=0.0, dz=0.0, dy=0.0):
 
 def show(obj, frame, visible):
     for o in descendants(obj):
+        if o.type == 'EMPTY': continue
         o.hide_render = not visible; o.keyframe_insert('hide_render', frame=frame)
         o.hide_viewport = not visible; o.keyframe_insert('hide_viewport', frame=frame)
+
+
+def held(clip, t, seconds=8.0):
+    """one held mocap frame (for an arm layer: carrying, holding a tray ...)"""
+    q = mocap.Sequence(FPS); q.add(clip, start=t, end=t + 0.04, hold=seconds)
+    return q
+
+
+BOTH_ARMS = ('LeftShoulder', 'RightShoulder')
+
+
+def pb_matrix(c, canon):
+    pb = c.arm.pose.bones[common._bone(c.arm, canon)]
+    return c.arm.matrix_world @ pb.matrix
+
+
+def follow_bone(obj, c, canon, f0, f1, offset=None, ref_frame=None):
+    """prop held by a hand/chest between scene frames f0..f1: world transform baked per frame.
+    offset: 4x4 in bone space; default = keep the pose it has at ref_frame (or f0)."""
+    scn = bpy.context.scene
+    if offset is None:
+        scn.frame_set(ref_frame or f0)
+        offset = pb_matrix(c, canon).inverted() @ obj.matrix_world
+    for f in range(f0, f1 + 1):
+        scn.frame_set(f)
+        M = pb_matrix(c, canon) @ offset
+        obj.matrix_world = M
+        obj.keyframe_insert('location', frame=f); obj.keyframe_insert('rotation_euler', frame=f)
+    for fc in obj.animation_data.action.fcurves:
+        for kp in fc.keyframe_points: kp.interpolation = 'LINEAR'
+    return offset
+
+
+def bone_track(c, canon, frames):
+    scn = bpy.context.scene; out = []
+    for f in frames:
+        scn.frame_set(f); out.append(pb_matrix(c, canon).copy())
+    return out
+
+
+def ballistic(p0, v0, n, g=9.81, floor=None, bounce=0.35, roll=0.0, rng=None):
+    """n frames of a thrown/falling object; bounces on the floor and rolls to a stop"""
+    p = np.array(p0, float); v = np.array(v0, float); out = []; dt = 1.0 / FPS / 4
+    for i in range(n):
+        out.append(p.copy())
+        for _ in range(4):
+            v[2] -= g * dt; p = p + v * dt
+            if floor is not None and p[2] < floor:
+                p[2] = floor
+                if abs(v[2]) > 0.6: v[2] = -v[2] * bounce; v[:2] *= 0.8
+                else:
+                    v[2] = 0; v[:2] *= (1 - (1 - roll) * 0.04)
+    return np.array(out)
+
+
+def person_apply(c, seq, at, heading, floor_z=0.0, fix=True):
+    res = mocap.apply(c.arm, seq, start_frame=1, at=at, heading=heading, floor_z=floor_z)
+    if fix: mocap.fix_floor(c.arm, res)
+    return res

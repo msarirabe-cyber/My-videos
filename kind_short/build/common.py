@@ -946,12 +946,12 @@ def make_cart():
     for side in (-1, 1):
         tube('leg', [(-L / 2 + 0.02, side * 0.22, zt - 0.02), (-L / 2 + 0.06, side * 0.22, 0.16), (L / 2 - 0.12, side * 0.17, 0.16), (L / 2 - 0.16, side * 0.17, zb)], 0.011, chrome, root)
     tube('lower_bar', [(-L / 2 + 0.06, -0.22, 0.16), (-L / 2 + 0.06, 0.22, 0.16)], 0.011, chrome, root)
-    tube('lower_bar_f', [(L / 2 - 0.12, -0.17, 0.16), (L / 2 - 0.12, 0.17, 0.16)], 0.011, chrome, root)
+    tube('lower_bar_f', [(L / 2 - 0.12, -0.25, 0.16), (L / 2 - 0.12, 0.25, 0.16)], 0.011, chrome, root)
     tube('handle', [(-L / 2 - 0.10, -0.25, zt + 0.08), (-L / 2 - 0.10, 0.25, zt + 0.08)], 0.016, grip, root)
     for side in (-1, 1):
         tube('handle_arm', [(-L / 2, side * 0.25, zt), (-L / 2 - 0.10, side * 0.25, zt + 0.08)], 0.010, chrome, root)
     ws = []
-    for sx, sy in ((-L / 2 + 0.06, 0.22), (-L / 2 + 0.06, -0.22), (L / 2 - 0.12, 0.17), (L / 2 - 0.12, -0.17)):
+    for sx, sy in ((-L / 2 + 0.06, 0.22), (-L / 2 + 0.06, -0.22), (L / 2 - 0.12, 0.25), (L / 2 - 0.12, -0.25)):
         ws.append(wheel('cart_wheel', 0.055, 0.03, tyre, chrome, root, (sx, sy, 0.055)))
         tube('fork', [(sx, sy, 0.055), (sx, sy, 0.16)], 0.008, chrome, root)
     root['wheels'] = [w.name for w in ws]; root['bar_x'] = -L / 2 + 0.06; root['bar_z'] = 0.16
@@ -1366,3 +1366,57 @@ def apartment(name, width=None, tint_c=(0.93, 0.90, 0.84)):
             if sl.material is not None:
                 sl.material = glass if 'glass' in sl.material.name.lower() else wall
     return top
+
+
+def make_ladder(length=3.9, width=0.46, shelf_z=1.22, shelf_side=1):
+    """straight wooden ladder standing vertical on its pivot (origin between the feet). Tilt it by
+    rotating the pivot about X. A small bucket shelf sticks out on the +X side at hand height."""
+    wood = mat('ladder_wood', (0.78, 0.60, 0.36), 0.7)
+    piv = bpy.data.objects.new('Ladder', None); link(piv)
+    for sx in (-1, 1):
+        box('rail', (sx * width / 2, 0, length / 2), (0.045, 0.07, length), wood, piv, bevel=0.006)
+        box('foot', (sx * width / 2, 0, 0.012), (0.06, 0.09, 0.024), mat('rubber', (0.05, 0.05, 0.05), 0.9), piv)
+    zs = np.arange(0.28, length - 0.1, 0.28)
+    for z in zs:
+        cyl('rung', (0, 0, z), 0.017, width, wood, piv, seg=10, axis='X')
+    box('shelf', (shelf_side * (width / 2 + 0.19), 0, shelf_z - 0.012), (0.34, 0.30, 0.024), wood, piv, bevel=0.004)
+    box('shelf_bracket', (shelf_side * (width / 2 + 0.10), 0, shelf_z - 0.10), (0.16, 0.03, 0.16), wood, piv)
+    piv['rungs'] = [float(z) for z in zs]; piv['shelf'] = [shelf_side * (width / 2 + 0.19), 0.0, shelf_z]; piv['width'] = width
+    return piv
+
+
+def hero_face(c):
+    """two simple face shapes for the hero (the models have no face rig): 'open' = jaw dropped,
+    brows up; 'smile' = mouth corners up and out. Returns {'open': key, 'smile': key} or None."""
+    try:
+        head = c.by_mat['Skin'][0]
+        co, no = _rest_pts(head)
+        w = _weights(head, lambda n: n == 'Head')
+        f = (w > 0.5)
+        zs = co[f, 2]; ztop, zbot = zs.max(), zs.min()
+        hh = ztop - zbot
+        yfront = co[f, 1].min(); cx = np.median(co[f, 0])
+        zm = zbot + hh * 0.30                    # mouth line
+        s = 1.0 / np.linalg.norm(np.array(head.matrix_world)[:3, 0])
+        Rinv = np.linalg.inv(np.array(head.matrix_world)[:3, :3])
+        if head.data.shape_keys is None: head.shape_key_add(name='Basis')
+        out = {}
+        for nm in ('open', 'smile'):
+            k = head.shape_key_add(name=nm); d = np.zeros_like(co)
+            x = co[:, 0] - cx; z = co[:, 2]; fr = np.clip((yfront + 0.075 - co[:, 1]) / 0.05, 0, 1) * f
+            if nm == 'open':
+                jaw = np.clip((zm - z) / (hh * 0.06), 0, 1) * np.clip((z - (zbot - 0.02)) / 0.03, 0, 1) * np.clip(1 - np.abs(x) / 0.05, 0, 1)
+                d[:, 2] = -0.022 * jaw * fr
+                brow = np.exp(-((z - (zbot + hh * 0.70)) / (hh * 0.05)) ** 2) * np.clip(1 - np.abs(x) / 0.07, 0, 1)
+                d[:, 2] += 0.006 * brow * fr
+            else:
+                corner = np.exp(-((z - zm) / (hh * 0.045)) ** 2) * np.exp(-((np.abs(x) - 0.026) / 0.014) ** 2)
+                d[:, 2] = 0.007 * corner * fr; d[:, 0] = 0.006 * np.sign(x) * corner * fr
+            dl = d @ Rinv.T
+            for i, v in enumerate(k.data):
+                if dl[i].any(): v.co = v.co + Vector(dl[i])
+            k.value = 0; out[nm] = k
+        teeth = c.by_mat.get('Teeth', [])
+        return out
+    except Exception as e:
+        print('hero_face failed:', e); return None
