@@ -19,7 +19,7 @@ SHOT LIST (frame = round(t*30)+1; move names from CLAUDE.md 13.3)
 SFX cue frames: spark crackle 1313, big zap 1344, power-down hum 1350-1425, siren chirp / idle beacon 1431, handcuff clicks 1452 + 1458,
                 chair touchdown 1494, car door / engine start 1504, car driving off 1504-1725 (fading), balloon string twang 1648.
 """
-import sys; sys.path.insert(0, '.')
+import sys, os; sys.path.insert(0, '.')
 from lib import *; import chars, sets, props, mocap, anim, random
 FPS = 30; FRAMES = (1294, 1725)
 HX, HY = 13.0, -3.3            # where the chair hangs / lands (edge of the road, street 0)
@@ -291,13 +291,14 @@ def build():
         vis([q], f0, f0 + 20)
 
     # ---- police: officer A waits under Larry and cuffs him, officer B stands by the cruiser
-    fa = (HX + .15, HY - .86, .012); ra, arma, msa = chars.make_extra('police_a', fa)
+    OFF_HEAD = float(os.environ.get('OFF_HEAD', 145))       # officer stands at Larry's side (not in front, where Larry's feet land)
+    a_ = math.radians(OFF_HEAD - 180); fa = (HX + .86 * math.sin(a_) + .15, HY - .86 * math.cos(a_), .012); ra, arma, msa = chars.make_extra('police_a', fa)
     def officer_a(at_):
         for pb in arma.pose.bones: pb.location = (0, 0, 0); pb.rotation_mode = 'QUATERNION'; pb.rotation_quaternion = (1, 0, 0, 0)
         if arma.animation_data: arma.animation_data.action = None
         bpy.context.view_layer.update()
         sq = mocap.Sequence(fps=30); sq.add('idle_still', start=5.0, end=9.37); sq.add('two_hand_work', start=2.0, end=4.7, blend=.45)
-        return mocap.apply(arma, sq, start_frame=1294, at=(at_[0], at_[1]), heading=180, floor_z=at_[2])
+        return mocap.apply(arma, sq, start_frame=1294, at=(at_[0], at_[1]), heading=OFF_HEAD, floor_z=at_[2])
     def hands():
         d = []
         for f in range(1446, 1471, 4):
@@ -307,10 +308,24 @@ def build():
     resA = officer_a(fa); d = hands(); n = len(d)
     wl = sum(((a_ + b_) / 2 for a_, b_, _, _ in d), Vector()) / n; ho = sum(((c_ + e_) / 2 for _, _, c_, e_ in d), Vector()) / n
     hov = max(.12, min(.6, .25 + (ho.z - .02) - wl.z)); key_hang(hov)          # hover height that puts his wrists at the officer's hands
-    for it in range(4):          # with heading 180 mocap.apply mirrors the `at` offset - iterate until his hands meet Larry's wrists
-        wl = sum(((a_ + b_) / 2 for a_, b_, _, _ in d), Vector()) / n; ho = sum(((c_ + e_) / 2 for _, _, c_, e_ in d), Vector()) / n
-        fa = (fa[0] - (wl.x - ho.x), fa[1] - ((wl.y - .07) - ho.y), fa[2]); resA = officer_a(fa); d = hands()      # heading 180: `at` moves the hands the opposite way
-        print('CUFF iter', it, 'gap', round(((sum(((c_ + e_) / 2 for _, _, c_, e_ in d), Vector()) / n) - wl).length, 3))
+    def gap_xy():
+        wl_ = sum(((a_ + b_) / 2 for a_, b_, _, _ in d), Vector()) / n; ho_ = sum(((c_ + e_) / 2 for _, _, c_, e_ in d), Vector()) / n
+        hp = bw(arma, 'Hips'); dv = Vector((hp.x - wl_.x, hp.y - wl_.y, 0)).normalized() * .08       # hands stop 8 cm short of his wrists, on the cuffs
+        return np.array([wl_.x + dv.x - ho_.x, wl_.y + dv.y - ho_.y])
+    # find how `at` moves his hands (numerical 2x2 Jacobian), then Newton steps until his hands meet Larry's wrists
+    g0 = gap_xy(); Jm = np.zeros((2, 2))
+    for k in range(2):
+        fa2 = list(fa); fa2[k] += .1; resA = officer_a(tuple(fa2)); d = hands(); Jm[:, k] = (g0 - gap_xy()) / .1
+    resA = officer_a(fa); d = hands()
+    for it in range(4):
+        step = np.linalg.solve(Jm, gap_xy()); fa = (fa[0] + step[0], fa[1] + step[1], fa[2]); resA = officer_a(fa); d = hands()
+        print('CUFF iter', it, 'gap', round(float(np.linalg.norm(gap_xy())), 3))
+    # his body must not touch Larry anywhere while Larry comes down and lands (officer's shoes vs Larry's boots)
+    bodyL = mocap.body_meshes(arm); bodyA = mocap.body_meshes(arma); hits = []
+    for f in range(1440, 1504, 3):
+        S.frame_set(f); bpy.context.view_layer.update(); k = sets.intersections(bodyA, bodyL)
+        if k: hits.append((f, k))
+    print('CUFF officer x Larry body intersections', OFF_HEAD, hits)
     print('CUFF hover', round(hov, 3), 'officer at', [round(v, 3) for v in fa])
     for a_, b_, c_, e_ in d: print('CUFF officer L hand -> Larry R wrist', round((c_ - b_).length, 3), ' officer R hand -> Larry L wrist', round((e_ - a_).length, 3), ' dz', round(((c_ + e_) / 2 - (a_ + b_) / 2).z, 3))
     S.frame_set(1455); bpy.context.view_layer.update()
