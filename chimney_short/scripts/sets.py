@@ -6,7 +6,7 @@ from lib import *
 
 BAR_SCALE = 41.0
 BTEX = os.path.join(ASSETS, "buildings/building_interior_effect/textures")
-CH = dict(x=3.2, y=2.2, a=0.225, t=0.115, above=0.65, bend_z=6.6, run=0.95, bottom_z=0.35)  # chimney layout
+CH = dict(x=3.2, y=2.2, a=0.30, t=0.115, above=0.65, bend_z=6.6, run=0.95, bottom_z=0.35)  # chimney layout
 
 def relink_images():
     for im in bpy.data.images:

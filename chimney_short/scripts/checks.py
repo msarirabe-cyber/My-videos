@@ -32,8 +32,8 @@ CH_LIST = [
     ("J_stuck1", "s01", "s01", None, [ccut]),
     ("J_street", "s03", "s06", 0.0, []),
     ("J_ladder", "s06", "s06", None, []),
-    ("J_dive", "s07", "s09", None, [csolid]), ("J_dive", "s10", "s10", None, [ccut]),
-    ("J_stuck11", "s11", "s14", None, [ccut]), ("J_stuck15", "s15", "s15", None, [ccut]), ("J_stuck16", "s16", "s16", None, [ccut]),
+    ("J_dive", "s07", "s09", None, [csolid]),
+    ("J_stuck11", "s10", "s14", None, [ccut]), ("J_stuck15", "s15", "s15", None, [ccut]), ("J_stuck16", "s16", "s16", None, [ccut]),
     ("J_rescue", "s17", "s17", None, [obj("ChimneyStump")]), ("FF1_roof", "s17", "s17", rz, []), ("FF2_roof", "s17", "s17", rz, []),
     ("J_arrest", "s18", "s20", 0.0, car), ("Cop1", "s18", "s20", 0.0, car), ("Cop2", "s18", "s20", 0.0, car),
     ("J_car", "s21", "s21", None, car),
@@ -41,7 +41,7 @@ CH_LIST = [
 chars = {}
 for k, v in W.items():
     if hasattr(v, "arm") and hasattr(v, "meshes"): chars[v.root.name.split(".")[0]] = v
-for k in ("Cop1", "Cop2"):
+for k in ("Cop1", "Cop2", "FF1_roof", "FF2_roof"):
     if k in W: chars[k] = W[k]
 for o in bpy.data.objects:
     pass
@@ -69,6 +69,13 @@ for name, sa, sb, ground, obst in CH_LIST:
             for i in np.nonzero(v)[0]:
                 f = int(i + r.frames[0])
                 if f0 <= f <= f1: add(f"{name}: joint {kk}", f, 1)
+    for f in range(f0, f1 + 1, 2):
+        sc.frame_set(f); mw = c.arm.matrix_world
+        for sd in ("Left", "Right"):
+            for up_, mid_, lo_, ax_name in (("UpLeg", "Leg", "Foot", "knee"), ("Arm", "ForeArm", "Hand", "elbow")):
+                a_ = mw @ c.bones[sd + up_].head; b_ = mw @ c.bones[sd + mid_].head; e_ = mw @ c.bones[sd + lo_].head
+                ang = math.degrees((b_ - a_).angle(e_ - b_))
+                if ax_name == "elbow" and ang > 150: add(f"{name}: eval {sd} elbow folded >150", f, ang)
     trees = [(o, None) for o in obst if o]
     for f in range(f0, f1 + 1, 2):
         sc.frame_set(f); dg = bpy.context.evaluated_depsgraph_get()
@@ -79,9 +86,11 @@ for name, sa, sb, ground, obst in CH_LIST:
             if mz > ground + 0.03: add(f"{name}: floating (cm)", f, (mz - ground) * 100)
         for o, _ in trees:
             tree = BVHTree.FromObject(o, dg); mwi = o.matrix_world.inverted()
+            bb = np.array(o.bound_box); blo, bhi = bb.min(0) - 0.01, bb.max(0) + 0.01
             worst = 0.0
             for p in pts:
                 lp = mwi @ Vector(p)
+                if not (blo[0] < lp.x < bhi[0] and blo[1] < lp.y < bhi[1] and blo[2] < lp.z < bhi[2]): continue
                 loc, nrm, _, d = tree.find_nearest(lp)
                 if loc is not None and (lp - loc).dot(nrm) < 0 and d > 0.02: worst = max(worst, d)
             if worst: add(f"{name}: into {o.name} (cm)", f, worst * 100)

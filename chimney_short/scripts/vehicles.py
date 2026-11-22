@@ -31,6 +31,16 @@ def police_car(loc=(0, 0, 0), yaw=0.0):
             for n in m.node_tree.nodes:
                 if n.type == 'TEX_IMAGE' and n.image and "baseColor" in n.image.name:
                     n.image = bpy.data.images.load(clean)
+    for m in bpy.data.materials:   # see-through windows so Jesse in the back seat is visible
+        if m.name.startswith("glass") and m.use_nodes:
+            p = [n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED']
+            if p:
+                p = p[0]
+                for k in ("Base Color",):
+                    if p.inputs[k].links: m.node_tree.links.remove(p.inputs[k].links[0])
+                p.inputs["Base Color"].default_value = (0.6, 0.65, 0.7, 1); p.inputs["Roughness"].default_value = 0.05
+                if p.inputs["Alpha"].links: m.node_tree.links.remove(p.inputs["Alpha"].links[0])
+                p.inputs["Alpha"].default_value = 0.18
     piv, root, ms = _place(objs, "PoliceCar", length=5.35, loc=loc, yaw=yaw)
     bpy.context.view_layer.update(); lo, hi = bounds(ms)
     print("POLICE dims", (hi - lo).round(2))

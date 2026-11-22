@@ -1,7 +1,7 @@
 """Characters: Jesse (Cool Man), firefighters + police (Mr Man Walking)."""
 import bpy, bmesh, math, os
 import numpy as np
-from mathutils import Vector, Matrix
+from mathutils import Vector, Matrix, Euler
 from lib import *
 import scene_utils as su
 import mocap
@@ -23,6 +23,7 @@ def load(path, name, height):
         n = b.name.split(":")[-1]; parts = n.rsplit("_", 1)
         if len(parts) == 2 and parts[1].isdigit(): n = parts[0]
         c.bones.setdefault(n, b)
+    c.limits = add_joint_limits(c)
     return c
 
 def bone_head(c, n): return c.arm.matrix_world @ c.bones[n].head
@@ -276,3 +277,37 @@ def fit_hat(c, hat, tilt=(-8, 0, 200)):
     hat.rotation_euler = tuple(math.radians(a) for a in tilt)
     attach(c, hat, "Head")
     return hat
+
+def add_joint_limits(c):
+    """Limit Rotation on knees and elbows (CLAUDE.md 10.2): they bend one way only, at most 5 deg past straight.
+    The hinge axis and its bend direction are found by test-bending each joint in the rest pose."""
+    import math
+    arm = c.arm; mw = arm.matrix_world
+    for b in arm.pose.bones: b.rotation_mode = 'QUATERNION'
+    def endpoint(name):
+        bpy.context.view_layer.update(); pb = c.bones[name]
+        return mw @ pb.tail
+    out = {}
+    for side in ("Left", "Right"):
+        for joint, child_dir in (("Leg", Vector((0, 1, 0))), ("ForeArm", Vector((0, -1, 0)))):
+            name = side + joint
+            if name not in c.bones: continue
+            pb = c.bones[name]
+            base = endpoint(name); best = None
+            for ax in range(3):
+                if ax == 1: continue                     # Y = twist
+                for sgn in (1, -1):
+                    e = [0, 0, 0]; e[ax] = math.radians(30 * sgn)
+                    pb.rotation_quaternion = Euler(e).to_quaternion()
+                    d = (endpoint(name) - base).dot(child_dir)
+                    pb.rotation_quaternion = (1, 0, 0, 0)
+                    if best is None or d > best[0]: best = (d, ax, sgn)
+            d, ax, sgn = best
+            k = pb.constraints.new('LIMIT_ROTATION'); k.owner_space = 'LOCAL'; k.name = "joint_limit"
+            lo, hi = (math.radians(-5), math.radians(145 if joint == "ForeArm" else 140))
+            if sgn < 0: lo, hi = -hi, -lo
+            if ax == 0: k.use_limit_x = True; k.min_x, k.max_x = lo, hi
+            else: k.use_limit_z = True; k.min_z, k.max_z = lo, hi
+            out[name] = ("XYZ"[ax], sgn)
+    bpy.context.view_layer.update()
+    return out

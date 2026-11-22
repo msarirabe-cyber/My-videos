@@ -95,7 +95,7 @@ def phone_to_ear(c, ph, frame, side="Right"):
     pos = surf + n * 0.006
     y = n                                           # phone back faces the palm, screen against the ear
     z = up - y * up.dot(y); z.normalize(); x = y.cross(z).normalized(); z = x.cross(y)
-    M = Matrix((x, y, z)).transposed().to_4x4(); M.translation = pos + z * -0.02
+    M = Matrix((x, y, z)).transposed().to_4x4(); M.translation = pos + z * -0.055
     hold_at(c, ph, side + "Hand", frame, M)
     return
 
@@ -198,9 +198,10 @@ def build(shot_filter=None):
     if any(n in want for n in ("s03", "s04", "s05", "s06")):
         W["J_street"] = street_jesse(W)
         a, _ = fr("s03"); _, b = fr("s06"); show_in(char_objs(W["J_street"]), [(a, b)])
+        snap_ground(W["J_street"], a, b, 0.0)
     if "s06" in want: W["J_ladder"] = ladder_jesse(W)
-    if any(n in want for n in ("s11", "s12", "s13", "s14")):
-        W["J_stuck11"] = stuck_seq_11_14(W); show_in(char_objs(W["J_stuck11"]), [(fr("s11")[0], fr("s14")[1])])
+    if any(n in want for n in ("s10", "s11", "s12", "s13", "s14")):
+        W["J_stuck11"] = stuck_seq_11_14(W); show_in(char_objs(W["J_stuck11"]), [(fr("s10")[0], fr("s14")[1])])
     if "s14" in want:
         from interior import build_interior, interior_lights, build_fireplace, FP
         P = W["P"]
@@ -221,8 +222,8 @@ def build(shot_filter=None):
         W["INT"] = dict(objs=[o for o in new if o.type in ('MESH', 'LIGHT') and not o.hide_viewport], fp=Vector((FP["x"] + 220, FP["wall_y"] - 0.5, FP["floor_z"] - 60)))
     if any(n in want for n in ("s18", "s19", "s20", "s21")):
         street_arrest(W)
-    if any(n in want for n in ("s07", "s08", "s09", "s10")):
-        W["J_dive"] = dive_jesse(W); show_in(char_objs(W["J_dive"]), [(fr("s07")[0], fr("s10")[1])])
+    if any(n in want for n in ("s07", "s08", "s09")):
+        W["J_dive"] = dive_jesse(W); show_in(char_objs(W["J_dive"]), [(fr("s07")[0], fr("s09")[1])])
         # cap was lifted off and set down on the roof before the dive
     
     return W
@@ -268,7 +269,48 @@ def stuck_jesse(W, name, clip_items, f0, head_top_z=None, yaw=45.0):
     target_low = P["bend"].z - CH["a"] + 0.06 if head_top_z is None else head_top_z
     cx = (lo[0] + hi[0]) / 2; cy = (lo[1] + hi[1]) / 2
     c.root.location += Vector((P["top"].x - cx, P["top"].y - cy, target_low - lo[2]))
+    for _ in range(4):   # re-measure until he really is in the shaft (depsgraph can lag behind big moves)
+        bpy.context.scene.frame_set(f0 + 3); bpy.context.scene.frame_set(f0 + 2); bpy.context.view_layer.update()
+        lo, hi = bounds([o for o in c.meshes if not o.hide_render])
+        d = Vector((P["top"].x - (lo[0] + hi[0]) / 2, P["top"].y - (lo[1] + hi[1]) / 2, target_low - lo[2]))
+        if d.length < 0.01: break
+        c.root.location += d
     return c
+
+def fit_in_shaft(W, c, f0, f1, step=3):
+    """Keep a stuck Jesse inside the brick shaft: pick the yaw that fits best, then per frame shift him
+    sideways so nothing goes into the +X / -X / +Y walls (the -Y side is the open cutaway)."""
+    P = W["P"]; a = CH["a"] - 0.012; cx, cy = P["top"].x, P["top"].y
+    sc = bpy.context.scene; ms = [o for o in c.meshes if not o.hide_render]
+    piv = Vector((cx, cy, 0))
+    def pts_at(f):
+        sc.frame_set(f); dg = bpy.context.evaluated_depsgraph_get(); return mocap._eval_points(mocap.body_meshes(c.arm), dg, 4)
+    samples = list(range(f0, f1 + 1, max(1, (f1 - f0) // 5)))
+    base = c.root.matrix_world.copy(); best = None
+    for yaw in range(-60, 61, 10):
+        c.root.matrix_world = Matrix.Translation(piv) @ Matrix.Rotation(math.radians(yaw), 4, 'Z') @ Matrix.Translation(-piv) @ base
+        bpy.context.view_layer.update(); worst = 0
+        for f in samples:
+            q = pts_at(f); wx = q[:, 0].max() - q[:, 0].min(); wy = max(0, q[:, 1].max() - (q[:, 1].min()))
+            worst = max(worst, wx - 2 * a, (q[:, 1].max() - q[:, 1].min()) - 2 * a - 0.25)
+        if best is None or worst < best[0]: best = (worst, yaw)
+    c.root.matrix_world = Matrix.Translation(piv) @ Matrix.Rotation(math.radians(best[1]), 4, 'Z') @ Matrix.Translation(-piv) @ base
+    bpy.context.view_layer.update()
+    x0, y0 = c.root.location.x, c.root.location.y
+    if c.root.animation_data and c.root.animation_data.action:
+        for fc in list(c.root.animation_data.action.fcurves):
+            if fc.data_path == "location" and fc.array_index in (0, 1): c.root.animation_data.action.fcurves.remove(fc)
+    offs = []
+    fs = list(range(f0, f1 + 1, step)) + ([f1] if (f1 - f0) % step else [])
+    for f in fs:
+        q = pts_at(f)
+        dx = cx - (q[:, 0].max() + q[:, 0].min()) / 2
+        dy = min(0.0, (cy + a) - q[:, 1].max())          # pull back from the far wall toward the open side
+        offs.append((f, dx, dy))
+    for f, dx, dy in offs:
+        c.root.location.x, c.root.location.y = x0 + dx, y0 + dy
+        c.root.keyframe_insert("location", index=0, frame=f); c.root.keyframe_insert("location", index=1, frame=f)
+    return best
 
 def shot01(W):
     f0, f1 = fr("s01"); P = W["P"]
@@ -281,6 +323,7 @@ def shot01(W):
     L.data.energy = 6; L.data.color = (0.75, 0.85, 1.0); L.data.shadow_soft_size = 0.03
     L.parent = ph; L.location = (0, -0.05, 0)
     j.extra = [ph] + list(ph.children) + [L]
+    fit_in_shaft(W, j, f0, f1)
     show_in(char_objs(j), [(f0, f1)])
     W["J_stuck1"] = j
     # camera: tight on the upside-down face -> fast pull back through the cutaway -> push in on the phone
@@ -509,7 +552,7 @@ def shot09(W):
     W["cam"].add(f0, f1, cam_fn); return [(f0, f1)]
 
 def shot10(W):
-    f0, f1 = fr("s10"); P = W["P"]; j = W["J_dive"]
+    f0, f1 = fr("s10"); P = W["P"]; j = W["J_stuck11"]
     def cam_fn(f):   # X-ray: follow him down the shaft, arrive at the bend as he jams
         bpy.context.scene.frame_set(f); hd = j.arm.matrix_world @ j.bones["Head"].head
         u = ease_out(seg(f, f0, f1))
@@ -523,11 +566,22 @@ def shot_len(n): a, b = fr(n); return (b - a + 1) / 30.0
 
 def stuck_seq_11_14(W):
     """One stuck Jesse for s11-s14: looks around (face), still in the dark, arm reaching (wave) toward the bend."""
-    a, _ = fr("s11"); _, b = fr("s14")
-    items = [("look_around", 0.5, 0.5 + shot_len("s11") + 0.3, 0.3),
+    a, _ = fr("s10"); _, b = fr("s14")
+    items = [("idle", 0.5, 0.5 + shot_len("s10"), 0.3),
+             ("look_around", 0.5, 0.5 + shot_len("s11") + 0.3, 0.3),
              ("idle", 0.5, 0.5 + shot_len("s12") + shot_len("s13") + 0.3, 0.4),
              ("wave", 0.8, 0.8 + shot_len("s14") + 0.5, 0.35)]
     j = stuck_jesse(W, "J_stuck11", items, a)
+    fit_in_shaft(W, j, a, b)
+    # s10: he slides down the shaft from just under the rim and jams at the bend
+    P = W["P"]; a10, b10 = fr("s10"); zj = j.root.location.z
+    bpy.context.scene.frame_set(a10); lo, hi = bounds([o for o in j.meshes if not o.hide_render])
+    rise = (P["top"].z - 0.4) - hi[2]
+    for f, dz in ((a10, rise), (a10 + int((b10 - a10) * 0.5), 0.06), (a10 + int((b10 - a10) * 0.62), 0.0)):
+        j.root.location.z = zj + dz; j.root.keyframe_insert("location", index=2, frame=f)
+    for fc in j.root.animation_data.action.fcurves:
+        if fc.array_index == 2:
+            for k in fc.keyframe_points: k.interpolation = 'BEZIER'; k.easing = 'EASE_IN_OUT'
     return j
 
 def eye_glow(j, f_on, f_off, strength=0.9):
@@ -609,6 +663,7 @@ def shot15(W):
     z = (mid - hand).normalized(); y = Vector((0, -1, 0)); y -= z * y.dot(z); y.normalize(); x = y.cross(z)
     M = Matrix((x, y, z)).transposed().to_4x4(); M.translation = mid + z * 0.03
     hold_at(j, ph, "RightHand", fgrab + 12, M)
+    fit_in_shaft(W, j, f0, f1)
     show_in(char_objs(j), [(f0, f1)]); show_in([ph] + list(ph.children), [(fgrab, f1)])
     fA = f0 + int((f1 - f0) * 0.5)
     def cam_fn(f):
@@ -639,6 +694,7 @@ def shot16(W):
     pos = (hand + mid) / 2 + pn * 0.032 + z * 0.03
     M = Matrix((x, y, z)).transposed().to_4x4(); M.translation = pos
     hold_at(j, ph, "LeftHand", fdial, M)
+    fit_in_shaft(W, j, f0, f1)
     show_in(char_objs(j) + [ph] + list(ph.children), [(f0, f1)])
     W["J_stuck16"] = j
     fB = F(T["911"] + 0.8)
@@ -660,6 +716,15 @@ def pin_xy(c, f0, f1, xy):
     for f in range(f0, f1 + 1):
         h = world_hips(c, f); c.root.location.x += xy[0] - h.x; c.root.location.y += xy[1] - h.y
         c.root.keyframe_insert("location", index=0, frame=f); c.root.keyframe_insert("location", index=1, frame=f)
+
+def snap_ground(c, f0, f1, z):
+    """Per frame: the lowest point of the body touches the floor at z (no floating, no sinking)."""
+    z0 = c.root.location.z; offs = []
+    for f in range(f0, f1 + 1):
+        bpy.context.scene.frame_set(f); dg = bpy.context.evaluated_depsgraph_get()
+        q = mocap._eval_points(mocap.body_meshes(c.arm), dg, 3); offs.append((f, z - q[:, 2].min()))
+    for f, dz in offs:
+        c.root.location.z = z0 + dz; c.root.keyframe_insert("location", index=2, frame=f)
 
 def ground_on(c, f, z):
     bpy.context.scene.frame_set(f); lo, hi = bounds([o for o in c.meshes if not o.hide_render]); c.root.location.z += z - lo[2]
@@ -708,7 +773,8 @@ def shot17(W):
             Lg.data.energy = 900 if ((f // 8) + i) % 2 == 0 else 60; Lg.data.keyframe_insert("energy", frame=f)
     W["truck"] = [o for o in fms] + flash
     show_in(char_objs(j) + char_objs(ff1) + char_objs(ff2), [(f0, f1)])
-    W["J_rescue"] = j
+    snap_ground(ff1, f0, f1, rz); snap_ground(ff2, f0, f1, rz)
+    W["J_rescue"] = j; W["FF1_roof"] = ff1; W["FF2_roof"] = ff2
     def cam_fn(f):   # low on the roof: fire-truck lights below, push to the lift
         u = ease_out(seg(f, f0, f1))
         tgt = Vector((P["top"].x, P["top"].y - 0.45, rz + 0.85 + 0.35 * u))
@@ -742,7 +808,7 @@ def street_arrest(W):
     a, _ = fr("s18"); _, b = fr("s20")
     j = make_jesse(); j.root.name = "J_arrest"
     for o in j.meshes: o["soot"] = 0.55
-    apply_clip(j, [("idle_still", 0.3, 0.3 + (b - a) / 30.0 + 0.5, 0.3)], a)
+    apply_clip(j, [("sad", 2.0, 2.0 + (b - a) / 30.0 + 0.5, 0.3)], a)
     jx, jy = STREET_CAR.x - 0.6, -1.95
     place_char(j, a, xy=(jx, jy), heading=0); ground_on(j, a, 0.0)
     wr = arms_behind_back(j, a + 10, "Jcuff")
@@ -756,6 +822,7 @@ def street_arrest(W):
     bpy.context.view_layer.update(); cuffs.matrix_world = Matrix.Translation(mid) @ Matrix.Rotation(math.radians(90), 4, 'X')
     pc, pms = police_car(STREET_CAR, 90)
     W.update(J_arrest=j, Cop1=c1, Cop2=c2, cuffs=cuffs, pcar=pc, pcar_ms=pms)
+    for c_ in (j, c1, c2): snap_ground(c_, a, b, 0.0)
     show_in(char_objs(j) + char_objs(c1) + char_objs(c2), [(a, b)])
     show_in([cuffs] + list(cuffs.children), [(a + 18, b)])
     return j
@@ -785,20 +852,26 @@ def shot19(W):
         bpy.context.scene.frame_set(f); p = ph.matrix_world.translation; sh = c2.arm.matrix_world @ c2.bones["RightShoulder"].head
         u = ease_out(seg(f, f0, f1)); n = ph.matrix_world.to_3x3() @ Vector((0, -1, 0))
         side = n.cross(Vector((0, 0, 1))).normalized()
-        a = p + n * 0.85 + side * 0.38 + Vector((0, 0, 0.32)); b = p + n * 0.3 + side * 0.06 + Vector((0, 0, 0.07))
+        a = p + n * 0.55 + side * 0.75 + Vector((0, 0, 0.35)); b = p + n * 0.2 + side * 0.22 + Vector((0, 0, 0.1))
         return lerp(a, b, u), p.lerp(j.arm.matrix_world @ j.bones["Head"].head, 0.45 * (1 - u)), 30 + 10 * u, 0.0
     W["cam"].add(f0, f1, cam_fn); return [(f0, f1)]
 
 def shot20(W):
     f0, f1 = fr("s20"); c1 = W["Cop1"]; j = W["J_arrest"]
     # hat in the officer's right hand until it lands on Jesse's head
-    fland = f0 + int((f1 - f0) * 0.30)
+    # the frame in the first half where the officer's right hand is highest = the hat lands
+    zs = [(c1.arm.matrix_world @ c1.bones["RightHand"].head).z if (bpy.context.scene.frame_set(f) or True) else 0 for f in range(f0 + 6, f0 + int((f1 - f0) * 0.55))]
+    fland = f0 + 6 + int(np.argmax(zs))
     bpy.context.scene.frame_set(fland); bpy.context.view_layer.update()
     hat_h = santa_hat("HatHand"); hat_j = santa_hat("HatHead"); fit_hat(j, hat_j, (-6, 0, 200))
+    # move the officer so his palm is right above the hat at that frame (feet stay on the ground: xy only)
+    palm = (c1.arm.matrix_world @ c1.bones["RightHand"].head + c1.arm.matrix_world @ c1.bones["RightHandMiddle1"].head) / 2
+    tgt = hat_j.matrix_world.translation + Vector((0, 0, 0.13))
+    c1.root.location.x += tgt.x - palm.x; c1.root.location.y += tgt.y - palm.y
+    bpy.context.view_layer.update()
     hat_h.matrix_world = hat_j.matrix_world.copy()
     hold_at(c1, hat_h, "RightHand", fland, hat_h.matrix_world.copy())
     show_in([hat_h] + list(hat_h.children), [(f0, fland - 1)]); show_in([hat_j] + list(hat_j.children), [(fland, f1)])
-    mocap.nod(j.arm, j.res, fland + 8, count=1, deg=-12.0, cycle=0.9)   # looks up with a sigh
     W["hat_j"] = hat_j
     def cam_fn(f):   # push in on his face as the hat lands
         bpy.context.scene.frame_set(f); hd = j.arm.matrix_world @ j.bones["Head"].head
@@ -815,7 +888,7 @@ def shot21(W):
     pc = W["pcar"]
     place_char(j, f0 + 2, xy=(STREET_CAR.x + 0.35, STREET_CAR.y + 0.42), heading=90)
     bpy.context.scene.frame_set(f0 + 2); lo, hi = bounds([o for o in j.meshes if not o.hide_render])
-    hp = world_hips(j, f0 + 2); j.root.location.z += 0.47 - hp.z
+    hp = world_hips(j, f0 + 2); j.root.location.z += 0.42 - hp.z
     W["J_car"] = j
     bpy.context.scene.frame_set(f0 + 2); bpy.context.view_layer.update()
     hat = santa_hat("HatCar"); fit_hat(j, hat, (-6, 0, 200))
@@ -826,7 +899,8 @@ def shot21(W):
         pc.location.x = STREET_CAR.x + dx; pc.keyframe_insert("location", index=0, frame=f)
     for fc in pc.animation_data.action.fcurves:
         for k in fc.keyframe_points: k.interpolation = 'BEZIER'; k.easing = 'EASE_IN'
-    flakes = snow((P["top"].x, P["top"].y - 4, 0), (26, 20), 22, 0, 700)
+    flakes = snow((P["top"].x - 3, P["top"].y - 4, 0), (24, 16), 20, 0, 1600)
+    for fl in flakes: fl.scale = tuple(v * 2.2 for v in fl.scale)
     for fl in flakes:
         z0 = fl.location.z
         for f in (f0 - 30, f1):
@@ -840,8 +914,8 @@ def shot21(W):
     def cam_fn(f):
         bpy.context.scene.frame_set(f); hd = j.arm.matrix_world @ j.bones["Head"].head
         if f < fm:   # tracking alongside the car, Jesse at the back window
-            u = ease_io(seg(f, f0, fm)); return hd + Vector((0.4, -2.2, 0.25)), hd, 32, 0.0
-        u = ease_out(seg(f, fm, f1)); a = hd + Vector((0.4, -2.2, 0.25))   # rise past the lights and chimney into the snowy sky
+            u = ease_io(seg(f, f0, fm)); return hd + Vector((0.25 - 0.1 * u, 1.35, 0.12)), hd, 32, 0.0
+        u = ease_out(seg(f, fm, f1)); a = hd + Vector((0.15, 1.35, 0.12))   # rise past the lights and chimney into the snowy sky
         b = P["top"] + Vector((-1.5, -6.0, 3.5)); tgt = (hd.lerp(P["top"] + Vector((0, 0, 4.0)), u))
         return lerp(a, b, u), tgt, 32 - 8 * u, 0.0
     W["cam"].add(f0, f1, cam_fn); return [(f0, f1)]
