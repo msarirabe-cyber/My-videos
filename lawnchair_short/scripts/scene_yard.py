@@ -210,7 +210,7 @@ def build():
     key_mats(box, [frame_mat(X[i], Yb[i], Zb[i], cen[i] - Zb[i] * (bh / 2) + Yb[i] * (.033 * kb), kb) for i in range(NA)], F0)
     z_top = float(cen[iset, 2] - bh / 2); k0 = z_top / .335; yaw = math.atan2(X[iset, 1], X[iset, 0]); stack = []
     b0, _ = imp(f'{WORK}/ph/cardboard_box_01/cardboard_box_01.gltf', 'box_0'); b0.scale = (k0 * .85, k0 * .5, k0); b0.rotation_euler = (0, 0, yaw + .12); b0.location = (cen[iset, 0], cen[iset, 1], .007 * k0); stack.append(b0)
-    for i, (dx, dy, rz, k) in enumerate(((-.66, .12, .5, 1.1), (-.58, -.66, -.3, 1.25), (-.05, .86, 1.3, .9))):
+    for i, (dx, dy, rz, k) in enumerate(((.0, .86, .5, 1.1), (-.05, -.84, -.3, 1.0), (-.2, 1.75, 1.3, .9))):
         b, _ = imp(f'{WORK}/ph/cardboard_box_01/cardboard_box_01.gltf', f'box_{i + 1}'); b.scale = (k,) * 3; b.rotation_euler = (0, 0, rz); b.location = (cen[iset, 0] + dx, cen[iset, 1] + dy, .007 * k); stack.append(b)
 
     # ---------------- segment B (f393-482): at the helium tank, then kneels and ties the rope to the chair   [mocap idle_standing + kneel]
