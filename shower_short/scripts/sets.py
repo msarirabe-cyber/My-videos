@@ -151,9 +151,11 @@ def load_living_room():
             _plain(m, (0.01, 0.012, 0.016), rough=0.15)
         if n in ('lambert28SG', 'lambert29SG', 'lambert30SG', 'lambert31SG'):
             pass
-    for mn_ in ('lambert28SG', 'lambert29SG', 'lambert30SG', 'lambert31SG'):   # real film posters with text
-        for o in _by_mat(new, mn_):
-            o.hide_render = True; o.hide_viewport = True
+    dead = [o for mn_ in ('lambert28SG', 'lambert29SG', 'lambert30SG', 'lambert31SG')   # real film posters
+            for o in _by_mat(new, mn_)]
+    new = [o for o in new if o not in dead]
+    for o in dead:
+        bpy.data.objects.remove(o, do_unlink=True)
     root = _root(new, "living_room", 0.01)
     names = {'tv': 'lambert12SG', 'tv_stand': 'lambert16SG', 'sofa': 'lambert9SG', 'armchair': 'lambert11SG',
              'coffee_table': 'lambert10SG', 'rug': 'lambert15SG', 'painting': 'lambert18SG',
@@ -185,6 +187,24 @@ def load_apartment():
 
 
 # ---------------------------------------------------------------- bathroom
+def _dedupe_faces(objs, dist=2e-5):
+    """weld vertices and delete coincident duplicate faces (they self-shadow black in Cycles)"""
+    import bmesh
+    for o in objs:
+        if o.type != 'MESH': continue
+        bm = bmesh.new(); bm.from_mesh(o.data)
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=dist)
+        seen = {}; kill = []
+        for f in bm.faces:
+            k = frozenset(v.index for v in f.verts)
+            if k in seen: kill.append(f)
+            else: seen[k] = f
+        if kill:
+            bmesh.ops.delete(bm, geom=kill, context='FACES')
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        bm.to_mesh(o.data); bm.free(); o.data.update()
+
+
 def _one_sided(m):
     nt = m.node_tree
     out = [n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL'][0]
@@ -320,6 +340,7 @@ def load_bathroom(frost_top=1.45):
     parts['glass_fixed'], parts['glass_door'] = glass
     glass[0].name = "bath_glass_fixed"; glass[1].name = "bath_glass_door"
     new = [o for o in bpy.data.objects if o.name in _names(new)]
+    _dedupe_faces(new)
     root = _root(new, "bathroom", BATH_SCALE, origin=(3.675, 3.675, 0.003))
     S = BATH_SCALE
     # door pivot (hinge on the +Y edge of the leaf)
@@ -361,4 +382,77 @@ def load_bathroom(frost_top=1.45):
              'door_niche': parts.get('group_91'), 'door_frame_wall': parts.get('group_94')}
     for k, v in names.items():
         if v: root[k] = v.name
+    return root
+
+
+# ---------------------------------------------------------------- house
+HOUSE_SCALE = 0.012
+
+
+def load_house():
+    """Two-storey suburban house shell. Root origin = footprint centre, ground z=0.
+    Front (porch + door) faces +X. root['door'] = front door leaf (origin at hinge;
+    imported ~63 deg open outward; rotation_euler.z = root['door_closed_rz'] closes it)."""
+    import math, bmesh
+    new, mats = _import(os.path.join(ASSETS, "buildings/suburban_house/Suburban_House.usdz"), "house")
+    for m in mats:
+        if 'Glass' in m.name:
+            _glass(m, color=(0.55, 0.65, 0.75), alpha=0.35, rough=0.05)
+        else:
+            _opaque(m)
+    root = _root(new, "house", HOUSE_SCALE, rot_z=-math.radians(11.627))
+    misc = [o for o in new if o.type == 'MESH' and 'Misc' in o.name][0]
+    try:
+        M = misc.matrix_world
+        bm = bmesh.new(); bm.from_mesh(misc.data)
+        lo = (3.66, -0.36, 1.40); hi = (4.64, 0.20, 3.46)
+        def inside(v):
+            p = M @ v.co
+            return all(lo[i] <= p[i] <= hi[i] for i in range(3))
+        sel = [f for f in bm.faces if all(inside(v) for v in f.verts) and any((M @ v.co).x > 3.9 for v in f.verts)]
+        if sel:
+            idx = {f.index for f in sel}
+            bm.free()
+            me2 = misc.data.copy()
+            door = bpy.data.objects.new("house_door", me2); bpy.context.scene.collection.objects.link(door)
+            door.parent = misc.parent; door.matrix_world = M.copy()
+            for me, keep in ((misc.data, False), (me2, True)):
+                b = bmesh.new(); b.from_mesh(me)
+                kill = [f for f in b.faces if (f.index in idx) != keep]
+                bmesh.ops.delete(b, geom=kill, context='FACES'); b.to_mesh(me); b.free()
+            # move origin to the hinge
+            bpy.context.view_layer.update()
+            hinge = Vector((3.71, -0.30, 1.40))
+            local = door.matrix_world.inverted() @ hinge
+            for v in me2.vertices: v.co -= local
+            mw = door.matrix_world.copy(); mw.translation = hinge
+            door.matrix_world = mw
+            bpy.context.view_layer.update()
+            root['door'] = door.name
+            root['door_closed_rz'] = door.rotation_euler.z + math.radians(63.4)
+    except Exception as e:
+        print("house door split failed:", e)
+    for k in ('Roof', 'Siding', 'Glass', 'Misc', 'Inside'):
+        root[k.lower()] = [o.name for o in new if o.type == 'MESH' and k in o.name]
+    return root
+
+
+# ---------------------------------------------------------------- police car
+def load_police_car():
+    """Crown-Vic style patrol car, 5.4 m long, nose toward -Y, wheels on z=0.
+    Root origin = centre of the footprint. Markings are generic ("POLICE", "911", "507")."""
+    new, mats = _import(os.path.join(ASSETS, "vehicles/police_car_modern/Police_car.usdz"), "police_car")
+    for m in mats:
+        n = m.name.split('.')[0]
+        if n in ('body', 'wheel', 'brake', 'roof_lights'):
+            _opaque(m)
+        if n == 'glass':
+            _glass(m, color=(0.05, 0.06, 0.07), alpha=0.45, rough=0.03)
+    root = _root(new, "police_car", 5.4 / 6.705)
+    root.scale = (0.01 * 5.4 / 6.705,) * 3
+    bpy.context.view_layer.update()
+    for k in ('Body', 'Wheel_Ft_L', 'Wheel_Ft_R', 'Wheel_Bk_L', 'Wheel_Bk_R', 'Roof_light_bar', 'roof_lights',
+              'windows_glass', 'interior'):
+        hit = [o.name for o in new if o.type == 'MESH' and k in o.name and 'Brake' not in o.name]
+        if hit: root[k.lower()] = hit[0]
     return root
