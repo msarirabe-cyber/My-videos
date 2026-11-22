@@ -283,6 +283,9 @@ def take_T2(a, b):
         r.M = acting.curl_fingers(r.T, r.M, side, {'Index': (45, 50, 28), 'Middle': (48, 52, 30), 'Ring': (50, 52, 30), 'Pinky': (52, 52, 30), 'Thumb': (20, 15, 10)}, wwin)
     mocap.write_action(r.T, r.M, r.hips, r.frames[0], r.action.name)
     print("KNEEFIX", acting.fix_knees(tim, r))
+    hold = acting.weight_curve(F, f_win - f0 + 22, f_win - f0 + 30)          # on the crate: he peers in, head turning left and right
+    tt = (np.arange(F) - (f_win - f0 + 22)) / FPS
+    acting.head_turn(tim, r, 22 * np.sin(2 * np.pi * 0.7 * tt) * hold, 8 * hold)
     # a garden crate under the window: the first foot he lifts in the climb lands on its lid
     P = mocap.target_fk(r.T, r.M, r.hips); best = None
     for side in ('Left', 'Right'):
@@ -312,8 +315,9 @@ def take_T2(a, b):
     f3, f4 = fr(8.9), fr(10.0)
     for f in (f3, (f3 + f4) // 2, f4):                                          # over his shoulder onto the phone, slow creep
         u = (f - f3) / (f4 - f3); hd = at(f, 'Head'); pc = phone_at(f)
-        c.key(f, (hd.x + 0.30 - 0.04 * u, hd.y + 0.22 - 0.03 * u, hd.z + 0.30 - 0.04 * u), (pc.x, pc.y, pc.z - 0.01), 46 + 10 * u, ease=2.2 if f == f3 else 1.0)
-    c.key(fr(10.55), (wx + 1.15, WALL_Y - 2.35, 1.35), (wx + 0.05, WALL_Y - 0.25, 0.95), 28)   # pull out: he climbs in the window
+        c.key(f, (hd.x + 0.44 - 0.04 * u, hd.y + 0.24 - 0.03 * u, hd.z + 0.20 - 0.03 * u), (pc.x, pc.y, pc.z - 0.01), 48 + 10 * u, ease=2.2 if f == f3 else 1.0)
+    c.key(fr(10.25), (wx + 1.45, WALL_Y - 1.05, 1.85), (wx + 0.15, WALL_Y - 0.55, 1.15), 30)   # swing out to his side (around him, not through him)
+    c.key(fr(10.6), (wx + 1.15, WALL_Y - 2.35, 1.35), (wx + 0.05, WALL_Y - 0.25, 0.95), 28)   # pull out: he climbs in the window
     c.key(b, (wx + 0.85, WALL_Y - 2.0, 1.30), (wx, WALL_Y - 0.2, 1.0), 30, ease=1.0)
     cam = c.bake(a, b)
     return dict(scene=s, cam=cam, chars=[('tim', tim, r, [crate])], dogs=[])
@@ -469,12 +473,12 @@ def take_T4(a, b):
     s, bath, apt = bath_hall(a, b, door_rz=1.35)
     tim, parts = cast.load_timothy('towel', 'Timothy')
     seq = mocap.Sequence(fps=FPS); seq.add('idle_still', start=2.0, end=2.0 + (b - a + 4) / FPS)
-    r = acting.apply_at(tim, seq, (-0.55, 1.08), 40, start_frame=a)
+    r = acting.apply_at(tim, seq, (-0.74, 1.06), 40, start_frame=a)
     print("KNEEFIX", acting.fix_knees(tim, r))
     F = len(r.M); w = acting.weight_curve(F, fr(13.0) - a, fr(13.35) - a)
     scrub_hair(tim, r, w, fr(13.0) - a)
     acting.head_turn(tim, r, 10 * np.sin(np.arange(F) / FPS * 2 * np.pi * 0.6), 6 * w)    # sways to his humming, chin up
-    shower_stream("Water", SH_HEAD, b - a + 4, fr(12.9))
+    shower_stream("Water", SH_HEAD, b - a + 4, fr(12.9), radius=0.10, height=0.30)
     add_steam((-0.1, 0.95, 0.8), (1.7, 0.8, 1.6), fr(12.9), b, 0.0, 0.42)
     add_steam((0.2, -0.3, 1.4), (1.6, 1.6, 1.0), fr(13.6), b, 0.0, 0.22, n=5, seed=5)     # steam drifting into the room
     c = Cam()                                                    # push in through the bathroom door to the shower

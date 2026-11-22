@@ -56,7 +56,7 @@ def take_T5(a, b):
     ctx = s2.build(RES, 16); s = ctx['scene']; fast_settings(s, interior=False); s.frame_start = a; s.frame_end = b
     house = ctx['house']
     for L in bpy.data.lights:
-        if L.name.startswith('porch'): L.energy *= 0.35
+        if L.name.startswith('porch'): L.energy *= 0.15
     shift_scene(-PORCH_DZ)                                   # porch deck at z = 0
     bpy.context.view_layer.update()
     door = bpy.data.objects[house['door']]; rz_closed = house['door_closed_rz']; rz_open = rz_closed + math.radians(70)
@@ -73,8 +73,8 @@ def take_T5(a, b):
     bag = props.messenger_bag();
     seq = mocap.Sequence(fps=FPS)
     seq.add('idle_still', start=3.0, end=3.0 + (f_open1 + 6 - a) / FPS)
-    seq.add('walk', start=0.6, end=0.6 + (b - f_open1 + 2) / FPS, blend=0.45, turn=-25)
-    r = acting.apply_at(home, seq, (4.45, 0.95), -110, start_frame=a)
+    seq.add('walk', start=0.6, end=0.6 + (b - f_open1 + 2) / FPS, blend=0.45, turn=13)
+    r = acting.apply_at(home, seq, (4.45, 0.95), -60, start_frame=a)
     print("KNEEFIX", acting.fix_knees(home, r))
     F = len(r.M)
     # handle: near the free edge of the leaf, 0.95 m up (door leaf 0.98 wide, hinge at -Y edge)
@@ -121,7 +121,7 @@ def take_T5b(a, b):
     s, bath, apt = bath_hall(a, b, door_rz=0.0)
     door = obj(bath, 'door')
     f_crack0, f_crack1 = fr(20.75), fr(21.15)
-    for f, rz in ((a, 0.0), (f_crack0, 0.0), (f_crack1, 0.42), (b, 0.45)):
+    for f, rz in ((a, 0.0), (f_crack0, 0.0), (f_crack1, 0.55), (b, 0.58)):
         door.rotation_euler.z = rz; door.keyframe_insert('rotation_euler', index=2, frame=f)
     add_steam((0.0, 0.6, 0.9), (1.9, 2.6, 1.8), a, b, 0.20, 0.25, seed=7)
     root, home, hm, by = load_home('homeowner')
@@ -133,7 +133,7 @@ def take_T5b(a, b):
     F = len(r.M)
     tim, parts = cast.load_timothy('towel', 'Timothy')
     seq = mocap.Sequence(fps=FPS); seq.add('idle_still', start=6.0, end=6.0 + (b - a + 4) / FPS)
-    rt = acting.apply_at(tim, seq, (0.62, -0.38), 90, start_frame=a)
+    rt = acting.apply_at(tim, seq, (0.78, -0.45), 90, start_frame=a)
     # Timothy's hand on the inner door edge as he holds it ajar
     edge0 = door.matrix_world.inverted() @ Vector((1.02, -0.47, 1.05))
     he = []
@@ -154,13 +154,13 @@ def take_T5b(a, b):
     dogs = [add_dog('a', a, n, d1, seed=5), add_dog('b', a, n, d2, seed=6)]
     def at(f, key, arm=home):
         s.frame_set(f); return Vector(bone_world(arm, key))
+    acting.head_turn(home, r, 0, 12 * np.ones(F))                     # keep his eyes level (the clip looks upward)
     c = Cam()
-    for f in (a, a + 20, fr(20.9)):                          # follow him down the hallway (behind his shoulder)
+    for f in (a, a + 20, fr(20.9)):                          # follow him into the hallway (behind his shoulder)
         h = at(f, 'Head')
-        c.key(f, (h.x + 0.70, h.y - 1.25, h.z + 0.18), (h.x - 0.55, h.y + 1.2, h.z - 0.25), 28, ease=2.4 if f == a else 1.0)
-    h = at(fr(21.2), 'Head'); th = at(fr(21.2), 'Head', tim)
-    c.key(fr(21.35), (h.x + 0.95, h.y - 0.45, h.z + 0.12), (th.x + 0.15, th.y, th.z - 0.15), 28)    # over his shoulder: push in toward Timothy
-    c.key(b, (h.x + 0.62, h.y - 0.34, h.z + 0.08), (th.x + 0.15, th.y, th.z - 0.10), 32, ease=1.0)
+        c.key(f, (min(h.x + 0.25, 2.72), h.y - 1.30, h.z + 0.15), (h.x - 0.30, h.y + 1.2, h.z - 0.20), 28, ease=2.4 if f == a else 1.0)
+    c.key(fr(21.3), (2.74, -0.98, 1.78), (1.05, -0.40, 1.45), 28)          # over his shoulder: the door opens a crack, Timothy peeks out
+    c.key(b, (2.66, -0.80, 1.74), (1.02, -0.42, 1.45), 33, ease=1.0)
     cam = c.bake(a, b)
     return dict(scene=s, cam=cam, chars=[('home', home, r, []), ('tim', tim, rt, [])], dogs=dogs)
 

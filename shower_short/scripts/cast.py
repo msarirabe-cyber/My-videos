@@ -114,11 +114,11 @@ def load_timothy(outfit='hoodie', name='Timothy'):
         def keep_top(c):
             if abs(c.x) > 0.635: return False                       # hands stay bare
             if inarm(c): return True
-            return 0.86 < c.z < 1.49 and abs(c.x) <= 0.33
+            return 0.79 < c.z < 1.49 and abs(c.x) <= 0.33
         def off_top(c):
             if inarm(c): return 0.022
             return 0.034 if c.z < 1.2 else 0.026                     # looser at the belly/hem
-        parts['hoodie'] = _shell(body, arm, name + "_Hoodie", keep_top, off_top, 12, hood_mat, solid=0.006, cuts=[((0,0,0.86),(0,0,1)),((0,0,1.49),(0,0,1)),((0.635,0,0),(1,0,0)),((-0.635,0,0),(1,0,0))])
+        parts['hoodie'] = _shell(body, arm, name + "_Hoodie", keep_top, off_top, 12, hood_mat, solid=0.006, cuts=[((0,0,0.79),(0,0,1)),((0,0,1.49),(0,0,1)),((0.635,0,0),(1,0,0)),((-0.635,0,0),(1,0,0))])
         def keep_leg(c):
             return 0.085 < c.z < 0.99 and abs(c.x) < 0.30 and not inarm(c)
         parts['jeans'] = _shell(body, arm, name + "_Jeans", keep_leg, lambda c: 0.018 if c.z > 0.62 else 0.026, 14, jeans_mat, solid=0.005, cuts=[((0,0,0.085),(0,0,1)),((0,0,0.99),(0,0,1))])
