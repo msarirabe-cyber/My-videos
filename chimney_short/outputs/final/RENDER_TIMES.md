@@ -12,3 +12,7 @@ Outputs:
 - `chimney_voice_only.mp4` - same picture with the voice only.
 - `chimney_sfx.wav` - sound effects alone, same timeline.
 - `chimney_short_1080x1920.wav` - the full mix.
+
+## Fix: officer's foot going through Jesse (shots 18-20)
+Officers moved so no body overlaps Jesse in any frame; a second officer beside him tosses the Santa hat on.
+Re-render of frames 1122-1267 (146 frames, 720x1280): 3,182 s (53 min). Re-compose + encode: ~15 min.
