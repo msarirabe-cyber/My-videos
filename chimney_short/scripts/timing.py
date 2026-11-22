@@ -17,7 +17,7 @@ APPROX = {   # plan times, replaced by Whisper word starts once the voice is in
 T = dict(APPROX)
 if os.path.exists(WORDS):
     T.update(json.load(open(WORDS)).get("marks", {}))
-DUR = T["end"] + 1.5
+DUR = T["end"] + 2.0
 NF = F(DUR) - 1
 
 # shot boundaries (seconds) - each starts where the voice moves to its FOCUS

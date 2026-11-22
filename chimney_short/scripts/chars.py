@@ -270,7 +270,7 @@ def fit_hat(c, hat, tilt=(-8, 0, 200)):
         e.to_mesh_clear()
     cx = sum(p.x for p in pts) / len(pts); cy = sum(p.y for p in pts) / len(pts)
     rx = max(abs(p.x - cx) for p in pts); ry = max(abs(p.y - cy) for p in pts)
-    s = max(rx / 0.118, ry / (0.118 * 1.08)) * 1.0
+    s = min(0.86, max(rx / 0.118, ry / (0.118 * 1.08)))
     hat.scale = (s, s, s)
     hat.location = (cx, cy, zb + 0.005)
     hat.rotation_euler = tuple(math.radians(a) for a in tilt)
