@@ -458,9 +458,12 @@ def take_T9(a, b):
     for side, sg in (('Left', 1), ('Right', -1)):
         tgt = hipsP + back * 0.24 + left * sg * 0.05 + np.array([0, 0, 0.0])
         hands_to(tim, rt, side, tgt, np.ones(F), grip=False, pole=(0.6, -0.5, -0.6))
-    cuffs = props.handcuffs(); cuffs.scale = (0.9, 0.9, 0.9)
-    f_l, n_l = acting.hand_frame(T, 'Left')
-    acting.attach_to_hand(tim, T, 'Left', cuffs, f_l * -0.01, f_l, n_l, thickness=0.0)
+    cuffs = props.handcuffs()
+    for f in range(a, b + 1):                                  # one cuff round each wrist, chain between them
+        s.frame_set(f); L = Vector(bone_world(tim, 'LeftHand')); R = Vector(bone_world(tim, 'RightHand')); d = R - L
+        cuffs.location = (L + R) / 2 + Vector((0, 0, -0.01)); cuffs.rotation_euler = (0, 0, math.atan2(d.y, d.x))
+        k = max(0.6, d.length / 0.124); cuffs.scale = (k, 0.9, 0.9)
+        cuffs.keyframe_insert('location', frame=f); cuffs.keyframe_insert('rotation_euler', frame=f); cuffs.keyframe_insert('scale', frame=f)
     key_vis(cuffs, [(fr(40.55), b)])
     o1, r1 = officer_walk('officer1', a, b - a, (2.10, 0.33), 180, clip='idle_still', start=2.6)
     wl = []
@@ -477,7 +480,7 @@ def take_T9(a, b):
     n = b - a + 2
     def da(tr): tr.yaw0 = math.radians(160); tr.xy[:] = (1.62, -0.95); tr.key('sit', [(0, 1), (n - 1, 1)]); tr.key('pant', [(0, 0.8), (n - 1, 0.8)]); tr.alert[:] = 1.0
     def db(tr): tr.yaw0 = math.radians(195); tr.xy[:] = (2.30, -1.15); tr.key('sit', [(0, 1), (n - 1, 1)]); tr.key('pant', [(0, 1.0), (n - 1, 1.0)]); tr.alert[:] = 1.0
-    def dk(tr): tr.yaw0 = math.radians(100); tr.xy[:] = (1.52, 0.95); tr.key('sit', [(0, 1), (n - 1, 1)]); tr.key('pant', [(0, 0.6), (n - 1, 0.6)]); tr.alert[:] = 1.0
+    def dk(tr): tr.yaw0 = math.radians(175); tr.xy[:] = (2.62, -0.45); tr.key('sit', [(0, 1), (n - 1, 1)]); tr.key('pant', [(0, 0.6), (n - 1, 0.6)]); tr.alert[:] = 1.0
     dogs = [add_dog('a', a, n, da, seed=12), add_dog('b', a, n, db, seed=13), add_dog('police', a, n, dk, seed=14, name='K9')]
     c = Cam()
     c.key(a, (2.52, -0.25, 1.85), (2.08, 0.80, 1.02), 30)                     # over the officer's shoulder: the cuffs click on
@@ -494,7 +497,7 @@ def take_T9(a, b):
 # =====================================================================================================
 def take_T10(a, b):
     ctx = s2.build(RES, 16); s = ctx['scene']; fast_settings(s, interior=False); s.frame_start = a; s.frame_end = b
-    car, red, blue = police_car(); car.location = (15.6, 1.0, 0)
+    car, red, blue = police_car(); car.location = (14.7, 1.6, 0)
     lr = s1.light("bar_r", 'POINT', (0, 0, 0), 60, (1, 0.05, 0.04), 0.1); lr.parent = car; lr.location = (0.35, 0, 1.75)
     lb = s1.light("bar_b", 'POINT', (0, 0, 0), 60, (0.05, 0.2, 1), 0.1); lb.parent = car; lb.location = (-0.35, 0, 1.75)
     flash(red, blue, a, b, [(lr, 'r'), (lb, 'b')])
@@ -527,7 +530,7 @@ def take_T10(a, b):
     f_track = fr(45.4)
     for f in range(a, f_track + 1, 10):                                        # side tracking: alongside, slightly ahead
         h = at(f, 'Hips'); u = (f - a) / (f_track - a)
-        c.key(f, (h.x + 1.5 - 0.3 * u, h.y - 3.0, 1.35), (h.x + 0.2, h.y + 0.3, 1.15), 30, ease=2.4 if f == a else 1.0)
+        c.key(f, (h.x + 1.5 - 0.3 * u, h.y - 3.0, 1.35), (h.x + 0.9, h.y + 0.3, 1.15), 28, ease=2.4 if f == a else 1.0)
     c.key(fr(46.8), (12.5, -4.5, 4.5), (3.7, 0.4, 3.4), 26)                 # rise up past the lit windows ...
     c.key(b, (11.0, -3.8, 10.5), (2.5, 2.0, 15.5), 24, ease=1.4)             # ... into the evening sky
     cam = c.bake(a, b)
