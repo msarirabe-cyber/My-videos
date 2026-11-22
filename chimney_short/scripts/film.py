@@ -853,6 +853,7 @@ if __name__ == "__main__":
     # projected points for overlays (IDIOT arrow at Jesse's head)
     from bpy_extras.object_utils import world_to_camera_view
     pts = {}; sc = bpy.context.scene
+    sc.render.resolution_x, sc.render.resolution_y = w, h
     if "J_stuck1" in W:
         j = W["J_stuck1"]; f0_, f1_ = fr("s01")
         for f in range(f0_, f1_ + 1):
@@ -860,6 +861,8 @@ if __name__ == "__main__":
             v = world_to_camera_view(sc, W["cam"].ob, p); pts[str(f)] = {"head": [v.x, 1 - v.y]}
     out_dir = os.path.join(ROOT, "build", f"frames_{tag}"); os.makedirs(out_dir, exist_ok=True)
     json.dump(pts, open(os.path.join(out_dir, "points.json"), "w"))
+    if os.environ.get("POINTS_ONLY"):
+        sys.exit(0)
     if os.environ.get("FRAMES"):
         out = os.path.join(ROOT, "build", f"frames_{tag}"); os.makedirs(out, exist_ok=True); setup_render(w, h, spp)
         for f in [int(x) for x in os.environ["FRAMES"].split(",")]:
