@@ -1,9 +1,8 @@
-"""Builds the video scene. usage: python build.py sheet [step]   |   python build.py render <first> <last> <w> <h> <samples> <outdir>
-Timing below is APPROXIMATE (from PROMPT.md) until lawnchair_voice.mp3 is in the repo and word-timed with Whisper."""
+"""Scene "sky": shots 1-2 (frames 1-173). Timed to ../words.json (Whisper). Run through run.py."""
 import sys, json; sys.path.insert(0, '.')
 from lib import *; import chars, sets, props, mocap, anim
 from bpy_extras.object_utils import world_to_camera_view
-FPS = 30; Z = 4800.0; ROAD = -215.0; SHORE = ROAD - 47   # coast road / waterline (y)
+FPS = 30; FRAMES = (1, 173); Z = 4800.0; ROAD = -215.0; SHORE = ROAD - 47   # coast road / waterline (y)
 def F(t): return int(round(t * FPS)) + 1
 
 def land():
@@ -94,7 +93,7 @@ def build():
     for f in range(1, 200):
         d = abs(zc.evaluate(f) - 2300); a = max(0.0, min(1.0, (900 - d) / 650)); a = a * a * (3 - 2 * a)
         wb.inputs['Alpha'].default_value = a; wb.inputs['Alpha'].keyframe_insert('default_value', frame=f)
-    S.frame_start = 1; S.frame_end = 180; S.render.fps = FPS      # importers (FBX/glTF) overwrite the frame range - set it last
+    S.frame_start, S.frame_end = FRAMES; S.render.fps = FPS      # importers (FBX/glTF) overwrite the frame range - set it last
     S['head_bone'] = [pb.name for pb in arm.pose.bones if mocap.canonical(pb.name) == 'Head'][0]; S['larry'] = arm.name
     return S
 
