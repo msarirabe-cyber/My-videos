@@ -77,3 +77,14 @@ drag_heavy,81_07,action,pull heavy object,leans back and pulls a heavy object wh
 sit_ground,82_05,sit,sitting on ground relaxing,sits on the floor knees up leaning back on hands; not cross-legged
 surprised,120_15,emotion,Mickey Surprised,big startled jump back at ~4.5 s (cartoonish - use the first 0.5 s of the reaction for a shock)
 laugh_2,80_44,emotion,laughing,second laugh take
+sit_edge_lower,01_08,climb,playground - climb; sit; dangle legs; rock back; lower self to ground,sits on a ledge with legs dangling then lowers down (chimney entry)
+climb_sit_dangle,01_06,climb,playground - climb; sit; dangle legs; descend,sits on an edge with legs dangling
+handstand_flips,89_05,acrobatics,spin upside down; handstand; flips,upside-down body (handstand) - use a section for being stuck head-down
+phone_dial,79_37,action,dialing phone,dials a phone held in one hand
+phone_dial_2,80_26,action,dialing phone,second take
+pull_up_person,22_01,interact,B sits; A pulls up B (subject A),standing person pulls another up by the arms (firefighter lift)
+pulled_up,23_01,interact,B sits; A pulls up B (subject B),person being pulled up to standing
+lead_by_arm,18_07,interact,navigate busy sidewalk; A leads the way; takes B by the arm (subject A),officer leading someone by the arm
+led_by_arm,19_07,interact,navigate busy sidewalk; A leads the way; takes B by the arm (subject B),person being led by the arm
+hang_picture,79_20,action,hanging a picture,reaches up and places something (put a hat on someone's head)
+hands_on_shoulders,22_05,interact,A comforts B; puts both hands on B's shoulders (subject A),reaches both hands to another person's shoulders

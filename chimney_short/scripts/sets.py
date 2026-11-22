@@ -6,7 +6,7 @@ from lib import *
 
 BAR_SCALE = 41.0
 BTEX = os.path.join(ASSETS, "buildings/building_interior_effect/textures")
-CH = dict(x=3.2, y=3.0, a=0.225, t=0.115, above=1.9, bend_z=6.6, run=0.95, bottom_z=0.35)  # chimney layout
+CH = dict(x=3.2, y=2.2, a=0.225, t=0.115, above=0.65, bend_z=6.6, run=0.95, bottom_z=0.35)  # chimney layout
 
 def relink_images():
     for im in bpy.data.images:
@@ -146,12 +146,12 @@ def ghost_building(ms):
         out = nt.nodes.new("ShaderNodeOutputMaterial"); tr = nt.nodes.new("ShaderNodeBsdfTransparent")
         em = nt.nodes.new("ShaderNodeEmission"); em.inputs[0].default_value = (0.35, 0.6, 1.0, 1); em.inputs[1].default_value = 1.2
         lw = nt.nodes.new("ShaderNodeLayerWeight"); lw.inputs[0].default_value = 0.25
-        mx = nt.nodes.new("ShaderNodeMixShader"); ramp = nt.nodes.new("ShaderNodeMath"); ramp.operation = 'MULTIPLY'; ramp.inputs[1].default_value = 0.22
+        mx = nt.nodes.new("ShaderNodeMixShader"); ramp = nt.nodes.new("ShaderNodeMath"); ramp.operation = 'MULTIPLY'; ramp.inputs[1].default_value = 0.16
         nt.links.new(lw.outputs["Facing"], ramp.inputs[0]); nt.links.new(ramp.outputs[0], mx.inputs[0])
         nt.links.new(tr.outputs[0], mx.inputs[1]); nt.links.new(em.outputs[0], mx.inputs[2]); nt.links.new(mx.outputs[0], out.inputs[0])
     saved = {}
     for o in ms:   # interior-effect room boxes only add clutter in X-ray: hide them
-        if o.name.startswith(("pCube", "pCylinder")) and not o.name.startswith("pCube3"):
+        if o.name.startswith(("pCube", "pCylinder", "pPlane1", "pPlane4")) and not o.name.startswith("pCube3") or o.name.startswith("pCube3"):
             o.hide_render = True
         saved[o.name] = [s_.material for s_ in o.material_slots]
         for s_ in o.material_slots: s_.material = g
@@ -216,9 +216,9 @@ def string_lights(p0, p1, sag, n, name, c=None, colors=None, strength=40.0):
 def build_street(c=None):
     asph = pbr_tex("Asphalt", "asphalt_02", scale=0.25, rough_mult=0.95)
     conc = pbr_tex("Sidewalk", "concrete_floor_worn_001", scale=0.35, tint=(0.8, 0.8, 0.8))
-    road = box("Road", (240, 60, 0.2), (0, -2.75 - 0.18 - 30, -0.25), asph, c=c)
+    road = box("Road", (240, 9.6, 0.2), (0, -7.65, -0.25), asph, c=c)
     walk = box("SidewalkExt", (240, 2.6, 0.2), (0, -1.45, -0.1), conc, bevel=0.03, c=c)
-    back = box("Lots", (240, 80, 0.2), (0, 40 + 0.1, -0.12), conc, c=c)
+    back = box("Lots", (300, 300, 0.2), (0, 0, -0.32), conc, c=c)
     curb = box("Curb", (240, 0.18, 0.2), (0, -2.84, -0.1), mat("CurbC", (0.55, 0.55, 0.53), 0.8), bevel=0.02, c=c)
     return [road, walk, back, curb]
 
