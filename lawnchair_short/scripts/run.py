@@ -8,6 +8,10 @@ if mode == 'sheet':
     step = int(sys.argv[2]) if len(sys.argv) > 2 else 6; setup_render(270, 480, 10); os.makedirs(WORK + '/sheet', exist_ok=True)
     for f in range(1, S.frame_end + 1, step):
         S.frame_set(f); render(f'{WORK}/sheet/f{f:04d}.png')
+elif mode == 'frames':   # python run.py frames <outdir> f1 f2 ...  (quick 270x480 test frames)
+    setup_render(270, 480, 10); os.makedirs(sys.argv[2], exist_ok=True)
+    for f in map(int, sys.argv[3:]):
+        S.frame_set(f); render(f'{sys.argv[2]}/f{f:04d}.png')
 else:
     a, b, w, h, sm, out = int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4]), int(sys.argv[5]), int(sys.argv[6]), sys.argv[7]
     setup_render(w, h, sm); os.makedirs(out, exist_ok=True); hs = {}
