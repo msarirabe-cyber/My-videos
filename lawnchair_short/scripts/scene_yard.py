@@ -209,7 +209,7 @@ def build():
     box, _ = imp(f'{WORK}/ph/cardboard_box_01/cardboard_box_01.gltf', 'box_carried')
     key_mats(box, [frame_mat(X[i], Yb[i], Zb[i], cen[i] - Zb[i] * (bh / 2) + Yb[i] * (.033 * kb), kb) for i in range(NA)], F0)
     z_top = float(cen[iset, 2] - bh / 2); k0 = z_top / .335; yaw = math.atan2(X[iset, 1], X[iset, 0]); stack = []
-    b0, _ = imp(f'{WORK}/ph/cardboard_box_01/cardboard_box_01.gltf', 'box_0'); b0.scale = (k0,) * 3; b0.rotation_euler = (0, 0, yaw + .12); b0.location = (cen[iset, 0], cen[iset, 1], .007 * k0); stack.append(b0)
+    b0, _ = imp(f'{WORK}/ph/cardboard_box_01/cardboard_box_01.gltf', 'box_0'); b0.scale = (k0 * .85, k0 * .5, k0); b0.rotation_euler = (0, 0, yaw + .12); b0.location = (cen[iset, 0], cen[iset, 1], .007 * k0); stack.append(b0)
     for i, (dx, dy, rz, k) in enumerate(((-.66, .12, .5, 1.1), (-.58, -.66, -.3, 1.25), (-.05, .86, 1.3, .9))):
         b, _ = imp(f'{WORK}/ph/cardboard_box_01/cardboard_box_01.gltf', f'box_{i + 1}'); b.scale = (k,) * 3; b.rotation_euler = (0, 0, rz); b.location = (cen[iset, 0] + dx, cen[iset, 1] + dy, .007 * k); stack.append(b)
 
@@ -245,7 +245,7 @@ def build():
     # ---------------- segment D (f536-839): seated - gun on his lap, waves, cuts the tether, startled as he shoots up
     wgr = win(536, 734, 0, 9)[223:]; wgl = (win(536, 652, 0, 14) + win(752, 786, 14, 8))[223:]; wkn = win(748, CUT, 10, 7)[223:]
     MD = orient_hand(T, MD, HD, 'Right', wgr * .9, (0, 0, -1)); MD = orient_hand(T, MD, HD, 'Left', wgl * .9, (0, 0, -1))
-    MD = ik_to(T, MD, HD, 'Right', GR, wgr, off=(0, 0, .034)); MD = ik_to(T, MD, HD, 'Left', GL, wgl, off=(0, 0, .034))
+    MD = ik_to(T, MD, HD, 'Right', GR, wgr, off=(0, 0, .052)); MD = ik_to(T, MD, HD, 'Left', GL, wgl, off=(0, 0, .052))
     FA0 = np.array([YX - 2.3, YY + .95]); FB0 = np.array([YX + 2.35, YY + 1.15])                      # where the friends stand
     dirA = unit(np.array([FA0[0] + .4, FA0[1] - .1, 1.0]) - (TA + np.array([0, 0, 10.0]))); CUTP = TA + dirA * .075      # cut point on the tether (rig frame)
     P = mocap.target_fk(T, MD, HD); wr = P[:, T.j('RightHand')]; i0, i1 = 748 - 536, CUT - 536
@@ -285,17 +285,17 @@ def build():
     fa = np.arange(F0, F0 + NF); rz = np.stack([np.zeros(NF), np.zeros(NF), Zr(fa)], 1); iF = 649 - F0
     STA = np.array([TA[0] - .45, TA[1] + .9, .03]); STB = np.array([TB[0] - .1, TB[1] + 1.1, .03])
     for st in (STA, STB):
-        pg = props.cyl('stake', .011, .26, new_mat('stake', (.5, .5, .52), rough=.4, metal=1), (st[0], st[1], .04), (math.radians(12), 0, 0), 10, .002); show([pg], None, 648)
+        pg = props.cyl('stake', .011, .26, new_mat('stake', (.5, .5, .52), rough=.4, metal=1), (st[0], st[1], .04), (math.radians(12), 0, 0), 10, .002); show([pg], 428, 648)
     endA = np.concatenate([np.repeat(STA[None], iF, 0), fr_hand['friend_cap']]); endB = np.concatenate([np.repeat(STB[None], iF, 0), fr_hand['friend_tank']])
     iC = CUT - F0; iL = LAUNCH - F0
-    la = line('tether_a', .0065, rope_m); set_line(la, (TA + rz)[:iC], endA[:iC], F0); show([la], None, CUT - 1)
+    la = line('tether_a', .0065, rope_m); set_line(la, (TA + rz)[:iC], endA[:iC], F0); show([la], 428, CUT - 1)
     stub = line('tether_a_stub', .0065, rope_m); set_line(stub, (TA + rz)[iC:], (TA + rz + dirA * .075)[iC:], CUT); show([stub], CUT)
     cp = (CUTP + rz)[iC]; fall = np.array([[cp[0], cp[1], max(.02, cp[2] - .5 * G * ((i - iC) / FPS) ** 2)] for i in range(iC, NF)])
     fall[:, :2] += (endA[iC:, :2] - cp[:2]) * sstep(np.arange(NF - iC) / 45.0)[:, None] * .75
     lo = line('tether_a_low', .0065, rope_m); set_line(lo, fall, endA[iC:], CUT); show([lo], CUT)
     Lb = float(np.linalg.norm((TB + rz)[iL] - endB[iL])); wrel = sstep((np.arange(NF) - iL) / 9.0)[:, None]
     endB2 = endB * (1 - wrel) + ((TB + rz) + np.array([.25, .15, -Lb])) * wrel
-    lb = line('tether_b', .0065, rope_m); set_line(lb, TA * 0 + (TB + rz), endB2, F0)
+    lb = line('tether_b', .0065, rope_m); set_line(lb, TA * 0 + (TB + rz), endB2, F0); show([lb], 428)
 
     # ---------------- everything that flies hangs on the rig
     for o in (top_of(arm), ch, cl, c, g, sw1, sw2): ride(o)

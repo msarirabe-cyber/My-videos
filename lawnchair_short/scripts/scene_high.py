@@ -382,6 +382,7 @@ def build():
         (1146, e1146 + fm * .80 + V(0, 0, .05), e1146 - V(0, 0, .01)),  # push in: frost on moustache + glasses
         (1174, e1174 + fm * .52 + V(0, 0, .03), e1174 + V(0, 0, .0)),
         # 19 FOCUS the gun popping balloons, then the chair descending
+        (1181, V(-1.45, -.35, Z + 1.15), V(0, -.2, Z + 1.5)),            # travel: swing round his right side, under the balloons
         (1188, V(-1.5, 1.1, Z + 1.05), V(.1, -.5, Z + 2.3)),         # low angle past his right shoulder, up the barrel to the balloons
         (1210, V(-1.8, 1.3, Z + .90), V(.1, -.5, Z + 2.5)),
         (1236, C(1236, -2.7, 1.8, 1.0), C(1236, .1, -.4, 2.6)),
