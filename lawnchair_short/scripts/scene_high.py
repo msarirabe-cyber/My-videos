@@ -243,7 +243,8 @@ def build():
     grip = np.array([max(.55 * (ramp(f, 1070, 1084) - ramp(f, FG, FG + 5)), ramp(f, FG + 4, FG + 12) * .6) for f in range(F0, F1 + 1)])   # hugging himself, then on the gun
     armp = np.array([math.radians(ARM_DROP) * (ramp(f, 1068, 1082) - ramp(f, FG - 2, FG + 6)) for f in range(F0, F1 + 1)])
     res = seated(arm, seq, NF, F0, at, pitch=pitch, grip=grip, name='larry_high', arm_pitch=armp,
-                 seat_arms=np.array([1 - ramp(f, 1062, 1078) for f in range(F0, F1 + 1)]))      # shots 15-17: hands on his thighs (standing clips would hang them through the chair); s = anim.fit_chair(arm, ch, F0, at)
+                 seat_arms=np.array([1 - ramp(f, 1062, 1078) for f in range(F0, F1 + 1)]))      # shots 15-17: hands on his thighs (standing clips would hang them through the chair)
+    s = anim.fit_chair(arm, ch, F0, at)
     cl, bl, rp = props.balloon_cluster(45, anchors=[(-.36 * s, -.06 * s, .70 * s), (.36 * s, -.06 * s, .70 * s), (-.25 * s, .3 * s, .9 * s), (.25 * s, .3 * s, .9 * s)])
     cl.location = (ch.location.x, ch.location.y, Z)
     c, l = props.cooler(); c.scale = (.8, .8, .8); c.rotation_euler = (0, 0, math.pi / 2); c.location = (ch.location.x + .345, ch.location.y - .19, Z + .72 * s - .41)

@@ -29,10 +29,11 @@ CAR0 = (5.5, -1.6); T22 = 1504  # police car parked (heading +X), frame it drive
 
 
 def car_x(f):
-    t = max(0.0, (f - T22) / FPS); a, vm = 2.2, 9.0; tm = vm / a
-    return CAR0[0] + (.5 * a * t * t if t < tm else .5 * a * tm * tm + vm * (t - tm))
+    t = (f - T22) / FPS; a, vm, v0 = 3.0, 11.0, 3.0; tm = (vm - v0) / a      # the cut lands on the car already rolling away
+    if t < 0: return CAR0[0]
+    return CAR0[0] + (v0 * t + .5 * a * t * t if t < tm else v0 * tm + .5 * a * tm * tm + vm * (t - tm))
 
-def car_v(f): return min(9.0, 2.2 * max(0.0, (f - T22) / FPS))
+def car_v(f): return 0.0 if f < T22 else min(11.0, 3.0 + 3.0 * (f - T22) / FPS)
 
 
 def power_group():
@@ -91,6 +92,42 @@ def report(tag, arm, res, obstacles=()):
         rep = mocap.check(arm, res, obstacles=list(obstacles), every=3, verbose=False)
         print('CHECK', tag, {k: (len(v) if hasattr(v, '__len__') else v) for k, v in rep.items()})
     except Exception as e: print('CHECK', tag, 'failed:', e)
+
+def upright_head(arm, frame, turn=0.0):
+    """small head / neck correction on top of the mocap: head upright (not thrown back), turned `turn` degrees (+ = to his left)"""
+    from mathutils import Quaternion
+    S = bpy.context.scene
+    for canon, share in (('Neck', .5), ('Head', 1.0)):
+        S.frame_set(frame); bpy.context.view_layer.update(); pbn = pbone(arm, canon); hb = pbone(arm, 'Head'); A = arm.matrix_world.to_quaternion()
+        d = (A @ (hb.tail - hb.head)).normalized(); qw = Quaternion().slerp(d.rotation_difference(Vector((0, -.10, 1)).normalized()), share)
+        if canon == 'Head': qw = Quaternion((0, 0, 1), math.radians(turn)) @ qw
+        qa = A.inverted() @ qw @ A; loc, rot, scl = pbn.matrix.decompose(); q_old = pbn.rotation_quaternion.copy()
+        pbn.matrix = Matrix.Translation(loc) @ (qa @ rot).to_matrix().to_4x4(); bpy.context.view_layer.update(); dq = q_old.inverted() @ pbn.rotation_quaternion
+        fcs = [arm.animation_data.action.fcurves.find(f'pose.bones["{pbn.name}"].rotation_quaternion', index=i) for i in range(4)]
+        for i in range(len(fcs[0].keyframe_points)):
+            q = Quaternion([fc.keyframe_points[i].co.y for fc in fcs]) @ dq
+            for fc, v in zip(fcs, q): fc.keyframe_points[i].co.y = v; fc.keyframe_points[i].handle_left.y = v; fc.keyframe_points[i].handle_right.y = v
+        for fc in fcs: fc.update()
+
+def spin_wheels(pc):
+    """the cruiser's wheels are one mesh: split it into the four wheels and roll each one with the distance driven"""
+    import bmesh
+    from mathutils import Quaternion
+    w = [o for o in meshes(pc) if o.data.materials and o.data.materials[0] and o.data.materials[0].name.startswith('Wheels')][0]
+    bpy.context.view_layer.update(); mw = w.matrix_world.copy(); co = np.array([mw @ v.co for v in w.data.vertices]); ymid = (co[:, 1].min() + co[:, 1].max()) / 2
+    ax = (mw.to_3x3().inverted() @ Vector((1, 0, 0))).normalized()
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            o = w.copy(); o.data = w.data.copy(); o.name = 'wheel'
+            for c in w.users_collection: c.objects.link(o)
+            bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.delete(bm, geom=[v for v in bm.verts if not ((mw @ v.co).x * sx > 0 and ((mw @ v.co).y - ymid) * sy > 0)], context='VERTS')
+            p = np.array([v.co[:] for v in bm.verts]); cl = Vector((p.min(0) + p.max(0)) / 2); R = float((np.array([(mw @ v.co).z for v in bm.verts]).max()) / 2)
+            for v in bm.verts: v.co -= cl
+            bm.to_mesh(o.data); bm.free(); o.rotation_mode = 'QUATERNION'; bpy.context.view_layer.update(); o.matrix_world = mw @ Matrix.Translation(cl); bpy.context.view_layer.update()
+            q0 = o.rotation_quaternion.copy()
+            for f in range(T22 - 1, FRAMES[1] + 2):
+                o.rotation_quaternion = q0 @ Quaternion(ax, (car_x(f) - CAR0[0]) / R); o.keyframe_insert('rotation_quaternion', frame=f)
+    w.hide_render = True; w.hide_viewport = True
 
 def settle(root, obstacles, step=.004):
     """lower `root` (with its meshes) straight down until it touches `obstacles`, then back off one step: resting, not intersecting"""
@@ -184,7 +221,7 @@ def build():
 
     # ---- Larry + lawn chair hanging from the snagged ropes (20), cuffed (21a), touching down (21b)
     at = (HX, HY, 0); r, arm, ms = chars.make_larry(at); ch = sets.lawn_chair()
-    seq = mocap.Sequence(fps=30); seq.add('scared', start=12.0, end=16.6); seq.add('two_hand_work', start=3.0, end=6.0, blend=.5)
+    seq = mocap.Sequence(fps=30); seq.add('scared', start=12.0, end=16.37); seq.add('look_at_device', start=3.6, end=6.25, blend=.5)
     NL = 1503 - 1294 + 1; resL = anim.seated_mix(arm, seq, NL, start_frame=1294, at=at); s = anim.fit_chair(arm, ch, 1294, at)
     report('larry_chair', arm, resL, meshes(ch))
     anc = [Vector((ch.location.x + ax * s, ch.location.y + ay * s, az * s)) for ax, ay, az in ((-.36, -.06, .70), (.36, -.06, .70), (-.25, .3, .9), (.25, .3, .9))]
@@ -195,11 +232,16 @@ def build():
         mid = (a_ + t_) / 2; low.append(props.rope('hang_rope', [tuple(a_), tuple(mid), tuple(t_)], .008, rm))
     for o in [top_of(arm), ch] + low: keep_parent(o, hang)
     hang.location = PW; cuffs = None
-    for f, dz in ((1293, 0), (1430, 0), (1431, -(HANG - .25)), (1472, -(HANG - .25)), (1494, -HANG), (1503, -HANG)):
-        hang.location = (PW.x, PW.y, PW.z + dz); hang.keyframe_insert('location', frame=f)
-    for fc in hang.animation_data.action.fcurves:
-        for k in fc.keyframe_points:
-            k.interpolation = 'CONSTANT' if k.co.x == 1430 else ('SINE' if k.co.x == 1472 else 'LINEAR'); k.easing = 'EASE_IN_OUT'
+    def key_hang(hov):
+        if hang.animation_data and hang.animation_data.action:
+            for fc in [fc for fc in hang.animation_data.action.fcurves if fc.data_path == 'location']: hang.animation_data.action.fcurves.remove(fc)
+        for f, dz in ((1293, 0), (1430, 0), (1431, -(HANG - hov)), (1474, -(HANG - hov)), (1494, -HANG), (1503, -HANG)):
+            hang.location = (PW.x, PW.y, PW.z + dz); hang.keyframe_insert('location', frame=f)
+        for fc in hang.animation_data.action.fcurves:
+            if fc.data_path != 'location': continue
+            for k in fc.keyframe_points:
+                k.interpolation = 'CONSTANT' if k.co.x == 1430 else ('SINE' if k.co.x == 1474 else 'LINEAR'); k.easing = 'EASE_IN_OUT'
+    key_hang(.25)
     for f in range(1288, 1431, 6):                                           # pendulum swing about the snag point
         t = (f - 1294) / FPS; hang.rotation_euler = (math.radians(1.6) * math.sin(t * 2.1), math.radians(1.3) * math.sin(t * 1.7 + 1), math.radians(5) * math.sin(t * .8))
         hang.keyframe_insert('rotation_euler', frame=f)
@@ -217,11 +259,11 @@ def build():
     for f in range(1288, 1740, 8):
         t = (f - 1294) / FPS; bob.rotation_euler = (math.radians(2.0) * math.sin(t * 1.3 + .5), math.radians(2.4) * math.sin(t * 1.1), 0); bob.keyframe_insert('rotation_euler', frame=f)
     # sparks where the ropes touch the line: a small one (f1313) and the big zap that trips the grid (f1344)
-    sm = new_mat('spark', (1, .9, .6)); emit(sm, (1, .85, .5), 60)
+    sm = new_mat('spark', (1, .9, .6)); emit(sm, (1, .85, .5), 25)
     bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=.12, location=PW); sp = bpy.context.object; sp.name = 'spark_core'; assign(sp, sm)
     dm = sp.modifiers.new('d', 'DISPLACE'); tx = bpy.data.textures.new('spk', 'VORONOI'); tx.noise_scale = .05; dm.texture = tx; dm.strength = .35
-    sld = bpy.data.lights.new('spark_light', 'POINT'); sld.color = (1, .85, .6); sl = bpy.data.objects.new('spark_light', sld); S.collection.objects.link(sl); sl.location = PW + Vector((0, -.15, -.15))
-    for f, sc, e in ((1293, 0, 0), (1312, 0, 0), (1313, .8, 900), (1315, .5, 400), (1316, .9, 800), (1319, 0, 0), (1343, 0, 0), (1344, 1.8, 6000), (1346, 2.4, 9000), (1348, 1.2, 3000), (1351, 0, 0)):
+    sld = bpy.data.lights.new('spark_light', 'POINT'); sld.color = (1, .85, .6); sl = bpy.data.objects.new('spark_light', sld); S.collection.objects.link(sl); sl.location = PW + Vector((0, -.6, -.5)); sld.shadow_soft_size = .15
+    for f, sc, e in ((1293, 0, 0), (1312, 0, 0), (1313, .8, 500), (1315, .5, 250), (1316, .9, 450), (1319, 0, 0), (1343, 0, 0), (1344, 1.4, 1200), (1346, 1.9, 1800), (1348, 1.0, 800), (1351, 0, 0)):
         sp.scale = (sc, sc, sc); sp.keyframe_insert('scale', frame=f); sp.rotation_euler = (f * .7, f * 1.3, f * .4); sp.keyframe_insert('rotation_euler', frame=f); sld.energy = e; sld.keyframe_insert('energy', frame=f)
     for i in range(16):                                                      # falling sparks from the big zap
         bpy.ops.mesh.primitive_uv_sphere_add(radius=.022, segments=6, ring_count=4, location=PW); q = bpy.context.object; q.name = 'spark_bit'; assign(q, sm)
@@ -236,14 +278,26 @@ def build():
         for pb in arma.pose.bones: pb.location = (0, 0, 0); pb.rotation_mode = 'QUATERNION'; pb.rotation_quaternion = (1, 0, 0, 0)
         if arma.animation_data: arma.animation_data.action = None
         bpy.context.view_layer.update()
-        sq = mocap.Sequence(fps=30); sq.add('idle_still', start=5.0, end=9.57); sq.add('two_hand_work', start=6.0, end=8.5, blend=.45)
+        sq = mocap.Sequence(fps=30); sq.add('idle_still', start=5.0, end=9.37); sq.add('look_at_device', start=3.3, end=6.0, blend=.45)
         return mocap.apply(arma, sq, start_frame=1294, at=(at_[0], at_[1]), heading=180, floor_z=at_[2])
-    resA = officer_a(fa); S.frame_set(1455); bpy.context.view_layer.update()
-    wl = (bw(arm, 'LeftHand') + bw(arm, 'RightHand')) / 2; ho = (bw(arma, 'LeftHand', True) + bw(arma, 'RightHand', True)) / 2
-    fa = (fa[0] + wl.x - ho.x, fa[1] + (wl.y - .10) - ho.y, fa[2]); resA = officer_a(fa); S.frame_set(1455); bpy.context.view_layer.update()
-    print('CUFF frame 1455: larry wrists', [round(v, 3) for v in wl], 'officer hands', [round(v, 3) for v in (bw(arma, 'LeftHand', True) + bw(arma, 'RightHand', True)) / 2], 'officer at', fa)
+    def hands():
+        d = []
+        for f in range(1446, 1471, 4):
+            S.frame_set(f); bpy.context.view_layer.update()
+            d.append((bw(arm, 'LeftHand'), bw(arm, 'RightHand'), bw(arma, 'LeftHand', True), bw(arma, 'RightHand', True)))
+        return d
+    resA = officer_a(fa); d = hands(); n = len(d)
+    wl = sum(((a_ + b_) / 2 for a_, b_, _, _ in d), Vector()) / n; ho = sum(((c_ + e_) / 2 for _, _, c_, e_ in d), Vector()) / n
+    hov = max(.12, min(.6, .25 + (ho.z - .02) - wl.z)); key_hang(hov)          # hover height that puts his wrists at the officer's hands
+    fa = (fa[0] + wl.x - ho.x, fa[1] + (wl.y - .07) - ho.y, fa[2]); resA = officer_a(fa); d = hands()
+    print('CUFF hover', round(hov, 3), 'officer at', [round(v, 3) for v in fa])
+    for a_, b_, c_, e_ in d: print('CUFF officer L hand -> Larry R wrist', round((c_ - b_).length, 3), ' officer R hand -> Larry L wrist', round((e_ - a_).length, 3), ' dz', round(((c_ + e_) / 2 - (a_ + b_) / 2).z, 3))
+    S.frame_set(1455); bpy.context.view_layer.update()
     cuffs = handcuffs(arm)
     sw = props.sandwich(half=True); hd = bw(arm, 'RightHand'); ht = bw(arm, 'RightHand', True); sw.location = hd + (ht - hd).normalized() * .10 + Vector((0, 0, .035))
+    bpy.context.view_layer.update(); swm = [o for o in [sw] + meshes(sw) if o.type == 'MESH']; body = mocap.body_meshes(arm); n0 = sets.intersections(swm, body); k = 0
+    while sets.intersections(swm, body) and k < 16: sw.location.z += .004; bpy.context.view_layer.update(); k += 1      # lift it out of the fingers: it rests on the hand
+    print('SANDWICH triangles touching the hand before', n0, 'after', sets.intersections(swm, body), 'lifted', round(k * .004, 3))
     chars.to_bone(sw, arm, 'RightHand')
     fb = (9.6, -3.9, 0); rb, armb, msb = chars.make_extra('police_b', fb)
     sq = mocap.Sequence(fps=30); sq.add('idle_still', start=1.0, end=8.2)
@@ -287,16 +341,19 @@ def build():
         e = bpy.data.objects.new('roof_balloon', None); S.collection.objects.link(e); e.location = A0 + Vector((dxa * s, 0, 0)); e.parent = pc
         b = props.balloon(.42, col, f'roof_balloon_{i}'); b.parent = e; b.location = (0, 0, Ln); ln = props.rope('roof_line', [(0, 0, 0), (0, 0, Ln / 2), (0, 0, Ln)], .004, lm); ln.parent = e
         for f in range(1500, 1730, 4):
-            t = (f - 1294) / FPS; lean = min(48, car_v(f) * 6.5); e.rotation_euler = (math.radians(-lean + 5 * math.sin(t * 5 + i * 2)), math.radians(8 * math.sin(t * 3.3 + i) + dxa * 60), 0); e.keyframe_insert('rotation_euler', frame=f)
+            t = (f - 1294) / FPS; lean = min(48, car_v(f) * 5.0); e.rotation_euler = (math.radians(-lean + 5 * math.sin(t * 5 + i * 2)), math.radians(8 * math.sin(t * 3.3 + i) + dxa * 60), 0); e.keyframe_insert('rotation_euler', frame=f)
         bal += [b, ln]
     for o in [top_of(arm2), top_of(arm3), top_of(arm4), ch2] + straps: keep_parent(o, pc)
     incar = list(ms2) + list(ms3) + list(ms4) + meshes(ch2) + straps + bal
     vis(incar, T22, None)
     S.frame_set(T22); bpy.context.view_layer.update(); hl = bw(arm2, 'Head', True)
-    lamp_('dome', 'POINT', (0, .3, 1.28), (1, .8, .55), 5, shadow_soft_size=.1)
+    lamp_('dome', 'POINT', (-.15, .25, 1.27), (1, .8, .55), 16, shadow_soft_size=.1); upright_head(arm2, T22, turn=-28)
+    S.frame_set(T22); bpy.context.view_layer.update(); hl = bw(arm2, 'Head', True)
     for nm_, mm_ in (('larry', ms2), ('driver', ms3), ('passenger', ms4)):
         lo_, hi_ = wbounds([o for o in mm_ if o.type == 'MESH']); print('INCAR', nm_, 'bounds', lo_.round(2), hi_.round(2), '(roof 1.43)')
     report('larry_car', arm2, res2); report('driver', arm3, res3); report('passenger', arm4, res4)
+    try: spin_wheels(pc)
+    except Exception as e: print('WHEELS not split:', e)
     pc.rotation_euler = (0, 0, math.pi / 2)
     for f in range(FRAMES[0] - 1, FRAMES[1] + 2):
         pc.location = (car_x(f), CAR0[1], 0); pc.keyframe_insert('location', frame=f)
@@ -311,7 +368,7 @@ def build():
     prel = None
     for f in range(T22 - 1, FRAMES[1] + 40):
         if f <= REL:
-            lean = math.radians(min(48, car_v(f) * 6.5) + 4 * math.sin(f * .21)); a_ = anchor_w(f)
+            lean = math.radians(min(48, car_v(f) * 5.0) + 4 * math.sin(f * .21)); a_ = anchor_w(f)
             p = a_ + Vector((-math.sin(lean) * Ln, .25 * math.sin(f * .13), math.cos(lean) * Ln)); tl = a_; prel = (p.copy(), a_.copy())
         else:
             t = (f - REL) / FPS; p0, a0 = prel; vx = car_v(REL) * .55
@@ -329,6 +386,7 @@ def build():
     c = cam.constraints.new('TRACK_TO'); c.target = tgt; c.track_axis = 'TRACK_NEGATIVE_Z'; c.up_axis = 'UP_Y'
     S.frame_set(1455); bpy.context.view_layer.update(); wr = (bw(arm, 'LeftHand') + bw(arm, 'RightHand')) / 2; sh = bw(arma, 'RightShoulder')
     S.frame_set(1494); bpy.context.view_layer.update(); ft = (bw(arm, 'LeftFoot') + bw(arm, 'RightFoot')) / 2
+    area((ft.x + 1.0, ft.y + .9, 1.0), (ft.x, ft.y, .1), .7, 30, (1, .85, .65))      # a little light on the shoes (headlight spill)
     K1 = [
         (1278, (18.6, -13.6, 17.8), (13, -6.3, 13.4)),
         (1294, (18.0, -13.0, 15.6), (13, -6.5, 12.6)),                      # 20a moving down past the balloons
@@ -339,15 +397,16 @@ def build():
         (1418, (-38, -118, 124), (0, 175, 0)),                              #     arc: the whole neighbourhood going dark
         (1438, (sh.x + .75, sh.y - 1.45, sh.z + .32), (wr.x, wr.y + .1, wr.z + .12)),   # 21a dive to the officer's shoulder: FOCUS the police
         (1470, (sh.x + .80, sh.y - .30, sh.z + .30), (wr.x, wr.y, wr.z - .03)),   #     push: FOCUS the handcuffs
-        (1489, (ft.x + 1.75, ft.y + .25, .36), (ft.x, ft.y - .12, .13)),         # 21b down his legs: FOCUS the shoes touching the street (f1494)
-        (1503, (ft.x + 1.35, ft.y + .32, .27), (ft.x, ft.y - .12, .10)),
-        (1516, (ft.x + 1.1, ft.y + .36, .24), (ft.x, ft.y - .12, .10)),
+        (1482, (ft.x + 2.7, ft.y + .40, .62), (ft.x, ft.y - .10, .30)),         # 21b low push-in: FOCUS the shoes coming down and touching the street (f1494)
+        (1494, (ft.x + 1.25, ft.y + .28, .26), (ft.x, ft.y - .12, .12)),         # 21b down his legs: FOCUS the shoes touching the street (f1494)
+        (1503, (ft.x + .82, ft.y + .16, .19), (ft.x, ft.y - .12, .10)),
+        (1516, (ft.x + .50, ft.y + .05, .15), (ft.x, ft.y - .12, .09)),
     ]
     def cw(f, dx, y, z): return (car_x(f) + dx, y, z)
     K2 = [
-        (1490, cw(1504, -3.6, -6.9, 1.0), cw(1504, -.5, -1.6, 1.5)),
-        (1504, cw(1504, -2.9, -6.6, 1.15), cw(1504, -.5, -1.6, 1.55)),      # 22a side tracking: FOCUS the cruiser pulling away, chair on the roof
-        (1549, cw(1549, .7, -5.7, 1.5), cw(1549, -.55, -1.6, 1.6)),
+        (1490, cw(1504, 2.6, -6.9, 1.0), cw(1504, -.3, -1.6, 1.45)),
+        (1504, cw(1504, 1.7, -6.5, 1.1), cw(1504, -.3, -1.6, 1.5)),      # 22a side tracking: FOCUS the cruiser pulling away, chair on the roof
+        (1549, cw(1549, -.2, -5.6, 1.5), cw(1549, -.55, -1.6, 1.6)),
         (1572, cw(1572, -hl.y + 1.25, -4.55, hl.z - .30), cw(1572, -hl.y, CAR0[1] + hl.x, hl.z - .14)),    # 22b push to the rear window: FOCUS Larry on the back seat ("idiot")
         (1600, cw(1600, -hl.y + .85, -4.0, hl.z - .32), cw(1600, -hl.y, CAR0[1] + hl.x, hl.z - .14)),
         (1626, cw(1626, -4.2, -5.2, 5.6), cw(1626, -.4, -1.6, 2.3)),        # 22c crane-up: FOCUS the chair strapped on the roof, balloons bobbing
@@ -365,7 +424,7 @@ def build():
                 for k in fc.keyframe_points: k.interpolation = 'BEZIER'; k.handle_left_type = 'AUTO_CLAMPED'; k.handle_right_type = 'AUTO_CLAMPED'
         return [[o.animation_data.action.fcurves.find('location', index=i) for i in range(3)] for o in (a, b)]
     P1, P2 = path(K1), path(K2)
-    LENS = [(1278, 26), (1313, 30), (1342, 28), (1372, 24), (1418, 24), (1438, 35), (1470, 42), (1489, 35), (1503, 35), (1503.5, 28), (1549, 28), (1572, 50), (1600, 55), (1626, 28), (1690, 24), (1765, 22)]
+    LENS = [(1278, 26), (1313, 30), (1342, 28), (1372, 24), (1418, 24), (1438, 35), (1470, 42), (1482, 32), (1503, 40), (1503.5, 28), (1549, 28), (1572, 50), (1600, 55), (1626, 28), (1690, 24), (1765, 22)]
     for f in range(FRAMES[0], FRAMES[1] + 1):
         P = P1 if f < T22 else P2
         cam.location = [fc.evaluate(f) for fc in P[0]]; cam.keyframe_insert('location', frame=f); tgt.location = [fc.evaluate(f) for fc in P[1]]; tgt.keyframe_insert('location', frame=f)

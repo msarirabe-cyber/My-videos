@@ -39,7 +39,7 @@ def Zr(f):
     """height of the flying rig (chair + Larry + balloons)"""
     f = np.asarray(f, float)
     z = 10.0 * sstep((f - 655) / 70.0)
-    z = z + .12 * np.sin((f - 725) / 30 * 2.2) * (f > 725) * sstep((f - 725) / 20)
+    z = z + .12 * np.sin((f - 725) / 30 * 2.2) * (f > 725) * sstep((f - 725) / 20) * (1 - sstep((f - 736) / 10))      # gentle bob, steady for the knife macro
     t = np.maximum(f - LAUNCH, 0) / FPS
     return z + .5 * 26.0 * t * t
 
@@ -223,7 +223,7 @@ def build():
 
     # ---------------- segment B (f393-482): at the helium tank, then kneels and ties the rope to the chair   [mocap idle_standing + kneel]
     NB = 482 - 393 + 1; sq = mocap.Sequence(fps=30); sq.add('idle_standing', start=1.0, end=1.12); sq.add('kneel', start=0.0, end=3.0, blend=.1)
-    BAT = (KN[0] - .72, KN[1] - .16)
+    BAT = (KN[0] - .92, KN[1] - .16)
     rb = mocap.apply(arm, sq, at=BAT, heading=90); MB, HB = fit_len(rb.M, rb.hips, NB)
     tank, wheel = props.helium_tank(); tank.location = (BAT[0] + .46, BAT[1] - .40, 0); tank.rotation_euler = (0, 0, 0)
     VALVE = np.array([tank.location.x, tank.location.y, 1.30 + .15 + .009])
@@ -265,7 +265,7 @@ def build():
     wig = (wr - wr[i0:i1].mean(0)) * .2; wig *= np.minimum(1, .012 / (np.linalg.norm(wig, axis=1, keepdims=True) + 1e-9)); wig += np.outer(np.sin(np.arange(ND) * 1.5), dirA * 0 + np.array([0, .012, -.003]))         # keep the clip's own small motion + sawing
     wah = win(797, 839, 8, 0)[223:]; AR = np.array([CH.x - .36 * s, CH.y - .12 * s, .70 * s + .012]); AL = np.array([CH.x + .36 * s, CH.y - .12 * s, .70 * s + .012])   # launch: he clutches the chair arms
     MD = orient_hand(T, MD, HD, 'Right', wah * .9, (0, 0, -1)); MD = orient_hand(T, MD, HD, 'Left', wah * .9, (0, 0, -1))
-    MD = ik_to(T, MD, HD, 'Right', AR, wah, off=(0, 0, .03)); MD = ik_to(T, MD, HD, 'Left', AL, wah, off=(0, 0, .03))
+    MD = ik_to(T, MD, HD, 'Right', AR, wah, off=(0, 0, .06)); MD = ik_to(T, MD, HD, 'Left', AL, wah, off=(0, 0, .06))
     MD = orient_hand(T, MD, HD, 'Right', wkn, (1, 0, 0), (0, -.15, -1)); MD = ik_to(T, MD, HD, 'Right', CUTP + wig, wkn, off=(0, .08, .025))
 
     # ---------------- one action for Larry
@@ -360,7 +360,7 @@ def build():
         z = float(Zr(f)); keys.append((f, V(CH.x + off[0], CH.y + off[1], z + off[2]), V(CH.x, CH.y - (0 if f == 726 else .5), z + .3 if f == 726 else z * .5)))
     c3 = CUTP + np.array([0, 0, 10.0])
     keys += [(752, V(c3[0] - .46, c3[1] + .10, c3[2] + .42), V(*c3)),                    # 13 pocketknife on the tether (close macro, slow orbit)
-             (766, V(c3[0] - .50, c3[1] - .05, c3[2] + .34), V(*c3)), (797, V(c3[0] - .48, c3[1] - .20, c3[2] + .27), V(c3[0], c3[1], c3[2] + float(Zr(797)) - 10))]
+             (766, V(c3[0] - .48, c3[1] + .20, c3[2] + .37), V(*c3)), (797, V(c3[0] - .40, c3[1] + .32, c3[2] + .31), V(c3[0], c3[1], c3[2] + float(Zr(797)) - 10))]
     lag = {802: 0, 808: 0, 814: 0, 820: .5, 826: 2.5, 832: 6.5, 839: 13.0}
     for f, dz in lag.items():                                                            # 14 from below as he rockets up; he pulls away at the end
         z = float(Zr(f)); k = (f - 802) / 37.0; keys.append((f, V(CH.x + 1.1 + .5 * k, CH.y - 3.4 - .6 * k, z - .9 - dz), V(CH.x, CH.y, z + 1.1)))
