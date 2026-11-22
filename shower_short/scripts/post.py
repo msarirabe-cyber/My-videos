@@ -252,8 +252,15 @@ def take_frame(take, f, D):
     return D + f"{take}_{f:04d}.png"
 
 
+BRIDGES = [('T7', 944, 949)]          # camera passes through a wall here: dissolve across those frames instead
+
+
 def frame_image(f, D, size):
     """the take that shows global frame f; at a set change the two takes overlap and dissolve over the last XFADE frames"""
+    for t, b0, b1 in BRIDGES:
+        if b0 < f < b1:
+            A = Image.open(take_frame(t, b0, D)).convert('RGB').resize(size); B = Image.open(take_frame(t, b1, D)).convert('RGB').resize(size)
+            return Image.blend(A, B, (f - b0) / (b1 - b0))
     inside = [(t, a, b) for (t, a, b) in TAKE_ORDER if a <= f <= b]
     load = lambda t: Image.open(take_frame(t, f, D)).convert('RGB').resize(size)
     if len(inside) == 1: return load(inside[0][0])
