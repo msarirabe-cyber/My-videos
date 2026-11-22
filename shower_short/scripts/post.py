@@ -235,24 +235,26 @@ if __name__ == "__main__":
 
 
 # ================================================================== full video
-TAKE_ORDER = [('T1', 1, 147), ('T2', 141, 345), ('T3', 336, 389), ('T4', 380, 459), ('T5', 450, 602), ('T5b', 594, 681),
-              ('T6', 672, 933), ('T7', 924, 1167), ('T8', 1158, 1215), ('T9', 1206, 1281), ('T10', 1272, 1470)]
-N_FRAMES = 1470
+OFF = 30                                        # 1 s intro (he looks into the lens) before the voice: everything after shot 1 starts 30 frames later
+VOFF = OFF / 30.0
+TAKE_ORDER = [('T1', 1, 147 + OFF)] + [(t, a + OFF, b + OFF) for t, a, b in [('T2', 141, 345), ('T3', 336, 389), ('T4', 380, 459), ('T5', 450, 602), ('T5b', 594, 681),
+              ('T6', 672, 933), ('T7', 924, 1167), ('T8', 1158, 1215), ('T9', 1206, 1281), ('T10', 1272, 1470)]]
+N_FRAMES = 1479                                 # 49.3 s: the voice ends ~2 s before the end
 XFADE = 4                                       # dissolve length at each set change (frames)
 
 
 def fr(t): return int(round(t * FPS)) + 1
 
 
-SPLIT = (fr(35.15), fr(36.40))
+SPLIT = (fr(35.15) + OFF, fr(36.40) + OFF)
 
 
 def take_frame(take, f, D):
     if take == 'T1': return S + f"render/preview/s1_{f:04d}.png"
-    return D + f"{take}_{f:04d}.png"
+    return D + f"{take}_{f - OFF:04d}.png"
 
 
-BRIDGES = [('T7', 944, 949)]          # camera passes through a wall here: dissolve across those frames instead
+BRIDGES = [('T7', 944 + OFF, 949 + OFF)]          # camera passes through a wall here: dissolve across those frames instead
 
 
 def frame_image(f, D, size):
@@ -274,7 +276,7 @@ def split_screen(f, D, size):
     """left half: Timothy (2nd camera), right half: the homeowner; a thin dark seam = the door between them.
     The seam slides in from the left edge and back out (5 frames each)."""
     W, H = size
-    L = Image.open(D + f"T7split_{f:04d}.png").convert('RGB').resize(size); R = Image.open(D + f"T7_{f:04d}.png").convert('RGB').resize(size)
+    L = Image.open(D + f"T7split_{f - OFF:04d}.png").convert('RGB').resize(size); R = Image.open(D + f"T7_{f - OFF:04d}.png").convert('RGB').resize(size)
     k = max(0.0, min(1.0, (f - SPLIT[0]) / 5.0, (SPLIT[1] - f) / 5.0)); k = k * k * (3 - 2 * k)
     half = int(round(W / 2 * k))
     if half < 2: return R
@@ -405,21 +407,24 @@ def contact_sheets(D, outdir, size=(180, 320), per=30):
 
 def full(D=None, size=(340, 604), name="shower_check_low"):
     D = D or S + "render/low/"; os.makedirs(D + "comp", exist_ok=True); out = S + "outputs/"
-    words = json.load(open(S + "audio/words.json")); groups = caption_groups(words)
+    words = [dict(w, s=w['s'] + VOFF, e=w['e'] + VOFF) for w in json.load(open(S + "audio/words.json"))]; groups = caption_groups(words)
     head = {int(k): v for k, v in json.load(open(S + "render/preview/head_s1.json")).items()}
     for f in range(1, N_FRAMES + 1):
         t = (f - 1) / FPS
         im = split_screen(f, D, size) if SPLIT[0] <= f <= SPLIT[1] else frame_image(f, D, size)
-        if f in head: im = draw_idiot(im, t, head[f])
+        if f in head: im = draw_idiot(im, t, head[f], t0=0.30 + VOFF, t1=1.75 + VOFF)
         im = draw_caption(im, groups, t)
         im.save(D + f"comp/c_{f:04d}.png")
     dur = N_FRAMES / FPS
-    m = sfx_full(dur); m.write(out + "shower_sfx.wav")
+    m0 = sfx_full(dur - VOFF); m = Mix(dur); i = int(VOFF * SR)
+    m.b[i:i + len(m0.b)] += m0.b[:m.n - i]
+    m.room_tone(0, VOFF + 0.4, 0.05); m.shower(0, VOFF + 0.4, 0.05); m.drip(0.25, 0.16); m.drip(0.7, 0.14)
+    m.write(out + "shower_sfx.wav")
     subprocess.check_call(["ffmpeg", "-y", "-v", "error", "-framerate", str(FPS), "-i", D + "comp/c_%04d.png", "-i", S + "shower_voice.mp3", "-i", out + "shower_sfx.wav",
-                           "-filter_complex", "[1:a]volume=1.0,apad[v];[2:a]volume=0.75[s];[v][s]amix=inputs=2:normalize=0:duration=longest[a]",
+                           "-filter_complex", "[1:a]adelay=1000|1000,volume=1.0,apad[v];[2:a]volume=0.75[s];[v][s]amix=inputs=2:normalize=0:duration=longest[a]",
                            "-map", "0:v", "-map", "[a]", "-t", f"{dur}", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-c:a", "aac", "-b:a", "192k", out + name + ".mp4"])
     subprocess.check_call(["ffmpeg", "-y", "-v", "error", "-framerate", str(FPS), "-i", D + "comp/c_%04d.png", "-i", S + "shower_voice.mp3",
-                           "-map", "0:v", "-map", "1:a", "-af", "apad", "-t", f"{dur}", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-c:a", "aac", "-b:a", "192k", out + name.replace('check_low', 'voice_only_low') + ".mp4"])
+                           "-map", "0:v", "-map", "1:a", "-af", "adelay=1000|1000,apad", "-t", f"{dur}", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-c:a", "aac", "-b:a", "192k", out + name.replace('check_low', 'voice_only_low') + ".mp4"])
     print("wrote", out + name + ".mp4")
 
 

@@ -5,6 +5,7 @@ S="/home/user/My-videos/shower_short/"
 sys.path.insert(0,S+"scripts"); sys.path.insert(0,"/home/user/My-videos/mocap")
 import rutil, cast, mocap, dog, props, sets, acting
 FPS=30
+PRE=30      # 1 s intro before the voice starts: he looks into the camera
 def cut_hole(root, box):
     """cut a rectangular opening (x0,x1,y0,y1,z0,z1 world) through every mesh of a set"""
     x0,x1,y0,y1,z0,z1=box
@@ -58,7 +59,7 @@ def build(n_frames=150, res=(340,604), samples=14):
     ph_t=props.phone("PhoneTim",screen='call')
     F=len(r_t.M); w=np.ones(F)
     acting.phone_to_ear(tim,r_t,'Right',w,phone=ph_t)
-    acting.head_turn(tim,r_t,-28*acting.weight_curve(F,60,78,100,118),4*acting.weight_curve(F,60,78,100,118))   # nervous glance back at the door
+    acting.head_turn(tim,r_t,-28*acting.weight_curve(F,60+PRE,78+PRE,100+PRE,118+PRE),4*acting.weight_curve(F,60+PRE,78+PRE,100+PRE,118+PRE))   # looks into the lens, then a nervous glance back at the door   # nervous glance back at the door
     # ---------------- homeowner: other side of the door, phone at the left ear, arguing gesture; work bag on shoulder dropped by his feet
     root,home,hm,by=cast.load_mrman('homeowner')
     seq=mocap.Sequence(fps=FPS); seq.add('argue',start=3.4,end=3.4+n_frames/FPS+0.2)
@@ -73,7 +74,7 @@ def build(n_frames=150, res=(340,604), samples=14):
         darm,dm,ex=cast.load_dog(v); tr=dog.Track(n_frames+2,FPS); tr.yaw0=math.radians(y0)
         tr.xy[:]=(cx,cy)
         if i==0:
-            tr.key('sniff',[(0,0.9),(55,0.9),(75,0.0)]); tr.key('pant',[(70,0),(90,0.9)]); tr.key('wag',[(0,0.5),(n_frames,0.5)])
+            tr.key('sniff',[(0,0.9),(55+PRE,0.9),(75+PRE,0.0)]); tr.key('pant',[(70+PRE,0),(90+PRE,0.9)]); tr.key('wag',[(0,0.5),(n_frames,0.5)])
         else:
             tr.key('pant',[(0,1.0),(n_frames,1.0)]); tr.key('wag',[(0,0.2),(n_frames,0.2)]); tr.key('head_pitch',[(0,-0.12),(n_frames,-0.12)])
         d=dog.Dog(darm,seed=i+3); d.animate(tr,1); dogs.append((darm,dm,d))
@@ -95,21 +96,34 @@ def camera(ctx, n_frames):
     def sm(u): u=min(max(u,0),1); return 1-(1-u)**3          # fast start, soft landing
     hb=[b.name for b in ctx['tim'].data.bones if b.name.endswith('Head')][0]
     keys={}
+    # where his face actually points (head bone, smoothed): the intro + framing 1 stay in front of his face
+    import numpy as np
+    tim=ctx['tim']; R0=tim.data.bones[hb].matrix_local.to_3x3(); lf=R0.inverted()@Vector((0,-1,0))
+    fd=[]
     for f in range(1,n_frames+1):
-        s.frame_set(f); t=(f-1)/FPS
+        s.frame_set(f); d=tim.matrix_world.to_3x3()@tim.pose.bones[hb].matrix.to_3x3()@lf; fd.append(math.atan2(d.y,d.x))
+    fd=np.unwrap(np.array(fd)); k=np.exp(-0.5*(np.arange(-12,13)/5.0)**2); k/=k.sum(); fd=np.convolve(np.pad(fd,12,mode='edge'),k,'valid')
+    def onface(f,th_deg,d,dz=0.0):
+        s.frame_set(f); hh=head_pos(tim,hb)+Vector((0,0,0.10)); a_=fd[f-1]+math.radians(th_deg)
+        return hh+Vector((d*math.cos(a_),d*math.sin(a_),dz)), hh
+    p1_end,_=onface(PRE+int(1.45*FPS)+1,-8,0.78,0.03)
+    for f in range(1,n_frames+1):
+        s.frame_set(f); t=(f-1-PRE)/FPS
         h=head_pos(ctx['tim'],hb)+Vector((0,0,0.10))
         fa=math.radians(-55); base=math.atan2(-math.cos(fa),math.sin(fa))      # direction he faces (angle in the XY plane)
         def onarc(th_deg,d,dz=0.0):
             a_=base+math.radians(th_deg); return h+Vector((d*math.cos(a_),d*math.sin(a_),dz))
-        # framing 1 (0-1.45 s): tight on his face, arcing from his left toward the front
-        p1=onarc(38-34*sm(t/1.45),0.80,0.03); l1=h; f1=50
+        # framing 1 (0-1.45 s): tight on his face (he looks into the lens), small arc
+        p1,_=onface(f,-8*sm(t/1.45) if t>0 else 0,0.80-0.02*sm(t/1.45),0.03); l1=h; f1=50
         # framing 2 (1.45-3.2): swing round to the phone side (his right ear), slow creep in
         u=sm((t-1.45)/0.55); cr=0.06*min(max((t-2.0)/1.2,0),1)
-        p2=onarc(4-46*u,0.80-(0.06+cr)*u,-0.05*u); l2=h+Vector((0,0,-0.06*u)); f2=50
+        p2=p1_end.lerp(onarc(-42,0.74-cr,-0.05),u); l2=h+Vector((0,0,-0.06*u)); f2=50
         # framing 3 (3.2-end): pull back through the bathroom wall, slide right to reveal the homeowner and dogs
         u3=sm((t-3.2)/0.75); cr3=min(max((t-3.95)/1.0,0),1.5)
         p3=Vector((1.22+0.05*cr3,-2.45-0.16*cr3,2.30+0.05*cr3)); l3=Vector((1.22,0.15,0.98)); f3=24
-        if t<1.45: p,l,fl=p1,l1,f1
+        if t<0:                                   # intro: slow creep round his face while he looks into the lens
+            v=1-(-t)**1.4; p,l,fl=onface(f,12-12*v,0.98-0.18*v,0.03)[0],h,50
+        elif t<1.45: p,l,fl=p1,l1,f1
         elif t<3.2: p,l,fl=p2,l2,f2
         else:
             p=p2.lerp(p3,u3); l=l2.lerp(l3,u3); fl=f2+(f3-f2)*u3
@@ -121,7 +135,7 @@ def camera(ctx, n_frames):
     return cam
 
 if __name__=="__main__":
-    mode=sys.argv[1]; n=150
+    mode=sys.argv[1]; n=150+PRE
     ctx=build(n); cam=camera(ctx,n); s=ctx['scene']
     if mode=='check':
         for nm,arm,r,obs in (('tim',ctx['tim'],ctx['r_t'],[]),('home',ctx['home'],ctx['r_h'],[])):
