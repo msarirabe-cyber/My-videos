@@ -113,7 +113,10 @@ def cab_glass(truck):
         for v in me.polygons[q].vertices:
             for r in v2p[v]:
                 if r not in seen: seen.add(r); st.append(r)
-    g = new_mat('cab_glass', (.03, .06, .07), rough=.03, alpha=.16, spec=1.0); me.materials.append(g); gi = len(me.materials) - 1
+    g = bpy.data.materials.new('cab_glass'); g.use_nodes = True; nt = g.node_tree; nt.nodes.clear(); out = nt.nodes.new('ShaderNodeOutputMaterial')     # tint + reflections, no diffuse
+    tr = nt.nodes.new('ShaderNodeBsdfTransparent'); tr.inputs[0].default_value = (.72, .84, .82, 1); gl = nt.nodes.new('ShaderNodeBsdfGlossy'); gl.inputs['Roughness'].default_value = .02
+    mx = nt.nodes.new('ShaderNodeMixShader'); mx.inputs[0].default_value = .10; nt.links.new(tr.outputs[0], mx.inputs[1]); nt.links.new(gl.outputs[0], mx.inputs[2]); nt.links.new(mx.outputs[0], out.inputs[0])
+    me.materials.append(g); gi = len(me.materials) - 1
     for i in seen: me.polygons[i].material_index = gi
     return len(seen)
 
@@ -271,17 +274,18 @@ def bubble(name, r, loc, mat, f_pop):
 def room_shot(S, dream_img):
     room = sets.living_room(); bpy.context.view_layer.update()
     couch = [o for o in meshes(room) if o.data.materials and o.data.materials[0].name in ('lambert9SG', 'lambert19SG')]
-    SEAT_TOP, SX, SY = .57, 1.45, 1.66                                   # measured on the model: seat height, free spot between the two pillows
+    SEAT_TOP, SX, SY = .57, 1.45, 1.60                                   # measured on the model: seat height, free spot between the two pillows
     r, arm, ms = chars.make_larry((RO.x, RO.y, RO.z), name='LarryCouch'); f0 = 244; nF = 48
     def sit(at):
         seq = mocap.Sequence(fps=30); seq.add('typing_laptop', start=3.3, end=4.9, speed=.6)       # relaxed, hands resting in his lap
         return anim.seated_mix(arm, seq, nF, start_frame=f0, at=at, lean=.5, name='couch_seated')
-    res = sit((RO.x, RO.y, RO.z)); bz, H = butt_z(arm, 262); s = (bz - RO.z + .03) / SEAT_TOP; print(f'ROOM seat {SEAT_TOP} m, butt {bz - RO.z:.3f} m -> room scale {s:.3f}')
+    res = sit((RO.x, RO.y, RO.z)); bz, H = butt_z(arm, 262); s = (bz - RO.z + .004) / SEAT_TOP; print(f'ROOM seat {SEAT_TOP} m, butt {bz - RO.z:.3f} m -> room scale {s:.3f}')
     room.scale = (s, s, s); room.location = RO; bpy.context.view_layer.update()        # the room is scaled a few % so the real couch seat meets him
     at = (RO.x + SX * s, RO.y + SY * s, RO.z); top_of(arm).location = top_of(arm).location + Vector((SX * s, SY * s, 0)); bpy.context.view_layer.update(); res = sit(at)
     M2 = mocap.fix_arms(res.T, res.M, res.hips, mocap.capsule_radii(res.T)); M2 = M2[0] if isinstance(M2, tuple) else M2     # forearms rest against the belly, not in it
     res.M = M2; old = res.action; res.action = mocap.write_action(res.T, res.M, res.hips, f0, 'couch_seated_fix'); bpy.data.actions.remove(old)
-    rep = mocap.check(arm, res, obstacles=couch, verbose=False); print('CHECK couch'); mocap.print_report(rep)
+    rep = mocap.check(arm, res, obstacles=couch, verbose=False); print('CHECK couch (the "inside" lines treat the hollow couch as a solid block; exact triangle test below)'); mocap.print_report(rep)
+    S.frame_set(262); print('ROOM exact body x couch triangle overlaps at f262:', sets.intersections(mocap.body_meshes(arm), couch))
     # closed shell around the model (it has only two walls and no ceiling): plain painted walls + ceiling just outside its bounds
     lo, hi = wbounds(meshes(room)); wall = new_mat('room_wall', (.66, .58, .44), rough=.9); ceil = new_mat('room_ceiling', (.8, .78, .72), rough=.95); e = .02; HZ = 2.6
     cx, cy = (lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2; sx, sy = hi[0] - lo[0] + 2 * e, hi[1] - lo[1] + 2 * e; yn = RO.y + 2.25 * s    # painted wall right behind the couch, full height

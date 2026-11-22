@@ -81,7 +81,7 @@ def top_of(arm):
 def keep_parent(o, p):
     bpy.context.view_layer.update(); mw = o.matrix_world.copy(); o.parent = p; o.matrix_world = mw
 
-def in_car(arm, upper, n, start, xy, hipz, lean=.8):
+def in_car(arm, upper, n, start, xy, hipz, lean=.3):
     """seated car passenger: legs-forward seated mocap pose (CMU sit clip), upper body from `upper`; hips put at height hipz"""
     S = bpy.context.scene; res = anim.seated_mix(arm, upper, n, start_frame=start, at=(xy[0], xy[1], 0), sit_clip='sit_ground', sit_t=6.0, lean=lean)
     S.frame_set(start); bpy.context.view_layer.update(); t = top_of(arm); t.location.z += hipz - bw(arm, 'Hips').z; bpy.context.view_layer.update(); return res
@@ -266,12 +266,12 @@ def build():
         lamp_('taillight', 'POINT', (sx * 1.1, 2.9, .78), (1, .05, .03), 14, shadow_soft_size=.05)
     # passengers (only from f1504): Larry back right, officers in front
     n22 = FRAMES[1] - T22 + 1
-    r2, arm2, ms2 = chars.make_larry((-.42, .78, 0), name='Larry_car'); sq = mocap.Sequence(fps=30); sq.add('idle_still', start=.5, end=.5 + n22 / 30 + .2)
-    res2 = in_car(arm2, sq, n22, T22, (-.42, .78), .70)
+    r2, arm2, ms2 = chars.make_larry((-.42, .62, 0), name='Larry_car'); sq = mocap.Sequence(fps=30); sq.add('idle_still', start=.5, end=.5 + n22 / 30 + .2)
+    res2 = in_car(arm2, sq, n22, T22, (-.42, .62), .62)
     r3, arm3, ms3 = chars.make_extra('police_a', (.40, -.22, 0), name='police_a_car'); sq = mocap.Sequence(fps=30); sq.add('drive', start=2.0, end=2.0 + n22 / 30 + .2)
-    res3 = in_car(arm3, sq, n22, T22, (.40, -.22), .63)
+    res3 = in_car(arm3, sq, n22, T22, (.40, -.28), .58)
     r4, arm4, ms4 = chars.make_extra('police_b', (-.40, -.22, 0), name='police_b_car'); sq = mocap.Sequence(fps=30); sq.add('idle_still', start=2.0, end=2.0 + n22 / 30 + .2)
-    res4 = in_car(arm4, sq, n22, T22, (-.40, -.22), .63)
+    res4 = in_car(arm4, sq, n22, T22, (-.40, -.28), .58)
     ch2 = sets.lawn_chair('lawn_chair_roof'); ch2.scale = (s, s, s); best = None
     for y in (.5, .6, .7, .8, .9):
         ch2.location = (0, y, 1.9); left = settle(ch2, carm); print('ROOF try y', y, 'z', round(ch2.location.z, 3))
@@ -294,6 +294,8 @@ def build():
     vis(incar, T22, None)
     S.frame_set(T22); bpy.context.view_layer.update(); hl = bw(arm2, 'Head', True)
     lamp_('dome', 'POINT', (0, .3, 1.28), (1, .8, .55), 5, shadow_soft_size=.1)
+    for nm_, mm_ in (('larry', ms2), ('driver', ms3), ('passenger', ms4)):
+        lo_, hi_ = wbounds([o for o in mm_ if o.type == 'MESH']); print('INCAR', nm_, 'bounds', lo_.round(2), hi_.round(2), '(roof 1.43)')
     report('larry_car', arm2, res2); report('driver', arm3, res3); report('passenger', arm4, res4)
     pc.rotation_euler = (0, 0, math.pi / 2)
     for f in range(FRAMES[0] - 1, FRAMES[1] + 2):
