@@ -1,11 +1,11 @@
 """Shot 1 (A): Timothy locked in the bathroom on the phone; pull back through the wall to the homeowner + two dogs."""
-import bpy, bmesh, sys, math, json, numpy as np
+import os, bpy, bmesh, sys, math, json, numpy as np
 from mathutils import Vector, Matrix
 S="/home/user/My-videos/shower_short/"
 sys.path.insert(0,S+"scripts"); sys.path.insert(0,"/home/user/My-videos/mocap")
 import rutil, cast, mocap, dog, props, sets, acting
 FPS=30
-PRE=30      # 1 s intro before the voice starts: he looks into the camera
+PRE=int(os.environ.get("PRE","30"))      # intro frames before the voice (0 = the original shot 1)
 def cut_hole(root, box):
     """cut a rectangular opening (x0,x1,y0,y1,z0,z1 world) through every mesh of a set"""
     x0,x1,y0,y1,z0,z1=box
@@ -148,11 +148,11 @@ if __name__=="__main__":
             rutil.render(f"/tmp/claude-0/-home-user-My-videos/1d02a1a8-13ce-5945-9ce4-caefcf29b7e9/scratchpad/s1_{f:03d}.png",f)
     elif mode=='render':
         a,b=int(sys.argv[2]),int(sys.argv[3]); s.frame_start=a; s.frame_end=b
-        s.render.filepath=S+"render/preview/s1_"; s.render.image_settings.file_format='PNG'
+        s.render.filepath=S+os.environ.get("S1OUT","render/preview/")+"s1_"; s.render.image_settings.file_format='PNG'
         # head position on screen for the IDIOT arrow
         from bpy_extras.object_utils import world_to_camera_view
         hb=[b_.name for b_ in ctx['tim'].data.bones if b_.name.endswith('Head')][0]; pts={}
         for f in range(a,b+1):
             s.frame_set(f); v=world_to_camera_view(s,cam,head_pos(ctx['tim'],hb)+Vector((0,0,0.12))); pts[f]=(v.x,v.y)
-        json.dump(pts,open(S+"render/preview/head_s1.json","w"))
+        json.dump(pts,open(S+os.environ.get("S1OUT","render/preview/")+"head_s1.json","w"))
         bpy.ops.render.render(animation=True)
