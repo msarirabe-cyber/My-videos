@@ -10,7 +10,8 @@ SHOT LIST (frame = round(t*30)+1; moves named after CLAUDE.md 13.3)
 10  f483-535  dive to high angle       FOCUS sandwiches in the cooler, the soda can going in ("packed sandwiches, a soda")
 11  f536-585  slow lateral dolly (15)  FOCUS pellet gun across his lap ("and a pellet gun")
     f585-648  tilt up along the barrel FOCUS the balloons above ("pop the balloons when he wanted to come down")
-12  f649-712  crane-up (8)             FOCUS Larry rising in the chair, waving, friends on the ropes ("His plan was to float about 30 feet")
+12  f649-676  over-the-shoulder (1)    FOCUS the two friends leaning back on the ropes as the chair lifts
+    f676-712  crane-up (8)             FOCUS Larry rising in the chair, waving ("His plan was to float about 30 feet")
     f712-744  wrap-around (4)          FOCUS the backyard below him ("over his backyard")
 13  f745-797  macro insert, slow orbit FOCUS pocketknife on the tether; it snaps at f787 ("But when he cut the rope")
 14  f798-839  object-follow from below FOCUS Larry shooting up, a sandwich drops past the lens ("he went flying") -> next scene: high pull-back
@@ -122,6 +123,13 @@ def set_line(o, A, B, f0):
         for p in ('location', 'rotation_quaternion', 'scale'): o.keyframe_insert(p, frame=f0 + i)
     for fc in o.animation_data.action.fcurves:
         for k in fc.keyframe_points: k.interpolation = 'LINEAR'
+def set_rope(name, r, mat, A, B, sag, f0, n=8):
+    """rope from A[f] to B[f] as n short segments on a sagging curve (sag[f] = vector the middle hangs by); returns the segments"""
+    A = np.asarray(A, float); B = np.asarray(B, float); sag = np.asarray(sag, float); segs = []
+    def pt(k): t = k / n; p = A + (B - A) * t + sag * (4 * t * (1 - t)); p[:, 2] = np.maximum(p[:, 2], .012); return p
+    for k in range(n):
+        o = line(f'{name}_{k}', r, mat); set_line(o, pt(k), pt(k + 1), f0); segs.append(o)
+    return segs
 def grip(arm, T, side, w, angs=((70, 85, 60), (18, 30, 25))):
     """finger pose on top of the mocap: curl the fingers of one hand (weight w per scene frame) - for holding things"""
     act = arm.animation_data.action; sgn = 1 if side == 'Left' else -1
@@ -199,7 +207,7 @@ def build():
     STACK = (YX - 2.7, YY + 1.5)
     MA, HA = xform(MA, HA, 180 - ang, mid[iset], STACK); P = mocap.target_fk(T, MA, HA)
     pcl, nl = palm(T, P, 'Left')[:2]; pcr, nr = palm(T, P, 'Right')[:2]; mid = (pcl + pcr) / 2
-    bw = float(np.median(np.linalg.norm(pcl - pcr, axis=1)[:iset])) - .035; kb = bw / .388; bh = .342 * kb
+    bw = .40; kb = bw / .388; bh = .342 * kb          # 40 cm box: the hands are moved out onto its sides
     X = unit(pcl - pcr); Zb = np.zeros_like(X); Zb[:, 2] = 1; Zb = unit(Zb - X * (X * Zb).sum(-1, keepdims=True))
     lev = sstep((np.arange(NA) - (iset - 8)) / 8.0)[:, None]; Xf = X.copy(); Xf[:, 2] *= (1 - lev[:, 0]); X = unit(Xf)
     Zb = unit(np.array([0, 0, 1.0]) - X * X[:, 2:3]); Yb = np.cross(Zb, X); cen = mid.copy()
@@ -207,9 +215,9 @@ def build():
     wA = win(F0, F0 + iset, 0, 6)[:NA]
     MA = ik_to(T, MA, HA, 'Left', cen + X * (bw / 2), wA, off=(0, 0, .012)); MA = ik_to(T, MA, HA, 'Right', cen - X * (bw / 2), wA, off=(0, 0, .012))
     box, _ = imp(f'{WORK}/ph/cardboard_box_01/cardboard_box_01.gltf', 'box_carried')
-    key_mats(box, [frame_mat(X[i], Yb[i], Zb[i], cen[i] - Zb[i] * (bh / 2) + Yb[i] * (.033 * kb), kb) for i in range(NA)], F0)
+    key_mats(box, [frame_mat(X[i], Yb[i], Zb[i], cen[i] - Zb[i] * (bh / 2) + Yb[i] * (.033 * kb * .72 - .07), kb) for i in range(NA)], F0); box.scale = (kb, kb * .72, kb)
     z_top = float(cen[iset, 2] - bh / 2); k0 = z_top / .335; yaw = math.atan2(X[iset, 1], X[iset, 0]); stack = []
-    b0, _ = imp(f'{WORK}/ph/cardboard_box_01/cardboard_box_01.gltf', 'box_0'); b0.scale = (k0 * .85, k0 * .5, k0); b0.rotation_euler = (0, 0, yaw + .12); b0.location = (cen[iset, 0], cen[iset, 1], .007 * k0); stack.append(b0)
+    b0, _ = imp(f'{WORK}/ph/cardboard_box_01/cardboard_box_01.gltf', 'box_0'); b0.scale = (k0, k0 * .5, k0); b0.rotation_euler = (0, 0, yaw); b0.location = (cen[iset, 0] - Yb[iset, 0] * .10, cen[iset, 1] - Yb[iset, 1] * .10, .007 * k0); stack.append(b0)
     for i, (dx, dy, rz, k) in enumerate(((.0, .86, .5, 1.1), (-.05, -.84, -.3, 1.0), (-.2, 1.75, 1.3, .9))):
         b, _ = imp(f'{WORK}/ph/cardboard_box_01/cardboard_box_01.gltf', f'box_{i + 1}'); b.scale = (k,) * 3; b.rotation_euler = (0, 0, rz); b.location = (cen[iset, 0] + dx, cen[iset, 1] + dy, .007 * k); stack.append(b)
 
@@ -220,8 +228,12 @@ def build():
     tank, wheel = props.helium_tank(); tank.location = (BAT[0] + .46, BAT[1] - .40, 0); tank.rotation_euler = (0, 0, 0)
     VALVE = np.array([tank.location.x, tank.location.y, 1.30 + .15 + .009])
     wv = win(393, 409, 0, 9)[80:80 + NB]; wk = win(441, 482, 12, 0)[80:80 + NB]
+    sq = mocap.Sequence(fps=30); sq.add('two_hand_work', start=2.0, end=3.6); rt = mocap.apply(arm, sq, at=(0, 0), heading=0); Pt = mocap.target_fk(T, rt.M, rt.hips); R90 = mocap.rot_axis('Z', math.radians(90))
+    def tie(side):                        # the clip's own two-handed working motion, carried over to the knot
+        w = (Pt[:, T.j(side + 'Hand')] - rt.hips)[:42]; w = (w - w.mean(0)) @ R90.T; m = np.linalg.norm(w, axis=1, keepdims=True); w = w * np.minimum(1, .07 / (m + 1e-9))
+        out = np.zeros((NB, 3)); out[48:48 + len(w)] = w; return out
     MB = orient_hand(T, MB, HB, 'Right', wv * .85, (0, 0, -1)); MB = ik_to(T, MB, HB, 'Right', VALVE, wv, off=(0, 0, .008))
-    MB = ik_to(T, MB, HB, 'Left', KN + np.array([-.07, -.04, .035]), wk, off=(0, 0, .03)); MB = ik_to(T, MB, HB, 'Right', KN + np.array([-.07, .045, .06]), wk, off=(0, 0, .03))
+    MB = ik_to(T, MB, HB, 'Left', KN + np.array([-.08, .055, .05]) + tie('Left'), wk, off=(0, 0, .03)); MB = ik_to(T, MB, HB, 'Right', KN + np.array([-.10, -.04, .30]) + tie('Right') * .6, wk, off=(0, 0, .02))     # right hand holds the rope above the knot, left hand works the knot
     # one balloon swelling on the tank outlet
     ob = props.balloon(.65, name='balloon_fill'); ob.location = (VALVE[0] + .088, VALVE[1], 1.30 + .095); ob.rotation_euler = (math.radians(8), math.radians(16), 0)
     for f in range(396, 428):
@@ -233,7 +245,8 @@ def build():
     rc = mocap.apply(arm, sq, at=(0, 0), heading=0); MC, HC = fit_len(rc.M, rc.hips, NC); irel = 521 - 483
     P = mocap.target_fk(T, MC, HC); pc, n, u, vt = palm(T, P, 'Left'); gp = pc + n * .04
     CAN_XY = (COOL[0] + .035, COOL[1] - .095); MC, HC = xform(MC, HC, -90, gp[irel], CAN_XY)
-    P = mocap.target_fk(T, MC, HC); pc, n, u, vt = palm(T, P, 'Left')
+    P = mocap.target_fk(T, MC, HC); pc, n, u, vt = palm(T, P, 'Left'); wc = win(513, 526, 9, 7)[170:170 + NC]
+    MC = ik_to(T, MC, HC, 'Left', pc + np.array([0, 0, .11]), wc); P = mocap.target_fk(T, MC, HC); pc, n, u, vt = palm(T, P, 'Left')      # keep the hand above the rim: he lets the can drop in
     can = props.soda_can(); ride(can); mats = []
     for i in range(NC):
         if i <= irel: Zc = vt[i]; Xc = n[i]; Yc = np.cross(Zc, Xc); o = pc[i] + n[i] * .04 - Zc * .061; mats.append(frame_mat(Xc, Yc, Zc, o)); last = (Xc, Yc, Zc, o.copy()); zc0 = float(pc[i, 2] + n[i, 2] * .04)
@@ -245,25 +258,30 @@ def build():
     # ---------------- segment D (f536-839): seated - gun on his lap, waves, cuts the tether, startled as he shoots up
     wgr = win(536, 734, 0, 9)[223:]; wgl = (win(536, 652, 0, 14) + win(752, 786, 14, 8))[223:]; wkn = win(748, CUT, 10, 7)[223:]
     MD = orient_hand(T, MD, HD, 'Right', wgr * .9, (0, 0, -1)); MD = orient_hand(T, MD, HD, 'Left', wgl * .9, (0, 0, -1))
-    MD = ik_to(T, MD, HD, 'Right', GR, wgr, off=(0, 0, .052)); MD = ik_to(T, MD, HD, 'Left', GL, wgl, off=(0, 0, .052))
+    MD = ik_to(T, MD, HD, 'Right', GR, wgr, off=(0, 0, .07)); MD = ik_to(T, MD, HD, 'Left', GL, wgl, off=(0, 0, .07))
     FA0 = np.array([YX - 2.3, YY + .95]); FB0 = np.array([YX + 2.35, YY + 1.15])                      # where the friends stand
     dirA = unit(np.array([FA0[0] + .4, FA0[1] - .1, 1.0]) - (TA + np.array([0, 0, 10.0]))); CUTP = TA + dirA * .075      # cut point on the tether (rig frame)
     P = mocap.target_fk(T, MD, HD); wr = P[:, T.j('RightHand')]; i0, i1 = 748 - 536, CUT - 536
-    wig = (wr - wr[i0:i1].mean(0)) * .35; wig += np.outer(np.sin(np.arange(ND) * 1.5), dirA * 0 + np.array([0, .012, -.003]))         # keep the clip's own small motion + sawing
+    wig = (wr - wr[i0:i1].mean(0)) * .2; wig *= np.minimum(1, .012 / (np.linalg.norm(wig, axis=1, keepdims=True) + 1e-9)); wig += np.outer(np.sin(np.arange(ND) * 1.5), dirA * 0 + np.array([0, .012, -.003]))         # keep the clip's own small motion + sawing
+    wah = win(797, 839, 8, 0)[223:]; AR = np.array([CH.x - .36 * s, CH.y - .12 * s, .70 * s + .012]); AL = np.array([CH.x + .36 * s, CH.y - .12 * s, .70 * s + .012])   # launch: he clutches the chair arms
+    MD = orient_hand(T, MD, HD, 'Right', wah * .9, (0, 0, -1)); MD = orient_hand(T, MD, HD, 'Left', wah * .9, (0, 0, -1))
+    MD = ik_to(T, MD, HD, 'Right', AR, wah, off=(0, 0, .03)); MD = ik_to(T, MD, HD, 'Left', AL, wah, off=(0, 0, .03))
     MD = orient_hand(T, MD, HD, 'Right', wkn, (1, 0, 0), (0, -.15, -1)); MD = ik_to(T, MD, HD, 'Right', CUTP + wig, wkn, off=(0, .08, .025))
 
     # ---------------- one action for Larry
     M = fix_root(T, np.concatenate([MA, MB, MC, MD])); H = np.concatenate([HA, HB, HC, HD]); assert len(M) == NF
     for pb in arm.pose.bones: pb.location = (0, 0, 0); pb.rotation_quaternion = (1, 0, 0, 0)
     act = mocap.write_action(T, M, H, F0, 'larry_yard'); PL = mocap.target_fk(T, M, H)
-    grip(arm, T, 'Right', np.clip(win(393, 409, 0, 6) + win(444, 482, 6, 0) + win(748, CUT + 4, 8, 6), 0, 1))
-    grip(arm, T, 'Left', np.clip(win(444, 482, 6, 0) + win(483, 521, 0, 3), 0, 1), angs=((48, 60, 40), (15, 25, 20)))
+    grip(arm, T, 'Right', np.clip(win(393, 409, 0, 6) + win(444, 482, 6, 0) + win(748, CUT + 2, 8, 4) + win(798, 839, 6, 0), 0, 1))
+    grip(arm, T, 'Left', np.clip(win(444, 482, 6, 0) + win(483, 521, 0, 3) + win(798, 839, 6, 0), 0, 1), angs=((48, 60, 40), (15, 25, 20)))
     # knife in his right hand
     kn = props.pocketknife(); pc, n, u, vt = palm(T, PL, 'Right'); i0 = 742 - F0; zoff = Zr(np.arange(F0, F0 + NF))
     mats = []
-    for i in range(i0, 800 - F0):
+    for i in range(i0, 792 - F0):
         Xk = vt[i]; Zk = -n[i]; Yk = np.cross(Zk, Xk); o = pc[i] + vt[i] * .045 + n[i] * .015 + np.array([0, 0, zoff[i]]); mats.append(frame_mat(Xk, Yk, Zk, o))
-    key_mats(kn, mats, 742); show([kn], 742, 799)
+    key_mats(kn, mats, 742); show([kn], 742, 790)
+    ia, ib = 441 - F0, 483 - F0; e0 = pc + n * .022                                    # rope end between his fingers while he ties (shot 9)
+    show(set_rope('rope_end', .0055, rope_m, np.repeat(KN[None] + np.array([-.02, 0, .01]), ib - ia, 0), (palm(T, PL, 'Left')[0] + palm(T, PL, 'Left')[1] * .022 + palm(T, PL, 'Left')[3] * .08)[ia:ib], np.repeat(np.array([[0, 0, -.015]]), ib - ia, 0), 441, n=5), 441, 482)
 
     # ---------------- friends on the tethers (f649-839)   [mocap drag_heavy]
     NFr = 839 - 649 + 1; fr_hand = {}; friends = []
@@ -274,10 +292,10 @@ def build():
         Pf = mocap.target_fk(Tf, Mf, Hf); pc, n, u, vt = palm(Tf, Pf, 'Right'); gr = pc + n * .018
         a = tie[None] + np.stack([np.zeros(NFr), np.zeros(NFr), Zr(np.arange(649, 840))], 1); dr = unit(a - gr)
         wl = np.ones(NFr) if kind == 'friend_cap' else win(649, LAUNCH, 0, 10)[649 - F0:]
-        Mf = ik_to(Tf, Mf, Hf, 'Left', gr + dr * .13, wl, off=(0, 0, .018))
+        Mf = ik_to(Tf, Mf, Hf, 'Left', gr - dr * .13, wl, off=(0, 0, .018))
         for pb in farm.pose.bones: pb.location = (0, 0, 0); pb.rotation_quaternion = (1, 0, 0, 0)
         Mf = fix_root(Tf, Mf); fact = mocap.write_action(Tf, Mf, Hf, 649, kind + '_yard')
-        rr = result(farm, Tf, Mf, Hf, 649, fact); mocap.fix_floor(farm, rr); fr_hand[kind] = gr + (rr.hips - Hf); friends.append((kind, farm, rr))
+        rr = result(farm, Tf, Mf, Hf, 649, fact); mocap.fix_floor(farm, rr); fr_hand[kind] = gr - dr * .24 + (rr.hips - Hf); friends.append((kind, farm, rr))
         grip(farm, Tf, 'Right', np.ones(NFr)); grip(farm, Tf, 'Left', wl)
         show([top_of(farm)], 649)
 
@@ -288,14 +306,16 @@ def build():
         pg = props.cyl('stake', .011, .26, new_mat('stake', (.5, .5, .52), rough=.4, metal=1), (st[0], st[1], .04), (math.radians(12), 0, 0), 10, .002); show([pg], 428, 648)
     endA = np.concatenate([np.repeat(STA[None], iF, 0), fr_hand['friend_cap']]); endB = np.concatenate([np.repeat(STB[None], iF, 0), fr_hand['friend_tank']])
     iC = CUT - F0; iL = LAUNCH - F0
-    la = line('tether_a', .0065, rope_m); set_line(la, (TA + rz)[:iC], endA[:iC], F0); show([la], 428, CUT - 1)
+    Z3 = lambda k: np.repeat(np.array([[0, 0, -1.0]]), k, 0)
+    slackA = np.concatenate([np.full(iF, .05), .05 + .10 * (1 - sstep((np.arange(NF - iF)) / 40.0))])[:, None]       # a little slack until the balloons take the load
+    show(set_rope('tether_a', .0065, rope_m, (TA + rz)[:iC], endA[:iC], Z3(iC) * slackA[:iC], F0), 428, CUT - 1)
     stub = line('tether_a_stub', .0065, rope_m); set_line(stub, (TA + rz)[iC:], (TA + rz + dirA * .075)[iC:], CUT); show([stub], CUT)
     cp = (CUTP + rz)[iC]; fall = np.array([[cp[0], cp[1], max(.02, cp[2] - .5 * G * ((i - iC) / FPS) ** 2)] for i in range(iC, NF)])
     fall[:, :2] += (endA[iC:, :2] - cp[:2]) * sstep(np.arange(NF - iC) / 45.0)[:, None] * .75
-    lo = line('tether_a_low', .0065, rope_m); set_line(lo, fall, endA[iC:], CUT); show([lo], CUT)
+    show(set_rope('tether_a_low', .0065, rope_m, fall, endA[iC:], Z3(NF - iC) * (.9 * sstep(np.arange(NF - iC) / 14.0))[:, None] + np.array([.5, .2, 0]) * sstep(np.arange(NF - iC) / 20.0)[:, None], CUT), CUT)
     Lb = float(np.linalg.norm((TB + rz)[iL] - endB[iL])); wrel = sstep((np.arange(NF) - iL) / 9.0)[:, None]
     endB2 = endB * (1 - wrel) + ((TB + rz) + np.array([.25, .15, -Lb])) * wrel
-    lb = line('tether_b', .0065, rope_m); set_line(lb, TA * 0 + (TB + rz), endB2, F0); show([lb], 428)
+    show(set_rope('tether_b', .0065, rope_m, TA * 0 + (TB + rz), endB2, Z3(NF) * slackA * (1 - wrel) + np.array([.9, -.5, 0]) * wrel, F0), 428)
 
     # ---------------- everything that flies hangs on the rig
     for o in (top_of(arm), ch, cl, c, g, sw1, sw2): ride(o)
@@ -315,7 +335,7 @@ def build():
     keys = []
     for f in (313, 325, 337, 349, 361, 373, 386):                   # 7 front retreat, low angle: he walks at the lens with the box
         b = cen[f - F0]; k = (f - 313) / 73.0
-        keys.append((f, V(b[0] - 2.9 + .5 * k, b[1] - .9 + .5 * k, .42 + .12 * k), V(b[0], b[1], b[2] + .12)))
+        keys.append((f, V(b[0] - 2.75 + .35 * k, b[1] - .8 + .5 * k, .62 + .1 * k), V(b[0], b[1], b[2] - .08)))
     keys += [
         (398, V(VALVE[0] - .30, VALVE[1] - .72, 1.68), V(*VALVE)),                       # 8 whip to the valve (macro)
         (406, V(VALVE[0] - .22, VALVE[1] - .84, 1.72), V(VALVE[0], VALVE[1], VALVE[2] + .05)),
@@ -332,18 +352,21 @@ def build():
         (612, V(CH.x - .45, CH.y - 1.9, .62), V(CH.x + .2, CH.y - .1, 2.4)),             #   tilt up from the barrel ...
         (648, V(CH.x - 1.0, CH.y - 3.0, .5), V(CH.x, CH.y, 4.3)),                        #   ... to the balloons
     ]
-    for f, off, tz in ((662, (-.9, -4.2, .75), 1.0), (680, (-1.3, -4.6, .2), 1.05), (698, (-1.5, -4.8, -.3), 1.1), (712, (-1.2, -4.4, -.2), 1.1),     # 12 crane up with him as he waves
-                       (726, (.2, 1.9, 2.25), .3), (744, (.75, 1.55, 2.0), None)):                                                                # wrap round behind him: the backyard below
-        z = float(Zr(f)); keys.append((f, V(CH.x + off[0], CH.y + off[1], max(.45, z + 1.0 + off[2]) if off[2] < 1 else z + off[2]), V(CH.x, CH.y - (0 if tz else .5), z + tz if tz else z * .5)))
+    keys += [(660, V(FA0[0] - .75, FA0[1] + 1.15, 1.5), V(CH.x + .5, CH.y, 1.0)),                # 12 over a friend's shoulder: both friends lean back on the ropes as the chair lifts
+             (676, V(FA0[0] - 1.0, FA0[1] + .5, 1.75), V(CH.x, CH.y, float(Zr(676)) + .9)),
+             (694, V(CH.x - 3.7, CH.y - 2.3, float(Zr(694)) + .5), V(CH.x, CH.y, float(Zr(694)) + 1.05)),   #   crane up and round to his front: he waves
+             (712, V(CH.x - 1.4, CH.y - 4.4, float(Zr(712)) + .8), V(CH.x, CH.y, float(Zr(712)) + 1.1))]
+    for f, off in ((726, (.2, 1.9, 2.25)), (744, (.75, 1.55, 2.0))):                                 #   wrap round behind him: the backyard below
+        z = float(Zr(f)); keys.append((f, V(CH.x + off[0], CH.y + off[1], z + off[2]), V(CH.x, CH.y - (0 if f == 726 else .5), z + .3 if f == 726 else z * .5)))
     c3 = CUTP + np.array([0, 0, 10.0])
-    keys += [(752, V(c3[0] - .80, c3[1] - .10, c3[2] + .75), V(*c3)),                    # 13 pocketknife on the tether (macro, slow orbit)
-             (766, V(c3[0] - .62, c3[1] - .42, c3[2] + .55), V(*c3)), (797, V(c3[0] - .42, c3[1] - .66, c3[2] + .40), V(c3[0], c3[1], c3[2] + float(Zr(797)) - 10))]
+    keys += [(752, V(c3[0] - .46, c3[1] + .10, c3[2] + .42), V(*c3)),                    # 13 pocketknife on the tether (close macro, slow orbit)
+             (766, V(c3[0] - .50, c3[1] - .05, c3[2] + .34), V(*c3)), (797, V(c3[0] - .48, c3[1] - .20, c3[2] + .27), V(c3[0], c3[1], c3[2] + float(Zr(797)) - 10))]
     lag = {802: 0, 808: 0, 814: 0, 820: .5, 826: 2.5, 832: 6.5, 839: 13.0}
     for f, dz in lag.items():                                                            # 14 from below as he rockets up; he pulls away at the end
         z = float(Zr(f)); k = (f - 802) / 37.0; keys.append((f, V(CH.x + 1.1 + .5 * k, CH.y - 3.4 - .6 * k, z - .9 - dz), V(CH.x, CH.y, z + 1.1)))
     cam = camera(keys[0][1], keys[0][2], 28); tgt = bpy.data.objects.new('cam_target', None); S.collection.objects.link(tgt); cam.rotation_euler = (0, 0, 0)
     anim.key_cam(cam, tgt, keys, lens_keys=[(313, 26), (386, 28), (398, 55), (406, 50), (427, 26), (438, 45), (452, 42), (482, 22), (496, 35), (535, 40), (553, 30), (585, 32), (648, 22),
-                                            (712, 24), (744, 20), (752, 50), (797, 46), (806, 22), (839, 22)])
+                                            (712, 24), (744, 20), (752, 62), (797, 58), (806, 22), (839, 22)])
     # a sandwich shaken loose drops past the lens (shot 14)
     sf = props.sandwich('sandwich_fall'); f1, f2 = 803, 815; S.frame_set(f2); p2 = np.array(cam.matrix_world.translation) + np.array([-.16, .22, .05]); p1 = COOL + np.array([0, 0, float(Zr(f1)) + .3]); mats = []
     for f in range(f1, 840):
@@ -353,10 +376,16 @@ def build():
 
     # ---------------- checks
     if CHECK:
-        segs = (('A carry', 313, 392, [m for o in stack for m in meshes(o)]), ('B tank/kneel', 393, 482, [tank] + meshes(ch)), ('C cooler', 483, 535, [c] + meshes(ch)), ('D seated', 536, 700, meshes(ch) + [g]))
+        segs = (('A carry', 313, 392, [m for o in stack for m in meshes(o)]), ('B tank/kneel', 393, 482, [tank] + meshes(ch)), ('C cooler', 483, 535, [c] + meshes(ch)), ('D seated', 536, 839, meshes(ch) + [g]))
         for nm, a, b, obs in segs:
             print('CHECK Larry', nm); mocap.check(arm, result(arm, T, M[a - F0:b - F0 + 1], H[a - F0:b - F0 + 1], a, act), obstacles=obs, every=3)
         for kind, farm, rf in friends: print('CHECK', kind); mocap.check(farm, rf, every=3)
+        lab = np.array(mocap.vertex_parts(mocap.body_meshes(arm), step=1)); msk = np.array([l.startswith('LeftHand') or l.startswith('LeftForeArm') for l in lab]); worst = 0
+        for f in range(505, 530):          # cooler: is the hand in the opening (inner box) or through a wall?
+            S.frame_set(f); p = mocap._eval_points(mocap.body_meshes(arm), bpy.context.evaluated_depsgraph_get(), step=1)[msk]; q = p - COOL
+            outer = (np.abs(q[:, 0]) < .096) & (np.abs(q[:, 1]) < .144) & (q[:, 2] > 0) & (q[:, 2] < .19); inner = (np.abs(q[:, 0]) < .08) & (np.abs(q[:, 1]) < .128) & (q[:, 2] > .03)
+            worst = max(worst, int((outer & ~inner).sum()))
+        print('COOLER: most hand/forearm vertices inside a wall on any frame f505-529:', worst)
         S.frame_set(560); bpy.context.view_layer.update(); print('GUN vs body triangles touching at f560:', sets.intersections([g], mocap.body_meshes(arm)), ' vs chair:', sets.intersections([g], meshes(ch)))
     print('YARD s=%.3f chair=%s KN=%s TA=%s VALVE=%s COOL=%s iset=f%d box k=%.2f stack k0=%.2f' % (s, tuple(round(x, 2) for x in CH), KN.round(2), TA.round(2), VALVE.round(2), COOL.round(2), F0 + iset, kb, k0))
     S.frame_start, S.frame_end = FRAMES; S.render.fps = FPS; S.frame_set(F0)       # importers overwrite the frame range - set it last
