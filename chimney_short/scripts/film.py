@@ -77,6 +77,29 @@ def hold_at(c, obj, bone, frame, world_mx):
     obj.matrix_basis = bone_w.inverted() @ world_mx
 
 def phone_to_ear(c, ph, frame, side="Right"):
+    bpy.context.scene.frame_set(frame); bpy.context.view_layer.update()
+    mw = c.arm.matrix_world
+    hand = mw @ c.bones[side + "Hand"].head; mid = mw @ c.bones[side + "HandMiddle1"].head
+    head = mw @ c.bones["Head"].head + (mw @ c.bones["HeadTop_End"].head - mw @ c.bones["Head"].head) * 0.35
+    palm = (hand + mid) / 2
+    dg = bpy.context.evaluated_depsgraph_get(); best = None
+    for o in c.meshes:
+        if o.hide_render: continue
+        e = o.evaluated_get(dg); mi = e.matrix_world.inverted()
+        ok, loc, nor, idx = e.ray_cast(mi @ palm, (mi.to_3x3() @ (head - palm)).normalized())
+        if ok:
+            w = e.matrix_world @ loc; d = (w - palm).length
+            if best is None or d < best[0]: best = (d, w, (e.matrix_world.to_3x3() @ nor).normalized())
+    surf, n = (best[1], best[2]) if best else (head + (palm - head).normalized() * 0.09, (palm - head).normalized())
+    up = (mw @ c.bones["HeadTop_End"].head - mw @ c.bones["Head"].head).normalized()
+    pos = surf + n * 0.006
+    y = n                                           # phone back faces the palm, screen against the ear
+    z = up - y * up.dot(y); z.normalize(); x = y.cross(z).normalized(); z = x.cross(y)
+    M = Matrix((x, y, z)).transposed().to_4x4(); M.translation = pos + z * -0.02
+    hold_at(c, ph, side + "Hand", frame, M)
+    return
+
+def _phone_to_ear_old(c, ph, frame, side="Right"):
     """Phone pressed between palm and ear: screen toward the cheek, long axis from ear to mouth."""
     bpy.context.scene.frame_set(frame); bpy.context.view_layer.update()
     mw = c.arm.matrix_world
@@ -395,7 +418,7 @@ def ladder_jesse(W):
     for p in parts: p.matrix_world = C @ p.matrix_world
     bpy.context.view_layer.update()
     # whole climber + ladder: facing the right side wall (-X), climbing near the top of the ladder
-    place_char(c, fl, xy=(6.15 + 0.62, 1.4), heading=-90, hips_z=12.29 - 1.5 + 0.95, extra=parts)
+    place_char(c, fl, xy=(6.3, -0.95), heading=180, hips_z=12.29 - 1.5 + 0.95, extra=parts)
     rz = sorted({round(p.matrix_world.translation.z, 3) for p in parts if "rung" in p.name})
     rails = [p for p in parts if "rail" in p.name]
     rx = sum(p.matrix_world.translation.x for p in rails) / 2; ry = sum(p.matrix_world.translation.y for p in rails) / 2
@@ -422,7 +445,7 @@ def shot06(W):
             return loc, tgt, 26, 0.0
         u = ease_out(seg(f, fl, f1)); bpy.context.scene.frame_set(f)   # crane up the ladder following him to the roof edge
         hd = jl.arm.matrix_world @ jl.bones["Hips"].head
-        loc = lerp((9.8, -4.5, 5.0), hd + Vector((3.2, -3.4, 0.6)), u)
+        loc = lerp((9.0, -6.0, 5.0), hd + Vector((2.0, -2.8, 0.4)), u)
         return loc, hd + Vector((0, 0, 0.3)), 24, 0.0
     W["cam"].add(f0, f1, cam_fn)
     show_in(char_objs(jl) + jl.ladder, [(fl, f1)])
@@ -491,7 +514,7 @@ def shot10(W):
         bpy.context.scene.frame_set(f); hd = j.arm.matrix_world @ j.bones["Head"].head
         u = ease_out(seg(f, f0, f1))
         tgt = Vector((P["top"].x, P["top"].y, hd.z + 0.3))
-        loc = tgt + lerp((1.4, -3.8, 1.2), (0.9, -2.6, 0.3), u)
+        loc = tgt + lerp((0.8, -2.3, 0.6), (0.5, -1.6, 0.2), u)
         return loc, tgt, 28, 0.0
     W["cam"].add(f0, f1, cam_fn); return [(f0, f1)]
 
@@ -591,7 +614,8 @@ def shot15(W):
     def cam_fn(f):
         bpy.context.scene.frame_set(f); hn = j.arm.matrix_world @ j.bones["RightHand"].head
         if f < fA:   # macro on the hand working the phone out of his pocket
-            u = ease_io(seg(f, f0, fA)); return hn + Vector((0.02, -0.62 + 0.12 * u, 0.06)), hn, 38, 0.0
+            u = ease_io(seg(f, f0, fA)); hd_ = j.arm.matrix_world @ j.bones["Head"].head; t_ = hn.lerp(hd_, 0.3)
+            return t_ + Vector((0.05, -1.05 + 0.15 * u, 0.1)), t_, 32, 0.0
         u = ease_out(seg(f, fA, f1)); hd = j.arm.matrix_world @ j.bones["Head"].head   # pull back as the phone comes out
         tgt = hn.lerp(hd, 0.35 * u)
         return tgt + Vector((0.05 + 0.1 * u, -0.6 - 0.7 * u, 0.1)), tgt, 38 - 8 * u, 0.0
@@ -607,9 +631,12 @@ def shot16(W):
     fdial = f0 + int((1.9 - 1.3) / sp * 30); fear = f0 + int((3.5 - 1.3) / sp * 30)
     bpy.context.scene.frame_set(fdial); bpy.context.view_layer.update()
     mw = j.arm.matrix_world; hand = mw @ j.bones["LeftHand"].head; mid = mw @ j.bones["LeftHandMiddle1"].head
+    idx = mw @ j.bones["LeftHandIndex1"].head; pk = mw @ j.bones["LeftHandPinky1"].head
     hd = mw @ j.bones["Head"].head
-    pos = mid + (mid - hand).normalized() * 0.02
-    y = -(hd - pos).normalized(); z = (mid - hand).normalized(); z -= y * z.dot(y); z.normalize(); x = y.cross(z).normalized()
+    pn = (idx - pk).cross(mid - hand).normalized()
+    if pn.dot(hd - hand) < 0: pn = -pn                      # palm side faces his eyes
+    z = (mid - hand).normalized(); y = -pn; x = y.cross(z).normalized(); z = x.cross(y)
+    pos = (hand + mid) / 2 + pn * 0.032 + z * 0.03
     M = Matrix((x, y, z)).transposed().to_4x4(); M.translation = pos
     hold_at(j, ph, "LeftHand", fdial, M)
     show_in(char_objs(j) + [ph] + list(ph.children), [(f0, f1)])
@@ -619,7 +646,7 @@ def shot16(W):
         bpy.context.scene.frame_set(f); p = ph.matrix_world.translation; hd = j.arm.matrix_world @ j.bones["Head"].head
         if f < fB:   # close on the screen as the thumb taps three times
             u = ease_io(seg(f, f0, fB)); n = ph.matrix_world.to_3x3() @ Vector((0, -1, 0))
-            return p + n * (0.24 - 0.05 * u) + Vector((0.04, -0.02, 0.03)), p, 45, 0.0
+            return p + n * (0.3 - 0.06 * u), p, 40, 0.0
         u = ease_out(seg(f, fB, f1))   # ... then to his embarrassed face with the phone at his ear
         tgt = p.lerp(hd, 0.6)
         return tgt + Vector((0.35 + 0.15 * u, -0.7 - 0.2 * u, 0.05)), tgt, 40, 0.0
@@ -656,7 +683,14 @@ def shot17(W):
     W["broken"] = [stump] + scrown + bricks
     # Jesse comes up out of the hole (pulled up), firefighter in front pulls him by the arms, the second one clears bricks
     j = make_jesse(); j.root.name = "J_rescue"
-    for o in j.meshes: o["soot"] = 1.0
+    for o in j.meshes: o["soot"] = 0.6
+    bpy.ops.object.light_add(type='AREA', location=(P["top"].x - 2.5, P["top"].y - 3.0, rz + 3.0)); Af = bpy.context.object
+    Af.data.energy = 0; Af.data.size = 2.5; Af.data.color = (0.85, 0.9, 1.0); Af.data.keyframe_insert("energy", frame=f0 - 1)
+    Af.rotation_euler = (Vector((P["top"].x, P["top"].y, rz + 1)) - Af.location).to_track_quat('-Z', 'Y').to_euler()
+    Af.data.energy = 450; Af.data.keyframe_insert("energy", frame=f0); Af.data.keyframe_insert("energy", frame=f1)
+    Af.data.energy = 0; Af.data.keyframe_insert("energy", frame=f1 + 1)
+    for fc in Af.data.animation_data.action.fcurves:
+        for k in fc.keyframe_points: k.interpolation = 'CONSTANT'
     apply_clip(j, [("pulled_up", 3.1, 3.1 + L * 1.25 + 0.3, 0.3, {"speed": 1.25})], f0, plant=False)
     place_char(j, f0, xy=(P["top"].x, P["top"].y), heading=0); ground_on(j, f0, rz - 0.42)
     pin_xy(j, f0, f1 + 2, (P["top"].x, P["top"].y))
@@ -678,7 +712,7 @@ def shot17(W):
     def cam_fn(f):   # low on the roof: fire-truck lights below, push to the lift
         u = ease_out(seg(f, f0, f1))
         tgt = Vector((P["top"].x, P["top"].y - 0.45, rz + 0.85 + 0.35 * u))
-        loc = tgt + lerp((2.1, 0.35, -0.05), (1.35, 0.25, 0.2), u)
+        loc = tgt + lerp((-2.2, -1.6, 0.1), (-1.4, -1.0, 0.25), u)
         return loc, tgt, 22, -8.0 * (1 - u)
     W["cam"].add(f0, f1, cam_fn); return [(f0, f1)]
 
@@ -707,13 +741,13 @@ def street_arrest(W):
     """Jesse + two officers on the sidewalk by the police car for s18-s20."""
     a, _ = fr("s18"); _, b = fr("s20")
     j = make_jesse(); j.root.name = "J_arrest"
-    for o in j.meshes: o["soot"] = 0.75
+    for o in j.meshes: o["soot"] = 0.55
     apply_clip(j, [("idle_still", 0.3, 0.3 + (b - a) / 30.0 + 0.5, 0.3)], a)
     jx, jy = STREET_CAR.x - 0.6, -1.95
     place_char(j, a, xy=(jx, jy), heading=0); ground_on(j, a, 0.0)
     wr = arms_behind_back(j, a + 10, "Jcuff")
     c1 = make_mr("cop1", "Cop1"); apply_clip(c1, [("two_hand_work", 2.6, 2.6 + shot_len("s18") + 0.3, 0.3), ("idle", 0.5, 0.5 + shot_len("s19") + 0.4, 0.4), ("hang_picture", 1.1, 1.1 + shot_len("s20") + 0.4, 0.35)], a)
-    place_char(c1, a, xy=(jx + 0.1, jy + 0.62), heading=180); ground_on(c1, a, 0.0)
+    place_char(c1, a, xy=(jx + 0.12, jy + 0.6), heading=0); ground_on(c1, a, 0.0)
     c2 = make_mr("cop2", "Cop2"); apply_clip(c2, [("idle", 0.5, 0.5 + shot_len("s18") + 0.3, 0.3), ("look_at_device", 2.2, 2.2 + shot_len("s19") + 0.3, 0.4), ("idle", 0.8, 0.8 + shot_len("s20") + 0.4, 0.4)], a)
     place_char(c2, a, xy=(jx - 1.55, jy + 0.15), heading=90); ground_on(c2, a, 0.0)
     cuffs, _ = handcuffs("Cuffs18")
@@ -731,7 +765,7 @@ def shot18(W):
     def cam_fn(f):   # macro on the cuffs closing, then pull back to the sooty face + police car
         bpy.context.scene.frame_set(f); cpos = W["cuffs"].matrix_world.translation; hd = j.arm.matrix_world @ j.bones["Head"].head
         u = ease_out(seg(f, f0, f1)); tgt = cpos.lerp(hd, 0.55 * u)
-        return tgt + lerp((0.55, 0.75, 0.05), (1.6, -1.2, 0.25), u), tgt, 34 - 6 * u, 0.0
+        return tgt + lerp((0.75, 0.25, 0.05), (1.7, -1.3, 0.25), u), tgt, 34 - 6 * u, 0.0
     W["cam"].add(f0, f1, cam_fn); return [(f0, f1)]
 
 def shot19(W):
@@ -776,7 +810,7 @@ def shot21(W):
     f0, f1 = fr("s21"); P = W["P"]
     # Jesse in the back seat (sitting), hat on, the car pulls away; camera tracks then rises past the chimney into the snow
     j = make_jesse(); j.root.name = "J_car"
-    for o in j.meshes: o["soot"] = 0.75
+    for o in j.meshes: o["soot"] = 0.55
     apply_clip(j, [("sit_down_get_up", 2.0, 2.0 + 0.05, 0.2, {"hold": (f1 - f0) / 30.0 + 0.5})], f0, plant=False)
     pc = W["pcar"]
     place_char(j, f0 + 2, xy=(STREET_CAR.x + 0.35, STREET_CAR.y + 0.42), heading=90)
@@ -840,6 +874,15 @@ def finalize(W, ranges_solid, ranges_xray=()):
     for fc in A.data.animation_data.action.fcurves:
         for k in fc.keyframe_points: k.interpolation = 'LINEAR' if a12 <= k.co[0] <= b12 + 4 else 'CONSTANT'
     W["xfill"] = A
+    # rooftop: a soft cool fill at the chimney while he dives in (s07-s09), so he reads against the dark roof
+    if any(n in SH for n in ("s07",)):
+        bpy.ops.object.light_add(type='AREA', location=(P["top"].x - 1.8, P["top"].y - 2.4, P["top"].z + 2.6)); R = bpy.context.object
+        R.rotation_euler = (Vector(P["top"]) - R.location).to_track_quat('-Z', 'Y').to_euler(); R.data.size = 2.0; R.data.color = (0.75, 0.85, 1.0)
+        a7 = fr("s07")[0]; b9 = fr("s09")[1]
+        for f, e in ((1, 0), (a7 - 1, 0), (a7, 260), (b9, 260), (b9 + 1, 0)):
+            R.data.energy = e; R.data.keyframe_insert("energy", frame=f)
+        for fc in R.data.animation_data.action.fcurves:
+            for k in fc.keyframe_points: k.interpolation = 'CONSTANT'
     apply_visibility()
 
 def render_range(tag, a, b, w, h, spp, W):
