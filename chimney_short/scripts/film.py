@@ -739,7 +739,7 @@ def apply_clip(c, items, f0, plant=True):
 def shot17(W):
     f0, f1 = fr("s17"); P = W["P"]; rz = W["roof_z"]; L = shot_len("s17")
     # the chimney top is broken open: a short stump + loose bricks on the roof
-    stump, scrown, _ = build_chimney(rz + 0.28, name="ChimneyStump", zmin=rz - 0.45)
+    stump, scrown, _ = build_chimney(rz + 0.06, name="ChimneyStump", zmin=rz - 0.45)
     bricks = []
     import random as _r; rr = _r.Random(4)
     for i in range(9):
@@ -808,7 +808,7 @@ def street_arrest(W):
     a, _ = fr("s18"); _, b = fr("s20")
     j = make_jesse(); j.root.name = "J_arrest"
     for o in j.meshes: o["soot"] = 0.55
-    apply_clip(j, [("sad", 2.0, 2.0 + (b - a) / 30.0 + 0.5, 0.3)], a)
+    apply_clip(j, [("idle_standing", 10.6, 10.6 + (b - a) / 30.0 + 0.3, 0.3)], a)
     jx, jy = STREET_CAR.x - 0.6, -1.95
     place_char(j, a, xy=(jx, jy), heading=0); ground_on(j, a, 0.0)
     wr = arms_behind_back(j, a + 10, "Jcuff")
