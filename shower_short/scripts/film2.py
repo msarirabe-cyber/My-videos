@@ -436,7 +436,7 @@ def take_T8(a, b):
     c = Cam()
     c.key(a, (11.2, 6.5, 1.3), (15.6, 4.0, 1.0), 24)                          # police car pulls up, lights flashing
     c.key(f_stop, (10.6, 4.2, 1.1), (15.4, 1.2, 1.0), 26)
-    c.key(fr(39.75), (8.4, -1.3, 0.35), (11.2, 0.3, 0.55), 22)              # drop down: officers + their dog walking in (low angle)
+    c.key(fr(39.85), (8.4, -1.3, 0.35), (11.2, 0.3, 0.55), 22, ease=1.8)    # drop down: officers + their dog walking in (low angle)
     c.key(b, (8.1, -1.1, 0.32), (10.6, 0.2, 0.62), 24, ease=1.0)
     cam = c.bake(a, b)
     return dict(scene=s, cam=cam, chars=[('off1', o1, r1, []), ('off2', o2, r2, [])], dogs=dogs)
