@@ -78,3 +78,5 @@ sit_ground,82_05,sit,sitting on ground relaxing,sits on the floor knees up leani
 surprised,120_15,emotion,Mickey Surprised,big startled jump back at ~4.5 s (cartoonish - use the first 0.5 s of the reaction for a shock)
 laugh_2,80_44,emotion,laughing,second laugh take
 balance_arms_out,49_18,action,"balance on one leg, outstretched arms",arms go from overhead to straight out at 1.5-3 s (legs straight) - tilt the body to horizontal for a flying / superman pose; one leg lifts after 3.5 s
+shoot_gun,79_96,action,shooting a gun,"two-handed long-gun stance: raises it 1.0-2.0 s, aims/holds 2.0-3.3 s (left hand forward, right hand at the shoulder), lowers by 4.1 s"
+cold,79_68,emotion,cold,"hugs himself, hunched and shivering from ~1.4 s to ~9 s"
