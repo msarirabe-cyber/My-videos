@@ -235,7 +235,7 @@ def build():
     MB = orient_hand(T, MB, HB, 'Right', wv * .85, (0, 0, -1)); MB = ik_to(T, MB, HB, 'Right', VALVE, wv, off=(0, 0, .008))
     MB = ik_to(T, MB, HB, 'Left', KN + np.array([-.08, .055, .05]) + tie('Left'), wk, off=(0, 0, .03)); MB = ik_to(T, MB, HB, 'Right', KN + np.array([-.10, -.04, .30]) + tie('Right') * .6, wk, off=(0, 0, .02))     # right hand holds the rope above the knot, left hand works the knot
     # one balloon swelling on the tank outlet
-    ob = props.balloon(.65, name='balloon_fill'); ob.location = (VALVE[0] + .088, VALVE[1], 1.30 + .095); ob.rotation_euler = (math.radians(8), math.radians(16), 0)
+    ob = props.balloon(.65, name='balloon_fill'); ob.location = (VALVE[0] + .168, VALVE[1], 1.30 + .095); ob.rotation_euler = (math.radians(8), math.radians(45), 0)      # tilted out along the nozzle: clear of his head (exact mesh test, f400-427)
     for f in range(396, 428):
         k = .04 + .96 * sstep((f - 402) / 23.0) ** 1.3 + .02 * math.sin((f - 397) * .9) * sstep((f - 408) / 10.0); ob.scale = (k, k, k * (1 + .08 * (1 - k))); ob.keyframe_insert('scale', frame=f)
     show([ob], 396, 427)
