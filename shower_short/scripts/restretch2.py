@@ -11,8 +11,8 @@ post.TAKE_ORDER = [('T1', 1, 147), ('T2', 141, 345), ('T3', 336, 389), ('T4', 38
                    ('T6', 672, 933), ('T7', 924, 1167), ('T8', 1158, 1215), ('T9', 1206, 1281), ('T10', 1272, 1470)]
 post.SPLIT = (post.fr(35.15), post.fr(36.40)); post.BRIDGES = [('T7', 944, 949)]
 S = post.S; D = S + "render/low/"; FPS = 30; size = (340, 604)
-T_PULL, T_WORD = 3.2, 3.86                       # pull-back starts at old 3.2 s; "the homeowner" starts at 3.86 s
-S2 = 1.15; T_SYNC = T_WORD + (T_WORD - T_PULL) / (S2 - 1)
+T_PULL, T_WORD = 3.2, 3.5                        # pull-back (old 3.2 s) now starts at 3.5 s
+S2 = 1.08; T_SYNC = T_WORD + (T_WORD - T_PULL) / (S2 - 1)
 END = 46.34 + 2.0
 
 
@@ -47,8 +47,8 @@ import wave
 w = wave.open(out + "shower_sfx.wav"); sr = w.getframerate(); a = np.frombuffer(w.readframes(w.getnframes()), '<i2').reshape(-1, 2).astype(float); w.close()
 ts = np.arange(int(END * sr)) / sr; src = np.array([old_time(x) for x in ts[::64]]); src = np.interp(ts, ts[::64], src)
 idx = np.clip((src * sr).astype(int), 0, len(a) - 1); b = a[idx]
-w = wave.open(out + "shower_sfx_v3.wav", 'wb'); w.setnchannels(2); w.setsampwidth(2); w.setframerate(sr); w.writeframes(b.astype('<i2').tobytes()); w.close()
-subprocess.check_call(["ffmpeg", "-y", "-v", "error", "-framerate", str(FPS), "-i", D + "comp3/c_%04d.png", "-i", S + "shower_voice.mp3", "-i", out + "shower_sfx_v3.wav",
+w = wave.open(out + "shower_sfx_v4.wav", 'wb'); w.setnchannels(2); w.setsampwidth(2); w.setframerate(sr); w.writeframes(b.astype('<i2').tobytes()); w.close()
+subprocess.check_call(["ffmpeg", "-y", "-v", "error", "-framerate", str(FPS), "-i", D + "comp3/c_%04d.png", "-i", S + "shower_voice.mp3", "-i", out + "shower_sfx_v4.wav",
                        "-filter_complex", "[1:a]volume=1.0,apad[v];[2:a]volume=0.75[s];[v][s]amix=inputs=2:normalize=0:duration=longest[a]",
-                       "-map", "0:v", "-map", "[a]", "-t", f"{N / FPS}", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-c:a", "aac", "-b:a", "192k", out + "shower_check_low_v3.mp4"])
+                       "-map", "0:v", "-map", "[a]", "-t", f"{N / FPS}", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-c:a", "aac", "-b:a", "192k", out + "shower_check_low_v4.mp4"])
 print("wrote", N, "frames; back in sync at", round(T_SYNC, 2), "s")
