@@ -52,6 +52,7 @@ Only **CC BY 4.0** or **CC0** assets go here. No CC BY-NC, no CC BY-SA, no Sketc
 |---|---|---|---|---|
 | Horse Rigged (Game Ready) | Rigged horse. | `animals/horse/source/horse.glb` | CC BY 4.0 | This work is based on "Horse Rigged(Game Ready)" (https://skfb.ly/p8wzz) by abhayexe licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). |
 | Cow | Cow (OBJ + PBR textures). | `animals/cow/source/cow/cow.obj` | CC BY 4.0 | "Cow" (https://skfb.ly/DTQH) by Josué Boisvert is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
+| German Shepherd | German shepherd dog. The USDZ has NO skeleton (it was lost in the download) - rig it in Blender before using it: use the Rigify "Wolf" meta-rig, fit every bone to the body (spine, neck, head, jaw, ears, tail, all four legs with paws), bind with automatic weights, fix the weights at the shoulders, hips, knees and hocks, then animate from real dog reference: walk, trot, sit, stand, sniff, pant, ear and tail movement. Front legs fold with the paw going back; hind legs bend at the hock. Paws stay planted on the floor. Save the rigged version next to the USDZ. | `animals/german_shepherd/German_Shepherd.usdz` | CC BY 4.0 | "German Shepherd Rig" (https://skfb.ly/oCswy) by Puppies4life is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 
 ## Nature
 | Name | What it is | Path | License | Credit line |

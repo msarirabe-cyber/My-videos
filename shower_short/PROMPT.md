@@ -27,7 +27,7 @@ MODELS
 - Only CC BY / CC0 assets. Every one goes in CREDITS.md with its credit line from assets/ASSETS.md.
 
 ## CHARACTERS (assets/characters)
-- cool_man = TIMOTHY: mid 20s, messy short hair, dark hoodie and jeans when he breaks in; later wet hair and a white towel around his waist (keep it tasteful - towel always secure; in the shower only his head, shoulders and arms show above frosted glass).
+- muscular_man (assets/characters/muscular_man - NOT RIGGED YET: rig him first, following the instructions in assets/ASSETS.md, and show him walking at the stills checkpoint) = TIMOTHY: mid 20s, messy short hair, muscular. He wears a dark hoodie and jeans when he breaks in (add them over the model); later wet hair and a white towel around his waist (keep it tasteful - towel always secure; in the shower only his head, shoulders and arms show above frosted glass).
 - mr_man_walking = THE HOMEOWNER (a man in his 30s, button-up shirt, work bag) and TWO POLICE OFFICERS (Portland-style dark-navy uniforms). Clearly different copies.
 
 ## MODELS (assets/ - credit lines in assets/ASSETS.md)
@@ -35,11 +35,11 @@ MODELS
 - Inside: assets/buildings/living_room and assets/buildings/modern_apartment_interior (hallway and rooms).
 - Bathroom with shower: assets/buildings/bathroom_interior.
 - Police car: assets/vehicles/police_car_modern (remove or blur any real department name).
-- GERMAN SHEPHERDS: I will upload a German shepherd model (find it in the repo and move it into assets/animals/ with its credit line). Make three copies: the homeowner's two dogs and a police dog with a vest. If it's NOT in the repo, STOP at the stills checkpoint and tell me - don't build dogs in code.
+- GERMAN SHEPHERDS: assets/animals/german_shepherd - NOT RIGGED YET: rig it first, following the instructions in assets/ASSETS.md (Rigify Wolf meta-rig), and animate it from real dog reference (walk, trot, sit, sniff, pant, ears, tail). Make three copies: the homeowner's two dogs (slightly different coat shades) and a police dog with a vest. Show all three at the stills checkpoint, plus a short test of one walking.
 - Build (realistic, not boxy): the phones, the towel, shower steam and water, the police dog's vest, the thought bubble. Sky: a Poly Haven CC0 HDRI.
 
 ## SOUND
 Voice loudest; evening birds and a distant dog bark (B), a window sliding (B), the shower running and humming (C), keys and the front door (D), dog panting and paws on the floor (D, H), a door slam and a lock click (F), phone beeps (F, H), a police siren and car doors (J), handcuff click (J). NO MUSIC - I add it in editing. Also export shower_voice_only.mp4 (voice, no sound effects) and shower_sfx.wav (sound effects alone).
 
 ## CREDITS
-CREDITS.md: Cool Man, Mr Man Walking, Suburban House, Living Room, Modern apartment interior, Bathroom Interior, Police car, the German shepherd (all from assets/ASSETS.md), plus "Motion capture: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), created with funding from NSF EIA-0196217."
+CREDITS.md: Muscular mMan, Mr Man Walking, Suburban House, Living Room, Modern apartment interior, Bathroom Interior, Police car, German Shepherd Rig (all from assets/ASSETS.md), plus "Motion capture: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), created with funding from NSF EIA-0196217."
