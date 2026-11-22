@@ -307,7 +307,10 @@ def build():
     resA = officer_a(fa); d = hands(); n = len(d)
     wl = sum(((a_ + b_) / 2 for a_, b_, _, _ in d), Vector()) / n; ho = sum(((c_ + e_) / 2 for _, _, c_, e_ in d), Vector()) / n
     hov = max(.12, min(.6, .25 + (ho.z - .02) - wl.z)); key_hang(hov)          # hover height that puts his wrists at the officer's hands
-    fa = (fa[0] + wl.x - ho.x, fa[1] + (wl.y - .07) - ho.y, fa[2]); resA = officer_a(fa); d = hands()
+    for it in range(4):          # with heading 180 mocap.apply mirrors the `at` offset - iterate until his hands meet Larry's wrists
+        wl = sum(((a_ + b_) / 2 for a_, b_, _, _ in d), Vector()) / n; ho = sum(((c_ + e_) / 2 for _, _, c_, e_ in d), Vector()) / n
+        fa = (fa[0] - (wl.x - ho.x), fa[1] - ((wl.y - .07) - ho.y), fa[2]); resA = officer_a(fa); d = hands()      # heading 180: `at` moves the hands the opposite way
+        print('CUFF iter', it, 'gap', round(((sum(((c_ + e_) / 2 for _, _, c_, e_ in d), Vector()) / n) - wl).length, 3))
     print('CUFF hover', round(hov, 3), 'officer at', [round(v, 3) for v in fa])
     for a_, b_, c_, e_ in d: print('CUFF officer L hand -> Larry R wrist', round((c_ - b_).length, 3), ' officer R hand -> Larry L wrist', round((e_ - a_).length, 3), ' dz', round(((c_ + e_) / 2 - (a_ + b_) / 2).z, 3))
     S.frame_set(1455); bpy.context.view_layer.update()
