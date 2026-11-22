@@ -418,8 +418,8 @@ def build():
         (1327, (16.2, -10.2, 6.6), (13.1, -4.9, 6.0)),                       #     down the ropes
         (1342, (15.4, -9.4, 3.1), (HX, HY, 2.5)),                           #     Larry hanging over the street
         (1352, (17, -11, 16), (8, 25, 1)),                                  #     climb clear of the roofs before travelling back
-        (1372, (34, -72, 78), (6, 70, 0)),                                  # 20b crane-up: FOCUS the lights dying block by block
-        (1418, (-38, -118, 124), (0, 175, 0)),                              #     arc: the whole neighbourhood going dark
+        (1372, (34, -72, 78), (6, 30, 0)),                                  # 20b crane-up: FOCUS the lights dying block by block
+        (1418, (-38, -118, 124), (0, 20, 0)),    #     (looking down enough that the horizon - and the gaps between the repeated blocks - stay out of frame)                              #     arc: the whole neighbourhood going dark
         (1438, (sh.x + .75, sh.y - 1.45, sh.z + .32), (wr.x, wr.y + .1, wr.z + .12)),   # 21a dive to the officer's shoulder: FOCUS the police
         (1470, (sh.x + .80, sh.y - .30, sh.z + .30), (wr.x, wr.y, wr.z - .03)),   #     push: FOCUS the handcuffs
         (1482, (ft.x + 2.7, ft.y + .40, .62), (ft.x, ft.y - .10, .30)),         # 21b low push-in: FOCUS the shoes coming down and touching the street (f1494)
