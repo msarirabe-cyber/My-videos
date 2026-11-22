@@ -31,7 +31,7 @@ def light(name,kind,loc,energy,color=(1,1,1),size=0.5,rot=None,spot=None):
     if rot: o.rotation_euler=[math.radians(a) for a in rot]
     return o
 
-def build(n_frames=150, res=(540,960), samples=14):
+def build(n_frames=150, res=(340,604), samples=14):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     s=rutil.setup(res,samples); s.frame_start=1; s.frame_end=n_frames
     s.world.node_tree.nodes['Background'].inputs[0].default_value=(0.012,0.014,0.02,1); s.world.node_tree.nodes['Background'].inputs[1].default_value=0.3

@@ -28,7 +28,7 @@ def warm_windows(root,strength=4.0,color=(1.0,0.72,0.38)):
                     e=bpy.data.materials.new('warm_window'); e.use_nodes=True; b=e.node_tree.nodes['Principled BSDF']
                     b.inputs['Base Color'].default_value=(*color,1); b.inputs['Emission Color'].default_value=(*color,1); b.inputs['Emission Strength'].default_value=strength
                 o.data.materials[i]=e
-def build(res=(540,960),samples=20):
+def build(res=(340,604),samples=16):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     s=rutil.setup(res,samples); s.cycles.max_bounces=3; s.cycles.use_adaptive_sampling=True; s.cycles.adaptive_threshold=0.05
     # dusk sky (Poly Haven CC0)
