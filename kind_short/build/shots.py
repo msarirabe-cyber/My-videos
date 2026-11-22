@@ -126,7 +126,7 @@ def shot2(cam):
     hero_y = yb - 0.45
     # --- shopper: standing with the bag in both arms (carry pose from the box clip), facing the street
     sh = make_person('Shopper', (0.15, yb + 0.36, 0))
-    b = mocap.Sequence(FPS); b.add('idle_standing', start=2.0, end=2.0 + (N + 30) / FPS)
+    b = mocap.Sequence(FPS); b.add('idle_standing', start=0.8, end=0.8 + (N + 30) / FPS)
     seq = Layered(b).layer(held('pick_up_box', 3.0), BOTH_ARMS, 1.0)
     rs = person_apply(sh, seq, (0.15, yb + 0.36), 0)
     head_turn(sh, rs, 4, pitch=28, t_in=5, hold=FC + 14, t_out=8)             # staring down at the bag...
@@ -231,16 +231,17 @@ def shot3(cam):
     # --- the painter stands high on a rung, facing the wall (built with the ladder upright, then he rides it)
     zr = lad['rungs'][7]
     pa = make_person('Painter', (lx, by - 0.17, zr + 0.017))
-    b = mocap.Sequence(FPS); b.add('idle_standing', start=3.0, end=3.0 + (N + 20) / FPS)
+    b = mocap.Sequence(FPS); b.add('idle_standing', start=0.8, end=0.8 + (N + 20) / FPS)
     flail = mocap.Sequence(FPS); flail.add('cheer', start=0.95, end=1.75)
     nfl = FC + 6
     idx = 12 + 11 * np.sin(np.arange(N + 40) / 30 * 2 * math.pi * 1.6)          # arms windmilling up/out and back
     wgt = 1 - ease((np.arange(N + 40) - nfl) / 8.0)
     seq = Layered(b).layer(flail, BOTH_ARMS, wgt, index=idx)
     rp = mocap.apply(pa.arm, seq, start_frame=1, at=(lx, by - 0.17), heading=180, floor_z=zr + 0.017)
-    zc = zr + 1.22
-    for sd, sx in (('Left', -1), ('Right', 1)):            # afterwards he hugs the ladder: hands round the rails
-        reach(pa, rp, sd, np.array([lx + sx * 0.20, by - 0.035, zc]), nfl + 4, N + 40, t_in=7, t_out=5)
+    mocap.fix_floor(pa.arm, rp)
+    zc = zr + 1.62
+    for sd, sx in (('Left', -1), ('Right', 1)):            # afterwards he clings on: both hands gripping the rails
+        reach(pa, rp, sd, np.array([lx + sx * 0.235, by - 0.06, zc]), nfl + 4, N + 40, t_in=7, t_out=5)
     head_turn(pa, rp, FC + 36, yaw=-55, pitch=30, t_in=14, hold=None)        # ...then slowly peeks down after him
     mw = pa.root.matrix_world.copy(); pa.root.parent = lad; pa.root.matrix_world = mw
     # --- the ladder is sliding sideways along the wall, toward the left; shoved back upright; knocks and settles
@@ -297,30 +298,33 @@ def shot4(cam):
     wl = np.array([0.28, 0.25, 0.0])                               # front-left wheel
     pin = (ankle * 0.6 + toe * 0.4) * [1, 1, 0] + np.array([0.0, -0.062 - 0.035, 0.0])      # wheel centre beside the boot
     f_hit = c0 + 2; f_lift = c1 + 3
-    a1 = math.radians(112)
-    S_swung = pin - rot(wl, a1)
-    d1 = np.array([math.cos(a1), math.sin(a1), 0.0])
-    S_end = S_swung + d1 * 0.95
+    # stopped: the tail kicks out a little round the pinned wheel. As he lifts the foot, the cart is
+    # released and curves round BEHIND him, across to the stand, where it rolls to a stop.
+    a1 = a0 + math.radians(16); a2 = math.radians(98)
+    S1 = pin - rot(wl, a1)
+    S_end = np.array([pin[0] + 0.02, 1.02, 0.0])
+    ctrl = S1 + np.array([math.cos(a1), math.sin(a1), 0.0]) * 0.30
     locs, rots = [], []
     for f in range(0, N + 2):
         if f <= f_hit:
             tt = (f_hit - f) / FPS; ang = a0
-            p = pin - rot(wl, a0) - d * (2.1 * tt)
+            p = pin - rot(wl, a0) - d * (1.55 * tt)
         elif f <= f_lift:
-            w = 1 - (1 - min(1.0, (f - f_hit) / max(8.0, (f_lift - f_hit - 2)))) ** 2.0
+            w = 1 - (1 - min(1.0, (f - f_hit) / 7.0)) ** 2.0
             ang = a0 + (a1 - a0) * w; p = pin - rot(wl, ang)
         else:
-            w = 1 - (1 - min(1.0, (f - f_lift) / 26.0)) ** 2.6
-            ang = a1; p = S_swung + (S_end - S_swung) * w
+            w = 1 - (1 - min(1.0, (f - f_lift) / 30.0)) ** 2.4
+            p = (1 - w) ** 2 * S1 + 2 * (1 - w) * w * ctrl + w * w * S_end
+            ang = a1 + (a2 - a1) * min(1.0, w * 1.6)
         locs.append(tuple(p)); rots.append((0, 0, ang))
     bake(cart, np.arange(1, N + 3), locs, rots)
     # --- the owner in front of his stand: sees it coming, throws his arms up; afterwards lowers them and stares
     ow = make_person('FruitMan', (0.75, 0.55, 0))
     b = mocap.Sequence(FPS)
-    b.add('idle_standing', start=5.0, end=5.5)
-    b.add('cheer', start=0.9, end=1.5, blend=0.25, hold=(f_hit - 15 - 18 + 12) / FPS)          # arms up... and held up, frozen in alarm
+    b.add('idle_standing', start=4.0, end=5.0)
+    b.add('cheer', start=0.9, end=1.5, blend=0.25, hold=(f_hit - 30 - 18 + 8) / FPS)          # arms up... and held up, frozen in alarm
     b.add('cheer', start=1.5, end=2.5, blend=0.3)                                         # arms come down
-    b.add('idle_standing', start=7.0, end=9.0, blend=0.4)
+    b.add('idle_standing', start=2.0, end=4.0, blend=0.4)
     ro = person_apply(ow, b, (0.75, 0.55), -75)
     head_turn(ow, ro, f_hit + 22, yaw=35, pitch=12, t_in=10, hold=16, t_out=8)        # stares at the parked cart
     head_turn(ow, ro, f_hit + 50, yaw=-60, t_in=9, hold=None)                         # ...then after him
@@ -351,6 +355,9 @@ def shot5(cam):
     k = cs[-1]                                              # the last step before the bend comes down on the brim
     hips_b = jpos(r0, 'Hips', P0)[f_bend]
     res = mk((0.15 - k[4][0], hero_y), 90)
+    mocap.fix_floor(hero.arm, res)
+    P = joints(res); wr_r = jpos(res, 'RightHand', P)
+    reach(hero, res, 'Right', wr_r + np.array([0.16, -0.10, 0.10]), f_bend - 10, f_bend + 10, t_in=8, t_out=9)   # thermos held clear of his knee
     P = joints(res); k = [q for q in foot_contacts(res, P) if q[1] < f_bend - 3][-1]
     side, c0, c1, ankle, toe = k
     f_stomp = c0 + 2
@@ -363,7 +370,7 @@ def shot5(cam):
     b = mocap.Sequence(FPS)
     b.add('pick_up_box', start=1.78, end=2.12, speed=0.34 / (f_up / FPS))          # bent forward, reaching after it
     b.add('pick_up_box', start=2.12, end=2.7, blend=0.15)                           # straightens up
-    b.add('idle_standing', start=4.0, end=7.0, blend=0.4)
+    b.add('idle_standing', start=2.0, end=5.0, blend=0.4)
     rm = person_apply(mu, b, (H[0] + 0.55, H[1] + 1.45), -12)
     mocap.nod(mu.arm, rm, 1 + f_up + 22, count=1, deg=34, cycle=0.9)             # the little bow to his back
     g = make_guitar(); g.location = (H[0] + 1.75, sets.WALL_Y - 0.16, 0.26); g.rotation_euler = (math.radians(-9), 0, 0)
@@ -432,9 +439,9 @@ def shot6(cam):
     wa = make_person('Waiter', (xw, yw, 0))
     f_turn = FC - 30
     b = mocap.Sequence(FPS)
-    b.add('idle_standing', start=4.0, end=4.0 + (f_turn + 9) / FPS)
-    b.add('idle_standing', start=6.0, end=6.0 + (FC + 34 - f_turn) / FPS, blend=0.6, turn=80)         # turns with the tray
-    b.add('idle_standing', start=9.0, end=12.0, blend=0.55, turn=88)                                   # spins round to look after him
+    b.add('idle_standing', start=3.5, end=3.5 + (f_turn + 9) / FPS)
+    b.add('idle_standing', start=1.0, end=1.0 + (FC + 34 - f_turn) / FPS, blend=0.6, turn=80)         # turns with the tray
+    b.add('idle_standing', start=2.5, end=5.5, blend=0.55, turn=88)                                   # spins round to look after him
     seq = Layered(b).layer(drink_seq(), RARM, 1.0, index=np.zeros(N + 60))
     rw = person_apply(wa, seq, (xw, yw), -80)
     curl_fingers(wa, 'Right', 0.25, 0.3)
@@ -523,9 +530,10 @@ def shot7(cam):
     sh = jpos(res, 'LeftArm')
     up = sh + np.array([0.10, 0.06, 0.50])                      # arm up over his shoulder
     up[:, 0] = np.clip(up[:, 0], None, tip[0] - 0.02)
-    w = ease((t - (FC - 12)) / 9.0) * (1 - ease((t - (FC + 4)) / 9.0))
+    w = ease((t - (FC - 13)) / 10.0) * (1 - ease((t - (FC + 4)) / 14.0))
     tgt = tr * (1 - w[:, None]) + up * w[:, None]
-    reach(hero, res, 'Left', tgt, FC - 26, FC + 24, t_in=8, t_out=9)
+    tgt[:, 0] += 0.22 * 4 * w * (1 - w); tgt[:, 1] += 0.10 * 4 * w * (1 - w)        # swings out in front, never across his chest
+    reach(hero, res, 'Left', tgt, FC - 26, FC + 30, t_in=8, t_out=9)
     paper = make_newspaper()
     P = joints(res); el = jpos(res, 'LeftForeArm', P); wr = jpos(res, 'LeftHand', P)
     for f in range(1, N + 2):
@@ -534,7 +542,7 @@ def shot7(cam):
         flick = 0.5 * math.sin(np.clip((i - (FC - 3)) / 6.0, 0, 1) * math.pi)       # the wrist snap
         paper.matrix_world = Matrix.Translation(Vector(wr[i] + d * 0.02)) @ q.to_matrix().to_4x4() @ Matrix.Rotation(-flick, 4, 'Y')
         paper.keyframe_insert('location', frame=f); paper.keyframe_insert('rotation_euler', frame=f)
-    show(paper, 1, False); show(paper, FC - 17, True); show(paper, FC + 22, False)
+    show(paper, 1, False); show(paper, FC - 17, True); show(paper, FC + 27, False)
     # --- the branch shivers, the kite pops free and sails off into the sky
     for f in range(1, N + 2):
         i = f - 1; a = 0.0 if i < FC else 0.35 * math.exp(-(i - FC) / 7.0) * math.sin((i - FC) * 1.3)
@@ -545,7 +553,7 @@ def shot7(cam):
         else:
             tt = (i - FC) / FPS
             p = k0 + np.array([0.85 * tt + 0.25 * tt * tt, -0.15 * tt, 1.9 * tt + 0.8 * tt * tt])
-            kite.location = tuple(p); kite.rotation_euler = (math.radians(70) - 0.9 * min(tt, 1.2) + 0.2 * math.sin(tt * 6), 0.3 + 0.25 * math.sin(tt * 5), 0.4 + tt * 0.8)
+            kite.location = tuple(p); kite.rotation_euler = (math.radians(70) + math.radians(22) * min(tt * 2, 1.0) + 0.18 * math.sin(tt * 6), 0.3 + 0.22 * math.sin(tt * 5), 0.4 + tt * 0.8)
         kite.keyframe_insert('location', frame=f); kite.keyframe_insert('rotation_euler', frame=f)
     # --- the kite flyer: jumping under it; then both arms thrown up
     kg = make_person('KiteGuy', (cx + 0.40, cy + 0.62, 0))
@@ -596,7 +604,7 @@ def shot8(cam):
     co = make_person('Courier', (-0.95, hero_y - 0.78, 0))
     f_go = FC + 3
     b = mocap.Sequence(FPS)
-    b.add('idle', start=0.5, end=0.5 + f_go / FPS + 0.3)
+    b.add('idle_standing', start=1.0, end=1.0 + f_go / FPS + 0.3)
     b.add('pick_up_box', start=2.85, end=3.75, speed=0.62, blend=0.35, hold=2.0)
     wgt = 1 - ease((np.arange(N + 80) - f_go) / 9.0)
     seq = Layered(b).layer(held('pick_up_box', 3.0), BOTH_ARMS, wgt)
@@ -647,7 +655,8 @@ def shot9(cam):
     base.add('surprised', start=4.30, end=5.25, blend=0.25)            # the startled stop
     base.add('idle_standing', start=2.0, end=2.0 + (F_IN - 20 - seq_len(base)) / FPS + 0.4, blend=0.4)
     F_LOOK = F_IN + 6
-    base.add('idle_standing', start=7.0, end=13.5, blend=0.6)
+    base.add('idle_standing', start=0.8, end=5.9, blend=0.6)
+    base.add('idle_standing', start=1.5, end=5.9, blend=0.8)
     mk = lambda at, hd: hero_apply(hero, base, N + 30, at, hd)
     hd = straighten(hero, mk, (0, HY), 90, F_SNAP)
     res = mk((0, HY), hd)
@@ -703,7 +712,7 @@ def shot9(cam):
         if final == 'pass_object':
             b.add('pass_object', start=1.0, end=3.0, blend=0.4, hold=6.0)   # holds them out
         else:
-            b.add('idle_standing', start=6.0, end=12.0, blend=0.4)
+            b.add('idle_standing', start=0.6, end=5.9, blend=0.4)
         q = b if arms is None else Layered(b).layer(arms[0], arms[1], arms[2] if len(arms) > 2 else 1.0)
         r = mocap.apply(c.arm, q, start_frame=1, at=(0, 0), heading=hd)
         end = jpos(r, 'Hips')[n_stop - 1]
@@ -723,10 +732,10 @@ def shot9(cam):
     cast['FruitMan'] = rush('FruitMan', (2.95, -0.05), (-0.5, -0.05), 80, 1.3, [], final='idle')
     cast['Waiter'] = rush('Waiter', (-1.45, 1.05), hxy, 86, 1.0, [], arms=carry, final='idle')
     cast['Painter'] = rush('Painter', (ground[0] + 0.62, HY + 0.05), (ground[0] - 1, HY + 0.05), 90, 1.0, arms_up, final=None)
-    cast['Musician'] = rush('Musician', (2.0, 2.35), hxy, 94, 1.1, [], arms=carry, final='idle')
-    cast['Shopper'] = rush('Shopper', (-1.7, 2.3), hxy, 98, 1.0, jump)
-    cast['KiteGuy'] = rush('KiteGuy', (1.0, -0.75), hxy, 102, 1.5, jump)
-    cast['Courier'] = rush('Courier', (-1.05, -0.65), hxy, 106, 1.5, [], arms=cradle, final='idle')
+    cast['Musician'] = rush('Musician', (2.0, 2.35), hxy, 84, 1.9, [], arms=carry, final='idle')
+    cast['Shopper'] = rush('Shopper', (-1.7, 2.3), hxy, 88, 1.9, jump)
+    cast['KiteGuy'] = rush('KiteGuy', (1.45, -0.80), hxy, 102, 1.6, jump)
+    cast['Courier'] = rush('Courier', (-1.55, -0.70), hxy, 106, 1.6, [], arms=cradle, final='idle')
     # the painter instead: picks up the bag, knots the strap, hangs it back on the hero
     pa, rp = cast['Painter']
     b = mocap.Sequence(FPS)
@@ -741,7 +750,7 @@ def shot9(cam):
     b.add('walk_casual', start=0.3, end=0.75, blend=0.35)
     b.add('pass_object', start=1.0, end=2.6, blend=0.35)               # hangs it back on him
     n_hang = seq_len(b) - 20
-    b.add('idle_standing', start=6.0, end=12.0, blend=0.5)
+    b.add('idle_standing', start=0.6, end=5.9, blend=0.5)
     rp = mocap.apply(pa.arm, b, start_frame=1, at=(0, 0), heading=pa.hd)
     end = jpos(rp, 'Hips')[n_stop - 1]
     rp = mocap.apply(pa.arm, b, start_frame=90, at=(ground[0] + 0.62 - end[0], HY + 0.05 - end[1]), heading=pa.hd)
@@ -922,7 +931,8 @@ def shot9(cam):
            dict(t=t0 + (F_SNAP + 8) / FPS, kind='gasp'), dict(t=t0 + dad.f_enter / FPS, kind='stroller_roll', dur=1.6), dict(t=t0 + fm.f_enter / FPS, kind='cart_roll', dur=1.6),
            dict(t=t0 + F_TIE_END / FPS, kind='knot'), dict(t=t0 + (F_HANG + 16) / FPS, kind='cheer_group')]
     # how close do they get to each other? (nobody goes through anybody)
-    tracks = {'Hero': jpos(res, 'Hips', Ph)[:N, :2]}
+    hh = jpos(res, 'Hips', Ph)[:N, :2]
+    tracks = {'Hero': np.concatenate([hh, np.repeat(hh[-1:], max(0, N - len(hh)), 0)])}
     for nm, (c, r) in cast.items():
         h = jpos(r, 'Hips')[:, :2]; full = np.repeat(h[:1], N, 0); n = min(len(h), N - c.f_enter + 1)
         full[c.f_enter - 1:c.f_enter - 1 + n] = h[:n]; full[c.f_enter - 1 + n:] = h[n - 1]; tracks[nm] = full
