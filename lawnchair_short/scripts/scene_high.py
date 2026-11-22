@@ -409,14 +409,14 @@ def build():
         # 15 FOCUS the height ("16,000 feet")
         (840,  V(1.4, -4.4, Z + 2.1), V(0, -.2, Z + .5)),             # still rising with him, looking down past his feet at the land
         (862,  V(6, -15, Z + 11), V(0, 0, Z + 1.5)),
-        (884,  V(17, -42, Z + 44), V(0, 0, Z - 2)),                   # crane pull-back: chair small under its balloons, city tiny below
-        (906,  V(24, -62, Z + 62), V(0, 0, Z - 6)),
+        (884,  V(13, -27, Z + 24), V(0, 0, Z - 1)),                   # crane pull-back: chair small under its balloons, city tiny below
+        (906,  V(-12, -33, Z + 31), V(0, 0, Z - 3)),                  #   ... swinging round so the land keeps sliding underneath (never a still frame)
         # 16 FOCUS the jets and the airport ("right into the airspace of ... Airport")
         (918,  e918 + f918 * 3.6 + V(.9, 0, .5), e918 + V(0, 0, .2)),  # travel: dive back in front of him
         (932,  V(4.6, -1.2, Z + 1.9), V(0, -.3, Z + 1.3)),            # wrap-around: round his left side ...
         (946,  V(3.9, 4.2, Z + 2.0), V(-4, -30, Z - 14)),
-        (960,  V(2.3, 6.6, Z + 2.0), V(-60, -520, Z - 290)),          # ... to behind him: jets stepping down toward the airport far below
-        (1007, V(-2.7, 3.1, Z + 1.7), V(-95, -900, Z - 520)),        # over-the-shoulder push toward the airport
+        (960,  V(1.0, 6.8, Z + 1.8), V(-30, -260, Z - 150)),          # ... to behind him: jets stepping down toward the airport far below
+        (1007, V(.41, 3.9, Z + 1.6), V(-95, -900, Z - 520)),           #   (directly behind him: he stays in the upper frame, the airport below)        # over-the-shoulder push toward the airport
     ]
     # 17 FOCUS the pilot ("and pilots reported him to the tower"): outside the jet, riding with it
     j17 = [(1022, (11.5, -27.5, 3.3), (0, -17.6, 3.3)), (1040, (6.0, -21.0, 5.0), (.6, -15.9, 4.25)), (1076, (3.3, -18.9, 4.72), (.56, -15.75, 4.26))]

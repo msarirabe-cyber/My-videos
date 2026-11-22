@@ -360,13 +360,14 @@ def build():
         z = float(Zr(f)); keys.append((f, V(CH.x + off[0], CH.y + off[1], z + off[2]), V(CH.x, CH.y - (0 if f == 726 else .5), z + .3 if f == 726 else z * .5)))
     c3 = CUTP + np.array([0, 0, 10.0])
     keys += [(752, V(c3[0] - .46, c3[1] + .10, c3[2] + .42), V(*c3)),                    # 13 pocketknife on the tether (close macro, slow orbit)
-             (766, V(c3[0] - .48, c3[1] + .20, c3[2] + .37), V(*c3)), (797, V(c3[0] - .40, c3[1] + .32, c3[2] + .31), V(c3[0], c3[1], c3[2] + float(Zr(797)) - 10))]
+             (766, V(c3[0] - .48, c3[1] + .20, c3[2] + .37), V(*c3)), (789, V(c3[0] - .42, c3[1] + .30, c3[2] + .33), V(*c3)),
+             (799, V(c3[0] + .9, c3[1] - 2.6, c3[2] - .4), V(c3[0], c3[1], c3[2] + float(Zr(799)) - 10 + .6))]      # after the snap: pull back fast so the chair shoots up past at a distance (no grazing the lens)
     lag = {802: 0, 808: 0, 814: 0, 820: .5, 826: 2.5, 832: 6.5, 839: 13.0}
     for f, dz in lag.items():                                                            # 14 from below as he rockets up; he pulls away at the end
         z = float(Zr(f)); k = (f - 802) / 37.0; keys.append((f, V(CH.x + 1.1 + .5 * k, CH.y - 3.4 - .6 * k, z - .9 - dz), V(CH.x, CH.y, z + 1.1)))
     cam = camera(keys[0][1], keys[0][2], 28); tgt = bpy.data.objects.new('cam_target', None); S.collection.objects.link(tgt); cam.rotation_euler = (0, 0, 0)
     anim.key_cam(cam, tgt, keys, lens_keys=[(313, 26), (386, 28), (398, 55), (406, 50), (427, 26), (438, 45), (452, 42), (482, 22), (496, 35), (535, 40), (553, 30), (585, 32), (648, 22),
-                                            (712, 24), (744, 20), (752, 62), (797, 58), (806, 22), (839, 22)])
+                                            (712, 24), (744, 20), (752, 62), (789, 58), (799, 26), (806, 22), (839, 22)])
     # a sandwich shaken loose drops past the lens (shot 14)
     sf = props.sandwich('sandwich_fall'); f1, f2 = 803, 815; S.frame_set(f2); p2 = np.array(cam.matrix_world.translation) + np.array([-.16, .22, .05]); p1 = COOL + np.array([0, 0, float(Zr(f1)) + .3]); mats = []
     for f in range(f1, 840):
