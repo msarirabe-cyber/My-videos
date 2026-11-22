@@ -77,3 +77,4 @@ drag_heavy,81_07,action,pull heavy object,leans back and pulls a heavy object wh
 sit_ground,82_05,sit,sitting on ground relaxing,sits on the floor knees up leaning back on hands; not cross-legged
 surprised,120_15,emotion,Mickey Surprised,big startled jump back at ~4.5 s (cartoonish - use the first 0.5 s of the reaction for a shock)
 laugh_2,80_44,emotion,laughing,second laugh take
+balance_arms_out,49_18,action,"balance on one leg, outstretched arms",arms go from overhead to straight out at 1.5-3 s (legs straight) - tilt the body to horizontal for a flying / superman pose; one leg lifts after 3.5 s
