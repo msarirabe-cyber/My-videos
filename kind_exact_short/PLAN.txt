@@ -1,0 +1,24 @@
+BE KIND FOR NO REASON - 3D REMAKE - UPLOAD LIST
+(Only CC BY or CC0. Send each with its license line. Download glTF for anything rigged.)
+
+ALREADY IN THE REPO
+- Hero: Cool Man
+- Men: Mr Man Walking (copies)
+- Bouncer: Muscular mMan (rig first)
+- Dogs: German Shepherd (rig first)
+- Streets: Building + Interior Effect, Old Apartment Building, Manhattan
+
+PLEASE UPLOAD (Sketchfab search words, filter "Downloadable" + CC BY)
+1. Woman, rigged - "rigged woman casual"
+2. Little girl, rigged - "rigged girl child"
+3. Kid / boy, rigged - "rigged boy kid"
+4. Heavy man, rigged - "rigged fat man"
+5. Yellow taxi - "yellow taxi cab"
+6. Fountain - "city fountain"
+7. Brownstone - "brownstone building"
+8. Fruit stand / grocery storefront - "fruit stand market"
+9. Fire hydrant - "fire hydrant"
+10. Subway entrance railing - "subway entrance"
+Optional: small dogs - "rigged dog" (so the 6 dogs look different)
+
+Code builds the small props: umbrella, coffee cup, manhole, map, sheet, leashes, poles, pizza, basketball, fence, ropes, carpet.
