@@ -311,7 +311,7 @@ def take_T7(a, b):
     # Timothy: inside, phone to the ear
     tim, parts = cast.load_timothy('towel', 'Timothy')
     seq = mocap.Sequence(fps=FPS); seq.add('argue', start=1.0, end=1.0 + (b - a + 4) / FPS)
-    rt = acting.apply_at(tim, seq, (0.30, -0.30), 250, start_frame=a)
+    rt = acting.apply_at(tim, seq, (0.62, -0.40), 270, start_frame=a)      # same spot / facing as the end of the previous shot
     print("KNEEFIX", acting.fix_knees(tim, rt))
     pt = props.phone("PhoneTim", screen='call'); acting.phone_to_ear(tim, rt, 'Left', np.ones(len(rt.M)), phone=pt)
     # homeowner: kneels between the dogs, a hand on each collar; then stands, dials and calls
@@ -348,22 +348,29 @@ def take_T7(a, b):
         s.frame_set(f); return Vector(bone_world(arm, key))
     c = Cam()
     th = at(a, 'Head', tim)
-    c.key(a, (th.x - 0.40, th.y - 1.15, th.z + 0.10), (th.x + 0.35, th.y + 0.05, th.z - 0.05), 30)
-    c.key(fr(31.4), (0.70, -1.25, 1.25), (1.05, -0.10, 1.05), 26)                       # slide along the locked door ...
-    c.key(fr(32.2), (2.85, -1.45, 1.05), (1.65, -0.20, 0.62), 24, clip=0.05)             # ... to the hallway side: dogs held by the collars
-    c.key(fr(33.0), (2.95, -1.30, 1.25), (1.95, -0.25, 0.95), 28, ease=1.0)
+    c.key(a, (th.x - 1.00, th.y - 0.30, th.z + 0.08), (th.x, th.y, th.z - 0.02), 34)          # Timothy on the phone (continues the last shot)
+    c.key(fr(31.4), (0.30, -1.12, 1.30), (1.0, -0.42, 1.10), 26)                          # slide along to the locked door ...
+    c.key(fr(32.2), (2.85, -1.20, 1.05), (1.65, -0.20, 0.62), 24, clip=0.05)             # ... through it to the hallway side: dogs held by the collars
+    c.key(fr(33.0), (2.90, -1.15, 1.25), (1.95, -0.25, 0.95), 28, ease=1.0)
     hh = at(fr(34.0), 'Head', home)
-    c.key(fr(33.6), (hh.x - 0.62, hh.y - 0.62, hh.z + 0.02), (hh.x, hh.y + 0.02, hh.z - 0.06), 34)   # push in: his phone at the ear
+    for f in (fr(33.3), fr(33.6), fr(33.9)):                  # round his side as he stands up, keeping his head in frame
+        hf = at(f, 'Head', home)
+        c.key(f, (max(hf.x - 0.42, 1.30), max(hf.y - 0.66, -1.05), hf.z + 0.12), (hf.x, hf.y, hf.z - 0.10), 24, ease=2.2 if f == fr(33.3) else 1.2)
     c.key(fr(35.1), (hh.x - 0.55, hh.y - 0.52, hh.z + 0.02), (hh.x, hh.y + 0.02, hh.z - 0.06), 38, ease=1.0)
     c.key(fr(36.4), (hh.x - 0.50, hh.y - 0.46, hh.z + 0.04), (hh.x, hh.y + 0.02, hh.z - 0.06), 40, ease=1.0)
     c.key(fr(37.35), (1.05, -0.35, 6.2), (1.05, -0.12, 0.0), 22, clip=4.0)             # pull up: top-down, both inside the house
     c.key(b, (1.05, -0.30, 7.4), (1.05, -0.10, 0.0), 22, ease=1.0, clip=5.2)
     cam = c.bake(a, b)
+    for f in range(fr(31.4), fr(32.2) + 1):                  # while the lens is inside the bathroom wall, clip it away
+        s.frame_set(f); x = cam.matrix_world.translation.x
+        if 0.90 < x < 1.65:
+            d = cam.matrix_world.to_3x3() @ Vector((0, 0, -1)); cam.data.clip_start = max(0.05, (1.65 - x) / max(d.x, 0.2) + 0.05)
+            cam.data.keyframe_insert('clip_start', frame=f)
     # split-screen camera (left half): Timothy in the bathroom
     c2 = Cam("cam_split")
     tt = at(SPLIT[0], 'Head', tim)
-    c2.key(SPLIT[0] - 2, (tt.x - 0.45, tt.y - 0.95, tt.z + 0.05), (tt.x + 0.05, tt.y + 0.02, tt.z - 0.05), 40)
-    c2.key(SPLIT[1] + 2, (tt.x - 0.35, tt.y - 0.78, tt.z + 0.05), (tt.x + 0.05, tt.y + 0.02, tt.z - 0.05), 44, ease=1.0)
+    c2.key(SPLIT[0] - 2, (tt.x - 0.85, tt.y - 0.30, tt.z + 0.05), (tt.x, tt.y, tt.z - 0.03), 40)
+    c2.key(SPLIT[1] + 2, (tt.x - 0.72, tt.y - 0.25, tt.z + 0.05), (tt.x, tt.y, tt.z - 0.03), 44, ease=1.0)
     cam2 = c2.bake(SPLIT[0] - 2, SPLIT[1] + 2)
     s.camera = cam
     return dict(scene=s, cam=cam, cam2=cam2, chars=[('tim', tim, rt, []), ('home', home, r, [])], dogs=dogs)
