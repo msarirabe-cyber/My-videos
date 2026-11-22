@@ -22,7 +22,7 @@ SFX cue frames: spark crackle 1313, big zap 1344, power-down hum 1350-1425, sire
 import sys; sys.path.insert(0, '.')
 from lib import *; import chars, sets, props, mocap, anim, random
 FPS = 30; FRAMES = (1294, 1725)
-HX, HY = 13.0, -3.9            # where the chair hangs / lands (edge of the road, street 0)
+HX, HY = 13.0, -3.3            # where the chair hangs / lands (edge of the road, street 0)
 PW = Vector((13.0, -5.52, 9.697))   # where the ropes snag under the outer power line (mid-span between the poles at x=0.16 and 28.16)
 HANG = 1.6                     # chair height above the street while hanging (shot 20)
 CAR0 = (5.5, -1.6); T22 = 1504  # police car parked (heading +X), frame it drives off
@@ -170,7 +170,7 @@ def build():
     for o in bpy.data.objects:
         if o.name == 'ground': o.scale = (2.2, 2.2, 1); o.location = (0, 520, -.03)
     # blackout wave: starts with the big zap (f1344), spreads over the whole suburb by f1426
-    for f, v in ((1293, -500), (1346, -500), (1347, -2), (1372, 260), (1424, 1500)):
+    for f, v in ((1293, -500), (1346, -500), (1347, -2), (1372, 200), (1426, 1350)):
         R.outputs[0].default_value = v; R.outputs[0].keyframe_insert('default_value', frame=f)
     for fc in G.animation_data.action.fcurves:
         for k in fc.keyframe_points: k.interpolation = 'LINEAR'
@@ -266,14 +266,17 @@ def build():
         lamp_('taillight', 'POINT', (sx * 1.1, 2.9, .78), (1, .05, .03), 14, shadow_soft_size=.05)
     # passengers (only from f1504): Larry back right, officers in front
     n22 = FRAMES[1] - T22 + 1
-    r2, arm2, ms2 = chars.make_larry((-.42, .78, 0), name='Larry_car'); sq = mocap.Sequence(fps=30); sq.add('sad', start=6.0, end=6.0 + n22 / 30 + .2)
+    r2, arm2, ms2 = chars.make_larry((-.42, .78, 0), name='Larry_car'); sq = mocap.Sequence(fps=30); sq.add('idle_still', start=.5, end=.5 + n22 / 30 + .2)
     res2 = in_car(arm2, sq, n22, T22, (-.42, .78), .70)
     r3, arm3, ms3 = chars.make_extra('police_a', (.40, -.22, 0), name='police_a_car'); sq = mocap.Sequence(fps=30); sq.add('drive', start=2.0, end=2.0 + n22 / 30 + .2)
     res3 = in_car(arm3, sq, n22, T22, (.40, -.22), .63)
     r4, arm4, ms4 = chars.make_extra('police_b', (-.40, -.22, 0), name='police_b_car'); sq = mocap.Sequence(fps=30); sq.add('idle_still', start=2.0, end=2.0 + n22 / 30 + .2)
     res4 = in_car(arm4, sq, n22, T22, (-.40, -.22), .63)
-    ch2 = sets.lawn_chair('lawn_chair_roof'); ch2.scale = (s, s, s); ch2.location = (0, .60, 1.75); bpy.context.view_layer.update()
-    left = settle(ch2, carm); print('ROOF chair z', round(ch2.location.z, 3), 'touching', left)
+    ch2 = sets.lawn_chair('lawn_chair_roof'); ch2.scale = (s, s, s); best = None
+    for y in (.5, .6, .7, .8, .9):
+        ch2.location = (0, y, 1.9); left = settle(ch2, carm); print('ROOF try y', y, 'z', round(ch2.location.z, 3))
+        if best is None or ch2.location.z < best[1] - .02: best = (y, ch2.location.z)
+    ch2.location = (0, best[0], 1.9); left = settle(ch2, carm); lo_, hi_ = wbounds(meshes(ch2)); print('ROOF chair bounds', lo_, hi_); print('ROOF chair z', round(ch2.location.z, 3), 'touching', left)
     web = new_mat('strap', (.05, .05, .06), rough=.8); straps = []; cz = ch2.location.z
     for y in (ch2.location.y - .16 * s, ch2.location.y + .12 * s):
         pts = [(-.66, y, 1.37), (-.42 * s, y, cz + .40 * s), (-.37 * s, y, cz + .665 * s), (0, y, cz + .675 * s), (.37 * s, y, cz + .665 * s), (.42 * s, y, cz + .40 * s), (.66, y, 1.37)]
@@ -333,10 +336,10 @@ def build():
         (1372, (34, -72, 78), (6, 70, 0)),                                  # 20b crane-up: FOCUS the lights dying block by block
         (1418, (-38, -118, 124), (0, 175, 0)),                              #     arc: the whole neighbourhood going dark
         (1438, (sh.x + .75, sh.y - 1.45, sh.z + .32), (wr.x, wr.y + .1, wr.z + .12)),   # 21a dive to the officer's shoulder: FOCUS the police
-        (1470, (sh.x + .52, sh.y - .62, sh.z + .22), (wr.x, wr.y, wr.z)),   #     push: FOCUS the handcuffs
-        (1489, (ft.x + 1.75, ft.y - .30, .36), (ft.x, ft.y - .12, .13)),         # 21b down his legs: FOCUS the shoes touching the street (f1494)
-        (1503, (ft.x + 1.35, ft.y - .22, .27), (ft.x, ft.y - .12, .10)),
-        (1516, (ft.x + 1.1, ft.y - .18, .24), (ft.x, ft.y - .12, .10)),
+        (1470, (sh.x + .80, sh.y - .30, sh.z + .30), (wr.x, wr.y, wr.z - .03)),   #     push: FOCUS the handcuffs
+        (1489, (ft.x + 1.75, ft.y + .25, .36), (ft.x, ft.y - .12, .13)),         # 21b down his legs: FOCUS the shoes touching the street (f1494)
+        (1503, (ft.x + 1.35, ft.y + .32, .27), (ft.x, ft.y - .12, .10)),
+        (1516, (ft.x + 1.1, ft.y + .36, .24), (ft.x, ft.y - .12, .10)),
     ]
     def cw(f, dx, y, z): return (car_x(f) + dx, y, z)
     K2 = [
@@ -348,7 +351,7 @@ def build():
         (1626, cw(1626, -4.2, -5.2, 5.6), cw(1626, -.4, -1.6, 2.3)),        # 22c crane-up: FOCUS the chair strapped on the roof, balloons bobbing
         (1650, cw(1650, -5.6, -3.4, 6.4), tuple(RELP)),
         (1690, (MIDP.x - 6.5, MIDP.y + 2.0, MIDP.z + 2.2), tuple(MIDP)),        # 22d rise with the last balloon over the dark neighbourhood
-        (1725, (LASTP.x - 8.5, LASTP.y + 3.5, LASTP.z + 4.5), (LASTP.x + 1.5, LASTP.y, LASTP.z - .5)),
+        (1725, (LASTP.x - 6.5, LASTP.y + 2.8, LASTP.z + 3.4), (LASTP.x + 1.5, LASTP.y, LASTP.z - .5)),
         (1765, (LASTP.x - 9, LASTP.y + 6, LASTP.z + 16), (LASTP.x + 6, LASTP.y - 1, LASTP.z + 9)),
     ]
     def path(keys):
