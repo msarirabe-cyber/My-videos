@@ -42,15 +42,21 @@ VIS = []   # (objects, [(f0, f1), ...])
 def show_in(objs, ranges):
     VIS.append((list(objs), ranges))
 def apply_visibility():
+    per = {}
     for objs, ranges in VIS:
-        for o in objs:
-            o.hide_render = True; o.keyframe_insert("hide_render", frame=1)
-            for a, b in ranges:
-                o.hide_render = False; o.keyframe_insert("hide_render", frame=a)
-                o.hide_render = True; o.keyframe_insert("hide_render", frame=b + 1)
-            if o.animation_data:
-                for fc in o.animation_data.action.fcurves:
-                    for k in fc.keyframe_points: k.interpolation = 'CONSTANT'
+        for o in objs: per.setdefault(o.name, [o, []])[1].extend(ranges)
+    for o, ranges in per.values():
+        merged = []
+        for a, b in sorted(ranges):
+            if merged and a <= merged[-1][1] + 1: merged[-1] = (merged[-1][0], max(b, merged[-1][1]))
+            else: merged.append((a, b))
+        o.hide_render = True; o.keyframe_insert("hide_render", frame=1)
+        for a, b in merged:
+            o.hide_render = False; o.keyframe_insert("hide_render", frame=max(1, a))
+            o.hide_render = True; o.keyframe_insert("hide_render", frame=b + 1)
+        if o.animation_data:
+            for fc in o.animation_data.action.fcurves:
+                for k in fc.keyframe_points: k.interpolation = 'CONSTANT'
 
 def char_objs(c):
     out = [o for o in c.meshes if not o.hide_render] + list(getattr(c, "hat", [])) + list(getattr(c, "extra", []))
@@ -169,15 +175,15 @@ def ladder_rungs(base, rung_z, width, top):
     al = aluminium(); rub = mat("Rubber", (0.03, 0.03, 0.03), 0.9)
     root = put(bpy.data.objects.new("LadderRoot", None)); root.location = base
     parts = []
-    for sgn in (-1, 1):
-        y = sgn * (width / 2 + 0.012)
-        web = box(f"Lweb{sgn}", (0.075, 0.004, top), (0, y, top / 2), al, bevel=0.0015); web.parent = root; parts.append(web)
-        for fx in (-1, 1):
-            fl_ = box(f"Lfl{sgn}{fx}", (0.004, 0.028, top), (fx * 0.036, y - sgn * 0.012, top / 2), al, bevel=0.0012); fl_.parent = root; parts.append(fl_)
-        ft = box(f"Lfoot{sgn}", (0.095, 0.05, 0.05), (0, y - sgn * 0.008, 0.025), rub, bevel=0.01); ft.parent = root; parts.append(ft)
-        cp = box(f"Lcap{sgn}", (0.08, 0.035, 0.03), (0, y - sgn * 0.008, top - 0.015), rub, bevel=0.008); cp.parent = root; parts.append(cp)
+    for sgn in (-1, 1):           # rails side by side along X (the climber faces +Y, the wall)
+        x = sgn * (width / 2 + 0.012)
+        web = box(f"Lweb{sgn}", (0.004, 0.075, top), (x, 0, top / 2), al, bevel=0.0015); web.parent = root; parts.append(web)
+        for fy in (-1, 1):
+            fl_ = box(f"Lfl{sgn}{fy}", (0.028, 0.004, top), (x - sgn * 0.012, fy * 0.036, top / 2), al, bevel=0.0012); fl_.parent = root; parts.append(fl_)
+        ft = box(f"Lfoot{sgn}", (0.05, 0.095, 0.05), (x - sgn * 0.008, 0, 0.025), rub, bevel=0.01); ft.parent = root; parts.append(ft)
+        cp = box(f"Lcap{sgn}", (0.035, 0.08, 0.03), (x - sgn * 0.008, 0, top - 0.015), rub, bevel=0.008); cp.parent = root; parts.append(cp)
     for i, z in enumerate(rung_z):
-        r = cyl(f"Lrung{i}", 0.016, width + 0.02, (0, 0, z - 0.016), al, 16, rot=(math.radians(90), 0, 0)); r.scale = (1.15, 1, 1)
+        r = cyl(f"Lrung{i}", 0.016, width + 0.02, (0, 0, z - 0.016), al, 16, rot=(0, math.radians(90), 0)); r.scale = (1, 1.15, 1)
         r.parent = root; parts.append(r)
     return root, parts
 
@@ -465,7 +471,7 @@ def ladder_jesse(W):
     rz = sorted({round(p.matrix_world.translation.z, 3) for p in parts if "rung" in p.name})
     rails = [p for p in parts if "rail" in p.name]
     rx = sum(p.matrix_world.translation.x for p in rails) / 2; ry = sum(p.matrix_world.translation.y for p in rails) / 2
-    width = abs(rails[0].matrix_world.translation.y - rails[1].matrix_world.translation.y) - 0.05
+    width = (rails[0].matrix_world.translation - rails[1].matrix_world.translation).length - 0.05
     sp = rz[1] - rz[0] if len(rz) > 1 else 0.3
     for p in parts: bpy.data.objects.remove(p, do_unlink=True)
     allz = list(rz)
@@ -488,7 +494,7 @@ def shot06(W):
             return loc, tgt, 26, 0.0
         u = ease_out(seg(f, fl, f1)); bpy.context.scene.frame_set(f)   # crane up the ladder following him to the roof edge
         hd = jl.arm.matrix_world @ jl.bones["Hips"].head
-        loc = lerp((9.0, -6.0, 5.0), hd + Vector((2.0, -2.8, 0.4)), u)
+        loc = lerp((8.5, -5.5, 6.0), hd + Vector((1.2, -2.1, 0.1)), u)
         return loc, hd + Vector((0, 0, 0.3)), 24, 0.0
     W["cam"].add(f0, f1, cam_fn)
     show_in(char_objs(jl) + jl.ladder, [(fl, f1)])
@@ -908,17 +914,32 @@ def shot21(W):
     for fl in flakes:
         for fc in fl.animation_data.action.fcurves:
             for k in fc.keyframe_points: k.interpolation = 'LINEAR'
-    show_in(flakes, [(f0 - 30, NF)])
+    flakes_ref = flakes
     show_in(char_objs(j) + [hat] + list(hat.children), [(f0, f1)])
     fm = f0 + int((f1 - f0) * 0.45)
     def cam_fn(f):
         bpy.context.scene.frame_set(f); hd = j.arm.matrix_world @ j.bones["Head"].head
         if f < fm:   # tracking alongside the car, Jesse at the back window
-            u = ease_io(seg(f, f0, fm)); return hd + Vector((0.25 - 0.1 * u, 1.35, 0.12)), hd, 32, 0.0
-        u = ease_out(seg(f, fm, f1)); a = hd + Vector((0.15, 1.35, 0.12))   # rise past the lights and chimney into the snowy sky
-        b = P["top"] + Vector((-1.5, -6.0, 3.5)); tgt = (hd.lerp(P["top"] + Vector((0, 0, 4.0)), u))
+            u = ease_io(seg(f, f0, fm)); return hd + Vector((0.25 - 0.1 * u, 0.95, 0.1)), hd, 34, 0.0
+        u = ease_out(seg(f, fm, f1)); a = hd + Vector((0.15, 0.95, 0.1))   # rise up the bar front (sidewalk side) past the lights into the snowy sky
+        b = Vector((P["top"].x - 1.5, -1.7, P["top"].z + 3.5)); tgt = (hd.lerp(P["top"] + Vector((0, 0, 4.0)), u))
         return lerp(a, b, u), tgt, 32 - 8 * u, 0.0
-    W["cam"].add(f0, f1, cam_fn); return [(f0, f1)]
+    W["cam"].add(f0, f1, cam_fn)
+    # warm dome light inside the car so Jesse reads through the window
+    bpy.ops.object.light_add(type='POINT', location=(0, 0, 0)); Lc = bpy.context.object; Lc.data.energy = 18; Lc.data.color = (1.0, 0.8, 0.6); Lc.data.shadow_soft_size = 0.2
+    Lc.parent = j.arm; Lc.parent_type = 'BONE'; Lc.parent_bone = j.bones["Head"].name; Lc.location = (0, 0.25, 0.25)
+    # no snowflake may pass close to the lens
+    camp = [(f, Vector(cam_fn(f)[0])) for f in range(f0, f1 + 1, 2)]
+    near = []
+    for fl in flakes:
+        fc = fl.animation_data.action.fcurves[0]
+        for f, cl in camp:
+            p_ = fl.location.copy(); p_.z = fc.evaluate(f)
+            if (p_ - cl).length < 1.6: near.append(fl); break
+    for fl in near: bpy.data.objects.remove(fl, do_unlink=True)
+    print("removed flakes near lens:", len(near))
+    show_in([fl for fl in flakes if fl not in near], [(f0 - 30, NF)])
+    return [(f0, f1)]
 
 XRAY = ("s01", "s10", "s11", "s12", "s13", "s14", "s15", "s16")
 SHOTS = {"s01": shot01, "s02": shot02, "s03": shot03, "s04": shot04, "s05": shot05, "s06": shot06,
@@ -935,7 +956,11 @@ def finalize(W, ranges_solid, ranges_xray=()):
     A = bpy.context.object; A.name = "XrayFill"; A.data.shape = 'RECTANGLE'; A.data.size = 1.2; A.data.size_y = 9.0
     A.rotation_euler = (math.radians(90), 0, 0); A.data.color = (0.75, 0.82, 1.0)
     A.data.energy = 0; A.data.keyframe_insert("energy", frame=1)
-    for a_, b_ in ranges_xray:
+    merged = []
+    for a_, b_ in sorted(ranges_xray):
+        if merged and a_ <= merged[-1][1] + 1: merged[-1] = (merged[-1][0], max(b_, merged[-1][1]))
+        else: merged.append((a_, b_))
+    for a_, b_ in merged:
         A.data.energy = 0; A.data.keyframe_insert("energy", frame=a_ - 1)
         A.data.energy = 220; A.data.keyframe_insert("energy", frame=a_)
         A.data.energy = 220; A.data.keyframe_insert("energy", frame=b_)
