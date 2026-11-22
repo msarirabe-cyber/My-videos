@@ -185,6 +185,34 @@ def load_apartment():
 
 
 # ---------------------------------------------------------------- bathroom
+def _one_sided(m):
+    nt = m.node_tree
+    out = [n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL'][0]
+    if not out.inputs['Surface'].links: return
+    src = out.inputs['Surface'].links[0].from_socket
+    geo = nt.nodes.new('ShaderNodeNewGeometry'); tr = nt.nodes.new('ShaderNodeBsdfTransparent')
+    mix = nt.nodes.new('ShaderNodeMixShader')
+    nt.links.new(geo.outputs['Backfacing'], mix.inputs[0])
+    nt.links.new(src, mix.inputs[1]); nt.links.new(tr.outputs[0], mix.inputs[2])
+    nt.links.new(mix.outputs[0], out.inputs['Surface'])
+    m.use_backface_culling = True
+
+
+def _fix_normals(objs, angle=0.6):
+    """drop broken custom normals, recalc outward, smooth below `angle` rad"""
+    import bmesh
+    for o in objs:
+        if o.type != 'MESH': continue
+        me = o.data
+        for an in ('custom_normal',):
+            if an in me.attributes: me.attributes.remove(me.attributes[an])
+        bm = bmesh.new(); bm.from_mesh(me)
+        for e in bm.edges:
+            e.smooth = len(e.link_faces) == 2 and e.calc_face_angle(3.14) < angle
+        for f in bm.faces: f.smooth = True
+        bm.to_mesh(me); bm.free(); me.update()
+
+
 def _join(objs, name):
     objs = [o for o in objs if o.type == 'MESH']
     if not objs: return None
@@ -220,6 +248,7 @@ def load_bathroom(frost_top=1.45):
     frost_top: glass is frosted from the floor up to this height (m); None = clear glass."""
     import collections
     new, mats = _import(os.path.join(ASSETS, "buildings/bathroom_interior/scene.gltf"), "bathroom")
+    bpy.context.view_layer.update()
     # spec-gloss import leaves IOR=1000 on everything (mirror-like walls): reset
     for m in mats:
         b = _bsdf(m)
@@ -238,6 +267,34 @@ def load_bathroom(frost_top=1.45):
             b.inputs['Metallic'].default_value = 0.8; b.inputs['Roughness'].default_value = 0.3
         elif n in ('Glass_Pure', 'vidro_difusor'):
             _glass(m, alpha=0.12, rough=0.05)
+    # SketchUp export: most faces exist twice, coincident, with the front material on one copy
+    # ('Material2*') and the back material on the other ('Material3*') -> z-fighting. Keep one
+    # copy per pair: the one with the "real" finish (mirror > ceramic/metal/tiles > plain greys).
+    def pri(o):
+        m = o.data.materials[0] if o.data.materials else None
+        n = m.name if m else ''
+        if n == 'Mirror': return 10
+        if n.startswith('Glass') or n.startswith('vidro'): return 8
+        if n in ('Cream_Ceramic', 'CoolGray1', 'Silver', 'chrome_blurry'): return 6
+        if m and any(nd.type == 'TEX_IMAGE' for nd in m.node_tree.nodes): return 5
+        if n.startswith('edge_color'): return 0
+        if n == 'Gray8': return 1
+        if n in ('Gray7', 'material', 'Material_2_0'): return 2
+        return 3
+    twins = collections.defaultdict(list)
+    for o in new:
+        if o.type == 'MESH' and len(o.data.vertices):
+            lo, hi = bounds([o])
+            twins[(len(o.data.vertices), tuple(np.round(lo, 3)), tuple(np.round(hi, 3)))].append(o)
+    dead = set()
+    for k, v in twins.items():
+        if len(v) < 2: continue
+        v.sort(key=lambda o: (-pri(o), o.name))
+        for o in v[1:]:
+            dead.add(o.name)
+    for n in dead:
+        bpy.data.objects.remove(bpy.data.objects[n], do_unlink=True)
+    new = [o for o in bpy.data.objects if o.name in _names(new) and o.name not in dead]
     # light panels
     lm = bpy.data.materials.new("bath_light"); lm.use_nodes = True
     lb = _bsdf(lm); lb.inputs['Emission Color'].default_value = (1.0, 0.86, 0.68, 1)
@@ -285,9 +342,13 @@ def load_bathroom(frost_top=1.45):
         geo = nt.nodes.new('ShaderNodeNewGeometry'); sep = nt.nodes.new('ShaderNodeSeparateXYZ')
         ramp = nt.nodes.new('ShaderNodeMapRange')
         ramp.inputs['From Min'].default_value = frost_top - 0.04; ramp.inputs['From Max'].default_value = frost_top + 0.04
-        ramp.inputs['To Min'].default_value = 0.90; ramp.inputs['To Max'].default_value = 0.10
+        ramp.inputs['To Min'].default_value = 0.88; ramp.inputs['To Max'].default_value = 0.10
+        tr = nt.nodes.new('ShaderNodeBsdfTransparent'); mix = nt.nodes.new('ShaderNodeMixShader')
+        out = [n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL'][0]
         nt.links.new(geo.outputs['Position'], sep.inputs[0]); nt.links.new(sep.outputs['Z'], ramp.inputs['Value'])
-        nt.links.new(ramp.outputs['Result'], b.inputs['Alpha'])
+        nt.links.new(ramp.outputs['Result'], mix.inputs[0])
+        nt.links.new(tr.outputs[0], mix.inputs[1]); nt.links.new(b.outputs[0], mix.inputs[2])
+        nt.links.new(mix.outputs[0], out.inputs['Surface'])
         fm.blend_method = 'BLEND'
         for o in glass:
             o.data.materials.clear(); o.data.materials.append(fm)

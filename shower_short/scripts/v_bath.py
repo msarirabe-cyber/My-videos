@@ -15,7 +15,7 @@ for o in new:
         a,b=sets.bounds([o]); print("M",o.name,a.round(2),b.round(2))
 bpy.context.scene.render.resolution_x=640;bpy.context.scene.render.resolution_y=480
 bpy.context.scene.world.node_tree.nodes['Background'].inputs[1].default_value=0.3
-bpy.context.scene.cycles.samples=32
+bpy.context.scene.cycles.samples=32; bpy.context.scene.cycles.transparent_max_bounces=24
 L=[light((0,y,2.2),25) for y in (-0.8,0.9)]
 c=rutil.cam((0,0,10),(0,0,0),24)
 c.data.type='ORTHO'; c.data.ortho_scale=4.5; c.location=(0,0,2.3); c.rotation_euler=(0,0,0); c.data.clip_start=0.01
