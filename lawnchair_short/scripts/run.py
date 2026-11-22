@@ -11,7 +11,7 @@ if mode == 'sheet':
     for f in range(B.FRAMES[0], B.FRAMES[1] + 1, step):
         S.frame_set(f); render(f'{out}/f{f:04d}.png')
 elif mode == 'frames':
-    setup_render(270, 480, 10); os.makedirs(sys.argv[3], exist_ok=True)
+    setup_render(*[int(v) for v in os.environ.get('FRAMES_RES', '270,480,10').split(',')]); os.makedirs(sys.argv[3], exist_ok=True)
     for f in map(int, sys.argv[4:]):
         S.frame_set(f); render(f'{sys.argv[3]}/f{f:04d}.png')
 else:
