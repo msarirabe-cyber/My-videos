@@ -253,3 +253,28 @@ def person_apply(c, seq, at, heading, floor_z=0.0, fix=True):
     res = mocap.apply(c.arm, seq, start_frame=1, at=at, heading=heading, floor_z=floor_z)
     if fix: mocap.fix_floor(c.arm, res)
     return res
+
+
+def widen_stance(res, f0, d=0.045, t_in=10):
+    """standing with the feet too close together (shins / boots overlapping): move each planted foot
+    `d` metres outward with leg IK from frame index f0 on (feet stay planted, just further apart)"""
+    T = res.T; P = joints(res); F = len(res.M)
+    w = ease((np.arange(F) - f0) / t_in)
+    side = P[:, T.map['LeftUpLeg']] - P[:, T.map['RightUpLeg']]; side[:, 2] = 0
+    side /= (np.linalg.norm(side, axis=1, keepdims=True) + 1e-9)
+    s0 = side[min(f0 + t_in, F - 1)]
+    for sd, sg in (('Left', 1), ('Right', -1)):
+        tgt = P[:, T.map[sd + 'Foot']] + s0 * sg * d * w[:, None]
+        res.M = mocap.leg_ik(T, res.M, res.hips, sd, tgt, P)
+        P = joints(res)
+    rewrite(res)
+
+
+def hand_clear(res, side, f0, f1, out=0.09, fwd=0.03, t_in=10, t_out=10):
+    """keep a hanging hand from sinking into the hip / coat: wrist held a little outward"""
+    T = res.T; P = joints(res)
+    sv = P[:, T.map['LeftUpLeg']] - P[:, T.map['RightUpLeg']]; sv[:, 2] = 0
+    sv /= (np.linalg.norm(sv, axis=1, keepdims=True) + 1e-9)
+    fw = np.stack([sv[:, 1], -sv[:, 0], np.zeros(len(sv))], 1) * -1
+    sg = 1 if side == 'Left' else -1
+    reach(None, res, side, P[:, T.map[side + 'Hand']] + sv * sg * out + fw * fwd, f0, f1, t_in=t_in, t_out=t_out)

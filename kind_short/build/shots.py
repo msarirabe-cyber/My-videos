@@ -236,12 +236,9 @@ def shot3(cam):
     nfl = FC + 6
     idx = 12 + 11 * np.sin(np.arange(N + 40) / 30 * 2 * math.pi * 1.6)          # arms windmilling up/out and back
     wgt = 1 - ease((np.arange(N + 40) - nfl) / 8.0)
-    seq = Layered(b).layer(flail, BOTH_ARMS, wgt, index=idx)
+    seq = Layered(b).layer(flail, BOTH_ARMS, wgt, index=idx).layer(held('climb_ladder', 1.0), BOTH_ARMS, ease((np.arange(N + 40) - nfl) / 8.0))
     rp = mocap.apply(pa.arm, seq, start_frame=1, at=(lx, by - 0.17), heading=180, floor_z=zr + 0.017)
     mocap.fix_floor(pa.arm, rp)
-    zc = zr + 1.62
-    for sd, sx in (('Left', -1), ('Right', 1)):            # afterwards he clings on: both hands gripping the rails
-        reach(pa, rp, sd, np.array([lx + sx * 0.235, by - 0.06, zc]), nfl + 4, N + 40, t_in=7, t_out=5)
     head_turn(pa, rp, FC + 36, yaw=-55, pitch=30, t_in=14, hold=None)        # ...then slowly peeks down after him
     mw = pa.root.matrix_world.copy(); pa.root.parent = lad; pa.root.matrix_world = mw
     # --- the ladder is sliding sideways along the wall, toward the left; shoved back upright; knocks and settles
@@ -321,7 +318,7 @@ def shot4(cam):
     # --- the owner in front of his stand: sees it coming, throws his arms up; afterwards lowers them and stares
     ow = make_person('FruitMan', (0.75, 0.55, 0))
     b = mocap.Sequence(FPS)
-    b.add('idle_standing', start=4.0, end=5.0)
+    b.add('idle_standing', start=0.8, end=1.8)
     b.add('cheer', start=0.9, end=1.5, blend=0.25, hold=(f_hit - 30 - 18 + 8) / FPS)          # arms up... and held up, frozen in alarm
     b.add('cheer', start=1.5, end=2.5, blend=0.3)                                         # arms come down
     b.add('idle_standing', start=2.0, end=4.0, blend=0.4)
@@ -663,6 +660,8 @@ def shot9(cam):
     hx_stop = jpos(res, 'Hips')[F_SNAP + 40, 0]
     res = mk((-0.2 - hx_stop, HY), hd)
     mocap.fix_floor(hero.arm, res)
+    widen_stance(res, F_SNAP + 2, 0.05, t_in=4)
+    hand_clear(res, 'Left', F_SNAP + 24, len(res.M) + 20)
     head_turn(hero, res, F_SNAP + 4, pitch=18, t_in=5, hold=22, t_out=8)       # stares down at the burst bag
     head_turn(hero, res, F_SNAP + 34, pitch=-22, t_in=8, hold=40, t_out=10)    # ...then up at the letters
     head_turn(hero, res, F_LOOK, yaw=-55, t_in=12, hold=16, t_out=12)          # looks round at all of them: right...
@@ -900,7 +899,7 @@ def shot9(cam):
     hat_h = hero.props['hat']
     tgc = []
     for f in range(len(res.M)):
-        scn.frame_set(min(res.frames[0] + f, N + 1)); tgc.append(np.array(hat_h.matrix_world @ Vector((0.03, -0.17, 0.0))))
+        scn.frame_set(min(res.frames[0] + f, N + 1)); tgc.append(np.array(hat_h.matrix_world @ Vector((0.11, -0.20, -0.03))))
     reach(hero, res, 'Left', np.array(tgc), F_TIP, F_TIP + 20, t_in=10, t_out=11)
     for f, a in ((F_TIP, 0), (F_TIP + 7, -16), (F_TIP + 16, -16), (F_TIP + 25, 0)):
         hat_h.delta_rotation_euler = (math.radians(a), 0, 0); hat_h.keyframe_insert('delta_rotation_euler', frame=f)
