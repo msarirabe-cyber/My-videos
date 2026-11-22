@@ -348,8 +348,8 @@ def build():
         (1490, cw(1504, -3.6, -6.9, 1.0), cw(1504, -.5, -1.6, 1.5)),
         (1504, cw(1504, -2.9, -6.6, 1.15), cw(1504, -.5, -1.6, 1.55)),      # 22a side tracking: FOCUS the cruiser pulling away, chair on the roof
         (1549, cw(1549, .7, -5.7, 1.5), cw(1549, -.55, -1.6, 1.6)),
-        (1572, cw(1572, -hl.y + 1.25, -4.55, hl.z + .12), cw(1572, -hl.y, CAR0[1] + hl.x, hl.z - .05)),    # 22b push to the rear window: FOCUS Larry on the back seat ("idiot")
-        (1600, cw(1600, -hl.y + .85, -4.0, hl.z + .08), cw(1600, -hl.y, CAR0[1] + hl.x, hl.z - .05)),
+        (1572, cw(1572, -hl.y + 1.25, -4.55, hl.z - .30), cw(1572, -hl.y, CAR0[1] + hl.x, hl.z - .14)),    # 22b push to the rear window: FOCUS Larry on the back seat ("idiot")
+        (1600, cw(1600, -hl.y + .85, -4.0, hl.z - .32), cw(1600, -hl.y, CAR0[1] + hl.x, hl.z - .14)),
         (1626, cw(1626, -4.2, -5.2, 5.6), cw(1626, -.4, -1.6, 2.3)),        # 22c crane-up: FOCUS the chair strapped on the roof, balloons bobbing
         (1650, cw(1650, -5.6, -3.4, 6.4), tuple(RELP)),
         (1690, (MIDP.x - 6.5, MIDP.y + 2.0, MIDP.z + 2.2), tuple(MIDP)),        # 22d rise with the last balloon over the dark neighbourhood
