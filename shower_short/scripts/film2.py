@@ -114,7 +114,7 @@ def take_T5(a, b):
 # =====================================================================================================
 # T5b (19.8 - 22.7 s)  E: he follows the shower sound down the hallway; the bathroom door opens a crack; stare; he points
 # =====================================================================================================
-BATH_LOCK = (0.995, -0.40, 1.06)
+BATH_LOCK = (1.003, -0.42, 1.10)
 
 
 def take_T5b(a, b):
@@ -185,7 +185,9 @@ def take_T6(a, b):
         door.rotation_euler.z = rz; door.keyframe_insert('rotation_euler', index=2, frame=f)
     fc = door.animation_data.action.fcurves[0]
     for k in fc.keyframe_points: k.interpolation = 'BEZIER'
+    s.frame_set(b); bpy.context.view_layer.update()                     # door closed: fix the lock onto its inner face
     knob = lock_knob(); knob.location = BATH_LOCK; knob.parent = door; knob.matrix_parent_inverse = door.matrix_world.inverted()
+    s.frame_set(a)
     f_l0, f_l1 = fr(24.30), fr(24.55)
     for f, ang in ((a, 0.0), (f_l0, 0.0), (f_l1, math.radians(90))):
         knob.rotation_euler.x = ang; knob.keyframe_insert('rotation_euler', index=0, frame=f)
@@ -243,7 +245,7 @@ def take_T6(a, b):
             dr.location = base + Vector((0, 0, -4.9 * tt * tt)); dr.keyframe_insert('location', frame=f)
         key_vis(dr, [(t0, t0 + 13)])
     # thought bubble over his head: the homeowner as a black silhouette holding a gun (no shooting)
-    f_b0, f_b1 = fr(28.45), fr(30.75)
+    f_b0, f_b1 = fr(28.45), b
     bub = props.thought_bubble("Bubble", radius=0.26)
     sil_root, sil, sm, sby = load_home('homeowner', 'Silhouette')
     seq = mocap.Sequence(fps=FPS); seq.add('idle_still', start=2.0, end=2.0 + (f_b1 - f_b0 + 6) / FPS)
@@ -275,7 +277,8 @@ def take_T6(a, b):
     c.key(a, (1.75, -1.15, 1.60), (0.95, -0.35, 1.30), 26)                    # inside the bathroom: on Timothy at the door crack
     c.key(fr(23.0), (0.05, -0.95, 1.55), (0.95, -0.25, 1.30), 26)             # whip round inside as he slams it
     c.key(fr(23.9), (0.25, -0.85, 1.35), (0.99, -0.40, 1.05), 34)            # push onto the lock
-    c.key(fr(24.7), (0.62, -0.68, 1.15), (0.99, -0.40, 1.06), 46, ease=1.0)  # macro: fingers on the lock
+    c.key(fr(24.7), (0.62, -0.70, 1.20), (1.0, -0.42, 1.10), 46, ease=1.0)  # macro: fingers on the lock
+    c.key(fr(24.92), (0.28, -0.98, 1.50), (0.50, -0.30, 1.05), 34)          # swing round him (not through him)
     s.frame_set(fr(25.3)); pc = Vector(ph.matrix_world.translation)
     c.key(fr(25.05), (pc.x - 0.16, pc.y - 0.04, pc.z + 0.33), (pc.x, pc.y, pc.z), 42)      # macro on the phone: three taps
     c.key(fr(25.95), (pc.x - 0.13, pc.y - 0.03, pc.z + 0.28), (pc.x, pc.y, pc.z), 50, ease=1.0)
