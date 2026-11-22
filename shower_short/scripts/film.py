@@ -71,6 +71,22 @@ def surface_z(x, y, z0=3.0, skip=()):
     return 0.0
 
 
+def keep_clear(cam, arm, a, b, keys=('Head', 'Spine2'), dmin=0.35, aim=None):
+    """push the camera out of any character's head/chest (it never enters a body)"""
+    s = bpy.context.scene
+    for f in range(a, b + 1):
+        s.frame_set(f); p = cam.matrix_world.translation.copy(); moved = False
+        for k in keys:
+            c = Vector(bone_world(arm, k)); d = p - c
+            if d.length < dmin:
+                p = c + (d.normalized() if d.length > 1e-4 else Vector((0, -1, 0))) * dmin; moved = True
+        if moved:
+            cam.location = p; cam.keyframe_insert('location', frame=f)
+            t = aim(f) if aim else None
+            if t is not None:
+                rutil.look(cam, p, t); cam.keyframe_insert('rotation_euler', frame=f)
+
+
 def bone_world(arm, key):
     b = [x.name for x in arm.data.bones if x.name.split(':')[-1].split('_')[0] == key or x.name == key][0]
     return arm.matrix_world @ arm.pose.bones[b].head
@@ -257,7 +273,7 @@ def take_T2(a, b):
     F = len(r.M); f0 = f_walk
     # phone: in his left hand at the chest while he scrolls, the right index swipes up twice
     wl = acting.weight_curve(F, f_stop - f0 + 2, f_stop - f0 + 14, f_win - f0 - 8, f_win - f0 + 4)
-    ph = scroll_phone("PhoneTim", [(fr(8.5), 0.0), (fr(8.85), 0.0), (fr(9.2), 0.42), (fr(9.45), 0.44), (fr(9.85), 0.95), (fr(10.2), 1.0)])
+    ph = scroll_phone("PhoneTim", [(fr(8.5), 0.0), (fr(8.7), 0.0), (fr(9.0), 0.42), (fr(9.2), 0.44), (fr(9.55), 0.95), (fr(10.2), 1.0)])
     phone_c, Dhand = hold_in_front(tim, r, 'Left', wl, ph)
     key_vis(ph, [(f_stop + 4, f_win + 2)])
     for c in ph.children: key_vis(c, [(f_stop + 4, f_win + 2)])
@@ -266,7 +282,7 @@ def take_T2(a, b):
     fr_idx = np.arange(F) + f0
     def sw_(fa, fb):
         u = np.clip((fr_idx - fa) / (fb - fa), 0, 1); return u * u * (3 - 2 * u)
-    sw = sw_(fr(8.85), fr(9.2)) - sw_(fr(9.2), fr(9.45)) + sw_(fr(9.45), fr(9.85)) - sw_(fr(9.85), fr(10.0))
+    sw = sw_(fr(8.7), fr(9.0)) - sw_(fr(9.0), fr(9.2)) + sw_(fr(9.2), fr(9.55)) - sw_(fr(9.55), fr(9.7))
     tip = phone_c + up_s * (-0.022 + 0.045 * sw)[:, None] + nrm * 0.026
     wr_ = acting.weight_curve(F, f_stop - f0 + 6, f_stop - f0 + 18, f_win - f0 - 8, f_win - f0 + 2)
     thumb_over(tim, r, 'Right', wr_, tip)
@@ -312,14 +328,16 @@ def take_T2(a, b):
     for f in range(f1, f2 + 1, 6):                                             # swing round the corner -> side tracking, pushing in on his face
         u = (f - f1) / (f2 - f1); h = at(f, 'Hips'); hd = at(f, 'Head')
         c.key(f, (h.x - 0.55 + 0.45 * u, h.y - 2.6 + 1.15 * u, 1.30 + 0.12 * u), (h.x - 0.1 * (1 - u), h.y, hd.z - 0.10 + 0.08 * u), 32 + 18 * u, ease=2.4 if f == f1 else 1.0)
-    f3, f4 = fr(8.9), fr(10.0)
-    for f in (f3, (f3 + f4) // 2, f4):                                          # over his shoulder onto the phone, slow creep
+    f3, f4 = fr(8.75), fr(9.6)
+    for f in list(range(f3, f4, 4)) + [f4]:                                     # over his shoulder onto the phone, slow creep (tracks his head every 4 frames)
         u = (f - f3) / (f4 - f3); hd = at(f, 'Head'); pc = phone_at(f)
-        c.key(f, (hd.x + 0.44 - 0.04 * u, hd.y + 0.24 - 0.03 * u, hd.z + 0.20 - 0.03 * u), (pc.x, pc.y, pc.z - 0.01), 48 + 10 * u, ease=2.2 if f == f3 else 1.0)
+        c.key(f, (pc.x + 0.30 - 0.02 * u, pc.y + 0.02, pc.z + 0.36 - 0.04 * u), (pc.x, pc.y, pc.z - 0.01), 40 + 8 * u, ease=2.2 if f == f3 else 1.0)
+    c.key(fr(10.15), (wx + 1.65, WALL_Y - 1.75, 1.75), (wx + 0.10, WALL_Y - 0.40, 1.05), 30)   # pull away out in front of him: the window
     c.key(fr(10.25), (wx + 1.45, WALL_Y - 1.05, 1.85), (wx + 0.15, WALL_Y - 0.55, 1.15), 30)   # swing out to his side (around him, not through him)
     c.key(fr(10.6), (wx + 1.15, WALL_Y - 2.35, 1.35), (wx + 0.05, WALL_Y - 0.25, 0.95), 28)   # pull out: he climbs in the window
     c.key(b, (wx + 0.85, WALL_Y - 2.0, 1.30), (wx, WALL_Y - 0.2, 1.0), 30, ease=1.0)
     cam = c.bake(a, b)
+    keep_clear(cam, tim, a, b, aim=lambda f: phone_at(f) if f3 <= f <= f4 else None)
     return dict(scene=s, cam=cam, chars=[('tim', tim, r, [crate])], dogs=[])
 
 
