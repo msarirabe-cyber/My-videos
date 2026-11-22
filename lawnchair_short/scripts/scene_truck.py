@@ -9,7 +9,7 @@ SHOT LIST (30 fps, absolute video frames; shot 4 is dropped - the recording has 
  5a f253-271  crane-up from Larry on the couch to the bubble              FOCUS the dream bubble growing from his head  "had a dream" 8.40 s
  5b f271-283  dive-in: push into the bubble (soft white haze, 3 frames)   FOCUS dream-Larry inside the bubble        "to" 9.14 s
  6  f284-312  wrap-around (front -> side) flying alongside dream-Larry    FOCUS dream-Larry soaring over the clouds  "fly" 9.44 s   (still moving at f312)
-Body motion is mocap only: drive (79_76) upper body on the seated pose of sit_down_get_up (143_18); idle_still (113_21) on the same
+Body motion is mocap only: drive (79_76) upper body on the seated pose of sit_down_get_up (143_18); typing_laptop (79_85, the calm stretch with the hands low in the lap) on the same
 seated pose for the couch; balance_arms_out (49_18) tilted to horizontal for the flying dream.
 LC_QUICK=truck|room|dream builds only that part (fast tests)."""
 import sys, os, random; sys.path.insert(0, "."); import numpy as np
@@ -226,7 +226,7 @@ def dream_shot(S):
     cl = sets.cloud_layer(z=DR.z - 520); cl.visible_shadow = False       # only exists for the dream: hidden while the truck is on screen
     cl.hide_render = True; cl.keyframe_insert('hide_render', frame=CUT5); cl.hide_render = False; cl.keyframe_insert('hide_render', frame=CUT5 + 1)
     at = (DR.x, DR.y, DR.z); r, arm, ms = chars.make_larry(at, name='LarryDream')
-    seq = mocap.Sequence(fps=30); a_, b_ = map(float, os.environ.get('LC_DREAM', '1.45,2.95').split(',')); seq.add('balance_arms_out', start=a_, end=b_)        # arms sweep from reaching ahead to wings-out
+    seq = mocap.Sequence(fps=30); a_, b_ = map(float, os.environ.get('LC_DREAM', '0.1,1.6').split(',')); seq.add('balance_arms_out', start=a_, end=b_)        # arms stretched out ahead of him, legs trailing
     f0 = 276; res = mocap.apply(arm, seq, start_frame=f0, at=(DR.x, DR.y), heading=0, floor_z=DR.z)
     rep = mocap.check(arm, res, verbose=False); print('CHECK dream (he flies: floor items do not apply)'); mocap.print_report(rep)
     S.frame_set(292); bpy.context.view_layer.update(); hp = arm.matrix_world @ canon(arm, 'Hips').head
@@ -240,9 +240,9 @@ def dream_shot(S):
     for f in (272, 324): car.location = pos(f); car.keyframe_insert('location', frame=f)
     linear(car)
     cam = camera((0, 0, 0), (0, -1, 0), 30, name='cam_dream'); cam.rotation_euler = (0, 0, 0); tgt = bpy.data.objects.new('tgt_dream', None); S.collection.objects.link(tgt); cam.parent = car; tgt.parent = car
-    keys = [(276, (1.7, -3.5, .45), (0, -.3, .05)),                      # 6 front three-quarter on his face and outstretched arms   FOCUS dream-Larry flying
-            (296, (3.2, -1.7, .85), (0, -.15, 0)),                       #   wrap-around towards his side, clouds sliding by below
-            (322, (4.0, 1.3, 1.35), (0, -.15, 0))]
+    keys = [(276, (1.3, -2.9, .40), (0, -.45, .05)),                      # 6 front three-quarter on his face and outstretched arms   FOCUS dream-Larry flying
+            (296, (2.6, -1.5, .75), (0, -.25, 0)),                       #   wrap-around towards his side, clouds sliding by below
+            (322, (3.3, 1.1, 1.2), (0, -.2, 0))]
     anim.key_cam(cam, tgt, keys, lens_keys=[(276, 28), (322, 33)])
     whiteout(cam, [(CUT6 - 1, 1.0), (CUT6, .55), (CUT6 + 1, .25), (CUT6 + 3, 0.0)], 'haze_dream')
     return cam, arm
@@ -258,8 +258,8 @@ def dream_still(S, cam):
 def bubble_mat(name):
     m = new_mat(name, (.86, .93, 1.0), rough=.04, spec=1.0); nt = m.node_tree; b = bsdf(m)
     lw = nt.nodes.new('ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value = .3; mr = nt.nodes.new('ShaderNodeMapRange')
-    mr.inputs['To Min'].default_value = .10; mr.inputs['To Max'].default_value = .85; nt.links.new(lw.outputs['Facing'], mr.inputs['Value']); nt.links.new(mr.outputs[0], b.inputs['Alpha'])
-    b.inputs['Emission Color'].default_value = (.8, .9, 1, 1); b.inputs['Emission Strength'].default_value = .35; return m
+    mr.inputs['To Min'].default_value = .04; mr.inputs['To Max'].default_value = .85; nt.links.new(lw.outputs['Facing'], mr.inputs['Value']); nt.links.new(mr.outputs[0], b.inputs['Alpha'])
+    b.inputs['Emission Color'].default_value = (.8, .9, 1, 1); b.inputs['Emission Strength'].default_value = .18; return m
 
 def bubble(name, r, loc, mat, f_pop):
     bpy.ops.mesh.primitive_uv_sphere_add(radius=r, segments=48, ring_count=24, location=loc); o = bpy.context.object; o.name = name; assign(o, mat); o.visible_shadow = False
@@ -274,21 +274,23 @@ def room_shot(S, dream_img):
     SEAT_TOP, SX, SY = .57, 1.45, 1.66                                   # measured on the model: seat height, free spot between the two pillows
     r, arm, ms = chars.make_larry((RO.x, RO.y, RO.z), name='LarryCouch'); f0 = 244; nF = 48
     def sit(at):
-        seq = mocap.Sequence(fps=30); seq.add('idle_still', start=2.0, end=4.6)
+        seq = mocap.Sequence(fps=30); seq.add('typing_laptop', start=3.3, end=4.9, speed=.6)       # relaxed, hands resting in his lap
         return anim.seated_mix(arm, seq, nF, start_frame=f0, at=at, lean=.5, name='couch_seated')
-    res = sit((RO.x, RO.y, RO.z)); bz, H = butt_z(arm, 262); s = (bz - RO.z + .012) / SEAT_TOP; print(f'ROOM seat {SEAT_TOP} m, butt {bz - RO.z:.3f} m -> room scale {s:.3f}')
+    res = sit((RO.x, RO.y, RO.z)); bz, H = butt_z(arm, 262); s = (bz - RO.z + .03) / SEAT_TOP; print(f'ROOM seat {SEAT_TOP} m, butt {bz - RO.z:.3f} m -> room scale {s:.3f}')
     room.scale = (s, s, s); room.location = RO; bpy.context.view_layer.update()        # the room is scaled a few % so the real couch seat meets him
     at = (RO.x + SX * s, RO.y + SY * s, RO.z); top_of(arm).location = top_of(arm).location + Vector((SX * s, SY * s, 0)); bpy.context.view_layer.update(); res = sit(at)
+    M2 = mocap.fix_arms(res.T, res.M, res.hips, mocap.capsule_radii(res.T)); M2 = M2[0] if isinstance(M2, tuple) else M2     # forearms rest against the belly, not in it
+    res.M = M2; old = res.action; res.action = mocap.write_action(res.T, res.M, res.hips, f0, 'couch_seated_fix'); bpy.data.actions.remove(old)
     rep = mocap.check(arm, res, obstacles=couch, verbose=False); print('CHECK couch'); mocap.print_report(rep)
     # closed shell around the model (it has only two walls and no ceiling): plain painted walls + ceiling just outside its bounds
-    lo, hi = wbounds(meshes(room)); wall = new_mat('room_wall', (.62, .55, .42), rough=.9); ceil = new_mat('room_ceiling', (.8, .78, .72), rough=.95); e = .02
-    cx, cy = (lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2; sx, sy, hz = hi[0] - lo[0] + 2 * e, hi[1] - lo[1] + 2 * e, hi[2] - lo[2]
-    for nm, loc, rot, size in (('ceil', (cx, cy, hi[2] + e), (0, 0, 0), (sx, sy)), ('wall_n', (cx, hi[1] + e, lo[2] + hz / 2), (math.pi / 2, 0, 0), (sx, hz)),
-                               ('wall_s', (cx, lo[1] - e, lo[2] + hz / 2), (math.pi / 2, 0, 0), (sx, hz)), ('wall_e', (hi[0] + e, cy, lo[2] + hz / 2), (math.pi / 2, 0, math.pi / 2), (sy, hz)),
-                               ('wall_w', (lo[0] - e, cy, lo[2] + hz / 2), (math.pi / 2, 0, math.pi / 2), (sy, hz))):
+    lo, hi = wbounds(meshes(room)); wall = new_mat('room_wall', (.66, .58, .44), rough=.9); ceil = new_mat('room_ceiling', (.8, .78, .72), rough=.95); e = .02; HZ = 2.6
+    cx, cy = (lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2; sx, sy = hi[0] - lo[0] + 2 * e, hi[1] - lo[1] + 2 * e; yn = RO.y + 2.25 * s    # painted wall right behind the couch, full height
+    for nm, loc, rot, size in (('ceil', (cx, cy, lo[2] + HZ), (0, 0, 0), (sx, sy)), ('wall_n', (cx, yn, lo[2] + HZ / 2), (math.pi / 2, 0, 0), (sx, HZ)),
+                               ('wall_s', (cx, lo[1] - e, lo[2] + HZ / 2), (math.pi / 2, 0, 0), (sx, HZ)), ('wall_e', (hi[0] + e, cy, lo[2] + HZ / 2), (math.pi / 2, 0, math.pi / 2), (sy, HZ)),
+                               ('wall_w', (lo[0] - e, cy, lo[2] + HZ / 2), (math.pi / 2, 0, math.pi / 2), (sy, HZ))):
         p = sets.plane('room_' + nm, size, (0, 0, 0), ceil if nm == 'ceil' else wall); p.location = loc; p.rotation_euler = rot
-    area((cx + 1.0, cy - .3, hi[2] - .08), (cx + 1.0, cy - .3, 0), 1.6, 420, (1, .9, .74))          # warm ceiling light
-    area((at[0] - 1.2, at[1] - 2.6, RO.z + 1.7), (at[0], at[1], RO.z + 1.1), 1.0, 90, (1, .93, .82))  # soft fill from the TV side
+    area((at[0] - .3, at[1] - 1.6, lo[2] + HZ - .5), (at[0] - .3, at[1] - 1.4, 0), 1.8, 150, (1, .9, .74))    # warm room light
+    area((at[0] - 1.2, at[1] - 2.6, RO.z + 1.7), (at[0], at[1], RO.z + 1.1), 1.0, 70, (1, .93, .82))        # soft fill from the TV side
     # dream bubble: three small bubbles trail up from his head to the big one (code-built), the big one shows the dream
     S.frame_set(262); bpy.context.view_layer.update(); hb = canon(arm, 'Head'); hd = arm.matrix_world @ hb.tail
     B = hd + Vector((-.50, -.22, .52)); RB = .33; bm = bubble_mat('dream_bubble'); a0 = hd + Vector((-.06, -.05, .10))

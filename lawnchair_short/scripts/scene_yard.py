@@ -7,8 +7,8 @@ SHOT LIST (frame = round(t*30)+1; moves named after CLAUDE.md 13.3)
     f406-427  pull back / crane        FOCUS the balloon swelling over the tank ("with helium")
  9  f428-452  macro insert, new angle  FOCUS rope + knot at the chair arm, his hands tying ("and tied them")
     f452-482  line-follow (11)         FOCUS up the rope to the 45-balloon cluster ("to his lawn chair")
-10  f483-535  dive to top-down         FOCUS sandwiches in the cooler, the soda can going in ("packed sandwiches, a soda")
-11  f536-585  over-the-shoulder (1)    FOCUS pellet gun across his lap ("and a pellet gun")
+10  f483-535  dive to high angle       FOCUS sandwiches in the cooler, the soda can going in ("packed sandwiches, a soda")
+11  f536-585  slow lateral dolly (15)  FOCUS pellet gun across his lap ("and a pellet gun")
     f585-648  tilt up along the barrel FOCUS the balloons above ("pop the balloons when he wanted to come down")
 12  f649-712  crane-up (8)             FOCUS Larry rising in the chair, waving, friends on the ropes ("His plan was to float about 30 feet")
     f712-744  wrap-around (4)          FOCUS the backyard below him ("over his backyard")
@@ -169,7 +169,7 @@ def build():
     anchors = [(-.36 * s, -.06 * s, .70 * s), (.36 * s, -.06 * s, .70 * s), (-.25 * s, .3 * s, .9 * s), (.25 * s, .3 * s, .9 * s)]
     cl, bl, rp = props.balloon_cluster(45, anchors=anchors); cl.location = (CH.x, CH.y, 0)
     KN = np.array([CH.x + anchors[0][0], CH.y + anchors[0][1], anchors[0][2]])            # knot he ties (chair arm, his right side)
-    TA = np.array([CH.x - .36 * s, CH.y - .30 * s, .70 * s]); TB = np.array([CH.x + .36 * s, CH.y + .20 * s, .68 * s])   # tether tie points
+    TA = np.array([CH.x - .37 * s, CH.y + .20 * s, .68 * s]); TB = np.array([CH.x + .36 * s, CH.y + .20 * s, .68 * s])   # tether tie points
     # cooler bag hanging on the chair arm (his left); hollow so the food is seen going in
     c, lid = props.cooler(); closed = (lid.location.copy(), lid.rotation_euler.copy())
     bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, .24)); cut = bpy.context.object; cut.scale = (.32, .20, .40)
@@ -183,11 +183,11 @@ def build():
     for p in ('location', 'rotation_euler'): lid.keyframe_insert(p, frame=536)
     for fc in lid.animation_data.action.fcurves:
         for k in fc.keyframe_points: k.interpolation = 'CONSTANT'
-    sw1 = props.sandwich('sandwich_a'); sw1.location = (COOL[0], COOL[1] - .07, floor_z); sw1.rotation_euler = (0, 0, .3)
-    sw2 = props.sandwich('sandwich_b'); sw2.location = (COOL[0] + .005, COOL[1] - .068, floor_z + .054); sw2.rotation_euler = (0, 0, 1.2)
+    sw1 = props.sandwich('sandwich_a'); sw1.location = (COOL[0], COOL[1] + .07, floor_z); sw1.rotation_euler = (0, 0, .3)
+    sw2 = props.sandwich('sandwich_b'); sw2.location = (COOL[0] + .005, COOL[1] + .068, floor_z + .054); sw2.rotation_euler = (0, 0, 1.2)
     # pellet gun across the chair arms
     g = props.pellet_gun(); g.rotation_euler = (math.radians(90), 0, .10); g.location = (CH.x + .05, CH.y - .34, .75)
-    bpy.context.view_layer.update(); sets.rest_on(g, meshes(ch) + rp); bpy.context.view_layer.update()
+    bpy.context.view_layer.update(); sets.rest_on(g, mocap.body_meshes(arm) + meshes(ch) + rp); bpy.context.view_layer.update()
     gmw = g.matrix_world.copy(); GR = np.array(gmw @ Vector((-.27, .026, -.012))); GL = np.array(gmw @ Vector((.13, .026, .018)))
     show([g], 536)
 
@@ -210,29 +210,29 @@ def build():
     key_mats(box, [frame_mat(X[i], Yb[i], Zb[i], cen[i] - Zb[i] * (bh / 2) + Yb[i] * (.033 * kb), kb) for i in range(NA)], F0)
     z_top = float(cen[iset, 2] - bh / 2); k0 = z_top / .335; yaw = math.atan2(X[iset, 1], X[iset, 0]); stack = []
     b0, _ = imp(f'{WORK}/ph/cardboard_box_01/cardboard_box_01.gltf', 'box_0'); b0.scale = (k0,) * 3; b0.rotation_euler = (0, 0, yaw + .12); b0.location = (cen[iset, 0], cen[iset, 1], .007 * k0); stack.append(b0)
-    for i, (dx, dy, rz, k) in enumerate(((.62, .25, .5, 1.1), (-.1, .75, -.3, 1.25), (.55, .85, 1.3, .9))):
+    for i, (dx, dy, rz, k) in enumerate(((-.66, .12, .5, 1.1), (-.58, -.66, -.3, 1.25), (-.05, .86, 1.3, .9))):
         b, _ = imp(f'{WORK}/ph/cardboard_box_01/cardboard_box_01.gltf', f'box_{i + 1}'); b.scale = (k,) * 3; b.rotation_euler = (0, 0, rz); b.location = (cen[iset, 0] + dx, cen[iset, 1] + dy, .007 * k); stack.append(b)
 
     # ---------------- segment B (f393-482): at the helium tank, then kneels and ties the rope to the chair   [mocap idle_standing + kneel]
     NB = 482 - 393 + 1; sq = mocap.Sequence(fps=30); sq.add('idle_standing', start=1.0, end=1.12); sq.add('kneel', start=0.0, end=3.0, blend=.1)
     BAT = (KN[0] - .72, KN[1] - .16)
     rb = mocap.apply(arm, sq, at=BAT, heading=90); MB, HB = fit_len(rb.M, rb.hips, NB)
-    tank, wheel = props.helium_tank(); tank.location = (BAT[0] + .46, BAT[1] - .40, 0); tank.rotation_euler = (0, 0, math.radians(-100))
+    tank, wheel = props.helium_tank(); tank.location = (BAT[0] + .46, BAT[1] - .40, 0); tank.rotation_euler = (0, 0, 0)
     VALVE = np.array([tank.location.x, tank.location.y, 1.30 + .15 + .009])
     wv = win(393, 409, 0, 9)[80:80 + NB]; wk = win(441, 482, 12, 0)[80:80 + NB]
     MB = orient_hand(T, MB, HB, 'Right', wv * .85, (0, 0, -1)); MB = ik_to(T, MB, HB, 'Right', VALVE, wv, off=(0, 0, .008))
-    MB = ik_to(T, MB, HB, 'Left', KN + np.array([-.02, -.035, .0]), wk, off=(0, 0, .02)); MB = ik_to(T, MB, HB, 'Right', KN + np.array([-.02, .04, .03]), wk, off=(0, 0, .02))
+    MB = ik_to(T, MB, HB, 'Left', KN + np.array([-.07, -.04, .035]), wk, off=(0, 0, .03)); MB = ik_to(T, MB, HB, 'Right', KN + np.array([-.07, .045, .06]), wk, off=(0, 0, .03))
     # one balloon swelling on the tank outlet
-    ob = props.balloon(.65, name='balloon_fill'); ob.location = (VALVE[0] + .02, VALVE[1] - .085, 1.30 + .095); ob.rotation_euler = (math.radians(14), math.radians(10), 0)
+    ob = props.balloon(.65, name='balloon_fill'); ob.location = (VALVE[0] + .088, VALVE[1], 1.30 + .095); ob.rotation_euler = (math.radians(8), math.radians(16), 0)
     for f in range(396, 428):
-        k = .05 + .95 * sstep((f - 397) / 26.0) ** .8 + .025 * math.sin((f - 397) * .9) * sstep((f - 400) / 10.0); ob.scale = (k, k, k * (1 + .08 * (1 - k))); ob.keyframe_insert('scale', frame=f)
+        k = .04 + .96 * sstep((f - 402) / 23.0) ** 1.3 + .02 * math.sin((f - 397) * .9) * sstep((f - 408) / 10.0); ob.scale = (k, k, k * (1 + .08 * (1 - k))); ob.keyframe_insert('scale', frame=f)
     show([ob], 396, 427)
 
     # ---------------- segment C (f483-535): drops the soda can into the cooler   [mocap place_object]
     NC = 535 - 483 + 1; sq = mocap.Sequence(fps=30); sq.add('place_object', start=1.93, end=3.75)
     rc = mocap.apply(arm, sq, at=(0, 0), heading=0); MC, HC = fit_len(rc.M, rc.hips, NC); irel = 521 - 483
     P = mocap.target_fk(T, MC, HC); pc, n, u, vt = palm(T, P, 'Left'); gp = pc + n * .04
-    CAN_XY = (COOL[0] + .0, COOL[1] + .075); MC, HC = xform(MC, HC, 180, gp[irel], CAN_XY)
+    CAN_XY = (COOL[0] + .035, COOL[1] - .095); MC, HC = xform(MC, HC, -90, gp[irel], CAN_XY)
     P = mocap.target_fk(T, MC, HC); pc, n, u, vt = palm(T, P, 'Left')
     can = props.soda_can(); ride(can); mats = []
     for i in range(NC):
@@ -243,14 +243,14 @@ def build():
     key_mats(can, mats, 483); show([can], 483)
 
     # ---------------- segment D (f536-839): seated - gun on his lap, waves, cuts the tether, startled as he shoots up
-    wgr = win(536, 734, 0, 9)[223:]; wgl = (win(536, 646, 0, 12) + win(752, 786, 14, 8))[223:]; wkn = win(748, CUT, 10, 7)[223:]
+    wgr = win(536, 734, 0, 9)[223:]; wgl = (win(536, 652, 0, 14) + win(752, 786, 14, 8))[223:]; wkn = win(748, CUT, 10, 7)[223:]
     MD = orient_hand(T, MD, HD, 'Right', wgr * .9, (0, 0, -1)); MD = orient_hand(T, MD, HD, 'Left', wgl * .9, (0, 0, -1))
-    MD = ik_to(T, MD, HD, 'Right', GR, wgr, off=(0, 0, .012)); MD = ik_to(T, MD, HD, 'Left', GL, wgl, off=(0, 0, .012))
-    FA0 = np.array([YX - 2.15, YY - 1.35]); FB0 = np.array([YX + 2.35, YY + 1.15])                      # where the friends stand
-    dirA = unit(np.array([FA0[0], FA0[1] + .45, 1.0]) - (TA + np.array([0, 0, 10.0]))); CUTP = TA + dirA * .075      # cut point on the tether (rig frame)
+    MD = ik_to(T, MD, HD, 'Right', GR, wgr, off=(0, 0, .034)); MD = ik_to(T, MD, HD, 'Left', GL, wgl, off=(0, 0, .034))
+    FA0 = np.array([YX - 2.3, YY + .95]); FB0 = np.array([YX + 2.35, YY + 1.15])                      # where the friends stand
+    dirA = unit(np.array([FA0[0] + .4, FA0[1] - .1, 1.0]) - (TA + np.array([0, 0, 10.0]))); CUTP = TA + dirA * .075      # cut point on the tether (rig frame)
     P = mocap.target_fk(T, MD, HD); wr = P[:, T.j('RightHand')]; i0, i1 = 748 - 536, CUT - 536
-    wig = (wr - wr[i0:i1].mean(0)) * .35; wig += np.outer(np.sin(np.arange(ND) * 1.5), dirA * 0 + np.array([.012, -.004, 0]))         # keep the clip's own small motion + sawing
-    MD = orient_hand(T, MD, HD, 'Right', wkn, (0, -1, -.15), (-.25, -.2, -1)); MD = ik_to(T, MD, HD, 'Right', CUTP + wig, wkn, off=(0, .08, .025))
+    wig = (wr - wr[i0:i1].mean(0)) * .35; wig += np.outer(np.sin(np.arange(ND) * 1.5), dirA * 0 + np.array([0, .012, -.003]))         # keep the clip's own small motion + sawing
+    MD = orient_hand(T, MD, HD, 'Right', wkn, (1, 0, 0), (0, -.15, -1)); MD = ik_to(T, MD, HD, 'Right', CUTP + wig, wkn, off=(0, .08, .025))
 
     # ---------------- one action for Larry
     M = fix_root(T, np.concatenate([MA, MB, MC, MD])); H = np.concatenate([HA, HB, HC, HD]); assert len(M) == NF
@@ -277,12 +277,13 @@ def build():
         Mf = ik_to(Tf, Mf, Hf, 'Left', gr + dr * .13, wl, off=(0, 0, .018))
         for pb in farm.pose.bones: pb.location = (0, 0, 0); pb.rotation_quaternion = (1, 0, 0, 0)
         Mf = fix_root(Tf, Mf); fact = mocap.write_action(Tf, Mf, Hf, 649, kind + '_yard')
+        rr = result(farm, Tf, Mf, Hf, 649, fact); mocap.fix_floor(farm, rr); fr_hand[kind] = gr + (rr.hips - Hf); friends.append((kind, farm, rr))
         grip(farm, Tf, 'Right', np.ones(NFr)); grip(farm, Tf, 'Left', wl)
-        fr_hand[kind] = gr; friends.append((kind, farm, result(farm, Tf, Mf, Hf, 649, fact))); show([top_of(farm)], 649)
+        show([top_of(farm)], 649)
 
     # ---------------- tethers: chair -> stake (till f648) / friend's hands (from f649); A is cut at f787, B slips free at launch
     fa = np.arange(F0, F0 + NF); rz = np.stack([np.zeros(NF), np.zeros(NF), Zr(fa)], 1); iF = 649 - F0
-    STA = np.array([TA[0] - .25, TA[1] - .95, .03]); STB = np.array([TB[0] + .9, TB[1] + .55, .03])
+    STA = np.array([TA[0] - .45, TA[1] + .9, .03]); STB = np.array([TB[0] - .1, TB[1] + 1.1, .03])
     for st in (STA, STB):
         pg = props.cyl('stake', .011, .26, new_mat('stake', (.5, .5, .52), rough=.4, metal=1), (st[0], st[1], .04), (math.radians(12), 0, 0), 10, .002); show([pg], None, 648)
     endA = np.concatenate([np.repeat(STA[None], iF, 0), fr_hand['friend_cap']]); endB = np.concatenate([np.repeat(STB[None], iF, 0), fr_hand['friend_tank']])
@@ -316,30 +317,30 @@ def build():
         b = cen[f - F0]; k = (f - 313) / 73.0
         keys.append((f, V(b[0] - 2.9 + .5 * k, b[1] - .9 + .5 * k, .42 + .12 * k), V(b[0], b[1], b[2] + .12)))
     keys += [
-        (398, V(VALVE[0] + .52, VALVE[1] - .62, 1.66), V(*VALVE)),                       # 8 whip to the valve (macro)
-        (406, V(VALVE[0] + .60, VALVE[1] - .74, 1.70), V(VALVE[0], VALVE[1], VALVE[2] + .05)),
-        (427, V(VALVE[0] + 1.5, VALVE[1] - 2.9, 1.25), V(VALVE[0] - .1, VALVE[1] + .05, 2.05)),     #   pull back: the balloon swells over the tank
+        (398, V(VALVE[0] - .30, VALVE[1] - .72, 1.68), V(*VALVE)),                       # 8 whip to the valve (macro)
+        (406, V(VALVE[0] - .22, VALVE[1] - .84, 1.72), V(VALVE[0], VALVE[1], VALVE[2] + .05)),
+        (427, V(VALVE[0] + 1.3, VALVE[1] - 3.0, 1.25), V(VALVE[0] + .1, VALVE[1] + .05, 2.05)),     #   pull back: the balloon swells over the tank
         (438, V(KN[0] + .22, KN[1] - .85, 1.12), V(KN[0], KN[1], KN[2] + .04)),          # 9 knot at the chair arm (macro)
         (452, V(KN[0] + .34, KN[1] - .98, 1.02), V(KN[0], KN[1], KN[2] + .10)),
         (466, V(KN[0] + .9, KN[1] - 2.4, .8), V(CH.x - .3, CH.y, 2.1)),                  #   line-follow up the rope
         (482, V(CH.x + 1.6, CH.y - 4.6, .9), V(CH.x, CH.y, 4.5)),                        #   ... to the 45 balloons
-        (496, V(COOL[0] - .28, COOL[1] + .34, 1.55), V(COOL[0], COOL[1], floor_z)),      # 10 dive to top-down on the cooler
-        (522, V(COOL[0] - .16, COOL[1] + .20, 1.02), V(COOL[0], COOL[1], floor_z)),
-        (535, V(COOL[0] - .10, COOL[1] + .10, .78), V(COOL[0], COOL[1] + .02, floor_z)),
-        (553, V(CH.x + .62, CH.y + .52, 1.42), V(*((GR + GL) / 2))),                     # 11 over his shoulder: the gun on his lap
-        (585, V(CH.x + .74, CH.y + .30, 1.22), V(GL[0] + .1, GL[1], GL[2])),
-        (612, V(CH.x - 1.05, CH.y - 1.25, .62), V(CH.x + .25, CH.y - .2, 2.3)),          #   tilt up along the barrel ...
-        (648, V(CH.x - 1.5, CH.y - 2.6, .5), V(CH.x, CH.y, 4.3)),                        #   ... to the balloons
+        (496, V(COOL[0] - .42, COOL[1] - .80, 1.25), V(COOL[0], COOL[1], floor_z + .05)),      # 10 dive to a high angle into the cooler
+        (522, V(COOL[0] - .30, COOL[1] - .58, .98), V(COOL[0], COOL[1], floor_z + .05)),
+        (535, V(COOL[0] - .26, COOL[1] - .50, .88), V(COOL[0], COOL[1] - .02, floor_z + .05)),
+        (553, V(CH.x + .55, CH.y - 1.20, 1.28), V(*((GR + GL) / 2))),                    # 11 high angle from the front: the gun across his lap
+        (585, V(CH.x + .12, CH.y - 1.32, 1.08), V(GL[0] + .1, GL[1], GL[2])),            #   lateral dolly along the gun to the muzzle
+        (612, V(CH.x - .45, CH.y - 1.9, .62), V(CH.x + .2, CH.y - .1, 2.4)),             #   tilt up from the barrel ...
+        (648, V(CH.x - 1.0, CH.y - 3.0, .5), V(CH.x, CH.y, 4.3)),                        #   ... to the balloons
     ]
     for f, off, tz in ((662, (-.9, -4.2, .75), 1.0), (680, (-1.3, -4.6, .2), 1.05), (698, (-1.5, -4.8, -.3), 1.1), (712, (-1.2, -4.4, -.2), 1.1),     # 12 crane up with him as he waves
                        (726, (.2, 1.9, 2.25), .3), (744, (.75, 1.55, 2.0), None)):                                                                # wrap round behind him: the backyard below
-        z = float(Zr(f)); keys.append((f, V(CH.x + off[0], CH.y + off[1], max(.45, z + 1.0 + off[2]) if off[2] < 1 else z + off[2]), V(CH.x, CH.y - (0 if tz else 1.2), z + tz if tz else 0.0)))
+        z = float(Zr(f)); keys.append((f, V(CH.x + off[0], CH.y + off[1], max(.45, z + 1.0 + off[2]) if off[2] < 1 else z + off[2]), V(CH.x, CH.y - (0 if tz else .5), z + tz if tz else z * .5)))
     c3 = CUTP + np.array([0, 0, 10.0])
-    keys += [(752, V(c3[0] - .55, c3[1] + .1, c3[2] + .75), V(*c3)),                     # 13 pocketknife on the tether (macro, slow orbit)
-             (764, V(c3[0] - .52, c3[1] - .42, c3[2] + .30), V(*c3)), (797, V(c3[0] - .30, c3[1] - .62, c3[2] + .16), V(c3[0], c3[1], c3[2] + float(Zr(797)) - 10))]
+    keys += [(752, V(c3[0] - .80, c3[1] - .10, c3[2] + .75), V(*c3)),                    # 13 pocketknife on the tether (macro, slow orbit)
+             (766, V(c3[0] - .62, c3[1] - .42, c3[2] + .55), V(*c3)), (797, V(c3[0] - .42, c3[1] - .66, c3[2] + .40), V(c3[0], c3[1], c3[2] + float(Zr(797)) - 10))]
     lag = {802: 0, 808: 0, 814: 0, 820: .5, 826: 2.5, 832: 6.5, 839: 13.0}
     for f, dz in lag.items():                                                            # 14 from below as he rockets up; he pulls away at the end
-        z = float(Zr(f)); k = (f - 802) / 37.0; keys.append((f, V(CH.x + .9 + .5 * k, CH.y - 2.5 - .6 * k, z - 2.3 - dz), V(CH.x, CH.y, z + .9)))
+        z = float(Zr(f)); k = (f - 802) / 37.0; keys.append((f, V(CH.x + 1.1 + .5 * k, CH.y - 3.4 - .6 * k, z - .9 - dz), V(CH.x, CH.y, z + 1.1)))
     cam = camera(keys[0][1], keys[0][2], 28); tgt = bpy.data.objects.new('cam_target', None); S.collection.objects.link(tgt); cam.rotation_euler = (0, 0, 0)
     anim.key_cam(cam, tgt, keys, lens_keys=[(313, 26), (386, 28), (398, 55), (406, 50), (427, 26), (438, 45), (452, 42), (482, 22), (496, 35), (535, 40), (553, 30), (585, 32), (648, 22),
                                             (712, 24), (744, 20), (752, 50), (797, 46), (806, 22), (839, 22)])
@@ -352,7 +353,7 @@ def build():
 
     # ---------------- checks
     if CHECK:
-        segs = (('A carry', 313, 392, stack + [box]), ('B tank/kneel', 393, 482, [tank] + meshes(ch)), ('C cooler', 483, 535, [c] + meshes(ch)), ('D seated', 536, 700, meshes(ch) + [g]))
+        segs = (('A carry', 313, 392, [m for o in stack for m in meshes(o)]), ('B tank/kneel', 393, 482, [tank] + meshes(ch)), ('C cooler', 483, 535, [c] + meshes(ch)), ('D seated', 536, 700, meshes(ch) + [g]))
         for nm, a, b, obs in segs:
             print('CHECK Larry', nm); mocap.check(arm, result(arm, T, M[a - F0:b - F0 + 1], H[a - F0:b - F0 + 1], a, act), obstacles=obs, every=3)
         for kind, farm, rf in friends: print('CHECK', kind); mocap.check(farm, rf, every=3)

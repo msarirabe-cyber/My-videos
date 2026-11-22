@@ -97,17 +97,16 @@ def mkjet(name, loc=(0, 0, 0), yaw=0.0):
 
 
 def cockpit(j):
-    """hero jet: real windscreen openings cut out of the nose (the model only has painted-over panes), tinted glass,
-    a dark flight-deck liner behind it and two seats"""
+    """hero jet: the model has real windscreen openings hidden under painted covers - remove the covers, tinted reflective glass
+    in the panes, a dark flight deck (floor / bulkhead / glareshield) and two seats behind it"""
     bpy.context.view_layer.update(); S = bpy.context.scene
-    small = [o for o in meshes(j) if o.data.name in ('kabina.001', 'fuzel.001')]
-    big = [o for o in meshes(j) if o.data.name in ('fuzel', 'kabina')]
-    pane = [o for o in small if o.data.name == 'kabina.001'][0]
+    def zc(o): return sum(((o.matrix_world @ p.center).z for p in o.data.polygons)) / len(o.data.polygons)
+    small = [o for o in meshes(j) if len(o.data.polygons) == 24 and o.data.materials and 4.0 < zc(o) < 4.5]      # the 6 window panes + their painted covers
     dark = new_mat('flightdeck', (.03, .03, .035), rough=.9)
     glass = new_mat('cockpit_glass', (.10, .14, .17), rough=.03, spec=1, coat=1, alpha=.36)
     for o in small:
-        if o.data.name == 'fuzel.001': o.hide_render = True
-        else: o.data = o.data.copy(); o.data.materials[0] = glass; o.visible_shadow = False
+        if o.data.materials[0].name.startswith('jet_glass'): o.data = o.data.copy(); o.data.materials[0] = glass; o.visible_shadow = False
+        else: o.hide_render = True
     parts = [props.rbox('deck_back', (2.1, .06, 1.6), dark, .02, 2, (0, -14.1, 3.75)), props.rbox('deck_floor', (2.3, 2.6, .06), dark, .02, 2, (0, -15.2, 3.05)),
              props.rbox('glareshield', (1.9, .45, .08), dark, .03, 3, (0, -16.0, 3.96), (math.radians(-10), 0, 0))]
     seat_m = new_mat('pilot_seat', (.16, .13, .10), rough=.7)
@@ -147,7 +146,7 @@ def make_crew(S, hero):
         mw = ptop.matrix_world.copy(); ptop.parent = hero; ptop.matrix_world = mw; crew[kind] = (parm, pres, pms)
     # soft light on the flight deck so the faces read behind the tinted glass
     for sx in (.55, -.55):
-        ld = bpy.data.lights.new('deck_light', 'AREA'); ld.energy = 26; ld.size = .5; ld.color = (1, .95, .88); lo = bpy.data.objects.new('deck_light', ld); S.collection.objects.link(lo)
+        ld = bpy.data.lights.new('deck_light', 'AREA'); ld.energy = 55; ld.size = .5; ld.color = (1, .95, .88); lo = bpy.data.objects.new('deck_light', ld); S.collection.objects.link(lo)
         lo.location = (sx * 1.0, -16.05, 4.08); lo.rotation_euler = (math.radians(-78), 0, 0); lo.parent = hero
     return crew
 
@@ -157,17 +156,17 @@ def city_land(shore):
     m = new_mat('city', (.3, .3, .28), rough=1); nt = m.node_tree; tc = nt.nodes.new('ShaderNodeTexCoord')
     def brick(scale, w, h, mortar, c1, c2, cm):
         mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (scale, scale, scale); nt.links.new(tc.outputs['Object'], mp.inputs[0])
-        br = nt.nodes.new('ShaderNodeTexBrick'); br.inputs['Scale'].default_value = 1; br.inputs['Mortar Size'].default_value = mortar; br.offset = .5
+        br = nt.nodes.new('ShaderNodeTexBrick'); br.inputs['Scale'].default_value = 1; br.inputs['Mortar Size'].default_value = mortar; br.offset = 0; br.inputs['Bias'].default_value = 0
         br.inputs['Brick Width'].default_value = w; br.inputs['Row Height'].default_value = h
         br.inputs['Color1'].default_value = (*c1, 1); br.inputs['Color2'].default_value = (*c2, 1); br.inputs['Mortar'].default_value = (*cm, 1)
         nt.links.new(mp.outputs[0], br.inputs[0]); return br
-    big = brick(1 / 420.0, 1.0, .5, .055, (.40, .38, .34), (.31, .32, .29), (.12, .12, .13))
-    lot = brick(1 / 56.0, 1.0, .55, .10, (1.0, .97, .93), (.72, .74, .72), (.50, .50, .50))
-    mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs[0].default_value = .8
+    big = brick(1 / 700.0, 1.0, .5, .03, (.25, .24, .21), (.19, .21, .17), (.30, .30, .29))
+    lot = brick(1 / 95.0, 1.0, .5, .09, (1.0, .96, .9), (.66, .72, .62), (1.15, 1.15, 1.15))
+    mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs[0].default_value = 1.0
     nt.links.new(big.outputs[0], mx.inputs[6]); nt.links.new(lot.outputs[0], mx.inputs[7])
     nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 1 / 2600.0; nz.inputs['Detail'].default_value = 5; nt.links.new(tc.outputs['Object'], nz.inputs[0])
-    rp = nt.nodes.new('ShaderNodeValToRGB'); rp.color_ramp.elements[0].position = .56; rp.color_ramp.elements[1].position = .66; nt.links.new(nz.outputs[0], rp.inputs[0])
-    gm = nt.nodes.new('ShaderNodeMix'); gm.data_type = 'RGBA'; gm.inputs[7].default_value = (.16, .22, .10, 1)
+    rp = nt.nodes.new('ShaderNodeValToRGB'); rp.color_ramp.elements[0].position = .50; rp.color_ramp.elements[1].position = .64; nt.links.new(nz.outputs[0], rp.inputs[0])
+    gm = nt.nodes.new('ShaderNodeMix'); gm.data_type = 'RGBA'; gm.inputs[7].default_value = (.15, .19, .10, 1)
     nt.links.new(rp.outputs[0], gm.inputs[0]); nt.links.new(mx.outputs[2], gm.inputs[6]); nt.links.new(gm.outputs[2], bsdf(m).inputs['Base Color'])
     sets.plane('land', (160000, 80000), (0, 40000 + shore, -.6), m)
     sea = new_mat('ocean_far', (.02, .13, .25), rough=.45, spec=.5); sets.plane('ocean_far', (160000, 80000), (0, -40000 + shore, -.06), sea)
@@ -176,8 +175,8 @@ def city_land(shore):
 
 def airport():
     """far below: generic two-pair runway layout with taxiways + apron and parked white jets (no names, no logos)"""
-    asp = new_mat('runway', (.07, .07, .075), rough=.9); con = new_mat('apron', (.42, .42, .40), rough=.95); wh = new_mat('rw_paint', (.9, .9, .88), rough=.8)
-    gr = new_mat('airfield', (.30, .36, .17), rough=1)
+    asp = new_mat('runway', (.07, .07, .075), rough=.9); con = new_mat('apron', (.30, .30, .29), rough=.95); wh = new_mat('rw_paint', (.9, .9, .88), rough=.8)
+    gr = new_mat('airfield', (.20, .26, .12), rough=1)
     sets.plane('airfield', (3400, 5200), (0, AIRPORT_Y, .3), gr)
     for x in (-1250, -900, 900, 1250):
         sets.plane('runway', (90, 4200), (x, AIRPORT_Y, .6), asp)
@@ -326,10 +325,10 @@ def build():
     def jet_y(f): return JET_Y0 - JET_V * (f - 1008) / FPS
     hero = mkjet('jet_hero'); cockpit(hero); JZ = Z - 3.2
     # approach line ahead of Larry, stepping down toward the airport; one more crossing in the distance
-    line = [(-60, -520, -230), (-110, -1250, -640), (-170, -2300, -1250), (-240, -3700, -2050), (-330, -5400, -3000)]
+    line = [(-35, -230, -105), (-70, -560, -270), (-115, -1050, -520), (-170, -1800, -900), (-240, -2900, -1450), (-330, -4600, -2300)]
     for k, (x, y, dz) in enumerate(line):
         j = mkjet(f'jet_line_{k}', (x, y, Z + dz)); j.keyframe_insert('location', frame=F0)
-        j.location = (x - 6, y - 62 * NF / FPS, Z + dz - 33 * NF / FPS); j.keyframe_insert('location', frame=F1)
+        j.location = (x - 4, y - 40 * NF / FPS, Z + dz - 20 * NF / FPS); j.keyframe_insert('location', frame=F1)
     jc = mkjet('jet_cross', (-900, -1500, Z - 420), -math.pi / 2); jc.keyframe_insert('location', frame=940)
     jc.location = (-900 + 115 * (1010 - 940) / FPS, -1500, Z - 420); jc.keyframe_insert('location', frame=1010)
     crew = make_crew(S, hero)
@@ -366,8 +365,8 @@ def build():
         (918,  e918 + f918 * 3.6 + V(.9, 0, .5), e918 + V(0, 0, .2)),  # travel: dive back in front of him
         (932,  V(4.6, -1.2, Z + 1.9), V(0, -.3, Z + 1.3)),            # wrap-around: round his left side ...
         (946,  V(3.6, 4.6, Z + 2.9), V(-4, -30, Z - 12)),
-        (960,  V(2.0, 7.6, Z + 3.5), V(-60, -520, Z - 260)),          # ... to behind him: jets stepping down toward the airport far below
-        (1007, V(1.3, 3.4, Z + 2.9), V(-110, -1250, Z - 660)),        # over-the-shoulder push toward the airport
+        (960,  V(2.0, 7.6, Z + 3.5), V(-70, -600, Z - 300)),          # ... to behind him: jets stepping down toward the airport far below
+        (1007, V(-1.7, 3.0, Z + 3.4), V(-115, -1300, Z - 640)),        # over-the-shoulder push toward the airport
     ]
     # 17 FOCUS the pilot ("and pilots reported him to the tower"): outside the jet, riding with it
     j17 = [(1022, (11.5, -27.5, 3.3), (0, -17.6, 3.3)), (1040, (6.0, -21.0, 5.0), (.6, -15.9, 4.25)), (1076, (3.3, -18.9, 4.72), (.56, -15.75, 4.26))]
@@ -391,7 +390,7 @@ def build():
         (1293, C(1293, -23, -30, 6.0) + V(0, 0, 26), C(1293, 0, 0, 2.5)),
     ]
     anim.key_cam(cam, tgt, [(f, tuple(a), tuple(b)) for f, a, b in sorted(keys, key=lambda k: k[0])],
-                 lens_keys=[(840, 22), (906, 26), (918, 30), (946, 28), (960, 38), (1007, 62), (1022, 30), (1040, 48), (1076, 66), (1090, 28), (1128, 30), (1146, 36), (1174, 44), (1188, 19), (1236, 21), (1264, 36), (1293, 58)])
+                 lens_keys=[(840, 22), (906, 26), (918, 30), (946, 28), (960, 36), (1007, 52), (1022, 30), (1040, 48), (1076, 66), (1090, 28), (1128, 30), (1146, 36), (1174, 44), (1188, 19), (1236, 21), (1264, 36), (1293, 58)])
     S.frame_start, S.frame_end = FRAMES; S.render.fps = FPS
     S['larry'] = arm.name; build.res = dict(larry=(arm, res, [ch, gun_lap, c]), **{k: (v[0], v[1], []) for k, v in crew.items()})
     return S

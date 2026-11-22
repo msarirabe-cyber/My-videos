@@ -124,7 +124,7 @@ def handcuffs(arm):
 
 def build():
     clear(); S = bpy.context.scene; S.frame_start, S.frame_end = FRAMES; rnd = random.Random(11)
-    sets.hdri('belfast_sunset_puresky', strength=.5, rot=2.2)
+    sets.hdri('belfast_sunset_puresky', strength=.17, rot=2.2)
     G, R = power_group()
     # ---- the suburb at dusk: lit windows (house a), porch lamps (house b), street lamps with light pools - all wired to the power group
     orig_house = sets.house
@@ -147,7 +147,7 @@ def build():
     for o in meshes(lamp):
         for i, m in enumerate(o.data.materials):
             if m and m.name.endswith(('_bulb', '_glass')): emit(m, (1, .74, .4), 30 if m.name.endswith('_bulb') else 6, G)
-    pm = new_mat('lamp_pool', (0, 0, 0), rough=1); nt = pm.node_tree; emit(pm, (1, .66, .33), 1.6, G)
+    pm = new_mat('lamp_pool', (0, 0, 0), rough=1); nt = pm.node_tree; emit(pm, (1, .66, .33), .9, G)
     tc = nt.nodes.new('ShaderNodeTexCoord'); ds = nt.nodes.new('ShaderNodeVectorMath'); ds.operation = 'DISTANCE'; ds.inputs[1].default_value = (.5, .5, 0)
     mr = nt.nodes.new('ShaderNodeMapRange'); mr.interpolation_type = 'SMOOTHERSTEP'; mr.inputs[1].default_value = .04; mr.inputs[2].default_value = .5; mr.inputs[3].default_value = .8; mr.inputs[4].default_value = 0
     nt.links.new(tc.outputs['Generated'], ds.inputs[0]); nt.links.new(ds.outputs['Value'], mr.inputs[0]); nt.links.new(mr.outputs[0], bsdf(pm).inputs['Alpha'])
@@ -170,7 +170,7 @@ def build():
     for o in bpy.data.objects:
         if o.name == 'ground': o.scale = (2.2, 2.2, 1); o.location = (0, 520, -.03)
     # blackout wave: starts with the big zap (f1344), spreads over the whole suburb by f1426
-    for f, v in ((1293, -500), (1345, -500), (1346, -2), (1426, 1750)):
+    for f, v in ((1293, -500), (1346, -500), (1347, -2), (1372, 260), (1424, 1500)):
         R.outputs[0].default_value = v; R.outputs[0].keyframe_insert('default_value', frame=f)
     for fc in G.animation_data.action.fcurves:
         for k in fc.keyframe_points: k.interpolation = 'LINEAR'
@@ -179,8 +179,8 @@ def build():
         if abs(p[1]) < 10 and abs(p[0] - HX) < 45:
             ld = bpy.data.lights.new('lamp_light', 'POINT'); ld.color = (1, .7, .38); ld.shadow_soft_size = .25; lo = bpy.data.objects.new('lamp_light', ld); S.collection.objects.link(lo)
             lo.location = (p[0], p[1], 5.1)
-            for f, e in ((1293, 2600), (1346, 2600), (1349, 0)): ld.energy = e; ld.keyframe_insert('energy', frame=f)
-    rim = area((HX - 5, 9, 6.5), (HX, HY, 1.6), 5, 900, (1, .55, .3))
+            for f, e in ((1293, 900), (1346, 900), (1349, 0)): ld.energy = e; ld.keyframe_insert('energy', frame=f)
+    rim = area((HX - 5, 9, 6.5), (HX, HY, 1.6), 5, 420, (1, .55, .3))
 
     # ---- Larry + lawn chair hanging from the snagged ropes (20), cuffed (21a), touching down (21b)
     at = (HX, HY, 0); r, arm, ms = chars.make_larry(at); ch = sets.lawn_chair()
@@ -272,7 +272,7 @@ def build():
     res3 = in_car(arm3, sq, n22, T22, (.40, -.22), .63)
     r4, arm4, ms4 = chars.make_extra('police_b', (-.40, -.22, 0), name='police_b_car'); sq = mocap.Sequence(fps=30); sq.add('idle_still', start=2.0, end=2.0 + n22 / 30 + .2)
     res4 = in_car(arm4, sq, n22, T22, (-.40, -.22), .63)
-    ch2 = sets.lawn_chair('lawn_chair_roof'); ch2.scale = (s, s, s); ch2.location = (0, .42, 1.6); bpy.context.view_layer.update()
+    ch2 = sets.lawn_chair('lawn_chair_roof'); ch2.scale = (s, s, s); ch2.location = (0, .60, 1.75); bpy.context.view_layer.update()
     left = settle(ch2, carm); print('ROOF chair z', round(ch2.location.z, 3), 'touching', left)
     web = new_mat('strap', (.05, .05, .06), rough=.8); straps = []; cz = ch2.location.z
     for y in (ch2.location.y - .16 * s, ch2.location.y + .12 * s):
@@ -289,6 +289,8 @@ def build():
     for o in [top_of(arm2), top_of(arm3), top_of(arm4), ch2] + straps: keep_parent(o, pc)
     incar = list(ms2) + list(ms3) + list(ms4) + meshes(ch2) + straps + bal
     vis(incar, T22, None)
+    S.frame_set(T22); bpy.context.view_layer.update(); hl = bw(arm2, 'Head', True)
+    lamp_('dome', 'POINT', (0, .3, 1.28), (1, .8, .55), 5, shadow_soft_size=.1)
     report('larry_car', arm2, res2); report('driver', arm3, res3); report('passenger', arm4, res4)
     pc.rotation_euler = (0, 0, math.pi / 2)
     for f in range(FRAMES[0] - 1, FRAMES[1] + 2):
@@ -325,29 +327,29 @@ def build():
     K1 = [
         (1278, (18.6, -13.6, 17.8), (13, -6.3, 13.4)),
         (1294, (18.0, -13.0, 15.6), (13, -6.5, 12.6)),                      # 20a moving down past the balloons
-        (1313, (16.0, -9.6, 10.5), tuple(PW)),                              #     FOCUS the ropes snagged on the power line + spark
-        (1327, (15.9, -9.9, 7.6), (13.1, -4.9, 6.6)),                       #     down the ropes
+        (1313, (16.9, -10.6, 8.9), tuple(PW)),                              #     FOCUS the ropes snagged on the power line + spark
+        (1327, (16.2, -10.2, 6.6), (13.1, -4.9, 6.0)),                       #     down the ropes
         (1342, (15.4, -9.4, 3.1), (HX, HY, 2.5)),                           #     Larry hanging over the street
         (1372, (34, -72, 78), (6, 70, 0)),                                  # 20b crane-up: FOCUS the lights dying block by block
         (1418, (-38, -118, 124), (0, 175, 0)),                              #     arc: the whole neighbourhood going dark
         (1438, (sh.x + .75, sh.y - 1.45, sh.z + .32), (wr.x, wr.y + .1, wr.z + .12)),   # 21a dive to the officer's shoulder: FOCUS the police
         (1470, (sh.x + .52, sh.y - .62, sh.z + .22), (wr.x, wr.y, wr.z)),   #     push: FOCUS the handcuffs
-        (1489, (ft.x + 1.25, ft.y - 1.35, .40), (ft.x, ft.y, .13)),         # 21b down his legs: FOCUS the shoes touching the street (f1494)
-        (1503, (ft.x + .95, ft.y - 1.05, .30), (ft.x, ft.y, .10)),
-        (1516, (ft.x + .75, ft.y - .85, .26), (ft.x, ft.y, .10)),
+        (1489, (ft.x + 1.75, ft.y - .30, .36), (ft.x, ft.y - .12, .13)),         # 21b down his legs: FOCUS the shoes touching the street (f1494)
+        (1503, (ft.x + 1.35, ft.y - .22, .27), (ft.x, ft.y - .12, .10)),
+        (1516, (ft.x + 1.1, ft.y - .18, .24), (ft.x, ft.y - .12, .10)),
     ]
     def cw(f, dx, y, z): return (car_x(f) + dx, y, z)
     K2 = [
         (1490, cw(1504, -3.6, -6.9, 1.0), cw(1504, -.5, -1.6, 1.5)),
         (1504, cw(1504, -2.9, -6.6, 1.15), cw(1504, -.5, -1.6, 1.55)),      # 22a side tracking: FOCUS the cruiser pulling away, chair on the roof
         (1549, cw(1549, .7, -5.7, 1.5), cw(1549, -.55, -1.6, 1.6)),
-        (1572, cw(1572, -.15, -3.75, 1.28), cw(1572, -.78, -2.0, 1.12)),    # 22b push to the rear window: FOCUS Larry on the back seat ("idiot")
-        (1600, cw(1600, -.35, -3.45, 1.24), cw(1600, -.78, -2.0, 1.12)),
+        (1572, cw(1572, -hl.y + 1.25, -4.55, hl.z + .12), cw(1572, -hl.y, CAR0[1] + hl.x, hl.z - .05)),    # 22b push to the rear window: FOCUS Larry on the back seat ("idiot")
+        (1600, cw(1600, -hl.y + .85, -4.0, hl.z + .08), cw(1600, -hl.y, CAR0[1] + hl.x, hl.z - .05)),
         (1626, cw(1626, -4.2, -5.2, 5.6), cw(1626, -.4, -1.6, 2.3)),        # 22c crane-up: FOCUS the chair strapped on the roof, balloons bobbing
-        (1650, cw(1650, -5.2, -4.2, 6.4), tuple(RELP)),
-        (1690, (MIDP.x - 9, MIDP.y - 9, MIDP.z + 3.5), tuple(MIDP)),        # 22d rise with the last balloon over the dark neighbourhood
-        (1725, (LASTP.x - 15, LASTP.y - 7, LASTP.z + 9), tuple(LASTP)),
-        (1765, (LASTP.x - 19, LASTP.y - 2, LASTP.z + 22), (LASTP.x + 2, LASTP.y, LASTP.z + 12)),
+        (1650, cw(1650, -5.6, -3.4, 6.4), tuple(RELP)),
+        (1690, (MIDP.x - 6.5, MIDP.y + 2.0, MIDP.z + 2.2), tuple(MIDP)),        # 22d rise with the last balloon over the dark neighbourhood
+        (1725, (LASTP.x - 8.5, LASTP.y + 3.5, LASTP.z + 4.5), (LASTP.x + 1.5, LASTP.y, LASTP.z - .5)),
+        (1765, (LASTP.x - 9, LASTP.y + 6, LASTP.z + 16), (LASTP.x + 6, LASTP.y - 1, LASTP.z + 9)),
     ]
     def path(keys):
         a = bpy.data.objects.new('pa', None); b = bpy.data.objects.new('pb', None)
@@ -358,7 +360,7 @@ def build():
                 for k in fc.keyframe_points: k.interpolation = 'BEZIER'; k.handle_left_type = 'AUTO_CLAMPED'; k.handle_right_type = 'AUTO_CLAMPED'
         return [[o.animation_data.action.fcurves.find('location', index=i) for i in range(3)] for o in (a, b)]
     P1, P2 = path(K1), path(K2)
-    LENS = [(1278, 26), (1313, 30), (1342, 28), (1372, 24), (1418, 24), (1438, 35), (1470, 42), (1489, 35), (1503, 35), (1503.5, 28), (1549, 28), (1572, 40), (1600, 42), (1626, 28), (1690, 24), (1765, 22)]
+    LENS = [(1278, 26), (1313, 30), (1342, 28), (1372, 24), (1418, 24), (1438, 35), (1470, 42), (1489, 35), (1503, 35), (1503.5, 28), (1549, 28), (1572, 50), (1600, 55), (1626, 28), (1690, 24), (1765, 22)]
     for f in range(FRAMES[0], FRAMES[1] + 1):
         P = P1 if f < T22 else P2
         cam.location = [fc.evaluate(f) for fc in P[0]]; cam.keyframe_insert('location', frame=f); tgt.location = [fc.evaluate(f) for fc in P[1]]; tgt.keyframe_insert('location', frame=f)
