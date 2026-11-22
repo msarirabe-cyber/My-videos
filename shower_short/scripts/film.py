@@ -11,11 +11,14 @@ import shot2 as s2
 FPS = 30
 RES = tuple(int(v) for v in os.environ.get("RES", "340x604").split("x"))
 SCR = "/tmp/claude-0/-home-user-My-videos/1d02a1a8-13ce-5945-9ce4-caefcf29b7e9/scratchpad/"
-TAKES = {'T2': (141, 345), 'T3': (336, 389), 'T4': (380, 459), 'T5': (450, 681), 'T6': (672, 933), 'T7': (924, 1167),
+TAKES = {'T2': (141, 345), 'T3': (336, 389), 'T4': (380, 459), 'T5': (450, 602), 'T5b': (594, 681), 'T6': (672, 933), 'T7': (924, 1167),
          'T8': (1158, 1215), 'T9': (1206, 1281), 'T10': (1272, 1470)}
 
 
 def fr(t): return int(round(t * FPS)) + 1
+
+
+SPLIT = (fr(35.15), fr(36.40))       # split-screen frames (rendered by a second camera in T7)
 
 
 def fast_settings(s, interior=True):
@@ -57,13 +60,34 @@ class Cam:
         return self.o
 
 
+def surface_z(x, y, z0=3.0, skip=()):
+    """height of the first surface below (x, y) - for putting props ON furniture"""
+    dg = bpy.context.evaluated_depsgraph_get(); o = Vector((x, y, z0))
+    for _ in range(8):
+        hit, loc, nrm, idx, ob, mat = bpy.context.scene.ray_cast(dg, o, Vector((0, 0, -1)))
+        if not hit: return 0.0
+        if ob.name not in skip and nrm.z > 0.7: return loc.z
+        o = loc - Vector((0, 0, 0.002))
+    return 0.0
+
+
 def bone_world(arm, key):
     b = [x.name for x in arm.data.bones if x.name.split(':')[-1].split('_')[0] == key or x.name == key][0]
     return arm.matrix_world @ arm.pose.bones[b].head
 
 
 def check_char(tag, arm, res, obstacles=()):
-    rep = mocap.check(arm, res, obstacles=list(obstacles), every=2, verbose=False)
+    # mocap.check labels the mesh's own vertices: switch off modifiers that change the vertex count
+    # (clothes solidify/subsurf, body mask) while checking, then restore them
+    off = []
+    for o in mocap.body_meshes(arm):
+        for m in o.modifiers:
+            if m.type != 'ARMATURE' and m.show_viewport:
+                m.show_viewport = False; off.append(m)
+    try:
+        rep = mocap.check(arm, res, obstacles=list(obstacles), every=2, verbose=False)
+    finally:
+        for m in off: m.show_viewport = True
     print("CHECK", tag, {k: (v[0], round(v[1], 1), len(v[2])) for k, v in rep['self'].items()}, 'floor', len(rep['floor']), (max(x[1] for x in rep['floor']) if rep['floor'] else 0),
           'props', {k: str(v)[:80] for k, v in rep['props'].items()}, 'joints', {k: len(v) for k, v in rep['joints'].items()}, 'slide', rep['slide_cm'])
     return rep
@@ -82,8 +106,7 @@ def key_vis(o, frames_on):
 # =====================================================================================================
 # T2  (4.7 - 11.4 s)  B: aerial glide to the house -> Timothy sneaks along the side -> thumb scrolls past the channel -> window
 # =====================================================================================================
-GY = 1.0            # the side yard is a raised garden terrace: window sill 0.9 m above it
-WIN_X = (-1.03, -0.29); WALL_Y = -4.84; SILL_Z = 1.90
+WIN_X = (-1.03, -0.29); WALL_Y = -4.84; SILL_Z = 0.90
 
 
 def feed_image(path):
@@ -177,17 +200,24 @@ def thumb_over(arm, res, side, w, target, point_finger='Index'):
     res.M = M; mocap.write_action(T, M, hips, res.frames[0], res.action.name)
 
 
+def garden_crate(h):
+    """weathered wooden garden crate (slatted, 50 x 34 cm, height h), standing on the lawn"""
+    wood = cast.principled("crate_wood", (0.36, 0.26, 0.17), 0.8); parts = []
+    w, d = 0.50, 0.34; n = max(2, int(h / 0.09))
+    for k in range(n):
+        z = (k + 0.5) * h / n
+        for (sx, sy, lx, ly) in ((w, 0.018, 0, -d / 2 + 0.009), (w, 0.018, 0, d / 2 - 0.009), (0.018, d, -w / 2 + 0.009, 0), (0.018, d, w / 2 - 0.009, 0)):
+            parts.append(props._box("crate", (sx, sy, h / n * 0.78), wood, bevel=0.003, seg=2, loc=(lx, ly, z)))
+    for x in (-w / 2 + 0.02, w / 2 - 0.02):
+        for y in (-d / 2 + 0.02, d / 2 - 0.02):
+            parts.append(props._box("crate", (0.04, 0.04, h), wood, bevel=0.004, seg=2, loc=(x, y, h / 2)))
+    for i in range(6):
+        parts.append(props._box("crate", (0.078, d, 0.02), wood, bevel=0.003, seg=2, loc=(-w / 2 + 0.042 + i * 0.083, 0, h - 0.01)))
+    return props.join(parts, "GardenCrate")
+
+
 def build_exterior(a, b):
     ctx = s2.build(RES, 16); s = ctx['scene']; fast_settings(s, interior=False); s.frame_start = a; s.frame_end = b
-    grass = bpy.data.materials['grass']
-    # raised garden terrace along the wing wall (so the window is reachable): lawn at z=GY with a low stone edge
-    s2.plane("terrace", -9.0, 3.4, -11.5, WALL_Y, GY, grass)
-    stone = cast.principled("stone_edge", (0.38, 0.37, 0.35), 0.9)
-    for (x0, x1, y0, y1) in ((-9.0, 3.4, -11.7, -11.5), (3.4, 3.6, -11.7, WALL_Y), (-9.2, -9.0, -11.7, WALL_Y)):
-        bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1)
-        for v in bm.verts: v.co = Vector(((x0 + x1) / 2 + v.co.x * (x1 - x0), (y0 + y1) / 2 + v.co.y * (y1 - y0), GY / 2 + 0.03 + v.co.z * (GY + 0.06)))
-        me = bpy.data.meshes.new("edge"); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new("edge", me); s.collection.objects.link(o); me.materials.append(stone)
-        bv = o.modifiers.new('b', 'BEVEL'); bv.width = 0.03; bv.segments = 3
     return ctx
 
 
@@ -218,63 +248,241 @@ def take_T2(a, b):
     sash = open_window(ctx)
     f_walk = fr(6.95); f_stop = fr(8.30); f_win = fr(10.05); f_end = b + 2
     tim, parts = cast.load_timothy('hoodie', 'Timothy')
+    wx = (WIN_X[0] + WIN_X[1]) / 2
     seq = mocap.Sequence(fps=FPS)
-    seq.add('walk_sneak', start=1.2, end=1.2 + (f_stop - f_walk) / FPS + 0.2)
-    seq.add('look_at_device', start=2.2, end=2.2 + (f_win - f_stop) / FPS, blend=0.45, turn=-90)
-    seq.add('climb_ladder', start=0.25, end=0.25 + (f_end - f_win) / FPS + 0.3, blend=0.4)
-    r = acting.apply_at(tim, seq, (1.75, WALL_Y - 0.78), -90, start_frame=f_walk, floor_z=GY)
+    seq.add('walk_sneak', start=1.2, end=1.2 + (f_stop - f_walk) / FPS + 0.2)        # sidesteps with his back to the wall
+    seq.add('look_at_device', start=2.2, end=2.2 + (f_win - f_stop) / FPS, blend=0.45)
+    seq.add('climb_ladder', start=0.25, end=1.05, blend=0.4, turn=180, hold=(f_end - f_win) / FPS - 0.5)   # one foot up onto the crate, hands on the sill, leaning in
+    r = acting.apply_at(tim, seq, (wx + 1.42, WALL_Y - 0.72), 0, start_frame=f_walk)
     F = len(r.M); f0 = f_walk
-    # phone: in his left hand at the chest while he scrolls, thumb/index of the right hand swipes up twice
+    # phone: in his left hand at the chest while he scrolls, the right index swipes up twice
     wl = acting.weight_curve(F, f_stop - f0 + 2, f_stop - f0 + 14, f_win - f0 - 8, f_win - f0 + 4)
     ph = scroll_phone("PhoneTim", [(fr(8.5), 0.0), (fr(8.85), 0.0), (fr(9.2), 0.42), (fr(9.45), 0.44), (fr(9.85), 0.95), (fr(10.2), 1.0)])
-    for fc in bpy.data.materials["PhoneTim_feed"].node_tree.animation_data.action.fcurves:
-        for k in fc.keyframe_points: k.interpolation = 'BEZIER'
     phone_c, Dhand = hold_in_front(tim, r, 'Left', wl, ph)
     key_vis(ph, [(f_stop + 4, f_win + 2)])
     for c in ph.children: key_vis(c, [(f_stop + 4, f_win + 2)])
-    # swiping finger: tip moves up the screen during each scroll
     T = r.T; f_l, n_l = acting.hand_frame(T, 'Left')
     up_s = np.einsum('fij,j->fi', Dhand, f_l); nrm = np.einsum('fij,j->fi', Dhand, n_l)
     fr_idx = np.arange(F) + f0
-    def swipe(fa, fb):
+    def sw_(fa, fb):
         u = np.clip((fr_idx - fa) / (fb - fa), 0, 1); return u * u * (3 - 2 * u)
-    sw = swipe(fr(8.85), fr(9.2)) - swipe(fr(9.2), fr(9.45)) + swipe(fr(9.45), fr(9.85)) - swipe(fr(9.85), fr(10.0))
-    tip = phone_c + up_s * (-0.022 + 0.045 * sw)[:, None] + nrm * (0.028 + 0.012 * (1 - np.abs(np.gradient(sw)) * 20).clip(0, 1))[:, None]
+    sw = sw_(fr(8.85), fr(9.2)) - sw_(fr(9.2), fr(9.45)) + sw_(fr(9.45), fr(9.85)) - sw_(fr(9.85), fr(10.0))
+    tip = phone_c + up_s * (-0.022 + 0.045 * sw)[:, None] + nrm * 0.026
     wr_ = acting.weight_curve(F, f_stop - f0 + 6, f_stop - f0 + 18, f_win - f0 - 8, f_win - f0 + 2)
     thumb_over(tim, r, 'Right', wr_, tip)
     # window: both hands push the sash up, then grip the sill
-    wx = (WIN_X[0] + WIN_X[1]) / 2
-    lift = swipe(f_win + 6, f_win + 20)
-    sash.location.z = SILL_Z; sash.keyframe_insert('location', frame=f_win + 6)
-    for f in range(f_win + 6, f_win + 21):
+    lift = sw_(f_win + 4, f_win + 16)
+    for f in range(f_win + 3, f_win + 18):
         sash.location.z = SILL_Z + 0.56 * float(lift[f - f0]); sash.keyframe_insert('location', frame=f)
-    wwin = acting.weight_curve(F, f_win - f0 - 2, f_win - f0 + 6)
-    grip_z = SILL_Z + 0.03 + 0.56 * lift
-    to_sill = swipe(f_win + 22, f_win + 30)
-    for side, dx in (('Left', -0.22), ('Right', 0.22)):
-        sg = 1 if side == 'Left' else -1
-        tgt = np.stack([np.full(F, wx - dx * 1.0 * sg * sg * (1 if side == 'Left' else 1) * 0 + (wx - 0.22 if side == 'Left' else wx + 0.22) - wx), np.full(F, WALL_Y - 0.035), grip_z * (1 - to_sill) + (SILL_Z + 0.075) * to_sill], 1)
-        tgt[:, 0] += wx
-        r.M = acting.reach(r.T, r.M, r.hips, side, tgt, wwin, pole=(0.7, -0.7, -0.2))
-        r.M = acting.curl_fingers(r.T, r.M, side, {'Index': (40, 45, 25), 'Middle': (44, 48, 28), 'Ring': (46, 50, 28), 'Pinky': (48, 50, 30), 'Thumb': (20, 15, 10)}, wwin)
+    wwin = acting.weight_curve(F, f_win - f0 - 4, f_win - f0 + 4)
+    to_sill = sw_(f_win + 18, f_win + 26)
+    grip_z = (SILL_Z + 0.06 + 0.56 * lift) * (1 - to_sill) + (SILL_Z + 0.06) * to_sill
+    for side, dx in (('Left', 0.20), ('Right', -0.20)):
+        tgt = np.stack([np.full(F, wx + dx), np.full(F, WALL_Y - 0.09), grip_z], 1)
+        r.M = acting.reach(r.T, r.M, r.hips, side, tgt, wwin, pole=(0.8, -0.6, -0.2))
+        r.M = acting.curl_fingers(r.T, r.M, side, {'Index': (45, 50, 28), 'Middle': (48, 52, 30), 'Ring': (50, 52, 30), 'Pinky': (52, 52, 30), 'Thumb': (20, 15, 10)}, wwin)
     mocap.write_action(r.T, r.M, r.hips, r.frames[0], r.action.name)
     print("KNEEFIX", acting.fix_knees(tim, r))
+    # a garden crate under the window: the first foot he lifts in the climb lands on its lid
+    P = mocap.target_fk(r.T, r.M, r.hips); best = None
+    for side in ('Left', 'Right'):
+        z = P[f_win - f0 + 4:, r.T.map[side + 'Foot'], 2]; i = int(np.argmax(z)) + f_win - f0 + 4
+        if best is None or z.max() > best[0]: best = (float(z.max()), i, side)
+    fz, fi, fs = best
+    ball = P[fi, r.T.map[fs + 'ToeBase']] if fs + 'ToeBase' in r.T.map else P[fi, r.T.map[fs + 'Foot']]
+    top = min(0.5, max(0.25, fz - 0.085))
+    crate = garden_crate(top)
+    crate.location = (ball[0], ball[1] - 0.04, 0)
+    print("CRATE", round(top, 2), crate.location[:])
     # light on him: cool moon key + warm spill, rim from behind
-    s1.light("tim_key", 'AREA', (-0.5, -9.5, 4.2), 900, (0.75, 0.85, 1.0), 2.5, rot=(55, 0, 0))
+    s1.light("tim_key", 'AREA', (-0.5, -9.5, 4.2), 260, (0.75, 0.85, 1.0), 2.5, rot=(55, 0, 0))
     s1.light("tim_rim", 'SPOT', (-4.5, -5.6, 3.3), 600, (1.0, 0.8, 0.55), 0.2, rot=(70, 0, -80), spot=60)
     # ---------------- camera
+    def at(f, key):
+        s.frame_set(f); return Vector(bone_world(tim, key))
+    def phone_at(f):
+        s.frame_set(f); return ph.matrix_world.translation.copy()
     c = Cam()
     c.key(141, (62, -26, 34), (8, -4, 6), 24)
-    c.key(fr(6.4), (26, -9, 7.5), (4.5, 0.2, 3.3), 30)                     # glide down over the trees to the lit house
-    c.key(fr(6.95), (21, -10.5, 5.6), (3.5, -2.0, 3.0), 32, ease=1.0)        # (keeps creeping in)
-    c.key(fr(7.5), (3.6, -9.6, 2.75), (0.8, -5.5, 2.45), 35)                # swing round the corner: Timothy sneaking along the side
-    c.key(fr(8.35), (-0.9, -7.9, 2.55), (-0.55, -5.6, 2.52), 50, ease=1.6)   # side tracking, pushing in on his face
-    c.key(fr(8.8), (-0.42, -6.05, 2.86), (-0.62, -5.33, 2.36), 40)           # over his shoulder onto the phone
-    c.key(fr(10.05), (-0.50, -5.98, 2.78), (-0.63, -5.33, 2.37), 46, ease=1.0)  # macro creep while the thumb scrolls past
-    c.key(fr(10.5), (0.35, -7.0, 2.9), (-0.66, -4.9, 2.5), 30)               # pull back: the window
-    c.key(b, (0.15, -6.5, 2.95), (-0.66, -4.8, 2.6), 32, ease=1.0)
+    c.key(fr(6.3), (24, -9, 6.5), (3, -2.5, 1.8), 30)                         # glide down over the trees to the lit house
+    f1, f2 = fr(7.1), fr(8.35)
+    for f in range(f1, f2 + 1, 6):                                             # swing round the corner -> side tracking, pushing in on his face
+        u = (f - f1) / (f2 - f1); h = at(f, 'Hips'); hd = at(f, 'Head')
+        c.key(f, (h.x - 0.55 + 0.45 * u, h.y - 2.6 + 1.15 * u, 1.30 + 0.12 * u), (h.x - 0.1 * (1 - u), h.y, hd.z - 0.10 + 0.08 * u), 32 + 18 * u, ease=2.4 if f == f1 else 1.0)
+    f3, f4 = fr(8.9), fr(10.0)
+    for f in (f3, (f3 + f4) // 2, f4):                                          # over his shoulder onto the phone, slow creep
+        u = (f - f3) / (f4 - f3); hd = at(f, 'Head'); pc = phone_at(f)
+        c.key(f, (hd.x + 0.30 - 0.04 * u, hd.y + 0.22 - 0.03 * u, hd.z + 0.30 - 0.04 * u), (pc.x, pc.y, pc.z - 0.01), 46 + 10 * u, ease=2.2 if f == f3 else 1.0)
+    c.key(fr(10.55), (wx + 1.15, WALL_Y - 2.35, 1.35), (wx + 0.05, WALL_Y - 0.25, 0.95), 28)   # pull out: he climbs in the window
+    c.key(b, (wx + 0.85, WALL_Y - 2.0, 1.30), (wx, WALL_Y - 0.2, 1.0), 30, ease=1.0)
     cam = c.bake(a, b)
-    return dict(scene=s, cam=cam, chars=[('tim', tim, r, [])], dogs=[], floor=GY)
+    return dict(scene=s, cam=cam, chars=[('tim', tim, r, [crate])], dogs=[])
+
+
+# =====================================================================================================
+# T3  (11.2 - 12.9 s)  C: through the living room past a TV, a laptop and a jewellery box - he doesn't look at them
+# =====================================================================================================
+def interior_scene(a, b):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    s = rutil.setup(RES, 14); fast_settings(s, True); s.frame_start = a; s.frame_end = b
+    s.world.node_tree.nodes['Background'].inputs[0].default_value = (0.010, 0.012, 0.02, 1); s.world.node_tree.nodes['Background'].inputs[1].default_value = 0.3
+    return s
+
+
+def take_T3(a, b):
+    s = interior_scene(a, b)
+    liv = sets.load_living_room(); bpy.context.view_layer.update()
+    ct = surface_z(1.6, 0.3)
+    lap = props.laptop(); lap.location = (1.18, 0.12, ct); lap.rotation_euler = (0, 0, math.radians(172))
+    jb = props.jewelry_box(); jb.location = (2.02, -0.02, ct); jb.rotation_euler = (0, 0, math.radians(192))
+    # night: warm lamp by the sofa, warm ceiling bounce, cool moonlight through the balcony side, rim on him
+    s1.light("lamp", 'POINT', (-0.34, 1.30, 1.15), 70, (1.0, 0.72, 0.42), 0.12)
+    s1.light("ceil", 'AREA', (1.4, -0.6, 2.6), 90, (1.0, 0.82, 0.62), 2.5)
+    s1.light("moon", 'AREA', (-3.6, -0.8, 2.2), 120, (0.55, 0.68, 1.0), 2.0, rot=(0, -70, 0))
+    s1.light("rim", 'SPOT', (0.4, -2.0, 2.3), 160, (1.0, 0.85, 0.65), 0.15, rot=(50, 0, 60), spot=70)
+    tim, parts = cast.load_timothy('hoodie', 'Timothy')
+    seq = mocap.Sequence(fps=FPS); seq.add('walk', start=0.4, end=0.4 + (b - a + 4) / FPS)
+    r = acting.apply_at(tim, seq, (3.75, -1.10), -90, start_frame=a)
+    print("KNEEFIX", acting.fix_knees(tim, r)); mocap.fix_floor(tim, r)
+    def at(f, key):
+        s.frame_set(f); return Vector(bone_world(tim, key))
+    c = Cam()                                                    # slow lateral dolly along the valuables, he walks past behind them
+    f_mid = (a + b) // 2
+    c.key(a, (3.05, 1.05, 0.95), (2.55, -1.2, 0.85), 24)
+    c.key(fr(11.6), (2.65, 1.10, 0.92), (2.10, -1.2, 0.85), 24, ease=1.6)
+    c.key(fr(12.25), (1.85, 1.15, 0.92), (1.40, -1.3, 0.88), 24, ease=1.0)
+    c.key(b, (1.05, 1.25, 0.95), (0.60, -1.2, 0.95), 23, ease=1.0)
+    cam = c.bake(a, b)
+    return dict(scene=s, cam=cam, chars=[('tim', tim, r, [o for o in sets.meshes(liv) if o.name in ('Object_12', 'Object_16', 'Object_13')])], dogs=[])
+
+
+# =====================================================================================================
+# bathroom + hallway set (shot 1 layout): bathroom at the origin, the apartment hallway outside its +X door
+# =====================================================================================================
+def bath_hall(a, b, door_rz=0.0, steam=0.0, lights=True):
+    s = interior_scene(a, b)
+    bath = sets.load_bathroom(); apt = sets.load_apartment(); apt.location = (1.30, -3.73, 0)
+    bpy.context.view_layer.update()
+    s1.cut_hole(apt, (1.0, 1.5, -0.56, 0.30, 0.03, 2.12))
+    bpy.data.objects[bath['door']].rotation_euler.z = door_rz
+    if lights:
+        s1.light("bath_key", 'AREA', (0.0, -0.2, 2.45), 32, (1.0, 0.96, 0.90), 1.2)
+        s1.light("bath_fill", 'POINT', (-0.5, -0.9, 1.7), 5, (0.95, 0.97, 1.0), 0.3)
+        s1.light("shower_rim", 'SPOT', (0.2, 1.3, 2.3), 60, (0.8, 0.9, 1.0), 0.15, rot=(62, 0, 160), spot=70)
+        s1.light("hall_key", 'AREA', (2.1, -0.2, 2.3), 40, (1.0, 0.78, 0.52), 0.9)
+        s1.light("hall_rim", 'SPOT', (2.2, 1.2, 2.2), 70, (1.0, 0.85, 0.65), 0.15, rot=(65, 0, -170), spot=75)
+        s1.light("hall_front", 'POINT', (1.9, -1.6, 1.6), 8, (1.0, 0.85, 0.7), 0.4)
+    return s, bath, apt
+
+
+def obj(root, key):
+    return bpy.data.objects[root[key]] if isinstance(root[key], str) else root[key]
+
+
+def shower_stream(name, head, n_frames, f_on, radius=0.11, height=2.0):
+    """falling water: a widening cone of thin streaks; the streak texture slides down over time"""
+    bm = bmesh.new(); r0, r1 = radius * 0.8, radius * 1.9; seg = 32
+    top = [bm.verts.new((head[0] + r0 * math.cos(2 * math.pi * i / seg), head[1] + r0 * math.sin(2 * math.pi * i / seg), head[2] - 0.02)) for i in range(seg)]
+    bot = [bm.verts.new((head[0] + r1 * math.cos(2 * math.pi * i / seg), head[1] + r1 * math.sin(2 * math.pi * i / seg), head[2] - height)) for i in range(seg)]
+    uv = bm.loops.layers.uv.new('UVMap')
+    for i in range(seg):
+        j = (i + 1) % seg; f = bm.faces.new((top[i], top[j], bot[j], bot[i]))
+        for l, (u_, v_) in zip(f.loops, ((i / seg, 1), ((i + 1) / seg, 1), ((i + 1) / seg, 0), (i / seg, 0))): l[uv].uv = (u_, v_)
+    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o)
+    m = bpy.data.materials.new(name + "_m"); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
+    out = nt.nodes.new('ShaderNodeOutputMaterial'); tr = nt.nodes.new('ShaderNodeBsdfTransparent'); em = nt.nodes.new('ShaderNodeEmission')
+    em.inputs[0].default_value = (0.85, 0.92, 1.0, 1); em.inputs[1].default_value = 3.0
+    tc = nt.nodes.new('ShaderNodeTexCoord'); mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (60, 2.2, 1)
+    n = nt.nodes.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = 1.0; n.inputs['Detail'].default_value = 2
+    rp = nt.nodes.new('ShaderNodeMapRange'); rp.inputs[1].default_value = 0.56; rp.inputs[2].default_value = 0.70; rp.inputs[3].default_value = 0.0; rp.inputs[4].default_value = 0.85
+    on = nt.nodes.new('ShaderNodeMath'); on.operation = 'MULTIPLY'; on.name = 'on'
+    nt.links.new(tc.outputs['UV'], mp.inputs[0]); nt.links.new(mp.outputs[0], n.inputs['Vector']); nt.links.new(n.outputs['Fac'], rp.inputs[0])
+    nt.links.new(rp.outputs[0], on.inputs[0]); nt.links.new(on.outputs[0], nt.nodes.new('ShaderNodeMixShader').inputs[0])
+    mix = [x for x in nt.nodes if x.type == 'MIX_SHADER'][0]
+    nt.links.new(tr.outputs[0], mix.inputs[1]); nt.links.new(em.outputs[0], mix.inputs[2]); nt.links.new(mix.outputs[0], out.inputs[0])
+    m.blend_method = 'BLEND'; me.materials.append(m); o.visible_shadow = False
+    for f in range(f_on - 2, f_on + n_frames + 1):
+        mp.inputs['Location'].default_value = (0, (f - f_on) * 0.11, 0); mp.inputs['Location'].keyframe_insert('default_value', frame=f)
+    on.inputs[1].default_value = 0.0; on.inputs[1].keyframe_insert('default_value', frame=f_on - 1)
+    on.inputs[1].default_value = 1.0; on.inputs[1].keyframe_insert('default_value', frame=f_on + 3)
+    return o
+
+
+def add_steam(loc, size, f_a, f_b, d0, d1, n=7, seed=2):
+    """steam = a soft white fog volume (noise-shaped wisps, fading at the edges) that thickens and drifts up"""
+    bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1)
+    for v in bm.verts: v.co = Vector((v.co.x * size[0], v.co.y * size[1], v.co.z * size[2]))
+    me = bpy.data.meshes.new("Steam"); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new("Steam", me)
+    bpy.context.scene.collection.objects.link(o); o.location = (loc[0], loc[1], loc[2] + size[2] / 2 - 0.3)
+    m = bpy.data.materials.new("SteamVol"); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
+    out = nt.nodes.new('ShaderNodeOutputMaterial'); vol = nt.nodes.new('ShaderNodeVolumePrincipled')
+    vol.inputs['Color'].default_value = (0.95, 0.96, 0.98, 1); vol.inputs['Anisotropy'].default_value = 0.3
+    tc = nt.nodes.new('ShaderNodeTexCoord'); mp = nt.nodes.new('ShaderNodeMapping'); mp.name = 'flow'
+    nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 2.5; nz.inputs['Detail'].default_value = 4; nz.inputs['Roughness'].default_value = 0.55
+    rp = nt.nodes.new('ShaderNodeMapRange'); rp.inputs[1].default_value = 0.40; rp.inputs[2].default_value = 0.75; rp.inputs[3].default_value = 0.0; rp.inputs[4].default_value = 1.0
+    gr = nt.nodes.new('ShaderNodeTexGradient'); gr.gradient_type = 'SPHERICAL'
+    gm = nt.nodes.new('ShaderNodeMapping'); gm.inputs['Location'].default_value = (-1, -1, -1); gm.inputs['Scale'].default_value = (2, 2, 2)
+    m1 = nt.nodes.new('ShaderNodeMath'); m1.operation = 'MULTIPLY'; m2 = nt.nodes.new('ShaderNodeMath'); m2.operation = 'MULTIPLY'; m2.name = 'amount'
+    nt.links.new(tc.outputs['Object'], mp.inputs[0]); nt.links.new(mp.outputs[0], nz.inputs['Vector']); nt.links.new(nz.outputs['Fac'], rp.inputs[0])
+    nt.links.new(tc.outputs['Generated'], gm.inputs[0]); nt.links.new(gm.outputs[0], gr.inputs[0])
+    nt.links.new(rp.outputs[0], m1.inputs[0]); nt.links.new(gr.outputs['Fac'], m1.inputs[1]); nt.links.new(m1.outputs[0], m2.inputs[0])
+    nt.links.new(m2.outputs[0], vol.inputs['Density']); nt.links.new(vol.outputs[0], out.inputs['Volume'])
+    me.materials.append(m); o.visible_shadow = False
+    for f, v in ((f_a, d0), (f_b, d1)):
+        m2.inputs[1].default_value = v * 6.0; m2.inputs[1].keyframe_insert('default_value', frame=f)
+        mp.inputs['Location'].default_value = (0.05 * (f - f_a) / FPS, 0, -0.35 * (f - f_a) / FPS); mp.inputs['Location'].keyframe_insert('default_value', frame=f)
+    for fc in nt.animation_data.action.fcurves:
+        for k in fc.keyframe_points: k.interpolation = 'LINEAR'
+    bpy.context.scene.cycles.volume_step_rate = 4; bpy.context.scene.cycles.volume_bounces = 0
+    return o
+
+
+def scrub_hair(arm, res, w, f_from):
+    """both hands on his scalp, fingers spread, rubbing in small circles (shampoo)"""
+    T = res.T; M = res.M; hips = res.hips; F = len(M)
+    hp, Dh, fwd0, left0, hh, P = acting.head_axes(T, M, hips)
+    t = (np.arange(F) - f_from) / FPS
+    for side, sg, ph in (('Left', 1, 0.0), ('Right', -1, 1.7)):
+        f0, n0 = acting.hand_frame(T, side)
+        out0 = left0 * sg; up0 = np.array([0, 0, 1.0])
+        f1 = acting._unit(up0 * 0.55 - out0 * 0.55 + fwd0 * 0.25); n1 = acting._unit(-out0 * 0.75 - up0 * 0.45)
+        Dhand = Dh @ acting.frame_rot(f0, n0, f1, n1)
+        M = acting.set_delta_subtree(T, M, side + 'Hand', Dhand, w)
+        ih = T.map[side + 'Hand']; m1 = T.map[side + 'HandMiddle1']
+        palm = (T.H[m1] - T.H[ih]) * 0.9 + n0 * 0.02
+        circ = (np.cos(2 * np.pi * 2.2 * t + ph)[:, None] * fwd0 * 0.025 + np.sin(2 * np.pi * 2.2 * t + ph)[:, None] * up0 * 0.02)
+        pt = hp + np.einsum('fij,j->fi', Dh, out0 * 0.075 + up0 * (0.62 * hh) + fwd0 * 0.0) + circ
+        wrist = pt - np.einsum('fij,j->fi', Dhand, palm)
+        M = acting.reach(T, M, hips, side, wrist, w, pole=(1.0, -0.2, 0.1))
+        M = acting.set_delta_subtree(T, M, side + 'Hand', Dhand, w)
+        M = acting.curl_fingers(T, M, side, {'Index': (20, 25, 15), 'Middle': (22, 26, 15), 'Ring': (24, 26, 15), 'Pinky': (26, 26, 15), 'Thumb': (5, 5, 5)}, w)
+    res.M = M; mocap.write_action(T, M, hips, res.frames[0], res.action.name)
+
+
+# =====================================================================================================
+# T4  (12.6 - 15.3 s)  C: push in through the bathroom door; shower on, steam; him humming, scrubbing his hair
+# =====================================================================================================
+SH_HEAD = (-0.80, 1.05, 2.08)
+
+
+def take_T4(a, b):
+    s, bath, apt = bath_hall(a, b, door_rz=1.35)
+    tim, parts = cast.load_timothy('towel', 'Timothy')
+    seq = mocap.Sequence(fps=FPS); seq.add('idle_still', start=2.0, end=2.0 + (b - a + 4) / FPS)
+    r = acting.apply_at(tim, seq, (-0.55, 1.08), 40, start_frame=a)
+    print("KNEEFIX", acting.fix_knees(tim, r))
+    F = len(r.M); w = acting.weight_curve(F, fr(13.0) - a, fr(13.35) - a)
+    scrub_hair(tim, r, w, fr(13.0) - a)
+    acting.head_turn(tim, r, 10 * np.sin(np.arange(F) / FPS * 2 * np.pi * 0.6), 6 * w)    # sways to his humming, chin up
+    shower_stream("Water", SH_HEAD, b - a + 4, fr(12.9))
+    add_steam((-0.1, 0.95, 0.8), (1.7, 0.8, 1.6), fr(12.9), b, 0.0, 0.42)
+    add_steam((0.2, -0.3, 1.4), (1.6, 1.6, 1.0), fr(13.6), b, 0.0, 0.22, n=5, seed=5)     # steam drifting into the room
+    c = Cam()                                                    # push in through the bathroom door to the shower
+    c.key(a, (2.55, -0.18, 1.62), (0.0, 0.55, 1.45), 26)
+    c.key(fr(13.6), (1.15, -0.12, 1.62), (-0.40, 0.95, 1.55), 30)
+    c.key(b, (0.80, -0.08, 1.70), (-0.55, 1.05, 1.60), 32, ease=1.0)
+    cam = c.bake(a, b)
+    return dict(scene=s, cam=cam, chars=[('tim', tim, r, [])], dogs=[])
 
 
 # =====================================================================================================

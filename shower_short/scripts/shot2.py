@@ -4,7 +4,8 @@ from mathutils import Vector, Matrix
 S="/home/user/My-videos/shower_short/"
 sys.path.insert(0,S+"scripts")
 import rutil, sets
-FPS=30; F0=145      # global frame where this shot's move starts
+FPS=30; F0=145
+HOUSE_SINK=1.0     # the house sits 1 m lower: ground floor 0.37 m above the lawn, window sills 0.9 m      # global frame where this shot's move starts
 PH=S+"tex/polyhaven/"
 def tex_mat(name,base,scale):
     m=bpy.data.materials.new(name); m.use_nodes=True; nt=m.node_tree; b=nt.nodes['Principled BSDF']
@@ -37,12 +38,12 @@ def build(res=(340,604),samples=16):
     w.links.new(env.outputs[0],mix.inputs[1]); w.links.new(mix.outputs[0],bg.inputs[0]); bg.inputs[1].default_value=1.7
     grass=tex_mat("grass","leafy_grass",0.5); asphalt=tex_mat("asphalt","aerial_asphalt_01",0.12)
     conc=bpy.data.materials.new("sidewalk"); conc.use_nodes=True; conc.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=(0.42,0.42,0.40,1); conc.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value=0.9
-    plane("lawn",-120,120,-120,120,0,grass); plane("street",13.5,21.0,-120,120,0.02,asphalt)
-    plane("walk",11.2,13.0,-120,120,0.05,conc); plane("path",6.9,11.2,-0.5,0.9,0.04,conc)
-    house=sets.load_house(); warm_windows(house)
+    plane("lawn",-120,120,-120,120,0,grass); plane("street",13.5,21.0,-120,120,0.008,asphalt)
+    plane("walk",11.2,13.0,-120,120,0.004,conc); plane("path",6.9,11.2,-0.5,0.9,0.003,conc)
+    house=sets.load_house(); warm_windows(house); house.location.z=-HOUSE_SINK
     hs=[house]
     for i,(y,tint) in enumerate(((-17.5,(0.9,0.75,0.6)),(18.0,(0.65,0.8,0.7)),(36.5,(0.9,0.85,0.8)),(-35.5,(0.7,0.7,0.9)))):
-        h=sets.load_house(); h.location=(0.5*((i%2)*2-1),y,0); warm_windows(h); hs.append(h)
+        h=sets.load_house(); h.location=(0.5*((i%2)*2-1),y,-HOUSE_SINK); warm_windows(h); hs.append(h)
         for o in sets.meshes(h):
             for k,m in enumerate(o.data.materials):
                 if m and m.name!='warm_window' and 'siding' in o.name.lower():
@@ -54,8 +55,8 @@ def build(res=(340,604),samples=16):
     # porch light + glow from inside
     def pl(name,loc,e,col,size=0.1):
         d=bpy.data.lights.new(name,'POINT'); d.energy=e; d.color=col; d.shadow_soft_size=size; o=bpy.data.objects.new(name,d); s.collection.objects.link(o); o.location=loc; return o
-    pl("porch",(5.2,1.8,3.75),160,(1.0,0.72,0.42)); pl("porch2",(5.2,-0.2,3.75),60,(1.0,0.72,0.42))
-    for h in hs[1:]: pl("porch_n",(h.location.x+5.2,h.location.y+1.8,3.75),110,(1.0,0.75,0.5))
+    pl("porch",(5.2,1.8,3.75-HOUSE_SINK),160,(1.0,0.72,0.42)); pl("porch2",(5.2,-0.2,3.75-HOUSE_SINK),60,(1.0,0.72,0.42))
+    for h in hs[1:]: pl("porch_n",(h.location.x+5.2,h.location.y+1.8,3.75-HOUSE_SINK),110,(1.0,0.75,0.5))
     # trees: pine patches (assets/nature/pine_forest) behind the houses and across the street
     bpy.ops.import_scene.gltf(filepath="/home/user/My-videos/assets/nature/pine_forest/source/pine.glb")
     pine=bpy.data.objects['pine1']

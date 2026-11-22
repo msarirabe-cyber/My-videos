@@ -261,7 +261,7 @@ class Dog:
         # ---- body heights: bob + reach constraints
         cyc = phase * 2 * np.pi
         act = np.clip(speed / 0.6, 0, 1) * (1 - ease(sit))
-        hs = hs_nom + act * (0.008 * np.cos(2 * cyc + 0.6)) - 0.02 * ease(sit)
+        hs = hs_nom + act * (0.008 * np.cos(2 * cyc + 0.6)) + 0.04 * ease(sit)
         hip_extra = act * 0.008 * np.cos(2 * cyc - 0.9)
         roll = act * 0.035 * np.sin(cyc + 0.4)
         extra_pitch = np.zeros(n)
