@@ -426,13 +426,14 @@ def build():
             keys.append((f, J(f, *(Vector(ca).lerp(Vector(cb), k))), J(f, *(Vector(ta).lerp(Vector(tb), k)))))
     keys += [
         # 18 FOCUS time passing, then his frozen face ("After about 45 minutes, frozen and terrified")
+        (1082, J(1082, 13, -17, 9), V(0, 0, Z + 2.4)),               # travel: lift up and away from the jet's side (no grazing the fuselage) ...
         (1090, V(-9.5, -7.5, Z + 2.8), V(0, 0, Z + 2.2)),             # travel back to the chair
         (1109, V(-1.0, -12.5, Z + 2.2), V(0, 0, Z + 2.3)),            # slow lateral orbit while the sun and clouds race
         (1128, V(7.2, -9.0, Z + 1.7), V(0, 0, Z + 1.9)),
         (1146, e1146 + fm * .78 + V(0, 0, .05), e1146 + V(0, 0, .0)),  # push in: frost on moustache + glasses
         (1174, e1174 + fm * .50 + V(0, 0, .03), e1174 + V(0, 0, .015)),
         # 19 FOCUS the gun popping balloons, then the chair descending
-        (1181, V(-1.45, -.35, Z + 1.15), V(0, -.2, Z + 1.5)),            # travel: swing round his right side, under the balloons
+        (1181, V(-1.45, -.35, Z + 1.15), V(0, -.2, Z + 3.2)),            # travel: swing round his right side looking up at the balloons (his hands take the gun off-frame)
         (1188, V(-1.5, 1.1, Z + 1.05), V(.1, -.5, Z + 2.3)),         # low angle past his right shoulder, up the barrel to the balloons
         (1210, V(-1.8, 1.3, Z + .90), V(.1, -.5, Z + 2.5)),
         (1236, C(1236, -2.7, 1.8, 1.0), C(1236, .1, -.4, 2.6)),
@@ -441,7 +442,7 @@ def build():
         (1293, C(1293, -23, -30, 6.0) + V(0, 0, 26), C(1293, 0, 0, 2.5)),
     ]
     anim.key_cam(cam, tgt, [(f, tuple(a), tuple(b)) for f, a, b in sorted(keys, key=lambda k: k[0])],
-                 lens_keys=[(840, 22), (906, 26), (918, 30), (946, 28), (960, 30), (1007, 42), (1022, 30), (1040, 48), (1076, 66), (1090, 28), (1128, 30), (1146, 36), (1174, 44), (1188, 19), (1236, 21), (1264, 36), (1293, 58)])
+                 lens_keys=[(840, 22), (906, 26), (918, 30), (946, 28), (960, 30), (1007, 42), (1022, 30), (1040, 48), (1076, 66), (1082, 34), (1090, 28), (1128, 30), (1146, 36), (1174, 44), (1188, 19), (1236, 21), (1264, 36), (1293, 58)])
     S.frame_start, S.frame_end = FRAMES; S.render.fps = FPS
     S['larry'] = arm.name; build.res = dict(larry=(arm, res, [ch, gun_lap, c]), **{k: (v[0], v[1], []) for k, v in crew.items()})
     return S
