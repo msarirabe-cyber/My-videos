@@ -109,6 +109,24 @@ def upright_head(arm, frame, turn=0.0):
             for fc, v in zip(fcs, q): fc.keyframe_points[i].co.y = v; fc.keyframe_points[i].handle_left.y = v; fc.keyframe_points[i].handle_right.y = v
         for fc in fcs: fc.update()
 
+def upright_head_all(arm, first, last, turn=0.0):
+    """upright_head applied frame by frame (each frame's own correction goes into that frame's key only)"""
+    from mathutils import Quaternion
+    S = bpy.context.scene
+    for f in range(first, last + 1):
+        for canon, share in (('Neck', .5), ('Head', 1.0)):
+            S.frame_set(f); bpy.context.view_layer.update(); pbn = pbone(arm, canon); hb = pbone(arm, 'Head'); A = arm.matrix_world.to_quaternion()
+            d = (A @ (hb.tail - hb.head)).normalized(); qw = Quaternion().slerp(d.rotation_difference(Vector((0, -.10, 1)).normalized()), share)
+            if canon == 'Head': qw = Quaternion((0, 0, 1), math.radians(turn)) @ qw
+            qa = A.inverted() @ qw @ A; loc, rot, scl = pbn.matrix.decompose(); q_old = pbn.rotation_quaternion.copy()
+            pbn.matrix = Matrix.Translation(loc) @ (qa @ rot).to_matrix().to_4x4(); bpy.context.view_layer.update(); dq = q_old.inverted() @ pbn.rotation_quaternion
+            fcs = [arm.animation_data.action.fcurves.find(f'pose.bones["{pbn.name}"].rotation_quaternion', index=i) for i in range(4)]
+            ks = [k for k in fcs[0].keyframe_points if abs(k.co.x - f) < .5]
+            if not ks: continue
+            i = list(fcs[0].keyframe_points).index(ks[0]); q = Quaternion([fc.keyframe_points[i].co.y for fc in fcs]) @ dq
+            for fc, v in zip(fcs, q): fc.keyframe_points[i].co.y = v; fc.keyframe_points[i].handle_left.y = v; fc.keyframe_points[i].handle_right.y = v
+            for fc in fcs: fc.update()
+
 def spin_wheels(pc):
     """the cruiser's wheels are one mesh: split it into the four wheels and roll each one with the distance driven"""
     import bmesh
@@ -278,7 +296,7 @@ def build():
         for pb in arma.pose.bones: pb.location = (0, 0, 0); pb.rotation_mode = 'QUATERNION'; pb.rotation_quaternion = (1, 0, 0, 0)
         if arma.animation_data: arma.animation_data.action = None
         bpy.context.view_layer.update()
-        sq = mocap.Sequence(fps=30); sq.add('idle_still', start=5.0, end=9.37); sq.add('look_at_device', start=3.3, end=6.0, blend=.45)
+        sq = mocap.Sequence(fps=30); sq.add('idle_still', start=5.0, end=9.37); sq.add('two_hand_work', start=2.0, end=4.7, blend=.45)
         return mocap.apply(arma, sq, start_frame=1294, at=(at_[0], at_[1]), heading=180, floor_z=at_[2])
     def hands():
         d = []
@@ -347,7 +365,7 @@ def build():
     incar = list(ms2) + list(ms3) + list(ms4) + meshes(ch2) + straps + bal
     vis(incar, T22, None)
     S.frame_set(T22); bpy.context.view_layer.update(); hl = bw(arm2, 'Head', True)
-    lamp_('dome', 'POINT', (-.15, .25, 1.27), (1, .8, .55), 16, shadow_soft_size=.1); upright_head(arm2, T22, turn=-28)
+    lamp_('dome', 'POINT', (-.15, .25, 1.27), (1, .8, .55), 16, shadow_soft_size=.1); upright_head_all(arm2, T22, FRAMES[1], turn=-28)
     S.frame_set(T22); bpy.context.view_layer.update(); hl = bw(arm2, 'Head', True)
     for nm_, mm_ in (('larry', ms2), ('driver', ms3), ('passenger', ms4)):
         lo_, hi_ = wbounds([o for o in mm_ if o.type == 'MESH']); print('INCAR', nm_, 'bounds', lo_.round(2), hi_.round(2), '(roof 1.43)')
@@ -386,6 +404,9 @@ def build():
     c = cam.constraints.new('TRACK_TO'); c.target = tgt; c.track_axis = 'TRACK_NEGATIVE_Z'; c.up_axis = 'UP_Y'
     S.frame_set(1455); bpy.context.view_layer.update(); wr = (bw(arm, 'LeftHand') + bw(arm, 'RightHand')) / 2; sh = bw(arma, 'RightShoulder')
     S.frame_set(1494); bpy.context.view_layer.update(); ft = (bw(arm, 'LeftFoot') + bw(arm, 'RightFoot')) / 2
+    fl = bpy.data.lights.new('shoe_fill', 'AREA'); fl.size = .6; fl.color = (1, .85, .65); flo = bpy.data.objects.new('shoe_fill', fl); S.collection.objects.link(flo)
+    flo.location = (ft.x + .9, ft.y - .6, .9); flo.rotation_euler = (math.radians(55), 0, math.radians(55))      # soft street-lamp fill so the shoes read in the landing shot
+    for f, e in ((1470, 0), (1472, 40), (1503, 40), (1504, 0)): fl.energy = e; fl.keyframe_insert('energy', frame=f)
     area((ft.x + 1.0, ft.y + .9, 1.0), (ft.x, ft.y, .1), .7, 30, (1, .85, .65))      # a little light on the shoes (headlight spill)
     K1 = [
         (1278, (18.6, -13.6, 17.8), (13, -6.3, 13.4)),
@@ -393,14 +414,15 @@ def build():
         (1313, (16.9, -10.6, 8.9), tuple(PW)),                              #     FOCUS the ropes snagged on the power line + spark
         (1327, (16.2, -10.2, 6.6), (13.1, -4.9, 6.0)),                       #     down the ropes
         (1342, (15.4, -9.4, 3.1), (HX, HY, 2.5)),                           #     Larry hanging over the street
+        (1352, (17, -11, 16), (8, 25, 1)),                                  #     climb clear of the roofs before travelling back
         (1372, (34, -72, 78), (6, 70, 0)),                                  # 20b crane-up: FOCUS the lights dying block by block
         (1418, (-38, -118, 124), (0, 175, 0)),                              #     arc: the whole neighbourhood going dark
         (1438, (sh.x + .75, sh.y - 1.45, sh.z + .32), (wr.x, wr.y + .1, wr.z + .12)),   # 21a dive to the officer's shoulder: FOCUS the police
         (1470, (sh.x + .80, sh.y - .30, sh.z + .30), (wr.x, wr.y, wr.z - .03)),   #     push: FOCUS the handcuffs
         (1482, (ft.x + 2.7, ft.y + .40, .62), (ft.x, ft.y - .10, .30)),         # 21b low push-in: FOCUS the shoes coming down and touching the street (f1494)
-        (1494, (ft.x + 1.25, ft.y + .28, .26), (ft.x, ft.y - .12, .12)),         # 21b down his legs: FOCUS the shoes touching the street (f1494)
-        (1503, (ft.x + .82, ft.y + .16, .19), (ft.x, ft.y - .12, .10)),
-        (1516, (ft.x + .50, ft.y + .05, .15), (ft.x, ft.y - .12, .09)),
+        (1494, (ft.x + 1.15, ft.y - .30, .24), (ft.x, ft.y - .12, .12)),         # 21b arcing round the shoes: FOCUS the shoes touching the street (f1494)
+        (1503, (ft.x + .62, ft.y - .80, .17), (ft.x, ft.y - .12, .10)),
+        (1516, (ft.x + .30, ft.y - 1.2, .14), (ft.x, ft.y - .12, .09)),
     ]
     def cw(f, dx, y, z): return (car_x(f) + dx, y, z)
     K2 = [
