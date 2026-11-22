@@ -50,18 +50,19 @@ def interior_lights(c=None):
     pt((FP["x"], FP["wall_y"] - 2.2, 3.4), 60, (1.0, 0.65, 0.4))
     return Ls
 
-def build_fireplace(c=None):
-    x, wy, fz, cz, w, d = FP["x"], FP["wall_y"], FP["floor_z"], FP["ceil_z"], FP["w"], FP["d"]
+def build_fireplace(c=None, fp=None):
+    FPx = dict(FP); FPx.update(fp or {})
+    x, wy, fz, cz, w, d = FPx["x"], FPx["wall_y"], FPx["floor_z"], FPx["ceil_z"], FPx["w"], FPx["d"]
     a = CH["a"]
-    bm = bmesh.new(); _prism(bm, (x - w / 2, wy - d, fz), (x + w / 2, wy + 0.25, cz - 0.001))
+    bm = bmesh.new(); _prism(bm, (x - w / 2, wy - d, fz), (x + w / 2, wy + 0.25, cz + 2.0))
     breast = mesh_obj("FireplaceBreast", bm, [], c)
     # firebox cavity + flue (45 cm) going up through the breast
     bm = bmesh.new()
-    ow, oh = FP["open_w"], FP["open_h"]
+    ow, oh = FPx["open_w"], FPx["open_h"]
     _prism(bm, (x - ow / 2, wy - d - 0.1, fz + 0.12), (x + ow / 2, wy + 0.1, fz + 0.12 + oh))
     cav = mesh_obj("cav", bm)
     _boolean(breast, cav, 'DIFFERENCE')
-    bm = bmesh.new(); _prism(bm, (x - a, wy - d / 2 - a + 0.05, fz + 0.12 + oh - 0.05), (x + a, wy - d / 2 + a + 0.05, cz + 1.0))
+    bm = bmesh.new(); _prism(bm, (x - a, wy - d / 2 - a + 0.05, fz + 0.12 + oh - 0.05), (x + a, wy - d / 2 + a + 0.05, cz + 3.0))
     _boolean(breast, mesh_obj("flue", bm), 'DIFFERENCE')
     me = breast.data; at = me.attributes.new("soot", 'FLOAT', 'POINT')
     for v in me.vertices:
@@ -75,7 +76,7 @@ def build_fireplace(c=None):
     hearth = box("Hearth", (w + 0.3, 0.55, 0.12), (x, wy - d - 0.27 + 0.25, fz + 0.06), stone, bevel=0.015, c=c)
     wood = mat("MantelWood", (0.30, 0.17, 0.08), 0.5)
     mantel = box("Mantel", (w + 0.2, 0.24, 0.08), (x, wy - d - 0.07, fz + 1.28), wood, bevel=0.012, c=c)
-    lintel = box("Lintel", (FP["open_w"] + 0.1, 0.06, 0.07), (x, wy - d + 0.02, fz + 0.12 + oh + 0.035), mat("Iron", (0.05, 0.05, 0.05), 0.5, 0.8), bevel=0.005, c=c)
+    lintel = box("Lintel", (FPx["open_w"] + 0.1, 0.06, 0.07), (x, wy - d + 0.02, fz + 0.12 + oh + 0.035), mat("Iron", (0.05, 0.05, 0.05), 0.5, 0.8), bevel=0.005, c=c)
     # cold grate + two logs
     iron = mat("GrateIron", (0.03, 0.03, 0.03), 0.6, 0.7)
     parts = [breast, hearth, mantel, lintel]
@@ -83,7 +84,7 @@ def build_fireplace(c=None):
         parts.append(cyl(f"GrateBar{i}", 0.008, 0.36, (x - 0.24 + i * 0.12, wy - d + 0.28, fz + 0.2), iron, 8, rot=(math.radians(90), 0, 0), c=c))
     for i, dx in enumerate((-0.12, 0.12)):
         logm = mat(f"Log{i}", (0.18, 0.11, 0.06), 0.8)
-        parts.append(cyl(f"Log{i}", 0.05, 0.5, (x + dx * 0.4, wy - d + 0.28 - dx * 0.2, fz + 0.26 + 0.1 * i), logm, 14, rot=(0, math.radians(90), math.radians(10 * (1 - 2 * i))), c=c))
+        parts.append(cyl(f"Log{i}_{x:.0f}", 0.05, 0.5, (x + dx * 0.4, wy - d + 0.28 - dx * 0.2, fz + 0.26 + 0.1 * i), logm, 14, rot=(0, math.radians(90), math.radians(10 * (1 - 2 * i))), c=c))
     return parts
 
 def hires_surfaces(objs):

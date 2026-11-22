@@ -89,13 +89,17 @@ def brick_mats():
     br = pbr_tex("Brick", "red_brick_03", scale=1.0, dark=soot, rough_mult=1.05)
     return br
 
-def build_chimney(top_z, cut=False, name="Chimney", lower=True, c=None):
+def build_chimney(top_z, cut=False, name="Chimney", lower=True, c=None, zmin=None):
     """Hollow square brick chimney (inner 45 cm) with a 90-degree bend halfway down.
     cut=True removes the -Y wall for the X-ray cutaway."""
     P = chimney_path(top_z); a, t = CH["a"], CH["t"]; A = a + t
     bm = bmesh.new()
-    _prism(bm, (P["top"].x - A, P["top"].y - A, P["bend"].z - A), (P["top"].x + A, P["top"].y + A, P["top"].z))
-    _prism(bm, (P["bend"].x - A, P["bend"].y - A, P["bend"].z - A), (P["bend2"].x + A, P["bend2"].y + A, P["bend"].z + A))
+    if zmin is not None:
+        lower = False
+        _prism(bm, (P["top"].x - A, P["top"].y - A, zmin), (P["top"].x + A, P["top"].y + A, P["top"].z))
+    else:
+        _prism(bm, (P["top"].x - A, P["top"].y - A, P["bend"].z - A), (P["top"].x + A, P["top"].y + A, P["top"].z))
+        _prism(bm, (P["bend"].x - A, P["bend"].y - A, P["bend"].z - A), (P["bend2"].x + A, P["bend2"].y + A, P["bend"].z + A))
     if lower: _prism(bm, (P["bend2"].x - A, P["bend2"].y - A, P["bottom"].z), (P["bend2"].x + A, P["bend2"].y + A, P["bend2"].z + A))
     outer = mesh_obj(name, bm, [], c)
     # merge overlapping prisms
