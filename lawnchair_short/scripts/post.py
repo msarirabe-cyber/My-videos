@@ -27,8 +27,13 @@ def captions():
     return out
 CAPS = captions()
 def ease_out_back(t): c = 1.9; t = min(max(t, 0), 1); return 1 + (c + 1) * (t - 1) ** 3 + c * (t - 1) ** 2
+DISSOLVE = (1294, 1504)                    # time jumps: 4-frame dissolve across these scene joins (first frame of the new scene)
+def src(f): return Image.open(f'{d}/f{f:04d}.png').convert('RGB')
 for p in sorted(glob.glob(d + '/f*.png')):
-    f = int(os.path.basename(p)[1:5]); im = Image.open(p).convert('RGB'); W, H = im.size
+    f = int(os.path.basename(p)[1:5]); im = src(f); W, H = im.size
+    for b in DISSOLVE:
+        if b - 2 <= f <= b + 1 and os.path.exists(f'{d}/f{b - 1:04d}.png') and os.path.exists(f'{d}/f{b:04d}.png'):
+            im = Image.blend(src(min(f, b - 1)), src(max(f, b)), (f - (b - 2) + 1) / 5)
     if IDIOT[0] <= f <= IDIOT[1] and f in head:
         k = ease_out_back((f - IDIOT[0]) / 5) * min(1, (IDIOT[1] - f + 1) / 3)
         hx, hy = head[f][0] * W, head[f][1] * H; dr = ImageDraw.Draw(im)
