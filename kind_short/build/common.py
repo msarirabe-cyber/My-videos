@@ -1397,6 +1397,11 @@ def hero_face(c):
         hh = ztop - zbot
         yfront = co[f, 1].min(); cx = np.median(co[f, 0])
         zm = zbot + hh * 0.30                    # mouth line
+        teeth = c.by_mat.get('Teeth', [])
+        if teeth:
+            tc, _ = _rest_pts(teeth[0]); zm = float((tc[:, 2].max() + tc[:, 2].min()) / 2)
+        front = f & (co[:, 1] < yfront + 0.05)
+        zchin = float(co[front, 2].min())
         s = 1.0 / np.linalg.norm(np.array(head.matrix_world)[:3, 0])
         Rinv = np.linalg.inv(np.array(head.matrix_world)[:3, :3])
         if head.data.shape_keys is None: head.shape_key_add(name='Basis')
@@ -1405,13 +1410,15 @@ def hero_face(c):
             k = head.shape_key_add(name=nm); d = np.zeros_like(co)
             x = co[:, 0] - cx; z = co[:, 2]; fr = np.clip((yfront + 0.075 - co[:, 1]) / 0.05, 0, 1) * f
             if nm == 'open':
-                jaw = np.clip((zm - z) / (hh * 0.06), 0, 1) * np.clip((z - (zbot - 0.02)) / 0.03, 0, 1) * np.clip(1 - np.abs(x) / 0.05, 0, 1)
-                d[:, 2] = -0.022 * jaw * fr
+                # the jaw drops: everything below the mouth line (the teeth mark it), wide across the face
+                lat = np.clip((0.115 - np.abs(x)) / 0.045, 0, 1)
+                jaw = np.clip((zm - z) / 0.006, 0, 1) * np.clip((z - (zchin - 0.035)) / 0.03, 0, 1) * lat
+                d[:, 2] = -0.017 * jaw * np.clip((yfront + 0.14 - co[:, 1]) / 0.06, 0, 1) * f
                 brow = np.exp(-((z - (zbot + hh * 0.70)) / (hh * 0.05)) ** 2) * np.clip(1 - np.abs(x) / 0.07, 0, 1)
                 d[:, 2] += 0.006 * brow * fr
             else:
-                corner = np.exp(-((z - zm) / (hh * 0.045)) ** 2) * np.exp(-((np.abs(x) - 0.026) / 0.014) ** 2)
-                d[:, 2] = 0.007 * corner * fr; d[:, 0] = 0.006 * np.sign(x) * corner * fr
+                corner = np.exp(-((z - zm) / 0.012) ** 2) * np.exp(-((np.abs(x) - 0.026) / 0.012) ** 2)
+                d[:, 2] = 0.008 * corner * fr; d[:, 0] = 0.007 * np.sign(x) * corner * fr
             dl = d @ Rinv.T
             for i, v in enumerate(k.data):
                 if dl[i].any(): v.co = v.co + Vector(dl[i])
