@@ -8,6 +8,7 @@ from chars import *
 from props import *
 from vehicles import *
 import mocap
+from mathutils import Quaternion
 
 from timing import *
 
@@ -819,7 +820,7 @@ def street_arrest(W):
     place_char(j, a, xy=(jx, jy), heading=0); ground_on(j, a, 0.0)
     wr = arms_behind_back(j, a + 10, "Jcuff")
     c1 = make_mr("cop1", "Cop1"); apply_clip(c1, [("two_hand_work", 2.6, 2.6 + shot_len("s18") + 0.3, 0.3), ("idle", 0.5, 0.5 + shot_len("s19") + 0.4, 0.4), ("hang_picture", 1.1, 1.1 + shot_len("s20") + 0.4, 0.35)], a)
-    place_char(c1, a, xy=(jx + 0.12, jy + 0.6), heading=0); ground_on(c1, a, 0.0)
+    place_char(c1, a, xy=(jx + 0.12, jy + 0.78), heading=0); ground_on(c1, a, 0.0)
     c2 = make_mr("cop2", "Cop2"); apply_clip(c2, [("idle", 0.5, 0.5 + shot_len("s18") + 0.3, 0.3), ("look_at_device", 2.2, 2.2 + shot_len("s19") + 0.3, 0.4), ("idle", 0.8, 0.8 + shot_len("s20") + 0.4, 0.4)], a)
     place_char(c2, a, xy=(jx - 1.55, jy + 0.15), heading=90); ground_on(c2, a, 0.0)
     cuffs, _ = handcuffs("Cuffs18")
@@ -829,7 +830,7 @@ def street_arrest(W):
     pc, pms = police_car(STREET_CAR, 90)
     W.update(J_arrest=j, Cop1=c1, Cop2=c2, cuffs=cuffs, pcar=pc, pcar_ms=pms)
     for c_ in (j, c1, c2): snap_ground(c_, a, b, 0.0)
-    show_in(char_objs(j) + char_objs(c1) + char_objs(c2), [(a, b)])
+    show_in(char_objs(j) + char_objs(c2), [(a, b)]); show_in(char_objs(c1), [(a, fr("s19")[1])])
     show_in([cuffs] + list(cuffs.children), [(a + 18, b)])
     return j
 
@@ -863,21 +864,53 @@ def shot19(W):
     W["cam"].add(f0, f1, cam_fn); return [(f0, f1)]
 
 def shot20(W):
-    f0, f1 = fr("s20"); c1 = W["Cop1"]; j = W["J_arrest"]
-    # hat in the officer's right hand until it lands on Jesse's head
-    # the frame in the first half where the officer's right hand is highest = the hat lands
+    f0, f1 = fr("s20"); j = W["J_arrest"]
+    # an officer (same look as Cop1) beside Jesse, facing him, reaches up and puts the hat on his head
+    c1 = make_mr("cop1", "Cop1b"); apply_clip(c1, [("hang_picture", 1.1, 1.1 + shot_len("s20") + 0.4, 0.35)], f0)
+    jh = world_hips(j, f0)
+    place_char(c1, f0, xy=(jh.x - 0.62, jh.y + 0.1), heading=-90); ground_on(c1, f0, 0.0)
     zs = [(c1.arm.matrix_world @ c1.bones["RightHand"].head).z if (bpy.context.scene.frame_set(f) or True) else 0 for f in range(f0 + 6, f0 + int((f1 - f0) * 0.55))]
     fland = f0 + 6 + int(np.argmax(zs))
     bpy.context.scene.frame_set(fland); bpy.context.view_layer.update()
     hat_h = santa_hat("HatHand"); hat_j = santa_hat("HatHead"); fit_hat(j, hat_j, (-6, 0, 200))
-    # move the officer so his palm is right above the hat at that frame (feet stay on the ground: xy only)
     palm = (c1.arm.matrix_world @ c1.bones["RightHand"].head + c1.arm.matrix_world @ c1.bones["RightHandMiddle1"].head) / 2
     tgt = hat_j.matrix_world.translation + Vector((0, 0, 0.13))
-    c1.root.location.x += tgt.x - palm.x; c1.root.location.y += tgt.y - palm.y
+    # move him so the palm is over the hat, but never closer than a safe body gap
+    d = Vector((tgt.x - palm.x, tgt.y - palm.y, 0)); hp = world_hips(c1, fland); jhp = world_hips(j, fland)
+    for k in range(20):
+        nh = hp + d; gap = (Vector((nh.x, nh.y, 0)) - Vector((jhp.x, jhp.y, 0))).length
+        if gap >= 0.5: break
+        d *= 0.9
+    c1.root.location.x += d.x; c1.root.location.y += d.y
     bpy.context.view_layer.update()
-    hat_h.matrix_world = hat_j.matrix_world.copy()
-    hold_at(c1, hat_h, "RightHand", fland, hat_h.matrix_world.copy())
-    show_in([hat_h] + list(hat_h.children), [(f0, fland - 1)]); show_in([hat_j] + list(hat_j.children), [(fland, f1)])
+    print("HAT reach gap", round(((c1.arm.matrix_world @ c1.bones["RightHand"].head) - tgt).length, 3), "hips gap", round((world_hips(c1, fland) - jhp).length, 3))
+    snap_ground(c1, f0, f1, 0.0)
+    show_in(char_objs(c1), [(f0, f1)]); W["Cop1b"] = c1
+    # toss: the hat sits in his hand; at the release frame (hand moving toward Jesse, closest to his head) it leaves the hand
+    # and flies a short arc onto the head, landing at fland
+    hd_j = lambda f: (bpy.context.scene.frame_set(f) or True) and (j.arm.matrix_world @ j.bones["Head"].head)
+    dists = []
+    for f in range(f0 + 4, f0 + int((f1 - f0) * 0.4)):
+        bpy.context.scene.frame_set(f); h = c1.arm.matrix_world @ c1.bones["RightHand"].head
+        dists.append(((h - (j.arm.matrix_world @ j.bones["Head"].head)).length, f))
+    frel = min(dists)[1]; fland = frel + 12
+    bpy.context.scene.frame_set(fland); bpy.context.view_layer.update()
+    end_mw = hat_j.matrix_world.copy()
+    bpy.context.scene.frame_set(frel); bpy.context.view_layer.update()
+    palm = (c1.arm.matrix_world @ c1.bones["RightHand"].head + c1.arm.matrix_world @ c1.bones["RightHandMiddle1"].head) / 2
+    start_mw = Matrix.Translation(palm + Vector((0, 0, 0.05))) @ end_mw.to_3x3().to_4x4()
+    hat_h.matrix_world = start_mw
+    hold_at(c1, hat_h, "RightHand", frel, start_mw.copy())
+    fly = santa_hat("HatFly")
+    for f in range(frel, fland + 1):
+        u = (f - frel) / max(1, fland - frel); bpy.context.scene.frame_set(f)
+        endp = j.arm.matrix_world @ j.bones["Head"].head + (end_mw.translation - hd_j(fland))
+        p_ = start_mw.translation.lerp(endp, u) + Vector((0, 0, 0.25 * math.sin(math.pi * u)))
+        q = start_mw.to_quaternion().slerp(end_mw.to_quaternion(), u) @ Quaternion((0, 0, 1), math.radians(160 * (1 - u)))
+        fly.matrix_world = Matrix.Translation(p_) @ q.to_matrix().to_4x4() @ Matrix.Diagonal(end_mw.to_scale().to_4d() if False else (*end_mw.to_scale(), 1.0))
+        fly.keyframe_insert("location", frame=f); fly.keyframe_insert("rotation_euler", frame=f); fly.keyframe_insert("scale", frame=f)
+    show_in([hat_h] + list(hat_h.children), [(f0, frel - 1)]); show_in([fly] + list(fly.children), [(frel, fland - 1)])
+    show_in([hat_j] + list(hat_j.children), [(fland, f1)])
     W["hat_j"] = hat_j
     def cam_fn(f):   # push in on his face as the hat lands
         bpy.context.scene.frame_set(f); hd = j.arm.matrix_world @ j.bones["Head"].head
