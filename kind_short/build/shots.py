@@ -86,7 +86,7 @@ def shot1(cam):
     for f in frames:
         if f <= f_hit:
             tt = (f_hit - f) / FPS                      # seconds before the hit; speeding up downhill
-            dist = 0.80 * tt - 0.12 * tt * tt
+            dist = 1.05 * tt - 0.14 * tt * tt
             p = S_hit - d * dist; ang = a
             if f > f_hit - 1: pass
         elif f <= f_knee:
