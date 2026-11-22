@@ -225,7 +225,9 @@ def steam_mat(name="Steam", density=0.5):
     mul = nt.nodes.new('ShaderNodeMath'); mul.operation = 'MULTIPLY'
     ramp = nt.nodes.new('ShaderNodeMapRange'); ramp.inputs[1].default_value = 0.42; ramp.inputs[2].default_value = 0.75; ramp.inputs[3].default_value = 0; ramp.inputs[4].default_value = density
     ramp.name = 'amount'
-    nt.links.new(tc.outputs['Object'], mp.inputs[0]); nt.links.new(mp.outputs[0], n.inputs['Vector']); nt.links.new(tc.outputs['Object'], gr.inputs[0])
+    nt.links.new(tc.outputs['Object'], mp.inputs[0]); nt.links.new(mp.outputs[0], n.inputs['Vector'])
+    mg = nt.nodes.new('ShaderNodeMapping'); mg.inputs['Location'].default_value = (-1, -1, -1); mg.inputs['Scale'].default_value = (2, 2, 2)
+    nt.links.new(tc.outputs['Generated'], mg.inputs[0]); nt.links.new(mg.outputs[0], gr.inputs[0])
     nt.links.new(n.outputs['Fac'], ramp.inputs[0]); nt.links.new(ramp.outputs[0], mul.inputs[0]); nt.links.new(gr.outputs['Fac'], mul.inputs[1])
     nt.links.new(mul.outputs[0], mix.inputs[0]); nt.links.new(tr.outputs[0], mix.inputs[1]); nt.links.new(df.outputs[0], mix.inputs[2])
     nt.links.new(mix.outputs[0], out.inputs[0])
