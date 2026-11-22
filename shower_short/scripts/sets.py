@@ -1,0 +1,303 @@
+"""Set loaders for the shower short. Each load_*() imports one model into the
+current scene, scaled to metres, floor at z=0, everything under one root empty
+(returned). Move/rotate the root to place the set."""
+import bpy, os, zipfile, numpy as np
+from mathutils import Vector
+
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ASSETS = os.path.join(REPO, "assets")
+TEX = os.path.join(REPO, "shower_short", "tex")
+
+
+def _extract(usdz, name):
+    """unzip the USDZ textures to a stable folder (Blender's own temp copy vanishes)"""
+    d = os.path.join(TEX, name)
+    if not os.path.isdir(d):
+        os.makedirs(d)
+        with zipfile.ZipFile(usdz) as z:
+            for n in z.namelist():
+                if not n.endswith(".usdc"):
+                    with open(os.path.join(d, os.path.basename(n)), "wb") as f:
+                        f.write(z.read(n))
+    return d
+
+
+def _import(path, name):
+    before = set(bpy.data.objects); imgs = set(bpy.data.images); mats = set(bpy.data.materials)
+    if path.endswith(".usdz"):
+        d = _extract(path, name)
+        bpy.ops.wm.usd_import(filepath=path)
+        for im in bpy.data.images:
+            if im not in imgs and im.filepath:
+                p = os.path.join(d, os.path.basename(im.filepath))
+                if os.path.exists(p):
+                    im.filepath = p; im.reload()
+    else:
+        bpy.ops.import_scene.gltf(filepath=path)
+    new = [o for o in bpy.data.objects if o not in before]
+    newm = [m for m in bpy.data.materials if m not in mats]
+    for o in new:
+        if o.type in ('CAMERA', 'LIGHT'):
+            bpy.data.objects.remove(o, do_unlink=True)
+    new = [o for o in new if o.name in bpy.data.objects.keys() or True]
+    new = [o for o in bpy.data.objects if o not in before]
+    return new, newm
+
+
+def bounds(objs):
+    pts = []
+    for o in objs:
+        if o.type != 'MESH' or not len(o.data.vertices): continue
+        co = np.empty(len(o.data.vertices) * 3); o.data.vertices.foreach_get('co', co)
+        mw = np.array(o.matrix_world)
+        pts.append(co.reshape(-1, 3) @ mw[:3, :3].T + mw[:3, 3])
+    p = np.concatenate(pts)
+    return p.min(0), p.max(0)
+
+
+def _root(new, name, scale, origin=None, floor=None, rot_z=0.0):
+    """parent everything under one empty; origin = model-space point (in model units,
+    after import) that becomes the root's (0,0,0)."""
+    bpy.context.view_layer.update()
+    root = bpy.data.objects.new(name, None)
+    bpy.context.scene.collection.objects.link(root)
+    tops = [o for o in new if o.parent is None or o.parent not in new]
+    mn, mx = bounds(new)
+    if origin is None:
+        origin = ((mn[0] + mx[0]) / 2, (mn[1] + mx[1]) / 2, mn[2])
+    if floor is not None:
+        origin = (origin[0], origin[1], floor)
+    root.location = origin
+    bpy.context.view_layer.update()
+    for o in tops:
+        mw = o.matrix_world.copy(); o.parent = root; o.matrix_world = mw
+    bpy.context.view_layer.update()
+    root.location = (0, 0, 0); root.scale = (scale,) * 3; root.rotation_euler = (0, 0, rot_z)
+    bpy.context.view_layer.update()
+    root["meshes"] = [o.name for o in new if o.type == 'MESH']
+    return root
+
+
+def meshes(root):
+    return [o for o in root.children_recursive if o.type == 'MESH']
+
+
+def find(root, key):
+    """mesh objects under root whose name starts with key"""
+    return [o for o in meshes(root) if o.name.split('.')[0] == key or o.name == key or o.name.startswith(key)]
+
+
+def _bsdf(m):
+    if not m.use_nodes: return None
+    for n in m.node_tree.nodes:
+        if n.type == 'BSDF_PRINCIPLED': return n
+    return None
+
+
+def _opaque(m):
+    b = _bsdf(m)
+    if not b: return
+    a = b.inputs['Alpha']
+    for l in list(a.links): m.node_tree.links.remove(l)
+    a.default_value = 1.0
+    m.blend_method = 'OPAQUE'
+
+
+def _glass(m, color=(0.8, 0.9, 0.95), alpha=0.25, rough=0.05):
+    b = _bsdf(m)
+    if not b: return
+    for k in ('Base Color', 'Alpha', 'Roughness'):
+        for l in list(b.inputs[k].links): m.node_tree.links.remove(l)
+    b.inputs['Base Color'].default_value = (*color, 1)
+    b.inputs['Alpha'].default_value = alpha
+    b.inputs['Roughness'].default_value = rough
+    m.blend_method = 'BLEND'
+
+
+def _plain(m, color, rough=0.5, metallic=0.0):
+    b = _bsdf(m)
+    if not b: return
+    for k in ('Base Color', 'Alpha'):
+        for l in list(b.inputs[k].links): m.node_tree.links.remove(l)
+    b.inputs['Base Color'].default_value = (*color, 1)
+    b.inputs['Alpha'].default_value = 1.0
+    b.inputs['Roughness'].default_value = rough
+    b.inputs['Metallic'].default_value = metallic
+    m.blend_method = 'OPAQUE'
+
+
+def _names(objs):
+    out = set()
+    for o in objs:
+        try: out.add(o.name)
+        except ReferenceError: pass
+    return out
+
+
+def _by_mat(new, matname):
+    return [o for o in new if o.type == 'MESH' and o.data.materials and o.data.materials[0]
+            and o.data.materials[0].name.split('.')[0] == matname]
+
+
+# ---------------------------------------------------------------- living room
+def load_living_room():
+    """8.2 x 5.4 m open set (no ceiling, walls only on -Y (brick, TV) and +Y... see notes).
+    root origin = centre of the footprint, floor z=0."""
+    new, mats = _import(os.path.join(ASSETS, "buildings/living_room/Living_Room.usdz"), "living_room")
+    for m in mats:
+        _opaque(m)
+        n = m.name.split('.')[0]
+        if n == 'lambert12SG':              # TV: the screen showed a real streaming-service page
+            _plain(m, (0.01, 0.012, 0.016), rough=0.15)
+        if n in ('lambert28SG', 'lambert29SG', 'lambert30SG', 'lambert31SG'):
+            pass
+    for mn_ in ('lambert28SG', 'lambert29SG', 'lambert30SG', 'lambert31SG'):   # real film posters with text
+        for o in _by_mat(new, mn_):
+            o.hide_render = True; o.hide_viewport = True
+    root = _root(new, "living_room", 0.01)
+    names = {'tv': 'lambert12SG', 'tv_stand': 'lambert16SG', 'sofa': 'lambert9SG', 'armchair': 'lambert11SG',
+             'coffee_table': 'lambert10SG', 'rug': 'lambert15SG', 'painting': 'lambert18SG',
+             'side_table': 'lambert22SG', 'railing': 'Gradelambert1SG', 'walls': 'Chairlambert5SG',
+             'floor': 'lambert21SG', 'deck_chairs': 'Chairlambert4SG'}
+    for k, v in names.items():
+        root[k] = [o.name for o in _by_mat(new, v)]
+    return root
+
+
+# ---------------------------------------------------------------- apartment
+def load_apartment():
+    new, mats = _import(os.path.join(ASSETS, "buildings/modern_apartment_interior/Modern_apartment_interior.usdz"), "apartment")
+    for m in mats:
+        b = _bsdf(m)
+        if not b: continue
+        n = m.name.split('.')[0]
+        if b.inputs['Roughness'].default_value < 0.35:
+            b.inputs['Roughness'].default_value = 0.45
+    # 'material_1' meshes are black back-face duplicates of every surface: remove them
+    for o in _by_mat(new, 'material_1'):
+        bpy.data.objects.remove(o, do_unlink=True)
+    new = [o for o in new if o.name in bpy.data.objects and bpy.data.objects[o.name] == o] if False else \
+          [o for o in bpy.data.objects if o in set(bpy.data.objects) and o.name in _names(new)]
+    floor = [o for o in _by_mat(new, 'auto_35')][0]
+    fz = bounds([floor])[0][2]
+    root = _root(new, "apartment", 0.011, origin=(0.0, 0.0, fz))
+    return root
+
+
+# ---------------------------------------------------------------- bathroom
+def _join(objs, name):
+    objs = [o for o in objs if o.type == 'MESH']
+    if not objs: return None
+    if len(objs) > 1:
+        with bpy.context.temp_override(active_object=objs[0], selected_objects=objs,
+                                       selected_editable_objects=objs, object=objs[0]):
+            bpy.ops.object.join()
+    objs[0].name = name
+    return objs[0]
+
+
+def _top_group(o):
+    p = o
+    while p.parent and not p.name.startswith('group_'):
+        p = p.parent
+    return p.name if p.name.startswith('group_') else None
+
+
+def _chain(o):
+    out = []; p = o
+    while p.parent:
+        out.append(p.parent.name); p = p.parent
+    return out
+
+
+BATH_SCALE = 0.9
+
+
+def load_bathroom(frost_top=1.45):
+    """Bathroom, interior 2.0 x 3.0 m, ceiling 2.53 m. Root origin = room centre, floor z=0.
+    +Y end = shower (behind a glass wall at y=0.60), -Y end = vanity + mirror, toilet on the -X wall,
+    door in the +X wall (pivot empty root['door'], rotate its Z: + opens outward (+X), - inward).
+    frost_top: glass is frosted from the floor up to this height (m); None = clear glass."""
+    import collections
+    new, mats = _import(os.path.join(ASSETS, "buildings/bathroom_interior/scene.gltf"), "bathroom")
+    # spec-gloss import leaves IOR=1000 on everything (mirror-like walls): reset
+    for m in mats:
+        b = _bsdf(m)
+        if not b: continue
+        b.inputs['IOR'].default_value = 1.45
+        b.inputs['Specular Tint'].default_value = (1, 1, 1, 1)
+        b.inputs['Roughness'].default_value = max(b.inputs['Roughness'].default_value, 0.25)
+        n = m.name
+        if n == 'Mirror':
+            b.inputs['Base Color'].default_value = (0.9, 0.9, 0.9, 1); b.inputs['Metallic'].default_value = 1.0
+            b.inputs['Roughness'].default_value = 0.02
+        elif n in ('Silver', 'chrome_blurry', 'Material_79'):
+            b.inputs['Base Color'].default_value = (0.75, 0.75, 0.76, 1); b.inputs['Metallic'].default_value = 1.0
+            b.inputs['Roughness'].default_value = 0.22
+        elif n.startswith('DOURADO') or n.startswith('8bcf'):
+            b.inputs['Metallic'].default_value = 0.8; b.inputs['Roughness'].default_value = 0.3
+        elif n in ('Glass_Pure', 'vidro_difusor'):
+            _glass(m, alpha=0.12, rough=0.05)
+    # light panels
+    lm = bpy.data.materials.new("bath_light"); lm.use_nodes = True
+    lb = _bsdf(lm); lb.inputs['Emission Color'].default_value = (1.0, 0.86, 0.68, 1)
+    lb.inputs['Emission Strength'].default_value = 6.0
+    G = collections.defaultdict(list)
+    for o in new:
+        if o.type != 'MESH': continue
+        ch = _chain(o)
+        if any(c.startswith('V-Ray_Rectangle_Light') for c in ch):
+            o.data.materials.clear(); o.data.materials.append(lm)
+            G['bath_lights'].append(o); continue
+        g = _top_group(o)
+        if g is None:
+            g = 'misc_' + (ch[0] if ch else 'x')
+            for c in ch[:3]:
+                if c.startswith('Obj_000003') or c.startswith('Componente_21') or c.startswith('instance_2'):
+                    g = 'misc_plants'
+        G[g].append(o)
+    glass = sorted(G.pop('group_102'), key=lambda o: bounds([o])[0][0])
+    parts = {}
+    for g, objs in G.items():
+        parts[g] = _join(objs, "bath_" + g)
+    parts['glass_fixed'], parts['glass_door'] = glass
+    glass[0].name = "bath_glass_fixed"; glass[1].name = "bath_glass_door"
+    new = [o for o in bpy.data.objects if o.name in _names(new)]
+    root = _root(new, "bathroom", BATH_SCALE, origin=(3.675, 3.675, 0.003))
+    S = BATH_SCALE
+    # door pivot (hinge on the +Y edge of the leaf)
+    piv = bpy.data.objects.new("bath_door", None); bpy.context.scene.collection.objects.link(piv)
+    piv.parent = root; piv.location = (1.152 / 1.0, 0.301, 0.0)
+    bpy.context.view_layer.update()
+    for g in ('group_97', 'group_98', 'misc__0'):
+        o = parts.get(g)
+        if o:
+            mw = o.matrix_world.copy(); o.parent = piv; o.matrix_world = mw
+    # shower door pivot (hinge at the +X wall)
+    sp = bpy.data.objects.new("bath_shower_door", None); bpy.context.scene.collection.objects.link(sp)
+    sp.parent = root; sp.location = (1.109, 0.670, 0.0)
+    bpy.context.view_layer.update()
+    mw = glass[1].matrix_world.copy(); glass[1].parent = sp; glass[1].matrix_world = mw
+    if frost_top is not None:
+        fm = bpy.data.materials.new("bath_glass_frosted"); fm.use_nodes = True
+        nt = fm.node_tree; b = _bsdf(fm)
+        b.inputs['Base Color'].default_value = (0.86, 0.9, 0.92, 1); b.inputs['Roughness'].default_value = 0.55
+        geo = nt.nodes.new('ShaderNodeNewGeometry'); sep = nt.nodes.new('ShaderNodeSeparateXYZ')
+        ramp = nt.nodes.new('ShaderNodeMapRange')
+        ramp.inputs['From Min'].default_value = frost_top - 0.04; ramp.inputs['From Max'].default_value = frost_top + 0.04
+        ramp.inputs['To Min'].default_value = 0.90; ramp.inputs['To Max'].default_value = 0.10
+        nt.links.new(geo.outputs['Position'], sep.inputs[0]); nt.links.new(sep.outputs['Z'], ramp.inputs['Value'])
+        nt.links.new(ramp.outputs['Result'], b.inputs['Alpha'])
+        fm.blend_method = 'BLEND'
+        for o in glass:
+            o.data.materials.clear(); o.data.materials.append(fm)
+    names = {'door': piv, 'shower_door': sp, 'glass_fixed': glass[0], 'glass_door': glass[1],
+             'door_leaf': parts.get('group_97'), 'door_handle': parts.get('group_98'),
+             'shell': parts.get('group_3'), 'roof_slab': parts.get('group_41'), 'ceiling': parts.get('group_1'),
+             'shower_head': parts.get('group_85'), 'towel_bar': parts.get('group_0'),
+             'mirror': parts.get('group_14'), 'lights': parts.get('bath_lights'),
+             'wall_px_tiles': parts.get('group_20'), 'wall_mx_tiles': parts.get('group_17'),
+             'door_niche': parts.get('group_91'), 'door_frame_wall': parts.get('group_94')}
+    for k, v in names.items():
+        if v: root[k] = v.name
+    return root
