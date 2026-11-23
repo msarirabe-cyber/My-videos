@@ -10,7 +10,7 @@ This is the owner's OWN video, first made in 2D. `reference_1080p.mp4` in this f
 3. Keep the small countdown timer at the top centre exactly as in the reference (counts down, turns red near the end, gone after it hits 0:00 at the "I DISAPPEARED" card).
 4. Keep the club's neon sign "THE LAST EXIT" (flickering red neon) - it's part of the story.
 5. **Sound:** use `original_soundtrack.mp3` (the reference's own music and sound, 108 s) as the soundtrack, in sync - it is already timed to the scenes. Add 3D sound effects only where they help (rain, footsteps, door, alarm beep, sheets). Also export a version with SFX only (no soundtrack).
-6. Camera: calm and slow, like the reference (this is a sad, quiet story), but never fully still - every framing keeps a slow purposeful push, pull or slide on the character (CLAUDE.md 13.1 "never stops"). No frantic moves.
+6. **Camera: NOT slow.** Follow CLAUDE.md sections 6 + 13: brisk, always moving, always focused on what the current line is about (his face, his phone, the alarm, his feet running...). A new framing about every 2 seconds (a sad story, so ~2 s, not 1.2), joined by smooth fast travel moves (12-18 frames), push-ins and pull-backs alternating, never the same move twice in a row. Inside each framing the camera keeps a clear purposeful move (push, pull, slide, orbit, crane). Brisk but smooth and clear - never frantic, never shaky. Hold up to 3-4 s only on the big lines ("Depressed.", "ALONE.", "I DISAPPEARED.", "THE REAL ME."), still creeping. Write a shot list (CLAUDE.md 13.6) naming the FOCUS of every framing before rendering.
 7. **Format: vertical 9:16, 1080x1920** (CLAUDE.md). Keep each reference composition centred on the character and extend the scene above and below.
 
 ## THE CHARACTER (only one main person)
@@ -30,8 +30,8 @@ Props built in code (must look real): phone with screen glow, alarm clock showin
 
 ## SCENES (times from the reference - match them exactly)
 1. **0.0-4.0** Black "VIEWER DISCRETION ADVISED" card.
-2. **4.0-9.5** Night. Outside the club, red neon "THE LAST EXIT" flickering, moon. Slow push toward the window: he stands alone inside. Lines: "Thursday night —", "a party."
-3. **9.5-24.5** Inside the party: he stands still in the middle, sad, while dancers move in the dark behind him, lasers and a mirror ball. Camera slowly pushes in to his face, then drifts round him. Lines: "I wanted to be noticed.", "But I felt", "I wasn't enough.", "I was weak.", "I was ashamed", "of myself.", "Depressed."
+2. **4.0-9.5** Night. Outside the club, red neon "THE LAST EXIT" flickering, moon. Fast push toward the window: he stands alone inside. Lines: "Thursday night —", "a party."
+3. **9.5-24.5** Inside the party: he stands still in the middle, sad, while dancers move in the dark behind him, lasers and a mirror ball. Brisk framings: dancers -> his face -> his hands -> his eyes, a new one about every 2 s. Lines: "I wanted to be noticed.", "But I felt", "I wasn't enough.", "I was weak.", "I was ashamed", "of myself.", "Depressed."
 4. **24.5-29.5** Rain at night. He walks home alone along an empty road under a single streetlight. Line: "I went home."
 5. **29.5-40.0** Dark bedroom. He lies in bed on his side staring at his phone, its glow on his face (the "bad habit" = scrolling his phone late at night - nothing else is shown). Lines: "And…", "I did a bad habit", "before bed."
 6. **40.0-42.5** Grey morning. He wakes up and sits up heavily. Line: "I woke up,"
@@ -40,7 +40,7 @@ Props built in code (must look real): phone with screen glow, alarm clock showin
 9. **64.0-73.0** The alarm clock shows 6:00; he gets straight out of bed, out the door, and runs through the city at dawn in the rain, skyline behind. Lines: "I disappeared", "from my bed", "at 6 AM."
 10. **73.0-82.0** Night, rain. Instead of being at a party, he stands under a streetlight by a fence, hood up, breathing hard after his run, then keeps going. Lines: "I disappeared", "from those parties", "late at night."
 11. **82.0-90.0** Bedroom at night. He sits on the edge of the bed, puts the phone down on the nightstand screen-down, lies down and falls asleep peacefully. Lines: "I disappeared", "from my phone", "before bed."
-12. **90.0-108.0** Bathroom mirror again, now in WARM GOLDEN light. He stands tall in his hoodie, face in shadow, calm and strong. Slow push-in until the last frame. Lines: "Where did I go,", "you ask?", "I went to myself.", "'Cause I don't know", "who the other guy was,", "but THIS is me.", "THE REAL ME."
+12. **90.0-108.0** Bathroom mirror again, now in WARM GOLDEN light. He stands tall in his hoodie, face in shadow, calm and strong. Brisk moves around him, ending on a push-in that keeps moving until the last frame. Lines: "Where did I go,", "you ask?", "I went to myself.", "'Cause I don't know", "who the other guy was,", "but THIS is me.", "THE REAL ME."
 
 ## CREDITS.md
 Every model's credit line from assets/ASSETS.md with "Modified: ..." notes, and the CMU mocap line.
