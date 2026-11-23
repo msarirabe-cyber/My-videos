@@ -5,7 +5,7 @@
 This file says WHAT happens. `PLAN.txt` is the shot list (FOCUS + camera for every framing).
 
 ## AUDIO
-- Voice: `inflation_voice.mp3` (already sped up 1.2x with room echo, 41.7 s). Time every shot to the words with Whisper (word-level). The times in PLAN.txt are estimates - Whisper wins.
+- Voice: `inflation_voice.mp3` (sped up 1.2x, NO echo, 41.7 s). Time every shot to the words with Whisper (word-level). The times in PLAN.txt are estimates - Whisper wins.
 - Video length: about 43 s (voice ends ~40.8 s, last image keeps moving to the end).
 - **NO MUSIC** - the owner adds it. Export: (1) full video with voice + SFX, (2) voice-only WAV, (3) SFX-only WAV.
 - SFX for every action: coins clinking/pouring, bread crust crackle, crowd cheer, metal melting/hiss, coin press stamp, bakery bell, printing press rumble and paper flutter, mattress creak.
