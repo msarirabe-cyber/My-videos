@@ -14,9 +14,9 @@ def ermine():
     m = bpy.data.materials.new('ermine'); m.use_nodes = True
     nt = m.node_tree; b = nt.nodes['Principled BSDF']
     tc = nt.nodes.new('ShaderNodeTexCoord')
-    vo = nt.nodes.new('ShaderNodeTexVoronoi'); vo.inputs['Scale'].default_value = 14
-    nt.links.new(tc.outputs['UV'], vo.inputs['Vector'])
-    mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs['From Min'].default_value = 0.05; mr.inputs['From Max'].default_value = 0.09
+    vo = nt.nodes.new('ShaderNodeTexVoronoi'); vo.inputs['Scale'].default_value = 28
+    nt.links.new(tc.outputs['Object'], vo.inputs['Vector'])
+    mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs['From Min'].default_value = 0.08; mr.inputs['From Max'].default_value = 0.12
     nt.links.new(vo.outputs['Distance'], mr.inputs['Value'])
     mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'
     mx.inputs['A'].default_value = (0.02, 0.02, 0.02, 1); mx.inputs['B'].default_value = (0.92, 0.9, 0.85, 1)
@@ -100,23 +100,37 @@ def king(at=(0, 0, 0)):
     belly = Vector((hips.x, hips.y - 0.14, (hips.z + sp.z) / 2 + 0.03))
     for o in p['Top'] + p['Bottom']:
         inflate(o, belly, 0.30, 0.07)
-    # floor-length robe over the legs
+    # floor-length robe from the chest down (spine-skinned at the top, legs below)
     ank = bone_head(c, 'LeftFoot')[0]
-    robe = skirt(c, 'King_robe', red, z_top=hips.z + 0.06, z_bottom=ank.z - 0.02, flare=0.14, margin=0.03)
-    # ermine mantle over the shoulders
-    shz = bone_head(c, 'LeftShoulder')[0].z
-    for o in p['Top']:
-        mt = shell_groups(o, 'King_mantle', M('ermine', ermine), ['Spine2', 'Shoulder', 'Neck', 'Arm_'],
-                          offset=0.018, extra=lambda w, n: w.z > shz - 0.17 and abs(w.x - hips.x) < 0.33)
-        c['meshes'].append(mt)
-    # gold belt
-    bpy.ops.mesh.primitive_torus_add(major_radius=1, minor_radius=0.03, location=(hips.x, hips.y - 0.01, hips.z + 0.08))
-    bt = bpy.context.object; bt.name = 'King_belt'; bt.data.materials.append(gold_m); bpy.ops.object.shade_smooth()
-    # size the belt to the inflated waist
+    shz = bone_head(c, 'LeftArm')[0].z
+    robe = skirt(c, 'King_robe', red, z_top=shz - 0.2, z_bottom=ank.z - 0.02, flare=0.16, margin=0.014, rings=22)
+    # smooth ermine stole round the neck, resting on the shoulders
+    nk = bone_head(c, 'Neck')[0]
     P = np.array([tuple(o.matrix_world @ v.co) for o in p['Top'] for v in o.data.vertices])
-    sl = P[np.abs(P[:, 2] - bt.location.z) < 0.02]; sl = sl[np.abs(sl[:, 0] - hips.x) < 0.3]
-    rx = np.abs(sl[:, 0] - hips.x).max() + 0.012; ry = np.abs(sl[:, 1] - hips.y).max() + 0.012
-    bt.scale = (rx, ry, 0.5); attach(bt, c, 'Hips')
+    def rad_at(z, a):
+        sl = P[np.abs(P[:, 2] - z) < 0.012]
+        d = np.array([math.cos(a), math.sin(a)])
+        rel = sl[:, :2] - np.array([nk.x, nk.y])
+        proj = rel @ d; perp = np.abs(rel @ np.array([-d[1], d[0]]))
+        m = (proj > 0) & (perp < 0.035)
+        return proj[m].max() if m.any() else 0.08
+    seg = 56; top_z = max(nk.z, shz) + 0.05; rings_z = list(np.linspace(top_z, shz - 0.07, 6))
+    def stole(bm):
+        rows = []
+        for k, z in enumerate(rings_z):
+            row = []
+            for j in range(seg):
+                a = 2 * math.pi * j / seg
+                r = min(rad_at(z, a), 0.23) + 0.016 + 0.004 * k
+                row.append(bm.verts.new((nk.x + r * math.cos(a), nk.y + r * math.sin(a), z)))
+            rows.append(row)
+        for k in range(len(rows) - 1):
+            for j in range(seg):
+                bm.faces.new((rows[k][j], rows[k][(j + 1) % seg], rows[k + 1][(j + 1) % seg], rows[k + 1][j]))
+    st = solid_prop('King_stole', stole, M('ermine', ermine))
+    m_ = st.modifiers.new('s', 'SOLIDIFY'); m_.thickness = 0.022; m_.offset = 1
+    m_ = st.modifiers.new('sub', 'SUBSURF'); m_.levels = 2
+    attach(st, c, 'Spine2')
     crown(c, gold_m, M('ruby', lambda: gem('ruby', (0.6, 0.02, 0.04))), M('sapphire', lambda: gem('sapphire', (0.03, 0.1, 0.6))),
           M('velvet', lambda: fabric('velvet', (0.3, 0.01, 0.02))))
     for side in ('Left', 'Right'):

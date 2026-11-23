@@ -24,7 +24,7 @@ def throne_room():
             c = b[0].inputs['Base Color'].default_value
             b[0].inputs['Base Color'].default_value = (c[0], c[1] * 0.92, c[2] * 0.8, 1)
     # the model ships with low-poly people (royal family, archers, guards): never shown
-    figures = ['Object_%d' % i for i in range(2, 14)]
+    figures = ['Object_%d' % i for i in range(2, 14)] + ['Object_19', 'Object_20']
     for o in objs:
         if o.type == 'MESH' and o.name.split('.')[0] in figures:
             o.hide_render = True; o.hide_viewport = True
@@ -161,23 +161,26 @@ MARKET = A + 'props/medieval_market/Medieval_Market_Asset_Pack.usdz'
 COURT = Vector((-0.3, 8.1, 0.0))     # castle courtyard centre, floor levelled to z=0
 
 
-def bakery(at=None, rz=0.0, loaves=5, seed=0):
+def bakery(at=None, rz=0.0, loaves=5, seed=0, depth=0.75):
     """the bakery stall: market stall + awning from the Medieval Market pack, produce removed,
     loaves on the counter, flour sacks and pots beside it. Front (customer side) faces -Y
     before rotation. Returns (group, info)."""
     g, objs = import_usdz(MARKET, 'BakeryModel', scale=0.01)
+    g.scale = (0.01, 0.01 * depth, 0.01)        # a shallower counter (0.64 m) so hands can meet over it
     root = bpy.data.objects.new('Bakery', None); bpy.context.scene.collection.objects.link(root)
     g.parent = root
     drop = ('Apple', 'Carrot', 'Melon', 'Shroom', 'Box', 'Wooden_Crate', 'Bottle', 'Handcart', 'Barrel1', 'Bucket', 'Sack2_001')
     for o in objs:
         if o.type == 'MESH' and o.name.startswith(drop):
             o.hide_render = True; o.hide_viewport = True
-    top = 0.96
+    bpy.context.view_layer.update()
+    vis = [o for o in objs if o.type == 'MESH' and not o.hide_render and o.name.startswith('Stall')]
+    top = ray_down(vis, -0.05, 0.0, 1.6).z + 0.0005     # real counter-top surface (model at origin)
     rnd = random.Random(seed); L = []
-    spots = [(-0.7, 0.05, 'round'), (-0.4, 0.12, 'oval'), (-0.1, 0.02, 'round'), (0.2, 0.12, 'oval'), (0.5, 0.05, 'round'),
-             (-0.55, -0.2, 'oval'), (0.35, -0.18, 'round')][:loaves]
+    spots = [(-0.75, 0.2, 'round'), (-0.48, 0.27, 'oval'), (-0.2, 0.2, 'round'), (0.45, 0.26, 'oval'), (0.72, 0.2, 'round'),
+             (-0.62, 0.0, 'oval'), (0.6, 0.0, 'round')][:loaves]
     for k, (x, y, kind) in enumerate(spots):
-        lo = loaf('Loaf%d' % k, (x, y, top), rz=rnd.uniform(0, 3.14), kind=kind, seed=k + seed)
+        lo = loaf('Loaf%d' % k, (x, y * depth, top), rz=rnd.uniform(0, 3.14), kind=kind, seed=k + seed)
         lo.parent = root; L.append(lo)
     if at is not None:
         root.location = at

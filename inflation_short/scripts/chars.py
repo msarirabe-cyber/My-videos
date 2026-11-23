@@ -273,9 +273,11 @@ def skirt(c, name, mat, z_top, z_bottom, flare=0.08, margin=0.025, rings=14, seg
     gl = o.vertex_groups.new(name=bone(c, 'LeftUpLeg')); gr = o.vertex_groups.new(name=bone(c, 'RightUpLeg'))
     gll = o.vertex_groups.new(name=bone(c, 'LeftLeg')); grl = o.vertex_groups.new(name=bone(c, 'RightLeg'))
     knee_z = (arm.matrix_world @ arm.pose.bones[bone(c, 'LeftLeg')].head).z
+    hz = hips.z
+    sz = [(arm.matrix_world @ arm.pose.bones[bone(c, k)].head).z for k in ('Spine', 'Spine1', 'Spine2')]
     for idx, v in enumerate(me.vertices):
         i = idx // seg
-        t = (z_top - v.co.z) / max(1e-6, (z_top - knee_z))   # 0 at top, 1 at knee
+        t = (min(z_top, hips.z) - v.co.z) / max(1e-6, (min(z_top, hips.z) - knee_z))   # 0 at hips, 1 at knee
         t = min(max(t, 0), 1.6)
         side = (v.co.x - cx) / max(1e-6, abs(lu.x - cx))      # +1 at one leg, -1 at other
         sl = 1 / (1 + math.exp(-side * 3.0))                  # weight toward the leg on this side
@@ -283,7 +285,20 @@ def skirt(c, name, mat, z_top, z_bottom, flare=0.08, margin=0.025, rings=14, seg
         legw = min(1.0, t) * 0.55
         shin = max(0.0, t - 1.0) * 0.4
         wl = (sl if lx_is_left else 1 - sl); wr = 1 - wl
-        gh.add([idx], max(0.0, 1 - legw - shin), 'REPLACE')
+        hw = max(0.0, 1 - legw - shin)
+        # above the hips: follow the spine (robes that start at the chest)
+        if v.co.z > hz + 0.04:
+            ch = [(bone(c, 'Hips'), hz), (bone(c, 'Spine'), sz[0]), (bone(c, 'Spine1'), sz[1]), (bone(c, 'Spine2'), sz[2])]
+            for k in range(len(ch) - 1):
+                (b0, z0), (b1, z1) = ch[k], ch[k + 1]
+                if v.co.z <= z1 or k == len(ch) - 2:
+                    t2 = min(max((v.co.z - z0) / max(1e-6, z1 - z0), 0), 1)
+                    g0 = o.vertex_groups.get(b0) or o.vertex_groups.new(name=b0)
+                    g1 = o.vertex_groups.get(b1) or o.vertex_groups.new(name=b1)
+                    g0.add([idx], 1 - t2, 'REPLACE'); g1.add([idx], t2, 'REPLACE')
+                    break
+            continue
+        gh.add([idx], hw, 'REPLACE')
         gl.add([idx], legw * wl, 'REPLACE'); gr.add([idx], legw * wr, 'REPLACE')
         if shin > 0:
             gll.add([idx], shin * wl, 'REPLACE'); grl.add([idx], shin * wr, 'REPLACE')
@@ -388,7 +403,7 @@ def panel(c, srcs, name, mat, xr, zr, width_fn, offset=0.012, nx=24, nz=30, fron
         vs = [mw @ v.co for v in me.vertices]; fs = [tuple(p.vertices) for p in me.polygons]
         trees.append(BVHTree.FromPolygons(vs, fs)); e.to_mesh_clear()
     hips = bone_head(c, 'Hips')[0]
-    verts = []; grid = {}
+    verts = []; grid = {}; missed = []
     zs = np.linspace(zr[1], zr[0], nz)
     for i, z in enumerate(zs):
         hw = width_fn(z)
@@ -400,20 +415,18 @@ def panel(c, srcs, name, mat, xr, zr, width_fn, offset=0.012, nx=24, nz=30, fron
                 h = t.ray_cast(o, d)
                 if h[0] is not None and (best is None or h[3] < best[3]):
                     best = h
-            if best is None:
-                p = Vector((x, 9.0, z))       # filled from the row below
-            else:
-                p = best[0] + Vector((0, -offset, 0))
-            grid[(i, j)] = len(verts); verts.append(p)
+            miss = best is None
+            p = Vector((x, 0.0, z)) if miss else best[0] + Vector((0, -offset, 0))
+            grid[(i, j)] = len(verts); verts.append(p); missed.append(miss)
     # below the crotch an apron hangs flat across the legs: use the frontmost point of the row
     crotch = hips.z - 0.04
     for i, z in enumerate(zs):
         row = [grid[(i, j)] for j in range(nx) if (i, j) in grid]
-        ys = [verts[k].y for k in row if verts[k].y < 5]
+        ys = [verts[k].y for k in row if not missed[k]]
         if not ys:
             continue
         for k in row:
-            if z < crotch or verts[k].y > 5:
+            if z < crotch or missed[k]:
                 verts[k].y = min(ys) - (0.01 * max(0, crotch - z))
     faces = []
     for i in range(nz - 1):
@@ -437,8 +450,12 @@ def panel(c, srcs, name, mat, xr, zr, width_fn, offset=0.012, nx=24, nz=30, fron
     allv = []; kd_src = []
     for s in srcs:
         mw = s.matrix_world; names = {g.index: g.name for g in s.vertex_groups}
-        for v in s.data.vertices:
-            allv.append(((mw @ v.co), [(names[g.group], g.weight) for g in v.groups if g.group in names]))
+        dom = dominant_groups(s)
+        for i, v in enumerate(s.data.vertices):
+            # only torso / leg skin (an apron must not follow the sleeves)
+            if not any(k in dom[i] for k in ('Spine', 'Hips', 'UpLeg')): continue
+            ws = [(names[g.group], g.weight) for g in v.groups if g.group in names and any(k in names[g.group] for k in ('Spine', 'Hips', 'UpLeg', 'Leg'))]
+            if ws: allv.append(((mw @ v.co), ws))
     kd = KDTree(len(allv))
     for i, (p, _) in enumerate(allv): kd.insert(p, i)
     kd.balance()

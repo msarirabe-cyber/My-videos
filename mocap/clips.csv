@@ -77,3 +77,7 @@ drag_heavy,81_07,action,pull heavy object,leans back and pulls a heavy object wh
 sit_ground,82_05,sit,sitting on ground relaxing,sits on the floor knees up leaning back on hands; not cross-legged
 surprised,120_15,emotion,Mickey Surprised,big startled jump back at ~4.5 s (cartoonish - use the first 0.5 s of the reaction for a shock)
 laugh_2,80_44,emotion,laughing,second laugh take
+toss_keys,22_22,action,walk; B catches keys thrown by A (subject A),A tosses keys underhand to B - use for tossing coins
+catch_keys,23_22,action,walk; B catches keys thrown by A (subject B),B catches the keys - use for catching coins
+toss_wallet,22_24,action,walk; B catches wallet thrown by A (subject A),underhand toss of a wallet
+catch_wallet,23_24,action,walk; B catches wallet thrown by A (subject B),two-hand catch of a wallet
