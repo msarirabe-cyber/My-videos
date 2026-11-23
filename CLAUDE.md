@@ -7,6 +7,7 @@ The owner works only from a phone: keep messages short and clear, show stills as
 ---
 
 ## 1. WORKFLOW (never skip a step)
+0. **READ `UPDATES.md` (repo root) FIRST.** It holds the owner's newest instructions, and it overrides everything else, including this file. **Before EVERY stage** (stills, preview, frame check, final render) and whenever you resume after a pause: `git fetch origin main`, merge origin/main, and re-read UPDATES.md. This is how the owner talks to you while you work.
 1. `git fetch origin main` and merge origin/main into the branch. Unzip the bundle (join split zips with `zip -s 0 X.zip --out X_full.zip` first).
 2. Install Blender if needed. Import all assets from the video's folder.
 3. **Checkpoint 1 - STILLS:** render stills of every character, the main sets, and any key prop. List which model file each character came from. **STOP and WAIT for OK.**
@@ -43,11 +44,11 @@ The owner works only from a phone: keep messages short and clear, show stills as
 - **Nothing goes through anything else - including body parts:** hands through bodies, arms through torsos, legs through each other, fingers through objects, bodies through chairs/desks/cars/counters, clothes through bodies, objects through walls. Sitting characters sit ON the seat; legs go UNDER desks.
 
 ## 6. CAMERA
-- **BRISK, ALWAYS MOVING, ALWAYS FOCUSED.** Lots of camera movement at a brisk pace - not slow and drifting, not fast and frantic. Smooth, eased moves; no shaking, no snaps.
+- **CALM, CLEAR, ALWAYS FOCUSED - NOT FAST, NOT CRAZY.** The camera always moves, but gently and with purpose: mostly simple, smooth push-ins, pull-backs and slides on the thing being talked about. No whips, spins, crazy orbits or rapid-fire moves. The viewer must always know exactly what to look at.
 - **Every move has a purpose:** it follows, reveals, or pushes in on THE FOCUS of that moment. Never move just to move. Never random.
 - **THE FOCUS is always the thing the voice is talking about right then** (the person, object, or action). It is always clearly in frame, sharp, and easy to read. When the voice moves on to something new, the camera moves to that new thing - carrying the eye from one to the next (follow a rope, a falling object, a look).
 - **In every shot list, name the FOCUS of every shot.**
-- The first 3 seconds have the most movement - the camera is already moving at frame 1, subject visible in frame 1. Never a still start.
+- The camera is already moving at frame 1, subject visible in frame 1 (never a still start) - a little more energy in the first 2 seconds, but still clear and calm.
 - **Never repeat a camera move right after itself, even in a different form** (a fast push-in then a slow push-in counts as a repeat) - unless the next shot is a different scene.
 - **NO MOTION BLUR anywhere** and **NO RANDOM COLORS**, color flashes, or tints.
 - The camera never fully stops - even holds keep a small purposeful move.
@@ -196,20 +197,20 @@ Numbers are for a normal healthy adult. Use them when posing, when animating by 
 ---
 
 ## 13. CAMERA PLAYBOOK (measured frame-by-frame from 5 reference Shorts)
-These numbers come from optical-flow measurement of five reference Shorts. Follow them for every video. Section 6 comes FIRST: brisk, clear, always focused on what the voice is talking about - use the numbers below only where they fit that (if a move here would be frantic or unclear, make it brisker-but-clear instead). Section 7 still applies (no text except subtitles).
+These numbers come from optical-flow measurement of five reference Shorts. Follow them for every video. **Section 6 comes FIRST: calm, clear, always focused on what the voice is talking about. The owner found the videos too fast and crazy - when in doubt, slower and simpler.** Use the numbers below only where they fit that. Section 7 still applies (no text except subtitles).
 
 ### 13.1 The numbers
 - **Every framing has a FOCUS** (what the voice is talking about) and the move serves it.
-- **The camera NEVER stops.** In the references 0-4% of frames are still, and the longest still moment is 0.27 s. Even a "hold" drifts: push or pull so the subject changes size by 10-20% per second, or slide 8-25% of the frame width per second.
-- **A new framing every 1.2-1.6 seconds** for action/true-story videos (about 2 s for calm or fairy-tale stories). A 30 s video = 17-24 framings. A 55 s video = 35-45 framings.
+- **The camera NEVER stops.** In the references 0-4% of frames are still, and the longest still moment is 0.27 s. Even a "hold" drifts gently: the subject changes size by about 5-10% per second, or the camera slides about 5-10% of the frame width per second.
+- **A new framing every 2-3 seconds** (a new framing only when the voice moves on to a new thing). A 25 s video = about 10-12 framings. A 45 s video = about 16-20 framings.
 - **Longest hold: 2-4 seconds**, only for a big reveal, a dream bubble, an anatomy cutaway, or a line of dialogue - and still creeping.
-- **Framings are joined by FAST TRAVEL MOVES, not hard cuts.** The camera physically moves from one FOCUS to the next in about 12-18 frames (0.4-0.6 s) - brisk, smooth, eased, never a blur of motion. The whole video should feel like one flying camera. Hard cuts are rare (0-3 per video), only for time jumps or flashbacks, and then as a 3-7 frame dissolve or a 3-frame white flash.
+- **Framings are joined by SMOOTH GLIDES, not hard cuts.** The camera glides from one FOCUS to the next in about 18-27 frames (0.6-0.9 s) - smooth, eased, easy to follow, never a blur of motion. The whole video should feel like one flying camera. Hard cuts are rare (0-3 per video), only for time jumps or flashbacks, and then as a 3-7 frame dissolve or a 3-frame white flash.
 - **Push-ins and pull-backs are about 50/50** - alternate them. Never the same move twice in a row.
 - **Easing:** moves start fast and land soft (most of the distance is covered in the first half of the move).
-- Faster moves inside a framing: up to 30-45% size change per second, or 30-60% of the frame width per second, when following action.
+- Inside a framing, only move faster when following real action (a fall, a run), and even then keep it easy to follow (max ~20-25% size change or ~30% of frame width per second).
 
 ### 13.2 Openings (first 2 seconds) - use one of these
-a. Start tight on a face, then pull back FAST through a window/windshield/doorway to reveal the scene (about 1 s), then push back in.
+a. Start tight on a face, then pull back smoothly through a window/windshield/doorway to reveal the scene (about 1 s), then push back in.
 b. Start behind someone's shoulder, pushing toward what they are looking at.
 c. Start top-down on the subject, then pull up and rotate as the action starts.
 d. Start close behind the subject and pull back steadily as they move away or climb.
@@ -240,7 +241,7 @@ The first travel move to a new framing happens by 1.5 s.
 - Light may change for a story beat: red on the face when danger appears, a 3-frame white flash for a gunshot or headlights, night turning to dawn at the rescue.
 
 ### 13.5 How to chain framings
-About 60% fast travel moves (whip-follow, wrap-around, crane, through-glass), 15% foreground wipes, 10% dive-ins, 15% dissolve / white flash / hard cut. The references blur their fast moves; in MY videos motion blur is OFF, so make the travel moves clean, fast, and eased, and let a foreground wipe or the speed itself hide the change.
+Mostly smooth glides that follow a look, a line or an object to the next FOCUS (push, pull, slide, crane); use whip-follows, wrap-arounds and dive-ins only rarely, when the story really calls for it; plus some foreground wipes and soft dissolves. The references blur their fast moves; in MY videos motion blur is OFF, so make the glides clean, smooth and eased, and let a foreground wipe hide a change of scene.
 
 ### 13.6 Check before rendering
-Write a shot list with, for each framing: start time, length, move name from 13.3, start framing, end framing, and how it connects to the next one. Verify: no framing longer than 4 s, average 1.2-2 s, no still camera anywhere, no move repeated back-to-back, push/pull roughly balanced.
+Write a shot list with, for each framing: start time, length, move name from 13.3, start framing, end framing, and how it connects to the next one. Verify: no framing longer than 4 s, average 2-3 s, no still camera anywhere, no move repeated back-to-back, push/pull roughly balanced.
