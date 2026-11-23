@@ -12,6 +12,7 @@ def fr(t): return int(round(t * FPS)) + 1               # global frame of time t
 clear(); cam = render_setup((540, 960), int(os.environ.get('SAMPLES', 16)))
 S = bpy.context.scene; S.frame_start, S.frame_end = F0, F1
 sun = daylight(sun_rot=(math.radians(50), 0, math.radians(30)), sun=2.6, sky=0.5)
+sun.visible_transmission = False                       # no sun disk seen through the car glass
 _wn = S.world.node_tree; _env = next(n for n in _wn.nodes if n.type == 'TEX_ENVIRONMENT')
 _tc = _wn.nodes.new('ShaderNodeTexCoord'); _mp = _wn.nodes.new('ShaderNodeMapping'); _mp.inputs['Rotation'].default_value = (0, 0, math.radians(180))
 _wn.links.new(_tc.outputs['Generated'], _mp.inputs['Vector']); _wn.links.new(_mp.outputs['Vector'], _env.inputs['Vector'])   # sky's sun behind the camera side
@@ -46,10 +47,9 @@ for o in cobjs:
         for m in o.data.materials:
             b_ = bsdf(m); b_.inputs['Emission Strength'].default_value = 0.0
             for l_ in list(b_.inputs['Emission Color'].links): m.node_tree.links.remove(l_)
-    if o.type == 'MESH' and o.name.startswith('windows_glass'):
-        for m in o.data.materials:
-            b_ = bsdf(m); b_.inputs['IOR'].default_value = 1.12; b_.inputs['Roughness'].default_value = 0.05
-            if 'Specular IOR Level' in b_.inputs: b_.inputs['Specular IOR Level'].default_value = 0.05
+    if o.type == 'MESH' and o.name.startswith('windows_glass'):    # low-glare car glass: faces inside stay readable
+        g_ = mat('car_glass', (0.85, 0.88, 0.9), 0.04, 0.0, **{'Transmission Weight': 1.0, 'IOR': 1.05, 'Specular IOR Level': 0.08})
+        for i_ in range(len(o.data.materials)): o.data.materials[i_] = g_
 
 def seated(ch, base, up, hips_xy, cushion_z, floor_guess, pants_key, start_frame, **kw):
     """layered seated mocap whose buttocks/thighs rest ON the seat cushion (two passes)."""
