@@ -93,8 +93,14 @@ if __name__ == '__main__':
     fdir, fa, fb, out = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4]
     scale = sys.argv[5] if len(sys.argv) > 5 else None
     tmp = '/tmp/claude-0/comp'; shutil.rmtree(tmp, ignore_errors=True); os.makedirs(tmp)
+    alt = fdir + '_alt'; cut = ev.get('cut')
     for f in range(fa, fb + 1):
         im = Image.open(f'{fdir}/f{f:04d}.jpg').convert('RGB')
+        if cut and cut - 3 <= f <= cut + 2 and os.path.exists(f'{alt}/f{f:04d}.jpg'):   # 6-frame soft dissolve
+            w = (f - (cut - 3) + 0.5) / 6.0                 # weight of the after-cut image
+            other = Image.open(f'{alt}/f{f:04d}.jpg').convert('RGB')
+            before, after = (im, other) if f < cut else (other, im)
+            im = Image.blend(before, after, w)
         overlay(im, (f - 1) / FPS, f).save(f'{tmp}/c{f:04d}.png')
     dur = (fb - fa + 1) / FPS
     tr = build_sfx(dur)
