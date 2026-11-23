@@ -115,7 +115,12 @@ def write(path, x):
 
 write(os.path.join(B, 'sfx.wav'), sfx)
 # voice: loud and clear - normalised over the WHOLE voice file to -14 LUFS, true peak -1 dB, then cut to length
-subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', os.path.join(R, 'weed_voice.mp3'),
+# echo removal first (scripts/dereverb.py, run with the whisper venv python that has scipy + soundfile)
+subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', os.path.join(R, 'weed_voice.mp3'), '-ac', '1', '-ar', str(SR),
+                os.path.join(B, 'voice_raw.wav')], check=True)
+subprocess.run([os.environ.get('DSP_PY', '/root/wvenv/bin/python'), os.path.join(R, 'scripts', 'dereverb.py'),
+                os.path.join(B, 'voice_raw.wav'), os.path.join(B, 'voice_dry.wav')], check=True)
+subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', os.path.join(B, 'voice_dry.wav'),
                 '-af', 'loudnorm=I=-14:TP=-1.0:LRA=11', '-ar', str(SR), '-ac', '2', os.path.join(B, 'voice_full.wav')], check=True)
 subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', os.path.join(B, 'voice_full.wav'), '-t', str(DUR),
                 '-af', f'apad=whole_dur={DUR}', os.path.join(B, 'voice.wav')], check=True)
