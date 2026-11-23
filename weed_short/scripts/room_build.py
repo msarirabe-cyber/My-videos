@@ -120,7 +120,7 @@ i1, p1 = Vector(tr['RightHandIndex1'][0]), Vector(tr['RightHandPinky1'][0])
 along = (m1 - h).normalized(); side = (i1 - p1).normalized()
 nrm = along.cross(side).normalized()                  # palm normal (right hand)
 Rm = Matrix((side, -nrm, along)).transposed()          # phone X across, -Y (screen) toward palm, Z along fingers
-ph.matrix_world = Matrix.Translation(h + along * 0.06 - nrm * 0.03) @ Rm.to_4x4()
+ph.matrix_world = Matrix.Translation(h + along * 0.09 - nrm * 0.03) @ Rm.to_4x4()
 parent_to_bone(ph, arm, 'RightHand')
 mess = []
 cb = crumpled('ChipBag', (0.24, 0.32, 0.06), (0.85, 0.35, 0.05), 0.7, 0.4); drop_to(cb, 2.6, -0.85, 1.5, ignore=[bag, ph]); mess.append(cb)
@@ -154,33 +154,32 @@ HEAD = tr['Head']; CHEST = tr['Spine2']
 def at(arr, t): return arr[min(len(arr) - 1, max(0, int(round(t * FPS))))]
 def face(t): return at(HEAD, t) + np.array([0, -0.07, 0.07])
 V = np.array
-def s1(t):   # opening (13.2a): tight on his proud face, fast pull back to reveal him + the bag on the couch
-    u = 1 - (1 - min(1, t / 1.0)) ** 3
-    a = face(t) + V([0.05, -0.42, 0.02]); b = V([HIP[0] + 0.45, HIP[1] - 1.95, 1.2])
-    tg = face(t) * (1 - u) + ((face(t) + at(BAG, t)) / 2 + V([0, 0, -0.25])) * u
-    return a * (1 - u) + b * u + V([0.08 * max(0, t - 1.0), 0, 0]), tg, 42 - 10 * u
-def s2(t):   # push in on his face sniffing the bag
-    u = min(1, max(0, (t - 1.15) / 1.5))
-    return face(t) + V([0.34, -0.85, -0.02]) * (1 - 0.35 * u), face(t) * 0.65 + at(BAG, t) * 0.35, 45
-def s3(t):   # macro insert: the sad dry buds in his fingers, slow creep
-    u = min(1, max(0, (t - 2.65) / 1.25))
-    return at(BAG, t) + V([0.26, -0.1, 0.0]) * (1 - 0.25 * u), at(BAG, t) + V([0, 0, -0.012]), 62
-def s4(t):   # object-follow: ride with the phone up to his ear
-    u = min(1, max(0, (t - 3.9) / 1.1))
-    p = at(PHO, t)
-    return p + V([-0.32, -0.5, 0.02 + 0.05 * u]), p * (1 - 0.5 * u) + face(t) * 0.5 * u, 38
-def s5(t):   # wrap-around from his side to his front while he rants
-    u = min(1, max(0, (t - 5.0) / 1.6)); u = 1 - (1 - u) ** 2
-    th = math.radians(196 + 64 * u + 6 * max(0, t - 6.6))
+def ease(u): u = min(1.0, max(0.0, u)); return u * u * (3 - 2 * u)
+def s1(t):   # 0-2.7 "He bought weed. But he didn't like weed": tight on his proud face, smooth pull-back, then a gentle push-in as he sniffs
+    u = ease(t / 1.1); p = ease((t - 1.3) / 1.4)
+    near = face(t) + V([0.05, -0.45, 0.02])
+    wide = V([HIP[0] + 0.35, HIP[1] - 2.05, 1.18])
+    mid = (face(t) + at(BAG, t)) / 2
+    loc = near * (1 - u) + wide * u
+    loc = loc + (mid + V([0.25, -1.05, 0.05]) - loc) * 0.55 * p          # push back in toward face + bag
+    tg = face(t) * (1 - u) + (mid + V([0, 0, -0.18])) * u
+    tg = tg + (mid - tg) * p
+    return loc, tg, 40 - 6 * u + 6 * p
+def s2(t):   # 2.7-4.2 "It was bad weed": the dry buds in his fingers, slow creep
+    u = min(1, max(0, (t - 2.7) / 1.5))
+    return at(BAG, t) + V([0.26, -0.2, 0.03]) * (1 - 0.12 * u), at(BAG, t) + V([0, 0, -0.012]), 55
+def s3(t):   # 4.2-7.0 "So he called 911 to complain about weed": him with phone + bag, gentle slide across the front
+    u = min(1, max(0, (t - 4.2) / 2.8))
     cc = at(CHEST, t)
-    return cc + V([1.45 * math.cos(th), 1.45 * math.sin(th), 0.12]), cc + V([0, 0, 0.12]), 30
-SEGS = [(0.0, s1), (1.15, s2), (2.65, s3), (3.9, s4), (5.0, s5)]
-TRAVEL = 0.45
+    return cc + V([0.55 - 0.5 * u, -1.7 - 0.15 * u, 0.28]), cc + V([0, 0, 0.18]), 32
+SEGS = [(0.0, s1), (2.7, s2), (4.2, s3)]
+TRAVEL = {2.7: 0.75, 4.2: 0.8}
 def cam_at(t):
     i = max(k for k, (t0, _) in enumerate(SEGS) if t >= t0)
     l, tg, ln = SEGS[i][1](t)
-    if i > 0 and t < SEGS[i][0] + TRAVEL:
-        u = (t - SEGS[i][0]) / TRAVEL; e = 1 - (1 - u) ** 3                 # fast start, soft landing
+    T0 = SEGS[i][0]
+    if i > 0 and t < T0 + TRAVEL[T0]:
+        u = (t - T0) / TRAVEL[T0]; e = 1 - (1 - u) ** 3                   # smooth glide: starts brisk, lands soft
         l0, tg0, ln0 = SEGS[i - 1][1](t)
         l = l0 * (1 - e) + l * e; tg = tg0 * (1 - e) + tg * e; ln = ln0 * (1 - e) + ln * e
     return l, tg, ln
