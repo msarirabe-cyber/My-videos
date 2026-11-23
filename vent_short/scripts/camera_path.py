@@ -24,7 +24,7 @@ def sample(keys, t):
     k = keys[-1]; return Vector(k[1]), Vector(k[2]), k[3], k[4]
 
 
-def bake(cam, keys, f0, f1, fps=30, follow=None):
+def bake(cam, keys, f0, f1, fps=30, follow=None, avoid=None):
     """follow(t) -> Vector offset added to loc and target (to track a moving subject)"""
     cam.rotation_mode = 'XYZ'
     for f in range(f0, f1 + 1):
@@ -32,6 +32,8 @@ def bake(cam, keys, f0, f1, fps=30, follow=None):
         L, Tg, lens, roll = sample(keys, t)
         if follow:
             o = follow(t); L = L + o; Tg = Tg + o
+        if avoid:
+            L = avoid(f, L)
         cam.location = L
         q = (Tg - L).to_track_quat('-Z', 'Y'); e = q.to_euler()
         cam.rotation_euler = e

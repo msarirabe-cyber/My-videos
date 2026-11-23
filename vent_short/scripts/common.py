@@ -107,6 +107,7 @@ def setup_render(res=(540, 960), samples=16, fps=30):
     scn.cycles.use_denoising = True
     scn.cycles.max_bounces = 4
     scn.render.use_motion_blur = False
+    scn.render.use_persistent_data = True
     scn.render.resolution_x, scn.render.resolution_y = res
     scn.render.resolution_percentage = 100
     scn.render.fps = fps

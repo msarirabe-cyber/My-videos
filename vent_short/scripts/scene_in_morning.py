@@ -136,6 +136,10 @@ w1 = wpos_(wm_arm, 18.4); w2 = wpos_(wm_arm, 19.3)
 gh = bone_pos(g_arm, 'Spine1', fr(22.6)); oh = bone_pos(op_arm, 'Head', fr(23.6))
 wl2 = (bone_pos(g_arm, 'LeftHand', fr(25.6)) + bone_pos(g_arm, 'RightHand', fr(25.6))) / 2
 gfw = (wl2 - bone_pos(g_arm, 'Hips', fr(25.6))); gfw.z = 0; gfw.normalize()
+f2p = bone_pos(f2_arm, 'Hips', fr(22.6)); away = gh - f2p; away.z = 0; away.normalize()       # side of G away from firefighter 2
+perp = Vector((-away.y, away.x, 0))
+f2q = bone_pos(f2_arm, 'Hips', fr(25.6)); away2 = wl2 - f2q; away2.z = 0; away2.normalize()
+mac = (gfw + away2 * 0.7); mac.z = 0; mac.normalize()
 gsd = Vector((-gfw.y, gfw.x, 0))
 opos = bone_pos(op_arm, 'Hips', fr(25.0))
 if gsd.dot(opos - wl2) < 0: gsd = -gsd
@@ -148,16 +152,38 @@ keys = [
     # 10 FOCUS: the saw cutting the duct, then him being pulled out by the arm. Slow push-in, glide down
     (21.2, CONTACT + Vector((0.25, -2.6, -0.85)), CONTACT + Vector((0, 0, -0.3)), 30, 0, 'soft'),
     (21.75, CONTACT + Vector((0.2, -2.25, -0.8)), CONTACT + Vector((0, 0, -0.28)), 30, 0, 'lin'),
-    (22.1, CONTACT + Vector((1.2, -2.8, -0.2)), gh + Vector((0, 0, 0.3)), 30, 0, 'soft'),
-    (22.55, gh + Vector((1.9, -1.6, 0.35)), gh + Vector((-0.1, 0, 0.15)), 30, 0, 'inout'),
-    # 11 FOCUS: the officer waving hello. Slow slide from the dusty idiot to the officer
-    (24.35, oh + Vector((-0.6, -2.1, -0.15)), oh + Vector((0, 0, -0.25)), 34, 0, 'inout'),
-    # 12 FOCUS: the handcuffs on his wrists. Glide down, slow push-in (macro)
-    (24.75, wl2 + gfw * 1.2 + gsd * 0.3 + Vector((0, 0, 0.95)), wl2, 40, 0, 'soft'),
-    (25.2, wl2 + gfw * 0.6 + gsd * 0.25 + Vector((0, 0, 0.18)), wl2, 45, 0, 'out'),
-    (26.25, wl2 + gfw * 0.47 + gsd * 0.12 + Vector((0, 0, 0.14)), wl2, 45, 0, 'lin'),
+    (22.5, Vector((-4.1, -1.3, 1.75)), bone_pos(g_arm, 'Spine1', fr(22.5)) + Vector((0, 0, 0.1)), 30, 0, 'soft'),
+    (23.1, Vector((-4.05, -1.6, 1.72)), bone_pos(g_arm, 'Spine1', fr(23.1)) + Vector((0, 0, 0.1)), 30, 0, 'lin'),
+    # 11 FOCUS: the officer waving hello. Slow slide from the dusty idiot to the officer (routed clear of firefighter 2)
+    (23.65, Vector((-1.6, -3.4, 1.65)), oh + Vector((0, 0, -0.25)), 34, 0, 'inout'),
+    (24.4, Vector((-1.45, -3.2, 1.65)), oh + Vector((0, 0, -0.25)), 34, 0, 'lin'),
+    # 12 FOCUS: the handcuffs on his wrists. Glide round to his front, slow push-in (macro)
+    (24.62, Vector((-2.3, -3.8, 1.8)), oh + Vector((-0.8, 0, -0.4)), 36, 0, 'soft'),
+    (24.9, Vector((-3.6, -2.6, 1.85)), wl2, 40, 0, 'inout'),
+    (25.2, wl2 + Vector((-0.35, -0.5, 0.18)), wl2, 45, 0, 'out'),
+    (26.25, wl2 + Vector((-0.28, -0.4, 0.14)), wl2, 45, 0, 'lin'),
 ]
-bake(cam, keys, M0, M1, FPS)
+# keep the camera out of everybody (0.6 m bubble around each visible person) and under the drop ceiling
+HIPS = []
+for res_, a_, b_ in ((res_wm, M0, SWF - 1), (res_wf, M0, SWF - 1), (res_f1, SWF, M1), (res_f2, fr(T_PULL), M1), (res_g, fr(T_PULL), M1), (res_o, fr(21.8), M1)):
+    PP = mocap.target_fk(res_.T, res_.M, res_.hips)
+    HIPS.append((res_.frames[0], PP[:, res_.T.map['Hips']], PP[:, res_.T.map['Head']], a_, b_))
+def avoid(f, L):
+    L = L.copy()
+    for k in range(3):
+        for f0_, hp_, hd_, a_, b_ in HIPS:
+            if not (a_ <= f <= b_): continue
+            i = min(max(f - f0_, 0), len(hp_) - 1)
+            c = Vector(hp_[i]); top = hd_[i][2] + 0.3
+            if L.z > top: continue
+            d = Vector((L.x - c.x, L.y - c.y, 0))
+            R = 0.62
+            if d.length < R:
+                d = d.normalized() if d.length > 1e-4 else Vector((0, -1, 0))
+                L.x, L.y = c.x + d.x * R, c.y + d.y * R
+    L.z = min(L.z, CZ - 0.12)
+    return L
+bake(cam, keys, M0, M1, FPS, avoid=avoid)
 json.dump({'morning': {'cut_t': CUT_T, 'swap_f': SWF, 'cuff_f': CUFF_F, 'thump': [19.45, 19.75, 20.1],
            'walk_wm': {s: [int(x) + fr(17.35) for x in np.nonzero(np.diff(np.r_[0, res_wm.info['contacts'][s].astype(int)]) == 1)[0]] for s in ('Left', 'Right')},
            'walk_wf': {s: [int(x) + fr(17.45) for x in np.nonzero(np.diff(np.r_[0, res_wf.info['contacts'][s].astype(int)]) == 1)[0]] for s in ('Left', 'Right')},

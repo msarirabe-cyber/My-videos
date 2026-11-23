@@ -196,7 +196,7 @@ keys = [
     (28.25, hface + Vector((1.0, 1.15, 0.08)), hface, 40, 0, 'out'),
     (29.6, hface + Vector((0.8, 0.9, 0.05)), hface, 40, 0, 'lin'),
     # 15 FOCUS: the police car driving off. Slow slide along with it, then let it go
-    (29.95, carc + Vector((0.4, 0.0, 2.6)), carc + Vector((0.9, -1.0, 0.0)), 30, 0, 'soft'),
+    (29.95, carc + Vector((0.4, 0.0, 3.4)), carc + Vector((0.9, -1.5, 0.0)), 30, 0, 'soft'),
     (30.45, carc + Vector((0.6, -3.2, 0.5)), carc + Vector((0.9, 0, 0)), 28, 0, 'inout'),
     (31.8, carc + Vector((2.6, -3.4, 0.7)), carc + Vector((6.5, 0, 0.1)), 28, 0, 'lin'),
     # 16 FOCUS: the open vent on the store roof. Gentle crane up, then slow overhead rotate to the end
