@@ -14,11 +14,13 @@
 1920 Boston, bright warm daylight (one base look). Rim light on every character. Few extras, plain 1920s clothes. **No copies of real money:** banknotes are generic made-up 1920s-style notes (no real faces, no words, no numbers).
 
 ## CHARACTERS (real models only)
-- **Ponzi:** `assets/characters/cool_man/` restyled - 1920s three-piece suit, straw boater hat, thin moustache, cane, big fake smile.
-- **Investors:** `assets/characters/mr_man_walking/` copies in 1920s clothes (flat caps, suspenders, coats).
-  - "OLD people" in the script = the FIRST investors, NOT elderly people. Make the first group wear **blue** coats/caps and the new group **brown**, so it's always clear who is who.
+**Every man in this video is `assets/characters/cool_man/` (the guy with glasses). Do NOT use mr_man_walking, muscular_man or Catherine.** Each copy must look clearly different (hair colour/style, 1920s clothes, colours, hat), but all keep the glasses.
+- **Ponzi:** cool_man - 1920s three-piece suit, straw boater hat, thin moustache, cane, big fake smile.
+- **Investors:** cool_man copies in 1920s clothes (flat caps, suspenders, coats).
+  - "OLD people" in the script = the FIRST investors, NOT elderly people. The first group wears **blue** coats/caps and the new group **brown**, so it's always clear who is who.
+- **The young man who runs to mama:** another cool_man copy.
 - **Hot girlfriend:** `assets/characters/dancer_girl/` restyled as a glamorous 1920s flapper (fringe dress, pearls, headband) - tasteful, not revealing.
-- **Mama:** "Catherine (Fun)" from `keith_bundle.zip` (CC BY, credit line in keith_short/CREDITS.md) restyled as a 1920s mom with an apron, arms open.
+- **Mama:** a second `dancer_girl` copy restyled clearly differently - older-looking 1920s mom (grey hair in a bun, apron, long dress), arms open.
 - CREDITS.md: every model's credit line + "Modified: ..." + the CMU mocap line.
 
 ## SETS / PROPS
@@ -39,7 +41,7 @@
 - "But one day… new people no more coming." - the street outside is suddenly empty; Ponzi waits at the door.
 - "No new money. No money for anybody." - the money pile shrinks to nothing; the drawer is empty; investors turn their pockets out.
 - "Everybody lose money. Ponzi go to JAIL." - investors sad; Ponzi in the jail cell, holding the bars.
-- "That is Ponzi scheme. If someone promise you easy money… RUN to mama." - a smiling stranger offers money to a young man (mr_man copy), who turns and runs home into his mama's open arms.
+- "That is Ponzi scheme. If someone promise you easy money… RUN to mama." - a smiling stranger (cool_man copy) offers money to a young man (cool_man copy), who turns and runs home into his mama's open arms.
 - "Subscribe if you want understand money in simple words." - Ponzi in his cell waves sadly; slow push-in until the last frame.
 
 ## CHECKS
