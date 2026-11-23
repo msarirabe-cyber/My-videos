@@ -36,3 +36,16 @@ neck and wrist limits, feet below/above the floor, foot sliding (0.0 cm after pl
 ## Known, not a fault
 - Window frames, sign brackets, railings meet walls/posts where they are mounted (normal joinery, nothing pokes out).
 - Golden mirror 12-16 s: he glances down/aside (natural); can be calmer if you prefer.
+
+## Full-video frame-by-frame check (with the final camera, 3,044 frames, 4.0-108 s)
+Every frame rendered at 360x640 with the shot-list camera and viewed on 30-frame contact sheets (102 sheets).
+Found and fixed:
+- Club: the push through the window crossed the window's crossbar -> path now goes through the middle of the upper pane.
+- Phone in bed: opening and closing camera moves went into the ceiling/wall (black frames) -> lower, shorter moves.
+- Bed at night: phone-on-nightstand close-up did not show the phone -> camera raised, phone fills the shot.
+- Bedroom scenes were too dark / camera above the ceiling -> per-scene lighting (phone glow, grey morning, dawn, moonlight) and a ceiling limit.
+- Bathroom: mirror was coplanar with a wood panel and showed black -> real mirror 3 mm in front, always visible; studio lights hidden from reflections.
+- Golden mirror: the bathroom's wall panels glowed and lit his face -> glow off; his face now sits in the hood's shadow.
+- Golden mirror reveal pan spent 1 s on an empty wall -> starts closer to him.
+- Fence/rain: brighter moonlight and lamp so he reads at night.
+(Light cones and glass show as solid grey in the quick check renders; in the real render they are transparent.)

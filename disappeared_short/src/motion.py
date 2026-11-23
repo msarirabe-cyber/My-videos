@@ -61,8 +61,8 @@ def club(samples=16, res=(540, 960)):
 
 def road(samples=16, res=(540, 960)):
     import sc_road
-    d = sc_road.build(samples=samples, res=res, nframes=118)
-    return dict(d=d, chars=[('hero', d['hero'], d['hero_res'], [])], held=[], frames=(1, 118))
+    d = sc_road.build(samples=samples, res=res, nframes=130)
+    return dict(d=d, chars=[('hero', d['hero'], d['hero_res'], [])], held=[], frames=(1, 130))
 
 def bed_phone(samples=16, res=(540, 960)):
     import sc_bed
@@ -72,15 +72,17 @@ def bed_phone(samples=16, res=(540, 960)):
     dutil.fix_arm_overlap(ha, r)
     dutil.steady_arm_fix(ha, r, 'Left', parts['Body'], [parts['Skin'], parts['Hair']])
     dutil.grip_phone(ha, 'Left', d['phone'], 1, N)
+    sc_bed.light_mood(d, 'phone')
     sc_bed.fit_bedding(ha, r)
     obs = meshes_named('Mattress', 'Pillow', 'Duvet') + objs_under('Nightstand') + objs_under('BedFrame')
     return dict(d=d, chars=[('hero', ha, r, obs)], held=[('phone', d['phone'], ha, 'Left', 1, N)], frames=(1, N))
 
 def wake(samples=16, res=(540, 960)):
     import sc_bed
-    N = 69    # 40.0 - 42.3
+    N = 76    # 40.0 - 42.5
     d = sc_bed.build(samples=samples, res=res)
     hr, ha, parts = char.import_hero('tee', 'Hero'); char.add_sad_face(parts).value = 0.8
+    sc_bed.light_mood(d, 'morning')
     s = mocap.Sequence(in_place=1.5); s.add('get_up_side', start=1.2, end=3.8)
     r = mocap.apply(ha, s, start_frame=1, at=(sc_bed.BED.x - 0.03, sc_bed.BED.y - 0.12), heading=0)
     dutil.lift(ha, r, sc_bed.MATTRESS_TOP)
@@ -93,7 +95,7 @@ def wake(samples=16, res=(540, 960)):
 
 def mirror(mood='cold', samples=16, res=(540, 960)):
     import sc_bath
-    N = 546 if mood == 'cold' else 540      # 42.3 - 60.5 / 90.0 - 108.0
+    N = 565 if mood == 'cold' else 570      # 42.5 - 61.3 / 89.0 - 108.0
     d = sc_bath.build(mood, samples=samples, res=res); ha = d['hero']
     s = mocap.Sequence(in_place=1.0)
     if mood == 'cold':
@@ -130,9 +132,10 @@ def mirror(mood='cold', samples=16, res=(540, 960)):
 
 def alarm_getup(samples=16, res=(540, 960)):
     import sc_bed
-    N = 84    # 64.0 - 66.8 (clock insert + sitting up out of bed)
+    N = 61    # 64.0 - 66.0 (clock insert + sitting up out of bed)
     d = sc_bed.build(samples=samples, res=res)
     sc_bed.clock_show(d['segs'], ' 559', frame=1); sc_bed.clock_show(d['segs'], ' 600', frame=20)
+    sc_bed.light_mood(d, 'alarm')
     hr, ha, parts = char.import_hero('tee', 'Hero')
     s = mocap.Sequence(in_place=1.5); s.add('get_up_side', start=1.0, end=4.2, speed=1.15)
     r = mocap.apply(ha, s, start_frame=1, at=(sc_bed.BED.x - 0.03, sc_bed.BED.y - 0.12), heading=0)
@@ -168,6 +171,9 @@ def bed_night(samples=16, res=(540, 960)):
     d = sc_bed.build(samples=samples, res=res)
     hr, ha, parts = char.import_hero('hoodie', 'Hero')
     char.split_hood(parts, ha)
+    sc_bed.light_mood(d, 'night')
+    sc_bed.clock_show(d['segs'], '1130')
+    d['phone'].rotation_euler = (math.radians(90), 0, math.radians(15)); d['screen_mat'].node_tree.nodes['Emission'].inputs[1].default_value = 0.0   # screen-down, off
     s = mocap.Sequence(in_place=1.5); s.add('lay_down', start=5.2, end=13.4)
     r = mocap.apply(ha, s, start_frame=1, at=(sc_bed.BED.x + 0.35, sc_bed.BED.y), heading=90)
     dutil.lift(ha, r, sc_bed.MATTRESS_TOP)
@@ -178,5 +184,19 @@ def bed_night(samples=16, res=(540, 960)):
     obs = meshes_named('Mattress', 'Pillow', 'Duvet') + objs_under('Nightstand') + objs_under('BedFrame')
     return dict(d=d, chars=[('hero', ha, r, obs)], held=[], frames=(1, N))
 
-SCENES = {'club': club, 'road': road, 'bed_phone': bed_phone, 'wake': wake, 'mirror_cold': lambda **k: mirror('cold', **k),
+def leave(samples=16, res=(540, 960)):
+    """66.0 - 68.2 s: he gets out of bed and walks out of the room (hoodie on, fast purposeful walk)"""
+    import sc_bed
+    N = 67
+    d = sc_bed.build(samples=samples, res=res)
+    hr, ha, parts = char.import_hero('hoodie', 'Hero')
+    hd = char.split_hood(parts, ha)
+    sc_bed.light_mood(d, 'morning')
+    s = mocap.Sequence(); s.add('walk', start=0.6, end=3.4)
+    r = mocap.apply(ha, s, start_frame=1, at=(sc_bed.BED.x + 0.2, sc_bed.BED.y - 0.80), heading=90)
+    dutil.settle(ha, r, sc_bed.FLOOR)
+    obs = meshes_named('Mattress', 'Pillow', 'Duvet') + objs_under('Nightstand') + objs_under('BedFrame')
+    return dict(d=d, chars=[('hero', ha, r, obs)], held=[], frames=(1, N))
+
+SCENES = {'leave': leave, 'club': club, 'road': road, 'bed_phone': bed_phone, 'wake': wake, 'mirror_cold': lambda **k: mirror('cold', **k),
           'alarm_getup': alarm_getup, 'city': city, 'fence': fence, 'bed_night': bed_night, 'mirror_gold': lambda **k: mirror('warm', **k)}

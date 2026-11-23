@@ -89,7 +89,7 @@ def build_city(engine='CYCLES', res=(540, 960), samples=24, nframes=150):
 
 def build_fence(engine='CYCLES', res=(540, 960), samples=24, nframes=250):
     clear(); render_setup(res, engine, samples)
-    world((0.008, 0.012, 0.03), 1.0)
+    world((0.03, 0.045, 0.09), 1.0)
     props.bevel_box('Ground', (80, 40, 0.2), (0, 0, -0.1), sets.wet_asphalt(), 0.01)
     for i in range(-6, 7):
         fr, fo = import_asset('assets/props/ph_modular_chainlink_fence/modular_chainlink_fence.gltf', f'Fence{i}')
@@ -97,9 +97,9 @@ def build_fence(engine='CYCLES', res=(540, 960), samples=24, nframes=250):
             if o.type == 'MESH' and o.name.split('.')[0] != 'modular_chainlink_fence_double':
                 o.hide_render = True; o.hide_viewport = True
         fr.location = (i * 1.935 + 1.0, 2.2, 0)
-    sets.street_lamp((-3.4, 1.9, 0.0), 0, (1.0, 0.85, 0.65), 1100, beam=True)
-    light('SUN', (0, 0, 10), 0.25, (0.45, 0.58, 1.0), 0.02, rot=(math.radians(60), 0, math.radians(160)), name='Moonlight')
-    light('AREA', (0.5, 3.5, 2.2), 60, (0.5, 0.6, 1.0), 2, rot=(math.radians(-70), 0, 0), name='Rim')
+    sets.street_lamp((-3.4, 1.9, 0.0), 0, (1.0, 0.85, 0.65), 1800, beam=True)
+    light('SUN', (0, 0, 10), 0.6, (0.45, 0.58, 1.0), 0.02, rot=(math.radians(60), 0, math.radians(160)), name='Moonlight')
+    light('AREA', (-2.5, 3.5, 2.4), 150, (0.5, 0.6, 1.0), 2, rot=(math.radians(-70), 0, 0), name='Rim')
     sets.rain((0, 0), (16, 12), 10, 7000, (1, nframes + 30))
     hr, ha, parts = char.import_hero('hoodie', 'Hero')
     fab = parts['Outfit_Top'].data.materials[0]

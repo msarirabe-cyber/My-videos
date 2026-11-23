@@ -164,3 +164,27 @@ def fit_bedding(arm, res, f_ref=None, back=False):
         pil.scale.z = hz / h0; pil.location.z = base + hz / 2
         pil.keyframe_insert('scale', index=2, frame=f); pil.keyframe_insert('location', index=2, frame=f)
     return pil, duv
+
+def light_mood(d, mood):
+    """bedroom lighting: 'phone' (dark night, warm lamp, blue screen glow), 'morning' (grey window light),
+    'alarm' (dim dawn), 'night' (moonlight + small warm lamp). Window is on the -X wall."""
+    NS = d['nightstand']
+    win_rot = (0, math.radians(-75), 0)
+    if mood == 'phone':
+        world((0.012, 0.015, 0.028), 1.0)
+        light('POINT', (NS.x - 0.1, NS.y - 0.2, 1.5), 14, (1.0, 0.55, 0.25), 0.2, name='WarmLamp')
+        light('AREA', (BED.x - 1.8, BED.y + 0.4, 1.9), 45, (0.45, 0.55, 0.9), 1.5, rot=win_rot, name='Moon')
+        g = light('POINT', (0, 0, 0), 1.6, (0.55, 0.7, 1.0), 0.05, name='ScreenGlow')
+        g.parent = d['phone']; g.location = (0, -0.12, 0)
+    elif mood == 'morning':
+        world((0.30, 0.33, 0.38), 0.45)
+        light('AREA', (BED.x - 1.8, BED.y + 0.3, 1.9), 260, (0.75, 0.82, 0.95), 1.8, rot=win_rot, name='Window')
+    elif mood == 'alarm':
+        world((0.14, 0.16, 0.22), 0.5)
+        light('AREA', (BED.x - 1.8, BED.y + 0.3, 1.9), 200, (0.7, 0.78, 0.95), 1.8, rot=win_rot, name='Window')
+        c = d['clock'].matrix_world.translation
+        light('POINT', c + Vector((0, -0.15, 0.03)), 0.6, (1, 0.1, 0.05), 0.02, name='ClockGlow')
+    else:
+        world((0.012, 0.016, 0.032), 1.0)
+        light('AREA', (BED.x - 1.8, BED.y + 0.3, 1.9), 70, (0.45, 0.55, 0.9), 1.8, rot=win_rot, name='Moon')
+        light('POINT', (NS.x - 0.1, NS.y - 0.2, 1.5), 22, (1.0, 0.55, 0.25), 0.2, name='WarmLamp')

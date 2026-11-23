@@ -1,0 +1,298 @@
+[
+ {
+  "text": "Thursday night —",
+  "t_in": 5.2,
+  "t_out": 7.4,
+  "row": 1.0,
+  "col": 1.0,
+  "big": false
+ },
+ {
+  "text": "a party.",
+  "t_in": 6.8,
+  "t_out": 9.4,
+  "row": 4.5,
+  "col": 5.5,
+  "big": false
+ },
+ {
+  "text": "I wanted to be noticed.",
+  "t_in": 11.2,
+  "t_out": 13.3,
+  "row": 1.0,
+  "col": 5.5,
+  "big": false
+ },
+ {
+  "text": "But I felt",
+  "t_in": 13.4,
+  "t_out": 14.5,
+  "row": 2.0,
+  "col": 6.5,
+  "big": false
+ },
+ {
+  "text": "I wasn't enough.",
+  "t_in": 14.3,
+  "t_out": 16.1,
+  "row": 3.0,
+  "col": 6.0,
+  "big": false
+ },
+ {
+  "text": "I was weak.",
+  "t_in": 16.6,
+  "t_out": 19.1,
+  "row": 3.0,
+  "col": 1.0,
+  "big": false
+ },
+ {
+  "text": "I was ashamed",
+  "t_in": 20.0,
+  "t_out": 21.0,
+  "row": 0.6,
+  "col": 1.2,
+  "big": false
+ },
+ {
+  "text": "of myself.",
+  "t_in": 21.0,
+  "t_out": 22.3,
+  "row": 1.0,
+  "col": 0.5,
+  "big": false
+ },
+ {
+  "text": "Depressed.",
+  "t_in": 22.2,
+  "t_out": 23.7,
+  "row": 4.5,
+  "col": 5.5,
+  "big": true
+ },
+ {
+  "text": "I went home.",
+  "t_in": 25.1,
+  "t_out": 28.1,
+  "row": 0.5,
+  "col": 1.0,
+  "big": false
+ },
+ {
+  "text": "And…",
+  "t_in": 29.9,
+  "t_out": 31.7,
+  "row": 0.5,
+  "col": 0.0,
+  "big": false
+ },
+ {
+  "text": "I did a bad habit",
+  "t_in": 31.8,
+  "t_out": 33.7,
+  "row": 4.0,
+  "col": 5.5,
+  "big": false
+ },
+ {
+  "text": "before bed.",
+  "t_in": 33.8,
+  "t_out": 39.5,
+  "row": 5.0,
+  "col": 6.0,
+  "big": false
+ },
+ {
+  "text": "I woke up,",
+  "t_in": 40.6,
+  "t_out": 43.3,
+  "row": 0.3333333333333333,
+  "col": 0.6666666666666666,
+  "big": false
+ },
+ {
+  "text": "and I felt terrible,",
+  "t_in": 43.3,
+  "t_out": 45.0,
+  "row": 1.5,
+  "col": 6.0,
+  "big": false
+ },
+ {
+  "text": "ashamed,",
+  "t_in": 44.7,
+  "t_out": 46.6,
+  "row": 3.0,
+  "col": 1.0,
+  "big": false
+ },
+ {
+  "text": "ALONE.",
+  "t_in": 46.3,
+  "t_out": 49.5,
+  "row": 4.5,
+  "col": 6.0,
+  "big": true
+ },
+ {
+  "text": "I thought to myself…",
+  "t_in": 50.4,
+  "t_out": 53.5,
+  "row": 1.0,
+  "col": 1.5,
+  "big": false
+ },
+ {
+  "text": "I cannot go on.",
+  "t_in": 53.1,
+  "t_out": 57.7,
+  "row": 4.0,
+  "col": 6.0,
+  "big": false
+ },
+ {
+  "text": "So…",
+  "t_in": 57.9,
+  "t_out": 60.8,
+  "row": 1.0,
+  "col": 0.0,
+  "big": false
+ },
+ {
+  "text": "I DISAPPEARED.",
+  "t_in": 60.6,
+  "t_out": 63.8,
+  "row": 2.5,
+  "col": 3.5,
+  "big": true
+ },
+ {
+  "text": "I disappeared",
+  "t_in": 64.4,
+  "t_out": 65.9,
+  "row": 0.0,
+  "col": 6.0,
+  "big": false
+ },
+ {
+  "text": "from my bed",
+  "t_in": 66.0,
+  "t_out": 67.7,
+  "row": 1.0,
+  "col": 6.0,
+  "big": false
+ },
+ {
+  "text": "at 6 AM.",
+  "t_in": 66.7,
+  "t_out": 72.7,
+  "row": 4.666666666666667,
+  "col": 0.6666666666666666,
+  "big": false
+ },
+ {
+  "text": "I disappeared",
+  "t_in": 74.0,
+  "t_out": 75.1,
+  "row": 0.0,
+  "col": 1.0,
+  "big": false
+ },
+ {
+  "text": "from those parties",
+  "t_in": 75.2,
+  "t_out": 76.5,
+  "row": 0.5,
+  "col": 5.5,
+  "big": false
+ },
+ {
+  "text": "late at night.",
+  "t_in": 76.1,
+  "t_out": 80.7,
+  "row": 5.0,
+  "col": 3.5,
+  "big": false
+ },
+ {
+  "text": "I disappeared",
+  "t_in": 82.0,
+  "t_out": 83.1,
+  "row": 0.0,
+  "col": 1.0,
+  "big": false
+ },
+ {
+  "text": "from my phone",
+  "t_in": 83.2,
+  "t_out": 84.5,
+  "row": 1.0,
+  "col": 1.0,
+  "big": false
+ },
+ {
+  "text": "before bed.",
+  "t_in": 84.6,
+  "t_out": 88.7,
+  "row": 5.0,
+  "col": 6.0,
+  "big": false
+ },
+ {
+  "text": "Where did I go,",
+  "t_in": 90.0,
+  "t_out": 91.3,
+  "row": 0.5,
+  "col": 1.0,
+  "big": false
+ },
+ {
+  "text": "you ask?",
+  "t_in": 91.5,
+  "t_out": 92.5,
+  "row": 1.0,
+  "col": 0.5,
+  "big": false
+ },
+ {
+  "text": "I went to myself.",
+  "t_in": 93.4,
+  "t_out": 95.0,
+  "row": 4.0,
+  "col": 6.0,
+  "big": false
+ },
+ {
+  "text": "'Cause I don't know",
+  "t_in": 95.8,
+  "t_out": 97.3,
+  "row": 0.0,
+  "col": 1.5,
+  "big": false
+ },
+ {
+  "text": "who the other guy was,",
+  "t_in": 97.4,
+  "t_out": 99.3,
+  "row": 1.0,
+  "col": 2.0,
+  "big": false
+ },
+ {
+  "text": "but THIS is me.",
+  "t_in": 99.4,
+  "t_out": 101.3,
+  "row": 4.0,
+  "col": 6.0,
+  "big": false
+ },
+ {
+  "text": "THE REAL ME.",
+  "t_in": 101.8,
+  "t_out": 106.7,
+  "row": 4.5,
+  "col": 3.5,
+  "big": true
+ }
+]
