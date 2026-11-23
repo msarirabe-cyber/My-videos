@@ -778,19 +778,46 @@ def handcuffs(name='Handcuffs'):
 
 
 def evidence_bag(name='EvidenceBag'):
-    """clear plastic evidence bag 25 x 35 cm with a plain white label panel and red seal strip (no text)"""
-    bpy.ops.mesh.primitive_grid_add(x_subdivisions=24, y_subdivisions=32, size=1, rotation=(math.radians(90), 0, 0))
-    b = bpy.context.object; b.name = name; b.scale = (0.25, 0.35, 1); bpy.ops.object.transform_apply(scale=True, rotation=True)
-    for v in b.data.vertices:              # a little puff in the middle
-        v.co.y -= 0.006 * math.cos(v.co.x / 0.125 * math.pi / 2) * math.cos(v.co.z / 0.175 * math.pi / 2)
-    s = b.modifiers.new('thick', 'SOLIDIFY'); s.thickness = 0.0008
+    """clear plastic evidence pouch 25 x 35 cm (front + back sheets, sealed sides/bottom, open top), plain white
+    label panel and red seal strip (no text). Origin = centre; opening at +Z, front faces -Y."""
+    hx, hz = 0.125, 0.175
+    sheets = []
+    for sgn in (-1, 1):
+        bpy.ops.mesh.primitive_grid_add(x_subdivisions=24, y_subdivisions=32, size=1, rotation=(math.radians(90), 0, 0))
+        g = bpy.context.object; g.scale = (2 * hx, 2 * hz, 1); bpy.ops.object.transform_apply(scale=True, rotation=True)
+        for v in g.data.vertices:
+            w = (v.co.z + hz) / (2 * hz)
+            v.co.y = sgn * 0.024 * max(0.0, math.cos(v.co.x / hx * math.pi / 2)) ** 0.5 * min(1.0, w / 0.25) ** 0.5
+        sheets.append(g)
+    bpy.ops.object.select_all(action='DESELECT')
+    for g in sheets: g.select_set(True)
+    bpy.context.view_layer.objects.active = sheets[0]; bpy.ops.object.join()
+    b = bpy.context.object; b.name = name
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.remove_doubles(threshold=1e-5)
+    bpy.ops.object.mode_set(mode='OBJECT')
+    s_ = b.modifiers.new('thick', 'SOLIDIFY'); s_.thickness = 0.0008
     tx = bpy.data.textures.new('ebcrinkle', 'VORONOI'); tx.noise_scale = 0.03
     d = b.modifiers.new('crinkle', 'DISPLACE'); d.texture = tx; d.strength = 0.0008
-    b.data.materials.append(plastic_mat('evidence_plastic')); _smooth(b)
-    lbl = rounded_box('EvLabel', (0.16, 0.0008, 0.09), (0, -0.0072, -0.09), mat('label', (0.92, 0.92, 0.9), 0.7), 0.002, 2)
-    lbl.parent = b
-    st = rounded_box('EvSeal', (0.25, 0.002, 0.018), (0, -0.002, 0.16), mat('seal', (0.6, 0.05, 0.05), 0.4), 0.001, 2)
-    st.parent = b
+    # printed-on blank white label (front) and red seal strip: painted in the shader so they sit exactly on the film
+    m = plastic_mat('evidence_plastic'); nt = m.node_tree; pb = bsdf(m)
+    pb.inputs['Transmission Weight'].default_value = 0.8; pb.inputs['Roughness'].default_value = 0.3   # a bit milkier: the pouch reads
+    tc = nt.nodes.new('ShaderNodeTexCoord'); sep = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(tc.outputs['Object'], sep.inputs[0])
+    def band(src, lo, hi):
+        a1 = nt.nodes.new('ShaderNodeMath'); a1.operation = 'GREATER_THAN'; a1.inputs[1].default_value = lo; nt.links.new(src, a1.inputs[0])
+        a2 = nt.nodes.new('ShaderNodeMath'); a2.operation = 'LESS_THAN'; a2.inputs[1].default_value = hi; nt.links.new(src, a2.inputs[0])
+        mu = nt.nodes.new('ShaderNodeMath'); mu.operation = 'MULTIPLY'; nt.links.new(a1.outputs[0], mu.inputs[0]); nt.links.new(a2.outputs[0], mu.inputs[1])
+        return mu.outputs[0]
+    def mul(a_, b_):
+        mu = nt.nodes.new('ShaderNodeMath'); mu.operation = 'MULTIPLY'; nt.links.new(a_, mu.inputs[0]); nt.links.new(b_, mu.inputs[1]); return mu.outputs[0]
+    label = mul(mul(band(sep.outputs['X'], -0.075, 0.075), band(sep.outputs['Z'], -0.125, -0.045)), band(sep.outputs['Y'], -1, -0.001))
+    seal = band(sep.outputs['Z'], 0.142, 0.158)
+    sh_l = nt.nodes.new('ShaderNodeBsdfPrincipled'); sh_l.inputs['Base Color'].default_value = (0.92, 0.92, 0.9, 1); sh_l.inputs['Roughness'].default_value = 0.7
+    sh_s = nt.nodes.new('ShaderNodeBsdfPrincipled'); sh_s.inputs['Base Color'].default_value = (0.6, 0.05, 0.05, 1); sh_s.inputs['Roughness'].default_value = 0.4
+    out = next(n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL')
+    m1 = nt.nodes.new('ShaderNodeMixShader'); nt.links.new(label, m1.inputs[0]); nt.links.new(pb.outputs[0], m1.inputs[1]); nt.links.new(sh_l.outputs[0], m1.inputs[2])
+    m2 = nt.nodes.new('ShaderNodeMixShader'); nt.links.new(seal, m2.inputs[0]); nt.links.new(m1.outputs[0], m2.inputs[1]); nt.links.new(sh_s.outputs[0], m2.inputs[2])
+    nt.links.new(m2.outputs[0], out.inputs['Surface'])
+    b.data.materials.append(m); _smooth(b)
     return b
 
 
@@ -858,6 +885,7 @@ def mocap_apply(arm, seq, at, heading, **kw):
         w = arm.matrix_world @ hb.head
         err = (w.x - at[0], w.y - at[1])
         if math.hypot(*err) < 0.01:
+            res.heading_deg = heading          # res.M / res.hips live in a frame rotated by -heading about the origin
             return res
         e = rot(err, -h); pre = (pre[0] - e[0], pre[1] - e[1])
     raise RuntimeError(f'mocap placement off: wanted {at}, got {(round(w.x, 2), round(w.y, 2))}')
@@ -1026,7 +1054,7 @@ def bone_track(arm, names, frames):
     return {n: np.array(v) for n, v in out.items()}
 
 
-def hang_from(obj, pinch, top_offset=0.047, fps=30, yaw=None, damping=3.0, L=0.05):
+def hang_from(obj, pinch, top_offset=0.047, fps=30, yaw=None, damping=3.0, L=0.05, anchor=None, frame0=1):
     """key `obj` (origin at its centre, hanging length top_offset above it) so its top follows the
     pinch-point track and the body swings like a pendulum from the hand's motion"""
     g = 9.81; th = np.zeros(2); om = np.zeros(2)
@@ -1042,5 +1070,26 @@ def hang_from(obj, pinch, top_offset=0.047, fps=30, yaw=None, damping=3.0, L=0.0
         yz = 0.0 if yaw is None else yaw[f]
         R = Matrix.Rotation(yz, 3, 'Z') @ Matrix.Rotation(th[0], 3, 'X') @ Matrix.Rotation(th[1], 3, 'Y')
         obj.rotation_euler = R.to_euler('XYZ')
-        obj.location = Vector(pinch[f]) - R @ Vector((0, 0, top_offset))
-        obj.keyframe_insert('location', frame=f + 1); obj.keyframe_insert('rotation_euler', frame=f + 1)
+        an = Vector((0, 0, top_offset)) if anchor is None else Vector(anchor)
+        obj.location = Vector(pinch[f]) - R @ an
+        obj.keyframe_insert('location', frame=f + frame0); obj.keyframe_insert('rotation_euler', frame=f + frame0)
+
+
+def head_turn(arm, res, deg, t_in, t_out=None, fps=30, ease=0.4):
+    """small head/neck turn about the body's up axis (allowed on top of mocap): eyes-lead style, eased.
+    deg > 0 = to his left. Active from scene time t_in (to t_out)."""
+    T = res.T; M = res.M.copy(); n = len(M)
+    w = ramp(n, fps, [(t_in - (res.frames[0] - 1) / fps, (t_out if t_out else 999) - (res.frames[0] - 1) / fps)], ease)
+    P = mocap.target_fk(T, M, res.hips)
+    up = P[:, T.map['Head']] - P[:, T.map['Hips']]
+    for bone, share in (('Neck', 0.4), ('Head', 0.6)):
+        ib = T.j(bone)
+        if ib is None: continue
+        R = mocap.rot_axis(up, np.radians(deg * share) * w)
+        desc = {ib}
+        for i in T.order:
+            if T.parent[i] in desc: desc.add(i)
+        for i in desc: M[:, i] = R @ M[:, i]
+    res.M = M
+    mocap.write_action(T, M, res.hips, res.frames[0], res.action.name)
+    return res

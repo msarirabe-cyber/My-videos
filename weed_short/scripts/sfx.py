@@ -98,6 +98,16 @@ EV = [
     (3.1, rustle(0.5, 30), 0.2, 0.2),       # bag shakes in his fingers
     (4.40, dtmf(852, 1477), 0.6, -0.2), (4.62, dtmf(697, 1209), 0.6, -0.2), (4.84, dtmf(697, 1209), 0.6, -0.2),  # 9-1-1
     (5.20, rustle(1.4, 80), 0.45, 0.25),    # angrily shakes the bag at the phone
+    (7.3, engine(2.9), 0.35, 0.0),          # police car driving ("the police")
+    (8.75, siren(1.4), 0.25, -0.2),         # short siren as they come to his house
+    (10.2, thud(70, 0.25), 0.6, 0.1), (10.32, thud(65, 0.25), 0.5, -0.1),   # car doors
+    (10.6, thud(110, 0.18, 0.6), 0.35, 0.0), (10.78, thud(110, 0.18, 0.6), 0.35, 0.0),   # knock-knock on the door frame
+    (11.0, rustle(0.5, 50), 0.4, 0.0),      # bag changes hands
+    (12.35, rustle(0.45, 40), 0.4, 0.1),    # drops into the evidence bag
+    (12.6, whoosh(0.55), 0.35, -0.2),       # sad little bye wave
+    (13.0, metal_click(), 0.8, 0.0),        # handcuff click
+    (14.1, thud(70, 0.25), 0.55, 0.0),      # car door shuts
+    (14.8, engine(4.7, True), 0.45, 0.0),   # car drives off
 ]
 for t, sig, g, pan in EV:
     if t < DUR: add(t, sig, g, pan)
