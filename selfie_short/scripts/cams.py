@@ -62,6 +62,37 @@ def clearance(cam, f0, f1, objs, warn=0.12):
     return bad
 
 
+def keep_clear(cam, f0, f1, objs, dmin=0.20):
+    """push the keyed camera away from the body wherever it gets closer than dmin (smoothed), re-key location"""
+    from scipy.ndimage import gaussian_filter1d
+    s = bpy.context.scene; dg = bpy.context.evaluated_depsgraph_get()
+    F = list(range(f0, f1 + 1)); push = np.zeros((len(F), 3))
+    for k, f in enumerate(F):
+        s.frame_set(f); c = np.array(cam.matrix_world.translation)
+        pts = []
+        for o in objs:
+            e = o.evaluated_get(dg); me = e.to_mesh()
+            co = np.empty(len(me.vertices) * 3); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)[::3]
+            mw = np.array(e.matrix_world); e.to_mesh_clear(); pts.append(co @ mw[:3, :3].T + mw[:3, 3])
+        P = np.concatenate(pts); d = np.linalg.norm(P - c, axis=1)
+        near = P[d < dmin]
+        if len(near):
+            for _ in range(3):
+                dd = np.linalg.norm(near - (c + push[k]), axis=1); i = dd.argmin()
+                if dd[i] >= dmin: break
+                v = (c + push[k]) - near[i]; v /= np.linalg.norm(v) + 1e-9
+                push[k] += v * (dmin - dd[i] + 0.005)
+    sm = np.stack([gaussian_filter1d(push[:, i], 3) for i in range(3)], 1)
+    big = np.linalg.norm(push, axis=1) > np.linalg.norm(sm, axis=1)
+    sm[big] = push[big] * 0.5 + sm[big] * 0.5
+    sm = np.stack([gaussian_filter1d(sm[:, i], 2) for i in range(3)], 1)
+    n = 0
+    for k, f in enumerate(F):
+        if np.linalg.norm(sm[k]) < 1e-4: continue
+        s.frame_set(f); cam.location = cam.location + Vector(sm[k]); cam.keyframe_insert('location', frame=f); n += 1
+    print('keep_clear moved', n, 'frames, max', round(float(np.linalg.norm(push, axis=1).max()) * 100, 1), 'cm')
+
+
 def home(cam):
     s = bpy.context.scene
     HX = np.array(list(s['HX']) + [0.0])
@@ -91,10 +122,15 @@ def home(cam):
         M = ph.matrix_world; P = np.array(M.translation)
         n = np.array(M.to_3x3() @ Vector((0, 0, 1))); up = np.array(M.to_3x3() @ Vector((0, 1, 0)))
         return P, n, up, np.cross(up, n)
-    def macro(f, dn, du, ds, tu=0.0):
+    def macro(f, dn, du=0.0, ds=0.0, tu=0.0):
+        """over his left shoulder looking down at the phone (his own view); dn = distance factor (1 = ~0.55 m),
+        ds slides sideways along the screen, tu shifts the aim along the screen's long axis"""
         P, n, up, sd = ph_at(f)
-        upv = np.array([0, 0, 1.0]) * 0.5 + up * 0.5        # half-way to the phone's up: photo nearly upright, gentle roll
-        return P + n * dn + up * du + sd * ds, P + up * tu, upv
+        E = _eyes(s)
+        base = E + np.array([0.16, 0.12, 0.26])
+        loc = P + (base - P) * dn + sd * ds
+        upv = up * 0.7 + np.array([0, 0, 1.0]) * 0.3
+        return loc, P + up * tu + sd * ds * 0.5, upv
     def glide(fa, fb, A, B, lens, mid=None):
         """eased glide between two camera states A(f)->(loc,tgt,up) and B(f)"""
         def fn(f, e):
@@ -107,40 +143,41 @@ def home(cam):
     face = lambda off, mix=1.0: (lambda f: (lambda P, n, up, sd, E: (E + np.array(off), E * mix + P * (1 - mix), np.array([0, 0, 1.0])))(*ph_at(f), _eyes(s)))
     # SHOT 4  6.20-7.85 "not subscribed to my channel"  FOCUS: finger scrolling past the plain red button
     sh3_end = lambda f: (end3, E2 * 0.65 + P2 * 0.35, np.array([0, 0, 1.0]))
-    m4a = lambda f: macro(f, 0.19, -0.06, 0.0, 0.01)
-    m4b = lambda f: macro(f, 0.165, -0.05, 0.0, 0.015)
-    glide(fr(6.2), fr(7.0), sh3_end, m4a, (40, 40), mid=[0.35, -0.6, 0.15])
-    T.add(fr(7.0), fr(7.85), None, None, lens=(40, 41), ease=ease_io,
+    m4a = lambda f: macro(f, 1.0, 0, 0.0, 0.01)
+    m4b = lambda f: macro(f, 0.9, 0, 0.0, 0.015)
+    glide(fr(6.2), fr(7.0), sh3_end, m4a, (40, 85), mid=[0.35, 0.0, 0.3])
+    T.add(fr(7.0), fr(7.85), None, None, lens=(85, 88), ease=ease_io,
           fn=lambda f, e: tuple(np.array(x) * (1 - e) + np.array(y) * e for x, y in zip(m4a(f), m4b(f))))
     # SHOT 5  7.85-11.00 "saw WANTED photo of idiot Donald on police Facebook page"
     # FOCUS: the WANTED post with its badge page - slow pull-back from the photo to the whole screen
-    m5 = lambda f: macro(f, 0.28, -0.07, 0.0, 0.0)
-    T.add(fr(7.85), fr(11.0), None, None, lens=(41, 40), ease=ease_io,
+    m5 = lambda f: macro(f, 1.2, 0, 0.0, 0.0)
+    T.add(fr(7.85), fr(11.0), None, None, lens=(88, 80), ease=ease_io,
           fn=lambda f, e: tuple(np.array(x) * (1 - e) + np.array(y) * e for x, y in zip(m4b(f), m5(f))))
     # SHOT 6  11.00-12.65 "Idiot not happy"  FOCUS: his offended face (gasp) - 0.75 s glide up, slow push-in
     f6a = face([0.12, -0.62, -0.06]); f6b = face([0.09, -0.46, -0.04])
-    glide(fr(11.0), fr(11.75), m5, f6a, (40, 45), mid=[0.4, -0.65, 0.12])
+    glide(fr(11.0), fr(11.75), m5, f6a, (80, 45), mid=[0.35, 0.0, 0.3])
     T.add(fr(11.75), fr(12.65), None, None, lens=(45, 46), ease=ease_io,
           fn=lambda f, e: tuple(np.array(x) * (1 - e) + np.array(y) * e for x, y in zip(f6a(f), f6b(f))))
     # SHOT 7  12.65-14.05 "Photo was ugly"  FOCUS: the ugly mugshot on his phone - glide down, slow slide across it
-    m7a = lambda f: macro(f, 0.17, -0.05, -0.03, 0.0); m7b = lambda f: macro(f, 0.16, -0.05, 0.025, 0.0)
-    glide(fr(12.65), fr(13.4), f6b, m7a, (46, 42), mid=[0.4, -0.65, 0.12])
-    T.add(fr(13.4), fr(14.05), None, None, lens=(42, 42), ease=ease_io,
+    m7a = lambda f: macro(f, 0.95, 0, -0.03, 0.0); m7b = lambda f: macro(f, 0.9, 0, 0.025, 0.0)
+    glide(fr(12.65), fr(13.4), f6b, m7a, (46, 88), mid=[0.35, 0.0, 0.3])
+    T.add(fr(13.4), fr(14.05), None, None, lens=(88, 90), ease=ease_io,
           fn=lambda f, e: tuple(np.array(x) * (1 - e) + np.array(y) * e for x, y in zip(m7a(f), m7b(f))))
     # SHOT 8  14.05-16.45 "So idiot send police better photo of idiot"
     # FOCUS: Donald fixing his hair (14.2-14.9), then his phone: the selfie on the camera screen (shutter 15.5)
     # and the chat with the sent selfie (15.9) - glide up to his face + slow push-in, glide down, slow pull-back on the phone
     f8a = face([0.18, -0.55, -0.1], 0.75); f8b = face([0.14, -0.45, -0.08], 0.8)
-    glide(fr(14.05), fr(14.75), m7b, f8a, (42, 42), mid=[0.4, -0.65, 0.12])
+    glide(fr(14.05), fr(14.75), m7b, f8a, (90, 42), mid=[0.35, 0.0, 0.3])
     T.add(fr(14.75), fr(15.15), None, None, lens=(42, 44), ease=ease_io,
           fn=lambda f, e: tuple(np.array(x) * (1 - e) + np.array(y) * e for x, y in zip(f8a(f), f8b(f))))
-    m8a = lambda f: macro(f, 0.17, -0.04, 0.0, 0.01); m8b = lambda f: macro(f, 0.26, -0.06, 0.0, 0.0)
-    glide(fr(15.15), fr(15.6), f8b, m8a, (44, 40), mid=[0.4, -0.65, 0.12])
-    T.add(fr(15.6), fr(16.45), None, None, lens=(40, 40), ease=ease_io,
+    m8a = lambda f: macro(f, 0.95, 0, 0.0, 0.01); m8b = lambda f: macro(f, 1.2, 0, 0.0, 0.0)
+    glide(fr(15.15), fr(15.6), f8b, m8a, (44, 88), mid=[0.35, 0.0, 0.3])
+    T.add(fr(15.6), fr(16.45), None, None, lens=(88, 78), ease=ease_io,
           fn=lambda f, e: tuple(np.array(x) * (1 - e) + np.array(y) * e for x, y in zip(m8a(f), m8b(f))))
     T.key(cam, fr(1.42), fr(16.45))
     don = [o for o in bpy.data.objects if o.type == 'MESH' and o.visible_get() and any(m.type == 'ARMATURE' for m in o.modifiers)]
-    clearance(cam, fr(1.42), fr(16.45), don)
+    keep_clear(cam, fr(1.42), fr(16.45), don, dmin=0.14)
+    clearance(cam, fr(1.42), fr(16.45), don, warn=0.15)
 
 
 def _hide(names, hide=True):

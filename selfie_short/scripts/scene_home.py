@@ -161,7 +161,8 @@ nt.links.new(t_chat.outputs['Color'], m1.inputs[6]); nt.links.new(t_feed.outputs
 nt.links.new(m1.outputs[2], m2.inputs[6]); nt.links.new(t_cam.outputs['Color'], m2.inputs[7])
 nt.links.new(m2.outputs[2], b.inputs['Emission Color'])
 b.inputs['Base Color'].default_value = (0.0, 0.0, 0.0, 1)
-b.inputs['Emission Strength'].default_value = 0.85; b.inputs['Roughness'].default_value = 0.15
+b.inputs['Emission Strength'].default_value = 0.85
+b.inputs['Specular IOR Level'].default_value = 0.0; b.inputs['Roughness'].default_value = 1.0; b.inputs['Roughness'].default_value = 0.15
 scr.data.materials.append(m)
 def keyv(sock, f, v):
     sock.default_value = v; sock.keyframe_insert('default_value', frame=f)

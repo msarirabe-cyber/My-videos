@@ -539,7 +539,7 @@ def phone(name='Phone', screen_img=None):
     """7.4 x 15.6 x 0.8 cm smartphone: rounded aluminium frame, black glass, emissive screen, camera bump.
     Local axes: +Z = screen normal, +Y = top of the phone. Origin = centre."""
     body = rounded_box(name, (0.074, 0.156, 0.0080), 0.0039, 5, mat(name + '_alu', (0.08, 0.08, 0.09), 0.3, 0.9))
-    glass = rounded_box(name + '_glass', (0.0715, 0.1535, 0.0006), 0.0034, 4, mat(name + '_glassm', (0.005, 0.005, 0.006), 0.05))
+    glass = rounded_box(name + '_glass', (0.0715, 0.1535, 0.0006), 0.0034, 4, mat(name + '_glassm', (0.005, 0.005, 0.006), 0.35))
     glass.location = (0, 0, 0.0040); glass.parent = body
     bpy.ops.mesh.primitive_plane_add(size=1); scr = bpy.context.object; scr.name = name + '_screen'
     scr.scale = (0.0675, 0.1475, 1); bpy.ops.object.transform_apply(scale=True)
