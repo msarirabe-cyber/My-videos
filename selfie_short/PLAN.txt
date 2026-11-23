@@ -1,0 +1,22 @@
+THE BETTER SELFIE - 15 FRAMINGS, ABOUT 26 SECONDS
+(Times are estimates from the pauses in the voice - match every framing to the exact words with Whisper.)
+
+CAMERA: brisk, always moving, always focused on what the voice says right then (CLAUDE.md 6 + 13). Framings joined by smooth fast travel moves (12-18 frames). Never the same move twice in a row. Push/pull alternate. No motion blur.
+
+1. 0.0-1.8  "Police wanted idiot,"  FOCUS: the ugly mugshot on the station monitor. Opening 13.2b: start behind the officer's shoulder, already pushing toward the monitor with Donald's ugly mugshot. "IDIOT" pops up with an arrow at the mugshot.
+2. 1.8-3.5  "so idiot help police find idiot."  FOCUS: Donald holding up his phone. Pull-back from the phone screen to Donald grinning proudly on his couch.
+3. 3.7-5.6  "In twenty sixteen, idiot named Donald,"  FOCUS: Donald scrolling. Wrap-around from behind the couch to his face lit by the phone.
+4. 5.6-7.4  "not subscribed to my channel,"  FOCUS: his thumb scrolling past the plain red subscribe-style button. Macro insert, slow creep.
+5. 7.4-9.2  "saw WANTED photo of idiot Donald"  FOCUS: his ugly mugshot appearing on his screen. Push-in on the screen as he stops scrolling.
+6. 9.2-11.0  "on police Facebook page."  FOCUS: the generic feed with the badge profile picture. Line-follow up the feed from the photo to the badge-shaped profile picture.
+7. 11.4-12.5  "Idiot not happy."  FOCUS: his offended face. Fast pull-back from extreme close-up of his offended gasp.
+8. 12.8-14.1  "Photo was UGLY."  FOCUS: the ugly mugshot. Slow push on the squinting, open-mouthed mugshot.
+9. 14.1-16.3  "So idiot send police better photo of idiot."  FOCUS: him posing for the selfie, then the send button. Over-the-shoulder from behind the phone: he fixes his hair, poses, shutter flash (soft, not a colour flash); thumb taps send.
+10. 16.3-16.7  (travel)  FOCUS: the message flying. Object-follow: a short clean swoop from his phone out the window across town to the police station.
+11. 16.7-17.9  "Police say thank you…"  FOCUS: the officer giving a thumbs-up. Side tracking past the desks to the officer smiling at his pinging monitor.
+12. 18.0-19.0  "and arrest idiot."  FOCUS: the handcuffs on Donald. Crane-down from the police car at his house to the cuffs clicking on at his door.
+13. 19.3-21.6  CTA part 1  FOCUS: Donald in the back seat. Through-glass push through the car window to him checking his hair in the reflection.
+14. 21.6-23.9  CTA part 2  FOCUS: the police car driving off. Front retreat ahead of the car, low.
+15. 23.9-26.0  End  FOCUS: the car going down the street. Ending move: slow rise over the street, still moving until the last frame.
+
+CHECK: 15 framings, average ~1.7 s, no move repeated back-to-back, push/pull balanced, everything said is shown as it is said.
