@@ -143,7 +143,7 @@ def cam_path(cam, keys, f_start, f_end, lens=None):
         cam.data.keyframe_insert('lens', frame=f)
 
 
-def render_frames(out_dir, f0, f1, budget_s=560):
+def render_frames(out_dir, f0, f1, budget_s=int(os.environ.get('RBUDGET', '470'))):
     """render frames f0..f1 that don't exist yet; stop before the time budget runs out"""
     import time
     os.makedirs(out_dir, exist_ok=True)
@@ -186,3 +186,73 @@ def ik_wrist(arm, res, side, targets, ramp=6):
     name = res.action.name
     res.action = mocap.write_action(T, res.M, hips, f0, name)
     return res
+
+
+def fix_knees(arm, res):
+    """re-solve both legs with the knee pointing FORWARD (body facing + toes), ankles unchanged.
+    Fixes knees that the retarget left bent backwards. Returns remaining flagged frames."""
+    T = res.T; M = res.M; hips = res.hips
+    for side in ('Left', 'Right'):
+        P = mocap.target_fk(T, M, hips)
+        iu, il, ia = T.map[side + 'UpLeg'], T.map[side + 'Leg'], T.map[side + 'Foot']
+        hp, kn, an = P[:, iu], P[:, il], P[:, ia]
+        fwd = np.cross(P[:, T.map['LeftUpLeg']] - P[:, T.map['RightUpLeg']], np.array([0, 0, 1.0]))
+        fwd[:, 2] = 0; fwd /= np.linalg.norm(fwd, axis=-1, keepdims=True) + 1e-9
+        # toes direction helps when the hips are turned
+        it = T.j(side + 'ToeBase')
+        if it is not None:
+            toe = P[:, it] - an; toe[:, 2] = 0; toe /= np.linalg.norm(toe, axis=-1, keepdims=True) + 1e-9
+            fwd = fwd * 0.6 + toe * 0.4; fwd /= np.linalg.norm(fwd, axis=-1, keepdims=True) + 1e-9
+        out = P[:, T.map['LeftUpLeg']] - P[:, T.map['RightUpLeg']]
+        out /= np.linalg.norm(out, axis=-1, keepdims=True) + 1e-9
+        if side == 'Right': out = -out
+        pole = (hp + an) / 2 + fwd * 0.6 + out * 0.08
+        new_knee, new_ank = mocap.two_bone_ik(hp, kn, an, an.copy(), pole)
+        R1 = mocap.swing(kn - hp, new_knee - hp)
+        kn1 = hp + np.einsum('fij,fj->fi', R1, kn - hp)
+        an1 = kn1 + np.einsum('fij,fj->fi', R1, an - kn)
+        R2 = mocap.swing(an1 - kn1, new_ank - kn1)
+        M = M.copy()
+        # foot keeps its world rotation: compensate the foot bone
+        Mf_before = M[:, ia].copy()
+        M[:, iu] = R1 @ M[:, iu]
+        M[:, il] = R2 @ R1 @ M[:, il]
+        M[:, ia] = Mf_before
+    res.M = M
+    res.action = mocap.write_action(T, M, hips, res.frames[0], res.action.name)
+    P = mocap.target_fk(T, M, hips)
+    return sum(int(v.sum()) for k, v in mocap.joint_limits(T, P, M).items() if 'Knee' in k)
+
+
+def soften_knees(arm, res, drop=0.03, fps=FPS):
+    """CMU standing clips lock the knees slightly past straight on these rigs: lower the hips a
+    little and re-plant the feet (leg IK) so both knees bend forward a few degrees."""
+    T = res.T
+    P = mocap.target_fk(T, res.M, res.hips)
+    flags = mocap.joint_limits(T, P, res.M)
+    bad = np.zeros(len(res.M), bool)
+    for k, v in flags.items():
+        if 'Knee' in k: bad |= v
+    if not bad.any():
+        return 0
+    w = np.convolve(bad.astype(float), np.ones(15) / 15, 'same')
+    w = np.clip(w * 3, 0, 1)
+    hips = res.hips.copy(); hips[:, 2] -= drop * w
+    M, hips, _ = mocap.foot_plant(T, res.M, hips, fps, res.floor_z)
+    res.M, res.hips = M, hips
+    res.action = mocap.write_action(T, M, hips, res.frames[0], res.action.name)
+    P = mocap.target_fk(T, M, hips)
+    left = sum(int(v.sum()) for k, v in mocap.joint_limits(T, P, M).items() if 'Knee' in k)
+    return left
+
+
+# every mocap.apply in this video gets the forward-knee pass (CLAUDE.md 10.2: knees never bend backwards)
+if not getattr(mocap, '_knee_patched', False):
+    _orig_apply = mocap.apply
+    def _apply_fixed(arm, seq, *a, **k):
+        r = _orig_apply(arm, seq, *a, **k)
+        fix_knees(arm, r)
+        mocap.fix_floor(arm, r, every=2)      # nothing below the floor (shoes / dress)
+        return r
+    mocap.apply = _apply_fixed
+    mocap._knee_patched = True

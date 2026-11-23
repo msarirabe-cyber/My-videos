@@ -369,12 +369,12 @@ def furnace(name='furnace', loc=(0, 0, 0)):
     me = bpy.data.meshes.new('coal'); bm.to_mesh(me); bm.free(); me.materials.append(coal)
     rnd = random.Random(5)
     for i in range(70):
-        a = rnd.uniform(0, 6.28); r = 0.24 * math.sqrt(rnd.random())
+        a = rnd.uniform(0, 6.28); r = 0.15 + 0.1 * math.sqrt(rnd.random())   # ring around the crucible
         o = bpy.data.objects.new(name + '_coal', me); bpy.context.scene.collection.objects.link(o)
         o.location = (r * math.cos(a), r * math.sin(a), 0.47 + rnd.uniform(0, 0.03)); o.rotation_euler = (rnd.uniform(0, 3), rnd.uniform(0, 3), 0)
         s = rnd.uniform(0.6, 1.2); o.scale = (s, s * 0.8, s * 0.6); objs.append(o)
-    l = bpy.data.lights.new(name + '_glow', 'POINT'); l.energy = 120; l.color = (1.0, 0.45, 0.12); l.shadow_soft_size = 0.2
-    lo = bpy.data.objects.new(name + '_glow', l); bpy.context.scene.collection.objects.link(lo); lo.location = (0, 0, 0.75); objs.append(lo)
+    l = bpy.data.lights.new(name + '_glow', 'POINT'); l.energy = 12; l.color = (1.0, 0.45, 0.12); l.shadow_soft_size = 0.2
+    lo = bpy.data.objects.new(name + '_glow', l); bpy.context.scene.collection.objects.link(lo); lo.location = (0.2, 0, 0.52); objs.append(lo)
     e = parent_all(objs, name); e.location = loc
     return e
 
@@ -386,7 +386,7 @@ def _coal_mat():
     tc = nt.nodes.new('ShaderNodeTexCoord'); n = nt.nodes.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = 3
     nt.links.new(tc.outputs['Object'], n.inputs['Vector'])
     r = nt.nodes.new('ShaderNodeMapRange'); r.inputs['From Min'].default_value = 0.5; r.inputs['From Max'].default_value = 0.7
-    r.inputs['To Max'].default_value = 6.0
+    r.inputs['To Max'].default_value = 2.5
     nt.links.new(n.outputs['Fac'], r.inputs['Value'])
     b.inputs['Emission Color'].default_value = (1.0, 0.3, 0.05, 1)
     nt.links.new(r.outputs[0], b.inputs['Emission Strength'])

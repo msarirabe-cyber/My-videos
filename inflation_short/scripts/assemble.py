@@ -7,7 +7,14 @@ W = VID + '/work'
 FPS = 30
 mode = sys.argv[1] if len(sys.argv) > 1 else 'preview'
 # shot table: (frames dir, first, last) - consecutive shots cross-fade over XF frames centred on the cut
-SHOTS = [('frames_s01', 1, 87), ('frames_s02', 88, 156), ('frames_s03', 157, 180)]
+SHOTS = [('s01', 1, 87), ('s02', 88, 156), ('s03', 157, 237), ('s04', 238, 333), ('s05', 334, 384), ('s06', 385, 435),
+         ('s07', 436, 486), ('s08', 487, 546), ('s09', 547, 594), ('s10', 595, 639), ('s11', 640, 690), ('s12', 691, 819),
+         ('s13', 820, 888), ('s14', 889, 915), ('s15', 916, 969), ('s16', 970, 1011), ('s17a', 1012, 1062), ('s17b', 1063, 1134),
+         ('s18', 1135, 1275)]
+SRC = 'frames_' if mode == 'preview' else mode + '_'
+if mode == 'preview':
+    SHOTS = [('s01', 1, 87), ('s02', 88, 156), ('s03', 157, 180)]
+CONTINUOUS = {('s03', 's04'), ('s04', 's05')}     # same camera move: plain cut is seamless
 XF = 4
 N = SHOTS[-1][2]
 OUT = W + '/' + mode; os.makedirs(OUT, exist_ok=True)
@@ -46,14 +53,14 @@ def caption(im, t):
 def frame(f):
     for k, (d, a, b) in enumerate(SHOTS):
         if a <= f <= b: break
-    def get(dd, ff): return Image.open(f'{W}/{dd}/f{ff:04d}.png').convert('RGB')
+    def get(dd, ff): return Image.open(f'{W}/{SRC}{dd}/f{ff:04d}.png').convert('RGB')
     im = get(d, f)
     # cross-fade into the next shot / out of the previous one
     half = XF // 2
-    if k + 1 < len(SHOTS) and f > b - half:
+    if k + 1 < len(SHOTS) and f > b - half and (d, SHOTS[k + 1][0]) not in CONTINUOUS:
         nd = SHOTS[k + 1][0]; t = (f - (b - half) ) / (XF + 1)
         im = Image.blend(im, get(nd, f), t)
-    if k > 0 and f < a + half:
+    if k > 0 and f < a + half and (SHOTS[k - 1][0], d) not in CONTINUOUS:
         pd = SHOTS[k - 1][0]; t = (f - (a - half - 1)) / (XF + 1)
         im = Image.blend(get(pd, f), im, t)
     return im
@@ -61,9 +68,13 @@ def frame(f):
 for f in range(1, N + 1):
     im = frame(f)
     if mode == 'preview' and im.size != (540, 960): im = im.resize((540, 960))
+    if mode == 'check':
+        im.save(f'{OUT}/c{f:04d}.png'); continue
     im = caption(im, (f - 1) / FPS)
     im.save(f'{OUT}/c{f:04d}.png')
 
+if mode == 'check':
+    sys.exit(0)
 # ---- audio: voice (no echo file as delivered) + synthesized SFX
 SR = 48000
 dur = N / FPS

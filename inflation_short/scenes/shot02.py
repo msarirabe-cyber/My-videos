@@ -23,11 +23,11 @@ def build(samples=24):
     top = z0 + info['top']
     # baker behind the counter (+Y side), customer in front (-Y side)
     bk = baker(at=(S.x - 0.1, S.y + 0.55, z0))
-    cu = townsman(1, (S.x + 0.12, S.y - 0.5, z0))
+    cu = townsman(1, (S.x + 0.12, S.y - 0.6, z0))
     sb = mocap.Sequence(fps=FPS); sb.add('buy_handover', start=2.4, end=2.4 + (F1 - F0 + 10) / FPS)
     rb = mocap.apply(bk['arm'], sb, start_frame=F0, at=(S.x - 0.1, S.y + 0.55), heading=0, floor_z=z0)
     sc = mocap.Sequence(fps=FPS); sc.add('buy_handover', start=2.53 - (88 - F0) / FPS, end=2.53 + (F1 - 88 + 10) / FPS)
-    rc = mocap.apply(cu['arm'], sc, start_frame=F0, at=(S.x + 0.12, S.y - 0.5), heading=180, floor_z=z0)
+    rc = mocap.apply(cu['arm'], sc, start_frame=F0, at=(S.x + 0.12, S.y - 0.6), heading=180, floor_z=z0)
     # ONE coin on the counter in front of the customer (he has just put it down)
     coin_o = coin('the_coin', (S.x + 0.14, S.y - 0.2, top + 0.0011), (0, 0, 0.4))
     c0 = Vector((S.x + 0.14, S.y - 0.2, top))
@@ -99,5 +99,8 @@ if __name__ == '__main__':
         for fr in [int(a) for a in args[1:]]:
             bpy.context.scene.frame_set(fr); render(VID + '/work/test_s02_%03d.png' % fr)
     else:
-        S = build(samples=16)
-        render_frames(VID + '/work/frames_s02', int(args[0]), int(args[1]))
+        res = args[0]
+        S = build(samples=6 if res == 'check' else 12)
+        scn = bpy.context.scene
+        scn.render.resolution_x, scn.render.resolution_y = (360, 640) if res == 'check' else (720, 1280)
+        render_frames(VID + '/work/%s_s02' % res, int(args[1]), int(args[2]))

@@ -95,5 +95,8 @@ if __name__ == '__main__':
         for f in [int(a) for a in args[1:] if a.isdigit()]:
             bpy.context.scene.frame_set(f); render(VID + '/work/test_s01_%03d.png' % f)
     else:
-        S = build(samples=16)
-        render_frames(VID + '/work/frames_s01', int(args[0]), int(args[1]))
+        res = args[0]
+        S = build(samples=6 if res == 'check' else 12)
+        scn = bpy.context.scene
+        scn.render.resolution_x, scn.render.resolution_y = (360, 640) if res == 'check' else (720, 1280)
+        render_frames(VID + '/work/%s_s01' % res, int(args[1]), int(args[2]))

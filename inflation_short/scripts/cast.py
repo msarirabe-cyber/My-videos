@@ -103,7 +103,7 @@ def king(at=(0, 0, 0)):
     # floor-length robe from the chest down (spine-skinned at the top, legs below)
     ank = bone_head(c, 'LeftFoot')[0]
     shz = bone_head(c, 'LeftArm')[0].z
-    robe = skirt(c, 'King_robe', red, z_top=shz - 0.2, z_bottom=ank.z - 0.02, flare=0.16, margin=0.014, rings=22)
+    robe = skirt(c, 'King_robe', red, z_top=shz - 0.11, z_bottom=ank.z - 0.02, flare=0.16, margin=0.014, rings=22)
     # smooth ermine stole round the neck, resting on the shoulders
     nk = bone_head(c, 'Neck')[0]
     P = np.array([tuple(o.matrix_world @ v.co) for o in p['Top'] for v in o.data.vertices])
@@ -201,7 +201,6 @@ def townsman(i, at=(0, 0, 0)):
     set_mat(p['Bottom'], M('hose%d' % i, lambda: fabric('hose%d' % i, hc)))
     set_mat(p['Shoes'], M('shoe%d' % i, lambda: leather('shoe%d' % i, (0.14, 0.09, 0.05))))
     if i % 3 == 0: hide(p.get('Beard', []))
-    if i % 3 == 1: hide(p.get('Moustache', []) + p.get('Beard', []))
     hair_tint(p.get('Hair', []) + p.get('Beard', []) + p.get('Moustache', []), hair)
     hips = bone_head(c, 'Hips')[0]; knee = bone_head(c, 'LeftLeg')[0]
     # tunic skirt to mid-thigh
@@ -256,6 +255,13 @@ def _woman_texture():
 def townswoman(at=(0, 0, 0)):
     c = import_dancer('Townswoman', height=1.66, at=at)
     body = c['meshes'][0]
+    # the FBX has a few stray vertices with no skin weights (they stay at the origin): delete them
+    bm = bmesh.new(); bm.from_mesh(body.data); bm.verts.ensure_lookup_table()
+    dl = bm.verts.layers.deform.active
+    loose = [v for v in bm.verts if dl is None or sum(v[dl].values()) < 1e-6]
+    if loose:
+        bmesh.ops.delete(bm, geom=loose, context='VERTS'); bm.to_mesh(body.data)
+    bm.free()
     # brown shoes / no pink top in the texture
     tx = _woman_texture()
     for n in body.data.materials[0].node_tree.nodes:
@@ -268,7 +274,7 @@ def townswoman(at=(0, 0, 0)):
     top = shell_groups(body, 'Woman_bodice', dress, ['Spine', 'Hips', 'Shoulder', 'LeftArm', 'RightArm', 'ForeArm', 'UpLeg'],
                        offset=0.009, extra=lambda w, n: w.z > hips.z - 0.12)
     c['meshes'].append(top)
-    skirt(c, 'Woman_skirt', dress, z_top=hips.z + 0.04, z_bottom=ank.z - 0.03, flare=0.16, margin=0.03, rings=16)
+    skirt(c, 'Woman_skirt', dress, z_top=hips.z + 0.04, z_bottom=ank.z + 0.03, flare=0.16, margin=0.03, rings=16)
     hb = bone_head(c, 'Head')[0]; ht = bone_head(c, 'HeadTop_End')[0]
     brow = hb.z + (ht.z - hb.z) * 0.62
     chin = hb.z - 0.01
@@ -310,6 +316,8 @@ def head_scarf(c, body, mat, hb, ht, brow, chin):
             faces.append(tuple(grid[k] for k in q))
     me = bpy.data.meshes.new('Woman_scarf'); o = bpy.data.objects.new('Woman_scarf', me)
     bpy.context.scene.collection.objects.link(o)
+    used = sorted({i for f in faces for i in f}); remap = {old: new for new, old in enumerate(used)}
+    verts = [verts[i] for i in used]; faces = [tuple(remap[i] for i in f) for f in faces]   # no loose vertices
     me.from_pydata([tuple(v) for v in verts], [], faces); me.update()
     for pl in me.polygons: pl.use_smooth = True
     me.materials.append(mat)
