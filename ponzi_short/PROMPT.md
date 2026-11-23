@@ -32,7 +32,7 @@
 - Code-built props (must look real): stacks of generic banknotes, coins, a money bag, a wooden desk drawer, a small "money pile" that grows and shrinks.
 
 ## STORY BEATS (word-timed - see PLAN.txt)
-- "Ponzi say: Give me money. I invest. I give you DOUBLE back." - Ponzi at his desk holds out his hand; holds up one stack, then two stacks (DOUBLE).
+- "Ponzi say: Give me money. I invest. I give you DOUBLE back." - Ponzi at his desk TALKS TO A SECOND PERSON (the first investor, blue coat, sitting across the desk): he leans in, mouth moving with the words, holds out his hand, then holds up one money stack, then two (DOUBLE) in front of the investor, who looks amazed.
 - "People give Ponzi money." - blue investors line up and hand him money.
 - "Ponzi not invest money. Ponzi buy hot girlfriend. Ponzi wait." - he stuffs the money into his desk drawer; walks arm-in-arm with the flapper girlfriend; sits back with feet on the desk, checking his pocket watch.
 - "New people come. Give Ponzi MORE money." - brown investors arrive with more money; his pile grows.
