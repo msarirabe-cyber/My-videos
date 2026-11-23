@@ -215,6 +215,7 @@ def area(name, loc, target, energy, size=2.0, color=(1, 1, 1)):
     l = bpy.data.lights.new(name, 'AREA'); l.energy = energy; l.size = size; l.color = color
     o = bpy.data.objects.new(name, l); bpy.context.scene.collection.objects.link(o)
     o.location = loc; o.rotation_euler = (Vector(target) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
+    o.visible_camera = False; o.visible_transmission = False; o.visible_glossy = False   # light only, never a visible panel
     return o
 
 

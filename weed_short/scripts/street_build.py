@@ -12,6 +12,9 @@ def fr(t): return int(round(t * FPS)) + 1               # global frame of time t
 clear(); cam = render_setup((540, 960), int(os.environ.get('SAMPLES', 16)))
 S = bpy.context.scene; S.frame_start, S.frame_end = F0, F1
 sun = daylight(sun_rot=(math.radians(50), 0, math.radians(30)), sun=2.6, sky=0.5)
+_wn = S.world.node_tree; _env = next(n for n in _wn.nodes if n.type == 'TEX_ENVIRONMENT')
+_tc = _wn.nodes.new('ShaderNodeTexCoord'); _mp = _wn.nodes.new('ShaderNodeMapping'); _mp.inputs['Rotation'].default_value = (0, 0, math.radians(180))
+_wn.links.new(_tc.outputs['Generated'], _mp.inputs['Vector']); _wn.links.new(_mp.outputs['Vector'], _env.inputs['Vector'])   # sky's sun behind the camera side
 
 # ---------------------------------------------------------------- set
 house, hobjs = shabby_house((0, 0, 0), 180, 0.027)
@@ -38,6 +41,15 @@ interior = bpy.data.objects['interior_0']
 CAR_OBST = [o for o in cobjs if o.type == 'MESH' and o.name.startswith(('interior', 'CrownVic_Body'))]
 def L(x, y, z=0.0): return (x * CS / 0.01, y * CS / 0.01, z * CS / 0.01)       # model metres -> scaled car-local
 CAR_FLOOR = L(0, 0, 0.32)[2]
+for o in cobjs:
+    if o.type == 'MESH' and o.name.startswith('interior'):          # interior dome-light texture glows -> off (daytime)
+        for m in o.data.materials:
+            b_ = bsdf(m); b_.inputs['Emission Strength'].default_value = 0.0
+            for l_ in list(b_.inputs['Emission Color'].links): m.node_tree.links.remove(l_)
+    if o.type == 'MESH' and o.name.startswith('windows_glass'):
+        for m in o.data.materials:
+            b_ = bsdf(m); b_.inputs['IOR'].default_value = 1.12; b_.inputs['Roughness'].default_value = 0.05
+            if 'Specular IOR Level' in b_.inputs: b_.inputs['Specular IOR Level'].default_value = 0.05
 
 def seated(ch, base, up, hips_xy, cushion_z, floor_guess, pants_key, start_frame, **kw):
     """layered seated mocap whose buttocks/thighs rest ON the seat cushion (two passes)."""
@@ -90,8 +102,8 @@ resCB = seated(cB, sit_base(), upB, (L(-0.97, 0)[0], FRONT_Y), L(0, 0, 0.61)[2],
 iC = idiot()
 bodyC = next(o for o in iC['objs'] if o.type == 'MESH' and o.data.materials and 'Bodymat_1' in o.data.materials[0].name)
 fkC = face_keys(bodyC)
-upI = mocap.Sequence(FPS); upI.add('idle_still', start=1.0, end=1.0 + (14.4 - T0)); upI.add('wave_hello', start=0.3, end=2.1, blend=0.4); upI.add('wave_hello', start=0.4, end=2.4, blend=0.5); upI.add('idle_still', start=2.0, end=6.0, blend=0.5)
-resIC = seated(iC, sit_base(), upI, (L(-0.97, 1.0)[0], L(0, 1.0)[1]), L(0, 0, 0.75)[2], CAR_FLOOR, 'Bottommat', F0,
+upI = mocap.Sequence(FPS); upI.add('idle_still', start=1.0, end=1.0 + (14.4 - T0)); upI.add('wave_hello', start=0.3, end=1.9, blend=0.4, speed=0.55)
+resIC = seated(iC, sit_base(), upI, (L(-0.82, 1.0)[0], L(0, 1.0)[1]), L(0, 0, 0.75)[2], CAR_FLOOR, 'Bottommat', F0,
                wL=np.zeros(NSEAT), wR=np.ones(NSEAT))
 head_turn(iC['arm'], resIC, -65, 14.0)                     # looks out of his window, at the camera / his house
 head_turn(cB['arm'], resCB, 35, 7.4, 8.6)                  # the two officers look at each other, unimpressed
@@ -260,8 +272,9 @@ def keyvis(objs, visible_ranges):
             v = any(a <= t < b for a, b in visible_ranges)
             if v != state:
                 o.hide_render = not v; o.keyframe_insert('hide_render', frame=f); state = v
-keyvis(porch_set, [(10.25, TC)])
-keyvis(sum([all_objs(c) for c in (cA, cB)], []), [(0, 10.25), (TC, 99)])
+TS = 10.45 if os.environ.get('VIS_PRE') else 10.25           # officers out of the car (soft dissolve 10.25-10.45)
+keyvis(porch_set, [(TS, TC)])
+keyvis(sum([all_objs(c) for c in (cA, cB)], []), [(0, TS), (TC, 99)])
 keyvis(all_objs(iC), [(TC, 99)])
 
 # ---------------------------------------------------------------- camera (calm: one framing per voice idea, eased glides)
@@ -308,6 +321,7 @@ def cam_at(t):
         e = 1 - (1 - (t - t0) / TRAVEL[t0]) ** 3
         l0, tg0, ln0 = SEGS[i - 1][1](t)
         l = l0 * (1 - e) + l * e; tg = tg0 * (1 - e) + tg * e; ln = ln0 * (1 - e) + ln * e
+        if t0 == 8.7: l = l + V([0, 0, 2.2 * math.sin(math.pi * min(1.0, e * 1.15))])   # rise over the car roof
     return l, tg, ln
 cam.data.sensor_width = 36
 prev = None
@@ -324,8 +338,8 @@ for fc in list(cam.animation_data.action.fcurves) + list(cam.data.animation_data
 # rim lights
 rim((0.5, -4.6, 1.3), (0.2, 1), 3.0, 350, 1.2)
 # soft fill inside the car so the officers / him read through the glass
-fl = bpy.data.lights.new('CarFill', 'POINT'); fl.energy = 60; fl.shadow_soft_size = 0.3; fl.color = (1.0, 0.95, 0.88)
-flo = bpy.data.objects.new('CarFill', fl); S.collection.objects.link(flo); flo.parent = car; flo.location = (L(-0.43, 0.5, 1.45))
+fl = bpy.data.lights.new('CarFill', 'POINT'); fl.energy = 25; fl.shadow_soft_size = 0.5; fl.color = (1.0, 0.95, 0.88)
+flo = bpy.data.objects.new('CarFill', fl); S.collection.objects.link(flo); flo.parent = car; flo.location = (L(-0.43, 0.35, 1.05)); flo.visible_glossy = False; flo.visible_transmission = False   # the bulb itself never shows through the glass
 # ---------------------------------------------------------------- checks
 rep = {}
 for name, ch, r, obst in (('idiot_porch', iD, resD, []), ('officerA_porch', dA, resA, []), ('officerB_porch', dB, resB, []),
@@ -339,7 +353,16 @@ print('mocap.check', json.dumps(rep))
 json.dump(rep, open(os.path.join(R, 'build', 'street_check.json'), 'w'), indent=1)
 if 'test' in args:
     out = '/tmp/claude-0/st'; os.makedirs(out, exist_ok=True)
+    for pre_ in [x for x in os.environ.get('HIDE', '').split(',') if x]:
+        for o in bpy.data.objects:
+            if o.name.startswith(pre_):
+                o.animation_data_clear() if o.type == 'LIGHT' else None; o.hide_render = True
+                if o.animation_data and o.animation_data.action:
+                    for fc in list(o.animation_data.action.fcurves):
+                        if fc.data_path == 'hide_render': o.animation_data.action.fcurves.remove(fc)
+                o.hide_render = True
+    if os.environ.get('NOSUN'): sun.data.energy = 0
     for t in [float(x) for x in os.environ.get('TT', '7.2 8.0 9.4 10.6 11.2 12.2 12.6 13.3 14.5 15.8 17.0 18.8').split()]:
-        S.frame_set(fr(t)); still(f'{out}/c_{t:05.2f}.png')
+        S.frame_set(fr(t)); still(f'{out}/c_{t:05.2f}{os.environ.get("TAG", "")}.png')
     sys.exit(0)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(R, 'build', 'street_pre.blend' if os.environ.get('VIS_PRE') else 'street.blend'))
