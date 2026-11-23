@@ -16,6 +16,10 @@
   - Modified: the black placeholder wall material replaced with light plaster; a bed added.
 - "Suburban House" (https://skfb.ly/6Rs8A) by mbuannoart is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
 
+## Props (assets/props)
+- "Medieval Market Asset Pack" (https://skfb.ly/oKHVr) by vmatthew is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
+  - Modified: the vegetables, fruit and crates removed from the stall counter and replaced with loaves of bread (bakery stall); placed in the castle courtyard.
+
 ## Poly Haven (CC0 - no credit required, listed for completeness)
 - Models: Treasure Chest, Old Bed Frame, Wooden Barrels 01, Wooden Crate 01, Wicker Basket 01 (polyhaven.com)
 - Textures: cobblestone_floor_001, brown_planks_05, wood_table_worn, brick_wall_02, rough_linen, leafy_grass; HDRI kloofendal_48d_partly_cloudy_puresky (polyhaven.com)

@@ -21,14 +21,14 @@ for w in which:
     elif w == 'castle':
         daylight(strength=1.0, sun_energy=4.0)
         castle()
-        cam.data.lens = 30; look(cam, (45, -60, 115), (-1, 8, 50))
+        cam.data.lens = 30; look(cam, (45, -60, 62), (-1, 8, -6))
     elif w == 'square':
         daylight(strength=1.0, sun_energy=4.0)
         g, objs = castle()
         mn, mx = bounds(objs); c = (mn + mx) / 2
         f = ray_down(objs, -0.3, 8.1, 300)
-        print('COURTYARD', f)
-        cobble_ground(30, (f.x, f.y, f.z + 0.03)); f = f + Vector((0, 0, 0.03))
+        fl = [ray_down(objs, f.x + dx, f.y + dy, 300).z for dx in (-3, 0, 3) for dy in (-3, 0, 3)]
+        f = Vector((f.x, f.y, max(fl) + 0.02)); cobble_ground(30, f)
         ps = [townsman(0, (f.x - 1.2, f.y + 0.6, f.z)), townsman(1, (f.x + 0.9, f.y + 1.2, f.z)), townsman(2, (f.x + 0.2, f.y - 0.6, f.z)), townswoman((f.x - 0.3, f.y + 2.0, f.z))]
         for i, p in enumerate(ps):
             pose_idle(p, clip='cheer', t=3.6 + 0.15 * i, heading=[-20, 10, 0, 5][i])
@@ -44,6 +44,20 @@ for w in which:
         man = modern_man(at=(c.x + 0.95, c.y - 0.4, bed['floor'])); pose_idle(man, heading=-90)
         area('rim', (c.x - 1.2, c.y + 1.6, 2.2), (c.x + 0.9, c.y - 0.4, 1.2), 300, 1.0)
         cam.data.lens = 20; look(cam, (c.x + 2.1, c.y - 1.7, 1.65), (c.x + 0.2, c.y + 0.1, 0.75))
+    elif w == 'bakery':
+        daylight(strength=1.0, sun_rot=(math.radians(50), 0, math.radians(30)), sun_energy=4.0)
+        g, objs = castle()
+        f = ray_down(objs, -0.3, 8.1, 300)
+        fl = [ray_down(objs, f.x + dx, f.y + dy, 300).z for dx in (-3, 0, 3) for dy in (-3, 0, 3, 5)]
+        print('FLOOR spread', round(min(fl), 3), round(max(fl), 3))
+        z0 = max(fl) + 0.02
+        cobble_ground(30, (f.x, f.y, z0))
+        st, info = bakery(at=(f.x, f.y + 1.5, z0))
+        bk = baker(at=(f.x - 0.1, f.y + 2.35, z0)); pose_idle(bk, heading=0)
+        cu = townsman(1, (f.x + 0.2, f.y + 0.35, z0)); pose_idle(cu, heading=180)
+        coin('c1', (f.x + 0.15, f.y + 1.3, z0 + 0.96 + 0.0011))
+        area('rim', (f.x - 1.5, f.y + 4.0, z0 + 2.6), (f.x, f.y + 2.3, z0 + 1.4), 800, 1.5, (1, 0.88, 0.7))
+        cam.data.lens = 28; look(cam, (f.x + 1.6, f.y - 2.6, z0 + 1.75), (f.x, f.y + 1.6, z0 + 1.15))
     elif w == 'house':
         daylight(strength=1.0, sun_rot=(math.radians(45), 0, math.radians(-30)), sun_energy=4.0)
         g, objs = house()

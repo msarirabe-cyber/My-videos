@@ -54,6 +54,23 @@ THRONE = Vector((0.07, 13.12, 1.15))   # seat cushion top of the middle throne (
 def castle():
     # the scan comes in ~3x too small (courtyard ~7 m across); real Bellver's is ~3x that
     g, objs = import_usdz(A + 'buildings/bellver_castle/Bellver_castle.usdz', 'Castle', scale=0.03)
+    # the scan is tilted (~11 deg): fit a plane to the courtyard floor and level it
+    pts = []
+    for r in (1.5, 3, 4.5, 6, 7.5):
+        for a in range(0, 360, 20):
+            h = ray_down(objs, -0.3 + r * math.cos(math.radians(a)), 8.1 + r * math.sin(math.radians(a)), 300)
+            if h is not None and h.z < 62: pts.append(tuple(h))
+    P = np.array(pts); A_ = np.c_[P[:, 0], P[:, 1], np.ones(len(P))]
+    (ax, ay, az), *_ = np.linalg.lstsq(A_, P[:, 2], rcond=None)
+    n = Vector((-ax, -ay, 1)).normalized()
+    q = n.rotation_difference(Vector((0, 0, 1)))
+    piv = Vector((-0.3, 8.1, ax * -0.3 + ay * 8.1 + az))
+    M = Matrix.Translation(piv) @ q.to_matrix().to_4x4() @ Matrix.Translation(-piv)
+    g.matrix_world = M @ g.matrix_world
+    # put the courtyard floor at z = 0 so everything else is simple
+    g.location.z -= piv.z
+    bpy.context.view_layer.update()
+    print('castle levelled by %.1f deg' % math.degrees(q.angle))
     return g, objs
 
 
@@ -138,3 +155,32 @@ def bedroom():
     m = mattress('Mattress', (c[0], c[1], top.z), size=(L, W, 0.2), rz=0 if along_x else math.pi / 2)
     print('BED frame', mn.round(2), mx.round(2), 'slats', round(top.z, 3), 'mattress', round(L, 2), round(W, 2))
     return objs, dict(center=Vector((c[0], c[1], top.z)), mattress=m, frame=bg, along_x=along_x, floor=floor.z)
+
+
+MARKET = A + 'props/medieval_market/Medieval_Market_Asset_Pack.usdz'
+COURT = Vector((-0.3, 8.1, 0.0))     # castle courtyard centre, floor levelled to z=0
+
+
+def bakery(at=None, rz=0.0, loaves=5, seed=0):
+    """the bakery stall: market stall + awning from the Medieval Market pack, produce removed,
+    loaves on the counter, flour sacks and pots beside it. Front (customer side) faces -Y
+    before rotation. Returns (group, info)."""
+    g, objs = import_usdz(MARKET, 'BakeryModel', scale=0.01)
+    root = bpy.data.objects.new('Bakery', None); bpy.context.scene.collection.objects.link(root)
+    g.parent = root
+    drop = ('Apple', 'Carrot', 'Melon', 'Shroom', 'Box', 'Wooden_Crate', 'Bottle', 'Handcart', 'Barrel1', 'Bucket', 'Sack2_001')
+    for o in objs:
+        if o.type == 'MESH' and o.name.startswith(drop):
+            o.hide_render = True; o.hide_viewport = True
+    top = 0.96
+    rnd = random.Random(seed); L = []
+    spots = [(-0.7, 0.05, 'round'), (-0.4, 0.12, 'oval'), (-0.1, 0.02, 'round'), (0.2, 0.12, 'oval'), (0.5, 0.05, 'round'),
+             (-0.55, -0.2, 'oval'), (0.35, -0.18, 'round')][:loaves]
+    for k, (x, y, kind) in enumerate(spots):
+        lo = loaf('Loaf%d' % k, (x, y, top), rz=rnd.uniform(0, 3.14), kind=kind, seed=k + seed)
+        lo.parent = root; L.append(lo)
+    if at is not None:
+        root.location = at
+    root.rotation_euler = (0, 0, rz)
+    bpy.context.view_layer.update()
+    return root, dict(objs=objs, loaves=L, top=top)

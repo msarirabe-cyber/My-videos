@@ -36,6 +36,7 @@ Only **CC BY 4.0** or **CC0** assets go here. No CC BY-NC, no CC BY-SA, no Sketc
 | Chess | Chessboard with a full set of pieces. | `props/chess/chess.fbx` | CC BY 4.0 | "Chess" (https://skfb.ly/oYQtT) by Verfassen is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 | Apple | Photoscanned apple. | `props/apple/scene.gltf` | CC BY 4.0 | This work is based on "Apple" (https://sketchfab.com/3d-models/apple-da0cfd4c6a4e41c5aaf06797b463235b) by Moshe Caine (https://sketchfab.com/mosheca) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) |
 | Garden/Lawn Relaxing Chair | Lawn chair. | `props/lawn_chair/source/Chair fbx.fbx` | CC BY 4.0 | "Garden/Lawn Relaxing Chair VaibhavJoshiDesigns" (https://skfb.ly/oOSxV) by VaibhavJoshiDesigns is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
+| Medieval Market Asset Pack | Market stall with striped awning and wheel, handcart, barrel, crates, sacks, pottery, bottles, bucket, fruit/veg. Used as the bakery stall in the inflation Short. | `props/medieval_market/Medieval_Market_Asset_Pack.usdz` | CC BY 4.0 | "Medieval Market Asset Pack" (https://skfb.ly/oKHVr) by vmatthew is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 | Retro TV | Old CRT television. | `props/retro_tv/Retro_TV.usdz` | CC BY 4.0 | "Retro TV" (https://skfb.ly/6SJqq) by Alana G is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 
 ## Vehicles
