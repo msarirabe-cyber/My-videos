@@ -76,7 +76,6 @@ elif name in ('s05_bed_phone', 's06_wake', 's09_alarm', 's11_bed_night'):
         world((0.01, 0.014, 0.03), 1.0)
         light('AREA', (-2.4, 0.3, 1.8), 40, (0.45, 0.55, 0.9), 1.6, rot=(0, math.radians(-75), 0), name='Moon')
         light('POINT', (NS.x - 0.2, NS.y - 0.3, 1.5), 20, (1.0, 0.55, 0.25), 0.2, name='WarmLamp')
-        ph = d['phone']; ph.location = (NS.x - 0.05, NS.y + 0.05, 0.62 + 0.004); ph.rotation_euler = (math.radians(-90), 0, math.radians(15))
         step_to(30); h = hips_pos(ha)
         cam.data.lens = 24; look(cam, (h.x + 0.9, h.y - 2.4, 1.4), (h.x - 0.3, h.y, 0.85))
         render_still(f'{OUT}/{name}.png')

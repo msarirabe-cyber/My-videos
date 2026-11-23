@@ -26,15 +26,15 @@ def build(part='ext', engine='CYCLES', res=(540, 960), samples=24):
     nt.links.new(n.outputs['Fac'], bp.inputs['Height']); nt.links.new(bp.outputs['Normal'], nt.nodes['Principled BSDF'].inputs['Normal'])
     rv = nt.nodes.new('ShaderNodeMapRange'); nt.links.new(n.outputs['Fac'], rv.inputs[0]); rv.inputs[3].default_value = 0.15; rv.inputs[4].default_value = 0.55
     nt.links.new(rv.outputs[0], nt.nodes['Principled BSDF'].inputs['Roughness'])
-    props.bevel_box('Street', (80, 30, 0.2), (0, -6.5, -0.25), asphalt, 0.01)
-    props.bevel_box('Sidewalk', (80, 3.4, 0.15), (0, 10.3, -0.075), mat('concrete', (0.12, 0.12, 0.12), 0.7), 0.02)
-    props.bevel_box('Curb', (80, 0.18, 0.17), (0, 8.55, -0.085), mat('curb', (0.16, 0.16, 0.16), 0.6), 0.02)
+    props.bevel_box('Street', (80, 30, 0.2), (0, -6.56, -0.25), asphalt, 0.01)
+    props.bevel_box('Sidewalk', (80, 3.3, 0.15), (0, 10.31, -0.075), mat('concrete', (0.12, 0.12, 0.12), 0.7), 0.02)
+    props.bevel_box('Curb', (80, 0.18, 0.17), (0, 8.555, -0.09), mat('curb', (0.16, 0.16, 0.16), 0.6), 0.02)
     # neighbouring dark buildings so the club doesn't float in space
     try:
         r2, o2 = import_asset('assets/buildings/old_apartment_building/Old_Apartment_Building.usdz', 'Apts')
         for o in o2:
             if o.type == 'MESH' and o.data.materials and o.data.materials[0].name.startswith('glass'): o.hide_render = True
-        r2.scale = (0.05, 0.05, 0.05); r2.location = (-24, 25, 0); r2.rotation_euler.z = math.radians(0)
+        r2.scale = (0.05, 0.05, 0.05); r2.location = (-34, 30, 0); r2.rotation_euler.z = math.radians(0)
     except Exception as e:
         print('apts', e)
     # moon + night light
@@ -82,14 +82,14 @@ def build(part='ext', engine='CYCLES', res=(540, 960), samples=24):
     dutil.head_layer(ha, hres, pitch=[(1, 26), (300, 30), (700, 28)])
     # dancers in the dark behind him
     dancers = []
-    for nm_, sh, tr, clip, at, hd, beard in (('D1', (0.25, 0.3, 0.45), (0.5, 0.5, 0.55), 'dance_twist', (-2.6, 17.4), 20, True),
-                                              ('D2', (0.6, 0.25, 0.2), (0.3, 0.3, 0.3), 'dance_2', (0.3, 18.4), -30, False),
-                                              ('D3', (0.2, 0.35, 0.25), (0.7, 0.65, 0.55), 'dance_lambada', (-1.0, 20.5), 10, True)):
+    for nm_, sh, tr, clip, at, hd, beard in (('D1', (0.25, 0.3, 0.45), (0.5, 0.5, 0.55), 'dance_twist', (-2.4, 17.3), 20, True),
+                                              ('D2', (0.6, 0.25, 0.2), (0.3, 0.3, 0.3), 'dance_2', (-3.85, 17.8), -30, False),
+                                              ('D3', (0.2, 0.35, 0.25), (0.7, 0.65, 0.55), 'dance_lambada', (-2.3, 20.4), 10, True)):
         r, a = people.import_mrman(nm_, sh, tr, beard=beard)
         sq = mocap.Sequence(in_place=1.5); sq.add(clip); sq.add(clip, blend=0.5); sq.add(clip, blend=0.5)
         mocap.apply(a, sq, start_frame=1, at=at, heading=hd); dancers.append(a)
     g, ga = people.import_girl()
     sq = mocap.Sequence(in_place=1.5); sq.add('dance_whirl'); sq.add('dance_whirl', blend=0.5)
-    mocap.apply(ga, sq, start_frame=1, at=(-3.6, 19.6), heading=-20)
+    mocap.apply(ga, sq, start_frame=1, at=(-4.0, 21.3), heading=-20)
     cam = camera(lens=30)
     return dict(cam=cam, hero=ha, hero_res=hres)

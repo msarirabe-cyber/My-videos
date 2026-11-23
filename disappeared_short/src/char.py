@@ -211,3 +211,34 @@ def hood_up(parts, arm, mat_):
     # bone space: place the shell centre on the head (bone head + up along the bone)
     h.matrix_world = Matrix.Translation(hw) @ Matrix.Identity(4)
     return h
+
+def tuck_hair(parts, arm, hood):
+    """shape key 'under_hood' on the hair: every hair vertex that would poke through the hood is
+    pulled inside it (rays from the head centre; hair visible in the face opening is left alone).
+    Computed in rest pose - hood and hair both follow the head bone."""
+    from mathutils.bvhtree import BVHTree
+    hair = parts['Hair']
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get()
+    he = hood.evaluated_get(dg)
+    tree = BVHTree.FromObject(hood, dg)
+    Mh = hood.matrix_world; Mhi = Mh.inverted()
+    # head centre: middle of the skin mesh bounds
+    sk = parts['Skin']; P = [sk.matrix_world @ v.co for v in sk.data.vertices]
+    c = sum(P, Vector()) / len(P); c.z += 0.03
+    if not hair.data.shape_keys: hair.shape_key_add(name='Basis')
+    key = hair.shape_key_add(name='under_hood', from_mix=False)
+    Mw = hair.matrix_world; Mwi = Mw.inverted()
+    moved = 0
+    for v, kv in zip(hair.data.vertices, key.data):
+        p = Mw @ v.co; d = (p - c); dist = d.length
+        if dist < 1e-6: continue
+        o = Mhi @ c; dl = (Mhi.to_3x3() @ d).normalized()
+        hit, nrm, idx, t = tree.ray_cast(o, dl, 1.0)
+        if hit is None: continue
+        tw = (Mh @ hit - c).length
+        lim = tw - 0.006
+        if dist > lim:
+            kv.co = Mwi @ (c + d.normalized() * max(lim, 0.02)); moved += 1
+    key.value = 0.0
+    return key, moved

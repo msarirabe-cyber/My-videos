@@ -4,7 +4,7 @@ from mathutils import Vector
 from common import *
 import props, char, mocap, dutil
 
-HERO_AT = (3.82, 2.98)          # standing in front of the vanity, facing the mirror (-Y)
+HERO_AT = (3.82, 3.08)          # standing in front of the vanity, facing the mirror (-Y)
 MIRROR_Y = 2.11
 
 def build(mood='cold', engine='CYCLES', res=(540, 960), samples=24, hood=False):
@@ -27,11 +27,14 @@ def build(mood='cold', engine='CYCLES', res=(540, 960), samples=24, hood=False):
     fab = parts['Outfit_Top'].data.materials[0]
     hd = char.split_hood(parts, ha)
     hu = char.hood_up(parts, ha, fab)
+    tk, _ = char.tuck_hair(parts, ha, hu)
     sad = char.add_sad_face(parts)
     cam = camera(lens=35)
-    return dict(cam=cam, hero=ha, parts=parts, hood_down=hd, hood_up=hu, sad=sad)
+    return dict(cam=cam, hero=ha, parts=parts, hood_down=hd, hood_up=hu, sad=sad, tuck=tk)
 
 def set_hood(d, up, frame=None):
     d['hood_up'].hide_render = not up; d['hood_down'].hide_render = up
+    d['tuck'].value = 1.0 if up else 0.0
     if frame is not None:
+        d['tuck'].keyframe_insert('value', frame=frame)
         d['hood_up'].keyframe_insert('hide_render', frame=frame); d['hood_down'].keyframe_insert('hide_render', frame=frame)

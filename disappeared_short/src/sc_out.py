@@ -54,6 +54,14 @@ def build_city(engine='CYCLES', res=(540, 960), samples=24, nframes=150):
             if 'SAT' in o.name: o.hide_render = True; continue
             o.data.materials.clear(); o.data.materials.append(sm)
     r.scale = (1.6, 1.6, 1.6); r.location = (-3200, 800, -2); r.rotation_euler.z = math.radians(25)
+    bpy.context.view_layer.update()
+    import bmesh   # keep only the far bank: delete every part of the city model closer than 450 m to the promenade
+    for o in objs:
+        if o.type != 'MESH' or o.hide_render: continue
+        M = o.matrix_world; bm = bmesh.new(); bm.from_mesh(o.data)
+        kill = [f for f in bm.faces if any((M @ v.co).y < 450 for v in f.verts)]
+        if kill: bmesh.ops.delete(bm, geom=kill, context='FACES'); bm.to_mesh(o.data)
+        bm.free()
     # river between us and the skyline
     water = mat('river', (0.02, 0.025, 0.03), 0.08)
     props.bevel_box('River', (6000, 1400, 1), (0, 720, -3.5), water, 0.1)
@@ -72,8 +80,9 @@ def build_city(engine='CYCLES', res=(540, 960), samples=24, nframes=150):
     sets.rain((0, 2), (30, 14), 10, 9000, (1, nframes + 30))
     hr, ha, parts = char.import_hero('hoodie', 'Hero')
     char.split_hood(parts, ha).hide_render = True
-    char.hood_up(parts, ha, parts['Outfit_Top'].data.materials[0])
-    seq = mocap.Sequence(); seq.add('run_start', start=0.0, end=1.9); seq.add('run', start=0.3, end=4.4, blend=0.3)
+    hu = char.hood_up(parts, ha, parts['Outfit_Top'].data.materials[0])
+    char.tuck_hair(parts, ha, hu)[0].value = 1.0
+    seq = mocap.Sequence(); seq.add('run', start=0.3, end=4.4); seq.add('run', start=0.3, end=4.4, blend=0.3)   # running the whole shot
     res = mocap.apply(ha, seq, start_frame=1, at=(-8.0, 4.5), heading=90)
     cam = camera(lens=30)
     return dict(cam=cam, hero=ha, hero_res=res)
@@ -87,7 +96,7 @@ def build_fence(engine='CYCLES', res=(540, 960), samples=24, nframes=250):
         for o in fo:
             if o.type == 'MESH' and o.name.split('.')[0] != 'modular_chainlink_fence_double':
                 o.hide_render = True; o.hide_viewport = True
-        fr.location = (i * 1.91 + 1.0, 2.2, 0)
+        fr.location = (i * 1.935 + 1.0, 2.2, 0)
     sets.street_lamp((-3.4, 1.9, 0.0), 0, (1.0, 0.85, 0.65), 1100, beam=True)
     light('SUN', (0, 0, 10), 0.25, (0.45, 0.58, 1.0), 0.02, rot=(math.radians(60), 0, math.radians(160)), name='Moonlight')
     light('AREA', (0.5, 3.5, 2.2), 60, (0.5, 0.6, 1.0), 2, rot=(math.radians(-70), 0, 0), name='Rim')
@@ -95,7 +104,8 @@ def build_fence(engine='CYCLES', res=(540, 960), samples=24, nframes=250):
     hr, ha, parts = char.import_hero('hoodie', 'Hero')
     fab = parts['Outfit_Top'].data.materials[0]
     char.split_hood(parts, ha).hide_render = True
-    char.hood_up(parts, ha, fab)
+    hu = char.hood_up(parts, ha, fab)
+    char.tuck_hair(parts, ha, hu)[0].value = 1.0
     seq = mocap.Sequence(in_place=1.0); seq.add('run_to_stop', start=0.0, end=1.7); seq.add('idle_still', start=0.5, end=8.0, blend=0.4)
     res = mocap.apply(ha, seq, start_frame=1, at=(-4.6, 1.0), heading=60)
     cam = camera(lens=30)
