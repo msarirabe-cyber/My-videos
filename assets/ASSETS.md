@@ -37,6 +37,11 @@ Only **CC BY 4.0** or **CC0** assets go here. No CC BY-NC, no CC BY-SA, no Sketc
 | Apple | Photoscanned apple. | `props/apple/scene.gltf` | CC BY 4.0 | This work is based on "Apple" (https://sketchfab.com/3d-models/apple-da0cfd4c6a4e41c5aaf06797b463235b) by Moshe Caine (https://sketchfab.com/mosheca) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) |
 | Garden/Lawn Relaxing Chair | Lawn chair. | `props/lawn_chair/source/Chair fbx.fbx` | CC BY 4.0 | "Garden/Lawn Relaxing Chair VaibhavJoshiDesigns" (https://skfb.ly/oOSxV) by VaibhavJoshiDesigns is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 | Retro TV | Old CRT television. | `props/retro_tv/Retro_TV.usdz` | CC BY 4.0 | "Retro TV" (https://skfb.ly/6SJqq) by Alana G is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
+| Old bed frame (Poly Haven) | Metal bed frame (no mattress). | `props/ph_old_bed_frame/old_bed_frame.gltf` | CC0 | "Old Bed Frame" by Poly Haven (polyhaven.com), CC0 |
+| Painted wooden nightstand (Poly Haven) | Small nightstand with drawer. | `props/ph_painted_wooden_nightstand/painted_wooden_nightstand.gltf` | CC0 | "Painted Wooden Nightstand" by Poly Haven (polyhaven.com), CC0 |
+| Street lamp 01 / 02 (Poly Haven) | Classic street lamp post / wall lantern. | `props/ph_street_lamp_01/`, `props/ph_street_lamp_02/` | CC0 | "Street Lamp 01/02" by Poly Haven (polyhaven.com), CC0 |
+| Modular chain-link fence (Poly Haven) | Fence panels, posts, gate. | `props/ph_modular_chainlink_fence/modular_chainlink_fence.gltf` | CC0 | "Modular Chainlink Fence" by Poly Haven (polyhaven.com), CC0 |
+| Throw pillows / Side table 01 (Poly Haven) | Cushions; small side table. | `props/ph_throw_pillows_01/`, `props/ph_side_table_01/` | CC0 | Poly Haven (polyhaven.com), CC0 |
 
 ## Vehicles
 | Name | What it is | Path | License | Credit line |

@@ -243,9 +243,13 @@ def clip_index():
 class Sequence:
     """Chain clips with heading/position alignment and cross-fades."""
 
-    def __init__(self, fps=30):
+    def __init__(self, fps=30, in_place=0.0):
+        """in_place: if > 0, remove the slow horizontal drift of the hips
+        (gaussian sigma in seconds) so idle/dance clips stay on their spot;
+        quick sway and weight shifts are kept."""
         self.fps = fps
         self.items = []
+        self.in_place = in_place
 
     def add(self, clip, start=0.0, end=None, blend=0.3, speed=1.0, hold=0.0, turn=0.0):
         """clip: name in clips/; start/end seconds within the clip (T-pose frame
@@ -304,6 +308,13 @@ class Sequence:
             out_local = np.concatenate([out_local[:a], blend_loc, loc[nb:]])
             out_root = np.concatenate([out_root[:a], blend_root, root[nb:]])
             marks.append((a, len(out_local)))
+        if self.in_place and len(out_root) > 3:
+            r = out_root.copy()
+            pad = int(self.in_place * self.fps * 3)
+            ext = np.concatenate([np.repeat(r[:1], pad, 0), r, np.repeat(r[-1:], pad, 0)])
+            drift = smooth(ext, self.in_place * self.fps)[pad:pad + len(r)]
+            r[:, :2] -= drift[:, :2] - r[0, :2]
+            out_root = r
         return ref, out_local, out_root, marks
 
 

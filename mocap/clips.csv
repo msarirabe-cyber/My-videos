@@ -77,3 +77,20 @@ drag_heavy,81_07,action,pull heavy object,leans back and pulls a heavy object wh
 sit_ground,82_05,sit,sitting on ground relaxing,sits on the floor knees up leaning back on hands; not cross-legged
 surprised,120_15,emotion,Mickey Surprised,big startled jump back at ~4.5 s (cartoonish - use the first 0.5 s of the reaction for a shock)
 laugh_2,80_44,emotion,laughing,second laugh take
+dance_twist,141_12,dance,"Dance, Twist",club dancing - twist
+dance_lambada,55_02,dance,lambada dance,club dancing - hips
+dance_whirl,55_01,dance,"dance, whirl",club dancing - spins
+dance_2,111_05,dance,Dance,club dancing
+dance_macarena,143_35,dance,Macarena Dance,arm-heavy dance
+walk_depressed,142_05,walk,Depressed,slumped slow walk (long take - use a section)
+mope,141_27,emotion,Mope,slumped standing
+mope_2,111_14,emotion,Mope,slumped standing
+walk_sad_2,142_15,walk,Sad,sad walk (long take - use a section)
+stand_still,111_28,idle,Standing still,very still standing
+put_on_pullover,79_21,action,putting on a pull over,arms up over the head - use for pulling a hood up
+roll_over,111_21,fall,Roll over,lying on the floor rolling over
+dial_phone,79_37,action,dialing phone,holds a phone in front and taps it
+get_up_side,140_03,fall,Get Up Laying on Side,starts lying on the side (0-1.5 s) then sits up and stands
+get_up_side_2,140_04,fall,Get Up Laying on Side,lying on side with an arm reaching forward then gets up
+lay_down_get_up,114_11,fall,Laying down and getting up,long take
+get_up_back,139_18,fall,Get Up From Ground Laying on Back,starts lying on the back
