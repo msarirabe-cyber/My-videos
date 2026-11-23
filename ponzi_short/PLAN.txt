@@ -1,0 +1,22 @@
+PONZI SCHEME - 15 FRAMINGS, ABOUT 37.5 SECONDS
+(Times are from the pauses in the voice - match every framing to the exact words with Whisper.)
+
+CAMERA: CALM, CLEAR, FOCUSED (CLAUDE.md section 6 + UPDATES.md). A new framing every 2-3 s, only when the voice moves on. Simple smooth moves (push, pull, slide, gentle crane). Smooth 0.6-0.9 s glides between framings. Never the same move twice in a row. No motion blur.
+
+1. 0.0-2.8  "Ponzi say: Give me money. I invest."  FOCUS: Ponzi at his desk holding out his hand. Opening: start close on his big fake smile, smooth pull-back to reveal him at the desk.
+2. 3.0-4.2  "I give you DOUBLE back."  FOCUS: one money stack becoming two. Gentle push-in on his hands holding up one stack, then two.
+3. 4.8-6.0  "People give Ponzi money."  FOCUS: blue investors handing over money. Slow lateral dolly along the line of blue investors.
+4. 6.4-7.7  "Ponzi not invest money."  FOCUS: money going into the drawer. Macro insert: his hand stuffing the money into the drawer.
+5. 8.0-9.5  "Ponzi buy hot girlfriend."  FOCUS: Ponzi and the flapper girlfriend. Pull-back as they walk arm-in-arm toward the camera.
+6. 9.8-10.5  "Ponzi wait."  FOCUS: Ponzi with feet on the desk, checking his pocket watch. Slow push-in.
+7. 10.9-13.2  "New people come. Give Ponzi MORE money."  FOCUS: brown investors arriving, his pile growing. Over-the-shoulder from behind Ponzi toward the brown group walking in.
+8. 13.6-16.1  "Ponzi take NEW people money… give to OLD people."  FOCUS: money passing from brown hands to blue hands. Line-follow: the camera follows the money stack from the brown investor's hand, through Ponzi's hands, to a blue investor.
+9. 16.4-18.9  "Old people happy! Old people tell friends."  FOCUS: blue investors cheering, then whispering. Gentle pull-back from the cheering faces to the whispering pair.
+10. 19.2-20.1  "MORE people come."  FOCUS: the crowd outside. Smooth crane-up over the street as a big crowd forms at Ponzi's door.
+11. 20.5-22.8  "But one day… new people no more coming."  FOCUS: the empty street. Slow side slide along the now-empty street, ending on Ponzi waiting alone at the door.
+12. 23.1-25.4  "No new money. No money for anybody."  FOCUS: the money pile shrinking, then pockets turned out. Top-down slow push on the shrinking pile; then the blue investors turning out empty pockets.
+13. 25.7-28.4  "Everybody lose money. Ponzi go to JAIL."  FOCUS: sad investors, then Ponzi behind bars. Foreground wipe (a jail bar slides past the lens) to Ponzi holding the bars; slow pull-back.
+14. 28.7-32.9  "That is Ponzi scheme. If someone promise you easy money… RUN to mama."  FOCUS: the stranger offering money, then the young man running to mama. Front retreat ahead of the young man running home into mama's open arms.
+15. 33.2-37.5  "Subscribe if you want understand money in simple words."  FOCUS: Ponzi in his cell, waving sadly. Ending move: slow push-in on his face, still moving until the last frame.
+
+CHECK: 15 framings, average ~2.5 s, calm and clear, no move repeated back-to-back, push/pull balanced, everything said is shown as it is said.
