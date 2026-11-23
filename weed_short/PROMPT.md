@@ -5,7 +5,7 @@
 `PLAN.txt` is the shot list (FOCUS + camera for every framing).
 
 ## AUDIO
-- Voice: `weed_voice.mp3` (1.2x + room echo, 18.2 s). Time everything with Whisper (word-level); PLAN.txt times are estimates.
+- Voice: `weed_voice.mp3` (1.2x, NO echo, 18.2 s). Time everything with Whisper (word-level); PLAN.txt times are estimates.
 - Video length ~19.5 s (voice ends ~17.4 s; the last image keeps moving).
 - **NO MUSIC** (the owner adds it). Export: full video (voice + SFX), voice-only WAV, SFX-only WAV.
 - SFX: plastic bag rustle, a cough, phone dial beeps, police siren (short), car doors, knock on the door, handcuff click, a sad little "bye" wave whoosh.
