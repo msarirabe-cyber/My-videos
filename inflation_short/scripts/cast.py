@@ -226,6 +226,11 @@ def _woman_texture():
         pinkish = (r - g > 0.18) & (b - g > 0.05) & (s > 0.25)
         lilac = (b > g + 0.08) & (r > g + 0.05) & (mx > 0.6)
         mask = pinkish | lilac
+        H_, W_ = mask.shape
+        yy, xx = _np.mgrid[0:H_, 0:W_]
+        # keep the face (lips) untouched: face island of the atlas, left-middle area
+        face = (xx > 0.04 * W_) & (xx < 0.22 * W_) & (yy > 0.42 * H_) & (yy < 0.6 * H_)
+        mask &= ~face
         lum = (0.3 * r + 0.59 * g + 0.11 * b)[..., None]
         brown = _np.array([0.32, 0.2, 0.11]) * (0.5 + lum)
         im2 = im.copy(); im2[mask] = brown[mask]
@@ -253,7 +258,52 @@ def townswoman(at=(0, 0, 0)):
     hb = bone_head(c, 'Head')[0]; ht = bone_head(c, 'HeadTop_End')[0]
     brow = hb.z + (ht.z - hb.z) * 0.62
     chin = hb.z - 0.01
-    sc = shell_groups(body, 'Woman_scarf', scarf, ['Head', 'Neck'], offset=0.016,
-                      extra=lambda w, n: (w.z > brow) or (n.y > -0.35 and w.z > chin - 0.06))
+    sc = head_scarf(c, body, scarf, hb, ht, brow, chin)
     c['meshes'].append(sc)
     return c
+
+
+def head_scarf(c, body, mat, hb, ht, brow, chin):
+    """a cloth hood fitted around the head + hair (every direction: outermost head vertex
+    + 1.5 cm), open at the face, falling to the neck. Skinned to the head."""
+    dom = dominant_groups(body); mw = body.matrix_world
+    P = np.array([tuple(mw @ v.co) for i, v in enumerate(body.data.vertices) if 'Head' in dom[i]])
+    ctr = np.array([hb.x, hb.y + 0.005, (brow + hb.z) / 2 + 0.02])
+    D = P - ctr; R = np.linalg.norm(D, axis=1); U = D / R[:, None]
+    nu, nv = 48, 28
+    verts = []; grid = {}
+    for i in range(nv + 1):
+        th = math.pi * i / nv                        # 0 top .. pi bottom
+        for j in range(nu):
+            ph = 2 * math.pi * j / nu
+            d = np.array([math.sin(th) * math.cos(ph), math.sin(th) * math.sin(ph), math.cos(th)])
+            near = U @ d > math.cos(math.radians(14))
+            r = (R[near].max() if near.any() else 0.09) + 0.015
+            p = ctr + d * r
+            # below the jaw the cloth drapes straight down to the neck instead of closing in
+            if p[2] < chin - 0.02:
+                continue
+            grid[(i, j)] = len(verts); verts.append(p)
+    faces = []
+    for i in range(nv):
+        for j in range(nu):
+            q = [(i, j), (i, (j + 1) % nu), (i + 1, (j + 1) % nu), (i + 1, j)]
+            if not all(k in grid for k in q): continue
+            cen = np.mean([verts[grid[k]] for k in q], 0)
+            # face opening: front, between chin and just above the brow
+            if cen[1] < ctr[1] - 0.03 and chin - 0.03 < cen[2] < brow + 0.015 and abs(cen[0] - ctr[0]) < 0.075:
+                continue
+            faces.append(tuple(grid[k] for k in q))
+    me = bpy.data.meshes.new('Woman_scarf'); o = bpy.data.objects.new('Woman_scarf', me)
+    bpy.context.scene.collection.objects.link(o)
+    me.from_pydata([tuple(v) for v in verts], [], faces); me.update()
+    for pl in me.polygons: pl.use_smooth = True
+    me.materials.append(mat)
+    g = o.vertex_groups.new(name=bone(c, 'Head')); g.add(list(range(len(verts))), 1.0, 'REPLACE')
+    sm = o.modifiers.new('smooth', 'SMOOTH'); sm.iterations = 6; sm.factor = 0.6
+    sol = o.modifiers.new('solid', 'SOLIDIFY'); sol.thickness = 0.004; sol.offset = 1
+    md = o.modifiers.new('arm', 'ARMATURE'); md.object = c['arm']
+    with bpy.context.temp_override(object=o):
+        bpy.ops.object.modifier_move_to_index(modifier='arm', index=0)
+    sub = o.modifiers.new('sub', 'SUBSURF'); sub.levels = 1
+    return o
