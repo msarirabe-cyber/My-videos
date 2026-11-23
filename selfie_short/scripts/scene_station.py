@@ -24,6 +24,19 @@ mon,ms=monitor('Monitor',GEN+'monitor_wanted.png'); mon.location=(0.0,b[0][1]+0.
 kb=keyboard(); kb.location=(0,HY-0.02,b[1][2]+0.009)
 mo=mouse(); mo.location=(-0.32,HY-0.02,b[1][2])
 cb,co=polyhaven('clipboard',(0.55,b[0][1]+0.35,b[1][2]),-20)
+# monitor: WANTED page -> the new selfie message arrives at the ping (16.62 s)
+mm=ms.data.materials[0]; nt=mm.node_tree; bsdf=nt.nodes['Principled BSDF']
+t1=[n for n in nt.nodes if n.type=='TEX_IMAGE'][0]
+t2=nt.nodes.new('ShaderNodeTexImage'); t2.image=bpy.data.images.load(GEN+'monitor_selfie.png'); t2.extension='CLIP'
+mx=nt.nodes.new('ShaderNodeMix'); mx.data_type='RGBA'
+nt.links.new(t1.outputs['Color'],mx.inputs[6]); nt.links.new(t2.outputs['Color'],mx.inputs[7])
+nt.links.new(mx.outputs[2],bsdf.inputs['Base Color']); nt.links.new(mx.outputs[2],bsdf.inputs['Emission Color'])
+for f,v in ((1,0),(fr(16.6),0),(fr(16.62),1)):
+    mx.inputs['Factor'].default_value=v; mx.inputs['Factor'].keyframe_insert('default_value',frame=f)
+for fc in nt.animation_data.action.fcurves:
+    for kp in fc.keyframe_points: kp.interpolation='CONSTANT'
+# thumbs-up (finger pose on top of the mocap hand raise)
+grip(a,res,'Right',(fr(16.85),fr(18.3)),kind='thumbs_up',ease=5)
 polyhaven('potted_plant_01',(-1.4,0.9,0),0)
 polyhaven('metal_office_desk',(2.6,1.8,0),180)
 m2,_=monitor('Monitor2',GEN+'monitor_wanted.png'); m2.location=(2.6,1.9,0.79); m2.rotation_euler=(0,0,math.pi)

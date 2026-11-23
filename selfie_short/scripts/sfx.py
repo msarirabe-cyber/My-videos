@@ -144,12 +144,12 @@ EVENTS = [
     ('whoosh', (14.15, 0.35, 500, 2200, 0.08)),  # hand through the hair
     ('shutter', (15.5,)),                  # selfie
     ('tick', ()),
-    ('whoosh', (16.15, 0.5, 400, 4000, 0.28)),   # message flies off
+    ('whoosh', (16.15, 0.5, 400, 4000, 0.18)),   # message sent
     ('ping', (16.62,)),                    # notification at the station
-    ('typing', (16.9, 17.3, 7, 0.22)),
-    ('siren', (17.9, 1.0, 0.2)),
-    ('door', (18.15,)),
-    ('cuffs', (18.5,)),
+    ('typing', (16.3, 16.6, 7, 0.2)),
+    ('siren', (18.0, 1.1, 0.18)),
+    
+    ('cuffs', (18.42,)),
     ('door', (19.35, 0.4)),
     ('engine', (21.4, 26.0)),
 ]

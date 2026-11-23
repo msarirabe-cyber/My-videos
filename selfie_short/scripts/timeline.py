@@ -45,8 +45,9 @@ class CamTrack:
     def __init__(self):
         self.segs = []
 
-    def add(self, f0, f1, locs, tgts, lens=(35, 35), roll=(0, 0), ease=ease_out, name='', ups=None):
-        self.segs.append(dict(f0=f0, f1=f1, locs=locs, tgts=tgts, lens=lens, roll=roll, ease=ease, name=name, ups=ups))
+    def add(self, f0, f1, locs, tgts, lens=(35, 35), roll=(0, 0), ease=ease_out, name='', ups=None, fn=None):
+        """fn(f, e) -> (loc, tgt, up) overrides locs/tgts/ups (camera relative to a moving object)"""
+        self.segs.append(dict(f0=f0, f1=f1, locs=locs, tgts=tgts, lens=lens, roll=roll, ease=ease, name=name, ups=ups, fn=fn))
         return self
 
     def at(self, f):
@@ -58,10 +59,16 @@ class CamTrack:
             seg = self.segs[0] if f < self.segs[0]['f0'] else self.segs[-1]
         u = (f - seg['f0']) / max(1, seg['f1'] - seg['f0'])
         e = seg['ease'](u)
+        if seg['fn'] is not None:
+            loc, tgt, up = seg['fn'](f, e)
+            lens = seg['lens'][0] + (seg['lens'][1] - seg['lens'][0]) * e
+            return np.array(loc), np.array(tgt), lens, 0.0, np.array(up)
         loc = catmull(seg['locs'], e); tgt = catmull(seg['tgts'], e)
         lens = seg['lens'][0] + (seg['lens'][1] - seg['lens'][0]) * e
         roll = seg['roll'][0] + (seg['roll'][1] - seg['roll'][0]) * e
         up = catmull(seg['ups'], e) if seg['ups'] is not None else np.array([0, 0, 1.0])
+        if seg['fn'] is not None:
+            loc, tgt, up = seg['fn'](f, e)
         return loc, tgt, lens, roll, up
 
     def key(self, cam, f_from, f_to):

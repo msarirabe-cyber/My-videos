@@ -4,7 +4,7 @@ import sys, os, json, math
 sys.path.insert(0, '/home/user/My-videos/selfie_short/scripts')
 from PIL import Image, ImageDraw, ImageFont
 import numpy as np
-from timeline import WORDS, fr, FPS
+from timeline import WORDS, fr, FPS, N_FRAMES
 
 RD, OUT, F0, F1 = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4])
 os.makedirs(OUT, exist_ok=True)
@@ -14,7 +14,10 @@ G = '/home/user/My-videos/selfie_short/gen/'
 # ------------- which scene renders make each output frame (later shots get appended here)
 CUTS = [  # (scene, first frame, last frame, dissolve frames into this scene)
     ('station', 1, fr(1.62), 0),
-    ('home', fr(1.42), fr(17.4), 6),
+    ('home', fr(1.42), fr(16.45), 6),
+    ('station', fr(16.3), fr(18.15), 6),
+    ('house_a', fr(18.0), fr(19.6), 6),
+    ('house_b', fr(19.35), N_FRAMES, 6),
 ]
 
 

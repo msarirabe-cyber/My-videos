@@ -306,3 +306,71 @@ def hand_off_prop(ch, res, prop, side='Right', margin=0.004, passes=3):
         mocap.write_action(T, res.M, res.hips, res.frames[0], res.action.name)
     print('hand_off_prop', side, 'max push cm', round(worst * 100, 2))
     return worst
+
+
+def fit_phone_in_left_hand(ch, ph, frames, ref_frame):
+    """same fit as the home scene: phone resting on the left palm/fingers, screen toward the eyes,
+    found by search (no skin inside), keyed for every frame relative to the hand bone"""
+    from mathutils import Euler
+    d = ch; arm = d['arm']
+    eyes_obj = [o for o in d['meshes'] if len(o.data.vertices) == 804][0]
+    LH = hand_verts_idx(d['body'], arm, 'Left', 0.2)
+    def hand_M(f):
+        bpy.context.scene.frame_set(f)
+        pb = [p for p in arm.pose.bones if p.name.startswith('mixamorig:LeftHand_')][0]
+        return arm.matrix_world @ pb.matrix
+    f = ref_frame
+    bpy.context.scene.frame_set(f)
+    bn = lambda n: [p for p in arm.pose.bones if p.name.startswith('mixamorig:Left' + n + '_')][0]
+    W = arm.matrix_world
+    h = np.array(W @ bn('Hand').head); m1 = np.array(W @ bn('HandMiddle1').head)
+    E = mesh_points(eyes_obj).mean(0)
+    y = m1 - h; y /= np.linalg.norm(y)
+    nrm = E - (h + m1) / 2; nrm -= y * (nrm @ y); nrm /= np.linalg.norm(nrm)
+    x = np.cross(y, nrm)
+    dg = bpy.context.evaluated_depsgraph_get(); e = d['body'].evaluated_get(dg); me = e.to_mesh()
+    co = np.empty(len(me.vertices) * 3); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)
+    mw = np.array(e.matrix_world); e.to_mesh_clear()
+    c0 = (h + m1) / 2
+    V = co[LH] @ mw[:3, :3].T + mw[:3, 3] - c0
+    B0 = np.stack([x, y, nrm], 1); best = None
+    for rx in range(-30, 31, 6):
+        for ry in range(-30, 31, 6):
+            B = B0 @ np.array(Euler((math.radians(rx), math.radians(ry), 0)).to_matrix())
+            L = V @ B
+            for dx in np.arange(-0.03, 0.031, 0.01):
+                for dy in np.arange(-0.02, 0.061, 0.01):
+                    fp = (np.abs(L[:, 0] - dx) < 0.0385) & (np.abs(L[:, 1] - dy) < 0.0795)
+                    if fp.sum() < 20: continue
+                    lz = L[fp, 2]; dz = lz.max() + 0.0054
+                    sup = int((lz > lz.max() - 0.004).sum())
+                    cost = -sup + 400 * (abs(dx) + abs(dy - 0.02)) + 0.3 * (abs(rx) + abs(ry)) + 2000 * max(0, dz - 0.03)
+                    if best is None or cost < best[0]: best = (cost, B, dx, dy, dz)
+    _, B, dx, dy, dz = best
+    P = Matrix.LocRotScale(Vector(c0 + B @ np.array([dx, dy, dz])), Matrix(B.tolist()).to_quaternion(), Vector((1, 1, 1)))
+    O = hand_M(f).inverted() @ P
+    ph.rotation_mode = 'QUATERNION'
+    for f in frames:
+        ph.matrix_world = hand_M(f) @ O
+        ph.keyframe_insert('location', frame=f); ph.keyframe_insert('rotation_quaternion', frame=f)
+
+
+def head_turn(ch, res, deg, f_in, f_out=None, ramp=10):
+    """small head + neck turn (allowed on top of mocap), eased in at f_in and out at f_out (scene frames)"""
+    T = res.T; M = res.M.copy()
+    F = len(M); t = np.arange(F) + res.frames[0]
+    w = np.clip((t - f_in) / ramp, 0, 1)
+    if f_out is not None: w = np.minimum(w, np.clip((f_out - t) / ramp, 0, 1))
+    w = w * w * (3 - 2 * w)
+    for bone, share in (('Neck', 0.4), ('Head', 0.6)):
+        ib = T.j(bone)
+        R = mocap.rot_axis(np.array([0, 0, 1.0]), np.radians(deg * share) * w)
+        desc = {ib}
+        for i in T.order:
+            if T.parent[i] in desc: desc.add(i)
+        # rotate about the bone's own pivot: rotations in world are applied to the chain
+        for i in desc:
+            M[:, i] = R @ M[:, i]
+    res.M = M
+    mocap.write_action(T, M, res.hips, res.frames[0], res.action.name)
+    return res
