@@ -7,7 +7,7 @@
 True story: Donald "Chris" Pugh, Lima, Ohio, January 2016 - wanted on a warrant, he saw his mugshot on the police Facebook page, called it ugly, and sent them a selfie to use instead. The police thanked him, posted it, and arrested him.
 
 ## AUDIO
-- Voice: `selfie_voice.mp3` (an old "grandpa" voice, 1.2x + room echo, 24.9 s). Time everything with Whisper (word-level); PLAN.txt times are estimates.
+- Voice: `selfie_voice.mp3` (an old "grandpa" voice, 1.2x, NO echo, 24.9 s). Time everything with Whisper (word-level); PLAN.txt times are estimates.
 - Video length ~26 s (voice ends ~23.9 s; last image keeps moving).
 - **NO MUSIC** (the owner adds it). Export: full video (voice + SFX), voice-only WAV, SFX-only WAV.
 - SFX: phone scroll clicks, an offended gasp, camera shutter for the selfie, "whoosh" of the message sending, notification ping at the station, keyboard taps, police siren (short), car doors, handcuff click.

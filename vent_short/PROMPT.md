@@ -5,7 +5,7 @@
 `PLAN.txt` is the shot list (FOCUS + camera for every framing).
 
 ## AUDIO
-- Voice: `vent_voice.mp3` (old "grandpa" voice, robotic delivery, 1.2x + room echo, 34.4 s). Time everything with Whisper (word-level); PLAN.txt times are estimates.
+- Voice: `vent_voice.mp3` (old "grandpa" voice, robotic delivery, 1.2x, NO echo, 34.4 s). Time everything with Whisper (word-level); PLAN.txt times are estimates.
 - Video length ~35.5 s (voice ends ~33.6 s; last image keeps moving).
 - **NO MUSIC** (the owner adds it). Export: full video (voice + SFX), voice-only WAV, SFX-only WAV.
 - SFX: ladder/roof footsteps, vent grate unscrewing, metal duct thumps and creaks as he crawls, a stuck "squeak", muffled yelling through metal, a rooster/morning birds, store bell, fire truck siren (short), power saw on sheet metal, police radio, handcuff click.
