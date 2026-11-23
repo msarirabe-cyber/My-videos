@@ -26,9 +26,7 @@ base = mocap.Sequence(FPS); base.add('sit_down_get_up', start=1.9, end=2.1, hold
 up = mocap.Sequence(FPS)
 up.add('wave', start=0.9, end=2.4)                          # 0.0-1.15  proudly holds the bag up
 up.add('pass_object', start=0.2, end=3.3, blend=0.35)      # 1.15-3.9  bag to the nose, sniff, lowers it (cough)
-up.add('phone_answer', start=1.45, end=2.9, blend=0.35)    # 3.9-5.0   phone to the ear ("called 911")
-up.add('argue', start=3.2, end=4.4, blend=0.35)            # 5.0-      angry, holds the phone out, shakes the bag at it
-up.add('argue', start=5.4, end=8.0, blend=0.35)
+up.add('phone_answer', start=1.45, end=2.4, blend=0.35, hold=3.2)   # 3.9-  phone up to the ear ("called 911"), then he stays on the call
 left = mocap.Sequence(FPS)                                 # left arm (bag hand): same clips, holds the bag at his chest during the call
 left.add('wave', start=0.9, end=2.4)
 left.add('pass_object', start=0.2, end=2.6, blend=0.35, hold=1.8)
@@ -36,13 +34,11 @@ left.add('argue', start=3.2, end=4.4, blend=0.35)
 left.add('argue', start=5.4, end=8.0, blend=0.35)
 right = mocap.Sequence(FPS)                                # right arm: phone held at his belly, then to the ear, then the rant
 right.add('look_at_device', start=1.6, end=5.85)
-right.add('phone_answer', start=1.45, end=2.9, blend=0.35)
-right.add('argue', start=3.2, end=4.4, blend=0.35)
-right.add('argue', start=5.4, end=8.0, blend=0.35)
+right.add('phone_answer', start=1.45, end=2.4, blend=0.35, hold=3.2)  # phone stays at his ear, right arm still
 F = NF + 10
 wL = np.ones(F)
 wR = np.ones(F)
-res = layered(arm, base, up, HIP, 0, 0.057, wL, wR, gripL=np.ones(F), gripR=np.full(F, 0.3), left_seq=left, right_seq=right)
+res = layered(arm, base, up, HIP, 0, 0.057, wL, wR, gripL=np.ones(F), gripR=0.3 + 0.3 * ramp(F, FPS, [(4.55, 99)], 0.3), left_seq=left, right_seq=right)
 lift = mocap.fix_floor(arm, res); print(f'feet lifted out of the floor by {lift * 100:.1f} cm')
 print('marks', res.info.get('marks'))
 
@@ -103,6 +99,55 @@ blinks = [26, 112, 168, 205]
 key_shape(body, 'blink', sum([[(b - 2, 0), (b, 1), (b + 2, 0)] for b in blinks], []))
 mocap.nod(arm, res, at_frame=92, count=2, deg=-9, cycle=0.22)        # the cough: head jerks forward twice
 
+# ---- phone held normally against his right ear: once the hand arrives, the right arm stays still there
+T = res.T
+def pbone(n): return next(p for p in arm.pose.bones if p.name.startswith('mixamorig:' + n + '_') or p.name == 'mixamorig:' + n)
+rh_track = bone_track(arm, ['RightHand'], list(range(1, NF + 1)))['RightHand']
+spd = np.linalg.norm(np.gradient(rh_track, axis=0), axis=1) * FPS
+F_EAR = next(f for f in range(int(4.3 * FPS), NF) if spd[f] < 0.03 and spd[f + 1] < 0.03) + 1   # scene frame the hand settles
+bpy.context.scene.frame_set(F_EAR)
+hb = pbone('Head'); Hm = arm.matrix_world @ hb.matrix; Hr = arm.matrix_world @ hb.bone.matrix_local
+# head axes: which local axis was world forward (-Y) / his left (+X) / up (+Z) in the rest pose
+R0 = Hr.to_3x3().normalized(); R1 = Hm.to_3x3().normalized()
+def ax(world):
+    loc = R0.inverted() @ Vector(world); return (R1 @ loc).normalized()
+fwd, lft, upv = ax((0, -1, 0)), ax((1, 0, 0)), ax((0, 0, 1))
+hc = Hm.translation
+ear = hc - lft * 0.088 + upv * 0.062 + fwd * 0.004        # just outside his right ear (phone back of the screen touches it)
+mouth = hc - lft * 0.088 + upv * -0.005 + fwd * 0.10      # level with the corner of his mouth, same side plane
+d = (mouth - ear).normalized()
+Z = -d                                                    # phone +Z (top) toward the ear
+Yv = -lft                                                 # screen (-Y) faces his cheek (+left = toward the head)
+Xv = Yv.cross(Z).normalized(); Zv = Xv.cross(Yv).normalized()
+PH_EAR = Matrix.Translation(ear + d * 0.063) @ Matrix((Xv, Yv, Zv)).transposed().to_4x4()
+# hand holds the phone's back: palm toward his head, fingers along the phone toward its top, thumb on the front edge
+P = mocap.target_fk(T, res.M, res.hips)
+ih = T.map['RightHand']
+Rrest = T.R[ih]
+def hand_basis(Pf):
+    a = Pf[T.map['RightHandMiddle1']] - Pf[ih]; sd = Pf[T.map['RightHandIndex1']] - Pf[T.map['RightHandPinky1']]
+    a /= np.linalg.norm(a); n = np.cross(a, sd); n /= np.linalg.norm(n); s_ = np.cross(n, a)
+    return a, s_, n
+Prest = T.H
+a0, s0, n0 = hand_basis(Prest)                               # rest-pose hand axes (world) -> bone-local
+Bl = Rrest.T @ np.stack([a0, s0, n0], 1)
+aw = np.array(Zv); nw = np.array(-lft); sw = np.cross(nw, aw); sw /= np.linalg.norm(sw); nw = np.cross(aw, sw)
+Rgoal = np.stack([aw, sw, nw], 1) @ Bl.T                      # world rotation of the hand bone at the ear
+palm_c = np.array(ear + d * 0.063) - np.array(lft) * 0.018   # palm on the back of the phone
+wrist_goal = palm_c - aw * 0.075
+w = ramp(len(res.M), FPS, [((F_EAR - 1) / FPS - 0.25, 99)], 0.35)       # ease in over the last moment of the lift
+tgt = P[:, ih] * (1 - w[:, None]) + wrist_goal * w[:, None]
+M2 = mocap.arm_ik(T, res.M, res.hips, 'Right', tgt, P)
+Lh = {i: np.swapaxes(res.M[:, T.parent[i]], -1, -2) @ res.M[:, i] for i in T.order if T.parent[i] >= 0}
+M2[:, ih] = mocap.slerp_mats(M2[:, ih], np.repeat(Rgoal[None], len(M2), 0), w)
+desc = set([ih])
+for i in T.order:
+    if T.parent[i] in desc:
+        desc.add(i); M2[:, i] = M2[:, T.parent[i]] @ Lh[i]
+res.M = M2
+mocap.write_action(T, res.M, res.hips, res.frames[0], res.action.name)
+print('phone reaches the ear at frame', F_EAR)
+
 # ---- props
 frames = list(range(1, NF + 1))
 tr = bone_track(arm, ['LeftHandThumb2', 'LeftHandThumb3', 'LeftHandIndex2', 'LeftHandIndex3', 'LeftHandIndex1', 'LeftHandPinky1', 'LeftHand',
@@ -113,15 +158,34 @@ across = tr['LeftHandIndex1'] - tr['LeftHandPinky1']
 yaw = np.unwrap(np.arctan2(across[:, 1], across[:, 0]))
 bag = weed_bag(); hang_from(bag, pinch, 0.047, FPS, yaw)
 # phone in the right hand: centred on the palm, screen to the palm, long side along the fingers
-bpy.context.scene.frame_set(1)
 ph = phone()
 h, m1 = Vector(tr['RightHand'][0]), Vector(tr['RightHandMiddle1'][0])
 i1, p1 = Vector(tr['RightHandIndex1'][0]), Vector(tr['RightHandPinky1'][0])
 along = (m1 - h).normalized(); side = (i1 - p1).normalized()
 nrm = along.cross(side).normalized()                  # palm normal (right hand)
-Rm = Matrix((side, -nrm, along)).transposed()          # phone X across, -Y (screen) toward palm, Z along fingers
-ph.matrix_world = Matrix.Translation(h + along * 0.09 - nrm * 0.03) @ Rm.to_4x4()
-parent_to_bone(ph, arm, 'RightHand')
+Rm = Matrix((side, -nrm, along)).transposed()          # in the palm at his belly: screen up toward his face
+PALM = Matrix.Translation(h + along * 0.09 - nrm * 0.03) @ Rm.to_4x4()
+rhb = pbone('RightHand')
+HAND = []
+for f in frames:
+    bpy.context.scene.frame_set(f); HAND.append((arm.matrix_world @ rhb.matrix).copy())
+O1 = HAND[0].inverted() @ PALM                         # grip at the belly
+O2 = HAND[F_EAR + 8].inverted() @ PH_EAR               # grip at the ear (hand fully settled)
+ph.rotation_mode = 'QUATERNION'
+for f in frames:
+    u = min(1.0, max(0.0, (f - (F_EAR - 14)) / 14)); u = u * u * (3 - 2 * u)     # hand turns the phone as it lifts
+    l1, q1, _ = O1.decompose(); l2, q2, _ = O2.decompose()
+    O = Matrix.Translation(l1.lerp(l2, u)) @ q1.slerp(q2, u).to_matrix().to_4x4()
+    Mw = HAND[f - 1] @ O
+    ph.location, ph.rotation_quaternion = Mw.translation, Mw.to_quaternion()
+    ph.keyframe_insert('location', frame=f); ph.keyframe_insert('rotation_quaternion', frame=f)
+# contact check: phone vs his head at the ear frame
+bpy.context.scene.frame_set(F_EAR + 5)
+from mathutils.bvhtree import BVHTree
+dg = bpy.context.evaluated_depsgraph_get()
+bt = BVHTree.FromObject(body, dg); pe = ph.evaluated_get(dg); pm = pe.to_mesh()
+dmin = min((bt.find_nearest(body.matrix_world.inverted() @ (pe.matrix_world @ v.co))[3] or 9) for v in pm.vertices) * body.matrix_world.to_scale().x
+pe.to_mesh_clear(); print(f'phone-to-head min distance at the ear: {dmin * 100:.1f} cm')
 mess = []
 cb = crumpled('ChipBag', (0.24, 0.32, 0.06), (0.85, 0.35, 0.05), 0.7, 0.4); drop_to(cb, 2.6, -0.85, 1.5, ignore=[bag, ph]); mess.append(cb)
 for i, (x, y, col) in enumerate([(1.75, -2.2, (0.7, 0.05, 0.05)), (2.05, -2.45, (0.1, 0.3, 0.7))]):
