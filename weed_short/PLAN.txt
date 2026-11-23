@@ -1,0 +1,19 @@
+BAD WEED - 12 FRAMINGS, ABOUT 19.5 SECONDS
+(Times are estimates from the pauses in the voice - match every framing to the exact words with Whisper.)
+
+CAMERA: brisk, always moving, always focused on what the voice says right then (CLAUDE.md 6 + 13). Framings joined by smooth fast travel moves (12-18 frames). Never the same move twice in a row. Push/pull alternate. No motion blur.
+
+1. 0.0-1.2  "He bought WEED."  FOCUS: him + the bag. Opening 13.2a: start tight on his proud goofy face, pull back fast to reveal him on the messy couch holding up the little bag. "IDIOT" pops up with an arrow at him.
+2. 1.4-2.7  "But he didn't LIKE the WEED."  FOCUS: his face sniffing the bag. Push-in as he sniffs and pulls a disgusted face.
+3. 2.7-4.1  "It was BAD WEED."  FOCUS: the sad dry buds. Macro insert: the bag in his fingers, dull crumbly buds; he coughs (the bag shakes). Slow creep.
+4. 4.3-5.6  "So he called nine-one-one"  FOCUS: the phone. Object-follow: the camera rides with the phone up to his ear.
+5. 5.6-6.8  "to COMPLAIN about his WEED."  FOCUS: him angrily shaking the bag at the phone. Wrap-around from his side to his front as he rants.
+6. 7.1-8.6  "But the police don't like WEED."  FOCUS: the two officers. Foreground wipe (a desk lamp/filing cabinet passes the lens) to the station: over-the-shoulder push past the phone on the desk to the two officers looking at each other, arms crossed, unimpressed.
+7. 8.9-10.2  "So the POLICE came to the idiot's house"  FOCUS: the police car arriving. Crane-up to aerial following the police car down the street to his shabby house, then dive back down.
+8. 10.2-11.7  "to take away his WEED."  FOCUS: the bag changing hands. He opens the door holding the bag out proudly; side tracking as the officer takes it.
+9. 11.9-13.7  "So idiot says goodbye to WEED."  FOCUS: the bag dropping into the evidence bag, then his sad wave. Pull-back from the evidence bag to his sad little wave as the second officer cuffs him (calm, no struggle).
+10. 14.1-15.7  CTA part 1  FOCUS: him in the back of the police car. Through-glass push through the rear side window to his sad face.
+11. 15.7-17.4  CTA part 2  FOCUS: the police car driving off. Front retreat ahead of the car, low, him waving through the window.
+12. 17.4-19.5  End  FOCUS: the car going down the street. Ending move: slow rise over the street, still moving until the last frame.
+
+CHECK: 12 framings, average ~1.6 s, no move repeated back-to-back, push/pull balanced, everything said is shown as it is said.
