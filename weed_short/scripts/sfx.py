@@ -114,6 +114,16 @@ def write(path, x):
 
 
 write(os.path.join(B, 'sfx.wav'), sfx)
-subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', os.path.join(R, 'weed_voice.mp3'), '-t', str(DUR),
-                '-ar', str(SR), '-ac', '2', '-af', f'apad=whole_dur={DUR}', os.path.join(B, 'voice.wav')], check=True)
+# voice: loud and clear - normalised over the WHOLE voice file to -14 LUFS, true peak -1 dB, then cut to length
+subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', os.path.join(R, 'weed_voice.mp3'),
+                '-af', 'loudnorm=I=-14:TP=-1.0:LRA=11', '-ar', str(SR), '-ac', '2', os.path.join(B, 'voice_full.wav')], check=True)
+subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', os.path.join(B, 'voice_full.wav'), '-t', str(DUR),
+                '-af', f'apad=whole_dur={DUR}', os.path.join(B, 'voice.wav')], check=True)
+# SFX: ~12 dB under the voice (about -26 LUFS-ish), never above -12 dBFS peak
+def lufs(path):
+    out = subprocess.run(['ffmpeg', '-hide_banner', '-i', path, '-af', 'ebur128', '-f', 'null', '-'], capture_output=True, text=True).stderr
+    return float([l for l in out.splitlines() if l.strip().startswith('I:')][-1].split()[1])
+cur = lufs(os.path.join(B, 'sfx.wav'))
+g = min(10 ** ((-26 - cur) / 20), 10 ** (-12 / 20) / max(1e-9, np.abs(sfx).max()))
+write(os.path.join(B, 'sfx.wav'), sfx * g)
 print('wrote voice.wav + sfx.wav', DUR, 's')
