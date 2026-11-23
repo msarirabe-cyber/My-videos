@@ -1,0 +1,1 @@
+Merriweather, Lora, Inter - SIL Open Font License 1.1 (github.com/google/fonts)

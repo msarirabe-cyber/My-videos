@@ -3,3 +3,5 @@ __pycache__/
 index_full.zip
 *_full.zip
 *_short/*.zip
+disappeared_short/outputs/*_frames/
+disappeared_short/outputs/*.wav

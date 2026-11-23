@@ -18,7 +18,7 @@ def build(part='ext', engine='CYCLES', res=(540, 960), samples=24):
         names[wn].hide_render = True; names[wn].hide_viewport = True
         props.window_unit('Win' + wn[-2:], x0, x1, 1.14, 2.50, 11.99, fm, gm, (1, 1))
     # cover the old shop name above the door with a plain dark board
-    props.bevel_box('DoorBoard', (2.1, 0.04, 0.42), (-3.8, 11.84, 2.72), mat('board_dark', (0.06, 0.03, 0.02), 0.6), 0.01)
+    props.bevel_box('DoorBoard', (2.2, 0.04, 0.96), (-3.8, 11.84, 2.48), mat('board_dark', (0.06, 0.03, 0.02), 0.6), 0.01)
     # street + sidewalk
     asphalt = mat('asphalt', (0.035, 0.035, 0.04), 0.35)
     nt = asphalt.node_tree; n = nt.nodes.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = 60
