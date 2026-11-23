@@ -48,6 +48,8 @@ def load(sc, f, size):
 def chunks():
     out = []; cur = []
     for w, s, e in WORDS:
+        if w.lower() == 'and' and cur:
+            out.append(cur); cur = []
         cur.append((w, s, e))
         if len(cur) == 3 or w[-1] in ',.!?' or (len(cur) == 2 and len(''.join(x[0] for x in cur)) > 14):
             out.append(cur); cur = []

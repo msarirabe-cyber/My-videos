@@ -109,7 +109,7 @@ def home(cam):
     sh3_end = lambda f: (end3, E2 * 0.65 + P2 * 0.35, np.array([0, 0, 1.0]))
     m4a = lambda f: macro(f, 0.19, -0.06, 0.0, 0.01)
     m4b = lambda f: macro(f, 0.165, -0.05, 0.0, 0.015)
-    glide(fr(6.2), fr(7.0), sh3_end, m4a, (40, 40), mid=[0.15, -0.3, 0.1])
+    glide(fr(6.2), fr(7.0), sh3_end, m4a, (40, 40), mid=[0.35, -0.6, 0.15])
     T.add(fr(7.0), fr(7.85), None, None, lens=(40, 41), ease=ease_io,
           fn=lambda f, e: tuple(np.array(x) * (1 - e) + np.array(y) * e for x, y in zip(m4a(f), m4b(f))))
     # SHOT 5  7.85-11.00 "saw WANTED photo of idiot Donald on police Facebook page"
@@ -119,20 +119,25 @@ def home(cam):
           fn=lambda f, e: tuple(np.array(x) * (1 - e) + np.array(y) * e for x, y in zip(m4b(f), m5(f))))
     # SHOT 6  11.00-12.65 "Idiot not happy"  FOCUS: his offended face (gasp) - 0.75 s glide up, slow push-in
     f6a = face([0.12, -0.62, -0.06]); f6b = face([0.09, -0.46, -0.04])
-    glide(fr(11.0), fr(11.75), m5, f6a, (40, 45), mid=[0.25, -0.35, 0.05])
+    glide(fr(11.0), fr(11.75), m5, f6a, (40, 45), mid=[0.4, -0.65, 0.12])
     T.add(fr(11.75), fr(12.65), None, None, lens=(45, 46), ease=ease_io,
           fn=lambda f, e: tuple(np.array(x) * (1 - e) + np.array(y) * e for x, y in zip(f6a(f), f6b(f))))
     # SHOT 7  12.65-14.05 "Photo was ugly"  FOCUS: the ugly mugshot on his phone - glide down, slow slide across it
     m7a = lambda f: macro(f, 0.17, -0.05, -0.03, 0.0); m7b = lambda f: macro(f, 0.16, -0.05, 0.025, 0.0)
-    glide(fr(12.65), fr(13.4), f6b, m7a, (46, 42), mid=[0.25, -0.35, 0.0])
+    glide(fr(12.65), fr(13.4), f6b, m7a, (46, 42), mid=[0.4, -0.65, 0.12])
     T.add(fr(13.4), fr(14.05), None, None, lens=(42, 42), ease=ease_io,
           fn=lambda f, e: tuple(np.array(x) * (1 - e) + np.array(y) * e for x, y in zip(m7a(f), m7b(f))))
     # SHOT 8  14.05-16.45 "So idiot send police better photo of idiot"
-    # FOCUS: Donald touching his hair, smiling for the selfie, tapping send - glide up, slow pull-back
-    f8a = face([0.18, -0.5, -0.12], 0.7); f8b = face([0.3, -0.85, -0.2], 0.55)
-    glide(fr(14.05), fr(14.8), m7b, f8a, (42, 40), mid=[0.25, -0.35, 0.0])
-    T.add(fr(14.8), fr(16.45), None, None, lens=(40, 36), ease=ease_io,
+    # FOCUS: Donald fixing his hair (14.2-14.9), then his phone: the selfie on the camera screen (shutter 15.5)
+    # and the chat with the sent selfie (15.9) - glide up to his face + slow push-in, glide down, slow pull-back on the phone
+    f8a = face([0.18, -0.55, -0.1], 0.75); f8b = face([0.14, -0.45, -0.08], 0.8)
+    glide(fr(14.05), fr(14.75), m7b, f8a, (42, 42), mid=[0.4, -0.65, 0.12])
+    T.add(fr(14.75), fr(15.15), None, None, lens=(42, 44), ease=ease_io,
           fn=lambda f, e: tuple(np.array(x) * (1 - e) + np.array(y) * e for x, y in zip(f8a(f), f8b(f))))
+    m8a = lambda f: macro(f, 0.17, -0.04, 0.0, 0.01); m8b = lambda f: macro(f, 0.26, -0.06, 0.0, 0.0)
+    glide(fr(15.15), fr(15.6), f8b, m8a, (44, 40), mid=[0.4, -0.65, 0.12])
+    T.add(fr(15.6), fr(16.45), None, None, lens=(40, 40), ease=ease_io,
+          fn=lambda f, e: tuple(np.array(x) * (1 - e) + np.array(y) * e for x, y in zip(m8a(f), m8b(f))))
     T.key(cam, fr(1.42), fr(16.45))
     don = [o for o in bpy.data.objects if o.type == 'MESH' and o.visible_get() and any(m.type == 'ARMATURE' for m in o.modifiers)]
     clearance(cam, fr(1.42), fr(16.45), don)
@@ -180,14 +185,14 @@ def house_b(cam):
     car = bpy.data.objects['PoliceCar']
     s.frame_set(fr(20.5)); E = _eyes_of('DonaldCar')
     T = CamTrack()
-    a0 = E + [-1.5, 0.25, 0.08]; a1 = E + [-0.68, 0.06, 0.02]
+    a0 = E + [-1.7, 0.25, 0.08]; a1 = E + [-1.02, 0.06, 0.02]
     T.add(fr(19.2), fr(21.6), [a0, a1], [E + [0, 0, -0.02], E], lens=(38, 44), ease=ease_io)
     def carpos(f):
         s.frame_set(f); return np.array(car.matrix_world.translation) + [-0.36, 0, 0.75]
     end = np.array([12.0, 3.5, 7.0])
     def fn(f, e):
         c = carpos(f)
-        loc = a1 * (1 - e) + end * e
+        loc = catmull([a1, a1 + np.array([-1.0, 0.4, 1.0]), end], e)
         tgt = E * (1 - min(1, e * 2.5)) + c * min(1, e * 2.5)
         return loc, tgt, np.array([0, 0, 1.0])
     T.add(fr(21.6), N_FRAMES + 1, None, None, lens=(44, 30), ease=lambda x: x * x * (3 - 2 * x) * 0.85 + 0.15 * x, fn=fn)

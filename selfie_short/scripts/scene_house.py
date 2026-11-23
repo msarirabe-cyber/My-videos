@@ -86,15 +86,15 @@ def mapply_layered(ch, lowq, upq, at, heading, right):
     at2 = (at[0] * math.cos(r) - at[1] * math.sin(r), at[0] * math.sin(r) + at[1] * math.cos(r))
     return layered(ch, lowq, upq, at=at2, heading=heading, start_frame=F0, right_seq=right)
 lowI = mocap.Sequence(30); lowI.add('idle_still', start=0.5, end=8.0)
-res_d = mapply_layered(d, lowI, low, (3.35, 0.8), 90, upR)
+res_d = mapply_layered(d, lowI, low, (3.35, 1.2), 90, upR)
 # Officer B: idle, then reaches with the cuffs in his left hand (pass_object), idle
 qb = mocap.Sequence(30)
 lead_b = T_CLICK - 17.8 - pk_po
 qb.add('pass_object', start=max(0.0, -lead_b), end=pk_po + 2.5)
 qb.add('idle_still', start=1.0, end=8.0, blend=0.5)
-res_b = mapply(officerB['arm'], qb, at=(4.05, 0.78), heading=-90, start_frame=F0)
+res_b = mapply(officerB['arm'], qb, at=(4.05, 1.18), heading=-90, start_frame=F0)
 qa = mocap.Sequence(30); qa.add('idle_still', start=0.5, end=9.5)
-res_a = mapply(officerA['arm'], qa, at=(4.55, 1.95), heading=-120, start_frame=F0)
+res_a = mapply(officerA['arm'], qa, at=(3.95, 2.7), heading=-150, start_frame=F0)
 for ch, r in ((officerA, res_a), (officerB, res_b), (d, res_d)):
     print('fix_floor', ch['name'], mocap.fix_floor(ch['arm'], r))
 key_face(d, F0, smile=1.0)

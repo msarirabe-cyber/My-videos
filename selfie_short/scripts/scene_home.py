@@ -159,8 +159,9 @@ t_cam = timg(G + 'phone_camera.png'); t_feed = timg(G + 'feed_tall.png', mp); t_
 m1 = nt.nodes.new('ShaderNodeMix'); m1.data_type = 'RGBA'; m2 = nt.nodes.new('ShaderNodeMix'); m2.data_type = 'RGBA'
 nt.links.new(t_chat.outputs['Color'], m1.inputs[6]); nt.links.new(t_feed.outputs['Color'], m1.inputs[7])
 nt.links.new(m1.outputs[2], m2.inputs[6]); nt.links.new(t_cam.outputs['Color'], m2.inputs[7])
-nt.links.new(m2.outputs[2], b.inputs['Base Color']); nt.links.new(m2.outputs[2], b.inputs['Emission Color'])
-b.inputs['Emission Strength'].default_value = 0.55; b.inputs['Roughness'].default_value = 0.15
+nt.links.new(m2.outputs[2], b.inputs['Emission Color'])
+b.inputs['Base Color'].default_value = (0.0, 0.0, 0.0, 1)
+b.inputs['Emission Strength'].default_value = 0.85; b.inputs['Roughness'].default_value = 0.15
 scr.data.materials.append(m)
 def keyv(sock, f, v):
     sock.default_value = v; sock.keyframe_insert('default_value', frame=f)
