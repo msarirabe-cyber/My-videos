@@ -359,23 +359,31 @@ def roof_vent(at, facing_deg=0.0, w=0.66, h=0.62):
     return {'root': root, 'walls': walls, 'grate': gr, 'screws': screws, 'mouth': Vector((x, y, rz + 0.2)), 'w': w, 'h': h}
 
 
-def wall_ladder(x_wall, y, z0, z1, name='ladder'):
-    """galvanized fixed access ladder bolted to the side wall, rails continue over the parapet"""
+def wall_ladder(rung_x, y, z0, z1, wall_x, rung_z=None, spacing=0.3, name='ladder', width=0.46):
+    """galvanized fixed access ladder on the east wall (+x side). Rungs sit where the mocap
+    feet step (rung_z = heights of rung tops) and continue with the same spacing up to z1;
+    rails run 1.1 m past the roof edge; stand-off brackets every 2.4 m back to the wall."""
     m = mat(name + '_steel', (0.6, 0.61, 0.6), 0.35, 1.0)
     parts = []
-    off = 0.2  # rungs 20 cm from the wall
-    for sy in (-0.225, 0.225):
-        r = P.rbox(name + '_rail', (0.05, 0.012, z1 - z0 + 1.1), 0.003, m, 1)
-        r.location = (x_wall + off, y + sy, (z0 + z1 + 1.1) / 2); parts.append(r)
-    nr = int((z1 - z0) / 0.3)
-    rungs = []
-    for k in range(1, nr + 1):
-        rg = P.cyl(name + '_rung', 0.016, 0.45, 16, m); rg.rotation_euler.x = math.radians(90)
-        rg.location = (x_wall + off, y, z0 + k * 0.3); parts.append(rg); rungs.append(rg.location.z)
-    for zz in [z0 + 0.6 + k * 2.4 for k in range(int((z1 - z0) / 2.4) + 1)]:
-        for sy in (-0.225, 0.225):
-            b = P.rbox(name + '_bracket', (off, 0.012, 0.05), 0.003, m, 1); b.location = (x_wall + off / 2, y + sy, zz); parts.append(b)
-    return parts, rungs
+    r = 0.016
+    zs = list(rung_z or [])
+    if not zs: zs = [z0 + spacing]
+    while zs[0] - spacing > z0 + spacing * 0.6: zs.insert(0, zs[0] - spacing)
+    while zs[-1] + spacing < z1: zs.append(zs[-1] + spacing)
+    cx = rung_x - r            # rung centre just under/behind the ball of the foot
+    for sy in (-width / 2, width / 2):
+        rl = P.rbox(name + '_rail', (0.012, 0.06, z1 - z0 + 1.1), 0.003, m, 1)
+        rl.location = (cx, y + sy + (0.006 if sy > 0 else -0.006), (z0 + z1 + 1.1) / 2); parts.append(rl)
+    for zz in zs:
+        rg = P.cyl(name + '_rung', r, width, 16, m); rg.rotation_euler.x = math.radians(90)
+        rg.location = (cx, y, zz - r); parts.append(rg)
+    zb = z0 + 0.5
+    while zb < z1 + 0.6:
+        for sy in (-width / 2, width / 2):
+            d = cx - wall_x
+            b = P.rbox(name + '_bracket', (d, 0.012, 0.05), 0.003, m, 1); b.location = (wall_x + d / 2, y + sy, zb); parts.append(b)
+        zb += 2.4
+    return parts, zs
 
 
 # ------------------------------------------------------------------ light
@@ -387,6 +395,17 @@ def night(strength=0.12):
     tint.inputs[7].default_value = (0.55, 0.7, 1.0, 1)
     nt.links.new(env.outputs[0], tint.inputs[6]); nt.links.new(tint.outputs[2], nt.nodes['Background'].inputs[0])
     nt.nodes['Background'].inputs[1].default_value = strength
+    # what the camera sees: a deep blue night sky gradient (lighting still comes from the HDRI)
+    sky = nt.nodes.new('ShaderNodeBackground'); tc = nt.nodes.new('ShaderNodeTexCoord'); sp = nt.nodes.new('ShaderNodeSeparateXYZ')
+    ramp = nt.nodes.new('ShaderNodeValToRGB')
+    nt.links.new(tc.outputs['Generated'], sp.inputs[0]); nt.links.new(sp.outputs['Z'], ramp.inputs[0])
+    ramp.color_ramp.elements[0].position = 0.5; ramp.color_ramp.elements[0].color = (0.035, 0.055, 0.12, 1)
+    ramp.color_ramp.elements[1].position = 0.85; ramp.color_ramp.elements[1].color = (0.006, 0.01, 0.03, 1)
+    nt.links.new(ramp.outputs[0], sky.inputs[0]); sky.inputs[1].default_value = 1.0
+    lp = nt.nodes.new('ShaderNodeLightPath'); mix = nt.nodes.new('ShaderNodeMixShader')
+    nt.links.new(lp.outputs['Is Camera Ray'], mix.inputs[0])
+    nt.links.new(nt.nodes['Background'].outputs[0], mix.inputs[1]); nt.links.new(sky.outputs[0], mix.inputs[2])
+    nt.links.new(mix.outputs[0], nt.nodes['World Output'].inputs['Surface'])
     moon = light('SUN', (0, 0, 30), 0.35, (0.55, 0.68, 1.0), rot=(math.radians(50), 0, math.radians(-35)), name='moon')
     moon.data.angle = math.radians(1.0)
     return moon
