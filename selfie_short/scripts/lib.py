@@ -319,10 +319,20 @@ def key_face(ch, frame, **vals):
                     k.value = v; k.keyframe_insert('value', frame=frame)
 
 
+def hide_covered_skin(meshes, keep_z=150.0, keep_x=69.0):
+    """Mr Man: delete body skin that is fully covered by the clothes (it pokes through at the waist)"""
+    import bmesh
+    body = _mesh_by_mat(meshes, 'Bodymat_1')[0]
+    bm = bmesh.new(); bm.from_mesh(body.data)
+    kill = [v for v in bm.verts if v.co.z < keep_z and abs(v.co.x) < keep_x]
+    bmesh.ops.delete(bm, geom=kill, context='VERTS'); bm.to_mesh(body.data); bm.free()
+
+
 def donald(at=(0, 0, 0), name='Donald'):
     """Mr Man Walking restyled: no glasses, goatee, plain olive t-shirt, blue jeans"""
     root, arm, meshes = su.import_character(A + 'characters/mr_man_walking/scene.gltf', 1.78, at=at, name=name)
     _restyle_common(meshes)
+    hide_covered_skin(meshes)
     for o in _mesh_by_mat(meshes, 'Eyewear'):
         o.hide_render = True; o.hide_viewport = True
     beard = _mesh_by_mat(meshes, 'Beard')[0]
@@ -349,6 +359,7 @@ def officer_b(at=(0, 0, 0), name='OfficerB'):
     """second officer: Mr Man copy, full beard kept, no glasses, navy uniform shirt + trousers, black shoes"""
     root, arm, meshes = su.import_character(A + 'characters/mr_man_walking/scene.gltf', 1.80, at=at, name=name)
     _restyle_common(meshes)
+    hide_covered_skin(meshes)
     for o in _mesh_by_mat(meshes, 'Eyewear'):
         o.hide_render = True; o.hide_viewport = True
     top = _mesh_by_mat(meshes, 'Top')[0].material_slots[0].material
@@ -461,7 +472,7 @@ def badge(ch, bone, side=1):
 
 
 # ---------------------------------------------------------------- hand grip (finger pose on top of mocap)
-def grip(ch, res, side='Right', frames=None, amount=1.0, ease=6, kind='phone'):
+def grip(ch, res, side='Right', frames=None, amount=1.0, ease=6, kind='phone', thumb_swing=0.0):
     """Overwrite finger rotations with a holding grip on the given frames (scene frames, inclusive).
     kind 'phone': fingers wrap the back/side of a phone, thumb on the front.
     kind 'fist': closed hand. kind 'thumbs_up': fist with the thumb straight up."""
@@ -470,7 +481,7 @@ def grip(ch, res, side='Right', frames=None, amount=1.0, ease=6, kind='phone'):
     h = T.j(side + 'Hand'); i1 = T.j(side + 'HandIndex1'); p1 = T.j(side + 'HandPinky1')
     sgn = 1 if side == 'Left' else -1
     n = sgn * np.cross(T.H[i1] - T.H[h], T.H[p1] - T.H[h]); n /= np.linalg.norm(n)
-    angs = {'phone': {'Index': (42, 50, 25), 'Middle': (48, 55, 25), 'Ring': (55, 58, 25), 'Pinky': (60, 60, 25), 'Thumb': (20, 15, 10)},
+    angs = {'phone': {'Index': (8, 10, 6), 'Middle': (10, 10, 6), 'Ring': (22, 25, 12), 'Pinky': (30, 30, 15), 'Thumb': (-28, -12, -5)},
             'fist': {'Index': (80, 95, 55), 'Middle': (85, 95, 55), 'Ring': (88, 95, 55), 'Pinky': (90, 95, 55), 'Thumb': (35, 30, 25)},
             'thumbs_up': {'Index': (85, 95, 55), 'Middle': (88, 95, 55), 'Ring': (90, 95, 55), 'Pinky': (92, 95, 55), 'Thumb': (-10, -5, 0)},
             'relaxed': {'Index': (18, 28, 18), 'Middle': (22, 30, 18), 'Ring': (26, 32, 18), 'Pinky': (30, 32, 18), 'Thumb': (5, 12, 10)}}[kind]
@@ -488,6 +499,8 @@ def grip(ch, res, side='Right', frames=None, amount=1.0, ease=6, kind='phone'):
             else:
                 ax = np.cross(n, d)
             Rk = mocap.rot_axis(ax, math.radians(a3[k - 1] * amount))
+            if f == 'Thumb' and k == 1 and thumb_swing:
+                Rk = mocap.rot_axis(n, math.radians(thumb_swing)) @ Rk
             basis = T.R[b].T @ Rk @ T.R[b]
             q = mocap.mat_to_quat(basis[None])[0]
             name = T.bnames[b]
