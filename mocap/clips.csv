@@ -83,3 +83,4 @@ unscrew,62_06,action,unscrewing,construction work - unscrewing with a screwdrive
 pull_by_elbow,18_05,action,A pulls B by the elbow; B resists (subject A),leads someone by the elbow (arrest walk)
 pulled_by_elbow,19_05,action,A pulls B by the elbow; B resists (subject B),being led by the elbow
 climb_ladder_3,14_35,climb,climb ladder,longer step-ladder climb; rises ~0.65 m between 2.5 and 6 s (vent Short)
+push_high,81_10,action,push object that is high in air,both arms raised overhead pushing - working on something above the head (vent Short)

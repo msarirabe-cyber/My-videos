@@ -202,3 +202,21 @@ def knit_mat(name, color):
 
 def meshes_by_mat(meshes, key):
     return [o for o in meshes if o.data.materials and key.lower() in o.data.materials[0].name.lower()]
+
+
+def add_dust(m, amount=0.32, color=(0.42, 0.4, 0.37)):
+    """grey duct dust over a cloth material (patchy, from noise)"""
+    nt = m.node_tree; b = [n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'][0]
+    base = b.inputs['Base Color'].default_value[:]
+    src = b.inputs['Base Color'].links[0].from_socket if b.inputs['Base Color'].links else None
+    tc = nt.nodes.new('ShaderNodeTexCoord'); nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 14.0; nz.inputs['Detail'].default_value = 6
+    nt.links.new(tc.outputs['Object'], nz.inputs['Vector'])
+    rp = nt.nodes.new('ShaderNodeMapRange'); rp.inputs[1].default_value = 0.35; rp.inputs[2].default_value = 0.7
+    rp.inputs[3].default_value = amount * 0.4; rp.inputs[4].default_value = amount
+    nt.links.new(nz.outputs[0], rp.inputs[0])
+    mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'
+    if src: nt.links.new(src, mx.inputs[6])
+    else: mx.inputs[6].default_value = base
+    mx.inputs[7].default_value = (*color, 1)
+    nt.links.new(rp.outputs[0], mx.inputs[0]); nt.links.new(mx.outputs[2], b.inputs['Base Color'])
+    b.inputs['Roughness'].default_value = 1.0

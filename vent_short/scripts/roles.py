@@ -30,7 +30,7 @@ def _on_head(prop, arm, hair, lift=0.0, drop=0.0):
     attach(prop, arm, bone(arm, 'Head').name)
 
 
-def idiot(name='idiot', at=(0, 0, 0)):
+def idiot(name='idiot', at=(0, 0, 0), dusty=False, pack=True):
     root, arm, M, fwd = _setup('mr_man', name, 1.76, at)
     top = meshes_by_mat(M, 'Topmat')[0]; bot = meshes_by_mat(M, 'Bottommat')[0]
     shoe = meshes_by_mat(M, 'Shoesmat')[0]; hair = meshes_by_mat(M, 'Hairmat')[0]
@@ -73,8 +73,19 @@ def idiot(name='idiot', at=(0, 0, 0)):
         xs = cx + side * 0.085
         shell(top, f'{name}_strap{side}', lambda p, n, h, xs=xs: abs(p.x - xs) < 0.025 and 0.7 < h < 0.84 and n.dot(fwd) < -0.2,
               0.008, strap_m, 1.76)
+    if dusty:
+        for o in char_objs_(root):
+            if o.type == 'MESH' and o.data.materials and o.data.materials[0] and any(k in o.data.materials[0].name for k in ('hoodie', 'jeans', 'knit', 'sneakers', '_hood')):
+                add_dust(o.data.materials[0])
+        for o in meshes_by_mat(M, 'Hairmat'): add_dust(o.data.materials[0], 0.4)
+    if not pack:
+        for o in char_objs_(root):
+            if '_pack' in o.name or '_strap' in o.name: o.hide_render = True; o.hide_viewport = True
     _place(root, at)
     return root, arm, M
+
+
+def char_objs_(root): return [root] + list(root.children_recursive)
 
 
 def firefighter(name, variant=0, at=(0, 0, 0)):

@@ -221,7 +221,18 @@ def neighbors():
 
 # ------------------------------------------------------------------ duct (code-built, riveted galvanized sheet metal)
 def galv():
-    return pbr('galvanized', 'metal_plate', 0.8, tint=(0.75, 0.77, 0.78), rough_mul=0.8, metal=1.0, obj_coords=True)
+    """galvanized sheet steel: light grey metal with a faint mottled spangle pattern"""
+    m = bpy.data.materials.get('galv_steel')
+    if m: return m
+    m = bpy.data.materials.new('galv_steel'); m.use_nodes = True
+    nt = m.node_tree; b = nt.nodes['Principled BSDF']
+    tc = nt.nodes.new('ShaderNodeTexCoord'); vo = nt.nodes.new('ShaderNodeTexVoronoi'); vo.inputs['Scale'].default_value = 18
+    nt.links.new(tc.outputs['Object'], vo.inputs['Vector'])
+    ramp = nt.nodes.new('ShaderNodeValToRGB')
+    ramp.color_ramp.elements[0].color = (0.56, 0.58, 0.6, 1); ramp.color_ramp.elements[1].color = (0.7, 0.72, 0.74, 1)
+    nt.links.new(vo.outputs['Distance'], ramp.inputs[0]); nt.links.new(ramp.outputs[0], b.inputs['Base Color'])
+    b.inputs['Metallic'].default_value = 0.85; b.inputs['Roughness'].default_value = 0.38
+    return m
 
 
 def duct(name, x0, x1, y, z_bottom, w, h, w2=None, h2=None, narrow_at=None, cut_near=False):
@@ -318,23 +329,23 @@ def roof_unit(at):
     return parts
 
 
-def roof_vent(at, facing_deg=0.0, w=0.66, h=0.62):
+def roof_vent(at, facing_deg=0.0, w=0.66, h=0.62, L=2.4, base=0.02, grate_on=True):
     """vent the idiot crawls into: galvanized duct box on the roof, open end with a louvred grate held by 4 screws.
     Opening faces -Y rotated by facing_deg. Returns dict with grate root + screws + duct walls."""
     x, y, rz = at
     m = galv()
-    curb = P.rbox('vent_curb', (w + 0.2, 1.6, 0.2), 0.01, mat('vent_curb_m', (0.35, 0.35, 0.34), 0.7), 1)
-    curb.location = (x, y + 0.6, rz + 0.1)
-    walls = duct('vent', -0.8, 0.8, 0.0, 0.0, w, h)   # built along x at origin, then rotated
+    curb = P.rbox('vent_curb', (w + 0.5, L + 1.4, 0.02), 0.006, mat('vent_curb_m', (0.35, 0.35, 0.34), 0.7), 1)   # flashing pad in front of the vent
+    curb.location = (x, y + L / 2 - 0.65, rz + 0.01)
+    walls = duct('vent', -L / 2, L / 2, 0.0, 0.0, w, h)   # built along x at origin, then rotated
     root = bpy.data.objects.new('vent', None); bpy.context.scene.collection.objects.link(root)
     for k, o in walls.items():
         if isinstance(o, list):
             for oo in o: oo.parent = root
         elif hasattr(o, 'parent'): o.parent = root
     root.rotation_euler.z = math.radians(90 + facing_deg)
-    root.location = (x, y + 0.8, rz + 0.2)
+    root.location = (x, y + L / 2, rz + base)
     # end cap at the back (+y end)
-    cap = P.rbox('vent_cap', (w + 0.004, 0.004, h + 0.004), 0.0, m, 0); cap.location = (x, y + 1.6, rz + 0.2 + h / 2)
+    cap = P.rbox('vent_cap', (w + 0.004, 0.004, h + 0.004), 0.0, m, 0); cap.location = (x, y + L, rz + base + h / 2)
     # grate: frame + angled louvres, sits on the open end at y
     gr = bpy.data.objects.new('grate', None); bpy.context.scene.collection.objects.link(gr)
     gm = mat('grate_m', (0.78, 0.79, 0.8), 0.35, 1.0)
@@ -355,8 +366,10 @@ def roof_vent(at, facing_deg=0.0, w=0.66, h=0.62):
             slot = P.rbox('screw_slot', (0.012, 0.002, 0.0018), 0.0, mat('slot', (0.05, 0.05, 0.05), 0.5), 0)
             slot.location = (0, -0.0035, 0); slot.parent = s; slot.rotation_euler.x = math.radians(-90)
             screws.append(s)
-    gr.location = (x, y - 0.011, rz + 0.2 + h / 2)
-    return {'root': root, 'walls': walls, 'grate': gr, 'screws': screws, 'mouth': Vector((x, y, rz + 0.2)), 'w': w, 'h': h}
+    gr.location = (x, y - 0.011, rz + base + h / 2)
+    if not grate_on:      # taken off: lying flat on the roof beside the opening
+        gr.rotation_euler = (math.radians(-90), 0, math.radians(12)); gr.location = (x - w / 2 - 0.55, y - 0.35, rz + 0.026)
+    return {'root': root, 'walls': walls, 'grate': gr, 'screws': screws, 'mouth': Vector((x, y, rz + base)), 'w': w, 'h': h}
 
 
 def wall_ladder(rung_x, y, z0, z1, wall_x, rung_z=None, spacing=0.3, name='ladder', width=0.46):

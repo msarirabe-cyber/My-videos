@@ -214,3 +214,49 @@ def hood(name, material):
     bm.to_mesh(me); bm.free(); o = _obj(name, me)
     smooth(o, 2); o.data.materials.append(material)
     return o
+
+
+def step_ladder(name, top_h, width=0.5):
+    """aluminium A-frame step ladder; top platform at height top_h (m); legs splay 0.55 m front/back"""
+    al = mat(name + '_al', (0.78, 0.79, 0.8), 0.3, 1.0); rub = mat(name + '_rubber', (0.02, 0.02, 0.02), 0.8)
+    root = bpy.data.objects.new(name, None); bpy.context.scene.collection.objects.link(root)
+    spread = 0.28 + top_h * 0.18
+    def leg(x, y0, y1):
+        L = math.hypot(top_h, y1 - y0); ang = math.atan2(y1 - y0, top_h)
+        o = rbox(name + '_rail', (0.025, 0.07, L), 0.004, al, 1); o.location = (x, (y0 + y1) / 2, top_h / 2)
+        o.rotation_euler.x = -ang; o.parent = root
+        f = rbox(name + '_foot', (0.045, 0.09, 0.03), 0.008, rub, 1); f.location = (x, y0, 0.015); f.parent = root
+    for sx in (-width / 2, width / 2):
+        leg(sx, -spread, -0.06); leg(sx, spread, 0.06)
+    n = max(2, int(top_h / 0.28))
+    for k in range(1, n + 1):
+        z = top_h * k / (n + 1); y = -spread + (spread - 0.06) * (z / top_h)
+        st = rbox(name + '_step', (width, 0.09, 0.025), 0.006, al, 1); st.location = (0, y - 0.02, z); st.parent = root
+    pl = rbox(name + '_top', (width + 0.04, 0.26, 0.035), 0.008, al, 1); pl.location = (0, 0, top_h - 0.0175); pl.parent = root
+    return root
+
+
+def sparks(name, origin, f0, f1, direction=(0, -1, -0.3), n=60, seed=3):
+    """grinding sparks: small glowing streak particles on ballistic paths, keyed per frame (no motion blur)"""
+    import random
+    rnd = random.Random(seed)
+    em = mat(name + '_glow', (1.0, 0.6, 0.2), 0.5, emit=(1.0, 0.55, 0.15), estr=40.0)
+    root = bpy.data.objects.new(name, None); bpy.context.scene.collection.objects.link(root)
+    dvec = Vector(direction).normalized(); g = 9.81 / 900.0   # per frame^2
+    for i in range(n):
+        o = cyl(f'{name}_{i}', 0.0016, 0.022, 6, em); o.parent = root; o.visible_shadow = False
+        birth = f0 + rnd.randint(0, max(1, f1 - f0 - 8)); life = rnd.randint(6, 12)
+        v = (dvec + Vector((rnd.uniform(-0.5, 0.5), rnd.uniform(-0.3, 0.3), rnd.uniform(-0.2, 0.4)))).normalized() * rnd.uniform(0.05, 0.12)
+        o.hide_render = True; o.keyframe_insert('hide_render', frame=f0 - 1)
+        p = Vector(origin)
+        for k in range(life):
+            f = birth + k
+            pos = p + v * k + Vector((0, 0, -0.5 * g * k * k))
+            vel = v + Vector((0, 0, -g * k))
+            o.location = pos; o.rotation_euler = vel.to_track_quat('Z', 'Y').to_euler()
+            o.hide_render = False
+            o.keyframe_insert('location', frame=f); o.keyframe_insert('rotation_euler', frame=f); o.keyframe_insert('hide_render', frame=f)
+        o.hide_render = True; o.keyframe_insert('hide_render', frame=birth + life)
+        for fc in o.animation_data.action.fcurves:
+            for kp in fc.keyframe_points: kp.interpolation = 'CONSTANT' if fc.data_path == 'hide_render' else 'LINEAR'
+    return root
