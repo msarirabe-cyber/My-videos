@@ -1,0 +1,27 @@
+STUCK IN THE VENT - 20 FRAMINGS, ABOUT 35.5 SECONDS
+(Times are estimates from the pauses in the voice - match every framing to the exact words with Whisper.)
+
+CAMERA: brisk, always moving, always focused on what the voice says right then (CLAUDE.md 6 + 13). Framings joined by smooth fast travel moves (12-18 frames). Never the same move twice in a row. Push/pull alternate. No motion blur.
+
+1. 0.0-1.8  "Idiot want to ROB store."  FOCUS: the idiot rubbing his hands at the dark store. Opening 13.2a: start tight on his sneaky face, fast pull-back to reveal the dark store behind him. "IDIOT" pops up with an arrow at him.
+2. 1.8-4.0  "So idiot, who not subscribed to my channel,"  FOCUS: him walking to the ladder. Side tracking along the store wall as he sneaks to the ladder.
+3. 4.0-6.0  "climb on ROOF at night."  FOCUS: him climbing. Crane-up with him as he climbs the ladder, arriving at roof level under the moon.
+4. 6.4-7.8  "Idiot crawl in VENT."  FOCUS: the vent grate, then his legs disappearing. Macro insert on the screwdriver and grate, then pull back as he squeezes in, legs kicking.
+5. 8.1-9.1  "Idiot crawl."  FOCUS: him crawling. Dive-in cutaway: the camera dives through the duct wall into the X-ray side view of him crawling.
+6. 9.4-10.6  "And crawl."  FOCUS: him crawling further. Slow lateral dolly along the duct, keeping pace with him.
+7. 10.6-11.9  "And idiot get STUCK."  FOCUS: his squished face where the duct narrows. Push-in on his face jammed against the metal.
+8. 12.2-13.5  "Idiot can't go FORWARD."  FOCUS: him straining forward. Over-the-shoulder from behind his head, looking down the narrow duct ahead.
+9. 13.7-15.0  "Idiot can't go BACK."  FOCUS: his kicking feet. Whip-follow back along the duct to his feet kicking uselessly.
+10. 15.0-17.2  "Idiot stuck in vent ALL NIGHT."  FOCUS: the sky changing over the vent. Crane up out of the duct to the roof: the moon slides across the sky and the sky turns to morning over the open vent (time-lapse; one short dissolve).
+11. 17.6-18.3  "Morning come."  FOCUS: the store door opening. Front retreat ahead of the workers walking in, bell ringing.
+12. 18.5-20.5  "Workers hear idiot yell from CEILING."  FOCUS: the ceiling tiles. Reveal pan from the two workers' startled faces up to the ceiling tile that thumps.
+13. 20.8-22.3  "Firemen cut idiot out."  FOCUS: the saw cutting the duct. Foreground wipe (a firefighter's helmet passes the lens) to the firefighters on the ladder cutting the duct open; they pull him out by the arms.
+14. 22.5-24.2  "And police say hello to idiot."  FOCUS: the officer waving hello. Wrap-around from behind the dusty idiot to the smiling police officer waving.
+15. 24.5-25.8  "Police arrest idiot."  FOCUS: the handcuffs. Macro insert: cuffs clicking on his wrists.
+16. 26.2-27.1  "Bye bye idiot."  FOCUS: the workers waving bye bye. Pull-back from the waving workers to show him walked out to the police car.
+17. 27.4-29.5  CTA part 1  FOCUS: him in the back seat. Through-glass push through the police car's window to his sad, dusty face.
+18. 29.5-31.6  CTA part 2  FOCUS: the police car driving off. Front retreat ahead of the car, low.
+19. 31.9-33.6  "But you need subscribe first."  FOCUS: the open vent on the roof. Crane-up over the store to the cut-open vent.
+20. 33.6-35.5  End  FOCUS: the store roof and vent. Ending move: slow overhead rotate, still moving until the last frame.
+
+CHECK: 20 framings, average ~1.8 s, longest 2.2 s, no move repeated back-to-back, push/pull balanced, one dissolve (time-lapse), everything said is shown as it is said.
