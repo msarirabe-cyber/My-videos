@@ -1,0 +1,50 @@
+THE GREEDY KING'S COINS (INFLATION) - 24 FRAMINGS, ABOUT 43 SECONDS
+(Times are estimates from the pauses in the voice - match every framing to the exact words with Whisper.)
+
+CAMERA: brisk, always moving, always focused on what the voice is saying right then (CLAUDE.md sections 6 + 13). Framings joined by fast, smooth, eased travel moves (12-18 frames). Never the same move twice in a row. Push-ins and pull-backs alternate. No motion blur. No text except subtitles.
+
+A  0.0-2.8  "The greedy king paid EVERYONE in gold COINS."
+1. FOCUS: the coins flying from the king's hand. Opening (13.2b): camera starts behind the king's shoulder on the throne, already pushing forward as he flings a handful of gold coins toward the line of townspeople. (0-1.4)
+2. FOCUS: townspeople catching coins. Side tracking along the line as each person catches coins, fingers closing round them ("EVERYONE"). (1.4-2.8)
+
+B  2.8-6.3  "And ONE gold coin could buy a piece of bread."
+3. FOCUS: ONE coin. Line-follow: the camera rides with a single coin as it slides across the baker's wooden counter. (2.8-4.4)
+4. FOCUS: the loaf. Pull-back from the baker's hands handing over one crusty loaf to reveal the baker and the townsman at the stall. (4.4-6.3)
+
+C  6.3-14.5  "But the KING wanted MORE money. So he made MORE coins, with the SAME amount of gold, mixing in cheaper metal as well."
+5. FOCUS: the king's greedy face. Low-angle push-in on the king leaning over his single pile of gold, rubbing his hands, eyes narrowing ("wanted MORE money"). (6.3-8.5)
+6. FOCUS: the coin press. Whip-follow from the king's pointing finger to the wooden coin press stamping coin after coin ("made MORE coins"). (8.5-10.3)
+7. FOCUS: the gold in the crucible. Top-down on the crucible: the SAME small amount of molten gold ("SAME amount of gold"), crane down closer. (10.3-12.2)
+8. FOCUS: grey cheap metal pouring in. Macro insert: a ladle tips grey metal into the gold; the mix swirls ("mixing in cheaper metal"). Slow creep. (12.2-14.5)
+
+D  14.6-16.1  "NOW there were TWICE as many coins."
+9. FOCUS: the pile doubling. Pull-back as the king's one coin pile becomes TWO equal piles side by side. (14.6-16.1)
+
+D2 16.3-17.8  "So everyone felt rich!"
+10. FOCUS: cheering townspeople. Crane-up over the town square below the castle: people raise double handfuls of coins, cheering. (16.3-17.8)
+
+E  17.8-27.3  the baker
+11. FOCUS: the baker. Dive back down to the bakery, wrap-around from behind the baker to his face as he bites a coin, unimpressed ("the BAKER wasn't stupid"). (17.8-19.8)
+12. FOCUS: many coins vs. the same bread. Slow lateral dolly along the counter: hands pushing piles of coins toward the SAME small stack of loaves ("More coins... the same bread"). (20.0-21.6)
+13. FOCUS: TWO coins. Macro insert: the baker pushes one coin back, taps the counter until a second coin lands beside the first ("a loaf cost TWO coins"). (21.6-23.0)
+14. FOCUS: the townswoman's face. Over-the-shoulder push from behind the baker: her double handful buys just one loaf; her smile drops ("nobody got RICHER"). (23.1-24.2)
+15. FOCUS: a single coin losing its shine. Pull-back from extreme close-up of a coin that dulls from shiny gold to grey ("less valuable"). (24.5-25.8)
+
+F  25.8-30.4  "That's inflation. Prices don't really go up... your money goes DOWN."
+16. FOCUS: the loaf and the coin stack together. Side tracking: the loaf stays at the same height ("Prices don't really go up") while... (25.8-28.2)
+17. FOCUS: the coin stack sinking. ...the camera tilts and moves DOWN with the coin stack as it sinks lower and lower into the counter's shadow ("your money goes DOWN"). (28.2-30.4)
+
+G  30.7-33.6  "And today, instead of governments MIXING metal... they PRINT."
+18. FOCUS: the crucible mixing. Push-in on the crucible swirl again ("MIXING metal")... (30.7-32.0)
+19. FOCUS: the printing press. ...the swirl dissolves (5 frames, the only time-jump) into a modern printing press; pull-back as generic banknotes fly out ("they PRINT"). (32.0-33.6)
+
+H  33.9-38.0  mattress + invest
+20. FOCUS: the money under the mattress. Modern bedroom: the modern man lifts the mattress; reveal pan from his face down to the stuffed notes ("under your mattress"). (33.9-35.4)
+21. FOCUS: the notes melting. Macro insert with a slow creep: the stack shrinks and sags like melting ice ("slowly melting"). (35.4-36.6)
+22. FOCUS: money turning into real value. Object-follow: he lifts the notes out, they become small gold bars in his hands, the camera rides past the bars through the window to his house outside ("invest... actual value"). (36.6-38.0)
+
+I  38.2-43.0  "Subscribe if you want to understand money in simple words."
+23. FOCUS: the baker's coin. Foreground wipe (a loaf passes the lens) back to the bakery: the baker flips one shiny gold coin and catches it. (38.2-39.8)
+24. FOCUS: the baker's smiling face. Ending move: slow push-in on his face, loaf under his arm, still moving until the last frame. (39.8-43.0)
+
+CHECK: 24 framings, average ~1.8 s, longest 3.2 s (ending). No move repeated back-to-back. Push/pull balanced. One dissolve (G). Everything the voice mentions is on screen as it is said.
