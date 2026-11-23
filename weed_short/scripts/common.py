@@ -861,3 +861,186 @@ def mocap_apply(arm, seq, at, heading, **kw):
             return res
         e = rot(err, -h); pre = (pre[0] - e[0], pre[1] - e[1])
     raise RuntimeError(f'mocap placement off: wanted {at}, got {(round(w.x, 2), round(w.y, 2))}')
+
+
+# ---------------------------------------------------------------- face expressions (no face rig on these models)
+FACE_MR = dict(eye_z=1.667, eye_x=0.027, front_y=-0.10, mouth_z=1.585, corner_x=0.025, brow_z=1.692, nose_z=1.632)
+
+
+def face_keys(body, F=FACE_MR, height=1.78):
+    """sculpt simple expression shape keys on the mr_man body mesh (rest pose, built for a 1.78 m import).
+    keys: smile, disgust, angry, sad, blink, cough (mouth open)."""
+    s = height / 1.78
+    mw = body.matrix_world; inv3 = mw.inverted().to_3x3()
+    me = body.data
+    if not me.shape_keys: body.shape_key_add(name='Basis', from_mix=False)
+    W = np.array([tuple(mw @ v.co) for v in me.vertices])
+    front = W[:, 1] < F['front_y'] * s + 0.03 * s
+    def key(name, moves, gain=2.2):
+        k = body.shape_key_add(name=name, from_mix=False)
+        D = np.zeros_like(W)
+        for (cx, cy, cz), r, (dx, dy, dz), extra in moves:
+            c = np.array([cx, cy, cz]) * s; d = np.linalg.norm(W - c, axis=1)
+            w = np.exp(-2.0 * (d / (r * s)) ** 2) * (d < 2 * r * s) * front
+            if extra is not None: w = w * extra(W)
+            D += w[:, None] * np.array([dx, dy, dz]) * s * gain
+        for i in np.nonzero(np.abs(D).sum(1) > 1e-7)[0]:
+            k.data[i].co = k.data[i].co + inv3 @ Vector(D[i])
+        k.value = 0.0
+        return k
+    ex, ez, mz, cx, bz, fy = F['eye_x'], F['eye_z'], F['mouth_z'], F['corner_x'], F['brow_z'], F['front_y']
+    ks = {}
+    ks['smile'] = key('smile', [((sd * cx, fy - 0.012, mz), 0.013, (sd * 0.003, 0.001, 0.005), None) for sd in (-1, 1)] +
+                      [((sd * 0.036, fy - 0.006, mz + 0.03), 0.016, (0, -0.001, 0.0025), None) for sd in (-1, 1)])
+    ks['disgust'] = key('disgust', [((sd * 0.014, fy - 0.014, bz - 0.004), 0.014, (-sd * 0.0015, 0, -0.0045), None) for sd in (-1, 1)] +
+                        [((0, fy - 0.028, F['nose_z']), 0.012, (0, 0, 0.0025), None),
+                         ((0, fy - 0.018, mz + 0.008), 0.011, (0, -0.001, 0.0035), None),
+                         ((0, fy - 0.016, mz - 0.01), 0.012, (0, -0.0025, -0.001), None)] +
+                        [((sd * cx, fy - 0.012, mz), 0.012, (sd * 0.0015, 0, -0.0045), None) for sd in (-1, 1)])
+    ks['angry'] = key('angry', [((sd * 0.013, fy - 0.014, bz - 0.003), 0.014, (-sd * 0.002, -0.001, -0.005), None) for sd in (-1, 1)] +
+                      [((sd * cx, fy - 0.012, mz), 0.012, (sd * 0.002, 0, -0.003), None) for sd in (-1, 1)])
+    ks['sad'] = key('sad', [((sd * 0.012, fy - 0.014, bz - 0.002), 0.012, (0, 0, 0.004), None) for sd in (-1, 1)] +
+                    [((sd * 0.04, fy - 0.008, bz - 0.004), 0.012, (0, 0, -0.003), None) for sd in (-1, 1)] +
+                    [((sd * cx, fy - 0.012, mz), 0.012, (0, 0.001, -0.005), None) for sd in (-1, 1)])
+    upper = lambda Wp: (Wp[:, 2] > ez * s - 0.001 * s).astype(float)
+    ks['blink'] = key('blink', [((sd * ex, fy - 0.004, ez + 0.004), 0.011, (0, -0.0015, -0.009), upper) for sd in (-1, 1)], gain=1.25)
+    below = lambda Wp: np.clip((mz * s - Wp[:, 2]) / (0.01 * s), 0, 1)
+    ks['cough'] = key('cough', [((0, fy - 0.01, mz - 0.03), 0.03, (0, 0.002, -0.008), below)], gain=1.6)
+    return ks
+
+
+def key_shape(body, name, pts):
+    """pts: [(frame, value), ...] keyframes for one expression"""
+    kb = body.data.shape_keys.key_blocks[name]
+    for f, v in pts:
+        kb.value = v; kb.keyframe_insert('value', frame=f)
+
+
+# ---------------------------------------------------------------- layered mocap (seated legs + gesture upper body)
+def ramp(F, fps, segs, ease=0.3):
+    """per-frame weight 0..1: 1 inside any (t0, t1) segment, eased over `ease` s at both ends"""
+    t = np.arange(F) / fps; w = np.zeros(F)
+    for t0, t1 in segs:
+        a = np.clip((t - t0) / ease + 0.5, 0, 1); b = np.clip((t1 - t) / ease + 0.5, 0, 1)
+        x = np.minimum(a, b); w = np.maximum(w, x * x * (3 - 2 * x))
+    return w
+
+
+def _desc(T, root_names):
+    out = set()
+    for i in T.order:
+        n = canon_of(T, i)
+        if n in root_names or T.parent[i] in out:
+            out.add(i)
+    return out
+
+
+def canon_of(T, i):
+    for c, j in T.map.items():
+        if j == i: return c
+    return None
+
+
+def grip_basis(T, side, amount):
+    """finger curl rotations (bone-local) for a grip; amount 0 = relaxed, 1 = firm grip / pinch"""
+    basis = {}
+    h = T.j(side + 'Hand'); i1 = T.j(side + 'HandIndex1'); p1 = T.j(side + 'HandPinky1')
+    sgn = 1 if side == 'Left' else -1
+    n = sgn * np.cross(T.H[i1] - T.H[h], T.H[p1] - T.H[h]); n /= np.linalg.norm(n) + 1e-9
+    relaxed = {'Index': (18, 28, 18), 'Middle': (22, 30, 18), 'Ring': (26, 32, 18), 'Pinky': (30, 32, 18), 'Thumb': (5, 12, 10)}
+    grip = {'Index': (48, 55, 30), 'Middle': (55, 62, 32), 'Ring': (62, 66, 34), 'Pinky': (66, 68, 34), 'Thumb': (22, 30, 20)}
+    for f in relaxed:
+        for k in (1, 2, 3):
+            b = T.j(f'{side}Hand{f}{k}'); c = T.j(f'{side}Hand{f}{k + 1}')
+            if b is None or c is None: continue
+            d = T.H[c] - T.H[b]
+            if np.linalg.norm(d) < 1e-6: continue
+            ang = relaxed[f][k - 1] * (1 - amount) + grip[f][k - 1] * amount
+            ax = np.cross(n, d) * (0.6 if f == 'Thumb' else 1.0)
+            basis[b] = T.R[b].T @ mocap.rot_axis(ax, math.radians(ang)) @ T.R[b]
+    return basis
+
+
+def layered(arm, base_seq, upper_seq, at, heading, floor_z, wL, wR, wS=None, gripL=None, gripR=None, start_frame=1, left_seq=None, right_seq=None):
+    """legs/hips from base_seq; spine/head from upper_seq (weight wS), each arm from upper_seq with its own
+    per-frame weight (wL / wR, else from base_seq). Fingers get grip curls (gripL/gripR per-frame 0..1)."""
+    resB = mocap_apply(arm, upper_seq, at, heading, start_frame=start_frame, floor_z=floor_z)
+    MB = resB.M.copy()
+    MC = mocap_apply(arm, left_seq, at, heading, start_frame=start_frame, floor_z=floor_z).M.copy() if left_seq else None
+    MD = mocap_apply(arm, right_seq, at, heading, start_frame=start_frame, floor_z=floor_z).M.copy() if right_seq else None
+    resA = mocap_apply(arm, base_seq, at, heading, start_frame=start_frame, floor_z=floor_z)
+    T = resA.T; MA = resA.M.copy(); F = len(MA)
+    if len(MB) < F: MB = np.concatenate([MB, np.repeat(MB[-1:], F - len(MB), 0)])
+    MB = MB[:F]
+    fit = lambda X: None if X is None else (np.concatenate([X, np.repeat(X[-1:], F - len(X), 0)]) if len(X) < F else X)[:F]
+    MC, MD = fit(MC), fit(MD)
+    def loc(M):
+        L = M.copy()
+        for i in range(M.shape[1]):
+            p = T.parent[i]
+            if p >= 0: L[:, i] = np.swapaxes(M[:, p], -1, -2) @ M[:, i]
+        return L
+    LA, LB = loc(MA), loc(MB)
+    LC = loc(MC) if MC is not None else LB
+    LD = loc(MD) if MD is not None else None
+    armsL = _desc(T, {'LeftShoulder'} if T.j('LeftShoulder') is not None else {'LeftArm'})
+    armsR = _desc(T, {'RightShoulder'} if T.j('RightShoulder') is not None else {'RightArm'})
+    spine = _desc(T, {'Spine'}) - armsL - armsR
+    pad = lambda w: np.pad(np.asarray(w, float)[:F], (0, max(0, F - len(w))), mode='edge')
+    wS = np.ones(F) if wS is None else pad(wS); wL = pad(wL); wR = pad(wR)
+    L = LA.copy()
+    LBw = LB.copy()
+    sp = T.j('Spine')                     # torso keeps the gesture clip's WORLD lean (upright), not tilted with the seated pelvis
+    LBw[:, sp] = np.swapaxes(MA[:, T.parent[sp]], -1, -2) @ MB[:, sp]
+    for grp, w, src in ((spine, wS, LBw), (armsL, wL, LC), (armsR, wR, LD if LD is not None else LBw)):
+        for i in grp:
+            L[:, i] = mocap.slerp_mats(LA[:, i], src[:, i], w)
+    # finger grips
+    for side, g in (('Left', gripL), ('Right', gripR)):
+        if g is None: continue
+        g = pad(g)
+        for f in range(F):
+            for b, Bm in grip_basis(T, side, g[f]).items():
+                p = T.parent[b]
+                L[f, b] = T.R[p].T @ T.R[b] @ Bm
+    M = L.copy()
+    for i in T.order:
+        p = T.parent[i]
+        if p >= 0: M[:, i] = M[:, p] @ L[:, i]
+    if resA.rad is not None:
+        M = mocap.fix_arms(T, M, resA.hips, resA.rad)
+    resA.M = M
+    mocap.write_action(T, M, resA.hips, resA.frames[0], 'layered')
+    resA.action = arm.animation_data.action
+    return resA
+
+
+def bone_track(arm, names, frames):
+    """world head positions of pose bones over frames -> {name: array[F,3]}"""
+    out = {n: [] for n in names}
+    pbs = {n: next(p for p in arm.pose.bones if p.name.startswith('mixamorig:' + n + '_') or p.name == 'mixamorig:' + n) for n in names}
+    for f in frames:
+        bpy.context.scene.frame_set(f)
+        for n in names:
+            out[n].append(np.array(arm.matrix_world @ pbs[n].head))
+    return {n: np.array(v) for n, v in out.items()}
+
+
+def hang_from(obj, pinch, top_offset=0.047, fps=30, yaw=None, damping=3.0, L=0.05):
+    """key `obj` (origin at its centre, hanging length top_offset above it) so its top follows the
+    pinch-point track and the body swings like a pendulum from the hand's motion"""
+    g = 9.81; th = np.zeros(2); om = np.zeros(2)
+    acc = np.gradient(np.gradient(pinch, axis=0), axis=0) * fps * fps
+    acc = np.clip(acc, -25, 25)
+    obj.rotation_mode = 'XYZ'
+    for f in range(len(pinch)):
+        for _ in range(8):
+            dt = 1 / fps / 8
+            a = -g / L * np.sin(th) - damping * om + np.array([-acc[f, 1], acc[f, 0]]) / L * 0.6
+            om += a * dt; th += om * dt
+        th = np.clip(th, -0.6, 0.6)
+        yz = 0.0 if yaw is None else yaw[f]
+        R = Matrix.Rotation(yz, 3, 'Z') @ Matrix.Rotation(th[0], 3, 'X') @ Matrix.Rotation(th[1], 3, 'Y')
+        obj.rotation_euler = R.to_euler('XYZ')
+        obj.location = Vector(pinch[f]) - R @ Vector((0, 0, top_offset))
+        obj.keyframe_insert('location', frame=f + 1); obj.keyframe_insert('rotation_euler', frame=f + 1)
