@@ -1,0 +1,28 @@
+import sys; sys.path.insert(0,'/home/user/My-videos/selfie_short/scripts')
+from sets import *
+reset(); render_setup(720,1280,32)
+sky(0.9, sun=4.0, sun_rot=(math.radians(40),0,math.radians(200)))
+d=donald()
+low=mocap.Sequence(30); low.add('sit_down_get_up',start=1.35,end=2.35,speed=0.3)
+up=mocap.Sequence(30); up.add('look_at_device',start=2.0,end=7.0)
+res,top=sit_on(d,low,(0,0))
+room,objs,sofa,s=living_set(top)
+h,_=seat_of(d,res)
+hx=(1.93*s,-0.62*s)
+res=layered(d,low,up,at=(hx[0]-h[0]+0,hx[1]-h[1]),heading=0)
+# where are the hands at F?
+F=40; bpy.context.scene.frame_set(F)
+for sd in ('Left','Right'):
+    print(sd, hand_frame(d,sd,F)[2].round(2))
+E=mesh_points([o for o in d['meshes'] if len(o.data.vertices)==804][0]).mean(0)
+ph,scr=phone('Phone',GEN+'feed_tall.png')
+# show a window of the tall feed on the screen
+phone_in_hand(d,ph,'Left',F,E)
+grip(d,res,'Left',(1,res.frames[1]),kind='phone')
+rep=mocap.check(d['arm'],res,obstacles=sofa,every=20)
+bpy.context.scene.frame_set(F)
+area_light('rim',(1.93*s+1.2,0.0,2.0),(1.93*s,-0.7*s,1.0),300,1.5,(1,0.95,0.85))
+cam=camera(lens=24); look(cam,(1.93*s+0.6,-3.4,1.5),(1.93*s,-0.6,0.8))
+render_to(SS+'stills/s02_living_room.png')
+look(cam,E+np.array([0.45,-0.85,0.05]),E+np.array([0.05,0,-0.25]),lens=40)
+render_to(SS+'stills/s03_donald_couch_phone.png')

@@ -625,7 +625,7 @@ def import_gltf(path):
 
 def living_room():
     objs = import_usd(A + 'buildings/living_room/Living_Room.usdz')
-    for n in ('lambert27SG_baseColor_scale1', 'lambert28SG_baseColor_scale2', 'lambert29SG_baseColor_scale3',
+    for n in ('lambert18SG_baseColor_scale0', 'lambert27SG_baseColor_scale1', 'lambert28SG_baseColor_scale2', 'lambert29SG_baseColor_scale3',
               'lambert30SG_baseColor_scale0', 'lambert31SG_baseColor_scale4', 'lambert12SG_baseColor', 'lambert13SG_baseColor'):
         replace_image(n, TX + n + '.jpg')
     return objs

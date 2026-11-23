@@ -1,0 +1,31 @@
+import sys; sys.path.insert(0,'/home/user/My-videos/selfie_short/scripts')
+from sets import *
+# --- station building exterior
+reset(); render_setup(720,1280,32)
+sky(1.0, sun=4.5, sun_rot=(math.radians(45),0,math.radians(150)))
+objs=station_building()
+b=bounds(objs); print('bld',b)
+s=13.0/(b[1][2]-b[0][2])
+r=group(objs,'Station',(0,0,0),0,s); bpy.context.view_layer.update(); b=bounds(objs)
+r.location.z-=b[0][2]; r.location.x-=(b[0][0]+b[1][0])/2; r.location.y-=(b[0][1]+b[1][1])/2; bpy.context.view_layer.update(); b=bounds(objs); print('bld scaled',b)
+gnd=ground_plane('gnd',1,pbr_mat('conc0',PH+'concrete_floor_02',scale=0.3),(0,0,-0.01),sx=300,sy=300)
+road=ground_plane('road',1,pbr_mat('asph',PH+'asphalt_02',scale=0.25),(0,b[0][1]-6,0.0),sx=80,sy=9)
+walk=ground_plane('walk',1,pbr_mat('conc',PH+'concrete_floor_02',scale=0.5),(0,b[0][1]-0.9,0.02),sx=80,sy=1.8)
+polyhaven('street_lamp_01',(b[1][0]+1.0,b[0][1]-1.5,0.02),0)
+car,co=police_car((b[0][0]+3,b[0][1]-3.2,0),90); car.scale=(0.81,)*3
+cam=camera(lens=22); look(cam,(b[1][0]+6,b[0][1]-16,3.0),((b[0][0]+b[1][0])/2,b[0][1],5.5))
+render_to(SS+'stills/s08_station_building.png')
+# --- props sheet
+reset(); render_setup(1280,1280,48)
+sky(0.7, sun=2.5)
+fl=ground_plane('table',4,pbr_mat('wood',PH+'laminate_floor_02',scale=1.0))
+p1,s1=phone('PhoneA',GEN+'feed_tall.png'); p1.location=(-0.42,0.02,0.004); p1.rotation_euler=(0,0,math.radians(10))
+p2,s2=phone('PhoneB',GEN+'phone_chat.png'); p2.location=(-0.28,0.0,0.004); p2.rotation_euler=(0,0,math.radians(-8))
+p3,s3=phone('PhoneC',GEN+'phone_camera.png'); p3.location=(-0.6,0.12,0.004); p3.rotation_euler=(0,math.radians(180),math.radians(20))
+mon,ms=monitor('Mon',GEN+'monitor_selfie.png'); mon.location=(0.15,0.35,0)
+kb=keyboard(); kb.location=(0.15,0.05,0.009)
+m=mouse(); m.location=(0.47,0.06,0)
+cu=handcuffs(); cu.location=(-0.35,-0.25,0.004); cu.rotation_euler=(math.radians(90),0,math.radians(15))
+for o in cu.children: pass
+cam=camera(lens=40); look(cam,(-0.05,-0.75,0.55),(-0.05,0.05,0.12))
+render_to(SS+'stills/s09_props.png')
