@@ -63,6 +63,20 @@ Only **CC BY 4.0** or **CC0** assets go here. No CC BY-NC, no CC BY-SA, no Sketc
 | Rock Cliff (Tirán - Moaña) | Scanned sea cliff. | `nature/rock_cliff/Rock_Cliff.usdz` | CC BY 4.0 | "Rock Cliff ( Tirán - Moaña)" (https://skfb.ly/6SI7K) by Alexandre González Rivas is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 | Cliff Face | Scanned cliff face. | `nature/cliff_face/Cliff_Face.usdz` | CC BY 4.0 | "Cliff Face" (https://skfb.ly/oAXsx) by James Tubbritt is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 
+## Poly Haven (CC0 - no credit needed) - `polyhaven/`
+Downloaded with `vent_short/scripts/ph_get.py` (1k glTF / 1k textures / 2k HDRIs).
+| Kind | Names |
+|---|---|
+| Models (`polyhaven/models/`) | exterior_aircon_unit, modular_airduct_rectangular_01, ladder_sectioned_01, flathead_screwdriver, screwdriver, steel_frame_shelves_01 (comes in at 10x size - scale 0.1), steel_frame_shelves_02, CashRegister_01, mounted_fluorescent_lights, long_life_food (labels have small text - no close-ups), cardboard_box_01, plastic_crate_01 (has a brand-like word - avoid), street_lamp_01, WetFloorSign_01 (has text - avoid), security_light |
+| Textures (`polyhaven/textures/`) | ceiling_interior, floor_tiles_06, plastered_wall, tarred_gravel, metal_plate, asphalt_02, concrete_pavement |
+| HDRIs (`polyhaven/hdris/`) | moonlit_golf, qwantani_morning_puresky |
+
+## Notes on existing assets
+- Building + Interior Effect: the ground floor is a real hollow shop (open windows, floor, ceiling). Hide `pCube8`/`pCube9` ("OPEN" neon text) and `pPlane4` (a photo of a real person); the other `pCube*` boxes are photo "rooms" - replace their material.
+- Police car (modern): its texture has "POLICE"/"911"/numbers - use `vent_short/assets_mod/police_body_baseColor_notext.jpg`.
+- Old Apartment Building: renders black in Blender 4.2 (material problem) - not used.
+- USDZ imports: UV Map / Normal Map nodes must point at the 'st0' UV layer (`fix_uvmap_nodes` in `vent_short/scripts/common.py`).
+
 ## Left out on purpose
 - "Boeing 757-200 Icelandair Cockpit" by VTX - CC BY-NC-SA, not allowed (monetized channel). Do not use.
 | Model | Where it is | Why |

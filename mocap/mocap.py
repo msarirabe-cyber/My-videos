@@ -975,7 +975,16 @@ def apply(arm, seq, start_frame=1, at=None, heading=None, floor_z=0.0,
     # place in the (un-turned) frame
     Rm = rot_axis('Z', math.radians(-psi))
     at_l = Rm @ (np.array([at[0], at[1], 0.0]) - base) + base if turned else np.array([at[0], at[1], 0.0])
+    # bones above the hips (e.g. glTF '_rootJoint') must not be turned: the hips
+    # translation is already turned, turning its parent too would turn it twice
+    anc = []
+    i = T.parent[T.map['Hips']]
+    while i is not None and i >= 0:
+        anc.append(i); i = T.parent[i]
+    M_keep = M[:, anc].copy() if anc else None
     M, hips = place(M, hips, at=(at_l[0], at_l[1]), heading=heading - psi, floor_z=floor_z)
+    if anc:
+        M[:, anc] = M_keep
     info = {'scale': scale, 'marks': marks}
     rad = None
     if fix_arm_collisions:
@@ -990,7 +999,10 @@ def apply(arm, seq, start_frame=1, at=None, heading=None, floor_z=0.0,
         top.matrix_world = piv @ Matrix.Rotation(math.radians(psi), 4, 'Z') @ piv.inverted() @ top.matrix_world
         bpy.context.view_layer.update()
         Rp = rot_axis('Z', math.radians(psi))
+        M_keep = M[:, anc].copy() if anc else None
         M = Rp @ M
+        if anc:
+            M[:, anc] = M_keep
         hips = (hips - base) @ Rp.T + base
         T = Target(arm)
     act = write_action(T, M, hips, start_frame, name or ('mocap_' + '+'.join(i['clip'] for i in seq.items)))

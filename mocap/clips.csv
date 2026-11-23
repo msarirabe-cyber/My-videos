@@ -77,3 +77,8 @@ drag_heavy,81_07,action,pull heavy object,leans back and pulls a heavy object wh
 sit_ground,82_05,sit,sitting on ground relaxing,sits on the floor knees up leaning back on hands; not cross-legged
 surprised,120_15,emotion,Mickey Surprised,big startled jump back at ~4.5 s (cartoonish - use the first 0.5 s of the reaction for a shock)
 laugh_2,80_44,emotion,laughing,second laugh take
+crawl,111_03,action,Crawling,crawls on hands and knees (vent Short)
+crawl_2,133_01,action,Walk Crawl,walks then drops to a crawl (vent Short)
+unscrew,62_06,action,unscrewing,construction work - unscrewing with a screwdriver (vent Short)
+pull_by_elbow,18_05,action,A pulls B by the elbow; B resists (subject A),leads someone by the elbow (arrest walk)
+pulled_by_elbow,19_05,action,A pulls B by the elbow; B resists (subject B),being led by the elbow

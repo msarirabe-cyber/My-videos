@@ -231,3 +231,10 @@ No CMU clip exists for **clapping**, **sitting cross-legged** or **raising one f
 are posed by hand following CLAUDE.md section 10 (allowed by section 3 when no clip fits).
 
 `mocap.py` now also runs on Blender 4.4+ / 5.x (layered actions: `fcurve_ensure_for_datablock`).
+
+## Added clips (vent video)
+`crawl` (111_03, hands and knees), `crawl_2` (133_01), `unscrew` (62_06), `pull_by_elbow` (18_05), `pulled_by_elbow` (19_05).
+
+## Fix (vent video)
+`apply()` with a `heading` other than 0 turned the travel direction twice on rigs that have a bone above the hips
+(glTF `_rootJoint`, e.g. Mr Man Walking and Cool Man): the character slid sideways. Bones above the hips are now kept un-turned.
