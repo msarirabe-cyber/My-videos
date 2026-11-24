@@ -44,7 +44,7 @@ The owner works only from a phone: keep messages short and clear, show stills as
 - **Nothing goes through anything else - including body parts:** hands through bodies, arms through torsos, legs through each other, fingers through objects, bodies through chairs/desks/cars/counters, clothes through bodies, objects through walls. Sitting characters sit ON the seat; legs go UNDER desks.
 
 ## 6. CAMERA
-- **CALM, CLEAR, ALWAYS FOCUSED - NOT FAST, NOT CRAZY.** The camera always moves, but gently and with purpose: mostly simple, smooth push-ins, pull-backs and slides on the thing being talked about. No whips, spins, crazy orbits or rapid-fire moves. The viewer must always know exactly what to look at.
+- **BRISK BUT CLEAR AND FOCUSED (see UPDATES.md 2026-11-24).** Every shot has ONE purpose (what the voice says right then), shown big and clear; the action completes and reads before the shot moves on - never end a shot abruptly; most shots 1.5-2.5 s; NO CUTS - the camera moves from one shot to the next (one continuous camera); the camera always moves with a reason, never random, shaky or frantic.
 - **Every move has a purpose:** it follows, reveals, or pushes in on THE FOCUS of that moment. Never move just to move. Never random.
 - **THE FOCUS is always the thing the voice is talking about right then** (the person, object, or action). It is always clearly in frame, sharp, and easy to read. When the voice moves on to something new, the camera moves to that new thing - carrying the eye from one to the next (follow a rope, a falling object, a look).
 - **In every shot list, name the FOCUS of every shot.**
@@ -158,6 +158,43 @@ Numbers are for a normal healthy adult. Use them when posing, when animating by 
 - All motion eases in and out (starts slow, speeds up, slows down) - never robotic constant speed, never instant snaps.
 - The body's weight is always over the foot or feet holding it up; if a character leans, something balances it (the other arm or leg, a hand on something).
 - Bigger/heavier characters move a little slower and land heavier.
+
+### 10.12 ACTING GUIDE - how characters MOVE and IDLE in every shot
+**The golden rule: a character only moves when the story needs it. Every movement has a reason the viewer can read. Everything else is calm, natural idle - never frozen, never fidgety, never shaking.**
+
+**A. Idle (when the character isn't doing the shot's action)**
+- Use a real standing/sitting idle mocap clip (CMU), slowed if needed - never a frozen pose, never a T/A-pose.
+- Allowed idle motion ONLY: slow breathing (chest/shoulders, every 3-5 s), blinks (every 2-6 s), a small weight shift every 4-8 s, tiny head settles. Amplitude small - the viewer shouldn't notice it, only feel that the person is alive.
+- NOT allowed in idle: swaying, rocking, hand waving, looking around randomly, fidgeting fingers, bouncing, twitching, jitter of any kind.
+- Eyes: always on something with a reason - the thing in the shot's purpose, the person talking, or the object in their hands. Never staring into nothing, never drifting.
+- Hands at rest: hanging relaxed (10.3), in pockets, on hips, on a table, or holding their prop steadily. A hand holding something stays STILL unless the action uses it.
+- Background characters: even calmer than the main one; they react only when something happens near them.
+
+**B. The action (the movement the shot is about)**
+1. **Look first:** eyes -> head -> body turn toward the target (10.6) BEFORE the hand or body moves.
+2. **Anticipation:** a small wind-up opposite to the action (lean back before pushing, pull the arm back before throwing, a breath before speaking).
+3. **The action itself:** ONE clear action per shot, at real speed (0.3-1 s for most), big enough to read on a phone, starting early in the shot.
+4. **Follow-through:** the body overshoots slightly and settles; clothes and hair settle a moment later.
+5. **Hold:** the result stays on screen 0.3-0.5 s before the camera moves on (never end the shot mid-action).
+6. **Back to idle:** blend smoothly (0.3-0.5 s) into idle - no snap.
+
+**C. Reactions**
+- Reactions are short and clear: surprise = quick small shoulder jump + head pulls back + eyes widen; disgust = head pulls back, nose wrinkles; pride = chest up, chin up, small smile; sadness = shoulders drop, head lowers.
+- Others in the shot react a beat (about 0.2 s) AFTER the event, not at the same frame.
+- Faces neutral in calm moments; strong expression only at the story's peaks.
+
+**D. Talking / listening**
+- Speaker: small head nods on the stressed words, hands gesture between waist and chest with the rhythm of speech (only if hands are free).
+- Listener: still, eyes on the speaker, a small nod or blink - no random movement.
+
+**E. Moving through space**
+- Walks/runs/sits/stands follow 10.4-10.7 exactly; start and stop with a natural step (no instant start or stop), turn with the eyes-head-shoulders-hips order.
+- Speed matches the mood: calm = normal walk; sneaky = slow; panic = run with glances back.
+
+**F. Smoothness checks (part of section 8)**
+- Filter/smooth mocap curves so no joint jitters frame to frame; check hands, head and feet especially.
+- Every blend between clips is 0.3-0.5 s and invisible - no pops.
+- Ask for every character in every shot: "Why is this person moving right now?" If there's no story reason, replace it with idle.
 
 ### 10.11 Scripted checks (run them in the frame-by-frame check)
 - Every joint on every frame is within the limits in 10.2.

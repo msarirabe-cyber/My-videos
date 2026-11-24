@@ -1,5 +1,17 @@
 # UPDATES FROM THE OWNER - read this first, it overrides everything (newest at the top)
 
+## 2026-11-24 - ACTING GUIDE (ALL videos)
+Read and follow the new **CLAUDE.md section 10.12 ACTING GUIDE** for how every character moves and idles: move only when the story needs it; idle = calm breathing, blinks, small weight shifts, eyes on something meaningful (never frozen, never fidgety, never shaking); every action = look first -> small anticipation -> one clear action -> follow-through -> hold the result -> smooth blend back to idle; others react a beat later.
+
+## 2026-11-24 - EVERY SHOT: ONE PURPOSE, SHOWN CLEARLY, NEVER ENDS ABRUPTLY (ALL videos)
+This is the camera/pacing rule from now on (it replaces "calm" and "brisk" - it is BRISK BUT CLEAR AND FOCUSED):
+1. **Every shot has ONE purpose** - the thing the voice is saying right then (a person, an object, an action, an idea). Write it in the shot list as "PURPOSE:". The whole shot is built to make that purpose obvious: it is big, centered/well-framed, sharp and lit, and nothing else competes with it.
+2. **Never end a shot abruptly.** A shot never leaves mid-action: the action starts, completes, and READS (the viewer sees the result) - then hold about 0.3-0.5 s on the result before moving on. The camera move eases out and lands before the transition starts.
+3. **Not too quick, not slow:** most shots about 1.5-2.5 s (long enough to read the purpose, short enough to stay brisk). Big reveals up to 3-4 s, still creeping.
+4. **NO CUTS - MOVE INSTEAD.** Go from one shot to the next by moving the camera, not by cutting: the camera glides (about 0.4-0.7 s, eased) following a look, an object, a line or a movement to the next purpose, so the whole video feels like ONE continuous camera. Only when the story jumps to a different place or time, use a smooth camera move through something (a window, a wall, the sky, a foreground wipe) - avoid hard cuts and dissolves whenever possible.
+5. **The camera always moves with a reason** (follow, reveal, push in on the purpose) - never random, never shaky, never frantic.
+6. In the frame-by-frame check, verify for every shot: purpose clear? action completed and readable? shot didn't end abruptly? If not, fix the timing.
+
 ## 2026-11-24 - DON'T WAIT AT THE PREVIEW OR THE FRAME CHECK (ALL videos)
 - **Stills: still STOP and WAIT for the owner's OK** (no change).
 - **6 s preview: send it to the owner, then KEEP GOING right away - don't wait for an OK.** If the owner later replies with changes, stop, fix them, and continue from there.
