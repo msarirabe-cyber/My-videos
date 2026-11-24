@@ -312,24 +312,26 @@ class Person:
         c.restore()
 
     def _phone_hand(self, c, wr, skin):
-        """phone held upright in front of the chest: palm behind it, fingers round the edges,
-        thumb on the screen"""
+        """phone held up in front of her face/chest, screen toward HER: the camera sees the
+        back of the phone (case + lens), her fingers curled round from behind"""
         h = self.h
         hl = self.L('hand')
         o = self.ow * 0.8
         pw, ph = h * 0.034, h * 0.068
         cx, cy = wr[0], wr[1] - hl * 0.55
-        # palm behind the phone
-        cel(c, path_smooth([(cx - pw * 0.75, cy + ph * 0.55), (cx + pw * 0.75, cy + ph * 0.55), (cx + pw * 0.8, cy), (cx - pw * 0.8, cy)]), skin, ow=o, off=3)
-        fill(c, rect(cx - pw / 2, cy - ph / 2, cx + pw / 2, cy + ph / 2, pw * 0.18), (28, 28, 34), outline=(12, 12, 16), ow=o)
-        c.drawRect(skia.Rect(cx - pw * 0.4, cy - ph * 0.42, cx + pw * 0.4, cy + ph * 0.42), paint((150, 200, 236)))
-        # fingers curled round both long edges
-        for sx in (-1, 1):
-            for k in range(3 if sx > 0 else 1):
-                fy = cy + ph * (0.05 + 0.13 * k)
-                fill(c, oval(cx + sx * pw * 0.52, fy, pw * 0.13, ph * 0.065), skin, ow=o * 0.8)
-        # thumb on the screen
-        fill(c, capsule((cx - pw * 0.55, cy + ph * 0.3), (cx - pw * 0.05, cy + ph * 0.08), pw * 0.13, pw * 0.11), skin, ow=o)
+        # palm/heel of the hand under the phone
+        cel(c, path_smooth([(cx - pw * 0.6, cy + ph * 0.58), (cx + pw * 0.6, cy + ph * 0.58), (cx + pw * 0.55, cy + ph * 0.2), (cx - pw * 0.55, cy + ph * 0.2)]), skin, ow=o, off=3)
+        # back of the phone: case, camera lens, faint glow of the screen round the edges
+        c.drawRRect(skia.RRect.MakeRectXY(skia.Rect(cx - pw * 0.56, cy - ph * 0.53, cx + pw * 0.56, cy + ph * 0.53), pw * 0.22, pw * 0.22), paint((170, 205, 235), 120))
+        fill(c, rect(cx - pw / 2, cy - ph / 2, cx + pw / 2, cy + ph / 2, pw * 0.2), (70, 74, 86), outline=(20, 20, 26), ow=o)
+        fill(c, rect(cx - pw * 0.36, cy - ph * 0.42, cx - pw * 0.02, cy - ph * 0.22, pw * 0.08), (40, 42, 50), outline=None)
+        fill(c, oval(cx - pw * 0.2, cy - ph * 0.36, pw * 0.08, pw * 0.08), (18, 18, 22), outline=(120, 120, 130), ow=o * 0.5)
+        # fingers wrapping round the right edge onto the back
+        for k in range(4):
+            fy = cy - ph * 0.05 + ph * 0.13 * k
+            fill(c, capsule((cx + pw * 0.62, fy), (cx + pw * 0.22, fy + ph * 0.02), pw * 0.12, pw * 0.11), skin, ow=o * 0.8)
+        # thumb edge on the left side
+        fill(c, oval(cx - pw * 0.55, cy + ph * 0.12, pw * 0.11, ph * 0.12), skin, ow=o * 0.8)
 
     def _hand(self, c, wr, ang, grip, skin, far, spec):
         h = self.h
