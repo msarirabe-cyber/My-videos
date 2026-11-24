@@ -21,3 +21,10 @@
 
 ## Motion capture
 Motion capture: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), created with funding from NSF EIA-0196217.
+
+## Fonts
+- Merriweather, Lora, Inter - SIL Open Font License 1.1 (Google Fonts).
+
+## Sound
+- Soundtrack: the owner's own original video (reference_1080p.mp4).
+- Sound effects (rain, footsteps, alarm, sheets, neon buzz): synthesised in code (src/sfx.py).

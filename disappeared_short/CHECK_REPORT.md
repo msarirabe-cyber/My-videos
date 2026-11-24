@@ -49,3 +49,9 @@ Found and fixed:
 - Golden mirror reveal pan spent 1 s on an empty wall -> starts closer to him.
 - Fence/rain: brighter moonlight and lamp so he reads at night.
 (Light cones and glass show as solid grey in the quick check renders; in the real render they are transparent.)
+
+## Final render
+- 3,042 3D frames at 720x1280, Cycles 4 samples + denoise, ~11-12 s per frame (about 10 h total), upscaled to 1080x1920, then cards, timer and lines drawn at full size.
+- Fixed during the final render: rain was invisible (emitter hid its drops; now vertical streaks, falling from the first frame), chain-link fence rendered solid (added Poly Haven's wire alpha map), city skyline was out of frame and looked noisy, room too dark as he walks out, hood-up shot looked down on the top of the hood.
+- outputs/i_disappeared_3d_final.mp4 (soundtrack + SFX), outputs/i_disappeared_3d_sfx_only.mp4.
+- Known: in the original, older lines stay on screen dimmed; here each line fades out on its own timing. He leaves the phone on the nightstand (no put-down hand move - no mocap clip for it).
