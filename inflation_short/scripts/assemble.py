@@ -42,7 +42,7 @@ def caption(im, t):
     d = ImageDraw.Draw(im)
     w_, h_ = im.size
     f_ = font
-    for sz in (56, 52, 48, 44, 40):
+    for sz in (56, 52, 48, 44, 40, 36, 33, 30):
         f_ = ImageFont.truetype('/usr/share/fonts/opentype/inter/InterDisplay-Bold.otf', int(sz * w_ / 540))
         bb = d.textbbox((0, 0), txt, font=f_, stroke_width=int(6 * w_ / 540))
         if bb[2] - bb[0] < w_ - int(60 * w_ / 540): break
@@ -127,6 +127,50 @@ add(crackle(0.45), 146 / FPS, 0.9)
 add(rub(1.2), 158 / FPS, 0.6)
 for k in range(4): add(clink(rng.uniform(3200, 4200)) * 0.4, (160 + k * 6) / FPS, 0.5)
 
+def noise_band(len_s, lo=40, hi=200, env=None):
+    n = int(len_s * SR); x = rng.standard_normal(n)
+    x = np.convolve(x, np.ones(hi) / hi, 'same') - np.convolve(x, np.ones(lo * 10) / (lo * 10), 'same')
+    e = np.ones(n) if env is None else env(np.linspace(0, 1, n))
+    return x * e
+def hiss(len_s):          # molten metal pour / sizzle
+    return noise_band(len_s, 2, 6, lambda t: np.sin(np.pi * t) ** 0.5) * 0.25
+def clunk():              # wooden coin press stamp
+    n = int(0.25 * SR); t = np.arange(n) / SR
+    return (np.sin(2 * np.pi * 70 * t) * np.exp(-t * 25) + 0.5 * rng.standard_normal(n) * np.exp(-t * 60)) * 0.5
+def crowd(len_s):         # cheering crowd (layered voices = band noise with swells)
+    n = int(len_s * SR); t = np.arange(n) / SR
+    x = sum(noise_band(len_s, 3, 12) * (0.6 + 0.4 * np.sin(2 * np.pi * rng.uniform(0.5, 2) * t + rng.uniform(0, 6))) for _ in range(4))
+    return x * np.minimum(1, np.minimum(t / 0.3, (len_s - t) / 0.4)) * 0.22
+def rumble(len_s):        # printing press
+    n = int(len_s * SR); t = np.arange(n) / SR
+    x = np.sin(2 * np.pi * 55 * t) * 0.4 + np.sign(np.sin(2 * np.pi * 9 * t)) * 0.15 * np.exp(-((t * 9) % 1) * 6) + noise_band(len_s, 20, 60) * 0.3
+    return x * np.minimum(1, np.minimum(t / 0.2, (len_s - t) / 0.3)) * 0.4
+def flutter(len_s=0.3):   # paper
+    return noise_band(len_s, 1, 3, lambda t: np.sin(np.pi * t) * (0.5 + 0.5 * np.sin(60 * t))) * 0.2
+def creak(len_s=0.7):     # mattress springs
+    n = int(len_s * SR); t = np.arange(n) / SR
+    f = 380 + 120 * np.sin(2 * np.pi * 1.3 * t)
+    return np.sin(2 * np.pi * np.cumsum(f) / SR) * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 23 * t))) * np.sin(np.pi * t / len_s) * 0.12
+def bell():               # little shop bell
+    n = int(1.0 * SR); t = np.arange(n) / SR
+    return sum(a * np.sin(2 * np.pi * f * t) * np.exp(-t * d) for f, a, d in ((1850, 1, 4), (3700, .4, 6), (5100, .2, 9))) * 0.18
+if mode == 'final':
+    T = lambda f: f / FPS
+    for k in range(4): add(clunk(), T(201 + 12 * k), 0.9); add(clink(4000) * 0.5, T(213 + 12 * k), 0.6)   # press stamps + coin onto heap
+    add(hiss(0.8), T(298), 0.9); add(hiss(0.8), T(850), 0.9)                                             # grey metal poured in
+    for k in range(18): add(clink(), T(345 + k * 1.6), 0.5)                                              # second pile pours in
+    add(crowd(1.8), T(386), 1.0)                                                                         # everyone cheers
+    add(bell(), T(437), 0.6)                                                                             # bakery
+    add(clink(4200) * 0.5, T(466), 0.7)                                                                  # bite on the coin
+    for i in range(2):
+        for k in range(10): add(clink(), T(F0 + 8 + 2 * k + 6 * i + 6) if (F0 := 483) else 0, 0.6)       # coins dropping on the counter
+    add(clink(3100), T(570), 0.8)                                                                        # second coin lands
+    for k in range(26): add(clink(rng.uniform(3500, 4500)) * 0.2, T(766 + int(k * 1.8)), 0.4)            # stack sinking
+    add(rumble(1.0), T(889), 1.0)
+    for k in range(6): add(flutter(), T(890 + 3 * k), 0.8)
+    add(creak(0.9), T(924), 0.9)
+    add(clink(2400) * 0.8, T(1050), 0.7)                                                                 # gold bars
+    add(clink(5000), T(1144), 0.7); add(clink(4600), T(1170), 0.8)                                       # coin flip + catch
 def write_wav(path, x):
     x = np.clip(x, -1, 1); pcm = (x * 32767).astype('<i2')
     import wave
@@ -135,8 +179,14 @@ pk = np.abs(voice).max() or 1
 voice_n = voice / pk * 0.9
 sfx_n = sfx / (np.abs(sfx).max() or 1) * 0.35        # voice always loudest
 write_wav(OUT + '/voice.wav', voice_n); write_wav(OUT + '/sfx.wav', sfx_n); write_wav(OUT + '/mix.wav', voice_n + sfx_n)
+if mode == 'final':
+    import shutil
+    O2 = VID + '/outputs'; os.makedirs(O2, exist_ok=True)
+    shutil.copy(OUT + '/voice.wav', O2 + '/inflation_voice_only.wav'); shutil.copy(OUT + '/sfx.wav', O2 + '/inflation_sfx_only.wav')
 res = '540x960' if mode == 'preview' else '1080x1920'
 vf = [] if mode == 'preview' else ['-vf', 'scale=1080:1920:flags=lanczos']
 subprocess.check_call(['ffmpeg', '-v', 'error', '-y', '-framerate', str(FPS), '-i', OUT + '/c%04d.png', '-i', OUT + '/mix.wav'] + vf +
                       ['-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-c:a', 'aac', '-b:a', '192k', '-shortest', OUT + '/out.mp4'])
+if mode == 'final':
+    shutil.copy(OUT + '/out.mp4', VID + '/outputs/inflation_final_1080x1920.mp4')
 print('OK', OUT + '/out.mp4', caps[:6])
