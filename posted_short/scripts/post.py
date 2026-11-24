@@ -48,10 +48,10 @@ def draw_caption(im, txt, age):
         d.text(((W - tw) / 2, y), ln, font=font, fill=(255, 255, 255), stroke_width=int(7 * s), stroke_fill=(0, 0, 0))
         y += fs * 1.1
 def draw_idiot(im, f):
-    if f > 26: return
+    if f > 16: return
     W, H = im.size; s = W / 720
     k = min(1, f / 5); pop = 0.6 + 0.55 * k - 0.15 * max(0, k - 0.8) / 0.2 if f <= 5 else 1.0
-    alpha = 1.0 if f <= 20 else 1 - (f - 20) / 6
+    alpha = 1.0 if f <= 11 else 1 - (f - 11) / 6
     layer = Image.new('RGBA', im.size, (0, 0, 0, 0)); d = ImageDraw.Draw(layer)
     font = ImageFont.truetype(FONT, int(120 * s * pop))
     txt = 'IDIOT'; tw = d.textlength(txt, font=font)
