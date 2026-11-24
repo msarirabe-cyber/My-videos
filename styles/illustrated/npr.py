@@ -320,13 +320,15 @@ def _ink_material(name, color):
 
 def line_art(coll, name, thickness=4, color=(0.02, 0.015, 0.03), opacity=1.0,
              contour=True, crease=True, crease_deg=140, material_border=True,
-             intersection=True, wobble=0.2, inner_only=False, contour_only=False):
-    """Grease-pencil Line Art over a collection (screen-space px). Returns the GP object.
+             intersection=True, wobble=0.35, inner_only=False, contour_only=False,
+             screen_space=False):
+    """Grease-pencil Line Art over a collection. Returns the GP object.
+    Default = world-space ink (thinner with distance) - the owner picked this look.
     Use two passes per collection: contour_only=True (bold silhouette) and
     inner_only=True (thin folds / features / material borders)."""
     gpd = bpy.data.grease_pencils.new(name)
     gpd.pixel_factor = 1.0
-    gpd.stroke_thickness_space = 'SCREENSPACE'   # same ink weight near and far
+    gpd.stroke_thickness_space = 'SCREENSPACE' if screen_space else 'WORLDSPACE'
     lay = gpd.layers.new('ink')
     lay.use_lights = False
     lay.frames.new(bpy.context.scene.frame_current)

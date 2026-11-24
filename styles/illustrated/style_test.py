@@ -51,6 +51,30 @@ def import_set(path, scale, loc=(0, 0, 0), rot_z=0.0, drop=()):
     return [o for o in new if o.type == 'MESH']
 
 
+def smooth_upper_body(arm, sigma=1.6):
+    """UPDATES 2026-11-24: no shaking - gaussian-filter the rotation curves of spine, neck,
+    head, arms and hands (legs/hips untouched so planted feet stay planted)."""
+    act = arm.animation_data.action if arm.animation_data else None
+    if act is None:
+        return
+    r = int(3 * sigma)
+    k = np.exp(-0.5 * (np.arange(-r, r + 1) / sigma) ** 2); k /= k.sum()
+    skip = ('Hips', 'UpLeg', 'Leg', 'Foot', 'Toe')
+    for fc in act.fcurves:
+        if 'rotation' not in fc.data_path or '"' not in fc.data_path:
+            continue
+        bone = fc.data_path.split('"')[1].split(':')[-1]
+        if any(bone.startswith(sk) or ('Up' + sk) in bone or bone.startswith(('Left' + sk, 'Right' + sk)) for sk in skip):
+            continue
+        n = len(fc.keyframe_points)
+        if n < 2 * r + 2:
+            continue
+        v = np.empty(n * 2); fc.keyframe_points.foreach_get('co', v); v = v.reshape(-1, 2)
+        y = np.convolve(np.pad(v[:, 1], r, mode='edge'), k, mode='valid')
+        v[:, 1] = y
+        fc.keyframe_points.foreach_set('co', v.ravel()); fc.update()
+
+
 def import_cool_man(at, heading, clip, t0, t1, pick, floor_z=0.0, obstacles=(), head_pitch=0.0, head_turn=0.0):
     root, arm, meshes = su.import_character(os.path.join(A, 'characters/cool_man/scene.gltf'), 1.8,
                                             at=(at[0], at[1], floor_z))
@@ -62,8 +86,14 @@ def import_cool_man(at, heading, clip, t0, t1, pick, floor_z=0.0, obstacles=(), 
         if o.type == 'MESH' and o not in meshes and o.name.startswith('Icosphere'):
             bpy.data.objects.remove(o, do_unlink=True)
     move_to(set(allnew) - {None}, CHAR)
-    seq = mocap.Sequence(30); seq.add(clip, start=t0, end=t1)
+    seq = mocap.Sequence(30)
+    if isinstance(clip, (list, tuple)):        # [(clip, start, end, blend), ...]
+        for c, a, b, bl in clip:
+            seq.add(c, start=a, end=b, blend=bl)
+    else:
+        seq.add(clip, start=t0, end=t1)
     res = mocap.apply(arm, seq, start_frame=1, at=at, heading=heading, floor_z=floor_z)
+    smooth_upper_body(arm)
     f = 1 + int(round(pick * 30))
     # put the hips exactly at `at` on the picked frame (moves the whole character)
     scn.frame_set(f); bpy.context.view_layer.update()
@@ -133,7 +163,7 @@ CHAR_OV = {
     'Outfit_Bottom': dict(flat=npr.hexcol('3E5C9A'), tex_keep=0.3),  # blue trousers
 }
 
-if SHOT in ('closeup', 'street'):
+if SHOT in ('closeup', 'street', 'walk'):
     # ---------------- sunset street
     look = npr.Look(shadow=(.50, .50, .78), mid=(.92, .80, .80), light=(1.06, .98, .92),
                     t1=0.30, t2=1.05, hue=0.55, hatch_t1=0.30, hatch_t2=0.16, hatch_lines=150,
@@ -155,8 +185,20 @@ if SHOT in ('closeup', 'street'):
         hit, loc, *_ = scn.ray_cast(bpy.context.view_layer.depsgraph, Vector((x, y, 20)), Vector((0, 0, -1)))
         return loc.z if hit else 0.0
     if SHOT == 'closeup':
-        arm, meshes, head, fwd, f = import_cool_man((1.2, -7.8), 20, 'scared', 30.6, 32.2, 0.7, floor_z=ground_z(1.2, -7.8),
+        arm, meshes, head, fwd, f = import_cool_man((1.2, -7.8), 20, 'scared', 31.4, 33.4, 0.7, floor_z=ground_z(1.2, -7.8),
                                                    head_pitch=30, head_turn=-10)
+    elif SHOT == 'walk':      # 6 s test clip: walks along the sidewalk past the corner
+        arm, meshes, head, fwd, f = import_cool_man((12.5, -7.0), 0, [('walk_basic', 0.45, 3.9, 0.3),
+                                                                         ('idle_still', 0.9, 4.0, 0.5)], 0, 0, 0.0,
+                                                   floor_z=ground_z(12.5, -7.0))
+        NF = 180
+        hb = next(b for b in arm.pose.bones if b.name.split(':')[-1].startswith('Hips'))
+        H = []
+        for fr in range(1, NF + 1):
+            scn.frame_set(fr); H.append(np.array(arm.matrix_world @ hb.head))
+        H = np.array(H)
+        fwd = Vector((*(H[-1, :2] - H[0, :2]), 0)).normalized()
+        print('WALK from', H[0].round(2), 'to', H[-1].round(2), 'fwd', tuple(round(v, 2) for v in fwd))
     else:
         arm, meshes, head, fwd, f = import_cool_man((6.3, -7.6), 10, 'idle_still', 1.8, 3.6, 0.6,
                                                    floor_z=ground_z(6.3, -7.6))
@@ -169,19 +211,37 @@ if SHOT in ('closeup', 'street'):
                        ambient=npr.hexcol('5468B8'), ambient_strength=0.9, horizon_y=0.35, soft=0.5)
     # low warm sunset key from front-left, warm rim from behind-right
     side = Vector((fwd.y, -fwd.x, 0))
-    ks = 2.2 if SHOT == 'closeup' else 0.9
+    ks = {'closeup': 2.2, 'walk': -0.9}.get(SHOT, 0.9)   # walk: sun from the street side, not from behind the building
     sun(-(fwd * 1.0 + side * ks + Vector((0, 0, 0.32))), (1.0, 0.56, 0.30), 4.2, name='key')
     sun(-(-fwd * 1.0 - side * 0.6 + Vector((0, 0, 0.5))), (1.0, 0.80, 0.55), 2.2, shadow=False, name='rim')
+    if SHOT == 'walk':   # soft warm fill from the camera side so he never drops into the darkest tone
+        sun(-(fwd * 1.0 - side * 0.5 + Vector((0, 0, 0.15))), (1.0, 0.75, 0.6), 1.2, shadow=False, name='fill')
     if SHOT == 'closeup':
         tgt = head + Vector((0, 0, -0.06))
         tgt = head + Vector((0, 0, -0.16))
         camera(tgt + fwd * 0.95 + side * 0.75 + Vector((0, 0, 0.02)), tgt, 50, roll=-5)
+    elif SHOT == 'walk':
+        # front retreat (CLAUDE.md 13.3 #2): camera backs away in front of him, low, from the
+        # street side, easing in from 3.6 m to 2.7 m; path smoothed so it never shakes
+        scn.frame_start, scn.frame_end = 1, NF
+        k = np.exp(-0.5 * (np.arange(-30, 31) / 12.0) ** 2); k /= k.sum()
+        Hp = np.pad(H, ((30, 30), (0, 0)), mode='edge')
+        Hs = np.stack([np.convolve(Hp[:, i], k, mode='valid') for i in range(3)], 1)
+        co = camera((0, 0, 0), (1, 0, 0), 30)
+        for i, fr in enumerate(range(1, NF + 1)):
+            t = i / (NF - 1); e = 1 - (1 - t) ** 2          # starts moving, lands soft
+            d = 3.6 - 0.9 * e
+            hp = Vector(Hs[i]); hp.z = H[0][2]
+            tg = hp + Vector((0, 0, 0.32)) + fwd * 0.2
+            loc = hp + fwd * d - side * (1.25 + 0.25 * e) + Vector((0, 0, -0.05))
+            co.location = loc
+            co.rotation_euler = (tg - loc).to_track_quat('-Z', 'Y').to_euler()
+            co.keyframe_insert('location', frame=fr); co.keyframe_insert('rotation_euler', frame=fr)
+        scn.frame_set(1)
     else:
         tgt = head * 0.5 + Vector((head.x, head.y, 0.95)) * 0.5
         camera(tgt + fwd * 2.0 + side * 2.0 + Vector((0, 0, -0.35)), tgt + Vector((0, 0, 0.35)), 26)
-    big = SHOT == 'closeup'
-    npr.line_art(CHAR, 'ink_char', thickness=9 if big else 5, contour_only=True)
-    npr.line_art(CHAR, 'ink_char_in', thickness=4 if big else 2, inner_only=True, crease_deg=135)
+    npr.line_art(CHAR, 'ink_char', thickness=5, crease_deg=135)
     npr.line_art(BG, 'ink_bg', thickness=3, color=(0.10, 0.07, 0.16), opacity=0.85, crease_deg=120,
                  intersection=False)
 
@@ -208,12 +268,12 @@ elif SHOT == 'night':
     em = next(n for n in nt.nodes if n.type == 'EMISSION')
     for l in list(em.inputs['Color'].links):
         nt.links.remove(l)
-    em.inputs['Color'].default_value = (*npr.hexcol('FFD08A'), 1); em.inputs['Strength'].default_value = 1.6
+    em.inputs['Color'].default_value = (*npr.hexcol('FFD08A'), 1)
     shade.visible_shadow = False
     npr.world_gradient(top=npr.hexcol('0E1433'), horizon=npr.hexcol('27336B'),
                        ambient=npr.hexcol('1B2A66'), ambient_strength=0.55, horizon_y=0.5, soft=0.5)
     # warm lamp bulb
-    lb = bpy.data.lights.new('lamp', 'POINT'); lb.color = (1.0, 0.62, 0.32); lb.energy = 130
+    lb = bpy.data.lights.new('lamp', 'POINT'); lb.color = (1.0, 0.62, 0.32); lb.energy = 260
     lb.shadow_soft_size = 0.05
     lo = bpy.data.objects.new('lamp', lb); scn.collection.objects.link(lo); lo.location = (0.045, -1.24, 1.12)
     # cool moonlight through the balcony side
@@ -222,13 +282,22 @@ elif SHOT == 'night':
     sun((0.3, -0.9, -0.3), (0.55, 0.65, 1.0), 0.8, shadow=False, name='rim')
     tgt = Vector((2.4, -1.6, 1.05))
     camera((3.9, -4.0, 1.45), tgt, 24, roll=0)
-    npr.line_art(CHAR, 'ink_char', thickness=6, contour_only=True)
-    npr.line_art(CHAR, 'ink_char_in', thickness=2, inner_only=True, crease_deg=135)
+    npr.line_art(CHAR, 'ink_char', thickness=5, crease_deg=135)
     npr.line_art(BG, 'ink_bg', thickness=3, color=(0.03, 0.03, 0.08), opacity=0.9, crease_deg=125,
                  intersection=False)
 
-raw = OUT.replace('.png', '_raw.png')
-scn.render.filepath = raw
-bpy.ops.render.render(write_still=True)
-npr.paper_post(raw, OUT)
+if SHOT == 'walk':           # OUT = folder for frames
+    os.makedirs(OUT, exist_ok=True)
+    for fr in range(scn.frame_start, scn.frame_end + 1):
+        scn.frame_set(fr)
+        raw = os.path.join(OUT, f'raw_{fr:04d}.png')
+        scn.render.filepath = raw
+        bpy.ops.render.render(write_still=True)
+        npr.paper_post(raw, os.path.join(OUT, f'f_{fr:04d}.png'))
+        os.remove(raw)
+else:
+    raw = OUT.replace('.png', '_raw.png')
+    scn.render.filepath = raw
+    bpy.ops.render.render(write_still=True)
+    npr.paper_post(raw, OUT)
 print('WROTE', OUT)
