@@ -1,5 +1,14 @@
 # UPDATES FROM THE OWNER - read this first, it overrides everything (newest at the top)
 
+## 2026-11-24 - SPLIT THE FINAL RENDER INTO 2 SESSIONS (ALL videos)
+After the owner OKs the stills AND the 6 s preview, and after the frame-by-frame check, split the final render in two so it finishes about twice as fast:
+1. Commit and push EVERYTHING first (scene files, character setup, settings, shot list) so a second session can rebuild the exact same look. Change nothing after this.
+2. Split at a shot boundary near the middle of the video.
+3. **If you have a tool that can start another Claude Code session** (a scheduled-task / trigger tool such as create_trigger or send_later to a new session), start ONE new session yourself, on the same repo, with this instruction: "Fetch and merge origin/main. Read UPDATES.md, CLAUDE.md and <video>/PROMPT.md. The look is already built and committed - reuse it exactly, change nothing. Render ONLY shots <X>-<end> (<start time>-<end time> s) of <video> and save as <video>/part2.mp4, commit and push. No background tasks, one render at a time." Then render part 1 yourself.
+4. **If you have NO such tool**, don't pretend: tell the owner in 2 lines "Paste this in a new Code chat (Opus):" followed by that exact instruction, then render part 1.
+5. When both parts are pushed, join part1 + part2 + the voice into the final video, check the join frame, and report.
+Never start more than ONE extra session, and never start one before the owner has OK'd the preview.
+
 ## 2026-11-24 (ALL videos)
 1. **NO SHAKING.** No character ever jitters, trembles, vibrates or pops between frames. Smooth the mocap (filter the curves) so hands, heads and bodies are always steady. Hands holding something never move around wildly.
 2. **CLOTHES SMOOTH AND CLEAN.** No clothing layer ever goes through another layer or through the body (shirt through jacket, skin through shirt, pants through shoes, collar through neck) on ANY frame. Fix with shrinkwrap/offsets or hide the body parts under clothes, and check it in the frame-by-frame check.
