@@ -37,7 +37,9 @@ def ik2(a, t, l1, l2, bend_forward):
     bend_forward=True -> second bone rotated forward relative to first (elbow);
     False -> second bone rotated backward (knee)."""
     d = dist(a, t)
-    d = clamp(d, abs(l1 - l2) + 1e-3, (l1 + l2) * 0.9995)
+    # an elbow/knee may never close past 140 deg: keep the target at least that far away
+    dmin = math.sqrt(l1 * l1 + l2 * l2 - 2 * l1 * l2 * math.cos(math.radians(40)))
+    d = clamp(d, dmin, (l1 + l2) * 0.9995)
     alpha = ang_of((t[0] - a[0], t[1] - a[1]))
     cphi = clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1)
     phi = math.degrees(math.acos(cphi))

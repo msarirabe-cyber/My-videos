@@ -149,7 +149,7 @@ def mound(c, t, center, eye_y):
 
 
 def draw_hero(c, t):
-    w = walk_side(H_, t, 80, G, speed=1.8, step=0.26)
+    w = walk_side(H_, t, 80, G + 110, speed=1.8, step=0.26)
     pose = {'view': 'R3', 'root': w['root'], 'leg_r': w['leg_r'], 'leg_l': w['leg_l'], 'coat_swing': w['coat_swing']}
     r = pose['root']
     hh = H_.h
