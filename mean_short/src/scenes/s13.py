@@ -222,17 +222,40 @@ def draw_hole(c):
     return hole
 
 
+T_TURN0 = T_BACK - 0.35
+
+
 def draw_hero(c, t, hole):
     w, mode = hero_state(t)
-    pose = depth_pose(H_, w, 1.86, 'B')
-    pose['face_yaw'] = 180
-    r = pose['root']
-    hh = H_.h
-    pose['arms_front'] = ('arm_l',)
-    pose['arm_l'] = {'target': (r[0] - hh * 0.03, r[1] - hh * 0.1), 'grip': 'cup'}
-    if mode != 'walk':
+    if mode == 'back':
+        # turned around: walks forward toward the camera, head down, sulking - and straight into the hole
+        pose = depth_pose(H_, w, 1.86, 'F')
+        r = pose['root']
+        hh = H_.h
+        pose['arm_l'] = {'target': (r[0] + hh * 0.08, r[1] - hh * 0.14), 'grip': 'cup', 'prop': cup_prop(), 'wr': -170}
+        pose['expr'] = 'sad'
+        pose['head_tilt'] = 10
+    else:
+        pose = depth_pose(H_, w, 1.86, 'B')
+        pose['face_yaw'] = 180
+        r = pose['root']
+        hh = H_.h
+        pose['arms_front'] = ('arm_l',)
+        pose['arm_l'] = {'target': (r[0] - hh * 0.03, r[1] - hh * 0.1), 'grip': 'cup'}
+    if mode == 'stand' and t >= T_TURN0:
+        # turning round on the spot (side view in between)
+        g = max(pose['leg_r']['target'][1], pose['leg_l']['target'][1]) + H_.L('ank')
+        view = 'L3' if t < T_TURN0 + 0.18 else 'F'
+        pose = stand(H_, r[0], g, view, spread=0.035)
+        r = pose['root']
+        pose['arm_l'] = {'target': (r[0] + hh * 0.08, r[1] - hh * 0.14), 'grip': 'cup', 'prop': cup_prop(), 'wr': -170} if view == 'F' \
+            else {'sh': 4, 'el': 125, 'grip': 'cup', 'prop': cup_prop()}
+        pose['expr'] = 'sad'
+        pose['head_tilt'] = 8
+        pose['face_yaw'] = 0 if view == 'F' else 55
+    elif mode == 'stand':
         g = (r[0], max(pose['leg_r']['target'][1], pose['leg_l']['target'][1]) + H_.L('ank'))
-        if mode == 'stand':
+        if True:
             pose = stand(H_, r[0], g[1], 'B', spread=0.035)
             pose['face_yaw'] = 180
             pose['arms_front'] = ('arm_l',)
@@ -251,9 +274,11 @@ def draw_hero(c, t, hole):
             tx, ty = pose[k]['target']
             pose[k]['target'] = (tx, ty + drop * s)
         u = seg(fall, 0, 0.15)
-        pose['arm_r'] = {'sh': lerp(10, 160, u), 'el': 20, 'grip': 'fist', 'prop': umb_prop(170)}
-        pose['arm_l'] = {'sh': lerp(-10, -160, u), 'el': 20, 'grip': 'open'}
+        pose['arm_r'] = {'sh': lerp(-10, -160, u), 'el': 20, 'grip': 'fist', 'prop': umb_prop(170)}
+        pose['arm_l'] = {'sh': lerp(10, 160, u), 'el': 20, 'grip': 'open'}
         pose['arms_front'] = ()
+        pose['expr'] = 'shock'
+        pose['head_tilt'] = 0
         hc = CAM.pt(MH[0], 0, MH[1])
         clip = skia.Path(hole)
         top = skia.Path(); top.addRect(skia.Rect(-2000, -2000, 4000, hc[1]))
