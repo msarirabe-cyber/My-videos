@@ -23,17 +23,18 @@ def rim(loc, tgt, e=150, col=(0.8,0.9,1.0)):
     o=bpy.data.objects.new('rim',L); scn.collection.objects.link(o); o.location=loc
     o.rotation_euler=(Vector(tgt)-Vector(loc)).to_track_quat('-Z','Y').to_euler()
 
-if which=='chars':
+if which in ('chars','chars2'):
     house=sets.street(); sets.sky()
-    D=chars.load_char('donald',at=(9.0,-1.2,-0.06)); C=chars.load_char('cop',at=(9.0,1.0,-0.06)); chars.dress_cop(C)
-    for ch,y in ((D,-1.2),(C,1.0)):
+    D=chars.load_char('donald',at=(9.0,-0.45,-0.06)); C=chars.load_char('cop',at=(9.0,0.45,-0.06)); chars.dress_cop(C)
+    for ch,y in ((D,-0.45),(C,0.45)):
         sq=mocap.Sequence(); sq.add('idle_still',start=2,end=5)
         r=mocap.apply(ch['arm'],sq,start_frame=1,at=(9.0,y),heading=90, floor_z=-0.06)
         anim.smooth_motion(r)
-        anim.head_look(r,[(1,(13,y*0.3,1.6))])
+        anim.head_look(r,[(1,(14,0,1.55))])
     scn.frame_set(40)
     rim((7.5,0,2.4),(9,0,1.2),300)
-    shot((12.6,-0.1,1.15),(9,-0.1,0.95),40,'01_donald_and_cop.png',40)
+    shot((13.2,0,1.1),(9,0,0.92),35,'01_donald_and_cop.png',40)
+    if which=='chars2': sys.exit(0)
     hd=headp(D); shot(hd+Vector((0.75,-0.05,0.06)),hd+Vector((0,0,0.06)),70,'02_donald_face.png',40)
     hc=headp(C); shot(hc+Vector((0.75,0.05,0.06)),hc+Vector((0,0,0.08)),70,'03_cop_face.png',40)
     # Donald's expressions
@@ -69,7 +70,7 @@ elif which=='station':
     b=Sd['donald_photo'].matrix_world.translation
     shot(b+Vector((0.15,0.9,0.0)),b,50,'09_mug_board.png',40)
 elif which=='props':
-    su.stage(res=(1080,1920),samples=64)
+    su.stage(res=(1080,1920),samples=64); scn.camera=cam
     scn.view_settings.view_transform='AgX'
     cuffs,_=P.handcuffs('cuffs',(0,0,0.05)); cuffs.rotation_euler=(0,0,0.4)
     cap=P.police_cap('cap'); cap.location=(0.35,0.1,0.0)

@@ -42,9 +42,14 @@ def build():
     before = set(bpy.data.objects)
     bpy.ops.import_scene.fbx(filepath=sets.A + 'buildings/building_interior_effect/source/maya2sketchfab.fbx')
     new = [o for o in bpy.data.objects if o not in before]
-    bld = P.empty('city_building', (OX - 2.0, -16.0, -0.1)); bld.scale = (45, 45, 45)
+    bld = P.empty('city_building', (0, 0, 0))
     for o in new:
         if o.parent is None: o.parent = bld
+    mn, mx = sets.measure(bld)
+    k = 16.0 / (mx.x - mn.x)
+    bld.scale = (k, k, k); bpy.context.view_layer.update()
+    mn, mx = sets.measure(bld)
+    bld.location = (OX - 2.0 - (mn.x + mx.x) / 2, -13.0 - mx.y, -0.06 - mn.z)
     # furniture
     lights = []
     for i, x in enumerate([X0 + 1.5, X0 + 4.0]):

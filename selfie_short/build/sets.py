@@ -112,7 +112,7 @@ def street():
     n1, _ = import_usd(A + 'buildings/suburban_shabby_house/Suburban_shabby_house.usdz', 'neighbour1', 0.026, loc=(0, 17, -0.06))
     n2, _ = import_usd(A + 'buildings/suburban_shabby_house/Suburban_shabby_house.usdz', 'neighbour2', 0.026, loc=(0, -17, -0.06))
     trees = []
-    for i, (x, y, s, r) in enumerate([(10.5, -7.5, 1.0, 0.3), (10.0, 9.0, 0.9, 2.0), (27, -10, 1.1, 1.0), (27, 6, 1.0, 4.0), (-6, 9, 1.0, 3.0)]):
+    for i, (x, y, s, r) in enumerate([(10.5, -7.5, 1.0, 0.3), (10.0, 9.0, 0.9, 2.0), (27, -18, 1.1, 1.0), (27, 8, 1.0, 4.0), (-6, 9, 1.0, 3.0)]):
         t, _ = P.ph_model('island_tree_01', f'tree{i}', (x, y, -0.06), r, s)
         trees.append(t)
     return house
