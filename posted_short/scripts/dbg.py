@@ -1,0 +1,10 @@
+from sets import *
+scn, cam = setup((360, 640))
+S = store()
+idiot = dress(character('idiot'))
+r1 = mocap.apply(idiot['arm'], (lambda s: (s.add('idle_still', 0.5, 3.0), s)[1])(mocap.Sequence(30)), start_frame=1, at=(-1.7, -0.15), heading=90)
+scn.frame_set(30)
+print('bounds', [ (o.name, o.hide_render, o.visible_get()) for o in idiot['meshes'][:3]], bounds(idiot['meshes']))
+print('root', idiot['root'].name, idiot['root'].location, idiot['root'].scale, idiot['arm'].parent)
+p = mesh_pts(idiot['meshes']); print('evaluated', p.min(0).round(2), p.max(0).round(2))
+print('hips', r1.hips[29])
