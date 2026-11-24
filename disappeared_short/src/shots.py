@@ -61,7 +61,7 @@ MIRROR_COLD = [
     R(51.4, 53.4, G, 'head', (160, 90), (6, 4), (0.95, 0.9), (32, 34)),                                            # 26 wrap to profile
     R(53.4, 55.7, G, 'head', (90, 40), (4, 2), (1.0, 0.8), (34, 42), roll=(0, 10)),                                # 27 push, tilt
     R(55.7, 57.7, G, 'chest', (30, 15), (5, 8), (0.9, 1.1), (34, 30)),                                            # 28 pull back, hands rising
-    R(57.7, 61.4, G, 'head', (15, 0), (5, 30), (1.0, 1.1), (30, 28)),                                            # 29 crane up: the hood goes up
+    R(57.7, 61.4, G, 'chest', (15, 0), (-4, 6), (1.3, 1.5), (30, 28)),                                            # 29 crane up: the hood goes up
 ]
 MIRROR_VISIBLE = {'mirror_cold': [(F(49.4, 42.5), F(51.4, 42.5))], 'mirror_gold': [(F(89.0, 89.0), F(91.0, 89.0))]}
 G = 64.0
@@ -76,8 +76,8 @@ LEAVE = [
 ]
 G = 68.2
 CITY = [
-    R(68.2, 70.5, G, 'chest', (90, 90), (5, 8), (3.4, 3.0), (24, 26)),                                             # 34 side tracking, skyline behind
-    R(70.5, 73.1, G, 'chest', (8, 0), (-8, -6), (3.0, 3.2), (24, 24)),                                             # 35 front retreat
+    R(68.2, 70.5, G, 'chest', (-90, -90), (5, 8), (3.4, 3.0), (24, 26)),                                             # 34 side tracking, skyline behind
+    R(70.5, 73.1, G, 'chest', (-60, -25), (-8, -6), (3.0, 3.2), (24, 24)),                                             # 35 front retreat
 ]
 G = 73.0
 FENCE = [

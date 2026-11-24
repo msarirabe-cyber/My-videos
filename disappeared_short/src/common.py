@@ -29,6 +29,7 @@ def render_setup(res=(540, 960), engine='EEVEE', samples=32):
         s.render.engine = 'CYCLES'; s.cycles.device = 'CPU'
         s.cycles.samples = samples; s.cycles.use_denoising = True
         s.cycles.max_bounces = 6
+        s.render.use_persistent_data = True   # keep static scene data between frames (faster)
     s.view_settings.view_transform = 'AgX'
     s.view_settings.look = 'AgX - Medium High Contrast'
     if not s.world:

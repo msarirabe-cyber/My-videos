@@ -41,7 +41,14 @@ if fr.startswith('list:'): want = sorted(int(x) for x in fr[5:].split(','))
 else:
     a, b = fr.split('-'); want = list(range(int(a), min(int(b), n) + 1))
 off = int(round(START[name] * 30))
-for f in range(1, max(want) + 1):
+BUDGET = float(os.environ.get('BUDGET', '1e9')); T0 = time.time()
+want = [f for f in want if not os.path.exists(f'{OUT}/f_{f + off:05d}.png')]   # resume
+print('TODO', len(want), flush=True)
+if any(o.name.endswith('Emitter') for o in bpy.data.objects):
+    scn.frame_start = -60   # the rain simulation starts 2 s before the scene
+    for f in range(-60, 1): scn.frame_set(f)   # simulate the rain pre-roll
+for f in range(1, (max(want) if want else 0) + 1):
     scn.frame_set(f)
     if f not in want: continue
+    if time.time() - T0 > BUDGET: print('BUDGET STOP', f, flush=True); break
     t = time.time(); render_still(f'{OUT}/f_{f + off:05d}.png'); print('RT', f, round(time.time() - t, 1), flush=True)

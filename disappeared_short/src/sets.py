@@ -78,25 +78,25 @@ def rain(center, size=(14, 10), top=9.0, count=6000, frames=(1, 900), speed=9.0,
     import props
     bpy.ops.mesh.primitive_plane_add(size=1, location=(center[0], center[1], top))
     em = bpy.context.object; em.name = name + 'Emitter'; em.scale = (size[0], size[1], 1)
-    em.hide_render = True
-    bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=0.0022, depth=0.32, location=(0, 0, -50))
+    em.show_instancer_for_render = False; em.show_instancer_for_viewport = False   # hide the plane, keep its drops
+    bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=0.0022, depth=0.38, location=(0, 0, -50))
     drop = bpy.context.object; drop.name = name + 'Drop'
     dm = bpy.data.materials.new('raindrop'); dm.use_nodes = True; b = dm.node_tree.nodes['Principled BSDF']
     b.inputs['Base Color'].default_value = (0.8, 0.85, 0.95, 1); b.inputs['Roughness'].default_value = 0.1
-    b.inputs['Transmission Weight'].default_value = 0.6; b.inputs['Emission Color'].default_value = (0.6, 0.7, 0.9, 1); b.inputs['Emission Strength'].default_value = 0.6
-    b.inputs['Alpha'].default_value = 0.7
+    b.inputs['Transmission Weight'].default_value = 0.6; b.inputs['Emission Color'].default_value = (0.6, 0.7, 0.9, 1); b.inputs['Emission Strength'].default_value = 2.0
+    b.inputs['Alpha'].default_value = 0.55
     drop.data.materials.append(dm); drop.visible_shadow = False
+    drop.hide_render = True    # the source drop itself (parked below ground) never renders; its instances do
     ps = em.modifiers.new(name, 'PARTICLE_SYSTEM').particle_system
     st = ps.settings; st.count = count; st.frame_start = frames[0] - 60; st.frame_end = frames[1]
     st.lifetime = int(top / speed * 30) + 10; st.emit_from = 'FACE'; st.use_emit_random = True
-    st.normal_factor = -speed; st.factor_random = 0.3; st.effector_weights.gravity = 0.0
+    st.normal_factor = -speed; st.factor_random = 0.05; st.effector_weights.gravity = 0.0
     st.render_type = 'OBJECT'; st.instance_object = drop; st.particle_size = 1.0; st.size_random = 0.3
-    st.use_rotations = True; st.rotation_mode = 'VEL'; st.use_dynamic_rotation = False
+    st.use_rotations = False   # streaks stay vertical (straight-down rain)
     st.physics_type = 'NEWTON'; st.use_die_on_collision = False
     ps.seed = seed
+    ps.point_cache.frame_start = frames[0] - 60   # pre-roll: rain is already falling on the first frame
     # cylinder axis is Z; align it to velocity: rotation_mode VEL aligns +X, so rotate the drop mesh
-    # rotation_mode VEL points the instance's +X along the velocity: lay the streak along X
-    for v in drop.data.vertices: v.co = Vector((v.co.z, v.co.y, -v.co.x))
     return em, drop
 
 def street_lamp(loc, rot_z=0.0, color=(1.0, 0.72, 0.42), power=900, beam=True, scale=1.2):
@@ -119,7 +119,7 @@ def street_lamp(loc, rot_z=0.0, color=(1.0, 0.72, 0.42), power=900, beam=True, s
         c = bpy.context.object; c.name = 'LampBeam'
         vm = bpy.data.materials.new('beam'); vm.use_nodes = True; nt = vm.node_tree; nt.nodes.clear()
         out = nt.nodes.new('ShaderNodeOutputMaterial'); vs = nt.nodes.new('ShaderNodeVolumeScatter')
-        vs.inputs['Density'].default_value = 0.035; nt.links.new(vs.outputs[0], out.inputs['Volume'])
+        vs.inputs['Density'].default_value = 0.012; nt.links.new(vs.outputs[0], out.inputs['Volume'])
         c.data.materials.append(vm); c.visible_shadow = False
     return root, L
 

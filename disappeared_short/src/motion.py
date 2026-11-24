@@ -192,6 +192,7 @@ def leave(samples=16, res=(540, 960)):
     hr, ha, parts = char.import_hero('hoodie', 'Hero')
     hd = char.split_hood(parts, ha)
     sc_bed.light_mood(d, 'morning')
+    light('AREA', (sc_bed.BED.x + 2.6, sc_bed.BED.y - 0.8, 1.5), 70, (0.8, 0.85, 0.95), 1.5, rot=(0, math.radians(-90), 0), name='RoomFill')   # he stays readable walking out
     s = mocap.Sequence(); s.add('walk', start=0.6, end=3.4)
     r = mocap.apply(ha, s, start_frame=1, at=(sc_bed.BED.x + 0.2, sc_bed.BED.y - 0.80), heading=90)
     dutil.settle(ha, r, sc_bed.FLOOR)
