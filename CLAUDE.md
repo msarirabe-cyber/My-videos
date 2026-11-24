@@ -11,8 +11,8 @@ The owner works only from a phone: keep messages short and clear, show stills as
 1. `git fetch origin main` and merge origin/main into the branch. Unzip the bundle (join split zips with `zip -s 0 X.zip --out X_full.zip` first).
 2. Install Blender if needed. Import all assets from the video's folder.
 3. **Checkpoint 1 - STILLS:** render stills of every character, the main sets, and any key prop. List which model file each character came from. **STOP and WAIT for OK.**
-4. **Checkpoint 2 - PREVIEW:** render the first 6 seconds at 540x960 with sound. **STOP and WAIT for OK.**
-5. **FRAME-BY-FRAME CHECK** before the final render (section 8). Fix everything, re-check, and report what you fixed.
+4. **PREVIEW:** render the first 6 seconds at 540x960 with sound, send it to the owner, and **keep going without waiting** (stop and fix only if the owner replies with changes).
+5. **FRAME-BY-FRAME CHECK** before the final render (section 8). Fix everything, re-check, send the contact sheets + what you fixed, and **keep going into the final render without waiting**.
 6. **Final render:** 720x1280, fast settings, then upscale to 1080x1920. Vertical 9:16 always.
 7. **Commit after every stage.** Save finals in outputs/ and report render times.
 
