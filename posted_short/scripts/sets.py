@@ -36,9 +36,14 @@ def shelf_levels(objs, zmin=0.1):
             n = (mw.to_3x3() @ p.normal).normalized()
             if n.z > 0.95: zs.append(round((mw @ p.center).z, 2))
     u, c = np.unique(zs, return_counts=True)
-    return sorted([z for z, k in zip(u, c) if k >= 2 and z > zmin])
+    lv = sorted([z for z, k in zip(u, c) if k >= 2 and z > zmin])
+    out = []
+    for z in lv:                       # board top/bottom pairs -> keep the top surface
+        if out and z - out[-1] < 0.05: out[-1] = z
+        else: out.append(z)
+    return out
 
-def stock_shelf(x0, y0, rot_z, width, depth, levels, seed=0, face=-1):
+def stock_shelf(x0, y0, rot_z, width, depth, levels, seed=0, face=-1, skip=()):
     """fill shelf levels with snack bags and cans (linked copies, real sizes)"""
     rng = np.random.default_rng(seed)
     protos = {}
@@ -61,10 +66,34 @@ def stock_shelf(x0, y0, rot_z, width, depth, levels, seed=0, face=-1):
                 yy = face * (depth / 2 - 0.06 - row * (0.08 if kind == 's' else 0.07))
                 lean = math.radians(rng.uniform(-4, 4)) if kind == 's' else 0
                 o.matrix_world = Matrix.Translation((x0, y0, 0)) @ R @ Matrix.Translation((x, yy, z + 0.001)) @ Matrix.Rotation(lean, 4, 'Y') @ Matrix.Rotation(math.radians(rng.uniform(-6, 6)), 4, 'Z')
+                wp = o.matrix_world.translation
+                if any(abs(z - sz) < 0.05 and sx0 <= wp.x <= sx1 and sy0 <= wp.y <= sy1 for sz, sx0, sx1, sy0, sy1 in skip):
+                    bpy.data.objects.remove(o); continue
                 out.append(o)
             x += step
             if rng.random() < 0.12: k = int(rng.integers(0, 5 if kind == 's' else 4))
-    return out
+    return merge(out, f'stock_{seed}')
+
+def merge(objs, name):
+    """apply modifiers and join many small props into one mesh (much faster to render)"""
+    if not objs: return None
+    dg = bpy.context.evaluated_depsgraph_get()
+    import bmesh
+    bm = bmesh.new(); mats = []
+    for o in objs:
+        me = bpy.data.meshes.new_from_object(o.evaluated_get(dg))
+        me.transform(o.matrix_world)
+        idx = []
+        for m in me.materials:
+            if m not in mats: mats.append(m)
+            idx.append(mats.index(m))
+        for p in me.polygons: p.material_index = idx[p.material_index] if idx else 0
+        bm.from_mesh(me); bpy.data.meshes.remove(me)
+    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
+    for m in mats: me.materials.append(m)
+    ob = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(ob)
+    for o in objs: bpy.data.objects.remove(o)
+    return ob
 
 # ====================================================================== STORE + OFFICE (Building + Interior Effect)
 def building(at=(0, 0, 0)):
@@ -83,7 +112,7 @@ def building(at=(0, 0, 0)):
             o.hide_render = True; o.hide_viewport = True
     return e, new
 
-def store(at=(0, 0, 0)):
+def store(at=(0, 0, 0), skip=()):
     """ground floor shop. Floor z=0, ceiling 3.82. Inside x -5.4..5.4, y -5.35..5.35 (front wall at y=-5.6)."""
     ox, oy, oz = at
     e, new = building(at)
@@ -96,29 +125,30 @@ def store(at=(0, 0, 0)):
     wall_box('wall_left', (ox - 5.3, oy, oz + 1.9), (0.1, 10.8, 3.8), plaster)
     wall_box('wall_right', (ox + 5.3, oy, oz + 1.9), (0.1, 10.8, 3.8), plaster)
     wall_box('wall_front', (ox, oy - 5.3, oz + 1.9), (10.8, 0.1, 3.8), plaster)
-    # shelves: aisles along Y
+    # shelves: aisles along Y; the idiot robs the -X face of shelf 1 (x=-1.0, y=-0.15)
     shelves = []
     for i, (sx, sy, rz) in enumerate([(-1.0, 1.0, 90), (-1.0, -0.15, 90), (-2.6, 1.0, 90), (-2.6, -0.15, 90),
-                                       (-4.9, 1.5, 90), (-4.9, 0.35, 90), (-4.9, -0.8, 90), (0.0, 4.95, 0), (-1.15, 4.95, 0)]):
+                                       (-4.9, 1.5, 90), (-4.9, 0.35, 90), (-4.9, -0.8, 90), (0.0, 4.95, 0), (-1.15, 4.95, 0),
+                                       (-2.3, -5.0, 0), (-1.15, -5.0, 0), (0.6, 1.0, 90), (0.6, -0.15, 90)]):
         se, sn = ph('steel_frame_shelves_01', scale=0.1, loc=(ox + sx, oy + sy, oz), rot_z=rz)
         bpy.context.view_layer.update()
-        lv = shelf_levels(sn)
+        lv = shelf_levels(sn, 0.05)
         shelves.append((se, sn, lv))
-        stock_shelf(ox + sx, oy + sy, rz, 1.0, 0.46, lv[:5], seed=i, face=-1)
-        if i < 4: stock_shelf(ox + sx, oy + sy, rz, 1.0, 0.46, lv[:5], seed=i + 10, face=1)
-    # counter near the front right with register (clerk stands behind it, +X side)
+        stock_shelf(ox + sx, oy + sy, rz, 1.0, 0.46, lv[:4], seed=i, face=-1, skip=skip)
+        if i in (0, 1, 2, 3, 11, 12): stock_shelf(ox + sx, oy + sy, rz, 1.0, 0.46, lv[:4], seed=i + 20, face=1, skip=skip)
+    # counter at the end of the aisle; the clerk stands behind it (-Y side) facing +Y
     lam = tex_mat('counter_top', 'laminate_floor_02', 1.0)
     side = pbr('counter_side', (0.55, 0.12, 0.08), 0.5)
-    c1 = P.rounded_box('counter', (0.65, 2.2, 0.98), 0.012, side); c1.location = (ox + 2.4, oy - 2.6, oz + 0.49)
-    top = P.rounded_box('counter_top', (0.75, 2.3, 0.04), 0.008, lam); top.location = (ox + 2.4, oy - 2.6, oz + 1.0)
-    reg, _ = ph('CashRegister_01', scale=1.0, loc=(ox + 2.45, oy - 2.1, oz + 1.02), rot_z=-90)
+    cx, cy = ox - 1.75, oy - 3.7
+    c1 = P.rounded_box('counter', (2.2, 0.6, 0.98), 0.012, side); c1.location = (cx, cy, oz + 0.49)
+    top = P.rounded_box('counter_top', (2.3, 0.72, 0.04), 0.008, lam); top.location = (cx, cy, oz + 1.0)
+    reg, _ = ph('CashRegister_01', scale=1.0, loc=(cx + 0.6, cy - 0.05, oz + 1.02), rot_z=180)
     # ceiling lights
-    for lx in (-3.5, -1.5, 0.5, 2.5):
-        for ly in (-3.0, 0.0, 3.0):
+    for lx in (-3.5, -1.8, 0.0):
+        for ly in (-3.0, 0.0, 2.8):
             ph('mounted_fluorescent_lights', loc=(ox + lx, oy + ly, oz + 3.79), rot_z=90)
-            area(f'store_l{lx}{ly}', (ox + lx, oy + ly, oz + 3.7), (ox + lx, oy + ly, 0), 160, 0.9, (1, 0.98, 0.94))
-    return dict(counter=(ox + 2.4, oy - 2.6, oz + 1.02), shelf=shelves[1], clerk_spot=(ox + 3.15, oy - 2.6),
-                aisle=(ox - 1.8, oy - 0.15), shelves=shelves)
+            area(f'store_l{lx}{ly}', (ox + lx, oy + ly, oz + 3.7), (ox + lx, oy + ly, 0), 220, 0.9, (1, 0.98, 0.94))
+    return dict(counter=(cx, cy, oz + 1.02), shelf=shelves[1], clerk_spot=(cx, cy - 0.62), shelves=shelves)
 
 def office(at=(0, 0, 0)):
     """police office on the building's 2nd floor: floor z=4.26"""
@@ -157,15 +187,23 @@ def house(at=(0, 0, 0), open_door=True):
         bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='DESELECT'); bpy.ops.object.mode_set(mode='OBJECT')
         for p in me.polygons:
             us = [uv[l].uv for l in p.loop_indices]
-            p.select = all(u.x > 0.84 and u.y > 0.64 for u in us) and (o1.matrix_world @ p.center).y > at[1] + 3.0 * HOUSE_SCALE / 0.027 * 0.9
+            c = o1.matrix_world @ p.center - Vector(at)
+            p.select = (all(u.x > 0.84 and u.y > 0.64 for u in us) and c.y > 3.0 * HOUSE_SCALE / 0.027 * 0.9) or \
+                       (-1.03 < c.x < -0.85 and 3.835 < c.y < 3.93 and 1.3 < c.z < 1.57)     # door handle
         bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.separate(type='SELECTED'); bpy.ops.object.mode_set(mode='OBJECT')
         door = [o for o in bpy.context.selected_objects if o != o1][0]; door.name = 'front_door'
+        bpy.ops.object.select_all(action='DESELECT'); door.select_set(True); bpy.context.view_layer.objects.active = door
+        if door.data.has_custom_normals: bpy.ops.mesh.customdata_custom_splitnormals_clear()
+        bpy.context.view_layer.update()
+        mwd = door.matrix_world.copy()
+        door.parent = None; door.data.transform(mwd); door.matrix_world = Matrix.Identity(4)
+        bpy.context.view_layer.update()
         mn, mx = bounds([door])
-        # give the door leaf thickness, then pivot at the hinge (min x edge)
-        sol = door.modifiers.new('sol', 'SOLIDIFY'); sol.thickness = 0.04; sol.offset = 1
+        # give the door leaf thickness (inward), then pivot at the hinge (min x edge)
+        sol = door.modifiers.new('sol', 'SOLIDIFY'); sol.thickness = 0.04; sol.offset = -1
         hinge = bpy.data.objects.new('door_hinge', None); bpy.context.scene.collection.objects.link(hinge)
-        hinge.location = (mn[0], mx[1], mn[2])
-        mw = door.matrix_world.copy(); door.parent = hinge; door.matrix_world = mw
+        hinge.location = (mx[0], mn[1], mn[2]); bpy.context.view_layer.update()   # hinges on the side away from the handle
+        door.parent = hinge; door.matrix_parent_inverse = hinge.matrix_world.inverted()
         door['hinge'] = hinge.name
         return e, new, door, hinge, (mn, mx)
     return e, new, None, None, None

@@ -219,7 +219,7 @@ def mesh_pts(objs):
         mw = np.array(e.matrix_world); out.append(co.reshape(-1, 3) @ mw[:3, :3].T + mw[:3, 3]); e.to_mesh_clear()
     return np.concatenate(out)
 
-def dress(ch):
+def dress(ch, front_bag=False):
     """accessories, attached in the rest pose (character faces -Y). Call BEFORE mocap.apply."""
     import props as P
     lk = ch['look']; arm = ch['arm']
@@ -227,6 +227,20 @@ def dress(ch):
     hair = [o for o in ch['meshes'] if 'Hair' in o.data.materials[0].name]
     pts = mesh_pts(top); hp = mesh_pts(hair)
     cx = (pts[:, 0].min() + pts[:, 0].max()) / 2
+    if lk == 'idiot' and front_bag:
+        # open backpack worn on the chest (straps over the shoulders), opening up, lid folded down the front
+        z0, z1 = 1.0, 1.4
+        band = pts[(pts[:, 2] > z0) & (pts[:, 2] < z1) & (np.abs(pts[:, 0] - cx) < 0.15)]
+        yf = band[:, 1].min()
+        bp = P.backpack('backpack', open_top=True); bp.scale = (0.95, 0.95, 0.95)
+        bp.rotation_euler = (math.radians(4), 0, math.radians(180))
+        bp.location = (cx, yf - 0.16 * 0.95 / 2 - 0.035, 0.97)
+        bpy.context.view_layer.update()
+        ch['loot'] = P.fill_bag(bp)
+        for it in ch['loot']:
+            mw = it.matrix_world.copy(); it.parent = bp; it.matrix_world = mw
+        attach(bp, ch, 'Spine2'); ch['backpack'] = bp
+        return ch
     if lk == 'idiot':
         z0, z1 = 1.02, 1.42
         band = pts[(pts[:, 2] > z0) & (pts[:, 2] < z1) & (np.abs(pts[:, 0] - cx) < 0.15)]
