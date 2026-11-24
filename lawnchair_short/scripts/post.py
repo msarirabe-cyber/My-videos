@@ -28,7 +28,10 @@ def captions():
 CAPS = captions()
 def ease_out_back(t): c = 1.9; t = min(max(t, 0), 1); return 1 + (c + 1) * (t - 1) ** 3 + c * (t - 1) ** 2
 DISSOLVE = (1294, 1504)                    # time jumps: 4-frame dissolve across these scene joins (first frame of the new scene)
-def src(f): return Image.open(f'{d}/f{f:04d}.png').convert('RGB')
+UP = tuple(int(v) for v in os.environ['UPSCALE'].split('x')) if os.environ.get('UPSCALE') else None   # e.g. 1080x1920: upscale before text so captions stay crisp
+def src(f):
+    im = Image.open(f'{d}/f{f:04d}.png').convert('RGB')
+    return im.resize(UP, Image.LANCZOS) if UP and im.size != UP else im
 for p in sorted(glob.glob(d + '/f*.png')):
     f = int(os.path.basename(p)[1:5]); im = src(f); W, H = im.size
     for b in DISSOLVE:
