@@ -96,7 +96,7 @@ if __name__ == '__main__':
             bpy.context.scene.frame_set(f); render(VID + '/work/test_s01_%03d.png' % f)
     else:
         res = args[0]
-        S = build(samples=6 if res == 'check' else 12)
+        S = build(samples=6 if res == 'check' else 5)
         scn = bpy.context.scene
         scn.render.resolution_x, scn.render.resolution_y = (360, 640) if res == 'check' else (720, 1280)
         render_frames(VID + '/work/%s_s01' % res, int(args[1]), int(args[2]))
