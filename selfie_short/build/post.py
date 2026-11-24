@@ -13,21 +13,31 @@ N = 870
 
 
 # ------------------------------------------------------------------ captions
+FUNC = {'a', 'an', 'the', 'of', 'and', 'to', 'his', 'my', 'in', 'if', 'it', 'on', 'he', 'who', 'so', 'but', 'not', 'was', 'i\'ll', 'you', 'only', 'because'}
+
+
 def chunks():
     W = json.load(open(B + 'words.json'))
     out, cur = [], []
     for i, w in enumerate(W):
         cur.append(w)
         end_punct = w['w'][-1] in '.,!?…'
-        if len(cur) == 3 or end_punct or (len(cur) == 2 and i + 1 < len(W) and len(W[i + 1]['w']) > 8):
-            out.append(cur); cur = []
+        nxt = W[i + 1] if i + 1 < len(W) else None
+        if end_punct or nxt is None:
+            out.append(cur); cur = []; continue
+        if len(cur) >= 3 or (len(cur) == 2 and nxt['w'][-1] in '.,!?' and False):
+            # don't end a caption on a little word: move it to the next caption
+            if cur[-1]['w'].lower().strip(',.!?') in FUNC and len(cur) > 1:
+                last = cur.pop(); out.append(cur); cur = [last]
+            else:
+                out.append(cur); cur = []
     if cur: out.append(cur)
     res = []
     for k, c in enumerate(out):
         s = c[0]['s']; e = out[k + 1][0]['s'] if k + 1 < len(out) else c[-1]['e'] + 0.4
         e = min(e, c[-1]['e'] + 0.5)
         txt = ' '.join(x['w'] for x in c).upper().replace('…', '').strip(' ,.')
-        txt = txt.replace('2016,', '2016').rstrip(',.!?') + ('!' if c[-1]['w'].endswith('!') else '')
+        txt = txt.rstrip(',.!?') + ('!' if c[-1]['w'].endswith('!') else '')
         res.append((s, e, txt))
     return res
 

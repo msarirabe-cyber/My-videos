@@ -16,6 +16,7 @@ SH = {1: 1, 2: 24, 3: 51, 4: 106, 5: 157, 6: 199, 7: 247, 8: 282, 9: 325, 10: 37
       14: 547, 15: 574, 16: 604, 17: 655, 18: 706, 19: 736, 20: 790}
 CAR_S = 0.0088 / 0.0081          # police car scale relative to sets.police_car default
 LOG = {}
+CHECKS = []   # (label, ch, res, obstacles, frames)
 
 
 # ------------------------------------------------------------------ helpers
@@ -210,6 +211,7 @@ def build():
                    (cry_start + 30, {'mouth_open': 0.5, 'brows_up': 0.8, 'sad': 0.3}),
                    (ph_start - 10, {}), (ph_start, {'smile': 1.0, 'brows_up': 0.3}), (505, {'smile': 1.0}),
                    (518, {'smile': 0.8}), (546, {'smile': 0.6})])
+    CHECKS.append(('D1 room', D1, res, [o for n in ['desk', 'chair', 'keyboard', 'mouse', 'monitor'] for o in ([bpy.data.objects[n]] + list(bpy.data.objects[n].children_recursive)) if o.type == 'MESH'], (1, 546)))
     LOG['room'] = dict(desk_top=R['desk_top'], mouse=list(ms), screen=list(sc), webcam=list(wc))
 
     # ============ police office (shots 10, 11, 14, 15)
@@ -225,6 +227,7 @@ def build():
     anim.head_look(r1, [(SH[10] - 4, tuple(ph)), (SH[11] + 50, tuple(ph))], max_deg=40, chain=(('Neck', 0.4), ('Head', 0.6)))
     face_keys(C1, [(SH[10] - 4, {'smile': 0.5}), (SH[11] + 50, {'smile': 0.5})])
     vis([C1['root']], [(SH[10] - 4, SH[12] - 1)])
+    CHECKS.append(('C1 point', C1, r1, [], (SH[10], SH[12] - 1)))
 
     # cop at his desk (west wall, facing -X) - shot 14/15
     C2 = chars.load_char('cop', at=(ST.X0 + 1.2, (ST.Y0 + ST.Y1) / 2 + 0.2, ST.FLOOR)); chars.dress_cop(C2)
@@ -250,6 +253,7 @@ def build():
     finger_pose(C2, (SH[14] + 2, SH[15] + 40))
     face_keys(C2, [(SH[14] - 4, {'smile': 1.0}), (SH[15] + 30, {'smile': 1.0})])
     vis([C2['root']], [(SH[14] - 4, SH[16] - 1)])
+    CHECKS.append(('C2 desk', C2, r2, [o for n in ['cop_desk', 'cop_chair', 'cop_keyboard', 'cop_monitor'] for o in ([bpy.data.objects[n]] + list(bpy.data.objects[n].children_recursive)) if o.type == 'MESH'], (SH[14], SH[16] - 1)))
     LOG['station'] = dict(photo=list(ph), cop_screen=list(cms))
 
     # ============ the arrest at the front door (shot 16)
@@ -278,6 +282,8 @@ def build():
     plo.location = (door_x + 2.2, door_y - 0.6, 2.0); plo.rotation_euler = (Vector((door_x + 0.5, door_y, 1.2)) - plo.location).to_track_quat('-Z', 'Y').to_euler()
     plo.visible_camera = False
     vis([D2['root'], C3['root'], cuffs, plo], [(SH[16] - 4, SH[17] - 1)])
+    CHECKS.append(('D2 door', D2, r3, [], (SH[16], SH[17] - 1)))
+    CHECKS.append(('C3 door', C3, r4, [], (SH[16], SH[17] - 1)))
     LOG['door'] = dict(wl=list(wl), wr=list(wr))
 
     # ============ police car + Donald in the back (shots 17-20)
@@ -320,6 +326,8 @@ def build():
     for o in [fseat] + list(fseat.children_recursive):
         o.hide_render = True; o.hide_viewport = True
     fbench = P.rbox('front_seat', (0.55, 0.5, 0.18), 0.04, material=fab, loc=(ccx + 0.38, front_y + 0.08, fstop - 0.09))
+    CHECKS.append(('D3 car', D3, r5, [bench], (SH[17], N)))
+    CHECKS.append(('C4 car', C4, r6, [fbench], (SH[17], N)))
     LOG['car'] = dict(ccx=ccx, ccy=ccy, rear_y=rear_y, seat_top=stop, mn=list(mn), mx=list(mx))
     # Donald's head in the car (look at the camera in shot 18 - set after camera keys)
     # parent everyone to the car and drive away (shot 19-20): accelerate toward -Y
@@ -484,6 +492,13 @@ def shots_camera(cam, D1, R, C1, C2, Sd, cmon, D2, cuffs, D3, car, ccx, rear_y):
 if __name__ == '__main__':
     out = sys.argv[sys.argv.index('--') + 1]
     log = build()
+    if '--check' in sys.argv:
+        allrep = {}
+        for label, ch, rr, obs, fr in CHECKS:
+            print('=== CHECK', label)
+            rp = mocap.check(ch['arm'], rr, obstacles=obs, every=3)
+            allrep[label] = rp
+        json.dump(allrep, open(B + 'check_report.json', 'w'), default=str, indent=1)
     from bpy_extras.object_utils import world_to_camera_view
     scn = bpy.context.scene; D1 = bpy.data.objects['donald_rig']
     fp = {}
