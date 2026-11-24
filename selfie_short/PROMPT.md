@@ -12,10 +12,10 @@ True story: Donald "Chris" Pugh, Lima, Ohio, January 2016 - wanted on a warrant,
 1. **BRISK camera** (not the calm camera from UPDATES.md): a NEW shot for EVERY thing the voice says, each shot focused on ONE thing only, clear and big in the frame. Brisk, smooth glides between shots (about 0.4-0.6 s), no blur, never frantic.
 2. **No random body movements.** People move ONLY when the story needs it (clicking, posing, covering face, cuffing). Otherwise calm idle (breathing, blinking) - no fidgeting, no random gestures, no swaying.
 3. **Hands holding something stay steady** - never wave or move a hand around wildly while it holds a mouse, phone, handcuffs, or anything else.
+4. **Donald uses a desktop COMPUTER (monitor, keyboard, mouse, webcam) - NOT a phone.**
 5. **The wanted poster SAYS "WANTED"** in big bold letters across the top - the ONLY word allowed on any screen or poster (besides subtitles and the IDIOT pop-up).
 6. **NO SHAKING:** no character ever jitters, trembles, vibrates or pops between frames - smooth mocap only; filter/smooth the mocap so hands, heads and bodies never shake.
 7. **CLOTHES ARE SMOOTH AND CLEAN:** no clothing layer ever pokes through another layer or through the body (shirt through jacket, body through shirt, pants through shoes, collar through neck) on ANY frame. Fix with shrinkwrap/offsets/hiding hidden body parts under clothes, and check every frame.
-4. **Donald uses a desktop COMPUTER (monitor, keyboard, mouse, webcam) - NOT a phone.**
 
 ## AUDIO
 - Voice: `selfie_voice.mp3` (NEW snarky recording, 1.2x, no echo). Time everything with Whisper (word-level).
