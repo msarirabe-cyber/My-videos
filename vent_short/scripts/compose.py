@@ -73,19 +73,68 @@ def overlay(img, t, f):
     return img
 
 
+def _load(name):
+    p = REPO + '/vent_short/build/' + name
+    return json.load(open(p)) if os.path.exists(p) else {}
+
+
 def build_sfx(dur):
     tr = sfx.Track(dur + 1)
-    tr.add(sfx.night_ambience(min(dur, 17.0) + 0.5), 0.0, -24)
+    T = lambda f: (f - 1) / FPS
+    # ---- night outside (0-8 s)
+    tr.add(sfx.night_ambience(8.2), 0.0, -24)
     tr.add(sfx.pop(), 0.03, -8); tr.add(sfx.whoosh(0.3), 0.0, -14)
     tr.add(sfx.rub(1.5), 0.2, -14)
     sw = ev['swap'][1]; cs = ev['climb_start']
-    for s, fs in ev['contactsA'].items():
+    for s_, fs in ev['contactsA'].items():
         for f in fs:
             if 50 < f + 1 < cs: tr.add(sfx.footstep(soft=True), f / FPS, -14)
             elif cs <= f + 1 < sw: tr.add(sfx.clank(480 + 60 * (f % 3)), f / FPS, -12)
-    for s, fs in ev['contactsC'].items():
+    for s_, fs in ev['contactsC'].items():
         for f in fs:
-            if f + 1 >= sw: tr.add(sfx.clank(480 + 60 * (f % 3)), f / FPS, -12)
+            if sw <= f + 1 <= 200: tr.add(sfx.clank(480 + 60 * (f % 3)), f / FPS, -12)
+    if dur <= 6.5: return tr
+    # ---- crawling into the vent and inside the duct (6.3-15 s)
+    for k, t in enumerate(np.arange(6.55, 8.0, 0.33)):
+        tr.add(sfx.hollow_thump(150 + 15 * (k % 3)), float(t), -13)
+    duct = _load('duct_events.json').get('duct', {})
+    for s_, fs in duct.get('contactsE', {}).items():
+        for f in fs:
+            if 241 <= f <= 450: tr.add(sfx.hollow_thump(120 + 10 * (f % 4)), T(f), -12)
+    for t in (8.6, 9.9, 12.4, 13.6, 14.4):
+        tr.add(sfx.creak(0.7), t, -17)
+    tr.add(sfx.squeak(0.45), 11.1, -10)
+    for t in (12.15, 12.5, 12.85, 13.75, 14.05, 14.35, 14.65):    # pushing / kicking against the metal
+        tr.add(sfx.hollow_thump(110), t, -11)
+    tr.add(sfx.night_ambience(7.2) * 0.4, 8.0, -30)
+    # ---- all night -> morning (15-17.5 s)
+    tr.add(sfx.night_ambience(1.8), 15.0, -26)
+    tr.add(sfx.whoosh(1.2, up=True), 15.4, -22)
+    tr.add(sfx.birds(2.4), 15.9, -18)
+    # ---- inside the store, morning (17.5-26.1 s)
+    tr.add(sfx.room_tone(8.7), 17.4, -26)
+    tr.add(sfx.bell(), 17.75, -12)
+    mo = _load('morning_events.json').get('morning', {})
+    for key in ('walk_wm', 'walk_wf'):
+        for s_, fs in mo.get(key, {}).items():
+            for f in fs:
+                if 526 <= f <= 590: tr.add(sfx.footstep(), T(f), -16)
+    for t in mo.get('thump', []): tr.add(sfx.hollow_thump(130), t, -12)
+    tr.add(sfx.muffled_help(), 19.35, -9)
+    tr.add(sfx.siren(1.4), 20.35, -22)
+    tr.add(sfx.saw_cut(1.25), 20.7, -11)
+    for key in ('walk_g', 'walk_f2'):
+        for s_, fs in mo.get(key, {}).items():
+            for f in fs:
+                if 640 <= f <= 730: tr.add(sfx.footstep(), T(f), -17)
+    tr.add(sfx.radio(0.9), 22.55, -17)
+    tr.add(sfx.cuff_click(), (mo.get('cuff_f', 752) - 1) / FPS, -8)
+    # ---- outside, morning (26.1-35.5 s)
+    tr.add(sfx.birds(9.4), 26.1, -18)
+    tr.add(sfx.room_tone(9.4) * 0.6, 26.1, -28)
+    tr.add(sfx.door_slam(), 27.55, -11)
+    tr.add(sfx.engine_drive(3.2), 29.75, -12)
+    tr.add(sfx.whoosh(1.6, up=True), 32.0, -26)
     return tr
 
 
