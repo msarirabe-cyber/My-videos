@@ -151,7 +151,7 @@ def monitor(name, screen_img, loc=(0, 0, 0), rot_z=0.0, size=0.60, lift=0.0):
         l[uvl].uv = uv
     bm.to_mesh(me); bm.free()
     scr = _obj(name + '_screen', me, None, root); scr.location = (0, 0.035 - depth / 2 - 0.0008, zc)
-    m, tex = screen_mat(name + '_screen_mat', screen_img, 1.0)
+    m, tex = screen_mat(name + '_screen_mat', screen_img, 0.6)
     me.materials.append(m)
     return dict(root=root, screen=scr, tex=tex, mat=m, w=w, h=h, top=zc + h / 2 + bez, center=zc)
 
@@ -367,4 +367,33 @@ def computer_desk(name, loc=(0, 0, 0), w=1.4, d=0.70, h=0.74, rot_z=0.0):
                  loc=(sx * (w / 2 - 0.06), sy * (d / 2 - 0.06), (h - 0.03) / 2), parent=root)
         rbox(f'{name}_side', (0.04, d - 0.12, 0.04), 0.004, material=steel, loc=(sx * (w / 2 - 0.06), 0, h - 0.06), parent=root)
     rbox(name + '_rail', (w - 0.12, 0.04, 0.04), 0.004, material=steel, loc=(0, d / 2 - 0.06, h - 0.06), parent=root)
+    return root
+
+
+def office_chair(name, seat_top=0.48, loc=(0, 0, 0), rot_z=0.0):
+    """swivel office chair: padded seat + backrest (front faces -Y), gas lift, 5-star base with casters.
+    origin on the floor under the seat centre."""
+    root = empty(name, loc); root.rotation_euler = (0, 0, rot_z)
+    fab = mat('chair_fabric', (0.03, 0.03, 0.035), 0.8)
+    blk = mat('chair_plastic', (0.015, 0.015, 0.017), 0.4, coat=0.2)
+    alu = M_ALU()
+    th = 0.08
+    seat = rbox(name + '_seat', (0.50, 0.48, th), 0.035, segs=4, material=fab, loc=(0, 0.02, seat_top - th / 2), parent=root)
+    shell = rbox(name + '_shell', (0.46, 0.44, 0.03), 0.01, material=blk, loc=(0, 0.02, seat_top - th - 0.01), parent=root)
+    # backrest on a curved spine
+    back = rbox(name + '_back', (0.46, 0.07, 0.52), 0.035, segs=4, material=fab, loc=(0, 0.30, seat_top + 0.36), parent=root)
+    back.rotation_euler = (math.radians(-8), 0, 0)
+    spine = rbox(name + '_spine', (0.06, 0.03, 0.30), 0.01, material=blk, loc=(0, 0.30, seat_top + 0.02), parent=root)
+    arm_r = None
+    # gas lift + base
+    lift_h = seat_top - th - 0.025 - 0.12
+    cyl(name + '_lift', 0.025, lift_h, 24, alu, loc=(0, 0.02, 0.12 + lift_h / 2), parent=root)
+    cyl(name + '_hub', 0.045, 0.05, 24, blk, loc=(0, 0.02, 0.10), parent=root)
+    for i in range(5):
+        a = i * 2 * math.pi / 5
+        leg = rbox(f'{name}_leg{i}', (0.32, 0.045, 0.035), 0.01, material=blk,
+                   loc=(math.cos(a) * 0.16, 0.02 + math.sin(a) * 0.16, 0.085), parent=root)
+        leg.rotation_euler = (0, 0, a)
+        cyl(f'{name}_caster{i}', 0.028, 0.025, 20, blk, loc=(math.cos(a) * 0.30, 0.02 + math.sin(a) * 0.30, 0.03),
+            rot=(0, math.radians(90), a), parent=root)
     return root

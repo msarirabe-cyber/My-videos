@@ -123,8 +123,17 @@ def splice_upper(base, up, lean_deg=0.0, offset=0):
         Mu = np.concatenate([Mu, np.repeat(Mu[-1:], F + offset - len(Mu), 0)])
     Mu = Mu[offset:offset + F]
     ih = T.map['Hips']
-    yb = np.array([mocap.yaw_of(m) for m in base.M[:, ih]])
-    yu = np.array([mocap.yaw_of(m) for m in Mu[:, ih]])
+    # facing from the hip line (robust when the pelvis is tilted back, e.g. seated)
+    def _yaw(M, hips):
+        P = target_fk(T, M, hips)
+        side = P[:, T.map['LeftUpLeg']] - P[:, T.map['RightUpLeg']]
+        f = np.cross(side, np.array([0, 0, 1.0]))
+        return np.arctan2(f[:, 0], -f[:, 1])
+    uh = up.hips
+    if len(uh) < F + offset:
+        uh = np.concatenate([uh, np.repeat(uh[-1:], F + offset - len(uh), 0)])
+    yb = _yaw(base.M, base.hips)
+    yu = _yaw(Mu, uh[offset:offset + F])
     R = rot_axis('Z', yb - yu)
     if lean_deg:
         side = np.stack([np.cos(yb), np.sin(yb), np.zeros_like(yb)], 1)
@@ -197,4 +206,42 @@ def hand_dir(res, side, keys):
             M[t, i] = R @ M[t, i]
     res.M = M
     res.action = mocap.write_action(T, M, res.hips, f0, res.action.name)
+    return res
+
+
+def fix_arms(res):
+    """push forearms/hands out of the torso and thighs (mocap.fix_arms) and rewrite the action"""
+    rad = res.rad or mocap.capsule_radii(res.T)
+    res.rad = rad
+    res.M = mocap.fix_arms(res.T, res.M, res.hips, rad)
+    res.action = mocap.write_action(res.T, res.M, res.hips, res.frames[0], res.action.name)
+    return res
+
+
+def unlock_knees(res, drop=0.02):
+    """standing clips with knees locked slightly backwards: lower the hips a little and
+    re-solve both legs to the same ankle positions, so the knees bend forward"""
+    T = res.T
+    P = target_fk(T, res.M, res.hips)
+    hips = res.hips.copy(); hips[:, 2] -= drop
+    M = res.M.copy()
+    fwd = np.cross(P[:, T.map['LeftUpLeg']] - P[:, T.map['RightUpLeg']], np.array([0, 0, 1.0]))
+    fwd[:, 2] = 0; fwd /= np.linalg.norm(fwd, axis=-1, keepdims=True) + 1e-9
+    P2 = target_fk(T, M, hips)
+    for s in ('Left', 'Right'):
+        tgt = P[:, T.map[s + 'Foot']]
+        iu, il, ia = T.map[s + 'UpLeg'], T.map[s + 'Leg'], T.map[s + 'Foot']
+        hp, kn, an = P2[:, iu], P2[:, il], P2[:, ia]
+        pole = (hp + an) / 2 + fwd * 0.6          # knees always point forward
+        nk, na = mocap.two_bone_ik(hp, kn, an, tgt, pole)
+        R1 = mocap.swing(kn - hp, nk - hp)
+        kn1 = hp + np.einsum('fij,fj->fi', R1, kn - hp)
+        an1 = kn1 + np.einsum('fij,fj->fi', R1, an - kn)
+        R2 = mocap.swing(an1 - kn1, na - kn1)
+        Rf = R2 @ R1
+        M[:, iu] = R1 @ M[:, iu]; M[:, il] = Rf @ M[:, il]
+        # keep the foot (and toes) in their original world orientation
+        P2 = target_fk(T, M, hips)
+    res.M, res.hips = M, hips
+    res.action = mocap.write_action(T, M, hips, res.frames[0], res.action.name)
     return res

@@ -112,7 +112,7 @@ def street():
     n1, _ = import_usd(A + 'buildings/suburban_shabby_house/Suburban_shabby_house.usdz', 'neighbour1', 0.026, loc=(0, 17, -0.06))
     n2, _ = import_usd(A + 'buildings/suburban_shabby_house/Suburban_shabby_house.usdz', 'neighbour2', 0.026, loc=(0, -17, -0.06))
     trees = []
-    for i, (x, y, s, r) in enumerate([(10.5, -7.5, 1.0, 0.3), (10.0, 9.0, 0.9, 2.0), (27, -18, 1.1, 1.0), (27, 8, 1.0, 4.0), (-6, 9, 1.0, 3.0)]):
+    for i, (x, y, s, r) in enumerate([(10.5, -11.0, 1.0, 0.3), (10.0, 9.0, 0.9, 2.0), (27, -18, 1.1, 1.0), (27, 8, 1.0, 4.0), (-6, 9, 1.0, 3.0)]):
         t, _ = P.ph_model('island_tree_01', f'tree{i}', (x, y, -0.06), r, s)
         trees.append(t)
     return house
@@ -205,8 +205,7 @@ def place_chair_under(ch, res, yaw=0.0, name='chair', frames=None, every=4):
     floor = res.floor_z
     sz = (seat_top - floor) / 0.54          # the model's cushion top is at 0.54 m
     # model seat centre is ~0.05 m behind its origin (towards its back)
-    o = c - fwd * 0.0
-    root, _ = P.ph_model('modern_arm_chair_01', name, (o[0], o[1], floor), yaw, 1.0)
-    root.scale = (1.0, 1.0, sz)
+    o = c - fwd * 0.08                     # a little back: shins clear the front of the seat
+    root = P.office_chair(name, seat_top - floor, (o[0], o[1], floor), yaw)
     bpy.context.view_layer.update()
     return root, seat_top

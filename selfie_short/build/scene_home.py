@@ -17,9 +17,13 @@ SCR = sets.B + 'screens/'
 
 def room_lights():
     # ceiling light (warm white) + soft window fill + a warm practical lamp
-    L = bpy.data.lights.new('ceiling', 'AREA'); L.energy = 120; L.size = 1.2; L.color = (1.0, 0.92, 0.82)
+    L = bpy.data.lights.new('ceiling', 'AREA'); L.energy = 120; L.size = 0.6; L.color = (1.0, 0.92, 0.82)
     o = bpy.data.objects.new('ceiling_light', L); bpy.context.scene.collection.objects.link(o)
     o.location = (-1.6, -3.3 * S, ROOM['z1'] - 0.05)
+    # the light is seen as a square LED ceiling panel: give it a white plastic frame
+    fr = P.mat('panel_frame', (0.85, 0.85, 0.83), 0.4)
+    for k, (dx, dy, sx, sy) in enumerate([(0, 0.32, 0.68, 0.04), (0, -0.32, 0.68, 0.04), (0.32, 0, 0.04, 0.6), (-0.32, 0, 0.04, 0.6)]):
+        P.rbox(f'panel_frame{k}', (sx, sy, 0.03), 0.005, material=fr, loc=(o.location.x + dx, o.location.y + dy, ROOM['z1'] - 0.035))
     W = bpy.data.lights.new('window_fill', 'AREA'); W.energy = 120; W.size = 1.0; W.color = (0.85, 0.92, 1.0)
     w = bpy.data.objects.new('window_fill', W)
     w.location = (WIN['x'] - 0.6, (WIN['y0'] + WIN['y1']) / 2, (WIN['z0'] + WIN['z1']) / 2)
@@ -36,6 +40,8 @@ def seat(D, at, up_clip='typing_laptop', up_start=1.0, dur=6.0, start_frame=1, h
     sb = mocap.Sequence(); sb.add('get_up_from_chair', start=0.4, end=2.2, hold=max(0.0, dur - 1.8))
     base = mocap.apply(D['arm'], sb, start_frame=start_frame, at=at, heading=heading, floor_z=fz)
     anim.splice_upper(base, up, lean_deg=lean)
+    anim.fix_arms(base)
+    mocap.fix_floor(D['arm'], base, every=3)
     T = base.T; Pp = target_fk(T, base.M, base.hips)
     info = dict(hips=Pp[:, T.map['Hips']].mean(0), lw=Pp[:, T.map['LeftHand']].mean(0), rw=Pp[:, T.map['RightHand']].mean(0))
     return base, info
