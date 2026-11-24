@@ -1,0 +1,18 @@
+{
+ "cop_rig": {
+  "self": {},
+  "floor": [],
+  "props": {},
+  "joints": {},
+  "slide_cm": {
+   "Left": [
+    1.0,
+    0.0
+   ],
+   "Right": [
+    0.6,
+    0.0
+   ]
+  }
+ }
+}

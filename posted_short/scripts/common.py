@@ -31,7 +31,20 @@ def bake_follow(obj, frames, fn):
         obj.matrix_world = fn(f)
         obj.keyframe_insert('location', frame=f); obj.keyframe_insert('rotation_euler', frame=f); obj.keyframe_insert('scale', frame=f)
 
-def run(scn, cam, F, fa, fb, quality, name, frames=None):
+def run(scn, cam, F, fa, fb, quality, name, frames=None, obstacles=()):
+    if quality == 'check':
+        import json
+        out = {}
+        for ch in CHARS:
+            res = ch['res']
+            try:
+                rep = mocap.check(ch['arm'], res, obstacles=list(obstacles), every=3, verbose=False)
+            except Exception as ex:
+                rep = {'error': str(ex)}
+            out[ch['arm'].name] = rep
+            print('CHECK', name, ch['arm'].name, json.dumps(rep, default=str)[:600])
+        json.dump(out, open(f"{WORK}/check_{name}.json", 'w'), default=str, indent=1)
+        return
     CP.apply(cam, F, fa, fb)
     render_setup(scn, quality)
     os.makedirs(f"{OUTF}/{quality}", exist_ok=True)

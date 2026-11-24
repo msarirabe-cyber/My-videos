@@ -112,7 +112,7 @@ def building(at=(0, 0, 0)):
             o.hide_render = True; o.hide_viewport = True
     return e, new
 
-def store(at=(0, 0, 0), skip=()):
+def store(at=(0, 0, 0), skip=(), shift_left=0.0):
     """ground floor shop. Floor z=0, ceiling 3.82. Inside x -5.4..5.4, y -5.35..5.35 (front wall at y=-5.6)."""
     ox, oy, oz = at
     e, new = building(at)
@@ -130,6 +130,7 @@ def store(at=(0, 0, 0), skip=()):
     for i, (sx, sy, rz) in enumerate([(-1.0, 1.0, 90), (-1.0, -0.15, 90), (-2.6, 1.0, 90), (-2.6, -0.15, 90),
                                        (-4.9, 1.5, 90), (-4.9, 0.35, 90), (-4.9, -0.8, 90), (0.0, 4.95, 0), (-1.15, 4.95, 0),
                                        (-2.3, -5.0, 0), (-1.15, -5.0, 0), (0.6, 1.0, 90), (0.6, -0.15, 90)]):
+        if abs(sx + 2.6) < 0.01: sx -= shift_left          # widen the robbery aisle
         se, sn = ph('steel_frame_shelves_01', scale=0.1, loc=(ox + sx, oy + sy, oz), rot_z=rz)
         bpy.context.view_layer.update()
         lv = shelf_levels(sn, 0.05)

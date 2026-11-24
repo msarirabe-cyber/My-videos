@@ -320,6 +320,8 @@ def seat_chair(arm, res, chair_name='SchoolChair_01', frames=None, floor_z=0.0):
     bpy.context.view_layer.update()
     return e, new, seat, hips
 
+CHARS = []
+
 def animate(ch, items, at=(0, 0), heading=0.0, floor_z=0.0, start_frame=1):
     """mocap.apply at the origin facing -Y (the library double-rotates this glTF rig when
     given a heading), then move + turn the whole character. items: [(clip, start, end, blend, speed, hold), ...]"""
@@ -337,7 +339,9 @@ def animate(ch, items, at=(0, 0), heading=0.0, floor_z=0.0, start_frame=1):
     R = np.array(Mx)[:3, :3]; t = np.array(Mx)[:3, 3]
     res.world_hips = res.hips @ R.T + t
     res.Mx = Mx
+    res.floor_z = floor_z
     ch['res'] = res
+    CHARS.append(ch)
     return res
 
 def ground_z(x, y, z_from=5.0, ignore=()):

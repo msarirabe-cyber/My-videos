@@ -28,6 +28,7 @@ me2 = dress(character('idiot'))
 for o in me2['meshes']: o.name = 'in_' + o.name
 P0 = 178
 r2 = animate(me2, [('cheer', 0.85, 2.0), ('idle', 0.5, 1.2, 0.4), ('point', 1.3, 6.4, 0.4)], (LX + 0.4, LY - 1.2), 0, 0.0, start_frame=P0)
+print('B floor lift', mocap.fix_floor(me2['arm'], r2))
 # headphones on his head
 hp_ = P.headphones('worn_headphones')
 scn.frame_set(P0)

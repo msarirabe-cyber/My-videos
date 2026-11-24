@@ -27,6 +27,7 @@ KN = [('high_five', 0.55, 1.05, 0.0, 1.5), ('high_five', 0.65, 1.05, 0.12, 1.5),
 def place_cop(ydoor_gap):
     return animate(cop, KN, (dc.x + 0.12, dc.y + ydoor_gap), 0, pz, start_frame=FA)
 rc = place_cop(0.7)
+print('cop floor lift', mocap.fix_floor(cop['arm'], rc))
 Tt = rc.T; Pp = mocap.target_fk(Tt, rc.M, rc.hips); R = np.array(rc.Mx)[:3, :3]; t = np.array(rc.Mx)[:3, 3]
 rh = Pp[:, Tt.map['RightHand']] @ R.T + t
 reach = rh[:45, 1].min()           # nearest the hand gets to the door during the knocks
@@ -57,6 +58,7 @@ idiot = dress(character('idiot'))
 for o in [idiot['backpack']] + list(idiot['backpack'].children_recursive) + [o for o in bpy.data.objects if o.name.startswith('bp_strap')]:
     o.hide_render = True
 ri = animate(idiot, [('surprised', 3.55, 4.1, 0.0), ('two_hand_work', 2.5, 6.0, 0.35)], (dc.x + 0.05, dc.y - 0.4), 180, pz, start_frame=523)
+mocap.fix_floor(idiot['arm'], ri)
 CLICK = 534
 def cuffs_pair(name):
     st = pbr('steel', (0.72, 0.72, 0.74), 0.22, 1.0)
@@ -172,4 +174,4 @@ F = [
 scn.frame_set(620); print('car idiot head', FPc[620], 'roof ~', 1.40)
 for f in (489, 495, 560):
     scn.frame_set(f); print(f, 'R hand bone', bone_world(cop, 'RightHand').translation, 'hand_k', hand_k, 'ring0', rings[0].matrix_world.translation, 'Lwrist', wrist(idiot, 'Left').translation, rings[0].hide_render)
-run(scn, cam, F, FA, FB, quality, 'D', frames)
+run(scn, cam, F, FA, FB, quality, 'D', frames, obstacles=[door] + [o for o in cn if o.type == 'MESH' and ('Body' in o.name or 'interior' in o.name)])

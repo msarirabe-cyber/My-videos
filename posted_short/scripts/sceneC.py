@@ -28,4 +28,4 @@ F = [
  dict(f0=411, f1=427, eye0=tuple(heart + Vector((0.02, -0.3, 0.02))), tgt0=tuple(heart), eye1=tuple(heart + Vector((0.02, -0.22, 0.015))), tgt1=tuple(heart), lens0=50, lens1=50),
  dict(f0=433, f1=FB, eye0=tuple(sub + Vector((-0.02, -0.22, 0.02))), tgt0=tuple(sub), eye1=tuple(sub + Vector((0.03, -0.3, 0.03))), tgt1=tuple(sub + Vector((0.01, 0, 0))), lens0=50, lens1=48),
 ]
-run(scn, cam, F, FA, FB, quality, 'C', frames)
+run(scn, cam, F, FA, FB, quality, 'C', frames, obstacles=[o for o in cn + O['desk'].children_recursive if o.type == 'MESH'])
