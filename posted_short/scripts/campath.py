@@ -23,7 +23,7 @@ def state(F, f):
             return (lerp(s['eye0'], s['eye1'], t), lerp(s['tgt0'], s['tgt1'], t),
                     s['lens0'] + (s['lens1'] - s['lens0']) * t, s.get('roll0', 0) + (s.get('roll1', 0) - s.get('roll0', 0)) * t)
         if i + 1 < len(F) and s['f1'] < f < F[i + 1]['f0']:
-            n = F[i + 1]; t = ease_out((f - s['f1']) / (n['f0'] - s['f1']))
+            n = F[i + 1]; x_ = (f - s['f1']) / (n['f0'] - s['f1']); t = ease_io(x_) if s.get('ease') == 'io' else ease_out(x_)
             e1, g1 = (s['fn'](s['f1']) if 'fn' in s else (s['eye1'], s['tgt1']))
             e2, g2 = (n['fn'](n['f0']) if 'fn' in n else (n['eye0'], n['tgt0']))
             # glide: also arc the eye a little so it never passes through the subject

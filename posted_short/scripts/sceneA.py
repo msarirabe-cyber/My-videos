@@ -58,8 +58,8 @@ for f in range(1, 16): FC[f] = face(f)[0]
 for f in range(1, 16):     # smooth the tracked point (no shake)
     FC[f] = sum((FC[k] for k in range(max(1, f - 3), min(15, f + 3) + 1)), Vector()) / len(range(max(1, f - 3), min(15, f + 3) + 1))
 F = [
- dict(f0=1, f1=11, arc=0.35, fn=lambda f: (tuple(FC[1] + fwr * 0.42 + Vector((0, 0, 0.005 * (f - 1)))), tuple(FC[f])), lens0=40, lens1=34),
- dict(f0=20, f1=52, eye0=(-1.33, 0.22, 1.5), tgt0=(-1.12, -0.12, 0.45), eye1=(-1.45, 1.0, 1.7), tgt1=(-1.85, -2.2, 0.95), lens0=22, lens1=24, arc=0.1),
- dict(f0=60, f1=143, eye0=tuple(bc + Vector((-0.45, -0.5, 1.05))), tgt0=tuple(bc), eye1=tuple(bc + Vector((-0.2, -0.45, 0.8))), tgt1=tuple(bc + Vector((0, 0.02, -0.02))), lens0=28, lens1=30),
+ dict(f0=1, f1=11, arc=0.35, ease='io', fn=lambda f: (tuple(FC[1] + fwr * 0.42 + Vector((0, 0, 0.005 * (f - 1)))), tuple(FC[f])), lens0=40, lens1=34),
+ dict(f0=20, f1=52, eye0=(-1.33, 0.22, 1.5), tgt0=(-1.12, -0.12, 0.45), eye1=(-1.45, 1.0, 1.7), tgt1=(-1.85, -2.2, 0.95), lens0=22, lens1=24, arc=0.45, ease='io'),
+ dict(f0=60, f1=143, eye0=tuple(bc + Vector((-0.3, -0.38, 0.8))), tgt0=tuple(bc), eye1=tuple(bc + Vector((-0.13, -0.3, 0.58))), tgt1=tuple(bc + Vector((0, 0.02, -0.02))), lens0=28, lens1=30),
 ]
 run(scn, cam, F, 1, 143, quality, 'A', frames, obstacles=[o for o in S['shelves'][1][1] + S['shelves'][3][1] + bxn if o.type == 'MESH'])
