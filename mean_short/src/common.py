@@ -156,7 +156,7 @@ def depth_pose(p, w, h_m, view, extra=None, bob=True):
 # ------------------------------------------------------------ cast
 def hero(h=700):
     return Person(h=h, hair_style='spiky', coat=(24, 24, 30), coat_len=0.25, coat_gap=0.04, shirt_tails=True,
-                  cuff_flare=1.65, face='long', head_r=0.118, build=0.85, tie=(20, 20, 24), pants=(28, 28, 34),
+                  cuff_flare=1.3, face='long', head_r=0.118, build=0.85, tie=(20, 20, 24), pants=(28, 28, 34),
                   shoes=(84, 52, 36), socks=(235, 235, 230), skin=(244, 212, 190))
 
 
@@ -367,3 +367,29 @@ def taxi(c, x, y, s, wheel_rot=0.0):
         a = math.radians(wheel_rot)
         c.drawLine(wx + 12 * math.cos(a), -10 + 12 * math.sin(a), wx - 12 * math.cos(a), -10 - 12 * math.sin(a), stroke_paint((90, 90, 95), 3))
     c.restore()
+
+
+def cup_arm(p, pose, sip=0.0):
+    """how a normal person carries a coffee: elbow at the side, forearm forward, cup upright
+    at waist height; sip = 0..1 lifts it to the mouth and tips it a little."""
+    v = pose['view']
+    hh = p.h
+    tilt = lerp(0, -28, sip)
+    if v in ('R', 'R3', 'L', 'L3'):
+        return {'sh': lerp(-6, 22, sip), 'el': lerp(82, 132, sip), 'grip': 'cup', 'cup': tilt}
+    r = pose['root']
+    if v == 'F':
+        # held in front of the body on the screen-right side (his left hand)
+        return {'target': (r[0] + hh * lerp(0.085, 0.045, sip), r[1] - hh * lerp(0.07, 0.24, sip)), 'grip': 'cup', 'cup': tilt}
+    # back view: the cup hand is in front of him, hidden by the body
+    return {'target': (r[0] - hh * 0.03, r[1] - hh * 0.08), 'grip': 'cup'}
+
+
+def low_walk(p, x, gy, t, speed=1.8):
+    """walking seen from below (legs out of frame): body bob, side sway, shoulders rocking"""
+    ph = (t * speed / 2) % 1.0
+    pose = stand(p, x + math.sin(2 * math.pi * ph) * p.h * 0.008, gy, 'F')
+    r = pose['root']
+    pose['root'] = (r[0], r[1] + p.h * 0.012 * math.cos(4 * math.pi * ph))
+    pose['lean'] = 1.8 * math.sin(2 * math.pi * ph)
+    return pose

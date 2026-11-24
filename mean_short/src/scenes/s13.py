@@ -12,15 +12,17 @@ CAM = Cam3(f=1250, cx=470, hy=330, X=0.4, Y=3.4, Z=0.0)
 DOOR_Z = 7.7
 ROPE_Z = 6.9
 BZ, BX = 7.15, 1.25
-MH = (-0.45, 5.25)
+MH = (-0.3, 4.75)
 MH_R = 0.3
 T_BLOCK = 1.15
-T_STOP = 1.5
+T_TURN = 1.35
+T_WALK2 = 1.65
+Z_START = 4.75
 T_ROPE = 2.15
 T_BACK = 2.95
-T_FALL = 3.55
-T_CUP = 3.75
-T_LAND = 4.15
+T_FALL = 3.4
+T_CUP = 3.6
+T_LAND = 4.0
 H_ = hero()
 BOUNCER = Person(h=600, skin=SKINS['tan'], hair=(20, 18, 18), hair_style='short', jacket=(22, 22, 26), pants=(22, 22, 26),
                  tie=(10, 10, 12), shoes=(14, 14, 16), build=1.55, belly=0.3, glasses='sun', face='wide')
@@ -36,7 +38,7 @@ for colr, hair, st, hat in _qc:
 def cam_push(c, t):
     """wide, slightly high framing with a gentle creep; slow push-in on the cup at the end"""
     u = seg(t, 0, T_LAND, lambda v: v)
-    cp = CAM.pt(0.32, 0.05, 5.55)
+    cp = CAM.pt(0.3, 0.05, 5.0)
     p = seg(t, T_LAND - 0.25, DUR, ease_out)
     z = lerp(1.55 + 0.06 * u, 3.0, p)
     fx, fy = lerp(500, cp[0], p), lerp(720, cp[1], p)
@@ -194,21 +196,21 @@ def draw_girl(c, t):
 
 
 def hero_state(t):
+    """always walking: up the carpet, blocked -> turns round in one step -> walks back toward
+    the camera (head down) straight into the open manhole"""
     proj = lambda X, Z: CAM.p(X, 0, Z)
-    if t < T_STOP:
-        w = walk_depth(H_, t, proj, 0.45, 4.55, speed=1.9, step=0.26, dirz=1)
-        return w, 'walk'
-    if t < T_BACK:
-        w = walk_depth(H_, T_STOP - 0.001, proj, 0.45, 4.55, speed=1.9, step=0.26, dirz=1)
-        return w, 'stand'
-    # backing away toward the camera, drifting left onto the manhole
-    w0 = walk_depth(H_, T_STOP - 0.001, proj, 0.45, 4.55, speed=1.9, step=0.26, dirz=1)
+    if t < T_TURN:
+        return walk_depth(H_, t, proj, 0.45, Z_START, speed=1.9, step=0.26, dirz=1), 'walk'
+    w0 = walk_depth(H_, T_TURN, proj, 0.45, Z_START, speed=1.9, step=0.26, dirz=1)
+    if t < T_WALK2:
+        return w0, 'turn'
     Zs = w0['Z']
     dz = Zs - MH[1]
     dxs = (MH[0] - 0.45) / dz
-    tb = min(t, T_FALL) - T_BACK
-    w = walk_depth(H_, tb, proj, 0.45, Zs, speed=2.4, step=dz / 1.86 / (2.4 * (T_FALL - T_BACK)) , dirz=-1, dx=-dxs)
-    return w, 'back'
+    v = dz / (T_FALL - T_WALK2)
+    step = v / (1.86 * 1.7)
+    tb = min(t, T_FALL) - T_WALK2
+    return walk_depth(H_, tb, proj, 0.45, Zs, speed=1.7, step=step, dirz=-1, dx=-dxs), 'away'
 
 
 def draw_hole(c):
@@ -222,48 +224,38 @@ def draw_hole(c):
     return hole
 
 
-T_TURN0 = T_BACK - 0.35
-
-
 def draw_hero(c, t, hole):
     w, mode = hero_state(t)
-    if mode == 'back':
-        # turned around: walks forward toward the camera, head down, sulking - and straight into the hole
-        pose = depth_pose(H_, w, 1.86, 'F')
-        r = pose['root']
-        hh = H_.h
-        pose['arm_l'] = {'target': (r[0] + hh * 0.08, r[1] - hh * 0.14), 'grip': 'cup', 'prop': cup_prop(), 'wr': -170}
-        pose['expr'] = 'sad'
-        pose['head_tilt'] = 10
-    else:
+    if mode == 'walk':
         pose = depth_pose(H_, w, 1.86, 'B')
         pose['face_yaw'] = 180
-        r = pose['root']
-        hh = H_.h
         pose['arms_front'] = ('arm_l',)
-        pose['arm_l'] = {'target': (r[0] - hh * 0.03, r[1] - hh * 0.1), 'grip': 'cup'}
-    if mode == 'stand' and t >= T_TURN0:
-        # turning round on the spot (side view in between)
-        g = max(pose['leg_r']['target'][1], pose['leg_l']['target'][1]) + H_.L('ank')
-        view = 'L3' if t < T_TURN0 + 0.18 else 'F'
-        pose = stand(H_, r[0], g, view, spread=0.035)
-        r = pose['root']
-        pose['arm_l'] = {'target': (r[0] + hh * 0.08, r[1] - hh * 0.14), 'grip': 'cup', 'prop': cup_prop(), 'wr': -170} if view == 'F' \
-            else {'sh': 4, 'el': 125, 'grip': 'cup', 'prop': cup_prop()}
-        pose['expr'] = 'sad'
-        pose['head_tilt'] = 8
-        pose['face_yaw'] = 0 if view == 'F' else 55
-    elif mode == 'stand':
-        g = (r[0], max(pose['leg_r']['target'][1], pose['leg_l']['target'][1]) + H_.L('ank'))
-        if True:
-            pose = stand(H_, r[0], g[1], 'B', spread=0.035)
+        pose['arm_l'] = cup_arm(H_, pose)
+    elif mode == 'turn':
+        # turning round on the spot within one step: back -> side -> front
+        u = (t - T_TURN) / (T_WALK2 - T_TURN)
+        view = 'B' if u < 0.2 else ('L3' if u < 0.7 else 'F')
+        g = max(w['foot_r'][1], w['foot_l'][1])
+        H_.h = 1.86 * w['scale']
+        pose = stand(H_, (w['foot_r'][0] + w['foot_l'][0]) / 2, g, view, spread=0.03)
+        if view == 'L3':
+            # the stepping foot is lifted as he pivots
+            tx, ty = pose['leg_r']['target']
+            pose['leg_r']['target'] = (tx - H_.h * 0.04, ty - H_.h * 0.04 * math.sin(math.pi * (u - 0.2) / 0.5))
+        if view == 'B':
             pose['face_yaw'] = 180
             pose['arms_front'] = ('arm_l',)
-            r = pose['root']
-            pose['arm_l'] = {'target': (r[0] - hh * 0.03, r[1] - hh * 0.1), 'grip': 'cup'}
-            # turns his head away (sulking) just before backing off
-            pose['head_tilt'] = -6 * seg(t, 2.5, 2.8)
-    pose['arm_r'] = dict(pose.get('arm_r', {}), grip='fist', prop=umb_prop(0))
+        pose['arm_l'] = cup_arm(H_, pose)
+        pose['expr'] = 'sad'
+        pose['head_tilt'] = 8
+    else:
+        pose = depth_pose(H_, w, 1.86, 'F')
+        pose['arm_l'] = cup_arm(H_, pose)
+        pose['expr'] = 'sad'
+        pose['head_tilt'] = 10
+    if mode != 'walk' or True:
+        pose['arm_r'] = dict(pose.get('arm_r', {}), grip='fist', prop=umb_prop(0))
+
     fall = max(0.0, t - T_FALL)
     c.save()
     if fall > 0:
@@ -292,8 +284,8 @@ def draw_cup(c, t):
     if t < T_CUP:
         return
     u = seg(t, T_CUP, T_LAND, lambda v: v)
-    X = lerp(MH[0], 0.32, u)
-    Z = lerp(MH[1], 5.55, u)
+    X = lerp(MH[0], 0.3, u)
+    Z = lerp(MH[1], 5.0, u)
     Y = 0.04 + math.sin(math.pi * u) * 1.1
     p = CAM.p(X, Y, Z)
     g = CAM.pt(X, 0.01, Z)

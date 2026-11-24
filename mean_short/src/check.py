@@ -16,7 +16,9 @@ def skel(self, pose):
     for side in ('r', 'l'):
         a = sk['arm_' + side]
         bend = (a[4] - a[3] + 180) % 360 - 180
-        if not (-6 <= bend <= 150):
+        if sk['view'] in ('F', 'B'):
+            bend = abs(bend)
+        if not (-6 <= bend <= 145):
             LOG.append(f'elbow {bend:.0f}')
         lg = sk['leg_' + side]
         if sk['view'] not in ('F', 'B'):

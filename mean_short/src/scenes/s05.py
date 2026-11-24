@@ -128,16 +128,16 @@ def walker(c, t):
 
 def draw_hero(c, t):
     # head & shoulders from below at the bottom right, umbrella reaching up
-    x = 840 - 20 * t
+    x = 900 - 75 * t
     gy = 3400
-    pose = stand(H_, x, gy, 'F')
+    pose = low_walk(H_, x, gy, t)
     r = pose['root']
     hh = H_.h
     pose['expr'] = 'sly'
     pose['head_tilt'] = -8
     pose['face_yaw'] = -20
     # cup in the left hand (screen right) at the chest
-    pose['arm_l'] = {'target': (r[0] + hh * 0.03, r[1] - hh * 0.17), 'grip': 'cup', 'prop': cup_prop(), 'wr': -170}
+    pose['arm_l'] = cup_arm(H_, pose)
     reach = seg(t, 0.2, 0.8) * (1 - seg(t, T_POKE + 0.3, T_POKE + 0.9))
     poke = math.sin(seg(t, T_POKE - 0.12, T_POKE + 0.1) * math.pi) * 40
     tipt = (lerp(r[0] - hh * 0.05, SHEET0[0] + 20, reach), lerp(r[1] + hh * 0.3, line_y(SHEET0[0]) + 30 - poke, reach))

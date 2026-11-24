@@ -192,21 +192,19 @@ def draw(c, t):
 
 def draw_hero(c, cam, t):
     # close foreground, three-quarter view toward the right, slowly drifting right
-    X, Z = -0.55 + 0.3 * ease(t / DUR), 1.3
+    X, Z = -0.55, 1.3
     s = cam.p(X, 0, Z)[2]
     H_.h = 1.86 * s
     gx, gy = cam.pt(X, 0, Z)
-    w = walk_side(H_, t, gx, gy, speed=1.4, step=0.12)
-    pose = {'view': 'R3', 'root': (gx + (w['root'][0] - gx) * 0.0 + 0, w['root'][1]), 'leg_r': w['leg_r'], 'leg_l': w['leg_l'],
-            'coat_swing': w['coat_swing'] * 0.5}
+    w = walk_side(H_, t, gx, gy, speed=1.3, step=0.12)
+    pose = {'view': 'R3', 'root': w['root'], 'leg_r': w['leg_r'], 'leg_l': w['leg_l'], 'coat_swing': w['coat_swing'] * 0.5}
     r = pose['root']
     hh = H_.h
     # sip from the cup (left hand, far side)
     sip = seg(t, 0.1, 0.45) * (1 - seg(t, 0.9, 1.2)) + seg(t, 2.3, 2.6) * (1 - seg(t, 3.0, 3.4))
     mouth = (r[0] + hh * 0.13, r[1] - hh * 0.31)
     rest = (r[0] + hh * 0.11, r[1] - hh * 0.16)
-    pose['arm_l'] = {'target': (lerp(rest[0], mouth[0], sip), lerp(rest[1], mouth[1], sip)), 'grip': 'cup',
-                     'prop': cup_prop(lerp(0, -35, sip)), 'wr': -150}
+    pose['arm_l'] = cup_arm(H_, pose, sip)
     pose['head_tilt'] = lerp(0, -10, sip)
     pose['expr'] = 'sly'
     act = seg(t, T_POINT - 0.3, T_POINT + 0.1) * (1 - seg(t, T_GO + 0.2, T_GO + 0.6))

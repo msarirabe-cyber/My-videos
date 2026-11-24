@@ -117,7 +117,7 @@ def draw_hero(c, cam, t):
     pose['arms_front'] = ('arm_r',)
     r = pose['root']
     hh = H_.h
-    pose['arm_r'] = {'target': (r[0] + hh * 0.03, r[1] - hh * 0.1), 'grip': 'cup'}
+    pose['arm_r'] = cup_arm(H_, pose)
     act = seg(t, T_HOOK - 0.4, T_HOOK - 0.05) * (1 - seg(t, T_HOOK + 0.35, T_HOOK + 0.8))
     if act > 0:
         mp, _ = man_pose(min(t, T_HOOK), cam)

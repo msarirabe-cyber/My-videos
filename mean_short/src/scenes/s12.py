@@ -154,8 +154,7 @@ def draw_hero(c, t):
     r = pose['root']
     hh = H_.h
     sip = seg(t, 3.2, 3.5) * (1 - seg(t, 3.9, 4.2))
-    pose['arm_l'] = {'target': (r[0] + hh * lerp(0.11, 0.13, sip), r[1] - hh * lerp(0.17, 0.31, sip)), 'grip': 'cup',
-                     'prop': cup_prop(lerp(0, -35, sip)), 'wr': -150}
+    pose['arm_l'] = cup_arm(H_, pose, sip)
     pose['expr'] = 'sly'
     act = seg(t, T_HOOK - 0.4, T_HOOK - 0.05) * (1 - seg(t, T_HOOK + 0.45, T_HOOK + 0.8))
     if act > 0:

@@ -140,24 +140,23 @@ def pile(c, t):
 
 
 def draw_hero(c, t):
-    pose = stand(H_, 170, G, 'F', spread=0.04)
+    w = walk_side(H_, t, 30, G + 45, speed=1.6, step=0.16)
+    pose = {'view': 'R3', 'root': w['root'], 'leg_r': w['leg_r'], 'leg_l': w['leg_l'], 'coat_swing': w['coat_swing']}
     r = pose['root']
     hh = H_.h
     sip = seg(t, 0.2, 0.5) * (1 - seg(t, 0.9, 1.1)) + seg(t, 2.6, 2.9) * (1 - seg(t, 3.4, 3.7))
-    pose['arm_l'] = {'target': (r[0] + hh * lerp(0.07, 0.035, sip), r[1] - hh * lerp(0.13, 0.27, sip)), 'grip': 'cup',
-                     'prop': cup_prop(lerp(0, -20, sip)), 'wr': -170}
+    pose['arm_l'] = cup_arm(H_, pose, sip)
     pose['expr'] = 'sly'
-    pose['face_yaw'] = 20 if t < T_STEER + 0.6 else 35
     act = seg(t, T_STEER - 0.35, T_STEER) * (1 - seg(t, T_STEER + 0.5, T_STEER + 0.9))
     if act > 0:
         bp = big_pose(min(t, T_CRASH - 0.01))
         bx = bp['root'][0] if bp else 600
         # umbrella held out like a gate arm, tip pushing the runner's side toward the window
-        hand = (r[0] - hh * lerp(0.08, 0.02, act), r[1] - hh * lerp(-0.05, 0.12, act))
+        hand = (r[0] + hh * lerp(0.02, 0.14, act), r[1] - hh * lerp(-0.05, 0.1, act))
         tip = (lerp(hand[0], max(bx - 10, hand[0] + 150), act), lerp(hand[1] + hh * 0.45, r[1] - hh * 0.05, act))
         pose['arm_r'] = {'target': hand, 'grip': 'fist', 'prop': umb_prop(0, tip_to=tip)}
     else:
-        pose['arm_r'] = {'sh': -6, 'el': 10, 'grip': 'fist', 'prop': umb_prop(-2)}
+        pose['arm_r'] = dict(w['arm_r'], grip='fist', prop=umb_prop(w['arm_r']['sh'] * 0.5))
     H_.draw(c, pose)
 
 
@@ -169,12 +168,12 @@ def draw(c, t):
         tp, wp = couple_poses(t)
         TRENCH.draw(c, tp)
         WOMAN.draw(c, wp)
-        draw_hero(c, t)
         bp = big_pose(t)
         if bp:
             soft_shadow(c, bp['root'][0], G, BIG.h * 0.15, 10, a=80)
             BIG.draw(c, bp)
-    else:
         draw_hero(c, t)
+    else:
         pile(c, t)
+        draw_hero(c, t)
     c.restore()

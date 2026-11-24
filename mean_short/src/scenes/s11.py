@@ -125,13 +125,12 @@ def draw_players(c, t):
 
 
 def draw_hero(c, t):
-    w = walk_side(H_, t, 20, 2130, speed=1.5, step=0.085)
+    w = walk_side(H_, t, -60, 2130, speed=1.4, step=0.13)
     pose = {'view': 'R3', 'root': w['root'], 'leg_r': w['leg_r'], 'leg_l': w['leg_l'], 'coat_swing': w['coat_swing']}
     r = pose['root']
     hh = H_.h
     sip = seg(t, 1.9, 2.25) * (1 - seg(t, 2.8, 3.2))
-    pose['arm_l'] = {'target': (r[0] + hh * lerp(0.11, 0.13, sip), r[1] - hh * lerp(0.17, 0.31, sip)), 'grip': 'cup',
-                     'prop': cup_prop(lerp(0, -35, sip)), 'wr': -150}
+    pose['arm_l'] = cup_arm(H_, pose, sip)
     pose['head_tilt'] = lerp(0, -10, sip)
     pose['expr'] = 'sly'
     act = seg(t, T_POP - 0.45, T_POP - 0.05) * (1 - seg(t, T_POP + 0.2, T_POP + 0.7))

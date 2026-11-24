@@ -156,7 +156,7 @@ def draw_hero(c, cam, t):
     pose = depth_pose(H_, w, 1.86, 'F')
     r = pose['root']
     hh = H_.h
-    pose['arm_l'] = {'target': (r[0] + hh * 0.07, r[1] - hh * 0.14), 'grip': 'cup', 'prop': cup_prop(), 'wr': -170}
+    pose['arm_l'] = cup_arm(H_, pose)
     pose['expr'] = 'sly'
     pose['head_tilt'] = 8
     act = seg(t, T_FLIP - 0.4, T_FLIP - 0.02) * (1 - seg(t, T_FLIP + 0.35, T_FLIP + 0.7))

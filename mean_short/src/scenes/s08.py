@@ -109,7 +109,7 @@ def draw_hero(c, t):
     pose = {'view': 'R3', 'root': w['root'], 'leg_r': w['leg_r'], 'leg_l': w['leg_l'], 'coat_swing': w['coat_swing']}
     r = pose['root']
     hh = H_.h
-    pose['arm_l'] = {'sh': 20, 'el': 100, 'grip': 'cup', 'prop': cup_prop()}
+    pose['arm_l'] = cup_arm(H_, pose)
     act = seg(t, T_NUDGE - 0.35, T_NUDGE - 0.02) * (1 - seg(t, T_NUDGE + 0.15, T_NUDGE + 0.5))
     if act > 0:
         legs = (DX + 90, G + 30 - DANCER.h * 0.85)

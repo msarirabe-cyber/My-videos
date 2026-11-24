@@ -145,13 +145,13 @@ def draw_stilt_man(c, t):
 
 
 def draw_hero(c, t):
-    pose = stand(H_, 190, 3050, 'F')
+    pose = low_walk(H_, 120 + 70 * t, 3050, t)
     r = pose['root']
     hh = H_.h
     pose['expr'] = 'sly'
     pose['head_tilt'] = -10
     pose['face_yaw'] = 25
-    pose['arm_l'] = {'target': (r[0] - hh * 0.01, r[1] - hh * 0.17), 'grip': 'cup', 'prop': cup_prop(), 'wr': -170}
+    pose['arm_l'] = cup_arm(H_, pose)
     reach = seg(t, 0.15, 0.65) * (1 - seg(t, T_TAP + 0.3, T_TAP + 0.8))
     tap = math.sin(seg(t, T_TAP - 0.1, T_TAP + 0.1) * math.pi) * 30
     pole = (486 + tap * 0.3, 1430)

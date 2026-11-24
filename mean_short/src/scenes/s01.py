@@ -203,10 +203,11 @@ def draw_woman(c, cam, t, hole):
     # both hands hold the phone at the chest, head down looking at it
     sk_root = pose['root']
     chest = (sk_root[0] - WOMAN.h * 0.005, sk_root[1] - WOMAN.h * 0.2)
-    pose['arm_r'] = {'target': (chest[0] - WOMAN.h * 0.02, chest[1] + WOMAN.h * 0.03), 'grip': 'hold', 'wr': 150,
-                     'prop': phone_prop()}
-    pose['arm_l'] = {'target': (chest[0] + WOMAN.h * 0.03, chest[1] + WOMAN.h * 0.035), 'grip': 'hold', 'wr': -150}
+    # one hand holds the phone up in front of her chest, the other arm swings relaxed
+    pose['arm_r'] = {'target': (chest[0] - WOMAN.h * 0.005, chest[1] + WOMAN.h * 0.1), 'grip': 'hold', 'phone': True}
+    pose['arm_l'] = {'sh': 8 + 4 * w['swing'], 'el': 14, 'grip': 'relax'}
     pose['head_tilt'] = 0
+    pose['face_yaw'] = 0
     pose['expr'] = 'neutral'
     pose['blink'] = 0.0
     if fall > 0:
@@ -286,7 +287,7 @@ def draw_hero(c, cam, t):
     w = walk_depth(H_, t, proj, HERO_X, 1.55, speed=2.0, step=0.33, dirz=1)
     pose = depth_pose(H_, w, 1.86, 'B')
     pose['arms_front'] = ('arm_l',)
-    pose['arm_l'] = {'sh': -10, 'el': 100, 'grip': 'cup'}
+    pose['arm_l'] = cup_arm(H_, pose)
     sw = w['swing']
     pose['face_yaw'] = 180
     ph = cover_pos(t)
