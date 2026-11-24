@@ -24,3 +24,6 @@ Rooftop AC unit, roof vent with louvred grate and 4 screws, riveted sheet-metal 
 
 ## Motion capture
 Motion capture: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), created with funding from NSF EIA-0196217.
+
+## Sound
+All sound effects are synthesized in code (`vent_short/scripts/sfx.py`) - no third-party samples. No music (added by the owner).

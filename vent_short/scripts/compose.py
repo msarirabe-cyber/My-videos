@@ -23,6 +23,10 @@ def chunks():
                 carry = [cur.pop()]
             out.append(cur); cur = carry
     if cur: out.append(cur)
+    # no one-word leftovers after a 3-word caption: "IN VENT ALL / NIGHT" -> "IN VENT / ALL NIGHT"
+    for i in range(1, len(out)):
+        if len(out[i]) == 1 and len(out[i - 1]) == 3 and out[i - 1][-1]['w'][-1] not in '.,!?':
+            out[i].insert(0, out[i - 1].pop())
     res = []
     for i, c in enumerate(out):
         s = c[0]['s']; e = out[i + 1][0]['s'] if i + 1 < len(out) else c[-1]['e'] + 0.4
@@ -145,20 +149,23 @@ if __name__ == '__main__':
     alt = fdir + '_alt'; cut = ev.get('cut')
     for f in range(fa, fb + 1):
         im = Image.open(f'{fdir}/f{f:04d}.jpg').convert('RGB')
-        if cut and cut - 3 <= f <= cut + 2 and os.path.exists(f'{alt}/f{f:04d}.jpg'):   # 6-frame soft dissolve
+        if False and cut and cut - 3 <= f <= cut + 2 and os.path.exists(f'{alt}/f{f:04d}.jpg'):   # 6-frame soft dissolve
             w = (f - (cut - 3) + 0.5) / 6.0                 # weight of the after-cut image
             other = Image.open(f'{alt}/f{f:04d}.jpg').convert('RGB')
             before, after = (im, other) if f < cut else (other, im)
             im = Image.blend(before, after, w)
-        overlay(im, (f - 1) / FPS, f).save(f'{tmp}/c{f:04d}.png')
+        if scale:
+            W_, H_ = (int(v) for v in scale.split('x'))
+            if im.size != (W_, H_): im = im.resize((W_, H_), Image.LANCZOS)
+        overlay(im, (f - 1) / FPS, f).save(f'{tmp}/c{f:04d}.jpg', quality=95)
     dur = (fb - fa + 1) / FPS
     tr = build_sfx(dur)
     base = os.path.splitext(out)[0]
     tr.save(base + '_sfx.wav', dur)
-    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', REPO + '/vent_short/vent_voice.mp3', '-t', f'{dur:.3f}', '-ar', '48000', '-ac', '2', base + '_voice.wav'], check=True)
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', REPO + '/vent_short/vent_voice.mp3', '-af', f'apad=whole_dur={dur:.3f}', '-t', f'{dur:.3f}', '-ar', '48000', '-ac', '2', base + '_voice.wav'], check=True)
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', base + '_voice.wav', '-i', base + '_sfx.wav',
                     '-filter_complex', '[0][1]amix=inputs=2:normalize=0,alimiter=limit=0.95[a]', '-map', '[a]', base + '_mix.wav'], check=True)
-    vf = ['-vf', f'scale={scale}:flags=lanczos'] if scale else []
-    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-framerate', str(FPS), '-start_number', str(fa), '-i', f'{tmp}/c%04d.png', '-i', base + '_mix.wav',
+    vf = []
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-framerate', str(FPS), '-start_number', str(fa), '-i', f'{tmp}/c%04d.jpg', '-i', base + '_mix.wav',
                     *vf, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-c:a', 'aac', '-b:a', '192k', '-shortest', out], check=True)
     print('wrote', out)
