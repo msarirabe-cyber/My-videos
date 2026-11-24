@@ -128,7 +128,7 @@ M_KEY = lambda: mat('key_dark', (0.03, 0.03, 0.035), 0.55)
 M_ALU = lambda: mat('alu', (0.55, 0.56, 0.58), 0.3, 1.0)
 
 
-def monitor(name, screen_img, loc=(0, 0, 0), rot_z=0.0, size=0.60):
+def monitor(name, screen_img, loc=(0, 0, 0), rot_z=0.0, size=0.60, lift=0.0):
     """24-27" monitor. Origin at the bottom of the stand foot. Returns root, screen_obj, screen tex node.
     screen faces -Y of the root."""
     root = empty(name, loc); root.rotation_euler = (0, 0, rot_z)
@@ -136,8 +136,8 @@ def monitor(name, screen_img, loc=(0, 0, 0), rot_z=0.0, size=0.60):
     bez = 0.012; depth = 0.025
     pc = M_PLASTIC()
     foot = rbox(name + '_foot', (0.24, 0.18, 0.012), 0.004, material=pc, loc=(0, 0.02, 0.006), parent=root)
-    neck = rbox(name + '_neck', (0.05, 0.025, 0.30), 0.006, material=pc, loc=(0, 0.06, 0.16), parent=root)
-    zc = 0.12 + h / 2 + 0.02
+    neck = rbox(name + '_neck', (0.05, 0.025, 0.30 + lift), 0.006, material=pc, loc=(0, 0.06, 0.16 + lift / 2), parent=root)
+    zc = 0.12 + h / 2 + 0.02 + lift
     body = rbox(name + '_body', (w + 2 * bez, depth, h + 2 * bez + 0.015), 0.006, material=pc,
                 loc=(0, 0.035, zc - 0.006), parent=root)
     back = rbox(name + '_back', (w * 0.5, 0.04, h * 0.5), 0.02, segs=4, material=pc, loc=(0, 0.06, zc), parent=root)

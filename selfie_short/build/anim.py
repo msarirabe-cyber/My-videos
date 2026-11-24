@@ -2,7 +2,24 @@
 import numpy as np, math, sys
 sys.path.insert(0, '/home/user/My-videos/mocap')
 import mocap
-from mocap import rot_axis, target_fk, write_action, smooth
+from mocap import rot_axis, target_fk, smooth
+
+
+# --- fix: rig root bones above the hips (e.g. glTF 'rootJoint') must stay at rest, otherwise
+# Blender rotates the hips' location about them (the motion drifts / turns in the render).
+_orig_write_action = mocap.write_action
+
+
+def write_action(T, M, hips, start_frame=1, name='mocap'):
+    M = M.copy()
+    hi = T.map['Hips']
+    for i in range(len(T.bnames)):
+        if T.parent[i] < 0 and i != hi:
+            M[:, i] = T.R[i]
+    return _orig_write_action(T, M, hips, start_frame, name)
+
+
+mocap.write_action = write_action
 
 
 def _face_fwd_rest(T):
@@ -140,4 +157,44 @@ def hand_to(res, side, keys, P=None):
         tgt[t] = pa * (1 - u) + pb * u
     res.M = mocap.arm_ik(T, res.M, res.hips, side, tgt, P)
     res.action = write_action(T, res.M, res.hips, f0, res.action.name)
+    return res
+
+
+def hand_dir(res, side, keys):
+    """turn the hand (and fingers) so the fingers point along a world direction. keys: (frame, dir|None)"""
+    T = res.T; M = res.M.copy(); F = len(M); f0 = res.frames[0]
+    ih = T.map[side + 'Hand']
+    im = None
+    for n in (side + 'HandMiddle1',):
+        im = T.map.get(n)
+    if im is None:
+        im = [i for i, b in enumerate(T.bnames) if (side + 'HandMiddle1') in b][0]
+    keys = sorted(keys, key=lambda k: k[0])
+    P = target_fk(T, M, res.hips)
+    for t in range(F):
+        f = t + f0
+        prev = [k for k in keys if k[0] <= f]; nxt = [k for k in keys if k[0] > f]
+        if not prev: continue
+        a = prev[-1]; b = nxt[0] if nxt else None
+        wa = 0.0 if a[1] is None else 1.0
+        if b is None:
+            u = 0.0; wb = wa; db = a[1]
+        else:
+            u = (f - a[0]) / (b[0] - a[0]); u = u * u * (3 - 2 * u); wb = 0.0 if b[1] is None else 1.0; db = b[1]
+        w = wa * (1 - u) + wb * u
+        if w < 1e-4: continue
+        d = np.array(a[1] if a[1] is not None else db, float)
+        if a[1] is not None and db is not None:
+            d = np.array(a[1], float) * (1 - u) + np.array(db, float) * u
+        cur = P[t, im] - P[t, ih]
+        R = mocap.swing(cur, d)
+        # partial: slerp from identity by w
+        ax = np.cross(cur / np.linalg.norm(cur), d / np.linalg.norm(d)); s = np.linalg.norm(ax)
+        if s < 1e-6: continue
+        ang = math.atan2(s, float(np.dot(cur, d) / np.linalg.norm(cur) / np.linalg.norm(d))) * w
+        R = rot_axis(ax / s, ang)
+        for i in _descendants(T, ih):
+            M[t, i] = R @ M[t, i]
+    res.M = M
+    res.action = mocap.write_action(T, M, res.hips, f0, res.action.name)
     return res

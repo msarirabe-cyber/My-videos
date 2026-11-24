@@ -862,6 +862,12 @@ def write_action(T, M, hips, start_frame=1, name='mocap'):
     import bpy
     arm = T.arm
     F, B = M.shape[:2]
+    # rig root bones above the hips (e.g. glTF 'rootJoint') stay at rest; otherwise Blender
+    # rotates the hips' location about them and the character drifts/turns in the render
+    M = M.copy()
+    for i in range(B):
+        if T.parent[i] < 0 and i != T.map['Hips']:
+            M[:, i] = T.R[i]
     basis = np.empty_like(M)
     for i in range(B):
         p = T.parent[i]

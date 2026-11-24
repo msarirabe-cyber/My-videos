@@ -189,7 +189,7 @@ def place_chair_under(ch, res, yaw=0.0, name='chair', frames=None, every=4):
     F = len(Pp)
     frames = range(0, F, every) if frames is None else frames
     hips = Pp[list(frames), T.map['Hips']].mean(0)
-    fwd = np.array([-math.sin(yaw), -math.cos(yaw), 0.0])      # chair front direction (yaw 0 -> -Y)
+    fwd = np.array([math.sin(yaw), -math.cos(yaw), 0.0])       # chair front direction (yaw 0 -> -Y)
     side = np.cross([0, 0, 1.0], fwd)
     c = hips + fwd * 0.06
     meshes = body_meshes(ch['arm']); labels = vertex_parts(meshes, step=1)
