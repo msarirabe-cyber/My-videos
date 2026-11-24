@@ -195,7 +195,7 @@ def steps(t0, t1, rate=2.0, vol=0.25, bright=1.0):
 def events():
     E = []
     # 1 manhole (0.0) + subscribe button pop / tap
-    E += [(0.45, boing(0.35) * 0.35), (1.6, click() * 1.6), (1.62, tone([1320, 1760], 0.3) * env(int(0.3 * SR), 0.005, 0.1) * 0.15)]
+    E += [(2.6, boing(0.35) * 0.35), (3.25, click() * 1.6), (3.27, tone([1320, 1760], 0.3) * env(int(0.3 * SR), 0.005, 0.1) * 0.15)]
     E += steps(0.05, 4.0, 2.0, 0.22)
     E += steps(0.3, 2.95, 2.0, 0.12, 1.4)
     E += [(1.15, swish()), (1.2, scrape(0.6)), (1.75, clunk(0.35)), (2.95, whistle(0.9)), (3.85, thud(0.15)),

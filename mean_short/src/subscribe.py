@@ -4,7 +4,7 @@ import math
 import skia
 from gfx import *
 
-T_IN, T_TAP, T_OUT = 0.45, 1.6, 3.55
+T_IN, T_TAP, T_OUT = 2.6, 3.25, 3.8
 CX, CY = 540, 1640
 
 
@@ -50,9 +50,9 @@ def draw(c, t):
         c.restore()
     c.restore()
     # pointing hand taps the button
-    if T_IN + 0.4 < t < T_TAP + 0.55:
-        u = ease(seg(t, T_IN + 0.4, T_TAP - 0.05, lambda v: v))
-        back = ease(seg(t, T_TAP + 0.15, T_TAP + 0.55, lambda v: v))
+    if T_IN + 0.2 < t < T_TAP + 0.5:
+        u = ease(seg(t, T_IN + 0.2, T_TAP - 0.05, lambda v: v))
+        back = ease(seg(t, T_TAP + 0.12, T_TAP + 0.45, lambda v: v))
         hx = lerp(CX + 420, CX + 120, u) + back * 260
         hy = lerp(CY + 330, CY + 40, u) + back * 240 + tap * 10
         skin = (244, 212, 190)
