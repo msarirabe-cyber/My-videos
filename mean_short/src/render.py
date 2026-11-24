@@ -35,6 +35,9 @@ def render(T, scene=None, local=None, title=True):
     m.draw(c, local)
     if title:
         globals()['title'](c, TITLE, cy=430, size=96)
+    if scene == 's01':
+        import subscribe
+        subscribe.draw(c, local)
     return finish(f.array())
 
 
