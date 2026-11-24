@@ -242,9 +242,13 @@ def handcuffs(name, open_=False):
         lock = rounded_box(name + '_lock', (0.014, 0.03, 0.022), 0.003, st); lock.location = (px, 0.046, 0); lock.parent = root
         return r
     cuff(-0.05); cuff(0.05)
-    for i, x in enumerate((-0.018, 0.0, 0.018)):
-        l = lathe(name + f'_link{i}', [(0.006, -0.0015), (0.009, -0.0015), (0.009, 0.0015), (0.006, 0.0015), (0.006, -0.0015)], 16, st)
-        l.scale = (1.4, 1, 1); l.rotation_euler = (0 if i % 2 else math.pi / 2, 0, 0); l.location = (x, 0.052, 0); l.parent = root
+    xs = np.linspace(-0.036, 0.036, 5)
+    for i, x in enumerate(xs):
+        l = lathe(name + f'_link{i}', [(0.0055, -0.0016), (0.0088, -0.0016), (0.0088, 0.0016), (0.0055, 0.0016), (0.0055, -0.0016)], 16, st)
+        l.scale = (1.45, 1, 1); l.rotation_euler = (0 if i % 2 else math.pi / 2, 0, 0); l.location = (x, 0.046, 0); l.parent = root
+    for s_ in (-1, 1):   # swivels joining chain to the lock blocks
+        sw = lathe(name + f'_swivel{s_}', [(0, -0.004), (0.004, -0.004), (0.004, 0.004), (0, 0.004)], 12, st)
+        sw.rotation_euler = (0, math.pi / 2, 0); sw.location = (s_ * 0.044, 0.046, 0); sw.parent = root
     return root
 
 # ------------------------------------------------------------------ police peaked cap (no badge text)
@@ -308,7 +312,7 @@ def fill_bag(bag, seed=3):
     for i in range(6):
         put(can(f'loot_can{i}', i % 4), -0.1 + 0.04 * i, rng.uniform(-0.03, 0.03), Hh - 0.17 + rng.uniform(-0.01, 0.02), math.radians(rng.uniform(-25, 25)), math.radians(rng.uniform(-20, 20)))
     for i in range(3):
-        put(snack_bag(f'loot_snack{i}', i + 1), -0.09 + 0.09 * i, rng.uniform(-0.02, 0.02), Hh - 0.16, math.radians(rng.uniform(-30, 30)), math.radians(rng.uniform(-25, 25)), math.radians(90 + rng.uniform(-20, 20)))
+        put(snack_bag(f'loot_snack{i}', i + 1, w=0.14, h=0.2), -0.085 + 0.085 * i, 0.0 + 0.01 * i, Hh - 0.14, math.radians(-55 + rng.uniform(-6, 6)), math.radians(rng.uniform(-10, 10)), math.radians(rng.uniform(-15, 15)))
     hp = headphones('loot_headphones'); put(hp, 0.05, -0.0, Hh + 0.0, math.radians(70), 0, math.radians(15))
     cp = ball_cap('loot_cap', (0.08, 0.12, 0.3)); put(cp, -0.07, 0.0, Hh - 0.04, math.radians(-35), math.radians(20), math.radians(40))
     for i in range(2):

@@ -130,7 +130,7 @@ def office(at=(0, 0, 0)):
     plane('office_ceiling', (ox, oy, fz + 2.75), (10.8, 10.8), rot=(math.pi, 0, 0), mat=pbr('oceil', (0.9, 0.9, 0.88), 0.9))
     wall_box('owall_back', (ox, oy + 2.0, fz + 1.4), (10.8, 0.1, 2.8), wallm)
     wall_box('owall_left', (ox - 2.6, oy, fz + 1.4), (0.1, 6.0, 2.8), wallm)
-    desk, dn = ph('metal_office_desk', loc=(ox, oy + 0.9, fz), rot_z=180)
+    desk, dn = ph('metal_office_desk', loc=(ox, oy + 0.9, fz), rot_z=0)
     pc, scr = P.computer('pc', GEN + '/screen_feed.png')
     pc.location = (ox, oy + 1.1, fz + 0.79); pc.rotation_euler[2] = math.pi
     pc.rotation_euler[2] = 0

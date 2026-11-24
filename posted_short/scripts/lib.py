@@ -276,7 +276,7 @@ def dress(ch):
     return ch
 
 
-def seat_chair(arm, res, chair_name='SchoolChair_01', frames=None):
+def seat_chair(arm, res, chair_name='SchoolChair_01', frames=None, floor_z=0.0):
     """measure where the seated body is (pants vertices under the pelvis) and put a real chair model there"""
     meshes = [o for o in mocap.body_meshes(arm) if 'Bottom' in o.data.materials[0].name]
     T = res.T
@@ -300,7 +300,11 @@ def seat_chair(arm, res, chair_name='SchoolChair_01', frames=None):
             n = (o.matrix_world.to_3x3() @ p.normal).normalized(); c = o.matrix_world @ p.center
             if n.z > 0.9 and 0.3 < c.z < 0.6: zs.append(c.z); ys.append(c.y)
     s_top = max(zs)
-    return e, new, seat - 0.004 - s_top, hips
+    # chair stands on the floor; its height is matched to the measured seat (small z-scale)
+    e.scale = (1, 1, (seat - 0.004 - floor_z) / s_top)
+    e.location = (hips[0], hips[1], floor_z)
+    bpy.context.view_layer.update()
+    return e, new, seat, hips
 
 def animate(ch, items, at=(0, 0), heading=0.0, floor_z=0.0, start_frame=1):
     """mocap.apply at the origin facing -Y (the library double-rotates this glTF rig when
@@ -321,3 +325,15 @@ def animate(ch, items, at=(0, 0), heading=0.0, floor_z=0.0, start_frame=1):
     res.Mx = Mx
     ch['res'] = res
     return res
+
+def ground_z(x, y, z_from=5.0, ignore=()):
+    """height of the first surface below (x, y, z_from)"""
+    dg = bpy.context.evaluated_depsgraph_get()
+    o = Vector((x, y, z_from))
+    for _ in range(10):
+        hit, loc, n, i, ob, m = bpy.context.scene.ray_cast(dg, o, Vector((0, 0, -1)))
+        if not hit: return None
+        if ob.name in ignore or not ob.visible_get():
+            o = loc - Vector((0, 0, 0.001)); continue
+        return loc.z
+    return None
