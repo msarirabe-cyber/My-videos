@@ -44,7 +44,7 @@ The owner works only from a phone: keep messages short and clear, show stills as
 - **Nothing goes through anything else - including body parts:** hands through bodies, arms through torsos, legs through each other, fingers through objects, bodies through chairs/desks/cars/counters, clothes through bodies, objects through walls. Sitting characters sit ON the seat; legs go UNDER desks.
 
 ## 6. CAMERA
-- **CALM, CLEAR, ALWAYS FOCUSED - NOT FAST, NOT CRAZY.** The camera always moves, but gently and with purpose: mostly simple, smooth push-ins, pull-backs and slides on the thing being talked about. No whips, spins, crazy orbits or rapid-fire moves. The viewer must always know exactly what to look at.
+- **BRISK BUT CLEAR AND FOCUSED (see UPDATES.md 2026-11-24).** Every shot has ONE purpose (what the voice says right then), shown big and clear; the action completes and reads before the shot moves on - never end a shot abruptly; most shots 1.5-2.5 s; smooth, motivated transitions; the camera always moves with a reason, never random, shaky or frantic.
 - **Every move has a purpose:** it follows, reveals, or pushes in on THE FOCUS of that moment. Never move just to move. Never random.
 - **THE FOCUS is always the thing the voice is talking about right then** (the person, object, or action). It is always clearly in frame, sharp, and easy to read. When the voice moves on to something new, the camera moves to that new thing - carrying the eye from one to the next (follow a rope, a falling object, a look).
 - **In every shot list, name the FOCUS of every shot.**
