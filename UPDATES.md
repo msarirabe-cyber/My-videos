@@ -1,5 +1,8 @@
 # UPDATES FROM THE OWNER - read this first, it overrides everything (newest at the top)
 
+## 2026-11-24 - ACTING GUIDE (ALL videos)
+Read and follow the new **CLAUDE.md section 10.12 ACTING GUIDE** for how every character moves and idles: move only when the story needs it; idle = calm breathing, blinks, small weight shifts, eyes on something meaningful (never frozen, never fidgety, never shaking); every action = look first -> small anticipation -> one clear action -> follow-through -> hold the result -> smooth blend back to idle; others react a beat later.
+
 ## 2026-11-24 - EVERY SHOT: ONE PURPOSE, SHOWN CLEARLY, NEVER ENDS ABRUPTLY (ALL videos)
 This is the camera/pacing rule from now on (it replaces "calm" and "brisk" - it is BRISK BUT CLEAR AND FOCUSED):
 1. **Every shot has ONE purpose** - the thing the voice is saying right then (a person, an object, an action, an idea). Write it in the shot list as "PURPOSE:". The whole shot is built to make that purpose obvious: it is big, centered/well-framed, sharp and lit, and nothing else competes with it.
