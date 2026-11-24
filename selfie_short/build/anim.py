@@ -1,0 +1,143 @@
+"""layers on top of mocap results: head look-at (small head turns), smoothing (no shaking)."""
+import numpy as np, math, sys
+sys.path.insert(0, '/home/user/My-videos/mocap')
+import mocap
+from mocap import rot_axis, target_fk, write_action, smooth
+
+
+def _face_fwd_rest(T):
+    a = math.radians(mocap.rest_heading(T))
+    return np.array([math.sin(a), -math.cos(a), 0.0])
+
+
+def _ortho(M):
+    U, _, Vt = np.linalg.svd(M)
+    R = U @ Vt
+    d = np.linalg.det(R)
+    U[..., :, -1] *= np.sign(d)[..., None]
+    return U @ Vt
+
+
+def smooth_motion(res, sigma=1.5, hips_sigma=1.0):
+    """gaussian-filter all bone rotations (+ hips) over time: removes mocap jitter"""
+    M = smooth(res.M, sigma, axis=0)
+    res.M = _ortho(M)
+    res.hips = smooth(res.hips, hips_sigma, axis=0)
+    res.action = write_action(res.T, res.M, res.hips, res.frames[0], res.action.name)
+    return res
+
+
+def _descendants(T, ib):
+    desc = {ib}
+    for i in T.order:
+        if T.parent[i] in desc:
+            desc.add(i)
+    return desc
+
+
+def head_look(res, keys, max_deg=50, chain=(('Spine2', 0.15), ('Neck', 0.35), ('Head', 0.5))):
+    """keys: list of (frame, target) where target is a world point (x,y,z) or None (= no correction).
+    Weights are interpolated (eased) between keys. Rotates the head chain so the face points at
+    the target; split over spine2/neck/head. Rewrites the action."""
+    T = res.T; M = res.M.copy(); F = len(M)
+    f0 = res.frames[0]
+    ih = T.j('Head')
+    fr = np.array(_face_fwd_rest(T))
+    # per-frame target + weight (smoothstep between keys)
+    keys = sorted(keys, key=lambda k: k[0])
+    tgt = np.zeros((F, 3)); w = np.zeros(F)
+    for t in range(F):
+        f = t + f0
+        prev = max([k for k in keys if k[0] <= f], default=keys[0], key=lambda k: k[0])
+        nxt = min([k for k in keys if k[0] > f], default=None, key=lambda k: k[0])
+        def wt(k): return 0.0 if k[1] is None else 1.0
+        def tp(k): return np.array(k[1], float) if k[1] is not None else None
+        if nxt is None or f < keys[0][0]:
+            k = prev if f >= keys[0][0] else keys[0]
+            w[t] = wt(k); tgt[t] = tp(k) if k[1] is not None else 0
+        else:
+            u = (f - prev[0]) / (nxt[0] - prev[0]); u = u * u * (3 - 2 * u)
+            a, b = tp(prev), tp(nxt)
+            w[t] = wt(prev) * (1 - u) + wt(nxt) * u
+            if a is None: tgt[t] = b
+            elif b is None: tgt[t] = a
+            else: tgt[t] = a * (1 - u) + b * u
+    for t in range(F):
+        if w[t] <= 1e-4:
+            continue
+        P = target_fk(T, M[t:t + 1], res.hips[t:t + 1])[0]
+        hp = P[ih]
+        fwd = M[t, ih] @ T.R[ih].T @ fr
+        d = tgt[t] - (hp + np.array([0, 0, 0.08]))
+        d /= np.linalg.norm(d) + 1e-9
+        ax = np.cross(fwd, d); s = np.linalg.norm(ax); c = float(np.dot(fwd, d))
+        if s < 1e-6:
+            continue
+        ang = min(math.atan2(s, c), math.radians(max_deg)) * w[t]
+        ax /= s
+        for bone, share in chain:
+            ib = T.j(bone)
+            if ib is None:
+                continue
+            R = rot_axis(ax, ang * share)
+            for i in _descendants(T, ib):
+                M[t, i] = R @ M[t, i]
+    res.M = M
+    res.action = write_action(T, M, res.hips, f0, res.action.name)
+    return res
+
+
+UPPER_ROOT = 'Spine'
+
+
+def _yaw_mat(m):
+    """yaw-only rotation from a bone's world matrix (character facing)"""
+    a = np.array([mocap.yaw_of(x) for x in m]) if m.ndim == 3 else mocap.yaw_of(m)
+    return rot_axis('Z', a)
+
+
+def splice_upper(base, up, lean_deg=0.0, offset=0):
+    """legs/hips from `base` (e.g. a seated clip), spine-and-up from `up` (any clip) applied
+    with the base's facing. Both results must be on the same armature. Rewrites base's action."""
+    T = base.T
+    F = len(base.M)
+    Mu = up.M
+    if len(Mu) < F + offset:      # hold the last pose of `up`
+        Mu = np.concatenate([Mu, np.repeat(Mu[-1:], F + offset - len(Mu), 0)])
+    Mu = Mu[offset:offset + F]
+    ih = T.map['Hips']
+    yb = np.array([mocap.yaw_of(m) for m in base.M[:, ih]])
+    yu = np.array([mocap.yaw_of(m) for m in Mu[:, ih]])
+    R = rot_axis('Z', yb - yu)
+    if lean_deg:
+        side = np.stack([np.cos(yb), np.sin(yb), np.zeros_like(yb)], 1)
+        R = rot_axis(side, np.full(F, math.radians(lean_deg))) @ R
+    M = base.M.copy()
+    for i in _descendants(T, T.map[UPPER_ROOT]):
+        M[:, i] = R @ Mu[:, i]
+    base.M = M
+    base.action = write_action(T, M, base.hips, base.frames[0], base.action.name)
+    return base
+
+
+def hand_to(res, side, keys, P=None):
+    """IK one wrist onto targets. keys: list of (frame, point or None); eased blend between
+    the clip's own wrist (None) and the target."""
+    T = res.T; F = len(res.M); f0 = res.frames[0]
+    P = target_fk(T, res.M, res.hips)
+    cur = P[:, T.map[side + 'Hand']]
+    keys = sorted(keys, key=lambda k: k[0])
+    tgt = cur.copy()
+    for t in range(F):
+        f = t + f0
+        prev = [k for k in keys if k[0] <= f]; nxt = [k for k in keys if k[0] > f]
+        a = prev[-1] if prev else keys[0]; b = nxt[0] if nxt else None
+        pa = cur[t] if a[1] is None else np.array(a[1], float)
+        if b is None or not prev:
+            tgt[t] = pa; continue
+        pb = cur[t] if b[1] is None else np.array(b[1], float)
+        u = (f - a[0]) / (b[0] - a[0]); u = u * u * (3 - 2 * u)
+        tgt[t] = pa * (1 - u) + pb * u
+    res.M = mocap.arm_ik(T, res.M, res.hips, side, tgt, P)
+    res.action = write_action(T, res.M, res.hips, f0, res.action.name)
+    return res
