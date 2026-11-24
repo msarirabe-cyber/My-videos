@@ -16,7 +16,7 @@ True story: Donald "Chris" Pugh, Lima, Ohio, January 2016 - wanted on a warrant,
 7. **CLOTHES ARE SMOOTH AND CLEAN:** no clothing layer ever pokes through another layer or through the body (shirt through jacket, body through shirt, pants through shoes, collar through neck) on ANY frame. Fix with shrinkwrap/offsets/hiding hidden body parts under clothes, and check every frame.
 
 ## AUDIO
-- Voice: `selfie_voice.mp3` (NEW snarky recording of the new script, 1.2x, no echo, 26.2 s; speech ends ~25.2 s). Time every shot in PLAN.txt to its words with Whisper (word-level). Video length ~27 s.
+- Voice: `selfie_voice.mp3` (NEW snarky recording of the new script, 1.1x, no echo, 28.6 s; speech ends ~27.5 s). Time every shot in PLAN.txt to its words with Whisper (word-level). Video length ~29.5 s.
 - The voice ends 0.5-2 s before the video ends; last image keeps moving.
 - **NO MUSIC** (the owner adds it). Export: full video (voice + SFX), voice-only WAV, SFX-only WAV.
 - SFX: mouse clicks, keyboard taps, a "whoosh" when the message sends, an offended gasp, notification ping at the station, webcam shutter, handcuff click, car doors, police siren (short).
