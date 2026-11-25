@@ -253,7 +253,7 @@ dome = props.brain_dome((DOME[0], DOME[1], 1.04))
 # ------------------------------------------------------------------ visibility by time
 def vis(ch, ranges):
     chars.park(ch, ranges)
-vis(jc, [(1, F(4.35))]); vis(ca, [(1, F(4.35))])
+vis(jc, [(1, F(4.02))]); vis(ca, [(1, F(4.02))])
 for o in tobj + [till]:
     pass
 vis(jw, [(F(3.5), F(13.7))]); vis(fr, [(F(3.5), F(13.7))])
@@ -312,7 +312,7 @@ for i, (x, y) in enumerate(((2, 17), (6.5, 17), (2, 21.5), (6.5, 21.5), (9.3, 18
 L('AREA', (6.2, 13.6, 2.4), (6.1, 11.2, 1.5), 380, (1.0, 0.8, 0.55), size=2.2, name='doorglow')
 L('AREA', (3.0, 14.0, 1.8), (4.0, 10.0, 0.5), 300, (1.0, 0.82, 0.6), size=3.0, name='windowglow')
 for i, (x, y) in enumerate(((0, -3.5), (6, -3.5), (12, -3.5), (6, -9))):
-    l = L('SPOT', (x, y, 6.4), (x, y, 0), 700, (0.85, 0.92, 1.0), size=0.2, name=f'canopy{i}')
+    l = L('SPOT', (x, y, 6.4), (x, y, 0), 320, (0.85, 0.92, 1.0), size=0.2, name=f'canopy{i}')
     l.data.spot_blend = 0.9
     l.data.spot_size = math.radians(85); l.data.use_shadow = False
 for i, g in enumerate(LAMPS):

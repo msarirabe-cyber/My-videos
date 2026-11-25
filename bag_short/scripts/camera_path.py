@@ -95,11 +95,12 @@ def build(cam, S, F):
     A = Seg()
     A.k(0.00, lambda t: jc_h(t) + V(0.74, -0.12, 0.02), lambda t: jc_h(t) + V(0, 0, -0.01), 46)      # 1 face through bag
     A.k(0.95, lambda t: jc_h(t) + V(0.64, -0.12, 0.02), lambda t: jc_h(t) + V(0, 0, -0.01), 46)
-    A.k(1.60, V(6.05, 15.35, 1.95), V(8.60, 16.55, 1.30), 24)                                        # 2 pull back: pointing at till
-    A.k(2.00, V(5.98, 15.28, 1.97), V(8.60, 16.55, 1.30), 24)
-    A.k(2.60, lambda t: jc_h(t) + V(0.56, -0.46, 0.10), lambda t: jc_h(t) + V(0, 0, 0.03), 40)       # 3 push in: the bag
-    A.k(3.55, lambda t: jc_h(t) + V(0.47, -0.40, 0.08), lambda t: jc_h(t) + V(0, 0, 0.03), 42)
-    A.k(3.95, V(7.75, 14.55, 2.15), V(7.3, 16.6, 1.6), 30)                                          # 4 out through the window
+    A.k(1.22, lambda t: jc_h(t) + V(0.35, 0.95, 0.15), lambda t: jc_h(t) + V(0.6, 0, -0.3), 30)       #   (around his left side)
+    A.k(1.60, V(6.10, 17.45, 1.95), V(8.60, 16.30, 1.30), 24)                                        # 2 pull back: pointing at till
+    A.k(2.00, V(6.02, 17.55, 1.97), V(8.60, 16.30, 1.30), 24)
+    A.k(2.60, lambda t: jc_h(t) + V(0.62, -0.55, 0.10), lambda t: jc_h(t) + V(0, 0, 0.03), 40)       # 3 push in: the bag
+    A.k(3.55, lambda t: jc_h(t) + V(0.55, -0.50, 0.08), lambda t: jc_h(t) + V(0, 0, 0.03), 42)
+    A.k(3.95, V(7.40, 14.50, 2.15), V(7.1, 16.6, 1.6), 30)                                          # 4 out through the window
     A.k(4.65, V(-12.0, -24.0, 8.0), V(5.0, 8.0, 2.5), 26)                                             #   crane up: street + station
     A.k(5.00, V(-11.2, -23.0, 7.6), V(5.2, 8.5, 2.3), 26)
     A.k(5.75, live(lambda t: (jw_h(t) + fr_h(t)) / 2 + V(0.05, 2.55, -0.25)), live(lambda t: (jw_h(t) + fr_h(t)) / 2 + V(0, 0, -0.25)), 30)   # 5 front retreat
