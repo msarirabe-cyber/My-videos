@@ -211,10 +211,10 @@ def build(stills=False):
              'jamie_jail': [(F(14.2), F(24.5))], 'police': [(F(14.2), F(16.6))],
              'scientist': [(F(15.4), F(19.2))]}
     # heads straight on every frame they are seen (no sideways tilt, natural nod range)
-    head_range = {'jamie_jail': (14.0, 40.0), 'scientist': (14.0, 44.0)}
+    head_range = {'jamie_jail': (22.0, 40.0), 'scientist': (22.0, 44.0)}
     for k, r in spans.items():
         a, b = r[0]
-        lib.level_head(chars[k], max(1, a - 3), min(sc.frame_end, b + 3), head_range.get(k, (14.0, 34.0)))
+        lib.level_head(chars[k], max(1, a - 3), min(sc.frame_end, b + 3), head_range.get(k, (22.0, 32.0)))
     # each character only exists in its own shots (with everything attached to it)
     def family(ch):
         # objects hidden on purpose (glasses on some copies, glTF bone-shape spheres) stay hidden
