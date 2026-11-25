@@ -104,8 +104,8 @@ def build(cam, S, F):
     A.k(4.65, V(6.3, 12.0, 7.6), V(6.1, -3.0, 0.0), 24)                                            #   the street + station lights
     A.k(5.00, V(6.3, 11.8, 7.3), V(6.1, -2.0, 0.0), 24)
     A.k(5.75, live(lambda t: (jw_h(t) + fr_h(t)) / 2 + V(0.05, 2.55, -0.25)), live(lambda t: (jw_h(t) + fr_h(t)) / 2 + V(0, 0, -0.25)), 30)   # 5 front retreat
-    A.k(6.56, live(lambda t: (jw_h(t) + fr_h(t)) / 2 + V(0.05, 2.45, -0.22)), live(lambda t: (jw_h(t) + fr_h(t)) / 2 + V(0, 0, -0.25)), 30)
-    A.k(7.20, live(lambda t: (jw_h(t) + fr_h(t)) / 2 + V(1.95, 1.05, -0.05)), live(lambda t: (jw_h(t) + fr_h(t)) / 2 + V(0, 0, -0.22)), 28)   # 6 side tracking
+    A.k(6.56, lambda t: (jw_h(t) + fr_h(t)) / 2 + V(0.05, 2.45, -0.22), lambda t: (jw_h(t) + fr_h(t)) / 2 + V(0, 0, -0.25), 30)
+    A.k(7.20, lambda t: (jw_h(t) + fr_h(t)) / 2 + V(1.95, 1.05, -0.05), lambda t: (jw_h(t) + fr_h(t)) / 2 + V(0, 0, -0.22), 28)   # 6 side tracking
     A.k(8.40, lambda t: (jw_h(t) + fr_h(t)) / 2 + V(1.80, 0.98, -0.05), lambda t: (jw_h(t) + fr_h(t)) / 2 + V(0, 0, -0.22), 28)
     A.k(9.00, lambda t: fr_h(t) + V(0.10, 0.86, 0.0), lambda t: fr_h(t) + V(0, 0, -0.02), 44)        # 7 friend's scarf (push in)
     A.k(10.45, lambda t: fr_h(t) + V(0.08, 0.70, 0.0), lambda t: fr_h(t) + V(0, 0, -0.02), 46)
