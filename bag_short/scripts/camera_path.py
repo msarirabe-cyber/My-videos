@@ -101,8 +101,8 @@ def build(cam, S, F):
     A.k(3.55, lambda t: jc_h(t) + V(0.12, -0.52, 0.08), lambda t: jc_h(t) + V(0, 0, 0.03), 42)
     A.k(3.85, lambda t: jc_h(t) + V(0.05, -0.12, 1.05), lambda t: jc_h(t) + V(0.0, 0.05, -1.0), 30)    # 4 crane straight up...
     A.k(4.10, V(6.9, 15.2, 6.3), V(6.6, 9.0, 0.0), 26)                                              #   ...through the roof
-    A.k(4.65, V(6.3, 11.0, 8.4), V(6.0, -16.0, 1.2), 24)                                            #   the street + station lights
-    A.k(5.00, V(6.3, 10.7, 8.0), V(6.0, -16.0, 1.0), 24)
+    A.k(4.65, V(6.3, 12.0, 7.6), V(6.1, -3.0, 0.0), 24)                                            #   the street + station lights
+    A.k(5.00, V(6.3, 11.8, 7.3), V(6.1, -2.0, 0.0), 24)
     A.k(5.75, live(lambda t: (jw_h(t) + fr_h(t)) / 2 + V(0.05, 2.55, -0.25)), live(lambda t: (jw_h(t) + fr_h(t)) / 2 + V(0, 0, -0.25)), 30)   # 5 front retreat
     A.k(6.56, live(lambda t: (jw_h(t) + fr_h(t)) / 2 + V(0.05, 2.45, -0.22)), live(lambda t: (jw_h(t) + fr_h(t)) / 2 + V(0, 0, -0.25)), 30)
     A.k(7.20, live(lambda t: (jw_h(t) + fr_h(t)) / 2 + V(1.95, 1.05, -0.05)), live(lambda t: (jw_h(t) + fr_h(t)) / 2 + V(0, 0, -0.22)), 28)   # 6 side tracking
