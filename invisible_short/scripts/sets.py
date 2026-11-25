@@ -272,6 +272,11 @@ def build_apartment():
     move_to(new, c)
     bpy.context.view_layer.update()
     meshes = [o for o in new if o.type == 'MESH']
+    # owner: no couch (sofa + its armchair = one object)
+    for nm in ('Material3.010',):
+        o = bpy.data.objects.get(nm)
+        if o:
+            meshes.remove(o); new.remove(o); bpy.data.objects.remove(o, do_unlink=True)
     # two coincident copies of the room shell: keep one
     sh = bpy.data.objects.get('Material2')
     if sh:

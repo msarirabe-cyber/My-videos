@@ -15,18 +15,18 @@ DANCER_TEX = REPO + 'assets/characters/dancer_girl/textures/'
 VARIANTS = {
     # the idiot buyer: deep navy suit, dark shoes, slick dark hair, no glasses
     'buyer':      dict(top=(0.05, 0.07, 0.16), top_keep=0.7, bottom=(0.04, 0.05, 0.11), shoe=(0.06, 0.03, 0.02),
-                       hair=(0.05, 0.035, 0.025), glasses=False, extras=['tie']),
+                       hair=(0.05, 0.035, 0.025), glasses=False, extras=['tie'], beard=('boxed', (0.02, 0.013, 0.008), 0.0025)),
     # the artist: all black (turtleneck look), beret, little goatee, glasses
     'artist':     dict(top=(0.02, 0.02, 0.022), top_keep=0.7, bottom=(0.03, 0.03, 0.03), shoe=(0.03, 0.03, 0.03),
                        hair=(0.06, 0.045, 0.035), glasses=True, extras=['beret', 'goatee']),
     # auctioneer: charcoal grey suit, grey hair, glasses
     'auctioneer': dict(top=(0.18, 0.18, 0.19), top_keep=0.7, bottom=(0.12, 0.12, 0.13), shoe=(0.05, 0.03, 0.02),
-                       hair=(0.42, 0.42, 0.42), glasses=True, extras=['tie']),
+                       hair=(0.42, 0.42, 0.42), glasses=True, extras=['tie'], beard=('full', (0.30, 0.30, 0.30), 0.0045)),
     # crowd men
     'crowd1':     dict(top=(0.30, 0.06, 0.06), top_keep=0.7, bottom=(0.18, 0.16, 0.13), shoe=(0.12, 0.06, 0.03),
-                       hair=(0.35, 0.22, 0.10), glasses=False, extras=[]),
+                       hair=(0.35, 0.22, 0.10), glasses=False, extras=[], beard=('stache', (0.20, 0.10, 0.04), 0.006)),
     'crowd2':     dict(top=(0.45, 0.40, 0.30), top_keep=0.7, bottom=(0.08, 0.09, 0.12), shoe=(0.05, 0.04, 0.03),
-                       hair=(0.02, 0.02, 0.02), glasses=True, extras=[]),
+                       hair=(0.02, 0.02, 0.02), glasses=True, extras=[], beard=('full', (0.012, 0.011, 0.011), 0.005)),
 }
 
 
@@ -151,35 +151,54 @@ def _skin_mesh(meshes):
     return next(o for o in meshes if any('Skin' in s.material.name for s in o.material_slots if s.material))
 
 
-def add_goatee(arm, meshes, coll):
-    """Small goatee + moustache: a copy of the face skin around mouth/chin,
-    pushed 3 mm out, dark hair material. Keeps the skin weights."""
+def add_beard(arm, meshes, coll, style='goatee', color=(0.012, 0.009, 0.007), thick=0.004):
+    """Facial hair from a copy of the face skin (keeps the skin weights, so it
+    follows the jaw), thickened outward, hair-coloured.
+    style: goatee | full | stache | boxed"""
     skin = _skin_mesh(meshes)
-    dg = bpy.context.evaluated_depsgraph_get()
     mw = skin.matrix_world
     co = np.array([mw @ v.co for v in skin.data.vertices])
     lo, hi = co.min(0), co.max(0)
     H = hi[2] - lo[2]; cx = (lo[0] + hi[0]) / 2
     front = lo[1]  # glTF character faces -Y after import
-    mouth_z = lo[2] + 0.27 * H
+    # landmarks measured on the Cool Man head profile (fractions of head-mesh height):
+    # neck below 0.25, chin 0.25-0.33, mouth ~0.40, nostrils ~0.47, nose tip 0.53
+    chin_b = lo[2] + 0.255 * H
+    mouth_z = lo[2] + 0.40 * H
+    st_z = lo[2] + 0.455 * H
     keep = []
-    for i, p in enumerate(co):
-        dx = abs(p[0] - cx); depth = p[1] - front
-        chin = p[2] < mouth_z - 0.004 and dx < 0.03 and depth < 0.055 and p[2] > lo[2] - 0.01
-        stache = abs(p[2] - (mouth_z + 0.013)) < 0.007 and dx < 0.03 and depth < 0.03
-        keep.append(chin or stache)
-    beard = skin.copy(); beard.data = skin.data.copy(); beard.name = arm.name + '_goatee'
+    for p in co:
+        dx = abs(p[0] - cx); depth = p[1] - front; z = p[2]
+        lips = dx < 0.026 and abs(z - mouth_z) < 0.008
+        stache = abs(z - st_z) < 0.007 and dx < 0.03 + (st_z - z) * 0.6 and depth < 0.035 and z < st_z + 0.007
+        floor_z = chin_b + max(0.0, dx - 0.025) * 0.55      # jaw line rises toward the ears
+        chin = floor_z - 0.002 < z < mouth_z - 0.008 and dx < 0.03 and depth < 0.06
+        if style == 'goatee':
+            k = chin or stache
+        elif style == 'stache':
+            k = (abs(z - st_z) < 0.008 and dx < 0.034 and depth < 0.035) or \
+                (dx > 0.022 and dx < 0.034 and mouth_z - 0.012 < z < st_z and depth < 0.04)
+        else:
+            top = mouth_z + (0.028 if style == 'full' else 0.014)
+            jaw = floor_z - 0.002 < z < top - max(0.0, 0.03 - dx) * 0.6 and depth < (0.095 if style == 'full' else 0.085)
+            k = (jaw or stache) and not lips
+        keep.append(k)
+    beard = skin.copy(); beard.data = skin.data.copy(); beard.name = arm.name + '_' + style
     coll.objects.link(beard)
     bm = bmesh.new(); bm.from_mesh(beard.data)
     bm.verts.ensure_lookup_table()
     bmesh.ops.delete(bm, geom=[v for v in bm.verts if not keep[v.index]], context='VERTS')
     bm.to_mesh(beard.data); bm.free()
     beard.data.materials.clear()
-    beard.data.materials.append(_material('goatee', (0.012, 0.009, 0.007), 0.85, noise=0.6))
-    sol = beard.modifiers.new('thick', 'SOLIDIFY'); sol.thickness = 0.004; sol.offset = 1.0
-    # put solidify after the armature so it follows the face
+    beard.data.materials.append(_material('beard_' + arm.name, color, 0.85, noise=0.8))
+    sol = beard.modifiers.new('thick', 'SOLIDIFY'); sol.thickness = thick; sol.offset = 1.0
+    beard.modifiers.new('soft', 'SUBSURF').levels = 1
     disp = beard.modifiers.new('out', 'DISPLACE'); disp.strength = 0.0015; disp.mid_level = 0
     return beard
+
+
+def add_goatee(arm, meshes, coll):
+    return add_beard(arm, meshes, coll, 'goatee')
 
 
 def add_beret(arm, meshes, coll):
@@ -273,6 +292,9 @@ def cool_man(variant, name=None, height=1.8):
             elif 'Glasses' in mn and not v['glasses']:
                 o.hide_render = True; o.hide_viewport = True
     extras = {}
+    if v.get('beard'):
+        st, col, th = v['beard']
+        extras['beard'] = add_beard(arm, meshes, coll, st, col, th)
     for e in v['extras']:
         extras[e] = {'beret': add_beret, 'goatee': add_goatee, 'tie': add_tie}[e](arm, meshes, coll)
     return dict(root=root, arm=arm, meshes=meshes, coll=coll, extras=extras, name=name)

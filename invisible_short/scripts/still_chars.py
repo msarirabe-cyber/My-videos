@@ -39,9 +39,9 @@ cam.rotation_euler = (Vector((0, 0, 1.05)) - cam.location).to_track_quat('-Z', '
 scn.render.filepath = OUT + '/chars_lineup.png'
 bpy.ops.render.render(write_still=True)
 # close-ups of the two leads
-for p, nm in ((people[0], 'buyer'), (people[1], 'artist'), (people[5], 'lady')):
+for p, nm in ((people[0], 'buyer'), (people[1], 'artist'), (people[2], 'auctioneer'), (people[3], 'crowd1'), (people[4], 'crowd2'), (people[5], 'lady')):
     hd = p['arm'].matrix_world @ p['arm'].pose.bones[[b.name for b in p['arm'].pose.bones if b.name.split(':')[-1].startswith('Head')][0]].head
-    cam.data.lens = 85; cam.location = hd + Vector((0.35, -2.2, 0.05))
+    cam.data.lens = 85; cam.location = hd + Vector((0.45, -1.5, 0.05))
     cam.rotation_euler = (hd + Vector((0, 0, -0.08)) - cam.location).to_track_quat('-Z', 'Y').to_euler()
     scn.render.resolution_x, scn.render.resolution_y = 720, 960
     scn.render.filepath = OUT + f'/chars_{nm}_face.png'
