@@ -412,25 +412,26 @@ def build_actors(R, tv, bag, laptop, pillow, cuffs, watch, extras):
     xs = (S.STAIR_X[0] + S.STAIR_X[1]) / 2
     shock = 15.30
     fam = {}
-    for kind, y, z, hd, clip, t_c in (('dad', -0.50, 0.038, 115, 'stretch_yawn', 13.25),
-                                      ('mom', -1.18, 0.238, 140, 'idle_still', 13.0),
-                                      ('kid', -1.47, 0.438, 150, 'stretch_yawn', 13.55)):
+    # dad steps into the living room and stretches; mom on the bottom step, kid behind her - all facing the couch
+    for kind, x, y, z, hd, clip, t_c in (('dad', -0.62, -0.62, 0.038, 82, 'stretch_yawn', 13.25),
+                                         ('mom', -1.62, -1.17, 0.238, 78, 'idle_still', 13.0),
+                                         ('kid', -1.70, -1.45, 0.438, 74, 'idle_still', 13.1)):
         c = make(kind); fam[kind] = c; A[kind] = c
         seq = mocap.Sequence()
         if clip == 'stretch_yawn':
             seq.add('stretch_yawn', start=0.0, end=2.4)
-            pre = 0.0
+            seq.add('idle_still', start=2.4, end=2.4 + max(0.3, shock - 0.15 - (t_c + 2.4)), blend=0.35)
         else:
-            seq.add('idle_still', start=0.5, end=2.4)
-        seq.add('idle_still', start=2.4, end=2.4 + max(0.3, shock - 0.15 - (t_c + 2.4)), blend=0.35)
-        seq.add('surprised', start=4.30, end=5.05, blend=0.15)
+            seq.add('idle_still', start=0.5, end=0.5 + max(0.5, shock - 0.15 - t_c))
+        if kind != 'mom':
+            seq.add('surprised', start=4.30, end=5.05, blend=0.15)
         seq.add('idle_still', start=5.0, end=12.0, blend=0.45)
-        res = L.apply(c, seq, at=(xs + (0.12 if kind == 'kid' else 0.25), y), heading=hd, floor_z=z, start_frame=F(t_c))
+        res = L.apply(c, seq, at=(x, y), heading=hd, floor_z=z, start_frame=F(t_c))
         c.res = res
         char_visible(c, 12.9, END_T + 1)
     face_keys(fam['dad'], [(13.0, dict(mouthOpen=0, eyesHalf=0.5)), (13.9, dict(mouthOpen=1.0)), (14.4, dict(mouthOpen=0.0, eyesHalf=0.3)),
                            (shock - 0.05, dict(mouthOpen=0, eyesHalf=0.2)), (shock + 0.15, dict(mouthOpen=0.9, eyesHalf=0)), (16.5, dict(mouthOpen=0.4))])
-    kid_keys(fam['kid'], [(13.4, dict(jawOpen=0, eyeSquintLeft=0.4, eyeSquintRight=0.4)), (14.1, dict(jawOpen=0.7)), (14.6, dict(jawOpen=0)),
+    kid_keys(fam['kid'], [(13.4, dict(jawOpen=0, eyeSquintLeft=0.4, eyeSquintRight=0.4)), (13.9, dict(jawOpen=0.75)), (14.5, dict(jawOpen=0)),
                           (shock + 0.05, dict(jawOpen=0, eyeWideLeft=0, eyeWideRight=0, eyeSquintLeft=0, eyeSquintRight=0)),
                           (shock + 0.25, dict(jawOpen=0.6, eyeWideLeft=1, eyeWideRight=1, browInnerUp=1)), (17.0, dict(jawOpen=0.3))])
 
@@ -444,6 +445,7 @@ def build_actors(R, tv, bag, laptop, pillow, cuffs, watch, extras):
     seq = mocap.Sequence(); seq.add('kneel', start=0.1, end=4.6); seq.add('idle_still', start=0.5, end=4.0, blend=0.4)
     res = L.apply(ci, seq, at=(2.40, -1.88), heading=180, start_frame=F(18.85))
     ci.res = res
+    shift_to(res, F(19.8) - res.frames[0], 'Hips', (2.38, -1.80))
     # hands to the burglar's wrists at the click
     T_ = res.T; Pk = mocap.target_fk(T_, res.M, res.hips)
     for side, other in (('Right', 'Right'), ('Left', 'Left')):
@@ -452,7 +454,9 @@ def build_actors(R, tv, bag, laptop, pillow, cuffs, watch, extras):
             t = (f + res.frames[0] - 1) / FPS
             w = ease((t - 19.35) / 0.4) * (1 - ease((t - 20.25) / 0.4))
             if w > 0:
-                wp = bone_world(bc, other + 'Hand', f + res.frames[0]).to_translation() + Vector((0, -0.06, 0.05))
+                fr = f + res.frames[0]
+                mid = (bone_world(bc, 'LeftHand', fr).to_translation() + bone_world(bc, 'RightHand', fr).to_translation()) / 2
+                wp = mid + Vector((0.08 if side == 'Right' else -0.08, -0.07, 0.05))   # each hand stays on its own side
                 goal[f] = cur[f] * (1 - w) + L.to_local(res, np.array(wp)) * w
         res.M = mocap.arm_ik(T_, res.M, res.hips, side, goal, Pk)
         Pk = mocap.target_fk(T_, res.M, res.hips)
@@ -511,26 +515,27 @@ def cam_keys():
         # 11 deep sleep - pull back and rise; light on the wall turns to morning
         (12.0, (2.70, -2.55, 1.75), (2.10, -0.60, 1.10), 28),
         (13.0, (2.55, -2.80, 1.95), (1.95, -0.50, 1.20), 26),
-        # 12 the family woke up - glide to the stairs
-        (13.75, (0.75, -1.85, 1.50), (-1.45, -0.95, 1.35), 30),
-        (14.40, (0.55, -1.75, 1.50), (-1.45, -0.95, 1.35), 32),
+        # 12 the family woke up - glide to the stairs: dad stretching, mom and kid behind
+        (13.75, (0.45, -2.30, 1.50), (-1.15, -0.95, 1.45), 28),
+        (14.40, (0.30, -2.20, 1.52), (-1.15, -0.95, 1.50), 30),
         # 13 found a burglar SNORING - push on their shocked faces, then turn with their look to the couch
-        (15.20, (0.10, -1.45, 1.55), (-1.40, -0.90, 1.45), 36),
-        (15.85, (0.05, -1.40, 1.55), (-1.40, -0.90, 1.45), 38),
-        (16.55, (0.20, -1.80, 1.55), (2.30, -0.85, 0.85), 30),
-        (17.00, (0.45, -1.85, 1.50), (2.40, -0.85, 0.85), 30),
+        (15.20, (0.10, -2.02, 1.58), (-1.05, -0.98, 1.60), 34),
+        (15.85, (0.05, -1.98, 1.58), (-1.05, -0.98, 1.60), 36),
+        (16.55, (0.35, -2.30, 1.52), (2.20, -0.85, 0.85), 30),
+        (17.00, (0.50, -2.25, 1.48), (2.30, -0.85, 0.85), 30),
         # 14 police didn't need to chase him - out through the window: car + cop walking calmly
         (17.65, (4.20, -2.45, 0.95), (12.0, -3.6, 0.9), 30),
         (18.00, (5.20, -2.45, 1.05), (14.5, -4.0, 0.95), 32),
         (18.50, (5.70, -2.50, 1.10), (14.0, -4.1, 0.95), 34),
         # 15 still snoring on the couch - back in through the window, cop cuffs him
-        (19.05, (3.95, -2.45, 1.45), (2.40, -1.15, 0.95), 28),
+        (18.80, (4.75, -2.45, 1.15), (2.40, -1.15, 0.95), 30),
+        (19.05, (3.95, -2.45, 1.40), (2.40, -1.15, 0.95), 28),
         (19.60, (3.30, -2.35, 1.45), (2.35, -1.15, 1.00), 28),
         (20.35, (3.15, -2.25, 1.42), (2.35, -1.12, 0.98), 30),
         # 16 Comment your idiot story - slow rise over the couch, keeps moving to the end
         (21.40, (2.60, -1.75, 2.20), (2.20, -0.85, 0.75), 30),
-        (22.60, (2.25, -1.40, 2.75), (2.05, -0.80, 0.70), 28),
-        (23.50, (2.05, -1.25, 2.85), (1.95, -0.80, 0.68), 27),
+        (22.60, (2.30, -1.15, 2.75), (2.15, -0.80, 0.70), 28),
+        (23.50, (2.15, -0.98, 2.85), (2.05, -0.78, 0.68), 27),
     ]
     return K
 
@@ -606,7 +611,7 @@ def cuff_parts():
     steel = S.mat('cuff_steel', (0.7, 0.7, 0.72), 0.18, 1.0)
     rings = []
     for k in range(2):
-        bpy.ops.mesh.primitive_torus_add(major_radius=0.042, minor_radius=0.006, major_segments=40, minor_segments=10)
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.048, minor_radius=0.009, major_segments=40, minor_segments=10)
         r = bpy.context.object; r.name = f'cuff_ring_{k}'
         r.rotation_euler = (math.pi / 2, 0, 0); bpy.ops.object.transform_apply(rotation=True)
         r.data.materials.append(steel); rings.append(r)

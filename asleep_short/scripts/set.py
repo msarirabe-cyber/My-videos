@@ -134,10 +134,10 @@ def build_room():
     for k, o in room.items():
         R[k] = o
     # balcony furniture + railing go away (the area becomes the stair hall)
-    # coffee table + book moved 35 cm toward the TV (room to kneel between couch and table)
+    # coffee table + book moved 70 cm toward the TV (room to kneel between couch and table)
     for k in ('Object_12', 'Object_2'):
         if k in R:
-            R[k].matrix_world = Matrix.Translation((0, -0.35, 0)) @ R[k].matrix_world
+            R[k].matrix_world = Matrix.Translation((0, -0.70, 0)) @ R[k].matrix_world
     for k in ('Object_9', 'Object_11', 'Object_15', 'Object_3'):
         if k in R:
             R[k].hide_render = True; R[k].hide_viewport = True
