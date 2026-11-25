@@ -93,8 +93,8 @@ def build(cam, S, F):
 
     # ---- segment A: shop counter -> street -> walk -> door -> CCTV -> monitor  (0 - 14.65 s)
     A = Seg()
-    A.k(0.00, lambda t: jc_h(t) + V(0.64, -0.10, 0.01), lambda t: jc_h(t) + V(0, 0, -0.01), 46)      # 1 face through bag
-    A.k(0.95, lambda t: jc_h(t) + V(0.53, -0.09, 0.01), lambda t: jc_h(t) + V(0, 0, -0.01), 46)
+    A.k(0.00, lambda t: jc_h(t) + V(0.74, -0.12, 0.02), lambda t: jc_h(t) + V(0, 0, -0.01), 46)      # 1 face through bag
+    A.k(0.95, lambda t: jc_h(t) + V(0.64, -0.12, 0.02), lambda t: jc_h(t) + V(0, 0, -0.01), 46)
     A.k(1.60, V(6.05, 15.35, 1.95), V(8.60, 16.55, 1.30), 24)                                        # 2 pull back: pointing at till
     A.k(2.00, V(5.98, 15.28, 1.97), V(8.60, 16.55, 1.30), 24)
     A.k(2.60, lambda t: jc_h(t) + V(0.56, -0.46, 0.10), lambda t: jc_h(t) + V(0, 0, 0.03), 40)       # 3 push in: the bag
