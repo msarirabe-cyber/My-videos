@@ -24,6 +24,6 @@ True story: Jamie Neil, St Austell, Cornwall, England, September 2012 - robbed a
 - CREDITS.md: every model's credit line + "Modified: ..." + the CMU mocap line.
 
 ## SETS / PROPS
-- **Gas (petrol) station with a forecourt canopy, pumps and a small shop: NOT in the repo - STOP at stills and ask the owner to upload one** (Sketchfab search: "gas station", "petrol station"). The shop interior may use `assets/buildings/building_interior_effect/`.
-- Jail: a simple cell (bars are a code-built prop allowed; the room itself from a model - if none, ask the owner to upload "jail cell").
+- **Gas station:** `assets/buildings/gas_station/` (inside a .rar - see ASSETS.md for how to extract). Use its own shop interior; `building_interior_effect` only if needed.
+- Jail: `assets/buildings/jail_cell/`.
 - Code-built props (must look real): clear plastic carrier bag (thin, crinkly, transparent), scarf, till, bottles, CCTV camera on the wall, CCTV monitor showing Jamie's clear face, handcuffs, a cartoon brain under a glass dome for the last joke.
