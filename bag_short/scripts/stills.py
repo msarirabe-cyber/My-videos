@@ -13,6 +13,14 @@ os.makedirs(OUT, exist_ok=True); os.makedirs(FINAL, exist_ok=True)
 
 S = scene.build(stills=True)
 sc = S['sc']; ch = S['chars']
+# head check: sideways tilt must be ~0 on every frame each character is seen
+spans = {'jamie_shop': (1, F(6.2)), 'cashier': (1, F(6.2)), 'jamie_walk': (F(4.4), F(13.8)), 'friend': (F(4.4), F(13.8)),
+         'detective': (F(12.8), F(15.2)), 'jamie_jail': (F(14.2), F(24.5)), 'police': (F(14.2), F(16.6)), 'scientist': (F(15.4), F(19.2))}
+for k, (a, b) in spans.items():
+    rr, pp = [], []
+    for f in range(a, b + 1):
+        sc.frame_set(f); r_, p_ = lib.head_angles(ch[k].arm); rr.append(abs(r_)); pp.append(p_)
+    print(f'HEADS {k:11s} max sideways tilt {max(rr):5.1f} deg   nod {min(pp):5.1f}..{max(pp):5.1f} (rest 24)', flush=True)
 cam = bpy.data.objects.new('Cam', bpy.data.cameras.new('Cam')); sc.collection.objects.link(cam); sc.camera = cam
 cam.data.sensor_width = 36
 

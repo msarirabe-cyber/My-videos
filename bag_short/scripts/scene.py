@@ -138,7 +138,6 @@ def build(stills=False):
     chars = {}
     j1 = lib.load_cool('jamie', 'JamieShop', col=CH)
     apply_seq(j1, [('point', 0.9, 4.6), ('idle_still', 0.5, 4.0, dict(blend=0.5))], JAMIE_CTR, 90)
-    lib.tilt_head(j1, 24, 1, F(6.0))
     sc.frame_set(1); bag1 = lib.plastic_bag(j1, BAG); breathe_bag(bag1, 0, 6)
     chars['jamie_shop'] = j1
 
@@ -152,7 +151,7 @@ def build(stills=False):
     fr = lib.load_cool('friend', 'Friend', col=CH)
     walk_dur = walk_t1 - walk_t0
     for ch, x, extra in ((j2, DOOR_X + 0.42, []), (fr, DOOR_X - 0.42,
-                         [('shrug', 0.0, 2.3, dict(blend=0.4)), ('idle_still', 2.0, 9.0, dict(blend=0.5))])):
+                         [('shrug', 0.0, 2.3, dict(blend=0.5, turn=-45)), ('idle_still', 2.0, 9.0, dict(blend=0.5))])):
         items = [('idle_still', 0.2, 0.2 + walk_t0, dict(blend=0.3)), ('walk', 0.2, 0.2 + walk_dur, dict(blend=0.4))]
         if ch is fr:
             items += [('idle_still', 0.5, 2.9, dict(blend=0.5))] + extra
@@ -163,7 +162,6 @@ def build(stills=False):
         end = r.hips[F(walk_t1 + 0.6) - 1]
         shift = Vector((x - end[0], (SHOP_FRONT_Y - 0.95) - end[1], 0))
         r = apply_seq(ch, items, (x + shift.x, 0.0 + shift.y), 180)
-    lib.turn_head(fr, -55, F(10.75), F(13.6), ease=7)
     sc.frame_set(F(9.0)); bag2 = lib.plastic_bag(j2, BAG); breathe_bag(bag2, 4.5, 14.0)
     sc.frame_set(F(9.0)); lib.scarf(fr, CH)
     chars['jamie_walk'] = j2; chars['friend'] = fr
@@ -176,28 +174,41 @@ def build(stills=False):
     jc = (jb[0] + jb[1]) / 2
     j3 = lib.load_cool('jamie', 'JamieJail', col=CH)
     apply_seq(j3, [('sad', 0.2, 2.3)] + idle(22.5), (jc.x - 0.2, jc.y + 0.95), 180)
-    lib.tilt_head(j3, 22, 1, F(24.5))
     crumpled_bag(j3, BAG)
     chars['jamie_jail'] = j3
     po = lib.load_cool('police', 'Police', col=CH)
+    lib.remove_hood(po)
     apply_seq(po, idle(24.6), (jc.x + 1.05, jb[1].y + 0.85), 10)
     sc.frame_set(1); lib.police_cap(po, CH)
     cuffs = lib.handcuffs(Vector((0, 0, 0)), PROPS)
     hip = po.arm.pose.bones[lib.bone_name(po.arm, 'Hips')]
     cuffs.parent = po.arm; cuffs.parent_type = 'BONE'; cuffs.parent_bone = hip.name
-    cuffs.location = (0.14, 0.0, 0.05); cuffs.rotation_euler = (0, math.radians(90), 0)
+    # on the back of the belt, clear of the hands
+    sc.frame_set(1); hp = lib.bone_head(po.arm, 'Hips'); fw = lib._head_frame(po.arm)[3]
+    cuffs.parent = None; cuffs.location = hp - fw * 0.17 + Vector((0, 0, -0.02))
+    cuffs.rotation_euler = (math.radians(90), 0, math.atan2(fw.y, fw.x) + math.radians(90))
+    lib.parent_keep(cuffs, po.arm, hip.name)
     chars['police'] = po
 
     so = lib.load_cool('scientist', 'Scientist', col=CH)
     apply_seq(so, idle(16.0) + [('binoculars', 1.0, 4.4, dict(blend=0.4)), ('idle_still', 1.0, 6.0, dict(blend=0.5))],
               (LAB_AT.x + 0.15, LAB_AT.y - 0.58), 180)
-    lib.tilt_head(so, 26, F(15.5), F(24.5))
     mag = lib.magnifier(PROPS)
     rh = so.arm.pose.bones[lib.bone_name(so.arm, 'RightHand')]
     mag.parent = so.arm; mag.parent_type = 'BONE'; mag.parent_bone = rh.name
     mag.location = (0.0, 0.08, 0.02); mag.rotation_euler = (math.radians(-90), 0, 0)
     chars['scientist'] = so
 
+    spans = {'jamie_shop': [(F(0), F(6.2))], 'cashier': [(F(0), F(6.2))],
+             'jamie_walk': [(F(4.4), F(13.8))], 'friend': [(F(4.4), F(13.8))],
+             'detective': [(F(12.8), F(15.2))],
+             'jamie_jail': [(F(14.2), F(24.5))], 'police': [(F(14.2), F(16.6))],
+             'scientist': [(F(15.4), F(19.2))]}
+    # heads straight on every frame they are seen (no sideways tilt, natural nod range)
+    head_range = {'jamie_jail': (14.0, 40.0), 'scientist': (14.0, 44.0)}
+    for k, r in spans.items():
+        a, b = r[0]
+        lib.level_head(chars[k], max(1, a - 3), min(sc.frame_end, b + 3), head_range.get(k, (14.0, 34.0)))
     # each character only exists in its own shots (with everything attached to it)
     def family(ch):
         out = set(char_objs(ch))
@@ -207,11 +218,6 @@ def build(stills=False):
                 if p == ch.arm or p in out: out.add(o); break
                 p = p.parent
         return list(out)
-    spans = {'jamie_shop': [(F(0), F(6.2))], 'cashier': [(F(0), F(6.2))],
-             'jamie_walk': [(F(4.4), F(13.8))], 'friend': [(F(4.4), F(13.8))],
-             'detective': [(F(12.8), F(15.2))],
-             'jamie_jail': [(F(14.2), F(24.5))], 'police': [(F(14.2), F(16.6))],
-             'scientist': [(F(15.4), F(19.2))]}
     for k, r in spans.items():
         vis(family(chars[k]), r)
     bpy.context.view_layer.update()

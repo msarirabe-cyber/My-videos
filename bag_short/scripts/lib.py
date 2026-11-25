@@ -428,8 +428,11 @@ def knit_material():
 
 
 def police_cap(ch, col):
-    neck, pts = head_points(ch)
-    hz = bone_head(ch.arm, 'Head').z + 0.04          # skull only (not the coat's hood/collar)
+    # fit to the skull + hair only (never the coat's collar)
+    keep = [o for o in ch.meshes if any(s.material and any(k in s.material.name for k in ('Skin', 'Hair')) for s in o.material_slots)]
+    saved = ch.meshes; ch.meshes = keep
+    neck, pts = head_points(ch); ch.meshes = saved
+    hz = bone_head(ch.arm, 'Head').z + 0.04
     pts = [p for p in pts if p.z > hz]
     P = np.array([p[:] for p in pts]); c = (P.min(0) + P.max(0)) / 2; top = P[:, 2].max()
     r = (P[:, 0].max() - P[:, 0].min()) / 2 + 0.008
@@ -714,3 +717,55 @@ def turn_head(ch, deg, f0, f1, ease=8):
             M[:, i] = R @ M[:, i]
     res.M = M
     mocap.write_action(T, M, res.hips, res.frames[0], res.action.name)
+
+
+def _head_frame(arm):
+    g = lambda k: bone_head(arm, k)
+    top = arm.matrix_world @ arm.pose.bones[bone_name(arm, 'HeadTop')].head
+    neck = g('Neck')
+    side = (g('LeftShoulder') - g('RightShoulder')); side.z = 0; side.normalize()
+    fwd = side.cross(Vector((0, 0, 1))).normalized()
+    return neck, (top - neck).normalized(), side, fwd
+
+
+def head_angles(arm):
+    """(sideways roll, pitch) of the neck+head in degrees; rest pose = (0, ~24)"""
+    neck, up, side, fwd = _head_frame(arm)
+    return math.degrees(math.asin(max(-1, min(1, up.dot(side))))), math.degrees(math.asin(max(-1, min(1, up.dot(fwd)))))
+
+
+def level_head(ch, f0, f1, pitch=(14.0, 34.0)):
+    """Keep the head STRAIGHT on every frame f0..f1: remove all sideways tilt (roll = 0)
+    and keep the nod inside `pitch` (degrees, rest pose = 24: ~10 deg up/down).
+    The retargeted CMU clips tilt this rig's neck sideways (up to 60 deg); this
+    corrects the Neck bone in Blender per frame and keys it."""
+    arm = ch.arm; sc = bpy.context.scene
+    pb = arm.pose.bones[bone_name(arm, 'Neck')]
+    pb.rotation_mode = 'QUATERNION'
+    imw = arm.matrix_world.inverted()
+    for f in range(f0, f1 + 1):
+        sc.frame_set(f)
+        neck, up, side, fwd = _head_frame(arm)
+        p = math.degrees(math.asin(max(-1, min(1, up.dot(fwd)))))
+        p = min(max(p, pitch[0]), pitch[1])
+        tgt = Vector((0, 0, 1)) * math.cos(math.radians(p)) + fwd * math.sin(math.radians(p))
+        q = up.rotation_difference(tgt)
+        Mn = arm.matrix_world @ pb.matrix
+        R = Matrix.Translation(neck) @ q.to_matrix().to_4x4() @ Matrix.Translation(-neck)
+        pb.matrix = imw @ (R @ Mn)
+        pb.keyframe_insert('rotation_quaternion', frame=f, group=pb.name)
+
+
+def remove_hood(ch):
+    """delete the hood bunched behind the neck from the outfit top (rest-pose test)"""
+    arm = ch.arm
+    nb = arm.data.bones[bone_name(arm, 'Neck')]
+    neck = arm.matrix_world @ nb.head_local
+    for o in ch.meshes:
+        if not any(s.material and 'Top' in s.material.name for s in o.material_slots):
+            continue
+        bm = bmesh.new(); bm.from_mesh(o.data)
+        mw = o.matrix_world
+        kill = [v for v in bm.verts if (lambda p: p.z > neck.z - 0.07 and p.y > neck.y - 0.005)(mw @ v.co)]
+        bmesh.ops.delete(bm, geom=kill, context='VERTS'); bm.to_mesh(o.data); bm.free()
+        return len(kill)
