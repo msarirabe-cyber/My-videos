@@ -151,6 +151,8 @@ def seat_person(p, chair, info, heading=180.0):
     """Seat character p on grid chair `chair` (facing +Y): mocap sit (held),
     fitted seat measured with mocap.fit_chair, then the real chair is moved +
     scaled so its seat is exactly under the body."""
+    hid = [e for e in p.get('extras', {}).values() if e and not e.hide_viewport]
+    for e in hid: e.hide_viewport = True          # beards etc. have subdivision: keep them out of the body checks
     rz = chair.rotation_euler.z
     off = Matrix.Rotation(rz, 3, 'Z') @ info['seat_off']
     seat_c = chair.location + off
@@ -159,5 +161,6 @@ def seat_person(p, chair, info, heading=180.0):
     chair.scale = Vector(info['src'].scale) * s
     off = Matrix.Rotation(rz, 3, 'Z') @ (info['seat_off'] * s)
     chair.location = Vector((ctr.x - off.x, ctr.y - off.y, 0.0))
+    for e in hid: e.hide_viewport = False
     bpy.context.view_layer.update()
     return res
