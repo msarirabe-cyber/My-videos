@@ -193,7 +193,7 @@ def build(stills=False):
     so = lib.load_cool('scientist', 'Scientist', col=CH)
     apply_seq(so, idle(16.0) + [('binoculars', 1.0, 4.4, dict(blend=0.4)), ('idle_still', 1.0, 6.0, dict(blend=0.5))],
               (LAB_AT.x + 0.15, LAB_AT.y - 0.58), 180)
-    mag = lib.magnifier(PROPS)
+    mag = lib.magnifier(PROPS); mag.scale = (1.8, 1.8, 1.8)   # big reading magnifier, readable on a phone
     rh = so.arm.pose.bones[lib.bone_name(so.arm, 'RightHand')]
     mag.parent = so.arm; mag.parent_type = 'BONE'; mag.parent_bone = rh.name
     # lens between his eye and the brain: handle in the hand, axis pointing at the dome

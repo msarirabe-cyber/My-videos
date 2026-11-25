@@ -100,7 +100,7 @@ shots.append(front(PO, F(15.4), 0.7, 1.5, -0.1, -0.45, 30, '12_police'))
 shots.append(front(DE, F(14.2), 1.6, 0.4, -0.3, -0.5, 30, '13_detective'))
 t = S['till'].matrix_world.translation
 f = F(17.3); mg = S['magnifier'].matrix_world.translation
-shots.append(('15_magnifier_close', f, mg + Vector((0.7, -0.5, 0.1)), mg, 40))
+shots.append(('15_magnifier_close', f, mg + Vector((0.55, 0.75, 0.05)), mg + Vector((-0.1, 0.1, -0.1)), 35))
 shots.append(('14_till_bottles', F(2.2), t + Vector((-0.8, 0.45, 0.45)), t + Vector((0, 0.15, 0.12)), 35))
 
 only = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
