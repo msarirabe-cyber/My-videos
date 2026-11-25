@@ -5,7 +5,12 @@ Times are seconds of the voice (Whisper, words.json); frame = t*30 + 1.
 """
 import sys, os, math, json
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+import time
 import bpy, numpy as np
+T0 = time.time()
+def log(*a):
+    print(f'[{time.time() - T0:7.1f}s]', *a, flush=True)
+
 from mathutils import Vector, Matrix, Quaternion
 import build, chars, mocap, props, sets
 from timeline import Track
@@ -103,14 +108,17 @@ def seated_track(lean_t):
 
 def make(out_blend):
     B = build.build(include_apartment=True)
+    log('sets built')
     hd = B['hd']; scn = bpy.context.scene
     scn.frame_start, scn.frame_end = 1, NF
     hall_c = B['hall']['coll']; apt_c = B['apt']['coll']
     P = build.make_people(B['hall'])
     P['buyer_apt'] = chars.cool_man('buyer', name='buyer_apt')
+    log('people built')
     R = {}
     for name, (trk, at, hdg) in tracks().items():
         R[name] = build.apply(P[name]['arm'], trk.seq, (at.x, at.y), hdg)
+        log('mocap', name)
     # seated audience: fit a real chair under each, then the seated-only loop
     ch = {c.name: c for c in hd['chairs']}
     for name, chair, lean in (('crowd1', 'chair_0_-1_1', 8.95), ('lady', 'chair_0_1_2', 9.1), ('crowd2', 'chair_1_-1_0', 9.2)):
@@ -120,6 +128,7 @@ def make(out_blend):
         scn.frame_set(70)
         hips = bone_mat(arm, 'Hips').translation.copy()
         R[name] = build.apply(arm, seated_track(lean), (hips.x, hips.y), 180.0)
+        log('seated', name)
     # ---- props ------------------------------------------------------------
     c = hall_c
     top = hd['con_h']
@@ -187,6 +196,9 @@ def bake(B, P, R, pr):
     O = sets.APT_OFF
     buy, art, auc, bap = (P[k]['arm'] for k in ('buyer', 'artist', 'auctioneer', 'buyer_apt'))
     rec = {}
+    hidden = [o for o in bpy.data.objects if o.type in ('MESH', 'CURVE') and not o.hide_viewport]
+    for o in hidden: o.hide_viewport = True          # only armatures need evaluating
+    log('bake start')
     for f in range(1, NF + 1):
         scn.frame_set(f)
         rec[f] = dict(
@@ -195,6 +207,8 @@ def bake(B, P, R, pr):
             uR=bone_mat(auc, 'RightHand'), uH=bone_mat(auc, 'Head'),
             pL=bone_mat(bap, 'LeftHand'), pR=bone_mat(bap, 'RightHand'), pH=bone_mat(bap, 'Head'),
             bHips=bone_mat(buy, 'Hips'), pHips=bone_mat(bap, 'Hips'))
+    for o in hidden: o.hide_viewport = False
+    log('bones recorded')
     json.dump({f: {k: [list(r) for r in v] for k, v in d.items()} for f, d in rec.items()},
               open(os.path.join(HERE, '..', 'bake_hands.json'), 'w'))
 
@@ -310,7 +324,9 @@ def bake(B, P, R, pr):
             pnt.z = max(pnt.z, 0.17)
             sp.points[i].co = (*(pnt - rope.matrix_world.translation), 1)
             sp.points[i].keyframe_insert('co', frame=f)
+    log('props baked')
     camera_bake(rec, B, pr)
+    log('camera baked')
 
 
 # ---------------------------------------------------------------- camera
