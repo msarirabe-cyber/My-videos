@@ -10,17 +10,27 @@ import sets, props, chars, mocap
 # ---- hall layout (metres; the stage end is +Y, the crowd faces +Y)
 PED = Vector((0.0, 3.2, 0.0))          # white pedestal (the invisible statue)
 LECT = Vector((-2.7, 3.9, 0.0))         # auctioneer's rostrum
-CONSOLE = Vector((2.35, 2.55, 0.0))     # table where the buyer counts the money
+CONSOLE = Vector((0.95, 2.42, 0.0))     # table where the buyer counts the money
 ROW0 = 0.6                              # first chair row y
 
 
 def apply(arm, seq, at, heading, start_frame=1):
     """mocap.apply, but `at` is the true world (x, y) of the hips: mocap.apply
     also rotates `at` by `heading` about the origin, so pre-rotate it back."""
-    h = math.radians(heading)
-    x, y = at
-    a = (x * math.cos(-h) - y * math.sin(-h), x * math.sin(-h) + y * math.cos(-h))
-    return mocap.apply(arm, seq, start_frame=start_frame, at=a, heading=heading)
+    # move the rig itself to `at` first, then let mocap start where it stands
+    top = arm
+    while top.parent is not None:
+        top = top.parent
+    if arm.animation_data:
+        arm.animation_data.action = None
+    for pb in arm.pose.bones:
+        pb.location = (0, 0, 0); pb.rotation_mode = 'QUATERNION'; pb.rotation_quaternion = (1, 0, 0, 0)
+    bpy.context.view_layer.update()
+    hb = next(b for b in arm.pose.bones if b.name.split(':')[-1].split('_')[0] == 'Hips')
+    hw = arm.matrix_world @ hb.head
+    top.location.x += at[0] - hw.x; top.location.y += at[1] - hw.y
+    bpy.context.view_layer.update()
+    return mocap.apply(arm, seq, start_frame=start_frame, at=None, heading=heading)
 
 
 def world_and_render(res=(720, 1280), samples=32):
@@ -67,8 +77,9 @@ def dress_hall(h):
     hall_lights(c)
     ped, ped_h = props.pedestal(c, PED)
     spot = props.spotlight(c, target=PED + Vector((0, 0, ped_h)), src=PED + Vector((0, -0.6, 7.5)), energy=6000, cone_deg=9)
+    bpy.data.objects.remove(spot[2], do_unlink=True)   # no visible beam mesh (it hid the people)
     lect, lect_h = props.lectern(c, LECT, rot_z=math.radians(20))
-    console, con_h = props.table_cloth_console(c, CONSOLE, rot_z=math.radians(90))
+    console, con_h = props.table_cloth_console(c, CONSOLE, rot_z=0.0)
     chairs, cs = sets.seat_rows(c, ROW0, rows=4, per_side=4, aisle=1.4, dx=0.62, dy=1.0)
     chand = sets.chandeliers(c, [(0, 1.0), (0, -4.5), (-4.0, 1.0), (4.0, 1.0)], 6.2)
     # paintings in gilt frames on the back wall flanking the arch, plants by the stage

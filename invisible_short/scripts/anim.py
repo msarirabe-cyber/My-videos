@@ -38,9 +38,9 @@ def bone_mat(arm, short):
 
 
 # ---------------------------------------------------------------- positions
-B0 = Vector((1.70, 2.40, 0))          # buyer at the console (faces +X)
+B0 = Vector((0.62, 2.98, 0))          # buyer beside the pedestal, money table in front of him
 BP = Vector((0.62, 2.98, 0))          # buyer at the pedestal
-A0 = Vector((-0.95, 3.55, 0))         # artist beside the pedestal
+A0 = Vector((0.80, 3.78, 0))          # artist just behind-right of the pedestal
 LECT_F = heading_vec(20)              # rostrum faces the crowd
 AU = build.LECT - LECT_F * 0.48       # auctioneer behind the rostrum
 # apartment (local -> world add sets.APT_OFF)
@@ -49,30 +49,27 @@ HALF = 0.76
 POSTS_L = [Vector((-0.35 - HALF, -0.42 - HALF, 0)), Vector((-0.35 + HALF, -0.42 - HALF, 0)),
            Vector((-0.35 + HALF, -0.42 + HALF, 0)), Vector((-0.35 - HALF, -0.42 + HALF, 0))]
 AB0_L = Vector((0.12, -1.68, 0))      # apartment buyer start (faces +Y)
-CERT_WALL_L = Vector((-0.38, 2.075, 1.52))
+CERT_WALL_L = Vector((-0.38, 2.075, 1.95))
 
 
 def tracks():
     T = {}
     # ---- buyer in the hall
     b = Track()
-    b.at(0.0, 'two_hand_work', 0.5, 3.3)                      # counting the notes (hands up by ~0.9 s)
-    b.at(3.0, 'idle_standing', 2.0, 7.5, turn=60)            # turns to look at the stage
-    b.at(9.0, 'walk', 0.4, 1.3, turn=90, blend=0.5)          # walks to the pedestal
-    b.at(9.75, 'idle_standing', 4.0, 5.0, turn=30, blend=0.5)
+    b.at(0.0, 'two_hand_work', 0.5, 3.3)                      # counting the notes onto the table in front
+    b.at(3.0, 'idle_standing', 2.0, 7.5, turn=-90, blend=0.6) # turns to the pedestal
     b.at(10.45, 'wave', 2.0, 4.7)                            # waves through the empty air, then paddle up
-    b.at(13.45, 'idle_standing', 6.0, 6.6, turn=-60, blend=0.5)   # turns to the artist
+    b.at(13.45, 'idle_standing', 6.0, 6.6, turn=-100, blend=0.6)   # turns to the artist behind him
     b.at(14.05, 'look_at_device', 1.0, 3.0)                  # takes + holds up the certificate
     b.until(END + 0.5)
-    T['buyer'] = (b, B0, 90.0)
+    T['buyer'] = (b, B0, 0.0)
     # ---- artist
     a = Track()
     a.at(6.45, 'point', 1.5, 3.9)                            # presents the (empty) statue
-    a.at(12.2, 'walk', 0.4, 1.25, turn=-80, blend=0.5)       # walks round to the buyer
-    a.at(13.0, 'idle_standing', 8.0, 8.6, turn=-60, blend=0.5)
+    a.at(13.0, 'idle_standing', 8.0, 8.6, turn=-56, blend=0.5)    # turns to the buyer
     a.at(13.55, 'pass_object', 1.7, 3.3)                     # hands over the certificate (left hand)
     a.until(END + 0.5)
-    T['artist'] = (a, A0, 25.0)
+    T['artist'] = (a, A0, -10.0)
     # ---- auctioneer
     u = Track()
     u.at(12.55, 'phone_answer', 1.2, 2.3)                    # raises the gavel
@@ -170,7 +167,8 @@ def make(out_blend):
                        rope_live=rope_live, hooks=hooks, tape=tape, blade=blade, wall_cert=wall_cert))
     for k in ('buyer', 'artist', 'auctioneer'):
         pass
-    bpy.ops.wm.save_as_mainfile(filepath=out_blend)
+    bpy.ops.file.pack_all()
+    bpy.ops.wm.save_as_mainfile(filepath=out_blend, compress=True)
 
 
 def key_obj(o, f, mw=None, hide=None):
@@ -345,15 +343,15 @@ def camera_bake(rec, B, pr):
     def k(t, pos, tgt, lens): K.append((t, Vector(pos), Vector(tgt), lens))
     bh = lambda t: H('bH', t, (0, 0, 0.06))
     # 1 face (push-in)
-    k(0.00, bh(0) + Vector((0.95, -0.42, 0.04)), bh(0), 50)
-    k(0.80, bh(0.8) + Vector((0.70, -0.30, 0.02)), bh(0.8), 50)
+    k(0.00, bh(0) + Vector((0.30, -1.00, 0.04)), bh(0), 50)
+    k(0.80, bh(0.8) + Vector((0.22, -0.75, 0.02)), bh(0.8), 50)
     # 2 hands counting (tilt down, macro creep)
     hands = lambda t: (H('bL', t) + H('bR', t)) / 2
-    k(1.45, hands(1.45) + Vector((0.55, -0.45, 0.22)), hands(1.45) + Vector((0, 0, -0.12)), 45)
-    k(2.30, hands(2.3) + Vector((0.45, -0.40, 0.20)), hands(2.3) + Vector((0, 0, -0.15)), 45)
+    k(1.45, hands(1.45) + Vector((0.25, -0.65, 0.25)), hands(1.45) + Vector((0, 0, -0.12)), 45)
+    k(2.30, hands(2.3) + Vector((0.20, -0.55, 0.22)), hands(2.3) + Vector((0, 0, -0.15)), 45)
     # 3 the empty pedestal (glide + soft push-in)
-    k(3.30, ped_top + Vector((0.9, -1.9, 0.35)), ped_top + Vector((0, 0, -0.1)), 40)
-    k(4.40, ped_top + Vector((0.6, -1.4, 0.25)), ped_top + Vector((0, 0, -0.12)), 40)
+    k(3.30, ped_top + Vector((-0.7, -1.9, 0.35)), ped_top + Vector((0, 0, -0.1)), 40)
+    k(4.40, ped_top + Vector((-0.5, -1.4, 0.25)), ped_top + Vector((0, 0, -0.12)), 40)
     # 4 crane up: the elegant hall, crowd seated
     k(5.40, Vector((0.6, -3.8, 4.8)), Vector((0, 2.2, 0.9)), 22)
     k(6.30, Vector((0.3, -3.4, 4.4)), Vector((-0.1, 2.4, 0.9)), 22)
@@ -366,11 +364,11 @@ def camera_bake(rec, B, pr):
     k(10.30, Vector((0.10, 0.6, 1.35)), ped_top + Vector((0.05, 0, 0.1)), 32)
     # 7 the hand waving through the air above it (side tracking)
     hr = lambda t: H('bR', t)
-    k(11.00, ped_top + Vector((0.15, -1.35, 0.45)), ped_top + Vector((0.1, 0, 0.42)), 35)
-    k(12.00, ped_top + Vector((-0.10, -1.25, 0.45)), ped_top + Vector((0.1, 0, 0.42)), 35)
+    k(11.00, (hr(11.0) + ped_top) / 2 + Vector((-0.2, -1.7, 0.1)), (hr(11.0) + ped_top) / 2, 35)
+    k(12.00, (hr(12.0) + ped_top) / 2 + Vector((-0.4, -1.6, 0.1)), (hr(12.0) + ped_top) / 2, 35)
     # 8 pull back low: paddle up + gavel
-    k(12.90, Vector((0.2, -0.9, 0.95)), Vector((-0.6, 3.4, 1.55)), 24)
-    k(13.80, Vector((0.0, -1.2, 0.9)), Vector((-0.5, 3.4, 1.5)), 24)
+    k(12.90, Vector((-0.6, -0.4, 1.0)), Vector((-1.0, 3.6, 1.55)), 22)
+    k(13.80, Vector((-0.8, -0.7, 0.95)), Vector((-1.0, 3.6, 1.5)), 22)
     # 9 push in to the certificate until it fills the frame
     k(14.55, cert_point(rec, pr, 14.55, 1.1), cert_center(rec, pr, 14.55), 40)
     k(15.08, cert_point(rec, pr, 15.08, 0.43), cert_center(rec, pr, 15.08), 40)
@@ -379,8 +377,9 @@ def camera_bake(rec, B, pr):
     k(15.12, wc + Vector((0, -0.43, 0)), wc, 40)
     k(15.80, wc + Vector((0.05, -1.4, -0.10)), wc + Vector((0, 0, -0.2)), 34)
     # 10 crane down to the floor: measuring
-    ph = lambda t: H('pL', t)
-    k(16.50, O + Vector((0.95, -0.55, 1.05)), ph(16.5) + Vector((-0.25, 0.1, -0.15)), 28)
+    ph = lambda t: H('pHips', t)
+    k(16.15, ph(16.15) + Vector((1.3, -0.9, 0.55)), ph(16.15) + Vector((-0.45, 0.25, -0.35)), 26)
+    k(16.90, ph(16.9) + Vector((1.2, -1.0, 0.5)), ph(16.9) + Vector((-0.45, 0.25, -0.3)), 26)
     # 11 along the rope as he clips it on, admiring
     k(17.40, O + Vector((1.40, -2.10, 1.15)), O + Vector((0.35, -1.0, 0.65)), 28)
     k(18.20, O + Vector((1.55, -2.20, 1.25)), O + Vector((0.0, -0.8, 0.75)), 26)
