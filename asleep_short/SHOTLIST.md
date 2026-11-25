@@ -19,3 +19,8 @@ One continuous camera - every shot glides (0.4-0.7 s, eased) into the next. FOCU
 | 14 | 17.08-18.62 | The police didn't even need to chase him | out the window: police car, cop walks calmly | through-glass push out |
 | 15 | 18.62-20.54 | 'cause he was still snoring on the couch | cop over burglar, click cuffs, he sleeps on | foreground wipe back inside, slow push |
 | 16 | 20.54-23.50 | Comment your idiot story. | rise over couch: still asleep, cuffed, hugging pillow | ending crane/overhead rotate, never stops |
+
+## Render split (2 sessions)
+- Part 1: frames 1-331 (0.00-11.03 s, shots 1-10) -> asleep_short/part1.mp4
+- Part 2: frames 332-705 (11.04-23.50 s, shots 11-16) -> asleep_short/part2.mp4
+- Command: `bash asleep_short/scripts/setup_env.sh` then `~/bvenv/bin/python asleep_short/scripts/render_part.py <a> <b> <png_dir> <out.mp4>` (720x1280, 12 spp, no motion blur). Join, upscale to 1080x1920, then `compose.py` adds captions + audio.

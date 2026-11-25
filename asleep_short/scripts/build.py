@@ -361,7 +361,7 @@ def build_actors(R, tv, bag, laptop, pillow, cuffs, watch, extras):
     T_ = res.T; Pk = mocap.target_fk(T_, res.M, res.hips)
     up = np.array([0, 0, 1.0])
     watch_pt = head + np.array([-0.05, -0.28, 0.12])
-    hugL = chest + np.array([-0.04, -0.22, 0.18]); hugR = chest + np.array([-0.04, 0.14, 0.22])
+    hugL = chest + np.array([-0.14, -0.22, 0.16]); hugR = chest + np.array([-0.14, 0.14, 0.20])
     for side, hug in (('Left', hugL), ('Right', hugR)):
         cur = Pk[:, T_.map[side + 'Hand']]; goal = cur.copy()
         for f in range(len(res.M)):
@@ -387,7 +387,7 @@ def build_actors(R, tv, bag, laptop, pillow, cuffs, watch, extras):
     p_mw0 = pillow.matrix_world.copy()
     _, rq, sc = p_mw0.decompose()
     start = Matrix.Translation((2.25, -0.42, 0.95)) @ Matrix.Rotation(math.radians(-12), 4, 'X') @ rq.to_matrix().to_4x4() @ Matrix.Diagonal((*sc, 1))
-    hugm = Matrix.Translation(Vector(chest) + Vector((-0.04, -0.05, 0.19))) @ Matrix.Rotation(math.radians(30), 4, 'X') @ rq.to_matrix().to_4x4() @ Matrix.Diagonal((*sc, 1))
+    hugm = Matrix.Translation(Vector(chest) + Vector((-0.14, -0.05, 0.17))) @ Matrix.Rotation(math.radians(30), 4, 'X') @ rq.to_matrix().to_4x4() @ Matrix.Diagonal((*sc, 1))
     pillow.parent = None
     for t in np.arange(0, END_T + 0.05, 1 / FPS):
         a = ease((t - 10.08) / 0.4)
@@ -502,7 +502,8 @@ def cam_keys():
         (6.75, (4.27, -3.82, 1.72), (2.00, -0.85, 0.80), 28),
         (7.20, (4.13, -3.67, 1.70), (2.00, -0.85, 0.80), 31),
         # 8  fell in love - in front of his face (dreamy), then down with the falling bag
-        (7.48, (4.11, -2.82, 1.62), (3.57, -3.37, 1.57), 38),
+        (7.36, (4.45, -3.25, 1.68), (3.57, -3.37, 1.57), 34),
+        (7.52, (4.05, -2.75, 1.62), (3.57, -3.37, 1.57), 38),
         (7.72, (3.15, -2.70, 1.62), (3.57, -3.37, 1.55), 42),
         (8.08, (3.13, -2.68, 1.60), (3.55, -3.37, 1.52), 44),
         (8.45, (2.75, -3.00, 0.95), (3.09, -3.63, 0.15), 34),
@@ -515,13 +516,13 @@ def cam_keys():
         # 11 deep sleep - pull back and rise; light on the wall turns to morning
         (12.0, (2.70, -2.55, 1.75), (2.10, -0.60, 1.10), 28),
         (13.0, (2.55, -2.80, 1.95), (1.95, -0.50, 1.20), 26),
-        # 12 the family woke up - glide to the stairs: dad stretching, mom and kid behind
-        (13.75, (0.45, -2.30, 1.50), (-1.15, -0.95, 1.45), 28),
-        (14.40, (0.30, -2.20, 1.52), (-1.15, -0.95, 1.50), 30),
+        # 12 the family woke up - glide to the stairs: dad stretching, mom and kid behind (they face +x, camera in front)
+        (13.75, (1.05, -1.55, 1.95), (-1.15, -1.00, 1.38), 28),
+        (14.40, (1.10, -1.35, 1.95), (-1.15, -1.00, 1.40), 29),
         # 13 found a burglar SNORING - push on their shocked faces, then turn with their look to the couch
-        (15.20, (0.10, -2.02, 1.58), (-1.05, -0.98, 1.60), 34),
-        (15.85, (0.05, -1.98, 1.58), (-1.05, -0.98, 1.60), 36),
-        (16.55, (0.35, -2.30, 1.52), (2.20, -0.85, 0.85), 30),
+        (15.20, (1.05, -1.12, 1.92), (-1.20, -1.05, 1.45), 32),
+        (15.85, (0.95, -1.10, 1.90), (-1.20, -1.05, 1.45), 34),
+        (16.55, (0.55, -2.30, 1.52), (2.20, -0.85, 0.85), 28),
         (17.00, (0.50, -2.25, 1.48), (2.30, -0.85, 0.85), 30),
         # 14 police didn't need to chase him - out through the window: car + cop walking calmly
         (17.65, (4.20, -2.45, 0.95), (12.0, -3.6, 0.9), 30),
@@ -534,8 +535,8 @@ def cam_keys():
         (20.35, (3.15, -2.25, 1.42), (2.35, -1.12, 0.98), 30),
         # 16 Comment your idiot story - slow rise over the couch, keeps moving to the end
         (21.40, (2.60, -1.75, 2.20), (2.20, -0.85, 0.75), 30),
-        (22.60, (2.30, -1.15, 2.75), (2.15, -0.80, 0.70), 28),
-        (23.50, (2.15, -0.98, 2.85), (2.05, -0.78, 0.68), 27),
+        (22.60, (1.90, -1.20, 2.75), (2.10, -0.80, 0.70), 28),
+        (23.50, (1.62, -1.05, 2.85), (2.00, -0.78, 0.68), 27),
     ]
     return K
 
