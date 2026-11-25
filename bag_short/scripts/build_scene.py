@@ -50,7 +50,7 @@ bpy.ops.import_scene.fbx(filepath='/root/gas/Gas_station/Gas_station.fbx')
 station = [o for o in bpy.data.objects if o not in before]
 chars.move_to(station, SET)
 HIDE = ('6twelve_Logo', '6twelve_Sign', 'Backgrounds', 'Door_03', 'Chair', 'Bush', 'Toilets_Sing', 'Board')
-HIDE_EXACT = ('Boxs', 'Boxs_005')
+HIDE_EXACT = ('Boxs', 'Boxs_005', 'Management_009', 'Management_003', 'Gadgets_01', 'Candy_003')   # + counter displays that blocked the robbery shots
 for o in station:
     if o.type == 'MESH' and (any(o.name.startswith(h) for h in HIDE) or o.name in HIDE_EXACT):
         o.hide_render = True; o.hide_viewport = True; o.lineart.usage = 'EXCLUDE'
@@ -143,7 +143,7 @@ print('jail floor', FLOOR_JAIL, 'bars y', JBARS_Y)
 # ------------------------------------------------------------------ characters
 COUNTER_X = 7.58
 J_C = (7.0, 16.35)                 # Jamie at the counter (customer side), faces +X
-CASH = (9.25, 16.35)               # cashier behind the counter, faces -X
+CASH = (9.05, 17.0)                # cashier behind the counter (in line with the till), faces -X
 WALK_END_Y = 12.35
 J_W0 = (6.60, WALK_END_Y - 4.55)   # walk clip covers ~4.55 m
 FR_W0 = (5.62, WALK_END_Y - 4.55 - 0.15)
@@ -194,7 +194,7 @@ def apply(ch, items, at, heading, floor, start=1):
     return res
 
 # Jamie at the counter: points at the till (arm up by ~0.5 s), holds the point
-apply(jc, [dict(clip='point', start=1.05, end=6.5)], J_C, 90, FLOOR_IN)
+apply(jc, [dict(clip='point', start=1.05, end=6.5)], J_C, 60, FLOOR_IN)   # the clip points to his left: turned so the point lands on the till
 chars.head_turn(jc, 1, F(6.0), yaw=0, pitch=14, blend=1)
 chars.finger_pose(jc, 'Right', 'point', F(0.25), F(5.0), blend=6)
 # cashier: hands come up, she steps back from the counter
@@ -253,7 +253,7 @@ dome = props.brain_dome((DOME[0], DOME[1], 1.04))
 # ------------------------------------------------------------------ visibility by time
 def vis(ch, ranges):
     chars.park(ch, ranges)
-vis(jc, [(1, F(4.02))]); vis(ca, [(1, F(4.02))])
+vis(jc, [(1, F(3.97))]); vis(ca, [(1, F(3.97))])
 for o in tobj + [till]:
     pass
 vis(jw, [(F(3.5), F(13.7))]); vis(fr, [(F(3.5), F(13.7))])
