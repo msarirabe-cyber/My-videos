@@ -229,9 +229,9 @@ def make_duffel(open_=True):
     parts = [bag]
     # zipper tracks along the top
     for sy in (-1, 1):
-        y = sy * (0.045 if open_ else 0.004)
-        z = 2 * R - (0.012 if open_ else 0.0)
-        bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=0.004, depth=L * 0.74, location=(0, y, z), rotation=(0, math.pi / 2, 0))
+        y = sy * (0.105 if open_ else 0.004)
+        z = 2 * R - (0.035 if open_ else 0.0)
+        bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=0.0025, depth=L * 0.72, location=(0, y, z), rotation=(0, math.pi / 2, 0))
         t = bpy.context.object; t.data.materials.append(zip_m); parts.append(t)
     # handles: two straps arching over the top
     for sx in (-1, 1):

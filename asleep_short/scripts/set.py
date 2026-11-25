@@ -417,7 +417,7 @@ def lights_day(scn, inside=True):
         amb = bpy.context.object; amb.name = 'ambient'; amb.data.size = 5; amb.data.energy = 220; amb.data.color = (1.0, 0.96, 0.9)
         bpy.ops.object.light_add(type='AREA', location=(-1.65, -3.0, 2.9))
         hall = bpy.context.object; hall.name = 'hall'; hall.data.size = 1.5; hall.data.energy = 90; hall.data.color = (1.0, 0.95, 0.88)
-        L.update(fill=wl, amb=amb)
+        L.update(fill=wl, amb=amb, hall=hall)
     return L
 
 

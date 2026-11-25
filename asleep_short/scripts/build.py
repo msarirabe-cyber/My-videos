@@ -182,7 +182,7 @@ def build_lights(R):
         e = r.data.energy
         k(r.data, 'energy', e, e * 2.0)
         r.data.color = (0.55, 0.68, 1.0)
-    rims[3].data.energy = 70
+    k(rims[3].data, 'energy', 0.0, 70.0)
     return N, D
 
 
@@ -342,7 +342,7 @@ def build_actors(R, tv, bag, laptop, pillow, cuffs, watch, extras):
     key_matrix(laptop, 1, laptop.matrix_world) if False else None
     linear_keys(laptop)
     # the laptop rides in the bag afterwards
-    key_visible([laptop], 4.3, 6.15)
+    key_visible([laptop] + list(laptop.children), 4.3, 6.15)
 
     # ---- BC: on the couch: lies back, checks his watch, eyes close, hugs the pillow, deep sleep, cuffed (shots 9-16)
     bc = make('burglar'); A['bc'] = bc
@@ -482,7 +482,7 @@ def cam_keys():
         (1.25, (3.05, -1.85, 1.45), (4.40, -2.45, 0.95), 30),
         (1.60, (2.90, -1.78, 1.47), (4.30, -2.45, 0.92), 29),
         # 3  fell ASLEEP on the couch - glide to the couch (flash-forward), slow push on his face
-        (2.30, (2.55, -2.35, 1.30), (2.40, -0.80, 0.85), 30),
+        (2.12, (2.55, -2.35, 1.30), (2.40, -0.80, 0.85), 30),
         (3.60, (2.62, -1.95, 1.18), (2.55, -0.82, 0.88), 34),
         # 4  He grabbed the TV - glide to the TV stand, side view as he lifts it
         (4.12, (3.20, -3.45, 1.38), (1.98, -4.30, 1.20), 28),
@@ -491,21 +491,23 @@ def cam_keys():
         (5.00, (2.72, -3.40, 0.72), (3.22, -3.02, 0.40), 30),
         (5.30, (2.76, -3.36, 0.70), (3.22, -3.02, 0.38), 32),
         # 6  and other stuff - crane up to top-down on the full bag
-        (5.75, (3.12, -2.98, 1.85), (3.20, -3.02, 0.10), 30),
-        (6.05, (3.12, -2.98, 1.92), (3.20, -3.02, 0.10), 30),
+        (5.75, (2.55, -3.48, 1.50), (3.20, -3.02, 0.22), 30),
+        (6.05, (2.52, -3.50, 1.58), (3.20, -3.02, 0.22), 30),
         # 7  when he saw the couch - over his right shoulder, push toward the couch in lamp light
-        (6.65, (4.25, -4.05, 1.78), (2.00, -0.85, 0.80), 28),
-        (7.25, (3.98, -3.72, 1.72), (2.00, -0.85, 0.80), 31),
+        (6.40, (3.80, -4.30, 1.65), (2.00, -0.85, 0.80), 28),
+        (6.75, (4.27, -3.82, 1.72), (2.00, -0.85, 0.80), 28),
+        (7.20, (4.13, -3.67, 1.70), (2.00, -0.85, 0.80), 31),
         # 8  fell in love - in front of his face (dreamy), then down with the falling bag
-        (7.70, (3.15, -2.70, 1.62), (3.57, -3.37, 1.55), 42),
+        (7.48, (4.11, -2.82, 1.62), (3.57, -3.37, 1.57), 38),
+        (7.72, (3.15, -2.70, 1.62), (3.57, -3.37, 1.55), 42),
         (8.08, (3.13, -2.68, 1.60), (3.55, -3.37, 1.52), 44),
-        (8.45, (3.00, -2.80, 0.95), (3.40, -3.45, 0.25), 34),
+        (8.45, (2.75, -3.00, 0.95), (3.09, -3.63, 0.15), 34),
         # 9  decided to take a five-minute nap - rise from the bag to the couch, lateral dolly
-        (9.00, (2.05, -2.35, 1.25), (2.10, -0.82, 0.85), 30),
-        (9.85, (2.45, -2.20, 1.25), (2.35, -0.82, 0.90), 32),
+        (9.00, (2.15, -2.35, 1.25), (2.30, -0.82, 0.85), 30),
+        (9.85, (2.55, -2.20, 1.25), (2.55, -0.82, 0.92), 30),
         # 10 with his new girlfriend - push in on the hug
-        (10.55, (2.80, -1.70, 1.20), (2.50, -0.82, 0.95), 38),
-        (10.95, (2.82, -1.62, 1.18), (2.52, -0.82, 0.95), 40),
+        (10.55, (2.95, -1.85, 1.25), (2.55, -0.82, 0.95), 32),
+        (10.95, (2.98, -1.78, 1.23), (2.57, -0.82, 0.95), 33),
         # 11 deep sleep - pull back and rise; light on the wall turns to morning
         (12.0, (2.70, -2.55, 1.75), (2.10, -0.60, 1.10), 28),
         (13.0, (2.55, -2.80, 1.95), (1.95, -0.50, 1.20), 26),
@@ -554,11 +556,13 @@ def build_camera(cam):
     K = cam_keys()
     T = np.array([k[0] for k in K])
     LOC = np.array([k[1] for k in K], float); TGT = np.array([k[2] for k in K], float); LENS = np.array([k[3] for k in K], float)
+    DIR = TGT - LOC; DIR /= np.linalg.norm(DIR, axis=1)[:, None]      # look direction is interpolated, not the target point
     for f in range(1, N_FRAMES + 2):
         t = (f - 1) / FPS
-        loc = catmull(LOC, t, T); tgt = catmull(TGT, t, T); lens = catmull(LENS[:, None], t, T)[0]
+        loc = catmull(LOC, t, T); lens = catmull(LENS[:, None], t, T)[0]
+        dv = catmull(DIR, t, T)
         cam.location = loc
-        d = Vector(tgt) - Vector(loc)
+        d = Vector(dv)
         q = d.to_track_quat('-Z', 'Y')
         cam.rotation_euler = q.to_euler('XYZ', cam.rotation_euler)
         cam.data.lens = lens
