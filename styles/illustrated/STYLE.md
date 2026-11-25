@@ -20,7 +20,7 @@ The owner wants the look of the reference sheets in this folder (`reference_shee
 6. **Lighting:** one strong warm key light + blue fill/ambient; rim light; World colour warm sky gradient (sunset) or deep blue (night). Sun/area lights with hard shadows (small radius) so shadow shapes are crisp.
 7. **Backgrounds:** separate collection with thinner/lighter Line Art, softer ramp, a little mist pass for depth.
 8. **Post (compositor):** slight paper-grain overlay, a touch of edge darkening; NO glare/bloom except for real light sources (lamps, sunset sun). No motion blur.
-9. Render 720x1280, upscale to 1080x1920, like CLAUDE.md.
+9. **Cheap render settings (this style looks good at low quality):** EEVEE, 8-16 samples, no screen-space reflections, no AO, no bloom except real lamps; render 720x1280, upscale to 1080x1920. The black outlines must stay crisp and constant in thickness on every frame (no jaggies, no flicker) - give Line Art enough resolution even if everything else is cheap.
 
 ## Style test (do this first, before any video in this look)
 Render 3 test stills with existing repo assets and show them to the owner next to crops of the reference sheets:

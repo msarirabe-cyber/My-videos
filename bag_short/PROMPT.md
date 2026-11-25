@@ -11,8 +11,10 @@ True story: Jamie Neil, St Austell, Cornwall, England, September 2012 - robbed a
 - **NO MUSIC** (the owner adds it). Export: full video (voice + SFX), voice-only WAV, SFX-only WAV.
 - SFX: plastic bag crinkle (every time Jamie moves), shop door bell, till drawer, bottles clinking, running footsteps, police radio, cell door clang, a cartoony "brain" boing.
 
-## LOOK
-Night, England: wet street, blue moonlight + warm shop/forecourt lights. Rim light on everyone.
+## LOOK - ILLUSTRATED COMIC STYLE (this overrides CLAUDE.md's realistic look)
+- Make this video in the **illustrated graphic-novel look from `styles/illustrated/STYLE.md`**: thick black ink outlines, flat 2-3-tone colours, cross-hatching in the shadows, pinkish skin, warm orange vs cool blue light, softer painted backgrounds. Do the style test from STYLE.md as part of the stills checkpoint.
+- Night, England: wet street, blue night light + warm shop/forecourt lights. Rim light on everyone.
+- **Fast, cheap render settings (the flat style looks good at low quality):** EEVEE, 8-16 samples, no screen-space reflections, no ambient occlusion, no bloom except lamps; render 720x1280 then upscale to 1080x1920. **Keep the black outlines crisp and the same thickness on every frame** (no jagged or flickering lines) - that's the one thing that must stay high quality.
 
 ## CHARACTERS (real models only - no mr_man_walking)
 - **Jamie:** `assets/characters/cool_man/` - grey tracksuit, a CLEAR plastic carrier bag over his whole head (see-through: his face is fully visible, slightly wrinkled through the plastic, no logo/text on the bag).
