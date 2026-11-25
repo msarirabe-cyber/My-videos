@@ -196,7 +196,13 @@ def build(stills=False):
     mag = lib.magnifier(PROPS)
     rh = so.arm.pose.bones[lib.bone_name(so.arm, 'RightHand')]
     mag.parent = so.arm; mag.parent_type = 'BONE'; mag.parent_bone = rh.name
-    mag.location = (0.0, 0.08, 0.02); mag.rotation_euler = (math.radians(-90), 0, 0)
+    # lens between his eye and the brain: handle in the hand, axis pointing at the dome
+    sc.frame_set(F(17.3)); rhp = so.arm.matrix_world @ rh.tail
+    dome_c = LAB_AT + Vector((0, 0, 1.06)); eye = lib.bone_head(so.arm, 'Head') + Vector((0, 0, 0.08))
+    lens_c = eye + (dome_c - eye) * 0.25
+    mag.parent = None; mag.location = rhp
+    mag.rotation_euler = (lens_c - rhp).to_track_quat('Z', 'Y').to_euler()
+    lib.parent_keep(mag, so.arm, rh.name)
     chars['scientist'] = so
 
     spans = {'jamie_shop': [(F(0), F(6.2))], 'cashier': [(F(0), F(6.2))],
@@ -211,11 +217,12 @@ def build(stills=False):
         lib.level_head(chars[k], max(1, a - 3), min(sc.frame_end, b + 3), head_range.get(k, (14.0, 34.0)))
     # each character only exists in its own shots (with everything attached to it)
     def family(ch):
-        out = set(char_objs(ch))
+        # objects hidden on purpose (glasses on some copies, glTF bone-shape spheres) stay hidden
+        out = set(o for o in char_objs(ch) if not o.hide_render)
         for o in bpy.data.objects:
             p = o.parent
             while p is not None:
-                if p == ch.arm or p in out: out.add(o); break
+                if (p == ch.arm or p in out) and not o.hide_render: out.add(o); break
                 p = p.parent
         return list(out)
     for k, r in spans.items():
