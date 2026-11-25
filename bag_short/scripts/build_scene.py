@@ -353,6 +353,17 @@ for ch in (jc, jw):
         d.strength = 0.006 + 0.0025 * math.sin(f / 30 * 2 * math.pi / 3.6) + 0.001 * math.sin(f * 0.9)
         d.keyframe_insert('strength', frame=f)
 
+if os.environ.get('BAG_CHECK'):
+    rep = {}
+    obst = {'jamie_counter': [bpy.data.objects['Management']], 'cashier': [bpy.data.objects['Management']],
+            'scientist': [bpy.data.objects['Desk']], 'detective': [], 'jamie_walk': [], 'friend': [], 'jamie_jail': []}
+    for ch in CHARS:
+        if ch['name'] == 'cashier':
+            continue                      # FBX rig: checked visually on the contact sheets
+        r = mocap.check(ch['arm'], ch['res'], obstacles=obst.get(ch['name'], []), every=3, verbose=False)
+        rep[ch['name']] = {k: (v if isinstance(v, (int, float, str)) else str(v)[:400]) for k, v in r.items()}
+        print('CHECK', ch['name'], rep[ch['name']], flush=True)
+    json.dump(rep, open(REPO + '/bag_short/checks.json', 'w'), indent=1)
 json.dump(dict(floors=[FLOOR_IN, FLOOR_OUT, FLOOR_BACK, FLOOR_JAIL], jbars=JBARS_Y), open('/root/bag_scene_info.json', 'w'))
 bpy.ops.wm.save_as_mainfile(filepath='/root/bag_scene.blend')
 print('BUILD OK')
