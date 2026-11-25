@@ -78,7 +78,7 @@ f = F(2.2); shots.append(('02_counter_point', f, Vector((5.5, 16.2, 1.6)), Vecto
 shots.append(front(FR, F(9.6), 0.75, 0.1, 0.0, 0.0, 50, '03_friend_scarf'))
 f = F(12.0); h = (head(J2, f) + head(FR, f)) / 2; shots.append(('04_friend_stares', f, h + fwd(J2, f) * 0.9 + Vector((0, 0, -0.05)), h - Vector((0, 0, 0.12)), 20))
 shots.append(('05_exterior_night', F(4.8), Vector((4.0, -19.0, 3.2)), lib.W(5, 5, 2.0), 22))
-shots.append(front(CA, F(1.0), 1.5, -1.0, -0.2, -0.45, 30, '06_cashier'))
+f = F(1.0); h = head(CA, f); shots.append(('06_cashier', f, Vector((6.0, 13.0, 1.6)), h - Vector((0, 0, 0.35)), 28))
 f = F(14.2); shots.append(('07_detective_monitor', f, Vector((8.25, 15.6, 1.75)), Vector((6.85, 14.7, 1.3)), 24))
 c = S['cctv'].matrix_world.translation
 shots.append(('08_cctv_camera', F(13.4), c + Vector((-1.0, 0.65, -0.3)), c + Vector((0, 0, -0.05)), 40))
@@ -88,7 +88,7 @@ f = F(15.4); hh = bone(J3, f, 'RightHand')
 shots.append(front(J3, f, 0.85, -0.2, -0.3, -0.4, 28, '10_jail_bag_in_hand'))
 f = F(17.3); d = S['dome'].matrix_world.translation + Vector((0, 0, 0.2)); h = head(SC, f)
 shots.append(('11_lab_brain', f, (d + h) / 2 + Vector((1.25, 0.25, 0.05)), (d + h) / 2 + Vector((0, 0, -0.05)), 30))
-shots.append(front(PO, F(15.4), 0.5, 1.8, -0.45, -0.7, 30, '12_police'))
+shots.append(front(PO, F(15.4), 0.7, 1.5, -0.1, -0.45, 30, '12_police'))
 shots.append(front(DE, F(14.2), 1.6, 0.4, -0.3, -0.5, 30, '13_detective'))
 t = S['till'].matrix_world.translation
 shots.append(('14_till_bottles', F(2.2), t + Vector((-0.8, 0.45, 0.45)), t + Vector((0, 0.15, 0.12)), 35))

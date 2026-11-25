@@ -22,18 +22,15 @@ SHOP_FRONT_Y = W(0, 14.17).y
 
 
 def vis(objs, ranges):
-    """keyframe hide_render/hide_viewport: visible only inside frame ranges [(a,b),..]"""
+    """keyframe hide_render: visible only inside frame ranges [(a,b),..]
+    (hide_viewport is not animated - that crashes frame_set in bpy)"""
     for o in objs:
-        o.hide_render = True; o.hide_viewport = True
-        o.keyframe_insert('hide_render', frame=1); o.keyframe_insert('hide_viewport', frame=1)
+        o.hide_render = True; o.keyframe_insert('hide_render', frame=1)
         for a, b in ranges:
-            o.hide_render = False; o.hide_viewport = False
-            o.keyframe_insert('hide_render', frame=a); o.keyframe_insert('hide_viewport', frame=a)
-            o.hide_render = True; o.hide_viewport = True
-            o.keyframe_insert('hide_render', frame=b + 1); o.keyframe_insert('hide_viewport', frame=b + 1)
-        if o.animation_data and o.animation_data.action:
-            for fc in o.animation_data.action.fcurves:
-                for k in fc.keyframe_points: k.interpolation = 'CONSTANT'
+            o.hide_render = False; o.keyframe_insert('hide_render', frame=max(a, 1))
+            o.hide_render = True; o.keyframe_insert('hide_render', frame=b + 1)
+        for fc in o.animation_data.action.fcurves:
+            for k in fc.keyframe_points: k.interpolation = 'CONSTANT'
 
 
 def char_objs(ch):
@@ -146,7 +143,7 @@ def build(stills=False):
     chars['jamie_shop'] = j1
 
     ca = lib.load_girl('Cashier', col=CH)
-    apply_seq(ca, [('idle_still', 0.5, 1.6), ('scared', 1.8, 4.2, dict(blend=0.4)), ('idle_still', 1.0, 3.0, dict(blend=0.5))], CASHIER, -90)
+    apply_seq(ca, [('idle_still', 0.5, 1.6), ('scared', 1.8, 4.2, dict(blend=0.4)), ('idle_still', 1.0, 3.0, dict(blend=0.5))], CASHIER, 0)   # this FBX rig's heading is 90 deg off the glTF one: 0 faces -X
     chars['cashier'] = ca
 
     # outside: walking up to the shop, side by side (Jamie right, friend left)
@@ -201,6 +198,22 @@ def build(stills=False):
     mag.location = (0.0, 0.08, 0.02); mag.rotation_euler = (math.radians(-90), 0, 0)
     chars['scientist'] = so
 
+    # each character only exists in its own shots (with everything attached to it)
+    def family(ch):
+        out = set(char_objs(ch))
+        for o in bpy.data.objects:
+            p = o.parent
+            while p is not None:
+                if p == ch.arm or p in out: out.add(o); break
+                p = p.parent
+        return list(out)
+    spans = {'jamie_shop': [(F(0), F(6.2))], 'cashier': [(F(0), F(6.2))],
+             'jamie_walk': [(F(4.4), F(13.8))], 'friend': [(F(4.4), F(13.8))],
+             'detective': [(F(12.8), F(15.2))],
+             'jamie_jail': [(F(14.2), F(24.5))], 'police': [(F(14.2), F(16.6))],
+             'scientist': [(F(15.4), F(19.2))]}
+    for k, r in spans.items():
+        vis(family(chars[k]), r)
     bpy.context.view_layer.update()
     return dict(sc=sc, colls=dict(set=SET, chars=CH, bag=BAG, props=PROPS, jail=JAILC, lights=LIGHTS),
                 chars=chars, bags=(bag1, bag2), till=till_root, drawer=drawer, cctv=cctv, monitor=mon,

@@ -221,7 +221,7 @@ def make_girl_uniform(body, out):
         uv = np.array([uvl[l].uv[:] for l in tri.loops]); px = uv * [W, H]; px[:, 1] = H - px[:, 1]
         z = (cen[2] - zmin) / hgt; ax = abs(cen[0] - xc)
         # region by height (A-pose): torso + upper arms = shirt, legs = trousers
-        if 0.50 <= z < 0.815 and ax < 0.20 * hgt / 1.66 * 1.66:
+        if 0.50 <= z < 0.835 and ax < 0.20 * hgt / 1.66 * 1.66:
             col = shirt
             # forearms/hands (far out at the sides, low) stay skin
             if ax > 0.30 * hgt / 1.66: col = None
@@ -229,7 +229,7 @@ def make_girl_uniform(body, out):
             col = trousers
         else:
             col = None
-        if 0.66 <= z < 0.80 and 0.17 < ax < 0.36 * hgt / 1.66:   # short sleeves
+        if 0.66 <= z < 0.835 and 0.15 < ax < 0.36 * hgt / 1.66:   # short sleeves
             col = shirt
         if col is None: continue
         x0, y0 = np.floor(px.min(0)).astype(int); x1, y1 = np.ceil(px.max(0)).astype(int)
@@ -429,10 +429,12 @@ def knit_material():
 
 def police_cap(ch, col):
     neck, pts = head_points(ch)
+    hz = bone_head(ch.arm, 'Head').z + 0.04          # skull only (not the coat's hood/collar)
+    pts = [p for p in pts if p.z > hz]
     P = np.array([p[:] for p in pts]); c = (P.min(0) + P.max(0)) / 2; top = P[:, 2].max()
-    r = (P[:, 0].max() - P[:, 0].min()) / 2 + 0.012
+    r = (P[:, 0].max() - P[:, 0].min()) / 2 + 0.008
     navy = mat('CapNavy', (0.03, 0.04, 0.08), 0.6); blk = mat('CapPeak', (0.01, 0.01, 0.01), 0.25)
-    o = lathe('PoliceCap', [(r, 0), (r + 0.004, 0.045), (r + 0.03, 0.075), (r + 0.02, 0.085), (0.0, 0.09)], navy, col, loc=(c[0], c[1] + 0.005, top - 0.07))
+    o = lathe('PoliceCap', [(r, 0), (r + 0.004, 0.045), (r + 0.022, 0.07), (r + 0.016, 0.08), (0.0, 0.085)], navy, col, loc=(c[0], c[1] + 0.005, top - 0.06))
     o.modifiers.new('thick', 'SOLIDIFY').thickness = 0.004
     band = lathe('CapBand', [(r + 0.002, 0.0), (r + 0.006, 0.0), (r + 0.006, 0.03), (r + 0.002, 0.03)], mat('CapBand', (0.85, 0.85, 0.85), 0.5), col, loc=o.location)
     peak = cube('CapPeak', (c[0], c[1] - r - 0.02, top - 0.07), (0.15, 0.06, 0.006), blk, col, bev=0.003, rot=(math.radians(-18), 0, 0))
