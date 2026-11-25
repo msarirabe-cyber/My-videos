@@ -321,3 +321,22 @@ def pose_idle(ch, clip='idle_still', t0=1.0, t1=4.0, at=None, heading=0, start_f
     res = mocap.apply(ch['arm'], seq, start_frame=start_frame, at=at, heading=heading)
     ch['res'] = res
     return res
+
+
+def clean_face(ch):
+    """No marks on faces: smooth the low-poly skin (no jagged shadow islands), no ink
+    crease strokes on skin (contours only), hair doesn't cast blotches on the forehead."""
+    import math as _m
+    for o in ch['meshes']:
+        names = ' '.join(sl.material.name for sl in o.material_slots if sl.material)
+        if 'Skin' in names:
+            if not any(md.type == 'SUBSURF' for md in o.modifiers):
+                sub = o.modifiers.new('smooth', 'SUBSURF'); sub.levels = 1; sub.render_levels = 2
+            for p in o.data.polygons:
+                p.use_smooth = True
+            o.lineart.use_crease_override = True
+            o.lineart.crease_threshold = _m.radians(180)
+        if 'Hair' in names or 'Glasses' in names:
+            o.visible_shadow = False
+        if 'Teeth' in names:          # mouth stays closed: teeth never show
+            o.hide_render = True

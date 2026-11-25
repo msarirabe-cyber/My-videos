@@ -19,7 +19,7 @@ def _base_color_socket(nt):
     return None, (0.6, 0.6, 0.6, 1), None
 
 
-def toonify(m, color=None, hatch=True, background=False, alpha=None, emission=0.0):
+def toonify(m, color=None, hatch=True, background=False, alpha=None, emission=0.0, skin=False):
     """Replace the material's shading with the flat 3-tone look, keeping its colour/texture."""
     if m is None:
         return
@@ -59,6 +59,12 @@ def toonify(m, color=None, hatch=True, background=False, alpha=None, emission=0.
     cr.elements[1].position = 0.10; cr.elements[1].color = (*[0.55 + 0.1 * c for c in COOL], 1)
     e = cr.elements.new(0.40); e.color = (*WARM, 1)
     e = cr.elements.new(0.85); e.color = (1.12, 1.02, 0.9, 1)
+    if skin:
+        cr.interpolation = 'EASE'
+        while len(cr.elements) > 2:
+            cr.elements.remove(cr.elements[-1])
+        cr.elements[0].position = 0.12; cr.elements[0].color = (0.80, 0.72, 0.86, 1)
+        cr.elements[1].position = 0.22; cr.elements[1].color = (*WARM, 1)
     L.new(bw.outputs[0], ramp.inputs[0])
     mul = nt.nodes.new('ShaderNodeMix'); mul.data_type = 'RGBA'; mul.blend_type = 'MULTIPLY'
     mul.inputs['Factor'].default_value = 1.0
@@ -116,7 +122,11 @@ def toonify_objects(objs, **kw):
         for s in o.material_slots:
             if s.material and s.material.name not in done and not s.material.get('no_toon'):
                 done.add(s.material.name)
-                toonify(s.material, **kw)
+                k = dict(kw)
+                if any(x in s.material.name for x in ('Skin', 'Body', 'Eye', 'Teeth')):
+                    k['hatch'] = False          # clean faces: no hatch lines on skin
+                    k['skin'] = True
+                toonify(s.material, **k)
 
 
 def gp_material(name, color=(0, 0, 0, 1)):

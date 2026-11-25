@@ -38,6 +38,8 @@ for ch, x in zip((cash, friend, jamie, det, cop), X):
     chars.pose_idle(ch, 'idle_standing', 0.2, 3.0, at=(x, 0), heading=0)
 bpy.context.scene.frame_set(30)
 
+for ch in (jamie, friend, det, cop):
+    chars.clean_face(ch)
 chars.clear_bag(jamie)
 chars.scarf(friend)
 
