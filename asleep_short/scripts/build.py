@@ -604,6 +604,14 @@ def build(res=(720, 1280), samples=12):
     watch = P.make_watch()
     cuffs = cuff_parts()
     A = build_actors(R, tv, bag, laptop, pillow, cuffs, watch, loot)
+    # the window fill light sits right at the window where he climbs in: it overexposed his black jacket
+    # (looked light blue). Exclude him from that one light (Cycles light linking); the room is unchanged.
+    coll = bpy.data.collections.new('fill_exclude')
+    for o in actor_objs(A['bw']):
+        coll.objects.link(o)
+    N['fill'].light_linking.receiver_collection = coll
+    for item in coll.collection_objects:
+        item.light_linking.link_state = 'EXCLUDE'
     build_camera(cam)
     return dict(scn=scn, cam=cam, R=R, A=A, tv=tv, bag=bag, laptop=laptop, pillow=pillow, cuffs=cuffs, N=N, D=D)
 
