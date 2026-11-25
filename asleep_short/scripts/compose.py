@@ -61,9 +61,93 @@ def arrow(img, x0, y0, x1, y1, width, color=(235, 30, 30)):
         d.polygon([tip, (bx + px * hw, by + py * hw), (bx - px * hw, by - py * hw)], fill=col)
 
 
+TRACK_F = os.path.join(HERE, '..', 'work', 'head_track.json')
+TRACK = json.load(open(TRACK_F)) if os.path.exists(TRACK_F) else {}
+
+
+def anchor(key, f):
+    d = TRACK.get(key, {})
+    v = d.get(str(f))
+    if v is None:
+        ks = sorted(int(k) for k in d)
+        if not ks: return None
+        v = d[str(min(ks, key=lambda k: abs(k - f)))]
+    x, y = v[2], v[3]
+    if v[4] <= 0: return None
+    return min(0.82, max(0.18, x)), min(0.85, max(0.15, y))
+
+
+def heart(img, cx, cy, size, color=(235, 35, 70), alpha=255):
+    """cartoon heart shape (two circles + a point) with a dark outline and a small shine"""
+    layer = Image.new('RGBA', img.size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    def shape(r, col):
+        rr = r * 0.52
+        d.ellipse([cx - r * 0.98, cy - r * 0.75, cx - r * 0.98 + 2 * rr, cy - r * 0.75 + 2 * rr], fill=col)
+        d.ellipse([cx + r * 0.98 - 2 * rr, cy - r * 0.75, cx + r * 0.98, cy - r * 0.75 + 2 * rr], fill=col)
+        d.polygon([(cx - r * 0.97, cy - r * 0.15), (cx + r * 0.97, cy - r * 0.15), (cx, cy + r * 0.95)], fill=col)
+    shape(size * 1.12, (60, 0, 10, alpha))
+    shape(size, color + (alpha,))
+    d.ellipse([cx - size * 0.62, cy - size * 0.55, cx - size * 0.32, cy - size * 0.28], fill=(255, 210, 220, int(alpha * 0.8)))
+    img.paste(layer, (0, 0), layer)
+
+
+def zee(img, cx, cy, size, alpha=255):
+    """one cartoon Z (sleep symbol), white with a dark outline, slightly tilted"""
+    layer = Image.new('RGBA', img.size, (0, 0, 0, 0))
+    f = ImageFont.truetype(FONT, max(8, int(size)))
+    d = ImageDraw.Draw(layer)
+    sw = max(2, int(size * 0.1))
+    bb = d.textbbox((0, 0), 'Z', font=f, stroke_width=sw)
+    d.text((cx - (bb[2] - bb[0]) / 2 - bb[0], cy - (bb[3] - bb[1]) / 2 - bb[1]), 'Z', font=f,
+           fill=(255, 255, 255, alpha), stroke_width=sw, stroke_fill=(20, 30, 70, alpha))
+    layer = layer.rotate(12, center=(cx, cy), resample=Image.BICUBIC)
+    img.paste(layer, (0, 0), layer)
+
+
+def zzz(img, key, t, t0, t1, f):
+    """Z's rise from his face one after another, growing and drifting up-left, fading out"""
+    a = anchor(key, f)
+    if a is None or not (t0 <= t < t1): return
+    W, H = img.size; s = W / 1080.0
+    hx, hy = a[0] * W, (1 - a[1]) * H
+    period, life = 0.55, 1.6
+    k0 = int((t - t0 - life) // period)
+    for k in range(max(0, k0), int((t - t0) // period) + 1):
+        age = t - t0 - k * period
+        if age < 0 or age > life: continue
+        u = age / life
+        fade = min(1.0, age / 0.15) * min(1.0, (t1 - t) / 0.25) * (1 - max(0.0, (u - 0.7) / 0.3))
+        x = hx - 60 * s - u * 220 * s + 25 * s * math.sin(u * 6 + k)
+        y = hy - 90 * s - u * 420 * s
+        zee(img, x, y, (80 + 110 * u) * s, int(255 * max(0.0, fade)))
+
+
+def hearts(img, key, t, t0, t1, f):
+    """hearts pop out around his head and float up, gently pulsing"""
+    a = anchor(key, f)
+    if a is None or not (t0 <= t < t1): return
+    W, H = img.size; s = W / 1080.0
+    hx, hy = a[0] * W, (1 - a[1]) * H
+    spots = [(-340, -120, 0.00), (330, -180, 0.08), (-250, -470, 0.16), (260, -520, 0.24), (0, -640, 0.32), (-380, -330, 0.40), (390, -380, 0.48)]
+    for i, (dx, dy, start) in enumerate(spots):
+        age = t - t0 - start
+        if age < 0: continue
+        pop = min(1.0, age / 0.14)
+        pop = pop * (1.25 - 0.25 * pop)                      # little overshoot
+        beat = 1 + 0.08 * math.sin(age * 12 + i)
+        fade = min(1.0, (t1 - t) / 0.25)
+        x = hx + dx * s; y = hy + dy * s - age * 70 * s
+        heart(img, x, y, (95 + 15 * (i % 3)) * s * pop * beat, alpha=int(255 * max(0.0, fade)))
+
+
 def overlay(img, t):
     W, H = img.size
     s = W / 1080.0
+    f = int(round(t * FPS)) + 1
+    zzz(img, 'zzz1', t, 2.10, 3.85, f)          # "fell ASLEEP, on the couch"
+    hearts(img, 'hearts', t, 7.60, 8.12, f)     # "he fell in love"
+    zzz(img, 'zzz2', t, 11.04, 13.14, f)        # "falling into a deep sleep"
     # captions: centred, lower-middle
     for t0, t1, txt in CAPS:
         if t0 <= t < t1:

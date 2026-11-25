@@ -9,6 +9,6 @@ N1=$(ls $SP/frames | wc -l)
 ffmpeg -loglevel error -y -i asleep_short/part2.mp4 -start_number $((N1+1)) $SP/frames/%04d.png
 if [ -n "$TAIL_DIR" ]; then cp -n $TAIL_DIR/*.png $SP/frames/ 2>/dev/null || true; fi
 N=$(ls $SP/frames | wc -l); echo "frames $N"
-~/bvenv/bin/python asleep_short/scripts/audio.py asleep_short/outputs
-~/bvenv/bin/python asleep_short/scripts/compose.py $SP/frames 1 $N asleep_short/outputs/mix.wav asleep_short/outputs/asleep_final_1080x1920.mp4 1080x1920
-rm -rf asleep_short/outputs/asleep_final_1080x1920.mp4_frames asleep_short/outputs/mix.wav
+~/bvenv/bin/python asleep_short/scripts/audio.py asleep_short/outputs    # voice track (owner: no SFX, no music)
+~/bvenv/bin/python asleep_short/scripts/compose.py $SP/frames 1 $N asleep_short/outputs/voice_only.wav asleep_short/outputs/asleep_final_1080x1920.mp4 1080x1920
+rm -rf asleep_short/outputs/asleep_final_1080x1920.mp4_frames asleep_short/outputs/mix.wav asleep_short/outputs/sfx_only.wav
