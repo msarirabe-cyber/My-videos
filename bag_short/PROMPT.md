@@ -11,7 +11,13 @@ True story: Jamie Neil, St Austell, Cornwall, England, September 2012 - robbed a
 - **NO MUSIC** (the owner adds it). Export: full video (voice + SFX), voice-only WAV, SFX-only WAV.
 - SFX: plastic bag crinkle (every time Jamie moves), shop door bell, till drawer, bottles clinking, running footsteps, police radio, cell door clang, a cartoony "brain" boing.
 
-## LOOK - ILLUSTRATED COMIC STYLE (this overrides CLAUDE.md's realistic look)
+## TWO VERSIONS: ILLUSTRATED + REGULAR 3D
+Make the SAME video (same animation, same camera, same timing) in TWO looks, and export both:
+1. **Regular 3D** - the normal realistic 3D game look from CLAUDE.md section 7 (normal render settings) -> `bag_short_3d.mp4`.
+2. **Illustrated comic** - the look below -> `bag_short_illustrated.mp4`.
+Build the scene once, then switch only the materials/lighting/outlines for the second render (a style toggle), so the animation is identical. At the stills checkpoint show each still in BOTH looks side by side.
+
+## ILLUSTRATED LOOK (for version 2 only)
 - Make this video in the **illustrated graphic-novel look from `styles/illustrated/STYLE.md`**: thick black ink outlines, flat 2-3-tone colours, cross-hatching in the shadows, pinkish skin, warm orange vs cool blue light, softer painted backgrounds. Do the style test from STYLE.md as part of the stills checkpoint.
 - Night, England: wet street, blue night light + warm shop/forecourt lights. Rim light on everyone.
 - **Fast, cheap render settings (the flat style looks good at low quality):** EEVEE, 8-16 samples, no screen-space reflections, no ambient occlusion, no bloom except lamps; render 720x1280 then upscale to 1080x1920. **Keep the black outlines crisp and the same thickness on every frame** (no jagged or flickering lines) - that's the one thing that must stay high quality.
@@ -24,6 +30,6 @@ True story: Jamie Neil, St Austell, Cornwall, England, September 2012 - robbed a
 - CREDITS.md: every model's credit line + "Modified: ..." + the CMU mocap line.
 
 ## SETS / PROPS
-- **Gas (petrol) station with a forecourt canopy, pumps and a small shop: NOT in the repo - STOP at stills and ask the owner to upload one** (Sketchfab search: "gas station", "petrol station"). The shop interior may use `assets/buildings/building_interior_effect/`.
-- Jail: a simple cell (bars are a code-built prop allowed; the room itself from a model - if none, ask the owner to upload "jail cell").
+- **Gas station:** `assets/buildings/gas_station/` (inside a .rar - see ASSETS.md for how to extract). Use its own shop interior; `building_interior_effect` only if needed.
+- Jail: `assets/buildings/jail_cell/`.
 - Code-built props (must look real): clear plastic carrier bag (thin, crinkly, transparent), scarf, till, bottles, CCTV camera on the wall, CCTV monitor showing Jamie's clear face, handcuffs, a cartoon brain under a glass dome for the last joke.
