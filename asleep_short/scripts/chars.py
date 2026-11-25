@@ -593,6 +593,7 @@ def make_dad():
     plaid_node(mat_by(c, 'Outfit_Bottom'), (0.05, 0.08, 0.16), (0.30, 0.06, 0.06), (0.55, 0.55, 0.5), scale=40)  # pajama pants
     tint_material(mat_by(c, 'Footwear'), 'color', (0.25, 0.17, 0.11), keep=0.3)       # brown house shoes
     tint_material(mat_by(c, 'Hair'), 'color', (0.33, 0.30, 0.27), keep=0.5)           # greying hair
+    cool_face_keys(c)
     return c
 
 

@@ -39,7 +39,7 @@ def set_origin(o, point):
 
 
 # ---------------------------------------------------------------- TV (50" flat screen, 1.12 x 0.65 m)
-def make_tv():
+def make_tv(scale=0.87):
     black = mat('tv_black', (0.01, 0.01, 0.012), 0.35)
     screen = mat('tv_screen', (0.003, 0.003, 0.004), 0.05, **{'Coat Weight': 0.5})
     steel = mat('tv_stand', (0.12, 0.12, 0.13), 0.35, 1.0)
@@ -54,6 +54,8 @@ def make_tv():
         feet += [f, leg]
     tv = _join([body, scr, back] + feet, 'TV')
     set_origin(tv, (0, 0, 0))
+    tv.scale = (scale, scale, scale); bpy.ops.object.select_all(action='DESELECT'); tv.select_set(True)
+    bpy.context.view_layer.objects.active = tv; bpy.ops.object.transform_apply(scale=True)
     return tv        # origin: bottom centre (on the stand surface)
 
 

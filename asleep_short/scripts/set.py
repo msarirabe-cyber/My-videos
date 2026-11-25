@@ -13,7 +13,7 @@ A = os.path.join(REPO, 'assets')
 
 # room coordinates (metres): main room x[-1.01, 4.49], y[-5.25, 0.19], floor z=0.02, ceiling 3.02
 WIN_Y = (-3.05, -1.85)      # window opening on the right wall (x = 4.49)
-WIN_Z = (0.62, 2.12)
+WIN_Z = (0.18, 2.62)
 WALL_X = 4.49
 STAIR_X = (-2.18, -1.12)
 STAIR_BOTTOM_Y = -1.05
@@ -201,9 +201,9 @@ def build_window():
         g = block(name + '_glass', (xc - 0.003, ya + s, z0 + s), (xc + 0.003, yb - s, z1 - s), glass, 0)
         o.append(g)
         return o
-    mid = (za + zb) / 2
-    parts += sash('sash_up', mid - 0.02, zb, WALL_X + 0.11)
-    parts += sash('sash_lo', mid + 0.02 - 0.0, zb - 0.02, WALL_X + 0.05)    # lower sash raised behind the upper
+    mid = zb - 1.0
+    parts += sash('sash_up', mid, zb, WALL_X + 0.11)
+    parts += sash('sash_lo', mid + 0.02, zb - 0.02, WALL_X + 0.05)    # lower sash pushed all the way up (open)
     # curtains: soft folded panels on both sides
     cloth = mat('curtain', (0.55, 0.6, 0.66), 0.9, **{'Sheen Weight': 0.5})
     for side, (c0, c1) in (('a', (ya - 0.55, ya - 0.02)), ('b', (yb + 0.02, yb + 0.5))):
@@ -213,7 +213,7 @@ def build_window():
         for v in me.vertices:
             u = v.co.x + 0.5; t = v.co.y + 0.5
             y = c0 + (c1 - c0) * u
-            z = 0.05 + (zb + 0.25 - 0.05) * t
+            z = 0.05 + (min(zb + 0.25, 2.95) - 0.05) * t
             x = WALL_X - 0.09 - 0.035 * math.sin(u * math.pi * 9) * (0.6 + 0.4 * (1 - t))
             v.co = (x, y, z)
         me.materials.append(cloth)
@@ -221,7 +221,7 @@ def build_window():
         for p in me.polygons: p.use_smooth = True
     # curtain rod
     steel = mat('rod', (0.3, 0.3, 0.3), 0.3, 1.0)
-    bpy.ops.mesh.primitive_cylinder_add(radius=0.012, depth=(yb - ya) + 1.3, location=(WALL_X - 0.09, (ya + yb) / 2, zb + 0.27), rotation=(math.pi / 2, 0, 0))
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.012, depth=(yb - ya) + 1.3, location=(WALL_X - 0.09, (ya + yb) / 2, min(zb + 0.27, 2.96)), rotation=(math.pi / 2, 0, 0))
     bpy.context.object.data.materials.append(steel); bpy.context.object.name = 'curtain_rod'
     return parts
 
@@ -277,7 +277,7 @@ def stair_height(y):
 
 def build_outside():
     """front yard, sidewalk, street, a house across the street (suburban_house), police car slot"""
-    grass = noisy(mat('grass', (0.08, 0.18, 0.05), 0.95), scale=60, amt=0.2, bump=0.2, col2=(0.12, 0.22, 0.06, 1))
+    grass = noisy(mat('grass', (0.045, 0.10, 0.03), 0.95), scale=60, amt=0.25, bump=0.25, col2=(0.08, 0.13, 0.035, 1))
     asphalt = noisy(mat('asphalt', (0.06, 0.06, 0.065), 0.8), scale=120, amt=0.3, bump=0.1)
     conc = noisy(mat('concrete', (0.45, 0.44, 0.42), 0.8), scale=40, amt=0.1, bump=0.05)
     block('yard', (WALL_X + 0.17, -40, -0.25), (14.0, 40, -0.05), grass, 0)
