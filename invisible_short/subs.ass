@@ -1,0 +1,42 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Cap,DejaVu Sans,92,&H00FFFFFF,&H00FFFFFF,&H00000000,&H64000000,-1,0,0,0,100,100,0,0,1,7,2,2,60,60,560,1
+Style: Idiot,DejaVu Sans,190,&H00FFFFFF,&H00FFFFFF,&H00000000,&H64000000,-1,0,0,0,100,100,4,0,1,12,4,5,0,0,0,1
+Style: Arrow,DejaVu Sans,10,&H00FFFFFF,&H00FFFFFF,&H00000000,&H64000000,0,0,0,0,100,100,0,0,1,8,0,7,0,0,0,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 1,0:00:00.00,0:00:01.10,Cap,,0,0,0,,{\fad(40,0)}THIS IDIOT PAID
+Dialogue: 1,0:00:01.10,0:00:02.96,Cap,,0,0,0,,{\fad(40,0)}$18,000 FOR AN
+Dialogue: 1,0:00:02.96,0:00:03.84,Cap,,0,0,0,,{\fad(40,0)}EXPENSIVE PIECE OF
+Dialogue: 1,0:00:03.84,0:00:04.37,Cap,,0,0,0,,{\fad(40,0)}NOTHING.
+Dialogue: 1,0:00:04.70,0:00:05.53,Cap,,0,0,0,,{\fad(40,0)}IN 2021,
+Dialogue: 1,0:00:05.78,0:00:06.39,Cap,,0,0,0,,{\fad(40,0)}IN ITALY,
+Dialogue: 1,0:00:06.52,0:00:07.10,Cap,,0,0,0,,{\fad(40,0)}AN ARTIST SOLD
+Dialogue: 1,0:00:07.10,0:00:07.86,Cap,,0,0,0,,{\fad(40,0)}A STATUE CALLED
+Dialogue: 1,0:00:07.86,0:00:08.61,Cap,,0,0,0,,{\fad(40,0)}I AM.
+Dialogue: 1,0:00:08.82,0:00:09.42,Cap,,0,0,0,,{\fad(40,0)}BUT THE STATUE
+Dialogue: 1,0:00:09.42,0:00:10.27,Cap,,0,0,0,,{\fad(40,0)}WAS INVISIBLE.
+Dialogue: 1,0:00:10.58,0:00:10.98,Cap,,0,0,0,,{\fad(40,0)}THERE WAS NOTHING
+Dialogue: 1,0:00:10.98,0:00:12.07,Cap,,0,0,0,,{\fad(40,0)}THERE, JUST AIR.
+Dialogue: 1,0:00:12.28,0:00:13.00,Cap,,0,0,0,,{\fad(40,0)}BUT SOME IDIOT
+Dialogue: 1,0:00:13.00,0:00:13.99,Cap,,0,0,0,,{\fad(40,0)}ACTUALLY BOUGHT IT.
+Dialogue: 1,0:00:14.08,0:00:14.40,Cap,,0,0,0,,{\fad(40,0)}HE GOT A
+Dialogue: 1,0:00:14.40,0:00:15.48,Cap,,0,0,0,,{\fad(40,0)}CERTIFICATE AND INSTRUCTIONS
+Dialogue: 1,0:00:15.48,0:00:15.98,Cap,,0,0,0,,{\fad(40,0)}TO KEEP AN
+Dialogue: 1,0:00:15.98,0:00:16.64,Cap,,0,0,0,,{\fad(40,0)}EMPTY SPACE IN
+Dialogue: 1,0:00:16.64,0:00:17.36,Cap,,0,0,0,,{\fad(40,0)}HIS HOUSE FOR
+Dialogue: 1,0:00:17.36,0:00:18.03,Cap,,0,0,0,,{\fad(40,0)}HIS NOTHING.
+Dialogue: 1,0:00:18.42,0:00:19.10,Cap,,0,0,0,,{\fad(40,0)}COMMENT YOUR IDIOT
+Dialogue: 1,0:00:19.10,0:00:19.88,Cap,,0,0,0,,{\fad(40,0)}STORY AND IF
+Dialogue: 1,0:00:19.88,0:00:20.50,Cap,,0,0,0,,{\fad(40,0)}YOU'RE SUBSCRIBED,
+Dialogue: 1,0:00:20.50,0:00:20.98,Cap,,0,0,0,,{\fad(40,0)}IT MAY BE
+Dialogue: 1,0:00:20.98,0:00:21.69,Cap,,0,0,0,,{\fad(40,0)}MY NEXT VIDEO.
+Dialogue: 2,0:00:00.05,0:00:00.95,Idiot,,0,0,0,,{\pos(760,420)\frz8\t(0,120,\fscx115\fscy115)\t(120,220,\fscx100\fscy100)\c&H0000FF&\3c&H000000&}IDIOT
+Dialogue: 2,0:00:00.05,0:00:00.95,Arrow,,0,0,0,,{\pos(560,690)\frz-140\c&H0000FF&\3c&H000000&\fad(60,0)\p1}m 0 0 l 150 -20 l 150 -55 l 230 10 l 150 75 l 150 40 l 0 60{\p0}
