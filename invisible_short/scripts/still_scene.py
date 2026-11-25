@@ -17,9 +17,9 @@ def head(p):
 # standing people
 def stand(p, at, heading, clip='idle_standing', t0=0.5, t1=4.0):
     seq = mocap.Sequence(30); seq.add(clip, start=t0, end=t1)
-    return mocap.apply(p['arm'], seq, start_frame=1, at=at, heading=heading)
+    return build.apply(p['arm'], seq, at, heading)
 R = {}
-R['buyer'] = stand(P['buyer'], (1.6, 2.2), 35)
+R['buyer'] = stand(P['buyer'], (1.85, 2.3), 55)
 R['artist'] = stand(P['artist'], (-0.95, 3.55), -15, 'point', 2.0, 5.5)
 f = Vector((math.sin(math.radians(20)), -math.cos(math.radians(20)), 0))
 pa = build.LECT - f * 0.5
@@ -62,9 +62,9 @@ shot('06_apartment_square', sq + Vector((1.9, -1.55, 1.55)), sq + Vector((0.3, 0
 # props studio (far away), on a plain table
 PS = Vector((-200, 0, 0)); pc = sets.coll('PROPS')
 tbl = props.rounded_box('studio_table', (1.6, 0.9, 0.04), 0.004, pc, PS + Vector((0, 0, 0.74)), props.wood_mat('walnut'))
-bpy.ops.object.light_add(type='AREA', location=PS + Vector((0.4, -1.0, 2.0))); L = bpy.context.object; L.data.size = 2; L.data.energy = 300
+bpy.ops.object.light_add(type='AREA', location=PS + Vector((0.4, -1.0, 2.0))); L = bpy.context.object; L.data.size = 2; L.data.energy = 70
 L.rotation_euler = (PS + Vector((0, 0, 0.76)) - L.location).to_track_quat('-Z', 'Y').to_euler()
-bpy.ops.object.light_add(type='AREA', location=PS + Vector((-0.6, 1.0, 1.6))); L = bpy.context.object; L.data.size = 1.5; L.data.energy = 150
+bpy.ops.object.light_add(type='AREA', location=PS + Vector((-0.6, 1.0, 1.6))); L = bpy.context.object; L.data.size = 1.5; L.data.energy = 35
 L.rotation_euler = (PS + Vector((0, 0, 0.76)) - L.location).to_track_quat('-Z', 'Y').to_euler()
 T0 = PS + Vector((0, 0, 0.76))
 for i in range(3):
@@ -79,7 +79,7 @@ shot('07_props', T0 + Vector((0.0, -1.35, 0.75)), T0 + Vector((0, 0.02, 0.08)), 
 st = props.pedestal(pc, PS + Vector((2.5, 0, 0)))
 props.stanchion(pc, PS + Vector((3.5, 0, 0)), 'st_a'); props.stanchion(pc, PS + Vector((4.4, 0, 0)), 'st_b')
 props.velvet_rope(pc, PS + Vector((3.5, 0, 0.9)), PS + Vector((4.4, 0, 0.9)), 0.13, name='rope_demo')
-bpy.ops.object.light_add(type='AREA', location=PS + Vector((3.4, -2.5, 2.5))); L = bpy.context.object; L.data.size = 3; L.data.energy = 600
+bpy.ops.object.light_add(type='AREA', location=PS + Vector((3.4, -2.5, 2.5))); L = bpy.context.object; L.data.size = 3; L.data.energy = 250
 L.rotation_euler = (PS + Vector((3.4, 0, 0.6)) - L.location).to_track_quat('-Z', 'Y').to_euler()
 shot('08_pedestal_stanchions', PS + Vector((3.4, -4.2, 1.2)), PS + Vector((3.4, 0, 0.6)), 30, res=(1280, 720))
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, 'stills_scene.blend'))

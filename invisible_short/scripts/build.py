@@ -14,6 +14,15 @@ CONSOLE = Vector((2.35, 2.55, 0.0))     # table where the buyer counts the money
 ROW0 = 0.6                              # first chair row y
 
 
+def apply(arm, seq, at, heading, start_frame=1):
+    """mocap.apply, but `at` is the true world (x, y) of the hips: mocap.apply
+    also rotates `at` by `heading` about the origin, so pre-rotate it back."""
+    h = math.radians(heading)
+    x, y = at
+    a = (x * math.cos(-h) - y * math.sin(-h), x * math.sin(-h) + y * math.cos(-h))
+    return mocap.apply(arm, seq, start_frame=start_frame, at=a, heading=heading)
+
+
 def world_and_render(res=(720, 1280), samples=32):
     scn = bpy.context.scene
     scn.render.engine = 'CYCLES'; scn.cycles.device = 'CPU'
@@ -23,7 +32,7 @@ def world_and_render(res=(720, 1280), samples=32):
     scn.render.resolution_x, scn.render.resolution_y = res
     scn.render.fps = 30
     scn.render.use_motion_blur = False
-    scn.view_settings.view_transform = 'AgX'; scn.view_settings.look = 'AgX - Medium High Contrast'
+    scn.view_settings.view_transform = 'AgX'; scn.view_settings.look = 'AgX - Medium High Contrast'; scn.view_settings.exposure = -0.4
     w = bpy.data.worlds.new('sky'); scn.world = w; w.use_nodes = True
     nt = w.node_tree; bg = nt.nodes['Background']
     sky = nt.nodes.new('ShaderNodeTexSky'); sky.sky_type = 'NISHITA'
@@ -106,7 +115,7 @@ def place_seated(p, chair_src_root, at, heading=180.0):
     seq.add('sit_down_get_up', start=0.3, end=2.3)
     seq.add('sit_down_get_up', start=4.1, end=4.8, blend=0.4)
     seq.add('sit_down_get_up', start=1.75, end=2.3, blend=0.4, hold=1.5)
-    res = mocap.apply(p['arm'], seq, start_frame=1, at=at, heading=heading)
+    res = apply(p['arm'], seq, at, heading)
     parts = mocap.fit_chair(p['arm'], res, None, back=True)
     seat = parts[0]
     seat_top = seat.location.z + seat.dimensions.z / 2
