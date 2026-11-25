@@ -37,10 +37,10 @@ class Track:
         remaining = total
         while remaining > 0.05:
             bl = 0.0 if first else 0.4
-            seg = min(remaining + (bl if not first else 0), b - self.idle_pos)
-            if seg < 0.7:
-                self.idle_pos = a
-                continue
+            want = max(remaining + bl, bl + 0.25)
+            if b - self.idle_pos < min(want, 0.8):
+                self.idle_pos = a                     # wrap the idle clip
+            seg = min(want, b - self.idle_pos)
             self.seq.add(self.idle, start=self.idle_pos, end=self.idle_pos + seg, blend=bl)
             self.items.append(('idle', self.t - bl))
             self.t = self.t - bl + seg
