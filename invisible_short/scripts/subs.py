@@ -13,6 +13,8 @@ def ts(t):
 def chunks(words):
     out, cur = [], []
     for w in words:
+        if cur and len(' '.join(x[2] for x in cur + [w])) > 17:
+            out.append(cur); cur = []
         cur.append(w)
         txt = w[2]
         end_sent = txt.endswith(('.', ',', '?', '!'))
