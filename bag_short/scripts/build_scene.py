@@ -214,9 +214,9 @@ chars.head_turn(jw, F(10.9), F(13.3), yaw=8, pitch=-2, blend=8)
 apply(de, [dict(clip='point', start=1.2, end=9.0)], DET, 90, FLOOR_IN)
 chars.finger_pose(de, 'Right', 'point', F(0.3), F(8.0), blend=6)
 # scientist bends over the brain with a magnifier (look_at_device: hands at chest)
-apply(sc, [dict(clip='look_at_device', start=1.1, end=8.0)], SCI, 0, FLOOR_BACK)
-chars.head_turn(sc, 1, END, yaw=0, pitch=22, blend=12)
-chars.finger_pose(sc, 'Right', 'grip', 1, END, blend=1)
+apply(sc, [dict(clip='look_at_device', start=1.1, end=8.0)], SCI, 0, FLOOR_BACK, start=F(15.3))   # magnifier up by ~15.8 s
+chars.head_turn(sc, F(15.3), END, yaw=0, pitch=22, blend=12)
+chars.finger_pose(sc, 'Right', 'grip', F(15.3), END, blend=1)
 # Jamie in jail: calm standing idle, head down (sad), crumpled bag in his right hand
 apply(jj, [dict(clip='idle_standing', start=0.3, end=3.6), dict(clip='idle_still', start=0.4, end=3.6, blend=0.45),
            dict(clip='idle_standing', start=0.5, end=3.6, blend=0.45), dict(clip='idle_still', start=0.4, end=2.5, blend=0.45)],

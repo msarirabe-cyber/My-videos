@@ -118,14 +118,14 @@ def build(cam, S, F):
 
     # ---- segment B: jail (14.65 - 16.0 s)
     B = Seg()
-    B.k(14.65, V(jjx + 0.38, JB + 0.95, FJ + 1.55), lambda t: jj_h(t) + V(0, 0, -0.08), 32)          # 10 push through the bars
-    B.k(16.00, V(jjx + 0.30, JB + 0.42, FJ + 1.52), lambda t: jj_h(t) + V(0, 0, -0.10), 34)
+    B.k(14.65, V(jjx + 0.15, JB + 0.95, FJ + 1.55), lambda t: jj_h(t) + V(0, 0, -0.08), 32)          # 10 push through the bars
+    B.k(16.00, V(jjx + 0.14, JB + 0.45, FJ + 1.52), lambda t: jj_h(t) + V(0, 0, -0.10), 34)
 
     # ---- segment C: back office, the brain (16.0 - 18.55 s)
     C = Seg()
     dome = V(S['DOME'][0], S['DOME'][1], 1.26)
-    C.k(16.00, V(5.20, 25.20, 1.85), dome + V(0, 0.5, 0.15), 26)                                     # 11 push in to the dome
-    C.k(18.55, V(5.75, 25.28, 1.70), dome + V(0, 0.42, 0.10), 30)
+    C.k(16.00, V(5.35, 25.45, 1.78), dome + V(0, 0.45, 0.18), 28)                                     # 11 push in to the dome
+    C.k(18.55, V(6.05, 25.45, 1.62), dome + V(0, 0.35, 0.12), 38)
 
     # ---- segment D: jail, slow pull back to the end (18.55 - 24.3 s)
     D = Seg()
