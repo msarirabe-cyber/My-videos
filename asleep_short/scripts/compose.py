@@ -11,12 +11,16 @@ HEAD = json.load(open(os.path.join(HERE, '..', 'work', 'idiot_head.json'))) if o
 
 
 def chunks():
-    """2-3 words per caption, breaking after punctuation"""
+    """2-3 words per caption: break after punctuation; else pairs (a 3rd word joins if it ends the phrase)"""
     out, cur = [], []
-    for w in WORDS:
+    W = WORDS
+    for i, w in enumerate(W):
         cur.append(w)
         end_punct = w['w'][-1] in ',.!?'
-        if len(cur) == 3 or (len(cur) >= 2 and end_punct) or (end_punct and len(cur) == 1 and w['w'].lower() in ('couch.', 'love.')):
+        nxt = W[i + 1] if i + 1 < len(W) else None
+        if end_punct or len(cur) == 3:
+            out.append(cur); cur = []
+        elif len(cur) == 2 and not (nxt and nxt['w'][-1] in ',.!?'):
             out.append(cur); cur = []
     if cur: out.append(cur)
     res = []
@@ -71,17 +75,17 @@ def overlay(img, t):
     if 0.28 <= t < 0.95:
         k = min(1.0, (t - 0.28) / 0.1)
         sc = 0.6 + 0.4 * k + 0.08 * math.sin(min(1, (t - 0.28) / 0.2) * math.pi)
-        ty = H * 0.17
-        draw_text(img, 'IDIOT', W / 2, ty, 150 * s, fill=(255, 225, 40), scale=sc)
+        ty = H * 0.13
+        draw_text(img, 'IDIOT', W * 0.30, ty, 150 * s, fill=(255, 225, 40), scale=sc)
         f = str(int(round(t * FPS)) + 1)
         hx, hy = HEAD.get(f, (0.5, 0.45))
         tx, tyh = hx * W, (1 - hy) * H
-        sx, sy = W / 2, ty + 95 * s
+        sx, sy = W * 0.30, ty + 90 * s
         dx, dy = tx - sx, tyh - sy
         L = math.hypot(dx, dy) or 1
-        ex, ey = tx - dx / L * 120 * s, tyh - dy / L * 120 * s
+        ex, ey = tx - dx / L * 150 * s, tyh - dy / L * 150 * s
         if k > 0.5:
-            arrow(img, sx, sy, ex, ey, 18 * s)
+            arrow(img, sx, sy, ex, ey, 22 * s)
     return img
 
 
