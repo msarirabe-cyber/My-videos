@@ -228,7 +228,7 @@ chars.clear_bag(jc); chars.clear_bag(jw); chars.scarf(fr)
 
 # hand props
 scn.frame_set(F(16.0))
-cb = props.crumpled_bag((0, 0, 0), size=0.11)
+cb = props.crumpled_bag((0, 0, 0), size=0.16)
 chars.attach_to_hand(jj, cb, 'Right', F(16.0), palm_offset=0.035)
 scn.frame_set(F(16.0))
 mg, mgo = props.polyhaven('magnifying_glass_01', 'magnifier', (0, 0, 0))
@@ -301,6 +301,12 @@ for o in [cab, br] + tobj + mono + list(dome.values()) + [c for c in dome['brain
     if o.type in ('MESH', 'CURVE') and PR not in o.users_collection:
         PR.objects.link(o)
 # Ink is computed over the WHOLE scene in one pass (so everything occludes everything).
+for o in bpy.data.objects:          # far background: no ink (cheaper, softer backdrop)
+    if o.type == 'MESH' and (o.name.startswith(('Trees', 'Ground', 'Bush')) or BG in o.users_collection):
+        o.lineart.usage = 'EXCLUDE'
+for o in jail:                      # 650k-poly jail model: lighter (bars kept at full detail)
+    if o.type == 'MESH' and len(o.data.polygons) > 20000 and not o.name.startswith('Object_2'):
+        d = o.modifiers.new('dec', 'DECIMATE'); d.ratio = 0.2
 la_all = toon.lineart('ink', None, thickness=3, crease=145, intersection=False)
 
 # ------------------------------------------------------------------ lights
@@ -322,6 +328,7 @@ L('AREA', (7.0, 27.2, 2.6), (7.1, 25.2, 1.0), 220, (1.0, 0.85, 0.65), size=1.0, 
 L('AREA', (5.5, 24.9, 2.0), (7.4, 25.6, 1.4), 120, (0.55, 0.7, 1.0), size=0.6, name='backroom_rim')
 L('AREA', (100, JBARS_Y - 1.4, FLOOR_JAIL + 3.0), (100, JBARS_Y - 1.6, FLOOR_JAIL), 160, (0.75, 0.82, 1.0), size=0.8, name='jail_top')
 L('AREA', (101.3, JBARS_Y - 3.0, FLOOR_JAIL + 2.0), (100, J_J[1], FLOOR_JAIL + 1.5), 140, (1.0, 0.7, 0.45), size=0.5, name='jail_rim')
+L('AREA', (100.4, JBARS_Y + 1.2, FLOOR_JAIL + 2.2), (100, J_J[1], FLOOR_JAIL + 1.4), 260, (1.0, 0.85, 0.7), size=1.2, name='jail_front')
 L('AREA', (6.1, 9.8, 2.6), (6.1, 12.3, 1.6), 90, (0.5, 0.65, 1.0), size=1.5, name='rim_door')
 L('AREA', (6.4, 18.0, 2.6), (7.0, 16.3, 1.6), 120, (0.55, 0.7, 1.0), size=0.8, name='rim_counter')
 
