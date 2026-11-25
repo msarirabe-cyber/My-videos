@@ -76,7 +76,7 @@ def aim(cam, eye, target, lens=35, roll=0.0):
 def camera():
     s = bpy.context.scene
     cam = bpy.data.objects.new('Cam', bpy.data.cameras.new('Cam')); s.collection.objects.link(cam)
-    s.camera = cam; cam.data.clip_start = 0.02; cam.data.sensor_width = 36
+    s.camera = cam; cam.data.clip_start = 0.03; cam.data.sensor_width = 36
     return cam
 
 

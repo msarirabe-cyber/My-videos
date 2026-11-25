@@ -137,7 +137,7 @@ def gp_material(name, color=(0, 0, 0, 1)):
     return m
 
 
-def lineart(name, collection=None, thickness=4, crease=140, opacity=1.0, scene=None):
+def lineart(name, collection=None, thickness=4, crease=140, opacity=1.0, scene=None, intersection=True):
     """Grease-pencil Line Art over a collection (or the whole scene)."""
     scene = scene or bpy.context.scene
     gp = bpy.data.grease_pencils.new(name)
@@ -153,8 +153,11 @@ def lineart(name, collection=None, thickness=4, crease=140, opacity=1.0, scene=N
     md.target_layer = 'ink'; md.target_material = mat
     md.thickness = thickness; md.opacity = opacity
     md.use_crease = True; md.crease_threshold = __import__('math').radians(crease)
-    md.use_material = True; md.use_intersection = True; md.use_contour = True
+    md.use_material = True; md.use_intersection = intersection; md.use_contour = True
     md.use_loose = False
+    for a, v in (('use_clip_plane_boundaries', True), ('use_image_boundary_trimming', True), ('use_overlap_edge_type_support', False)):
+        if hasattr(md, a):
+            setattr(md, a, v)
     try:
         md.use_back_face_culling = True
     except Exception:
