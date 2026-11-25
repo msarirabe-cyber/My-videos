@@ -1,5 +1,10 @@
 # UPDATES FROM THE OWNER - read this first, it overrides everything (newest at the top)
 
+## 2026-11-25 - CAMERA SPEED: BRISK, LEANING TOWARD SLOW - ONE CONTINUOUS CAMERA (ALL videos)
+- Not fast, not plain brisk: **brisk but on the slower side.** Moves are smooth and unhurried; shots about **2-3 s** each; glides between purposes about **0.7-1 s**, eased in and out.
+- **ONE camera, NO CUTS for the whole video** - it travels from purpose to purpose (following looks, objects, movement); a change of place = the camera moves through/over something (window, sky, wall). No hard cuts, no dissolves.
+- Everything else from the 2026-11-24 rules stays (one clear purpose per shot, action completes before moving on, never random, no shaking).
+
 ## 2026-11-24 - ACTING GUIDE (ALL videos)
 Read and follow the new **CLAUDE.md section 10.12 ACTING GUIDE** for how every character moves and idles: move only when the story needs it; idle = calm breathing, blinks, small weight shifts, eyes on something meaningful (never frozen, never fidgety, never shaking); every action = look first -> small anticipation -> one clear action -> follow-through -> hold the result -> smooth blend back to idle; others react a beat later.
 
