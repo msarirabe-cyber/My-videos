@@ -111,7 +111,8 @@ def build(cam, S, F):
     A.k(10.45, lambda t: fr_h(t) + V(0.08, 0.70, 0.0), lambda t: fr_h(t) + V(0, 0, -0.02), 46)
     A.k(11.20, lambda t: jw_h(t) + V(-0.38, 1.05, 0.0), lambda t: jw_h(t) + V(-0.24, 0, -0.04), 36)  # 8 reveal pan to Jamie
     A.k(13.20, lambda t: jw_h(t) + V(-0.30, 0.92, 0.0), lambda t: jw_h(t) + V(-0.20, 0, -0.04), 37)
-    A.k(13.55, V(7.62, 14.0, 2.25), V(9.2, 17.8, 3.0), 34)                                          # 9 through the window...
+    A.k(13.45, V(6.95, 13.55, 1.95), V(3.8, 14.6, 2.9), 34)                                         #   look up and round...
+    A.k(13.72, V(7.55, 13.95, 2.35), V(9.0, 17.5, 3.1), 34)                                         #   ...through the window                                          # 9 through the window...
     A.k(13.95, V(8.45, 16.85, 2.95), V(10.05, 18.6, 3.42), 36)                                      #   ...to the CCTV camera
     A.k(14.30, V(8.30, 17.55, 2.30), V(10.05, 19.5, 2.02), 32)                                      #   follow the cable down
     A.k(14.65, V(8.42, 17.70, 2.27), V(10.05, 19.5, 2.02), 32)
@@ -136,11 +137,20 @@ def build(cam, S, F):
     wipes = [14.65, 16.0, 18.55]
     total = int(24.3 * 30)
     cam.rotation_mode = 'QUATERNION'
-    for f in range(1, total + 1):
-        t = (f - 1) / 30.0
+    def orient(t):
         seg = [s for t0, s in segs if t >= t0 - 1e-6][-1]
         e, g, lens = seg.eval(t)
-        q = (Vector(g) - Vector(e)).to_track_quat('-Z', 'Y')
+        return e, (Vector(g) - Vector(e)).to_track_quat('-Z', 'Y'), lens
+    # turns that are too fast when aimed by a target point: even rotation (slerp) instead
+    EVEN = [(13.2, 13.95)]
+    for f in range(1, total + 1):
+        t = (f - 1) / 30.0
+        e, q, lens = orient(t)
+        for a, b in EVEN:
+            if a < t < b:
+                qa = orient(a)[1]; qb = orient(b)[1]
+                u = (t - a) / (b - a); u = u * u * (3 - 2 * u)
+                q = qa.slerp(qb, u)
         cam.location = Vector(e); cam.rotation_quaternion = q; cam.data.lens = float(lens)
         cam.keyframe_insert('location', frame=f); cam.keyframe_insert('rotation_quaternion', frame=f)
         cam.data.keyframe_insert('lens', frame=f)
