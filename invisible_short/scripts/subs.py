@@ -18,7 +18,7 @@ def chunks(words):
         cur.append(w)
         txt = w[2]
         end_sent = txt.endswith(('.', ',', '?', '!'))
-        if len(cur) == 3 or (len(cur) >= 2 and end_sent) or (end_sent and len(cur) == 1 and len(txt) > 6):
+        if len(cur) == 3 or end_sent:
             out.append(cur); cur = []
     if cur: out.append(cur)
     return out

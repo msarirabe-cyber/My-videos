@@ -24,11 +24,13 @@ Dialogue: 1,0:00:07.86,0:00:08.61,Cap,,0,0,0,,{\fad(40,0)}I AM.
 Dialogue: 1,0:00:08.82,0:00:09.42,Cap,,0,0,0,,{\fad(40,0)}BUT THE STATUE
 Dialogue: 1,0:00:09.42,0:00:10.27,Cap,,0,0,0,,{\fad(40,0)}WAS INVISIBLE.
 Dialogue: 1,0:00:10.58,0:00:10.98,Cap,,0,0,0,,{\fad(40,0)}THERE WAS NOTHING
-Dialogue: 1,0:00:10.98,0:00:12.07,Cap,,0,0,0,,{\fad(40,0)}THERE, JUST AIR.
+Dialogue: 1,0:00:10.98,0:00:11.38,Cap,,0,0,0,,{\fad(40,0)}THERE,
+Dialogue: 1,0:00:11.46,0:00:12.07,Cap,,0,0,0,,{\fad(40,0)}JUST AIR.
 Dialogue: 1,0:00:12.28,0:00:13.00,Cap,,0,0,0,,{\fad(40,0)}BUT SOME IDIOT
 Dialogue: 1,0:00:13.00,0:00:13.62,Cap,,0,0,0,,{\fad(40,0)}ACTUALLY BOUGHT
-Dialogue: 1,0:00:13.62,0:00:14.30,Cap,,0,0,0,,{\fad(40,0)}IT. HE GOT
-Dialogue: 1,0:00:14.30,0:00:15.16,Cap,,0,0,0,,{\fad(40,0)}A CERTIFICATE AND
+Dialogue: 1,0:00:13.62,0:00:14.02,Cap,,0,0,0,,{\fad(40,0)}IT.
+Dialogue: 1,0:00:14.08,0:00:14.40,Cap,,0,0,0,,{\fad(40,0)}HE GOT A
+Dialogue: 1,0:00:14.40,0:00:15.16,Cap,,0,0,0,,{\fad(40,0)}CERTIFICATE AND
 Dialogue: 1,0:00:15.16,0:00:15.76,Cap,,0,0,0,,{\fad(40,0)}INSTRUCTIONS TO
 Dialogue: 1,0:00:15.76,0:00:16.26,Cap,,0,0,0,,{\fad(40,0)}KEEP AN EMPTY
 Dialogue: 1,0:00:16.26,0:00:16.74,Cap,,0,0,0,,{\fad(40,0)}SPACE IN HIS
