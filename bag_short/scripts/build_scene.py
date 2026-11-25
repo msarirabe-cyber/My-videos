@@ -200,9 +200,9 @@ chars.finger_pose(jc, 'Right', 'point', F(0.25), F(5.0), blend=6)
 # cashier: hands come up, she steps back from the counter
 apply(ca, [dict(clip='idle_standing', start=0.2, end=1.0), dict(clip='scared', start=1.55, end=5.0, blend=0.35)], CASH, -90, FLOOR_IN)
 # Jamie + friend walk up side by side and stop at the door, then calm idle
-apply(jw, [dict(clip='walk', start=0.0, end=3.25), dict(clip='idle_standing', start=0.3, end=9.5, blend=0.45)],
+apply(jw, [dict(clip='walk', start=0.0, end=3.25), dict(clip='idle_standing', start=0.3, end=3.6, blend=0.45), dict(clip='idle_still', start=0.4, end=3.4, blend=0.45)],
       J_W0, 180, FLOOR_OUT, start=F(4.55))
-apply(fr, [dict(clip='walk', start=0.0, end=3.25), dict(clip='idle_standing', start=2.0, end=11.2, blend=0.45)],
+apply(fr, [dict(clip='walk', start=0.0, end=3.25), dict(clip='idle_standing', start=0.6, end=3.6, blend=0.45), dict(clip='idle_still', start=0.8, end=3.8, blend=0.45)],
       FR_W0, 180, FLOOR_OUT, start=F(4.7))
 # friend turns his head to Jamie (on his right) in disbelief during "But Jamie's mask..."
 chars.head_turn(fr, F(10.75), F(13.3), yaw=-48, pitch=-4, blend=7)
@@ -216,9 +216,11 @@ apply(sc, [dict(clip='look_at_device', start=1.1, end=8.0)], SCI, 0, FLOOR_BACK)
 chars.head_turn(sc, 1, END, yaw=0, pitch=22, blend=12)
 chars.finger_pose(sc, 'Right', 'grip', 1, END, blend=1)
 # Jamie in jail: calm standing idle, head down (sad), crumpled bag in his right hand
-apply(jj, [dict(clip='idle_standing', start=0.3, end=15.9)], J_J, 180, FLOOR_JAIL)
-chars.head_turn(jj, 1, END, yaw=0, pitch=24, blend=1)
-chars.finger_pose(jj, 'Right', 'grip', 1, END, blend=1)
+apply(jj, [dict(clip='idle_standing', start=0.3, end=3.6), dict(clip='idle_still', start=0.4, end=3.6, blend=0.45),
+           dict(clip='idle_standing', start=0.5, end=3.6, blend=0.45), dict(clip='idle_still', start=0.4, end=2.5, blend=0.45)],
+      J_J, 180, FLOOR_JAIL, start=F(14.2))
+chars.head_turn(jj, F(14.2), END, yaw=0, pitch=24, blend=1)
+chars.finger_pose(jj, 'Right', 'grip', F(14.2), END, blend=1)
 
 # worn props
 scn.frame_set(1)
@@ -270,9 +272,9 @@ for mname in ('AsphaltDamaged', 'Road', 'Asphalt'):
     g = nt.nodes.new('ShaderNodeBsdfGlossy'); g.inputs['Roughness'].default_value = 0.12
     s2r = nt.nodes.new('ShaderNodeShaderToRGB'); nt.links.new(g.outputs[0], s2r.inputs[0])
     r = nt.nodes.new('ShaderNodeValToRGB'); r.color_ramp.interpolation = 'CONSTANT'
-    r.color_ramp.elements[1].position = 0.35; r.color_ramp.elements[1].color = (0.9, 0.75, 0.55, 1)
+    r.color_ramp.elements[1].position = 0.75; r.color_ramp.elements[1].color = (0.55, 0.45, 0.35, 1)
     nt.links.new(s2r.outputs[0], r.inputs[0])
-    em = nt.nodes.new('ShaderNodeEmission'); nt.links.new(r.outputs[0], em.inputs[0]); em.inputs[1].default_value = 0.6
+    em = nt.nodes.new('ShaderNodeEmission'); nt.links.new(r.outputs[0], em.inputs[0]); em.inputs[1].default_value = 0.35
     add = nt.nodes.new('ShaderNodeAddShader'); nt.links.new(surf, add.inputs[0]); nt.links.new(em.outputs[0], add.inputs[1])
     nt.links.new(add.outputs[0], out.inputs['Surface'])
     for n in nt.nodes:                      # darker, wetter asphalt
@@ -294,18 +296,12 @@ for o in bpy.data.objects:
 for o in bpy.data.objects:
     if o.type == 'MESH' and o.hide_render:
         o.lineart.usage = 'EXCLUDE'
-la_ch = toon.lineart('ink_chars', CH, thickness=4, intersection=False)
-la_set = toon.lineart('ink_set', SET, thickness=2, crease=150, intersection=False)
-la_jail = toon.lineart('ink_jail', JAIL, thickness=2, crease=150, intersection=False)
-la_bg = toon.lineart('ink_bg', BG, thickness=1, crease=160, opacity=0.6, intersection=False)
 PR = chars.coll('PROPS')
 for o in [cab, br] + tobj + mono + list(dome.values()) + [c for c in dome['brain'].children]:
     if o.type in ('MESH', 'CURVE') and PR not in o.users_collection:
         PR.objects.link(o)
-la_pr = toon.lineart('ink_props', PR, thickness=3)
-for o in bpy.data.objects:
-    if o.type == 'MESH' and CH in o.users_collection:
-        pass
+# Ink is computed over the WHOLE scene in one pass (so everything occludes everything).
+la_all = toon.lineart('ink', None, thickness=3, crease=145, intersection=False)
 
 # ------------------------------------------------------------------ lights
 L = look.light
@@ -316,7 +312,8 @@ for i, (x, y) in enumerate(((2, 17), (6.5, 17), (2, 21.5), (6.5, 21.5), (9.3, 18
 L('AREA', (6.2, 13.6, 2.4), (6.1, 11.2, 1.5), 380, (1.0, 0.8, 0.55), size=2.2, name='doorglow')
 L('AREA', (3.0, 14.0, 1.8), (4.0, 10.0, 0.5), 300, (1.0, 0.82, 0.6), size=3.0, name='windowglow')
 for i, (x, y) in enumerate(((0, -3.5), (6, -3.5), (12, -3.5), (6, -9))):
-    l = L('SPOT', (x, y, 6.4), (x, y, 0), 1600, (0.85, 0.92, 1.0), size=0.2, name=f'canopy{i}')
+    l = L('SPOT', (x, y, 6.4), (x, y, 0), 700, (0.85, 0.92, 1.0), size=0.2, name=f'canopy{i}')
+    l.data.spot_blend = 0.9
     l.data.spot_size = math.radians(85); l.data.use_shadow = False
 for i, g in enumerate(LAMPS):
     l = L('POINT', (g.location.x, g.location.y + 1.2, 6.5), (0, 0, 0), 900, (1.0, 0.62, 0.28), size=0.2, name=f'sodium{i}')

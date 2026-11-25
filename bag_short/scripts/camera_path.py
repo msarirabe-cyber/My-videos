@@ -95,13 +95,13 @@ def build(cam, S, F):
     A = Seg()
     A.k(0.00, lambda t: jc_h(t) + V(0.64, -0.10, 0.01), lambda t: jc_h(t) + V(0, 0, -0.01), 46)      # 1 face through bag
     A.k(0.95, lambda t: jc_h(t) + V(0.53, -0.09, 0.01), lambda t: jc_h(t) + V(0, 0, -0.01), 46)
-    A.k(1.60, V(6.15, 18.35, 1.92), V(8.05, 16.15, 1.38), 24)                                        # 2 pull back: pointing at till
-    A.k(2.00, V(6.05, 18.45, 1.95), V(8.05, 16.15, 1.38), 24)
+    A.k(1.60, V(6.05, 15.35, 1.95), V(8.60, 16.55, 1.30), 24)                                        # 2 pull back: pointing at till
+    A.k(2.00, V(5.98, 15.28, 1.97), V(8.60, 16.55, 1.30), 24)
     A.k(2.60, lambda t: jc_h(t) + V(0.56, -0.46, 0.10), lambda t: jc_h(t) + V(0, 0, 0.03), 40)       # 3 push in: the bag
     A.k(3.55, lambda t: jc_h(t) + V(0.47, -0.40, 0.08), lambda t: jc_h(t) + V(0, 0, 0.03), 42)
     A.k(3.95, V(7.75, 14.55, 2.15), V(7.3, 16.6, 1.6), 30)                                          # 4 out through the window
-    A.k(4.65, V(5.0, -30.0, 9.5), V(5.5, 6.0, 2.2), 24)                                             #   crane up: street + station
-    A.k(5.00, V(5.3, -28.8, 9.0), V(5.6, 6.5, 2.0), 24)
+    A.k(4.65, V(-12.0, -24.0, 8.0), V(5.0, 8.0, 2.5), 26)                                             #   crane up: street + station
+    A.k(5.00, V(-11.2, -23.0, 7.6), V(5.2, 8.5, 2.3), 26)
     A.k(5.75, live(lambda t: (jw_h(t) + fr_h(t)) / 2 + V(0.05, 2.55, -0.25)), live(lambda t: (jw_h(t) + fr_h(t)) / 2 + V(0, 0, -0.25)), 30)   # 5 front retreat
     A.k(6.56, live(lambda t: (jw_h(t) + fr_h(t)) / 2 + V(0.05, 2.45, -0.22)), live(lambda t: (jw_h(t) + fr_h(t)) / 2 + V(0, 0, -0.25)), 30)
     A.k(7.20, live(lambda t: (jw_h(t) + fr_h(t)) / 2 + V(1.95, 1.05, -0.05)), live(lambda t: (jw_h(t) + fr_h(t)) / 2 + V(0, 0, -0.22)), 28)   # 6 side tracking
@@ -123,8 +123,8 @@ def build(cam, S, F):
     # ---- segment C: back office, the brain (16.0 - 18.55 s)
     C = Seg()
     dome = V(S['DOME'][0], S['DOME'][1], 1.26)
-    C.k(16.00, V(5.25, 25.25, 1.80), dome + V(0, 0.35, 0.12), 30)                                     # 11 push in to the dome
-    C.k(18.55, V(5.85, 25.32, 1.62), dome + V(0, 0.25, 0.05), 36)
+    C.k(16.00, V(5.20, 25.20, 1.85), dome + V(0, 0.5, 0.15), 26)                                     # 11 push in to the dome
+    C.k(18.55, V(5.75, 25.28, 1.70), dome + V(0, 0.42, 0.10), 30)
 
     # ---- segment D: jail, slow pull back to the end (18.55 - 24.3 s)
     D = Seg()

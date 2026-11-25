@@ -159,7 +159,7 @@ def lineart(name, collection=None, thickness=4, crease=140, opacity=1.0, scene=N
         if hasattr(md, a):
             setattr(md, a, v)
     try:
-        md.use_back_face_culling = True
+        md.use_back_face_culling = False      # single-sided walls must still hide lines behind them
     except Exception:
         pass
     return ob
