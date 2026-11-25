@@ -13,7 +13,7 @@ A = os.path.join(REPO, 'assets')
 
 # room coordinates (metres): main room x[-1.01, 4.49], y[-5.25, 0.19], floor z=0.02, ceiling 3.02
 WIN_Y = (-3.05, -1.85)      # window opening on the right wall (x = 4.49)
-WIN_Z = (0.18, 2.62)
+WIN_Z = (0.06, 2.62)
 WALL_X = 4.49
 STAIR_X = (-2.18, -1.12)
 STAIR_BOTTOM_Y = -1.05
@@ -134,6 +134,10 @@ def build_room():
     for k, o in room.items():
         R[k] = o
     # balcony furniture + railing go away (the area becomes the stair hall)
+    # coffee table + book moved 35 cm toward the TV (room to kneel between couch and table)
+    for k in ('Object_12', 'Object_2'):
+        if k in R:
+            R[k].matrix_world = Matrix.Translation((0, -0.35, 0)) @ R[k].matrix_world
     for k in ('Object_9', 'Object_11', 'Object_15', 'Object_3'):
         if k in R:
             R[k].hide_render = True; R[k].hide_viewport = True
@@ -280,15 +284,15 @@ def build_outside():
     grass = noisy(mat('grass', (0.045, 0.10, 0.03), 0.95), scale=60, amt=0.25, bump=0.25, col2=(0.08, 0.13, 0.035, 1))
     asphalt = noisy(mat('asphalt', (0.06, 0.06, 0.065), 0.8), scale=120, amt=0.3, bump=0.1)
     conc = noisy(mat('concrete', (0.45, 0.44, 0.42), 0.8), scale=40, amt=0.1, bump=0.05)
-    block('yard', (WALL_X + 0.17, -40, -0.25), (14.0, 40, -0.05), grass, 0)
-    block('sidewalk', (14.0, -40, -0.25), (15.8, 40, 0.0), conc, 0.01)
+    block('yard', (WALL_X + 0.17, -40, -0.25), (14.0, 40, 0.02), grass, 0)
+    block('sidewalk', (14.0, -40, -0.25), (15.8, 40, 0.02), conc, 0.01)
     block('curb', (15.8, -40, -0.25), (16.0, 40, -0.02), conc, 0.01)
     block('street', (16.0, -40, -0.35), (24.0, 40, -0.16), asphalt, 0)
     block('curb2', (24.0, -40, -0.25), (24.2, 40, -0.02), conc, 0.01)
     block('sidewalk2', (24.2, -40, -0.25), (26.0, 40, 0.0), conc, 0.01)
     block('yard2', (26.0, -40, -0.25), (60, 40, -0.05), grass, 0)
     # walkway from the street to the front door (door is south of the window, off screen)
-    block('walkway', (WALL_X + 0.17, -6.4, -0.25), (14.0, -5.2, -0.03), conc, 0.01)
+    block('walkway', (WALL_X + 0.17, -6.4, -0.25), (14.0, -5.2, 0.03), conc, 0.01)
     # lane markings: plain dashes (no text)
     paint = mat('lane', (0.85, 0.75, 0.3), 0.6)
     for k in range(-12, 13):

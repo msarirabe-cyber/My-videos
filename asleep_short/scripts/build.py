@@ -253,7 +253,7 @@ def build_actors(R, tv, bag, laptop, pillow, cuffs, watch, extras):
             t = (f + res.frames[0] - 1) / FPS
             m = tvmat(t)
             # grip point: middle of the TV side edge, from behind the wrist
-            gp = m @ Vector((sx * half * -1, -0.01, 0.09 + 0.565 * 0.5))      # TV is turned 180: local x flips
+            gp = m @ Vector((-sx * half * -1, -0.01, 0.09 + 0.565 * 0.5))     # TV turned 180; his left = world +x
             w = ease((t - 3.86) / 0.32) * (1 - ease((t - 5.05) / 0.3))
             goal[f] = cur[f] * (1 - w) + L.to_local(res, np.array(gp)) * w
         res.M = mocap.arm_ik(T_, res.M, res.hips, side, goal, Pk)
@@ -290,7 +290,12 @@ def build_actors(R, tv, bag, laptop, pillow, cuffs, watch, extras):
         w_in = ease((t - 4.80) / 0.25) * (1 - ease((t - 5.75) / 0.25))
         w_h = ease((t - 5.75) / 0.25) * (1 - ease((t - 6.2) / 0.2))
         tgt = bag_open + Vector((0, 0, 0.05 * ease((t - 5.05) / 0.3)))
-        goal[f] = cur[f] * (1 - w_in - w_h) + L.to_local(res, np.array(tgt)) * w_in + L.to_local(res, np.array(handle)) * w_h
+        g = cur[f] * (1 - w_in - w_h) + L.to_local(res, np.array(tgt)) * w_in + L.to_local(res, np.array(handle)) * w_h
+        # carrying: hold the bag a little away from the leg
+        w_c = ease((t - 6.05) / 0.3) * (1 - ease((t - 8.12) / 0.15))
+        left_w = np.array([-0.85, -0.53, 0.0]) * 0.22
+        g = g + (L.to_local(res, left_w) - L.to_local(res, np.zeros(3))) * w_c
+        goal[f] = g
     res.M = mocap.arm_ik(T_, res.M, res.hips, 'Left', goal, Pk)
     mocap.write_action(T_, res.M, res.hips, res.frames[0], res.action.name)
     face_keys(bl, [(4.5, dict(eyesHalf=0.35, smile=0.3, eyesClosed=0, mouthOpen=0)),
@@ -315,12 +320,12 @@ def build_actors(R, tv, bag, laptop, pillow, cuffs, watch, extras):
         elif t < land_t:
             u = (t - drop_t) / (land_t - drop_t)
             p0 = hand_last.to_translation()
-            p = Vector((p0.x + 0.05 * u, p0.y + 0.03 * u, p0.z + (0.02 - p0.z) * u * u))
+            p = Vector((p0.x - 0.08 * u, p0.y - 0.05 * u, p0.z + (0.02 - p0.z) * u * u))
             m = Matrix.Translation(p) @ hand_last.to_3x3().to_4x4() @ Matrix.Rotation(math.radians(-10 * u), 4, 'X')
         else:
             u = min(1.0, (t - land_t) / 0.25)
             p0 = hand_last.to_translation()
-            p = Vector((p0.x + 0.05, p0.y + 0.03, 0.02))
+            p = Vector((p0.x - 0.08, p0.y - 0.05, 0.02))
             m = Matrix.Translation(p) @ hand_last.to_3x3().to_4x4() @ Matrix.Rotation(math.radians(-10 + 4 * math.sin(u * math.pi)), 4, 'X')
         if f % 1 == 0:
             key_matrix(bag, f, m)
@@ -356,7 +361,7 @@ def build_actors(R, tv, bag, laptop, pillow, cuffs, watch, extras):
     T_ = res.T; Pk = mocap.target_fk(T_, res.M, res.hips)
     up = np.array([0, 0, 1.0])
     watch_pt = head + np.array([-0.05, -0.28, 0.12])
-    hugL = chest + np.array([-0.06, -0.20, 0.12]); hugR = chest + np.array([-0.06, 0.12, 0.16])
+    hugL = chest + np.array([-0.04, -0.22, 0.18]); hugR = chest + np.array([-0.04, 0.14, 0.22])
     for side, hug in (('Left', hugL), ('Right', hugR)):
         cur = Pk[:, T_.map[side + 'Hand']]; goal = cur.copy()
         for f in range(len(res.M)):
@@ -382,7 +387,7 @@ def build_actors(R, tv, bag, laptop, pillow, cuffs, watch, extras):
     p_mw0 = pillow.matrix_world.copy()
     _, rq, sc = p_mw0.decompose()
     start = Matrix.Translation((2.25, -0.42, 0.95)) @ Matrix.Rotation(math.radians(-12), 4, 'X') @ rq.to_matrix().to_4x4() @ Matrix.Diagonal((*sc, 1))
-    hugm = Matrix.Translation(Vector(chest) + Vector((-0.10, -0.04, 0.11))) @ Matrix.Rotation(math.radians(30), 4, 'X') @ rq.to_matrix().to_4x4() @ Matrix.Diagonal((*sc, 1))
+    hugm = Matrix.Translation(Vector(chest) + Vector((-0.04, -0.05, 0.19))) @ Matrix.Rotation(math.radians(30), 4, 'X') @ rq.to_matrix().to_4x4() @ Matrix.Diagonal((*sc, 1))
     pillow.parent = None
     for t in np.arange(0, END_T + 0.05, 1 / FPS):
         a = ease((t - 10.08) / 0.4)
@@ -407,9 +412,9 @@ def build_actors(R, tv, bag, laptop, pillow, cuffs, watch, extras):
     xs = (S.STAIR_X[0] + S.STAIR_X[1]) / 2
     shock = 15.30
     fam = {}
-    for kind, y, z, hd, clip, t_c in (('dad', -0.50, 0.02, 115, 'stretch_yawn', 13.25),
-                                      ('mom', -1.18, 0.22, 140, 'idle_still', 13.0),
-                                      ('kid', -1.45, 0.42, 150, 'stretch_yawn', 13.55)):
+    for kind, y, z, hd, clip, t_c in (('dad', -0.50, 0.038, 115, 'stretch_yawn', 13.25),
+                                      ('mom', -1.18, 0.238, 140, 'idle_still', 13.0),
+                                      ('kid', -1.47, 0.438, 150, 'stretch_yawn', 13.55)):
         c = make(kind); fam[kind] = c; A[kind] = c
         seq = mocap.Sequence()
         if clip == 'stretch_yawn':
@@ -420,7 +425,7 @@ def build_actors(R, tv, bag, laptop, pillow, cuffs, watch, extras):
         seq.add('idle_still', start=2.4, end=2.4 + max(0.3, shock - 0.15 - (t_c + 2.4)), blend=0.35)
         seq.add('surprised', start=4.30, end=5.05, blend=0.15)
         seq.add('idle_still', start=5.0, end=12.0, blend=0.45)
-        res = L.apply(c, seq, at=(xs + 0.25, y), heading=hd, floor_z=z, start_frame=F(t_c))
+        res = L.apply(c, seq, at=(xs + (0.12 if kind == 'kid' else 0.25), y), heading=hd, floor_z=z, start_frame=F(t_c))
         c.res = res
         char_visible(c, 12.9, END_T + 1)
     face_keys(fam['dad'], [(13.0, dict(mouthOpen=0, eyesHalf=0.5)), (13.9, dict(mouthOpen=1.0)), (14.4, dict(mouthOpen=0.0, eyesHalf=0.3)),
@@ -441,7 +446,7 @@ def build_actors(R, tv, bag, laptop, pillow, cuffs, watch, extras):
     ci.res = res
     # hands to the burglar's wrists at the click
     T_ = res.T; Pk = mocap.target_fk(T_, res.M, res.hips)
-    for side, other in (('Right', 'Left'), ('Left', 'Right')):
+    for side, other in (('Right', 'Right'), ('Left', 'Left')):
         cur = Pk[:, T_.map[side + 'Hand']]; goal = cur.copy()
         for f in range(len(res.M)):
             t = (f + res.frames[0] - 1) / FPS

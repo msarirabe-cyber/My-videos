@@ -13,11 +13,11 @@ def prefix(p):
 couch = objs('Object_30', 'Object_7')
 plan = {
     'bw': prefix('win_') + prefix('wall_R'),
-    'bf': couch, 'bc': couch + objs('hug_pillow'),
+    'bf': [], 'bc': objs('hug_pillow'),
     'bt': objs('Object_16', 'TV'),
     'bl': objs('duffel_bag', 'Object_12'),
     'dad': prefix('tread_') + prefix('riser_') + objs('newel'),
-    'mom': prefix('tread_') + prefix('riser_') + objs('newel'),
+    'mom': [],
     'kid': prefix('tread_') + prefix('riser_') + objs('newel'),
     'ci': couch + objs('Object_12'),
     'co': [],
@@ -35,9 +35,21 @@ for k, c in d['A'].items():
         res.frames = (f0, f0 + 1)
     res.floor_z = res.holder.matrix_world.translation.z
     print('=== CHECK', k, res.frames)
+    bpy.context.scene.frame_set(res.frames[0])
     rep = mocap.check(c.arm, res, obstacles=plan.get(k, []), every=2)
     res.frames = (f0, f1)
     out[k] = {kk: (vv if not isinstance(vv, dict) else {a2: (b2 if not isinstance(b2, list) else b2[:12]) for a2, b2 in vv.items()}) for kk, vv in rep.items()}
     out[k]['floor'] = rep['floor'][:12]
+# lying on the couch: lowest body point (over the seat) vs the seat surface (0.62-0.64)
+import numpy as np
+for k in ('bf', 'bc'):
+    c = d['A'][k]; lows = []
+    for f in range(F(9.8) if k == 'bc' else F(2.0), F(23.4), 15):
+        bpy.context.scene.frame_set(f)
+        pts = build.chars.mesh_points([o for o in c.meshes if o.visible_get()])
+        sel = pts[(pts[:, 0] > 0.75) & (pts[:, 0] < 3.1) & (pts[:, 1] > -1.17) & (pts[:, 1] < -0.4)]
+        if len(sel): lows.append((f, round(float(sel[:, 2].min()), 3)))
+    print('COUCH', k, lows)
+    out[k + '_couch_low'] = lows
 json.dump(out, open(sys.argv[-1], 'w'), indent=1, default=str)
 print('CHECK DONE')

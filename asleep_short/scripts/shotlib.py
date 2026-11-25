@@ -77,7 +77,7 @@ def holder(c):
     return c.holder
 
 
-def apply(c, seq, at=(0, 0), heading=0.0, floor_z=0.0, start_frame=1):
+def apply(c, seq, at=(0, 0), heading=0.0, floor_z=0.038, start_frame=1):
     h = holder(c)
     h.matrix_world = Matrix.Identity(4)
     bpy.context.view_layer.update()
