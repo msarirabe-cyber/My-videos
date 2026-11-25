@@ -23,17 +23,19 @@ def ensure_assets():
         for n in r.namelist():
             if n.endswith('/'):
                 continue
-            p = os.path.join('/root/gas', n); os.makedirs(os.path.dirname(p), exist_ok=True)
+            p = os.path.join('/root/gas', n)
+            if os.path.isdir(p) or '.' not in os.path.basename(n):   # directory entries
+                os.makedirs(p, exist_ok=True); continue
+            os.makedirs(os.path.dirname(p), exist_ok=True)
             open(p, 'wb').write(r.read(n))
     for a in ('CashRegister_01', 'security_camera_01', 'magnifying_glass_01', 'street_lamp_01'):
         if not os.path.isdir('/root/ph/' + a):
-            import urllib.request
-            os.makedirs('/root/ph/' + a, exist_ok=True)
-            d = json.load(urllib.request.urlopen(f'https://api.polyhaven.com/files/{a}'))['gltf']['1k']['gltf']
-            urllib.request.urlretrieve(d['url'], f'/root/ph/{a}/' + os.path.basename(d['url']))
+            os.makedirs('/root/ph/' + a, exist_ok=True)       # curl: Poly Haven refuses urllib's user agent
+            d = json.loads(subprocess.run(['curl', '-s', f'https://api.polyhaven.com/files/{a}'], capture_output=True).stdout)['gltf']['1k']['gltf']
+            subprocess.run(['curl', '-s', '-o', f'/root/ph/{a}/' + os.path.basename(d['url']), d['url']], check=True)
             for k, v in d.get('include', {}).items():
                 os.makedirs(os.path.dirname(f'/root/ph/{a}/{k}'), exist_ok=True)
-                urllib.request.urlretrieve(v['url'], f'/root/ph/{a}/{k}')
+                subprocess.run(['curl', '-s', '-o', f'/root/ph/{a}/{k}', v['url']], check=True)
 
 
 ensure_assets()
