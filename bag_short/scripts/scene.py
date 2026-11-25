@@ -14,7 +14,7 @@ JAIL_AT = (40.0, 0.0, 0.0)
 LAB_AT = Vector((46.5, 0.0, 0.0))
 
 # where things stand (world metres)
-COUNTER_Y = W(0, 16.55).y               # till / Jamie at the counter
+COUNTER_Y = W(0, 16.75).y               # till / Jamie at the counter
 JAMIE_CTR = (W(7.0, 0).x, COUNTER_Y)    # customer side of the counter
 CASHIER = (W(9.05, 0).x, COUNTER_Y)     # behind the counter
 DOOR_X = W(6.19, 0).x
@@ -59,6 +59,13 @@ def apply_seq(ch, items, at, heading):
     return res
 
 
+def idle(total, first=0.4, blend=0.5):
+    out = []; a = first
+    while total > 0.05:
+        d = min(total, 10.6 - a); out.append(('idle_still', a, a + d, dict(blend=blend))); total -= d; a = 0.6
+    return out
+
+
 def end_pos(res):
     return res.hips[-1]
 
@@ -95,7 +102,7 @@ def crumpled_bag(ch, col):
     h.parent = o; h.location = (0.0, 0.0, -0.03); h.scale = (0.8, 0.8, 0.8)
     hand = ch.arm.pose.bones[lib.bone_name(ch.arm, 'RightHand')]
     o.parent = ch.arm; o.parent_type = 'BONE'; o.parent_bone = hand.name
-    o.location = (0.0, 0.09, 0.03)          # in the palm (bone space: +Y along the hand)
+    o.location = (0.0, -0.02, 0.0)          # in the palm (bone space: +Y along the hand)
     return o
 
 
@@ -109,6 +116,8 @@ def build(stills=False):
     # ---------------- sets
     gas_root, gas = lib.load_gas(SET)
     lib.gas_lights(LIGHTS)
+    for o in gas:
+        if o.name.startswith(('Pack_lighters', 'Gadgets', 'Management_003')): o.hide_render = True; o.hide_viewport = True
     lib.night_world(0.6)
     jroot, jobjs, jb = lib.load_jail(JAILC, JAIL_AT)
     street_lamps(SET)
@@ -118,9 +127,9 @@ def build(stills=False):
     cols = [(0.10, 0.30, 0.10), (0.35, 0.18, 0.05), (0.12, 0.25, 0.10), (0.30, 0.15, 0.05)]
     for i in range(4):
         bottles.append(lib.bottle(f'Bottle{i}', Vector((W(8.25, 0).x, COUNTER_Y + 0.42 + i * 0.085, W(0, 0, 1.235).z)), PROPS, cols[i]))
-    cctv = lib.cctv_camera(Vector((DOOR_X + 0.75, SHOP_FRONT_Y - 0.06, 2.55)), math.radians(180), PROPS, tilt=-35)
+    cctv = lib.cctv_camera(Vector((8.36, 13.1, 2.4)), math.radians(-90), PROPS, tilt=-30)
     monitor_img = os.path.join(lib.WORK, 'cctv_frame.png')
-    mon = lib.monitor(Vector((W(5.75, 0).x, W(0, 20.42).y, W(0, 0, 0.86).z)), math.radians(180), PROPS,
+    mon = lib.monitor(Vector((6.72, 14.78, W(0, 0, 1.235).z)), math.radians(90), PROPS,
                       monitor_img if os.path.exists(monitor_img) else None)
     # ---------------- jail / lab props
     lab_bench(LAB_AT, PROPS)
@@ -131,13 +140,13 @@ def build(stills=False):
     # ---------------- characters
     chars = {}
     j1 = lib.load_cool('jamie', 'JamieShop', col=CH)
-    apply_seq(j1, [('point', 0.9, 4.6), ('idle_standing', 0.5, 4.0, dict(blend=0.5))], JAMIE_CTR, 90)
+    apply_seq(j1, [('point', 0.9, 4.6), ('idle_still', 0.5, 4.0, dict(blend=0.5))], JAMIE_CTR, 90)
     lib.tilt_head(j1, 24, 1, F(6.0))
     sc.frame_set(1); bag1 = lib.plastic_bag(j1, BAG); breathe_bag(bag1, 0, 6)
     chars['jamie_shop'] = j1
 
     ca = lib.load_girl('Cashier', col=CH)
-    apply_seq(ca, [('idle_standing', 0.5, 1.6), ('scared', 1.8, 4.2, dict(blend=0.4)), ('idle_standing', 1.0, 3.0, dict(blend=0.5))], CASHIER, -90)
+    apply_seq(ca, [('idle_still', 0.5, 1.6), ('scared', 1.8, 4.2, dict(blend=0.4)), ('idle_still', 1.0, 3.0, dict(blend=0.5))], CASHIER, -90)
     chars['cashier'] = ca
 
     # outside: walking up to the shop, side by side (Jamie right, friend left)
@@ -146,33 +155,35 @@ def build(stills=False):
     fr = lib.load_cool('friend', 'Friend', col=CH)
     walk_dur = walk_t1 - walk_t0
     for ch, x, extra in ((j2, DOOR_X + 0.42, []), (fr, DOOR_X - 0.42,
-                         [('surprised', 4.05, 4.55, dict(blend=0.35)), ('idle_standing', 2.0, 9.0, dict(blend=0.5))])):
-        items = [('idle_standing', 0.2, 0.2 + walk_t0, dict(blend=0.3)), ('walk', 0.2, 0.2 + walk_dur, dict(blend=0.4))]
+                         [('shrug', 0.0, 2.3, dict(blend=0.4)), ('idle_still', 2.0, 9.0, dict(blend=0.5))])):
+        items = [('idle_still', 0.2, 0.2 + walk_t0, dict(blend=0.3)), ('walk', 0.2, 0.2 + walk_dur, dict(blend=0.4))]
         if ch is fr:
-            items += [('idle_standing', 0.5, 2.9, dict(blend=0.5))] + extra
+            items += [('idle_still', 0.5, 2.9, dict(blend=0.5))] + extra
         else:
-            items += [('idle_standing', 0.5, 10.0, dict(blend=0.5))]
+            items += [('idle_still', 0.5, 10.5, dict(blend=0.5))]
         r = apply_seq(ch, items, (x, 0.0), 180)
         # shift so they stop ~0.9 m in front of the shop glass
         end = r.hips[F(walk_t1 + 0.6) - 1]
         shift = Vector((x - end[0], (SHOP_FRONT_Y - 0.95) - end[1], 0))
         r = apply_seq(ch, items, (x + shift.x, 0.0 + shift.y), 180)
+    lib.turn_head(fr, -55, F(10.75), F(13.6), ease=7)
     sc.frame_set(F(9.0)); bag2 = lib.plastic_bag(j2, BAG); breathe_bag(bag2, 4.5, 14.0)
     sc.frame_set(F(9.0)); lib.scarf(fr, CH)
     chars['jamie_walk'] = j2; chars['friend'] = fr
 
     de = lib.load_cool('detective', 'Detective', col=CH)
-    apply_seq(de, [('idle_standing', 0.5, 13.4), ('point', 1.0, 4.0, dict(blend=0.4)), ('idle_standing', 1.0, 6.0, dict(blend=0.5))],
-              (W(5.75, 0).x + 0.55, W(0, 20.42).y - 0.65), 135)
+    apply_seq(de, idle(13.4)[:1] + [('idle_still', 0.5, 3.4, dict(blend=0.5)), ('point', 1.0, 4.0, dict(blend=0.4)), ('idle_still', 1.0, 6.0, dict(blend=0.5))],
+              (7.62, 14.62), -90)
     chars['detective'] = de
 
     jc = (jb[0] + jb[1]) / 2
     j3 = lib.load_cool('jamie', 'JamieJail', col=CH)
-    apply_seq(j3, [('sad', 0.2, 2.3), ('idle_standing', 0.5, 24.0, dict(blend=0.5))], (jc.x - 0.2, jc.y + 0.95), 180)
+    apply_seq(j3, [('sad', 0.2, 2.3)] + idle(22.5), (jc.x - 0.2, jc.y + 0.95), 180)
+    lib.tilt_head(j3, 22, 1, F(24.5))
     crumpled_bag(j3, BAG)
     chars['jamie_jail'] = j3
     po = lib.load_cool('police', 'Police', col=CH)
-    apply_seq(po, [('idle_standing', 0.5, 24.0)], (jc.x + 1.05, jb[1].y + 0.85), 10)
+    apply_seq(po, idle(24.6), (jc.x + 1.05, jb[1].y + 0.85), 10)
     sc.frame_set(1); lib.police_cap(po, CH)
     cuffs = lib.handcuffs(Vector((0, 0, 0)), PROPS)
     hip = po.arm.pose.bones[lib.bone_name(po.arm, 'Hips')]
@@ -181,8 +192,9 @@ def build(stills=False):
     chars['police'] = po
 
     so = lib.load_cool('scientist', 'Scientist', col=CH)
-    apply_seq(so, [('idle_standing', 0.5, 16.0), ('binoculars', 1.0, 4.4, dict(blend=0.4)), ('idle_standing', 1.0, 6.0, dict(blend=0.5))],
-              (LAB_AT.x + 0.15, LAB_AT.y - 0.62), 0)
+    apply_seq(so, idle(16.0) + [('binoculars', 1.0, 4.4, dict(blend=0.4)), ('idle_still', 1.0, 6.0, dict(blend=0.5))],
+              (LAB_AT.x + 0.15, LAB_AT.y - 0.58), 180)
+    lib.tilt_head(so, 26, F(15.5), F(24.5))
     mag = lib.magnifier(PROPS)
     rh = so.arm.pose.bones[lib.bone_name(so.arm, 'RightHand')]
     mag.parent = so.arm; mag.parent_type = 'BONE'; mag.parent_bone = rh.name

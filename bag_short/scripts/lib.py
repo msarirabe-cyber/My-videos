@@ -92,6 +92,7 @@ def lathe(name, prof, m=None, col=None, seg=48, loc=(0, 0, 0)):
 
 
 def parent_keep(o, parent, bone=None):
+    bpy.context.view_layer.update()
     mw = o.matrix_world.copy()
     o.parent = parent
     if bone:
@@ -210,7 +211,7 @@ def make_girl_uniform(body, out):
     dg = bpy.context.evaluated_depsgraph_get(); e = body.evaluated_get(dg); me = e.to_mesh()
     mw = np.array(e.matrix_world)
     co = np.array([mw[:3, :3] @ np.array(v.co) + mw[:3, 3] for v in me.vertices])
-    zmin, zmax = co[:, 2].min(), co[:, 2].max(); hgt = zmax - zmin
+    zmin, zmax = co[:, 2].min(), co[:, 2].max(); hgt = zmax - zmin; xc = (co[:, 0].min() + co[:, 0].max()) / 2
     uvl = me.uv_layers.active.data
     me.calc_loop_triangles()
     lum = src.mean(2)
@@ -218,7 +219,7 @@ def make_girl_uniform(body, out):
     for tri in me.loop_triangles:
         vs = [co[i] for i in tri.vertices]; cen = np.mean(vs, 0)
         uv = np.array([uvl[l].uv[:] for l in tri.loops]); px = uv * [W, H]; px[:, 1] = H - px[:, 1]
-        z = (cen[2] - zmin) / hgt; ax = abs(cen[0])
+        z = (cen[2] - zmin) / hgt; ax = abs(cen[0] - xc)
         # region by height (A-pose): torso + upper arms = shirt, legs = trousers
         if 0.50 <= z < 0.815 and ax < 0.20 * hgt / 1.66 * 1.66:
             col = shirt
@@ -519,14 +520,17 @@ def brain_dome(loc, col):
     """cartoon brain (wrinkly pink lobes) on a stand under a glass bell dome"""
     root = bpy.data.objects.new('BrainDome', None); col.objects.link(root); root.location = loc
     pink = mat('Brain', (0.85, 0.45, 0.50), 0.45)
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=64, ring_count=32, radius=0.1, location=(0, 0, 0.14))
-    br = bpy.context.object; br.name = 'Brain'; link(br, col); br.scale = (0.85, 1.15, 0.72); br.data.materials.append(pink)
-    for p in br.data.polygons: p.use_smooth = True
-    tx = bpy.data.textures.new('brainfold', 'MARBLE'); tx.noise_scale = 0.08; tx.turbulence = 6; tx.marble_type = 'SHARPER'
-    d = br.modifiers.new('folds', 'DISPLACE'); d.texture = tx; d.strength = 0.012
-    br.modifiers.new('sub', 'SUBSURF').levels = 1
-    # the groove between the two halves
-    groove = cube('BrainGroove', (0, 0, 0.21), (0.006, 0.22, 0.05), mat('BrainGroove', (0.45, 0.18, 0.22), 0.6), col, 0.002)
+    tx = bpy.data.textures.new('brainfold', 'MARBLE'); tx.noise_scale = 0.035; tx.turbulence = 9; tx.marble_type = 'SHARPER'; tx.noise_depth = 3
+    halves = []
+    for sx in (-1, 1):       # two hemispheres with a deep groove between them
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=64, ring_count=32, radius=0.1, location=(sx * 0.047, 0, 0.145))
+        br = bpy.context.object; br.name = 'Brain'; link(br, col); br.scale = (0.46, 1.12, 0.72); br.data.materials.append(pink)
+        for p in br.data.polygons: p.use_smooth = True
+        br.modifiers.new('sub', 'SUBSURF').levels = 2
+        d = br.modifiers.new('folds', 'DISPLACE'); d.texture = tx; d.strength = 0.018; d.mid_level = 0.6
+        halves.append(br)
+    br = halves[0]
+    groove = halves[1]
     stand = lathe('DomeBase', [(0, 0), (0.16, 0), (0.17, 0.01), (0.17, 0.04), (0.15, 0.05), (0, 0.05)], mat('DomeBase', (0.25, 0.15, 0.08), 0.35), col, 48)
     glass = mat('DomeGlass', (0.95, 0.97, 1.0), 0.03); gb = glass.node_tree.nodes['Principled BSDF']
     gb.inputs['Transmission Weight'].default_value = 1.0; gb.inputs['Alpha'].default_value = 0.25; glass.surface_render_method = 'BLENDED'
@@ -535,7 +539,6 @@ def brain_dome(loc, col):
     dome = lathe('Dome', prof, glass, col, 48)
     knob = lathe('DomeKnob', [(0, 0), (0.02, 0), (0.025, 0.02), (0, 0.035)], mat('Knob', (0.6, 0.5, 0.2), 0.3, 1.0), col, 24, loc=(0, 0, 0.415))
     for p in (br, groove, stand, dome, knob): p.parent = root
-    groove.location = (0, 0, 0.215)
     return root
 
 
@@ -683,6 +686,25 @@ def tilt_head(ch, deg, f0, f1, ease=8):
         if ib is None: continue
         side = P[:, T.map['LeftUpLeg']] - P[:, T.map['RightUpLeg']]
         R = mocap.rot_axis(side, np.radians(deg * share) * w)
+        desc = {ib}
+        for i in T.order:
+            if T.parent[i] in desc: desc.add(i)
+        for i in desc:
+            M[:, i] = R @ M[:, i]
+    res.M = M
+    mocap.write_action(T, M, res.hips, res.frames[0], res.action.name)
+
+
+def turn_head(ch, deg, f0, f1, ease=8):
+    """layer a head turn (+ = to the character's left) between frames f0..f1, eased;
+    the neck takes 40%, the head 60% (stay inside the 80 deg limit)"""
+    res = ch.res; T = res.T; M = res.M.copy()
+    n = len(M); fr = np.arange(n) + res.frames[0]
+    w = np.clip(np.minimum((fr - f0) / ease, (f1 - fr) / ease), 0, 1); w = w * w * (3 - 2 * w)
+    for bone, share in (('Neck', 0.4), ('Head', 0.6)):
+        ib = T.j(bone)
+        if ib is None: continue
+        R = mocap.rot_axis(np.array([0, 0, 1.0]), np.radians(deg * share) * w)
         desc = {ib}
         for i in T.order:
             if T.parent[i] in desc: desc.add(i)
