@@ -189,6 +189,7 @@ POSES = {
     'relaxed': {'thumb': (10, 10, 5), 'index': (12, 15, 8), 'middle': (16, 20, 10), 'ring': (20, 24, 12), 'pinky': (24, 28, 14)},
     'point':   {'thumb': (25, 30, 15), 'index': (2, 2, 0), 'middle': (80, 95, 60), 'ring': (85, 95, 60), 'pinky': (85, 95, 60)},
     'grip_phone': {'thumb': (20, 25, 15), 'index': (40, 55, 30), 'middle': (45, 60, 30), 'ring': (50, 60, 30), 'pinky': (55, 60, 30)},
+    'cradle':  {'thumb': (25, 20, 10), 'index': (8, 10, 6), 'middle': (8, 10, 6), 'ring': (10, 12, 6), 'pinky': (12, 14, 8)},
     'flat':    {'thumb': (5, 5, 0), 'index': (3, 3, 2), 'middle': (3, 3, 2), 'ring': (4, 4, 2), 'pinky': (5, 5, 2)},
 }
 
@@ -204,3 +205,15 @@ def set_pose(arm, side, pose, frame=None, mix=1.0):
             pb.rotation_quaternion = Quaternion((1, 0, 0), math.radians(a) * mix)
             if frame is not None:
                 pb.keyframe_insert('rotation_quaternion', frame=frame)
+
+
+def clear_keys(arm):
+    """mocap.write_action keys every bone each frame (fingers ~straight): drop the finger curves
+    so the hand poses set with set_pose() drive the fingers. Call after the last write_action."""
+    act = arm.animation_data.action if arm.animation_data else None
+    if not act:
+        return
+    names = set(f'{f}{k}.{s}' for f in FINGER_NAMES for k in (1, 2, 3) for s in 'LR')
+    for fc in list(act.fcurves):
+        if fc.data_path.startswith('pose.bones["') and fc.data_path.split('"')[1] in names:
+            act.fcurves.remove(fc)

@@ -102,7 +102,7 @@ def build_microwave(loc, yaw=0.0):
     wav = nt.nodes.new('ShaderNodeTexVoronoi'); wav.feature = 'F1'; wav.inputs['Randomness'].default_value = 0.0
     nt.links.new(tc.outputs['Object'], mp.inputs['Vector']); nt.links.new(mp.outputs['Vector'], wav.inputs['Vector'])
     mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs['From Min'].default_value = 0.36; mr.inputs['From Max'].default_value = 0.42
-    mr.inputs['To Min'].default_value = 0.0; mr.inputs['To Max'].default_value = 0.45      # holes see-through, thin mesh between (2 faces)
+    mr.inputs['To Min'].default_value = 0.0; mr.inputs['To Max'].default_value = 0.62      # holes see-through, mesh between (2 faces)
     nt.links.new(wav.outputs['Distance'], mr.inputs['Value'])
     tr = nt.nodes.new('ShaderNodeBsdfTransparent'); mix = nt.nodes.new('ShaderNodeMixShader')
     nt.links.new(mr.outputs['Result'], mix.inputs[0]); nt.links.new(tr.outputs[0], mix.inputs[1]); nt.links.new(b.outputs[0], mix.inputs[2])

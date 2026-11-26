@@ -179,7 +179,7 @@ def load_man(at=(0, 0, 0), height=1.78, name='Fool'):
         if o.animation_data:
             o.animation_data.action = None
     for a in list(bpy.data.actions):
-        if 'idle' in a.name:
+        if a.name.startswith('metarig') and 'idle' in a.name:     # only the FBX's own clip
             bpy.data.actions.remove(a)
     # relink textures (the FBX names differ from the files on disk)
     tex = {'BaseColor': 'Base', 'Normal': 'Norm', 'Roughness': 'Roug', 'Metallic': 'Meta'}
