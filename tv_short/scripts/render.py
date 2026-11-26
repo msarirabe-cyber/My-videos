@@ -51,8 +51,8 @@ if SHOT == 1:
     # tight on the face, then one continuous pull back around his right side and up over the couch back:
     # ends behind his shoulder with him in the foreground and the black TV ahead of him
     key_path(cam, [(1, e + Vector((0.10, -0.42, 0.02))), (20, Vector((2.25, -1.05, 1.30))),
-                   (N, Vector((2.38, -0.10, 1.58)))])
-    key_path(tgt, [(1, e), (20, Vector((1.50, -1.25, 0.95))), (N, Vector((1.62, -2.10, 0.92)))])
+                   (N, Vector((2.05, -0.08, 1.60)))])
+    key_path(tgt, [(1, e), (20, Vector((1.50, -1.25, 0.95))), (N, Vector((1.55, -1.90, 0.85)))])
     cam.data.lens = 55
     cam.data.keyframe_insert('lens', frame=1); cam.data.lens = 17; cam.data.keyframe_insert('lens', frame=N)
     # head position per frame for the IDIOT arrow overlay
