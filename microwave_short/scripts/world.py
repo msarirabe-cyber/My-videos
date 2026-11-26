@@ -6,7 +6,7 @@ from props import *
 TABLE_TOP = 0.766
 ISLAND_TOP = (89.43 - APT_FLOOR) * APT_SCALE
 DESK_X = 3.315
-MW_LOC = (4.75, 0.55, ISLAND_TOP)
+MW_LOC = (3.88, 0.55, ISLAND_TOP)
 REEL = VID + '/build/reel_screen.png'
 
 
@@ -60,10 +60,10 @@ def build_world(res=(720, 1280), samples=32):
     lights = {}
     # evening: warm ceiling lights (recessed spots) + cool night through the windows
     for i, (x, y) in enumerate([(3.0, -1.2), (4.4, 0.6), (1.2, -0.6), (2.6, 0.9)]):
-        lights[f'ceil{i}'] = area(f'Ceil{i}', (x, y, 2.30), (0, 0, 0), 0.5, 420, (1.0, 0.72, 0.45), 'DISK')
+        lights[f'ceil{i}'] = area(f'Ceil{i}', (x, y, 2.30), (0, 0, 0), 0.5, 160, (1.0, 0.70, 0.42), 'DISK')
     # screen glow (blue) on his face: area light just in front of the monitor screen, facing -Y
     sc = mon['root'].matrix_world @ Vector(mon['center_local'])
-    lights['screen'] = area('ScreenGlow', (sc.x, sc.y - 0.03, sc.z), (math.radians(-90), 0, 0), 0.6, 12, (0.45, 0.65, 1.0), size_y=0.34)
+    lights['screen'] = area('ScreenGlow', (sc.x, sc.y - 0.03, sc.z), (math.radians(-90), 0, 0), 0.6, 25, (0.40, 0.60, 1.0), size_y=0.34)
     return dict(seat=seat, chair=chair, mon=mon, kb=kb, mouse=mouse, mw=mw, lights=lights)
 
 

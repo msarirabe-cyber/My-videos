@@ -102,7 +102,7 @@ def build_microwave(loc, yaw=0.0):
     wav = nt.nodes.new('ShaderNodeTexVoronoi'); wav.feature = 'F1'; wav.inputs['Randomness'].default_value = 0.0
     nt.links.new(tc.outputs['Object'], mp.inputs['Vector']); nt.links.new(mp.outputs['Vector'], wav.inputs['Vector'])
     mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs['From Min'].default_value = 0.36; mr.inputs['From Max'].default_value = 0.42
-    mr.inputs['To Min'].default_value = 0.0; mr.inputs['To Max'].default_value = 1.0      # holes see-through, mesh between
+    mr.inputs['To Min'].default_value = 0.0; mr.inputs['To Max'].default_value = 0.45      # holes see-through, thin mesh between (2 faces)
     nt.links.new(wav.outputs['Distance'], mr.inputs['Value'])
     tr = nt.nodes.new('ShaderNodeBsdfTransparent'); mix = nt.nodes.new('ShaderNodeMixShader')
     nt.links.new(mr.outputs['Result'], mix.inputs[0]); nt.links.new(tr.outputs[0], mix.inputs[1]); nt.links.new(b.outputs[0], mix.inputs[2])
@@ -188,14 +188,14 @@ def char_material():
         return m
     m = pmat('scorched', (0.012, 0.010, 0.009), 0.85)
     nt = m.node_tree; b = nt.nodes['Principled BSDF']
-    nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 350; nz.inputs['Detail'].default_value = 8
+    nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 90; nz.inputs['Detail'].default_value = 10; nz.inputs['Roughness'].default_value = 0.65
     cr = nt.nodes.new('ShaderNodeValToRGB')
-    cr.color_ramp.elements[0].position = 0.35; cr.color_ramp.elements[0].color = (0.004, 0.004, 0.004, 1)
-    cr.color_ramp.elements[1].position = 0.85; cr.color_ramp.elements[1].color = (0.045, 0.045, 0.045, 1)
+    cr.color_ramp.elements[0].position = 0.45; cr.color_ramp.elements[0].color = (0.006, 0.0055, 0.005, 1)
+    cr.color_ramp.elements[1].position = 0.62; cr.color_ramp.elements[1].color = (0.09, 0.085, 0.08, 1)   # grey ash patches
     nt.links.new(nz.outputs['Fac'], cr.inputs[0]); nt.links.new(cr.outputs[0], b.inputs['Base Color'])
     bump = nt.nodes.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 0.6
     nt.links.new(nz.outputs['Fac'], bump.inputs['Height']); nt.links.new(bump.outputs[0], b.inputs['Normal'])
-    rr = nt.nodes.new('ShaderNodeMapRange'); rr.inputs['To Min'].default_value = 0.55; rr.inputs['To Max'].default_value = 0.95
+    rr = nt.nodes.new('ShaderNodeMapRange'); rr.inputs['To Min'].default_value = 0.25; rr.inputs['To Max'].default_value = 0.95
     nt.links.new(nz.outputs['Fac'], rr.inputs['Value']); nt.links.new(rr.outputs['Result'], b.inputs['Roughness'])
     return m
 

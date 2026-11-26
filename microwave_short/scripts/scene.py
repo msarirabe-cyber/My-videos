@@ -119,6 +119,15 @@ def load_apartment():
     for o in new:
         if o.parent is None:
             o.parent = root
+    # 'Material2' is a corrupted copy of the room shell (USD 65534-vertex truncation: faces
+    # join the wrong vertices -> black/white stripes and triangles everywhere). The intact
+    # shell is 'Material2.001', so drop the broken one.
+    # 'Material2.001' (black, downward-facing) lies exactly on the counter/table tops -> z-fighting ribs.
+    for nm in ('Material2', 'Material2.001'):
+        bad = bpy.data.objects.get(nm)
+        if bad:
+            new = [o for o in new if o != bad]
+            bpy.data.objects.remove(bad, do_unlink=True)
     root.scale = (APT_SCALE,) * 3
     root.location = (0, 0, -APT_FLOOR * APT_SCALE)
     bpy.context.view_layer.update()
@@ -276,13 +285,39 @@ def natural_colors(arm, meshes):
     half = max(abs(w.x - xc) for w in hv)
     brow = low + (top - low) * 0.66
     ear = low + (top - low) * 0.36
+    # original texture colour per face: the skin/hair were painted light, neutral grey
+    img = next(n.image for n in base.node_tree.nodes if n.type == 'TEX_IMAGE' and n.image and 'Base' in n.image.filepath)
+    iw, ih = img.size
+    px = np.empty(iw * ih * 4, dtype=np.float32); img.pixels.foreach_get(px); px = px.reshape(ih, iw, 4)
+    uvd = me.uv_layers.active.data
+
+    def neutral_light(p):
+        cs = []
+        for li in p.loop_indices:
+            u, v = uvd[li].uv
+            cs.append(px[min(ih - 1, max(0, int(v * ih))), min(iw - 1, max(0, int(u * iw))), :3])
+        u = sum(uvd[li].uv.x for li in p.loop_indices) / p.loop_total
+        v = sum(uvd[li].uv.y for li in p.loop_indices) / p.loop_total
+        cs.append(px[min(ih - 1, max(0, int(v * ih))), min(iw - 1, max(0, int(u * iw))), :3])
+        c = np.mean(cs, 0)
+        return c.max() - c.min() < 0.08 and c.mean() > 0.35
     for p in me.polygons:
         ds = [dom[i] for i in p.vertices]
         if sum(d in skin_bones for d in ds) * 2 < len(ds):
             continue
+        if any(d in ('hand.L', 'hand.R', 'Neck') for d in ds) and not neutral_light(p):
+            continue
+        hd = next((d for d in ds if d in ('hand.L', 'hand.R')), None)
+        if hd:
+            bn = arm.data.bones[hd]
+            hh, tt = arm.matrix_world @ bn.head_local, arm.matrix_world @ bn.tail_local
+            ax = (tt - hh).normalized()
+            cc = sum((W[i] for i in p.vertices), Vector()) / len(p.vertices)
+            if (cc - hh).dot(ax) < 0.012 * (tt - hh).length / 0.08:     # sleeve cuff around the wrist
+                continue
         c = sum((W[i] for i in p.vertices), Vector()) / len(p.vertices)
         head = any(d in ('Head', 'Jaw') for d in ds)
-        if head and (c.z > brow or (c.z > ear and c.y > yc + 0.02 * (top - low) / 0.25 and abs(c.x - xc) < 0.62 * half)):
+        if head and (c.z > brow or (c.z > ear and c.y > yc + 0.02 * (top - low) / 0.25 and abs(c.x - xc) < 0.62 * half) or (c.z > low + 0.22 * (top - low) and c.y > yc + 0.25 * (top - low) / 0.25 * 0.1 + 0.03 * (top - low) / 0.25 and abs(c.x - xc) < 0.7 * half)):
             p.material_index = i_hair
         else:
             p.material_index = i_skin
