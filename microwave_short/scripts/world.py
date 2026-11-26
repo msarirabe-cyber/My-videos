@@ -1,12 +1,13 @@
 """Set layout for the microwave short (world metres, apartment floor z = 0).
 Desk = the apartment's dark dining table (x 1.97..3.94, y -1.83..-0.67, top z 0.766)
-Kitchen = the apartment's island (front face y 0.24, top z 0.87); the microwave sits on its right end."""
+Kitchen = the back counter under the cabinets (top 0.869); he stands in the aisle between it and the island."""
 from props import *
 
-TABLE_TOP = 0.766
-ISLAND_TOP = (89.43 - APT_FLOOR) * APT_SCALE
+TABLE_TOP = 0.7715                  # measured (ray cast)
+ISLAND_TOP = 0.8495                 # measured (ray cast): counter top surface
 DESK_X = 3.315
-MW_LOC = (3.88, 0.55, ISLAND_TOP)
+BACK_TOP = 0.869                    # measured: back kitchen counter (x 2.20..4.79, front 2.16, wall 2.703)
+MW_LOC = (3.60, 2.473, BACK_TOP)    # back against the tiled wall (3 cm gap), under the upper cabinets
 REEL = VID + '/build/reel_screen.png'
 
 
@@ -39,6 +40,15 @@ def separate_chairs():
     return ch
 
 
+def floor_on(o, z=0.0):
+    """rest an object's lowest point exactly on height z"""
+    dg = bpy.context.evaluated_depsgraph_get()
+    e = o.evaluated_get(dg); me = e.to_mesh()
+    low = min((e.matrix_world @ v.co).z for v in me.vertices); e.to_mesh_clear()
+    o.location.z += z - low + 0.0005
+    bpy.context.view_layer.update()
+
+
 def seat_top(chair):
     """height of the seat surface (ray straight down at the chair centre)"""
     dg = bpy.context.evaluated_depsgraph_get()
@@ -46,15 +56,34 @@ def seat_top(chair):
     return loc.z if hit else None
 
 
+def table_top():
+    """the dining table's top face was only in the broken shell mesh we removed: rebuild it from the
+    table's own outline (its underside 'Material3.018' flattened to the real top height, facing up)"""
+    src = bpy.data.objects['Material3.018']
+    me = src.data.copy(); top = bpy.data.objects.new('TableTop', me); link(top)
+    top.matrix_world = src.matrix_world.copy()
+    bpy.context.view_layer.update()
+    mwi = top.matrix_world.inverted()
+    for v in me.vertices:
+        w = top.matrix_world @ v.co
+        w.z = TABLE_TOP
+        v.co = mwi @ w
+    for p in me.polygons:
+        p.flip() if (top.matrix_world.to_3x3() @ p.normal).z < 0 else None
+    return top
+
+
 def build_world(res=(720, 1280), samples=32):
     su.clear()
     render_setup(res, samples)
     load_apartment()
+    table_top()
     chair = separate_chairs()
+    floor_on(chair)
     keep = chair.location.copy(); chair.location = (0, 30, 0); bpy.context.view_layer.update()
     seat = seat_top(chair); chair.location = keep
     mon = build_monitor((DESK_X, -1.02, TABLE_TOP), 0.0, REEL)
-    kb = build_keyboard((DESK_X, -1.42, TABLE_TOP), 0.0)
+    kb = build_keyboard((DESK_X, -1.42, TABLE_TOP + 0.0038), 0.0)   # case is tilted 3 deg: lift so its low edge rests on the top
     mouse = build_mouse((DESK_X + 0.33, -1.44, TABLE_TOP), 0.05)
     mw = build_microwave(MW_LOC, 0.0)
     lights = {}
@@ -96,5 +125,6 @@ def seated_man(W, start_frame=1, length_s=4.3):
     k = (low - 0.003) / st
     ch.scale = (1, 1, k)
     bpy.context.view_layer.update()
+    floor_on(ch)
     print(f'chair seat {st:.3f} -> {st * k:.3f} (buttocks low {low:.3f}, z-scale {k:.3f})')
     return arm, meshes, res

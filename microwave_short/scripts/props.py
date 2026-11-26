@@ -83,7 +83,7 @@ def build_microwave(loc, yaw=0.0):
     # feet
     for a in (-1, 1):
         for b in (-1, 1):
-            cyl('MW_foot', 0.012, 0.008, (a * (W / 2 - 0.04), b * (D / 2 - 0.04), -0.0), rubber, root, 16)
+            cyl('MW_foot', 0.012, 0.008, (a * (W / 2 - 0.04), b * (D / 2 - 0.04), 0.004), rubber, root, 16)
     # side vents
     for i in range(7):
         rbox(f'MW_vent{i}', (0.004, 0.10, 0.004), (W / 2 + 0.0005, 0.04, 0.12 + i * 0.016), 0.001, black, root)
@@ -165,21 +165,59 @@ def build_phone(name='Phone', scorched=False):
     # side buttons
     for z, l in ((0.025, 0.02), (0.055, 0.012)):
         rbox(name + '_btn', (0.0012, l, 0.003), (Wd / 2 + 0.0004, z, T / 2), 0.0004, body_m, root)
-    parts = [c for c in root.children]
     if scorched:
-        for c in parts:
+        # keep the real phone shape (thin slab, rounded corners, camera bump, buttons) so it reads as a
+        # phone; only a slight heat warp. Burn marks come from the materials (soot, cracked glass).
+        for c in root.children:
             if c.type == 'MESH':
-                # melted / warped: bend + lumpy displacement
-                d = c.modifiers.new('sub', 'SUBSURF'); d.levels = 2; d.render_levels = 2
-                tex = bpy.data.textures.get('melt') or bpy.data.textures.new('melt', 'CLOUDS')
-                tex.noise_scale = 0.02
-                dm = c.modifiers.new('disp', 'DISPLACE'); dm.texture = tex; dm.strength = 0.0012; dm.texture_coords = 'GLOBAL'
-                dm.mid_level = 0.5
                 tex2 = bpy.data.textures.get('warp') or bpy.data.textures.new('warp', 'CLOUDS')
-                tex2.noise_scale = 0.06
-                dw = c.modifiers.new('warp', 'DISPLACE'); dw.texture = tex2; dw.strength = 0.004; dw.texture_coords = 'GLOBAL'; dw.direction = 'Z'
-        root.rotation_mode = 'XYZ'
+                tex2.noise_scale = 0.08
+                dw = c.modifiers.new('warp', 'DISPLACE'); dw.texture = tex2; dw.strength = 0.0015
+                dw.texture_coords = 'GLOBAL'; dw.direction = 'Z'
+        scr.data.materials[0] = cracked_screen()
+        for c in root.children:
+            if c.name.startswith(name + '_lens'):
+                c.data.materials[0] = pmat('burnt_lens', (0.0, 0.0, 0.0), 0.15, coat=0.5)
     return root
+
+
+def cracked_screen():
+    """black glass: a few thin dark-grey cracks from one impact corner, soot smudges"""
+    m = bpy.data.materials.get('cracked_screen')
+    if m:
+        return m
+    m = pmat('cracked_screen', (0.004, 0.004, 0.005), 0.08, coat=1.0)
+    nt = m.node_tree; b = nt.nodes['Principled BSDF']
+    tc = nt.nodes.new('ShaderNodeTexCoord')
+    # impact point near one corner: cracks only within ~5 cm of it, thinner further out
+    imp = nt.nodes.new('ShaderNodeVectorMath'); imp.operation = 'DISTANCE'
+    imp.inputs[1].default_value = (0.022, 0.045, 0.0)
+    nt.links.new(tc.outputs['Object'], imp.inputs[0])
+    # warped coordinates -> irregular, non-tiled crack lines
+    wn = nt.nodes.new('ShaderNodeTexNoise'); wn.inputs['Scale'].default_value = 60; wn.inputs['Detail'].default_value = 3
+    nt.links.new(tc.outputs['Object'], wn.inputs['Vector'])
+    mix = nt.nodes.new('ShaderNodeMix'); mix.data_type = 'VECTOR'; mix.inputs['Factor'].default_value = 0.012
+    nt.links.new(tc.outputs['Object'], mix.inputs[4]); nt.links.new(wn.outputs['Color'], mix.inputs[5])
+    vo = nt.nodes.new('ShaderNodeTexVoronoi'); vo.feature = 'DISTANCE_TO_EDGE'; vo.inputs['Scale'].default_value = 30
+    nt.links.new(mix.outputs[1], vo.inputs['Vector'])
+    width = nt.nodes.new('ShaderNodeMapRange')       # crack half-width shrinks with distance from impact
+    width.inputs['From Min'].default_value = 0.0; width.inputs['From Max'].default_value = 0.06
+    width.inputs['To Min'].default_value = 0.022; width.inputs['To Max'].default_value = 0.0
+    nt.links.new(imp.outputs['Value'], width.inputs['Value'])
+    lt = nt.nodes.new('ShaderNodeMath'); lt.operation = 'LESS_THAN'
+    nt.links.new(vo.outputs['Distance'], lt.inputs[0]); nt.links.new(width.outputs['Result'], lt.inputs[1])
+    crack = nt.nodes.new('ShaderNodeMix'); crack.data_type = 'RGBA'
+    crack.inputs[6].default_value = (0.004, 0.004, 0.005, 1); crack.inputs[7].default_value = (0.07, 0.07, 0.075, 1)
+    nt.links.new(lt.outputs[0], crack.inputs['Factor'])
+    # soot smudges
+    nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 40; nz.inputs['Detail'].default_value = 6
+    sm = nt.nodes.new('ShaderNodeMix'); sm.data_type = 'RGBA'; sm.blend_type = 'MULTIPLY'
+    nt.links.new(nz.outputs['Fac'], sm.inputs['Factor']); nt.links.new(crack.outputs[2], sm.inputs[6])
+    sm.inputs[7].default_value = (0.35, 0.3, 0.26, 1)
+    nt.links.new(sm.outputs[2], b.inputs['Base Color'])
+    rr = nt.nodes.new('ShaderNodeMapRange'); rr.inputs['To Min'].default_value = 0.05; rr.inputs['To Max'].default_value = 0.75
+    nt.links.new(nz.outputs['Fac'], rr.inputs['Value']); nt.links.new(rr.outputs['Result'], b.inputs['Roughness'])
+    return m
 
 
 def char_material():
@@ -190,8 +228,8 @@ def char_material():
     nt = m.node_tree; b = nt.nodes['Principled BSDF']
     nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 90; nz.inputs['Detail'].default_value = 10; nz.inputs['Roughness'].default_value = 0.65
     cr = nt.nodes.new('ShaderNodeValToRGB')
-    cr.color_ramp.elements[0].position = 0.45; cr.color_ramp.elements[0].color = (0.006, 0.0055, 0.005, 1)
-    cr.color_ramp.elements[1].position = 0.62; cr.color_ramp.elements[1].color = (0.09, 0.085, 0.08, 1)   # grey ash patches
+    cr.color_ramp.elements[0].position = 0.40; cr.color_ramp.elements[0].color = (0.005, 0.0045, 0.004, 1)
+    cr.color_ramp.elements[1].position = 0.75; cr.color_ramp.elements[1].color = (0.05, 0.035, 0.022, 1)   # brown heat stains
     nt.links.new(nz.outputs['Fac'], cr.inputs[0]); nt.links.new(cr.outputs[0], b.inputs['Base Color'])
     bump = nt.nodes.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 0.6
     nt.links.new(nz.outputs['Fac'], bump.inputs['Height']); nt.links.new(bump.outputs[0], b.inputs['Normal'])
