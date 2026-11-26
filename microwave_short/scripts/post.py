@@ -4,7 +4,7 @@ then encode the frames with the sound.
 import sys, os, subprocess, math
 from PIL import Image, ImageDraw, ImageFont
 
-BOOM = 241
+BOOM = int(os.environ.get('MW_BOOM', '241'))      # v2: MW_BOOM=299
 FONT = '/usr/share/fonts/opentype/inter/Inter-ExtraBold.otf'
 
 
