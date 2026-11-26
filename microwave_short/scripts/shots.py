@@ -486,7 +486,7 @@ def group_C(W, cam):
     build_sparks(mw, ph)
     cx0, cx1, y0, y1, z0, z1 = mw['cav']
     smoke_volume('CavSmoke', ((cx0 + cx1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), (cx1 - cx0 - 0.01, y1 - y0 - 0.01, z1 - z0 - 0.01),
-                 mw['root'], [(BOOM, 0.0), (BOOM + 2, 6.0), (BOOM + 10, 22.0), (BOOM + 24, 48.0), (265, 60.0)], rise=0.08, scale=16.0)
+                 mw['root'], [(BOOM, 0.0), (BOOM + 2, 1.5), (BOOM + 10, 5.0), (BOOM + 24, 12.0), (265, 16.0)], rise=0.08, scale=16.0)
     # shot 5: through the door window, slow push-in
     c = Vector((mx - 0.065, my - 0.02, mz + 0.06))
     key_cam(cam, 227, 265, [(227, (mx - 0.04, my - 0.62, mz + 0.30), c, 40), (265, (mx - 0.05, my - 0.48, mz + 0.25), c, 42)])
