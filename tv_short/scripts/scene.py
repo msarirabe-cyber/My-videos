@@ -188,3 +188,18 @@ def lower_couch(seat_target):
         o.data.update()
     bpy.context.view_layer.update()
     return seat_now, k
+
+
+def fit(cam, points, direction, lens=None, margin=1.15, up_shift=0.0):
+    """aim the camera along `direction` (from the camera toward the subject) so that all
+    `points` fit in a vertical 9:16 frame"""
+    if lens: cam.data.lens = lens
+    pts = [Vector(p) for p in points]
+    c = sum(pts, Vector()) / len(pts)
+    d = Vector(direction).normalized()
+    r = max((p - c).length for p in pts) * margin + 0.02
+    rx = bpy.context.scene.render.resolution_x; ry = bpy.context.scene.render.resolution_y
+    half_w = math.atan((cam.data.sensor_width * rx / max(rx, ry)) / 2 / cam.data.lens)
+    dist = r / math.sin(half_w)
+    look(cam, c - d * dist + Vector((0, 0, up_shift)), c)
+    return c, dist

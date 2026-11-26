@@ -30,7 +30,7 @@ def shot1():
     seat = 0.36 + RUG_Z + 0.004
     sc.lower_couch(seat)
     arm, meshes, lp = actor.make()
-    seq = mocap.Sequence(); seq.add('sit_down_get_up', start=1.95, end=2.55, speed=0.40)
+    seq = mocap.Sequence(); seq.add('sit_down_get_up', start=1.95, end=2.55, speed=0.60 / (nframes(0) / FPS))
     res = mocap.apply(arm, seq, at=(1.42, -0.70), heading=0, floor_z=RUG_Z)
     mocap.fix_floor(arm, res)
     relax_hands(arm, res)
@@ -92,11 +92,19 @@ def shot2(target=None):
 CHOP = [(5.40, 5.62, 0.22), (5.62, 5.98, 0.42), (5.98, 6.08, 0.9)]
 
 
-def chop_seq():
-    seq = mocap.Sequence()
-    for i, (a, b, sp) in enumerate(CHOP):
-        seq.add('chop_wood', start=a, end=b, speed=sp, blend=0.08 if i else 0.3)
-    return seq
+def chop_seq(s1=None, n_target=None):
+    def mk(sp1):
+        seq = mocap.Sequence()
+        for i, (a, b, sp) in enumerate(CHOP):
+            seq.add('chop_wood', start=a, end=b, speed=(sp1 if (i == 0 and sp1) else sp), blend=0.08 if i else 0.3)
+        return seq
+    if n_target is None:
+        return mk(s1)
+    best = None
+    for sp1 in np.linspace(0.08, 0.6, 200):
+        n = len(mk(sp1).build()[1])
+        if best is None or abs(n - n_target) < abs(best[1] - n_target): best = (sp1, n)
+    return mk(best[0])
 
 
 def cock_profile(res):
@@ -115,7 +123,7 @@ def shot3():
     d = sc.build()
     arm, meshes, lp = actor.make()
     heading = 0.0
-    res = mocap.apply(arm, chop_seq(), at=(0, 0), heading=heading, floor_z=sc.FLOOR)
+    res = mocap.apply(arm, chop_seq(n_target=nframes(2)), at=(0, 0), heading=heading, floor_z=sc.FLOOR)
     fix_knees(arm, res)
     h = props.hammer()
     F = list(range(res.frames[0], res.frames[1] + 1))
@@ -129,7 +137,7 @@ def shot3():
         if o.name.startswith('Hammer') or o.name == 'GripL_target': bpy.data.objects.remove(o, do_unlink=True)
     pbf = arm.pose.bones['forearm.L']
     for c in list(pbf.constraints): pbf.constraints.remove(c)
-    res = mocap.apply(arm, chop_seq(), at=at, heading=heading, floor_z=sc.FLOOR)
+    res = mocap.apply(arm, chop_seq(n_target=nframes(2)), at=at, heading=heading, floor_z=sc.FLOOR)
     fix_knees(arm, res)
     mocap.fix_floor(arm, res)
     h = props.hammer()
@@ -160,7 +168,21 @@ def crack(c=None):
     gl.inputs['Roughness'].default_value = 0.25; gl.inputs['Emission Color'].default_value = (0.6, 0.65, 0.75, 1)
     gl.inputs['Emission Strength'].default_value = 0.25
     mix = nt.nodes.new('ShaderNodeMixShader')
-    nt.links.new(tex.outputs['Color'], mix.inputs['Fac']); nt.links.new(tr.outputs[0], mix.inputs[1]); nt.links.new(gl.outputs[0], mix.inputs[2])
+    # reveal: only cracks within radius R (animated) of the hit point show
+    sep = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(mp.outputs['Vector'], sep.inputs['Vector'])
+    dx = nt.nodes.new('ShaderNodeMath'); dx.operation = 'SUBTRACT'; dx.inputs[1].default_value = CRACK_UV[0]
+    dy = nt.nodes.new('ShaderNodeMath'); dy.operation = 'SUBTRACT'; dy.inputs[1].default_value = CRACK_UV[1]
+    nt.links.new(sep.outputs['X'], dx.inputs[0]); nt.links.new(sep.outputs['Y'], dy.inputs[0])
+    sx = nt.nodes.new('ShaderNodeMath'); sx.operation = 'MULTIPLY'; sx.inputs[1].default_value = W / H
+    nt.links.new(dx.outputs[0], sx.inputs[0])
+    cmb = nt.nodes.new('ShaderNodeCombineXYZ'); nt.links.new(sx.outputs[0], cmb.inputs['X']); nt.links.new(dy.outputs[0], cmb.inputs['Y'])
+    ln = nt.nodes.new('ShaderNodeVectorMath'); ln.operation = 'LENGTH'; nt.links.new(cmb.outputs[0], ln.inputs[0])
+    rad = nt.nodes.new('ShaderNodeValue'); rad.name = 'CrackRadius'; rad.outputs[0].default_value = 5.0
+    cmp = nt.nodes.new('ShaderNodeMath'); cmp.operation = 'LESS_THAN'
+    nt.links.new(ln.outputs['Value'], cmp.inputs[0]); nt.links.new(rad.outputs[0], cmp.inputs[1])
+    mm = nt.nodes.new('ShaderNodeMath'); mm.operation = 'MULTIPLY'
+    nt.links.new(tex.outputs['Color'], mm.inputs[0]); nt.links.new(cmp.outputs[0], mm.inputs[1])
+    nt.links.new(mm.outputs[0], mix.inputs['Fac']); nt.links.new(tr.outputs[0], mix.inputs[1]); nt.links.new(gl.outputs[0], mix.inputs[2])
     nt.links.new(mix.outputs[0], out.inputs['Surface'])
     o.data.materials.append(m)
     return o, m
@@ -264,3 +286,86 @@ def push_hand_out(arm, res, obstacles, side='R', margin=0.003, passes=3):
         wr = P[:, T.map[S + 'Hand']]
         res.M = mocap.arm_ik(T, res.M, res.hips, S, wr + sm, P)
         mocap.write_action(T, res.M, res.hips, res.frames[0], res.action.name)
+
+
+
+def animate_crack(m, f0, f1, rmax=1.6):
+    """crack spreads from the hit point between frames f0..f1 (fast start, soft end)"""
+    v = m.node_tree.nodes['CrackRadius'].outputs[0]
+    for f in range(f0 - 1, f1 + 1):
+        t = min(1, max(0, (f - f0) / max(1, f1 - f0)))
+        v.default_value = 0.0 if f < f0 else rmax * (1 - (1 - t) ** 3) + 0.02
+        v.keyframe_insert('default_value', frame=f)
+
+
+def sparks(f_start, n=14, seed=5, c=None):
+    """small glowing sparks thrown from the crack, falling under gravity (keyed, no blur)"""
+    import random
+    c = c or sc.coll('FX'); r = random.Random(seed)
+    m = bpy.data.materials.new('Spark'); m.use_nodes = True; nt = m.node_tree
+    for nd in list(nt.nodes): nt.nodes.remove(nd)
+    em = nt.nodes.new('ShaderNodeEmission'); em.inputs['Color'].default_value = (1.0, 0.72, 0.35, 1); em.inputs['Strength'].default_value = 40
+    out = nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(em.outputs[0], out.inputs['Surface'])
+    objs = []
+    for i in range(n):
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.0028, segments=8, ring_count=6)
+        o = bpy.context.object; o.name = f'Spark{i}'; o.data.materials.append(m)
+        for cc in o.users_collection: cc.objects.unlink(o)
+        c.objects.link(o)
+        p = HIT + Vector((r.uniform(-0.05, 0.05), 0.01, r.uniform(-0.04, 0.04)))
+        v = Vector((r.uniform(-0.9, 0.9), r.uniform(0.4, 1.4), r.uniform(-0.2, 1.2)))
+        s0 = f_start + r.randint(0, 22); life = r.randint(7, 16)
+        o.scale = (0, 0, 0); o.keyframe_insert('scale', frame=s0 - 1)
+        for k in range(life + 1):
+            t = k / FPS
+            o.location = p + v * t + Vector((0, 0, -4.9 * t * t))
+            o.keyframe_insert('location', frame=s0 + k)
+            sz = 1.0 - 0.6 * k / life
+            vel = v + Vector((0, 0, -9.8 * t))
+            # a short streak along the travel direction (the spark's real glow trail, not blur)
+            o.rotation_euler = vel.to_track_quat('Z', 'Y').to_euler(); o.keyframe_insert('rotation_euler', frame=s0 + k)
+            o.scale = (sz, sz, sz * 2.8); o.keyframe_insert('scale', frame=s0 + k)
+        o.scale = (0, 0, 0); o.keyframe_insert('scale', frame=s0 + life + 1)
+        objs.append(o)
+    return objs
+
+
+def smoke(f_start, f_end, c=None):
+    """a thin grey wisp rising from the crack: a few soft transparent sheets that drift up and fade"""
+    c = c or sc.coll('FX')
+    objs = []
+    for i in range(3):
+        m = bpy.data.materials.new(f'Smoke{i}'); m.use_nodes = True; nt = m.node_tree; m.blend_method = 'BLEND'
+        for nd in list(nt.nodes): nt.nodes.remove(nd)
+        tc = nt.nodes.new('ShaderNodeTexCoord'); nz = nt.nodes.new('ShaderNodeTexNoise')
+        nz.inputs['Scale'].default_value = 3.0; nz.inputs['Detail'].default_value = 6; nz.inputs['Distortion'].default_value = 1.5
+        mp = nt.nodes.new('ShaderNodeMapping'); nt.links.new(tc.outputs['Generated'], mp.inputs['Vector']); nt.links.new(mp.outputs['Vector'], nz.inputs['Vector'])
+        gr = nt.nodes.new('ShaderNodeTexGradient'); gr.gradient_type = 'SPHERICAL'
+        mp2 = nt.nodes.new('ShaderNodeMapping'); mp2.inputs['Location'].default_value = (-0.5, -0.5, 0); mp2.inputs['Scale'].default_value = (2, 2, 2)
+        nt.links.new(tc.outputs['Generated'], mp2.inputs['Vector']); nt.links.new(mp2.outputs['Vector'], gr.inputs['Vector'])
+        mul = nt.nodes.new('ShaderNodeMath'); mul.operation = 'MULTIPLY'
+        nt.links.new(nz.outputs['Fac'], mul.inputs[0]); nt.links.new(gr.outputs['Fac'], mul.inputs[1])
+        a = nt.nodes.new('ShaderNodeMath'); a.operation = 'MULTIPLY'; a.name = 'Alpha'; a.inputs[1].default_value = 0.0
+        nt.links.new(mul.outputs[0], a.inputs[0])
+        rmp = nt.nodes.new('ShaderNodeMapRange'); rmp.inputs['From Min'].default_value = 0.15; rmp.inputs['From Max'].default_value = 0.6
+        nt.links.new(a.outputs[0], rmp.inputs['Value'])
+        tr = nt.nodes.new('ShaderNodeBsdfTransparent'); df = nt.nodes.new('ShaderNodeBsdfDiffuse'); df.inputs['Color'].default_value = (0.55, 0.55, 0.56, 1)
+        mx = nt.nodes.new('ShaderNodeMixShader'); nt.links.new(rmp.outputs['Result'], mx.inputs['Fac'])
+        nt.links.new(tr.outputs[0], mx.inputs[1]); nt.links.new(df.outputs[0], mx.inputs[2])
+        out = nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(mx.outputs[0], out.inputs['Surface'])
+        bpy.ops.mesh.primitive_plane_add(size=1, rotation=(math.pi / 2, 0, math.radians(-8 + 9 * i)))
+        o = bpy.context.object; o.name = f'Smoke{i}'; o.data.materials.append(m)
+        for cc in o.users_collection: cc.objects.unlink(o)
+        c.objects.link(o)
+        base = HIT + Vector((0.01 * i, 0.03 + 0.012 * i, 0.06))
+        av = a.inputs[1]
+        for f in range(f_start - 1, f_end + 1):
+            t = max(0, f - f_start) / FPS
+            o.location = base + Vector((0.03 * math.sin(t * 1.7 + i), 0.02 * t, 0.05 + 0.12 * t))
+            sx = 0.07 + 0.05 * t; o.scale = (sx, sx * 1.8, 1)
+            o.keyframe_insert('location', frame=f); o.keyframe_insert('scale', frame=f)
+            mp.inputs['Location'].default_value = (0.1 * i, -0.25 * t, 0); mp.inputs['Location'].keyframe_insert('default_value', frame=f)
+            fade_in = min(1, max(0, (f - f_start - 3 * i) / 10)); fade_out = min(1, max(0, (f_end - f) / 15))
+            av.default_value = 0.9 * fade_in * fade_out * (0.75 if i else 1.0); av.keyframe_insert('default_value', frame=f)
+        objs.append(o)
+    return objs

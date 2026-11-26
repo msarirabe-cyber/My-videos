@@ -36,7 +36,7 @@ def grip_points(arm, sides, nsign):
     out = {}
     for s in sides:
         o, y, z, L = _palm(arm, s)
-        out[s] = o + y * (0.55 * L) + z * nsign[s] * (HANDLE_R + 0.022)
+        out[s] = o + y * (0.55 * L) + z * nsign[s] * (HANDLE_R + 0.020)
     return out
 
 
@@ -69,10 +69,10 @@ def _rot(v, axis, deg):
     return Matrix.Rotation(math.radians(deg), 3, axis.normalized()) @ v
 
 
-def solve(arm, hammer, frames, cock, gap=0.095, curl=(-62, -72, -48), thumb=(-20, -35, -40), iters=3):
+def solve(arm, hammer, frames, cock, gap=-0.092, curl=(-72, -82, -58), thumb=(-25, -40, -45), iters=4):
     """frames: frame numbers he holds the hammer; cock(f) = wrist-cock degrees (handle tilted
-    up/back from the arm line; ~0 at contact). Right hand at the butt end, left hand IK'd onto
-    the handle `gap` above it - both on the lower half."""
+    up/back from the arm line; ~0 at contact). Right hand grips the handle, left hand IK'd onto it `gap` along the
+    handle (negative = below the right hand, at the butt end) - both on the lower half."""
     from fingers import curl as fcurl
     nsign = {s: palm_normal_sign(arm, s) for s in ('L', 'R')}
     tgt = bpy.data.objects.get('GripL_target')
@@ -105,7 +105,8 @@ def solve(arm, hammer, frames, cock, gap=0.095, curl=(-62, -72, -48), thumb=(-20
             orient_hand(arm, 'L', d, f)
         tgt.keyframe_insert('location', frame=f)
         g = grip_points(arm, ('L', 'R'), nsign)
-        butt = g['R'] - d * 0.035
+        low = min((g['R'] - g['R']).dot(d), (g['L'] - g['R']).dot(d))      # lower grip along the handle
+        butt = g['R'] + d * (low - 0.035)
         face = d.cross(right)
         if face.length < 1e-3: face = fwd.copy()
         face = (face - face.dot(d) * d).normalized()

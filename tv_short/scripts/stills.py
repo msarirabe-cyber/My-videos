@@ -45,14 +45,14 @@ elif name == 'hammer':
     bpy.context.scene.frame_set(top)
     hp = head(arm); hh = h.matrix_world @ Vector((0, 0, 0.3))
     sc.rim(hp, (0.0, 1.0, 0.8), 80)
-    cam.data.lens = 20
-    sc.look(cam, (hp.x - 0.55, -4.02, 0.70), (hp + hh) / 2 + Vector((0, 0, -0.25))); shoot(cam, '06_shot3_hammer_raised.png')
-    g = h.matrix_world @ Vector((0, 0, 0.09))
-    cam.data.lens = 50; sc.look(cam, g + Vector((0.45, -0.25, 0.05)), g); shoot(cam, '07_grip_closeup_a.png')
-    sc.look(cam, g + Vector((-0.40, -0.30, -0.05)), g); shoot(cam, '08_grip_closeup_b.png')
+    feet = arm.matrix_world @ arm.pose.bones['foot.L'].head
+    cam.data.lens = 18; sc.look(cam, (hp.x - 0.85, -3.98, 0.80), hh * 0.6 + hp * 0.4); shoot(cam, '06_shot3_hammer_raised.png')
+    g0 = h.matrix_world @ Vector((0, 0, 0.0)); g1 = h.matrix_world @ Vector((0, 0, 0.30))
+    sc.fit(cam, [g0, g1], (-0.8, -0.3, -0.2), lens=45, margin=1.05); shoot(cam, '07_grip_closeup_a.png')
+    sc.fit(cam, [g0, g1], (0.7, 0.5, -0.3), lens=45, margin=1.05); shoot(cam, '08_grip_closeup_b.png')
     bpy.context.scene.frame_set(n1)
     g = shots.hammer_face(h)
-    cam.data.lens = 28; sc.look(cam, g + Vector((-0.9, 0.9, 0.2)), g + Vector((0.2, 0.3, -0.1))); shoot(cam, '09_shot3_hammer_hits_screen.png')
+    sc.fit(cam, [g, hp, g + Vector((0, 0, -0.5))], (0.75, -0.55, -0.15), lens=28); shoot(cam, '09_shot3_hammer_hits_screen.png')
 elif name == 'crack':
     d = sc.build(); shots.crack()
     cam = sc.camera(lens=30)
@@ -61,7 +61,7 @@ elif name == 'power':
     d = sc.build()
     cam = sc.camera(lens=30)
     p = sc.PLUG_POS
-    sc.look(cam, (2.10, -4.15, 1.95), (2.32, -4.66, 0.45)); shoot(cam, '11_shot5_cable_behind_tv.png')
+    sc.look(cam, (2.78, -4.33, 1.75), (2.30, -4.66, 0.40)); shoot(cam, '11_shot5_cable_behind_tv.png')
     sc.look(cam, p + Vector((0.30, 0.60, 0.30)), p + Vector((0.02, -0.12, 0.08))); shoot(cam, '12_shot5_plug_and_outlet.png')
 elif name == 'room':
     d = sc.build()
@@ -80,8 +80,7 @@ elif name == 'props':
     h = props.hammer(); h.rotation_euler = (math.radians(-90), 0, math.radians(-90)); h.location = (-0.15, 0, 0.0122)
     bpy.context.view_layer.update()
     cam = sc.camera(lens=50)
-    c = h.matrix_world @ Vector((0, 0, 0.17))
-    sc.look(cam, c + Vector((0.12, -0.45, 0.35)), c); shoot(cam, '15_hammer_prop.png')
+    sc.fit(cam, [h.matrix_world @ Vector((0, 0, 0)), h.matrix_world @ Vector((0.08, 0, 0.30)), h.matrix_world @ Vector((-0.07, 0, 0.30))], (0.1, 0.6, -0.8), lens=50, margin=0.6); shoot(cam, '15_hammer_prop.png')
 elif name == 'turn':
     import actor
     d = sc.build()
