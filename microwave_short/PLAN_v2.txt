@@ -1,0 +1,14 @@
+MICROWAVE PHONE v2 - NEW VOICE (microwave_voice_v2.mp3, 17.16 s). Replaces PLAN.txt.
+Hard cuts between shots (owner's request). Times measured from the new voice - check with Whisper.
+Shots 1, 2, 4, 5, 6, 7 = the SAME shots as the finished v1 render, only re-timed. Shots 3 and 8 are NEW.
+The ad is called an "ad" now (not a reel) - the screen stays exactly as in v1.
+
+1. 0.00-2.06 "Idiot see ad on internet" - same as v1 shot 1 (IDIOT pop-up, face, pull back behind the monitor).
+2. 2.06-4.36 "Ad says microwave charge telephone." - same as v1 shot 2 (over the shoulder, push-in to the screen).
+3. NEW 4.36-5.76 "Idiot believe ad." - HARD CUT: low side view at desk height; the camera starts at the edge of the computer monitor and slides around to the front of his face (lit blue by the screen). He nods slowly twice, eyes wide, big believing smile. FOCUS: his face believing the ad. (A slide, NOT a push-in, so it isn't the same move as shot 2.)
+4. 5.76-7.76 "Idiot put phone in microwave." - same as v1 shot 3 (kitchen, looks in, closes the door).
+5. 7.76-9.27 "Idiot press on button" - same as v1 shot 4 (finger presses start, light on, plate turns).
+6. 9.27-10.57 "Phone go boom." - same as v1 shot 5 (sparks, BOOM, 3-frame white flash, smoke).
+7. 10.57-12.45 "Now idiot have no phone." - same as v1 shot 6 (holding the burnt phone, sad face).
+8. NEW 12.45-13.65 "Dis is true story." - HARD CUT: starts close on his sad face, then the camera pulls back and rises to a high angle showing the whole kitchen: he stands holding the burnt phone, grey smoke drifting out of the microwave door. Still moving on the last frame. FOCUS: him and the smoking microwave. (A pull-back after the push-in of shot 7.)
+Render 0-13.65 s only. Subscribe ending (13.72-17.0) is added by the owner's chat - do not render it.
