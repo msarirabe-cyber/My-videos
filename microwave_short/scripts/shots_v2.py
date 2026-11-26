@@ -16,7 +16,7 @@ V2 = [
     (3, 132, 173, 'E', [(132, 132), (173, 173)]),
     (4, 174, 233, 'B', [(174, 126), (233, 187)]),
     (5, 234, 278, 'B', [(234, 188), (278, 226)]),
-    (6, 279, 317, 'C', [(279, 227), (299, 241), (317, 265)]),   # BOOM on "boom" (9.92 s = v2 299)
+    (6, 279, 317, 'C', [(279, 227), (299, 240), (317, 265)]),   # BOOM on "boom" (9.92 s = v2 299)
     (7, 318, 374, 'D', [(318, 266), (374, 322)]),
     (8, 375, 410, 'F', [(375, 323), (410, 358)]),
 ]
@@ -49,6 +49,8 @@ if __name__ == '__main__' and '--' in sys.argv:
         shots.build(g, (wid, wid * 16 // 9), spp)
         sc = bpy.context.scene
         for f, s in todo[g]:
+            if g == 'C':
+                s = float(round(s))     # whole frames: sparks/boom light are keyed per frame (no early glow)
             t0 = time.time()
             sc.frame_set(int(s), subframe=s - int(s))
             sc.render.filepath = f'{outdir}/{f:04d}.png'

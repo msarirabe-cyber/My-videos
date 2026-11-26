@@ -587,13 +587,14 @@ def group_F(W, cam):
     T = res.T; P = mocap.target_fk(T, res.M, res.hips)
     faces = mocap.smooth(np.array([np.array(face_point(res, i)) for i in range(len(P))]), 6.0)
     fc = Vector(faces[F0 - res.frames[0]])
-    start = fc + Vector((-0.12, -0.42, -0.04))
-    mid = Vector((mx - 0.02, my - 1.62, 1.78))
-    endp = Vector((mx - 0.10, my - 2.10, 2.15))    # above the island, clear of the pillar at x > 4.0
-    look_end = Vector((mx - 0.18, my - 0.45, 0.98))
+    start = fc + Vector((-0.10, -0.60, 0.02))       # close on his sad face, about eye level
+    mid = Vector((mx - 0.08, my - 1.75, 1.80))
+    endp = Vector((mx - 0.10, my - 2.12, 2.15))    # above the island, clear of the pillar at x > 4.0
+    chest = Vector((mx - 0.05, my - 0.85, 1.25))
+    look_end = Vector((mx - 0.04, my - 0.55, 1.00))  # him + the smoking microwave behind him
     key_cam_path(cam, F0, F1, [tuple(start), tuple(mid), tuple(endp)],
-                 [tuple(fc + Vector((0, 0, -0.04))), tuple(fc.lerp(look_end, 0.6)), tuple(look_end)],
-                 [44, 30, 22], ease=lambda x: 0.25 * x + 0.75 * ease_out(x))
+                 [tuple(fc + Vector((0, 0, -0.04))), tuple(chest), tuple(look_end)],
+                 [40, 28, 22], ease=lambda x: 0.25 * x + 0.75 * ease_out(x))
     return out
 
 
