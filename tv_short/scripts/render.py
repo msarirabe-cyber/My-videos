@@ -9,7 +9,7 @@ SHOT = int(args[0])
 RX, RY, SAMP = (int(args[1]), int(args[2]), int(args[3])) if len(args) >= 4 else (720, 1280, 20)
 STEP = int(args[4]) if len(args) >= 5 else 1
 REPO = os.path.abspath(os.path.join(HERE, '..', '..'))
-OUT = os.path.join(REPO, 'tv_short', 'frames', f's{SHOT}')
+OUT = os.path.join(os.environ.get('OUTROOT', os.path.join(REPO, 'tv_short', 'frames')), f's{SHOT}')
 os.makedirs(OUT, exist_ok=True)
 N = shots.nframes(SHOT - 1)
 

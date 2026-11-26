@@ -178,3 +178,33 @@ if __name__ == '__main__':
     W, H = (int(sys.argv[3]), int(sys.argv[4])) if len(sys.argv) > 4 else (None, None)
     seq, k = main(root, out, W, H)
     print('frames', k)
+
+
+def make_video(root, out_dir, name, max_t=None, size=None, shots=(1, 2, 3, 4, 5)):
+    """assemble frames (+ overlay) and audio into out_dir/name.mp4; size=(W,H) to scale"""
+    os.makedirs(out_dir, exist_ok=True)
+    seq = os.path.join(out_dir, '_seq_' + name); os.makedirs(seq, exist_ok=True)
+    for f in glob.glob(seq + '/*.png'): os.remove(f)
+    ex = json.load(open(os.path.join(root, 's1', 'extra.json')))
+    h2d = {int(f): (x, y) for f, x, y in ex['head2d']}
+    nmax = int(round((max_t or DUR) * FPS)); k = 0
+    for s in shots:
+        fs = sorted(glob.glob(os.path.join(root, f's{s}', '[0-9]*.png')))
+        for i, fp in enumerate(fs):
+            if k >= nmax: break
+            im = Image.open(fp).convert('RGB')
+            if s == 1: im = idiot_overlay(im, i + 1, h2d[i + 1], im.width, im.height)
+            if size: im = im.resize(size, Image.LANCZOS)
+            im.save(os.path.join(seq, f'{k:05d}.png')); k += 1
+    slap_f = json.load(open(os.path.join(root, 's2', 'extra.json')))['slap_frame']
+    v = read_voice(); fx = sfx_track(CUTS[1] + (slap_f - 1) / FPS)
+    n = int(k / FPS * SR)
+    mix = v * 1.0 + fx * 0.8; mix = mix / max(1.0, np.abs(mix).max() / 0.98)
+    wav = os.path.join(out_dir, f'_{name}.wav'); write(wav, mix[:n])
+    if name == 'tv_final_720':
+        write(os.path.join(out_dir, 'tv_voice_only.wav'), v[:n]); write(os.path.join(out_dir, 'tv_sfx_only.wav'), fx[:n])
+    mp4 = os.path.join(out_dir, name + '.mp4')
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-framerate', str(FPS), '-i', os.path.join(seq, '%05d.png'), '-i', wav,
+                    '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '17', '-preset', 'slow', '-c:a', 'aac', '-b:a', '192k',
+                    '-shortest', '-movflags', '+faststart', mp4], check=True)
+    return mp4, k
