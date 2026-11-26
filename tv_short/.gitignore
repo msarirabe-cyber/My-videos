@@ -1,3 +1,5 @@
 frames/
 frames_preview/
 frames_s1test/
+outputs/_seq_*/
+outputs/_*.wav
