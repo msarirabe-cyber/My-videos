@@ -3,11 +3,11 @@ from PIL import Image, ImageDraw, ImageFont
 FB="/usr/share/fonts/opentype/inter/InterDisplay-Black.otf"; FR="/usr/share/fonts/truetype/google-fonts/Poppins-Bold.ttf"
 # ascending: build up to the richest
 P=[("Bahaa Hariri","$2.3B","Lebanon · construction","Bahaa_Hariri",(0.5,0.4,0.9)),
-("Abdullah Al Rajhi","$2.6B","Saudi Arabia · Al Rajhi Bank",None,None),
+("Abdullah Al Rajhi","$2.6B","Saudi Arabia · Al Rajhi Bank","Abdullah_Al_Rajhi",(0.5,0.45,0.62)),
 ("Mohamed Alabbar","$3B","UAE · Emaar, Burj Khalifa","Mohamed_Alabbar",(0.37,0.35,0.7)),
-("Issad Rebrab","$3.6B","Algeria · Cevital food",None,None),
+("Issad Rebrab","$3.6B","Algeria · Cevital food","Issad_Rebrab",(0.45,0.32,0.62)),
 ("Najib Mikati","$3.6B","Lebanon · telecom","Najib_Mikati",(0.79,0.42,0.3)),
-("Mohamed Mansour","$4B","Egypt · cars & machinery",None,None),
+("Mohamed Mansour","$4B","Egypt · cars & machinery","Mohamed_Mansour",(0.47,0.36,0.75)),
 ("Abdulla Al Ghurair","$4.5B","UAE · banking & food",None,None),
 ("Abdulla Al Futtaim","$4.8B","UAE · cars & retail",None,None),
 ("Hamad bin Jassim","$5.2B","Qatar · investments","Hamad_bin_Jassim_Al_Thani",(0.71,0.55,0.3)),
@@ -15,7 +15,7 @@ P=[("Bahaa Hariri","$2.3B","Lebanon · construction","Bahaa_Hariri",(0.5,0.4,0.9
 ("Sulaiman Al Habib","$10.2B","Saudi Arabia · hospitals",None,None),
 ("Shahid Khan","$15.3B","USA · car parts, Jaguars","Shahid_Khan",(0.5,0.4,0.8)),
 ("Hussain Sajwani","$15.3B","UAE · DAMAC Properties","Hussain_Sajwani",(0.55,0.45,0.8)),
-("Prince Alwaleed","$19.9B","Saudi Arabia · Kingdom Holding","Prince_Alwaleed_bin_Talal",(0.5,0.4,0.5)),
+("Prince Alwaleed","$19.9B","Saudi Arabia · Kingdom Holding","Prince_Alwaleed_bin_Talal",(0.5,0.5,1.0)),
 ("Aliko Dangote","$28.5B","Nigeria · cement, oil refinery","Aliko_Dangote",(0.5,0.4,0.9))]
 import json
 try: OV=json.load(open("crops.json"))
