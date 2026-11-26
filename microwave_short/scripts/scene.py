@@ -203,6 +203,9 @@ def load_man(at=(0, 0, 0), height=1.78, name='Fool'):
                         n.image.colorspace_settings.name = 'Non-Color'
     meshes = [o for o in new if o.type == 'MESH']
     natural_colors(arm, meshes)
+    import fingers
+    body = next(o for o in meshes if any(m and 'Fool' in m.name for m in o.data.materials))
+    fingers.rig_fingers(arm, body)       # the rig has no finger bones: add them (see fingers.py)
     for pb in arm.pose.bones:
         pb.location = (0, 0, 0); pb.rotation_quaternion = (1, 0, 0, 0); pb.rotation_euler = (0, 0, 0); pb.scale = (1, 1, 1)
     bpy.context.view_layer.update()
