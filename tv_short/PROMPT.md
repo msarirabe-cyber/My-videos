@@ -22,4 +22,6 @@
 - `assets/buildings/living_room/` - couch, TV stand, a big flat-screen TV (generic, no logo), wall outlet low on the wall behind/beside the TV stand. Evening: warm lamp light, rim light.
 - TV power cable runs from the back of the TV down along the floor; its plug lies ON the floor about 20 cm from the empty wall outlet (clearly not plugged in). Make the cable a real curved cable, resting on the floor.
 - Code-built props (must look real): TV remote, claw hammer (wood handle, steel head, real size ~33 cm).
+- **Hammer held correctly** every frame he holds it: hands grip the lower half of the wooden handle (never the head), fingers fully wrapped, thumb over the fingers, no gaps and no fingers through the handle; the flat striking face points at the TV, the claw points back. Parent the hammer to the hand and run `mocap.fix_hands` + `mocap.check`. Show a close-up still of the grip at the stills checkpoint.
+- **No shaking the remote** - he holds it steady.
 - TV screen: black the whole time (it has no power!). After the hit: spiderweb crack centred where the hammer hit, a few small sparks from the crack, a thin wisp of smoke. No fire, nobody hurt.
