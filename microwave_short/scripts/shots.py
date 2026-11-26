@@ -23,7 +23,7 @@ CLOSE0, CLOSE1, RELEASE, SHUT = 158, 173, 170, 178   # door: grab .. release .. 
 REACH0, PRESS, PRESS_END, BACK = 190, 205, 212, 224   # "press start" 6.58-7.14
 LAMP_ON = 208
 SPARK0, BOOM = 230, F(7.98)                           # sparks, then BOOM on "boom"
-COUGH = F(10.35)
+COUGH = None if os.environ.get('MW_V2') == '1' else F(10.35)   # v2: no cough (it would land on "phone")
 HOLD_ROLL = float(os.environ.get('HOLD_ROLL', '80'))
 
 
@@ -492,10 +492,10 @@ def group_C(W, cam):
     key_cam(cam, 227, 265, [(227, (mx - 0.04, my - 0.62, mz + 0.30), c, 40), (265, (mx - 0.05, my - 0.48, mz + 0.25), c, 42)])
 
 
-def group_D(W, cam):
+def group_D(W, cam, end=368):
     mx, my, mz = MW_LOC
     mw = W['mw']
-    animate_microwave(mw, 266, 336)
+    animate_microwave(mw, 266, end)
     cx0, cx1, y0, y1, z0, z1 = mw['cav']
     smoke_volume('CavSmoke', ((cx0 + cx1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), (cx1 - cx0 - 0.01, y1 - y0 - 0.01, z1 - z0 - 0.01),
                  mw['root'], [(266, 90.0), (336, 60.0)], rise=0.05, scale=60.0)
@@ -504,7 +504,7 @@ def group_D(W, cam):
     # he stands in the aisle facing the camera (turned away from the microwave), holding the burnt phone
     arm, _, meshes = load_man(at=(mx - 0.05, my - 0.85, 0))
     seq = mocap.Sequence(30)
-    seq.add('idle_still', start=1.0, end=4.0)
+    seq.add('idle_still', start=1.0, end=1.0 + (end - 266) / 30)
     res = mocap.apply(arm, seq, start_frame=266, at=(mx - 0.05, my - 0.85), heading=0)
     # right hand raised in front of the chest, palm up and tilted toward his face (holding the phone)
     T = res.T
@@ -514,9 +514,10 @@ def group_D(W, cam):
         hp = Vector(P[i, T.map['Hips']]); fw = Vector(mocap._facing(T, P, i))
         side_ = Vector(P[i, T.map['RightUpLeg']] - P[i, T.map['LeftUpLeg']]).normalized()
         return hp + fw * 0.33 + side_ * 0.03 + Vector((0, 0, 0.50))
-    res = ik_track(arm, res, 'Right', range(266, 337), hold_target, lambda f: 1.0,
+    res = ik_track(arm, res, 'Right', range(266, end + 1), hold_target, lambda f: 1.0,
                    dir_fn=lambda f: (0.35, -1.0, 0.25), roll=HOLD_ROLL)
-    mocap.nod(arm, res, at_frame=COUGH, count=1, deg=12, cycle=0.30)       # the cough: a quick forward jerk
+    if COUGH:
+        mocap.nod(arm, res, at_frame=COUGH, count=1, deg=12, cycle=0.30)   # the cough: a quick forward jerk
     head_tilt(arm, res, 30.0)                                              # looks down at the phone, sad
     fingers.clear_keys(arm)
     for s_ in 'LR':
@@ -541,13 +542,71 @@ def group_D(W, cam):
     return arm, meshes, res, burnt
 
 
+# ---------------------------------------------------------------- v2 new shots
+E0, E1 = 132, 173          # v2 shot 3 "Idiot believe ad" (native v2 frames)
+E_NOD = 138                # nods on "believe ad" (4.88-5.54 s)
+F0, F1 = 323, 358          # v2 shot 8 "Dis is true story" = scene frames 323-358 of the shot-7 set-up
+
+
+def group_E(W, cam):
+    """shot 3: low side view at desk height, slide from the monitor's edge round to the front of his face;
+    he nods slowly twice, believing the ad"""
+    arm, meshes, res = seated_man(W, start_frame=E0 - 12, length_s=2.4)
+    mocap.nod(arm, res, at_frame=E_NOD, count=2, deg=10, cycle=0.55)
+    fingers.clear_keys(arm)
+    for s_ in 'LR':
+        fingers.set_pose(arm, s_, 'relaxed', frame=E0 - 12)
+    rim('RimE', (DESK_X - 0.9, -2.6, 1.9), (DESK_X, -1.95, 1.1))
+    T = res.T; P = mocap.target_fk(T, res.M, res.hips)
+    faces = mocap.smooth(np.array([np.array(face_point(res, i)) for i in range(len(P))]), 8.0)
+    fc0 = Vector(faces[E0 - res.frames[0]])
+    R0, R1 = float(os.environ.get('E_R0', '1.10')), float(os.environ.get('E_R1', '0.62'))
+    A0, A1 = float(os.environ.get('E_A0', '26')), float(os.environ.get('E_A1', '2'))
+    ZC = float(os.environ.get('E_Z', '-0.12'))
+    for f in range(E0, E1 + 1):
+        w = ease_out((f - E0) / (E1 - E0))
+        fc = Vector(faces[min(f - res.frames[0], len(faces) - 1)])
+        a = math.radians(A0 + (A1 - A0) * w); r = R0 + (R1 - R0) * w
+        loc = Vector((fc.x + r * math.sin(a), fc.y + r * math.cos(a), fc.z + ZC))
+        aim(cam, loc, fc + Vector((0, 0, -0.03)), 28 + 14 * w)
+        cam.keyframe_insert('location', frame=f); cam.keyframe_insert('rotation_euler', frame=f); cam.data.keyframe_insert('lens', frame=f)
+    return arm, meshes, res
+
+
+def group_F(W, cam):
+    """shot 8: from close on his sad face, pull back and rise to a high angle on the whole kitchen:
+    him holding the burnt phone, smoke drifting out of the open microwave"""
+    mx, my, mz = MW_LOC
+    out = group_D(W, cam)
+    arm, meshes, res, burnt = out
+    cam.animation_data_clear(); cam.data.animation_data_clear()
+    mw = W['mw']
+    D = MW['D']
+    smoke_volume('DoorSmoke', (mx - 0.06, my - D / 2 - 0.14, mz + 0.34), (0.40, 0.30, 0.55), None,
+                 [(F0, 90.0), (F1, 100.0)], rise=0.14, scale=6.0, color=(0.6, 0.6, 0.62))
+    T = res.T; P = mocap.target_fk(T, res.M, res.hips)
+    faces = mocap.smooth(np.array([np.array(face_point(res, i)) for i in range(len(P))]), 6.0)
+    fc = Vector(faces[F0 - res.frames[0]])
+    start = fc + Vector((-0.12, -0.42, -0.04))
+    mid = Vector((mx - 0.02, my - 1.62, 1.78))
+    endp = Vector((mx - 0.10, my - 2.10, 2.15))    # above the island, clear of the pillar at x > 4.0
+    look_end = Vector((mx - 0.18, my - 0.45, 0.98))
+    key_cam_path(cam, F0, F1, [tuple(start), tuple(mid), tuple(endp)],
+                 [tuple(fc + Vector((0, 0, -0.04))), tuple(fc.lerp(look_end, 0.6)), tuple(look_end)],
+                 [44, 30, 22], ease=lambda x: 0.25 * x + 0.75 * ease_out(x))
+    return out
+
+
 def build(group, res=(720, 1280), samples=32):
     W = build_world(res, samples)
     lights_common()
     cam = make_cam()
-    out = {'A': group_A, 'B': group_B, 'C': group_C, 'D': group_D}[group](W, cam)
+    out = {'A': group_A, 'B': group_B, 'C': group_C, 'D': group_D, 'E': group_E, 'F': group_F}[group](W, cam)
     sc = bpy.context.scene
-    a, b = SHOTS[GROUP[group][0]][0], SHOTS[GROUP[group][-1]][1]
+    if group in GROUP:
+        a, b = SHOTS[GROUP[group][0]][0], SHOTS[GROUP[group][-1]][1]
+    else:
+        a, b = {'E': (E0, E1), 'F': (F0, F1)}[group]
     sc.frame_start, sc.frame_end = a, b
     return W, cam, out
 
