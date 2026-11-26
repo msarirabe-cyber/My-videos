@@ -74,6 +74,9 @@ def humanize(meshes, arm):
     img = [n.image for n in src.node_tree.nodes if n.type == 'TEX_IMAGE' and 'Base' in n.image.name][0]
     W, H = img.size; px = np.array(img.pixels[:]).reshape(H, W, 4)[:, :, :3]
     skin = _tinted(src, 'Fool_skin', SKIN, 0.5); hair = _tinted(src, 'Fool_hair', HAIR, 0.55)
+    hb = [n for n in hair.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'][0]
+    for l in list(hb.inputs['Base Color'].links): hair.node_tree.links.remove(l)
+    hb.inputs['Base Color'].default_value = (*HAIR, 1)      # solid brown (the painted hair has grey patches)
     lp.data.materials.append(skin); lp.data.materials.append(hair)
     si, hi_ = len(lp.data.materials) - 2, len(lp.data.materials) - 1
     names = [g.name for g in lp.vertex_groups]

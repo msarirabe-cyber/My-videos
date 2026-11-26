@@ -14,7 +14,8 @@ def P(x, y, z=0.0):
 
 WALL_Y = -5.17 * 0.92           # brick wall behind the TV (its surface)
 TV_FRONT_Y = -4.683 * 0.92
-TV_X = (1.07 * 0.92, 2.80 * 0.92)
+TV_SHIFT_X = 0.0
+TV_X = (0.99 + TV_SHIFT_X, 2.57 + TV_SHIFT_X)
 TV_Z = (0.77 * 0.92, 1.82 * 0.92)
 
 
@@ -67,6 +68,8 @@ def build_room():
     for n in ('Object_25', 'Object_14'):
         bpy.data.objects[n].hide_render = True; bpy.data.objects[n].hide_viewport = True
     tv = bpy.data.objects['Object_3']; tv.name = 'TV'
+    bpy.context.view_layer.update()
+    mw = tv.matrix_world.copy(); mw.translation.x += TV_SHIFT_X; tv.matrix_world = mw
     b = tv.data.materials[0].node_tree.nodes['Principled BSDF'] if 'Principled BSDF' in tv.data.materials[0].node_tree.nodes else \
         [n for n in tv.data.materials[0].node_tree.nodes if n.type == 'BSDF_PRINCIPLED'][0]
     for l in list(b.inputs['Roughness'].links): tv.data.materials[0].node_tree.links.remove(l)
@@ -100,10 +103,11 @@ def build_power(c=None):
     # cable: TV back (centre-right) -> down behind the stand -> along the floor by the wall -> plug
     ca, sa = math.cos(ang), math.sin(ang)
     relief = PLUG_POS + Vector((-0.04 * ca, -0.04 * sa, 0.0095))
-    pts = [Vector((2.35 * 0.92, -4.80 * 0.92, 1.05 * 0.92)), Vector((2.40 * 0.92, -4.86 * 0.92, 0.85 * 0.92)),
-           Vector((2.48 * 0.92, -4.95 * 0.92, 0.55)), Vector((2.55 * 0.92, -5.06 * 0.92, 0.12)),
-           Vector((2.62 * 0.92, -5.09 * 0.92, FLOOR + 0.0035)), Vector((3.00 * 0.92, -5.10 * 0.92, FLOOR + 0.0035)),
-           Vector((3.35 * 0.92, -5.05 * 0.92, FLOOR + 0.0035)), relief + Vector((-0.10 * ca, -0.10 * sa, -0.006)),
+    r = 0.0035; fz = FLOOR + r
+    # TV back is at y=-4.50, the stand's back at -4.59, the wall at -4.756 (metres, scaled room)
+    pts = [Vector((2.20, -4.515, 0.95)), Vector((2.23, -4.56, 0.80)), Vector((2.27, -4.64, 0.55)),
+           Vector((2.31, -4.69, 0.22)), Vector((2.36, -4.705, fz + 0.01)), Vector((2.50, -4.712, fz)),
+           Vector((2.95, -4.715, fz)), Vector((3.20, -4.69, fz)), relief + Vector((-0.12 * ca, -0.12 * sa, -0.006)),
            relief]
     cb = props.cable(pts, c)
     return ol, pg, cb
@@ -162,3 +166,25 @@ def build(res=(720, 1280), samples=48):
     clear(); render_settings(res, samples)
     room, tv = build_room(); power = build_power(); lights()
     return dict(room=room, tv=tv, power=power)
+
+
+def lower_couch(seat_target):
+    """the model's couch seat is 0.59 m high (CMU seated clips use ~0.40): squash the couch
+    (and the cushions lying on it) toward the floor so the seat top is at `seat_target`"""
+    import bmesh
+    seat_now = None
+    dg = bpy.context.evaluated_depsgraph_get()
+    hit = bpy.context.scene.ray_cast(dg, Vector((1.2, -0.62, 2.0)), Vector((0, 0, -1)))
+    seat_now = hit[1].z
+    k = (seat_target - FLOOR) / (seat_now - FLOOR)
+    for n in ('Object_7', 'Object_30', 'Object_19'):
+        o = bpy.data.objects[n]; mw = o.matrix_world; mi = mw.inverted()
+        for v in o.data.vertices:
+            w = mw @ v.co
+            if n == 'Object_19' and not (w.x > 0.6 and w.y > -1.1):
+                continue
+            w.z = FLOOR + (w.z - FLOOR) * k
+            v.co = mi @ w
+        o.data.update()
+    bpy.context.view_layer.update()
+    return seat_now, k
