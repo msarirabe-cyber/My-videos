@@ -48,11 +48,13 @@ if SHOT == 1:
     S().frame_set(1); e = eyes(arm); hp = head(arm)
     sc.rim(hp, (0.5, 0.9, 0.7), 90)
     # tight on the face, then one continuous pull back (and up/right) to show him on the couch facing the black TV
-    key_path(cam, [(1, e + Vector((0.10, -0.42, 0.02))), (18, e + Vector((0.45, -1.05, 0.15))),
-                   (N, Vector((3.05, -1.05, 1.85)))])
-    key_path(tgt, [(1, e), (18, e + Vector((0.0, -0.15, -0.08))), (N, Vector((1.55, -2.45, 0.85)))])
+    # tight on the face, then one continuous pull back around his right side and up over the couch back:
+    # ends behind his shoulder with him in the foreground and the black TV ahead of him
+    key_path(cam, [(1, e + Vector((0.10, -0.42, 0.02))), (20, Vector((2.25, -1.05, 1.30))),
+                   (N, Vector((2.38, -0.10, 1.58)))])
+    key_path(tgt, [(1, e), (20, Vector((1.50, -1.25, 0.95))), (N, Vector((1.62, -2.10, 0.92)))])
     cam.data.lens = 55
-    cam.data.keyframe_insert('lens', frame=1); cam.data.lens = 26; cam.data.keyframe_insert('lens', frame=N)
+    cam.data.keyframe_insert('lens', frame=1); cam.data.lens = 17; cam.data.keyframe_insert('lens', frame=N)
     # head position per frame for the IDIOT arrow overlay
     pts = []
     for f in range(1, N + 1):
@@ -69,8 +71,8 @@ elif SHOT == 2:
     sc.rim(hp, (0.3, -0.9, 0.7), 70, (0.75, 0.85, 1.0))
     side = Vector((sc.TV_X[0] + 0.15, -4.33, 1.22))
     # over his left shoulder toward the TV; slow push-in, settles on the palm hitting the TV side
-    key_path(cam, [(1, hp + Vector((0.42, 0.95, 0.12))), (N, hp + Vector((0.30, 0.62, 0.02)))])
-    key_path(tgt, [(1, (hp + side) / 2 + Vector((0, 0, -0.1))), (fc, side + Vector((0.05, 0.1, 0))), (N, side + Vector((0.08, 0.12, 0.0)))])
+    key_path(cam, [(1, hp + Vector((0.55, 1.05, 0.12))), (N, hp + Vector((0.42, 0.78, 0.04)))])
+    key_path(tgt, [(1, side * 0.6 + hp * 0.4 + Vector((0.05, 0, -0.1))), (fc, side + Vector((0.10, 0.12, -0.05))), (N, side + Vector((0.12, 0.14, -0.05)))])
 elif SHOT == 3:
     d, arm, res, h = shots.shot3()
     cam, tgt = cam_rig(18)
