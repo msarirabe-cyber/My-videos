@@ -283,25 +283,33 @@ def build_keyboard(loc, yaw=0.0):
     root = bpy.data.objects.new('Keyboard', None); link(root); root.location = loc; root.rotation_euler = (0, 0, yaw)
     case = pmat('kb_case', (0.03, 0.03, 0.035), 0.45)
     capm = pmat('kb_cap', (0.05, 0.05, 0.055), 0.55)
-    rbox('KB_case', (0.44, 0.135, 0.016), (0, 0, 0.008), 0.004, case, root, segs=3, rot=(math.radians(-3), 0, 0))
+    rbox('KB_case', (0.455, 0.135, 0.016), (0.002, 0, 0.008), 0.004, case, root, segs=3, rot=(math.radians(-3), 0, 0))
     # key caps (joined into one mesh)
     bm = bmesh.new()
     u = 0.019
-    rows = [15, 14, 13, 12, 9]
-    for r, n in enumerate(rows):
-        x = -0.205
-        y = 0.045 - r * u
-        widths = [1.0] * n
-        if r == 4:
-            widths = [1.3, 1.3, 1.3, 6.0, 1.3, 1.3, 1.3, 1.0, 1.0][:n]
-        for w in widths:
-            ww = w * u - 0.003
-            res = bmesh.ops.create_cube(bm, size=1.0)
-            for v in res['verts']:
-                v.co = Vector((x + ww / 2 + v.co.x * ww, y + v.co.y * (u - 0.003), 0.0185 + 0.001 * (r - 2) + v.co.z * 0.007))
-            x += w * u
-            if x > 0.205:
-                break
+    # main block (15 units wide) + navigation block + number pad, 5 rows
+    main = [[1.0] * 13 + [2.0], [1.5] + [1.0] * 12 + [1.5], [1.75] + [1.0] * 11 + [2.25], [2.25] + [1.0] * 10 + [2.75],
+            [1.25, 1.25, 1.25, 6.25, 1.25, 1.25, 1.25, 1.25]]
+    nav = [[1, 1, 1], [1, 1, 1], [], [0, 1, 0], [1, 1, 1]]
+    pad = [[1, 1, 1, 1], [1, 1, 1, 1], [1, 1, 1, 1], [1, 1, 1, 1], [2, 1, 1]]
+    def put(x, y, w):
+        ww = w * u - 0.003
+        res = bmesh.ops.create_cube(bm, size=1.0)
+        for v in res['verts']:
+            v.co = Vector((x + ww / 2 + v.co.x * ww, y + v.co.y * (u - 0.003), 0.0185 + v.co.z * 0.007))
+    x0 = -0.21
+    for r in range(5):
+        y = 0.040 - r * u
+        x = x0
+        for w in main[r]:
+            put(x, y, w); x += w * u
+        x = x0 + 15.4 * u
+        for w in nav[r]:
+            if w: put(x, y, 1)
+            x += u
+        x = x0 + 18.8 * u
+        for w in pad[r]:
+            put(x, y, w); x += w * u
     caps = mesh_obj('KB_caps', bm, capm, root)
     md = caps.modifiers.new('bev', 'BEVEL'); md.width = 0.0012; md.segments = 2
     return root

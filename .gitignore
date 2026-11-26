@@ -3,3 +3,4 @@ __pycache__/
 index_full.zip
 *_full.zip
 *_short/*.zip
+microwave_short/build/

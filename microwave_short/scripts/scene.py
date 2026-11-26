@@ -344,6 +344,7 @@ def render_setup(res=(720, 1280), samples=32):
     scn.render.engine = 'CYCLES'
     scn.cycles.device = 'CPU'
     scn.cycles.samples = samples
+    scn.cycles.use_light_tree = False          # ~20% faster here, same look
     scn.cycles.use_adaptive_sampling = True
     scn.cycles.adaptive_threshold = 0.05
     scn.cycles.use_denoising = True
