@@ -75,19 +75,19 @@ elif SHOT == 2:
     key_path(tgt, [(1, side * 0.6 + hp * 0.4 + Vector((0.05, 0, -0.1))), (fc, side + Vector((0.10, 0.12, -0.05))), (N, side + Vector((0.12, 0.14, -0.05)))])
 elif SHOT == 3:
     d, arm, res, h = shots.shot3()
-    cam, tgt = cam_rig(18)
+    cam, tgt = cam_rig(20)
     S().frame_set(1); hp = head(arm)
-    sc.rim(hp, (0.2, 1.0, 0.8), 90)
-    # low angle beside the TV looking up at him; the aim tilts up with the raised hammer then follows it down
-    tk = []
-    for f in range(1, N + 1, 3):
-        S().frame_set(f); hh = h.matrix_world @ Vector((0, 0, 0.3)); tk.append((f, head(arm) * 0.55 + hh * 0.45 + Vector((0, 0, -0.15))))
-    S().frame_set(N); hh = h.matrix_world @ Vector((0, 0, 0.3)); tk.append((N, head(arm) * 0.5 + hh * 0.5 + Vector((0, 0, -0.1))))
-    # smooth the aim path (no jitter)
+    sc.rim(hp, (0.9, 0.6, 0.8), 90)
+    # low angle from his right side (profile): the hammer's whole arc over his head and the TV both read;
+    # the aim rises with the raised hammer then follows it down to the screen
     import numpy as np
-    P = np.array([tuple(p) for _, p in tk]); Ps = mocap.smooth(P, 1.2)
+    tk = []
+    for f in list(range(1, N + 1, 3)) + [N]:
+        scn_f = S().frame_set(f); hh = h.matrix_world @ Vector((0, 0, 0.3)); hd = head(arm)
+        p = hd * 0.5 + hh * 0.5; p.z = min(p.z, hd.z + 0.05) - 0.12; tk.append((f, p))
+    P = np.array([tuple(p) for _, p in tk]); Ps = mocap.smooth(P, 1.5)
     key_path(tgt, [(f, Vector(p)) for (f, _), p in zip(tk, Ps)])
-    key_path(cam, [(1, Vector((hp.x - 0.95, -3.98, 0.78))), (N, Vector((hp.x - 0.80, -3.98, 0.70)))])
+    key_path(cam, [(1, Vector((hp.x - 1.75, hp.y - 0.30, 0.80))), (N, Vector((hp.x - 1.55, hp.y - 0.38, 0.74)))])
 elif SHOT == 4:
     d = sc.build(); cr, m = shots.crack()
     shots.animate_crack(m, 1, 9)
