@@ -101,30 +101,37 @@ def body_points(meshes):
     return mocap._eval_points(meshes, dg, step=1)
 
 
+import os
+SEAT_Y = float(os.environ.get('SEAT_Y', '-2.09'))     # hips; table edge at -1.83 (chest must clear it)
+CHAIR_DY = float(os.environ.get('CHAIR_DY', '0.03'))  # chair centre relative to the hips (shins clear the seat front)
+
+
 def seated_man(W, start_frame=1, length_s=4.3):
     """the Fool seated on the desk chair (CMU sit-down clip, seated part, slowed = calm idle);
     the chair is moved under him and its height fitted so he sits ON the seat"""
-    arm, _, meshes = load_man(at=(DESK_X, -2.0, 0))
+    arm, _, meshes = load_man(at=(DESK_X, SEAT_Y, 0))
     seq = mocap.Sequence(30)
     sp = 0.85 / length_s
     seq.add('sit_down_get_up', start=1.55, end=2.4, speed=sp)
-    res = mocap.apply(arm, seq, start_frame=start_frame, at=(DESK_X, -2.0), heading=180)
+    res = mocap.apply(arm, seq, start_frame=start_frame, at=(DESK_X, SEAT_Y), heading=180)
     T = res.T; P = mocap.target_fk(T, res.M, res.hips)
     hip = P[:, T.map['Hips']].mean(0)
     ch = W['chair']
-    ch.location = (hip[0], hip[1] + 0.10, 0)
+    ch.location = (hip[0], hip[1] + CHAIR_DY, 0)
     bpy.context.view_layer.update()
     st = W['seat']
     # lowest point of buttocks/thighs over the clip
     low = 9
-    for f in range(0, len(P), 6):
+    for f in range(0, len(P), 2):
         bpy.context.scene.frame_set(start_frame + f)
         pts = body_points(meshes)
         sel = (np.abs(pts[:, 0] - hip[0]) < 0.2) & (pts[:, 1] < hip[1] + 0.25) & (pts[:, 1] > hip[1] - 0.2) & (pts[:, 2] < hip[2])
         low = min(low, pts[sel, 2].min())
-    k = (low - 0.003) / st
-    ch.scale = (1, 1, k)
+    k = (low - 0.006) / st
+    ch.scale = (1.08, 1.04, k)          # the bucket seat's curved sides: a little wider so the hips sit in it
     bpy.context.view_layer.update()
     floor_on(ch)
+    lifted = mocap.fix_hands(arm, res, [ch])   # fingers resting on the seat edge, not in it
+    print(f'hands lifted out of the chair by up to {lifted * 100:.1f} cm')
     print(f'chair seat {st:.3f} -> {st * k:.3f} (buttocks low {low:.3f}, z-scale {k:.3f})')
     return arm, meshes, res

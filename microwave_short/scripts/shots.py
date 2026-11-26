@@ -254,7 +254,8 @@ def look_down(arm, deg, frame):
             if f'"{nm}"' in fc.data_path:
                 act.fcurves.remove(fc)
         pb = arm.pose.bones[nm]; pb.rotation_mode = 'QUATERNION'
-        pb.rotation_quaternion = Quaternion((1, 0, 0), math.radians(deg))
+        ax = pb.bone.matrix_local.to_3x3().inverted() @ Vector((1, 0, 0))   # armature X = his left-right axis
+        pb.rotation_quaternion = Quaternion(ax.normalized(), math.radians(deg))
         pb.keyframe_insert('rotation_quaternion', frame=frame)
 
 
@@ -369,9 +370,9 @@ def group_B(W, cam):
             return front + Vector((0.02, -0.10, 0.06)) * (1 - w)
         if f <= PRESS_END:
             return front + Vector((0, 0.003 * smooth01((f - PRESS) / 3), 0))
-        return front + Vector((0.02, -0.10, 0.06)) * smooth01((f - PRESS_END) / (BACK - PRESS_END))
-    reach = lambda f: smooth01((f - REACH0) / 8) * (1 - smooth01((f - (BACK - 4)) / 6))
-    res = ik_track(arm, res, 'Right', range(REACH0, BACK + 3), press_target, reach, tip_bone='index3.R', dir_fn=lambda f: (-0.15, 1.0, -0.45))
+        return front + Vector((0.02, -0.16, 0.10)) * smooth01((f - PRESS_END) / (BACK - PRESS_END))
+    reach = lambda f: smooth01((f - REACH0) / 8) * (1 - smooth01((f - 228) / 6))
+    res = ik_track(arm, res, 'Right', range(REACH0, 236), press_target, reach, tip_bone='index3.R', dir_fn=lambda f: (-0.15, 1.0, -0.45))
     # hands: relaxed, left grips the handle, right points while pressing
     arm3 = bpy.data.objects['Fool']
     fingers.clear_keys(arm3); fingers.clear_keys(arm)
@@ -485,7 +486,7 @@ def group_C(W, cam):
     build_sparks(mw, ph)
     cx0, cx1, y0, y1, z0, z1 = mw['cav']
     smoke_volume('CavSmoke', ((cx0 + cx1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), (cx1 - cx0 - 0.01, y1 - y0 - 0.01, z1 - z0 - 0.01),
-                 mw['root'], [(BOOM, 0.0), (BOOM + 2, 25.0), (BOOM + 12, 60.0), (265, 75.0)], rise=0.06, scale=28.0)
+                 mw['root'], [(BOOM, 0.0), (BOOM + 2, 6.0), (BOOM + 10, 22.0), (BOOM + 24, 48.0), (265, 60.0)], rise=0.08, scale=16.0)
     # shot 5: through the door window, slow push-in
     c = Vector((mx - 0.065, my - 0.02, mz + 0.06))
     key_cam(cam, 227, 265, [(227, (mx - 0.04, my - 0.62, mz + 0.30), c, 40), (265, (mx - 0.05, my - 0.48, mz + 0.25), c, 42)])
