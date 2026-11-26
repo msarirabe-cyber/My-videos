@@ -31,8 +31,16 @@ def idiot_overlay(im, f):
     d.text((cx - tw / 2, cy - size / 2), txt, font=fnt, fill=(255, 214, 0, int(255 * a)), stroke_width=sw, stroke_fill=(0, 0, 0, int(255 * a)))
     # arrow from under the word down toward his face (upper-middle of the frame in shot 1)
     if f >= 3:
+        import json
+        ht = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'build', 'head_track.json')))
+        hx, hy = ht[str(min(f, 45))]
         x0, y0 = W * 0.47, H * 0.17
-        x1, y1 = W * 0.40, H * 0.33
+        # tip stops just above his head (head centre minus a little), wherever the camera is
+        tx, ty = W * hx, H * hy
+        dx, dy = tx - x0, ty - y0
+        dist = math.hypot(dx, dy)
+        stop = W * (0.20 if f < 12 else 0.06)
+        x1, y1 = x0 + dx * max(0.2, (dist - stop) / dist), y0 + dy * max(0.2, (dist - stop) / dist)
         L = min(1.0, (f - 3) / 4)
         xe, ye = x0 + (x1 - x0) * L, y0 + (y1 - y0) * L
         lw = max(3, int(W * 0.018))
