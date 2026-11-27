@@ -49,7 +49,7 @@ def timeline(arm, segs, at, heading, anchors=None):
         # per-shot constant xy offset so the character stands where the shot needs (changes only at cuts)
         for shot, xy in anchors.items():
             f0, f1 = shot_frames(shot)
-            sl = slice(f0 - 1, min(f1, NF))
+            sl = slice(f0 - 1, (f1 - 1) if shot < len(SHOTS) else NF)     # f1 is the next shot's first frame
             d = np.array(xy) - res.hips[min(f0 + 1, NF - 1), :2]
             res.hips[sl, :2] += d
     return res

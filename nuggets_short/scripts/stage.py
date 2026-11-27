@@ -172,7 +172,7 @@ def cam_shots(o, a):
     # 16 crane up 1.4 m + back 40%: high angle, she stares at the ticket, officer leaves
     t = tk + [-0.15, 0.0, 0.15]; p0 = sph(t, 1.3, -25, 32); p1 = t + (p0 - t) * 1.4 + [0, 0, 1.4]
     p1[2] = min(p1[2], 3.05)
-    S.append((p0, p1, t, t, 30))
+    S.append((p0, p1, t, t, 38))
     return S
 
 

@@ -165,8 +165,8 @@ def animate(o):
     # --- shots 14-16: both palms flat on the counter beside the ticket (14: left only, phone at ear)
     s14a = shot_frames(14)[0]; s15a = shot_frames(15)[0]
     wl2 = (fr >= s14a).astype(float); wr2 = (fr >= s15a).astype(float)
-    M = flat_palm(T, M, H, 'Left', np.tile([0.24, 0.21, Z + 0.0012], (NF, 1)), fwd, wl2)
-    M = flat_palm(T, M, H, 'Right', np.tile([0.24, -0.21, Z + 0.0012], (NF, 1)), fwd, wr2)
+    M = flat_palm(T, M, H, 'Left', np.tile([0.21, 0.165, Z + 0.0012], (NF, 1)), fwd, wl2)
+    M = flat_palm(T, M, H, 'Right', np.tile([0.21, -0.165, Z + 0.0012], (NF, 1)), fwd, wr2)
     # looks down at the ticket in 15-16
     pitch = np.where(fr >= s15a, 22 * rig.ease((fr - s15a - 8) / 10), 0)
     M = rig.head_layer(T, M, H, np.zeros(NF), pitch)

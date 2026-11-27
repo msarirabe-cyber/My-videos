@@ -46,7 +46,7 @@ def build(with_chars=True):
     warm, pan = P.warmer(pc, (WARMER_AT[0], WARMER_AT[1], S.BACK_Z))
     boxes = [P.nugget_box(pc, (WARMER_AT[0] - 0.22, WARMER_AT[1] - 0.5, S.BACK_Z + 0.046 * i), rot=math.radians(90), name=f'box_stack{i}') for i in range(3)]
     ph = P.phone(pc)
-    tk = P.ticket(pc, (0.23, -0.03, Z + 0.0002), rot=math.radians(92))
+    tk = P.ticket(pc, (0.25, 0.0, Z + 0.0002), rot=math.radians(92))
     out = dict(col=col, set_meshes=meshes, car=car, leaves=leaves, lights=lights, cash=cash, reg=reg, drawer=drawer, keys=keys,
                warmer=warm, pan=pan, phone=ph, ticket=tk)
     if with_chars:
