@@ -92,3 +92,33 @@ For every video:
 - Keep the old or the new subject visible through the move (or hide a jump with a fly-through / foreground wipe).
 - Subject at least 40% of frame height; plain background behind it.
 - Scripted check: track the subject's screen position each frame - it must stay inside the middle third after each landing, and camera speed must have no frame-to-frame jumps over 25% (except at hard cuts).
+
+## 9. WHEN each move is used (caption-by-caption timeline of the 9 videos matched to the camera move at that moment)
+The move is chosen by WHAT THE SENTENCE IS DOING, not for variety.
+
+| The voice is... | Camera does | Examples from the references |
+|---|---|---|
+| Naming a small or new detail, or a discovery | **Fast push-in** onto it (macro) | "tiny plastic tubes", "a fuse", "had the key", "it was a homemade bomb", "and found her... alive" |
+| Widening out: more people, the place, the scale, the consequence | **Pull-back** | "before dirt began covering" (reveals the diggers), "connecting her to the surface", "ripped open the lid", "when they arrived", "were all patented" |
+| Explaining how something works, or a state that lasts | **Slow creep**, no travel (2-5 s) | "pushed fresh air around", "in complete darkness", "under the dome and stay dry", "was packed with nuts and bolts", "but it never went off" |
+| Two people talking / one reacting to the other | **Slow creep on a two-shot**, longest holds of the video | "but when he told him what he had seen, the father only laughed" (5 s) |
+| Someone travelling | **Side tracking** or front retreat, at their speed | "the boy ran past the fields", "investigators raced", "walked right past him" |
+| One thing connected to another | **Line-follow** along the wire/pipe/rope | "it was connected to a soldering iron... and a timer plugged into the wall", "connecting her to the surface" |
+| Something hidden inside or underneath | **Fly-through to a cross-section / X-ray** | underground box, inside the pressure cooker, the elephant's skull |
+| Going under, into, or down | **Dive / tilt down** with the character | "lifted the blanket... underneath her bed", "dug through the dirt", "to reach in" |
+| Looking up, the sky, something huge | **Tilt / crane up**, low angle | "he looked up and saw giant fingers", "a massive face in the clouds" |
+| A projectile or falling/thrown thing | **Object-follow** | the bullet, the baseball pitch |
+| A thought or a feeling | **Wide lens close on the face**, slow push | "at first she thought it was strange", "this one felt sad", "but for some reason" |
+| Naming a part for the first time | **Glow outline** on that part, camera holds | mask bars, the special frame, the strike zone |
+| Counting, arranging, searching, layout | **Top-down** | the puzzle, the search of the woods, digging |
+| A confession or "what really happened" | **Thought bubble -> fly into flashback** | "the ex admitted to planting the bomb" |
+| Time passing | **Same framing, light changes** / clock / calendar | "hour after hour", "three days passed", "two days later" |
+| A jump to another time, place or item | **Hard cut or whip pan** (the only place cuts are used) | "You see, she had been taken from a motel", "Another inventor", "Years later" |
+| A fast chase or list of places | **Several quick cuts**, each a side-track | "past the fields, past the fences, all the way to the edge" |
+| The last line (the reveal) | **Push-in that keeps going** to the last frame | "alive", "he just wanted her dead", "replace himself" |
+
+Rules of thumb:
+- Push in when the sentence gets MORE SPECIFIC; pull back when it gets MORE GENERAL.
+- Stay and creep while something is being explained; travel only when the sentence moves on to a new thing.
+- Cuts only for jumps in time or place.
+- Every sentence in a script should be tagged with one row of this table when writing the shot list.
