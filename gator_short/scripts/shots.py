@@ -318,8 +318,8 @@ def shot_7():
     Fr = len(res.M); T = res.T
     i = np.arange(Fr)
     env = np.array([smoothstep((k - 8) / 10) * (1 - smoothstep((k - 46) / 8)) for k in i])
-    bone_rot(res, 'Neck', side_axis(T), np.radians(-14) * env)
-    bone_rot(res, 'Head', side_axis(T), np.radians(-12) * env + np.radians(3.0) * env * np.sin(i / FPS * 2 * math.pi * 3.2))
+    bone_rot(res, 'Neck', side_axis(T), np.radians(-10) * env)
+    bone_rot(res, 'Head', side_axis(T), np.radians(-9) * env + np.radians(3.0) * env * np.sin(i / FPS * 2 * math.pi * 3.2))
     bone_rot(res, 'Spine2', side_axis(T), np.radians(-4) * env)
     wheel_hands(res, np.ones(Fr))
     rewrite(res)
@@ -327,9 +327,9 @@ def shot_7():
     def cam(f):
         t = ease(shot_t(f, 7))
         Mc = car_matrix(car_x_leave(f), LANE_Y)
-        face = Vector((0.43, -0.20, 1.36)) * CS
-        p = Vector((0.55, -3.45, 1.62)).lerp(Vector((1.15, -3.85, 1.78)), t) * CS
-        return to_world(Mc, p), to_world(Mc, face), 58
+        face = Vector((0.42 * CS, -0.22 * CS, 1.40))
+        p = Vector((1.30 * CS, -0.70 * CS, 1.42)).lerp(Vector((1.33 * CS, -0.35 * CS, 1.48)), t)
+        return to_world(Mc, p), to_world(Mc, face), 22
     camera(cam, F0, F1)
 
 def shot_8():
@@ -342,9 +342,12 @@ def shot_8():
     pol, pobjs = load('police', 'POLICE')
     stop = CX - 2.725 * CS - 1.4 - 2.6
     fs = 348
+    fb = 336; vp = 8.0; Tb = (fs - fb) / FPS
     def px(f):
         if f >= fs: return stop
-        t = (fs - f) / FPS; return stop - 0.5 * 5.0 * t * t
+        if f >= fb:
+            t = (fs - f) / FPS; return stop - 0.5 * (vp / Tb) * t * t
+        return stop - 0.5 * vp * Tb - vp * (fb - f) / FPS
     for f in range(F0, F1 + 1):
         key_obj(pol, f, (px(f), CY, 0), (0, 0, math.radians(CAR_H)))
     # flashing roof lights (red / blue), only on the police car
@@ -359,13 +362,13 @@ def shot_8():
                     b.inputs['Emission Color'].default_value = (1, 0.05, 0.03, 1) if ph == 0 else (0.05, 0.2, 1, 1)
                     b.inputs['Emission Color'].keyframe_insert('default_value', frame=f)
                     b.inputs['Emission Strength'].keyframe_insert('default_value', frame=f)
-    tgt0 = Vector((CX - 3.5, CY, 1.0))
-    p0 = Vector((CX + 3.5, CY - 11.5, 2.0))
+    tgt0 = Vector((CX - 4.3, CY, 0.9))
+    p0 = Vector((CX - 4.3, CY - 19.0, 2.8))
     def cam(f):
         t = ease(shot_t(f, 8))
-        p = tgt0.lerp(p0, 1 - 0.55 * t)
-        tg = Vector((CX - 5.5, CY, 0.9)).lerp(Vector((CX - 3.2, CY, 1.0)), t)
-        return p, tg, 24
+        p = tgt0.lerp(p0, 1 - 0.45 * t)
+        tg = Vector((CX - 4.6, CY, 0.9)).lerp(Vector((CX - 4.1, CY, 0.95)), t)
+        return p, tg, 26
     camera(cam, F0, F1)
 
 # ---------------------------------------------------------------- courtroom
@@ -408,9 +411,9 @@ def shot_9():
     defendant(lambda: idle_seq(2.0, 2.0), F0)
     def cam(f):
         t = ease(shot_t(f, 9))
-        p = mix((1.9, -4.6, 1.75), (1.9, -3.6, 1.75), t)
-        tg = mix((-3.8, 0.0, 1.15), (-3.8, 1.0, 1.15), t)
-        return p, tg, 22
+        p = mix((0.9, -3.4, 1.65), (0.9, -2.4, 1.65), t)
+        tg = mix((-3.6, -0.2, 1.05), (-3.6, 0.8, 1.05), t)
+        return p, tg, 26
     camera(cam, F0, F1)
 
 def shot_10():
@@ -480,9 +483,9 @@ def shot_13():
     rewrite(res)
     def cam(f):
         t = ease(shot_t(f, 13)) * 0.85 + 0.15 * shot_t(f, 13)
-        p = mix((0.2, -1.6, 1.55), (1.6, -3.4, 2.65), t)
-        tg = mix((-1.6, 0.4, 1.2), (-3.4, 0.4, 0.6), t)
-        return p, tg, 22
+        p = mix((0.1, -0.9, 1.5), (0.4, -1.4, 2.8), t)
+        tg = mix((-1.6, 0.4, 1.25), (-2.4, 0.4, 0.55), t)
+        return p, tg, 24
     camera(cam, F0, F1)
 
 BUILDERS = {1: shot_1_2, 2: shot_1_2, 3: shot_3_4, 4: shot_3_4, 5: shot_5, 6: shot_6, 7: shot_7, 8: shot_8,
