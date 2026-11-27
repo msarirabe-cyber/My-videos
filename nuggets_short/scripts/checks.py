@@ -5,6 +5,7 @@ import scene, anim, stage, rig, mocap
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 o = scene.build(); a = anim.animate(o); st = stage.stage(o, a); stage.make_camera(o, a)
+stage.aim_head_at_camera(o, a, 'cashier', [1, 2, 3, 4, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16])
 sc = bpy.context.scene
 lines = []
 def log(*x):

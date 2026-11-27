@@ -6,6 +6,7 @@ import scene, anim, stage
 f0, f1, out, sheets = int(sys.argv[-4]), int(sys.argv[-3]), sys.argv[-2], sys.argv[-1]
 os.makedirs(out, exist_ok=True); os.makedirs(sheets, exist_ok=True)
 o = scene.build(); a = anim.animate(o); stage.stage(o, a); stage.make_camera(o, a)
+stage.aim_head_at_camera(o, a, 'cashier', [1, 2, 3, 4, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16])
 sc = bpy.context.scene
 sc.render.resolution_x, sc.render.resolution_y = 360, 640; sc.cycles.samples = 4
 for f in range(f0, f1 + 1):

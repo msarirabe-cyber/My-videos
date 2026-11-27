@@ -195,3 +195,33 @@ def make_camera(o, a):
         for fc in ad.action.fcurves:
             for k in fc.keyframe_points: k.interpolation = 'LINEAR'
     return cam
+
+
+def aim_head_at_camera(o, a, key, shots, max_yaw=70, max_pitch=25):
+    """turn the character's head (neck+head) toward the camera in the given shots"""
+    import mocap
+    sc = bpy.context.scene; cam = sc.camera
+    r = a[key]; T = r.T; M = r.M; H = r.hips
+    cp = np.zeros((NF, 3))
+    for f in range(1, NF + 1):
+        sc.frame_set(f); cp[f - 1] = np.array(cam.matrix_world.translation)
+    P = target_fk(T, M, H)
+    ih = T.map['Head']
+    right = T.head('RightArm') - T.head('LeftArm'); right[2] = 0; right /= np.linalg.norm(right)
+    fwd0 = np.cross([0, 0, 1.0], right)
+    hf = np.einsum('fij,j->fi', M[:, ih] @ T.R[ih].T, fwd0)
+    d = cp - (P[:, ih] + [0, 0, 0.08])
+    yaw_c = np.degrees(np.arctan2(hf[:, 0], hf[:, 1]) - np.arctan2(d[:, 0], d[:, 1]))
+    yaw_c = (yaw_c + 180) % 360 - 180
+    yaw = yaw_c
+    el = lambda v: np.degrees(np.arctan2(v[:, 2], np.linalg.norm(v[:, :2], axis=1)))
+    pitch = -(el(d) - el(hf))
+    fr = np.arange(1, NF + 1)
+    w = np.zeros(NF)
+    for s in shots:
+        f0, f1 = shot_frames(s); w[(fr >= f0) & (fr <= f1)] = 1
+    # smooth within shots (no motion across cuts matters)
+    yaw = np.clip(yaw, -max_yaw, max_yaw) * w; pitch = np.clip(pitch, -max_pitch, max_pitch) * w
+    yaw = mocap.smooth(yaw, 2.0); pitch = mocap.smooth(pitch, 2.0)
+    r.M = rig.head_layer(T, M, H, yaw, pitch)
+    rig.write(r)

@@ -30,7 +30,7 @@ W = bpy.data.objects['woman_arm']; C = bpy.data.objects['cashier_arm']; O = bpy.
 f_idle = 150
 sc.frame_set(f_idle)
 shot('01_woman', f_idle, bonepos(W, 'Hips') + [0, 0, -0.1], 2.6, -100, 6, 38)
-shot('02_cashier', f_idle, bonepos(C, 'Hips') + [0, 0, 0.2], 1.9, 200, 4, 38)
+sc.camera = bpy.data.objects['CAM']; sc.frame_set(rig.F(9.6)); sc.render.filepath = f'{out}/02_cashier.png'; bpy.ops.render.render(write_still=True); sc.camera = cam
 sc.frame_set(600)
 shot('03_officer', 600, bonepos(O, 'Hips') + [0, 0, -0.05], 2.8, -100, 6, 38)
 shot('04_restaurant', f_idle, (-0.5, 0.8, 1.2), 5.0, 145, 14, 18)
