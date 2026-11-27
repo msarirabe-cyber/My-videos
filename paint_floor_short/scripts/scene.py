@@ -238,6 +238,8 @@ def make_camera(o, res):
             if i == 8:          # creep while he turns, then crane up once the blue seat is shown
                 e = 0.12 * ease(u / 0.42) if u < 0.42 else 0.12 + 0.88 * (1 - (1 - (u - 0.42) / 0.58) ** 3)
             p = p0 + (p1 - p0) * e; t = t0 + (t1 - t0) * e
+            # never outside the room (walls / window): keep the lens 10 cm inside
+            p = np.array([min(max(p[0], S.X0 + 0.10), S.X1 - 0.10), min(max(p[1], S.Y0 + 0.10), S.Y1 - 0.10), min(p[2], 2.22)])
             cam.location = Vector(p)
             d = Vector(t) - Vector(p)
             cam.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler() if abs(d.normalized().z) < 0.995 else \
