@@ -279,16 +279,16 @@ def shot_5():
     croot.location = (7.2, -2.15, 0.15)
     seq = mocap.Sequence()
     seq.add('two_hand_work', 4.6, 5.0, speed=0.8)
-    seq.add('surprised', 4.05, 4.55, blend=0.35, turn=70)
+    seq.add('surprised', 4.05, 4.75, blend=0.3, turn=70)
     seq.add('idle_still', 1.0, 2.0, blend=0.5)
     cres = mocap.apply(carm, seq, start_frame=F0, at=(7.2, -2.15), heading=180, floor_z=0.15)
     c = gpos.copy()
     mid = c.lerp(Vector((7.2, -2.15, 0.15)), 0.45)
     def cam(f):
         t = ease(shot_t(f, 5))
-        a0 = math.radians(140); a = a0 + math.radians(43) * t
-        p = Vector((c.x + 1.55 * math.cos(a), c.y + 1.55 * math.sin(a), 0.42))
-        return p, Vector((mid.x, mid.y, 0.55)), 22
+        a0 = math.radians(160); a = a0 + math.radians(30) * t
+        p = Vector((mid.x + 1.9 * math.cos(a), mid.y + 1.9 * math.sin(a), 0.55))
+        return p, Vector((mid.x - 0.15, mid.y + 0.05, 0.6)), 24
     camera(cam, F0, F1)
 
 def shot_6():
