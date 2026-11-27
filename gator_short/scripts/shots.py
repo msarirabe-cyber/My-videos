@@ -148,9 +148,9 @@ def held_path():
     """returns dict frame-> (gator centre in car coords, yaw about Z (deg, 0 = head to +X), pitch)"""
     lap = np.array([0.15, -0.30, 0.80]) * [CS, CS, 1]
     lap[2] = 0.555 * CS + 0.23
-    chest = np.array([0.22 * CS, -0.53 * CS, 1.19])
+    chest = np.array([0.42 * CS, -0.40 * CS, 1.28])   # lifted with its head already out of the window
     back = chest + [-0.12, 0.04, 0.02]
-    out_ = chest + [0.55, 0.02, 0.04]
+    out_ = chest + [0.40, 0.02, 0.04]
     keys = [(76, lap), (80, lap), (98, chest), (110, chest), (121, back), (124, back), (131, out_)]
     return keys
 
@@ -227,7 +227,7 @@ def shot_3_4():
         elif f < land:
             p, t = flight_world(f, Mc)
             pitch = math.radians(-8 + 30 * (t / max((land - RELEASE_F) / FPS * SLOW, 1e-3)))   # nose dips as it falls
-            key_obj(gate, f, p, (0, pitch, math.radians(CAR_H) + math.radians(6) * t))
+            key_obj(gate, f, p, (0, pitch, math.radians(CAR_H) + math.radians(6) * t))  # flight
         else:
             k = min(1.0, (f - land) / 4.0)
             p = Vector((flight_world(land, Mc)[0].x, flight_world(land, Mc)[0].y, GATOR_LAND.z))
