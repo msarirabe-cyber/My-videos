@@ -1,0 +1,226 @@
+"""Build museum_short/build/museum.blend: gallery + guard (uniform, cap, badge, pocket+pen, belt, radio)
++ manager + 2 visitors + painting + clock + lights. No animation (anim.py adds it).
+~/bvenv/bin/python build.py"""
+import bpy, bmesh, os, sys, math, numpy as np
+from mathutils import Vector, Matrix
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+OUT = os.path.join(HERE, '..', 'build'); os.makedirs(OUT, exist_ok=True)
+import gallery, chars, props
+REPO = chars.REPO
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+sc = bpy.context.scene
+# ---------------------------------------------------------------- guard first (look.apply_look walks all objects)
+guard = chars.load_guard()
+tee = bpy.data.objects['Fool.body']          # the Fool is one mesh: shirt/trousers are materials on it
+body = tee
+bpy.context.view_layer.update()
+
+
+def world_co(o):
+    dg = bpy.context.evaluated_depsgraph_get(); e = o.evaluated_get(dg); me = e.to_mesh()
+    a = np.array([e.matrix_world @ v.co for v in me.vertices]); e.to_mesh_clear(); return a
+
+
+# ---- cap: fit to the skull (skin) at the band height, just above the brows
+B = world_co(body)
+mats = body.data.materials
+skin_i = {i for i, m in enumerate(mats) if m and m.name.startswith('Fool_skin')}
+hair_i = {i for i, m in enumerate(mats) if m and m.name.startswith('Fool_hair')}
+skin_v = sorted({v for p in body.data.polygons if p.material_index in skin_i for v in p.vertices})
+hair_v = sorted({v for p in body.data.polygons if p.material_index in hair_i for v in p.vertices})
+S = B[skin_v]; Hh = B[hair_v]
+brow_top = world_co(bpy.data.objects['Fool.brow.L'])[:, 2].max()
+band_z = brow_top + 0.012
+head = np.concatenate([S[(S[:, 2] > band_z) & (S[:, 2] < band_z + 0.05)], Hh[(Hh[:, 2] > band_z) & (Hh[:, 2] < band_z + 0.02)]])
+cx, cy = (head[:, 0].max() + head[:, 0].min()) / 2, (head[:, 1].max() + head[:, 1].min()) / 2
+rx, ry = (head[:, 0].max() - head[:, 0].min()) / 2, (head[:, 1].max() - head[:, 1].min()) / 2
+print('CAP fit', round(cx, 3), round(cy, 3), round(rx, 3), round(ry, 3), 'band', round(band_z, 3))
+cap = props.build_cap((cx, cy), (rx, ry), band_z, (0, -1, 0))
+top_needed = S[:, 2].max() + 0.008
+if band_z + 0.105 < top_needed:
+    cap.scale.z = (top_needed - band_z) / 0.105
+# hair above the band is under the cap: remove those faces (they would poke through the crown)
+bm = bmesh.new(); bm.from_mesh(body.data); bm.verts.ensure_lookup_table()
+mw = body.matrix_world
+kill = [f for f in bm.faces if f.material_index in hair_i and max((mw @ v.co).z for v in f.verts) > band_z + 0.004]
+bmesh.ops.delete(bm, geom=kill, context='FACES_ONLY'); bm.to_mesh(body.data); bm.free()
+print('CAP removed hair faces', len(kill))
+# parent cap to the Head bone keeping its world transform
+def bone_parent(o, arm, bone):
+    bpy.context.view_layer.update()
+    mw = o.matrix_world.copy()
+    pb = arm.pose.bones[bone]
+    P = arm.matrix_world @ pb.matrix @ Matrix.Translation((0, pb.bone.length, 0))
+    o.parent = arm; o.parent_type = 'BONE'; o.parent_bone = bone
+    o.matrix_parent_inverse = P.inverted()
+    o.matrix_basis = mw
+bone_parent(cap, guard, 'Head')
+
+# ---- chest props, attached to the tee surface (they follow breathing / torso bends)
+T = world_co(tee)
+def tee_point(x, z, side_y=-1):
+    """front surface point of the tee near (x, z)"""
+    m = (np.abs(T[:, 0] - x) < 0.025) & (np.abs(T[:, 2] - z) < 0.025) & (T[:, 1] < 0)
+    idx = np.nonzero(m)[0]; i = idx[np.argmin(T[idx, 1])]
+    return i, T[i]
+
+def vert_parent(o, obj, idxs):
+    """rigidly follow the bone that drives these shirt vertices most"""
+    gi = {g.index: g.name for g in obj.vertex_groups}
+    acc = {}
+    for i in idxs:
+        for g in obj.data.vertices[int(i)].groups:
+            n = gi[g.group]
+            if n in guard.data.bones: acc[n] = acc.get(n, 0) + g.weight
+    bone = max(acc, key=acc.get)
+    bone_parent(o, guard, bone)
+    o['follow_bone'] = bone
+
+
+def skin_like(o, src=None):
+    """o follows the guard like the body under it: copy the nearest body vertex's weights, armature-deform"""
+    src = src or tee
+    from scipy.spatial import cKDTree
+    S = np.array([src.matrix_world @ v.co for v in src.data.vertices])
+    tree = cKDTree(S)
+    gi = {g.index: g.name for g in src.vertex_groups}
+    bpy.context.view_layer.update()
+    mw = o.matrix_world.copy()
+    for v in o.data.vertices:
+        d, j = tree.query(np.array(mw @ v.co), k=3)
+        acc = {}
+        for jj, dd in zip(j, d):
+            w = 1.0 / (dd + 1e-4)
+            for g in src.data.vertices[int(jj)].groups:
+                acc[gi[g.group]] = acc.get(gi[g.group], 0) + g.weight * w
+        tot = sum(acc.values()) or 1
+        for n, w in acc.items():
+            if w / tot < 0.01: continue
+            (o.vertex_groups.get(n) or o.vertex_groups.new(name=n)).add([v.index], w / tot, 'REPLACE')
+    o.data.transform(mw); o.matrix_world = Matrix()
+    o.parent = guard; o.matrix_parent_inverse = guard.matrix_world.inverted()
+    md = o.modifiers.new('arm', 'ARMATURE'); md.object = guard
+    while o.modifiers[0].name != 'arm': o.modifiers.move(len(o.modifiers) - 1, 0)
+
+def near3(p):
+    d = np.linalg.norm(T - p, axis=1); return np.argsort(d)[:3]
+
+shoulder_z = bpy.data.objects['Guard'].matrix_world @ guard.data.bones['shoulder.L'].head_local
+chest_z = shoulder_z.z - 0.12
+# badge on his right chest (-X), pocket on his left chest (+X)
+i, p = tee_point(-0.095, chest_z + 0.02)
+badge = props.build_badge(); badge.location = Vector(p) + Vector((0, -0.0025, 0))
+vert_parent(badge, tee, near3(p))
+pocket, flap = props.build_pocket()
+i, pp = tee_point(0.095, chest_z + 0.03)
+bpy.data.objects.remove(flap)            # open pocket: the pen sticks out of it
+# pocket shape: conform to the tee surface (project every pocket vertex onto the shirt + 9 mm stand-off at the pen)
+from mathutils.bvhtree import BVHTree
+dg = bpy.context.evaluated_depsgraph_get()
+te = tee.evaluated_get(dg); tme = te.to_mesh()
+bvh = BVHTree.FromPolygons([tuple(te.matrix_world @ v.co) for v in tme.vertices], [tuple(f.vertices) for f in tme.polygons])
+te.to_mesh_clear()
+pocket.location = Vector(pp)
+bpy.context.view_layer.update()
+PEN_X = 0.022                            # pen sits 2.2 cm right of the pocket centre (his left)
+for v in pocket.data.vertices:
+    w = pocket.matrix_world @ v.co
+    loc, nrm, _, _ = bvh.find_nearest(w + Vector((0, -0.05, 0)))
+    # bulge: 10 mm standing off around the pen, tapering to 1.5 mm at the seams
+    dx = (v.co.x - PEN_X); bul = 0.0015 + 0.0085 * max(0.0, 1 - (dx / 0.022) ** 2) * min(1.0, (-v.co.z) / 0.02 + 0.3)
+    side = min(1.0, (0.0575 - abs(v.co.x)) / 0.01)
+    v.co = pocket.matrix_world.inverted() @ (loc + nrm * (0.0015 + (bul - 0.0015) * side))
+skin_like(pocket)
+# pen: in the pocket, clip over the pocket's front edge, upright, button up
+pen, pen_btn = props.build_pen()
+pen.location = Vector(pp) + Vector((PEN_X, 0, -0.085))
+loc, nrm, _, _ = bvh.find_nearest(pen.location + Vector((0, -0.05, 0)))
+pen.location = loc + nrm * (0.0015 + 0.0046)
+pen.rotation_euler = (math.radians(-6), 0, 0)
+bpy.context.view_layer.update()
+pen_rest_world = pen.matrix_world.copy()
+# pen holder empties: PenPocket (vertex-parented to the tee) and PenHand (bone-parented later in anim.py)
+pk = bpy.data.objects.new('PenPocket', None); sc.collection.objects.link(pk); pk.matrix_world = pen_rest_world
+vert_parent(pk, tee, near3(np.array(pen.location)))
+pen.parent = None
+c = pen.constraints.new('CHILD_OF'); c.name = 'pocket'; c.target = pk
+c.inverse_matrix = pk.matrix_world.inverted()
+
+# ---- belt + radio
+H = np.array(guard.matrix_world @ guard.data.bones['Hips'].head_local)
+belt_z = None
+J = T[(T[:, 2] > H[2] - 0.05) & (T[:, 2] < H[2] + 0.15)]
+# the trousers' waistband = top of the jeans part; use the hips height + 9 cm
+belt_z = H[2] + 0.075
+gi_ = {g.index: g.name for g in tee.vertex_groups}
+def _dom(v):
+    return gi_[max(v.groups, key=lambda g: g.weight).group] if len(v.groups) else ''
+torso = np.array([_dom(v).startswith(('Hips', 'Spine', 'pelvis', 'thigh')) for v in tee.data.vertices])
+ring = T[(np.abs(T[:, 2] - belt_z) < 0.012) & torso]
+ang = np.arctan2(ring[:, 1] - ring[:, 1].mean(), ring[:, 0] - ring[:, 0].mean())
+bm = bmesh.new(); nseg = 48
+cx_, cy_ = ring[:, 0].mean(), ring[:, 1].mean()
+rows = []
+for k in range(nseg):
+    a = -math.pi + 2 * math.pi * k / nseg
+    d = np.abs(((ang - a + np.pi) % (2 * np.pi)) - np.pi); j = np.argmin(d)
+    r = math.hypot(ring[j, 0] - cx_, ring[j, 1] - cy_) + 0.0035
+    rows.append([bm.verts.new((cx_ + r * math.cos(a), cy_ + r * math.sin(a), belt_z + dz)) for dz in (-0.019, 0.019)])
+for k in range(nseg):
+    a0, a1 = rows[k], rows[(k + 1) % nseg]
+    bm.faces.new((a0[0], a1[0], a1[1], a0[1]))
+belt = props.obj_from_bm('Belt', bm, props.mat('Belt', (0.012, 0.011, 0.01), 0.4))
+buckle = props.rounded_box('BeltBuckle', (0.045, 0.006, 0.036), 0.003, props.mat('BuckleMetal', (0.35, 0.35, 0.37), 0.3, 1.0))
+fr = ring[np.argmin(ring[:, 1])]; buckle.location = Vector((fr[0] * 0 + cx_, fr[1] - 0.0075, belt_z))
+skin_like(belt)
+s = belt.modifiers.new('thick', 'SOLIDIFY'); s.thickness = 0.004; s.offset = 1
+vert_parent(buckle, tee, near3(np.array(buckle.location)))
+radio = props.build_radio()
+sd_pt = ring[np.argmax(ring[:, 0])]                 # his left hip (+X)
+radio.location = Vector((sd_pt[0] + 0.022, sd_pt[1] + 0.005, belt_z - 0.035))
+radio.rotation_euler = (0, 0, math.radians(90))
+vert_parent(radio, tee, near3(np.array(sd_pt)))
+
+# ---------------------------------------------------------------- gallery
+gal = gallery.load('baked')
+for o in gal:
+    if o.name.startswith('Line004_door'): o.name = 'Door'
+
+# painting on the north wall of rotunda A
+PC = Vector((12.37, 4.03, 1.40))
+cv, frame, cvf = props.build_painting(PC)
+dots = props.eye_dots(cvf, which=(1, 2))
+rings, glow_mix = props.glow_rings(cvf)
+# clock on the curved wall south-east, 2.35 m high, facing the room centre
+ang_c = math.radians(-55)
+dirc = Vector((math.cos(ang_c), math.sin(ang_c), 0))
+dg = bpy.context.evaluated_depsgraph_get()
+hit, wall_p, wn, _, wob, _ = sc.ray_cast(dg, gallery.CENTER + Vector((0, 0, 2.05)), dirc)
+print('CLOCK wall', wall_p, wob.name if wob else None)
+inward = -dirc
+clock, hands = props.build_clock(wall_p + inward * 0.003, math.atan2(-inward.x, inward.y) + math.pi)
+
+# ---------------------------------------------------------------- manager + visitors (Cool Man)
+mgr_root, mgr = chars.load_coolman('Manager', (0.018, 0.02, 0.03), (0.018, 0.02, 0.03), at=(15.2, 1.4, 0))
+v1_root, v1 = chars.load_coolman('Visitor1', (0.55, 0.40, 0.22), (0.10, 0.12, 0.16), hair=(0.06, 0.04, 0.025), at=(4.0, 0.4, 0), glasses=False)
+v2_root, v2 = chars.load_coolman('Visitor2', (0.10, 0.30, 0.32), (0.22, 0.20, 0.17), hair=(0.30, 0.25, 0.18), at=(1.2, -0.3, 0))
+
+# ---------------------------------------------------------------- world + lights (soft skylight daylight)
+w = bpy.data.worlds.new('W'); sc.world = w; w.use_nodes = True
+bg = w.node_tree.nodes['Background']; bg.inputs[0].default_value = (0.92, 0.95, 1.0, 1); bg.inputs[1].default_value = 0.6
+
+
+def area(name, loc, target, energy, size, col=(1, 0.97, 0.93), shape='DISK'):
+    L = bpy.data.lights.new(name, 'AREA'); L.energy = energy; L.size = size; L.color = col; L.shape = shape
+    o = bpy.data.objects.new(name, L); sc.collection.objects.link(o); o.location = loc
+    o.rotation_euler = (Vector(target) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler(); return o
+C = gallery.CENTER
+area('Skylight', C + Vector((0, 0, 4.4)), C, 1800, 4.0)
+area('SkyFill', C + Vector((-6, 0, 3.5)), C + Vector((0, 0, 1)), 400, 3.0, (0.9, 0.95, 1.0))
+sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'
+sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'
+sc.render.use_motion_blur = False
+sc.render.fps = 30
+bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, 'museum.blend'))
+print('BUILD OK')
