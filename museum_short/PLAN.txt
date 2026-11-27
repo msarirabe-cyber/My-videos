@@ -1,0 +1,15 @@
+MUSEUM GUARD DRAWS EYES - 9 shots, hard cuts between shots, reference-style moves inside shots. Times from silence detection; confirm with Whisper.
+Lines: 0.00-1.91 "Idiot get job in art museum." | 2.15-3.59 "Idiot is security guard." | 3.75-4.39 "First day." | 4.68-5.84 "Idiot very bored." | 6.07-8.31 "Idiot see people in painting have no face." | 8.54-9.20 "Idiot think:" | 9.45-10.28 "this is mistake." | 10.43-11.75 "So idiot take pen..." | 12.00-12.83 "and draw eyes." | 13.15-15.40 "Idiot fix painting." | 15.69-16.61 "Idiot lose job." | 16.96-18.98 "Subscribe for more true story of idiot."
+Each shot: [FOCUS] - move - (why, from REFERENCE_STYLE section 9).
+
+1. 0.00-2.03 [him in the museum] - already moving at frame 0: close on his face under the guard cap, fast pull-back up and out to reveal him standing in a big white gallery full of framed paintings, two visitors far away. IDIOT pop-up 0-1.2 s. (widening to the place = pull-back)
+2. 2.03-3.67 [his uniform] - push in from his chest to his badge and radio on the belt; he puffs his chest out, hands behind his back. (naming a detail = push-in)
+3. 3.67-4.55 [the clock] - "First day": round wall clock, the minute hand creeps; slow creep in. (time passing = clock)
+4. 4.55-5.96 [him bored] - wide lens close on him slumped on a bench, huge yawn, head drooping, eyes rolling up. Slow creep in. (a feeling = close face, creep)
+5. 5.96-8.42 [the faceless figures] - over his shoulder as he stands and looks; push toward the painting and land on the three faceless figures; at "no face" (~7.8 s) a soft glow outline on the blank faces for 0.6 s. (discovery = push-in)
+6. 8.42-10.35 [him thinking] - low wide-lens close on his face: head tilts, squints, finger on his chin, then a slow nod ("this is mistake"). Slow orbit 20 deg. (a thought = close face)
+7. 10.35-12.90 [the pen, then the eyes] - macro: his hand pulls a ballpoint pen from his shirt pocket (clicks it); quick travel with the pen to the canvas; the pen tip draws two dots on one face, then two on another (by 12.8 s). (detail = macro push)
+8. 12.90-15.55 [the "fixed" painting] - pull-back: he steps back, hands on hips, proud nod; the painting now has two figures with eyes. Slow orbit the other way. (widening to the result = pull-back)
+9. 15.55-16.80 [losing the job] - CUT to the gallery exit: the manager points at the door; the guard walks out, head down, shoulders drooping. Side tracking with him. (travelling = side track)
+10. 16.80-19.70 [the painting alone] - crane UP to a high angle over the empty gallery, the painting with its new eyes in the middle, still moving on the last frame. (the end)
+Never repeat a move in two shots in a row.
