@@ -284,6 +284,13 @@ def build_arrest():
     lib.move_group(house, (0.5, 9.5, 0.14), rot_z_deg=180)
     pc, pm = lib.load_asset(lib.A + 'vehicles/police_car_modern/Police_car.usdz', 'PoliceCar', 1, 5.25, c=c)
     lib.move_group(pc, None, rot_z_deg=90)
+    # no text on screen: livery without the 'POLICE' lettering / numbers
+    for o in pm:
+        for mt in o.data.materials:
+            if mt and mt.use_nodes:
+                for nd in mt.node_tree.nodes:
+                    if nd.type == 'TEX_IMAGE' and nd.image and nd.image.name.startswith('body_baseColor'):
+                        nd.image = bpy.data.images.load(lib.TEX + 'police_body_clean.jpg', check_existing=True)
     L = lib.street_light('SL', (-4.5, 1.2), 6.0, (0, -1), c, power=1100)
     night_world(0.10)
     return {'house': house, 'pc': pc, 'pc_meshes': pm, 'light': L}

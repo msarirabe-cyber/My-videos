@@ -246,7 +246,7 @@ def tablet_grip(res, M_ipad, w):
         d = -Z + up * 0.30
         errs.append(rig.grip(res, side, pp - Z * 0.004 + up * 0.01, n, d, w, 0.010))
         rig.curl(res, side, GRIP_TABLET, w)
-        thumb_t = ctr + endv * 0.085 + Z * 0.008 + up * 0.035
+        thumb_t = ctr + endv * 0.117 + Z * 0.006 + up * 0.030
         rig.aim_finger(res, side, 'Thumb', thumb_t, w)
     return errs
 
@@ -260,7 +260,7 @@ def hand_on(res, side, pt, n, d, w, fingers=None, thick=0.012):
 
 # ------------------------------------------------------------------ street shots
 THIEF1_SEL = (-3.45, 0.95)     # selfie spot on the sidewalk, under the street light
-THIEF2_SEL = (-3.06, 1.10)
+THIEF2_SEL = (-3.10, 1.10)
 
 
 def street_base(n):
@@ -279,11 +279,39 @@ def thieves(S, styled=True):
     t2 = lib.load_fool('Thief2', 1.86)
     lib.restyle_fool(t2)
     capo = lib.cap('RedCap')
+    fit_cap_rest(t2, capo)
     S['t1'], S['t2'], S['cap'] = t1, t2, capo
     return t1, t2
 
 
+def fit_cap_rest(t2, capo, scale=1.2):
+    """in the rest pose: cap rim just above the (big) eyes, hair that would poke through removed,
+    then parented to the Head bone"""
+    import bmesh
+    bpy.context.view_layer.update()
+    eyes = [o for o in t2.objs if o.name.startswith('Sphere') and o.name != 'Sphere.002' and o.type == 'MESH']
+    lo, hi = lib.bb_bounds(eyes)
+    arm = t2.arm
+    hb = [b for b in arm.pose.bones if b.name == 'Head'][0]
+    hm = arm.matrix_world @ hb.matrix
+    rim = hi[2] + 0.022
+    m = Matrix.Translation(Vector((hm.translation.x, hm.translation.y + 0.012, rim))) @ Matrix.Scale(scale, 4)
+    capo.matrix_world = m
+    # delete hair faces above the rim (they are inside the cap)
+    body = [o for o in t2.meshes if o.name.startswith('LP')][0]
+    mw = body.matrix_world
+    bm = bmesh.new()
+    bm.from_mesh(body.data)
+    hair_i = [i for i, mt in enumerate(body.data.materials) if mt and mt.name.startswith('fool_hair')]
+    kill = [f for f in bm.faces if f.material_index in hair_i and (mw @ f.calc_center_median()).z > rim + 0.004]
+    bmesh.ops.delete(bm, geom=kill, context='FACES')
+    bm.to_mesh(body.data)
+    bm.free()
+    lib.attach_to_bone(capo, arm, 'Head')
+
+
 def fit_cap(S, res2):
+    return
     """red cap on thief 2's head, parented to the Head bone"""
     t2 = S['t2']
     capo = S['cap']
@@ -305,8 +333,8 @@ def fit_cap(S, res2):
     m.col[0][:3] = xc
     m.col[1][:3] = yc
     m.col[2][:3] = zc
-    s = getattr(t2, 'cap_scale', 1.0)
-    m.translation = Vector((head.x, head.y - 0.005, hi[2] - 0.085 * s))
+    s = getattr(t2, 'cap_scale', 1.18)
+    m.translation = Vector((head.x, head.y + 0.005, hi[2] - 0.072 * s))
     capo.matrix_world = m @ Matrix.Scale(s, 4)
     lib.attach_to_bone(capo, t2.arm, pb.name)
 
@@ -519,7 +547,7 @@ def selfie_camera(S, frame=FLASH_F):
     up = m.to_3x3() @ Vector((1, 0, 0))
     if up.z < 0:
         up = -up
-    pos = m.translation + up * 0.075 + m.to_3x3() @ Vector((0, 0, 0.01))
+    pos = m.translation + up * 0.075 + m.to_3x3() @ Vector((0, 0, 0.06))   # just in front of his thumbs
     cam = lib.camera('SelfieCam', 18)
     sn = m.to_3x3() @ Vector((0, 0, 1))
     cam.location = pos
@@ -532,7 +560,7 @@ def selfie_camera(S, frame=FLASH_F):
     cam.rotation_quaternion = sn.to_track_quat('-Z', 'Y')
     cam.data.sensor_fit = 'HORIZONTAL'
     cam.data.sensor_width = 36
-    cam.data.lens = 18 / math.tan(math.radians(80 / 2))
+    cam.data.lens = 18 / math.tan(math.radians(104 / 2))
     return cam
 
 
@@ -556,10 +584,10 @@ def shot4():
     cam = lib.camera(lens=35)
     cam.data.sensor_fit = 'VERTICAL'
     cam.data.sensor_height = 36
-    lens = 35.0
+    lens = 50.0
     d_end = (end_h / 2) * lens / 18.0
     c_end = scr + sn * d_end
-    c_start = scr + sn * 0.34 + up * 0.22 - ylong * 0.20
+    c_start = scr + sn * 0.40 + up * 0.16 - ylong * 0.18
     def fn(t):
         e = eo(t)
         c = c_start.lerp(c_end, e)
@@ -601,8 +629,8 @@ def phone_frames(res, dist=0.28, drop=0.30, side=0.04, tilt_to='face'):
     fwd = -np.cross(right, [0, 0, 1.0])
     # forward = away from the backrest: use the head->nose direction of the rest heading
     face = head + np.array([0, 0, 0.07])
-    ctr = chest + fwd * dist + np.array([0, 0, -0.02]) + right * side
-    ctr[:, 2] = head[:, 2] - drop
+    ctr = chest + fwd * dist + right * side
+    ctr[:, 2] = chest[:, 2] + 0.02
     mats = []
     for f in range(F):
         sn = Vector(face[f] - ctr[f]).normalized()
@@ -630,7 +658,7 @@ def phone_grip_right(res, mats, w, thumb_target=None, thumb_w=None):
     e = rig.grip(res, 'Right', pp, n, d, w, 0.012)
     rig.curl(res, 'Right', PHONE_HOLD, w)
     # thumb rests over the screen's right edge (1 cm above the glass) or taps the target
-    rest = ctr + X * 0.022 - Y * 0.01 + Z * 0.012
+    rest = ctr + X * 0.037 - Y * 0.01 + Z * 0.004
     tgt = rest if thumb_target is None else rest * (1 - thumb_w[:, None]) + thumb_target * thumb_w[:, None]
     rig.aim_finger(res, 'Right', 'Thumb', tgt, w)
     return e
@@ -733,10 +761,10 @@ def shot5():
         # distance grows exponentially (fast pull), direction swings from the screen normal
         # to the front-right of her (clear of her head)
         d = d0 * (1.55 / d0) ** e
-        endv = Vector((0.55, -0.80, 0.25)).normalized()
-        dirv = sn.slerp(endv, min(1.0, eo(min(1, t * 1.25)))) if hasattr(sn, 'slerp') else sn
+        endv = Vector((0.15, -0.55, 0.82)).normalized()
+        dirv = sn.slerp(endv, min(1.0, eo(min(1, t * 2.5))))
         loc = scr + dirv.normalized() * d
-        focus = scr.lerp(Vector(head[i]) + Vector((0, 0, -0.28)), eo(t) ** 0.7)
+        focus = scr.lerp(Vector(head[i]) + Vector((0, 0, -0.28)), eo(min(1.0, max(0.0, (t - 0.12) / 0.6))))
         upv = up.lerp(Vector((0, 0, 1)), e).normalized()
         cam_pose(cam, loc, focus - loc, upv, 35.0, f0 + i)
     S['cam'] = cam
@@ -796,7 +824,7 @@ def shot7():
     m0 = Matrix(S['mats'][0])
     pc = m0.translation
     s = (pc.x, pc.y, pc.z)
-    key_cam(cam, f0, f1, slide((OWNER_AT[0] + 0.36, OWNER_AT[1] + 0.12, 1.36), s, (-0.22, -0.02, 0.0), 40, 0, 0.6))
+    key_cam(cam, f0, f1, slide((OWNER_AT[0] + 0.58, OWNER_AT[1] + 0.12, 1.30), s, (-0.16, 0.0, 0.0), 32, 0, 0.6))
     S['cam'] = cam
     return S
 
@@ -883,7 +911,7 @@ def shot8():
     f0, f1 = S['f0'], S['f1']
     cam = lib.camera(lens=38)
     pc = Matrix(S['mats'][0]).translation
-    key_cam(cam, f0, f1, push((TEEN_AT[0] + 0.55, TEEN_AT[1] + 0.25, 1.45), (pc.x, pc.y, pc.z), 0.55, 38, 0))
+    key_cam(cam, f0, f1, push((TEEN_AT[0] + 0.42, TEEN_AT[1] + 0.12, 1.85), (pc.x, pc.y, pc.z), 0.55, 38, 0))
     S['cam'] = cam
     return S
 
@@ -902,8 +930,8 @@ def shot9():
 
 # ------------------------------------------------------------------ arrest (shots 10-11)
 PC_STOP_X = 0.0
-T1_ARR = (-0.55, 0.62)
-T2_ARR = (0.25, 0.62)
+T1_ARR = (-0.55, 0.34)
+T2_ARR = (0.25, 0.36)
 
 
 def arrest_scene(n):
@@ -976,6 +1004,7 @@ def arrest_scene(n):
     t1, t2 = lib.load_cool_man('Thief1'), lib.load_fool('Thief2', 1.86)
     lib.restyle_fool(t2)
     capo = lib.cap('RedCap')
+    fit_cap_rest(t2, capo)
     S = {'f0': f0, 'f1': f1, 'scn': scn, 't1': t1, 't2': t2, 'cap': capo, 'Ar': Ar}
     seq1 = mocap.Sequence().add('idle_standing', start=0.0, end=3.8)
     seq2 = mocap.Sequence().add('idle_standing', start=0.3, end=3.9)

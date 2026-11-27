@@ -451,15 +451,15 @@ def restyle_dancer(c):
     b.inputs['Roughness'].default_value = 0.55
     o.data.materials.clear()
     o.data.materials.append(base)
-    mats = {'top': fabric('owner_top', (0.55, 0.42, 0.50)),
-            'pants': fabric('owner_pants', (0.22, 0.23, 0.27))}
+    mats = {'top': fabric('owner_top', (0.10, 0.22, 0.26)),
+            'pants': fabric('owner_pants', (0.07, 0.07, 0.085))}
 
     def rule(g, ctr, i):
         g = g.replace('mixamorig:', '')
-        if g in ('Hips', 'Spine', 'Spine1', 'Spine2', 'LeftShoulder', 'RightShoulder', 'LeftArm', 'RightArm',
+        if g in ('Spine', 'Spine1', 'Spine2', 'LeftShoulder', 'RightShoulder', 'LeftArm', 'RightArm',
                  'LeftForeArm', 'RightForeArm'):
             return 'top'
-        if g in ('LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg'):
+        if g in ('Hips', 'LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg'):
             return 'pants'
         return None
     assign_regions(o, rule, mats)
