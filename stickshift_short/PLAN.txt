@@ -1,0 +1,14 @@
+CAN'T DRIVE STICK - 9 shots, hard cuts, FAST camera. Times from silence detection; confirm with Whisper.
+Lines: 0.14-1.68 "Idiots want steal car." | 2.00-3.90 "Idiots take keys from old lady." | 4.24-5.43 "Idiots jump in car." | 5.74-6.87 "But car is manual." | 7.19-8.70 "Idiots cannot drive manual." | 9.04-10.06 "Car go nowhere." | 10.44-12.14 "Old lady just stand and watch." | 12.46-14.30 "Idiots give up and run away on foot." | 14.73-16.63 "Subscribe for Papa Sasha."
+FOCUS in [brackets].
+
+1. 0.00-1.85 Low, push-in: three idiots crouch behind a parked car, peeking at an old lady at her open trunk. IDIOT pop-up (arrows at all three). [the idiots + her car]
+2. 1.85-4.07 Over the old lady's shoulder, orbit: idiot 1 holds out his open palm, she shrugs and drops her keys into it. [the keys]
+3. 4.07-5.59 Wide, side slide: all three dive into her car - doors slam. [jumping in]
+4. 5.59-7.03 Macro push-in: the gear stick and the clutch pedal; his hand lands on the knob. [manual gear stick]
+5. 7.03-8.87 Through the windshield, pull-back: idiot 1 yanks the stick back and forth, revving; the two others shout and point; the car lurches and stalls. [can't drive it]
+6. 8.87-10.25 Outside, low behind the car, crane: the car jerks forward 10 cm, stalls, a puff of exhaust - it goes nowhere. [car go nowhere]
+7. 10.25-12.30 Front of the old lady, orbit (other way): she stands calmly behind the car, arms crossed, watching, tiny head shake. [she watches]
+8. 12.30-14.52 Front retreat: all three doors fly open and the idiots run away across the parking lot toward camera, glancing back. [running away]
+9. 14.52-17.40 Crane UP to a high angle: the old lady alone by her car, the idiots tiny in the distance, still moving on the last frame. [the end]
+Never repeat a move in two shots in a row.
