@@ -500,6 +500,8 @@ if A.save:
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(BUILD, 'shot%02d.blend' % SHOT))
 if not A.norender:
     for f in range(a, b + 1, A.every):
+        if os.environ.get('SKIP_EXISTING') and os.path.exists(os.path.join(A.out, 'f%04d.png' % f)):
+            continue
         sc.frame_set(f)
         sc.render.filepath = os.path.join(A.out, 'f%04d.png' % f)
         bpy.ops.render.render(write_still=True)
