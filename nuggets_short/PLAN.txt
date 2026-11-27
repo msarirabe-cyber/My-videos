@@ -1,20 +1,22 @@
-NUGGETS 911 - SHOT PLAN (voice nuggets_voice.mp3, 23.4 s). Hard cuts between shots. Times from silence detection - confirm with Whisper.
-FOCUS of every shot in [brackets].
+NUGGETS 911 - SHOT PLAN v2: 16 shots of ~1-2 s (owner's request), hard cuts. Voice nuggets_voice.mp3, 23.4 s. Confirm word times with Whisper.
+If the owner records camera takes in the Camera Rig, those camera moves REPLACE the camera notes below (Claude's chat will push them as camera_takes.json).
+Set coordinates used by the rig: origin at counter front-center, counter 4 m wide x 1 m tall (z 0..0.7), kitchen + empty nugget tray toward +z (tray x=0.6 z=1.6), woman at z=-0.55 facing the counter, glass front door at z=-4.2, police car parks at z=-6.4.
+FOCUS in [brackets].
 
-1. 0.00-4.29 "This idiot called the police because of a shortage of chicken nuggets."
-   Opening: tight on the woman's angry face, phone at her ear (she's calling, from 0.6 s) -> pull back over 1.5 s to reveal her at the counter -> at "chicken nuggets" (~2.6 s) the camera glides to the EMPTY nugget warmer tray behind the cashier. IDIOT pop-up 0-1.2 s. [her calling -> the empty nugget tray]
-2. 4.29-7.30 "You see, the idiot paid for the nuggets"
-   HARD CUT. Over-the-shoulder push-in: she hands cash to the cashier (hand-off by 5.8 s), cashier takes it, register drawer opens. [the cash going to the cashier]
-3. 7.30-10.99 "but the cashier told her they ran out, and there are no refunds"
-   HARD CUT. Slightly low angle on the cashier, slow slide left: he turns and points at the empty tray at "ran out" (~8.6 s), then turns back, shakes his head and crosses his hands "no" at "no refunds" (~10 s). [the cashier saying no]
-4. 10.99-13.05 "She got mad and called the police"
-   HARD CUT. Front close-up, wide lens, slow push-in: her face goes angry (mad by 11.6 s), she pulls her phone from her pocket and raises it to her ear by 12.6 s. [her getting mad and calling]
-5. 13.05-15.39 "saying it's an emergency situation"
-   HARD CUT. Medium wide, slow pull-back: she yells into the phone and points angrily at the empty tray; the cashier steps back; 1-2 customers turn to look (0.2 s after her gesture). [her "emergency" call]
-6. 15.39-17.40 "She called again and again"
-   HARD CUT. Side tracking (macro-ish on her hand + phone): she lowers the phone, presses call, raises it - twice (at ~15.8 and ~16.8 s). Phone screen shows only a green call icon, no numbers/text. [calling again and again]
-7. 17.40-21.95 "until they showed up and gave her a ticket."
-   HARD CUT. Through the glass front door: the police car pulls up outside with lights (17.6-19.0 s), the officer walks in (19-20.5), camera follows him to her; he hands her a paper ticket (in her hands by 21.3 s). [the police arriving -> the ticket]
-8. 21.95-23.40 "True story."
-   HARD CUT. High angle, slow crane up: she stands holding the ticket with both hands, mouth open; the officer walks away; the empty nugget tray in the background. Still moving on the last frame. [her with the ticket]
-Render 0-23.4 s.
+1. 0.00-1.25 "This idiot called the police" - tight on her face, phone at her ear, IDIOT pop-up. [her on the phone]
+2. 1.25-2.75 "because of a shortage" - pull back: her at the counter, the cashier behind it. [her at the counter]
+3. 2.75-4.29 "of chicken nuggets." - push to the EMPTY metal nugget tray behind the counter. [the empty tray]
+4. 4.29-5.80 "You see, the idiot paid" - she takes cash out of her wallet. [the cash]
+5. 5.80-7.30 "for the nuggets" - over the shoulder: cash goes into the cashier's hand, register opens. [the payment]
+6. 7.30-8.90 "but the cashier told her they ran out" - low angle: cashier turns and points at the empty tray. [cashier pointing]
+7. 8.90-10.99 "and there are no refunds." - cashier shakes his head, hands crossed "no". [the "no"]
+8. 10.99-13.05 "She got mad and called the police" - her face turns angry, phone comes up to her ear. [her getting mad + calling]
+9. 13.05-14.20 "saying it's an emergency" - low angle, she yells into the phone. [her yelling]
+10. 14.20-15.39 "situation." - wide: she points at the tray, customers turn to look (0.2 s later). [the scene / reactions]
+11. 15.39-16.40 "She called again" - side: she hangs up and calls again. [phone]
+12. 16.40-17.40 "and again," - macro: thumb taps the green call icon (no numbers/text), phone back to ear. [hand + phone]
+13. 17.40-19.00 "until they showed up" - through the glass door: police car pulls up with lights. [police car]
+14. 19.00-20.50 "and gave her" - the officer walks in through the door toward her. [officer]
+15. 20.50-21.95 "a ticket." - officer hands her the paper ticket; in her hands by 21.4 s. [the ticket]
+16. 21.95-23.40 "True story." - high angle, slow crane up: she holds the ticket, mouth open; officer walks away. Still moving on the last frame. [her with the ticket]
+Never repeat the same camera move in two shots in a row.
