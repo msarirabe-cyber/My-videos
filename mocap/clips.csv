@@ -77,3 +77,11 @@ drag_heavy,81_07,action,pull heavy object,leans back and pulls a heavy object wh
 sit_ground,82_05,sit,sitting on ground relaxing,sits on the floor knees up leaning back on hands; not cross-legged
 surprised,120_15,emotion,Mickey Surprised,big startled jump back at ~4.5 s (cartoonish - use the first 0.5 s of the reaction for a shock)
 laugh_2,80_44,emotion,laughing,second laugh take
+mop_floor,14_13,action,mop floor,mopping with both hands on a pole; 1.25-3.2 s stays in place
+mop_floor_2,14_15,action,mop floor,
+sweep_floor,14_16,action,sweep floor,
+wait_bus,40_10,idle,wait for bus,standing waiting; calm idle with weight shifts
+wait_bus_2,40_11,idle,wait for bus,
+careful_step,76_08,action,careful stepping over things,crouched careful step: foot lifted forward at ~2.0 s
+walk_backward,69_34,walk,walk backwards and turn,walks straight backward 1.0-4.0 s
+walk_backward_turn,69_39,walk,"walk backward, turn in place",turns 180 deg in place ~4.3-6.0 s
