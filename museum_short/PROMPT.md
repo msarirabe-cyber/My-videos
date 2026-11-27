@@ -11,7 +11,8 @@ Voice: museum_voice.mp3 (19.1 s, heavy Russian accent). Render 0-19.7 s (full vo
 - NO text anywhere: no plaques with words, no signs; the clock has tick marks only, no numbers.
 
 ## Characters
-- THE GUARD (idiot): The Fool (assets/characters/the_fool), same face/hair as microwave/tv/paint videos, in a grey security-guard uniform (shirt, trousers, cap, plain badge shape with no text, radio on belt), about 60 years old look is NOT needed. No face rig: act with head, shoulders, hands.
+- THE GUARD (idiot): The Fool (assets/characters/the_fool), same look as microwave/tv/paint videos, in a grey security-guard uniform (shirt, trousers, cap, plain badge shape with no text, radio on belt).
+- HIS FACE MUST ACT (owner's order): give The Fool a working face rig the SAME way as the face test did for Cool Man (Blender's built-in Rigify face: jaw, lips, eyelids, eyes, brows), save it as assets/characters/the_fool/the_fool_face_rig.blend (keep the original). Real expressions on the beats: proud (shot 2), huge yawn (4), squint + thinking (6), proud grin (8), sad (9). If the Rigify face does not work on The Fool (tearing, eyes clipping), STOP and tell the owner, and offer the approved face-test character instead. Never fall back to a frozen face.
 - MANAGER: Cool Man (assets/characters/cool_man) in a dark suit.
 - 2 visitors in the background of shot 1 only: re-clothed copies, far away.
 - Never Mr Man Walking.

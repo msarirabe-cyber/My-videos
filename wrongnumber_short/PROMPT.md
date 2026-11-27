@@ -7,11 +7,11 @@ Voice: wrongnumber_voice.mp3 (19.0 s, normal English narrator). Render 0-19.6 s.
 - ONE flying camera: creep on each subject 10-25%/s, then a 0.3-0.6 s ease-in-out travel to the next one, landing the subject centred at 35-45% down the frame. Hard cuts ONLY where PLAN.txt says CUT.
 - NO motion blur. NO text on screen (phone screens show only shapes: green and grey message bubbles with no letters, a call/send icon, a photo). The owner's chat adds captions later - no subtitles, no music.
 - "IDIOT" pop-up with a red arrow at him in the first ~1.2 s.
-- Faces ACT (wide lens close on faces, expressions on the beats): use the characters with working face rigs from the face test (MakeHuman man / Cool Man with Rigify face) if the owner approved them; otherwise Cool Man.
+- Faces MUST ACT (owner's order): the idiot MUST be a character with a WORKING FACE RIG from the face test (assets/characters/makehuman_man, or Cool Man with the Rigify face: assets/characters/cool_man/cool_man_face_rig.blend) - whichever the owner approved. Wide lens close on faces, real expressions on the beats (sly grin, fist-pump joy, face dropping). If the face test is not finished/approved yet, do the set and prop work first and WAIT before animating the idiot - never fall back to a frozen face.
 - Look: evening blue for the meeting and arrest, warm light inside.
 
 ## Characters
-- THE IDIOT: from the face test (see above), plain hoodie + jeans.
+- THE IDIOT: the approved face-rig character from the face test, plain hoodie + jeans.
 - THE OFFICER who gets the text: The Fool (assets/characters/the_fool), dark-blue police uniform, generic badge (no text).
 - 2 DETECTIVES: re-clothed, clearly different copies (plain clothes, badge on belt).
 - Never Mr Man Walking.
