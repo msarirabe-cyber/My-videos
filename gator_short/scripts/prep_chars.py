@@ -117,23 +117,42 @@ def girl():
     top = hv[:, 2].max()
     rx = (hv[:, 0].max() - hv[:, 0].min()) / 2; ry = (hv[:, 1].max() - hv[:, 1].min()) / 2
     print('HEAD', cx, cy, top, rx, ry)
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=1, location=(cx, cy, top - 0.085))
+    # remove the thin hair strand ('antenna') that sticks out of the cap: head verts above the cap rim
+    # that lie well outside the cap shell
+    import bmesh as _bm
+    cz = top - 0.085
+    bmh = _bm.new(); bmh.from_mesh(body.data); bmh.verts.ensure_lookup_table()
+    gi = {g.index: g.name for g in body.vertex_groups}
+    kill = []
+    for v in bmh.verts:
+        w = body.matrix_world @ v.co
+        if dom[v.index] not in ('mixamorig:Head', 'mixamorig:HeadTop_End') or w.z < cz - 0.01: continue
+        e = ((w.x - cx) / (rx * 1.02)) ** 2 + ((w.y - cy) / ry) ** 2 + ((w.z - cz) / 0.105) ** 2
+        if e > 1.35: kill.append(v)
+    print('hair strand verts removed', len(kill))
+    _bm.ops.delete(bmh, geom=kill, context='VERTS'); bmh.to_mesh(body.data); bmh.free()
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=1, location=(cx, cy, top - 0.09))
     crown = bpy.context.object; crown.name = 'CAP_crown'
     bm = bmesh.new(); bm.from_mesh(crown.data)
     bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < -0.05], context='VERTS'); bm.to_mesh(crown.data); bm.free()
-    crown.scale = (rx * 1.02, ry * 1.0, 0.105)
+    crown.scale = (rx * 1.14, ry * 1.06, 0.125)
     md = crown.modifiers.new('sol', 'SOLIDIFY'); md.thickness = 0.04
     bpy.ops.object.shade_smooth()
     crown.data.materials.append(capm)
-    # brim: a flattened, curved disc segment in front (-Y)
-    bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=1, depth=0.008, location=(cx, cy - ry * 0.95, top - 0.085))
+    # brim: a solid visor in front of the forehead (-Y)
+    yfront = hv[:, 1].min()
+    bpy.ops.mesh.primitive_circle_add(vertices=48, radius=1, fill_type='NGON', location=(0, 0, 0))
     brim = bpy.context.object; brim.name = 'CAP_brim'
     bm = bmesh.new(); bm.from_mesh(brim.data)
-    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.y > 0.15], context='VERTS')
-    for v in bm.verts: v.co.z -= 0.012 * (v.co.x ** 2) / 0.01 * 0.01
+    bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, 0), plane_no=(0, 1, 0), clear_outer=True)
+    for v in bm.verts:
+        v.co.x *= rx * 1.0; v.co.y *= 0.11
+        v.co.z -= 0.03 * (v.co.x / (rx * 1.0)) ** 2        # gently curved down at the sides
     bm.to_mesh(brim.data); bm.free()
-    brim.scale = (rx * 1.0, ry * 1.05, 1); brim.rotation_euler.x = math.radians(-8)
-    md = brim.modifiers.new('bev', 'BEVEL'); md.width = 0.003
+    brim.location = (cx, yfront + 0.045, crown.location.z - 0.005)
+    brim.rotation_euler.x = math.radians(-10)
+    md = brim.modifiers.new('sol', 'SOLIDIFY'); md.thickness = 0.008
+    md = brim.modifiers.new('bev', 'BEVEL'); md.width = 0.002
     brim.data.materials.append(capm)
     for c in (crown, brim):
         mw = c.matrix_world.copy()
