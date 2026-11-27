@@ -128,9 +128,9 @@ def s1(S, cam):
     res['granny'] = anim.apply_seq(g[0], g[1], gseq, f0 - 4, at=GRANNY_DOOR, heading=180)
     keys_follow_hand(S, res['granny'], 'Right', f0 - 4, f1 + 2)
     # camera: low behind the idiots, push in toward them and the car beyond (ease-out)
-    tgt0 = Vector((-1.45, -7.0, 0.55)); tgt1 = Vector((-1.35, -6.0, 0.62))
+    tgt0 = Vector((-1.7, -7.0, 0.55)); tgt1 = Vector((-1.5, -6.0, 0.62))
     key_cam(cam, f0, f1,
-            lambda u: lerp((-1.0, -14.2, 0.95), (-1.6, -12.3, 1.10), ease_out(u)),
+            lambda u: lerp((-1.7, -14.6, 0.95), (-1.8, -12.5, 1.10), ease_out(u)),
             lambda u: lerp(tgt0, tgt1, ease_out(u)),
             lens_fn=lambda u: 18 + 3 * ease_out(u))
     return f0, f1, res
@@ -161,7 +161,7 @@ def s2(S, cam):
     res = {}
     # Fool: idle, right arm comes up palm-up between them
     r, a, m = C['fool']
-    res['fool'] = anim.apply_seq(r, a, idle_seq(n / 30 + 0.3, 'idle', 1.0), fs, at=fool_at, heading=180)
+    res['fool'] = anim.apply_seq(r, a, idle_seq(n / 30 + 0.3, 'idle_still', 1.0), fs, at=fool_at, heading=180)
     # others behind him
     for k, at in (('cool', (G[0] - 0.85, G[1] - 1.55)), ('teen', (G[0] + 0.85, G[1] - 1.45))):
         rr, aa, mm = C[k]
@@ -305,18 +305,21 @@ def slam(S, key, t_shut, from_ang=68):
 
 
 def run_seq(n_sec, start=0.6):
-    seq = mocap.Sequence(); seq.add('run', start=start, end=min(4.4, start + n_sec + 0.2))
-    rest = n_sec - (4.4 - start)
+    """CMU 143_42 runs forward then turns back after ~2 s: use its forward part only,
+    then loop the one-stride run clip"""
+    end = 1.9
+    seq = mocap.Sequence(); seq.add('run', start=min(start, 1.2), end=end)
+    rest = n_sec - (end - min(start, 1.2))
     while rest > 0:
-        seq.add('run_short', start=0.0, end=0.8, blend=0.15); rest -= 0.65
+        seq.add('run_short', start=0.0, end=0.8, blend=0.15, turn=-11); rest -= 0.65
     return seq
 
 
 def s3a(S, cam):
     f0, f1 = frames('s3a'); fs = f0 - 8; n = f1 - fs + 4
     C = S['C']; res = {}
-    plan = {'fool': ((-0.55, -4.55), (-0.45, -1.75)), 'cool': ((0.75, -5.0), (0.55, -1.8)),
-            'teen': ((-1.55, -4.85), (-2.6, -2.2))}
+    plan = {'fool': ((-0.55, -4.55), (-0.45, -1.75)), 'cool': ((1.3, -4.5), (0.55, -1.8)),
+            'teen': ((-1.55, -4.85), (-1.5, -1.9))}
     for k, (st, en) in plan.items():
         r, a, m = C[k]
         res[k] = anim.apply_seq(r, a, run_seq(n / 30 + 0.5, 1.0), fs, at=st, heading=heading_to(st, en))
@@ -418,9 +421,9 @@ def s5(S, cam):
     for k, t0 in (('teen', 7.3), ('cool', 7.5)):
         mouth(S['C'][k], [(t0, 0), (t0 + 0.1, 0.9), (8.2, 0.7), (8.5, 0.2)])
     key_cam(cam, f0, f1,
-            lambda u: carpose.L2W(A, lerp((0.05, -1.62, 1.28), (0.25, -3.9, 1.55), ease_out(u))),
-            lambda u: carpose.L2W(A, lerp((0.05, -0.2, 1.0), (0.0, 0.0, 1.0), ease_out(u))),
-            lens_fn=lambda u: 24 + 4 * ease_out(u))
+            lambda u: carpose.L2W(A, lerp((0.05, -1.45, 1.62), (0.15, -2.9, 1.98), ease_out(u))),
+            lambda u: carpose.L2W(A, lerp((0.08, -0.35, 0.98), (0.05, -0.2, 0.98), ease_out(u))),
+            lens_fn=lambda u: 26 + 3 * ease_out(u))
     return f0, f1, res
 
 
@@ -551,11 +554,11 @@ def s7(S, cam):
         c, s_ = math.cos(ang), math.sin(ang)
         d = np.array([fdir[0] * c - fdir[1] * s_, fdir[0] * s_ + fdir[1] * c, 0])
         return G + d * (3.0 - 0.3 * e) + np.array([0, 0, 1.15])
-    key_cam(cam, f0, f1, pos, lambda u: G + np.array([0, 0, 0.85]) + fdir * 1.25, lens_fn=lambda u: 19 + 3 * ease_out(u))
+    key_cam(cam, f0, f1, pos, lambda u: G + np.array([0, 0, 0.85]) + fdir * 0.6, lens_fn=lambda u: 19 + 3 * ease_out(u))
     return f0, f1, res
 
 
-RUN = {'fool': ((-0.45, -1.95), 12.62), 'cool': ((0.65, -2.0), 12.72), 'teen': ((-1.05, -2.45), 12.80)}
+RUN = {'fool': ((0.1, -1.95), 12.62), 'cool': ((1.0, -2.0), 12.72), 'teen': ((-0.6, -2.45), 12.80)}
 
 
 def runners(S, fs, n):
@@ -611,11 +614,11 @@ def s8b(S, cam):
     def pos(u):
         f = int(round(f0 + u * (f1 - f0)))
         g = grp(f)
-        return g + np.array([0.3 + 0.8 * u, -4.2 + 0.6 * ease_out(u), 0.05 - 0.2 * u])
+        return g + np.array([0.3 + 0.8 * u, -5.2 + 0.3 * ease_out(u), 0.05 - 0.2 * u])
     def look(u):
         f = int(round(f0 + u * (f1 - f0)))
         return grp(f) + np.array([0, 0, 0.1])
-    key_cam(cam, f0, f1, pos, look, lens_fn=lambda u: 24)
+    key_cam(cam, f0, f1, pos, look, lens_fn=lambda u: 22)
     return f0, f1, res
 
 
@@ -628,9 +631,9 @@ def s9(S, cam):
     G = np.array([GRANNY_WATCH[0], GRANNY_WATCH[1], 0.9])
     def pos(u):
         e = ease_out(u)
-        return lerp((6.3, 1.6, 1.9), (8.0, 4.6, 10.5), e)
+        return lerp((5.6, 2.2, 2.0), (5.0, 6.5, 11.0), e)
     def look(u):
         e = ease_io(u)
-        return lerp(G, (0.8, -12.0, 0.4), 0.45 * e)
-    key_cam(cam, f0, f1, pos, look, lens_fn=lambda u: 28 + 4 * u, roll_fn=lambda u: -8 * ease_io(u))
+        return lerp(G + np.array([-0.6, -1.5, 0]), (0.8, -12.0, 0.4), 0.5 * e)
+    key_cam(cam, f0, f1, pos, look, lens_fn=lambda u: 24 + 4 * u, roll_fn=lambda u: -6 * ease_io(u))
     return f0, f1, res

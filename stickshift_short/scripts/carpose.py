@@ -36,13 +36,18 @@ def seated(root, arm, car, seat, start_frame, n_frames, clip=('drive', 1.0), rea
     res.M = res.M[:n_frames]; res.hips = res.hips[:n_frames]
     T = res.T
     # pelvis: hips joint 0.095 m above the cushion, at the seat point, small breathing bob kept
-    seat_z = sb.SEAT_Z + 0.095 + (0.0 if not rear else -0.01)
+    seat_z = sb.SEAT_Z + 0.035 + {'driver': -0.065, 'front_pass': -0.02}.get(seat, -0.09)
     tgt = L2W(car, (sx, sy, seat_z))
     off = tgt - res.hips.mean(0)
     res.hips = res.hips + off[None]
     # damp the clip's root drift to +-1.5 cm
     d = res.hips - res.hips.mean(0)
     res.hips = res.hips.mean(0) + np.clip(d, -0.015, 0.015)
+    # recline the back ~11 deg against the backrest (keeps heads under the roof)
+    ax = L2Wdir(car, (1, 0, 0)); ax = ax / np.linalg.norm(ax)
+    R = mocap.rot_axis(ax, np.full(len(res.M), np.radians({'driver': -17, 'front_pass': -12}.get(seat, -17))))
+    for j in anim.descendants(T, T.map['Spine']):
+        res.M[:, j] = R @ res.M[:, j]
     # feet flat on the floor, forward of the knees
     for side, dx in (('Left', 0.12), ('Right', -0.12)):
         fx = sx + dx * (1 if seat in ('driver', 'rear_left') else 1)
