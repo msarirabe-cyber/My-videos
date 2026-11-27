@@ -33,7 +33,7 @@ def build(f0=1, f1=273):
     res = act.apply_at(c, seq, f0, AT, HEAD, floor_z=FLOOR_Z)
     res.M = res.M[:n]; res.hips = res.hips[:n]
     F = n
-    pc, pR = act.phone_frames(res, drop=0.05)
+    pc, pR = act.phone_frames(res, drop=0.05, side_off=0.0)      # centred in front of his chest: the tapping hand never crosses his body
     act.hold_phone(res, pc, pR, np.ones(F))
     # head: look at the bag in S1, at the phone from S2 on
     bagc = np.array([BAG_AT[0], BAG_AT[1], TABLE_TOP + 0.2])
@@ -85,6 +85,7 @@ def build(f0=1, f1=273):
         print('TAP it', it, 'lift mm', round(act.TAP_LIFT * 1000, 1), 'gaps mm', [round(x * 1000, 2) for x in g])
         if g and min(g) >= -0.0005 and max(g) <= 0.0015: break
         if g: act.TAP_LIFT += -(min(g) - 0.0005)
+    act.arm_clear(c, res, 'Right', [i for i in range(F) if wt[i] == 0])     # approach frames only (taps stay on the glass)
     # face acts: sly grin at the weed, focused while typing, joy when the reply comes
     act.face_track(c, [(f0, 'smug', 0.6), (8, 'sly', 1.0), (WEED + 16, 'sly', 0.8), (TEXTS - 14, 'focus', 1.0),
                        (BUYER + 4, 'smug', 0.7), (J2 - 2, 'smug', 0.6), (J2 + 6, 'joy', 1.0), (f1, 'joy', 1.0)],

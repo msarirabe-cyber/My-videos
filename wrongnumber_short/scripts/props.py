@@ -128,7 +128,7 @@ def plastic_mat(name):
 
 
 # ------------------------------------------------------------------ duffel bag
-def duffel(name, L=0.56, D=0.30, color=(0.012, 0.013, 0.016), open_amt=0.0):
+def duffel(name, L=0.56, D=0.30, color=(0.012, 0.013, 0.016), open_amt=0.0, carried=False):
     """sports duffel lying along local X: barrel 56 x 30 cm, flat-ish bottom, zip along the top with an
     opening (open_amt 0..1 via shape key 'open'), two webbing handles over the top, end panels with piping.
     Origin at the bottom centre. Handles meet above the top at handle_top (local)."""
@@ -220,16 +220,27 @@ def duffel(name, L=0.56, D=0.30, color=(0.012, 0.013, 0.016), open_amt=0.0):
     handles = []
     for side in (-1, 1):
         cu = bpy.data.curves.new(name + '_hcurve', 'CURVE'); cu.dimensions = '3D'
-        sp = cu.splines.new('BEZIER'); sp.bezier_points.add(2)
-        y0 = side * R * 0.80; z0 = R * 1.45
-        if open_amt > 0.5:     # open bag: the handles flop down over the sides
+        sp = cu.splines.new('BEZIER')
+        # strap ends sit ON the bag surface (radius R + strap half-thickness), not inside it
+        ang = math.radians(40); y0 = side * (R + 0.0045) * math.sin(ang); z0 = R * 0.95 + (R + 0.0045) * math.cos(ang)
+        if open_amt > 0.5 and not carried:     # open bag lying down: the handles flop down over the sides
             pts = [(-0.14, y0, z0), (0, side * (R + 0.035), R * 1.05), (0.14, y0, z0)]
-        else:
-            pts = [(-0.14, y0, z0), (0, side * 0.01, 2 * R + 0.13), (0.14, y0, z0)]
+        else:                                  # straps up; a flat top run where the hand holds them
+            pts = [(-0.14, y0, z0), (-0.045, side * 0.0050, 2 * R + 0.13), (0.045, side * 0.0050, 2 * R + 0.13), (0.14, y0, z0)]
+        sp.bezier_points.add(len(pts) - 1)
         for k, p in enumerate(pts):
             bp = sp.bezier_points[k]; bp.co = p; bp.handle_left_type = bp.handle_right_type = 'AUTO'
+        if len(pts) == 4:      # flat top: horizontal tangents at the two top points (no overshoot across the middle)
+            for k, sx in ((1, -1), (2, 1)):
+                bp = sp.bezier_points[k]; bp.handle_left_type = bp.handle_right_type = 'FREE'
+                x_, y_, z_ = pts[k]
+                bp.handle_left = (x_ - 0.03, y_, z_); bp.handle_right = (x_ + 0.03, y_, z_)
+            for k in (0, 3):
+                bp = sp.bezier_points[k]; bp.handle_left_type = bp.handle_right_type = 'FREE'
+                x_, y_, z_ = pts[k]
+                bp.handle_left = (x_, y_, z_ + 0.05); bp.handle_right = (x_, y_, z_ + 0.05)
         cu.bevel_mode = 'PROFILE' if False else 'ROUND'
-        cu.extrude = 0.014; cu.bevel_depth = 0.0025; cu.bevel_resolution = 2
+        cu.extrude = 0.0; cu.bevel_depth = 0.0042; cu.bevel_resolution = 3     # round webbing cord
         h = lib._obj(name + '_handle', cu); h.data.materials.append(hm)
         piv = bpy.data.objects.new(name + '_hpivot%s' % ('L' if side > 0 else 'R'), None)
         bpy.context.scene.collection.objects.link(piv)
@@ -239,8 +250,7 @@ def duffel(name, L=0.56, D=0.30, color=(0.012, 0.013, 0.016), open_amt=0.0):
     # grip wrap holding both handles together at the top
     bpy.ops.mesh.primitive_cylinder_add(radius=0.016, depth=0.11, vertices=20, location=(0, 0, 2 * R + 0.125), rotation=(0, math.pi / 2, 0))
     g = bpy.context.object; g.name = name + '_grip'; g.data.materials.append(wrap_m); g.parent = root
-    if open_amt > 0.5:
-        g.hide_render = True; g.hide_viewport = True
+    g.hide_render = True; g.hide_viewport = True          # no wrap: the two straps meet in the hand
     for p in g.data.polygons: p.use_smooth = True
     md = g.modifiers.new('bev', 'BEVEL'); md.width = 0.004; md.segments = 2
     # zip pull (metal tab) at one end of the zip line
@@ -270,9 +280,7 @@ def flop_handles(root, f0, f1):
         pv = bpy.data.objects[root.name + '_hpivot' + sd]
         pv.rotation_euler.x = 0; pv.keyframe_insert('rotation_euler', frame=f0)
         pv.rotation_euler.x = -sg * math.radians(100); pv.keyframe_insert('rotation_euler', frame=f1)
-    g = bpy.data.objects[root['grip']]
-    g.hide_render = False; g.keyframe_insert('hide_render', frame=f0)
-    g.hide_render = True; g.keyframe_insert('hide_render', frame=f0 + 1)
+
 
 
 def glow(mat_owner_root, f0, dur=15, color=(0.7, 1.0, 0.35), strength=0.45):

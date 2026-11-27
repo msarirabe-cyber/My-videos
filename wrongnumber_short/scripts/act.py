@@ -8,7 +8,7 @@ from mocap import target_fk, rot_axis, arm_ik
 
 FPS = 30
 HOLD_CURL = {'Index': (10, 12, 8), 'Middle': (10, 12, 8), 'Ring': (12, 14, 8), 'Pinky': (40, 40, 25)}
-HANDLE_CURL = {'Index': (70, 80, 40), 'Middle': (72, 80, 40), 'Ring': (75, 80, 40), 'Pinky': (78, 80, 40), 'Thumb': (25, 35, 20)}
+HANDLE_CURL = {'Index': (38, 62, 40), 'Middle': (40, 62, 40), 'Ring': (42, 62, 40), 'Pinky': (45, 62, 40), 'Thumb': (8, 12, 8)}
 RELAX = {'Index': (15, 20, 12), 'Middle': (18, 22, 12), 'Ring': (22, 25, 14), 'Pinky': (26, 28, 16), 'Thumb': (5, 10, 8)}
 
 
@@ -59,6 +59,7 @@ def loop_seq(clip, t0, t1, dur, speed=1.0, blend=0.5, lead=None):
 def apply_at(c, seq, start, at, heading, floor_z=0.0, plant=True, grounded=True):
     lib.place_char(c, at[0], at[1], floor_z)
     res = mocap.apply(c.arm, seq, start_frame=start, at=at, heading=heading, floor_z=floor_z, plant_feet=plant)
+    smooth_all(res, 1.0, legs=True)
     if grounded:
         print('GROUND', c.name, 'max correction mm', round(ground(c, res, floor_z) * 1000, 1))
     return res
@@ -83,10 +84,33 @@ def body_axes(res):
     return fwd, lr, up
 
 
-def smooth_all(res, sigma=1.2):
-    rig.smooth_M(res, sigma)
-    from mocap import smooth
-    res.hips = smooth(res.hips, sigma)
+LEGS = ('Hips', 'LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg', 'LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase')
+
+
+def smooth_all(res, sigma=1.2, legs=False):
+    """rotations only; legs are smoothed once before grounding (later smoothing would lift/sink the feet)"""
+    T = res.T
+    if legs:
+        rig.smooth_M(res, sigma)
+        return
+    keep = set(T.map[b] for b in LEGS if T.j(b) is not None)
+    # every bone of the leg chains (twist bones too)
+    for i in range(len(T.bnames)):
+        j = i
+        while j >= 0:
+            if j in keep and j != T.map['Hips']: keep.add(i); break
+            j = T.parent[j]
+    _smooth_some(res, sigma, [i for i in range(len(T.bnames)) if i not in keep])
+
+
+def _smooth_some(res, sigma, idx):
+    from mocap import mat_to_quat, quat_to_mat, smooth
+    for i in idx:
+        q = mat_to_quat(res.M[:, i])
+        for t in range(1, len(q)):
+            if (q[t] * q[t - 1]).sum() < 0: q[t] *= -1
+        q = smooth(q, sigma); q /= np.linalg.norm(q, axis=1, keepdims=True)
+        res.M[:, i] = quat_to_mat(q)
 
 
 # ------------------------------------------------------------------ phone pose B (left hand holds, thumb taps)
@@ -204,7 +228,7 @@ def carry_bag(res, side, w, drop=0.0):
     sg = 1 if side == 'Left' else -1
     sh = Pp[:, T.map[side + 'Arm']]
     # hand hangs below the shoulder, a little out from the thigh (bag weight pulls the arm straight)
-    wrist = sh + left * sg * 0.10 - up * 0.56 + fwd * 0.02 - up * drop
+    wrist = sh + left * sg * 0.19 - up * 0.53 + fwd * 0.02 - up * drop      # held a little away from the leg (bag width)
     Pw = Pp[:, T.map[side + 'Hand']]
     tgt = Pw + (wrist - Pw) * w[:, None]
     res.M = arm_ik(T, res.M, res.hips, side, tgt, Pp)
@@ -473,15 +497,15 @@ def ground(c, res, floor_z, gap=0.001, sigma=1.0):
         pts = eval_pts(skinned(c), f0 + i)
         dz[i] = floor_z + gap - pts[:, 2].min()
     from mocap import smooth
-    dz = smooth(dz, sigma)
+    dz = np.maximum(smooth(dz, sigma), dz)        # smooth, but never let a foot sink below the floor
     res.hips[:, 2] += dz
     commit(res)
     return float(np.abs(dz).max())
 
 
 def seat_clear(c, res, seat_objs, floor_z, frames_step=3):
-    """seated: lift the hips until the body no longer sinks into the seat (> 1 mm), then plant the feet on the floor
-    by leg IK (soles 1 mm above the floor)."""
+    """seated: raise the hips in 1.5 mm steps until no body triangle overlaps the seat on any sampled frame
+    (the body rests ON the cushion), then plant the feet on the floor by leg IK (soles 1 mm above it)."""
     from mathutils.bvhtree import BVHTree
     no_subsurf(c)
     dg = bpy.context.evaluated_depsgraph_get()
@@ -490,17 +514,22 @@ def seat_clear(c, res, seat_objs, floor_z, frames_step=3):
         e = o.evaluated_get(dg); me = e.to_mesh(); me.transform(e.matrix_world)
         trees.append(BVHTree.FromPolygons([tuple(v.co) for v in me.vertices], [tuple(p.vertices) for p in me.polygons]))
         e.to_mesh_clear()
-    commit(res)
     f0 = res.frames[0]
+    body = [m for m in skinned(c) if m.name.startswith('LP') or m.name == 'MH_Man']
     lift = 0.0
-    for i in range(0, len(res.M), frames_step):
-        pts = eval_pts(skinned(c), f0 + i)
-        for t in trees:
-            for p in pts[pts[:, 2] < res.hips[i, 2] + 0.05]:
-                r = t.find_nearest(Vector(p), 0.08)
-                if r[0] is not None and (Vector(p) - r[0]).dot(r[1]) < 0:
-                    lift = max(lift, r[3])
-    res.hips[:, 2] += lift + 0.0015
+    for step in range(60):
+        commit(res)
+        hit = False
+        for i in range(0, len(res.M), frames_step * 4):
+            bpy.context.scene.frame_set(f0 + i); dg = bpy.context.evaluated_depsgraph_get()
+            for m in body:
+                e = m.evaluated_get(dg); me = e.to_mesh(); me.transform(e.matrix_world)
+                tb = BVHTree.FromPolygons([tuple(v.co) for v in me.vertices], [tuple(p.vertices) for p in me.polygons])
+                e.to_mesh_clear()
+                if any(tb.overlap(t) for t in trees): hit = True; break
+            if hit: break
+        if not hit: break
+        res.hips[:, 2] += 0.0015; lift += 0.0015
     commit(res)
     # feet: lowest foot vertex 1 mm above the floor, by moving each ankle with leg IK
     T = res.T
@@ -662,7 +691,7 @@ def index_taps(res, c, R, w_on, w_tap, pts, side='Right'):
     hand_dir(res, side, d, n, w_on)
     ib3 = T.map[side + 'HandIndex3']
     L3 = np.linalg.norm(T.H[T.map[side + 'HandIndex3']] - T.H[T.map[side + 'HandIndex2']]) * 0.85
-    want = c + x * pts[:, :1] + a * pts[:, 1:2] + s * (hd + TAP_LIFT + 0.008 * (1 - w_tap[:, None]))
+    want = c + x * pts[:, :1] + a * pts[:, 1:2] + s * (hd + TAP_LIFT + 0.008 * (1 - w_tap[:, None]) + 0.07 * (1 - w_on[:, None])) + x * 0.06 * (1 - w_on[:, None])   # arrives from above and from the right, clear of his chest
     for it in range(3):
         Pp = P(res)
         tip = Pp[:, ib3] + res.M[:, ib3][:, :, 1] * L3
@@ -688,3 +717,164 @@ def tip_gap(c, res, ph, side, f, finger='Index'):
     w, h, d = PHONE_DIM
     foot = (np.abs(L[:, 0]) < w / 2) & (np.abs(L[:, 1]) < h / 2) & (L[:, 2] > -d / 2)
     return float(L[foot, 2].min() - d / 2) if foot.any() else None
+
+
+
+def clear_along(objs, body_objs, frames, axis=(0, 0, 1), step=0.0005, max_steps=16, back_off=True):
+    """move objs (in their own local axis) away from body_objs until no triangle overlaps on any frame, then
+    stop - the first clear position is a resting contact (gap < step). Returns the distance moved (m)."""
+    from mathutils.bvhtree import BVHTree
+    from mathutils import Matrix as Mx
+    def tree(o):
+        dg = bpy.context.evaluated_depsgraph_get(); e = o.evaluated_get(dg); me = e.to_mesh(); me.transform(e.matrix_world)
+        t = BVHTree.FromPolygons([tuple(v.co) for v in me.vertices], [tuple(p.vertices) for p in me.polygons]); e.to_mesh_clear(); return t
+    moved = 0.0
+    for k in range(max_steps):
+        hit = False
+        for f in frames:
+            bpy.context.scene.frame_set(f)
+            bt = [tree(b) for b in body_objs]
+            for o in objs:
+                to = tree(o)
+                if any(to.overlap(b) for b in bt): hit = True; break
+            if hit: break
+        if not hit: break
+        for o in objs:
+            if o.parent in objs: continue
+            o.matrix_basis = o.matrix_basis @ Mx.Translation(tuple(np.asarray(axis) * step))
+        moved += step
+    for o in objs:                      # one more half step: resting contact, never a graze on frames between samples
+        if o.parent in objs: continue
+        o.matrix_basis = o.matrix_basis @ Mx.Translation(tuple(np.asarray(axis) * step))
+    bpy.context.view_layer.update()
+    return moved + step
+
+
+def overlaps(objs_a, objs_b):
+    """True if any evaluated triangle of objs_a intersects one of objs_b (current frame)"""
+    from mathutils.bvhtree import BVHTree
+    dg = bpy.context.evaluated_depsgraph_get()
+    def tree(o):
+        e = o.evaluated_get(dg); me = e.to_mesh()
+        if me is None or not len(me.polygons):
+            e.to_mesh_clear(); return None
+        me.transform(e.matrix_world)
+        t = BVHTree.FromPolygons([tuple(v.co) for v in me.vertices], [tuple(p.vertices) for p in me.polygons]); e.to_mesh_clear(); return t
+    tb = [t for t in (tree(o) for o in objs_b) if t is not None]
+    for o in objs_a:
+        ta = tree(o)
+        if ta is None: continue
+        if any(ta.overlap(t) for t in tb): return True
+    return False
+
+
+def _parts(arm, co):
+    segs, lab = [], []
+    for pb in arm.pose.bones:
+        if not pb.bone.use_deform: continue
+        cn = mocap.canonical(pb.name)
+        sd = 'L' if cn.startswith('Left') else ('R' if cn.startswith('Right') else '')
+        p = 'arm' + sd if (sd and ('Arm' in cn or 'Hand' in cn) and 'Shoulder' not in cn) else ('leg' + sd if sd and any(k in cn for k in ('UpLeg', 'Leg', 'Foot', 'Toe')) else 'torso')
+        segs.append((np.array(arm.matrix_world @ pb.head), np.array(arm.matrix_world @ pb.tail))); lab.append(p)
+    best = np.full(len(co), 1e9); part = np.empty(len(co), dtype=object)
+    for (A, Bv), l in zip(segs, lab):
+        AB = Bv - A; t = np.clip(((co - A) @ AB) / max(AB @ AB, 1e-12), 0, 1)
+        d = np.linalg.norm(co - (A + t[:, None] * AB), axis=1); m = d < best; best[m] = d[m]; part[m] = l
+    return part.astype(str)
+
+
+def arm_in_torso(c, side, f):
+    """True if the arm's skin intersects the torso's (away from the shoulder joint) at frame f"""
+    from mathutils.bvhtree import BVHTree
+    bpy.context.scene.frame_set(f)
+    dg = bpy.context.evaluated_depsgraph_get()
+    cos, trs, off = [], [], 0
+    for m in skinned(c):
+        if any(k in m.name.lower() for k in ('eyebrow', 'eyelash', 'high-poly', 'teeth', 'tongue', 'short02')): continue
+        e = m.evaluated_get(dg); me = e.to_mesh(); me.calc_loop_triangles()
+        co = np.empty(len(me.vertices) * 3); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)
+        mw = np.array(e.matrix_world); co = co @ mw[:3, :3].T + mw[:3, 3]
+        t = np.empty(len(me.loop_triangles) * 3, dtype=np.int32); me.loop_triangles.foreach_get('vertices', t)
+        e.to_mesh_clear(); cos.append(co); trs.append(t.reshape(-1, 3) + off); off += len(co)
+    co = np.concatenate(cos); tris = np.concatenate(trs)
+    part = _parts(c.arm, co)
+    sd = 'L' if side == 'Left' else 'R'
+    def tree(p):
+        msk = part == p; tt = tris[msk[tris].all(1)]
+        return BVHTree.FromPolygons([tuple(x) for x in co], [tuple(x) for x in tt], all_triangles=True), tt
+    ta, tta = tree('arm' + sd); tb, ttb = tree('torso')
+    sh = np.array(c.arm.matrix_world @ c.arm.pose.bones[mocap.Target(c.arm).bnames[mocap.Target(c.arm).map[side + 'Arm']]].head)
+    for ia, ib in ta.overlap(tb):
+        if np.linalg.norm(co[tta[ia]].mean(0) - sh) > 0.10: return True
+    return False
+
+
+def arm_clear(c, res, side, frames=None, step_deg=2.0, max_deg=16.0):
+    """swing the upper arm (with everything below it) outward, only on frames where it touches the torso,
+    eased in/out over neighbouring frames"""
+    from mocap import smooth
+    T = res.T
+    F_ = len(res.M); f0 = res.frames[0]
+    frames = range(F_) if frames is None else frames
+    no_subsurf(c)
+    ang = np.zeros(F_)
+    ia = T.map[side + 'Arm']
+    M0 = res.M.copy()
+    for it in range(int(max_deg / step_deg)):
+        commit(res)
+        bad = [i for i in frames if arm_in_torso(c, side, f0 + i)]
+        if not bad: break
+        for i in bad: ang[i] += math.radians(step_deg)
+        a2 = np.max([np.roll(ang, k) for k in range(-3, 4)], axis=0); a2 = np.maximum(smooth(a2, 1.5), ang)
+        res.M = M0.copy()
+        Pp = P(res)
+        outward = Pp[:, ia] - (Pp[:, T.map['Hips']] + Pp[:, T.map['Neck'] if T.j('Neck') is not None else T.map['Head']]) / 2
+        outward[:, 2] = 0; outward /= np.linalg.norm(outward, axis=1, keepdims=True) + 1e-9
+        arm_dir = Pp[:, T.map[side + 'ForeArm']] - Pp[:, ia]; arm_dir /= np.linalg.norm(arm_dir, axis=1, keepdims=True)
+        axis = np.cross(arm_dir, outward); axis /= np.linalg.norm(axis, axis=1, keepdims=True) + 1e-9
+        R = np.stack([rot_axis(axis[k], a2[k]) for k in range(F_)])
+        res.M = rig.rotate_subtree(T, res.M, ia, R)
+    commit(res)
+    print('ARMCLEAR', c.name, side, 'max deg', round(math.degrees(ang.max()), 1))
+
+
+def body_trees(objs):
+    """BVH trees of evaluated objs at the current frame (build once, test many)"""
+    from mathutils.bvhtree import BVHTree
+    dg = bpy.context.evaluated_depsgraph_get(); out = []
+    for o in objs:
+        e = o.evaluated_get(dg); me = e.to_mesh()
+        if me is None or not len(me.polygons): e.to_mesh_clear(); continue
+        me.transform(e.matrix_world)
+        out.append(BVHTree.FromPolygons([tuple(v.co) for v in me.vertices], [tuple(p.vertices) for p in me.polygons])); e.to_mesh_clear()
+    return out
+
+
+def overlaps_trees(objs_a, trees_b):
+    from mathutils.bvhtree import BVHTree
+    dg = bpy.context.evaluated_depsgraph_get()
+    for o in objs_a:
+        e = o.evaluated_get(dg); me = e.to_mesh()
+        if me is None or not len(me.polygons): e.to_mesh_clear(); continue
+        me.transform(e.matrix_world)
+        t = BVHTree.FromPolygons([tuple(v.co) for v in me.vertices], [tuple(p.vertices) for p in me.polygons]); e.to_mesh_clear()
+        if any(t.overlap(b) for b in trees_b): return True
+    return False
+
+
+def freeze_arms(res, i_from, sides=('Left', 'Right'), blend=8, i_to=None):
+    """from frame index i_from on, the arms keep their pose relative to the chest (no idle-clip gestures),
+    eased in over `blend` frames"""
+    from mocap import slerp_mats
+    T = res.T
+    F_ = len(res.M)
+    ic = T.map['Spine2'] if T.j('Spine2') is not None else T.map['Spine1']
+    for side in sides:
+        root = T.map[side + 'Shoulder'] if T.j(side + 'Shoulder') is not None else T.map[side + 'Arm']
+        idx = [root] + rig.descendants(T, root)
+        rel = {b: res.M[i_from, ic].T @ res.M[i_from, b] for b in idx}
+        for i in range(i_from, F_ if i_to is None else i_to):
+            w = min(1.0, (i - i_from) / max(blend, 1)); w = w * w * (3 - 2 * w)
+            for b in idx:
+                tgt = res.M[i, ic] @ rel[b]
+                res.M[i, b] = slerp_mats(res.M[i:i + 1, b], tgt[None], np.array([1.0]))[0] if w >= 1 else slerp_mats(res.M[i:i + 1, b], tgt[None], np.array([w]))[0]

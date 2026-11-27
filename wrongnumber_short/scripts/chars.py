@@ -118,12 +118,9 @@ def fool(kind, name=None, height=1.80):
         bpy.context.view_layer.objects.active = o
         bpy.ops.mesh.customdata_custom_splitnormals_clear()
     c.kind = kind
-    if kind.startswith('officer'):
-        b = badge(name + '_badge')
-        place_on_body(c, b, 'Spine2', side=0.09, up=0.10)
-    else:
-        b = badge(name + '_badge', 0.8)
-        place_on_body(c, b, 'Hips', side=0.10, up=0.02)
+    # badge clipped on the left chest (officers on the uniform, detectives on the jacket)
+    b = badge(name + '_badge', 1.0 if kind.startswith('officer') else 0.85)
+    place_on_body(c, b, 'Spine2', side=0.09, up=0.10)
     c.badge = b
     return c
 
@@ -181,3 +178,4 @@ def place_on_body(c, o, bone, side, up):
     o.location = loc + Vector((0, -0.003, 0))
     o.rotation_euler = (math.radians(90 - 8), 0, 0)          # face -Y (front), tilted to the chest slope
     lib.attach_to_bone(o, arm, T.bnames[T.map[bone]] if hasattr(T, 'bnames') else bone)
+

@@ -336,6 +336,7 @@ def build_office():
                 o.data.materials[i] = lib.mat('frosted', (0.75, 0.78, 0.8), 0.35)
             if m and m.name.split('.')[0] == 'window':          # night city photo behind the windows -> evening sky glow
                 o.data.materials[i] = lib.mat('win_sky', (0.1, 0.15, 0.3), 0.5, emit=(0.25, 0.38, 0.75), estr=1.5)
+    remove_chair_arms(bpy.data.objects['chair_chair_0'])
     lib.world_hdri(lib.TEX + 'moonless_golf_1k.hdr', 0.05, tint=(0.5, 0.6, 0.9))
     lib.area('OffCeil1', (1.3, 0.0, 2.8), (1.3, 0.0, 0), 900, (1.0, 0.86, 0.68), 2.0)
     lib.area('OffCeil2', (-1.6, 0.0, 2.8), (-1.6, 0.0, 0), 500, (1.0, 0.86, 0.68), 2.0)
@@ -444,3 +445,25 @@ def build_lot():
     # warm light spilling from the shop windows
     lib.area('ShopSpill', (0.0, -4.2, 2.4), (0.0, -10.0, 0.0), 900, (1.0, 0.78, 0.5), 6.0)
     return {'g': g, 'meshes': ms, 'car': car, 'car_meshes': cm, 'lights': (L1, L2)}
+
+
+def remove_chair_arms(o, yc=0.08):
+    """desk chair without armrests (arm pads + their supports deleted) - the officer's thighs and hands
+    otherwise sink into them"""
+    import bmesh, numpy as np
+    mw = o.matrix_world
+    bm = bmesh.new(); bm.from_mesh(o.data); bm.faces.ensure_lookup_table()
+    seen = set(); kill = []
+    for f in bm.faces:
+        if f.index in seen: continue
+        st = [f]; cur = []; seen.add(f.index)
+        while st:
+            x = st.pop(); cur.append(x)
+            for e in x.edges:
+                for y in e.link_faces:
+                    if y.index not in seen: seen.add(y.index); st.append(y)
+        pts = np.array([(mw @ v.co)[:] for ff in cur for v in ff.verts])
+        cy = (pts[:, 1].min() + pts[:, 1].max()) / 2
+        if abs(cy - yc) > 0.20 and pts[:, 2].min() > 0.4 and pts[:, 2].max() < 0.85:
+            kill += cur
+    bmesh.ops.delete(bm, geom=list(set(kill)), context='FACES'); bm.to_mesh(o.data); bm.free()

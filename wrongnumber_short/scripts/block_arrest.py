@@ -47,7 +47,7 @@ def build(f0=WIPE, f1=NF):
     act.look_at(r, act.P(res)[:, res.T.map['Head']], np.full(F, 0.8))
     act.upright(r, max_down=12.0)
     act.smooth_all(r, 1.0)
-    act.commit(r); act.fit_along_normal(d.badge, act.skinned(d), f0)
+    act.commit(r); act.no_subsurf(d); act.clear_along([d.badge] + list(d.badge.children), act.skinned(d), list(range(f0, f0 + n, 2)))
     print('POSTURE det2 arrest', act.head_roll_report(r))
     act.commit(r)
     return dict(c=c, res=res, f0=f0, pc=S['pc'])

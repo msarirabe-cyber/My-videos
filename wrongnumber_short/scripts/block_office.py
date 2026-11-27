@@ -10,8 +10,8 @@ import lib, sets, chars, props, act, cam, rig, mocap
 from timing import *
 
 FLOOR_Z = 0.0
-SEAT = (2.62, 0.08); SEAT_TOP = 0.555; HEAD = -90         # desk chair, facing -X (towards the desk)
-O2_AT = (3.30, 0.78)
+STAND = (2.42, 0.08); HEAD = -90                         # behind the desk, facing -X (towards the desk)
+O2_AT = (2.95, 0.62)
 GREY_XY = (-0.013, 0.000); GREEN_XY = (0.010, -0.014)
 WHITE_IN = (-0.014, 0.036); WHITE_OUT = (0.016, 0.036)
 SEND_XY = (0.0266, -0.0099)
@@ -24,17 +24,16 @@ def build(f0=J1, f1=J2 - 1):
     lap = lib.import_any(lib.TEX + 'models/classic_laptop/classic_laptop.gltf')
     g = lib.group(lap, 'Computer'); g.location = (1.22, 0.55, 0.871); g.rotation_euler.z = math.radians(-90 + 15)
     n = f1 - f0 + 1
-    # ---- officer, seated
+    # the desk chair is pushed back out of the way: he stands behind his desk reading the text
+    ch = bpy.data.objects['chair_chair_0']
+    ch.matrix_world = Matrix.Translation((0.55, -1.15, 0.0)) @ ch.matrix_world      # pushed to the side, away from both officers
+    # ---- officer, standing behind the desk
     c = chars.fool('officer', 'Officer')
     act.fool_fingers(c)
-    lib.place_char(c, SEAT[0], SEAT[1])
-    from importlib import import_module
-    seat = import_module('seat')
-    res = seat.seat_person(c.arm, SEAT, HEAD, SEAT_TOP, 0.0, f0, n / 30.0)
+    res = act.apply_at(c, act.loop_seq('idle_standing', 0.5, 12.0, n / 30.0), f0, STAND, HEAD, floor_z=FLOOR_Z)
     res.M = res.M[:n]; res.hips = res.hips[:n]
     F = n
-    act.seat_clear(c, res, [bpy.data.objects['chair_chair_0']], FLOOR_Z)
-    pc, pR = act.phone_frames(res, dist=0.30, drop=-0.06, side_off=-0.03)
+    pc, pR = act.phone_frames(res, dist=0.28, drop=0.04, side_off=-0.03)
     act.hold_phone(res, pc, pR, np.ones(F), side='Right')
     # thumb: rests on the left edge, one firm tap on send at 'Sure'
     pts = np.tile([0.031, -0.014], (F, 1)).astype(float); wt = np.zeros(F)
@@ -70,8 +69,8 @@ def build(f0=J1, f1=J2 - 1):
     act.look_at(r2, pc, rig.ramp(n, OFFICER2 - 30 - f0, OFFICER2 - 12 - f0))
     act.upright(r2, max_down=25.0)
     act.smooth_all(r2, 1.0)
-    act.fit_along_normal(c.badge, act.skinned(c), f0)
-    act.fit_along_normal(c2.badge, act.skinned(c2), f0)
+    act.no_subsurf(c); act.clear_along([c.badge] + list(c.badge.children), act.skinned(c), list(range(f0, f0 + n, 3)))
+    act.no_subsurf(c2); act.clear_along([c2.badge] + list(c2.badge.children), act.skinned(c2), list(range(f0, f0 + n, 3)))
     print('POSTURE officer2 roll/tilt', act.head_roll_report(r2))
     act.commit(r2)
     hp_ = act.P(res)[:, res.T.map['Head']]

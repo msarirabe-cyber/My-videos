@@ -67,7 +67,7 @@ def build(f0=CUT2, f1=WIPE - 1):
     act.look_at(r, np.tile(np.array(handle0) + np.array([0, 0.1, -0.05]), (F, 1)), rig.ramp(F, 0, 1) * 0.8)
     act.upright(r, max_down=30.0)
     act.smooth_all(r, 1.0)
-    act.commit(r); act.fit_along_normal(d.badge, act.skinned(d), f0)
+    act.commit(r); act.no_subsurf(d); act.clear_along([d.badge] + list(d.badge.children), act.skinned(d), list(range(f0, f0 + n, 2)))
     print('POSTURE det1 house', act.head_roll_report(r))
     act.commit(r)
     vs = bpy.context.scene.view_settings
