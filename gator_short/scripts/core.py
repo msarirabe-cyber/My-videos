@@ -338,3 +338,22 @@ def wheel_hands(res, w, curl_amt=1.25):
         hand_ik(res, side, np.tile(wrist, (F, 1)), w)
         hand_align(res, side, np.tile(d_w, (F, 1)), np.tile(p_w, (F, 1)), w)
         curl(res, side, w * curl_amt, thumb=w * 0.6)
+
+def limit_arm_raise(res, max_deg=55.0, sides=('Left', 'Right')):
+    """keep the upper arms below max_deg from hanging straight down (no T-pose looking arms)"""
+    T = res.T
+    for side in sides:
+        ia = T.map[side + 'Arm']; ie = T.map[side + 'ForeArm']
+        P = P_of(res)
+        d = P[:, ie] - P[:, ia]; d /= np.linalg.norm(d, axis=1, keepdims=True)
+        down = np.array([0, 0, -1.0])
+        ang = np.arccos(np.clip(d @ down, -1, 1))
+        over = np.maximum(0.0, ang - math.radians(max_deg))
+        over = smooth(over, 2.0)
+        ax = np.cross(d, down); ax /= (np.linalg.norm(ax, axis=1, keepdims=True) + 1e-9)
+        R = rot_axis(ax, over)
+        desc = {ia}
+        for i in T.order:
+            if T.parent[i] in desc: desc.add(i)
+        for i in desc:
+            res.M[:, i] = R @ res.M[:, i]

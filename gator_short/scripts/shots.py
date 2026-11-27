@@ -236,9 +236,11 @@ def shot_3_4():
     croot.location = (5.95, -2.25, 0.15)
     seq = mocap.Sequence(); seq.add('idle_still', 0.3, 4.0, speed=0.8)
     cres = mocap.apply(carm, seq, start_frame=fA, at=(5.95, -2.25), heading=90, floor_z=0.15)
+    # soft light inside the car on him and the alligator (from the open window side)
+    area('car_in', to_world(Mc, Vector((0.9, -0.4, 1.75))), to_world(Mc, Vector((0.2, -0.45, 1.15))), 45, size=0.5)
     if SHOT == 3:
-        tgt = to_world(Mc, Vector((0.25 * CS, -0.25 * CS, 1.12)))
-        p0 = Vector((4.35, 0.25, 1.5))
+        tgt = to_world(Mc, Vector((0.28 * CS, -0.40 * CS, 1.18)))
+        p0 = Vector((4.75, -1.0, 1.55))
         def cam(f):
             t = ease(shot_t(f, 3))
             p = tgt.lerp(p0, 1 - 0.55 * t)
@@ -249,7 +251,7 @@ def shot_3_4():
         def cam(f):
             t = ease(shot_t(f, 4))
             g = gate.location.copy() if False else None
-            p = mix((5.05, -2.05, 1.55), (5.0, 0.55, 1.05), t)
+            p = mix((5.1, -2.55, 1.5), (5.0, 0.2, 1.0), t)
             if f <= RELEASE_F:
                 tg = to_world(Mc, interp_keys(keys, f))
             elif f < land:
@@ -414,6 +416,8 @@ def shot_10():
     def seq():
         s = mocap.Sequence(); s.add('idle_still', 2.0, 2.3); s.add('shrug', 0.15, 1.9, blend=0.3, speed=0.95); s.add('idle_still', 2.3, 3.0, blend=0.4); return s
     iroot, arm, res = defendant(seq, F0)
+    limit_arm_raise(res, 50.0)
+    rewrite(res)
     face = Vector((DEF_AT[0], DEF_AT[1], 1.5))
     p0 = Vector((DEF_AT[0] - 3.0, DEF_AT[1] - 1.3, 1.45))
     def cam(f):

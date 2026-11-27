@@ -13,5 +13,6 @@ for f in os.listdir(src):
     # whole animal: a touch of olive green so it reads as an alligator
     l2 = 0.3 * out[..., 0] + 0.59 * out[..., 1] + 0.11 * out[..., 2]
     out = out * 0.6 + np.stack([l2 * 0.92, l2 * 1.08, l2 * 0.7], -1) * 0.4
+    out = out * 1.7 + 8          # the source is very dark; lift it so the animal reads on a phone
     Image.fromarray(out.clip(0, 255).astype('uint8')).save(os.path.join(dst, f))
     print('ok', f)
