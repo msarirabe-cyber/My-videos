@@ -1,0 +1,14 @@
+WRONG NUMBER - shot plan in the REFERENCE STYLE (style/REFERENCE_STYLE.md sections 7-9). Times from silence detection; confirm with Whisper.
+Lines: 0.00-1.86 "This IDIOT wants to sell WEED." | 2.11-3.30 "So he texts a BUYER..." | 3.60-5.76 "but mistakenly TEXTS a police officer." | 6.21-7.36 "The officer texts back:" | 7.68-8.71 "Sure. Let's meet." | 9.11-12.31 "The idiot shows UP... with more than a POUND of weed." | 12.81-13.89 "The detectives were waiting." | 14.36-16.64 "They search his HOUSE... and find another pound." | 17.15-18.86 "They then arrested the idiot."
+Each beat: [FOCUS] - move - (why, from the section 9 table). Travel moves 0.3-0.6 s ease-in-out, land the FOCUS centred at 35-45% down.
+
+1. 0.00-1.86 [him grinning, then the bag of weed] - already moving at frame 0: wide-lens close on his sly grin in his room; at "WEED" (~1.4 s) fast push down onto the open duffel with the zip bag of weed inside (glow outline 0.5 s). (naming a detail = push-in) IDIOT pop-up 0-1.2 s.
+2. 1.86-3.40 [his thumbs typing] - dive down to his phone: macro of his thumb typing; a green bubble whooshes up. (going into = dive)
+3. 3.40-5.90 [the police officer] - fly INTO his phone screen and come OUT of another phone's screen: pull back from that phone to reveal a police officer at his desk in a police office, reading it. (jump to another place = through-screen)
+4. 5.90-7.50 [the officer's face] - slow creep in on the officer's face: eyebrow up, then a slow smirk; another officer leans in behind him to look. (a thought/feeling = close face, creep)
+5. 7.50-9.00 [the reply] - quick push to his thumb tapping send; whip back through the screen to the idiot's phone lighting up; the idiot does a small fist pump. (naming a detail = push-in)
+6. 9.00-12.50 [the idiot arriving, then the bag] - CUT to the parking lot at dusk: side tracking as he walks in carrying the duffel by its handles, smug; at "POUND" (~11.0 s) push in to the duffel; it is set down and unzipped: a big bag of weed (glow 0.5 s). (travelling = side track, detail = push)
+7. 12.50-14.20 [the detectives] - fast pull-back and rise: reveal two detectives already standing on both sides of him, badges out, an unmarked car behind; his face drops. (widening to more people = pull-back)
+8. 14.20-16.80 [the second pound] - CUT (jump in place) to his house: push in through the front door; a detective opens his closet; dive into the closet to a second big bag of weed on the shelf (glow 0.5 s). (going into / discovery = dive + push)
+9. 16.80-19.60 [the arrest] - outside at night, police lights flashing: he stands facing the police car, hands behind his back, head down; camera pushes slowly in on his face from the side, still moving on the last frame. (the last line = push that keeps going)
+Never the same travel move twice in a row. No text on any screen.
