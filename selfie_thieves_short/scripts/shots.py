@@ -444,7 +444,7 @@ def shot2():
     def fn(t):
         e = eo(t)
         i = min(F - 1, int(round(t * (F - 1))))
-        tg = Vector(p0).lerp(Vector(pos[i]), 0.85)
+        tg = Vector(p0).lerp(Vector(pos[i]), 0.7)
         return A.lerp(B, e), tg, 18, 4
     key_cam(cam, f0, f1, fn)
     S['cam'] = cam
@@ -535,7 +535,7 @@ def shot3():
     f0, f1 = S['f0'], S['f1']
     cam = lib.camera(lens=30)
     s = (THIEF1_SEL[0] + 0.22, THIEF1_SEL[1] - 0.15, 1.50)
-    key_cam(cam, f0, f1, orbit((s[0] - 0.85, s[1] - 2.35, 1.10), s, 43, 30, 0, 0.10))
+    key_cam(cam, f0, f1, orbit((s[0] - 0.65, s[1] - 1.75, 1.15), s, 43, 32, 0, 0.10))
     S['cam'] = cam
     return S
 

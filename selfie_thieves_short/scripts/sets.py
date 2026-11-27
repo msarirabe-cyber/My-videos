@@ -23,6 +23,10 @@ def build_street():
     car, cm = lib.load_asset(lib.A + 'vehicles/police_cruiser_70s/Generic_70s_Police_Cruiser.usdz', 'Sedan', 0, 2.0, c=c)
     D = civilian_sedan(car, cm)
     lib.move_group(car, (0, -1.15, 0), rot_z_deg=-90)
+    # inner trim along the rear-door window sill (hides the shell's raw inner edge)
+    trim = lib.box_obj('SillTrim', (0.57, -0.26, 0.885), (0.84, 0.05, 0.11), lib.mat('trim', (0.16, 0.11, 0.07), 0.6), c, 0.01)
+    trim.parent = car
+    trim.matrix_parent_inverse = car.matrix_world.inverted()
     L = lib.street_light('SL', (-2.6, 1.2), 6.0, (0, -1), c, power=1400)
     night_world()
     S = {'car': car, 'car_meshes': cm, 'house': house, 'light': L, 'seat': (-0.22, -0.60, 0.535)}
@@ -84,6 +88,15 @@ def civilian_sedan(car, meshes, paint=(0.20, 0.27, 0.36)):
         bmesh.ops.delete(bm, geom=list(set(kill)), context='FACES')
         bm.to_mesh(o.data)
         bm.free()
+    # 1b. trim parts of the interior/details that sit in the front passenger door opening
+    for o in (chrome, plastic, interior, chrome2, glass):
+        mw = o.matrix_world
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        kill = [f for f in bm.faces if (lambda w: w.x < -0.62 and SEAMS[0] + 0.02 < w.y < SEAMS[1] - 0.02 and (0.70 < w.z < 1.12 if o is not glass else w.z < BELT))(mw @ f.calc_center_median())]
+        bmesh.ops.delete(bm, geom=kill, context='FACES')
+        bm.to_mesh(o.data)
+        bm.free()
     # 2. plain paint on the body
     pm = lib.mat('sedan_paint', paint, 0.32, 0.55)
     b = lib.bsdf_of(pm)
@@ -123,7 +136,7 @@ def civilian_sedan(car, meshes, paint=(0.20, 0.27, 0.36)):
     door_f = []
     for f in bm.faces:
         w = mwb @ f.calc_center_median()
-        if w.x < -0.80 and SEAMS[0] + 0.003 < w.y < SEAMS[1] - 0.003 and w.z < BELT + 0.02 and w.z > 0.22:
+        if w.x < -0.66 and SEAMS[0] + 0.003 < w.y < SEAMS[1] - 0.003 and w.z < BELT + 0.02 and w.z > 0.22:
             door_f.append(f)
     dme = bpy.data.meshes.new('Door')
     dbm = bmesh.new()
@@ -160,7 +173,7 @@ def civilian_sedan(car, meshes, paint=(0.20, 0.27, 0.36)):
     mwg = glass.matrix_world
     bm = bmesh.new()
     bm.from_mesh(glass.data)
-    gf = [f for f in bm.faces if (lambda w: w.x < -0.55 and SEAMS[0] + 0.05 < w.y < SEAMS[1] - 0.01 and w.z > BELT - 0.05)(mwg @ f.calc_center_median())]
+    gf = [f for f in bm.faces if (lambda w: w.x < -0.55 and SEAMS[0] + 0.05 < w.y < SEAMS[1] - 0.01 and w.z > BELT + 0.0)(mwg @ f.calc_center_median())]
     gme = bpy.data.meshes.new('DoorGlass')
     gbm = bmesh.new()
     vmap = {}
