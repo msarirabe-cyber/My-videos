@@ -75,16 +75,19 @@ def build(f0=1, f1=273):
         if on[i] > 0.99 and wt[i] == 0:
             # between taps: hover over the last/next key
             pass
+    on_pose = rig.ramp(F, taps[0] - 8 - f0, taps[0] - 3 - f0, taps[-1] + 12 - f0, taps[-1] + 20 - f0)
     M0 = res.M.copy()
     for it in range(4):
         res.M = M0.copy()
-        act.index_taps(res, pc, pR, on, wt, pts, 'Right')
+        act.index_taps(res, pc, pR, on, wt, pts, 'Right', w_pose=on_pose)
         act.commit(res)
         g = [act.tip_gap(c, res, ph, 'Right', t_) for t_ in taps]
         g = [x for x in g if x is not None]
         print('TAP it', it, 'lift mm', round(act.TAP_LIFT * 1000, 1), 'gaps mm', [round(x * 1000, 2) for x in g])
         if g and min(g) >= -0.0005 and max(g) <= 0.0015: break
         if g: act.TAP_LIFT += -(min(g) - 0.0005)
+    act.freeze_arms(res, taps[-1] + 22 - f0, ('Right',), blend=10)        # after typing the free hand rests still (no idle swing into the phone)
+    act.commit(res)
     act.arm_clear(c, res, 'Right', [i for i in range(F) if wt[i] == 0])     # approach frames only (taps stay on the glass)
     # face acts: sly grin at the weed, focused while typing, joy when the reply comes
     act.face_track(c, [(f0, 'smug', 0.6), (8, 'sly', 1.0), (WEED + 16, 'sly', 0.8), (TEXTS - 14, 'focus', 1.0),

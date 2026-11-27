@@ -677,26 +677,35 @@ POINT_CURL = {'Middle': (80, 95, 60), 'Ring': (85, 95, 60), 'Pinky': (85, 95, 60
 TAP_LIFT = 0.006
 
 
-def index_taps(res, c, R, w_on, w_tap, pts, side='Right'):
+def index_taps(res, c, R, w_on, w_tap, pts, side='Right', w_pose=None):
     """the other hand's index fingertip taps the glass: pointing hand (index straight, others curled), arm IK
     moves the fingertip to screen points pts[F,2]; w_on[F] blends the arm in, w_tap[F] 0 hover 8 mm / 1 touch"""
     x, a, s = R[:, :, 0], R[:, :, 1], R[:, :, 2]
     T = res.T
     hd = PHONE_DIM[2] / 2
-    rig.curl(res, side, POINT_CURL, w_on)
-    straighten(res, side, 'Index', w_on)
+    w_pose = w_on if w_pose is None else w_pose      # the pointing hand shape stays until the hand is well clear
+    rig.curl(res, side, POINT_CURL, w_pose)
+    straighten(res, side, 'Index', w_pose)
     # hand orientation: fingers point down onto the glass at ~50 deg, palm facing the screen-ish
     d = -s * 0.75 + a * 0.65; d /= np.linalg.norm(d, axis=1, keepdims=True)
     n = -s * 0.65 - a * 0.75; n /= np.linalg.norm(n, axis=1, keepdims=True)
-    hand_dir(res, side, d, n, w_on)
+    hand_dir(res, side, d, n, w_pose)
     ib3 = T.map[side + 'HandIndex3']
     L3 = np.linalg.norm(T.H[T.map[side + 'HandIndex3']] - T.H[T.map[side + 'HandIndex2']]) * 0.85
-    want = c + x * pts[:, :1] + a * pts[:, 1:2] + s * (hd + TAP_LIFT + 0.008 * (1 - w_tap[:, None]) + 0.07 * (1 - w_on[:, None])) + x * 0.06 * (1 - w_on[:, None])   # arrives from above and from the right, clear of his chest
+    want = c + x * pts[:, :1] + a * pts[:, 1:2] + s * (hd + TAP_LIFT + 0.008 * (1 - w_tap[:, None]))
+    stage = want + s * 0.08 + x * 0.07                   # comes in over the phone, never through it
+    Pp = P(res)
+    tip0 = Pp[:, ib3] + res.M[:, ib3][:, :, 1] * L3       # where the fingertip is without the reach
+    wa = np.asarray(w_on, float)
+    b1 = np.clip(wa * 2, 0, 1); b1 = b1 * b1 * (3 - 2 * b1)
+    b2 = np.clip(wa * 2 - 1, 0, 1); b2 = b2 * b2 * (3 - 2 * b2)
+    path = tip0 * (1 - b1)[:, None] + stage * b1[:, None]
+    path = path * (1 - b2)[:, None] + want * b2[:, None]
     for it in range(3):
         Pp = P(res)
         tip = Pp[:, ib3] + res.M[:, ib3][:, :, 1] * L3
         wr = Pp[:, T.map[side + 'Hand']]
-        tgt = wr + (want - tip) * w_on[:, None]
+        tgt = wr + (path - tip)
         res.M = arm_ik(T, res.M, res.hips, side, tgt, Pp)
 
 
