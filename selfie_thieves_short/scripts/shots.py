@@ -601,6 +601,11 @@ def shot4():
         cam.rotation_mode = 'XYZ'
         q = (-sn).to_track_quat('-Z', 'Y')
         cam.rotation_euler = q.to_euler('XYZ', cam.rotation_euler)
+    for o in S['t1'].meshes:
+        o.visible_camera = True
+        o.keyframe_insert('visible_camera', frame=200)
+        o.visible_camera = False
+        o.keyframe_insert('visible_camera', frame=201)
     S['cam'] = cam
     S['end_cam'] = (c_end, sn, up, end_h)
     return S
@@ -760,9 +765,9 @@ def shot5():
         d0 = (loc0 - scr).length
         # distance grows exponentially (fast pull), direction swings from the screen normal
         # to the front-right of her (clear of her head)
-        d = d0 * (1.55 / d0) ** e
-        endv = Vector((0.15, -0.55, 0.82)).normalized()
-        dirv = sn.slerp(endv, min(1.0, eo(min(1, t * 2.5))))
+        d = d0 * (1.25 / d0) ** (e ** 1.3)
+        endv = Vector((-0.25, -0.50, 0.83)).normalized()
+        dirv = sn.slerp(endv, min(1.0, eo(min(1, t * 7.0))))
         loc = scr + dirv.normalized() * d
         focus = scr.lerp(Vector(head[i]) + Vector((0, 0, -0.28)), eo(min(1.0, max(0.0, (t - 0.12) / 0.6))))
         upv = up.lerp(Vector((0, 0, 1)), e).normalized()
@@ -824,7 +829,7 @@ def shot7():
     m0 = Matrix(S['mats'][0])
     pc = m0.translation
     s = (pc.x, pc.y, pc.z)
-    key_cam(cam, f0, f1, slide((OWNER_AT[0] + 0.58, OWNER_AT[1] + 0.12, 1.30), s, (-0.16, 0.0, 0.0), 32, 0, 0.6))
+    key_cam(cam, f0, f1, slide((OWNER_AT[0] - 0.40, OWNER_AT[1] + 0.02, 1.30), s, (0.10, -0.06, 0.0), 40, 0, 0.6))
     S['cam'] = cam
     return S
 
@@ -911,7 +916,7 @@ def shot8():
     f0, f1 = S['f0'], S['f1']
     cam = lib.camera(lens=38)
     pc = Matrix(S['mats'][0]).translation
-    key_cam(cam, f0, f1, push((TEEN_AT[0] + 0.42, TEEN_AT[1] + 0.12, 1.85), (pc.x, pc.y, pc.z), 0.55, 38, 0))
+    key_cam(cam, f0, f1, push((TEEN_AT[0] + 0.26, TEEN_AT[1] + 0.12, 1.66), (pc.x, pc.y, pc.z), 0.35, 35, 0))
     S['cam'] = cam
     return S
 
@@ -1024,8 +1029,8 @@ def arrest_scene(n):
         for side, s in (('Left', -1), ('Right', 1)):
             pt = hp + back * 0.17 + right * s * 0.035 + np.array([0, 0, 0.02])
             hand_on(r, side, pt, fwd * 0.6 + right * -s * 0.8, right * -s * 0.5 + np.array([0, 0, -1.0]) * 0.5 + back * 0.2, w, RELAX, 0.02)
-        rig.turn_bone(r, 'Neck', right[0], 22, w)
-        rig.turn_bone(r, 'Head', right[0], 12, w)
+        rig.turn_bone(r, 'Neck', right[0], -22, w)
+        rig.turn_bone(r, 'Head', right[0], -14, w)
         rig.smooth_M(r, 1.0)
         r.M, r.hips = r.M[off:], r.hips[off:]
         r.frames = (f0, f1)
@@ -1042,7 +1047,7 @@ def shot10():
     f0, f1 = S['f0'], S['f1']
     cam = lib.camera(lens=28)
     s = (-0.15, 0.55, 1.15)
-    key_cam(cam, f0, f1, pull((-0.9, 2.5, 1.35), s, 0.70, 28, 0, s1=(-0.15, 0.2, 1.05)))
+    key_cam(cam, f0, f1, pull((1.45, 0.55, 1.35), (-0.15, 0.30, 1.15), 0.70, 28, 0))
     S['cam'] = cam
     return S
 
