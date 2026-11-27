@@ -1,0 +1,20 @@
+NUGGETS 911 - SHOT PLAN (voice nuggets_voice.mp3, 23.4 s). Hard cuts between shots. Times from silence detection - confirm with Whisper.
+FOCUS of every shot in [brackets].
+
+1. 0.00-4.29 "This idiot called the police because of a shortage of chicken nuggets."
+   Opening: tight on the woman's angry face, phone at her ear (she's calling, from 0.6 s) -> pull back over 1.5 s to reveal her at the counter -> at "chicken nuggets" (~2.6 s) the camera glides to the EMPTY nugget warmer tray behind the cashier. IDIOT pop-up 0-1.2 s. [her calling -> the empty nugget tray]
+2. 4.29-7.30 "You see, the idiot paid for the nuggets"
+   HARD CUT. Over-the-shoulder push-in: she hands cash to the cashier (hand-off by 5.8 s), cashier takes it, register drawer opens. [the cash going to the cashier]
+3. 7.30-10.99 "but the cashier told her they ran out, and there are no refunds"
+   HARD CUT. Slightly low angle on the cashier, slow slide left: he turns and points at the empty tray at "ran out" (~8.6 s), then turns back, shakes his head and crosses his hands "no" at "no refunds" (~10 s). [the cashier saying no]
+4. 10.99-13.05 "She got mad and called the police"
+   HARD CUT. Front close-up, wide lens, slow push-in: her face goes angry (mad by 11.6 s), she pulls her phone from her pocket and raises it to her ear by 12.6 s. [her getting mad and calling]
+5. 13.05-15.39 "saying it's an emergency situation"
+   HARD CUT. Medium wide, slow pull-back: she yells into the phone and points angrily at the empty tray; the cashier steps back; 1-2 customers turn to look (0.2 s after her gesture). [her "emergency" call]
+6. 15.39-17.40 "She called again and again"
+   HARD CUT. Side tracking (macro-ish on her hand + phone): she lowers the phone, presses call, raises it - twice (at ~15.8 and ~16.8 s). Phone screen shows only a green call icon, no numbers/text. [calling again and again]
+7. 17.40-21.95 "until they showed up and gave her a ticket."
+   HARD CUT. Through the glass front door: the police car pulls up outside with lights (17.6-19.0 s), the officer walks in (19-20.5), camera follows him to her; he hands her a paper ticket (in her hands by 21.3 s). [the police arriving -> the ticket]
+8. 21.95-23.40 "True story."
+   HARD CUT. High angle, slow crane up: she stands holding the ticket with both hands, mouth open; the officer walks away; the empty nugget tray in the background. Still moving on the last frame. [her with the ticket]
+Render 0-23.4 s.
