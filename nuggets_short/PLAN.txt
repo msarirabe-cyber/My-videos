@@ -6,8 +6,8 @@ FOCUS in [brackets].
 1. 0.00-1.25 "This idiot called the police" - tight on her face, phone at her ear, IDIOT pop-up. [her on the phone]
 2. 1.25-2.75 "because of a shortage" - pull back: her at the counter, the cashier behind it. [her at the counter]
 3. 2.75-4.29 "of chicken nuggets." - push to the EMPTY metal nugget tray behind the counter. [the empty tray]
-4. 4.29-5.80 "You see, the idiot paid" - she takes cash out of her wallet. [the cash]
-5. 5.80-7.30 "for the nuggets" - over the shoulder: cash goes into the cashier's hand, register opens. [the payment]
+4. 4.29-5.80 "You see, the idiot paid" - the cash bills are ALREADY lying flat on the counter; she slides them toward the cashier with a FLAT hand (palm down on top of the bills, fingers straight). No gripping. [the cash]
+5. 5.80-7.30 "for the nuggets" - over the shoulder: the cashier looks down at the cash and presses a register key with one finger; the cash drawer slides open. The cashier never picks up the cash. [the payment]
 6. 7.30-8.90 "but the cashier told her they ran out" - low angle: cashier turns and points at the empty tray. [cashier pointing]
 7. 8.90-10.99 "and there are no refunds." - cashier shakes his head, hands crossed "no". [the "no"]
 8. 10.99-13.05 "She got mad and called the police" - her face turns angry, phone comes up to her ear. [her getting mad + calling]
@@ -17,8 +17,8 @@ FOCUS in [brackets].
 12. 16.40-17.40 "and again," - macro: thumb taps the green call icon (no numbers/text), phone back to ear. [hand + phone]
 13. 17.40-19.00 "until they showed up" - through the glass door: police car pulls up with lights. [police car]
 14. 19.00-20.50 "and gave her" - the officer walks in through the door toward her. [officer]
-15. 20.50-21.95 "a ticket." - officer hands her the paper ticket; in her hands by 21.4 s. [the ticket]
-16. 21.95-23.40 "True story." - high angle, slow crane up: she holds the ticket, mouth open; officer walks away. Still moving on the last frame. [her with the ticket]
+15. 20.50-21.95 "a ticket." - officer slaps the paper ticket down FLAT on the counter in front of her with a flat palm (he arrives already holding it pinched between thumb and fingers, held still, no finger animation). [the ticket]
+16. 21.95-23.40 "True story." - high angle, crane up: she stares down at the ticket lying on the counter, mouth open, both hands resting flat on the counter beside it; officer walks away. Still moving on the last frame. [her + the ticket]
 Never repeat the same camera move in two shots in a row.
 
 === CAMERA SPEED: FAST (owner's choice, 2026-11-27) - THIS OVERRIDES CLAUDE.md sections 6 and 13 (calm camera) FOR THIS VIDEO ===
