@@ -28,7 +28,7 @@ def build(f0=1, f1=273):
     # the idiot + phone
     c = chars.idiot('Idiot')
     n = f1 - f0 + 1
-    seq = act.loop_seq('idle_still', 0.5, 9.0, n / 30.0, speed=0.85)
+    seq = act.loop_seq('idle_standing', 0.5, 12.0, n / 30.0, speed=1.0)
     res = act.apply_at(c, seq, f0, AT, HEAD)
     res.M = res.M[:n]; res.hips = res.hips[:n]
     F = n
@@ -54,14 +54,20 @@ def build(f0=1, f1=273):
     act.thumb_taps(res, pc, pR, wt, pts)
     # head: look at the bag in S1, at the phone from S2 on
     bagc = np.array([BAG_AT[0], BAG_AT[1], TABLE_TOP + 0.2])
-    w_bag = rig.ramp(F, 0, 1, WEED + 14 - f0, WEED + 26 - f0) * 0.8
+    w_bag = rig.ramp(F, 0, 1, WEED + 14 - f0, WEED + 26 - f0) * 0.45
     act.look_at(res, np.tile(bagc, (F, 1)), w_bag)
     w_ph = rig.ramp(F, WEED + 14 - f0, WEED + 26 - f0)
-    act.look_at(res, pc + pR[:, :, 2] * 0.0, w_ph * 0.9)
+    act.look_at(res, pc + pR[:, :, 2] * 0.0, w_ph * 0.6)
     # small fist pump with the free right hand after the reply arrives (CMU 'cheer' right arm, damped)
     fist_pump(c, res, J2 + 4, f0)
+    act.upright(res, max_down=np.where(np.arange(F) + f0 > WEED + 10, 24.0, 14.0))
     act.smooth_all(res, 1.0)
+    print('POSTURE idiot room roll/tilt', act.head_roll_report(res))
     act.commit(res)
+    # face acts: sly grin at the weed, focused while typing, joy when the reply comes
+    act.face_track(c, [(f0, 'smug', 0.6), (8, 'sly', 1.0), (WEED + 16, 'sly', 0.8), (TEXTS - 14, 'focus', 1.0),
+                       (BUYER + 4, 'smug', 0.7), (J2 - 2, 'smug', 0.6), (J2 + 6, 'joy', 1.0), (f1, 'joy', 1.0)],
+                   blinks=(30, 76, 100, 262))
     # phone: build, attach to the left hand with the grip offset
     ph = props.phone('PhoneIdiot', [('green', 'bubble_green.png', GREEN_XY[0], GREEN_XY[1], 0.040),
                                     ('grey', 'bubble_grey.png', GREY_XY[0], GREY_XY[1], 0.032)])
@@ -96,7 +102,7 @@ def fist_pump(c, res, f_start, f0):
             w[i] = math.sin(min(1.0, k / (n2 * 0.5)) * math.pi / 2) if k < n2 * 0.5 else 1.0
         elif k >= n2:
             w[i] = 1.0
-    w *= 0.75
+    w *= 0.5
     bones = [b for b in ('RightShoulder', 'RightArm', 'RightForeArm', 'RightHand') if T.j(b) is not None]
     from mocap import slerp_mats
     for b in bones:
@@ -138,26 +144,31 @@ def camera_keys(B):
     f_ = face(1)
     K.append((1, f_ + Vector((0.20, 0.50, -0.02)), f_ + Vector((0, 0, -0.02)), 20, 'lin'))
     f_ = face(WEED)
-    K.append((WEED, f_ + Vector((0.17, 0.42, -0.03)), f_ + Vector((0, 0, -0.03)), 20, 'io'))
-    # fast push down into the open duffel (lands by WEED+12)
     bag = Vector((BAG_AT[0], BAG_AT[1], TABLE_TOP + 0.16))
-    K.append((WEED + 12, bag + Vector((-0.10, -0.32, 0.36)), bag, 26, 'lin'))
-    K.append((60, bag + Vector((-0.08, -0.27, 0.30)), bag, 26, 'io'))
-    # S2: dive to the phone - over-the-shoulder macro on the thumb
-    p, t = ph(72, 0.23, up=-0.06, side=-0.02, xy=(0, -0.02))
-    K.append((72, p, t, 32, 'lin'))
-    p, t = ph(96, 0.17, up=-0.04, side=-0.015, xy=(0, -0.01))
-    K.append((96, p, t, 32, 'io'))
+    K.append((WEED, f_ + Vector((0.17, 0.42, -0.03)), f_ + Vector((0, 0, -0.03)), 20, 'io'))
+    # follow his look down to the open duffel: arc out in front of him (never through him), land by WEED+14
+    K.append((WEED + 14, bag + Vector((0.05, 0.42, 0.42)), bag, 26, 'lin'))
+    K.append((60, bag + Vector((0.04, 0.36, 0.36)), bag, 26, 'io'))
+    # S2: rise over his LEFT shoulder and look down onto the phone (screen + thumb fully visible, nothing in front)
+    hd = lambda f: Vector(hp[f - f0])
+    def ots(f, k):
+        i = f - f0; c = Vector(pc[i]); hpos = hd(f) + Vector((-0.16, -0.05, 0.30))
+        return hpos.lerp(c, k), c + Vector(pR[i][:, 1]) * -0.008
+    K.append((66, hd(66) + Vector((0.20, 0.55, 0.40)), Vector(pc[66 - f0]), 28, 'io'))      # rise up in front of him
+    p, t = ots(76, 0.25); K.append((76, p, t, 40, 'lin'))
+    p, t = ots(98, 0.45); K.append((98, p, t, 40, 'io'))
     # fly into the white chat area of the screen (fills the frame at J1-1)
-    p, t = ph(J1 - 1, 0.006, xy=WHITE_IN)
+    p, t = ph(J1 - 1, 0.012, xy=WHITE_IN)
     K.append((J1 - 1, p, t, 32, 'lin'))
-    # ---- S5 tail: out of his screen, pull back to the reply bubble + his fist pump
-    p, t = ph(J2, 0.006, xy=WHITE_OUT)
+    # ---- S5 tail: out of his screen, the reply bubble is there; pull back round his left side to his joy
+    p, t = ph(J2, 0.012, xy=WHITE_OUT)
     K.append((J2, p, t, 32, 'io'))
-    p, t = ph(J2 + 9, 0.16, up=-0.03, xy=(0, 0.01))
-    K.append((J2 + 9, p, t, 30, 'io'))
+    p, t = ph(J2 + 5, 0.08, xy=(0, 0.01)); K.append((J2 + 5, p, t, 34, 'io'))
+    p, t = ots(J2 + 10, 0.20); K.append((J2 + 10, p + Vector((-0.12, 0.0, 0.05)), t, 40, 'lin'))
+    K.append((J2 + 14, hd(J2 + 14) + Vector((-0.75, -0.05, 0.12)), hd(J2 + 14) + Vector((0, 0, -0.2)), 32, 'lin'))
+    K.append((J2 + 17, hd(J2 + 17) + Vector((-0.70, 0.40, 0.08)), hd(J2 + 17) + Vector((0, 0, -0.25)), 30, 'io'))
     f_ = face(CUT1 - 1)
-    K.append((CUT1 - 1, f_ + Vector((0.55, 0.85, -0.25)), f_ + Vector((0.12, 0, -0.30)), 22, 'lin'))
+    K.append((CUT1 - 1, f_ + Vector((-0.55, 1.05, -0.12)), f_ + Vector((0.0, 0, -0.32)), 24, 'lin'))
     return K
 
 

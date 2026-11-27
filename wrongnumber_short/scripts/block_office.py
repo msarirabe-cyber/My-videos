@@ -32,32 +32,33 @@ def build(f0=J1, f1=J2 - 1):
     res = seat.seat_person(c.arm, SEAT, HEAD, SEAT_TOP, 0.0, f0, n / 30.0)
     res.M = res.M[:n]; res.hips = res.hips[:n]
     F = n
-    pc, pR = act.phone_frames(res, dist=0.30, drop=0.0)
-    act.hold_phone(res, pc, pR, np.ones(F))
+    pc, pR = act.phone_frames(res, dist=0.30, drop=-0.06, side_off=-0.03)
+    act.hold_phone(res, pc, pR, np.ones(F), side='Right')
     # thumb: rests on the left edge, one firm tap on send at 'Sure'
-    pts = np.tile([-0.030, -0.02], (F, 1)).astype(float); wt = np.zeros(F)
+    pts = np.tile([0.031, -0.014], (F, 1)).astype(float); wt = np.zeros(F)
     on = rig.ramp(F, SURE - 9 - f0, SURE - 3 - f0, SURE + 4 - f0, SURE + 10 - f0)
     pts = pts + (np.array(SEND_XY) - pts) * on[:, None]
     for d in range(-3, 4):
         i = SURE + d - f0
         if 0 <= i < F: wt[i] = math.cos(d / 3.0 * math.pi / 2) ** 2
-    act.thumb_taps(res, pc, pR, wt, pts)
+    # (The Fool's low-poly thumb tears when bent, so it stays resting on the phone edge)
     # head: reads the phone; a slow knowing nod after reading ('the officer texts back')
-    act.look_at(res, pc, np.full(F, 0.95))
+    act.look_at(res, pc, np.full(F, 0.6))
+    act.upright(res, max_down=22.0)
     act.commit(res)
-    mocap.nod(c.arm, res, OFFICER2 - 6, count=1, deg=9.0, cycle=0.9)
-    res.M = res.M
+    mocap.nod(c.arm, res, OFFICER2 - 6, count=1, deg=8.0, cycle=0.9)
     act.smooth_all(res, 1.0)
+    print('POSTURE officer roll/tilt', act.head_roll_report(res))
     act.commit(res)
     ph = props.phone('PhoneCop', [('grey', 'bubble_grey.png', GREY_XY[0], GREY_XY[1], 0.032),
                                   ('green', 'bubble_green.png', GREEN_XY[0], GREEN_XY[1], 0.030)])
     k0 = 10
-    act.attach_at(ph, res, 'LeftHand', f0 + k0, act.mat4(pc[k0], pR[k0]))
+    act.attach_at(ph, res, 'RightHand', f0 + k0, act.mat4(pc[k0], pR[k0]))
     props.key_bubble(bpy.data.objects['PhoneCop_green'], SURE + 3)
     # ---- second officer leans in behind him to look (from 'the officer' on)
     c2 = chars.fool('officer2', 'Officer2')
     act.fool_fingers(c2)
-    seq = act.loop_seq('idle_still', 0.5, 9.0, n / 30.0, speed=0.85)
+    seq = act.loop_seq('idle_standing', 0.5, 12.0, n / 30.0)
     r2 = act.apply_at(c2, seq, f0, O2_AT, -120)
     r2.M = r2.M[:n]; r2.hips = r2.hips[:n]
     T2 = r2.T
@@ -65,7 +66,9 @@ def build(f0=J1, f1=J2 - 1):
     from core_lite import bone_rot, side_axis
     bone_rot(r2, 'Spine1', side_axis(T2), lean)
     act.look_at(r2, pc, rig.ramp(n, OFFICER2 - 30 - f0, OFFICER2 - 12 - f0))
+    act.upright(r2, max_down=25.0)
     act.smooth_all(r2, 1.0)
+    print('POSTURE officer2 roll/tilt', act.head_roll_report(r2))
     act.commit(r2)
     pc, pR = act.phone_world(ph, f0, f1)
     return dict(c=c, res=res, pc=pc, pR=pR, phone=ph, f0=f0, c2=c2, r2=r2)
@@ -85,7 +88,7 @@ def camera_keys(B):
         tgt = c + x * xy[0] + a * xy[1]
         return tgt + s * d + a * up + x * side, tgt
     K = []
-    p, t = ph(J1, 0.006, xy=WHITE_IN); K.append((J1, p, t, 32, 'out'))
+    p, t = ph(J1, 0.012, xy=WHITE_IN); K.append((J1, p, t, 32, 'out'))
     # pull back out of the screen (the incoming grey bubble), then keep pulling back + rise to reveal him at the desk
     p, t = ph(J1 + 10, 0.13, xy=(0, 0.0)); K.append((J1 + 10, p, t, 32, 'io'))
     fc = face(POLICE)
@@ -97,7 +100,7 @@ def camera_keys(B):
     K.append((OFFICER2 - 16, fc + Vector((-0.55, -0.22, -0.02)), fc + Vector((0.12, 0.10, -0.06)), 22, 'lin'))
     K.append((SURE - 14, fc + Vector((-0.45, -0.18, -0.03)), fc + Vector((0.12, 0.10, -0.06)), 22, 'io'))
     # S5: quick push onto his thumb tapping send
-    p, t = ph(SURE - 3, 0.15, up=-0.03, side=0.01, xy=(0.008, -0.01)); K.append((SURE - 3, p, t, 32, 'lin'))
-    p, t = ph(J2 - 12, 0.12, up=-0.02, xy=(0.008, -0.005)); K.append((J2 - 12, p, t, 32, 'io'))
-    p, t = ph(J2 - 1, 0.006, xy=WHITE_OUT); K.append((J2 - 1, p, t, 32, 'lin'))
+    p, t = ph(SURE - 3, 0.17, up=0.0, side=-0.01, xy=(0.0, 0.005)); K.append((SURE - 3, p, t, 32, 'lin'))
+    p, t = ph(J2 - 12, 0.13, up=0.0, xy=(0.0, 0.008)); K.append((J2 - 12, p, t, 32, 'io'))
+    p, t = ph(J2 - 1, 0.012, xy=WHITE_OUT); K.append((J2 - 1, p, t, 32, 'lin'))
     return K

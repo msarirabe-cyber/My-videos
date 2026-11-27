@@ -33,7 +33,7 @@ def sample(keys, f):
 def build(keys, f0, f1, name='CAM'):
     sc = bpy.context.scene
     cam = bpy.data.objects.new(name, bpy.data.cameras.new(name)); sc.collection.objects.link(cam)
-    cam.data.sensor_width = 36; cam.data.clip_start = 0.004; cam.data.clip_end = 300
+    cam.data.sensor_width = 36; cam.data.clip_start = 0.002; cam.data.clip_end = 300
     sc.camera = cam
     prev = None
     for f in range(f0, f1 + 1):

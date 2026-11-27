@@ -230,7 +230,11 @@ def duffel(name, L=0.56, D=0.30, color=(0.012, 0.013, 0.016), open_amt=0.0):
             bp = sp.bezier_points[k]; bp.co = p; bp.handle_left_type = bp.handle_right_type = 'AUTO'
         cu.bevel_mode = 'PROFILE' if False else 'ROUND'
         cu.extrude = 0.014; cu.bevel_depth = 0.0025; cu.bevel_resolution = 2
-        h = lib._obj(name + '_handle', cu); h.data.materials.append(hm); h.parent = root
+        h = lib._obj(name + '_handle', cu); h.data.materials.append(hm)
+        piv = bpy.data.objects.new(name + '_hpivot%s' % ('L' if side > 0 else 'R'), None)
+        bpy.context.scene.collection.objects.link(piv)
+        piv.parent = root; piv.location = (0, y0, z0)
+        h.parent = piv; h.location = (0, -y0, -z0)
         handles.append(h)
     # grip wrap holding both handles together at the top
     bpy.ops.mesh.primitive_cylinder_add(radius=0.016, depth=0.11, vertices=20, location=(0, 0, 2 * R + 0.125), rotation=(0, math.pi / 2, 0))
@@ -244,6 +248,9 @@ def duffel(name, L=0.56, D=0.30, color=(0.012, 0.013, 0.016), open_amt=0.0):
     zp.data.materials.append(lib.mat(name + '_metal', (0.7, 0.7, 0.72), 0.3, 1.0))
     zp.location = (L / 2 * 0.84, 0.0, 2 * R * 0.95 + 0.006); zp.rotation_euler = (math.radians(70), 0, math.radians(90)); zp.parent = root
     root['body'] = body.name
+    root['grip'] = g.name
+    root['pull'] = zp.name
+    root['R'] = R
     root['grip_local'] = (0.0, 0.0, 2 * R + 0.125)
     return root
 
@@ -254,3 +261,26 @@ def set_open(root, value, frame=None):
     kb.value = value
     if frame is not None:
         kb.keyframe_insert('value', frame=frame)
+
+
+def flop_handles(root, f0, f1):
+    """handles fall open to the sides (the grip wrap is undone) between frames f0..f1"""
+    R = root['R']
+    for sd, sg in (('L', 1), ('R', -1)):
+        pv = bpy.data.objects[root.name + '_hpivot' + sd]
+        pv.rotation_euler.x = 0; pv.keyframe_insert('rotation_euler', frame=f0)
+        pv.rotation_euler.x = -sg * math.radians(100); pv.keyframe_insert('rotation_euler', frame=f1)
+    g = bpy.data.objects[root['grip']]
+    g.hide_render = False; g.keyframe_insert('hide_render', frame=f0)
+    g.hide_render = True; g.keyframe_insert('hide_render', frame=f0 + 1)
+
+
+def glow(mat_owner_root, f0, dur=15, color=(0.7, 1.0, 0.35), strength=0.45):
+    """soft highlight pulse on the herb (the named object) for ~0.5 s"""
+    herb = bpy.data.objects[mat_owner_root.name + '_herb']
+    m = herb.data.materials[0]
+    b = m.node_tree.nodes['Principled BSDF']
+    b.inputs['Emission Color'].default_value = (*color, 1)
+    for f, v in ((f0 - 1, 0.0), (f0 + dur // 3, strength), (f0 + 2 * dur // 3, strength), (f0 + dur, 0.0)):
+        b.inputs['Emission Strength'].default_value = v
+        b.inputs['Emission Strength'].keyframe_insert('default_value', frame=f)

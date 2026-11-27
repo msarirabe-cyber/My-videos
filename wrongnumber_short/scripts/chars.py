@@ -7,7 +7,35 @@ from mathutils import Vector, Matrix
 import lib
 
 
+MH = lib.A + 'characters/makehuman_man/'
+sys.path.insert(0, MH + 'scripts')
+
+
 def idiot(name='Idiot'):
+    """THE IDIOT: the MakeHuman man from the face test (working face rig: face bones + 52 ARKit shape keys),
+    plain solid-colour tee + jeans, his own look (look.apply_look)."""
+    import look, face
+    before = set(bpy.data.objects)
+    with bpy.data.libraries.load(MH + 'makehuman_man.blend', link=False) as (src, dst):
+        dst.objects = list(src.objects)
+    for o in dst.objects:
+        if o is not None and o.type in ('MESH', 'ARMATURE', 'EMPTY'):
+            bpy.context.scene.collection.objects.link(o)
+    new = [o for o in bpy.data.objects if o not in before]
+    look.apply_look()
+    rig = [o for o in new if o.type == 'ARMATURE'][0]
+    top = rig
+    while top.parent is not None:
+        top = top.parent
+    c = lib.Char()
+    c.name, c.top, c.arm, c.objs = name, top, rig, new
+    c.meshes = [o for o in new if o.type == 'MESH']
+    c.units = face.load_units()
+    c.face = face
+    return c
+
+
+def idiot_coolman(name='Idiot'):
     c = lib.load_cool_man(name, 1.80)
     for o in c.meshes:
         for m in o.data.materials:

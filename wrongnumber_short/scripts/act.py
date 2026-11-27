@@ -110,7 +110,7 @@ def hold_phone(res, c, R, w, side='Left'):
     x, a, s = R[:, :, 0], R[:, :, 1], R[:, :, 2]
     sg = 1 if side == 'Left' else -1
     palm = c - s * 0.0045 - x * sg * 0.030 - a * 0.010
-    rig.grip(res, side, palm, s, x * sg, w, thick=0.012)
+    rig.grip(res, side, palm, -s, x * sg, w, thick=-0.012)   # rig.hand_rest's palm normal points out of the BACK of the hand on these rigs
     rig.curl(res, side, HOLD_CURL, w)
 
 
@@ -119,7 +119,15 @@ def thumb_taps(res, c, R, w_tap, pts, side='Left'):
     x, a, s = R[:, :, 0], R[:, :, 1], R[:, :, 2]
     tgt = c + x * pts[:, :1] + a * pts[:, 1:2] + s * (0.0045 + 0.0035 + 0.007 * (1 - w_tap[:, None]))
     rig.curl(res, side, {'Thumb': (10, 25, 20)}, np.ones(F(res)))
-    rig.aim_finger(res, side, 'Thumb', tgt, np.ones(F(res)))
+    # aim the thumb, but never swing it more than ~35 deg (no stretched thumbs)
+    T = res.T
+    Pp = P(res)
+    b = T.j(side + 'HandThumb1'); e = T.j(side + 'HandThumb4') or T.j(side + 'HandThumb3')
+    v1 = Pp[:, e] - Pp[:, b]; v2 = tgt - Pp[:, b]
+    cosang = (v1 * v2).sum(1) / (np.linalg.norm(v1, axis=1) * np.linalg.norm(v2, axis=1) + 1e-9)
+    ang = np.degrees(np.arccos(np.clip(cosang, -1, 1)))
+    wlim = np.clip(35.0 / np.maximum(ang, 1e-6), 0, 1)
+    rig.aim_finger(res, side, 'Thumb', tgt, wlim)
 
 
 def attach_at(obj, res, bone_canon, frame, world):
@@ -190,3 +198,109 @@ def phone_world(ph, f0, f1):
         M = np.array(ph.matrix_world)
         C.append(M[:3, 3].copy()); R.append(M[:3, :3] / np.linalg.norm(M[:3, :3], axis=0))
     return np.array(C), np.array(R)
+
+
+# ------------------------------------------------------------------ faces (MakeHuman man: face units + ARKit keys)
+EXPR = {
+    'sly': ({'MouthLeftPullUp': 0.85, 'MouthRightPullUp': 0.35, 'LeftCheekUp': 0.5, 'RightCheekUp': 0.2,
+             'LeftLowerLidUp': 0.45, 'RightLowerLidUp': 0.3, 'LeftBrowDown': 0.25, 'RightOuterBrowUp': 0.35},
+            {'mouthSmileLeft': 0.8, 'mouthSmileRight': 0.3, 'eyeSquintLeft': 0.45, 'eyeSquintRight': 0.3,
+             'cheekSquintLeft': 0.4, 'mouthDimpleLeft': 0.4, 'browOuterUpRight': 0.3, 'browDownLeft': 0.2}),
+    'focus': ({'LeftBrowDown': 0.25, 'RightBrowDown': 0.25, 'LeftLowerLidUp': 0.2, 'RightLowerLidUp': 0.2},
+              {'browDownLeft': 0.25, 'browDownRight': 0.25, 'eyeLookDownLeft': 0.35, 'eyeLookDownRight': 0.35,
+               'mouthPressLeft': 0.2, 'mouthPressRight': 0.2}),
+    'joy': ({'MouthLeftPullUp': 1.0, 'MouthRightPullUp': 1.0, 'LeftCheekUp': 0.9, 'RightCheekUp': 0.9,
+             'JawDrop': 0.35, 'LeftLowerLidUp': 0.6, 'RightLowerLidUp': 0.6, 'UpperLipUp': 0.4},
+            {'mouthSmileLeft': 1.0, 'mouthSmileRight': 1.0, 'cheekSquintLeft': 0.8, 'cheekSquintRight': 0.8,
+             'eyeSquintLeft': 0.6, 'eyeSquintRight': 0.6, 'jawOpen': 0.2, 'mouthUpperUpLeft': 0.4, 'mouthUpperUpRight': 0.4}),
+    'smug': ({'MouthLeftPullUp': 0.55, 'MouthRightPullUp': 0.45, 'LeftUpperLidClosed': 0.2, 'RightUpperLidClosed': 0.2},
+             {'mouthSmileLeft': 0.5, 'mouthSmileRight': 0.4, 'eyeSquintLeft': 0.2, 'eyeSquintRight': 0.2}),
+    'shock': ({'LeftUpperLidOpen': 1.0, 'RightUpperLidOpen': 1.0, 'LeftInnerBrowUp': 1.0, 'RightInnerBrowUp': 1.0,
+               'LeftOuterBrowUp': 0.9, 'RightOuterBrowUp': 0.9, 'JawDrop': 0.8},
+              {'eyeWideLeft': 1.0, 'eyeWideRight': 1.0, 'browInnerUp': 1.0, 'browOuterUpLeft': 0.8,
+               'browOuterUpRight': 0.8, 'jawOpen': 0.35, 'mouthFunnel': 0.2}),
+    'busted': None,   # = 'sad' from face.py
+    'blink': ({'LeftUpperLidClosed': 1.0, 'RightUpperLidClosed': 1.0}, {'eyeBlinkLeft': 1.0, 'eyeBlinkRight': 1.0}),
+}
+
+
+def face_track(c, keys, blinks=()):
+    """keys: [(frame, expr_name_or_tuple, strength)] eased by Bezier keyframes; blinks: frames (4-frame blink)
+    expr names from EXPR or face.EXPRESSIONS ('neutral', 'shocked', 'laughing', 'sad')"""
+    fc = c.face
+    def ex(name):
+        if isinstance(name, tuple): return name
+        if name in EXPR and EXPR[name] is not None: return EXPR[name]
+        return fc.EXPRESSIONS['sad' if name == 'busted' else name]
+    allk = []
+    for f, name, s in keys:
+        allk.append((f, ex(name), s))
+    # blinks layered: before/after a blink re-key the current expression
+    for b in blinks:
+        cur = None
+        for f, e, s in allk:
+            if f <= b: cur = (e, s)
+        if cur is None: continue
+        e, s = cur
+        uw = dict((k, v * s) for k, v in e[0].items()); aw = dict((k, v * s) for k, v in e[1].items())
+        bu, ba = EXPR['blink']
+        mid = ({**uw, **bu}, {**aw, **ba})
+        allk += [(b - 2, (uw, aw), 1.0), (b, mid, 1.0), (b + 2, (uw, aw), 1.0)]
+    allk.sort(key=lambda k: k[0])
+    for f, e, s in allk:
+        fc.key_expression(c.arm, e, f, c.units, s)
+
+
+# ------------------------------------------------------------------ posture (UPDATES 2026-11-27 A)
+def upright(res, max_down=20.0, max_up=15.0, max_yaw=60.0, neck_share=0.4):
+    """head upright: no side roll relative to the chest, pitch clamped (down max_down deg), yaw clamped.
+    Applied on Neck (share) + Head (rest)."""
+    T = res.T
+    ic = T.map['Spine2'] if T.j('Spine2') is not None else T.map['Spine1']
+    ih = T.map['Head']
+    F_ = len(res.M)
+    md = np.radians(max_down) if np.ndim(max_down) == 0 else np.radians(np.asarray(max_down))
+    md = np.broadcast_to(md, (F_,))
+    for bone, share in (('Neck', neck_share), ('Head', 1.0)):
+        if T.j(bone) is None:
+            continue
+        Dc = res.M[:, ic] @ T.R[ic].T
+        Dh = res.M[:, ih] @ T.R[ih].T
+        up_c = Dc @ np.array([0, 0, 1.0]); left_c = Dc @ np.array([1.0, 0, 0]); fwd_c = Dc @ np.array([0, -1.0, 0])
+        # chest up but kept near vertical (people keep their head level even when the chest leans)
+        up_w = np.tile([0, 0, 1.0], (F_, 1))
+        upr = up_c * 0.3 + up_w * 0.7; upr /= np.linalg.norm(upr, axis=1, keepdims=True)
+        fh = Dh @ np.array([0, -1.0, 0]); uh = Dh @ np.array([0, 0, 1.0])
+        # yaw / pitch of the face direction in a level frame around the chest
+        fl = fwd_c - upr * (fwd_c * upr).sum(1, keepdims=True); fl /= np.linalg.norm(fl, axis=1, keepdims=True)
+        ll = np.cross(upr, fl)
+        x, y, z = (fh * fl).sum(1), (fh * ll).sum(1), (fh * upr).sum(1)
+        yaw = np.arctan2(y, x); pitch = np.arcsin(np.clip(z, -1, 1))
+        yaw = np.clip(yaw, -np.radians(max_yaw), np.radians(max_yaw))
+        pitch = np.clip(pitch, -md, np.radians(max_up))
+        fd = (fl * np.cos(yaw)[:, None] + ll * np.sin(yaw)[:, None]) * np.cos(pitch)[:, None] + upr * np.sin(pitch)[:, None]
+        ud = upr - fd * (upr * fd).sum(1, keepdims=True); ud /= np.linalg.norm(ud, axis=1, keepdims=True)
+        Rd = rig.frame_rot(np.array([0, -1.0, 0]), np.array([0, 0, 1.0]), fd, ud)   # rest(fwd,up) -> desired
+        Rc = rig.frame_rot(np.array([0, -1.0, 0]), np.array([0, 0, 1.0]), fh, uh)
+        delta = Rd @ np.swapaxes(Rc, -1, -2)
+        from mocap import slerp_mats
+        I = np.broadcast_to(np.eye(3), delta.shape)
+        D = slerp_mats(I, delta, np.full(F_, share))
+        res.M = rig.rotate_subtree(T, res.M, T.map[bone], D)
+
+
+def head_roll_report(res):
+    """max head roll vs shoulder line (deg) and max shoulder tilt (deg) - scripted check E"""
+    T = res.T; Pp = P(res)
+    ih = T.map['Head']
+    Dh = res.M[:, ih] @ T.R[ih].T
+    lh = Dh @ np.array([1.0, 0, 0])
+    sh = Pp[:, T.map['LeftArm']] - Pp[:, T.map['RightArm']]
+    sh_n = sh / np.linalg.norm(sh, axis=1, keepdims=True)
+    roll = np.degrees(np.arcsin(np.clip(np.abs(lh[:, 2] - sh_n[:, 2]), 0, 1)))
+    tilt = np.degrees(np.arcsin(np.clip(np.abs(sh_n[:, 2]), 0, 1)))
+    return float(roll.max()), float(tilt.max())
+
+
+import ikfix
+ikfix.install()

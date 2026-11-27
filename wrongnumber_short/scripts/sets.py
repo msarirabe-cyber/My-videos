@@ -306,6 +306,9 @@ def build_arrest():
                         nd.image = bpy.data.images.load(lib.TEX + 'police_body_clean.jpg', check_existing=True)
     L = lib.street_light('SL', (-4.5, 1.2), 6.0, (0, -1), c, power=1100)
     night_world(0.10)
+    # moonlight on the facade + warm porch light by the red front door
+    lib.area('HouseMoon', (0.5, -5.0, 6.0), (0.5, 6.0, 2.5), 1800, (0.55, 0.68, 1.0), 6.0)
+    lib.area('Porch', (2.6, 3.4, 2.6), (1.85, 4.1, 1.3), 220, (1.0, 0.72, 0.42), 0.5)
     return {'house': house, 'pc': pc, 'pc_meshes': pm, 'light': L}
 
 
