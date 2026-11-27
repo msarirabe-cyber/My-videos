@@ -151,7 +151,7 @@ def judge():
         arm.data.bones[old].name = new
     dom = dominant_bone(body)
     robe = mat_simple('judge_robe', (0.012, 0.012, 0.014), 0.55)
-    robe.node_tree.nodes['Principled BSDF'].inputs['Sheen Weight'].default_value = 0.5
+    robe.node_tree.nodes['Principled BSDF'].inputs['Sheen Weight'].default_value = 0.15
     skin = mat_simple('judge_skin', (0.62, 0.42, 0.32), 0.55)
     skin.node_tree.nodes['Principled BSDF'].inputs['Subsurface Weight'].default_value = 0.15
     hair = mat_simple('judge_hair', (0.42, 0.42, 0.42), 0.6)

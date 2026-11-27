@@ -138,3 +138,4 @@ def render_settings(res=(720, 1280), samples=24, engine='CYCLES'):
     sc.view_settings.view_transform = 'AgX'
     sc.view_settings.look = 'AgX - Medium High Contrast'
     sc.render.image_settings.file_format = 'PNG'
+    sc.render.use_persistent_data = True

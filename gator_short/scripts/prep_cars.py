@@ -67,6 +67,25 @@ def sedan():
     o = by['GlassLights']; bm = bmesh.new(); bm.from_mesh(o.data)
     d = [f for f in bm.faces if (lambda c: c.x > 0.7 and c.z > 1.0 and -1.1 < c.y < 0.35)(f.calc_center_median())]
     bmesh.ops.delete(bm, geom=d, context='FACES'); bm.to_mesh(o.data); bm.free(); print('window faces', len(d))
+    # pull the steering wheel (rim, spokes, hub) and its column 0.14 m towards the driver
+    o = [x for x in ms if x.data.materials[0].name == 'Interior'][0]
+    bm = bmesh.new(); bm.from_mesh(o.data); seen = set(); moved = 0
+    for f in bm.faces:
+        if f.index in seen: continue
+        st = [f]; isl = []; seen.add(f.index)
+        while st:
+            x = st.pop(); isl.append(x)
+            for e in x.edges:
+                for y in e.link_faces:
+                    if y.index not in seen: seen.add(y.index); st.append(y)
+        vs = list({v for ff in isl for v in ff.verts})
+        xs = [v.co.x for v in vs]; ys = [v.co.y for v in vs]; zs = [v.co.z for v in vs]
+        wheel = min(xs) > 0.15 and max(xs) < 0.66 and min(ys) > -0.69 and max(ys) < -0.42 and min(zs) > 0.6 and max(zs) < 1.05
+        column = min(xs) > 0.34 and max(xs) < 0.46 and min(ys) > -0.96 and max(ys) < -0.58 and min(zs) > 0.58 and max(zs) < 0.85
+        if wheel or column:
+            for v in vs: v.co.y += 0.14
+            moved += 1
+    bm.to_mesh(o.data); bm.free(); print('wheel islands moved', moved)
     # plain paint: solid colour instead of the black/white police livery with badges
     m = body.data.materials[0]; nt = m.node_tree; b = nt.nodes['Principled BSDF']
     for l in list(b.inputs['Base Color'].links): nt.links.remove(l)
