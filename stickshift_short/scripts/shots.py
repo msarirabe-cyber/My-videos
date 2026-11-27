@@ -324,8 +324,8 @@ def s3a(S, cam):
     door_anim(S, 'FL', [(4.55, 0), (4.85, 62)])
     door_anim(S, 'RL', [(4.62, 0), (4.87, 58)])
     key_cam(cam, f0, f1,
-            lambda u: lerp((-5.6, -4.9, 1.05), (-5.3, -3.6, 1.2), ease_out(u)),
-            lambda u: lerp((-0.6, -3.4, 0.95), (-0.2, -2.2, 0.95), ease_out(u)),
+            lambda u: lerp((3.2, -7.4, 1.15), (2.2, -7.0, 1.25), ease_out(u)),
+            lambda u: lerp((-0.6, -3.4, 0.85), (-0.5, -2.0, 0.90), ease_out(u)),
             lens_fn=lambda u: 22)
     return f0, f1, res
 
@@ -455,7 +455,7 @@ def exhaust_puff(S, t, n=5):
     back = carpose.L2Wdir(A, (0, 1, 0))
     m = bpy.data.materials.new('Smoke'); m.use_nodes = True
     nt = m.node_tree; nt.nodes.remove(nt.nodes['Principled BSDF'])
-    vol = nt.nodes.new('ShaderNodePrincipledVolume'); vol.inputs['Color'].default_value = (0.32, 0.32, 0.33, 1)
+    vol = nt.nodes.new('ShaderNodeVolumePrincipled'); vol.inputs['Color'].default_value = (0.85, 0.85, 0.86, 1)
     noise = nt.nodes.new('ShaderNodeTexNoise'); noise.inputs['Scale'].default_value = 3.0
     ramp = nt.nodes.new('ShaderNodeValToRGB'); ramp.color_ramp.elements[0].position = 0.45
     grad = nt.nodes.new('ShaderNodeTexGradient'); grad.gradient_type = 'SPHERICAL'
@@ -464,12 +464,12 @@ def exhaust_puff(S, t, n=5):
     mul = nt.nodes.new('ShaderNodeMath'); mul.operation = 'MULTIPLY'
     nt.links.new(grad.outputs['Fac'], mul.inputs[0]); nt.links.new(noise.outputs['Fac'], mul.inputs[1])
     nt.links.new(mul.outputs[0], ramp.inputs['Fac'])
-    dens = nt.nodes.new('ShaderNodeMath'); dens.operation = 'MULTIPLY'; dens.inputs[1].default_value = 6.0
+    dens = nt.nodes.new('ShaderNodeMath'); dens.operation = 'MULTIPLY'; dens.inputs[1].default_value = 14.0
     nt.links.new(ramp.outputs['Color'], dens.inputs[0]); nt.links.new(dens.outputs[0], vol.inputs['Density'])
     nt.links.new(vol.outputs[0], nt.nodes['Material Output'].inputs['Volume'])
     for i in range(n):
         bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=1)
-        o = bpy.context.object; o.name = f'puff{i}'; o.data.materials.append(m)
+        o = bpy.context.object; o.name = f'puff{i}'; o.data.materials.append(m); o.visible_shadow = False
         rnd = np.random.default_rng(i)
         t0 = t + i * 0.04
         d = back * (0.15 + 0.35 * i / n) + np.array([rnd.uniform(-0.1, 0.1), rnd.uniform(-0.1, 0.1), 0.05 + 0.06 * i])
@@ -485,7 +485,7 @@ def exhaust_puff(S, t, n=5):
 GRANNY_WATCH = (4.15, -2.35)
 
 
-def arms_crossed(res, w):
+def arms_crossed(res, w, face_dir=None):
     """old lady: forearms folded across her waist, each hand resting ON the other forearm"""
     T = res.T
     P = mocap.target_fk(T, res.M, res.hips)
@@ -494,10 +494,11 @@ def arms_crossed(res, w):
     fw = np.cross(np.array([0, 0, 1.0])[None], l); fw /= np.linalg.norm(fw, axis=1, keepdims=True)
     fw = -fw if (fw[0] @ (P[0, T.map['Head']] - P[0, T.map['Neck']])) < -0.5 else fw
     # make fw point out of the chest (toward the face direction)
-    face = P[:, T.map['Head']] - P[:, T.map['Spine2']]; face[:, 2] = 0
-    s = np.sign((fw * face).sum(1, keepdims=True)); s[s == 0] = 1; fw = fw * s
-    tr = ch + l * 0.11 + fw * 0.17 - np.array([0, 0, 0.08])
-    tl = ch - l * 0.11 + fw * 0.21 - np.array([0, 0, 0.05])
+    if face_dir is not None:
+        fd = np.array([face_dir[0], face_dir[1], 0.0]); fd /= np.linalg.norm(fd)
+        s = np.sign((fw * fd[None]).sum(1, keepdims=True)); s[s == 0] = 1; fw = fw * s
+    tr = ch + l * 0.05 + fw * 0.21 - np.array([0, 0, 0.10])
+    tl = ch - l * 0.05 + fw * 0.23 - np.array([0, 0, 0.07])
     anim.arm_to(res, 'Right', tr, w); anim.arm_to(res, 'Left', tl, w)
 
 
@@ -519,7 +520,7 @@ def granny_watching(S, fs, n, shake=None):
     g = S['C']['granny']
     seq = idle_seq(n / 30 + 0.4, 'idle_still', 3.0)
     res = anim.apply_seq(g[0], g[1], seq, fs, at=GRANNY_WATCH, heading=heading_to(GRANNY_WATCH, (0.2, -0.3)))
-    arms_crossed(res, np.ones(len(res.M)))
+    arms_crossed(res, np.ones(len(res.M)), face_dir=np.array((0.2, -0.3)) - np.array(GRANNY_WATCH))
     if shake: head_shake(res, *shake)
     anim.rewrite(res)
     return res
@@ -532,7 +533,7 @@ def s6(S, cam):
     res = seat_all(S, fs, n)
     res['granny'] = granny_watching(S, fs, n)
     key_cam(cam, f0, f1,
-            lambda u: lerp((7.6, 0.9, 0.30), (6.7, 0.2, 1.55), ease_out(u)),
+            lambda u: lerp((6.2, 0.7, 0.30), (5.2, 0.1, 1.35), ease_out(u)),
             lambda u: lerp((2.6, 0.0, 0.55), (2.4, -0.2, 0.75), ease_out(u)),
             lens_fn=lambda u: 26)
     return f0, f1, res
@@ -546,11 +547,11 @@ def s7(S, cam):
     fdir = np.array([0.2, -0.3, 0]) - G; fdir /= np.linalg.norm(fdir)
     def pos(u):
         e = ease_out(u)
-        ang = math.radians(-40 + 55 * e)        # orbit (other way than s2) around her front
+        ang = math.radians(130 - 14 * e)        # orbit (other way than s2) in front of her, car corner in the foreground
         c, s_ = math.cos(ang), math.sin(ang)
         d = np.array([fdir[0] * c - fdir[1] * s_, fdir[0] * s_ + fdir[1] * c, 0])
-        return G + d * (2.0 - 0.3 * e) + np.array([0, 0, 1.25])
-    key_cam(cam, f0, f1, pos, lambda u: G + np.array([0, 0, 1.15]) - fdir * 0.0, lens_fn=lambda u: 30 + 6 * ease_out(u))
+        return G + d * (3.0 - 0.3 * e) + np.array([0, 0, 1.15])
+    key_cam(cam, f0, f1, pos, lambda u: G + np.array([0, 0, 0.85]) + fdir * 1.25, lens_fn=lambda u: 19 + 3 * ease_out(u))
     return f0, f1, res
 
 
@@ -627,9 +628,9 @@ def s9(S, cam):
     G = np.array([GRANNY_WATCH[0], GRANNY_WATCH[1], 0.9])
     def pos(u):
         e = ease_out(u)
-        return lerp((6.3, 1.6, 1.9), (8.2, 5.2, 13.5), e)
+        return lerp((6.3, 1.6, 1.9), (8.0, 4.6, 10.5), e)
     def look(u):
         e = ease_io(u)
-        return lerp(G, (1.2, -6.5, 0.4), 0.35 * e)
+        return lerp(G, (0.8, -12.0, 0.4), 0.45 * e)
     key_cam(cam, f0, f1, pos, look, lens_fn=lambda u: 28 + 4 * u, roll_fn=lambda u: -8 * ease_io(u))
     return f0, f1, res

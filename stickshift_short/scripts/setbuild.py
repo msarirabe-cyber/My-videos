@@ -216,11 +216,12 @@ def build_lot(size=160):
     pm = bpy.data.materials.new('LinePaint'); pm.use_nodes = True; pb = pm.node_tree.nodes['Principled BSDF']
     pb.inputs['Base Color'].default_value = (0.82, 0.82, 0.78, 1); pb.inputs['Roughness'].default_value = 0.7
     lines = []
-    for row_y, flip in ((-4.0, 1), (4.0, -1)):
-        for i in range(-6, 7):
-            x = i * 2.8
-            bpy.ops.mesh.primitive_plane_add(size=1, location=(x, row_y + flip * 2.6, 0.003))
-            l = bpy.context.object; l.scale = (0.11, 5.2, 1); l.data.materials.append(pm); lines.append(l)
+    # bays for cars parked along X: row A around car A (y >= -4.35), row B around car B (y <= -7.15)
+    for (x0, x1), ys in (((-3.2, 2.7), [1.45 + 2.9 * k for k in range(-2, 4)]),
+                         ((-7.0, -0.9), [-8.6 + 1.45 + 2.9 * k for k in range(-3, 1)])):
+        for y in ys:
+            bpy.ops.mesh.primitive_plane_add(size=1, location=((x0 + x1) / 2, y, 0.003))
+            l = bpy.context.object; l.scale = (x1 - x0, 0.11, 1); l.data.materials.append(pm); lines.append(l)
     bpy.ops.object.select_all(action='DESELECT')
     for l in lines: l.select_set(True)
     bpy.context.view_layer.objects.active = lines[0]; bpy.ops.object.join(); bpy.ops.object.transform_apply(scale=True)

@@ -19,6 +19,21 @@ cam = shots.camera()
 f0, f1, info = getattr(shots, a.shot)(S, cam)
 sc = bpy.context.scene
 os.makedirs(a.out, exist_ok=True)
+if a.shot == 's1':
+    # screen positions of the three idiots' heads for the IDIOT pop-up arrows
+    import json, numpy as np, mocap
+    from bpy_extras.object_utils import world_to_camera_view
+    from mathutils import Vector
+    dump = {}
+    for k in ('fool', 'cool', 'teen'):
+        r = info[k]; P = mocap.target_fk(r.T, r.M, r.hips)[:, r.T.map['Head']]
+        pts = []
+        for f in range(f0, f1 + 1):
+            sc.frame_set(f)
+            v = world_to_camera_view(sc, sc.camera, Vector(P[f - r.frames[0]] + np.array([0, 0, 0.12])))
+            pts.append([f, v.x, 1 - v.y])
+        dump[k] = pts
+    json.dump(dump, open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'idiot_heads.json'), 'w'))
 if a.blend:
     bpy.ops.wm.save_as_mainfile(filepath=a.blend)
 t = time.time()
