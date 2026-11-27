@@ -1,5 +1,39 @@
 # UPDATES FROM THE OWNER - read this first, it overrides everything (newest at the top)
 
+## 2026-11-27 - STAGING & POSTURE: COMMON SENSE FOR WHERE PEOPLE STAND AND HOW THEY HOLD THEMSELVES (ALL videos)
+The owner saw: heads hanging sideways for no reason, shots of the floor/table with nobody in them, a black frame, the phone hidden behind an arm. Fix with these rules on every shot. Check them in the stills and the frame-by-frame check.
+
+**A. Head and body posture (default = upright and natural)**
+1. Head UPRIGHT by default: neck straight, chin level, ears over shoulders. Head tilt sideways max 5-10 deg, and ONLY with a reason (listening, confused, cute moment) - never a hanging/drooping head, never leaning on one shoulder.
+2. Shoulders level and relaxed (not shrugged, not slumped) unless the emotion says so (sad = shoulders drop; proud = chest up).
+3. Spine upright with its natural curve; standing people are balanced over their feet; sitting people sit ON the seat, back against or slightly forward from the backrest.
+4. Arms relaxed at the sides (or a purposeful pose: hands in pockets, arms crossed, hands on hips, hands behind back for guards). Never T/A-pose, never arms floating away from the body.
+5. Feet planted about hip-width apart, toes slightly out, weight on both feet or shifted to one (human idle).
+
+**B. Where people stand (staging)**
+1. Each person stands where a real person would for that moment: a cashier behind the counter facing the window; a customer facing the counter ~40-60 cm from it; two people talking face each other at 0.8-1.2 m, bodies angled about 30 deg toward the camera so both faces read; a guard stands near the wall, not in the middle of the room.
+2. People face what they are dealing with: the thing they look at, touch or talk to. Eyes on it (eyes lead, then head, then body).
+3. Nobody blocks the FOCUS: the main subject is never hidden behind another person, an arm, a door or a prop. If something is held (phone, pen), its hand and the object are fully visible in the shot that is about it.
+4. Background people are spread out, at different depths, never in a straight line, never overlapping the main character's silhouette, never walking into the frame for no reason.
+5. Keep the main character's whole head inside the frame (never cut off at the forehead or chin unless it is an intentional extreme face close-up).
+
+**C. Movement must have a purpose - otherwise HUMAN idle**
+1. A character moves ONLY when the story needs it (the voice says it, or it reacts to what just happened). Ask for every movement: "why is this person moving right now?" No reason = no movement.
+2. Otherwise a calm, human idle (CLAUDE.md 10.3 and 10.12 A): slow breathing, a blink every 2-6 s, a tiny weight shift every 4-8 s, eyes on something meaningful. Never frozen, never swaying, never head bobbing, never fidgeting, never random looking around.
+3. After any action, blend back to the SAME upright idle (0.3-0.5 s), not to a drooped or leaning pose.
+
+**D. Framing (camera side)**
+1. Every frame shows the FOCUS. No frames of just floor, rug, table or wall with no subject (except a brief pass while travelling through something).
+2. No black frames, no empty frames.
+3. Land the subject centred at 35-45% down the frame (style/REFERENCE_STYLE.md section 8).
+
+**E. Scripted checks (add to the frame-by-frame check)**
+- Head roll (side tilt) relative to the shoulders <= 10 deg unless the shot list says otherwise; neck/head never droops below the shoulder line.
+- Shoulder line within 5 deg of level when standing idle.
+- No idle bone motion bigger than breathing/blink/weight-shift amplitudes when the shot list gives the character no action.
+- The FOCUS object/face is inside the frame and not covered by anything on every frame.
+- No frame is mostly black or mostly floor/wall.
+
 ## 2026-11-25 - CAMERA SPEED: BRISK, LEANING TOWARD SLOW - ONE CONTINUOUS CAMERA (ALL videos)
 - Not fast, not plain brisk: **brisk but on the slower side.** Moves are smooth and unhurried; shots about **2-3 s** each; glides between purposes about **0.7-1 s**, eased in and out.
 - **ONE camera, NO CUTS for the whole video** - it travels from purpose to purpose (following looks, objects, movement); a change of place = the camera moves through/over something (window, sky, wall). No hard cuts, no dissolves.
