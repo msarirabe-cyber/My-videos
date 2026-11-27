@@ -20,3 +20,14 @@ FOCUS in [brackets].
 15. 20.50-21.95 "a ticket." - officer hands her the paper ticket; in her hands by 21.4 s. [the ticket]
 16. 21.95-23.40 "True story." - high angle, slow crane up: she holds the ticket, mouth open; officer walks away. Still moving on the last frame. [her with the ticket]
 Never repeat the same camera move in two shots in a row.
+
+=== CAMERA SPEED: FAST (owner's choice, 2026-11-27) - THIS OVERRIDES CLAUDE.md sections 6 and 13 (calm camera) FOR THIS VIDEO ===
+Reference: shots_example_fast.mp4 (stand-in shapes, same timing). Match its framing and move size.
+Every move is ease-OUT (starts fast, lands soft: cubic 1-(1-x)^3) over the whole shot. Still NO motion blur, still every shot clearly shows its FOCUS.
+Move per shot (distance = camera-to-subject distance at the shot start):
+ 1 push-in 55%      2 pull-back +70%     3 push-in 55%       4 orbit 43 deg
+ 5 push-in 55%      6 side slide 0.7 m   7 orbit 43 deg (other way)  8 push-in 55%
+ 9 crane down 0.5 m + 30% closer (ends low, looking up at her)  10 pull-back +70%
+11 orbit 43 deg     12 push-in 55% (macro)  13 side slide 0.7 m (looking out the door)
+14 pull-back +70% (following the officer in)  15 orbit 43 deg  16 crane UP 1.4 m and back 40% (ends high, looking down)
+Starting framings are in the Camera Rig (and the SHOTS list in the example). Keep the camera inside the restaurant walls; never pass through a person.
