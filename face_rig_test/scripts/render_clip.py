@@ -13,6 +13,12 @@ ch.load(); mocap, res = ch.apply_mocap()
 sc = bpy.context.scene; sc.frame_start, sc.frame_end = 1, 90
 look.render_settings(int(1080 * R), int(1920 * R), SAMPLES); look.stage(); look.lights((0, 0, 1.45))
 # ---- face track (beat = frame 40) ----
+# mocap keys every bone on every frame; drop those keys on the face bones so the expression keys rule
+FACE = {'jaw', 'eye.L', 'eye.R'} | {b.name for b in ch.rig.pose.bones if b.name.startswith('lid_pivot')}
+if CH == 'char_b': FACE |= set(k for e in ch.EXPR.values() for k in e[0])
+_act = ch.rig.animation_data.action
+for fc in list(_act.fcurves):
+    if '"' in fc.data_path and fc.data_path.split('"')[1] in FACE: _act.fcurves.remove(fc)
 ch.key_mix(1, {'neutral': 1})
 ch.key_mix(11, {'neutral': 1}); ch.key_mix(13, {'blink': 1}); ch.key_mix(15, {'blink': 1}); ch.key_mix(18, {'neutral': 1})
 ch.key_mix(36, {'neutral': 1})
