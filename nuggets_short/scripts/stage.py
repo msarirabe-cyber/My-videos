@@ -135,17 +135,17 @@ def cam_shots(o, a):
     # 1 push-in 55% on her face + phone at the ear (front-right)
     t = head('woman', 1, -0.04) + [0, -0.03, 0]; S.append((sph(t, 1.2, -38, 5), sph(t, 0.54, -38, 3), t, t, 40))
     # 2 pull-back +70%: her at the counter, the cashier behind it
-    t = (head('woman', 2) + head('cashier', 2)) / 2 - [0, 0, 0.3]; S.append((sph(t, 1.6, -105, 12), sph(t, 2.72, -105, 14), t, t, 30))
+    t = (head('woman', 2) + head('cashier', 2)) / 2 - [0, 0, 0.3]; S.append((sph(t, 2.3, -110, 16), sph(t, 3.9, -110, 18), t, t, 26))
     # 3 push-in 55% to the EMPTY tray
-    S.append((sph(tray, 2.0, -165, 34), sph(tray, 0.9, -165, 40), tray, tray, 35))
+    S.append((sph(tray, 2.4, -150, 30), sph(tray, 1.1, -150, 36), tray + [0, -0.1, 0.05], tray + [0, -0.1, 0.05], 32))
     # 4 orbit 43 deg around the cash under her flat hand
-    t = np.array([scene.CASH_AT[0] - 0.05, scene.CASH_AT[1], Z + 0.08]); S.append((sph(t, 0.95, -62, 40), sph(t, 0.95, -105, 40), t, t, 32))
+    t = np.array([scene.CASH_AT[0] - 0.02, scene.CASH_AT[1], Z + 0.10]); S.append((sph(t, 0.85, -55, 42), sph(t, 0.85, -98, 42), t, t, 32))
     # 5 push-in 55% over her right shoulder: cashier presses a key, drawer opens
     t = (head('cashier', 5, -0.25) + np.array(o['reg'].location)) / 2 + [0, 0, 0.1]
     S.append((sph(t, 2.1, -150, 18), sph(t, 0.95, -150, 20), t, t, 32))
     # 6 side slide 0.7 m, low angle: cashier turns and points at the tray
-    hc = head('cashier', 6, -0.2); t0 = (hc * 0.78 + tray * 0.22)
-    p0 = t0 + np.array([-0.55, 1.9, -0.45]); S.append((p0, p0 + [0.7, 0, 0], t0, t0 + [0.1, 0, 0], 24))
+    p0 = np.array([1.75, -2.0, 1.32]); t0 = np.array([2.35, -0.35, 1.12])
+    S.append((p0, p0 + [0.7, 0, 0], t0, t0 + [0.2, 0, -0.02], 18))
     # 7 orbit 43 (other way): his head shake "no"
     t = head('cashier', 7, -0.1); S.append((sph(t, 1.35, 205, 8), sph(t, 1.35, 162, 8), t, t, 40))
     # 8 push-in 55%: she gets mad, the phone comes up
@@ -222,6 +222,8 @@ def aim_head_at_camera(o, a, key, shots, max_yaw=70, max_pitch=25):
         f0, f1 = shot_frames(s); w[(fr >= f0) & (fr <= f1)] = 1
     # smooth within shots (no motion across cuts matters)
     yaw = np.clip(yaw, -max_yaw, max_yaw) * w; pitch = np.clip(pitch, -max_pitch, max_pitch) * w
-    yaw = mocap.smooth(yaw, 2.0); pitch = mocap.smooth(pitch, 2.0)
+    for s_ in range(1, len(SHOTS) + 1):          # smooth inside each shot only (the camera jumps at cuts)
+        a0, a1 = shot_frames(s_); a1 = a1 - 1 if s_ < len(SHOTS) else NF
+        yaw[a0 - 1:a1] = mocap.smooth(yaw[a0 - 1:a1], 2.0); pitch[a0 - 1:a1] = mocap.smooth(pitch[a0 - 1:a1], 2.0)
     r.M = rig.head_layer(T, M, H, yaw, pitch)
     rig.write(r)

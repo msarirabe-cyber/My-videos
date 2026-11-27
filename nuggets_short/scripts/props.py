@@ -120,7 +120,9 @@ def warmer(coll, at):
     so = pan.modifiers.new('so', 'SOLIDIFY'); so.thickness = 0.003; bv = pan.modifiers.new('bv', 'BEVEL'); bv.width = 0.008; bv.segments = 4
     me.materials.append(steel); [setattr(p, 'use_smooth', True) for p in me.polygons]
     # lip of the pan
-    S.rbox('pan_lip', (0.53, 0.35, 0.006), (0, 0, 0.168), steel, 0.002, coll, root)
+    for nm, sz, lc in (('lipA', (0.53, 0.016, 0.006), (0, 0.167, 0.168)), ('lipB', (0.53, 0.016, 0.006), (0, -0.167, 0.168)),
+                       ('lipC', (0.016, 0.35, 0.006), (0.257, 0, 0.168)), ('lipD', (0.016, 0.35, 0.006), (-0.257, 0, 0.168))):
+        S.rbox('pan_' + nm, sz, lc, steel, 0.002, coll, root)     # rolled rim around the open pan
     # heat-lamp hood above
     for sx in (-0.29, 0.29):
         S.rbox(f'warm_post{sx}', (0.025, 0.025, 0.42), (sx, 0.33, 0.33), steel, 0.004, coll, root)

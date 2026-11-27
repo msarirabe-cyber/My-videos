@@ -227,3 +227,16 @@ def limit_neck(T, M, lim_deg=15.0):
         M[:, j] = dH @ M[:, j]
     M[:, iH] = newH
     return M
+
+
+def spine_bend(T, M, hips, deg):
+    """lean the upper body forward (deg[F], + = forward) about the character's left-right axis"""
+    for bone, share in (('Spine', 0.3), ('Spine1', 0.35), ('Spine2', 0.35)):
+        ib = T.j(bone)
+        if ib is None: continue
+        P = target_fk(T, M, hips)
+        side = P[:, T.map['LeftUpLeg']] - P[:, T.map['RightUpLeg']]
+        R = rot_axis(side, np.radians(deg * share))
+        for j in [ib] + descendants(T, ib):
+            M[:, j] = R @ M[:, j]
+    return M

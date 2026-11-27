@@ -107,10 +107,10 @@ def animate(o):
     # ======================================================== WOMAN
     root, arm, meshes = o['woman']
     W = scene.WOMAN
-    segs = [((1, 3), 'idle_still', 0.5, 0.9), (4, 'buy_handover', 0.9, 1.0), ((5, 7), 'idle_still', 2.0, 0.9),
-            (8, 'phone_answer', 0.25, 1.0), (9, 'argue', 6.3, 1.0), (10, 'argue', 5.65, 1.0),
+    segs = [((1, 3), 'idle_still', 0.5, 0.9), (4, 'idle_still', 4.0, 0.9), ((5, 7), 'idle_still', 2.0, 0.9),
+            (8, 'phone_answer', 0.25, 1.0), (9, 'argue', 4.3, 1.0), (10, 'argue', 5.65, 1.0),
             (11, 'look_at_device', 1.0, 1.2), (12, 'look_at_device', 2.2, 1.0), ((13, 16), 'idle_still', 1.0, 0.9)]
-    res = rig.timeline(arm, segs, at=W, heading=90, anchors={s: W for s in range(1, 17)})
+    res = rig.timeline(arm, segs, at=W, heading=90, anchors={**{s: W for s in range(1, 17)}, 4: (W[0] + 0.06, W[1])})
     T = res.T; M = res.M; H = res.hips
     body = meshes[0]
     hv = rest_head_points(T, body)
@@ -148,6 +148,11 @@ def animate(o):
     Rhead = M[:, ih] @ T.R[ih].T
     wrist_ear = P[:, ih] + np.einsum('fij,j->fi', Rhead, wr_r - T.H[ih])
     hand_ear = Rhead @ Rh_r
+    # the hand swings up from the side (outward arc), never across the face
+    Pn = target_fk(T, M, H)
+    rgt = Pn[:, T.map['RightUpLeg']] - Pn[:, T.map['LeftUpLeg']]; rgt[:, 2] = 0; rgt /= np.linalg.norm(rgt, axis=1, keepdims=True)
+    arc = np.sin(np.pi * np.clip(w_ear, 0, 1)) * (w_ear < 0.999)
+    wrist_ear = wrist_ear + rgt * (0.16 * arc)[:, None] - np.array([0, 0, 0.05]) * arc[:, None]
     M = rig.reach(T, M, H, 'Right', wrist_ear, w_ear)
     M = rig.rot_hand(T, M, 'Right', hand_ear, w_ear)
     M = rig.set_fingers(T, M, 'Right', EAR_CURL, np.maximum(w_ear, (fr >= s8a) & (fr <= s11b)))
@@ -155,18 +160,25 @@ def animate(o):
     s4a, s4b = shot_frames(4)
     fwd = np.array([1.0, 0, 0])
     t_on, t_s0, t_s1, t_off = F(4.95), F(5.25), F(5.75), F(6.0)
-    cx = np.interp(fr, [t_s0, t_s1], [scene.CASH_AT[0] - 0.12, scene.CASH_AT[0] + 0.06])
+    lean4 = 14 * ramp(t_on - 10, t_on, t_off, t_off + 8) * (fr >= s4a) * (fr <= s4b)
+    M = rig.spine_bend(T, M, H, lean4)
+    cx = np.interp(fr, [t_s0, t_s1], [scene.CASH_AT[0] - 0.10, scene.CASH_AT[0] - 0.02])
     contact = np.stack([cx, np.full(NF, scene.CASH_AT[1]), np.full(NF, Z + 0.0012)], 1)
     w4 = ramp(t_on - 8, t_on, t_off, t_off + 6) * (fr >= s4a) * (fr <= s4b)
-    M = flat_palm(T, M, H, 'Right', contact - np.array([0.03, 0, 0]), fwd, w4)
+    M = flat_palm(T, M, H, 'Right', contact, fwd, w4)
+    Pc = target_fk(T, M, H); L_ = rig.hand_len(T, 'Right')
+    out['cash_err'] = float(np.max(np.linalg.norm(Pc[t_on - 1:t_off - 1, T.map['RightHand']] - (contact[t_on - 1:t_off - 1] + np.array([0, 0, 0.19 * L_ + 0.004])), axis=1)))
     wl = ramp(t_on - 6, t_on + 2, t_off, t_off + 8) * (fr >= s4a) * (fr <= s4b)
     M = flat_palm(T, M, H, 'Left', np.tile([0.24, 0.22, Z + 0.0012], (NF, 1)), fwd, wl)
-    out['cash_x'] = (fr, np.where(fr < t_s0, scene.CASH_AT[0] - 0.12, np.where(fr > t_s1, scene.CASH_AT[0] + 0.06, cx)))
+    out['cash_x'] = (fr, np.where(fr < t_s0, scene.CASH_AT[0] - 0.10, np.where(fr > t_s1, scene.CASH_AT[0] - 0.02, cx)))
     # --- shots 14-16: both palms flat on the counter beside the ticket (14: left only, phone at ear)
     s14a = shot_frames(14)[0]; s15a = shot_frames(15)[0]
     wl2 = (fr >= s14a).astype(float); wr2 = (fr >= s15a).astype(float)
     M = flat_palm(T, M, H, 'Left', np.tile([0.21, 0.165, Z + 0.0012], (NF, 1)), fwd, wl2)
     M = flat_palm(T, M, H, 'Right', np.tile([0.21, -0.165, Z + 0.0012], (NF, 1)), fwd, wr2)
+    # shot 9: leans into the phone while yelling
+    s9a, s9b = shot_frames(9)
+    M = rig.spine_bend(T, M, H, 12 * rig.ease((fr - s9a) / 6) * (fr >= s9a) * (fr <= s9b))
     # looks down at the ticket in 15-16
     pitch = np.where(fr >= s15a, 22 * rig.ease((fr - s15a - 8) / 10), 0)
     M = rig.head_layer(T, M, H, np.zeros(NF), pitch)
@@ -243,6 +255,27 @@ def animate(o):
     yaw = np.where((tt > 0) & (tt < 1.2), 14 * np.sin(tt * 2 * math.pi * 2.0) * np.sin(np.clip(tt / 1.2, 0, 1) * math.pi), 0)
     # shot 6: looks at the tray he points at (head follows the arm)
     M = rig.head_layer(T, M, H, yaw, pitch)
+    # shot 6: right arm points straight at the EMPTY tray (index finger out)
+    s6a, s6b = shot_frames(6)
+    w6 = ramp(F(7.62), F(7.95)) * (fr >= s6a) * (fr <= s6b)
+    P = target_fk(T, M, H)
+    tray = np.array([scene.WARMER_AT[0], scene.WARMER_AT[1], scene.S.BACK_Z + 0.12])
+    sh = P[:, T.map['RightArm']]
+    dvec = tray[None] - sh; dvec /= np.linalg.norm(dvec, axis=1, keepdims=True)
+    armlen = np.linalg.norm(T.head('RightForeArm') - T.head('RightArm')) + np.linalg.norm(T.head('RightHand') - T.head('RightForeArm'))
+    M = rig.reach(T, M, H, 'Right', sh + dvec * armlen * 0.93, w6)
+    k6 = (s6a + s6b) // 2 - 1
+    Rp = rig.hand_rot_from(T, 'Right', dvec[k6], np.array([0, 0, -1.0]))
+    M = rig.rot_hand(T, M, 'Right', Rp, w6)
+    M = rig.set_fingers(T, M, 'Right', POINT, w6)
+    # he looks at the tray he points at
+    P = target_fk(T, M, H); ih = T.map['Head']
+    right = T.head('RightArm') - T.head('LeftArm'); right[2] = 0; right /= np.linalg.norm(right); fwd0 = np.cross([0, 0, 1.0], right)
+    hf = np.einsum('fij,j->fi', M[:, ih] @ T.R[ih].T, fwd0); dd = tray[None] - P[:, ih]
+    yw = (np.degrees(np.arctan2(hf[:, 0], hf[:, 1]) - np.arctan2(dd[:, 0], dd[:, 1])) + 180) % 360 - 180
+    el = lambda v: np.degrees(np.arctan2(v[:, 2], np.linalg.norm(v[:, :2], axis=1)))
+    pt = -(el(dd) - el(hf))
+    M = rig.head_layer(T, M, H, np.clip(yw, -60, 60) * w6, np.clip(pt, -25, 30) * w6)
     cres.M = M; rig.write(cres)
     out['cashier'] = cres
     out['press'] = press
