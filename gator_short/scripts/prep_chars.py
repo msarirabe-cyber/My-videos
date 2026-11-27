@@ -222,4 +222,38 @@ def judge():
 if __name__ == '__main__':
     which = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else ['idiot', 'cashier', 'judge']
     for w in which:
-        {'idiot': cool_man, 'cashier': girl, 'judge': judge}[w]()
+        if w in ('idiot', 'cashier', 'judge'): {'idiot': cool_man, 'cashier': girl, 'judge': judge}[w]()
+
+def judge2():
+    """new judge: Mr Man Walking in a black robe, grey hair/beard"""
+    reset()
+    objs = import_any(ASSETS + '/characters/mr_man_walking/scene.gltf')
+    for o in list(objs):
+        if o.name == 'Icosphere':
+            bpy.data.objects.remove(o); objs.remove(o)
+    robe = mat_simple('judge2_robe', (0.01, 0.01, 0.012), 0.55)
+    robe.node_tree.nodes['Principled BSDF'].inputs['Sheen Weight'].default_value = 0.2
+    for o in objs:
+        if o.type != 'MESH' or not o.data.materials: continue
+        n = o.data.materials[0].name
+        if n.startswith('Topmat') or n.startswith('Bottommat') or n.startswith('Shoesmat'):
+            o.data.materials[0] = robe
+        if n.startswith(('Hairmat', 'Beardmat', 'Moustachemat')):
+            m = o.data.materials[0].copy(); o.data.materials[0] = m
+            nt = m.node_tree; b = [x for x in nt.nodes if x.type == 'BSDF_PRINCIPLED'][0]
+            src = b.inputs['Base Color'].links[0].from_socket if b.inputs['Base Color'].links else None
+            hs = nt.nodes.new('ShaderNodeHueSaturation')
+            hs.inputs['Saturation'].default_value = 0.0; hs.inputs['Value'].default_value = 2.6
+            if src: nt.links.new(src, hs.inputs['Color'])
+            nt.links.new(hs.outputs['Color'], b.inputs['Base Color'])
+    root = wrap(objs, 'JUDGE')
+    bpy.context.view_layer.update()
+    body = [o for o in objs if o.type == 'MESH']
+    mn, mx = bounds(body)
+    root.scale = [1.78 / (mx.z - mn.z)] * 3
+    bpy.context.view_layer.update()
+    mn, mx = bounds(body); root.location.z -= mn.z
+    save(BUILD + '/judge2.blend')
+
+if __name__ == '__main__' and 'judge2' in sys.argv:
+    judge2()

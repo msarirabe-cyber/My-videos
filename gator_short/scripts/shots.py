@@ -372,7 +372,10 @@ def shot_8():
     camera(cam, F0, F1)
 
 # ---------------------------------------------------------------- courtroom
-JUDGE_AT = (-6.1, 0.4); JUDGE_Z = 0.30
+JUDGE_AT = (-6.95, 0.4); JUDGE_Z = 0.10
+SEAT_TOPS = {}
+BENCHES = [(3.5, -1.3), (3.5, 2.1), (4.9, -1.3), (4.9, 2.1)]      # gallery behind the bar, facing the judge (-X)
+SPECTATORS = [('judge', (3.5, -1.55), 'navy'), ('judge', (3.5, 2.35), 'brown'), ('mrman', (4.9, -1.0), 'blue'), ('judge', (4.9, 1.85), 'grey')]
 DEF_AT = (-1.3, 0.4)
 def court_set():
     root, objs = load('court', 'COURT')
@@ -384,17 +387,56 @@ def court_set():
     for x in np.linspace(-8, 8, 5):
         for y in np.linspace(-6, 6, 3):
             area('ceil_%.0f_%.0f' % (x, y), (x, y, 2.95), (x, y, 0), 260, size=1.4, color=(1, 0.95, 0.86))
+    # judge's armchair and the gallery benches (Poly Haven CC0)
+    ch = wrap(import_any(TEX + '/models/ArmChair_01/ArmChair_01.gltf'), 'prop_judge_chair')
+    ch.location = (JUDGE_AT[0] - 0.05, JUDGE_AT[1], JUDGE_Z); ch.rotation_euler.z = math.radians(90)
+    leather = mat_simple('judge_chair_leather', (0.045, 0.02, 0.012), 0.4)
+    for o in ch.children_recursive:
+        if o.type == 'MESH':
+            for i in range(len(o.data.materials)):
+                o.data.materials[i] = leather
+    for i, (x, y) in enumerate(BENCHES):
+        b = wrap(import_any(TEX + '/models/painted_wooden_bench/painted_wooden_bench.gltf'), 'prop_bench_%d' % i)
+        b.location = (x, y, 0); b.rotation_euler.z = math.radians(-90)
+    bpy.context.view_layer.update()
+    SEAT_TOPS.clear()
+    SEAT_TOPS['judge'] = seat_top_at(JUDGE_AT[0] + 0.05, JUDGE_AT[1])
+    for k, (kind, (x, y), col) in enumerate(SPECTATORS):
+        SEAT_TOPS[k] = seat_top_at(x, y)
+    print('SEAT TOPS', SEAT_TOPS)
+    area('gallery_fill', (4.2, 0.4, 2.8), (4.2, 0.4, 0), 220, size=2.0)
     # warm key on the judge and a rim light behind the defendant
     area('key_judge', (-3.4, -1.6, 2.6), (-6.1, 0.4, 1.9), 180, size=1.0)
     area('rim_def', (-3.6, 2.2, 2.5), (-1.3, 0.4, 1.4), 120, size=0.8)
     return root
 
-def judge_char(seq_fn, f0):
-    jroot, jarm, jobjs = char('judge', 'JUDGE')
+def judge_char(seq_fn, f0, dur=2.6):
+    jroot, jarm, jobjs = char('judge2', 'JUDGE')
     jroot.location = (JUDGE_AT[0], JUDGE_AT[1], JUDGE_Z)
-    seq = seq_fn()
-    res = mocap.apply(jarm, seq, start_frame=f0, at=JUDGE_AT, heading=90, floor_z=JUDGE_Z)
+    top = SEAT_TOPS['judge']
+    res = seat_person(jarm, JUDGE_AT, 90, top, JUDGE_Z, f0, dur, back=-0.02)
     return jroot, jarm, res
+
+SUIT = {'navy': (0.03, 0.04, 0.09), 'brown': (0.12, 0.07, 0.04), 'grey': (0.12, 0.12, 0.13), 'blue': (0.25, 0.4, 0.6)}
+def spectators(f0, dur):
+    for k, (kind, (x, y), col) in enumerate(SPECTATORS):
+        name = 'judge' if kind == 'judge' else 'judge2'
+        root, arm, objs = char(name, 'JUDGE')
+        root.name = 'SPECT_%d' % k
+        for o in objs:
+            if o.type != 'MESH': continue
+            for i, m in enumerate(o.data.materials):
+                if m and m.name.startswith(('judge_robe', 'judge2_robe')):
+                    o.data.materials[i] = mat_simple('suit_%d' % k, SUIT[col], 0.6)
+                if m and m.name.startswith('judge_hair'):
+                    o.data.materials[i] = mat_simple('hair_%d' % k, (0.08, 0.05, 0.03) if k % 2 else (0.25, 0.2, 0.15), 0.6)
+        if kind == 'mrman':
+            for o in objs:      # a younger look: drop the beard/moustache, normal hair colour
+                if o.type == 'MESH' and o.data.materials and o.data.materials[0].name.startswith(('Beardmat', 'Moustachemat')):
+                    o.hide_render = True
+        root.location = (x, y, 0)
+        top = SEAT_TOPS[k]
+        seat_person(arm, (x, y), -90, top, 0.0, f0, dur, t0=0.45 + 0.35 * k, speed=0.45 + 0.04 * k, back=-0.03)
 
 def defendant(seq_fn, f0):
     iroot, arm, objs = char('idiot', 'IDIOT')
@@ -407,17 +449,19 @@ def idle_seq(d, start=0.3):
 
 def shot_9():
     court_set()
+    spectators(F0, (F1 - F0) / FPS + 0.3)
     judge_char(lambda: idle_seq(2.0), F0)
     defendant(lambda: idle_seq(2.0, 2.0), F0)
     def cam(f):
         t = ease(shot_t(f, 9))
-        p = mix((0.9, -3.4, 1.65), (0.9, -2.4, 1.65), t)
-        tg = mix((-3.6, -0.2, 1.05), (-3.6, 0.8, 1.05), t)
-        return p, tg, 26
+        p = mix((6.4, -2.6, 1.85), (6.4, -1.6, 1.85), t)
+        tg = mix((-3.5, -0.2, 0.95), (-3.5, 0.8, 0.95), t)
+        return p, tg, 28
     camera(cam, F0, F1)
 
 def shot_10():
     court_set()
+    spectators(F0, (F1 - F0) / FPS + 0.3)
     judge_char(lambda: idle_seq(2.2), F0)
     def seq():
         s = mocap.Sequence(); s.add('idle_still', 2.0, 2.3); s.add('shrug', 0.15, 1.9, blend=0.3, speed=0.95); s.add('idle_still', 2.3, 3.0, blend=0.4); return s
@@ -433,30 +477,38 @@ def shot_10():
 
 def shot_11():
     court_set()
-    def jseq():
-        s = mocap.Sequence(); s.add('idle_still', 0.3, 0.6); s.add('point', 0.55, 2.4, blend=0.35); return s
-    jroot, jarm, jres = judge_char(jseq, F0)
-    # lean forward over the bench as he points
-    Fr = len(jres.M)
-    env = np.array([smoothstep((k - 10) / 14) for k in range(Fr)])
-    sgn = 1.0
-    sh0 = P_of(jres)[:, jres.T.map['Head'], 0].mean()
-    bone_rot(jres, 'Spine', side_axis(jres.T), np.radians(12) * env)
-    if P_of(jres)[:, jres.T.map['Head'], 0].mean() < sh0:
-        bone_rot(jres, 'Spine', side_axis(jres.T), np.radians(-24) * env)
+    spectators(F0, (F1 - F0) / FPS + 0.3)
+    jroot, jarm, jres = judge_char(None, F0)
+    Fr = len(jres.M); T = jres.T
+    # leans forward over the bench, then points at the defendant (index finger straight, others curled)
+    lean = np.array([smoothstep((k - 4) / 12) for k in range(Fr)])
+    sh0 = P_of(jres)[:, T.map['Head'], 0].mean()
+    bone_rot(jres, 'Spine1', side_axis(T), np.radians(14) * lean)
+    if P_of(jres)[:, T.map['Head'], 0].mean() < sh0:
+        bone_rot(jres, 'Spine1', side_axis(T), np.radians(-28) * lean)
+    P = P_of(jres)
+    sh = P[:, T.map['RightArm']]
+    dface = np.array([DEF_AT[0], DEF_AT[1], 1.5])
+    d = dface - sh; d /= np.linalg.norm(d, axis=1, keepdims=True)
+    w = np.array([smoothstep((k - 10) / 9) for k in range(Fr)])
+    wrist = sh + d * 0.50 + np.array([0, 0, -0.02])
+    hand_ik(jres, 'Right', wrist, w)
+    hand_align(jres, 'Right', d, np.tile([0, 0, -1.0], (Fr, 1)), w)
+    curl(jres, 'Right', w * 1.3, fingers=('Middle', 'Ring', 'Pinky'), thumb=w * 0.6)
     rewrite(jres)
     defendant(lambda: idle_seq(2.0, 1.0), F0)
-    face = Vector((JUDGE_AT[0], JUDGE_AT[1], JUDGE_Z + 1.55))
+    face = Vector((JUDGE_AT[0] + 0.15, JUDGE_AT[1], JUDGE_Z + 1.28))
     def cam(f):
         t = ease(shot_t(f, 11))
-        p0 = Vector((-3.2, -0.9, 0.95))
-        p1 = face.lerp(p0, 0.7) + Vector((0, 0, -0.4))
+        p0 = Vector((-4.0, -1.5, 1.55))
+        p1 = Vector((-4.55, -0.95, 1.15))
         p = p0.lerp(p1, t)
         return p, face + Vector((0.25, 0, -0.1)), 26, 6 * t
     camera(cam, F0, F1)
 
 def shot_12():
     court_set()
+    spectators(F0, (F1 - F0) / FPS + 0.3)
     judge_char(lambda: idle_seq(2.0, 1.0), F0)
     iroot, arm, res = defendant(lambda: idle_seq(2.2, 3.0), F0)
     Fr = len(res.M); T = res.T
@@ -475,6 +527,7 @@ def shot_12():
 
 def shot_13():
     court_set()
+    spectators(F0, (F1 - F0) / FPS + 0.3)
     judge_char(lambda: idle_seq(2.6, 1.0), F0)
     iroot, arm, res = defendant(lambda: idle_seq(2.8, 3.0), F0)
     Fr = len(res.M); T = res.T
