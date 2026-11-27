@@ -346,6 +346,10 @@ ALIASES = {
     'leftupperarm': 'LeftArm', 'rightupperarm': 'RightArm', 'leftlowerarm': 'LeftForeArm', 'rightlowerarm': 'RightForeArm',
     'leftupperleg': 'LeftUpLeg', 'rightupperleg': 'RightUpLeg', 'leftlowerleg': 'LeftLeg', 'rightlowerleg': 'RightLeg',
     'lefttoes': 'LeftToeBase', 'righttoes': 'RightToeBase',
+    # MakeHuman/MPFB 'default' rig twist bones (the mesh is skinned mostly to these):
+    # count them as the limb they belong to (they follow their parent in the retarget)
+    'upperleg02l': 'LeftUpLeg', 'upperleg02r': 'RightUpLeg', 'lowerleg02l': 'LeftLeg', 'lowerleg02r': 'RightLeg',
+    'upperarm02l': 'LeftArm', 'upperarm02r': 'RightArm', 'lowerarm02l': 'LeftForeArm', 'lowerarm02r': 'RightForeArm',
 }
 
 
