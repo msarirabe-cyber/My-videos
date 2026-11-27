@@ -73,3 +73,22 @@ For every video:
 5. Glow-outline the named object for 0.5-1 s when the voice says it.
 6. Faces: wide lens, close, expression on the beat. This needs characters WITH face rigs (shape keys). The Fool has none - prefer models with facial shape keys (Teen boy has them; check every other model at the stills checkpoint), or add jaw/brow/eye-lid bones or shape keys before animating.
 7. Opening already in action at frame 0; ending on the reveal with the camera still moving.
+
+## 8. How they keep it CLEAR and SMOOTH while moving this much (measured)
+1. **The subject is always parked in the same spot.** In 88-100% of calm frames the detail sits in the middle third of the width (x = 0.48-0.52) and at 34-45% down the frame - upper-middle, above the captions. The eye never has to hunt: every move LANDS with the new subject in that spot.
+2. **Fast moves are short.** Median 0.40 s (most 0.17-0.64 s). Fast moves take only about 1/3 of the running time; the other 2/3 is slow creep.
+3. **Fast moves ease IN and OUT.** Speed starts at about half of peak, peaks in the middle of the move (47%), and ends at about half - a smooth S-curve. No instant starts, no hard stops, no overshoot or bounce.
+4. **The move starts WITH the new phrase and lands inside it.** 44% of new caption phrases appear while the camera is travelling, and the camera has landed about 0.33 s before the next phrase. So: phrase begins -> camera travels 0.3-0.5 s -> subject sits clear for the rest of the phrase (captions last 0.87 s on average).
+5. **Very little blur.** Frames in fast moves keep about 86% of normal sharpness. Truly soft frames last about 0.10 s (3 frames) - only on whip pans. The picture is readable almost all the time.
+6. **The subject stays in frame during most moves.** The camera pushes toward, pulls back from, or swings around the SAME subject, or follows an object to the next one. Only a whip pan loses the subject, and only for 2-3 frames.
+7. **One move at a time.** A push, OR a slide, OR an orbit - not mixed. The path is a straight line or a single arc, never a wobble.
+8. **Big, simple subjects on plain backgrounds.** The subject fills 40-80% of the frame against one flat colour, so it reads even mid-move.
+9. **After landing, the camera keeps creeping the same way** (10-25% per second) instead of stopping dead - so there is no visible "stop".
+
+### Rules for our renders
+- Land every move with the subject centred, at 35-45% down the frame.
+- Fast travel 0.3-0.6 s, ease-in-out (smoothstep), one axis of motion, no overshoot. Then creep in the same direction.
+- Start the travel on the first word of the new phrase; be landed before its last word.
+- Keep the old or the new subject visible through the move (or hide a jump with a fly-through / foreground wipe).
+- Subject at least 40% of frame height; plain background behind it.
+- Scripted check: track the subject's screen position each frame - it must stay inside the middle third after each landing, and camera speed must have no frame-to-frame jumps over 25% (except at hard cuts).
