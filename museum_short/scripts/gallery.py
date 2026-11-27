@@ -9,6 +9,7 @@ GLB = os.path.join(REPO, 'assets/buildings/art_gallery/gallery.glb')
 DROP_MATS = ('Material_49', 'light_beam', 'lens_flare', 'projection_1')
 # rotunda A
 CENTER = Vector((12.37, 0.05, 0.0))
+FLOOR_FIX = 0.0064          # the model's floor is at -6.4 mm: lift the set so the floor is at z = 0
 
 
 def load(mode='baked'):
@@ -21,6 +22,9 @@ def load(mode='baked'):
         if o.type == 'MESH' and o.data.materials and any(o.data.materials[0].name.startswith(d) for d in DROP_MATS):
             bpy.data.objects.remove(o); continue
         keep.append(o)
+    for o in keep:
+        if o.parent is None or o.parent not in keep:
+            o.location.z += FLOOR_FIX
     objs = keep
     shade(objs, mode)
     return objs

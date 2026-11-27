@@ -36,7 +36,7 @@ head = np.concatenate([S[(S[:, 2] > band_z) & (S[:, 2] < band_z + 0.05)], Hh[(Hh
 cx, cy = (head[:, 0].max() + head[:, 0].min()) / 2, (head[:, 1].max() + head[:, 1].min()) / 2
 rx, ry = (head[:, 0].max() - head[:, 0].min()) / 2, (head[:, 1].max() - head[:, 1].min()) / 2
 print('CAP fit', round(cx, 3), round(cy, 3), round(rx, 3), round(ry, 3), 'band', round(band_z, 3))
-cap = props.build_cap((cx, cy), (rx, ry), band_z, (0, -1, 0))
+cap = props.build_cap((cx, cy), (rx + 0.004, ry + 0.004), band_z, (0, -1, 0))
 top_needed = S[:, 2].max() + 0.008
 if band_z + 0.105 < top_needed:
     cap.scale.z = (top_needed - band_z) / 0.105
@@ -132,6 +132,8 @@ for v in pocket.data.vertices:
     side = min(1.0, (0.0575 - abs(v.co.x)) / 0.01)
     v.co = pocket.matrix_world.inverted() @ (loc + nrm * (0.0015 + (bul - 0.0015) * side))
 skin_like(pocket)
+sw = pocket.modifiers.new('outside', 'SHRINKWRAP'); sw.target = tee; sw.wrap_method = 'NEAREST_SURFACEPOINT'; sw.wrap_mode = 'OUTSIDE_SURFACE'; sw.offset = 0.0028
+pocket.modifiers.move(len(pocket.modifiers) - 1, 1)
 # pen: in the pocket, clip over the pocket's front edge, upright, button up
 pen, pen_btn = props.build_pen()
 pen.location = Vector(pp) + Vector((PEN_X, 0, -0.085))
@@ -172,13 +174,14 @@ for k in range(nseg):
     bm.faces.new((a0[0], a1[0], a1[1], a0[1]))
 belt = props.obj_from_bm('Belt', bm, props.mat('Belt', (0.012, 0.011, 0.01), 0.4))
 buckle = props.rounded_box('BeltBuckle', (0.045, 0.006, 0.036), 0.003, props.mat('BuckleMetal', (0.35, 0.35, 0.37), 0.3, 1.0))
-fr = ring[np.argmin(ring[:, 1])]; buckle.location = Vector((fr[0] * 0 + cx_, fr[1] - 0.0075, belt_z))
+fr = ring[np.argmin(ring[:, 1])]; buckle.location = Vector((fr[0] * 0 + cx_, fr[1] - 0.0115, belt_z))
 skin_like(belt)
+sw = belt.modifiers.new('outside', 'SHRINKWRAP'); sw.target = tee; sw.wrap_method = 'NEAREST_SURFACEPOINT'; sw.wrap_mode = 'OUTSIDE_SURFACE'; sw.offset = 0.0028
 s = belt.modifiers.new('thick', 'SOLIDIFY'); s.thickness = 0.004; s.offset = 1
 vert_parent(buckle, tee, near3(np.array(buckle.location)))
 radio = props.build_radio()
 sd_pt = ring[np.argmax(ring[:, 0])]                 # his left hip (+X)
-radio.location = Vector((sd_pt[0] + 0.022, sd_pt[1] + 0.005, belt_z - 0.035))
+radio.location = Vector((sd_pt[0] + 0.036, sd_pt[1] + 0.010, belt_z - 0.035))
 radio.rotation_euler = (0, 0, math.radians(90))
 vert_parent(radio, tee, near3(np.array(sd_pt)))
 
@@ -188,8 +191,15 @@ for o in gal:
     if o.name.startswith('Line004_door'): o.name = 'Door'
 
 # painting on the north wall of rotunda A
-PC = Vector((12.37, 4.03, 1.40))
+PC = Vector((12.37, 4.002, 1.28))
 cv, frame, cvf = props.build_painting(PC)
+# hanging batten (French cleat) behind the centre: the wall curves away 5 cm there
+dg = bpy.context.evaluated_depsgraph_get()
+hit, wl, wn_, _, wob, _ = sc.ray_cast(dg, PC + Vector((0, 0.08, 0.45)), Vector((0, 1, 0)))
+back = PC.y + 0.033
+bat = props.rounded_box('Batten', (0.50, max(0.004, wl.y - back - 0.0008), 0.05), 0.002, props.mat('Batten', (0.25, 0.17, 0.10), 0.7))
+bat.location = Vector((PC.x, (back + wl.y - 0.0008) / 2, PC.z + 0.45))
+print('PAINTING wall gap at centre', round(wl.y - back, 4))
 dots = props.eye_dots(cvf, which=(1, 2))
 rings, glow_mix = props.glow_rings(cvf)
 # clock on the curved wall south-east, 2.35 m high, facing the room centre

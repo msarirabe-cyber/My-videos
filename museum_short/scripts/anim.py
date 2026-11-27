@@ -1,0 +1,694 @@
+"""Animation for the museum short (CMU mocap per shot, hard cuts between shots as PROMPT.md asks) +
+IK acting layers + face + cameras. Opens build/museum.blend, writes build/museum_anim.blend.
+~/bvenv/bin/python anim.py"""
+import os, sys, math, json, numpy as np, bpy
+HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.dirname(os.path.dirname(HERE))
+sys.path.insert(0, HERE); sys.path.insert(0, REPO + '/mocap')
+import mocap, rig, grip, fool_face, gallery
+from mocap import target_fk, rot_axis, slerp_mats, swing, two_bone_ik, leg_ik
+from mathutils import Vector, Matrix, Quaternion
+
+FPS = 30
+CUTS = [0.0, 2.05, 3.70, 4.50, 5.95, 8.40, 10.45, 12.95, 15.50, 16.85, 19.70]
+NF = int(round(19.70 * FPS))          # 591
+UP = np.array([0, 0, 1.0])
+
+
+def F(t): return int(round(t * FPS)) + 1
+def frames(i): return F(CUTS[i - 1]), (F(CUTS[i]) - 1 if i < 10 else NF)
+def ease(x): x = np.clip(x, 0, 1); return x * x * (3 - 2 * x)
+def norm(v): return v / (np.linalg.norm(v, axis=-1, keepdims=True) + 1e-12)
+def hvec(h): h = math.radians(h); return np.array([math.sin(h), -math.cos(h), 0.0])
+def sm(x, s): return mocap.smooth(x, s, axis=0) if s > 0 else x
+fr = np.arange(1, NF + 1); TT = (fr - 1) / FPS
+def ins(i): a, b = frames(i); return ((fr >= a) & (fr <= b)).astype(float)
+def win(t0, t1, r0=0.25, r1=0.25):
+    """1 between t0..t1 with eased ramps (seconds)"""
+    return ease((TT - t0) / max(r0, 1e-3)) * (1 - ease((TT - t1) / max(r1, 1e-3)))
+
+
+C = gallery.CENTER
+PAINT_C = np.array([12.37, 4.002, 1.28])        # canvas centre (build.py PC)
+BENCH_C = np.array([13.077, -1.59]); BENCH_AX = np.array([0.906, 0.423]); SEAT_Z = 0.6024
+bench_n = np.array([-BENCH_AX[1], BENCH_AX[0]])          # across the bench
+FACE_SIDE = -bench_n if (np.array([C.x, C.y]) - BENCH_C) @ (-bench_n) > 0 else bench_n   # sit facing the room centre
+H4 = math.degrees(math.atan2(FACE_SIDE[0], -FACE_SIDE[1]))
+DOOR = np.array([16.15, 0.0])
+
+# guard plan: (clip, clip start s, speed, hips xy, heading)
+PLAN = {
+    1: ('idle_standing', 2.0, 0.9, (9.45, 1.75), 58),
+    2: ('idle_standing', 3.85, 0.9, (9.45, 1.75), 58),
+    3: ('idle_standing', 5.3, 0.9, (9.45, 1.75), 58),
+    4: ('sit_down_get_up', 1.75, 0.55, tuple(BENCH_C + FACE_SIDE * 0.10), H4),
+    5: ('idle_still', 3.0, 0.9, (12.30, 2.75), 180),
+    6: ('idle_still', 5.2, 0.9, (12.30, 2.75), 180),
+    7: ('idle_standing', 7.0, 0.9, (12.47, 3.63), 180),
+    8: ('idle_standing', 10.0, 0.9, (11.50, 3.30), -12),
+    9: ('walk_sad', 0.6, 1.0, (13.35, 0.48), 159),
+    10: ('idle_standing', 12.0, 0.9, (13.35, 0.48), 79),
+}
+
+
+def shot_motion(arm, i, plan):
+    clip, st, sp, at, hd = plan[i]
+    f0, f1 = frames(i); n = f1 - f0 + 1
+    seq = mocap.Sequence(fps=FPS); seq.add(clip, start=st, end=st + (n + 2) / FPS * sp, speed=sp, blend=0.0)
+    res = mocap.apply(arm, seq, start_frame=1, at=at, heading=hd)
+    M, H = res.M, res.hips
+    if len(M) < n:
+        k = n - len(M); M = np.concatenate([M, np.repeat(M[-1:], k, 0)]); H = np.concatenate([H, np.repeat(H[-1:], k, 0)])
+    M, H = M[:n].copy(), H[:n].copy()
+    H[:, :2] += np.array(at) - H[0, :2]
+    return res.T, M, H
+
+
+def body_axes(T, M, H):
+    P = target_fk(T, M, H)
+    r = P[:, T.map['RightUpLeg']] - P[:, T.map['LeftUpLeg']]; r[:, 2] = 0; r = norm(r)
+    return P, r, np.cross(UP[None], r)
+
+
+def arm_ik_pole(T, M, hips, side, target, pole_dir, w):
+    P = target_fk(T, M, hips)
+    ia, ie, ih = T.map[side + 'Arm'], T.map[side + 'ForeArm'], T.map[side + 'Hand']
+    sh, el, wr = P[:, ia], P[:, ie], P[:, ih]
+    tgt = wr * (1 - w[:, None]) + target * w[:, None]
+    hint = el + pole_dir * 0.5
+    hint = hint * w[:, None] + (el + (el - (sh + wr) / 2) * 2.0) * (1 - w[:, None])
+    new_el, new_wr = two_bone_ik(sh, el, wr, tgt, hint)
+    M = M.copy()
+    R1 = swing(el - sh, new_el - sh)
+    el1 = sh + np.einsum('fij,fj->fi', R1, el - sh); wr1 = el1 + np.einsum('fij,fj->fi', R1, wr - el)
+    R2 = swing(wr1 - el1, new_wr - el1)
+    for j in [ia] + rig.descendants(T, ia): M[:, j] = R1 @ M[:, j]
+    for j in [ie] + rig.descendants(T, ie): M[:, j] = R2 @ M[:, j]
+    return M
+
+
+def set_hand(T, M, side, Rnew, w):
+    ih = T.map[side + 'Hand']
+    R = slerp_mats(M[:, ih], Rnew, w)
+    D = R @ np.swapaxes(M[:, ih], -1, -2)
+    M[:, ih] = R
+    for j in rig.descendants(T, ih): M[:, j] = D @ M[:, j]
+    return M
+
+
+def spine_pitch(T, M, H, deg):
+    P, r, fw = body_axes(T, M, H)
+    for bone, share in (('Spine', 0.35), ('Spine1', 0.35), ('Spine2', 0.3)):
+        ib = T.j(bone)
+        if ib is None: continue
+        R = rot_axis(r, np.radians(deg * share))
+        for j in [ib] + rig.descendants(T, ib): M[:, j] = R @ M[:, j]
+    return M
+
+
+def hand_rot(T, side, f, palm):
+    """world rotation of the Fool's hand bone (M convention) that points the fingers along f
+    (wrist -> middle knuckle) with the palm facing `palm`. Rest frame from his finger bones."""
+    s = side[0]; ih = T.map[side + 'Hand']
+    h = T.H[ih]; m1 = T.H[T.bi['middle1.' + s]]; i1 = T.H[T.bi['index1.' + s]]; p1 = T.H[T.bi['pinky1.' + s]]
+    Y0 = m1 - h; Y0 = Y0 / np.linalg.norm(Y0)
+    TH0 = i1 - p1; TH0 = TH0 - Y0 * (TH0 @ Y0); TH0 /= np.linalg.norm(TH0)
+    P0 = np.cross(TH0, Y0) if s == 'R' else np.cross(Y0, TH0)
+    f = np.asarray(f, float); f = f / np.linalg.norm(f)
+    pa = np.asarray(palm, float); pa = pa - f * (pa @ f); pa /= np.linalg.norm(pa)
+    th = np.cross(f, pa) if s == 'R' else np.cross(pa, f)
+    B = np.stack([f, th, pa], 1); B0 = np.stack([Y0, TH0, P0], 1)
+    return B @ B0.T @ T.R[ih]
+
+
+# ---------------------------------------------------------------------------------- build the guard
+def guard_body(arm, plan, extra=None):
+    Ms, Hs = [], []
+    for i in range(1, 11):
+        T, M, H = shot_motion(arm, i, plan)
+        Ms.append(M); Hs.append(H)
+    M = np.concatenate(Ms); H = np.concatenate(Hs)
+    assert len(M) == NF, len(M)
+    # smooth every bone a little inside each shot (no jitter), never across a cut
+    for i in range(1, 11):
+        a, b = frames(i)
+        q = mocap.mat_to_quat(M[a - 1:b].reshape(-1, 3, 3)).reshape(b - a + 1, -1, 4)
+        q = q * np.sign(np.sum(q * q[:1], axis=-1, keepdims=True) + 1e-9)
+        q = sm(q, 1.2); q /= np.linalg.norm(q, axis=-1, keepdims=True)
+        M[a - 1:b] = mocap.quat_to_mat(q.reshape(-1, 4)).reshape(b - a + 1, -1, 3, 3)
+        H[a - 1:b] = sm(H[a - 1:b], 1.2)
+    M = rig.limit_neck(T, M, 10.0)
+    return T, M, H
+
+
+def acting_layers(T, M, H):
+    yaw = np.zeros(NF); pitch = np.zeros(NF)
+    # 2: proud - chest up + chin up at "security guard" (2.40-3.6)
+    k2 = win(2.40, 9.0, 0.35, 0.1) * ins(2)
+    M = spine_pitch(T, M, H, -5.0 * k2)
+    pitch += -7 * k2
+    # 4: bored slump, head tips back on the yawn (4.85-5.6)
+    k4 = ins(4)
+    M = spine_pitch(T, M, H, 9.0 * k4)
+    pitch += k4 * (6 - 15 * win(4.85, 5.55, 0.3, 0.3))
+    # 5: looks up a little at the painting (faces at ~1.69 m, eyes ~1.64 m, 1.3 m away)
+    pitch += ins(5) * -3
+    # 6: head tilts (<= 8 deg roll is done as yaw+pitch here: small), then slow nod on "mistake" (9.76)
+    nod = np.where((TT > 9.70) & (TT < 10.25), 8 * np.sin(np.pi * (TT - 9.70) / 0.55) ** 2, 0)
+    pitch += ins(6) * (-4 + nod); yaw += ins(6) * 6 * win(8.55, 9.6, 0.3, 0.3)
+    # 7: looks at the pen in the pocket then at the canvas
+    look_down = win(10.45, 11.25, 0.01, 0.3)
+    pitch += ins(7) * (30 * look_down - 2)
+    # 8: proud nod (13.6-14.1), chin up
+    nod8 = np.where((TT > 13.55) & (TT < 14.15), 7 * np.sin(np.pi * (TT - 13.55) / 0.6) ** 2, 0)
+    pitch += ins(8) * (-6 + nod8)
+    M = spine_pitch(T, M, H, ins(8) * -3.0)
+    # 9: sad - head down, shoulders forward
+    pitch += ins(9) * 22
+    M = spine_pitch(T, M, H, ins(9) * 7.0)
+    M = rig.head_layer(T, M, H, sm(yaw, 2), sm(pitch, 2))
+    return M
+
+
+def seated_legs(T, M, H):
+    """shot 4: hips on the 0.6 m bench seat, legs stretched forward, heels flat on the floor"""
+    a, b = frames(4)
+    sl = slice(a - 1, b)
+    P, r, fw = body_axes(T, M, H)
+    # lift the pelvis so the seat of the trousers rests on the bench (measured on the mesh later)
+    return M, H
+
+
+def hands_behind_back(T, M, H, w):
+    P, r, fw = body_axes(T, M, H)
+    hip = P[:, T.map['Hips']]
+    for side, sg in (('Right', 1), ('Left', -1)):
+        tgt = hip - fw * 0.245 + r * sg * 0.055 + UP * 0.06
+        pole = norm(r * sg * 0.9 - fw * 0.4 - UP * 0.2)
+        M = arm_ik_pole(T, M, H, side, tgt, pole, w)
+        # palm toward the body's back, fingers down
+        P2 = target_fk(T, M, H)
+        ih = T.map[side + 'Hand']
+        f_dir = norm(-UP[None] * 0.85 - fw * 0.1 + 0 * r)
+        Rn = np.stack([hand_rot(T, side, f_dir[k], fw[k] * 1.0) for k in range(NF)])
+        M = set_hand(T, M, side, Rn, w)
+    return M
+
+
+def hands_on_hips(T, M, H, w, out=0.0):
+    P, r, fw = body_axes(T, M, H)
+    hip = P[:, T.map['Hips']]
+    for side, sg in (('Right', 1), ('Left', -1)):
+        tgt = hip + r * sg * (0.215 + out) + UP * 0.10 - fw * 0.02
+        pole = norm(r * sg * 0.95 - fw * 0.3)
+        M = arm_ik_pole(T, M, H, side, tgt, pole, w)
+        # fingers forward-down along the hip, palm on the hip
+        f_dir = norm(fw * 0.55 - UP * 0.8)
+        palm = -r * sg
+        Rn = np.stack([hand_rot(T, side, f_dir[k], palm[k]) for k in range(NF)])
+        M = set_hand(T, M, side, Rn, w)
+    return M
+
+
+def finger_on_chin(T, M, H, w, chin_off):
+    """right hand up, curled index finger resting under the chin (thinking)"""
+    P, r, fw = body_axes(T, M, H)
+    ihd = T.map['Head']
+    head = P[:, ihd]
+    Rh = M[:, ihd] @ T.R[ihd].T
+    chin = head + np.einsum('fij,j->fi', Rh, chin_off)
+    tgt = chin - UP * 0.075 + fw * 0.02
+    pole = norm(-UP * 0.9 + r * 0.35 + fw * 0.2)
+    M = arm_ik_pole(T, M, H, 'Right', tgt, pole, w)
+    f_dir = norm(UP * 0.85 + fw * 0.25 - r * 0.25)
+    palm = norm(-fw * 0.3 - r * 0.9)
+    Rn = np.stack([hand_rot(T, 'Right', f_dir[k], palm[k]) for k in range(NF)])
+    M = set_hand(T, M, 'Right', Rn, w)
+    return M
+
+
+
+# ---------------------------------------------------------------------------------- helpers on the real mesh
+def mesh_labels(obj):
+    gi = {g.index: g.name for g in obj.vertex_groups}
+    return np.array([gi[max(v.groups, key=lambda g: g.weight).group] if len(v.groups) else '' for v in obj.data.vertices], dtype=object)
+
+
+def eval_co(obj):
+    dg = bpy.context.evaluated_depsgraph_get(); e = obj.evaluated_get(dg); me = e.to_mesh()
+    co = np.empty(len(me.vertices) * 3); me.vertices.foreach_get('co', co)
+    mw = np.array(e.matrix_world); e.to_mesh_clear()
+    return co.reshape(-1, 3) @ mw[:3, :3].T + mw[:3, 3]
+
+
+HAND_R = ('hand.R', 'index1.R', 'index2.R', 'index3.R', 'middle1.R', 'middle2.R', 'middle3.R', 'ring1.R', 'ring2.R', 'ring3.R',
+          'pinky1.R', 'pinky2.R', 'pinky3.R', 'thumb1.R', 'thumb2.R', 'thumb3.R')
+
+
+def min_gap(A, B):
+    from scipy.spatial import cKDTree
+    d, _ = cKDTree(B).query(A); return float(d.min())
+
+
+RELAX = {'Index': (12, 14, 8), 'Middle': (15, 17, 10), 'Ring': (18, 20, 12), 'Pinky': (22, 24, 14), 'Thumb': (6, 6, 6)}
+THINK = {'Index': (55, 70, 40), 'Middle': (75, 90, 60), 'Ring': (80, 95, 60), 'Pinky': (85, 95, 60), 'Thumb': (10, 15, 15)}
+HIPS_F = {'Index': (8, 10, 6), 'Middle': (8, 10, 6), 'Ring': (10, 12, 8), 'Pinky': (12, 14, 8), 'Thumb': (4, 4, 4)}
+BACK_F = {'Index': (22, 26, 14), 'Middle': (26, 30, 16), 'Ring': (30, 34, 18), 'Pinky': (34, 38, 20), 'Thumb': (10, 10, 10)}
+
+
+def finger_quats(G, curls, side='R'):
+    """local quaternions of the finger bones for a curl set (pose-independent)"""
+    grip.SD = side; grip.SIDE = 'Right' if side == 'R' else 'Left'; grip.HAND = 'hand.' + side
+    grip.FN = lambda finger, k: f'{finger.lower()}{k}.{side}'
+    grip.pose_fingers(G, curls)
+    out = {}
+    for fname in curls:
+        for k in (1, 2, 3):
+            pb = G.pose.bones.get(f'{fname.lower()}{k}.{side}')
+            if pb: out[pb.name] = Quaternion(pb.rotation_quaternion)
+    grip.SD = 'R'; grip.SIDE = 'Right'; grip.HAND = 'hand.R'; grip.FN = lambda finger, k: f'{finger.lower()}{k}.R'
+    return out
+
+
+def key_fingers(G, timeline):
+    """timeline: list of (frame, side, {bone: quat}); keys as XYZ eulers (overrides the mocap quats)"""
+    for f, side, Q in timeline:
+        for bn, q in Q.items():
+            pb = G.pose.bones[bn]; pb.rotation_mode = 'XYZ'
+            pb.rotation_euler = q.to_euler('XYZ')
+            pb.keyframe_insert('rotation_euler', frame=f, group='fingers')
+
+
+def pen_pose(tip, zdir, palm_hint):
+    """4x4 world matrix of the pen: tip at `tip`, local +Z (tip->button) along zdir, x perpendicular to the palm"""
+    z = Vector(zdir).normalized(); x = Vector(palm_hint).cross(z).normalized(); y = z.cross(x)
+    return Matrix.Translation(Vector(tip)) @ Matrix((x, y, z)).transposed().to_4x4()
+
+
+def lerp_m(A, B, t):
+    la, ra, _ = A.decompose(); lb, rb, _ = B.decompose()
+    return Matrix.Translation(la.lerp(lb, t)) @ ra.slerp(rb, t).to_matrix().to_4x4()
+
+
+# ---------------------------------------------------------------------------------- cameras
+def cam_keys(cam, poses):
+    """poses: list per frame (loc, target, lens)"""
+    for f, (loc, tgt, lens) in enumerate(poses, start=1):
+        cam.location = Vector(loc)
+        cam.rotation_euler = (Vector(tgt) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
+        cam.data.lens = lens
+        cam.keyframe_insert('location', frame=f); cam.keyframe_insert('rotation_euler', frame=f)
+        cam.data.keyframe_insert('lens', frame=f)
+    # euler continuity
+    act = cam.animation_data.action
+    for fc in act.fcurves:
+        if fc.data_path == 'rotation_euler':
+            prev = None
+            for kp in fc.keyframe_points:
+                if prev is not None:
+                    while kp.co[1] - prev > math.pi: kp.co[1] -= 2 * math.pi
+                    while kp.co[1] - prev < -math.pi: kp.co[1] += 2 * math.pi
+                prev = kp.co[1]
+        for kp in fc.keyframe_points: kp.interpolation = 'LINEAR'
+
+
+def mv(t, t0, t1):
+    """eased 0..1 for a move between t0 and t1 (fast start, soft landing)"""
+    x = np.clip((t - t0) / (t1 - t0), 0, 1); return 1 - (1 - x) ** 3 if x < 1 else 1.0
+
+
+def main():
+    bpy.ops.wm.open_mainfile(filepath=os.path.join(HERE, '..', 'build', 'museum.blend'))
+    sc = bpy.context.scene
+    sc.frame_start, sc.frame_end = 1, NF; sc.render.fps = FPS
+    G = bpy.data.objects['Guard']; body = bpy.data.objects['Fool.body']
+    lab = mesh_labels(body)
+    T, M, H = guard_body(G, PLAN)
+    M = acting_layers(T, M, H)
+    w_back = ins(1) + ins(2) + ins(3)
+    M = hands_behind_back(T, M, H, w_back)
+    P, r, fw = body_axes(T, M, H)
+
+    # ---------------- shot 4: sit ON the bench (measure the seat of the trousers on the mesh)
+    a4, b4 = frames(4)
+    mocap.write_action(T, M, H, 1, 'guard')
+    butt = np.isin(lab, ['Hips', 'pelvis.L', 'pelvis.R', 'thigh.L', 'thigh.R'])
+    dz = np.zeros(NF)
+    for it in range(2):
+        for f in range(a4, b4 + 1, 3):
+            sc.frame_set(f); co = eval_co(body)[butt]
+            rel = co[:, :2] - BENCH_C
+            on = (np.abs(rel @ BENCH_AX) < 0.95) & (np.abs(rel @ bench_n) < 0.32)
+            dz[f - 1] = SEAT_Z + 0.0015 - co[on, 2].min()
+        idx = np.arange(a4, b4 + 1, 3) - 1
+        d = np.interp(np.arange(a4 - 1, b4), idx, dz[idx])
+        H[a4 - 1:b4, 2] += d
+        mocap.write_action(T, M, H, 1, 'guard')
+    # legs: stretched forward, heels on the floor (planted, no slide)
+    P, r, fw = body_axes(T, M, H)
+    for side in ('Left', 'Right'):
+        ia = T.map[side + 'Foot']
+        tgt = P[:, ia].copy()
+        mid = (a4 + b4) // 2 - 1
+        base = P[mid, ia] + fw[mid] * 0.20
+        tgt[a4 - 1:b4, 0] = base[0]; tgt[a4 - 1:b4, 1] = base[1]; tgt[a4 - 1:b4, 2] = 0.0975
+        w = ins(4)
+        Mn = leg_ik(T, M, H, side, tgt, P)
+        M[w > 0] = Mn[w > 0]
+    mocap.write_action(T, M, H, 1, 'guard')
+    # feet: lowest shoe point on the floor (0-2 mm) for the seated frames
+    foot = np.isin(lab, ['foot.L', 'foot.R', 'toe.L', 'toe.R', 'heel.02.L', 'heel.02.R'])
+    sc.frame_set((a4 + b4) // 2); fz = eval_co(body)[foot][:, 2].min()
+    print('SEAT: feet min z', round(fz, 4))
+
+    # ---------------- feet on the floor in every standing / walking shot (lowest shoe point 0.5 mm above z=0)
+    mocap.write_action(T, M, H, 1, 'guard')
+    fz = np.zeros(NF)
+    for f in range(1, NF + 1):
+        sh_ = next(k for k in range(1, 11) if frames(k)[0] <= f <= frames(k)[1])
+        if sh_ in (4, 10): continue
+        sc.frame_set(f); fz[f - 1] = eval_co(body)[foot][:, 2].min()
+    for i in (1, 2, 3, 5, 6, 7, 8, 9):
+        a_, b_ = frames(i)
+        H[a_ - 1:b_, 2] -= sm(fz[a_ - 1:b_] - 0.0005, 1.0)
+    mocap.write_action(T, M, H, 1, 'guard')
+
+    # ---------------- shot 6: curled index finger under the chin (thinking)
+    head_rest = T.H[T.map['Head']]
+    co0 = np.array([body.matrix_world @ v.co for v in body.data.vertices])   # rest
+    jaw = co0[(lab == 'Jaw')]
+    low = jaw[jaw[:, 2] < np.percentile(jaw[:, 2], 12)]
+    chin = low[np.argmin(low[:, 1])]
+    chin_off = T.R[T.map['Head']].T @ (chin - head_rest) if False else (chin - head_rest)
+    w6 = ins(6) * win(8.55, 99, 0.40, 0.1)
+    up_off = 0.0
+    face_lab = np.isin(lab, ['Head', 'Jaw', 'Neck', 'spine.005'])
+    hand_lab = np.isin(lab, list(HAND_R))
+    t6 = F(9.3)
+    for it in range(7):
+        M6 = finger_on_chin(T, M.copy(), H, w6, chin_off + np.array([0, 0, up_off]))
+        mocap.write_action(T, M6, H, 1, 'guard')
+        key_fingers(G, [(t6, 'R', finger_quats(G, THINK))])
+        sc.frame_set(t6); co = eval_co(body)
+        g = min_gap(co[hand_lab], co[face_lab])
+        print('CHIN gap mm', round(g * 1000, 2), 'off', round(up_off, 4))
+        if 0.0008 < g < 0.0025: break
+        up_off += (g - 0.0015) * 0.9
+    M = M6
+
+    # ---------------- shot 8: hands on hips (palms resting on the hips)
+    w8 = ins(8) * win(13.05, 99, 0.35, 0.1)
+    t8 = F(14.3); outv = 0.0
+    hip_lab = np.isin(lab, ['Hips', 'pelvis.L', 'pelvis.R', 'thigh.L', 'thigh.R', 'Spine'])
+    for it in range(7):
+        M8 = hands_on_hips(T, M.copy(), H, w8, outv)
+        mocap.write_action(T, M8, H, 1, 'guard')
+        sc.frame_set(t8); co = eval_co(body)
+        g = min_gap(co[hand_lab], co[hip_lab])
+        print('HIPS gap mm', round(g * 1000, 2), 'out', round(outv, 4))
+        if 0.0008 < g < 0.0025: break
+        outv -= (g - 0.0015) * 0.9
+    M = M8
+
+    # ---------------- shot 7: pen from the pocket to the canvas
+    gd = json.load(open(os.path.join(HERE, '..', 'data', 'grip.json')))
+    REL = Matrix(gd['rel']); REL_I = REL.inverted()
+    pk = bpy.data.objects['PenPocket']
+    a7, b7 = frames(7)
+    pocketW = {}
+    for f in range(a7, b7 + 1):
+        sc.frame_set(f); pocketW[f] = pk.matrix_world.copy()
+    s_arm = G.matrix_world.to_scale()[0]
+    canvas_y = PAINT_C[1] - 0.0003
+    import props
+    head_y = PAINT_C[2] - props.PH / 2 + props.PH * props.HEAD_Y
+    dots = {}
+    for k in (1, 2):
+        cx = PAINT_C[0] + (props.FIG_X[k] - 0.5) * props.PW
+        for sgn, nm in ((-1, 'L'), (1, 'R')):
+            dots[(k, nm)] = Vector((cx + sgn * props.PW * 0.026, canvas_y, head_y + props.PW * 0.012))
+    zdraw = Vector((0.22, -0.75, 0.50)).normalized()
+    palm_draw = Vector((-0.55, 0.45, -0.70))
+    def drawW(p, lift=0.0):
+        return pen_pose(p + Vector((0, -lift, 0)), zdraw, palm_draw)
+    tg = 10.98                   # grab
+    keys = [  # (time, pen world matrix or 'pocket')
+        (11.30, None), (11.55, None), (11.95, drawW(dots[(1, 'L')], 0.02)),
+        (12.03, drawW(dots[(1, 'L')])), (12.09, drawW(dots[(1, 'L')], 0.004)), (12.14, drawW(dots[(1, 'R')], 0.004)),
+        (12.19, drawW(dots[(1, 'R')])), (12.25, drawW(dots[(1, 'R')], 0.006)), (12.42, drawW(dots[(2, 'L')], 0.006)),
+        (12.48, drawW(dots[(2, 'L')])), (12.54, drawW(dots[(2, 'L')], 0.004)), (12.59, drawW(dots[(2, 'R')], 0.004)),
+        (12.64, drawW(dots[(2, 'R')])), (12.78, drawW(dots[(2, 'R')], 0.05)), (12.95, drawW(dots[(2, 'R')], 0.06))]
+    touch = {(1, 'L'): 12.03, (1, 'R'): 12.19, (2, 'L'): 12.48, (2, 'R'): 12.64}
+    fg = F(tg)
+    Pfk = target_fk(T, M, H)
+    def penW(f):
+        t = (f - 1) / FPS
+        PW0 = pocketW[min(max(f, a7), b7)] if f <= fg else pocketW[fg]
+        if f <= fg: return pocketW[f]
+        # pull out along the pen axis, then away from the chest
+        ax = PW0.to_3x3() @ Vector((0, 0, 1)); fwv = Vector(fw[f - 1])
+        out1 = PW0.copy(); out1.translation = PW0.translation + ax * 0.10 + fwv * 0.13
+        mid = pen_pose(Vector(Pfk[f - 1, T.map['Spine2']]) + fwv * 0.38 + Vector((0.12, 0, 0.12)), zdraw, palm_draw)
+        seq = [(tg, PW0), (11.30, out1), (11.55, mid)] + [(tt, m) for tt, m in keys if m is not None]
+        for (t0, m0), (t1, m1) in zip(seq[:-1], seq[1:]):
+            if t <= t1:
+                u = (t - t0) / (t1 - t0); u = u * u * (3 - 2 * u)
+                return lerp_m(m0, m1, u)
+        return seq[-1][1]
+    PW_ = {f: penW(f) for f in range(a7, b7 + 1)}
+    # hand target per frame; before the grab: approach the pre-grab pose from the idle hand
+    tgt = Pfk[:, T.map['RightHand']].copy(); Rt = M[:, T.map['RightHand']].copy()
+    w7 = np.zeros(NF)
+    for f in range(a7, b7 + 1):
+        t = (f - 1) / FPS
+        HB = PW_[f] @ REL_I
+        if f < fg:
+            app = Vector(fw[f - 1]) * 0.05 * (1 - ease((t - 10.80) / 0.18)) + Vector((0, 0, 0.03)) * (1 - ease((t - 10.80) / 0.18))
+            HB = Matrix.Translation(app) @ (pocketW[fg] @ REL_I)
+        tgt[f - 1] = np.array(HB.translation)
+        Rt[f - 1] = np.array(HB.to_3x3().normalized())
+        w7[f - 1] = ease((t - 10.50) / 0.32)
+    pole7 = norm(-UP[None] * 0.75 + r * 0.6 - fw * 0.1)
+    for it in range(2):
+        M = arm_ik_pole(T, M, H, 'Right', tgt, pole7, w7)
+        M = set_hand(T, M, 'Right', Rt, w7)
+    mocap.write_action(T, M, H, 1, 'guard')
+    # check: the hand matrix really equals the target (pen does not jump at the grab)
+    sc.frame_set(fg); HBb = G.matrix_world @ G.pose.bones['hand.R'].matrix
+    err = ((HBb @ REL).translation - pocketW[fg].translation).length
+    print('GRAB match error mm', round(err * 1000, 2))
+    # pen constraints: pocket until the grab, hand after
+    pen = bpy.data.objects['Pen']; pen.constraints.clear(); pen.parent = None; pen.matrix_basis = Matrix()
+    ph = bpy.data.objects.new('PenHand', None); sc.collection.objects.link(ph)
+    ph.parent = G; ph.parent_type = 'BONE'; ph.parent_bone = 'hand.R'
+    ph.matrix_parent_inverse = Matrix()
+    # child of bone: world = arm @ bone(tail-based) @ basis -> set basis so world = HB @ REL
+    sc.frame_set(fg); bpy.context.view_layer.update()
+    ph.matrix_world = (G.matrix_world @ G.pose.bones['hand.R'].matrix) @ REL
+    cp = pen.constraints.new('CHILD_OF'); cp.name = 'pocket'; cp.target = pk; cp.inverse_matrix = Matrix()
+    ch = pen.constraints.new('CHILD_OF'); ch.name = 'hand'; ch.target = ph; ch.inverse_matrix = Matrix()
+    for f, a_, b_ in ((1, 1, 0), (fg, 0, 1)):
+        cp.influence = a_; ch.influence = b_
+        cp.keyframe_insert('influence', frame=f); ch.keyframe_insert('influence', frame=f)
+    for fc in pen.animation_data.action.fcurves:
+        for kp in fc.keyframe_points: kp.interpolation = 'CONSTANT'
+    # ink dots appear when the tip touches
+    for (k, nm), t in touch.items():
+        d = bpy.data.objects[f'InkDot_{k}_{nm}']
+        d.scale = (0, 0, 0); d.keyframe_insert('scale', frame=1)
+        d.scale = (1, 1, 1); d.keyframe_insert('scale', frame=F(t))
+        for fc in d.animation_data.action.fcurves:
+            for kp in fc.keyframe_points: kp.interpolation = 'CONSTANT'
+    tipcheck = []
+    for (k, nm), t in touch.items():
+        sc.frame_set(F(t)); tip = pen.matrix_world.translation
+        tipcheck.append(round((tip.y - canvas_y) * 1000, 2))
+    print('PEN tip vs canvas at touches (mm, + = behind canvas surface)', tipcheck)
+
+    # ---------------- final guard action + fingers
+    mocap.write_action(T, M, H, 1, 'guard')
+    np.savez(os.path.join(HERE, '..', 'build', 'guard_final.npz'), M=M, H=H)
+    QR = {k: finger_quats(G, v) for k, v in (('relax', RELAX), ('think', THINK), ('hips', HIPS_F), ('back', BACK_F),
+                                               ('grip', {k2: tuple(v2) for k2, v2 in gd['curls'].items()}))}
+    QL = {k: finger_quats(G, v, 'L') for k, v in (('relax', RELAX), ('hips', HIPS_F), ('back', BACK_F))}
+    tl = []
+    def put(t, side, nm): tl.append((F(t) if isinstance(t, float) else t, side, (QR if side == 'R' else QL)[nm]))
+    put(1, 'R', 'back'); put(1, 'L', 'back'); put(frames(3)[1], 'R', 'back'); put(frames(3)[1], 'L', 'back')
+    put(frames(4)[0], 'R', 'relax'); put(frames(4)[0], 'L', 'relax')
+    put(frames(6)[0], 'R', 'relax'); put(8.60, 'R', 'relax'); put(8.92, 'R', 'think'); put(frames(6)[1], 'R', 'think')
+    put(frames(7)[0], 'R', 'relax'); put(10.80, 'R', 'relax'); put(tg, 'R', 'grip'); put(frames(7)[1], 'R', 'grip')
+    put(frames(8)[0], 'R', 'relax'); put(frames(8)[0], 'L', 'relax'); put(13.10, 'R', 'relax'); put(13.10, 'L', 'relax')
+    put(13.40, 'R', 'hips'); put(13.40, 'L', 'hips'); put(frames(8)[1], 'R', 'hips'); put(frames(8)[1], 'L', 'hips')
+    put(frames(9)[0], 'R', 'relax'); put(frames(9)[0], 'L', 'relax')
+    key_fingers(G, tl)
+    # constant across cuts: set interpolation of finger keys at shot starts to keep the hold
+    print('ANIM guard done')
+    return T, M, H, fw, r
+
+
+def manager_and_visitors():
+    sc = bpy.context.scene
+    Mg = bpy.data.objects['Manager']
+    a9, b9 = frames(9); n9 = b9 - a9 + 1
+    # pointing direction of the clip at heading 0
+    seq = mocap.Sequence(fps=FPS); seq.add('point', start=1.70, end=1.70 + (n9 + 4) / FPS)
+    res = mocap.apply(Mg, seq, start_frame=a9, at=(0, 0), heading=0)
+    Pp = target_fk(res.T, res.M, res.hips); k = min(25, len(Pp) - 1)
+    v = Pp[k, res.T.map['RightHand']] - Pp[k, res.T.map['RightArm']]
+    ang_pt = math.degrees(math.atan2(v[0], -v[1]))
+    spot = np.array([15.20, 1.30])
+    bpy.data.objects['Manager_root'].location = (spot[0], spot[1], 0); bpy.context.view_layer.update()
+    door_dir = DOOR - spot; ang_door = math.degrees(math.atan2(door_dir[0], -door_dir[1]))
+    hd = ang_door - ang_pt
+    res = mocap.apply(Mg, seq, start_frame=a9, at=tuple(spot), heading=hd)
+    M = res.M.copy()
+    M = rig.set_fingers(res.T, M, 'Right', {'Index': (0, 0, 0), 'Middle': (80, 95, 60), 'Ring': (85, 95, 60), 'Pinky': (85, 95, 60), 'Thumb': (25, 30, 20)}, np.ones(len(M)))
+    mocap.write_action(res.T, M, res.hips, a9, 'manager')
+    print('MANAGER heading', round(hd, 1), 'point angle', round(ang_pt, 1))
+    for nm, spot_, hd_ in (('Visitor1', (9.95, 2.65), -137), ('Visitor2', (8.55, 0.50), -90)):
+        V = bpy.data.objects[nm]
+        bpy.data.objects[nm + '_root'].location = (spot_[0], spot_[1], 0); bpy.context.view_layer.update()
+        seq = mocap.Sequence(fps=FPS); seq.add('idle_still', start=1.0 if nm == 'Visitor1' else 4.0, end=(4.0 if nm == 'Visitor1' else 7.0))
+        mocap.apply(V, seq, start_frame=1, at=spot_, heading=hd_)
+    for nm in ('Manager', 'Visitor1', 'Visitor2'):
+        root = bpy.data.objects[nm + '_root']
+        ms = [c for c in root.children_recursive if c.type == 'MESH']
+        rng_ = range(frames(9)[0], frames(9)[1] + 1) if nm == 'Manager' else range(1, frames(1)[1] + 1)
+        z0 = root.location.z; zs = []
+        for f in rng_:
+            sc.frame_set(f); zs.append(min(eval_co(m)[:, 2].min() for m in ms))
+        zs = sm(np.array(zs), 1.0)
+        for f, z in zip(rng_, zs):
+            root.location.z = z0 - z + 0.0005; root.keyframe_insert('location', index=2, frame=f)
+    # visibility
+    def vis(root_name, shown):
+        root = bpy.data.objects[root_name]
+        objs = [root] + list(root.children_recursive)
+        for o in objs:
+            if o.type not in ('MESH',): continue
+            for f in range(1, NF + 1):
+                h = not shown(f)
+                if f == 1 or h != (not shown(f - 1)):
+                    o.hide_render = h; o.keyframe_insert('hide_render', frame=f)
+    vis('Manager_root', lambda f: frames(9)[0] <= f <= frames(9)[1])
+    vis('Visitor1_root', lambda f: f <= frames(1)[1])
+    vis('Visitor2_root', lambda f: f <= frames(1)[1])
+    gv = lambda f: f < frames(10)[0]
+    G = bpy.data.objects['Guard']
+    for o in [c for c in G.children_recursive if c.type == 'MESH'] + [bpy.data.objects['Pen']] + list(bpy.data.objects['Pen'].children):
+        for f in (1, frames(10)[0]):
+            o.hide_render = not gv(f); o.keyframe_insert('hide_render', frame=f)
+
+
+def faces_and_props():
+    G = bpy.data.objects['Guard']
+    K = fool_face.key_expr
+    # blinks: every ~3 s while the eyes are open (4 frames)
+    def blink(t):
+        f = F(t); K(G, 'neutral', f - 2); K(G, 'blink', f); K(G, 'neutral', f + 2)
+    K(G, 'neutral', 1); blink(1.35)
+    K(G, 'neutral', F(2.30)); K(G, 'proud', F(2.62)); K(G, 'proud', frames(2)[1])
+    K(G, 'bored', frames(4)[0]); K(G, 'bored', F(4.80)); K(G, 'yawn', F(5.12)); K(G, 'yawn', F(5.45)); K(G, 'bored', F(5.80)); K(G, 'bored', frames(4)[1])
+    K(G, 'neutral', frames(5)[0]); blink(6.9); K(G, 'neutral', frames(5)[1])
+    K(G, 'neutral', frames(6)[0]); K(G, 'think', F(8.85)); K(G, 'think', F(9.70)); K(G, 'proud', F(10.05)); K(G, 'proud', frames(6)[1])
+    K(G, 'neutral', frames(7)[0]); blink(11.6); K(G, 'neutral', frames(7)[1])
+    K(G, 'proud', frames(8)[0]); K(G, 'grin', F(13.45)); K(G, 'grin', frames(8)[1])
+    K(G, 'sad', frames(9)[0]); K(G, 'sad', frames(9)[1])
+    # glow on the blank faces at "no face" (7.80-8.12)
+    mx = bpy.data.materials['GlowRing'].node_tree.nodes['Mix Shader']
+    for t, v in ((1, 0), (F(7.72), 0), (F(7.86), 1), (F(8.25), 1), (F(8.38), 0)):
+        mx.inputs[0].default_value = v; mx.inputs[0].keyframe_insert('default_value', frame=t)
+    # clock: 10:08, minute creeps, second hand ticks once a second
+    hands = {n: bpy.data.objects['Clock' + n] for n in ('Hour', 'Minute', 'Second')}
+    hands['Hour'].rotation_euler = (0, 0, -math.radians(30 * (10 + 8 / 60)))
+    for f in range(1, NF + 1, 1):
+        t = (f - 1) / FPS
+        hands['Minute'].rotation_euler = (0, 0, -math.radians(48 + 1.2 * t)); hands['Minute'].keyframe_insert('rotation_euler', frame=f)
+        hands['Second'].rotation_euler = (0, 0, -math.radians(6 * (15 + math.floor(t)))); hands['Second'].keyframe_insert('rotation_euler', frame=f)
+
+
+def cameras(T, M, H, fw, r):
+    sc = bpy.context.scene
+    cam = bpy.data.objects.get('Cam') or bpy.data.objects.new('Cam', bpy.data.cameras.new('Cam'))
+    if cam.name not in sc.collection.objects: sc.collection.objects.link(cam)
+    sc.camera = cam; cam.data.sensor_width = 36
+    P = target_fk(T, M, H)
+    head = P[:, T.map['Head']] + np.array([0, 0, 0.07])
+    chest = P[:, T.map['Spine2']]
+    hips = P[:, T.map['Hips']]
+    def S(x, s=3): return sm(x, s)
+    headS, chestS, hipsS = S(head), S(chest), S(hips)
+    out = [None] * NF
+    V = lambda a: Vector(tuple(a))
+    pen = bpy.data.objects['Pen']
+    head_z = PAINT_C[2] - 0.7 + 1.4 * 0.79
+    faces_all = Vector((PAINT_C[0], PAINT_C[1], head_z))
+    faces_mid = Vector((PAINT_C[0] + 0.17, PAINT_C[1], head_z))
+    for f in range(1, NF + 1):
+        t = (f - 1) / FPS; i = next(k for k in range(1, 11) if frames(k)[0] <= f <= frames(k)[1])
+        fv, rv = V(fw[f - 1]), V(r[f - 1]); up = Vector((0, 0, 1))
+        if i == 1:      # close on the face under the cap -> pull back up and out: the gallery, visitors far behind
+            u = mv(t, 0.0, 1.1); c = V(headS[f - 1])
+            loc = c + fv * (0.55 + 2.6 * u + 0.25 * t / 2) + rv * (0.10 + 0.35 * u) + up * (0.02 + 0.75 * u)
+            tgt = c - up * (0.0 + 0.62 * u) - rv * 0.45 * u; lens = 32 - 7 * u
+        elif i == 2:    # push in from the chest to the badge + radio (uniform)
+            u = mv(t, 2.05, 2.7); c = V(chestS[f - 1]) - up * 0.10
+            loc = c + fv * (1.25 - 0.62 * u - 0.12 * (t - 2.05) / 1.65) + rv * (0.18 - 0.05 * u) + up * 0.05
+            tgt = c - up * 0.03 * u; lens = 35
+        elif i == 3:    # the clock, slow creep in
+            ck = bpy.data.objects['Clock'].matrix_world; cpos = ck.translation; nrm = (ck.to_3x3() @ Vector((0, 0, 1))).normalized()
+            u = (t - 3.70) / 0.8
+            loc = cpos + nrm * (0.95 - 0.2 * u) + Vector((0, 0, -0.08)); tgt = cpos; lens = 45
+        elif i == 4:    # wide lens close on him slumped on the bench; slow creep in
+            c = V(headS[f - 1]); u = (t - 4.50) / 1.45
+            loc = c + fv * (0.95 - 0.25 * u) + rv * 0.12 - up * 0.10; tgt = c - up * 0.12; lens = 26
+        elif i == 5:    # over his shoulder, push toward the painting, land on the three blank faces
+            u = mv(t, 6.0, 7.0); c = V(headS[frames(5)[0] - 1])
+            a = c - fv * 0.42 - rv * 0.30 + up * 0.06
+            b = faces_all + Vector((0, -1.25, -0.02))
+            loc = a.lerp(b, u) + Vector((0, 0.10 * max(0, t - 7.0) / 1.4, 0))
+            tgt = (V(PAINT_C) + Vector((0, 0, 0.25))).lerp(faces_all, u); lens = 30 + 6 * u
+        elif i == 6:    # low wide lens close on his face, slow 20 deg orbit
+            c = V(headS[f - 1]); u = (t - 8.40) / 2.05; ang = math.radians(-10 + 20 * u)
+            d = fv * math.cos(ang) + rv * math.sin(ang)
+            loc = c + d * 0.62 - up * 0.20; tgt = c - up * 0.06; lens = 26
+        elif i == 7:    # macro: pocket -> follow the pen -> the two faces getting eyes
+            pk = bpy.data.objects['PenPocket']
+            sc.frame_set(f); tip = pen.matrix_world.translation.copy()
+            side_cam = lambda c: c - rv * 0.44 - fv * 0.10 + up * 0.04
+            if t < 11.45:
+                c = tip + Vector((0, 0, 0.03)); loc = side_cam(c); tgt = c; lens = 38
+            else:
+                u = mv(t, 11.45, 12.0)
+                c1 = faces_mid
+                c = tip.lerp(c1, u)
+                loc = side_cam(tip + Vector((0, 0, 0.03))).lerp(c1 + Vector((0.42, -0.42, 0.02)), u) + Vector((0.0, -0.03 * max(0, t - 12.0), 0))
+                tgt = c; lens = 38 - 6 * u
+        elif i == 8:    # pull back from the ruined painting to him, hands on hips; slow orbit the other way
+            u = mv(t, 12.95, 13.9)
+            a = faces_mid + Vector((0.05, -0.62, -0.02))
+            b = Vector((12.25, 1.05, 1.52))
+            loc = a.lerp(b, u) + Vector((-0.10 * (t - 12.95) / 2.55, -0.08 * (t - 12.95) / 2.55, 0))
+            tgt = faces_mid.lerp(Vector((12.05, 3.6, 1.30)), u); lens = 32 - 6 * u
+        elif i == 9:    # side tracking with him walking out, the manager pointing at the door
+            c = V(hipsS[f - 1]); mgr = Vector((15.20, 1.30, 0.95)); mid = c.lerp(mgr, 0.45)
+            loc = mid + Vector((0.0, -3.3, 0.55)); tgt = mid + Vector((0, 0, 0.25)); lens = 22
+        else:           # crane up over the empty gallery, the painting with its new eyes in the middle
+            u = mv(t, 16.85, 19.7) * 0.75 + 0.25 * (t - 16.85) / 2.85
+            loc = Vector((12.37, -0.9 - 1.1 * u, 1.55 + 0.85 * u)); tgt = V(PAINT_C) + Vector((0, 0, 0.0 - 0.55 * u)); lens = 22
+        out[f - 1] = (tuple(loc), tuple(tgt), lens)
+    cam_keys(cam, out)
+
+
+def run():
+    T, M, H, fw, r = main()
+    manager_and_visitors()
+    faces_and_props()
+    cameras(T, M, H, fw, r)
+    sc = bpy.context.scene
+    sc.render.resolution_x, sc.render.resolution_y = 720, 1280
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, '..', 'build', 'museum_anim.blend'))
+    print('SAVED museum_anim.blend')
+
+
+if __name__ == '__main__':
+    run()
