@@ -71,5 +71,5 @@ For every video:
 3. Push and pull alternate (about half and half).
 4. At least one macro insert every 5 s and one cutaway/X-ray or top-down per video when the story allows.
 5. Glow-outline the named object for 0.5-1 s when the voice says it.
-6. Faces: wide lens, close, expression on the beat. This needs characters WITH face rigs (shape keys). The Fool has none - prefer models with facial shape keys (Dancer girl, Teen boy have them), or add jaw/brow/eye-lid bones or shape keys before animating.
+6. Faces: wide lens, close, expression on the beat. This needs characters WITH face rigs (shape keys). The Fool has none - prefer models with facial shape keys (Teen boy has them; check every other model at the stills checkpoint), or add jaw/brow/eye-lid bones or shape keys before animating.
 7. Opening already in action at frame 0; ending on the reveal with the camera still moving.
