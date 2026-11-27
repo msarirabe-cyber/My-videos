@@ -67,6 +67,8 @@ def shot_motion(arm, i):
             k = n - len(M); M = np.concatenate([M, np.repeat(M[-1:], k, 0)]); H = np.concatenate([H, np.repeat(H[-1:], k, 0)])
         M, H = M[:n].copy(), H[:n].copy(); T = res.T
     H = H.copy(); H[:, :2] += np.array(at) - H[0, :2]
+    if i == 5:
+        H[:, 2] += 0.026          # the crouched careful-step clip sinks the shoes ~2 cm into the floor
     return T, M, H, at
 
 
@@ -191,14 +193,30 @@ def pole_cost(a, U, SR, SL, chest, fwd, dR, dL):
     """cost of pole directions U[n,3] from axle a: hands must reach, pole in front of the chest"""
     GR = a + U * dR; GL = a + U * dL
     eR = np.linalg.norm(GR - SR, axis=1) - REACH; eL = np.linalg.norm(GL - SL, axis=1) - REACH
-    c = 80 * (np.maximum(eR, 0) ** 2 + np.maximum(eL, 0) ** 2)
+    c = 400 * (np.maximum(eR, 0) ** 2 + np.maximum(eL, 0) ** 2)
     # comfortable: hands not jammed into the shoulders
     c += 20 * (np.maximum(0.25 - np.linalg.norm(GR - SR, axis=1), 0) ** 2 + np.maximum(0.25 - np.linalg.norm(GL - SL, axis=1), 0) ** 2)
     # the pole must stay in front of the torso (grip points ahead of the chest plane)
     c += 60 * (np.maximum(0.16 - (GR - chest) @ fwd, 0) ** 2 + np.maximum(0.16 - (GL - chest) @ fwd, 0) ** 2)
-    # pole top must not hit the head / face: top point ahead of the chest or to the side
-    top = a + U * PR.POLE_TOP
+    # each hand stays on its own side of the body and well in front of the chest (no arm inside the torso)
+    rgt = np.cross(fwd, UP)
+    c += 300 * (np.maximum(0.02 - (GR - chest) @ rgt, 0) ** 2 + np.maximum((GL - chest) @ rgt - 0.06, 0) ** 2)
+    c += 200 * (np.maximum(0.24 - (GR - chest) @ fwd, 0) ** 2 + np.maximum(0.24 - (GL - chest) @ fwd, 0) ** 2)
+    # grips not jammed into the chest (forearms would go into the torso)
+    c += 60 * (np.maximum(0.30 - np.linalg.norm(GR - chest, axis=1), 0) ** 2 + np.maximum(0.30 - np.linalg.norm(GL - chest, axis=1), 0) ** 2)
+    # the whole pole keeps clear of the torso / head (segment hips -> head top, radius ~0.2)
+    if TORSO is not None:
+        h0, h1 = TORSO
+        ax = h1 - h0; L2 = ax @ ax
+        for t in np.linspace(0.45, PR.POLE_TOP, 12):
+            q = a + U * t
+            s_ = np.clip(((q - h0) @ ax) / L2, 0, 1)
+            dd = np.linalg.norm(q - (h0 + s_[:, None] * ax), axis=1)
+            c += 40 * np.maximum(0.21 - dd, 0) ** 2
     return c
+
+
+TORSO = None
 
 
 def solve_pole(a, SR, SL, chest, fwd, dR=PR.GRIP_R_Z, dL=PR.GRIP_L_Z):
@@ -224,9 +242,10 @@ def roller_layout(T, M, H, out):
         if i in (1, 2, 3, 4, 5):
             # roller spot relative to the body: search (forward, sideways) at mid-shot for the easiest grip
             best = None
-            for fd in np.arange(0.45, 1.25, 0.05):
+            for fd in np.arange(0.25, 1.25, 0.05):
                 for lt in np.arange(-0.75, 0.35, 0.05):
                     ak = hip[k] + fwd_s[k] * fd + right_s[k] * lt; ak[2] = R_
+                    globals()['TORSO'] = (hip[k], P[k, T.map['Head']] + UP * 0.12)
                     uk, ck = solve_pole(ak, SR[k], SL[k], ch[k], fwd_s[k])
                     ck += 0.15 * (fd - 0.8) ** 2 + 0.1 * (lt + 0.25) ** 2
                     if best is None or ck < best[0]: best = (ck, fd, lt)
@@ -248,8 +267,11 @@ def roller_layout(T, M, H, out):
                 rot = fwd_s[sl] * (rf * ca - rr * sa) + right_s[sl] * (rf * sa + rr * ca)
                 rdir = norm(rot * np.array([1, 1, 0]))
                 a[sl] = hip[sl] + rot + rdir * push[:, None]; a[sl, 2] = R_
+            global TORSO
             for kk in range(f0 - 1, f1):
+                TORSO = (hip[kk], P[kk, T.map['Head']] + UP * 0.12)
                 u[kk], _ = solve_pole(a[kk], SR[kk], SL[kk], ch[kk], fwd_s[kk])
+            TORSO = None
             u[sl] = norm(smooth(u[sl], 2.0))
             if i in (2, 3):
                 x[sl] = norm(np.cross(norm((a[sl] - hip[sl]) * np.array([1, 1, 0])), u[sl]))
@@ -325,7 +347,7 @@ def animate(o):
     M = rig.spine_twist(T, M, H, smooth(tw, 2))
 
     # ---------------- leaning into the pole while holding it (shots 1-5)
-    lean = smooth(ins(1) * 12 + ins(2) * 20 + ins(3) * 18 + ins(4) * 12 + ins(5) * 10, 1.0)
+    lean = smooth(ins(1) * 18 + ins(2) * 28 + ins(3) * 26 + ins(4) * 16 + ins(5) * 12, 1.0)
     M = spine_pitch(T, M, H, lean)
     # ---------------- roller + grips
     o['seat'] = seat_points(T, M, H, o['fool']['seat_rest'])

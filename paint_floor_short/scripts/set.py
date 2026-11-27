@@ -111,7 +111,7 @@ def build():
     meshes = [o for o in col.objects if o.type == 'MESH']
     # anything baked into the shell inside the room (decor panels, shelves) except the walls/floor/ceiling
     for o in meshes:
-        k = delete_faces(o, lambda p: X0 + 0.035 < p.x < X1 + 2.0 and Y0 + 0.06 < p.y < Y1 - 0.06 and 0.02 < p.z < 2.1)
+        k = delete_faces(o, lambda p: X0 + 0.035 < p.x < X1 + 2.0 and Y0 + 0.06 < p.y < Y1 - 0.06 and 0.02 < p.z < 2.0)
         k += delete_faces(o, lambda p: X0 - 0.05 < p.x < X1 + 0.3 and Y0 - 0.3 < p.y < Y1 + 0.02 and -0.06 < p.z < 0.02)
         k += delete_faces(o, lambda p: -0.75 < p.x < X1 + 0.3 and Y0 - 0.3 < p.y < Y0 + 0.3 and 0.0 < p.z < 0.9)
         if k: print('cleared', k, 'faces in', o.name)
@@ -143,6 +143,11 @@ def build():
     # between the window and the right wall
     yw = Y0 - 0.005
     quad('wall_win_top', [(X0, yw, 1.955), (X1, yw, 1.955), (X1, yw, CEIL + 0.05), (X0, yw, CEIL + 0.05)])
+    zc = 2.30
+    # the shell's window-pocket faces render black (flipped) - replaced by a clean ceiling strip
+    delete_faces(O['Material2'], lambda p: X0 - 0.05 < p.x < X1 + 0.1 and Y0 - 0.2 < p.y < Y0 + 0.5 and p.z > 1.97)
+    quad('ceil_win_pocket', [(X0, Y0 - 0.15, zc), (X1, Y0 - 0.15, zc), (X1, Y0 + 0.50, zc), (X0, Y0 + 0.50, zc)])
+    if 'Material3.015' in O: O['Material3.015'].hide_render = True
     quad('wall_win_right', [(-0.50, yw, 0), (X1, yw, 0), (X1, yw, CEIL), (-0.50, yw, CEIL)])
     # right wall closing the open plan (same plaster as the model's walls), with skirting
     bm = bmesh.new()
@@ -181,7 +186,7 @@ def daylight(col):
     # ceiling bounce (soft fill so faces read)
     f = bpy.data.objects.new('ceiling_fill', bpy.data.lights.new('ceiling_fill', 'AREA')); col.objects.link(f)
     f.data.size = 2.4; f.data.size_y = 4.0; f.data.shape = 'RECTANGLE'; f.data.energy = 120; f.data.color = (1.0, 0.97, 0.92)
-    f.location = ((X0 + X1) / 2, (Y0 + Y1) / 2, CEIL - 0.05)
+    f.location = ((X0 + X1) / 2, (Y0 + Y1) / 2 + 0.3, 2.02)
     for L in (a, f):
         L.visible_camera = False; L.visible_glossy = True
     return sun, a, f
