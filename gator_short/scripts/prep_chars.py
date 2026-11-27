@@ -69,7 +69,7 @@ def girl():
         if b in ('Spine', 'Spine1', 'Spine2', 'LeftShoulder', 'RightShoulder', 'LeftArm', 'RightArm'):
             return 'shirt'
         if b == 'Hips':
-            return 'shirt' if z > 0.6 else 'pants'
+            return 'shirt' if z > 0.57 else 'pants'
         if b in ('LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg'):
             return 'pants'
         if b in ('LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase'):
@@ -78,6 +78,10 @@ def girl():
             return 'head_top' if z > 0.94 else 'head'
         return None
     masks = raster_uv(src, body, kind)
+    from scipy.ndimage import binary_dilation
+    for k in ('shirt', 'pants'):
+        if k in masks: masks[k] = binary_dilation(masks[k], iterations=4)
+    if 'pants' in masks and 'shirt' in masks: masks['pants'] &= ~masks['shirt']
     out = src.copy()
     lum = (0.3 * src[..., 0] + 0.59 * src[..., 1] + 0.11 * src[..., 2])
     shade = (0.75 + 0.25 * lum / 200.0)[..., None]
