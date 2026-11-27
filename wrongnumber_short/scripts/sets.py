@@ -435,7 +435,7 @@ def build_lot():
     # parking-bay lines (plain white paint strips) in front of the shop
     paint = lib.mat('bay_paint', (0.75, 0.75, 0.72), 0.6)
     for i in range(-6, 7):
-        lib.box_obj('bay_%d' % i, (i * 2.7, -13.0, 0.0), (0.12, 5.0, 0.004), paint, c)
+        lib.box_obj('bay_%d' % i, (i * 2.7, -13.0, -0.0021), (0.12, 5.0, 0.004), paint, c)
     car, cm = lib.load_asset(lib.A + 'vehicles/police_cruiser_70s/Generic_70s_Police_Cruiser.usdz', 'Unmarked', 0, 2.0, c=c)
     D = civilian_sedan(car, cm, paint=(0.13, 0.135, 0.14))
     L1 = lib.street_light('LotLight1', (-7.0, -17.5), 7.0, (0, 1), c, power=1800)

@@ -10,6 +10,7 @@ from timing import *
 
 AT = (2.45, -3.30); HEAD = 180          # the open duffel is on the table at his left-front          # faces +Y (towards the sofa)
 TABLE_TOP = 0.365
+FLOOR_Z = 0.062            # he stands on the rug (rug top), not the floor under it
 BAG_AT = (2.02, -2.36)
 GREEN_XY = (0.010, -0.002); GREY_XY = (-0.013, 0.014)
 WHITE_IN = (-0.014, 0.036)      # empty white chat area the camera flies into
@@ -29,11 +30,34 @@ def build(f0=1, f1=273):
     c = chars.idiot('Idiot')
     n = f1 - f0 + 1
     seq = act.loop_seq('idle_standing', 0.5, 12.0, n / 30.0, speed=1.0)
-    res = act.apply_at(c, seq, f0, AT, HEAD)
+    res = act.apply_at(c, seq, f0, AT, HEAD, floor_z=FLOOR_Z)
     res.M = res.M[:n]; res.hips = res.hips[:n]
     F = n
     pc, pR = act.phone_frames(res, drop=0.05)
     act.hold_phone(res, pc, pR, np.ones(F))
+    # head: look at the bag in S1, at the phone from S2 on
+    bagc = np.array([BAG_AT[0], BAG_AT[1], TABLE_TOP + 0.2])
+    w_bag = rig.ramp(F, 0, 1, WEED + 14 - f0, WEED + 26 - f0) * 0.45
+    act.look_at(res, np.tile(bagc, (F, 1)), w_bag)
+    w_ph = rig.ramp(F, WEED + 14 - f0, WEED + 26 - f0)
+    act.look_at(res, pc + pR[:, :, 2] * 0.0, w_ph * 0.6)
+    # small fist pump with the free right hand after the reply arrives (CMU 'cheer' right arm, damped)
+    act.upright(res, max_down=np.where(np.arange(F) + f0 > WEED + 10, 24.0, 14.0))
+    act.smooth_all(res, 1.0)
+    print('POSTURE idiot room roll/tilt', act.head_roll_report(res))
+    act.commit(res)
+    mocap.nod(c.arm, res, J2 + 4, count=2, deg=7.0, cycle=0.35)     # 'yes!' - a quick double nod with a grin
+    # phone: build, attach to the left hand with the grip offset
+    ph = props.phone('PhoneIdiot', [('green', 'bubble_green.png', GREEN_XY[0], GREEN_XY[1], 0.040),
+                                    ('grey', 'bubble_grey.png', GREY_XY[0], GREY_XY[1], 0.032)])
+    k0 = TEXTS - f0
+    act.attach_at(ph, res, 'LeftHand', TEXTS, act.mat4(pc[k0], pR[k0]))
+    props.key_bubble(bpy.data.objects['PhoneIdiot_green'], BUYER - 2)
+    props.key_bubble(bpy.data.objects['PhoneIdiot_grey'], J2 - 6)
+    hp_ = act.P(res)[:, res.T.map['Head']]
+    act.fit_phone6(ph, c.arm, c.meshes, 'Left', list(range(f0, f1 + 1, 10)), lambda f: hp_[f - f0] + np.array([0, 0, 0.07]))
+    pc, pR = act.phone_world(ph, f0, f1)
+    # thumb: rests on the glass by the left edge; taps the keys and send during S2 (pad touches, never through)
     # thumb: taps during S2, one tap on the reply? (no) - rest on the left edge otherwise
     pts = np.tile([-0.030, -0.03], (F, 1)).astype(float); wt = np.zeros(F)
     taps = [(TEXTS - 12 + 6 * k) for k in range(5)]
@@ -51,31 +75,20 @@ def build(f0=1, f1=273):
         if on[i] > 0.99 and wt[i] == 0:
             # between taps: hover over the last/next key
             pass
-    act.thumb_taps(res, pc, pR, wt, pts)
-    # head: look at the bag in S1, at the phone from S2 on
-    bagc = np.array([BAG_AT[0], BAG_AT[1], TABLE_TOP + 0.2])
-    w_bag = rig.ramp(F, 0, 1, WEED + 14 - f0, WEED + 26 - f0) * 0.45
-    act.look_at(res, np.tile(bagc, (F, 1)), w_bag)
-    w_ph = rig.ramp(F, WEED + 14 - f0, WEED + 26 - f0)
-    act.look_at(res, pc + pR[:, :, 2] * 0.0, w_ph * 0.6)
-    # small fist pump with the free right hand after the reply arrives (CMU 'cheer' right arm, damped)
-    act.upright(res, max_down=np.where(np.arange(F) + f0 > WEED + 10, 24.0, 14.0))
-    act.smooth_all(res, 1.0)
-    print('POSTURE idiot room roll/tilt', act.head_roll_report(res))
-    act.commit(res)
-    mocap.nod(c.arm, res, J2 + 4, count=2, deg=7.0, cycle=0.35)     # 'yes!' - a quick double nod with a grin
+    M0 = res.M.copy()
+    for it in range(4):
+        res.M = M0.copy()
+        act.index_taps(res, pc, pR, on, wt, pts, 'Right')
+        act.commit(res)
+        g = [act.tip_gap(c, res, ph, 'Right', t_) for t_ in taps]
+        g = [x for x in g if x is not None]
+        print('TAP it', it, 'lift mm', round(act.TAP_LIFT * 1000, 1), 'gaps mm', [round(x * 1000, 2) for x in g])
+        if g and min(g) >= -0.0005 and max(g) <= 0.0015: break
+        if g: act.TAP_LIFT += -(min(g) - 0.0005)
     # face acts: sly grin at the weed, focused while typing, joy when the reply comes
     act.face_track(c, [(f0, 'smug', 0.6), (8, 'sly', 1.0), (WEED + 16, 'sly', 0.8), (TEXTS - 14, 'focus', 1.0),
                        (BUYER + 4, 'smug', 0.7), (J2 - 2, 'smug', 0.6), (J2 + 6, 'joy', 1.0), (f1, 'joy', 1.0)],
                    blinks=(30, 76, 100, 262))
-    # phone: build, attach to the left hand with the grip offset
-    ph = props.phone('PhoneIdiot', [('green', 'bubble_green.png', GREEN_XY[0], GREEN_XY[1], 0.040),
-                                    ('grey', 'bubble_grey.png', GREY_XY[0], GREY_XY[1], 0.032)])
-    k0 = TEXTS - f0
-    act.attach_at(ph, res, 'LeftHand', TEXTS, act.mat4(pc[k0], pR[k0]))
-    props.key_bubble(bpy.data.objects['PhoneIdiot_green'], BUYER - 2)
-    props.key_bubble(bpy.data.objects['PhoneIdiot_grey'], J2 - 6)
-    pc, pR = act.phone_world(ph, f0, f1)
     return dict(c=c, res=res, pc=pc, pR=pR, phone=ph, bag=bag, f0=f0)
 
 

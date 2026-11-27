@@ -9,8 +9,9 @@ from mathutils import Vector, Matrix
 import lib, sets, chars, props, act, cam, rig, mocap
 from timing import *
 
+FLOOR_Z = 0.0
 SEAT = (2.62, 0.08); SEAT_TOP = 0.555; HEAD = -90         # desk chair, facing -X (towards the desk)
-O2_AT = (3.05, 0.62)
+O2_AT = (3.30, 0.78)
 GREY_XY = (-0.013, 0.000); GREEN_XY = (0.010, -0.014)
 WHITE_IN = (-0.014, 0.036); WHITE_OUT = (0.016, 0.036)
 SEND_XY = (0.0266, -0.0099)
@@ -32,6 +33,7 @@ def build(f0=J1, f1=J2 - 1):
     res = seat.seat_person(c.arm, SEAT, HEAD, SEAT_TOP, 0.0, f0, n / 30.0)
     res.M = res.M[:n]; res.hips = res.hips[:n]
     F = n
+    act.seat_clear(c, res, [bpy.data.objects['chair_chair_0']], FLOOR_Z)
     pc, pR = act.phone_frames(res, dist=0.30, drop=-0.06, side_off=-0.03)
     act.hold_phone(res, pc, pR, np.ones(F), side='Right')
     # thumb: rests on the left edge, one firm tap on send at 'Sure'
@@ -68,8 +70,12 @@ def build(f0=J1, f1=J2 - 1):
     act.look_at(r2, pc, rig.ramp(n, OFFICER2 - 30 - f0, OFFICER2 - 12 - f0))
     act.upright(r2, max_down=25.0)
     act.smooth_all(r2, 1.0)
+    act.fit_along_normal(c.badge, act.skinned(c), f0)
+    act.fit_along_normal(c2.badge, act.skinned(c2), f0)
     print('POSTURE officer2 roll/tilt', act.head_roll_report(r2))
     act.commit(r2)
+    hp_ = act.P(res)[:, res.T.map['Head']]
+    act.fit_phone6(ph, c.arm, c.meshes, 'Right', list(range(f0, f1 + 1, 10)), lambda f: hp_[f - f0] + np.array([0, 0, 0.07]))
     pc, pR = act.phone_world(ph, f0, f1)
     return dict(c=c, res=res, pc=pc, pR=pR, phone=ph, f0=f0, c2=c2, r2=r2)
 

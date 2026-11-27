@@ -10,6 +10,7 @@ from mathutils import Vector, Matrix, Euler
 import lib, sets, chars, props, act, cam, rig, mocap
 from timing import *
 
+FLOOR_Z = 0.0
 Y = -13.0            # his walking line
 X0 = -3.2            # start of the walk (hips)
 
@@ -112,6 +113,7 @@ def build(f0=CUT1, f1=CUT2 - 1):
         act.look_at(r, head, rig.ramp(n, 0, 1) * 0.8)
         act.upright(r, max_down=12.0)
         act.smooth_all(r, 1.0)
+        act.commit(r); act.fit_along_normal(d.badge, act.skinned(d), f0)
         print('POSTURE', kind, act.head_roll_report(r))
         act.commit(r)
         dets.append((d, r))

@@ -67,6 +67,8 @@ def hand_rest(T, side):
     K = T.H[m1]
     d0 = K - W
     d0 /= np.linalg.norm(d0)
+    # palm normal from the hand's own anatomy (no guessing from the rest pose):
+    # left hand: n = -(fingers x index->pinky), right hand: n = fingers x index->pinky
     n0 = np.cross(T.H[i1] - W, T.H[p1] - W)
     n0 -= d0 * (n0 @ d0)
     n0 /= np.linalg.norm(n0)

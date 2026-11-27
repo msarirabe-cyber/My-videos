@@ -14,6 +14,7 @@ IN = Vector((60.0, 0.0, 0.0))               # the living room (his house inside)
 DOOR = Vector((1.85, 4.02, 1.45))           # red front door (street side)
 DRESSER = IN + Vector((-1.15, -0.30, 0.0))  # against the back wall, facing -Y
 DRAWER = 'painted_wooden_cabinet_drawer_02'
+FLOOR_Z = 0.062
 
 
 def build(f0=CUT2, f1=WIPE - 1):
@@ -52,7 +53,7 @@ def build(f0=CUT2, f1=WIPE - 1):
     n = f1 - f0 + 1
     d = chars.fool('det1', 'Det1'); act.fool_fingers(d)
     at = (handle0.x + 0.10, handle0.y - 0.62)
-    r = act.apply_at(d, act.loop_seq('idle_standing', 0.5, 12.0, n / 30.0), f0, at, 180)
+    r = act.apply_at(d, act.loop_seq('idle_standing', 0.5, 12.0, n / 30.0), f0, at, 180, floor_z=FLOOR_Z)
     r.M = r.M[:n]; r.hips = r.hips[:n]
     F = n
     hand = np.zeros((F, 3))
@@ -66,6 +67,7 @@ def build(f0=CUT2, f1=WIPE - 1):
     act.look_at(r, np.tile(np.array(handle0) + np.array([0, 0.1, -0.05]), (F, 1)), rig.ramp(F, 0, 1) * 0.8)
     act.upright(r, max_down=30.0)
     act.smooth_all(r, 1.0)
+    act.commit(r); act.fit_along_normal(d.badge, act.skinned(d), f0)
     print('POSTURE det1 house', act.head_roll_report(r))
     act.commit(r)
     vs = bpy.context.scene.view_settings

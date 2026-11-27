@@ -7,7 +7,7 @@ import lib, rig, mocap, fingers
 from mocap import target_fk, rot_axis, arm_ik
 
 FPS = 30
-HOLD_CURL = {'Index': (18, 22, 12), 'Middle': (20, 22, 12), 'Ring': (22, 24, 14), 'Pinky': (28, 26, 16)}
+HOLD_CURL = {'Index': (10, 12, 8), 'Middle': (10, 12, 8), 'Ring': (12, 14, 8), 'Pinky': (40, 40, 25)}
 HANDLE_CURL = {'Index': (70, 80, 40), 'Middle': (72, 80, 40), 'Ring': (75, 80, 40), 'Pinky': (78, 80, 40), 'Thumb': (25, 35, 20)}
 RELAX = {'Index': (15, 20, 12), 'Middle': (18, 22, 12), 'Ring': (22, 25, 14), 'Pinky': (26, 28, 16), 'Thumb': (5, 10, 8)}
 
@@ -56,9 +56,12 @@ def loop_seq(clip, t0, t1, dur, speed=1.0, blend=0.5, lead=None):
     return seq
 
 
-def apply_at(c, seq, start, at, heading, floor_z=0.0, plant=True):
+def apply_at(c, seq, start, at, heading, floor_z=0.0, plant=True, grounded=True):
     lib.place_char(c, at[0], at[1], floor_z)
-    return mocap.apply(c.arm, seq, start_frame=start, at=at, heading=heading, floor_z=floor_z, plant_feet=plant)
+    res = mocap.apply(c.arm, seq, start_frame=start, at=at, heading=heading, floor_z=floor_z, plant_feet=plant)
+    if grounded:
+        print('GROUND', c.name, 'max correction mm', round(ground(c, res, floor_z) * 1000, 1))
+    return res
 
 
 def F(res):
@@ -105,29 +108,77 @@ def phone_frames(res, dist=0.27, drop=0.12, side_off=0.03):
     return c, R
 
 
-def hold_phone(res, c, R, w, side='Left'):
-    """pose B grip: phone lies on the fingers/palm of `side` hand, fingers wrap the far edge, thumb on the near edge"""
+def straighten(res, side, fing, w, keep_deg=6.0):
+    """distal finger bones lined up with their parent (minus a few degrees of natural curl) - the rest pose
+    of some rigs is pre-curled, which would push fingertips through a flat object"""
+    from mocap import swing, slerp_mats
+    T = res.T
+    for k in (2, 3):
+        b = T.j('%sHand%s%d' % (side, fing, k))
+        if b is None: continue
+        p = T.parent[b]
+        db = res.M[:, b][:, :, 1]; dp = res.M[:, p][:, :, 1]
+        R = swing(db, dp)
+        I = np.broadcast_to(np.eye(3), R.shape)
+        R = slerp_mats(I, R, np.asarray(w) * 1.0)
+        res.M = rig.rotate_subtree(T, res.M, b, R)
+
+
+def hold_phone(res, c, R, w, side='Left', theta=40.0):
+    """grip guide 'Phone in front': palm on the back, the 4 fingers lying diagonally across the back
+    (tips short of the far edge, resting ON the back), pinky under the bottom edge, thumb along the near side"""
     x, a, s = R[:, :, 0], R[:, :, 1], R[:, :, 2]
     sg = 1 if side == 'Left' else -1
-    palm = c - s * 0.0045 - x * sg * 0.030 - a * 0.010
-    rig.grip(res, side, palm, -s, x * sg, w, thick=-0.012)   # rig.hand_rest's palm normal points out of the BACK of the hand on these rigs
-    rig.curl(res, side, HOLD_CURL, w)
-
-
-def thumb_taps(res, c, R, w_tap, pts, side='Left'):
-    """thumb tip to screen points; pts[F,2] screen-local (x,y) m, w_tap[F] 0 = hover 7 mm, 1 = touching"""
-    x, a, s = R[:, :, 0], R[:, :, 1], R[:, :, 2]
-    tgt = c + x * pts[:, :1] + a * pts[:, 1:2] + s * (0.0045 + 0.0035 + 0.007 * (1 - w_tap[:, None]))
-    rig.curl(res, side, {'Thumb': (10, 25, 20)}, np.ones(F(res)))
-    # aim the thumb, but never swing it more than ~35 deg (no stretched thumbs)
+    th = math.radians(theta)
+    d = x * sg * math.cos(th) + a * math.sin(th)
+    d /= np.linalg.norm(d, axis=1, keepdims=True)
+    palm = c - s * 0.0045 - x * sg * 0.016 - a * 0.040
+    rig.grip(res, side, palm, s, d, w, thick=0.010)
     T = res.T
+    hw, hh, hd = PHONE_DIM[0] / 2, PHONE_DIM[1] / 2, PHONE_DIM[2] / 2
+    for k, fing in enumerate(('Index', 'Middle', 'Ring', 'Pinky')):
+        if T.j(side + 'Hand' + fing + '1') is None: continue
+        if fing != 'Pinky': straighten(res, side, fing, w)
+        Pp = P(res)
+        K = Pp[:, T.map[side + 'Hand' + fing + '1']]
+        L = (K - c)
+        lx, ly = (L * x).sum(1) * sg, (L * a).sum(1)
+        if fing == 'Pinky':      # under the bottom edge, just behind it
+            tx, ty, tz = lx + 0.020, -hh - 0.008, -hd - 0.004
+        else:                    # across the back, tip ~8 mm short of the far edge
+            tx = np.minimum(lx + 0.075 * math.cos(th), hw - 0.008); ty = ly + 0.075 * math.sin(th) - 0.006 * k; tz = -hd - 0.0075
+        n_ = len(c); tx = np.broadcast_to(np.asarray(tx, float), (n_,)); ty = np.broadcast_to(np.asarray(ty, float), (n_,))
+        tgt = c + x * (sg * tx)[:, None] + a * ty[:, None] + s * tz
+        rig.aim_finger(res, side, fing, tgt, w)
+    # thumb lies along the near side edge, outside the phone (the phone placement is then fitted around it)
+    thumb_side(res, c, R, side)
+
+
+def aim_bone(res, bone, child, target, w):
+    """swing `bone` (with its subtree) so the head of `child` points at target[F,3]"""
+    from mocap import swing, slerp_mats
+    T = res.T
+    ib, ic = T.map[bone], T.map[child]
     Pp = P(res)
-    b = T.j(side + 'HandThumb1'); e = T.j(side + 'HandThumb4') or T.j(side + 'HandThumb3')
-    v1 = Pp[:, e] - Pp[:, b]; v2 = tgt - Pp[:, b]
-    cosang = (v1 * v2).sum(1) / (np.linalg.norm(v1, axis=1) * np.linalg.norm(v2, axis=1) + 1e-9)
-    ang = np.degrees(np.arccos(np.clip(cosang, -1, 1)))
-    wlim = np.clip(35.0 / np.maximum(ang, 1e-6), 0, 1)
-    rig.aim_finger(res, side, 'Thumb', tgt, wlim)
+    R = swing(Pp[:, ic] - Pp[:, ib], target - Pp[:, ib])
+    I = np.broadcast_to(np.eye(3), R.shape)
+    res.M = rig.rotate_subtree(T, res.M, ib, slerp_mats(I, R, np.asarray(w, float)))
+
+
+def thumb_taps(res, c, R, w_tap, pts, side='Left', first='Thumb1'):
+    """thumb wraps round the near side edge (knuckle just outside the edge, at glass level) and its tip goes to
+    screen points pts[F,2] (screen-local x,y m); w_tap[F] 0 = hovering 7 mm, 1 = pad on the glass"""
+    x, a, s = R[:, :, 0], R[:, :, 1], R[:, :, 2]
+    sg = 1 if side == 'Left' else -1
+    hw, hd = PHONE_DIM[0] / 2, PHONE_DIM[2] / 2
+    F_ = len(res.M)
+    # 1) the thumb's middle knuckle just outside the near edge, slightly above the glass, beside the touch point
+    ty = np.clip(pts[:, 1] - 0.025, -0.07, 0.06)
+    knuckle = c - x * sg * (hw + 0.009) + a * ty[:, None] + s * (hd + 0.006)
+    aim_bone(res, side + 'HandThumb1', side + 'HandThumb2', knuckle, np.ones(F_))
+    # 2) the last two segments reach over the glass to the touch point
+    tgt = c + x * pts[:, :1] + a * pts[:, 1:2] + s * (hd + THUMB_LIFT + 0.007 * (1 - w_tap[:, None]))
+    aim_bone(res, side + 'HandThumb2', side + 'HandThumb3', tgt, np.ones(F_))
 
 
 def attach_at(obj, res, bone_canon, frame, world):
@@ -304,3 +355,336 @@ def head_roll_report(res):
 
 import ikfix
 ikfix.install()
+
+
+# ------------------------------------------------------------------ zero-penetration fit of a held phone (UPDATES 2026-11-27 SCAN)
+PHONE_DIM = (0.072, 0.150, 0.008)
+THUMB_LIFT = 0.009          # aim point (last thumb bone head) above the glass so the pad just touches it
+
+
+def _hand_points(arm, meshes, side, f):
+    """evaluated skin vertices near the hand bone (world) at frame f"""
+    sc = bpy.context.scene; sc.frame_set(f)
+    dg = bpy.context.evaluated_depsgraph_get()
+    T = mocap.Target(arm)
+    hb = arm.pose.bones[T.bnames[T.map[side + 'Hand']]]
+    hc = np.array(arm.matrix_world @ hb.head)
+    pts = []
+    for m in meshes:
+        if any(k in m.name.lower() for k in ('eyebrow', 'eyelash', 'high-poly', 'teeth', 'tongue', 'short02', 'sphere')): continue
+        e = m.evaluated_get(dg); me = e.to_mesh()
+        co = np.empty(len(me.vertices) * 3); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)
+        mw = np.array(e.matrix_world); co = co @ mw[:3, :3].T + mw[:3, 3]
+        e.to_mesh_clear()
+        pts.append(co[np.linalg.norm(co - hc, axis=1) < 0.22])
+    return np.concatenate(pts)
+
+
+def phone_pen(ph, pts):
+    """max depth of points inside the phone box + min gap of points behind the phone (palm contact)"""
+    M = np.array(ph.matrix_world); R = M[:3, :3] / np.linalg.norm(M[:3, :3], axis=0)
+    L = (pts - M[:3, 3]) @ R
+    w, h, d = PHONE_DIM
+    inside = (np.abs(L[:, 0]) < w / 2) & (np.abs(L[:, 1]) < h / 2) & (np.abs(L[:, 2]) < d / 2)
+    dep = 0.0
+    if inside.any():
+        q = L[inside]
+        dep = float(np.min(np.stack([w / 2 - np.abs(q[:, 0]), h / 2 - np.abs(q[:, 1]), d / 2 - np.abs(q[:, 2])], 1), axis=1).max())
+    behind = (np.abs(L[:, 0]) < w / 2) & (np.abs(L[:, 1]) < h / 2) & (L[:, 2] < 0)
+    gap = float((-d / 2 - L[behind, 2]).min()) if behind.any() else 1.0
+    return dep, gap, L
+
+
+def fit_phone(ph, arm, meshes, side, frames):
+    """ONE fixed offset of the phone in the hand for the whole hold: grid-search a shift (x across, y along,
+    z through the phone) so that no skin vertex is inside the phone (> 1 mm) on any sampled frame and the
+    palm/fingers touch its back within 0-3 mm"""
+    from mathutils import Matrix as Mx
+    no_subsurf_objs(meshes)
+    Ls = []
+    for f in frames:
+        pts = _hand_points(arm, meshes, side, f)
+        Ls.append(phone_pen(ph, pts)[2])
+    w, h, d = PHONE_DIM
+    best = None
+    for sx in np.arange(-0.02, 0.0201, 0.002):
+        for sy in np.arange(-0.02, 0.0201, 0.004):
+            for sz in np.arange(-0.004, 0.0121, 0.0005):
+                worst = 0.0; gmin = 1.0
+                for L in Ls:
+                    q = L - np.array([sx, sy, sz])
+                    ins = (np.abs(q[:, 0]) < w / 2) & (np.abs(q[:, 1]) < h / 2) & (np.abs(q[:, 2]) < d / 2)
+                    if ins.any():
+                        qi = q[ins]
+                        worst = max(worst, float(np.min(np.stack([w / 2 - np.abs(qi[:, 0]), h / 2 - np.abs(qi[:, 1]), d / 2 - np.abs(qi[:, 2])], 1), axis=1).max()))
+                    beh = (np.abs(q[:, 0]) < w / 2) & (np.abs(q[:, 1]) < h / 2) & (q[:, 2] <= -d / 2)
+                    g = float((-d / 2 - q[beh, 2]).min()) if beh.any() else 1.0
+                    gmin = min(gmin, g)
+                score = (worst > 0.0009) * 10 + max(0.0, gmin - 0.003) * 100 + (abs(sx) + abs(sy) + abs(sz)) * 0.01
+                if best is None or score < best[0]:
+                    best = (score, sx, sy, sz, worst, gmin)
+    _, sx, sy, sz, worst, gmin = best
+    ph.matrix_basis = ph.matrix_basis @ Mx.Translation((float(sx), float(sy), float(sz)))
+    bpy.context.view_layer.update()
+    print('FIT phone', ph.name, 'shift mm', round(sx * 1000, 1), round(sy * 1000, 1), round(sz * 1000, 1),
+          'max depth mm', round(worst * 1000, 2), 'min gap mm', round(gmin * 1000, 2))
+    return worst, gmin
+
+
+def no_subsurf_objs(objs):
+    """checks evaluate the viewport mesh: no subdivision (speed), but every render-time mask ON
+    (MakeHuman helper geometry / hidden body parts must not count)"""
+    for m in objs:
+        for md in getattr(m, 'modifiers', []):
+            if md.type == 'SUBSURF': md.show_viewport = False
+            if md.type == 'MASK': md.show_viewport = md.show_render
+
+
+# ------------------------------------------------------------------ contacts: feet on the floor, seat, attached props
+def eval_pts(objs, f=None, skip=('eyebrow', 'eyelash', 'high-poly', 'teeth', 'tongue', 'short02')):
+    if f is not None: bpy.context.scene.frame_set(f)
+    dg = bpy.context.evaluated_depsgraph_get()
+    out = []
+    for m in objs:
+        if m.type != 'MESH' or m.hide_render or any(k in m.name.lower() for k in skip): continue
+        e = m.evaluated_get(dg); me = e.to_mesh()
+        co = np.empty(len(me.vertices) * 3); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)
+        mw = np.array(e.matrix_world); out.append(co @ mw[:3, :3].T + mw[:3, 3])
+        e.to_mesh_clear()
+    return np.concatenate(out) if out else np.zeros((0, 3))
+
+
+def skinned(c):
+    return [m for m in c.meshes if any(md.type == 'ARMATURE' for md in m.modifiers) and not m.hide_render]
+
+
+def no_subsurf(c):
+    no_subsurf_objs(c.meshes)
+
+
+def ground(c, res, floor_z, gap=0.001, sigma=1.0):
+    """per frame: the lowest skin/shoe vertex touches the floor (0-3 mm) - one foot is always on the ground
+    while standing or walking. Moves the hips up/down by the measured amount (smoothed)."""
+    no_subsurf(c)
+    commit(res)
+    f0 = res.frames[0]
+    dz = np.zeros(len(res.M))
+    for i in range(len(res.M)):
+        pts = eval_pts(skinned(c), f0 + i)
+        dz[i] = floor_z + gap - pts[:, 2].min()
+    from mocap import smooth
+    dz = smooth(dz, sigma)
+    res.hips[:, 2] += dz
+    commit(res)
+    return float(np.abs(dz).max())
+
+
+def seat_clear(c, res, seat_objs, floor_z, frames_step=3):
+    """seated: lift the hips until the body no longer sinks into the seat (> 1 mm), then plant the feet on the floor
+    by leg IK (soles 1 mm above the floor)."""
+    from mathutils.bvhtree import BVHTree
+    no_subsurf(c)
+    dg = bpy.context.evaluated_depsgraph_get()
+    trees = []
+    for o in seat_objs:
+        e = o.evaluated_get(dg); me = e.to_mesh(); me.transform(e.matrix_world)
+        trees.append(BVHTree.FromPolygons([tuple(v.co) for v in me.vertices], [tuple(p.vertices) for p in me.polygons]))
+        e.to_mesh_clear()
+    commit(res)
+    f0 = res.frames[0]
+    lift = 0.0
+    for i in range(0, len(res.M), frames_step):
+        pts = eval_pts(skinned(c), f0 + i)
+        for t in trees:
+            for p in pts[pts[:, 2] < res.hips[i, 2] + 0.05]:
+                r = t.find_nearest(Vector(p), 0.08)
+                if r[0] is not None and (Vector(p) - r[0]).dot(r[1]) < 0:
+                    lift = max(lift, r[3])
+    res.hips[:, 2] += lift + 0.0015
+    commit(res)
+    # feet: lowest foot vertex 1 mm above the floor, by moving each ankle with leg IK
+    T = res.T
+    for i in range(len(res.M)):
+        pts = eval_pts(skinned(c), f0 + i)
+        Pp = target_fk(T, res.M[i:i + 1], res.hips[i:i + 1])[0]
+        for side in ('Left', 'Right'):
+            ft = Pp[T.map[side + 'Foot']]
+            sel = pts[np.linalg.norm(pts[:, :2] - ft[:2], axis=1) < 0.16]
+            sel = sel[sel[:, 2] < ft[2] + 0.05]
+            if not len(sel): continue
+            dz = floor_z + 0.001 - sel[:, 2].min()
+            tgt = ft + np.array([0, 0, dz])
+            res.M[i:i + 1] = mocap.leg_ik(T, res.M[i:i + 1], res.hips[i:i + 1], side, tgt[None], target_fk(T, res.M[i:i + 1], res.hips[i:i + 1]))
+    commit(res)
+    print('SEAT lift mm', round(lift * 1000, 1))
+    return lift
+
+
+def fit_along_normal(obj, body_objs, f, max_gap=0.003):
+    """flat prop stuck on a body (badge): slide it along its own +Z until no body vertex is inside its footprint
+    deeper than 1 mm and the gap is <= max_gap"""
+    from mathutils import Matrix as Mx
+    pts = eval_pts(body_objs, f)
+    M = np.array(obj.matrix_world); R = M[:3, :3] / np.linalg.norm(M[:3, :3], axis=0)
+    L = (pts - M[:3, 3]) @ R
+    lo = np.array([v[:] for v in obj.bound_box]).min(0); hi = np.array([v[:] for v in obj.bound_box]).max(0)
+    foot = (L[:, 0] > lo[0]) & (L[:, 0] < hi[0]) & (L[:, 1] > lo[1]) & (L[:, 1] < hi[1]) & (np.abs(L[:, 2]) < 0.05)
+    if not foot.any(): return
+    zmax = L[foot, 2].max()              # body surface height under the badge (badge back is at z=0)
+    obj.matrix_basis = obj.matrix_basis @ Mx.Translation((0, 0, zmax + 0.0008))
+
+
+def hand_pts_parts(arm, meshes, side, f):
+    """evaluated skin verts near the hand, split: (all, thumb mask)"""
+    pts = _hand_points(arm, meshes, side, f)
+    T = mocap.Target(arm)
+    segs = []
+    for pb in arm.pose.bones:
+        if not pb.bone.use_deform: continue
+        c_ = mocap.canonical(pb.name)
+        segs.append((c_ == side + 'HandThumb3', np.array(arm.matrix_world @ pb.head), np.array(arm.matrix_world @ pb.tail)))   # only the tip segment is 'free' (it taps)
+    best = np.full(len(pts), 1e9); th = np.zeros(len(pts), bool)
+    for is_t, A, Bv in segs:
+        AB = Bv - A; t = np.clip(((pts - A) @ AB) / max(AB @ AB, 1e-12), 0, 1)
+        dd = np.linalg.norm(pts - (A + t[:, None] * AB), axis=1)
+        m = dd < best; best[m] = dd[m]; th[m] = is_t
+    return pts, th
+
+
+def fit_phone6(ph, arm, meshes, side, frames, eye_fn, n_samples=6000, seed=3):
+    """place the phone (ONE fixed offset in the hand) by search over rotation + translation:
+    no non-thumb skin vertex inside it (> 0.5 mm) on any frame, the back resting on the hand (gap <= 2.5 mm),
+    screen facing the eyes, close to where it was put"""
+    from mathutils import Matrix as Mx, Euler
+    no_subsurf_objs(meshes)
+    rng = np.random.default_rng(seed)
+    M0 = np.array(ph.matrix_world); R0 = M0[:3, :3] / np.linalg.norm(M0[:3, :3], axis=0); c0 = M0[:3, 3]
+    data = []
+    for f in frames:
+        pts, th = hand_pts_parts(arm, meshes, side, f)
+        bpy.context.scene.frame_set(f)
+        Mf = np.array(ph.matrix_world); Rf = Mf[:3, :3] / np.linalg.norm(Mf[:3, :3], axis=0)
+        L = (pts - Mf[:3, 3]) @ Rf                   # hand points in the CURRENT phone frame (fixed offset world->phone)
+        eye_l = (np.asarray(eye_fn(f)) - Mf[:3, 3]) @ Rf
+        data.append((L, eye_l))          # the whole hand incl. the thumb is solid (taps are done by the other hand)
+    w, h, d = PHONE_DIM
+    def score(rv, tv):
+        Rq = Euler(rv).to_matrix(); Rq = np.array(Rq)
+        worst = 0.0; gmax = 0.0; face = 1.0
+        for L, eye in data:
+            q = (L - tv) @ Rq                        # points in the moved phone frame
+            ins = (np.abs(q[:, 0]) < w / 2) & (np.abs(q[:, 1]) < h / 2) & (np.abs(q[:, 2]) < d / 2)
+            if ins.any():
+                qi = q[ins]
+                worst = max(worst, float(np.min(np.stack([w / 2 - np.abs(qi[:, 0]), h / 2 - np.abs(qi[:, 1]), d / 2 - np.abs(qi[:, 2])], 1), axis=1).max()))
+            beh = (np.abs(q[:, 0]) < w / 2 - 0.004) & (np.abs(q[:, 1]) < h / 2 - 0.004) & (q[:, 2] <= -d / 2)
+            g = float((-d / 2 - q[beh, 2]).min()) if beh.sum() > 3 else 0.05
+            gmax = max(gmax, g)
+            e = (eye - tv) @ Rq; e = e / np.linalg.norm(e)
+            face = min(face, e[2])
+        return (max(0.0, worst - 0.0005) * 400 + max(0.0, gmax - 0.0025) * 200 + max(0.0, 0.75 - face) * 3
+                + np.linalg.norm(tv) * 0.5 + np.linalg.norm(rv) * 0.05), worst, gmax, face
+    best = (score(np.zeros(3), np.zeros(3)), np.zeros(3), np.zeros(3))
+    for i in range(n_samples):
+        if i < n_samples // 2:
+            rv = rng.uniform(-0.6, 0.6, 3); tv = rng.uniform([-0.04, -0.05, -0.02], [0.04, 0.05, 0.03])
+        else:
+            rv = best[1] + rng.normal(0, 0.05, 3); tv = best[2] + rng.normal(0, 0.003, 3)
+        sc_ = score(rv, tv)
+        if sc_[0] < best[0][0]: best = (sc_, rv, tv)
+    (sval, worst, gmax, face), rv, tv = best
+    Rq = np.array(Euler(rv).to_matrix())
+    # world change: new phone frame = old frame moved by tv (old-local) and rotated by Rq
+    ph.matrix_basis = ph.matrix_basis @ Mx.Translation(tuple(tv)) @ Mx(Rq.tolist()).to_4x4()
+    bpy.context.view_layer.update()
+    print('FIT6 phone', ph.name, 'depth mm', round(worst * 1000, 2), 'max back gap mm', round(gmax * 1000, 2), 'facing', round(face, 2),
+          'move mm', np.round(tv * 1000, 1).tolist(), 'rot deg', np.round(np.degrees(rv), 1).tolist())
+    return worst, gmax
+
+
+def thumb_calibrated(c, res, ph, pc, pR, wt, pts, side, tap_idx):
+    """aim the thumb at the glass; measure on tap frames how deep / how far the thumb pad is from the glass and
+    correct the aim height until the pad touches it (0-1 mm), then commit (keeps the nod etc. already in res)"""
+    global THUMB_LIFT
+    M0 = res.M.copy()
+    f0 = res.frames[0]
+    w, h, d = PHONE_DIM
+    for it in range(4):
+        res.M = M0.copy()
+        thumb_taps(res, pc, pR, wt, pts, side)
+        commit(res)
+        errs = []
+        for i in list(tap_idx) + [5]:
+            q, th = hand_pts_parts(c.arm, c.meshes, side, f0 + i)
+            Mw = np.array(ph.matrix_world); Rw = Mw[:3, :3] / np.linalg.norm(Mw[:3, :3], axis=0)
+            L = (q[th] - Mw[:3, 3]) @ Rw
+            foot = (np.abs(L[:, 0]) < w / 2) & (np.abs(L[:, 1]) < h / 2)
+            if foot.any():
+                errs.append(L[foot, 2].min() - d / 2)     # >0: above the glass, <0: inside
+        if not errs: break
+        tap_gap = min(errs[:-1]) if len(errs) > 1 else errs[0]
+        inside = min(errs)
+        print('THUMB it', it, 'lift', round(THUMB_LIFT * 1000, 1), 'tap gap mm', round(tap_gap * 1000, 2), 'min mm', round(inside * 1000, 2))
+        if inside >= -0.0005 and tap_gap <= 0.0015:
+            break
+        THUMB_LIFT += -(tap_gap - 0.0005) if inside >= -0.0005 else (-inside + 0.0005)
+
+
+def thumb_side(res, c, R, side='Left'):
+    """thumb lies along the near side edge, outside the phone, pointing up the phone (grip guide: thumb on the side)"""
+    x, a, s = R[:, :, 0], R[:, :, 1], R[:, :, 2]
+    sg = 1 if side == 'Left' else -1
+    hw = PHONE_DIM[0] / 2
+    Pp = P(res)
+    t1 = Pp[:, res.T.map[side + 'HandThumb1']]
+    ly = ((t1 - c) * a).sum(1)
+    knuckle = c - x * sg * (hw + 0.010) + a * (ly + 0.030)[:, None]
+    aim_bone(res, side + 'HandThumb1', side + 'HandThumb2', knuckle, np.ones(len(c)))
+    tip = c - x * sg * (hw + 0.008) + a * (ly + 0.060)[:, None]
+    aim_bone(res, side + 'HandThumb2', side + 'HandThumb3', tip, np.ones(len(c)))
+
+
+POINT_CURL = {'Middle': (80, 95, 60), 'Ring': (85, 95, 60), 'Pinky': (85, 95, 60), 'Thumb': (25, 35, 20)}
+TAP_LIFT = 0.006
+
+
+def index_taps(res, c, R, w_on, w_tap, pts, side='Right'):
+    """the other hand's index fingertip taps the glass: pointing hand (index straight, others curled), arm IK
+    moves the fingertip to screen points pts[F,2]; w_on[F] blends the arm in, w_tap[F] 0 hover 8 mm / 1 touch"""
+    x, a, s = R[:, :, 0], R[:, :, 1], R[:, :, 2]
+    T = res.T
+    hd = PHONE_DIM[2] / 2
+    rig.curl(res, side, POINT_CURL, w_on)
+    straighten(res, side, 'Index', w_on)
+    # hand orientation: fingers point down onto the glass at ~50 deg, palm facing the screen-ish
+    d = -s * 0.75 + a * 0.65; d /= np.linalg.norm(d, axis=1, keepdims=True)
+    n = -s * 0.65 - a * 0.75; n /= np.linalg.norm(n, axis=1, keepdims=True)
+    hand_dir(res, side, d, n, w_on)
+    ib3 = T.map[side + 'HandIndex3']
+    L3 = np.linalg.norm(T.H[T.map[side + 'HandIndex3']] - T.H[T.map[side + 'HandIndex2']]) * 0.85
+    want = c + x * pts[:, :1] + a * pts[:, 1:2] + s * (hd + TAP_LIFT + 0.008 * (1 - w_tap[:, None]))
+    for it in range(3):
+        Pp = P(res)
+        tip = Pp[:, ib3] + res.M[:, ib3][:, :, 1] * L3
+        wr = Pp[:, T.map[side + 'Hand']]
+        tgt = wr + (want - tip) * w_on[:, None]
+        res.M = arm_ik(T, res.M, res.hips, side, tgt, Pp)
+
+
+def tip_gap(c, res, ph, side, f, finger='Index'):
+    """distance of that hand's finger skin to the screen plane inside the phone footprint (m; <0 = inside)"""
+    pts = _hand_points(c.arm, c.meshes, side, f)
+    arm = c.arm
+    segs = [(mocap.canonical(pb.name).startswith(side + 'Hand'), np.array(arm.matrix_world @ pb.head), np.array(arm.matrix_world @ pb.tail))
+            for pb in arm.pose.bones if pb.bone.use_deform]
+    best = np.full(len(pts), 1e9); mine = np.zeros(len(pts), bool)
+    for is_m, A, Bv in segs:
+        AB = Bv - A; t = np.clip(((pts - A) @ AB) / max(AB @ AB, 1e-12), 0, 1)
+        dd = np.linalg.norm(pts - (A + t[:, None] * AB), axis=1)
+        m = dd < best; best[m] = dd[m]; mine[m] = is_m
+    pts = pts[mine]
+    Mw = np.array(ph.matrix_world); Rw = Mw[:3, :3] / np.linalg.norm(Mw[:3, :3], axis=0)
+    L = (pts - Mw[:3, 3]) @ Rw
+    w, h, d = PHONE_DIM
+    foot = (np.abs(L[:, 0]) < w / 2) & (np.abs(L[:, 1]) < h / 2) & (L[:, 2] > -d / 2)
+    return float(L[foot, 2].min() - d / 2) if foot.any() else None
