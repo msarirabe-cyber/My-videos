@@ -44,6 +44,7 @@ def timeline(arm, segs, at, heading, anchors=None):
     if len(M) < NF:
         k = NF - len(M); M = np.concatenate([M, np.repeat(M[-1:], k, 0)]); H = np.concatenate([H, np.repeat(H[-1:], k, 0)])
     res.M, res.hips = M[:NF], H[:NF]
+    res.M = limit_neck(res.T, res.M, 14.0)      # calm head: no big rolls from the clip
     if anchors:
         # per-shot constant xy offset so the character stands where the shot needs (changes only at cuts)
         for shot, xy in anchors.items():
@@ -60,6 +61,7 @@ def write(res):
     i = T.parent[T.map['Hips']]
     while i >= 0:                       # bones above the hips (glTF root joints) stay at rest
         res.M[:, i] = T.R[i]; i = T.parent[i]
+    res.M = limit_neck(T, res.M, 40.0)          # safety: never past the human limit
     mocap.write_action(res.T, res.M, res.hips, 1, res.action.name)
 
 
@@ -181,4 +183,47 @@ def spine_twist(T, M, hips, yaw_deg):
         piv = P[:, ib]
         for j in [ib] + descendants(T, ib):
             M[:, j] = R @ M[:, j]
+    return M
+
+
+# --------------------------------------------------------------- neck limiter (CLAUDE.md 10.2: ear to shoulder 45, chin 45...)
+def _qmul(a, b):
+    w1, x1, y1, z1 = np.moveaxis(a, -1, 0); w2, x2, y2, z2 = np.moveaxis(b, -1, 0)
+    return np.stack([w1 * w2 - x1 * x2 - y1 * y2 - z1 * z2, w1 * x2 + x1 * w2 + y1 * z2 - z1 * y2,
+                     w1 * y2 - x1 * z2 + y1 * w2 + z1 * x2, w1 * z2 + x1 * y2 - y1 * x2 + z1 * w2], -1)
+
+
+def limit_neck(T, M, lim_deg=15.0):
+    """clamp the head's bend (swing) relative to the upper spine to lim_deg, keep the turn (twist);
+    neck takes 40 % of the result, head the rest. Removes the clip's big head rolls."""
+    from mocap import mat_to_quat, quat_to_mat
+    iS = T.j('Spine2') if T.j('Spine2') is not None else T.map['Spine1']
+    iN, iH = T.map['Neck'], T.map['Head']
+    DS = M[:, iS] @ T.R[iS].T; DH = M[:, iH] @ T.R[iH].T
+    rel = np.swapaxes(DS, -1, -2) @ DH
+    q = mat_to_quat(rel)
+    q = q * np.sign(q[:, :1] + 1e-12)
+    u = T.R[iH] @ np.array([0, 1.0, 0]); u /= np.linalg.norm(u)
+    proj = (q[:, 1:] @ u)[:, None] * u[None]
+    tw = np.concatenate([q[:, :1], proj], 1); tw /= np.linalg.norm(tw, axis=1, keepdims=True) + 1e-12
+    twi = tw * np.array([1, -1, -1, -1.0])
+    sw = _qmul(q, twi)
+    sw = sw * np.sign(sw[:, :1] + 1e-12)
+    th = 2 * np.arccos(np.clip(sw[:, 0], -1, 1))
+    lim = math.radians(lim_deg)
+    k = np.where(th > lim, lim / np.maximum(th, 1e-9), 1.0)
+    # scaled swing
+    ang = th * k
+    axis = sw[:, 1:] / (np.linalg.norm(sw[:, 1:], axis=1, keepdims=True) + 1e-12)
+    sw2 = np.concatenate([np.cos(ang / 2)[:, None], axis * np.sin(ang / 2)[:, None]], 1)
+    q2 = _qmul(sw2, tw)
+    rel2 = quat_to_mat(q2)
+    # neck 40 %, head the rest
+    relN = slerp_mats(np.repeat(np.eye(3)[None], len(M), 0), rel2, np.full(len(M), 0.4))
+    newN = DS @ relN @ T.R[iN]; newH = DS @ rel2 @ T.R[iH]
+    dH = newH @ np.swapaxes(M[:, iH], -1, -2)
+    M[:, iN] = newN
+    for j in descendants(T, iH):
+        M[:, j] = dH @ M[:, j]
+    M[:, iH] = newH
     return M
