@@ -46,3 +46,9 @@ Same studio set, same lights (key + rim + fill, Poly Haven CC0 HDRI "Studio Smal
 A (MakeHuman/MPFB) is clearly better for faces that act: realistic proportions, a real face rig plus 52 ARKit
 shape keys, real teeth/tongue/mouth inside, all CC0, and any number of different people can be generated.
 B works for small expressions only and needs new teeth to open its mouth on camera.
+
+## Render times (Cycles CPU, 4 cores)
+- Stills (6 per character, 1080x1920, 40 samples + denoise): A 497 s, B 415 s
+- Clips (90 frames at 720x1280, 16 samples, upscaled to 1080x1920): A 1563 s (17 s/frame), B 1305 s (15 s/frame)
+- Bug found while making the clips: mocap.apply keys every bone on every frame, which overrode the jaw/eyelid
+  expression keys between keyframes. render_clip.py now removes the mocap keys from face bones first.
