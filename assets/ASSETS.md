@@ -36,6 +36,7 @@ Only **CC BY 4.0** or **CC0** assets go here. No CC BY-NC, no CC BY-SA, no Sketc
 | Barranco Bar | Bar interior (low-poly PS1 style - upgrade materials and lighting to match the realistic look). | `buildings/barranco_bar/source/bar_end.fbx` | CC BY 4.0 | "Barranco Bar \| PS1 Environment(Optimized/Mobile)" (https://skfb.ly/pCKOz) by McPato is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 | Gas station | Gas station with fuel pumps, canopy and small shop (fridges, shelves, slush machine). **Model is inside a .rar** - extract with `pip install unrar-cffi` (or rarfile + unrar); if that fails, ask the owner for the Sketchfab "glTF" download. | `buildings/gas_station/source/Gas_station.rar` (+ `textures/`) | CC BY 4.0 | "Gas station" (https://skfb.ly/oDunZ) by Elbolillo is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 | Jail Cell | Prison cell with bars. | `buildings/jail_cell/scene.gltf` | CC BY 4.0 | "Jail Cell" (https://skfb.ly/6SSSV) by urbanmasque is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
+| Private Detective's Office | Office interior: desk with lamp, desk chair, sofa, lockers, bookshelves, windows (units cm -> scale 0.01). **Has text**: newspaper clippings, evidence notes, a wall clock and a name on the door glass ("Private Detective" + a name) - delete the evidence/newspaper/clock objects and make the door glass plain before rendering. | `buildings/private_detectives_office/Private_Detectives_Office.usdz` | CC BY 4.0 | "Private Detective's Office" (https://skfb.ly/pxvKP) by Zeps3D is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 
 ## Props
 | Name | What it is | Path | License | Credit line |
@@ -72,6 +73,7 @@ Only **CC BY 4.0** or **CC0** assets go here. No CC BY-NC, no CC BY-SA, no Sketc
 | Cliff Face | Scanned cliff face. | `nature/cliff_face/Cliff_Face.usdz` | CC BY 4.0 | "Cliff Face" (https://skfb.ly/oAXsx) by James Tubbritt is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 
 ## Left out on purpose
+- "Police Office" (https://skfb.ly/pCsXr) by neutralize - CC BY-NC 4.0, not allowed (monetized channel). Do not use.
 - "Lost Judgement - Court" (https://skfb.ly/pEEAx) by ChaoAniki - ripped from the SEGA game "Lost Judgment"; the uploader cannot license it as CC BY. Do not use.
 - "Boeing 757-200 Icelandair Cockpit" by VTX - CC BY-NC-SA, not allowed (monetized channel). Do not use.
 | Model | Where it is | Why |
