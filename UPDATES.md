@@ -1,5 +1,58 @@
 # UPDATES FROM THE OWNER - read this first, it overrides everything (newest at the top)
 
+## 2026-11-27 - SCAN EVERY SINGLE FRAME FOR ERRORS - ZERO TOLERANCE (ALL videos, before EVERY final render)
+Not a sample. EVERY frame of the video, scripted AND looked at. Fix everything found, re-render the fixed frames, re-scan. Report the numbers (how many frames checked, how many errors found, how many fixed).
+
+**1. NOTHING GOES THROUGH ANYTHING - not even a tiny bit**
+- Script check on every frame with BVH-tree / mesh overlap tests (all evaluated meshes, after modifiers and armature):
+  - body vs. body (own arms vs. torso, legs vs. each other, fingers vs. fingers, hands vs. face/head)
+  - body vs. clothes and clothes vs. clothes (shirt through jacket, skin poking through sleeves, collar through neck, pants through shoes, hair through hat)
+  - character vs. other characters
+  - character vs. set and props (feet in the floor, hips in the chair, legs in the desk, hands in walls, counters, car doors)
+  - held object vs. the hand holding it (fingers sinking into the phone/pen/handle)
+  - props vs. props and props vs. set (things inside tables, through walls, floating above surfaces)
+- Tolerance: ANY penetration deeper than 1 mm = error. Contact surfaces (feet on floor, hand on object, butt on seat) must touch with a gap of 0-3 mm, never inside, never floating.
+- Hair and clothes: check every frame, especially during fast moves and close-ups.
+
+**2. EVERY HELD OBJECT IS HELD PROPERLY - ALWAYS (every frame it is held)**
+General rules:
+- Look at the object before grabbing it. The hand opens on the way, then closes AROUND it.
+- Fingers wrap around it; the thumb presses from the opposite side (opposable grip). Skin TOUCHES the surface: 0-3 mm, never a gap, never sinking in.
+- The object is parented to the hand bone with ONE fixed offset while held - it never slides, rotates, floats or jitters in the hand.
+- Finger poses are fixed while holding (no finger wiggling); joints within CLAUDE.md 10.2 limits (fingers curl toward the palm only).
+- Two-handed things (steering wheel, big box, heavy bag, duffel by both handles if heavy) use two hands.
+- When the hand lets go, the object stays where it was put (resting ON a surface) - it never drops through or floats.
+Grip guide per object:
+| Object | How it MUST look |
+|---|---|
+| Phone at the ear | Right hand; phone vertical, screen against the cheek, top end over the ear, bottom by the jaw; thumb along the front edge, 3 fingers wrapped on the back, pinky under the bottom; elbow down at chest height; gap to cheek 0-3 mm |
+| Phone in front (reading/tapping) | Held 25-30 cm in front of the chest, screen tilted ~35 deg toward the face; 4 fingers on the back, pinky under the bottom, thumb on the side; tapping = thumb pad or other hand's index fingertip touching the glass (never through); eyes on the screen |
+| Pen | Writing grip: between thumb and index finger, resting on the middle finger, ring + pinky curled; tip touches the surface when writing |
+| Cup / mug | Fingers through or around the handle, thumb on top of the handle; or whole hand around the body of the cup for a cup without a handle; cup upright |
+| Bag / duffel by the handles | Fingers hooked through the handles, thumb resting on top; arm hangs straight from the weight; bag hangs below the hand, never stiff in the air |
+| Steering wheel | Both hands ON the rim at about 10 and 2, fingers curled over the rim, thumbs on the inside |
+| Door / car handle | 4 fingers under/around the handle, thumb resting on the door; pull with the arm, the body leans back slightly |
+| Hammer / tool | Whole hand around the lower half of the handle, thumb wrapped over the fingers; heavy tools with two hands |
+| Paper / ticket / note / photo | Pinched between thumb (front) and fingers (back) at an edge; two hands for a big sheet; paper flat or gently curved, never bending through the fingers |
+| Keys | Key ring in a loose fist or the key held between thumb and the side of the index finger |
+| Remote / small box | Resting in the palm, fingers wrapped around the sides, thumb on top |
+| Big box / heavy object | Two hands underneath or on the sides, knees bent to lift, held close to the body |
+| Animal carried (e.g. alligator) | Across both forearms, palms up under its belly, its body resting on the arms |
+| Food (nugget, sandwich) | Small food = fingertips pinch; sandwich = both hands, thumbs underneath, fingers on top |
+
+**3. ALSO SCAN EVERY FRAME FOR** (see the STAGING & POSTURE entry below)
+- head hanging / tilted sideways without a reason, slumped or leaning posture, arms floating
+- random movement with no purpose; jitter or pops between frames
+- the FOCUS hidden (by an arm, a person, a prop) or out of frame
+- frames of just floor / wall / table, black or empty frames
+- floating objects, foot sliding, motion blur, random colours, any text except subtitles
+
+**4. How to scan**
+1. Run the scripted checks on EVERY frame (overlaps, contacts, held-object distance and offset stability, joint limits, head roll, foot sliding, black/empty frames). Write the results to a log with frame numbers.
+2. Render EVERY frame at 360x640 on contact sheets and look through EVERY sheet, zooming into hands, faces, feet and clothes edges.
+3. Fix every error, re-render those frames, re-run both checks until the log shows 0 errors.
+4. Send the owner: the contact sheets + "Frames checked: N. Errors found: X. Fixed: X. Remaining: 0."
+
 ## 2026-11-27 - STAGING & POSTURE: COMMON SENSE FOR WHERE PEOPLE STAND AND HOW THEY HOLD THEMSELVES (ALL videos)
 The owner saw: heads hanging sideways for no reason, shots of the floor/table with nobody in them, a black frame, the phone hidden behind an arm. Fix with these rules on every shot. Check them in the stills and the frame-by-frame check.
 
