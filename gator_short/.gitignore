@@ -1,0 +1,5 @@
+build/preview/
+build/frames/
+build/frames_final/
+build/tmp*/
+build/shot*.blend
