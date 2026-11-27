@@ -205,7 +205,7 @@ def cam_shots(o, res):
     # 4 push-in 55%: low in front of him in the corner, on his face
     h4 = head(4, -0.05); fw = A.hvec(168)
     az4 = math.degrees(math.atan2(fw[1], fw[0]))
-    Sx.append((sph(h4, 1.9, az4 + 12, -12), sph(h4, 0.85, az4 + 12, -14), h4 - [0, 0, 0.25], h4, 32))
+    Sx.append((sph(h4, 1.9, az4 + 38, -10), sph(h4, 0.85, az4 + 38, -12), h4 - [0, 0, 0.25], h4, 32))
     # 5 side slide 1 m: wide from the doorway, his foot over the wet floor
     t5 = hip(5) + [0.15, 0.25, -0.35]
     p5 = np.array([-1.15, 1.75, 1.45])

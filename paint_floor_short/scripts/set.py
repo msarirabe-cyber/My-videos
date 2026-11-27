@@ -144,6 +144,7 @@ def build():
     yw = Y0 - 0.005
     quad('wall_win_top', [(X0, yw, 1.955), (X1, yw, 1.955), (X1, yw, CEIL + 0.05), (X0, yw, CEIL + 0.05)])
     zc = 2.30
+    quad('wall_win_bottom', [(X0, yw + 0.002, 0), (X1, yw + 0.002, 0), (X1, yw + 0.002, 0.24), (X0, yw + 0.002, 0.24)])
     # the shell's window-pocket faces render black (flipped) - replaced by a clean ceiling strip
     delete_faces(O['Material2'], lambda p: X0 - 0.05 < p.x < X1 + 0.1 and Y0 - 0.2 < p.y < Y0 + 0.5 and p.z > 1.97)
     quad('ceil_win_pocket', [(X0, Y0 - 0.15, zc), (X1, Y0 - 0.15, zc), (X1, Y0 + 0.50, zc), (X0, Y0 + 0.50, zc)])

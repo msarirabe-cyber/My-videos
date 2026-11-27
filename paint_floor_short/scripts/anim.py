@@ -341,9 +341,9 @@ def animate(o):
     yaw += ins(7) * 38; pitch += ins(7) * (14 + nod)
     # 8: proud look back over the shoulder after the turn (from 13.9 s)
     k8 = ease((tt - 13.75) / 0.4)
-    yaw += ins(8) * (-55 * k8); pitch += ins(8) * (-8 * k8)
+    yaw += ins(8) * (60 * k8); pitch += ins(8) * (-8 * k8)
     M = rig.head_layer(T, M, H, smooth(yaw, 2), smooth(pitch, 2))
-    tw = ins(7) * 22 + ins(8) * (-20 * k8)
+    tw = ins(7) * 22 + ins(8) * (22 * k8)
     M = rig.spine_twist(T, M, H, smooth(tw, 2))
 
     # ---------------- leaning into the pole while holding it (shots 1-5)
