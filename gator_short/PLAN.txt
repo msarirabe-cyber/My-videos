@@ -1,0 +1,18 @@
+ALLIGATOR DRIVE-THRU - 13 shots of ~1-2 s, hard cuts, FAST camera (ease-OUT 1-(1-x)^3 over each shot). Times from silence detection; confirm with Whisper.
+Voice lines: 0.00-2.36 "This IDIOT pulls up to a drive-thru" | 2.63-5.53 "And throws a live ALLIGATOR through the window" | 6.08-8.76 "The cashier jumps out of the window to get away" | 8.91-10.58 "And the IDIOT drives off laughing" | 11.00-12.00 "The police find him." | 12.33-15.05 "In court, he tells the JUDGE it was just a prank." | 15.60-18.31 "So the judge gave him a FINE... as a prank" | 19.05-19.76 "True story"
+FOCUS in [brackets]. Move sizes: push = 55% closer, pull = 70% farther, orbit = 43 deg, slide = 1 m sideways, crane = down 0.4 m + 30% closer, crane-up = up 1.4 m + 40% back.
+
+1. 0.00-1.00 Through the windshield, push-in on his face while he drives (car moving). IDIOT pop-up. [his face]
+2. 1.00-2.50 Outside, side slide: his car pulls up and stops with his window right at the drive-thru window. [car at the window]
+3. 2.50-4.00 From inside the building looking out the drive-thru window, push-in: he lifts the alligator from the passenger seat onto his forearms (cashier's back is turned). [him + the alligator]
+4. 4.00-5.53 Object-follow: the alligator flies through the window, camera tracks it (slow motion allowed only here) and it lands on the floor inside. [the alligator flying]
+5. 5.53-7.10 Low inside, orbit: alligator on the floor, mouth opening, tail swinging; the cashier turns and sees it, shock reaction (10.9 C). [alligator + cashier]
+6. 7.10-8.80 Outside, pull-back: the cashier jumps out of a side window of the building and lands outside (use a CMU jump/climb clip; hands push on the sill). [her escaping]
+7. 8.80-10.58 In front of the car moving with it: he drives off, laughing (head back, mouth open). [him laughing]
+8. 10.58-12.10 A road: his car is stopped, the police car pulls up behind it with lights flashing, push-in. [police found him]
+9. 12.10-13.60 Courtroom wide, side slide: the judge high behind the bench, the idiot standing below. [the court]
+10. 13.60-15.30 Push-in on the idiot: he shrugs with both hands, "just a prank" grin. [his excuse]
+11. 15.30-16.90 Low angle on the judge, crane: the judge leans forward and POINTS at him. [the judge]
+12. 16.90-18.40 Orbit on the idiot: his grin drops, head lowers. [his reaction]
+13. 18.40-20.80 Crane-up to a high angle of the whole courtroom, still moving on the last frame. [the end]
+Never repeat a move in two shots in a row. No real logos anywhere.
