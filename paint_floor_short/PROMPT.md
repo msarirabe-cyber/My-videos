@@ -8,7 +8,7 @@ Voice: paint_voice.mp3 (14.8 s, heavy Russian accent). Render 0-15.4 s (full voi
 - "IDIOT" pop-up with a red arrow at him in the first ~1.2 s.
 - Look: bright daylight through a window.
 
-## Character: Cool Man (assets/characters/cool_man) only - old t-shirt, light-grey sweatpants (so the paint on his butt reads clearly). Never Mr Man Walking.
+## Character: The Fool (assets/characters/the_fool) only - same look as in microwave_short / tv_short (natural skin, brown hair, brown eyes), re-clothed in an old t-shirt and light-grey sweatpants (so the paint on his butt reads clearly). He has no face shape keys: show his feelings with head, shoulders and body (big readable body language). Never Cool Man or Mr Man Walking in this video.
 
 ## Set: one EMPTY room from buildings/modern_apartment_interior (remove all furniture from that room; keep walls, window, door). Bare light wood floor.
 Props built in code (must look real): paint roller on a 1.2 m pole, paint tray, open paint can. Paint colour: bright BLUE, glossy WET look (high specular) - the wet area must clearly grow as he rolls.
