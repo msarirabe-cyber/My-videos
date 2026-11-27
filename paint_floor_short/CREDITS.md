@@ -2,7 +2,7 @@
 
 ## Character
 - "The Fool Character Model" (https://skfb.ly/p9yHQ) by GrocLet is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
-  Modified: rig spine bones renamed for retargeting, finger bones added and skinned, natural skin colour / brown hair / brown eyes (as in tv_short), suit re-coloured per face into an olive short-sleeve t-shirt (forearms skin-coloured) and light-grey sweatpants, blue wet-paint patch shader on the seat, posed with motion capture.
+  Modified: rig spine bones renamed for retargeting, finger bones added and skinned, natural skin colour / brown hair / brown eyes (as in tv_short), suit re-coloured per face into an olive long-sleeve top (sleeves the same colour as the shirt) and light-grey sweatpants, blue wet-paint patch shader on the seat, posed with motion capture.
 
 ## Set
 - "Modern apartment interior" (https://skfb.ly/pCV6K) by Katydid is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).

@@ -75,12 +75,12 @@ def reclothe(lp, arm):
         if dom.startswith(('foot', 'toe', 'heel')):
             continue                                            # shoes keep their texture
         if dom.startswith('forearm'):
-            f.material_index = i_skin; continue
+            f.material_index = i_shirt; continue          # sleeves = same colour as the shirt
         if dom.startswith('upper_arm'):
             s = dom[-1]
             a, e = B('upper_arm.' + s), B('forearm.' + s)
             t = (p - a).dot(e - a) / (e - a).length_squared
-            f.material_index = i_skin if t > 0.42 else i_shirt; continue
+            f.material_index = i_shirt; continue
         if dom.startswith(('thigh', 'shin')):
             f.material_index = i_pants; continue
         f.material_index = i_shirt if p.z > hem_z else i_pants
