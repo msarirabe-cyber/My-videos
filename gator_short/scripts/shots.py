@@ -50,7 +50,10 @@ def shop_set():
     # coffee cart next to the drive-thru counter, the cashier works at it
     cart = bpy.data.objects.get('prop_CoffeeCart_01')
     if cart:
-        cart.location = (7.15, -2.35, 0.15); cart.rotation_euler = (0, 0, -math.pi / 2)
+        cart.location = (7.2, -1.25, 0.15); cart.rotation_euler = (0, 0, 0)
+    for o in list(bpy.data.objects):
+        if o.name.startswith('CoffeeCart_01_props'):     # the brewer has a brand-like word on it: left out
+            bpy.data.objects.remove(o)
     # interior fill (the ceiling panels are emissive, these add soft light so faces read)
     for x in (4.6, 6.8, 8.6):
         area('in_fill_%s' % x, (x, -1.2, 3.1), (x, -1.2, 0), 120, size=1.2)
@@ -233,9 +236,9 @@ def shot_3_4():
     gator_anim(garm, fA, 100, 136, speed=0.5, repeats=3)
     # cashier, back to the window, busy at the coffee cart
     croot, carm, cobjs2 = char('cashier', 'CASHIER')
-    croot.location = (5.95, -2.25, 0.15)
-    seq = mocap.Sequence(); seq.add('idle_still', 0.3, 4.0, speed=0.8)
-    cres = mocap.apply(carm, seq, start_frame=fA, at=(5.95, -2.25), heading=90, floor_z=0.15)
+    croot.location = (7.2, -2.15, 0.15)
+    seq = mocap.Sequence(); seq.add('two_hand_work', 1.0, 6.0, speed=0.8)
+    cres = mocap.apply(carm, seq, start_frame=fA, at=(7.2, -2.15), heading=180, floor_z=0.15)
     # soft light inside the car on him and the alligator (from the open window side)
     area('car_in', to_world(Mc, Vector((0.9, -0.4, 1.75))), to_world(Mc, Vector((0.2, -0.45, 1.15))), 45, size=0.5)
     if SHOT == 3:
@@ -273,14 +276,14 @@ def shot_5():
     key_obj(gate, F0, gpos, (0, 0, math.radians(CAR_H) + math.radians(4.8)))
     gator_anim(garm, F0 - 8, 8, 60, speed=1.0)          # mouth opens wide, tail swings
     croot, carm, cobjs2 = char('cashier', 'CASHIER')
-    croot.location = (5.95, -2.25, 0.15)
+    croot.location = (7.2, -2.15, 0.15)
     seq = mocap.Sequence()
-    seq.add('idle_still', 0.3, 0.75)
-    seq.add('surprised', 4.05, 4.55, blend=0.35, turn=140)
+    seq.add('two_hand_work', 4.6, 5.0, speed=0.8)
+    seq.add('surprised', 4.05, 4.55, blend=0.35, turn=70)
     seq.add('idle_still', 1.0, 2.0, blend=0.5)
-    cres = mocap.apply(carm, seq, start_frame=F0, at=(5.95, -2.25), heading=90, floor_z=0.15)
+    cres = mocap.apply(carm, seq, start_frame=F0, at=(7.2, -2.15), heading=180, floor_z=0.15)
     c = gpos.copy()
-    mid = c.lerp(Vector((5.95, -2.25, 0.15)), 0.45)
+    mid = c.lerp(Vector((7.2, -2.15, 0.15)), 0.45)
     def cam(f):
         t = ease(shot_t(f, 5))
         a0 = math.radians(140); a = a0 + math.radians(43) * t
