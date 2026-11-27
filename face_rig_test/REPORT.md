@@ -36,7 +36,8 @@ Same studio set, same lights (key + rim + fill, Poly Haven CC0 HDRI "Studio Smal
   5. Teeth: his teeth are one flat white block (no gums, no dark mouth inside) - visible whenever the mouth
      opens. NOT fixable by rigging; needs a new teeth/mouth mesh.
   6. Eyebrows are painted on the skin texture (low-res) - they smear a little when stretched. Not fixed.
-  7. Expressions stay small: the head is low-poly (2060 verts) with tiny cartoon eyes, so big shapes either
+  7. In the shocked face a small skin fold appears beside the nose (brows + lids lifting on few verts). Not fixed.
+  8. Expressions stay small: the head is low-poly (2060 verts) with tiny cartoon eyes, so big shapes either
      look weak or start to fold. Usable for mild acting only.
 - Original `scene.gltf` untouched; result in `assets/characters/cool_man/cool_man_face_rig.blend`
   (script: `assets/characters/cool_man/scripts_face_rig.py`).
