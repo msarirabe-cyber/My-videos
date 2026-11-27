@@ -178,19 +178,21 @@ def seated_legs(T, M, H):
     return M, H
 
 
-def hands_behind_back(T, M, H, w):
+def hands_behind_back(T, M, H, w, back=0.0, sides=('Right', 'Left')):
     P, r, fw = body_axes(T, M, H)
     hip = P[:, T.map['Hips']]
+    if not isinstance(w, dict): w = {s: w for s in sides}
     for side, sg in (('Right', 1), ('Left', -1)):
-        tgt = hip - fw * 0.245 + r * sg * 0.055 + UP * 0.06
+        if side not in w: continue
+        tgt = hip - fw * (0.245 + back) + r * sg * (0.055 + back * 0.4) + UP * 0.06
         pole = norm(r * sg * 0.9 - fw * 0.4 - UP * 0.2)
-        M = arm_ik_pole(T, M, H, side, tgt, pole, w)
+        M = arm_ik_pole(T, M, H, side, tgt, pole, w[side])
         # palm toward the body's back, fingers down
         P2 = target_fk(T, M, H)
         ih = T.map[side + 'Hand']
         f_dir = norm(-UP[None] * 0.85 - fw * 0.1 + 0 * r)
         Rn = np.stack([hand_rot(T, side, f_dir[k], fw[k] * 1.0) for k in range(NF)])
-        M = set_hand(T, M, side, Rn, w)
+        M = set_hand(T, M, side, Rn, w[side])
     return M
 
 
@@ -225,6 +227,55 @@ def finger_on_chin(T, M, H, w, chin_off):
     M = set_hand(T, M, 'Right', Rn, w)
     return M
 
+
+
+
+
+def abduct(T, M, H, side, ang_deg):
+    """lift the whole arm away from the body (about the body's forward axis at the shoulder), deg per frame"""
+    P, r, fw = body_axes(T, M, H)
+    sg = 1 if side == 'Right' else -1
+    R = rot_axis(fw, np.radians(-sg * np.asarray(ang_deg, float)))
+    ia = T.map[side + 'Arm']
+    for j in [ia] + rig.descendants(T, ia): M[:, j] = R @ M[:, j]
+    return M
+
+
+def level_posture(T, M, H, max_tilt=3.0, max_roll=6.0):
+    """shoulder line within max_tilt deg of level (counter-roll of the upper spine) and the head's side
+    roll within max_roll deg (counter-roll of neck/head) - CLAUDE.md 10.3 / UPDATES staging A1-A2"""
+    P, r, fw = body_axes(T, M, H)
+    sh = P[:, T.map['RightArm']] - P[:, T.map['LeftArm']]
+    tilt = np.degrees(np.arcsin(np.clip(sh[:, 2] / np.linalg.norm(sh, axis=1), -1, 1)))
+    corr = -(tilt - np.clip(tilt, -max_tilt, max_tilt))
+    corr = sm(corr, 2.0)
+    for bone, share in (('Spine1', 0.5), ('Spine2', 0.5)):
+        ib = T.j(bone)
+        if ib is None: continue
+        R = rot_axis(fw, np.radians(corr * share * -1))
+        for j in [ib] + rig.descendants(T, ib): M[:, j] = R @ M[:, j]
+    P, r, fw = body_axes(T, M, H)
+    ih = T.map['Head']
+    rr = T.H[T.map['RightArm']] - T.H[T.map['LeftArm']]; rr /= np.linalg.norm(rr)
+    D = M[:, ih] @ T.R[ih].T
+    hr = np.einsum('fij,j->fi', D, rr)
+    roll = np.degrees(np.arcsin(np.clip(hr[:, 2], -1, 1)))
+    corr = sm(-(roll - np.clip(roll, -max_roll, max_roll)), 2.0)
+    hf = np.cross(UP[None], hr); hf = norm(hf)
+    for bone, share in (('Neck', 0.4), ('Head', 0.6)):
+        ib = T.map[bone]
+        R = rot_axis(hf, np.radians(corr * share * -1))
+        for j in [ib] + rig.descendants(T, ib): M[:, j] = R @ M[:, j]
+    return M, tilt, roll
+
+
+def arm_masks(lab):
+    def side_of(n):
+        base = n.split('.')[0]
+        if base in ('upper_arm', 'forearm', 'hand') or base.rstrip('123') in ('index', 'middle', 'ring', 'pinky', 'thumb'):
+            return n[-1]
+        return None
+    return np.array([side_of(n) for n in lab], dtype=object)
 
 
 # ---------------------------------------------------------------------------------- helpers on the real mesh
@@ -270,12 +321,22 @@ def finger_quats(G, curls, side='R'):
 
 
 def key_fingers(G, timeline):
-    """timeline: list of (frame, side, {bone: quat}); keys as XYZ eulers (overrides the mocap quats)"""
-    for f, side, Q in timeline:
+    """timeline: list of (frame, side, {bone: quat}); replaces the finger bones' mocap fcurves with these keys"""
+    act = G.animation_data.action
+    names = set(bn for _, _, Q in timeline for bn in Q)
+    for fc in list(act.fcurves):
+        for bn in names:
+            if fc.data_path == f'pose.bones["{bn}"].rotation_quaternion' or fc.data_path == f'pose.bones["{bn}"].rotation_euler':
+                act.fcurves.remove(fc); break
+    last = {}
+    for f, side, Q in sorted(timeline, key=lambda x: x[0]):
         for bn, q in Q.items():
-            pb = G.pose.bones[bn]; pb.rotation_mode = 'XYZ'
-            pb.rotation_euler = q.to_euler('XYZ')
-            pb.keyframe_insert('rotation_euler', frame=f, group='fingers')
+            pb = G.pose.bones[bn]; pb.rotation_mode = 'QUATERNION'
+            q = Quaternion(q)
+            if bn in last and last[bn].dot(q) < 0: q.negate()
+            last[bn] = q
+            pb.rotation_quaternion = q
+            pb.keyframe_insert('rotation_quaternion', frame=f, group='fingers')
 
 
 def pen_pose(tip, zdir, palm_hint):
@@ -324,8 +385,9 @@ def main():
     lab = mesh_labels(body)
     T, M, H = guard_body(G, PLAN)
     M = acting_layers(T, M, H)
-    w_back = ins(1) + ins(2) + ins(3)
-    M = hands_behind_back(T, M, H, w_back)
+    W_BACK = {'Right': ins(1) + ins(2) + ins(3) + ins(5), 'Left': ins(1) + ins(2) + ins(3) + ins(5) + ins(6) + ins(7)}
+    M_pre_back = M.copy()
+    M = hands_behind_back(T, M, H, W_BACK)
     P, r, fw = body_axes(T, M, H)
 
     # ---------------- shot 4: sit ON the bench (measure the seat of the trousers on the mesh)
@@ -372,6 +434,53 @@ def main():
         H[a_ - 1:b_, 2] -= sm(fz[a_ - 1:b_] - 0.0005, 1.0)
     mocap.write_action(T, M, H, 1, 'guard')
 
+    # ---------------- posture: level shoulders, head upright (<= 6 deg roll)
+    M, tilt0, roll0 = level_posture(T, M, H)
+    # ---------------- free arms never inside the body: smallest outward lift per shot that clears the mesh
+    import pen_test
+    SIDE = arm_masks(lab)
+    domw = np.array([max((g.weight for g in v.groups), default=0) / max(sum(g.weight for g in v.groups), 1e-9) for v in body.data.vertices])
+    pure = domw >= 0.97
+    poly_side = [SIDE[p.vertices[0]] for p in body.data.polygons]
+    FREE = {4: ('Left', 'Right'), 9: ('Left', 'Right')}
+    ang = {(s_, sd): 0.0 for s_, sds in FREE.items() for sd in sds}
+    Mbase = M.copy()
+    def arm_depth(s_, sd, Mx):
+        a_, b_ = frames(s_); worst = 0.0
+        sidx = np.nonzero((SIDE == sd[0]) & pure)[0][::2]
+        for f in range(a_, b_ + 1, 4):
+            sc.frame_set(f); co, pl = pen_test.eval_obj(body)
+            mask = [ps != sd[0] for ps in poly_side]
+            worst = max(worst, pen_test.depth_inside(co[sidx], co, pl, mask))
+        return worst
+    for it in range(8):
+        M = Mbase.copy()
+        for (s_, sd), v in ang.items():
+            w = ins(s_) * v
+            M = abduct(T, M, H, sd, w)
+        mocap.write_action(T, M, H, 1, 'guard')
+        done = True
+        for (s_, sd) in ang:
+            d = arm_depth(s_, sd, M)
+            if d > 0.0008:
+                ang[(s_, sd)] += float(np.clip(d * 1000 * 0.8 + 1.5, 2.0, 12.0)); done = False
+        print('ARMS iter', it, {f'{k[0]}{k[1][0]}': round(v, 1) for k, v in ang.items()})
+        if done: break
+    # hands behind the back: move them further back until no arm vertex is inside the body
+    M_ab = M.copy(); back = 0.0
+    for it in range(6):
+        M = hands_behind_back(T, M_ab.copy(), H, W_BACK, back)
+        mocap.write_action(T, M, H, 1, 'guard')
+        worst = 0.0
+        for s_ in (1, 2, 3, 5, 6, 7):
+            for sd in ('Left', 'Right'):
+                if W_BACK[sd][frames(s_)[0] - 1] < 0.5: continue
+                worst = max(worst, arm_depth(s_, sd, M))
+        print('BACK iter', it, 'back', round(back, 3), 'depth mm', round(worst * 1000, 2))
+        if worst <= 0.0008: break
+        back += min(0.03, worst * 0.9 + 0.004)
+    sc.frame_set(1)
+
     # ---------------- shot 6: curled index finger under the chin (thinking)
     head_rest = T.H[T.map['Head']]
     co0 = np.array([body.matrix_world @ v.co for v in body.data.vertices])   # rest
@@ -379,7 +488,7 @@ def main():
     low = jaw[jaw[:, 2] < np.percentile(jaw[:, 2], 12)]
     chin = low[np.argmin(low[:, 1])]
     chin_off = T.R[T.map['Head']].T @ (chin - head_rest) if False else (chin - head_rest)
-    w6 = ins(6) * win(8.55, 99, 0.40, 0.1)
+    w6 = ins(6)
     up_off = 0.0
     face_lab = np.isin(lab, ['Head', 'Jaw', 'Neck', 'spine.005'])
     hand_lab = np.isin(lab, list(HAND_R))
@@ -411,7 +520,7 @@ def main():
 
     # ---------------- shot 7: pen from the pocket to the canvas
     gd = json.load(open(os.path.join(HERE, '..', 'data', 'grip.json')))
-    REL = Matrix(gd['rel']); REL_I = REL.inverted()
+    REL = Matrix(gd['rel']) @ Matrix.Translation((0, 0, -0.068)); REL_I = REL.inverted()
     pk = bpy.data.objects['PenPocket']
     a7, b7 = frames(7)
     pocketW = {}
@@ -462,11 +571,12 @@ def main():
         t = (f - 1) / FPS
         HB = PW_[f] @ REL_I
         if f < fg:
-            app = Vector(fw[f - 1]) * 0.05 * (1 - ease((t - 10.80) / 0.18)) + Vector((0, 0, 0.03)) * (1 - ease((t - 10.80) / 0.18))
+            k_ = 1 - ease((t - 10.45) / 0.53)
+            app = Vector(fw[f - 1]) * 0.12 * k_ + Vector((0, 0, -0.04)) * k_
             HB = Matrix.Translation(app) @ (pocketW[fg] @ REL_I)
         tgt[f - 1] = np.array(HB.translation)
         Rt[f - 1] = np.array(HB.to_3x3().normalized())
-        w7[f - 1] = ease((t - 10.50) / 0.32)
+        w7[f - 1] = 1.0
     pole7 = norm(-UP[None] * 0.75 + r * 0.6 - fw * 0.1)
     for it in range(2):
         M = arm_ik_pole(T, M, H, 'Right', tgt, pole7, w7)
@@ -486,7 +596,7 @@ def main():
     ph.matrix_world = (G.matrix_world @ G.pose.bones['hand.R'].matrix) @ REL
     cp = pen.constraints.new('CHILD_OF'); cp.name = 'pocket'; cp.target = pk; cp.inverse_matrix = Matrix()
     ch = pen.constraints.new('CHILD_OF'); ch.name = 'hand'; ch.target = ph; ch.inverse_matrix = Matrix()
-    for f, a_, b_ in ((1, 1, 0), (fg, 0, 1)):
+    for f, a_, b_ in ((1, 1, 0), (fg, 0, 1), (frames(8)[0], 1, 0)):
         cp.influence = a_; ch.influence = b_
         cp.keyframe_insert('influence', frame=f); ch.keyframe_insert('influence', frame=f)
     for fc in pen.animation_data.action.fcurves:

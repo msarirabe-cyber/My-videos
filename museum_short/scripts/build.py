@@ -36,7 +36,7 @@ head = np.concatenate([S[(S[:, 2] > band_z) & (S[:, 2] < band_z + 0.05)], Hh[(Hh
 cx, cy = (head[:, 0].max() + head[:, 0].min()) / 2, (head[:, 1].max() + head[:, 1].min()) / 2
 rx, ry = (head[:, 0].max() - head[:, 0].min()) / 2, (head[:, 1].max() - head[:, 1].min()) / 2
 print('CAP fit', round(cx, 3), round(cy, 3), round(rx, 3), round(ry, 3), 'band', round(band_z, 3))
-cap = props.build_cap((cx, cy), (rx + 0.004, ry + 0.004), band_z, (0, -1, 0))
+cap = props.build_cap((cx, cy), (rx + 0.007, ry + 0.007), band_z, (0, -1, 0))
 top_needed = S[:, 2].max() + 0.008
 if band_z + 0.105 < top_needed:
     cap.scale.z = (top_needed - band_z) / 0.105
@@ -112,7 +112,7 @@ chest_z = shoulder_z.z - 0.12
 i, p = tee_point(-0.095, chest_z + 0.02)
 badge = props.build_badge(); badge.location = Vector(p) + Vector((0, -0.0025, 0))
 vert_parent(badge, tee, near3(p))
-pocket, flap = props.build_pocket()
+pocket, flap = props.build_pocket(h=0.07)
 i, pp = tee_point(0.095, chest_z + 0.03)
 bpy.data.objects.remove(flap)            # open pocket: the pen sticks out of it
 # pocket shape: conform to the tee surface (project every pocket vertex onto the shirt + 9 mm stand-off at the pen)
@@ -136,7 +136,7 @@ sw = pocket.modifiers.new('outside', 'SHRINKWRAP'); sw.target = tee; sw.wrap_met
 pocket.modifiers.move(len(pocket.modifiers) - 1, 1)
 # pen: in the pocket, clip over the pocket's front edge, upright, button up
 pen, pen_btn = props.build_pen()
-pen.location = Vector(pp) + Vector((PEN_X, 0, -0.085))
+pen.location = Vector(pp) + Vector((PEN_X, 0, -0.067))
 loc, nrm, _, _ = bvh.find_nearest(pen.location + Vector((0, -0.05, 0)))
 pen.location = loc + nrm * (0.0015 + 0.0046)
 pen.rotation_euler = (math.radians(-6), 0, 0)
