@@ -196,16 +196,23 @@ def hands_behind_back(T, M, H, w, back=0.0, sides=('Right', 'Left')):
     return M
 
 
+HIP_N = {}
+
+
 def hands_on_hips(T, M, H, w, out=0.0):
     P, r, fw = body_axes(T, M, H)
     hip = P[:, T.map['Hips']]
     for side, sg in (('Right', 1), ('Left', -1)):
-        tgt = hip + r * sg * (0.215 + out) + UP * 0.10 - fw * 0.02
+        tgt = hip + r * sg * (0.215 + out) + UP * 0.135 + fw * 0.012
         pole = norm(r * sg * 0.95 - fw * 0.3)
         M = arm_ik_pole(T, M, H, side, tgt, pole, w)
         # fingers forward-down along the hip, palm on the hip
-        f_dir = norm(fw * 0.55 - UP * 0.8)
-        palm = -r * sg
+        if side in HIP_N:
+            nb = HIP_N[side]          # (r, fw, up) components of the hip surface normal
+            palm = norm(-(r * nb[0] + fw * nb[1] + UP * nb[2]))
+        else:
+            palm = -r * sg
+        f_dir = norm(fw * 0.85 - UP * 0.4); f_dir = norm(f_dir - palm * np.sum(f_dir * palm, 1, keepdims=True))
         Rn = np.stack([hand_rot(T, side, f_dir[k], palm[k]) for k in range(NF)])
         M = set_hand(T, M, side, Rn, w)
     return M
@@ -218,11 +225,12 @@ def finger_on_chin(T, M, H, w, chin_off):
     head = P[:, ihd]
     Rh = M[:, ihd] @ T.R[ihd].T
     chin = head + np.einsum('fij,j->fi', Rh, chin_off)
-    tgt = chin - UP * 0.075 + fw * 0.02
-    pole = norm(-UP * 0.9 + r * 0.35 + fw * 0.2)
+    # hand in front of the face, straight index finger pointing back to the chin
+    f_dir = norm(UP * 0.92 + fw * 0.30)
+    palm = norm(-r * 0.95 - fw * 0.2)
+    tgt = chin + fw * 0.035 - f_dir * 0.17
+    pole = norm(-UP * 0.9 + r * 0.45 + fw * 0.1)
     M = arm_ik_pole(T, M, H, 'Right', tgt, pole, w)
-    f_dir = norm(UP * 0.85 + fw * 0.25 - r * 0.25)
-    palm = norm(-fw * 0.3 - r * 0.9)
     Rn = np.stack([hand_rot(T, 'Right', f_dir[k], palm[k]) for k in range(NF)])
     M = set_hand(T, M, 'Right', Rn, w)
     return M
@@ -241,7 +249,7 @@ def abduct(T, M, H, side, ang_deg):
     return M
 
 
-def level_posture(T, M, H, max_tilt=3.0, max_roll=6.0):
+def level_posture(T, M, H, max_tilt=3.0, max_roll=4.5):
     """shoulder line within max_tilt deg of level (counter-roll of the upper spine) and the head's side
     roll within max_roll deg (counter-roll of neck/head) - CLAUDE.md 10.3 / UPDATES staging A1-A2"""
     P, r, fw = body_axes(T, M, H)
@@ -301,7 +309,7 @@ def min_gap(A, B):
 
 
 RELAX = {'Index': (12, 14, 8), 'Middle': (15, 17, 10), 'Ring': (18, 20, 12), 'Pinky': (22, 24, 14), 'Thumb': (6, 6, 6)}
-THINK = {'Index': (55, 70, 40), 'Middle': (75, 90, 60), 'Ring': (80, 95, 60), 'Pinky': (85, 95, 60), 'Thumb': (10, 15, 15)}
+THINK = {'Index': (6, 10, 6), 'Middle': (55, 62, 38), 'Ring': (58, 66, 40), 'Pinky': (60, 66, 40), 'Thumb': (12, 12, 10)}
 HIPS_F = {'Index': (8, 10, 6), 'Middle': (8, 10, 6), 'Ring': (10, 12, 8), 'Pinky': (12, 14, 8), 'Thumb': (4, 4, 4)}
 BACK_F = {'Index': (22, 26, 14), 'Middle': (26, 30, 16), 'Ring': (30, 34, 18), 'Pinky': (34, 38, 20), 'Thumb': (10, 10, 10)}
 
@@ -384,15 +392,32 @@ def main():
     G = bpy.data.objects['Guard']; body = bpy.data.objects['Fool.body']
     lab = mesh_labels(body)
     T, M, H = guard_body(G, PLAN)
+    gd = json.load(open(os.path.join(HERE, '..', 'data', 'grip.json')))
+    tg = 10.98
+    QR = {k: finger_quats(G, v) for k, v in (('relax', RELAX), ('think', THINK), ('hips', HIPS_F), ('back', BACK_F),
+                                               ('grip', {k2: tuple(v2) for k2, v2 in gd['curls'].items()}))}
+    QL = {k: finger_quats(G, v, 'L') for k, v in (('relax', RELAX), ('hips', HIPS_F), ('back', BACK_F))}
+    tl = []
+    def put(t, side, nm): tl.append((F(t) if isinstance(t, float) else t, side, (QR if side == 'R' else QL)[nm]))
+    for sd in ('R', 'L'):
+        put(1, sd, 'back'); put(frames(3)[1], sd, 'back'); put(frames(4)[0], sd, 'relax'); put(frames(4)[1], sd, 'relax')
+        put(frames(5)[0], sd, 'back')
+        put(frames(8)[0], sd, 'back'); put(frames(8)[1], sd, 'back')
+        put(frames(9)[0], sd, 'relax'); put(NF, sd, 'relax')
+    put(frames(6)[1], 'R', 'back')
+    put(frames(7)[0], 'R', 'relax'); put(10.80, 'R', 'relax'); put(tg, 'R', 'grip'); put(frames(7)[1], 'R', 'grip')
+    put(frames(7)[1], 'L', 'back'); put(frames(7)[0], 'R', 'relax')
+    def write(Mx):
+        mocap.write_action(T, Mx, H, 1, 'guard'); key_fingers(G, tl)
     M = acting_layers(T, M, H)
-    W_BACK = {'Right': ins(1) + ins(2) + ins(3) + ins(5), 'Left': ins(1) + ins(2) + ins(3) + ins(5) + ins(6) + ins(7)}
+    W_BACK = {'Right': ins(1) + ins(2) + ins(3) + ins(5) + ins(6) + ins(8), 'Left': ins(1) + ins(2) + ins(3) + ins(5) + ins(6) + ins(7) + ins(8)}
     M_pre_back = M.copy()
     M = hands_behind_back(T, M, H, W_BACK)
     P, r, fw = body_axes(T, M, H)
 
     # ---------------- shot 4: sit ON the bench (measure the seat of the trousers on the mesh)
     a4, b4 = frames(4)
-    mocap.write_action(T, M, H, 1, 'guard')
+    write(M)
     butt = np.isin(lab, ['Hips', 'pelvis.L', 'pelvis.R', 'thigh.L', 'thigh.R'])
     dz = np.zeros(NF)
     for it in range(2):
@@ -404,7 +429,7 @@ def main():
         idx = np.arange(a4, b4 + 1, 3) - 1
         d = np.interp(np.arange(a4 - 1, b4), idx, dz[idx])
         H[a4 - 1:b4, 2] += d
-        mocap.write_action(T, M, H, 1, 'guard')
+        write(M)
     # legs: stretched forward, heels on the floor (planted, no slide)
     P, r, fw = body_axes(T, M, H)
     for side in ('Left', 'Right'):
@@ -416,14 +441,14 @@ def main():
         w = ins(4)
         Mn = leg_ik(T, M, H, side, tgt, P)
         M[w > 0] = Mn[w > 0]
-    mocap.write_action(T, M, H, 1, 'guard')
+    write(M)
     # feet: lowest shoe point on the floor (0-2 mm) for the seated frames
     foot = np.isin(lab, ['foot.L', 'foot.R', 'toe.L', 'toe.R', 'heel.02.L', 'heel.02.R'])
     sc.frame_set((a4 + b4) // 2); fz = eval_co(body)[foot][:, 2].min()
     print('SEAT: feet min z', round(fz, 4))
 
     # ---------------- feet on the floor in every standing / walking shot (lowest shoe point 0.5 mm above z=0)
-    mocap.write_action(T, M, H, 1, 'guard')
+    write(M)
     fz = np.zeros(NF)
     for f in range(1, NF + 1):
         sh_ = next(k for k in range(1, 11) if frames(k)[0] <= f <= frames(k)[1])
@@ -431,8 +456,8 @@ def main():
         sc.frame_set(f); fz[f - 1] = eval_co(body)[foot][:, 2].min()
     for i in (1, 2, 3, 5, 6, 7, 8, 9):
         a_, b_ = frames(i)
-        H[a_ - 1:b_, 2] -= sm(fz[a_ - 1:b_] - 0.0005, 1.0)
-    mocap.write_action(T, M, H, 1, 'guard')
+        H[a_ - 1:b_, 2] -= sm(fz[a_ - 1:b_] - 0.0005, 0.0 if i == 9 else 1.0)
+    write(M)
 
     # ---------------- posture: level shoulders, head upright (<= 6 deg roll)
     M, tilt0, roll0 = level_posture(T, M, H)
@@ -447,9 +472,11 @@ def main():
     Mbase = M.copy()
     def arm_depth(s_, sd, Mx):
         a_, b_ = frames(s_); worst = 0.0
-        sidx = np.nonzero((SIDE == sd[0]) & pure)[0][::2]
+        sidx0 = np.nonzero((SIDE == sd[0]) & pure)[0][::2]
         for f in range(a_, b_ + 1, 4):
             sc.frame_set(f); co, pl = pen_test.eval_obj(body)
+            el = np.array(G.matrix_world @ G.pose.bones['forearm.' + sd[0]].head)
+            sidx = sidx0[np.linalg.norm(co[sidx0] - el, axis=1) > 0.06]
             mask = [ps != sd[0] for ps in poly_side]
             worst = max(worst, pen_test.depth_inside(co[sidx], co, pl, mask))
         return worst
@@ -458,7 +485,7 @@ def main():
         for (s_, sd), v in ang.items():
             w = ins(s_) * v
             M = abduct(T, M, H, sd, w)
-        mocap.write_action(T, M, H, 1, 'guard')
+        write(M)
         done = True
         for (s_, sd) in ang:
             d = arm_depth(s_, sd, M)
@@ -470,9 +497,9 @@ def main():
     M_ab = M.copy(); back = 0.0
     for it in range(6):
         M = hands_behind_back(T, M_ab.copy(), H, W_BACK, back)
-        mocap.write_action(T, M, H, 1, 'guard')
+        write(M)
         worst = 0.0
-        for s_ in (1, 2, 3, 5, 6, 7):
+        for s_ in (1, 2, 3, 5, 6, 7, 8):
             for sd in ('Left', 'Right'):
                 if W_BACK[sd][frames(s_)[0] - 1] < 0.5: continue
                 worst = max(worst, arm_depth(s_, sd, M))
@@ -488,38 +515,35 @@ def main():
     low = jaw[jaw[:, 2] < np.percentile(jaw[:, 2], 12)]
     chin = low[np.argmin(low[:, 1])]
     chin_off = T.R[T.map['Head']].T @ (chin - head_rest) if False else (chin - head_rest)
-    w6 = ins(6)
-    up_off = 0.0
+    w6 = ins(6) * 0
     face_lab = np.isin(lab, ['Head', 'Jaw', 'Neck', 'spine.005'])
     hand_lab = np.isin(lab, list(HAND_R))
     t6 = F(9.3)
-    for it in range(7):
+    def eval6_unused(up_off):
         M6 = finger_on_chin(T, M.copy(), H, w6, chin_off + np.array([0, 0, up_off]))
-        mocap.write_action(T, M6, H, 1, 'guard')
-        key_fingers(G, [(t6, 'R', finger_quats(G, THINK))])
-        sc.frame_set(t6); co = eval_co(body)
-        g = min_gap(co[hand_lab], co[face_lab])
-        print('CHIN gap mm', round(g * 1000, 2), 'off', round(up_off, 4))
-        if 0.0008 < g < 0.0025: break
-        up_off += (g - 0.0015) * 0.9
+        write(M6); sc.frame_set(t6); co = eval_co(body)
+        g = min_gap(co[hand_lab], co[face_lab]); d = arm_depth(6, 'Right', M6)
+        print('CHIN off', round(up_off, 4), 'gap mm', round(g * 1000, 2), 'pen mm', round(d * 1000, 2))
+        return g, d, M6
+    best = None
+    M6 = M
     M = M6
 
     # ---------------- shot 8: hands on hips (palms resting on the hips)
-    w8 = ins(8) * win(13.05, 99, 0.35, 0.1)
-    t8 = F(14.3); outv = 0.0
+    w8 = ins(8) * 0
+    t8 = F(14.3)
     hip_lab = np.isin(lab, ['Hips', 'pelvis.L', 'pelvis.R', 'thigh.L', 'thigh.R', 'Spine'])
-    for it in range(7):
+    def eval8(outv):
         M8 = hands_on_hips(T, M.copy(), H, w8, outv)
-        mocap.write_action(T, M8, H, 1, 'guard')
-        sc.frame_set(t8); co = eval_co(body)
-        g = min_gap(co[hand_lab], co[hip_lab])
-        print('HIPS gap mm', round(g * 1000, 2), 'out', round(outv, 4))
-        if 0.0008 < g < 0.0025: break
-        outv -= (g - 0.0015) * 0.9
+        write(M8); sc.frame_set(t8); co = eval_co(body)
+        g = min_gap(co[hand_lab], co[hip_lab]); d = max(arm_depth(8, 'Left', M8), arm_depth(8, 'Right', M8))
+        print('HIPS out', round(outv, 4), 'gap mm', round(g * 1000, 2), 'pen mm', round(d * 1000, 2))
+        return g, d, M8
+    best = None
+    M8 = M
     M = M8
 
     # ---------------- shot 7: pen from the pocket to the canvas
-    gd = json.load(open(os.path.join(HERE, '..', 'data', 'grip.json')))
     REL = Matrix(gd['rel']) @ Matrix.Translation((0, 0, -0.068)); REL_I = REL.inverted()
     pk = bpy.data.objects['PenPocket']
     a7, b7 = frames(7)
@@ -539,7 +563,6 @@ def main():
     palm_draw = Vector((-0.55, 0.45, -0.70))
     def drawW(p, lift=0.0):
         return pen_pose(p + Vector((0, -lift, 0)), zdraw, palm_draw)
-    tg = 10.98                   # grab
     keys = [  # (time, pen world matrix or 'pocket')
         (11.30, None), (11.55, None), (11.95, drawW(dots[(1, 'L')], 0.02)),
         (12.03, drawW(dots[(1, 'L')])), (12.09, drawW(dots[(1, 'L')], 0.004)), (12.14, drawW(dots[(1, 'R')], 0.004)),
@@ -556,7 +579,7 @@ def main():
         # pull out along the pen axis, then away from the chest
         ax = PW0.to_3x3() @ Vector((0, 0, 1)); fwv = Vector(fw[f - 1])
         out1 = PW0.copy(); out1.translation = PW0.translation + ax * 0.10 + fwv * 0.13
-        mid = pen_pose(Vector(Pfk[f - 1, T.map['Spine2']]) + fwv * 0.38 + Vector((0.12, 0, 0.12)), zdraw, palm_draw)
+        mid = pen_pose(Vector(Pfk[f - 1, T.map['Spine2']]) + fwv * 0.42 + Vector((0.12, 0, -0.02)), zdraw, palm_draw)
         seq = [(tg, PW0), (11.30, out1), (11.55, mid)] + [(tt, m) for tt, m in keys if m is not None]
         for (t0, m0), (t1, m1) in zip(seq[:-1], seq[1:]):
             if t <= t1:
@@ -577,11 +600,11 @@ def main():
         tgt[f - 1] = np.array(HB.translation)
         Rt[f - 1] = np.array(HB.to_3x3().normalized())
         w7[f - 1] = 1.0
-    pole7 = norm(-UP[None] * 0.75 + r * 0.6 - fw * 0.1)
+    pole7 = norm(-UP[None] * 0.7 + r * 0.55 + fw * 0.35)
     for it in range(2):
         M = arm_ik_pole(T, M, H, 'Right', tgt, pole7, w7)
         M = set_hand(T, M, 'Right', Rt, w7)
-    mocap.write_action(T, M, H, 1, 'guard')
+    write(M)
     # check: the hand matrix really equals the target (pen does not jump at the grab)
     sc.frame_set(fg); HBb = G.matrix_world @ G.pose.bones['hand.R'].matrix
     err = ((HBb @ REL).translation - pocketW[fg].translation).length
@@ -615,21 +638,8 @@ def main():
     print('PEN tip vs canvas at touches (mm, + = behind canvas surface)', tipcheck)
 
     # ---------------- final guard action + fingers
-    mocap.write_action(T, M, H, 1, 'guard')
+    write(M)
     np.savez(os.path.join(HERE, '..', 'build', 'guard_final.npz'), M=M, H=H)
-    QR = {k: finger_quats(G, v) for k, v in (('relax', RELAX), ('think', THINK), ('hips', HIPS_F), ('back', BACK_F),
-                                               ('grip', {k2: tuple(v2) for k2, v2 in gd['curls'].items()}))}
-    QL = {k: finger_quats(G, v, 'L') for k, v in (('relax', RELAX), ('hips', HIPS_F), ('back', BACK_F))}
-    tl = []
-    def put(t, side, nm): tl.append((F(t) if isinstance(t, float) else t, side, (QR if side == 'R' else QL)[nm]))
-    put(1, 'R', 'back'); put(1, 'L', 'back'); put(frames(3)[1], 'R', 'back'); put(frames(3)[1], 'L', 'back')
-    put(frames(4)[0], 'R', 'relax'); put(frames(4)[0], 'L', 'relax')
-    put(frames(6)[0], 'R', 'relax'); put(8.60, 'R', 'relax'); put(8.92, 'R', 'think'); put(frames(6)[1], 'R', 'think')
-    put(frames(7)[0], 'R', 'relax'); put(10.80, 'R', 'relax'); put(tg, 'R', 'grip'); put(frames(7)[1], 'R', 'grip')
-    put(frames(8)[0], 'R', 'relax'); put(frames(8)[0], 'L', 'relax'); put(13.10, 'R', 'relax'); put(13.10, 'L', 'relax')
-    put(13.40, 'R', 'hips'); put(13.40, 'L', 'hips'); put(frames(8)[1], 'R', 'hips'); put(frames(8)[1], 'L', 'hips')
-    put(frames(9)[0], 'R', 'relax'); put(frames(9)[0], 'L', 'relax')
-    key_fingers(G, tl)
     # constant across cuts: set interpolation of finger keys at shot starts to keep the hold
     print('ANIM guard done')
     return T, M, H, fw, r

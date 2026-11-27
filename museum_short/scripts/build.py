@@ -43,7 +43,7 @@ if band_z + 0.105 < top_needed:
 # hair above the band is under the cap: remove those faces (they would poke through the crown)
 bm = bmesh.new(); bm.from_mesh(body.data); bm.verts.ensure_lookup_table()
 mw = body.matrix_world
-kill = [f for f in bm.faces if f.material_index in hair_i and max((mw @ v.co).z for v in f.verts) > band_z + 0.004]
+kill = [f for f in bm.faces if f.material_index in hair_i and max((mw @ v.co).z for v in f.verts) > band_z - 0.006]
 bmesh.ops.delete(bm, geom=kill, context='FACES_ONLY'); bm.to_mesh(body.data); bm.free()
 print('CAP removed hair faces', len(kill))
 # parent cap to the Head bone keeping its world transform
@@ -112,7 +112,7 @@ chest_z = shoulder_z.z - 0.12
 i, p = tee_point(-0.095, chest_z + 0.02)
 badge = props.build_badge(); badge.location = Vector(p) + Vector((0, -0.0025, 0))
 vert_parent(badge, tee, near3(p))
-pocket, flap = props.build_pocket(h=0.07)
+pocket, flap = props.build_pocket(h=0.06)
 i, pp = tee_point(0.095, chest_z + 0.03)
 bpy.data.objects.remove(flap)            # open pocket: the pen sticks out of it
 # pocket shape: conform to the tee surface (project every pocket vertex onto the shirt + 9 mm stand-off at the pen)
@@ -136,7 +136,7 @@ sw = pocket.modifiers.new('outside', 'SHRINKWRAP'); sw.target = tee; sw.wrap_met
 pocket.modifiers.move(len(pocket.modifiers) - 1, 1)
 # pen: in the pocket, clip over the pocket's front edge, upright, button up
 pen, pen_btn = props.build_pen()
-pen.location = Vector(pp) + Vector((PEN_X, 0, -0.067))
+pen.location = Vector(pp) + Vector((PEN_X, 0, -0.057))
 loc, nrm, _, _ = bvh.find_nearest(pen.location + Vector((0, -0.05, 0)))
 pen.location = loc + nrm * (0.0015 + 0.0046)
 pen.rotation_euler = (math.radians(-6), 0, 0)
@@ -172,18 +172,43 @@ for k in range(nseg):
 for k in range(nseg):
     a0, a1 = rows[k], rows[(k + 1) % nseg]
     bm.faces.new((a0[0], a1[0], a1[1], a0[1]))
-belt = props.obj_from_bm('Belt', bm, props.mat('Belt', (0.012, 0.011, 0.01), 0.4))
-buckle = props.rounded_box('BeltBuckle', (0.045, 0.006, 0.036), 0.003, props.mat('BuckleMetal', (0.35, 0.35, 0.37), 0.3, 1.0))
-fr = ring[np.argmin(ring[:, 1])]; buckle.location = Vector((fr[0] * 0 + cx_, fr[1] - 0.0115, belt_z))
-skin_like(belt)
-sw = belt.modifiers.new('outside', 'SHRINKWRAP'); sw.target = tee; sw.wrap_method = 'NEAREST_SURFACEPOINT'; sw.wrap_mode = 'OUTSIDE_SURFACE'; sw.offset = 0.0028
-s = belt.modifiers.new('thick', 'SOLIDIFY'); s.thickness = 0.004; s.offset = 1
-vert_parent(buckle, tee, near3(np.array(buckle.location)))
+bm.free()
+# belt painted into the uniform (rest-position band on the mesh -> follows every deformation, never intersects)
+me = tee.data
+rest = me.attributes.get('rest') or me.attributes.new('rest', 'FLOAT_VECTOR', 'POINT')
+rest.data.foreach_set('vector', np.array([tee.matrix_world @ v.co for v in me.vertices]).ravel())
+front_x = cx_
+for mname in ('Guard_shirt', 'Guard_trousers'):
+    m = bpy.data.materials[mname]; nt = m.node_tree; N, L = nt.nodes, nt.links
+    bsdf = [n for n in N if n.type == 'BSDF_PRINCIPLED'][0]
+    src = bsdf.inputs['Base Color'].links[0].from_socket
+    at = N.new('ShaderNodeAttribute'); at.attribute_name = 'rest'
+    sp = N.new('ShaderNodeSeparateXYZ'); L.new(at.outputs['Vector'], sp.inputs[0])
+    def band(sock, lo, hi):
+        g1 = N.new('ShaderNodeMath'); g1.operation = 'GREATER_THAN'; L.new(sock, g1.inputs[0]); g1.inputs[1].default_value = lo
+        l1 = N.new('ShaderNodeMath'); l1.operation = 'LESS_THAN'; L.new(sock, l1.inputs[0]); l1.inputs[1].default_value = hi
+        m_ = N.new('ShaderNodeMath'); m_.operation = 'MULTIPLY'; L.new(g1.outputs[0], m_.inputs[0]); L.new(l1.outputs[0], m_.inputs[1]); return m_.outputs[0]
+    zb = band(sp.outputs['Z'], belt_z - 0.019, belt_z + 0.019)
+    xb = band(sp.outputs['X'], front_x - 0.024, front_x + 0.024)
+    yb = band(sp.outputs['Y'], -1.0, cy_)                    # front half only
+    zb2 = band(sp.outputs['Z'], belt_z - 0.017, belt_z + 0.017)
+    bk = N.new('ShaderNodeMath'); bk.operation = 'MULTIPLY'; L.new(xb, bk.inputs[0]); L.new(yb, bk.inputs[1])
+    bk2 = N.new('ShaderNodeMath'); bk2.operation = 'MULTIPLY'; L.new(bk.outputs[0], bk2.inputs[0]); L.new(zb2, bk2.inputs[1])
+    mx = N.new('ShaderNodeMix'); mx.data_type = 'RGBA'; L.new(zb, mx.inputs[0]); L.new(src, mx.inputs[6]); mx.inputs[7].default_value = (0.012, 0.011, 0.010, 1)
+    mx2 = N.new('ShaderNodeMix'); mx2.data_type = 'RGBA'; L.new(bk2.outputs[0], mx2.inputs[0]); L.new(mx.outputs[2], mx2.inputs[6]); mx2.inputs[7].default_value = (0.45, 0.45, 0.47, 1)
+    L.new(mx2.outputs[2], bsdf.inputs['Base Color'])
+    met = N.new('ShaderNodeMath'); met.operation = 'MULTIPLY'; L.new(bk2.outputs[0], met.inputs[0]); met.inputs[1].default_value = 1.0
+    L.new(met.outputs[0], bsdf.inputs['Metallic'])
+    ro = N.new('ShaderNodeMix'); ro.data_type = 'FLOAT'; L.new(zb, ro.inputs[0]); ro.inputs[2].default_value = bsdf.inputs['Roughness'].default_value; ro.inputs[3].default_value = 0.42
+    L.new(ro.outputs[0], bsdf.inputs['Roughness'])
 radio = props.build_radio()
-sd_pt = ring[np.argmax(ring[:, 0])]                 # his left hip (+X)
-radio.location = Vector((sd_pt[0] + 0.036, sd_pt[1] + 0.010, belt_z - 0.035))
-radio.rotation_euler = (0, 0, math.radians(90))
-vert_parent(radio, tee, near3(np.array(sd_pt)))
+# radio clipped on the belt at his left-back hip (clear of hands on hips and arm swing)
+dirv = np.array([0.62, 0.78])                        # +X = his left, +Y = his back (rest pose faces -Y)
+sd_pt = ring[np.argmax((ring[:, 0] - cx_) * dirv[0] + (ring[:, 1] - cy_) * dirv[1])]
+nrm2 = np.array([sd_pt[0] - cx_, sd_pt[1] - cy_]); nrm2 /= np.linalg.norm(nrm2)
+radio.location = Vector((sd_pt[0] + nrm2[0] * 0.024, sd_pt[1] + nrm2[1] * 0.024, belt_z - 0.03))
+radio.rotation_euler = (0, 0, math.atan2(nrm2[1], nrm2[0]) - math.pi / 2)
+bone_parent(radio, guard, 'Hips')
 
 # ---------------------------------------------------------------- gallery
 gal = gallery.load('baked')

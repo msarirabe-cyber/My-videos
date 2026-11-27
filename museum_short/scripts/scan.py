@@ -106,7 +106,7 @@ issues = []
 def bad(f, kind, what, val):
     issues.append(dict(frame=f, kind=kind, what=what, mm=round(float(val) * 1000, 2)))
 
-props_on_guard = ['Cap', 'CapVisor', 'Badge', 'Pocket', 'Belt', 'BeltBuckle', 'Radio']
+props_on_guard = ['Cap', 'CapVisor', 'Badge', 'Pocket', 'Radio']
 pen = bpy.data.objects['Pen']
 prev = None
 a7, b7 = frames(7); grab = F(10.98)
@@ -124,8 +124,11 @@ for f in range(F0, F1 + 1):
         if shot != 4 and fz > 0.003 and shot not in (9,): bad(f, 'float', 'guard feet above floor', fz)
         # ---- body vs body (winding number of the whole body: own surface 0.5, inside another part +1)
         BT = tris(pl); btree = BVHTree.FromPolygons([tuple(v) for v in co], pl)
+        EL = {'armR': np.array(G.matrix_world @ G.pose.bones['forearm.R'].head), 'armL': np.array(G.matrix_world @ G.pose.bones['forearm.L'].head),
+              'legR': np.array(G.matrix_world @ G.pose.bones['shin.R'].head), 'legL': np.array(G.matrix_world @ G.pose.bones['shin.L'].head)}
         for src in ('armR', 'armL', 'legR', 'legL'):
             sel = np.nonzero((PART == src) & PURE)[0][::2]
+            sel = sel[np.linalg.norm(co[sel] - EL[src], axis=1) > 0.06]      # elbow / knee crease (hidden joint compression)
             P_ = co[sel]
             w = winding(P_, co, BT)
             # depth: distance to the nearest surface of the OTHER parts
