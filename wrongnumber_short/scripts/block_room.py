@@ -1,0 +1,165 @@
+"""ROOM block (frames 1-110 and 253-273): his living room at night.
+S1 [his grin, then the weed in the open duffel], S2 [thumb typing, green bubble], fly INTO the screen (join J1);
+S5 tail: come OUT of his screen (join J2), the reply bubble is there, small fist pump."""
+import bpy, sys, math
+import numpy as np
+sys.path.insert(0, '/home/user/My-videos/wrongnumber_short/scripts')
+from mathutils import Vector, Matrix
+import lib, sets, chars, props, act, cam, rig, mocap
+from timing import *
+
+AT = (1.30, -3.32); HEAD = 180          # faces +Y (towards the sofa)
+TABLE_TOP = 0.365
+BAG_AT = (2.02, -2.36)
+GREEN_XY = (0.010, -0.002); GREY_XY = (-0.013, 0.014)
+WHITE_IN = (-0.014, 0.036)      # empty white chat area the camera flies into
+WHITE_OUT = (0.016, 0.036)
+
+
+def build(f0=1, f1=273):
+    sc = lib.reset()
+    sc.frame_start, sc.frame_end = f0, f1
+    S = sets.build_room()
+    # props: open duffel on the coffee table with the herb bag inside
+    bag = props.duffel('Duffel', open_amt=1.0)
+    bag.location = (BAG_AT[0], BAG_AT[1], TABLE_TOP); bag.rotation_euler.z = math.radians(8)
+    herb = props.herb_bag('Herb', L=0.30, W=0.20, H=0.07)
+    herb.parent = bag; herb.location = (0.0, 0.0, 0.05); herb.scale = (1.0, 0.95, 1.0)
+    # the idiot + phone
+    c = chars.idiot('Idiot')
+    n = f1 - f0 + 1
+    seq = act.loop_seq('idle_still', 0.5, 9.0, n / 30.0, speed=0.85)
+    res = act.apply_at(c, seq, f0, AT, HEAD)
+    res.M = res.M[:n]; res.hips = res.hips[:n]
+    F = n
+    pc, pR = act.phone_frames(res, drop=0.05)
+    act.hold_phone(res, pc, pR, np.ones(F))
+    # thumb: taps during S2, one tap on the reply? (no) - rest on the left edge otherwise
+    pts = np.tile([-0.030, -0.03], (F, 1)).astype(float); wt = np.zeros(F)
+    taps = [(TEXTS - 12 + 6 * k) for k in range(5)]
+    keyspots = [(-0.018, -0.040), (0.004, -0.048), (-0.010, -0.032), (0.012, -0.040), (0.026, -0.010)]   # last = send
+    for (tf, xy) in zip(taps, keyspots):
+        for d in range(-3, 4):
+            i = tf + d - f0
+            if 0 <= i < F:
+                pts[i] = xy; wt[i] = max(wt[i], math.cos(d / 3.0 * math.pi / 2) ** 2)
+    # ease the thumb out to the keys and back
+    on = rig.ramp(F, taps[0] - 8 - f0, taps[0] - 3 - f0, taps[-1] + 3 - f0, taps[-1] + 9 - f0)
+    rest = np.array([-0.030, -0.03])
+    pts = rest + (pts - rest) * on[:, None]
+    for i in range(F):
+        if on[i] > 0.99 and wt[i] == 0:
+            # between taps: hover over the last/next key
+            pass
+    act.thumb_taps(res, pc, pR, wt, pts)
+    # head: look at the bag in S1, at the phone from S2 on
+    bagc = np.array([BAG_AT[0], BAG_AT[1], TABLE_TOP + 0.2])
+    w_bag = rig.ramp(F, 0, 1, WEED + 14 - f0, WEED + 26 - f0) * 0.8
+    act.look_at(res, np.tile(bagc, (F, 1)), w_bag)
+    w_ph = rig.ramp(F, WEED + 14 - f0, WEED + 26 - f0)
+    act.look_at(res, pc + pR[:, :, 2] * 0.0, w_ph * 0.9)
+    # small fist pump with the free right hand after the reply arrives (CMU 'cheer' right arm, damped)
+    fist_pump(c, res, J2 + 4, f0)
+    act.smooth_all(res, 1.0)
+    act.commit(res)
+    # phone: build, attach to the left hand with the grip offset
+    ph = props.phone('PhoneIdiot', [('green', 'bubble_green.png', GREEN_XY[0], GREEN_XY[1], 0.040),
+                                    ('grey', 'bubble_grey.png', GREY_XY[0], GREY_XY[1], 0.032)])
+    k0 = TEXTS - f0
+    act.attach_at(ph, res, 'LeftHand', TEXTS, act.mat4(pc[k0], pR[k0]))
+    props.key_bubble(bpy.data.objects['PhoneIdiot_green'], BUYER - 2)
+    props.key_bubble(bpy.data.objects['PhoneIdiot_grey'], J2 - 6)
+    pc, pR = act.phone_world(ph, f0, f1)
+    return dict(c=c, res=res, pc=pc, pR=pR, phone=ph, bag=bag, f0=f0)
+
+
+def fold_handles(bag):
+    pass
+
+
+def fist_pump(c, res, f_start, f0):
+    """right arm: CMU 'cheer' (79_69) arm throw, damped to a chest-high fist pump"""
+    T = res.T
+    F = len(res.M)
+    i0 = f_start - f0
+    if i0 >= F:
+        return
+    seq = mocap.Sequence(); seq.add('cheer', 3.45, 4.6, speed=1.0)
+    # retarget on the same armature into a temp result (no write): use apply then restore
+    save = c.arm.animation_data.action if c.arm.animation_data else None
+    r2 = mocap.apply(c.arm, seq, start_frame=1, at=AT, heading=HEAD, plant_feet=False)
+    n2 = len(r2.M)
+    w = np.zeros(F)
+    for i in range(F):
+        k = i - i0
+        if 0 <= k < n2:
+            w[i] = math.sin(min(1.0, k / (n2 * 0.5)) * math.pi / 2) if k < n2 * 0.5 else 1.0
+        elif k >= n2:
+            w[i] = 1.0
+    w *= 0.75
+    bones = [b for b in ('RightShoulder', 'RightArm', 'RightForeArm', 'RightHand') if T.j(b) is not None]
+    from mocap import slerp_mats
+    for b in bones:
+        ib = T.map[b]
+        src = np.array([r2.M[min(max(i - i0, 0), n2 - 1), ib] for i in range(F)])
+        # express the source arm relative to its own chest, then put it on our chest
+        ich = T.map['Spine2'] if T.j('Spine2') is not None else T.map['Spine1']
+        src_rel = np.array([r2.M[min(max(i - i0, 0), n2 - 1), ich].T for i in range(F)]) @ src
+        tgt = res.M[:, ich] @ src_rel
+        new = slerp_mats(res.M[:, ib], tgt, w)
+        D = new @ np.swapaxes(res.M[:, ib], -1, -2)
+        res.M = rig.rotate_subtree(T, res.M, ib, D) if False else _rot_only(T, res.M, ib, D)
+    rig.curl(res, 'Right', {'Index': (85, 95, 60), 'Middle': (85, 95, 60), 'Ring': (85, 95, 60), 'Pinky': (85, 95, 60), 'Thumb': (30, 40, 30)}, w / 0.75)
+    if save is not None:
+        c.arm.animation_data.action = save
+
+
+def _rot_only(T, M, ib, D):
+    """rotate bone ib only (children keep their own world rotation relative change applied too)"""
+    return rig.rotate_subtree(T, M, ib, D)
+
+
+def camera_keys(B):
+    pc, pR, f0 = B['pc'], B['pR'], B['f0']
+    head = np.array(B['res'].T.head('Head'))
+    hp = act.P(B['res'])[:, B['res'].T.map['Head']]
+    Dh = B['res'].M[:, B['res'].T.map['Head']] @ B['res'].T.R[B['res'].T.map['Head']].T
+    def face(f):
+        i = f - f0
+        return Vector(hp[i] + Dh[i] @ np.array([0, -0.085, 0.075]) @ np.diag([1, 1, 1]) * 0 + Dh[i] @ np.array([0, -0.085, 0.075]) * 0) if False else \
+            Vector(hp[i]) + Vector(tuple(Dh[i] @ np.array([0.0, -0.09, 0.07])))
+    def ph(f, d, up=0.0, side=0.0, xy=(0, 0)):
+        i = f - f0; c = Vector(pc[i]); R = pR[i]
+        x, a, s = Vector(R[:, 0]), Vector(R[:, 1]), Vector(R[:, 2])
+        tgt = c + x * xy[0] + a * xy[1]
+        return tgt + s * d + a * up + x * side, tgt
+    K = []
+    # S1: wide-lens close on his face, creeping in, already moving
+    f_ = face(1)
+    K.append((1, f_ + Vector((0.20, 0.50, -0.02)), f_ + Vector((0, 0, -0.02)), 20, 'lin'))
+    f_ = face(WEED)
+    K.append((WEED, f_ + Vector((0.17, 0.42, -0.03)), f_ + Vector((0, 0, -0.03)), 20, 'io'))
+    # fast push down into the open duffel (lands by WEED+12)
+    bag = Vector((BAG_AT[0], BAG_AT[1], TABLE_TOP + 0.16))
+    K.append((WEED + 12, bag + Vector((-0.10, -0.32, 0.36)), bag, 26, 'lin'))
+    K.append((60, bag + Vector((-0.08, -0.27, 0.30)), bag, 26, 'io'))
+    # S2: dive to the phone - over-the-shoulder macro on the thumb
+    p, t = ph(72, 0.23, up=-0.06, side=-0.02, xy=(0, -0.02))
+    K.append((72, p, t, 32, 'lin'))
+    p, t = ph(96, 0.17, up=-0.04, side=-0.015, xy=(0, -0.01))
+    K.append((96, p, t, 32, 'io'))
+    # fly into the white chat area of the screen (fills the frame at J1-1)
+    p, t = ph(J1 - 1, 0.006, xy=WHITE_IN)
+    K.append((J1 - 1, p, t, 32, 'lin'))
+    # ---- S5 tail: out of his screen, pull back to the reply bubble + his fist pump
+    p, t = ph(J2, 0.006, xy=WHITE_OUT)
+    K.append((J2, p, t, 32, 'io'))
+    p, t = ph(J2 + 9, 0.16, up=-0.03, xy=(0, 0.01))
+    K.append((J2 + 9, p, t, 30, 'io'))
+    f_ = face(CUT1 - 1)
+    K.append((CUT1 - 1, f_ + Vector((0.55, 0.85, -0.25)), f_ + Vector((0.12, 0, -0.30)), 22, 'lin'))
+    return K
+
+
+if __name__ == '__main__':
+    pass

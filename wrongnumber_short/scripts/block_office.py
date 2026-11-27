@@ -1,0 +1,103 @@
+"""OFFICE block (frames 111-252): the police office.
+S3 [the officer]: come OUT of the officer's phone screen and pull back - he sits at his desk reading the text.
+S4 [his face]: creep in on his face, head tilts, a slow knowing nod; a second officer leans in behind to look.
+S5 [the reply]: quick push to his thumb tapping send ('Sure'), green bubble, fly INTO the screen (join J2)."""
+import bpy, sys, math
+import numpy as np
+sys.path.insert(0, '/home/user/My-videos/wrongnumber_short/scripts')
+from mathutils import Vector, Matrix
+import lib, sets, chars, props, act, cam, rig, mocap
+from timing import *
+
+SEAT = (2.62, 0.08); SEAT_TOP = 0.555; HEAD = -90         # desk chair, facing -X (towards the desk)
+O2_AT = (3.05, 0.62)
+GREY_XY = (-0.013, 0.000); GREEN_XY = (0.010, -0.014)
+WHITE_IN = (-0.014, 0.036); WHITE_OUT = (0.016, 0.036)
+SEND_XY = (0.0266, -0.0099)
+
+
+def build(f0=J1, f1=J2 - 1):
+    sc = lib.reset()
+    sc.frame_start, sc.frame_end = f0, f1
+    S = sets.build_office()
+    lap = lib.import_any(lib.TEX + 'models/classic_laptop/classic_laptop.gltf')
+    g = lib.group(lap, 'Computer'); g.location = (1.22, 0.55, 0.871); g.rotation_euler.z = math.radians(-90 + 15)
+    n = f1 - f0 + 1
+    # ---- officer, seated
+    c = chars.fool('officer', 'Officer')
+    act.fool_fingers(c)
+    lib.place_char(c, SEAT[0], SEAT[1])
+    from importlib import import_module
+    seat = import_module('seat')
+    res = seat.seat_person(c.arm, SEAT, HEAD, SEAT_TOP, 0.0, f0, n / 30.0)
+    res.M = res.M[:n]; res.hips = res.hips[:n]
+    F = n
+    pc, pR = act.phone_frames(res, dist=0.30, drop=0.0)
+    act.hold_phone(res, pc, pR, np.ones(F))
+    # thumb: rests on the left edge, one firm tap on send at 'Sure'
+    pts = np.tile([-0.030, -0.02], (F, 1)).astype(float); wt = np.zeros(F)
+    on = rig.ramp(F, SURE - 9 - f0, SURE - 3 - f0, SURE + 4 - f0, SURE + 10 - f0)
+    pts = pts + (np.array(SEND_XY) - pts) * on[:, None]
+    for d in range(-3, 4):
+        i = SURE + d - f0
+        if 0 <= i < F: wt[i] = math.cos(d / 3.0 * math.pi / 2) ** 2
+    act.thumb_taps(res, pc, pR, wt, pts)
+    # head: reads the phone; a slow knowing nod after reading ('the officer texts back')
+    act.look_at(res, pc, np.full(F, 0.95))
+    act.commit(res)
+    mocap.nod(c.arm, res, OFFICER2 - 6, count=1, deg=9.0, cycle=0.9)
+    res.M = res.M
+    act.smooth_all(res, 1.0)
+    act.commit(res)
+    ph = props.phone('PhoneCop', [('grey', 'bubble_grey.png', GREY_XY[0], GREY_XY[1], 0.032),
+                                  ('green', 'bubble_green.png', GREEN_XY[0], GREEN_XY[1], 0.030)])
+    k0 = 10
+    act.attach_at(ph, res, 'LeftHand', f0 + k0, act.mat4(pc[k0], pR[k0]))
+    props.key_bubble(bpy.data.objects['PhoneCop_green'], SURE + 3)
+    # ---- second officer leans in behind him to look (from 'the officer' on)
+    c2 = chars.fool('officer2', 'Officer2')
+    act.fool_fingers(c2)
+    seq = act.loop_seq('idle_still', 0.5, 9.0, n / 30.0, speed=0.85)
+    r2 = act.apply_at(c2, seq, f0, O2_AT, -120)
+    r2.M = r2.M[:n]; r2.hips = r2.hips[:n]
+    T2 = r2.T
+    lean = rig.ramp(n, OFFICER2 - 30 - f0, OFFICER2 - 8 - f0) * math.radians(18)
+    from core_lite import bone_rot, side_axis
+    bone_rot(r2, 'Spine1', side_axis(T2), lean)
+    act.look_at(r2, pc, rig.ramp(n, OFFICER2 - 30 - f0, OFFICER2 - 12 - f0))
+    act.smooth_all(r2, 1.0)
+    act.commit(r2)
+    pc, pR = act.phone_world(ph, f0, f1)
+    return dict(c=c, res=res, pc=pc, pR=pR, phone=ph, f0=f0, c2=c2, r2=r2)
+
+
+def camera_keys(B):
+    pc, pR, f0 = B['pc'], B['pR'], B['f0']
+    res = B['res']
+    hp = act.P(res)[:, res.T.map['Head']]
+    Dh = res.M[:, res.T.map['Head']] @ res.T.R[res.T.map['Head']].T
+    def face(f):
+        i = f - f0
+        return Vector(hp[i]) + Vector(tuple(Dh[i] @ np.array([0.0, -0.09, 0.08])))
+    def ph(f, d, up=0.0, side=0.0, xy=(0, 0)):
+        i = f - f0; c = Vector(pc[i]); R = pR[i]
+        x, a, s = Vector(R[:, 0]), Vector(R[:, 1]), Vector(R[:, 2])
+        tgt = c + x * xy[0] + a * xy[1]
+        return tgt + s * d + a * up + x * side, tgt
+    K = []
+    p, t = ph(J1, 0.006, xy=WHITE_IN); K.append((J1, p, t, 32, 'out'))
+    # pull back out of the screen (the incoming grey bubble), then keep pulling back + rise to reveal him at the desk
+    p, t = ph(J1 + 10, 0.13, xy=(0, 0.0)); K.append((J1 + 10, p, t, 32, 'io'))
+    fc = face(POLICE)
+    # wide-ish reveal from in front of the desk (he faces -X): camera at lower x, looking +X
+    K.append((POLICE - 2, fc + Vector((-1.55, -0.55, -0.05)), fc + Vector((0, 0, -0.32)), 24, 'lin'))
+    K.append((OFFICER2 - 30, fc + Vector((-1.35, -0.45, -0.07)), fc + Vector((0, 0, -0.28)), 24, 'io'))
+    # S4: wide lens close on his face, slow creep; the second officer leans into frame behind him
+    fc = face(OFFICER2)
+    K.append((OFFICER2 - 16, fc + Vector((-0.55, -0.22, -0.02)), fc + Vector((0.12, 0.10, -0.06)), 22, 'lin'))
+    K.append((SURE - 14, fc + Vector((-0.45, -0.18, -0.03)), fc + Vector((0.12, 0.10, -0.06)), 22, 'io'))
+    # S5: quick push onto his thumb tapping send
+    p, t = ph(SURE - 3, 0.15, up=-0.03, side=0.01, xy=(0.008, -0.01)); K.append((SURE - 3, p, t, 32, 'lin'))
+    p, t = ph(J2 - 12, 0.12, up=-0.02, xy=(0.008, -0.005)); K.append((J2 - 12, p, t, 32, 'io'))
+    p, t = ph(J2 - 1, 0.006, xy=WHITE_OUT); K.append((J2 - 1, p, t, 32, 'lin'))
+    return K
