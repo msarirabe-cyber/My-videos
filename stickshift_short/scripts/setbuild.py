@@ -96,6 +96,8 @@ def build_car(name='Car', color=(0.55, 0.68, 0.60), at=(0, 0), heading=0.0, door
     out = dict(root=root, parts=meshes, body=body, doors={})
     if doors:
         out['doors'] = split_doors(name, meshes)
+        for piv, sx, door in out['doors'].values():
+            piv.parent = root
     root.location = (at[0], at[1], 0); root.rotation_euler = (0, 0, math.radians(heading))
     move_to([root] + meshes + [d[0] for d in out['doors'].values()] + [d[2] for d in out['doors'].values()], coll(name))
     return out
@@ -252,22 +254,22 @@ def build_shop(at=(0, 24), heading=180, height=7.4):
     bpy.ops.wm.usd_import(filepath=SHOP_USDZ)
     new = new_objs(before)
     meshes = [o for o in new if o.type == 'MESH']
-    # logos: generic emblem texture; letter decals vanish into dark panel -> delete letter faces
-    for img in bpy.data.images:
-        if 'Logos_baseColor' in img.filepath or 'Logos_baseColor' in img.name:
-            dst = os.path.join(TEX, 'generic_coffee_logos.png')
-            src = bpy.path.abspath(img.filepath)
-            if not os.path.exists(dst):
-                try: _generic_logo(src, dst)
-                except Exception:
-                    img.save(filepath=os.path.join(TEX, '_logos_src.png')); _generic_logo(os.path.join(TEX, '_logos_src.png'), dst)
-            img.filepath = dst; img.reload()
-        if 'Logos_emissive' in (img.filepath or img.name):
-            pass
+    # no brand: the wall texture (lettering baked in) is replaced by a blurred clean copy,
+    # the emblem texture by a made-up cup emblem; letter decals are deleted
+    rep = {'Body_baseColor': 'shop_body_clean.jpg', 'Logos_baseColor': 'generic_coffee_logos.png'}
+    for mat in bpy.data.materials:
+        if not mat.node_tree: continue
+        for nd in mat.node_tree.nodes:
+            if nd.type == 'TEX_IMAGE' and nd.image:
+                for key, f in rep.items():
+                    if key in nd.image.name:
+                        nd.image = bpy.data.images.load(os.path.join(TEX, f), check_existing=True)
+                if 'Logos_emissive' in nd.image.name or 'Body_emissive' in nd.image.name:
+                    for l in list(nd.outputs[0].links): mat.node_tree.links.remove(l)
     for o in meshes:
-        for s in o.material_slots:
-            if s.material and 'Logo' in s.material.name:
-                _delete_letter_faces(o, s.material)
+        for s_ in o.material_slots:
+            if s_.material and s_.material.name.startswith('Logos'):
+                _delete_letter_faces(o, s_.material)
     root = [o for o in new if o.parent is None][0]
     bpy.context.view_layer.update()
     pts = np.concatenate([np.array([o.matrix_world @ v.co for v in o.data.vertices]) for o in meshes])

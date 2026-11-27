@@ -298,12 +298,16 @@ def humanize_fool(o, arm, skin=(0.80, 0.56, 0.44), hair=(0.12, 0.07, 0.04), top=
             if dom == 'Head' and (p.center - eye_local).z > 0.045 * (1 / o.matrix_world.to_scale()[2]) and p.normal.z > -0.2:
                 p.material_index = ihair
             elif dom in ('hand.L', 'hand.R'):
-                p.material_index = ihand
+                hb_ = arm.data.bones[dom]
+                hd = (hb_.tail_local - hb_.head_local).normalized()
+                cw = arm.matrix_world.inverted() @ (o.matrix_world @ p.center)
+                # faces before the wrist belong to the sleeve cuff
+                p.material_index = ihand if (cw - hb_.head_local).dot(hd) > 0.012 / arm.matrix_world.to_scale()[0] else itop
             else:
                 p.material_index = iskin
         elif c[2] > c[0] * 1.3 and c[2] > 0.15:      # blue denim -> hoodie cotton
             p.material_index = itop
-        elif dom not in skin_bones and sat < 0.2 and mx > 0.3:
+        elif dom not in skin_bones and sat < 0.25 and mx > 0.18 and dom and not dom.startswith(('thigh', 'shin', 'foot', 'toe', 'heel', 'pelvis')):
             p.material_index = itop                      # sherpa collar -> hoodie collar
     for m in bpy.data.materials:
         if m.name.startswith('Eye: Iris'):

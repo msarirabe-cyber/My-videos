@@ -10,7 +10,7 @@ sys.path.insert(0, HERE)
 import setbuild as sb, props, chars, anim
 
 CAR_A = dict(at=(0.0, 0.0), heading=-90.0)
-CAR_B = dict(at=(-1.5, -8.6), heading=90.0)
+CAR_B = dict(at=(-3.9, -8.6), heading=90.0)
 
 
 def car_to_world(car_root, p):
@@ -54,8 +54,9 @@ def build(chars_wanted=('fool', 'cool', 'teen', 'granny'), car_b=True, shop=True
     proot.location = (0.40 * sb.K, -0.88 * sb.K, sb.FLOOR_Z + 0.36)
     S['pedals'] = ped
     S['wheel'] = sb.wheel_info(A)
+    S['keys'] = props.keys('Keys')
     if car_b:
-        S['B'] = sb.build_car('CarB', color=(0.35, 0.10, 0.08), at=CAR_B['at'], heading=CAR_B['heading'], doors=False)
+        S['B'] = sb.build_car('CarB', color=(0.05, 0.08, 0.20), at=CAR_B['at'], heading=CAR_B['heading'], doors=False)
     C = {}
     if 'fool' in chars_wanted:
         r, a, m = chars.load_fool(at=(5, 5), height=1.76)

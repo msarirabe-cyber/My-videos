@@ -90,10 +90,28 @@ def set_world_dir(res, bone, frames_w, d_world, n_world, d_local, n_local):
 def arm_to(res, side, target, weight):
     """arm IK so the wrist reaches target[F,3]; weight[F] blends from the clip"""
     T = res.T
+    follow_twist(res, side)
     P = mocap.target_fk(T, res.M, res.hips)
     cur = P[:, T.map[side + 'Hand']]
     tgt = cur * (1 - weight[:, None]) + np.broadcast_to(target, cur.shape) * weight[:, None]
     res.M = mocap.arm_ik(T, res.M, res.hips, side, tgt, P)
+    follow_twist(res, side)
+
+
+def follow_twist(res, side):
+    """unmapped bones between ForeArm and Hand (granny's twist bone) turn rigidly
+    with the forearm, so the hand really follows the IK"""
+    T = res.T
+    ie, ih = T.map[side + 'ForeArm'], T.map[side + 'Hand']
+    j = T.parent[ih]; chain = []
+    while j != ie and j >= 0:
+        chain.append(j); j = T.parent[j]
+    for j in reversed(chain):
+        p = T.parent[j]
+        newM = res.M[:, p] @ T.R[p].T @ T.R[j]
+        delta = newM @ np.swapaxes(res.M[:, j], -1, -2)
+        res.M[:, j] = newM
+        # the hand keeps its world rotation (as arm_ik intends)
 
 
 def leg_to(res, side, target, weight):
