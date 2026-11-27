@@ -357,6 +357,7 @@ def build_room():
                     p = lib.TEX + 'lr_' + key + '.jpg'
                     if os.path.exists(p):
                         nd.image = bpy.data.images.load(p, check_existing=True)
+    bpy.context.scene.view_settings.exposure = -0.7      # the room's lamps were blowing out skin and shirt
     return S
 
 

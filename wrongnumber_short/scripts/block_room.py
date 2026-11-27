@@ -8,7 +8,7 @@ from mathutils import Vector, Matrix
 import lib, sets, chars, props, act, cam, rig, mocap
 from timing import *
 
-AT = (1.30, -3.32); HEAD = 180          # faces +Y (towards the sofa)
+AT = (2.45, -3.30); HEAD = 180          # the open duffel is on the table at his left-front          # faces +Y (towards the sofa)
 TABLE_TOP = 0.365
 BAG_AT = (2.02, -2.36)
 GREEN_XY = (0.010, -0.002); GREY_XY = (-0.013, 0.014)
@@ -59,11 +59,11 @@ def build(f0=1, f1=273):
     w_ph = rig.ramp(F, WEED + 14 - f0, WEED + 26 - f0)
     act.look_at(res, pc + pR[:, :, 2] * 0.0, w_ph * 0.6)
     # small fist pump with the free right hand after the reply arrives (CMU 'cheer' right arm, damped)
-    fist_pump(c, res, J2 + 4, f0)
     act.upright(res, max_down=np.where(np.arange(F) + f0 > WEED + 10, 24.0, 14.0))
     act.smooth_all(res, 1.0)
     print('POSTURE idiot room roll/tilt', act.head_roll_report(res))
     act.commit(res)
+    mocap.nod(c.arm, res, J2 + 4, count=2, deg=7.0, cycle=0.35)     # 'yes!' - a quick double nod with a grin
     # face acts: sly grin at the weed, focused while typing, joy when the reply comes
     act.face_track(c, [(f0, 'smug', 0.6), (8, 'sly', 1.0), (WEED + 16, 'sly', 0.8), (TEXTS - 14, 'focus', 1.0),
                        (BUYER + 4, 'smug', 0.7), (J2 - 2, 'smug', 0.6), (J2 + 6, 'joy', 1.0), (f1, 'joy', 1.0)],
@@ -142,19 +142,19 @@ def camera_keys(B):
     K = []
     # S1: wide-lens close on his face, creeping in, already moving
     f_ = face(1)
-    K.append((1, f_ + Vector((0.20, 0.50, -0.02)), f_ + Vector((0, 0, -0.02)), 20, 'lin'))
+    K.append((1, f_ + Vector((0.20, 0.50, -0.02)), f_ + Vector((0, 0, -0.10)), 20, 'lin'))
     f_ = face(WEED)
     bag = Vector((BAG_AT[0], BAG_AT[1], TABLE_TOP + 0.16))
-    K.append((WEED, f_ + Vector((0.17, 0.42, -0.03)), f_ + Vector((0, 0, -0.03)), 20, 'io'))
+    K.append((WEED, f_ + Vector((0.17, 0.42, -0.03)), f_ + Vector((0, 0, -0.10)), 20, 'io'))
     # follow his look down to the open duffel: arc out in front of him (never through him), land by WEED+14
-    K.append((WEED + 14, bag + Vector((0.05, 0.42, 0.42)), bag, 26, 'lin'))
-    K.append((60, bag + Vector((0.04, 0.36, 0.36)), bag, 26, 'io'))
+    K.append((WEED + 14, bag + Vector((0.30, -0.30, 0.55)), bag, 26, 'lin'))
+    K.append((60, bag + Vector((0.26, -0.26, 0.48)), bag, 26, 'io'))
     # S2: rise over his LEFT shoulder and look down onto the phone (screen + thumb fully visible, nothing in front)
     hd = lambda f: Vector(hp[f - f0])
     def ots(f, k):
         i = f - f0; c = Vector(pc[i]); hpos = hd(f) + Vector((-0.16, -0.05, 0.30))
         return hpos.lerp(c, k), c + Vector(pR[i][:, 1]) * -0.008
-    K.append((66, hd(66) + Vector((0.20, 0.55, 0.40)), Vector(pc[66 - f0]), 28, 'io'))      # rise up in front of him
+    K.append((66, hd(66) + Vector((-0.45, 0.35, 0.30)), Vector(pc[66 - f0]), 28, 'io'))      # rise from the bag to his left shoulder
     p, t = ots(76, 0.25); K.append((76, p, t, 40, 'lin'))
     p, t = ots(98, 0.45); K.append((98, p, t, 40, 'io'))
     # fly into the white chat area of the screen (fills the frame at J1-1)

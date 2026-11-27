@@ -68,6 +68,11 @@ def build(f0=CUT2, f1=WIPE - 1):
     act.smooth_all(r, 1.0)
     print('POSTURE det1 house', act.head_roll_report(r))
     act.commit(r)
+    vs = bpy.context.scene.view_settings
+    vs.exposure = 0.4; vs.keyframe_insert('exposure', frame=452)      # street at night
+    vs.exposure = -0.7; vs.keyframe_insert('exposure', frame=453)     # inside, under the lamps
+    for fc in bpy.context.scene.animation_data.action.fcurves:
+        for k in fc.keyframe_points: k.interpolation = 'CONSTANT'
     return dict(f0=f0, handle0=handle0, herb=herb, drawer=drawer, det=(d, r))
 
 
