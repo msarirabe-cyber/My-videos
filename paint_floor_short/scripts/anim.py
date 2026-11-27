@@ -31,7 +31,7 @@ def norm(v):
 # (clip, start s, speed, at xy, heading deg)   heading: facing (sin h, -cos h)
 PLAN = {
     1: ('idle_still', 2.0, 0.9, (-1.05, 1.30), 0),
-    2: ('mop_floor', 1.25, 1.0, (-1.60, 1.15), 180),
+    2: ('mop_floor', 1.25, 1.0, (-1.60, 1.50), 180),
     3: ('walk_backward', 1.0, 1.0, (-1.55, 0.95), 180),
     4: ('idle_still', 5.0, 0.9, (S.X0 + 0.45, S.Y0 + 0.47), 168),
     5: ('careful_step', 1.5, 1.0, (S.X0 + 0.45, S.Y0 + 0.40), 168),
