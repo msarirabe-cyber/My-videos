@@ -122,7 +122,7 @@ def main():
     put(fx, 16.0, whoosh(0.3, 300, 1500), 0.15)                  # the point
     put(fx, 16.95, thud(55, 0.4), 0.0)
     put(fx, 17.2, noise_burst(0.6, 200, 1500, 0.1, 0.4), 0.05)   # slump
-    mix = v * 1.0 + fx * 0.55
+    mix = v * 1.0 + fx * 0.3     # voice well above the effects
     peak = np.abs(mix).max()
     mix = mix / max(peak, 1e-6) * 0.89
     out = os.path.join(VID, 'build', 'mix.wav')
