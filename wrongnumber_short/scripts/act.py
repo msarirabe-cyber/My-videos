@@ -1006,6 +1006,20 @@ def lift_off_phone(c, res, ph, side, f0, f1, margin=0.0005, iters=6):
     ih = T.map[side + 'Hand']
     hd = np.array(PHONE_DIM) / 2
     lift = np.zeros(F_); M0 = res.M.copy()
+    import os
+    if os.environ.get('LIFTDBG'):
+        commit(res)
+        for f in [int(v) for v in os.environ['LIFTDBG'].split(',')]:
+            pts = own_hand_points(c.arm, c.meshes, side, f)
+            Mw = np.array(ph.matrix_world); R = Mw[:3, :3] / np.linalg.norm(Mw[:3, :3], axis=0)
+            loc = (pts - Mw[:3, 3]) @ R
+            ins = np.all(np.abs(loc[:, :2]) < hd[:2] + 0.0025, axis=1) & (np.abs(loc[:, 2]) < hd[2] - 0.0003)
+            arm = c.arm; q = pts[ins]; lab = []
+            for p_ in q:
+                best = min(((pb.name, np.linalg.norm(p_ - np.array(arm.matrix_world @ pb.head))) for pb in arm.pose.bones if pb.bone.use_deform), key=lambda t: t[1])
+                lab.append(best[0])
+            from collections import Counter
+            print('LIFTDBG', f, int(ins.sum()), Counter(lab).most_common(5), np.round(loc[ins].min(0) * 1000, 1) if ins.any() else None, np.round(loc[ins].max(0) * 1000, 1) if ins.any() else None)
     for it in range(iters):
         commit(res); add = np.zeros(F_); nrm = np.zeros((F_, 3))
         for i in range(F_):
