@@ -33,7 +33,7 @@ def build(f0=1, f1=273):
     res = act.apply_at(c, seq, f0, AT, HEAD, floor_z=FLOOR_Z)
     res.M = res.M[:n]; res.hips = res.hips[:n]
     F = n
-    pc, pR = act.phone_frames(res, drop=0.05, side_off=0.0)      # centred in front of his chest: the tapping hand never crosses his body
+    pc, pR = act.phone_frames(res, dist=0.33, drop=-0.03, side_off=0.05)      # centred, well in front of his chest: hands clear of his shirt
     act.hold_phone(res, pc, pR, np.ones(F))
     # head: look at the bag in S1, at the phone from S2 on
     bagc = np.array([BAG_AT[0], BAG_AT[1], TABLE_TOP + 0.2])
@@ -42,11 +42,12 @@ def build(f0=1, f1=273):
     w_ph = rig.ramp(F, WEED + 14 - f0, WEED + 26 - f0)
     act.look_at(res, pc + pR[:, :, 2] * 0.0, w_ph * 0.6)
     # small fist pump with the free right hand after the reply arrives (CMU 'cheer' right arm, damped)
-    act.upright(res, max_down=np.where(np.arange(F) + f0 > WEED + 10, 24.0, 14.0))
+    act.upright(res, max_down=np.where(np.arange(F) + f0 > WEED + 10, 17.0, 12.0))      # chin stays off the collar
     act.smooth_all(res, 1.0)
     print('POSTURE idiot room roll/tilt', act.head_roll_report(res))
     act.commit(res)
-    mocap.nod(c.arm, res, J2 + 4, count=2, deg=7.0, cycle=0.35)     # 'yes!' - a quick double nod with a grin
+    mocap.nod(c.arm, res, J2 + 4, count=2, deg=5.0, cycle=0.35)     # 'yes!' - a quick double nod with a grin
+    act.arm_clear(c, res, 'Left', max_deg=24.0)                                   # phone arm: forearm clear of his shirt
     # phone: build, attach to the left hand with the grip offset
     ph = props.phone('PhoneIdiot', [('green', 'bubble_green.png', GREEN_XY[0], GREEN_XY[1], 0.040),
                                     ('grey', 'bubble_grey.png', GREY_XY[0], GREY_XY[1], 0.032)])
@@ -176,17 +177,23 @@ def camera_keys(B):
         hc = hd(f) + Vector((0, 0, 0.08))
         if (p - hc).length < 0.22: p = hc + (p - hc).normalized() * 0.22
         return p, c + Vector(pR[i][:, 1]) * -0.008
-    p, t = ots(72, 0.25); K.append((72, p, t, 40, 'lin'))
-    p, t = ots(98, 0.45); K.append((98, p, t, 40, 'io'))
+    def ots2(f, dd):
+        # along the screen's view line, beside his LEFT cheek (14 cm out, so never inside his head)
+        i = f - f0; c = Vector(pc[i]); sv = Vector(pR[i][:, 2])
+        return c + sv * dd + Vector((-0.14, 0.0, 0.04)), c + Vector(pR[i][:, 1]) * 0.005
+    def up_of(f):
+        return Vector(pR[f - f0][:, 1])        # frame 'up' = the phone's top edge: the screen reads upright
+    p, t = ots2(72, 0.26); K.append((72, p, t, 40, 'lin', up_of(72)))
+    p, t = ots2(98, 0.20); K.append((98, p, t, 40, 'io', up_of(98)))
     # fly into the white chat area of the screen (fills the frame at J1-1), straight down the screen normal
-    p, t = ph(104, 0.07, xy=WHITE_IN); K.append((104, p, t, 36, 'io'))
+    p, t = ph(104, 0.07, xy=WHITE_IN); K.append((104, p, t, 36, 'io', up_of(104)))
     p, t = ph(J1 - 1, 0.012, xy=WHITE_IN)
-    K.append((J1 - 1, p, t, 32, 'lin'))
+    K.append((J1 - 1, p, t, 32, 'lin', up_of(J1 - 1)))
     # ---- S5 tail: out of his screen, the reply bubble is there; pull back round his left side to his joy
     p, t = ph(J2, 0.012, xy=WHITE_OUT)
-    K.append((J2, p, t, 32, 'out'))      # leaves the glass fast: only 2-3 white frames
-    p, t = ph(J2 + 5, 0.08, xy=(0, 0.01)); K.append((J2 + 5, p, t, 34, 'io'))
-    p, t = ots(J2 + 10, 0.20); K.append((J2 + 10, p + Vector((-0.12, 0.0, 0.05)), t, 40, 'lin'))
+    K.append((J2, p, t, 32, 'out', up_of(J2)))      # leaves the glass fast: only 2-3 white frames
+    p, t = ph(J2 + 5, 0.08, xy=(0, 0.01)); K.append((J2 + 5, p, t, 34, 'io', up_of(J2 + 5)))
+    p, t = ots2(J2 + 10, 0.24); K.append((J2 + 10, p, t, 40, 'lin', up_of(J2 + 10)))
     K.append((J2 + 14, hd(J2 + 14) + Vector((-0.75, -0.05, 0.12)), hd(J2 + 14) + Vector((0, 0, -0.2)), 32, 'lin'))
     K.append((J2 + 17, hd(J2 + 17) + Vector((-0.70, 0.40, 0.08)), hd(J2 + 17) + Vector((0, 0, -0.25)), 30, 'io'))
     f_ = face(CUT1 - 1)

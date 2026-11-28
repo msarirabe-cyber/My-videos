@@ -778,12 +778,36 @@ def overlaps(objs_a, objs_b):
     return False
 
 
+def _label(name):
+    cn = mocap.canonical(name)
+    sd = 'L' if cn.startswith('Left') else ('R' if cn.startswith('Right') else '')
+    nl = name.lower()
+    if not sd and (nl.endswith('.l') or nl.endswith('.r')):
+        if any(k in nl for k in ('arm', 'wrist', 'finger', 'thumb', 'hand', 'metacarpal')): sd = nl[-1].upper(); cn = 'Arm'
+        elif any(k in nl for k in ('leg', 'foot', 'toe')): sd = nl[-1].upper(); cn = 'Leg'
+    return 'arm' + sd if (sd and ('Arm' in cn or 'Hand' in cn) and 'Shoulder' not in cn) else ('leg' + sd if sd and any(k in cn for k in ('UpLeg', 'Leg', 'Foot', 'Toe')) else 'torso')
+
+
+def _parts_vg(m):
+    """part label per vertex from the dominant deform vertex group (stable even when limbs press on the body)"""
+    names = [g.name for g in m.vertex_groups]; lab = [_label(n) for n in names]
+    out = np.empty(len(m.data.vertices), dtype=object); out[:] = 'torso'
+    for v in m.data.vertices:
+        if v.groups:
+            g = max(v.groups, key=lambda x: x.weight); out[v.index] = lab[g.group]
+    return out
+
+
 def _parts(arm, co):
     segs, lab = [], []
     for pb in arm.pose.bones:
         if not pb.bone.use_deform: continue
         cn = mocap.canonical(pb.name)
         sd = 'L' if cn.startswith('Left') else ('R' if cn.startswith('Right') else '')
+        nl = pb.name.lower()
+        if not sd and (nl.endswith('.l') or nl.endswith('.r')):          # MakeHuman twist / wrist / finger bones
+            if any(k in nl for k in ('arm', 'wrist', 'finger', 'thumb', 'hand', 'metacarpal')): sd = nl[-1].upper(); cn = 'Arm'
+            elif any(k in nl for k in ('leg', 'foot', 'toe')): sd = nl[-1].upper(); cn = 'Leg'
         p = 'arm' + sd if (sd and ('Arm' in cn or 'Hand' in cn) and 'Shoulder' not in cn) else ('leg' + sd if sd and any(k in cn for k in ('UpLeg', 'Leg', 'Foot', 'Toe')) else 'torso')
         segs.append((np.array(arm.matrix_world @ pb.head), np.array(arm.matrix_world @ pb.tail))); lab.append(p)
     best = np.full(len(co), 1e9); part = np.empty(len(co), dtype=object)
@@ -798,7 +822,7 @@ def arm_in_torso(c, side, f):
     from mathutils.bvhtree import BVHTree
     bpy.context.scene.frame_set(f)
     dg = bpy.context.evaluated_depsgraph_get()
-    cos, trs, off = [], [], 0
+    cos, trs, off, pts_ = [], [], 0, []
     for m in skinned(c):
         if any(k in m.name.lower() for k in ('eyebrow', 'eyelash', 'high-poly', 'teeth', 'tongue', 'short02')): continue
         e = m.evaluated_get(dg); me = e.to_mesh(); me.calc_loop_triangles()
@@ -806,8 +830,10 @@ def arm_in_torso(c, side, f):
         mw = np.array(e.matrix_world); co = co @ mw[:3, :3].T + mw[:3, 3]
         t = np.empty(len(me.loop_triangles) * 3, dtype=np.int32); me.loop_triangles.foreach_get('vertices', t)
         e.to_mesh_clear(); cos.append(co); trs.append(t.reshape(-1, 3) + off); off += len(co)
+        pv = _parts_vg(m) if len(me_n := m.data.vertices) == len(co) else _parts(c.arm, co)
+        pts_.append(pv)
     co = np.concatenate(cos); tris = np.concatenate(trs)
-    part = _parts(c.arm, co)
+    part = np.concatenate(pts_).astype(str)
     sd = 'L' if side == 'Left' else 'R'
     def tree(p):
         msk = part == p; tt = tris[msk[tris].all(1)]
@@ -971,6 +997,29 @@ def hide_poke_through(c, frames, max_dist=0.05):
                     loc, nrm, idx, dist = tc.find_nearest(Vector(bco[vi]))
                     if loc is not None and dist < max_dist: add.add(vi)
     for md, v in st: md.show_viewport = v
+    # never hide skin near a garment's open edge (collar, sleeve ends): that skin is visible - holes would show
+    import bmesh
+    from mathutils.kdtree import KDTree
+    hem_pts = []
+    for m in cloth:
+        bmh = bmesh.new(); bmh.from_mesh(m.data)
+        hem_pts += [m.matrix_world @ v.co for e in bmh.edges if e.is_boundary for v in e.verts]
+        bmh.free()
+    kd = KDTree(len(hem_pts))
+    for i, p in enumerate(hem_pts): kd.insert(p, i)
+    kd.balance()
+    mwb = body.matrix_world
+    add = set(i for i in add if kd.find(mwb @ body.data.vertices[i].co)[2] > 0.045)
+    import chars as _ch
+    gname = {gr.index: gr.name.lower() for gr in body.vertex_groups}
+    def _prot(v):
+        best = None
+        for gg in v.groups:
+            n = gname.get(gg.group, '')
+            if n.startswith(('joint', 'helper', 'body', 'left', 'right', 'mid', 'delete', 'undercloth', 'hems')): continue
+            if best is None or gg.weight > best[1]: best = (n, gg.weight)
+        return best is not None and any(k in best[0] for k in ('hand', 'finger', 'thumb', 'index', 'middle', 'ring', 'pinky', 'metacarpal', 'lowerarm', 'head', 'neck', 'jaw', 'eye', 'ear', 'oris', 'levator', 'risorius', 'oculi', 'orbicularis', 'temporalis', 'special'))
+    add = set(i for i in add if not _prot(body.data.vertices[i]))
     g = body.vertex_groups.get('UnderCloth') or body.vertex_groups.new(name='UnderCloth')
     # grow by one ring so the cut edge also sits under the cloth
     import bmesh

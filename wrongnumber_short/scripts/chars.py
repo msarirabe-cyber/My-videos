@@ -208,7 +208,20 @@ def hide_under_cloth(body, cloths, depth=0.06):
     mw = body.matrix_world
     idx = []
     nm = mw.to_3x3()
+    # only skin that is really inside the clothes can be hidden: never hands, fingers, forearms, head, neck
+    gname = {gr.index: gr.name.lower() for gr in body.vertex_groups}
+    keep_words = ('hand', 'finger', 'thumb', 'index', 'middle', 'ring', 'pinky', 'metacarpal', 'lowerarm', 'forearm',
+                  'head', 'neck', 'jaw', 'eye', 'ear', 'face', 'oris', 'levator', 'risorius', 'oculi', 'orbicularis',
+                  'tongue', 'temporalis', 'special', 'nose', 'cheek')
+    def protected(v):
+        best = None
+        for gg in v.groups:
+            n = gname.get(gg.group, '')
+            if n.startswith(('joint', 'helper', 'body', 'left', 'right', 'mid', 'delete', 'undercloth', 'hems')): continue
+            if best is None or gg.weight > best[1]: best = (n, gg.weight)
+        return best is not None and any(k in best[0] for k in keep_words)
     for v in body.data.vertices:
+        if protected(v): continue
         p = mw @ v.co
         n = (nm @ v.normal).normalized()
         for t in trees:
