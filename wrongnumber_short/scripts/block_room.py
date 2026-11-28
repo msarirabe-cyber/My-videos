@@ -89,6 +89,7 @@ def build(f0=1, f1=273):
     act.freeze_arms(res, taps[-1] + 22 - f0, ('Right',), blend=10)        # after typing the free hand rests still (no idle swing into the phone)
     act.commit(res)
     act.arm_clear(c, res, 'Right', [i for i in range(F) if wt[i] == 0])     # approach frames only (taps stay on the glass)
+    act.hide_poke_through(c, list(range(f0, f1 + 1, 3)))
     # face acts: sly grin at the weed, focused while typing, joy when the reply comes
     act.face_track(c, [(f0, 'smug', 0.6), (8, 'sly', 1.0), (WEED + 16, 'sly', 0.8), (TEXTS - 14, 'focus', 1.0),
                        (BUYER + 4, 'smug', 0.7), (J2 - 2, 'smug', 0.6), (J2 + 6, 'joy', 1.0), (f1, 'joy', 1.0)],
@@ -164,22 +165,26 @@ def camera_keys(B):
     bag = Vector((BAG_AT[0], BAG_AT[1], TABLE_TOP + 0.16))
     K.append((WEED, f_ + Vector((0.17, 0.42, -0.03)), f_ + Vector((0, 0, -0.10)), 20, 'io'))
     # follow his look down to the open duffel: arc out in front of him (never through him), land by WEED+14
-    K.append((WEED + 14, bag + Vector((0.30, -0.30, 0.55)), bag, 26, 'lin'))
-    K.append((60, bag + Vector((0.26, -0.26, 0.48)), bag, 26, 'io'))
+    K.append((WEED + 11, bag + Vector((0.30, -0.30, 0.55)), bag, 26, 'lin'))      # short eased travel: no frames of empty rug
+    K.append((62, bag + Vector((0.26, -0.26, 0.48)), bag, 26, 'io'))
     # S2: rise over his LEFT shoulder and look down onto the phone (screen + thumb fully visible, nothing in front)
     hd = lambda f: Vector(hp[f - f0])
     def ots(f, k):
-        i = f - f0; c = Vector(pc[i]); hpos = hd(f) + Vector((-0.16, -0.05, 0.30))
-        return hpos.lerp(c, k), c + Vector(pR[i][:, 1]) * -0.008
-    K.append((66, hd(66) + Vector((-0.45, 0.35, 0.30)), Vector(pc[66 - f0]), 28, 'io'))      # rise from the bag to his left shoulder
-    p, t = ots(76, 0.25); K.append((76, p, t, 40, 'lin'))
+        # above his LEFT shoulder, always >= 22 cm from the head centre (never inside his head/hair)
+        i = f - f0; c = Vector(pc[i]); hpos = hd(f) + Vector((-0.24, -0.06, 0.26))
+        p = hpos.lerp(c, k)
+        hc = hd(f) + Vector((0, 0, 0.08))
+        if (p - hc).length < 0.22: p = hc + (p - hc).normalized() * 0.22
+        return p, c + Vector(pR[i][:, 1]) * -0.008
+    p, t = ots(72, 0.25); K.append((72, p, t, 40, 'lin'))
     p, t = ots(98, 0.45); K.append((98, p, t, 40, 'io'))
-    # fly into the white chat area of the screen (fills the frame at J1-1)
+    # fly into the white chat area of the screen (fills the frame at J1-1), straight down the screen normal
+    p, t = ph(104, 0.07, xy=WHITE_IN); K.append((104, p, t, 36, 'io'))
     p, t = ph(J1 - 1, 0.012, xy=WHITE_IN)
     K.append((J1 - 1, p, t, 32, 'lin'))
     # ---- S5 tail: out of his screen, the reply bubble is there; pull back round his left side to his joy
     p, t = ph(J2, 0.012, xy=WHITE_OUT)
-    K.append((J2, p, t, 32, 'io'))
+    K.append((J2, p, t, 32, 'out'))      # leaves the glass fast: only 2-3 white frames
     p, t = ph(J2 + 5, 0.08, xy=(0, 0.01)); K.append((J2 + 5, p, t, 34, 'io'))
     p, t = ots(J2 + 10, 0.20); K.append((J2 + 10, p + Vector((-0.12, 0.0, 0.05)), t, 40, 'lin'))
     K.append((J2 + 14, hd(J2 + 14) + Vector((-0.75, -0.05, 0.12)), hd(J2 + 14) + Vector((0, 0, -0.2)), 32, 'lin'))

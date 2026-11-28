@@ -44,6 +44,8 @@ def char_list():
     for o in bpy.data.objects:
         if o.type == 'ARMATURE':
             meshes = [m for m in bpy.data.objects if m.type == 'MESH' and any(md.type == 'ARMATURE' and md.object == o for md in m.modifiers) and not m.hide_render]
+            meshes += [m for m in bpy.data.objects if m.type == 'MESH' and not m.hide_render and m not in meshes
+                       and any(md.type == 'SURFACE_DEFORM' and md.target in meshes for md in m.modifiers)]
             if meshes: out.append((o, meshes))
     return out
 
@@ -102,10 +104,24 @@ def near(pts, lo, hi, pad=0.02):
 
 
 CH = char_list()
+HEMS = {}
+def hem_verts(o, rings=2):
+    import bmesh
+    bm = bmesh.new(); bm.from_mesh(o.data); bm.verts.ensure_lookup_table()
+    cur = set(v.index for e in bm.edges if e.is_boundary for v in e.verts)
+    allv = set(cur)
+    for _ in range(rings):
+        nxt = set()
+        for i in cur:
+            for e in bm.verts[i].link_edges: nxt.add(e.other_vert(bm.verts[i]).index)
+        cur = nxt - allv; allv |= nxt
+    bm.free()
+    return allv
+BOUND = set(md.target.name for o in bpy.data.objects if o.type == 'MESH' for md in o.modifiers if md.type == 'SURFACE_DEFORM' and md.target)
 for arm, meshes in CH:
     for m in meshes:
         for md in m.modifiers:
-            if md.type == 'SUBSURF': md.show_viewport = False
+            if md.type == 'SUBSURF' and m.name not in BOUND: md.show_viewport = False
             if md.type == 'MASK': md.show_viewport = md.show_render
 SKIP = ('eyebrow', 'eyelash', 'high-poly', 'teeth', 'tongue', 'short02', 'sphere')
 
@@ -198,6 +214,22 @@ for f in range(fa, fb + 1):
             d, k = tri_depth(co, tsel[pa], co, tsel[pbn], pairs, joints)
             if d > TOL:
                 errors.append(dict(f=f, kind='self', who=arm.name, what=f'{pa} in {pbn}', mm=round(d * 1000, 1), n=k))
+    # --- body through clothes (characters with separate clothing meshes)
+    for arm, meshes in CH:
+        bodyms = [m for m in meshes if m.name == 'MH_Man']
+        cloth = [m for m in meshes if 'casualsuit' in m.name or 'shoes' in m.name]
+        if not bodyms or not cloth: continue
+        cb, tb_ = evaluated(bodyms[0]); TB = bvh(cb, tb_)
+        for cm in cloth:
+            cc, tc = evaluated(cm)
+            pairs = TB.overlap(bvh(cc, tc))
+            # the garment's own open edge (sleeve end, collar, waist, shoe opening) resting on the skin is the
+            # intended contact line - like a foot on the floor; everything else counts
+            hem = HEMS.setdefault(cm.name, hem_verts(cm))
+            pairs = [(a_, b_) for a_, b_ in pairs if not any(v in hem for v in tc[b_])]
+            if pairs:
+                d, k = tri_depth(cb, tb_, cc, tc, pairs)
+                if d > TOL: errors.append(dict(f=f, kind='cloth', who=arm.name, what='skin through ' + cm.name, mm=round(d * 1000, 1), n=k))
     # --- chars vs chars, chars vs props
     trees = {}
     for o in DYN:

@@ -11,7 +11,7 @@ from timing import *
 
 FLOOR_Z = 0.0
 STAND = (2.42, 0.08); HEAD = -90                         # behind the desk, facing -X (towards the desk)
-O2_AT = (2.95, 0.62)
+O2_AT = (3.05, 1.20)          # behind-left of him, clear of his silhouette
 GREY_XY = (-0.013, 0.000); GREEN_XY = (0.010, -0.014)
 WHITE_IN = (-0.014, 0.036); WHITE_OUT = (0.016, 0.036)
 SEND_XY = (0.0266, -0.0099)
@@ -33,7 +33,7 @@ def build(f0=J1, f1=J2 - 1):
     res = act.apply_at(c, act.loop_seq('idle_standing', 0.5, 12.0, n / 30.0), f0, STAND, HEAD, floor_z=FLOOR_Z)
     res.M = res.M[:n]; res.hips = res.hips[:n]
     F = n
-    pc, pR = act.phone_frames(res, dist=0.28, drop=0.04, side_off=-0.03)
+    pc, pR = act.phone_frames(res, dist=0.27, drop=-0.06, side_off=-0.03)      # in front of his chest, screen towards his eyes
     act.hold_phone(res, pc, pR, np.ones(F), side='Right')
     # thumb: rests on the left edge, one firm tap on send at 'Sure'
     pts = np.tile([0.031, -0.014], (F, 1)).astype(float); wt = np.zeros(F)
@@ -102,10 +102,11 @@ def camera_keys(B):
     K.append((OFFICER2 - 30, fc + Vector((-1.35, -0.45, -0.07)), fc + Vector((0, 0, -0.28)), 24, 'io'))
     # S4: wide lens close on his face, slow creep; the second officer leans into frame behind him
     fc = face(OFFICER2)
-    K.append((OFFICER2 - 16, fc + Vector((-0.55, -0.22, -0.02)), fc + Vector((0.12, 0.10, -0.06)), 22, 'lin'))
-    K.append((SURE - 14, fc + Vector((-0.45, -0.18, -0.03)), fc + Vector((0.12, 0.10, -0.06)), 22, 'io'))
-    # S5: quick push onto his thumb tapping send
+    K.append((OFFICER2 - 16, fc + Vector((-0.85, -0.30, -0.06)), fc + Vector((0.10, 0.18, -0.10)), 26, 'lin'))
+    K.append((SURE - 16, fc + Vector((-0.72, -0.26, -0.06)), fc + Vector((0.10, 0.18, -0.10)), 26, 'io'))
+    # S5: rise over his right shoulder and look down onto the phone (his reply)
+    K.append((SURE - 8, fc + Vector((-0.10, -0.32, 0.22)), Vector(pc[SURE - 8 - B['f0']]), 30, 'io'))
     p, t = ph(SURE - 3, 0.17, up=0.0, side=-0.01, xy=(0.0, 0.005)); K.append((SURE - 3, p, t, 32, 'lin'))
-    p, t = ph(J2 - 12, 0.13, up=0.0, xy=(0.0, 0.008)); K.append((J2 - 12, p, t, 32, 'io'))
+    p, t = ph(J2 - 12, 0.13, up=0.0, xy=(0.0, 0.008)); K.append((J2 - 12, p, t, 32, 'in'))      # accelerates into the glass: only 3-4 white frames
     p, t = ph(J2 - 1, 0.012, xy=WHITE_OUT); K.append((J2 - 1, p, t, 32, 'lin'))
     return K

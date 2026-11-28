@@ -30,6 +30,20 @@ def idiot(name='Idiot'):
     c = lib.Char()
     c.name, c.top, c.arm, c.objs = name, top, rig, new
     c.meshes = [o for o in new if o.type == 'MESH']
+    # clothes never go inside the skin: (1) skin that lies UNDER the clothes in the rest pose is removed
+    # (it is never seen - it could only ever poke through), (2) the tee/jeans keep 1.5 mm outside what is left
+    body = [o for o in new if o.name == 'MH_Man'][0]
+    hide_under_cloth(body, [o for o in new if o.type == 'MESH' and ('casualsuit' in o.name or 'shoes' in o.name)])
+    for o in new:      # the tee/jeans follow the skin surface exactly (bound to the body), 4 mm looser
+        if o.type == 'MESH' and 'casualsuit' in o.name:
+            dp = o.modifiers.new('Looser', 'DISPLACE'); dp.direction = 'NORMAL'; dp.strength = 0.004; dp.mid_level = 0.0
+            hem_group(o, 0.05)
+            dh = o.modifiers.new('LooserHems', 'DISPLACE'); dh.direction = 'NORMAL'; dh.strength = 0.018; dh.mid_level = 0.0
+            dh.vertex_group = 'Hems'
+            bpy.context.view_layer.objects.active = o
+            for nm in ('LooserHems', 'Looser'):
+                while o.modifiers.find(nm) > 1:
+                    bpy.ops.object.modifier_move_up(modifier=nm)
     c.units = face.load_units()
     c.face = face
     return c
@@ -179,3 +193,70 @@ def place_on_body(c, o, bone, side, up):
     o.rotation_euler = (math.radians(90 - 8), 0, 0)          # face -Y (front), tilted to the chest slope
     lib.attach_to_bone(o, arm, T.bnames[T.map[bone]] if hasattr(T, 'bnames') else bone)
 
+
+
+def hide_under_cloth(body, cloths, depth=0.06):
+    """vertex group 'UnderCloth' = body verts inside a clothing shell (rest pose, closest point + normal test),
+    hidden with a Mask modifier placed before the armature/subdivision"""
+    from mathutils.bvhtree import BVHTree
+    trees = []
+    for cl in cloths:
+        me = cl.data
+        mw = cl.matrix_world
+        trees.append(BVHTree.FromPolygons([tuple(mw @ v.co) for v in me.vertices], [tuple(p.vertices) for p in me.polygons]))
+    g = body.vertex_groups.get('UnderCloth') or body.vertex_groups.new(name='UnderCloth')
+    mw = body.matrix_world
+    idx = []
+    nm = mw.to_3x3()
+    for v in body.data.vertices:
+        p = mw @ v.co
+        n = (nm @ v.normal).normalized()
+        for t in trees:
+            # covered = the cloth is right above this bit of skin (a ray out along the skin normal hits it)
+            hit = t.ray_cast(p - n * 0.002, n, depth)
+            if hit[0] is not None:
+                idx.append(v.index); break
+    g.add(idx, 1.0, 'REPLACE')
+    m = body.modifiers.new('HideUnderCloth', 'MASK'); m.vertex_group = 'UnderCloth'; m.invert_vertex_group = True
+    bpy.context.view_layer.objects.active = body
+    while body.modifiers.find('HideUnderCloth') > 1:
+        bpy.ops.object.modifier_move_up(modifier='HideUnderCloth')
+    print('UNDERCLOTH hidden verts', len(idx))
+
+
+def hem_group(o, falloff=0.05):
+    """vertex group 'Hems': 1 at the open edges of a garment (sleeve ends, collar, waist), fading to 0 over `falloff`"""
+    import bmesh
+    bm = bmesh.new(); bm.from_mesh(o.data)
+    edge_vs = set()
+    for e in bm.edges:
+        if e.is_boundary:
+            edge_vs.add(e.verts[0].index); edge_vs.add(e.verts[1].index)
+    co = np.array([v.co[:] for v in bm.verts]); bm.free()
+    if not edge_vs: return
+    B = co[list(edge_vs)]
+    g = o.vertex_groups.get('Hems') or o.vertex_groups.new(name='Hems')
+    for i in range(len(co)):
+        dmin = np.min(np.linalg.norm(B - co[i], axis=1))
+        w = max(0.0, 1.0 - dmin / falloff)
+        if w > 0: g.add([i], float(w * w * (3 - 2 * w)), 'REPLACE')
+
+
+def bind_to_body(cloth, body):
+    # the body's subdivision must be the SAME in the viewport, the checks and the render (the bind depends on it)
+    for m in body.modifiers:
+        if m.type == 'SUBSURF':
+            m.levels = 1; m.render_levels = 1; m.show_viewport = True; m.show_render = True
+    """replace the garment's own armature deform by a Surface Deform bound to the (armature-deformed) body:
+    the garment then follows every bit of skin motion at its fitted offset (no poke-through at shoulders)"""
+    for m in list(cloth.modifiers):
+        if m.type == 'ARMATURE':
+            cloth.modifiers.remove(m)
+    sd = cloth.modifiers.new('FollowSkin', 'SURFACE_DEFORM'); sd.target = body; sd.falloff = 4.0
+    bpy.context.view_layer.objects.active = cloth
+    while cloth.modifiers.find('FollowSkin') > 0:
+        bpy.ops.object.modifier_move_up(modifier='FollowSkin')
+    bpy.context.view_layer.update()
+    with bpy.context.temp_override(object=cloth, active_object=cloth):
+        bpy.ops.object.surfacedeform_bind(modifier='FollowSkin')
+    print('BIND', cloth.name, sd.is_bound)

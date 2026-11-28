@@ -89,11 +89,13 @@ def camera_keys(B):
     h = B['handle0']
     K.append((453, h + Vector((0.0, -0.09, 0.05)), h + Vector((0.0, 1.0, 0.05)), 26, 'out'))
     K.append((FIND - 6, h + Vector((0.95, -1.55, 0.55)), h + Vector((0.25, 0, 0.30)), 24, 'lin'))
-    K.append((FIND + 4, h + Vector((0.85, -1.45, 0.50)), h + Vector((0.20, 0, 0.25)), 24, 'io'))
+    K.append((FIND + 4, h + Vector((0.95, -1.40, 0.50)), h + Vector((0.20, 0, 0.25)), 24, 'io'))
     # dive into the open drawer to the bag ('another pound')
     hb = Vector(B['herb'].matrix_world.translation) if False else h + Vector((0.0, -0.30 + 0.16, -0.04))
-    K.append((POUND2 - 2, hb + Vector((0.05, -0.30, 0.42)), hb, 30, 'lin'))
-    K.append((WIPE - 4, hb + Vector((0.04, -0.24, 0.34)), hb, 30, 'io'))
-    # sink down past the bag into the dark gap at the back of the drawer
-    K.append((WIPE - 1, hb + Vector((0.0, 0.10, 0.03)), hb + Vector((0, 0.5, -0.05)), 30, 'lin'))
+    # come in from the side (to his left), never through him, and look down into the open drawer
+    K.append((FIND + 12, h + Vector((0.60, -0.55, 0.45)), hb, 28, 'io'))
+    K.append((POUND2 - 2, hb + Vector((0.30, -0.26, 0.42)), hb, 30, 'lin'))
+    K.append((WIPE - 7, hb + Vector((0.26, -0.22, 0.36)), hb, 30, 'io'))
+    # foreground wipe: slide right so the red side of the dresser fills the lens (lit, never black)
+    K.append((WIPE - 1, h + Vector((0.40, -0.10, -0.05)), h + Vector((0.20, 0.30, -0.10)), 30, 'lin'))
     return K

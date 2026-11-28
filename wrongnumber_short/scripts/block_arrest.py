@@ -34,11 +34,12 @@ def build(f0=WIPE, f1=NF):
     # head bowed (he is caught): a real reason, chin down ~20 deg, no side tilt
     act.upright(res, max_down=24.0)
     from core_lite import bone_rot, side_axis
-    bone_rot(res, 'Head', side_axis(res.T), np.full(F, math.radians(16)))
+    bone_rot(res, 'Head', side_axis(res.T), np.full(F, math.radians(8)))
     act.upright(res, max_down=26.0)
     act.smooth_all(res, 1.0)
     print('POSTURE idiot arrest', act.head_roll_report(res))
     act.commit(res)
+    act.hide_poke_through(c, list(range(f0, f0 + F, 3)))
     act.face_track(c, [(f0, 'busted', 1.0), (f1, 'busted', 1.0)], blinks=(f0 + 25, f0 + 62))
     # detective at his shoulder, looking at him
     d = chars.fool('det2', 'Det2'); act.fool_fingers(d)
@@ -75,9 +76,10 @@ def camera_keys(B):
     K = []
     h = head(WIPE)
     # out of the dark: close on the black lower door of the police car, pulling back and up
-    K.append((WIPE, Vector((h.x + 1.2, -0.36, 0.62)), Vector((h.x + 1.2, -2.0, 0.62)), 26, 'out'))
+    # foreground wipe: the white front door of the police car fills the lens, then the camera pulls away
+    K.append((WIPE, Vector((h.x + 0.9, -0.40, 0.95)), Vector((h.x + 0.9, -2.0, 0.85)), 26, 'out'))
     K.append((WIPE + 16, h + Vector((2.0, 0.2, -0.35)), h + Vector((0.0, -0.3, -0.45)), 24, 'io'))
     # 'arrested the idiot': him facing the car, hands behind his back, slow push in on his face from the side
     K.append((ARREST + 22, h + Vector((1.45, 0.35, -0.15)), h + Vector((0.0, 0, -0.18)), 28, 'lin'))
-    K.append((NF, h + Vector((0.78, 0.30, -0.03)), h + Vector((0.0, 0, -0.06)), 34, 'lin'))
+    K.append((NF, h + Vector((0.62, 0.26, 0.0)), h + Vector((0.0, 0, -0.03)), 40, 'lin'))      # tight on his face
     return K

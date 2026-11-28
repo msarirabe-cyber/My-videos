@@ -459,8 +459,9 @@ def no_subsurf_objs(objs):
     """checks evaluate the viewport mesh: no subdivision (speed), but every render-time mask ON
     (MakeHuman helper geometry / hidden body parts must not count)"""
     for m in objs:
+        bound = any(md.type == 'SURFACE_DEFORM' and md.target == m for o in bpy.data.objects if o.type == 'MESH' for md in o.modifiers)
         for md in getattr(m, 'modifiers', []):
-            if md.type == 'SUBSURF': md.show_viewport = False
+            if md.type == 'SUBSURF' and not bound: md.show_viewport = False      # a body other meshes are bound to keeps it
             if md.type == 'MASK': md.show_viewport = md.show_render
 
 
@@ -887,3 +888,97 @@ def freeze_arms(res, i_from, sides=('Left', 'Right'), blend=8, i_to=None):
             for b in idx:
                 tgt = res.M[i, ic] @ rel[b]
                 res.M[i, b] = slerp_mats(res.M[i:i + 1, b], tgt[None], np.array([1.0]))[0] if w >= 1 else slerp_mats(res.M[i:i + 1, b], tgt[None], np.array([w]))[0]
+
+
+def skin_through_cloth(c, f, hem_rings=2):
+    """number of non-hem triangle overlaps between the visible skin and the clothes at frame f"""
+    import bmesh
+    from mathutils.bvhtree import BVHTree
+    bpy.context.scene.frame_set(f); dg = bpy.context.evaluated_depsgraph_get()
+    def tree(o):
+        e = o.evaluated_get(dg); me = e.to_mesh(); me.transform(e.matrix_world)
+        t = BVHTree.FromPolygons([tuple(v.co) for v in me.vertices], [tuple(p.vertices) for p in me.polygons])
+        polys = [tuple(p.vertices) for p in me.polygons]; e.to_mesh_clear(); return t, polys
+    body = [m for m in c.meshes if m.name == 'MH_Man']
+    if not body: return 0
+    tb, _ = tree(body[0]); n = 0
+    for m in c.meshes:
+        if 'casualsuit' not in m.name: continue
+        bm = bmesh.new(); bm.from_mesh(m.data); bm.verts.ensure_lookup_table()
+        cur = set(v.index for e in bm.edges if e.is_boundary for v in e.verts); allv = set(cur)
+        for _ in range(hem_rings):
+            nx = set()
+            for i in cur:
+                for e in bm.verts[i].link_edges: nx.add(e.other_vert(bm.verts[i]).index)
+            cur = nx - allv; allv |= nx
+        bm.free()
+        tc, polys = tree(m)
+        n += sum(1 for a, b in tb.overlap(tc) if not any(v in allv for v in polys[b]))
+    return n
+
+
+def arms_clear_cloth(c, res, frames, step_deg=1.5, max_deg=15.0):
+    """swing both upper arms outward (constant small angle) until the skin no longer meets the shirt"""
+    T = res.T
+    no_subsurf(c)
+    M0 = res.M.copy()
+    ang = 0.0
+    while ang <= max_deg:
+        res.M = M0.copy()
+        if ang > 0:
+            Pp = P(res)
+            for side in ('Left', 'Right'):
+                ia = T.map[side + 'Arm']
+                outward = Pp[:, ia] - (Pp[:, T.map['Hips']] + Pp[:, T.map['Neck']]) / 2
+                outward[:, 2] = 0; outward /= np.linalg.norm(outward, axis=1, keepdims=True) + 1e-9
+                ad = Pp[:, T.map[side + 'ForeArm']] - Pp[:, ia]; ad /= np.linalg.norm(ad, axis=1, keepdims=True)
+                axis = np.cross(ad, outward); axis /= np.linalg.norm(axis, axis=1, keepdims=True) + 1e-9
+                R = np.stack([rot_axis(axis[k], math.radians(ang)) for k in range(len(res.M))])
+                res.M = rig.rotate_subtree(T, res.M, ia, R)
+        commit(res)
+        bad = sum(skin_through_cloth(c, res.frames[0] + i) for i in frames)
+        if bad == 0: break
+        ang += step_deg
+    print('ARMS CLEAR CLOTH deg', ang)
+
+
+def hide_poke_through(c, frames, max_dist=0.05):
+    """skin that pokes out through the clothes on any of `frames` lies under the clothes (the garment surface is
+    right there), so it is never meant to be seen: add it to the hidden 'UnderCloth' group (no hole can show)"""
+    from mathutils.bvhtree import BVHTree
+    body = [m for m in c.meshes if m.name == 'MH_Man']
+    cloth = [m for m in c.meshes if 'casualsuit' in m.name]
+    if not body or not cloth: return 0
+    body = body[0]
+    masks = [md for md in body.modifiers if md.type == 'MASK']
+    subs = [md for md in body.modifiers if md.type == 'SUBSURF']
+    st = [(md, md.show_viewport) for md in masks + subs]
+    for md in masks + subs: md.show_viewport = False            # original vertex indices
+    for m in cloth:
+        for md in m.modifiers:
+            if md.type == 'SUBSURF': md.show_viewport = False
+    add = set()
+    for f in frames:
+        bpy.context.scene.frame_set(f); dg = bpy.context.evaluated_depsgraph_get()
+        e = body.evaluated_get(dg); me = e.to_mesh(); me.transform(e.matrix_world)
+        bco = [tuple(v.co) for v in me.vertices]; bpolys = [tuple(p.vertices) for p in me.polygons]; e.to_mesh_clear()
+        tb = BVHTree.FromPolygons(bco, bpolys)
+        for m in cloth:
+            e = m.evaluated_get(dg); me = e.to_mesh(); me.transform(e.matrix_world)
+            tc = BVHTree.FromPolygons([tuple(v.co) for v in me.vertices], [tuple(p.vertices) for p in me.polygons]); e.to_mesh_clear()
+            for a, b in tb.overlap(tc):
+                for vi in bpolys[a]:
+                    loc, nrm, idx, dist = tc.find_nearest(Vector(bco[vi]))
+                    if loc is not None and dist < max_dist: add.add(vi)
+    for md, v in st: md.show_viewport = v
+    g = body.vertex_groups.get('UnderCloth') or body.vertex_groups.new(name='UnderCloth')
+    # grow by one ring so the cut edge also sits under the cloth
+    import bmesh
+    bm = bmesh.new(); bm.from_mesh(body.data); bm.verts.ensure_lookup_table()
+    grown = set(add)
+    for i in add:
+        for ed in bm.verts[i].link_edges: grown.add(ed.other_vert(bm.verts[i]).index)
+    bm.free()
+    g.add(list(grown), 1.0, 'REPLACE')
+    print('POKE hidden verts', len(grown))
+    return len(grown)

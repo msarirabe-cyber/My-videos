@@ -116,13 +116,14 @@ def build(f0=CUT1, f1=CUT2 - 1):
         bag.keyframe_insert('location', frame=f); bag.keyframe_insert('rotation_euler', frame=f)
     props.glow(herb, POUND, 15)
 
+    act.hide_poke_through(c, list(range(f0, f0 + F, 3)))
     # face: smug on the walk, focused at the bag, shock -> busted when he sees the detectives
     act.face_track(c, [(f0, 'smug', 0.8), (POUND - 10, 'smug', 0.9), (DETECTIVES + 2, 'smug', 0.6),
                        (DETECTIVES + 7, 'shock', 1.0), (DETECTIVES + 22, 'busted', 1.0), (f1, 'busted', 1.0)],
                    blinks=(f0 + 20, POUND - 14, DETECTIVES + 30))
     # ---- the detectives: already standing at the car on both sides of him, facing him (badges on belts)
     dets = []
-    for kind, at, hd, t0 in (('det1', (stop_x + 0.95, Y - 1.45), 140, 4.5), ('det2', (stop_x + 0.95, Y + 1.45), 40, 2.5)):
+    for kind, at, hd, t0 in (('det1', (stop_x - 0.35, Y - 1.15), 120, 4.5), ('det2', (stop_x - 0.20, Y + 1.15), 60, 2.5)):
         d = chars.fool(kind, kind.capitalize())
         act.fool_fingers(d)
         r = act.apply_at(d, act.loop_seq('idle_standing', t0, 12.0, n / 30.0), f0, at, hd)
@@ -160,6 +161,7 @@ def camera_keys(B):
     K.append((DETECTIVES - 10, bag + Vector((0.15, -0.36, 0.48)), bag, 32, 'io'))
     # S7: pull back and rise - him in the middle, a detective on each side, the car behind
     h = hip(DETECTIVES + 6)
-    K.append((DETECTIVES + 6, h + Vector((1.9, -3.1, 1.35)), h + Vector((0.55, 0, 0.30)), 24, 'lin'))
-    K.append((CUT2 - 1, h + Vector((1.75, -2.85, 1.25)), h + Vector((0.55, 0, 0.35)), 24, 'lin'))
+    # front-high: his face drops, a detective at each side of him, the grey unmarked car beside them
+    K.append((DETECTIVES + 6, h + Vector((2.6, -1.0, 1.05)), h + Vector((-0.1, 0, 0.15)), 24, 'lin'))
+    K.append((CUT2 - 1, h + Vector((2.35, -0.9, 0.98)), h + Vector((-0.1, 0, 0.18)), 24, 'lin'))
     return K
