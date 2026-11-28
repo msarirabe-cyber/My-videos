@@ -164,7 +164,7 @@ for f in range(F0, F1 + 1):
         w = winding(hn, pc, tris(ppl)); d, n = pen_depth(hn, w, 0.75, ptree)
         if d > TOL: bad(f, 'grip', 'hand skin inside pen', d)
         w = winding(pc, co, BT); d, n = pen_depth(pc, w, 0.75, btree)
-        if d > TOL and f >= grab: bad(f, 'grip', 'pen inside hand/body', d)
+        if d > TOL and not pen.hide_render: bad(f, 'grip', 'pen inside hand/body', d)
         if a7 <= f <= b7 and f >= grab:
             W = lambda n: np.array(G.matrix_world @ G.pose.bones[n].tail)
             for fn in ('thumb3.R', 'index3.R', 'middle3.R'):

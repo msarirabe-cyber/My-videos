@@ -572,11 +572,11 @@ def main():
         return pen_pose(p + Vector((0, -lift, 0)), zdraw, palm_draw)
     keys = [  # (time, pen world matrix or 'pocket')
         (11.30, None), (11.55, None), (11.95, drawW(dots[(1, 'L')], 0.02)),
-        (12.03, drawW(dots[(1, 'L')])), (12.10, drawW(dots[(1, 'L')], 0.003)), (12.16, drawW(dots[(1, 'R')], 0.003)),
-        (12.22, drawW(dots[(1, 'R')])), (12.28, drawW(dots[(1, 'R')], 0.006)), (12.46, drawW(dots[(2, 'L')], 0.006)),
-        (12.52, drawW(dots[(2, 'L')])), (12.58, drawW(dots[(2, 'L')], 0.003)), (12.64, drawW(dots[(2, 'R')], 0.003)),
-        (12.70, drawW(dots[(2, 'R')])), (12.76, drawW(dots[(2, 'R')], 0.02)), (12.90, pen_pose(dots[(2, 'R')] + Vector((0.16, -0.16, -0.22)), zdraw, palm_draw)), (12.95, pen_pose(dots[(2, 'R')] + Vector((0.17, -0.17, -0.24)), zdraw, palm_draw))]
-    touch = {(1, 'L'): 12.03, (1, 'R'): 12.22, (2, 'L'): 12.52, (2, 'R'): 12.70}
+        (12.03, drawW(dots[(1, 'L')])), (12.11, drawW(dots[(1, 'L')], 0.002)), (12.19, drawW(dots[(1, 'R')], 0.002)),
+        (12.26, drawW(dots[(1, 'R')])), (12.33, drawW(dots[(1, 'R')], 0.006)), (12.48, drawW(dots[(2, 'L')], 0.006)),
+        (12.55, drawW(dots[(2, 'L')])), (12.62, drawW(dots[(2, 'L')], 0.002)), (12.69, drawW(dots[(2, 'R')], 0.002)),
+        (12.74, drawW(dots[(2, 'R')])), (12.80, drawW(dots[(2, 'R')], 0.02)), (12.91, pen_pose(dots[(2, 'R')] + Vector((0.16, -0.16, -0.22)), zdraw, palm_draw)), (12.95, pen_pose(dots[(2, 'R')] + Vector((0.17, -0.17, -0.24)), zdraw, palm_draw))]
+    touch = {(1, 'L'): 12.03, (1, 'R'): 12.26, (2, 'L'): 12.55, (2, 'R'): 12.74}
     fg = F(tg)
     Pfk = target_fk(T, M, H)
     def penW(f):
@@ -667,7 +667,7 @@ def main():
     for z_ in zs:
         sel = np.abs(hl[:, 2] - z_) < 0.003
         rmin = rr_[sel].min() if sel.any() else 0.02
-        prof.append(float(np.clip(rmin - 0.0021, 0.0045, 0.0085)))
+        prof.append(float(np.clip(rmin - 0.0021, 0.0045, 0.0062)))
     prof = np.minimum(prof, np.convolve(np.pad(prof, 1, mode='edge'), np.ones(3) / 3, 'valid'))
     import props as PR
     sl = [(0.0, zs[0] - 0.004), (0.0045, zs[0] - 0.004)] + [(float(r_), float(z_)) for r_, z_ in zip(prof, zs)] + [(0.0045, zs[-1] + 0.004), (0.0, zs[-1] + 0.004)]
@@ -745,9 +745,12 @@ def manager_and_visitors():
     vis('Visitor2_root', lambda f: f <= frames(1)[1])
     gv = lambda f: f < frames(10)[0]
     G = bpy.data.objects['Guard']
-    for o in [c for c in G.children_recursive if c.type == 'MESH'] + [bpy.data.objects['Pen']] + list(bpy.data.objects['Pen'].children):
+    for o in [c for c in G.children_recursive if c.type == 'MESH']:
         for f in (1, frames(10)[0]):
             o.hide_render = not gv(f); o.keyframe_insert('hide_render', frame=f)
+    for o in [bpy.data.objects['Pen']] + list(bpy.data.objects['Pen'].children):
+        for f, h in ((1, False), (frames(8)[0], True)):
+            o.hide_render = h; o.hide_viewport = h; o.keyframe_insert('hide_render', frame=f); o.keyframe_insert('hide_viewport', frame=f)
 
 
 def faces_and_props():

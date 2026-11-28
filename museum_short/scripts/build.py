@@ -112,7 +112,7 @@ shoulder_z = bpy.data.objects['Guard'].matrix_world @ guard.data.bones['shoulder
 chest_z = shoulder_z.z - 0.12
 # badge on his right chest (-X), pocket on his left chest (+X)
 i, p = tee_point(0.095, chest_z + 0.045)
-badge = props.build_badge(); badge.location = Vector(p) + Vector((0, -0.0025, 0))
+badge = props.build_badge(); badge.location = Vector(p) + Vector((0, -0.005, 0))
 vert_parent(badge, tee, near3(p))
 pocket, flap = props.build_pocket(h=0.05)
 i, pp = tee_point(-0.10, chest_z - 0.05)
@@ -130,7 +130,7 @@ for v in pocket.data.vertices:
     w = pocket.matrix_world @ v.co
     loc, nrm, _, _ = bvh.find_nearest(w + Vector((0, -0.05, 0)))
     # bulge: 10 mm standing off around the pen, tapering to 1.5 mm at the seams
-    dx = (v.co.x - PEN_X); bul = 0.0015 + 0.0155 * max(0.0, 1 - (dx / 0.022) ** 2) * min(1.0, (-v.co.z) / 0.02 + 0.3)
+    dx = (v.co.x - PEN_X); bul = 0.0015 + 0.0200 * max(0.0, 1 - (dx / 0.022) ** 2) * min(1.0, (-v.co.z) / 0.02 + 0.3)
     side = min(1.0, (0.0575 - abs(v.co.x)) / 0.01)
     v.co = pocket.matrix_world.inverted() @ (loc + nrm * (0.0015 + (bul - 0.0015) * side))
 skin_like(pocket)
@@ -140,7 +140,7 @@ pocket.modifiers.move(len(pocket.modifiers) - 1, 1)
 pen, pen_btn = props.build_pen()
 pen.location = Vector(pp) + Vector((PEN_X, 0, -0.047))
 loc, nrm, _, _ = bvh.find_nearest(pen.location + Vector((0, -0.05, 0)))
-pen.location = loc + nrm * (0.0085 + 0.0046)
+pen.location = loc + nrm * (0.0105 + 0.0062)
 pen.rotation_euler = (math.radians(-6), 0, 0)
 bpy.context.view_layer.update()
 pen_rest_world = pen.matrix_world.copy()
