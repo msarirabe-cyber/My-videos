@@ -390,7 +390,7 @@ def thumb_clear(c, res, ph, side, f0, f1, margin=0.0003, step=0.0015, iters=10):
         commit(res); bad = 0; add = np.zeros((F_, 3))
         for i in range(F_):
             f = f0 + i
-            pts, th = hand_pts_parts(c.arm, c.meshes, side, f)
+            pts, th = hand_pts_thumb(c.arm, c.meshes, side, f)
             tp = pts[th]
             Mw = np.array(ph.matrix_world); R = Mw[:3, :3] / np.linalg.norm(Mw[:3, :3], axis=0)
             loc = (tp - Mw[:3, 3]) @ R
@@ -595,6 +595,22 @@ def fit_along_normal(obj, body_objs, f, max_gap=0.003):
     if not foot.any(): return
     zmax = L[foot, 2].max()              # body surface height under the badge (badge back is at z=0)
     obj.matrix_basis = obj.matrix_basis @ Mx.Translation((0, 0, zmax + 0.0008))
+
+
+def hand_pts_thumb(arm, meshes, side, f):
+    """evaluated skin verts near the hand, split: (all, whole-thumb mask: Thumb1-3)"""
+    pts = _hand_points(arm, meshes, side, f)
+    segs = []
+    for pb in arm.pose.bones:
+        if not pb.bone.use_deform: continue
+        c_ = mocap.canonical(pb.name)
+        segs.append((c_.startswith(side + 'HandThumb'), np.array(arm.matrix_world @ pb.head), np.array(arm.matrix_world @ pb.tail)))
+    best = np.full(len(pts), 1e9); th = np.zeros(len(pts), bool)
+    for is_t, A, Bv in segs:
+        AB = Bv - A; t = np.clip(((pts - A) @ AB) / max(AB @ AB, 1e-12), 0, 1)
+        dd = np.linalg.norm(pts - (A + t[:, None] * AB), axis=1)
+        m = dd < best; best[m] = dd[m]; th[m] = is_t
+    return pts, th
 
 
 def hand_pts_parts(arm, meshes, side, f):
