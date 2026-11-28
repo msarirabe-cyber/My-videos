@@ -40,7 +40,7 @@ PLAN = {
     1: ('idle_standing', 2.0, 0.9, (9.45, 1.75), 58),
     2: ('idle_standing', 3.85, 0.9, (9.45, 1.75), 58),
     3: ('idle_standing', 5.3, 0.9, (9.45, 1.75), 58),
-    4: ('sit_down_get_up', 1.75, 0.55, tuple(BENCH_C + FACE_SIDE * 0.10), H4),
+    4: ('sit_down_get_up', 1.75, 0.42, tuple(BENCH_C + FACE_SIDE * 0.10), H4),
     5: ('idle_still', 3.0, 0.9, (12.30, 2.30), 180),
     6: ('idle_still', 5.2, 0.9, (12.30, 2.30), 180),
     7: ('idle_standing', 7.0, 0.9, (12.22, 3.78), 180),
@@ -133,7 +133,7 @@ def guard_body(arm, plan, extra=None):
         a, b = frames(i)
         q = mocap.mat_to_quat(M[a - 1:b].reshape(-1, 3, 3)).reshape(b - a + 1, -1, 4)
         q = q * np.sign(np.sum(q * q[:1], axis=-1, keepdims=True) + 1e-9)
-        sgm = 1.2 if i in (4, 9) else 2.2
+        sgm = 1.2 if i == 4 else (1.6 if i == 9 else 2.2)
         q = sm(q, sgm); q /= np.linalg.norm(q, axis=-1, keepdims=True)
         M[a - 1:b] = mocap.quat_to_mat(q.reshape(-1, 4)).reshape(b - a + 1, -1, 3, 3)
         H[a - 1:b] = sm(H[a - 1:b], sgm)
@@ -406,7 +406,7 @@ def main():
         put(frames(8)[0], sd, 'back'); put(frames(8)[1], sd, 'back')
         put(frames(9)[0], sd, 'relax'); put(NF, sd, 'relax')
     put(frames(6)[1], 'R', 'back')
-    put(frames(7)[0], 'R', 'relax'); put(10.72, 'R', 'open'); put(10.86, 'R', 'open'); put(tg, 'R', 'grip'); put(frames(7)[1], 'R', 'grip')
+    put(frames(7)[0], 'R', 'relax'); put(10.62, 'R', 'open'); put(10.74, 'R', 'open'); put(tg, 'R', 'grip'); put(frames(7)[1], 'R', 'grip')
     put(frames(7)[1], 'L', 'back'); put(frames(7)[0], 'R', 'relax')
     def write(Mx):
         mocap.write_action(T, Mx, H, 1, 'guard'); key_fingers(G, tl)
@@ -457,7 +457,9 @@ def main():
         sc.frame_set(f); fz[f - 1] = eval_co(body)[foot][:, 2].min()
     for i in (1, 2, 3, 5, 6, 7, 8, 9):
         a_, b_ = frames(i)
-        H[a_ - 1:b_, 2] -= sm(fz[a_ - 1:b_] - 0.0005, 0.0 if i == 9 else 2.5)
+        cz = sm(fz[a_ - 1:b_] - 0.0005, 1.5 if i == 9 else 2.5)
+        lift = max(0.0, float(np.max(cz - (fz[a_ - 1:b_] - 0.0005))))
+        H[a_ - 1:b_, 2] -= cz - lift
     write(M)
 
     # ---------------- posture: level shoulders, head upright (<= 6 deg roll)
@@ -545,7 +547,7 @@ def main():
     M = M8
 
     # ---------------- shot 7: pen from the pocket to the canvas
-    REL = Matrix(gd['rel']) @ Matrix.Translation((0, 0, -0.068)); REL_I = REL.inverted()
+    REL = Matrix(gd['rel']) @ Matrix.Translation((0, 0, -0.068)) @ Matrix.Translation((0, 0.0025, 0.09)) @ Matrix.Rotation(math.radians(-4), 4, 'X') @ Matrix.Translation((0, 0, -0.09)); REL_I = REL.inverted()
     pk = bpy.data.objects['PenPocket']
     a7, b7 = frames(7)
     pocketW = {}
@@ -596,7 +598,7 @@ def main():
         HB = PW_[f] @ REL_I
         if f < fg:
             k_ = 1 - ease((t - 10.45) / 0.53)
-            app = Vector(fw[f - 1]) * 0.11 * k_ + Vector((0, 0, 0.025)) * k_
+            app = Vector(fw[f - 1]) * 0.20 * k_ + Vector((0, 0, -0.03)) * k_ + Vector(r[f - 1]) * 0.06 * k_
             HB = Matrix.Translation(app) @ (pocketW[fg] @ REL_I)
         tgt[f - 1] = np.array(HB.translation)
         Rt[f - 1] = np.array(HB.to_3x3().normalized())

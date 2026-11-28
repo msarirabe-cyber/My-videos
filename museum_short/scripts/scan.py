@@ -163,7 +163,9 @@ for f in range(F0, F1 + 1):
         if a7 <= f <= b7 and f >= grab:
             W = lambda n: np.array(G.matrix_world @ G.pose.bones[n].tail)
             for fn in ('thumb3.R', 'index3.R', 'middle3.R'):
-                t = W(fn); reg = co[np.linalg.norm(co - t, axis=1) < 0.018]
+                hh = np.array(G.matrix_world @ G.pose.bones[fn].head); tt_ = W(fn); ab = tt_ - hh
+                tp = np.clip(((co - hh) @ ab) / (ab @ ab), 0, 1); dd_ = np.linalg.norm(co - (hh + tp[:, None] * ab), axis=1)
+                reg = co[(dd_ < 0.014) & (tp > 0.1)]       # the finger pad (distal segment), as the grip guide means
                 g = gap(ptree, reg) if len(reg) else 9
                 if not (-TOL <= g <= 0.003): bad(f, 'grip', f'{fn} gap to pen', g)
         # pen vs set (tip on the canvas: never more than 1 mm inside)

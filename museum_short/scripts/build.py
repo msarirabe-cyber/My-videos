@@ -43,7 +43,7 @@ if band_z + 0.105 < top_needed:
 # hair above the band is under the cap: remove those faces (they would poke through the crown)
 bm = bmesh.new(); bm.from_mesh(body.data); bm.verts.ensure_lookup_table()
 mw = body.matrix_world
-kill = [f for f in bm.faces if f.material_index in hair_i and max((mw @ v.co).z for v in f.verts) > band_z - 0.006]
+kill = [f for f in bm.faces if f.material_index in hair_i and max((mw @ v.co).z for v in f.verts) > band_z - 0.016]
 bmesh.ops.delete(bm, geom=kill, context='FACES_ONLY'); bm.to_mesh(body.data); bm.free()
 print('CAP removed hair faces', len(kill))
 # parent cap to the Head bone keeping its world transform
