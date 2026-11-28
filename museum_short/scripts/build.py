@@ -36,7 +36,7 @@ head = np.concatenate([S[(S[:, 2] > band_z) & (S[:, 2] < band_z + 0.05)], Hh[(Hh
 cx, cy = (head[:, 0].max() + head[:, 0].min()) / 2, (head[:, 1].max() + head[:, 1].min()) / 2
 rx, ry = (head[:, 0].max() - head[:, 0].min()) / 2, (head[:, 1].max() - head[:, 1].min()) / 2
 print('CAP fit', round(cx, 3), round(cy, 3), round(rx, 3), round(ry, 3), 'band', round(band_z, 3))
-cap = props.build_cap((cx, cy), (rx + 0.007, ry + 0.007), band_z, (0, -1, 0))
+cap = props.build_cap((cx, cy), (rx + 0.010, ry + 0.010), band_z, (0, -1, 0))
 top_needed = S[:, 2].max() + 0.008
 if band_z + 0.105 < top_needed:
     cap.scale.z = (top_needed - band_z) / 0.105
@@ -132,7 +132,7 @@ for v in pocket.data.vertices:
     side = min(1.0, (0.0575 - abs(v.co.x)) / 0.01)
     v.co = pocket.matrix_world.inverted() @ (loc + nrm * (0.0015 + (bul - 0.0015) * side))
 skin_like(pocket)
-sw = pocket.modifiers.new('outside', 'SHRINKWRAP'); sw.target = tee; sw.wrap_method = 'NEAREST_SURFACEPOINT'; sw.wrap_mode = 'OUTSIDE_SURFACE'; sw.offset = 0.0028
+sw = pocket.modifiers.new('outside', 'SHRINKWRAP'); sw.target = tee; sw.wrap_method = 'NEAREST_SURFACEPOINT'; sw.wrap_mode = 'OUTSIDE_SURFACE'; sw.offset = 0.0040
 pocket.modifiers.move(len(pocket.modifiers) - 1, 1)
 # pen: in the pocket, clip over the pocket's front edge, upright, button up
 pen, pen_btn = props.build_pen()
@@ -203,11 +203,23 @@ for mname in ('Guard_shirt', 'Guard_trousers'):
     L.new(ro.outputs[0], bsdf.inputs['Roughness'])
 radio = props.build_radio()
 # radio clipped on the belt at his left-back hip (clear of hands on hips and arm swing)
-dirv = np.array([0.64, -0.77])                       # +X = his left, -Y = his front (rest pose faces -Y)
+dirv = np.array([1.0, 0.0])                          # his left side
 sd_pt = ring[np.argmax((ring[:, 0] - cx_) * dirv[0] + (ring[:, 1] - cy_) * dirv[1])]
 nrm2 = np.array([sd_pt[0] - cx_, sd_pt[1] - cy_]); nrm2 /= np.linalg.norm(nrm2)
 radio.location = Vector((sd_pt[0] + nrm2[0] * 0.026, sd_pt[1] + nrm2[1] * 0.026, belt_z - 0.005))
 radio.rotation_euler = (0, 0, math.atan2(nrm2[1], nrm2[0]) - math.pi / 2)
+# push the radio out until it clears the body (+4 mm), then follow the pelvis
+import pen_test
+bpy.context.view_layer.update()
+for it in range(12):
+    co_b, pl_b = pen_test.eval_obj(tee); rc, _ = pen_test.eval_obj(radio)
+    w = pen_test.winding(rc, co_b, pen_test.tris(pl_b))
+    from scipy.spatial import cKDTree
+    dmin = cKDTree(co_b).query(rc)[0].min()
+    if (w < 0.5).all() and dmin > 0.004: break
+    radio.location += Vector((nrm2[0], nrm2[1], 0)) * 0.003
+    bpy.context.view_layer.update()
+print('RADIO clear after', it, 'steps, min gap mm', round(dmin * 1000, 1))
 bone_parent(radio, guard, 'Hips')
 
 # ---------------------------------------------------------------- gallery

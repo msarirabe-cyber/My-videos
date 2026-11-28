@@ -43,9 +43,9 @@ PLAN = {
     4: ('sit_down_get_up', 1.75, 0.55, tuple(BENCH_C + FACE_SIDE * 0.10), H4),
     5: ('idle_still', 3.0, 0.9, (12.30, 2.30), 180),
     6: ('idle_still', 5.2, 0.9, (12.30, 2.30), 180),
-    7: ('idle_standing', 7.0, 0.9, (12.40, 3.71), 180),
+    7: ('idle_standing', 7.0, 0.9, (12.22, 3.78), 180),
     8: ('idle_standing', 10.0, 0.9, (11.50, 3.30), -12),
-    9: ('walk_sad', 0.6, 1.0, (13.35, 0.48), 159),
+    9: ('walk', 0.4, 0.78, (13.35, 0.48), 80),
     10: ('idle_standing', 12.0, 0.9, (13.35, 0.48), 79),
 }
 
@@ -396,7 +396,7 @@ def main():
     gd = json.load(open(os.path.join(HERE, '..', 'data', 'grip.json')))
     tg = 10.98
     QR = {k: finger_quats(G, v) for k, v in (('relax', RELAX), ('think', THINK), ('hips', HIPS_F), ('back', BACK_F),
-                                               ('grip', {k2: tuple(v2) for k2, v2 in gd['curls'].items()}))}
+                                               ('grip', {k2: tuple(v2) for k2, v2 in gd['curls'].items()}), ('open', {'Index': (-4, 0, 0), 'Middle': (-4, 0, 0), 'Ring': (0, 4, 2), 'Pinky': (2, 6, 4), 'Thumb': (-8, 0, 0)}))}
     QL = {k: finger_quats(G, v, 'L') for k, v in (('relax', RELAX), ('hips', HIPS_F), ('back', BACK_F))}
     tl = []
     def put(t, side, nm): tl.append((F(t) if isinstance(t, float) else t, side, (QR if side == 'R' else QL)[nm]))
@@ -406,7 +406,7 @@ def main():
         put(frames(8)[0], sd, 'back'); put(frames(8)[1], sd, 'back')
         put(frames(9)[0], sd, 'relax'); put(NF, sd, 'relax')
     put(frames(6)[1], 'R', 'back')
-    put(frames(7)[0], 'R', 'relax'); put(10.80, 'R', 'relax'); put(tg, 'R', 'grip'); put(frames(7)[1], 'R', 'grip')
+    put(frames(7)[0], 'R', 'relax'); put(10.72, 'R', 'open'); put(10.86, 'R', 'open'); put(tg, 'R', 'grip'); put(frames(7)[1], 'R', 'grip')
     put(frames(7)[1], 'L', 'back'); put(frames(7)[0], 'R', 'relax')
     def write(Mx):
         mocap.write_action(T, Mx, H, 1, 'guard'); key_fingers(G, tl)
@@ -605,6 +605,16 @@ def main():
     for it in range(2):
         M = arm_ik_pole(T, M, H, 'Right', tgt, pole7, w7)
         M = set_hand(T, M, 'Right', Rt, w7)
+    a_s = fg + 2; e_s = F(11.97)
+    for j in [T.map['RightArm'], T.map['RightForeArm'], T.map['RightHand']]:
+        q = mocap.mat_to_quat(M[a_s - 1:e_s, j]); q = q * np.sign(np.sum(q * q[:1], -1, keepdims=True) + 1e-9)
+        qs = sm(q, 2.0); qs /= np.linalg.norm(qs, axis=-1, keepdims=True)
+        nq = len(q); w_ = np.minimum(np.clip(np.arange(nq) / 4.0, 0, 1), np.clip((nq - 1 - np.arange(nq)) / 4.0, 0, 1))[:, None]
+        qq = q * (1 - w_) + qs * w_; qq /= np.linalg.norm(qq, axis=-1, keepdims=True)
+        Rn = mocap.quat_to_mat(qq); D = Rn @ np.swapaxes(M[a_s - 1:e_s, j], -1, -2)
+        M[a_s - 1:e_s, j] = Rn
+        for k in rig.descendants(T, j):
+            if k not in (T.map['RightForeArm'], T.map['RightHand']): M[a_s - 1:e_s, k] = D @ M[a_s - 1:e_s, k]
     write(M)
     # check: the hand matrix really equals the target (pen does not jump at the grab)
     sc.frame_set(fg); HBb = G.matrix_world @ G.pose.bones['hand.R'].matrix
@@ -647,10 +657,10 @@ def main():
                 scale = {'Thumb': st, 'Index': si, 'Middle': smd}
                 grip.pose_fingers(G, {k2: tuple(x * scale.get(k2, 1.0) for x in v2) for k2, v2 in base_g.items()})
                 gg = grip._gaps(G, body, c_, d_, -0.09, 0.043)
-                if gg['deepest_mm'] > 0.9: continue
+                if gg['deepest_mm'] > 0.9 or max(gg[k2] for k2 in ('thumb', 'index', 'middle')) > 2.8: continue
                 cost = sum(max(0, gg[k2] - 2.5) ** 2 + max(0, -gg[k2] - 0.9) ** 2 * 10 + (gg[k2] - 1.0) ** 2 * 0.1 for k2 in ('thumb', 'index', 'middle'))
                 if best is None or cost < best[0]: best = (cost, dict(scale))
-    scale = best[1]
+    scale = best[1] if best else {'Thumb': 1.0, 'Index': 0.7, 'Middle': 1.0}
     grip.pose_fingers(G, {k2: tuple(x * scale.get(k2, 1.0) for x in v2) for k2, v2 in base_g.items()})
     gg = grip._gaps(G, body, c_, d_, -0.09, 0.043)
     print('GRIP in pose', {k2: round(float(v2), 2) for k2, v2 in gg.items()}, {k2: round(v2, 2) for k2, v2 in scale.items()})
@@ -659,6 +669,16 @@ def main():
     for i_, (f_, sd_, Q_) in enumerate(tl):
         if sd_ == 'R' and f_ >= fg and f_ <= frames(7)[1]: tl[i_] = (f_, sd_, QR['grip'])
     write(M)
+    sc.frame_set(F(12.3)); co_ = eval_co(body)
+    pmi = pen.matrix_world.inverted()
+    loc_ = np.array([pmi @ Vector(p_) for p_ in co_[np.isin(lab, list(HAND_R))]])
+    near_ = loc_[(np.hypot(loc_[:, 0], loc_[:, 1]) < 0.025) & (loc_[:, 2] > 0.10) & (loc_[:, 2] < 0.14)]
+    angs = np.arctan2(near_[:, 1], near_[:, 0]) if len(near_) else np.zeros(0)
+    cand = np.linspace(-np.pi, np.pi, 72, endpoint=False)
+    score = [np.min(np.abs((angs - c0 + np.pi) % (2 * np.pi) - np.pi)) if len(angs) else 9 for c0 in cand]
+    th = cand[int(np.argmax(score))]
+    clip = bpy.data.objects['PenClip']; clip.rotation_euler = (0, 0, th - math.pi / 2)
+    print('CLIP angle', round(math.degrees(th), 1), 'clearance deg', round(math.degrees(max(score)), 1), 'hand verts near top', len(near_))
     tipcheck = []
     for (k, nm), t in touch.items():
         sc.frame_set(F(t)); tip = pen.matrix_world.translation

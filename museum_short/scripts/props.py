@@ -383,7 +383,7 @@ def build_pocket(w=0.10, h=0.115):
         for i in range(nx - 1):
             bm.faces.new((vs[j][i], vs[j][i + 1], vs[j + 1][i + 1], vs[j + 1][i]))
     p = obj_from_bm('Pocket', bm, cloth)
-    s = p.modifiers.new('thick', 'SOLIDIFY'); s.thickness = 0.0015; s.offset = 1
+    s = p.modifiers.new('thick', 'SOLIDIFY'); s.thickness = 0.0015; s.offset = 0
     fl = bmesh.new()
     vs = [[fl.verts.new(((i / (nx - 1) - 0.5) * (w + 0.006), 0, -j / 3 * 0.035)) for i in range(nx)] for j in range(4)]
     for j in range(3):
