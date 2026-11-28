@@ -190,13 +190,13 @@ def camera_keys(B):
     p, t = ots2(72, 0.26); K.append((72, p, t, 40, 'lin', up_of(72)))
     p, t = ots2(98, 0.20); K.append((98, p, t, 40, 'io', up_of(98)))
     # fly into the white chat area of the screen (fills the frame at J1-1), straight down the screen normal
-    p, t = ph(104, 0.07, xy=WHITE_IN); K.append((104, p, t, 36, 'io', up_of(104)))
+    p, t = ph(106, 0.13, xy=WHITE_IN); K.append((106, p, t, 36, 'io', up_of(106)))      # screen fills only the last 2-3 frames
     p, t = ph(J1 - 1, 0.012, xy=WHITE_IN)
     K.append((J1 - 1, p, t, 32, 'lin', up_of(J1 - 1)))
     # ---- S5 tail: out of his screen, the reply bubble is there; pull back round his left side to his joy
     p, t = ph(J2, 0.012, xy=WHITE_OUT)
     K.append((J2, p, t, 32, 'out', up_of(J2)))      # leaves the glass fast: only 2-3 white frames
-    p, t = ph(J2 + 5, 0.08, xy=(0, 0.01)); K.append((J2 + 5, p, t, 34, 'io', up_of(J2 + 5)))
+    p, t = ph(J2 + 4, 0.13, xy=(0, 0.01)); K.append((J2 + 4, p, t, 34, 'io', up_of(J2 + 4)))
     p, t = ots2(J2 + 10, 0.24); K.append((J2 + 10, p, t, 40, 'lin', up_of(J2 + 10)))
     K.append((J2 + 14, hd(J2 + 14) + Vector((-0.75, -0.05, 0.12)), hd(J2 + 14) + Vector((0, 0, -0.2)), 32, 'lin'))
     K.append((J2 + 17, hd(J2 + 17) + Vector((-0.70, 0.40, 0.08)), hd(J2 + 17) + Vector((0, 0, -0.25)), 30, 'io'))

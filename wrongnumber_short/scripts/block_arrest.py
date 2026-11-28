@@ -77,7 +77,7 @@ def camera_keys(B):
     h = head(WIPE)
     # out of the dark: close on the black lower door of the police car, pulling back and up
     # foreground wipe: the white front door of the police car fills the lens, then the camera pulls away
-    K.append((WIPE, Vector((h.x + 0.9, -0.40, 0.95)), Vector((h.x + 0.9, -2.0, 0.85)), 26, 'out'))
+    K.append((WIPE, Vector((h.x + 0.9, -0.40, 1.22)), Vector((h.x + 0.9, -2.0, 1.10)), 26, 'out'))   # starts on the lit white door
     K.append((WIPE + 16, h + Vector((2.0, 0.2, -0.35)), h + Vector((0.0, -0.3, -0.45)), 24, 'io'))
     # 'arrested the idiot': him facing the car, hands behind his back, slow push in on his face from the side
     K.append((ARREST + 22, h + Vector((1.45, 0.35, -0.15)), h + Vector((0.0, 0, -0.18)), 28, 'lin'))

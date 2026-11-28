@@ -95,7 +95,7 @@ def camera_keys(B):
     K = []
     p, t = ph(J1, 0.012, xy=WHITE_IN); K.append((J1, p, t, 32, 'out'))
     # pull back out of the screen (the incoming grey bubble), then keep pulling back + rise to reveal him at the desk
-    p, t = ph(J1 + 10, 0.13, xy=(0, 0.0)); K.append((J1 + 10, p, t, 32, 'io'))
+    p, t = ph(J1 + 5, 0.13, xy=(0, 0.0)); K.append((J1 + 5, p, t, 32, 'io'))
     fc = face(POLICE)
     # wide-ish reveal from in front of the desk (he faces -X): camera at lower x, looking +X
     K.append((POLICE - 2, fc + Vector((-1.55, -0.55, -0.05)), fc + Vector((0, 0, -0.32)), 24, 'lin'))
