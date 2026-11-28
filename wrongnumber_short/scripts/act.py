@@ -909,6 +909,35 @@ def arm_clear(c, res, side, frames=None, step_deg=2.0, max_deg=16.0):
     print('ARMCLEAR', c.name, side, 'max deg', round(math.degrees(ang.max()), 1))
 
 
+def elbow_out(c, res, side, frames=None, step_deg=3.0, max_deg=30.0):
+    """swing the elbow outward around the shoulder-wrist line (hand and whatever it holds stay exactly put),
+    only on frames where the arm touches the torso/clothes, eased over neighbouring frames"""
+    from mocap import smooth
+    T = res.T; F_ = len(res.M)
+    frames = range(F_) if frames is None else frames
+    no_subsurf(c)
+    ia, ie, ih = T.map[side + 'Arm'], T.map[side + 'ForeArm'], T.map[side + 'Hand']
+    ang = np.zeros(F_); M0 = res.M.copy(); f0 = res.frames[0]
+    for it in range(int(max_deg / step_deg)):
+        commit(res)
+        bad = [i for i in frames if arm_in_torso(c, side, f0 + i)]
+        if not bad: break
+        for i in bad: ang[i] += math.radians(step_deg)
+        a2 = np.max([np.roll(ang, k) for k in range(-3, 4)], axis=0); a2 = np.maximum(smooth(a2, 1.5), ang)
+        res.M = M0.copy(); Pp = P(res)
+        sh, el, wr = Pp[:, ia], Pp[:, ie], Pp[:, ih]
+        u = wr - sh; u /= np.linalg.norm(u, axis=1, keepdims=True)
+        e = el - sh; e -= u * (e * u).sum(1, keepdims=True)
+        mid = (Pp[:, T.map['Hips']] + Pp[:, T.map['Neck'] if T.j('Neck') is not None else T.map['Head']]) / 2
+        o = el - mid; o[:, 2] = 0; o /= np.linalg.norm(o, axis=1, keepdims=True) + 1e-9
+        sg = np.sign((np.cross(u, e) * o).sum(1)); sg[sg == 0] = 1
+        R = np.stack([rot_axis(u[k], sg[k] * a2[k]) for k in range(F_)])
+        res.M = rig.rotate_subtree(T, res.M, ia, R)
+        res.M = rig.rotate_subtree(T, res.M, ih, np.swapaxes(R, -1, -2))     # hand keeps its world orientation
+    commit(res)
+    print('ELBOWOUT', c.name, side, 'max deg', round(math.degrees(ang.max()), 1), 'iters', it)
+
+
 def body_trees(objs):
     """BVH trees of evaluated objs at the current frame (build once, test many)"""
     from mathutils.bvhtree import BVHTree

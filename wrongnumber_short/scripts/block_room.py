@@ -47,7 +47,7 @@ def build(f0=1, f1=273):
     print('POSTURE idiot room roll/tilt', act.head_roll_report(res))
     act.commit(res)
     mocap.nod(c.arm, res, J2 + 4, count=2, deg=5.0, cycle=0.35)     # 'yes!' - a quick double nod with a grin
-    act.arm_clear(c, res, 'Left', max_deg=8.0)                                    # phone arm: forearm just clear of his shirt
+    act.elbow_out(c, res, 'Left', max_deg=45.0)                                  # phone arm: forearm just clear of his shirt
     # phone: build, attach to the left hand with the grip offset
     ph = props.phone('PhoneIdiot', [('green', 'bubble_green.png', GREEN_XY[0], GREEN_XY[1], 0.040),
                                     ('grey', 'bubble_grey.png', GREY_XY[0], GREY_XY[1], 0.032)])
