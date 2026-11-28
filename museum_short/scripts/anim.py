@@ -43,7 +43,7 @@ PLAN = {
     4: ('sit_down_get_up', 1.75, 0.42, tuple(BENCH_C + FACE_SIDE * 0.10), H4),
     5: ('idle_still', 3.0, 0.9, (12.30, 2.30), 180),
     6: ('idle_still', 5.2, 0.9, (12.30, 2.30), 180),
-    7: ('idle_standing', 7.0, 0.9, (12.45, 3.56), 180),
+    7: ('idle_standing', 7.0, 0.9, (12.45, 3.60), 180),
     8: ('idle_standing', 10.0, 0.9, (11.50, 3.30), -12),
     9: ('walk', 0.4, 0.78, (13.35, 0.48), 80),
     10: ('idle_standing', 12.0, 0.9, (13.35, 0.48), 79),
@@ -133,7 +133,7 @@ def guard_body(arm, plan, extra=None):
         a, b = frames(i)
         q = mocap.mat_to_quat(M[a - 1:b].reshape(-1, 3, 3)).reshape(b - a + 1, -1, 4)
         q = q * np.sign(np.sum(q * q[:1], axis=-1, keepdims=True) + 1e-9)
-        sgm = 1.2 if i == 4 else (1.6 if i == 9 else 2.2)
+        sgm = 1.2 if i == 4 else (2.0 if i == 9 else 2.2)
         q = sm(q, sgm); q /= np.linalg.norm(q, axis=-1, keepdims=True)
         M[a - 1:b] = mocap.quat_to_mat(q.reshape(-1, 4)).reshape(b - a + 1, -1, 3, 3)
         H[a - 1:b] = sm(H[a - 1:b], sgm)
@@ -547,7 +547,7 @@ def main():
     M = M8
 
     # ---------------- shot 7: lean toward the canvas while drawing
-    M = spine_pitch(T, M, H, ins(7) * 13.0 * win(11.35, 12.80, 0.35, 0.25))
+    M = spine_pitch(T, M, H, ins(7) * 10.0 * win(11.35, 12.80, 0.35, 0.25))
     write(M)
     # ---------------- shot 7: pen from the pocket to the canvas
     tune = json.load(open(os.path.join(HERE, '..', 'data', 'grip_tune.json')))
@@ -667,7 +667,7 @@ def main():
     for z_ in zs:
         sel = np.abs(hl[:, 2] - z_) < 0.003
         rmin = rr_[sel].min() if sel.any() else 0.02
-        prof.append(float(np.clip(rmin - 0.0021, 0.0045, 0.0062)))
+        prof.append(float(np.clip(rmin - 0.0026, 0.0045, 0.0062)))
     prof = np.minimum(prof, np.convolve(np.pad(prof, 1, mode='edge'), np.ones(3) / 3, 'valid'))
     import props as PR
     sl = [(0.0, zs[0] - 0.004), (0.0045, zs[0] - 0.004)] + [(float(r_), float(z_)) for r_, z_ in zip(prof, zs)] + [(0.0045, zs[-1] + 0.004), (0.0, zs[-1] + 0.004)]

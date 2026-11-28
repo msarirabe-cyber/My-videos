@@ -247,7 +247,7 @@ for it in range(12):
     w = pen_test.winding(rc, co_b, pen_test.tris(pl_b))
     from scipy.spatial import cKDTree
     dmin = cKDTree(co_b).query(rc)[0].min()
-    if (w < 0.5).all() and dmin > 0.004: break
+    if (w < 0.5).all() and dmin > 0.006: break
     radio.location += Vector((nrm2[0], nrm2[1], 0)) * 0.003
     bpy.context.view_layer.update()
 print('RADIO clear after', it, 'steps, min gap mm', round(dmin * 1000, 1))
