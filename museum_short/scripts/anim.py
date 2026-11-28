@@ -582,9 +582,9 @@ def main():
     def penW(f):
         t = (f - 1) / FPS
         fwv = Vector(fw[a7 - 1]); rvv = Vector(r[a7 - 1]); ch = Vector(Pfk[a7 - 1, T.map['Spine2']])
-        hold = pen_pose(ch + fwv * 0.22 + rvv * 0.14 + Vector((0, 0, -0.02)), zdraw, palm_draw)       # just pulled out, in front of the chest
-        hold2 = pen_pose(ch + fwv * 0.23 + rvv * 0.14 + Vector((0, 0, 0.02)), zdraw, palm_draw)      # raises it a little and clicks it
-        mid = pen_pose(ch + fwv * 0.27 + rvv * 0.12 + Vector((0, 0, 0.09)), zdraw, palm_draw)
+        hold = pen_pose(ch + fwv * 0.30 + rvv * 0.20 + Vector((0, 0, -0.07)), zdraw, palm_draw)       # just pulled out, in front of the chest
+        hold2 = pen_pose(ch + fwv * 0.31 + rvv * 0.20 + Vector((0, 0, -0.03)), zdraw, palm_draw)      # raises it a little and clicks it
+        mid = pen_pose(ch + fwv * 0.33 + rvv * 0.18 + Vector((0, 0, 0.06)), zdraw, palm_draw)
         seq = [(10.45, hold), (11.20, hold2), (11.55, mid)] + [(tt, m) for tt, m in keys if m is not None]
         for (t0, m0), (t1, m1) in zip(seq[:-1], seq[1:]):
             if t <= t1:

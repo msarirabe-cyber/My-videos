@@ -37,7 +37,7 @@ else:
             d.text((tx - bb[0], ty - bb[1]), txt, font=fnt, fill=(255, 214, 0, a), stroke_width=max(2, fs // 12), stroke_fill=(0, 0, 0, a))
             # red arrow from under the word to just above his head
             x0, y0 = W / 2, ty + th + H * 0.02
-            x1, y1 = hx, max(y0 + H * 0.06, hy - H * 0.16)
+            x1, y1 = hx, max(y0 + H * 0.06, hy - H * 0.075)
             L = ((x1 - x0) ** 2 + (y1 - y0) ** 2) ** 0.5; ux, uy = (x1 - x0) / L, (y1 - y0) / L
             grow = min(1, t / 0.2)
             xe, ye = x0 + (x1 - x0) * grow, y0 + (y1 - y0) * grow
