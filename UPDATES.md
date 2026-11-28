@@ -1,5 +1,22 @@
 # UPDATES FROM THE OWNER - read this first, it overrides everything (newest at the top)
 
+## 2026-11-28 - FACES MUST LOOK NORMAL + ABSOLUTELY NOTHING THROUGH ANYTHING (ALL videos)
+The owner saw (museum_final, ~5 s): The Fool with the added face rig looked monstrous - jagged faceted skin, a mouth ripped open far too wide with the teeth/gum plane sticking out, bulging cartoon eyes, the cap brim cutting through his face/eye, bald head. This must never happen again.
+
+**1. Faces look like a normal human face in EVERY frame**
+- Smooth skin: smooth shading + subdivision on the head; no visible polygons/facets, no jagged edges around the mouth or eyes.
+- Mouth: opens at most about 2 cm for talking/shock (a real human jaw), lips stay together at rest; lips always cover the teeth edges; teeth, gums and tongue never poke through the lips or cheeks; no tearing, no stretched triangles at the mouth corners.
+- Eyes: stay in their sockets, normal size, eyelids follow the eyeballs and close fully on a blink; no bulging, no white showing all around the iris unless it is a planned shock beat (and then only slightly).
+- Expressions are SUBTLE and human: about 30-60% of the full shape-key/bone range, never 100%. Shock = brows up + eyes slightly wider + mouth slightly open. Smile = mouth corners up, cheeks up, lips mostly closed.
+- Opening and closing the mouth/eyes is SMOOTH: ease in and out over 0.15-0.4 s (blinks about 4 frames), no snapping, no popping between expressions, no jitter.
+- Test before animating: render the face close-up at 1080x1920 in neutral, talk (open/close), blink, smile, shock and sad, and look at every frame of a 3 s open-close clip. If ANY of it looks unnatural and you can't fix it, DO NOT use that face rig: use a character whose face already works (assets/characters/makehuman_man, or a new MakeHuman character), and say so in the report.
+- The Rigify face rig added to The Fool FAILED this test - don't use it again. For the Russian idiot videos, make a MakeHuman man as the new idiot (or keep The Fool with a neutral, closed, unmoving face and act with the body only).
+
+**2. ZERO intersections - no two things ever go through each other, no matter what**
+- Hats/caps sit ON the head: the brim never cuts into the face, eyes or ears; the cap never sinks into the skull; hair stays under the cap.
+- Pens in pockets sit inside the pocket opening, never through the cloth. Badges sit ON the shirt.
+- Everything from the 2026-11-27 every-frame scan applies (body, clothes, hair, props, other people, the set) with 0 mm tolerance for penetration. Script-check every frame and also look at every face close-up frame at full size.
+
 ## 2026-11-28 - EVERY STEP IS CHECKED AGAINST THE REFERENCE VIDEOS + EVERYONE MUST LOOK AND MOVE 100% HUMAN (ALL videos)
 
 ### 1. Reference comparison at EVERY step (plan, preview, frame check, final)
