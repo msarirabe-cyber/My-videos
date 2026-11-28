@@ -1029,7 +1029,7 @@ def lift_off_phone(c, res, ph, side, f0, f1, margin=0.0005, iters=6):
             Mw = np.array(ph.matrix_world); R = Mw[:3, :3] / np.linalg.norm(Mw[:3, :3], axis=0)
             nrm[i] = R[:, 2]
             loc = (pts - Mw[:3, 3]) @ R
-            ins = np.all(np.abs(loc[:, :2]) < hd[:2] + 0.0025, axis=1) & (np.abs(loc[:, 2]) < hd[2] - 0.0003)
+            ins = np.all(np.abs(loc[:, :2]) < hd[:2], axis=1) & (np.abs(loc[:, 2]) < hd[2] - 0.0003)
             if ins.any(): add[i] = (hd[2] + margin - loc[ins, 2]).max()      # real penetration only (a light touch is fine)
             elif (np.all(np.abs(loc[:, :2]) < hd[:2] + 0.0025, axis=1) & (loc[:, 2] < -hd[2])).any() and \
                     (np.all(np.abs(loc[:, :2]) < hd[:2] + 0.0025, axis=1) & (loc[:, 2] > hd[2])).any():
