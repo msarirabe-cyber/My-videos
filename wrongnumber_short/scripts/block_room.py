@@ -33,7 +33,7 @@ def build(f0=1, f1=273):
     res = act.apply_at(c, seq, f0, AT, HEAD, floor_z=FLOOR_Z)
     res.M = res.M[:n]; res.hips = res.hips[:n]
     F = n
-    pc, pR = act.phone_frames(res, dist=0.38, drop=0.0, side_off=-0.02)      # centred, well in front of his chest: hands clear of his shirt
+    pc, pR = act.phone_frames(res, dist=0.28, drop=0.06, side_off=-0.02, tilt_deg=35.0)      # centred, well in front of his chest: hands clear of his shirt
     act.hold_phone(res, pc, pR, np.ones(F))
     # head: look at the bag in S1, at the phone from S2 on
     bagc = np.array([BAG_AT[0], BAG_AT[1], TABLE_TOP + 0.2])

@@ -114,7 +114,7 @@ def _smooth_some(res, sigma, idx):
 
 
 # ------------------------------------------------------------------ phone pose B (left hand holds, thumb taps)
-def phone_frames(res, dist=0.27, drop=0.12, side_off=0.03):
+def phone_frames(res, dist=0.27, drop=0.12, side_off=0.03, tilt_deg=None):
     """phone centre c[F,3] and rotation R[F,3,3] (cols: x right, y top, z screen) in front of the chest,
     screen facing the eyes"""
     T = res.T; Pp = P(res)
@@ -124,6 +124,8 @@ def phone_frames(res, dist=0.27, drop=0.12, side_off=0.03):
     c = chest + fwd * dist - up * drop + left * side_off
     eye = head + up * 0.07 + fwd * 0.09
     s = eye - c; s /= np.linalg.norm(s, axis=1, keepdims=True)
+    if tilt_deg is not None:                       # nuggets pose B: screen tilted tilt_deg from flat toward the face
+        t = math.radians(tilt_deg); s = up * math.cos(t) - fwd * math.sin(t); s /= np.linalg.norm(s, axis=1, keepdims=True)
     a = fwd - s * (fwd * s).sum(1, keepdims=True); a /= np.linalg.norm(a, axis=1, keepdims=True)
     x = np.cross(a, s)
     R = np.stack([x, a, s], 2)
@@ -755,8 +757,8 @@ def index_taps(res, c, R, w_on, w_tap, pts, side='Right', w_pose=None):
     # hand orientation: fingers point down onto the glass at ~50 deg, palm facing the screen-ish
     # the hand comes in from its own side (forearm out in front, never between the phone and the chest)
     sx = 1.0 if side == 'Right' else -1.0
-    d = -s * 0.85 + a * 0.15 - x * sx * 0.35; d /= np.linalg.norm(d, axis=1, keepdims=True)     # into the glass
-    n = -a * 0.75 - x * sx * 0.45 - s * 0.20; n /= np.linalg.norm(n, axis=1, keepdims=True)     # palm down/inward
+    d = -s * 0.80 + a * 0.30 - x * sx * 0.30; d /= np.linalg.norm(d, axis=1, keepdims=True)     # down onto the glass
+    n = -a * 0.80 - s * 0.30 - x * sx * 0.20; n /= np.linalg.norm(n, axis=1, keepdims=True)
     hand_dir(res, side, d, n, w_pose)
     ib3 = T.map[side + 'HandIndex3']
     L3 = np.linalg.norm(T.H[T.map[side + 'HandIndex3']] - T.H[T.map[side + 'HandIndex2']]) * 0.85
