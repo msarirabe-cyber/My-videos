@@ -755,8 +755,8 @@ def index_taps(res, c, R, w_on, w_tap, pts, side='Right', w_pose=None):
     # hand orientation: fingers point down onto the glass at ~50 deg, palm facing the screen-ish
     # the hand comes in from its own side (forearm out in front, never between the phone and the chest)
     sx = 1.0 if side == 'Right' else -1.0
-    d = -s * 0.70 + a * 0.35 - x * sx * 0.60; d /= np.linalg.norm(d, axis=1, keepdims=True)
-    n = -s * 0.60 - a * 0.70 + x * sx * 0.15; n /= np.linalg.norm(n, axis=1, keepdims=True)
+    d = -s * 0.85 + a * 0.15 - x * sx * 0.35; d /= np.linalg.norm(d, axis=1, keepdims=True)     # into the glass
+    n = -a * 0.75 - x * sx * 0.45 - s * 0.20; n /= np.linalg.norm(n, axis=1, keepdims=True)     # palm down/inward
     hand_dir(res, side, d, n, w_pose)
     ib3 = T.map[side + 'HandIndex3']
     L3 = np.linalg.norm(T.H[T.map[side + 'HandIndex3']] - T.H[T.map[side + 'HandIndex2']]) * 0.85
@@ -996,7 +996,7 @@ def hand_off_body(c, res, side, frames=None, step=0.003, max_off=0.03):
     print('HANDOFF', c.name, side, 'max mm', round(off.max() * 1000, 1), 'iters', it)
 
 
-def lift_off_phone(c, res, ph, side, f0, f1, margin=0.0008, iters=6):
+def lift_off_phone(c, res, ph, side, f0, f1, margin=0.0005, iters=6):
     """the free (tapping) hand: on frames where any of its skin is inside the phone, lift the whole hand along the
     screen normal until it is above the glass (fingertip touching at most), eased over neighbouring frames"""
     from mocap import smooth
@@ -1012,8 +1012,8 @@ def lift_off_phone(c, res, ph, side, f0, f1, margin=0.0008, iters=6):
             Mw = np.array(ph.matrix_world); R = Mw[:3, :3] / np.linalg.norm(Mw[:3, :3], axis=0)
             nrm[i] = R[:, 2]
             loc = (pts - Mw[:3, 3]) @ R
-            ins = np.all(np.abs(loc) < hd + np.array([0.0025, 0.0025, margin]), axis=1)
-            if ins.any(): add[i] = (hd[2] + margin - loc[ins, 2]).max()
+            ins = np.all(np.abs(loc[:, :2]) < hd[:2] + 0.0025, axis=1) & (np.abs(loc[:, 2]) < hd[2] - 0.0003)
+            if ins.any(): add[i] = (hd[2] + margin - loc[ins, 2]).max()      # real penetration only (a light touch is fine)
             elif (np.all(np.abs(loc[:, :2]) < hd[:2] + 0.0025, axis=1) & (loc[:, 2] < -hd[2])).any() and \
                     (np.all(np.abs(loc[:, :2]) < hd[:2] + 0.0025, axis=1) & (loc[:, 2] > hd[2])).any():
                 add[i] = 2 * hd[2] + margin                              # straight through: no vertex inside
