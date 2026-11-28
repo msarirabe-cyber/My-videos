@@ -88,6 +88,7 @@ def build(f0=1, f1=273):
         print('TAP it', it, 'lift mm', round(act.TAP_LIFT * 1000, 1), 'gaps mm', [round(x * 1000, 2) for x in g])
         if g and min(g) >= -0.0005 and max(g) <= 0.0015: break
         if g: act.TAP_LIFT += -(min(g) - 0.0005)
+    act.lift_off_phone(c, res, ph, 'Right', f0, f1)                         # tapping finger never dips into the glass
     act.freeze_arms(res, taps[-1] + 22 - f0, ('Right',), blend=10)        # after typing the free hand rests still (no idle swing into the phone)
     act.commit(res)
     act.arm_clear(c, res, 'Right', [i for i in range(F) if wt[i] == 0])     # approach frames only (taps stay on the glass)

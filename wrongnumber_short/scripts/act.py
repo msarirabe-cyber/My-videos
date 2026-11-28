@@ -980,6 +980,36 @@ def hand_off_body(c, res, side, frames=None, step=0.003, max_off=0.03):
     print('HANDOFF', c.name, side, 'max mm', round(off.max() * 1000, 1), 'iters', it)
 
 
+def lift_off_phone(c, res, ph, side, f0, f1, margin=0.0008, iters=6):
+    """the free (tapping) hand: on frames where any of its skin is inside the phone, lift the whole hand along the
+    screen normal until it is above the glass (fingertip touching at most), eased over neighbouring frames"""
+    from mocap import smooth
+    T = res.T; F_ = f1 - f0 + 1
+    ih = T.map[side + 'Hand']
+    hd = np.array(PHONE_DIM) / 2
+    lift = np.zeros(F_); M0 = res.M.copy()
+    for it in range(iters):
+        commit(res); add = np.zeros(F_); nrm = np.zeros((F_, 3))
+        for i in range(F_):
+            f = f0 + i
+            pts = _hand_points(c.arm, c.meshes, side, f)
+            Mw = np.array(ph.matrix_world); R = Mw[:3, :3] / np.linalg.norm(Mw[:3, :3], axis=0)
+            nrm[i] = R[:, 2]
+            loc = (pts - Mw[:3, 3]) @ R
+            ins = np.all(np.abs(loc) < hd + np.array([0, 0, margin]), axis=1) & (loc[:, 2] > -hd[2] * 0.2)
+            if ins.any(): add[i] = (hd[2] + margin - loc[ins, 2]).max()
+        if not add.any(): break
+        lift += add
+        l2 = np.max([np.roll(lift, k) for k in range(-2, 3)], axis=0); l2 = np.maximum(smooth(l2, 1.0), lift)
+        res.M = M0.copy(); Pp = P(res)
+        wr = Pp[:, ih]; Mh = res.M[:, ih].copy()
+        res.M = arm_ik(T, res.M, res.hips, side, wr + nrm * l2[:, None], Pp)
+        D = Mh @ np.swapaxes(res.M[:, ih], -1, -2)
+        res.M = rig.rotate_subtree(T, res.M, ih, D)
+    commit(res)
+    print('LIFTOFF', side, 'iters', it, 'max lift mm', round(lift.max() * 1000, 1), 'frames', int((lift > 0).sum()))
+
+
 def body_trees(objs):
     """BVH trees of evaluated objs at the current frame (build once, test many)"""
     from mathutils.bvhtree import BVHTree
