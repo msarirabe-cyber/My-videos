@@ -1,5 +1,13 @@
 # UPDATES FROM THE OWNER - read this first, it overrides everything (newest at the top)
 
+## 2026-11-28 - NO PHONE/OBJECT SHAKE + EVERY CHARACTER COMPLETE FROM EVERY ANGLE (ALL videos)
+The owner saw (wrongnumber draft): the phone shaking in its close-up, and a detective seen from behind who looked like a "creature" (skin-coloured bare legs where trousers should be, a grey patch on the neck, lumpy pale bald head - broken clothes/hair).
+1. **Close-ups of held objects are rock steady.** A phone/pen/object close-up never shakes, wobbles or jitters: smooth (filter) the hand/arm curves for the whole shot, and never parent the camera to a hand. The camera's own move stays one smooth eased path. Script check: the held object's screen position may only change by the planned camera move - no frame-to-frame jitter.
+2. **No full-frame blank screens.** A phone screen never fills the whole frame as a flat grey/white area; keep the hand, the phone edges and some background in frame, and show a picture/bubbles on the screen.
+3. **Every character is complete from EVERY angle (front, side, BACK, above, below):** full clothes (trousers, shirt, shoes), hair or a cap covering the scalp properly, no skin showing where clothes should be, no missing textures, no grey/black patches, no broken or see-through faces, no stretched geometry. Re-clothed copies of a model must be checked from behind too.
+4. **Stills checkpoint now includes a BACK view and a SIDE view of every character in their final outfit.** The frame-by-frame scan also checks each character whenever seen from behind.
+5. If a model can't be made complete from the back, don't show it from the back - frame it from the front or use another character.
+
 ## 2026-11-27 - SCAN EVERY SINGLE FRAME FOR ERRORS - ZERO TOLERANCE (ALL videos, before EVERY final render)
 Not a sample. EVERY frame of the video, scripted AND looked at. Fix everything found, re-render the fixed frames, re-scan. Report the numbers (how many frames checked, how many errors found, how many fixed).
 
