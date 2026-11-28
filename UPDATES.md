@@ -1,5 +1,38 @@
 # UPDATES FROM THE OWNER - read this first, it overrides everything (newest at the top)
 
+## 2026-11-28 - EVERY STEP IS CHECKED AGAINST THE REFERENCE VIDEOS + EVERYONE MUST LOOK AND MOVE 100% HUMAN (ALL videos)
+
+### 1. Reference comparison at EVERY step (plan, preview, frame check, final)
+- Tool: `python3 style/compare_reference.py <video.mp4>` - measures camera speed, cuts, still frames, fast-move length/frequency, easing, push/pull balance, sharpness, subject centering, smoothness, for the FULL video and for the FIRST 4 SECONDS separately, against the 9 reference Shorts (numbers in style/ref_stats.json). Every line must say PASS. Fix and re-run until "OUT OF RANGE: 0" (first 4 s and full).
+- Run it on: the 6 s preview (first-4 s table), the frame-check render, and the final. Paste both tables to the owner with the preview and the final.
+- Before rendering, check the shot list against style/REFERENCE_STYLE.md sections 7-9: each sentence tagged with its move, push/pull alternating, cuts only for jumps in time/place (max 3 per video), a fast move about every 1.5-2 s with calm creep in between.
+
+### 2. THE FIRST 4 SECONDS (the most important part - check frame by frame)
+Must match what all 9 references do:
+1. Frame 0 = the most dramatic/visual moment of the story ALREADY HAPPENING (not a person standing calmly).
+2. A face with a strong, clear expression in the first second (wide lens, close, low or high angle - not straight-on at eye level).
+3. ONE smooth flowing camera move that links 2-3 things in the order the voice names them (e.g. face -> object -> hand). NO hard cuts in the first 4 s, NO whip pans, NO blank/white frames.
+4. The camera is moving from frame 0 and never stops (still frames under 6%), medium speed (zoom 13-59 %/s typical, sideways under 155 %/s at its fastest).
+5. A glow outline on the key object within the first 2-3 s.
+6. Write the first 4 s as its own mini shot list (what is on screen every 0.5 s) and look at every frame of it at full size before the final render.
+
+### 3. HUMAN-LOOK SCAN - every character, every frame, every detail
+Look (stills from front, side, back, above, below + every frame of the video):
+- Body proportions per CLAUDE.md 10.1; left/right symmetric; no stretched or squashed parts; neck length normal; hands and feet normal size.
+- Face: two eyes looking at the SAME point (no wall-eye/cross-eye), eyes that blink (every 2-6 s), eyelids closing fully on a blink, mouth closed at rest, teeth/tongue never poking through lips, no face clipping through hair/hat, skin with natural colour (not grey, not plastic-white, no shiny patches), eyebrows and lashes present.
+- Expression: matches the moment (neutral when calm, clear emotion at the beats); never frozen, never a fixed grin; changes ease in over 0.2-0.4 s.
+- Hair: covers the scalp, no bald patches or holes, never through the head, hat or collar.
+- Clothes: complete from every angle (trousers, shirt, shoes), no skin showing where cloth should be, no patches, no clipping, no floating cloth.
+- Hands: 5 fingers, natural relaxed curl at rest, correct grip when holding (grip guide), never flat stiff paddles, never inside objects.
+Move (scripted on every frame + watched at full speed):
+- Joints within CLAUDE.md 10.2; elbows/knees never bend backward; head upright (roll <= 10 deg) unless planned.
+- No jitter: frame-to-frame rotation of any bone during idle under breathing/blink amplitude; no pops between clips (blends 0.3-0.5 s).
+- Walks: heel first, arms swing opposite to legs, one foot always planted, no foot sliding (planted foot moves < 1 cm), body bob 4-5 cm.
+- Every movement has a purpose (look first -> anticipation -> action -> follow-through -> back to idle); otherwise human idle (breathing, blinks, small weight shifts).
+- Eyes look at what the character touches, reacts to, or is talking to; others react about 0.2 s after an event.
+- Real-life speed: actions 0.3-1 s, eased in and out; nothing instant, nothing in slow motion (except a planned object-follow).
+Report to the owner with each stage: "Human-look scan: frames checked N, problems found X, fixed X, remaining 0" + the reference tables from section 1.
+
 ## 2026-11-28 - NO PHONE/OBJECT SHAKE + EVERY CHARACTER COMPLETE FROM EVERY ANGLE (ALL videos)
 The owner saw (wrongnumber draft): the phone shaking in its close-up, and a detective seen from behind who looked like a "creature" (skin-coloured bare legs where trousers should be, a grey patch on the neck, lumpy pale bald head - broken clothes/hair).
 1. **Close-ups of held objects are rock steady.** A phone/pen/object close-up never shakes, wobbles or jitters: smooth (filter) the hand/arm curves for the whole shot, and never parent the camera to a hand. The camera's own move stays one smooth eased path. Script check: the held object's screen position may only change by the planned camera move - no frame-to-frame jitter.
