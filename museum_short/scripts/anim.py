@@ -582,9 +582,9 @@ def main():
     def penW(f):
         t = (f - 1) / FPS
         fwv = Vector(fw[a7 - 1]); rvv = Vector(r[a7 - 1]); ch = Vector(Pfk[a7 - 1, T.map['Spine2']])
-        hold = pen_pose(ch + fwv * 0.42 + rvv * 0.14 + Vector((0, 0, -0.04)), zdraw, palm_draw)       # just pulled out, in front of the chest
-        hold2 = pen_pose(ch + fwv * 0.43 + rvv * 0.14 + Vector((0, 0, 0.0)), zdraw, palm_draw)      # raises it a little and clicks it
-        mid = pen_pose(ch + fwv * 0.46 + rvv * 0.12 + Vector((0, 0, 0.08)), zdraw, palm_draw)
+        hold = pen_pose(ch + fwv * 0.22 + rvv * 0.14 + Vector((0, 0, -0.02)), zdraw, palm_draw)       # just pulled out, in front of the chest
+        hold2 = pen_pose(ch + fwv * 0.23 + rvv * 0.14 + Vector((0, 0, 0.02)), zdraw, palm_draw)      # raises it a little and clicks it
+        mid = pen_pose(ch + fwv * 0.27 + rvv * 0.12 + Vector((0, 0, 0.09)), zdraw, palm_draw)
         seq = [(10.45, hold), (11.20, hold2), (11.55, mid)] + [(tt, m) for tt, m in keys if m is not None]
         for (t0, m0), (t1, m1) in zip(seq[:-1], seq[1:]):
             if t <= t1:
@@ -789,7 +789,11 @@ def cameras(T, M, H, fw, r):
     head = P[:, T.map['Head']] + np.array([0, 0, 0.07])
     chest = P[:, T.map['Spine2']]
     hips = P[:, T.map['Hips']]
-    def S(x, s=3): return sm(x, s)
+    def S(x, s=3):
+        out_ = x.copy()
+        for i_ in range(1, 11):
+            a_, b_ = frames(i_); out_[a_ - 1:b_] = sm(x[a_ - 1:b_], s)
+        return out_
     headS, chestS, hipsS = S(head), S(chest), S(hips)
     out = [None] * NF
     V = lambda a: Vector(tuple(a))
@@ -833,7 +837,8 @@ def cameras(T, M, H, fw, r):
                 sc.frame_set(F(10.50)); cameras.pk0 = pen.matrix_world.translation.copy() + Vector((0, 0, 0.05))
                 cameras.fv0 = fv.copy(); cameras.rv0 = rv.copy()
             p0 = cameras.pk0; fv0, rv0 = cameras.fv0, cameras.rv0
-            cam1 = p0 - rv0 * 0.40 + fv0 * 0.03 + up * 0.04 + rv0 * 0.03 * (t - 10.45)
+            sh0 = V(chestS[frames(7)[0] - 1]) + up * 0.22
+            cam1 = sh0 + rv0 * 0.58 + fv0 * 0.18 - up * 0.18 - rv0 * 0.04 * (t - 10.45)
             sc.frame_set(f); tip = pen.matrix_world.translation.copy()
             c1 = faces_mid
             cam2 = c1 + Vector((0.42, -0.42, 0.02)) + Vector((0.0, -0.03 * max(0, t - 12.0), 0))
@@ -843,12 +848,13 @@ def cameras(T, M, H, fw, r):
         elif i == 8:    # pull back from the ruined painting to him, hands on hips; slow orbit the other way
             u = mv(t, 12.95, 13.9)
             a = faces_mid + Vector((0.05, -0.62, -0.02))
-            b = Vector((12.25, 1.05, 1.52))
+            b = Vector((12.02, 1.05, 1.52))
             loc = a.lerp(b, u) + Vector((-0.10 * (t - 12.95) / 2.55, -0.08 * (t - 12.95) / 2.55, 0))
-            tgt = faces_mid.lerp(Vector((12.05, 3.6, 1.30)), u); lens = 32 - 6 * u
+            tgt = faces_mid.lerp(Vector((11.92, 3.6, 1.28)), u); lens = 32 - 7 * u
         elif i == 9:    # side tracking with him walking out, the manager pointing at the door
             c = V(hipsS[f - 1]); mgr = Vector((15.20, 1.30, 0.95)); mid = c.lerp(mgr, 0.45)
-            loc = mid + Vector((0.0, -3.3, 0.55)); tgt = mid + Vector((0, 0, 0.25)); lens = 22
+            c0 = V(hipsS[frames(9)[0] - 1]).lerp(mgr, 0.45)
+            loc = c0 + Vector((0.45 * (t - 15.5) / 1.35, -3.0, 0.55)); tgt = mid + Vector((0, 0, 0.25)); lens = 22
         else:           # crane up over the empty gallery, the painting with its new eyes in the middle
             u = mv(t, 16.85, 19.7) * 0.75 + 0.25 * (t - 16.85) / 2.85
             loc = Vector((12.37, -0.9 - 1.1 * u, 1.55 + 0.85 * u)); tgt = V(PAINT_C) + Vector((0, 0, 0.0 - 0.55 * u)); lens = 22

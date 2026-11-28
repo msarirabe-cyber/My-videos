@@ -274,10 +274,19 @@ rings, glow_mix = props.glow_rings(cvf)
 ang_c = math.radians(-55)
 dirc = Vector((math.cos(ang_c), math.sin(ang_c), 0))
 dg = bpy.context.evaluated_depsgraph_get()
-hit, wall_p, wn, _, wob, _ = sc.ray_cast(dg, gallery.CENTER + Vector((0, 0, 2.05)), dirc)
-print('CLOCK wall', wall_p, wob.name if wob else None)
+for ang_d in (-55, -45, -65, -35, -75, -25, -85, -95, -105, -115):
+    ang_c = math.radians(ang_d); dirc = Vector((math.cos(ang_c), math.sin(ang_c), 0)); side_ = Vector((-dirc.y, dirc.x, 0))
+    hits = []
+    for dz in (-0.22, 0.0, 0.22):
+        for dl in (-0.25, 0.0, 0.25):
+            h_, p_, n_, _, o_, _ = sc.ray_cast(dg, gallery.CENTER + Vector((0, 0, 1.78 + dz)) + side_ * dl, dirc)
+            hits.append(o_.name if o_ else None)
+    if all(h and h.startswith('Building A_Walls') for h in hits): break
+hit, wall_p, wn, _, wob, _ = sc.ray_cast(dg, gallery.CENTER + Vector((0, 0, 1.78)), dirc)
+print('CLOCK wall', ang_d, wall_p, wob.name if wob else None)
 inward = -dirc
 clock, hands = props.build_clock(wall_p + inward * 0.003, math.atan2(-inward.x, inward.y) + math.pi)
+bpy.data.objects['ClockGlass'].hide_render = True       # the glass sheen read as a grey band across the face
 
 # ---------------------------------------------------------------- manager + visitors (Cool Man)
 mgr_root, mgr = chars.load_coolman('Manager', (0.018, 0.02, 0.03), (0.018, 0.02, 0.03), at=(15.2, 1.4, 0))
