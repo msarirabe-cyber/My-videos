@@ -938,6 +938,32 @@ def elbow_out(c, res, side, frames=None, step_deg=3.0, max_deg=30.0):
     print('ELBOWOUT', c.name, side, 'max deg', round(math.degrees(ang.max()), 1), 'iters', it)
 
 
+def hand_off_body(c, res, side, frames=None, step=0.003, max_off=0.03):
+    """a hand resting on the body (hip, thigh): move the wrist outward (horizontal, away from the body axis)
+    on frames where the arm sinks into the torso/clothes, until it rests on the surface; eased"""
+    from mocap import smooth
+    T = res.T; F_ = len(res.M); f0 = res.frames[0]
+    frames = range(F_) if frames is None else frames
+    no_subsurf(c)
+    ih = T.map[side + 'Hand']
+    off = np.zeros(F_); M0 = res.M.copy()
+    for it in range(int(max_off / step)):
+        commit(res)
+        bad = [i for i in frames if arm_in_torso(c, side, f0 + i)]
+        if not bad: break
+        for i in bad: off[i] += step
+        o2 = np.max([np.roll(off, k) for k in range(-3, 4)], axis=0); o2 = np.maximum(smooth(o2, 1.5), off)
+        res.M = M0.copy(); Pp = P(res)
+        mid = (Pp[:, T.map['Hips']] + Pp[:, T.map['Neck'] if T.j('Neck') is not None else T.map['Head']]) / 2
+        wr = Pp[:, ih]; o = wr - mid; o[:, 2] = 0; o /= np.linalg.norm(o, axis=1, keepdims=True) + 1e-9
+        Mh = res.M[:, ih].copy()
+        res.M = arm_ik(T, res.M, res.hips, side, wr + o * o2[:, None], Pp)
+        D = Mh @ np.swapaxes(res.M[:, ih], -1, -2)
+        res.M = rig.rotate_subtree(T, res.M, ih, D)                       # hand keeps its orientation
+    commit(res)
+    print('HANDOFF', c.name, side, 'max mm', round(off.max() * 1000, 1), 'iters', it)
+
+
 def body_trees(objs):
     """BVH trees of evaluated objs at the current frame (build once, test many)"""
     from mathutils.bvhtree import BVHTree
