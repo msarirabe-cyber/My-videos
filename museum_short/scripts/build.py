@@ -31,7 +31,7 @@ skin_v = sorted({v for p in body.data.polygons if p.material_index in skin_i for
 hair_v = sorted({v for p in body.data.polygons if p.material_index in hair_i for v in p.vertices})
 S = B[skin_v]; Hh = B[hair_v]
 brow_top = world_co(bpy.data.objects['Fool.brow.L'])[:, 2].max()
-band_z = brow_top + 0.012
+band_z = brow_top + 0.016
 head = np.concatenate([S[(S[:, 2] > band_z) & (S[:, 2] < band_z + 0.05)], Hh[(Hh[:, 2] > band_z) & (Hh[:, 2] < band_z + 0.02)]])
 cx, cy = (head[:, 0].max() + head[:, 0].min()) / 2, (head[:, 1].max() + head[:, 1].min()) / 2
 rx, ry = (head[:, 0].max() - head[:, 0].min()) / 2, (head[:, 1].max() - head[:, 1].min()) / 2

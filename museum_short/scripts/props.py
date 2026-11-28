@@ -325,7 +325,7 @@ def build_cap(head_c, head_r, brow_z, forward):
     vis.parent = crown
     # orient: local -Y -> forward
     yaw = math.atan2(forward[0], -forward[1])
-    crown.rotation_euler = (math.radians(-6), 0, yaw)   # front a little lower, like a worn cap
+    crown.rotation_euler = (math.radians(-3), 0, yaw)   # front a little lower, like a worn cap
     crown.location = Vector((head_c[0], head_c[1], brow_z))
     return crown
 

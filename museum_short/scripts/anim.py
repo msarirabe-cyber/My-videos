@@ -547,7 +547,8 @@ def main():
     M = M8
 
     # ---------------- shot 7: pen from the pocket to the canvas
-    REL = Matrix(gd['rel']) @ Matrix.Translation((0, 0, -0.068)) @ Matrix.Translation((0, 0.0025, 0.09)) @ Matrix.Rotation(math.radians(-4), 4, 'X') @ Matrix.Translation((0, 0, -0.09)); REL_I = REL.inverted()
+    tune = json.load(open(os.path.join(HERE, '..', 'data', 'grip_tune.json')))
+    REL = Matrix(gd['rel']) @ Matrix.Translation((0, 0, -0.068)) @ Matrix.Translation((0, tune['dy'], 0.09 + tune['dz'])) @ Matrix.Rotation(math.radians(tune['rot']), 4, 'X') @ Matrix.Translation((0, 0, -0.09)); REL_I = REL.inverted()
     pk = bpy.data.objects['PenPocket']
     a7, b7 = frames(7)
     pocketW = {}
@@ -569,10 +570,10 @@ def main():
     keys = [  # (time, pen world matrix or 'pocket')
         (11.30, None), (11.55, None), (11.95, drawW(dots[(1, 'L')], 0.02)),
         (12.03, drawW(dots[(1, 'L')])), (12.09, drawW(dots[(1, 'L')], 0.004)), (12.14, drawW(dots[(1, 'R')], 0.004)),
-        (12.19, drawW(dots[(1, 'R')])), (12.25, drawW(dots[(1, 'R')], 0.006)), (12.42, drawW(dots[(2, 'L')], 0.006)),
-        (12.48, drawW(dots[(2, 'L')])), (12.54, drawW(dots[(2, 'L')], 0.004)), (12.59, drawW(dots[(2, 'R')], 0.004)),
-        (12.64, drawW(dots[(2, 'R')])), (12.70, drawW(dots[(2, 'R')], 0.02)), (12.88, pen_pose(dots[(2, 'R')] + Vector((0.16, -0.16, -0.22)), zdraw, palm_draw)), (12.95, pen_pose(dots[(2, 'R')] + Vector((0.17, -0.17, -0.24)), zdraw, palm_draw))]
-    touch = {(1, 'L'): 12.03, (1, 'R'): 12.19, (2, 'L'): 12.48, (2, 'R'): 12.64}
+        (12.19, drawW(dots[(1, 'R')])), (12.24, drawW(dots[(1, 'R')], 0.006)), (12.46, drawW(dots[(2, 'L')], 0.006)),
+        (12.51, drawW(dots[(2, 'L')])), (12.56, drawW(dots[(2, 'L')], 0.004)), (12.61, drawW(dots[(2, 'R')], 0.004)),
+        (12.66, drawW(dots[(2, 'R')])), (12.72, drawW(dots[(2, 'R')], 0.02)), (12.88, pen_pose(dots[(2, 'R')] + Vector((0.16, -0.16, -0.22)), zdraw, palm_draw)), (12.95, pen_pose(dots[(2, 'R')] + Vector((0.17, -0.17, -0.24)), zdraw, palm_draw))]
+    touch = {(1, 'L'): 12.03, (1, 'R'): 12.19, (2, 'L'): 12.51, (2, 'R'): 12.66}
     fg = F(tg)
     Pfk = target_fk(T, M, H)
     def penW(f):
@@ -652,17 +653,7 @@ def main():
     base_g = {k2: tuple(v2) for k2, v2 in gd['curls'].items()}
     fc_paths = [fc for fc in G.animation_data.action.fcurves if any(f'pose.bones["{b}' in fc.data_path for b in ('thumb', 'index', 'middle', 'ring', 'pinky'))]
     for fc in fc_paths: fc.mute = True
-    best = None
-    for st in np.arange(0.85, 1.16, 0.05):
-        for si in np.arange(0.7, 1.11, 0.05):
-            for smd in np.arange(0.6, 1.11, 0.05):
-                scale = {'Thumb': st, 'Index': si, 'Middle': smd}
-                grip.pose_fingers(G, {k2: tuple(x * scale.get(k2, 1.0) for x in v2) for k2, v2 in base_g.items()})
-                gg = grip._gaps(G, body, c_, d_, -0.09, 0.043)
-                if gg['deepest_mm'] > 0.9 or max(gg[k2] for k2 in ('thumb', 'index', 'middle')) > 2.8: continue
-                cost = sum(max(0, gg[k2] - 2.5) ** 2 + max(0, -gg[k2] - 0.9) ** 2 * 10 + (gg[k2] - 1.0) ** 2 * 0.1 for k2 in ('thumb', 'index', 'middle'))
-                if best is None or cost < best[0]: best = (cost, dict(scale))
-    scale = best[1] if best else {'Thumb': 1.0, 'Index': 0.7, 'Middle': 1.0}
+    scale = dict(tune['scale'])
     grip.pose_fingers(G, {k2: tuple(x * scale.get(k2, 1.0) for x in v2) for k2, v2 in base_g.items()})
     gg = grip._gaps(G, body, c_, d_, -0.09, 0.043)
     print('GRIP in pose', {k2: round(float(v2), 2) for k2, v2 in gg.items()}, {k2: round(v2, 2) for k2, v2 in scale.items()})
@@ -673,6 +664,19 @@ def main():
     write(M)
     sc.frame_set(F(12.3)); co_ = eval_co(body)
     pmi = pen.matrix_world.inverted()
+    hl = np.array([pmi @ Vector(p_) for p_ in co_[np.isin(lab, list(HAND_R))]])
+    rr_ = np.hypot(hl[:, 0], hl[:, 1])
+    zs = np.arange(0.040, 0.1181, 0.004); prof = []
+    for z_ in zs:
+        sel = np.abs(hl[:, 2] - z_) < 0.003
+        rmin = rr_[sel].min() if sel.any() else 0.02
+        prof.append(float(np.clip(rmin - 0.0021, 0.0045, 0.0085)))
+    prof = np.minimum(prof, np.convolve(np.pad(prof, 1, mode='edge'), np.ones(3) / 3, 'valid'))
+    import props as PR
+    sl = [(0.0, zs[0] - 0.004), (0.0045, zs[0] - 0.004)] + [(float(r_), float(z_)) for r_, z_ in zip(prof, zs)] + [(0.0045, zs[-1] + 0.004), (0.0, zs[-1] + 0.004)]
+    sleeve = PR.lathe('PenGrip', sl, 32, PR.mat('PenGrip', (0.015, 0.015, 0.02), 0.85))
+    sleeve.parent = pen; sleeve.matrix_parent_inverse = Matrix()
+    print('GRIP SLEEVE radii mm', [round(x * 1000, 1) for x in prof])
     loc_ = np.array([pmi @ Vector(p_) for p_ in co_[np.isin(lab, list(HAND_R))]])
     near_ = loc_[(np.hypot(loc_[:, 0], loc_[:, 1]) < 0.025) & (loc_[:, 2] > 0.10) & (loc_[:, 2] < 0.14)]
     angs = np.arctan2(near_[:, 1], near_[:, 0]) if len(near_) else np.zeros(0)

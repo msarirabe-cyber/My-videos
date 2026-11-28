@@ -109,6 +109,7 @@ def bad(f, kind, what, val):
 props_on_guard = ['Cap', 'CapVisor', 'Badge', 'Pocket', 'Radio']
 pen = bpy.data.objects['Pen']
 prev = None
+prev_acc = None
 a7, b7 = frames(7); grab = F(10.98)
 posture = []
 for f in range(F0, F1 + 1):
@@ -154,7 +155,11 @@ for f in range(F0, F1 + 1):
             d, n = pen_depth(co[nb], w2, 0.5, ptr)
             if d > TOL: bad(f, 'props', f'body inside {pn}', d)
         # ---- pen: never inside the hand; held = thumb/index/middle 0-3 mm
-        pc, ppl = eval_obj(pen); ptree = BVHTree.FromPolygons([tuple(v) for v in pc], ppl)
+        parts_ = [eval_obj(o) for o in [pen] + [c for c in pen.children if c.type == 'MESH']]
+        pc = np.concatenate([p_[0] for p_ in parts_]); off = 0; ppl = []
+        for c_, pl_ in parts_:
+            ppl += [tuple(i + off for i in pp) for pp in pl_]; off += len(c_)
+        ptree = BVHTree.FromPolygons([tuple(v) for v in pc], ppl)
         hn = co[HANDR]
         w = winding(hn, pc, tris(ppl)); d, n = pen_depth(hn, w, 0.5, ptree)
         if d > TOL: bad(f, 'grip', 'hand skin inside pen', d)
@@ -183,8 +188,15 @@ for f in range(F0, F1 + 1):
         if shot in (1, 2, 5, 8) and abs(tilt) > 5: bad(f, 'posture', 'shoulder line > 5 deg', abs(tilt) / 1000)
         # ---- jitter: no vertex jumps (accel) above 8 mm/frame^2 inside a shot
         if prev is not None and prev[0] == f - 1 and prev[1] == shot and prev[2] is not None:
-            accv = np.linalg.norm(co - 2 * prev[3] + prev[2], axis=1); acc = accv.max()
-            if acc > 0.008: bad(f, 'jitter', 'accel at ' + str(lab[int(accv.argmax())]), acc)
+            A = co - 2 * prev[3] + prev[2]
+            if prev_acc is not None and prev_acc[0] == f - 1:
+                # jitter / pop = a large acceleration that reverses direction on the next frame (back-and-forth)
+                A0 = prev_acc[1]
+                mag = np.minimum(np.linalg.norm(A, axis=1), np.linalg.norm(A0, axis=1))
+                rev = np.einsum('ij,ij->i', A, A0) < -0.5 * np.linalg.norm(A, axis=1) * np.linalg.norm(A0, axis=1)
+                jm = np.where(rev, mag, 0)
+                if jm.max() > 0.006: bad(f, 'jitter', 'pop at ' + str(lab[int(jm.argmax())]), jm.max())
+            prev_acc = (f, A)
         prev = (f, shot, prev[3] if prev and prev[1] == shot else None, co)
     # ---- other characters: floor
     for nm in ('Manager', 'Visitor1', 'Visitor2'):

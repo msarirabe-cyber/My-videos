@@ -44,6 +44,8 @@ def pose_fingers(rig, curls=WRITE):
                 ax = d.cross(n).normalized()
             ang = math.radians(angs[k - 1])
             Rw = Matrix.Rotation(ang, 3, ax)
+            if k == 1 and len(angs) > 3 and angs[3]:
+                Rw = Matrix.Rotation(math.radians(angs[3]), 3, n) @ Rw     # sideways spread about the palm normal
             # world -> bone local: local delta = B^-1 Rw B, B = world rest/pose orientation of the bone
             B = (mw @ pb.matrix.to_3x3()).normalized()
             q = (B.inverted() @ Rw @ B).to_quaternion()
