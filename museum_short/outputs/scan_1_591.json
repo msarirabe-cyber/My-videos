@@ -4,16 +4,10 @@
 591
 ],
 "n_frames": 591,
-"n_issues": 269,
+"n_issues": 235,
 "issues": [
 {
 "frame": 315,
-"kind": "body",
-"what": "armR inside body",
-"mm": 29.66
-},
-{
-"frame": 315,
 "kind": "grip",
 "what": "pen inside hand/body",
 "mm": 2.18
@@ -22,7 +16,7 @@
 "frame": 315,
 "kind": "grip",
 "what": "thumb3.R gap to pen",
-"mm": 3.52
+"mm": 3.51
 },
 {
 "frame": 315,
@@ -32,12 +26,6 @@
 },
 {
 "frame": 316,
-"kind": "body",
-"what": "armR inside body",
-"mm": 29.8
-},
-{
-"frame": 316,
 "kind": "grip",
 "what": "pen inside hand/body",
 "mm": 2.18
@@ -52,13 +40,7 @@
 "frame": 316,
 "kind": "grip",
 "what": "middle3.R gap to pen",
-"mm": 3.56
-},
-{
-"frame": 317,
-"kind": "body",
-"what": "armR inside body",
-"mm": 26.42
+"mm": 5.97
 },
 {
 "frame": 317,
@@ -70,7 +52,7 @@
 "frame": 317,
 "kind": "grip",
 "what": "thumb3.R gap to pen",
-"mm": 3.52
+"mm": 3.51
 },
 {
 "frame": 317,
@@ -80,12 +62,6 @@
 },
 {
 "frame": 318,
-"kind": "body",
-"what": "armR inside body",
-"mm": 25.68
-},
-{
-"frame": 318,
 "kind": "grip",
 "what": "pen inside hand/body",
 "mm": 2.18
@@ -94,19 +70,13 @@
 "frame": 318,
 "kind": "grip",
 "what": "thumb3.R gap to pen",
-"mm": 3.52
+"mm": 3.51
 },
 {
 "frame": 318,
 "kind": "grip",
 "what": "middle3.R gap to pen",
 "mm": 5.97
-},
-{
-"frame": 319,
-"kind": "body",
-"what": "armR inside body",
-"mm": 25.07
 },
 {
 "frame": 319,
@@ -118,19 +88,13 @@
 "frame": 319,
 "kind": "grip",
 "what": "thumb3.R gap to pen",
-"mm": 3.52
+"mm": 3.51
 },
 {
 "frame": 319,
 "kind": "grip",
 "what": "middle3.R gap to pen",
 "mm": 5.97
-},
-{
-"frame": 320,
-"kind": "body",
-"what": "armR inside body",
-"mm": 24.72
 },
 {
 "frame": 320,
@@ -148,13 +112,7 @@
 "frame": 320,
 "kind": "grip",
 "what": "middle3.R gap to pen",
-"mm": 3.56
-},
-{
-"frame": 321,
-"kind": "body",
-"what": "armR inside body",
-"mm": 24.76
+"mm": 5.97
 },
 {
 "frame": 321,
@@ -166,19 +124,13 @@
 "frame": 321,
 "kind": "grip",
 "what": "thumb3.R gap to pen",
-"mm": 3.52
+"mm": 3.51
 },
 {
 "frame": 321,
 "kind": "grip",
 "what": "middle3.R gap to pen",
-"mm": 3.56
-},
-{
-"frame": 322,
-"kind": "body",
-"what": "armR inside body",
-"mm": 26.02
+"mm": 5.97
 },
 {
 "frame": 322,
@@ -196,13 +148,7 @@
 "frame": 322,
 "kind": "grip",
 "what": "middle3.R gap to pen",
-"mm": 3.56
-},
-{
-"frame": 323,
-"kind": "body",
-"what": "armR inside body",
-"mm": 27.49
+"mm": 5.97
 },
 {
 "frame": 323,
@@ -224,12 +170,6 @@
 },
 {
 "frame": 324,
-"kind": "body",
-"what": "armR inside body",
-"mm": 29.14
-},
-{
-"frame": 324,
 "kind": "grip",
 "what": "pen inside hand/body",
 "mm": 2.18
@@ -248,12 +188,6 @@
 },
 {
 "frame": 325,
-"kind": "body",
-"what": "armR inside body",
-"mm": 28.18
-},
-{
-"frame": 325,
 "kind": "grip",
 "what": "pen inside hand/body",
 "mm": 2.18
@@ -272,12 +206,6 @@
 },
 {
 "frame": 326,
-"kind": "body",
-"what": "armR inside body",
-"mm": 29.62
-},
-{
-"frame": 326,
 "kind": "grip",
 "what": "pen inside hand/body",
 "mm": 2.18
@@ -286,19 +214,13 @@
 "frame": 326,
 "kind": "grip",
 "what": "thumb3.R gap to pen",
-"mm": 3.52
+"mm": 3.51
 },
 {
 "frame": 326,
 "kind": "grip",
 "what": "middle3.R gap to pen",
-"mm": 5.97
-},
-{
-"frame": 327,
-"kind": "body",
-"what": "armR inside body",
-"mm": 29.67
+"mm": 3.56
 },
 {
 "frame": 327,
@@ -320,12 +242,6 @@
 },
 {
 "frame": 328,
-"kind": "body",
-"what": "armR inside body",
-"mm": 25.5
-},
-{
-"frame": 328,
 "kind": "grip",
 "what": "pen inside hand/body",
 "mm": 2.18
@@ -340,13 +256,7 @@
 "frame": 328,
 "kind": "grip",
 "what": "middle3.R gap to pen",
-"mm": 5.97
-},
-{
-"frame": 329,
-"kind": "body",
-"what": "armR inside body",
-"mm": 25.68
+"mm": 3.56
 },
 {
 "frame": 329,
@@ -358,7 +268,7 @@
 "frame": 329,
 "kind": "grip",
 "what": "thumb3.R gap to pen",
-"mm": 3.52
+"mm": 3.51
 },
 {
 "frame": 329,
@@ -368,12 +278,6 @@
 },
 {
 "frame": 330,
-"kind": "body",
-"what": "armR inside body",
-"mm": 25.93
-},
-{
-"frame": 330,
 "kind": "grip",
 "what": "pen inside hand/body",
 "mm": 2.18
@@ -382,19 +286,13 @@
 "frame": 330,
 "kind": "grip",
 "what": "thumb3.R gap to pen",
-"mm": 3.52
+"mm": 3.51
 },
 {
 "frame": 330,
 "kind": "grip",
 "what": "middle3.R gap to pen",
 "mm": 3.56
-},
-{
-"frame": 331,
-"kind": "body",
-"what": "armR inside body",
-"mm": 28.19
 },
 {
 "frame": 331,
@@ -412,13 +310,7 @@
 "frame": 331,
 "kind": "grip",
 "what": "middle3.R gap to pen",
-"mm": 3.56
-},
-{
-"frame": 332,
-"kind": "body",
-"what": "armR inside body",
-"mm": 26.86
+"mm": 5.97
 },
 {
 "frame": 332,
@@ -440,12 +332,6 @@
 },
 {
 "frame": 333,
-"kind": "body",
-"what": "armR inside body",
-"mm": 27.51
-},
-{
-"frame": 333,
 "kind": "grip",
 "what": "pen inside hand/body",
 "mm": 2.18
@@ -464,12 +350,6 @@
 },
 {
 "frame": 334,
-"kind": "body",
-"what": "armR inside body",
-"mm": 28.16
-},
-{
-"frame": 334,
 "kind": "grip",
 "what": "pen inside hand/body",
 "mm": 2.18
@@ -488,12 +368,6 @@
 },
 {
 "frame": 335,
-"kind": "body",
-"what": "armR inside body",
-"mm": 28.82
-},
-{
-"frame": 335,
 "kind": "grip",
 "what": "pen inside hand/body",
 "mm": 2.18
@@ -508,13 +382,7 @@
 "frame": 335,
 "kind": "grip",
 "what": "middle3.R gap to pen",
-"mm": 3.56
-},
-{
-"frame": 336,
-"kind": "body",
-"what": "armR inside body",
-"mm": 29.61
+"mm": 5.97
 },
 {
 "frame": 336,
@@ -526,7 +394,7 @@
 "frame": 336,
 "kind": "grip",
 "what": "thumb3.R gap to pen",
-"mm": 3.52
+"mm": 3.51
 },
 {
 "frame": 336,
@@ -536,12 +404,6 @@
 },
 {
 "frame": 337,
-"kind": "body",
-"what": "armR inside body",
-"mm": 30.0
-},
-{
-"frame": 337,
 "kind": "grip",
 "what": "pen inside hand/body",
 "mm": 2.18
@@ -550,43 +412,31 @@
 "frame": 337,
 "kind": "grip",
 "what": "thumb3.R gap to pen",
-"mm": 3.52
+"mm": 3.51
 },
 {
 "frame": 337,
-"kind": "grip",
-"what": "middle3.R gap to pen",
-"mm": 3.56
-},
-{
-"frame": 338,
-"kind": "body",
-"what": "armR inside body",
-"mm": 25.4
-},
-{
-"frame": 338,
-"kind": "grip",
-"what": "pen inside hand/body",
-"mm": 2.18
-},
-{
-"frame": 338,
-"kind": "grip",
-"what": "thumb3.R gap to pen",
-"mm": 3.52
-},
-{
-"frame": 338,
 "kind": "grip",
 "what": "middle3.R gap to pen",
 "mm": 5.97
 },
 {
-"frame": 339,
-"kind": "body",
-"what": "armR inside body",
-"mm": 26.99
+"frame": 338,
+"kind": "grip",
+"what": "pen inside hand/body",
+"mm": 2.18
+},
+{
+"frame": 338,
+"kind": "grip",
+"what": "thumb3.R gap to pen",
+"mm": 3.51
+},
+{
+"frame": 338,
+"kind": "grip",
+"what": "middle3.R gap to pen",
+"mm": 3.56
 },
 {
 "frame": 339,
@@ -608,12 +458,6 @@
 },
 {
 "frame": 340,
-"kind": "body",
-"what": "armR inside body",
-"mm": 28.48
-},
-{
-"frame": 340,
 "kind": "grip",
 "what": "pen inside hand/body",
 "mm": 2.18
@@ -622,19 +466,13 @@
 "frame": 340,
 "kind": "grip",
 "what": "thumb3.R gap to pen",
-"mm": 3.52
+"mm": 3.51
 },
 {
 "frame": 340,
 "kind": "grip",
 "what": "middle3.R gap to pen",
 "mm": 3.56
-},
-{
-"frame": 341,
-"kind": "body",
-"what": "armR inside body",
-"mm": 27.43
 },
 {
 "frame": 341,
@@ -646,19 +484,13 @@
 "frame": 341,
 "kind": "grip",
 "what": "thumb3.R gap to pen",
-"mm": 3.52
+"mm": 3.51
 },
 {
 "frame": 341,
 "kind": "grip",
 "what": "middle3.R gap to pen",
-"mm": 3.56
-},
-{
-"frame": 342,
-"kind": "body",
-"what": "armR inside body",
-"mm": 29.74
+"mm": 5.97
 },
 {
 "frame": 342,
@@ -670,19 +502,13 @@
 "frame": 342,
 "kind": "grip",
 "what": "thumb3.R gap to pen",
-"mm": 3.52
+"mm": 3.51
 },
 {
 "frame": 342,
 "kind": "grip",
 "what": "middle3.R gap to pen",
-"mm": 3.56
-},
-{
-"frame": 343,
-"kind": "body",
-"what": "armR inside body",
-"mm": 28.23
+"mm": 5.97
 },
 {
 "frame": 343,
@@ -700,39 +526,27 @@
 "frame": 343,
 "kind": "grip",
 "what": "middle3.R gap to pen",
+"mm": 3.56
+},
+{
+"frame": 344,
+"kind": "grip",
+"what": "pen inside hand/body",
+"mm": 2.18
+},
+{
+"frame": 344,
+"kind": "grip",
+"what": "thumb3.R gap to pen",
+"mm": 3.51
+},
+{
+"frame": 344,
+"kind": "grip",
+"what": "middle3.R gap to pen",
 "mm": 5.97
 },
 {
-"frame": 344,
-"kind": "body",
-"what": "armR inside body",
-"mm": 24.66
-},
-{
-"frame": 344,
-"kind": "grip",
-"what": "pen inside hand/body",
-"mm": 2.18
-},
-{
-"frame": 344,
-"kind": "grip",
-"what": "thumb3.R gap to pen",
-"mm": 3.52
-},
-{
-"frame": 344,
-"kind": "grip",
-"what": "middle3.R gap to pen",
-"mm": 3.56
-},
-{
-"frame": 345,
-"kind": "body",
-"what": "armR inside body",
-"mm": 20.06
-},
-{
 "frame": 345,
 "kind": "grip",
 "what": "pen inside hand/body",
@@ -742,19 +556,13 @@
 "frame": 345,
 "kind": "grip",
 "what": "thumb3.R gap to pen",
-"mm": 3.52
+"mm": 3.51
 },
 {
 "frame": 345,
 "kind": "grip",
 "what": "middle3.R gap to pen",
 "mm": 3.56
-},
-{
-"frame": 346,
-"kind": "body",
-"what": "armR inside body",
-"mm": 29.94
 },
 {
 "frame": 346,
@@ -772,13 +580,7 @@
 "frame": 346,
 "kind": "grip",
 "what": "middle3.R gap to pen",
-"mm": 5.97
-},
-{
-"frame": 347,
-"kind": "body",
-"what": "armR inside body",
-"mm": 28.57
+"mm": 3.56
 },
 {
 "frame": 347,
@@ -790,19 +592,13 @@
 "frame": 347,
 "kind": "grip",
 "what": "thumb3.R gap to pen",
-"mm": 3.52
+"mm": 3.51
 },
 {
 "frame": 347,
 "kind": "grip",
 "what": "middle3.R gap to pen",
-"mm": 5.97
-},
-{
-"frame": 348,
-"kind": "body",
-"what": "armR inside body",
-"mm": 24.23
+"mm": 3.56
 },
 {
 "frame": 348,
@@ -868,7 +664,7 @@
 "frame": 351,
 "kind": "grip",
 "what": "thumb3.R gap to pen",
-"mm": 3.52
+"mm": 3.51
 },
 {
 "frame": 351,
@@ -880,7 +676,7 @@
 "frame": 352,
 "kind": "grip",
 "what": "pen inside hand/body",
-"mm": 2.18
+"mm": 2.19
 },
 {
 "frame": 352,
@@ -892,7 +688,7 @@
 "frame": 352,
 "kind": "grip",
 "what": "middle3.R gap to pen",
-"mm": 3.56
+"mm": 5.97
 },
 {
 "frame": 353,
@@ -970,13 +766,13 @@
 "frame": 357,
 "kind": "grip",
 "what": "pen inside hand/body",
-"mm": 2.18
+"mm": 2.19
 },
 {
 "frame": 357,
 "kind": "grip",
 "what": "thumb3.R gap to pen",
-"mm": 3.52
+"mm": 3.51
 },
 {
 "frame": 357,
@@ -988,7 +784,7 @@
 "frame": 358,
 "kind": "grip",
 "what": "pen inside hand/body",
-"mm": 2.18
+"mm": 2.19
 },
 {
 "frame": 358,
@@ -1012,7 +808,7 @@
 "frame": 359,
 "kind": "grip",
 "what": "thumb3.R gap to pen",
-"mm": 3.52
+"mm": 3.51
 },
 {
 "frame": 359,
@@ -1060,7 +856,7 @@
 "frame": 362,
 "kind": "grip",
 "what": "pen inside hand/body",
-"mm": 2.18
+"mm": 2.19
 },
 {
 "frame": 362,
@@ -1156,7 +952,7 @@
 "frame": 367,
 "kind": "grip",
 "what": "thumb3.R gap to pen",
-"mm": 3.52
+"mm": 3.51
 },
 {
 "frame": 367,
@@ -1384,7 +1180,7 @@
 "frame": 379,
 "kind": "grip",
 "what": "pen inside hand/body",
-"mm": 2.18
+"mm": 2.19
 },
 {
 "frame": 379,
@@ -1486,7 +1282,7 @@
 "frame": 384,
 "kind": "grip",
 "what": "thumb3.R gap to pen",
-"mm": 3.52
+"mm": 3.51
 },
 {
 "frame": 384,
@@ -1510,7 +1306,7 @@
 "frame": 385,
 "kind": "grip",
 "what": "thumb3.R gap to pen",
-"mm": 3.52
+"mm": 3.51
 },
 {
 "frame": 385,
@@ -1528,7 +1324,7 @@
 "frame": 386,
 "kind": "grip",
 "what": "thumb3.R gap to pen",
-"mm": 3.52
+"mm": 3.51
 },
 {
 "frame": 386,
@@ -1622,9 +1418,9 @@
 }
 ],
 "by_kind": {
-"jitter": 10,
+"body": 2,
 "props": 1,
-"body": 36,
+"jitter": 10,
 "grip": 222
 }
 }
