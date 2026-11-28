@@ -108,6 +108,7 @@ def build(f0=CUT1, f1=CUT2 - 1):
     act.smooth_all(res, 1.0)
     print('POSTURE idiot lot', act.head_roll_report(res))
     act.commit(res)
+    act.arm_clear(c, res, 'Left')                       # free arm swings beside his shirt, never into it
     # bag keys (from the FINAL hand motion: the bag never slides in the hand)
     mats = bag_mats()
     for i in range(F):

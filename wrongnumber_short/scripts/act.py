@@ -721,8 +721,10 @@ def index_taps(res, c, R, w_on, w_tap, pts, side='Right', w_pose=None):
     rig.curl(res, side, POINT_CURL, w_pose)
     straighten(res, side, 'Index', w_pose)
     # hand orientation: fingers point down onto the glass at ~50 deg, palm facing the screen-ish
-    d = -s * 0.75 + a * 0.65; d /= np.linalg.norm(d, axis=1, keepdims=True)
-    n = -s * 0.65 - a * 0.75; n /= np.linalg.norm(n, axis=1, keepdims=True)
+    # the hand comes in from its own side (forearm out in front, never between the phone and the chest)
+    sx = 1.0 if side == 'Right' else -1.0
+    d = -s * 0.70 + a * 0.35 - x * sx * 0.60; d /= np.linalg.norm(d, axis=1, keepdims=True)
+    n = -s * 0.60 - a * 0.70 + x * sx * 0.15; n /= np.linalg.norm(n, axis=1, keepdims=True)
     hand_dir(res, side, d, n, w_pose)
     ib3 = T.map[side + 'HandIndex3']
     L3 = np.linalg.norm(T.H[T.map[side + 'HandIndex3']] - T.H[T.map[side + 'HandIndex2']]) * 0.85
