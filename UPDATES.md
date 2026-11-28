@@ -1,5 +1,13 @@
 # UPDATES FROM THE OWNER - read this first, it overrides everything (newest at the top)
 
+## 2026-11-28 - MAKE A "NEW FOOL" - THE RUSSIAN IDIOT ONLY (Russian videos only)
+1. Build a NEW character with MakeHuman/MPFB (CC0) that looks VERY SIMILAR to The Fool (assets/characters/the_fool): same face shape and features (long face, big nose, ears, chin), same brown hair style and colour, brown eyes, same natural skin tone, same body build and height. Put the original Fool next to him in a comparison still (front, 3/4, side) and match him as closely as possible.
+2. But SMOOTH and realistic: no blocky/faceted texture or geometry, smooth skin (subdivision + good skin shader), real hair that covers the scalp, and a WORKING face rig with expressions that pass the 2026-11-28 FACES MUST LOOK NORMAL test (smooth open/close, subtle, nothing poking through).
+3. Save him as assets/characters/new_fool/ with an ASSETS.md row (CC0 + licences of any textures/hair) and a README with his face-test stills.
+4. USE HIM ONLY as the idiot in the RUSSIAN-accent idiot videos (museum_short, paint_floor_short, stickshift_short, Zoom-court and every future Russian one). Do NOT use him in the regular (normal narrator) idiot videos - those use the MakeHuman man or other characters.
+5. The old blocky Fool is retired as the Russian idiot. (He may still appear as a background extra only if he looks right in that shot.)
+6. Museum video: replace the guard with the New Fool now.
+
 ## 2026-11-28 - FACES MUST LOOK NORMAL + ABSOLUTELY NOTHING THROUGH ANYTHING (ALL videos)
 The owner saw (museum_final, ~5 s): The Fool with the added face rig looked monstrous - jagged faceted skin, a mouth ripped open far too wide with the teeth/gum plane sticking out, bulging cartoon eyes, the cap brim cutting through his face/eye, bald head. This must never happen again.
 
@@ -10,7 +18,7 @@ The owner saw (museum_final, ~5 s): The Fool with the added face rig looked mons
 - Expressions are SUBTLE and human: about 30-60% of the full shape-key/bone range, never 100%. Shock = brows up + eyes slightly wider + mouth slightly open. Smile = mouth corners up, cheeks up, lips mostly closed.
 - Opening and closing the mouth/eyes is SMOOTH: ease in and out over 0.15-0.4 s (blinks about 4 frames), no snapping, no popping between expressions, no jitter.
 - Test before animating: render the face close-up at 1080x1920 in neutral, talk (open/close), blink, smile, shock and sad, and look at every frame of a 3 s open-close clip. If ANY of it looks unnatural and you can't fix it, DO NOT use that face rig: use a character whose face already works (assets/characters/makehuman_man, or a new MakeHuman character), and say so in the report.
-- The Rigify face rig added to The Fool FAILED this test - don't use it again. For the Russian idiot videos, make a MakeHuman man as the new idiot (or keep The Fool with a neutral, closed, unmoving face and act with the body only).
+- The Rigify face rig added to The Fool FAILED this test - don't use it again. For the Russian idiot videos use the NEW FOOL (see the entry above).
 
 **2. ZERO intersections - no two things ever go through each other, no matter what**
 - Hats/caps sit ON the head: the brim never cuts into the face, eyes or ears; the cap never sinks into the skull; hair stays under the cap.
