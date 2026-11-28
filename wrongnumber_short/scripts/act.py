@@ -1233,7 +1233,7 @@ def hide_poke_through(c, frames, max_dist=0.05):
     for o, md, v in arm_mods: md.show_viewport = v
     def _covered(i):
         p = mwb @ body.data.vertices[i].co
-        return any((t.find_nearest(p)[3] or 1.0) < 0.03 for t in trees)
+        return any((t.find_nearest(p)[3] or 1.0) < 0.05 for t in trees)
     add = set(i for i in add if _covered(i))
     print('POKEDBG covered', _sh(add))
     g = body.vertex_groups.get('UnderCloth') or body.vertex_groups.new(name='UnderCloth')
