@@ -1043,6 +1043,36 @@ def lift_off_phone(c, res, ph, side, f0, f1, margin=0.0005, iters=6):
     print('LIFTOFF', side, 'iters', it, 'max lift mm', round(lift.max() * 1000, 1), 'frames', [(f0 + i, round(lift[i] * 1000, 1)) for i in np.nonzero(lift)[0]])
 
 
+def phone_clear(ph, c, frames, step=0.0005, iters=12):
+    """nudge the held phone (in its own frame, one fixed offset for all frames) away from skin it cuts into -
+    catches thin edges slicing between skin vertices (triangle overlap, masked/real skin only)"""
+    from mathutils.bvhtree import BVHTree
+    from mathutils import Matrix as Mx
+    no_subsurf(c)
+    body = [m for m in skinned(c) if m.name == 'MH_Man'] or skinned(c)[:1]
+    tot = np.zeros(3)
+    for it in range(iters):
+        push = np.zeros(3); n = 0
+        for f in frames:
+            bpy.context.scene.frame_set(f); dg = bpy.context.evaluated_depsgraph_get()
+            e = body[0].evaluated_get(dg); me = e.to_mesh(); me.transform(e.matrix_world)
+            bco = np.array([v.co[:] for v in me.vertices]); bp = [tuple(p.vertices) for p in me.polygons]; e.to_mesh_clear()
+            e = ph.evaluated_get(dg); me = e.to_mesh(); me.transform(e.matrix_world)
+            pco = [v.co[:] for v in me.vertices]; pp = [tuple(p.vertices) for p in me.polygons]; e.to_mesh_clear()
+            pairs = BVHTree.FromPolygons(bco.tolist(), bp).overlap(BVHTree.FromPolygons(pco, pp))
+            if not pairs: continue
+            Mw = np.array(ph.matrix_world); R = Mw[:3, :3] / np.linalg.norm(Mw[:3, :3], axis=0)
+            hd = np.array(PHONE_DIM) / 2
+            for a_, b_ in pairs:
+                q = (bco[list(bp[a_])].mean(0) - Mw[:3, 3]) @ R
+                k = int(np.argmax(np.abs(q) / hd))                # the face it comes through
+                d = np.zeros(3); d[k] = -np.sign(q[k]); push += d; n += 1
+        if n == 0: break
+        dv = push / max(np.linalg.norm(push), 1e-9) * step; tot += dv
+        ph.matrix_basis = ph.matrix_basis @ Mx.Translation(tuple(dv))
+    print('PHONECLEAR', ph.name, 'iters', it, 'moved mm', np.round(tot * 1000, 2), 'pairs left', n)
+
+
 def body_trees(objs):
     """BVH trees of evaluated objs at the current frame (build once, test many)"""
     from mathutils.bvhtree import BVHTree

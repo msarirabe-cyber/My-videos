@@ -57,6 +57,7 @@ def build(f0=1, f1=273):
     props.key_bubble(bpy.data.objects['PhoneIdiot_grey'], J2 - 6)
     hp_ = act.P(res)[:, res.T.map['Head']]
     act.fit_phone6(ph, c.arm, c.meshes, 'Left', list(range(f0, f1 + 1, 10)), lambda f: hp_[f - f0] + np.array([0, 0, 0.07]))
+    act.phone_clear(ph, c, list(range(f0, f1 + 1, 6)))                   # no skin edge-sliced by the phone
     pc, pR = act.phone_world(ph, f0, f1)
     act.thumb_clear(c, res, ph, 'Left', f0, f1)                                  # thumb rests on the edge, never in it
     # thumb: rests on the glass by the left edge; taps the keys and send during S2 (pad touches, never through)
