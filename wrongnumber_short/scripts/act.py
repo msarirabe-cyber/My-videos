@@ -1211,7 +1211,7 @@ def hide_poke_through(c, frames, max_dist=0.05):
     for i, p in enumerate(hem_pts): kd.insert(p, i)
     kd.balance()
     mwb = body.matrix_world
-    add = set(i for i in add if kd.find(mwb @ body.data.vertices[i].co)[2] > 0.045)
+    add = set(i for i in add if kd.find(mwb @ body.data.vertices[i].co)[2] > 0.035)
     print('POKEDBG hem', _sh(add))
     import chars as _ch
     gname = {gr.index: gr.name.lower() for gr in body.vertex_groups}
