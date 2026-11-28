@@ -1245,7 +1245,7 @@ def hide_poke_through(c, frames, max_dist=0.05):
     for _r in range(2):                                   # two rings: the cut edge sits well under the cloth
         for i in list(grown):
             for ed in bm.verts[i].link_edges: grown.add(ed.other_vert(bm.verts[i]).index)
-    grown = set(i for i in grown if i in add or kd.find(mwb @ body.data.vertices[i].co)[2] > 0.035)   # growth never reaches the visible band at a hem
+    grown = set(i for i in grown if i in add or kd.find(mwb @ body.data.vertices[i].co)[2] > 0.025)   # growth never reaches the visible band at a hem
     bm.free()
     g.add(list(grown), 1.0, 'REPLACE')
     print('POKE hidden verts', len(grown))
