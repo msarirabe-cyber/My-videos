@@ -1196,6 +1196,8 @@ def hide_poke_through(c, frames, max_dist=0.05):
                     loc, nrm, idx, dist = tc.find_nearest(Vector(bco[vi]))
                     if loc is not None and dist < max_dist: add.add(vi)
     for md, v in st: md.show_viewport = v
+    _sh = lambda S: sum(1 for i in S if any(body.vertex_groups[g.group].name == 'shoulder01.L' and g.weight > 0.5 for g in body.data.vertices[i].groups))
+    print('POKEDBG raw', _sh(add))
     # never hide skin near a garment's open edge (collar, sleeve ends): that skin is visible - holes would show
     import bmesh
     from mathutils.kdtree import KDTree
@@ -1209,6 +1211,7 @@ def hide_poke_through(c, frames, max_dist=0.05):
     kd.balance()
     mwb = body.matrix_world
     add = set(i for i in add if kd.find(mwb @ body.data.vertices[i].co)[2] > 0.045)
+    print('POKEDBG hem', _sh(add))
     import chars as _ch
     gname = {gr.index: gr.name.lower() for gr in body.vertex_groups}
     def _prot(v):
@@ -1219,6 +1222,7 @@ def hide_poke_through(c, frames, max_dist=0.05):
             if best is None or gg.weight > best[1]: best = (n, gg.weight)
         return best is not None and any(k in best[0] for k in ('hand', 'finger', 'thumb', 'index', 'middle', 'ring', 'pinky', 'metacarpal', 'lowerarm', 'head', 'neck', 'jaw', 'eye', 'ear', 'oris', 'levator', 'risorius', 'oculi', 'orbicularis', 'temporalis', 'special'))
     add = set(i for i in add if not _prot(body.data.vertices[i]))
+    print('POKEDBG prot', _sh(add))
     # only skin the garment really covers (in the rest pose): bare arms/legs that touch clothes stay visible
     arm_mods = [(o, md, md.show_viewport) for o in [body] + cloth for md in o.modifiers if md.type in ('ARMATURE', 'SUBSURF', 'MASK')]
     for o, md, v in arm_mods: md.show_viewport = False
@@ -1231,6 +1235,7 @@ def hide_poke_through(c, frames, max_dist=0.05):
         p = mwb @ body.data.vertices[i].co
         return any((t.find_nearest(p)[3] or 1.0) < 0.03 for t in trees)
     add = set(i for i in add if _covered(i))
+    print('POKEDBG covered', _sh(add))
     g = body.vertex_groups.get('UnderCloth') or body.vertex_groups.new(name='UnderCloth')
     # grow by one ring so the cut edge also sits under the cloth
     import bmesh
