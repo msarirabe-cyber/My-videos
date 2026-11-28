@@ -116,7 +116,7 @@ def build(f0=CUT1, f1=CUT2 - 1):
         bag.keyframe_insert('location', frame=f); bag.keyframe_insert('rotation_euler', frame=f)
     props.glow(herb, POUND, 15)
 
-    act.hide_poke_through(c, list(range(f0, f0 + F, 3)))
+    act.hide_poke_through(c, list(range(f0, f0 + F)))
     # face: smug on the walk, focused at the bag, shock -> busted when he sees the detectives
     act.face_track(c, [(f0, 'smug', 0.8), (POUND - 10, 'smug', 0.9), (DETECTIVES + 2, 'smug', 0.6),
                        (DETECTIVES + 7, 'shock', 1.0), (DETECTIVES + 22, 'busted', 1.0), (f1, 'busted', 1.0)],

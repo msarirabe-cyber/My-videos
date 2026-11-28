@@ -39,7 +39,7 @@ def build(f0=WIPE, f1=NF):
     act.smooth_all(res, 1.0)
     print('POSTURE idiot arrest', act.head_roll_report(res))
     act.commit(res)
-    act.hide_poke_through(c, list(range(f0, f0 + F, 3)))
+    act.hide_poke_through(c, list(range(f0, f0 + F)))
     act.face_track(c, [(f0, 'busted', 1.0), (f1, 'busted', 1.0)], blinks=(f0 + 25, f0 + 62))
     # detective at his shoulder, looking at him
     d = chars.fool('det2', 'Det2'); act.fool_fingers(d)

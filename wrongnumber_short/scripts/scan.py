@@ -105,6 +105,7 @@ def near(pts, lo, hi, pad=0.02):
 
 CH = char_list()
 HEMS = {}
+HEMMASK = {}
 def hem_verts(o, rings=2):
     import bmesh
     bm = bmesh.new(); bm.from_mesh(o.data); bm.verts.ensure_lookup_table()
@@ -135,12 +136,16 @@ def part_of_canon(c):
 
 def char_geo(arm, meshes):
     """merged evaluated geometry of a character + per-vertex part (nearest deform bone)"""
-    cos, trs, off = [], [], 0
+    cos, trs, off, hems = [], [], 0, []
     for m in meshes:
         if m.name.lower().startswith(SKIP) or any(k in m.name.lower() for k in SKIP): continue
         co, t = evaluated(m)
-        cos.append(co); trs.append(t + off); off += len(co)
+        hm = np.zeros(len(co), bool)
+        if 'casualsuit' in m.name or 'shoes' in m.name:
+            hv = HEMS.setdefault(m.name, hem_verts(m)); hm[[i for i in hv if i < len(co)]] = True
+        cos.append(co); trs.append(t + off); hems.append(hm); off += len(co)
     co = np.concatenate(cos); tris = np.concatenate(trs)
+    HEMMASK[arm.name] = np.concatenate(hems)
     segs, lab = [], []
     for pb in arm.pose.bones:
         if not pb.bone.use_deform: continue
@@ -210,6 +215,9 @@ for f in range(fa, fb + 1):
                         ('armL', 'armR'), ('armL', 'legR'), ('armR', 'legL'), ('legL', 'torso'), ('legR', 'torso')):
             if pa not in ts or pbn not in ts: continue
             pairs = ts[pa].overlap(ts[pbn])
+            hmask = HEMMASK.get(arm.name)
+            if hmask is not None:        # a garment's open edge (shirt hem on the jeans) resting on what is under it = contact
+                pairs = [(x_, y_) for x_, y_ in pairs if not (hmask[tsel[pa][x_]].any() or hmask[tsel[pbn][y_]].any())]
             if not pairs: continue
             d, k = tri_depth(co, tsel[pa], co, tsel[pbn], pairs, joints)
             if d > TOL:
