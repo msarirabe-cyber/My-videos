@@ -44,7 +44,9 @@ if band_z + 0.105 < top_needed:
 bm = bmesh.new(); bm.from_mesh(body.data); bm.verts.ensure_lookup_table()
 mw = body.matrix_world
 kill = [f for f in bm.faces if f.material_index in hair_i and max((mw @ v.co).z for v in f.verts) > band_z - 0.016]
-bmesh.ops.delete(bm, geom=kill, context='FACES_ONLY'); bm.to_mesh(body.data); bm.free()
+bmesh.ops.delete(bm, geom=kill, context='FACES_ONLY')
+loose = [v for v in bm.verts if not v.link_faces]
+bmesh.ops.delete(bm, geom=loose, context='VERTS'); bm.to_mesh(body.data); bm.free()
 print('CAP removed hair faces', len(kill))
 # parent cap to the Head bone keeping its world transform
 def bone_parent(o, arm, bone):
@@ -109,11 +111,11 @@ def near3(p):
 shoulder_z = bpy.data.objects['Guard'].matrix_world @ guard.data.bones['shoulder.L'].head_local
 chest_z = shoulder_z.z - 0.12
 # badge on his right chest (-X), pocket on his left chest (+X)
-i, p = tee_point(0.095, chest_z + 0.02)
+i, p = tee_point(0.095, chest_z + 0.045)
 badge = props.build_badge(); badge.location = Vector(p) + Vector((0, -0.0025, 0))
 vert_parent(badge, tee, near3(p))
-pocket, flap = props.build_pocket(h=0.06)
-i, pp = tee_point(-0.095, chest_z + 0.03)
+pocket, flap = props.build_pocket(h=0.05)
+i, pp = tee_point(-0.10, chest_z - 0.05)
 bpy.data.objects.remove(flap)            # open pocket: the pen sticks out of it
 # pocket shape: conform to the tee surface (project every pocket vertex onto the shirt + 9 mm stand-off at the pen)
 from mathutils.bvhtree import BVHTree
@@ -128,7 +130,7 @@ for v in pocket.data.vertices:
     w = pocket.matrix_world @ v.co
     loc, nrm, _, _ = bvh.find_nearest(w + Vector((0, -0.05, 0)))
     # bulge: 10 mm standing off around the pen, tapering to 1.5 mm at the seams
-    dx = (v.co.x - PEN_X); bul = 0.0015 + 0.0115 * max(0.0, 1 - (dx / 0.022) ** 2) * min(1.0, (-v.co.z) / 0.02 + 0.3)
+    dx = (v.co.x - PEN_X); bul = 0.0015 + 0.0155 * max(0.0, 1 - (dx / 0.022) ** 2) * min(1.0, (-v.co.z) / 0.02 + 0.3)
     side = min(1.0, (0.0575 - abs(v.co.x)) / 0.01)
     v.co = pocket.matrix_world.inverted() @ (loc + nrm * (0.0015 + (bul - 0.0015) * side))
 skin_like(pocket)
@@ -136,9 +138,9 @@ sw = pocket.modifiers.new('outside', 'SHRINKWRAP'); sw.target = tee; sw.wrap_met
 pocket.modifiers.move(len(pocket.modifiers) - 1, 1)
 # pen: in the pocket, clip over the pocket's front edge, upright, button up
 pen, pen_btn = props.build_pen()
-pen.location = Vector(pp) + Vector((PEN_X, 0, -0.057))
+pen.location = Vector(pp) + Vector((PEN_X, 0, -0.047))
 loc, nrm, _, _ = bvh.find_nearest(pen.location + Vector((0, -0.05, 0)))
-pen.location = loc + nrm * (0.0045 + 0.0046)
+pen.location = loc + nrm * (0.0085 + 0.0046)
 pen.rotation_euler = (math.radians(-6), 0, 0)
 bpy.context.view_layer.update()
 pen_rest_world = pen.matrix_world.copy()
@@ -228,7 +230,7 @@ for o in gal:
     if o.name.startswith('Line004_door'): o.name = 'Door'
 
 # painting on the north wall of rotunda A
-PC = Vector((12.37, 4.002, 1.28))
+PC = Vector((12.37, 4.002, 1.20))
 cv, frame, cvf = props.build_painting(PC)
 # hanging batten (French cleat) behind the centre: the wall curves away 5 cm there
 dg = bpy.context.evaluated_depsgraph_get()

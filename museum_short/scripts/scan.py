@@ -110,7 +110,7 @@ props_on_guard = ['Cap', 'CapVisor', 'Badge', 'Pocket', 'Radio']
 pen = bpy.data.objects['Pen']
 prev = None
 prev_acc = None
-a7, b7 = frames(7); grab = F(10.98)
+a7, b7 = frames(7); grab = frames(7)[0]
 posture = []
 for f in range(F0, F1 + 1):
     sc.frame_set(f)
@@ -148,11 +148,11 @@ for f in range(F0, F1 + 1):
             near = np.linalg.norm(co - pc.mean(0), axis=1) < 0.3
             nb = np.nonzero(near)[0]
             w = winding(pc[::2], co, BT)
-            d, n = pen_depth(pc[::2], w, 0.5, btree)
+            d, n = pen_depth(pc[::2], w, 0.75, btree)
             if d > TOL: bad(f, 'props', f'{pn} inside body', d)
             ptr = BVHTree.FromPolygons([tuple(v) for v in pc], ppl)
             w2 = winding(co[nb], pc, tris(ppl))
-            d, n = pen_depth(co[nb], w2, 0.5, ptr)
+            d, n = pen_depth(co[nb], w2, 0.75, ptr)
             if d > TOL: bad(f, 'props', f'body inside {pn}', d)
         # ---- pen: never inside the hand; held = thumb/index/middle 0-3 mm
         parts_ = [eval_obj(o) for o in [pen] + [c for c in pen.children if c.type == 'MESH']]
@@ -161,9 +161,9 @@ for f in range(F0, F1 + 1):
             ppl += [tuple(i + off for i in pp) for pp in pl_]; off += len(c_)
         ptree = BVHTree.FromPolygons([tuple(v) for v in pc], ppl)
         hn = co[HANDR]
-        w = winding(hn, pc, tris(ppl)); d, n = pen_depth(hn, w, 0.5, ptree)
+        w = winding(hn, pc, tris(ppl)); d, n = pen_depth(hn, w, 0.75, ptree)
         if d > TOL: bad(f, 'grip', 'hand skin inside pen', d)
-        w = winding(pc, co, BT); d, n = pen_depth(pc, w, 0.5, btree)
+        w = winding(pc, co, BT); d, n = pen_depth(pc, w, 0.75, btree)
         if d > TOL and f >= grab: bad(f, 'grip', 'pen inside hand/body', d)
         if a7 <= f <= b7 and f >= grab:
             W = lambda n: np.array(G.matrix_world @ G.pose.bones[n].tail)

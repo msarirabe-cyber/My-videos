@@ -28,7 +28,7 @@ def win(t0, t1, r0=0.25, r1=0.25):
 
 
 C = gallery.CENTER
-PAINT_C = np.array([12.37, 4.002, 1.28])        # canvas centre (build.py PC)
+PAINT_C = np.array([12.37, 4.002, 1.20])        # canvas centre (build.py PC)
 BENCH_C = np.array([13.077, -1.59]); BENCH_AX = np.array([0.906, 0.423]); SEAT_Z = 0.6024
 bench_n = np.array([-BENCH_AX[1], BENCH_AX[0]])          # across the bench
 FACE_SIDE = -bench_n if (np.array([C.x, C.y]) - BENCH_C) @ (-bench_n) > 0 else bench_n   # sit facing the room centre
@@ -43,7 +43,7 @@ PLAN = {
     4: ('sit_down_get_up', 1.75, 0.42, tuple(BENCH_C + FACE_SIDE * 0.10), H4),
     5: ('idle_still', 3.0, 0.9, (12.30, 2.30), 180),
     6: ('idle_still', 5.2, 0.9, (12.30, 2.30), 180),
-    7: ('idle_standing', 7.0, 0.9, (12.22, 3.78), 180),
+    7: ('idle_standing', 7.0, 0.9, (12.45, 3.56), 180),
     8: ('idle_standing', 10.0, 0.9, (11.50, 3.30), -12),
     9: ('walk', 0.4, 0.78, (13.35, 0.48), 80),
     10: ('idle_standing', 12.0, 0.9, (13.35, 0.48), 79),
@@ -394,7 +394,7 @@ def main():
     lab = mesh_labels(body)
     T, M, H = guard_body(G, PLAN)
     gd = json.load(open(os.path.join(HERE, '..', 'data', 'grip.json')))
-    tg = 10.98
+    tg = 10.45          # shot 7 opens with the pen just out of the pocket, already in the writing grip
     QR = {k: finger_quats(G, v) for k, v in (('relax', RELAX), ('think', THINK), ('hips', HIPS_F), ('back', BACK_F),
                                                ('grip', {k2: tuple(v2) for k2, v2 in gd['curls'].items()}), ('open', {'Index': (-4, 0, 0), 'Middle': (-4, 0, 0), 'Ring': (0, 4, 2), 'Pinky': (2, 6, 4), 'Thumb': (-8, 0, 0)}))}
     QL = {k: finger_quats(G, v, 'L') for k, v in (('relax', RELAX), ('hips', HIPS_F), ('back', BACK_F))}
@@ -406,7 +406,7 @@ def main():
         put(frames(8)[0], sd, 'back'); put(frames(8)[1], sd, 'back')
         put(frames(9)[0], sd, 'relax'); put(NF, sd, 'relax')
     put(frames(6)[1], 'R', 'back')
-    put(frames(7)[0], 'R', 'relax'); put(10.62, 'R', 'open'); put(10.74, 'R', 'open'); put(tg, 'R', 'grip'); put(frames(7)[1], 'R', 'grip')
+    put(frames(7)[0], 'R', 'grip'); put(frames(7)[1], 'R', 'grip')
     put(frames(7)[1], 'L', 'back'); put(frames(7)[0], 'R', 'relax')
     def write(Mx):
         mocap.write_action(T, Mx, H, 1, 'guard'); key_fingers(G, tl)
@@ -546,6 +546,9 @@ def main():
     M8 = M
     M = M8
 
+    # ---------------- shot 7: lean toward the canvas while drawing
+    M = spine_pitch(T, M, H, ins(7) * 13.0 * win(11.35, 12.80, 0.35, 0.25))
+    write(M)
     # ---------------- shot 7: pen from the pocket to the canvas
     tune = json.load(open(os.path.join(HERE, '..', 'data', 'grip_tune.json')))
     REL = Matrix(gd['rel']) @ Matrix.Translation((0, 0, -0.068)) @ Matrix.Translation((0, tune['dy'], 0.09 + tune['dz'])) @ Matrix.Rotation(math.radians(tune['rot']), 4, 'X') @ Matrix.Translation((0, 0, -0.09)); REL_I = REL.inverted()
@@ -569,22 +572,20 @@ def main():
         return pen_pose(p + Vector((0, -lift, 0)), zdraw, palm_draw)
     keys = [  # (time, pen world matrix or 'pocket')
         (11.30, None), (11.55, None), (11.95, drawW(dots[(1, 'L')], 0.02)),
-        (12.03, drawW(dots[(1, 'L')])), (12.09, drawW(dots[(1, 'L')], 0.004)), (12.14, drawW(dots[(1, 'R')], 0.004)),
-        (12.19, drawW(dots[(1, 'R')])), (12.24, drawW(dots[(1, 'R')], 0.006)), (12.46, drawW(dots[(2, 'L')], 0.006)),
-        (12.51, drawW(dots[(2, 'L')])), (12.56, drawW(dots[(2, 'L')], 0.004)), (12.61, drawW(dots[(2, 'R')], 0.004)),
-        (12.66, drawW(dots[(2, 'R')])), (12.72, drawW(dots[(2, 'R')], 0.02)), (12.88, pen_pose(dots[(2, 'R')] + Vector((0.16, -0.16, -0.22)), zdraw, palm_draw)), (12.95, pen_pose(dots[(2, 'R')] + Vector((0.17, -0.17, -0.24)), zdraw, palm_draw))]
-    touch = {(1, 'L'): 12.03, (1, 'R'): 12.19, (2, 'L'): 12.51, (2, 'R'): 12.66}
+        (12.03, drawW(dots[(1, 'L')])), (12.10, drawW(dots[(1, 'L')], 0.003)), (12.16, drawW(dots[(1, 'R')], 0.003)),
+        (12.22, drawW(dots[(1, 'R')])), (12.28, drawW(dots[(1, 'R')], 0.006)), (12.46, drawW(dots[(2, 'L')], 0.006)),
+        (12.52, drawW(dots[(2, 'L')])), (12.58, drawW(dots[(2, 'L')], 0.003)), (12.64, drawW(dots[(2, 'R')], 0.003)),
+        (12.70, drawW(dots[(2, 'R')])), (12.76, drawW(dots[(2, 'R')], 0.02)), (12.90, pen_pose(dots[(2, 'R')] + Vector((0.16, -0.16, -0.22)), zdraw, palm_draw)), (12.95, pen_pose(dots[(2, 'R')] + Vector((0.17, -0.17, -0.24)), zdraw, palm_draw))]
+    touch = {(1, 'L'): 12.03, (1, 'R'): 12.22, (2, 'L'): 12.52, (2, 'R'): 12.70}
     fg = F(tg)
     Pfk = target_fk(T, M, H)
     def penW(f):
         t = (f - 1) / FPS
-        PW0 = pocketW[min(max(f, a7), b7)] if f <= fg else pocketW[fg]
-        if f <= fg: return pocketW[f]
-        # pull out along the pen axis, then away from the chest
-        ax = PW0.to_3x3() @ Vector((0, 0, 1)); fwv = Vector(fw[f - 1])
-        out1 = PW0.copy(); out1.translation = PW0.translation + ax * 0.10 + fwv * 0.13
-        mid = pen_pose(Vector(Pfk[f - 1, T.map['Spine2']]) + fwv * 0.42 + Vector((0.12, 0, -0.02)), zdraw, palm_draw)
-        seq = [(tg, PW0), (11.30, out1), (11.55, mid)] + [(tt, m) for tt, m in keys if m is not None]
+        fwv = Vector(fw[a7 - 1]); rvv = Vector(r[a7 - 1]); ch = Vector(Pfk[a7 - 1, T.map['Spine2']])
+        hold = pen_pose(ch + fwv * 0.42 + rvv * 0.14 + Vector((0, 0, -0.04)), zdraw, palm_draw)       # just pulled out, in front of the chest
+        hold2 = pen_pose(ch + fwv * 0.43 + rvv * 0.14 + Vector((0, 0, 0.0)), zdraw, palm_draw)      # raises it a little and clicks it
+        mid = pen_pose(ch + fwv * 0.46 + rvv * 0.12 + Vector((0, 0, 0.08)), zdraw, palm_draw)
+        seq = [(10.45, hold), (11.20, hold2), (11.55, mid)] + [(tt, m) for tt, m in keys if m is not None]
         for (t0, m0), (t1, m1) in zip(seq[:-1], seq[1:]):
             if t <= t1:
                 u = (t - t0) / (t1 - t0); u = u * u * (3 - 2 * u)
@@ -597,14 +598,10 @@ def main():
     for f in range(a7, b7 + 1):
         t = (f - 1) / FPS
         HB = PW_[f] @ REL_I
-        if f < fg:
-            k_ = 1 - ease((t - 10.45) / 0.53)
-            app = Vector(fw[f - 1]) * 0.20 * k_ + Vector((0, 0, -0.03)) * k_ + Vector(r[f - 1]) * 0.06 * k_
-            HB = Matrix.Translation(app) @ (pocketW[fg] @ REL_I)
         tgt[f - 1] = np.array(HB.translation)
         Rt[f - 1] = np.array(HB.to_3x3().normalized())
         w7[f - 1] = 1.0
-    pole7 = norm(-UP[None] * 0.7 + r * 0.55 + fw * 0.35)
+    pole7 = norm(-UP[None] * 0.45 + fw * 0.25 + r * 0.85)
     for it in range(2):
         M = arm_ik_pole(T, M, H, 'Right', tgt, pole7, w7)
         M = set_hand(T, M, 'Right', Rt, w7)
@@ -621,8 +618,8 @@ def main():
     write(M)
     # check: the hand matrix really equals the target (pen does not jump at the grab)
     sc.frame_set(fg); HBb = G.matrix_world @ G.pose.bones['hand.R'].matrix
-    err = ((HBb @ REL).translation - pocketW[fg].translation).length
-    print('GRAB match error mm', round(err * 1000, 2))
+    err = ((HBb @ REL).translation - PW_[fg].translation).length
+    print('PEN-in-hand match error mm', round(err * 1000, 2))
     # pen constraints: pocket until the grab, hand after
     pen = bpy.data.objects['Pen']; pen.constraints.clear(); pen.parent = None; pen.matrix_basis = Matrix()
     ph = bpy.data.objects.new('PenHand', None); sc.collection.objects.link(ph)
@@ -830,7 +827,7 @@ def cameras(T, M, H, fw, r):
             sc.frame_set(f); tip = pen.matrix_world.translation.copy()
             pk7 = bpy.data.objects['PenPocket']
             if not hasattr(cameras, 'pk0'):
-                sc.frame_set(F(10.98)); cameras.pk0 = pk7.matrix_world.translation.copy() + Vector((0, 0, 0.06))
+                sc.frame_set(F(10.50)); cameras.pk0 = pen.matrix_world.translation.copy() + Vector((0, 0, 0.05))
                 cameras.fv0 = fv.copy(); cameras.rv0 = rv.copy()
             p0 = cameras.pk0; fv0, rv0 = cameras.fv0, cameras.rv0
             cam1 = p0 - rv0 * 0.40 + fv0 * 0.03 + up * 0.04 + rv0 * 0.03 * (t - 10.45)
