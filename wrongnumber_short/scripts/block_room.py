@@ -33,7 +33,7 @@ def build(f0=1, f1=273):
     res = act.apply_at(c, seq, f0, AT, HEAD, floor_z=FLOOR_Z)
     res.M = res.M[:n]; res.hips = res.hips[:n]
     F = n
-    pc, pR = act.phone_frames(res, dist=0.33, drop=-0.03, side_off=0.05)      # centred, well in front of his chest: hands clear of his shirt
+    pc, pR = act.phone_frames(res, dist=0.38, drop=0.0, side_off=-0.02)      # centred, well in front of his chest: hands clear of his shirt
     act.hold_phone(res, pc, pR, np.ones(F))
     # head: look at the bag in S1, at the phone from S2 on
     bagc = np.array([BAG_AT[0], BAG_AT[1], TABLE_TOP + 0.2])
@@ -47,7 +47,7 @@ def build(f0=1, f1=273):
     print('POSTURE idiot room roll/tilt', act.head_roll_report(res))
     act.commit(res)
     mocap.nod(c.arm, res, J2 + 4, count=2, deg=5.0, cycle=0.35)     # 'yes!' - a quick double nod with a grin
-    act.arm_clear(c, res, 'Left', max_deg=24.0)                                   # phone arm: forearm clear of his shirt
+    act.arm_clear(c, res, 'Left', max_deg=8.0)                                    # phone arm: forearm just clear of his shirt
     # phone: build, attach to the left hand with the grip offset
     ph = props.phone('PhoneIdiot', [('green', 'bubble_green.png', GREEN_XY[0], GREEN_XY[1], 0.040),
                                     ('grey', 'bubble_grey.png', GREY_XY[0], GREY_XY[1], 0.032)])
@@ -58,6 +58,7 @@ def build(f0=1, f1=273):
     hp_ = act.P(res)[:, res.T.map['Head']]
     act.fit_phone6(ph, c.arm, c.meshes, 'Left', list(range(f0, f1 + 1, 10)), lambda f: hp_[f - f0] + np.array([0, 0, 0.07]))
     pc, pR = act.phone_world(ph, f0, f1)
+    act.thumb_clear(c, res, ph, 'Left', f0, f1)                                  # thumb rests on the edge, never in it
     # thumb: rests on the glass by the left edge; taps the keys and send during S2 (pad touches, never through)
     # thumb: taps during S2, one tap on the reply? (no) - rest on the left edge otherwise
     pts = np.tile([-0.030, -0.03], (F, 1)).astype(float); wt = np.zeros(F)

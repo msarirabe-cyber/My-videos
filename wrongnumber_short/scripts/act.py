@@ -377,6 +377,39 @@ def head_roll_report(res):
     return float(roll.max()), float(tilt.max())
 
 
+def thumb_clear(c, res, ph, side, f0, f1, margin=0.0003, step=0.0015, iters=10):
+    """swing the thumb (Thumb1 subtree) out of the held phone, only on frames where a thumb skin vertex is
+    inside the phone's box; pushed along the phone-local axis of shallowest exit, eased over neighbours"""
+    from mocap import smooth
+    F_ = f1 - f0 + 1; T = res.T
+    hd = np.array(PHONE_DIM) / 2 + margin
+    push = np.zeros((F_, 3))
+    i1, i2 = T.map[side + 'HandThumb1'], T.map[side + 'HandThumb2']
+    M0 = res.M.copy()
+    for it in range(iters):
+        commit(res); bad = 0; add = np.zeros((F_, 3))
+        for i in range(F_):
+            f = f0 + i
+            pts, th = hand_pts_parts(c.arm, c.meshes, side, f)
+            tp = pts[th]
+            Mw = np.array(ph.matrix_world); R = Mw[:3, :3] / np.linalg.norm(Mw[:3, :3], axis=0)
+            loc = (tp - Mw[:3, 3]) @ R
+            ins = np.all(np.abs(loc) < hd, axis=1)
+            if not ins.any(): continue
+            bad += 1
+            q = loc[ins]; ex = hd - np.abs(q)                  # exit distance per axis
+            k = int(np.argmin(ex.mean(0)))
+            sgn = np.sign(q[:, k].mean()) or 1.0
+            add[i] = R[:, k] * sgn * (ex[:, k].max() + step)
+        if not bad: break
+        push += add
+        res.M = M0.copy()
+        Pp = P(res)
+        tgt = Pp[:, i2] + smooth(push, 1.0)
+        aim_bone(res, side + 'HandThumb1', side + 'HandThumb2', tgt, np.ones(F_))
+    commit(res)
+    print('THUMBCLEAR', side, 'iters', it, 'bad frames left', bad, 'max push mm', round(np.linalg.norm(push, axis=1).max() * 1000, 1))
+
 import ikfix
 ikfix.install()
 
@@ -1020,6 +1053,18 @@ def hide_poke_through(c, frames, max_dist=0.05):
             if best is None or gg.weight > best[1]: best = (n, gg.weight)
         return best is not None and any(k in best[0] for k in ('hand', 'finger', 'thumb', 'index', 'middle', 'ring', 'pinky', 'metacarpal', 'lowerarm', 'head', 'neck', 'jaw', 'eye', 'ear', 'oris', 'levator', 'risorius', 'oculi', 'orbicularis', 'temporalis', 'special'))
     add = set(i for i in add if not _prot(body.data.vertices[i]))
+    # only skin the garment really covers (in the rest pose): bare arms/legs that touch clothes stay visible
+    arm_mods = [(o, md, md.show_viewport) for o in [body] + cloth for md in o.modifiers if md.type in ('ARMATURE', 'SUBSURF', 'MASK')]
+    for o, md, v in arm_mods: md.show_viewport = False
+    dg = bpy.context.evaluated_depsgraph_get(); trees = []
+    for m in cloth:
+        e = m.evaluated_get(dg); me = e.to_mesh(); me.transform(e.matrix_world)
+        trees.append(BVHTree.FromPolygons([tuple(v.co) for v in me.vertices], [tuple(p.vertices) for p in me.polygons])); e.to_mesh_clear()
+    for o, md, v in arm_mods: md.show_viewport = v
+    def _covered(i):
+        p = mwb @ body.data.vertices[i].co
+        return any((t.find_nearest(p)[3] or 1.0) < 0.03 for t in trees)
+    add = set(i for i in add if _covered(i))
     g = body.vertex_groups.get('UnderCloth') or body.vertex_groups.new(name='UnderCloth')
     # grow by one ring so the cut edge also sits under the cloth
     import bmesh
