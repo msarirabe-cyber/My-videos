@@ -914,7 +914,7 @@ def arm_in_torso(c, side, f):
     return False
 
 
-def arm_clear(c, res, side, frames=None, step_deg=2.0, max_deg=16.0):
+def arm_clear(c, res, side, frames=None, step_deg=2.0, max_deg=16.0, protect=None):
     """swing the upper arm (with everything below it) outward, only on frames where it touches the torso,
     eased in/out over neighbouring frames"""
     from mocap import smooth
@@ -931,6 +931,7 @@ def arm_clear(c, res, side, frames=None, step_deg=2.0, max_deg=16.0):
         if not bad: break
         for i in bad: ang[i] += math.radians(step_deg)
         a2 = np.max([np.roll(ang, k) for k in range(-3, 4)], axis=0); a2 = np.maximum(smooth(a2, 1.5), ang)
+        if protect is not None: a2[np.asarray(protect, int)] = 0.0          # e.g. tap frames: the fingertip stays on its key
         res.M = M0.copy()
         Pp = P(res)
         outward = Pp[:, ia] - (Pp[:, T.map['Hips']] + Pp[:, T.map['Neck'] if T.j('Neck') is not None else T.map['Head']]) / 2
