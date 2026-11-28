@@ -763,7 +763,7 @@ def index_taps(res, c, R, w_on, w_tap, pts, side='Right', w_pose=None):
     ib3 = T.map[side + 'HandIndex3']
     L3 = np.linalg.norm(T.H[T.map[side + 'HandIndex3']] - T.H[T.map[side + 'HandIndex2']]) * 0.85
     want = c + x * pts[:, :1] + a * pts[:, 1:2] + s * (hd + TAP_LIFT + 0.008 * (1 - w_tap[:, None]))
-    stage = want + s * 0.08 + x * 0.07                   # comes in over the phone, never through it
+    stage = want + s * 0.08 + x * (1.0 if side == 'Right' else -1.0) * 0.13   # comes in from beside and above the phone, never through it
     Pp = P(res)
     tip0 = Pp[:, ib3] + res.M[:, ib3][:, :, 1] * L3       # where the fingertip is without the reach
     wa = np.asarray(w_on, float)
@@ -1021,7 +1021,7 @@ def lift_off_phone(c, res, ph, side, f0, f1, margin=0.0005, iters=6):
                 add[i] = 2 * hd[2] + margin                              # straight through: no vertex inside
         if not add.any(): break
         lift += add
-        l2 = np.max([np.roll(lift, k) for k in range(-2, 3)], axis=0); l2 = np.maximum(smooth(l2, 1.0), lift)
+        l2 = np.maximum(smooth(lift, 1.0), lift)
         res.M = M0.copy(); Pp = P(res)
         wr = Pp[:, ih]; Mh = res.M[:, ih].copy()
         res.M = arm_ik(T, res.M, res.hips, side, wr + nrm * l2[:, None], Pp)
