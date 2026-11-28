@@ -363,13 +363,13 @@ def build_radio():
     """handheld radio on a belt clip: 5.8 x 3.4 x 11 cm body + antenna + knob"""
     plastic = mat('RadioBody', (0.02, 0.02, 0.022), 0.55)
     grille = mat('RadioGrille', (0.005, 0.005, 0.006), 0.8)
-    body = rounded_box('Radio', (0.058, 0.034, 0.11), 0.006, plastic)
+    body = rounded_box('Radio', (0.054, 0.030, 0.085), 0.006, plastic)
     ant = lathe('RadioAntenna', [(0.0, 0.0), (0.0055, 0.0), (0.0052, 0.03), (0.0040, 0.075), (0.0040, 0.078), (0.0, 0.080)], 16, plastic)
-    ant.location = (-0.016, 0, 0.053); ant.parent = body
+    ant.location = (-0.015, 0, 0.0405); ant.parent = body
     knob = lathe('RadioKnob', [(0.0, 0.0), (0.006, 0.0), (0.006, 0.014), (0.0, 0.014)], 16, grille)
-    knob.location = (0.014, 0, 0.053); knob.parent = body
-    gr = rounded_box('RadioGrillePlate', (0.042, 0.002, 0.045), 0.0008, grille)
-    gr.location = (0, -0.0172, 0.012); gr.parent = body
+    knob.location = (0.013, 0, 0.0405); knob.parent = body
+    gr = rounded_box('RadioGrillePlate', (0.040, 0.002, 0.036), 0.0008, grille)
+    gr.location = (0, -0.0152, 0.008); gr.parent = body
     return body
 
 

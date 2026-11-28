@@ -41,9 +41,9 @@ PLAN = {
     2: ('idle_standing', 3.85, 0.9, (9.45, 1.75), 58),
     3: ('idle_standing', 5.3, 0.9, (9.45, 1.75), 58),
     4: ('sit_down_get_up', 1.75, 0.55, tuple(BENCH_C + FACE_SIDE * 0.10), H4),
-    5: ('idle_still', 3.0, 0.9, (12.30, 2.75), 180),
-    6: ('idle_still', 5.2, 0.9, (12.30, 2.75), 180),
-    7: ('idle_standing', 7.0, 0.9, (12.47, 3.63), 180),
+    5: ('idle_still', 3.0, 0.9, (12.30, 2.30), 180),
+    6: ('idle_still', 5.2, 0.9, (12.30, 2.30), 180),
+    7: ('idle_standing', 7.0, 0.9, (12.40, 3.71), 180),
     8: ('idle_standing', 10.0, 0.9, (11.50, 3.30), -12),
     9: ('walk_sad', 0.6, 1.0, (13.35, 0.48), 159),
     10: ('idle_standing', 12.0, 0.9, (13.35, 0.48), 79),
@@ -133,9 +133,10 @@ def guard_body(arm, plan, extra=None):
         a, b = frames(i)
         q = mocap.mat_to_quat(M[a - 1:b].reshape(-1, 3, 3)).reshape(b - a + 1, -1, 4)
         q = q * np.sign(np.sum(q * q[:1], axis=-1, keepdims=True) + 1e-9)
-        q = sm(q, 1.2); q /= np.linalg.norm(q, axis=-1, keepdims=True)
+        sgm = 1.2 if i in (4, 9) else 2.2
+        q = sm(q, sgm); q /= np.linalg.norm(q, axis=-1, keepdims=True)
         M[a - 1:b] = mocap.quat_to_mat(q.reshape(-1, 4)).reshape(b - a + 1, -1, 3, 3)
-        H[a - 1:b] = sm(H[a - 1:b], 1.2)
+        H[a - 1:b] = sm(H[a - 1:b], sgm)
     M = rig.limit_neck(T, M, 10.0)
     return T, M, H
 
@@ -456,7 +457,7 @@ def main():
         sc.frame_set(f); fz[f - 1] = eval_co(body)[foot][:, 2].min()
     for i in (1, 2, 3, 5, 6, 7, 8, 9):
         a_, b_ = frames(i)
-        H[a_ - 1:b_, 2] -= sm(fz[a_ - 1:b_] - 0.0005, 0.0 if i == 9 else 1.0)
+        H[a_ - 1:b_, 2] -= sm(fz[a_ - 1:b_] - 0.0005, 0.0 if i == 9 else 2.5)
     write(M)
 
     # ---------------- posture: level shoulders, head upright (<= 6 deg roll)
@@ -568,7 +569,7 @@ def main():
         (12.03, drawW(dots[(1, 'L')])), (12.09, drawW(dots[(1, 'L')], 0.004)), (12.14, drawW(dots[(1, 'R')], 0.004)),
         (12.19, drawW(dots[(1, 'R')])), (12.25, drawW(dots[(1, 'R')], 0.006)), (12.42, drawW(dots[(2, 'L')], 0.006)),
         (12.48, drawW(dots[(2, 'L')])), (12.54, drawW(dots[(2, 'L')], 0.004)), (12.59, drawW(dots[(2, 'R')], 0.004)),
-        (12.64, drawW(dots[(2, 'R')])), (12.78, drawW(dots[(2, 'R')], 0.05)), (12.95, drawW(dots[(2, 'R')], 0.06))]
+        (12.64, drawW(dots[(2, 'R')])), (12.70, drawW(dots[(2, 'R')], 0.02)), (12.88, pen_pose(dots[(2, 'R')] + Vector((0.16, -0.16, -0.22)), zdraw, palm_draw)), (12.95, pen_pose(dots[(2, 'R')] + Vector((0.17, -0.17, -0.24)), zdraw, palm_draw))]
     touch = {(1, 'L'): 12.03, (1, 'R'): 12.19, (2, 'L'): 12.48, (2, 'R'): 12.64}
     fg = F(tg)
     Pfk = target_fk(T, M, H)
@@ -595,7 +596,7 @@ def main():
         HB = PW_[f] @ REL_I
         if f < fg:
             k_ = 1 - ease((t - 10.45) / 0.53)
-            app = Vector(fw[f - 1]) * 0.12 * k_ + Vector((0, 0, -0.04)) * k_
+            app = Vector(fw[f - 1]) * 0.11 * k_ + Vector((0, 0, 0.025)) * k_
             HB = Matrix.Translation(app) @ (pocketW[fg] @ REL_I)
         tgt[f - 1] = np.array(HB.translation)
         Rt[f - 1] = np.array(HB.to_3x3().normalized())
@@ -631,6 +632,33 @@ def main():
         d.scale = (1, 1, 1); d.keyframe_insert('scale', frame=F(t))
         for fc in d.animation_data.action.fcurves:
             for kp in fc.keyframe_points: kp.interpolation = 'CONSTANT'
+    # fingers: close thumb / index / middle onto the pen in the real pose (one fixed set while held)
+    fs = F(12.30); sc.frame_set(fs)
+    pm = pen.matrix_world; c_ = np.array(pm.translation); d_ = np.array(pm.to_3x3() @ Vector((0, 0, 1))); d_ /= np.linalg.norm(d_)
+    c_ = c_ + d_ * 0.09
+    scale = {'Thumb': 1.0, 'Index': 1.0, 'Middle': 1.0}
+    base_g = {k2: tuple(v2) for k2, v2 in gd['curls'].items()}
+    fc_paths = [fc for fc in G.animation_data.action.fcurves if any(f'pose.bones["{b}' in fc.data_path for b in ('thumb', 'index', 'middle', 'ring', 'pinky'))]
+    for fc in fc_paths: fc.mute = True
+    best = None
+    for st in np.arange(0.85, 1.16, 0.05):
+        for si in np.arange(0.7, 1.11, 0.05):
+            for smd in np.arange(0.6, 1.11, 0.05):
+                scale = {'Thumb': st, 'Index': si, 'Middle': smd}
+                grip.pose_fingers(G, {k2: tuple(x * scale.get(k2, 1.0) for x in v2) for k2, v2 in base_g.items()})
+                gg = grip._gaps(G, body, c_, d_, -0.09, 0.043)
+                if gg['deepest_mm'] > 0.9: continue
+                cost = sum(max(0, gg[k2] - 2.5) ** 2 + max(0, -gg[k2] - 0.9) ** 2 * 10 + (gg[k2] - 1.0) ** 2 * 0.1 for k2 in ('thumb', 'index', 'middle'))
+                if best is None or cost < best[0]: best = (cost, dict(scale))
+    scale = best[1]
+    grip.pose_fingers(G, {k2: tuple(x * scale.get(k2, 1.0) for x in v2) for k2, v2 in base_g.items()})
+    gg = grip._gaps(G, body, c_, d_, -0.09, 0.043)
+    print('GRIP in pose', {k2: round(float(v2), 2) for k2, v2 in gg.items()}, {k2: round(v2, 2) for k2, v2 in scale.items()})
+    for fc in fc_paths: fc.mute = False
+    QR['grip'] = finger_quats(G, {k2: tuple(x * scale.get(k2, 1.0) for x in v2) for k2, v2 in base_g.items()})
+    for i_, (f_, sd_, Q_) in enumerate(tl):
+        if sd_ == 'R' and f_ >= fg and f_ <= frames(7)[1]: tl[i_] = (f_, sd_, QR['grip'])
+    write(M)
     tipcheck = []
     for (k, nm), t in touch.items():
         sc.frame_set(F(t)); tip = pen.matrix_world.translation
@@ -763,10 +791,10 @@ def cameras(T, M, H, fw, r):
             loc = c + fv * (0.95 - 0.25 * u) + rv * 0.12 - up * 0.10; tgt = c - up * 0.12; lens = 26
         elif i == 5:    # over his shoulder, push toward the painting, land on the three blank faces
             u = mv(t, 6.0, 7.0); c = V(headS[frames(5)[0] - 1])
-            a = c - fv * 0.42 - rv * 0.30 + up * 0.06
-            b = faces_all + Vector((0, -1.25, -0.02))
-            loc = a.lerp(b, u) + Vector((0, 0.10 * max(0, t - 7.0) / 1.4, 0))
-            tgt = (V(PAINT_C) + Vector((0, 0, 0.25))).lerp(faces_all, u); lens = 30 + 6 * u
+            a = c - fv * 0.45 + rv * 0.36 + up * 0.06
+            b = faces_all + Vector((0, -1.45, -0.02))
+            loc = a.lerp(b, u) + rv * 0.25 * math.sin(math.pi * u) + Vector((0, 0.10 * max(0, t - 7.0) / 1.4, 0))
+            tgt = (V(PAINT_C) + Vector((0, 0, 0.25))).lerp(faces_all + Vector((0, 0, -0.12)), u); lens = 30 - 2 * u
         elif i == 6:    # low wide lens close on his face, slow 20 deg orbit
             c = V(headS[f - 1]); u = (t - 8.40) / 2.05; ang = math.radians(-10 + 20 * u)
             d = fv * math.cos(ang) + rv * math.sin(ang)
@@ -774,15 +802,18 @@ def cameras(T, M, H, fw, r):
         elif i == 7:    # macro: pocket -> follow the pen -> the two faces getting eyes
             pk = bpy.data.objects['PenPocket']
             sc.frame_set(f); tip = pen.matrix_world.translation.copy()
-            side_cam = lambda c: c - rv * 0.44 - fv * 0.10 + up * 0.04
-            if t < 11.45:
-                c = tip + Vector((0, 0, 0.03)); loc = side_cam(c); tgt = c; lens = 38
-            else:
-                u = mv(t, 11.45, 12.0)
-                c1 = faces_mid
-                c = tip.lerp(c1, u)
-                loc = side_cam(tip + Vector((0, 0, 0.03))).lerp(c1 + Vector((0.42, -0.42, 0.02)), u) + Vector((0.0, -0.03 * max(0, t - 12.0), 0))
-                tgt = c; lens = 38 - 6 * u
+            pk7 = bpy.data.objects['PenPocket']
+            if not hasattr(cameras, 'pk0'):
+                sc.frame_set(F(10.98)); cameras.pk0 = pk7.matrix_world.translation.copy() + Vector((0, 0, 0.06))
+                cameras.fv0 = fv.copy(); cameras.rv0 = rv.copy()
+            p0 = cameras.pk0; fv0, rv0 = cameras.fv0, cameras.rv0
+            cam1 = p0 - rv0 * 0.40 + fv0 * 0.03 + up * 0.04 + rv0 * 0.03 * (t - 10.45)
+            sc.frame_set(f); tip = pen.matrix_world.translation.copy()
+            c1 = faces_mid
+            cam2 = c1 + Vector((0.42, -0.42, 0.02)) + Vector((0.0, -0.03 * max(0, t - 12.0), 0))
+            u = mv(t, 11.40, 12.0)
+            loc = cam1.lerp(cam2, u)
+            tgt = (p0.lerp(tip, min(1, max(0, (t - 10.98) / 0.4)) * 0.5)).lerp(c1, u); lens = 30 + 2 * u
         elif i == 8:    # pull back from the ruined painting to him, hands on hips; slow orbit the other way
             u = mv(t, 12.95, 13.9)
             a = faces_mid + Vector((0.05, -0.62, -0.02))

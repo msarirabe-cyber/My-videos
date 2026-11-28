@@ -144,7 +144,7 @@ def tighten(rig, body, pen_world, rep, curls):
     return ch
 
 
-def _gaps(rig, body, c, d):
+def _gaps(rig, body, c, d, t0=-0.03, t1=0.11):
     """min gap (mm) of thumb/index/middle tip regions to the pen line and deepest penetration (mm)"""
     W = lambda n: np.array(rig.matrix_world @ rig.pose.bones[n].head)
     Wt = lambda n: np.array(rig.matrix_world @ rig.pose.bones[n].tail)
@@ -152,7 +152,7 @@ def _gaps(rig, body, c, d):
     near = co[np.linalg.norm(co - W(HAND), axis=1) < 0.25]
     out = {}
     w = near - c; t = w @ d; dist = np.linalg.norm(w - t[:, None] * d, axis=1)
-    on = (t > -0.03) & (t < 0.11)
+    on = (t > t0) & (t < t1)
     for nm, key in (('thumb', 'Thumb'), ('index', 'Index'), ('middle', 'Middle')):
         a, b = W(FN(key, 3)), Wt(FN(key, 3))
         dd, tt = _seg_d(near, a, b); R = (dd < 0.014) & (tt > 0.1)

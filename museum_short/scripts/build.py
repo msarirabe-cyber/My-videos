@@ -109,11 +109,11 @@ def near3(p):
 shoulder_z = bpy.data.objects['Guard'].matrix_world @ guard.data.bones['shoulder.L'].head_local
 chest_z = shoulder_z.z - 0.12
 # badge on his right chest (-X), pocket on his left chest (+X)
-i, p = tee_point(-0.095, chest_z + 0.02)
+i, p = tee_point(0.095, chest_z + 0.02)
 badge = props.build_badge(); badge.location = Vector(p) + Vector((0, -0.0025, 0))
 vert_parent(badge, tee, near3(p))
 pocket, flap = props.build_pocket(h=0.06)
-i, pp = tee_point(0.095, chest_z + 0.03)
+i, pp = tee_point(-0.095, chest_z + 0.03)
 bpy.data.objects.remove(flap)            # open pocket: the pen sticks out of it
 # pocket shape: conform to the tee surface (project every pocket vertex onto the shirt + 9 mm stand-off at the pen)
 from mathutils.bvhtree import BVHTree
@@ -123,12 +123,12 @@ bvh = BVHTree.FromPolygons([tuple(te.matrix_world @ v.co) for v in tme.vertices]
 te.to_mesh_clear()
 pocket.location = Vector(pp)
 bpy.context.view_layer.update()
-PEN_X = 0.022                            # pen sits 2.2 cm right of the pocket centre (his left)
+PEN_X = -0.022                            # pen sits 2.2 cm right of the pocket centre (his left)
 for v in pocket.data.vertices:
     w = pocket.matrix_world @ v.co
     loc, nrm, _, _ = bvh.find_nearest(w + Vector((0, -0.05, 0)))
     # bulge: 10 mm standing off around the pen, tapering to 1.5 mm at the seams
-    dx = (v.co.x - PEN_X); bul = 0.0015 + 0.0085 * max(0.0, 1 - (dx / 0.022) ** 2) * min(1.0, (-v.co.z) / 0.02 + 0.3)
+    dx = (v.co.x - PEN_X); bul = 0.0015 + 0.0115 * max(0.0, 1 - (dx / 0.022) ** 2) * min(1.0, (-v.co.z) / 0.02 + 0.3)
     side = min(1.0, (0.0575 - abs(v.co.x)) / 0.01)
     v.co = pocket.matrix_world.inverted() @ (loc + nrm * (0.0015 + (bul - 0.0015) * side))
 skin_like(pocket)
@@ -138,7 +138,7 @@ pocket.modifiers.move(len(pocket.modifiers) - 1, 1)
 pen, pen_btn = props.build_pen()
 pen.location = Vector(pp) + Vector((PEN_X, 0, -0.057))
 loc, nrm, _, _ = bvh.find_nearest(pen.location + Vector((0, -0.05, 0)))
-pen.location = loc + nrm * (0.0015 + 0.0046)
+pen.location = loc + nrm * (0.0045 + 0.0046)
 pen.rotation_euler = (math.radians(-6), 0, 0)
 bpy.context.view_layer.update()
 pen_rest_world = pen.matrix_world.copy()
@@ -203,10 +203,10 @@ for mname in ('Guard_shirt', 'Guard_trousers'):
     L.new(ro.outputs[0], bsdf.inputs['Roughness'])
 radio = props.build_radio()
 # radio clipped on the belt at his left-back hip (clear of hands on hips and arm swing)
-dirv = np.array([0.62, 0.78])                        # +X = his left, +Y = his back (rest pose faces -Y)
+dirv = np.array([0.64, -0.77])                       # +X = his left, -Y = his front (rest pose faces -Y)
 sd_pt = ring[np.argmax((ring[:, 0] - cx_) * dirv[0] + (ring[:, 1] - cy_) * dirv[1])]
 nrm2 = np.array([sd_pt[0] - cx_, sd_pt[1] - cy_]); nrm2 /= np.linalg.norm(nrm2)
-radio.location = Vector((sd_pt[0] + nrm2[0] * 0.024, sd_pt[1] + nrm2[1] * 0.024, belt_z - 0.03))
+radio.location = Vector((sd_pt[0] + nrm2[0] * 0.026, sd_pt[1] + nrm2[1] * 0.026, belt_z - 0.005))
 radio.rotation_euler = (0, 0, math.atan2(nrm2[1], nrm2[0]) - math.pi / 2)
 bone_parent(radio, guard, 'Hips')
 

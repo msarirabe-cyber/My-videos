@@ -18,9 +18,9 @@ lab = anim.mesh_labels(body)
 
 
 def part(n):
-    if n.endswith('.R') and n.split('.')[0] in ('shoulder', 'upper_arm', 'forearm', 'hand') or n[:-3] in ('index', 'middle', 'ring', 'pinky', 'thumb') and n.endswith('.R') or (n[:-2] in ('index1', 'index2', 'index3', 'middle1', 'middle2', 'middle3', 'ring1', 'ring2', 'ring3', 'pinky1', 'pinky2', 'pinky3', 'thumb1', 'thumb2', 'thumb3') and n.endswith('.R')):
+    if n.endswith('.R') and n.split('.')[0] in ('upper_arm', 'forearm', 'hand') or n[:-3] in ('index', 'middle', 'ring', 'pinky', 'thumb') and n.endswith('.R') or (n[:-2] in ('index1', 'index2', 'index3', 'middle1', 'middle2', 'middle3', 'ring1', 'ring2', 'ring3', 'pinky1', 'pinky2', 'pinky3', 'thumb1', 'thumb2', 'thumb3') and n.endswith('.R')):
         return 'armR'
-    if n.endswith('.L') and (n.split('.')[0] in ('shoulder', 'upper_arm', 'forearm', 'hand') or n[:-2] in ('index1', 'index2', 'index3', 'middle1', 'middle2', 'middle3', 'ring1', 'ring2', 'ring3', 'pinky1', 'pinky2', 'pinky3', 'thumb1', 'thumb2', 'thumb3')):
+    if n.endswith('.L') and (n.split('.')[0] in ('upper_arm', 'forearm', 'hand') or n[:-2] in ('index1', 'index2', 'index3', 'middle1', 'middle2', 'middle3', 'ring1', 'ring2', 'ring3', 'pinky1', 'pinky2', 'pinky3', 'thumb1', 'thumb2', 'thumb3')):
         return 'armL'
     if n in ('thigh.R', 'shin.R', 'foot.R', 'toe.R', 'heel.02.R'): return 'legR'
     if n in ('thigh.L', 'shin.L', 'foot.L', 'toe.L', 'heel.02.L'): return 'legL'
@@ -100,7 +100,7 @@ def gap(tree, pts):
 
 # static set BVHs (gallery + painting + bench etc.)
 dg = bpy.context.evaluated_depsgraph_get()
-set_objs = [o for o in bpy.data.objects if o.type == 'MESH' and not o.hide_render and (o.name.startswith(('Building', 'Box019', 'Door', 'Canvas', 'Frame', 'Stretcher', 'Line')) or o.name in ('0', '3'))]
+set_objs = [o for o in bpy.data.objects if o.type == 'MESH' and not o.hide_render and (o.name.startswith(('Building', 'Box019', 'Door', 'Canvas', 'Frame', 'Stretcher', 'Line')) or o.name in ('3',))]
 SET = {o.name: BVHTree.FromObject(o, dg) for o in set_objs}
 issues = []
 def bad(f, kind, what, val):
