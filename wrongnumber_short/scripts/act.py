@@ -1197,7 +1197,7 @@ def hide_poke_through(c, frames, max_dist=0.05):
                     loc, nrm, idx, dist = tc.find_nearest(Vector(bco[vi]))
                     if loc is not None and dist < max_dist: add.add(vi)
     for md, v in st: md.show_viewport = v
-    _sh = lambda S: sum(1 for i in S if any(body.vertex_groups[g.group].name == 'shoulder01.L' and g.weight > 0.5 for g in body.data.vertices[i].groups))
+    _sh = lambda S: sum(1 for i in S if any(body.vertex_groups[g.group].name == 'upperarm02.L' and g.weight > 0.5 for g in body.data.vertices[i].groups))
     print('POKEDBG raw', _sh(add))
     # never hide skin near a garment's open edge (collar, sleeve ends): that skin is visible - holes would show
     import bmesh
