@@ -613,6 +613,22 @@ def hand_pts_thumb(arm, meshes, side, f):
     return pts, th
 
 
+def own_hand_points(arm, meshes, side, f):
+    """skin verts of THIS hand only (nearest deform bone is one of its hand/finger bones)"""
+    pts = _hand_points(arm, meshes, side, f)
+    segs = []
+    for pb in arm.pose.bones:
+        if not pb.bone.use_deform: continue
+        segs.append((_label(pb.name) == 'arm' + side[0] and any(k in pb.name.lower() for k in ('hand', 'finger', 'thumb', 'index', 'middle', 'ring', 'pinky', 'metacarpal', 'wrist')),
+                     np.array(arm.matrix_world @ pb.head), np.array(arm.matrix_world @ pb.tail)))
+    best = np.full(len(pts), 1e9); mine = np.zeros(len(pts), bool)
+    for is_m, A, Bv in segs:
+        AB = Bv - A; t = np.clip(((pts - A) @ AB) / max(AB @ AB, 1e-12), 0, 1)
+        dd = np.linalg.norm(pts - (A + t[:, None] * AB), axis=1)
+        m = dd < best; best[m] = dd[m]; mine[m] = is_m
+    return pts[mine]
+
+
 def hand_pts_parts(arm, meshes, side, f):
     """evaluated skin verts near the hand, split: (all, thumb mask)"""
     pts = _hand_points(arm, meshes, side, f)
@@ -992,12 +1008,15 @@ def lift_off_phone(c, res, ph, side, f0, f1, margin=0.0008, iters=6):
         commit(res); add = np.zeros(F_); nrm = np.zeros((F_, 3))
         for i in range(F_):
             f = f0 + i
-            pts = _hand_points(c.arm, c.meshes, side, f)
+            pts = own_hand_points(c.arm, c.meshes, side, f)
             Mw = np.array(ph.matrix_world); R = Mw[:3, :3] / np.linalg.norm(Mw[:3, :3], axis=0)
             nrm[i] = R[:, 2]
             loc = (pts - Mw[:3, 3]) @ R
-            ins = np.all(np.abs(loc) < hd + np.array([0.0025, 0.0025, margin]), axis=1) & (loc[:, 2] > -hd[2] * 0.2)
+            ins = np.all(np.abs(loc) < hd + np.array([0.0025, 0.0025, margin]), axis=1)
             if ins.any(): add[i] = (hd[2] + margin - loc[ins, 2]).max()
+            elif (np.all(np.abs(loc[:, :2]) < hd[:2] + 0.0025, axis=1) & (loc[:, 2] < -hd[2])).any() and \
+                    (np.all(np.abs(loc[:, :2]) < hd[:2] + 0.0025, axis=1) & (loc[:, 2] > hd[2])).any():
+                add[i] = 2 * hd[2] + margin                              # straight through: no vertex inside
         if not add.any(): break
         lift += add
         l2 = np.max([np.roll(lift, k) for k in range(-2, 3)], axis=0); l2 = np.maximum(smooth(l2, 1.0), lift)
@@ -1007,7 +1026,7 @@ def lift_off_phone(c, res, ph, side, f0, f1, margin=0.0008, iters=6):
         D = Mh @ np.swapaxes(res.M[:, ih], -1, -2)
         res.M = rig.rotate_subtree(T, res.M, ih, D)
     commit(res)
-    print('LIFTOFF', side, 'iters', it, 'max lift mm', round(lift.max() * 1000, 1), 'frames', int((lift > 0).sum()))
+    print('LIFTOFF', side, 'iters', it, 'max lift mm', round(lift.max() * 1000, 1), 'frames', [(f0 + i, round(lift[i] * 1000, 1)) for i in np.nonzero(lift)[0]])
 
 
 def body_trees(objs):
