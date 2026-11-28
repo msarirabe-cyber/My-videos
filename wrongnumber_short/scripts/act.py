@@ -377,7 +377,7 @@ def head_roll_report(res):
     return float(roll.max()), float(tilt.max())
 
 
-def thumb_clear(c, res, ph, side, f0, f1, margin=0.0003, step=0.0015, iters=10):
+def thumb_clear(c, res, ph, side, f0, f1, margin=0.0025, step=0.0015, iters=10):
     """swing the thumb (Thumb1 subtree) out of the held phone, only on frames where a thumb skin vertex is
     inside the phone's box; pushed along the phone-local axis of shallowest exit, eased over neighbours"""
     from mocap import smooth
