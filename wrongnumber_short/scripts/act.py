@@ -1241,8 +1241,9 @@ def hide_poke_through(c, frames, max_dist=0.05):
     import bmesh
     bm = bmesh.new(); bm.from_mesh(body.data); bm.verts.ensure_lookup_table()
     grown = set(add)
-    for i in add:
-        for ed in bm.verts[i].link_edges: grown.add(ed.other_vert(bm.verts[i]).index)
+    for _r in range(2):                                   # two rings: the cut edge sits well under the cloth
+        for i in list(grown):
+            for ed in bm.verts[i].link_edges: grown.add(ed.other_vert(bm.verts[i]).index)
     bm.free()
     g.add(list(grown), 1.0, 'REPLACE')
     print('POKE hidden verts', len(grown))
