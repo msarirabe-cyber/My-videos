@@ -1097,7 +1097,7 @@ def overlaps_trees(objs_a, trees_b):
     return False
 
 
-def freeze_arms(res, i_from, sides=('Left', 'Right'), blend=8, i_to=None):
+def freeze_arms(res, i_from, sides=('Left', 'Right'), blend=8, i_to=None, src=None):
     """from frame index i_from on, the arms keep their pose relative to the chest (no idle-clip gestures),
     eased in over `blend` frames"""
     from mocap import slerp_mats
@@ -1107,7 +1107,8 @@ def freeze_arms(res, i_from, sides=('Left', 'Right'), blend=8, i_to=None):
     for side in sides:
         root = T.map[side + 'Shoulder'] if T.j(side + 'Shoulder') is not None else T.map[side + 'Arm']
         idx = [root] + rig.descendants(T, root)
-        rel = {b: res.M[i_from, ic].T @ res.M[i_from, b] for b in idx}
+        i_s = i_from if src is None else src             # pose to hold: this frame's, or an earlier calm one
+        rel = {b: res.M[i_s, ic].T @ res.M[i_s, b] for b in idx}
         for i in range(i_from, F_ if i_to is None else i_to):
             w = min(1.0, (i - i_from) / max(blend, 1)); w = w * w * (3 - 2 * w)
             for b in idx:

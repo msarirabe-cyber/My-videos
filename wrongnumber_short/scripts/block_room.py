@@ -89,11 +89,10 @@ def build(f0=1, f1=273):
         print('TAP it', it, 'lift mm', round(act.TAP_LIFT * 1000, 1), 'gaps mm', [round(x * 1000, 2) for x in g])
         if g and min(g) >= -0.0005 and max(g) <= 0.0015: break
         if g: act.TAP_LIFT += -(min(g) - 0.0005)
-    act.freeze_arms(res, taps[-1] + 22 - f0, ('Right',), blend=10)        # after typing the free hand rests still (no idle swing into the phone)
+    act.freeze_arms(res, taps[-1] + 8 - f0, ('Right',), blend=14, src=40 - f0)   # after typing the free arm eases back down to its calm hanging pose        # after typing the free hand rests still (no idle swing into the phone)
     act.commit(res)
     act.arm_clear(c, res, 'Right', [i for i in range(F) if wt[i] == 0], protect=[i for i in range(F) if wt[i] > 0])
     act.elbow_out(c, res, 'Right', max_deg=40.0)                              # tapping arm: elbow off his side, fingertip stays on its key     # approach frames only (taps stay on the glass)
-    act.hand_off_body(c, res, 'Right', [i for i in range(F) if i > taps[-1] + 8 - f0], max_off=0.06)   # resting hand lies ON his shirt
     act.lift_off_phone(c, res, ph, 'Right', f0, f1)                         # tapping finger never dips into the glass
     act.hide_poke_through(c, list(range(f0, f1 + 1)))
     # face acts: sly grin at the weed, focused while typing, joy when the reply comes
