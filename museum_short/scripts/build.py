@@ -125,23 +125,52 @@ bvh = BVHTree.FromPolygons([tuple(te.matrix_world @ v.co) for v in tme.vertices]
 te.to_mesh_clear()
 pocket.location = Vector(pp)
 bpy.context.view_layer.update()
-PEN_X = -0.022                            # pen sits 2.2 cm right of the pocket centre (his left)
+PEN_X = -0.022                            # pen sits 2.2 cm off the pocket centre
+R_PEN = 0.0065                            # pen + rubber grip radius (grip added in anim.py)
+pen, pen_btn = props.build_pen()
+base_loc = Vector(pp) + Vector((PEN_X, 0, -0.047))
+def body_sd(p):
+    loc, nrm, _, d = bvh.find_nearest(p)
+    return d if (p - loc).dot(nrm) >= 0 else -d
+best = None
+for tilt in range(-30, 12, 2):
+    R = Matrix.Rotation(math.radians(tilt), 3, 'X')
+    zax = R @ Vector((0, 0, 1)); xax = R @ Vector((1, 0, 0)); yax = R @ Vector((0, 1, 0))
+    for off in np.arange(0.004, 0.030, 0.001):
+        loc, nrm, _, _ = bvh.find_nearest(base_loc + Vector((0, -0.05, 0)))
+        c0 = loc + nrm * (off + R_PEN)
+        ok = True; mind = 9
+        for zz in np.linspace(0.0, 0.133, 14):
+            for ang in np.linspace(0, 2 * math.pi, 10, endpoint=False):
+                p = c0 + zax * zz + (xax * math.cos(ang) + yax * math.sin(ang)) * R_PEN
+                sd = body_sd(p); mind = min(mind, sd)
+                if sd < 0.002: ok = False; break
+            if not ok: break
+        if ok:
+            score = off + abs(tilt) * 0.0002
+            if best is None or score < best[0]: best = (score, tilt, off, c0)
+            break
+print('PEN in pocket: tilt', best[1], 'offset mm', round(best[2] * 1000, 1))
+pen.location = best[3]; pen.rotation_euler = (math.radians(best[1]), 0, 0)
+bpy.context.view_layer.update()
+pc_ = pen.matrix_world.translation.copy(); pd_ = (pen.matrix_world.to_3x3() @ Vector((0, 0, 1))).normalized()
+# pocket bulge: every pocket vertex sits on the shirt, standing off so the pen (+1.5 mm) is inside it
 for v in pocket.data.vertices:
     w = pocket.matrix_world @ v.co
     loc, nrm, _, _ = bvh.find_nearest(w + Vector((0, -0.05, 0)))
-    # bulge: 10 mm standing off around the pen, tapering to 1.5 mm at the seams
-    dx = (v.co.x - PEN_X); bul = 0.0015 + 0.0200 * max(0.0, 1 - (dx / 0.022) ** 2) * min(1.0, (-v.co.z) / 0.02 + 0.3)
+    vv = loc - pc_; t = vv.dot(pd_); foot = pc_ + pd_ * t; e = loc - foot
+    along = e.dot(nrm); perp = (e - nrm * along).length
+    need = 0.0015
+    Rb = R_PEN + 0.0035
+    if perp < Rb:
+        need = max(need, -along + math.sqrt(Rb * Rb - perp * perp) + 0.0015)
+    elif perp < Rb + 0.012:
+        need = max(need, (-along + 0.0015) * (1 - (perp - Rb) / 0.012))
     side = min(1.0, (0.0575 - abs(v.co.x)) / 0.01)
-    v.co = pocket.matrix_world.inverted() @ (loc + nrm * (0.0015 + (bul - 0.0015) * side))
+    v.co = pocket.matrix_world.inverted() @ (loc + nrm * (0.0015 + (need - 0.0015) * max(side, 0.0)))
 skin_like(pocket)
 sw = pocket.modifiers.new('outside', 'SHRINKWRAP'); sw.target = tee; sw.wrap_method = 'NEAREST_SURFACEPOINT'; sw.wrap_mode = 'OUTSIDE_SURFACE'; sw.offset = 0.0040
 pocket.modifiers.move(len(pocket.modifiers) - 1, 1)
-# pen: in the pocket, clip over the pocket's front edge, upright, button up
-pen, pen_btn = props.build_pen()
-pen.location = Vector(pp) + Vector((PEN_X, 0, -0.047))
-loc, nrm, _, _ = bvh.find_nearest(pen.location + Vector((0, -0.05, 0)))
-pen.location = loc + nrm * (0.0105 + 0.0062)
-pen.rotation_euler = (math.radians(-6), 0, 0)
 bpy.context.view_layer.update()
 pen_rest_world = pen.matrix_world.copy()
 # pen holder empties: PenPocket (vertex-parented to the tee) and PenHand (bone-parented later in anim.py)
