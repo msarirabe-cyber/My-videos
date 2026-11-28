@@ -87,7 +87,7 @@ def camera_keys(B):
     K.append((452, door + Vector((0, -0.10, 0.0)), door + Vector((0, 1.0, 0.0)), 26, 'lin'))
     # inside: from the red dresser front (fills the frame) pull back to the detective at the drawer
     h = B['handle0']
-    K.append((453, h + Vector((0.0, -0.09, 0.05)), h + Vector((0.0, 1.0, 0.05)), 26, 'out'))
+    K.append((453, h + Vector((0.0, -0.32, 0.12)), h + Vector((0.0, 1.0, 0.0)), 26, 'out'))   # the whole red dresser reads at once
     K.append((FIND - 6, h + Vector((0.95, -1.55, 0.55)), h + Vector((0.25, 0, 0.30)), 24, 'lin'))
     K.append((FIND + 4, h + Vector((0.95, -1.40, 0.50)), h + Vector((0.20, 0, 0.25)), 24, 'io'))
     # dive into the open drawer to the bag ('another pound')
