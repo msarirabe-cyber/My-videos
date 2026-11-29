@@ -59,6 +59,46 @@ def hp_bounds(o):
     W = props._world_pts(o); return W.min(0) - 0.01, W.max(0) + 0.01
 
 
+def wtree(objs):
+    dg = bpy.context.evaluated_depsgraph_get(); vs = []; ps = []
+    for o in objs:
+        if o.hide_render:
+            continue
+        eo = o.evaluated_get(dg); me = eo.to_mesh(); mw = eo.matrix_world; n0 = len(vs)
+        vs += [mw @ v.co for v in me.vertices]; ps += [tuple(i + n0 for i in p.vertices) for p in me.polygons]
+        eo.to_mesh_clear()
+    return BVHTree.FromPolygons(vs, ps) if ps else None
+
+
+def ov(a, b):
+    return len(a.overlap(b)) if a and b else 0
+
+
+def run_overlap(g):
+    scn = g['scn']; F0, F1, FWIPE = g['F0'], g['F1'], g['FWIPE']
+    a, _ = g['IDI']; MED = g['MED']; WATCH = g['WATCH']; seat = g['seat']
+    chains = g['lower']; gobjs = g['gobjs']
+    tot = {}
+    for f in range(F0, F1 + 1):
+        scn.frame_set(f)
+        I = wtree(a[2]); S = wtree([seat]); C = wtree(chains); G = wtree(gobjs)
+        r = {'idiot-chain': ov(I, C), 'idiot-gurney': ov(I, G)}
+        if f < FWIPE:
+            A = wtree(MED['A'][2]); B = wtree(MED['B'][2])
+            r.update({'medA-idiot': ov(A, I), 'medB-idiot': ov(B, I), 'medA-medB': ov(A, B),
+                      'medA-bucket': ov(A, S), 'medB-bucket': ov(B, S), 'medics-gurney': ov(A, G) + ov(B, G)})
+        if f % 3 == 0:
+            W = [wtree(X[2]) for X in WATCH]
+            r['watchers'] = ov(W[0], W[1]) + ov(W[1], W[2]) + ov(W[0], W[2])
+        for k, v in r.items():
+            if v:
+                tot.setdefault(k, []).append(f)
+    print('OVERLAP frames-with-overlap per pair:')
+    for k, v in tot.items():
+        print('  ', k, len(v), v[:12])
+    print('OVERLAP pairs clean except above; frames scanned', F1 - F0 + 1)
+
+
 def run(g):
     scn = g['scn']; F0, F1, FWIPE = g['F0'], g['F1'], g['FWIPE']
     a, ires = g['IDI']; MED = g['MED']; WATCH = g['WATCH']; seat = g['seat']; gobjs = g['gobjs']

@@ -114,7 +114,12 @@ for sd in ('Left', 'Right'):
     v = k0 - h0; tilt = math.degrees(math.atan2(-v[1], -v[2]))
     hl.append((p[0] - top.x, p[2] - 0.42, tilt))
 seat = props.bucket_seat(color=SW['color'], w=w, d=d_b, holes=hl, leg_r=0.085)
-props.hang_seat(SW, seat, 0.42); upd()
+old_seat = SW['seat']
+for ch_ in list(old_seat.children):
+    bpy.data.objects.remove(ch_, do_unlink=True)
+bpy.data.objects.remove(old_seat, do_unlink=True)
+seat.location = (top.x, top.y, 0.42); SW['seat'] = seat; upd()
+HW = SW.get('hang_half', 0.62)
 res.hips = res.hips + off
 P = mocap.target_fk(T, res.M, res.hips)
 eyes = [seat.matrix_world @ Vector(e) for e in seat['eyes']]
@@ -124,34 +129,51 @@ back = [e for e in eyes if e.y >= top.y]
 # back ones are 2 links left on the eye
 lower = []
 for e in front:
-    hgt = top + Vector((-0.37 if e.x < top.x else 0.37, 0, 0))
+    hgt = top + Vector((-HW if e.x < top.x else HW, 0, 0))
     dv = (hgt - e).normalized()
     lower.append(props.chain(e + Vector((0, 0, 0.012)) + dv * 0.74, e + Vector((0, 0, 0.012)), name='CutChainLow'))
 for e in back:
-    hgt = top + Vector((-0.37 if e.x < top.x else 0.37, 0, 0))
+    hgt = top + Vector((-HW if e.x < top.x else HW, 0, 0))
     dv = (hgt - e).normalized()
     lower.append(props.chain(e + Vector((0, 0, 0.012)) + dv * 0.06, e + Vector((0, 0, 0.012)), name='CutChainLow'))
 for o in list(SW['chains']):
     bpy.data.objects.remove(o, do_unlink=True)
 SW['chains'] = []
-# hands wrap the two front chain ends at chest height
+# real fists on the two front chain ends (closeups.wedged recipe): hand on the INSIDE of the
+# chain, palm facing it, fingers forward wrapping round it, elbows down and in
+grips = []
 for sd, ch in zip(('Left', 'Right'), [c for c in lower[:2]]):
     p0 = np.array(ch.matrix_world.translation)
     d = np.array(ch.matrix_world.to_3x3() @ Vector((0, 0, -1)))
     tz = 1.02
     g = p0 + d * ((p0[2] - tz) / max(-d[2], 1e-6))
     out = np.array([np.sign(g[0] - hip[0] - off[0]), 0, 0])
-    wrist = g + np.array([0, 0, -0.07]) + out * 0.03
+    fwd_h = np.array([0.0, -1.0, 0.0])
+    wrist = g - out * (0.006 + 0.016) - fwd_h * 0.085
     sh = P[f, T.j(sd + 'Arm')]
-    res.M = hp.reach(T, res.M, res.hips, sd, wrist, pole=sh + out * 0.5 + np.array([0, 0.3, -0.3]))
-    res.M = hp.set_hand(T, res.M, sd, range(N), np.array([0, -0.2, 1.0]), -out + np.array([0, -0.4, 0]))
-    res.M = hp.curl(T, res.M, sd, range(N), (60, 70, 50), thumb=(20, 40, 30))
+    res.M = hp.reach(T, res.M, res.hips, sd, wrist, pole=sh - out * 0.45 + np.array([0, -0.05, -0.55]))
+    res.M = hp.set_hand(T, res.M, sd, range(N), fwd_h, out)
+    grips.append((sd, ch, -out))
 # alive: slow breathing (shoulders rise/fall, 3.6 s period)
 brv = np.round(np.sin(2 * np.pi * np.arange(N) / (3.6 * FPS)) * 1.2, 1)
 for v in np.unique(brv):
     fr_ = list(np.nonzero(brv == v)[0])
     for sd in ('Left', 'Right'):
         res.M = hp.shrug(T, res.M, res.hips, sd, fr_, float(v))
+write(res); scn.frame_set(F0)
+# auto-grip on one frame, then every frame: arm reaches the fitted wrist, hand+fingers copied
+one = type('R', (), {})(); one.T = T; one.M = res.M[:1].copy(); one.hips = res.hips[:1].copy(); one.action = res.action
+w1 = lambda: hp.write_exact(one, F0)
+w1()
+for sd, ch, push in grips:
+    hp.fit_hold(T, one, sd, ch, push, F0, w1, clearance=0.009, curl_fingers=False)
+    print('IDIOT GRIP', sd, hp.grip_joints(T, one, sd, ch, F0, w1, clearance=0.007))
+Pg = mocap.target_fk(T, one.M, one.hips)[0]
+for sd, ch, push in grips:
+    h = T.j(sd + 'Hand')
+    res.M = hp.reach(T, res.M, res.hips, sd, np.repeat(Pg[h][None], N, 0))
+    for k in hp._subtree(T, h):
+        res.M[:, k] = one.M[0, k]
 write(res); scn.frame_set(F0)
 IDI = (a, res)
 # soap gel on his hair (blobs sit ON the hair)
@@ -163,6 +185,7 @@ bpy.data.objects.remove(gel[0], do_unlink=True); gel = gel[1:]
 # patient carrier: everything rigid, origin = bucket bottom centre, faces -Y
 car = bpy.data.objects.new('Patient', None); scn.collection.objects.link(car)
 car.location = (top.x, top.y, 0.42); upd()
+car_inv0 = car.matrix_world.inverted()
 for o in [a[0], seat] + lower + gel:
     mw = o.matrix_world.copy(); o.parent = car; o.matrix_world = mw
 upd()
@@ -366,9 +389,11 @@ def rim(xl, yl):
 
 
 hx = w / 2 + 0.002
-GRIPS = {  # medic: [(side, local rim point, fingers direction (into the bucket))]
-    'A': [('Left', (-(hx - 0.012), 0.125)), ('Right', (-(hx - 0.012), 0.045))],       # his back half (shoulders side)
-    'B': [('Right', (hx - 0.012, -0.015)), ('Left', (hx - 0.012, -0.09))],            # front half (legs side)
+# the bucket is tight round his hips (no room for fingers inside the rim): each medic presses
+# both palms flat on the OUTSIDE of his side wall and they lift it between them
+GRIPS = {  # medic: [(side, (local y, local z) of the palm centre on the outer side wall)]
+    'A': [('Left', (0.05, 0.21)), ('Right', (-0.035, 0.19))],      # his back half (shoulders side)
+    'B': [('Right', (0.025, 0.20)), ('Left', (-0.055, 0.17))],     # front half (legs side)
 }
 MED = {}
 for key, maker, at, hd in (('A', lambda: chars.make_medic(0), (END[0] - 0.56, START[1] + 0.085), 90),
@@ -380,15 +405,18 @@ fref = F(19.0) - F0
 for key, (root, arm, meshes, mres) in MED.items():
     Tm = mres.T
     P0 = mocap.target_fk(Tm, mres.M, mres.hips)
-    for sd, (xl, yl) in GRIPS[key]:
-        g0 = rim(xl, yl)                                    # world at F0
+    for sd, (yl, zl) in GRIPS[key]:
+        sx = 1.0 if key == 'A' else -1.0                   # palm faces +X for A (on the -X side)
+        loc = sp_w - car_mw0[:3, 3]
+        band = loc[(np.abs(loc[:, 1] - yl) < 0.02) & (np.abs(loc[:, 2] - zl) < 0.02)]
+        xw = band[:, 0].min() if sx > 0 else band[:, 0].max()   # outer face of that wall
+        g0 = car_mw0[:3, 3] + np.array([xw, yl, zl])
         tg = np.array([g0 - START + car_pos(F0 + i) for i in range(N)])
-        sx = 1.0 if key == 'A' else -1.0
-        fing = np.array([sx, 0.0, -0.35]); fing /= np.linalg.norm(fing)
-        wr = tg + np.array([0, 0, 0.035]) - fing * 0.055
+        palm = np.array([sx, 0.0, 0.0]); fing = np.array([0.0, 0.0, -1.0])
+        wr = tg - palm * 0.022 - fing * 0.075
         sh = P0[:, Tm.j(sd + 'Arm')]
-        mres.M = hp.reach(Tm, mres.M, mres.hips, sd, wr, pole=sh + np.array([-0.25 * sx, 0, -0.45]))
-        mres.M = hp.set_hand(Tm, mres.M, sd, range(N), fing, np.array([0, 0, -1.0]) + fing * 0.3)
+        mres.M = hp.reach(Tm, mres.M, mres.hips, sd, wr, pole=sh + np.array([-0.3 * sx, 0, -0.35]))
+        mres.M = hp.set_hand(Tm, mres.M, sd, range(N), fing, palm)
         print('REACH', key, sd, 'err', round(float(np.linalg.norm(hp.hand_pos(Tm, mres.M, mres.hips, sd)[fref] - wr[fref])), 3), 'sh-dist', round(float(np.linalg.norm(sh[fref] - wr[fref])), 3))
     write(mres)
     # mesh-exact grip at the reference frame, copied to every frame
@@ -397,8 +425,8 @@ for key, (root, arm, meshes, mres) in MED.items():
     one.action = mres.action
     wr1 = lambda one=one: hp.write_exact(one, F0 + fref)
     for sd, _ in GRIPS[key]:
-        dd = hp.fit_hold(Tm, one, sd, seat, (0, 0, 1), F0 + fref, wr1, max_iter=20, clearance=0.003)
-        print('FIT', key, sd, round(float(dd), 4))
+        dd = hp.fit_hold(Tm, one, sd, seat, (-1.0 if key == 'A' else 1.0, 0, 0), F0 + fref, wr1, max_iter=20, clearance=0.003, curl_fingers=False)
+        print('FIT', key, sd, round(float(dd), 4), hp.grip_joints(Tm, one, sd, seat, F0 + fref, wr1, clearance=0.003))
     Pone = mocap.target_fk(Tm, one.M, one.hips)[0]
     for sd, _ in GRIPS[key]:
         h = Tm.j(sd + 'Hand')
@@ -479,6 +507,13 @@ if '--grips' in args:                  # close-up stills of every grip, 3 angles
     for fr in (575,):
         scn.frame_set(fr); upd()
         c = car.matrix_world.translation + Vector((0, 0, 0.32))
+        for side_, sdn in (('Left', 'L'), ('Right', 'R')):
+            hpnt = Vector(tuple(mocap.target_fk(IDI[1].T, IDI[1].M[fr - F0:fr - F0 + 1], IDI[1].hips[fr - F0:fr - F0 + 1])[0][IDI[1].T.j(side_ + 'Hand')]))
+            hpnt = car.matrix_world @ (car_inv0 @ hpnt)
+            for k_, o_ in enumerate((Vector((0, -0.35, 0.05)), Vector((0.3 if side_ == 'Left' else -0.3, -0.15, 0.1)), Vector((0, 0.05, 0.38)))):
+                cam.location = hpnt + o_; cam.data.lens = 50
+                cam.rotation_euler = (hpnt - cam.location).to_track_quat('-Z', 'Y').to_euler()
+                scn.render.filepath = f"{arg('--out', '/tmp/claude-0/grips')}/fist_{sdn}{k_}.png"; bpy.ops.render.render(write_still=True)
         for nm, offv in (('frontL', (-0.55, -0.75, 0.30)), ('frontR', (0.55, -0.75, 0.30)), ('top', (0.0, -0.25, 1.05)),
                          ('backL', (-0.35, 0.75, 0.55)), ('backR', (0.35, 0.75, 0.55))):
             cam.location = c + Vector(offv); cam.data.lens = 35
@@ -487,6 +522,9 @@ if '--grips' in args:                  # close-up stills of every grip, 3 angles
 if '--check' in args:
     import check_1112
     check_1112.run(globals())
+if '--overlap' in args:
+    import check_1112
+    check_1112.run_overlap(globals())
 out = arg('--out', '/tmp/claude-0/b1112')
 if arg('--frames'):
     os.makedirs(out, exist_ok=True)
