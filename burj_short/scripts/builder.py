@@ -226,6 +226,8 @@ def _xyz(at):
 def _apply(arm, seq, at, heading, f_start):
     import mocap
     x, y, z = _xyz(at)
+    _top(arm).location = (x, y, z)        # Cool Man glTF: move the rig to `at` first (mocap.apply quirk)
+    import bpy; bpy.context.view_layer.update()
     res = mocap.apply(arm, seq, start_frame=f_start, at=(x, y), heading=heading, floor_z=z)
     try:
         mocap.fix_floor(arm, res)
