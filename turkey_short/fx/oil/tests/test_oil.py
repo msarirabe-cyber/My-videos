@@ -60,7 +60,7 @@ else:
     C.key_cam(cam, 100, (0.45, -1.15, pz + 0.85), (0, 0, pz + 0.6))
     f0, f1 = 15, 74
     t0 = time.time()
-    O.steam(fx['steam_pos'], START, f1 + 2, res=int(os.environ.get('RES', 80)))
+    O.steam(fx['steam_pos'], START)
     print('BAKE_SECONDS', round(time.time() - t0, 1))
 for fc in cam.animation_data.action.fcurves:
     for k in fc.keyframe_points:
@@ -72,4 +72,5 @@ if still:
         C.render_still(os.path.join(T, f'oil_{mode}_f{fr}.png'))
 else:
     C.render_mp4(os.path.join(T, f'oil_{mode}_2s.mp4'), f0, f1, tmpdir=f'/tmp/oil_{mode}_frames')
+    C.contact_sheet(f'/tmp/oil_{mode}_frames', os.path.join(T, f'oil_{mode}_2s_sheet.jpg'), cols=10)
 print('RENDER_SECONDS', round(time.time() - t, 1))

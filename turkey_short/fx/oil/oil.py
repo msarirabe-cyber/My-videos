@@ -104,10 +104,18 @@ def mat_steam():
     m = bpy.data.materials.new('Steam'); m.use_nodes = True
     nt = m.node_tree; nt.nodes.clear(); n = C.NT(nt)
     attr = n.new('ShaderNodeAttribute', attribute_name='density')
+    tc = n.new('ShaderNodeTexCoord')
+    no = n.new('ShaderNodeTexNoise', inputs={'Scale': 7.0, 'Detail': 8.0, 'Roughness': 0.65,
+                                              'Distortion': 0.6}, noise_dimensions='4D')
+    n.link(tc.outputs['Object'], no.inputs['Vector'])
+    C.frame_driver(no.inputs['W'], 'default_value', 'frame/40')
+    br = n.new('ShaderNodeMapRange', inputs={1: 0.42, 2: 0.78, 3: 0.0, 4: 1.0})
+    n.link(no.outputs['Fac'], br.inputs[0])
+    d = n.math('MULTIPLY', attr.outputs['Fac'], br.outputs[0])
     pv = n.new('ShaderNodeVolumePrincipled')
-    pv.inputs['Color'].default_value = (0.92, 0.93, 0.95, 1)
+    pv.inputs['Color'].default_value = (0.93, 0.94, 0.96, 1)
     pv.inputs['Anisotropy'].default_value = 0.4
-    n.link(n.math('MULTIPLY', attr.outputs['Fac'], 7.0), pv.inputs['Density'])
+    n.link(n.math('MULTIPLY', d, 6.0), pv.inputs['Density'])
     out = n.new('ShaderNodeOutputMaterial'); n.link(pv.outputs[0], out.inputs['Volume'])
     return m
 
@@ -526,51 +534,81 @@ def oil_boil(pot, start_frame, overflow_frame, contact_frame=None, level=0.24, l
             'start_frame': start_frame, 'overflow_frame': overflow_frame}
 
 
-def steam(pos, start_frame, end_frame=None, radius=0.16, cache_dir=None, res=96, size=(0.9, 0.9, 1.5),
-          burst=12, bake=True):
-    """White steam burst (Mantaflow smoke) rising from a disc at `pos` (world) from start_frame.
-    Bakes into cache_dir (default /tmp/turkey_steam_cache). Returns the domain object."""
-    sc = bpy.context.scene
-    end_frame = end_frame or start_frame + 75
-    cache_dir = cache_dir or '/tmp/turkey_steam_cache'
-    pos = Vector(pos)
-    # emitter: thin disc just above the oil
-    bpy.ops.mesh.primitive_cylinder_add(radius=radius, depth=0.01, vertices=48, location=pos + Vector((0, 0, 0.01)))
-    em = bpy.context.active_object; em.name = 'SteamEmitter'; em.hide_render = True; em.display_type = 'WIRE'
-    fm = em.modifiers.new('Fluid', 'FLUID'); fm.fluid_type = 'FLOW'
-    fs = fm.flow_settings
-    fs.flow_type = 'SMOKE'; fs.flow_behavior = 'INFLOW'; fs.flow_source = 'MESH'
-    fs.surface_distance = 0.01; fs.use_initial_velocity = True
-    fs.velocity_coord = (0, 0, 1.6)
-    fs.smoke_color = (0.95, 0.95, 0.95)
-    for f, d, tmp in ((start_frame - 1, 0.0, 0.0), (start_frame, 1.0, 3.0), (start_frame + burst, 0.8, 2.0),
-                      (start_frame + burst + 20, 0.35, 1.2), (end_frame, 0.25, 1.0)):
-        fs.density = d; fs.temperature = tmp
-        fs.keyframe_insert('density', frame=f); fs.keyframe_insert('temperature', frame=f)
-    # domain
-    dz = size[2] / 2 - 0.1
-    bpy.ops.mesh.primitive_cube_add(size=1, location=pos + Vector((0, 0, dz)))
-    dom = bpy.context.active_object; dom.name = 'SteamDomain'; dom.scale = size
-    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
-    dm = dom.modifiers.new('Fluid', 'FLUID'); dm.fluid_type = 'DOMAIN'
-    ds = dm.domain_settings
-    ds.domain_type = 'GAS'; ds.resolution_max = res
-    ds.use_adaptive_domain = False
-    ds.alpha = 0.0; ds.beta = 1.6; ds.vorticity = 0.35
-    ds.use_dissolve_smoke = True; ds.dissolve_speed = 40; ds.use_dissolve_smoke_log = True
-    ds.use_noise = True; ds.noise_scale = 2; ds.noise_strength = 1.2
-    ds.cache_directory = cache_dir
-    ds.cache_type = 'ALL'
-    ds.cache_frame_start = start_frame - 2; ds.cache_frame_end = end_frame
-    ds.time_scale = 1.0
-    for side in ('use_collision_border_front', 'use_collision_border_back', 'use_collision_border_right',
-                 'use_collision_border_left', 'use_collision_border_top', 'use_collision_border_bottom'):
-        if hasattr(ds, side):
-            setattr(ds, side, False)
-    dom.data.materials.append(mat_steam())
-    if bake:
-        bake_domain(dom)
-    return dom
+def steam_tree():
+    """Stateless particle steam: every puff's path is a closed-form function of its age
+    (buoyant burst + rise + spread + noise turbulence), turned into a volume each frame.
+    Deterministic, no bake, any frame can be rendered on its own."""
+    g = GN('Steam')
+    g.socket('Geometry', 'NodeSocketGeometry')
+    g.socket('Start', default=0.0)             # seconds
+    g.socket('Radius', default=0.15)
+    g.socket('Strength', default=1.0)
+    g.socket('Burst', default=1.0)
+    g.socket('Voxel', default=0.008)
+    g.socket('Geometry', 'NodeSocketGeometry', io='OUTPUT')
+    t = g.math('SUBTRACT', g.time(), g.i('Start'))
+    N_B, N_S = 1600, 2400
+    pts = g.n('GeometryNodePoints', inputs={'Count': N_B + N_S})
+    idx = g.n('GeometryNodeInputIndex').outputs[0]
+    is_b = g.math('LESS_THAN', idx, N_B)
+    # burst puffs: born in the first 0.35 s, one life each.  sustained: cycling births
+    life_b = g.rand(1.0, 1.8, 3, ident=idx)
+    tb_b = g.rand(0.0, 0.35, 5, ident=idx)
+    age_b = g.math('SUBTRACT', t, tb_b)
+    tt = g.math('SUBTRACT', t, 0.25)
+    ph, cid = _cycle_rand(g, idx, tt, 0.6, 0.9, 7)       # period ~1.1-1.7 s
+    age_s = g.math('DIVIDE', ph, g.rand(0.6, 0.9, 7, ident=idx))
+    age_s = g.math('MULTIPLY', age_s, g.math('GREATER_THAN', tt, g.math('MULTIPLY', ph, 0.0)))
+    life_s = g.math('DIVIDE', 1.0, g.rand(0.6, 0.9, 7, ident=idx))
+    ident = g.n('ShaderNodeMix', data_type='FLOAT', inputs={0: is_b, 2: cid, 3: idx}).outputs[0]
+    age = g.n('ShaderNodeMix', data_type='FLOAT', inputs={0: is_b, 2: age_s, 3: age_b}).outputs[0]
+    life = g.n('ShaderNodeMix', data_type='FLOAT', inputs={0: is_b, 2: life_s, 3: life_b}).outputs[0]
+    # sustained puffs only exist once the burst has started (tt > age)
+    alive = g.math('MULTIPLY', g.math('GREATER_THAN', age, 0.0), g.math('LESS_THAN', age, life))
+    alive = g.math('MULTIPLY', alive, g.math('GREATER_THAN', t, 0.0))
+    alive = g.math('MULTIPLY', alive, g.math('MAXIMUM', is_b, g.math('GREATER_THAN', tt, age)))
+    # statistical fade: older puffs thin out
+    keep = g.math('GREATER_THAN', g.rand(0.0, 1.0, 9, ident=ident), g.math('POWER', g.math('DIVIDE', age, life), 1.6))
+    alive = g.math('MULTIPLY', alive, keep)
+    alive = g.math('MULTIPLY', alive, g.math('MAXIMUM', g.math('SUBTRACT', 1.0, is_b), g.i('Burst')))
+    # motion
+    p0 = _disk_points(g, None, g.i('Radius'), ident, 11)
+    v0 = g.math('MULTIPLY', g.rand(1.4, 2.6, 13, ident=ident), g.math('MULTIPLY_ADD', is_b, 0.8, 0.45))
+    tau = 0.22
+    rise = g.math('MULTIPLY', g.math('MULTIPLY', v0, tau), g.math('SUBTRACT', 1.0, g.math('EXPONENT', g.math('DIVIDE', age, -tau))))
+    rise = g.math('MULTIPLY_ADD', age, g.rand(0.25, 0.45, 15, ident=ident), rise)
+    spread = g.math('MULTIPLY_ADD', age, 0.9, 1.0)
+    turb = g.n('ShaderNodeTexNoise', noise_dimensions='4D',
+               inputs={'Vector': g.vmath('SCALE', p0, scale=6.0), 'W': g.math('MULTIPLY', age, 0.7),
+                       'Scale': 1.5, 'Detail': 2.0}).outputs['Color']
+    turb = g.vmath('SCALE', g.vmath('SUBTRACT', turb, (0.5, 0.5, 0.5)), scale=g.math('MULTIPLY', age, 0.55))
+    pos = g.vmath('ADD', g.vmath('ADD', g.vmath('SCALE', p0, scale=spread), g.comb(0, 0, rise)), turb)
+    rad = g.math('MULTIPLY_ADD', age, 0.07, g.rand(0.012, 0.026, 17, ident=ident))
+    sp = g.n('GeometryNodeSetPosition', inputs={'Geometry': pts.outputs[0], 'Position': pos})
+    sr = g.n('GeometryNodeSetPointRadius', inputs={'Points': sp.outputs[0], 'Radius': rad})
+    dl = g.n('GeometryNodeDeleteGeometry', domain='POINT',
+             inputs={'Geometry': sr.outputs[0], 'Selection': g.math('LESS_THAN', alive, 0.5)})
+    vol = g.n('GeometryNodePointsToVolume', resolution_mode='VOXEL_SIZE',
+              inputs={'Points': dl.outputs[0], 'Density': 1.0, 'Voxel Size': g.i('Voxel'),
+                      'Radius': g.n('GeometryNodeInputRadius').outputs[0]})
+    sm = g.n('GeometryNodeSetMaterial', inputs={'Geometry': vol.outputs[0], 'Material': mat_steam()})
+    g.o('Geometry', sm.outputs[0])
+    return g.tree
+
+
+def steam(pos, start_frame, end_frame=None, radius=0.15, strength=1.0, burst=1.0, voxel=0.008, **_):
+    """White steam bursting up from a disc of `radius` at world `pos`, starting at start_frame
+    (big burst for ~0.4 s, then steady steaming). Returns the object (move/parent freely).
+    Note: Mantaflow is broken in the pip bpy 4.2 build (see README), so this is a
+    particle->volume effect computed per frame, no bake."""
+    me = bpy.data.meshes.new('Steam')
+    ob = bpy.data.objects.new('Steam', me); bpy.context.scene.collection.objects.link(ob)
+    ob.location = pos
+    add_modifier(ob, steam_tree(), Start=(start_frame - 1) / C.FPS, Radius=radius, Strength=strength,
+                 Burst=burst, Voxel=voxel)
+    ob.visible_shadow = True
+    ob['start_frame'] = start_frame
+    return ob
 
 
 def bake_domain(dom):

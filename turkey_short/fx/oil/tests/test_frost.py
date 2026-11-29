@@ -37,4 +37,5 @@ if mode == 'still':
     C.render_still(os.path.join(T, os.environ.get('OUT','frost_macro.png')))
 else:
     C.render_mp4(os.path.join(T, 'frost_macro_2s.mp4'), f0, f1, tmpdir='/tmp/frost_frames')
+    C.contact_sheet('/tmp/frost_frames', os.path.join(T, 'frost_macro_2s_sheet.jpg'), cols=10)
 print('RENDER_SECONDS', round(time.time() - t, 1))
