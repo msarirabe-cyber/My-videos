@@ -680,6 +680,19 @@ for o in (cam, tgt, cam.data):
             kp.interpolation = 'BEZIER'; kp.handle_left_type = kp.handle_right_type = 'AUTO'
         fc.update()
 
+if arg('--export-grip'):
+    # beat 11-12 handoff: seated pose + both fists on the front chains at the last frame
+    il = N - 1; scn.frame_set(F1)
+    hm = {sd: np.array(I_arm.matrix_world @ I_arm.pose.bones[T.bnames[T.j(sd + 'Hand')]].matrix) for sd in ('Left', 'Right')}
+    cm = {sd: np.array(ch.matrix_world) for sd, ch in zip(('Left', 'Right'), FRONT)}
+    hfk = {sd: {} for sd in ('Left', 'Right')}
+    np.savez(arg('--export-grip'), frame=F1, M=ri.M[il], hips=ri.hips[il], bnames=np.array(T.bnames),
+             pivot_mw=np.array(SW['pivot'].matrix_world), arm_mw=np.array(I_arm.matrix_world),
+             hand_mw_Left=hm['Left'], hand_mw_Right=hm['Right'], chain_mw_Left=cm['Left'], chain_mw_Right=cm['Right'],
+             chain_name_Left=FRONT[0].name, chain_name_Right=FRONT[1].name,
+             hand_in_chain_Left=np.linalg.inv(cm['Left']) @ hm['Left'], hand_in_chain_Right=np.linalg.inv(cm['Right']) @ hm['Right'],
+             note="M = world rotation per bone (mocap.Target order = bnames) of the idiot at frame 244, hips = world hips; idiot root is parented to the swing pivot (pivot rotation 0 at 244). Write with mocap.write_action(T, grip_v2.fix_ctrl(T, M[None]), hips[None], frame). hand_in_chain_* = inv(chain world) @ hand-bone world.")
+    print('GRIP EXPORTED'); sys.exit(0)
 # ======================================================================= render settings
 scn.render.engine = 'CYCLES'; scn.cycles.samples = int(arg('--samples', 8)); scn.cycles.use_denoising = True
 scn.cycles.device = 'CPU'; scn.render.use_persistent_data = True
