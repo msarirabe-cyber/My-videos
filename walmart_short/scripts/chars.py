@@ -2,7 +2,8 @@
 
     import sys; sys.path.insert(0, '<repo>/walmart_short/scripts'); import chars
     root, arm, meshes = chars.make_idiot()
-    root, arm, meshes = chars.make_cop_fool(variant)    # 0..5
+    root, arm, meshes = chars.make_cop_man(variant)     # 0..5 (Cool Man copies)
+    root, arm, meshes = chars.make_cop_teen(variant)    # 0..3 (Teen boy, adult-sized)
     root, arm, meshes = chars.make_cop_girl(variant)    # 0..3
     root, arm, meshes = chars.make_kid(variant)         # 0..5
 
@@ -16,16 +17,16 @@ import numpy as np
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 COOL = os.path.join(REPO, 'assets/characters/cool_man/scene.gltf')
-FOOL = os.path.join(REPO, 'assets/characters/the_fool/source/The Fool Character Model.fbx')
 GIRL = os.path.join(REPO, 'assets/characters/dancer_girl/source/Wave Hip Hop Dance (1).fbx')
+TEEN = os.path.join(REPO, 'assets/characters/teen_boy/source/protagonist.fbx')
 KID = os.path.join(REPO, 'walmart_short/models/young_boy/source/saeedd.glb')
 if os.path.join(REPO, 'mocap') not in sys.path:
     sys.path.insert(0, os.path.join(REPO, 'mocap'))
 
 NAVY = (0.018, 0.026, 0.065)
 NAVY_SHIRT = (0.03, 0.045, 0.11)
-SKINS = [(0.80, 0.58, 0.45), (0.55, 0.36, 0.24), (0.30, 0.18, 0.11), (0.68, 0.47, 0.33),
-         (0.86, 0.66, 0.54), (0.42, 0.26, 0.16)]
+SKINS = [(0.52, 0.30, 0.20), (0.26, 0.13, 0.075), (0.10, 0.05, 0.03), (0.40, 0.22, 0.14),
+         (0.60, 0.38, 0.28), (0.17, 0.085, 0.05)]       # linear RGB
 HAIRS = [(0.06, 0.035, 0.02), (0.012, 0.010, 0.009), (0.16, 0.09, 0.04), (0.03, 0.02, 0.015),
          (0.30, 0.18, 0.08), (0.10, 0.06, 0.03)]
 
@@ -394,10 +395,6 @@ def _add_fabric_bump(mat, scale):
     nt.links.new(bump.outputs['Normal'], b.inputs['Normal'])
 
 
-FOOL_RENAME = {'spine': 'Hips', 'spine.001': 'Spine', 'spine.002': 'Spine1', 'spine.003': 'Spine2',
-               'spine.004': 'Neck', 'spine.006': 'Head'}
-
-
 def _split_head(mesh, vidx, arm, head_bone, front_sign=-1):
     """for the given head vertices: True = hair (top/back of skull), False = face skin"""
     mw = np.array(mesh.matrix_world)
@@ -413,72 +410,151 @@ def _split_head(mesh, vidx, arm, head_bone, front_sign=-1):
     return dict(zip(vidx, hair))
 
 
-def make_cop_fool(variant=0):
-    """The Fool as a police officer. variants differ in skin, hair, height, cap"""
+def _bone(arm, canon):
+    import mocap
+    for b in arm.data.bones:
+        if mocap.canonical(b.name) == canon:
+            return b.name
+    raise KeyError(canon)
+
+
+COP_MAN = [  # skin, hair, height, cap
+    (SKINS[0], HAIRS[1], 1.82, True), (SKINS[2], HAIRS[1], 1.79, False), (SKINS[3], HAIRS[2], 1.85, True),
+    (SKINS[1], HAIRS[3], 1.80, False), (SKINS[4], HAIRS[4], 1.83, True), (SKINS[5], HAIRS[0], 1.78, False)]
+
+
+def make_cop_man(variant=0):
+    """male police officer: a re-clothed Cool Man copy (navy uniform, badge,
+    cap on even variants), skin/hair/height by variant - clearly unlike the
+    grey-hoodie idiot."""
     import bpy
     v = int(variant)
-    root, arm, meshes, new = _import(FOOL)
-    root.name = f'CopFool{v}'
-    for o in new:                          # eyes / teeth spheres are children of the rig
-        if o.type == 'MESH' and o not in meshes and o.name in bpy.data.objects:
-            meshes.append(o) if o.parent is not None else None
-    for b in arm.data.bones:
-        if b.name in FOOL_RENAME:
-            b.name = FOOL_RENAME[b.name]
-    body = [o for o in meshes if o.vertex_groups][0]
-    others = [o for o in new if o.type == 'MESH' and o is not body and o.name in bpy.data.objects]
-    skin_c = SKINS[v % len(SKINS)]
-    hair_c = HAIRS[(v * 2 + 1) % len(HAIRS)]
-    # orientation/scale first (so geometry tests are in world space)
-    allm = [body] + others
-    _normalize(root, arm, [body], (1.78, 1.83, 1.80, 1.85, 1.79, 1.82)[v % 6])
-    dom = _dominant_group(body)
-    head_set = {'Head', 'Jaw', 'Eyeball.L', 'Eyeball.R', 'spine.005'}
-    hand_set = {'hand.L', 'hand.R'}
+    skin, hair, height, cap = COP_MAN[v % len(COP_MAN)]
+    root, arm, meshes, new = _import(COOL)
+    root.name = f'CopMan{v}'
+    keep = []
+    for o in meshes:
+        mn = o.data.materials[0].name if o.data.materials else ''
+        if 'Glasses' in mn:
+            bpy.data.objects.remove(o, do_unlink=True); continue
+        keep.append(o)
+        m = o.data.materials[0].copy(); o.data.materials[0] = m
+        if 'Outfit_Top' in mn:
+            _tint_textured(m, NAVY_SHIRT, rough=0.82); _add_fabric_bump(m, 900); m.name = f'CopShirt{v}'
+        elif 'Outfit_Bottom' in mn:
+            _tint_textured(m, NAVY, rough=0.8); m.name = f'CopPants{v}'
+        elif 'Footwear' in mn:
+            _tint_textured(m, (0.015, 0.015, 0.017), rough=0.3)
+        elif 'Hair' in mn:
+            _tint_textured(m, hair, rough=0.5)
+        elif 'Skin' in mn or 'Body' in mn:
+            _tint_textured(m, skin, rough=0.5)
+    _normalize(root, arm, keep, height)
+    body = [o for o in keep if 'Outfit_Top' in o.data.materials[0].name or 'CopShirt' in o.data.materials[0].name]
+    extras = [_badge(arm, body or keep, _bone(arm, 'Spine2'), height)]
+    if cap:
+        head = [o for o in keep if 'Skin' in o.data.materials[0].name or 'Hair' in o.data.materials[0].name]
+        hp = _points(head)
+        extras += _cap(arm, keep, _bone(arm, 'Head'), hp)
+    return _finish(root, arm, keep, extras)
+
+
+TEEN_LOOKS = [  # skin, hair, height, cap
+    (SKINS[3], HAIRS[1], 1.83, True), (SKINS[1], HAIRS[3], 1.80, False),
+    (SKINS[0], HAIRS[2], 1.86, False), (SKINS[2], HAIRS[1], 1.82, True)]
+
+
+def _relink_textures(objs, tex_dir):
+    """FBX image paths point elsewhere: load by file name from tex_dir, and
+    drop image nodes whose file does not exist (missing normal maps)"""
+    import bpy
+    files = {f.lower(): os.path.join(tex_dir, f) for f in os.listdir(tex_dir)}
+    for o in objs:
+        for m in o.data.materials:
+            if not m or not m.use_nodes:
+                continue
+            nt = m.node_tree
+            for n in list(nt.nodes):
+                if n.type != 'TEX_IMAGE' or n.image is None:
+                    continue
+                base = os.path.basename(n.image.filepath or n.image.name).lower()
+                base = base[:-4] if base.endswith('.001') else base
+                if base in files:
+                    n.image = bpy.data.images.load(files[base], check_existing=True)
+                    if 'Color' not in base:
+                        n.image.colorspace_settings.name = 'Non-Color'
+                else:
+                    nt.nodes.remove(n)
+
+
+def make_cop_teen(variant=0):
+    """Teen boy model sized and dressed as an ADULT police officer: navy
+    uniform, gold badge, cap on variants 0 and 3, short dark/brown hair."""
+    import bpy
+    v = int(variant)
+    skin, hair, height, cap = TEEN_LOOKS[v % len(TEEN_LOOKS)]
+    root, arm, meshes, new = _import(TEEN)
+    root.name = f'CopTeen{v}'
+    _relink_textures(meshes, os.path.join(REPO, 'assets/characters/teen_boy/textures'))
+    for o in meshes:
+        mn = o.data.materials[0].name if o.data.materials else ''
+        m = o.data.materials[0].copy(); o.data.materials[0] = m
+        if mn == 'outfit_top':
+            _tint_textured(m, NAVY_SHIRT, rough=0.82); _add_fabric_bump(m, 900)
+        elif mn == 'outfit_bottom':
+            _tint_textured(m, NAVY, rough=0.8)
+        elif mn == 'outfit_shoes':
+            _tint_textured(m, (0.015, 0.015, 0.017), rough=0.3)
+        elif mn == 'haircut':
+            _tint_textured(m, hair, rough=0.5)
+        elif mn in ('AvatarBody', 'AvatarHead'):
+            _tint_textured(m, skin, rough=0.5)
+    _normalize(root, arm, meshes, height)
+    top = [o for o in meshes if o.data.materials[0].name.startswith('outfit_top')]
+    extras = [_badge(arm, top or meshes, _bone(arm, 'Spine2'), height)]
+    if cap:
+        head = [o for o in meshes if o.data.materials[0].name.startswith(('AvatarHead', 'haircut'))]
+        extras += _cap(arm, meshes, _bone(arm, 'Head'), _points(head))
+    return _finish(root, arm, meshes, extras)
+
+
+def _components(me):
+    par = list(range(len(me.vertices)))
+    def f(a):
+        while par[a] != a:
+            par[a] = par[par[a]]; a = par[a]
+        return a
+    for e in me.edges:
+        a, b = f(e.vertices[0]), f(e.vertices[1])
+        if a != b:
+            par[a] = b
+    return [f(i) for i in range(len(me.vertices))]
+
+
+def _girl_hair(body, head_v):
+    """hair = separate shells around the head; 3 = tiny shells (eyes/lashes)"""
     me = body.data
-    head_v = [i for i, g in enumerate(dom) if g in head_set]
-    hair_of = _split_head(body, head_v, arm, 'Head')
-    # texture luminance per vertex (white = skin/shirt/hair in the original)
-    mat0 = me.materials[0]
-    img = bpy.data.images.load(os.path.join(REPO, 'assets/characters/the_fool/textures/'
-                                            'The_Fool_Character_Model_(1)_Material_Base.png'), check_existing=True)
-    W, H = img.size
-    px = np.array(img.pixels[:]).reshape(H, W, 4)
-    uv = me.uv_layers.active.data
-    cats = []
-    for p in me.polygons:
-        gs = [dom[i] for i in p.vertices]
-        cnt = {}
-        for g in gs:
-            cnt[g] = cnt.get(g, 0) + 1
-        g = max(cnt, key=cnt.get)
-        if g in head_set:
-            hv = sum(hair_of.get(i, False) for i in p.vertices) * 2 > len(p.vertices)
-            # neck vertices low on the neck that are dark in the texture = collar
-            cats.append(2 if hv else 0)
-        elif g in hand_set:
-            u, vv = np.mean([uv[li].uv[:] for li in p.loop_indices], 0)
-            c = px[int(np.clip(vv, 0, 0.999) * H), int(np.clip(u, 0, 0.999) * W), :3]
-            cats.append(0 if c.mean() > 0.35 else 1)
-        elif g.startswith(('thigh', 'shin', 'pelvis')):
-            cats.append(3)
-        elif g.startswith(('foot', 'toe', 'heel')):
-            cats.append(4)
+    comp = _components(me)
+    mw = np.array(body.matrix_world)
+    co = np.array([v.co for v in me.vertices]) @ mw[:3, :3].T + mw[:3, 3]
+    hs = set(head_v)
+    sizes = {}
+    for i in head_v:
+        sizes.setdefault(comp[i], []).append(i)
+    main = max(sizes, key=lambda c: sum(1 for i in range(len(comp)) if comp[i] == c))
+    out = {}
+    for c, vs in sizes.items():
+        ext = co[vs].max(0) - co[vs].min(0)
+        if c == main:
+            for i in vs:
+                out[i] = False
+        elif ext.max() < 0.04:
+            for i in vs:
+                out[i] = 'eye'
         else:
-            cats.append(1)
-    m_skin = _skin(f'SkinFool{v}', skin_c)
-    m_shirt = _fabric(f'UniformShirt{v}', NAVY_SHIRT, 0.82, detail_img=img, contrast=0.25)
-    m_hair = _hair(f'HairFool{v}', hair_c)
-    m_pants = _fabric(f'UniformPants{v}', NAVY, 0.8, detail_img=img, contrast=0.2)
-    m_shoe, _ = _bsdf(f'Shoes{v}', (0.012, 0.012, 0.013), 0.3, spec=0.6)
-    _assign_by_category(body, cats, [m_skin, m_shirt, m_hair, m_pants, m_shoe])
-    extras = []
-    extras.append(_badge(arm, [body], 'Spine2', 1.8))
-    if v % 2 == 1:
-        mw = np.array(body.matrix_world)
-        hp = np.array([me.vertices[i].co for i in head_v]) @ mw[:3, :3].T + mw[:3, 3]
-        extras += _cap(arm, [body], 'Head', hp)
-    return _finish(root, arm, [body] + [o for o in others if o.name in bpy.data.objects], extras)
+            for i in vs:
+                out[i] = True
+    return out
 
 
 def make_cop_girl(variant=0):
@@ -508,7 +584,11 @@ def make_cop_girl(variant=0):
             return 'foot'
         return 'torso'
     head_v = [i for i, g in enumerate(dom) if cls(g) == 'head']
-    hair_of = _split_head(body, head_v, arm, 'mixamorig:Head')
+    hair_of = _girl_hair(body, head_v)
+    geo = _split_head(body, head_v, arm, 'mixamorig:Head')
+    for i in head_v:
+        if hair_of.get(i) is False and geo[i]:
+            hair_of[i] = True
     mw = np.array(body.matrix_world)
     co = np.array([vv.co for vv in me.vertices]) @ mw[:3, :3].T + mw[:3, 3]
     neck_z = _bone_head_world(arm, 'mixamorig:Head')[2]
@@ -519,8 +599,8 @@ def make_cop_girl(variant=0):
             c = cls(dom[i]); cnt[c] = cnt.get(c, 0) + 1
         c = max(cnt, key=cnt.get)
         if c == 'head':
-            hv = sum(hair_of.get(i, False) for i in p.vertices) * 2 > len(p.vertices)
-            cats.append(2 if hv else 0)
+            hv = [hair_of.get(i, False) for i in p.vertices]
+            cats.append(5 if 'eye' in hv else (2 if sum(h is True for h in hv) * 2 > len(hv) else 0))
         elif c == 'hand':
             cats.append(0)
         elif c == 'leg':
@@ -530,13 +610,14 @@ def make_cop_girl(variant=0):
         else:
             cats.append(1)
     skin_c = SKINS[(v * 3 + 4) % len(SKINS)]
-    hair_c = [(0.012, 0.010, 0.009), (0.35, 0.22, 0.10), (0.08, 0.045, 0.025), (0.55, 0.40, 0.22)][v % 4]
+    hair_c = [(0.012, 0.010, 0.009), (0.20, 0.11, 0.045), (0.05, 0.028, 0.015), (0.35, 0.22, 0.10)][v % 4]
     m_skin = _skin(f'SkinGirl{v}', skin_c)
     m_shirt = _fabric(f'UniformShirtG{v}', NAVY_SHIRT, 0.82)
     m_hair = _hair(f'HairGirl{v}', hair_c)
     m_pants = _fabric(f'UniformPantsG{v}', NAVY, 0.8)
     m_shoe, _ = _bsdf(f'ShoesG{v}', (0.012, 0.012, 0.013), 0.3, spec=0.6)
-    _assign_by_category(body, cats, [m_skin, m_shirt, m_hair, m_pants, m_shoe])
+    m_eye, _ = _bsdf(f'EyeG{v}', (0.03, 0.02, 0.012), 0.15)
+    _assign_by_category(body, cats, [m_skin, m_shirt, m_hair, m_pants, m_shoe, m_eye])
     badge = _badge(arm, [body], 'mixamorig:Spine2', 1.8 * 0.93)
     return _finish(root, arm, [body], [badge])
 
@@ -581,8 +662,8 @@ def test_mocap():
     """import every character and apply the mocap 'idle' clip"""
     import bpy, mocap
     out = []
-    makers = [('idiot', make_idiot, 0)] + [('fool', make_cop_fool, i) for i in range(2)] + \
-             [('girl', make_cop_girl, i) for i in range(2)] + [('kid', make_kid, i) for i in range(2)]
+    makers = [('idiot', make_idiot, 0)] + [('copman', make_cop_man, i) for i in range(2)] + \
+             [('teen', make_cop_teen, i) for i in range(4)] + [('girl', make_cop_girl, i) for i in range(2)] + [('kid', make_kid, i) for i in range(2)]
     for n, f, i in makers:
         r = f(i) if n != 'idiot' else f()
         seq = mocap.Sequence(fps=30); seq.add('idle', end=3.0)
