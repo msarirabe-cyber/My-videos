@@ -339,6 +339,11 @@ for o in gel:
     bpy.context.view_layer.update()
     o.matrix_world = mw
 print('GEL blobs', len(gel))
+# confetti left by beats 4-5 (6.88 s): on the grass, on him (bone-parented), on the swing (pivot)
+import confetti
+scn.frame_set(F0)
+CONF = confetti.load(os.path.join(REPO, 'swing_short/parts/confetti_810.json'), iarm, pivot=SW['pivot'])
+print('CONFETTI pieces', len(CONF))
 
 # ============================================================ the park worker
 WK = chars.make_worker()
