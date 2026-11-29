@@ -130,9 +130,6 @@ for i in range(N):
     RI.M[i:i + 1] = hp.shrug(T, RI.M[i:i + 1], RI.hips[i:i + 1], 'Right', [0], -7.0 * sad + 0.8 * breath + 3.0 * wig * abs(math.sin(2 * math.pi * 2.2 * (t - t_wig0))))
     # head: lowers slightly (never hangs, never sideways); looks after the friends while they leave
     RI.M[i:i + 1] = hp.tilt_head_back(T, RI.M[i:i + 1], RI.hips[i:i + 1], [0], -(10.0 * sad + 4.0 * give) + 4.0 * wig)
-    look = float(ease((t - 9.30) / 0.4) * (1 - ease((t - 10.35) / 0.45)))
-    for b, sh in (('Neck', 0.4), ('Head', 0.6)):
-        rot_sub(T, RI.M, b, i, mocap.rot_axis(np.array([0, 0, 1.0]), math.radians(-38.0 * look * sh)))
 # boots clear the mulch (seated in the swing the feet hang just above the ground)
 Pl = mocap.target_fk(T, RI.M, RI.hips)
 for sd in ('Left', 'Right'):
@@ -214,14 +211,29 @@ for i in range(N):
     # eyes -> head -> shoulders: chest twists 25 deg, neck+head 65 deg toward the swing (to his right)
     for b, deg in (('Spine1', 12), ('Spine2', 18)):
         rot_sub(T1, R1.M, b, i, mocap.rot_axis(np.array([0, 0, 1.0]), math.radians(-deg * wgt)))
-    for b, deg in (('Neck', 30), ('Head', 45)):
-        rot_sub(T1, R1.M, b, i, mocap.rot_axis(np.array([0, 0, 1.0]), math.radians(-deg * float(ease((t - tl0 + 0.05) / 0.3) * ease((tl1 - t) / 0.3)))))
     k = min(w0 + int((t - tl0) * FPS), len(RW.M) - 1)
     # the wave clip waves to the front: turn it 70 deg to his right so he waves back toward the swing
     Rrel = mocap.rot_axis(np.array([0, 0, 1.0]), math.radians(-70 * wgt)) @ R1.M[i, s2] @ RW.M[k, RW.T.j('Spine2')].T
     for b in hp._subtree(T1, T1.j('RightShoulder')):
         tgt = Rrel @ RW.M[k, b]
         R1.M[i, b] = mocap.slerp_mats(R1.M[i:i + 1, b], tgt[None], np.array([[wgt]]))[0]
+# friend 1 looks back at the idiot's eyes while he waves (owner rule: people look at each other)
+Pid = mocap.target_fk(T, RI.M, RI.hips)
+eyes_i = Pid[:, T.j('Head')] + np.array([0, 0, 0.07])
+wl = np.array([float(ease(((F0 + i - 1) / FPS - tl0 + 0.05) / 0.3) * ease((tl1 - (F0 + i - 1) / FPS) / 0.3)) for i in range(N)])
+for _ in range(2):
+    R1.M = hp.aim_head(T1, R1.M, R1.hips, eyes_i, weights=wl, max_yaw=75)
+# the idiot watches his friends leave (eyes on the group), then looks down again
+heads = np.mean([mocap.target_fk(X[3].T, X[3].M, X[3].hips)[:, X[3].T.j('Head')] for X in (FR1, FR2, FR3)], 0) + np.array([0, 0, 0.07])
+wi = np.array([float(ease(((F0 + i - 1) / FPS - 9.30) / 0.4) * (1 - ease(((F0 + i - 1) / FPS - 10.35) / 0.45))) for i in range(N)])
+for _ in range(2):
+    RI.M = hp.aim_head(T, RI.M, RI.hips, heads, weights=wi, max_yaw=70)
+for sd, wrist, out in GRIPS:          # hands back on the chains after the head/neck change
+    shp = mocap.target_fk(T, RI.M, RI.hips)[:, T.j(sd + 'Arm')]
+    RI.M = hp.reach(T, RI.M, RI.hips, sd, wrist, pole=shp + out * 0.5 + np.array([0, 0.3, -0.3]))
+    RI.M = hp.set_hand(T, RI.M, sd, Fr, np.array([0, -0.2, 1.0]), -out + np.array([0, -0.4, 0]))
+    RI.M = hp.curl(T, RI.M, sd, Fr, (60, 70, 50), thumb=(20, 40, 30))
+write(RI)
 for X in (FR1, FR2, FR3):
     write(X[3])
     mocap.fix_floor(X[1], X[3])
