@@ -702,7 +702,7 @@ def animate_micro(S1, S2, S3):
         z0 = o.location.copy()
         key(o, 'location', [(37.7, z0), (T['plastic'] + 0.75, z0), (T['plastic'] + 1.05, z0 - Vector((0, 0, 0.20)))])
     h = S3['hair']
-    key(h, 'location', [(38.9, M3 + Vector((105, -7.2, S3['gap_z'] + 0.35))), (40.4, M3 + Vector((20, -7.2, S3['gap_z'] + 0.35)))], 'LINEAR')
+    key(h, 'location', [(38.9, M3 + Vector((105, -6.9, S3['gap_z'] + 0.35))), (40.4, M3 + Vector((20, -6.9, S3['gap_z'] + 0.35)))], 'LINEAR')
     vis([h], [(38.9, 40.4)])
 
 
@@ -805,10 +805,10 @@ def camera(sc, P):
     ])
     C3 = M3 + Vector((0, 0, 2.0))
     segs.append([
-        (37.75, C3 + Vector((0, -6, 0.3)), C3, 50, 0),
+        (37.75, C3 + Vector((0, -8.2, 0.3)), C3, 50, 0),
         (38.40, C3 + Vector((-2, -10, 0.8)), C3 + Vector((-2, 0, 0)), 40, 0),
         (39.30, C3 + Vector((2, -11, 1.0)), C3 + Vector((0, 0, 0)), 40, 0),
-        (40.30, C3 + Vector((0, -6, 0.3)), C3, 50, 0),
+        (40.30, C3 + Vector((0, -8.2, 0.3)), C3, 50, 0),
     ])
     segs.append([
         (40.30, sph(W_((0, P['bat_rest'].y, 0.0032)), -89, 2, 0.012), W_((0, P['bat_rest'].y, 0.0032)), 95, 0),
@@ -869,6 +869,9 @@ def bake_camera(cam, segs):
         d = (tgt - pos).normalized()
         q = d.to_track_quat('-Z', 'Y')
         q = q @ Quaternion((0, 0, 1), math.radians(roll[0]))
+        # never inside the bench top
+        if -1.0 < pos.x < 1.0 and -0.48 < pos.y < 0.47 and 0.6 < pos.z < TOP + 0.006:
+            pos.z = TOP + 0.006; q = (tgt - pos).normalized().to_track_quat('-Z', 'Y') @ Quaternion((0, 0, 1), math.radians(roll[0]))
         cam.location = pos; cam.rotation_mode = 'QUATERNION'; cam.rotation_quaternion = q
         cam.data.lens = lens[0]
         # macro shots need a near clip
