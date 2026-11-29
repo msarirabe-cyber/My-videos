@@ -146,7 +146,7 @@ def chain_point(ch, z):
 # to the BACK, holds the two back chains, steps each leg over the back wall and out through
 # its leg hole, then pushes his hips down into the tub.
 START = np.array([-0.6, -2.0])
-PATH = [np.array(p) for p in ((-0.6, -2.0), (-0.76, -0.75), (-0.72, 0.22), (-0.38, 0.56), (0.0, 0.50))]
+PATH = [np.array(p) for p in ((-0.6, -2.0), (-0.90, -0.75), (-0.88, 0.25), (-0.45, 0.62), (0.0, 0.50))]   # wide of the -X chains
 STOP_T = 7.12
 def dense_path(pts, n=400):
     pts = [pts[0]] + list(pts) + [pts[-1]]
@@ -193,6 +193,25 @@ ri.M, ri.hips, _fi = mocap.foot_plant(T, ri.M, ri.hips, FPS)
 ri.M = hp.upright(T, ri.M, ri.hips)
 M = ri.M; H = ri.hips
 P = mocap.target_fk(T, M, H)
+def abduct(T, M, H, frames, deg, sides=('Left', 'Right')):
+    """lift both upper arms sideways by deg (about the shoulder) - sleeves clear the jacket"""
+    for i in frames:
+        Pf = mocap.target_fk(T, M[i:i + 1], H[i:i + 1])[0]
+        lat = Pf[T.j('LeftUpLeg')] - Pf[T.j('RightUpLeg')]; lat[2] = 0; lat /= np.linalg.norm(lat)
+        for sd, sg in (('Left', 1.0), ('Right', -1.0)):
+            if sd not in sides:
+                continue
+            d = Pf[T.j(sd + 'ForeArm')] - Pf[T.j(sd + 'Arm')]; nd = np.linalg.norm(d); d /= nd
+            d2 = d + lat * sg * math.tan(math.radians(deg)); d2 /= np.linalg.norm(d2)
+            R = mocap.swing(d[None], d2[None])[0]
+            for k in hp._subtree(T, T.j(sd + 'Arm')):
+                M[i, k] = R @ M[i, k]
+    return M
+for i_ in range(0, I(7.10) + 10):
+    fade = 1.0 - float(ease((i_ - I(7.10) - 2) / 8))
+    near_chain = False
+    M = abduct(T, M, H, [i_], (22.0 if i_ >= I(7.0) else 15.0) * fade, sides=('Left',))
+    M = abduct(T, M, H, [i_], (5.0 if near_chain else (22.0 if i_ >= I(7.0) else 15.0)) * fade, sides=('Right',))
 # ======================================================================= idiot: climb in (IK on top of the idle)
 def heading_of(f):
     Pf = mocap.target_fk(T, M[f:f + 1], H[f:f + 1])[0]
@@ -267,8 +286,8 @@ for sd, (a, b, hole) in foot_plan.items():
 # ======================================================================= hands on the chains
 P = mocap.target_fk(T, M, H)
 BACKS = sorted([o for o in SW['chains'] if o not in FRONT], key=lambda o: -(o.matrix_world @ Vector((0, 0, -0.5))).x)  # (+X, -X)
-GRAB = I(7.02)
-SWAP = {'Right': (I(7.62), I(7.80)), 'Left': (I(7.68), I(7.86))}     # one hand at a time: back chain -> front chain
+GRAB = I(7.22)                 # grabs the back chains once he has turned to face -Y
+SWAP = {'Right': (I(7.62), I(7.80)), 'Left': (I(7.47), I(7.63))}     # one hand at a time: back chain -> front chain
 for i in range(GRAB, N):
     for k, sd in enumerate(('Left', 'Right')):
         Pf = P[i]
@@ -278,17 +297,23 @@ for i in range(GRAB, N):
         g0 = chain_point(BACKS[k], z); g1 = chain_point(FRONT[k], z)
         ws = float(ease((i - SWAP[sd][0]) / (SWAP[sd][1] - SWAP[sd][0])))
         g = g0 * (1 - ws) + g1 * ws + np.array([0, 0, 0.08 * math.sin(math.pi * ws)])
-        g = g - out * 0.09 * min(1.0, 4.0 * min(ws, 1.0 - ws))   # the hand comes off the chain (inward) first, moves across, then back on
+        g = g - out * 0.03 * min(1.0, 4.0 * min(ws, 1.0 - ws)) + np.array([0, 0, 0.09]) * min(1.0, 4.0 * min(ws, 1.0 - ws))   # off the chain (up, a little in), across, back on
         w = float(ease((i - GRAB) / 7))
-        g = g - out * 0.08 * (1.0 - w)                       # it arrives from the inside (never sweeps through the chain)
+        g = g - out * 0.13 * (1.0 - w)                       # it arrives from the inside (never sweeps through the chain)
         # real grip on a vertical chain (closeups.wedged recipe): hand on the INSIDE of the chain,
         # palm facing it, fingers forward round it, elbows down and in at his sides
         fwd_h = np.array([0.0, -1.0, 0.0])
         wr = g - out * 0.034 - fwd_h * 0.025       # palm against the chain, wrist 2.5 cm behind it (+12 mm: glove triangles clear the links)
         tg = cur * (1 - w) + wr * w
         sh = Pf[T.j(sd + 'Arm')]
-        M[i:i + 1] = hp.reach(T, M[i:i + 1], H[i:i + 1], sd, tg[None], pole=sh - out * 0.45 + np.array([0, -0.05, -0.55]))
-        if w > 0.5:
+        latb = Pf[T.j('LeftUpLeg')] - Pf[T.j('RightUpLeg')]; latb[2] = 0; latb /= np.linalg.norm(latb)
+        outb = latb if sd == 'Left' else -latb        # HIS sideways direction (he is still turning while he grabs)
+        fwdb = np.cross(latb, [0, 0, 1.0])
+        M[i:i + 1] = hp.reach(T, M[i:i + 1], H[i:i + 1], sd, tg[None], pole=sh + outb * (0.40 + 0.25 * math.sin(math.pi * ws)) + fwdb * 0.05 + np.array([0, 0, -0.55]))
+        if i < GRAB + 7:          # approaching: palm turns to the chain early, fingers relaxed (no fingertips into the links)
+            M[i:i + 1] = hp.set_hand(T, M[i:i + 1], sd, [0], fwd_h, out)
+            M[i:i + 1] = hp.curl(T, M[i:i + 1], sd, [0], (14, 18, 10), thumb=(8, 10, 8))
+        elif w > 0.5:
             M[i:i + 1] = hp.set_hand(T, M[i:i + 1], sd, [0], fwd_h, out)
             if 0.15 < ws < 0.85:      # moving to the other chain: relaxed open hand (never a claw)
                 M[i:i + 1] = hp.curl(T, M[i:i + 1], sd, [0], (18, 22, 14), thumb=(10, 15, 10))
@@ -411,7 +436,7 @@ for X in (F1R, F2R, F3R):
 # ---------------------------------------------------------------- grips (UPDATES 2026-11-29): fingers curled
 # joint by joint until they touch (hp.fit_hold, 1.5 mm), fitted on one frame, the finger pose copied to every
 # frame of the same hold (hand orientation is constant during each hold)
-def fit_fingers(res, side, objs, push, f_local, frames, clr=0.0012, gclr=None):
+def fit_fingers(res, side, objs, push, f_local, frames, clr=0.0012, gclr=None, move_frames=()):
     Tx = res.T
     one = type('R', (), {})(); one.T = Tx; one.M = res.M[f_local:f_local + 1].copy(); one.hips = res.hips[f_local:f_local + 1].copy()
     nm = res.action.name + '_fit'
@@ -454,11 +479,15 @@ def fit_fingers(res, side, objs, push, f_local, frames, clr=0.0012, gclr=None):
     P_one = mocap.target_fk(Tx, one.M, one.hips)[0]; P_src = mocap.target_fk(Tx, res.M[f_local:f_local + 1], res.hips[f_local:f_local + 1])[0]
     dh = P_one[h] - P_src[h]
     if np.linalg.norm(dh) > 1e-4:
-        fl = list(frames)
+        fl = list(move_frames) + list(frames)
         Pf_all = mocap.target_fk(Tx, res.M, res.hips)
         for i in fl:
             Rh_keep = res.M[i, h].copy()
-            res.M[i:i + 1] = hp.reach(Tx, res.M[i:i + 1], res.hips[i:i + 1], side, (Pf_all[i, h] + dh)[None])
+            Pq = Pf_all[i]; lq = Pq[Tx.j('LeftUpLeg')] - Pq[Tx.j('RightUpLeg')]; lq[2] = 0; lq /= np.linalg.norm(lq)
+            oq = lq if side == 'Left' else -lq; fq = np.cross(lq, [0, 0, 1.0])
+            win_ = (iC - 3 <= i <= iE + 1)          # dropping into the seat: elbow more forward (clears the back chains)
+            poleq = Pq[Tx.j(side + "Arm")] + oq * 0.45 + fq * 0.35 + np.array([0, 0, -0.45])   # elbow out, forward, down
+            res.M[i:i + 1] = hp.reach(Tx, res.M[i:i + 1], res.hips[i:i + 1], side, (Pf_all[i, h] + dh)[None], pole=poleq)
             res.M[i, h] = Rh_keep
     print('FIT moved hand mm', round(float(np.linalg.norm(dh)) * 1000, 1))
     # fingers relative to the hand: copy as hand-local rotations
@@ -481,9 +510,9 @@ def fit_fingers(res, side, objs, push, f_local, frames, clr=0.0012, gclr=None):
 ich = I(7.92)
 for k, sd in enumerate(('Left', 'Right')):
     out = np.array([1.0 if sd == 'Left' else -1.0, 0, 0])
-    back_fr = [i for i in range(GRAB + 2, SWAP[sd][0] + 3)]
+    back_fr = [i for i in range(GRAB + 7, SWAP[sd][0] + 3)]
     front_fr = [i for i in range(SWAP[sd][1] - 3, iUp0)]
-    fit_fingers(ri, sd, [BACKS[k]], -out, I(7.30), back_fr, clr=0.009, gclr=0.007)
+    fit_fingers(ri, sd, [BACKS[k]], -out, GRAB + 6, back_fr, clr=0.009, gclr=0.007, move_frames=range(GRAB, GRAB + 7))
     fit_fingers(ri, sd, [FRONT[k]], -out, ich, front_fr, clr=0.009, gclr=0.007)
 write(ri)
 
