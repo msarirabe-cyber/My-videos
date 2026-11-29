@@ -15,7 +15,7 @@ Voice: swing_voice.mp3 (23.8 s, energetic English narrator - NOT Russian; ends w
 - THE IDIOT: Cool Man (assets/characters/cool_man), t-shirt + shorts.
 - 3 FRIENDS: Teen boy (assets/characters/teen_boy, made to look adult), Dancer girl (assets/characters/dancer_girl), and a clearly different re-clothed Teen boy copy. NOT The Fool. Never Mr Man Walking.
 - PARK WORKER: re-clothed Dancer girl copy in a hi-vis vest + cap (different hair/skin from the friend).
-- 2 FIREFIGHTERS: re-clothed Teen boy copies in firefighter gear + helmets (no text).
+- 2 FIREFIGHTERS: "Fire Fighter - 3D Generated Model" (assets/characters/firefighter - unzip source/firefighter.zip; ignore its dance clips, use mocap). Two clearly different copies (e.g. one with helmet visor up, different skin tone). Remove any text on the gear.
 - Ambulance crew: only seen briefly, re-clothed copies.
 
 ## Sets / vehicles / props
