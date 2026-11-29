@@ -15,7 +15,7 @@ from scipy.ndimage import gaussian_filter1d
 MAX_S = 15.0
 # clip sections (seconds) where the clip notes say "use a section" or the take is very long
 SECTION = {"sit_on_stool": (0, 3.6), "walk_frustrated_2": (0, 13.0), "drag_heavy": (3.5, 10.5), "walk_drunk": (0, 15), "sad": (0, 15), "scared": (0, 15),
-           "walk_frustrated": (0, 15), "walk_frustrated_2": (0, 15), "walk_sneaky_2": (0, 15),
+           "walk_frustrated": (0, 15),  "walk_sneaky_2": (0, 15),
            "point_direct_traffic": (0, 15), "joy": (0, 15), "quarrel": (0, 15), "sit_stool_stand_up": (0, 15),
            "sit_ground": (0, 15)}
 CHAIR = {"sit_down_get_up", "get_up_from_chair", "sit_on_stool"}
@@ -29,6 +29,8 @@ WATCH = ["Head", "Neck", "Spine", "Spine1", "Spine2", "LeftShoulder", "RightShou
          "LeftForeArm", "RightForeArm", "LeftHand", "RightHand", "Hips", "LeftFoot", "RightFoot",
          "LeftUpLeg", "RightUpLeg", "LeftLeg", "RightLeg"]
 SIGMA = 1.6          # source smoothing (frames at 30 fps)
+CLIP_SIGMA = {"place_object": 2.3, "run_short": 2.3, "sit_down_get_up": 2.3}   # a little more on clips with a 1-frame wobble
+_SIG = [SIGMA]
 
 
 # ---------------------------------------------------------------- source smoothing (patched into Sequence.build)
@@ -41,10 +43,10 @@ def _smooth_build(self):
     for t in range(1, len(q)):
         flip = (q[t] * q[t - 1]).sum(-1) < 0
         q[t, flip] *= -1
-    q = gaussian_filter1d(q, SIGMA, axis=0, mode='nearest')
+    q = gaussian_filter1d(q, _SIG[0], axis=0, mode='nearest')
     q /= np.linalg.norm(q, axis=-1, keepdims=True)
     local = mocap.quat_to_mat(q)
-    root = gaussian_filter1d(root, SIGMA * 0.8, axis=0, mode='nearest')
+    root = gaussian_filter1d(root, _SIG[0] * 0.8, axis=0, mode='nearest')
     return ref, local, root, marks
 
 
@@ -254,6 +256,7 @@ SPECIAL = {}     # name -> list of Sequence.add kwargs (idle_stand / idle_sit ar
 
 def process(rig, clip, base_loc):
     t0 = time.time()
+    _SIG[0] = CLIP_SIGMA.get(clip, SIGMA)
     rig.location = base_loc
     seq = mocap.Sequence(fps=30)
     if clip in SPECIAL:
