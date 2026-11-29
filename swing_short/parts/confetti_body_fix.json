@@ -1,5 +1,5 @@
 {
- "doc": "per body-stuck confetti piece: world = arm.matrix_world @ pose_bone.matrix @ local_to_bone (confetti_810.json) @ local_fix; local_fix = translation along the piece's own z (= the surface normal at landing) so its lowest point is >= 1 mm off the mesh at every frame 209-244 of beat 4-5.",
+ "doc": "per body-stuck confetti piece: world = arm.matrix_world @ pose_bone.matrix @ local_to_bone (confetti_810.json) @ local_fix; local_fix = translation along the piece's own z (= the surface normal at landing) so its lowest point is >= 1 mm off the mesh at every frame 209-244 of beat 4-5. swing_pieces: world = SwingPivot.matrix_world @ local_to_pivot @ local_fix (lifted off the chain links / bucket).",
  "pieces": {
   "5": {
    "bone": "RightHand",
@@ -963,6 +963,124 @@
   },
   "214": {
    "bone": "LeftLeg",
+   "lift_along_piece_z_m": 0.0,
+   "local_fix": [
+    [
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     1.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   ]
+  }
+ },
+ "swing_pieces": {
+  "50": {
+   "lift_along_piece_z_m": 0.0,
+   "local_fix": [
+    [
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     1.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   ]
+  },
+  "121": {
+   "lift_along_piece_z_m": 0.007,
+   "local_fix": [
+    [
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     1.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0,
+     0.007000000216066837
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   ]
+  },
+  "222": {
+   "lift_along_piece_z_m": 0.011,
+   "local_fix": [
+    [
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     1.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0,
+     0.010999999940395355
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   ]
+  },
+  "230": {
    "lift_along_piece_z_m": 0.0,
    "local_fix": [
     [

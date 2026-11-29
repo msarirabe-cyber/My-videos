@@ -250,7 +250,7 @@ for i in range(iA, N):
     if w > 0:
         M[i] = mocap.slerp_mats(M[i], Mw, np.full(len(Mw), w))
     tw = math.sin(math.pi * min(1.0, max(0.0, (i - (iC - 6)) / ((iE + 4) - (iC - 6)))))
-    if tw > 0:                         # turns his chest 7 deg to the right while he drops in: left shoulder clears the left back chain
+    if False and tw > 0:                # (disabled: owner keeps the 0-deg arm) turns his chest 7 deg to the right while he drops in: left shoulder clears the left back chain
         Ry = mocap.rot_axis(np.array([0, 0, 1.0]), math.radians(-7.0 * tw))
         for k_ in hp._subtree(T, T.j('Spine1')):
             M[i, k_] = Ry @ M[i, k_]
@@ -624,21 +624,44 @@ if os.path.exists(CTRAJ) and '--resim-confetti' not in args:
     # parts/confetti_810.json, which this reproduces: flight paths identical, landed pieces keep their
     # bone- / pivot-relative offsets (so they stay on him / the swing).
     cz = np.load(CTRAJ, allow_pickle=True)
+    _fixp = os.path.join(REPO, 'swing_short/parts/confetti_body_fix.json')
+    CFIX = {int(k): Matrix(v['local_fix']) for k, v in json.load(open(_fixp))['pieces'].items()} if os.path.exists(_fixp) else {}
     TR, LF, STT, REF, LOC = cz['traj'], cz['land_frame'], cz['states'], cz['ref'], cz['local']
     assert int(cz['burst_frame']) == fb and len(TR) == NCONF
+    CFIXS = {int(k): Matrix(v['local_fix']) for k, v in json.load(open(_fixp)).get('swing_pieces', {}).items()} if os.path.exists(_fixp) else {}
+    from mathutils.bvhtree import BVHTree as _CBT
+    _pv = [v.co.copy() for v in cme.vertices]; _pp = [list(p_.vertices) for p_ in cme.polygons]
+    def _ctree():
+        dg_ = bpy.context.evaluated_depsgraph_get(); V_ = []; F_ = []
+        for o_ in list(I_meshes) + [seat] + list(SW['chains']):
+            e_ = o_.evaluated_get(dg_); me_ = e_.to_mesh(); mw2 = e_.matrix_world; off_ = len(V_)
+            V_ += [mw2 @ v.co for v in me_.vertices]; F_ += [[off_ + i for i in p_.vertices] for p_ in me_.polygons]; e_.to_mesh_clear()
+        return _CBT.FromPolygons(V_, F_)
+    def _clear(tree_, mw_):
+        V_ = [mw_ @ v for v in _pv]
+        return not tree_.overlap(_CBT.FromPolygons(V_, _pp)) and all((tree_.find_nearest(v)[3] or 1) >= 0.001 for v in V_)
+    n_push = 0
     for f_ in range(fb, F1 + 1):
-        scn.frame_set(f_); bm_ = bone_mats(); pmw = PIV.matrix_world.copy()
+        scn.frame_set(f_); bm_ = bone_mats(); pmw = PIV.matrix_world.copy(); ctree = _ctree()
         for k, o in enumerate(pieces):
             if STT[k] == 'body' and 0 <= LF[k] <= f_:
-                mw_ = bm_[str(REF[k])] @ Matrix(LOC[k].tolist())
+                mw_ = bm_[str(REF[k])] @ Matrix(LOC[k].tolist()) @ CFIX.get(k, Matrix.Identity(4))
             elif STT[k] == 'swing' and 0 <= LF[k] <= f_:
-                mw_ = pmw @ Matrix(LOC[k].tolist())
+                mw_ = pmw @ Matrix(LOC[k].tolist()) @ CFIXS.get(k, Matrix.Identity(4))
             else:
                 mw_ = Matrix(TR[k, f_ - fb].tolist())
+                if f_ < F1 and not _clear(ctree, mw_):       # in flight: slips past him / the chain (landing spot unchanged)
+                    c_ = mw_.translation.copy(); h_ = ctree.find_nearest(c_)
+                    nrm = (c_ - h_[0]).normalized() if h_[0] is not None and (c_ - h_[0]).length > 1e-6 else Vector((0, 0, 1))
+                    for st_ in range(1, 40):
+                        cand = Matrix.Translation(nrm * 0.002 * st_) @ mw_
+                        if _clear(ctree, cand):
+                            mw_ = cand; n_push += 1; break
             o.matrix_world = mw_
             o.keyframe_insert('location', frame=f_); o.keyframe_insert('rotation_quaternion', frame=f_)
         st = [dict(state=str(STT[k]), ref=str(REF[k]), local=Matrix(LOC[k].tolist()), v=Vector((0, 0, 0))) for k in range(NCONF)]
     n_land = {k_: int((STT == k_).sum()) for k_ in ('body', 'swing', 'ground')}
+    print('CONFETTI in-flight nudges', n_push)
     print('CONFETTI REPLAYED from', CTRAJ, 'body bones', sorted(set(str(r) for r, s_ in zip(REF, STT) if s_ == 'body')))
 else:
     for f_ in range(fb, F1 + 1):
@@ -707,6 +730,73 @@ for o in pieces:
     for fc in o.animation_data.action.fcurves:
         for kp in fc.keyframe_points:
             kp.interpolation = 'CONSTANT' if fc.data_path.startswith('hide') else 'LINEAR'
+
+# ======================================================================= chains give way (owner): where his sleeve/hand presses a chain,
+# the chain bends outward around the contact (kink at the contact point, ends fixed at the hanger and the lug),
+# 2 mm clear of him; it eases back straight over 6 frames. Shape key per frame, keyed on/off.
+from mathutils.bvhtree import BVHTree as _BVT
+def _body_tree():
+    dg = bpy.context.evaluated_depsgraph_get(); V = []; Fc = []
+    for o in I_meshes:
+        e = o.evaluated_get(dg); me = e.to_mesh(); mw = e.matrix_world; off = len(V)
+        V += [mw @ v.co for v in me.vertices]; Fc += [[off + i for i in p_.vertices] for p_ in me.polygons]; e.to_mesh_clear()
+    return _BVT.FromPolygons(V, Fc)
+BEND = {}
+for ch in SW['chains']:
+    me = ch.data; base = [v.co.copy() for v in me.vertices]; polys = [list(p_.vertices) for p_ in me.polygons]
+    zs = [v.z for v in base]; zmax, zmin = max(zs), min(zs)
+    tt = [(zmax - z) / (zmax - zmin) for z in zs]
+    BEND[ch.name] = dict(base=base, polys=polys, t=tt, frames={})
+for f_ in range(F0, F1 + 1):
+    scn.frame_set(f_); bt = _body_tree()
+    for ch in SW['chains']:
+        B = BEND[ch.name]; mw = ch.matrix_world.copy(); mwi = mw.inverted()
+        Vw = [mw @ v for v in B['base']]
+        if not bt.overlap(_BVT.FromPolygons(Vw, B['polys'])):
+            continue
+        near = [i for i, v in enumerate(Vw) if (bt.find_nearest(v)[3] or 1) < 0.02]
+        tc = float(np.clip(np.mean([B['t'][i] for i in near]), 0.05, 0.95))
+        cpt = sum((Vw[i] for i in near), Vector()) / len(near)
+        hips_w = Vector(tuple(ri.hips[f_ - F0]))
+        outw = Vector((cpt.x - hips_w.x, cpt.y - hips_w.y, 0)).normalized()
+        outl = (mwi.to_3x3() @ outw)
+        hump = [min(t_ / tc, (1 - t_) / (1 - tc)) for t_ in B['t']]
+        d = 0.0
+        for _ in range(60):
+            d += 0.002
+            Vb = [mw @ (v + outl * (d * h)) for v, h in zip(B['base'], hump)]
+            if not bt.overlap(_BVT.FromPolygons(Vb, B['polys'])):
+                break
+        B['frames'][f_] = (tc, d + 0.002, outl.copy())
+nkeys = 0
+for ch in SW['chains']:
+    B = BEND[ch.name]
+    if not B['frames']:
+        continue
+    fr_ = sorted(B['frames']); plan = dict(B['frames'])
+    last = fr_[-1]; tc_l, d_l, o_l = plan[last]
+    for j in range(1, 7):                      # ease back to straight
+        if last + j <= F1 and last + j not in plan:
+            plan[last + j] = (tc_l, d_l * (1 - float(ease(j / 6))), o_l)
+    for a_, b_ in zip(fr_, fr_[1:]):           # fill short gaps between contact frames
+        for g_ in range(a_ + 1, b_):
+            if g_ not in plan and b_ - a_ <= 4:
+                plan[g_] = plan[a_]
+    if ch.data.shape_keys is None:
+        ch.shape_key_add(name='Basis')
+    for f_, (tc, d, outl) in sorted(plan.items()):
+        sk = ch.shape_key_add(name=f'bend{f_}', from_mix=False)
+        for i, v in enumerate(B['base']):
+            h = min(B['t'][i] / tc, (1 - B['t'][i]) / (1 - tc))
+            sk.data[i].co = v + outl * (d * h)
+        for ff, val in ((F0, 0.0), (f_ - 1, 0.0), (f_, 1.0), (f_ + 1, 0.0)):
+            if F0 <= ff <= F1 + 1:
+                sk.value = val; sk.keyframe_insert('value', frame=ff)
+        nkeys += 1
+    for fc in ch.data.shape_keys.animation_data.action.fcurves:
+        for kp in fc.keyframe_points:
+            kp.interpolation = 'CONSTANT'
+    print('CHAIN BEND', ch.name, {f_: round(v[1] * 1000, 1) for f_, v in sorted(plan.items())})
 
 # ======================================================================= camera
 cam = bpy.data.objects.new('Cam', bpy.data.cameras.new('Cam')); scn.collection.objects.link(cam); scn.camera = cam
