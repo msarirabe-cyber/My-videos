@@ -154,6 +154,7 @@ def bucket_seat(name='BucketSeat', color=(0.55, 0.03, 0.02), w=None, d=None, hol
     leg holes, 1.4 cm walls. Origin = centre of the bottom, front = -Y."""
     import bpy, bmesh
     from mathutils import Vector
+    from mathutils import Matrix
     B = BUCKET
     w = w or B['w']; d = d or B['d']; hb, hf = B['h_back'], B['h_front']
     leg_r = leg_r or B['leg_r']
@@ -209,7 +210,9 @@ def bucket_seat(name='BucketSeat', color=(0.55, 0.03, 0.02), w=None, d=None, hol
             z = (hf + (hb - hf) * (fy ** 1.6)) - 0.02
             ex = sx * (w * 0.5 + 0.055)          # eye on an outside lug, clear of a big rider's hips/jacket
             bpy.ops.mesh.primitive_cube_add(size=1, location=(sx * (w * 0.5 + 0.025), sy * d * 0.38, z - 0.005))
-            lug = bpy.context.object; lug.name = f'{name}_lug'; lug.scale = (0.07, 0.03, 0.025); lug.parent = ob
+            lug = bpy.context.object; lug.name = f'{name}_lug'
+            lug.data.transform(Matrix.Diagonal((0.07, 0.03, 0.025, 1.0)))   # baked: uniform object scale (BVH distances stay metric)
+            lug.parent = ob
             bv = lug.modifiers.new('b', 'BEVEL'); bv.width = 0.006; bv.segments = 3
             lug.data.materials.append(ob.data.materials[0])
             bpy.ops.mesh.primitive_torus_add(major_radius=0.012, minor_radius=0.0035,
