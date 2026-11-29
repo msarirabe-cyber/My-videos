@@ -135,6 +135,9 @@ def _light(name, kind, loc, color, coll, size=0.5, energy=100.0):
         ld.size = size
     ob = bpy.data.objects.new(name, ld)
     ob.location = loc
+    # the fire's own smoke is lit by its emission; a light sitting inside the
+    # volume would turn the smoke into glowing pink cotton
+    ob.visible_volume_scatter = False
     coll.objects.link(ob)
     return ob
 
@@ -148,7 +151,8 @@ BLUE_RGB = (0.25, 0.45, 1.0)
 # --------------------------------------------------------------------------
 def fire_material(name="FX_fire_vol", smoke_density=4.0, smoke_color=(0.045, 0.043, 0.042),
                   flame_strength=18.0, flame_temp=(900.0, 2300.0), flame_gamma=1.6, suffix="_noise",
-                  flame_tint=(1.0, 0.62, 0.22), scatter=2.5):
+                  flame_tint=(1.0, 0.62, 0.22), scatter=2.5, flame_range=(0.0, 1.0),
+                  detail=0.0, detail_scale=6.0):
     """Volume shader for a Mantaflow fire/smoke domain.
     smoke: absorption + scatter (dark grey soot) from the 'density' grid,
     flame: emission coloured by a blackbody whose temperature follows 'flame'."""
@@ -179,10 +183,27 @@ def fire_material(name="FX_fire_vol", smoke_density=4.0, smoke_color=(0.045, 0.0
     sd = N("ShaderNodeMath"); sd.operation = "MULTIPLY"; sd.inputs[1].default_value = 0.5; sd.location = (30, 120)
     L(denk.outputs[0], sd.inputs[0]); L(sd.outputs[0], sca.inputs["Density"])
     # flame emission
+    # contrast: only the hotter part of the flame field glows, broken up by a
+    # fine animated noise so it reads as tongues, not as a glowing haze
+    fr = N("ShaderNodeMapRange"); fr.name = fr.label = "flame_range"; fr.interpolation_type = "SMOOTHSTEP"
+    fr.location = (-1000, -300); L(a_fl.outputs["Fac"], fr.inputs["Value"])
+    fr.inputs["From Min"].default_value, fr.inputs["From Max"].default_value = flame_range
+    pos = N("ShaderNodeNewGeometry"); pos.location = (-1400, -500)
+    dn = N("ShaderNodeTexNoise"); dn.noise_dimensions = "4D"; dn.name = dn.label = "flame_detail"
+    dn.location = (-1200, -500); L(pos.outputs["Position"], dn.inputs["Vector"])
+    dn.inputs["Scale"].default_value = detail_scale; dn.inputs["Detail"].default_value = 4.0
+    dn.inputs["Roughness"].default_value = 0.6
+    fcv = dn.inputs["W"].driver_add("default_value")
+    fcv.driver.type = "SCRIPTED"; fcv.driver.expression = "frame / 12.0"
+    dm = N("ShaderNodeMapRange"); dm.location = (-1000, -500); dm.name = "detail_range"; L(dn.outputs["Fac"], dm.inputs["Value"])
+    dm.inputs["From Min"].default_value, dm.inputs["From Max"].default_value = 0.35, 0.65
+    dm.inputs["To Min"].default_value, dm.inputs["To Max"].default_value = 1.0 - detail, 1.0 + detail
+    fd = N("ShaderNodeMath"); fd.operation = "MULTIPLY"; fd.location = (-800, -350)
+    L(fr.outputs[0], fd.inputs[0]); L(dm.outputs[0], fd.inputs[1])
     fpow = N("ShaderNodeMath"); fpow.operation = "POWER"; fpow.location = (-550, -250)
-    L(a_fl.outputs["Fac"], fpow.inputs[0]); fpow.inputs[1].default_value = flame_gamma
-    mr = N("ShaderNodeMapRange"); mr.location = (-350, -100)
-    L(a_fl.outputs["Fac"], mr.inputs["Value"])
+    L(fd.outputs[0], fpow.inputs[0]); fpow.inputs[1].default_value = flame_gamma
+    mr = N("ShaderNodeMapRange"); mr.location = (-350, -100); mr.name = mr.label = "flame_temp"
+    L(fd.outputs[0], mr.inputs["Value"])
     mr.inputs["To Min"].default_value, mr.inputs["To Max"].default_value = flame_temp
     bb = N("ShaderNodeBlackbody"); bb.location = (-150, -100); L(mr.outputs[0], bb.inputs[0])
     # AgX desaturates bright blackbody light towards salmon/pink: push it back to
@@ -548,8 +569,9 @@ def garage_fire(door_center, door_width, door_height, depth, start_frame, end_fr
     sh = max(0, 1 - f0)
     dom, vo = _domain(name, p0, p1, coll, res, cache, f0, f1, sh, noise=noise,
                   mat=fire_material(name + "_mat", smoke_density=2.5 * intensity,
-                                    flame_strength=30.0 * intensity, flame_temp=(1000.0, 2200.0),
-                                    flame_gamma=2.2,
+                                    flame_strength=30.0 * intensity, flame_temp=(1000.0, 2500.0),
+                                    flame_gamma=1.6, flame_range=(0.3, 0.95), detail=0.6,
+                                    detail_scale=5.0,
                                     suffix="_noise" if noise else ""),
                   vorticity=0.2, alpha=0.0, beta=4.5, burning_rate=0.75,
                   flame_smoke=1.4, flame_vorticity=0.7, flame_ignition=1.4,
@@ -630,8 +652,9 @@ def fireball(pos, start_frame, duration=40, preroll=0, linger=True, res=128, noi
     sh = max(0, 1 - f0)
     dom, vo = _domain(name, tuple(p0), tuple(p1), coll, res, cache, f0, f1, sh,
                   noise=noise, noise_strength=1.4,
-                  mat=fire_material(name + "_mat", smoke_density=2.5, flame_strength=40.0,
-                                    flame_temp=(1100.0, 2400.0), flame_gamma=1.8,
+                  mat=fire_material(name + "_mat", smoke_density=6.0, flame_strength=45.0,
+                                    flame_temp=(1000.0, 2700.0), flame_gamma=1.5,
+                                    flame_range=(0.5, 1.0), detail=0.8, detail_scale=9.0,
                                     suffix="_noise" if noise else ""),
                   vorticity=0.35, alpha=0.0, beta=2.0, burning_rate=0.6,
                   flame_smoke=1.0, flame_vorticity=1.0, flame_ignition=1.2,
@@ -689,9 +712,9 @@ def fireball(pos, start_frame, duration=40, preroll=0, linger=True, res=128, noi
             if t < 0:
                 env = 0.0
             elif t < 0.1:
-                env = t / 0.1 * 9000
+                env = t / 0.1 * 3000
             else:
-                env = 800 + 8200 * math.exp(-(t - 0.1) / 0.28)
+                env = 450 + 2550 * math.exp(-(t - 0.1) / 0.3)
             if not linger and t > 0.6:
                 env *= max(0.0, 1 - (t - 0.6) / 0.5)
             vals.append(env * (base[i] if t > 0.15 else 1.0) * size * size)

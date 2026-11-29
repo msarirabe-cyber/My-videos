@@ -15,10 +15,16 @@ for m in bpy.data.materials:
     if "smoke_density" in kv: n["smoke_density"].inputs[1].default_value = kv["smoke_density"]
     if "flame_strength" in kv: n["flame_strength"].inputs[1].default_value = kv["flame_strength"]
     if "tr" in kv: n["flame_tint"].inputs[7].default_value = (kv["tr"], kv["tg"], kv["tb"], 1)
+    if "lo" in kv:
+        n["flame_range"].inputs["From Min"].default_value = kv["lo"]; n["flame_range"].inputs["From Max"].default_value = kv["hi"]
+    if "t0" in kv: n["flame_temp"].inputs["To Min"].default_value = kv["t0"]
+    if "t1" in kv: n["flame_temp"].inputs["To Max"].default_value = kv["t1"]
+    if "detail" in kv:
+        n["detail_range"].inputs["To Min"].default_value = 1 - kv["detail"]; n["detail_range"].inputs["To Max"].default_value = 1 + kv["detail"]
+    if "dscale" in kv: n["flame_detail"].inputs["Scale"].default_value = kv["dscale"]
     for nd in n:
-        if nd.type == "MAP_RANGE":
-            if "t0" in kv: nd.inputs["To Min"].default_value = kv["t0"]
-            if "t1" in kv: nd.inputs["To Max"].default_value = kv["t1"]
+        if False:
+            pass
         if nd.type == "MATH" and nd.operation == "POWER" and "gamma" in kv:
             nd.inputs[1].default_value = kv["gamma"]
 sc.cycles.volume_step_rate = kv.get("step", 2.0)
