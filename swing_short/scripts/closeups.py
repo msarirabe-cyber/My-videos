@@ -299,6 +299,7 @@ def wedged():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     info = park.build(light='evening', ambulance=False)
     sw = info['swing']
+    sw['hang_half'] = float(os.environ.get('HANG', 0.62))
     a = chars.make_idiot()
     a[0].location = (0, 0, 0); bpy.context.view_layer.update()
     seq = mocap.Sequence(fps=30); seq.add('get_up_from_chair', end=0.8)
@@ -350,7 +351,8 @@ def wedged():
     res.hips = res.hips + off; res.M = res.M
     P = mocap.target_fk(T, res.M, res.hips)
     F = range(len(res.M))
-    for sd, ch in zip(('Left', 'Right'), sorted([o for o in sw['chains']], key=lambda o: -o.matrix_world.translation.x)[:2] if False else _front_chains(sw)):
+    grips = []
+    for sd, ch in zip(('Left', 'Right'), _front_chains(sw)):
         p0 = np.array(ch.matrix_world.translation)
         d = np.array(ch.matrix_world.to_3x3() @ Vector((0, 0, -1)))
         L = ch.dimensions.z
@@ -358,19 +360,70 @@ def wedged():
         t = (p0[2] - tz) / max(-d[2], 1e-6)
         g = p0 + d * t
         out = np.array([np.sign(g[0] - hip[0] - off[0]), 0, 0])
-        wrist = g + np.array([0, 0, -0.07]) + out * 0.03
+        # real grip on a vertical chain: hand on the INSIDE of the chain, palm facing it,
+        # fingers horizontal (forward) wrapping round it, elbow down and in (never across the chain)
+        fwd_h = np.array([0.0, -1.0, 0.0])
+        wrist = g - out * (0.006 + 0.016) - fwd_h * 0.085      # chain lies across the BASE of the fingers
         sh = P[f, T.j(sd + 'Arm')]
-        res.M = hp.reach(T, res.M, res.hips, sd, wrist, pole=sh + out * 0.5 + np.array([0, 0.3, -0.3]))
-        res.M = hp.set_hand(T, res.M, sd, F, np.array([0, -0.2, 1.0]), -out + np.array([0, -0.4, 0]))
-        res.M = hp.curl(T, res.M, sd, F, (60, 70, 50), thumb=(20, 40, 30))
+        res.M = hp.reach(T, res.M, res.hips, sd, wrist, pole=sh - out * 0.45 + np.array([0, -0.05, -0.55]))   # elbows in at his sides, inside the chains
+        res.M = hp.set_hand(T, res.M, sd, F, fwd_h, out)
+        grips.append((sd, ch, -out))
+    # auto-grip on the still frame (UPDATES 2026-11-29): palm onto the chain, fingers curl until they touch
+    one = type('R', (), {})(); one.T = T; one.M = res.M[f:f + 1].copy(); one.hips = res.hips[f:f + 1].copy(); one.action = res.action
+    w1 = lambda: hp.write_exact(one, FR)
+    w1()
+    for sd, ch, push in grips:
+        d = hp.fit_hold(T, one, sd, ch, push, FR, w1, clearance=0.009, curl_fingers=False)
+        r = hp.grip_joints(T, one, sd, ch, FR, w1, clearance=0.007)
+        w1(); bpy.context.scene.frame_set(FR)
+        pb = T.arm.pose.bones[T.bnames[T.j(sd + 'HandIndex2')]]
+        print('AFTERGRIP', sd, [round(x, 3) for x in pb.rotation_quaternion], 'FR', FR, 'f', f)
+    for k in range(len(res.M)):
+        res.M[k] = one.M[0]
     rewrite(res)
+    bpy.context.scene.frame_set(FR); bpy.context.view_layer.update()
+    for bn in ('LeftHandIndex1', 'LeftHandIndex2', 'LeftHandIndex3'):
+        i_ = T.j(bn); pb = T.arm.pose.bones[T.bnames[i_]]
+        print('FINGER', bn, T.bnames[i_], 'posed quat', [round(x, 3) for x in pb.rotation_quaternion], 'M one vs res', np.round(np.abs(one.M[0, i_] - res.M[f, i_]).max(), 4), 'frame', FR, 'act', T.arm.animation_data.action.name)
     a[0].location = (0, 0, 0)          # offsets now live in the action (hips)
     bpy.context.scene.frame_set(FR)
+    from mathutils.bvhtree import BVHTree
+    dg = bpy.context.evaluated_depsgraph_get()
+    def wtree(o):
+        eo = o.evaluated_get(dg); me = eo.to_mesh(); mw = eo.matrix_world
+        vs = [mw @ v.co for v in me.vertices]; ps = [tuple(p.vertices) for p in me.polygons]; eo.to_mesh_clear()
+        return BVHTree.FromPolygons(vs, ps)
+    bt = [(o.name, wtree(o)) for o in a[2]]
+    jk = body_pts([o for o in a[2] if o.name == 'Object_17'])
+    for z0 in (0.8, 0.85, 0.9, 0.95, 1.0):
+        band = jk[(jk[:, 2] > z0) & (jk[:, 2] < z0 + 0.05)]
+        if len(band):
+            print('JACKET z', z0, 'x', round(float(band[:, 0].min()), 3), round(float(band[:, 0].max()), 3), 'y', round(float(band[:, 1].min()), 3), round(float(band[:, 1].max()), 3))
+    for ch in sw['chains']:
+        e = ch.evaluated_get(dg); me = e.to_mesh(); cw = np.array([e.matrix_world @ v.co for v in me.vertices]); e.to_mesh_clear()
+        sel = cw[(cw[:, 2] > 0.85) & (cw[:, 2] < 0.95)]
+        print('CHAINPOS', ch.name, 'x', np.round(sel[:, 0].mean(), 3), 'y', np.round(sel[:, 1].mean(), 3))
+    for ch in sw['chains']:
+        ct = wtree(ch)
+        hits = {}
+        for n, t in bt:
+            ov = t.overlap(ct)
+            if ov:
+                ob = [o for o in a[2] if o.name == n][0]
+                eo = ob.evaluated_get(dg); me = eo.to_mesh(); mw = eo.matrix_world
+                zs = [(mw @ me.polygons[i].center).z for i, _ in ov]; eo.to_mesh_clear()
+                hits[n] = (len(ov), round(min(zs), 2), round(max(zs), 2))
+        print('CHAIN overlap tris', ch.name, hits)
     c = Vector((top.x, top.y - 0.1, 0.75))
     camera(c + Vector((0.9, -1.4, 0.35)), c, 40)
     render(OUT + '_wedged.png', SAMPLES)
     camera(c + Vector((-1.6, -2.6, 0.6)), c + Vector((0, 0, 0.3)), 28)
     render(OUT + '_wedged_wide.png', SAMPLES)
+    for sd, ch, push in grips:
+        Pq = mocap.target_fk(T, one.M, one.hips)[0]; hpnt = Vector(tuple(Pq[T.j(sd + 'Hand')]))
+        for i, off in enumerate((Vector((0, -0.35, 0.05)), Vector((float(-push[0]) * 0.35, -0.12, 0.1)), Vector((0, 0.05, 0.38)))):
+            camera(hpnt + off, hpnt + Vector((0, -0.05, 0.0)), 50)
+            render(OUT + f'_grip{sd}{i}.png', SAMPLES, 720, 720)
 
 
 if __name__ == '__main__' or True:
