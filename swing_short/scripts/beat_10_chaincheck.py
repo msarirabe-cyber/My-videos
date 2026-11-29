@@ -13,3 +13,24 @@ for fr in range(F0, F1 + 1, 3):
                     bad.setdefault((name, i, pj), []).append((fr, round(float(D[k]), 3), np.round(CP[k[0]], 2).tolist()))
 for k, v in bad.items():
     print('CHAINHIT', k, 'side', EYES[k[1]][0], 'eye', np.round(EYES[k[1]][1], 2).tolist(), len(v), v[:3])
+
+# triangle-exact: BVHTree.overlap of every chain piece against every character's posed mesh, every frame
+from mathutils.bvhtree import BVHTree as _BT
+def _wt(o):
+    dg = bpy.context.evaluated_depsgraph_get(); eo = o.evaluated_get(dg); me = eo.to_mesh(); mw = eo.matrix_world
+    vs = [mw @ v.co for v in me.vertices]; ps = [tuple(p.vertices) for p in me.polygons]; eo.to_mesh_clear()
+    return _BT.FromPolygons(vs, ps)
+_ov = {}
+for fr in range(F0, F1 + 1):
+    scn.frame_set(fr); update_chains(fr); bpy.context.view_layer.update()
+    cts = [(o.name, _wt(o)) for o in CH_OBJS]
+    for name, (arm_, r_) in CHARS.items():
+        for bo in mocap.body_meshes(arm_):
+            bt = _wt(bo)
+            for cn, ct in cts:
+                n = len(bt.overlap(ct))
+                if n:
+                    _ov.setdefault(name, []).append((fr, cn, n))
+for name in CHARS:
+    v = _ov.get(name, [])
+    print('OVERLAP chain-vs-' + name, 'frames:', sorted(set(f for f, _, _ in v)), 'tri pairs:', sum(n for _, _, n in v))
