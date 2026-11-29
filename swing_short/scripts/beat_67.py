@@ -376,10 +376,99 @@ for sd, wrist, out in GRIPS:
     for k in hp._subtree(T, h):
         RI.M[:, k] = one.M[0, k]
 mocap.write_action(T, RI.M, RI.hips, F0, RI.action.name)     # heading 0: not turned, posed == FK
-# wedged recipe (closeups.wedged): jacket hem tucked into the bucket + Shrinkwrap OUTSIDE on jeans/jacket
+# bucket fits around HIM (his hips/legs never move relative to it): every bucket vertex closer than
+# 8 mm to (or inside) his jeans/jacket is pushed out along their surface normal, and the push is
+# spread smoothly over 3 cm so the 1.4 cm wall keeps its thickness (leg holes widen, back/floor give way)
 piv.rotation_euler = (0, 0, 0); scn.frame_set(F0); bpy.context.view_layer.update()
+def _fit_seat(seat, bodies, clear=0.008, spread=0.03, passes=4):
+    from mathutils.kdtree import KDTree
+    mw = seat.matrix_world; mwi = mw.inverted()
+    for ps in range(passes):
+        trs = [hp._bvh(o) for o in bodies]
+        V = np.array([tuple(mw @ v.co) for v in seat.data.vertices])
+        disp = np.zeros_like(V); need = 0
+        for i, p_ in enumerate(V):
+            best = None
+            for tree, a_, b_ in trs:
+                lp = a_[:3, :3] @ p_ + a_[:3, 3]
+                loc, nrm, _, dist = tree.find_nearest(Vector(tuple(lp)))
+                if loc is None or dist > clear + 0.01:
+                    continue
+                wl = b_[:3, :3] @ np.array(loc) + b_[:3, 3]; wn = b_[:3, :3] @ np.array(nrm); wn /= np.linalg.norm(wn) + 1e-9
+                sd = float((p_ - wl) @ wn)
+                if sd < clear and (best is None or sd < best[0]):
+                    best = (sd, wn)
+            if best is not None:
+                disp[i] = best[1] * (clear - best[0] + 0.001); need += 1
+        if need == 0:
+            return ps
+        kd = KDTree(len(V))
+        for i, p_ in enumerate(V):
+            kd.insert(p_, i)
+        kd.balance()
+        out = np.zeros_like(V); idx = np.nonzero(np.linalg.norm(disp, axis=1) > 0)[0]
+        for i in idx:
+            for co, j, dd in kd.find_range(V[i], spread):
+                w_ = 1.0 - dd / spread
+                cand = disp[i] * w_
+                if np.linalg.norm(cand) > np.linalg.norm(out[j]):
+                    out[j] = cand
+        for j, v in enumerate(seat.data.vertices):
+            v.co = mwi @ Vector(tuple(V[j] + out[j]))
+        seat.data.update(); bpy.context.view_layer.update()
+        print('  FITSEAT pass', ps, 'vertices pushed', need, 'max push mm', round(float(np.linalg.norm(disp, axis=1).max() * 1000), 1))
+    return passes
 print('TUCK', cu.tuck_jacket([o for o in mesh_i if o.name == 'Object_17'][0], SEAT))
-cu.keep_outside([o for o in mesh_i if o.name in ('Object_13', 'Object_17')], [SEAT] + list(SW['chains']), offset=0.005)
+_fit_seat(SEAT, [o for o in mesh_i if o.name in ('Object_13', 'Object_17')])
+def _seat_tri_fix(seat, bodies, step=0.006, spread=0.025, iters=45):
+    """triangle-exact: while any bucket triangle overlaps his jeans/jacket, push the vertices of those
+    bucket triangles away from the body (along the body normal at the nearest point), spread smoothly"""
+    from mathutils.bvhtree import BVHTree
+    from mathutils.kdtree import KDTree
+    for it in range(iters):
+        dg = bpy.context.evaluated_depsgraph_get()
+        mw = seat.matrix_world; mwi = mw.inverted()
+        V = np.array([tuple(mw @ v.co) for v in seat.data.vertices])
+        st = BVHTree.FromPolygons([Vector(tuple(p_)) for p_ in V], [tuple(pl.vertices) for pl in seat.data.polygons])
+        hitv = set(); n_ov = 0
+        trees = []
+        for o in bodies:
+            eo = o.evaluated_get(dg); me = eo.to_mesh(); m2 = eo.matrix_world
+            vs = [m2 @ v.co for v in me.vertices]; ps = [tuple(pl.vertices) for pl in me.polygons]; eo.to_mesh_clear()
+            bt = BVHTree.FromPolygons(vs, ps); trees.append(bt)
+            ov = st.overlap(bt); n_ov += len(ov)
+            for si, _ in ov:
+                hitv.update(seat.data.polygons[si].vertices)
+        print('  SEATTRI iter', it, 'overlaps', n_ov)
+        if n_ov == 0:
+            return 0
+        disp = np.zeros_like(V)
+        for i in hitv:
+            best = None
+            for bt in trees:
+                loc, nrm, _, dist = bt.find_nearest(Vector(tuple(V[i])))
+                if loc is not None and (best is None or dist < best[2]):
+                    best = (np.array(loc), np.array(nrm), dist)
+            n_ = best[1] / (np.linalg.norm(best[1]) + 1e-9)
+            disp[i] = n_ * step
+        kd = KDTree(len(V))
+        for i, p_ in enumerate(V):
+            kd.insert(p_, i)
+        kd.balance()
+        out = np.zeros_like(V)
+        for i in hitv:
+            for co, j, dd in kd.find_range(V[i], spread):
+                cand = disp[i] * (1.0 - dd / spread)
+                if np.linalg.norm(cand) > np.linalg.norm(out[j]):
+                    out[j] = cand
+        for j, v in enumerate(seat.data.vertices):
+            v.co = mwi @ Vector(tuple(V[j] + out[j]))
+        seat.data.update(); bpy.context.view_layer.update()
+    return n_ov
+print('TUCK2', cu.tuck_jacket([o for o in mesh_i if o.name == 'Object_17'][0], SEAT, margin=0.03))
+_seat_tri_fix(SEAT, [o for o in mesh_i if o.name in ('Object_13', 'Object_17')])
+# wedged recipe (closeups.wedged): jacket hem tucked into the bucket + Shrinkwrap OUTSIDE on jeans/jacket
+# (Shrinkwrap keep_outside dropped: the bucket is fitted to him instead, it fought the fitted rim)
 # confetti continuity from beats 4-5 (frame 244): grass pieces stay put, pieces on him follow his bones
 import confetti
 piv.rotation_euler = (0, 0, 0); scn.frame_set(F0); bpy.context.view_layer.update()
@@ -684,5 +773,10 @@ if '--seatdbg' in args:
         if ov:
             P = np.array([tuple(bc[i]) for i, _ in ov]); Q = np.array([tuple(sc[j]) for _, j in ov])
             print('SEATOV', o.name, len(ov), 'body pts x', np.round(P[:, 0].min(), 3), np.round(P[:, 0].max(), 3), 'y', np.round(P[:, 1].min(), 3), np.round(P[:, 1].max(), 3), 'z', np.round(P[:, 2].min(), 3), np.round(P[:, 2].max(), 3))
+            reg = {}
+            for q in Q:
+                r_ = 'floor' if q[2] < 0.445 else ('front' if q[1] < -0.11 else ('back' if q[1] > 0.11 else ('side' if abs(q[0]) > 0.15 else 'mid')))
+                reg[r_] = reg.get(r_, 0) + 1
+            print('   regions', reg)
             print('   seat pts y', np.round(Q[:, 1].min(), 3), np.round(Q[:, 1].max(), 3), 'z', np.round(Q[:, 2].min(), 3), np.round(Q[:, 2].max(), 3))
     sp = np.array([tuple(SEAT.matrix_world @ v.co) for v in SEAT.data.vertices]); print('SEAT bbox', np.round(sp.min(0), 3), np.round(sp.max(0), 3))
