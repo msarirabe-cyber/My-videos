@@ -98,10 +98,11 @@ elif what == "compare":
 elif what == "faces":
     studio.render_settings(1080, 1920, spp)
     em = eyes_mid()
-    studio.camera(em + Vector((0, 0.0, -0.045)), 0.50, 18, em.z - 0.01, 60)
+    yaw = float(os.environ.get("FACE_YAW", "0"))
+    studio.camera(em + Vector((0, 0.0, -0.045)), 0.55, yaw, em.z - 0.01, 55)
     presets = a[4].split(",") if len(a) > 4 else ["neutral", "smile", "big_smile", "grin", "shock", "sad", "angry",
                                                   "disgusted", "blink", "talk_open", "talk_O", "look_left", "look_right"]
     for p in presets:
         face_ctl.pose(rig, p); sc.frame_set(F)
-        shot(f"{out}/face_{p}.png")
+        shot(f"{out}/face_{p}{os.environ.get('FACE_SUFFIX', '')}.png")
 print("STILLS DONE", what)

@@ -5,7 +5,7 @@ relax_hands(rig)          - natural relaxed curl (CLAUDE.md 10.3/10.8): pinky cu
 import math
 from mathutils import Quaternion
 
-RELAX = {"Index": (8, 14, 10), "Middle": (11, 17, 12), "Ring": (14, 20, 14), "Pinky": (18, 24, 16), "Thumb": (0, 8, 10)}
+RELAX = {"Index": (16, 24, 14), "Middle": (20, 28, 16), "Ring": (24, 30, 18), "Pinky": (28, 34, 20), "Thumb": (6, 12, 12)}   # review: fingers gently together + curled, pinky most
 
 
 def finger_bones(rig):

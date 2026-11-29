@@ -47,7 +47,7 @@ def apply(rig):
             elif "eyebrow" in n:
                 simple_material(m, "eyebrow001.png", 0.7, tint=BROW_TINT); m.blend_method = 'HASHED'
             elif "eyelashes" in n:
-                simple_material(m, "eyelashes01.png", 0.6, tint=(0.10, 0.08, 0.07)); m.blend_method = 'HASHED'
+                simple_material(m, "eyelashes01.png", 0.6, tint=(0.22, 0.15, 0.10)); m.blend_method = 'HASHED'
             elif "teeth" in n:
                 simple_material(m, "teeth.png", 0.25)
             elif "tongue" in n:
@@ -68,11 +68,14 @@ def apply(rig):
             if "high-poly" in o.name:
                 for n in nt.nodes:
                     if n.bl_idname == 'ShaderNodeBsdfPrincipled' and n.inputs['Transmission Weight'].default_value > 0.5:
-                        n.inputs['Specular IOR Level'].default_value = 0.45
+                        n.inputs['Specular IOR Level'].default_value = 0.18
+                        n.inputs['Roughness'].default_value = 0.2
                 tex = [n for n in nt.nodes if n.bl_idname == 'ShaderNodeTexImage'][0]
                 bs = [l.to_node for l in nt.links if l.from_node == tex and l.to_socket.name == 'Base Color'][0]
                 hsv = nt.nodes.new('ShaderNodeHueSaturation')
-                hsv.inputs['Saturation'].default_value = 1.25; hsv.inputs['Value'].default_value = 0.85
+                # independent review: irises read reddish -> shift to a warm dark brown
+                hsv.inputs['Hue'].default_value = 0.515; hsv.inputs['Saturation'].default_value = 1.05
+                hsv.inputs['Value'].default_value = 0.5
                 nt.links.new(tex.outputs[0], hsv.inputs['Color']); nt.links.new(hsv.outputs[0], bs.inputs['Base Color'])
             elif o == body:
                 for n in nt.nodes:

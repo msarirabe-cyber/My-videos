@@ -104,6 +104,55 @@ def make_cup():
     return o
 
 
+def make_pull(c, n, ac):
+    """steel door pull: 22 cm bar (2.2 cm thick, rounded ends) on two 4.5 cm posts, screwed to a wooden door leaf.
+    Built along local Z (bar) / +X (posts, toward the door), then turned so the bar lies across the palm and the door is
+    beyond the fingers."""
+    steel = bpy.data.materials.new("pull_steel"); steel.use_nodes = True
+    b = steel.node_tree.nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value = (0.62, 0.62, 0.64, 1); b.inputs["Metallic"].default_value = 1.0
+    b.inputs["Roughness"].default_value = 0.28; b.inputs["Anisotropic"].default_value = 0.6
+    wood = bpy.data.materials.new("door_wood"); wood.use_nodes = True
+    nt = wood.node_tree; b2 = nt.nodes["Principled BSDF"]
+    wv = nt.nodes.new("ShaderNodeTexWave"); wv.inputs["Scale"].default_value = 3.0; wv.inputs["Distortion"].default_value = 6.0
+    cr = nt.nodes.new("ShaderNodeValToRGB"); cr.color_ramp.elements[0].color = (0.20, 0.10, 0.05, 1); cr.color_ramp.elements[1].color = (0.36, 0.20, 0.10, 1)
+    nt.links.new(wv.outputs[0], cr.inputs[0]); nt.links.new(cr.outputs[0], b2.inputs["Base Color"]); b2.inputs["Roughness"].default_value = 0.5
+    parts = []
+    def capsule(name, p0, p1, r):
+        bm = bmesh.new()
+        L = (Vector(p1) - Vector(p0)).length
+        bmesh.ops.create_cone(bm, cap_ends=True, segments=24, radius1=r, radius2=r, depth=L)
+        for v in bm.verts:                                  # round the ends (half-sphere-ish)
+            z = v.co.z
+            if abs(abs(z) - L / 2) < 1e-6:
+                rr = (v.co.x ** 2 + v.co.y ** 2) ** 0.5
+                if rr < 1e-6:
+                    v.co.z = np.sign(z) * (L / 2 + r * 0.8)
+        me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
+        for p in me.polygons:
+            p.use_smooth = True
+        o = bpy.data.objects.new(name, me); sc.collection.objects.link(o)
+        o.modifiers.new("sub", 'SUBSURF').levels = 2
+        o.matrix_world = Matrix.Translation((Vector(p0) + Vector(p1)) / 2) @ Vector((0, 0, 1)).rotation_difference(Vector(p1) - Vector(p0)).to_matrix().to_4x4()
+        me.materials.append(steel); parts.append(o)
+        return o
+    capsule("Pull_bar", (0, 0, -0.11), (0, 0, 0.11), 0.011)
+    for z in (-0.08, 0.08):
+        capsule("Pull_post", (0.005, 0, z), (0.05, 0, z), 0.007)
+    bpy.ops.mesh.primitive_cube_add(size=1); door = bpy.context.object; door.name = "Pull_door"
+    door.scale = (0.04, 0.8, 1.6); door.location = (0.07, 0.0, 0.2)
+    bv = door.modifiers.new("bevel", 'BEVEL'); bv.width = 0.004; bv.segments = 3
+    door.data.materials.append(wood); parts.append(door)
+    # local frame -> world: Z = across the palm, X = out of the palm
+    zw = ac.normalized(); xw = (n - n.project(zw)).normalized(); yw = zw.cross(xw)
+    R = Matrix((xw, yw, zw)).transposed().to_4x4()
+    T = Matrix.Translation(c + n * (0.013 + 0.011)) @ R
+    for o in parts:
+        o.matrix_world = T @ o.matrix_world
+    bpy.context.view_layer.update()
+    return parts[0]
+
+
 def place_in_palm(obj, centre, n, fwd, across, axis_local, gap):
     """object axis (local) along `across` (so fingers wrap round it), surface `gap` off the palm"""
     rot = Vector(axis_local).rotation_difference(across).to_matrix().to_4x4()
@@ -121,7 +170,7 @@ if not only or "relaxed" in only or "fist" in only:
     c, n, fw, ac = hand_frame(rig, "Right")
     cam_on(c, -n + Vector((0, -1.5, 0)), Vector((-0.4, -1, 0.3)), dist=0.38)
     shot("relaxed")
-    set_fingers(rig, "Right", (80, 95, 70), thumb=(25, 35, 40))
+    set_fingers(rig, "Right", (72, 85, 55), thumb=(25, 35, 35))
     for F in FING:
         pass
     shot("fist")
@@ -173,52 +222,16 @@ if not only or "handle" in only:
         d = np.linalg.norm(P[:, res.T.map["RightHand"]] - P[:, res.T.map["Spine2"]], axis=1)
         hz = P[:, res.T.map["RightHand"], 2] - P[:, res.T.map["RightArm"], 2]
         return res.frames[0] + int(np.argmax(d - 2 * np.abs(hz + 0.3)))   # hand out in front, a bit below the shoulder
-    res, f = pose_clip("drink_coffee", chest, 0.0, 9.0)
+    res, f = pose_clip("pass_object", reach, 0.0, 7.0)
     pose_cast.relax_hands(rig); set_fingers(rig, "Right", (0, 0, 0), thumb=(0, 0, 0))
-    before = set(bpy.data.objects)
-    bpy.ops.import_scene.gltf(filepath=os.path.join(PROPS, "jug_01", "jug_01.gltf"))
-    jug = [o for o in bpy.data.objects if o not in before and o.type == 'MESH'][0]
-    for o in set(bpy.data.objects) - before - {jug}:
-        bpy.data.objects.remove(o)
-    jug.parent = None
-    bpy.context.view_layer.update()
-    co = np.array([jug.matrix_world @ v.co for v in jug.data.vertices])
-    cen = co.mean(0); r = np.linalg.norm(co[:, :2] - cen[:2], axis=1)
-    # the handle = the outlying part with the biggest vertical extent (the spout is short, the handle is a tall loop)
-    ang = np.arctan2(co[:, 1] - cen[1], co[:, 0] - cen[0])
-    far = r > np.percentile(r, 96)
-    best = None
-    for b0 in np.linspace(-np.pi, np.pi, 24, endpoint=False):
-        m = far & (np.abs(((ang - b0 + np.pi) % (2 * np.pi)) - np.pi) < np.pi / 12)
-        if m.sum() > 20:
-            ext = np.ptp(co[m, 2])
-            if best is None or ext > best[0]:
-                best = (ext, m)
-    hdl = co[best[1] & (r > np.percentile(r[best[1]], 50))]
-    hz = co[:, 2].max() - co[:, 2].min()
-    print("JUG size", (co.max(0) - co.min(0)).round(3))
     c, n, fw, ac = hand_frame(rig, "Right")
-    # handle bar vertical in the jug; hand hangs with fingers down: handle bar must lie ACROSS the palm
-    hc = Vector(hdl.mean(0))
-    # jug upright (tilted like the cup so the vertical handle bar lies across the palm), body away from the wrist
-    up_axis = ac if ac.z > 0 else -ac                  # the handle bar lies exactly across the palm
-    R = Vector((0, 0, 1)).rotation_difference(up_axis).to_matrix().to_4x4()
-    jug.matrix_world = R @ Matrix.Translation(-hc) @ jug.matrix_world
-    bpy.context.view_layer.update()
-    # spin about its axis so the jug body sits in front of the fingers (away from the palm)
-    cen_w = Vector(np.array([jug.matrix_world @ v.co for v in jug.data.vertices]).mean(0))
-    away = (cen_w - Vector((0, 0, 0))); away -= away.project(up_axis)
-    want = n - n.project(up_axis)
-    jug.matrix_world = Matrix.Rotation(away.angle(want) * (1 if away.cross(want).dot(up_axis) > 0 else -1), 4, up_axis) @ jug.matrix_world
-    bpy.context.view_layer.update()
-    # the bar sits in the palm (~1.5 cm off the palm skin)
-    jug.location += c + n * 0.022
-    bpy.context.view_layer.update()
+    jug = make_pull(c, n, ac)
     g = grip.autogrip(rig, "Right", [jug], step=2.0, gap=0.0015)
-    print("JUG GRIP", {k: (round(v[0]), v[1]) for k, v in g.items()})
-    cam_on(c, n * -1 + ac * 0.6 + Vector((0, -1, 0)), Vector((0, -1, 0.2)), dist=0.55, lens=45)
+    print("PULL GRIP", {k: (round(v[0]), v[1]) for k, v in g.items()})
+    cam_on(c, -n + fw * 0.3, ac * 0.5 + Vector((0, 0, 0.3)), dist=0.42, lens=50)
     shot("handle")
-    bpy.data.objects.remove(jug)
+    for o in [o for o in bpy.data.objects if o.name.startswith("Pull")]:
+        bpy.data.objects.remove(o)
 # ---------------------------------------------------------------- handshake with a second cast member
 if not only or "handshake" in only:
     seq = mocap.Sequence(30); seq.add("handshake")
@@ -254,7 +267,7 @@ if not only or "handshake" in only:
     rigB.matrix_world = Matrix.Rotation(math.pi, 4, 'Z') @ rigB.matrix_world
     bpy.context.view_layer.update()
     pB, nB, fwB, acB = hand_frame(rigB, "Right")
-    shift = (pA + nA * 0.035) - pB; shift.z = (pA - pB).z
+    shift = (pA + nA * 0.045) - pB; shift.z = (pA - pB).z
     rigB.location += shift; bpy.context.view_layer.update()
     pose_cast.relax_hands(rig); pose_cast.relax_hands(rigB)
     set_fingers(rig, "Right", (0, 0, 0)); set_fingers(rigB, "Right", (0, 0, 0))
