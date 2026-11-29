@@ -250,11 +250,17 @@ def _curl_one(T, M, side, f, fg, k, deg):
     kids = _children(T, b)
     if b is None or not kids:
         return M
-    c = kids[0]
-    d = (M[f, b] @ T.R[b].T) @ (T.H[c] - T.H[b]); d /= np.linalg.norm(d) + 1e-9
-    ax = np.cross(d, n)
-    if np.linalg.norm(ax) < 1e-6:
-        return M
+    # finger joints are hinges about the knuckle axis across the hand (constant per hand
+    # orientation): axis = hand direction x palm normal, so every joint bends toward the palm
+    Rh = M[f, h] @ T.R[h].T
+    if fg == 'Thumb':
+        c = kids[0]
+        d = (M[f, b] @ T.R[b].T) @ (T.H[c] - T.H[b]); d /= np.linalg.norm(d) + 1e-9
+        ax = np.cross(d, n)
+        if np.linalg.norm(ax) < 1e-3:
+            return M
+    else:
+        ax = np.cross(Rh @ d0, n)
     Rk = mocap.rot_axis(ax / np.linalg.norm(ax), math.radians(deg))
     M = M.copy()
     for s in _subtree(T, b):
@@ -325,7 +331,7 @@ def _depth(tree, mwi, mw, pts):
     return min(_signed(tree, mwi, mw, p) for p in pts)
 
 
-def fit_hold(T, res, side, obj, push_dir, frame, write, max_iter=8, clearance=0.0015):
+def fit_hold(T, res, side, obj, push_dir, frame, write, max_iter=8, clearance=0.0015, curl_fingers=True):
     """single-frame fit: (1) push the hand out along push_dir until no hand/glove
     vertex is inside obj, (2) curl every finger joint by joint, stopping each
     finger when its own vertices touch the surface. `write()` re-keys the action."""
@@ -353,7 +359,7 @@ def fit_hold(T, res, side, obj, push_dir, frame, write, max_iter=8, clearance=0.
         res.M = reach(T, res.M, res.hips, side, tgt)
         write()
     # fingers: step all joints of one finger together; stop that finger at contact
-    for fg in FINGERS:
+    for fg in (FINGERS if curl_fingers else ()):
         lim = (40, 50, 40) if fg == 'Thumb' else (80, 95, 70)
         done = 0
         # a finger that starts INSIDE the object first opens (up to 45 deg) until it is clear
@@ -563,3 +569,64 @@ def write_exact(res, start_frame=1, samples=4):
         bpy.context.scene.frame_set(start_frame + int(f)); bpy.context.view_layer.update()
         got2.append(np.array(T.arm.matrix_world @ hb.head))
     return float(np.abs(np.array(got2) - want).max())
+
+
+def _segment_sets(meshes, side):
+    """per mesh: {(finger, k): vertex indices} with k = 1..4 from the strongest group name"""
+    import re
+    out = []
+    for o in meshes:
+        names = {g.index: g.name for g in o.vertex_groups}
+        sets = {}
+        for v in o.data.vertices:
+            best, bw = None, 0
+            for g in v.groups:
+                if g.weight > bw:
+                    best, bw = names.get(g.group), g.weight
+            if not best:
+                continue
+            for fg in FINGERS:
+                m = re.search(side + 'Hand' + fg + r'(\d)', best)
+                if m:
+                    sets.setdefault((fg, int(m.group(1))), []).append(v.index); break
+        out.append((o, sets))
+    return out
+
+
+def grip_joints(T, res, side, obj, frame, write, clearance=0.002, step=4.0,
+                limits=((90, 100, 80), (50, 60, 60))):
+    """UPDATES 2026-11-29 auto-grip: for each finger curl joint 1, then 2, then 3, step by
+    step within the joint limits; each joint stops the moment the finger part beyond it
+    touches the object (<= clearance). Thumb closes from the other side the same way."""
+    import bpy
+    if isinstance(obj, dict) and 'trees' in obj:
+        trees = obj['trees']
+    else:
+        trees = [_bvh(o) for o in (obj if isinstance(obj, (list, tuple)) else [obj])]
+    segs = _segment_sets(mocap.body_meshes(T.arm), side)
+
+    def depth(fg, kmin):
+        bpy.context.scene.frame_set(frame)
+        d = 1.0
+        for o, s in segs:
+            idx = sum((v for (f, k), v in s.items() if f == fg and k >= kmin), [])
+            if idx:
+                d = min(d, _depth_all(trees, _eval_verts(o, idx)))
+        return d
+    report = {}
+    for fg in FINGERS:
+        lim = limits[1] if fg == 'Thumb' else limits[0]
+        for k in (1, 2, 3):
+            done = 0.0
+            if depth(fg, k) < clearance:          # this part already touches: joint stays
+                report[f'{fg}{k}'] = 'touch'
+                continue
+            while done + step <= lim[k - 1]:
+                old = res.M.copy()
+                res.M = _curl_one(T, res.M, side, 0, fg, k - 1, step); write()
+                if depth(fg, k) < clearance:       # the part this joint moves touches -> stop the joint
+                    res.M = old; write(); break
+                done += step
+            report[f'{fg}{k}'] = done
+        report[fg] = round(float(depth(fg, 1)), 4)
+    return report
