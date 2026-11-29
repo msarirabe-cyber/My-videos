@@ -81,6 +81,39 @@ def apply_clip(maker, clip, at, heading, start=0.0):
     return root, arm, meshes, res
 
 
+def tri_clear(Tx, one, side, objs, push, frame, wr1):
+    """beat 4-5 recipe: triangle-level clearance - back the hand off along `push` 2 mm at a time, then open
+    the fingers 4 deg at a time, until no hand/body triangle overlaps objs; then 4 mm margin"""
+    from mathutils.bvhtree import BVHTree as _BT
+    def _tree(objs_):
+        dg_ = bpy.context.evaluated_depsgraph_get(); V_ = []; F_ = []
+        for o_ in objs_:
+            e_ = o_.evaluated_get(dg_); me_ = e_.to_mesh(); mw_ = e_.matrix_world; off_ = len(V_)
+            V_ += [mw_ @ v.co for v in me_.vertices]; F_ += [[off_ + i for i in p_.vertices] for p_ in me_.polygons]; e_.to_mesh_clear()
+        return _BT.FromPolygons(V_, F_)
+    def _n():
+        bpy.context.scene.frame_set(frame)
+        return len(_tree(mocap.body_meshes(Tx.arm)).overlap(_tree(objs)))
+    h = Tx.j(side + 'Hand'); pdir = np.asarray(push, float) / np.linalg.norm(push)
+    def _move(dv):
+        Ph_ = mocap.target_fk(Tx, one.M, one.hips)[0][h]
+        keep = {k: one.M[0, k].copy() for k in hp._subtree(Tx, h)}
+        one.M = hp.reach(Tx, one.M, one.hips, side, (Ph_ + dv)[None])
+        for k, v in keep.items():
+            one.M[0, k] = v
+    n0 = _n()
+    for it_ in range(40):
+        n_ = _n()
+        if n_ == 0:
+            _move(pdir * 0.004); wr1(); break
+        if it_ < 15:
+            _move(pdir * 0.002)
+        else:
+            one.M = hp.curl(Tx, one.M, side, [0], (-4, -4, -4), thumb=(-3, -3, -3))
+        wr1()
+    return n0, _n()
+
+
 def write(res, start=F0):
     return hp.write_exact(res, start)          # posed hips == res.hips (turned-rig fix)
 
@@ -102,26 +135,26 @@ res.M = hp.upright(T, res.M, res.hips)
 P = mocap.target_fk(T, res.M, res.hips)
 f = int(np.argmin(res.hips[:, 2]))
 Mi = np.repeat(res.M[f:f + 1], N, 0); Hi = np.repeat(res.hips[f:f + 1], N, 0)
-res.M, res.hips = Mi, Hi; P = mocap.target_fk(T, res.M, res.hips); f = 0
+res.M, res.hips = Mi, Hi
+# beat 4-5 v2 wedged pose: he sits 8 deg forward (back clear of the back rim / back chains)
+_Rl = mocap.rot_axis(np.array([1.0, 0, 0]), math.radians(8))
+for _k in hp._subtree(T, T.j('Spine')):
+    res.M[:, _k] = _Rl @ res.M[:, _k]
+P = mocap.target_fk(T, res.M, res.hips); f = 0
 write(res); scn.frame_set(F0)
 hip = P[f, T.j('Hips')]
 jeans = [o for o in a[2] if o.data.materials and o.data.materials[0].name == 'IdiotJeans']
 jp = cu.body_pts(jeans)
 near = jp[(jp[:, 2] < hip[2] + 0.02) & (jp[:, 1] > hip[1] - 0.10)]
 butt_z = near[:, 2].min(); hw = near[:, 0].max() - near[:, 0].min()
-d_b = 0.30
-w = hw + 2 * 0.014 + 0.004
-seat_bottom = butt_z - 0.016
-dx, dy = top.x - hip[0], top.y + 0.02 - hip[1]
+# the beat 4-5 v2 bucket, exactly (swing_short/parts/bucket_v2.json) - continuity
+BJ = json.load(open(os.path.join(REPO, 'swing_short/parts/bucket_v2.json')))
+props.BUCKET.update(BJ['BUCKET'])
+d_b = BJ['d']; w = BJ['w']
+seat_bottom = butt_z - 0.014 - 0.002 - 0.008
+dx, dy = top.x - hip[0], top.y - 0.02 - hip[1]
 off = np.array([dx, dy, 0.42 - seat_bottom])
-hl = []
-for sd in ('Left', 'Right'):
-    h0 = P[f, T.j(sd + 'UpLeg')] + off; k0 = P[f, T.j(sd + 'Leg')] + off
-    y_wall = top.y - d_b * 0.42
-    t = (y_wall - h0[1]) / (k0[1] - h0[1]); p = h0 + t * (k0 - h0)
-    v = k0 - h0; tilt = math.degrees(math.atan2(-v[1], -v[2]))
-    hl.append((p[0] - top.x, p[2] - 0.42, tilt))
-seat = props.bucket_seat(color=SW['color'], w=w, d=d_b, holes=hl, leg_r=0.085)
+seat = props.bucket_seat(color=BJ['color'], w=w, d=d_b, holes=[tuple(h) for h in BJ['holes']], leg_r=BJ['leg_r'])
 for o_ in seat.children:                        # bake the lugs' non-uniform scale into the mesh
     if '_lug' in o_.name:                       # (distance-to-surface fitting needs unscaled objects)
         o_.data = o_.data.copy(); o_.data.transform(Matrix.Diagonal((*o_.scale, 1.0))); o_.scale = (1, 1, 1)
@@ -159,12 +192,12 @@ for sd, ch in zip(('Left', 'Right'), [c for c in lower[:2]]):
     tz = 0.95                                 # fists low on the chain ends (clear of the medics' heads)
     g = p0 + d * ((p0[2] - tz) / max(-d[2], 1e-6))
     out = np.array([np.sign(g[0] - hip[0] - off[0]), 0, 0])
-    # beat 8-9 recipe: fist around the chain - wrist 2.5 cm behind it, fingers forward
-    wrist = g + np.array([0, 0.025, 0]) + out * 0.02
+    # fist AROUND the chain: hand on the inner side, palm facing the chain, fingers forward;
+    # the chain lies across the base of the fingers, then the fingers curl round it
+    wrist = g + np.array([0, 0.075, 0]) - out * 0.02
     sh = P[f, T.j(sd + 'Arm')]
-    res.M = hp.reach(T, res.M, res.hips, sd, wrist, pole=sh + out * 0.5 + np.array([0, 0.3, -0.3]))
-    res.M = hp.set_hand(T, res.M, sd, range(N), np.array([0, -1.0, 0.05]), -out)
-    res.M = hp.curl(T, res.M, sd, range(N), (20, 25, 20), thumb=(10, 20, 15))
+    res.M = hp.reach(T, res.M, res.hips, sd, wrist, pole=sh - out * 0.45 + np.array([0, 0.0, -0.55]))
+    res.M = hp.set_hand(T, res.M, sd, range(N), np.array([0, -1.0, 0.05]), out)
     grips.append((sd, ch, out))
 # alive: slow breathing (shoulders rise/fall, 3.6 s period)
 brv = np.round(np.sin(2 * np.pi * np.arange(N) / (3.6 * FPS)) * 1.2, 1)
@@ -177,10 +210,61 @@ write(res); scn.frame_set(F0)
 one = type('R', (), {})(); one.T = T; one.M = res.M[:1].copy(); one.hips = res.hips[:1].copy(); one.action = res.action
 w1 = lambda: hp.write_exact(one, F0)
 w1()
-for sd, ch, push in grips:
-    print('IDIOT GRIP', sd, round(float(hp.fit_hold(T, one, sd, ch, push, F0, w1, max_iter=24, clearance=0.009, curl_fingers=False)), 4), hp.grip_joints(T, one, sd, ch, F0, w1, clearance=0.007))
+for sd, ch, out in grips:
+    # palm (at the finger bases) 1 cm inside the chain links' surface, then curl each finger onto the chain
+    p0c = np.array(ch.matrix_world.translation); dc = np.array(ch.matrix_world.to_3x3() @ Vector((0, 0, -1)))
+    hj = T.j(sd + 'Hand')
+    for it in range(5):
+        pp, _ = hp.palm_point(T, one.M, one.hips, sd, 0, depth=0.075)
+        q = p0c + dc * ((pp - p0c) @ dc)
+        want = q - out * (0.008 + 0.010)
+        Ph = mocap.target_fk(T, one.M, one.hips)[0][hj]
+        keep = {k: one.M[0, k].copy() for k in hp._subtree(T, hj)}
+        one.M = hp.reach(T, one.M, one.hips, sd, Ph + (want - pp))
+        for k, v in keep.items():
+            one.M[0, k] = v
+    w1()
+    # fingers wrap the chain and stop on contact; any finger whose triangles still overlap the links is opened
+    # 3 deg at a time (that finger only); the palm stays on the chain
+    hp.grip_joints(T, one, sd, ch, F0, w1, clearance=0.004)
+    from mathutils.bvhtree import BVHTree as _BT
+    def _tree(objs_):
+        dg_ = bpy.context.evaluated_depsgraph_get(); V_ = []; F_ = []
+        for o_ in objs_:
+            e_ = o_.evaluated_get(dg_); me_ = e_.to_mesh(); mw_ = e_.matrix_world; off_ = len(V_)
+            V_ += [mw_ @ v.co for v in me_.vertices]; F_ += [[off_ + i for i in p_.vertices] for p_ in me_.polygons]; e_.to_mesh_clear()
+        return _BT.FromPolygons(V_, F_)
+    ct = _tree(lower)
+    segs = hp._segment_sets(mocap.body_meshes(T.arm), sd)
+    def finger_hits():
+        scn.frame_set(F0)
+        dg_ = bpy.context.evaluated_depsgraph_get(); hits = {}
+        for o_, st in segs:
+            e_ = o_.evaluated_get(dg_); me_ = e_.to_mesh(); mw_ = e_.matrix_world
+            for (fg, k), idx in st.items():
+                if not idx:
+                    continue
+                V_ = [mw_ @ me_.vertices[i].co for i in idx]
+                for v_ in V_:
+                    loc, nrm, _, dd = ct.find_nearest(v_)
+                    if loc is not None and (dd < 0.0015 or (v_ - loc).dot(nrm) < 0):
+                        hits[fg] = hits.get(fg, 0) + 1; break
+            e_.to_mesh_clear()
+        return hits
+    n_before = len(_tree(mocap.body_meshes(T.arm)).overlap(ct))
+    for it in range(30):
+        hits = finger_hits()
+        if not hits:
+            break
+        for fg in hits:
+            for k in range(3):
+                one.M = hp._curl_one(T, one.M, sd, 0, fg, k, -3.0)
+        w1()
+    n_after = len(_tree(mocap.body_meshes(T.arm)).overlap(ct))
+    tc = tri_clear(T, one, sd, lower, -out, F0, w1) if n_after else (0, 0)
+    print('IDIOT FIST', sd, 'tris before', n_before, 'after finger-open', n_after, 'after palm back-off', tc)
 Pg = mocap.target_fk(T, one.M, one.hips)[0]
-for sd, ch, push in grips:
+for sd, ch, out in grips:
     h = T.j(sd + 'Hand')
     res.M = hp.reach(T, res.M, res.hips, sd, np.repeat(Pg[h][None], N, 0))
     for k in hp._subtree(T, h):
@@ -478,6 +562,18 @@ def rim(xl, yl):
 
 
 hx = w / 2 + 0.002
+
+
+def tri_overlap(A, B, fr_):
+    scn.frame_set(fr_); upd()
+    dg = bpy.context.evaluated_depsgraph_get()
+    def tree(objs):
+        vs = []; ps = []
+        for o in objs:
+            eo = o.evaluated_get(dg); me = eo.to_mesh(); mw = eo.matrix_world; n0 = len(vs)
+            vs += [mw @ v.co for v in me.vertices]; ps += [tuple(i + n0 for i in p.vertices) for p in me.polygons]; eo.to_mesh_clear()
+        return _BV.FromPolygons(vs, ps)
+    return len(tree(A).overlap(tree(B)))
 # the bucket is tight round his hips (no room for fingers inside the rim): each medic presses
 # both palms flat on the OUTSIDE of his side wall and they lift it between them
 # each medic lifts by the two side LUGS on his side of the bucket: palm up under the lug,
@@ -498,7 +594,7 @@ GRIPS = {  # medic: [(hand, lug x-side, lug y-side)]
 }
 MED = {}
 for key, maker, at, hd in (('A', lambda: chars.make_medic(0), (END[0] - 0.50, START[1]), 90),
-                           ('B', lambda: chars.make_medic(1), (END[0] + 0.50, START[1]), -90)):
+                           ('B', lambda: chars.make_medic(1), (END[0] + 0.53, START[1]), -90)):
     root, arm, meshes, mres = apply_clip(maker, 'idle_still', at, hd, start=0.5 if key == 'A' else 2.0)
     MED[key] = (root, arm, meshes, mres)
 bmesh_obj = seat
@@ -514,7 +610,7 @@ for key, (root, arm, meshes, mres) in MED.items():
         fing = np.array([0.0, -ly, 0.25]); fing /= np.linalg.norm(fing)    # fingers across the lug
         wr = tg - palm * 0.024 - fing * 0.075
         sh = P0[:, Tm.j(sd + 'Arm')]
-        mres.M = hp.reach(Tm, mres.M, mres.hips, sd, wr, pole=sh + np.array([0, 0.40 * ly, -0.65]))
+        mres.M = hp.reach(Tm, mres.M, mres.hips, sd, wr, pole=sh + np.array([0.35 * lx, 0.25 * ly, -0.70]))
         mres.M = hp.set_hand(Tm, mres.M, sd, range(N), fing, palm)
         print('REACH', key, sd, 'err', round(float(np.linalg.norm(hp.hand_pos(Tm, mres.M, mres.hips, sd)[fref] - wr[fref])), 3), 'sh-dist', round(float(np.linalg.norm(sh[fref] - wr[fref])), 3))
     write(mres)
@@ -527,12 +623,16 @@ for key, (root, arm, meshes, mres) in MED.items():
         lo_, _ = lug_at(lx, ly)
         dd = hp.fit_hold(Tm, one, sd, lo_, (0, 0, -1.0), F0 + fref, wr1, max_iter=30, clearance=0.004, curl_fingers=False)
         print('FIT', key, sd, round(float(dd), 4), hp.grip_joints(Tm, one, sd, [lo_, seat] + [o for o in seat.children if '_eye' in o.name], F0 + fref, wr1, clearance=0.004))
+    bparts = [seat] + [o for o in seat.children if o.type == 'MESH']
+    for sd, lx, ly in GRIPS[key]:
+        print('MEDIC', key, sd, 'bucket tris before/after clearance', tri_clear(Tm, one, sd, bparts, (0.3 * lx, 0, -1.0), F0 + fref, wr1))
+
     Pone = mocap.target_fk(Tm, one.M, one.hips)[0]
     for sd, lx, ly in GRIPS[key]:
         h = Tm.j(sd + 'Hand')
         tg = np.array([Pone[h] - car_pos(F0 + fref) + car_pos(F0 + i) for i in range(N)])
         sx = 1.0 if key == 'A' else -1.0
-        mres.M = hp.reach(Tm, mres.M, mres.hips, sd, tg, pole=P0[:, Tm.j(sd + 'Arm')] + np.array([0, 0.40 * ly, -0.65]))
+        mres.M = hp.reach(Tm, mres.M, mres.hips, sd, tg, pole=P0[:, Tm.j(sd + 'Arm')] + np.array([0.35 * lx, 0.25 * ly, -0.70]))
         for k in hp._subtree(Tm, h):
             mres.M[:, k] = one.M[0, k]
     # owner rule: they look at what they handle - the bucket / his face
@@ -542,7 +642,7 @@ for key, (root, arm, meshes, mres) in MED.items():
     key_hide(meshes + [arm], f_hide=FWIPE)
 # medics' sleeves pressing on his jacket while they lift: that cloth is under their arms - remove the overlapped faces
 for jk in JACKET_OBJS:
-    print('TRIM jacket: medic-overlap', kill_overlap(jk, MED['A'][2] + MED['B'][2], list(range(F0, FWIPE, 3)) + [FWIPE - 1]))
+    print('TRIM jacket: medic-overlap', kill_overlap(jk, MED['A'][2] + MED['B'][2], list(range(F0, FWIPE))))
 scn.frame_set(F0)
 
 # ============================================================ worker + firefighters by the empty swing frame
