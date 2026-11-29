@@ -364,7 +364,7 @@ KEYS = [  # time, cam location, target, lens
     # beat 1: LOW 3/4 view from the far side of the men; the baby swing is behind them on the same line
     # of sight (U = from the swing towards the men, PP = image right), the camera path stays >= 0.8 m
     # to the right of them. Moving on frame 0: small pull back to reveal the friends, then push in.
-    (0.00, m3 + U*2.60 + PP*1.20 + Vector((0, 0, -0.45)), m3 - PP*0.08 + Vector((0, 0, -0.15)), 24),
+    (0.00, m3 + U*2.60 + PP*1.20 + Vector((0, 0, -0.45)), m3 + PP*0.12 + Vector((0, 0, -0.15)), 24),
     (0.80, m3 + U*2.95 + PP*1.30 + Vector((0, 0, -0.42)), m3 - PP*0.12 + Vector((0, 0, -0.15)), 24),
     (1.65, m3 + U*2.30 + PP*1.20 + Vector((0, 0, -0.38)), m3 - PP*0.22 + Vector((0, 0, -0.12)), 26),
     # beat 2: at 'fit' the camera turns with his pointing arm and glides round the men's right side to
@@ -380,6 +380,7 @@ KEYS = [  # time, cam location, target, lens
 ]
 import json
 _k = json.load(open(os.path.join(HERE, 'cams.json')))['5.10']
+KEYS = [(t, l, (g - Vector((0, 0, 0.10))) if t < 3.5 else g, ln) for t, l, g, ln in KEYS]   # subject a bit higher in frame (reference stats)
 KEYS.append((5.10, Vector(_k['loc']), Vector(_k['target']), _k['lens']))      # glide to beat 4 (the swing)
 for t, loc, tg, lens in KEYS:
     f = F(t)
