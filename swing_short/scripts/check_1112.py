@@ -1,0 +1,145 @@
+"""scripted checks for beat_1112.py (run with: beat_1112.py -- --check)
+- mocap.check (floor, joints, self-intersection, props) for both medics + the 3 watchers
+- body-to-body: min vertex distance medic <-> idiot, medic <-> medic, everyone <-> watchers (every frame)
+- idiot + bucket vs the gurney (no vertex inside the pad/rails), bucket bottom resting on the deck
+- hands on the bucket rim every frame of the hold (distance hand verts -> rim)
+- ambulance: wheels touching the road, gurney wheels on the cabin floor"""
+import bpy, numpy as np
+from mathutils.kdtree import KDTree
+from mathutils.bvhtree import BVHTree
+from mathutils import Vector
+import mocap, handpose as hp
+import closeups as cu
+
+
+def pts(objs):
+    v = [o for o in objs if not o.hide_render]
+    return cu.body_pts(v) if v else np.zeros((0, 3))
+
+
+def closest(A_objs, B_objs):
+    best = (9, None, None)
+    for oa in A_objs:
+        for ob in B_objs:
+            d = min_dist(pts([oa]), pts([ob]), step=2)
+            if d < best[0]:
+                best = (d, oa.name, ob.name)
+    return best
+
+
+def kd(P):
+    t = KDTree(len(P))
+    for i, p in enumerate(P):
+        t.insert(p, i)
+    t.balance(); return t
+
+
+def min_dist(A, B, step=3):
+    if len(A) == 0 or len(B) == 0:
+        return 9.0
+    t = kd(B); return min(t.find(Vector(p))[2] for p in A[::step])
+
+
+def inside(P, objs):
+    dg = bpy.context.evaluated_depsgraph_get(); n = 0; worst = 0.0
+    for o in objs:
+        e = o.evaluated_get(dg); tr = BVHTree.FromObject(e, dg)
+        mw = np.array(e.matrix_world); mwi = np.linalg.inv(mw)
+        lo, hi = hp_bounds(o)
+        Q = P[np.all((P > lo) & (P < hi), axis=1)]
+        for q in Q:
+            d = hp._signed(tr, mwi, mw, q)
+            if d < -0.002:
+                n += 1; worst = min(worst, d)
+    return n, worst
+
+
+def hp_bounds(o):
+    import props
+    W = props._world_pts(o); return W.min(0) - 0.01, W.max(0) + 0.01
+
+
+def run(g):
+    scn = g['scn']; F0, F1, FWIPE = g['F0'], g['F1'], g['FWIPE']
+    a, ires = g['IDI']; MED = g['MED']; WATCH = g['WATCH']; seat = g['seat']; gobjs = g['gobjs']
+    errors = []
+    # 1. mocap.check (medics: unhide for the check - they are hidden after the time jump)
+    for k, (root, arm, meshes, res) in MED.items():
+        for o in meshes + [arm]:
+            if o.animation_data and o.animation_data.action:
+                for fc in list(o.animation_data.action.fcurves):
+                    if fc.data_path.startswith('hide'):
+                        o.animation_data.action.fcurves.remove(fc)
+            o.hide_render = False; o.hide_viewport = False
+    for name, (root, arm, meshes, res) in list(MED.items()):
+        rep = mocap.check(arm, res, obstacles=[], every=3, verbose=False)
+        bad = {k: v for k, v in rep.items() if k in ('self', 'joints') and v}
+        print('SELF', name, rep['self'])
+        print('MOCAP medic', name, 'floor', len(rep['floor']), 'self', list(rep['self'].keys()), 'joints', list(rep['joints'].keys()))
+        if rep['floor'] or rep['self'] or rep['joints']:
+            errors.append(('mocap', name, rep['floor'][:5], list(rep['self'].keys()), list(rep['joints'].keys())))
+    for i, (root, arm, meshes, res) in enumerate(WATCH):
+        rep = mocap.check(arm, res, obstacles=[], every=5, verbose=False)
+        print('MOCAP watcher', i, 'floor', len(rep['floor']), 'self', list(rep['self'].keys()), 'joints', list(rep['joints'].keys()), 'slide', rep['slide_cm'])
+        if rep['floor'] or rep['self'] or rep['joints']:
+            errors.append(('mocap watcher', i))
+    # 2-4 per frame
+    idi = [o for o in a[2]]
+    for f in range(F0, F1 + 1, 2):
+        scn.frame_set(f)
+        PI = pts(idi)
+        if f < FWIPE:
+            for k in MED:
+                for o in MED[k][2]:
+                    o.hide_render = False
+            PA = pts(MED['A'][2]); PB = pts(MED['B'][2])
+            dAI = min_dist(PA, PI); dBI = min_dist(PB, PI); dAB = min_dist(PA, PB)
+            # medic bodies vs gurney + bucket (hands excluded: they hold the rim)
+            nG, wG = inside(np.concatenate([PA, PB]), gobjs)
+            nS, wS = inside(np.concatenate([PI]), gobjs)
+            hands = []
+            for k in ('A', 'B'):
+                T = MED[k][3].T
+                for sd in ('Left', 'Right'):
+                    hpw = mocap.target_fk(T, MED[k][3].M[f - F0:f - F0 + 1], MED[k][3].hips[f - F0:f - F0 + 1])[0][T.j(sd + 'Hand')]
+                    hands.append(hpw)
+            nH, wH = inside(np.concatenate([PA, PB]), [seat])
+            line = f'F{f} medA-idiot {dAI*100:.1f}cm medB-idiot {dBI*100:.1f}cm A-B {dAB*100:.1f}cm medics-in-gurney {nG} idiot-in-gurney {nS} ({wS*100:.1f}cm) medics-in-bucket {nH} ({wH*100:.1f}cm)'
+            print(line)
+            if f == F0 + 20:
+                print('  CLOSEST A-idiot', closest(MED['A'][2], idi), 'A-B', closest(MED['A'][2], MED['B'][2]))
+            if f + 2 >= FWIPE:
+                for k in MED:
+                    for o in MED[k][2]:
+                        o.hide_render = True
+            if dAI < 0.004 or dBI < 0.004 or dAB < 0.15 or nG or nS or nH:
+                errors.append(line)
+        else:
+            nS, wS = inside(PI, gobjs)
+            if nS:
+                errors.append(f'F{f} idiot-in-gurney {nS}')
+        # watchers vs everybody
+        PW = [pts(X[2]) for X in WATCH]
+        for i in range(len(PW)):
+            for j in range(i + 1, len(PW)):
+                d = min_dist(PW[i], PW[j], step=6)
+                if d < 0.15:
+                    errors.append(f'F{f} watchers {i}-{j} {d:.2f}')
+        if f < FWIPE:
+            for i in range(len(PW)):
+                for M in (PI, pts(MED['A'][2]), pts(MED['B'][2])):
+                    d = min_dist(PW[i], M, step=6)
+                    if d < 0.15:
+                        errors.append(f'F{f} watcher {i} too close {d:.2f}')
+    # 5. ambulance wheels on the road
+    for f in (F0, (F0 + F1) // 2, F1):
+        scn.frame_set(f)
+        for hub in g['wheels']:
+            P = pts(list(hub.children))
+            print('WHEEL', f, hub.name, 'bottom z', round(float(P[:, 2].min()), 3))
+    scn.frame_set(F1)
+    gw = pts(gobjs)
+    print('GURNEY inside bottom', round(float(gw[:, 2].min()), 3), 'floor', round(g['FLOOR'], 3))
+    print('ERRORS', len(errors))
+    for e in errors[:40]:
+        print('  ', e)

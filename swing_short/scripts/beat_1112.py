@@ -1,0 +1,480 @@
+"""swing_short beats 11-12 (18.50-24.80 s = frames 556-745), the END of the video.
+Bright morning. Two medics set him (still wedged in the cut-off bucket, soap gel on
+his hair) down onto the gurney; foreground wipe (tree trunk) to the ambulance: he
+sits inside on the gurney, seen through the rear-door windows; the ambulance drives
+off down the road (wheels turning, lights flashing); the camera rises and pulls back
+to a high wide view, the park worker + 2 firefighters stand by the empty swing frame.
+  python beat_1112.py -- [--render START END] [--frames a,b] [--samples N] [--out DIR] [--check]
+"""
+import bpy, sys, os, math, json
+import numpy as np
+from mathutils import Vector, Matrix
+HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.abspath(HERE + '/../..')
+sys.path.insert(0, HERE); sys.path.insert(0, REPO + '/mocap')
+import chars, props, park, mocap, handpose as hp
+import closeups as cu
+
+FPS = 30
+def F(t): return int(round(t * FPS)) + 1
+F0, F1 = F(18.50), F(24.80)            # 556 .. 745
+N = F1 - F0 + 1
+FWIPE = 601                            # centre of the 7-frame dissolve (time jump: set-down -> inside the ambulance)
+FDRIVE = 614                           # ambulance starts rolling
+
+args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
+def arg(k, d=None, n=1):
+    if k in args:
+        i = args.index(k); return args[i + 1:i + 1 + n] if n > 1 else args[i + 1]
+    return d
+
+STATE = arg('--state')                 # A = before the jump on every frame, B = after (dissolve frames)
+if STATE == 'A':
+    FWIPE = 10 ** 6
+elif STATE == 'B':
+    FWIPE = F0
+bpy.ops.wm.read_factory_settings(use_empty=True)
+scn = bpy.context.scene
+scn.render.fps = FPS; scn.frame_start = F0; scn.frame_end = F1
+info = park.build(light='morning', ambulance=True)
+SW = info['swing']; AMB = info['ambulance']
+upd = lambda: bpy.context.view_layer.update()
+
+
+def ease(t):
+    t = np.clip(t, 0, 1); return t * t * (3 - 2 * t)
+
+
+def key_hide(objs, f_hide=None, f_show=None):
+    for o in objs:
+        seq = [(F0, f_show is None)]
+        if f_hide:
+            seq = [(F0, True), (f_hide, False)]
+        if f_show:
+            seq = [(F0, False), (f_show, True)]
+        for f, v in seq:
+            o.hide_render = not v; o.keyframe_insert('hide_render', frame=f)
+            o.hide_viewport = not v; o.keyframe_insert('hide_viewport', frame=f)
+        for fc in o.animation_data.action.fcurves:
+            for kp in fc.keyframe_points:
+                kp.interpolation = 'CONSTANT'
+
+
+def apply_clip(maker, clip, at, heading, start=0.0):
+    root, arm, meshes = maker()
+    root.location = (at[0], at[1], 0); upd()
+    seq = mocap.Sequence(FPS)
+    while True:
+        seq.add(clip, start=start, blend=0.5)
+        if len(seq.build()[1]) >= N:
+            break
+    res = mocap.apply(arm, seq, at=at, heading=heading, start_frame=F0)
+    res.M = res.M[:N].copy(); res.hips = res.hips[:N].copy()
+    res.M = hp.upright(res.T, res.M, res.hips)
+    return root, arm, meshes, res
+
+
+def write(res, start=F0):
+    mocap.write_action(res.T, res.M, res.hips, start, res.action.name)
+
+
+# ============================================================ the swing frame: cut chain ends
+top = SW['top'].copy()
+old_chains = list(SW['chains'])
+hangers = [Vector(c.matrix_world.translation) for c in old_chains]
+CUT_UP = 0.72                     # upper chain ends left hanging on the beam
+upper = [props.chain(h, h + Vector((0, 0, -CUT_UP)), name='CutChainTop') for h in hangers]
+
+# ============================================================ the idiot wedged in the bucket (closeups.wedged)
+a = chars.make_idiot()
+a[0].location = (0, 0, 0); upd()
+seq = mocap.Sequence(fps=30); seq.add('get_up_from_chair', end=0.8)
+res = mocap.apply(a[1], seq, at=(0, 0), heading=0, plant_feet=False)
+T = res.T
+res.M = hp.upright(T, res.M, res.hips)
+P = mocap.target_fk(T, res.M, res.hips)
+f = int(np.argmin(res.hips[:, 2]))
+Mi = np.repeat(res.M[f:f + 1], N, 0); Hi = np.repeat(res.hips[f:f + 1], N, 0)
+res.M, res.hips = Mi, Hi; P = mocap.target_fk(T, res.M, res.hips); f = 0
+write(res); scn.frame_set(F0)
+hip = P[f, T.j('Hips')]
+jeans = [o for o in a[2] if o.data.materials and o.data.materials[0].name == 'IdiotJeans']
+jp = cu.body_pts(jeans)
+near = jp[(jp[:, 2] < hip[2] + 0.02) & (jp[:, 1] > hip[1] - 0.10)]
+butt_z = near[:, 2].min(); hw = near[:, 0].max() - near[:, 0].min()
+d_b = 0.30
+w = hw + 2 * 0.014 + 0.004
+seat_bottom = butt_z - 0.016
+dx, dy = top.x - hip[0], top.y + 0.02 - hip[1]
+off = np.array([dx, dy, 0.42 - seat_bottom])
+hl = []
+for sd in ('Left', 'Right'):
+    h0 = P[f, T.j(sd + 'UpLeg')] + off; k0 = P[f, T.j(sd + 'Leg')] + off
+    y_wall = top.y - d_b * 0.42
+    t = (y_wall - h0[1]) / (k0[1] - h0[1]); p = h0 + t * (k0 - h0)
+    v = k0 - h0; tilt = math.degrees(math.atan2(-v[1], -v[2]))
+    hl.append((p[0] - top.x, p[2] - 0.42, tilt))
+seat = props.bucket_seat(color=SW['color'], w=w, d=d_b, holes=hl, leg_r=0.085)
+props.hang_seat(SW, seat, 0.42); upd()
+res.hips = res.hips + off
+P = mocap.target_fk(T, res.M, res.hips)
+eyes = [seat.matrix_world @ Vector(e) for e in seat['eyes']]
+front = sorted([e for e in eyes if e.y < top.y], key=lambda e: -e.x)       # his left (+X), right (-X)
+back = [e for e in eyes if e.y >= top.y]
+# lower cut chain ends: front ones run from the eye up toward the beam (he holds them taut),
+# back ones are 2 links left on the eye
+lower = []
+for e in front:
+    hgt = top + Vector((-0.37 if e.x < top.x else 0.37, 0, 0))
+    dv = (hgt - e).normalized()
+    lower.append(props.chain(e + Vector((0, 0, 0.012)) + dv * 0.74, e + Vector((0, 0, 0.012)), name='CutChainLow'))
+for e in back:
+    hgt = top + Vector((-0.37 if e.x < top.x else 0.37, 0, 0))
+    dv = (hgt - e).normalized()
+    lower.append(props.chain(e + Vector((0, 0, 0.012)) + dv * 0.06, e + Vector((0, 0, 0.012)), name='CutChainLow'))
+for o in list(SW['chains']):
+    bpy.data.objects.remove(o, do_unlink=True)
+SW['chains'] = []
+# hands wrap the two front chain ends at chest height
+for sd, ch in zip(('Left', 'Right'), [c for c in lower[:2]]):
+    p0 = np.array(ch.matrix_world.translation)
+    d = np.array(ch.matrix_world.to_3x3() @ Vector((0, 0, -1)))
+    tz = 1.02
+    g = p0 + d * ((p0[2] - tz) / max(-d[2], 1e-6))
+    out = np.array([np.sign(g[0] - hip[0] - off[0]), 0, 0])
+    wrist = g + np.array([0, 0, -0.07]) + out * 0.03
+    sh = P[f, T.j(sd + 'Arm')]
+    res.M = hp.reach(T, res.M, res.hips, sd, wrist, pole=sh + out * 0.5 + np.array([0, 0.3, -0.3]))
+    res.M = hp.set_hand(T, res.M, sd, range(N), np.array([0, -0.2, 1.0]), -out + np.array([0, -0.4, 0]))
+    res.M = hp.curl(T, res.M, sd, range(N), (60, 70, 50), thumb=(20, 40, 30))
+# alive: slow breathing (shoulders rise/fall, 3.6 s period)
+brv = np.round(np.sin(2 * np.pi * np.arange(N) / (3.6 * FPS)) * 1.2, 1)
+for v in np.unique(brv):
+    fr_ = list(np.nonzero(brv == v)[0])
+    for sd in ('Left', 'Right'):
+        res.M = hp.shrug(T, res.M, res.hips, sd, fr_, float(v))
+write(res); scn.frame_set(F0)
+IDI = (a, res)
+# soap gel on his hair (blobs sit ON the hair)
+hairm = [o for o in a[2] if o.data.materials and 'Hair' in o.data.materials[0].name]
+crown = Vector(tuple(cu.crown(a[2])))
+gel = cu.soap(crown + Vector((-0.02, -0.03, 0.05)), hairm)
+bpy.data.objects.remove(gel[0], do_unlink=True); gel = gel[1:]
+
+# patient carrier: everything rigid, origin = bucket bottom centre, faces -Y
+car = bpy.data.objects.new('Patient', None); scn.collection.objects.link(car)
+car.location = (top.x, top.y, 0.42); upd()
+for o in [a[0], seat] + lower + gel:
+    mw = o.matrix_world.copy(); o.parent = car; o.matrix_world = mw
+upd()
+
+# ============================================================ gurney + where he sits on it
+G = np.array([0.75, -0.75])                 # gurney centre (long axis Y, head end +Y)
+gur, gobjs = props.gurney()
+gur.location = (G[0], G[1], 0)
+DECK = 0.81
+# bucket on the flat foot section; legs must hang past the foot end (y < end - 3 cm)
+car_local = lambda pts: pts - np.array([top.x, top.y, 0.42])
+bodyp = car_local(cu.body_pts(a[2]))
+low = bodyp[bodyp[:, 2] < -0.005]
+y_end = G[1] - 0.975
+by = y_end - 0.035 - low[:, 1].max() if len(low) else y_end + 0.45
+by = max(by, y_end + 0.20)
+END = np.array([G[0], by, DECK])
+START = END + np.array([0.0, 0.0, 0.10])    # mid-lift: held up above the deck, coming over from their side
+print('LOW legs y max', round(float(low[:, 1].max()), 3) if len(low) else None, 'bucket centre y', round(float(by), 3))
+
+
+def car_pos(fr):
+    t = (fr - F0) / (F(19.25) - F0)
+    sx = float(ease(t / 0.75)); sz = float(ease((t - 0.25) / 0.75))
+    return START + (END - START) * np.array([sx, 0.0, sz])
+
+
+# ============================================================ ambulance: doors' windows, wheels, lights, interior
+amb_meshes = [o for o in bpy.data.objects if o.type == 'MESH' and park._under(o, AMB)]
+body = [o for o in amb_meshes if o.name.startswith('amulans')][0]
+doors = [o for o in amb_meshes if o.name.startswith(('Object002', 'Object006'))]
+win = bpy.data.objects.new('WinSpace', None); scn.collection.objects.link(win)
+win.matrix_world = Matrix.Identity(4); win.parent = AMB; win.matrix_parent_inverse = AMB.matrix_world.inverted()
+WINS = [(-11.856, -11.497), (-11.28, -10.94)]; WZ = (1.58, 1.98)
+
+
+def glass_mask(m):
+    m = m.copy(); m.name += '_door'
+    nt = m.node_tree; Nn = nt.nodes; L = nt.links
+    out = [n for n in Nn if n.type == 'OUTPUT_MATERIAL'][0]
+    src = out.inputs['Surface'].links[0].from_socket
+    tc = Nn.new('ShaderNodeTexCoord'); tc.object = win
+    sep = Nn.new('ShaderNodeSeparateXYZ'); L.new(tc.outputs['Object'], sep.inputs[0])
+    def rng(sock, lo, hi):
+        a1 = Nn.new('ShaderNodeMath'); a1.operation = 'GREATER_THAN'; a1.inputs[1].default_value = lo; L.new(sock, a1.inputs[0])
+        a2 = Nn.new('ShaderNodeMath'); a2.operation = 'LESS_THAN'; a2.inputs[1].default_value = hi; L.new(sock, a2.inputs[0])
+        mm = Nn.new('ShaderNodeMath'); mm.operation = 'MULTIPLY'; L.new(a1.outputs[0], mm.inputs[0]); L.new(a2.outputs[0], mm.inputs[1])
+        return mm.outputs[0]
+    zin = rng(sep.outputs['Z'], *WZ)
+    acc = None
+    for y0, y1 in WINS:
+        yi = rng(sep.outputs['Y'], y0, y1)
+        mm = Nn.new('ShaderNodeMath'); mm.operation = 'MULTIPLY'; L.new(yi, mm.inputs[0]); L.new(zin, mm.inputs[1])
+        if acc is None:
+            acc = mm.outputs[0]
+        else:
+            ad = Nn.new('ShaderNodeMath'); ad.operation = 'MAXIMUM'; L.new(acc, ad.inputs[0]); L.new(mm.outputs[0], ad.inputs[1]); acc = ad.outputs[0]
+    tr = Nn.new('ShaderNodeBsdfTransparent'); tr.inputs[0].default_value = (0.80, 0.85, 0.86, 1)
+    if arg('--maskdbg'):
+        tr = Nn.new('ShaderNodeEmission'); tr.inputs[0].default_value = (1, 0, 0, 1)
+    gl = Nn.new('ShaderNodeBsdfGlossy'); gl.inputs['Roughness'].default_value = 0.05
+    g2 = Nn.new('ShaderNodeMixShader'); g2.inputs[0].default_value = 0.05
+    L.new(tr.outputs[0], g2.inputs[1]); L.new(gl.outputs[0], g2.inputs[2])
+    mx = Nn.new('ShaderNodeMixShader'); L.new(acc, mx.inputs[0]); L.new(src, mx.inputs[1]); L.new(g2.outputs[0], mx.inputs[2])
+    L.new(mx.outputs[0], out.inputs['Surface'])
+    return m
+
+
+for o in doors:
+    o.data = o.data.copy()
+    o.data.materials[0] = glass_mask(o.data.materials[0])
+# wheels: split the wheel parts out of the body so they can turn
+WR = 0.36
+pw = props._world_pts(body); lab = np.array(props._components(body.data))
+wheels = []
+for cx in (1.33, 5.49):
+    for side in (-1, 1):
+        sel = np.zeros(len(pw), bool)
+        for c in np.unique(lab):
+            idx = lab == c; q = pw[idx]
+            r = np.hypot(q[:, 0] - cx, q[:, 2] - 0.355)
+            ys = (q[:, 1] + 11.4) * side
+            if r.max() < 0.385 and ys.min() > 0.78:
+                sel |= idx
+        if not sel.any():
+            continue
+        for o in bpy.data.objects:
+            o.select_set(False)
+        bpy.context.view_layer.objects.active = body; body.select_set(True)
+        for v in body.data.vertices:
+            v.select = bool(sel[v.index])
+        for e in body.data.edges:
+            e.select = all(sel[i] for i in e.vertices)
+        for pg in body.data.polygons:
+            pg.select = all(sel[i] for i in pg.vertices)
+        bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.separate(type='SELECTED'); bpy.ops.object.mode_set(mode='OBJECT')
+        wo = [o for o in bpy.context.selected_objects if o != body][0]
+        hub = bpy.data.objects.new('Hub', None); scn.collection.objects.link(hub)
+        hub.location = (cx, -11.4 + side * 1.0, 0.355); upd()
+        mw = wo.matrix_world.copy(); wo.parent = hub; wo.matrix_world = mw
+        mw = hub.matrix_world.copy(); hub.parent = AMB; hub.matrix_parent_inverse = AMB.matrix_world.inverted()
+        wheels.append(hub)
+        pw = props._world_pts(body); lab = np.array(props._components(body.data))
+print('WHEELS', len(wheels))
+# flashing lights: lenses on the rear top lamps + the front corners, with small point lights
+lens_mats = []
+LAMPS = [((7.075, -12.37, 2.535), (1, 0.05, 0.03), 0), ((7.075, -11.36, 2.535), (1, 0.95, 0.85), 1),
+         ((7.075, -10.43, 2.535), (1, 0.05, 0.03), 0)]
+flash = []
+for (x, y, z), col, ph in LAMPS:
+    m = bpy.data.materials.new('Flash'); m.use_nodes = True
+    b = m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (*col, 1)
+    b.inputs['Emission Color'].default_value = (*col, 1)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=8, radius=1, location=(x, y, z))
+    s = bpy.context.object; s.scale = (0.012, 0.075, 0.045); s.data.materials.append(m); s.name = 'FlashLens'
+    for pg in s.data.polygons:
+        pg.use_smooth = True
+    ld = bpy.data.lights.new('Flash', 'POINT'); ld.color = col; ld.shadow_soft_size = 0.05
+    lo = bpy.data.objects.new('FlashL', ld); scn.collection.objects.link(lo)
+    lo.location = (x + (0.15 if x > 4 else -0.15), y, z)
+    for o in (s, lo):
+        mw = o.matrix_world.copy(); o.parent = AMB; o.matrix_parent_inverse = AMB.matrix_world.inverted()
+    flash.append((b, ld, ph))
+for fr in range(F0, F1 + 1):
+    for b, ld, ph in flash:
+        on = ((fr // 5) + ph) % 2 == 0
+        b.inputs['Emission Strength'].default_value = 25.0 if on else 0.3
+        b.inputs['Emission Strength'].keyframe_insert('default_value', frame=fr)
+        ld.energy = 30.0 if on else 0.0; ld.keyframe_insert('energy', frame=fr)
+# interior light (patient compartment lights on)
+il = bpy.data.lights.new('Cabin', 'AREA'); il.energy = 450; il.size = 1.2; il.color = (1.0, 0.97, 0.92)
+ilo = bpy.data.objects.new('CabinL', il); scn.collection.objects.link(ilo); ilo.location = (5.6, -11.4, 2.45)
+ilo.parent = AMB; ilo.matrix_parent_inverse = AMB.matrix_world.inverted()
+fd = bpy.data.lights.new('CabinFill', 'AREA'); fd.energy = 160; fd.size = 0.8; fd.color = (1.0, 0.97, 0.92)
+fdo = bpy.data.objects.new('CabinFillL', fd); scn.collection.objects.link(fdo); fdo.location = (6.85, -11.4, 2.25)
+fdo.rotation_euler = (0, math.radians(60), 0)
+fdo.parent = AMB; fdo.matrix_parent_inverse = AMB.matrix_world.inverted()
+# interior floor height
+from mathutils.bvhtree import BVHTree
+dg = bpy.context.evaluated_depsgraph_get()
+fl = None
+for o in amb_meshes:
+    if o.name.startswith(('amulans', 'Object003')):
+        e = o.evaluated_get(dg); tr_ = BVHTree.FromObject(e, dg); inv = e.matrix_world.inverted()
+        h = tr_.ray_cast(inv @ Vector((5.0, -11.4, 1.5)), (inv.to_3x3() @ Vector((0, 0, -1))).normalized())
+        if h[0] is not None:
+            z = (e.matrix_world @ h[0]).z
+            fl = z if fl is None else max(fl, z)
+FLOOR = fl if fl is not None else 0.48
+print('AMB FLOOR', FLOOR)
+
+
+def amb_x(fr):
+    t = max(0.0, (fr - FDRIVE) / FPS)
+    return 4.0 - (0.5 * 1.3 * t * t if t < 3.2 else 0.5 * 1.3 * 3.2 ** 2 + 1.3 * 3.2 * (t - 3.2))
+
+
+# inside: gurney along X, foot end toward the rear doors, he faces the doors (+X)
+IN_G = np.array([7.07 - 0.62 - 0.975 - 0.05, -11.4, FLOOR])
+for fr in range(F0, F1 + 1):
+    AMB.location.x = amb_x(fr); AMB.keyframe_insert('location', index=0, frame=fr)
+    for hub in wheels:
+        hub.rotation_euler.y = -(4.0 - amb_x(fr)) / WR; hub.keyframe_insert('rotation_euler', index=1, frame=fr)
+    dxa = amb_x(fr) - 4.0
+    if fr < FWIPE:
+        p = car_pos(fr); car.location = Vector(tuple(p)); car.rotation_euler.z = 0
+        gur.location = (G[0], G[1], 0); gur.rotation_euler.z = 0
+    else:
+        # local bucket offset on the gurney (same as outside), rotated -Y -> +X (+90 deg)
+        loc_off = np.array([END[1] - G[1], 0.0])            # along the gurney axis (negative = foot end)
+        gur.location = (IN_G[0] + dxa, IN_G[1], IN_G[2]); gur.rotation_euler.z = math.radians(90)
+        car.location = (IN_G[0] - loc_off[0] + dxa, IN_G[1], IN_G[2] + DECK); car.rotation_euler.z = math.radians(90)
+    for o in (car, gur):
+        o.keyframe_insert('location', frame=fr); o.keyframe_insert('rotation_euler', index=2, frame=fr)
+for o in (car, gur, AMB) + tuple(wheels):
+    for fc in o.animation_data.action.fcurves:
+        for kp in fc.keyframe_points:
+            kp.interpolation = 'LINEAR'
+for fc in car.animation_data.action.fcurves:
+    for kp in fc.keyframe_points:
+        if int(kp.co[0]) == FWIPE - 1:
+            kp.interpolation = 'CONSTANT'
+for fc in gur.animation_data.action.fcurves:
+    for kp in fc.keyframe_points:
+        if int(kp.co[0]) == FWIPE - 1:
+            kp.interpolation = 'CONSTANT'
+
+# ============================================================ medics: hands on the bucket rim while setting him down
+scn.frame_set(F0); upd()
+sp = np.array([[v.co.x, v.co.y, v.co.z] for v in seat.data.vertices])
+sp_w = props._world_pts(seat)               # at F0 (carrier at START)
+car_mw0 = np.array(car.matrix_world)
+
+
+def rim(xl, yl):
+    """top of the bucket rim nearest local (x, y) of the carrier frame, world at F0"""
+    loc = sp_w - car_mw0[:3, 3]
+    d = np.hypot(loc[:, 0] - xl, loc[:, 1] - yl)
+    k = d < 0.025
+    q = sp_w[k]; return q[q[:, 2].argmax()]
+
+
+hx = w / 2 + 0.002
+GRIPS = {  # medic: [(side, local rim point, fingers direction (into the bucket))]
+    'A': [('Left', (-(hx - 0.012), 0.125)), ('Right', (-(hx - 0.012), 0.045))],       # his back half (shoulders side)
+    'B': [('Right', (hx - 0.012, -0.04)), ('Left', (hx - 0.012, -0.125))],            # front half (legs side)
+}
+MED = {}
+for key, maker, at, hd in (('A', lambda: chars.make_medic(0), (END[0] - 0.56, START[1] + 0.085), 90),
+                           ('B', lambda: chars.make_medic(1), (END[0] + 0.56, START[1] - 0.08), -90)):
+    root, arm, meshes, mres = apply_clip(maker, 'idle_still', at, hd, start=0.5 if key == 'A' else 2.0)
+    MED[key] = (root, arm, meshes, mres)
+bmesh_obj = seat
+fref = F(19.0) - F0
+for key, (root, arm, meshes, mres) in MED.items():
+    Tm = mres.T
+    P0 = mocap.target_fk(Tm, mres.M, mres.hips)
+    for sd, (xl, yl) in GRIPS[key]:
+        g0 = rim(xl, yl)                                    # world at F0
+        tg = np.array([g0 - START + car_pos(F0 + i) for i in range(N)])
+        sx = 1.0 if key == 'A' else -1.0
+        fing = np.array([sx, 0.0, -0.35]); fing /= np.linalg.norm(fing)
+        wr = tg + np.array([0, 0, 0.035]) - fing * 0.055
+        sh = P0[:, Tm.j(sd + 'Arm')]
+        mres.M = hp.reach(Tm, mres.M, mres.hips, sd, wr, pole=sh + np.array([-0.25 * sx, 0, -0.45]))
+        mres.M = hp.set_hand(Tm, mres.M, sd, range(N), fing, np.array([0, 0, -1.0]) + fing * 0.3)
+        print('REACH', key, sd, 'err', round(float(np.linalg.norm(hp.hand_pos(Tm, mres.M, mres.hips, sd)[fref] - wr[fref])), 3), 'sh-dist', round(float(np.linalg.norm(sh[fref] - wr[fref])), 3))
+    write(mres)
+    # mesh-exact grip at the reference frame, copied to every frame
+    scn.frame_set(F0 + fref)
+    one = type('R', (), {})(); one.T = Tm; one.M = mres.M[fref:fref + 1].copy(); one.hips = mres.hips[fref:fref + 1].copy()
+    one.action = mres.action
+    wr1 = lambda one=one, Tm=Tm: mocap.write_action(Tm, one.M, one.hips, F0 + fref, one.action.name + '_fit')
+    for sd, _ in GRIPS[key]:
+        dd = hp.fit_hold(Tm, one, sd, seat, (0, 0, 1), F0 + fref, wr1, max_iter=20, clearance=0.003)
+        print('FIT', key, sd, round(float(dd), 4))
+    Pone = mocap.target_fk(Tm, one.M, one.hips)[0]
+    for sd, _ in GRIPS[key]:
+        h = Tm.j(sd + 'Hand')
+        tg = np.array([Pone[h] - car_pos(F0 + fref) + car_pos(F0 + i) for i in range(N)])
+        sx = 1.0 if key == 'A' else -1.0
+        mres.M = hp.reach(Tm, mres.M, mres.hips, sd, tg, pole=P0[:, Tm.j(sd + 'Arm')] + np.array([-0.25 * sx, 0, -0.45]))
+        for k in hp._subtree(Tm, h):
+            mres.M[:, k] = one.M[0, k]
+    write(mres)
+    key_hide(meshes + [arm], f_hide=FWIPE)
+
+# ============================================================ worker + firefighters by the empty swing frame
+WATCH = []
+for maker, at, hd, st in ((chars.make_worker, (-2.35, -1.25), 15, 0.0),
+                          (lambda: chars.make_firefighter(0), (-1.55, -0.35), 20, 1.2),
+                          (lambda: chars.make_firefighter(1), (2.15, -0.85), 25, 2.4)):
+    X = apply_clip(maker, 'idle_still', at, hd, start=st)
+    write(X[3]); WATCH.append(X)
+
+# ============================================================ wipe tree + camera
+cam = bpy.data.objects.new('Cam', bpy.data.cameras.new('Cam')); scn.collection.objects.link(cam); scn.camera = cam
+cam.data.sensor_fit = 'VERTICAL'
+tgt = bpy.data.objects.new('CamTgt', None); scn.collection.objects.link(tgt)
+tc = cam.constraints.new('TRACK_TO'); tc.target = tgt; tc.track_axis = 'TRACK_NEGATIVE_Z'; tc.up_axis = 'UP_Y'
+K = json.load(open(os.path.join(HERE, 'cams.json')))['18.50']
+bucket_c = Vector(tuple(END)) + Vector((0.0, 0, 0.45))
+rearwin = lambda fr: Vector((7.07 + amb_x(fr) - 4.0, -11.4, 1.78))
+KEYS = [
+    (F0, Vector(K['loc']), Vector(K['target']), K['lens']),
+    (F(19.05), Vector((1.35, -3.15, 1.45)), bucket_c + Vector((0.0, 0, 0.0)), 32),     # push in on the set-down (front 3/4)
+    (F(19.60), Vector((1.75, -3.65, 1.60)), bucket_c + Vector((0.1, -0.3, -0.05)), 30),
+    (F(20.45), Vector((9.70, -11.05, 1.78)), rearwin(F(20.45)), 34),                    # glide to the rear windows (wipe on the way)
+    (F(21.20), Vector((8.90 + amb_x(F(21.2)) - 4.0 + 0.6, -11.25, 1.85)), rearwin(F(21.2)), 36),  # follow behind: him through the window
+    (F(21.75), Vector((8.0, -12.6, 2.6)), rearwin(F(21.75)) + Vector((-1.0, 0, -0.2)), 32),
+    (F(23.30), Vector((11.0, -21.0, 11.0)), Vector((-4.0, -7.0, 0.5)), 24),             # rise + pull back: high wide
+    (F1, Vector((12.0, -26.0, 16.0)), Vector((-4.5, -6.5, 0.0)), 22),
+]
+for t_, loc, tg, lens in KEYS:
+    cam.location = loc; cam.keyframe_insert('location', frame=t_)
+    tgt.location = tg; tgt.keyframe_insert('location', frame=t_)
+    cam.data.lens = lens; cam.data.keyframe_insert('lens', frame=t_)
+for o in (cam, tgt, cam.data):
+    for fc in o.animation_data.action.fcurves:
+        for kp in fc.keyframe_points:
+            kp.interpolation = 'BEZIER'; kp.handle_left_type = kp.handle_right_type = 'AUTO_CLAMPED'
+for o in (cam, tgt, cam.data):
+    for fc in o.animation_data.action.fcurves:
+        fc.keyframe_points[0].interpolation = 'LINEAR'
+        fc.keyframe_points[-2].interpolation = 'LINEAR'
+# ============================================================ render
+scn.render.engine = 'CYCLES'; scn.cycles.samples = int(arg('--samples', 8)); scn.cycles.use_denoising = True
+scn.cycles.device = 'CPU'; scn.render.use_persistent_data = True
+res_y = int(arg('--res', 960)); scn.render.resolution_y = res_y; scn.render.resolution_x = res_y * 9 // 16
+scn.view_settings.view_transform = 'AgX'; scn.render.use_motion_blur = False
+scn.cycles.max_bounces = 4; scn.cycles.diffuse_bounces = 2; scn.cycles.glossy_bounces = 2; scn.cycles.transmission_bounces = 4
+scn.cycles.transparent_max_bounces = 8
+if arg('--save'):
+    bpy.ops.wm.save_as_mainfile(filepath=arg('--save'))
+if arg('--dbg'):
+    for o in doors:
+        o.hide_render = True
+    scn.frame_set(int(arg('--dbg'))); upd()
+    print('CAR', car.matrix_world.translation, 'GUR', gur.matrix_world.translation, 'AMB', AMB.location)
+if '--check' in args:
+    import check_1112
+    check_1112.run(globals())
+out = arg('--out', '/tmp/claude-0/b1112')
+if arg('--frames'):
+    os.makedirs(out, exist_ok=True)
+    for fr in map(int, arg('--frames').split(',')):
+        scn.frame_set(fr); scn.render.filepath = f'{out}/t{fr:04d}.png'; bpy.ops.render.render(write_still=True)
+if arg('--render'):
+    s, e = map(int, arg('--render', n=2))
+    os.makedirs(out, exist_ok=True)
+    for fr in range(s, e + 1):
+        scn.frame_set(fr)
+        scn.render.filepath = f'{out}/f{fr:04d}.png'
+        if not os.path.exists(scn.render.filepath):
+            bpy.ops.render.render(write_still=True)
