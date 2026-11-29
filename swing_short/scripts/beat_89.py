@@ -595,6 +595,19 @@ scn.view_settings.view_transform = 'AgX'; scn.render.use_motion_blur = False
 scn.cycles.max_bounces = 4; scn.cycles.diffuse_bounces = 2; scn.cycles.glossy_bounces = 2; scn.cycles.transmission_bounces = 4
 if arg('--save'):
     bpy.ops.wm.save_as_mainfile(filepath=arg('--save'))
+if arg('--gripcams'):          # UPDATES 2026-11-29 #6: close-ups of the chain grip, 3 angles
+    outd = arg('--out', '/tmp/b89'); os.makedirs(outd, exist_ok=True)
+    fr = int(arg('--gripcams')); scn.frame_set(fr)
+    for o in (cam, tgt):
+        o.animation_data_clear()
+    cam.data.animation_data_clear(); cam.data.lens = 50
+    hp_ = mocap.target_fk(T, Mi[fr - F0:fr - F0 + 1], Hi[fr - F0:fr - F0 + 1])[0]
+    for sd in ('Left', 'Right'):
+        c = Vector(tuple(hp_[T.j(sd + 'Hand')])) + Vector((0, 0, 0.05))
+        sx = 1 if sd == 'Left' else -1
+        for nm, off in (('front', (0.15 * sx, -0.45, 0.05)), ('side', (0.45 * sx, -0.10, 0.08)), ('above', (0.10 * sx, -0.25, 0.40))):
+            cam.location = c + Vector(off); tgt.location = c
+            scn.render.filepath = f'{outd}/grip_{sd}_{nm}_{fr}.png'; bpy.ops.render.render(write_still=True)
 if arg('--frames'):
     outd = arg('--out', '/tmp/b89'); os.makedirs(outd, exist_ok=True)
     for fr in map(int, arg('--frames').split(',')):
