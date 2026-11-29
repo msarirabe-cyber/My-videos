@@ -718,8 +718,8 @@ def camera(sc, oven):
          (B['b11'] + 0.5, 0, 450, 760, 0), (B['b12'] - 0.1, 0, 440, 560, 0),   # push toward the steps
          (B['b12'] + 0.8, 0, ZOVEN + 2.3, 40, 0), (B['b13'] - 0.1, 0, ZOVEN + 2.3, 30, 0),  # creep to the oven floor
          (B['b13'] + 1.0, 0, 380, 560, 0), (B['b14'] - 0.1, 0, 410, 800, 0),   # pull back
-         (B['spire'] - 0.1, 0, 560, 560, 0), (B['b15'] - 0.2, 0, 610, 520, 0),     # rise with the spire tip
-         (B['b15'] + 0.4, 0, 400, 900, 0), (B['b15'] + 1.2, -100.2, -1.2, 11, 0), (B['end'], -100.2, -0.9, 8.5, 0)]
+         (B['spire'] - 0.1, 0, 610, 330, 0), (B['b15'] - 0.3, 0, 700, 330, 0),     # solid tower centred, rise with the spire tip
+         (B['b15'] + 0.8, 0, 520, 620, 0), (B['end'], 0, 180, 1120, 0), (B['end'] + 1.0, 0, 120, 1350, 0)]
     for t, x, z, d, roll in K:
         tgt.location = (x, 0, z); tgt.keyframe_insert('location', frame=F(t))
         cam.location = (x, -d * math.cos(PITCH), z + d * math.sin(PITCH)); cam.keyframe_insert('location', frame=F(t))
