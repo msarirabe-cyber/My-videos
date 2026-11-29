@@ -3,6 +3,7 @@
     import sys; sys.path.insert(0, '<repo>/walmart_short/scripts'); import chars
     root, arm, meshes = chars.make_idiot()
     root, arm, meshes = chars.make_cop_man(variant)     # 0..5 (Cool Man copies)
+    root, arm, meshes = chars.make_cop_teen(variant)    # 0..3 (Teen boy, adult-sized)
     root, arm, meshes = chars.make_cop_girl(variant)    # 0..3
     root, arm, meshes = chars.make_kid(variant)         # 0..5
 
@@ -17,6 +18,7 @@ import numpy as np
 REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 COOL = os.path.join(REPO, 'assets/characters/cool_man/scene.gltf')
 GIRL = os.path.join(REPO, 'assets/characters/dancer_girl/source/Wave Hip Hop Dance (1).fbx')
+TEEN = os.path.join(REPO, 'assets/characters/teen_boy/source/protagonist.fbx')
 KID = os.path.join(REPO, 'walmart_short/models/young_boy/source/saeedd.glb')
 if os.path.join(REPO, 'mocap') not in sys.path:
     sys.path.insert(0, os.path.join(REPO, 'mocap'))
@@ -457,6 +459,65 @@ def make_cop_man(variant=0):
     return _finish(root, arm, keep, extras)
 
 
+TEEN_LOOKS = [  # skin, hair, height, cap
+    (SKINS[3], HAIRS[1], 1.83, True), (SKINS[1], HAIRS[3], 1.80, False),
+    (SKINS[0], HAIRS[2], 1.86, False), (SKINS[2], HAIRS[1], 1.82, True)]
+
+
+def _relink_textures(objs, tex_dir):
+    """FBX image paths point elsewhere: load by file name from tex_dir, and
+    drop image nodes whose file does not exist (missing normal maps)"""
+    import bpy
+    files = {f.lower(): os.path.join(tex_dir, f) for f in os.listdir(tex_dir)}
+    for o in objs:
+        for m in o.data.materials:
+            if not m or not m.use_nodes:
+                continue
+            nt = m.node_tree
+            for n in list(nt.nodes):
+                if n.type != 'TEX_IMAGE' or n.image is None:
+                    continue
+                base = os.path.basename(n.image.filepath or n.image.name).lower()
+                base = base[:-4] if base.endswith('.001') else base
+                if base in files:
+                    n.image = bpy.data.images.load(files[base], check_existing=True)
+                    if 'Color' not in base:
+                        n.image.colorspace_settings.name = 'Non-Color'
+                else:
+                    nt.nodes.remove(n)
+
+
+def make_cop_teen(variant=0):
+    """Teen boy model sized and dressed as an ADULT police officer: navy
+    uniform, gold badge, cap on variants 0 and 3, short dark/brown hair."""
+    import bpy
+    v = int(variant)
+    skin, hair, height, cap = TEEN_LOOKS[v % len(TEEN_LOOKS)]
+    root, arm, meshes, new = _import(TEEN)
+    root.name = f'CopTeen{v}'
+    _relink_textures(meshes, os.path.join(REPO, 'assets/characters/teen_boy/textures'))
+    for o in meshes:
+        mn = o.data.materials[0].name if o.data.materials else ''
+        m = o.data.materials[0].copy(); o.data.materials[0] = m
+        if mn == 'outfit_top':
+            _tint_textured(m, NAVY_SHIRT, rough=0.82); _add_fabric_bump(m, 900)
+        elif mn == 'outfit_bottom':
+            _tint_textured(m, NAVY, rough=0.8)
+        elif mn == 'outfit_shoes':
+            _tint_textured(m, (0.015, 0.015, 0.017), rough=0.3)
+        elif mn == 'haircut':
+            _tint_textured(m, hair, rough=0.5)
+        elif mn in ('AvatarBody', 'AvatarHead'):
+            _tint_textured(m, skin, rough=0.5)
+    _normalize(root, arm, meshes, height)
+    top = [o for o in meshes if o.data.materials[0].name.startswith('outfit_top')]
+    extras = [_badge(arm, top or meshes, _bone(arm, 'Spine2'), height)]
+    if cap:
+        head = [o for o in meshes if o.data.materials[0].name.startswith(('AvatarHead', 'haircut'))]
+        extras += _cap(arm, meshes, _bone(arm, 'Head'), _points(head))
+    return _finish(root, arm, meshes, extras)
+
+
 def _components(me):
     par = list(range(len(me.vertices)))
     def f(a):
@@ -602,7 +663,7 @@ def test_mocap():
     import bpy, mocap
     out = []
     makers = [('idiot', make_idiot, 0)] + [('copman', make_cop_man, i) for i in range(2)] + \
-             [('girl', make_cop_girl, i) for i in range(2)] + [('kid', make_kid, i) for i in range(2)]
+             [('teen', make_cop_teen, i) for i in range(4)] + [('girl', make_cop_girl, i) for i in range(2)] + [('kid', make_kid, i) for i in range(2)]
     for n, f, i in makers:
         r = f(i) if n != 'idiot' else f()
         seq = mocap.Sequence(fps=30); seq.add('idle', end=3.0)
