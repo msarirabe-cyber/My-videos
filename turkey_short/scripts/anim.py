@@ -15,7 +15,7 @@ import mocap
 import handpose as HP
 
 FPS = 30
-CAST = os.path.join(REPO, 'assets', 'characters', 'cast')
+CAST = os.environ.get('CAST_DIR', os.path.join(REPO, 'assets', 'characters', 'cast'))
 ROLE = {'idiot': 'lead_man', 'wife': 'woman', 'kid': 'kid', 'grandma': 'old_woman'}
 HEIGHT = {'idiot': 1.75, 'wife': 1.66, 'kid': 1.28, 'grandma': 1.58}
 
@@ -38,25 +38,66 @@ def _blend_for(role):
 
 
 def load(role, outfit=None):
-    """append the character (all objects) from its cast .blend; returns dict(rig, meshes, objs, dir)"""
+    """append the character from its cast .blend WITH its collections (outfit collections keep working);
+    relative texture paths are made absolute. returns dict(rig, meshes, objs, dir, scripts, role)"""
     path, d = _blend_for(role)
+    before = set(bpy.data.objects)
     with bpy.data.libraries.load(path, link=False) as (src, dst):
+        dst.collections = list(src.collections)
         dst.objects = list(src.objects)
-    objs = [o for o in dst.objects if o is not None]
-    coll = bpy.data.collections.new(role); bpy.context.scene.collection.children.link(coll)
+    cols = [c for c in dst.collections if c is not None]
+    child = set()
+    for c in cols:
+        for k in c.children:
+            child.add(k.name)
+    holder = bpy.data.collections.new(role); bpy.context.scene.collection.children.link(holder)
+    for c in cols:
+        if c.name not in child:
+            holder.children.link(c)
+    incol = set()
+    for c in cols:
+        incol |= set(c.all_objects)
+    objs = [o for o in bpy.data.objects if o not in before]
     for o in objs:
-        coll.objects.link(o)
+        if o not in incol and not o.users_collection:
+            holder.objects.link(o)
+    for im in bpy.data.images:                      # repoint textures that don't exist here
+        if im.source != 'FILE' or not im.filepath or im.packed_file is not None:
+            continue
+        if os.path.exists(bpy.path.abspath(im.filepath)):
+            continue
+        base = os.path.basename(im.filepath.replace('\\', '/'))
+        for cand in (os.path.join(d, 'textures', base), os.path.join(d, base)):
+            if os.path.exists(cand):
+                im.filepath = cand; im.reload(); break
+        else:
+            print('missing texture', role, im.filepath)
     rig = [o for o in objs if o.type == 'ARMATURE'][0]
-    rig.name = role.capitalize() + '.rig'
     meshes = [o for o in objs if o.type == 'MESH']
-    for o in objs:                                   # outfits: keep the asked one visible
-        tag = o.get('outfit')
-        if tag is not None and outfit is not None:
-            o.hide_render = o.hide_viewport = (tag != outfit)
     if rig.animation_data:
         rig.animation_data.action = None
     sd = os.path.join(d, 'scripts')
-    return dict(rig=rig, meshes=meshes, objs=objs, dir=d, scripts=sd, role=role)
+    ch = dict(rig=rig, meshes=meshes, objs=objs, dir=d, scripts=sd, role=role)
+    if outfit:
+        set_outfit(ch, outfit)
+    return ch
+
+
+def set_outfit(ch, key):
+    """use the character's own look script (look_<name>.set_outfit) when it has one"""
+    import importlib.util, glob
+    for p in glob.glob(os.path.join(ch['scripts'], 'look_*.py')) + glob.glob(os.path.join(ch['scripts'], 'outfits.py')):
+        if ch['scripts'] not in sys.path:
+            sys.path.insert(0, ch['scripts'])
+        spec = importlib.util.spec_from_file_location(os.path.basename(p)[:-3] + '_' + ch['role'], p)
+        m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+        if hasattr(m, 'set_outfit'):
+            try:
+                m.set_outfit(key, ch['rig'])
+            except TypeError:
+                m.set_outfit(ch['rig'], key)
+            return True
+    return False
 
 
 def face_module(ch):
