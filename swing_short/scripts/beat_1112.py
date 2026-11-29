@@ -31,7 +31,7 @@ STATE = arg('--state')                 # A = before the jump on every frame, B =
 if STATE == 'A':
     FWIPE = 10 ** 6
 elif STATE == 'B':
-    FWIPE = F0
+    FWIPE = 598                        # after the jump on every dissolve frame (598-604)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scn = bpy.context.scene
 scn.render.fps = FPS; scn.frame_start = F0; scn.frame_end = F1
