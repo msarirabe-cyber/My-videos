@@ -667,3 +667,22 @@ if '--screen' in args:
     for f in range(F0, F0 + 6):
         scn.frame_set(f); sp.append(np.array(cam.matrix_world.translation))
     print('SPEED first frames m/frame', [round(float(np.linalg.norm(sp[i + 1] - sp[i])), 4) for i in range(5)])
+if '--seatdbg' in args:
+    from mathutils.bvhtree import BVHTree
+    scn.frame_set(F0); dg = bpy.context.evaluated_depsgraph_get()
+    def _wt2(o):
+        eo = o.evaluated_get(dg); me = eo.to_mesh(); mw = eo.matrix_world
+        vs = [mw @ v.co for v in me.vertices]; ps = [tuple(pl.vertices) for pl in me.polygons]
+        cs = [mw @ pl.center for pl in me.polygons]; eo.to_mesh_clear()
+        return BVHTree.FromPolygons(vs, ps), cs
+    st, sc = _wt2(SEAT)
+    for o in mesh_i:
+        if o.name not in ('Object_13', 'Object_17'):
+            continue
+        bt, bc = _wt2(o)
+        ov = bt.overlap(st)
+        if ov:
+            P = np.array([tuple(bc[i]) for i, _ in ov]); Q = np.array([tuple(sc[j]) for _, j in ov])
+            print('SEATOV', o.name, len(ov), 'body pts x', np.round(P[:, 0].min(), 3), np.round(P[:, 0].max(), 3), 'y', np.round(P[:, 1].min(), 3), np.round(P[:, 1].max(), 3), 'z', np.round(P[:, 2].min(), 3), np.round(P[:, 2].max(), 3))
+            print('   seat pts y', np.round(Q[:, 1].min(), 3), np.round(Q[:, 1].max(), 3), 'z', np.round(Q[:, 2].min(), 3), np.round(Q[:, 2].max(), 3))
+    sp = np.array([tuple(SEAT.matrix_world @ v.co) for v in SEAT.data.vertices]); print('SEAT bbox', np.round(sp.min(0), 3), np.round(sp.max(0), 3))
