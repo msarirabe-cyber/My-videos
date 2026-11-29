@@ -46,6 +46,8 @@ Only **CC BY 4.0** or **CC0** assets go here. No CC BY-NC, no CC BY-SA, no Sketc
 | Apple | Photoscanned apple. | `props/apple/scene.gltf` | CC BY 4.0 | This work is based on "Apple" (https://sketchfab.com/3d-models/apple-da0cfd4c6a4e41c5aaf06797b463235b) by Moshe Caine (https://sketchfab.com/mosheca) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) |
 | Garden/Lawn Relaxing Chair | Lawn chair. | `props/lawn_chair/source/Chair fbx.fbx` | CC BY 4.0 | "Garden/Lawn Relaxing Chair VaibhavJoshiDesigns" (https://skfb.ly/oOSxV) by VaibhavJoshiDesigns is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 | Retro TV | Old CRT television. | `props/retro_tv/Retro_TV.usdz` | CC BY 4.0 | "Retro TV" (https://skfb.ly/6SJqq) by Alana G is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
+| Playground (swing set) | Red A-frame swing set (2 flat seats), seesaw, litter bin, grey ground pad. Scale ~1:1 (frame ~2.3 m). | `props/playground_swings/scene.gltf` | CC BY 4.0 | "Playground" (https://sketchfab.com/3d-models/playground-c5075f4e4a534969ab19fd49564f65d2) by Deshan (https://sketchfab.com/nufnuf1337) is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
+| Playground (climbing frame) | Wooden play structure with slide, rope nets, platforms (realistic PBR). Textures downsized to 2k. | `props/playground_climber/scene.gltf` | CC BY 4.0 | "Playground" (https://sketchfab.com/3d-models/playground-cc894c51f2664fad891d0b470eb6bdb8) by Daz (https://sketchfab.com/Darren.Hogan) is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 
 ## Vehicles
 | Name | What it is | Path | License | Credit line |
@@ -56,6 +58,7 @@ Only **CC BY 4.0** or **CC0** assets go here. No CC BY-NC, no CC BY-SA, no Sketc
 | Generic 70s Police Cruiser (+ Civilian Sedan) | 1970s police car and a civilian sedan. | `vehicles/police_cruiser_70s/Generic_70s_Police_Cruiser.usdz` | CC BY 4.0 | "Generic 70s Police Cruiser (+ Civillian Sedan)" (https://skfb.ly/oPXZM) by TapeREC is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 | Fire Truck | Modern fire truck. | `vehicles/fire_truck/source/fire truck.glb` | CC BY 4.0 | "Fire Truck" (https://skfb.ly/oxUMS) by amongus is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 | Police car | Modern police car. | `vehicles/police_car_modern/Police_car.usdz` | CC BY 4.0 | "Police car" (https://skfb.ly/6RrGy) by SpatialNeglect is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
+| Ambulance | US box-type ambulance (white/red). **Text already painted out** of textures/Material_84_baseColor.png ("AMBULANCE", "EMERGENCY MEDICAL SERVICES", "KEEP BACK", "060", door seal); generic star-of-life symbol kept. Delete the "shd" shadow plane on import. | `vehicles/ambulance/scene.gltf` | CC BY 4.0 | "Ambulance" (https://sketchfab.com/3d-models/ambulance-b78313c16c9d46a7a67643245cf278d2) by mk2design (https://sketchfab.com/mk2design) is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 
 ## Animals
 | Name | What it is | Path | License | Credit line |

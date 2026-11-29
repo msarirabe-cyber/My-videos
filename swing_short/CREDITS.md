@@ -1,7 +1,10 @@
 # Credits - Baby Swing
-- This work is based on "Cool Man" (https://sketchfab.com/3d-models/cool-man-ad14b71697dd4ea7836c1f06c75e5f72) by ardhanaputra (https://sketchfab.com/ardhanaputra) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Modified: re-clothed.
+- This work is based on "Cool Man" (https://sketchfab.com/3d-models/cool-man-ad14b71697dd4ea7836c1f06c75e5f72) by ardhanaputra (https://sketchfab.com/ardhanaputra) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Modified: glasses removed, hooded jacket recoloured dark red, jeans/boots recoloured.
 - "teen-boy" (https://skfb.ly/pBHXO) by theskipper is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: re-clothed (friends).
-- "Dancer girl" (https://skfb.ly/6Rs7C) by vaess is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: re-clothed (friend, park worker).
+- "Dancer girl" (https://skfb.ly/6Rs7C) by vaess is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: re-clothed (friend, park worker); goggles removed; eye plates re-shaded; work cap added.
 - "Fire Fighter - 3D Generated Model" (https://skfb.ly/pwFRR) by ArtIsInFormation is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: animated, recolored copies.
-- Park, playground, swing, ambulance: add credit lines when chosen.
+- "Playground" (https://sketchfab.com/3d-models/playground-c5075f4e4a534969ab19fd49564f65d2) by Deshan (https://sketchfab.com/nufnuf1337) is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: flat seats replaced by a toddler bucket seat, chains re-hung.
+- "Playground" (https://sketchfab.com/3d-models/playground-cc894c51f2664fad891d0b470eb6bdb8) by Daz (https://sketchfab.com/Darren.Hogan) is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: textures downsized.
+- "Ambulance" (https://sketchfab.com/3d-models/ambulance-b78313c16c9d46a7a67643245cf278d2) by mk2design (https://sketchfab.com/mk2design) is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: all text and the door seal removed from the texture.
+- Poly Haven (CC0) models/textures: credited as CC0, no attribution required.
 - Motion capture: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), created with funding from NSF EIA-0196217.
