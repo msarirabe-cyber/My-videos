@@ -1,20 +1,23 @@
-"""swing_short beats 4-5 (6.10-9.10 s = frames 184-274).
-4  6.10-7.80  the idiot walks to the swing, holds the chains, steps his right leg then
-              his left leg into the leg holes and pushes his hips down into the bucket;
-              the swing swings back a little and settles. Ends exactly like closeups.wedged().
-5  7.80-9.10  wedged, both arms straight up (fists), friend1 steps in and holds out the
-              bill at chest height, the idiot takes it with his right hand; friends 2+3 clap.
-  python beat_45.py -- [--render START END] [--out DIR] [--check] [--samples N]"""
+"""swing_short beats 4-5 - RE-TIMED: 5.10-8.10 s = frames 154-244 (times in the code are on the old clock, +1.0 s).
+4  5.10-6.60  the idiot jogs round to the back of the swing, holds the back chains, steps each leg over the back
+              wall and out through its leg hole, pushes his hips down into the bucket; the swing swings back and settles.
+5  6.60-8.10  NO celebration: he sits wedged, fists on the front chains, small proud look (chin up); at "winning"
+              (6.88) a confetti burst pops around him and falls onto him / the grass and settles. Friends watch.
+Camera: 5.10 key -> low push -> round his left -> over his shoulder (friends' faces) -> crane over the beam -> 8.10 key.
+  python beat_45.py -- [--render START END] [--res 1280] [--samples 12] [--out DIR] [--check]"""
 import bpy, sys, os, math, json
 import numpy as np
-from mathutils import Vector, Matrix
+from mathutils import Vector, Matrix, Quaternion
 HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.abspath(HERE + '/../..')
 sys.path.insert(0, HERE); sys.path.insert(0, REPO + '/mocap')
 import chars, props, park, mocap, handpose as hp
 import closeups as cu
 
 FPS = 30
-def F(t): return int(round(t * FPS)) + 1
+# RE-TIME 2026-11-29: this segment moved 1.0 s earlier (was 6.10-9.10, now 5.10-8.10 = frames 154-244).
+# All times below are written on the OLD clock; F() maps them to the new frames.
+T_SHIFT = 1.0
+def F(t): return int(round((t - T_SHIFT) * FPS)) + 1
 F0, F1 = F(6.10), F(9.10)          # 184 .. 274
 N = F1 - F0 + 1                    # 91
 def I(t): return F(t) - F0         # local index
@@ -274,8 +277,7 @@ for i in range(GRAB, N):
             if 0.15 < ws < 0.85:      # moving to the other chain: relaxed open hand (never a claw)
                 M[i:i + 1] = hp.curl(T, M[i:i + 1], sd, [0], (18, 22, 14), thumb=(10, 15, 10))
 # ======================================================================= beat 5: arms up, takes the bill
-iUp0, iUp1 = I(7.97), I(8.17)        # hands leave the chains -> arms straight up
-iTake0, iTake1 = I(8.33), I(8.50)    # left hand comes down to the bill
+iUp0 = N                             # owner: NO celebration - his fists stay on the chains to the end
 Mchain = M.copy()
 P = mocap.target_fk(T, M, H)
 BILL_AT = None                       # filled in by friend1's handover point
@@ -289,16 +291,9 @@ def arms_up(M, H, i, w):
         tg = cur * (1 - w) + up * w
         M[i:i + 1] = hp.reach(T, M[i:i + 1], H[i:i + 1], sd, tg[None], pole=sh + np.array([sx * 0.05, -0.6, -0.15]))
     return M
-for i in range(iUp0, N):
-    w = float(ease((i - iUp0 - 5) / (iUp1 - iUp0 - 5)))
-    M = arms_up(M, H, i, w)
-    # shoulders lift with the arms (shoulder blade), fists closed
-    for sd in ('Left', 'Right'):
-        M = hp.shrug(T, M, H, sd, [i], 18 * w)
-        if w > 0.4:
-            pv = mocap.target_fk(T, M[i:i + 1], H[i:i + 1])[0]
-            M[i:i + 1] = hp.set_hand(T, M[i:i + 1], sd, [0], np.array([0, 0, 1.0]), np.array([0, 1.0, 0]))
-            M[i:i + 1] = hp.curl(T, M[i:i + 1], sd, [0], (95, 100, 80), thumb=(30, 50, 40))
+# small proud look: chin comes up a little as he settles (eased 0.4 s)
+for i in range(I(7.95), N):
+    M = hp.tilt_head_back(T, M, H, [i], 9.0 * float(ease((i - I(7.95)) / 12)))
 ri.M, ri.hips = M, H
 
 
@@ -351,7 +346,7 @@ def idler(maker, at, look, start=0.5):
 
 # at 9.10 the three friends stand side by side (~0.7 m apart) in a row facing the idiot, centred on
 # friend1 near (0.9,-1.3) - where beats 6-7 start. friend1 stands a step closer to hand over the bill.
-F1R = walker(lambda: chars.make_friend_teen(0), np.array([1.6, -1.6]), np.array([0.68, -0.93]), 7.05, 8.30, name='friend1')
+F1R = walker(lambda: chars.make_friend_teen(0), np.array([1.6, -1.6]), np.array([0.90, -1.30]), 7.05, 8.30, name='friend1')
 F3R = walker(lambda: chars.make_friend_teen(1), np.array([1.9, -2.3]), np.array([0.28, -1.72]), 7.60, 8.45, name='friend3')
 F2R = walker(chars.make_friend_girl, np.array([2.1, -1.0]), np.array([1.52, -0.88]), 7.95, 8.55, name='friend2')
 
@@ -380,37 +375,8 @@ def clap(r, t0, t1, rate=2.6):
 clap(F2R[3], 8.60, 9.10)
 clap(F3R[3], 8.45, 9.10, rate=2.4)
 
-# friend1 holds out the bill (right hand, chest height) 8.50-8.95, the idiot's left hand takes it at 8.80
+# friends stand side by side watching him, laughing (2 and 3 clap)
 r1 = F1R[3]; T1 = r1.T
-P1 = mocap.target_fk(T1, r1.M, r1.hips)
-ia = I(8.40)
-chest1 = P1[ia, T1.j('Spine2')]
-toward = np.array([0.0, 0.0, chest1[2]]) - chest1; toward[2] = 0; toward /= np.linalg.norm(toward)
-Pi = mocap.target_fk(T, M[ia:ia + 1], H[ia:ia + 1])[0]
-ish = Pi[T.j('LeftArm')]; fsh = P1[ia, T1.j('RightArm')]
-dd = fsh - ish
-BILL_AT = np.array([0.31, -0.45, 1.10])     # in front of / inside the +X front chain: his arm never crosses it
-print('HANDOVER shoulders apart', round(float(np.linalg.norm(dd)), 3), 'bill', np.round(BILL_AT, 3))
-hand_off = None
-for i in range(I(8.22), N):
-    w = float(ease((i - I(8.22)) / (I(8.38) - I(8.22)))) * (1 - float(ease((i - I(8.60)) / 6)))
-    Pf = mocap.target_fk(T1, r1.M[i:i + 1], r1.hips[i:i + 1])[0]
-    sh = Pf[T1.j('RightArm')]; cur = Pf[T1.j('RightHand')]
-    tg = cur * (1 - w) + (BILL_AT - toward * 0.05) * w
-    r1.M[i:i + 1] = hp.reach(T1, r1.M[i:i + 1], r1.hips[i:i + 1], 'Right', tg[None], pole=sh + np.array([0, 0, -0.5]) + toward * 0.2)
-    if w > 0.3:
-        side = np.cross([0, 0, 1.0], toward)
-        r1.M[i:i + 1] = hp.set_hand(T1, r1.M[i:i + 1], 'Right', [0], toward, -side * 0.3 + np.array([0, 0, -1.0]))
-        r1.M[i:i + 1] = hp.curl(T1, r1.M[i:i + 1], 'Right', [0], (35, 40, 30), thumb=(25, 30, 25))
-# idiot's left arm comes down from the cheer to the bill
-for i in range(iTake0, N):
-    w = float(ease((i - iTake0) / (iTake1 - iTake0)))
-    Pf = mocap.target_fk(T, M[i:i + 1], H[i:i + 1])[0]
-    sh = Pf[T.j('LeftArm')]; cur = Pf[T.j('LeftHand')]
-    tg = cur * (1 - w) + (BILL_AT + toward * 0.05) * w
-    M[i:i + 1] = hp.reach(T, M[i:i + 1], H[i:i + 1], 'Left', tg[None], pole=sh + np.array([0.5, 0.1, -0.4]))
-    M[i:i + 1] = hp.set_hand(T, M[i:i + 1], 'Left', [0], -toward, np.array([0, 0, -1.0]) * 0.3 + np.cross(toward, [0, 0, 1.0]))
-    M[i:i + 1] = hp.curl(T, M[i:i + 1], 'Left', [0], (35 + 10 * w, 40, 30), thumb=(25, 30, 25))
 def eyes(Tx, Mx, Hx):
     P_ = mocap.target_fk(Tx, Mx, Hx)
     return P_[:, Tx.j('Head')] + np.array([0, 0, 0.07])
@@ -471,62 +437,6 @@ for k, sd in enumerate(('Left', 'Right')):
     front_fr = [i for i in range(SWAP[sd][1] + 2, iUp0)]
     fit_fingers(ri, sd, [BACKS[k]], -out, I(7.30), back_fr, clr=0.012)
     fit_fingers(ri, sd, [FRONT[k]], -out, ich, front_fr, clr=0.012)
-    Pl = mocap.target_fk(T, ri.M, ri.hips)
-    for n_, i in enumerate(range(iUp0 - 1, iUp0 + 5)):   # lets go: hand opens and comes off the chain (inward) before the arm rises
-        sh_ = Pl[i, T.j(sd + 'Arm')]
-        ri.M[i:i + 1] = hp.reach(T, ri.M[i:i + 1], ri.hips[i:i + 1], sd, (Pl[iUp0 - 2, T.j(sd + 'Hand')] - out * 0.06 * float(ease(n_ / 4)))[None], pole=sh_ - out * 0.45 + np.array([0, -0.05, -0.55]))
-        ri.M[i:i + 1] = hp.set_hand(T, ri.M[i:i + 1], sd, [0], np.array([0.0, -1.0, 0.0]), out)
-        ri.M[i:i + 1] = hp.curl(T, ri.M[i:i + 1], sd, [0], (18, 22, 14), thumb=(10, 15, 10))
-write(ri)
-
-# bill: Child Of friend1's right hand, then (at 8.85) Child Of the idiot's left hand
-bill = props.bill()
-def pinch(Tx, Mx, Hx, side, f):
-    p, n = hp.palm_point(Tx, Mx, Hx, side, f, depth=0.085, skin=0.006)
-    Pf = mocap.target_fk(Tx, Mx[f:f + 1], Hx[f:f + 1])[0]
-    d = p - Pf[Tx.j(side + 'Hand')]; d /= np.linalg.norm(d)
-    x = d; z = n - x * (n @ x); z /= np.linalg.norm(z); y = np.cross(z, x)
-    R = Matrix(np.column_stack([x, y, z]).tolist()).to_4x4()
-    return Matrix.Translation(Vector(p + x * 0.05)) @ R
-iHold, iSwitch = I(8.40), I(8.50)
-def bone_mw(arm, side, f):
-    scn.frame_set(f); bpy.context.view_layer.update()
-    Tx = ri.T if arm == I_arm else T1
-    return arm.matrix_world @ arm.pose.bones[Tx.bnames[Tx.j(side + 'Hand')]].matrix
-F1_arm = F1R[1]
-M0 = pinch(T1, r1.M, r1.hips, 'Right', iHold)
-bill.matrix_world = M0
-cA = bill.constraints.new('CHILD_OF'); cA.target = F1_arm; cA.subtarget = T1.bnames[T1.j('RightHand')]
-cA.inverse_matrix = bone_mw(F1_arm, 'Right', F0 + iHold).inverted()
-desired_b = bone_mw(F1_arm, 'Right', F0 + iSwitch) @ cA.inverse_matrix @ M0       # where friend1 has it at the switch
-# the idiot's left hand comes to the near end of the bill: fingers along it toward friend1, palm onto it
-bx = np.array(desired_b.to_3x3().col[0]); bz = np.array(desired_b.to_3x3().col[2]); bc = np.array(desired_b.translation)
-wr_take = bc + bx * 0.135 + bz * 0.025
-for i in range(iTake0, N):
-    w = float(ease((i - iTake0) / (iTake1 - iTake0)))
-    Pf = mocap.target_fk(T, M[i:i + 1], H[i:i + 1])[0]
-    sh = Pf[T.j('LeftArm')]; cur = Pf[T.j('LeftHand')]
-    M[i:i + 1] = hp.reach(T, M[i:i + 1], H[i:i + 1], 'Left', (cur * (1 - w) + wr_take * w)[None], pole=sh + np.array([0.5, 0.1, -0.4]))
-    if w > 0.3:
-        M[i:i + 1] = hp.set_hand(T, M[i:i + 1], 'Left', [0], -bx, -bz)
-        M[i:i + 1] = hp.curl(T, M[i:i + 1], 'Left', [0], (15, 18, 12), thumb=(10, 15, 10))
-ri.M = M
-write(ri)
-cB = bill.constraints.new('CHILD_OF'); cB.target = I_arm; cB.subtarget = T.bnames[T.j('LeftHand')]
-cB.inverse_matrix = bone_mw(I_arm, 'Left', F0 + iSwitch).inverted() @ desired_b @ M0.inverted()
-for f, a_, b_ in ((F0, 1, 0), (F0 + iSwitch - 1, 1, 0), (F0 + iSwitch, 0, 1)):
-    cA.influence = a_; cA.keyframe_insert('influence', frame=f)
-    cB.influence = b_; cB.keyframe_insert('influence', frame=f)
-for f, v in ((F0, True), (F0 + I(8.25), False)):
-    bill.hide_render = v; bill.keyframe_insert('hide_render', frame=f)
-    bill.hide_viewport = v; bill.keyframe_insert('hide_viewport', frame=f)
-for fc in bill.animation_data.action.fcurves:
-    for kp in fc.keyframe_points:
-        kp.interpolation = 'CONSTANT'
-# fingers close on the bill: friend1 from 8.47 to the switch, the idiot from the switch on
-fit_fingers(r1, 'Right', [bill], np.array(M0.to_3x3().col[2]), iHold, range(I(8.25), I(8.62)), clr=0.0015, gclr=0.002)
-write(r1)
-fit_fingers(ri, 'Left', [bill], bz, iSwitch, range(iSwitch, N), clr=0.0015, gclr=0.002)
 write(ri)
 
 # ======================================================================= swing: back a little, settles
@@ -561,12 +471,126 @@ for o in gels:
     mwo = o.matrix_world.copy(); o.parent = I_arm; o.parent_type = 'BONE'; o.parent_bone = head_b.name
     bpy.context.view_layer.update(); o.matrix_world = mwo
 
+# ======================================================================= confetti burst at "winning" (6.88 s new clock)
+# paper pieces 1 x 2 cm, tumbling with air drag; collide (ray-cast every sub-step) with him, the bucket,
+# the chains, the frame and the grass; a piece that lands stays ON that surface (moves with his bone / the
+# swing it landed on), so nothing floats and nothing passes through anything.
+from mathutils.bvhtree import BVHTree
+CONF_T = 7.88                       # old clock (= 6.88 s)
+NCONF = int(arg('--confetti', 240))
+crng = np.random.default_rng(7)
+CCOLS = [(0.85, 0.05, 0.10), (0.05, 0.35, 0.90), (0.98, 0.78, 0.05), (0.10, 0.70, 0.25), (0.80, 0.15, 0.75), (1.0, 0.45, 0.05), (0.05, 0.75, 0.80), (0.95, 0.95, 0.92)]
+cmats = []
+for k, c in enumerate(CCOLS):
+    m = bpy.data.materials.new(f'Confetti{k}'); m.use_nodes = True
+    b = m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (*c, 1); b.inputs['Roughness'].default_value = 0.55
+    b.inputs['Subsurface Weight'].default_value = 0.0
+    if 'Transmission Weight' in b.inputs: b.inputs['Transmission Weight'].default_value = 0.0
+    cmats.append(m)
+cme = bpy.data.meshes.new('ConfettiPiece')
+import bmesh
+_bm = bmesh.new(); bmesh.ops.create_grid(_bm, x_segments=2, y_segments=1, size=0.5)
+for v in _bm.verts:
+    v.co.x *= 0.020; v.co.y *= 0.010; v.co.z = 0.0012 * math.sin(v.co.x / 0.01 * math.pi / 2)   # slightly curled paper
+_bm.to_mesh(cme); _bm.free()
+cme.materials.append(cmats[0])
+pieces = []
+for k in range(NCONF):
+    o = bpy.data.objects.new(f'Confetti{k:03d}', cme); scn.collection.objects.link(o)
+    o.material_slots[0].link = 'OBJECT'; o.material_slots[0].material = cmats[k % len(cmats)]
+    o.rotation_mode = 'QUATERNION'
+    pieces.append(o)
+PIV = SW['pivot']
+COLL_OBJS = list(I_meshes) + [seat] + list(SW['chains']) + list(SW['frame'])
+ATTACH_BONES = [b for b in ('Head', 'Neck', 'Spine2', 'Spine1', 'Spine', 'Hips', 'LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg',
+                            'LeftArm', 'RightArm', 'LeftForeArm', 'RightForeArm', 'LeftHand', 'RightHand', 'LeftFoot', 'RightFoot') if T.j(b) is not None]
+def world_bvh():
+    dg = bpy.context.evaluated_depsgraph_get(); V = []; Fc = []; owner = []
+    for o in COLL_OBJS:
+        e = o.evaluated_get(dg); me = e.to_mesh(); mw = e.matrix_world; off = len(V)
+        V += [mw @ v.co for v in me.vertices]
+        for p_ in me.polygons:
+            Fc.append([off + i for i in p_.vertices]); owner.append(0 if o in I_meshes else 1)
+        e.to_mesh_clear()
+    return BVHTree.FromPolygons(V, Fc), owner
+def bone_mats():
+    return {b: I_arm.matrix_world @ I_arm.pose.bones[T.bnames[T.j(b)]].matrix for b in ATTACH_BONES}
+fb = F(CONF_T)
+scn.frame_set(fb)
+tree0, _ = world_bvh()
+centre = Vector((0.0, -0.02, 1.25))
+st = []
+for k, o in enumerate(pieces):
+    for _ in range(50):
+        d = Vector(crng.normal(size=3)); d.z = abs(d.z) * 0.8 + 0.25; d.normalize()
+        p0 = centre + d * crng.uniform(0.28, 0.42)
+        loc, nrm, idx, dist = tree0.find_nearest(p0)
+        if loc is None or dist > 0.06:
+            break
+    v0 = d * crng.uniform(1.2, 2.4) + Vector((0, 0, crng.uniform(0.6, 1.4)))
+    q0 = Vector(crng.normal(size=3)).to_track_quat('Z', 'Y')
+    w0 = Vector(crng.normal(size=3)) * crng.uniform(8, 22)
+    st.append(dict(p=p0, v=v0, q=q0, w=w0, state='fly', ref=None, local=None))
+for o in pieces:                     # hidden until the burst
+    for f_, h_ in ((F0, True), (fb, False)):
+        o.hide_render = h_; o.keyframe_insert('hide_render', frame=f_); o.hide_viewport = h_; o.keyframe_insert('hide_viewport', frame=f_)
+G = Vector((0, 0, -9.81)); DRAG = 4.2; SUB = 4; dt = 1.0 / FPS / SUB
+n_land = {'body': 0, 'swing': 0, 'ground': 0}
+for f_ in range(fb, F1 + 1):
+    scn.frame_set(f_)
+    tree, owner = world_bvh(); bm_ = bone_mats(); pmw = PIV.matrix_world.copy()
+    for k, (o, s_) in enumerate(zip(pieces, st)):
+        if s_['state'] == 'fly' and f_ > fb:
+            for _ in range(SUB):
+                flutter = Vector((math.sin(f_ * 0.9 + k), math.cos(f_ * 0.7 + 2 * k), 0)) * 1.2
+                a = G - s_['v'] * DRAG + flutter
+                s_['v'] = s_['v'] + a * dt
+                p1 = s_['p'] + s_['v'] * dt
+                seg = p1 - s_['p']; L = seg.length
+                hit = tree.ray_cast(s_['p'], seg.normalized(), L + 0.003) if L > 1e-7 else (None,)
+                wq = s_['w'] * dt
+                if wq.length > 0:
+                    s_['q'] = (Quaternion(wq.normalized(), wq.length) @ s_['q']) if False else (s_['q'] @ Quaternion(wq.normalized(), wq.length))
+                if hit[0] is not None:
+                    nrm = hit[1].normalized()
+                    if nrm.z < 0: nrm = -nrm
+                    s_['p'] = hit[0] + hit[1].normalized() * 0.003
+                    s_['q'] = hit[1].normalized().to_track_quat('Z', 'Y') @ Quaternion((0, 0, 1), crng.uniform(0, 6.28))
+                    if owner[hit[2]] == 0:
+                        b = min(ATTACH_BONES, key=lambda b_: (bm_[b_].translation - s_['p']).length)
+                        s_['state'] = 'body'; s_['ref'] = b
+                        s_['local'] = bm_[b].inverted() @ (Matrix.Translation(s_['p']) @ s_['q'].to_matrix().to_4x4())
+                        n_land['body'] += 1
+                    else:
+                        s_['state'] = 'swing'
+                        s_['local'] = pmw.inverted() @ (Matrix.Translation(s_['p']) @ s_['q'].to_matrix().to_4x4())
+                        n_land['swing'] += 1
+                    break
+                if p1.z < 0.002:
+                    s_['p'] = Vector((p1.x, p1.y, 0.0016)); s_['state'] = 'ground'; n_land['ground'] += 1
+                    s_['q'] = Quaternion((0, 0, 1), crng.uniform(0, 6.28))
+                    break
+                s_['p'] = p1
+        if s_['state'] == 'body':
+            mw_ = bm_[s_['ref']] @ s_['local']
+        elif s_['state'] == 'swing':
+            mw_ = pmw @ s_['local']
+        else:
+            mw_ = Matrix.Translation(s_['p']) @ s_['q'].to_matrix().to_4x4()
+        o.matrix_world = mw_
+        o.keyframe_insert('location', frame=f_); o.keyframe_insert('rotation_quaternion', frame=f_)
+print('CONFETTI', NCONF, 'landed', n_land, 'still flying at end', sum(1 for s_ in st if s_['state'] == 'fly'))
+for o in pieces:
+    for fc in o.animation_data.action.fcurves:
+        for kp in fc.keyframe_points:
+            kp.interpolation = 'CONSTANT' if fc.data_path.startswith('hide') else 'LINEAR'
+
 # ======================================================================= camera
 cam = bpy.data.objects.new('Cam', bpy.data.cameras.new('Cam')); scn.collection.objects.link(cam); scn.camera = cam
 cam.data.sensor_fit = 'VERTICAL'
 tgt = bpy.data.objects.new('CamTgt', None); scn.collection.objects.link(tgt)
 tc = cam.constraints.new('TRACK_TO'); tc.target = tgt; tc.track_axis = 'TRACK_NEGATIVE_Z'; tc.up_axis = 'UP_Y'
-k0, k1 = CAMS['6.10'], CAMS['9.10']
+k0, k1 = CAMS['5.10'], CAMS['8.10']
 KEYS = [
     (6.10, Vector(k0['loc']), Vector(k0['target']), k0['lens']),
     (6.85, Vector((0.95, -2.25, 0.78)), Vector((-0.30, -0.15, 0.85)), 26),       # low side angle opens up: he walks in
@@ -574,7 +598,7 @@ KEYS = [
     (7.92, Vector((-1.35, -0.95, 1.75)), Vector((0.0, 0.0, 1.05)), 28),          # swings round his left: wedged, arms go up
     (8.15, Vector((-1.00, 1.15, 1.85)), Vector((0.65, -0.85, 1.15)), 32),        # over his shoulder: the friends' faces, the bill
     (8.40, Vector((-0.94, 1.08, 1.86)), Vector((0.65, -0.85, 1.15)), 33),        # slow creep while the bill changes hands
-    (8.72, Vector((0.25, 0.70, 3.05)), Vector((0.45, -0.85, 1.05)), 29),         # cranes up, well clear above the beam
+    (8.72, Vector((0.25, 0.70, 3.05)), Vector((0.05, -0.30, 0.95)), 29),         # cranes up, well clear above the beam
 
     (9.10, Vector(k1['loc']), Vector(k1['target']), k1['lens']),
 ]
