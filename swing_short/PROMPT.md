@@ -1,7 +1,7 @@
 # Baby Swing - "idiot" video (true story, Vallejo, California, October 2011)
 A 21-year-old won a $100 bet by greasing himself with laundry detergent and squeezing into a toddler swing at Blue Rock Springs Park. He couldn't get out; his friends left; a groundskeeper found him ~9 hours later; firefighters cut the chains and he went to hospital still in the swing, where it was cut off.
 
-Voice: swing_voice.mp3 (21.2 s, normal English narrator - NOT Russian). Render 0-22.2 s. Plan: PLAN.txt (the owner's own shot directions, Whisper-timed).
+Voice: swing_voice.mp3 (23.8 s, energetic English narrator - NOT Russian; ends with "Subscribe if you're not an idiot"). Render 0-24.8 s. Plan: PLAN.txt (the owner's own shot directions, Whisper-timed).
 
 **READ `UPDATES.md` AND `CLAUDE.md` FIRST AND FOLLOW EVERY RULE** - especially REAL-LIFE STAGING (2026-11-28), zero intersections, faces normal and smooth, hands correct. Stills -> STOP for OK; preview + frame check sent and keep going.
 
