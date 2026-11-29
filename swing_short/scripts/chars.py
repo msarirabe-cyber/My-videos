@@ -46,13 +46,56 @@ def make_idiot():
         keep.append(o)
         m = o.data.materials[0].copy(); o.data.materials[0] = m
         if 'Outfit_Top' in mn:
+            glove = o.data.materials[0].copy(); glove.name = 'IdiotGloves'   # original dark leather
             _tint_textured(m, (0.36, 0.035, 0.03), rough=0.9); _add_fabric_bump(m, 900); m.name = 'IdiotJacket'
+            _split_gloves(o, glove)
         elif 'Outfit_Bottom' in mn:
             _tint_textured(m, (0.06, 0.12, 0.26), rough=0.8); m.name = 'IdiotJeans'
         elif 'Footwear' in mn:
             _tint_textured(m, (0.11, 0.06, 0.03), rough=0.55)
     _normalize(root, arm, keep, 1.80)
+    # long coat -> waist-length jacket: drop the skirt below the belt so it can
+    # never cut through the bucket seat (and reads as a casual jacket)
+    hipz = (arm.matrix_world @ arm.data.bones[_bone(arm, 'Hips')].head_local).z
+    for o in keep:
+        if o.data.materials and o.data.materials[0].name == 'IdiotJacket':
+            _cut_below(o, hipz + 0.07)
     return _finish(root, arm, keep)
+
+
+def _cut_below(o, z):
+    import bmesh
+    bm = bmesh.new(); bm.from_mesh(o.data)
+    mw = o.matrix_world
+    gl = [i for i, m in enumerate(o.data.materials) if m and m.name == 'IdiotGloves']
+    kill = [f for f in bm.faces if f.material_index not in gl and (mw @ f.calc_center_median()).z < z]
+    bmesh.ops.delete(bm, geom=kill, context='FACES')
+    bm.to_mesh(o.data); bm.free(); o.data.update()
+
+
+def _split_gloves(o, glove_mat):
+    """Cool Man's fingerless gloves are loose parts of the jacket mesh: give them
+    their own (original dark) material so only the jacket is recoloured"""
+    me = o.data
+    comp = W._components(me)
+    mw = np.array(o.matrix_world)
+    co = np.array([v.co for v in me.vertices]) @ mw[:3, :3].T + mw[:3, 3]
+    zmin, zmax = co[:, 2].min(), co[:, 2].max()
+    groups = {}
+    for i, c in enumerate(comp):
+        groups.setdefault(c, []).append(i)
+    width = co[:, 0].max() - co[:, 0].min()
+    glove_v = set()
+    for c, vs in groups.items():
+        p = co[vs]; ctr = p.mean(0)
+        # gloves: at the very ends of the A-posed arms (outer 12% of the width)
+        if abs(ctr[0] - (co[:, 0].max() + co[:, 0].min()) / 2) > 0.38 * width:
+            glove_v.update(vs)
+    me.materials.append(glove_mat)
+    gi = len(me.materials) - 1
+    for p in me.polygons:
+        if p.vertices[0] in glove_v:
+            p.material_index = gi
 
 
 # ---------------------------------------------------------------- Teen boy copies

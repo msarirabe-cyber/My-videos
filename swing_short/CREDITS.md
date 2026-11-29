@@ -6,5 +6,6 @@
 - "Playground" (https://sketchfab.com/3d-models/playground-c5075f4e4a534969ab19fd49564f65d2) by Deshan (https://sketchfab.com/nufnuf1337) is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: flat seats replaced by a toddler bucket seat, chains re-hung.
 - "Playground" (https://sketchfab.com/3d-models/playground-cc894c51f2664fad891d0b470eb6bdb8) by Daz (https://sketchfab.com/Darren.Hogan) is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: textures downsized.
 - "Ambulance" (https://sketchfab.com/3d-models/ambulance-b78313c16c9d46a7a67643245cf278d2) by mk2design (https://sketchfab.com/mk2design) is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: all text and the door seal removed from the texture.
-- Poly Haven (CC0) models/textures: credited as CC0, no attribution required.
+- Poly Haven (CC0, polyhaven.com): multi_cleaner_5_litre (label text painted out - used as the laundry-detergent jug), bolt_cutters_01, folding_wooden_stool, street_lamp_01, wooden_picnic_table, island_tree_01/02; textures aerial_grass_rock, brown_mud_leaves_01, concrete_floor_worn_001, asphalt_02; skies evening_road_01_puresky, kloofendal_48d_partly_cloudy_puresky.
+- Built in code: toddler bucket seat, swing chains, generic bill (no text, not real money), ambulance stretcher, park worker's cap.
 - Motion capture: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), created with funding from NSF EIA-0196217.
