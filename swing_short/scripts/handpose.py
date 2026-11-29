@@ -314,6 +314,10 @@ def _eval_verts(o, idx):
     return co[idx] @ mw[:3, :3].T + mw[:3, 3]
 
 
+def _depth_all(trees, pts):
+    return min(_depth(t, a, b, pts) for t, a, b in trees)
+
+
 def _depth(tree, mwi, mw, pts):
     """min signed distance of pts to the mesh (negative = inside)"""
     if len(pts) == 0:
@@ -328,15 +332,19 @@ def fit_hold(T, res, side, obj, push_dir, frame, write, max_iter=8, clearance=0.
     import bpy
     meshes = mocap.body_meshes(T.arm)
     sets = _finger_vertex_sets(meshes, side)
-    tree, mwi, mw = _bvh(obj)
+    if isinstance(obj, dict) and 'trees' in obj:      # prebuilt (tree, mwi, mw) list
+        trees = obj['trees']
+    else:
+        objs = obj if isinstance(obj, (list, tuple)) else [obj]
+        trees = [_bvh(o) for o in objs]
     all_idx = [(o, sum(s.values(), [])) for o, s in sets]
     push_dir = np.asarray(push_dir, float); push_dir /= np.linalg.norm(push_dir)
     h = T.j(side + 'Hand')
     for it in range(max_iter):
         bpy.context.scene.frame_set(frame)
         pal = [(o, s.get('palm', [])) for o, s in sets if s.get('palm')]
-        d = min(_depth(tree, mwi, mw, _eval_verts(o, idx)) for o, idx in all_idx if idx)
-        dp = min((_depth(tree, mwi, mw, _eval_verts(o, idx)) for o, idx in pal), default=d)
+        d = min(_depth_all(trees, _eval_verts(o, idx)) for o, idx in all_idx if idx)
+        dp = min((_depth_all(trees, _eval_verts(o, idx)) for o, idx in pal), default=d)
         if d >= clearance and dp <= clearance + 0.003:
             break
         P = mocap.target_fk(T, res.M, res.hips)
@@ -348,6 +356,15 @@ def fit_hold(T, res, side, obj, push_dir, frame, write, max_iter=8, clearance=0.
     for fg in FINGERS:
         lim = (40, 50, 40) if fg == 'Thumb' else (80, 95, 70)
         done = 0
+        # a finger that starts INSIDE the object first opens (up to 45 deg) until it is clear
+        bpy.context.scene.frame_set(frame)
+        for _ in range(15):
+            pts = [_eval_verts(o, s.get(fg, [])) for o, s in sets if s.get(fg)]
+            if min((_depth_all(trees, p) for p in pts), default=1.0) >= clearance:
+                break
+            for k in range(3):
+                res.M = _curl_one(T, res.M, side, 0, fg, k, -3.0)
+            write(); bpy.context.scene.frame_set(frame)
         while done < max(lim):
             trial = res.M.copy()
             for k in range(3):
@@ -358,12 +375,12 @@ def fit_hold(T, res, side, obj, push_dir, frame, write, max_iter=8, clearance=0.
             old = res.M; res.M = trial; write()
             bpy.context.scene.frame_set(frame)
             pts = [_eval_verts(o, s.get(fg, [])) for o, s in sets if s.get(fg)]
-            dd = min((_depth(tree, mwi, mw, p) for p in pts), default=1.0)
+            dd = min((_depth_all(trees, p) for p in pts), default=1.0)
             if dd < clearance:
                 res.M = old; write(); break
             done += 4
     bpy.context.scene.frame_set(frame)
-    return min(_depth(tree, mwi, mw, _eval_verts(o, idx)) for o, idx in all_idx if idx)
+    return min(_depth_all(trees, _eval_verts(o, idx)) for o, idx in all_idx if idx)
 
 
 def aim_head(T, M, hips, targets, weights=None, max_yaw=70, max_pitch=35):
@@ -399,3 +416,150 @@ def aim_head(T, M, hips, targets, weights=None, max_yaw=70, max_pitch=35):
                 for k in _subtree(T, T.j(b)):
                     M[f, k] = Rp @ Rk @ M[f, k]
     return upright(T, M, hips, bones=('Neck', 'Head'))
+
+
+def lock_to(T, M, hips, parent, ref, subtrees):
+    """make everything in `subtrees` (bone names) move rigidly with `parent` bone,
+    holding its pose from frame `ref` - used so hands stay exactly on a held prop
+    on every frame while the rest of the body idles"""
+    ip = T.j(parent)
+    for name in subtrees:
+        i0 = T.j(name)
+        for k in _subtree(T, i0):
+            # rotation relative to the parent bone at the reference frame
+            Lk = M[ref, ip].T @ M[ref, k]
+            M[:, k] = M[:, ip] @ Lk
+    return M
+
+
+def bone_world(T, M, hips, name, f):
+    """4x4 world matrix of a bone (rotation relative to rest + head position) at frame f"""
+    P = mocap.target_fk(T, M[f:f + 1], hips[f:f + 1])[0]
+    i = T.j(name)
+    W = np.eye(4); W[:3, :3] = M[f, i] @ T.R[i].T; W[:3, 3] = P[i]
+    return W
+
+
+def hand_tree(T, side):
+    """world-space BVH of one hand (palm + fingers polygons only) at the current frame"""
+    import bpy
+    from mathutils.bvhtree import BVHTree
+    from mathutils import Vector
+    verts, polys = [], []
+    for o, sets in _finger_vertex_sets(mocap.body_meshes(T.arm), side):
+        idx = set(sum(sets.values(), []))
+        if not idx:
+            continue
+        dg = bpy.context.evaluated_depsgraph_get()
+        e = o.evaluated_get(dg); me = e.to_mesh(); mw = e.matrix_world
+        base = len(verts); remap = {}
+        for p in me.polygons:
+            if all(v in idx for v in p.vertices):
+                ids = []
+                for v in p.vertices:
+                    if v not in remap:
+                        remap[v] = base + len(remap); verts.append(mw @ me.vertices[v].co)
+                    ids.append(remap[v])
+                polys.append(ids)
+        e.to_mesh_clear()
+    return BVHTree.FromPolygons([Vector(v) for v in verts], polys), np.eye(4), np.eye(4)
+
+
+def palm_extent(T, side, axis, sign):
+    """max (sign=+1) or min (sign=-1) coordinate along world `axis` of the palm vertices"""
+    vals = []
+    for o, sets in _finger_vertex_sets(mocap.body_meshes(T.arm), side):
+        if sets.get('palm'):
+            vals.append(_eval_verts(o, sets['palm'])[:, axis])
+    v = np.concatenate(vals)
+    return v.max() if sign > 0 else v.min()
+
+
+def clear_thumb(T, res, side, trees, frame, write, clearance=0.0015):
+    """thumb inside the other hand: swing the whole thumb (from Thumb1) about the
+    hand's finger axis - over the top of the other hand like a real handshake -
+    by the smallest angle that clears it"""
+    import bpy
+    meshes = mocap.body_meshes(T.arm)
+    sets = _finger_vertex_sets(meshes, side)
+    def depth():
+        bpy.context.scene.frame_set(frame)
+        pts = [_eval_verts(o, s_.get('Thumb', [])) for o, s_ in sets if s_.get('Thumb')]
+        return min((_depth_all(trees, p) for p in pts), default=1.0)
+    d0 = depth()
+    if d0 >= clearance:
+        return d0
+    h = T.j(side + 'Hand'); t1 = T.j(side + 'HandThumb1')
+    dd, _ = rest_palm(T, side)
+    axis = (res.M[0, h] @ T.R[h].T) @ dd
+    base = res.M.copy(); best = (d0, 0)
+    for ang in (8, -8, 16, -16, 24, -24, 32, -32, 40, -40, 50, -50, 60, -60):
+        res.M = base.copy()
+        Rk = mocap.rot_axis(axis, math.radians(ang))
+        for k in _subtree(T, t1):
+            res.M[0, k] = Rk @ res.M[0, k]
+        write(); d = depth()
+        if d >= clearance:
+            return d
+        if d > best[0]:
+            best = (d, ang)
+    res.M = base.copy()
+    Rk = mocap.rot_axis(axis, math.radians(best[1]))
+    for k in _subtree(T, t1):
+        res.M[0, k] = Rk @ res.M[0, k]
+    write()
+    return depth()
+
+
+def write_exact(res, start_frame=1, samples=4):
+    """write the action, then make the POSED hips match res.hips exactly: turned
+    glTF rigs come out with the hip motion rotated (mocap.apply quirk). Measure posed
+    vs wanted hips on a few frames, solve the rigid 2D map (R, c), invert it."""
+    import bpy
+    T = res.T
+    name = res.action.name.split('#')[0]
+    mocap.write_action(T, res.M, res.hips, start_frame, name)
+    hb = T.arm.pose.bones[T.bnames[T.j('Hips')]]
+    F = len(res.M)
+    fr = np.linspace(0, F - 1, samples).astype(int)
+    got = []
+    for f in fr:
+        bpy.context.scene.frame_set(start_frame + int(f)); bpy.context.view_layer.update()
+        got.append(np.array(T.arm.matrix_world @ hb.head))
+    got = np.array(got); want = res.hips[fr]
+    err = np.abs(got - want).max()
+    if err < 5e-4:
+        return err
+    if F < 3 and getattr(T, '_hipfix', None) is not None:   # reuse the map solved on the full clip
+        R, c, dz = T._hipfix
+        hw = res.hips.copy(); hw[:, :2] = (res.hips[:, :2] - c) @ R; hw[:, 2] = res.hips[:, 2] - dz
+        mocap.write_action(T, res.M, hw, start_frame, name)
+        bpy.context.scene.frame_set(start_frame); bpy.context.view_layer.update()
+        return float(np.abs(np.array(T.arm.matrix_world @ hb.head) - want[0]).max())
+    if F < 3:                                   # one frame: a translation correction is exact
+        hw = res.hips.copy()
+        for _ in range(3):
+            hw = hw - (got[:1] - want[:1])
+            mocap.write_action(T, res.M, hw, start_frame, name)
+            bpy.context.scene.frame_set(start_frame); bpy.context.view_layer.update()
+            got = np.array([np.array(T.arm.matrix_world @ hb.head)])
+            if np.abs(got - want[:1]).max() < 2e-4:
+                break
+        return float(np.abs(got - want[:1]).max())
+    # posed = R @ written + c  (written = want here); solve on xy (z is fine)
+    A = want[:, :2] - want[:, :2].mean(0); B = got[:, :2] - got[:, :2].mean(0)
+    U, S, Vt = np.linalg.svd(A.T @ B)
+    R = (U @ Vt).T
+    if np.linalg.det(R) < 0:
+        Vt[-1] *= -1; R = (U @ Vt).T
+    c = got[:, :2].mean(0) - want[:, :2].mean(0) @ R.T
+    hw = res.hips.copy()
+    hw[:, :2] = (res.hips[:, :2] - c) @ R                    # R^T (want - c)
+    hw[:, 2] = res.hips[:, 2] - (got[:, 2] - want[:, 2]).mean()
+    T._hipfix = (R, c, float((got[:, 2] - want[:, 2]).mean()))
+    mocap.write_action(T, res.M, hw, start_frame, name)
+    got2 = []
+    for f in fr:
+        bpy.context.scene.frame_set(start_frame + int(f)); bpy.context.view_layer.update()
+        got2.append(np.array(T.arm.matrix_world @ hb.head))
+    return float(np.abs(np.array(got2) - want).max())
