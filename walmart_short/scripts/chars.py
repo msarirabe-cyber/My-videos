@@ -497,10 +497,10 @@ def make_cop_teen(variant=0):
     root.name = f'CopTeen{v}'
     _relink_textures(meshes, os.path.join(REPO, 'assets/characters/teen_boy/textures'))
     for o in meshes:
-        mn = o.data.materials[0].name if o.data.materials else ''
+        mn = o.data.materials[0].name.split('.')[0] if o.data.materials else ''
         m = o.data.materials[0].copy(); o.data.materials[0] = m
-        if mn == 'outfit_top':
-            _tint_textured(m, NAVY_SHIRT, rough=0.82); _add_fabric_bump(m, 900)
+        if mn == 'outfit_top':          # plain fabric: the original print must not show
+            o.data.materials[0] = _fabric(f'TeenCopShirt{v}', NAVY_SHIRT, 0.82)
         elif mn == 'outfit_bottom':
             _tint_textured(m, NAVY, rough=0.8)
         elif mn == 'outfit_shoes':
