@@ -112,7 +112,7 @@ if "faceclip" in what:     # 3 s talk open/close + blink + smile, eased
     for f in range(1, 91):
         sc.frame_set(f)
         p = f"{d}/f{f:03d}.png"
-        shot(p, *look_common.head_cam(R, dist=0.62, lens=85), w=720, h=1280)
+        shot(p, *look_common.head_cam(R, dist=0.62, lens=85), w=540, h=960)
     os.system(f"ffmpeg -y -loglevel error -framerate 30 -i {d}/f%03d.png -c:v libx264 -pix_fmt yuv420p -crf 20 "
               f"{os.path.join(outd, 'face_test', 'face_open_close_3s.mp4')}")
 if "compare" in what:

@@ -20,7 +20,7 @@ sc.render.threads_mode = 'FIXED'; sc.render.threads = int(os.environ.get("THREAD
 if os.environ.get("ENGINE", "WB") == "WB":     # Workbench (software OpenGL): fast, clean shading for motion review
     sc.render.engine = 'BLENDER_WORKBENCH'
     sh = sc.display.shading
-    sh.light = 'STUDIO'; sh.color_type = 'MATERIAL'; sh.show_shadows = True; sh.show_cavity = True
+    sh.light = 'STUDIO'; sh.color_type = 'TEXTURE'; sh.show_shadows = True; sh.show_cavity = True
     sh.cavity_type = 'BOTH'
     sc.display.shadow_focus = 0.6
     sc.render.film_transparent = False
@@ -30,10 +30,10 @@ if os.environ.get("ENGINE", "WB") == "WB":     # Workbench (software OpenGL): fa
 for o in bpy.data.objects:          # library preview: lighter geometry
     for md in getattr(o, "modifiers", []):
         if md.type == 'SUBSURF':
-            md.render_levels = 1
+            md.render_levels = 0
 lead.set_outfit(R, "hoodie")
 lead.relax_hands(R)
-SEC = 1.0
+SEC = float(os.environ.get("SEC", "0.8"))
 # where to look in each clip (s) - the moment that shows what the clip is (default: the middle)
 AT = {"cheer": 3.9, "surprised": 4.5, "fall_on_face": 1.5, "fall_banana_slip": 1.5, "fall_rug_pull": 1.2,
       "jump_forward": 1.0, "jump_up": 1.2, "jump_vertical": 1.0, "wave": 1.5, "wave_hello": 1.0, "handshake": 0.8,

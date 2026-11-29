@@ -1,0 +1,180 @@
+{
+ "clip": "pass_object",
+ "source": "pass_object",
+ "speed": 1.0,
+ "section_s": [
+  0.0,
+  7.67
+ ],
+ "frames": 230,
+ "sigma": 1.5,
+ "post_sigma": {
+  "all_but_legs": 1.0
+ },
+ "prop": "",
+ "floor_lift_cm": 1.0,
+ "limit_clamp_deg": [
+  0.8,
+  0.0
+ ],
+ "clamp_bones": {
+  "LeftForeArm": 0.8,
+  "LeftUpLeg": 0.0,
+  "upperleg02.L": 0.0,
+  "LeftLeg": 0.0
+ },
+ "sole_gap_cm": [
+  0.15,
+  0.15,
+  0.07,
+  0.03
+ ],
+ "check": {
+  "floor": 0,
+  "props": {},
+  "self": {},
+  "joints": {},
+  "slide_cm": {
+   "Left": [
+    0.9,
+    0.0
+   ],
+   "Right": [
+    0.7,
+    0.0
+   ]
+  }
+ },
+ "scan": {
+  "jitter_bones": {
+   "Hips": [
+    0.13,
+    0.07,
+    0
+   ],
+   "Spine": [
+    0.13,
+    0.07,
+    0
+   ],
+   "Spine1": [
+    0.14,
+    0.07,
+    0
+   ],
+   "Spine2": [
+    0.34,
+    0.07,
+    0
+   ],
+   "Neck": [
+    0.51,
+    0.19,
+    0
+   ],
+   "Head": [
+    0.57,
+    0.25,
+    0
+   ],
+   "LeftShoulder": [
+    0.0,
+    0.07,
+    0
+   ],
+   "RightShoulder": [
+    0.0,
+    0.07,
+    0
+   ],
+   "LeftArm": [
+    0.0,
+    0.29,
+    0
+   ],
+   "RightArm": [
+    0.0,
+    0.12,
+    0
+   ],
+   "LeftForeArm": [
+    0.0,
+    0.31,
+    0
+   ],
+   "RightForeArm": [
+    0.0,
+    0.12,
+    0
+   ],
+   "LeftHand": [
+    0.0,
+    0.31,
+    0
+   ],
+   "RightHand": [
+    0.0,
+    0.12,
+    0
+   ],
+   "LeftUpLeg": [
+    0.0,
+    0.11,
+    0
+   ],
+   "RightUpLeg": [
+    0.0,
+    0.07,
+    0
+   ],
+   "LeftLeg": [
+    0.0,
+    0.12,
+    0
+   ],
+   "RightLeg": [
+    0.0,
+    0.06,
+    0
+   ],
+   "LeftFoot": [
+    0.0,
+    0.03,
+    0
+   ],
+   "RightFoot": [
+    0.0,
+    0.03,
+    0
+   ]
+  },
+  "jitter": {
+   "bad_frames": 0,
+   "worst_mm": 0.57,
+   "worst_deg": 0.25,
+   "bone": "Head"
+  },
+  "floor": {
+   "bad_frames": 0,
+   "min_cm": -0.07
+  },
+  "feet": {
+   "float_frames": 0,
+   "max_float_cm": 0.03,
+   "max_slide_cm": 0.01,
+   "sole_creep_cm": 2.92,
+   "slide_def": "max displacement from planted position"
+  },
+  "clamp": {},
+  "summary": {
+   "jitter": 0,
+   "floor": 0,
+   "float": 0,
+   "slide_cm": 0.01,
+   "clamp_max": 0
+  }
+ },
+ "secs": 23.2,
+ "check_fail": 0,
+ "variant": "A"
+}
