@@ -23,6 +23,6 @@ ffmpeg -y -loglevel error -f concat -safe 0 -i /tmp/fin/list.txt -c copy /tmp/fi
 read HX HY < $P/idiot_head.txt; HX=$(python3 -c "print(min(max($HX,0.12),0.86))"); HY=$(python3 -c "print(min(max($HY,0.2),0.8))")
 python3 scripts/make_overlay.py $HX $HY 1080 1920 /tmp/fin/ov.png
 ffmpeg -y -loglevel error -i /tmp/fin/video.mp4 -i /tmp/fin/ov.png -i swing_voice.mp3 -i audio/sfx_final.wav -filter_complex \
-  "[0:v]scale=1080:1920:flags=lanczos[s];[s][1:v]overlay=0:0:enable='lt(t,1.2)',format=yuv420p[v];[2:a]volume=1.0,apad[va];[3:a]volume=0.3[sa];[va][sa]amix=inputs=2:normalize=0:duration=longest[a]" \
+  "[0:v]scale=1080:1920:flags=lanczos[s];[s]format=yuv420p[v];[2:a]volume=1.0,apad[va];[3:a]volume=0.3[sa];[va][sa]amix=inputs=2:normalize=0:duration=longest[a]" \
   -map "[v]" -map "[a]" -c:v libx264 -crf 17 -preset medium -c:a aac -b:a 192k -t 21.45 -movflags +faststart outputs/swing_final.mp4
 ffprobe -v error -show_entries format=duration:stream=width,height,nb_frames -of csv=p=0 outputs/swing_final.mp4
