@@ -16,10 +16,18 @@ import closeups as cu
 
 FPS = 30
 def F(t): return int(round(t * FPS)) + 1
-F0, F1 = F(18.50), F(24.80)            # 556 .. 745
+# RE-TIME 2026-11-29 (new 20.45 s voice): the segment is 16.20-21.45 s = frames 487-644.
+# The staging was built on the old 18.50-24.80 s timeline; MAPT maps old -> new seconds:
+# old 18.50-21.75 (set-down, jump, back window) -> 16.20-18.70; old 21.75-24.80 (rise, wide) -> 18.70-21.45
+def MAPT(t):
+    if t <= 21.75:
+        return 16.20 + (t - 18.50) * (18.70 - 16.20) / (21.75 - 18.50)
+    return 18.70 + (t - 21.75) * (21.45 - 18.70) / (24.80 - 21.75)
+def FS(t): return int(round(MAPT(t) * FPS)) + 1
+F0, F1 = F(16.20), 644                 # 487 .. 644
 N = F1 - F0 + 1
-FWIPE = 601                            # centre of the 7-frame dissolve (time jump: set-down -> inside the ambulance)
-FDRIVE = 614                           # ambulance starts rolling
+FWIPE = FS(20.00)                      # centre of the 7-frame dissolve (time jump: set-down -> inside the ambulance)
+FDRIVE = FS(20.43)                     # ambulance starts rolling
 
 args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 def arg(k, d=None, n=1):
@@ -31,7 +39,7 @@ STATE = arg('--state')                 # A = before the jump on every frame, B =
 if STATE == 'A':
     FWIPE = 10 ** 6
 elif STATE == 'B':
-    FWIPE = 598                        # after the jump on every dissolve frame (598-604)
+    FWIPE = FS(20.00) - 3              # after the jump on every dissolve frame
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scn = bpy.context.scene
 scn.render.fps = FPS; scn.frame_start = F0; scn.frame_end = F1
@@ -189,6 +197,12 @@ bpy.data.objects.remove(gel[0], do_unlink=True); gel = gel[1:]
 car = bpy.data.objects.new('Patient', None); scn.collection.objects.link(car)
 car.location = (top.x, top.y, 0.42); upd()
 car_inv0 = car.matrix_world.inverted()
+# his jacket hem tucked INTO the bucket + cloth kept outside the bucket / chain ends
+jacket = [o for o in a[2] if o.data.materials and o.data.materials[0].name == 'IdiotJacket']
+for jk in jacket:
+    cu.tuck_jacket(jk, seat)
+cu.keep_outside([o for o in a[2] if o.data.materials and o.data.materials[0].name in ('IdiotJacket', 'IdiotJeans')],
+                [seat] + [o for o in seat.children if '_lug' in o.name] + lower)
 for o in [a[0], seat] + lower + gel:
     mw = o.matrix_world.copy(); o.parent = car; o.matrix_world = mw
 upd()
@@ -211,7 +225,7 @@ print('LOW legs y max', round(float(low[:, 1].max()), 3) if len(low) else None, 
 
 
 def car_pos(fr):
-    t = (fr - F0) / (F(19.25) - F0)
+    t = (fr - F0) / (FS(19.25) - F0)
     sx = float(ease(t / 0.75)); sz = float(ease((t - 0.25) / 0.75))
     return START + (END - START) * np.array([sx, 0.0, sz])
 
@@ -416,7 +430,7 @@ for key, maker, at, hd in (('A', lambda: chars.make_medic(0), (END[0] - 0.50, ST
     root, arm, meshes, mres = apply_clip(maker, 'idle_still', at, hd, start=0.5 if key == 'A' else 2.0)
     MED[key] = (root, arm, meshes, mres)
 bmesh_obj = seat
-fref = F(19.0) - F0
+fref = FS(19.0) - F0
 for key, (root, arm, meshes, mres) in MED.items():
     Tm = mres.T
     P0 = mocap.target_fk(Tm, mres.M, mres.hips)
@@ -476,17 +490,17 @@ cam = bpy.data.objects.new('Cam', bpy.data.cameras.new('Cam')); scn.collection.o
 cam.data.sensor_fit = 'VERTICAL'
 tgt = bpy.data.objects.new('CamTgt', None); scn.collection.objects.link(tgt)
 tc = cam.constraints.new('TRACK_TO'); tc.target = tgt; tc.track_axis = 'TRACK_NEGATIVE_Z'; tc.up_axis = 'UP_Y'
-K = json.load(open(os.path.join(HERE, 'cams.json')))['18.50']
+K = json.load(open(os.path.join(HERE, 'cams.json')))['16.20']
 bucket_c = Vector(tuple(END)) + Vector((0.0, 0, 0.45))
 rearwin = lambda fr: Vector((7.07 + amb_x(fr) - 4.0, -11.4, 1.78))
 KEYS = [
     (F0, Vector(K['loc']), Vector(K['target']), K['lens']),
-    (F(19.05), Vector((1.35, -3.15, 1.45)), bucket_c + Vector((0.0, 0, 0.0)), 32),     # push in on the set-down (front 3/4)
-    (F(19.60), Vector((1.75, -3.65, 1.60)), bucket_c + Vector((0.1, -0.3, -0.05)), 30),
-    (F(20.45), Vector((9.70, -11.05, 1.78)), rearwin(F(20.45)), 34),                    # glide to the rear windows (wipe on the way)
-    (F(21.20), Vector((8.90 + amb_x(F(21.2)) - 4.0 + 0.6, -11.25, 1.85)), rearwin(F(21.2)), 36),  # follow behind: him through the window
-    (F(21.75), Vector((8.0, -12.6, 2.6)), rearwin(F(21.75)) + Vector((-1.0, 0, -0.2)), 32),
-    (F(23.30), Vector((11.0, -21.0, 11.0)), Vector((-4.0, -7.0, 0.5)), 24),             # rise + pull back: high wide
+    (FS(19.05), Vector((1.35, -3.15, 1.45)), bucket_c + Vector((0.0, 0, 0.0)), 32),     # push in on the set-down (front 3/4)
+    (FS(19.60), Vector((1.75, -3.65, 1.60)), bucket_c + Vector((0.1, -0.3, -0.05)), 30),
+    (FS(20.45), Vector((9.70, -11.05, 1.78)), rearwin(FS(20.45)), 34),                    # glide to the rear windows (wipe on the way)
+    (FS(21.20), Vector((8.90 + amb_x(FS(21.2)) - 4.0 + 0.6, -11.25, 1.85)), rearwin(FS(21.2)), 36),  # follow behind: him through the window
+    (FS(21.75), Vector((8.0, -12.6, 2.6)), rearwin(FS(21.75)) + Vector((-1.0, 0, -0.2)), 32),
+    (FS(23.30), Vector((11.0, -21.0, 11.0)), Vector((-4.0, -7.0, 0.5)), 24),             # rise + pull back: high wide
     (F1, Vector((12.0, -26.0, 16.0)), Vector((-4.5, -6.5, 0.0)), 22),
 ]
 for t_, loc, tg, lens in KEYS:
@@ -502,9 +516,9 @@ for o in (cam, tgt, cam.data):
         fc.keyframe_points[0].interpolation = 'LINEAR'
         fc.keyframe_points[-2].interpolation = 'LINEAR'
 # ============================================================ render
-scn.render.engine = 'CYCLES'; scn.cycles.samples = int(arg('--samples', 8)); scn.cycles.use_denoising = True
+scn.render.engine = 'CYCLES'; scn.cycles.samples = int(arg('--samples', 12)); scn.cycles.use_denoising = True
 scn.cycles.device = 'CPU'; scn.render.use_persistent_data = True
-res_y = int(arg('--res', 960)); scn.render.resolution_y = res_y; scn.render.resolution_x = res_y * 9 // 16
+res_y = int(arg('--res', 1280)); scn.render.resolution_y = res_y; scn.render.resolution_x = res_y * 9 // 16
 scn.view_settings.view_transform = 'AgX'; scn.render.use_motion_blur = False
 scn.cycles.max_bounces = 4; scn.cycles.diffuse_bounces = 2; scn.cycles.glossy_bounces = 2; scn.cycles.transmission_bounces = 4
 scn.cycles.transparent_max_bounces = 8
