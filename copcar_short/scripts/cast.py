@@ -134,4 +134,46 @@ def rewrite(rig, res):
 
 
 def expr(rig, name, frame, scale=1.0):
+    if name == "blink":
+        return blink(rig, frame)
     face.key_expression(rig, name, frame, units(), scale)
+
+
+def _fc_val(idb, path, idx, frame, default):
+    ad = idb.animation_data
+    if ad and ad.action:
+        fc = ad.action.fcurves.find(path, index=idx)
+        if fc:
+            return fc.evaluate(frame)
+    return default
+
+
+def blink(rig, frame):
+    """a blink LAYERED on top of whatever expression is on the face (a blink must not wipe a smile):
+    the face at frame-2 and frame+3 is keyed as it is, and at `frame` the lids are closed on top of it"""
+    U = units()
+    lid = {}
+    for un in ("LeftUpperLidClosed", "RightUpperLidClosed"):
+        for bn, q in U[un].items():
+            lid[bn] = lid.get(bn, Quaternion()) @ Quaternion(q)
+    bones = face_bones()
+    shapes = [o for o in bpy.data.objects if o.type == 'MESH' and o.parent == rig and o.data.shape_keys]
+
+    def state(f):
+        B = {bn: Quaternion([_fc_val(rig, f'pose.bones["{bn}"].rotation_quaternion', i, f, (1, 0, 0, 0)[i])
+                             for i in range(4)]) for bn in bones}
+        S = {(o.name, k.name): _fc_val(o.data.shape_keys, f'key_blocks["{k.name}"].value', 0, f, k.value)
+             for o in shapes for k in o.data.shape_keys.key_blocks if k.name[:1].islower() and not k.name.startswith('$')}
+        return B, S
+
+    snaps = {f: state(f) for f in (frame - 2, frame, frame + 3)}
+    for f, (B, S) in snaps.items():
+        for bn, q in B.items():
+            if f == frame and bn in lid:
+                q = q @ lid[bn]
+            pb = rig.pose.bones[bn]; pb.rotation_mode = 'QUATERNION'; pb.rotation_quaternion = q
+            pb.keyframe_insert("rotation_quaternion", frame=f, group="face")
+        for o in shapes:
+            for k in o.data.shape_keys.key_blocks:
+                if (o.name, k.name) in S:
+                    k.value = S[(o.name, k.name)]; k.keyframe_insert("value", frame=f)
