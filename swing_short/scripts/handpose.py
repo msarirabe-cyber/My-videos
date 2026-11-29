@@ -364,3 +364,38 @@ def fit_hold(T, res, side, obj, push_dir, frame, write, max_iter=8, clearance=0.
             done += 4
     bpy.context.scene.frame_set(frame)
     return min(_depth(tree, mwi, mw, _eval_verts(o, idx)) for o, idx in all_idx if idx)
+
+
+def aim_head(T, M, hips, targets, weights=None, max_yaw=70, max_pitch=35):
+    """people look at what they interact with: per frame turn neck (40%) + head (60%)
+    so the FACE points at targets[F,3]. The current face direction is exact: the rig's
+    rest-pose facing (level, forward) carried by the head bone's world rotation.
+    Clamped to human limits; sideways roll removed with upright()."""
+    F = len(M)
+    w = np.ones(F) if weights is None else np.asarray(weights, float)
+    hb = T.j('Head')
+    f0 = np.cross(T.H[T.j('LeftUpLeg')] - T.H[T.j('RightUpLeg')], [0, 0, 1.0]); f0[2] = 0; f0 /= np.linalg.norm(f0)
+    for it in range(4):
+        if it:
+            M = upright(T, M, hips, bones=('Neck', 'Head'))
+        P = mocap.target_fk(T, M, hips)
+        for f in range(F):
+            if w[f] <= 0:
+                continue
+            face = (M[f, hb] @ T.R[hb].T) @ f0
+            h = P[f, hb] + np.array([0, 0, 0.07])
+            d = np.asarray(targets[f], float) - h; d /= np.linalg.norm(d)
+            body = np.cross(P[f, T.j('LeftUpLeg')] - P[f, T.j('RightUpLeg')], [0, 0, 1.0]); body[2] = 0; body /= np.linalg.norm(body)
+            # desired yaw/pitch relative to the body, clamped
+            yaw_d = math.atan2(np.cross(body, d)[2], body @ d); pit_d = math.asin(np.clip(d[2], -1, 1))
+            yaw_d = float(np.clip(yaw_d, -math.radians(max_yaw), math.radians(max_yaw)))
+            pit_d = float(np.clip(pit_d, -math.radians(max_pitch), math.radians(max_pitch)))
+            yaw_c = math.atan2(np.cross(body, face)[2], body @ face); pit_c = math.asin(np.clip(face[2], -1, 1))
+            dyaw = (yaw_d - yaw_c) * w[f]; dpit = (pit_d - pit_c) * w[f]
+            for b, share in (('Neck', 0.4), ('Head', 0.6)):
+                Rk = mocap.rot_axis(np.array([0, 0, 1.0]), dyaw * share)
+                lat = np.cross([0, 0, 1.0], Rk @ face); lat /= np.linalg.norm(lat) + 1e-9
+                Rp = mocap.rot_axis(lat, -dpit * share)
+                for k in _subtree(T, T.j(b)):
+                    M[f, k] = Rp @ Rk @ M[f, k]
+    return upright(T, M, hips, bones=('Neck', 'Head'))

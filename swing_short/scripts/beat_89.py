@@ -306,10 +306,7 @@ dw = np.array([WORK_D[0] - ih[0], WORK_D[1] - ih[1]])
 yaw_w = math.degrees(math.atan2(np.cross([0, -1.0, 0], np.append(dw / np.linalg.norm(dw), 0))[2], np.dot([0, -1.0], dw / np.linalg.norm(dw))))
 yaw_w = float(np.clip(yaw_w * 0.75, -50, 50))   # head 75 %, the eyes would do the rest
 print('IDIOT yaw to worker', round(yaw_w, 1))
-for i in range(I_MORN, N):
-    w = ramp(i, I_LOOK0, I_LOOK1)
-    if w > 0:
-        head_yaw(T, Mi, Hi, i, yaw_w * w)
+# (his head turn to the worker is done with hp.aim_head after she is built - owner rule: they look at each other)
 
 # ---- SCREAM: head back a little, shoulders up, both hands leave the chains and wave in front
 Pb = mocap.target_fk(T, BASE[None], Hi[:1])[0]
@@ -405,9 +402,6 @@ for i in range(len(Mw)):
     spine_pitch(WT, Mraised, Hw, i, 7)
     Pw = mocap.target_fk(WT, Mraised[i:i + 1], Hw[i:i + 1])[0]
     to_him = idh - Pw[WT.j('Head')]; to_him /= np.linalg.norm(to_him)
-    yaw = math.degrees(math.atan2(np.cross(fw[:2], to_him[:2]), fw[:2] @ to_him[:2]))
-    head_yaw(WT, Mraised, Hw, i, float(np.clip(yaw, -45, 45)))
-    head_pitch(WT, Mraised, Hw, i, -14)
     Pw = mocap.target_fk(WT, Mraised[i:i + 1], Hw[i:i + 1])[0]
     # right hand: raised calmly at chest height, palm toward him, fingers up
     chest = Pw[WT.j('Spine2')]
@@ -436,7 +430,6 @@ for i in range(W_FL0, len(Mw)):
     a = ramp(i, W_FL0, W_FL1)
     jump = math.sin(min(1.0, (i - W_FL0) / 8.0) * math.pi)
     spine_pitch(WT, Mout, Hw, i, -10 * a)
-    head_pitch(WT, Mout, Hw, i, 8 * a)
     for sd in ('Left', 'Right'):
         hp.shrug(WT, Mout, Hw, sd, [i], 9 * jump)
 wres.M = Mout
@@ -453,6 +446,29 @@ for it in range(3):
     wres.hips[:, 2] += dzs
     mocap.write_action(WT, wres.M, wres.hips, F(13.50), wres.action.name)
     print('WORKER ground fix', it, round(float(np.abs(dz).max()), 4))
+# ---- owner rule: they LOOK AT EACH OTHER (eyes = head bone + 7 cm), handpose.aim_head
+Pw_all = mocap.target_fk(WT, wres.M, wres.hips)
+w_eyes = Pw_all[:, WT.j('Head')] + np.array([0, 0, 0.07])
+tg = np.repeat(w_eyes[:1], N, 0); tg[I_MORN:] = w_eyes[:N - I_MORN]
+wts = np.array([ramp(i, I_LOOK0, I_LOOK1) if i >= I_MORN else 0.0 for i in range(N)])
+Mi = hp.aim_head(T, Mi, Hi, tg, weights=wts)
+res.M = Mi; ires.M = Mi
+write(T, Mi, Hi, res.action.name)
+i_eyes = mocap.target_fk(T, Mi, Hi)[I_MORN:, T.j('Head')] + np.array([0, 0, 0.07])
+wres.M = hp.aim_head(WT, wres.M, wres.hips, i_eyes[:len(wres.M)], weights=np.array([ramp(k, 0, 8) for k in range(len(wres.M))]))
+mocap.write_action(WT, wres.M, wres.hips, F(13.50), wres.action.name)
+
+
+def face_err(TT, M, hips, f, target):
+    P = mocap.target_fk(TT, M[f:f + 1], hips[f:f + 1])[0]; hb = TT.j('Head')
+    f0 = np.cross(TT.H[TT.j('LeftUpLeg')] - TT.H[TT.j('RightUpLeg')], [0, 0, 1.0]); f0[2] = 0; f0 /= np.linalg.norm(f0)
+    face = (M[f, hb] @ TT.R[hb].T) @ f0; d = target - (P[hb] + [0, 0, 0.07]); d /= np.linalg.norm(d)
+    return round(math.degrees(math.acos(np.clip(face @ d, -1, 1))), 1)
+
+
+for t in (14.0, 14.4, 14.7, 15.0, 15.5):
+    i = L(t); k = i - I_MORN
+    print('GAZE', t, 'idiot->worker err deg', face_err(T, Mi, Hi, i, w_eyes[k]), 'worker->idiot err deg', face_err(WT, wres.M, wres.hips, k, i_eyes[k]))
 # hidden during the time-lapse
 for o in [warm] + wmeshes + [c for c in bpy.data.objects if c.name.startswith('Cap')]:
     for fr, v in ((F0, False), (F(13.50), True)):
