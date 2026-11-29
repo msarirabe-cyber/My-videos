@@ -148,107 +148,106 @@ def soap(cap, meshes):
 
 
 def bottle():
-    """he holds the jug almost on its side just above/in front of his forehead,
-    palms flat on its two sides, fingers wrapped round it (stopped at the surface),
-    spout tipped back so the soap lands on his front hair"""
+    """SIDE POUR (owner OK'd option): he bows his head a little, holds the jug at
+    his left side by the handle (left hand) with his right hand under its bottom,
+    and tips it over so the spout pours onto the top of his head. Every hand is
+    fitted to the real jug surface (no vertex inside); the jug clears his head."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     park.build(light='evening', ambulance=False)
     a = chars.make_idiot()
     at = np.array([-0.6, -2.0])
-    res = still_pose(a[0], a[1], tuple(at), -90)          # faces -X
+    res = still_pose(a[0], a[1], tuple(at), -90)          # faces -X; his left side faces the camera (-Y)
     T = res.T; F = range(len(res.M)); f = FR - 1
-    res.M = hp.tilt_head_back(T, res.M, res.hips, F, -28)   # bows his head forward to pour onto it
+    res.M = hp.tilt_head_back(T, res.M, res.hips, F, -18)   # bows his head a little (level sideways)
     for sd in ('Left', 'Right'):
-        res.M = hp.shrug(T, res.M, res.hips, sd, F, 32)
+        res.M = hp.shrug(T, res.M, res.hips, sd, F, 22)       # shoulders lift as the arms rise
     rewrite(res); bpy.context.scene.frame_set(FR)
     top = np.array(crown(a[2]))
-    half = 0.106 / 2
-    fwd = np.array([-0.45, 0.0, 0.89]); fwd /= np.linalg.norm(fwd)   # fingers point forward-up
-    P0 = mocap.target_fk(T, res.M, res.hips)[f]
-    L = np.linalg.norm(T.H[T.j('LeftForeArm')] - T.H[T.j('LeftArm')]) + np.linalg.norm(T.H[T.j('LeftHand')] - T.H[T.j('LeftForeArm')])
-
-    def wrists(C):
-        out = {}
-        for sd, sy in (('Left', -1), ('Right', 1)):
-            palm_c = C + np.array([0, sy * (half + 0.001), 0])
-            out[sd] = palm_c - fwd * 0.045 + np.array([0, sy * 0.014, 0])
-        return out
-    headm_all = [o for o in a[2] if o.data.materials and any(k in o.data.materials[0].name for k in ('Skin', 'Hair'))]
     hairm = [o for o in a[2] if o.data.materials and 'Hair' in o.data.materials[0].name]
     skinm = [o for o in a[2] if o.data.materials and 'Skin' in o.data.materials[0].name]
-    cap_l = np.array([0.056, 0.0, 0.29]); cen_l = np.array([-0.005, 0.0, 0.15])
-    # search: highest reachable jug centre + steepest pour whose stream lands on HAIR
-    # (not the face) with the spout >= 2.5 cm above it
-    C = None; tilt = None; dbg = []
+    jack = [o for o in a[2] if o.data.materials and o.data.materials[0].name == 'IdiotJacket']
+    P0 = mocap.target_fk(T, res.M, res.hips)[f]
+    L = np.linalg.norm(T.H[T.j('LeftForeArm')] - T.H[T.j('LeftArm')]) + np.linalg.norm(T.H[T.j('LeftHand')] - T.H[T.j('LeftForeArm')])
     headpts = body_pts(hairm + skinm)
-    jlo = np.array([-0.115, -0.053, 0.0]) - 0.012; jhi = np.array([0.105, 0.053, 0.30]) + 0.012   # jug box + 1.2 cm
+    jp = body_pts(jack); body_y = P0[T.j('Hips')][1]
+    torso = jp[(np.abs(jp[:, 1] - body_y) < 0.20) & (jp[:, 2] > P0[T.j('Hips')][2])]
+    obstacles = np.concatenate([headpts, torso])
+    JS = 0.72          # 1.7-litre detergent jug (21 cm tall) - the 5 l one is beyond this rig's reach
+    cap_l = np.array([0.056, 0.0, 0.29]) * JS; cen_l = np.array([-0.005, 0.0, 0.15]) * JS
+    handle_l = np.array([-0.072, 0.0, 0.262]) * JS; bottom_l = np.array([-0.005, 0.0, 0.0]) * JS
+    BLO = np.array([-0.115, -0.053, 0.0]) * JS; BHI = np.array([0.105, 0.053, 0.30]) * JS
+    jlo = BLO - 0.010; jhi = BHI + 0.010
+    base = np.array(Matrix.Rotation(math.radians(90), 3, 'Z'))       # jug x (handle->cap) -> world +Y (toward his head)
 
-    def jug_hits_head(Ct, t):
-        Rt = np.array(Matrix.Rotation(math.radians(t), 3, 'Y'))
-        loc = (headpts - Ct) @ Rt + cen_l                     # head points in jug-local coords
-        return bool(np.any(np.all((loc > jlo) & (loc < jhi), axis=1)))
-    for dz in np.arange(0.14, -0.06, -0.01):
-        for dx in (0.03, 0.0, -0.03, -0.06, -0.09, -0.12):
-            Ct = top + np.array([dx, 0.0, dz])
-            w = wrists(Ct)
-            if not all(np.linalg.norm(w[sd] - P0[T.j(sd + 'Arm')]) < 0.99 * L for sd in w):
-                continue
-            for t in range(130, 95, -5):
-                Rt = np.array(Matrix.Rotation(math.radians(t), 3, 'Y'))
-                cap = Ct + Rt @ (cap_l - cen_l)
-                hh = head_hit(hairm, Vector(cap) + Vector((0, 0, 0.5)))
-                hs = head_hit(skinm, Vector(cap) + Vector((0, 0, 0.5)))
-                if hh is None or (hs is not None and hs[0].z > hh[0].z):
-                    dbg.append(('face', round(dz, 2), dx, t)); continue
-                dbg.append(('hair', round(dz, 2), dx, t, round(float(cap[2] - hh[0].z), 3)))
-                if cap[2] - hh[0].z < 0.018 or jug_hits_head(Ct, t):
-                    continue
-                C, tilt = Ct, t; break
-            if C is not None:
-                break
-        if C is not None:
-            break
-    if C is None:
-        hs_ = [d for d in dbg if d[0] == 'hair']
-        print('NOFIT reach-ok', len(dbg), 'hair', len(hs_), 'best', sorted(hs_, key=lambda d: -d[4])[:5], 'top', np.round(top, 3), 'reach', [d for d in dbg[:3]])
-    print('JUG C-top', np.round(C - top, 3), 'tilt', tilt)
-    for sd, sy in (('Left', -1), ('Right', 1)):             # facing -X: left hand on -Y
-        wrist = wrists(C)[sd]
-        res.M = hp.reach(T, res.M, res.hips, sd, wrist, pole=P0[T.j(sd + 'Arm')] + np.array([0.1, sy * 0.6, -0.25]))
-        res.M = hp.set_hand(T, res.M, sd, F, fwd, np.array([0, -sy * 1.0, 0]))
-    # put the jug exactly between the palms the arms actually reached
-    pl, nl = hp.palm_point(T, res.M, res.hips, 'Left', f)
-    pr, nr = hp.palm_point(T, res.M, res.hips, 'Right', f)
-    mid = (pl + pr) / 2
-    print('PALM GAP', round(float(np.linalg.norm(pl - pr)), 3), 'want', round(2 * half, 3), 'mid-C', np.round(mid - C, 3))
+    def orient(alpha):
+        return np.array(Matrix.Rotation(math.radians(alpha), 3, 'X')) @ base
+
+    best = None; cnt = {}
+    def k_(n):
+        cnt[n] = cnt.get(n, 0) + 1
+    for alpha in range(-60, -125, -5):
+        Rj = orient(alpha)
+        for dy in np.arange(-0.12, -0.30, -0.02):
+            for dz in np.arange(-0.14, 0.12, 0.02):
+                for dx in (-0.05, -0.02, 0.01):
+                    Cc = top + np.array([dx, dy, dz])
+                    cap = Cc + Rj @ (cap_l - cen_l)
+                    hh = head_hit(hairm, Vector(cap) + Vector((0, 0, 0.5)))
+                    if hh is None:
+                        k_('nohair'); continue
+                    hs = head_hit(skinm, Vector(cap) + Vector((0, 0, 0.5)))
+                    if hs is not None and hs[0].z > hh[0].z:
+                        k_('skin'); continue
+                    clr = cap[2] - hh[0].z
+                    if clr < 0.02 or clr > 0.12:
+                        k_('clr'); continue
+                    loc = (obstacles - Cc) @ Rj + cen_l
+                    if np.any(np.all((loc > jlo) & (loc < jhi), axis=1)):
+                        k_('hit'); continue
+                    hw = Cc + Rj @ (handle_l - cen_l)
+                    rs = (P0[T.j('RightArm')] - Cc) @ Rj + cen_l          # right shoulder in jug-local
+                    nl = np.clip(rs, BLO, BHI)
+                    bw = Cc + Rj @ (nl - cen_l)
+                    rl = np.linalg.norm(hw - P0[T.j('LeftArm')]); rr = np.linalg.norm(bw - P0[T.j('RightArm')])
+                    if rl < 0.95 * L + 0.06:
+                        cnt['left_ok'] = cnt.get('left_ok', 0) + 1; cnt['best_rr'] = min(cnt.get('best_rr', 9), round(float(rr), 3))
+                    if max(rl, rr) > 0.95 * L + 0.06:
+                        k_('reach'); cnt['best_reach'] = min(cnt.get('best_reach', 9), round(float(max(rl, rr)), 3)); continue
+                    score = max(rl, rr)
+                    if best is None or score < best[0]:
+                        best = (score, Cc, alpha, clr, nl)
+    print('CNT', cnt, 'L', round(float(L), 3))
+    print('SIDE', None if best is None else (round(best[0], 3), np.round(best[1] - top, 3), best[2], round(best[3], 3)))
+    _, Cc, alpha, clr, nl = best
+    Rj = orient(alpha)
     jug, jms = props.detergent()
-    R = Matrix.Rotation(math.radians(tilt or 95), 4, 'Y')
-    centre_local = Vector((-0.005, 0.0, 0.15))
-    yaxis = Vector(pr - pl).normalized()                   # jug thickness along the palm-to-palm line
-    Rj = Vector((0, 1, 0)).rotation_difference(yaxis).to_matrix().to_4x4() @ R
-    jug.matrix_world = Matrix.Translation(Vector(mid) - (Rj @ centre_local)) @ Rj
-    sc = float(np.linalg.norm(pl - pr)) / (2 * half)
-    if sc < 1.0:                                           # palms closer than the jug: widen hands, never squash
-        print('WARN palms too close', sc)
+    jug.matrix_world = Matrix.Translation(Vector(Cc - Rj @ cen_l)) @ Matrix(Rj).to_4x4() @ Matrix.Scale(JS, 4)
     bpy.context.view_layer.update()
-    body = [o for o in jms if o.data.polygons]
-    jmesh = max(body, key=lambda o: len(o.data.polygons))
-    # single still frame from here on; fit both hands to the real jug surface
+    jmesh = max(jms, key=lambda o: len(o.data.polygons))
+    J = lambda v: Rj @ np.asarray(v, float)
+    hw = Cc + J(handle_l - cen_l); bw = Cc + J(bottom_l - cen_l)
+    # left hand: on top of the handle bar, palm down onto it, fingers across the bar (jug y)
+    l_palm = -J([0, 0, 1.0]); l_fwd = J([0, 1.0, 0])
+    # right hand: flat on the jug face nearest to it (palm onto that face)
+    ax = np.argmax(np.abs((nl - (BLO + BHI) / 2) / ((BHI - BLO) / 2)))
+    nrm_l = np.zeros(3); nrm_l[ax] = np.sign((nl - (BLO + BHI) / 2)[ax])
+    r_palm = -J(nrm_l)
+    r_fwd = J([1.0, 0, 0]) if ax != 0 else J([0, 0, 1.0])
+    bw = Cc + J(nl - cen_l)
+    wl = hw - l_palm * 0.025 - l_fwd * 0.045
+    wr = bw - r_palm * 0.016 - r_fwd * 0.05
+    res.M = hp.reach(T, res.M, res.hips, 'Left', wl, pole=P0[T.j('LeftArm')] + np.array([0.15, -0.5, -0.3]))
+    res.M = hp.reach(T, res.M, res.hips, 'Right', wr, pole=P0[T.j('RightArm')] + np.array([-0.2, 0.3, -0.5]))
+    res.M = hp.set_hand(T, res.M, 'Left', F, l_fwd, l_palm)
+    res.M = hp.set_hand(T, res.M, 'Right', F, r_fwd, r_palm)
     res.M = res.M[f:f + 1].copy(); res.hips = res.hips[f:f + 1].copy()
     write = lambda: mocap.write_action(T, res.M, res.hips, FR, res.action.name)
     write()
-    for sd, push in (('Left', (0, -1, 0)), ('Right', (0, 1, 0))):
+    for sd, push in (('Left', -l_palm), ('Right', -r_palm)):
         d = hp.fit_hold(T, res, sd, jmesh, push, FR, write)
         print('FIT', sd, 'min clearance', round(float(d), 4))
-    rewrite(res); bpy.context.scene.frame_set(FR)
-    gl = [o for o in a[2] if o.data.materials and 'IdiotGloves' in [m.name for m in o.data.materials if m]]
-    gp = body_pts(a[2])
-    for sd in ('Left', 'Right'):
-        pp, _ = hp.palm_point(T, res.M, res.hips, sd, 0)
-        P = mocap.target_fk(T, res.M, res.hips)[0]
-        near = gp[np.linalg.norm(gp - P[T.j(sd + 'Hand')], axis=1) < 0.12]
-        print('DBG', sd, 'fk_hand', np.round(P[T.j(sd + 'Hand')], 3), 'palm', np.round(pp, 3), 'mesh_near_mean', np.round(near.mean(0), 3), len(near))
-    # scripted check: body vertices inside the jug (signed distance < 0)
+    bpy.context.scene.frame_set(FR)
+    # scripted check: body vertices inside the jug
     from mathutils.bvhtree import BVHTree
     dg = bpy.context.evaluated_depsgraph_get()
     e = jmesh.evaluated_get(dg); tree = BVHTree.FromObject(e, dg)
@@ -257,24 +256,16 @@ def bottle():
     for o in a[2]:
         P = body_pts([o]); P = P[np.all((P > lo) & (P < hi), axis=1)]
         sd = np.array([hp._signed(tree, mwi, mwj, q) for q in P]) if len(P) else np.zeros(0)
-        print('PEN', o.data.materials[0].name if o.data.materials else o.name, 'near', len(P), 'inside', int((sd < -0.001).sum()), 'worst', round(float(sd.min()), 4) if len(sd) else None)
-    for o in []:
-        Pj = props._world_pts(o); print('DBG jugmesh', o.name, np.round(Pj.min(0), 3), np.round(Pj.max(0), 3), 'parent', o.parent.name, 'mpi', np.round(np.array(o.matrix_parent_inverse)[:3, 3], 3), 'loc', tuple(round(x, 3) for x in o.location), tuple(round(x, 2) for x in o.rotation_euler))
-    print('DBG jug centre', np.round(np.array(jug.matrix_world @ Vector((-0.005, 0, 0.15))), 3), 'mid', np.round(mid, 3))
-    headm = [o for o in a[2] if o.data.materials and 'Hair' in o.data.materials[0].name]
-    cap_w = jug.matrix_world @ Vector((0.056, 0.0, 0.29))
-    soap(cap_w, headm)
-    c = Vector(top) + Vector((-0.12, 0, -0.04))
-    camera(c + Vector((-1.15, -0.6, -0.25)), c, 40)
+        print('PEN', o.data.materials[0].name if o.data.materials else o.name, 'inside', int((sd < -0.0005).sum()), 'worst', round(float(sd.min()), 4) if len(sd) else None)
+    cap_w = Vector(tuple(Cc + J(cap_l - cen_l)))
+    soap(cap_w, hairm)
+    c = Vector(top) + Vector((0.0, -0.12, -0.10))
+    camera(c + Vector((-0.55, -1.05, 0.05)), c, 40)
     render(OUT + '_bottle.png', SAMPLES)
-    camera(Vector(mid) + Vector((0.05, -0.75, 0.02)), Vector(mid), 50)
-    render(OUT + '_bottle_hands.png', SAMPLES)
-    camera(Vector(mid) + Vector((-0.9, -0.05, -0.15)), Vector(mid) + Vector((0, 0, -0.12)), 45)
-    render(OUT + '_bottle_front.png', SAMPLES)
-    camera(Vector((at[0] - 2.3, at[1] - 2.8, 1.3)), Vector((at[0], at[1], 1.2)), 30)
+    camera(c + Vector((0.05, -0.75, 0.10)), c + Vector((0, -0.05, 0.05)), 45)
+    render(OUT + '_bottle_side.png', SAMPLES)
+    camera(Vector((at[0] - 2.0, at[1] - 3.0, 1.3)), Vector((at[0], at[1], 1.15)), 30)
     render(OUT + '_bottle_wide.png', SAMPLES)
-
-
 
 
 def body_pts(meshes):
