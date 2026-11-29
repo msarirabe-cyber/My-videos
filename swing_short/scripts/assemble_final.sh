@@ -8,6 +8,11 @@ for f in $P/final_1_39.mp4 $P/final_40_78.mp4 $P/final_79_116.mp4 $P/final_117_1
   i=$((i+1)); ffmpeg -y -loglevel error -i $f -c:v libx264 -crf 12 -pix_fmt yuv420p -r 30 /tmp/fin/a$i.mp4; done
 for b in beat45 beat67 beat89 beat10 beat1112; do
   i=$((i+1)); ffmpeg -y -loglevel error -i $P/${b}_720.mp4 -vf "select=gte(n\,1),setpts=N/FRAME_RATE/TB" -c:v libx264 -crf 12 -pix_fmt yuv420p -r 30 /tmp/fin/a$i.mp4; done
+# 14.00: firefighters arrive (time jump) -> 5-frame dissolve from beat 8-9's last frame into beat 10
+N7=$(ffprobe -v error -count_frames -select_streams v -show_entries stream=nb_read_frames -of csv=p=0 /tmp/fin/a7.mp4)
+ffmpeg -y -loglevel error -i /tmp/fin/a7.mp4 -i /tmp/fin/a8.mp4 -filter_complex \
+  "[0:v]tpad=stop_mode=clone:stop=5[x];[x][1:v]xfade=transition=fade:duration=$(python3 -c "print(5/30)"):offset=$(python3 -c "print($N7/30)"),format=yuv420p[v]" \
+  -map "[v]" -c:v libx264 -crf 12 -r 30 /tmp/fin/a7x.mp4 && rm /tmp/fin/a7.mp4 /tmp/fin/a8.mp4 && mv /tmp/fin/a7x.mp4 /tmp/fin/a7.mp4
 ls /tmp/fin/a*.mp4 | sort -V | sed "s#^#file '#;s#\$#'#" > /tmp/fin/list.txt
 ffmpeg -y -loglevel error -f concat -safe 0 -i /tmp/fin/list.txt -c copy /tmp/fin/video.mp4
 read HX HY < $P/idiot_head.txt; HX=$(python3 -c "print(min(max($HX,0.12),0.86))"); HY=$(python3 -c "print(min(max($HY,0.2),0.8))")
