@@ -81,11 +81,6 @@ def _hardhat(arm, head_pts):
     dome.scale = (1.0, 1.12, 1.0 * (top + 0.025 - zb) / r)
     sol = dome.modifiers.new('sol', 'SOLIDIFY'); sol.thickness = 0.006
     dome.modifiers.new('sub', 'SUBSURF').levels = 1
-    # ridge on top
-    bpy.ops.mesh.primitive_cube_add(size=1, location=(cx, cy, top + 0.026))
-    ridge = bpy.context.object; ridge.name = 'HardHatRidge'
-    ridge.scale = (0.022, r * 1.9, 0.014)
-    bv = ridge.modifiers.new('bev', 'BEVEL'); bv.width = 0.006; bv.segments = 4
     # brim (wider at front -Y)
     bpy.ops.mesh.primitive_cylinder_add(vertices=64, radius=r * 1.22, depth=0.007,
                                         location=(cx, cy - r * 0.10, zb + 0.002))
@@ -93,12 +88,12 @@ def _hardhat(arm, head_pts):
     brim.scale = (1.0, 1.18, 1.0)
     bv = brim.modifiers.new('bev', 'BEVEL'); bv.width = 0.003; bv.segments = 3
     mat, _ = chars._bsdf('HardHatYellow', YELLOW, 0.22, spec=0.6)
-    for o in (dome, ridge, brim):
+    for o in (dome, brim):
         o.data.materials.append(mat)
         for f in o.data.polygons:
             f.use_smooth = True
         chars._parent_to_bone(o, arm, chars._bone(arm, 'Head'))
-    return [dome, ridge, brim]
+    return [dome, brim]
 
 
 def make_builder(name='Builder'):
@@ -223,12 +218,16 @@ def _xyz(at):
     return (at[0], at[1], at[2] if len(at) > 2 else 0.0)
 
 
-def _apply(arm, seq, at, heading, f_start):
+def _apply(arm, seq, at, heading, f_start, post=None):
     import mocap
     x, y, z = _xyz(at)
     _top(arm).location = (x, y, z)        # Cool Man glTF: move the rig to `at` first (mocap.apply quirk)
     import bpy; bpy.context.view_layer.update()
     res = mocap.apply(arm, seq, start_frame=f_start, at=(x, y), heading=heading, floor_z=z)
+    _fix_knees(res)
+    if post is not None:
+        post(res)
+    _write(res)
     try:
         mocap.fix_floor(arm, res)
     except Exception as e:
@@ -272,6 +271,120 @@ def _bake_between_hands(obj, arm, f0, f1, grip_offset=0.03):
         obj.keyframe_insert('location', frame=f); obj.keyframe_insert('rotation_euler', frame=f)
 
 
+# ------------------------------------------------------------------ motion fixes (on top of mocap)
+def _ramp(n, f0, f1, ease=12):
+    """weight per clip frame: 0 before f0, eases to 1, stays 1 until f1, eases to 0"""
+    t = np.arange(n, dtype=float)
+    a = np.clip((t - f0) / ease, 0, 1); b = np.clip((f1 - t) / ease + 1, 0, 1)
+    w = np.minimum(a, b)
+    return w * w * (3 - 2 * w)
+
+
+def _desc(T, ib):
+    d = {ib}
+    for i in T.order:
+        if T.parent[i] in d:
+            d.add(i)
+    return d
+
+
+def _fix_knees(res):
+    """legs the clip over-straightens (knee pointing backwards) are re-solved
+    with the knee pointing forward; ankle stays where it was"""
+    import mocap
+    T, M, hips = res.T, res.M.copy(), res.hips
+    for side in ('Left', 'Right'):
+        P = mocap.target_fk(T, M, hips)
+        bad = mocap.joint_limits(T, P, M)[side + 'Knee_backwards']
+        # also catch near-straight frames so the fix eases in/out
+        iu, il, ia = T.map[side + 'UpLeg'], T.map[side + 'Leg'], T.map[side + 'Foot']
+        hp, kn, an = P[:, iu], P[:, il], P[:, ia]
+        fwd = np.cross(P[:, T.map['LeftUpLeg']] - P[:, T.map['RightUpLeg']], np.array([0, 0, 1.0]))
+        fwd[:, 2] = 0; fwd /= np.linalg.norm(fwd, axis=-1, keepdims=True) + 1e-9
+        mid = (hp + an) / 2
+        ahead = ((kn - mid) * fwd).sum(-1)
+        fixf = bad | (ahead < 0.02)
+        if not fixf.any():
+            continue
+        L = np.linalg.norm(an - hp, axis=-1, keepdims=True)
+        u = (an - hp) / (L + 1e-9)
+        # bring the ankle slightly closer (5 deg knee bend minimum) and point the knee forward
+        a = np.linalg.norm(kn - hp, axis=-1); b = np.linalg.norm(an - kn, axis=-1)
+        dmax = np.sqrt(a * a + b * b + 2 * a * b * math.cos(math.radians(8)))
+        tgt = np.where((L[:, 0] > dmax)[:, None], hp + u * dmax[:, None], an)
+        tgt = np.where(fixf[:, None], tgt, an)
+        pole = mid + fwd * 1.0
+        new_kn, new_an = mocap.two_bone_ik(hp, kn, an, tgt, pole)
+        R1 = mocap.swing(kn - hp, new_kn - hp)
+        kn1 = hp + np.einsum('fij,fj->fi', R1, kn - hp)
+        an1 = kn1 + np.einsum('fij,fj->fi', R1, an - kn)
+        R2 = mocap.swing(an1 - kn1, new_an - kn1)
+        I = np.eye(3)
+        R1 = np.where(fixf[:, None, None], R1, I); R2 = np.where(fixf[:, None, None], R2, I)
+        foot = _desc(T, ia)
+        Mf = {i: M[:, i].copy() for i in foot}       # the foot keeps its world rotation
+        M[:, iu] = R1 @ M[:, iu]
+        M[:, il] = R2 @ R1 @ M[:, il]
+        for i in foot:
+            M[:, i] = Mf[i]
+    res.M = M
+    return res
+
+
+def _grip(res, side, w, curl=(70, 75, 55), thumb=(20, 35, 30)):
+    """curl one hand's fingers around a held object (weight w per frame)"""
+    import mocap
+    T, M = res.T, res.M.copy()
+    sgn = 1 if side == 'Left' else -1
+    h = T.j(side + 'Hand'); i1 = T.j(side + 'HandIndex1'); p1 = T.j(side + 'HandPinky1')
+    if h is None or i1 is None or p1 is None:
+        print('grip: no finger bones'); return res
+    for k in (1, 2, 3):
+        P = mocap.target_fk(T, M, res.hips)
+        n = sgn * np.cross(P[:, i1] - P[:, h], P[:, p1] - P[:, h])
+        n /= np.linalg.norm(n, axis=-1, keepdims=True) + 1e-9
+        for f in ('Index', 'Middle', 'Ring', 'Pinky', 'Thumb'):
+            b = T.j(f'{side}Hand{f}{k}'); c = T.j(f'{side}Hand{f}{k + 1}')
+            if b is None or c is None:
+                continue
+            d = P[:, c] - P[:, b]
+            ax = np.cross(n, d)
+            ang = (thumb if f == 'Thumb' else curl)[k - 1]
+            R = mocap.rot_axis(ax, np.radians(ang) * w)
+            for i in _desc(T, b):
+                M[:, i] = R @ M[:, i]
+    res.M = M
+    return res
+
+
+def _hand_to(res, side, target, w, pole_dir=None):
+    """arm IK: wrist moves to target[F,3], blended by w; pole_dir[F,3] = where
+    the elbow should point (out to the side and down)"""
+    import mocap
+    T, M = res.T, res.M.copy()
+    P = mocap.target_fk(T, M, res.hips)
+    ia, ie, ih = T.map[side + 'Arm'], T.map[side + 'ForeArm'], T.map[side + 'Hand']
+    sh, el, wr = P[:, ia], P[:, ie], P[:, ih]
+    tgt = wr + (target - wr) * w[:, None]
+    pole = el + (el - (sh + wr) / 2) * 2.0
+    if pole_dir is not None:
+        pole = pole + (sh + pole_dir * 0.5 - pole) * w[:, None]
+    new_el, new_wr = mocap.two_bone_ik(sh, el, wr, tgt, pole)
+    R1 = mocap.swing(el - sh, new_el - sh)
+    el1 = sh + np.einsum('fij,fj->fi', R1, el - sh)
+    wr1 = el1 + np.einsum('fij,fj->fi', R1, wr - el)
+    R2 = mocap.swing(wr1 - el1, new_wr - el1)
+    M[:, ia] = R1 @ M[:, ia]
+    M[:, ie] = R2 @ R1 @ M[:, ie]
+    res.M = M
+    return res
+
+
+def _write(res):
+    import mocap
+    mocap.write_action(res.T, res.M, res.hips, res.frames[0], res.action.name)
+
+
 # ------------------------------------------------------------------ beats
 def beat_dig(at, heading, f_start, f_jump, f_end, name='BuilderDig'):
     import mocap
@@ -283,7 +396,10 @@ def beat_dig(at, heading, f_start, f_jump, f_end, name='BuilderDig'):
     seq.add('surprised', start=4.3, end=5.6, blend=0.3)
     rest = max(0.5, (f_end - f_jump) / fps - 1.3 + 0.6)
     seq.add('idle_still', start=0.0, end=rest, blend=0.4)
-    res = _apply(arm, seq, at, heading, f_start)
+    def post(r):
+        n = len(r.M); w = _ramp(n, -20, f_jump - f_start + 4, ease=6)
+        _grip(r, 'Left', w); _grip(r, 'Right', w)
+    res = _apply(arm, seq, at, heading, f_start, post)
     shovel = make_shovel(name + '_Shovel')
     _bake_between_hands(shovel, arm, f_start, min(f_end, f_jump + 4))
     # after the jump he drops the shovel: leave it lying on the ground
@@ -302,7 +418,7 @@ def beat_dig(at, heading, f_start, f_jump, f_end, name='BuilderDig'):
     return objs
 
 
-def beat_oven(at, heading, f_start, f_end, name='BuilderOven'):
+def beat_oven(at, heading, f_start, f_end, name='BuilderOven', clip='wave'):
     import mocap, bpy
     import chars
     root, arm, meshes = make_builder(name)
@@ -312,7 +428,7 @@ def beat_oven(at, heading, f_start, f_end, name='BuilderOven'):
     seq.add('idle_still', start=0.0, end=0.8)
     t = 0.8
     while t < total:                    # slow hand fanning near the face
-        seq.add('wave_hello', start=0.3, end=2.2, speed=0.7, blend=0.4)
+        seq.add(clip, start=0.3, end=2.2, speed=0.7, blend=0.4)
         t += 1.9 / 0.7 - 0.4
     res = _apply(arm, seq, at, heading, f_start)
     _check(arm, res)
@@ -330,14 +446,45 @@ def beat_sad(at, heading, f_start, f_sit, f_phone, f_end, name='BuilderSad'):
     seq.add('idle_still', start=0.0, end=max(0.4, (f_sit - f_start) / fps + 0.2))
     sit_len = max(1.0, (f_end - f_sit) / fps + 0.5)
     seq.add('sit_ground', start=0.0, end=sit_len, blend=0.4)
-    res = _apply(arm, seq, at, heading, f_start)
+    fp = f_phone - f_start
+    def post(r):
+        T = r.T; n = len(r.M)
+        w = _ramp(n, fp, n + 100, ease=18)
+        P = mocap.target_fk(T, r.M, r.hips)
+        fwd = np.cross(P[:, T.map['LeftUpLeg']] - P[:, T.map['RightUpLeg']], np.array([0, 0, 1.0]))
+        fwd[:, 2] = 0; fwd /= np.linalg.norm(fwd, axis=-1, keepdims=True) + 1e-9
+        right = np.cross(fwd, np.array([0, 0, 1.0]))
+        chest = P[:, T.map['Spine2'] if 'Spine2' in T.map else T.map['Spine']]
+        tgt = chest + fwd * 0.42 - np.array([0, 0, 0.05]) + right * 0.18
+        pd = right * 1.0 - np.array([0, 0, 0.25])
+        _hand_to(r, 'Right', tgt, w, pole_dir=pd / np.linalg.norm(pd, axis=-1, keepdims=True))
+        _grip(r, 'Right', w, curl=(45, 55, 40), thumb=(10, 15, 10))
+        # head lowers to look at the phone (sad), eased
+        P = mocap.target_fk(T, r.M, r.hips)
+        side = P[:, T.map['LeftUpLeg']] - P[:, T.map['RightUpLeg']]
+        ws = _ramp(n, f_sit - f_start + 20, n + 100, ease=30)
+        for bone, deg in (('Neck', 15), ('Head', 25)):
+            ib = T.j(bone)
+            if ib is None:
+                continue
+            R = mocap.rot_axis(side, np.radians(deg) * np.maximum(ws, w))
+            for i in _desc(T, ib):
+                r.M[:, i] = R @ r.M[:, i]
+    res = _apply(arm, seq, at, heading, f_start, post)
     _check(arm, res)
     phone, scr = make_phone(name + '_Phone')
-    # phone in the right hand from f_phone (hidden before)
+    # phone in the right palm, screen toward the face, from f_phone (hidden before)
+    from mathutils import Vector, Matrix
     hb = chars._bone(arm, 'RightHand')
-    bpy.context.scene.frame_set(f_phone)
+    bpy.context.scene.frame_set(min(f_end, f_phone + 20))
     h, t = _hand_world(arm, 'RightHand')
-    phone.location = tuple((h + t) / 2)
+    head = np.array(arm.matrix_world @ arm.pose.bones[chars._bone(arm, 'Head')].head)
+    palm = h + (t - h) * 1.1
+    z = Vector(head - palm).normalized()
+    y = Vector(t - h); y = (y - z * y.dot(z)).normalized()
+    x = y.cross(z)
+    phone.matrix_world = Matrix.Translation(Vector(palm) + z * 0.02) @ Matrix((x, y, z)).transposed().to_4x4()
+    bpy.context.view_layer.update()
     chars._parent_to_bone(phone, arm, hb)
     objs = _all_objs(root)
     _visible_range([o for o in objs if o not in (phone, scr)], f_start, f_end)

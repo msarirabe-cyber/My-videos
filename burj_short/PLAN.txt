@@ -21,7 +21,7 @@ Script:
 15 "But then you're depressed, so you subscribe to my channel."
 
 Beats: [FOCUS] - what happens - camera move
-1 [the idea, then the hole] - frame 0 close on the builder (side-on) looking up, pull straight back to the cross-section; a pale see-through outline of a giant tower (no text) fades in above him; he digs with a shovel, the hole opens deep in the cut-open ground.
+1 [THE BURJ KHALIFA, then the hole] - FRAME 0: the real Burj Khalifa model (as a pale, see-through 'dream' version, clearly its real stepped shape and spire) fills the frame from the side, already in view and clearly readable by 0.66 s ("Burj"). 0.0-1.4 s: the camera descends straight down its full height (side-on, eased) to the bare desert at its base, where the tiny builder stands looking up; the see-through tower fades out by ~1.6 s, leaving the empty sand. 1.44-2.7 s ("so you dig a hole", hole 1.94): he digs with a shovel, the hole opens deep in the cut-open ground; slow push in.
 2 [the sinking tower] - the first floors of a plain tower stand in the hole; it sinks and tilts a few degrees, sand bulges; the builder jumps back. Slow side drift.
 3 [the pillars] - the tower lifts away; rows of round concrete pillars drive down one after another, deep, then a thick slab pours over their tops; the tower sets back down, steady. Camera eases down a little to show the pillars' depth (still side-on).
 4 [salty water] - blue-green groundwater seeps through the sand layer in the cross-section; the pillar surfaces darken and crumble a little where it touches. Push in on a pillar.
