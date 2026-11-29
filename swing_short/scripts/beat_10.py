@@ -606,7 +606,7 @@ for sd, s_ in (('Right', -1), ('Left', +1)):                 # he faces -Y: his 
     wrist = g - out * 0.022 - fwd_h * 0.085
     sh = Pi0[T.j(sd + 'Arm')]
     rel = SNAP[s_] - F0 - int(arg('--relead', 6))          # lets go just before the cut
-    d = hold_rigid(I_res, sd, [I_ID] * N, 0, tmp, -out, -out * 0.45 + np.array([0, -0.05, -0.55]), fwd_h, out, wrist, end_i=rel + 1)
+    d = hold_rigid(I_res, sd, [I_ID] * N, 0, tmp, -out, out * float(arg('--epo', 0.40)) + np.array([0, -0.05, -0.55]), fwd_h, out, wrist, end_i=rel + 1)   # elbows out: forearms clear of his jacket
     print('IDIOT chain grip', sd, round(d, 4))
     tmp.hide_render = True                                     # fitting helper only - never rendered (kept for the grip check)
     GRIPS[-1]['obj_line'] = (h0, e0); GRIPS[-1]['obj'] = tmp
@@ -617,7 +617,7 @@ for sd, s_ in (('Right', -1), ('Left', +1)):                 # he faces -Y: his 
     zt = max(z for z, h_ in hits); xw = [h_ for z, h_ in hits if z <= zt - 0.01][-1][0]
     rim = np.array([xw - s_ * 0.007, _ry, zt])
     fwd_r = np.array([s_ * 1.0, 0, -0.35]); fwd_r /= np.linalg.norm(fwd_r)
-    d = hold_rigid(I_res, sd, seat_w, rel + 12, seat, (0, 0, 1), np.array([s_ * 0.08, 0.40, -0.30]), fwd_r, np.array([0, 0, -1.0]),
+    d = hold_rigid(I_res, sd, seat_w, rel + 12, seat, (0, 0, 1), np.array([s_ * float(arg('--epr', 0.35)), 0.25, -0.30]), fwd_r, np.array([0, 0, -1.0]),
                    rim + np.array([0, 0, 0.03]) - fwd_r * 0.06, start_i=rel + 12)
     print('IDIOT rim grip', sd, round(d, 4), 'rim', np.round(rim, 3))
     IDT[sd] = (rel, out, GRIPS[-2], GRIPS[-1])
@@ -806,6 +806,8 @@ for fr in frames:
 
 if '--gripcheck' in args:
     exec(open(os.path.join(HERE, 'beat_10_gripcheck.py')).read())
+if '--selfcheck' in args:
+    exec(open(os.path.join(HERE, 'beat_10_selfcheck.py')).read())
 if '--chaincheck' in args:
     exec(open(os.path.join(HERE, 'beat_10_chaincheck.py')).read())
 if '--check' in args:
