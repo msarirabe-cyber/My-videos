@@ -46,6 +46,7 @@ def install(mocap):
     install_hinges(mocap)
     install_leg_ik(mocap)
     install_foot_plant(mocap)
+    install_eval_labels(mocap)
 
 
 # ------------------------------------------------------------------ hinge pre-conditioning
@@ -109,11 +110,35 @@ def fix_hinges(T, M):
     return M
 
 
+def match_source_knees(T, M, src, local, root):
+    """the retarget (A-pose rest swung onto the CMU T-pose, stance-width keeping) bends this rig's knees ~7-12 deg
+    more than the actor's; the hips then sit too high for the feet, foot planting lowers them and the knees bend
+    even more (crouched walk / stance). Rotate each shin about its hinge axis so the knee angle equals the actor's."""
+    W, P = src.fk(local, root)
+    M = M.copy()
+    for side in ("Left", "Right"):
+        ih, ik, ia = src.idx[side + 'UpLeg'], src.idx[side + 'Leg'], src.idx[side + 'Foot']
+        u = P[:, ik] - P[:, ih]; v = P[:, ia] - P[:, ik]
+        s_ang = np.degrees(np.arccos(np.clip((u * v).sum(-1) / (np.linalg.norm(u, axis=-1) * np.linalg.norm(v, axis=-1)), -1, 1)))
+        t_ang = hinge_flex(T, M, side, "Leg")
+        l = T.map[side + 'Leg']
+        a = M[:, l][:, :, 0]
+        Rt = _rot(a[:1], np.radians(1.0))
+        Mt = M.copy(); Mt[:1, l] = Rt @ M[:1, l]
+        sgn = 1.0 if hinge_flex(T, Mt[:1], side, "Leg")[0] > t_ang[0] else -1.0
+        corr = np.clip(s_ang, MIN_FLEX["Leg"], None) - t_ang          # negative = straighten
+        R = _rot(a, np.radians(corr) * sgn)
+        for j in _subtree(T, l):
+            M[:, j] = R @ M[:, j]
+    return M
+
+
 def install_hinges(mocap):
     orig = mocap.retarget
 
     def retarget(T, src, local, root):
         M, hips, scale = orig(T, src, local, root)
+        M = match_source_knees(T, M, src, local, root)
         return fix_hinges(T, M), hips, scale
     mocap.retarget = retarget
     mocap._fm_hinge_fix = True
@@ -188,3 +213,146 @@ def install_foot_plant(mocap):
     src = src.replace(old, old + "        targets[s] = smooth(targets[s], 1.5)\n")
     ns = mocap.__dict__
     exec(compile(src, mocap.__file__, "exec"), ns)
+
+
+# ------------------------------------------------------------------ evaluated-vertex labels + fully seated clips
+def install_eval_labels(mocap):
+    """mocap.vertex_parts labels o.data.vertices, but _eval_points reads the EVALUATED mesh. MPFB bodies carry
+    Mask modifiers (skin hidden under clothes), so the counts differ and fit_chair / fit_ladder / check crash.
+    Label the evaluated mesh instead (vertex groups survive the mask modifier)."""
+    def vertex_parts(objs, step=1):
+        import bpy
+        dg = bpy.context.evaluated_depsgraph_get()
+        out = []
+        for o in objs:
+            g = {x.index: mocap.canonical(x.name) for x in o.vertex_groups}
+            e = o.evaluated_get(dg)
+            me = e.to_mesh()
+            lab = []
+            for v in me.vertices:
+                lab.append(g.get(max(v.groups, key=lambda q: q.weight).group, '?') if len(v.groups) else '?')
+            e.to_mesh_clear()
+            out.append(np.array(lab, dtype=object)[::step])
+        return np.concatenate(out) if out else np.zeros(0, dtype=object)
+    mocap.vertex_parts = vertex_parts
+
+    orig = mocap._seated_frames
+
+    def _seated_frames(T, P, H):
+        sf = orig(T, P, H)
+        if len(sf):
+            return sf
+        hz = P[:, T.map['Hips'], 2]
+        rest = T.head('Hips')[2]
+        if np.median(hz) < rest - 0.22 * H / 1.75:          # seated the whole clip
+            return np.nonzero(hz < rest - 0.18 * H / 1.75)[0]
+        if getattr(mocap, "_force_seated", False):         # perched on a high stool the whole clip (CMU 79 typing/TV/driving)
+            return np.arange(len(hz))
+        return sf
+    mocap._seated_frames = _seated_frames
+
+
+# ------------------------------------------------------------------ legs brushing through each other
+LEG_PAIRS = [('l_shin', 'r_shin'), ('l_thigh', 'r_thigh'), ('l_foot', 'r_foot'), ('l_shin', 'r_foot'), ('r_shin', 'l_foot')]
+
+
+def fix_legs(mocap, T, M, hips, rad, contacts=None, tol=0.028, max_deg=10.0):
+    """swing the MOVING leg a little outward (about the hip, around the pelvis' forward axis) on frames where the
+    shin/thigh/foot capsules of the two legs overlap by more than tol. The planted leg is never moved (no slide)."""
+    M = M.copy()
+    F = len(M)
+    P = mocap.target_fk(T, M, hips)
+
+    def pen_of(P):
+        pen = np.zeros(F)
+        for s1, s2 in LEG_PAIRS:
+            if s1 in rad and s2 in rad:
+                d = mocap._seg_dist(*mocap.seg_ends(T, s1, P), *mocap.seg_ends(T, s2, P))
+                pen = np.maximum(pen, rad[s1] + rad[s2] - d - tol)
+        return pen
+    if not (pen_of(P) > 0).any():
+        return M, 0
+    # which leg moves: not in contact, else the faster ankle
+    spd = {s: np.r_[0, np.linalg.norm(np.diff(P[:, T.map[s + 'Foot']], axis=0), axis=1)] for s in ("Left", "Right")}
+    mover = np.where(spd["Left"] >= spd["Right"], 0, 1)
+    if contacts is not None and "Left" in contacts and "Right" in contacts:
+        cl, cr = np.asarray(contacts["Left"]), np.asarray(contacts["Right"])
+        mover = np.where(cl & ~cr, 1, np.where(cr & ~cl, 0, mover))
+        mover = np.where(cl & cr, -1, mover)          # both feet planted: never move a planted foot
+    side_sign = {"Left": 1.0, "Right": -1.0}
+    fwd = np.cross(P[:, T.map['LeftUpLeg']] - P[:, T.map['RightUpLeg']], [0, 0, 1.0])
+    fwd /= np.linalg.norm(fwd, axis=-1, keepdims=True) + 1e-9
+    ang = np.zeros((2, F))
+    for step in range(int(max_deg / 1.0)):
+        Mt = M.copy()
+        for k, s in enumerate(("Left", "Right")):
+            if ang[k].any():
+                R = _rot(fwd * side_sign[s], np.radians(ang[k]))
+                for j in _subtree(T, T.map[s + 'UpLeg']):
+                    Mt[:, j] = R @ M[:, j]
+        bad = pen_of(mocap.target_fk(T, Mt, hips)) > 0
+        if not bad.any():
+            break
+        ang[0] += np.where(bad & (mover == 0), 1.0, 0.0)
+        ang[1] += np.where(bad & (mover == 1), 1.0, 0.0)
+    from scipy.ndimage import gaussian_filter1d, maximum_filter1d
+    nfix = int((ang.max(0) > 0).sum())
+    for k, s in enumerate(("Left", "Right")):
+        a = gaussian_filter1d(maximum_filter1d(ang[k], 5), 1.5)
+        if contacts is not None and s in contacts:
+            c = np.asarray(contacts[s], float)
+            a = a * np.clip(1.0 - gaussian_filter1d(c, 0.7) * 1.5, 0.0, 1.0)     # never move a planted foot
+        if a.any():
+            R = _rot(fwd * side_sign[s], np.radians(a))
+            for j in _subtree(T, T.map[s + 'UpLeg']):
+                M[:, j] = R @ M[:, j]
+    return M, nfix
+
+
+def dezigzag(mocap, T, M, hips, thr_mm=2.0, thr_deg=2.0, keep=(), contacts=None):
+    """local smoothing of every bone around frames where any bone's acceleration flips back and forth (shake);
+    bones in `keep` (e.g. planted legs) are left alone."""
+    from scipy.ndimage import gaussian_filter1d
+    F = len(M)
+    P = mocap.target_fk(T, M, hips)
+    flag = np.zeros(F, bool)
+    for i in range(len(T.bnames)):
+        d2 = np.diff(P[:, i] * 1000, 2, axis=0)
+        n = np.linalg.norm(d2, axis=1)
+        dots = (d2[:-1] * d2[1:]).sum(1)
+        z = (dots[:-1] < 0) & (dots[1:] < 0) & (n[:-2] > thr_mm) & (n[1:-1] > thr_mm) & (n[2:] > thr_mm)
+        flag[2:-2] |= z
+    if not flag.any():
+        return M, 0
+    w = gaussian_filter1d(flag.astype(float), 2.0)
+    w = np.clip(w / (w.max() + 1e-9) * 1.5, 0, 1)
+    q = mat_to_quat(M)
+    for t in range(1, F):
+        fl = (q[t] * q[t - 1]).sum(-1) < 0
+        q[t, fl] *= -1
+    qs = gaussian_filter1d(q, 1.5, axis=0, mode='nearest')
+    out = q.copy()
+    legw = {}
+    for s_ in ("Left", "Right"):
+        c = np.zeros(F, bool) if not contacts or s_ not in contacts else np.asarray(contacts[s_], bool)
+        # a planted foot (and its whole leg, and the hips that carry it) is never smoothed: no slide
+        cw = gaussian_filter1d(c.astype(float), 1.0) > 0.01
+        for j in _subtree(T, T.map[s_ + 'UpLeg']):
+            legw[j] = np.where(cw, 0.0, w)
+        pel = T.bi.get('pelvis.' + s_[0])
+        if pel is not None:
+            legw[pel] = np.where(cw, 0.0, w)
+    hip_i = T.map['Hips']
+    anyc = np.zeros(F, bool)
+    for s_ in ("Left", "Right"):
+        if contacts and s_ in contacts:
+            anyc |= np.asarray(contacts[s_], bool)
+    legw[hip_i] = np.where(gaussian_filter1d(anyc.astype(float), 1.0) > 0.01, 0.0, w)
+    for i in range(q.shape[1]):
+        if i in keep:
+            continue
+        wi = legw.get(i, w)
+        out[:, i] = q[:, i] * (1 - wi[:, None]) + qs[:, i] * wi[:, None]
+    out /= np.linalg.norm(out, axis=-1, keepdims=True)
+    from mocap import quat_to_mat  # noqa
+    return mocap.quat_to_mat(out), int(flag.sum())

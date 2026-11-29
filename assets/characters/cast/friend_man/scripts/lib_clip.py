@@ -18,9 +18,10 @@ SECTION = {"drag_heavy": (3.5, 10.5), "walk_drunk": (0, 15), "sad": (0, 15), "sc
            "walk_frustrated": (0, 15), "walk_frustrated_2": (0, 15), "walk_sneaky_2": (0, 15),
            "point_direct_traffic": (0, 15), "joy": (0, 15), "quarrel": (0, 15), "sit_stool_stand_up": (0, 15),
            "sit_ground": (0, 15)}
-CHAIR = {"sit_down_get_up", "get_up_from_chair", "sit_stool_stand_up", "sit_on_stool", "typing_laptop",
-         "tv_channel_surf", "drive"}
+CHAIR = {"sit_down_get_up", "get_up_from_chair", "sit_on_stool"}
+STOOL = {"typing_laptop", "tv_channel_surf", "drive", "sit_stool_stand_up"}     # perched on a high stool
 LADDER = {"climb_ladder", "climb_ladder_2"}
+ARMS_MORE = {"cry", "laugh", "idle_standing", "laugh_2", "argue", "scared", "sad"}
 LYING = {"fall_on_face", "fall_banana_slip", "fall_rug_pull", "get_up_from_floor", "get_up_from_floor_2",
          "lay_down", "sit_ground"}
 WATCH = ["Head", "Neck", "Spine", "Spine1", "Spine2", "LeftShoulder", "RightShoulder", "LeftArm", "RightArm",
@@ -81,10 +82,11 @@ def bone_tracks(rig, f0, f1):
             ang[s + "Knee"].append(math.degrees(seg(s + "UpLeg").angle(seg(s + "Leg"))))
             # wrist bend = angle between forearm and hand (the hand bone points to the knuckles)
             ang[s + "Wrist"].append(math.degrees(seg(s + "ForeArm").angle(seg(s + "Hand"))))
-        # head roll relative to the shoulders: ear-to-ear line vs shoulder line, about the facing axis
-        hx = (mw @ P["Head"].matrix).to_3x3().col[0].normalized()
-        sh = ((mw @ P["LeftArm"].head) - (mw @ P["RightArm"].head)).normalized()
-        roll.append(math.degrees(math.asin(max(-1, min(1, hx.z - sh.z)))) if True else 0)
+        # head side-tilt (ear toward shoulder) relative to the chest: the head's up axis in the chest frame
+        Rc = (mw @ P["Spine2"].matrix).to_3x3().normalized()
+        u = (mw @ P["Head"].matrix).to_3x3().normalized().col[1]
+        uc = Rc.transposed() @ u
+        roll.append(math.degrees(math.atan2(uc.x, uc.y)))
     return pos, rot, ang, roll
 
 
@@ -130,6 +132,94 @@ def jitter(pos, rot):
     return out, worst
 
 
+def fit_stool(rig, res, every=3):
+    """round bar stool under a character perched on it (CMU 79 typing/TV/driving are captured on a high stool:
+    knees only 30-50 deg bent, hips near standing height). Seat top = lowest buttocks/thigh skin over the seat,
+    radius shrunk so no shin/thigh-front ever enters the seat slab. Returns the parts (seat, post, ring, base)."""
+    import bmesh
+    T = res.T
+    P = mocap.target_fk(T, res.M, res.hips)
+    seated = mocap._seated_frames(T, P, np.linalg.norm(T.head('Head') - T.head('LeftFoot')) + 0.1)
+    if not len(seated):
+        seated = np.arange(len(P))
+    hz = P[:, T.map['Hips'], 2]
+    # frames where he is perched: hips within 12 cm of their lowest
+    seated = seated[hz[seated] < hz[seated].min() + 0.12]
+    meshes = mocap.body_meshes(rig)
+    labels = mocap.vertex_parts(meshes, step=1)
+    grp = np.array([mocap._part_group(l) for l in labels])
+    butt = np.isin(grp, ('hips', 'thigh', 'torso'))
+    legs = np.isin(grp, ('shin', 'foot', 'thigh'))
+    c = P[seated, T.map['Hips'], :2].mean(0)
+    fwd = mocap._facing(T, P, int(seated[len(seated) // 2]))[:2]
+    fwd = fwd / (np.linalg.norm(fwd) + 1e-9)
+    c = c - fwd * 0.03
+    top = np.inf
+    pts_all = []
+    for f in seated[::every]:
+        bpy.context.scene.frame_set(res.frames[0] + int(f))
+        pts = mocap._eval_points(meshes, bpy.context.evaluated_depsgraph_get(), step=1)
+        pts_all.append(pts)
+        d = np.linalg.norm(pts[:, :2] - c, axis=1)
+        sel = butt & (d < 0.10)
+        if sel.any():
+            top = min(top, pts[sel, 2].min())
+    top -= 0.002
+    th = 0.045
+    r = 0.19
+    for pts in pts_all:
+        d = np.linalg.norm(pts[:, :2] - c, axis=1)
+        inslab = legs & (pts[:, 2] < top - 0.004) & (pts[:, 2] > top - th - 0.01)
+        if inslab.any():
+            r = min(r, d[inslab].min() - 0.012)
+    r = max(r, 0.11)
+    # base disc and foot ring must stay clear of the feet / shins
+    rb, rr = 0.20, min(0.17, r)
+    for pts in pts_all:
+        d = np.linalg.norm(pts[:, :2] - c, axis=1)
+        low = legs & (pts[:, 2] < res.floor_z + 0.06)
+        if low.any():
+            rb = min(rb, d[low].min() - 0.015)
+        ringz = legs & (np.abs(pts[:, 2] - (res.floor_z + 0.30)) < 0.03)
+        if ringz.any():
+            rr = min(rr, d[ringz].min() - 0.03)
+    rb = max(rb, 0.07); rr = max(rr, 0.05)
+    wood = bpy.data.materials.get("stool_wood") or bpy.data.materials.new("stool_wood")
+    wood.use_nodes = True
+    b = wood.node_tree.nodes["Principled BSDF"]; b.inputs['Base Color'].default_value = (0.28, 0.16, 0.08, 1)
+    b.inputs['Roughness'].default_value = 0.45
+    steel = bpy.data.materials.get("stool_steel") or bpy.data.materials.new("stool_steel")
+    steel.use_nodes = True
+    b = steel.node_tree.nodes["Principled BSDF"]; b.inputs['Base Color'].default_value = (0.5, 0.5, 0.52, 1)
+    b.inputs['Metallic'].default_value = 1.0; b.inputs['Roughness'].default_value = 0.3
+    parts = []
+
+    def cyl(name, r_, depth, z, mat, bevel=0.006):
+        bm = bmesh.new()
+        bmesh.ops.create_cone(bm, cap_ends=True, segments=48, radius1=r_, radius2=r_, depth=depth)
+        bmesh.ops.bevel(bm, geom=[e for e in bm.edges if not e.is_boundary], offset=min(bevel, depth / 3),
+                        segments=3, affect='EDGES', clamp_overlap=True)
+        me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
+        for p_ in me.polygons:
+            p_.use_smooth = True
+        me.materials.append(mat)
+        o = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o)
+        o.location = (c[0], c[1], z)
+        parts.append(o)
+        return o
+    cyl("Stool_seat", r, th, top - th / 2, wood, 0.012)
+    post_h = top - th - res.floor_z
+    cyl("Stool_post", 0.022, post_h, res.floor_z + post_h / 2, steel, 0.002)
+    cyl("Stool_base", rb, 0.025, res.floor_z + 0.0125, steel, 0.006)
+    # foot ring (torus) at 30 cm
+    bpy.ops.mesh.primitive_torus_add(major_radius=rr, minor_radius=0.011, location=(c[0], c[1], res.floor_z + 0.30))
+    ring = bpy.context.object; ring.name = "Stool_ring"; ring.data.materials.append(steel)
+    bpy.ops.object.shade_smooth()
+    parts.append(ring)
+    bpy.context.view_layer.update()
+    return parts
+
+
 def wrist_rest(rig):
     out = {}
     for s in ("Left", "Right"):
@@ -138,16 +228,30 @@ def wrist_rest(rig):
     return out
 
 
+SPECIAL = {}     # name -> list of Sequence.add kwargs (idle_stand / idle_sit are built in idle_actions.py)
+
+
 def process(rig, clip, base_loc):
     t0 = time.time()
-    s0, s1 = section(clip)
     rig.location = base_loc
     seq = mocap.Sequence(fps=30)
-    seq.add(clip, start=s0, end=s1)
+    if clip in SPECIAL:
+        for it in SPECIAL[clip]:
+            seq.add(**it)
+        s0, s1 = SPECIAL[clip][0].get("start", 0.0), SPECIAL[clip][-1].get("end", 0.0)
+    else:
+        s0, s1 = section(clip)
+        seq.add(clip, start=s0, end=s1)
     res = mocap.apply(rig, seq, start_frame=1, at=(0, 0), heading=0, name=f"friend_man__{clip}")
     # de-pop: per-frame arm fixes (arms pushed out of the torso) and IK switching can leave 1-frame pops.
     # Smooth the final world rotations a little (upper body 1.5 frames, legs 1.0) + the hips path, rewrite.
     T = res.T
+    import mocap_patch
+    rad = res.rad or mocap.capsule_radii(T)
+    if not os.environ.get('NOLEGFIX'):
+      res.M, nlegfix = mocap_patch.fix_legs(mocap, T, res.M, res.hips, rad, res.info.get('contacts'))
+    if clip in ARMS_MORE:
+        res.M = mocap.fix_arms(T, res.M, res.hips, rad, max_deg=70)
     q = mocap.mat_to_quat(res.M)
     for t in range(1, len(q)):
         flip = (q[t] * q[t - 1]).sum(-1) < 0
@@ -165,6 +269,9 @@ def process(rig, clip, base_loc):
         qs[:, i] = gaussian_filter1d(q[:, i], 1.5, axis=0, mode='nearest')
     qs /= np.linalg.norm(qs, axis=-1, keepdims=True)
     res.M = mocap.quat_to_mat(qs)
+    # local de-shake around back-and-forth frames (legs included only where the foot is not planted)
+    if not os.environ.get('NOZIG'):
+      res.M, nzig = mocap_patch.dezigzag(mocap, T, res.M, res.hips, contacts=res.info.get('contacts'))
     bpy.data.actions.remove(res.action)
     res.action = mocap.write_action(T, res.M, res.hips, 1, f"friend_man__{clip}")
     act = res.action
@@ -177,9 +284,16 @@ def process(rig, clip, base_loc):
     note = ""
     if clip in CHAIR:
         try:
-            props = mocap.fit_chair(rig, res)
+            mocap._force_seated = True
+            props = mocap.fit_chair(rig, res, back=clip not in ("sit_on_stool", "sit_stool_stand_up"))
         except Exception as e:
             note += f"chair: {e}; "
+        mocap._force_seated = False
+    if clip in STOOL:
+        try:
+            props = fit_stool(rig, res)
+        except Exception as e:
+            note += f"stool: {e}; "
     if clip in LADDER:
         try:
             props = mocap.fit_ladder(rig, res)
@@ -272,6 +386,10 @@ if __name__ == "__main__":
     curls = bpy.data.objects.get("FriendMan.curls")
     if curls:
         curls.hide_viewport = True
+    # speed: the checks evaluate the skinned meshes every frame - no viewport subdivision while checking
+    subs = [m for o in bpy.data.objects for m in getattr(o, 'modifiers', []) if m.type == 'SUBSURF' and m.show_viewport]
+    for m_ in subs:
+        m_.show_viewport = False
     base = rig.location.copy()
     results = {}
     if os.path.exists(rjson):
@@ -293,5 +411,7 @@ if __name__ == "__main__":
     rig.location = base
     if curls:
         curls.hide_viewport = False
+    for m_ in subs:
+        m_.show_viewport = True
     bpy.ops.wm.save_as_mainfile(filepath=outp, compress=True)
     print("SAVED", outp)

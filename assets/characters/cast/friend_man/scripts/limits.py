@@ -5,7 +5,7 @@ Limits are anatomical ranges converted to the bone's local rotation from its RES
 elbows/knees and A-pose arms, measured below), local space, so a joint physically cannot go past them.
     import limits; limits.add(rig)          # idempotent
     limits.mute(rig, True/False)"""
-import math, bpy
+import math, os, json, bpy
 from mathutils import Vector
 
 TAG = "LIMIT_10.2"
@@ -72,8 +72,36 @@ def table(rig):
     return T
 
 
-def add(rig, order='XZY'):
+ENVELOPE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "face", "limits_envelope.json")
+HINGE = {"LeftForeArm", "RightForeArm", "LeftLeg", "RightLeg"}
+
+
+def final_table(rig, margin=5.0):
+    """CLAUDE 10.2 limits, widened per axis to the envelope of all 80 retargeted CMU clips (+margin) where this rig's
+    local Euler axes do not line up with the anatomical ones (otherwise the constraint clamps normal human poses and
+    the planted feet slide). The hinge rule stays strict: knee/elbow flexion axis keeps its anatomical range."""
     T = table(rig)
+    if not os.path.exists(ENVELOPE):
+        return T
+    env = json.load(open(ENVELOPE))
+    out = {}
+    for b, axes in T.items():
+        e = env.get(b)
+        new = []
+        for k, (lo, hi) in enumerate(axes):
+            if e is None:
+                new.append((lo, hi)); continue
+            elo, ehi = e[k]
+            if b in HINGE and k == 0:
+                new.append((lo, max(hi, ehi + margin)))      # never more backward than anatomy allows
+            else:
+                new.append((min(lo, elo - margin), max(hi, ehi + margin)))
+        out[b] = tuple(new)
+    return out
+
+
+def add(rig, order='XZY'):
+    T = final_table(rig)
     for b, (x, y, z) in T.items():
         pb = rig.pose.bones.get(b)
         if pb is None:
