@@ -114,7 +114,7 @@ for o in chains0:
     tipd = np.array(o.matrix_world.to_3x3() @ Vector((0, 0, -1)))
     e = np.array(o.matrix_world.translation) + tipd * o.dimensions.z
     s = 1 if e[0] > 0 else -1
-    EYES.append((s, e + np.array([s * 0.015, 0, 0]), HANG[s]))     # chain hooks on the outside of the rim
+    EYES.append((s, e + np.array([s * float(arg('--hook', 0.05)), -float(arg('--hookb', 0.05)) if e[1] > 0 else 0.0, 0]), HANG[s]))     # chain hooks stand out from the rim; back ones forward of his jacket hem
 ZC = 2.03                                    # cut height (B's chin height on the stool)
 def cut_pt(s):
     pts = []
@@ -599,9 +599,10 @@ for sd, s_ in (('Right', -1), ('Left', +1)):                 # he faces -Y: his 
     out = np.array([float(s_), 0, 0]); fwd_h = np.array([0.0, -1.0, 0.0])
     wrist = g - out * 0.022 - fwd_h * 0.085
     sh = Pi0[T.j(sd + 'Arm')]
-    rel = SNAP[s_] - F0
+    rel = SNAP[s_] - F0 - int(arg('--relead', 0))          # lets go just before the cut
     d = hold_rigid(I_res, sd, [I_ID] * N, 0, tmp, -out, -out * 0.45 + np.array([0, -0.05, -0.55]), fwd_h, out, wrist, end_i=rel + 1)
     print('IDIOT chain grip', sd, round(d, 4))
+    tmp.hide_render = True                                     # fitting helper only - never rendered (kept for the grip check)
     GRIPS[-1]['obj_line'] = (h0, e0); GRIPS[-1]['obj'] = tmp
     # side rim beside his hip after he lets go
     hits = [(z, ray((s_ * 0.8, 0.0, z), (-s_, 0, 0))) for z in np.arange(0.5, 1.0, 0.005)]
@@ -674,12 +675,10 @@ def chain_pieces(idx, fr):
     rest = L_lo - up_len
     if rest > 0.03:
         fy = -1.0 if e0[1] < 0 else 1.0
-        if s < 0:      # A kneels at the front-left: these drop off the -X side and lie out sideways, away from him
-            outv = np.array([-1.0, 0, 0]); gdir = np.array([-1.0, 0.3 * fy, 0])
-        else:
-            outv = np.array([s * 1.0, 0, 0]); gdir = np.array([s * 0.55, 0.83 * fy, 0])
+        # every cut chain drops off the side of the bucket (clear of his jacket hem) and lies out sideways
+        outv = np.array([s * 1.0, 0, 0]); gdir = np.array([s * 1.0, 0.45 * fy, 0])
         gdir /= np.linalg.norm(gdir)
-        p1 = e + outv * 0.06 + np.array([0, 0, -0.03])
+        p1 = e + outv * 0.09 + np.array([0, 0, -0.03])
         zg = GROUND + 0.009
         hang = max(0.0, p1[2] - zg)
         seg1 = min(rest, 0.04)

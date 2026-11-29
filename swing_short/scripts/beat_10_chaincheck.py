@@ -28,9 +28,11 @@ for fr in range(F0, F1 + 1):
         for bo in mocap.body_meshes(arm_):
             bt = _wt(bo)
             for cn, ct in cts:
-                n = len(bt.overlap(ct))
-                if n:
-                    _ov.setdefault(name, []).append((fr, cn, n))
-for name in CHARS:
+                ov = bt.overlap(ct)
+                if ov:
+                    mats = {bo.data.materials[bo.data.polygons[i].material_index].name for i, _ in ov} if bo.data.materials else {bo.name}
+                    key = name + ('(glove grip)' if mats <= {'IdiotGloves'} else '')
+                    _ov.setdefault(key, []).append((fr, cn, len(ov)))
+for name in sorted(set(list(CHARS) + list(_ov))):
     v = _ov.get(name, [])
     print('OVERLAP chain-vs-' + name, 'frames:', sorted(set(f for f, _, _ in v)), 'tri pairs:', sum(n for _, _, n in v))
