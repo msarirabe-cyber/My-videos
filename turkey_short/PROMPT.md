@@ -39,3 +39,10 @@ Test each effect alone first, render a 2 s test at final framing, look at it, an
   - IDIOT: clip `walk_sad` to arrive, then `sad` (calm section): shoulders drop, head lowers (not hanging), arms hang, apron on.
 - MOTION: only what the clips give (breathing, weight shifts), blinks, face expressions and the head turns - no swaying, no fidgeting. All clips smoothed (jitter scan must pass).
 - They react a beat (~0.2 s) after the idiot arrives. Smoke rises behind the idiot in the background, softly lighting them orange from that side.
+
+## LOOK - MATCH THE ZACK D REFERENCES (style/ refs, style/REFERENCE_STYLE.md "look")
+- Colour management: AgX with the "Punchy" look (or Filmic High Contrast) - rich contrast, deep shadows, bright highlights; saturation slightly up (~+10-15%), never neon, no colour tints.
+- Every character gets a strong RIM light from behind (2-3x the key light's strength) so their outline glows and they pop off the background; soft key from the front-side; gentle fill so faces are never muddy.
+- Daylight shots: warm sun, clear blue sky with a soft gradient, crisp shadows. Fire shots: the orange flickering fire light is the key on faces, rim stays.
+- Clean, sharp image (denoise, no motion blur), slightly shallow depth of field only in macro shots (turkey, oil), subject always sharp.
+- CHECK: for 4 key frames (opening face, frosty turkey, fireball, family) render a side-by-side with a reference frame from the Zack D videos in style/ and compare contrast, rim light and colour. Adjust until ours looks like the same "world". Put the side-by-sides in QA_REPORT.md.
