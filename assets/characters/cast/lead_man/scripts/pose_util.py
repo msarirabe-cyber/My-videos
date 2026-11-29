@@ -344,7 +344,7 @@ def ground_hips(rig, res, act, floor_z=0.0, elevated=0.05):
     for t in range(F):
         pl = [G[s][t] for s in C if C[s][t]]
         if pl:
-            dz[t] = -min(pl)
+            dz[t] = -(min(pl) if os.environ.get("LEADMODE") == "B" else max(pl))   # A: every planted sole reaches the floor
     before = max((float(np.abs(S[s][C[s]] - floor_z).max()) for s in C if C[s].any()), default=0.0)
     idx = np.nonzero(~np.isnan(dz))[0]
     if len(idx):
@@ -376,7 +376,27 @@ def _add_hips_z(rig, act, frames, dz):
         fc.keyframe_points.foreach_set("co", co); fc.update()
 
 
-def plant_soles(rig, res, act, floor_z=0.0, elevated=0.05, iters=2, edge=3):
+def _is_child(T, j, a):
+    p = T.parent[j]
+    while p >= 0:
+        if p == a:
+            return True
+        p = T.parent[p]
+    return False
+
+
+def _ease(n, edge):
+    """weights 0->1->0 over a contact of n frames: smoothstep ramps of `edge` frames at both ends"""
+    import numpy as np
+    w = np.ones(n)
+    e = min(edge, n // 2)
+    for k in range(e):
+        x = (k + 1) / (e + 1)
+        w[k] = w[-1 - k] = x * x * (3 - 2 * x)
+    return w
+
+
+def plant_soles(rig, res, act, floor_z=0.0, elevated=0.05, iters=4, edge=5):
     """after ground_hips: two-bone leg IK moves each planted foot straight up/down so its lowest sole vertex sits
     on the floor (gap smoothed over the contact, eased in/out over `edge` frames; no horizontal change).
     Returns (act, max planted gap before, after) in cm."""
@@ -397,22 +417,39 @@ def plant_soles(rig, res, act, floor_z=0.0, elevated=0.05, iters=2, edge=3):
                 g = S[s][a:b] - floor_z
                 if g.mean() > elevated:
                     continue
-                gs = gaussian_filter1d(g, 1.5, mode='nearest')
-                w = np.ones(b - a)
-                for k in range(min(edge, (b - a) // 2)):
-                    w[k] = w[-1 - k] = (k + 1) / (edge + 1)
+                gs = gaussian_filter1d(g, 4.0, mode='nearest')     # mesh minimum is noisy (vertex switching)
+                w = _ease(b - a, edge)
                 c[a:b] = -gs * w
                 worst = max(worst, float(np.abs(g[edge:len(g) - edge]).max()) if len(g) > 2 * edge else 0.0)
-            corr[s] = gaussian_filter1d(c, 1.0, mode='nearest')
+            cs = gaussian_filter1d(c, 2.0, mode='nearest')
+            # any frame where this sole is under the floor (also outside detected contacts): lift the foot onto it
+            need = floor_z - S[s]                     # >0: the sole would be under the floor
+            if (need - cs).max() > 0.002:
+                cs = np.maximum(cs, need)               # exactly enough to stay on top of the floor
+                cs = np.maximum(gaussian_filter1d(cs, 1.0, mode='nearest'), need)
+            corr[s] = cs
         if before is None:
             before = worst
-        if worst < 0.004:
+        if worst < 0.004 and it > 1 and min(S[x].min() for x in S) > floor_z - 0.003:
             break
         M, hips = action_to_M(T, act, res.frames)
         P = mocap.target_fk(T, M, hips)
         for s in ("Left", "Right"):
             a = T.map[s + 'Foot']
-            tgt = P[:, a] + np.stack([0 * corr[s], 0 * corr[s], corr[s]], 1)
+            # horizontal lock: during a ground contact the ankle stays where it is mid-contact (eased in/out)
+            dxy = np.zeros((F, 2))
+            for a0, b0 in mocap._intervals(C[s]):
+                if S[s][a0:b0].mean() - floor_z > elevated or b0 - a0 < 3:
+                    continue
+                core = P[a0 + min(edge, (b0 - a0) // 3):b0 - min(edge, (b0 - a0) // 3), a, :2]
+                anchor = np.median(core, axis=0)
+                w = _ease(b0 - a0, edge)
+                dxy[a0:b0] = (anchor - P[a0:b0, a, :2]) * w[:, None]
+                # (foot rotation is left to the mocap planting: locking it here caused rotation pops at the ramps)
+            dxy = gaussian_filter1d(dxy, 2.0, axis=0, mode='nearest')
+            if os.environ.get("LEADMODE") == "B":
+                dxy[:] = 0.0                            # variant B: vertical correction only
+            tgt = P[:, a] + np.stack([dxy[:, 0], dxy[:, 1], corr[s]], 1)
             M = mocap.leg_ik(T, M, hips, s, tgt, P)
             P = mocap.target_fk(T, M, hips)
         keep = {fc.data_path.split('"')[1] for fc in act.fcurves if fc.data_path.startswith('pose.bones["')}
@@ -443,7 +480,7 @@ def plant_soles(rig, res, act, floor_z=0.0, elevated=0.05, iters=2, edge=3):
     return act, round((before or 0) * 100, 2), round(after * 100, 2)
 
 
-def write_action_precise(T, M, hips, start_frame, name):
+def write_action_precise(T, M, hips, start_frame=1, name='mocap'):
     """mocap.write_action with a robust matrix->quaternion (scipy, projects to the nearest rotation): the
     branchless conversion in mocap.py amplifies tiny non-orthogonality (~1e-3) into ~1 deg errors on a round trip"""
     import numpy as np
@@ -462,6 +499,8 @@ def write_action_precise(T, M, hips, start_frame, name):
     hips_arm = (hips - T.W[:3, 3]) @ np.linalg.inv(T.W[:3, :3]).T
     loc = (hips_arm - T.Hl[hi]) @ T.Rl[hi]
     act = bpy.data.actions.new(name)
+    if arm.animation_data is None:
+        arm.animation_data_create()
     arm.animation_data.action = act
     frames = np.arange(F, dtype=float) + start_frame
 

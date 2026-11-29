@@ -25,8 +25,16 @@ for name, yaw in (("front", 0), ("34", -35), ("side", -90)):
             look_common.cam(sc, (0, -4.6, 1.02), (0, 0, 0.9), 40)
         else:
             # same framing rule as lead_man's head shots: camera placed by the eye position
-            hb = [b for b in arm.pose.bones if "Head" in b.name and "Top" not in b.name][0]
-            e = arm.matrix_world @ hb.head + Vector((0, 0, 0.075))
+            eyes = [b for b in arm.pose.bones if "Eye" in b.name]
+            if eyes:
+                e = sum((arm.matrix_world @ b.head for b in eyes), Vector()) / len(eyes)
+            else:       # no eye bones: eyes ~45 % up the head bone, 7 cm in front of it
+                from mathutils import Matrix
+                hb = [b for b in arm.pose.bones if "Head" in b.name and "Top" not in b.name][0]
+                top = [b for b in arm.pose.bones if "HeadTop" in b.name][0]
+                h0 = arm.matrix_world @ hb.head; h1 = arm.matrix_world @ top.head
+                fwd = Matrix.Rotation(math.radians(yaw), 3, 'Z') @ Vector((0, -1, 0))
+                e = h0 + (h1 - h0) * 0.45 + fwd * 0.07
             look_common.cam(sc, e + Vector((0, -0.95, 0.02)), e - Vector((0, 0, 0.035)), 85)
         sc.render.filepath = os.path.join(outd, f"coolman_{tag}_{name}.png")
         bpy.ops.render.render(write_still=True)

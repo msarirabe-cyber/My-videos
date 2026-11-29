@@ -17,6 +17,8 @@ bpy.ops.wm.open_mainfile(filepath=src)
 import lead, pose_util, mocap_patch, scans
 import mocap
 mocap_patch.install(sigma)
+mocap.write_action = pose_util.write_action_precise     # robust quaternions for every mocap.py rewrite
+_orig_seated = mocap._seated_frames
 t0 = time.time()
 
 R = lead.rig()
@@ -41,7 +43,7 @@ LADDER = {"climb_ladder", "climb_ladder_2"}
 STEPS = {"climb_stairs", "climb_stairs_2"}
 
 # tested idles (CAST_TASK): calm CMU sections, slowed where needed, + blinks every 2-6 s
-IDLES = {"idle_stand": ("idle_standing", 1.0, 11.0, 1.0), "idle_sit": ("get_up_from_chair", 0.0, 2.7, 0.6)}
+IDLES = {"idle_stand": ("idle_still", 0.5, 10.5, 1.0), "idle_sit": ("get_up_from_chair", 0.0, 2.7, 0.6)}
 src_clip, speed = clip, 1.0
 if clip in IDLES:
     src_clip, s0, s1, speed = IDLES[clip]
@@ -66,19 +68,6 @@ wood.use_nodes = True
 b = wood.node_tree.nodes["Principled BSDF"]
 b.inputs["Base Color"].default_value = (0.32, 0.2, 0.11, 1); b.inputs["Roughness"].default_value = 0.55
 props, prop_note = [], ""
-if clip in ("sit_on_stool", "sit_stool_stand_up"):     # high stool: the hips drop less than on a chair
-    _sf = mocap._seated_frames
-    mocap._seated_frames = lambda T, P, H: np.nonzero(P[:, T.map['Hips'], 2] < np.percentile(P[:, T.map['Hips'], 2], 95) - 0.07 * H)[0]
-try:
-    if clip in CHAIR:
-        props = mocap.fit_chair(R, res, wood, back=CHAIR[clip]); prop_note = "chair" if CHAIR[clip] else "stool"
-    elif clip in LADDER:
-        props = mocap.fit_ladder(R, res, wood); prop_note = "ladder"
-    elif clip in STEPS:
-        import fit_steps
-        props = fit_steps.fit_steps(R, res, wood); prop_note = "steps"
-except Exception as ex:      # no seated / elevated frames found
-    prop_note = f"no prop: {ex}"
 
 
 def _resync():
@@ -90,18 +79,23 @@ def _resync():
     if act is not old:
         bpy.data.actions.remove(old)
         if not os.environ.get("NOUPRIGHT"): pose_util.upright(R, act=act)
-        lead.strip_bones(R, lead.FACE_BONES | lead.FINGER_BONES, act)
+        lead.strip_bones(R, lead.FACE_BONES | lead.FINGER_BONES | {"LeftHand", "RightHand"}, act)
 
 
 lift = mocap.fix_floor(R, res)
 _resync()
-if props:
-    mocap.fix_hands(R, res, props)
-    _resync()
+# wrists: the CMU wrist channels are unreliable (rotations far past 90 deg, flips); keep the wrist neutral = the
+# MakeHuman rest (13 deg relaxed flex) - also the owner's rule for waves (open hand, wrist nearly straight).
+# Hand poses / grips are set per shot on top.
+WRISTS = {"LeftHand", "RightHand"}
+lead.strip_bones(R, WRISTS, act)
+for w_ in WRISTS:
+    R.pose.bones[w_].rotation_quaternion = (1, 0, 0, 0)
 # smoothing: light global pass, then extra smoothing only on the limb chains that still fail the jitter scan
 CHAINS = {
     "Hand": lambda S: [f"{S}Shoulder", f"shoulder01.{S[0]}", f"{S}Arm", f"upperarm02.{S[0]}", f"{S}ForeArm",
                        f"lowerarm02.{S[0]}", f"{S}Hand"],
+    # (planted feet are re-locked afterwards by pose_util.plant_soles, so the hips may be smoothed)
     "Head": lambda S: ["Hips", "Spine", "spine04", "Spine1", "spine02", "Spine2", "Neck", "neck02", "neck03", "Head"],
     "Spine": lambda S: ["Hips", "Spine", "spine04", "Spine1", "spine02", "Spine2"],
 }
@@ -138,11 +132,40 @@ for it in range(6):
         post_used[b] = round(post_used.get(b, 1.0) + 1.0, 1)   # repeated sigma-1 passes ~ sqrt(n) sigma
 clamp2 = pose_util.clamp_action(R, act)
 # feet last: hips to the planted sole, then leg IK puts each planted sole on the floor (vertical moves only)
-ground = list(pose_util.ground_hips(R, res, act))
-act, pg0, pg1 = pose_util.plant_soles(R, res, act)
-ground += [pg0, pg1]
-clamp2 = max(clamp2, pose_util.clamp_action(R, act))
+# (clamp -> ground -> plant twice: the leg IK can push a joint a little past its limit; re-clamping and
+#  re-planting converges so the constraints never act at playback)
+if clip in IDLES:      # an idle never steps: both feet are planted for the whole clip
+    for side_ in ("Left", "Right"):
+        res.info["contacts"][side_] = np.ones_like(np.asarray(res.info["contacts"][side_], bool))
+for rnd in range(2):
+    ground = list(pose_util.ground_hips(R, res, act))
+    act, pg0, pg1 = pose_util.plant_soles(R, res, act)
+    ground += [pg0, pg1]
+    c3 = pose_util.clamp_action(R, act) if (rnd == 0 or clip not in IDLES) else 0.0
+clamp2 = max(clamp2, c3)
+# props are fitted to the FINAL motion (after grounding), so the seat / rungs / steps match it exactly
+res.M, res.hips = pose_util.action_to_M(res.T, act, res.frames)
+H = float(np.linalg.norm(res.T.head('Head') - res.T.head('LeftFoot')) + 0.1)
+rest_hz = float(res.T.head('Hips')[2])
+if clip in ("sit_on_stool", "sit_stool_stand_up"):       # high stool: the hips drop less than on a chair
+    mocap._seated_frames = lambda T, P, H_: np.nonzero(P[:, T.map['Hips'], 2] < rest_hz - 0.06 * H_)[0]
+else:                                                   # seated vs the standing rest height (works for clips seated throughout)
+    mocap._seated_frames = lambda T, P, H_: np.nonzero(P[:, T.map['Hips'], 2] < rest_hz - 0.16 * H_)[0]
+try:
+    if clip in CHAIR:
+        props = mocap.fit_chair(R, res, wood, back=CHAIR[clip]); prop_note = "chair" if CHAIR[clip] else "stool"
+    elif clip in LADDER:
+        props = mocap.fit_ladder(R, res, wood); prop_note = "ladder"
+    elif clip in STEPS:
+        import fit_steps
+        props = fit_steps.fit_steps(R, res, wood); prop_note = "steps"
+except Exception as ex:      # no seated / elevated frames found
+    prop_note = f"no prop: {ex}"
+if props:
+    mocap.fix_hands(R, res, props)          # hands resting ON the prop, not inside (rewrites from res.M)
+    _resync()
 pose_util.floor_fix(R, act, res.frames, floor_z=0.0)
+res.M, res.hips = pose_util.action_to_M(res.T, act, res.frames)    # checks see the final motion
 if clip in IDLES:      # blinks (4 frames) on the face controls, every 2-6 s
     import random
     rnd = random.Random(7)

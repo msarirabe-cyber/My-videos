@@ -17,6 +17,16 @@ R = lead.rig()
 sc = bpy.context.scene
 look_common.studio(sc, spp, ry * 9 // 16, ry)
 sc.render.threads_mode = 'FIXED'; sc.render.threads = int(os.environ.get("THREADS", "2"))
+if os.environ.get("ENGINE", "WB") == "WB":     # Workbench (software OpenGL): fast, clean shading for motion review
+    sc.render.engine = 'BLENDER_WORKBENCH'
+    sh = sc.display.shading
+    sh.light = 'STUDIO'; sh.color_type = 'MATERIAL'; sh.show_shadows = True; sh.show_cavity = True
+    sh.cavity_type = 'BOTH'
+    sc.display.shadow_focus = 0.6
+    sc.render.film_transparent = False
+    sh.background_type = 'VIEWPORT' if hasattr(sh, 'background_type') else None
+    sc.view_settings.view_transform = 'Standard'
+    w = sc.world; w.color = (0.32, 0.42, 0.46)
 for o in bpy.data.objects:          # library preview: lighter geometry
     for md in getattr(o, "modifiers", []):
         if md.type == 'SUBSURF':

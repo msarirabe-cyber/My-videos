@@ -127,7 +127,7 @@ c, n, d, k = palm("Right")
 side_dir = d.cross(Vector((0, 0, 1))).normalized()
 if side_dir.dot(Vector((0, -1, 0))) < 0:
     side_dir = -side_dir
-p = f"{T}/h3_point.png"; hand_cam("Right", p, back=0.4, from_dir=side_dir + Vector((0, 0, 0.25))); shots.append(p)
+p = f"{T}/h3_point.png"; hand_cam("Right", p, back=0.45, from_dir=side_dir * 0.5 + Vector((0.3, -1, 0.3))); shots.append(p)
 # 4 cup (paper coffee cup, built prop) held in the CMU "sipping coffee" clip, hand at chest height
 res = pose_clip("drink_coffee", 0, 9, 1)
 best, bf = 9, 1
@@ -160,7 +160,7 @@ bpy.context.view_layer.update()
 c, n, d, k = palm("Right")
 rr = 0.012
 bar_c = c + n * (0.014 + rr) + d * 0.015
-bar = lathe("handle", [(rr, -0.11), (rr, 0.11)], bar_c, k, material("handle_black", (0.03, 0.03, 0.03), 0.4))
+bar = lathe("handle", [(rr, -0.055), (rr, 0.055)], bar_c, k, material("handle_black", (0.03, 0.03, 0.03), 0.4))
 grip.autogrip(R, "Right", [bar])
 view = k.cross(Vector((0, 0, 1))).normalized()          # look across the bar (perpendicular to its axis)
 if view.dot(Vector((0, -1, 0))) < 0:

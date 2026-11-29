@@ -299,18 +299,19 @@ LIMITS = {
     "upperarm02": ((-10, 10), (-90, 90), (-10, 10)),
     # elbow: the MakeHuman rest pose is already bent 46 deg (measured upperarm02 -> lowerarm01),
     # so 0..145 deg flexion (+5 hyper-extension) = local X -51 .. +99
-    "LeftForeArm": ((-51, 99), (-85, 85), (-15, 15)),
+    # (local Z: the rest bend axis is not exactly the hinge axis -> +-30 so CMU elbows are not bent sideways by the clamp)
+    "LeftForeArm": ((-51, 99), (-85, 85), (-30, 30)),
     "lowerarm02": ((-10, 10), (-85, 85), (-10, 10)),
     # wrist (rest 13 deg): 80 down (+X, toward the palm) / 70 up / 20-30 sideways
-    "LeftHand": ((-70, 80), (-20, 20), (-30, 30)),
+    "LeftHand": ((-70, 80), (-25, 25), (-30, 30)),
     "LeftUpLeg": ((-120, 25), (-40, 40), (-45, 25)),
     "upperleg02": ((-10, 10), (-40, 40), (-10, 10)),
-    # knee (rest 3.5 deg bent): 0..140 flexion, never backward
+    # knee (rest 3.5 deg bent): 0..140 flexion (max 4.5 deg past straight), never backward
     "LeftLeg": ((-8, 136), (-15, 15), (-8, 8)),
     "lowerleg02": ((-10, 10), (-20, 20), (-10, 10)),
     # ankle: +X = toes down 50; -X = toes up. The MakeHuman foot bone runs ankle -> ball and also takes the
     # CMU toe roll (no toe bones in the mocap), so -45 is allowed to keep planted soles flat (see README).
-    "LeftFoot": ((-45, 50), (-20, 20), (-30, 30)),
+    "LeftFoot": ((-50, 50), (-30, 30), (-30, 30)),
     "toe1-1": ((-40, 40), (-10, 10), (-10, 10)),
 }
 FINGER_LIM = ((-12, 110), (-8, 8), (-15, 15))

@@ -41,6 +41,22 @@ B.data.update()
 for m in B.modifiers:
     if m.type in ('MASK', 'SUBSURF'):
         m.show_viewport = True
+# MakeHuman helper geometry (joint cubes, tights, skirt helpers) is only hidden by the "Hide helpers" mask; the
+# "joint-ground" cubes sit at floor level and fool every floor check -> delete the helpers for good
+import bmesh
+hm = [m for m in B.modifiers if m.type == 'MASK' and m.name == "Hide helpers"]
+if hm:
+    gname = hm[0].vertex_group
+    gidx = B.vertex_groups[gname].index
+    inv = hm[0].invert_vertex_group
+    keep_in_group = not inv          # mask keeps the group's vertices unless inverted
+    kill = [v.index for v in B.data.vertices if (any(e.group == gidx and e.weight > 0 for e in v.groups)) != keep_in_group]
+    bm = bmesh.new(); bm.from_mesh(B.data)
+    bm.verts.ensure_lookup_table()
+    bmesh.ops.delete(bm, geom=[bm.verts[i] for i in kill], context='VERTS')
+    bm.to_mesh(B.data); bm.free(); B.data.update()
+    B.modifiers.remove(hm[0])
+    print("helpers deleted", len(kill), "body verts now", len(B.data.vertices))
 R.data.pose_position = 'POSE'
 lead.set_outfit(R, "hoodie")
 bpy.ops.wm.save_as_mainfile(filepath=a[1], compress=True)

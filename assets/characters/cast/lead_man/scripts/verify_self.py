@@ -11,7 +11,7 @@ a = sys.argv[sys.argv.index("--") + 1:]
 base, lib = a[0], a[1]
 clips = a[2:] or [os.path.basename(p)[:-5] for p in glob.glob(os.path.join(lib, "*.json"))]
 bpy.ops.wm.open_mainfile(filepath=base)
-import lead, mocap
+import pose_util, lead, mocap
 R = lead.rig(); B = lead.body()
 for o in bpy.data.objects:
     for md in getattr(o, "modifiers", []):

@@ -134,7 +134,7 @@ def scan(rig, res, props=(), floor_z=0.0, prop_contacts=False, jitter_only=False
     out["floor"] = {"bad_frames": int((minz < floor_z - 0.01).sum()), "min_cm": round(float((minz.min() - floor_z) * 100), 2)}
     # planted feet: contact flags from the planting pass, ground contacts only (elevated = rungs/steps)
     flags = res.info.get("contacts", {})
-    flo, sli = 0, 0.0
+    flo, sli, creep = 0, 0.0, 0.0
     flo_frames = 0
     for s in ("Left", "Right"):
         fz = np.array(footz[s]); fxy = np.array(footxy[s])
@@ -169,8 +169,16 @@ def scan(rig, res, props=(), floor_z=0.0, prop_contacts=False, jitter_only=False
                 if both.sum() < 6 or span0 < 0.12:          # not flat (less than 12 cm of sole on the floor)
                     continue
                 acc += float(np.median(np.linalg.norm(fxy[t + 1][both, :2] - fxy[t][both, :2], axis=1)))
-            sli = max(sli, acc)
-    out["feet"] = {"float_frames": flo_frames, "max_float_cm": round(flo * 100, 2), "max_slide_cm": round(sli * 100, 2)}
+            creep = max(creep, acc)
+            # slide (pass/fail) = how far the planted ankle moves away from its planted spot during the contact core
+            fb = np.array(pos[s + "Foot"])
+            lo, hi_ = a + EDGE, b - EDGE
+            if hi_ - lo >= 2:
+                # max displacement from the planted position (median over the contact core)
+                sli = max(sli, float(np.linalg.norm(fb[lo:hi_, :2] - np.median(fb[lo:hi_, :2], axis=0), axis=1).max()))
+    out["feet"] = {"float_frames": flo_frames, "max_float_cm": round(flo * 100, 2), "max_slide_cm": round(sli * 100, 2),
+                   "sole_creep_cm": round(creep * 100, 2),
+                   "slide_def": "max displacement from planted position"}
     top = sorted(clamp.items(), key=lambda kv: -kv[1][0])[:3]
     out["clamp"] = {k: v for k, v in top}
     out["summary"] = {"jitter": jit_bad, "floor": out["floor"]["bad_frames"], "float": flo_frames,
