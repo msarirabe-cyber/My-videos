@@ -34,8 +34,8 @@ t0, t1 = seated[0] / 30.0, max(seated[0] / 30.0 + 0.8, run_end / 30.0 - 0.15)
 print("SEATED", t0, t1)
 bpy.data.actions.remove(res.action)
 lib_clip.SPECIAL["idle_stand"] = [dict(clip="idle_still", start=0.0, end=10.0)]
-# the calm seated stretch is short: loop it 4x with 0.4 s cross-fades (start/end poses are both calm seated)
-lib_clip.SPECIAL["idle_sit"] = [dict(clip="get_up_from_chair", start=t0, end=t1, speed=0.45, blend=0.4) for _ in range(4)]
+# the calm seated stretch is short: loop it 4x with 0.6 s cross-fades (start/end poses are both calm seated)
+lib_clip.SPECIAL["idle_sit"] = [dict(clip="get_up_from_chair", start=t0, end=t1, speed=0.45, blend=0.6) for _ in range(4)]
 lib_clip.CHAIR.add("idle_sit")
 results = {}
 units = face.load_units()
