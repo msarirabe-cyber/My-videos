@@ -289,44 +289,46 @@ def idiot_act(rig, res, S, G):
         tgt[i] = wv; fing[i + 1] = fv
     motion.reach(res, "Right", tgt, np.maximum(w_s, w_g))
     cast.rewrite(rig, res)
-    # door animation
-    for t in np.arange(DOOR_T0 - 0.04, DOOR_T1 + 0.1, 1 / 30):
-        car.open_door(C, door_deg(t), frame=F(t))
-    car.open_door(C, 0.0, frame=1)
-    # hand orientation + fingers
-    frames = [int(f) for f in fr if max(w_s[f - 1], w_g[f - 1]) > 0]
-    ww = [float(max(w_s[f - 1], w_g[f - 1])) for f in frames]
-    def palm_fn(f):
-        t = (f - 1) / 30.0
-        u = float(ease((t - TOP_T0) / (TOP_T1 - TOP_T0)))
-        n_ = grey_handle(C, door_deg(t))[1]
-        return Vector((0, 0, 1)) * math.cos(math.pi * u) + n_ * math.sin(math.pi * u)
-    motion.hand_pose(rig, "Right", frames, lambda f: fing[f], palm_fn, ww)
-    sc = bpy.context.scene
-    shell = [o for o in C["door"] if o.name.startswith("Door_shell")][0]
-    sc.frame_set(F(0.3))
-    g_s = {k: v[0] for k, v in grip.autogrip(rig, "Right", SB["meshes"]).items()}
-    sc.frame_set(F(5.0))
-    g_g = {k: v[0] for k, v in grip.autogrip(rig, "Right", [shell]).items()}
-    sc.frame_set(F(7.0))
-    g_t = {k: v[0] for k, v in grip.autogrip(rig, "Right", [shell]).items()}
-    print("GRIP doortop", g_t)
-    print("GRIP sedan", g_s); print("GRIP grey", g_g)
-    fs = [f for f in frames if w_s[f - 1] > 0]; fg = [f for f in frames if w_g[f - 1] > 0]
-    motion.finger_blend(rig, "Right", fs, g_s, [w_s[f - 1] for f in fs])
-    for f in fg:
-        u = float(ease(((f - 1) / 30.0 - TOP_T0) / (TOP_T1 - TOP_T0)))
-        gg = {k: g_g.get(k, 0) * (1 - u) + g_t.get(k, 0) * u for k in set(g_g) | set(g_t)}
-        motion.finger_blend(rig, "Right", [f], gg, [w_g[f - 1]])
-    # face
-    E = [(0.0, "sneaky"), (0.95, "sneaky"), (1.12, "disappointed"), (1.7, "disappointed"), (1.95, "neutral"),
-         (3.3, "neutral"), (3.45, "grin"), (3.95, "grin"), (4.15, "sneaky"), (5.5, "sneaky"), (5.62, "shock"),
-         (9.2, "shock"), (9.6, "defeated"), (16.6, "defeated")]
-    for t, e in E:
-        cast.expr(rig, e, F(t))
-    for t in (0.6, 2.2, 4.4, 7.4, 10.8, 13.2, 15.4):              # blinks (4 frames) away from the expression changes
-        cast.expr(rig, "blink", F(t) + 2)
-    return res
+    def _keys():
+        # door animation
+        for t in np.arange(DOOR_T0 - 0.04, DOOR_T1 + 0.1, 1 / 30):
+            car.open_door(C, door_deg(t), frame=F(t))
+        car.open_door(C, 0.0, frame=1)
+        # hand orientation + fingers
+        frames = [int(f) for f in fr if max(w_s[f - 1], w_g[f - 1]) > 0]
+        ww = [float(max(w_s[f - 1], w_g[f - 1])) for f in frames]
+        def palm_fn(f):
+            t = (f - 1) / 30.0
+            u = float(ease((t - TOP_T0) / (TOP_T1 - TOP_T0)))
+            n_ = grey_handle(C, door_deg(t))[1]
+            return Vector((0, 0, 1)) * math.cos(math.pi * u) + n_ * math.sin(math.pi * u)
+        motion.hand_pose(rig, "Right", frames, lambda f: fing[f], palm_fn, ww)
+        sc = bpy.context.scene
+        shell = [o for o in C["door"] if o.name.startswith("Door_shell")][0]
+        sc.frame_set(F(0.3))
+        g_s = {k: v[0] for k, v in grip.autogrip(rig, "Right", SB["meshes"]).items()}
+        sc.frame_set(F(5.0))
+        g_g = {k: v[0] for k, v in grip.autogrip(rig, "Right", [shell]).items()}
+        sc.frame_set(F(7.0))
+        g_t = {k: v[0] for k, v in grip.autogrip(rig, "Right", [shell]).items()}
+        print("GRIP doortop", g_t)
+        print("GRIP sedan", g_s); print("GRIP grey", g_g)
+        fs = [f for f in frames if w_s[f - 1] > 0]; fg = [f for f in frames if w_g[f - 1] > 0]
+        motion.finger_blend(rig, "Right", fs, g_s, [w_s[f - 1] for f in fs])
+        for f in fg:
+            u = float(ease(((f - 1) / 30.0 - TOP_T0) / (TOP_T1 - TOP_T0)))
+            gg = {k: g_g.get(k, 0) * (1 - u) + g_t.get(k, 0) * u for k in set(g_g) | set(g_t)}
+            motion.finger_blend(rig, "Right", [f], gg, [w_g[f - 1]])
+        # face
+        E = [(0.0, "sneaky"), (0.95, "sneaky"), (1.12, "disappointed"), (1.7, "disappointed"), (1.95, "neutral"),
+             (3.3, "neutral"), (3.45, "grin"), (3.95, "grin"), (4.15, "sneaky"), (5.5, "sneaky"), (5.62, "shock"),
+             (9.2, "shock"), (9.6, "defeated"), (16.6, "defeated")]
+        for t, e in E:
+            cast.expr(rig, e, F(t))
+        for t in (0.6, 2.2, 4.4, 7.4, 10.8, 13.2, 15.4):              # blinks (4 frames) away from the expression changes
+            cast.expr(rig, "blink", F(t) + 2)
+
+    return res, _keys
 
 
 T_STAND = 9.25
@@ -340,15 +342,18 @@ def officer(S, G):
     stand_spot = Vector((C["at"].x + 1.25, C["at"].y - 0.32, 0)).xy
     behind_spot = Vector((rs.x + 0.66, rs.y - 0.08, 0)).xy
     res = officer_act.build(rig, C, T_STAND, stand_spot, behind_spot, -90.0)
-    cast.expr(rig, "neutral", 1); cast.expr(rig, "warm_smile", F(5.2)); cast.expr(rig, "warm_smile", F(9.3))
-    cast.expr(rig, "neutral", F(9.7))
-    for t in (6.4, 8.3, 10.2, 12.6, 14.8):
-        cast.expr(rig, "blink", F(t) + 2)
-    # behind the dark windows he can't be seen before the door opens (the model's front-door window has no glass)
-    for o in [rig] + [c for c in bpy.data.objects if c.parent == rig]:
-        o.hide_render = True; o.keyframe_insert("hide_render", frame=1)
-        o.hide_render = False; o.keyframe_insert("hide_render", frame=F(5.15))
-    return rig, res
+    def _keys():
+        officer_act.wave_keys(rig, res)
+        cast.expr(rig, "neutral", 1); cast.expr(rig, "warm_smile", F(5.2)); cast.expr(rig, "warm_smile", F(9.3))
+        cast.expr(rig, "neutral", F(9.7))
+        for t in (6.4, 8.3, 10.2, 12.6, 14.8):
+            cast.expr(rig, "blink", F(t) + 2)
+        # behind the dark windows he can't be seen before the door opens (the model's front-door window has no glass)
+        for o in [rig] + [c for c in bpy.data.objects if c.parent == rig]:
+            o.hide_render = True; o.keyframe_insert("hide_render", frame=1)
+            o.hide_render = False; o.keyframe_insert("hide_render", frame=F(5.15))
+
+    return rig, res, _keys
 
 
 def arrest(irig, orig, ores, S, G):
@@ -372,21 +377,24 @@ def arrest(irig, orig, ores, S, G):
     motion.reach(ores, "Left", up_arm - np.array([0.0, 0.0, 0.0]), w_l)
     motion.reach(ores, "Right", wrists, w_r)
     cast.rewrite(orig, ores)
-    fr = np.arange(n) + 1
-    fl = [int(f) for f in fr if w_l[f - 1] > 0]; frr = [int(f) for f in fr if w_r[f - 1] > 0]
-    motion.hand_pose(orig, "Left", fl, lambda f: Vector((0, 0, -1)), lambda f: Vector((-1, -0.3, 0)), [w_l[f - 1] for f in fl])
-    motion.hand_pose(orig, "Right", frr, lambda f: Vector((-0.3, 0, -1)), lambda f: Vector((-1, 0, 0)), [w_r[f - 1] for f in frr])
-    sc.frame_set(F(12.0))
-    suit = [o for o in bpy.data.objects if o.parent == irig and "suit" in o.name]
-    g_l = {k: v[0] for k, v in grip_m.autogrip(orig, "Left", suit).items()}
-    motion.finger_blend(orig, "Left", fl, g_l, [w_l[f - 1] for f in fl])
-    # cuffs close around the wrists at 11.62 (built on the posed wrists, parented to the forearms)
-    sc.frame_set(F(11.75))
-    parts = cuffs.build(irig, F(11.75))
-    objs = [o for o in bpy.data.objects if o.name.startswith(("Cuff_", "CuffHousing_", "CuffLink_"))]
-    for o in objs:
-        o.hide_render = True; o.keyframe_insert("hide_render", frame=1)
-        o.hide_render = False; o.keyframe_insert("hide_render", frame=F(11.55))
+
+    def _keys():
+        fr = np.arange(n) + 1
+        fl = [int(f) for f in fr if w_l[f - 1] > 0]; frr = [int(f) for f in fr if w_r[f - 1] > 0]
+        motion.hand_pose(orig, "Left", fl, lambda f: Vector((0, 0, -1)), lambda f: Vector((-1, -0.3, 0)), [w_l[f - 1] for f in fl])
+        motion.hand_pose(orig, "Right", frr, lambda f: Vector((-0.3, 0, -1)), lambda f: Vector((-1, 0, 0)), [w_r[f - 1] for f in frr])
+        sc.frame_set(F(12.0))
+        suit = [o for o in bpy.data.objects if o.parent == irig and "suit" in o.name]
+        g_l = {k: v[0] for k, v in grip_m.autogrip(orig, "Left", suit).items()}
+        motion.finger_blend(orig, "Left", fl, g_l, [w_l[f - 1] for f in fl])
+        # cuffs close around the wrists at 11.62 (built on the posed wrists, parented to the forearms)
+        sc.frame_set(F(11.75))
+        parts = cuffs.build(irig, F(11.75))
+        objs = [o for o in bpy.data.objects if o.name.startswith(("Cuff_", "CuffHousing_", "CuffLink_"))]
+        for o in objs:
+            o.hide_render = True; o.keyframe_insert("hide_render", frame=1)
+            o.hide_render = False; o.keyframe_insert("hide_render", frame=F(11.55))
+    return _keys
 
 
 # ----------------------------------------------------------------------------- camera
@@ -515,11 +523,15 @@ if __name__ == "__main__":
     S = build_set()
     rig, res, G = idiot(S)
     report_path(res, [0, 1.9, 2.3, 2.6, 3.0, 3.4, 3.9, 4.3, 4.7, 5.2, 5.5, 5.8, 6.2])
-    res = idiot_act(rig, res, S, G)
+    # ALL motion first (every cast.rewrite makes a new action), then ALL keys (hands, fingers, faces, visibility)
+    res, idiot_keys = idiot_act(rig, res, S, G)
     K = surrender_hands(rig, res, S, G)
+    orig, ores, officer_keys = officer(S, G)
+    arrest_keys = arrest(rig, orig, ores, S, G)
+    idiot_keys()
     surrender_hand_keys(rig, K)
-    orig, ores = officer(S, G)
-    arrest(rig, orig, ores, S, G)
+    officer_keys()
+    arrest_keys()
     fb = cast.face_bones()
     cast.smooth_action(rig, 1.6, skip=fb); cast.smooth_action(orig, 1.6, skip=fb)      # no shaking
     C = S["car"]

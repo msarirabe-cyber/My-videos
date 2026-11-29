@@ -39,7 +39,7 @@ def build(rig, C, T_STAND, stand_spot, behind_spot, behind_heading):
         hp = P[0, T.map['Hips']]
         pts = officer_seat.body_points(rig, 1)
         near = pts[(np.abs(pts[:, 0] - hp[0]) < 0.2) & (pts[:, 2] < hp[2] + 0.05) & (pts[:, 1] > hp[1] - 0.12)]
-        ddz = (top.z + 0.018) - near[:, 2].min()      # +1.5 cm: thighs rest on (not in) the thin cushion
+        ddz = (top.z + 0.004) - near[:, 2].min()      # buttocks rest on the cushion (helper geometry masked)
         behind = pts[(np.abs(pts[:, 0] - hp[0]) < 0.2) & (pts[:, 2] > top.z + 0.1) & (pts[:, 2] < hp[2] + 0.45)]
         ddy = (back.y - 0.004) - behind[:, 1].max()
         res.hips = res.hips + np.outer(w_seat, [0, ddy, ddz])
@@ -93,6 +93,14 @@ def build(rig, C, T_STAND, stand_spot, behind_spot, behind_heading):
     base = sh + np.array([0.16, 0.10, 0.06])
     motion.reach(res, 'Left', base + osc[:, None] * side * 0.05, w_wave)
     cast.rewrite(rig, res)
+    res.w_wave = w_wave
+    res.times = dict(up0=t_up0, up1=t_up1, w0=t_w0, w1=t_w1)
+    return res
+
+def wave_keys(rig, res):
+    """straight wrist + open hand while waving (call after the LAST rewrite)"""
+    w_wave = res.w_wave
+    n = len(w_wave); fr = np.arange(n) + 1
     frames = [int(f) for f in fr if w_wave[f - 1] > 0]
     from mathutils import Quaternion
     pb = rig.pose.bones["LeftHand"]; pb.rotation_mode = 'QUATERNION'
@@ -102,5 +110,4 @@ def build(rig, C, T_STAND, stand_spot, behind_spot, behind_heading):
         pb.rotation_quaternion = q; pb.keyframe_insert("rotation_quaternion", frame=f, group="wave")
     flat = {f"LeftHand{F_}{k}": 2.0 for F_ in ("Index", "Middle", "Ring", "Pinky") for k in (1, 2, 3)}
     motion.finger_blend(rig, "Left", frames, flat, [w_wave[f - 1] for f in frames])   # open hand
-    res.times = dict(up0=t_up0, up1=t_up1, w0=t_w0, w1=t_w1)
-    return res
+

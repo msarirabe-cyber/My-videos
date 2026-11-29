@@ -25,6 +25,11 @@ def body_points(rig, frame):
     dg = bpy.context.evaluated_depsgraph_get()
     body = [o for o in bpy.data.objects if o.parent == rig and o.type == 'MESH' and o.name == rig.name[:-4]][0]
     clothes = [o for o in bpy.data.objects if o.parent == rig and o.type == 'MESH' and "suit" in o.name]
+    for o in [body] + clothes:            # MPFB helper geometry must stay masked (as in the render)
+        for md in o.modifiers:
+            if md.type == 'MASK':
+                md.show_viewport = md.show_render
+    bpy.context.view_layer.update()
     pts = []
     for o in [body] + clothes:
         e = o.evaluated_get(dg); me = e.to_mesh()
