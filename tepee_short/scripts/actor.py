@@ -5,6 +5,9 @@ from common import *
 AW = os.path.join(REPO, "assets/characters/cast/awinita")
 sys.path[:0] = [os.path.join(AW, "scripts"), os.path.join(REPO, "mocap")]
 import mocap, posefix, face
+_fp = mocap.foot_plant
+mocap.foot_plant = lambda *a, **k: _fp(*a, **{**k, 'blend': 8})
+posefix.foot_plant = mocap.foot_plant
 
 # (segment start time s, at (x, y), heading deg (0 = towards -Y, 90 = towards +X), [(clip, start, end, turn)])
 SEGMENTS = [
@@ -99,9 +102,9 @@ def ground_moccasins(rig):
     off = 0.0015 - lows                                    # lowest point to +1.5 mm
     # gentle smoothing, but never let a smoothed value push a foot below the floor
     from scipy.ndimage import maximum_filter1d
-    sm = gaussian_filter1d(off, 3.0)
+    sm = gaussian_filter1d(off, 2.0)
     deficit = np.maximum(off - sm, 0.0)                       # where smoothing would leave a foot below the floor
-    off = sm + gaussian_filter1d(maximum_filter1d(deficit, 9), 2.5) * 1.15
+    off = sm + gaussian_filter1d(maximum_filter1d(deficit, 5), 1.5) * 1.1
     z0 = rig.location.z
     for f in range(1, NF + 1):
         rig.location.z = z0 + off[f - 1]; rig.keyframe_insert("location", index=2, frame=f)

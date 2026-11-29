@@ -73,9 +73,13 @@ def build_camera():
     cam.data.sensor_fit = 'AUTO'; cam.data.sensor_width = 36; cam.data.clip_start = 0.05; cam.data.clip_end = 400
     cam.rotation_mode = 'XYZ'
     prev = None
+    from scipy.ndimage import gaussian_filter1d
+    raw = np.array([np.concatenate([catmull(CAM, T(f), 1), catmull(CAM, T(f), 2), [catmull(CAM, T(f), 3), catmull(CAM, T(f), 4)]])
+                    for f in range(1, NF + 1)])
+    raw = gaussian_filter1d(raw, 4.0, axis=0, mode='nearest')          # no jerks at the glide joins
     for f in range(1, NF + 1):
         t = T(f)
-        pos = catmull(CAM, t, 1); tgt = catmull(CAM, t, 2); lens = float(catmull(CAM, t, 3)); roll = float(catmull(CAM, t, 4))
+        pos = raw[f - 1, 0:3]; tgt = raw[f - 1, 3:6]; lens = float(raw[f - 1, 6]); roll = float(raw[f - 1, 7])
         cam.location = Vector(pos)
         q = (Vector(tgt) - Vector(pos)).to_track_quat('-Z', 'Y')
         e = q.to_euler('XYZ', prev) if prev else q.to_euler('XYZ')

@@ -305,7 +305,7 @@ class Plan:
     rope = (7.35, 7.85)           # rope winds itself ('tie' 7.5)
     rise = (8.3, 8.95)            # tripod rises ('top' 8.4)
     spread = (9.0, 9.5)           # feet spread
-    fly0, fly_step, fly_dur = 10.05, 0.085, 0.95
+    fly0, fly_step, fly_dur = 10.0, 0.1, 0.95
     sew = (14.9, 16.5)
     hide_lift = (16.6, 17.45)
     wrap = (17.5, 18.8)
@@ -355,7 +355,7 @@ def tripod_states(C):
     tie_l = np.array([1.2, 0.0, 0.0])
     for n, k in enumerate(TRI):
         foot = np.array([-3.1, (n - 1) * 0.85, RF])
-        tip_cross = tie_l + np.array([0, 0, RF + n * 2 * RF * 0.95])
+        tip_cross = tie_l + np.array([0, 0, RF + n * 2 * RF * 1.15])
         d = tip_cross - foot; d /= np.linalg.norm(d)
         lie[k] = (foot, d)
     return fin, lie, tie_l
@@ -378,22 +378,27 @@ def pole_state_fn(k, slot, bundle, C_of_t, hip_of_t):
     def down_state(t):                    # pack-up: from final -> lying radial -> bundle
         order = sorted(range(20), key=lambda q: -abs(math.cos(ANG[q])))     # far ones first
         i = order.index(k)
-        t0 = P.poles_down[0] + i * 0.055
+        t0 = P.poles_down[0] + i * 0.06
         f_fin, d_fin = final(P.poles_down[0])
         if t < t0:
             return f_fin, d_fin
         w1 = ramp(t, t0, t0 + 0.45, lambda x: x * x)      # topples outward about the foot (gravity)
         out_dir = slerp_dir(d_fin, np.array([0, 0, 1.0]), 1.0)
         # rotate in the radial plane outward-down to lie flat pointing away from the centre
-        flat = radial.copy(); flat[2] = 0
-        dd = slerp_dir(d_fin, np.array([radial[0], radial[1], 0.6]), min(w1 * 1.6, 1.0)) if w1 < 0.62 else \
-            slerp_dir(np.array([radial[0], radial[1], 0.6]), flat, (w1 - 0.62) / 0.38)
+        fall = radial.copy()
+        if math.cos(ANG[k]) > 0.3:                       # door side: fall sideways, away from her by the door
+            sgn = 1 if math.sin(ANG[k]) >= 0 else -1
+            fall = np.array([math.cos(ANG[k] + sgn * 1.3), math.sin(ANG[k] + sgn * 1.3), 0.0])
+        radial_ = fall
+        flat = fall.copy(); flat[2] = 0
+        dd = slerp_dir(d_fin, np.array([radial_[0], radial_[1], 0.6]), min(w1 * 1.6, 1.0)) if w1 < 0.62 else \
+            slerp_dir(np.array([radial_[0], radial_[1], 0.6]), flat, (w1 - 0.62) / 0.38)
         foot = f_fin + np.array([0, 0, RF * w1])
         if t < t0 + 0.45:
             return foot, dd
         w2 = ramp(t, t0 + 0.45, t0 + 1.0)
-        fb, db = bundle.pose(slot, t)
-        mid = lerp(foot, fb, w2) + np.array([0, 0, 0.35 * math.sin(math.pi * w2)])
+        fb, db = bundle.pose(i, t)                      # arrival order fills the bundle from the bottom
+        mid = lerp(foot, fb, w2) + np.array([0, 0, (0.5 + 0.04 * i) * math.sin(math.pi * w2)])
         return mid, slerp_dir(flat, db, w2)
 
     if k in TRI:
@@ -403,7 +408,7 @@ def pole_state_fn(k, slot, bundle, C_of_t, hip_of_t):
 
         def lean_pose():
             ang = ANG[k]; ft = np.array([1.5 * math.cos(ang), 1.5 * math.sin(ang), 0.0])
-            cr = np.array([0.0, 0.0, 4.9]) + 0.09 * np.array([-math.sin(ang), math.cos(ang), 0]) + 0.04 * np.array([math.cos(ang), math.sin(ang), 0])
+            cr = np.array([0.0, 0.0, 4.9]) + 0.16 * np.array([-math.sin(ang), math.cos(ang), 0]) + 0.06 * np.array([math.cos(ang), math.sin(ang), 0])
             d = cr - ft; return ft, d / np.linalg.norm(d)
 
         def fallen_pose():
@@ -417,9 +422,9 @@ def pole_state_fn(k, slot, bundle, C_of_t, hip_of_t):
             if t < P.three_out[0]:
                 return bundle.pose(slot, t)
             if t < P.three_out[1] + 0.001:
-                w = ramp(t, *P.three_out)
+                a0 = P.three_out[0] + 0.12 * n; w = ramp(t, a0, P.three_out[1] - 0.24 + 0.12 * n)
                 fb, db = bundle.pose(slot, P.three_out[0])
-                f = lerp(fb, site_f, w) + np.array([0, 0, 0.6 * math.sin(math.pi * w)])
+                f = lerp(fb, site_f, w) + np.array([0, 0, (0.5 + 0.35 * (2 - n)) * math.sin(math.pi * w)])
                 return f, slerp_dir(db, site_d, w)
             if t < P.lean[0]:
                 return site_f, site_d
@@ -434,9 +439,9 @@ def pole_state_fn(k, slot, bundle, C_of_t, hip_of_t):
             if t < P.gather[0]:
                 return fallen_pose()
             if t < P.rise[0]:
-                w = ramp(t, *P.gather)
+                w = ramp(t, P.gather[0] + 0.08 * n, P.gather[1] - 0.16 + 0.08 * n)
                 ff, fd = fallen_pose()
-                return lerp(ff, lie_f, w) + np.array([0, 0, 0.12 * math.sin(math.pi * w)]), slerp_dir(fd, lie_d, w)
+                return lerp(ff, lie_f, w) + np.array([0, 0, (0.15 + 0.25 * n) * math.sin(math.pi * w)]), slerp_dir(fd, lie_d, w)
             if t < P.spread[1]:
                 # tie point rises from the ground to above the crossing, feet slide in; then feet spread
                 fF, dF = final(P.spread[1])
@@ -482,9 +487,9 @@ def pole_state_fn(k, slot, bundle, C_of_t, hip_of_t):
         fb, db = bundle.pose(slot, t0)
         up = np.array([0.0, 0.0, 1.0])
         arc_start = np.array([RS * math.cos(a_start), RS * math.sin(a_start), 0.25])
-        if u < 0.25:                                  # rise to vertical about the foot
+        if u < 0.25:                                  # lift out of the bundle, then rise to vertical about the foot
             w = ss(u / 0.25)
-            return fb + np.array([0, 0, 0.25 * w]), slerp_dir(db, up, w)
+            return fb + np.array([0, 0, 0.25 * min(1.0, w * 3)]), slerp_dir(db, up, max(0.0, (w - 0.33) / 0.67))
         if u < 0.45:                                  # glide to the arc start
             w = ss((u - 0.25) / 0.2)
             return lerp(fb + np.array([0, 0, 0.25]), arc_start, w), up
@@ -534,7 +539,7 @@ def _hull_radius(pts, thetas):
     return np.array(out)
 
 
-def envelope_geometry(C, off=0.03, z_lo=0.06, z_hi=4.05, nu=72, nv=24, door=True, inner=False):
+def envelope_geometry(C, off=0.045, z_lo=0.06, z_hi=4.05, nu=72, nv=24, door=True, inner=False):
     """cover (or liner with inner=True, off<0) vertices on the pole envelope at each height:
     u = angle from the back (0) .. door (1), v = height fraction"""
     fin = final_poles(C)
@@ -575,3 +580,15 @@ def cover_point(theta, z, C=C0, off=0.03):
     r = _hull_radius(np.array(pts), [theta])[0] + max(rads) + off + 0.08 * (z / 4.05) ** 2 + 0.012
     n = np.array([math.cos(theta), math.sin(theta), 0.0])
     return np.array([r * math.cos(theta), r * math.sin(theta), z]), n
+
+
+def bundle_slot(k):
+    """walk-in bundle: tripod poles on top, then the 17 others stacked so that the earliest to fly in is highest"""
+    if k in TRI:
+        return 21 - TRI.index(k)
+    others = [q for q in range(20) if q not in TRI]
+    south = [q for q in others if ANG[q] > math.pi]; north = [q for q in others if ANG[q] < math.pi]
+    south.sort(key=lambda q: -abs(ANG[q] - math.radians(200))); north.sort(key=lambda q: -abs(ANG[q] - math.radians(200)))
+    start = {q: P.fly0 + i * P.fly_step for grp in (south, north) for i, q in enumerate(grp)}
+    order = sorted(others, key=lambda q: (start[q], q))          # earliest first
+    return 18 - order.index(k)

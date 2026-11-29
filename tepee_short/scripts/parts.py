@@ -29,7 +29,7 @@ def cut_keys(mats, pairs):
 
 
 CUT_ON = 0.02           # cut plane (world y): everything on the camera side (y < CUT_ON) is cut away
-CUTS = [(19.5, 24.0), (28.9, 37.5)]
+CUTS = [(19.5, 24.6), (28.9, 37.5)]
 WIPE = 0.5
 Y_FAR = -2.75
 
@@ -57,8 +57,7 @@ def build_poles(bundle):
     poles = []
     for k in range(20):
         o = tipi.pole_mesh(f"pole_{k:02d}", pm)
-        others = [q for q in range(20) if q not in TRI]
-        slot = 21 - TRI.index(k) if k in TRI else others.index(k)      # tripod on top of the bundle, no shared slots
+        slot = tipi.bundle_slot(k)
         st = tipi.pole_state_fn(k, slot=slot, bundle=bundle,
                                 C_of_t=None, hip_of_t=None)
         tipi.key_pole(o, st, range(1, NF + 1))
