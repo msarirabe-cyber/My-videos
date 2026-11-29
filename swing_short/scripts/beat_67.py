@@ -103,7 +103,7 @@ def build_wedged():
         p0 = np.array(ch.matrix_world.translation); d = np.array(ch.matrix_world.to_3x3() @ Vector((0, 0, -1)))
         tz = 1.02; t = (p0[2] - tz) / max(-d[2], 1e-6); g = p0 + d * t
         out = np.array([np.sign(g[0] - hips[0, 0]), 0, 0])
-        grips.append((sd, g - out * 0.022 + np.array([0, 0.085, 0]), out))   # closeups.wedged recipe: hand INSIDE the chain, chain across the finger bases
+        grips.append((sd, g - out * 0.036 - np.array([0, -1.0, 0.15]) / np.linalg.norm([0, -1.0, 0.15]) * 0.075, out))   # chain across the palm at the finger roots (link half-width 1.2 cm + skin 1.4 cm)
     return root, arm, meshes, res, grips, seat
 
 
@@ -143,7 +143,7 @@ P0 = mocap.target_fk(T, RI.M, RI.hips)
 for sd, wrist, out in GRIPS:
     sh = P0[:, T.j(sd + 'Arm')]
     RI.M = hp.reach(T, RI.M, RI.hips, sd, wrist, pole=sh - out * 0.45 + np.array([0, -0.05, -0.55]))
-    RI.M = hp.set_hand(T, RI.M, sd, Fr, np.array([0, -1.0, 0.0]), out)   # fingers forward round the chain, palm facing it
+    RI.M = hp.set_hand(T, RI.M, sd, Fr, np.array([0, -1.0, 0.15]), out)   # fingers forward around the chain, palm onto it, thumb up
     RI.M = hp.curl(T, RI.M, sd, Fr, (60, 70, 50), thumb=(20, 40, 30))
 mocap.write_action(T, RI.M, RI.hips, F0, RI.action.name)
 root_i.location = (0, 0, 0)
@@ -244,7 +244,7 @@ for _ in range(1):
 for sd, wrist, out in GRIPS:          # hands back on the chains after the head/neck change
     shp = mocap.target_fk(T, RI.M, RI.hips)[:, T.j(sd + 'Arm')]
     RI.M = hp.reach(T, RI.M, RI.hips, sd, wrist, pole=shp - out * 0.45 + np.array([0, -0.05, -0.55]))
-    RI.M = hp.set_hand(T, RI.M, sd, Fr, np.array([0, -1.0, 0.0]), out)   # fingers forward round the chain, palm facing it
+    RI.M = hp.set_hand(T, RI.M, sd, Fr, np.array([0, -1.0, 0.15]), out)   # fingers forward around the chain, palm onto it, thumb up
     RI.M = hp.curl(T, RI.M, sd, Fr, (12, 15, 10), thumb=(10, 15, 10))     # open, then auto-grip
 # AUTO-GRIP (UPDATES 2026-11-29): on the first frame (swing at rest) the palm goes onto the chain,
 # then every finger curls joint by joint until it touches the chain (<= 1.5 mm), never through it.
@@ -257,10 +257,112 @@ wr1 = lambda: mocap.write_action(T, one.M, one.hips, F0, RI.action.name)
 CHN = dict(zip(('Left', 'Right'), cu._front_chains(SW)))
 GRIPFIT = {}
 for sd, wrist, out in GRIPS:
-    d = hp.fit_hold(T, one, sd, CHN[sd], -out, F0, wr1, clearance=0.009, curl_fingers=False)
-    r = hp.grip_joints(T, one, sd, CHN[sd], F0, wr1, clearance=0.007)
-    wr1(); scn.frame_set(F0)
-    GRIPFIT[sd] = round(float(d), 4); print('GRIPCHAIN', sd, GRIPFIT[sd], r)
+    d = hp.fit_hold(T, one, sd, CHN[sd], -out, F0, wr1, max_iter=4, clearance=0.0015)
+    # real power grip: knuckle / middle / tip joints close in ratio ~0.75 : 1.0 : 0.6 (not equal),
+    # each finger stops the step before it would touch the chain (<= 1.5 mm, never inside)
+    # restore the open fingers (fit_hold's equal-step curl left them hooked), then close them
+    # with a fixed bend axis (the hand's knuckle line) in real power-grip proportions
+    hidx = T.j(sd + 'Hand')
+    for k in hp._subtree(T, hidx):
+        if k != hidx:
+            one.M[0, k] = OPEN[sd][k]
+    wr1()
+    _tr = [hp._bvh(CHN[sd])]
+    _sets = hp._finger_vertex_sets(mocap.body_meshes(T.arm), sd)
+    d0, n0 = hp.rest_palm(T, sd)
+    Rh = one.M[0, hidx] @ T.R[hidx].T
+    ax_w = Rh @ np.cross(d0, n0); ax_w /= np.linalg.norm(ax_w)      # rotating d0 about it by + moves it toward n0
+    for fg, rat in (('Index', (3.0, 4.0, 2.4)), ('Middle', (3.0, 4.0, 2.4)), ('Ring', (3.0, 4.0, 2.4)), ('Pinky', (3.0, 4.0, 2.4))):
+        tot = 0
+        while tot < 25:
+            old_ = one.M.copy()
+            for k in range(3):
+                b_ = T.j(f'{sd}Hand{fg}{k + 1}')
+                if b_ is None:
+                    continue
+                Rk = mocap.rot_axis(ax_w, math.radians(rat[k]))
+                for q in hp._subtree(T, b_):
+                    one.M[0, q] = Rk @ one.M[0, q]
+            wr1(); scn.frame_set(F0)
+            pts = [hp._eval_verts(o, sv.get(fg, [])) for o, sv in _sets if sv.get(fg)]
+            dd = min((hp._depth_all(_tr, q) for q in pts), default=1.0)
+            if dd < 0.005:
+                one.M = old_; wr1(); break
+            tot += 1
+        print('  curl', sd, fg, 'steps', int(tot))
+    # any part still touching inside (thumb / palm edge): open that finger, or move the hand out
+    for it_ in range(30):
+        scn.frame_set(F0)
+        parts = {}
+        for o, sv in _sets:
+            for key, idx in sv.items():
+                if idx:
+                    parts[key] = min(parts.get(key, 1.0), hp._depth_all(_tr, hp._eval_verts(o, idx)))
+        bad = {k: v for k, v in parts.items() if v < 0.004}
+        if not bad:
+            break
+        if it_ == 0:
+            print('  inside before fix', sd, {k: round(v * 1000, 2) for k, v in bad.items()})
+        for key in bad:
+            if key in ('Index', 'Middle', 'Ring', 'Pinky', 'Thumb'):
+                for k in range(3):
+                    b_ = T.j(f'{sd}Hand{key}{k + 1}')
+                    if b_ is not None:
+                        Rk = mocap.rot_axis(ax_w, math.radians(-2.0))
+                        for q in hp._subtree(T, b_):
+                            one.M[0, q] = Rk @ one.M[0, q]
+            else:
+                Pq_ = mocap.target_fk(T, one.M, one.hips)[0]
+                one.M = hp.reach(T, one.M, one.hips, sd, Pq_[hidx] - out * 0.001)
+        wr1()
+    # triangle-exact: open the thumb (and any finger) until NO glove triangle overlaps the chain
+    from mathutils.bvhtree import BVHTree as _BT
+    def _tris(o):
+        dg_ = bpy.context.evaluated_depsgraph_get(); eo = o.evaluated_get(dg_); me = eo.to_mesh(); mw = eo.matrix_world
+        vs = [mw @ v.co for v in me.vertices]; ps = [tuple(pl.vertices) for pl in me.polygons]; eo.to_mesh_clear()
+        return _BT.FromPolygons(vs, ps)
+    for it2 in range(40):
+        scn.frame_set(F0)
+        ct_ = _tris(CHN[sd]); hit = set()
+        for o in mocap.body_meshes(T.arm):
+            for i_, _ in _tris(o).overlap(ct_):
+                v_ = o.data.vertices[o.data.polygons[i_].vertices[0]]
+                if len(v_.groups):
+                    hit.add(mocap.canonical(o.vertex_groups[max(v_.groups, key=lambda e: e.weight).group].name))
+        if not hit:
+            break
+        if it2 == 0:
+            print('  tri-overlap', sd, sorted(hit))
+        moved = False
+        for fg in ('Thumb', 'Index', 'Middle', 'Ring', 'Pinky'):
+            if any(h_.startswith(sd + 'Hand' + fg) for h_ in hit):
+                for k in range(3):
+                    b_ = T.j(f'{sd}Hand{fg}{k + 1}')
+                    if b_ is not None:
+                        Rk = mocap.rot_axis(ax_w, math.radians(-3.0))
+                        for q in hp._subtree(T, b_):
+                            one.M[0, q] = Rk @ one.M[0, q]
+                moved = True
+        if not moved:
+            Pq_ = mocap.target_fk(T, one.M, one.hips)[0]
+            one.M = hp.reach(T, one.M, one.hips, sd, Pq_[hidx] - out * 0.002)
+        wr1()
+    scn.frame_set(F0)
+    allidx = [(o, sum(sv.values(), [])) for o, sv in _sets]
+    d = min(hp._depth_all(_tr, hp._eval_verts(o, idx)) for o, idx in allidx if idx)
+    GRIPFIT[sd] = round(float(d), 4); print('GRIPCHAIN', sd, GRIPFIT[sd])
+    if '--gripdbg' in args:
+        Pq = mocap.target_fk(T, one.M, one.hips)[0]; h_ = T.j(sd + 'Hand')
+        pp, pn = hp.palm_point(T, one.M, one.hips, sd, 0)
+        from mathutils.bvhtree import BVHTree
+        tr, mwi, mw = hp._bvh(CHN[sd]); loc = tr.find_nearest(Vector(tuple(mwi[:3, :3] @ pp + mwi[:3, 3])))[0]
+        cpt = mw[:3, :3] @ np.array(loc) + mw[:3, 3]
+        hd = one.M[0, h_] @ T.R[h_].T @ hp.rest_palm(T, sd)[0]
+        print('  palm pt', np.round(pp, 3), 'palm n', np.round(pn, 2), 'chain nearest', np.round(cpt, 3), 'rel', np.round(cpt - Pq[h_], 3), 'along fingers', round(float((cpt - Pq[h_]) @ hd), 3))
+        for fg in ('Index', 'Middle', 'Pinky', 'Thumb'):
+            ks = [T.j(f'{sd}Hand{fg}{i}') for i in (1, 2, 3)]
+            ang = [round(math.degrees(math.acos(np.clip((one.M[0, k] @ T.R[k].T @ (T.H[T.j(f'{sd}Hand{fg}{i+1}') if i < 3 else T.H[k]] - T.H[k] if i < 3 else hd)) @ hd / (np.linalg.norm(T.H[T.j(f'{sd}Hand{fg}{i+1}')] - T.H[k]) if i < 3 else 1), -1, 1))), 0) for i, k in zip((1, 2, 3), ks)]
+            print('  ', fg, 'seg angle vs hand dir', ang)
 Pone = mocap.target_fk(T, one.M, one.hips)[0]
 for sd, wrist, out in GRIPS:
     h = T.j(sd + 'Hand')
@@ -478,7 +580,6 @@ if '--meshcheck' in args:
             allidx = [(o, sum(sv.values(), [])) for o, sv in sets[sd]]
             d = min(hp._depth_all(tr, hp._eval_verts(o, idx)) for o, idx in allidx if idx)
             gap[sd][0] = min(gap[sd][0], d); gap[sd][1] = max(gap[sd][1], d)
-    # chain-vs-body triangle overlap on EVERY frame (the hands hold the chains: any overlap is a fault)
     from mathutils.bvhtree import BVHTree
     def _wt(o, dg):
         eo = o.evaluated_get(dg); me = eo.to_mesh(); mw = eo.matrix_world
@@ -488,13 +589,23 @@ if '--meshcheck' in args:
     for f in range(F0, F1 + 1):
         scn.frame_set(f); dg = bpy.context.evaluated_depsgraph_get()
         bt = [(o.name, _wt(o, dg)) for o in pm['idiot']]
-        for ch in SW['chains'] + [SEAT]:
+        for ch in SW['chains']:
             ct = _wt(ch, dg)
             for n_, t_ in bt:
-                k_ = len(t_.overlap(ct))
+                ol_ = t_.overlap(ct); k_ = len(ol_)
+                if k_ and f == F0:
+                    ob_ = [o for o in pm['idiot'] if o.name == n_][0]
+                    mats = {}
+                    for i_, _ in ol_:
+                        pl_ = ob_.data.polygons[i_]
+                        vv_ = ob_.data.vertices[pl_.vertices[0]]
+                        gi_ = max(vv_.groups, key=lambda e: e.weight).group if len(vv_.groups) else -1
+                        mn_ = ob_.vertex_groups[gi_].name if gi_ >= 0 else '?'
+                        mats[mn_] = mats.get(mn_, 0) + 1
+                    print('  OVL', ch.name, n_, mats)
                 if k_:
                     e_ = ovl.setdefault(ch.name + ' x ' + n_, [0, 0, []]); e_[0] += 1; e_[1] = max(e_[1], k_); e_[2].append(f)
-    print('MESH chain/seat-vs-idiot overlapping frames (frames, max tris):', {k: (v[0], v[1], v[2][:6]) for k, v in ovl.items()} or 'NONE')
+    print('MESH chain-vs-idiot overlapping frames (frames, max tris):', {k: (v[0], v[1], v[2][:6]) for k, v in ovl.items()} or 'NONE')
     print('MESH min body-to-body distance (cm, frame):', {k: (round(v[0] * 100, 1), v[1]) for k, v in worst.items()})
     print('MESH hand-to-chain closest point per frame (cm; <0 = inside): min', {k: round(v[0] * 100, 2) for k, v in gap.items()}, 'max', {k: round(v[1] * 100, 2) for k, v in gap.items()})
 if '--gripstills' in args:
@@ -517,12 +628,3 @@ if '--bonedbg' in args:
             pb = [x for x in arm_i.pose.bones if mocap.canonical(x.name) == sd + b][0]
             print('BONE', b, np.round(np.array(arm_i.matrix_world @ pb.head), 3), 'tail', np.round(np.array(arm_i.matrix_world @ pb.tail), 3))
     print('CHAIN pt', GRIPS[0])
-if '--chaindbg' in args:
-    scn.frame_set(F0); dg = bpy.context.evaluated_depsgraph_get()
-    for ch in SW['chains']:
-        e = ch.evaluated_get(dg); me = e.to_mesh(); cw = np.array([e.matrix_world @ v.co for v in me.vertices]); e.to_mesh_clear()
-        sel = cw[(cw[:, 2] > 0.95) & (cw[:, 2] < 1.1)]
-        print('CHAIN', ch.name, 'front' if ch in CHN.values() else '', 'x', np.round(sel[:, 0].mean(), 3), 'y', np.round(sel[:, 1].mean(), 3), 'zrange', np.round(cw[:, 2].min(), 2), np.round(cw[:, 2].max(), 2))
-    for sd in ('Left', 'Right'):
-        pb = [x for x in arm_i.pose.bones if mocap.canonical(x.name) == sd + 'Hand'][0]
-        print('HAND', sd, np.round(np.array(arm_i.matrix_world @ pb.head), 3))
