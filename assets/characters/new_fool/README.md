@@ -3,7 +3,9 @@
 **Use him ONLY as the idiot in the RUSSIAN-accent idiot videos** (UPDATES.md 2026-11-28 "NEW FOOL").
 
 The owner asked for him to look **exactly like The Fool** (2026-11-29), so this is The Fool's own 3D model
-(`assets/characters/the_fool`), with his white skin and hair as in the model. It is no longer blocky: custom split
+(`assets/characters/the_fool`): white hair as in the model, and (owner, 2026-11-29) **natural skin colour** on the face,
+ears, neck and hands (`scripts/skin_colour.py`: face attribute `nf_skin` = skin faces, split from the hair by a hairline
+height because hair and face share one texture strip; the material tints the white texture there). It is no longer blocky: custom split
 normals cleared and Catmull-Clark subdivision (render level 2) on every part.
 His grin uses the model's real teeth texture. The pink grin in older renders of The Fool was Blender's
 "missing texture" colour, not part of the design.
@@ -44,8 +46,8 @@ Tested idle -> walk -> idle (`scripts/walk_test.py`): foot slide 0 cm, no floor 
 The memory note says an earlier tv_short script made 3-bone finger chains, but that script was never pushed.
 
 ## Rebuild
-`build_fool_smooth.py -- fs1.blend`, then `rig_fool_face.py -- fs1.blend new_fool.blend`, then `face_test.py`,
+`build_fool_smooth.py -- fs1.blend`, then `rig_fool_face.py -- fs1.blend fs2.blend`, then `skin_colour.py -- fs2.blend new_fool.blend`, then `face_test.py`,
 `final_stills.py`, `walk_test.py`, `clip_fool.py`, and `fool_render.py` (the original model, for comparisons).
 
 ## Licence: CC BY 4.0 (credit required in every video's CREDITS.md)
-`"The Fool Character Model" (https://skfb.ly/p9yHQ) by GrocLet is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: smoothed (subdivision, normals), rescaled, bones renamed, eyelids and face-rig drivers added.`
+`"The Fool Character Model" (https://skfb.ly/p9yHQ) by GrocLet is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: smoothed (subdivision, normals), rescaled, bones renamed, skin recoloured, eyelids and face-rig drivers added.`

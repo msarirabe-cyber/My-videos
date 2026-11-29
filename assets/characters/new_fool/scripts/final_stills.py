@@ -20,6 +20,6 @@ if what=='body':
 elif what=='faces':
     rc.setup_render((1080,1920),samples)
     rc.camera((hp.x,hp.y-0.05,hp.z+0.08),0.75,12,hp.z+0.11,60)
-    for e in face_fool.EXPRESSIONS:
+    for e in (os.environ['ONLY'].split(',') if os.environ.get('ONLY') else face_fool.EXPRESSIONS):
         face_fool.set_values(face_fool.values((e,1.0))); bpy.context.view_layer.update()
         bpy.context.scene.render.filepath=f"{out}/face_{e}.png"; bpy.ops.render.render(write_still=True)

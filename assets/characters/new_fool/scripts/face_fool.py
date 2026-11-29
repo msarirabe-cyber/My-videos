@@ -7,11 +7,11 @@ EXPRESSIONS={
  'talk_open': {'jaw':0.45},
  'talk_mid':  {'jaw':0.22},
  'blink':     {'blink_L':1.0,'blink_R':1.0},
- 'smile':     {'grin':1.08,'blink_L':0.12,'blink_R':0.12},
+ 'smile':     {'grin':1.03,'blink_L':0.12,'blink_R':0.12},
  'shock':     {'eye_scale':1.10,'jaw':0.55,'grin':0.95},
  'sad':       {'grin':0.90,'blink_L':0.35,'blink_R':0.35,'look_y':-0.35},
  'bored_yawn':{'jaw':0.9,'blink_L':0.55,'blink_R':0.55},
- 'proud_grin':{'grin':1.12,'blink_L':0.25,'blink_R':0.25,'look_y':0.15},
+ 'proud_grin':{'grin':1.05,'blink_L':0.25,'blink_R':0.25,'look_y':0.15},
 }
 def arm(name='NewFool'): return bpy.data.objects[name]
 def values(*pairs):
