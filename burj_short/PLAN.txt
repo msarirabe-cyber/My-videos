@@ -2,7 +2,7 @@ HOW TO BUILD THE BURJ KHALIFA - shot plan (~58 s, same length as the reference).
 TIMES: time every beat to burj_voice.mp3 with Whisper word timings when it arrives.
 
 Script:
-1 "If you want the tallest building on Earth, you dig a hole in the desert."
+1 "You want to build the Burj Khalifa, so you dig a hole in the desert."
 2 "But the sand is soft, and your tower starts sinking."
 3 "So you drill 192 concrete pillars deep into the ground."
 4 "But salty water underground starts eating the concrete."
@@ -15,8 +15,8 @@ Script:
 11 "So you build it in steps, so the wind can't grab it."
 12 "But the sun turns the inside into an oven."
 13 "So you cover it in 24,000 mirror-like glass panels that bounce the heat away."
-14 "Finally, you build the spire inside the tower... and push it up out of the top."
-15 "And that's how you build the Burj Khalifa... right before someone starts building a taller one."
+14 "Finally, you build the spire inside the tower... and push it up out of the top, completing the tower."
+15 "But then you're depressed, so you subscribe to my channel."
 
 Beats: [FOCUS] - what happens - camera move
 1 [the idea, then the hole] - frame 0 close on the builder's face looking up, pull back to the cross-section; a pale see-through outline of a giant tower (no text) fades in above him; he digs with a shovel, the hole opens deep in the cut-open ground.
@@ -33,6 +33,6 @@ Beats: [FOCUS] - what happens - camera move
 12 [the oven] - dive in through a window: cutaway of a floor inside glowing hot orange (light change for the story beat), the builder fanning himself, sweating. Creep in on him.
 13 [mirror glass] - pull back out through the window: silver-blue reflective glass panels snap on across the facade from bottom to top; sunlight rays bounce off; the inside cools to normal light. Pull-back.
 14 [the spire] - cutaway of the top: the spire is assembled inside the top of the tower, then pushed up out of the top section by section until it reaches full height. Crane up with the spire tip.
-15 [the finished tower + twist] - dawn: slow pull-back to the full view, Burj Khalifa over its cut-open pillars, the tiny builder at the base; on "a taller one" a second giant tower's outline starts rising far in the background (pale, see-through, no text) and the builder turns to look at it. Still moving on the last frame.
+15 [the depressed builder] - dawn: the tower is finished; slow pull-back and down to the tiny builder at its base: he sits down on the sand, shoulders drop, head lowers (sad), then he pulls out his phone and taps the screen (the subscribe button is added by the owner's chat on top - nothing on the phone screen but a plain glow). Still moving on the last frame. Leave the lower-middle of the frame clear from ~the word "subscribe" to the end for the button.
 
 Moves alternate push/pull, never the same twice in a row. Each beat clear within 1-2 s.
