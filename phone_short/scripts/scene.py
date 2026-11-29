@@ -296,7 +296,7 @@ def animate(sc, P, M, S1, S2, S3, tank, root):
     D = P['disp']; dn = M['disp'].node_tree.nodes
     d0 = P['disp_rest'].copy()
     key(D, 'location', [(0, d0 + Vector((0, 0, 0.30))), (11.15, d0 + Vector((0, 0, 0.09))), (11.62, d0),
-                        (T['b7'], d0), (T['b7'] + 0.45, d0 + Vector((0.13, 0, 0.03))),
+                        (T['b7'], d0), (T['b7'] + 0.15, d0 + Vector((0, 0, 0.012))), (T['b7'] + 0.45, d0 + Vector((0.13, 0, 0.03))),
                         (26.85, d0 + Vector((0, 0, 0.12))), (27.30, d0),
                         (T['b12'], d0), (T['b12'] + 0.40, d0 + Vector((0, 0, 0.11))),
                         (41.65, d0 + Vector((0, 0, 0.11))), (42.20, d0)])
