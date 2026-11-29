@@ -205,8 +205,8 @@ def seq_idiot_B():
     s.add('pick_up_box', start=3.96, end=4.95, blend=0.2)              # set it down on the stand
     s.add('idle_still', start=1.0, end=4.55, blend=0.4)                # waits (turkey macro beat)
     s.add('pick_up_box', start=1.9, end=2.64, blend=0.4)               # picks up rack+turkey by the rod
-    s.add('pick_up_box', start=3.3, end=4.1, blend=0.25)               # steps to the pot, lowers
-    s.add('pick_up_box', start=4.1, end=4.3, speed=0.12, blend=0.1)    # holds it low, watching the oil
+    s.add('pick_up_box', start=3.3, end=4.08, blend=0.25)              # steps to the pot, lowers
+    s.add('pick_up_box', start=4.04, end=4.12, speed=0.06, blend=0.1)  # holds it in the oil, watching
     s.add('surprised', start=3.3, end=4.1, blend=0.15)                 # fireball: startled jump back
     s.add('scared', start=2.0, end=3.4, blend=0.3)
     s.add('run_short', blend=0.4, turn=240)                            # bolts out of the garage

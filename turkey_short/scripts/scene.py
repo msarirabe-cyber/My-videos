@@ -215,8 +215,13 @@ def anchors(chars):
     def hands(f):
         return (j('LeftHand', f) + j('RightHand', f)) / 2
     a = dict(j=j, hands=hands)
-    a['stand'] = hands(A.F(4.35))             # where he sets the turkey down (top of the stand)
-    a['pot'] = hands(A.F(8.6))                # hands over the pot at the end of the lowering
+    pr = chars['idiot'].get('props')
+    if pr:
+        bpy.context.scene.frame_set(pr['f_down'] + 5)
+        a['stand'] = pr['asm'].matrix_world.translation + Vector((0, 0, 0.2))   # the bird's middle on the box
+        a['pot'] = pr['pot'].matrix_world.translation + Vector((0, 0, 0.36))    # oil surface level
+    else:
+        a['stand'] = hands(A.F(4.35)); a['pot'] = hands(A.F(8.6))
     return a
 
 
@@ -224,7 +229,7 @@ def camera_B(cam, chars):
     a = anchors(chars); j, hands = a['j'], a['hands']
     fam = chars.get('wife') or chars.get('grandma')
     fc = Vector((A.FAMILY_C[0], A.FAMILY_C[1], 1.25))
-    pot = Vector((a['pot'].x, a['pot'].y, 0.62)); stand = a['stand']
+    pot = Vector((a['pot'].x, a['pot'].y, a['pot'].z if chars['idiot'].get('props') else 0.62)); stand = a['stand']
     def side(f, dist, h, ahead=0.0):
         hp = j('Hips', f); hp2 = j('Hips', f + 10)
         fw = (hp2 - hp); fw.z = 0
@@ -264,6 +269,160 @@ def camera_B(cam, chars):
     return a
 
 
+OIL = os.path.join(HERE, '..', 'fx', 'oil')
+HANDLE_ABOVE_PLATE = 0.356 + 0.08 + 0.014       # rack loop + short hook + grip centre
+BOX_H = 0.20
+
+
+def grip_point(rig, f):
+    """midpoint of both palms (60 % from wrist to knuckles) at scene frame f"""
+    bpy.context.scene.frame_set(f)
+    pts = []
+    for sd in ('Left', 'Right'):
+        pb = rig.pose.bones[sd + 'Hand']
+        pts.append(rig.matrix_world @ (pb.head.lerp(pb.tail, 0.6)))
+    return (pts[0] + pts[1]) / 2
+
+
+def props_B(chars, info):
+    """fryer + frosty turkey on its rack + short lift handle; turkey assembly follows his grip, rests on a box,
+    is lowered into the pot. IK reach (grip fitting only) closes the small gaps at set-down / pick-up."""
+    if OIL not in sys.path:
+        sys.path.insert(0, OIL)
+    import common as OC, props as OP, frost as OF, oil as OO
+    ch = chars['idiot']; rig = ch['rig']; res = ch['res']; T = res.T; s0 = res.frames[0]
+    marks = res.info['marks']
+    def seg(i):
+        a, b = marks[i]; return s0 + a, s0 + b
+    # contact frames from the motion
+    def lowest(f0, f1):
+        zs = [(grip_point(rig, f).z, f) for f in range(f0, f1)]
+        return min(zs)[1]
+    f_down = lowest(*seg(1))                 # set-down (clip 2)
+    f_pick = lowest(*seg(3))                 # pick-up (clip 4)
+    f_low_end = seg(5)[1]                    # end of the hold
+    f_let = A.F(10.0)                        # lets go when the oil erupts
+    # IK: bring the grip to the handle height at set-down / pick-up (eased +-8 frames)
+    P0 = grip_point(rig, f_down); P1 = grip_point(rig, f_pick)
+    want_down = P0.z; want_box_top = want_down - HANDLE_ABOVE_PLATE
+    box_top = BOX_H
+    dz = {f_down: (box_top + HANDLE_ABOVE_PLATE) - P0.z, f_pick: (box_top + HANDLE_ABOVE_PLATE) - P1.z}
+    for fc, d in dz.items():
+        w = np.zeros(len(res.M))
+        for k in range(-10, 11):
+            i = fc - s0 + k
+            if 0 <= i < len(w):
+                u = 1 - abs(k) / 10.0; w[i] = u * u * (3 - 2 * u)
+        for sd in ('Left', 'Right'):
+            Ph = mocap.target_fk(T, res.M, res.hips)[:, T.map[sd + 'Hand']]
+            tgt = Ph + np.outer(w, [0, 0, d])
+            res.M = HP.reach(T, res.M, res.hips, sd, tgt)
+    HP.write_exact(res, s0)
+    lead = ch.get('lead')
+    if lead is not None:
+        lead.strip_bones(rig, lead.FACE_BONES | lead.FINGER_BONES); lead.relax_hands(rig)
+    # build props
+    tk = OP.turkey(frost=True); rack = OP.fryer_rack(); hook = OP.lift_hook(length=0.08)
+    OP.mount_on_rack(tk, rack, hook)
+    asm = bpy.data.objects.new('TurkeyAssembly', None); bpy.context.scene.collection.objects.link(asm)
+    rack.parent = asm
+    # the box the bird rests on
+    gp_down = grip_point(rig, f_down)
+    box = SET.import_gltf('cardboard_box_01', (gp_down.x, gp_down.y, 0.0), 15)
+    broot = box[0].parent if box and box[0].parent else None
+    if broot is not None:
+        bpy.context.view_layer.update()
+        zmax = max((o.matrix_world @ Vector(c)).z for o in box for c in o.bound_box)
+        broot.scale.z *= BOX_H / zmax; bpy.context.view_layer.update()
+    # pot under the end-of-lowering grip
+    gp_end = grip_point(rig, f_low_end)
+    S = OP.fryer_setup(origin=(gp_end.x, gp_end.y, 0.0))
+    pot, stand = S['pot'], S['stand']
+    # assembly keys: follow grip (yaw with the hips) while held, rest otherwise
+    def yaw(f):
+        bpy.context.scene.frame_set(f)
+        m = (rig.matrix_world @ rig.pose.bones['Hips'].matrix).to_3x3()
+        fw = m.col[2]; return math.atan2(fw.y, fw.x)
+    def put(f, loc, yw):
+        asm.location = loc; asm.rotation_euler = (0, 0, yw)
+        asm.keyframe_insert('location', frame=f); asm.keyframe_insert('rotation_euler', frame=f)
+    rest_loc = None; contact = None
+    for f in range(s0, END + 1):
+        if f <= f_down or f_pick <= f <= f_let:
+            g = grip_point(rig, f); loc = g - Vector((0, 0, HANDLE_ABOVE_PLATE)); yw = yaw(f)
+            if f == f_down:
+                rest_loc = (loc.copy(), yw)
+            if f_pick <= f <= f_let:
+                loc.x, loc.y = loc.x * 0.0 + loc.x, loc.y
+            put(f, loc, yw)
+            if contact is None and f > f_pick and loc.z <= pot.location.z + 0.24:
+                contact = f
+        elif f_down < f < f_pick:
+            put(f, rest_loc[0], rest_loc[1])
+        else:
+            put(f, asm.location.copy(), asm.rotation_euler.z)
+    for fc in asm.animation_data.action.fcurves:
+        for k in fc.keyframe_points:
+            k.interpolation = 'LINEAR'
+    contact = contact or A.F(8.64)
+    fx = OO.oil_boil(pot, start_frame=contact, overflow_frame=A.F(9.75), contact_frame=A.F(10.10),
+                     fall_h=stand['pot_seat_z'])
+    st = OO.steam(fx['steam_pos'], start_frame=contact)
+    alarm = OP.smoke_alarm(); alarm.location = (0.0, 1.8, SET.INSIDE['ceil'])
+    OP.alarm_blink(alarm, A.F(10.6), A.F(14.0))
+    # cold mist only in the macro beat (slow)
+    for o in bpy.data.objects:
+        if o.name.startswith('ColdMist'):
+            o.hide_render = True; o.keyframe_insert('hide_render', frame=A.F(4.4))
+            o.hide_render = False; o.keyframe_insert('hide_render', frame=A.F(4.5))
+            o.hide_render = True; o.keyframe_insert('hide_render', frame=A.F(7.6))
+    print('props: set-down', f_down, 'pick', f_pick, 'oil contact', contact, '(voice 8.64 = %d)' % A.F(8.64))
+    return dict(pot=pot, stand=stand, asm=asm, fx=fx, contact=contact, box=box, f_down=f_down, f_pick=f_pick)
+
+
+def cast_A():
+    """beat 1: he stands on the driveway staring at his burning garage (scared, calm section -> recoil)"""
+    ch = A.load('idiot', outfit='tee')
+    ch['h0'] = scale_to(ch, A.HEIGHT['idiot'])
+    res = mocap.apply(ch['rig'], A.seq_idiot_A(), start_frame=1, at=(0.35, -4.6), heading=180)
+    A.finish(res, 1)
+    lead = A.char_module(ch, ['lead']); ch['lead'] = lead
+    if lead is not None:
+        lead.strip_bones(ch['rig'], lead.FACE_BONES | lead.FINGER_BONES); lead.relax_hands(ch['rig'])
+        lead.key_expression(ch['rig'], 'shock', 1, 1.0)
+        lead.key_expression(ch['rig'], 'shock', A.F(2.6), 0.9)
+        lead.key_blink(ch['rig'], 40, lead.EXPRESSIONS['shock'])
+    ch['res'] = res
+    return {'idiot': ch}
+
+
+def camera_A(cam, chars):
+    """0-0.6 s tight on his shocked face (wide lens, low), then the pull-back + arc that reveals the burning garage"""
+    rig = chars['idiot']['rig']
+    def head(f):
+        bpy.context.scene.frame_set(f); return rig.matrix_world @ rig.pose.bones['Head'].head + Vector((0, 0, 0.07))
+    h1, h19, h75 = head(1), head(19), head(75)
+    keys = [(1, h1 + Vector((0.05, 0.42, -0.10)), h1, 22, 0),          # in front of him (garage side), low, close
+            (19, h19 + Vector((0.04, 0.36, -0.09)), h19, 22, 0),
+            (A.F(1.3), h19 + Vector((1.6, -1.2, 0.2)), Vector((0.0, 0.5, 1.6)), 24, 0),   # arc round to his side
+            (75, h75 + Vector((1.2, -3.6, 0.7)), Vector((0.0, 0.0, 2.0)), 24, 0)]         # wide: him + the garage
+    key_cam(cam, keys)
+
+
+def add_fire(part, chars):
+    """the fire session's fx_fire.py (turkey_short/fx/fire); skipped with a warning if it isn't usable yet"""
+    fdir = os.path.join(HERE, '..', 'fx', 'fire')
+    if not os.path.exists(os.path.join(fdir, 'fx_fire.py')):
+        print('FIRE MISSING'); return None
+    if fdir not in sys.path:
+        sys.path.insert(0, fdir)
+    try:
+        import turkey_fire
+    except ImportError:
+        print('FIRE: no turkey_fire.py adapter yet'); return None
+    return turkey_fire.add(part, chars, SET)
+
+
 def render_settings(res=(720, 1280), samples=64):
     scn = bpy.context.scene
     scn.render.engine = 'CYCLES'; scn.cycles.device = 'CPU'
@@ -285,9 +444,15 @@ def build(part):
         chars = cast_B()
         faces_B(chars)
     else:
-        raise NotImplementedError('A is built in scene_a.py once the fire cache exists')
+        chars = cast_A()
+    fire_info = add_fire(part, chars)
     cam = camera_obj()
+    if part == 'A':
+        camera_A(cam, chars)
+        char_lights(chars, cam, range(1, A.F(2.6) + 1, 2), key_w=25.0)
     if part == 'B':
+        pinfo = props_B(chars, info)
+        chars['idiot']['props'] = pinfo
         camera_B(cam, chars)
         char_lights(chars, cam, range(A.F(2.34), END + 1, 2))
     render_settings()
