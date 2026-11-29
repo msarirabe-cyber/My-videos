@@ -77,7 +77,8 @@ def sole_points(rig):
     return SOLE
 
 
-def apply_clean(rig, seq, start_frame=1, sigma=2.0, level=True, plant=True, name=None, floor_only=True):
+def apply_clean(rig, seq, start_frame=1, sigma=2.0, level=True, plant=True, name=None, floor_only=True, pingpong=False,
+                extra_lift=None):
     """same contract as mocap.apply (character faces -Y at the origin here)"""
     if rig.animation_data:
         rig.animation_data.action = None
@@ -92,6 +93,9 @@ def apply_clean(rig, seq, start_frame=1, sigma=2.0, level=True, plant=True, name
     if sigma:
         M = _smooth_rots(M, sigma, T)
         hips = gaussian_filter1d(hips, sigma, axis=0, mode="nearest")
+    if extra_lift is not None:
+        hips = hips.copy(); hips[:len(extra_lift), 2] += extra_lift[:len(hips)]
+    M = clamp_hinges(T, M, hips)
     info = {"scale": scale, "marks": marks}
     rad = mocap.capsule_radii(T)
     M = mocap.fix_arms(T, M, hips, rad)
@@ -109,6 +113,24 @@ def apply_clean(rig, seq, start_frame=1, sigma=2.0, level=True, plant=True, name
         M, hips = stable_legs(T, M_pre, M, hips, contacts=finfo.get("contacts"), sole=sole_points(rig),
                               floor_only=floor_only)
         M = separate_legs(T, M, hips, rad, finfo.get("contacts"))
+        M = debuzz_legs(T, M, hips)
+    M = clamp_hand_twist(T, M)
+    M = clamp_wrists(T, M, hips)
+    M = clamp_hinges(T, M, hips)
+    M2 = mocap.fix_arms(T, M, hips, rad)                  # final: forearms/hands out of the torso after all smoothing
+    if not np.allclose(M2, M):
+        arm_idx = [i for i, n in enumerate(T.bnames) if any(k in n for k in ("Shoulder", "shoulder01", "Arm", "upperarm02",
+                                                                              "lowerarm02", "ForeArm")) or n in ("LeftHand", "RightHand")]
+        # fix_arms works in 2.5 deg steps per frame: ease its correction (keep the larger push in a +-4 frame window)
+        D = mocap.mat_to_quat(M2[:, arm_idx]) * 0
+        Ms = _smooth_rots(M2[:, arm_idx], 2.0)
+        M2[:, arm_idx] = Ms
+    M = M2
+    if pingpong:
+        # play forward then backward (seamless loop for idles)
+        M = np.concatenate([M, M[::-1][1:]]); hips = np.concatenate([hips, hips[::-1][1:]])
+        if "contacts" in info:
+            info["contacts"] = {k: np.concatenate([v, v[::-1][1:]]) for k, v in info["contacts"].items()}
     act = write_action_exact(T, M, hips, start_frame, name or ("mocap_" + "+".join(i["clip"] for i in seq.items)))
     r = mocap.Result()
     r.action, r.M, r.hips, r.T, r.info, r.rad = act, M, hips, T, info, rad
@@ -146,10 +168,13 @@ def stable_legs(T, M_pre, M_p, hips, max_ext=0.992, contacts=None, sole=None, fl
             for a_, b_ in mocap._intervals(c > 0.5):
                 level_z = 0.0 if (floor_only or sole_z[a_:b_].min() < 0.06) else np.percentile(sole_z[a_:b_], 10)
                 dz[a_:b_] = level_z - sole_z[a_:b_]
-            # ease in/out over 4 frames around each contact
-            w8 = gaussian_filter1d((c > 0.5).astype(float), 1.5)
-            dz = gaussian_filter1d(dz, 1.0) * np.clip(w8 * 2, 0, 1)
-            dz[c > 0.5] = np.array([d for d in (dz[c > 0.5])])
+            # exact on every contact frame, eased in/out (~4 frames) outside the contacts
+            inc = c > 0.5
+            dz_out = dz.copy()
+            for _ in range(6):                              # extend each contact's edge value outward, then fade
+                dz_out[1:][~inc[1:] & (dz_out[1:] == 0)] = dz_out[:-1][~inc[1:] & (dz_out[1:] == 0)] * 0.75
+                dz_out[:-1][~inc[:-1] & (dz_out[:-1] == 0)] = dz_out[1:][~inc[:-1] & (dz_out[:-1] == 0)] * 0.75
+            dz = np.where(inc, dz, gaussian_filter1d(dz_out, 1.0))
             new[:, 2] += dz
             # outside contacts: never let the sole go below the floor
             sole_z = new[:, 2] + low
@@ -227,6 +252,142 @@ def _subtree(T, root):
     return out
 
 
+def _qavg(Ms):
+    q = _quat_exact(np.array(Ms))
+    for i in range(1, len(q)):
+        if np.dot(q[i], q[0]) < 0:
+            q[i] = -q[i]
+    m = q.mean(0); m /= np.linalg.norm(m)
+    return mocap.quat_to_mat(m[None])[0]
+
+
+def debuzz_legs(T, M, hips, thr=1.5, passes=3):
+    """where a knee/ankle position buzzes (+/-/+ second differences > thr mm), average that frame's leg rotations with
+    its neighbours (3 frames, quaternion mean) - removes single-frame IK pops; feet move < 2 mm"""
+    M = M.copy()
+    for _ in range(passes):
+        P = mocap.target_fk(T, M, hips)
+        hit = False
+        for s in ("Left", "Right"):
+            sub = _subtree(T, T.map[s + "UpLeg"])
+            bad = np.zeros(len(M), bool)
+            for b in (s + "Leg", s + "Foot"):
+                d2 = np.diff(P[:, T.map[b]] * 1000, 2, axis=0)
+                bz = _buzz(d2)
+                bad[2:len(bz) + 2] |= bz > thr
+            for f in np.nonzero(bad)[0]:
+                if 1 <= f < len(M) - 1:
+                    for j in sub:
+                        M[f, j] = _qavg([M[f - 1, j], M[f, j], M[f + 1, j]])
+                    hit = True
+        if not hit:
+            break
+    return M
+
+
+def _hinge_sign(T, M, hips, upper, lower, axis_bone):
+    """signed bend (deg) of a hinge: + = the normal way. Uses the upper limb's own lateral (local X) axis, the hinge
+    axis found in joint_limits (X, sign +1 for both elbows and knees on this rig) - valid in any body orientation"""
+    P = mocap.target_fk(T, M, hips)
+    a = P[:, T.map[lower]] - P[:, T.map[upper]]
+    child = {"LeftForeArm": "LeftHand", "RightForeArm": "RightHand", "LeftLeg": "LeftFoot", "RightLeg": "RightFoot"}[lower]
+    b = P[:, T.map[child]] - P[:, T.map[lower]]
+    ia = T.bi[axis_bone]
+    X = M[:, ia][:, :, 0]
+    cr = np.cross(a, b)
+    ang = np.degrees(np.arctan2(np.linalg.norm(cr, axis=1), (a * b).sum(1)))
+    sgn = np.sign((cr * X).sum(1))
+    return ang * np.where(sgn == 0, 1, sgn), a, b
+
+
+def clamp_hinges(T, M, hips):
+    """elbows 0..143 deg and knees 0..138 deg, never backward (CLAUDE 10.2): out-of-range frames get the lower limb
+    swung back into range (eased), children follow"""
+    M = M.copy()
+    for s in ("Left", "Right"):
+        for upper, lower, twin, lim in ((s + "Arm", s + "ForeArm", "upperarm02." + s[0], 143.0),
+                                        (s + "UpLeg", s + "Leg", "upperleg02." + s[0], 138.0)):
+            for _ in range(2):
+                ang, a, b = _hinge_sign(T, M, hips, upper, lower, twin)
+                # rest sign: positive in this rig's rest pose (elbows bent 47 deg, knees 3 deg) - check once
+                want = np.clip(ang, 1.0, lim)
+                if np.allclose(want, ang, atol=0.5):
+                    break
+                want = gaussian_filter1d(np.where(np.abs(want - ang) > 0.5, want, ang), 1.0)
+                # rotate b about the hinge axis by (want - ang)
+                ia = T.bi[twin]
+                X = M[:, ia][:, :, 0]
+                d = np.radians(want - ang)
+                R = np.array([mocap.rot_axis(X[f], -d[f]) if abs(d[f]) > 1e-4 else np.eye(3) for f in range(len(M))])
+                # sign convention: test on one frame and flip if it made things worse
+                f0 = int(np.argmax(np.abs(want - ang)))
+                M2 = M.copy()
+                for j in _subtree(T, T.map[lower]):
+                    M2[:, j] = R @ M[:, j]
+                ang2, _, _ = _hinge_sign(T, M2, hips, upper, lower, twin)
+                if abs(ang2[f0] - want[f0]) > abs(ang[f0] - want[f0]):
+                    R = np.transpose(R, (0, 2, 1))
+                    for j in _subtree(T, T.map[lower]):
+                        M2[:, j] = R @ M[:, j]
+                M = M2
+    return M
+
+
+def clamp_hand_twist(T, M, lim=35.0, sigma=1.5):
+    """the hand's twist about its own axis relative to the forearm twist bone is limited to +-lim (the forearm bones
+    carry the real twist); CMU hand markers flip the hand otherwise"""
+    from scipy.spatial.transform import Rotation as Rot
+    M = M.copy()
+    for s in ("Left", "Right"):
+        ih, ip = T.map[s + "Hand"], T.parent[T.map[s + "Hand"]]
+        basis = np.swapaxes(T.R[ih], -1, -2) @ T.R[ip] @ np.swapaxes(M[:, ip], -1, -2) @ M[:, ih]
+        q = _quat_exact(basis)                                   # w x y z, local; bone axis = local Y
+        tw = np.degrees(2 * np.arctan2(q[:, 2], q[:, 0]))
+        tw = (tw + 180) % 360 - 180
+        cl = gaussian_filter1d(np.clip(tw, -lim, lim), sigma)
+        dt = np.radians(cl - tw)
+        if np.abs(dt).max() < 1e-3:
+            continue
+        Rt = np.array([mocap.rot_axis(np.array([0, 1.0, 0]), x) for x in dt])
+        nb = basis @ Rt
+        Mh = M[:, ip] @ np.swapaxes(T.R[ip], -1, -2) @ T.R[ih] @ nb
+        D = Mh @ np.swapaxes(M[:, ih], -1, -2)
+        for j in _subtree(T, ih):
+            M[:, j] = D @ M[:, j]
+    return M
+
+
+def clamp_wrists(T, M, hips, flex=(-70, 80), dev=(-30, 25), sigma=1.5):
+    """CLAUDE 10.2 wrist limits applied in the retarget: the hand direction relative to the forearm is clamped to
+    80 deg toward the palm / 70 back and +-30 deg sideways (CMU hand markers often twist the wrist much further),
+    then the hand chain is smoothed again"""
+    M = M.copy()
+    for s in ("Left", "Right"):
+        ih = T.map[s + "Hand"]; sub = _subtree(T, ih)
+        P = mocap.target_fk(T, M, hips)
+        h = P[:, ih]; fa = P[:, T.map[s + "ForeArm"]]
+        m1 = P[:, T.map[s + "HandMiddle1"]]; i1 = P[:, T.map[s + "HandIndex1"]]; p1 = P[:, T.map[s + "HandPinky1"]]
+        fo = h - fa; fo /= np.linalg.norm(fo, axis=1, keepdims=True)
+        hd = m1 - h; hl = np.linalg.norm(hd, axis=1, keepdims=True); hd /= hl
+        n = np.cross(i1 - h, p1 - h); n /= np.linalg.norm(n, axis=1, keepdims=True)
+        palm = -n if s == "Left" else n
+        palm = palm - (palm * fo).sum(1, keepdims=True) * fo; palm /= np.linalg.norm(palm, axis=1, keepdims=True)
+        lat = np.cross(palm, fo)
+        x, y, z = (hd * fo).sum(1), (hd * palm).sum(1), (hd * lat).sum(1)
+        af = np.degrees(np.arctan2(y, x)); ad = np.degrees(np.arctan2(z, x))
+        cf = np.clip(af, *flex); cd = np.clip(ad, *dev)
+        if np.allclose(cf, af) and np.allclose(cd, ad):
+            continue
+        cf = gaussian_filter1d(cf, sigma); cd = gaussian_filter1d(cd, sigma)
+        tf, td = np.radians(cf), np.radians(cd)
+        new = fo + palm * np.tan(tf)[:, None] + lat * np.tan(td)[:, None]
+        new /= np.linalg.norm(new, axis=1, keepdims=True)
+        R = mocap.swing(hd, new)
+        for j in sub:
+            M[:, j] = R @ M[:, j]
+    return M
+
+
 def separate_legs(T, M, hips, rad, contacts, allow=0.02, iters=4):
     """legs must not pass through each other: where the shin/foot/thigh capsules overlap by more than `allow`, the leg
     that is in the air (not planted; else the higher one) is swung outward from the hip just enough, eased over time"""
@@ -244,7 +405,7 @@ def separate_legs(T, M, hips, rad, contacts, allow=0.02, iters=4):
             break
         k = 4
         pad = np.concatenate([np.zeros(k), need, np.zeros(k)])
-        need = gaussian_filter1d(np.max([pad[i:i + F] for i in range(2 * k + 1)], axis=0), 2.0) * 1.3
+        need = gaussian_filter1d(np.max([pad[i:i + F] for i in range(2 * k + 1)], axis=0), 2.0) * 2.0
         side_v = P[:, T.map["LeftUpLeg"]] - P[:, T.map["RightUpLeg"]]
         side_v /= np.linalg.norm(side_v, axis=1, keepdims=True) + 1e-9
         for s, sg in (("Left", 1.0), ("Right", -1.0)):
@@ -455,6 +616,7 @@ def fix_floor_keys(rig, res, tol=0.003):
         co[1::2] += lift[:n] * dz_local[k]
         fc.keyframe_points.foreach_set("co", co); fc.update()
     res.hips = res.hips + np.stack([0 * lift, 0 * lift, lift], 1)
+    res.lift = lift
     return float(lift.max())
 
 
@@ -640,3 +802,78 @@ def lift_over(rig, res, boxes, clear=0.012):
         bpy.data.actions.remove(old); act.name = nm; res.action = act
         tidy(rig, act, level=True)
     return worst
+
+
+def key_blinks(rig, res, seed=3, lo=2.0, hi=5.5, fps=30):
+    """blinks every 2-6 s (4 frames each) keyed on the face controls inside the clip's action"""
+    import face_ctl
+    rng = np.random.default_rng(seed)
+    f0, f1 = res.frames
+    t = f0 + int(rng.uniform(0.8, 2.0) * fps)
+    face_ctl.key(rig, f0)
+    n = 0
+    while t + 5 < f1:
+        face_ctl.blink(rig, t); n += 1
+        t += int(rng.uniform(lo, hi) * fps)
+    face_ctl.key(rig, f1)
+    return n
+
+
+# ------------------------------------------------------------------ real-mesh self-intersection (refines capsule flags)
+PART_OF = {"l_hand": ("hand", "Left"), "r_hand": ("hand", "Right"), "l_forearm": ("forearm", "Left"),
+           "r_forearm": ("forearm", "Right"), "l_thigh": ("thigh", "Left"), "r_thigh": ("thigh", "Right"),
+           "l_shin": ("shin", "Left"), "r_shin": ("shin", "Right"), "l_foot": ("foot", "Left"), "r_foot": ("foot", "Right"),
+           "torso": ("torso", None), "head": ("head", None)}
+
+
+def _labels(meshes):
+    lab = mocap.vertex_parts(meshes, step=1)
+    grp = np.array([mocap._part_group(x) for x in lab])
+    side = np.array(["L" if ("Left" in x or x.endswith(".L")) else "R" if ("Right" in x or x.endswith(".R")) else "M"
+                     for x in lab])
+    return grp, side
+
+
+def mesh_self_depth(rig, res, pair_frames, max_frames=12):
+    """for capsule-flagged pairs: how deep (cm) do the real skinned vertices of part A go inside the mesh of part B?
+    returns {pair: max depth cm}. Torso includes hips/shoulders/neck; clothes count as the body part they cover."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    meshes = mocap.body_meshes(rig)
+    grp, side = _labels(meshes)
+    torso_set = {"torso", "hips", "shoulder", "neck"}
+    out = {}
+    for pair, frames in pair_frames.items():
+        a, b = pair.split(" x ")
+        ga, sa = PART_OF[a]; gb, sb = PART_OF[b]
+        def sel(g, s):
+            m = np.isin(grp, list(torso_set)) if g == "torso" else (grp == g)
+            if s:
+                m &= side == s[0]
+            return m
+        ma, mb = sel(ga, sa), sel(gb, sb)
+        worst = 0.0
+        fr = list(frames)[:: max(1, len(frames) // max_frames)]
+        for f in fr:
+            bpy.context.scene.frame_set(f)
+            dg = bpy.context.evaluated_depsgraph_get()
+            V, Fc, off = [], [], 0
+            for o in meshes:
+                e = o.evaluated_get(dg); me = e.to_mesh(); n = len(me.vertices)
+                co = np.empty(n * 3); me.vertices.foreach_get("co", co)
+                mw = np.array(e.matrix_world); co = co.reshape(-1, 3) @ mw[:3, :3].T + mw[:3, 3]
+                V.append(co)
+                for p in me.polygons:
+                    Fc.append([i + off for i in p.vertices])
+                off += n; e.to_mesh_clear()
+            V = np.concatenate(V)
+            fb = [p for p in Fc if all(mb[i] for i in p)]
+            if not fb:
+                continue
+            tree = BVHTree.FromPolygons([tuple(v) for v in V], fb, all_triangles=False)
+            for p in V[ma][::2]:
+                loc, nrm, _, d = tree.find_nearest(Vector(p))
+                if loc is not None and (Vector(p) - loc).dot(nrm) < 0:
+                    worst = max(worst, d)
+        out[pair] = round(worst * 100, 2)
+    return out

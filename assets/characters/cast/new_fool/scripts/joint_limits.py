@@ -140,9 +140,8 @@ def install(rig, margin=5.0, observed=None):
                 c = _con(rig, bn)
                 for k in (0, 1, 2):
                     _set(c, k, -35, 35)
-        # shoulder (ball joint): twist only (70 in / 90 out)
-        c = _con(rig, f"{side}Arm"); _set(c, 1, -95 - margin, 95 + margin)
-        c = _con(rig, "upperarm02." + side[0]); _set(c, 1, -60, 60)
+        # shoulder = ball joint: NO Euler box (it flips the arm where the Euler 'twist' wraps, and a 180 deg cone
+        # can't be an Euler box). The clean mocap + the anatomical scan (angles()) protect it.
         # elbow: hinge
         bp, mp, dp = _rest(rig, "upperarm02." + side[0])
         b, m, d = _rest(rig, f"{side}ForeArm")
@@ -186,12 +185,7 @@ def install(rig, margin=5.0, observed=None):
                 _set(c, *_signed((k, s), -15, 105)); STRICT.add((bn, k))
                 _set(c, 2 - k, -15 if j == 1 else -5, 15 if j == 1 else 5)
                 _set(c, 1, -8, 8)
-        # hip: 120 flex / 20 ext, 45 out / 25 across, 40 twist
-        b, m, d = _rest(rig, f"{side}UpLeg")
-        c = _con(rig, f"{side}UpLeg")
-        _set(c, *_signed(_axis_for(m, d, FWD), -20 - margin, 125 + margin))
-        _set(c, *_signed(_axis_for(m, d, out), -25 - margin, 45 + margin))
-        _set(c, 1, -40 - margin, 40 + margin)
+        # hip = ball joint: no Euler box either (same reason as the shoulder); the twist bone keeps a small limit
         c = _con(rig, "upperleg02." + side[0]); _set(c, 1, -30, 30); _set(c, 0, -5, 5); _set(c, 2, -5, 5)
         # knee: hinge 0..140, never backward
         bp, mp, dp = _rest(rig, "upperleg02." + side[0])
@@ -241,15 +235,12 @@ def angles(rig):
         th = _w(rig, f"{side}UpLeg"); sh = _w(rig, f"{side}Leg"); ft = _w(rig, f"{side}Foot")
         thigh = sh[0] - th[0]; shin = ft[0] - sh[0]
         bend = _bend(thigh, shin)
-        # backward knee: shin swings forward of the thigh line relative to the knee's forward (foot direction)
-        footdir = ft[1] - ft[0]
-        leg = ft[0] - th[0]
-        kp = (sh[0] - th[0]); kp = kp - kp.project(leg)           # knee offset from the hip-ankle line
-        hl = rig.matrix_world @ rig.pose.bones["LeftUpLeg"].head; hr = rig.matrix_world @ rig.pose.bones["RightUpLeg"].head
-        pf = (hl - hr).cross(UP)                                   # pelvis forward
-        fd = pf - pf.project(leg)
-        sgn = 1.0 if kp.dot(fd) >= 0 else -1.0                     # knee must point toward the toes
+        X = (rig.matrix_world.to_3x3() @ rig.pose.bones["upperleg02." + s0].matrix.to_3x3()).col[0]
+        sgn = 1.0 if thigh.cross(shin).dot(X) >= 0 else -1.0       # + = bends the normal way (hinge axis of the thigh)
         out[side + "Knee"] = bend * sgn if bend > 4 else bend
+        Xa = (rig.matrix_world.to_3x3() @ rig.pose.bones["upperarm02." + s0].matrix.to_3x3()).col[0]
+        eb = out[side + "Elbow"]
+        out[side + "Elbow"] = eb * (1.0 if ua.cross(fo).dot(Xa) >= 0 else -1.0) if eb > 4 else eb
         # wrist: angle of the hand relative to the forearm, split in flexion and deviation using the palm normal
         hand = _w(rig, f"{side}Hand"); mid = rig.matrix_world @ rig.pose.bones[f"{side}HandMiddle1"].head
         hd = (mid - hand[0])
@@ -265,7 +256,7 @@ def angles(rig):
         dev = math.degrees(math.atan2(hd.normalized().dot(lat), hd.normalized().dot(fo_n)))
         out[side + "WristFlex"] = flex          # + toward the palm (limit 80), - extension (limit 70)
         out[side + "WristDev"] = dev
-        ank = _bend(shin, footdir)
+        ank = _bend(shin, ft[1] - ft[0])
         out[side + "Ankle"] = ank
     # head roll relative to the shoulder line
     hl = rig.matrix_world @ rig.pose.bones["LeftArm"].head; hr = rig.matrix_world @ rig.pose.bones["RightArm"].head

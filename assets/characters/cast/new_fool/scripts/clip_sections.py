@@ -15,7 +15,8 @@ SECTIONS = {
     "surprised": (3.0, 6.5),            # the startled jump (note: cartoonish beyond the first 0.5 s of the reaction)
     "cheer": (2.5, None),               # arms thrown up ~3.9 s
     "drag_heavy": (4.0, 10.0),
-    "idle_standing": (0.0, 15.9),
+    "idle_standing": (7.0, 15.9),       # the first 7 s contain a sudden arm jerk in the source take
+    "idle": (0.0, 6.0),                 # the last 0.4 s of the take steps through the floor in the source
 }
 # clips the character sits in (chair auto-fitted with mocap.fit_chair when seated frames are found)
 SEATED_HINT = {"sit_down_get_up", "get_up_from_chair", "sit_stool_stand_up", "sit_on_stool", "typing_laptop",
@@ -37,3 +38,5 @@ def section(name, length):
         e = length
     e = min(e, length, s + MAX_LEN)
     return s, e
+# lying / rolling on the floor: no foot planting (feet slide on the floor naturally); floor contact by the mesh floor fix
+LYING = {"fall_on_face", "fall_banana_slip", "fall_rug_pull", "get_up_from_floor", "get_up_from_floor_2", "lay_down"}

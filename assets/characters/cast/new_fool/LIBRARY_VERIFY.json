@@ -1,0 +1,3415 @@
+{
+ "argue": {
+  "frames": 288,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 1
+  },
+  "total": 1,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.57,
+   "shake_max_mm": 1.81,
+   "shake_max_deg": 0.0,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 3.38
+  },
+  "props_used": [],
+  "seconds": 8.3
+ },
+ "cheer": {
+  "frames": 130,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 0,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.62,
+   "shake_max_mm": 0.11,
+   "shake_max_deg": 0.02,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.04
+  },
+  "props_used": [],
+  "seconds": 4.3
+ },
+ "climb_stairs": {
+  "frames": 158,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 13,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 13,
+  "floor": [],
+  "props": {},
+  "self": {
+   "r_hand x r_thigh": [
+    12,
+    6.149485239735505
+   ],
+   "l_shin x r_shin": [
+    1,
+    3.7070111176012013
+   ]
+  },
+  "self_mesh_depth_cm": {
+   "r_hand x r_thigh": 7.97,
+   "l_shin x r_shin": 2.87
+  },
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.23,
+   "shake_max_mm": 1.9,
+   "shake_max_deg": 0.48,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.01
+  },
+  "props_used": [
+   "props__climb_stairs__5",
+   "props__climb_stairs__4",
+   "props__climb_stairs__3",
+   "props__climb_stairs__2",
+   "props__climb_stairs__1",
+   "props__climb_stairs__0"
+  ],
+  "seconds": 5.5
+ },
+ "dig": {
+  "frames": 228,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 0,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.4,
+   "shake_max_mm": 0.87,
+   "shake_max_deg": 0.54,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.53
+  },
+  "props_used": [],
+  "seconds": 7.4
+ },
+ "drink_coffee": {
+  "frames": 277,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 2
+  },
+  "total": 2,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.12,
+   "shake_max_mm": 1.09,
+   "shake_max_deg": 0.18,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [
+    [
+     84,
+     "Right",
+     1.2
+    ]
+   ],
+   "sink": [],
+   "slide_cm": 2.27
+  },
+  "props_used": [],
+  "seconds": 9.5
+ },
+ "fall_on_face": {
+  "frames": 181,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 0,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 1.38,
+   "shake_max_mm": 0.0,
+   "shake_max_deg": 0.0,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.0
+  },
+  "props_used": [],
+  "seconds": 2.9
+ },
+ "get_up_from_floor": {
+  "frames": 381,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 0,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.41,
+   "shake_max_mm": 1.78,
+   "shake_max_deg": 0.08,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.0
+  },
+  "props_used": [],
+  "seconds": 4.0
+ },
+ "high_five": {
+  "frames": 50,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 0,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.33,
+   "shake_max_mm": 0.0,
+   "shake_max_deg": 1.15,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.0
+  },
+  "props_used": [],
+  "seconds": 1.0
+ },
+ "idle_sit": {
+  "frames": 165,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 0,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.3,
+   "shake_max_mm": 1.32,
+   "shake_max_deg": 0.16,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.1
+  },
+  "props_used": [
+   "props__idle_sit__5",
+   "props__idle_sit__4",
+   "props__idle_sit__3",
+   "props__idle_sit__2",
+   "props__idle_sit__1",
+   "props__idle_sit__0"
+  ],
+  "seconds": 6.7
+ },
+ "idle_still": {
+  "frames": 342,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 0,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.08,
+   "shake_max_mm": 0.01,
+   "shake_max_deg": 0.0,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.26
+  },
+  "props_used": [],
+  "seconds": 7.1
+ },
+ "jump_forward": {
+  "frames": 85,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 0,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.67,
+   "shake_max_mm": 0.02,
+   "shake_max_deg": 0.47,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.11
+  },
+  "props_used": [],
+  "seconds": 1.9
+ },
+ "kneel": {
+  "frames": 203,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 44
+  },
+  "total": 44,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.19,
+   "shake_max_mm": 0.43,
+   "shake_max_deg": 0.0,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [
+    [
+     83,
+     "Left",
+     1.1
+    ],
+    [
+     84,
+     "Left",
+     1.1
+    ],
+    [
+     85,
+     "Left",
+     1.1
+    ],
+    [
+     86,
+     "Left",
+     1.1
+    ],
+    [
+     87,
+     "Left",
+     1.2
+    ]
+   ],
+   "sink": [],
+   "slide_cm": 0.98
+  },
+  "props_used": [],
+  "seconds": 6.6
+ },
+ "lay_down": {
+  "frames": 405,
+  "fails": {
+   "floor": 5,
+   "props": 0,
+   "self": 0,
+   "joints": 8,
+   "jitter": 41,
+   "joint10.2": 19,
+   "feet": 0
+  },
+  "total": 73,
+  "floor": [
+   [
+    104,
+    2.6
+   ],
+   [
+    105,
+    5.7
+   ],
+   [
+    106,
+    7.0
+   ],
+   [
+    107,
+    10.2
+   ],
+   [
+    112,
+    9.6
+   ]
+  ],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {
+   "LeftKnee_backwards": [
+    108,
+    109,
+    110,
+    111,
+    113,
+    114,
+    136,
+    137
+   ]
+  },
+  "jitter": {
+   "acc_max_deg": 0.18,
+   "shake_max_mm": 1074.31,
+   "shake_max_deg": 168.33,
+   "spikes": 41
+  },
+  "jitter_bad": {
+   "LeftLeg": {
+    "acc_deg": 243.65,
+    "shake_mm": 0.0,
+    "shake_deg": 165.64,
+    "bad": 17
+   },
+   "LeftFoot": {
+    "acc_deg": 235.9,
+    "shake_mm": 1074.31,
+    "shake_deg": 168.33,
+    "bad": 24
+   }
+  },
+  "joint_scan": {
+   "violations": 19,
+   "first": [
+    [
+     56,
+     [
+      "LeftKnee",
+      144.3
+     ]
+    ],
+    [
+     57,
+     [
+      "LeftKnee",
+      146.4
+     ]
+    ],
+    [
+     58,
+     [
+      "LeftKnee",
+      146.4
+     ]
+    ],
+    [
+     59,
+     [
+      "LeftKnee",
+      146.4
+     ]
+    ],
+    [
+     60,
+     [
+      "LeftKnee",
+      146.4
+     ]
+    ],
+    [
+     61,
+     [
+      "LeftKnee",
+      146.4
+     ]
+    ]
+   ]
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.0
+  },
+  "props_used": [],
+  "seconds": 8.2
+ },
+ "pass_object": {
+  "frames": 230,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 0,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.16,
+   "shake_max_mm": 0.05,
+   "shake_max_deg": 0.01,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.04
+  },
+  "props_used": [],
+  "seconds": 7.4
+ },
+ "pick_up_box": {
+  "frames": 165,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 0,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.21,
+   "shake_max_mm": 1.44,
+   "shake_max_deg": 0.78,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.04
+  },
+  "props_used": [],
+  "seconds": 3.9
+ },
+ "point_direct_traffic": {
+  "frames": 361,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 2
+  },
+  "total": 2,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.49,
+   "shake_max_mm": 1.42,
+   "shake_max_deg": 0.33,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [
+    [
+     319,
+     "Right",
+     1.6
+    ],
+    [
+     320,
+     "Right",
+     2.2
+    ]
+   ],
+   "sink": [],
+   "slide_cm": 0.86
+  },
+  "props_used": [],
+  "seconds": 7.4
+ },
+ "run_jog": {
+  "frames": 41,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 0,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.17,
+   "shake_max_mm": 1.83,
+   "shake_max_deg": 0.0,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.0
+  },
+  "props_used": [],
+  "seconds": 0.7
+ },
+ "run_to_stop": {
+  "frames": 52,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 0,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.5,
+   "shake_max_mm": 0.07,
+   "shake_max_deg": 0.93,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.08
+  },
+  "props_used": [],
+  "seconds": 1.2
+ },
+ "shrug": {
+  "frames": 68,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 16,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 1
+  },
+  "total": 17,
+  "floor": [],
+  "props": {},
+  "self": {
+   "l_hand x l_thigh": [
+    16,
+    4.261833697861924
+   ]
+  },
+  "self_mesh_depth_cm": {
+   "l_hand x l_thigh": 6.38
+  },
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.29,
+   "shake_max_mm": 0.69,
+   "shake_max_deg": 0.0,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 1.59
+  },
+  "props_used": [],
+  "seconds": 2.3
+ },
+ "sit_ground": {
+  "frames": 421,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 0,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.16,
+   "shake_max_mm": 0.0,
+   "shake_max_deg": 0.0,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.13
+  },
+  "props_used": [],
+  "seconds": 8.2
+ },
+ "stretch_yawn": {
+  "frames": 93,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 0,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.22,
+   "shake_max_mm": 0.91,
+   "shake_max_deg": 0.33,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.04
+  },
+  "props_used": [],
+  "seconds": 1.5
+ },
+ "two_hand_work": {
+  "frames": 360,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 0,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.33,
+   "shake_max_mm": 0.01,
+   "shake_max_deg": 0.03,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.29
+  },
+  "props_used": [],
+  "seconds": 5.8
+ },
+ "walk_basic": {
+  "frames": 118,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 0,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.5,
+   "shake_max_mm": 1.58,
+   "shake_max_deg": 0.33,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.03
+  },
+  "props_used": [],
+  "seconds": 1.5
+ },
+ "walk_drunk_2": {
+  "frames": 383,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 1
+  },
+  "total": 1,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.26,
+   "shake_max_mm": 1.41,
+   "shake_max_deg": 0.85,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [
+    [
+     275,
+     "Right",
+     1.7
+    ]
+   ],
+   "sink": [],
+   "slide_cm": 0.77
+  },
+  "props_used": [],
+  "seconds": 8.8
+ },
+ "walk_frustrated_2": {
+  "frames": 361,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 0,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.33,
+   "shake_max_mm": 1.51,
+   "shake_max_deg": 0.67,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.48
+  },
+  "props_used": [],
+  "seconds": 5.1
+ },
+ "walk_sneak": {
+  "frames": 292,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 0,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.15,
+   "shake_max_mm": 0.01,
+   "shake_max_deg": 0.4,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.13
+  },
+  "props_used": [],
+  "seconds": 2.9
+ },
+ "walk_to_run": {
+  "frames": 112,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 0,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.53,
+   "shake_max_mm": 0.22,
+   "shake_max_deg": 0.78,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.12
+  },
+  "props_used": [],
+  "seconds": 1.6
+ },
+ "write_whiteboard": {
+  "frames": 145,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 0,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.35,
+   "shake_max_mm": 0.96,
+   "shake_max_deg": 0.31,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.07
+  },
+  "props_used": [],
+  "seconds": 1.8
+ },
+ "binoculars": {
+  "frames": 318,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 0,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.47,
+   "shake_max_mm": 1.16,
+   "shake_max_deg": 0.29,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.09
+  },
+  "props_used": [],
+  "seconds": 4.8
+ },
+ "climb_ladder": {
+  "frames": 138,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 0,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.33,
+   "shake_max_mm": 0.81,
+   "shake_max_deg": 0.87,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.1
+  },
+  "props_used": [
+   "props__climb_ladder__7",
+   "props__climb_ladder__6",
+   "props__climb_ladder__5",
+   "props__climb_ladder__4",
+   "props__climb_ladder__3",
+   "props__climb_ladder__2",
+   "props__climb_ladder__1",
+   "props__climb_ladder__0"
+  ],
+  "seconds": 3.7
+ },
+ "climb_stairs_2": {
+  "frames": 363,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 4,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 4,
+  "floor": [],
+  "props": {},
+  "self": {
+   "l_hand x l_thigh": [
+    4,
+    4.654857418437084
+   ]
+  },
+  "self_mesh_depth_cm": {
+   "l_hand x l_thigh": 4.98
+  },
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.11,
+   "shake_max_mm": 1.84,
+   "shake_max_deg": 0.2,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.38
+  },
+  "props_used": [
+   "props__climb_stairs_2__8",
+   "props__climb_stairs_2__7",
+   "props__climb_stairs_2__6",
+   "props__climb_stairs_2__5",
+   "props__climb_stairs_2__4",
+   "props__climb_stairs_2__3",
+   "props__climb_stairs_2__2",
+   "props__climb_stairs_2__1",
+   "props__climb_stairs_2__0"
+  ],
+  "seconds": 12.5
+ },
+ "dig_hole": {
+  "frames": 290,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 1,
+   "joint10.2": 0,
+   "feet": 1
+  },
+  "total": 2,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.67,
+   "shake_max_mm": 2.08,
+   "shake_max_deg": 1.05,
+   "spikes": 1
+  },
+  "jitter_bad": {
+   "LeftFoot": {
+    "acc_deg": 0.67,
+    "shake_mm": 2.08,
+    "shake_deg": 0.31,
+    "bad": 1
+   }
+  },
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 1.66
+  },
+  "props_used": [],
+  "seconds": 5.0
+ },
+ "drive": {
+  "frames": 314,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 0,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.21,
+   "shake_max_mm": 0.02,
+   "shake_max_deg": 0.0,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.11
+  },
+  "props_used": [],
+  "seconds": 5.5
+ },
+ "fall_rug_pull": {
+  "frames": 99,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 0,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.23,
+   "shake_max_mm": 0.0,
+   "shake_max_deg": 0.0,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.0
+  },
+  "props_used": [],
+  "seconds": 1.3
+ },
+ "get_up_from_floor_2": {
+  "frames": 384,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 17,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 17,
+  "floor": [],
+  "props": {},
+  "self": {
+   "l_thigh x r_thigh": [
+    17,
+    5.604902318188773
+   ]
+  },
+  "self_mesh_depth_cm": {
+   "l_thigh x r_thigh": 21.34
+  },
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.09,
+   "shake_max_mm": 0.86,
+   "shake_max_deg": 0.0,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.0
+  },
+  "props_used": [],
+  "seconds": 5.0
+ },
+ "idle": {
+  "frames": 181,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 1,
+   "joints": 0,
+   "jitter": 12,
+   "joint10.2": 0,
+   "feet": 3
+  },
+  "total": 16,
+  "floor": [],
+  "props": {},
+  "self": {
+   "l_shin x r_shin": [
+    1,
+    5.356007164038425
+   ]
+  },
+  "self_mesh_depth_cm": {
+   "l_shin x r_shin": 4.22
+  },
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.44,
+   "shake_max_mm": 237.0,
+   "shake_max_deg": 39.81,
+   "spikes": 12
+  },
+  "jitter_bad": {
+   "LeftLeg": {
+    "acc_deg": 111.86,
+    "shake_mm": 1.33,
+    "shake_deg": 39.81,
+    "bad": 3
+   },
+   "LeftFoot": {
+    "acc_deg": 111.31,
+    "shake_mm": 237.0,
+    "shake_deg": 39.55,
+    "bad": 8
+   },
+   "RightFoot": {
+    "acc_deg": 12.28,
+    "shake_mm": 0.0,
+    "shake_deg": 3.48,
+    "bad": 1
+   }
+  },
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [
+    [
+     8,
+     "Right",
+     7.3
+    ],
+    [
+     9,
+     "Right",
+     7.3
+    ],
+    [
+     10,
+     "Right",
+     7.1
+    ]
+   ],
+   "sink": [],
+   "slide_cm": 0.83
+  },
+  "props_used": [],
+  "seconds": 3.6
+ },
+ "idle_stand": {
+  "frames": 372,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 0,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.06,
+   "shake_max_mm": 0.18,
+   "shake_max_deg": 0.03,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.44
+  },
+  "props_used": [],
+  "seconds": 8.1
+ },
+ "jockey_ride": {
+  "frames": 68,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 0,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.07,
+   "shake_max_mm": 0.0,
+   "shake_max_deg": 0.0,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.04
+  },
+  "props_used": [],
+  "seconds": 1.3
+ },
+ "jump_up": {
+  "frames": 88,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 0,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.28,
+   "shake_max_mm": 0.02,
+   "shake_max_deg": 0.37,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.03
+  },
+  "props_used": [],
+  "seconds": 1.5
+ },
+ "laugh": {
+  "frames": 191,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 0,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 1.26,
+   "shake_max_mm": 0.56,
+   "shake_max_deg": 1.08,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.09
+  },
+  "props_used": [],
+  "seconds": 5.9
+ },
+ "look_around": {
+  "frames": 273,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 0,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.33,
+   "shake_max_mm": 0.03,
+   "shake_max_deg": 0.0,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.17
+  },
+  "props_used": [],
+  "seconds": 8.6
+ },
+ "pay_handover": {
+  "frames": 241,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 0,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.21,
+   "shake_max_mm": 0.31,
+   "shake_max_deg": 0.0,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.3
+  },
+  "props_used": [],
+  "seconds": 7.7
+ },
+ "place_object": {
+  "frames": 284,
+  "fails": {
+   "floor": 5,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 51
+  },
+  "total": 56,
+  "floor": [
+   [
+    94,
+    2.1
+   ],
+   [
+    95,
+    2.2
+   ],
+   [
+    96,
+    1.8
+   ],
+   [
+    230,
+    1.6
+   ],
+   [
+    231,
+    1.7
+   ]
+  ],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.09,
+   "shake_max_mm": 1.95,
+   "shake_max_deg": 0.48,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [
+    [
+     90,
+     "Left",
+     1.3
+    ],
+    [
+     90,
+     "Right",
+     1.3
+    ],
+    [
+     91,
+     "Left",
+     1.5
+    ],
+    [
+     91,
+     "Right",
+     1.5
+    ],
+    [
+     92,
+     "Left",
+     1.6
+    ]
+   ],
+   "sink": [],
+   "slide_cm": 2.59
+  },
+  "props_used": [],
+  "seconds": 4.3
+ },
+ "quarrel": {
+  "frames": 452,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 0,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.41,
+   "shake_max_mm": 1.41,
+   "shake_max_deg": 0.49,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.35
+  },
+  "props_used": [],
+  "seconds": 7.1
+ },
+ "run_short": {
+  "frames": 25,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 0,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.54,
+   "shake_max_mm": 0.0,
+   "shake_max_deg": 1.38,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.0
+  },
+  "props_used": [],
+  "seconds": 0.5
+ },
+ "sad": {
+  "frames": 361,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 0,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.24,
+   "shake_max_mm": 1.49,
+   "shake_max_deg": 0.61,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.57
+  },
+  "props_used": [],
+  "seconds": 9.7
+ },
+ "shrug_2": {
+  "frames": 73,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 0,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.29,
+   "shake_max_mm": 0.0,
+   "shake_max_deg": 0.0,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.32
+  },
+  "props_used": [],
+  "seconds": 2.6
+ },
+ "sit_on_stool": {
+  "frames": 141,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 6,
+   "joints": 0,
+   "jitter": 5,
+   "joint10.2": 0,
+   "feet": 24
+  },
+  "total": 35,
+  "floor": [],
+  "props": {},
+  "self": {
+   "r_forearm x torso": [
+    5,
+    6.269841375769052
+   ],
+   "l_thigh x r_thigh": [
+    1,
+    3.647673026001265
+   ]
+  },
+  "self_mesh_depth_cm": {
+   "r_forearm x torso": 13.36,
+   "l_thigh x r_thigh": 18.68
+  },
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.18,
+   "shake_max_mm": 5.9,
+   "shake_max_deg": 2.7,
+   "spikes": 5
+  },
+  "jitter_bad": {
+   "LeftLeg": {
+    "acc_deg": 2.1,
+    "shake_mm": 1.25,
+    "shake_deg": 2.09,
+    "bad": 1
+   },
+   "LeftFoot": {
+    "acc_deg": 3.31,
+    "shake_mm": 5.9,
+    "shake_deg": 1.38,
+    "bad": 2
+   },
+   "RightFoot": {
+    "acc_deg": 8.52,
+    "shake_mm": 0.88,
+    "shake_deg": 2.7,
+    "bad": 2
+   }
+  },
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [
+    [
+     22,
+     "Left",
+     12.2
+    ],
+    [
+     23,
+     "Left",
+     11.5
+    ],
+    [
+     24,
+     "Left",
+     11.0
+    ],
+    [
+     25,
+     "Left",
+     10.4
+    ],
+    [
+     54,
+     "Right",
+     12.9
+    ]
+   ],
+   "sink": [],
+   "slide_cm": 0.66
+  },
+  "props_used": [
+   "props__sit_on_stool__0"
+  ],
+  "seconds": 3.7
+ },
+ "surprised": {
+  "frames": 106,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 0,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.32,
+   "shake_max_mm": 0.7,
+   "shake_max_deg": 0.74,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.08
+  },
+  "props_used": [],
+  "seconds": 3.4
+ },
+ "typing_laptop": {
+  "frames": 263,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 1
+  },
+  "total": 1,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.25,
+   "shake_max_mm": 0.93,
+   "shake_max_deg": 0.33,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 1.59
+  },
+  "props_used": [],
+  "seconds": 9.1
+ },
+ "walk_casual": {
+  "frames": 90,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 0,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.09,
+   "shake_max_mm": 1.18,
+   "shake_max_deg": 0.61,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.02
+  },
+  "props_used": [],
+  "seconds": 1.9
+ },
+ "walk_excited": {
+  "frames": 106,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 0,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.67,
+   "shake_max_mm": 0.0,
+   "shake_max_deg": 1.4,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.0
+  },
+  "props_used": [],
+  "seconds": 1.4
+ },
+ "walk_happy": {
+  "frames": 135,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 0,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.37,
+   "shake_max_mm": 0.0,
+   "shake_max_deg": 0.4,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.0
+  },
+  "props_used": [],
+  "seconds": 1.7
+ },
+ "walk_sneaky_2": {
+  "frames": 361,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 1
+  },
+  "total": 1,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.22,
+   "shake_max_mm": 2.0,
+   "shake_max_deg": 0.29,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 1.06
+  },
+  "props_used": [],
+  "seconds": 7.9
+ },
+ "wave": {
+  "frames": 165,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 0,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.59,
+   "shake_max_mm": 0.0,
+   "shake_max_deg": 0.03,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.18
+  },
+  "props_used": [],
+  "seconds": 2.5
+ },
+ "buy_handover": {
+  "frames": 180,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 5
+  },
+  "total": 5,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.24,
+   "shake_max_mm": 0.22,
+   "shake_max_deg": 0.01,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [
+    [
+     24,
+     "Right",
+     1.4
+    ],
+    [
+     25,
+     "Right",
+     1.8
+    ],
+    [
+     26,
+     "Right",
+     1.8
+    ],
+    [
+     27,
+     "Right",
+     1.4
+    ]
+   ],
+   "sink": [],
+   "slide_cm": 1.99
+  },
+  "props_used": [],
+  "seconds": 5.7
+ },
+ "climb_ladder_2": {
+  "frames": 375,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 0,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.32,
+   "shake_max_mm": 1.48,
+   "shake_max_deg": 0.47,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.05
+  },
+  "props_used": [
+   "props__climb_ladder_2__9",
+   "props__climb_ladder_2__8",
+   "props__climb_ladder_2__7",
+   "props__climb_ladder_2__6",
+   "props__climb_ladder_2__5",
+   "props__climb_ladder_2__4",
+   "props__climb_ladder_2__3",
+   "props__climb_ladder_2__2",
+   "props__climb_ladder_2__1",
+   "props__climb_ladder_2__0"
+  ],
+  "seconds": 8.9
+ },
+ "cry": {
+  "frames": 239,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 4,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 4,
+  "floor": [],
+  "props": {},
+  "self": {
+   "r_hand x torso": [
+    4,
+    3.539248671972692
+   ]
+  },
+  "self_mesh_depth_cm": {
+   "r_hand x torso": 8.58
+  },
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.14,
+   "shake_max_mm": 0.0,
+   "shake_max_deg": 0.0,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.05
+  },
+  "props_used": [],
+  "seconds": 4.5
+ },
+ "drag_heavy": {
+  "frames": 181,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 0,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.31,
+   "shake_max_mm": 1.27,
+   "shake_max_deg": 0.14,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.35
+  },
+  "props_used": [],
+  "seconds": 4.9
+ },
+ "fall_banana_slip": {
+  "frames": 152,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 0,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 1.83,
+   "shake_max_mm": 0.0,
+   "shake_max_deg": 0.0,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.0
+  },
+  "props_used": [],
+  "seconds": 3.0
+ },
+ "get_up_from_chair": {
+  "frames": 197,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 1
+  },
+  "total": 1,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.11,
+   "shake_max_mm": 1.31,
+   "shake_max_deg": 0.3,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 2.42
+  },
+  "props_used": [
+   "props__get_up_from_chair__5",
+   "props__get_up_from_chair__4",
+   "props__get_up_from_chair__3",
+   "props__get_up_from_chair__2",
+   "props__get_up_from_chair__1",
+   "props__get_up_from_chair__0"
+  ],
+  "seconds": 6.8
+ },
+ "handshake": {
+  "frames": 64,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 0,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.21,
+   "shake_max_mm": 1.34,
+   "shake_max_deg": 0.47,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.29
+  },
+  "props_used": [],
+  "seconds": 1.7
+ },
+ "idle_pacing": {
+  "frames": 270,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 0,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.28,
+   "shake_max_mm": 0.92,
+   "shake_max_deg": 1.17,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.48
+  },
+  "props_used": [],
+  "seconds": 6.4
+ },
+ "idle_standing": {
+  "frames": 267,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 0,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.14,
+   "shake_max_mm": 0.02,
+   "shake_max_deg": 0.0,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.35
+  },
+  "props_used": [],
+  "seconds": 7.4
+ },
+ "joy": {
+  "frames": 361,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 1
+  },
+  "total": 1,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.54,
+   "shake_max_mm": 1.48,
+   "shake_max_deg": 0.9,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 1.87
+  },
+  "props_used": [],
+  "seconds": 8.6
+ },
+ "jump_vertical": {
+  "frames": 81,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 0,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.07,
+   "shake_max_mm": 0.0,
+   "shake_max_deg": 0.27,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.08
+  },
+  "props_used": [],
+  "seconds": 1.7
+ },
+ "laugh_2": {
+  "frames": 233,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 0,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.83,
+   "shake_max_mm": 0.12,
+   "shake_max_deg": 0.01,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.17
+  },
+  "props_used": [],
+  "seconds": 3.8
+ },
+ "look_at_device": {
+  "frames": 247,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 0,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.15,
+   "shake_max_mm": 0.02,
+   "shake_max_deg": 0.0,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.08
+  },
+  "props_used": [],
+  "seconds": 3.8
+ },
+ "phone_answer": {
+  "frames": 130,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 0,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.21,
+   "shake_max_mm": 0.69,
+   "shake_max_deg": 0.09,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.11
+  },
+  "props_used": [],
+  "seconds": 2.1
+ },
+ "point": {
+  "frames": 434,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 1
+  },
+  "total": 1,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.58,
+   "shake_max_mm": 1.03,
+   "shake_max_deg": 1.57,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 1.81
+  },
+  "props_used": [],
+  "seconds": 10.2
+ },
+ "run": {
+  "frames": 135,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 3
+  },
+  "total": 3,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.27,
+   "shake_max_mm": 0.07,
+   "shake_max_deg": 0.57,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [
+    [
+     77,
+     "Left",
+     3.8
+    ],
+    [
+     78,
+     "Left",
+     3.8
+    ],
+    [
+     79,
+     "Left",
+     3.4
+    ]
+   ],
+   "sink": [],
+   "slide_cm": 0.61
+  },
+  "props_used": [],
+  "seconds": 3.2
+ },
+ "run_start": {
+  "frames": 60,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 0,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.51,
+   "shake_max_mm": 0.02,
+   "shake_max_deg": 0.0,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.03
+  },
+  "props_used": [],
+  "seconds": 1.8
+ },
+ "scared": {
+  "frames": 361,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 0,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.43,
+   "shake_max_mm": 1.34,
+   "shake_max_deg": 0.53,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.74
+  },
+  "props_used": [],
+  "seconds": 10.0
+ },
+ "sit_down_get_up": {
+  "frames": 188,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 4
+  },
+  "total": 4,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.73,
+   "shake_max_mm": 0.75,
+   "shake_max_deg": 0.52,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [
+    [
+     74,
+     "Right",
+     1.1
+    ],
+    [
+     75,
+     "Right",
+     1.3
+    ],
+    [
+     76,
+     "Right",
+     1.3
+    ]
+   ],
+   "sink": [],
+   "slide_cm": 1.33
+  },
+  "props_used": [
+   "props__sit_down_get_up__5",
+   "props__sit_down_get_up__4",
+   "props__sit_down_get_up__3",
+   "props__sit_down_get_up__2",
+   "props__sit_down_get_up__1",
+   "props__sit_down_get_up__0"
+  ],
+  "seconds": 6.3
+ },
+ "sit_stool_stand_up": {
+  "frames": 481,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 83,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 83,
+  "floor": [],
+  "props": {},
+  "self": {
+   "r_hand x r_thigh": [
+    83,
+    8.436187111714021
+   ]
+  },
+  "self_mesh_depth_cm": {
+   "r_hand x r_thigh": 8.19
+  },
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.06,
+   "shake_max_mm": 1.35,
+   "shake_max_deg": 0.29,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.41
+  },
+  "props_used": [
+   "props__sit_stool_stand_up__2",
+   "props__sit_stool_stand_up__1",
+   "props__sit_stool_stand_up__0"
+  ],
+  "seconds": 18.3
+ },
+ "tv_channel_surf": {
+  "frames": 323,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 0,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.22,
+   "shake_max_mm": 0.01,
+   "shake_max_deg": 0.01,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.16
+  },
+  "props_used": [],
+  "seconds": 9.3
+ },
+ "walk": {
+  "frames": 195,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 0,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.17,
+   "shake_max_mm": 1.5,
+   "shake_max_deg": 0.53,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.27
+  },
+  "props_used": [],
+  "seconds": 1.8
+ },
+ "walk_drunk": {
+  "frames": 361,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 0,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.16,
+   "shake_max_mm": 1.37,
+   "shake_max_deg": 0.92,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.31
+  },
+  "props_used": [],
+  "seconds": 3.7
+ },
+ "walk_frustrated": {
+  "frames": 361,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 0,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.21,
+   "shake_max_mm": 1.93,
+   "shake_max_deg": 0.39,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.09
+  },
+  "props_used": [],
+  "seconds": 2.8
+ },
+ "walk_sad": {
+  "frames": 141,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 0,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.14,
+   "shake_max_mm": 1.98,
+   "shake_max_deg": 0.33,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.39
+  },
+  "props_used": [],
+  "seconds": 1.2
+ },
+ "walk_stumble": {
+  "frames": 138,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 0,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 0,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.67,
+   "shake_max_mm": 0.0,
+   "shake_max_deg": 0.71,
+   "spikes": 0
+  },
+  "jitter_bad": {},
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.11
+  },
+  "props_used": [],
+  "seconds": 1.0
+ },
+ "wave_hello": {
+  "frames": 75,
+  "fails": {
+   "floor": 0,
+   "props": 0,
+   "self": 0,
+   "joints": 0,
+   "jitter": 1,
+   "joint10.2": 0,
+   "feet": 0
+  },
+  "total": 1,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "self_mesh_depth_cm": {},
+  "knees_elbows": {},
+  "jitter": {
+   "acc_max_deg": 0.34,
+   "shake_max_mm": 1.4,
+   "shake_max_deg": 2.11,
+   "spikes": 1
+  },
+  "jitter_bad": {
+   "LeftFoot": {
+    "acc_deg": 6.53,
+    "shake_mm": 0.98,
+    "shake_deg": 2.11,
+    "bad": 1
+   }
+  },
+  "joint_scan": {
+   "violations": 0,
+   "first": []
+  },
+  "feet": {
+   "float": [],
+   "sink": [],
+   "slide_cm": 0.23
+  },
+  "props_used": [],
+  "seconds": 0.7
+ }
+}

@@ -19,7 +19,11 @@ rig = bpy.data.objects["NewFool.rig"]
 scn = bpy.context.scene
 L.check_mode(rig)
 clips = [r["name"] for r in mocap.clip_index()]
-clips = [c for c in clips if c in only] if only else clips[wi::wn]
+# tested idles (CAST_TASK): built from real CMU clips + face blinks
+SPECIAL = {"idle_stand": dict(clip="idle_still", start=0.5, end=11.0, speed=0.85, pingpong=False),
+           "idle_sit": dict(clip="get_up_from_chair", start=0.0, end=1.5, speed=0.55, pingpong=True)}
+clips += list(SPECIAL)
+clips = ([c for c in clips if c in only] if only else clips)[wi::wn]
 
 pm = bpy.data.materials.get("prop_wood") or bpy.data.materials.new("prop_wood")
 pm.use_nodes = True
@@ -60,7 +64,14 @@ def props_for(clip, res):
         else:
             P = mocap.target_fk(res.T, res.M, res.hips)
             H = np.linalg.norm(res.T.head("Head") - res.T.head("LeftFoot")) + 0.1
-            if clip in CS.SEATED_HINT and len(mocap._seated_frames(res.T, P, H)):
+            if clip == "idle_sit":                      # seated the whole time: every frame is a seated frame
+                _sf = mocap._seated_frames
+                mocap._seated_frames = lambda T_, P_, H_: np.arange(len(P_))
+                try:
+                    made = list(mocap.fit_chair(rig, res, pm))
+                finally:
+                    mocap._seated_frames = _sf
+            elif clip in CS.SEATED_HINT and len(mocap._seated_frames(res.T, P, H)):
                 made = list(mocap.fit_chair(rig, res, pm))
             if clip in CS.STOOL:
                 made += fit_steps(res, clip + "_rung")
@@ -73,29 +84,51 @@ report = {}
 coll_all = []
 for clip in clips:
     t0 = time.time()
-    b = mocap.load_clip(clip)
+    sp = SPECIAL.get(clip)
+    b = mocap.load_clip(sp["clip"] if sp else clip)
     length = (len(b.local) - 1) * b.frame_time
-    s, e = CS.section(clip, length)
+    s, e = (sp["start"], sp["end"]) if sp else CS.section(clip, length)
     best = None
     for attempt, sigma in enumerate((2.0, 2.6, 3.2)):
         for o in list(bpy.data.objects):
             if o.name.startswith(f"props__{clip}") or o.get("prop_of") == clip:
                 bpy.data.objects.remove(o)
-        seq = mocap.Sequence(30); seq.add(clip, start=s, end=e)
-        res = L.apply_clean(rig, seq, sigma=sigma, level=clip not in CS.NO_LEVEL, name=f"new_fool__{clip}",
-                            floor_only=clip not in (CS.LADDER | CS.STAIRS | CS.STOOL))
+        seq = mocap.Sequence(30)
+        seq.add(sp["clip"] if sp else clip, start=s, end=e, speed=sp["speed"] if sp else 1.0)
+        res = L.apply_clean(rig, seq, sigma=max(sigma, 3.0) if sp else sigma, level=clip not in CS.NO_LEVEL,
+                            name=f"new_fool__{clip}", pingpong=bool(sp and sp["pingpong"]),
+                            floor_only=clip not in (CS.LADDER | CS.STAIRS | CS.STOOL), plant=clip not in CS.LYING)
         props = props_for(clip, res)
         for p in props:
             p["prop_of"] = clip
         if clip in CS.STAIRS | CS.STOOL:
             L.lift_over(rig, res, [p for p in props if 'step' in p.name] if clip in CS.STOOL else props)
         L.fix_hands_exact(rig, res, props)
+        if sp:
+            L.key_blinks(rig, res)
         lift = L.fix_floor_keys(rig, res) if clip in CS.FLOOR else 0.0
+        if lift > 0.003 and clip not in CS.LYING:
+            # the hips were lifted (butt/knee/hands touching the floor): plant the feet again with that lift built in
+            extra = res.lift.copy()
+            for o in props:
+                bpy.data.objects.remove(o)
+            bpy.data.actions.remove(res.action)
+            res = L.apply_clean(rig, seq, sigma=max(sigma, 3.0) if sp else sigma, level=clip not in CS.NO_LEVEL,
+                                name=f"new_fool__{clip}", pingpong=bool(sp and sp["pingpong"]),
+                                floor_only=clip not in (CS.LADDER | CS.STAIRS | CS.STOOL), plant=True, extra_lift=extra)
+            props = props_for(clip, res)
+            for p in props:
+                p["prop_of"] = clip
+            lift2 = L.fix_floor_keys(rig, res)
+            lift = max(lift, lift2)
         rep = mocap.check(rig, res, obstacles=props, every=1, verbose=False)
+        # capsule self-flags are only rough: confirm them on the real skinned mesh (> 1 cm inside = real)
+        mesh_depth = L.mesh_self_depth(rig, res, {k: v[2] for k, v in rep["self"].items()}) if rep["self"] else {}
+        rep["self"] = {k: v for k, v in rep["self"].items() if mesh_depth.get(k, 99) > 1.0}
         pos, rot, ang = L.sample(rig, *res.frames)
         jit = L.jitter(pos, rot)
         js = L.joint_scan(ang)
-        ft = L.feet_scan(rig, res, every=2)
+        ft = L.feet_scan(rig, res, every=2) if clip not in CS.LYING else {"float_frames": [], "sink_frames": [], "slide_cm": 0.0}
         fails = {"floor": len(rep["floor"]), "props": sum(len(v) for v in rep["props"].values()),
                  "self": sum(v[0] for v in rep["self"].values()), "joints": sum(len(v) for v in rep["joints"].values()),
                  "jitter": jit["spikes"], "joint10.2": js["violations"],
@@ -109,7 +142,7 @@ for clip in clips:
                  jitter_bad={k: v for k, v in jit["bones"].items() if v["bad"]},
                  joint_scan={"violations": js["violations"], "first": js["first"], "range": js["range"]},
                  feet={"float": ft["float_frames"][:5], "sink": ft["sink_frames"][:5], "slide_cm": round(ft["slide_cm"], 2)},
-                 props=[p.name for p in props], seconds=round(time.time() - t0, 1))
+                 props=[p.name for p in props], seconds=round(time.time() - t0, 1), self_mesh_depth_cm=mesh_depth)
         if best is None or r["total"] < best[0]["total"]:
             if best is not None:
                 old = best[1]
