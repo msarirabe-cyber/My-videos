@@ -157,7 +157,7 @@ for o in chains0:
     tipd = np.array(o.matrix_world.to_3x3() @ Vector((0, 0, -1)))
     e = np.array(o.matrix_world.translation) + tipd * o.dimensions.z
     s = 1 if e[0] > 0 else -1
-    EYES.append((s, e, HANG[s]))
+    EYES.append((s, e + np.array([s * 0.015, 0, 0]), HANG[s]))     # chain hooks on the outside of the rim
 ZC = 2.03                                    # cut height (B's chin height on the stool)
 def cut_pt(s):
     pts = []
@@ -350,7 +350,7 @@ for ob in [CUT] + list(parts.values()):
 
 def JAW(fr):
     set_cutter(fr); return (np.array(CUT.matrix_world) @ np.r_[J_LOC, 1])[:3]
-RIM_MID = np.array([-0.20, 0.0, 0.70])           # +A's hands on the -X rim (moves with the bucket)
+RIM_MID = np.array([-0.15, 0.0, 0.95])           # +A's hands on the -X rim (moves with the bucket)
 def RIM(fr):
     Dm = seat_D(fr); return Dm[:3, :3] @ RIM_MID + Dm[:3, 3]
 def TGT_WORK(fr):                               # the firefighters' work: the jaws, then the bucket going down
@@ -467,14 +467,14 @@ def ray(p, d):
     h = st.ray_cast(smi @ Vector(p), (smi.to_3x3() @ Vector(d)).normalized())
     return None if h[0] is None else np.array(smw @ h[0])
 rims = []
-for y in (-0.115, float(arg('--ly', 0.05))):
+for y in (float(arg('--ry', -0.005)),):          # mid side wall, ~11 cm from each chain hook
     hits = [(z, ray((-0.8, y, z), (1, 0, 0))) for z in np.arange(0.45, 1.0, 0.005)]
     hits = [(z, h) for z, h in hits if h is not None]
     zt = max(z for z, h in hits); hx = [h for z, h in hits if z <= zt - 0.02][-1]
     hz = np.array([hx[0] + 0.007, y, zt])
     rims.append((y, hz, hx))
     print('RIM', y, np.round(hz, 3), np.round(hx, 3))
-A_AT = np.array([-float(arg('--ax', 0.64)), float(arg('--ay', -0.10))])
+A_AT = np.array([-float(arg('--ax', 0.82)), float(arg('--ay', -0.10))])
 f_root, f_arm, f_meshes = chars.make_firefighter(0)
 f_root.location = (A_AT[0], A_AT[1], 0); bpy.context.view_layer.update()
 seqa = mocap.Sequence(FPS)
@@ -502,6 +502,20 @@ for (y, hz, hx), side_hint in zip(rims, ('Right', 'Left')):
     wrist0 = np.array([xo - 0.03, y, rim_top - 0.085])
     d = hold_rigid(ra, side, seat_w, 0, seat, (-1, 0, 0), np.array([-0.3, np.sign(y) * 0.5, -0.2]), fwd, palm, wrist0)
     print('A grip', side, round(d, 4))
+# left hand steadies the idiot: flat on top of his right shoulder (intended touch)
+jack = [o for o in a_meshes if o.data.materials and o.data.materials[0].name == 'IdiotJacket'][0]
+scn.frame_set(F0); bpy.context.view_layer.update()
+_dg = bpy.context.evaluated_depsgraph_get(); _je = jack.evaluated_get(_dg); _jt = BVHTree.FromObject(_je, _dg)
+_jm = _je.matrix_world.copy(); _ji = _jm.inverted()
+ua = mocap.target_fk(I_res.T, I_res.M[:1], I_res.hips[:1])[0]
+up = ua[I_res.T.j('RightArm')] * 0.55 + ua[I_res.T.j('RightForeArm')] * 0.45      # his upper arm, between the -X chains
+yz = (float(arg('--uay', 0.0)), up[2])
+hh = _jt.ray_cast(_ji @ Vector((-0.8, yz[0], yz[1])), (_ji.to_3x3() @ Vector((1, 0, 0))).normalized())
+top_s = np.array(_jm @ hh[0]); print('UPPER ARM surface', np.round(top_s, 3))
+fwd = np.array([0, -0.25, 1.0]); palm = np.array([1.0, 0, 0])
+wrist0 = top_s + np.array([-0.03, 0, 0]) - fwd / np.linalg.norm(fwd) * 0.07
+d = hold_rigid(ra, 'Left', seat_w, 0, jack, (-1, 0, 0), np.array([-0.3, 0.5, -0.3]), fwd, palm, wrist0)
+print('A grip Left(upper arm)', round(d, 4))
 write(ra)
 
 # ================================================================== park worker, ~2 m back, watching
@@ -563,7 +577,7 @@ def chain_pieces(idx, fr):
     rest = L_lo - up_len
     if rest > 0.03:
         outv = np.array([s * 1.0, 0, 0]); gdir = np.array([s * 0.55, -0.83 if e0[1] < 0 else 0.83, 0]); gdir /= np.linalg.norm(gdir)
-        p1 = e + outv * 0.035 + np.array([0, 0, -0.03])
+        p1 = e + outv * 0.06 + np.array([0, 0, -0.03])
         zg = GROUND + 0.009
         hang = max(0.0, p1[2] - zg)
         seg1 = min(rest, 0.04)
@@ -650,5 +664,7 @@ for fr in frames:
     scn.frame_set(fr); update_chains(fr); bpy.context.view_layer.update()
     scn.render.filepath = path; bpy.ops.render.render(write_still=True)
 
+if '--chaincheck' in args:
+    exec(open(os.path.join(HERE, 'beat_10_chaincheck.py')).read())
 if '--check' in args:
     exec(open(os.path.join(HERE, 'beat_10_check.py')).read())
