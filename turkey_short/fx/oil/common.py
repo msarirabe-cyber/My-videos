@@ -305,9 +305,9 @@ class NT:
                 nd.inputs[i].default_value = v
         return nd.outputs[0]
 
-    def vmath(self, op, a, b=None, scale=None):
+    def vmath(self, op, a, b=None, scale=None, c=None):
         nd = self.t.nodes.new('ShaderNodeVectorMath'); nd.operation = op
-        for i, v in enumerate((a, b)):
+        for i, v in enumerate((a, b, c)):
             if v is None:
                 continue
             if isinstance(v, bpy.types.NodeSocket):
