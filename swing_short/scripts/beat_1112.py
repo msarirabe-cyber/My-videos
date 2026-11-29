@@ -114,6 +114,9 @@ for sd in ('Left', 'Right'):
     v = k0 - h0; tilt = math.degrees(math.atan2(-v[1], -v[2]))
     hl.append((p[0] - top.x, p[2] - 0.42, tilt))
 seat = props.bucket_seat(color=SW['color'], w=w, d=d_b, holes=hl, leg_r=0.085)
+for o_ in seat.children:                        # bake the lugs' non-uniform scale into the mesh
+    if '_lug' in o_.name:                       # (distance-to-surface fitting needs unscaled objects)
+        o_.data = o_.data.copy(); o_.data.transform(Matrix.Diagonal((*o_.scale, 1.0))); o_.scale = (1, 1, 1)
 old_seat = SW['seat']
 for ch_ in list(old_seat.children):
     bpy.data.objects.remove(ch_, do_unlink=True)
@@ -167,7 +170,7 @@ one = type('R', (), {})(); one.T = T; one.M = res.M[:1].copy(); one.hips = res.h
 w1 = lambda: hp.write_exact(one, F0)
 w1()
 for sd, ch, push in grips:
-    print('IDIOT GRIP', sd, round(float(hp.fit_hold(T, one, sd, ch, push, F0, w1, max_iter=24, clearance=0.0012)), 4))
+    print('IDIOT GRIP', sd, round(float(hp.fit_hold(T, one, sd, ch, push, F0, w1, max_iter=24, clearance=0.004)), 4))
 Pg = mocap.target_fk(T, one.M, one.hips)[0]
 for sd, ch, push in grips:
     h = T.j(sd + 'Hand')
@@ -391,13 +394,25 @@ def rim(xl, yl):
 hx = w / 2 + 0.002
 # the bucket is tight round his hips (no room for fingers inside the rim): each medic presses
 # both palms flat on the OUTSIDE of his side wall and they lift it between them
-GRIPS = {  # medic: [(side, (local y, local z) of the palm centre on the outer side wall)]
-    'A': [('Left', (0.05, 0.21)), ('Right', (-0.035, 0.19))],      # his back half (shoulders side)
-    'B': [('Right', (0.025, 0.20)), ('Left', (-0.055, 0.17))],     # front half (legs side)
+# each medic lifts by the two side LUGS on his side of the bucket: palm up under the lug,
+# fingers curled round it (elbows out, clear of his jacket)
+lugs = [o for o in seat.children if '_lug' in o.name]
+def lug_at(sx, sy):
+    cur = scn.frame_current; scn.frame_set(F0); upd()           # lug positions at F0 (carrier at START)
+    best = None
+    for o in lugs:
+        W = props._world_pts(o); c = W.mean(0) - car_mw0[:3, 3]
+        if np.sign(c[0]) == sx and np.sign(c[1]) == sy:
+            best = (o, W)
+    scn.frame_set(cur); upd()
+    return best
+GRIPS = {  # medic: [(hand, lug x-side, lug y-side)]
+    'A': [('Left', -1, 1), ('Right', -1, -1)],     # A on the -X side faces +X: left hand = +Y lug
+    'B': [('Right', 1, 1), ('Left', 1, -1)],       # B on the +X side faces -X: right hand = +Y lug
 }
 MED = {}
-for key, maker, at, hd in (('A', lambda: chars.make_medic(0), (END[0] - 0.56, START[1] + 0.085), 90),
-                           ('B', lambda: chars.make_medic(1), (END[0] + 0.50, START[1] - 0.06), -90)):
+for key, maker, at, hd in (('A', lambda: chars.make_medic(0), (END[0] - 0.50, START[1]), 90),
+                           ('B', lambda: chars.make_medic(1), (END[0] + 0.50, START[1]), -90)):
     root, arm, meshes, mres = apply_clip(maker, 'idle_still', at, hd, start=0.5 if key == 'A' else 2.0)
     MED[key] = (root, arm, meshes, mres)
 bmesh_obj = seat
@@ -405,17 +420,15 @@ fref = F(19.0) - F0
 for key, (root, arm, meshes, mres) in MED.items():
     Tm = mres.T
     P0 = mocap.target_fk(Tm, mres.M, mres.hips)
-    for sd, (yl, zl) in GRIPS[key]:
-        sx = 1.0 if key == 'A' else -1.0                   # palm faces +X for A (on the -X side)
-        loc = sp_w - car_mw0[:3, 3]
-        band = loc[(np.abs(loc[:, 1] - yl) < 0.02) & (np.abs(loc[:, 2] - zl) < 0.02)]
-        xw = band[:, 0].min() if sx > 0 else band[:, 0].max()   # outer face of that wall
-        g0 = car_mw0[:3, 3] + np.array([xw, yl, zl])
+    for sd, lx, ly in GRIPS[key]:
+        lo_, W = lug_at(lx, ly)
+        g0 = np.array([W[:, 0].mean(), W[:, 1].mean(), W[:, 2].min()])     # bottom centre of the lug
         tg = np.array([g0 - START + car_pos(F0 + i) for i in range(N)])
-        palm = np.array([sx, 0.0, 0.0]); fing = np.array([0.0, 0.0, -1.0])
-        wr = tg - palm * 0.022 - fing * 0.075
+        palm = np.array([0.0, 0.0, 1.0])                                   # palm up under the lug
+        fing = np.array([0.0, -ly, 0.25]); fing /= np.linalg.norm(fing)    # fingers across the lug
+        wr = tg - palm * 0.024 - fing * 0.075
         sh = P0[:, Tm.j(sd + 'Arm')]
-        mres.M = hp.reach(Tm, mres.M, mres.hips, sd, wr, pole=sh + np.array([-0.3 * sx, 0, -0.35]))
+        mres.M = hp.reach(Tm, mres.M, mres.hips, sd, wr, pole=sh + np.array([0, 0.45 * ly, -0.30]))
         mres.M = hp.set_hand(Tm, mres.M, sd, range(N), fing, palm)
         print('REACH', key, sd, 'err', round(float(np.linalg.norm(hp.hand_pos(Tm, mres.M, mres.hips, sd)[fref] - wr[fref])), 3), 'sh-dist', round(float(np.linalg.norm(sh[fref] - wr[fref])), 3))
     write(mres)
@@ -424,15 +437,16 @@ for key, (root, arm, meshes, mres) in MED.items():
     one = type('R', (), {})(); one.T = Tm; one.M = mres.M[fref:fref + 1].copy(); one.hips = mres.hips[fref:fref + 1].copy()
     one.action = mres.action
     wr1 = lambda one=one: hp.write_exact(one, F0 + fref)
-    for sd, _ in GRIPS[key]:
-        dd = hp.fit_hold(Tm, one, sd, seat, (-1.0 if key == 'A' else 1.0, 0, 0), F0 + fref, wr1, max_iter=30, clearance=0.008, curl_fingers=False)
-        print('FIT', key, sd, round(float(dd), 4), hp.grip_joints(Tm, one, sd, seat, F0 + fref, wr1, clearance=0.008))
+    for sd, lx, ly in GRIPS[key]:
+        lo_, _ = lug_at(lx, ly)
+        dd = hp.fit_hold(Tm, one, sd, lo_, (0, 0, -1.0), F0 + fref, wr1, max_iter=30, clearance=0.004, curl_fingers=False)
+        print('FIT', key, sd, round(float(dd), 4), hp.grip_joints(Tm, one, sd, [lo_, seat], F0 + fref, wr1, clearance=0.003))
     Pone = mocap.target_fk(Tm, one.M, one.hips)[0]
-    for sd, _ in GRIPS[key]:
+    for sd, lx, ly in GRIPS[key]:
         h = Tm.j(sd + 'Hand')
         tg = np.array([Pone[h] - car_pos(F0 + fref) + car_pos(F0 + i) for i in range(N)])
         sx = 1.0 if key == 'A' else -1.0
-        mres.M = hp.reach(Tm, mres.M, mres.hips, sd, tg, pole=P0[:, Tm.j(sd + 'Arm')] + np.array([-0.25 * sx, 0, -0.45]))
+        mres.M = hp.reach(Tm, mres.M, mres.hips, sd, tg, pole=P0[:, Tm.j(sd + 'Arm')] + np.array([0, 0.45 * ly, -0.30]))
         for k in hp._subtree(Tm, h):
             mres.M[:, k] = one.M[0, k]
     # owner rule: they look at what they handle - the bucket / his face

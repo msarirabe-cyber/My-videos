@@ -81,7 +81,7 @@ def run_overlap(g):
     tot = {}
     for f in range(F0, F1 + 1):
         scn.frame_set(f)
-        I = wtree(a[2]); S = wtree([seat]); C = wtree(chains); G = wtree(gobjs)
+        I = wtree(a[2]); S = wtree([seat] + [o for o in seat.children if o.type == 'MESH']); C = wtree(chains); G = wtree(gobjs)
         r = {'idiot-chain': ov(I, C), 'idiot-gurney': ov(I, G)}
         if f < FWIPE:
             A = wtree(MED['A'][2]); B = wtree(MED['B'][2])
