@@ -197,7 +197,7 @@ for name in ("relaxed", "fist", "pointing"):
             finger(rig, "Right", F, ang)
         finger(rig, "Right", "Thumb", (20, 34, 36))
     c, n, fwd, across = palm(rig, "Right")
-    d = (n * 0.4 + Vector((0.2, -1.0, 0.15))).normalized() if name != "pointing" else Vector((-1.0, -0.8, 0.7))  # from the key-light side (no back-lit pale skin)
+    d = (n * 0.4 + Vector((0.2, -1.0, 0.15))).normalized() if name != "pointing" else Vector((0.35, -1.0, -0.15))  # from the front, below the key light (no washed-out skin)
     stage_cam(c, d, 0.42 if name != "pointing" else 0.6)
     render(name)
 
@@ -310,8 +310,8 @@ if want("handshake"):
             bpy.context.scene.frame_set(bf)
             c, n, fw_, ac = palm(r, "Right")
             wrist = r.matrix_world @ r.pose.bones["RightHand"].head
-            # palms overlap, thumb webs together: each palm pulled back 4.5 cm so the fingers wrap the other palm, not the wrist
-            target_palm = m + Vector((sx * 0.012, 0, 0)) - Vector(fwd).normalized() * 0.045
+            # palms overlap, thumb webs together: each palm pulled back 1.2 cm so the fingers wrap the other palm, not the wrist
+            target_palm = m + Vector((sx * 0.012, 0, 0)) - Vector(fwd).normalized() * 0.012
             tgt = np.array(target_palm - (c - wrist))
             res.M = handpose.reach(T, res.M, res.hips, "Right", tgt)
             res.M = handpose.set_hand(T, res.M, "Right", range(len(res.M)), fwd, pn, palm_sign=sg)
