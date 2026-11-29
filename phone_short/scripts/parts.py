@@ -58,9 +58,9 @@ def materials():
     nt.links.new(mp.outputs[0], ck.inputs['Vector']); nt.links.new(ck.outputs['Color'], b.inputs['Base Color'])
     heat = node_val(m, 'Heat', 0.0)
     rmp = N.new('ShaderNodeValToRGB'); cr = rmp.color_ramp
-    cr.elements[0].color = (0.0, 0.0, 0.0, 1); cr.elements[1].color = (1.0, 0.35, 0.05, 1)
+    cr.elements[0].color = (0.0, 0.0, 0.0, 1); cr.elements[1].color = (1.0, 0.18, 0.02, 1)
     nt.links.new(heat.outputs[0], rmp.inputs['Fac'])
-    mul = N.new('ShaderNodeMath'); mul.operation = 'MULTIPLY'; mul.inputs[1].default_value = 6.0
+    mul = N.new('ShaderNodeMath'); mul.operation = 'MULTIPLY'; mul.inputs[1].default_value = 18.0
     nt.links.new(heat.outputs[0], mul.inputs[0])
     nt.links.new(rmp.outputs['Color'], b.inputs['Emission Color']); nt.links.new(mul.outputs[0], b.inputs['Emission Strength'])
     M['chip'] = m
@@ -72,7 +72,7 @@ def materials():
     # display: black glossy with a wallpaper image (procedural) driven by values
     M['disp'] = display_mat()
     M['bat'] = mat('BatteryFoil', (0.62, 0.63, 0.66), rough=0.35, metal=0.8)
-    M['bat_label'] = mat('BatteryWrap', (0.05, 0.05, 0.055), rough=0.5)
+    M['bat_label'] = mat('BatteryWrap', (0.025, 0.025, 0.03), rough=0.35, coat=0.3)
     M['plastic'] = mat('AntennaPlastic', (0.12, 0.12, 0.13), rough=0.4)
     M['led'] = emission_mat('LED', (0.1, 1.0, 0.25), 0.0)
     return M
@@ -154,7 +154,7 @@ def glass_grid_mat(name='CoverGlass2'):
     Lk.new(dist.outputs['Value'], fall.inputs['Value'])
     zf = N.new('ShaderNodeMath'); zf.operation = 'MULTIPLY'; Lk.new(fall.outputs['Result'], zf.inputs[0]); Lk.new(zap.outputs[0], zf.inputs[1])
     zf6 = N.new('ShaderNodeMath'); zf6.operation = 'MULTIPLY'; zf6.inputs[1].default_value = 14.0; Lk.new(zf.outputs[0], zf6.inputs[0])
-    base = N.new('ShaderNodeMath'); base.operation = 'MULTIPLY'; base.inputs[1].default_value = 1.6; Lk.new(grid.outputs[0], base.inputs[0])
+    base = N.new('ShaderNodeMath'); base.operation = 'MULTIPLY'; base.inputs[1].default_value = 0.5; Lk.new(grid.outputs[0], base.inputs[0])
     tot = N.new('ShaderNodeMath'); tot.operation = 'ADD'; Lk.new(base.outputs[0], tot.inputs[0]); Lk.new(zf6.outputs[0], tot.inputs[1])
     s = N.new('ShaderNodeMath'); s.operation = 'MULTIPLY'; Lk.new(mx.outputs[0], s.inputs[0]); Lk.new(tot.outputs[0], s.inputs[1])
     b.inputs['Emission Color'].default_value = (0.35, 0.75, 1.0, 1)
@@ -219,7 +219,7 @@ def build(root, M):
     P['plate_rest'] = Vector((0, CHIP_Y, BOARD_Z[1] + CHIP_H + 3 * EPS))
     # battery pouch
     bat = rbox('Battery', BAT[0], BAT[1], BAT[2], 0.003, M['bat'], bevel=0.0012)
-    P['battery'] = own(bat, (0, BAT_Y, FLOOR + EPS))
+    P['battery'] = own(bat, (0, BAT_Y, FLOOR + EPS)); bat.data.materials[0] = M['bat_label']
     P['bat_rest'] = Vector((0, BAT_Y, FLOOR + EPS))
     # battery protection board with a tiny chip and LED on the battery's top edge
     bms = rbox('BMS', 0.030, 0.0035, 0.0007, 0.0005, M['pcb'], bevel=0.0001, z0=0)
@@ -262,6 +262,7 @@ def shatter_pieces(src, n=26, seed=3):
             r = bmesh.ops.bisect_plane(bm, geom=geom, plane_co=mid + Vector((0, 0, 0)), plane_no=nrm, clear_outer=True, clear_inner=False)
             bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary])
         if len(bm.verts) < 4: bm.free(); continue
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
         me = bpy.data.meshes.new(f'Shard{i}'); bm.to_mesh(me); bm.free()
         o = link(bpy.data.objects.new(f'Shard{i}', me)); o.data.materials.append(src.data.materials[0])
         # recentre the shard origin on its centroid

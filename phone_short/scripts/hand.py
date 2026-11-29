@@ -150,7 +150,7 @@ def build_hand(name='Hand', pose='point'):
     nt = skin.node_tree; sb = nt.nodes['Principled BSDF']
     sb.inputs['Base Color'].default_value = SKIN
     nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 900; nz.inputs['Detail'].default_value = 4
-    bp = nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.08
+    bp = nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.02
     nt.links.new(nz.outputs['Fac'], bp.inputs['Height']); nt.links.new(bp.outputs['Normal'], sb.inputs['Normal'])
     hand.data.materials.clear(); hand.data.materials.append(skin)
     for m in hand.data.materials:

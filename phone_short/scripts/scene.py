@@ -35,6 +35,7 @@ def reset():
     sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'
     sc.render.film_transparent = False
     sc.render.use_persistent_data = True
+    sc.view_settings.exposure = -0.6
     return sc
 
 
@@ -86,7 +87,7 @@ def build_set(sc):
 
 def build_tank(M):
     """hot liquid-salt tank: steel tub, glowing orange liquid, small bubbles"""
-    steel = mat('TankSteel', (0.62, 0.63, 0.65), rough=0.32, metal=1.0)
+    steel = mat('TankSteel', (0.30, 0.31, 0.33), rough=0.30, metal=1.0)
     ow, ol, oh = 0.12, 0.07, 0.11
     tub = rbox('Tank', ow, ol, oh, 0.008, steel, bevel=0.002)
     apply_mods(tub)
@@ -107,7 +108,7 @@ def build_tank(M):
     tc = N.new('ShaderNodeTexCoord'); cb = N.new('ShaderNodeCombineXYZ'); sp = N.new('ShaderNodeSeparateXYZ')
     Lk.new(tc.outputs['Object'], sp.inputs['Vector']); Lk.new(sp.outputs['X'], cb.inputs['X']); Lk.new(sp.outputs['Y'], cb.inputs['Y'])
     Lk.new(tv.outputs[0], cb.inputs['Z']); nz.noise_dimensions = '3D'; Lk.new(cb.outputs[0], nz.inputs['Vector'])
-    mr = N.new('ShaderNodeMapRange'); mr.inputs['To Min'].default_value = 2.0; mr.inputs['To Max'].default_value = 5.0
+    mr = N.new('ShaderNodeMapRange'); mr.inputs['To Min'].default_value = 5.0; mr.inputs['To Max'].default_value = 12.0
     Lk.new(nz.outputs['Fac'], mr.inputs['Value']); Lk.new(mr.outputs['Result'], b.inputs['Emission Strength'])
     bp = N.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.3; Lk.new(nz.outputs['Fac'], bp.inputs['Height'])
     Lk.new(bp.outputs['Normal'], b.inputs['Normal'])
@@ -413,6 +414,8 @@ def animate(sc, P, M, S1, S2, S3, tank, root):
         Mr = Matrix.Translation(Vector((0, 0, hthk / 2))) @ Matrix.Rotation(ang, 4, 'X') @ Matrix.Translation(Vector((0, 0, -hthk / 2)))
         z = max(z, 0.0001)      # flipped over: lands flat (back face up) on the floor
         return Matrix.Translation(Vector((0, y, z))) @ Mr
+    global G1_AT, G2_AT
+    G1_AT = g1_at
     Ri = root.matrix_world.inverted()
     g1.parent = root
     key_frames(g1, [(f, g1_at((f - 1) / FPS)) for f in range(F(19.2), F(T['shatter']) + 1)])
@@ -471,6 +474,7 @@ def animate(sc, P, M, S1, S2, S3, tank, root):
         p0_ = rest_flat.to_translation(); p1_ = g2_rest
         mid = p0_.lerp(p1_, u); mid.z += 0.10 * math.sin(math.pi * u)
         return Matrix.Translation(mid)
+    G2_AT = g2_at
     g2.parent = root
     key_frames(g2, [(f, g2_at((f - 1) / FPS)) for f in range(F(22.4), F(27.60) + 1)])
     gl = g2.location.copy()
@@ -646,7 +650,7 @@ def animate_micro(S1, S2, S3):
     for f in range(F(8.6), F(10.95) + 1):
         t = (f - 1) / FPS; x = 70 - 85 * (t - 8.6) / (10.95 - 8.6)
         ang = -(x - 70) / r
-        Mx = Matrix.Translation(M1 + Vector((x, 10, 0.97 + r))) @ Matrix.Rotation(math.pi / 2, 4, 'Z') @ Matrix.Rotation(ang, 4, 'X') @ Matrix.Diagonal((1, r / 9.0, r / 9.0, 1))
+        Mx = Matrix.Translation(M1 + Vector((x, 30, 0.97 + r))) @ Matrix.Rotation(math.pi / 2, 4, 'Z') @ Matrix.Rotation(ang, 4, 'X') @ Matrix.Diagonal((1, r / 9.0, r / 9.0, 1))
         pts.append((f, Mx))
     key_frames(h, pts)
     vis([h], [(8.6, 10.95)])
@@ -724,13 +728,13 @@ def camera(sc, P):
         (13.80, sph(PC + Vector((0, -0.020, 0)), -6, 52, 0.21), PC + Vector((0, -0.018, 0)), 45, 0),
         (14.60, sph(PC + Vector((0.006, -0.022, 0)), 2, 52, 0.20), PC + Vector((0.004, -0.020, 0)), 45, 0),
         (15.40, sph(PC + Vector((0.010, -0.010, 0)), 8, 50, 0.19), PC + Vector((0.006, -0.010, 0)), 45, 0),
-        (16.15, sph(CUT_CH, -88, 8, 0.090), CUT_CH, 50, 0),
-        (17.50, sph(CUT_CH, -86, 9, 0.105), CUT_CH, 50, 0),
-        (18.92, sph(CUT_CH, -84, 10, 0.125), CUT_CH, 50, 0),
+        (16.15, sph(CUT_CH, -88, 7, 0.070), CUT_CH, 95, 0),
+        (17.50, sph(CUT_CH, -86, 8, 0.080), CUT_CH, 95, 0),
+        (18.92, sph(CUT_CH, -84, 9, 0.095), CUT_CH, 95, 0),
         (19.60, sph(PC, -18, 38, 0.34), PC, 40, 0),
         (19.95, sph(PC + Vector((0, -0.04, 0)), -16, 34, 0.36), PC + Vector((0, -0.04, -0.01)), 40, 0),
-        (20.20, sph(Vector((0, -0.49, TOP - 0.15)), -18, 22, 0.55), Vector((0, -0.49, TOP - 0.15)), 35, 0),
-        (20.52, sph(FL + Vector((0, 0, 0.02)), -16, 45, 0.55), FL, 35, 0),
+    ] + follow(G1_AT, 20.05, 20.50, -20, 18, 0.34, 35, Vector((0, 0, 0.0))) + [
+        (20.85, sph(FL + Vector((0, 0, 0.0)), -16, 40, 0.48), FL, 35, 0),
         (21.40, sph(FL + Vector((0, 0, 0.02)), -10, 50, 0.46), FL, 35, 0),
         (22.40, sph(FL + Vector((0.02, 0, 0.02)), -4, 54, 0.42), FL + Vector((0.02, 0, 0)), 35, 0),
         (23.05, sph(TANKP, -14, 26, 0.42), TANKP, 40, 0),
@@ -747,35 +751,34 @@ def camera(sc, P):
     segs.append([
         (25.55, sph(TANKP + Vector((0, -0.001, -0.035)), -2, 12, 0.010), TANKP + Vector((0, -0.001, -0.035)), 45, 0),
         (25.85, sph(TANKP, -8, 22, 0.26), TANKP + Vector((0, -0.03, 0.02)), 40, 0),
-        (26.05, sph(TANKP + Vector((0, -0.12, -0.15)), -10, 18, 0.45), TANKP + Vector((0, -0.12, -0.15)), 35, 0),
-        (26.42, sph(FL2 + Vector((0, 0, 0.03)), -10, 30, 0.42), FL2 + Vector((0, 0, 0.02)), 35, 0),
+    ] + follow(G2_AT, 26.05, 26.45, -12, 20, 0.36, 35, Vector((0, 0, 0.0))) + [
         (26.85, sph(FL2 + Vector((0, 0, 0.03)), -12, 32, 0.38), FL2 + Vector((0, 0, 0.03)), 35, 0),
         (27.25, sph((PC + FL2) / 2, -14, 26, 0.55), (PC + FL2) / 2, 35, 0),
         (27.70, sph(PC, -8, 46, 0.24), PC, 42, 0),
         (28.60, sph(PC, -4, 50, 0.22), PC + Vector((0.002, 0.004, 0)), 42, 0),
         (29.80, sph(PC, 4, 54, 0.21), PC + Vector((0.002, 0.004, 0)), 42, 0),
-        (30.60, sph(TOUCH, 6, 40, 0.085), TOUCH, 50, 0),
-        (31.90, sph(TOUCH, 2, 36, 0.068), TOUCH, 50, 0),
-        (32.80, sph(TOUCH, -2, 40, 0.085), TOUCH + Vector((0, 0, 0)), 50, 0),
+        (30.60, sph(TOUCH, -30, 50, 0.13), TOUCH, 50, 0),
+        (31.90, sph(TOUCH, -36, 52, 0.11), TOUCH, 50, 0),
+        (32.80, sph(TOUCH, -40, 54, 0.12), TOUCH + Vector((0, 0, 0)), 50, 0),
         (33.72, sph(PC, -6, 44, 0.24), PC, 42, 0),
         (34.60, sph(BAT, -10, 48, 0.20), BAT, 42, 0),
         (35.60, sph(BAT, -14, 44, 0.16), BAT, 45, 0),
         (36.30, sph(BAT + Vector((0.02, -0.025, 0)), -18, 38, 0.11), BAT + Vector((0.02, -0.025, 0.004)), 45, 0),
         (36.86, sph(BAT + Vector((0.02, -0.025, 0)), -18, 38, 0.105), BAT + Vector((0.02, -0.025, 0.004)), 45, 0),
-        (37.35, sph(W_((0, P['bat_rest'].y, 0.0032)), -88, 6, 0.060), W_((0, P['bat_rest'].y, 0.0032)), 50, 0),
-        (37.75, sph(W_((0, P['bat_rest'].y, 0.0032)), -89, 2, 0.006), W_((0, P['bat_rest'].y, 0.0032)), 50, 0),
+        (37.35, sph(W_((0, P['bat_rest'].y, 0.0032)), -88, 6, 0.070), W_((0, P['bat_rest'].y, 0.0032)), 95, 0),
+        (37.75, sph(W_((0, P['bat_rest'].y, 0.0032)), -89, 2, 0.010), W_((0, P['bat_rest'].y, 0.0032)), 95, 0),
     ])
     C3 = M3 + Vector((0, 0, 2.0))
     segs.append([
         (37.75, C3 + Vector((0, -6, 0.3)), C3, 50, 0),
-        (38.40, C3 + Vector((-2, -15, 1.0)), C3 + Vector((-2, 0, 0)), 40, 0),
-        (39.30, C3 + Vector((2, -17, 1.2)), C3 + Vector((0, 0, 0)), 40, 0),
+        (38.40, C3 + Vector((-2, -10, 0.8)), C3 + Vector((-2, 0, 0)), 40, 0),
+        (39.30, C3 + Vector((2, -11, 1.0)), C3 + Vector((0, 0, 0)), 40, 0),
         (40.30, C3 + Vector((0, -6, 0.3)), C3, 50, 0),
     ])
     segs.append([
-        (40.30, sph(W_((0, P['bat_rest'].y, 0.0032)), -89, 2, 0.010), W_((0, P['bat_rest'].y, 0.0032)), 50, 0),
-        (40.75, sph(BMS, -60, 14, 0.06), BMS, 50, 0),
-        (41.50, sph(BMS, -50, 18, 0.075), BMS, 50, 0),
+        (40.30, sph(W_((0, P['bat_rest'].y, 0.0032)), -89, 2, 0.012), W_((0, P['bat_rest'].y, 0.0032)), 95, 0),
+        (40.75, sph(BMS, -150, 30, 0.07), BMS, 90, 0),
+        (41.50, sph(BMS, -140, 34, 0.08), BMS, 90, 0),
         (42.40, sph(LEFT, -62, 14, 0.20), LEFT, 40, 0),
         (43.20, sph(LEFT, -66, 12, 0.18), LEFT, 40, 0),
         (44.56, sph(LEFT, -70, 12, 0.17), LEFT, 40, 0),
@@ -788,6 +791,20 @@ def camera(sc, P):
     ])
     bake_camera(cam, segs)
     return cam
+
+
+G1_AT = G2_AT = None
+
+
+def follow(path, t0, t1, az, el, dist, lens, off):
+    """camera keys that keep a moving object (world-matrix path) centred"""
+    out = []; n = max(2, int(round((t1 - t0) / 0.1)))
+    for i in range(n + 1):
+        t = t0 + (t1 - t0) * i / n
+        M = path(t); c = M @ Vector((0, 0, 0.0004)) + off
+        c = M @ Vector((0, 0, 0)) + off
+        out.append((t, sph(c, az, el, dist), c, lens, 0))
+    return out
 
 
 def bake_camera(cam, segs):

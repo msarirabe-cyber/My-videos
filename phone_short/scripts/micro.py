@@ -77,7 +77,7 @@ def build_m1():
     ad = N.new('ShaderNodeMath'); ad.operation = 'ADD'; Lk.new(s.outputs[0], ad.inputs[0]); Lk.new(nz.outputs['Fac'], ad.inputs[1])
     gt = N.new('ShaderNodeMath'); gt.operation = 'GREATER_THAN'; gt.inputs[1].default_value = 1.05; Lk.new(ad.outputs[0], gt.inputs[0])
     mu = N.new('ShaderNodeMath'); mu.operation = 'MULTIPLY'; Lk.new(gt.outputs[0], mu.inputs[0]); Lk.new(on.outputs[0], mu.inputs[1])
-    mu2 = N.new('ShaderNodeMath'); mu2.operation = 'MULTIPLY'; mu2.inputs[1].default_value = 5.0; Lk.new(mu.outputs[0], mu2.inputs[0])
+    mu2 = N.new('ShaderNodeMath'); mu2.operation = 'MULTIPLY'; mu2.inputs[1].default_value = 2.5; Lk.new(mu.outputs[0], mu2.inputs[0])
     b.inputs['Emission Color'].default_value = (0.25, 0.85, 1.0, 1)
     Lk.new(mu2.outputs[0], b.inputs['Emission Strength'])
     S['switch_mat'] = bmat
@@ -130,7 +130,7 @@ def build_m1():
     S['beam_light'] = link(bpy.data.objects.new('BeamLight', l)); S['beam_light'].location = M1 + Vector((0, 20, 13.5))
     # giant hair (70 um vs ~20 nm lines -> shown huge)
     hm = hair_mat(); S['hair_mat'] = hm
-    h = hair('HairM1', 9.0, 400, hm); S['hair'] = h
+    h = hair('HairM1', 9.0, 110, hm); S['hair'] = h
     return S
 
 
