@@ -1,4 +1,11 @@
 # Credits - How to Build a Tepee
-- "Awinita" (https://skfb.ly/6yypM) by Seleech is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: rebuilt on a MakeHuman (CC0) body with a rig and face rig; clothing re-fitted.
-- Prairie grass/terrain/sky: Poly Haven (CC0).
+- "Awinita" (https://skfb.ly/6yypM) by Seleech is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: rebuilt on a MakeHuman (CC0) body with a rig and face rig (face, skin tone, two braids, build); the original's costume (feather headdress, crop top, bow) was NOT used - she wears a buckskin dress and moccasins instead.
+- Body, rig, face units, eyes, eyebrows, lashes, teeth, skin base (young_asian_female, recoloured): MakeHuman / MPFB2 system assets (CC0).
+- Dress: "Mycenaean Tunic" by WDG, MakeHuman asset pack dress01 (CC0). Modified: recoloured as smoked buckskin, pushed 1.4 cm off the body.
+- Moccasins: "MJ cloth shoes" by MargaretToigo, MakeHuman asset pack shoes01 (CC0). Modified: recoloured as buckskin.
+- Hair: "braid01" MakeHuman system asset (CC0). Modified: the braid split into two braids, one behind each shoulder.
+- Grass clumps (grass_medium_01/02), stone (stone_01), ground textures (aerial_grass_rock, dry_ground_rocks): Poly Haven (CC0).
+- Sky: Blender's physical (Nishita) sky - procedural, no external asset.
+- Poles, rope, hide cover, liner, smoke flaps, sewn hides, awl, sinew, firewood, fire, smoke, wind streaks: built in code for this video.
+- Sound effects: synthesized in code (tepee_short/audio/make_sfx.py).
 - Motion capture: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), created with funding from NSF EIA-0196217.

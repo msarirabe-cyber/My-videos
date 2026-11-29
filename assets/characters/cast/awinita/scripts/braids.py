@@ -43,7 +43,7 @@ def two_braids(hair, dx=0.085, spread_deg=9.0, top_z=1.465):
         nv = [g for g in d["geom"] if isinstance(g, bmesh.types.BMVert)]
         # rotate about the nape so the braid hangs a little outward, then move sideways
         R = Matrix.Rotation(np.radians(side * spread_deg), 4, 'Y')
-        M = Matrix.Translation(top + Vector((side * dx, 0.004, -0.01))) @ R @ Matrix.Translation(-top)
+        M = Matrix.Translation(top + Vector((side * dx, 0.022, -0.01))) @ R @ Matrix.Translation(-top)
         for v in nv:
             v.co = Wi @ (M @ (W @ v.co))
     bmesh.ops.delete(bm, geom=geom, context='VERTS')

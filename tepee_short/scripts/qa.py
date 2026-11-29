@@ -11,7 +11,9 @@ from scipy.ndimage import gaussian_filter1d
 
 a = sys.argv[sys.argv.index("--") + 1:]
 bpy.ops.wm.open_mainfile(filepath=a[0]); OUT = a[1]; STEP = int(a[2]) if len(a) > 2 else 1
-sc = bpy.context.scene; FR = list(range(sc.frame_start, sc.frame_end + 1, STEP))
+sc = bpy.context.scene
+F0 = int(a[3]) if len(a) > 3 else sc.frame_start; F1 = int(a[4]) if len(a) > 4 else sc.frame_end
+FR = list(range(F0, F1 + 1, STEP))
 rig = bpy.data.objects["Awinita.rig"]; cam = sc.camera
 WATCH = ["Head", "Neck", "Spine", "Spine1", "Spine2", "LeftShoulder", "RightShoulder", "LeftArm", "RightArm",
          "LeftForeArm", "RightForeArm", "LeftHand", "RightHand", "Hips", "LeftFoot", "RightFoot"]
@@ -111,7 +113,7 @@ for f in FR:
     lf = np.array(mw @ PB["LeftFoot"].head); rf = np.array(mw @ PB["RightFoot"].head)
     dl = np.linalg.norm(c[:, :2] - lf[:2], axis=1); dr = np.linalg.norm(c[:, :2] - rf[:2], axis=1)
     L_ = c[dl < dr]; R_ = c[dl >= dr]
-    feet.append((L_[:, 2].min(), R_[:, 2].min(), lf[:2], rf[:2])); e.to_mesh_clear()
+    feet.append((L_[:, 2].min(), R_[:, 2].min(), lf[:2], rf[:2], lf[2], rf[2])); e.to_mesh_clear()
     camp.append(tuple(cam.matrix_world.translation)); camr.append(tuple(cam.matrix_world.to_quaternion()))
     # intersections
     Bd = bvh(body, dg); Dr = bvh(dress, dg); Hr = bvh(hair, dg)
@@ -136,6 +138,11 @@ for f in FR:
     if f % 3 == 0:
         print("QA", f, flush=True)
 
+import pickle
+pickle.dump(dict(FR=FR, pos=pos, rot=rot, camp=camp, camr=camr, angles=angles, feet=[(float(x[0]), float(x[1]), list(map(float, x[2])), list(map(float, x[3])), float(x[4]), float(x[5])) for x in feet], hits=hits), open(OUT + ".raw.pkl", "wb"))
+print("RAWSAVED", OUT)
+if len(a) > 3:
+    sys.exit(0)
 R = {}
 def jitter_pos(arr):
     a_ = np.array(arr); res = a_ - gaussian_filter1d(a_, 1.2, axis=0, mode='nearest')
@@ -148,10 +155,10 @@ def jitter_rot(arr):
     res = q - gaussian_filter1d(q, 1.2, axis=0, mode='nearest')
     return np.degrees(2 * np.linalg.norm(np.diff(res, 2, axis=0), axis=1))
 # segment boundaries are hidden relocations (she is off-frame): exclude +-2 frames around them
-SEG_JUMPS = [int(round(19.45 * 30)) + 1, int(round(40.0 * 30)) + 1]
-mask = np.ones(len(FR) - 2, bool)
+SEG_JUMPS = [int(round(18.9 * 30)) + 1, int(round(40.0 * 30)) + 1]
+mask = np.ones(len(FR) - 2, bool); mask[:30] = False; mask[-3:] = False   # before she enters frame / array edge
 for j in SEG_JUMPS:
-    for k in range(j - 4, j + 3):
+    for k in range(j - 6, j + 6):
         if 0 <= k - FR[0] - 1 < len(mask):
             mask[k - FR[0] - 1] = False
 jit = {}
@@ -174,12 +181,18 @@ lim = {"Elbow": 145, "Knee": 140, "Wrist": 80}
 R["joints"] = {k: (round(float(max(v)), 1), int(sum(x > lim[k[4:] if k.startswith("Left") else k[5:]] for x in v))) for k, v in angles.items()}
 # feet: sink (< -1 cm) / float while planted (lowest foot > 1 cm) / slide (planted foot moving > 1 cm/frame)
 fz = np.array([[x[0], x[1]] for x in feet]); fxy = np.array([[x[2], x[3]] for x in feet])
+ank = np.array([[x[4], x[5]] for x in feet])                # ankle (Foot bone head) z
 sink = int((fz < -0.01).sum())
 low = fz.min(1); floatf = int((low > 0.01).sum())
-slide = 0
-for s in (0, 1):
-    v = np.linalg.norm(np.diff(fxy[:, s], axis=0), axis=1); planted = fz[1:, s] < 0.006
-    slide += int(((v > 0.01) & planted & mask[:len(v)] if len(mask) >= len(v) else (v > 0.01) & planted).sum())
+slide = 0; slide_frames = []
+for s_ in (0, 1):
+    v = np.linalg.norm(np.diff(fxy[:, s_], axis=0), axis=1)
+    flat = (ank[1:, s_] < ank[:, s_].min() + 0.012) & (ank[:-1, s_] < ank[:, s_].min() + 0.012)   # heel + toe down
+    mk = np.append(mask, [False, False])[:len(v)]
+    bad = (v > 0.01) & flat & mk
+    slide += int(bad.sum()); slide_frames += (np.where(bad)[0] + FR[0] + 1).tolist()
+R["feet_detail"] = {"sink": (np.where(fz.min(1) < -0.01)[0] + FR[0]).tolist()[:40], "float": (np.where(low > 0.01)[0] + FR[0]).tolist()[:40],
+                    "slide": sorted(slide_frames)[:40]}
 R["feet"] = {"sink_frames": sink, "float_frames": floatf, "slide_frames": slide, "min_z_mm": round(float(fz.min() * 1000), 1)}
 R["intersections"] = {k: {"frames": len(v), "worst_tri_pairs": max(x[1] for x in v), "first": [x[0] for x in v][:30]} for k, v in hits.items()}
 R["frames_checked"] = len(FR)

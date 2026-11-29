@@ -149,7 +149,7 @@ def add_fade(m):
 def pole_mesh(name, mat, length=L, rf=RF, rt=RT, sides=12, segs=10):
     vs, fs = [], []
     rng = np.random.default_rng(abs(hash(name)) % 2**32)
-    bend = rng.normal(0, 0.012, 2)
+    bend = np.zeros(2)          # straight (the clearance solve assumes straight poles)
     for i in range(segs + 1):
         s = i / segs; z = s * length; r = rf + (rt - rf) * s
         off = bend * math.sin(math.pi * s)
@@ -232,22 +232,29 @@ def final_poles(C):
         foot = np.array([R * math.cos(a), R * math.sin(a), 0.0])
         radial = np.array([math.cos(a), math.sin(a), 0.0])
         tang = np.array([-math.sin(a), math.cos(a), 0.0])
-        if n < 3:
-            cross = C + 0.045 * radial + 0.03 * tang          # the tied three: touching, bound by the rope
-        else:
-            cross = C + 0.02 * radial
-        for it in range(200):
+        base = C + 0.045 * radial + 0.03 * tang if n < 3 else C + 0.02 * radial
+
+        def clear(cross):
             d = cross - foot; d /= np.linalg.norm(d)
             tip = foot + d * L
-            ok = True
             for k2, (f2, d2) in out.items():
                 dist, s1, s2 = seg_dist(foot, tip, f2, f2 + d2 * L)
-                need = rad_at(s1) + rad_at(s2) + 0.003
-                if dist < need:
-                    ok = False; break
-            if ok:
+                if dist < rad_at(s1) + rad_at(s2) + 0.008:
+                    return None
+            return d
+        # smallest offset (up the crotch, sideways, outward) that rests clear of every pole already placed
+        cands = []
+        for dz in np.arange(0, 1.51, 0.03):
+            for dt in np.arange(-0.18, 0.181, 0.03):
+                for dr in (0.0, 0.04, 0.08, 0.13, 0.2, 0.28, 0.38):
+                    cands.append((dz + abs(dt) * 1.5 + dr * 2, dz, dt, dr))
+        cands.sort()
+        d = None
+        for _, dz, dt, dr in cands:
+            d = clear(base + np.array([0, 0, dz]) + dt * tang + dr * radial)
+            if d is not None:
                 break
-            cross = cross + 0.006 * radial + np.array([0, 0, 0.004])
+        assert d is not None, ("no clear rest for pole", k)
         out[k] = (foot, d)
     return out
 
@@ -485,3 +492,56 @@ def key_pole(obj, state, frames):
         obj.location = Vector(foot); obj.rotation_quaternion = q
         obj.keyframe_insert("location", frame=f); obj.keyframe_insert("rotation_quaternion", frame=f)
     linearize(obj)
+
+
+# ---------------------------------------------------------------- cover from the real pole envelope
+def _hull_radius(pts, thetas):
+    """radius of the 2D convex hull of `pts` along each direction theta (rays from the origin)"""
+    from scipy.spatial import ConvexHull
+    h = ConvexHull(pts); poly = pts[h.vertices]
+    out = []
+    for th in thetas:
+        d = np.array([math.cos(th), math.sin(th)])
+        best = 0.0
+        for i in range(len(poly)):
+            a, b = poly[i], poly[(i + 1) % len(poly)]
+            e = b - a; M = np.array([[d[0], -e[0]], [d[1], -e[1]]])
+            if abs(np.linalg.det(M)) < 1e-9:
+                continue
+            t, u = np.linalg.solve(M, a)
+            if t > 0 and -1e-6 <= u <= 1 + 1e-6:
+                best = max(best, t)
+        out.append(best)
+    return np.array(out)
+
+
+def envelope_geometry(C, off=0.03, z_lo=0.06, z_hi=4.05, nu=72, nv=24, door=True, inner=False):
+    """cover (or liner with inner=True, off<0) vertices on the pole envelope at each height:
+    u = angle from the back (0) .. door (1), v = height fraction"""
+    fin = final_poles(C)
+    us = np.linspace(-1, 1, nu + 1); thetas = [math.pi * (1 + u) for u in us]
+    vs, uvs = [], []
+    for j in range(nv + 1):
+        z = z_lo + (z_hi - z_lo) * j / nv
+        pts, rads = [], []
+        for k, (f, d) in fin.items():
+            t = (z - f[2]) / d[2]; p = f + d * t; pts.append(p[:2]); rads.append(rad_at(t / L))
+        pts = np.array(pts); rmax = max(rads)
+        if inner:
+            rr = np.array([min(np.hypot(*p) for p in pts)] * len(thetas)) - rmax + off
+        else:
+            rr = _hull_radius(pts, thetas) + rmax + off + 0.05 * (z / z_hi) ** 2
+        for th, r, u in zip(thetas, rr, us):
+            vs.append((r * math.cos(th), r * math.sin(th), z)); uvs.append((abs(u), z / z_hi))
+    faces = []; W = nu + 1
+    for j in range(nv):
+        z0 = z_lo + (z_hi - z_lo) * j / nv
+        for i in range(nu):
+            a = j * W + i
+            if door:
+                ang = math.pi * (1 + (us[i] + us[i + 1]) / 2)
+                ycen = 2.4 * math.sin(ang); zd = 1.85
+                if math.cos(ang) > 0.8 and z0 < zd and abs(ycen) < DOOR_HALF * math.sqrt(max(0.0, 1 - (z0 / zd) ** 2)):
+                    continue
+            faces.append((a, a + 1, a + W + 1, a + W))
+    return vs, faces, uvs

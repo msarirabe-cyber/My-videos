@@ -12,7 +12,7 @@ SEGMENTS = [
                                 ("point", 4.9, 6.7, 0), ("point_direct_traffic", 20.1, 21.0, 0),
                                 ("point_direct_traffic", 17.9, 18.75, 0), ("idle_still", 4.0, 4.8, 0), ("point_direct_traffic", 6.0, 8.4, 0),
                                 ("idle_still", 3.0, 11.0, 0, 0.7)]),
-    (19.45, (1.30, 0.0), -90, [("idle_still", 1.0, 4.4, 0), ("walk", 3.0, 5.6, 25), ("walk", 3.0, 4.1, 0), ("idle_still", 1.0, 2.2, 0),
+    (18.9, (1.30, 0.0), -90, [("idle_still", 1.0, 4.95, 0), ("walk", 3.0, 5.6, 25), ("walk", 3.0, 4.1, 0), ("idle_still", 1.0, 2.2, 0),
                                 ("point", 4.9, 6.5, 0), ("idle_still", 1.0, 11.4, 0, 0.7)]),
     (40.0, None, -90, [("walk", 3.0, 4.1, 0), ("idle_still", 2.0, 11.4, 0), ("walk", 0.4, 3.0, 0)]),
 ]
@@ -64,7 +64,8 @@ def animate(rig):
         if at is None:                      # continue exactly where the previous segment ended
             h = results[-1].hips[F(t0) - results[-1].frames[0]]
             at = (float(h[0]), float(h[1]))
-        res = posefix.apply_clean(rig, seq, start_frame=F(t0), at=at, heading=hd, name=f"seg_{t0}")
+        res = posefix.apply_clean(rig, seq, start_frame=F(t0), at=at, heading=hd, name=f"seg_{t0}", sigma=1.8, sigma2=2.4)
+        posefix.smooth_action_upper(rig, res.action, 1.6, 2.8)
         for tn in NODS:
             if res.frames[0] + 10 < F(tn) < res.frames[1] - 30:
                 mocap.nod(rig, res, F(tn), count=1, deg=8.0, cycle=0.6)
@@ -74,6 +75,8 @@ def animate(rig):
         assert res.frames[1] >= F(t_next) - 1, ("segment too short", t0, res.frames, F(t_next))
         merge_into(master, res.action, F(t_next) - 1)
     rig.animation_data.action = master
+    # the mocap plants the body's soles; the moccasin soles sit 3.1 cm lower -> lift so the moccasins stand ON the ground
+    rig.location.z += 0.033
     # strip finger keys (mocap has none useful) and set the relaxed hand pose
     posefix.relax_hands(rig)
     # visibility: hidden before the first segment

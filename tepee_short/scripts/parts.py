@@ -119,12 +119,12 @@ def build_rope(poles):
 
 # ------------------------------------------------------------------ cover, flaps, liner
 def build_cover():
-    vs, fs, uvs = tipi.cover_geometry(C0)
+    vs, fs, uvs = tipi.envelope_geometry(C0)
     o = mesh_obj("cover", vs, fs, tipi.hide_mat())
     tipi.set_uv(o, uvs)
     # tilt shape key
     o.shape_key_add(name="Basis")
-    vs1, _, _ = tipi.cover_geometry(C1)
+    vs1, _, _ = tipi.envelope_geometry(C1)
     k = o.shape_key_add(name="tilt")
     for i, v in enumerate(vs1):
         k.data[i].co = Vector(v)
@@ -144,9 +144,9 @@ def build_cover():
 
 def build_liner():
     """inner lining: hides hung from the poles, floor to ~1.5 m, a hand's width inside the poles"""
-    vs, fs, uvs = tipi.cover_geometry(C0, off=-0.11, s_lo=0.0, s_hi=0.33, nu=72, nv=6, door=True)
+    vs, fs, uvs = tipi.envelope_geometry(C0, off=-0.18, z_lo=0.0, z_hi=1.5, nu=72, nv=6, door=True, inner=True)
     o = mesh_obj("liner", vs, fs, tipi.hide_mat("liner_hide", wrap=False))
-    tipi.set_uv(o, [(u, v * 0.2) for u, v in uvs])
+    tipi.set_uv(o, [(u, v * 0.35) for u, v in uvs])
     m = o.data.materials[0]
     md = o.modifiers.new("solid", 'SOLIDIFY'); md.thickness = 0.005
     # rises from the ground: vertex z scaled by a keyed object scale (origin on the floor)
@@ -194,7 +194,7 @@ def build_flaps():
             return keys[-1][1]
         flaps.append((o, emp, corners, n_out, piv))
         pmf = tipi.add_fade(tipi.pole_mat()); pmf.name = f"peeled_pine_flap{side}"
-        po = tipi.pole_mesh(f"flap_pole_{side}", pmf, length=6.9, rf=0.04, rt=0.02)
+        po = tipi.pole_mesh(f"flap_pole_{side}", pmf, length=7.6, rf=0.04, rt=0.02)
         po.rotation_mode = 'QUATERNION'
         foot_a0 = math.radians(180 - 28 * side)
         for f in range(1, NF + 1):
@@ -203,11 +203,11 @@ def build_flaps():
             Rm = Matrix.Rotation(ang * side, 4, axis)
             tipc = Vector(piv) + Rm @ vs[2]
             fa = foot_a0 + (ang - open0) * 0.9 * side
-            foot = Vector((3.4 * math.cos(fa), 3.4 * math.sin(fa), 0))
+            foot = Vector((5.2 * math.cos(fa), 5.2 * math.sin(fa), 0))
             d = (tipc - foot).normalized()
             # pole tip sits in the pocket: pole length so that its tip ends at the corner
             po.location = foot; po.rotation_quaternion = quat_from_z(d)
-            po.scale = (1, 1, (tipc - foot).length / 6.9)
+            po.scale = (1, 1, (tipc - foot).length / 7.6)
             po.keyframe_insert("location", frame=f); po.keyframe_insert("rotation_quaternion", frame=f)
             po.keyframe_insert("scale", frame=f)
         linearize(emp)
@@ -243,7 +243,7 @@ def flat_hide(name, seed, mat, cx):
     c = len(out)
     fs = [(i, (i + 1) % c, c) for i in range(c)]
     o = mesh_obj(name, vs, fs, mat)
-    tipi.set_uv(o, [(0.3 + 0.1 * (x - cx), 0.3 + 0.1 * y) for x, y, z in vs])
+    tipi.set_uv(o, [(0.07 + 0.018 * (x - cx), 0.17 + 0.03 * y) for x, y, z in vs])   # inside one hide panel: no fake seams
     md = o.modifiers.new("solid", 'SOLIDIFY'); md.thickness = 0.004; md.offset = 1
     md = o.modifiers.new("sub", 'SUBSURF'); md.levels = 1; md.render_levels = 2
     return o
@@ -261,7 +261,7 @@ def build_sewing():
     # bone awl: tapered point, moves on its own along the seam, dipping through at each stitch
     am, nt, out = new_mat("bone"); bs = node(nt, 'ShaderNodeBsdfPrincipled'); nt.links.new(bs.outputs[0], out.inputs[0])
     bs.inputs['Base Color'].default_value = (0.86, 0.80, 0.66, 1); bs.inputs['Roughness'].default_value = 0.45
-    awl = tipi.pole_mesh("awl", am, length=0.16, rf=0.007, rt=0.0005, sides=10, segs=6); awl.parent = grp
+    awl = tipi.pole_mesh("awl", am, length=0.2, rf=0.009, rt=0.0008, sides=10, segs=6); awl.parent = grp
     sm, nt, out = new_mat("sinew"); bs = node(nt, 'ShaderNodeBsdfPrincipled'); nt.links.new(bs.outputs[0], out.inputs[0])
     bs.inputs['Base Color'].default_value = (0.70, 0.60, 0.42, 1); bs.inputs['Roughness'].default_value = 0.6
     n_st = 9
@@ -276,8 +276,8 @@ def build_sewing():
         for tt, z in ((ta, 0.05), (ta + dt * 0.45, 0.005), (ta + dt * 0.8, 0.05)):
             awl.location = (0.0, y, z); awl.rotation_euler = (math.radians(200), math.radians(15), 0)
             awl.keyframe_insert("location", frame=F(tt)); awl.keyframe_insert("rotation_euler", frame=F(tt))
-        st = tipi.pole_mesh(f"stitch_{i}", sm, length=0.07, rf=0.0018, rt=0.0018, sides=6, segs=1)
-        st.parent = grp; st.location = (-0.035, y, 0.0085); st.rotation_euler = (0, math.radians(90), 0)
+        st = tipi.pole_mesh(f"stitch_{i}", sm, length=0.09, rf=0.0035, rt=0.0035, sides=6, segs=1)
+        st.parent = grp; st.location = (-0.045, y, 0.011); st.rotation_euler = (0, math.radians(90), 0)
         vis(st, [(ta + dt * 0.8, P.hide_lift[1])])
         stitches.append(st)
     vis(awl, [(t0 - 0.3, t1 + 0.2)])
@@ -387,7 +387,16 @@ def volume_mat(name, color=(0.55, 0.55, 0.56)):
     sep = node(nt, 'ShaderNodeSeparateXYZ', (-800, -300)); nt.links.new(tc.outputs['Object'], sep.inputs[0])
     hz = node(nt, 'ShaderNodeMapRange', (-600, -300)); hz.name = 'height'
     nt.links.new(sep.outputs[2], hz.inputs[0])
-    mul = node(nt, 'ShaderNodeMath', (-200, -100), operation='MULTIPLY'); nt.links.new(th.outputs[0], mul.inputs[0]); nt.links.new(hz.outputs[0], mul.inputs[1])
+    mul0 = node(nt, 'ShaderNodeMath', (-300, -100), operation='MULTIPLY'); nt.links.new(th.outputs[0], mul0.inputs[0]); nt.links.new(hz.outputs[0], mul0.inputs[1])
+    # soft round edge: density fades out toward the volume's side wall (no visible slab edges)
+    xy = node(nt, 'ShaderNodeVectorMath', (-700, -450), operation='MULTIPLY'); xy.inputs[1].default_value = (1, 1, 0)
+    nt.links.new(tc.outputs['Object'], xy.inputs[0])
+    ln = node(nt, 'ShaderNodeVectorMath', (-550, -450), operation='LENGTH'); nt.links.new(xy.outputs[0], ln.inputs[0])
+    rf = node(nt, 'ShaderNodeMapRange', (-400, -450)); rf.name = 'radial'
+    rf.inputs['From Min'].default_value = 0.1; rf.inputs['From Max'].default_value = 0.5
+    rf.inputs['To Min'].default_value = 1.0; rf.inputs['To Max'].default_value = 0.0
+    nt.links.new(ln.outputs['Value'], rf.inputs[0])
+    mul = node(nt, 'ShaderNodeMath', (-200, -100), operation='MULTIPLY'); nt.links.new(mul0.outputs[0], mul.inputs[0]); nt.links.new(rf.outputs[0], mul.inputs[1])
     g = node(nt, 'ShaderNodeMath', (0, -100), operation='MULTIPLY'); g.name = 'density'; g.inputs[1].default_value = 0.0
     nt.links.new(mul.outputs[0], g.inputs[0])
     geo = node(nt, 'ShaderNodeNewGeometry', (-600, -550)); sp = node(nt, 'ShaderNodeSeparateXYZ', (-400, -550))
@@ -413,6 +422,7 @@ def build_smoke():
     hz = nt.nodes['height']; hz.inputs['From Min'].default_value = 0.4; hz.inputs['From Max'].default_value = 2.6
     hz.inputs['To Min'].default_value = 0.0; hz.inputs['To Max'].default_value = 1.0
     hz.name = 'height'
+    nt.nodes['radial'].inputs['From Min'].default_value = 1.0; nt.nodes['radial'].inputs['From Max'].default_value = 2.1
     # 'fill line': density only below/above a keyed level -> smoke fills down from the top
     d = nt.nodes['density'].inputs[1]
     for t, v in [(0, 0.0), (P.smoke_fill[0], 0.0), (P.smoke_fill[1], 9.0), (P.steer[0], 9.0), (P.steer[1] + 0.8, 4.0),
