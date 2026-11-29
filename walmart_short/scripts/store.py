@@ -6,7 +6,8 @@ Front zone y=-14..-3 is open floor (entrance, checkouts at x>8)."""
 import bpy, math, random
 from mathutils import Vector
 
-PH = "/root/work/ph/"
+import os
+PH = os.path.expanduser('~/work/ph/')
 ROW_X = [-18.2, -13.0, -7.8, -2.6, 2.6, 7.8, 13.0, 18.2]
 ROW_Y0, ROW_Y1 = -3.0, 15.0
 LEVELS = [0.13, 0.64, 1.15, 1.65]
@@ -200,5 +201,5 @@ def build(lite=False):
     w = bpy.data.worlds.new('day'); scn.world = w; w.use_nodes = True
     bg = w.node_tree.nodes['Background']; bg.inputs[0].default_value = (0.85, 0.9, 1.0, 1); bg.inputs[1].default_value = 1.5
     bpy.ops.object.light_add(type='SUN', rotation=(math.radians(55), 0, math.radians(20))); s = bpy.context.object
-    s.data.energy = 3.0; s.name = 'Sun'
+    s.data.energy = 0.0; s.name = 'Sun'
     return store

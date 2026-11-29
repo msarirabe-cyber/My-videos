@@ -49,7 +49,7 @@ def finalize(res):
 
 
 def person(kind, v, seq, at, heading, start=1):
-    r = {'idiot': chars.make_idiot, 'teen': getattr(chars, 'make_cop_teen', chars.make_cop_girl), 'girl': chars.make_cop_girl, 'kid': chars.make_kid}[kind]
+    r = {'idiot': chars.make_idiot, 'teen': chars.make_cop_teen, 'girl': chars.make_cop_girl, 'kid': chars.make_kid}[kind]
     root, arm, meshes = r() if kind == 'idiot' else r(v)
     res = mocap.apply(arm, seq, start_frame=start, at=at, heading=heading)
     return root, arm, meshes, res
@@ -110,7 +110,7 @@ hipsP = P[:, I.T.map['Hips']]
 wb = np.clip((np.arange(nI) - F(14.0)) / 12.0, 0, 1); wb = wb * wb * (3 - 2 * wb)
 fwd = np.array([0, -1.0, 0])
 for side, sx in (('Left', 0.045), ('Right', -0.045)):
-    tgt = hipsP + np.array([sx, 0.17, -0.07])
+    tgt = hipsP + np.array([sx, 0.23, -0.02])
     wrist_ik(I, side, tgt, wb)
 T_ = I.T; Mh = I.M.copy(); Ph = mocap.target_fk(T_, Mh, I.hips)
 wdn = np.clip((np.arange(nI) - F(15.6)) / 15.0, 0, 1); wdn = wdn * wdn * (3 - 2 * wdn)
@@ -218,9 +218,9 @@ V = Vector
 K = [  # time, cam, target, lens, roll(deg)
     (0.00, hp(0.0) + V((0.12, -0.62, 0.02)), hp(0.0), 40, 0),                      # 1 tight on his face
     (0.40, hp(0.4) + V((0.16, -0.80, 0.03)), hp(0.4), 40, 0),
-    (1.75, hp(1.75) + V((0.9, -2.9, 0.15)), ip(1.75) + V((0, -0.35, 0.25)), 30, 0),  #   pull back: him + loaded cart
-    (2.35, hp(2.35) + V((0.75, -2.2, -0.85)), hp(2.35) + V((0, 0, -0.15)), 30, 0),  # 2 low angle
-    (4.25, hp(4.25) + V((0.28, -0.85, -0.32)), hp(4.25), 38, -10),                 #   push to his face, roll
+    (1.75, hp(1.75) + V((1.5, -2.3, 0.3)), ip(1.75) + V((0, -0.35, 0.25)), 30, 0),  #   pull back: him + loaded cart
+    (2.35, hp(2.35) + V((1.55, -1.35, -0.75)), hp(2.35) + V((0, 0, -0.15)), 30, 0),  # 2 low angle
+    (4.25, hp(4.25) + V((0.62, -0.62, -0.3)), hp(4.25), 38, -10),                 #   push to his face, roll
     (5.05, V((-1.4, -4.2, 1.45)), V((-3.4, -8.6, 0.9)), 28, -3),                    # 3 side track along the front aisle
     (6.55, V((-4.1, -7.7, 1.25)), V((-6.1, -9.9, 0.65)), 32, 0),                    #   lands on cop kneeling by a kid
     (7.70, V((-2.2, -12.0, 4.6)), V((-1.0, -1.0, 0.4)), 18, 0),                      # 4 pull back + rise: 3-4 pairs
@@ -231,11 +231,11 @@ K = [  # time, cam, target, lens, roll(deg)
     (12.35, ip(12.35) + V((-1.6, 0.8, 0.85)), s0 + V((-0.4, -2.0, 1.1)), 24, 0),      # 6 follow his run
     (13.40, s0 + V((2.6, 0.9, 1.45)), s0 + V((-0.7, -2.0, 1.0)), 24, 0),              #   reveal pan along cops + kids
     (14.25, s0 + V((2.4, 0.1, 1.35)), s0 + V((0.3, -1.6, 1.0)), 26, 0),
-    (14.85, ip(14.85) + V((0.12, 0.60, -0.04)), ip(14.85) + V((0, 0.16, -0.06)), 40, 0),  # 7 macro: cuffs
-    (15.35, ip(15.35) + V((0.14, 0.70, 0.0)), ip(15.35) + V((0, 0.16, -0.04)), 40, 0),
+    (14.85, ip(14.85) + V((0.38, 0.62, -0.02)), ip(14.85) + V((0, 0.22, -0.04)), 40, 0),  # 7 macro: cuffs
+    (15.35, ip(15.35) + V((0.42, 0.74, 0.02)), ip(15.35) + V((0, 0.22, -0.03)), 40, 0),
     (16.25, ip(16.25) + V((1.2, 2.6, 0.7)), ip(16.25) + V((0, 0, 0.35)), 26, 0),        #   creep out: two cops hold his arms
-    (16.85, hp(16.85) + V((1.4, -1.6, 0.0)), hp(16.85) + V((0, 0, -0.1)), 32, 0),       # 8 swing to his front
-    (18.90, hp(18.9) + V((0.35, -1.0, -0.05)), hp(18.9) + V((0, 0, -0.08)), 40, 0),     #   slow push in on his face
+    (16.85, hp(16.85) + V((0.5, -2.0, 0.0)), hp(16.85) + V((0, 0, -0.1)), 32, 0),       # 8 swing to his front
+    (18.90, hp(18.9) + V((0.08, -1.05, -0.12)), hp(18.9) + V((0, 0, -0.08)), 40, 0),     #   slow push in on his face
 ]
 tk = np.array([k[0] for k in K])
 def interp(vals):
@@ -257,7 +257,7 @@ scn.cycles.use_denoising = True; scn.cycles.denoiser = 'OPENIMAGEDENOISE'
 scn.cycles.max_bounces = 4; scn.cycles.diffuse_bounces = 2; scn.cycles.glossy_bounces = 2; scn.cycles.transmission_bounces = 4
 scn.render.use_motion_blur = False
 rx = int(arg('--res', 720)); scn.render.resolution_x, scn.render.resolution_y = rx, rx * 16 // 9
-scn.view_settings.view_transform = 'AgX'; scn.view_settings.look = 'AgX - Medium High Contrast'; scn.view_settings.exposure = -0.6
+scn.view_settings.view_transform = 'AgX'; scn.view_settings.look = 'AgX - Medium High Contrast'; scn.view_settings.exposure = -1.3
 scn.render.image_settings.file_format = 'PNG'
 if arg('--save'):
     bpy.ops.wm.save_as_mainfile(filepath=arg('--save'))

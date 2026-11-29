@@ -1,6 +1,6 @@
 """Props built in code (no model available): wire shopping cart, big TV box, toy boxes, handcuffs.
 Cart local frame: pushed towards +Y, handle bar along X at y=0, z=1.00; basket y 0.08..0.98."""
-import bpy, math, random
+import bpy, math, random, os
 from mathutils import Vector
 import store
 
