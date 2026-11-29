@@ -117,6 +117,13 @@ for sd in ('Left', 'Right'):
 props.BUCKET['h_back'] = 0.32      # lower back rim: his thighs clear it when he steps over
 props.BUCKET['h_front'] = 0.15     # low front rim: the leg holes open into it, his thighs ride over it
 seat = props.bucket_seat(color=SW['color'], w=w_b, d=d_b, holes=holes, leg_r=0.13)
+if arg('--export-bucket'):
+    import json as _j
+    _j.dump(dict(w=float(w_b), d=float(d_b), holes=[[float(x) for x in h] for h in holes], leg_r=0.13,
+                 color=[float(c) for c in SW['color']], hang_z=0.42, BUCKET={k: float(v) for k, v in props.BUCKET.items()},
+                 usage="props.BUCKET.update(BUCKET); seat = props.bucket_seat(color=color, w=w, d=d, holes=holes, leg_r=leg_r); props.hang_seat(sw, seat, hang_z)"),
+            open(arg('--export-bucket'), 'w'), indent=1)
+    print('BUCKET EXPORTED'); sys.exit(0)
 props.hang_seat(SW, seat, 0.42)
 bpy.context.view_layer.update()
 Mw = rw.M[fw].copy(); Hw = rw.hips[fw] + OFF
