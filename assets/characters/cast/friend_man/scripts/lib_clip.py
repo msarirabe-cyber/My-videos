@@ -125,7 +125,14 @@ def jitter(pos, rot):
                 q[i] = -q[i]
         w = _angvel(q)
         d2r = np.diff(w, 1, axis=0)
+        from scipy.signal import savgol_filter
         zp = _zigzag(d2p, 2.0); zr = _zigzag(d2r, 2.0)
+        # a real shake also has a visible high-frequency DISPLACEMENT: residual from a 5-frame quadratic fit
+        if len(a) >= 7:
+            rp = np.linalg.norm(a - savgol_filter(a, 5, 2, axis=0), axis=1)            # mm
+            rw = np.linalg.norm(w - savgol_filter(w, 5, 2, axis=0), axis=1)            # deg/frame
+            zp = zp & (rp[2:-2][:len(zp)] > 0.8)
+            zr = zr & (rw[1:-2][:len(zr)] > 0.8)
         bad = int(zp.sum() + zr.sum())
         fr = sorted(set((np.nonzero(zp)[0] + 2).tolist() + (np.nonzero(zr)[0] + 2).tolist()))
         out[b] = (round(float(np.linalg.norm(d2p, axis=1).max()), 2), round(float(np.linalg.norm(d2r, axis=1).max()), 2), bad, fr[:12])
