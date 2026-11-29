@@ -260,6 +260,11 @@ Pq = mocap.target_fk(T, one.M, one.hips)[0]
 scn.frame_set(fref + 1); bpy.context.view_layer.update()
 ph = np.array(T.arm.matrix_world @ T.arm.pose.bones[T.bnames[T.j('RightHand')]].head)
 print('DBGJ write err', round(e1, 4), 'fk Rhand', np.round(Pq[T.j('RightHand')], 3), 'target', np.round(hw - r_fwd * 0.045, 3), 'posed', np.round(ph, 3), 'jug', np.round(np.array(jug.matrix_world.translation), 3))
+# open the hand flat first (fingers straight, thumb out) so only the palm meets the handle
+for fg in ('Index', 'Middle', 'Ring', 'Pinky'):
+    for k in range(3):
+        one.M = hp._curl_one(T, one.M, 'Right', 0, fg, k, -12.0)
+wr1()
 for sd, push in (('Right', -r_palm),):
     d = hp.fit_hold(T, one, sd, jmesh, push, fref + 1, wr1, clearance=0.003, curl_fingers=False)
     r = hp.grip_joints(T, one, sd, jmesh, fref + 1, wr1, clearance=0.002)
