@@ -479,6 +479,87 @@ import confetti
 piv.rotation_euler = (0, 0, 0); scn.frame_set(F0); bpy.context.view_layer.update()
 CONF = confetti.load(os.path.join(REPO, 'swing_short/parts/confetti_810.json'), arm_i, pivot=piv)
 print('CONFETTI loaded', len(CONF) if CONF is not None else None)
+# pieces on his curved body: lift each one along the body normal until its lowest corner is >= 1 mm off
+# every surface (checked on the first frame here, on every frame in --confscan; extra lift from that scan)
+def _conf_lift(pieces, frames, clear=0.001, cap=0.015):
+    """triangle-exact: on each listed frame, a body piece that overlaps (or is within 1 mm of) his meshes
+    is moved out along the body normal at its centre (normal oriented toward the piece's side), 0.5 mm
+    steps, never more than 1.5 cm in total; bone-parented, so the lift stays with him"""
+    from mathutils.bvhtree import BVHTree
+    lifted = {}
+    for f in frames:
+        scn.frame_set(f); dg = bpy.context.evaluated_depsgraph_get()
+        bts = []
+        for o in mesh_i:
+            eo = o.evaluated_get(dg); me = eo.to_mesh(); m2 = eo.matrix_world
+            bts.append(BVHTree.FromPolygons([m2 @ v.co for v in me.vertices], [tuple(pl.vertices) for pl in me.polygons])); eo.to_mesh_clear()
+        for c in pieces:
+            for it in range(int(cap / 0.0005)):
+                m2 = c.matrix_world
+                vs = [m2 @ v.co for v in c.data.vertices]
+                ct = BVHTree.FromPolygons(vs, [tuple(pl.vertices) for pl in c.data.polygons])
+                hit = any(ct.overlap(bt) for bt in bts)
+                cen = sum(vs, Vector()) / len(vs)
+                near = None
+                for bt in bts:
+                    r = bt.find_nearest(cen)
+                    if r[0] is not None and (near is None or r[3] < near[3]):
+                        near = r
+                mind = min(min((bt.find_nearest(v)[3] for v in vs if bt.find_nearest(v)[0] is not None), default=1) for bt in bts)
+                if not hit and mind >= clear:
+                    break
+                if lifted.get(c.name, 0) >= cap:
+                    break
+                n_ = (cen - near[0]).normalized() if (cen - near[0]).length > 1e-5 else near[1].normalized()
+                c.matrix_world = Matrix.Translation(n_ * 0.0005) @ c.matrix_world
+                bpy.context.view_layer.update()
+                lifted[c.name] = lifted.get(c.name, 0) + 0.0005
+    return lifted
+BODYCONF = [o for o in CONF if o.parent is arm_i]
+def _conf_settle(pieces, gap=0.0015):
+    """re-attach each body piece to the bone that drives the surface under it, and set it down so its
+    lowest corner sits 1.5 mm off that surface (no floating, no cutting in)"""
+    scn.frame_set(F0); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
+    from mathutils.kdtree import KDTree
+    meshes = mocap.body_meshes(arm_i); data = []
+    for o in meshes:
+        eo = o.evaluated_get(dg); me = eo.to_mesh(); m2 = eo.matrix_world
+        g = {x.index: x.name for x in o.vertex_groups}
+        for v, ev in zip(o.data.vertices, me.vertices):
+            bn = g.get(max(v.groups, key=lambda e: e.weight).group) if len(v.groups) else None
+            data.append((m2 @ ev.co, bn))
+        eo.to_mesh_clear()
+    kd = KDTree(len(data))
+    for i, (co, _) in enumerate(data):
+        kd.insert(co, i)
+    kd.balance()
+    trs = [hp._bvh(o) for o in meshes]
+    moved = 0
+    for c in pieces:
+        mwc = c.matrix_world.copy()
+        cen = mwc @ (sum((v.co for v in c.data.vertices), Vector()) / len(c.data.vertices))
+        co, i, _ = kd.find(cen)
+        bn = data[i][1]
+        if bn and bn in arm_i.pose.bones and bn != c.parent_bone:
+            c.parent_bone = bn; bpy.context.view_layer.update(); c.matrix_world = mwc; bpy.context.view_layer.update()
+        for it in range(40):
+            mw = np.array(c.matrix_world); V = np.array([tuple(v.co) for v in c.data.vertices]) @ mw[:3, :3].T + mw[:3, 3]
+            near = None
+            for tree, a_, b_ in trs:
+                r = tree.find_nearest(Vector(tuple(a_[:3, :3] @ V.mean(0) + a_[:3, 3])))
+                if r[0] is not None and (near is None or r[3] < near[0]):
+                    wl = b_[:3, :3] @ np.array(r[0]) + b_[:3, 3]; near = (r[3], wl)
+            n_ = V.mean(0) - near[1]; n_ /= np.linalg.norm(n_) + 1e-9
+            low = float(min((V - near[1]) @ n_))          # lowest corner height above the surface point along n
+            if abs(low - gap) < 0.0005:
+                break
+            c.matrix_world = Matrix.Translation(Vector(tuple(n_ * (gap - low)))) @ c.matrix_world
+            bpy.context.view_layer.update(); moved += 1
+    return moved
+print('CONFSETTLE moves', _conf_settle(BODYCONF))
+_lf = _conf_lift(BODYCONF, list(range(F0, F1 + 1, 2)))
+print('CONFLIFT pieces lifted', len(_lf), 'max mm', round(max(_lf.values()) * 1000, 2) if _lf else 0, {k: round(v * 1000, 1) for k, v in _lf.items()})
+piv.rotation_euler = (0, 0, 0); scn.frame_set(F0); bpy.context.view_layer.update()
 for X in (FR1, FR2, FR3):
     write(X[3])
     mocap.fix_floor(X[1], X[3])
@@ -825,3 +906,32 @@ if '--armcheck' in args:
                 continue
             n += 1; bad.setdefault(f, {}); bad[f][A_key[i][2]] = bad[f].get(A_key[i][2], 0) + 1
     print('ARMCHECK forearm/hand vs spine face pairs:', bad if bad else 'NONE', 'frames checked', len(range(F0, F1 + 1, step)))
+
+if '--confscan' in args:
+    from mathutils.bvhtree import BVHTree
+    bad = {}
+    for f in range(F0, F1 + 1):
+        scn.frame_set(f); dg = bpy.context.evaluated_depsgraph_get()
+        bts = []
+        for o in mesh_i:
+            eo = o.evaluated_get(dg); me = eo.to_mesh(); m2 = eo.matrix_world
+            bts.append(BVHTree.FromPolygons([m2 @ v.co for v in me.vertices], [tuple(pl.vertices) for pl in me.polygons])); eo.to_mesh_clear()
+        n = 0
+        for c in CONF:
+            eo = c.evaluated_get(dg); me = eo.to_mesh(); m2 = eo.matrix_world
+            ct = BVHTree.FromPolygons([m2 @ v.co for v in me.vertices], [tuple(pl.vertices) for pl in me.polygons]); eo.to_mesh_clear()
+            if any(ct.overlap(b) for b in bts):
+                n += 1
+        if n:
+            bad[f] = n
+    print('CONFSCAN confetti pieces overlapping his body per frame:', bad if bad else 'NONE', 'frames', F1 - F0 + 1)
+if '--confgap' in args:
+    for f in (F0, F(10.5), F1):
+        scn.frame_set(f); trs = [hp._bvh(o) for o in mocap.body_meshes(arm_i)]
+        out = {}
+        for c in BODYCONF:
+            mw = np.array(c.matrix_world); V = np.array([tuple(v.co) for v in c.data.vertices]) @ mw[:3, :3].T + mw[:3, 3]
+            d = min(min(abs(hp._signed(t, a, b, q)) for t, a, b in trs) for q in V)
+            if d > 0.004:
+                out[c.name] = round(d * 1000, 1)
+        print('CONFGAP frame', f, 'pieces with lowest corner > 4 mm off the body:', out)
