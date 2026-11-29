@@ -278,6 +278,48 @@ def helmet(rig, body, hair, margin=0.003):
     return o, sh
 
 
+def scalp_mask(body, hair):
+    """rest-pose vertex attribute 'scalp' (0..1): skin under the hair gets the hair colour so no pale scalp shows
+    between the hair cards"""
+    from safebvh import world_bvh
+    dg = bpy.context.evaluated_depsgraph_get()
+    tree = world_bvh([hair])
+    mw = np.array(body.matrix_world)
+    P = _rest_coords(body) @ mw[:3, :3].T + mw[:3, 3]
+    val = np.zeros(len(P), np.float32)
+    zc = P[:, 2].max() - 0.16
+    for i in np.nonzero(P[:, 2] > zc)[0]:
+        h = tree.find_nearest(Vector(P[i]))
+        if h[0] is not None:
+            val[i] = float(np.clip((0.02 - h[3]) / 0.012, 0, 1))
+    a = body.data.attributes.get("scalp_tint") or body.data.attributes.new("scalp_tint", 'FLOAT', 'POINT')
+    a.data.foreach_set("value", val)
+
+
+def scalp_tint(mat):
+    nt = mat.node_tree
+    bs = [n for n in nt.nodes if n.bl_idname == 'ShaderNodeBsdfPrincipled'][0]
+    link = [l for l in nt.links if l.to_socket == bs.inputs['Base Color']][0]
+    src = link.from_socket; nt.links.remove(link)
+    at = _new(nt, 'ShaderNodeAttribute', (0, 700)); at.attribute_name = "scalp_tint"
+    mx = _new(nt, 'ShaderNodeMix', (350, 600), data_type='RGBA')
+    mx.inputs[7].default_value = (HAIR_RGB[0] * 0.8, HAIR_RGB[1] * 0.8, HAIR_RGB[2] * 0.8, 1)
+    nt.links.new(at.outputs['Fac'], mx.inputs['Factor']); nt.links.new(src, mx.inputs[6])
+    nt.links.new(mx.outputs[2], bs.inputs['Base Color'])
+    # less plastic: a bit more pore normal, rougher, weaker specular / coat
+    for n in nt.nodes:
+        if n.bl_idname == 'ShaderNodeNormalMap':
+            n.inputs['Strength'].default_value = 0.16
+        if n.bl_idname == 'ShaderNodeMapRange' and abs(n.inputs['To Min'].default_value - 0.38) < 1e-3:
+            n.inputs['To Min'].default_value = 0.5; n.inputs['To Max'].default_value = 0.68
+    bs.inputs['Specular IOR Level'].default_value = 0.32
+    bs.inputs['Coat Weight'].default_value = 0.0
+    hs = [n for n in nt.nodes if n.bl_idname == 'ShaderNodeHueSaturation']
+    if hs:
+        hs[0].inputs['Value'].default_value = 0.9
+        hs[0].inputs['Saturation'].default_value = 1.12
+
+
 def apply(rig):
     body = bpy.data.objects["Officer"]
     for o in [o for o in bpy.data.objects if o.type == 'MESH' and o.parent == rig]:
@@ -292,6 +334,7 @@ def apply(rig):
             if o == body:
                 part = m.name.split(".")[-1]
                 smooth_skin(m, "young_lightskinned_male_diffuse.png", "lips" if "lips" in part else "body", stubble=False)
+                scalp_tint(m)
             elif "high-poly" in n:
                 eye_material(m, "bluegreen_eye.png")
             elif n == "Officer.police.suit":
@@ -336,5 +379,6 @@ def apply(rig):
     inflate(fire, 0.004)
     fire_bands(rig, fire)
     helmet(rig, body, hair)
+    scalp_mask(body, hair)
     rig.data.pose_position = pp
     bpy.context.view_layer.update()
