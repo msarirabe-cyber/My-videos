@@ -580,14 +580,15 @@ print('A fix_floor lift', round(mocap.fix_floor(f_arm, ra), 4)); print('A write_
 # the corner (just under the rim), right hand on top of the idiot's right knee (intended touch)
 A_END = F(float(arg('--arel', 15.75))) - F0
 jeans_o = jeans[0]
-scn.frame_set(F0); bpy.context.view_layer.update()
+_AK = int(arg('--akst', 6))                      # A's knee hold settles at this frame (after the beat 8-9 end-pose blend)
+scn.frame_set(F0 + _AK); bpy.context.view_layer.update()
 _dg = bpy.context.evaluated_depsgraph_get(); _je = jeans_o.evaluated_get(_dg); _jt = BVHTree.FromObject(_je, _dg); _jm = _je.matrix_world.copy(); _ji = _jm.inverted()
-_P0 = mocap.target_fk(I_res.T, I_res.M[:1], I_res.hips[:1])[0]
+_P0 = mocap.target_fk(I_res.T, I_res.M[_AK:_AK + 1], I_res.hips[_AK:_AK + 1])[0]
 kn = _P0[I_res.T.j('RightLeg')] * 0.8 + _P0[I_res.T.j('RightUpLeg')] * 0.2
 hh = _jt.ray_cast(_ji @ Vector(tuple(kn + np.array([0, 0, 0.3]))), (_ji.to_3x3() @ Vector((0, 0, -1))).normalized())
 ktop = np.array(_jm @ hh[0]); print('KNEE top', np.round(ktop, 3))
 palm = np.array([0, 0, -1.0]); fwd = np.array([0.35, 0.25, -0.2]); fwd /= np.linalg.norm(fwd)
-d = hold_rigid(ra, 'Right', seat_w, 0, jeans_o, (0, 0, 1), np.array([0.25, -0.35, -0.3]), fwd, palm, ktop + np.array([0, 0, 0.03]) - fwd * 0.06, end_i=A_END)
+d = hold_rigid(ra, 'Right', seat_w, int(arg('--akst', 6)), jeans_o, (0, 0, 1), np.array([0.25, -0.35, -0.3]), fwd, palm, ktop + np.array([0, 0, 0.03]) - fwd * 0.06, start_i=int(arg('--akst', 6)), end_i=A_END)   # reaches in onto his knee as the beat starts
 print('A grip (knee)', round(d, 4))
 refine_grips(ra)
 
