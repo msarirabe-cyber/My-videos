@@ -66,7 +66,7 @@ seq.add('idle_still', start=0.0, end=7.6, blend=0.5)        # -> ~10.4
 seq.add('run_start', start=0.0, end=1.7, blend=0.4)         # crouch + push off ~11.2
 seq.add('run_to_stop', start=0.0, end=2.0, blend=0.3)       # stops ~13
 seq.add('idle', start=0.0, end=3.6, blend=0.5)
-seq.add('walk', start=0.5, end=4.0, speed=0.7, blend=0.5)
+seq.add('walk', start=0.5, end=4.0, speed=0.7, blend=0.5, turn=-90)   # walked out to his right, cops beside/behind
 I_root, I_arm, I_meshes, I = person('idiot', 0, seq, (0.0, 2.2), 0.0)
 nI = len(I.M)
 if nI < NF:
@@ -99,21 +99,39 @@ w = smooth1(w, 1.5)
 for side, sx in (('Left', 0.17), ('Right', -0.17)):
     tgt = np.stack([cx + sx, cy + 0.07, np.full(NF, 1.06)], 1)
     wrist_ik(I, side, tgt[:nI] if len(tgt) >= nI else np.vstack([tgt, np.repeat(tgt[-1:], nI - NF, 0)]), np.r_[w, np.zeros(max(0, nI - NF))][:nI])
-# cuffed: wrists together behind his back from 14.3 s
+# hands up (13.15-14.35): he freezes, lets go, slowly raises both hands, palms forward
+P = mocap.target_fk(I.T, I.M, I.hips)
+fr = np.arange(nI)
+def ramp(t0, t1): x = np.clip((fr - F(t0)) / max(1, F(t1) - F(t0)), 0, 1); return x * x * (3 - 2 * x)
+wu = ramp(13.15, 13.85) * (1 - ramp(14.35, 14.75))
+for side, s in (('Left', 1), ('Right', -1)):
+    sh = P[:, I.T.map[side + 'Arm']]
+    wrist_ik(I, side, sh + np.array([s * 0.30, -0.12, 0.16]), wu)
+# hands behind his back from 14.55 s (wrists 14 cm apart, cuffs close ~14.95/15.2)
 P = mocap.target_fk(I.T, I.M, I.hips)
 hipsP = P[:, I.T.map['Hips']]
-wb = np.clip((np.arange(nI) - F(14.0)) / 12.0, 0, 1); wb = wb * wb * (3 - 2 * wb)
-fwd = np.array([0, -1.0, 0])
-for side, sx in (('Left', 0.045), ('Right', -0.045)):
-    tgt = hipsP + np.array([sx, 0.23, -0.02])
-    wrist_ik(I, side, tgt, wb)
+wb = ramp(14.45, 14.9)
+for side, sx in (('Left', 0.095), ('Right', -0.095)):
+    tgt = hipsP + np.array([sx, 0.21, -0.03])
+    if nI > F(16.3):   # walking out (turned to -X): keep the offset in his own frame
+        pass
+    wrist_ik(I, side, tgt, wb * (1 - ramp(16.3, 16.5)))
+# walking out: wrists behind his back in his own heading frame
+P = mocap.target_fk(I.T, I.M, I.hips)
+hipsP = P[:, I.T.map['Hips']]
+lu, ru = P[:, I.T.map['LeftUpLeg']], P[:, I.T.map['RightUpLeg']]
+lft = lu - ru; lft[:, 2] = 0; lft /= np.linalg.norm(lft, axis=1, keepdims=True)
+back = np.cross([0, 0, 1.0], lft)   # up x left = backwards
+for side, s in (('Left', 1), ('Right', -1)):
+    tgt = hipsP + lft * (s * 0.095) + back * 0.21 + np.array([0, 0, -0.03])
+    wrist_ik(I, side, tgt, ramp(16.3, 16.5))
 T_ = I.T; Mh = I.M.copy(); Ph = mocap.target_fk(T_, Mh, I.hips)
-wdn = np.clip((np.arange(nI) - F(15.6)) / 15.0, 0, 1); wdn = wdn * wdn * (3 - 2 * wdn)
+wdn = ramp(15.6, 16.1)
 for bone, share in (('Neck', 0.45), ('Head', 0.55)):
     ib = T_.j(bone)
     if ib is None: continue
     side_ax = Ph[:, T_.map['LeftUpLeg']] - Ph[:, T_.map['RightUpLeg']]
-    Rr = mocap.rot_axis(side_ax, np.radians(24 * share) * wdn)
+    Rr = mocap.rot_axis(side_ax, np.radians(22 * share) * wdn)
     desc = {ib}
     for i in T_.order:
         if T_.parent[i] in desc: desc.add(i)
@@ -121,14 +139,62 @@ for bone, share in (('Neck', 0.45), ('Head', 0.55)):
 I.M = Mh
 finalize(I)
 P = mocap.target_fk(I.T, I.M, I.hips)
+# handcuffs: one ring AROUND each wrist (centred on the wrist joint, axis along the forearm, sized to clear the
+# wrist mesh), chain links between them. The ring set from props.handcuffs is re-used.
 cuffs = props.handcuffs('Cuffs', cast)
-lw, rw = P[:, I.T.map['LeftHand']], P[:, I.T.map['RightHand']]
-cf = []
+kids = list(cuffs.children)
+rings = [o for o in kids if o.name.startswith('CuffRing')]
+locks = [o for o in kids if o.name.startswith('CuffLock')]
+links = [o for o in kids if o.name.startswith('CuffLink') or o.name.startswith('CuffSwivel')]
+for o in kids:
+    mw = o.matrix_world.copy(); o.parent = None; o.matrix_world = mw
+rings.sort(key=lambda o: o.location.x)
+for l in locks:                     # lock boxes left off: the rings alone close around the wrists
+    l.location = (0, 0, -5)
+link_rest = [o.location.copy() for o in links]
+CUFF_T = {'Right': 14.95, 'Left': 15.2}
+dg = bpy.context.evaluated_depsgraph_get()
+def wrist_frame(side, f):
+    e = P[f, I.T.map[side + 'ForeArm']]; w = P[f, I.T.map[side + 'Hand']]
+    ax = (w - e) / np.linalg.norm(w - e)
+    return w - ax * 0.025, ax
+# size the rings from the real wrist mesh at a cuffed frame
+scn.frame_set(F(15.6)); dg = bpy.context.evaluated_depsgraph_get()
+need = 0.0
+for side in ('Left', 'Right'):
+    c, ax = wrist_frame(side, F(15.6) - 1)
+    gn = {I.T.bnames[I.T.map[side + 'Hand']], I.T.bnames[I.T.map[side + 'ForeArm']]}
+    for m in I_meshes:
+        if m.type != 'MESH': continue
+        gi = {g.index for g in m.vertex_groups if g.name in gn}
+        if not gi: continue
+        ev = m.evaluated_get(dg); me = ev.to_mesh(); mw = ev.matrix_world
+        for v, vo in zip(me.vertices, m.data.vertices):
+            if sum(g.weight for g in vo.groups if g.group in gi) < 0.5: continue
+            d = np.array(mw @ v.co) - c; a_ = d @ ax
+            if abs(a_) < 0.02: need = max(need, float(np.linalg.norm(d - a_ * ax)))
+        ev.to_mesh_clear()
+need = min(need or 0.03, 0.047)   # sleeve-cuff verts inflate the measure; checked per frame below
+ring_scale = (need + 0.006 + 0.0055) / 0.036
+print('wrist radius', round(need, 4), 'ring scale', round(ring_scale, 3))
+CUFF_RING_SCALE = ring_scale
 for f in range(NF):
-    vis = f >= F(14.3)
-    c = (lw[f] + rw[f]) / 2
-    cuffs.location = c + Vector((0, 0, -0.01)) if vis else Vector((0, 0, -5))
-    cuffs.keyframe_insert('location', frame=f + 1)
+    fi = min(f, nI - 1)
+    for r, side in zip(rings, ('Right', 'Left')):     # ring at -x = his right wrist
+        on = f >= F(CUFF_T[side]) - 1
+        c, ax = wrist_frame(side, fi)
+        q = Vector((0, 0, 1)).rotation_difference(Vector(ax))
+        sc = ring_scale if on else 0.001
+        r.matrix_world = Matrix.Translation(Vector(c) if on else Vector((0, 0, -5))) @ q.to_matrix().to_4x4() @ Matrix.Diagonal((sc, sc, 1.6 if on else 0.001, 1))
+        r.keyframe_insert('location', frame=f + 1); r.keyframe_insert('rotation_euler', frame=f + 1); r.keyframe_insert('scale', frame=f + 1)
+    both = f >= F(CUFF_T['Left']) - 1
+    cR, _ = wrist_frame('Right', fi); cL, _ = wrist_frame('Left', fi)
+    mid = (cR + cL) / 2; span = cL - cR
+    for o, rest in zip(links, link_rest):
+        p = mid + span * (rest.x / 0.15) + np.array([0, 0, -0.012])
+        o.location = Vector(p) if both else Vector((0, 0, -5))
+        o.keyframe_insert('location', frame=f + 1)
+cuffs.location = (0, 0, -5)
 I_hips_end = P[:, I.T.map['Hips']]
 stop_xy = (hx[stopF], hy[stopF])
 
