@@ -706,6 +706,15 @@ def update_chains(fr):
             CH_OBJS.append(o)
 
 
+# ================================================================== confetti from beats 4-5 (continuity)
+import confetti
+scn.frame_set(F0); bpy.context.view_layer.update()
+CONF = confetti.load(os.path.join(REPO, 'swing_short/parts/confetti_810.json'), a_arm, pivot=SW['pivot'])
+for o in CONF:
+    if o.parent is SW['pivot']:                  # pieces on the bucket ride down with it (the seat is animated here)
+        mw = o.matrix_world.copy(); o.parent = seat; o.matrix_parent_inverse = seat.matrix_world.inverted(); o.matrix_world = mw
+print('CONFETTI pieces', len(CONF), 'on him', sum(o.parent_type == 'BONE' for o in CONF), 'on bucket', sum(o.parent is seat for o in CONF))
+
 # ================================================================== camera (one continuous move)
 K = json.load(open(os.path.join(HERE, 'cams.json')))
 cam = bpy.data.objects.new('Cam', bpy.data.cameras.new('Cam')); scn.collection.objects.link(cam); scn.camera = cam
