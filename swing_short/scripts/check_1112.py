@@ -201,3 +201,37 @@ def run_detail(g, f):
     for k in MED:
         rows(MED[k][2], a[2], f'med{k}-idiot')
         rows(MED[k][2], S, f'med{k}-bucket')
+
+
+def run_self(g, f):
+    """idiot: forearm+hand faces vs Spine* (torso) faces, faces labelled by dominant bone; pairs sharing a vertex ignored"""
+    scn = g['scn']; scn.frame_set(f)
+    a, _ = g['IDI']
+    dg = bpy.context.evaluated_depsgraph_get()
+    V = []; P = []; lab = []
+    for o in a[2]:
+        if o.hide_render or o.type != 'MESH':
+            continue
+        names = {vg.index: vg.name for vg in o.vertex_groups}
+        dom = []
+        for v in o.data.vertices:
+            gbest = max(v.groups, key=lambda x: x.weight, default=None)
+            dom.append(names.get(gbest.group, '') if gbest else '')
+        eo = o.evaluated_get(dg); me = eo.to_mesh(); mw = eo.matrix_world; n0 = len(V)
+        if len(me.vertices) != len(dom):
+            eo.to_mesh_clear(); continue
+        V += [mw @ v.co for v in me.vertices]
+        for p in me.polygons:
+            P.append(tuple(i + n0 for i in p.vertices))
+            from collections import Counter
+            lab.append(Counter(dom[i] for i in p.vertices).most_common(1)[0][0])
+        eo.to_mesh_clear()
+    arm_idx = [i for i, l in enumerate(lab) if any(k in l for k in ('ForeArm', 'Hand'))]
+    tor_idx = [i for i, l in enumerate(lab) if 'Spine' in l]
+    A = BVHTree.FromPolygons(V, [P[i] for i in arm_idx]); B = BVHTree.FromPolygons(V, [P[i] for i in tor_idx])
+    pairs = [(arm_idx[i], tor_idx[j]) for i, j in A.overlap(B)]
+    pairs = [(i, j) for i, j in pairs if not set(P[i]) & set(P[j])]
+    by = {}
+    for i, j in pairs:
+        k = (lab[i], lab[j]); by[k] = by.get(k, 0) + 1
+    print('SELF forearm/hand vs torso overlaps', len(pairs), by)

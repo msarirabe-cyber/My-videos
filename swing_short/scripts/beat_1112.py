@@ -194,6 +194,18 @@ assert [str(b) for b in G2['bnames']] == list(T.bnames), 'bone order differs'
 print('G2 arm_mw vs mine', np.abs(np.array(a[1].matrix_world) - G2['arm_mw']).max().round(4))
 res.M = np.repeat(G2['M'][None], N, 0).copy(); res.hips = np.repeat(G2['hips'][None], N, 0).copy()
 USE_G2 = True
+# elbows OUT (forearms were inside the jacket torso in the grip_v2 pose): hands stay exactly where they
+# are (same world position + rotation, so the fitted grip is unchanged), only the elbow swings outward
+ELB = float(arg('--elbow', 0.55))
+P2 = mocap.target_fk(T, res.M[:1], res.hips[:1])[0]
+for sd, sx in (('Left', 1.0), ('Right', -1.0)):          # his left = +X
+    hj = T.j(sd + 'Hand')
+    keep = {k: res.M[:, k].copy() for k in hp._subtree(T, hj)}
+    sh = P2[T.j(sd + 'Arm')]
+    res.M = hp.reach(T, res.M, res.hips, sd, np.repeat(P2[hj][None], N, 0), pole=sh + np.array([sx * ELB, -0.10, -0.25]))
+    for k, v in keep.items():
+        res.M[:, k] = v
+    print('ELBOW', sd, 'hand moved mm', round(float(np.linalg.norm(mocap.target_fk(T, res.M[:1], res.hips[:1])[0][hj] - P2[hj]) * 1000), 2))
 for sd, ch in ([] if USE_G2 else zip(('Left', 'Right'), [c for c in lower[:2]])):
     p0 = np.array(ch.matrix_world.translation)
     d = np.array(ch.matrix_world.to_3x3() @ Vector((0, 0, -1)))
@@ -738,6 +750,9 @@ if '--grips' in args:                  # close-up stills of every grip, 3 angles
 if '--check' in args:
     import check_1112
     check_1112.run(globals())
+if arg('--selfcheck'):
+    import check_1112
+    check_1112.run_self(globals(), int(arg('--selfcheck')))
 if arg('--detail'):
     import check_1112
     check_1112.run_detail(globals(), int(arg('--detail')))
