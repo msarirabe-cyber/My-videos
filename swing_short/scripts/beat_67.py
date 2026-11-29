@@ -94,7 +94,7 @@ def build_wedged():
         t = (y_wall - h0[1]) / (k0[1] - h0[1]); p = h0 + t * (k0 - h0)
         v = k0 - h0; tilt = math.degrees(math.atan2(-v[1], -v[2]))
         hl.append((p[0] - top.x, p[2] - 0.42, tilt))
-    seat = props.bucket_seat(color=SW['color'], w=w, d=d_b, holes=hl, leg_r=0.085)
+    seat = props.bucket_seat(color=SW['color'], w=w, d=d_b, holes=hl, leg_r=0.11)
     props.hang_seat(SW, seat, 0.42)
     bpy.context.view_layer.update()
     # static seated pose on every frame of the segment
@@ -376,6 +376,10 @@ for sd, wrist, out in GRIPS:
     for k in hp._subtree(T, h):
         RI.M[:, k] = one.M[0, k]
 mocap.write_action(T, RI.M, RI.hips, F0, RI.action.name)     # heading 0: not turned, posed == FK
+# wedged recipe (closeups.wedged): jacket hem tucked into the bucket + Shrinkwrap OUTSIDE on jeans/jacket
+piv.rotation_euler = (0, 0, 0); scn.frame_set(F0); bpy.context.view_layer.update()
+print('TUCK', cu.tuck_jacket([o for o in mesh_i if o.name == 'Object_17'][0], SEAT))
+cu.keep_outside([o for o in mesh_i if o.name in ('Object_13', 'Object_17')], [SEAT] + list(SW['chains']), offset=0.005)
 # confetti continuity from beats 4-5 (frame 244): grass pieces stay put, pieces on him follow his bones
 import confetti
 piv.rotation_euler = (0, 0, 0); scn.frame_set(F0); bpy.context.view_layer.update()
@@ -404,13 +408,14 @@ k9, k12 = CAMS['8.10'], CAMS['10.90']
 _fc = np.array(face_pt); _dk = np.array(k12['loc']) - _fc; _dk /= np.linalg.norm(_dk)   # face -> 12.20 key direction
 LOC_KEYS = [
     (9.10, Vector(k9['loc']), k9['lens']),
-    (9.75, Vector((1.95, -1.05, 1.80)), 27),      # moves up beside the swing, pans with the friends
-    (10.40, Vector((1.30, -0.50, 1.90)), 26),     # right behind them, by the swing: the waving friend looks back toward us
+    (9.75, Vector((2.55, -1.55, 1.85)), 26),      # moves up beside the swing, pans with the friends
+    (10.40, Vector((3.20, -0.90, 2.20)), 22),     # right behind them, by the swing: the waving friend looks back toward us
+    (10.50, Vector((2.85, -1.90, 2.05)), 16),     # wide for an instant while panning: friends and him both in frame
     (10.90, Vector(tuple(_fc + 2.2 * _dk)), 34),  # glide down to him (swing frame + him in frame)
     (11.75, Vector(tuple(_fc + 1.15 * _dk)), 42), # slow push in, tight on his face
     (12.20, Vector(k12['loc']), k12['lens']),     # quick smooth ease out to the boundary key
 ]
-pre = (9.10 - 0.65, LOC_KEYS[0][1] + (LOC_KEYS[0][1] - LOC_KEYS[1][1]) * 0.15, LOC_KEYS[0][2])
+pre = (9.10 - 0.65, LOC_KEYS[0][1] + (LOC_KEYS[0][1] - LOC_KEYS[1][1]) * 0.01, LOC_KEYS[0][2])
 post = (12.20 + 1.25, LOC_KEYS[-1][1] + (LOC_KEYS[-1][1] - LOC_KEYS[-2][1]) * 0.04, LOC_KEYS[-1][2])   # eases into the locked time-lapse key
 for t, loc, lens in [pre] + LOC_KEYS + [post]:
     f = F(t)
@@ -599,7 +604,7 @@ if '--meshcheck' in args:
     for f in range(F0, F1 + 1):
         scn.frame_set(f); dg = bpy.context.evaluated_depsgraph_get()
         bt = [(o.name, _wt(o, dg)) for o in pm['idiot']]
-        for ch in SW['chains']:
+        for ch in SW['chains'] + [SEAT]:
             ct = _wt(ch, dg)
             for n_, t_ in bt:
                 ol_ = t_.overlap(ct); k_ = len(ol_)
@@ -649,3 +654,16 @@ if '--confcheck' in args:
                 p = np.array(o.matrix_world.translation)
                 ds.append(min(abs(hp._signed(t, a, b, p)) for t, a, b in trs))
         print('CONF body pieces', len(ds), 'frame', f, 'dist to body surface cm: max', round(max(ds) * 100, 2), 'mean', round(float(np.mean(ds)) * 100, 2))
+
+if '--screen' in args:
+    from bpy_extras.object_utils import world_to_camera_view
+    hb = [b for b in arm_i.pose.bones if mocap.canonical(b.name) == 'Head'][0]
+    for f in range(F0, F0 + 50):
+        scn.frame_set(f)
+        v = world_to_camera_view(scn, cam, arm_i.matrix_world @ hb.head)
+        g = world_to_camera_view(scn, cam, Vector(tuple(np.mean([X[3].hips[f - F0] for X in (FR1, FR2, FR3)], 0))))
+        print('SCR', f, 'idiot', round(v.x, 2), round(v.y, 2), 'group', round(g.x, 2), round(g.y, 2))
+    sp = []
+    for f in range(F0, F0 + 6):
+        scn.frame_set(f); sp.append(np.array(cam.matrix_world.translation))
+    print('SPEED first frames m/frame', [round(float(np.linalg.norm(sp[i + 1] - sp[i])), 4) for i in range(5)])
