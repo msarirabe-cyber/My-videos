@@ -186,7 +186,15 @@ SW['chains'] = []
 # real fists on the two front chain ends (closeups.wedged recipe): hand on the INSIDE of the
 # chain, palm facing it, fingers forward wrapping round it, elbows down and in
 grips = []
-for sd, ch in zip(('Left', 'Right'), [c for c in lower[:2]]):
+# beat 4-5's final wedged pose (grip_v2.npz, frame 244): fists closed AROUND the front chains with
+# 0 triangle overlaps, same bucket (bucket_v2.json) and same chain lines - used as is
+import grip_v2
+G2 = np.load(os.path.join(REPO, 'swing_short/parts/grip_v2.npz'), allow_pickle=True)
+assert [str(b) for b in G2['bnames']] == list(T.bnames), 'bone order differs'
+print('G2 arm_mw vs mine', np.abs(np.array(a[1].matrix_world) - G2['arm_mw']).max().round(4))
+res.M = np.repeat(G2['M'][None], N, 0).copy(); res.hips = np.repeat(G2['hips'][None], N, 0).copy()
+USE_G2 = True
+for sd, ch in ([] if USE_G2 else zip(('Left', 'Right'), [c for c in lower[:2]])):
     p0 = np.array(ch.matrix_world.translation)
     d = np.array(ch.matrix_world.to_3x3() @ Vector((0, 0, -1)))
     tz = 0.95                                 # fists low on the chain ends (clear of the medics' heads)
@@ -201,7 +209,7 @@ for sd, ch in zip(('Left', 'Right'), [c for c in lower[:2]]):
     grips.append((sd, ch, out))
 # alive: slow breathing (shoulders rise/fall, 3.6 s period)
 brv = np.round(np.sin(2 * np.pi * np.arange(N) / (3.6 * FPS)) * 1.2, 1)
-for v in np.unique(brv):
+for v in ([] if USE_G2 else np.unique(brv)):
     fr_ = list(np.nonzero(brv == v)[0])
     for sd in ('Left', 'Right'):
         res.M = hp.shrug(T, res.M, res.hips, sd, fr_, float(v))
@@ -269,7 +277,11 @@ for sd, ch, out in grips:
     res.M = hp.reach(T, res.M, res.hips, sd, np.repeat(Pg[h][None], N, 0))
     for k in hp._subtree(T, h):
         res.M[:, k] = one.M[0, k]
-write(res); scn.frame_set(F0)
+if USE_G2:          # exactly like beat 4-5 writes it
+    mocap.write_action(T, grip_v2.fix_ctrl(T, res.M.copy()), res.hips, F0, res.action.name)
+else:
+    write(res)
+scn.frame_set(F0)
 IDI = (a, res)
 # soap gel on his hair (blobs sit ON the hair)
 hairm = [o for o in a[2] if o.data.materials and 'Hair' in o.data.materials[0].name]
