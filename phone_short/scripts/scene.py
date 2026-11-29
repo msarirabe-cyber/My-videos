@@ -17,6 +17,7 @@ TOP = 0.7875                               # desk top
 ROOT0 = Vector((0.0, -0.40, TOP))          # phone bottom edge (back) on the bench
 HERO0 = Vector((0.0, -0.22, TOP))          # the finished phone standing upright (beat 1)
 TANK = Vector((0.205, -0.385, TOP))        # salt tank (base centre)
+TANK_TOP = TOP + 0.004 + 0.0061 + 0.075     # molten salt surface
 
 
 def W_(local):                              # phone-local -> world (while the root is unrotated)
@@ -54,7 +55,7 @@ def build_set(sc):
         if not b or not b.inputs['Base Color'].links: continue
         src = b.inputs['Base Color'].links[0].from_socket
         mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs['Factor'].default_value = 1
-        mx.inputs['B'].default_value = (0.42, 0.43, 0.45, 1)
+        mx.inputs['B'].default_value = (0.30, 0.31, 0.33, 1)
         nt.links.new(src, mx.inputs['A']); nt.links.new(mx.outputs['Result'], b.inputs['Base Color'])
     lamp = import_gltf(os.path.join(PH, 'desk_lamp_arm_01/desk_lamp_arm_01.gltf'))
     for o in lamp:
@@ -69,7 +70,7 @@ def build_set(sc):
     fm = tex_mat('Floor', 'concrete_floor_02', scale=0.6, rough_mul=1.0, tint=(0.92, 0.92, 0.95))
     fl = rbox('Floor', 12, 12, 0.02, 0.1, fm, z0=-0.02)
     # lights: soft key from front-left above, rim from behind-right
-    key_ = bpy.data.lights.new('Key', 'AREA'); key_.energy = 38; key_.size = 0.9; key_.color = (1.0, 0.97, 0.92)
+    key_ = bpy.data.lights.new('Key', 'AREA'); key_.energy = 30; key_.size = 0.9; key_.color = (1.0, 0.97, 0.92)
     k = link(bpy.data.objects.new('Key', key_)); k.location = (-0.55, -0.95, TOP + 0.85)
     k.rotation_euler = (Vector((0, -0.3, TOP)) - k.location).to_track_quat('-Z', 'Y').to_euler()
     rim_ = bpy.data.lights.new('Rim', 'AREA'); rim_.energy = 30; rim_.size = 0.6; rim_.color = (0.85, 0.92, 1.0)
@@ -205,7 +206,7 @@ def animate_hand(hand, nail, chip, P, root):
     loc_hold = nail_world - npt_w               # hand location so that the nail point is above the chip's place
     out = loc_hold + Vector((0.16, 0.03, 0.03))
     tilt_ax = Vector((0, 1, 0))
-    seq = [(2.35, out, 0), (2.95, loc_hold, 0), (3.90, loc_hold + Vector((0.001, 0, 0)), 0),
+    seq = [(1.90, out, 0), (2.60, loc_hold, 0), (3.90, loc_hold + Vector((0.001, 0, 0)), 0),
            (4.12, loc_hold + Vector((0.003, 0, 0.002)), -16), (4.35, loc_hold + Vector((0.02, 0, 0.012)), -8), (4.75, out, 0)]
 
     def hand_at(t):
@@ -222,7 +223,7 @@ def animate_hand(hand, nail, chip, P, root):
     Rc_nail = (nnor.to_track_quat('Z', 'X')).to_matrix().to_4x4()
     frame_mats = []; chip_mats = []
     t_slide0, t_drop0, t_land = 3.95, 4.10, 4.27
-    for f in range(F(2.2), F(4.9) + 1):
+    for f in range(F(1.85), F(4.9) + 1):
         t = (f - 1) / FPS
         loc, ang = hand_at(t)
         Rtl = Matrix.Rotation(math.radians(ang), 3, tilt_ax) @ Rn
@@ -284,7 +285,7 @@ def animate_hand(hand, nail, chip, P, root):
             mats.append((f, Matrix.Translation(p) @ Rt.to_4x4()))
     key_frames(hand, mats)
     frames['taps'] = [(F(sq[2][0]), F(sq[3][0])) for sq in taps]
-    vis([hand, nail], [(2.2, 4.85), (13.42, 15.2), (27.1, 29.3), (30.6, 33.5)])
+    vis([hand, nail], [(1.85, 4.85), (13.42, 15.2), (27.1, 29.3), (30.6, 33.5)])
     return frames
 
 
@@ -295,7 +296,7 @@ def animate(sc, P, M, S1, S2, S3, tank, root):
     D = P['disp']; dn = M['disp'].node_tree.nodes
     d0 = P['disp_rest'].copy()
     key(D, 'location', [(0, d0 + Vector((0, 0, 0.30))), (11.15, d0 + Vector((0, 0, 0.09))), (11.62, d0),
-                        (T['b7'], d0), (T['b7'] + 0.45, d0 + Vector((0, 0, 0.12))),
+                        (T['b7'], d0), (T['b7'] + 0.45, d0 + Vector((0.13, 0, 0.03))),
                         (26.85, d0 + Vector((0, 0, 0.12))), (27.30, d0),
                         (T['b12'], d0), (T['b12'] + 0.40, d0 + Vector((0, 0, 0.11))),
                         (41.65, d0 + Vector((0, 0, 0.11))), (42.20, d0)])
@@ -328,9 +329,14 @@ def animate(sc, P, M, S1, S2, S3, tank, root):
     cin = Vector((-0.15, L / 2, 0)); cout = Vector((-0.15 - 0.40, L / 2, 0))
     key(cut, 'location', [(0, cout), (15.45, cout), (15.80, cin), (18.92, cin), (19.25, cout),
                           (36.95, cout), (37.25, cin), (41.45, cin), (41.75, cout)])
+    cut2 = cut.copy(); cut2.data = cut.data.copy(); link(cut2); cut2.name = 'CutterBattery'
+    cut2.data.materials.append(battery_layers_mat())
     cutables = [P['tray'], P['board'], P['chip'], pl, P['battery'], D, P['glass2']] + P['comps'] + P['bms']
     for o in cutables:
-        md = o.modifiers.new('cut', 'BOOLEAN'); md.object = cut; md.operation = 'DIFFERENCE'; md.solver = 'EXACT'
+        md = o.modifiers.new('cut', 'BOOLEAN'); md.object = cut2 if o is P['battery'] else cut;
+        if o is P['battery']: md.material_mode = 'TRANSFER'
+        md.solver = 'EXACT'
+        md = o.modifiers['cut']; md.operation = 'DIFFERENCE'; md.solver = 'EXACT'
         for (t0, t1) in [(0, 15.40), (15.44, 19.26), (19.30, 36.93), (36.94, 41.77), (41.8, END + 1)]:
             pass
         md.show_render = False; md.show_viewport = False
@@ -420,6 +426,7 @@ def animate(sc, P, M, S1, S2, S3, tank, root):
     g1.parent = root
     key_frames(g1, [(f, g1_at((f - 1) / FPS)) for f in range(F(19.2), F(T['shatter']) + 1)])
     vis([g1], [(19.25, T['shatter'] - 1 / FPS)])
+    g1.visible_shadow = False; P['glass2'].visible_shadow = False
     shards = parts.shatter_pieces(g1, 24, seed=5)
     land = g1_at(T['shatter'])
     rnd = random.Random(11)
@@ -441,6 +448,7 @@ def animate(sc, P, M, S1, S2, S3, tank, root):
         key_frames(s, mats)
         shard_info.append(s)
     vis(shards, [(T['shatter'], 26.0)])
+    for o in shards: o.visible_shadow = False
     # --- glass 2: lowered into the hot salt, comes out, is dropped, bounces, then flies onto the phone
     g2 = P['glass2']; g2_rest = W_(P['glass_rest'])
     tank_top = tank['top']
@@ -475,7 +483,7 @@ def animate(sc, P, M, S1, S2, S3, tank, root):
         # flies up onto the phone (beat 10)
         u = ease((t - 26.85) / 0.75)
         p0_ = rest_flat.to_translation(); p1_ = g2_rest
-        mid = p0_.lerp(p1_, u); mid.z += 0.10 * math.sin(math.pi * u)
+        mid = p0_.lerp(p1_, u); mid.z += 0.10 * math.sin(math.pi * u); mid.y -= 0.22 * math.sin(math.pi * min(1, u * 1.15))
         return Matrix.Translation(mid)
     G2_AT = g2_at
     g2.parent = root
@@ -548,13 +556,31 @@ def animate(sc, P, M, S1, S2, S3, tank, root):
         vis([bd], [(T['cut'], END)])
     pb = M['plastic'].node_tree.nodes['Principled BSDF']
     pb.inputs['Emission Color'].default_value = (0.4, 0.8, 1.0, 1)
-    keyv(pb.inputs['Emission Strength'], [(0, 0.0), (46.9, 0.0), (47.35, 4.0), (48.6, 4.0), (49.2, 0.0)])
+    keyv(pb.inputs['Emission Strength'], [(0, 0.0), (T['cut'], 0.0), (T['cut'] + 0.3, 2.0), (46.9, 2.0), (47.35, 6.0), (48.6, 6.0), (49.2, 0.0)])
     # --- signal waves
     build_waves(root)
     # --- the finished phone rises upright on its own (beat 16)
     key(root, 'rotation_euler', [(0, Euler((0, 0, 0))), (T['b16'] + 0.15, Euler((0, 0, 0))), (T['b16'] + 1.25, Euler((math.radians(90), 0, 0)))])
     # --- micro sets
     animate_micro(S1, S2, S3)
+
+
+def battery_layers_mat():
+    """cut face of the battery: thin stacked layers (copper, black anode, white separator, purple-grey cathode, aluminium)"""
+    m = bpy.data.materials.new('BatteryLayers'); m.use_nodes = True; nt = m.node_tree; N = nt.nodes; Lk = nt.links
+    b = N['Principled BSDF']; b.inputs['Roughness'].default_value = 0.45
+    tc = N.new('ShaderNodeTexCoord'); sp = N.new('ShaderNodeSeparateXYZ'); Lk.new(tc.outputs['Object'], sp.inputs['Vector'])
+    mm = N.new('ShaderNodeMath'); mm.operation = 'MULTIPLY'; mm.inputs[1].default_value = 1 / 0.00055
+    Lk.new(sp.outputs['Z'], mm.inputs[0])
+    fr = N.new('ShaderNodeMath'); fr.operation = 'FRACT'; Lk.new(mm.outputs[0], fr.inputs[0])
+    rp = N.new('ShaderNodeValToRGB'); cr = rp.color_ramp; cr.interpolation = 'CONSTANT'
+    cols = [(0.0, (0.95, 0.52, 0.33)), (0.12, (0.09, 0.09, 0.10)), (0.42, (0.95, 0.96, 1.0)), (0.52, (0.30, 0.20, 0.38)), (0.86, (0.80, 0.81, 0.83))]
+    cr.elements[0].position = cols[0][0]; cr.elements[0].color = (*cols[0][1], 1)
+    cr.elements[1].position = cols[-1][0]; cr.elements[1].color = (*cols[-1][1], 1)
+    for p, c in cols[1:-1]:
+        e = cr.elements.new(p); e.color = (*c, 1)
+    Lk.new(fr.outputs[0], rp.inputs['Fac']); Lk.new(rp.outputs['Color'], b.inputs['Base Color'])
+    return m
 
 
 def arc_mesh(name, r, ang, tube, m):
@@ -581,14 +607,14 @@ def arc_mesh(name, r, ang, tube, m):
 
 
 def build_waves(root):
-    wm = emission_mat('Wave', (0.15, 0.55, 1.0), 4.0, alpha=0.8)
+    wm = emission_mat('Wave', (0.10, 0.50, 1.0), 7.0, alpha=0.9)
     fade = add_fade(wm, 'WaveFade')
     keyv(fade.outputs[0], [(0, 0.0), (42.55, 0.0), (42.8, 1.0), (43.75, 1.0), (44.2, 0.0), (47.1, 0.0), (47.35, 1.0), (49.4, 1.0), (50.0, 0.0)])
     cy = ROOT0.y + L / 2; cz = TOP + 0.062
     cz_ring = TOP + 0.004
     # incoming arcs from the left (centre of curvature far left), bounce off the left frame side at 43.2
     for i in range(3):
-        a = arc_mesh(f'WaveIn{i}', 0.16, math.radians(40), 0.0006, wm)
+        a = arc_mesh(f'WaveIn{i}', 0.16, math.radians(40), 0.0011, wm)
         a.data.transform(Matrix.Rotation(math.pi / 2, 4, 'X'))
         # arc in the XY plane, bulging toward +x: centre of curvature at -0.16 from the arc
         hit = Vector((-W / 2 - 0.0012, cy, cz))
@@ -619,7 +645,7 @@ def build_waves(root):
         key(rg, 'scale', sc, 'LINEAR')
         vis([rg], [(t0, min(END, t0 + 2.2))])
     for i in range(3):
-        a = arc_mesh(f'WaveIn2_{i}', 0.16, math.radians(40), 0.0006, wm)
+        a = arc_mesh(f'WaveIn2_{i}', 0.16, math.radians(40), 0.0011, wm)
         a.data.transform(Matrix.Rotation(math.pi / 2, 4, 'X'))
         tl = 47.30 + i * 0.30
         hit = Vector((-W / 2, cy, cz))
@@ -676,7 +702,7 @@ def animate_micro(S1, S2, S3):
         z0 = o.location.copy()
         key(o, 'location', [(37.7, z0), (T['plastic'] + 0.75, z0), (T['plastic'] + 1.05, z0 - Vector((0, 0, 0.20)))])
     h = S3['hair']
-    key(h, 'location', [(38.9, M3 + Vector((105, -9.0, S3['gap_z'] + 0.35))), (40.4, M3 + Vector((20, -9.0, S3['gap_z'] + 0.35)))], 'LINEAR')
+    key(h, 'location', [(38.9, M3 + Vector((105, -7.2, S3['gap_z'] + 0.35))), (40.4, M3 + Vector((20, -7.2, S3['gap_z'] + 0.35)))], 'LINEAR')
     vis([h], [(38.9, 40.4)])
 
 
@@ -706,7 +732,8 @@ def camera(sc, P):
         (0.00, sph(HERO, -16, 6, 0.36), HERO, 40, -4),
         (1.00, sph(HERO, -11, 9, 0.31), HERO + Vector((0, 0, -0.004)), 40, -2),
         (1.78, sph(HERO, -8, 12, 0.285), HERO + Vector((0, 0, -0.010)), 40, 0),
-        (2.55, sph(NAIL + Vector((0.004, 0, -0.012)), -6, 16, 0.135), NAIL + Vector((0.004, 0, -0.012)), 55, 0),
+        (2.25, sph(NAIL + Vector((0.010, 0, -0.030)), -8, 22, 0.17), NAIL + Vector((0.010, 0, -0.030)), 50, 0),
+        (2.70, sph(NAIL + Vector((0.004, 0, -0.008)), -6, 16, 0.125), NAIL + Vector((0.004, 0, -0.008)), 55, 0),
         (3.20, sph(NAIL, -4, 14, 0.105), NAIL, 60, 0),
         (3.66, sph(NAIL, -2, 13, 0.090), NAIL + Vector((0, 0, -0.001)), 60, 0),
         (3.98, sph(NAIL, 0, 15, 0.072), NAIL + Vector((0, 0, -0.002)), 60, 0),
@@ -734,6 +761,7 @@ def camera(sc, P):
         (13.80, sph(PC + Vector((0, -0.020, 0)), -6, 52, 0.21), PC + Vector((0, -0.018, 0)), 45, 0),
         (14.60, sph(PC + Vector((0.006, -0.022, 0)), 2, 52, 0.20), PC + Vector((0.004, -0.020, 0)), 45, 0),
         (15.40, sph(PC + Vector((0.010, -0.010, 0)), 8, 50, 0.19), PC + Vector((0.006, -0.010, 0)), 45, 0),
+        (15.80, sph(CUT_CH, -55, 32, 0.13), CUT_CH, 60, 0),
         (16.15, sph(CUT_CH, -88, 7, 0.070), CUT_CH, 95, 0),
         (17.50, sph(CUT_CH, -86, 8, 0.080), CUT_CH, 95, 0),
         (18.92, sph(CUT_CH, -84, 9, 0.095), CUT_CH, 95, 0),
@@ -743,23 +771,23 @@ def camera(sc, P):
         (20.85, sph(FL + Vector((0, 0, 0.0)), -16, 40, 0.48), FL, 35, 0),
         (21.40, sph(FL + Vector((0, 0, 0.02)), -10, 50, 0.46), FL, 35, 0),
         (22.40, sph(FL + Vector((0.02, 0, 0.02)), -4, 54, 0.42), FL + Vector((0.02, 0, 0)), 35, 0),
-        (23.05, sph(TANKP, -14, 26, 0.42), TANKP, 40, 0),
-        (23.50, sph(TANKP + Vector((0, 0, -0.03)), -6, 30, 0.16), TANKP + Vector((0, 0, -0.03)), 45, 0),
-        (23.95, sph(TANKP + Vector((0, -0.001, -0.035)), -2, 12, 0.008), TANKP + Vector((0, -0.001, -0.035)), 45, 0),
+        (22.75, Vector((0.12, -1.15, 0.62)), TANKP + Vector((0, 0, -0.05)), 38, 0),
+        (23.10, sph(TANKP + Vector((0, 0, 0.02)), -12, 28, 0.40), TANKP + Vector((0, 0, 0.02)), 40, 0),
+        (23.55, sph(Vector((TANK.x + 0.022, TANK.y - 0.006, TANK_TOP)), -5, 62, 0.16), Vector((TANK.x + 0.022, TANK.y - 0.006, TANK_TOP)), 45, 0),
+        (23.95, sph(Vector((TANK.x + 0.022, TANK.y - 0.006, TANK_TOP)), -2, 86, 0.006), Vector((TANK.x + 0.022, TANK.y - 0.006, TANK_TOP)), 45, 0),
     ])
     C2 = M2 + Vector((0, 0, -0.3))
     segs.append([
-        (23.95, C2 + Vector((0, -2, 40)), C2, 45, 0),
+        (23.95, C2 + Vector((0, -0.6, 40)), C2, 45, 0),
         (24.40, C2 + Vector((-1, -13, 9)), C2 + Vector((0, 0, 0.5)), 35, 0),
         (25.10, C2 + Vector((3, -12, 7)), C2 + Vector((0, 0, 0.2)), 35, 0),
         (25.55, C2 + Vector((2, -4, 38)), C2, 45, 0),
     ])
     segs.append([
-        (25.55, sph(TANKP + Vector((0, -0.001, -0.035)), -2, 12, 0.010), TANKP + Vector((0, -0.001, -0.035)), 45, 0),
-        (25.85, sph(TANKP, -8, 22, 0.26), TANKP + Vector((0, -0.03, 0.02)), 40, 0),
+        (25.55, sph(Vector((TANK.x + 0.022, TANK.y - 0.006, TANK_TOP)), -2, 86, 0.008), Vector((TANK.x + 0.022, TANK.y - 0.006, TANK_TOP)), 45, 0),
+        (25.85, sph(TANKP + Vector((0, 0, 0.03)), -8, 40, 0.28), TANKP + Vector((0, -0.03, 0.03)), 40, 0),
     ] + follow(G2_AT, 26.05, 26.45, -12, 20, 0.36, 35, Vector((0, 0, 0.0))) + [
-        (26.85, sph(FL2 + Vector((0, 0, 0.03)), -12, 32, 0.38), FL2 + Vector((0, 0, 0.03)), 35, 0),
-        (27.25, sph((PC + FL2) / 2, -14, 26, 0.55), (PC + FL2) / 2, 35, 0),
+    ] + follow(G2_AT, 26.85, 27.45, -10, 14, 0.42, 35, Vector((0, 0, 0))) + [
         (27.70, sph(PC, -8, 46, 0.24), PC, 42, 0),
         (28.60, sph(PC, -4, 50, 0.22), PC + Vector((0.002, 0.004, 0)), 42, 0),
         (29.80, sph(PC, 4, 54, 0.21), PC + Vector((0.002, 0.004, 0)), 42, 0),
@@ -771,6 +799,7 @@ def camera(sc, P):
         (35.60, sph(BAT, -14, 44, 0.16), BAT, 45, 0),
         (36.30, sph(BAT + Vector((0.02, -0.025, 0)), -18, 38, 0.11), BAT + Vector((0.02, -0.025, 0.004)), 45, 0),
         (36.86, sph(BAT + Vector((0.02, -0.025, 0)), -18, 38, 0.105), BAT + Vector((0.02, -0.025, 0.004)), 45, 0),
+        (37.10, sph(W_((0, P['bat_rest'].y, 0.0032)), -60, 30, 0.12), W_((0, P['bat_rest'].y, 0.0032)), 60, 0),
         (37.35, sph(W_((0, P['bat_rest'].y, 0.0032)), -88, 6, 0.070), W_((0, P['bat_rest'].y, 0.0032)), 95, 0),
         (37.75, sph(W_((0, P['bat_rest'].y, 0.0032)), -89, 2, 0.010), W_((0, P['bat_rest'].y, 0.0032)), 95, 0),
     ])
@@ -783,10 +812,10 @@ def camera(sc, P):
     ])
     segs.append([
         (40.30, sph(W_((0, P['bat_rest'].y, 0.0032)), -89, 2, 0.012), W_((0, P['bat_rest'].y, 0.0032)), 95, 0),
-        (40.75, sph(BMS, -25, 40, 0.075), BMS, 80, 0),
-        (41.50, sph(BMS, -18, 44, 0.085), BMS, 80, 0),
-        (42.40, sph(LEFT + Vector((-0.05, 0, 0.03)), -40, 16, 0.34), LEFT + Vector((-0.05, 0, 0.03)), 35, 0),
-        (43.20, sph(LEFT + Vector((-0.04, 0, 0.03)), -44, 15, 0.31), LEFT + Vector((-0.04, 0, 0.03)), 35, 0),
+        (40.75, sph(BMS, -75, 22, 0.065), BMS, 80, 0),
+        (41.50, sph(BMS, -65, 28, 0.08), BMS, 80, 0),
+        (42.40, sph(LEFT + Vector((-0.05, 0, 0.03)), -40, 24, 0.30), LEFT + Vector((-0.05, 0, 0.03)), 35, 0),
+        (43.20, sph(LEFT + Vector((-0.04, 0, 0.03)), -44, 22, 0.27), LEFT + Vector((-0.04, 0, 0.03)), 35, 0),
         (44.56, sph(LEFT + Vector((-0.02, 0, 0.02)), -52, 14, 0.24), LEFT + Vector((-0.02, 0, 0.02)), 38, 0),
         (45.40, sph(LEFT, -60, 18, 0.14), LEFT, 42, 0),
         (46.60, sph(LEFT, -40, 22, 0.15), LEFT, 42, 0),
@@ -898,7 +927,7 @@ def build():
     vis([ol], [(2.6, 4.3)])
     animate_hand(hand, nail, P['chip'], P, root)
     animate(sc, P, M, S1, S2, S3, tank, root)
-    vis([P['chip']], [(2.2, END)])
+    vis([P['chip']], [(1.85, END)])
     # each micro set only exists while the camera is inside it; the workshop is hidden then
     WIN = {1: (4.55, 10.97), 2: (23.90, 25.60), 3: (37.70, 40.35)}
     for k, objs in ((1, b1 - b0), (2, b2 - b1), (3, b3 - b2)):
@@ -914,6 +943,8 @@ def build():
             vis([o], [(t0, t1)])
     hide_world(world_objs, [(4.62, 10.92), (23.97, 25.53), (37.77, 40.28)])
     camera(sc, P)
+    for o in sc.objects:
+        if o.type == 'LIGHT': o.visible_camera = False; o.visible_glossy = o.data.type == 'AREA'
     sc.frame_set(1)
     return sc
 
