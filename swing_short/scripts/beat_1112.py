@@ -407,15 +407,26 @@ for key, (root, arm, meshes, mres) in MED.items():
         mres.M = hp.reach(Tm, mres.M, mres.hips, sd, tg, pole=P0[:, Tm.j(sd + 'Arm')] + np.array([-0.25 * sx, 0, -0.45]))
         for k in hp._subtree(Tm, h):
             mres.M[:, k] = one.M[0, k]
+    # owner rule: they look at what they handle - the bucket / his face
+    look = np.array([car_pos(F0 + i) + np.array([0, -0.05, 0.55]) for i in range(N)])
+    mres.M = hp.aim_head(Tm, mres.M, mres.hips, look)
     write(mres)
     key_hide(meshes + [arm], f_hide=FWIPE)
 
 # ============================================================ worker + firefighters by the empty swing frame
 WATCH = []
-for maker, at, hd, st in ((chars.make_worker, (-2.35, -1.25), 15, 0.0),
-                          (lambda: chars.make_firefighter(0), (-1.55, -0.35), 20, 1.2),
-                          (lambda: chars.make_firefighter(1), (2.15, -0.85), 25, 2.4)):
+for maker, at, hd, st in ((chars.make_worker, (-2.05, -1.95), 30, 0.0),
+                          (lambda: chars.make_firefighter(0), (-1.35, -1.95), 28, 1.2),
+                          (lambda: chars.make_firefighter(1), (-0.62, -2.05), 25, 2.4)):
     X = apply_clip(maker, 'idle_still', at, hd, start=st)
+    look = []
+    for i in range(N):
+        fr = F0 + i
+        pa = car_pos(min(fr, FWIPE - 1)) + np.array([0, 0, 0.5])
+        pb = np.array([amb_x(fr) + 3.0, -11.4, 1.4])
+        wgt = float(ease((fr - (FWIPE - 6)) / 14.0))
+        look.append(pa * (1 - wgt) + pb * wgt)
+    X[3].M = hp.aim_head(X[3].T, X[3].M, X[3].hips, np.array(look))
     write(X[3]); WATCH.append(X)
 
 # ============================================================ wipe tree + camera
