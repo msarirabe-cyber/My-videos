@@ -630,3 +630,68 @@ def grip_joints(T, res, side, obj, frame, write, clearance=0.002, step=4.0,
             report[f'{fg}{k}'] = done
         report[fg] = round(float(depth(fg, 1)), 4)
     return report
+
+
+def set_hand_w(T, M, side, f, fwd, palm, w):
+    """set_hand blended by weight w (0..1) on one frame (slerp of the hand rotation)"""
+    if w <= 0:
+        return M
+    h = T.j(side + 'Hand')
+    d0, n0 = rest_palm(T, side)
+    A1 = _frame(np.asarray(fwd, float), np.asarray(palm, float)); A0 = _frame(d0, n0)
+    new = (A1 @ A0.T) @ T.R[h]
+    old = M[f, h].copy()
+    tgt = mocap.slerp_mats(old[None], new[None], np.array([[min(w, 1.0)]]))[0] if w < 1 else new
+    delta = tgt @ old.T
+    for k in _subtree(T, h):
+        M[f, k] = delta @ M[f, k]
+    return M
+
+
+def point_pose(T, M, hips, side, frames, weights, target, reach_frac=0.92):
+    """pointing: arm reaches toward `target`, index straight, other fingers curled into the
+    palm, thumb resting on the middle finger; weights ease it in/out per frame"""
+    P = mocap.target_fk(T, M, hips)
+    L = np.linalg.norm(T.H[T.j(side + 'ForeArm')] - T.H[T.j(side + 'Arm')]) + np.linalg.norm(T.H[T.j(side + 'Hand')] - T.H[T.j(side + 'ForeArm')])
+    tg = P[:, T.j(side + 'Hand')].copy()
+    for f, w in zip(frames, weights):
+        sh = P[f, T.j(side + 'Arm')]
+        d = np.asarray(target, float) - sh; d /= np.linalg.norm(d)
+        want = sh + d * L * reach_frac
+        tg[f] = tg[f] * (1 - w) + want * w
+    M = mocap.arm_ik(T, M, hips, side, tg, P)
+    P = mocap.target_fk(T, M, hips)
+    for f, w in zip(frames, weights):
+        if w <= 0:
+            continue
+        sh = P[f, T.j(side + 'Arm')]
+        d = np.asarray(target, float) - sh; d /= np.linalg.norm(d)
+        palm = np.array([0, 0, -1.0]) - d * (-d[2])
+        M = set_hand_w(T, M, side, f, d, palm, w)
+        for fg, angs in (('Middle', (85, 95, 60)), ('Ring', (88, 95, 60)), ('Pinky', (90, 95, 60)), ('Index', (2, 2, 2)), ('Thumb', (15, 25, 20))):
+            for k, a in enumerate(angs):
+                M = _curl_one(T, M, side, f, fg, k, a * w)
+    return M
+
+
+def clap_pose(T, M, hips, frames, weights, fwd_dist=0.32):
+    """one clap: both hands meet palm to palm in front of the chest"""
+    P = mocap.target_fk(T, M, hips)
+    tl = P[:, T.j('LeftHand')].copy(); tr = P[:, T.j('RightHand')].copy()
+    for f, w in zip(frames, weights):
+        ch = P[f, T.j('Spine2')]
+        fwd = np.cross(P[f, T.j('LeftUpLeg')] - P[f, T.j('RightUpLeg')], [0, 0, 1.0]); fwd[2] = 0; fwd /= np.linalg.norm(fwd)
+        lat = np.cross([0, 0, 1.0], fwd)
+        c = ch + fwd * fwd_dist + np.array([0, 0, 0.05])
+        tl[f] = tl[f] * (1 - w) + (c + lat * 0.035 - fwd * 0.05) * w
+        tr[f] = tr[f] * (1 - w) + (c - lat * 0.035 - fwd * 0.05) * w
+    M = mocap.arm_ik(T, M, hips, 'Left', tl, P)
+    M = mocap.arm_ik(T, M, hips, 'Right', tr, mocap.target_fk(T, M, hips))
+    P = mocap.target_fk(T, M, hips)
+    for f, w in zip(frames, weights):
+        fwd = np.cross(P[f, T.j('LeftUpLeg')] - P[f, T.j('RightUpLeg')], [0, 0, 1.0]); fwd[2] = 0; fwd /= np.linalg.norm(fwd)
+        lat = np.cross([0, 0, 1.0], fwd)
+        up = np.array([0.2, 0, 1.0]); up = fwd * 0.3 + np.array([0, 0, 1.0])
+        M = set_hand_w(T, M, 'Left', f, up, -lat, w)
+        M = set_hand_w(T, M, 'Right', f, up, lat, w)
+    return M
