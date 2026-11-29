@@ -16,6 +16,8 @@ import fm_tools, limits, lib_clip
 from fm_tools import mocap
 rig = fm_tools.rig()
 limits.add(rig)
+for pb in rig.pose.bones:
+    pb.rotation_mode = 'QUATERNION'
 curls = bpy.data.objects.get("FriendMan.curls")
 if curls:
     curls.hide_viewport = True
@@ -65,19 +67,25 @@ def constraint_influence(f0, f1, every=3):
     return {k: round(v, 2) for k, v in worst.items() if v > 0.05}
 
 
-def slide(pos, fps=30):
+def slide(res, fps=30):
+    """foot sliding: for the ankle (heel) and the ball of the foot separately, every interval where that point is
+    planted (speed < 0.08 m/s for >= 3 frames) -> max horizontal drift from its mean (cm). A heel lifting at toe-off
+    is not a slide, so each point is judged only while it is itself planted."""
+    P = mocap.target_fk(res.T, res.M, res.hips)
     out = {}
-    for s in ("Left", "Right"):
-        ank = np.array(pos[s + "Foot"])
-        H = 1.75
-        cf = mocap.contacts(ank, fps, 0.12 * H)
+    for s_, k in (("Left", "L"), ("Right", "R")):
         worst = 0.0
-        for (a_, b_) in mocap._intervals(cf):
-            seg = ank[a_:b_]
-            if seg[:, 2].min() > 0.25:          # raised contacts (ladder rungs, stool ring) count too
-                pass
-            worst = max(worst, float(np.linalg.norm(seg[:, :2] - seg[:, :2].mean(0), axis=1).max()))
-        out[s] = round(worst * 100, 2)
+        for bn in (s_ + "Foot", f"toe3-1.{k}"):
+            j = res.T.bi.get(bn)
+            if j is None:
+                continue
+            pt = P[:, j]
+            cf = mocap.contacts(pt, fps, 0.08)
+            for (a_, b_) in mocap._intervals(cf):
+                seg = pt[a_:b_]
+                if len(seg) >= 3:
+                    worst = max(worst, float(np.linalg.norm(seg[:, :2] - seg[:, :2].mean(0), axis=1).max()))
+        out[s_] = round(worst * 100, 2)
     return out
 
 
@@ -109,7 +117,7 @@ for an in acts:
             jl[k] = round(float(v.max()), 1); jbad_lim += int((v > lim).sum())
     roll = np.abs(np.array(roll))
     roll_bad = 0 if clip in LYING else int((roll > 10).sum())
-    sl = slide(pos)
+    sl = slide(res)
     infl = constraint_influence(f0, f1)
     nfail = (len(rep['floor']) + sum(len(v) for v in rep['props'].values()) +
              sum(v[0] for v in rep['self'].values()) + sum(len(v) for v in rep['joints'].values()))

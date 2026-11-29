@@ -69,8 +69,18 @@ def upright(rig_, bones=("Spine", "Spine1", "Spine2", "Neck", "neck02", "neck03"
             fc[i].update()
 
 
-def idle_pose(clip="idle_standing", start=0.0, end=4.0, frame=20):
+def idle_pose(clip="idle_standing", start=0.0, end=4.0, frame=12):
+    """pose from the library's calm standing idle (friend_man__idle_stand) when the file has it"""
     r = rig()
+    act = bpy.data.actions.get("friend_man__idle_stand")
+    if act is not None and clip == "idle_standing":
+        for pb in r.pose.bones:
+            pb.rotation_mode = 'QUATERNION'
+        r.animation_data_create()
+        r.animation_data.action = act.copy()          # stills set expressions by hand: drop the idle's lid keys
+        strip(r, face_bones())
+        bpy.context.scene.frame_set(frame)
+        return None
     seq = mocap.Sequence(fps=30); seq.add(clip, start=start, end=end)
     res = mocap.apply(r, seq, start_frame=1, at=(0, 0), heading=0)
     upright(r)

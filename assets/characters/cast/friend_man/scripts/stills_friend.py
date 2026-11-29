@@ -20,7 +20,7 @@ sc = bpy.context.scene
 mhlook.stage(); mhlook.render_settings(W, H, spp)
 sc.render.film_transparent = False
 units = face.load_units()
-F = 20
+F = 12
 sc.frame_set(F)
 rig0 = rig.matrix_world.copy()
 pb = rig.pose.bones

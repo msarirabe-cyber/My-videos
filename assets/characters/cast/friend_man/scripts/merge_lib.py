@@ -11,6 +11,9 @@ bpy.ops.wm.open_mainfile(filepath=base)
 import fm_tools, limits
 rig = fm_tools.rig()
 limits.add(rig)
+# the actions key rotation_quaternion: every pose bone must be in QUATERNION mode or those keys do nothing
+for pb in rig.pose.bones:
+    pb.rotation_mode = 'QUATERNION'
 props_col = bpy.data.collections.get("friend_man_clip_props") or bpy.data.collections.new("friend_man_clip_props")
 if props_col.name not in bpy.context.scene.collection.children:
     bpy.context.scene.collection.children.link(props_col)
@@ -18,8 +21,11 @@ results = json.load(open(rjson)) if os.path.exists(rjson) else {}
 n = 0
 for lib in libs:
     with bpy.data.libraries.load(lib) as (src, dst):
-        dst.actions = [x for x in src.actions if x.startswith("friend_man__")]
-        dst.objects = [x for x in src.objects if x.startswith("friend_man__")]
+        have_a = {a_.name for a_ in bpy.data.actions}
+        have_o = {o_.name for o_ in bpy.data.objects}
+        # earlier files win (pass the newest re-runs first)
+        dst.actions = [x for x in src.actions if x.startswith("friend_man__") and x not in have_a]
+        dst.objects = [x for x in src.objects if x.startswith("friend_man__") and x not in have_o]
     for act in dst.actions:
         if act is None:
             continue
