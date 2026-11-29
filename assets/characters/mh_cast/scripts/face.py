@@ -66,10 +66,10 @@ EXPRESSIONS.update({
               {"eyeWideLeft": 0.5, "eyeWideRight": 0.5, "browInnerUp": 0.7, "browOuterUpLeft": 0.55,
                "browOuterUpRight": 0.55, "jawOpen": 0.22, "mouthFunnel": 0.12}),
     # beat 5: officer's warm, friendly smile (lips mostly closed)
-    "warm_smile": ({"MouthLeftPullUp": 0.6, "MouthRightPullUp": 0.6, "LeftCheekUp": 0.45, "RightCheekUp": 0.45,
-                    "LeftLowerLidUp": 0.25, "RightLowerLidUp": 0.25, "LeftInnerBrowUp": 0.15, "RightInnerBrowUp": 0.15},
-                   {"mouthSmileLeft": 0.6, "mouthSmileRight": 0.6, "cheekSquintLeft": 0.3, "cheekSquintRight": 0.3,
-                    "eyeSquintLeft": 0.25, "eyeSquintRight": 0.25, "mouthDimpleLeft": 0.2, "mouthDimpleRight": 0.2}),
+    "warm_smile": ({"MouthLeftPullUp": 0.9, "MouthRightPullUp": 0.9, "LeftCheekUp": 0.7, "RightCheekUp": 0.7,
+                    "LeftLowerLidUp": 0.45, "RightLowerLidUp": 0.45, "LeftInnerBrowUp": 0.15, "RightInnerBrowUp": 0.15},
+                   {"mouthSmileLeft": 0.85, "mouthSmileRight": 0.85, "cheekSquintLeft": 0.55, "cheekSquintRight": 0.55,
+                    "eyeSquintLeft": 0.4, "eyeSquintRight": 0.4, "mouthDimpleLeft": 0.25, "mouthDimpleRight": 0.25}),
     # beat 6: defeated - sad brows, mouth corners down, eyes lowered
     "defeated": ({"LeftInnerBrowUp": 0.55, "RightInnerBrowUp": 0.55, "MouthLeftPullDown": 0.5, "MouthRightPullDown": 0.5,
                   "LeftUpperLidClosed": 0.12, "RightUpperLidClosed": 0.12},
