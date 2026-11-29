@@ -157,22 +157,32 @@ def faces_B(chars):
 
 
 # ------------------------------------------------------------------ lights / look
-def rim_lights(chars, cam, frames):
-    """per character an area light BEHIND them (opposite the camera), 2.5x the key, re-placed every frame"""
+def char_lights(chars, cam, frames, key_w=60.0, rim_w=170.0):
+    """LOOK: per character a soft KEY from the camera side (front, 35 deg off) + a strong RIM from behind
+    (~2.8x the key), both re-aimed every 2nd frame so they follow the camera move."""
     out = []
     for role, ch in chars.items():
-        L = bpy.data.lights.new('Rim_' + role, 'AREA'); L.energy = 260; L.size = 1.2; L.color = (1.0, 0.95, 0.88)
-        o = bpy.data.objects.new('Rim_' + role, L); bpy.context.scene.collection.objects.link(o)
-        hb = ch['rig'].pose.bones[ch['res'].T.bnames[ch['res'].T.map['Head']]]
+        rig = ch['rig']; hb = rig.pose.bones.get('Head')
+        if hb is None:
+            continue
+        sc = 0.6 if role == 'kid' else 1.0
+        made = {}
+        for kind, w, size, col in (('Key', key_w * sc, 1.6, (1.0, 0.96, 0.9)), ('Rim', rim_w * sc, 0.9, (1.0, 0.93, 0.82))):
+            L = bpy.data.lights.new(f'{kind}_{role}', 'AREA'); L.energy = w; L.size = size; L.color = col
+            o = bpy.data.objects.new(f'{kind}_{role}', L); bpy.context.scene.collection.objects.link(o)
+            made[kind] = o; out.append(o)
         for f in frames:
             bpy.context.scene.frame_set(f)
-            head = ch['rig'].matrix_world @ hb.head
+            head = rig.matrix_world @ hb.head
             c = cam.matrix_world.translation
-            d = (head - c); d.z = 0; d.normalize()
-            o.location = head + d * 2.2 + Vector((0, 0, 0.9))
-            o.rotation_euler = (head - o.location).to_track_quat('-Z', 'Y').to_euler()
-            o.keyframe_insert('location', frame=f); o.keyframe_insert('rotation_euler', frame=f)
-        out.append(o)
+            d = head - c; d.z = 0
+            d = d.normalized() if d.length > 1e-4 else Vector((0, 1, 0))
+            k = Matrix.Rotation(math.radians(35), 3, 'Z') @ (-d)
+            made['Key'].location = head + k * 1.8 + Vector((0, 0, 0.5))
+            made['Rim'].location = head + d * 1.6 + Vector((0, 0, 0.8))
+            for o in made.values():
+                o.rotation_euler = (head - o.location).to_track_quat('-Z', 'Y').to_euler()
+                o.keyframe_insert('location', frame=f); o.keyframe_insert('rotation_euler', frame=f)
     return out
 
 
@@ -279,6 +289,7 @@ def build(part):
     cam = camera_obj()
     if part == 'B':
         camera_B(cam, chars)
+        char_lights(chars, cam, range(A.F(2.34), END + 1, 2))
     render_settings()
     return info, chars, cam
 
