@@ -14,7 +14,7 @@ Voice: walmart_voice.mp3 (17.9 s, normal English narrator - NOT Russian). Render
 
 ## Characters (only these; made-up people - nothing should look like the real man)
 - THE IDIOT: Cool Man (assets/characters/cool_man), grey hoodie + jeans.
-- COPS: The Fool (assets/characters/the_fool) and Dancer girl (assets/characters/dancer_girl) in dark-blue police uniforms, generic badge shapes with NO text; make clearly different copies (hair, skin tone, build, hats on/off) for the crowd. Background cops stay calm.
+- COPS: NOT The Fool (never use The Fool in this video). First look for a free CC BY 4.0 / CC0 rigged police officer model and add it to assets/ with its credit line; mix it with Teen boy (assets/characters/teen_boy, made to look adult: taller build, short hair) and Dancer girl (assets/characters/dancer_girl), all in dark-blue police uniforms, generic badge shapes with NO text; make clearly different copies (hair, skin tone, build, hats on/off) for the crowd. Background cops stay calm.
 - KIDS: "3D Character Young Boy" - in the repo root: 3d-character-young-boy.zip. Credit: "3D Character Young Boy" (https://skfb.ly/opAP6) by Sunny is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Make several clearly different copies (clothes colours, hair, skin). Real child proportions - never a scaled-down adult.
 - Never Mr Man Walking.
 
