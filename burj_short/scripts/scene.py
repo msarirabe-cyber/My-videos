@@ -326,12 +326,33 @@ def animate_tower(T, S):
     for m in T['pmats']:
         v = world_z_clip(m, 'Reshape', keep_below=False)   # plain: transparent BELOW value
         keyval(v.outputs[0], zr_pairs)
+    real_pairs = [(0, 900), (1.6, 900), (1.65, -100)] + zr_pairs[1:]
     for m in (T['led'], T['glass']):
         v = world_z_clip(m, 'Reshape', keep_below=True)    # real: transparent ABOVE value
-        keyval(v.outputs[0], zr_pairs)
-        v2 = world_z_clip(m, 'SpireCut', keep_below=True)  # hide the model's own spire
-        keyval(v2.outputs[0], [(0, ZSPIRE)])
-    vis(T['ms'], [(B['b11'], B['end'] + 1)])
+        keyval(v.outputs[0], real_pairs)
+        v2 = world_z_clip(m, 'SpireCut', keep_below=True)  # hide the model's own spire (after the opening)
+        keyval(v2.outputs[0], [(0, 900), (1.6, 900), (1.65, ZSPIRE)])
+        # opening fade (dissolve as the camera reaches the ground)
+        nt = m.node_tree; N = nt.nodes; L = nt.links; out = N['Material Output']
+        sh = out.inputs['Surface'].links[0].from_socket
+        fv = N.new('ShaderNodeValue'); fv.name = 'Fade'
+        tr = N.new('ShaderNodeBsdfTransparent'); mx = N.new('ShaderNodeMixShader')
+        L.new(fv.outputs[0], mx.inputs['Fac']); L.new(sh, mx.inputs[1]); L.new(tr.outputs[0], mx.inputs[2]); L.new(mx.outputs[0], out.inputs['Surface'])
+        keyval(fv.outputs[0], [(0, 0.0), (1.15, 0.0), (1.45, 1.0), (1.6, 1.0), (1.65, 0.0)])
+        # step glow: soft white/light-blue rim glow just below the reshape front, fades ~0.6 s behind it
+        b = N['Principled BSDF']; rv = N['Reshape']
+        geo = N.new('ShaderNodeNewGeometry'); sp = N.new('ShaderNodeSeparateXYZ'); L.new(geo.outputs['Position'], sp.inputs['Vector'])
+        sub = N.new('ShaderNodeMath'); sub.operation = 'SUBTRACT'; L.new(rv.outputs[0], sub.inputs[0]); L.new(sp.outputs['Z'], sub.inputs[1])
+        mr = N.new('ShaderNodeMapRange'); mr.inputs['From Min'].default_value = 0; mr.inputs['From Max'].default_value = 330
+        mr.inputs['To Min'].default_value = 1; mr.inputs['To Max'].default_value = 0; L.new(sub.outputs[0], mr.inputs['Value'])
+        lw = N.new('ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value = 0.35
+        m1 = N.new('ShaderNodeMath'); m1.operation = 'MULTIPLY'; L.new(mr.outputs['Result'], m1.inputs[0]); L.new(lw.outputs['Facing'], m1.inputs[1])
+        gv = N.new('ShaderNodeValue'); gv.name = 'GlowOn'
+        m2 = N.new('ShaderNodeMath'); m2.operation = 'MULTIPLY'; L.new(m1.outputs[0], m2.inputs[0]); L.new(gv.outputs[0], m2.inputs[1])
+        L.new(m2.outputs[0], b.inputs['Emission Strength'])
+        b.inputs['Emission Color'].default_value = (0.75, 0.88, 1.0, 1)
+        keyval(gv.outputs[0], [(0, 0.0), (B['b11'] + 0.1, 0.0), (B['b11'] + 0.3, 7.0), (B['b11'] + 2.2, 7.0), (B['b11'] + 2.6, 0.0)])
+    vis(T['ms'], [(0, 1.6), (B['b11'], B['end'] + 1)])
     # mirror glass (beat 13): base colour / metallic / roughness bottom->top by a stepped threshold
     g = T['glass']; nt = g.node_tree; N = nt.nodes; L = nt.links
     b = N['Principled BSDF']
@@ -378,7 +399,7 @@ def build_foundation(S):
     m1 = N.new('ShaderNodeMix'); m1.data_type = 'RGBA'; L.new(d2.outputs[0], m1.inputs['Factor'])
     L.new(base.outputs['Result'], m1.inputs['A']); m1.inputs['B'].default_value = (0.22, 0.25, 0.20, 1)
     m2 = N.new('ShaderNodeMix'); m2.data_type = 'RGBA'; L.new(c2.outputs[0], m2.inputs['Factor'])
-    L.new(m1.outputs['Result'], m2.inputs['A']); m2.inputs['B'].default_value = (0.03, 0.03, 0.03, 1)
+    L.new(m1.outputs['Result'], m2.inputs['A']); m2.inputs['B'].default_value = (0.26, 0.24, 0.22, 1)
     L.new(m2.outputs['Result'], b.inputs['Base Color'])
     rr = N.new('ShaderNodeMapRange'); L.new(fresh.outputs[0], rr.inputs['Value']); rr.inputs['To Min'].default_value = 0.85; rr.inputs['To Max'].default_value = 0.3
     L.new(rr.outputs['Result'], b.inputs['Roughness'])
@@ -497,6 +518,8 @@ def build_props(S, T, Fd):
     me = T['plain'].data
     co = np.array([v.co[:] for v in me.vertices]); i = int(np.argmin(co[:, 0]))
     xs = float(co[i, 0] * SC) - 1.4; ys = float(TY + co[i, 1] * SC)
+    global PIPE
+    PIPE = (xs, ys)
     def hose(name, start, r, ztop, m_out):
         objs = []
         z = start.z
@@ -508,7 +531,8 @@ def build_props(S, T, Fd):
         for zz in np.arange(z + 6, ztop, 8.0):
             objs.append(box(name + 'Clamp', xs - r - 0.15, xs + 1.45, ys - r - 0.1, ys + r + 0.1, zz, zz + 0.3, steel))
         return objs, v
-    h1, v1 = hose('Hose1', out1, 0.35, 0.5 * 15 * 4 * SC, rubber)
+    hosem = mat('Hose', (0.55, 0.22, 0.06), 0.5)
+    h1, v1 = hose('Hose1', out1, 0.35, 0.5 * 15 * 4 * SC, hosem)
     vis(p1 + h1, [(B['b8'], B['b9'] + 0.5)])
     # concrete inside hose 1: a slug rising on the camera side (cut-open look)
     fill1 = cyl('Fill1', 0.37, 3.0, 0.5 * 15 * 4 * SC, xs, ys - 0.05, wet, 20)
@@ -701,28 +725,33 @@ def camera(sc, oven):
     tgt = bpy.data.objects.new('CamTarget', None); sc.collection.objects.link(tgt)
     yo = oven['yf']
     # (time, x, z, dist, roll_deg) ; target on the cut-face plane (y=0) unless noted
-    K = [(0.00, 0, 440, 880, 0), (0.45, -10, 380, 760, 0),            # the see-through Burj fills the frame
-         (1.40, -92, -2, 62, 0),                                        # straight down to the builder at its base
-         (B['b2'] - 0.05, -88, -5, 50, 0),                              # slow push in while he digs / hole opens
-         (B['b2'] + 0.6, -30, -10, 230, 0),
-         (B['b3'] - 0.1, -5, -12, 215, 0),                                  # side drift
-         (B['b3'] + 1.0, -5, -30, 230, 0), (B['b4'] - 0.15, 0, -38, 240, 0),   # ease down (pillar depth)
-         (B['b4'] + 0.85, -40, -40, 55, 0), (B['b5'] - 0.1, -40, -40, 46, 0),  # push in on a pillar
-         (B['b5'] + 0.9, -30, -36, 150, 0), (B['b6'] - 0.1, -25, -33, 170, 0),  # pull back
-         (B['b6'] + 0.85, 10, -17, 52, 0), (B['b7'] - 0.1, 12, -17, 42, 0),     # push in on the cracks
-         (B['b7'] + 0.85, -45, -10, 140, 0), (B['b8'] - 0.1, -40, -8, 165, 0),  # pull back on the pour
-         (B['b8'] + 0.6, -95, 25, 130, 0), (B['b9'] - 0.1, -95, 95, 130, 0),    # rise along the hose
-         (B['b9'] + 0.9, -100, 15, 160, 0), (B['b9'] + 2.0, -90, 200, 260, 0),  # down to the big pump, back up
-         (B['b10'] - 0.1, -60, 420, 420, 0),
-         (B['b10'] + 1.1, 0, 430, 900, 0), (B['wind'] + 0.3, 0, 440, 930, 8), (B['b11'] - 0.1, 0, 440, 940, 6),  # roll
-         (B['b11'] + 0.5, 0, 450, 760, 0), (B['b12'] - 0.1, 0, 440, 560, 0),   # push toward the steps
+    px, py = PIPE
+    ztop = 828 + SLAB_TOP - 0.98 * SC
+    # (time, x, z, dist, roll_deg[, target_y]) ; target on the cut-face plane (y=0) unless given
+    K = [(0.00, 0, 410, 820, 0), (0.3, 0, 395, 790, 0),                  # the real Burj, whole and centred
+         (1.40, -55, 10, 160, 0),                                       # straight down it to the sand; it dissolves
+         (B['b2'] - 0.05, -70, -4, 110, 0),                             # slow push in: builder digs, hole opens
+         (B['b2'] + 0.6, 0, -10, 230, 0),                               # tower centred in the hole
+         (B['b3'] - 0.1, 0, -12, 215, 0),                               # side drift (creep)
+         (B['b3'] + 1.0, 0, -30, 235, 0), (B['b4'] - 0.15, 0, -38, 240, 0),   # ease down (pillar depth)
+         (B['b4'] + 0.85, 0, -40, 55, 0), (B['b5'] - 0.1, 0, -40, 46, 0),     # push in on the centre pillar
+         (B['b5'] + 0.9, 0, -36, 150, 0), (B['b6'] - 0.1, 0, -33, 170, 0),    # pull back
+         (B['b6'] + 0.85, 0, -17, 52, 0), (B['b7'] - 0.1, 0, -17, 42, 0),     # push in on the cracks
+         (B['b7'] + 0.85, 0, -10, 150, 0), (B['b8'] - 0.1, 0, -8, 175, 0),    # pull back on the pour
+         (B['b8'] + 0.7, px, 8, 34, 0, py), (B['pump'] - 0.15, px, 76, 34, 0, py),   # close on the pipe, rise with it
+         (B['b9'] - 0.1, px, 72, 40, 0, py),                                         # concrete falls short
+         (B['b9'] + 0.7, px - 6, 6, 45, 0, py), (B['b9'] + 1.4, px, 150, 55, 0, py),  # down to the big pump, follow the concrete up
+         (B['b10'] - 0.25, px, 595, 70, 0, py),                                      # ...all the way to the top
+         (B['b10'] + 1.1, 0, 430, 900, 0), (B['wind'] + 0.3, 0, 440, 930, 8), (B['b11'] - 0.1, 0, 430, 900, 6),  # sway + roll
+         (B['b11'] + 0.5, 0, 415, 820, 0), (B['b12'] - 0.1, 0, 415, 790, 0),    # WHOLE tower, steps glow
          (B['b12'] + 0.8, 0, ZOVEN + 2.3, 40, 0), (B['b13'] - 0.1, 0, ZOVEN + 2.3, 30, 0),  # creep to the oven floor
          (B['b13'] + 1.0, 0, 380, 560, 0), (B['b14'] - 0.1, 0, 410, 800, 0),   # pull back
          (B['spire'] - 0.1, 0, 610, 330, 0), (B['b15'] - 0.3, 0, 700, 330, 0),     # solid tower centred, rise with the spire tip
          (B['b15'] + 0.8, 0, 520, 620, 0), (B['end'], 0, 180, 1120, 0), (B['end'] + 1.0, 0, 120, 1350, 0)]
-    for t, x, z, d, roll in K:
-        tgt.location = (x, 0, z); tgt.keyframe_insert('location', frame=F(t))
-        cam.location = (x, -d * math.cos(PITCH), z + d * math.sin(PITCH)); cam.keyframe_insert('location', frame=F(t))
+    for k in K:
+        t, x, z, d, roll = k[:5]; ty = k[5] if len(k) > 5 else 0.0
+        tgt.location = (x, ty, z); tgt.keyframe_insert('location', frame=F(t))
+        cam.location = (x, ty - d * math.cos(PITCH), z + d * math.sin(PITCH)); cam.keyframe_insert('location', frame=F(t))
         cam.rotation_euler = (math.pi / 2 - PITCH, math.radians(roll), 0); cam.keyframe_insert('rotation_euler', frame=F(t))
     for fc in cam.animation_data.action.fcurves:
         for kp in fc.keyframe_points:
@@ -745,6 +774,7 @@ def add_builder():
 
 
 OVEN = None
+PIPE = (-48.0, 40.0)
 
 
 def build():
@@ -758,7 +788,6 @@ def build():
     build_spire(S, T)
     bpy.context.view_layer.update()
     OVEN = build_oven(S, T)
-    ghost_tower(T)
     animate_light(S)
     camera(sc, OVEN)
     add_builder()
