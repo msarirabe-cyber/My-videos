@@ -554,10 +554,10 @@ KEYS = [
     (6.10, Vector(k0['loc']), Vector(k0['target']), k0['lens']),
     (6.85, Vector((0.95, -2.25, 0.78)), Vector((-0.30, -0.15, 0.85)), 26),       # low side angle opens up: he walks in
     (7.55, Vector((0.60, -2.30, 0.85)), Vector((-0.04, 0.0, 0.85)), 30),         # slow push: squeezing in
-    (7.92, Vector((-0.95, -1.15, 1.65)), Vector((0.0, 0.0, 1.00)), 28),          # swings round his left: wedged, arms go up
-    (8.15, Vector((-0.45, 0.55, 1.45)), Vector((0.80, -1.00, 1.20)), 30),        # over his shoulder: the friends' faces, the bill
-    (8.50, Vector((-0.40, 0.45, 1.48)), Vector((0.80, -1.00, 1.20)), 31),        # slow creep while the bill changes hands
-    (8.75, Vector((0.15, 0.25, 2.75)), Vector((0.40, -0.80, 1.05)), 28),         # cranes up over the beam
+    (7.92, Vector((-1.35, -0.95, 1.75)), Vector((0.0, 0.0, 1.05)), 28),          # swings round his left: wedged, arms go up
+    (8.15, Vector((-1.00, 1.15, 1.85)), Vector((0.65, -0.85, 1.15)), 32),        # over his shoulder: the friends' faces, the bill
+    (8.50, Vector((-0.92, 1.05, 1.87)), Vector((0.65, -0.85, 1.15)), 33),        # slow creep while the bill changes hands
+    (8.75, Vector((0.10, 0.70, 2.85)), Vector((0.40, -0.80, 1.05)), 28),         # cranes up over the beam
 
     (9.10, Vector(k1['loc']), Vector(k1['target']), k1['lens']),
 ]
