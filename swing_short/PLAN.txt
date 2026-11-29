@@ -1,0 +1,16 @@
+BABY SWING - shot plan (the OWNER's shot directions, timed with Whisper). Voice: swing_voice.mp3 (21.2 s). Render 0-22.2 s.
+One continuous camera with smooth eased glides between beats (REFERENCE_STYLE 7-9), except the time-lapse (beat 6), which holds the camera in ONE position.
+Key words: idiot 0.50 | bet 1.30 | baby swing 2.84 | soap 5.14 | squeezed 6.02 | winning 7.76 | friends 9.04 | home 9.48 | idiot in the swing 10.64 | nine hours 12.08 | park worker 13.36 | screaming 14.38 | firefighters 15.60 | chains 17.56 | hospital 19.08 | still wearing the swing 19.76-20.90
+
+1. 0.00-2.80 [THE BET] "This idiot made a bet" - in a park in the evening, the idiot SHAKES HANDS with one of his 3 friends (the other two beside them, grinning), firm handshake by 1.3 s. IDIOT pop-up + arrow 0-1.2 s. Camera already moving at frame 0, slow push toward the handshake.
+2. 2.80-3.60 [THE BABY SWING] "a baby swing" - the camera glides from the handshake over to a small toddler bucket swing hanging on chains in the playground; land on it by 3.1 s.
+3. 3.60-5.90 [SOAP] "covered himself in laundry soap" - he POURS a big laundry-detergent bottle over his head (both hands on the bottle, thick blue soap running down his head and shoulders, no text/logo on the bottle). Slow pull back.
+4. 5.90-7.60 [SQUEEZING IN] "squeezed into the swing" - he squeezes his legs and hips down into the tiny bucket seat, struggling, the swing swaying, until he's wedged in. Low side angle, slow push.
+5. 7.60-8.90 [WINNING] "winning the bet" - stuck in the swing, he RAISES BOTH HANDS in celebration, big grin; the friend hands him a bill. Camera rises slightly.
+6. 8.90-10.40 [FRIENDS LEAVE] "his friends went home" - the 3 friends WALK AWAY together, out of the park, waving over their shoulders. Camera stays near the swing, pans with them.
+7. 10.40-12.00 [SAD] "leaving the idiot in the swing" - back to him alone in the swing: SAD face, shoulders drop, he wiggles and can't get out. Slow push in on his face.
+8. 12.00-13.30 [TIME-LAPSE] "Nine hours later" - camera LOCKED in one position, looking at him in the swing: fast time-lapse, the sky goes night (stars, moon, park lights on) to sunrise; he shifts positions in jumps (sleeping, slumped, waking). Only the light and him change.
+9. 13.30-15.50 [PARK WORKER + SCREAMING] "a park worker found him screaming" - morning: a park worker (hi-vis vest, cap) stands next to the swing talking to him, one hand raised calmly; the idiot SCREAMS (mouth open, eyes wide, arms flailing). Camera eases out from the time-lapse position.
+10. 15.50-18.30 [FIREFIGHTERS] "Firefighters cut the whole swing off its chains" - 2 firefighters in gear: one holds the swing steady with both hands, the other cuts the chain with a big bolt cutter (both hands on the handles); the chains drop, the swing (with him in it) is lifted. Push in on the cutter at "chains" (17.56).
+11. 18.30-22.20 [AMBULANCE] "rode to the hospital... still wearing the swing" - he is carried into the back of an ambulance still wedged in the swing; then the ambulance drives off down the road, lights flashing; as it passes, we see him through the back window, still in the swing. Camera tracks alongside, still moving on the last frame.
+Never the same move twice in a row. No text anywhere. No injuries shown (no blood, nothing broken) - he's just stuck.
