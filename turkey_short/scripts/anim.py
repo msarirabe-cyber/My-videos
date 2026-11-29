@@ -32,7 +32,7 @@ def _blend_for(role):
         p = os.path.join(d, c)
         if os.path.exists(p):
             return p, d
-    if os.environ.get('TURKEY_DEV'):                 # layout tests only, never for a render
+    if os.environ.get('TURKEY_DEV') and role == 'idiot':   # layout tests only, never for a render
         return os.path.join(REPO, 'assets/characters/mh_cast/idiot.blend'), os.path.join(REPO, 'assets/characters/mh_cast')
     raise FileNotFoundError(f'cast/{name} is not finished yet ({d})')
 

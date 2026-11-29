@@ -96,9 +96,13 @@ def blink_frames(f0, f1, seed):
 # ------------------------------------------------------------------ cast + motion
 def cast_B():
     chars = {}
+    outfit = {'kid': 'school'}
     for role in ('idiot', 'wife', 'grandma', 'kid'):
-        ch = A.load(role, outfit=os.environ.get('OUTFIT_' + role.upper()))
-        ch['h0'] = scale_to(ch, A.HEIGHT[role])
+        try:
+            ch = A.load(role, outfit=os.environ.get('OUTFIT_' + role.upper(), outfit.get(role)))
+        except FileNotFoundError as e:
+            print('SKIP', role, e); continue
+        ch['h0'] = scale_to(ch, A.HEIGHT[role]) if role == 'idiot' else None
         chars[role] = ch
     s = A.F(2.34)
     # idiot
@@ -106,36 +110,16 @@ def cast_B():
     A.finish(res, s)
     chars['idiot']['res'] = res
     end_xy = res.hips[-1, :2]
-    # family: loose line facing the idiot, grandma - wife - kid (left to right as they face him)
-    fc = A.FAMILY_C
-    d = end_xy - fc; d /= np.linalg.norm(d)
-    hd = math.degrees(math.atan2(d[0], -d[1]))
-    right = np.array([-d[1], d[0]]) * -1           # the family's right-hand side
-    pos = {'grandma': fc - right * 0.72, 'wife': fc, 'kid': fc + right * 0.58}
-    n = END - s + 1
-    seqs = {'wife': ('sad', 0.0, 1.95, 1.95 / (n / FPS)),
-            'grandma': ('idle_still', 1.0, 1.0 + n / FPS, 1.0),
-            'kid': ('idle_still', 5.0, 5.0 + min(n / FPS, 6.3), min(1.0, 6.3 / (n / FPS)))}
-    arrive = A.F(15.2)
-    for role, (clip, a, b, sp) in seqs.items():
-        q = mocap.Sequence(FPS)
-        if clip == 'idle_still' and b > 11.0:                   # clip is 11.4 s: chain a second take
-            q.add(clip, start=a, end=11.0); q.add(clip, start=2.0, end=2.0 + (b - 11.0) + 0.6, blend=0.6)
-        else:
-            q.add(clip, start=a, end=b, speed=sp)
-        r = mocap.apply(chars[role]['rig'], q, start_frame=s, at=tuple(pos[role]), heading=hd + {'grandma': 6, 'wife': 0, 'kid': -6}[role])
-        def extra(rr, role=role):
-            f0 = arrive - s + 6
-            if role == 'wife':
-                A.head_turn(rr, f0, f0 + 45, shake=7)
-            elif role == 'grandma':
-                A.head_turn(rr, f0 + 4, f0 + 52, shake=6)
-            else:
-                A.head_turn(rr, A.F(12.4) - s, A.F(12.9) - s, pitch=14)            # looks up at the smoke
-        A.finish(r, s, extra)
-        if role == 'kid':                                                         # then at his dad
-            A.head_turn(r, arrive - s + 4, arrive - s + 20, pitch=-14, yaw=-10); HP.write_exact(r, s)
-        chars[role]['res'] = r
+    # family (beats 7-8): their own cleaned library clips + face/head overlay (family_nla.py)
+    import family_nla as FN
+    fam = {r: chars[r] for r in ('wife', 'grandma', 'kid') if r in chars}
+    f_on = A.F(11.5)
+    FN.build(fam, end_xy, A.FAMILY_C, f_on, END, A.F(15.2))
+    for r, ch in fam.items():                    # not on the lawn before the fire (earlier that day)
+        for o in ch['objs']:
+            if o.type == 'MESH' and not o.hide_render:
+                o.hide_render = True; o.keyframe_insert('hide_render', frame=f_on - 1)
+                o.hide_render = False; o.keyframe_insert('hide_render', frame=f_on)
     return chars
 
 
@@ -149,6 +133,8 @@ def faces_B(chars):
         'kid': [(s, 'neutral', 1.0), (A.F(12.3), 'neutral', 1.0), (A.F(12.7), 'shock', 0.8)],
     }
     for i, (role, keys) in enumerate(plan.items()):
+        if role != 'idiot' or role not in chars:
+            continue                              # family faces are keyed in family_nla
         ch = chars[role]
         face = A.face_module(ch)
         units = drop_face_curves(ch, face)
@@ -194,6 +180,65 @@ def key_cam(cam, keys):
         cam.data.keyframe_insert('lens', frame=f)
 
 
+def anchors(chars):
+    """world points the camera and props use, from the idiot's FK (frames are scene frames)"""
+    res = chars['idiot']['res']; T = res.T
+    P = mocap.target_fk(T, res.M, res.hips)
+    s0 = res.frames[0]
+    def j(name, f):
+        return Vector(P[min(max(f - s0, 0), len(P) - 1), T.map[name]])
+    def hands(f):
+        return (j('LeftHand', f) + j('RightHand', f)) / 2
+    a = dict(j=j, hands=hands)
+    a['stand'] = hands(A.F(4.35))             # where he sets the turkey down (top of the stand)
+    a['pot'] = hands(A.F(8.6))                # hands over the pot at the end of the lowering
+    return a
+
+
+def camera_B(cam, chars):
+    a = anchors(chars); j, hands = a['j'], a['hands']
+    fam = chars.get('wife') or chars.get('grandma')
+    fc = Vector((A.FAMILY_C[0], A.FAMILY_C[1], 1.25))
+    pot = Vector((a['pot'].x, a['pot'].y, 0.62)); stand = a['stand']
+    def side(f, dist, h, ahead=0.0):
+        hp = j('Hips', f); hp2 = j('Hips', f + 10)
+        fw = (hp2 - hp); fw.z = 0
+        fw = fw.normalized() if fw.length > 1e-3 else Vector((0, 1, 0))
+        rt = Vector((fw.y, -fw.x, 0))
+        return hp + rt * dist + fw * ahead + Vector((0, 0, h - hp.z))
+    idi_end = j('Hips', END)
+    def hz(v):
+        v = Vector((v.x, v.y, 0)); return v.normalized() if v.length > 1e-4 else Vector((0, -1, 0))
+    def rot(v, deg):
+        return Matrix.Rotation(math.radians(deg), 3, 'Z') @ v
+    away_st = hz(stand - j('Hips', A.F(5.0)))          # from him through the stand: camera on the far side
+    away_pot = hz(pot - j('Hips', A.F(8.6)))
+    d_fam = hz(idi_end - fc)                           # family -> idiot
+    mid = (idi_end + fc) / 2
+    def door(x):                                       # stay inside the door opening when outside
+        return max(-1.1, min(1.1, x))
+    keys = [
+        (A.F(2.34), side(A.F(2.34), 1.7, 1.45, 0.6), j('Spine2', A.F(2.34)), 30, 0),            # side tracking
+        (A.F(3.3), side(A.F(3.3), 1.5, 1.4, 0.3), hands(A.F(3.3)), 32, 0),                        # turkey in his hands
+        (A.F(4.3), stand + rot(away_st, 35) * 1.3 + Vector((0, 0, 0.9)), (stand + pot) / 2, 32, 0),  # over to the fryer
+        (A.F(5.0), stand + rot(away_st, 75) * 0.5 + Vector((0, 0, 0.30)), stand + Vector((0, 0, 0.12)), 55, 0),  # macro turkey
+        (A.F(7.3), stand + rot(away_st, 65) * 0.36 + Vector((0, 0, 0.22)), stand + Vector((0, 0, 0.12)), 55, 0),
+        (A.F(8.2), Vector((door(pot.x + 0.6), max(0.3, pot.y - 1.8), 1.3)), (pot + j('Head', A.F(8.2))) / 2, 30, 0),  # him lowering it
+        (A.F(8.75), pot + rot(away_pot, 25) * 0.55 + Vector((0, 0, 0.28)), pot + Vector((0, 0, -0.05)), 32, 0),                    # top-down on the oil
+        (A.F(9.8), pot + rot(away_pot, 35) * 0.45 + Vector((0, 0, 0.22)), pot + Vector((0, 0, -0.05)), 32, 0),
+        (A.F(10.3), Vector((door(pot.x + 0.5), -0.4, 0.8)), pot + Vector((0, 0, 0.6)), 24, 10),   # fireball: pull back out the door
+        (A.F(11.6), Vector((door(pot.x + 0.3), -2.6, 1.0)), j('Head', A.F(11.6)), 24, 6),
+        (A.F(12.4), j('Hips', A.F(12.4)) + Vector((0.6, -2.2, 1.3)), j('Head', A.F(12.4)), 26, 0),  # front retreat as he runs out
+        (A.F(13.6), j('Hips', A.F(13.6)) + Vector((1.5, -2.5, 5.5)), j('Hips', A.F(13.6)), 26, 0), # crane up
+        (A.F(14.4), fc + rot(d_fam, -55) * 2.1 + Vector((0, 0, 0.25)), fc + Vector((0, 0, -0.15)), 40, 0),  # family faces
+        (A.F(16.9), fc + rot(d_fam, -22) * 1.9 + Vector((0, 0, 0.3)), mid + Vector((0, 0, 0.2)), 34, 0),     # lateral to him
+        (A.F(18.0), mid + rot(-d_fam, 70) * 4.5 + Vector((0, 0, 2.6)), mid, 32, 0),                # high wide pull-back
+        (END, mid + rot(-d_fam, 80) * 7.5 + Vector((0, 0, 5.5)), mid + Vector((0, 0, 0.3)), 30, 0),
+    ]
+    key_cam(cam, keys)
+    return a
+
+
 def render_settings(res=(720, 1280), samples=64):
     scn = bpy.context.scene
     scn.render.engine = 'CYCLES'; scn.cycles.device = 'CPU'
@@ -217,6 +262,8 @@ def build(part):
     else:
         raise NotImplementedError('A is built in scene_a.py once the fire cache exists')
     cam = camera_obj()
+    if part == 'B':
+        camera_B(cam, chars)
     render_settings()
     return info, chars, cam
 
@@ -226,6 +273,6 @@ if __name__ == '__main__':
     info, chars, cam = build(part)
     out = sys.argv[-1] if sys.argv[-1].endswith('.blend') else None
     for role, ch in chars.items():
-        print(role, 'height before scale %.3f' % ch['h0'], 'frames', ch['res'].frames)
+        print(role, 'height before scale', ch.get('h0'))
     if out:
         bpy.ops.wm.save_as_mainfile(filepath=out, compress=True)
