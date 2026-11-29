@@ -96,7 +96,7 @@ if props:
 CHAINS = {
     "Hand": lambda S: [f"{S}Shoulder", f"shoulder01.{S[0]}", f"{S}Arm", f"upperarm02.{S[0]}", f"{S}ForeArm",
                        f"lowerarm02.{S[0]}", f"{S}Hand"],
-    "Head": lambda S: ["Spine2", "Neck", "neck02", "neck03", "Head"],
+    "Head": lambda S: ["Hips", "Spine", "spine04", "Spine1", "spine02", "Spine2", "Neck", "neck02", "neck03", "Head"],
     "Spine": lambda S: ["Hips", "Spine", "spine04", "Spine1", "spine02", "Spine2"],
 }
 
@@ -114,8 +114,14 @@ def chain_for(bone):
     return [bone]
 
 
-pose_util.smooth_action(act, 1.0)
-post_used = {"all": 1.0}
+clamp1 = pose_util.clamp_action(R, act)
+ground = pose_util.ground_hips(R, res, act)
+act, pg0, pg1 = pose_util.plant_soles(R, res, act)
+ground = list(ground) + [pg0, pg1]
+LEGS = {f"{S}{b}" for S in ("Left", "Right") for b in ("UpLeg", "Leg", "Foot")} | {
+    f"{b}.{S}" for S in ("L", "R") for b in ("upperleg02", "lowerleg02")} | {"Hips"}
+pose_util.smooth_action(act, 1.0, skip=LEGS)
+post_used = {"all_but_legs": 1.0}
 for it in range(6):
     j = scans.scan(R, res, props, jitter_only=True)
     bad = [b for b, v in j["jitter_bones"].items() if v[2] > 0]
@@ -127,6 +133,7 @@ for it in range(6):
     pose_util.smooth_action(act, 1.0, bones=chain)
     for b in sorted(chain):
         post_used[b] = round(post_used.get(b, 1.0) + 1.0, 1)   # repeated sigma-1 passes ~ sqrt(n) sigma
+clamp2 = pose_util.clamp_action(R, act)
 pose_util.floor_fix(R, act, res.frames, floor_z=0.0)
 if clip in IDLES:      # blinks (4 frames) on the face controls, every 2-6 s
     import random
@@ -145,6 +152,8 @@ sc = scans.scan(R, res, props)
 info = {
     "clip": clip, "source": src_clip, "speed": speed, "section_s": [round(s0, 2), round(s1, 2)], "frames": res.frames[1] - res.frames[0] + 1,
     "sigma": sigma, "post_sigma": post_used, "prop": prop_note, "floor_lift_cm": round(lift * 100, 1),
+    "limit_clamp_deg": [round(clamp1, 1), round(clamp2, 1)],
+    "clamp_bones": {k: round(v, 1) for k, v in sorted(pose_util.WORST.items(), key=lambda kv: -kv[1])[:4]}, "sole_gap_cm": ground,
     "check": {"floor": len(rep["floor"]), "props": {k: len(v) for k, v in rep["props"].items()},
               "self": {k: v[0] for k, v in rep["self"].items()}, "joints": {k: len(v) for k, v in rep["joints"].items()},
               "slide_cm": rep["slide_cm"]},

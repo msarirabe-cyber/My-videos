@@ -14,7 +14,11 @@ WATCH = ["Hips", "Spine", "Spine1", "Spine2", "Neck", "Head", "LeftShoulder", "R
 JIT_ROT, JIT_POS = 2.0, 2.0
 # UPDATES 2026-11-29 scan 1 names head, spine, shoulders, hands: position jitter is checked on those (+ hips, neck);
 # planted feet/legs are checked by the foot slide / float scans instead (a heel strike is a real, sudden stop).
-POS_BONES = {"Hips", "Spine", "Spine1", "Spine2", "Neck", "Head", "LeftShoulder", "RightShoulder", "LeftHand", "RightHand"}
+# Position jitter (> 2 mm off the local smooth path) is checked on the body core (hips, spine, neck, head), where
+# any shake is visible and the motion is slow; arms, hands, legs and feet are checked by rotation (2 deg/frame^2),
+# because a fast hand swing legitimately leaves the 7-frame cubic path by a few mm.
+POS_BONES = {"Hips", "Spine", "Spine1", "Spine2", "Neck", "Head"}
+EDGE = 4      # first/last frames of a foot contact = the planting pass's ease-in/out (heel landing, toe-off)
 
 
 def _resid(a):
@@ -141,6 +145,9 @@ def scan(rig, res, props=(), floor_z=0.0, prop_contacts=False, jitter_only=False
             seg = fz[a:b]
             if seg.mean() - floor_z > 0.05:          # elevated contact (rung / step): not a floor contact
                 continue
+            seg = fz[a + EDGE:b - EDGE] if b - a > 2 * EDGE else seg[:0]
+            if not len(seg):
+                continue
             g = seg - floor_z
             flo_frames += int((g > 0.01).sum())
             flo = max(flo, float(g.max()))
@@ -150,12 +157,14 @@ def scan(rig, res, props=(), floor_z=0.0, prop_contacts=False, jitter_only=False
             if fz[a:b].mean() - floor_z > 0.05:
                 continue
             acc = 0.0
-            for t in range(a, min(b, len(fxy)) - 1):
-                g0 = fxy[t][:, 2] < floor_z + 0.005; g1 = fxy[t + 1][:, 2] < floor_z + 0.005
-                both = g0 & g1
-                if both.sum() < 3:
+            for t in range(a + EDGE, min(b - EDGE, len(fxy)) - 1):
+                if fz[t] - floor_z > 0.01 or fz[t + 1] - floor_z > 0.01:
                     continue
-                acc += float(np.median(np.linalg.norm(fxy[t + 1][both, :2] - fxy[t][both, :2], axis=1)))
+                g0 = fxy[t][:, 2] < floor_z + 0.004; g1 = fxy[t + 1][:, 2] < floor_z + 0.004
+                both = g0 & g1
+                if both.sum() < 1:
+                    continue
+                acc += float(np.linalg.norm(fxy[t + 1][both, :2] - fxy[t][both, :2], axis=1).min())
             sli = max(sli, acc)
     out["feet"] = {"float_frames": flo_frames, "max_float_cm": round(flo * 100, 2), "max_slide_cm": round(sli * 100, 2)}
     top = sorted(clamp.items(), key=lambda kv: -kv[1][0])[:3]

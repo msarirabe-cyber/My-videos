@@ -103,7 +103,7 @@ CONTROLS = {
 }
 # always-on rest correction: MakeHuman's rest mouth is slightly parted -> lips together at rest,
 # released while the jaw / O / visemes open the mouth
-REST_CLOSE = 0.25
+REST_CLOSE = 0.15
 OPENERS = {"jaw_open": 1.0, "mouth_O": 1.0, "vis_AA": 1.0, "vis_EE": 0.6, "vis_OO": 0.6, "vis_CH": 0.6}
 
 # presets: control weights (subtle, human)

@@ -128,3 +128,355 @@ def floor_fix(rig, act, frames, floor_z=0.0, tol=0.004):
                 co[2 * t + 1] += dl * lift[f - f0]
         fc.keyframe_points.foreach_set("co", co); fc.update()
     return float(lift.max())
+
+
+# ---------------------------------------------------------------------------------------------------------
+# action <-> mocap arrays, joint-limit clamp, mesh-based foot grounding
+# ---------------------------------------------------------------------------------------------------------
+def action_to_M(T, act, frames):
+    """world rotations M[F,B,3,3] + hips world positions from the action keys (inverse of mocap.write_action)"""
+    import numpy as np
+    from mathutils import Quaternion
+    f0, f1 = frames
+    F = f1 - f0 + 1
+    B = len(T.bnames)
+    q = np.zeros((F, B, 4)); q[..., 0] = 1
+    for i, n in enumerate(T.bnames):
+        fcs = [act.fcurves.find(f'pose.bones["{n}"].rotation_quaternion', index=k) for k in range(4)]
+        if not all(fcs):
+            continue
+        for k in range(4):
+            q[:, i, k] = [fcs[k].evaluate(f) for f in range(f0, f1 + 1)]
+    from scipy.spatial.transform import Rotation as Rot
+    qn = q / np.linalg.norm(q, axis=-1, keepdims=True)
+    basis = Rot.from_quat(qn.reshape(-1, 4)[:, [1, 2, 3, 0]]).as_matrix().reshape(F, B, 3, 3)
+    M = np.empty_like(basis)
+    for i in T.order:
+        p = T.parent[i]
+        M[:, i] = T.R[i] @ basis[:, i] if p < 0 else M[:, p] @ T.R[p].T @ T.R[i] @ basis[:, i]
+    hi = T.map['Hips']
+    loc = np.zeros((F, 3))
+    for k in range(3):
+        fc = act.fcurves.find(f'pose.bones["{T.bnames[hi]}"].location', index=k)
+        if fc:
+            loc[:, k] = [fc.evaluate(f) for f in range(f0, f1 + 1)]
+    hips_arm = loc @ T.Rl[hi].T + T.Hl[hi]
+    hips = hips_arm @ T.W[:3, :3].T + T.W[:3, 3]
+    return M, hips
+
+
+WORST = {}
+
+
+def clamp_action(rig, act):
+    """clamp every limited bone's keyed rotation to its Limit Rotation constraint ranges (same Euler order),
+    so the constraint never has to act (no Euler-branch flips at evaluation); returns max correction (deg)"""
+    import math
+    import numpy as np
+    from mathutils import Quaternion, Euler
+    worst = 0.0
+    for pb in rig.pose.bones:
+        cs = [c for c in pb.constraints if c.type == 'LIMIT_ROTATION' and not c.mute]
+        if not cs:
+            continue
+        c = cs[0]
+        fcs = [act.fcurves.find(f'pose.bones["{pb.name}"].rotation_quaternion', index=k) for k in range(4)]
+        if not all(fcs):
+            continue
+        n = len(fcs[0].keyframe_points)
+        if any(len(f.keyframe_points) != n for f in fcs):
+            continue
+        V = np.empty((4, n)); co = np.empty(n * 2)
+        for k in range(4):
+            fcs[k].keyframe_points.foreach_get("co", co); V[k] = co[1::2]
+        frames = co[0::2].copy()
+        lo = (c.min_x, c.min_y, c.min_z); hi = (c.max_x, c.max_y, c.max_z)
+        order = c.euler_order
+        mid = "XYZ".index(order[1])
+        prev = None
+        for t in range(n):
+            q = Quaternion(V[:, t]).normalized()
+            e = q.to_euler(order)
+            # the two Euler solutions of the same rotation: (a, b, c) and (a+pi, pi-b, c+pi) (b = middle axis)
+            alt = [e[i] + math.pi if i != mid else math.pi - e[i] for i in range(3)]
+            alt = [(v + math.pi) % (2 * math.pi) - math.pi for v in alt]
+            def viol(v):
+                return sum(max(0.0, lo[i] - v[i]) + max(0.0, v[i] - hi[i]) for i in range(3))
+            best = min((list(e), alt), key=viol)
+            e2 = Euler([min(max(best[i], lo[i]), hi[i]) for i in range(3)], order)
+            q2 = e2.to_quaternion()
+            if prev is not None and q2.dot(prev) < 0:
+                q2.negate()
+            prev = q2
+            dq = math.degrees(q.rotation_difference(q2).angle)
+            dq = min(dq, 360 - dq)
+            if dq > worst:
+                worst = dq
+            WORST[pb.name] = max(WORST.get(pb.name, 0.0), dq)
+            V[:, t] = tuple(q2)
+        for k in range(4):
+            co[0::2] = frames; co[1::2] = V[k]
+            fcs[k].keyframe_points.foreach_set("co", co); fcs[k].update()
+    return worst
+
+
+def _sole_heights(rig, frames):
+    """lowest shoe vertex per foot per frame (evaluated, subdivided shoes)"""
+    import numpy as np
+    sh = [o for o in bpy.data.objects if o.parent == rig and o.type == 'MESH' and "shoes" in o.name][0]
+    gi = {g.index: g.name for g in sh.vertex_groups}
+    side = np.array([gi[max(v.groups, key=lambda e: e.weight).group].startswith(("Left",)) or
+                     gi[max(v.groups, key=lambda e: e.weight).group].endswith(".L") if v.groups else False
+                     for v in sh.data.vertices])
+    mods = [m for m in sh.modifiers if m.type == 'SUBSURF']
+    for m in mods:
+        m.show_viewport = False          # keep vertex order = base mesh (side labels)
+    f0, f1 = frames
+    out = {"Left": [], "Right": []}
+    sc = bpy.context.scene
+    for f in range(f0, f1 + 1):
+        sc.frame_set(f)
+        dg = bpy.context.evaluated_depsgraph_get()
+        e = sh.evaluated_get(dg); me = e.to_mesh()
+        c = np.empty(len(me.vertices) * 3); me.vertices.foreach_get("co", c)
+        W = np.array(e.matrix_world)
+        z = (c.reshape(-1, 3) @ W[:3, :3].T + W[:3, 3])[:, 2]
+        e.to_mesh_clear()
+        out["Left"].append(z[side].min()); out["Right"].append(z[~side].min())
+    return {k: np.array(v) for k, v in out.items()}
+
+
+def ground_feet(rig, res, act, floor_z=0.0, iters=3, elevated=0.05):
+    """put planted soles exactly on the floor (mesh-based): hips go down by the larger sole gap of the planted
+    feet, then two-bone leg IK lifts the other planted foot / any penetrating foot back to the floor.
+    Contacts = mocap foot-planting flags; contacts higher than `elevated` (rungs, steps) are left alone.
+    Rewrites the action; returns (max gap before, max gap after) in cm."""
+    import numpy as np
+    from scipy.ndimage import gaussian_filter1d
+    T = res.T
+    f0, f1 = res.frames
+    flags = res.info.get('contacts', {})
+    before = None
+    for it in range(iters):
+        S = _sole_heights(rig, res.frames)
+        F = len(S["Left"])
+        C = {s: np.asarray(flags.get(s, np.zeros(F, bool)), bool)[:F].copy() for s in ("Left", "Right")}
+        for s in C:            # elevated contacts are not floor contacts
+            for a, b in mocap._intervals(C[s]):
+                if S[s][a:b].mean() - floor_z > elevated:
+                    C[s][a:b] = False
+        gaps = [S[s][C[s]] - floor_z for s in C if C[s].any()]
+        g = max((float(np.abs(x).max()) for x in gaps), default=0.0)
+        if before is None:
+            before = g
+        if g < 0.003:
+            break
+        M, hips = action_to_M(T, act, res.frames)
+        # one smooth correction per contact (median gap over the contact), eased in/out between contacts
+        G = {}
+        for s in C:
+            g_ = np.full(F, np.nan)
+            for a, b in mocap._intervals(C[s]):
+                g_[a:b] = float(np.median(S[s][a:b] - floor_z))
+            G[s] = g_
+        dz = np.full(F, np.nan)
+        for t in range(F):
+            planted = [G[s][t] for s in C if C[s][t]]
+            if planted:
+                dz[t] = -max(planted)
+        idx = np.nonzero(~np.isnan(dz))[0]
+        if not len(idx):
+            break
+        dz = np.interp(np.arange(F), idx, dz[idx])
+        dz = gaussian_filter1d(dz, 2.0, mode='nearest')
+        hips = hips + np.stack([0 * dz, 0 * dz, dz], 1)
+        P = mocap.target_fk(T, M, hips)
+        for s in ("Left", "Right"):
+            a = T.map[s + 'Foot']
+            # predicted sole after the hips move; lift planted feet to the floor, keep swinging feet above it
+            gs = np.where(C[s], G[s], np.nan) + dz          # predicted planted gap after the hips move
+            idx2 = np.nonzero(~np.isnan(gs))[0]
+            up = -np.interp(np.arange(F), idx2, gs[idx2]) if len(idx2) else np.zeros(F)
+            up = gaussian_filter1d(up, 2.0, mode='nearest')
+            up = np.maximum(up, floor_z - (S[s] + dz))       # a swinging foot never dips into the floor
+            tgt = P[:, a] + np.stack([0 * up, 0 * up, up], 1)
+            M = mocap.leg_ik(T, M, hips, s, tgt, P)
+            P = mocap.target_fk(T, M, hips)
+        name = act.name
+        new = mocap.write_action(T, M, hips, f0, name + "_g")
+        # keep non-bone curves (face controls) and the stripped bone set of the old action
+        keep = {fc.data_path.split('"')[1] for fc in act.fcurves if fc.data_path.startswith('pose.bones["')}
+        for fc in list(new.fcurves):
+            if fc.data_path.startswith('pose.bones["') and fc.data_path.split('"')[1] not in keep:
+                new.fcurves.remove(fc)
+        rig.animation_data.action = new
+        bpy.data.actions.remove(act)
+        new.name = name
+        act = new
+        res.action = act
+        res.M, res.hips = M, hips
+    S = _sole_heights(rig, res.frames)
+    after = max((float(np.abs(S[s][C[s]] - floor_z).max()) for s in C if C[s].any()), default=0.0)
+    return act, round(before * 100, 2), round(after * 100, 2)
+
+
+def ground_hips(rig, res, act, floor_z=0.0, elevated=0.05):
+    """mesh-based grounding with the hips only: per foot contact the median sole gap is measured on the evaluated
+    shoes; the body moves vertically so the lowest planted sole sits on the floor (smooth, eased between
+    contacts; no IK, so no slide). Returns (max gap before, max gap after) in cm over planted frames."""
+    import numpy as np
+    from scipy.ndimage import gaussian_filter1d
+    flags = res.info.get('contacts', {})
+    S = _sole_heights(rig, res.frames)
+    F = len(S["Left"])
+    C = {s: np.asarray(flags.get(s, np.zeros(F, bool)), bool)[:F].copy() for s in ("Left", "Right")}
+    for s in C:
+        for a, b in mocap._intervals(C[s]):
+            if S[s][a:b].mean() - floor_z > elevated:
+                C[s][a:b] = False
+    G = {}
+    for s in C:
+        g_ = np.full(F, np.nan)
+        for a, b in mocap._intervals(C[s]):
+            g_[a:b] = float(np.median(S[s][a:b] - floor_z))
+        G[s] = g_
+    dz = np.full(F, np.nan)
+    for t in range(F):
+        pl = [G[s][t] for s in C if C[s][t]]
+        if pl:
+            dz[t] = -min(pl)
+    before = max((float(np.abs(S[s][C[s]] - floor_z).max()) for s in C if C[s].any()), default=0.0)
+    idx = np.nonzero(~np.isnan(dz))[0]
+    if len(idx):
+        dz = np.interp(np.arange(F), idx, dz[idx])
+        dz = gaussian_filter1d(dz, 2.0, mode='nearest')
+        _add_hips_z(rig, act, res.frames, dz)
+    S = _sole_heights(rig, res.frames)
+    after = max((float(np.abs(S[s][C[s]] - floor_z).max()) for s in C if C[s].any()), default=0.0)
+    return round(before * 100, 2), round(after * 100, 2)
+
+
+def _add_hips_z(rig, act, frames, dz):
+    import numpy as np
+    f0, f1 = frames
+    hb = rig.pose.bones["Hips"].bone
+    Rl = np.array(hb.matrix_local)[:3, :3]
+    Rw = np.array(rig.matrix_world)[:3, :3]
+    dl = Rl.T @ np.linalg.inv(Rw) @ np.array([0, 0, 1.0])
+    for i in range(3):
+        fc = act.fcurves.find('pose.bones["Hips"].location', index=i)
+        if fc is None:
+            continue
+        n = len(fc.keyframe_points)
+        co = np.empty(n * 2); fc.keyframe_points.foreach_get("co", co)
+        fr = co[0::2].astype(int)
+        for t, f in enumerate(fr):
+            if f0 <= f <= f1:
+                co[2 * t + 1] += dl[i] * dz[f - f0]
+        fc.keyframe_points.foreach_set("co", co); fc.update()
+
+
+def plant_soles(rig, res, act, floor_z=0.0, elevated=0.05, iters=2, edge=3):
+    """after ground_hips: two-bone leg IK moves each planted foot straight up/down so its lowest sole vertex sits
+    on the floor (gap smoothed over the contact, eased in/out over `edge` frames; no horizontal change).
+    Returns (act, max planted gap before, after) in cm."""
+    import numpy as np
+    from scipy.ndimage import gaussian_filter1d
+    T = res.T
+    flags = res.info.get('contacts', {})
+    before = None
+    for it in range(iters):
+        S = _sole_heights(rig, res.frames)
+        F = len(S["Left"])
+        C = {s: np.asarray(flags.get(s, np.zeros(F, bool)), bool)[:F].copy() for s in ("Left", "Right")}
+        corr = {}
+        worst = 0.0
+        for s in C:
+            c = np.zeros(F)
+            for a, b in mocap._intervals(C[s]):
+                g = S[s][a:b] - floor_z
+                if g.mean() > elevated:
+                    continue
+                gs = gaussian_filter1d(g, 1.5, mode='nearest')
+                w = np.ones(b - a)
+                for k in range(min(edge, (b - a) // 2)):
+                    w[k] = w[-1 - k] = (k + 1) / (edge + 1)
+                c[a:b] = -gs * w
+                worst = max(worst, float(np.abs(g[edge:len(g) - edge]).max()) if len(g) > 2 * edge else 0.0)
+            corr[s] = gaussian_filter1d(c, 1.0, mode='nearest')
+        if before is None:
+            before = worst
+        if worst < 0.004:
+            break
+        M, hips = action_to_M(T, act, res.frames)
+        P = mocap.target_fk(T, M, hips)
+        for s in ("Left", "Right"):
+            a = T.map[s + 'Foot']
+            tgt = P[:, a] + np.stack([0 * corr[s], 0 * corr[s], corr[s]], 1)
+            M = mocap.leg_ik(T, M, hips, s, tgt, P)
+            P = mocap.target_fk(T, M, hips)
+        keep = {fc.data_path.split('"')[1] for fc in act.fcurves if fc.data_path.startswith('pose.bones["')}
+        name = act.name
+        new = write_action_precise(T, M, hips, res.frames[0], name + "_p")
+        for fc in list(new.fcurves):
+            if fc.data_path.startswith('pose.bones["') and fc.data_path.split('"')[1] not in keep:
+                new.fcurves.remove(fc)
+        # carry over non-bone curves (face controls)
+        for fc in act.fcurves:
+            if not fc.data_path.startswith('pose.bones["'):
+                nf = new.fcurves.new(fc.data_path, index=fc.array_index)
+                for kp in fc.keyframe_points:
+                    nf.keyframe_points.insert(kp.co.x, kp.co.y)
+        rig.animation_data.action = new
+        bpy.data.actions.remove(act)
+        new.name = name
+        act = new; res.action = act
+    S = _sole_heights(rig, res.frames)
+    F = len(S["Left"])
+    after = 0.0
+    for s in ("Left", "Right"):
+        cf = np.asarray(flags.get(s, np.zeros(F, bool)), bool)[:F]
+        for a, b in mocap._intervals(cf):
+            g = S[s][a:b] - floor_z
+            if g.mean() <= elevated and len(g) > 2 * edge:
+                after = max(after, float(np.abs(g[edge:len(g) - edge]).max()))
+    return act, round((before or 0) * 100, 2), round(after * 100, 2)
+
+
+def write_action_precise(T, M, hips, start_frame, name):
+    """mocap.write_action with a robust matrix->quaternion (scipy, projects to the nearest rotation): the
+    branchless conversion in mocap.py amplifies tiny non-orthogonality (~1e-3) into ~1 deg errors on a round trip"""
+    import numpy as np
+    from scipy.spatial.transform import Rotation as Rot
+    arm = T.arm
+    F, B = M.shape[:2]
+    basis = np.empty_like(M)
+    for i in range(B):
+        p = T.parent[i]
+        basis[:, i] = T.R[i].T @ M[:, i] if p < 0 else T.R[i].T @ T.R[p] @ np.swapaxes(M[:, p], -1, -2) @ M[:, i]
+    q = Rot.from_matrix(basis.reshape(-1, 3, 3)).as_quat().reshape(F, B, 4)[..., [3, 0, 1, 2]]
+    for t in range(1, F):
+        flip = (q[t] * q[t - 1]).sum(-1) < 0
+        q[t, flip] *= -1
+    hi = T.map['Hips']
+    hips_arm = (hips - T.W[:3, 3]) @ np.linalg.inv(T.W[:3, :3]).T
+    loc = (hips_arm - T.Hl[hi]) @ T.Rl[hi]
+    act = bpy.data.actions.new(name)
+    arm.animation_data.action = act
+    frames = np.arange(F, dtype=float) + start_frame
+
+    def put(path, idx, vals, group):
+        fc = act.fcurves.new(path, index=idx, action_group=group)
+        fc.keyframe_points.add(F)
+        fc.keyframe_points.foreach_set('co', np.stack([frames, vals], 1).ravel())
+        fc.keyframe_points.foreach_set('interpolation', [1] * F)
+        fc.update()
+    for i, n in enumerate(T.bnames):
+        if np.allclose(q[:, i], [1, 0, 0, 0], atol=1e-6):
+            continue
+        arm.pose.bones[n].rotation_mode = 'QUATERNION'
+        for k in range(4):
+            put(f'pose.bones["{n}"].rotation_quaternion', k, q[:, i, k], n)
+    for k in range(3):
+        put(f'pose.bones["{T.bnames[hi]}"].location', k, loc[:, k], T.bnames[hi])
+    return act

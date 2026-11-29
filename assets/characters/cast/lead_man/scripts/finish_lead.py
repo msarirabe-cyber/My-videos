@@ -161,6 +161,8 @@ for o in bpy.data.objects:
 
 # ---------------------------------------------------------------- face + limits
 R.data.pose_position = 'POSE'
+for pb in R.pose.bones:            # mocap.py writes quaternion keys
+    pb.rotation_mode = 'QUATERNION'
 lead.setup_face(R)
 n = lead.add_limits(R)
 print("limit constraints", n)
