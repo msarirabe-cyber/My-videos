@@ -32,7 +32,7 @@ START = {"cheer": 3.4, "surprised": 4.2, "kneel": 1.0, "fall_on_face": 0.8, "fal
 index = []
 fr = 0
 props = {o.name: o for o in bpy.data.objects if o.name.startswith("friend_man__")}
-for clip in clips:
+for clip in clips + ["idle_stand", "idle_sit"]:
     if only and clip not in only:
         continue
     act = bpy.data.actions.get(f"friend_man__{clip}")
