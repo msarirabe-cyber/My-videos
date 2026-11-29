@@ -162,7 +162,7 @@ for sd, ch in zip(('Left', 'Right'), chainsF):
     p0 = np.array(ch.matrix_world.translation); d = np.array(ch.matrix_world.to_3x3() @ Vector((0, 0, -1)))
     tz = 1.02; tt = (p0[2] - tz) / max(-d[2], 1e-6); g = p0 + d * tt
     out = np.array([np.sign(g[0] - hip[0] - off[0]), 0, 0])
-    grip[sd] = (g + np.array([0, GRIP_BACK, 0]) + out * GRIP_OUT, out)      # fist around the chain: wrist behind it, fingers forward
+    grip[sd] = (g - out * 0.022 + np.array([0, 0.085, 0]), out)      # closeups.wedged recipe: hand inside the chain, chain across the finger bases
 
 
 def hands_on_chains(M, hips, frames, sides=('Left', 'Right'), cr=(20, 25, 20)):
@@ -172,9 +172,8 @@ def hands_on_chains(M, hips, frames, sides=('Left', 'Right'), cr=(20, 25, 20)):
         wrist, out = grip[sd]
         sh = P[T.j(sd + 'Arm')]
         sub = M[fr].copy()
-        sub = hp.reach(T, sub, hips[fr], sd, wrist, pole=sh + out * 0.5 + np.array([0, 0.3, -0.3]))
-        sub = hp.set_hand(T, sub, sd, range(len(fr)), np.array([0, -1.0, 0.05]), -out)
-        sub = hp.curl(T, sub, sd, range(len(fr)), cr, thumb=(10, 20, 15))
+        sub = hp.reach(T, sub, hips[fr], sd, wrist, pole=sh - out * 0.45 + np.array([0, -0.05, -0.55]))
+        sub = hp.set_hand(T, sub, sd, range(len(fr)), np.array([0, -1.0, 0.0]), out)
         M[fr] = sub
     return M
 
@@ -220,8 +219,9 @@ def fit_grip(Mf):
     wr1 = lambda: write(T, one.M, one.hips, res.action.name)
     wr1()
     for sd, ch in zip(('Left', 'Right'), chainsF):
-        d = hp.fit_hold(T, one, sd, ch, grip[sd][1], F0, wr1, max_iter=24, clearance=0.0012)
-        print('GRIP FIT', sd, round(float(d), 4))
+        d = hp.fit_hold(T, one, sd, ch, -grip[sd][1], F0, wr1, clearance=0.009, curl_fingers=False)
+        r = hp.grip_joints(T, one, sd, ch, F0, wr1, clearance=0.007)
+        print('GRIP FIT', sd, round(float(d), 4), r)
     return one.M[0]
 
 
@@ -242,28 +242,23 @@ hairskin = [o for o in imeshes if o.data.materials and any(k in o.data.materials
 chL = chainsF[0]
 
 
-def sleep_pose(lean, nod):
-    M = np.repeat(BASE[None], 1, 0); Hh = Hi[:1]
-    spine_side(T, M, Hh, 0, lean)
-    rot_chain(T, M, Hh, 0, (('Neck', 0.5), ('Head', 0.5)), lambda P: np.cross([0, 0, 1.0], lateral(T, P)), lean * 0.45)
-    head_pitch(T, M, Hh, 0, -nod)
-    spine_pitch(T, M, Hh, 0, 6)
-    return hands_on_chains(M, Hh, [0])
+def regrip(M, hips, frames):
+    """after a torso/head change: arms re-reach the same chain grips (hands keep their fitted rotation)"""
+    for i in frames:
+        P = mocap.target_fk(T, M[i:i + 1], hips[i:i + 1])[0]
+        for sd in ('Left', 'Right'):
+            wrist, out = grip[sd]; sh = P[T.j(sd + 'Arm')]
+            M[i:i + 1] = hp.reach(T, M[i:i + 1], hips[i:i + 1], sd, GRIPW[sd], pole=sh - out * 0.45 + np.array([0, -0.05, -0.55]))
+    return M
 
 
-lean_ok = None
-for lean in np.arange(6, 30, 1.0):
-    Ms = sleep_pose(lean, 18)
-    write(T, Ms, Hi[:1], res.action.name); scn.frame_set(F0)
-    d = min_dist(hairskin, chL)
-    print('SLEEP lean', lean, 'head-chain', round(float(d), 4))
-    if d < 0.006:
-        lean_ok = lean if d > 0.0005 else lean - 0.5
-        break
-Ms = sleep_pose(lean_ok, 18)
-Ms[0] = fit_grip(Ms[0])
-write(T, Ms, Hi[:1], res.action.name); scn.frame_set(F0)
-print('SLEEP final lean', lean_ok, 'head-chain', round(float(min_dist(hairskin, chL)), 4))
+Pg = mocap.target_fk(T, BASE[None], Hi[:1])[0]
+GRIPW = {sd: Pg[T.j(sd + 'Hand')].copy() for sd in ('Left', 'Right')}     # fitted wrist positions
+# asleep: slumped forward, head bowed (chin toward chest), both hands still gripping the chains
+Ms = np.repeat(BASE[None], 1, 0)
+spine_pitch(T, Ms, Hi[:1], 0, 10)
+head_pitch(T, Ms, Hi[:1], 0, -30)
+Ms = regrip(Ms, Hi[:1], [0])
 for i in range(I_SLEEP, I_AWAKE):
     Mi[i] = Ms[0]
 
@@ -313,45 +308,13 @@ yaw_w = float(np.clip(yaw_w * 0.75, -50, 50))   # head 75 %, the eyes would do t
 print('IDIOT yaw to worker', round(yaw_w, 1))
 # (his head turn to the worker is done with hp.aim_head after she is built - owner rule: they look at each other)
 
-# ---- SCREAM: head back a little, shoulders up, both hands leave the chains and wave in front
-Pb = mocap.target_fk(T, BASE[None], Hi[:1])[0]
-latb = lateral(T, Pb); fwdb = np.array([0, -1.0, 0])
+# ---- SCREAM: both hands keep GRIPPING the chains; he leans toward her, head forward (aim_head below)
 Mscr = Mi.copy()
 for i in range(I_SCR, N):
-    k = i - I_SCR
     a = ramp(i, I_SCR, I_SCR + 5)
-    head_pitch(T, Mscr, Hi, i, 16 * a)
-    spine_pitch(T, Mscr, Hi, i, float(arg('--lean', 11)) * ramp(i, I_SCR - 2, I_SCR + 3))               # leans toward her as he screams (back clear of the back chains)
-    for sd, sg in (('Left', 1), ('Right', -1)):
-        pass
-HAND_SUB = {sd: hp._subtree(T, T.j(sd + 'Hand')) for sd in ('Left', 'Right')}
-FING_SUB = {sd: [k for k in HAND_SUB[sd] if k != T.j(sd + 'Hand')] for sd in ('Left', 'Right')}
-for i in range(I_SCR, N):
-    k = i - I_SCR
-    o = ramp(i, I_SCR, I_SCR + 3)              # 1) fingers open, hand stays on the chain
-    a = ramp(i, I_SCR + 4, I_SCR + 10)         # 2) hands come off forward/outward, then up and waving
-    Pi = mocap.target_fk(T, Mscr[i:i + 1], Hi[i:i + 1])[0]
-    sub = Mscr[i:i + 1].copy()
-    for sd, sg, ph in (('Left', 1, 0.0), ('Right', -1, math.pi * 0.8)):
-        sh = Pi[T.j(sd + 'Arm')]; out = grip[sd][1]
-        wave = 2 * math.pi * 3.0 * k / FPS + ph
-        tgt_up = sh + fwdb * 0.46 + latb * sg * (-0.065 + (0.035 if sd == 'Left' else 0.015) * math.sin(wave)) + np.array([0, 0, 0.05 + 0.07 * math.cos(wave)])
-        cur = mocap.target_fk(T, Mi[i:i + 1], Hi[i:i + 1])[0][T.j(sd + 'Hand')]
-        tgt = cur + (tgt_up - cur) * a + (fwdb * 0.14 * a + out * 0.07) * math.sin(math.pi * a)      # off the chain sideways first, then forward
-        pole0 = sh + out * 0.5 + np.array([0, 0.3, -0.3])
-        pole1 = sh + fwdb * 0.32 - latb * sg * 0.05 + np.array([0, 0, -0.6])
-        g = sub.copy()
-        g = hp.reach(T, g, Hi[i:i + 1], sd, tgt, pole=pole0 + (pole1 - pole0) * a)
-        # open fingers in the grip orientation
-        flat = hp.set_hand(T, g.copy(), sd, [0], np.array([0, -1.0, 0.05]), -out)
-        flat = hp.curl(T, flat, sd, [0], (12, 16, 12), thumb=(10, 15, 10))
-        g[0] = slerp_bones(g[0], flat[0], o, FING_SUB[sd])
-        # hand turns to the raised/open orientation as it travels
-        up = hp.set_hand(T, g.copy(), sd, [0], np.array([0, 0, 1.0]) + fwdb * 0.3, fwdb * 1.0)
-        up = hp.curl(T, up, sd, [0], (12, 16, 12), thumb=(10, 15, 10))
-        g[0] = slerp_bones(g[0], up[0], a, HAND_SUB[sd])
-        sub = g
-    Mscr[i] = sub[0]
+    spine_pitch(T, Mscr, Hi, i, 9 * a)
+    head_pitch(T, Mscr, Hi, i, -8 * a)
+Mscr = regrip(Mscr, Hi, range(I_SCR, N))
 Mi[I_SCR:] = Mscr[I_SCR:]
 # ---- zero tolerance vs the chains: cloth/skin collision. Shrinkwrap (OUTSIDE mode) on his
 #      meshes against the 4 chains pushes out ONLY vertices that would be inside a chain
