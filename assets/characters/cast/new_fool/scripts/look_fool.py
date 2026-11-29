@@ -58,6 +58,26 @@ def apply(rig):
                         suit_material(m, C["tex"], C["nor"])
                     elif C["shoes"] in n:
                         simple_material(m, C["shoes_tex"], 0.5, tint=C["shoes_tint"])
+    # eyes: richer brown iris, softer cornea highlight; skin: a touch warmer/less pale (The Fool's natural tone)
+    for o in parts(rig):
+        for s in o.material_slots:
+            m = s.material
+            if m is None or not m.use_nodes:
+                continue
+            nt = m.node_tree
+            if "high-poly" in o.name:
+                for n in nt.nodes:
+                    if n.bl_idname == 'ShaderNodeBsdfPrincipled' and n.inputs['Transmission Weight'].default_value > 0.5:
+                        n.inputs['Specular IOR Level'].default_value = 0.45
+                tex = [n for n in nt.nodes if n.bl_idname == 'ShaderNodeTexImage'][0]
+                bs = [l.to_node for l in nt.links if l.from_node == tex and l.to_socket.name == 'Base Color'][0]
+                hsv = nt.nodes.new('ShaderNodeHueSaturation')
+                hsv.inputs['Saturation'].default_value = 1.25; hsv.inputs['Value'].default_value = 0.85
+                nt.links.new(tex.outputs[0], hsv.inputs['Color']); nt.links.new(hsv.outputs[0], bs.inputs['Base Color'])
+            elif o == body:
+                for n in nt.nodes:
+                    if n.bl_idname == 'ShaderNodeHueSaturation':
+                        n.inputs['Saturation'].default_value = 1.18; n.inputs['Value'].default_value = 0.93
     for o in parts(rig):
         for md in o.modifiers:
             if md.type == 'SUBSURF':

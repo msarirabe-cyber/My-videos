@@ -9,7 +9,7 @@ def _smooth(x, a, b):
     return t * t * (3 - 2 * t)
 
 
-def quiff(rig, hair, lift=0.035, fwd=0.018):
+def quiff(rig, hair, lift=0.028, fwd=0.018):
     me = hair.data
     n = len(me.vertices)
     co = np.empty(n * 3); me.vertices.foreach_get("co", co); co = co.reshape(n, 3)
