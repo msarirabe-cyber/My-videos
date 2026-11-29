@@ -564,3 +564,14 @@ def envelope_geometry(C, off=0.03, z_lo=0.06, z_hi=4.05, nu=72, nv=24, door=True
                     continue
             faces.append((a, a + 1, a + W + 1, a + W))
     return vs, faces, uvs
+
+
+def cover_point(theta, z, C=C0, off=0.03):
+    """point on the cover (pole envelope + offset) at angle theta and height z, with its outward horizontal normal"""
+    fin = final_poles(C)
+    pts, rads = [], []
+    for k, (f, d) in fin.items():
+        t = (z - f[2]) / d[2]; p = f + d * t; pts.append(p[:2]); rads.append(rad_at(t / L))
+    r = _hull_radius(np.array(pts), [theta])[0] + max(rads) + off + 0.08 * (z / 4.05) ** 2 + 0.012
+    n = np.array([math.cos(theta), math.sin(theta), 0.0])
+    return np.array([r * math.cos(theta), r * math.sin(theta), z]), n

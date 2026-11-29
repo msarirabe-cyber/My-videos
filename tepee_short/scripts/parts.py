@@ -165,25 +165,29 @@ def build_flaps():
     hm = bpy.data.materials["buffalo_hide"]
     pm = bpy.data.materials["peeled_pine"]
     for side in (1, -1):
-        hinge_a = math.radians(14) * side
-        # flap = small hide panel hinged along the cover line at angle hinge_a, s in [0.62, 0.95]
-        f0 = np.array([R * math.cos(hinge_a), R * math.sin(hinge_a), 0])
-        dirc = C0 - f0; lc = np.linalg.norm(dirc); dirc /= lc
-        p_lo = f0 + dirc * lc * 0.62; p_hi = f0 + dirc * lc * 0.97
-        radial = np.array([math.cos(hinge_a), math.sin(hinge_a), 0]); tang = np.array([-math.sin(hinge_a), math.cos(hinge_a), 0]) * side
-        n_out = radial - dirc * (radial @ dirc); n_out /= np.linalg.norm(n_out)
-        piv = Vector(p_lo + n_out * 0.08)
+        hinge_a = math.radians(16) * side
+        # hinged ON the cover surface (outside every pole), below the pole tops; opens outward
+        p_lo, n_lo = tipi.cover_point(hinge_a, 2.95)
+        p_hi, n_hi = tipi.cover_point(hinge_a, 3.95)
+        tang = np.array([-math.sin(hinge_a), math.cos(hinge_a), 0]) * side
+        piv = Vector(p_lo)
         emp = bpy.data.objects.new(f"flap_hinge_{side}", None); link(emp); emp.location = piv
         axis = Vector(p_hi - p_lo).normalized()
-        w = 0.62
-        corners = [p_lo, p_hi, p_hi + tang * w * 0.75, p_lo + tang * w]
-        vs = [Vector(c + n_out * 0.08) - piv for c in corners]
+        w = 0.55
+        # flap lies along the cover, curving round it: outer corners follow the cover a little further round
+        a2 = hinge_a + side * w / max(np.hypot(*p_lo[:2]), 0.3)
+        q_lo, _ = tipi.cover_point(a2, 2.95); q_hi, _ = tipi.cover_point(hinge_a + side * 0.75 * w / max(np.hypot(*p_hi[:2]), 0.3), 3.95)
+        corners = [p_lo, p_hi, q_hi, q_lo]
+        vs = [Vector(c) - piv for c in corners]
+        # which rotation sign opens the flap away from the cover
+        test = Matrix.Rotation(0.3, 4, axis) @ vs[2]
+        osign = 1 if (Vector(piv) + test).xy.length > (Vector(piv) + vs[2]).xy.length else -1
         o = mesh_obj(f"flap_{side}", vs, [(0, 1, 2, 3)], hm); o.parent = emp
         tipi.set_uv(o, [(0.98, 0.7), (0.98, 0.98), (0.92, 0.98), (0.92, 0.7)])
         md = o.modifiers.new("solid", 'SOLIDIFY'); md.thickness = 0.006
         md2 = o.modifiers.new("sub", 'SUBSURF'); md2.levels = 2; md2.render_levels = 2
         emp.rotation_mode = 'AXIS_ANGLE'
-        open0, open1 = -0.15, 0.55
+        open0, open1 = 0.08, 0.75
         keys = [(0, open0), (P.flaps[0], open0), (P.flaps[0] + 0.25, open0 + 0.12), (P.flaps[1], open0)]
         if side == 1:
             keys += [(P.steer[0], open0), (P.steer[1], open1)]
@@ -194,14 +198,14 @@ def build_flaps():
                 if ta <= t <= tb:
                     return a + (b - a) * ss((t - ta) / max(tb - ta, 1e-6))
             return keys[-1][1]
-        flaps.append((o, emp, corners, n_out, piv))
+        flaps.append((o, emp, corners, None, piv))
         pmf = tipi.add_fade(tipi.pole_mat()); pmf.name = f"peeled_pine_flap{side}"
         po = tipi.pole_mesh(f"flap_pole_{side}", pmf, length=7.6, rf=0.04, rt=0.02)
         po.rotation_mode = 'QUATERNION'
         fin = tipi.final_poles(C0)
         def clear_for(a0):
             for ang in (open0, open1 if side == 1 else open0):
-                tc = np.array(Vector(piv) + Matrix.Rotation(ang * side, 4, axis) @ vs[2])
+                tc = np.array(Vector(piv) + Matrix.Rotation(ang * osign, 4, axis) @ vs[2])
                 fa = a0 + (ang - open0) * 0.9 * side
                 ft = np.array([5.2 * math.cos(fa), 5.2 * math.sin(fa), 0.0])
                 for f2, d2 in fin.values():
@@ -210,15 +214,15 @@ def build_flaps():
                         return False
             return True
         foot_a0 = None
-        for deg in (100, 95, 105, 90, 110, 85, 115, 80, 120, 75, 125, 130, 70, 135, 140, 65, 145, 150):
+        for deg in list(range(90, 181, 5)) + list(range(85, 39, -5)):
             if clear_for(math.radians(deg * side)):
                 foot_a0 = math.radians(deg * side); break
         assert foot_a0 is not None, "no clear flap-pole foot"
         print("FLAP_FOOT", side, round(math.degrees(foot_a0)))
         for f in range(1, NF + 1):
             t = T(f); ang = ang_at(t)
-            emp.rotation_axis_angle = (ang * side, axis.x, axis.y, axis.z); emp.keyframe_insert("rotation_axis_angle", frame=f)
-            Rm = Matrix.Rotation(ang * side, 4, axis)
+            emp.rotation_axis_angle = (ang * osign, axis.x, axis.y, axis.z); emp.keyframe_insert("rotation_axis_angle", frame=f)
+            Rm = Matrix.Rotation(ang * osign, 4, axis)
             tipc = Vector(piv) + Rm @ vs[2]
             fa = foot_a0 + (ang - open0) * 0.9 * side
             foot = Vector((5.2 * math.cos(fa), 5.2 * math.sin(fa), 0))
