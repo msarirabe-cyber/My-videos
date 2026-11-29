@@ -79,8 +79,14 @@ def look_turn(res, f0, f1, target, max_deg=60):
 meet = np.array([1.7, -3.4, 1.02])
 A = apply_clip(chars.make_idiot, 'idle_still', (meet[0] + 0.13, meet[1] + 0.34), 0)
 B = apply_clip(lambda: chars.make_friend_teen(0), 'idle_still', (meet[0] - 0.13, meet[1] - 0.34), 180)
-G = apply_clip(chars.make_friend_girl, 'idle_still', (meet[0] + 1.15, meet[1] - 0.55), 120)
-C3 = apply_clip(lambda: chars.make_friend_teen(1), 'idle_still', (meet[0] + 1.25, meet[1] + 0.45), 75, start=1.0)
+# friends 2 + 3 stand in a row right next to friend 1 (~0.6 m apart), all facing the idiot
+idiot_xy = np.array([meet[0] + 0.13, meet[1] + 0.34])
+def facing(xy):            # heading (deg) that faces the idiot: 0 = -Y, 90 = +X
+    d = idiot_xy - np.asarray(xy); return math.degrees(math.atan2(d[0], -d[1]))
+# semicircle round the idiot (r ~0.9 m): friend1 at -90 deg (shaking hands), friend2 at -150, friend3 at 165
+g_xy = (meet[0] - 0.65, meet[1] - 0.11); c_xy = (meet[0] - 0.74, meet[1] + 0.57)
+G = apply_clip(chars.make_friend_girl, 'idle_still', g_xy, facing(g_xy))
+C3 = apply_clip(lambda: chars.make_friend_teen(1), 'idle_still', c_xy, facing(c_xy), start=1.0)
 # handshake: wrists on a pumping meet point (2 pumps, 0.8-2.0 s), relative hand pose fixed
 pump = np.zeros(len(A[3].M))
 for i in range(len(pump)):
@@ -94,10 +100,17 @@ for (root, arm, meshes, res), sy, px in ((A, 1, 1.0), (B, -1, -1.0)):
     res.M = hp.reach(T, res.M, res.hips, 'Right', tg)
     res.M = hp.set_hand(T, res.M, 'Right', Fr, np.array([0.25 * px, -1.0 * sy, -0.08]), np.array([px, 0.0, 0.0]))
     res.M = hp.curl(T, res.M, 'Right', Fr, (28, 40, 26), thumb=(5, 25, 18))
-# everyone turns to look at the swing at 2.6-3.0 s (others ~0.2 s later)
+# eyes: the two shaking hands look at each other, the friends watch the handshake;
+# at 2.55-3.0 s everyone turns to the swing (others ~0.2 s after the idiot)
 swing_pt = np.array([0.0, 0.0, 0.8])
-for (root, arm, meshes, res), t0 in ((A, 2.55), (B, 2.75), (G, 2.75), (C3, 2.8)):
-    look_turn(res, F(t0) - 1, F(t0 + 0.45) - 1, swing_pt)
+eyesA = mocap.target_fk(A[3].T, A[3].M, A[3].hips)[:, A[3].T.j('Head')] + np.array([0, 0, 0.07])
+eyesB = mocap.target_fk(B[3].T, B[3].M, B[3].hips)[:, B[3].T.j('Head')] + np.array([0, 0, 0.07])
+clasp = np.repeat(meet[None], len(A[3].M), 0) + np.array([0, 0, 0.15])
+for (root, arm, meshes, res), t0, partner in ((A, 2.55, eyesB), (B, 2.75, eyesA), (G, 2.75, eyesA), (C3, 2.8, eyesA)):
+    n = len(res.M); t = np.arange(n) / FPS
+    k = ease((t - t0) / 0.45)                                  # 0 = partner, 1 = swing
+    tg = partner[:n] * (1 - k)[:, None] + swing_pt[None] * k[:, None]
+    res.M = hp.aim_head(res.T, res.M, res.hips, tg)
 for X in (A, B, G, C3):
     write(X[3])
 # beat-1 people leave the frame for good once the camera is on the swing
@@ -169,7 +182,7 @@ for sd in ('Left', 'Right'):
     for k in hp._subtree(T, h):
         res.M[:, k] = one.M[0, k]
 write(res)
-hide_between(meshes + [arm, jug] + jms, 1, F(3.25))
+# B is out of the camera's view until the glide reaches him: no pop
 for o in meshes + [arm, jug] + jms:        # hidden before 3.25 s, visible after
     pass
 cap_w = Vector(tuple(np.array(jug.matrix_world @ Vector(tuple(cap_l)))))
@@ -184,7 +197,7 @@ for i, o in enumerate(soap_objs[1:]):
     s = o.scale.copy(); f0 = F(4.05 + 0.08 * i)
     o.scale = (0, 0, 0); o.keyframe_insert('scale', frame=1); o.keyframe_insert('scale', frame=f0)
     o.scale = s; o.keyframe_insert('scale', frame=f0 + 6)
-hide_between(soap_objs, 1, F(3.25))
+
 
 # ------------------------------------------------------------- camera (one continuous move)
 cam = bpy.data.objects.new('Cam', bpy.data.cameras.new('Cam')); scn.collection.objects.link(cam); scn.camera = cam
@@ -193,14 +206,18 @@ tgt = bpy.data.objects.new('CamTgt', None); scn.collection.objects.link(tgt)
 tc = cam.constraints.new('TRACK_TO'); tc.target = tgt; tc.track_axis = 'TRACK_NEGATIVE_Z'; tc.up_axis = 'UP_Y'
 face_tgt = Vector(tuple(top)) + Vector((-0.10, 0, -0.02))
 seat = SW['seat'].matrix_world.translation + Vector((0, 0, 0.25))
+m3 = Vector(tuple(meet))
+pc = Vector(tuple(top)) + Vector((-0.05, 0, 0.0))          # owner-chosen pour angle: low front 3/4
 KEYS = [  # time, cam location, target, lens
-    (0.00, Vector((3.35, -5.55, 1.45)), Vector(tuple(meet)) + Vector((0, 0, 0.05)), 32),   # already moving, low-ish 3/4
-    (1.36, Vector((2.65, -4.75, 1.25)), Vector(tuple(meet)), 40),                          # push in on the clasp
-    (2.70, Vector((2.35, -4.40, 1.20)), Vector(tuple(meet)) + Vector((0, 0, 0.1)), 42),
-    (3.05, Vector((1.05, -1.75, 0.95)), seat, 35),                                          # glide to the baby swing
-    (3.66, Vector((0.75, -1.45, 0.90)), seat + Vector((0, 0, -0.05)), 38),                  # slow creep on the swing
-    (4.20, face_tgt + Vector((-0.80, -0.70, -0.22)), face_tgt + Vector((0, 0, 0.10)), 36),  # low front: face + jug
-    (5.60, face_tgt + Vector((-1.10, -0.92, -0.25)), face_tgt + Vector((0, 0, 0.12)), 34),  # slow pull back
+    (0.00, m3 + Vector((1.55, -0.62, 0.30)), m3 + Vector((-0.12, 0.0, 0.30)), 32),     # starts close on the clasp ...
+    (1.36, m3 + Vector((2.30, -0.95, 0.40)), m3 + Vector((-0.25, 0.05, 0.30)), 27),     # ... pulls back: the whole group
+    (2.55, m3 + Vector((1.75, -0.62, 0.32)), m3 + Vector((-0.10, 0.0, 0.32)), 31),     # pushes in again
+    (3.15, Vector((1.05, -1.95, 0.95)), seat, 35),                                       # glide to the baby swing
+    (3.40, Vector((0.92, -1.85, 0.92)), seat + Vector((0, 0, -0.03)), 37),               # creep on the swing
+    (3.80, Vector((-0.30, -3.20, 1.10)), Vector((-0.40, -1.10, 1.15)), 26),              # wide arc (1.2 m clear of him): swing + him
+    (4.20, pc + Vector((-1.30, -1.00, -0.22)), pc + Vector((0, 0, -0.08)), 40),          # face + jug, low front 3/4 (owner's angle)
+    (5.30, pc + Vector((-1.60, -1.25, -0.28)), pc + Vector((0, 0, -0.10)), 38),          # slow pull back
+    (5.75, Vector((-0.55, -3.35, 1.05)), Vector((-0.20, -0.70, 0.85)), 30),              # arc round his left side toward the swing
 ]
 import json
 _k = json.load(open(os.path.join(HERE, 'cams.json')))['6.10']

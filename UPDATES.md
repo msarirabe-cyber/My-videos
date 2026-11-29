@@ -1,5 +1,15 @@
 # UPDATES FROM THE OWNER - read this first, it overrides everything (newest at the top)
 
+## 2026-11-29 - HOW TO MAKE HANDS ACTUALLY HOLD THINGS (ALL videos)
+Mocap has NO finger data, so grips must be built. The swing preview failed: the bottle floated in front of open, clawed fingers and he looked like he was DRINKING, not pouring. Do it like this:
+1. **Attach the object to the hand properly:** an empty at the palm centre of the hand bone; the object gets a Child Of constraint to the hand bone, positioned so the handle/body sits IN the palm (touching the palm skin, 0-3 mm, never inside). Check the gap every frame with a script.
+2. **Auto-grip script for fingers:** for each finger, curl its 3 joints step by step (within the joint limits) and stop each joint the moment its finger segment touches the object's surface (BVH raycast / closest-point distance <= 2 mm). Thumb closes from the opposite side. Result: fingers wrapped around the object, touching, never through it. Bake the finger pose per frame.
+3. **Pick objects that are easy to hold:** a bottle/jug WITH A HANDLE, held by the handle (whole hand wrapped around it); the other hand flat under the base. Small objects = fingertips pinch.
+4. **The action must read correctly:** pouring over the head = bottle ABOVE the head, tipped forward, spout pointing DOWN at the top of the head, his head bowed slightly forward/down (NOT tilted back toward the mouth - that reads as drinking). The liquid stream must visibly leave the spout and hit his hair.
+5. **Handshake:** right hands palm-to-palm, each thumb over the other's hand, fingers wrapped around the other's palm edge - use the auto-grip script with the other hand as the object.
+6. **Before any preview:** render a close-up still of EVERY grip (3 angles). If you would not believe it in a real photo, fix it. Show these close-ups with the preview.
+7. If a grip still looks wrong after fixing, frame the shot so the hands are smaller/partly hidden behind the object or body - but the object must still be clearly attached and touching.
+
 ## 2026-11-28 - REAL-LIFE STAGING: EVERY BEAT MUST LOOK LIKE IT WOULD IN REAL LIFE (ALL videos)
 Before animating ANY beat, ask: "How would this look if it happened for real?" and stage exactly that.
 - **People with a relationship interact.** A cop with a kid, a parent with a child, friends: side by side (within ~1 m), facing each other or the same thing, DOING something together (holding hands, kneeling at eye level, handing over an object, pushing a cart together, talking with small gestures). Never scattered alone in empty floor space far apart.
