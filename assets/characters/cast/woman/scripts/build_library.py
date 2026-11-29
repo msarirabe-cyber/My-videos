@@ -11,6 +11,11 @@ import numpy as np
 
 a = sys.argv[sys.argv.index("--") + 1:]
 src, out, rep_path, clips = a[0], a[1], a[2], a[3:]
+STRONG = os.environ.get("WOMAN_STRONG") == "1"
+PASSES, WS, WP, LIFT = (10, 2.5, 6, 0.025) if STRONG else (6, 1.5, 4, 0.02)
+if os.environ.get("WOMAN_STRONG") == "2":
+    PASSES, WS, WP, LIFT = (14, 4.0, 8, 0.03)
+EDGE_CROP = os.environ.get("WOMAN_STRONG") == "2"
 CAP = 12.0                                  # seconds kept of long takes (they say "use a section")
 SEATED = {"sit_down_get_up", "get_up_from_chair", "sit_stool_stand_up", "sit_on_stool", "typing_laptop",
           "tv_channel_surf", "drive"}
@@ -94,12 +99,41 @@ for clip in clips:
         e = min(dur(clip) - 0.05, s0 + CAP)
         seq = mocap.Sequence(fps=30); seq.add(clip, start=s0, end=e)
         res = mocap.apply(rig, seq, start_frame=1, at=(0, 0), heading=0, name=f"woman__{clip}")
+        # source glitches (marker swaps) near the start/end of a take: a bone turning > 40 deg in one frame.
+        # trim the take so it starts after / ends before the glitch (recorded in the README table)
+        for _ in range(3):
+            Mm = res.M
+            tr = np.einsum('fbii->fb', np.swapaxes(Mm[:-1], -1, -2) @ Mm[1:])
+            step = np.degrees(np.arccos(np.clip((tr - 1) / 2, -1, 1))).max(1)
+            pops = np.nonzero(step > 40)[0]
+            if not len(pops):
+                break
+            n = len(step)
+            late, early = pops[pops > 0.6 * n], pops[pops < 0.4 * n]
+            if len(late):
+                e = s0 + (late.min() - 3) / 30.0
+            if len(early):
+                s0 = s0 + (early.max() + 4) / 30.0
+            if not len(late) and not len(early):
+                r["mid_pop_frames"] = pops.tolist(); break
+            r["trimmed"] = [round(s0, 2), round(e, 2)]
+            seq = mocap.Sequence(fps=30); seq.add(clip, start=s0, end=e)
+            res = mocap.apply(rig, seq, start_frame=1, at=(0, 0), heading=0, name=f"woman__{clip}")
         act = res.action
         obstacles = []
         if clip in SEATED:
             try:
                 masks(False)
-                obstacles = mocap.fit_chair(rig, res)
+                try:
+                    obstacles = mocap.fit_chair(rig, res)
+                except RuntimeError:
+                    # clip seated from start to end: every frame with the hips well below standing height is seated
+                    _sf = mocap._seated_frames
+                    hz0 = res.T.head('Hips')[2]
+                    mocap._seated_frames = lambda T_, P_, H_: np.nonzero(P_[:, T_.map['Hips'], 2] < 0.8 * hz0)[0]
+                    obstacles = mocap.fit_chair(rig, res)
+                    mocap._seated_frames = _sf
+                    r["chair_all_seated"] = True
                 mocap.fix_hands(rig, res, obstacles)
                 masks(True)
             except RuntimeError as ex:
@@ -129,12 +163,12 @@ for clip in clips:
             r["arms_fixed"] = True
         libtools.strip_bones(act, fb)
         # slow foot drags -> small lifted shuffle steps (leg IK), then re-check
-        for it in range(3):
+        for it in range(5 if EDGE_CROP else 3):
             sl, bad = libtools.foot_slide(rig, f0, f1, runs=True)
             if not bad:
                 break
             libtools.sync_result(rig, res)
-            r.setdefault("lifted", []).append(libtools.lift_drags(rig, res, bad))
+            r.setdefault("lifted", []).append(libtools.lift_drags(rig, res, bad, height=LIFT))
             mocap.write_action(res.T, res.M, res.hips, f0, name)
             act = libtools.own_action(rig, name)
             libtools.strip_bones(act, fb)
@@ -143,7 +177,7 @@ for clip in clips:
         # jitter loop: upper body - smooth the shaky bone chain; legs - smooth only around the shaky frames
         LEG = ("UpLeg", "Leg", "Foot", "Hips")
         passes = 0
-        for it in range(6):
+        for it in range(PASSES):
             sm = libtools.scan_motion(rig, f0, f1, T)
             shaky = [b for b, v in sm["jitter"].items() if v[2] > 0]
             if not shaky:
@@ -165,7 +199,7 @@ for clip in clips:
                     side = "Left" if b.startswith("Left") else "Right" if b.startswith("Right") else None
                     chain |= {f"{sd}{k}" for sd in ([side] if side else ["Left", "Right"]) for k in ("UpLeg", "Leg", "Foot")}
                     chain |= {"upperleg02.L", "upperleg02.R", "lowerleg02.L", "lowerleg02.R"} if not side else set()
-                libtools.smooth_window(act, chain | ({"Hips"} if "Hips" in legs else set()), sm["jitter_bad"], f0, 1.5, 4)
+                libtools.smooth_window(act, chain | ({"Hips"} if "Hips" in legs else set()), sm["jitter_bad"], f0, WS, WP)
         r["smooth_passes"] = passes
         r["feet_fix2_cm"] = round(libtools.fix_feet(rig, f0, f1, T), 2)
         for it in range(2):                   # last pass: drags created by the fixes above
@@ -180,39 +214,68 @@ for clip in clips:
             r["feet_fix3_cm"] = round(libtools.fix_feet(rig, f0, f1, T), 2)
         nb, na = libtools.compress(act)
         r["keys"] = (nb, na)
-        # FINAL scans on exactly what is saved
-        sm = libtools.scan_motion(rig, f0, f1, T)
-        r["jitter"] = {b: v for b, v in sm["jitter"].items()}
-        r["jitter_bad"] = len(sm["jitter_bad"])
-        r["joints"] = {k: len(v) for k, v in sm["joints"].items()}
-        r["joint_worst"] = {k: max(v, key=lambda x: abs(x[1]))[1] for k, v in sm["joints"].items()}
-        r["slide_cm"] = libtools.foot_slide(rig, f0, f1)
-        libtools.sync_result(rig, res)
-        masks(False)
-        chk = mocap.check(rig, res, obstacles=[o for o in obstacles if o.type == 'MESH'], floor_tol=0.01, verbose=False)
-        masks(True)
-        seat = [o for o in obstacles if o.name.startswith("Chair_seat")]
-        for _ in range(3):              # a seat the body sinks into -> lower the seat (legs shorten with it)
-            pen = [max(d for _, d in v) for k, v in chk["props"].items() if k.startswith("Chair_seat")]
-            if not seat or not pen:
-                break
-            dz = (max(pen) + 0.3) / 100
-            seat[0].location.z -= dz
-            for o in obstacles:
-                if o.name.startswith("Chair_leg"):
-                    o.scale.z *= (o.dimensions.z - dz) / o.dimensions.z; o.location.z -= dz / 2
-            bpy.context.view_layer.update()
-            r["seat_lowered_cm"] = r.get("seat_lowered_cm", 0) + round(dz * 100, 1)
+        for attempt in range(3):
+            # FINAL scans on exactly what is saved
+            sm = libtools.scan_motion(rig, f0, f1, T)
+            r["jitter"] = {b: v for b, v in sm["jitter"].items()}
+            r["jitter_bad"] = len(sm["jitter_bad"])
+            r["joints"] = {k: len(v) for k, v in sm["joints"].items()}
+            r["joint_worst"] = {k: max(v, key=lambda x: abs(x[1]))[1] for k, v in sm["joints"].items()}
+            r["slide_cm"], slide_runs = libtools.foot_slide(rig, f0, f1, runs=True)
+            libtools.sync_result(rig, res)
+            masks(False)
             chk = mocap.check(rig, res, obstacles=[o for o in obstacles if o.type == 'MESH'], floor_tol=0.01, verbose=False)
-        r["check"] = dict(floor=len(chk["floor"]), floor_worst=max([d for _, d in chk["floor"]] or [0]),
-                          props={k: len(v) for k, v in chk["props"].items()},
-                          props_worst={k: max(d for _, d in v) for k, v in chk["props"].items()},
-                          self={k: v[0] for k, v in chk["self"].items()},
-                          self_worst={k: round(v[1], 1) for k, v in chk["self"].items()},
-                          joints={k: len(v) for k, v in chk["joints"].items()})
-        r["fails"] = (r["jitter_bad"] + sum(r["joints"].values()) + r["check"]["floor"] + sum(r["check"]["props"].values())
-                      + sum(r["check"]["self"].values()) + sum(r["check"]["joints"].values())
-                      + sum(1 for v in r["slide_cm"].values() if v > 1.0))
+            masks(True)
+            seat = [o for o in obstacles if o.name.startswith("Chair_seat")]
+            for _ in range(3):              # a seat the body sinks into -> lower the seat (legs shorten with it)
+                pen = [max(d for _, d in v) for k, v in chk["props"].items() if k.startswith("Chair_seat")]
+                if not seat or not pen:
+                    break
+                dz = (max(pen) + 0.3) / 100
+                seat[0].location.z -= dz
+                for o in obstacles:
+                    if o.name.startswith("Chair_leg"):
+                        o.scale.z *= (o.dimensions.z - dz) / o.dimensions.z; o.location.z -= dz / 2
+                bpy.context.view_layer.update()
+                r["seat_lowered_cm"] = r.get("seat_lowered_cm", 0) + round(dz * 100, 1)
+                chk = mocap.check(rig, res, obstacles=[o for o in obstacles if o.type == 'MESH'], floor_tol=0.01, verbose=False)
+            r["check"] = dict(floor=len(chk["floor"]), floor_worst=max([d for _, d in chk["floor"]] or [0]),
+                              props={k: len(v) for k, v in chk["props"].items()},
+                              props_worst={k: max(d for _, d in v) for k, v in chk["props"].items()},
+                              self={k: v[0] for k, v in chk["self"].items()},
+                              self_worst={k: round(v[1], 1) for k, v in chk["self"].items()},
+                              joints={k: len(v) for k, v in chk["joints"].items()})
+            r["fails"] = (r["jitter_bad"] + sum(r["joints"].values()) + r["check"]["floor"] + sum(r["check"]["props"].values())
+                          + sum(r["check"]["self"].values()) + sum(r["check"]["joints"].values())
+                          + sum(1 for v in r["slide_cm"].values() if v > 1.0))
+            # a few bad frames only at the very start/end of the take -> crop the take (recorded as "cropped")
+            if r["fails"] == 0 or not EDGE_CROP:
+                break
+            badf = set(sm["jitter_bad"]) | {f for _, f, _ in [(0, 0, 0)][:0]}
+            for k_, v_ in sm["joints"].items():
+                badf |= {f for f, _ in v_}
+            for s_, a_, b_, d_ in slide_runs:
+                badf |= set(range(a_, b_ + 1))
+            badf |= {f for f, _ in chk["floor"]}
+            for v_ in chk["props"].values():
+                badf |= {f for f, _ in v_}
+            for v_ in chk["self"].values():
+                badf |= set(v_[2])
+            for v_ in chk["joints"].values():
+                badf |= set(v_)
+            n_ = f1 - f0 + 1
+            edge = max(12, int(0.15 * n_))
+            head = [f for f in badf if f < f0 + edge]
+            tail = [f for f in badf if f > f1 - edge]
+            if len(head) + len(tail) < len(badf) or n_ < 45:
+                break
+            lo = (max(head) + 3) if head else f0
+            hi = (min(tail) - 3) if tail else f1
+            libtools.crop(act, lo, hi, f0); libtools.compress(act)
+            res.M, res.hips = res.M[lo - f0:hi - f0 + 1], res.hips[lo - f0:hi - f0 + 1]
+            res.frames = (f0, f0 + hi - lo)
+            f0, f1 = res.frames
+            r["cropped"] = r.get("cropped", []) + [[lo, hi]]
         r["frames"] = [f0, f1]
         if obstacles:
             ob = [o for o in obstacles if o.type == 'MESH']

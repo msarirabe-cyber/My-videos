@@ -390,3 +390,16 @@ def lift_drags(rig, res, bad, height=0.02, ease=4):
         M = mocap.leg_ik(T, M, hips, s, tgt, P)
     res.M = M
     return {s: float(L.max()) for s, L in lift.items()}
+
+
+def crop(act, lo, hi, f0=1):
+    """keep only frames lo..hi of every curve and move them to start at f0"""
+    for fc in act.fcurves:
+        co = _get(fc)
+        if len(co) == 0:
+            continue
+        x = np.arange(lo, hi + 1, dtype=float)
+        y = np.array([fc.evaluate(f) for f in x])
+        if len(co) == 1:
+            x, y = x[:1], y[:1]
+        _set(fc, np.stack([x - lo + f0, y], 1))
