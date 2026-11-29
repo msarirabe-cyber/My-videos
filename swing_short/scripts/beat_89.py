@@ -389,6 +389,32 @@ for o in CONF:
 bpy.context.view_layer.update()
 print('CONFETTI swing pieces snapped', nsnap, 'max move m', round(dmax, 4))
 
+
+# body-parented confetti must never cut into his clothes/skin on any frame (triangle overlap = 0)
+def _tris_of(objs_, dg):
+    V_ = []; P_ = []
+    for o_ in objs_:
+        e_ = o_.evaluated_get(dg); me_ = e_.to_mesh(); mw_ = e_.matrix_world; b_ = len(V_)
+        V_ += [mw_ @ v.co for v in me_.vertices]; P_ += [tuple(b_ + i for i in pl.vertices) for pl in me_.polygons]; e_.to_mesh_clear()
+    return _B.FromPolygons(V_, P_)
+
+
+CONF_BODY = [o for o in CONF if o.parent is iarm]
+_body_tree_cache = {}
+
+
+def _confetti_hits(frames, pieces):
+    hits = {}
+    for fr in frames:
+        scn.frame_set(fr); dg = bpy.context.evaluated_depsgraph_get()
+        if fr not in _body_tree_cache:
+            _body_tree_cache[fr] = _tris_of(imeshes, dg)
+        bt = _body_tree_cache[fr]
+        for o in pieces:
+            if len(bt.overlap(_tris_of([o], dg))):
+                hits.setdefault(o, []).append(fr)
+    return hits
+
 # ============================================================ the park worker
 WK = chars.make_worker()
 wroot, warm, wmeshes = WK
@@ -499,6 +525,31 @@ for o in [warm] + wmeshes + [c for c in bpy.data.objects if c.name.startswith('C
         o.hide_render = not v; o.keyframe_insert('hide_render', frame=fr)
         o.hide_viewport = not v; o.keyframe_insert('hide_viewport', frame=fr)
 
+# ---- confetti on his body: lift offending pieces along the surface normal until 0 overlaps on every frame (+1 mm)
+_ALLF = list(range(F0, F1 + 1))
+_hits = _confetti_hits(_ALLF, CONF_BODY)
+print('CONFETTI body pieces', len(CONF_BODY), 'overlapping before fix:', len(_hits), 'pieces,', sum(len(v) for v in _hits.values()), 'piece-frames')
+for _pass in range(4):
+    if not _hits:
+        break
+    for o, frs in _hits.items():
+        for step in range(30):
+            fr = frs[0]; scn.frame_set(fr)
+            c = o.matrix_world.translation.copy()
+            loc, nrm, _, _ = _body_tree_cache[fr].find_nearest(c)
+            nrm = (c - loc).normalized() if (c - loc).length > 1e-6 and (c - loc).dot(nrm) > 0 else nrm
+            o.matrix_world = Matrix.Translation(nrm * 0.001) @ o.matrix_world
+            bpy.context.view_layer.update()
+            frs_new = _confetti_hits(_ALLF, [o]).get(o, [])
+            if not frs_new:
+                scn.frame_set(fr); o.matrix_world = Matrix.Translation(nrm * 0.001) @ o.matrix_world   # +1 mm margin, same frame
+                bpy.context.view_layer.update()
+                break
+            frs = frs_new
+    _hits = _confetti_hits(_ALLF, CONF_BODY)
+    print('CONFETTI pass', _pass, 'remaining', len(_hits), 'pieces')
+_after = _confetti_hits(_ALLF, CONF_BODY)
+print('CONFETTI body overlaps after fix:', len(_after), 'pieces,', sum(len(v) for v in _after.values()), 'piece-frames')
 # ============================================================ light: evening -> night -> sunrise -> morning
 w = bpy.data.worlds.new('SkyTL'); scn.world = w; w.use_nodes = True
 nt = w.node_tree; Nn = nt.nodes; Ln = nt.links
