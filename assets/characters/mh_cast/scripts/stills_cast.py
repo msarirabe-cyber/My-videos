@@ -5,7 +5,7 @@ import bpy, sys, os, math
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "..", "mocap"))
-import look_cast, mhlook, face, mocap
+import look_cast, mhlook, face, mocap, pose_cast
 from mathutils import Vector, Quaternion
 
 args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
@@ -61,12 +61,14 @@ _act = rig.animation_data.action
 for fcu in list(_act.fcurves):
     if any(f'pose.bones["{b}"]' in fcu.data_path for b in _fb):
         _act.fcurves.remove(fcu)
+pose_cast.relax_hands(rig)
 sc.frame_set(F)
 look_cast.apply(who)
 mhlook.TEX = look_cast.mhlook.TEX
 mhlook.stage(); mhlook.render_settings(720, 1280, spp)
 sc.frame_set(F)
 units = face.load_units()
+rig0 = rig.matrix_world.copy()
 head = rig.matrix_world @ rig.pose.bones["Head"].head
 eyes = (rig.matrix_world @ rig.pose.bones["eye.L"].head + rig.matrix_world @ rig.pose.bones["eye.R"].head) / 2
 hips = rig.matrix_world @ rig.pose.bones["Hips"].head
@@ -75,8 +77,8 @@ mid = top / 2
 shots = {
     "01_full_front": ((hips.x, hips.y - 4.6, mid + 0.15), (hips.x, hips.y, mid), 40, "neutral"),
     "02_full_34": ((hips.x - 3.0, hips.y - 3.5, mid + 0.25), (hips.x, hips.y, mid), 40, "neutral"),
-    "03_full_side": ((hips.x + 4.6, hips.y, mid + 0.15), (hips.x, hips.y, mid), 40, "neutral"),
-    "04_full_back": ((hips.x + 0.6, hips.y + 4.6, mid + 0.25), (hips.x, hips.y, mid), 40, "neutral"),
+    "03_full_side": ((hips.x, hips.y - 4.6, mid + 0.15), (hips.x, hips.y, mid), 40, "neutral", 90),
+    "04_full_back": ((hips.x - 0.6, hips.y - 4.6, mid + 0.25), (hips.x, hips.y, mid), 40, "neutral", 180),
 }
 fwd = (eyes - head); fwd.z = 0; fwd.normalize()
 side = fwd.cross(Vector((0, 0, 1)))
@@ -87,14 +89,20 @@ for i, e in enumerate(EX):
     cam = tgt + fwd * 0.55 + side * 0.12 + Vector((0, 0, 0.02))
     shots[f"{10 + i:02d}_face_{e}"] = (tuple(cam), tuple(tgt), 50, e)
 # side view of the face (glasses / ears / hair line)
-shots["30_face_side"] = (tuple(tgt + side * 0.6 + fwd * 0.05), tuple(tgt + Vector((0, 0, 0.02))), 50, "neutral")
+shots["30_face_side"] = (tuple(tgt + fwd * 0.6 + side * 0.05), tuple(tgt + Vector((0, 0, 0.02))), 50, "neutral", 90)
 if who == "officer":
     chest = rig.matrix_world @ rig.pose.bones["Spine2"].tail
     shots["31_badge_belt"] = (tuple(Vector((hips.x - 0.45, hips.y - 1.0, chest.z - 0.3))),
                               tuple(Vector((hips.x, hips.y, chest.z - 0.28))), 50, "neutral")
-for name, (loc, t, lens, e) in shots.items():
+import math
+for name, shot in shots.items():
+    loc, t, lens, e = shot[:4]
+    turn = shot[4] if len(shot) > 4 else 0
     if only and name not in only:
         continue
+    # turn the whole character about the hips (so the camera stays in front of the backdrop)
+    rig.matrix_world = (__import__("mathutils").Matrix.Translation(hips) @ __import__("mathutils").Matrix.Rotation(math.radians(turn), 4, 'Z')
+                        @ __import__("mathutils").Matrix.Translation(-hips) @ rig0)
     face.set_expression(rig, e, units)
     mhlook.camera(loc, t, lens)
     sc.render.filepath = os.path.join(outd, f"{who}_{name}.png")

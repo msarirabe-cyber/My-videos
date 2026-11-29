@@ -240,10 +240,22 @@ def stubble_mask(body, rig):
     me = body.data
     a = me.attributes.get("stubble") or me.attributes.new("stubble", 'FLOAT', 'POINT')
     mw = body.matrix_world
+    # MPFB keeps the body shape in shape keys: mix them to get the real rest positions
+    import numpy as np
+    n = len(me.vertices)
+    co = np.empty(n * 3); me.vertices.foreach_get("co", co); co = co.reshape(n, 3)
+    if me.shape_keys:
+        kbs = me.shape_keys.key_blocks
+        base = np.empty(n * 3); kbs[0].data.foreach_get("co", base); base = base.reshape(n, 3)
+        co = base.copy()
+        for kb in kbs[1:]:
+            if kb.value and not kb.mute:
+                k = np.empty(n * 3); kb.data.foreach_get("co", k)
+                co += kb.value * (k.reshape(n, 3) - base)
     top = eL.z - 0.045            # just under the cheekbone / nose base
     bot = jaw.z - 0.02            # a little under the chin line
     for v in me.vertices:
-        p = mw @ v.co
+        p = mw @ Vector(co[v.index])
         f = 0.0
         if bot - 0.02 < p.z < top + 0.02 and p.y < eL.y + 0.075 and abs(p.x) < 0.08:
             s = lambda e0, e1, x: max(0.0, min(1.0, (x - e0) / (e1 - e0)))
@@ -263,7 +275,7 @@ def badge(rig, suit):
     # shield outline (5.5 cm tall)
     outline = [(0, 0.028), (0.012, 0.024), (0.022, 0.026), (0.023, 0.006), (0.016, -0.014), (0, -0.027),
                (-0.016, -0.014), (-0.023, 0.006), (-0.022, 0.026), (-0.012, 0.024)]
-    vs = [bm.verts.new((x, 0, z)) for x, z in outline]
+    vs = [bm.verts.new((x * 1.3, 0, z * 1.3)) for x, z in outline]
     f = bm.faces.new(vs)
     ext = bmesh.ops.extrude_face_region(bm, geom=[f])
     for v in [e for e in ext['geom'] if isinstance(e, bmesh.types.BMVert)]:

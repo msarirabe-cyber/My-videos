@@ -31,7 +31,7 @@ CAST = {
     # the officer: adult (~40), taller and a bit heavier, very short hair, navy uniform shirt + trousers, black shoes
     "officer": dict(
         name="Officer",
-        macro={"gender": 1.0, "age": 0.7, "muscle": 0.62, "weight": 0.58, "proportions": 0.7, "height": 0.66,
+        macro={"gender": 1.0, "age": 0.8, "muscle": 0.62, "weight": 0.58, "proportions": 0.7, "height": 0.66,
                "cupsize": 0.5, "firmness": 0.5, "race": {"asian": 0.05, "caucasian": 0.9, "african": 0.05}},
         skin="middleage_caucasian_male.mhmat", brows="eyebrow001.mhclo", hair="short01.mhclo",
         clothes=["male_casualsuit01.mhclo", "shoes04.mhclo"]),

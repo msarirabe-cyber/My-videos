@@ -48,12 +48,12 @@ EXPRESSIONS = {
 # copcar expressions: subtle, human (UPDATES 2026-11-28: ~30-60 % of the full range, mouth opens <= ~2 cm)
 EXPRESSIONS.update({
     # beat 1: sneaky - eyes narrowed a little, brows slightly down, lips pressed
-    "sneaky": ({"LeftBrowDown": 0.35, "RightBrowDown": 0.35, "LeftUpperLidClosed": 0.25, "RightUpperLidClosed": 0.25},
-               {"browDownLeft": 0.35, "browDownRight": 0.35, "eyeSquintLeft": 0.3, "eyeSquintRight": 0.3,
+    "sneaky": ({"LeftBrowDown": 0.35, "RightBrowDown": 0.35, "LeftUpperLidClosed": 0.1, "RightUpperLidClosed": 0.1},
+               {"browDownLeft": 0.35, "browDownRight": 0.35, "eyeSquintLeft": 0.2, "eyeSquintRight": 0.2,
                 "mouthPressLeft": 0.35, "mouthPressRight": 0.35}),
     # beat 1: disappointed - inner brows up, mouth corners down, lips pressed (small sigh)
     "disappointed": ({"LeftInnerBrowUp": 0.6, "RightInnerBrowUp": 0.6, "MouthLeftPullDown": 0.55,
-                      "MouthRightPullDown": 0.55, "LeftUpperLidClosed": 0.3, "RightUpperLidClosed": 0.3},
+                      "MouthRightPullDown": 0.55, "LeftUpperLidClosed": 0.1, "RightUpperLidClosed": 0.1},
                      {"browInnerUp": 0.6, "mouthFrownLeft": 0.55, "mouthFrownRight": 0.55, "mouthShrugLower": 0.35,
                       "mouthPressLeft": 0.25, "mouthPressRight": 0.25}),
     # beat 3: small sly grin, lips closed
@@ -72,12 +72,16 @@ EXPRESSIONS.update({
                     "eyeSquintLeft": 0.25, "eyeSquintRight": 0.25, "mouthDimpleLeft": 0.2, "mouthDimpleRight": 0.2}),
     # beat 6: defeated - sad brows, mouth corners down, eyes lowered
     "defeated": ({"LeftInnerBrowUp": 0.55, "RightInnerBrowUp": 0.55, "MouthLeftPullDown": 0.5, "MouthRightPullDown": 0.5,
-                  "LeftUpperLidClosed": 0.35, "RightUpperLidClosed": 0.35},
+                  "LeftUpperLidClosed": 0.12, "RightUpperLidClosed": 0.12},
                  {"browInnerUp": 0.55, "mouthFrownLeft": 0.5, "mouthFrownRight": 0.5, "mouthShrugLower": 0.3,
                   "eyeLookDownLeft": 0.35, "eyeLookDownRight": 0.35}),
-    "blink": ({"LeftUpperLidClosed": 1.0, "RightUpperLidClosed": 1.0},
-              {"eyeBlinkLeft": 1.0, "eyeBlinkRight": 1.0}),
+    "blink": ({"LeftUpperLidClosed": 1.0, "RightUpperLidClosed": 1.0}, {}),
 })
+
+# MakeHuman's rest mouth is slightly parted: close the lips gently in every closed-mouth expression
+for _k, (_u, _a) in EXPRESSIONS.items():
+    if "jawOpen" not in _a and "JawDrop" not in _u:
+        _a.setdefault("mouthClose", 0.25)
 
 
 def _rot(m):
