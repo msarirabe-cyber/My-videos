@@ -5,7 +5,7 @@ a = sys.argv[sys.argv.index("--") + 1:]
 bpy.ops.wm.open_mainfile(filepath=a[0])
 sc = bpy.context.scene
 sc.render.resolution_x, sc.render.resolution_y = 720, 1280
-sc.cycles.samples = 16; sc.cycles.use_denoising = True
+sc.cycles.samples = 14; sc.cycles.use_denoising = True
 sc.render.use_motion_blur = False
 sc.render.use_persistent_data = True
 os.makedirs(a[1], exist_ok=True)

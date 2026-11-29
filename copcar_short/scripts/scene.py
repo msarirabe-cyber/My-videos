@@ -520,6 +520,8 @@ if __name__ == "__main__":
     surrender_hand_keys(rig, K)
     orig, ores = officer(S, G)
     arrest(rig, orig, ores, S, G)
+    fb = cast.face_bones()
+    cast.smooth_action(rig, 1.6, skip=fb); cast.smooth_action(orig, 1.6, skip=fb)      # no shaking
     C = S["car"]
     car.interior_light(C, False, frame=F(5.40)); car.interior_light(C, True, frame=F(5.47))
     street.streetlight((street.ROAD + 0.85, -2.5, 0.15), 180)       # warm lamp on the sedan side too

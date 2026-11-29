@@ -84,17 +84,23 @@ def build(rig, C, T_STAND, stand_spot, behind_spot, behind_heading):
     motion.reach(res, 'Right', rt, w_seat)
     P = mocap.target_fk(T, res.M, res.hips)
     sh = P[:, T.map['LeftArm']]
-    w_wave = ramp(n, F(5.0), F(5.25), F(T_STAND - 0.3), F(T_STAND + 0.1))
-    motion.reach(res, 'Left', sh + np.array([0.10, 0.12, -0.06]), w_wave)   # fingertips under the headliner
+    w_wave = ramp(n, F(5.0), F(5.3), F(T_STAND - 0.35), F(T_STAND + 0.1))
+    # friendly wave: forearm up from a bent elbow, hand at face height in front of his shoulder (below the
+    # headliner), the forearm rocks side to side from the elbow (~2 Hz, +-5 cm), wrist straight, hand open
+    tsec = (fr - 1) / 30.0
+    osc = np.sin(2 * np.pi * 2.0 * (tsec - 5.3)) * ramp(n, F(5.3), F(5.6))
+    side = np.array([-0.17, 0.98, 0.0])                      # his left while turned to the door
+    base = sh + np.array([0.16, 0.10, 0.06])
+    motion.reach(res, 'Left', base + osc[:, None] * side * 0.05, w_wave)
     cast.rewrite(rig, res)
-    # open-hand wave: wrist rocks, palm toward the door
     frames = [int(f) for f in fr if w_wave[f - 1] > 0]
-    import math as _m
-
-    def fingers_fn(f):
-        rock = _m.radians(16.0) * _m.sin(2 * _m.pi * (f - frames[0]) / 10.0)
-        from mathutils import Matrix
-        return Matrix.Rotation(rock, 3, Vector((1.0, 0.35, 0.0)).normalized()) @ Vector((0, 0, 1.0))
-    motion.hand_pose(rig, "Left", frames, fingers_fn, lambda f: Vector((1.0, 0.35, 0.0)), [w_wave[f - 1] for f in frames])
+    from mathutils import Quaternion
+    pb = rig.pose.bones["LeftHand"]; pb.rotation_mode = 'QUATERNION'
+    for f in frames:                                         # straight wrist: hand in line with the forearm
+        q0 = motion._bone_q(rig, "LeftHand", f)
+        q = q0.slerp(Quaternion(), float(w_wave[f - 1]))
+        pb.rotation_quaternion = q; pb.keyframe_insert("rotation_quaternion", frame=f, group="wave")
+    flat = {f"LeftHand{F_}{k}": 2.0 for F_ in ("Index", "Middle", "Ring", "Pinky") for k in (1, 2, 3)}
+    motion.finger_blend(rig, "Left", frames, flat, [w_wave[f - 1] for f in frames])   # open hand
     res.times = dict(up0=t_up0, up1=t_up1, w0=t_w0, w1=t_w1)
     return res
