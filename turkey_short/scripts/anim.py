@@ -148,7 +148,7 @@ def seq_idiot_B():
     s.add('run_short', blend=0.4, turn=240)                            # bolts out of the garage
     s.add('run_to_stop', blend=0.1)
     s.add('walk_sad', start=0.9, end=2.6, blend=0.4, turn=7)           # walks up to his family
-    s.add('sad', start=0.0, end=1.95, speed=0.37, blend=0.5)           # stands, shoulders down
+    s.add('sad', start=0.0, end=1.95, speed=0.365, blend=0.5)           # stands, shoulders down
     return s
 
 
