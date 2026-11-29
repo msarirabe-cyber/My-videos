@@ -27,7 +27,7 @@ HEIGHT = float(args[1]) if len(args) > 1 else 0.30
 NAME = "OldWoman"
 # MakeHuman age macro: 0.5 = 25 y, 1.0 = 90 y (linear) -> 75 y = 0.885
 MACRO = {"gender": 0.0, "age": 0.885, "muscle": 0.38, "weight": 0.62, "proportions": 0.5, "height": HEIGHT,
-         "cupsize": 0.35, "firmness": 0.0, "race": {"asian": 0.0, "caucasian": 1.0, "african": 0.0}}
+         "cupsize": 0.2, "firmness": 0.0, "race": {"asian": 0.0, "caucasian": 1.0, "african": 0.0}}
 # outfit pieces (each its own mesh). Licences: see ../README.md
 import outfits
 CLOTHES = []
@@ -138,7 +138,7 @@ for outer, inner in (("mindfront_knitted_sweater_02", "elvs_pencil_skirt"),
 import outfits as _of
 for _p in [c for c in CLOTHES if c not in _of.SHOES]:
     if _p in _g:
-        _v = fitcloth.covered_body_verts(bm, _g[_p])
+        _v = fitcloth.covered_body_verts(bm, _g[_p], collar_z=(rig.matrix_world @ rig.data.bones['Spine2'].head_local).z)
         _vg = bm.vertex_groups.get("Delete." + _p) or bm.vertex_groups.new(name="Delete." + _p)
         if _v:
             _vg.add(_v, 1.0, 'REPLACE')

@@ -19,6 +19,7 @@ THUMB_AX = {1: (0.0, 0.0, 1.0), 2: (1.0, 0.0, 0.0), 3: (1.0, 0.0, 0.0)}
 def axis(F, k):
     return THUMB_AX[k] if F == "Thumb" else (1.0, 0.0, 0.0)
 POSES = {
+    "shake": {"Index": (40, 45, 20), "Middle": (42, 45, 20), "Ring": (45, 45, 20), "Pinky": (48, 45, 20), "Thumb": (25, 10, 10)},
     "flat": {"Index": (0, 0, 0), "Middle": (0, 0, 0), "Ring": (0, 0, 0), "Pinky": (0, 0, 0), "Thumb": (0, 0, 0)},
     "relaxed": {"Index": (8, 14, 10), "Middle": (11, 17, 12), "Ring": (14, 20, 14), "Pinky": (18, 24, 16), "Thumb": (10, 10, 8)},
     "fist": {"Index": (72, 80, 40), "Middle": (74, 80, 40), "Ring": (74, 80, 40), "Pinky": (74, 80, 40), "Thumb": (50, 30, 35)},
@@ -37,14 +38,21 @@ def pose(rig, side, name):
     bpy.context.view_layer.update()
 
 
-def palm_frame(rig, side, depth=0.04):
+def palm_frame(rig, side, depth=0.04, grip=False):
+    """(centre, palm normal, finger direction, lateral) from the real finger geometry: finger dir = Middle1 head ->
+    Middle3 tail, palm normal = curl axis (Middle1 local +X) x finger dir (the way the fingers actually close).
+    centre = mid-palm, or the finger crease (Middle1 head) when grip=True"""
+    mw = rig.matrix_world
     hb = rig.pose.bones[side + "Hand"]
-    m = rig.matrix_world @ hb.matrix
-    R = m.to_3x3().normalized()
-    fdir = R.col[1].normalized()
-    n = (R.col[0] if side == "Left" else -R.col[0]).normalized()
-    mid = rig.matrix_world @ rig.pose.bones[side + "HandMiddle1"].head
-    c = (m.translation + mid) / 2
+    m1 = rig.pose.bones[side + "HandMiddle1"]; m3 = rig.pose.bones[side + "HandMiddle3"]
+    h0 = mw @ hb.head
+    k = mw @ m1.head
+    fdir = ((mw @ m3.tail) - k).normalized()
+    ax = ((mw @ m1.matrix).to_3x3() @ Vector((1, 0, 0))).normalized()
+    n = ax.cross(fdir).normalized()
+    c = k if grip else (h0 + k) / 2
+    # the centre sits inside the hand: move it to the palm skin side by ~1 cm
+    c = c + n * 0.0
     lat = n.cross(fdir).normalized()
     return c, n, fdir, lat
 

@@ -105,7 +105,7 @@ def glass_material():
     tr = _new(nt, 'ShaderNodeBsdfTransparent', (0, 100))
     gl = _new(nt, 'ShaderNodeBsdfGlossy', (0, -100))
     gl.inputs['Roughness'].default_value = 0.03
-    fr = _new(nt, 'ShaderNodeLayerWeight', (0, 300)); fr.inputs['Blend'].default_value = 0.12
+    fr = _new(nt, 'ShaderNodeLayerWeight', (0, 300)); fr.inputs['Blend'].default_value = 0.05
     mx = _new(nt, 'ShaderNodeMixShader', (300, 0))
     nt.links.new(fr.outputs['Fresnel'], mx.inputs[0])
     nt.links.new(tr.outputs[0], mx.inputs[1]); nt.links.new(gl.outputs[0], mx.inputs[2])
@@ -138,7 +138,7 @@ def glasses(rig):
     bvh_all = world_bvh([body, hair])
     eL = rig.matrix_world @ rig.data.bones["eye.L"].head_local
     eR = rig.matrix_world @ rig.data.bones["eye.R"].head_local
-    RX, RZ = 0.0235, 0.0175          # oval lens half-width / half-height
+    RX, RZ = 0.0215, 0.0160          # oval lens half-width / half-height (narrower than the face)
     tube = 0.0016                    # metal frame
     cz = (eL.z + eR.z) / 2 - 0.003
     # lens plane: 2.4 cm in front of the eyeball centres, checked against the nose/cheeks below
@@ -176,6 +176,7 @@ def glasses(rig):
             break
         cL.y -= 0.001; cR.y -= 0.001
     parts += [ring(cL), ring(cR)]
+    lenses = []
     # lenses: flat ovals filling the rims
     for c in (cL, cR):
         bm = bmesh.new()
@@ -192,8 +193,7 @@ def glasses(rig):
         me = bpy.data.meshes.new("lens"); bm.to_mesh(me); bm.free()
         lo = _link(bpy.data.objects.new("lens", me))
         lo.data.materials.append(glass_material())
-        sol = lo.modifiers.new("thick", 'SOLIDIFY'); sol.thickness = 0.0012; sol.offset = 0
-        parts.append(lo)
+        lenses.append(lo)
     # bridge: low arc over the nose
     cu = bpy.data.curves.new("bridge", 'CURVE'); cu.dimensions = '3D'
     sp = cu.splines.new('BEZIER'); sp.bezier_points.add(2)
@@ -205,13 +205,13 @@ def glasses(rig):
     parts.append(_link(bpy.data.objects.new("bridge", cu)))
     # temples: from the outer rim edge back along the side of the head to above the ear, then down behind it.
     for side, c in ((1, cL), (-1, cR)):
-        start = c + Vector((side * RX * 0.97, 0.0005, RZ * 0.4))
+        start = c + Vector((side * RX * 0.96, 0.0005, RZ * 0.62))     # hinge at the TOP-outer corner, above the eye corner
         pts = [start]
         y = start.y
-        while y < eL.y + 0.09:
+        while y < eL.y + 0.105:
             y += 0.005
-            p = Vector((start.x + side * 0.03, y, start.z - 0.003 - 0.04 * max(0.0, y - (eL.y + 0.075))))
-            h = bvh_all.ray_cast(Vector((side * 0.25, y, p.z)), Vector((-side, 0, 0)))
+            p = Vector((start.x + side * 0.03, y, start.z - 0.004 - 0.12 * max(0.0, y - start.y) * 0.25))
+            h = bvh_skin.ray_cast(Vector((side * 0.25, y, p.z)), Vector((-side, 0, 0)))   # hug the skin (the arm tucks under the hair, like real glasses)
             if h[0] is not None:
                 p.x = h[0].x + side * (0.0025 + tube)
             pts.append(p)
@@ -225,7 +225,7 @@ def glasses(rig):
         last = pts[-1]
         for k in (1, 2, 3):
             q = last + Vector((0, 0.005 * k, -0.007 * k))
-            h = bvh_all.ray_cast(Vector((side * 0.25, q.y, q.z)), Vector((-side, 0, 0)))
+            h = bvh_skin.ray_cast(Vector((side * 0.25, q.y, q.z)), Vector((-side, 0, 0)))
             if h[0] is not None:
                 q.x = side * max(side * q.x, side * h[0].x + 0.0025 + tube)
             pts.append(q)
@@ -254,6 +254,16 @@ def glasses(rig):
         if m is None or m.name != "ow_lens":
             g.data.materials[i] = gold
     _bone_parent(g, rig, "Head")
+    # lenses: own object, cast no shadow (no dark/orange patch on the face), clear
+    bpy.ops.object.select_all(action='DESELECT')
+    for l in lenses:
+        l.select_set(True)
+    bpy.context.view_layer.objects.active = lenses[0]
+    bpy.ops.object.join()
+    ln = bpy.context.view_layer.objects.active
+    ln.name = NAME + ".lenses"
+    ln.visible_shadow = False
+    _bone_parent(ln, rig, "Head")
     rig.data.pose_position = old
     bpy.context.view_layer.update()
     return g
@@ -271,7 +281,7 @@ def apply(make_glasses=True, subdiv=2):
             m.use_nodes = True
             if o == body:
                 part = m.name.split(".")[-1]
-                smooth_skin(m, "old_lightskinned_female_diffuse.png", "lips" if part == "lips" else "body")
+                smooth_skin(m, "ow_skin_diffuse.png", "lips" if part == "lips" else "body")
             elif "high-poly" in n:
                 eye_material(m, "grey_eye.png")
             elif "updo" in n:

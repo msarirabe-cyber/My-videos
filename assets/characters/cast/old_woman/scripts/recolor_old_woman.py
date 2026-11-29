@@ -84,9 +84,9 @@ flower = np.asarray(Image.fromarray((flower * 255).astype(np.uint8)).filter(Imag
 good = (~flower & ~bg).astype(np.float32)
 Lfill = blur(L * good, 12) / (blur(good, 12) + 1e-4)
 L = np.where(flower, Lfill, L)
-L = blur(L, 3.0)
-rgb = detail(L, ~bg, 30, 0.9, 1.1)[..., None] * np.array([0.42, 0.37, 0.30])
-rgb[bg] = (0.42, 0.37, 0.30)
+L = blur(L, 10.0)          # plain wool look: only the big folds survive, no denim/camo pattern
+rgb = detail(L, ~bg, 40, 0.93, 1.07)[..., None] * np.array([0.30, 0.27, 0.24])
+rgb[bg] = (0.30, 0.27, 0.24)
 save(rgb, al, "ow_slacks_diffuse.png", 2048)
 
 # 6 oxford shoes: keep black leather, socks -> light beige knee-high hosiery look
@@ -122,3 +122,25 @@ L = lum(a)
 n = L / (np.percentile(L[al > 0.5], 85) + 1e-4)
 grey = np.clip(0.15 + 0.95 * n ** 1.4, 0, 1.2)[..., None] * np.array([0.60, 0.59, 0.58])
 save(grey, al, "ow_hair_diffuse.png", 1024)
+
+# 10 skin: the CC0 old_lightskinned_female texture has an orange/brown "eyeshadow" patch around the eyes. Pull every
+# over-saturated orange-brown pixel back to the local skin colour (luminance kept): natural skin, no make-up look.
+import colorsys
+from scipy.ndimage import median_filter as _mf
+a, al = load(f"{D}/skins/old_caucasian_female/old_lightskinned_female_diffuse.png")
+mx, mn = a.max(-1), a.min(-1)
+S = (mx - mn) / (mx + 1e-4)
+r_, g_, b_ = a[..., 0], a[..., 1], a[..., 2]
+hue = (np.degrees(np.arctan2(np.sqrt(3) * (g_ - b_), 2 * r_ - g_ - b_)) + 360) % 360
+ref = np.stack([gaussian for gaussian in [blur(a[..., k], 40) for k in range(3)]], -1)
+Sref = (ref.max(-1) - ref.min(-1)) / (ref.max(-1) + 1e-4)
+skin_sat = np.median(S[(S > 0.05) & (S < 0.6)])
+mask = (hue > 12) & (hue < 50) & (S > skin_sat * 1.25)
+w = np.clip((S - skin_sat * 1.25) / (skin_sat * 0.6), 0, 1) * mask
+w = blur(w, 4)
+Lc = lum(a)[..., None]; Lr = lum(ref)[..., None]
+target = ref * (Lc / (Lr + 1e-4)) * np.array([1.0, 1.0, 1.0])
+base_skin = np.median(a[(S > 0.05) & (S < skin_sat * 1.1)], axis=0)
+target = np.clip(base_skin * (Lc / (lum(base_skin[None, None, :]) + 1e-4)), 0, 1)
+out = a * (1 - w[..., None]) + target * w[..., None]
+save(out, al, "ow_skin_diffuse.png", 4096 if a.shape[0] >= 4096 else a.shape[0])

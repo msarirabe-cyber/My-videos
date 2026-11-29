@@ -93,7 +93,7 @@ def tuck(inner, outer, body, rig, below=0.03):
     return moved
 
 
-def covered_body_verts(body, garment, maxd=0.04):
+def covered_body_verts(body, garment, maxd=0.04, collar_z=None):
     """body vertices (rest pose) whose outward normal ray meets the garment within maxd: those are under the cloth
     and are hidden by the outfit mask, so skin can never poke through a tight garment while moving"""
     import bmesh
@@ -118,7 +118,8 @@ def covered_body_verts(body, garment, maxd=0.04):
         n = v.normal
         if n.length < 0.5:
             continue
-        if edge_v and kd.find(v.co)[2] < 0.035:
+        # only the COLLAR opening (above collar_z) keeps its skin; hems / cuffs must stay fully covered
+        if edge_v and (collar_z is None or v.co.z > collar_z) and kd.find(v.co)[2] < 0.035:
             continue
         h = tg.ray_cast(v.co + n * 0.0005, n, maxd)
         if h[0] is None:

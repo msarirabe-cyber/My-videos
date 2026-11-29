@@ -24,8 +24,8 @@ CONTROLS = {
                 {"browInnerUp": 0.55, "browOuterUpLeft": 0.5, "browOuterUpRight": 0.5}),
     "brow_down": ({"LeftBrowDown": 0.55, "RightBrowDown": 0.55}, {"browDownLeft": 0.5, "browDownRight": 0.5}),
     "brow_inner_up": ({"LeftInnerBrowUp": 0.8, "RightInnerBrowUp": 0.8}, {"browInnerUp": 0.7}),
-    "smile_L": ({"MouthLeftPullUp": 0.6, "LeftCheekUp": 0.4}, {"mouthSmileLeft": 0.6, "cheekSquintLeft": 0.25}),
-    "smile_R": ({"MouthRightPullUp": 0.6, "RightCheekUp": 0.4}, {"mouthSmileRight": 0.6, "cheekSquintRight": 0.25}),
+    "smile_L": ({"MouthLeftPullUp": 0.7, "LeftCheekUp": 0.45}, {"mouthSmileLeft": 0.7, "cheekSquintLeft": 0.25}),
+    "smile_R": ({"MouthRightPullUp": 0.7, "RightCheekUp": 0.45}, {"mouthSmileRight": 0.7, "cheekSquintRight": 0.25}),
     "frown": ({"MouthLeftPullDown": 0.55, "MouthRightPullDown": 0.55},
               {"mouthFrownLeft": 0.55, "mouthFrownRight": 0.55, "mouthShrugLower": 0.3}),
     "jaw_open": ({"JawDrop": 0.45}, {"jawOpen": 0.2}),
@@ -38,6 +38,7 @@ CONTROLS = {
     "cheek_puff": ({}, {"cheekPuff": 0.5, "mouthClose": 0.2}),
     "squint": ({"LeftLowerLidUp": 0.5, "RightLowerLidUp": 0.5}, {"eyeSquintLeft": 0.3, "eyeSquintRight": 0.3}),
     "nose_wrinkle": ({"NoseWrinkler": 0.6}, {"noseSneerLeft": 0.5, "noseSneerRight": 0.5}),
+    "upper_lip_up": ({"UpperLipUp": 0.6}, {"mouthUpperUpLeft": 0.45, "mouthUpperUpRight": 0.45, "mouthShrugUpper": 0.2}),
     "eye_wide": ({"LeftUpperLidOpen": 0.5, "RightUpperLidOpen": 0.5}, {"eyeWideLeft": 0.4, "eyeWideRight": 0.4}),
     # gaze: eye bones via pose units (lids follow a little when looking down)
     "look_left": ({"LeftEyeturnLeft": 1.0, "RightEyeturnLeft": 1.0}, {}),
@@ -48,19 +49,19 @@ CONTROLS = {
 ALIASES = {"blink": ("blink_L", "blink_R"), "smile": ("smile_L", "smile_R")}
 
 EXPRESSIONS = {
-    "neutral": {"smile": 0.12},           # tiny lift: the 75-year-old MakeHuman mouth droops at rest
-    "smile": {"smile": 0.6, "cheeks_up": 0.3},
+    "neutral": {"smile": 0.22, "cheeks_up": 0.05},           # tiny lift: the 75-year-old MakeHuman mouth droops at rest
+    "smile": {"smile": 1.0, "cheeks_up": 0.7, "squint": 0.25, "talk_A": 0.18, "talk_E": 0.3},
     "big_smile": {"smile": 1.0, "cheeks_up": 0.8, "squint": 0.3, "talk_A": 0.25, "brow_up": 0.15},
     "shock": {"brow_up": 0.9, "eye_wide": 0.8, "jaw_open": 0.7, "talk_O": 0.2},
-    "sad": {"brow_inner_up": 0.9, "frown": 0.8, "look_down": 0.4, "talk_M": 0.2},
+    "sad": {"brow_inner_up": 0.9, "frown": 0.6, "look_down": 0.4},
     "angry": {"brow_down": 1.0, "squint": 0.5, "frown": 0.4, "talk_M": 0.6, "nose_wrinkle": 0.2},
-    "disgusted": {"nose_wrinkle": 0.9, "brow_down": 0.5, "frown": 0.5, "squint": 0.4},
+    "disgusted": {"nose_wrinkle": 1.0, "upper_lip_up": 1.0, "brow_down": 0.6, "frown": 0.4, "squint": 0.5},
     "blink": {"blink": 1.0},
     "talk": {"talk_A": 1.0, "brow_up": 0.1},
     "look_left": {"look_x": 1.0},
     "look_right": {"look_x": -1.0},
-    "worried": {"brow_inner_up": 0.8, "frown": 0.3, "talk_M": 0.3},
-    "proud": {"smile": 0.4, "cheeks_up": 0.2, "talk_M": 0.3},
+    "worried": {"brow_inner_up": 1.0, "brow_up": 0.3, "eye_wide": 0.25, "frown": 0.35, "talk_M": 0.4},
+    "proud": {"smile": 0.6, "cheeks_up": 0.35, "squint": 0.2, "brow_up": 0.15, "talk_M": 0.35},
 }
 
 CLOSED_MOUTH = 0.25     # MakeHuman rest mouth is parted: close the lips gently unless the jaw opens
