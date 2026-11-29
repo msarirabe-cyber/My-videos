@@ -339,9 +339,11 @@ def idler(maker, at, look, start=0.5):
     return root, arm, meshes, r
 
 
-F1R = walker(lambda: chars.make_friend_teen(0), np.array([1.6, -1.6]), np.array([0.78, -0.30]), 7.05, 8.45, name='friend1')
-F3R = walker(lambda: chars.make_friend_teen(1), np.array([1.9, -2.3]), np.array([1.55, -1.05]), 7.30, 8.45, name='friend3')
-F2R = idler(chars.make_friend_girl, np.array([2.1, -1.0]), IDI, start=1.2)
+# at 9.10 the three friends stand side by side (~0.7 m apart) in a row facing the idiot, centred on
+# friend1 near (0.9,-1.3) - where beats 6-7 start. friend1 stands a step closer to hand over the bill.
+F1R = walker(lambda: chars.make_friend_teen(0), np.array([1.6, -1.6]), np.array([0.68, -0.93]), 7.05, 8.30, name='friend1')
+F3R = walker(lambda: chars.make_friend_teen(1), np.array([1.9, -2.3]), np.array([0.28, -1.72]), 7.05, 8.40, name='friend3')
+F2R = walker(chars.make_friend_girl, np.array([2.1, -1.0]), np.array([1.52, -0.88]), 7.50, 8.20, name='friend2')
 
 
 def clap(r, t0, t1, rate=2.6):
@@ -365,7 +367,7 @@ def clap(r, t0, t1, rate=2.6):
     return r
 
 
-clap(F2R[3], 8.00, 9.10)
+clap(F2R[3], 8.25, 9.10)
 clap(F3R[3], 8.45, 9.10, rate=2.4)
 
 # friend1 holds out the bill (right hand, chest height) 8.50-8.95, the idiot's left hand takes it at 8.80
@@ -374,13 +376,17 @@ P1 = mocap.target_fk(T1, r1.M, r1.hips)
 ia = I(8.62)
 chest1 = P1[ia, T1.j('Spine2')]
 toward = np.array([0.0, 0.0, chest1[2]]) - chest1; toward[2] = 0; toward /= np.linalg.norm(toward)
-BILL_AT = chest1 + toward * 0.42 + np.array([0, 0, -0.04])
+Pi = mocap.target_fk(T, M[ia:ia + 1], H[ia:ia + 1])[0]
+ish = Pi[T.j('LeftArm')]; fsh = P1[ia, T1.j('RightArm')]
+dd = fsh - ish
+BILL_AT = ish + dd * 0.47 + np.array([0, 0, -0.08])
+print('HANDOVER shoulders apart', round(float(np.linalg.norm(dd)), 3), 'bill', np.round(BILL_AT, 3))
 hand_off = None
 for i in range(I(8.45), N):
     w = float(ease((i - I(8.45)) / (I(8.62) - I(8.45)))) * (1 - float(ease((i - I(8.90)) / 6)))
     Pf = mocap.target_fk(T1, r1.M[i:i + 1], r1.hips[i:i + 1])[0]
     sh = Pf[T1.j('RightArm')]; cur = Pf[T1.j('RightHand')]
-    tg = cur * (1 - w) + (BILL_AT - toward * 0.07) * w
+    tg = cur * (1 - w) + (BILL_AT - toward * 0.05) * w
     r1.M[i:i + 1] = hp.reach(T1, r1.M[i:i + 1], r1.hips[i:i + 1], 'Right', tg[None], pole=sh + np.array([0, 0, -0.5]) + toward * 0.2)
     if w > 0.3:
         side = np.cross([0, 0, 1.0], toward)
@@ -391,10 +397,20 @@ for i in range(iTake0, N):
     w = float(ease((i - iTake0) / (iTake1 - iTake0)))
     Pf = mocap.target_fk(T, M[i:i + 1], H[i:i + 1])[0]
     sh = Pf[T.j('LeftArm')]; cur = Pf[T.j('LeftHand')]
-    tg = cur * (1 - w) + (BILL_AT + toward * 0.08 + np.array([0, 0, 0.0])) * w
+    tg = cur * (1 - w) + (BILL_AT + toward * 0.05) * w
     M[i:i + 1] = hp.reach(T, M[i:i + 1], H[i:i + 1], 'Left', tg[None], pole=sh + np.array([0.5, 0.1, -0.4]))
     M[i:i + 1] = hp.set_hand(T, M[i:i + 1], 'Left', [0], -toward, np.array([0, 0, -1.0]) * 0.3 + np.cross(toward, [0, 0, 1.0]))
     M[i:i + 1] = hp.curl(T, M[i:i + 1], 'Left', [0], (35 + 10 * w, 40, 30), thumb=(25, 30, 25))
+def eyes(Tx, Mx, Hx):
+    P_ = mocap.target_fk(Tx, Mx, Hx)
+    return P_[:, Tx.j('Head')] + np.array([0, 0, 0.07])
+idi_eyes = eyes(T, M, H)
+for X in (F1R, F2R, F3R):
+    rX = X[3]
+    rX.M = hp.aim_head(rX.T, rX.M, rX.hips, idi_eyes)
+f1_eyes = eyes(T1, r1.M, r1.hips)
+wl = np.array([float(ease((i - I(8.20)) / 8)) for i in range(N)])
+M = hp.aim_head(T, M, H, f1_eyes, weights=wl)
 ri.M, ri.hips = M, H
 write(ri)
 for X in (F1R, F2R, F3R):
@@ -467,8 +483,8 @@ KEYS = [
     (6.10, Vector(k0['loc']), Vector(k0['target']), k0['lens']),
     (6.85, Vector((1.20, -2.15, 0.78)), Vector((-0.30, -0.15, 0.85)), 26),       # low side angle opens up: he walks in
     (7.80, Vector((1.02, -1.90, 0.80)), Vector((-0.04, 0.0, 0.85)), 29),         # slow push: squeezing in, wedged
-    (8.40, Vector((0.50, -2.25, 1.02)), Vector((0.28, -0.20, 0.98)), 27),        # rises slightly: arms up, friend1 steps in
-    (8.85, Vector((0.80, -2.40, 1.12)), Vector((0.25, -0.30, 1.00)), 27),        # the bill changes hands, friends clap
+    (8.40, Vector((1.15, -2.30, 1.75)), Vector((0.20, -0.30, 1.00)), 27),        # rises over the friends' heads: arms up, friends gather
+    (8.85, Vector((1.90, -2.95, 1.70)), Vector((0.10, -0.45, 0.95)), 28),        # pulls back high: the bill changes hands, friends clap
     (9.10, Vector(k1['loc']), Vector(k1['target']), k1['lens']),
 ]
 for t, loc, tg, lens in KEYS:
