@@ -85,21 +85,25 @@ jeans = [o for o in a_meshes if o.data.materials and o.data.materials[0].name ==
 jp = cu.body_pts(jeans)
 near = jp[(jp[:, 2] < hip[2] + 0.02) & (jp[:, 1] > hip[1] - 0.10)]
 butt_z = near[:, 2].min(); hw = near[:, 0].max() - near[:, 0].min()
-w_b, d_b = hw + 2 * 0.014 + 0.004, 0.30
-seat_bottom = butt_z - 0.016
+w_b, d_b = hw + 2 * 0.014 + 0.064, 0.44          # beat45 v2 bucket (continuity)
+seat_bottom = butt_z - 0.014 - 0.002 - 0.008
 top = SW['top']
-off = np.array([top.x - hip[0], top.y + 0.02 - hip[1], 0.42 - seat_bottom])
+off = np.array([top.x - hip[0], top.y - 0.02 - hip[1], 0.42 - seat_bottom])
 hl = []
 for sd in ('Left', 'Right'):
     h0 = P[f, T.j(sd + 'UpLeg')] + off; k0 = P[f, T.j(sd + 'Leg')] + off
     y_wall = top.y - d_b * 0.42
     t = (y_wall - h0[1]) / (k0[1] - h0[1]); p = h0 + t * (k0 - h0)
     v = k0 - h0; hl.append((p[0] - top.x, p[2] - 0.42, math.degrees(math.atan2(-v[1], -v[2]))))
-seat = props.bucket_seat(color=SW['color'], w=w_b, d=d_b, holes=hl, leg_r=0.085)
+props.BUCKET['h_back'] = 0.32; props.BUCKET['h_front'] = 0.15          # beat45 v2: low rims, leg holes open into the front
+seat = props.bucket_seat(color=SW['color'], w=w_b, d=d_b, holes=hl, leg_r=0.13)
 props.hang_seat(SW, seat, 0.42)
 bpy.context.view_layer.update()
 # hold the seated frame for the whole beat
 res.M = np.repeat(res.M[f:f + 1], N, 0); res.hips = np.repeat(res.hips[f:f + 1] + off, N, 0)
+_Rl = mocap.rot_axis(np.array([1.0, 0, 0]), math.radians(8))      # beat45 v2: sits a little forward (back clears the rim/back chains)
+for _k in subtree(T, 'Spine'):
+    res.M[:, _k] = _Rl @ res.M[:, _k]
 P = mocap.target_fk(T, res.M, res.hips)
 Fr = range(N)
 chains0 = list(SW['chains'])
