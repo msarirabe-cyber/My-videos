@@ -74,7 +74,7 @@ def apply_clip(maker, clip, at, heading, start=0.0):
 
 
 def write(res, start=F0):
-    mocap.write_action(res.T, res.M, res.hips, start, res.action.name)
+    return hp.write_exact(res, start)          # posed hips == res.hips (turned-rig fix)
 
 
 # ============================================================ the swing frame: cut chain ends
@@ -368,7 +368,7 @@ def rim(xl, yl):
 hx = w / 2 + 0.002
 GRIPS = {  # medic: [(side, local rim point, fingers direction (into the bucket))]
     'A': [('Left', (-(hx - 0.012), 0.125)), ('Right', (-(hx - 0.012), 0.045))],       # his back half (shoulders side)
-    'B': [('Right', (hx - 0.012, -0.04)), ('Left', (hx - 0.012, -0.125))],            # front half (legs side)
+    'B': [('Right', (hx - 0.012, -0.015)), ('Left', (hx - 0.012, -0.09))],            # front half (legs side)
 }
 MED = {}
 for key, maker, at, hd in (('A', lambda: chars.make_medic(0), (END[0] - 0.56, START[1] + 0.085), 90),
@@ -395,7 +395,7 @@ for key, (root, arm, meshes, mres) in MED.items():
     scn.frame_set(F0 + fref)
     one = type('R', (), {})(); one.T = Tm; one.M = mres.M[fref:fref + 1].copy(); one.hips = mres.hips[fref:fref + 1].copy()
     one.action = mres.action
-    wr1 = lambda one=one, Tm=Tm: mocap.write_action(Tm, one.M, one.hips, F0 + fref, one.action.name + '_fit')
+    wr1 = lambda one=one: hp.write_exact(one, F0 + fref)
     for sd, _ in GRIPS[key]:
         dd = hp.fit_hold(Tm, one, sd, seat, (0, 0, 1), F0 + fref, wr1, max_iter=20, clearance=0.003)
         print('FIT', key, sd, round(float(dd), 4))
@@ -415,9 +415,9 @@ for key, (root, arm, meshes, mres) in MED.items():
 
 # ============================================================ worker + firefighters by the empty swing frame
 WATCH = []
-for maker, at, hd, st in ((chars.make_worker, (-2.05, -1.95), 30, 0.0),
+for maker, at, hd, st in ((chars.make_worker, (-2.20, -1.95), 30, 0.0),
                           (lambda: chars.make_firefighter(0), (-1.35, -1.95), 28, 1.2),
-                          (lambda: chars.make_firefighter(1), (-0.62, -2.05), 25, 2.4)):
+                          (lambda: chars.make_firefighter(1), (-0.50, -2.10), 25, 2.4)):
     X = apply_clip(maker, 'idle_still', at, hd, start=st)
     look = []
     for i in range(N):
@@ -473,6 +473,17 @@ if arg('--dbg'):
         o.hide_render = True
     scn.frame_set(int(arg('--dbg'))); upd()
     print('CAR', car.matrix_world.translation, 'GUR', gur.matrix_world.translation, 'AMB', AMB.location)
+if '--grips' in args:                  # close-up stills of every grip, 3 angles
+    cam.constraints.clear(); cam.animation_data_clear(); cam.data.animation_data_clear()
+    os.makedirs(arg('--out', '/tmp/claude-0/grips'), exist_ok=True)
+    for fr in (575,):
+        scn.frame_set(fr); upd()
+        c = car.matrix_world.translation + Vector((0, 0, 0.32))
+        for nm, offv in (('frontL', (-0.55, -0.75, 0.30)), ('frontR', (0.55, -0.75, 0.30)), ('top', (0.0, -0.25, 1.05)),
+                         ('backL', (-0.35, 0.75, 0.55)), ('backR', (0.35, 0.75, 0.55))):
+            cam.location = c + Vector(offv); cam.data.lens = 35
+            cam.rotation_euler = (c - cam.location).to_track_quat('-Z', 'Y').to_euler()
+            scn.render.filepath = f"{arg('--out', '/tmp/claude-0/grips')}/grip_{fr}_{nm}.png"; bpy.ops.render.render(write_still=True)
 if '--check' in args:
     import check_1112
     check_1112.run(globals())
