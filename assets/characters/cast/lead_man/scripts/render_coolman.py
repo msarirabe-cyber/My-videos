@@ -16,10 +16,17 @@ mocap.apply(arm, seq, start_frame=1, at=(0, 0), heading=0)
 sc = bpy.context.scene; sc.frame_set(20)
 import look_common
 look_common.studio(sc, spp, 720, 1280)
+sc.render.threads_mode = "FIXED"; sc.render.threads = 1
 for name, yaw in (("front", 0), ("34", -35), ("side", -90)):
-    root.rotation_euler.z = math.radians(yaw)   # turn the character, not the camera
+    root.rotation_mode = "XYZ"; root.rotation_euler.z = math.radians(yaw)   # turn the character, not the camera
     bpy.context.view_layer.update()
-    for tag, (loc, tgt, lens) in look_common.cams(1.75).items():
-        look_common.cam(sc, loc, tgt, lens)
+    for tag in ("full", "head"):
+        if tag == "full":
+            look_common.cam(sc, (0, -4.6, 1.02), (0, 0, 0.9), 40)
+        else:
+            # same framing rule as lead_man's head shots: camera placed by the eye position
+            hb = [b for b in arm.pose.bones if "Head" in b.name and "Top" not in b.name][0]
+            e = arm.matrix_world @ hb.head + Vector((0, 0, 0.075))
+            look_common.cam(sc, e + Vector((0, -0.95, 0.02)), e - Vector((0, 0, 0.035)), 85)
         sc.render.filepath = os.path.join(outd, f"coolman_{tag}_{name}.png")
         bpy.ops.render.render(write_still=True)

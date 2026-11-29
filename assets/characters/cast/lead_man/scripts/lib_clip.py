@@ -20,6 +20,9 @@ mocap_patch.install(sigma)
 t0 = time.time()
 
 R = lead.rig()
+for md in lead.body().modifiers:    # mocap.py labels vertices of the whole skin: outfit masks off while processing
+    if md.type == 'MASK':
+        md.show_viewport = False
 for o in bpy.data.objects:          # checks run on the base mesh (subdivision is render-only smoothing)
     for md in getattr(o, "modifiers", []):
         if md.type == 'SUBSURF':
@@ -63,6 +66,9 @@ wood.use_nodes = True
 b = wood.node_tree.nodes["Principled BSDF"]
 b.inputs["Base Color"].default_value = (0.32, 0.2, 0.11, 1); b.inputs["Roughness"].default_value = 0.55
 props, prop_note = [], ""
+if clip in ("sit_on_stool", "sit_stool_stand_up"):     # high stool: the hips drop less than on a chair
+    _sf = mocap._seated_frames
+    mocap._seated_frames = lambda T, P, H: np.nonzero(P[:, T.map['Hips'], 2] < np.percentile(P[:, T.map['Hips'], 2], 95) - 0.07 * H)[0]
 try:
     if clip in CHAIR:
         props = mocap.fit_chair(R, res, wood, back=CHAIR[clip]); prop_note = "chair" if CHAIR[clip] else "stool"
@@ -115,9 +121,6 @@ def chain_for(bone):
 
 
 clamp1 = pose_util.clamp_action(R, act)
-ground = pose_util.ground_hips(R, res, act)
-act, pg0, pg1 = pose_util.plant_soles(R, res, act)
-ground = list(ground) + [pg0, pg1]
 LEGS = {f"{S}{b}" for S in ("Left", "Right") for b in ("UpLeg", "Leg", "Foot")} | {
     f"{b}.{S}" for S in ("L", "R") for b in ("upperleg02", "lowerleg02")} | {"Hips"}
 pose_util.smooth_action(act, 1.0, skip=LEGS)
@@ -134,6 +137,11 @@ for it in range(6):
     for b in sorted(chain):
         post_used[b] = round(post_used.get(b, 1.0) + 1.0, 1)   # repeated sigma-1 passes ~ sqrt(n) sigma
 clamp2 = pose_util.clamp_action(R, act)
+# feet last: hips to the planted sole, then leg IK puts each planted sole on the floor (vertical moves only)
+ground = list(pose_util.ground_hips(R, res, act))
+act, pg0, pg1 = pose_util.plant_soles(R, res, act)
+ground += [pg0, pg1]
+clamp2 = max(clamp2, pose_util.clamp_action(R, act))
 pose_util.floor_fix(R, act, res.frames, floor_z=0.0)
 if clip in IDLES:      # blinks (4 frames) on the face controls, every 2-6 s
     import random

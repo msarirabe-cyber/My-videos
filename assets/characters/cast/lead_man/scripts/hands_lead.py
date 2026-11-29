@@ -83,7 +83,8 @@ def lathe(name, prof, axis_c, axis_d, mat, seg=48):
 
 def hand_cam(side, path, back=0.32, from_dir=None, lens=60, extra=None):
     c, n, d, k = palm(side)
-    tgt = c if extra is None else (c + extra) / 2
+    back *= 1.5; lens = 50
+    tgt = (c + d * 0.035) if extra is None else (c + extra) / 2
     v = (from_dir if from_dir is not None else (n * 0.4 + Vector((0, -1, 0.3)))).normalized()
     look_common.cam(sc, tgt + v * back, tgt, lens)
     sc.render.filepath = path
@@ -101,9 +102,16 @@ shots = []
 pose_clip("idle_standing", 0, 2, 20)
 lead.relax_hands(R)
 p = f"{T}/h1_relaxed.png"; hand_cam("Right", p, from_dir=Vector((0.2, -1, 0.15))); shots.append(p)
-# 2 fist
-lead.hand_pose(R, "Right", lead.FIST)
-p = f"{T}/h2_fist.png"; hand_cam("Right", p, from_dir=Vector((0.2, -1, 0.15))); shots.append(p)
+# 2 fist: fingers auto-gripped around a hidden 1.3 cm core in the palm (natural closed fist, thumb over the fingers)
+for F_ in ("Index", "Middle", "Ring", "Pinky", "Thumb"):
+    for k_ in (1, 2, 3):
+        R.pose.bones[f"RightHand{F_}{k_}"].rotation_quaternion = (1, 0, 0, 0)
+bpy.context.view_layer.update()
+c, n, d, k = palm("Right")
+core = lathe("fist_core", [(0.013, -0.045), (0.013, 0.045)], c + n * 0.027 + d * 0.035, k, material("core", (1, 0, 0)))
+core.hide_render = True
+grip.autogrip(R, "Right", [core], gap=0.001)
+p = f"{T}/h2_fist.png"; hand_cam("Right", p, from_dir=Vector((0.6, -1, 0.15))); shots.append(p)
 # 3 pointing: arm extended in the CMU "teaching" clip
 res = pose_clip("point", 0, 14, 1)
 best, bf = -1, 1
@@ -115,7 +123,11 @@ for f in range(1, res.frames[1] + 1, 3):
         best, bf = dist, f
 sc.frame_set(bf)
 lead.relax_hands(R); lead.hand_pose(R, "Right", lead.POINT)
-p = f"{T}/h3_point.png"; hand_cam("Right", p, back=0.45, from_dir=Vector((0.6, -1, 0.2))); shots.append(p)
+c, n, d, k = palm("Right")
+side_dir = d.cross(Vector((0, 0, 1))).normalized()
+if side_dir.dot(Vector((0, -1, 0))) < 0:
+    side_dir = -side_dir
+p = f"{T}/h3_point.png"; hand_cam("Right", p, back=0.4, from_dir=side_dir + Vector((0, 0, 0.25))); shots.append(p)
 # 4 cup (paper coffee cup, built prop) held in the CMU "sipping coffee" clip, hand at chest height
 res = pose_clip("drink_coffee", 0, 9, 1)
 best, bf = 9, 1
@@ -148,9 +160,12 @@ bpy.context.view_layer.update()
 c, n, d, k = palm("Right")
 rr = 0.012
 bar_c = c + n * (0.014 + rr) + d * 0.015
-bar = lathe("handle", [(rr, -0.07), (rr, 0.07)], bar_c, k, material("handle_black", (0.03, 0.03, 0.03), 0.4))
+bar = lathe("handle", [(rr, -0.11), (rr, 0.11)], bar_c, k, material("handle_black", (0.03, 0.03, 0.03), 0.4))
 grip.autogrip(R, "Right", [bar])
-p = f"{T}/h5_handle.png"; hand_cam("Right", p, back=0.36, from_dir=Vector((0.7, -1, 0.1))); shots.append(p)
+view = k.cross(Vector((0, 0, 1))).normalized()          # look across the bar (perpendicular to its axis)
+if view.dot(Vector((0, -1, 0))) < 0:
+    view = -view
+p = f"{T}/h5_handle.png"; hand_cam("Right", p, back=0.36, from_dir=view + Vector((0, 0, 0.15))); shots.append(p)
 bar.hide_render = True
 # 6 handshake with the copcar Officer (mh_cast)
 MH = os.path.join(REPO, "assets/characters/mh_cast")
@@ -161,7 +176,7 @@ for o in dst.objects:
         sc.collection.objects.link(o)
 O = bpy.data.objects["Officer.rig"]
 sys.path.insert(0, os.path.join(MH, "scripts"))
-import importlib
+import importlib, importlib.util
 import mhlook as _mhl
 tex_mine = _mhl.TEX
 _mhl.TEX = os.path.join(MH, "textures")

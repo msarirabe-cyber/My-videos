@@ -156,15 +156,19 @@ def scan(rig, res, props=(), floor_z=0.0, prop_contacts=False, jitter_only=False
         for a, b in mocap._intervals(cf):
             if fz[a:b].mean() - floor_z > 0.05:
                 continue
+            # slide is measured while the sole is FLAT on the floor (heel and toe down): then every touching vertex
+            # must stay put. (While the foot rolls heel->toe the contact point legitimately travels.)
             acc = 0.0
-            for t in range(a + EDGE, min(b - EDGE, len(fxy)) - 1):
-                if fz[t] - floor_z > 0.01 or fz[t + 1] - floor_z > 0.01:
-                    continue
+            nsole = None
+            for t in range(a, min(b, len(fxy)) - 1):
                 g0 = fxy[t][:, 2] < floor_z + 0.004; g1 = fxy[t + 1][:, 2] < floor_z + 0.004
+                if nsole is None:
+                    nsole = max(1, int((fxy[t][:, 2] < fxy[t][:, 2].min() + 0.02).sum()))
                 both = g0 & g1
-                if both.sum() < 1:
+                span0 = float(np.linalg.norm(np.ptp(fxy[t][g0][:, :2], axis=0))) if g0.sum() > 1 else 0
+                if both.sum() < 6 or span0 < 0.12:          # not flat (less than 12 cm of sole on the floor)
                     continue
-                acc += float(np.linalg.norm(fxy[t + 1][both, :2] - fxy[t][both, :2], axis=1).min())
+                acc += float(np.median(np.linalg.norm(fxy[t + 1][both, :2] - fxy[t][both, :2], axis=1)))
             sli = max(sli, acc)
     out["feet"] = {"float_frames": flo_frames, "max_float_cm": round(flo * 100, 2), "max_slide_cm": round(sli * 100, 2)}
     top = sorted(clamp.items(), key=lambda kv: -kv[1][0])[:3]

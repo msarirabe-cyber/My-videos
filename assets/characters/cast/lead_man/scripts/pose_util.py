@@ -106,8 +106,8 @@ def floor_fix(rig, act, frames, floor_z=0.0, tol=0.004):
             W = np.array(e.matrix_world)
             mz = min(mz, float((c.reshape(-1, 3) @ W[:3, 2:3].ravel()[:3] if False else (c.reshape(-1, 3) @ W[:3, :3].T + W[:3, 3])[:, 2]).min()))
             e.to_mesh_clear()
-        need[k] = max(0.0, floor_z + tol - mz)
-    if need.max() <= tol:
+        need[k] = (floor_z - mz) if mz < floor_z - tol else 0.0     # only real penetration (> tol) lifts
+    if need.max() <= 0.0:
         return 0.0
     lift = gaussian_filter1d(maximum_filter1d(need, 7), 1.5)
     lift = np.maximum(lift, need)

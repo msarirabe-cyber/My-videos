@@ -36,15 +36,15 @@ new = wc.copy()
 moved = 0
 for i, p in enumerate(wc):
     # front torso only: between the belly and the collar, in front of the spine, not the arms
-    if not (hips.z - 0.04 < p[2] < neck.z - 0.06) or p[1] > sp2.y - 0.02 or abs(p[0]) > 0.17:
+    if not (hips.z - 0.04 < p[2] < neck.z - 0.02) or p[1] > sp2.y - 0.02 or abs(p[0]) > 0.17:
         continue
     loc, nrm, _, d = bt.find_nearest(Vector(p))
-    if loc is None or d < 0.013:
+    if loc is None or d < 0.011:
         continue
-    zc = (p[2] - (hips.z - 0.04)) / 0.05; zc2 = ((neck.z - 0.06) - p[2]) / 0.06
+    zc = (p[2] - (hips.z - 0.04)) / 0.05; zc2 = ((neck.z - 0.02) - p[2]) / 0.04
     xs = (0.17 - abs(p[0])) / 0.05
     w = max(0.0, min(1.0, zc, zc2, xs))
-    target = 0.013 + 0.08 * (d - 0.013)
+    target = 0.011 + 0.05 * (d - 0.011)
     v = (Vector(p) - loc).normalized()
     q = loc + v * (d + (target - d) * w)
     new[i] = tuple(q); moved += 1
