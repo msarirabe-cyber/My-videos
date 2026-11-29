@@ -1,0 +1,196 @@
+{
+ "clip": "phone_answer",
+ "source": "phone_answer",
+ "speed": 1.0,
+ "section_s": [
+  0.0,
+  4.33
+ ],
+ "frames": 130,
+ "sigma": 1.5,
+ "post_sigma": {
+  "all_but_legs": 1.0
+ },
+ "prop": "",
+ "floor_lift_cm": 0.4,
+ "limit_clamp_deg": [
+  12.6,
+  0.3
+ ],
+ "clamp_bones": {
+  "RightLeg": 12.6,
+  "RightForeArm": 2.8,
+  "LeftUpLeg": 0.0,
+  "upperleg02.L": 0.0
+ },
+ "sole_gap_cm": [
+  1.76,
+  1.76,
+  0.86,
+  0.76
+ ],
+ "check": {
+  "floor": 0,
+  "props": {},
+  "self": {
+   "r_hand x torso": 6
+  },
+  "joints": {},
+  "slide_cm": {
+   "Left": [
+    1.2,
+    0.0
+   ],
+   "Right": [
+    2.4,
+    0.0
+   ]
+  }
+ },
+ "scan": {
+  "jitter_bones": {
+   "Hips": [
+    0.62,
+    0.13,
+    0
+   ],
+   "Spine": [
+    0.63,
+    0.12,
+    0
+   ],
+   "Spine1": [
+    0.65,
+    0.12,
+    0
+   ],
+   "Spine2": [
+    0.7,
+    0.12,
+    0
+   ],
+   "Neck": [
+    1.06,
+    0.08,
+    0
+   ],
+   "Head": [
+    1.17,
+    0.07,
+    0
+   ],
+   "LeftShoulder": [
+    0.0,
+    0.12,
+    0
+   ],
+   "RightShoulder": [
+    0.0,
+    0.12,
+    0
+   ],
+   "LeftArm": [
+    0.0,
+    0.19,
+    0
+   ],
+   "RightArm": [
+    0.0,
+    0.3,
+    0
+   ],
+   "LeftForeArm": [
+    0.0,
+    0.3,
+    0
+   ],
+   "RightForeArm": [
+    0.0,
+    0.67,
+    0
+   ],
+   "LeftHand": [
+    0.0,
+    0.3,
+    0
+   ],
+   "RightHand": [
+    0.0,
+    0.67,
+    0
+   ],
+   "LeftUpLeg": [
+    0.0,
+    0.39,
+    0
+   ],
+   "RightUpLeg": [
+    0.0,
+    4.59,
+    9
+   ],
+   "LeftLeg": [
+    0.0,
+    0.44,
+    0
+   ],
+   "RightLeg": [
+    0.0,
+    4.69,
+    11
+   ],
+   "LeftFoot": [
+    0.0,
+    0.04,
+    0
+   ],
+   "RightFoot": [
+    0.0,
+    1.88,
+    0
+   ]
+  },
+  "jitter": {
+   "bad_frames": 20,
+   "worst_mm": 0.0,
+   "worst_deg": 4.69,
+   "bone": "RightLeg"
+  },
+  "floor": {
+   "bad_frames": 0,
+   "min_cm": -0.32
+  },
+  "feet": {
+   "float_frames": 0,
+   "max_float_cm": 0.74,
+   "max_slide_cm": 0.24,
+   "sole_creep_cm": 1.82,
+   "slide_def": "max displacement from planted position"
+  },
+  "clamp": {},
+  "summary": {
+   "jitter": 20,
+   "floor": 0,
+   "float": 0,
+   "slide_cm": 0.24,
+   "clamp_max": 0
+  }
+ },
+ "secs": 16.8,
+ "check_fail": 6,
+ "self_mesh": {
+  "r_hand x torso": {
+   "mesh_frames": 0,
+   "parts": [
+    [
+     "hand_R"
+    ],
+    [
+     "hips",
+     "torso"
+    ]
+   ]
+  }
+ },
+ "variant": "A"
+}

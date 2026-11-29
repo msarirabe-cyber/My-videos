@@ -1,0 +1,190 @@
+{
+ "clip": "quarrel",
+ "source": "quarrel",
+ "speed": 1.0,
+ "section_s": [
+  0.0,
+  13.0
+ ],
+ "frames": 391,
+ "sigma": 1.5,
+ "post_sigma": {
+  "all_but_legs": 1.0,
+  "Head": 2.0,
+  "Hips": 2.0,
+  "Neck": 2.0,
+  "Spine": 2.0,
+  "Spine1": 2.0,
+  "Spine2": 2.0,
+  "neck02": 2.0,
+  "neck03": 2.0,
+  "spine02": 2.0,
+  "spine04": 2.0
+ },
+ "prop": "",
+ "floor_lift_cm": 7.9,
+ "limit_clamp_deg": [
+  8.6,
+  0.7
+ ],
+ "clamp_bones": {
+  "LeftFoot": 8.6,
+  "Neck": 6.0,
+  "RightFoot": 3.6,
+  "LeftForeArm": 2.1
+ },
+ "sole_gap_cm": [
+  3.99,
+  3.99,
+  0.98,
+  0.46
+ ],
+ "check": {
+  "floor": 0,
+  "props": {},
+  "self": {},
+  "joints": {},
+  "slide_cm": {
+   "Left": [
+    3.1,
+    0.0
+   ],
+   "Right": [
+    4.5,
+    0.0
+   ]
+  }
+ },
+ "scan": {
+  "jitter_bones": {
+   "Hips": [
+    0.63,
+    0.26,
+    0
+   ],
+   "Spine": [
+    0.6,
+    0.27,
+    0
+   ],
+   "Spine1": [
+    0.62,
+    0.3,
+    0
+   ],
+   "Spine2": [
+    0.95,
+    0.3,
+    0
+   ],
+   "Neck": [
+    1.46,
+    0.26,
+    0
+   ],
+   "Head": [
+    1.73,
+    0.26,
+    0
+   ],
+   "LeftShoulder": [
+    0.0,
+    0.3,
+    0
+   ],
+   "RightShoulder": [
+    0.0,
+    0.3,
+    0
+   ],
+   "LeftArm": [
+    0.0,
+    0.77,
+    0
+   ],
+   "RightArm": [
+    0.0,
+    0.6,
+    0
+   ],
+   "LeftForeArm": [
+    0.0,
+    0.8,
+    0
+   ],
+   "RightForeArm": [
+    0.0,
+    0.64,
+    0
+   ],
+   "LeftHand": [
+    0.0,
+    0.8,
+    0
+   ],
+   "RightHand": [
+    0.0,
+    0.64,
+    0
+   ],
+   "LeftUpLeg": [
+    0.0,
+    0.76,
+    0
+   ],
+   "RightUpLeg": [
+    0.0,
+    1.46,
+    0
+   ],
+   "LeftLeg": [
+    0.0,
+    1.65,
+    0
+   ],
+   "RightLeg": [
+    0.0,
+    1.41,
+    0
+   ],
+   "LeftFoot": [
+    0.0,
+    2.36,
+    1
+   ],
+   "RightFoot": [
+    0.0,
+    1.78,
+    0
+   ]
+  },
+  "jitter": {
+   "bad_frames": 1,
+   "worst_mm": 0.0,
+   "worst_deg": 2.36,
+   "bone": "LeftFoot"
+  },
+  "floor": {
+   "bad_frames": 0,
+   "min_cm": -0.15
+  },
+  "feet": {
+   "float_frames": 0,
+   "max_float_cm": 0.46,
+   "max_slide_cm": 0.14,
+   "sole_creep_cm": 3.41,
+   "slide_def": "max displacement from planted position"
+  },
+  "clamp": {},
+  "summary": {
+   "jitter": 1,
+   "floor": 0,
+   "float": 0,
+   "slide_cm": 0.14,
+   "clamp_max": 0
+  }
+ },
+ "secs": 43.8,
+ "check_fail": 0,
+ "variant": "A"
+}

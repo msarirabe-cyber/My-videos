@@ -1,0 +1,242 @@
+{
+ "clip": "idle",
+ "source": "idle",
+ "speed": 1.0,
+ "section_s": [
+  0.0,
+  6.37
+ ],
+ "frames": 191,
+ "sigma": 1.5,
+ "post_sigma": {
+  "all_but_legs": 1.0,
+  "Head": 3.0,
+  "Hips": 3.0,
+  "LeftArm": 4.0,
+  "LeftFoot": 5.0,
+  "LeftForeArm": 4.0,
+  "LeftHand": 4.0,
+  "LeftLeg": 5.0,
+  "LeftShoulder": 4.0,
+  "LeftUpLeg": 5.0,
+  "Neck": 3.0,
+  "RightArm": 4.0,
+  "RightFoot": 4.0,
+  "RightForeArm": 4.0,
+  "RightHand": 4.0,
+  "RightLeg": 4.0,
+  "RightShoulder": 4.0,
+  "RightUpLeg": 4.0,
+  "Spine": 3.0,
+  "Spine1": 3.0,
+  "Spine2": 3.0,
+  "lowerarm02.L": 4.0,
+  "lowerarm02.R": 4.0,
+  "lowerleg02.L": 5.0,
+  "lowerleg02.R": 4.0,
+  "neck02": 3.0,
+  "neck03": 3.0,
+  "shoulder01.L": 4.0,
+  "shoulder01.R": 4.0,
+  "spine02": 3.0,
+  "spine04": 3.0,
+  "upperarm02.L": 4.0,
+  "upperarm02.R": 4.0,
+  "upperleg02.L": 5.0,
+  "upperleg02.R": 4.0
+ },
+ "prop": "",
+ "floor_lift_cm": 10.2,
+ "limit_clamp_deg": [
+  145.9,
+  32.2
+ ],
+ "clamp_bones": {
+  "LeftFoot": 145.9,
+  "LeftUpLeg": 48.9,
+  "RightLeg": 36.7,
+  "LeftLeg": 30.9
+ },
+ "sole_gap_cm": [
+  4.66,
+  4.05,
+  0.25,
+  0.27
+ ],
+ "check": {
+  "floor": 0,
+  "props": {},
+  "self": {
+   "l_forearm x torso": 8,
+   "l_hand x l_thigh": 3
+  },
+  "joints": {},
+  "slide_cm": {
+   "Left": [
+    1.4,
+    0.0
+   ],
+   "Right": [
+    2.5,
+    0.0
+   ]
+  }
+ },
+ "scan": {
+  "jitter_bones": {
+   "Hips": [
+    1.62,
+    0.12,
+    0
+   ],
+   "Spine": [
+    1.61,
+    0.11,
+    0
+   ],
+   "Spine1": [
+    1.61,
+    0.11,
+    0
+   ],
+   "Spine2": [
+    1.59,
+    0.11,
+    0
+   ],
+   "Neck": [
+    1.67,
+    0.13,
+    0
+   ],
+   "Head": [
+    1.85,
+    0.16,
+    0
+   ],
+   "LeftShoulder": [
+    0.0,
+    0.11,
+    0
+   ],
+   "RightShoulder": [
+    0.0,
+    0.11,
+    0
+   ],
+   "LeftArm": [
+    0.0,
+    0.64,
+    0
+   ],
+   "RightArm": [
+    0.0,
+    0.63,
+    0
+   ],
+   "LeftForeArm": [
+    0.0,
+    1.88,
+    0
+   ],
+   "RightForeArm": [
+    0.0,
+    1.66,
+    0
+   ],
+   "LeftHand": [
+    0.0,
+    1.88,
+    0
+   ],
+   "RightHand": [
+    0.0,
+    1.66,
+    0
+   ],
+   "LeftUpLeg": [
+    0.0,
+    41.74,
+    57
+   ],
+   "RightUpLeg": [
+    0.0,
+    38.91,
+    43
+   ],
+   "LeftLeg": [
+    0.0,
+    19.53,
+    43
+   ],
+   "RightLeg": [
+    0.0,
+    12.92,
+    31
+   ],
+   "LeftFoot": [
+    0.0,
+    51.91,
+    55
+   ],
+   "RightFoot": [
+    0.0,
+    43.39,
+    55
+   ]
+  },
+  "jitter": {
+   "bad_frames": 284,
+   "worst_mm": 0.0,
+   "worst_deg": 51.91,
+   "bone": "LeftFoot"
+  },
+  "floor": {
+   "bad_frames": 0,
+   "min_cm": -0.23
+  },
+  "feet": {
+   "float_frames": 0,
+   "max_float_cm": 0.53,
+   "max_slide_cm": 1.59,
+   "sole_creep_cm": 0.44,
+   "slide_def": "max displacement from planted position"
+  },
+  "clamp": {},
+  "summary": {
+   "jitter": 284,
+   "floor": 0,
+   "float": 0,
+   "slide_cm": 1.59,
+   "clamp_max": 0
+  }
+ },
+ "secs": 26.2,
+ "check_fail": 11,
+ "self_mesh": {
+  "l_forearm x torso": {
+   "mesh_frames": 0,
+   "parts": [
+    [
+     "forearm_L"
+    ],
+    [
+     "hips",
+     "torso"
+    ]
+   ]
+  },
+  "l_hand x l_thigh": {
+   "mesh_frames": 0,
+   "parts": [
+    [
+     "hand_L"
+    ],
+    [
+     "thigh_L"
+    ]
+   ]
+  }
+ },
+ "variant": "A"
+}

@@ -1,0 +1,8630 @@
+{
+ "pay_handover": {
+  "frames": 241,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.0,
+     0.0
+    ],
+    "Right": [
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 1.1,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    20.7,
+    114.5,
+    0
+   ],
+   "RightElbow": [
+    22.8,
+    129.7,
+    0
+   ],
+   "LeftKnee": [
+    8.8,
+    10.4,
+    0
+   ],
+   "RightKnee": [
+    9.0,
+    13.4,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.9,
+    5.0,
+    0
+   ],
+   "RightWristFlex": [
+    -2.2,
+    3.2,
+    0
+   ],
+   "LeftWristSide": [
+    -4.0,
+    4.1,
+    0
+   ],
+   "RightWristSide": [
+    -1.4,
+    3.5,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.3,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 15.9
+   },
+   "Right": {
+    "min_sole_cm": 2.44,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 0.0
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftLeg": 9.3,
+   "LeftFoot": 2.8,
+   "RightLeg": 3.0,
+   "LeftHandThumb2": 0.1,
+   "LeftHandIndex2": 0.0,
+   "LeftHandMiddle2": 0.0,
+   "LeftHandRing2": 0.0,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.1,
+   "RightHandMiddle2": 0.1,
+   "RightHandRing2": 0.1,
+   "RightHandPinky2": 0.0
+  },
+  "stance_widen_deg": 0.0,
+  "props": [],
+  "sec": 17.4,
+  "library_file": "old_woman_mocap_library_1.blend"
+ },
+ "pass_object": {
+  "frames": 230,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.0,
+     0.0
+    ],
+    "Right": [
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 0.0,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    19.5,
+    108.4,
+    0
+   ],
+   "RightElbow": [
+    22.9,
+    100.0,
+    0
+   ],
+   "LeftKnee": [
+    11.5,
+    13.3,
+    0
+   ],
+   "RightKnee": [
+    26.1,
+    30.9,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.3,
+    1.1,
+    0
+   ],
+   "RightWristFlex": [
+    -0.2,
+    0.3,
+    0
+   ],
+   "LeftWristSide": [
+    -0.4,
+    0.2,
+    0
+   ],
+   "RightWristSide": [
+    -0.2,
+    0.1,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.55,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 3.0
+   },
+   "Right": {
+    "min_sole_cm": 1.45,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 1.3
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.0,
+   "LeftHandMiddle2": 0.0,
+   "LeftHandRing2": 0.0,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.0,
+   "RightHandMiddle2": 0.0,
+   "RightHandRing2": 0.0
+  },
+  "stance_widen_deg": 0.0,
+  "props": [],
+  "sec": 11.6,
+  "library_file": "old_woman_mocap_library_1.blend"
+ },
+ "look_at_device": {
+  "frames": 247,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.0,
+     0.0
+    ],
+    "Right": [
+     2.6,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 0.0,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    33.0,
+    106.9,
+    0
+   ],
+   "RightElbow": [
+    38.8,
+    114.1,
+    0
+   ],
+   "LeftKnee": [
+    18.1,
+    21.2,
+    0
+   ],
+   "RightKnee": [
+    14.5,
+    19.6,
+    0
+   ],
+   "LeftWristFlex": [
+    -1.0,
+    4.8,
+    0
+   ],
+   "RightWristFlex": [
+    -0.6,
+    2.1,
+    0
+   ],
+   "LeftWristSide": [
+    -0.2,
+    2.0,
+    0
+   ],
+   "RightWristSide": [
+    -1.3,
+    0.5,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.8,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 2.3
+   },
+   "Right": {
+    "min_sole_cm": 6.14,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 0.0
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftLeg": 0.7,
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.0,
+   "LeftHandMiddle2": 0.0,
+   "LeftHandRing2": 0.0,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.0,
+   "RightHandMiddle2": 0.0,
+   "RightHandRing2": 0.0
+  },
+  "stance_widen_deg": 0.0,
+  "props": [],
+  "sec": 21.1,
+  "library_file": "old_woman_mocap_library_1.blend"
+ },
+ "look_around": {
+  "frames": 273,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.4,
+     0.0
+    ],
+    "Right": [
+     0.3,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 0.9,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    20.4,
+    71.0,
+    0
+   ],
+   "RightElbow": [
+    23.3,
+    71.3,
+    0
+   ],
+   "LeftKnee": [
+    21.4,
+    100.7,
+    0
+   ],
+   "RightKnee": [
+    21.4,
+    104.0,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.2,
+    0.2,
+    0
+   ],
+   "RightWristFlex": [
+    -0.1,
+    0.1,
+    0
+   ],
+   "LeftWristSide": [
+    -0.1,
+    0.3,
+    0
+   ],
+   "RightWristSide": [
+    -0.1,
+    0.2,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.55,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 1.4
+   },
+   "Right": {
+    "min_sole_cm": 0.3,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 15.3
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "RightLeg": 0.0,
+   "RightFoot": 5.4,
+   "Spine": 0.0,
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.0,
+   "LeftHandMiddle2": 0.0,
+   "LeftHandRing2": 0.0,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.0,
+   "RightHandMiddle2": 0.0,
+   "RightHandRing2": 0.0,
+   "Neck": 1.0
+  },
+  "stance_widen_deg": 0.0,
+  "props": [],
+  "sec": 20.0,
+  "library_file": "old_woman_mocap_library_1.blend"
+ },
+ "lay_down": {
+  "frames": 405,
+  "check_fail": 3,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {
+    "LeftKnee_backwards": [
+     113,
+     114,
+     115
+    ]
+   },
+   "slide_cm": {
+    "Left": [
+     0.9,
+     0.1
+    ],
+    "Right": [
+     3.9,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 25.1,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    22.3,
+    75.9,
+    0
+   ],
+   "RightElbow": [
+    19.2,
+    81.1,
+    0
+   ],
+   "LeftKnee": [
+    -3.8,
+    139.3,
+    0
+   ],
+   "RightKnee": [
+    20.5,
+    139.0,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.5,
+    4.8,
+    0
+   ],
+   "RightWristFlex": [
+    -0.5,
+    0.3,
+    0
+   ],
+   "LeftWristSide": [
+    -5.0,
+    0.2,
+    0
+   ],
+   "RightWristSide": [
+    -0.4,
+    0.2,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.29,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 345.5
+   },
+   "Right": {
+    "min_sole_cm": 0.31,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 1.7
+   }
+  },
+  "arm_sigma": 3.1,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftUpLeg": 43.6,
+   "LeftLeg": 144.1,
+   "LeftFoot": 86.0,
+   "RightLeg": 2.9,
+   "RightFoot": 6.7,
+   "Spine": 0.0,
+   "Spine2": 0.0,
+   "LeftHand": 0.0,
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.0,
+   "LeftHandMiddle2": 0.0,
+   "LeftHandRing2": 0.0,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.0,
+   "RightHandMiddle2": 0.0,
+   "RightHandRing2": 0.0,
+   "Neck": 0.0
+  },
+  "stance_widen_deg": 0.0,
+  "props": [],
+  "sec": 64.9,
+  "library_file": "old_woman_mocap_library_1.blend"
+ },
+ "laugh_2": {
+  "frames": 233,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     1.2,
+     0.0
+    ],
+    "Right": [
+     1.3,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 0.0,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    12.6,
+    120.7,
+    0
+   ],
+   "RightElbow": [
+    16.8,
+    121.3,
+    0
+   ],
+   "LeftKnee": [
+    9.8,
+    16.3,
+    0
+   ],
+   "RightKnee": [
+    10.8,
+    16.7,
+    0
+   ],
+   "LeftWristFlex": [
+    -4.2,
+    13.9,
+    0
+   ],
+   "RightWristFlex": [
+    -4.6,
+    4.4,
+    0
+   ],
+   "LeftWristSide": [
+    -4.9,
+    5.5,
+    0
+   ],
+   "RightWristSide": [
+    -10.3,
+    0.6,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.09,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 17.7
+   },
+   "Right": {
+    "min_sole_cm": 2.97,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 0.0
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftLeg": 7.2,
+   "LeftFoot": 1.8,
+   "LeftHandThumb2": 0.2,
+   "LeftHandIndex2": 0.6,
+   "LeftHandMiddle2": 0.4,
+   "LeftHandRing2": 0.2,
+   "RightForeArm": 2.3,
+   "RightHandThumb2": 0.1,
+   "RightHandIndex2": 0.2,
+   "RightHandMiddle2": 0.1,
+   "RightHandRing2": 0.3,
+   "RightHandPinky2": 0.1
+  },
+  "stance_widen_deg": 0.0,
+  "props": [],
+  "sec": 16.6,
+  "library_file": "old_woman_mocap_library_1.blend"
+ },
+ "laugh": {
+  "frames": 191,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.1,
+     0.0
+    ],
+    "Right": [
+     0.1,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 0.0,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    38.0,
+    140.4,
+    0
+   ],
+   "RightElbow": [
+    40.6,
+    104.9,
+    0
+   ],
+   "LeftKnee": [
+    26.0,
+    49.9,
+    0
+   ],
+   "RightKnee": [
+    11.4,
+    46.7,
+    0
+   ],
+   "LeftWristFlex": [
+    -1.4,
+    2.5,
+    0
+   ],
+   "RightWristFlex": [
+    -2.0,
+    1.3,
+    0
+   ],
+   "LeftWristSide": [
+    -2.8,
+    2.6,
+    0
+   ],
+   "RightWristSide": [
+    -2.9,
+    0.8,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.84,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 1.4
+   },
+   "Right": {
+    "min_sole_cm": 0.98,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 2.6
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "RightLeg": 0.2,
+   "LeftForeArm": 0.0,
+   "LeftHand": 0.0,
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.1,
+   "LeftHandMiddle2": 0.1,
+   "LeftHandRing2": 0.1,
+   "RightHandThumb2": 0.1,
+   "RightHandIndex2": 0.1,
+   "RightHandMiddle2": 0.2,
+   "RightHandRing2": 0.2,
+   "RightHandPinky2": 0.2,
+   "Neck": 0.0
+  },
+  "stance_widen_deg": 0.0,
+  "props": [],
+  "sec": 14.8,
+  "library_file": "old_woman_mocap_library_1.blend"
+ },
+ "kneel": {
+  "frames": 203,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.8,
+     0.0
+    ],
+    "Right": [
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 0.3,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    47.2,
+    121.9,
+    0
+   ],
+   "RightElbow": [
+    14.5,
+    123.9,
+    0
+   ],
+   "LeftKnee": [
+    17.8,
+    125.3,
+    0
+   ],
+   "RightKnee": [
+    29.6,
+    121.9,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.2,
+    0.2,
+    0
+   ],
+   "RightWristFlex": [
+    -0.9,
+    2.1,
+    0
+   ],
+   "LeftWristSide": [
+    -0.1,
+    0.3,
+    0
+   ],
+   "RightWristSide": [
+    -0.2,
+    2.2,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.3,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 6.7
+   },
+   "Right": {
+    "min_sole_cm": 0.3,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 69.0
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "RightLeg": 0.8,
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.0,
+   "LeftHandMiddle2": 0.0,
+   "LeftHandRing2": 0.0,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.0,
+   "RightHandMiddle2": 0.0,
+   "RightHandRing2": 0.0,
+   "Neck": 0.0
+  },
+  "stance_widen_deg": 0.0,
+  "props": [],
+  "sec": 13.4,
+  "library_file": "old_woman_mocap_library_1.blend"
+ },
+ "jump_vertical": {
+  "frames": 81,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.4,
+     0.0
+    ],
+    "Right": [
+     0.2,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 1.8,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    23.9,
+    36.3,
+    0
+   ],
+   "RightElbow": [
+    27.5,
+    43.9,
+    0
+   ],
+   "LeftKnee": [
+    19.6,
+    75.7,
+    0
+   ],
+   "RightKnee": [
+    17.9,
+    76.2,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.3,
+    0.2,
+    0
+   ],
+   "RightWristFlex": [
+    -0.2,
+    0.2,
+    0
+   ],
+   "LeftWristSide": [
+    -0.4,
+    0.1,
+    0
+   ],
+   "RightWristSide": [
+    -0.2,
+    0.2,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.59,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 8.4
+   },
+   "Right": {
+    "min_sole_cm": 0.3,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 6.1
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.0,
+   "LeftHandMiddle2": 0.0,
+   "LeftHandRing2": 0.0,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.0,
+   "RightHandMiddle2": 0.0,
+   "RightHandRing2": 0.0
+  },
+  "stance_widen_deg": 0.0,
+  "props": [],
+  "sec": 4.8,
+  "library_file": "old_woman_mocap_library_1.blend"
+ },
+ "jump_up": {
+  "frames": 88,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.3,
+     0.0
+    ],
+    "Right": [
+     0.2,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 1.6,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    25.8,
+    84.3,
+    0
+   ],
+   "RightElbow": [
+    27.4,
+    82.7,
+    0
+   ],
+   "LeftKnee": [
+    23.1,
+    101.8,
+    0
+   ],
+   "RightKnee": [
+    26.5,
+    107.8,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.3,
+    0.7,
+    0
+   ],
+   "RightWristFlex": [
+    -0.7,
+    0.3,
+    0
+   ],
+   "LeftWristSide": [
+    -0.6,
+    0.2,
+    0
+   ],
+   "RightWristSide": [
+    -0.2,
+    0.2,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.3,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 6.3
+   },
+   "Right": {
+    "min_sole_cm": 0.85,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 4.6
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "RightLeg": 2.6,
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.0,
+   "LeftHandMiddle2": 0.0,
+   "LeftHandRing2": 0.0,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.0,
+   "RightHandMiddle2": 0.0,
+   "RightHandRing2": 0.0
+  },
+  "stance_widen_deg": 0.0,
+  "props": [],
+  "sec": 9.7,
+  "library_file": "old_woman_mocap_library_1.blend"
+ },
+ "jump_forward": {
+  "frames": 85,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.4,
+     0.0
+    ],
+    "Right": [
+     0.4,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 2.3,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    26.7,
+    106.8,
+    0
+   ],
+   "RightElbow": [
+    34.5,
+    99.0,
+    0
+   ],
+   "LeftKnee": [
+    18.5,
+    76.9,
+    0
+   ],
+   "RightKnee": [
+    18.2,
+    75.7,
+    0
+   ],
+   "LeftWristFlex": [
+    -1.0,
+    3.7,
+    0
+   ],
+   "RightWristFlex": [
+    -2.0,
+    2.3,
+    0
+   ],
+   "LeftWristSide": [
+    -0.7,
+    1.2,
+    0
+   ],
+   "RightWristSide": [
+    -0.3,
+    1.3,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.3,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 66.5
+   },
+   "Right": {
+    "min_sole_cm": 0.36,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 75.5
+   }
+  },
+  "arm_sigma": 2.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftLeg": 1.9,
+   "RightLeg": 0.4,
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.7,
+   "LeftHandMiddle2": 0.4,
+   "LeftHandRing2": 0.2,
+   "RightHandThumb2": 0.1,
+   "RightHandIndex2": 0.4,
+   "RightHandMiddle2": 0.2,
+   "RightHandRing2": 0.1,
+   "RightHandPinky2": 0.5
+  },
+  "stance_widen_deg": 0.44506339666972944,
+  "props": [],
+  "sec": 7.8,
+  "library_file": "old_woman_mocap_library_1.blend"
+ },
+ "joy": {
+  "frames": 667,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     1.2,
+     0.0
+    ],
+    "Right": [
+     1.1,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 1.4,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    13.3,
+    136.7,
+    0
+   ],
+   "RightElbow": [
+    18.1,
+    127.1,
+    0
+   ],
+   "LeftKnee": [
+    1.6,
+    101.2,
+    0
+   ],
+   "RightKnee": [
+    1.6,
+    101.8,
+    0
+   ],
+   "LeftWristFlex": [
+    -1.4,
+    10.8,
+    0
+   ],
+   "RightWristFlex": [
+    -1.5,
+    5.2,
+    0
+   ],
+   "LeftWristSide": [
+    -2.5,
+    2.6,
+    0
+   ],
+   "RightWristSide": [
+    -1.3,
+    4.9,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.28,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 100.8
+   },
+   "Right": {
+    "min_sole_cm": 0.29,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 115.4
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftLeg": 1.3,
+   "RightLeg": 2.5,
+   "RightFoot": 1.6,
+   "LeftHandThumb2": 0.1,
+   "LeftHandIndex2": 0.1,
+   "LeftHandMiddle2": 0.3,
+   "LeftHandRing2": 0.2,
+   "LeftHandPinky2": 0.1,
+   "RightHandThumb2": 0.1,
+   "RightHandIndex2": 0.3,
+   "RightHandMiddle2": 0.2,
+   "RightHandRing2": 0.1,
+   "RightHandPinky2": 0.1
+  },
+  "stance_widen_deg": 0.488433269899164,
+  "props": [],
+  "sec": 51.9,
+  "library_file": "old_woman_mocap_library_1.blend"
+ },
+ "jockey_ride": {
+  "frames": 68,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.0,
+     0.0
+    ],
+    "Right": [
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 0.0,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    108.4,
+    112.8,
+    0
+   ],
+   "RightElbow": [
+    104.6,
+    111.4,
+    0
+   ],
+   "LeftKnee": [
+    69.3,
+    71.0,
+    0
+   ],
+   "RightKnee": [
+    73.7,
+    75.3,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.1,
+    0.1,
+    0
+   ],
+   "RightWristFlex": [
+    -0.1,
+    0.1,
+    0
+   ],
+   "LeftWristSide": [
+    -0.1,
+    0.1,
+    0
+   ],
+   "RightWristSide": [
+    -0.1,
+    0.1,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.4,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 2.4
+   },
+   "Right": {
+    "min_sole_cm": 1.31,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 0.9
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.0,
+   "LeftHandMiddle2": 0.0,
+   "LeftHandRing2": 0.0,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.0,
+   "RightHandMiddle2": 0.0,
+   "RightHandRing2": 0.0
+  },
+  "stance_widen_deg": 0.0,
+  "props": [],
+  "sec": 6.3,
+  "library_file": "old_woman_mocap_library_1.blend"
+ },
+ "idle_still": {
+  "frames": 342,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.0,
+     0.0
+    ],
+    "Right": [
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 0.0,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    30.9,
+    35.5,
+    0
+   ],
+   "RightElbow": [
+    25.0,
+    28.5,
+    0
+   ],
+   "LeftKnee": [
+    17.5,
+    40.0,
+    0
+   ],
+   "RightKnee": [
+    11.5,
+    39.3,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.2,
+    0.2,
+    0
+   ],
+   "RightWristFlex": [
+    -0.2,
+    0.2,
+    0
+   ],
+   "LeftWristSide": [
+    -0.1,
+    0.2,
+    0
+   ],
+   "RightWristSide": [
+    -0.1,
+    0.1,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.44,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 3.3
+   },
+   "Right": {
+    "min_sole_cm": 1.41,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 2.0
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "RightLeg": 1.5,
+   "Spine": 0.0,
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.0,
+   "LeftHandMiddle2": 0.0,
+   "LeftHandRing2": 0.0,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.0,
+   "RightHandMiddle2": 0.0,
+   "Neck": 0.0,
+   "Head": 0.0
+  },
+  "stance_widen_deg": 0.0,
+  "props": [],
+  "sec": 17.5,
+  "library_file": "old_woman_mocap_library_1.blend"
+ },
+ "idle_standing": {
+  "frames": 477,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.0,
+     0.0
+    ],
+    "Right": [
+     0.6,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 0.0,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    28.4,
+    127.9,
+    0
+   ],
+   "RightElbow": [
+    22.2,
+    127.5,
+    0
+   ],
+   "LeftKnee": [
+    11.4,
+    29.5,
+    0
+   ],
+   "RightKnee": [
+    24.2,
+    51.2,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.9,
+    7.9,
+    0
+   ],
+   "RightWristFlex": [
+    -1.3,
+    3.0,
+    0
+   ],
+   "LeftWristSide": [
+    -6.5,
+    0.6,
+    0
+   ],
+   "RightWristSide": [
+    -0.7,
+    3.5,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.47,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 2.2
+   },
+   "Right": {
+    "min_sole_cm": 1.14,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 11.8
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "RightLeg": 2.8,
+   "Spine": 0.0,
+   "LeftHand": 0.1,
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.0,
+   "LeftHandMiddle2": 0.0,
+   "LeftHandRing2": 0.1,
+   "RightHand": 0.0,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.0,
+   "RightHandMiddle2": 0.0,
+   "RightHandRing2": 0.0
+  },
+  "stance_widen_deg": 0.0,
+  "props": [],
+  "sec": 32.4,
+  "library_file": "old_woman_mocap_library_1.blend"
+ },
+ "idle_stand": {
+  "frames": 427,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.0,
+     0.0
+    ],
+    "Right": [
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 0.0,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    31.0,
+    35.5,
+    0
+   ],
+   "RightElbow": [
+    24.9,
+    28.9,
+    0
+   ],
+   "LeftKnee": [
+    17.4,
+    40.1,
+    0
+   ],
+   "RightKnee": [
+    11.5,
+    39.3,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.2,
+    0.2,
+    0
+   ],
+   "RightWristFlex": [
+    -0.2,
+    0.2,
+    0
+   ],
+   "LeftWristSide": [
+    -0.1,
+    0.2,
+    0
+   ],
+   "RightWristSide": [
+    -0.1,
+    0.1,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.42,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 2.0
+   },
+   "Right": {
+    "min_sole_cm": 1.39,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 2.1
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "RightLeg": 1.5,
+   "Spine": 0.0,
+   "LeftHandIndex2": 0.0,
+   "LeftHandMiddle2": 0.0,
+   "LeftHandRing2": 0.0,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.0,
+   "RightHandMiddle2": 0.0,
+   "Neck": 0.0,
+   "Head": 0.0
+  },
+  "stance_widen_deg": 0.0,
+  "props": [],
+  "sec": 32.6,
+  "library_file": "old_woman_mocap_library_1.blend"
+ },
+ "idle_sit": {
+  "frames": 139,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.6,
+     0.0
+    ],
+    "Right": [
+     0.7,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 0.0,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    51.5,
+    99.2,
+    0
+   ],
+   "RightElbow": [
+    63.2,
+    97.1,
+    0
+   ],
+   "LeftKnee": [
+    85.1,
+    106.5,
+    0
+   ],
+   "RightKnee": [
+    91.1,
+    110.0,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.2,
+    0.2,
+    0
+   ],
+   "RightWristFlex": [
+    -0.1,
+    0.2,
+    0
+   ],
+   "LeftWristSide": [
+    -0.0,
+    0.1,
+    0
+   ],
+   "RightWristSide": [
+    -0.1,
+    0.2,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.12,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 1.2
+   },
+   "Right": {
+    "min_sole_cm": 1.8,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 0.0
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "Spine": 0.0,
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.0,
+   "LeftHandMiddle2": 0.0,
+   "LeftHandRing2": 0.0,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.0,
+   "RightHandMiddle2": 0.0,
+   "RightHandRing2": 0.0
+  },
+  "stance_widen_deg": 0.0,
+  "props": [
+   {
+    "kind": "chair",
+    "name": "Seat",
+    "location": [
+     0.012737644836306572,
+     -0.2026783972978592,
+     0.3264034390449524
+    ],
+    "rotation_z": -3.084409475326538,
+    "dimensions": [
+     0.3999999463558197,
+     0.540317952632904,
+     0.03999999910593033
+    ]
+   }
+  ],
+  "sec": 13.2,
+  "library_file": "old_woman_mocap_library_1.blend"
+ },
+ "idle_pacing": {
+  "frames": 270,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     1.3,
+     0.0
+    ],
+    "Right": [
+     0.4,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 1.2,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    21.2,
+    43.4,
+    0
+   ],
+   "RightElbow": [
+    25.6,
+    37.7,
+    0
+   ],
+   "LeftKnee": [
+    12.3,
+    58.4,
+    0
+   ],
+   "RightKnee": [
+    12.0,
+    52.2,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.2,
+    0.9,
+    0
+   ],
+   "RightWristFlex": [
+    -0.2,
+    0.2,
+    0
+   ],
+   "LeftWristSide": [
+    -0.3,
+    0.7,
+    0
+   ],
+   "RightWristSide": [
+    -0.2,
+    0.3,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.28,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 113.5
+   },
+   "Right": {
+    "min_sole_cm": 0.28,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 111.5
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftLeg": 4.6,
+   "LeftFoot": 31.0,
+   "RightLeg": 2.1,
+   "RightFoot": 35.5,
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.0,
+   "LeftHandMiddle2": 0.0,
+   "LeftHandRing2": 0.0,
+   "LeftHandPinky2": 0.0,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.0,
+   "RightHandMiddle2": 0.0,
+   "RightHandRing2": 0.0
+  },
+  "stance_widen_deg": 1.392821702777282,
+  "props": [],
+  "sec": 18.3,
+  "library_file": "old_woman_mocap_library_1.blend"
+ },
+ "idle": {
+  "frames": 191,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     2.1,
+     0.0
+    ],
+    "Right": [
+     1.9,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 6.2,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    25.4,
+    123.4,
+    0
+   ],
+   "RightElbow": [
+    23.1,
+    133.0,
+    0
+   ],
+   "LeftKnee": [
+    11.3,
+    30.5,
+    0
+   ],
+   "RightKnee": [
+    10.0,
+    37.6,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.2,
+    16.1,
+    0
+   ],
+   "RightWristFlex": [
+    -0.7,
+    4.1,
+    0
+   ],
+   "LeftWristSide": [
+    -2.9,
+    2.2,
+    0
+   ],
+   "RightWristSide": [
+    -2.7,
+    0.9,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.28,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 44.5
+   },
+   "Right": {
+    "min_sole_cm": 0.4,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 99.7
+   }
+  },
+  "arm_sigma": 2.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftLeg": 10.6,
+   "LeftFoot": 4.9,
+   "RightLeg": 7.8,
+   "RightFoot": 2.8,
+   "LeftHandThumb2": 0.1,
+   "LeftHandIndex2": 0.1,
+   "LeftHandMiddle2": 0.2,
+   "LeftHandRing2": 0.2,
+   "LeftHandPinky2": 0.2,
+   "RightForeArm": 1.9,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.3,
+   "RightHandMiddle2": 0.3,
+   "RightHandRing2": 0.3,
+   "RightHandPinky2": 0.0
+  },
+  "stance_widen_deg": 0.6296012745172556,
+  "props": [],
+  "sec": 21.0,
+  "library_file": "old_woman_mocap_library_1.blend"
+ },
+ "high_five": {
+  "frames": 50,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     1.2,
+     0.0
+    ],
+    "Right": [
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 6.2,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    31.1,
+    55.7,
+    0
+   ],
+   "RightElbow": [
+    30.0,
+    119.3,
+    0
+   ],
+   "LeftKnee": [
+    9.8,
+    51.0,
+    0
+   ],
+   "RightKnee": [
+    27.2,
+    43.0,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.3,
+    0.6,
+    0
+   ],
+   "RightWristFlex": [
+    -1.2,
+    0.7,
+    0
+   ],
+   "LeftWristSide": [
+    -0.3,
+    0.3,
+    0
+   ],
+   "RightWristSide": [
+    -0.7,
+    0.5,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.29,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 160.6
+   },
+   "Right": {
+    "min_sole_cm": 0.3,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 154.4
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftLeg": 5.0,
+   "LeftFoot": 1.8,
+   "RightFoot": 5.8,
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.0,
+   "LeftHandMiddle2": 0.0,
+   "LeftHandRing2": 0.0,
+   "RightForeArm": 0.4,
+   "RightHandThumb2": 0.1,
+   "RightHandIndex2": 0.2,
+   "RightHandMiddle2": 0.2,
+   "RightHandRing2": 0.2,
+   "RightHandPinky2": 0.0
+  },
+  "stance_widen_deg": 0.10055910071954871,
+  "props": [],
+  "sec": 3.0,
+  "library_file": "old_woman_mocap_library_1.blend"
+ },
+ "handshake": {
+  "frames": 64,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.3,
+     0.0
+    ],
+    "Right": [
+     1.2,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 1.4,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    28.0,
+    44.8,
+    0
+   ],
+   "RightElbow": [
+    35.7,
+    96.7,
+    0
+   ],
+   "LeftKnee": [
+    11.4,
+    49.4,
+    0
+   ],
+   "RightKnee": [
+    12.7,
+    36.7,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.0,
+    0.4,
+    0
+   ],
+   "RightWristFlex": [
+    -0.8,
+    0.6,
+    0
+   ],
+   "LeftWristSide": [
+    -0.2,
+    0.2,
+    0
+   ],
+   "RightWristSide": [
+    -0.1,
+    0.9,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.3,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 117.3
+   },
+   "Right": {
+    "min_sole_cm": 0.33,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 139.0
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftLeg": 1.2,
+   "RightLeg": 3.1,
+   "RightFoot": 1.5,
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.0,
+   "LeftHandMiddle2": 0.0,
+   "LeftHandRing2": 0.0,
+   "RightHandThumb2": 0.1,
+   "RightHandIndex2": 0.0,
+   "RightHandMiddle2": 0.0,
+   "RightHandRing2": 0.0
+  },
+  "stance_widen_deg": 0.0,
+  "props": [],
+  "sec": 3.2,
+  "library_file": "old_woman_mocap_library_1.blend"
+ },
+ "get_up_from_floor_2": {
+  "frames": 384,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.6,
+     0.1
+    ],
+    "Right": [
+     0.7,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 23.7,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    26.1,
+    94.8,
+    0
+   ],
+   "RightElbow": [
+    21.0,
+    94.1,
+    0
+   ],
+   "LeftKnee": [
+    1.6,
+    139.1,
+    0
+   ],
+   "RightKnee": [
+    35.8,
+    139.1,
+    0
+   ],
+   "LeftWristFlex": [
+    -1.2,
+    0.4,
+    0
+   ],
+   "RightWristFlex": [
+    -0.1,
+    0.6,
+    0
+   ],
+   "LeftWristSide": [
+    -0.8,
+    0.6,
+    0
+   ],
+   "RightWristSide": [
+    -0.5,
+    0.5,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 1.46,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 0.1
+   },
+   "Right": {
+    "min_sole_cm": 0.44,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 0.5
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftLeg": 5.8,
+   "LeftFoot": 26.2,
+   "RightLeg": 3.3,
+   "RightFoot": 23.5,
+   "Spine": 0.0,
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.0,
+   "LeftHandMiddle2": 0.0,
+   "LeftHandRing2": 0.0,
+   "RightArm": 0.0,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.0,
+   "RightHandMiddle2": 0.0,
+   "RightHandRing2": 0.0,
+   "Neck": 0.0
+  },
+  "stance_widen_deg": 0.0,
+  "props": [],
+  "sec": 33.1,
+  "library_file": "old_woman_mocap_library_1.blend"
+ },
+ "get_up_from_floor": {
+  "frames": 381,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     1.5,
+     0.4
+    ],
+    "Right": [
+     0.8,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 23.5,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    24.9,
+    97.2,
+    0
+   ],
+   "RightElbow": [
+    22.5,
+    104.1,
+    0
+   ],
+   "LeftKnee": [
+    1.6,
+    139.0,
+    0
+   ],
+   "RightKnee": [
+    37.0,
+    139.0,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.6,
+    1.0,
+    0
+   ],
+   "RightWristFlex": [
+    -0.4,
+    0.9,
+    0
+   ],
+   "LeftWristSide": [
+    -1.5,
+    0.6,
+    0
+   ],
+   "RightWristSide": [
+    -0.2,
+    0.3,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.28,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 19.5
+   },
+   "Right": {
+    "min_sole_cm": 0.32,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 8.8
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftUpLeg": 2.4,
+   "LeftLeg": 11.4,
+   "LeftFoot": 31.7,
+   "RightLeg": 14.6,
+   "RightFoot": 19.4,
+   "Spine": 0.3,
+   "Spine2": 0.0,
+   "LeftHand": 0.0,
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.0,
+   "LeftHandMiddle2": 0.0,
+   "LeftHandRing2": 0.0,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.0,
+   "RightHandMiddle2": 0.0,
+   "RightHandRing2": 0.0,
+   "Neck": 0.1
+  },
+  "stance_widen_deg": 0.0,
+  "props": [],
+  "sec": 33.0,
+  "library_file": "old_woman_mocap_library_1.blend"
+ },
+ "get_up_from_chair": {
+  "frames": 197,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.9,
+     0.0
+    ],
+    "Right": [
+     0.5,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 8.1,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    26.1,
+    102.2,
+    0
+   ],
+   "RightElbow": [
+    24.2,
+    114.8,
+    0
+   ],
+   "LeftKnee": [
+    12.4,
+    105.7,
+    0
+   ],
+   "RightKnee": [
+    19.7,
+    108.9,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.3,
+    4.8,
+    0
+   ],
+   "RightWristFlex": [
+    -0.3,
+    0.5,
+    0
+   ],
+   "LeftWristSide": [
+    -0.2,
+    2.9,
+    0
+   ],
+   "RightWristSide": [
+    -0.2,
+    0.3,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.3,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 20.7
+   },
+   "Right": {
+    "min_sole_cm": 0.7,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 1.9
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftLeg": 29.2,
+   "LeftFoot": 10.0,
+   "RightLeg": 27.5,
+   "RightFoot": 19.6,
+   "Spine": 0.0,
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.0,
+   "LeftHandMiddle2": 0.0,
+   "LeftHandRing2": 0.0,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.0,
+   "RightHandMiddle2": 0.0,
+   "RightHandRing2": 0.0,
+   "Neck": 0.0
+  },
+  "stance_widen_deg": 0.0,
+  "props": [
+   {
+    "kind": "chair",
+    "name": "Chair_seat",
+    "location": [
+     0.007471740245819092,
+     -0.167803555727005,
+     0.32747671008110046
+    ],
+    "rotation_z": -3.102908134460449,
+    "dimensions": [
+     0.4524913430213928,
+     0.339184433221817,
+     0.05000000074505806
+    ]
+   },
+   {
+    "kind": "chair",
+    "name": "Chair_leg1",
+    "location": [
+     -0.19402585923671722,
+     -0.03590555489063263,
+     0.151238352060318
+    ],
+    "rotation_z": -3.102908134460449,
+    "dimensions": [
+     0.03999999538064003,
+     0.03999999538064003,
+     0.302476704120636
+    ]
+   },
+   {
+    "kind": "chair",
+    "name": "Chair_leg2",
+    "location": [
+     -0.18322843313217163,
+     -0.3148811459541321,
+     0.151238352060318
+    ],
+    "rotation_z": -3.102908134460449,
+    "dimensions": [
+     0.03999999538064003,
+     0.03999999538064003,
+     0.302476704120636
+    ]
+   },
+   {
+    "kind": "chair",
+    "name": "Chair_leg3",
+    "location": [
+     0.19817191362380981,
+     -0.020725995302200317,
+     0.151238352060318
+    ],
+    "rotation_z": -3.102908134460449,
+    "dimensions": [
+     0.03999999538064003,
+     0.03999999538064003,
+     0.302476704120636
+    ]
+   },
+   {
+    "kind": "chair",
+    "name": "Chair_leg4",
+    "location": [
+     0.2089693397283554,
+     -0.2997015714645386,
+     0.151238352060318
+    ],
+    "rotation_z": -3.102908134460449,
+    "dimensions": [
+     0.03999999538064003,
+     0.03999999538064003,
+     0.302476704120636
+    ]
+   },
+   {
+    "kind": "chair",
+    "name": "Chair_back",
+    "location": [
+     -0.0030438557732850313,
+     0.10389026999473572,
+     0.6024767160415649
+    ],
+    "rotation_z": -3.102908134460449,
+    "dimensions": [
+     0.4524913430213928,
+     0.03999999538064003,
+     0.5
+    ]
+   }
+  ],
+  "sec": 19.6,
+  "library_file": "old_woman_mocap_library_1.blend"
+ },
+ "fall_rug_pull": {
+  "frames": 99,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.3,
+     0.0
+    ],
+    "Right": [
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 0.0,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    19.8,
+    103.8,
+    0
+   ],
+   "RightElbow": [
+    27.0,
+    117.5,
+    0
+   ],
+   "LeftKnee": [
+    25.7,
+    38.4,
+    0
+   ],
+   "RightKnee": [
+    11.3,
+    23.8,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.2,
+    1.6,
+    0
+   ],
+   "RightWristFlex": [
+    -0.1,
+    0.5,
+    0
+   ],
+   "LeftWristSide": [
+    -0.9,
+    0.3,
+    0
+   ],
+   "RightWristSide": [
+    -0.4,
+    0.5,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 4.38,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 0.0
+   },
+   "Right": {
+    "min_sole_cm": 3.19,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 0.0
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "RightLeg": 1.2,
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.0,
+   "LeftHandMiddle2": 0.0,
+   "LeftHandRing2": 0.0,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.0,
+   "RightHandMiddle2": 0.0,
+   "RightHandRing2": 0.0
+  },
+  "stance_widen_deg": 0.0,
+  "props": [],
+  "sec": 5.8,
+  "library_file": "old_woman_mocap_library_1.blend"
+ },
+ "fall_on_face": {
+  "frames": 181,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     1.3,
+     0.0
+    ],
+    "Right": [
+     0.6,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 20.5,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    9.8,
+    108.9,
+    0
+   ],
+   "RightElbow": [
+    13.7,
+    120.4,
+    0
+   ],
+   "LeftKnee": [
+    25.8,
+    107.9,
+    0
+   ],
+   "RightKnee": [
+    8.3,
+    136.3,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.8,
+    1.3,
+    0
+   ],
+   "RightWristFlex": [
+    -0.2,
+    9.0,
+    0
+   ],
+   "LeftWristSide": [
+    -1.4,
+    0.6,
+    0
+   ],
+   "RightWristSide": [
+    -4.6,
+    1.9,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 3.19,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 0.0
+   },
+   "Right": {
+    "min_sole_cm": 1.95,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 0.0
+   }
+  },
+  "arm_sigma": 2.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftLeg": 2.2,
+   "LeftFoot": 0.5,
+   "RightLeg": 3.3,
+   "RightFoot": 0.5,
+   "LeftHandThumb2": 0.1,
+   "LeftHandIndex2": 0.2,
+   "LeftHandMiddle2": 0.2,
+   "LeftHandRing2": 0.1,
+   "LeftHandPinky2": 0.1,
+   "RightHandThumb2": 0.2,
+   "RightHandIndex2": 0.1,
+   "RightHandMiddle2": 0.1,
+   "RightHandRing2": 0.1,
+   "Neck": 0.0
+  },
+  "stance_widen_deg": 0.0,
+  "props": [],
+  "sec": 16.9,
+  "library_file": "old_woman_mocap_library_1.blend"
+ },
+ "fall_banana_slip": {
+  "frames": 152,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.4,
+     0.0
+    ],
+    "Right": [
+     0.4,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 2.1,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    21.4,
+    52.6,
+    0
+   ],
+   "RightElbow": [
+    15.0,
+    48.0,
+    0
+   ],
+   "LeftKnee": [
+    21.1,
+    95.1,
+    0
+   ],
+   "RightKnee": [
+    12.4,
+    76.9,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.2,
+    29.0,
+    0
+   ],
+   "RightWristFlex": [
+    -0.2,
+    1.9,
+    0
+   ],
+   "LeftWristSide": [
+    -20.0,
+    1.4,
+    0
+   ],
+   "RightWristSide": [
+    -0.3,
+    0.4,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.3,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 116.0
+   },
+   "Right": {
+    "min_sole_cm": 0.33,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 3.1
+   }
+  },
+  "arm_sigma": 2.1,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftLeg": 6.9,
+   "LeftFoot": 0.9,
+   "LeftHand": 0.1,
+   "LeftHandThumb2": 0.1,
+   "LeftHandIndex2": 0.1,
+   "LeftHandMiddle2": 0.1,
+   "LeftHandRing2": 0.2,
+   "LeftHandPinky2": 0.1,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.0,
+   "RightHandMiddle2": 0.0,
+   "RightHandRing2": 0.0
+  },
+  "stance_widen_deg": 0.0,
+  "props": [],
+  "sec": 15.4,
+  "library_file": "old_woman_mocap_library_1.blend"
+ },
+ "drive": {
+  "frames": 314,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.0,
+     0.0
+    ],
+    "Right": [
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 0.0,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    36.4,
+    80.8,
+    0
+   ],
+   "RightElbow": [
+    41.0,
+    82.8,
+    0
+   ],
+   "LeftKnee": [
+    27.8,
+    39.9,
+    0
+   ],
+   "RightKnee": [
+    11.4,
+    20.1,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.9,
+    1.2,
+    0
+   ],
+   "RightWristFlex": [
+    -1.4,
+    1.1,
+    0
+   ],
+   "LeftWristSide": [
+    -0.8,
+    0.5,
+    0
+   ],
+   "RightWristSide": [
+    -0.3,
+    0.8,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 1.93,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 0.0
+   },
+   "Right": {
+    "min_sole_cm": 0.75,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 2.7
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.0,
+   "LeftHandMiddle2": 0.0,
+   "LeftHandRing2": 0.0,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.0,
+   "RightHandMiddle2": 0.0,
+   "RightHandRing2": 0.0
+  },
+  "stance_widen_deg": 0.0,
+  "props": [
+   {
+    "kind": "chair",
+    "name": "Seat",
+    "location": [
+     0.027412137016654015,
+     0.11562981456518173,
+     0.38425272703170776
+    ],
+    "rotation_z": -3.0530903339385986,
+    "dimensions": [
+     0.4000000059604645,
+     0.25,
+     0.03999999910593033
+    ]
+   }
+  ],
+  "sec": 30.8,
+  "library_file": "old_woman_mocap_library_1.blend"
+ },
+ "drink_coffee": {
+  "frames": 277,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.0,
+     0.0
+    ],
+    "Right": [
+     1.5,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 0.0,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    40.0,
+    52.4,
+    0
+   ],
+   "RightElbow": [
+    41.2,
+    140.5,
+    0
+   ],
+   "LeftKnee": [
+    24.6,
+    28.2,
+    0
+   ],
+   "RightKnee": [
+    11.3,
+    23.3,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.1,
+    0.6,
+    0
+   ],
+   "RightWristFlex": [
+    -0.1,
+    2.3,
+    0
+   ],
+   "LeftWristSide": [
+    -0.1,
+    0.1,
+    0
+   ],
+   "RightWristSide": [
+    -0.9,
+    0.1,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.79,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 2.0
+   },
+   "Right": {
+    "min_sole_cm": 3.23,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 0.0
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftHandThumb2": 0.0,
+   "LeftHandMiddle2": 0.0,
+   "LeftHandRing2": 0.0,
+   "RightForeArm": 0.0,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.0,
+   "RightHandMiddle2": 0.0,
+   "RightHandRing2": 0.0
+  },
+  "stance_widen_deg": 0.0,
+  "props": [],
+  "sec": 24.1,
+  "library_file": "old_woman_mocap_library_1.blend"
+ },
+ "drag_heavy": {
+  "frames": 303,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.3,
+     0.0
+    ],
+    "Right": [
+     0.5,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 4.4,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    7.1,
+    39.7,
+    0
+   ],
+   "RightElbow": [
+    15.1,
+    108.0,
+    0
+   ],
+   "LeftKnee": [
+    12.5,
+    137.2,
+    0
+   ],
+   "RightKnee": [
+    19.4,
+    136.8,
+    0
+   ],
+   "LeftWristFlex": [
+    -1.0,
+    2.9,
+    0
+   ],
+   "RightWristFlex": [
+    -0.1,
+    0.2,
+    0
+   ],
+   "LeftWristSide": [
+    -19.6,
+    0.2,
+    0
+   ],
+   "RightWristSide": [
+    -0.2,
+    0.3,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.58,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 2.5
+   },
+   "Right": {
+    "min_sole_cm": 0.3,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 18.3
+   }
+  },
+  "arm_sigma": 3.1,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftLeg": 9.9,
+   "LeftFoot": 1.9,
+   "LeftArm": 32.5,
+   "LeftHand": 0.1,
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.0,
+   "LeftHandMiddle2": 0.0,
+   "LeftHandRing2": 0.0,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.0,
+   "RightHandMiddle2": 0.0,
+   "RightHandRing2": 0.0,
+   "Neck": 0.0
+  },
+  "stance_widen_deg": 0.8805846517241573,
+  "props": [],
+  "sec": 57.0,
+  "library_file": "old_woman_mocap_library_1.blend"
+ },
+ "dig_hole": {
+  "frames": 290,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     2.1,
+     0.0
+    ],
+    "Right": [
+     0.1,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 0.7,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    17.8,
+    107.6,
+    0
+   ],
+   "RightElbow": [
+    21.7,
+    138.3,
+    0
+   ],
+   "LeftKnee": [
+    8.7,
+    13.3,
+    0
+   ],
+   "RightKnee": [
+    8.7,
+    16.9,
+    0
+   ],
+   "LeftWristFlex": [
+    -3.9,
+    3.1,
+    0
+   ],
+   "RightWristFlex": [
+    -2.9,
+    3.1,
+    0
+   ],
+   "LeftWristSide": [
+    -6.8,
+    9.3,
+    0
+   ],
+   "RightWristSide": [
+    -1.9,
+    1.1,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.36,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 40.7
+   },
+   "Right": {
+    "min_sole_cm": 1.9,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 0.0
+   }
+  },
+  "arm_sigma": 3.1,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftLeg": 22.1,
+   "LeftFoot": 5.8,
+   "RightLeg": 6.8,
+   "LeftArm": 10.5,
+   "LeftHandThumb2": 0.1,
+   "LeftHandIndex2": 0.4,
+   "LeftHandMiddle2": 0.2,
+   "LeftHandRing2": 0.2,
+   "LeftHandPinky2": 0.4,
+   "RightForeArm": 3.1,
+   "RightHandThumb2": 0.1,
+   "RightHandIndex2": 0.2,
+   "RightHandMiddle2": 0.1,
+   "RightHandRing2": 0.1
+  },
+  "stance_widen_deg": 0.0,
+  "props": [],
+  "sec": 35.6,
+  "library_file": "old_woman_mocap_library_1.blend"
+ },
+ "dig": {
+  "frames": 228,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.0,
+     0.0
+    ],
+    "Right": [
+     0.8,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 0.4,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    32.4,
+    104.3,
+    0
+   ],
+   "RightElbow": [
+    40.8,
+    130.4,
+    0
+   ],
+   "LeftKnee": [
+    19.2,
+    34.8,
+    0
+   ],
+   "RightKnee": [
+    11.3,
+    20.6,
+    0
+   ],
+   "LeftWristFlex": [
+    -1.1,
+    3.6,
+    0
+   ],
+   "RightWristFlex": [
+    -1.5,
+    2.0,
+    0
+   ],
+   "LeftWristSide": [
+    -3.7,
+    2.3,
+    0
+   ],
+   "RightWristSide": [
+    -1.6,
+    1.7,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.98,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 2.1
+   },
+   "Right": {
+    "min_sole_cm": 0.3,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 50.8
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftHand": 0.3,
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.2,
+   "LeftHandMiddle2": 0.2,
+   "LeftHandRing2": 0.3,
+   "RightHand": 0.1,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.1,
+   "RightHandMiddle2": 0.1,
+   "RightHandRing2": 0.1
+  },
+  "stance_widen_deg": 0.0,
+  "props": [],
+  "sec": 20.2,
+  "library_file": "old_woman_mocap_library_1.blend"
+ },
+ "cry": {
+  "frames": 239,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.0,
+     0.0
+    ],
+    "Right": [
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 0.0,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    35.7,
+    139.6,
+    0
+   ],
+   "RightElbow": [
+    42.5,
+    140.4,
+    0
+   ],
+   "LeftKnee": [
+    28.5,
+    35.7,
+    0
+   ],
+   "RightKnee": [
+    11.4,
+    26.1,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.2,
+    2.5,
+    0
+   ],
+   "RightWristFlex": [
+    -0.2,
+    1.6,
+    0
+   ],
+   "LeftWristSide": [
+    -0.3,
+    1.1,
+    0
+   ],
+   "RightWristSide": [
+    -0.3,
+    0.4,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 2.45,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 0.0
+   },
+   "Right": {
+    "min_sole_cm": 0.79,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 1.9
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.0,
+   "LeftHandMiddle2": 0.0,
+   "LeftHandRing2": 0.0,
+   "RightForeArm": 0.0,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.0,
+   "RightHandMiddle2": 0.0,
+   "RightHandRing2": 0.0
+  },
+  "stance_widen_deg": 0.0,
+  "props": [],
+  "sec": 19.3,
+  "library_file": "old_woman_mocap_library_1.blend"
+ },
+ "climb_stairs_2": {
+  "frames": 363,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.6,
+     0.0
+    ],
+    "Right": [
+     0.6,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 1.4,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    23.5,
+    59.0,
+    0
+   ],
+   "RightElbow": [
+    22.5,
+    61.0,
+    0
+   ],
+   "LeftKnee": [
+    7.9,
+    68.8,
+    0
+   ],
+   "RightKnee": [
+    31.6,
+    90.2,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.6,
+    0.3,
+    0
+   ],
+   "RightWristFlex": [
+    -0.1,
+    0.3,
+    0
+   ],
+   "LeftWristSide": [
+    -0.4,
+    0.2,
+    0
+   ],
+   "RightWristSide": [
+    -0.2,
+    0.2,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.3,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 36.2
+   },
+   "Right": {
+    "min_sole_cm": 0.32,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 49.6
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftLeg": 4.8,
+   "RightLeg": 10.5,
+   "RightFoot": 3.8,
+   "Spine": 0.1,
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.0,
+   "LeftHandMiddle2": 0.0,
+   "LeftHandRing2": 0.0,
+   "RightHandThumb2": 0.1,
+   "RightHandIndex2": 0.0,
+   "RightHandMiddle2": 0.0,
+   "RightHandRing2": 0.1
+  },
+  "stance_widen_deg": 0.0,
+  "props": [],
+  "sec": 30.8,
+  "library_file": "old_woman_mocap_library_1.blend"
+ },
+ "climb_stairs": {
+  "frames": 158,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.6,
+     0.0
+    ],
+    "Right": [
+     0.5,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 0.0,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    29.8,
+    70.3,
+    0
+   ],
+   "RightElbow": [
+    37.1,
+    52.9,
+    0
+   ],
+   "LeftKnee": [
+    1.6,
+    114.5,
+    0
+   ],
+   "RightKnee": [
+    1.6,
+    95.7,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.0,
+    1.9,
+    0
+   ],
+   "RightWristFlex": [
+    -0.2,
+    0.1,
+    0
+   ],
+   "LeftWristSide": [
+    -0.2,
+    0.2,
+    0
+   ],
+   "RightWristSide": [
+    -0.1,
+    0.1,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.48,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 100.8
+   },
+   "Right": {
+    "min_sole_cm": 0.26,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 55.1
+   }
+  },
+  "arm_sigma": 2.1,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftLeg": 2.3,
+   "LeftFoot": 5.3,
+   "RightLeg": 2.5,
+   "RightFoot": 5.9,
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.0,
+   "LeftHandMiddle2": 0.0,
+   "LeftHandRing2": 0.0,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.0,
+   "RightHandMiddle2": 0.0,
+   "RightHandRing2": 0.0
+  },
+  "stance_widen_deg": 1.1220800309697916,
+  "props": [],
+  "sec": 9.9,
+  "library_file": "old_woman_mocap_library_1.blend"
+ },
+ "climb_ladder_2": {
+  "frames": 375,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     1.0,
+     0.0
+    ],
+    "Right": [
+     0.9,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 2.2,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    15.5,
+    101.1,
+    0
+   ],
+   "RightElbow": [
+    13.5,
+    115.7,
+    0
+   ],
+   "LeftKnee": [
+    10.3,
+    105.8,
+    0
+   ],
+   "RightKnee": [
+    11.1,
+    109.6,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.2,
+    1.1,
+    0
+   ],
+   "RightWristFlex": [
+    -0.2,
+    1.1,
+    0
+   ],
+   "LeftWristSide": [
+    -0.3,
+    0.2,
+    0
+   ],
+   "RightWristSide": [
+    -0.3,
+    0.3,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.28,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 36.8
+   },
+   "Right": {
+    "min_sole_cm": 0.3,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 18.5
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "RightLeg": 4.7,
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.0,
+   "LeftHandMiddle2": 0.0,
+   "LeftHandRing2": 0.0,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.0,
+   "RightHandMiddle2": 0.0,
+   "RightHandRing2": 0.0,
+   "Neck": 0.0
+  },
+  "stance_widen_deg": 0.0,
+  "props": [
+   {
+    "kind": "ladder",
+    "name": "Ladder_rung0",
+    "location": [
+     -0.41184794902801514,
+     -0.42529934644699097,
+     0.23867416381835938
+    ],
+    "rotation_z": 2.4598605632781982,
+    "dimensions": [
+     0.8912826180458069,
+     0.03500000014901161,
+     0.03500000014901161
+    ]
+   },
+   {
+    "kind": "ladder",
+    "name": "Ladder_rung1",
+    "location": [
+     -0.41184794902801514,
+     -0.42529934644699097,
+     0.3587177097797394
+    ],
+    "rotation_z": 2.4598605632781982,
+    "dimensions": [
+     0.8912826180458069,
+     0.03500000014901161,
+     0.03500000014901161
+    ]
+   },
+   {
+    "kind": "ladder",
+    "name": "Ladder_rung2",
+    "location": [
+     -0.41184794902801514,
+     -0.42529934644699097,
+     0.4637582004070282
+    ],
+    "rotation_z": 2.4598605632781982,
+    "dimensions": [
+     0.8912826180458069,
+     0.03500000014901161,
+     0.03500000014901161
+    ]
+   },
+   {
+    "kind": "ladder",
+    "name": "Ladder_rung3",
+    "location": [
+     -0.41184794902801514,
+     -0.42529934644699097,
+     0.7262458801269531
+    ],
+    "rotation_z": 2.4598605632781982,
+    "dimensions": [
+     0.8912826180458069,
+     0.03500000014901161,
+     0.03500000014901161
+    ]
+   },
+   {
+    "kind": "ladder",
+    "name": "Ladder_rung4",
+    "location": [
+     -0.41184794902801514,
+     -0.42529934644699097,
+     0.9143547415733337
+    ],
+    "rotation_z": 2.4598605632781982,
+    "dimensions": [
+     0.8912826180458069,
+     0.03500000014901161,
+     0.03500000014901161
+    ]
+   },
+   {
+    "kind": "ladder",
+    "name": "Ladder_rung5",
+    "location": [
+     -0.41184794902801514,
+     -0.42529934644699097,
+     1.1024636030197144
+    ],
+    "rotation_z": 2.4598605632781982,
+    "dimensions": [
+     0.8912826180458069,
+     0.03500000014901161,
+     0.03500000014901161
+    ]
+   },
+   {
+    "kind": "ladder",
+    "name": "Ladder_rung6",
+    "location": [
+     -0.41184794902801514,
+     -0.42529934644699097,
+     1.2905724048614502
+    ],
+    "rotation_z": 2.4598605632781982,
+    "dimensions": [
+     0.8912826180458069,
+     0.03500000014901161,
+     0.03500000014901161
+    ]
+   },
+   {
+    "kind": "ladder",
+    "name": "Ladder_rung7",
+    "location": [
+     -0.41184794902801514,
+     -0.42529934644699097,
+     1.4786813259124756
+    ],
+    "rotation_z": 2.4598605632781982,
+    "dimensions": [
+     0.8912826180458069,
+     0.03500000014901161,
+     0.03500000014901161
+    ]
+   },
+   {
+    "kind": "ladder",
+    "name": "Ladder_rung8",
+    "location": [
+     -0.41184794902801514,
+     -0.42529934644699097,
+     1.6667901277542114
+    ],
+    "rotation_z": 2.4598605632781982,
+    "dimensions": [
+     0.8912826180458069,
+     0.03500000014901161,
+     0.03500000014901161
+    ]
+   },
+   {
+    "kind": "ladder",
+    "name": "Ladder_rung9",
+    "location": [
+     -0.41184794902801514,
+     -0.42529934644699097,
+     1.8548990488052368
+    ],
+    "rotation_z": 2.4598605632781982,
+    "dimensions": [
+     0.8912826180458069,
+     0.03500000014901161,
+     0.03500000014901161
+    ]
+   },
+   {
+    "kind": "ladder",
+    "name": "Ladder_rail-1",
+    "location": [
+     -0.7772926092147827,
+     -0.1287299394607544,
+     1.1111994981765747
+    ],
+    "rotation_z": 2.4598605632781982,
+    "dimensions": [
+     0.05000000074505806,
+     0.05999999865889549,
+     2.2223989963531494
+    ]
+   },
+   {
+    "kind": "ladder",
+    "name": "Ladder_rail1",
+    "location": [
+     -0.04640325531363487,
+     -0.7218688130378723,
+     1.1111994981765747
+    ],
+    "rotation_z": 2.4598605632781982,
+    "dimensions": [
+     0.05000000074505806,
+     0.05999999865889549,
+     2.2223989963531494
+    ]
+   }
+  ],
+  "sec": 24.9,
+  "library_file": "old_woman_mocap_library_1.blend"
+ },
+ "climb_ladder": {
+  "frames": 138,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.7,
+     0.0
+    ],
+    "Right": [
+     0.5,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 0.0,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    21.5,
+    125.4,
+    0
+   ],
+   "RightElbow": [
+    26.0,
+    118.7,
+    0
+   ],
+   "LeftKnee": [
+    1.6,
+    101.1,
+    0
+   ],
+   "RightKnee": [
+    1.6,
+    105.1,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.2,
+    3.9,
+    0
+   ],
+   "RightWristFlex": [
+    -0.9,
+    0.5,
+    0
+   ],
+   "LeftWristSide": [
+    -0.2,
+    0.4,
+    0
+   ],
+   "RightWristSide": [
+    -0.4,
+    0.1,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.49,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 43.1
+   },
+   "Right": {
+    "min_sole_cm": 0.27,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 6.3
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftLeg": 2.7,
+   "RightLeg": 0.0,
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.0,
+   "LeftHandMiddle2": 0.0,
+   "LeftHandRing2": 0.1,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.0,
+   "RightHandMiddle2": 0.0,
+   "RightHandRing2": 0.0
+  },
+  "stance_widen_deg": 0.10501242239552502,
+  "props": [
+   {
+    "kind": "ladder",
+    "name": "Ladder_rung0",
+    "location": [
+     0.09242778271436691,
+     -0.5489001274108887,
+     0.26638782024383545
+    ],
+    "rotation_z": -3.0184237957000732,
+    "dimensions": [
+     0.8382278084754944,
+     0.03500000014901161,
+     0.03500000014901161
+    ]
+   },
+   {
+    "kind": "ladder",
+    "name": "Ladder_rung1",
+    "location": [
+     0.09242778271436691,
+     -0.5489001274108887,
+     0.5610560774803162
+    ],
+    "rotation_z": -3.0184237957000732,
+    "dimensions": [
+     0.8382278084754944,
+     0.03500000014901161,
+     0.03500000014901161
+    ]
+   },
+   {
+    "kind": "ladder",
+    "name": "Ladder_rung2",
+    "location": [
+     0.09242778271436691,
+     -0.5489001274108887,
+     0.8503341674804688
+    ],
+    "rotation_z": -3.0184237957000732,
+    "dimensions": [
+     0.8382278084754944,
+     0.03500000014901161,
+     0.03500000014901161
+    ]
+   },
+   {
+    "kind": "ladder",
+    "name": "Ladder_rung3",
+    "location": [
+     0.09242778271436691,
+     -0.5489001274108887,
+     1.1396121978759766
+    ],
+    "rotation_z": -3.0184237957000732,
+    "dimensions": [
+     0.8382278084754944,
+     0.03500000014901161,
+     0.03500000014901161
+    ]
+   },
+   {
+    "kind": "ladder",
+    "name": "Ladder_rung4",
+    "location": [
+     0.09242778271436691,
+     -0.5489001274108887,
+     1.4288902282714844
+    ],
+    "rotation_z": -3.0184237957000732,
+    "dimensions": [
+     0.8382278084754944,
+     0.03500000014901161,
+     0.03500000014901161
+    ]
+   },
+   {
+    "kind": "ladder",
+    "name": "Ladder_rung5",
+    "location": [
+     0.09242778271436691,
+     -0.5489001274108887,
+     1.7181682586669922
+    ],
+    "rotation_z": -3.0184237957000732,
+    "dimensions": [
+     0.8382278084754944,
+     0.03500000014901161,
+     0.03500000014901161
+    ]
+   },
+   {
+    "kind": "ladder",
+    "name": "Ladder_rail-1",
+    "location": [
+     -0.3483216464519501,
+     -0.6034629344940186,
+     1.0428341627120972
+    ],
+    "rotation_z": -3.0184237957000732,
+    "dimensions": [
+     0.05000000074505806,
+     0.05999999865889549,
+     2.0856683254241943
+    ]
+   },
+   {
+    "kind": "ladder",
+    "name": "Ladder_rail1",
+    "location": [
+     0.5331771969795227,
+     -0.4943372905254364,
+     1.0428341627120972
+    ],
+    "rotation_z": -3.0184237957000732,
+    "dimensions": [
+     0.05000000074505806,
+     0.05999999865889549,
+     2.0856683254241943
+    ]
+   }
+  ],
+  "sec": 10.2,
+  "library_file": "old_woman_mocap_library_1.blend"
+ },
+ "cheer": {
+  "frames": 205,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     3.4,
+     0.0
+    ],
+    "Right": [
+     0.4,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 0.0,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    36.5,
+    102.5,
+    0
+   ],
+   "RightElbow": [
+    39.2,
+    104.3,
+    0
+   ],
+   "LeftKnee": [
+    29.0,
+    52.2,
+    0
+   ],
+   "RightKnee": [
+    11.0,
+    39.9,
+    0
+   ],
+   "LeftWristFlex": [
+    -1.1,
+    4.3,
+    0
+   ],
+   "RightWristFlex": [
+    -0.3,
+    3.0,
+    0
+   ],
+   "LeftWristSide": [
+    -4.6,
+    0.2,
+    0
+   ],
+   "RightWristSide": [
+    -0.7,
+    9.8,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.27,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 9.7
+   },
+   "Right": {
+    "min_sole_cm": 0.66,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 2.3
+   }
+  },
+  "arm_sigma": 2.1,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftHandThumb2": 0.1,
+   "LeftHandIndex2": 0.3,
+   "LeftHandMiddle2": 0.1,
+   "LeftHandRing2": 0.3,
+   "LeftHandPinky2": 0.0,
+   "RightHandThumb2": 0.1,
+   "RightHandIndex2": 0.2,
+   "RightHandMiddle2": 0.3,
+   "RightHandRing2": 0.4,
+   "RightHandPinky2": 0.1
+  },
+  "stance_widen_deg": 0.0,
+  "props": [],
+  "sec": 16.9,
+  "library_file": "old_woman_mocap_library_1.blend"
+ },
+ "buy_handover": {
+  "frames": 180,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.0,
+     0.0
+    ],
+    "Right": [
+     1.9,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 0.0,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    37.5,
+    111.0,
+    0
+   ],
+   "RightElbow": [
+    44.0,
+    104.0,
+    0
+   ],
+   "LeftKnee": [
+    21.7,
+    24.6,
+    0
+   ],
+   "RightKnee": [
+    11.5,
+    19.4,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.6,
+    1.0,
+    0
+   ],
+   "RightWristFlex": [
+    -1.3,
+    0.7,
+    0
+   ],
+   "LeftWristSide": [
+    -1.5,
+    0.4,
+    0
+   ],
+   "RightWristSide": [
+    -3.4,
+    0.8,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.81,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 2.6
+   },
+   "Right": {
+    "min_sole_cm": 2.2,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 0.0
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.0,
+   "LeftHandMiddle2": 0.0,
+   "LeftHandRing2": 0.0,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.0,
+   "RightHandMiddle2": 0.0,
+   "RightHandRing2": 0.0
+  },
+  "stance_widen_deg": 0.0,
+  "props": [],
+  "sec": 8.5,
+  "library_file": "old_woman_mocap_library_1.blend"
+ },
+ "binoculars": {
+  "frames": 318,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.0,
+     0.0
+    ],
+    "Right": [
+     2.4,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 0.0,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    37.1,
+    123.4,
+    0
+   ],
+   "RightElbow": [
+    41.5,
+    131.9,
+    0
+   ],
+   "LeftKnee": [
+    24.3,
+    31.1,
+    0
+   ],
+   "RightKnee": [
+    11.5,
+    19.6,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.8,
+    1.3,
+    0
+   ],
+   "RightWristFlex": [
+    -1.2,
+    1.8,
+    0
+   ],
+   "LeftWristSide": [
+    -0.4,
+    0.9,
+    0
+   ],
+   "RightWristSide": [
+    -0.2,
+    1.7,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.98,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 2.3
+   },
+   "Right": {
+    "min_sole_cm": 2.41,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 0.0
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.0,
+   "LeftHandMiddle2": 0.0,
+   "LeftHandRing2": 0.0,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.0,
+   "RightHandMiddle2": 0.0,
+   "RightHandRing2": 0.0
+  },
+  "stance_widen_deg": 0.0,
+  "props": [],
+  "sec": 26.9,
+  "library_file": "old_woman_mocap_library_1.blend"
+ },
+ "argue": {
+  "frames": 288,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     2.1,
+     0.0
+    ],
+    "Right": [
+     0.1,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 0.4,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    13.5,
+    98.5,
+    0
+   ],
+   "RightElbow": [
+    16.3,
+    106.7,
+    0
+   ],
+   "LeftKnee": [
+    9.0,
+    20.3,
+    0
+   ],
+   "RightKnee": [
+    11.2,
+    15.0,
+    0
+   ],
+   "LeftWristFlex": [
+    -5.3,
+    16.3,
+    0
+   ],
+   "RightWristFlex": [
+    -3.8,
+    3.4,
+    0
+   ],
+   "LeftWristSide": [
+    -5.4,
+    13.3,
+    0
+   ],
+   "RightWristSide": [
+    -2.8,
+    5.9,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.29,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 17.0
+   },
+   "Right": {
+    "min_sole_cm": 3.38,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 0.0
+   }
+  },
+  "arm_sigma": 2.1,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftLeg": 10.6,
+   "LeftFoot": 2.4,
+   "LeftHandThumb2": 0.1,
+   "LeftHandIndex2": 0.1,
+   "LeftHandMiddle2": 0.1,
+   "LeftHandRing2": 0.1,
+   "LeftHandPinky2": 0.1,
+   "RightHandThumb2": 0.1,
+   "RightHandIndex2": 0.3,
+   "RightHandMiddle2": 0.3,
+   "RightHandRing2": 0.4,
+   "RightHandPinky2": 0.2
+  },
+  "stance_widen_deg": 0.0,
+  "props": [],
+  "sec": 25.5,
+  "library_file": "old_woman_mocap_library_1.blend"
+ },
+ "write_whiteboard": {
+  "frames": 145,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.0,
+     0.0
+    ],
+    "Right": [
+     1.3,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 0.0,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    36.2,
+    51.7,
+    0
+   ],
+   "RightElbow": [
+    42.9,
+    101.5,
+    0
+   ],
+   "LeftKnee": [
+    22.8,
+    27.4,
+    0
+   ],
+   "RightKnee": [
+    12.6,
+    18.4,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.2,
+    0.3,
+    0
+   ],
+   "RightWristFlex": [
+    -0.9,
+    0.3,
+    0
+   ],
+   "LeftWristSide": [
+    -0.1,
+    0.2,
+    0
+   ],
+   "RightWristSide": [
+    -0.3,
+    0.4,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.92,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 1.7
+   },
+   "Right": {
+    "min_sole_cm": 4.48,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 0.0
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.0,
+   "LeftHandMiddle2": 0.0,
+   "LeftHandRing2": 0.0,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.0,
+   "RightHandMiddle2": 0.0,
+   "RightHandRing2": 0.0
+  },
+  "stance_widen_deg": 0.0,
+  "props": [],
+  "sec": 12.8,
+  "library_file": "old_woman_mocap_library_2.blend"
+ },
+ "wave_hello": {
+  "frames": 75,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.9,
+     0.0
+    ],
+    "Right": [
+     1.9,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 0.0,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    32.3,
+    35.3,
+    0
+   ],
+   "RightElbow": [
+    36.4,
+    98.4,
+    0
+   ],
+   "LeftKnee": [
+    11.5,
+    25.9,
+    0
+   ],
+   "RightKnee": [
+    11.7,
+    20.4,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.1,
+    0.1,
+    0
+   ],
+   "RightWristFlex": [
+    -0.6,
+    3.8,
+    0
+   ],
+   "LeftWristSide": [
+    -0.1,
+    0.1,
+    0
+   ],
+   "RightWristSide": [
+    -0.4,
+    4.3,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.12,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 12.7
+   },
+   "Right": {
+    "min_sole_cm": 0.0,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 12.0
+   }
+  },
+  "arm_sigma": 3.1,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftLeg": 5.5,
+   "RightLeg": 6.8,
+   "RightFoot": 4.4,
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.0,
+   "LeftHandMiddle2": 0.0,
+   "LeftHandRing2": 0.0,
+   "RightHandThumb2": 0.1,
+   "RightHandIndex2": 0.0,
+   "RightHandMiddle2": 0.1,
+   "RightHandRing2": 0.1
+  },
+  "stance_widen_deg": 0.0,
+  "props": [],
+  "sec": 12.2,
+  "library_file": "old_woman_mocap_library_2.blend"
+ },
+ "wave": {
+  "frames": 165,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.0,
+     0.0
+    ],
+    "Right": [
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 0.0,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    24.7,
+    102.8,
+    0
+   ],
+   "RightElbow": [
+    26.1,
+    67.6,
+    0
+   ],
+   "LeftKnee": [
+    17.6,
+    21.6,
+    0
+   ],
+   "RightKnee": [
+    18.8,
+    24.1,
+    0
+   ],
+   "LeftWristFlex": [
+    -1.8,
+    1.1,
+    0
+   ],
+   "RightWristFlex": [
+    -4.4,
+    1.0,
+    0
+   ],
+   "LeftWristSide": [
+    -0.8,
+    2.5,
+    0
+   ],
+   "RightWristSide": [
+    -0.8,
+    2.2,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 1.03,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 2.6
+   },
+   "Right": {
+    "min_sole_cm": 0.37,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 2.8
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.1,
+   "LeftHandMiddle2": 0.1,
+   "LeftHandRing2": 0.2,
+   "LeftHandPinky2": 0.0,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.0,
+   "RightHandMiddle2": 0.0,
+   "RightHandRing2": 0.0
+  },
+  "stance_widen_deg": 0.0,
+  "props": [],
+  "sec": 7.8,
+  "library_file": "old_woman_mocap_library_2.blend"
+ },
+ "walk_to_run": {
+  "frames": 112,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.2,
+     0.0
+    ],
+    "Right": [
+     0.4,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 3.7,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    25.5,
+    135.2,
+    0
+   ],
+   "RightElbow": [
+    27.9,
+    115.1,
+    0
+   ],
+   "LeftKnee": [
+    22.4,
+    90.1,
+    0
+   ],
+   "RightKnee": [
+    18.2,
+    87.1,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.5,
+    1.6,
+    0
+   ],
+   "RightWristFlex": [
+    -0.7,
+    0.9,
+    0
+   ],
+   "LeftWristSide": [
+    -0.2,
+    0.3,
+    0
+   ],
+   "RightWristSide": [
+    -0.2,
+    0.5,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.3,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 192.7
+   },
+   "Right": {
+    "min_sole_cm": 0.3,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 230.1
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.0,
+   "LeftHandMiddle2": 0.0,
+   "LeftHandRing2": 0.0,
+   "LeftHandPinky2": 0.0,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.0,
+   "RightHandMiddle2": 0.0,
+   "RightHandRing2": 0.0
+  },
+  "stance_widen_deg": 0.0,
+  "props": [],
+  "sec": 11.3,
+  "library_file": "old_woman_mocap_library_2.blend"
+ },
+ "walk_stumble": {
+  "frames": 138,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.5,
+     0.0
+    ],
+    "Right": [
+     0.3,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 3.5,
+  "jitter_fail": 4,
+  "jitter_worst": {
+   "LeftArm": [
+    2.55,
+    0.32,
+    1
+   ],
+   "LeftHand": [
+    2.25,
+    0.32,
+    1
+   ],
+   "RightHand": [
+    5.75,
+    0.43,
+    2
+   ]
+  },
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    28.5,
+    84.1,
+    0
+   ],
+   "RightElbow": [
+    32.6,
+    78.0,
+    0
+   ],
+   "LeftKnee": [
+    11.5,
+    72.6,
+    0
+   ],
+   "RightKnee": [
+    10.9,
+    87.6,
+    0
+   ],
+   "LeftWristFlex": [
+    -1.3,
+    6.6,
+    0
+   ],
+   "RightWristFlex": [
+    -1.0,
+    2.0,
+    0
+   ],
+   "LeftWristSide": [
+    -4.1,
+    2.5,
+    0
+   ],
+   "RightWristSide": [
+    -0.4,
+    4.0,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.3,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 108.7
+   },
+   "Right": {
+    "min_sole_cm": 0.35,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 37.5
+   }
+  },
+  "arm_sigma": 3.1,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "RightLeg": 1.1,
+   "RightFoot": 1.8,
+   "LeftHandThumb2": 0.1,
+   "LeftHandIndex2": 0.1,
+   "LeftHandMiddle2": 0.2,
+   "LeftHandRing2": 0.1,
+   "LeftHandPinky2": 0.1,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.2,
+   "RightHandMiddle2": 0.2,
+   "RightHandRing2": 0.3
+  },
+  "stance_widen_deg": 0.0,
+  "props": [],
+  "sec": 80.4,
+  "library_file": "old_woman_mocap_library_2.blend"
+ },
+ "walk_sneaky_2": {
+  "frames": 1200,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.7,
+     0.0
+    ],
+    "Right": [
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 4.0,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    1.0,
+    120.0,
+    0
+   ],
+   "RightElbow": [
+    21.7,
+    102.1,
+    0
+   ],
+   "LeftKnee": [
+    14.0,
+    108.9,
+    0
+   ],
+   "RightKnee": [
+    22.3,
+    99.8,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.3,
+    0.4,
+    0
+   ],
+   "RightWristFlex": [
+    -0.2,
+    0.2,
+    0
+   ],
+   "LeftWristSide": [
+    -0.2,
+    0.2,
+    0
+   ],
+   "RightWristSide": [
+    -0.1,
+    0.1,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.28,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 44.5
+   },
+   "Right": {
+    "min_sole_cm": 0.3,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 96.1
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftLeg": 4.4,
+   "LeftFoot": 5.9,
+   "RightLeg": 4.3,
+   "RightFoot": 4.4,
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.0,
+   "LeftHandMiddle2": 0.0,
+   "LeftHandRing2": 0.0,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.0,
+   "RightHandMiddle2": 0.0,
+   "RightHandRing2": 0.0,
+   "Neck": 0.1
+  },
+  "stance_widen_deg": 0.6112720076917334,
+  "props": [],
+  "sec": 89.9,
+  "library_file": "old_woman_mocap_library_2.blend"
+ },
+ "walk_sneak": {
+  "frames": 292,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.2,
+     0.0
+    ],
+    "Right": [
+     0.5,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 0.0,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    30.7,
+    124.1,
+    0
+   ],
+   "RightElbow": [
+    33.8,
+    130.2,
+    0
+   ],
+   "LeftKnee": [
+    32.6,
+    74.3,
+    0
+   ],
+   "RightKnee": [
+    31.3,
+    68.3,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.9,
+    0.1,
+    0
+   ],
+   "RightWristFlex": [
+    -0.2,
+    0.2,
+    0
+   ],
+   "LeftWristSide": [
+    -0.2,
+    0.5,
+    0
+   ],
+   "RightWristSide": [
+    -0.1,
+    0.1,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.34,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 58.9
+   },
+   "Right": {
+    "min_sole_cm": 0.78,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 20.0
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftLeg": 2.4,
+   "LeftHandThumb2": 10.6,
+   "LeftHandIndex2": 0.0,
+   "LeftHandMiddle2": 0.0,
+   "LeftHandRing2": 0.0,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.0,
+   "RightHandMiddle2": 0.0,
+   "RightHandRing2": 0.0
+  },
+  "stance_widen_deg": 0.0,
+  "props": [],
+  "sec": 13.5,
+  "library_file": "old_woman_mocap_library_2.blend"
+ },
+ "walk_sad": {
+  "frames": 141,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.5,
+     0.0
+    ],
+    "Right": [
+     0.6,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 0.9,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    3.3,
+    42.8,
+    0
+   ],
+   "RightElbow": [
+    9.4,
+    36.2,
+    0
+   ],
+   "LeftKnee": [
+    11.9,
+    62.7,
+    0
+   ],
+   "RightKnee": [
+    11.4,
+    61.4,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.3,
+    1.6,
+    0
+   ],
+   "RightWristFlex": [
+    -0.2,
+    0.5,
+    0
+   ],
+   "LeftWristSide": [
+    -0.7,
+    0.4,
+    0
+   ],
+   "RightWristSide": [
+    -0.3,
+    0.2,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.3,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 100.3
+   },
+   "Right": {
+    "min_sole_cm": 0.3,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 86.7
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftFoot": 7.6,
+   "RightFoot": 20.7,
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.0,
+   "LeftHandMiddle2": 0.0,
+   "LeftHandRing2": 0.0,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.0,
+   "RightHandMiddle2": 0.0,
+   "RightHandRing2": 0.0
+  },
+  "stance_widen_deg": 0.6872714432506463,
+  "props": [],
+  "sec": 6.7,
+  "library_file": "old_woman_mocap_library_2.blend"
+ },
+ "walk_happy": {
+  "frames": 135,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.0,
+     0.0
+    ],
+    "Right": [
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 0.0,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    38.1,
+    109.2,
+    0
+   ],
+   "RightElbow": [
+    29.2,
+    107.3,
+    0
+   ],
+   "LeftKnee": [
+    9.5,
+    74.0,
+    0
+   ],
+   "RightKnee": [
+    19.5,
+    81.2,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.6,
+    0.9,
+    0
+   ],
+   "RightWristFlex": [
+    -0.5,
+    0.9,
+    0
+   ],
+   "LeftWristSide": [
+    -2.3,
+    0.6,
+    0
+   ],
+   "RightWristSide": [
+    -0.2,
+    2.8,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 1.15,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 25.5
+   },
+   "Right": {
+    "min_sole_cm": 1.32,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 15.5
+   }
+  },
+  "arm_sigma": 2.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.0,
+   "LeftHandMiddle2": 0.1,
+   "LeftHandRing2": 0.1,
+   "LeftHandPinky2": 0.0,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.0,
+   "RightHandMiddle2": 0.0,
+   "RightHandRing2": 0.1
+  },
+  "stance_widen_deg": 0.0,
+  "props": [],
+  "sec": 15.6,
+  "library_file": "old_woman_mocap_library_2.blend"
+ },
+ "walk_frustrated_2": {
+  "frames": 1200,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.7,
+     0.0
+    ],
+    "Right": [
+     0.6,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 2.5,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    15.6,
+    130.0,
+    0
+   ],
+   "RightElbow": [
+    14.2,
+    128.7,
+    0
+   ],
+   "LeftKnee": [
+    9.5,
+    65.2,
+    0
+   ],
+   "RightKnee": [
+    22.5,
+    70.6,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.8,
+    3.4,
+    0
+   ],
+   "RightWristFlex": [
+    -0.4,
+    7.0,
+    0
+   ],
+   "LeftWristSide": [
+    -1.2,
+    1.9,
+    0
+   ],
+   "RightWristSide": [
+    -1.1,
+    2.1,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.28,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 78.3
+   },
+   "Right": {
+    "min_sole_cm": 0.3,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 89.6
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftLeg": 2.0,
+   "LeftFoot": 4.4,
+   "RightLeg": 2.3,
+   "RightFoot": 0.8,
+   "LeftHandThumb2": 0.1,
+   "LeftHandIndex2": 0.1,
+   "LeftHandMiddle2": 0.1,
+   "LeftHandRing2": 0.1,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.0,
+   "RightHandMiddle2": 0.1,
+   "RightHandRing2": 0.1,
+   "Neck": 0.0
+  },
+  "stance_widen_deg": 0.00785464918351884,
+  "props": [],
+  "sec": 93.6,
+  "library_file": "old_woman_mocap_library_2.blend"
+ },
+ "walk_frustrated": {
+  "frames": 1200,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.6,
+     0.0
+    ],
+    "Right": [
+     0.6,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 3.1,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    13.7,
+    135.0,
+    0
+   ],
+   "RightElbow": [
+    22.7,
+    139.9,
+    0
+   ],
+   "LeftKnee": [
+    8.8,
+    61.2,
+    0
+   ],
+   "RightKnee": [
+    19.5,
+    70.7,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.7,
+    3.1,
+    0
+   ],
+   "RightWristFlex": [
+    -0.6,
+    2.0,
+    0
+   ],
+   "LeftWristSide": [
+    -1.4,
+    2.8,
+    0
+   ],
+   "RightWristSide": [
+    -0.7,
+    1.0,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.28,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 72.5
+   },
+   "Right": {
+    "min_sole_cm": 0.3,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 80.3
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftLeg": 0.2,
+   "RightLeg": 1.5,
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.1,
+   "LeftHandMiddle2": 0.1,
+   "LeftHandRing2": 0.1,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.0,
+   "RightHandMiddle2": 0.1,
+   "RightHandRing2": 0.0,
+   "RightHandPinky2": 0.0,
+   "Neck": 0.1
+  },
+  "stance_widen_deg": 0.0,
+  "props": [],
+  "sec": 94.6,
+  "library_file": "old_woman_mocap_library_2.blend"
+ },
+ "walk_excited": {
+  "frames": 106,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.0,
+     0.0
+    ],
+    "Right": [
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 10.8,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    30.2,
+    64.2,
+    0
+   ],
+   "RightElbow": [
+    33.7,
+    81.1,
+    0
+   ],
+   "LeftKnee": [
+    23.9,
+    78.9,
+    0
+   ],
+   "RightKnee": [
+    20.9,
+    85.1,
+    0
+   ],
+   "LeftWristFlex": [
+    -2.9,
+    2.0,
+    0
+   ],
+   "RightWristFlex": [
+    -0.1,
+    1.1,
+    0
+   ],
+   "LeftWristSide": [
+    -7.3,
+    0.0,
+    0
+   ],
+   "RightWristSide": [
+    -0.1,
+    6.1,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.3,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 139.9
+   },
+   "Right": {
+    "min_sole_cm": 0.3,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 117.5
+   }
+  },
+  "arm_sigma": 3.1,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "Spine": 0.0,
+   "LeftHandThumb2": 0.1,
+   "LeftHandIndex2": 0.1,
+   "LeftHandMiddle2": 0.1,
+   "LeftHandRing2": 0.1,
+   "LeftHandPinky2": 0.0,
+   "RightHandThumb2": 0.2,
+   "RightHandIndex2": 0.4,
+   "RightHandMiddle2": 0.2,
+   "RightHandRing2": 0.1,
+   "RightHandPinky2": 0.1
+  },
+  "stance_widen_deg": 0.0,
+  "props": [],
+  "sec": 18.1,
+  "library_file": "old_woman_mocap_library_2.blend"
+ },
+ "walk_drunk_2": {
+  "frames": 383,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.7,
+     0.0
+    ],
+    "Right": [
+     0.5,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 3.5,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    7.4,
+    84.1,
+    0
+   ],
+   "RightElbow": [
+    11.9,
+    63.3,
+    0
+   ],
+   "LeftKnee": [
+    7.6,
+    85.0,
+    0
+   ],
+   "RightKnee": [
+    9.3,
+    92.5,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.6,
+    3.0,
+    0
+   ],
+   "RightWristFlex": [
+    -0.2,
+    1.5,
+    0
+   ],
+   "LeftWristSide": [
+    -0.9,
+    1.7,
+    0
+   ],
+   "RightWristSide": [
+    -0.6,
+    0.4,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.3,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 103.0
+   },
+   "Right": {
+    "min_sole_cm": 0.3,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 117.5
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftFoot": 29.4,
+   "RightFoot": 17.4,
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.0,
+   "LeftHandMiddle2": 0.0,
+   "LeftHandRing2": 0.0,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.0,
+   "RightHandMiddle2": 0.1,
+   "RightHandRing2": 0.0
+  },
+  "stance_widen_deg": 1.1734513262661868,
+  "props": [],
+  "sec": 25.6,
+  "library_file": "old_woman_mocap_library_2.blend"
+ },
+ "walk_drunk": {
+  "frames": 1200,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.8,
+     0.0
+    ],
+    "Right": [
+     2.0,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 5.0,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    30.7,
+    63.3,
+    0
+   ],
+   "RightElbow": [
+    26.4,
+    60.5,
+    0
+   ],
+   "LeftKnee": [
+    9.8,
+    98.7,
+    0
+   ],
+   "RightKnee": [
+    8.5,
+    117.3,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.5,
+    2.5,
+    0
+   ],
+   "RightWristFlex": [
+    -0.5,
+    1.0,
+    0
+   ],
+   "LeftWristSide": [
+    -1.0,
+    0.6,
+    0
+   ],
+   "RightWristSide": [
+    -0.6,
+    0.8,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.3,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 27.2
+   },
+   "Right": {
+    "min_sole_cm": 0.3,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 26.1
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftLeg": 17.3,
+   "LeftFoot": 7.5,
+   "RightLeg": 6.7,
+   "RightFoot": 1.8,
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.0,
+   "LeftHandMiddle2": 0.0,
+   "LeftHandRing2": 0.0,
+   "RightHandThumb2": 0.1,
+   "RightHandIndex2": 0.0,
+   "RightHandMiddle2": 0.0,
+   "RightHandRing2": 0.0,
+   "Neck": 0.0
+  },
+  "stance_widen_deg": 0.0,
+  "props": [],
+  "sec": 97.2,
+  "library_file": "old_woman_mocap_library_2.blend"
+ },
+ "walk_casual": {
+  "frames": 90,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.5,
+     0.0
+    ],
+    "Right": [
+     0.4,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 0.6,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    21.9,
+    33.6,
+    0
+   ],
+   "RightElbow": [
+    22.9,
+    32.1,
+    0
+   ],
+   "LeftKnee": [
+    16.2,
+    65.1,
+    0
+   ],
+   "RightKnee": [
+    21.5,
+    71.0,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.1,
+    0.3,
+    0
+   ],
+   "RightWristFlex": [
+    -0.1,
+    0.1,
+    0
+   ],
+   "LeftWristSide": [
+    -0.1,
+    0.1,
+    0
+   ],
+   "RightWristSide": [
+    -0.1,
+    0.1,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.3,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 92.9
+   },
+   "Right": {
+    "min_sole_cm": 0.34,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 96.7
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.0,
+   "LeftHandMiddle2": 0.0,
+   "LeftHandRing2": 0.0,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.0,
+   "RightHandMiddle2": 0.0,
+   "RightHandRing2": 0.0
+  },
+  "stance_widen_deg": 0.04015505638940129,
+  "props": [],
+  "sec": 4.5,
+  "library_file": "old_woman_mocap_library_2.blend"
+ },
+ "walk_basic": {
+  "frames": 118,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.5,
+     0.0
+    ],
+    "Right": [
+     0.4,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 1.2,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    0.2,
+    31.6,
+    0
+   ],
+   "RightElbow": [
+    26.2,
+    35.5,
+    0
+   ],
+   "LeftKnee": [
+    13.9,
+    65.0,
+    0
+   ],
+   "RightKnee": [
+    10.6,
+    67.2,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.0,
+    0.2,
+    0
+   ],
+   "RightWristFlex": [
+    -0.1,
+    0.2,
+    0
+   ],
+   "LeftWristSide": [
+    -0.2,
+    0.1,
+    0
+   ],
+   "RightWristSide": [
+    -0.1,
+    0.1,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.3,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 91.6
+   },
+   "Right": {
+    "min_sole_cm": 0.3,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 92.0
+   }
+  },
+  "arm_sigma": 3.1,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.0,
+   "LeftHandMiddle2": 0.0,
+   "LeftHandRing2": 0.0,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.0,
+   "RightHandMiddle2": 0.0,
+   "RightHandRing2": 0.0
+  },
+  "stance_widen_deg": 0.23528349831296433,
+  "props": [],
+  "sec": 25.4,
+  "library_file": "old_woman_mocap_library_2.blend"
+ },
+ "walk": {
+  "frames": 195,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.6,
+     0.0
+    ],
+    "Right": [
+     0.3,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 1.4,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    21.9,
+    39.6,
+    0
+   ],
+   "RightElbow": [
+    34.0,
+    44.4,
+    0
+   ],
+   "LeftKnee": [
+    10.9,
+    51.6,
+    0
+   ],
+   "RightKnee": [
+    14.2,
+    50.8,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.9,
+    1.5,
+    0
+   ],
+   "RightWristFlex": [
+    -0.2,
+    0.2,
+    0
+   ],
+   "LeftWristSide": [
+    -0.2,
+    0.3,
+    0
+   ],
+   "RightWristSide": [
+    -0.2,
+    0.2,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.3,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 148.0
+   },
+   "Right": {
+    "min_sole_cm": 0.3,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 140.0
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftLeg": 2.5,
+   "RightLeg": 1.6,
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.0,
+   "LeftHandMiddle2": 0.0,
+   "LeftHandRing2": 0.0,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.0,
+   "RightHandMiddle2": 0.0,
+   "RightHandRing2": 0.0
+  },
+  "stance_widen_deg": 0.20019831867305735,
+  "props": [],
+  "sec": 14.9,
+  "library_file": "old_woman_mocap_library_2.blend"
+ },
+ "typing_laptop": {
+  "frames": 263,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.0,
+     0.0
+    ],
+    "Right": [
+     1.3,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 0.0,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    39.7,
+    105.4,
+    0
+   ],
+   "RightElbow": [
+    40.7,
+    108.0,
+    0
+   ],
+   "LeftKnee": [
+    18.2,
+    20.9,
+    0
+   ],
+   "RightKnee": [
+    11.4,
+    20.6,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.3,
+    1.1,
+    0
+   ],
+   "RightWristFlex": [
+    -1.3,
+    2.1,
+    0
+   ],
+   "LeftWristSide": [
+    -0.8,
+    0.9,
+    0
+   ],
+   "RightWristSide": [
+    -2.7,
+    1.3,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.65,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 2.8
+   },
+   "Right": {
+    "min_sole_cm": 6.06,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 0.0
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftLeg": 3.3,
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.0,
+   "LeftHandMiddle2": 0.0,
+   "LeftHandRing2": 0.0,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.1,
+   "RightHandMiddle2": 0.0,
+   "RightHandRing2": 0.1
+  },
+  "stance_widen_deg": 0.0,
+  "props": [
+   {
+    "kind": "chair",
+    "name": "Seat",
+    "location": [
+     -0.003774082288146019,
+     0.06709881871938705,
+     0.38728654384613037
+    ],
+    "rotation_z": 3.131284475326538,
+    "dimensions": [
+     0.4000000059604645,
+     0.2523946166038513,
+     0.03999999910593033
+    ]
+   }
+  ],
+  "sec": 25.2,
+  "library_file": "old_woman_mocap_library_2.blend"
+ },
+ "two_hand_work": {
+  "frames": 360,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.0,
+     0.0
+    ],
+    "Right": [
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 0.3,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    12.3,
+    83.7,
+    0
+   ],
+   "RightElbow": [
+    14.0,
+    93.2,
+    0
+   ],
+   "LeftKnee": [
+    8.8,
+    10.6,
+    0
+   ],
+   "RightKnee": [
+    9.6,
+    13.2,
+    0
+   ],
+   "LeftWristFlex": [
+    -2.8,
+    2.7,
+    0
+   ],
+   "RightWristFlex": [
+    -3.9,
+    2.0,
+    0
+   ],
+   "LeftWristSide": [
+    -3.2,
+    2.8,
+    0
+   ],
+   "RightWristSide": [
+    -0.9,
+    2.7,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.3,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 15.2
+   },
+   "Right": {
+    "min_sole_cm": 2.69,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 0.0
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftLeg": 8.8,
+   "LeftFoot": 3.1,
+   "RightLeg": 2.8,
+   "LeftHandThumb2": 0.1,
+   "LeftHandIndex2": 0.1,
+   "LeftHandMiddle2": 0.2,
+   "LeftHandRing2": 0.2,
+   "RightHandThumb2": 0.1,
+   "RightHandIndex2": 0.1,
+   "RightHandMiddle2": 0.0,
+   "RightHandRing2": 0.1
+  },
+  "stance_widen_deg": 0.0,
+  "props": [],
+  "sec": 27.2,
+  "library_file": "old_woman_mocap_library_2.blend"
+ },
+ "tv_channel_surf": {
+  "frames": 323,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.0,
+     0.0
+    ],
+    "Right": [
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 0.0,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    37.3,
+    86.3,
+    0
+   ],
+   "RightElbow": [
+    41.8,
+    115.4,
+    0
+   ],
+   "LeftKnee": [
+    25.8,
+    30.5,
+    0
+   ],
+   "RightKnee": [
+    11.3,
+    17.7,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.7,
+    0.6,
+    0
+   ],
+   "RightWristFlex": [
+    -1.3,
+    1.8,
+    0
+   ],
+   "LeftWristSide": [
+    -0.5,
+    0.4,
+    0
+   ],
+   "RightWristSide": [
+    -1.3,
+    0.9,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 1.43,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 1.5
+   },
+   "Right": {
+    "min_sole_cm": 0.66,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 2.2
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.0,
+   "LeftHandMiddle2": 0.0,
+   "LeftHandRing2": 0.0,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.0,
+   "RightHandMiddle2": 0.0,
+   "RightHandRing2": 0.1
+  },
+  "stance_widen_deg": 0.0,
+  "props": [
+   {
+    "kind": "chair",
+    "name": "Seat",
+    "location": [
+     -0.0019631367176771164,
+     0.08388099819421768,
+     0.3892574608325958
+    ],
+    "rotation_z": 3.1260015964508057,
+    "dimensions": [
+     0.4000000059604645,
+     0.25,
+     0.03999999910593033
+    ]
+   }
+  ],
+  "sec": 35.4,
+  "library_file": "old_woman_mocap_library_2.blend"
+ },
+ "surprised": {
+  "frames": 368,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     1.2,
+     0.0
+    ],
+    "Right": [
+     0.6,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 2.1,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    12.3,
+    90.4,
+    0
+   ],
+   "RightElbow": [
+    0.2,
+    101.4,
+    0
+   ],
+   "LeftKnee": [
+    20.4,
+    113.7,
+    0
+   ],
+   "RightKnee": [
+    17.4,
+    102.9,
+    0
+   ],
+   "LeftWristFlex": [
+    -1.5,
+    1.7,
+    0
+   ],
+   "RightWristFlex": [
+    -1.0,
+    1.2,
+    0
+   ],
+   "LeftWristSide": [
+    -0.4,
+    2.1,
+    0
+   ],
+   "RightWristSide": [
+    -0.6,
+    0.3,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.3,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 87.8
+   },
+   "Right": {
+    "min_sole_cm": 0.3,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 93.8
+   }
+  },
+  "arm_sigma": 3.1,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftFoot": 5.0,
+   "RightLeg": 1.0,
+   "RightFoot": 12.4,
+   "LeftHandThumb2": 0.1,
+   "LeftHandIndex2": 0.2,
+   "LeftHandMiddle2": 0.2,
+   "LeftHandRing2": 0.1,
+   "RightHandThumb2": 0.1,
+   "RightHandIndex2": 0.4,
+   "RightHandMiddle2": 0.1,
+   "RightHandRing2": 0.1,
+   "RightHandPinky2": 0.0,
+   "Neck": 0.5
+  },
+  "stance_widen_deg": 0.8576375908163385,
+  "props": [],
+  "sec": 45.9,
+  "library_file": "old_woman_mocap_library_2.blend"
+ },
+ "stretch_yawn": {
+  "frames": 93,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.5,
+     0.0
+    ],
+    "Right": [
+     0.4,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 0.0,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    23.6,
+    139.7,
+    0
+   ],
+   "RightElbow": [
+    27.4,
+    137.6,
+    0
+   ],
+   "LeftKnee": [
+    19.7,
+    26.5,
+    0
+   ],
+   "RightKnee": [
+    22.4,
+    41.0,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.7,
+    0.6,
+    0
+   ],
+   "RightWristFlex": [
+    -1.0,
+    0.3,
+    0
+   ],
+   "LeftWristSide": [
+    -0.6,
+    0.4,
+    0
+   ],
+   "RightWristSide": [
+    -0.4,
+    0.6,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.64,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 11.9
+   },
+   "Right": {
+    "min_sole_cm": 0.63,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 34.9
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftLeg": 0.4,
+   "RightLeg": 1.3,
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.0,
+   "LeftHandMiddle2": 0.0,
+   "LeftHandRing2": 0.0,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.0,
+   "RightHandMiddle2": 0.0,
+   "RightHandRing2": 0.0
+  },
+  "stance_widen_deg": 0.0,
+  "props": [],
+  "sec": 5.8,
+  "library_file": "old_woman_mocap_library_2.blend"
+ },
+ "sit_stool_stand_up": {
+  "frames": 579,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     1.9,
+     0.0
+    ],
+    "Right": [
+     1.1,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 2.0,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    15.7,
+    93.6,
+    0
+   ],
+   "RightElbow": [
+    30.2,
+    98.3,
+    0
+   ],
+   "LeftKnee": [
+    15.5,
+    122.1,
+    0
+   ],
+   "RightKnee": [
+    15.3,
+    129.5,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.4,
+    0.3,
+    0
+   ],
+   "RightWristFlex": [
+    -0.2,
+    0.3,
+    0
+   ],
+   "LeftWristSide": [
+    -0.3,
+    0.2,
+    0
+   ],
+   "RightWristSide": [
+    -0.7,
+    0.2,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.3,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 17.9
+   },
+   "Right": {
+    "min_sole_cm": 0.3,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 46.9
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "RightLeg": 5.0,
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.0,
+   "LeftHandMiddle2": 0.0,
+   "LeftHandRing2": 0.0,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.0,
+   "RightHandMiddle2": 0.0,
+   "RightHandRing2": 0.0
+  },
+  "stance_widen_deg": 0.0,
+  "props": [
+   {
+    "kind": "chair",
+    "name": "Seat",
+    "location": [
+     -0.6415449380874634,
+     -0.29816120862960815,
+     0.5167532563209534
+    ],
+    "rotation_z": -1.1224308013916016,
+    "dimensions": [
+     0.3999999761581421,
+     0.3012107312679291,
+     0.03999999910593033
+    ]
+   }
+  ],
+  "sec": 58.7,
+  "library_file": "old_woman_mocap_library_2.blend"
+ },
+ "sit_on_stool": {
+  "frames": 141,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.7,
+     0.0
+    ],
+    "Right": [
+     0.6,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 10.0,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    24.2,
+    65.2,
+    0
+   ],
+   "RightElbow": [
+    34.3,
+    62.8,
+    0
+   ],
+   "LeftKnee": [
+    63.6,
+    93.7,
+    0
+   ],
+   "RightKnee": [
+    57.9,
+    92.7,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.1,
+    1.0,
+    0
+   ],
+   "RightWristFlex": [
+    -0.8,
+    0.2,
+    0
+   ],
+   "LeftWristSide": [
+    -0.8,
+    0.3,
+    0
+   ],
+   "RightWristSide": [
+    -0.5,
+    0.1,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.3,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 127.8
+   },
+   "Right": {
+    "min_sole_cm": 0.3,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 148.9
+   }
+  },
+  "arm_sigma": 3.1,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftLeg": 24.8,
+   "LeftFoot": 19.8,
+   "RightLeg": 12.2,
+   "RightFoot": 20.3,
+   "Spine": 0.1,
+   "Spine1": 0.0,
+   "Spine2": 0.0,
+   "LeftHandThumb2": 0.1,
+   "LeftHandIndex2": 0.0,
+   "LeftHandMiddle2": 0.0,
+   "LeftHandRing2": 0.0,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.0,
+   "RightHandMiddle2": 0.0,
+   "RightHandRing2": 0.0,
+   "Neck": 0.0
+  },
+  "stance_widen_deg": 0.7614728803202222,
+  "props": [
+   {
+    "kind": "chair",
+    "name": "Seat",
+    "location": [
+     0.11407312750816345,
+     -0.5945587754249573,
+     0.2040259689092636
+    ],
+    "rotation_z": -2.955915689468384,
+    "dimensions": [
+     0.4000000059604645,
+     0.25,
+     0.03999999910593033
+    ]
+   }
+  ],
+  "sec": 26.4,
+  "library_file": "old_woman_mocap_library_2.blend"
+ },
+ "sit_ground": {
+  "frames": 562,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.0,
+     0.0
+    ],
+    "Right": [
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 3.0,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    10.5,
+    57.3,
+    0
+   ],
+   "RightElbow": [
+    11.2,
+    133.6,
+    0
+   ],
+   "LeftKnee": [
+    56.8,
+    79.6,
+    0
+   ],
+   "RightKnee": [
+    79.2,
+    98.0,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.1,
+    3.3,
+    0
+   ],
+   "RightWristFlex": [
+    -0.2,
+    2.6,
+    0
+   ],
+   "LeftWristSide": [
+    -9.7,
+    0.3,
+    0
+   ],
+   "RightWristSide": [
+    -0.8,
+    5.3,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.39,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 0.9
+   },
+   "Right": {
+    "min_sole_cm": 0.3,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 0.7
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftFoot": 0.7,
+   "Spine": 0.0,
+   "Spine2": 0.0,
+   "LeftArm": 0.0,
+   "LeftHand": 0.0,
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.1,
+   "LeftHandMiddle2": 0.1,
+   "LeftHandRing2": 0.1,
+   "RightArm": 0.0,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.0,
+   "RightHandMiddle2": 0.0,
+   "RightHandRing2": 0.1,
+   "Neck": 0.0
+  },
+  "stance_widen_deg": 0.0,
+  "props": [],
+  "sec": 37.6,
+  "library_file": "old_woman_mocap_library_2.blend"
+ },
+ "sit_down_get_up": {
+  "frames": 188,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     1.1,
+     0.0
+    ],
+    "Right": [
+     1.4,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 0.0,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    23.1,
+    66.4,
+    0
+   ],
+   "RightElbow": [
+    31.5,
+    72.9,
+    0
+   ],
+   "LeftKnee": [
+    23.9,
+    105.7,
+    0
+   ],
+   "RightKnee": [
+    12.3,
+    103.5,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.2,
+    16.1,
+    0
+   ],
+   "RightWristFlex": [
+    -7.1,
+    4.3,
+    0
+   ],
+   "LeftWristSide": [
+    -0.4,
+    22.2,
+    0
+   ],
+   "RightWristSide": [
+    -20.4,
+    0.2,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.31,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 15.8
+   },
+   "Right": {
+    "min_sole_cm": 0.31,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 13.2
+   }
+  },
+  "arm_sigma": 2.1,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.0,
+   "LeftHandMiddle2": 0.0,
+   "LeftHandRing2": 0.0,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.0,
+   "RightHandMiddle2": 0.0,
+   "RightHandRing2": 0.0
+  },
+  "stance_widen_deg": 0.0,
+  "props": [
+   {
+    "kind": "chair",
+    "name": "Chair_seat",
+    "location": [
+     -0.008986074477434158,
+     0.29019200801849365,
+     0.3521735966205597
+    ],
+    "rotation_z": -3.0780460834503174,
+    "dimensions": [
+     0.4524914026260376,
+     0.3713841140270233,
+     0.05000000074505806
+    ]
+   },
+   {
+    "kind": "chair",
+    "name": "Chair_leg1",
+    "location": [
+     -0.21472270786762238,
+     0.43310749530792236,
+     0.1635867953300476
+    ],
+    "rotation_z": -3.0780460834503174,
+    "dimensions": [
+     0.03999999910593033,
+     0.03999999910593033,
+     0.3271735906600952
+    ]
+   },
+   {
+    "kind": "chair",
+    "name": "Chair_leg2",
+    "location": [
+     -0.19494864344596863,
+     0.12235186994075775,
+     0.1635867953300476
+    ],
+    "rotation_z": -3.0780460834503174,
+    "dimensions": [
+     0.03999999910593033,
+     0.03999999910593033,
+     0.3271735906600952
+    ]
+   },
+   {
+    "kind": "chair",
+    "name": "Chair_leg3",
+    "location": [
+     0.17697648704051971,
+     0.45803219079971313,
+     0.1635867953300476
+    ],
+    "rotation_z": -3.0780460834503174,
+    "dimensions": [
+     0.03999999910593033,
+     0.03999999910593033,
+     0.3271735906600952
+    ]
+   },
+   {
+    "kind": "chair",
+    "name": "Chair_leg4",
+    "location": [
+     0.19675056636333466,
+     0.14727655053138733,
+     0.1635867953300476
+    ],
+    "rotation_z": -3.0780460834503174,
+    "dimensions": [
+     0.03999999910593033,
+     0.03999999910593033,
+     0.3271735906600952
+    ]
+   },
+   {
+    "kind": "chair",
+    "name": "Chair_back",
+    "location": [
+     -0.020778222009539604,
+     0.47550928592681885,
+     0.6271736025810242
+    ],
+    "rotation_z": -3.0780460834503174,
+    "dimensions": [
+     0.4524914026260376,
+     0.03999999910593033,
+     0.5
+    ]
+   }
+  ],
+  "sec": 37.5,
+  "library_file": "old_woman_mocap_library_2.blend"
+ },
+ "shrug_2": {
+  "frames": 73,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.0,
+     0.0
+    ],
+    "Right": [
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 0.0,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    29.4,
+    55.9,
+    0
+   ],
+   "RightElbow": [
+    24.4,
+    59.5,
+    0
+   ],
+   "LeftKnee": [
+    11.5,
+    14.7,
+    0
+   ],
+   "RightKnee": [
+    28.1,
+    31.9,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.3,
+    1.5,
+    0
+   ],
+   "RightWristFlex": [
+    -0.3,
+    0.6,
+    0
+   ],
+   "LeftWristSide": [
+    -0.1,
+    0.9,
+    0
+   ],
+   "RightWristSide": [
+    -1.0,
+    0.4,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.6,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 1.4
+   },
+   "Right": {
+    "min_sole_cm": 0.47,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 1.8
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "RightLeg": 1.5,
+   "Spine": 0.0,
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.0,
+   "LeftHandMiddle2": 0.0,
+   "LeftHandRing2": 0.0,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.0,
+   "RightHandMiddle2": 0.0,
+   "RightHandRing2": 0.0
+  },
+  "stance_widen_deg": 0.0,
+  "props": [],
+  "sec": 5.0,
+  "library_file": "old_woman_mocap_library_2.blend"
+ },
+ "shrug": {
+  "frames": 68,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.9,
+     0.0
+    ],
+    "Right": [
+     1.4,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 0.0,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    31.1,
+    54.4,
+    0
+   ],
+   "RightElbow": [
+    33.8,
+    78.9,
+    0
+   ],
+   "LeftKnee": [
+    11.5,
+    20.5,
+    0
+   ],
+   "RightKnee": [
+    10.3,
+    19.0,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.1,
+    2.6,
+    0
+   ],
+   "RightWristFlex": [
+    -0.5,
+    3.6,
+    0
+   ],
+   "LeftWristSide": [
+    -1.6,
+    0.1,
+    0
+   ],
+   "RightWristSide": [
+    -1.0,
+    1.5,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.39,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 1.6
+   },
+   "Right": {
+    "min_sole_cm": 5.99,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 0.0
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftHandThumb2": 0.1,
+   "LeftHandIndex2": 0.0,
+   "LeftHandMiddle2": 0.1,
+   "LeftHandRing2": 0.0,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.1,
+   "RightHandMiddle2": 0.0,
+   "RightHandRing2": 0.0
+  },
+  "stance_widen_deg": 0.0,
+  "props": [],
+  "sec": 6.7,
+  "library_file": "old_woman_mocap_library_2.blend"
+ },
+ "scared": {
+  "frames": 1200,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     1.7,
+     0.0
+    ],
+    "Right": [
+     1.8,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 3.9,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    19.2,
+    96.1,
+    0
+   ],
+   "RightElbow": [
+    25.0,
+    100.6,
+    0
+   ],
+   "LeftKnee": [
+    10.2,
+    117.1,
+    0
+   ],
+   "RightKnee": [
+    27.4,
+    117.2,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.8,
+    0.9,
+    0
+   ],
+   "RightWristFlex": [
+    -0.7,
+    0.4,
+    0
+   ],
+   "LeftWristSide": [
+    -0.6,
+    0.9,
+    0
+   ],
+   "RightWristSide": [
+    -0.5,
+    0.2,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.28,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 138.5
+   },
+   "Right": {
+    "min_sole_cm": 0.29,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 91.7
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "RightLeg": 3.0,
+   "LeftHandThumb2": 0.1,
+   "LeftHandIndex2": 0.1,
+   "LeftHandMiddle2": 0.0,
+   "LeftHandRing2": 0.1,
+   "RightHandThumb2": 0.1,
+   "RightHandIndex2": 0.1,
+   "RightHandMiddle2": 0.0,
+   "RightHandRing2": 0.0,
+   "Neck": 0.4
+  },
+  "stance_widen_deg": 0.12306115705891647,
+  "props": [],
+  "sec": 89.6,
+  "library_file": "old_woman_mocap_library_2.blend"
+ },
+ "sad": {
+  "frames": 1200,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     1.4,
+     0.0
+    ],
+    "Right": [
+     0.7,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 3.7,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    11.8,
+    41.5,
+    0
+   ],
+   "RightElbow": [
+    16.9,
+    39.2,
+    0
+   ],
+   "LeftKnee": [
+    9.9,
+    60.3,
+    0
+   ],
+   "RightKnee": [
+    11.3,
+    67.6,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.2,
+    0.6,
+    0
+   ],
+   "RightWristFlex": [
+    -0.2,
+    0.5,
+    0
+   ],
+   "LeftWristSide": [
+    -0.2,
+    0.2,
+    0
+   ],
+   "RightWristSide": [
+    -0.2,
+    0.2,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.29,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 34.5
+   },
+   "Right": {
+    "min_sole_cm": 0.3,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 72.5
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "RightLeg": 3.8,
+   "RightFoot": 1.6,
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.0,
+   "LeftHandMiddle2": 0.0,
+   "LeftHandRing2": 0.1,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.0,
+   "RightHandMiddle2": 0.0,
+   "RightHandRing2": 0.0
+  },
+  "stance_widen_deg": 0.017977598408460544,
+  "props": [],
+  "sec": 89.6,
+  "library_file": "old_woman_mocap_library_2.blend"
+ },
+ "run_to_stop": {
+  "frames": 52,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.2,
+     0.0
+    ],
+    "Right": [
+     0.2,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 3.2,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    30.5,
+    104.8,
+    0
+   ],
+   "RightElbow": [
+    42.1,
+    113.0,
+    0
+   ],
+   "LeftKnee": [
+    30.5,
+    65.0,
+    0
+   ],
+   "RightKnee": [
+    32.5,
+    57.8,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.8,
+    1.7,
+    0
+   ],
+   "RightWristFlex": [
+    -0.4,
+    0.3,
+    0
+   ],
+   "LeftWristSide": [
+    -0.7,
+    0.7,
+    0
+   ],
+   "RightWristSide": [
+    -0.1,
+    0.2,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.28,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 241.7
+   },
+   "Right": {
+    "min_sole_cm": 0.28,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 241.0
+   }
+  },
+  "arm_sigma": 3.1,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftLeg": 4.1,
+   "RightLeg": 1.4,
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.0,
+   "LeftHandMiddle2": 0.0,
+   "LeftHandRing2": 0.0,
+   "LeftHandPinky2": 0.0,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.0,
+   "RightHandMiddle2": 0.0,
+   "RightHandRing2": 0.0
+  },
+  "stance_widen_deg": 0.0,
+  "props": [],
+  "sec": 4.2,
+  "library_file": "old_woman_mocap_library_2.blend"
+ },
+ "run_start": {
+  "frames": 60,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.1,
+     0.0
+    ],
+    "Right": [
+     0.2,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 3.8,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    30.5,
+    109.8,
+    0
+   ],
+   "RightElbow": [
+    34.9,
+    99.6,
+    0
+   ],
+   "LeftKnee": [
+    7.8,
+    60.9,
+    0
+   ],
+   "RightKnee": [
+    32.0,
+    85.3,
+    0
+   ],
+   "LeftWristFlex": [
+    -1.6,
+    1.3,
+    0
+   ],
+   "RightWristFlex": [
+    -1.1,
+    1.3,
+    0
+   ],
+   "LeftWristSide": [
+    -1.3,
+    0.4,
+    0
+   ],
+   "RightWristSide": [
+    -0.1,
+    1.0,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.3,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 244.0
+   },
+   "Right": {
+    "min_sole_cm": 0.3,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 220.2
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftLeg": 1.7,
+   "LeftFoot": 1.8,
+   "RightLeg": 1.0,
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.1,
+   "LeftHandMiddle2": 0.1,
+   "LeftHandRing2": 0.1,
+   "RightHandThumb2": 0.0,
+   "RightHandMiddle2": 0.0,
+   "RightHandRing2": 0.0
+  },
+  "stance_widen_deg": 0.2787195750949923,
+  "props": [],
+  "sec": 4.6,
+  "library_file": "old_woman_mocap_library_2.blend"
+ },
+ "run_short": {
+  "frames": 25,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.0,
+     0.0
+    ],
+    "Right": [
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 0.0,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    104.0,
+    111.3,
+    0
+   ],
+   "RightElbow": [
+    96.7,
+    118.9,
+    0
+   ],
+   "LeftKnee": [
+    41.3,
+    60.7,
+    0
+   ],
+   "RightKnee": [
+    11.4,
+    79.1,
+    0
+   ],
+   "LeftWristFlex": [
+    -1.3,
+    0.3,
+    0
+   ],
+   "RightWristFlex": [
+    -0.0,
+    1.1,
+    0
+   ],
+   "LeftWristSide": [
+    -0.5,
+    -0.1,
+    0
+   ],
+   "RightWristSide": [
+    -0.1,
+    0.9,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 2.02,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 0.0
+   },
+   "Right": {
+    "min_sole_cm": 2.02,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 0.0
+   }
+  },
+  "arm_sigma": 3.1,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.1,
+   "LeftHandMiddle2": 0.1,
+   "LeftHandRing2": 0.1,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.1,
+   "RightHandMiddle2": 0.0,
+   "RightHandRing2": 0.0
+  },
+  "stance_widen_deg": 0.0,
+  "props": [],
+  "sec": 4.5,
+  "library_file": "old_woman_mocap_library_2.blend"
+ },
+ "run_jog": {
+  "frames": 41,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.0,
+     0.0
+    ],
+    "Right": [
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 3.6,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    99.2,
+    113.3,
+    0
+   ],
+   "RightElbow": [
+    101.0,
+    120.3,
+    0
+   ],
+   "LeftKnee": [
+    28.3,
+    98.1,
+    0
+   ],
+   "RightKnee": [
+    24.7,
+    88.5,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.3,
+    0.2,
+    0
+   ],
+   "RightWristFlex": [
+    -0.1,
+    0.2,
+    0
+   ],
+   "LeftWristSide": [
+    -0.1,
+    0.3,
+    0
+   ],
+   "RightWristSide": [
+    -0.2,
+    0.2,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.29,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 140.6
+   },
+   "Right": {
+    "min_sole_cm": 0.29,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 144.4
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "RightLeg": 0.3,
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.0,
+   "LeftHandMiddle2": 0.0,
+   "LeftHandRing2": 0.0,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.0,
+   "RightHandMiddle2": 0.0,
+   "RightHandRing2": 0.0
+  },
+  "stance_widen_deg": 0.0,
+  "props": [],
+  "sec": 3.3,
+  "library_file": "old_woman_mocap_library_2.blend"
+ },
+ "run": {
+  "frames": 135,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.1,
+     0.0
+    ],
+    "Right": [
+     0.3,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 3.9,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    30.0,
+    115.2,
+    0
+   ],
+   "RightElbow": [
+    36.6,
+    106.1,
+    0
+   ],
+   "LeftKnee": [
+    9.0,
+    67.7,
+    0
+   ],
+   "RightKnee": [
+    32.9,
+    64.5,
+    0
+   ],
+   "LeftWristFlex": [
+    -1.0,
+    1.8,
+    0
+   ],
+   "RightWristFlex": [
+    -0.6,
+    0.7,
+    0
+   ],
+   "LeftWristSide": [
+    -1.2,
+    0.3,
+    0
+   ],
+   "RightWristSide": [
+    -0.2,
+    0.4,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.3,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 234.1
+   },
+   "Right": {
+    "min_sole_cm": 0.3,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 211.3
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftLeg": 1.8,
+   "LeftFoot": 21.6,
+   "RightLeg": 3.4,
+   "RightFoot": 11.7,
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.1,
+   "LeftHandMiddle2": 0.1,
+   "LeftHandRing2": 0.1,
+   "LeftHandPinky2": 0.0,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.0,
+   "RightHandMiddle2": 0.0,
+   "RightHandRing2": 0.0,
+   "RightHandPinky2": 0.0
+  },
+  "stance_widen_deg": 0.9167878222561644,
+  "props": [],
+  "sec": 6.5,
+  "library_file": "old_woman_mocap_library_2.blend"
+ },
+ "quarrel": {
+  "frames": 452,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     1.6,
+     0.0
+    ],
+    "Right": [
+     0.6,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 5.0,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    18.1,
+    130.1,
+    0
+   ],
+   "RightElbow": [
+    19.7,
+    130.0,
+    0
+   ],
+   "LeftKnee": [
+    25.6,
+    63.4,
+    0
+   ],
+   "RightKnee": [
+    17.3,
+    61.2,
+    0
+   ],
+   "LeftWristFlex": [
+    -1.7,
+    4.6,
+    0
+   ],
+   "RightWristFlex": [
+    -1.6,
+    1.8,
+    0
+   ],
+   "LeftWristSide": [
+    -4.7,
+    2.5,
+    0
+   ],
+   "RightWristSide": [
+    -2.2,
+    4.0,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.3,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 80.2
+   },
+   "Right": {
+    "min_sole_cm": 0.3,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 65.3
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftFoot": 1.9,
+   "Spine": 0.0,
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.2,
+   "LeftHandMiddle2": 0.2,
+   "LeftHandRing2": 0.2,
+   "LeftHandPinky2": 0.1,
+   "RightHandThumb2": 0.1,
+   "RightHandIndex2": 0.1,
+   "RightHandMiddle2": 0.1,
+   "RightHandRing2": 0.1
+  },
+  "stance_widen_deg": 0.0,
+  "props": [],
+  "sec": 34.2,
+  "library_file": "old_woman_mocap_library_2.blend"
+ },
+ "point_direct_traffic": {
+  "frames": 1043,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     1.0,
+     0.0
+    ],
+    "Right": [
+     1.0,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 0.9,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    14.3,
+    115.4,
+    0
+   ],
+   "RightElbow": [
+    15.0,
+    105.0,
+    0
+   ],
+   "LeftKnee": [
+    14.6,
+    61.5,
+    0
+   ],
+   "RightKnee": [
+    16.6,
+    55.2,
+    0
+   ],
+   "LeftWristFlex": [
+    -4.4,
+    4.2,
+    0
+   ],
+   "RightWristFlex": [
+    -3.3,
+    4.8,
+    0
+   ],
+   "LeftWristSide": [
+    -9.5,
+    3.9,
+    0
+   ],
+   "RightWristSide": [
+    -2.9,
+    4.9,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.28,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 44.0
+   },
+   "Right": {
+    "min_sole_cm": 0.3,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 41.2
+   }
+  },
+  "arm_sigma": 3.1,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftLeg": 1.3,
+   "RightLeg": 9.3,
+   "LeftArm": 1.2,
+   "LeftHand": 0.2,
+   "LeftHandThumb2": 0.1,
+   "LeftHandIndex2": 0.1,
+   "LeftHandMiddle2": 0.1,
+   "LeftHandRing2": 0.1,
+   "RightArm": 4.6,
+   "RightHand": 0.0,
+   "RightHandThumb2": 0.2,
+   "RightHandIndex2": 0.3,
+   "RightHandMiddle2": 0.3,
+   "RightHandRing2": 0.3,
+   "Neck": 0.1
+  },
+  "stance_widen_deg": 0.0,
+  "props": [],
+  "sec": 140.0,
+  "library_file": "old_woman_mocap_library_2.blend"
+ },
+ "point": {
+  "frames": 434,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     1.2,
+     0.0
+    ],
+    "Right": [
+     0.1,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 0.8,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    12.1,
+    81.2,
+    0
+   ],
+   "RightElbow": [
+    16.6,
+    77.7,
+    0
+   ],
+   "LeftKnee": [
+    8.8,
+    12.5,
+    0
+   ],
+   "RightKnee": [
+    8.8,
+    17.4,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.1,
+    2.2,
+    0
+   ],
+   "RightWristFlex": [
+    -2.1,
+    3.5,
+    0
+   ],
+   "LeftWristSide": [
+    -0.4,
+    0.4,
+    0
+   ],
+   "RightWristSide": [
+    -0.9,
+    1.9,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.28,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 15.8
+   },
+   "Right": {
+    "min_sole_cm": 3.01,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 0.0
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftLeg": 14.6,
+   "LeftFoot": 6.0,
+   "RightLeg": 5.3,
+   "RightFoot": 5.9,
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.0,
+   "LeftHandMiddle2": 0.0,
+   "LeftHandRing2": 0.0,
+   "RightHandThumb2": 0.1,
+   "RightHandIndex2": 0.0,
+   "RightHandMiddle2": 0.1,
+   "RightHandRing2": 0.1
+  },
+  "stance_widen_deg": 0.0,
+  "props": [],
+  "sec": 31.9,
+  "library_file": "old_woman_mocap_library_2.blend"
+ },
+ "place_object": {
+  "frames": 284,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.7,
+     0.0
+    ],
+    "Right": [
+     0.7,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 11.0,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    18.8,
+    95.9,
+    0
+   ],
+   "RightElbow": [
+    26.9,
+    98.2,
+    0
+   ],
+   "LeftKnee": [
+    10.5,
+    74.2,
+    0
+   ],
+   "RightKnee": [
+    10.0,
+    66.6,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.5,
+    0.4,
+    0
+   ],
+   "RightWristFlex": [
+    -0.3,
+    0.5,
+    0
+   ],
+   "LeftWristSide": [
+    -0.2,
+    0.3,
+    0
+   ],
+   "RightWristSide": [
+    -0.2,
+    0.2,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.93,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 36.9
+   },
+   "Right": {
+    "min_sole_cm": 1.54,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 0.0
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftFoot": 5.1,
+   "RightFoot": 8.9,
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.0,
+   "LeftHandMiddle2": 0.0,
+   "LeftHandRing2": 0.0,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.0,
+   "RightHandMiddle2": 0.0,
+   "RightHandRing2": 0.0
+  },
+  "stance_widen_deg": 0.3390111561813818,
+  "props": [],
+  "sec": 13.4,
+  "library_file": "old_woman_mocap_library_2.blend"
+ },
+ "pick_up_box": {
+  "frames": 165,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.5,
+     0.0
+    ],
+    "Right": [
+     0.5,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 0.4,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    22.9,
+    102.7,
+    0
+   ],
+   "RightElbow": [
+    30.6,
+    91.8,
+    0
+   ],
+   "LeftKnee": [
+    10.1,
+    73.4,
+    0
+   ],
+   "RightKnee": [
+    15.4,
+    70.3,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.2,
+    1.4,
+    0
+   ],
+   "RightWristFlex": [
+    -0.6,
+    0.2,
+    0
+   ],
+   "LeftWristSide": [
+    -0.3,
+    0.5,
+    0
+   ],
+   "RightWristSide": [
+    -0.3,
+    0.1,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.3,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 152.4
+   },
+   "Right": {
+    "min_sole_cm": 0.3,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 140.0
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftLeg": 3.3,
+   "RightLeg": 1.5,
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.0,
+   "LeftHandMiddle2": 0.0,
+   "LeftHandRing2": 0.0,
+   "LeftHandPinky2": 0.0,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.0,
+   "RightHandMiddle2": 0.0,
+   "RightHandRing2": 0.0
+  },
+  "stance_widen_deg": 0.11951932853322081,
+  "props": [],
+  "sec": 9.4,
+  "library_file": "old_woman_mocap_library_2.blend"
+ },
+ "phone_answer": {
+  "frames": 130,
+  "check_fail": 0,
+  "check": {
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "joints": {},
+   "slide_cm": {
+    "Left": [
+     0.0,
+     0.0
+    ],
+    "Right": [
+     0.9,
+     0.0
+    ]
+   }
+  },
+  "floor_lift_cm": 0.0,
+  "jitter_fail": 0,
+  "jitter_worst": {},
+  "joint_fail": 0,
+  "joints": {
+   "LeftElbow": [
+    38.9,
+    56.7,
+    0
+   ],
+   "RightElbow": [
+    40.1,
+    140.5,
+    0
+   ],
+   "LeftKnee": [
+    23.4,
+    26.7,
+    0
+   ],
+   "RightKnee": [
+    11.0,
+    21.3,
+    0
+   ],
+   "LeftWristFlex": [
+    -0.1,
+    0.1,
+    0
+   ],
+   "RightWristFlex": [
+    -0.8,
+    3.4,
+    0
+   ],
+   "LeftWristSide": [
+    -0.2,
+    0.1,
+    0
+   ],
+   "RightWristSide": [
+    -0.4,
+    0.5,
+    0
+   ]
+  },
+  "feet_fail": 0,
+  "feet": {
+   "Left": {
+    "min_sole_cm": 0.95,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 1.7
+   },
+   "Right": {
+    "min_sole_cm": 2.2,
+    "sink_frames": 0,
+    "max_slide_mm_per_frame": 0.0
+   }
+  },
+  "arm_sigma": 1.6,
+  "hips_sigma": 1.5,
+  "clamped": {
+   "LeftHandThumb2": 0.0,
+   "LeftHandIndex2": 0.0,
+   "LeftHandMiddle2": 0.0,
+   "LeftHandRing2": 0.0,
+   "RightForeArm": 0.0,
+   "RightHandThumb2": 0.0,
+   "RightHandIndex2": 0.0,
+   "RightHandMiddle2": 0.0,
+   "RightHandRing2": 0.0
+  },
+  "stance_widen_deg": 0.0,
+  "props": [],
+  "sec": 12.8,
+  "library_file": "old_woman_mocap_library_2.blend"
+ }
+}

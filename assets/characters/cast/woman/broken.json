@@ -1,0 +1,15 @@
+{
+ "look_around": "right foot pivots on the spot while she turns round - a shoe point travels 4.4 cm on the floor (a pivot, but over the 1 cm slide rule); use a different turn or re-plant per shot",
+ "pay_handover": "right foot shuffles 13 cm along the floor during the weight shift (the actor drags the foot); use frames before/after the shuffle",
+ "phone_answer": "left foot creeps 1.02 cm (rule < 1 cm) - visually fine, marked for honesty",
+ "run_short": "0.9 s single stride: the left arm has a 4-frame vibration where the stride loops (too short to smooth without changing the swing); use 'run'",
+ "drag_heavy": "left forearm vibrates for 4 frames (36 deg/frame^2) during the hard pull at ~3.9 s of the take",
+ "get_up_from_chair": "feet slide 25-38 cm back under the knees while standing up, toes/shins dip into the fitted seat front and 9.8 cm into the floor on 15 frames - re-retarget a section and fit the chair per shot",
+ "sit_down_get_up": "4 frames of left-leg vibration at the moment she lands on the seat; the independent re-check also finds the thigh 2+ cm into the re-built seat on 8 frames (seat orientation re-derived) - mocap_test.mp4 uses this clip with its own fitted chair and passes",
+ "shrug": "left foot has a tiny 4-frame zig-zag (5 mm) - invisible at normal size, marked for honesty",
+ "high_five": "left foot slides 15 cm (fast step into the high five), shoe 2.4 cm into the floor on 3 frames",
+ "get_up_from_floor_2": "shoe 1.2 cm below the floor on 2 frames while pushing up from the ground",
+ "walk_frustrated_2": "right hand flips 133 deg in the last 4 frames of the 12 s section (source marker glitch) - use frames 1-350",
+ "sit_on_stool": "high-stool clip: right hand 5 cm into the thigh on 5 frames, right foot slides 7 cm, shoe 6 cm into the floor on 2 frames (no stool rung fitted)",
+ "walk_excited": "left arm 4-frame vibration (5 deg/frame^2) and the shoe 1.1 cm below the floor on 1 frame"
+}
