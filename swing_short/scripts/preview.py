@@ -88,14 +88,14 @@ def apply_walk_in(maker, end_xy, heading, walk_end_t=0.75):
         root, arm, meshes = maker()
         root.location = (start_xy[0], start_xy[1], 0); bpy.context.view_layer.update()
         seq = mocap.Sequence(FPS)
-        seq.add('walk', start=0.55, end=1.25, speed=0.85)
+        seq.add('walk', start=0.55, end=1.05, speed=0.8)
         while len(seq.build()[1]) < NF + 10:
             seq.add('idle_still', blend=0.35)
         res = mocap.apply(arm, seq, at=tuple(start_xy), heading=heading)
         return root, arm, meshes, res
     hd = math.radians(heading); fwd = np.array([math.sin(hd) * -1 if False else -math.sin(-hd), -math.cos(hd)])
     fwd = np.array([math.sin(hd), -math.cos(hd)])            # heading 0 -> -Y, 90 -> +X
-    start = np.asarray(end_xy) - fwd * 0.45
+    start = np.asarray(end_xy) - fwd * 0.25
     before = set(bpy.data.objects)
     X = build(start)
     fe = F(walk_end_t) - 1
