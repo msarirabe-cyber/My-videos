@@ -1,13 +1,13 @@
-"""swing_short beats 8-9 (12.20-15.80 s = scene frames 367-475).
- 8  12.20-13.50  TIME-LAPSE, camera locked on the cams.json 12.20 key; light evening ->
-                 night (moon + lamps on) -> sunrise -> bright morning; the idiot (wedged in
-                 the bucket, soap gel on his hair) changes pose in jumps: sad, asleep (head
-                 resting on the left front chain), awake, rubbing his eye.  Swing hangs still.
- 9  13.50-15.80  morning: the park worker walks up (mocap walk -> idle), stops ~0.9 m from
-                 him, right hand raised calmly palm toward him, left hand on her hip, leans
-                 in; he SCREAMS (head back, arms waving in front of him, between the chains);
-                 she pulls back ~0.2 s later.  Camera eases out of the lock -> cams.json 15.80.
-  python beat_89.py -- [--render START END] [--samples N] [--out DIR] [--check] [--save f.blend]
+"""swing_short beats 8-9, RE-TIMED voice: 10.90-14.00 s = scene frames 328-421.
+ 8  10.90-12.05  TIME-LAPSE ("nine hours" 11.04), camera locked on the cams.json 10.90 key until 11.85
+                 (light is full morning by 11.78); evening -> night (moon + lamps) -> sunrise -> morning;
+                 the idiot, wedged in the bucket with gel on his hair, both fists gripping the chains,
+                 changes pose in jumps: sad, asleep (slumped, head bowed), awake, rubbing his eye.
+ 9  12.05-14.00  morning: the park worker walks in (on screen by "park worker" 12.22), stops ~1 m from
+                 him, right palm raised at chest height, left hand on her hip, leans in; they look at
+                 each other (aim_head); "screaming" 13.08: he leans toward her (hands keep gripping);
+                 she pulls back ~0.2 s later.  Camera glides out of the lock and lands on the 14.00 key.
+  python beat_89.py -- [--render START END] [--samples N] [--res 1280] [--out DIR] [--check]
 """
 import bpy, sys, os, math, json
 import numpy as np
@@ -19,7 +19,7 @@ import closeups as cu
 
 FPS = 30
 def F(t): return int(round(t * FPS)) + 1
-F0, F1 = F(12.20), F(15.80)          # 367 .. 475
+F0, F1 = F(10.90), F(14.00)          # 328 .. 421 (re-timed voice)
 N = F1 - F0 + 1
 def L(t): return F(t) - F0           # local index
 
@@ -230,10 +230,10 @@ BASE = Mi[0].copy()                     # awake, upright, both hands on the chai
 iroot.location = (0, 0, 0)
 
 # ---- phase layout (local indices)
-I_SLEEP, I_AWAKE, I_RUB, I_MORN = L(12.50), L(13.00), L(13.25), L(13.50)
-WS = F(12.70); I_WS = WS - F0          # worker starts walking (off-frame) so she is on screen by 13.55
-I_LOOK0, I_LOOK1 = L(13.62), L(13.95)          # he turns his head to the worker
-I_SCR = L(14.66)                               # SCREAM
+I_SLEEP, I_AWAKE, I_RUB, I_MORN = L(11.10), L(11.55), L(11.75), L(12.05)
+WS = F(11.33); I_WS = WS - F0          # worker starts walking (off-frame) so she is on screen by 13.55
+I_LOOK0, I_LOOK1 = L(12.28), L(12.58)          # he turns his head to the worker
+I_SCR = L(13.08)                               # SCREAM
 for i in range(0, I_SLEEP):                    # sad: head lowered a little
     head_pitch(T, Mi, Hi, i, -14)
 
@@ -361,8 +361,8 @@ wres.M = wres.M[:nw].copy(); wres.hips = wres.hips[:nw].copy()
 wres.M = hp.upright(WT, wres.M, wres.hips)
 print('WORKER start', np.round(start, 2), 'end', np.round(wres.hips[-1, :2], 2), 'frames', len(wres.M))
 WI = lambda t: F(t) - WS
-W_RAISE0, W_RAISE1 = WI(14.25), WI(14.62)
-W_FL0, W_FL1 = WI(14.66) + 6, WI(14.66) + 12    # flinch ~0.2 s after the scream
+W_RAISE0, W_RAISE1 = WI(12.70), WI(13.04)
+W_FL0, W_FL1 = WI(13.08) + 6, WI(13.08) + 12    # flinch ~0.2 s after the scream
 Mw = wres.M; Hw = wres.hips
 # look at him (head turn + slightly down) once she is close
 idh = mocap.target_fk(T, BASE[None], Hi[:1])[0][T.j('Head')]
@@ -441,7 +441,7 @@ def face_err(TT, M, hips, f, target):
     return round(math.degrees(math.acos(np.clip(face @ d, -1, 1))), 1)
 
 
-for t in (14.0, 14.4, 14.7, 15.0, 15.5):
+for t in (12.4, 12.8, 13.1, 13.5, 13.9):
     i = L(t); k = i - I_WS
     print('GAZE', t, 'idiot->worker err deg', face_err(T, Mi, Hi, i, w_eyes[k]), 'worker->idiot err deg', face_err(WT, wres.M, wres.hips, k, i_eyes[k]))
 # hidden during the time-lapse
@@ -470,13 +470,13 @@ for Lp in info['lamps']:
     lamp_lights.append(ld)
 D = math.radians
 LIGHT = [  # time, sky1 str, sky2 str, mix, sun energy, sun color, sun rot, lamp energy
-    (12.20, 0.90, 0.0, 0.0, 2.2, (1.0, 0.72, 0.45), (D(76), 0, D(-120)), 0),
-    (12.32, 0.90, 0.0, 0.0, 2.2, (1.0, 0.72, 0.45), (D(76), 0, D(-120)), 0),
-    (12.50, 0.07, 0.0, 0.0, 0.45, (0.55, 0.68, 1.0), (D(50), 0, D(30)), 320),
-    (12.80, 0.07, 0.0, 0.0, 0.45, (0.55, 0.68, 1.0), (D(50), 0, D(30)), 320),
-    (12.95, 0.40, 0.0, 0.0, 1.4, (1.0, 0.62, 0.38), (D(80), 0, D(-150)), 0),
-    (13.08, 0.40, 0.3, 0.3, 2.2, (1.0, 0.80, 0.62), (D(66), 0, D(-147)), 0),
-    (13.20, 0.0, 1.0, 1.0, 3.6, (1.0, 0.95, 0.88), (D(48), 0, D(-140)), 0),
+    (10.90, 0.90, 0.0, 0.0, 2.2, (1.0, 0.72, 0.45), (D(76), 0, D(-120)), 0),
+    (10.98, 0.90, 0.0, 0.0, 2.2, (1.0, 0.72, 0.45), (D(76), 0, D(-120)), 0),
+    (11.12, 0.07, 0.0, 0.0, 0.45, (0.55, 0.68, 1.0), (D(50), 0, D(30)), 320),
+    (11.40, 0.07, 0.0, 0.0, 0.45, (0.55, 0.68, 1.0), (D(50), 0, D(30)), 320),
+    (11.55, 0.40, 0.0, 0.0, 1.4, (1.0, 0.62, 0.38), (D(80), 0, D(-150)), 0),
+    (11.66, 0.40, 0.3, 0.3, 2.2, (1.0, 0.80, 0.62), (D(66), 0, D(-147)), 0),
+    (11.78, 0.0, 1.0, 1.0, 3.6, (1.0, 0.95, 0.88), (D(48), 0, D(-140)), 0),
 ]
 for t, s1, s2, m, se, sc, sr, le in LIGHT:
     fr = F(t)
@@ -494,13 +494,13 @@ cam = bpy.data.objects.new('Cam', bpy.data.cameras.new('Cam')); scn.collection.o
 cam.data.sensor_fit = 'VERTICAL'
 tgt = bpy.data.objects.new('CamTgt', None); scn.collection.objects.link(tgt)
 tc = cam.constraints.new('TRACK_TO'); tc.target = tgt; tc.track_axis = 'TRACK_NEGATIVE_Z'; tc.up_axis = 'UP_Y'
-k12, k15, k18 = CAMS['12.20'], CAMS['15.80'], CAMS['18.50']
+k12, k15, k18 = CAMS['10.90'], CAMS['14.00'], CAMS['16.20']
 KEYS = [
-    (12.20, Vector(k12['loc']), Vector(k12['target']), k12['lens']),
-    (13.20, Vector(k12['loc']), Vector(k12['target']), k12['lens']),          # locked (time-lapse is in full morning light by 13.20)
-    (13.85, Vector((2.00, -3.70, 1.45)), Vector((-0.55, -0.40, 1.00)), 24),    # glide left/out: reveals the worker walking in    # eases out: both of them
-    (15.80, Vector(k15['loc']), Vector(k15['target']), k15['lens']),
-    (18.50, Vector(k18['loc']), Vector(k18['target']), k18['lens']),          # beyond the range: keeps moving at 15.80
+    (10.90, Vector(k12['loc']), Vector(k12['target']), k12['lens']),
+    (11.85, Vector(k12['loc']), Vector(k12['target']), k12['lens']),          # locked (time-lapse is in full morning light by 13.20)
+    (12.45, Vector((2.00, -3.70, 1.45)), Vector((-0.55, -0.40, 1.00)), 24),    # glide left/out: reveals the worker walking in    # eases out: both of them
+    (14.00, Vector(k15['loc']), Vector(k15['target']), k15['lens']),
+    (16.20, Vector(k18['loc']), Vector(k18['target']), k18['lens']),          # beyond the range: keeps moving at 15.80
 ]
 for t, loc, tg, lens in KEYS:
     fr = F(t)
@@ -518,7 +518,7 @@ for o in (cam, tgt, cam.data):
 # worker on screen when the voice says "park worker" (13.60)?
 from bpy_extras.object_utils import world_to_camera_view
 scn.render.resolution_y = int(arg('--res', 960)); scn.render.resolution_x = scn.render.resolution_y * 9 // 16
-for fr in range(F(13.30), F(13.70)):
+for fr in range(F(11.80), F(12.30)):
     scn.frame_set(fr)
     Pw = mocap.target_fk(WT, wres.M[fr - WS:fr - WS + 1], wres.hips[fr - WS:fr - WS + 1])[0]
     vs = [world_to_camera_view(scn, cam, Vector(tuple(Pw[WT.j(b)]))) for b in ('Head', 'Hips', 'LeftArm', 'RightArm')]
