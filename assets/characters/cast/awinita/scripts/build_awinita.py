@@ -1,0 +1,130 @@
+"""Build the cast AWINITA (Plains woman, ~30, 1.62 m) with MPFB2 (MakeHuman for Blender, CC0 base):
+body + 'default' rig with face bones + ARKit face-unit shape keys, body bones renamed to Mixamo names for
+mocap/mocap.py, three swappable outfits (separate meshes, see outfits.py).
+Run: ~/bpyenv/bin/python build_awinita.py -- <out.blend> [height_macro]"""
+import sys, os, importlib, bpy
+import addon_utils
+addon_utils.enable("bl_ext.user_default.mpfb", default_set=True)
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import numpy as np
+
+
+def imp(mod, key):
+    for m in list(sys.modules):
+        if m.endswith(mod):
+            return getattr(importlib.import_module(m), key)
+    raise ValueError(mod)
+
+
+HumanService = imp("mpfb.services.humanservice", "HumanService")
+AssetService = imp("mpfb.services.assetservice", "AssetService")
+FaceService = imp("mpfb.services.faceservice", "FaceService")
+
+args = sys.argv[sys.argv.index("--") + 1:]
+out = args[0]
+HEIGHT = float(args[1]) if len(args) > 1 else 0.57
+NAME = "Awinita"
+# MakeHuman age macro: 0.5 = 25 y, 1.0 = 90 y (linear) -> ~30 y = 0.54
+MACRO = {"gender": 0.0, "age": 0.54, "muscle": 0.52, "weight": 0.52, "proportions": 0.6, "height": HEIGHT,
+         "cupsize": 0.45, "firmness": 0.5, "race": {"asian": 0.62, "caucasian": 0.2, "african": 0.18}}
+# outfit pieces (each its own mesh). Licences: see ../README.md
+import outfits
+CLOTHES = []
+for o in outfits.OUTFITS.values():
+    for c in o["pieces"]:
+        if c not in CLOTHES:
+            CLOTHES.append(c)
+
+for o in list(bpy.data.objects):
+    bpy.data.objects.remove(o)
+
+bm = HumanService.create_human(macro_detail_dict=MACRO)
+bm.name = NAME
+FaceService.load_targets(bm, load_microsoft_visemes=False, load_meta_visemes=False, load_arkit_faceunits=True)
+rig = HumanService.add_builtin_rig(bm, "default")
+rig.name = NAME + ".rig"
+
+
+def P(name, sub):
+    p = AssetService.find_asset_absolute_path(name, asset_subdir=sub)
+    assert p, (name, sub)
+    return p
+
+
+HumanService.set_character_skin(P("young_asian_female.mhmat", "skins"), bm, skin_type="ENHANCED_SSS")
+HumanService.add_mhclo_asset(P("high-poly.mhclo", "eyes"), bm, asset_type="Eyes", material_type="PROCEDURAL_EYES")
+for f, sub, t in [("eyebrow001.mhclo", "eyebrows", "Eyebrows"), ("eyelashes01.mhclo", "eyelashes", "Eyelashes"),
+                  ("teeth_base.mhclo", "teeth", "Teeth"), ("tongue01.mhclo", "tongue", "Tongue"),
+                  (outfits.HAIR + ".mhclo", "hair", "Hair")]:
+    HumanService.add_mhclo_asset(P(f, sub), bm, asset_type=t)
+
+
+def take_delete_group(piece):
+    """MPFB writes the 'hide the body under this garment' verts into one shared 'Delete' group + MASK modifier.
+    Keep a per-garment copy so every outfit can hide only what its own garments cover."""
+    vg = bm.vertex_groups.get("Delete")
+    if vg is None:
+        for m in list(bm.modifiers):
+            if m.type == 'MASK' and m.vertex_group != 'body':
+                bm.modifiers.remove(m)
+        return
+    idx = vg.index
+    sel = [v.index for v in bm.data.vertices if any(g.group == idx and g.weight > 0.5 for g in v.groups)]
+    g2 = bm.vertex_groups.new(name="Delete." + piece)
+    if sel:
+        g2.add(sel, 1.0, 'REPLACE')
+    bm.vertex_groups.remove(vg)
+    for m in list(bm.modifiers):
+        if m.type == 'MASK' and m.vertex_group != 'body':
+            bm.modifiers.remove(m)
+
+
+import braids
+print("BRAIDS", braids.two_braids(bpy.data.objects[NAME + "." + outfits.HAIR]))
+take_delete_group("_base")
+for c in CLOTHES:
+    HumanService.add_mhclo_asset(P(c + ".mhclo", "clothes"), bm, asset_type="Clothes")
+    take_delete_group(c)
+FaceService.interpolate_targets(bm)
+
+REN = {"root": "Hips", "spine05": "Spine", "spine03": "Spine1", "spine01": "Spine2", "neck01": "Neck", "head": "Head"}
+for s, S in (("L", "Left"), ("R", "Right")):
+    REN.update({f"clavicle.{s}": f"{S}Shoulder", f"upperarm01.{s}": f"{S}Arm",
+                f"lowerarm01.{s}": f"{S}ForeArm", f"wrist.{s}": f"{S}Hand",
+                f"upperleg01.{s}": f"{S}UpLeg", f"lowerleg01.{s}": f"{S}Leg", f"foot.{s}": f"{S}Foot"})
+    for n, F in ((1, "Thumb"), (2, "Index"), (3, "Middle"), (4, "Ring"), (5, "Pinky")):
+        for k in (1, 2, 3):
+            REN[f"finger{n}-{k}.{s}"] = f"{S}Hand{F}{k}"
+for a, b in REN.items():
+    rig.data.bones[a].name = b
+
+# soles on the floor: lowest point of the body mesh (barefoot); shoes add their own sole
+dg = bpy.context.evaluated_depsgraph_get()
+
+
+def zrange(o):
+    e = o.evaluated_get(dg)
+    me = e.to_mesh()
+    c = np.empty(len(me.vertices) * 3); me.vertices.foreach_get("co", c)
+    c = c.reshape(-1, 3) @ np.array(e.matrix_world)[:3, :3].T + np.array(e.matrix_world)[:3, 3]
+    e.to_mesh_clear()
+    return c[:, 2].min(), c[:, 2].max()
+
+
+z0, z1 = zrange(bm)
+print("BODY_HEIGHT", round(z1 - z0, 4), "macro", HEIGHT)
+shoe_objs = [o for o in bpy.data.objects if o.type == 'MESH' and any(s in o.name for s in outfits.SHOES)]
+soles = min(zrange(o)[0] for o in shoe_objs) if shoe_objs else z0
+# rig sits so the shoe soles touch z=0 (all outfit shoes are fitted to the same foot; take the lowest)
+rig.location.z -= soles
+for o in bpy.data.objects:
+    print("OBJ", o.name, o.type, len(o.data.vertices) if o.type == 'MESH' else '',
+          [m.type for m in getattr(o, 'modifiers', [])])
+
+import face
+face.bake_units(rig)
+face.set_expression(rig, "neutral")
+bpy.context.scene.frame_set(1)
+bpy.ops.wm.save_as_mainfile(filepath=out, compress=True)
+print("BUILT", out)

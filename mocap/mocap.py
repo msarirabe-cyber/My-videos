@@ -346,6 +346,10 @@ ALIASES = {
     'leftupperarm': 'LeftArm', 'rightupperarm': 'RightArm', 'leftlowerarm': 'LeftForeArm', 'rightlowerarm': 'RightForeArm',
     'leftupperleg': 'LeftUpLeg', 'rightupperleg': 'RightUpLeg', 'leftlowerleg': 'LeftLeg', 'rightlowerleg': 'RightLeg',
     'lefttoes': 'LeftToeBase', 'righttoes': 'RightToeBase',
+    # MakeHuman/MPFB 'default' rig twist bones (the mesh is skinned mostly to these):
+    # count them as the limb they belong to (they follow their parent in the retarget)
+    'upperleg02l': 'LeftUpLeg', 'upperleg02r': 'RightUpLeg', 'lowerleg02l': 'LeftLeg', 'lowerleg02r': 'RightLeg',
+    'upperarm02l': 'LeftArm', 'upperarm02r': 'RightArm', 'lowerarm02l': 'LeftForeArm', 'lowerarm02r': 'RightForeArm',
 }
 
 
@@ -516,6 +520,21 @@ def two_bone_ik(Phip, Pknee, Pank, target, pole_hint):
     return knee, ank
 
 
+def _twins(T, i):
+    """other bones that map to the same canonical limb as bone i (e.g. MakeHuman twist bones upperleg02)"""
+    c = canonical(T.bnames[i])
+    return [j for j, n in enumerate(T.bnames) if j != i and canonical(n) == c]
+
+
+def _carry_twins(T, M_old, M_new, idxs):
+    """twist bones keep their offset to their limb bone when IK rotates the limb (M = world rotations)"""
+    for i in idxs:
+        D = M_new[:, i] @ np.swapaxes(M_old[:, i], -1, -2)
+        for j in _twins(T, i):
+            M_new[:, j] = D @ M_old[:, j]
+    return M_new
+
+
 def leg_ik(T, M, hips, side, target, P=None):
     """two-bone IK on one leg so the ankle (Foot head) reaches target[F,3];
     the foot keeps its world rotation; knee stays in its current plane"""
@@ -533,14 +552,14 @@ def leg_ik(T, M, hips, side, target, P=None):
     pv = pv - np.minimum(c, 0) * out
     pole = kn + pv * 2.0
     new_knee, new_ank = two_bone_ik(hp, kn, an, target, pole)
-    M = M.copy()
+    M0 = M; M = M.copy()
     R1 = swing(kn - hp, new_knee - hp)
     kn1 = hp + np.einsum('fij,fj->fi', R1, kn - hp)
     an1 = kn1 + np.einsum('fij,fj->fi', R1, an - kn)
     R2 = swing(an1 - kn1, new_ank - kn1)
     M[:, iu] = R1 @ M[:, iu]
     M[:, il] = R2 @ R1 @ M[:, il]
-    return M
+    return _carry_twins(T, M0, M, (iu, il))
 
 
 def contacts(pos, fps, thr_speed, min_len=3):
@@ -1146,14 +1165,14 @@ def arm_ik(T, M, hips, side, target, P=None):
     sh, el, wr = P[:, ia], P[:, ie], P[:, ih]
     pole = el + (el - (sh + wr) / 2) * 2.0
     new_el, new_wr = two_bone_ik(sh, el, wr, target, pole)
-    M = M.copy()
+    M0 = M; M = M.copy()
     R1 = swing(el - sh, new_el - sh)
     el1 = sh + np.einsum('fij,fj->fi', R1, el - sh)
     wr1 = el1 + np.einsum('fij,fj->fi', R1, wr - el)
     R2 = swing(wr1 - el1, new_wr - el1)
     M[:, ia] = R1 @ M[:, ia]
     M[:, ie] = R2 @ R1 @ M[:, ie]
-    return M
+    return _carry_twins(T, M0, M, (ia, ie))
 
 
 def fix_hands(arm, res, obstacles, passes=2, margin=0.004):

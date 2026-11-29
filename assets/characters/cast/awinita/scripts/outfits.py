@@ -1,0 +1,49 @@
+"""Awinita outfit: one outfit - fringed buckskin dress (elvs_fringe_leather_dress, CC BY Elvaerwyn, retextured as
+smoked deerskin) + soft moccasins (toigo_mj_cloth_shoes, CC0, retextured as buckskin).  Hair: elvs_double_mh_braid (CC0).
+    import outfits; outfits.set_outfit("buckskin")"""
+import bpy
+
+HAIR = "braid01"
+OUTFITS = {"buckskin": dict(pieces=["wdg_mycenaean_tunic", "toigo_mj_cloth_shoes"])}
+SHOES = ["toigo_mj_cloth_shoes"]
+NAME = "Awinita"
+def garment_objects(rig=None):
+    rig = rig or bpy.data.objects[NAME + ".rig"]
+    allp = {p for o in OUTFITS.values() for p in o["pieces"]}
+    out = {}
+    for o in bpy.data.objects:
+        if o.type == 'MESH' and o.parent == rig:
+            for p in allp:
+                if o.name.startswith(p) or p in o.name.lower():
+                    out[p] = o
+    return out
+
+
+def set_outfit(name, rig=None):
+    rig = rig or bpy.data.objects[NAME + ".rig"]
+    body = bpy.data.objects[NAME]
+    want = set(OUTFITS[name]["pieces"])
+    for p, o in garment_objects(rig).items():
+        on = p in want
+        o.hide_render = not on
+        o.hide_viewport = not on
+    gname = "Hide." + name
+    vg = body.vertex_groups.get(gname)
+    if vg is None:
+        vg = body.vertex_groups.new(name=gname)
+        idx = {body.vertex_groups["Delete." + p].index for p in want if ("Delete." + p) in body.vertex_groups}
+        b = body.vertex_groups.get("Delete._base")
+        if b:
+            idx.add(b.index)
+        sel = [v.index for v in body.data.vertices if any(g.group in idx and g.weight > 0.5 for g in v.groups)]
+        if sel:
+            vg.add(sel, 1.0, 'REPLACE')
+    m = body.modifiers.get("OutfitMask")
+    if m is None:
+        m = body.modifiers.new("OutfitMask", 'MASK')
+        body.modifiers.move(body.modifiers.find(m.name), 0)      # mask first (before armature/subsurf)
+    m.vertex_group = gname
+    m.invert_vertex_group = True
+    m.use_smooth = False
+    rig["outfit"] = name
+    return [o for p, o in garment_objects(rig).items() if p in want]
