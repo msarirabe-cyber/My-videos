@@ -232,8 +232,7 @@ for i in Fr:
     fr = F0 + i
     yaw = -32 * ramp(fr, F0 + 1, F(16.05)) + 64 * ramp(fr, AIM[0] + 2, AIM[1] + 2) - 32 * ramp(fr, LOW[0], LOW[0] + 12)
     tilt = 26 * ramp(fr, F0 + 1, F(16.05)) - 30 * ramp(fr, LOW[0] - 2, LOW[0] + 14)
-    head_yaw(res, i, math.radians(yaw))
-    res.M = hp.tilt_head_back(T, res.M, res.hips, [i], tilt)
+    pass                                       # head aim: see aim_head below (eyes on the cutter)
 write(res)
 I_res = res
 a_root.location = (0, 0, 0)
@@ -349,6 +348,19 @@ for ob in [CUT] + list(parts.values()):
             kp.interpolation = 'LINEAR'
 
 
+def JAW(fr):
+    set_cutter(fr); return (np.array(CUT.matrix_world) @ np.r_[J_LOC, 1])[:3]
+RIM_MID = np.array([-0.20, 0.0, 0.70])           # +A's hands on the -X rim (moves with the bucket)
+def RIM(fr):
+    Dm = seat_D(fr); return Dm[:3, :3] @ RIM_MID + Dm[:3, 3]
+def TGT_WORK(fr):                               # the firefighters' work: the jaws, then the bucket going down
+    u = ramp(fr, LOW[0], LOW[1]); return JAW(fr) * (1 - u) + RIM(fr) * u
+def TGT_IDIOT(fr):                              # the cutter above him, then firefighter A easing him down
+    u = ramp(fr, LOW[0], LOW[0] + 12); return JAW(fr) * (1 - u) + np.array([-0.62, -0.10, 1.05]) * u
+I_res.M = hp.aim_head(T, I_res.M, I_res.hips, np.array([TGT_IDIOT(F0 + i) for i in Fr]))
+write(I_res)
+
+
 def handle_world(g, fr):
     set_cutter(fr)
     return np.array(parts[g].matrix_world)
@@ -383,9 +395,7 @@ for i in Fr:
     for a, b in (SQ1, SQ2):
         lv += 7 * (ramp(fr, a - 3, a + 4) - ramp(fr, b + 1, b + 9))
     lean(rb, i, lv)
-    yaw = (-14 + 28 * ramp(fr, *AIM))
-    head_yaw(rb, i, math.radians(yaw))
-    rb.M = hp.tilt_head_back(TB, rb.M, rb.hips, [i], 12)
+rb.M = hp.aim_head(TB, rb.M, rb.hips, np.array([JAW(F0 + i) for i in Fr]))     # eyes on the jaws
 write(rb)
 
 
@@ -479,7 +489,7 @@ ra.M = hp.upright(ra.T, ra.M, ra.hips)
 TA = ra.T
 for i in Fr:                               # bends forward from the hips as he eases the bucket down
     lean(ra, i, -float(arg('--aback', 14)) + float(arg('--alean', 18)) * ramp(F0 + i, LOW[0] - 2, LOW[1] - 3))   # kneels upright, head well clear of the idiot
-    ra.M = hp.tilt_head_back(TA, ra.M, ra.hips, [i], -10 * ramp(F0 + i, LOW[0], LOW[1]))
+ra.M = hp.aim_head(TA, ra.M, ra.hips, np.array([RIM(F0 + i) for i in Fr]))     # eyes on the bucket he holds
 ra.frames = (F0, F1); write(ra)
 print('A fix_floor lift', round(mocap.fix_floor(f_arm, ra), 4))
 for (y, hz, hx), side_hint in zip(rims, ('Right', 'Left')):
@@ -518,11 +528,7 @@ def look_at(res, i, target, share=(('Neck', 0.4), ('Head', 0.6))):
         Rk = mocap.rot_axis(ax / sn, ang if b_ == 'Head' else ang * 0.4)
         for k in subtree(T_, b_):
             res.M[i, k] = Rk @ res.M[i, k]
-for i in Fr:            # the worker watches the cutting, then the bucket coming down
-    fr = F0 + i
-    cutp = C[+1] if fr < AIM[0] else C[+1] + (C[-1] - C[+1]) * ramp(fr, *AIM)
-    tg = cutp + (np.array([0.0, -0.05, 0.75]) - cutp) * ramp(fr, LOW[0], LOW[1])
-    look_at(rw, i, tg)
+rw.M = hp.aim_head(rw.T, rw.M, rw.hips, np.array([TGT_WORK(F0 + i) for i in Fr]))
 write(rw)
 
 # ================================================================== chains: whole -> cut (stub swings, lower part drops and drapes)
