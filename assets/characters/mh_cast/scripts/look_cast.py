@@ -5,6 +5,7 @@ idiot  : black hair, round dark glasses (built here, parented to the Head bone),
 officer: very short brown hair, light stubble (shader mask), navy uniform, metal badge on the chest,
          holster + cuff case on the belt (built here, parented to the Hips bone)."""
 import os, math, bpy, bmesh
+import numpy as np
 from mathutils import Vector, Matrix
 import mhlook
 from mhlook import _new, _fresh, _tex, img, skin_material, eye_material, simple_material
@@ -306,23 +307,88 @@ def _rounded_box(name, size, bevel, mat):
 
 
 def belt_kit(rig, suit):
-    """holster (right hip) and a cuff case (left hip) sitting ON the trouser belt, parented to Hips"""
+    """duty-belt pieces ON the trouser belt, parented to Hips: holster at the back of the right hip
+    (clear of the hanging right arm), cuff case at the back of the belt, left of centre"""
     hips = rig.matrix_world @ rig.data.bones["Hips"].head_local
     leather = plastic("duty_leather", (0.012, 0.012, 0.013), 0.4)
+    z = hips.z + 0.06
     out = []
-    for name, side, size, zoff in (("Officer.holster", -1, (0.05, 0.035, 0.15), -0.06),
-                                   ("Officer.cuffcase", 1, (0.07, 0.03, 0.06), 0.0)):
-        z = hips.z + 0.11
-        h = _ray_hit([suit], (side * 0.5, hips.y + 0.0, z), (-side, 0, 0))
-        assert h, name
-        o = _rounded_box(name, size, 0.008, leather)
-        o.location = h[0] + Vector((side * (size[1] / 2 + 0.002), 0, zoff))
-        o.rotation_euler = (0, 0, math.radians(90))
-        out.append(o)
+    # holster: probe from behind-right toward the hip
+    d = Vector((0.55, -0.8, 0)).normalized()          # pointing into the body from back-right (char faces -Y)
+    o0 = Vector((hips.x - 0.55 * 0.6, hips.y + 0.8 * 0.6, z))
+    h = _ray_hit([suit], o0, d)
+    assert h, "holster"
+    hol = _rounded_box("Officer.holster", (0.045, 0.035, 0.15), 0.008, leather)
+    n = h[1].normalized()
+    hol.matrix_world = Matrix.Translation(h[0] + n * (0.0175 + 0.002) + Vector((0, 0, -0.05))) @ n.to_track_quat('Y', 'Z').to_matrix().to_4x4()
+    out.append(hol)
+    # cuff case: probe from straight behind, left of centre
+    h = _ray_hit([suit], (hips.x + 0.07, hips.y + 0.6, z), (0, -1, 0))
+    assert h, "cuffcase"
+    cc = _rounded_box("Officer.cuffcase", (0.07, 0.03, 0.06), 0.008, leather)
+    n = h[1].normalized()
+    cc.matrix_world = Matrix.Translation(h[0] + n * (0.015 + 0.002)) @ n.to_track_quat('Y', 'Z').to_matrix().to_4x4()
+    out.append(cc)
     bpy.context.view_layer.update()
     for o in out:
         _bone_parent(o, rig, "Hips")
     return out
+
+
+def _rest_coords(o):
+    """object-space rest positions incl. MPFB shape keys"""
+    me = o.data
+    n = len(me.vertices)
+    co = np.empty(n * 3); me.vertices.foreach_get("co", co); co = co.reshape(n, 3)
+    if me.shape_keys:
+        kbs = me.shape_keys.key_blocks
+        base = np.empty(n * 3); kbs[0].data.foreach_get("co", base); base = base.reshape(n, 3)
+        co = base.copy()
+        for kb in kbs[1:]:
+            if kb.value and not kb.mute:
+                k = np.empty(n * 3); kb.data.foreach_get("co", k)
+                co += kb.value * (k.reshape(n, 3) - base)
+    return co
+
+
+def snug_cuffs(rig, body, suit, ease=0.005):
+    """taper the sleeve ends onto the wrist (ribbed-cuff look) so cuffs can close snugly around them.
+    Only moves sleeve vertices inward, never closer than `ease` to the skin."""
+    mw = np.array(suit.matrix_world); bw = np.array(body.matrix_world)
+    S = _rest_coords(suit) @ mw[:3, :3].T + mw[:3, 3]
+    B = _rest_coords(body) @ bw[:3, :3].T + bw[:3, 3]
+    newS = S.copy()
+    for side in ("Left", "Right"):
+        W = np.array(rig.matrix_world @ rig.data.bones[side + "Hand"].head_local)
+        E = np.array(rig.matrix_world @ rig.data.bones[side + "ForeArm"].head_local)
+        ax = (W - E) / np.linalg.norm(W - E)
+
+        def loc(P):
+            d = P - W; a = d @ ax; r = np.linalg.norm(d - np.outer(a, ax), axis=1)
+            return a, r, d - np.outer(a, ax)
+        sa, sr, sv = loc(S)
+        ba, br, _ = loc(B)
+        selS = (sa > -0.12) & (sa < 0.07) & (sr < 0.09)
+        for i in np.where(selS)[0]:
+            a = sa[i]
+            near = (np.abs(ba - a) < 0.008) & (br < 0.07)
+            if not near.any():
+                continue
+            skin = br[near].max()
+            ramp = np.clip((a + 0.10) / 0.05, 0.0, 1.0)          # 0 at 10 cm above the wrist, 1 from 5 cm
+            target = skin + ease
+            if sr[i] > target and ramp > 0:
+                r_new = sr[i] + (target - sr[i]) * ramp
+                newS[i] = W + ax * a + sv[i] / max(sr[i], 1e-6) * r_new
+    inv = np.linalg.inv(mw)
+    loc_new = newS @ inv[:3, :3].T + inv[:3, 3]
+    me = suit.data
+    flat = loc_new.ravel()
+    me.vertices.foreach_set("co", flat)
+    if me.shape_keys:
+        for kb in me.shape_keys.key_blocks:
+            kb.data.foreach_set("co", flat)
+    me.update()
 
 
 def apply(who):
@@ -371,6 +437,7 @@ def apply(who):
     bpy.context.view_layer.update()
     if who == "idiot":
         glasses(rig, body, hair)
+        snug_cuffs(rig, body, suit)
     else:
         stubble_mask(body, rig)
         badge(rig, suit)
