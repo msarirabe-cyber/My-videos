@@ -579,6 +579,24 @@ for f_ in range(fb, F1 + 1):
             mw_ = Matrix.Translation(s_['p']) @ s_['q'].to_matrix().to_4x4()
         o.matrix_world = mw_
         o.keyframe_insert('location', frame=f_); o.keyframe_insert('rotation_quaternion', frame=f_)
+if arg('--export-confetti'):
+    # state of every piece at the last frame (8.10 s) for beats 6-7 (loader: scripts/confetti.py)
+    scn.frame_set(F1)
+    pmw = PIV.matrix_world.copy(); bm_ = bone_mats()
+    out_ = dict(frame=F1, time_s=8.10, size_m=[0.020, 0.010], curl_m=0.0012, colors=CCOLS, pieces=[])
+    for k, (o, s_) in enumerate(zip(pieces, st)):
+        e = dict(id=k, color=k % len(CCOLS), state=s_['state'], world=[list(r) for r in o.matrix_world])
+        if s_['state'] == 'body':
+            e['bone'] = T.bnames[T.j(s_['ref'])]; e['bone_canonical'] = s_['ref']
+            e['local_to_bone'] = [list(r) for r in s_['local']]          # world = arm.matrix_world @ pose_bone.matrix @ local
+        elif s_['state'] == 'swing':
+            e['local_to_pivot'] = [list(r) for r in s_['local']]         # world = SwingPivot.matrix_world @ local
+        elif s_['state'] == 'fly':
+            e['velocity'] = list(s_['v'])
+        out_['pieces'].append(e)
+    import json as _json
+    _json.dump(out_, open(arg('--export-confetti'), 'w'), indent=0)
+    print('EXPORTED', arg('--export-confetti'))
 print('CONFETTI', NCONF, 'landed', n_land, 'still flying at end', sum(1 for s_ in st if s_['state'] == 'fly'))
 for o in pieces:
     for fc in o.animation_data.action.fcurves:
