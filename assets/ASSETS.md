@@ -18,6 +18,7 @@ Only **CC BY 4.0** or **CC0** assets go here. No CC BY-NC, no CC BY-SA, no Sketc
 ## Buildings and interiors
 | Name | What it is | Path | License | Credit line |
 |---|---|---|---|---|
+| ( FREE ) Burj Khalifa Dubai | Burj Khalifa tower (full height with spire). | `buildings/burj_khalifa/Burj_Khalifa_Dubai.usdz` | CC BY 4.0 | "( FREE ) Burj Khalifa Dubai" (https://skfb.ly/6YynW) by SDC PERFORMANCE™️ is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 | Bellver castle | Round castle with a round inner courtyard (Mallorca). | `buildings/bellver_castle/Bellver_castle.usdz` | CC BY 4.0 | "Bellver castle" (https://skfb.ly/6ZWYC) by 333DDD is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 | Throne room - Medieval Fantasy Challenge | Throne room interior with throne. | `buildings/throne_room/Throne_room.usdz` | CC BY 4.0 | "Throne room - Medieval Fantasy Challenge" (https://skfb.ly/69WVG) by tuturu is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 | Manhattan Fully Textured 3D Model | Manhattan city blocks. | `buildings/manhattan/Manhattan.usdz` | CC BY 4.0 | This work is based on "Manhattan Fully Textured 3D Model" (https://skfb.ly/oRwYZ) by divyans631 licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). |

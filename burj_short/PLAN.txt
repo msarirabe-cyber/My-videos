@@ -1,5 +1,6 @@
 HOW TO BUILD THE BURJ KHALIFA - shot plan (~58 s, same length as the reference). Same format as reference_bunker.mp4: ONE set seen as a CROSS-SECTION (the ground cut open like a cake), one continuous camera, no cuts. Every "But" shows the problem, every "So" builds the next visible layer. The tower is built ALL the way to the top of the spire.
-TIMES: time every beat to burj_voice.mp3 with Whisper word timings when it arrives.
+TIMES (Whisper, burj_voice.mp3 = owner's voice at 1.3x, 41.6 s; render 0-42.6 s): beat 1 0.00 (hole 1.94) | 2 2.70 | 3 5.44 (192 5.84) | 4 8.60 | 5 10.96 | 6 13.28 | 7 15.40 (ice 16.50) | 8 17.58 (pump 19.36) | 9 20.56 (600 22.90) | 10 24.12 (wind 25.32) | 11 26.74 (steps 27.38) | 12 28.80 | 13 30.90 (glass 32.94) | 14 34.96 (spire 35.82) | 15 39.40 (subscribe 40.62) | voice ends 41.32.
+Each beat starts on its time; the action lands on the key word in brackets.
 
 Script:
 1 "You want to build the Burj Khalifa, so you dig a hole in the desert."
