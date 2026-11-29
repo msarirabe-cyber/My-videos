@@ -2,7 +2,7 @@
 soap pour (owner-chosen angle: low front view, head tipped back, jug over his face).
   python preview.py -- [--render START END] [--samples N] [--out DIR] [--save f.blend]
 Frame 1 = 0.00 s, 30 fps."""
-import bpy, sys, os, math
+import bpy, sys, os, math, json
 import numpy as np
 from mathutils import Vector, Matrix
 HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.abspath(HERE + '/../..')
@@ -25,6 +25,11 @@ scn = bpy.context.scene
 scn.render.fps = FPS; scn.frame_start = 1; scn.frame_end = NF
 info = park.build(light='evening', ambulance=False)
 SW = info['swing']
+# beat45 v2 bucket (exact same seat as the helper beats, for continuity) - parts/bucket_v2.json
+_BV = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'parts', 'bucket_v2.json')))
+props.BUCKET.update(_BV['BUCKET'])
+props.hang_seat(SW, props.bucket_seat(color=_BV['color'], w=_BV['w'], d=_BV['d'], holes=[tuple(h) for h in _BV['holes']], leg_r=_BV['leg_r']), _BV['hang_z'])
+bpy.context.view_layer.update()
 
 
 def ease(t):
