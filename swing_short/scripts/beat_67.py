@@ -516,6 +516,29 @@ def _conf_lift(pieces, frames, clear=0.001, cap=0.015):
                 lifted[c.name] = lifted.get(c.name, 0) + 0.0005
     return lifted
 BODYCONF = [o for o in CONF if o.parent is arm_i]
+# pieces resting on the swing (chains/bucket): snap so the closest corner is 1.0 mm off the surface
+def _swing_snap(pieces, gap=0.001):
+    scn.frame_set(F0); bpy.context.view_layer.update()
+    trs = [hp._bvh(o) for o in [SEAT] + list(SW['chains'])]
+    out = {}
+    for c in pieces:
+        for it in range(10):
+            mw = np.array(c.matrix_world); V = np.array([tuple(v.co) for v in c.data.vertices]) @ mw[:3, :3].T + mw[:3, 3]
+            best = None
+            for q in V:
+                for t, a_, b_ in trs:
+                    r = t.find_nearest(Vector(tuple(a_[:3, :3] @ q + a_[:3, 3])))
+                    if r[0] is not None:
+                        wl = b_[:3, :3] @ np.array(r[0]) + b_[:3, 3]; d = float(np.linalg.norm(q - wl))
+                        if best is None or d < best[0]:
+                            best = (d, q, wl)
+            if abs(best[0] - gap) < 0.0003:
+                break
+            mv = (best[2] - best[1]) / (best[0] + 1e-9) * (best[0] - gap)
+            c.matrix_world = Matrix.Translation(Vector(tuple(mv))) @ c.matrix_world; bpy.context.view_layer.update()
+            out[c.name] = out.get(c.name, 0) + float(np.linalg.norm(mv))
+    return out
+print('SWINGSNAP', {k: round(v * 1000, 2) for k, v in _swing_snap([o for o in CONF if o.parent is piv]).items()})
 def _conf_settle(pieces, gap=0.0015):
     """re-attach each body piece to the bone that drives the surface under it, and set it down so its
     lowest corner sits 1.5 mm off that surface (no floating, no cutting in)"""
@@ -935,3 +958,24 @@ if '--confgap' in args:
             if d > 0.004:
                 out[c.name] = round(d * 1000, 1)
         print('CONFGAP frame', f, 'pieces with lowest corner > 4 mm off the body:', out)
+if '--swingconf' in args:
+    scn.frame_set(F0); bpy.context.view_layer.update()
+    trs = [hp._bvh(o) for o in [SEAT] + list(SW['chains'])]
+    for c in [o for o in CONF if o.parent is piv]:
+        mw = np.array(c.matrix_world); V = np.array([tuple(v.co) for v in c.data.vertices]) @ mw[:3, :3].T + mw[:3, 3]
+        sd = min(min(hp._signed(t, a, b, q) for t, a, b in trs) for q in V)
+        dmin = min(min(abs(hp._signed(t, a, b, q)) for t, a, b in trs) for q in V)
+        print('SWINGCONF', c.name, 'closest corner mm', round(dmin * 1000, 1), 'min signed mm', round(sd * 1000, 1), 'z', round(float(V[:, 2].mean()), 3))
+if '--swingvis' in args:
+    from bpy_extras.object_utils import world_to_camera_view
+    vis = []
+    for f in range(F0, F1 + 1):
+        scn.frame_set(f)
+        for c in [o for o in CONF if o.parent is piv]:
+            p = c.matrix_world.translation; v = world_to_camera_view(scn, cam, p)
+            if 0 <= v.x <= 1 and 0 <= v.y <= 1 and v.z > 0:
+                # pixel size of 1 mm at that distance (1280 px tall, vertical sensor 24 mm)
+                px = 1280 * (0.001 / v.z) * cam.data.lens / cam.data.sensor_height
+                if px > 0.5:
+                    vis.append(f); break
+    print('SWINGVIS frames where a swing piece is in view and 1 mm >= 0.5 px:', vis)
