@@ -166,6 +166,13 @@ for i in Fr:
 P = mocap.target_fk(T, res.M, res.hips)
 ank0 = {sd: P[0, T.j(sd + 'Foot')][2] for sd in ('Left', 'Right')}
 for i in Fr:
+    _thr = math.radians(float(arg('--thigh', 10))) * ramp(F0 + i, LOW[0] + 6, LOW[1])     # thighs lift a little as he lands (room in the wide leg holes)
+    if _thr > 0:
+        Pq = mocap.target_fk(T, res.M[i:i + 1], res.hips[i:i + 1])[0]
+        for sd in ('Left', 'Right'):
+            Rk = mocap.rot_axis(seat_D(F0 + i)[:3, :3] @ np.array([1.0, 0, 0]), -_thr)
+            for k in subtree(T, sd + 'UpLeg'):
+                res.M[i, k] = Rk @ res.M[i, k]
     Pi = mocap.target_fk(T, res.M[i:i + 1], res.hips[i:i + 1])[0]
     for sd in ('Left', 'Right'):
         K = Pi[T.j(sd + 'Leg')]; A_ = Pi[T.j(sd + 'Foot')]; H_ = Pi[T.j(sd + 'UpLeg')]
@@ -544,7 +551,7 @@ for y in (float(arg('--ry', -0.005)),):          # mid side wall, ~11 cm from ea
     hz = np.array([hx[0] + 0.007, y, zt])
     rims.append((y, hz, hx))
     print('RIM', y, np.round(hz, 3), np.round(hx, 3))
-A_AT = np.array([float(arg('--ax', -0.48)), float(arg('--ay', -0.70))])        # kneels at the FRONT-LEFT corner, outside the chains
+A_AT = np.array([float(arg('--ax', -0.54)), float(arg('--ay', -0.76))])        # kneels at the FRONT-LEFT corner, outside the chains
 A_DIR = np.array([0.0, -0.10]) - A_AT; A_DIR /= np.linalg.norm(A_DIR)
 f_root, f_arm, f_meshes = chars.make_firefighter(0)
 f_root.location = (A_AT[0], A_AT[1], 0); bpy.context.view_layer.update()
@@ -559,10 +566,10 @@ ra.M = ra.M[:N].copy(); ra.hips = ra.hips[:N].copy()
 ra.M = hp.upright(ra.T, ra.M, ra.hips)
 TA = ra.T
 for i in Fr:                               # bends forward from the hips as he eases the bucket down
-    lean(ra, i, float(arg('--abase', 8)) + float(arg('--alean', 10)) * ramp(F0 + i, LOW[0], LOW[1] - 1))   # leans further in while lowering
+    lean(ra, i, float(arg('--abase', 8)) + float(arg('--alean', 0)) * ramp(F0 + i, LOW[0], LOW[1] - 1))   # leans further in while lowering
 _PA = mocap.target_fk(TA, ra.M, ra.hips)
 _ank = {sd: _PA[:, TA.j(sd + 'Foot')].copy() for sd in ('Left', 'Right')}
-_sh = np.array([[*(A_DIR * float(arg('--afwd', 0.12)) * ramp(F0 + i, LOW[0], LOW[1])), 0] for i in Fr])
+_sh = np.array([[*(A_DIR * float(arg('--afwd', 0.0)) * ramp(F0 + i, LOW[0], LOW[1])), 0] for i in Fr])
 ra.hips = ra.hips + _sh
 for sd in ('Left', 'Right'):
     ra.M = mocap.leg_ik(TA, ra.M, ra.hips, sd, _ank[sd])
@@ -571,7 +578,7 @@ ra.frames = (F0, F1); write(ra)
 print('A fix_floor lift', round(mocap.fix_floor(f_arm, ra), 4)); print('A write_exact err', write(ra))
 # A steadies the swing from the front-left corner: left hand flat on the outside of the front wall at
 # the corner (just under the rim), right hand on top of the idiot's right knee (intended touch)
-A_END = F(float(arg('--arel', 15.82))) - F0
+A_END = F(float(arg('--arel', 15.75))) - F0
 jeans_o = jeans[0]
 scn.frame_set(F0); bpy.context.view_layer.update()
 _dg = bpy.context.evaluated_depsgraph_get(); _je = jeans_o.evaluated_get(_dg); _jt = BVHTree.FromObject(_je, _dg); _jm = _je.matrix_world.copy(); _ji = _jm.inverted()
