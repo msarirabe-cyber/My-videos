@@ -425,7 +425,10 @@ def animate(sc, P, M, S1, S2, S3, tank, root):
     rnd = random.Random(11)
     shard_info = []
     for s in shards:
-        c = Vector(s['c']); base = land @ Matrix.Translation(c)
+        c = Vector(s['c'])
+        lp = land.to_translation() + Vector((c.x, c.y, 0))        # where this piece was in the landed panel
+        base = Matrix.Translation(Vector((lp.x, lp.y, hthk / 2 + 0.0001)))
+        c = Vector((lp.x - land.to_translation().x, lp.y - land.to_translation().y, 0))
         dirv = Vector((c.x, c.y, 0)).normalized() if c.length > 1e-4 else Vector((1, 0, 0))
         dist = 1.6 * c.length + rnd.uniform(0.0, 0.01); spin = rnd.uniform(-35, 35)
         mats = []
@@ -514,9 +517,9 @@ def animate(sc, P, M, S1, S2, S3, tank, root):
     N.remove(N['Principled BSDF'])
     tc = N.new('ShaderNodeTexCoord'); sp = N.new('ShaderNodeSeparateXYZ'); Lk.new(tc.outputs['Generated'], sp.inputs['Vector'])
     rp = N.new('ShaderNodeValToRGB'); cr = rp.color_ramp
-    cr.elements[0].color = (1.0, 0.85, 0.35, 1); cr.elements[1].color = (1.0, 0.18, 0.02, 1); cr.elements[1].position = 0.85
+    cr.elements[0].color = (1.0, 0.55, 0.08, 1); cr.elements[1].color = (0.9, 0.08, 0.01, 1); cr.elements[1].position = 0.7
     Lk.new(sp.outputs['Z'], rp.inputs['Fac'])
-    em = N.new('ShaderNodeEmission'); em.inputs['Strength'].default_value = 9.0; Lk.new(rp.outputs['Color'], em.inputs['Color'])
+    em = N.new('ShaderNodeEmission'); em.inputs['Strength'].default_value = 3.5; Lk.new(rp.outputs['Color'], em.inputs['Color'])
     nz = N.new('ShaderNodeTexNoise'); nz.noise_dimensions = '4D'; nz.inputs['Scale'].default_value = 4.0
     fv = node_val(fm, 'FlameT', 0.0); Lk.new(fv.outputs[0], nz.inputs['W']); Lk.new(tc.outputs['Generated'], nz.inputs['Vector'])
     a = N.new('ShaderNodeMath'); a.operation = 'SUBTRACT'; Lk.new(nz.outputs['Fac'], a.inputs[0]); Lk.new(sp.outputs['Z'], a.inputs[1])
@@ -780,11 +783,11 @@ def camera(sc, P):
     ])
     segs.append([
         (40.30, sph(W_((0, P['bat_rest'].y, 0.0032)), -89, 2, 0.012), W_((0, P['bat_rest'].y, 0.0032)), 95, 0),
-        (40.75, sph(BMS, -150, 30, 0.07), BMS, 90, 0),
-        (41.50, sph(BMS, -140, 34, 0.08), BMS, 90, 0),
-        (42.40, sph(LEFT, -62, 14, 0.20), LEFT, 40, 0),
-        (43.20, sph(LEFT, -66, 12, 0.18), LEFT, 40, 0),
-        (44.56, sph(LEFT, -70, 12, 0.17), LEFT, 40, 0),
+        (40.75, sph(BMS, -25, 40, 0.075), BMS, 80, 0),
+        (41.50, sph(BMS, -18, 44, 0.085), BMS, 80, 0),
+        (42.40, sph(LEFT + Vector((-0.05, 0, 0.03)), -40, 16, 0.34), LEFT + Vector((-0.05, 0, 0.03)), 35, 0),
+        (43.20, sph(LEFT + Vector((-0.04, 0, 0.03)), -44, 15, 0.31), LEFT + Vector((-0.04, 0, 0.03)), 35, 0),
+        (44.56, sph(LEFT + Vector((-0.02, 0, 0.02)), -52, 14, 0.24), LEFT + Vector((-0.02, 0, 0.02)), 38, 0),
         (45.40, sph(LEFT, -60, 18, 0.14), LEFT, 42, 0),
         (46.60, sph(LEFT, -40, 22, 0.15), LEFT, 42, 0),
         (47.60, sph(PC, -30, 34, 0.30), PC, 40, 0),
@@ -889,7 +892,7 @@ def build():
     world_objs = [o for o in b0 if o.type in ('MESH', 'LIGHT') and o.name != 'Cutter']
     bpy.context.view_layer.update()
     # chip outline glow (key object) during beat 2
-    ol, fv = outline_for(P['chip'], grow=0.0005, strength=5.0)
+    ol, fv = outline_for(P['chip'], color=(0.3, 0.7, 1.0), grow=0.00025, strength=3.0)
     keyv(fv.outputs[0], [(2.6, 0.0), (2.9, 1.0), (4.0, 1.0), (4.3, 0.0)])
     ol.parent = P['chip']; ol.matrix_parent_inverse = Matrix(); ol.location = (0, 0, 0)
     vis([ol], [(2.6, 4.3)])

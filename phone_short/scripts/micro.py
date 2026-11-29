@@ -178,13 +178,13 @@ def build_m3():
     S['rim'] = area('M3Rim', M3 + Vector((8, 14, 6)), M3, 3.0e3, 10, (0.7, 0.8, 1.0))
     # stack (side view along -y): from bottom: copper foil, anode (black), [gap for separator], cathode (dark grey), aluminium foil
     cu = mat('CuFoil', (0.95, 0.52, 0.33), rough=0.25, metal=1.0)
-    an = mat('Anode', (0.03, 0.03, 0.035), rough=0.75)
-    ca = mat('Cathode', (0.22, 0.22, 0.24), rough=0.7)
+    an = mat('Anode', (0.09, 0.09, 0.10), rough=0.6)
+    ca = mat('Cathode', (0.30, 0.20, 0.38), rough=0.6)
     al = mat('AlFoil', (0.80, 0.81, 0.83), rough=0.25, metal=1.0)
     sep = mat('Separator', (0.95, 0.96, 1.0), rough=0.15, trans=0.75, ior=1.4)
     for p in (an, ca):   # grainy look
         nt = p.node_tree; N = nt.nodes; nz = N.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 25
-        bp = N.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.6
+        bp = N.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.25
         nt.links.new(nz.outputs['Fac'], bp.inputs['Height']); nt.links.new(bp.outputs['Normal'], N['Principled BSDF'].inputs['Normal'])
     Wd, Dp = 40.0, 12.0
     z = 0.0

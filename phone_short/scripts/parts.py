@@ -82,7 +82,7 @@ def display_mat():
     m = bpy.data.materials.new('Display'); m.use_nodes = True
     nt = m.node_tree; N = nt.nodes; Lk = nt.links
     b = N['Principled BSDF']; b.inputs['Base Color'].default_value = (0.01, 0.01, 0.012, 1)
-    b.inputs['Roughness'].default_value = 0.08; b.inputs['Coat Weight'].default_value = 1.0
+    b.inputs['Roughness'].default_value = 0.25; b.inputs['Coat Weight'].default_value = 0.0
     tc = N.new('ShaderNodeTexCoord')
     sep = N.new('ShaderNodeSeparateXYZ'); Lk.new(tc.outputs['Object'], sep.inputs['Vector'])
     on = node_val(m, 'ScreenOn', 0.0)        # overall brightness 0..1
@@ -247,9 +247,13 @@ def build(root, M):
     return P
 
 
+SHARD_MAT = []
+
+
 def shatter_pieces(src, n=26, seed=3):
     """pre-fracture the glass into n flat shards (2D Voronoi cells of the panel outline, extruded)"""
     rnd = random.Random(seed)
+    if not SHARD_MAT: SHARD_MAT.append(mat('Shard', (0.80, 0.90, 0.92), rough=0.03, trans=0.9, ior=1.5))
     h = GLASS_Z[1] - GLASS_Z[0]
     outline = [Vector((x, y)) for x, y in rrect(W - 0.0006, L - 0.0006, R - 0.0003, 4)]
     pts = [Vector((rnd.uniform(-W / 2, W / 2), rnd.uniform(-L / 2, L / 2))) for _ in range(n)]
@@ -270,7 +274,7 @@ def shatter_pieces(src, n=26, seed=3):
         if len(poly) < 3: continue
         c2 = sum(poly, Vector((0, 0))) / len(poly)
         poly = [c2 + (v - c2) * 0.985 for v in poly]          # hairline cracks between pieces
-        o = prism(f'Shard{i}', [(v.x - c2.x, v.y - c2.y) for v in poly], -h / 2, h / 2, src.data.materials[0])
+        o = prism(f'Shard{i}', [(v.x - c2.x, v.y - c2.y) for v in poly], -h / 2, h / 2, SHARD_MAT[0])
         o['c'] = (c2.x, c2.y, h / 2)
         shards.append(o)
     return shards
