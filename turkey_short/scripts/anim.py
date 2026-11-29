@@ -73,6 +73,15 @@ def load(role, outfit=None):
         else:
             print('missing texture', role, im.filepath)
     rig = [o for o in objs if o.type == 'ARMATURE'][0]
+    def under_rig(o):
+        while o is not None:
+            if o == rig:
+                return True
+            o = o.parent
+        return False
+    for o in list(objs):                             # library test props (chairs, steps ...) are not the character
+        if o.type == 'MESH' and not under_rig(o):
+            objs.remove(o); bpy.data.objects.remove(o, do_unlink=True)
     meshes = [o for o in objs if o.type == 'MESH']
     if rig.animation_data:
         rig.animation_data.action = None
@@ -83,20 +92,34 @@ def load(role, outfit=None):
     return ch
 
 
+def char_module(ch, names):
+    """import the first of `names` found in the character's scripts/ (their own API)"""
+    import importlib.util
+    if ch['scripts'] not in sys.path:
+        sys.path.insert(0, ch['scripts'])
+    for n in names:
+        p = os.path.join(ch['scripts'], n + '.py')
+        if os.path.exists(p):
+            spec = importlib.util.spec_from_file_location(n + '_' + ch['role'], p)
+            m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+            return m
+    return None
+
+
 def set_outfit(ch, key):
-    """use the character's own look script (look_<name>.set_outfit) when it has one"""
-    import importlib.util, glob
-    for p in glob.glob(os.path.join(ch['scripts'], 'look_*.py')) + glob.glob(os.path.join(ch['scripts'], 'outfits.py')):
-        if ch['scripts'] not in sys.path:
-            sys.path.insert(0, ch['scripts'])
-        spec = importlib.util.spec_from_file_location(os.path.basename(p)[:-3] + '_' + ch['role'], p)
-        m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
-        if hasattr(m, 'set_outfit'):
-            try:
-                m.set_outfit(key, ch['rig'])
-            except TypeError:
-                m.set_outfit(ch['rig'], key)
-            return True
+    """the character's own outfit switch (lead.py / outfits.py / look_*.py)"""
+    import inspect, glob
+    names = ['lead', 'outfits'] + [os.path.basename(p)[:-3] for p in glob.glob(os.path.join(ch['scripts'], 'look_*.py'))]
+    for n in names:
+        m = char_module(ch, [n])
+        if m is None or not hasattr(m, 'set_outfit'):
+            continue
+        first = list(inspect.signature(m.set_outfit).parameters)[0]
+        if first in ('r', 'rig'):
+            m.set_outfit(ch['rig'], key)
+        else:
+            m.set_outfit(key, ch['rig'])
+        return True
     return False
 
 

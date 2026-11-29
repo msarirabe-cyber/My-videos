@@ -96,7 +96,7 @@ def blink_frames(f0, f1, seed):
 # ------------------------------------------------------------------ cast + motion
 def cast_B():
     chars = {}
-    outfit = {'kid': 'school'}
+    outfit = {'kid': 'school', 'idiot': 'tee', 'wife': 'work'}
     for role in ('idiot', 'wife', 'grandma', 'kid'):
         try:
             ch = A.load(role, outfit=os.environ.get('OUTFIT_' + role.upper(), outfit.get(role)))
@@ -108,6 +108,11 @@ def cast_B():
     # idiot
     res = mocap.apply(chars['idiot']['rig'], A.seq_idiot_B(), start_frame=s, at=A.IDIOT_B_AT, heading=A.IDIOT_B_HEADING)
     A.finish(res, s)
+    lead = A.char_module(chars['idiot'], ['lead'])
+    if lead is not None:                         # free face + finger bones, relaxed hands (lead_man API)
+        lead.strip_bones(chars['idiot']['rig'], lead.FACE_BONES | lead.FINGER_BONES)
+        lead.relax_hands(chars['idiot']['rig'])
+    chars['idiot']['lead'] = lead
     chars['idiot']['res'] = res
     end_xy = res.hips[-1, :2]
     # family (beats 7-8): their own cleaned library clips + face/head overlay (family_nla.py)
@@ -136,6 +141,16 @@ def faces_B(chars):
         if role != 'idiot' or role not in chars:
             continue                              # family faces are keyed in family_nla
         ch = chars[role]
+        lead = ch.get('lead')
+        if lead is not None:
+            names = {'neutral': 'neutral', 'shock': 'shock', 'defeated': 'sad'}
+            for f, expr, sc in keys:
+                lead.key_expression(ch['rig'], names[expr], f, sc)
+            base_at = lambda f: lead.EXPRESSIONS[names[[e for ff, e, _ in keys if ff <= f][-1]]]
+            for b in blink_frames(s, END, 7):
+                if all(abs(b - ff) > 8 for ff, _, _ in keys):
+                    lead.key_blink(ch['rig'], b, base_at(b))
+            continue
         face = A.face_module(ch)
         units = drop_face_curves(ch, face)
         key_face(ch, face, keys, blink_frames(s, END, i + 3), units)
@@ -230,8 +245,8 @@ def camera_B(cam, chars):
         (A.F(11.6), Vector((door(pot.x + 0.3), -2.6, 1.0)), j('Head', A.F(11.6)), 24, 6),
         (A.F(12.4), j('Hips', A.F(12.4)) + Vector((0.6, -2.2, 1.3)), j('Head', A.F(12.4)), 26, 0),  # front retreat as he runs out
         (A.F(13.6), j('Hips', A.F(13.6)) + Vector((1.5, -2.5, 5.5)), j('Hips', A.F(13.6)), 26, 0), # crane up
-        (A.F(14.4), fc + rot(d_fam, -55) * 2.1 + Vector((0, 0, 0.25)), fc + Vector((0, 0, -0.15)), 40, 0),  # family faces
-        (A.F(16.9), fc + rot(d_fam, -22) * 1.9 + Vector((0, 0, 0.3)), mid + Vector((0, 0, 0.2)), 34, 0),     # lateral to him
+        (A.F(14.4), fc + rot(d_fam, -38) * 2.2 + Vector((0, 0, 0.2)), fc + Vector((0, 0, -0.15)), 40, 0),  # family faces
+        (A.F(16.9), fc + rot(d_fam, -16) * 1.9 + Vector((0, 0, 0.3)), mid + Vector((0, 0, 0.2)), 34, 0),     # lateral to him
         (A.F(18.0), mid + rot(-d_fam, 70) * 4.5 + Vector((0, 0, 2.6)), mid, 32, 0),                # high wide pull-back
         (END, mid + rot(-d_fam, 80) * 7.5 + Vector((0, 0, 5.5)), mid + Vector((0, 0, 0.3)), 30, 0),
     ]

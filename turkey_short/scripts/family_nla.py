@@ -16,7 +16,7 @@ FACE = {
     'grandma': dict(mod='face_ow', disappointed={'brow_inner_up': 0.55, 'brow_down': 0.2, 'frown': 0.15, 'talk_M': 0.15, 'smile': 0.05},
                     neutral={'smile': 0.12}),
     'kid': dict(mod='face_kid', wide={'eyes_wide': 0.8, 'brow_up': 0.6, 'mouth_open': 0.3}, neutral={}),
-    'wife': dict(mod='face_woman', disappointed={'brow_inner_up': 0.5, 'brow_down': 0.35, 'frown': 0.35, 'press': 0.3},
+    'wife': dict(mod='expressions', disappointed={'brows_inner_up': 0.5, 'brows_down': 0.3, 'frown': 0.3, 'lips_press': 0.3},
                  neutral={}),
 }
 
@@ -51,6 +51,8 @@ def key_face(ch, F, frame, ctrl):
     rig = ch['rig']
     if hasattr(F, 'key_face'):
         F.key_face(rig, frame, **ctrl)
+    elif hasattr(F, 'key') and hasattr(F, 'blink'):        # woman: expressions.key(rig, expr, frame)
+        F.key(rig, dict(ctrl), frame)
     elif hasattr(F, 'key_controls'):
         F.key_controls(rig, frame, ctrl)
     else:
@@ -60,6 +62,8 @@ def key_face(ch, F, frame, ctrl):
 def key_blink(ch, F, frame, base):
     if hasattr(F, 'key_blink'):
         F.key_blink(ch['rig'], frame, base)
+    elif hasattr(F, 'blink'):
+        F.blink(ch['rig'], frame, base)
 
 
 def place(ch, xy, heading):
