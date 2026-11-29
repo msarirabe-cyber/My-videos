@@ -28,3 +28,13 @@ Voice: walmart_voice.mp3 (17.9 s, normal English narrator - NOT Russian). Render
 - Cops: hands at rest, one palm raised (stop), one pointing (index straight, others curled), two gently holding his upper arms (hand ON the sleeve). One cop lifts one toy box with both hands in shot 5.
 - Kids: hands at their sides, holding a cop's hand (palms together, fingers wrapped), waving, or both hands on a cart handle.
 - Close-up stills of the cart grip and the cuffs at the stills checkpoint.
+
+## REDO FIXES (owner review of the first final - fix ALL, then re-render)
+Follow UPDATES.md 2026-11-28 REAL-LIFE STAGING.
+1. Shots 3-4 Shop With a Cop: every cop is WITH a kid, interacting, close together in the aisles by the shelves: a cop kneels at eye level and hands a kid a toy box, a cop and kid push a cart together, a kid holds a cop's hand pointing at a shelf, a kid rides in a cart a cop pushes. No one stands alone on empty floor. The high view shows these pairs at shelves.
+2. Shot 6 the stop: two cops step into his path from the side; one puts a flat hand on the front of the cart and the cart stops (no sliding), the other raises a palm; the idiot freezes, lets go of the cart and slowly raises his hands. A kid stands next to each cop, watching.
+3. Shot 7 the arrest: a cop stands BEHIND the idiot facing his back, the idiot's hands behind his back; the cop holds his wrists and closes the cuffs AROUND both wrists (nothing through the hands or sleeves - check the cuff rings frame by frame); a second cop at his side holds his other arm at the bicep.
+4. Shot 8 walking out: cops beside/behind him, one hand each on his arms; NO head or body touching (the female cop's head went through his head in the first version).
+5. No cop ever walks through another cop or anyone else - plan the paths, run the 15 cm body-gap check on every frame.
+6. Boxes rest ON the cart (no floating), cart wheels on the floor.
+7. Before sending: the "looks like real life?" line for every beat, plus the full intersection scan.
