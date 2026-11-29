@@ -305,7 +305,7 @@ for j, i in enumerate(range(I_RUB, I_MORN)):
     Mi[i] = rub_pose(gap_ok + 0.004, j * 2 * math.pi / 8)[0]
 
 # ---- morning: awake, he turns his head toward the worker
-WORK_D = np.array([-0.98, -0.70])               # where the worker stops
+WORK_D = np.array([-1.04, -0.72])               # where the worker stops
 ih = mocap.target_fk(T, BASE[None], Hi[:1])[0][T.j('Head')]
 dw = np.array([WORK_D[0] - ih[0], WORK_D[1] - ih[1]])
 yaw_w = math.degrees(math.atan2(np.cross([0, -1.0, 0], np.append(dw / np.linalg.norm(dw), 0))[2], np.dot([0, -1.0], dw / np.linalg.norm(dw))))
@@ -383,7 +383,7 @@ wroot, warm, wmeshes = WK
 HEAD_W = 122.0                                  # faces him (128 deg) turned ~6 deg toward camera; path clears the A-frame leg
 NW = N
 wseq = mocap.Sequence(FPS)
-wseq.add('walk', start=0.0, end=1.63, blend=0.3)
+wseq.add('walk', start=0.0, end=1.20, blend=0.3)
 wseq.add('idle_still', start=0.5, blend=0.45)
 wseq.add('idle_still', start=0.5, blend=0.45)
 wroot.location = (0, 0, 0); bpy.context.view_layer.update()
@@ -510,10 +510,10 @@ LIGHT = [  # time, sky1 str, sky2 str, mix, sun energy, sun color, sun rot, lamp
     (12.20, 0.90, 0.0, 0.0, 2.2, (1.0, 0.72, 0.45), (D(76), 0, D(-120)), 0),
     (12.32, 0.90, 0.0, 0.0, 2.2, (1.0, 0.72, 0.45), (D(76), 0, D(-120)), 0),
     (12.50, 0.07, 0.0, 0.0, 0.45, (0.55, 0.68, 1.0), (D(50), 0, D(30)), 320),
-    (12.88, 0.07, 0.0, 0.0, 0.45, (0.55, 0.68, 1.0), (D(50), 0, D(30)), 320),
-    (13.05, 0.40, 0.0, 0.0, 1.4, (1.0, 0.62, 0.38), (D(80), 0, D(-150)), 0),
-    (13.20, 0.40, 0.3, 0.3, 2.2, (1.0, 0.80, 0.62), (D(66), 0, D(-147)), 0),
-    (13.42, 0.0, 1.0, 1.0, 3.6, (1.0, 0.95, 0.88), (D(48), 0, D(-140)), 0),
+    (12.80, 0.07, 0.0, 0.0, 0.45, (0.55, 0.68, 1.0), (D(50), 0, D(30)), 320),
+    (12.95, 0.40, 0.0, 0.0, 1.4, (1.0, 0.62, 0.38), (D(80), 0, D(-150)), 0),
+    (13.08, 0.40, 0.3, 0.3, 2.2, (1.0, 0.80, 0.62), (D(66), 0, D(-147)), 0),
+    (13.20, 0.0, 1.0, 1.0, 3.6, (1.0, 0.95, 0.88), (D(48), 0, D(-140)), 0),
 ]
 for t, s1, s2, m, se, sc, sr, le in LIGHT:
     fr = F(t)
@@ -534,8 +534,8 @@ tc = cam.constraints.new('TRACK_TO'); tc.target = tgt; tc.track_axis = 'TRACK_NE
 k12, k15, k18 = CAMS['12.20'], CAMS['15.80'], CAMS['18.50']
 KEYS = [
     (12.20, Vector(k12['loc']), Vector(k12['target']), k12['lens']),
-    (13.50, Vector(k12['loc']), Vector(k12['target']), k12['lens']),          # locked
-    (13.95, Vector((1.95, -3.60, 1.45)), Vector((-0.40, -0.30, 1.00)), 26),    # eases out: both of them
+    (13.20, Vector(k12['loc']), Vector(k12['target']), k12['lens']),          # locked (time-lapse is in full morning light by 13.20)
+    (13.85, Vector((2.00, -3.70, 1.45)), Vector((-0.55, -0.40, 1.00)), 24),    # glide left/out: reveals the worker walking in    # eases out: both of them
     (15.80, Vector(k15['loc']), Vector(k15['target']), k15['lens']),
     (18.50, Vector(k18['loc']), Vector(k18['target']), k18['lens']),          # beyond the range: keeps moving at 15.80
 ]
@@ -554,7 +554,8 @@ for o in (cam, tgt, cam.data):
 
 # worker on screen when the voice says "park worker" (13.60)?
 from bpy_extras.object_utils import world_to_camera_view
-for fr in (F(13.40), F(13.45), F(13.50), F(13.55), F(13.60)):
+scn.render.resolution_y = int(arg('--res', 960)); scn.render.resolution_x = scn.render.resolution_y * 9 // 16
+for fr in range(F(13.30), F(13.70)):
     scn.frame_set(fr)
     Pw = mocap.target_fk(WT, wres.M[fr - WS:fr - WS + 1], wres.hips[fr - WS:fr - WS + 1])[0]
     vs = [world_to_camera_view(scn, cam, Vector(tuple(Pw[WT.j(b)]))) for b in ('Head', 'Hips', 'LeftArm', 'RightArm')]
