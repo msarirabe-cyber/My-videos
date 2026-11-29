@@ -300,7 +300,7 @@ for j, i in enumerate(range(I_RUB, I_MORN)):
     Mi[i] = rub_pose(gap_ok + 0.004, j * 2 * math.pi / 8)[0]
 
 # ---- morning: awake, he turns his head toward the worker
-WORK_D = np.array([-0.93, -0.70])               # where the worker stops
+WORK_D = np.array([-0.98, -0.70])               # where the worker stops
 ih = mocap.target_fk(T, BASE[None], Hi[:1])[0][T.j('Head')]
 dw = np.array([WORK_D[0] - ih[0], WORK_D[1] - ih[1]])
 yaw_w = math.degrees(math.atan2(np.cross([0, -1.0, 0], np.append(dw / np.linalg.norm(dw), 0))[2], np.dot([0, -1.0], dw / np.linalg.norm(dw))))
@@ -318,8 +318,8 @@ Mscr = Mi.copy()
 for i in range(I_SCR, N):
     k = i - I_SCR
     a = ramp(i, I_SCR, I_SCR + 5)
-    head_pitch(T, Mscr, Hi, i, 12 * a)
-    spine_pitch(T, Mscr, Hi, i, 7 * a)               # leans toward her as he screams (back clear of the back chains)
+    head_pitch(T, Mscr, Hi, i, 16 * a)
+    spine_pitch(T, Mscr, Hi, i, 11 * a)               # leans toward her as he screams (back clear of the back chains)
     for sd, sg in (('Left', 1), ('Right', -1)):
         pass
 HAND_SUB = {sd: hp._subtree(T, T.j(sd + 'Hand')) for sd in ('Left', 'Right')}
@@ -332,10 +332,10 @@ for i in range(I_SCR, N):
     sub = Mscr[i:i + 1].copy()
     for sd, sg, ph in (('Left', 1, 0.0), ('Right', -1, math.pi * 0.8)):
         sh = Pi[T.j(sd + 'Arm')]; out = grip[sd][1]
-        wave = 2 * math.pi * 2.6 * k / FPS + ph
-        tgt_up = sh + fwdb * 0.46 + latb * sg * (-0.05 + 0.04 * math.sin(wave)) + np.array([0, 0, -0.02 + 0.07 * math.cos(wave)])
+        wave = 2 * math.pi * 3.0 * k / FPS + ph
+        tgt_up = sh + fwdb * 0.46 + latb * sg * (-0.065 + 0.035 * math.sin(wave)) + np.array([0, 0, 0.05 + 0.07 * math.cos(wave)])
         cur = mocap.target_fk(T, Mi[i:i + 1], Hi[i:i + 1])[0][T.j(sd + 'Hand')]
-        tgt = cur + (tgt_up - cur) * a + (fwdb * 0.10) * math.sin(math.pi * a)
+        tgt = cur + (tgt_up - cur) * a + (fwdb * 0.10 - out * 0.04) * math.sin(math.pi * a)
         pole0 = sh + out * 0.5 + np.array([0, 0.3, -0.3])
         pole1 = sh + fwdb * 0.32 - latb * sg * 0.05 + np.array([0, 0, -0.6])
         g = sub.copy()
@@ -374,7 +374,7 @@ wroot, warm, wmeshes = WK
 HEAD_W = 106.0                                  # final heading (faces +X, ~20 deg toward camera)
 NW = N
 wseq = mocap.Sequence(FPS)
-wseq.add('walk', start=0.0, end=1.15, blend=0.3)
+wseq.add('walk', start=0.0, end=0.95, blend=0.3)
 wseq.add('idle_still', start=0.5, blend=0.45)
 wseq.add('idle_still', start=0.5, blend=0.45)
 wroot.location = (0, 0, 0); bpy.context.view_layer.update()
@@ -412,7 +412,7 @@ for i in range(len(Mw)):
     # right hand: raised calmly at chest height, palm toward him, fingers up
     chest = Pw[WT.j('Spine2')]
     shR = Pw[WT.j('RightArm')]
-    wr = chest + fw * 0.24 - lw * 0.16 + np.array([0, 0, 0.02])
+    wr = chest + fw * 0.30 - lw * 0.12 + np.array([0, 0, -0.10])
     sub = hp.reach(WT, Mraised[i:i + 1], Hw[i:i + 1], 'Right', wr, pole=shR - lw * 0.4 + np.array([0, 0, -0.5]))
     sub = hp.set_hand(WT, sub, 'Right', [0], np.array([0, 0, 1.0]) + to_him * 0.15, to_him)
     sub = hp.curl(WT, sub, 'Right', [0], (8, 12, 8), thumb=(8, 10, 8))
@@ -507,7 +507,7 @@ k12, k15, k18 = CAMS['12.20'], CAMS['15.80'], CAMS['18.50']
 KEYS = [
     (12.20, Vector(k12['loc']), Vector(k12['target']), k12['lens']),
     (13.50, Vector(k12['loc']), Vector(k12['target']), k12['lens']),          # locked
-    (14.95, Vector((1.95, -3.60, 1.45)), Vector((-0.30, -0.30, 1.00)), 27),    # eases out: both of them
+    (14.20, Vector((1.95, -3.60, 1.45)), Vector((-0.36, -0.30, 1.00)), 26),    # eases out: both of them
     (15.80, Vector(k15['loc']), Vector(k15['target']), k15['lens']),
     (18.50, Vector(k18['loc']), Vector(k18['target']), k18['lens']),          # beyond the range: keeps moving at 15.80
 ]
@@ -531,7 +531,7 @@ if '--check' in args:
     rep = mocap.check(iarm, ires, obstacles=obst, verbose=False)
     print('IDIOT', {k: v for k, v in rep.items() if v})
     print('CHECK worker')
-    repw = mocap.check(warm, wres, obstacles=obst, verbose=False)
+    repw = mocap.check(warm, wres, obstacles=obst + list(SW['frame']), verbose=False)
     print('WORKER', {k: v for k, v in repw.items() if v})
     # body-to-body clearance + idiot arms vs chains, every frame
     from mathutils.bvhtree import BVHTree
@@ -567,6 +567,20 @@ if '--check' in args:
         if fr >= F(13.50):
             wz = mesh_pts(wmeshes)[:, 2].min()
             wfl.append(round(float(wz) * 100, 1))
+    fr_tr = []
+    for o in SW['frame']:
+        dg = bpy.context.evaluated_depsgraph_get(); e = o.evaluated_get(dg)
+        fr_tr.append((BVHTree.FromObject(e, dg), np.linalg.inv(np.array(e.matrix_world)), np.array(e.matrix_world)))
+    wmin = 9
+    for fr in range(F(13.50), F1 + 1, 2):
+        scn.frame_set(fr); Bp = mesh_pts(wmeshes)[::3]
+        for tr, mi, mw in fr_tr:
+            for q in Bp:
+                ql = mi[:3, :3] @ q + mi[:3, 3]
+                hit = tr.find_nearest(Vector(ql), 0.3)
+                if hit[0] is not None:
+                    wmin = min(wmin, (Vector(ql) - hit[0]).length * np.linalg.norm(mw[:3, 0]))
+    print('WORKER vs swing frame min unsigned distance m', round(float(wmin), 3))
     print('WORKER-IDIOT min distance m', round(float(worst_cw), 3), 'at', wcf)
     print('WORKER lowest point per frame (cm)', wfl)
     for k_, v_ in badch.items():
