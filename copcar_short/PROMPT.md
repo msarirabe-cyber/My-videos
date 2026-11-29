@@ -12,8 +12,10 @@ Voice: copcar_voice.mp3 (15.6 s, English narrator - NOT Russian). Render 0-16.6 
 - Night: blue moonlight + warm streetlights, rim light on both characters.
 
 ## Characters (made-up people - nothing should look like the real man)
-- THE IDIOT: Cool Man (assets/characters/cool_man), dark hoodie + jeans.
-- THE OFFICER: Teen boy (assets/characters/teen_boy) made to look adult (taller build, short hair, slight stubble), dark-blue police uniform, generic badge shape (no text), belt with holster shape and cuffs. NOT The Fool. Never Mr Man Walking.
+**Owner 2026-11-29 (overrides the earlier choice):** both are MakeHuman/MPFB2 characters with full face rigs, smooth realistic look -
+`assets/characters/mh_cast` (idiot.blend / officer.blend). Use their expressions with smooth 0.15-0.4 s blends.
+- THE IDIOT: `mh_cast/idiot.blend` - styled like Cool Man (black side-swept hair, round dark glasses), dark jacket + dark jeans.
+- THE OFFICER: `mh_cast/officer.blend` - adult (~40), short hair, light stubble, navy police uniform, generic badge (no text), belt with holster and cuff case. NOT The Fool. Never Mr Man Walking.
 - Nobody else on the street.
 
 ## Sets / vehicles
