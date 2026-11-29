@@ -208,8 +208,8 @@ for X in (A, B, G, C3):
 # UPDATES 2026-11-29 "HOW TO MAKE HANDS ACTUALLY HOLD THINGS": jug WITH A HANDLE held by the
 # handle (right hand wrapped round the bar), left hand flat under the base, jug ABOVE his head
 # tipped so the spout points DOWN at the top of his head, head bowed forward, stream hits his hair.
-at = np.array([-0.6, -2.0])
-I = apply_clip(chars.make_idiot, 'idle_still', tuple(at), -90)     # faces -X
+at = np.array([1.45, -0.95])           # right of the swing frame, off-frame until the swing shot pulls back
+I = apply_clip(chars.make_idiot, 'idle_still', tuple(at), 0)       # faces -Y
 root, arm, meshes, res = I
 T = res.T; Fr = range(len(res.M)); fref = F(4.0) - 1
 res.M = hp.tilt_head_back(T, res.M, res.hips, Fr, -40)             # head bowed forward (neck limit 45)
@@ -336,7 +336,7 @@ for i, o in enumerate(soap_objs[1:]):
     o.scale = s; o.keyframe_insert('scale', frame=f0 + 6)
 
 
-hide_between(meshes + [arm] + [jug] + list(jug.children_recursive) + soap_objs, 1, F(2.60))
+hide_between(meshes + [arm] + [jug] + list(jug.children_recursive) + soap_objs, 1, F(2.72))
 
 # the empty baby swing sways gently (pendulum ~2.4 s, +-4 deg, easing out)
 piv = SW['pivot']
@@ -353,20 +353,25 @@ tc = cam.constraints.new('TRACK_TO'); tc.target = tgt; tc.track_axis = 'TRACK_NE
 face_tgt = Vector(tuple(top)) + Vector((-0.10, 0, -0.02))
 seat = SW['seat'].matrix_world.translation + Vector((0, 0, 0.25))
 m3 = Vector(tuple(meet))
+U = Vector((0.447, -0.894, 0.0)); PP = Vector((0.894, 0.447, 0.0))   # swing->men line, its right side
 pc = Vector(tuple(top)) + Vector((-0.05, 0, 0.0))          # owner-chosen pour angle: low front 3/4
 KEYS = [  # time, cam location, target, lens
-    # beat 1: LOW angle, already moving on frame 0: pushes in AND arcs ~25 deg round the two men
-    (0.00, m3 + Vector((2.85*math.cos(math.radians(-24)), 2.85*math.sin(math.radians(-24)), -0.45)), m3 + Vector((-0.05, 0.05, 0.33)), 20),
-    (0.95, m3 + Vector((2.0*math.cos(math.radians(-30)), 2.0*math.sin(math.radians(-30)), -0.45)), m3 + Vector((-0.15, 0.0, 0.33)), 28),
-    (1.82, m3 + Vector((1.75*math.cos(math.radians(1)), 1.75*math.sin(math.radians(1)), -0.42)), m3 + Vector((-0.10, 0.0, 0.33)), 28),
-    # beat 2: follows his pointing finger to the baby swing in one smooth glide, lands by 2.36
-    (2.36, Vector((0.95, -1.85, 0.92)), seat, 35),
-    (3.20, Vector((0.82, -1.70, 0.90)), seat + Vector((0, 0, -0.04)), 38),           # creep on the swaying swing
-    # beat 3: wide arc (1.2 m clear of him) onto the pour, then slow pull back
-    (3.50, Vector((-0.30, -3.20, 1.10)), Vector((-0.40, -1.10, 1.15)), 26),
-    (3.85, pc + Vector((-1.30, -1.00, -0.22)), pc + Vector((0, 0, -0.08)), 40),
-    (4.60, pc + Vector((-1.60, -1.25, -0.28)), pc + Vector((0, 0, -0.10)), 38),
-    (4.85, Vector((-0.55, -3.35, 1.05)), Vector((-0.20, -0.70, 0.85)), 30),           # arc round his left side toward the swing
+    # beat 1: LOW 3/4 view from the far side of the men; the baby swing is behind them on the same line
+    # of sight (U = from the swing towards the men, PP = image right), the camera path stays >= 0.8 m
+    # to the right of them. Moving on frame 0: small pull back to reveal the friends, then push in.
+    (0.00, m3 + U*2.60 + PP*1.20 + Vector((0, 0, -0.45)), m3 - PP*0.08 + Vector((0, 0, -0.15)), 24),
+    (0.80, m3 + U*2.95 + PP*1.30 + Vector((0, 0, -0.42)), m3 - PP*0.12 + Vector((0, 0, -0.15)), 24),
+    (1.65, m3 + U*2.30 + PP*1.20 + Vector((0, 0, -0.38)), m3 - PP*0.22 + Vector((0, 0, -0.12)), 26),
+    # beat 2: at 'fit' the camera turns with his pointing arm and glides round the men's right side to
+    # the baby swing (path stays >= 0.7 m from them and in front of the swing frame's leg)
+    (2.40, Vector((2.95, -2.60, 0.95)), seat + Vector((0, 0, -0.30)), 22),
+    (2.82, Vector((0.90, -2.20, seat.z + 0.15)), seat + Vector((-0.05, 0, -0.38)), 30),
+    # pulls back: the soap man comes into frame at the right, standing beside the swing
+    (3.25, Vector((1.45, -2.80, 1.05)), seat + Vector((0.0, 0, -0.38)), 24),
+    # beat 3: pan + push onto the pour (front-left 3/4, the owner's angle), then slow pull back
+    (4.25, pc + Vector((0.55, -1.55, -0.22)), pc + Vector((0, 0, -0.30)), 34),
+    (4.60, pc + Vector((0.70, -1.95, -0.28)), pc + Vector((0, 0, -0.32)), 32),
+    (4.85, Vector((1.60, -2.40, 1.00)), Vector((0.40, -0.50, 0.70)), 32),
 ]
 import json
 _k = json.load(open(os.path.join(HERE, 'cams.json')))['5.10']
