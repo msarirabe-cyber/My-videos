@@ -116,6 +116,17 @@ shoe_objs = [o for o in bpy.data.objects if o.type == 'MESH' and any(s in o.name
 soles = min(zrange(o)[0] for o in shoe_objs) if shoe_objs else z0
 # rig sits so the shoe soles touch z=0 (all outfit shoes are fitted to the same foot; take the lowest)
 rig.location.z -= soles
+# hair: trim the two long tendrils that hang in front of the ears (they read as stray wisps on a grandma bun)
+import bmesh
+_hair = [o for o in bpy.data.objects if o.name.startswith(NAME + ".") and outfits.HAIR in o.name][0]
+_eL = rig.matrix_world @ rig.data.bones["eye.L"].head_local
+_bm = bmesh.new(); _bm.from_mesh(_hair.data)
+_mw = _hair.matrix_world
+_kill = [v for v in _bm.verts if (_mw @ v.co).z < _eL.z - 0.025 and abs((_mw @ v.co).x) > 0.04 and (_mw @ v.co).y < _eL.y + 0.10]
+print("TRIM hair verts", len(_kill))
+bmesh.ops.delete(_bm, geom=_kill, context='VERTS')
+_bm.to_mesh(_hair.data); _bm.free(); _hair.data.update()
+
 # layering: skirt / slacks waistbands stay under the sweater / blouse
 import fitcloth
 _g = {o.name.split(".", 1)[1]: o for o in bpy.data.objects if o.type == 'MESH' and o.name.startswith(NAME + ".")}

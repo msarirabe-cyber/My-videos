@@ -15,10 +15,16 @@ rep = limits.add(rig)
 json.dump(rep, open(os.path.join(HERE, "..", "joint_limits.json"), "w"), indent=1)
 posefix.relax_hands(rig)
 face.set_expression(rig, "neutral")
+TEXD = os.path.abspath(os.path.join(HERE, "..", "textures"))
+bpy.ops.outliner.orphans_purge(do_recursive=True)
+for im in list(bpy.data.images):
+    if im.source == 'FILE' and im.filepath:
+        base = os.path.basename(im.filepath)
+        if os.path.exists(os.path.join(TEXD, base)):
+            im.filepath = "//" + os.path.relpath(os.path.join(TEXD, base), os.path.dirname(os.path.abspath(a[1])))
+        elif im.users == 0:
+            bpy.data.images.remove(im)
+bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(a[1]), compress=True, relative_remap=False)
 for im in bpy.data.images:
-    if im.source == 'FILE' and not im.packed_file and im.filepath:
-        p = bpy.path.abspath(im.filepath)
-        if os.path.exists(p):
-            im.filepath = bpy.path.relpath(p, start=os.path.dirname(os.path.abspath(a[1])))
-bpy.ops.wm.save_as_mainfile(filepath=a[1], compress=True, relative_remap=True)
+    print('IMG', im.name, im.filepath, os.path.exists(bpy.path.abspath(im.filepath)))
 print("SAVED", a[1])

@@ -122,5 +122,5 @@ save(rgb, al, "ow_boots_diffuse.png", 1024)
 a, al = load(f"{D}/hair/elvs_50s_updo/patsytex1_fixed.png")   # original PNG has a chunk PIL rejects: re-saved with Blender
 L = lum(a)
 n = L / (np.percentile(L[al > 0.5], 85) + 1e-4)
-grey = np.clip(0.35 + 0.6 * n, 0, 1.15)[..., None] * np.array([0.62, 0.61, 0.60])
+grey = np.clip(0.15 + 0.95 * n ** 1.4, 0, 1.2)[..., None] * np.array([0.60, 0.59, 0.58])
 save(grey, al, "ow_hair_diffuse.png", 1024)

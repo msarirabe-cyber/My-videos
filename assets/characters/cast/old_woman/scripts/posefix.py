@@ -54,9 +54,26 @@ def leg_ik_forward(T, M, hips, side, target, P=None):
 
 mocap.leg_ik = leg_ik_forward
 
+def gsmooth(x, sigma, axis=0):
+    """Gaussian smoothing with odd (point-reflected) padding: keeps the slope at the clip ends, so a smoothed clip
+    does not flatten out (and kink) on its first / last frames"""
+    from scipy.ndimage import gaussian_filter1d
+    x = np.asarray(x, float)
+    n = x.shape[axis]
+    k = int(min(n - 1, max(2, round(4 * sigma))))
+    if k < 1:
+        return x
+    xs = np.moveaxis(x, axis, 0)
+    a = 2 * xs[0] - xs[k:0:-1]
+    b = 2 * xs[-1] - xs[-2:-k - 2:-1]
+    y = gaussian_filter1d(np.concatenate([a, xs, b]), sigma, axis=0, mode='nearest')[k:k + n]
+    return np.moveaxis(y, 0, axis)
+
+
 # stoop (degrees, forward flexion about the body's left-right axis), applied in each bone's own frame
 STOOP = {"Spine1": 5.0, "Spine2": 9.0, "Neck": -6.0, "Head": -4.0}
-FINGER_RELAX = {"Index": (8, 14, 10), "Middle": (11, 17, 12), "Ring": (14, 20, 14), "Pinky": (18, 24, 16), "Thumb": (0, 8, 10)}
+FINGER_RELAX = {"Index": (8, 14, 10), "Middle": (11, 17, 12), "Ring": (14, 20, 14), "Pinky": (18, 24, 16), "Thumb": (10, 10, 8)}
+THUMB_AX = {1: (0.0, 0.0, 1.0), 2: (1.0, 0.0, 0.0), 3: (1.0, 0.0, 0.0)}   # thumb opposes about +Z (see hands.py)
 
 
 def descendants(T, i):
@@ -93,9 +110,9 @@ def smooth_motion(M, hips, sigma=1.0, median=5):
         # single-frame glitches in the CMU data (marker swaps) -> 5-frame median first, then Gaussian
         q = median_filter(q, size=(median, 1, 1), mode='nearest')
         hips = median_filter(hips, size=(median, 1), mode='nearest')
-    q = gaussian_filter1d(q, sigma, axis=0, mode='nearest')
+    q = gsmooth(q, sigma)
     q /= np.linalg.norm(q, axis=-1, keepdims=True)
-    hips = gaussian_filter1d(hips, sigma, axis=0, mode='nearest')
+    hips = gsmooth(hips, sigma)
     return quat_to_mat(q), hips
 
 
@@ -204,6 +221,72 @@ def widen_stance(T, M, hips, rad, margin=0.006):
     return M, float(np.degrees(ang.max()))
 
 
+def knees_apart(T, M, hips, rad, margin=0.006, iters=4):
+    """separate overlapping thighs / shins by swinging each knee OUT about its own hip-ankle line: the ankle (and the
+    planted foot) does not move at all, only the knee goes outward"""
+    from scipy.ndimage import gaussian_filter1d, maximum_filter1d
+    total = np.zeros(len(M))
+    for _ in range(iters):
+        P = target_fk(T, M, hips)
+        need = np.zeros(len(M))
+        for a, b, tol in (("l_shin", "r_shin", 0.0), ("l_thigh", "r_thigh", 0.035)):
+            d = mocap._seg_dist(*mocap.seg_ends(T, a, P), *mocap.seg_ends(T, b, P))
+            need = np.maximum(need, rad[a] + rad[b] - tol + margin - d)
+        if need.max() <= 0:
+            break
+        need = gaussian_filter1d(maximum_filter1d(np.maximum(need, 0), 7), 1.5)
+        for s, sgn in (("Left", 1.0), ("Right", -1.0)):
+            iu, il, ia = T.map[s + 'UpLeg'], T.map[s + 'Leg'], T.map[s + 'Foot']
+            hp, kn, an = P[:, iu], P[:, il], P[:, ia]
+            axis = an - hp
+            axn = axis / (np.linalg.norm(axis, axis=-1, keepdims=True) + 1e-9)
+            off = kn - hp - (((kn - hp) * axn).sum(-1, keepdims=True)) * axn
+            r = np.maximum(np.linalg.norm(off, axis=-1), 0.03)
+            ang = np.arcsin(np.clip(need / 2 / r, 0, 0.5))
+            # sign: rotate so the knee moves toward the body's outside (+X for her left in the pelvis frame)
+            h = T.map['Hips']
+            out = np.einsum('fij,j->fi', M[:, h] @ T.R[h].T, np.array([sgn, 0.0, 0.0]))
+            test = np.cross(axn, off)                       # direction the knee moves for a + rotation
+            sign = np.sign((test * out).sum(-1)); sign[sign == 0] = 1
+            R = rot_axis(axn, ang * sign)
+            keep = {j: M[:, j].copy() for j in descendants(T, ia)}
+            ids = descendants(T, iu)
+            for tw in mocap._twins(T, iu):
+                if tw not in ids:
+                    ids += descendants(T, tw)
+            for j in ids:
+                M[:, j] = R @ M[:, j]
+            for j, m in keep.items():
+                M[:, j] = m
+        total += need
+    return M
+
+
+def smooth_hips_keep_feet(T, M, hips, sigma=1.5):
+    """smooth the pelvis path + rotation (foot planting leaves small steps), then re-solve both legs so the ankles
+    stay exactly where they were planted (foot rotations kept)"""
+    from scipy.ndimage import gaussian_filter1d
+    P = target_fk(T, M, hips)
+    ank = {s: P[:, T.map[s + 'Foot']].copy() for s in ("Left", "Right")}
+    feet = {s: {j: M[:, j].copy() for j in descendants(T, T.map[s + 'Foot'])} for s in ("Left", "Right")}
+    h = T.map['Hips']
+    q = mat_to_quat(M[:, h])
+    for t in range(1, len(q)):
+        if np.dot(q[t], q[t - 1]) < 0:
+            q[t] = -q[t]
+    q = gsmooth(q, sigma); q /= np.linalg.norm(q, axis=-1, keepdims=True)
+    Rn = quat_to_mat(q)
+    D = Rn @ np.swapaxes(M[:, h], -1, -2)
+    for j in descendants(T, h):
+        M[:, j] = D @ M[:, j]
+    hips = gsmooth(hips, sigma)
+    for s in ("Left", "Right"):
+        for j, m in feet[s].items():
+            M[:, j] = m
+        M = leg_ik_forward(T, M, hips, s, ank[s])
+    return M, hips
+
+
 def bases_from_M(T, M):
     B = np.empty_like(M)
     for i in range(len(T.bnames)):
@@ -283,7 +366,7 @@ def level_head(T, M, hips, max_deg=25.0):
 
 
 def apply_clean(arm, seq, start_frame=1, at=(0.0, 0.0), heading=0.0, floor_z=0.0, name=None,
-                sigma=1.5, plant=True, stoop_scale=1.0, relax=True, sigma2=1.5):
+                sigma=1.5, plant=True, stoop_scale=1.0, relax=True, sigma2=1.5, hips_sigma=1.5):
     import bpy
     if arm.animation_data:
         arm.animation_data.action = None
@@ -311,6 +394,8 @@ def apply_clean(arm, seq, start_frame=1, at=(0.0, 0.0), heading=0.0, floor_z=0.0
         M, hips = smooth_motion(M, hips, sigma2, median=0)
         M, hips, finfo = mocap.foot_plant(T, M, hips, seq.fps, floor_z)
         info.update(finfo)
+        M, hips = smooth_hips_keep_feet(T, M, hips, hips_sigma)
+        M = knees_apart(T, M, hips, rad)
     M, info['clamped_post'] = clamp_limits(T, M, arm)
     act = write_action(T, M, hips, start_frame, name or ('mocap_' + '+'.join(i['clip'] for i in seq.items)))
     clean_action(arm, act, start_frame, relax)
@@ -347,7 +432,7 @@ def smooth_action_upper(arm, act, sigma=1.2, arm_sigma=None, bones=None):
             if np.dot(q[t], q[t - 1]) < 0:
                 q[t] = -q[t]
         sg = arm_sigma if (arm_sigma and any(k in bn for k in ("Arm", "Hand", "arm"))) else sigma
-        q = gaussian_filter1d(q, sg, axis=0, mode='nearest')
+        q = gsmooth(q, sg)
         q /= np.linalg.norm(q, axis=1, keepdims=True)
         for k in range(4):
             c = co[k].reshape(n, 2); c[:, 1] = q[:, k]
@@ -393,7 +478,7 @@ def relax_hands(arm, scale=1.0, frame=None, group="fingers"):
                 if pb is None:
                     continue
                 pb.rotation_mode = 'QUATERNION'
-                pb.rotation_quaternion = Quaternion((1, 0, 0), math.radians(a * scale))
+                pb.rotation_quaternion = Quaternion(THUMB_AX[k] if F == "Thumb" else (1, 0, 0), math.radians(a * scale))
                 if frame is not None:
                     pb.keyframe_insert("rotation_quaternion", frame=frame, group=group)
 
@@ -447,32 +532,36 @@ mocap.vertex_parts = _vertex_parts_evaluated
 
 
 def fit_seat(arm, res, material=None):
-    """fallback seat for seated clips mocap.fit_chair does not recognise (CMU 'driving', 'typing', 'channel surfing'
-    are seated on a stool): a seat block whose top is exactly at the lowest the buttocks/thighs get, under the pelvis"""
+    """seat for seated clips mocap.fit_chair does not fit well (CMU stool / desk clips): a 4 cm seat slab whose top is
+    exactly at the lowest the buttocks/thighs get, under the pelvis, front edge 6 cm behind the knees, so the shins
+    and tucked feet stay clear. Returns [slab] (the only obstacle; stool legs are for the picture only)."""
     import bpy
     T = res.T
     P = target_fk(T, res.M, res.hips)
     meshes = mocap.body_meshes(arm)
     labels = mocap.vertex_parts(meshes, step=1)
     seatp = np.array([mocap._part_group(l) in ('hips', 'thigh') for l in labels])
-    low, best = np.inf, None
     sc = bpy.context.scene
     hips_z = P[:, T.map['Hips'], 2]
     frames = np.argsort(hips_z)[:max(5, len(hips_z) // 3)]
-    xy = []
+    low, xy, fronts = np.inf, [], []
+    fwd = mocap._facing(T, P, int(frames[0]))
     for f in frames[::2]:
         sc.frame_set(res.frames[0] + int(f))
         pts = mocap._eval_points(meshes, bpy.context.evaluated_depsgraph_get(), step=1)
         hp = P[f, T.map['Hips']]
         near = seatp & (np.linalg.norm(pts[:, :2] - hp[:2], axis=1) < 0.12)
         if near.any():
-            z = pts[near, 2].min()
-            if z < low:
-                low = z
+            low = min(low, pts[near, 2].min())
         xy.append(hp[:2])
+        kn = (P[f, T.map['LeftLeg']] + P[f, T.map['RightLeg']]) / 2
+        fronts.append((kn[:2] - hp[:2]) @ fwd[:2])
     c = np.mean(xy, 0)
+    front = max(0.05, min(fronts) - 0.06)
+    back = 0.20
+    depth = front + back
+    cen = c + fwd[:2] * (front - back) / 2
     top = low - 0.002
-    fwd = mocap._facing(T, P, int(frames[0]))
     yaw = math.atan2(fwd[1], fwd[0]) - math.pi / 2
-    seat = mocap._cube('Seat', np.array([c[0], c[1], top / 2]), (0.40, 0.40, top), yaw, material)
-    return [seat]
+    slab = mocap._cube('Seat', np.array([cen[0], cen[1], top - 0.02]), (0.40, depth, 0.04), yaw, material)
+    return [slab]

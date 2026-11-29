@@ -40,9 +40,10 @@ for s in ("Left", "Right"):
         SPECS[f"{s}Hand{F}1"] = ("x", None, (-15, 90), None, (-12, 12), (-5, 5))
         SPECS[f"{s}Hand{F}2"] = ("x", None, (-5, 110), None, (-2, 2), (-3, 3))
         SPECS[f"{s}Hand{F}3"] = ("x", None, (-5, 90), None, (-2, 2), (-3, 3))
-    SPECS[f"{s}HandThumb1"] = ("x", None, (-30, 60), None, (-35, 35), (-30, 30))
+    # thumb: first joint opposes about +Z (toward the pinky, in front of the palm), joints 2-3 curl with +X
+    SPECS[f"{s}HandThumb1"] = ("x", None, (-30, 30), None, (-30, 65), (-30, 30))
     SPECS[f"{s}HandThumb2"] = ("x", None, (-10, 80), None, (-10, 10), (-10, 10))
-    SPECS[f"{s}HandThumb3"] = ("x", None, (-10, 90), None, (-5, 5), (-5, 5))
+    SPECS[f"{s}HandThumb3"] = ("x", None, (-10, 90), None, (-8, 8), (-5, 5))
 
 
 def _local(rig, bone, v):

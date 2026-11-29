@@ -66,10 +66,10 @@ def hair_material(mat, diffuse, normal=None):
     bw = _new(nt, 'ShaderNodeRGBToBW', (-200, 200)); nt.links.new(d.outputs[0], bw.inputs[0])
     mr = _new(nt, 'ShaderNodeMapRange', (0, 200))
     mr.inputs['From Min'].default_value = 0.1; mr.inputs['From Max'].default_value = 0.8
-    mr.inputs['To Min'].default_value = 0.26; mr.inputs['To Max'].default_value = 0.66
+    mr.inputs['To Min'].default_value = 0.16; mr.inputs['To Max'].default_value = 0.62
     nt.links.new(bw.outputs[0], mr.inputs[0])
     m = _new(nt, 'ShaderNodeMix', (200, 200), data_type='RGBA', blend_type='MULTIPLY')
-    m.inputs['Factor'].default_value = 1.0; m.inputs[6].default_value = (0.95, 0.94, 0.93, 1)
+    m.inputs['Factor'].default_value = 1.0; m.inputs[6].default_value = (0.86, 0.85, 0.84, 1)
     cr = _new(nt, 'ShaderNodeCombineRGB', (0, 0))
     nt.links.new(mr.outputs[0], cr.inputs[0]); nt.links.new(mr.outputs[0], cr.inputs[1]); nt.links.new(mr.outputs[0], cr.inputs[2])
     nt.links.new(cr.outputs[0], m.inputs[7]); nt.links.new(m.outputs[2], bs.inputs['Base Color'])
@@ -79,11 +79,11 @@ def hair_material(mat, diffuse, normal=None):
     bs.inputs['Sheen Weight'].default_value = 0.3
     nt.links.new(d.outputs['Alpha'], bs.inputs['Alpha'])
     mat.blend_method = 'HASHED'
-    bump = _new(nt, 'ShaderNodeBump', (200, -200)); bump.inputs['Strength'].default_value = 0.3
+    bump = _new(nt, 'ShaderNodeBump', (200, -200)); bump.inputs['Strength'].default_value = 0.6
     nt.links.new(bw.outputs[0], bump.inputs['Height']); nt.links.new(bump.outputs[0], bs.inputs['Normal'])
     if normal:
         n = _tex(nt, img(normal, False), (-500, -300))
-        nm = _new(nt, 'ShaderNodeNormalMap', (0, -300)); nm.inputs['Strength'].default_value = 0.6
+        nm = _new(nt, 'ShaderNodeNormalMap', (0, -300)); nm.inputs['Strength'].default_value = 1.0
         nt.links.new(n.outputs[0], nm.inputs['Color']); nt.links.new(nm.outputs[0], bump.inputs['Normal'])
 
 
@@ -97,14 +97,21 @@ def plain(name, rgb, rough=0.3, metallic=0.0):
 
 
 def glass_material():
+    """clear reading lens: mostly Transparent (lets light and shadow rays through, so no dark ring on the face)
+    plus a faint glossy reflection"""
     m = bpy.data.materials.get("ow_lens") or bpy.data.materials.new("ow_lens")
     m.use_nodes = True
-    nt, bs = _fresh(m)
-    bs.inputs['Base Color'].default_value = (1, 1, 1, 1)
-    bs.inputs['Roughness'].default_value = 0.02
-    bs.inputs['Transmission Weight'].default_value = 1.0
-    bs.inputs['IOR'].default_value = 1.05           # thin reading lens: almost no offset, just reflections
-    bs.inputs['Specular IOR Level'].default_value = 0.6
+    nt = m.node_tree
+    nt.nodes.clear()
+    out = _new(nt, 'ShaderNodeOutputMaterial', (600, 0))
+    tr = _new(nt, 'ShaderNodeBsdfTransparent', (0, 100))
+    gl = _new(nt, 'ShaderNodeBsdfGlossy', (0, -100))
+    gl.inputs['Roughness'].default_value = 0.03
+    fr = _new(nt, 'ShaderNodeLayerWeight', (0, 300)); fr.inputs['Blend'].default_value = 0.12
+    mx = _new(nt, 'ShaderNodeMixShader', (300, 0))
+    nt.links.new(fr.outputs['Fresnel'], mx.inputs[0])
+    nt.links.new(tr.outputs[0], mx.inputs[1]); nt.links.new(gl.outputs[0], mx.inputs[2])
+    nt.links.new(mx.outputs[0], out.inputs[0])
     m.blend_method = 'HASHED'
     return m
 
@@ -196,11 +203,11 @@ def glasses(rig):
     m = (a + b) / 2 + Vector((0, -0.001, 0.005))
     for bp, p in zip(sp.bezier_points, (a, m, b)):
         bp.co = p; bp.handle_left_type = bp.handle_right_type = 'AUTO'
-    cu.bevel_depth = tube; cu.bevel_resolution = 2
+    cu.bevel_depth = tube; cu.bevel_resolution = 2; cu.use_fill_caps = True
     parts.append(_link(bpy.data.objects.new("bridge", cu)))
     # temples: from the outer rim edge back along the side of the head to above the ear, then down behind it.
     for side, c in ((1, cL), (-1, cR)):
-        start = c + Vector((side * RX, 0, RZ * 0.45))
+        start = c + Vector((side * RX * 0.97, 0.0005, RZ * 0.4))
         pts = [start]
         y = start.y
         while y < eL.y + 0.09:
@@ -228,7 +235,7 @@ def glasses(rig):
         sp = cu.splines.new('POLY'); sp.points.add(len(pts) - 1)
         for i, p in enumerate(pts):
             sp.points[i].co = (*p, 1)
-        cu.bevel_depth = tube * 0.9; cu.bevel_resolution = 2
+        cu.bevel_depth = tube * 0.9; cu.bevel_resolution = 2; cu.use_fill_caps = True
         parts.append(_link(bpy.data.objects.new("temple", cu)))
     bpy.ops.object.select_all(action='DESELECT')
     for p in parts:

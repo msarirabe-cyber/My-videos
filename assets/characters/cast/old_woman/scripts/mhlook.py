@@ -259,7 +259,13 @@ def stage(wall=(0.05, 0.12, 0.14)):
     env = nt.nodes.new('ShaderNodeTexEnvironment')
     env.image = bpy.data.images.load(os.path.join(TEX, "studio_small_09_2k.hdr"), check_existing=True)
     nt.links.new(env.outputs[0], bg.inputs[0]); bg.inputs[1].default_value = 0.2
-    nt.links.new(bg.outputs[0], out.inputs[0])
+    # camera rays see a plain dark backdrop colour (the HDRI has a lit EXIT sign - no text in any frame)
+    lp = nt.nodes.new('ShaderNodeLightPath')
+    plain = nt.nodes.new('ShaderNodeBackground'); plain.inputs[0].default_value = (0.03, 0.06, 0.07, 1)
+    mx = nt.nodes.new('ShaderNodeMixShader')
+    nt.links.new(lp.outputs['Is Camera Ray'], mx.inputs[0])
+    nt.links.new(bg.outputs[0], mx.inputs[1]); nt.links.new(plain.outputs[0], mx.inputs[2])
+    nt.links.new(mx.outputs[0], out.inputs[0])
     # cyclorama: floor + curved wall
     bpy.ops.mesh.primitive_plane_add(size=1)
     cyc = bpy.context.object; cyc.name = "Backdrop"
