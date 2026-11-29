@@ -534,6 +534,10 @@ if __name__ == "__main__":
     arrest_keys()
     fb = cast.face_bones()
     cast.smooth_action(rig, 1.6, skip=fb); cast.smooth_action(orig, 1.6, skip=fb)      # no shaking
+    arms = {b for b in (p + q for p in ("Left", "Right") for q in ("Arm", "ForeArm", "Hand"))}
+    allb = {pb.name for pb in rig.pose.bones}
+    cast.smooth_action(rig, 3.5, skip=allb - arms)          # hand hand-offs (door -> hands up) without a jump
+    cast.smooth_action(orig, 4.0, skip={pb.name for pb in orig.pose.bones} - {"Hips"})   # walk path without pops
     C = S["car"]
     car.interior_light(C, False, frame=F(5.40)); car.interior_light(C, True, frame=F(5.47))
     street.streetlight((street.ROAD + 0.85, -2.5, 0.15), 180)       # warm lamp on the sedan side too

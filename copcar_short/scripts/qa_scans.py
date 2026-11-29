@@ -140,15 +140,13 @@ for f in range(t2f(5.2), t2f(9.2)):
         pts.append(c.reshape(-1, 3) @ np.array(e.matrix_world)[:3, :3].T + np.array(e.matrix_world)[:3, 3]); e.to_mesh_clear()
     allp = np.concatenate(pts)
     top = allp[np.argmax(allp[:, 2])]
-    h = carT.ray_cast(Vector(top) + Vector((0, 0, 0.001)), Vector((0, 0, 1)))
-    clr = (h[3] * 100) if h[0] is not None else 99.0
+    # roof: first hit going DOWN from above the car at the head's x,y = outer roof skin; inner lining ~3 cm below
+    hr = carT.ray_cast(Vector((top[0], top[1], 3.0)), Vector((0, 0, -1)))
+    clr = ((hr[0].z - 0.03 - top[2]) * 100) if hr[0] is not None else 99.0
     hips = O.matrix_world @ O.pose.bones["Hips"].head
-    b = allp[(np.abs(allp[:, 0] - hips.x) < 0.25) & (np.abs(allp[:, 1] - hips.y) < 0.25) & (allp[:, 2] < hips.z + 0.1)]
-    if len(b) == 0:
-        print("QADBG hips", tuple(hips), allp.min(0), allp.max(0)); continue
-    low = b[np.argmin(b[:, 2])]
-    hs = intT.ray_cast(Vector(low) + Vector((0, 0, 0.05)), Vector((0, 0, -1)))
-    gap = ((low[2] - hs[0].z) * 1000) if hs[0] is not None else 999
+    hs = intT.ray_cast(Vector((hips.x, hips.y, hips.z)), Vector((0, 0, -1)))       # cushion under the pelvis
+    b = allp[(np.abs(allp[:, 0] - hips.x) < 0.10) & (np.abs(allp[:, 1] - hips.y) < 0.10) & (allp[:, 2] < hips.z)]
+    gap = ((np.percentile(b[:, 2], 0.5) - hs[0].z) * 1000) if (hs[0] is not None and len(b)) else 999
     seat["frames"] += 1; seat["min_head_clearance_cm"] = round(min(seat["min_head_clearance_cm"], clr), 1)
     seat["pelvis_gap_mm"].append(round(gap, 1))
     if clr < 5.0 or gap < -1.0 or gap > 3.5:
