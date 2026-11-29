@@ -1,0 +1,32 @@
+{
+ "w": 0.45165329841878954,
+ "d": 0.44,
+ "holes": [
+  [
+   0.13682173309559237,
+   0.10505278473754426,
+   88.75078478745242
+  ],
+  [
+   -0.12565252043495462,
+   0.1172311087893882,
+   91.15192529344603
+  ]
+ ],
+ "leg_r": 0.13,
+ "color": [
+  0.8,
+  0.55,
+  0.03
+ ],
+ "hang_z": 0.42,
+ "BUCKET": {
+  "w": 0.44,
+  "d": 0.36,
+  "h_back": 0.32,
+  "h_front": 0.15,
+  "leg_r": 0.065,
+  "wall": 0.014
+ },
+ "usage": "props.BUCKET.update(BUCKET); seat = props.bucket_seat(color=color, w=w, d=d, holes=holes, leg_r=leg_r); props.hang_seat(sw, seat, hang_z)"
+}

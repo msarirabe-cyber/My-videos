@@ -147,9 +147,11 @@ for h0, k0 in holes:
     t = (y_wall - h0[1]) / (k0[1] - h0[1]); p = h0 + t * (k0 - h0)
     v = k0 - h0; tilt = math.degrees(math.atan2(-v[1], -v[2]))
     hl.append((p[0] - top.x, p[2] - 0.42, tilt))
-props.BUCKET['h_back'] = 0.32; props.BUCKET['h_front'] = 0.15
-seat = props.bucket_seat(color=SW['color'], w=w_b, d=d_b, holes=hl, leg_r=0.13)
-props.hang_seat(SW, seat, 0.42)
+import json as _json
+_BV2 = _json.load(open(os.path.join(REPO, 'swing_short/parts/bucket_v2.json')))      # exact beats 4-5 v2 seat
+props.BUCKET.update(_BV2['BUCKET'])
+seat = props.bucket_seat(color=_BV2['color'], w=_BV2['w'], d=_BV2['d'], holes=_BV2['holes'], leg_r=_BV2['leg_r'])
+props.hang_seat(SW, seat, _BV2['hang_z'])
 SW['seat'] = seat
 bpy.context.view_layer.update()
 H0 = H0 + off + np.array([0, -float(arg('--fwd', 0.0)), 0])      # tiny shift forward in the bucket: jacket back clear of the back chains
