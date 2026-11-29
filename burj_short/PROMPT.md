@@ -4,7 +4,7 @@
 
 ## OVERRIDES (this video copies the reference format)
 - LOOK: clean, bright, slightly stylized 3D like reference_bunker.mp4 - a CROSS-SECTION set: the ground is cut open so we see the sand/rock layers, the hole, pillars and slab from the side, with the desert surface and sky above.
-- ONE continuous camera, no cuts.
+- ONE continuous camera, no cuts, ALWAYS side-on to the cross-section like the reference (see CAMERA in PLAN.txt) - no orbits, no dives inside, no side switching. This overrides CLAUDE.md section 13's move list for this video.
 - Light: bright daylight, except beat 7 (night pour), beat 12 (hot orange inside) and dawn in beat 15 - story-beat light changes, eased over ~0.5 s.
 - NO subtitles and NO music in the render - the owner's chat adds captions + the ending. Sound effects: digging, rumble when sinking, pile-driver thuds, water seep, concrete pour, ice clinks, cracking, pump engine, wind, sizzle (heat), glass clicks, hydraulic push (spire).
 - No "IDIOT" pop-up (not an idiot video). No text anywhere.
