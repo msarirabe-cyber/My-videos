@@ -646,7 +646,7 @@ def ghost_tower(T):
     L.new(fr.outputs['Facing'], mul.inputs[0]); L.new(a.outputs[0], mul.inputs[1])
     L.new(mul.outputs[0], mix.inputs['Fac']); L.new(tr.outputs[0], mix.inputs[1]); L.new(em.outputs[0], mix.inputs[2])
     L.new(mix.outputs[0], out.inputs['Surface'])
-    keyval(a.outputs[0], [(0, 0.0), (0.25, 0.0), (1.2, 0.55), (B['b2'] - 0.3, 0.55), (B['b2'] + 0.3, 0.0)])
+    keyval(a.outputs[0], [(0, 0.6), (1.0, 0.6), (1.6, 0.0)])
     ghosts = []
     for o in T['ms']:
         g = o.copy(); g.data = o.data; g.name = 'Ghost_' + o.name
@@ -697,8 +697,10 @@ def camera(sc, oven):
     tgt = bpy.data.objects.new('CamTarget', None); sc.collection.objects.link(tgt)
     yo = oven['yf']
     # (time, x, z, dist, roll_deg) ; target on the cut-face plane (y=0) unless noted
-    K = [(0.00, -100.2, 1.35, 4.2, 0), (0.85, -99.0, 1.2, 9.0, 0),
-         (B['hole'] + 0.1, -70, -6, 90, 0), (B['b2'] + 0.1, -30, -10, 230, 0),
+    K = [(0.00, 0, 440, 880, 0), (0.45, -10, 380, 760, 0),            # the see-through Burj fills the frame
+         (1.40, -92, -2, 62, 0),                                        # straight down to the builder at its base
+         (B['b2'] - 0.05, -88, -5, 50, 0),                              # slow push in while he digs / hole opens
+         (B['b2'] + 0.6, -30, -10, 230, 0),
          (B['b3'] - 0.1, -5, -12, 215, 0),                                  # side drift
          (B['b3'] + 1.0, -5, -30, 230, 0), (B['b4'] - 0.15, 0, -38, 240, 0),   # ease down (pillar depth)
          (B['b4'] + 0.85, -40, -40, 55, 0), (B['b5'] - 0.1, -40, -40, 46, 0),  # push in on a pillar
