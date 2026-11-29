@@ -151,7 +151,7 @@ seat = props.bucket_seat(color=SW['color'], w=w_b, d=d_b, holes=hl, leg_r=0.085)
 props.hang_seat(SW, seat, 0.42)
 SW['seat'] = seat
 bpy.context.view_layer.update()
-H0 = H0 + off
+H0 = H0 + off + np.array([0, -float(arg('--fwd', 0.0)), 0])      # tiny shift forward in the bucket: jacket back clear of the back chains
 Mi = np.repeat(M0, N, 0); Hi = np.repeat(H0, N, 0)
 chainsF = cu._front_chains(SW)          # (left = +X, right = -X)
 SW['chains'] = [o for o in bpy.data.objects if o.name.startswith('SwingChain')]
@@ -220,7 +220,7 @@ def fit_grip(Mf):
     wr1 = lambda: write(T, one.M, one.hips, res.action.name)
     wr1()
     for sd, ch in zip(('Left', 'Right'), chainsF):
-        d = hp.fit_hold(T, one, sd, ch, grip[sd][1], F0, wr1, max_iter=24, clearance=0.002)
+        d = hp.fit_hold(T, one, sd, ch, grip[sd][1], F0, wr1, max_iter=24, clearance=0.0012)
         print('GRIP FIT', sd, round(float(d), 4))
     return one.M[0]
 
@@ -231,6 +231,7 @@ iroot.location = (0, 0, 0)
 
 # ---- phase layout (local indices)
 I_SLEEP, I_AWAKE, I_RUB, I_MORN = L(12.50), L(13.00), L(13.25), L(13.50)
+WS = F(12.70); I_WS = WS - F0          # worker starts walking (off-frame) so she is on screen by 13.55
 I_LOOK0, I_LOOK1 = L(13.62), L(13.95)          # he turns his head to the worker
 I_SCR = L(14.66)                               # SCREAM
 for i in range(0, I_SLEEP):                    # sad: head lowered a little
@@ -320,7 +321,7 @@ for i in range(I_SCR, N):
     k = i - I_SCR
     a = ramp(i, I_SCR, I_SCR + 5)
     head_pitch(T, Mscr, Hi, i, 16 * a)
-    spine_pitch(T, Mscr, Hi, i, 11 * a)               # leans toward her as he screams (back clear of the back chains)
+    spine_pitch(T, Mscr, Hi, i, float(arg('--lean', 11)) * ramp(i, I_SCR - 2, I_SCR + 3))               # leans toward her as he screams (back clear of the back chains)
     for sd, sg in (('Left', 1), ('Right', -1)):
         pass
 HAND_SUB = {sd: hp._subtree(T, T.j(sd + 'Hand')) for sd in ('Left', 'Right')}
@@ -328,15 +329,15 @@ FING_SUB = {sd: [k for k in HAND_SUB[sd] if k != T.j(sd + 'Hand')] for sd in ('L
 for i in range(I_SCR, N):
     k = i - I_SCR
     o = ramp(i, I_SCR, I_SCR + 3)              # 1) fingers open, hand stays on the chain
-    a = ramp(i, I_SCR + 2, I_SCR + 9)          # 2) hands come off forward/outward, then up and waving
+    a = ramp(i, I_SCR + 4, I_SCR + 10)         # 2) hands come off forward/outward, then up and waving
     Pi = mocap.target_fk(T, Mscr[i:i + 1], Hi[i:i + 1])[0]
     sub = Mscr[i:i + 1].copy()
     for sd, sg, ph in (('Left', 1, 0.0), ('Right', -1, math.pi * 0.8)):
         sh = Pi[T.j(sd + 'Arm')]; out = grip[sd][1]
         wave = 2 * math.pi * 3.0 * k / FPS + ph
-        tgt_up = sh + fwdb * 0.46 + latb * sg * (-0.065 + 0.035 * math.sin(wave)) + np.array([0, 0, 0.05 + 0.07 * math.cos(wave)])
+        tgt_up = sh + fwdb * 0.46 + latb * sg * (-0.065 + (0.035 if sd == 'Left' else 0.015) * math.sin(wave)) + np.array([0, 0, 0.05 + 0.07 * math.cos(wave)])
         cur = mocap.target_fk(T, Mi[i:i + 1], Hi[i:i + 1])[0][T.j(sd + 'Hand')]
-        tgt = cur + (tgt_up - cur) * a + (fwdb * 0.06 + out * 0.05) * math.sin(math.pi * a)
+        tgt = cur + (tgt_up - cur) * a + (fwdb * 0.14 * a + out * 0.07) * math.sin(math.pi * a)      # off the chain sideways first, then forward
         pole0 = sh + out * 0.5 + np.array([0, 0.3, -0.3])
         pole1 = sh + fwdb * 0.32 - latb * sg * 0.05 + np.array([0, 0, -0.6])
         g = sub.copy()
@@ -352,6 +353,13 @@ for i in range(I_SCR, N):
         sub = g
     Mscr[i] = sub[0]
 Mi[I_SCR:] = Mscr[I_SCR:]
+# ---- zero tolerance vs the chains: cloth/skin collision. Shrinkwrap (OUTSIDE mode) on his
+#      meshes against the 4 chains pushes out ONLY vertices that would be inside a chain
+#      (the jacket hem brushing a back chain while he flails); untouched everywhere else.
+for o in imeshes:
+    for c in SW['chains']:
+        m = o.modifiers.new('ChainCollide', 'SHRINKWRAP')
+        m.target = c; m.wrap_method = 'NEAREST_SURFACEPOINT'; m.wrap_mode = 'OUTSIDE'; m.offset = 0.0008
 ires = res; ires.M = Mi; ires.hips = Hi; ires.frames = (F0, F1)
 write(T, Mi, Hi, res.action.name)
 
@@ -372,24 +380,24 @@ print('GEL blobs', len(gel))
 # ============================================================ the park worker
 WK = chars.make_worker()
 wroot, warm, wmeshes = WK
-HEAD_W = 106.0                                  # final heading (faces +X, ~20 deg toward camera)
+HEAD_W = 122.0                                  # faces him (128 deg) turned ~6 deg toward camera; path clears the A-frame leg
 NW = N
 wseq = mocap.Sequence(FPS)
-wseq.add('walk', start=0.0, end=0.95, blend=0.3)
+wseq.add('walk', start=0.0, end=1.63, blend=0.3)
 wseq.add('idle_still', start=0.5, blend=0.45)
 wseq.add('idle_still', start=0.5, blend=0.45)
 wroot.location = (0, 0, 0); bpy.context.view_layer.update()
-wres = mocap.apply(warm, wseq, start_frame=F(13.50), at=(0, 0), heading=HEAD_W)
+wres = mocap.apply(warm, wseq, start_frame=WS, at=(0, 0), heading=HEAD_W)
 disp = wres.hips[-1, :2] - wres.hips[0, :2]
-start = WORK_D - (wres.hips[min(len(wres.hips) - 1, 60), :2] - wres.hips[0, :2])
+start = WORK_D - (wres.hips[F1 - WS, :2] - wres.hips[0, :2])
 wroot.location = (start[0], start[1], 0); bpy.context.view_layer.update()
-wres = mocap.apply(warm, wseq, start_frame=F(13.50), at=tuple(start), heading=HEAD_W)
+wres = mocap.apply(warm, wseq, start_frame=WS, at=tuple(start), heading=HEAD_W)
 WT = wres.T
-nw = F1 - F(13.50) + 1
+nw = F1 - WS + 1
 wres.M = wres.M[:nw].copy(); wres.hips = wres.hips[:nw].copy()
 wres.M = hp.upright(WT, wres.M, wres.hips)
 print('WORKER start', np.round(start, 2), 'end', np.round(wres.hips[-1, :2], 2), 'frames', len(wres.M))
-WI = lambda t: F(t) - F(13.50)
+WI = lambda t: F(t) - WS
 W_RAISE0, W_RAISE1 = WI(14.25), WI(14.62)
 W_FL0, W_FL1 = WI(14.66) + 6, WI(14.66) + 12    # flinch ~0.2 s after the scream
 Mw = wres.M; Hw = wres.hips
@@ -437,30 +445,30 @@ for i in range(W_FL0, len(Mw)):
     for sd in ('Left', 'Right'):
         hp.shrug(WT, Mout, Hw, sd, [i], 9 * jump)
 wres.M = Mout
-print('WORKER posed-hips error m', round(float(hp.write_exact(wres, F(13.50))), 4))
-wres.frames = (F(13.50), F1)
+print('WORKER posed-hips error m', round(float(hp.write_exact(wres, WS)), 4))
+wres.frames = (WS, F1)
 # feet ON the ground every frame: lowest point of her body = mulch top (+1 mm), smoothed
 wbody = mocap.body_meshes(warm)
 for it in range(3):
     dz = np.zeros(len(wres.hips))
     for k in range(len(dz)):
-        scn.frame_set(F(13.50) + k)
+        scn.frame_set(WS + k)
         dz[k] = 0.005 - mesh_pts(wbody)[:, 2].min()
     dzs = np.convolve(np.pad(dz, 1, mode='edge'), [0.25, 0.5, 0.25], 'valid')
     wres.hips[:, 2] += dzs
-    print('WORKER posed-hips error m', round(float(hp.write_exact(wres, F(13.50))), 4))
+    print('WORKER posed-hips error m', round(float(hp.write_exact(wres, WS)), 4))
     print('WORKER ground fix', it, round(float(np.abs(dz).max()), 4))
 # ---- owner rule: they LOOK AT EACH OTHER (eyes = head bone + 7 cm), handpose.aim_head
 Pw_all = mocap.target_fk(WT, wres.M, wres.hips)
 w_eyes = Pw_all[:, WT.j('Head')] + np.array([0, 0, 0.07])
-tg = np.repeat(w_eyes[:1], N, 0); tg[I_MORN:] = w_eyes[:N - I_MORN]
+tg = np.repeat(w_eyes[:1], N, 0); tg[I_WS:] = w_eyes[:N - I_WS]
 wts = np.array([ramp(i, I_LOOK0, I_LOOK1) if i >= I_MORN else 0.0 for i in range(N)])
 Mi = hp.aim_head(T, Mi, Hi, tg, weights=wts)
 res.M = Mi; ires.M = Mi
 write(T, Mi, Hi, res.action.name)
-i_eyes = mocap.target_fk(T, Mi, Hi)[I_MORN:, T.j('Head')] + np.array([0, 0, 0.07])
+i_eyes = mocap.target_fk(T, Mi, Hi)[I_WS:, T.j('Head')] + np.array([0, 0, 0.07])
 wres.M = hp.aim_head(WT, wres.M, wres.hips, i_eyes[:len(wres.M)], weights=np.array([ramp(k, 0, 8) for k in range(len(wres.M))]))
-print('WORKER posed-hips error m', round(float(hp.write_exact(wres, F(13.50))), 4))
+print('WORKER posed-hips error m', round(float(hp.write_exact(wres, WS)), 4))
 
 
 def face_err(TT, M, hips, f, target):
@@ -471,11 +479,11 @@ def face_err(TT, M, hips, f, target):
 
 
 for t in (14.0, 14.4, 14.7, 15.0, 15.5):
-    i = L(t); k = i - I_MORN
+    i = L(t); k = i - I_WS
     print('GAZE', t, 'idiot->worker err deg', face_err(T, Mi, Hi, i, w_eyes[k]), 'worker->idiot err deg', face_err(WT, wres.M, wres.hips, k, i_eyes[k]))
 # hidden during the time-lapse
 for o in [warm] + wmeshes + [c for c in bpy.data.objects if c.name.startswith('Cap')]:
-    for fr, v in ((F0, False), (F(13.50), True)):
+    for fr, v in ((F0, False), (WS, True)):
         o.hide_render = not v; o.keyframe_insert('hide_render', frame=fr)
         o.hide_viewport = not v; o.keyframe_insert('hide_viewport', frame=fr)
 
@@ -527,7 +535,7 @@ k12, k15, k18 = CAMS['12.20'], CAMS['15.80'], CAMS['18.50']
 KEYS = [
     (12.20, Vector(k12['loc']), Vector(k12['target']), k12['lens']),
     (13.50, Vector(k12['loc']), Vector(k12['target']), k12['lens']),          # locked
-    (14.20, Vector((1.95, -3.60, 1.45)), Vector((-0.36, -0.30, 1.00)), 26),    # eases out: both of them
+    (13.95, Vector((1.95, -3.60, 1.45)), Vector((-0.40, -0.30, 1.00)), 26),    # eases out: both of them
     (15.80, Vector(k15['loc']), Vector(k15['target']), k15['lens']),
     (18.50, Vector(k18['loc']), Vector(k18['target']), k18['lens']),          # beyond the range: keeps moving at 15.80
 ]
@@ -544,6 +552,13 @@ for o in (cam, tgt, cam.data):
         kp = fc.keyframe_points[3]                                   # 15.80: smooth through, not clamped
         kp.handle_left_type = kp.handle_right_type = 'AUTO'
 
+# worker on screen when the voice says "park worker" (13.60)?
+from bpy_extras.object_utils import world_to_camera_view
+for fr in (F(13.40), F(13.45), F(13.50), F(13.55), F(13.60)):
+    scn.frame_set(fr)
+    Pw = mocap.target_fk(WT, wres.M[fr - WS:fr - WS + 1], wres.hips[fr - WS:fr - WS + 1])[0]
+    vs = [world_to_camera_view(scn, cam, Vector(tuple(Pw[WT.j(b)]))) for b in ('Head', 'Hips', 'LeftArm', 'RightArm')]
+    print('WORKER SCREEN', fr, [(round(v.x, 2), round(v.y, 2)) for v in vs])
 # ============================================================ checks
 if '--check' in args:
     obst = [SW['seat']] + SW['chains']
@@ -559,7 +574,7 @@ if '--check' in args:
     ibody = [o for o in imeshes]
     for fr in range(F0, F1 + 1):
         scn.frame_set(fr)
-        if fr >= F(13.50):
+        if fr >= WS:
             A = mesh_pts(ibody); B = mesh_pts(wmeshes)
             from scipy.spatial import cKDTree as KD
             dd, ii = KD(A).query(B); j = int(dd.argmin()); dmin = dd[j]
@@ -567,7 +582,7 @@ if '--check' in args:
                 worst_cw = dmin; wcf = (fr, np.round(A[ii[j]], 3), np.round(B[j], 3))
         Pf = mocap.target_fk(T, Mi[fr - F0:fr - F0 + 1], Hi[fr - F0:fr - F0 + 1])[0]
         Ab = mesh_pts(imeshes)
-        gripping = fr < F0 + I_SCR + 3
+        gripping = False          # grips are fitted (>= 0); hands are checked too
         hands = [Pf[T.j('LeftHand')], Pf[T.j('RightHand')]]
         if gripping:
             keep = np.all([np.linalg.norm(Ab - h, axis=1) > 0.13 for h in hands], axis=0); Ab = Ab[keep]
@@ -578,13 +593,13 @@ if '--check' in args:
             mw = np.array(e.matrix_world); mwi = np.linalg.inv(mw)
             lo, hi = props._world_pts(c).min(0) - 0.03, props._world_pts(c).max(0) + 0.03
             Q = Ab[np.all((Ab > lo) & (Ab < hi), axis=1)]
-            for q in Q[::2]:
+            for q in Q:
                 dd = hp._signed(tree, mwi, mw, q)
                 if dd < -0.0003:
                     badch.setdefault(fr, []).append((c.name[-3:], np.round(q, 3).tolist(), round(dd * 1000, 1)))
                 if dd < worst_ch:
                     worst_ch = dd; wf = (fr, c.name, np.round(q, 3))
-        if fr >= F(13.50):
+        if fr >= WS:
             wz = mesh_pts(wmeshes)[:, 2].min()
             wfl.append(round(float(wz) * 100, 1))
     fr_tr = []
@@ -592,7 +607,7 @@ if '--check' in args:
         dg = bpy.context.evaluated_depsgraph_get(); e = o.evaluated_get(dg)
         fr_tr.append((BVHTree.FromObject(e, dg), np.linalg.inv(np.array(e.matrix_world)), np.array(e.matrix_world)))
     wmin = 9
-    for fr in range(F(13.50), F1 + 1, 2):
+    for fr in range(WS, F1 + 1, 2):
         scn.frame_set(fr); Bp = mesh_pts(wmeshes)[::3]
         for tr, mi, mw in fr_tr:
             for q in Bp:
