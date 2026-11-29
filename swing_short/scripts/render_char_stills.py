@@ -13,7 +13,10 @@ for view, hd in (('front', 0), ('side', 90), ('back', 180)):
         root, arm, meshes = chars.MAKERS[n]()
         seq = mocap.Sequence(fps=30); seq.add('idle_still', end=3.0)
         root.location = (0, 0, 0); bpy.context.view_layer.update()
-        mocap.apply(arm, seq, at=(0, 0), heading=0)
+        res = mocap.apply(arm, seq, at=(0, 0), heading=0)
+        import handpose as hp
+        res.M = hp.upright(res.T, res.M, res.hips)
+        mocap.write_action(res.T, res.M, res.hips, res.frames[0], res.action.name)
         root.matrix_world = Matrix.Translation((x, 0, 0)) @ Matrix.Rotation(math.radians(hd), 4, 'Z') @ root.matrix_world
         bpy.context.view_layer.update()
         x += 0.85
