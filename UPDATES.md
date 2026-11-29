@@ -1,5 +1,14 @@
 # UPDATES FROM THE OWNER - read this first, it overrides everything (newest at the top)
 
+## 2026-11-28 - REAL-LIFE STAGING: EVERY BEAT MUST LOOK LIKE IT WOULD IN REAL LIFE (ALL videos)
+Before animating ANY beat, ask: "How would this look if it happened for real?" and stage exactly that.
+- **People with a relationship interact.** A cop with a kid, a parent with a child, friends: side by side (within ~1 m), facing each other or the same thing, DOING something together (holding hands, kneeling at eye level, handing over an object, pushing a cart together, talking with small gestures). Never scattered alone in empty floor space far apart.
+- **Background people do real things in real places** - at shelves, in line, at tables - not standing in the middle of an empty floor.
+- **Arrests:** the officer stands BEHIND the person, facing his back. The person's hands are behind his back; one officer hand holds his upper arm or wrists, the other closes the cuffs AROUND the wrists (rings fully around, chain between, nothing through skin or sleeve). A second officer at his side holds his other arm at the bicep. Walking him out: officers beside/behind him, hands on his arms - heads and bodies never touching.
+- **Stopping someone:** officers step INTO his path from the side, one puts a flat hand on the front of the cart / raises a palm; he and the cart slow to a stop (no sliding), he freezes, lets go, slowly raises his hands. Readable cause -> reaction.
+- **Nobody walks through anybody.** Plan every walk path so characters go AROUND each other. Scripted check every frame: keep at least 15 cm between any two characters' bodies unless it is an intended touch (hand on arm, holding hands).
+- **Your own review before sending anything:** look at the contact sheets and, for every beat, write one line: "Would a viewer say this looks like real life?" Fix every no.
+
 ## 2026-11-28 - MAKE A "NEW FOOL" - THE RUSSIAN IDIOT ONLY (Russian videos only)
 1. Build a NEW character with MakeHuman/MPFB (CC0) that looks VERY SIMILAR to The Fool (assets/characters/the_fool): same face shape and features (long face, big nose, ears, chin), same brown hair style and colour, brown eyes, same natural skin tone, same body build and height. Put the original Fool next to him in a comparison still (front, 3/4, side) and match him as closely as possible.
 2. But SMOOTH and realistic: no blocky/faceted texture or geometry, smooth skin (subdivision + good skin shader), real hair that covers the scalp, and a WORKING face rig with expressions that pass the 2026-11-28 FACES MUST LOOK NORMAL test (smooth open/close, subtle, nothing poking through).
