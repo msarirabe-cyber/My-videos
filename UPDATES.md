@@ -1,5 +1,16 @@
 # UPDATES FROM THE OWNER - read this first, it overrides everything (newest at the top)
 
+## 2026-11-29 - MANDATORY AUTOMATED SCANS WITH A PASS/FAIL REPORT (ALL videos) - a video is NOT done until every scan passes
+The copcar draft shipped with shaking characters, a cop's head through the car roof, a creepy bent wrist and absurd height differences. The scans either did not run or did not check these. From now on, run ALL of these on EVERY frame of the final animation (before rendering), and send the owner the report table (scan / frames checked / failures = 0) together with the video. Any failure = fix and re-run. Never send a video with a failed or skipped scan.
+1. **Shaking / jitter:** for every bone of every character, and for the camera, compute frame-to-frame acceleration (2nd difference of position and rotation). Flag any spike: bone rotation acceleration > 2 deg/frame^2 on head, spine, shoulders, hands; position jitter > 2 mm. Filter mocap with a smoothing pass (e.g. Butterworth / Gaussian over 5-7 frames) and re-check. Idle characters must look calm and still (UPDATES 10.12 idle rules), not vibrating.
+2. **Heights:** measure each character's standing height in metres. Adults 1.65-1.90 m; two adult men within ~10 cm of each other unless the PROMPT says otherwise. Scale characters BEFORE applying mocap. Report every character's height.
+3. **Seats / cars / furniture:** a seated character's pelvis rests ON the seat (0-3 mm), the head is BELOW the car roof inside the cabin with clearance (at least 5 cm), knees under the dashboard/steering wheel, nothing through the roof, door, seat, wheel or dash. Check every vertex of the body against the car interior meshes.
+4. **Joint limits incl. wrists and fingers:** every joint inside CLAUDE.md 10.2 limits - especially wrists (80 deg down / 70 deg up / 20-30 deg sideways) and elbows. A wave = open hand, wrist nearly straight, the forearm rocks gently from the elbow; never a hand bent back or sideways.
+5. **Body intersections:** body-to-body, body-to-self, body-to-props, clothes-to-body (existing rule, every frame, 1 mm).
+6. **Hands holding things:** contact 0-3 mm every frame they hold (existing rule).
+7. **Feet:** no sliding, no sinking or floating (> 1 cm).
+Save the report as <video>_short/QA_REPORT.md and commit it.
+
 ## 2026-11-29 - HOW TO MAKE HANDS ACTUALLY HOLD THINGS (ALL videos)
 Mocap has NO finger data, so grips must be built. The swing preview failed: the bottle floated in front of open, clawed fingers and he looked like he was DRINKING, not pouring. Do it like this:
 1. **Attach the object to the hand properly:** an empty at the palm centre of the hand bone; the object gets a Child Of constraint to the hand bone, positioned so the handle/body sits IN the palm (touching the palm skin, 0-3 mm, never inside). Check the gap every frame with a script.
