@@ -22,9 +22,9 @@ import face as _face   # bake_units / load_units (MakeHuman face-poseunits.bvh -
 U, A = 0, 1
 CONTROLS = {
     # eyes
-    "blink":   ({"LeftUpperLidClosed": 1.0, "RightUpperLidClosed": 1.0}, {}),
-    "blink_L": ({"LeftUpperLidClosed": 1.0}, {}),
-    "blink_R": ({"RightUpperLidClosed": 1.0}, {}),
+    "blink":   ({"LeftUpperLidClosed": 1.0, "RightUpperLidClosed": 1.0, "LeftLowerLidUp": 0.35, "RightLowerLidUp": 0.35}, {}),
+    "blink_L": ({"LeftUpperLidClosed": 1.0, "LeftLowerLidUp": 0.35}, {}),
+    "blink_R": ({"RightUpperLidClosed": 1.0, "RightLowerLidUp": 0.35}, {}),
     "squint":  ({"LeftLowerLidUp": 0.5, "RightLowerLidUp": 0.5, "LeftUpperLidClosed": 0.15, "RightUpperLidClosed": 0.15},
                 {"eyeSquintLeft": 0.25, "eyeSquintRight": 0.25}),
     "eyes_wide": ({"LeftUpperLidOpen": 0.5, "RightUpperLidOpen": 0.5}, {"eyeWideLeft": 0.4, "eyeWideRight": 0.4}),
@@ -50,7 +50,7 @@ CONTROLS = {
     "smile_a": ({}, {"mouthSmileLeft": 0.6, "mouthSmileRight": 0.6}),
     "cheek_u": ({"LeftCheekUp": 0.5, "RightCheekUp": 0.5}, {}),
     # visemes (talking)
-    "AA": ({"JawDrop": 0.45}, {"jawOpen": 0.2, "mouthLowerDownLeft": 0.15, "mouthLowerDownRight": 0.15}),
+    "AA": ({"JawDrop": 0.38}, {"jawOpen": 0.17, "mouthLowerDownLeft": 0.15, "mouthLowerDownRight": 0.15}),
     "EE": ({"JawDrop": 0.15, "MouthLeftPullSide": 0.3, "MouthRightPullSide": 0.3},
            {"jawOpen": 0.07, "mouthStretchLeft": 0.3, "mouthStretchRight": 0.3}),
     "OO": ({"JawDrop": 0.15, "LipsKiss": 0.45}, {"jawOpen": 0.06, "mouthPucker": 0.5, "mouthFunnel": 0.2}),
@@ -70,12 +70,12 @@ EXPRESSIONS = {
     "neutral": {},
     "smile": {"smile": 0.85},
     "big_smile": {"smile": 1.0, "smile_open": 0.9, "cheeks_up": 0.6, "squint": 0.3},
-    "shock": {"brow_up": 1.0, "eyes_wide": 0.8, "mouth_open": 0.7, "O": 0.3},
+    "shock": {"brow_up": 1.0, "eyes_wide": 0.8, "mouth_open": 0.45, "O": 0.25},
     "sad": {"brow_inner_up": 1.0, "frown": 0.9, "blink": 0.18, "look_down": 0.4},
     "angry": {"brow_down": 1.0, "squint": 0.6, "press": 0.8, "frown": 0.3, "sneer": 0.25},
     "disgusted": {"sneer": 1.0, "brow_down": 0.5, "frown": 0.5, "squint": 0.4},
     "blink": {"blink": 1.0},
-    "talk_open": {"AA": 1.0},
+    "talk_open": {"AA": 0.8},
     "look_left": {"look_left": 1.0},
     "look_right": {"look_right": 1.0},
 }

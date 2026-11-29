@@ -44,4 +44,50 @@ def install(mocap):
         return _carry_twins(T, M0, M, (iu, il))
 
     mocap.leg_ik = leg_ik
+
+    # vertex_parts() labels every ORIGINAL vertex, but the evaluated MakeHuman body has MASK modifiers (helper
+    # geometry + clothes delete groups) that drop vertices -> label/point arrays of different length in
+    # fit_chair/check/fix_hands. Label only the vertices the enabled masks keep (same order as the evaluated mesh).
+    import numpy as np
+    orig_vp = mocap.vertex_parts
+
+    def kept(o):
+        n = len(o.data.vertices)
+        keep = np.ones(n, bool)
+        for md in o.modifiers:
+            if md.type != 'MASK' or not md.show_viewport or md.mode != 'VERTEX_GROUP':
+                continue
+            g = o.vertex_groups.get(md.vertex_group)
+            inside = np.zeros(n, bool)
+            if g is not None:
+                gi = g.index
+                for v in o.data.vertices:
+                    for e in v.groups:
+                        if e.group == gi and e.weight > md.threshold:
+                            inside[v.index] = True
+                            break
+            keep &= (~inside) if md.invert_vertex_group else inside
+        return keep
+
+    def labels(o):
+        """max-weight DEFORM group (a bone of the rig) per vertex - MPFB meshes also carry 'Left'/'Right'/'Mid'
+        side groups with weight 1, which the original picked as the body part"""
+        arm = next((m.object for m in o.modifiers if m.type == 'ARMATURE' and m.object), None)
+        bones = set(arm.data.bones.keys()) if arm else None
+        g = {x.index: x.name for x in o.vertex_groups}
+        ok = {i for i, n in g.items() if bones is None or n in bones}
+        lab = []
+        for v in o.data.vertices:
+            gs = [e for e in v.groups if e.group in ok]
+            lab.append(mocap.canonical(g[max(gs, key=lambda e: e.weight).group]) if gs else '?')
+        return np.array(lab, dtype=object)
+
+    def vertex_parts(objs, step=1):
+        out = []
+        for o in objs:
+            lab = labels(o)
+            out.append(lab[kept(o)][::step])
+        return np.concatenate(out) if out else np.zeros(0, dtype=object)
+
+    mocap.vertex_parts = vertex_parts
     mocap._kid_patched = True
