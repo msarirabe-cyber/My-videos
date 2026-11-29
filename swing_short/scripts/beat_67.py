@@ -376,6 +376,11 @@ for sd, wrist, out in GRIPS:
     for k in hp._subtree(T, h):
         RI.M[:, k] = one.M[0, k]
 mocap.write_action(T, RI.M, RI.hips, F0, RI.action.name)     # heading 0: not turned, posed == FK
+# confetti continuity from beats 4-5 (frame 244): grass pieces stay put, pieces on him follow his bones
+import confetti
+piv.rotation_euler = (0, 0, 0); scn.frame_set(F0); bpy.context.view_layer.update()
+CONF = confetti.load(os.path.join(REPO, 'swing_short/parts/confetti_810.json'), arm_i, pivot=piv)
+print('CONFETTI loaded', len(CONF) if CONF is not None else None)
 for X in (FR1, FR2, FR3):
     write(X[3])
     mocap.fix_floor(X[1], X[3])
@@ -633,3 +638,14 @@ if '--bonedbg' in args:
             pb = [x for x in arm_i.pose.bones if mocap.canonical(x.name) == sd + b][0]
             print('BONE', b, np.round(np.array(arm_i.matrix_world @ pb.head), 3), 'tail', np.round(np.array(arm_i.matrix_world @ pb.tail), 3))
     print('CHAIN pt', GRIPS[0])
+if '--confcheck' in args:
+    from mathutils.bvhtree import BVHTree
+    for f in (F0, F(10.5), F1):
+        scn.frame_set(f); dg = bpy.context.evaluated_depsgraph_get()
+        trs = [hp._bvh(o) for o in mocap.body_meshes(arm_i)]
+        ds = []
+        for o in CONF:
+            if o.parent is arm_i:
+                p = np.array(o.matrix_world.translation)
+                ds.append(min(abs(hp._signed(t, a, b, p)) for t, a, b in trs))
+        print('CONF body pieces', len(ds), 'frame', f, 'dist to body surface cm: max', round(max(ds) * 100, 2), 'mean', round(float(np.mean(ds)) * 100, 2))
