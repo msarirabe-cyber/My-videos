@@ -754,6 +754,18 @@ if '--armcheck' in args:
     print('CONFCHECK swing confetti overlapping chain/bucket:', sum(1 for o in _swc if len(_tri([o], dg).overlap(_swt))), 'of', len(_swc))
     print('TRICHECK body x bucket / chains overlapping triangle pairs:', {k: (len(v), v[:8]) for k, v in tri_bad.items()})
     print('ARMCHECK forearm/hand x torso overlapping face pairs:', {k: (len(v), v[:6]) for k, v in badf.items()} or 'none')
+if arg('--export-end'):
+    scn.frame_set(F1); bpy.context.view_layer.update()
+    W = {}
+    for b in ('LeftHand', 'RightHand', 'Hips', 'Head'):
+        pb = iarm.pose.bones[T.bnames[T.j(b)]]
+        W[b] = np.array(iarm.matrix_world @ pb.matrix)
+    np.savez(arg('--export-end'), M=Mi[-1], hips=Hi[-1], frame=F1, bone_names=np.array(T.bnames),
+             **{f'world_{k}': v for k, v in W.items()},
+             note='idiot (Cool Man, chars.make_idiot) pose at frame 421 (14.00 s): M = per-bone world rotation (mocap Target order, bone_names), hips = Hips position; world_* = posed 4x4 bone matrices (head = translation)')
+    for k, v in W.items():
+        print('END', k, np.round(v[:3, 3], 4))
+    print('END wrists (hand bone heads) m: L', np.round(W['LeftHand'][:3, 3], 4), 'R', np.round(W['RightHand'][:3, 3], 4))
 # ============================================================ render
 scn.render.engine = 'CYCLES'; scn.cycles.samples = int(arg('--samples', 8)); scn.cycles.use_denoising = True
 scn.cycles.device = 'CPU'; scn.render.use_persistent_data = True
