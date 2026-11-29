@@ -1,0 +1,157 @@
+"""turkey_short character loading + 100% mocap animation (see ../ACTIONS.md).
+
+Frames: video time t -> frame round(t*30)+1. Scene A = beat 1 (frames 1-75), scene B = beats 2-8 (71-609).
+"""
+import os, sys, math
+import numpy as np
+import bpy
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.abspath(os.path.join(HERE, '..', '..'))
+for p in (os.path.join(REPO, 'mocap'), os.path.join(REPO, 'swing_short', 'scripts')):
+    if p not in sys.path:
+        sys.path.insert(0, p)
+import mocap
+import handpose as HP
+
+FPS = 30
+CAST = os.path.join(REPO, 'assets', 'characters', 'cast')
+ROLE = {'idiot': 'lead_man', 'wife': 'woman', 'kid': 'kid', 'grandma': 'old_woman'}
+HEIGHT = {'idiot': 1.75, 'wife': 1.66, 'kid': 1.28, 'grandma': 1.58}
+
+
+def F(t):
+    return int(round(t * FPS)) + 1
+
+
+# ------------------------------------------------------------------ loading
+def _blend_for(role):
+    d = os.path.join(CAST, ROLE[role])
+    name = ROLE[role]
+    for c in (f'{name}.blend', f'{name}_turkey.blend'):
+        p = os.path.join(d, c)
+        if os.path.exists(p):
+            return p, d
+    if os.environ.get('TURKEY_DEV'):                 # layout tests only, never for a render
+        return os.path.join(REPO, 'assets/characters/mh_cast/idiot.blend'), os.path.join(REPO, 'assets/characters/mh_cast')
+    raise FileNotFoundError(f'cast/{name} is not finished yet ({d})')
+
+
+def load(role, outfit=None):
+    """append the character (all objects) from its cast .blend; returns dict(rig, meshes, objs, dir)"""
+    path, d = _blend_for(role)
+    with bpy.data.libraries.load(path, link=False) as (src, dst):
+        dst.objects = list(src.objects)
+    objs = [o for o in dst.objects if o is not None]
+    coll = bpy.data.collections.new(role); bpy.context.scene.collection.children.link(coll)
+    for o in objs:
+        coll.objects.link(o)
+    rig = [o for o in objs if o.type == 'ARMATURE'][0]
+    rig.name = role.capitalize() + '.rig'
+    meshes = [o for o in objs if o.type == 'MESH']
+    for o in objs:                                   # outfits: keep the asked one visible
+        tag = o.get('outfit')
+        if tag is not None and outfit is not None:
+            o.hide_render = o.hide_viewport = (tag != outfit)
+    if rig.animation_data:
+        rig.animation_data.action = None
+    sd = os.path.join(d, 'scripts')
+    return dict(rig=rig, meshes=meshes, objs=objs, dir=d, scripts=sd, role=role)
+
+
+def face_module(ch):
+    """the character's own face.py (cast/<name>/scripts/face.py)"""
+    import importlib.util
+    p = os.path.join(ch['scripts'], 'face.py')
+    spec = importlib.util.spec_from_file_location('face_' + ch['role'], p)
+    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+    return m
+
+
+# ------------------------------------------------------------------ motion post-processing
+def orthonormal(M):
+    u, _, vt = np.linalg.svd(M)
+    R = u @ vt
+    bad = np.linalg.det(R) < 0
+    if bad.any():
+        u[bad, :, -1] *= -1; R = u @ vt
+    return R
+
+
+def smooth(res, sigma=1.5):
+    """Gaussian smoothing of every bone rotation + hips (jitter scan)"""
+    sh = res.M.shape
+    res.M = orthonormal(mocap.smooth(res.M.reshape(sh[0], -1), sigma).reshape(sh))
+    res.hips = mocap.smooth(res.hips, sigma)
+
+
+def upright(res):
+    res.M = HP.upright(res.T, res.M, res.hips)
+
+
+def head_turn(res, f0, f1, yaw=0.0, pitch=0.0, shake=0.0):
+    """small eased head/neck turn on top of mocap (allowed): yaw/pitch ramp in over f0..f1 and hold;
+    shake = one slow left-right head shake of +-shake degrees inside f0..f1 (then back to centre)."""
+    T, M = res.T, res.M
+    t = np.arange(len(M))
+    ramp = np.clip((t - f0) / max(f1 - f0, 1), 0, 1); ramp = ramp * ramp * (3 - 2 * ramp)
+    P = mocap.target_fk(T, M, res.hips)
+    side = P[:, T.map['LeftUpLeg']] - P[:, T.map['RightUpLeg']]
+    side[:, 2] = 0; side /= np.linalg.norm(side, axis=1, keepdims=True)
+    inside = (t >= f0) & (t <= f1)
+    u = np.clip((t - f0) / max(f1 - f0, 1), 0, 1)
+    sh = np.where(inside, np.sin(u * 2 * math.pi) * np.sin(u * math.pi), 0.0)
+    for bone, share in (('Neck', 0.4), ('Head', 0.6)):
+        ib = T.j(bone)
+        if ib is None:
+            continue
+        ay = np.radians(yaw * share) * ramp + np.radians(shake * share) * sh
+        ap = np.radians(pitch * share) * ramp
+        sub = HP._subtree(T, ib)
+        for f in range(len(M)):
+            if ay[f] == 0 and ap[f] == 0:
+                continue
+            R = mocap.rot_axis([0, 0, 1.0], ay[f]) @ mocap.rot_axis(side[f], -ap[f])
+            for i in sub:
+                M[f, i] = R @ M[f, i]
+    res.M = M
+
+
+def finish(res, start, extra=None):
+    smooth(res, 1.6)
+    upright(res)
+    if extra:
+        extra(res)
+    smooth(res, 0.8)
+    return HP.write_exact(res, start)
+
+
+# ------------------------------------------------------------------ sequences (ACTIONS.md)
+def seq_idiot_A():
+    """beat 1 (0-2.5 s): standing on the driveway facing the burning garage - scared (calm section -> recoil)"""
+    s = mocap.Sequence(FPS)
+    s.add('scared', start=1.15, end=3.8)
+    return s
+
+
+def seq_idiot_B():
+    """beats 2-8 from t=2.34 (frame 71)"""
+    s = mocap.Sequence(FPS)
+    s.add('pick_up_box', start=2.64, end=3.96)                         # carry the turkey into the garage
+    s.add('pick_up_box', start=3.96, end=4.95, blend=0.2)              # set it down on the stand
+    s.add('idle_still', start=1.0, end=4.55, blend=0.4)                # waits (turkey macro beat)
+    s.add('pick_up_box', start=1.9, end=2.64, blend=0.4)               # picks up rack+turkey by the rod
+    s.add('pick_up_box', start=3.3, end=4.1, blend=0.25)               # steps to the pot, lowers
+    s.add('pick_up_box', start=4.1, end=4.3, speed=0.12, blend=0.1)    # holds it low, watching the oil
+    s.add('surprised', start=3.3, end=4.1, blend=0.15)                 # fireball: startled jump back
+    s.add('scared', start=2.0, end=3.4, blend=0.3)
+    s.add('run_short', blend=0.4, turn=240)                            # bolts out of the garage
+    s.add('run_to_stop', blend=0.1)
+    s.add('walk_sad', start=0.9, end=2.6, blend=0.4, turn=7)           # walks up to his family
+    s.add('sad', start=0.0, end=1.95, speed=0.37, blend=0.5)           # stands, shoulders down
+    return s
+
+
+IDIOT_B_AT = (0.45, -1.40)
+IDIOT_B_HEADING = 285
+FAMILY_C = np.array([-3.4, -8.3])           # wife; idiot ends ~(-1.5, -6.7)
