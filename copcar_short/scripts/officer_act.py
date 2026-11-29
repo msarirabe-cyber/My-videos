@@ -88,28 +88,66 @@ def build(rig, C, T_STAND, stand_spot, behind_spot, behind_heading):
     motion.reach(res, 'Left', rt, w_seat)
     P = mocap.target_fk(T, res.M, res.hips)
     sh = P[:, T.map['RightArm']]
-    w_wave = ramp(n, F(5.05), F(5.4), F(T_STAND - 0.45), F(T_STAND - 0.05))
-    # OWNER FIXES #2: RIGHT hand up beside his head (hand at ear height, elbow ~90 deg), palm to the idiot,
-    # forearm rocks side to side from the elbow 3 times (0.25 s per rock) right as the door opens, then again
-    tsec = (fr - 1) / 30.0
-    osc = np.zeros(n)
-    for t0 in (5.62, 7.3):
-        m = (tsec >= t0) & (tsec <= t0 + 0.75)
-        osc[m] = np.sin(np.pi * (tsec[m] - t0) / 0.25)            # 3 half-swings = 3 rocks
-    side = np.array([0.17, -0.98, 0.0])                       # sideways (in his turned frame)
-    base = sh + np.array([0.05, 0.0, 0.20])                   # wrist beside his ear, below the headliner
-    motion.reach(res, 'Right', base + osc[:, None] * side * 0.055, w_wave)
+    # OWNER (2026-11-29): the wave is REAL mocap - CMU 141_16 "wave_hello" - on the right shoulder, upper arm,
+    # forearm and wrist ONLY (everything else masked, so he stays seated). Parent-relative rotations of the clip
+    # are put on his seated chest; the whole arm is then swung (about the vertical at the shoulder) so the hand is
+    # in front of and beside his face on the door side, toward the idiot - never behind his head.
+    W0, SPEED = F(5.15), 0.8
+    src, local, root, _ = mocap.Sequence(fps=30).add("wave_hello", start=0.0, end=2.0, speed=SPEED).build()
+    Mw, _, _ = mocap.retarget(T, src, local, root)
+    Mw = mocap.smooth(Mw, 2.0, axis=0)                              # no shake
+    U, _, Vt = np.linalg.svd(Mw); Mw = U @ Vt                       # back to pure rotations
+    k = np.clip(fr - W0, 0, len(Mw) - 1)                            # clip frame for every scene frame
+    w_wave = ramp(n, F(5.05), F(5.35), F(5.15 + 1.75 / SPEED), F(5.15 + 2.0 / SPEED + 0.1))
+    ish = T.map["RightShoulder"]
+    sub_all = [i for i in T.order if i == ish or _is_desc(T, i, ish)]      # shoulder + arm + twist bones + fingers
+    M0 = res.M.copy(); M = res.M.copy()
+    for i in sub_all:
+        p_ = T.parent[i]
+        M[:, i] = M[:, p_] @ (np.swapaxes(Mw[k, p_], -1, -2) @ Mw[k, i])
+    # swing the arm toward the door side: hand in front of / beside his face (constant yaw, keeps the clip's rocking)
+    P1 = mocap.target_fk(T, M, res.hips)
+    ia = T.map['RightArm']
+    pk = (w_wave > 0.99)
+    head = P1[:, T.map['Head']]
+    rdir = P1[:, ia] - P1[:, T.map['LeftArm']]; rdir[:, 2] = 0
+    rdir /= np.linalg.norm(rdir, axis=1)[:, None]
+    want = head + np.array([0.20, 0.0, 0.0]) + rdir * 0.16
+    v1 = (P1[pk, T.map['RightHand']] - P1[pk, ia]).mean(0); v2 = (want[pk] - P1[pk, ia]).mean(0)
+    yaw = math.atan2(v2[1], v2[0]) - math.atan2(v1[1], v1[0])
+    yaw = (yaw + math.pi) % (2 * math.pi) - math.pi
+    print("WAVE yaw", round(math.degrees(yaw), 1))
+    Rz = mocap.rot_axis('Z', np.full(n, yaw))
+    for i in sub_all:
+        if i != ish:
+            M[:, i] = Rz @ M[:, i]
+    for i in sub_all:                                    # blend with the seated mocap arm by the wave weight
+        M[:, i] = mocap.slerp_mats(M0[:, i], M[:, i], w_wave)
+    res.M = M
+    ih = T.map['RightHand']
+    P2 = mocap.target_fk(T, res.M, res.hips)
+    f6 = F(6.0) - 1
+    print("WAVE hand-head (m) at 6.0 s", np.round(P2[f6, ih] - P2[f6, T.map['Head']], 3))
     cast.rewrite(rig, res)
     res.w_wave = w_wave
     res.times = dict(up0=t_up0, up1=t_up1, w0=t_w0, w1=t_w1)
     return res
+
+def _is_desc(T, j, anc):
+    p = T.parent[j]
+    while p >= 0:
+        if p == anc:
+            return True
+        p = T.parent[p]
+    return False
+
 
 def wave_keys(rig, res):
     """open hand, fingers up and together, palm toward the idiot at the door; wrist kept inside 75 deg"""
     w_wave = res.w_wave
     n = len(w_wave); fr = np.arange(n) + 1
     frames = [int(f) for f in fr if w_wave[f - 1] > 0]
-    motion.hand_pose(rig, "Right", frames, lambda f: Vector((0.0, 0.0, 1.0)), lambda f: Vector((1.0, 0.3, 0.0)),
+    motion.hand_pose(rig, "Right", frames, lambda f: Vector((0.0, 0.0, 1.0)), lambda f: Vector((1.0, 0.0, 0.0)),
                      [w_wave[f - 1] for f in frames])
     flat = {f"RightHand{F_}{k}": 2.0 for F_ in ("Index", "Middle", "Ring", "Pinky") for k in (1, 2, 3)}
     motion.finger_blend(rig, "Right", frames, flat, [w_wave[f - 1] for f in frames])   # open hand
