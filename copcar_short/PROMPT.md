@@ -8,7 +8,7 @@ Voice: copcar_voice.mp3 (15.6 s, English narrator - NOT Russian). Render 0-16.6 
 ## Style
 - Reference style (style/REFERENCE_STYLE.md 7-9): one continuous camera, eased glides, no hard cuts, no motion blur. compare_reference.py must pass (full + first 4 s).
 - NO subtitles, NO music (the owner's chat adds captions + the ending). Sound effects: footsteps on asphalt, locked door-handle clack, crickets, distant dog, door click + creak, interior light click, a surprised gasp, car door, handcuff click.
-- "IDIOT" pop-up with a red arrow at him in the first ~1.2 s. No other text.
+- NO text at all - no "IDIOT" pop-up in this video (owner).
 - Night: blue moonlight + warm streetlights, rim light on both characters.
 
 ## Characters (made-up people - nothing should look like the real man)
