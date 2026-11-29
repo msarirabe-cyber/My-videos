@@ -1,4 +1,4 @@
-"""swing_short beat 10 (15.80-18.50 s = frames 475-556): firefighters cut the swing free.
+"""swing_short beat 10 (14.00-16.20 s = frames 421-487, re-timed voice): firefighters cut the swing free.
 Bright morning. The idiot sits wedged in the bucket (closeups.wedged build) with soap gel
 on his hair. Firefighter A (beside the swing, +X side) holds the bucket's side rim with
 both gloved hands. Firefighter B stands on the step stool behind the swing and cuts the
@@ -30,7 +30,7 @@ hp.rest_palm = _rest_palm
 
 FPS = 30
 def F(t): return int(round(t * FPS)) + 1
-F0, F1 = F(15.80), F(18.50)          # 475 .. 556
+F0, F1 = F(14.00), F(16.20)          # 421 .. 487 (re-timed voice)
 N = F1 - F0 + 1
 args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 def arg(k, d=None, n=1):
@@ -39,11 +39,11 @@ def arg(k, d=None, n=1):
     return d
 
 # ------------------------------------------------------------------ timing (frames)
-SQ1 = (F(16.00), F(16.50))     # squeeze 1 (+X chains), snap at the end
-AIM = (F(16.63), F(17.10))     # re-aim to the second (+X) chains
-SQ2 = (F(17.15), F(17.60))     # squeeze 2 (-X chains)
-LOW = (F(17.65), F1)           # A lowers the bucket onto the ground
-REL = (F(15.85), F(16.25))     # idiot lets go of the chains -> hands on his thighs
+SQ1 = (F(14.12), F(14.55))     # squeeze 1 (A's side, -X), snap at the end - 'firefighters' 14.10
+AIM = (F(14.62), F(15.00))     # re-aim to the second (+X) chains
+SQ2 = (F(15.05), F(15.48))     # squeeze 2 (+X), snap just before 'chains' 15.64
+LOW = (F(15.52), F1)           # A lowers the bucket onto the ground by 16.20
+REL = (F(14.02), F(14.40))     # (legacy)
 FALL = 14                      # frames for a cut chain to drop
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -370,7 +370,7 @@ for i in Fr:                                  # the cutter's handles sit in fron
     ch = _PB[i, TB.j('Spine2')]; l_ = _PB[i, TB.j('LeftArm')] - _PB[i, TB.j('RightArm')]
     f_ = np.cross(l_, [0, 0, 1.0]); f_[2] = 0; f_ /= np.linalg.norm(f_)
     _u = ramp(F0 + i, *AIM)
-    HC[F0 + i] = ch + f_ * (float(arg('--hcf', 0.30)) - 0.09 * ramp(F0 + i, AIM[0], AIM[1]) - 0.06 * math.sin(math.pi * _u)) + np.array([0, 0, float(arg('--hcz', -0.10))])   # pulled in a little while carried across
+    HC[F0 + i] = ch + f_ * (float(arg('--hcf', 0.30)) - 0.12 * ramp(F0 + i, AIM[0], AIM[1]) - 0.06 * math.sin(math.pi * _u)) + np.array([0, 0, float(arg('--hcz', -0.10))])   # pulled in a little while carried across
 _hc = np.array([HC[F0 + i] for i in Fr]); _hc = np.array([_hc[max(0, i - 3):i + 4].mean(0) for i in Fr])   # smooth
 for i in Fr:
     HC[F0 + i] = _hc[i]
@@ -479,7 +479,7 @@ def hold_rigid(res, side, frames_world, ref_i, obj_for_fit, push, pole_off, fwd,
     loc = Wr[:3, :3] @ P1[h] + Wr[:3, 3]
     tg = np.array([fw[:3, :3] @ loc + fw[:3, 3] for fw in frames_world])
     _arm = np.linalg.norm(T_.H[T_.j(side + 'ForeArm')] - T_.H[T_.j(side + 'Arm')]) + np.linalg.norm(T_.H[T_.j(side + 'Hand')] - T_.H[T_.j(side + 'ForeArm')])
-    print('   reachdist', side, 'arm', round(float(_arm), 3), 'shoulder->target @', [(F0 + i, round(float(np.linalg.norm(tg[i] - Pp[i, T_.j(side + 'Arm')])), 3)) for i in (6, 20, 40, 60, 80)])
+    print('   reachdist', side, 'arm', round(float(_arm), 3), 'shoulder->target @', [(F0 + i, round(float(np.linalg.norm(tg[i] - Pp[i, T_.j(side + 'Arm')])), 3)) for i in range(6, N, 14)])
     res.M = hp.reach(T_, res.M, res.hips, side, tg, pole=pole)
     for i in range(len(res.M)):
         Rd = frames_world[i][:3, :3] @ frames_world[ref_i][:3, :3].T
@@ -567,7 +567,7 @@ ra.frames = (F0, F1); write(ra)
 print('A fix_floor lift', round(mocap.fix_floor(f_arm, ra), 4)); print('A write_exact err', write(ra))
 # A steadies the swing from the front-left corner: left hand flat on the outside of the front wall at
 # the corner (just under the rim), right hand on top of the idiot's right knee (intended touch)
-A_END = F(float(arg('--arel', 18.18))) - F0
+A_END = F(float(arg('--arel', 15.95))) - F0
 xr = float(arg('--rx', -0.17)); zw = float(arg('--wz', 0.60))
 hy = ray((xr, -0.9, zw), (0, 1, 0)); print('FRONT wall at', np.round(hy, 3))
 gp = np.array([xr, hy[1], zw])
@@ -714,11 +714,11 @@ tgt = bpy.data.objects.new('CamTgt', None); scn.collection.objects.link(tgt)
 tc = cam.constraints.new('TRACK_TO'); tc.target = tgt; tc.track_axis = 'TRACK_NEGATIVE_Z'; tc.up_axis = 'UP_Y'
 C1, C2 = Vector(tuple(C[FIRST])), Vector(tuple(C[SECOND]))
 KEYS = [
-    (15.80, Vector(K['15.80']['loc']), Vector(K['15.80']['target']), K['15.80']['lens']),
-    (16.45, Vector((1.55, -2.40, 1.58)), Vector((0.08, 0.10, 1.38)), 30),     # pull back/up: both firefighters + cut 1
-    (17.10, Vector((1.85, -2.30, 1.60)), Vector((0.06, 0.10, 1.45)), 31),    # slide right with the cutter's move
-    (17.88, Vector((1.10, -1.55, 1.72)), Vector((0.28, 0.05, 1.70)), 38),    # push in on the cutter ("chains")
-    (18.50, Vector(K['18.50']['loc']), Vector(K['18.50']['target']), K['18.50']['lens']),
+    (14.00, Vector(K['14.00']['loc']), Vector(K['14.00']['target']), K['14.00']['lens']),
+    (14.55, Vector((1.55, -2.40, 1.58)), Vector((0.08, 0.10, 1.38)), 30),     # pull back/up: both firefighters + cut 1
+    (15.05, Vector((1.85, -2.30, 1.60)), Vector((0.06, 0.10, 1.45)), 31),    # slide right with the cutter's move
+    (15.64, Vector((1.10, -1.55, 1.72)), Vector((0.28, 0.05, 1.70)), 38),    # push in on the cutter ("chains")
+    (16.20, Vector(K['16.20']['loc']), Vector(K['16.20']['target']), K['16.20']['lens']),
 ]
 for t, loc, tg, lens in KEYS:
     f_ = F(t)
