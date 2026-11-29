@@ -110,36 +110,34 @@ def print_mat(name, base, accent, pattern='stripes'):
 
 
 def tv_box(name='TVBox', coll=None):
-    """65-inch TV carton 1.55 x 0.18 x 0.95 m: brown cardboard sides, a printed front with a dark
-    'screen' picture of a sunset landscape (no text), handle cut-outs suggested by dark slots"""
+    """50-inch TV carton 1.25 x 0.78 x 0.15 m lying flat (big printed face up): brown cardboard
+    edges, printed top with a dark-framed sunset 'screen' picture (no text). Origin at the bottom centre."""
     coll = coll or bpy.context.scene.collection
-    card = store.tex_mat('tv_card', '../ph/cardboard_box_01_diff_2k.jpg'.replace('_diff_2k.jpg', ''), 1.0) if False else None
     m_card = bpy.data.materials.new('tv_cardboard'); m_card.use_nodes = True
     nt = m_card.node_tree; b = nt.nodes['Principled BSDF']
-    t = nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load('/root/work/ph/cardboard_box_01_diff_2k.jpg')
-    t.projection = 'BOX'; tc = nt.nodes.new('ShaderNodeTexCoord'); mp = nt.nodes.new('ShaderNodeMapping')
-    mp.inputs['Scale'].default_value = (0.6, 0.6, 0.6); mp.inputs['Location'].default_value = (0.3, 0.3, 0)
-    nt.links.new(tc.outputs['Object'], mp.inputs['Vector']); nt.links.new(mp.outputs['Vector'], t.inputs['Vector'])
-    nt.links.new(t.outputs['Color'], b.inputs['Base Color']); b.inputs['Roughness'].default_value = 0.85
-    body = store.bevel_box(name, (1.55, 0.18, 0.95), (0, 0, 0.475), m_card, bev=0.006, coll=coll)
-    # printed panel on both big faces
+    nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 40; nz.inputs['Detail'].default_value = 6
+    ramp = nt.nodes.new('ShaderNodeValToRGB')
+    ramp.color_ramp.elements[0].color = (0.42, 0.27, 0.13, 1); ramp.color_ramp.elements[1].color = (0.55, 0.37, 0.19, 1)
+    nt.links.new(nz.outputs['Fac'], ramp.inputs['Fac']); nt.links.new(ramp.outputs['Color'], b.inputs['Base Color'])
+    b.inputs['Roughness'].default_value = 0.85
+    body = store.bevel_box(name, (1.25, 0.78, 0.15), (0, 0, 0.075), m_card, bev=0.005, coll=coll)
+    body.location = (0, 0, 0)
+    me = body.data
+    for v in me.vertices: v.co.z += 0.075
     m_print = bpy.data.materials.new('tv_print'); m_print.use_nodes = True; nt = m_print.node_tree; b = nt.nodes['Principled BSDF']
     tc = nt.nodes.new('ShaderNodeTexCoord'); sep = nt.nodes.new('ShaderNodeSeparateXYZ')
     nt.links.new(tc.outputs['Generated'], sep.inputs['Vector'])
     ramp = nt.nodes.new('ShaderNodeValToRGB')
     ramp.color_ramp.elements[0].color = (0.02, 0.05, 0.25, 1); ramp.color_ramp.elements[1].color = (1.0, 0.45, 0.12, 1)
-    ramp.color_ramp.elements[1].position = 0.75
-    e = ramp.color_ramp.elements.new(0.55); e.color = (0.85, 0.25, 0.35, 1)
-    nt.links.new(sep.outputs['Z'], ramp.inputs['Fac']); nt.links.new(ramp.outputs['Color'], b.inputs['Base Color'])
+    ramp.color_ramp.elements[1].position = 0.8
+    e = ramp.color_ramp.elements.new(0.5); e.color = (0.8, 0.22, 0.3, 1)
+    nt.links.new(sep.outputs['Y'], ramp.inputs['Fac']); nt.links.new(ramp.outputs['Color'], b.inputs['Base Color'])
     b.inputs['Roughness'].default_value = 0.3
-    m_frame = store.mat('tv_print_frame', (0.03, 0.03, 0.04), 0.3)
-    for s in (-1, 1):
-        fr = store.bevel_box('TVPrintFrame', (1.25, 0.004, 0.75), (0, s * 0.091, 0.5), m_frame, bev=0, coll=coll)
-        sc = store.bevel_box('TVPrint', (1.17, 0.004, 0.68), (0, s * 0.093, 0.5), m_print, bev=0, coll=coll)
-        # hills silhouette strip
-        hl = store.bevel_box('TVHills', (1.17, 0.004, 0.16), (0, s * 0.095, 0.24), store.mat('hills', (0.02, 0.06, 0.08), 0.4), bev=0, coll=coll)
-        for o in (fr, sc, hl): o.parent = body; o.location.z -= 0.475
-    body['size'] = (1.55, 0.18, 0.95)
+    blue = store.mat('tv_print_blue', (0.03, 0.18, 0.55), 0.35)
+    for nm, sz, z, m in (('TVPrintBand', (1.2, 0.74, 0.002), 0.1505, blue), ('TVPrintFrame', (0.9, 0.56, 0.002), 0.1515, store.mat('tvframe', (0.02, 0.02, 0.025), 0.3)),
+                         ('TVPrint', (0.84, 0.50, 0.002), 0.1525, m_print), ('TVHills', (0.84, 0.10, 0.002), 0.1535, store.mat('hills', (0.02, 0.05, 0.06), 0.4))):
+        o = store.bevel_box(nm, sz, (0, -0.2 if nm == 'TVHills' else 0, z), m, bev=0, coll=coll); o.parent = body
+    body['size'] = (1.25, 0.78, 0.15)
     return body
 
 
