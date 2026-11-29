@@ -44,6 +44,23 @@ for name in ("idle_stand", "idle_sit"):
     r, props = lib_clip.process(rig, name, base)
     act = bpy.data.actions[f"friend_man__{name}"]
     rig.animation_data.action = act
+    # idle rule (CLAUDE 10.12 A): no looking around - keep only 30 % of the actor's neck/head motion
+    from mathutils import Quaternion
+    for bn in ("Neck", "neck02", "neck03", "Head"):
+        fc = [act.fcurves.find(f'pose.bones["{bn}"].rotation_quaternion', index=i) for i in range(4)]
+        if not all(fc):
+            continue
+        n = len(fc[0].keyframe_points)
+        co = [np.empty(n * 2) for _ in range(4)]
+        for i in range(4):
+            fc[i].keyframe_points.foreach_get("co", co[i])
+        for j in range(n):
+            q = Quaternion([co[i][2 * j + 1] for i in range(4)])
+            q = Quaternion().slerp(q, 0.3)
+            for i in range(4):
+                co[i][2 * j + 1] = q[i]
+        for i in range(4):
+            fc[i].keyframe_points.foreach_set("co", co[i]); fc[i].update()
     f0, f1 = (int(x) for x in act.frame_range)
     # blinks: eyelid bones only (face shape keys stay free for the video's expressions)
     rng = np.random.default_rng(3 if name == "idle_stand" else 5)
