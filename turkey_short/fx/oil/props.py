@@ -618,3 +618,20 @@ def fryer_setup(origin=(0, 0, 0), with_tank=True):
         h = hose('LPHose', a, b)
         out.update(tank=tk, hose=h)
     return out
+
+
+def mount_on_rack(turkey, rack, hook=None):
+    """Stand the bird upright on the rack (cavity down over the stem, drumsticks up), parent it
+    to the rack; optionally hang the lifting hook in the rack's top loop. Returns the turkey."""
+    from mathutils import Vector
+    turkey.parent = None
+    turkey.rotation_euler = (0, math.radians(-90), 0)
+    turkey.location = (0, 0, 0)
+    bpy.context.view_layer.update()
+    cav = turkey.matrix_world @ Vector(turkey['cavity_local'])
+    zmin = min((turkey.matrix_world @ v.co).z for v in turkey.data.vertices)
+    turkey.location = (-cav.x, -cav.y, 0.012 - zmin)      # rests on the plate rim
+    turkey.parent = rack
+    if hook is not None:
+        hook.parent = rack; hook.location = (0, 0, rack['hook_loop_z']); hook.rotation_euler = (0, 0, 0)
+    return turkey
