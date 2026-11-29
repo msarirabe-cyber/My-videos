@@ -517,3 +517,12 @@ if '--bonedbg' in args:
             pb = [x for x in arm_i.pose.bones if mocap.canonical(x.name) == sd + b][0]
             print('BONE', b, np.round(np.array(arm_i.matrix_world @ pb.head), 3), 'tail', np.round(np.array(arm_i.matrix_world @ pb.tail), 3))
     print('CHAIN pt', GRIPS[0])
+if '--chaindbg' in args:
+    scn.frame_set(F0); dg = bpy.context.evaluated_depsgraph_get()
+    for ch in SW['chains']:
+        e = ch.evaluated_get(dg); me = e.to_mesh(); cw = np.array([e.matrix_world @ v.co for v in me.vertices]); e.to_mesh_clear()
+        sel = cw[(cw[:, 2] > 0.95) & (cw[:, 2] < 1.1)]
+        print('CHAIN', ch.name, 'front' if ch in CHN.values() else '', 'x', np.round(sel[:, 0].mean(), 3), 'y', np.round(sel[:, 1].mean(), 3), 'zrange', np.round(cw[:, 2].min(), 2), np.round(cw[:, 2].max(), 2))
+    for sd in ('Left', 'Right'):
+        pb = [x for x in arm_i.pose.bones if mocap.canonical(x.name) == sd + 'Hand'][0]
+        print('HAND', sd, np.round(np.array(arm_i.matrix_world @ pb.head), 3))
