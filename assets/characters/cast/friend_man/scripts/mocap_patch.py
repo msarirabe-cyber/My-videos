@@ -256,7 +256,7 @@ def install_eval_labels(mocap):
 LEG_PAIRS = [('l_shin', 'r_shin'), ('l_thigh', 'r_thigh'), ('l_foot', 'r_foot'), ('l_shin', 'r_foot'), ('r_shin', 'l_foot')]
 
 
-def fix_legs(mocap, T, M, hips, rad, contacts=None, tol=0.028, max_deg=10.0):
+def fix_legs(mocap, T, M, hips, rad, contacts=None, tol=0.028, max_deg=16.0):
     """swing the MOVING leg a little outward (about the hip, around the pelvis' forward axis) on frames where the
     shin/thigh/foot capsules of the two legs overlap by more than tol. The planted leg is never moved (no slide)."""
     M = M.copy()
@@ -336,7 +336,8 @@ def dezigzag(mocap, T, M, hips, thr_mm=2.0, thr_deg=2.0, keep=(), contacts=None)
     for s_ in ("Left", "Right"):
         c = np.zeros(F, bool) if not contacts or s_ not in contacts else np.asarray(contacts[s_], bool)
         # a planted foot (and its whole leg, and the hips that carry it) is never smoothed: no slide
-        cw = gaussian_filter1d(c.astype(float), 1.0) > 0.01
+        from scipy.ndimage import binary_erosion
+        cw = binary_erosion(c, iterations=2) if c.any() else c
         for j in _subtree(T, T.map[s_ + 'UpLeg']):
             legw[j] = np.where(cw, 0.0, w)
         pel = T.bi.get('pelvis.' + s_[0])
@@ -347,7 +348,7 @@ def dezigzag(mocap, T, M, hips, thr_mm=2.0, thr_deg=2.0, keep=(), contacts=None)
     for s_ in ("Left", "Right"):
         if contacts and s_ in contacts:
             anyc |= np.asarray(contacts[s_], bool)
-    legw[hip_i] = np.where(gaussian_filter1d(anyc.astype(float), 1.0) > 0.01, 0.0, w)
+    legw[hip_i] = np.where(binary_erosion(anyc, iterations=2) if anyc.any() else anyc, 0.0, w)
     for i in range(q.shape[1]):
         if i in keep:
             continue
@@ -356,3 +357,51 @@ def dezigzag(mocap, T, M, hips, thr_mm=2.0, thr_deg=2.0, keep=(), contacts=None)
     out /= np.linalg.norm(out, axis=-1, keepdims=True)
     from mocap import quat_to_mat  # noqa
     return mocap.quat_to_mat(out), int(flag.sum())
+
+
+# ------------------------------------------------------------------ head level + elbow fold cap
+def level_head(mocap, T, M, max_deg=5.0):
+    """owner rule (head level, no sideways tilt): measure the head's ear-to-shoulder tilt relative to the chest
+    (Spine2) on every frame and rotate neck+head back so it never exceeds max_deg (half on the neck, half on the head)."""
+    from scipy.ndimage import gaussian_filter1d
+    M = M.copy()
+    c, h, n = T.map['Spine2'], T.map['Head'], T.map['Neck']
+    for _ in range(2):
+        Rc = M[:, c]
+        up = M[:, h][:, :, 1]
+        uc = np.einsum('fji,fj->fi', Rc, up)
+        tilt = np.degrees(np.arctan2(uc[:, 0], uc[:, 1]))
+        corr = gaussian_filter1d(np.clip(tilt, -max_deg, max_deg) - tilt, 1.0)
+        if np.abs(corr).max() < 0.05:
+            break
+        ax = Rc[:, :, 2]
+        # sign: test which direction reduces the tilt
+        R1 = _rot(ax[:1], np.radians(1.0))
+        up1 = (R1 @ up[:1, :, None])[:, :, 0]
+        t1 = np.degrees(np.arctan2(np.einsum('fji,fj->fi', Rc[:1], up1)[:, 0], np.einsum('fji,fj->fi', Rc[:1], up1)[:, 1]))
+        sgn = 1.0 if (t1[0] - tilt[0]) > 0 else -1.0
+        Rh = _rot(ax, np.radians(corr * sgn * 0.5))
+        for j in _subtree(T, n):
+            M[:, j] = Rh @ M[:, j]
+        for j in _subtree(T, h):
+            M[:, j] = Rh @ M[:, j]
+    return M
+
+
+def cap_elbows(T, M, max_flex=145.0):
+    M = M.copy()
+    for side in ("Left", "Right"):
+        ang = hinge_flex(T, M, side, "ForeArm")
+        over = np.clip(ang - max_flex, 0, None)
+        if not over.any():
+            continue
+        from scipy.ndimage import gaussian_filter1d, maximum_filter1d
+        over = gaussian_filter1d(maximum_filter1d(over, 5), 1.5) + over * 0.0
+        l = T.map[side + 'ForeArm']
+        a = M[:, l][:, :, 0]
+        Rt = _rot(a[:1], np.radians(1.0)); Mt = M.copy(); Mt[:1, l] = Rt @ M[:1, l]
+        sgn = 1.0 if hinge_flex(T, Mt[:1], side, "ForeArm")[0] > ang[0] else -1.0
+        R = _rot(a, -np.radians(over + 0.5 * (over > 0)) * sgn)
+        for j in _subtree(T, l):
+            M[:, j] = R @ M[:, j]
+    return M

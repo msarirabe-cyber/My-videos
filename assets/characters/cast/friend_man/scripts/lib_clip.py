@@ -18,10 +18,11 @@ SECTION = {"drag_heavy": (3.5, 10.5), "walk_drunk": (0, 15), "sad": (0, 15), "sc
            "walk_frustrated": (0, 15), "walk_frustrated_2": (0, 15), "walk_sneaky_2": (0, 15),
            "point_direct_traffic": (0, 15), "joy": (0, 15), "quarrel": (0, 15), "sit_stool_stand_up": (0, 15),
            "sit_ground": (0, 15)}
-CHAIR = {"sit_down_get_up", "get_up_from_chair", "sit_on_stool"}
-STOOL = {"typing_laptop", "tv_channel_surf", "drive", "sit_stool_stand_up"}     # perched on a high stool
+CHAIR = {"sit_down_get_up", "get_up_from_chair"}
+STOOL = {"typing_laptop", "tv_channel_surf", "drive", "sit_stool_stand_up", "sit_on_stool"}     # perched on a high stool
 LADDER = {"climb_ladder", "climb_ladder_2"}
-ARMS_MORE = {"cry", "laugh", "idle_standing", "laugh_2", "argue", "scared", "sad"}
+ARMS_MORE = {"cry", "laugh", "idle_standing", "laugh_2", "argue", "scared", "sad", "look_at_device", "typing_laptop",
+             "get_up_from_floor"}
 LYING = {"fall_on_face", "fall_banana_slip", "fall_rug_pull", "get_up_from_floor", "get_up_from_floor_2",
          "lay_down", "sit_ground"}
 WATCH = ["Head", "Neck", "Spine", "Spine1", "Spine2", "LeftShoulder", "RightShoulder", "LeftArm", "RightArm",
@@ -132,7 +133,7 @@ def jitter(pos, rot):
     return out, worst
 
 
-def fit_stool(rig, res, every=3):
+def fit_stool(rig, res, every=1):
     """round bar stool under a character perched on it (CMU 79 typing/TV/driving are captured on a high stool:
     knees only 30-50 deg bent, hips near standing height). Seat top = lowest buttocks/thigh skin over the seat,
     radius shrunk so no shin/thigh-front ever enters the seat slab. Returns the parts (seat, post, ring, base)."""
@@ -153,7 +154,7 @@ def fit_stool(rig, res, every=3):
     c = P[seated, T.map['Hips'], :2].mean(0)
     fwd = mocap._facing(T, P, int(seated[len(seated) // 2]))[:2]
     fwd = fwd / (np.linalg.norm(fwd) + 1e-9)
-    c = c - fwd * 0.03
+    c = c - fwd * 0.05
     top = np.inf
     pts_all = []
     for f in seated[::every]:
@@ -172,7 +173,7 @@ def fit_stool(rig, res, every=3):
         inslab = legs & (pts[:, 2] < top - 0.004) & (pts[:, 2] > top - th - 0.01)
         if inslab.any():
             r = min(r, d[inslab].min() - 0.012)
-    r = max(r, 0.11)
+    r = max(r, 0.075)
     # base disc and foot ring must stay clear of the feet / shins
     rb, rr = 0.20, min(0.17, r)
     for pts in pts_all:
@@ -269,9 +270,12 @@ def process(rig, clip, base_loc):
         qs[:, i] = gaussian_filter1d(q[:, i], 1.5, axis=0, mode='nearest')
     qs /= np.linalg.norm(qs, axis=-1, keepdims=True)
     res.M = mocap.quat_to_mat(qs)
+    res.M = mocap_patch.cap_elbows(T, res.M)
+    res.M = mocap_patch.level_head(mocap, T, res.M)
     # local de-shake around back-and-forth frames (legs included only where the foot is not planted)
     if not os.environ.get('NOZIG'):
-      res.M, nzig = mocap_patch.dezigzag(mocap, T, res.M, res.hips, contacts=res.info.get('contacts'))
+      for _ in range(2):
+        res.M, nzig = mocap_patch.dezigzag(mocap, T, res.M, res.hips, contacts=res.info.get('contacts'))
     bpy.data.actions.remove(res.action)
     res.action = mocap.write_action(T, res.M, res.hips, 1, f"friend_man__{clip}")
     act = res.action
