@@ -14,13 +14,13 @@ from officer_seat import turn_chain, LOOK_SHARE
 def build(rig, C, T_STAND, stand_spot, behind_spot, behind_heading):
     tree = officer_seat._bvh([C["interior"]])
     at = C.get("at", Vector((0, 0, 0)))
-    seat_c = at + Vector((0.415, -0.25, 1.2))
+    seat_c = at + Vector((0.34, -0.25, 1.2))           # toward the centre: head clear of the roof rail
     top = officer_seat._ray(tree, seat_c, (0, 0, -1))
-    back = officer_seat._ray(tree, at + Vector((0.415, -0.7, 0.8)), (0, 1, 0))
+    back = officer_seat._ray(tree, at + Vector((0.415, -0.42, 0.8)), (0, 1, 0))
     car_floor = at.z + 0.24
     seq = mocap.Sequence(fps=30)
     seq.add("get_up_from_chair", start=0.0, end=0.8, hold=max(0.1, T_STAND - 0.8))
-    seq.add("get_up_from_chair", start=3.2, end=4.9, blend=0.45, turn=-90)       # swivel to the door + stand
+    seq.add("get_up_from_chair", start=3.2, end=4.9, blend=0.45, turn=90)        # swivel LEFT to the door + stand
     seq.add("walk", start=0.5, end=1.5, speed=0.75, blend=0.35)                    # two steps round to his back
     seq.add("idle_standing", start=0.4, end=5.0, blend=0.4, hold=8.0)
     res = cast.mocap_apply(rig, seq, start_frame=1, at=(seat_c.x, seat_c.y), heading=0,
@@ -39,7 +39,7 @@ def build(rig, C, T_STAND, stand_spot, behind_spot, behind_heading):
         hp = P[0, T.map['Hips']]
         pts = officer_seat.body_points(rig, 1)
         near = pts[(np.abs(pts[:, 0] - hp[0]) < 0.2) & (pts[:, 2] < hp[2] + 0.05) & (pts[:, 1] > hp[1] - 0.12)]
-        ddz = (top.z + 0.003) - near[:, 2].min()
+        ddz = (top.z + 0.018) - near[:, 2].min()      # +1.5 cm: thighs rest on (not in) the thin cushion
         behind = pts[(np.abs(pts[:, 0] - hp[0]) < 0.2) & (pts[:, 2] > top.z + 0.1) & (pts[:, 2] < hp[2] + 0.45)]
         ddy = (back.y - 0.004) - behind[:, 1].max()
         res.hips = res.hips + np.outer(w_seat, [0, ddy, ddz])
@@ -60,15 +60,22 @@ def build(rig, C, T_STAND, stand_spot, behind_spot, behind_heading):
     fv = np.cross(l - r, [0, 0, 1]); cur = math.degrees(math.atan2(fv[0], -fv[1]))
     d = (behind_heading - cur + 180) % 360 - 180
     motion.yaw_fix(res, F(t_w0), F(t_w1), d)
-    motion.warp(res, [(F(t_w0), None), (F(t_w1), behind_spot)], replant=True)
+    # go out and around the idiot (never through him): via a point 0.6 m out from the car
+    via = (behind_spot[0] + 0.05, (stand_spot[1] + behind_spot[1]) / 2 - 0.1)
+    motion.warp(res, [(F(t_w0), None), (F((t_w0 + t_w1) / 2), via), (F(t_w1), behind_spot)], replant=True)
     # --- seated details, eased out while standing
     P = mocap.target_fk(T, res.M, res.hips)
     for s in ("Left", "Right"):
         hp = P[:, T.map[s + 'UpLeg']]
-        tgt = hp.copy(); tgt[:, 1] -= 0.62; tgt[:, 2] = car_floor + 0.09
+        tgt = hp.copy(); tgt[:, 1] -= 0.58; tgt[:, 2] = car_floor + 0.105
+        tgt[:, 0] += (0.05 if s == 'Left' else 0.05)          # clear of the tunnel (right) and the kick panel          # knees apart, under the steering wheel
         cur = P[:, T.map[s + 'Foot']]
         res.M = mocap.leg_ik(T, res.M, res.hips, s, cur + (tgt - cur) * w_seat[:, None], P)
         P = mocap.target_fk(T, res.M, res.hips)
+    # duck under the roof rail while getting out (lean forward toward the door = +X)
+    duck = ramp(n, F(t_up0 + 0.05), F(t_up0 + 0.45), F(t_up1 - 0.35), F(t_up1 + 0.1))
+    res.M = turn_chain(T, res.M, 30, (("Spine", 0.3), ("Spine1", 0.35), ("Spine2", 0.35)), ramp=duck, axis=(0, 1, 0))
+    res.M = turn_chain(T, res.M, 18, (("Neck", 0.4), ("Head", 0.6)), ramp=duck, axis=(0, 1, 0))
     w_look = 1 - ramp(n, F(T_STAND - 0.25), F(T_STAND + 0.35))
     res.M = turn_chain(T, res.M, 100.0, LOOK_SHARE, ramp=w_look)
     P = mocap.target_fk(T, res.M, res.hips)
@@ -78,7 +85,7 @@ def build(rig, C, T_STAND, stand_spot, behind_spot, behind_heading):
     P = mocap.target_fk(T, res.M, res.hips)
     sh = P[:, T.map['LeftArm']]
     w_wave = ramp(n, F(5.0), F(5.25), F(T_STAND - 0.3), F(T_STAND + 0.1))
-    motion.reach(res, 'Left', sh + np.array([0.13, 0.13, 0.12]), w_wave)
+    motion.reach(res, 'Left', sh + np.array([0.10, 0.12, -0.06]), w_wave)   # fingertips under the headliner
     cast.rewrite(rig, res)
     # open-hand wave: wrist rocks, palm toward the door
     frames = [int(f) for f in fr if w_wave[f - 1] > 0]

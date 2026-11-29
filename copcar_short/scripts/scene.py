@@ -41,6 +41,31 @@ def grey_handle(C, deg=0.0):
     return p, R @ n
 
 
+_DOOR_TOP = {}
+
+
+def door_top(C, deg):
+    """top of the driver door's window frame near its rear corner (where a hand rests on an open door),
+    plus the door's outward normal, for the door opened `deg`"""
+    if "p" not in _DOOR_TOP:
+        from safebvh import world_bvh
+        shell = [o for o in C["door"] if o.name.startswith("Door_shell")]
+        sav = C["hinge"].rotation_euler.copy(); C["hinge"].rotation_euler = (0, 0, 0)
+        bpy.context.view_layer.update()
+        t = world_bvh(shell)
+        best = None
+        for x in np.linspace(0.55, 0.95, 41):
+            h = t.ray_cast(C["at"] + Vector((x, 0.17, 2.0)), Vector((0, 0, -1)))
+            if h[0] is not None and (best is None or h[0].z > best.z):
+                best = h[0]
+        C["hinge"].rotation_euler = sav; bpy.context.view_layer.update()
+        _DOOR_TOP["p"] = best
+        print("DOORTOP", tuple(round(v, 3) for v in best))
+    at = C["at"]; h = at + car.HINGE
+    R = Matrix.Rotation(-math.radians(deg), 3, 'Z')
+    return h + R @ (_DOOR_TOP["p"] - h), R @ Vector((1, 0, 0))
+
+
 def sedan_handle(S_B):
     """beige sedan (heading 180) front driver-door chrome pull bar: bottom-centre + outward normal"""
     r = S_B["root"]
@@ -71,7 +96,7 @@ def idiot(S):
     face_g = -ng; right_g = Vector((face_g.y, -face_g.x, 0))
     stance_g = (hg + ng * 0.31) - right_g * 0.167
     rub_spot = stance_g + ng * 0.62 + right_g * 0.05
-    back_spot = stance_g + ng * 0.62 + right_g * 0.32
+    back_spot = stance_g + ng * 0.80 + right_g * 0.54
     head_s = math.degrees(math.atan2(face_s.x, -face_s.y))
     print("IDIOT stances", tuple(round(x, 2) for x in stance_s), tuple(round(x, 2) for x in stance_g), "heading", round(head_s))
     seq = mocap.Sequence(fps=30)
@@ -105,7 +130,8 @@ def idiot(S):
     motion.yaw_fix(res, F(t_turn0 + 0.2), F(t_walk0 + 0.2), d)
     print("IDIOT yaw fix", round(d, 1), "times", [round(x, 2) for x in (t_turn0, t_walk0, t_rub0, t_rub1, t_reach, t_back0, t_back1)])
     roof_spot = Vector((C["at"].x + 1.45, C["at"].y + 0.78, 0))
-    motion.warp(res, [(F(t_turn0), None), (F(t_rub0), rub_spot.xy), (F(t_rub1), rub_spot.xy),
+    clear = Vector((min(stance_s.x, hs.x - 0.36), stance_s.y - 0.1))
+    motion.warp(res, [(F(t_turn0), None), (F(t_turn0 + 0.45), clear), (F(t_rub0), rub_spot.xy), (F(t_rub1), rub_spot.xy),
                       (F(t_reach), stance_g.xy), (F(t_back0), stance_g.xy), (F(t_back1), back_spot.xy),
                       (F(t_roof0), back_spot.xy), (F(t_roof1), roof_spot.xy)])
     # face the car (-X) at the roof
@@ -202,7 +228,8 @@ def surrender_hand_keys(rig, K):
         motion.finger_blend(rig, side, ff, fl, [wf[f - 1] for f in ff])
 
 
-DOOR_T0, DOOR_T1, DOOR_DEG = 5.22, 5.62, 45.0
+DOOR_T0, DOOR_T1, DOOR_DEG = 5.22, 5.68, 60.0
+TOP_T0, TOP_T1 = 5.28, 5.62                # hand moves from the handle to the top of the open door
 
 
 def door_deg(t):
@@ -250,6 +277,13 @@ def idiot_act(rig, res, S, G):
         if w_g[i] > 0:
             hg, ngd = grey_handle(C, door_deg(t))
             wv, fv = grip_wrist(hg, ngd)
+            u = float(ease((t - TOP_T0) / (TOP_T1 - TOP_T0)))
+            if u > 0:
+                tp, ntp = door_top(C, door_deg(t))
+                # palm down on the frame top, knuckles just past it, fingers curling down its inner side
+                fv2 = ntp            # he is on the door's inner side: fingers reach over the top toward the outside
+                wv2 = tp + Vector((0, 0, 0.028)) - ntp * 0.035 - fv2 * 0.07
+                wv = wv.lerp(wv2, u)
         else:
             wv, fv = grip_wrist(hs, ns, out=0.01, down=0.016)
         tgt[i] = wv; fing[i + 1] = fv
@@ -262,17 +296,28 @@ def idiot_act(rig, res, S, G):
     # hand orientation + fingers
     frames = [int(f) for f in fr if max(w_s[f - 1], w_g[f - 1]) > 0]
     ww = [float(max(w_s[f - 1], w_g[f - 1])) for f in frames]
-    motion.hand_pose(rig, "Right", frames, lambda f: fing[f], lambda f: Vector((0, 0, 1)), ww)
+    def palm_fn(f):
+        t = (f - 1) / 30.0
+        u = float(ease((t - TOP_T0) / (TOP_T1 - TOP_T0)))
+        n_ = grey_handle(C, door_deg(t))[1]
+        return Vector((0, 0, 1)) * math.cos(math.pi * u) + n_ * math.sin(math.pi * u)
+    motion.hand_pose(rig, "Right", frames, lambda f: fing[f], palm_fn, ww)
     sc = bpy.context.scene
     shell = [o for o in C["door"] if o.name.startswith("Door_shell")][0]
     sc.frame_set(F(0.3))
     g_s = {k: v[0] for k, v in grip.autogrip(rig, "Right", SB["meshes"]).items()}
     sc.frame_set(F(5.0))
     g_g = {k: v[0] for k, v in grip.autogrip(rig, "Right", [shell]).items()}
+    sc.frame_set(F(7.0))
+    g_t = {k: v[0] for k, v in grip.autogrip(rig, "Right", [shell]).items()}
+    print("GRIP doortop", g_t)
     print("GRIP sedan", g_s); print("GRIP grey", g_g)
     fs = [f for f in frames if w_s[f - 1] > 0]; fg = [f for f in frames if w_g[f - 1] > 0]
     motion.finger_blend(rig, "Right", fs, g_s, [w_s[f - 1] for f in fs])
-    motion.finger_blend(rig, "Right", fg, g_g, [w_g[f - 1] for f in fg])
+    for f in fg:
+        u = float(ease(((f - 1) / 30.0 - TOP_T0) / (TOP_T1 - TOP_T0)))
+        gg = {k: g_g.get(k, 0) * (1 - u) + g_t.get(k, 0) * u for k in set(g_g) | set(g_t)}
+        motion.finger_blend(rig, "Right", [f], gg, [w_g[f - 1]])
     # face
     E = [(0.0, "sneaky"), (0.95, "sneaky"), (1.12, "disappointed"), (1.7, "disappointed"), (1.95, "neutral"),
          (3.3, "neutral"), (3.45, "grin"), (3.95, "grin"), (4.15, "sneaky"), (5.5, "sneaky"), (5.62, "shock"),
@@ -293,7 +338,7 @@ def officer(S, G):
     rig = cast.load("officer")
     rs = G["roof_spot"]
     stand_spot = Vector((C["at"].x + 1.25, C["at"].y - 0.32, 0)).xy
-    behind_spot = Vector((rs.x + 0.55, rs.y - 0.08, 0)).xy
+    behind_spot = Vector((rs.x + 0.66, rs.y - 0.08, 0)).xy
     res = officer_act.build(rig, C, T_STAND, stand_spot, behind_spot, -90.0)
     cast.expr(rig, "neutral", 1); cast.expr(rig, "warm_smile", F(5.2)); cast.expr(rig, "warm_smile", F(9.3))
     cast.expr(rig, "neutral", F(9.7))
@@ -319,7 +364,7 @@ def arrest(irig, orig, ores, S, G):
         sc.frame_set(f)
         pb = irig.pose.bones
         a = irig.matrix_world @ pb["LeftArm"].head; e = irig.matrix_world @ pb["LeftForeArm"].head
-        up_arm[i] = np.array(a.lerp(e, 0.55)) + np.array([0.035, 0, 0])
+        up_arm[i] = np.array(a.lerp(e, 0.55)) + np.array([0.07, 0, 0.0])
         wl = irig.matrix_world @ pb["LeftHand"].head; wr = irig.matrix_world @ pb["RightHand"].head
         wrists[i] = np.array((wl + wr) / 2) + np.array([0.06, 0, 0.0])
     w_l = ramp(n, F(10.95), F(11.3))
@@ -362,12 +407,12 @@ CAM = [
     (4.80, (-0.82, 0.50, 0.93), (-1.25, 0.03, 0.80), 38),    # B4 macro: hand wraps around the grey car's handle
     (5.20, (-0.75, 0.55, 1.05), (-1.18, 0.00, 0.82), 38),    #    pull - door unlatches
     (5.65, (0.12, 0.66, 1.72), (-1.65, -0.43, 1.32), 30),    # B5 rise over his shoulder into the car: the officer
-    (6.20, (-0.02, 0.56, 1.69), (-1.65, -0.43, 1.32), 33),   #    slow OTS push toward the officer's smiling face
-    (8.90, (-0.50, 0.32, 1.62), (-1.65, -0.43, 1.32), 36),
+    (6.20, (0.04, 0.66, 1.70), (-1.65, -0.43, 1.32), 33),    #    slow OTS push toward the officer's smiling face
+    (8.90, (-0.05, 0.78, 1.70), (-1.65, -0.43, 1.32), 38),   #    (stays right of his head - never through it)
     (9.80, (0.70, -0.55, 1.55), (-0.85, 0.05, 1.30), 30),    # B6 pull out wide: he gets out, the idiot raises his hands
-    (10.70, (1.05, 0.25, 1.45), (-0.70, 0.60, 1.20), 30),    #    slow side track as he puts his hands on the roof
-    (11.66, (0.75, 1.55, 1.30), (-0.55, 0.75, 1.00), 32),    #    arc (<45 deg) to the cuffs closing behind his back
-    (12.55, (0.70, 1.75, 1.45), (-0.60, 0.70, 1.05), 30),    #    creep
+    (10.70, (1.45, 0.05, 1.75), (-0.70, 0.60, 1.15), 30),    #    slow side track as he puts his hands on the roof (clear of the officer's path)
+    (11.66, (-0.15, 1.85, 1.45), (-0.62, 0.78, 0.98), 32),   #    arc (<45 deg) to his side: the cuffs closing behind his back
+    (12.55, (-0.05, 2.0, 1.55), (-0.62, 0.75, 1.05), 30),    #    creep
     (14.40, (1.80, 3.20, 4.20), (-0.80, 0.40, 0.70), 26),    # B7 crane up + pull back: high wide view of the street
     (16.60, (2.60, 4.30, 6.40), (-0.80, 0.30, 0.40), 24),    #    still moving on the last frame
 ]
@@ -436,6 +481,36 @@ def render_settings(w=540, h=960, spp=16):
     sc.render.image_settings.file_format = 'PNG'
 
 
+def run_checks(S, irig, ires, orig, ores, every=2):
+    """scripted checks (CLAUDE.md 8 / 10.11): floor, props, self, joints per character + character vs character"""
+    import json
+    from safebvh import world_bvh
+    C = S["car"]
+    obst = [C["body"]] + [o for o in C["door"] if o.name.startswith("Door_shell")] + list(S["sedanB"]["meshes"])
+    out = {}
+    saved = []
+    for o in bpy.data.objects:                       # vertex labels need the un-subdivided meshes
+        for md in getattr(o, "modifiers", []):
+            if md.type == 'SUBSURF' and o.parent in (irig, orig):
+                saved.append((md, md.levels)); md.levels = 0
+    print("CHECK idiot"); out["idiot"] = mocap.check(irig, ires, obstacles=obst, every=every)
+    print("CHECK officer"); out["officer"] = mocap.check(orig, ores, obstacles=obst + [C["interior"]], every=every)
+    sc = bpy.context.scene
+    im = [o for o in bpy.data.objects if o.parent == irig and o.type == 'MESH' and not o.name.startswith("Cuff")]
+    om = [o for o in bpy.data.objects if o.parent == orig and o.type == 'MESH']
+    cc = []
+    for f in range(F(9.2), NF + 1, every):
+        sc.frame_set(f)
+        n = len(world_bvh(im).overlap(world_bvh(om)))
+        if n:
+            cc.append((f, n))
+    print("CHECK char-char overlapping triangle pairs:", cc[:40], "frames", len(cc))
+    out["char_char"] = cc
+    json.dump(out, open("/tmp/claude-0/check_report.json", "w"), default=str, indent=1)
+    for md, lv in saved:
+        md.levels = lv
+
+
 if __name__ == "__main__":
     S = build_set()
     rig, res, G = idiot(S)
@@ -455,5 +530,8 @@ if __name__ == "__main__":
     camera()
     render_settings()                     # Cycles first: the compositor only shows the IndexOB pass for Cycles
     glow_outline(C["meshes"], 2.25, 2.6, 3.0, 3.35)
+    bpy.context.scene.frame_start = 1; bpy.context.scene.frame_end = NF     # USD imports reset the range
+    if "--check" in ARGS:
+        run_checks(S, rig, res, orig, ores)
     if arg("--save"):
         bpy.ops.wm.save_as_mainfile(filepath=arg("--save"))

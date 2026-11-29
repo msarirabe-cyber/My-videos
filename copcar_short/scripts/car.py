@@ -89,6 +89,26 @@ def _flap_gap(body):
     return moved
 
 
+def _roomier_cabin(interior, push=0.17, wheel_up=0.10):
+    """the model's cabin is a cramped, partly solid tub (no footwell): move the dash, steering wheel,
+    laptop and firewall pieces forward (into space hidden inside the body) and lift the wheel, so a seated
+    adult's knees and feet fit without going through anything. Floor and seats stay."""
+    comps, co = _components(interior)
+    me = interior.data
+    n = 0
+    for c in comps:
+        P = co[c]; mn = P.min(0); mx = P.max(0)
+        if mx[1] < -0.44:
+            wheel = 0.15 < mn[0] and mx[0] < 0.7 and mn[1] > -0.66 and mn[2] > 0.68
+            for i in c:
+                me.vertices[i].co.y -= push
+                if wheel:
+                    me.vertices[i].co.z += wheel_up
+            n += len(c)
+    me.update()
+    return n
+
+
 def _paint(body):
     for m in body.data.materials:
         nt = m.node_tree
@@ -147,6 +167,7 @@ def build():
     for o in ms:
         o.parent = root; o.matrix_parent_inverse = root.matrix_world.inverted()
     print("FLAP verts moved", _flap_gap(body))
+    print("CABIN verts moved", _roomier_cabin(interior))
     _paint(body)
     _glass(glass)
     door_parts = []

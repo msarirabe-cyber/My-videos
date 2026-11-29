@@ -40,7 +40,7 @@ def seat(rig, C, start_frame=1, seconds=4.0, wave=True, look_deg=100.0):
     at = C.get("at", Vector((0, 0, 0)))                    # car-local (unrotated) -> world = + at
     seat_c = at + Vector((0.415, -0.25, 1.2))              # driver seat, probe from above
     top = _ray(tree, seat_c, (0, 0, -1))
-    back = _ray(tree, at + Vector((0.415, -0.7, 0.8)), (0, 1, 0))
+    back = _ray(tree, at + Vector((0.415, -0.42, 0.8)), (0, 1, 0))
     floor_z = at.z + 0.24
     print("SEAT top", top, "back", back)
     seq = mocap.Sequence(fps=30)
