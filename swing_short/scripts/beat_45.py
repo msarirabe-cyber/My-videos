@@ -103,7 +103,7 @@ jp = cu.body_pts(jeans)
 near = jp[(jp[:, 2] < hip[2] + 0.02) & (jp[:, 1] > hip[1] - 0.10)]
 butt_z = near[:, 2].min(); hw = near[:, 0].max() - near[:, 0].min()
 d_b = 0.44
-w_b = hw + 2 * 0.014 + 0.034
+w_b = hw + 2 * 0.014 + 0.064
 seat_bottom = butt_z - 0.014 - 0.002 - 0.008
 dx, dy = TOP.x - hip[0], TOP.y - 0.02 - hip[1]
 OFF = np.array([dx, dy, 0.42 - seat_bottom])
@@ -115,7 +115,8 @@ for sd in ('Left', 'Right'):
     v = k0 - h0; tilt = math.degrees(math.atan2(-v[1], -v[2]))
     holes.append((p[0] - TOP.x, p[2] - 0.42, tilt)); HOLE_W.append(p)
 props.BUCKET['h_back'] = 0.32      # lower back rim: his thighs clear it when he steps over
-seat = props.bucket_seat(color=SW['color'], w=w_b, d=d_b, holes=holes, leg_r=0.12)
+props.BUCKET['h_front'] = 0.15     # low front rim: the leg holes open into it, his thighs ride over it
+seat = props.bucket_seat(color=SW['color'], w=w_b, d=d_b, holes=holes, leg_r=0.13)
 props.hang_seat(SW, seat, 0.42)
 bpy.context.view_layer.update()
 Mw = rw.M[fw].copy(); Hw = rw.hips[fw] + OFF
@@ -197,6 +198,7 @@ iA, iB, iC, iD, iE = I(7.10), I(7.40), I(7.62), I(7.78), I(7.95)
 z_st = H[iA, 2]
 BACK_Y = TOP.y + d_b / 2          # outer back wall
 HK = [(iA, H[iA].copy()),
+      ((iA + iB) // 2, np.array([-0.02, BACK_Y + 0.38, z_st + 0.02])),   # leans back: the rising knee stays behind the back wall
       (iB, np.array([-0.03, BACK_Y + 0.17, z_st + 0.04])),      # right leg over: hips just behind the back wall
       (iC, np.array([0.0, BACK_Y + 0.07, z_st + 0.06])),        # left leg over: crotch above the back wall top
       (iD, np.array([Hw[0], Hw[1] + 0.05, Hw[2] + 0.17])),      # pushes his hips down into the tub
@@ -233,11 +235,11 @@ def catmull(pts, u):
     return 0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t ** 3)
 for sd, (a, b, hole) in foot_plan.items():
     f_start = P[a, T.j(sd + 'Foot')].copy()
-    lift = np.array([hole[0], BACK_Y + 0.16, 0.66])           # knee comes up behind the wall
-    over = np.array([hole[0] * 0.6, BACK_Y - 0.01, 0.90])           # ankle over the back wall top (sole clears it)
-    inn = np.array([hole[0] * 0.6, TOP.y + 0.02, 0.74])     # boots stay in the middle of the tub              # inside the tub, above the hole
-    thru = np.array([hole[0] * 0.6, hole[1] - 0.13, hole[2] - 0.08])   # through the inner half of the hole                  # out through the hole, toes first
-    ground = np.array([hole[0], hole[1] - 0.26, f_start[2]])
+    lift = np.array([hole[0], BACK_Y + (0.36 if sd == 'Right' else 0.22), 0.95 if sd == 'Right' else 1.02])           # knee comes up behind the wall
+    over = np.array([hole[0] * 0.75, BACK_Y + 0.02, 1.05 if sd == 'Right' else 1.10])     # toes (15 cm ahead of the ankle) pass above the rim           # ankle over the back wall top (sole clears it)
+    inn = np.array([hole[0] * 0.75, TOP.y + 0.02, 0.74])     # boots stay in the middle of the tub              # inside the tub, above the hole
+    thru = np.array([hole[0] * 0.75, hole[1] - 0.16, hole[2] + 0.05])          # through the middle of the hole                  # out through the hole, toes first
+    ground = np.array([hole[0], hole[1] - 0.42, 0.26])    # the leg hangs through the hole (he is held by the rim + chains), shallow through its middle
     pts = [f_start, lift, over, inn, thru, ground]
     for i in range(a, N):
         if i <= b:
@@ -248,7 +250,13 @@ for sd, (a, b, hole) in foot_plan.items():
         if i >= iE:
             tg = FW[sd]
         fwd = np.array([0, -1.0, 0])
-        M = leg_to(T, M, H, sd, i, tg, fwd * 0.6 + np.array([0, 0, 0.35]))
+        if i <= b and sd == 'Left':           # second leg: knee goes out to the side and up, over the side rim
+            pole = np.array([0.45, -0.35, 0.8])
+        elif i <= b:
+            pole = fwd * 0.45 + np.array([0, 0, 1.0])
+        else:
+            pole = fwd * 0.45 + np.array([0, 0, 0.35])
+        M = leg_to(T, M, H, sd, i, tg, pole)
 # ======================================================================= hands on the chains
 P = mocap.target_fk(T, M, H)
 BACKS = sorted([o for o in SW['chains'] if o not in FRONT], key=lambda o: -(o.matrix_world @ Vector((0, 0, -0.5))).x)  # (+X, -X)
@@ -263,8 +271,9 @@ for i in range(GRAB, N):
         g0 = chain_point(BACKS[k], z); g1 = chain_point(FRONT[k], z)
         ws = float(ease((i - SWAP[sd][0]) / (SWAP[sd][1] - SWAP[sd][0])))
         g = g0 * (1 - ws) + g1 * ws + np.array([0, 0, 0.08 * math.sin(math.pi * ws)])
-        g = g - out * 0.07 * math.sin(math.pi * ws)          # the hand comes off the chain (inward) while it moves across
+        g = g - out * 0.09 * min(1.0, 4.0 * min(ws, 1.0 - ws))   # the hand comes off the chain (inward) first, moves across, then back on
         w = float(ease((i - GRAB) / 7))
+        g = g - out * 0.08 * (1.0 - w)                       # it arrives from the inside (never sweeps through the chain)
         # real grip on a vertical chain (closeups.wedged recipe): hand on the INSIDE of the chain,
         # palm facing it, fingers forward round it, elbows down and in at his sides
         fwd_h = np.array([0.0, -1.0, 0.0])
@@ -408,6 +417,32 @@ def fit_fingers(res, side, objs, push, f_local, frames, clr=0.0012, gclr=None):
         hp.grip_joints(Tx, one, side, objs, F0 + f_local, wr1, clearance=gclr)
     h = Tx.j(side + 'Hand')
     kids = [k for k in hp._subtree(Tx, h) if k != h]
+    # triangle-level clearance (owner: 0 triangle overlaps): back the hand off the object 2 mm at a time,
+    # then open the fingers 4 deg at a time, until no hand triangle touches it
+    from mathutils.bvhtree import BVHTree as _BT
+    def _tris(objs_):
+        dg_ = bpy.context.evaluated_depsgraph_get(); V_ = []; F_ = []
+        for o_ in objs_:
+            e_ = o_.evaluated_get(dg_); me_ = e_.to_mesh(); mw_ = e_.matrix_world; off_ = len(V_)
+            V_ += [mw_ @ v.co for v in me_.vertices]; F_ += [[off_ + i for i in p_.vertices] for p_ in me_.polygons]; e_.to_mesh_clear()
+        return _BT.FromPolygons(V_, F_)
+    def _n_over():
+        scn.frame_set(F0 + f_local)
+        return len(_tris(mocap.body_meshes(Tx.arm)).overlap(_tris(objs if isinstance(objs, (list, tuple)) else [objs])))
+    pdir = np.asarray(push, float) / np.linalg.norm(push)
+    for it_ in range(30):
+        n_ = _n_over()
+        if n_ == 0:
+            Ph_ = mocap.target_fk(Tx, one.M, one.hips)[0][h]; Rk_ = one.M[0, h].copy()   # +4 mm margin for the frames around it
+            one.M = hp.reach(Tx, one.M, one.hips, side, (Ph_ + pdir * 0.004)[None]); one.M[0, h] = Rk_; wr1()
+            break
+        if it_ < 12:
+            Ph_ = mocap.target_fk(Tx, one.M, one.hips)[0][h]; Rk_ = one.M[0, h].copy()
+            one.M = hp.reach(Tx, one.M, one.hips, side, (Ph_ + pdir * 0.002)[None]); one.M[0, h] = Rk_
+        else:
+            one.M = hp.curl(Tx, one.M, side, [0], (-4, -4, -4), thumb=(-3, -3, -3))
+        wr1()
+    print('TRIANGLE overlaps after fit', _n_over())
     # the fit may have moved the hand (pushed it off / onto the object): move it the same way on every held frame
     P_one = mocap.target_fk(Tx, one.M, one.hips)[0]; P_src = mocap.target_fk(Tx, res.M[f_local:f_local + 1], res.hips[f_local:f_local + 1])[0]
     dh = P_one[h] - P_src[h]
@@ -421,10 +456,16 @@ def fit_fingers(res, side, objs, push, f_local, frames, clr=0.0012, gclr=None):
     print('FIT moved hand mm', round(float(np.linalg.norm(dh)) * 1000, 1))
     # fingers relative to the hand: copy as hand-local rotations
     Rh0 = one.M[0, h]
-    for i in frames:
+    fl_ = list(frames); n_c = 3 if len(fl_) > 8 else 0
+    for j_, i in enumerate(fl_):
         Rh = res.M[i, h]
+        # open hand (palm leading, fingers straight) at the ends of the hold, fist in between
+        wq = 1.0 if n_c == 0 else min(1.0, (j_ + 1) / (n_c + 1), (len(fl_) - j_) / (n_c + 1)) if gclr is not None else 1.0
+        if wq < 1.0:
+            open_ = hp.curl(Tx, res.M[i:i + 1].copy(), side, [0], (4, 4, 4), thumb=(4, 4, 4))
         for k in kids:
-            res.M[i, k] = Rh @ Rh0.T @ one.M[0, k]
+            fist_k = Rh @ Rh0.T @ one.M[0, k]
+            res.M[i, k] = fist_k if wq >= 1.0 else mocap.slerp_mats(open_[0, k][None], fist_k[None], np.array([[wq]]))[0]
     print('GRIP', res.action.name[:20], side, 'frame', F0 + f_local, 'min clearance mm', round(float(d) * 1000, 2))
     return d
 
@@ -433,10 +474,10 @@ def fit_fingers(res, side, objs, push, f_local, frames, clr=0.0012, gclr=None):
 ich = I(7.92)
 for k, sd in enumerate(('Left', 'Right')):
     out = np.array([1.0 if sd == 'Left' else -1.0, 0, 0])
-    back_fr = [i for i in range(GRAB + 4, SWAP[sd][0] - 1)]
-    front_fr = [i for i in range(SWAP[sd][1] + 2, iUp0)]
-    fit_fingers(ri, sd, [BACKS[k]], -out, I(7.30), back_fr, clr=0.012)
-    fit_fingers(ri, sd, [FRONT[k]], -out, ich, front_fr, clr=0.012)
+    back_fr = [i for i in range(GRAB + 2, SWAP[sd][0] + 3)]
+    front_fr = [i for i in range(SWAP[sd][1] - 3, iUp0)]
+    fit_fingers(ri, sd, [BACKS[k]], -out, I(7.30), back_fr, clr=0.009, gclr=0.007)
+    fit_fingers(ri, sd, [FRONT[k]], -out, ich, front_fr, clr=0.009, gclr=0.007)
 write(ri)
 
 # ======================================================================= swing: back a little, settles
@@ -616,7 +657,8 @@ KEYS = [
     (7.92, Vector((-1.35, -0.95, 1.75)), Vector((0.0, 0.0, 1.05)), 28),          # swings round his left: wedged, arms go up
     (8.15, Vector((-1.00, 1.15, 1.85)), Vector((0.65, -0.85, 1.15)), 32),        # over his shoulder: the friends' faces, the bill
     (8.40, Vector((-0.94, 1.08, 1.86)), Vector((0.65, -0.85, 1.15)), 33),        # slow creep while the bill changes hands
-    (8.72, Vector((0.25, 0.70, 3.05)), Vector((0.05, -0.30, 0.95)), 29),         # cranes up, well clear above the beam
+    (8.58, Vector((-0.70, 1.45, 2.55)), Vector((0.30, -0.70, 1.05)), 30),        # rises behind him, well back from the beam
+    (8.76, Vector((0.30, 1.05, 3.35)), Vector((0.05, -0.30, 0.95)), 29),         # cranes over, >1 m above the beam
 
     (9.10, Vector(k1['loc']), Vector(k1['target']), k1['lens']),
 ]
