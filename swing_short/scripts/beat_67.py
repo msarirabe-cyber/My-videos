@@ -182,11 +182,15 @@ def friend(maker, at, face_pt, delay, end_pt, name):
 
 
 face = np.array([0.0, -0.1, 1.0])
-# they head for the path side by side (lanes 0.55-0.95 m apart, never crossing); friend 3
-# stands at (0.0,-1.9) - the brief's (1.9,-2.3) is inside the 9.10 camera position
-FR1 = friend(lambda: chars.make_friend_teen(0), (0.90, -1.30), face, 0.00, (-1.20, -4.60), 'f1')
-FR2 = friend(chars.make_friend_girl, (2.10, -1.00), face, 0.40, (0.60, -4.60), 'f2')
-FR3 = friend(lambda: chars.make_friend_teen(1), (0.00, -1.90), face, 0.06, (-1.87, -4.26), 'f3')
+# owner rule: the 3 friends stay side by side (~0.65 m apart), all face the idiot first, then
+# turn and walk away on parallel lanes toward the path (never crossing). Row centred on
+# friend 1's spot (0.9,-1.3); the brief's friend-3 spot (1.9,-2.3) is inside the 9.10 camera.
+WD = np.array([-0.45, -0.89]); WD /= np.linalg.norm(WD); NR = np.array([WD[1] * -1, WD[0]])   # row axis
+NR = np.array([0.89, -0.45]); NR /= np.linalg.norm(NR)
+P1 = np.array([0.90, -1.30]); P3 = P1 - 1.00 * NR + 0.40 * WD; P2 = P1 + 0.75 * NR      # f3 a step ahead: clear of the idiot's boots
+FR1 = friend(lambda: chars.make_friend_teen(0), tuple(P1), face, 0.00, tuple(P1 + 4.5 * WD), 'f1')
+FR2 = friend(chars.make_friend_girl, tuple(P2), face, 0.10, tuple(P2 + 4.5 * WD), 'f2')
+FR3 = friend(lambda: chars.make_friend_teen(1), tuple(P3), face, 0.05, tuple(P3 + 4.5 * WD), 'f3')
 
 # friend 1 looks back over his right shoulder and waves (wave mocap layered on the right arm)
 R1 = FR1[3]; T1 = R1.T
@@ -202,6 +206,12 @@ up = np.nonzero(hz > -0.05)[0]
 w0 = int(up[0]) if len(up) else 40
 print('WAVE hand-up frames', len(up), 'first', w0)
 tl0, tl1 = 9.70, 10.55          # look back + wave window
+# which shoulder does he look back over? the side the idiot is on (+1 = his left)
+_P1 = mocap.target_fk(T1, R1.M, R1.hips); _im = li(10.1)
+_fw = np.cross(_P1[_im, T1.j('LeftUpLeg')] - _P1[_im, T1.j('RightUpLeg')], [0, 0, 1.0]); _fw[2] = 0
+_d = np.array([0, -0.1, 1.0]) - _P1[_im, T1.j('Head')]; _d[2] = 0
+LSIDE = 1.0 if np.cross(_fw, _d)[2] > 0 else -1.0
+print('LOOK side', LSIDE)
 s2 = T1.j('Spine2')
 for i in range(N):
     t = (F0 + i - 1) / FPS
@@ -210,10 +220,10 @@ for i in range(N):
         continue
     # eyes -> head -> shoulders: chest twists 25 deg, neck+head 65 deg toward the swing (to his right)
     for b, deg in (('Spine1', 12), ('Spine2', 18)):
-        rot_sub(T1, R1.M, b, i, mocap.rot_axis(np.array([0, 0, 1.0]), math.radians(-deg * wgt)))
+        rot_sub(T1, R1.M, b, i, mocap.rot_axis(np.array([0, 0, 1.0]), math.radians(LSIDE * deg * wgt)))
     k = min(w0 + int((t - tl0) * FPS), len(RW.M) - 1)
-    # the wave clip waves to the front: turn it 70 deg to his right so he waves back toward the swing
-    Rrel = mocap.rot_axis(np.array([0, 0, 1.0]), math.radians(-70 * wgt)) @ R1.M[i, s2] @ RW.M[k, RW.T.j('Spine2')].T
+    # the wave clip waves to the front: turn it 30 deg to his right so he waves back toward the swing
+    Rrel = mocap.rot_axis(np.array([0, 0, 1.0]), math.radians(LSIDE * 30 * wgt)) @ R1.M[i, s2] @ RW.M[k, RW.T.j('Spine2')].T
     for b in hp._subtree(T1, T1.j('RightShoulder')):
         tgt = Rrel @ RW.M[k, b]
         R1.M[i, b] = mocap.slerp_mats(R1.M[i:i + 1, b], tgt[None], np.array([[wgt]]))[0]
@@ -221,12 +231,12 @@ for i in range(N):
 Pid = mocap.target_fk(T, RI.M, RI.hips)
 eyes_i = Pid[:, T.j('Head')] + np.array([0, 0, 0.07])
 wl = np.array([float(ease(((F0 + i - 1) / FPS - tl0 + 0.05) / 0.3) * ease((tl1 - (F0 + i - 1) / FPS) / 0.3)) for i in range(N)])
-for _ in range(2):
+for _ in range(1):
     R1.M = hp.aim_head(T1, R1.M, R1.hips, eyes_i, weights=wl, max_yaw=75)
 # the idiot watches his friends leave (eyes on the group), then looks down again
 heads = np.mean([mocap.target_fk(X[3].T, X[3].M, X[3].hips)[:, X[3].T.j('Head')] for X in (FR1, FR2, FR3)], 0) + np.array([0, 0, 0.07])
 wi = np.array([float(ease(((F0 + i - 1) / FPS - 9.30) / 0.4) * (1 - ease(((F0 + i - 1) / FPS - 10.35) / 0.45))) for i in range(N)])
-for _ in range(2):
+for _ in range(1):
     RI.M = hp.aim_head(T, RI.M, RI.hips, heads, weights=wi, max_yaw=70)
 for sd, wrist, out in GRIPS:          # hands back on the chains after the head/neck change
     shp = mocap.target_fk(T, RI.M, RI.hips)[:, T.j(sd + 'Arm')]
@@ -327,14 +337,15 @@ if '--check' in args:
                 A_, B_ = Ps[names[a_]][i], Ps[names[b_]][i]
                 d = np.linalg.norm(A_[:, None] - B_[None], axis=2).min()
                 key = names[a_] + '-' + names[b_]
-                worst[key] = min(worst.get(key, 9), d)
+                if d < worst.get(key, (9, 0))[0]:
+                    worst[key] = (d, F0 + i)
     cd = 9
     for i in range(N):
         scn.frame_set(F0 + i); cp = np.array(cam.matrix_world.translation)
         for nm in ('f1', 'f2', 'f3'):
             cd = min(cd, float(np.linalg.norm(Ps[nm][i] - cp, axis=1).min()))
     print('MIN camera-to-friend distance (m):', round(cd, 2))
-    print('MIN joint distance between people (m):', {k: round(float(v), 2) for k, v in worst.items()})
+    print('MIN joint distance between people (m):', {k: (round(float(v[0]), 2), v[1]) for k, v in worst.items()})
     # hands on chains: wrist-to-grip distance with the swing moving
     for sd, wrist, out in GRIPS:
         dmax = 0
@@ -367,6 +378,7 @@ if arg('--render'):
         if not os.path.exists(scn.render.filepath):
             bpy.ops.render.render(write_still=True)
 if '--paths' in args:
+    print('FACE', [round(heading_of(np.asarray(face[:2]) - p), 0) for p in (P1, P2, P3)])
     for nm, X in (('f1', FR1), ('f2', FR2), ('f3', FR3)):
         print('PATH', nm, [tuple(np.round(X[3].hips[i, :2], 2)) for i in range(0, N, 10)])
     co = []
@@ -390,3 +402,9 @@ if '--clear' in args:
                     if r[0] is not None and r[3] < dmin[0]:
                         dmin = (r[3], f)
         print('CLEAR', nm, 'min distance to swing frame (m)', round(dmin[0], 3), 'at frame', dmin[1])
+if '--who' in args:
+    PA = {nm: (X[3].T, mocap.target_fk(X[3].T, X[3].M, X[3].hips)) for nm, X in (('f1', FR1), ('f2', FR2), ('f3', FR3))}
+    for a_, b_, f in (('f1', 'f3', 296), ('f1', 'f2', 291)):
+        (Ta, A_), (Tb, B_) = PA[a_], PA[b_]; i = f - F0
+        D = np.linalg.norm(A_[i][:, None] - B_[i][None], axis=2); ia, ib = np.unravel_index(D.argmin(), D.shape)
+        print('WHO', a_, Ta.bnames[ia], b_, Tb.bnames[ib], round(float(D.min()), 3), 'hips', round(float(np.linalg.norm(A_[i, Ta.j('Hips')] - B_[i, Tb.j('Hips')])), 2))
