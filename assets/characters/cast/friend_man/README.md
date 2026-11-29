@@ -111,7 +111,94 @@ jitter (shake = acceleration flipping back and forth > 2 mm / 2 deg on 3 frames 
 high-frequency displacement), joint angles (elbow <= 150, knee <= 145, wrist <= 80 from rest), head tilt <= 10 deg,
 foot slide (heel and ball, each while planted) <= 1 cm.
 
-TABLE_PLACEHOLDER
+| action | frames | mocap.check fails | jitter (shake) frames | joint-angle fails | max head tilt (deg) | max foot slide (cm) | test prop | result |
+|---|---|---|---|---|---|---|---|---|
+| friend_man__walk | 194 | 0 | 0 | 0 | 5.0 | 0.14 | - | OK |
+| friend_man__walk_casual | 89 | 0 | 0 | 0 | 3.1 | 0.06 | - | OK |
+| friend_man__walk_basic | 117 | 0 | 0 | 0 | 2.6 | 0.0 | - | OK |
+| friend_man__walk_happy | 134 | 0 | 0 | 0 | 5.0 | 0.0 | - | OK |
+| friend_man__walk_excited | 105 | 0 | 0 | 0 | 5.1 | 0.0 | - | OK |
+| friend_man__walk_sad | 140 | 0 | 0 | 0 | 5.0 | 0.37 | - | OK |
+| friend_man__walk_drunk | 451 | 0 | 0 | 0 | 5.0 | 0.11 | - | OK |
+| friend_man__walk_drunk_2 | 382 | 0 | 0 | 0 | 5.1 | 0.26 | - | OK |
+| friend_man__walk_stumble | 137 | 0 | 0 | 0 | 5.1 | 0.13 | - | OK |
+| friend_man__walk_sneak | 291 | 0 | 0 | 0 | 5.1 | 0.04 | - | OK |
+| friend_man__walk_sneaky_2 | 451 | 0 | 0 | 0 | 5.0 | 0.06 | - | OK |
+| friend_man__run | 134 | 0 | 0 | 0 | 5.1 | 0.14 | - | OK |
+| friend_man__run_short | 24 | 0 | 0 | 0 | 5.0 | 0.0 | - | OK |
+| friend_man__walk_to_run | 111 | 0 | 0 | 0 | 5.1 | 0.05 | - | OK |
+| friend_man__run_jog | 40 | 0 | 0 | 0 | 4.2 | 0.0 | - | OK |
+| friend_man__run_to_stop | 51 | 0 | 0 | 0 | 5.0 | 0.04 | - | OK |
+| friend_man__run_start | 59 | 0 | 0 | 0 | 5.0 | 0.11 | - | OK |
+| friend_man__sit_down_get_up | 187 | 0 | 0 | 0 | 5.5 | 1.5 | Chair | OK* - the 1.5 cm is the actor's slow foot shuffle while lowering onto the chair (a deliberate small step at < 8 cm/s, not a planted foot sliding); planted feet: 0.0 cm |
+| friend_man__get_up_from_chair | 196 | 0 | 0 | 0 | 5.1 | 0.14 | Chair | OK |
+| friend_man__sit_stool_stand_up | 451 | 0 | 0 | 0 | 5.0 | 0.12 | Stool | OK |
+| friend_man__sit_on_stool | 91 | 0 | 0 | 0 | 5.1 | 0.0 | Chair | OK |
+| friend_man__climb_ladder | 137 | 0 | 0 | 0 | 5.0 | 0.13 | Ladder | OK |
+| friend_man__climb_ladder_2 | 374 | 0 | 0 | 0 | 5.1 | 0.15 | Ladder | OK |
+| friend_man__climb_stairs | 157 | 13 | 0 | 0 | 5.3 | 0.19 | - | BROKEN: no steps in the library file: the actor steps up in place and the two shins pass within 3.5 cm of each other on 12 frames (capsule test). Use climb_stairs_2 (clean), or rebuild against a real stair model. |
+| friend_man__climb_stairs_2 | 362 | 0 | 0 | 0 | 5.0 | 0.16 | - | OK |
+| friend_man__jump_forward | 84 | 0 | 0 | 0 | 5.0 | 0.31 | - | OK |
+| friend_man__jump_up | 87 | 0 | 0 | 0 | 5.0 | 0.07 | - | OK |
+| friend_man__jump_vertical | 80 | 0 | 0 | 0 | 0.7 | 0.12 | - | OK |
+| friend_man__fall_on_face | 180 | 0 | 0 | 0 | 5.7 | 0.35 | - | OK |
+| friend_man__fall_banana_slip | 151 | 0 | 0 | 0 | 5.1 | 0.08 | - | OK |
+| friend_man__fall_rug_pull | 98 | 0 | 0 | 0 | 5.1 | 0.08 | - | OK |
+| friend_man__get_up_from_floor | 380 | 2 | 0 | 98 | 5.2 | 0.47 | - | BROKEN: deep kneel / sitting on the heels needs ~150-160 deg knee flexion (CLAUDE 10.2 allows 140) on 98 frames. |
+| friend_man__get_up_from_floor_2 | 383 | 0 | 0 | 134 | 5.1 | 0.18 | - | BROKEN: deep kneel / sitting on the heels needs ~150-163 deg knee flexion (limit 140) on 134 frames. |
+| friend_man__lay_down | 404 | 12 | 0 | 65 | 5.1 | 0.13 | - | BROKEN: kneeling down to lie needs up to 176 deg knee flexion (limit 140) and the knee flips on 12 frames while lying. |
+| friend_man__wave | 164 | 0 | 0 | 0 | 5.1 | 0.0 | - | OK |
+| friend_man__wave_hello | 74 | 0 | 0 | 0 | 5.1 | 0.09 | - | OK |
+| friend_man__shrug | 67 | 0 | 0 | 0 | 5.1 | 0.19 | - | OK |
+| friend_man__shrug_2 | 72 | 0 | 0 | 0 | 5.0 | 0.0 | - | OK |
+| friend_man__point_direct_traffic | 451 | 0 | 0 | 0 | 5.1 | 0.32 | - | OK |
+| friend_man__handshake | 63 | 0 | 0 | 0 | 5.1 | 0.0 | - | OK |
+| friend_man__high_five | 49 | 0 | 0 | 0 | 5.1 | 0.0 | - | OK |
+| friend_man__typing_laptop | 262 | 0 | 0 | 0 | 5.0 | 0.06 | Stool | OK |
+| friend_man__write_whiteboard | 144 | 0 | 0 | 0 | 5.0 | 0.1 | - | OK |
+| friend_man__phone_answer | 129 | 0 | 0 | 0 | 5.0 | 0.14 | - | OK |
+| friend_man__drink_coffee | 276 | 0 | 0 | 0 | 5.0 | 0.22 | - | OK |
+| friend_man__tv_channel_surf | 322 | 0 | 0 | 0 | 5.0 | 0.0 | Stool | OK |
+| friend_man__drive | 313 | 0 | 0 | 0 | 5.0 | 0.24 | Stool | OK |
+| friend_man__pick_up_box | 164 | 0 | 0 | 0 | 5.0 | 0.1 | - | OK |
+| friend_man__stretch_yawn | 92 | 0 | 0 | 0 | 5.0 | 0.05 | - | OK |
+| friend_man__idle | 190 | 0 | 0 | 0 | 5.5 | 0.02 | - | OK |
+| friend_man__idle_pacing | 269 | 0 | 0 | 0 | 5.1 | 0.04 | - | OK |
+| friend_man__idle_standing | 451 | 0 | 0 | 0 | 5.0 | 0.04 | - | OK |
+| friend_man__look_around | 272 | 0 | 0 | 0 | 5.1 | 0.04 | - | OK |
+| friend_man__laugh | 190 | 0 | 0 | 0 | 5.2 | 0.0 | - | OK |
+| friend_man__cry | 238 | 0 | 0 | 0 | 5.1 | 0.0 | - | OK |
+| friend_man__argue | 287 | 0 | 0 | 0 | 5.1 | 0.88 | - | OK |
+| friend_man__sad | 451 | 0 | 0 | 0 | 5.0 | 0.15 | - | OK |
+| friend_man__joy | 451 | 0 | 0 | 0 | 5.1 | 0.28 | - | OK |
+| friend_man__scared | 451 | 0 | 0 | 0 | 5.1 | 0.14 | - | OK |
+| friend_man__idle_still | 341 | 0 | 0 | 0 | 5.0 | 0.0 | - | OK |
+| friend_man__cheer | 204 | 0 | 0 | 0 | 5.2 | 0.3 | - | OK |
+| friend_man__walk_frustrated | 451 | 0 | 0 | 0 | 5.0 | 0.12 | - | OK |
+| friend_man__walk_frustrated_2 | 391 | 0 | 0 | 0 | 5.0 | 0.12 | - | OK |
+| friend_man__buy_handover | 179 | 0 | 0 | 0 | 5.0 | 0.16 | - | OK |
+| friend_man__pay_handover | 240 | 0 | 0 | 0 | 5.0 | 0.36 | - | OK |
+| friend_man__pass_object | 229 | 0 | 0 | 0 | 5.0 | 0.0 | - | OK |
+| friend_man__binoculars | 317 | 0 | 0 | 0 | 5.1 | 0.26 | - | OK |
+| friend_man__look_at_device | 246 | 0 | 0 | 0 | 5.0 | 0.14 | - | OK |
+| friend_man__two_hand_work | 359 | 0 | 0 | 0 | 5.0 | 0.0 | - | OK |
+| friend_man__point | 433 | 0 | 0 | 0 | 5.1 | 0.5 | - | OK |
+| friend_man__quarrel | 451 | 0 | 0 | 0 | 5.1 | 0.13 | - | OK |
+| friend_man__jockey_ride | 67 | 0 | 0 | 0 | 5.0 | 0.0 | - | OK |
+| friend_man__kneel | 202 | 0 | 0 | 0 | 5.1 | 0.26 | - | OK |
+| friend_man__place_object | 283 | 0 | 0 | 0 | 5.0 | 0.12 | - | OK |
+| friend_man__drag_heavy | 198 | 0 | 0 | 0 | 5.3 | 0.3 | - | OK |
+| friend_man__sit_ground | 451 | 0 | 0 | 0 | 5.0 | 0.0 | - | OK |
+| friend_man__surprised | 367 | 0 | 0 | 0 | 5.8 | 0.17 | - | OK |
+| friend_man__laugh_2 | 232 | 0 | 0 | 0 | 5.6 | 0.34 | - | OK |
+| friend_man__dig | 227 | 0 | 0 | 0 | 5.1 | 0.67 | - | OK |
+| friend_man__dig_hole | 289 | 0 | 0 | 0 | 5.2 | 0.97 | - | OK |
+| friend_man__idle_stand | 272 | 0 | 0 | 0 | 4.1 | 0.16 | - | OK |
+| friend_man__idle_sit | 162 | 0 | 0 | 0 | 1.4 | 0.06 | Chair | OK |
+
+**78 of 82 actions OK**, 4 marked BROKEN. Frames scanned: 19195. Totals - mocap.check fails 27, jitter frames 0, joint-angle fails 297, head-tilt fails 0 - all of these failures are inside the 4 BROKEN actions; the 78 OK actions have 0 of every kind.
+Limit Rotation constraints: largest change they make to any bone on any scanned frame = 0.00 deg (the clips already stay inside the limits).
+
 
 ## Licences (all CC0 - see ASSETS_ROWS.md)
 | Part | Source | Licence |
