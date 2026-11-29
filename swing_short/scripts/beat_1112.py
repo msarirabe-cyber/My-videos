@@ -624,14 +624,22 @@ GRIPS = {  # medic: [(hand, lug x-side, lug y-side)]
     'B': [('Right', 1, 1), ('Left', 1, -1)],       # B on the +X side faces -X: right hand = +Y lug
 }
 MED = {}
-for key, maker, at, hd in (('A', lambda: chars.make_medic(0), (END[0] - 0.50, START[1]), 90),
-                           ('B', lambda: chars.make_medic(1), (END[0] + 0.53, START[1]), -90)):
+for key, maker, at, hd in (('A', lambda: chars.make_medic(0), (END[0] - float(arg('--medA', 0.47)), START[1] + float(arg('--medY', 0.0))), 90),
+                           ('B', lambda: chars.make_medic(1), (END[0] + float(arg('--medB', 0.52)), START[1] + float(arg('--medYB', 0.24))), float(arg('--hdB', -110)))):
     root, arm, meshes, mres = apply_clip(maker, 'idle_still', at, hd, start=0.5 if key == 'A' else 2.0)
     MED[key] = (root, arm, meshes, mres)
 bmesh_obj = seat
 fref = FS(19.0) - F0
 for key, (root, arm, meshes, mres) in MED.items():
     Tm = mres.T
+    # lifting a low, heavy load: lean the upper body forward from the waist (towards the bucket)
+    LEAN = math.radians(float(arg('--lean' if key == 'A' else '--leanB', 10.0))) * (1.0 if key == 'A' else -1.0)
+    cl, sl = math.cos(LEAN), math.sin(LEAN)
+    Rl = np.array([[cl, 0, sl], [0, 1, 0], [-sl, 0, cl]])
+    SIDE = math.radians(float(arg('--sideA', 0.0) if key == 'A' else arg('--sideB', 12.0)))   # lean towards the low front lug (-Y)
+    Rl = np.array([[1, 0, 0], [0, math.cos(SIDE), -math.sin(SIDE)], [0, math.sin(SIDE), math.cos(SIDE)]]) @ Rl
+    for k in hp._subtree(Tm, Tm.j('Spine')):
+        mres.M[:, k] = Rl @ mres.M[:, k]
     P0 = mocap.target_fk(Tm, mres.M, mres.hips)
     for sd, lx, ly in GRIPS[key]:
         lo_, W = lug_at(lx, ly)
@@ -639,10 +647,13 @@ for key, (root, arm, meshes, mres) in MED.items():
         tg = np.array([g0 - START + car_pos(F0 + i) for i in range(N)])
         palm = np.array([0.0, 0.0, 1.0])                                   # palm up under the lug
         fing = np.array([0.0, -ly, 0.25]); fing /= np.linalg.norm(fing)    # fingers across the lug
+        if key == 'B' and arg('--fingB'):                                  # B: fingers pointing in toward the bucket (box-carry grip, shorter reach past his fist)
+            fing = np.array([-lx, -ly * float(arg('--fingB')), 0.5]); fing /= np.linalg.norm(fing)
         wr = tg - palm * 0.024 - fing * 0.075
         sh = P0[:, Tm.j(sd + 'Arm')]
-        mres.M = hp.reach(Tm, mres.M, mres.hips, sd, wr, pole=sh + np.array([0.35 * lx, 0.25 * ly, -0.70]))
+        mres.M = hp.reach(Tm, mres.M, mres.hips, sd, wr, pole=sh + np.array([0.35 * lx, (float(arg('--poleYB', 0.25)) if key == 'B' else 0.25) * ly, -0.70]))
         mres.M = hp.set_hand(Tm, mres.M, sd, range(N), fing, palm)
+        print('LUGPOS', key, sd, np.round(g0, 3), 'shoulder', np.round(sh[fref], 3))
         print('REACH', key, sd, 'err', round(float(np.linalg.norm(hp.hand_pos(Tm, mres.M, mres.hips, sd)[fref] - wr[fref])), 3), 'sh-dist', round(float(np.linalg.norm(sh[fref] - wr[fref])), 3))
     write(mres)
     # mesh-exact grip at the reference frame, copied to every frame
@@ -663,7 +674,7 @@ for key, (root, arm, meshes, mres) in MED.items():
         h = Tm.j(sd + 'Hand')
         tg = np.array([Pone[h] - car_pos(F0 + fref) + car_pos(F0 + i) for i in range(N)])
         sx = 1.0 if key == 'A' else -1.0
-        mres.M = hp.reach(Tm, mres.M, mres.hips, sd, tg, pole=P0[:, Tm.j(sd + 'Arm')] + np.array([0.35 * lx, 0.25 * ly, -0.70]))
+        mres.M = hp.reach(Tm, mres.M, mres.hips, sd, tg, pole=P0[:, Tm.j(sd + 'Arm')] + np.array([0.35 * lx, (float(arg('--poleYB', 0.25)) if key == 'B' else 0.25) * ly, -0.70]))
         for k in hp._subtree(Tm, h):
             mres.M[:, k] = one.M[0, k]
     # owner rule: they look at what they handle - the bucket / his face
