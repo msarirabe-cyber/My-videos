@@ -309,3 +309,66 @@ def set_outfit_grounded(name):
     cur = rig.get("outfit", name)
     rig.location.z += lifts[name] - lifts[cur]
     set_outfit(name)
+
+
+def extend_masks(margin=0.004):
+    """hide body skin that lies UNDER each outfit's cloth (rest pose) so the arm/shoulder can never poke through a
+    sleeve: body vertices inside the garment surface or within `margin` of its inside are added to that outfit's
+    MPFB 'Delete.<garment>' vertex group (the Mask modifier already uses it)."""
+    import numpy as np
+    from mathutils.bvhtree import BVHTree
+    rig = rig_obj()
+    body = bpy.data.objects[NAME]
+    pp = rig.data.pose_position
+    rig.data.pose_position = 'REST'
+    mods = {m.name: m.show_viewport for m in body.modifiers}
+    for m in body.modifiers:
+        if m.type in ('MASK', 'SUBSURF'):
+            m.show_viewport = False          # same vertex indices as the vertex groups
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get()
+    eb = body.evaluated_get(dg); mb = eb.to_mesh()
+    assert len(mb.vertices) == len(body.data.vertices)
+    co = [eb.matrix_world @ v.co for v in mb.vertices]
+    nb = [(eb.matrix_world.to_3x3() @ v.normal).normalized() for v in mb.vertices]
+    eb.to_mesh_clear()
+    # only arm / shoulder skin (sleeves); the chest and neck stay (open collars must show skin, never a hole)
+    arm_groups = {g.index for g in body.vertex_groups if any(k in g.name for k in ("Arm", "upperarm", "shoulder", "Shoulder"))
+                  and "Fore" not in g.name and "lowerarm" not in g.name}
+    is_arm = []
+    for v in body.data.vertices:
+        gs = [q for q in v.groups if q.group in arm_groups and q.weight > 0.5]
+        is_arm.append(bool(gs))
+    added = {}
+    for oname, objs in outfit_map().items():
+        for n in objs:
+            if "shoes" in n:
+                continue
+            g = body.vertex_groups.get("Delete." + n.split(".", 1)[1])
+            if g is None:
+                continue
+            o = bpy.data.objects[n]
+            hv = o.hide_viewport
+            o.hide_viewport = False
+            bpy.context.view_layer.update()
+            from safebvh import world_bvh
+            t = world_bvh([o])
+            o.hide_viewport = hv
+            idx = []
+            for i, p in enumerate(co):
+                if not is_arm[i]:
+                    continue
+                hit = t.find_nearest(p, 0.03)
+                if hit[0] is None:
+                    continue
+                # skin is covered if the cloth lies outward along the skin normal, close by
+                if t.ray_cast(p - nb[i] * margin, nb[i], 0.03)[0] is not None:
+                    idx.append(i)
+            g.add(idx, 1.0, 'REPLACE')
+            added[n] = len(idx)
+    for m in body.modifiers:
+        if m.name in mods:
+            m.show_viewport = mods[m.name]
+    rig.data.pose_position = pp
+    bpy.context.view_layer.update()
+    return added
