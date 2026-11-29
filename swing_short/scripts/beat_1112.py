@@ -156,7 +156,7 @@ grips = []
 for sd, ch in zip(('Left', 'Right'), [c for c in lower[:2]]):
     p0 = np.array(ch.matrix_world.translation)
     d = np.array(ch.matrix_world.to_3x3() @ Vector((0, 0, -1)))
-    tz = 1.02
+    tz = 0.90                                 # fists low on the chain ends (clear of the medics' heads)
     g = p0 + d * ((p0[2] - tz) / max(-d[2], 1e-6))
     out = np.array([np.sign(g[0] - hip[0] - off[0]), 0, 0])
     # beat 8-9 recipe: fist around the chain - wrist 2.5 cm behind it, fingers forward
@@ -206,6 +206,19 @@ cu.keep_outside([o for o in a[2] if o.data.materials and o.data.materials[0].nam
 for o in [a[0], seat] + lower + gel:
     mw = o.matrix_world.copy(); o.parent = car; o.matrix_world = mw
 upd()
+
+# confetti left by beats 4-5: grass pieces stay, pieces on him follow his bones, pieces on the
+# bucket ride with the bucket (loaded while the bucket still hangs where beat 4-5 had it)
+import confetti
+CONF = confetti.load(os.path.join(REPO, 'swing_short/parts/confetti_810.json'), a[1], pivot=SW['pivot'])
+for o in list(CONF):                      # pieces that rested on the old full chains would float here: drop them
+    if o.parent is None and o.matrix_world.translation.z > 0.05:
+        CONF.remove(o); bpy.data.objects.remove(o, do_unlink=True)
+for o in list(CONF):                      # bucket pieces: their pivot-relative pose doesn't carry over (they float) - drop
+    if o.parent == SW['pivot']:
+        CONF.remove(o); bpy.data.objects.remove(o, do_unlink=True)
+upd()
+print('CONFETTI', len(CONF), sum(1 for o in CONF if o.parent == car), sum(1 for o in CONF if o.parent == a[1]))
 
 # ============================================================ gurney + where he sits on it
 G = np.array([0.75, -0.75])                 # gurney centre (long axis Y, head end +Y)
