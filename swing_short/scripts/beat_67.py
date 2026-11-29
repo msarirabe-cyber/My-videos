@@ -504,7 +504,7 @@ LOC_KEYS = [
     (10.40, Vector((3.20, -0.90, 2.20)), 22),     # right behind them, by the swing: the waving friend looks back toward us
     (10.50, Vector((2.85, -1.90, 2.05)), 16),     # wide for an instant while panning: friends and him both in frame
     (10.90, Vector(tuple(_fc + 2.2 * _dk)), 34),  # glide down to him (swing frame + him in frame)
-    (11.75, Vector(tuple(_fc + 1.15 * _dk)), 42), # slow push in, tight on his face
+    (11.75, Vector(tuple(_fc + 1.75 * _dk)), 38), # slow push in, tight on his face
     (12.20, Vector(k12['loc']), k12['lens']),     # quick smooth ease out to the boundary key
 ]
 pre = (9.10 - 0.65, LOC_KEYS[0][1] + (LOC_KEYS[0][1] - LOC_KEYS[1][1]) * 0.01, LOC_KEYS[0][2])
