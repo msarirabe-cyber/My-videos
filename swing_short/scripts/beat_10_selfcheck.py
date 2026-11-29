@@ -31,5 +31,5 @@ for bo in mocap.body_meshes(a_arm):
         if n:
             _res.setdefault(bo.name, []).append((fr, n))
 for k, v in _res.items():
-    print('SELF forearm/hand-vs-torso', k, 'frames', [f for f, _ in v], 'pairs', sum(n for _, n in v))
+    print('SELF forearm/hand-vs-torso', k, 'per frame', v, 'pairs', sum(n for _, n in v))
 print('SELF check done; meshes with overlaps:', len(_res))

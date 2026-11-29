@@ -606,43 +606,55 @@ for sd, s_ in (('Right', -1), ('Left', +1)):                 # he faces -Y: his 
     wrist = g - out * 0.022 - fwd_h * 0.085
     sh = Pi0[T.j(sd + 'Arm')]
     rel = SNAP[s_] - F0 - int(arg('--relead', 6))          # lets go just before the cut
-    d = hold_rigid(I_res, sd, [I_ID] * N, 0, tmp, -out, out * float(arg('--epo', 0.40)) + np.array([0, -0.05, -0.55]), fwd_h, out, wrist, end_i=rel + 1)   # elbows out: forearms clear of his jacket
+    d = hold_rigid(I_res, sd, [I_ID] * N, 0, tmp, -out, out * float(arg('--epo', 0.50)) + np.array([0, -0.05, -0.55]), fwd_h, out, wrist, end_i=rel + 1)   # elbows out: forearms clear of his jacket
     print('IDIOT chain grip', sd, round(d, 4))
     tmp.hide_render = True                                     # fitting helper only - never rendered (kept for the grip check)
     GRIPS[-1]['obj_line'] = (h0, e0); GRIPS[-1]['obj'] = tmp
-    # side rim beside his hip after he lets go
-    _ry = float(arg('--rimy', 0.05))
-    hits = [(z, ray((s_ * 0.8, _ry, z), (-s_, 0, 0))) for z in np.arange(0.5, 1.0, 0.005)]
-    hits = [(z, h_) for z, h_ in hits if h_ is not None]
-    zt = max(z for z, h_ in hits); xw = [h_ for z, h_ in hits if z <= zt - 0.01][-1][0]
-    rim = np.array([xw - s_ * 0.007, _ry, zt])
-    fwd_r = np.array([s_ * 1.0, 0, -0.35]); fwd_r /= np.linalg.norm(fwd_r)
-    d = hold_rigid(I_res, sd, seat_w, rel + 12, seat, (0, 0, 1), np.array([s_ * float(arg('--epr', 0.35)), 0.25, -0.30]), fwd_r, np.array([0, 0, -1.0]),
-                   rim + np.array([0, 0, 0.03]) - fwd_r * 0.06, start_i=rel + 12)
-    print('IDIOT rim grip', sd, round(d, 4), 'rim', np.round(rim, 3))
+    # after he lets go: that hand rests flat on top of his thigh (the v2 bucket's rim lies under his jacket hem)
+    _ul = T.j(sd + 'UpLeg'); _lg = T.j(sd + 'Leg')
+    _PI = mocap.target_fk(T, I_res.M, I_res.hips)
+    THW = []
+    for i in range(N):                                   # thigh frame per frame (moves with the bucket and the landing lift)
+        m4 = np.eye(4); m4[:3, :3] = I_res.M[i, _ul] @ T.R[_ul].T; m4[:3, 3] = _PI[i, _ul]; THW.append(m4)
+    ri_ = rel + 12
+    q = _PI[ri_, _ul] + float(arg('--thp', 0.75)) * (_PI[ri_, _lg] - _PI[ri_, _ul])
+    scn.frame_set(F0 + ri_); bpy.context.view_layer.update()
+    _dg2 = bpy.context.evaluated_depsgraph_get(); _je2 = jmesh.evaluated_get(_dg2); _jt2 = BVHTree.FromObject(_je2, _dg2); _jm2 = _je2.matrix_world.copy(); _ji2 = _jm2.inverted()
+    hh2 = _jt2.ray_cast(_ji2 @ Vector(tuple(q + np.array([0, 0, 0.3]))), (_ji2.to_3x3() @ Vector((0, 0, -1))).normalized())
+    rim = np.array(_jm2 @ hh2[0])
+    dirn = (_PI[ri_, _lg] - _PI[ri_, _ul]); dirn /= np.linalg.norm(dirn)
+    fwd_r = dirn + np.array([0, 0, -0.25]); fwd_r /= np.linalg.norm(fwd_r)
+    d = hold_rigid(I_res, sd, THW, ri_, jmesh, (0, 0, 1), np.array([s_ * float(arg('--epr', 0.50)), 0.15, -0.35]), fwd_r, np.array([0, 0, -1.0]),
+                   rim + np.array([0, 0, 0.03]) - fwd_r * 0.07, start_i=ri_)
+    print('IDIOT thigh rest', sd, round(d, 4), 'at', np.round(rim, 3))
     IDT[sd] = (rel, out, GRIPS[-2], GRIPS[-1])
 refine_grips(I_res)
-# let-go path: the hand first slides INWARD off the chain (it holds the chain from the inside), then
-# down to the rim - the forearm never crosses the chain line
+# let-go: (A) fingers open in place, (B) the hand slides INWARD off the chain, (C) down onto the thigh,
+# turning palm-down only in (C) - nothing is dragged or rotated through the chain
 for sd, (rel, out, gc, gr) in IDT.items():
     a_, b_ = rel, min(N, rel + 13)
-    h_ = T.j(sd + 'Hand'); sub = hp._subtree(T, h_)
+    h_ = T.j(sd + 'Hand'); sub = hp._subtree(T, h_); fing = [k for k in sub if k != h_]
     p0 = np.array(gc['tg'][max(0, rel - 1)]); pin = p0 - out * float(arg('--pin', 0.13)) + np.array([0, 0.0, -0.03])
     Rc = I_res.M[max(0, rel - 1)].copy(); Rr = I_res.M[min(N - 1, rel + 13)].copy()
-    tg = hp.hand_pos(T, I_res.M, I_res.hips, sd).copy()
-    for i in range(a_, b_):
-        w = float(ease((i - a_ + 1) / (b_ - a_ + 1)))
-        tg[i] = p0 + (pin - p0) * float(ease(w / 0.35)) if w < 0.35 else pin + (np.array(gr['tg'][i]) - pin) * float(ease((w - 0.35) / 0.65))
-    _pl = []
-    for i in range(a_, b_):                        # elbow direction eases from the chain hold to the rim hold (no swing through the chain)
-        w = float(ease((i - a_ + 1) / (b_ - a_ + 1))); wp = float(ease(max(0.0, (w - 0.35) / 0.65)))
+    tg = hp.hand_pos(T, I_res.M, I_res.hips, sd).copy(); _pl = []
+    W = [(i, float(ease((i - a_ + 1) / (b_ - a_ + 1)))) for i in range(a_, b_)]
+    for i, w in W:
+        if w < 0.3:
+            tg[i] = p0
+        elif w < 0.55:
+            tg[i] = p0 + (pin - p0) * float(ease((w - 0.3) / 0.25))
+        else:
+            tg[i] = pin + (np.array(gr['tg'][i]) - pin) * float(ease((w - 0.55) / 0.45))
+        wp = float(ease(max(0.0, (w - 0.55) / 0.45)))
         _pl.append(np.array(gc['pole'][i]) * (1 - wp) + np.array(gr['pole'][i]) * wp)
-    Msub = hp.reach(T, I_res.M[a_:b_], I_res.hips[a_:b_], sd, tg[a_:b_], pole=np.array(_pl))
-    I_res.M[a_:b_] = Msub
-    for i in range(a_, b_):
-        w = float(ease((i - a_ + 1) / (b_ - a_ + 1)))
-        for k in sub:
-            I_res.M[i, k] = mocap.slerp_mats(Rc[k:k + 1], Rr[k:k + 1], np.array([[w]]))[0]
+    I_res.M[a_:b_] = hp.reach(T, I_res.M[a_:b_], I_res.hips[a_:b_], sd, tg[a_:b_], pole=np.array(_pl))
+    for i, w in W:
+        wf = float(ease(w / 0.3)); wr = float(ease(max(0.0, (w - 0.55) / 0.45)))
+        Rh = mocap.slerp_mats(Rc[h_:h_ + 1], Rr[h_:h_ + 1], np.array([[wr]]))[0]
+        I_res.M[i, h_] = Rh
+        for k in fing:                       # finger pose in hand space: curled (grip) -> open (rest)
+            lc = Rc[h_].T @ Rc[k]; lr = Rr[h_].T @ Rr[k]
+            I_res.M[i, k] = Rh @ mocap.slerp_mats(lc[None], lr[None], np.array([[wf]]))[0]
 write(I_res)
 
 
