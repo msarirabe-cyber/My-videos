@@ -247,7 +247,7 @@ def import_burj():
 
 
 def tower_mats():
-    led = mat('BurjSteel', (0.70, 0.72, 0.76), 0.4, 0.2)
+    led = mat('BurjSteel', (0.42, 0.45, 0.50), 0.4, 0.2)
     glass = mat('BurjGlass', (0.16, 0.24, 0.34), 0.15, 0.1)
     return led, glass
 
@@ -341,10 +341,10 @@ def animate_tower(T, S):
     mv = N.new('ShaderNodeValue'); mv.name = 'Mirror'
     lt = N.new('ShaderNodeMath'); lt.operation = 'LESS_THAN'; L.new(snap.outputs[0], lt.inputs[0]); L.new(mv.outputs[0], lt.inputs[1])
     keyval(mv.outputs[0], [(0, -100), (B['b13'] + 0.1, -100), (B['glass'], 860)])
-    for k, a, c in [('Base Color', (0.10, 0.16, 0.24, 1), (0.62, 0.74, 0.88, 1))]:
+    for k, a, c in [('Base Color', (0.10, 0.16, 0.24, 1), (0.30, 0.45, 0.68, 1))]:
         mix = N.new('ShaderNodeMix'); mix.data_type = 'RGBA'; L.new(lt.outputs[0], mix.inputs['Factor'])
         mix.inputs['A'].default_value = a; mix.inputs['B'].default_value = c; L.new(mix.outputs['Result'], b.inputs[k])
-    for k, a, c in [('Metallic', 0.1, 0.85), ('Roughness', 0.15, 0.06)]:
+    for k, a, c in [('Metallic', 0.1, 0.5), ('Roughness', 0.15, 0.1)]:
         mr = N.new('ShaderNodeMapRange'); L.new(lt.outputs[0], mr.inputs['Value'])
         mr.inputs['To Min'].default_value = a; mr.inputs['To Max'].default_value = c; L.new(mr.outputs['Result'], b.inputs[k])
 
@@ -605,6 +605,9 @@ def build_oven(S, T):
         bb = [o.matrix_world @ Vector(c) for c in o.bound_box]
         if min(v.z for v in bb) < ZOVEN + H and max(v.z for v in bb) > ZOVEN:
             m = o.modifiers.new('oven', 'BOOLEAN'); m.object = cutter; m.solver = 'FAST'
+            for fr, on in ((0, False), (F(B['b12'] - 0.7), True), (F(B['b14'] - 0.3), False)):
+                m.show_render = on; m.show_viewport = on
+                m.keyframe_insert('show_render', frame=fr); m.keyframe_insert('show_viewport', frame=fr)
     key(cutter, 'location', [(0, Vector((0, -3000, 0)) + cutter.location), (B['b12'] - 0.6, cutter.location.copy() + Vector((0, -3000, 0)))], interp='CONSTANT')
     loc = cutter.location.copy() + Vector((0, 3000, 0)) if False else None
     cutter.location = Vector((0, (yf - 6 + yf + Dp) / 2, ZOVEN + H / 2)); base = cutter.location.copy()
@@ -650,6 +653,7 @@ def ghost_tower(T):
     ghosts = []
     for o in T['ms']:
         g = o.copy(); g.data = o.data; g.name = 'Ghost_' + o.name
+        g.animation_data_clear()            # own visibility keys (do not share the real tower's action)
         bpy.context.scene.collection.objects.link(g)
         g.material_slots[0].link = 'OBJECT'; g.material_slots[0].material = gm
         g.modifiers.clear()
@@ -714,7 +718,7 @@ def camera(sc, oven):
          (B['b11'] + 0.5, 0, 450, 760, 0), (B['b12'] - 0.1, 0, 440, 560, 0),   # push toward the steps
          (B['b12'] + 0.8, 0, ZOVEN + 2.3, 40, 0), (B['b13'] - 0.1, 0, ZOVEN + 2.3, 30, 0),  # creep to the oven floor
          (B['b13'] + 1.0, 0, 380, 560, 0), (B['b14'] - 0.1, 0, 410, 800, 0),   # pull back
-         (B['spire'] - 0.1, 0, ZSPIRE - 15, 85, 0), (B['b15'] - 0.2, 0, 800, 95, 0),     # rise with the spire tip
+         (B['spire'] - 0.1, 0, 560, 560, 0), (B['b15'] - 0.2, 0, 610, 520, 0),     # rise with the spire tip
          (B['b15'] + 0.4, 0, 400, 900, 0), (B['b15'] + 1.2, -100.2, -1.2, 11, 0), (B['end'], -100.2, -0.9, 8.5, 0)]
     for t, x, z, d, roll in K:
         tgt.location = (x, 0, z); tgt.keyframe_insert('location', frame=F(t))
