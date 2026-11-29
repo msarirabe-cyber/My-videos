@@ -7,7 +7,7 @@ T=os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","..","the_fool")+
 for m in bpy.data.materials:
     if not m.use_nodes: continue
     for n in m.node_tree.nodes:
-        if n.type=='TEX_IMAGE' and n.image and not os.path.exists(bpy.path.abspath(n.image.filepath)):
+        if n.type=='TEX_IMAGE' and n.image and not os.path.isfile(bpy.path.abspath(n.image.filepath)):
             fn=n.image.filepath
             for k,c in (('BaseColor','Base'),('Normal','Norm'),('Roughness','Roug'),('Metallic','Meta')):
                 if k in fn: n.image.filepath=T+'The_Fool_Character_Model_(1)_Material_'+c+'.png'
