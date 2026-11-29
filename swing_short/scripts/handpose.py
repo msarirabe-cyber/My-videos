@@ -364,3 +364,37 @@ def fit_hold(T, res, side, obj, push_dir, frame, write, max_iter=8, clearance=0.
             done += 4
     bpy.context.scene.frame_set(frame)
     return min(_depth(tree, mwi, mw, _eval_verts(o, idx)) for o, idx in all_idx if idx)
+
+
+def aim_head(T, M, hips, targets, weights=None, max_yaw=70, max_pitch=35):
+    """people look at what they interact with: per frame turn neck (40%) + head (60%)
+    so the face points at targets[F,3] (e.g. the other person's eyes). Yaw/pitch are
+    clamped to human limits; any sideways roll it adds is removed with upright()."""
+    F = len(M)
+    w = np.ones(F) if weights is None else np.asarray(weights, float)
+    P = mocap.target_fk(T, M, hips)
+    for f in range(F):
+        if w[f] <= 0:
+            continue
+        h = P[f, T.j('Head')] + np.array([0, 0, 0.07])          # eye height
+        fwd = np.cross(P[f, T.j('LeftUpLeg')] - P[f, T.j('RightUpLeg')], [0, 0, 1.0]); fwd[2] = 0
+        fwd /= np.linalg.norm(fwd)
+        d = np.asarray(targets[f], float) - h
+        yaw = math.atan2(np.cross(fwd, d / np.linalg.norm(d))[2], fwd @ d)
+        pitch = math.atan2(d[2], np.hypot(d[0], d[1]))
+        # current head pitch from the head's own up axis (mocap idles often look up/down)
+        ht = [k for k in _children(T, T.j('Head'))]
+        u = (P[f, ht[0]] - P[f, T.j('Head')]) if ht else np.array([0, 0, 1.0])
+        u = u / (np.linalg.norm(u) + 1e-9)
+        cur_pitch = math.atan2(-(u @ fwd), u[2])                    # head top back = looking up
+        yaw = float(np.clip(yaw, -math.radians(max_yaw), math.radians(max_yaw))) * w[f]
+        pitch = float(np.clip(pitch, -math.radians(max_pitch), math.radians(max_pitch)))
+        pitch = (pitch - cur_pitch) * w[f]
+        lat = np.cross([0, 0, 1.0], fwd)                           # body's left axis
+        for b, share in (('Neck', 0.4), ('Head', 0.6)):
+            Rk = mocap.rot_axis(np.array([0, 0, 1.0]), yaw * share)
+            lat_t = Rk @ lat
+            Rp = mocap.rot_axis(lat_t, pitch * share)                # + pitch = look up (verified on render)
+            for k in _subtree(T, T.j(b)):
+                M[f, k] = Rp @ Rk @ M[f, k]
+    return upright(T, M, hips, bones=('Neck', 'Head'))
