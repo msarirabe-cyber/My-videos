@@ -555,7 +555,7 @@ ra.M = ra.M[:N].copy(); ra.hips = ra.hips[:N].copy()
 ra.M = hp.upright(ra.T, ra.M, ra.hips)
 TA = ra.T
 for i in Fr:                               # bends forward from the hips as he eases the bucket down
-    lean(ra, i, float(arg('--abase', 8)) + float(arg('--alean', 18)) * ramp(F0 + i, LOW[0], LOW[1] - 1))   # leans further in while lowering
+    lean(ra, i, float(arg('--abase', 8)) + float(arg('--alean', 10)) * ramp(F0 + i, LOW[0], LOW[1] - 1))   # leans further in while lowering
 _PA = mocap.target_fk(TA, ra.M, ra.hips)
 _ank = {sd: _PA[:, TA.j(sd + 'Foot')].copy() for sd in ('Left', 'Right')}
 _sh = np.array([[*(A_DIR * float(arg('--afwd', 0.12)) * ramp(F0 + i, LOW[0], LOW[1])), 0] for i in Fr])
@@ -627,7 +627,11 @@ for sd, (rel, out, gc, gr) in IDT.items():
     for i in range(a_, b_):
         w = float(ease((i - a_ + 1) / (b_ - a_ + 1)))
         tg[i] = p0 + (pin - p0) * float(ease(w / 0.35)) if w < 0.35 else pin + (np.array(gr['tg'][i]) - pin) * float(ease((w - 0.35) / 0.65))
-    Msub = hp.reach(T, I_res.M[a_:b_], I_res.hips[a_:b_], sd, tg[a_:b_], pole=gr['pole'][a_:b_])
+    _pl = []
+    for i in range(a_, b_):                        # elbow direction eases from the chain hold to the rim hold (no swing through the chain)
+        w = float(ease((i - a_ + 1) / (b_ - a_ + 1))); wp = float(ease(max(0.0, (w - 0.35) / 0.65)))
+        _pl.append(np.array(gc['pole'][i]) * (1 - wp) + np.array(gr['pole'][i]) * wp)
+    Msub = hp.reach(T, I_res.M[a_:b_], I_res.hips[a_:b_], sd, tg[a_:b_], pole=np.array(_pl))
     I_res.M[a_:b_] = Msub
     for i in range(a_, b_):
         w = float(ease((i - a_ + 1) / (b_ - a_ + 1)))
