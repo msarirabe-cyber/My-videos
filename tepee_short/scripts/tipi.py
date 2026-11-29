@@ -222,7 +222,25 @@ def seg_dist(p1, q1, p2, q2):
     return np.linalg.norm((p1 + d1 * s) - (p2 + d2 * t)), s, t
 
 
+_FIN_CACHE = {}
+
+
 def final_poles(C):
+    """cached; the tilted lodge (C != C0) keeps every pole's resting point, shifted with the crossing"""
+    key = tuple(np.round(C, 4))
+    if key not in _FIN_CACHE:
+        if np.allclose(C, C0):
+            _FIN_CACHE[key] = _solve_poles(C0)
+        else:
+            base = final_poles(C0); out = {}
+            for k, (f, d) in base.items():
+                t = (C0[2] - f[2]) / d[2]; cross = f + d * t + (np.asarray(C) - C0)
+                dd = cross - f; out[k] = (f, dd / np.linalg.norm(dd))
+            _FIN_CACHE[key] = out
+    return _FIN_CACHE[key]
+
+
+def _solve_poles(C):
     """foot + unit direction of all 20 poles leaning on the crossing C; each pole after the tripod rests
     on the ones already placed (its crossing point pushed outward until it clears them by 3 mm)."""
     out = {}
@@ -385,7 +403,7 @@ def pole_state_fn(k, slot, bundle, C_of_t, hip_of_t):
 
         def lean_pose():
             ang = ANG[k]; ft = np.array([1.5 * math.cos(ang), 1.5 * math.sin(ang), 0.0])
-            cr = np.array([0.0, 0.0, 4.9]) + 0.05 * np.array([math.cos(ang), math.sin(ang), 0])
+            cr = np.array([0.0, 0.0, 4.9]) + 0.09 * np.array([-math.sin(ang), math.cos(ang), 0]) + 0.04 * np.array([math.cos(ang), math.sin(ang), 0])
             d = cr - ft; return ft, d / np.linalg.norm(d)
 
         def fallen_pose():
@@ -401,7 +419,7 @@ def pole_state_fn(k, slot, bundle, C_of_t, hip_of_t):
             if t < P.three_out[1] + 0.001:
                 w = ramp(t, *P.three_out)
                 fb, db = bundle.pose(slot, P.three_out[0])
-                f = lerp(fb, site_f, w) + np.array([0, 0, 0.25 * math.sin(math.pi * w)])
+                f = lerp(fb, site_f, w) + np.array([0, 0, 0.6 * math.sin(math.pi * w)])
                 return f, slerp_dir(db, site_d, w)
             if t < P.lean[0]:
                 return site_f, site_d
@@ -422,7 +440,8 @@ def pole_state_fn(k, slot, bundle, C_of_t, hip_of_t):
             if t < P.spread[1]:
                 # tie point rises from the ground to above the crossing, feet slide in; then feet spread
                 fF, dF = final(P.spread[1])
-                tie_lift = lerp(lie_f + lie_d * np.linalg.norm(tie_l - lie_f), C0 + np.array([0, 0, 0.35]),
+                tang_k = np.array([-math.sin(ANG[k]), math.cos(ANG[k]), 0.0]) * 0.09
+                tie_lift = lerp(lie_f + lie_d * np.linalg.norm(tie_l - lie_f), C0 + np.array([0, 0, 0.35]) + tang_k,
                                 ramp(t, *P.rise))
                 foot_mid = lerp(lie_f, fF * 0.55 + np.array([0, 0, 0]), ramp(t, *P.rise))
                 foot_mid[2] = max(RF * (1 - ramp(t, *P.rise)), 0.0)
@@ -530,7 +549,7 @@ def envelope_geometry(C, off=0.03, z_lo=0.06, z_hi=4.05, nu=72, nv=24, door=True
         if inner:
             rr = np.array([min(np.hypot(*p) for p in pts)] * len(thetas)) - rmax + off
         else:
-            rr = _hull_radius(pts, thetas) + rmax + off + 0.05 * (z / z_hi) ** 2
+            rr = _hull_radius(pts, thetas) + rmax + off + 0.08 * (z / z_hi) ** 2
         for th, r, u in zip(thetas, rr, us):
             vs.append((r * math.cos(th), r * math.sin(th), z)); uvs.append((abs(u), z / z_hi))
     faces = []; W = nu + 1

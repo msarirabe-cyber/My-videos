@@ -98,8 +98,10 @@ def ground_moccasins(rig):
     lows = np.array(lows)
     off = 0.0015 - lows                                    # lowest point to +1.5 mm
     # gentle smoothing, but never let a smoothed value push a foot below the floor
-    sm = gaussian_filter1d(off, 1.5)
-    off = np.maximum(sm, off)
+    from scipy.ndimage import maximum_filter1d
+    sm = gaussian_filter1d(off, 3.0)
+    deficit = np.maximum(off - sm, 0.0)                       # where smoothing would leave a foot below the floor
+    off = sm + gaussian_filter1d(maximum_filter1d(deficit, 9), 2.5) * 1.15
     z0 = rig.location.z
     for f in range(1, NF + 1):
         rig.location.z = z0 + off[f - 1]; rig.keyframe_insert("location", index=2, frame=f)

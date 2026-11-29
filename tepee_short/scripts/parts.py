@@ -57,7 +57,9 @@ def build_poles(bundle):
     poles = []
     for k in range(20):
         o = tipi.pole_mesh(f"pole_{k:02d}", pm)
-        st = tipi.pole_state_fn(k, slot=21 - k if k not in TRI else 21 - 19 - TRI.index(k) + 19, bundle=bundle,
+        others = [q for q in range(20) if q not in TRI]
+        slot = 21 - TRI.index(k) if k in TRI else others.index(k)      # tripod on top of the bundle, no shared slots
+        st = tipi.pole_state_fn(k, slot=slot, bundle=bundle,
                                 C_of_t=None, hip_of_t=None)
         tipi.key_pole(o, st, range(1, NF + 1))
         o["state"] = k
@@ -196,7 +198,23 @@ def build_flaps():
         pmf = tipi.add_fade(tipi.pole_mat()); pmf.name = f"peeled_pine_flap{side}"
         po = tipi.pole_mesh(f"flap_pole_{side}", pmf, length=7.6, rf=0.04, rt=0.02)
         po.rotation_mode = 'QUATERNION'
-        foot_a0 = math.radians(100 * side)          # out to the side: the pole stays clear of the cone and the pole tops
+        fin = tipi.final_poles(C0)
+        def clear_for(a0):
+            for ang in (open0, open1 if side == 1 else open0):
+                tc = np.array(Vector(piv) + Matrix.Rotation(ang * side, 4, axis) @ vs[2])
+                fa = a0 + (ang - open0) * 0.9 * side
+                ft = np.array([5.2 * math.cos(fa), 5.2 * math.sin(fa), 0.0])
+                for f2, d2 in fin.values():
+                    dist, s1, s2 = tipi.seg_dist(ft, tc, f2, f2 + d2 * L)
+                    if dist < 0.045 + tipi.rad_at(s2) + 0.015:
+                        return False
+            return True
+        foot_a0 = None
+        for deg in (100, 95, 105, 90, 110, 85, 115, 80, 120, 75, 125, 130, 70, 135, 140, 65, 145, 150):
+            if clear_for(math.radians(deg * side)):
+                foot_a0 = math.radians(deg * side); break
+        assert foot_a0 is not None, "no clear flap-pole foot"
+        print("FLAP_FOOT", side, round(math.degrees(foot_a0)))
         for f in range(1, NF + 1):
             t = T(f); ang = ang_at(t)
             emp.rotation_axis_angle = (ang * side, axis.x, axis.y, axis.z); emp.keyframe_insert("rotation_axis_angle", frame=f)

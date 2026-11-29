@@ -156,7 +156,7 @@ def despike(T, M, hips, iters=10):
     return M, hips
 
 
-DRESS_MARGIN = 0.03
+DRESS_MARGIN = 0.055
 
 
 def body_radii(T, body_name="Awinita"):
