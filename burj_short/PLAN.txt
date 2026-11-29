@@ -1,0 +1,25 @@
+HOW TO BUILD THE BURJ KHALIFA - shot plan (~30 s). Same format as reference_bunker.mp4: ONE set seen as a CROSS-SECTION (the ground cut open like a cake), one continuous camera, no cuts. Every "But" shows the problem, every "So" builds the next visible layer.
+TIMES: the voice (burj_voice.mp3) isn't made yet - time every beat to it with Whisper word timings when it arrives.
+
+Script:
+1 "If you want the tallest building on Earth, you dig a hole in the desert."
+2 "But the sand is soft, and your tower starts sinking."
+3 "So you drill 192 concrete pillars deep into the ground."
+4 "But the desert heat cracks the concrete as it dries."
+5 "So you pour it at night, with ice in the mix."
+6 "But at 800 meters, the wind starts swaying your tower."
+7 "So you build it in steps, so the wind can't grab it."
+8 "And that's how you build the Burj Khalifa."
+
+Beats: [FOCUS] - what happens - camera move
+1a "tallest building on Earth" [the idea] - the builder stands on flat desert sand, looks up; a pale see-through outline of a giant tower (no text) fades in above him, reaching out of frame. Opening: already moving at frame 0, start close on his face looking up, pull back to the cross-section (sand surface on top, layered sand/rock below). 
+1b "dig a hole in the desert" [the hole] - he digs with a shovel, sand flies, the hole opens in the cross-section (2-3 quick scoops, then the hole is cut deep). Slow push toward the hole.
+2 "sand is soft... starts sinking" [the sinking tower] - the first 10 floors of a plain tower stand in the hole; the tower sinks into the sand and tilts a few degrees, sand bulges up around it; the builder jumps back (surprise). Slow side drift.
+3 "192 concrete pillars" [the pillars] - the tower lifts away; rows of round concrete pillars drive down into the ground one after another (many, in neat rows, deep), then a thick concrete slab pours across their tops; the tower sets back down on it, rock-steady. Camera dives slightly below the surface to show the pillars' depth.
+4 "heat cracks the concrete" [the cracks] - harsh midday sun, heat shimmer above the sand; thin cracks spread across the slab and pillar tops. Push in on the cracks.
+5 "pour it at night, with ice" [night pour + ice] - the sky turns to night (blue moonlight + work lights; light change for the story beat); a concrete chute pours, ice cubes tumble into the mix; the cracks are gone. Pull back.
+6 "at 800 meters, the wind... swaying" [the tall tower swaying] - the plain tower grows fast floor by floor to full height (crane up with it, the cross-section ground drops to the bottom of frame); white wind streaks hit it and it sways side to side. Camera tilts with the danger (roll ~10 deg).
+7 "build it in steps, so the wind can't grab it" [the stepped shape] - the plain tower reshapes into the real stepped Burj Khalifa model, level by level from the bottom up; the wind streaks now break apart around the steps; the tower stands still. Slow orbit 30 deg around the top.
+8 "that's how you build the Burj Khalifa" [the finished tower] - dawn light; pull back down and out to the full view: the Burj Khalifa standing over the cut-open ground with its pillars and slab, the tiny builder at the base looking up. Still moving on the last frame (slow pull-back).
+
+Moves alternate pull/push, never the same twice in a row. Each beat clear within 1-2 s, no take under ~1.8 s.
