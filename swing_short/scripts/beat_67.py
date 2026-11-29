@@ -95,6 +95,7 @@ def build_wedged():
         v = k0 - h0; tilt = math.degrees(math.atan2(-v[1], -v[2]))
         hl.append((p[0] - top.x, p[2] - 0.42, tilt))
     props.BUCKET['h_back'] = 0.32; props.BUCKET['h_front'] = 0.15
+    print('SEATARGS', w, d_b, hl)
     seat = props.bucket_seat(color=SW['color'], w=w, d=d_b, holes=hl, leg_r=0.13)
     props.hang_seat(SW, seat, 0.42)
     bpy.context.view_layer.update()
