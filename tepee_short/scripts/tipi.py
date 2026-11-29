@@ -59,7 +59,7 @@ def hide_mat(name="buffalo_hide", cut=True, wrap=True):
     the cover is cut away for the side-on cut-open view), 'fade' (dissolve)."""
     m, nt, out = new_mat(name)
     bs = node(nt, 'ShaderNodeBsdfPrincipled', (500, 200)); bs.inputs['Roughness'].default_value = 0.85
-    bs.inputs['Sheen Weight'].default_value = 0.25
+    bs.inputs['Sheen Weight'].default_value = 0.08
     uv = node(nt, 'ShaderNodeUVMap', (-1400, 0)); uv.uv_map = "UVMap"
     sep = node(nt, 'ShaderNodeSeparateXYZ', (-1200, 0)); nt.links.new(uv.outputs[0], sep.inputs[0])
     # sewn hides: offset rows of hide panels (brick layout, wavy edges), darker sinew seams
@@ -88,7 +88,9 @@ def hide_mat(name="buffalo_hide", cut=True, wrap=True):
     nt.links.new(sep.outputs[1], smoke.inputs[0])
     m3 = node(nt, 'ShaderNodeMix', (50, 150), data_type='RGBA'); m3.inputs[7].default_value = (0.12, 0.08, 0.05, 1)
     nt.links.new(smoke.outputs[0], m3.inputs[0]); nt.links.new(m2.outputs[2], m3.inputs[6])
-    nt.links.new(m3.outputs[2], bs.inputs['Base Color'])
+    hsv = node(nt, 'ShaderNodeHueSaturation', (250, 250)); hsv.inputs['Saturation'].default_value = 1.7
+    hsv.inputs['Value'].default_value = 0.72; hsv.inputs['Hue'].default_value = 0.49
+    nt.links.new(m3.outputs[2], hsv.inputs['Color']); nt.links.new(hsv.outputs[0], bs.inputs['Base Color'])
     bump = node(nt, 'ShaderNodeBump', (200, -200)); bump.inputs['Strength'].default_value = 0.35
     nt.links.new(seam, bump.inputs['Height']); nt.links.new(bump.outputs[0], bs.inputs['Normal'])
     # --- visibility mask = wrap * cut * fade

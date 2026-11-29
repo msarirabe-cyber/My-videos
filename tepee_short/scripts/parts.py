@@ -381,7 +381,8 @@ def volume_mat(name, color=(0.55, 0.55, 0.56)):
     nz.inputs['Detail'].default_value = 4; nt.links.new(mp.outputs[0], nz.inputs['Vector']); nz.name = 'nz'
     nz.inputs['W'].default_value = 0; nz.inputs['W'].keyframe_insert("default_value", frame=1)
     nz.inputs['W'].default_value = DUR * 0.6; nz.inputs['W'].keyframe_insert("default_value", frame=NF)
-    th = node(nt, 'ShaderNodeMapRange', (-400, 0)); th.inputs['From Min'].default_value = 0.35; th.inputs['From Max'].default_value = 0.75
+    th = node(nt, 'ShaderNodeMapRange', (-400, 0)); th.inputs['From Min'].default_value = 0.3; th.inputs['From Max'].default_value = 0.7
+    th.inputs['To Min'].default_value = 0.35
     nt.links.new(nz.outputs[0], th.inputs[0])
     sep = node(nt, 'ShaderNodeSeparateXYZ', (-800, -300)); nt.links.new(tc.outputs['Object'], sep.inputs[0])
     hz = node(nt, 'ShaderNodeMapRange', (-600, -300)); hz.name = 'height'
@@ -414,8 +415,8 @@ def build_smoke():
     hz.name = 'height'
     # 'fill line': density only below/above a keyed level -> smoke fills down from the top
     d = nt.nodes['density'].inputs[1]
-    for t, v in [(0, 0.0), (P.smoke_fill[0], 0.0), (P.smoke_fill[1], 3.2), (P.steer[0], 3.2), (P.steer[1] + 0.8, 1.6),
-                 (P.cold[1], 2.6), (P.flow_up[0], 2.4), (P.faster, 1.2), (P.faster + 1.0, 0.25), (P.cover_off[0], 0.2), (P.cover_off[0] + 0.4, 0.0)]:
+    for t, v in [(0, 0.0), (P.smoke_fill[0], 0.0), (P.smoke_fill[1], 9.0), (P.steer[0], 9.0), (P.steer[1] + 0.8, 4.0),
+                 (P.cold[1], 7.0), (P.flow_up[0], 6.5), (P.faster, 3.0), (P.faster + 1.0, 0.6), (P.cover_off[0], 0.5), (P.cover_off[0] + 0.4, 0.0)]:
         d.default_value = v; d.keyframe_insert("default_value", frame=F(t))
     # cold air swirling the smoke down at 'bottom': lower the height ramp start
     for t, v in [(0, 0.4), (P.cold[0], 0.4), (P.cold[1], -1.2), (P.liner[1], -1.2), (P.flow_up[0] + 1.0, 0.6)]:
@@ -431,8 +432,8 @@ def build_smoke():
     dr.inputs['Location'].default_value = (0, 0, 0); dr.inputs['Location'].keyframe_insert("default_value", frame=1)
     dr.inputs['Location'].default_value = (0, 0, -DUR * 0.9); dr.inputs['Location'].keyframe_insert("default_value", frame=NF)
     d2 = nt2.nodes['density'].inputs[1]
-    for t, v in [(0, 0.9), (1.1, 0.9), (1.4, 0.0), (P.hole, 0.0), (P.hole + 0.4, 0.25), (P.steer[0], 0.25), (P.steer[1], 1.2),
-                 (P.faster, 1.2), (P.faster + 0.6, 2.2), (P.cover_off[0], 2.2), (P.cover_off[0] + 0.4, 0.0)]:
+    for t, v in [(0, 2.0), (1.1, 2.0), (1.4, 0.0), (P.hole, 0.0), (P.hole + 0.4, 0.8), (P.steer[0], 0.8), (P.steer[1], 3.0),
+                 (P.faster, 3.0), (P.faster + 0.6, 5.5), (P.cover_off[0], 5.5), (P.cover_off[0] + 0.4, 0.0)]:
         d2.default_value = v; d2.keyframe_insert("default_value", frame=F(t))
     # the column leans with the west wind
     col.rotation_euler = (0, 0, 0); col.keyframe_insert("rotation_euler", frame=F(P.wind_w[0]))

@@ -17,7 +17,7 @@ CAM = [
     (4.8, (-0.7, -8.2, 2.0), (-0.6, 0.0, 1.9), 26, 0),     # they lean together
     (5.9, (0.1, -8.8, 2.4), (0.0, 0.0, 2.0), 26, 0),       # gust, they fall
     (6.9, (-0.8, -7.2, 1.2), (-1.0, 0.0, 0.3), 27, 0),     # lying, she watches
-    (7.6, (1.95, -2.4, 0.75), (1.15, 0.0, 0.15), 35, 0),   # macro: rope ties the tops
+    (7.6, (2.3, -2.7, 1.45), (1.05, 0.0, 0.12), 32, 0),   # macro: rope ties the tops
     (8.8, (0.6, -6.6, 1.5), (0.0, 0.0, 2.6), 24, 0),       # tripod rises (low angle)
     (9.8, (0.0, -8.6, 1.8), (0.0, 0.0, 2.4), 24, 0),       # feet spread
     (11.0, (-2.4, -9.8, 3.0), (-0.6, 0.0, 2.3), 24, 0),    # she waves the poles in
@@ -100,16 +100,16 @@ HDRI_SUN_AZ = 142.5      # belfast_sunset_puresky: the sun sits at azimuth 142.5
 def light_story(sun, bg, skymap):
     """golden hour from the west (behind the lodge = rim light); the wind beat dims toward dusk-blue;
     sunrise from the east (behind the camera) lights the door gold. The HDRI is turned with the sun."""
-    keys = [(0, 3.4, (1.0, 0.74, 0.46), 142.5, 11, 1.0), (37.4, 3.4, (1.0, 0.74, 0.46), 142.5, 11, 1.0),
-            (38.4, 1.3, (0.72, 0.78, 1.0), 150, 4, 0.5), (P.sunrise[0], 0.9, (0.75, 0.78, 1.0), -45, 1, 0.4),
-            (P.sunrise[1], 4.2, (1.0, 0.66, 0.38), -35, 8, 1.0), (DUR + 0.2, 4.2, (1.0, 0.68, 0.40), -35, 10, 1.05)]
+    keys = [(0, 3.6, (1.0, 0.72, 0.45), 140, 9, 0.35), (37.4, 3.6, (1.0, 0.72, 0.45), 140, 9, 0.35),
+            (38.6, 1.6, (0.85, 0.75, 0.75), 150, 3, 0.25), (P.sunrise[0], 1.0, (0.9, 0.7, 0.6), -40, 0.5, 0.2),
+            (P.sunrise[1], 4.2, (1.0, 0.66, 0.38), -35, 7, 0.35), (DUR + 0.2, 4.3, (1.0, 0.68, 0.40), -35, 9, 0.37)]
     for t, en, col, az, el, w in keys:
         f = F(t)
         sun.data.energy = en; sun.data.color = col; sun.data.keyframe_insert("energy", frame=f); sun.data.keyframe_insert("color", frame=f)
         sun.rotation_quaternion = (-sun_dir(az, el)).to_track_quat('-Z', 'Y'); sun.keyframe_insert("rotation_quaternion", frame=f)
         bg.inputs[1].default_value = w; bg.inputs[1].keyframe_insert("default_value", frame=f)
-        skymap.inputs['Rotation'].default_value = (0, 0, -math.radians(az - HDRI_SUN_AZ))
-        skymap.inputs['Rotation'].keyframe_insert("default_value", frame=f)
+        skymap.sun_rotation = math.radians(90 - az); skymap.sun_elevation = math.radians(el)
+        skymap.keyframe_insert("sun_rotation", frame=f); skymap.keyframe_insert("sun_elevation", frame=f)
 
 
 def render_settings(sc):
@@ -184,6 +184,7 @@ if __name__ == "__main__":
     if '--render' in argv:
         i = argv.index('--render'); s, e, outd = int(argv[i + 1]), int(argv[i + 2]), argv[i + 3]
         os.makedirs(outd, exist_ok=True)
+        sc.render.resolution_percentage = int(os.environ.get("PCT", "100")); sc.cycles.samples = int(os.environ.get("SPP", "8"))
         for f in range(s, e + 1):
             p = os.path.join(outd, f'{f:04d}.png')
             if os.path.exists(p):

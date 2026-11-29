@@ -32,8 +32,8 @@ def ground_mat():
     nt.links.new(ln.outputs['Value'], mr.inputs[0])
     mx = node(nt, 'ShaderNodeMix', (0, 200), data_type='RGBA'); nt.links.new(mr.outputs[0], mx.inputs[0])
     nt.links.new(d.outputs[0], mx.inputs[6]); nt.links.new(g.outputs[0], mx.inputs[7])
-    hs = node(nt, 'ShaderNodeHueSaturation', (150, 200)); hs.inputs['Hue'].default_value = 0.46
-    hs.inputs['Saturation'].default_value = 1.15; hs.inputs['Value'].default_value = 0.85
+    hs = node(nt, 'ShaderNodeHueSaturation', (150, 200)); hs.inputs['Hue'].default_value = 0.5
+    hs.inputs['Saturation'].default_value = 0.75; hs.inputs['Value'].default_value = 0.8
     nt.links.new(mx.outputs[2], hs.inputs['Color']); nt.links.new(hs.outputs[0], bs.inputs['Base Color'])
     bs.inputs['Roughness'].default_value = 0.95
     n = tex("dry_ground_rocks/dry_ground_rocks_nor_gl.jpg", (-500, -300), False)
@@ -156,15 +156,14 @@ def grass(ground_obj, coll, density=60.0, area=64.0):
 
 
 def sky_and_sun():
+    """physical (Nishita) sky: clear golden-hour sky, sun direction keyed with the sun lamp"""
     sc = bpy.context.scene
     w = bpy.data.worlds.new("sky"); sc.world = w; w.use_nodes = True; nt = w.node_tree
     bg = nt.nodes["Background"]
-    env = nt.nodes.new('ShaderNodeTexEnvironment'); env.image = bpy.data.images.load(os.path.join(PH, "belfast_sunset_puresky.hdr"))
-    mp = nt.nodes.new('ShaderNodeMapping'); tc = nt.nodes.new('ShaderNodeTexCoord')
-    nt.links.new(tc.outputs['Generated'], mp.inputs[0]); nt.links.new(mp.outputs[0], env.inputs[0])
-    nt.links.new(env.outputs[0], bg.inputs[0]); bg.inputs[1].default_value = 0.9
-    mp.name = "sky_map"
+    sk = nt.nodes.new('ShaderNodeTexSky'); sk.sky_type = 'NISHITA'; sk.sun_disc = True; sk.sun_size = math.radians(1.2)
+    sk.air_density = 1.2; sk.dust_density = 2.5; sk.ozone_density = 1.0; sk.altitude = 300
+    nt.links.new(sk.outputs[0], bg.inputs[0]); bg.inputs[1].default_value = 0.35
     sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", 'SUN')); link(sun)
     sun.data.energy = 3.2; sun.data.color = (1.0, 0.78, 0.52); sun.data.angle = math.radians(1.5)
     sun.rotation_mode = 'QUATERNION'
-    return sun, bg, mp
+    return sun, bg, sk

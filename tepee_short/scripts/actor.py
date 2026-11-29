@@ -25,10 +25,10 @@ def load():
         dst.objects = list(src.objects)
     objs = [o for o in dst.objects if o is not None]
     for im in bpy.data.images:                       # textures are relative to the character's .blend
-        if im.source == 'FILE' and im.filepath.startswith('//'):
-            cand = os.path.normpath(os.path.join(AW, im.filepath[2:]))
+        if im.source == 'FILE' and im.filepath:
+            cand = os.path.join(AW, "textures", os.path.basename(bpy.path.abspath(im.filepath)))
             if os.path.isfile(cand):
-                im.filepath = cand
+                im.filepath = cand; im.reload()
     coll = bpy.data.collections.new("Awinita"); bpy.context.scene.collection.children.link(coll)
     for o in objs:
         coll.objects.link(o)
