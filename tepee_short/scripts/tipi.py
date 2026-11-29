@@ -305,7 +305,7 @@ class Plan:
     rope = (7.35, 7.85)           # rope winds itself ('tie' 7.5)
     rise = (8.3, 8.95)            # tripod rises ('top' 8.4)
     spread = (9.0, 9.5)           # feet spread
-    fly0, fly_step, fly_dur = 10.0, 0.1, 0.95
+    fly0, fly_step, fly_dur = 9.95, 0.12, 0.9
     sew = (14.9, 16.5)
     hide_lift = (16.6, 17.45)
     wrap = (17.5, 18.8)
@@ -429,7 +429,7 @@ def pole_state_fn(k, slot, bundle, C_of_t, hip_of_t):
             if t < P.lean[0]:
                 return site_f, site_d
             if t < P.topple[0]:
-                w = ramp(t, *P.lean)
+                w = ramp(t, P.lean[0] + 0.1 * n, P.lean[1] - 0.2 + 0.1 * n)
                 ft, d = lean_pose()
                 return lerp(site_f, ft, w) + np.array([0, 0, RF * (1 - w)]), slerp_dir(site_d, d, w)
             if t < P.settle:
@@ -448,8 +448,10 @@ def pole_state_fn(k, slot, bundle, C_of_t, hip_of_t):
                 tang_k = np.array([-math.sin(ANG[k]), math.cos(ANG[k]), 0.0]) * 0.09
                 tie_lift = lerp(lie_f + lie_d * np.linalg.norm(tie_l - lie_f), C0 + np.array([0, 0, 0.35]) + tang_k,
                                 ramp(t, *P.rise))
-                foot_mid = lerp(lie_f, fF * 0.55 + np.array([0, 0, 0]), ramp(t, *P.rise))
-                foot_mid[2] = max(RF * (1 - ramp(t, *P.rise)), 0.0)
+                wr = ramp(t, P.rise[0] + 0.06 * n, P.rise[1])
+                tie_lift = lerp(lie_f + lie_d * np.linalg.norm(tie_l - lie_f), C0 + np.array([0, 0, 0.35]) + tang_k, wr)
+                foot_mid = lerp(lie_f, fF * 0.55 + np.array([0, 0, 0]), wr)
+                foot_mid[2] = max(RF * (1 - wr), 0.0)
                 w2 = ramp(t, *P.spread)
                 tie = lerp(tie_lift, fF + dF * np.linalg.norm(C0 + np.array([0, 0, 0.0]) - fF), w2)
                 foot = lerp(foot_mid, fF, w2)
@@ -472,7 +474,7 @@ def pole_state_fn(k, slot, bundle, C_of_t, hip_of_t):
     i = group.index(k)
     t0 = P.fly0 + i * P.fly_step
     a_start = math.radians(200) if k in south else math.radians(190)
-    RS = R + 0.75
+    RS = R + 1.0
 
     def state(t):
         if t < 1.25:
@@ -571,7 +573,7 @@ def envelope_geometry(C, off=0.045, z_lo=0.06, z_hi=4.05, nu=72, nv=24, door=Tru
     return vs, faces, uvs
 
 
-def cover_point(theta, z, C=C0, off=0.03):
+def cover_point(theta, z, C=C0, off=0.045):
     """point on the cover (pole envelope + offset) at angle theta and height z, with its outward horizontal normal"""
     fin = final_poles(C)
     pts, rads = [], []

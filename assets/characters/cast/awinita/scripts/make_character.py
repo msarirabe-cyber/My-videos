@@ -47,7 +47,7 @@ posefix.relax_hands(rig)
 # clearance so the posed body never pokes through the dress / braids (UPDATES scan 5): push them out along normals
 for o in bpy.data.objects:
     if o.type == 'MESH' and o.parent == rig and ("tunic" in o.name or "braid" in o.name):
-        d = o.modifiers.new("clearance", 'DISPLACE'); d.strength = 0.02 if "tunic" in o.name else 0.016; d.mid_level = 0.0
+        d = o.modifiers.new("clearance", 'DISPLACE'); d.strength = 0.014 if "tunic" in o.name else 0.016; d.mid_level = 0.0
         i = [m.name for m in o.modifiers].index("clearance")
         arm = [m.name for m in o.modifiers].index("Armature") if "Armature" in o.modifiers else -1
         o.modifiers.move(i, arm + 1)
