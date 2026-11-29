@@ -1,5 +1,5 @@
 # How to Build a Tepee (~40 s) - instructions for Claude Code
-Same "But... So you..." build format as burj_short and phone_short. Prairie backdrop with ONE person building it: a Plains Native woman (historically the women built and owned the tipi). Show her and her culture with respect and accuracy - no stereotypes, no costume headdress, no "war paint", no mock chanting or drumming in the sound.
+Same "But... So you..." build format as burj_short and phone_short. Prairie backdrop with ONE person who WATCHES and DIRECTS (she never holds anything - the parts move into place on their own as she points and gestures): a Plains Native woman (historically the women built and owned the tipi). Show her and her culture with respect and accuracy - no stereotypes, no costume headdress, no "war paint", no mock chanting or drumming in the sound.
 
 **READ `UPDATES.md` AND `CLAUDE.md` FIRST AND FOLLOW EVERY RULE** - especially 2026-11-29 STOP REPEATING THE SAME MISTAKES (ACTIONS.md first, 100% mocap, independent review), MANDATORY SCANS + QA_REPORT.md, HOW TO MAKE HANDS ACTUALLY HOLD THINGS, REAL-LIFE STAGING, and the LOOK section of turkey_short/PROMPT.md (match the Zack D references). Don't stop for OKs; send the final with QA_REPORT.md.
 
