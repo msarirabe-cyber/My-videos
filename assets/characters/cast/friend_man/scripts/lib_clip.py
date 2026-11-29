@@ -315,7 +315,8 @@ def process(rig, clip, base_loc):
     if props and rep['props']:
         try:
             mocap.fix_hands(rig, res, props)
-                fm_tools.strip(rig, fm_tools.face_bones() | set(pose_cast.finger_bones(rig)))
+            fm_tools.upright(rig, bones=("Spine", "Spine1", "Spine2"), amount=0.5 if clip in LYING else 1.0)
+            fm_tools.strip(rig, fm_tools.face_bones() | set(pose_cast.finger_bones(rig)))
             pose_cast.relax_hands(rig, frame=1)
             rep = mocap.check(rig, res, obstacles=props, verbose=False)
         except Exception as e:
