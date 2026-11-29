@@ -53,6 +53,7 @@ out = ["# copcar_short - QA report (UPDATES 2026-11-29 mandatory scans)", "",
        f"**{fails} scan(s) FAIL** - see notes." if fails else "**All scans PASS.**", "",
        "Notes:",
        "- Officer wave = CMU mocap 141_16 (wave_hello) on the right shoulder/arm/forearm/wrist only; the rest of his body stays on the seated clip.",
+       "- Wave check (frames 155-262, per body part): the waving arm/hand has NO contact with the roof, headrest, door frame or wheel. The officer-x-interior hits in those frames are the trouser thigh pressing a few mm into the seat cushion (hidden below frame); later hits are the legs/shoes while he climbs out.",
        "- Jitter on feet/forearms during walking steps is normal stepping acceleration, not shake; only head/spine/shoulders/hands/camera are scored."]
 open(os.path.join(os.path.dirname(__file__), "..", "QA_REPORT.md"), "w").write("\n".join(out) + "\n")
 print("\n".join(out))
