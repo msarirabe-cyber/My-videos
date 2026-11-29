@@ -10,7 +10,8 @@ src, outd = a[0], a[1]
 spp = int(a[2]) if len(a) > 2 else 8
 W, H = (int(x) for x in (a[3].split("x") if len(a) > 3 else ("360", "640")))
 secs = float(a[4]) if len(a) > 4 else 1.3
-only = a[5].split(",") if len(a) > 5 else None
+only = a[5].split(",") if len(a) > 5 and a[5] != 'all' else None
+step = int(a[6]) if len(a) > 6 else 2      # render every 2nd frame (15 fps montage) to keep 82 clips affordable
 os.makedirs(outd, exist_ok=True)
 bpy.ops.wm.open_mainfile(filepath=src)
 import fm_tools, look_friend, mhlook
@@ -47,7 +48,7 @@ for clip in clips + ["idle_stand", "idle_sit"]:
         on = o.name.startswith(f"friend_man__{clip}__")
         o.hide_render = not on; o.hide_viewport = not on
     index.append((clip, fr / 30.0))
-    for f in range(s, min(f1, s + n) + 1):
+    for f in range(s, min(f1, s + n) + 1, step):
         sc.frame_set(f)
         h = rig.matrix_world @ rig.pose.bones["Hips"].head
         hd = rig.matrix_world @ rig.pose.bones["Head"].head
