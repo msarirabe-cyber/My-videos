@@ -668,6 +668,22 @@ for sd, (rel, out, gc, gr) in IDT.items():
         for k in fing:                       # finger pose in hand space: curled (grip) -> open (rest)
             lc = Rc[h_].T @ Rc[k]; lr = Rr[h_].T @ Rr[k]
             I_res.M[i, k] = Rh @ mocap.slerp_mats(lc[None], lr[None], np.array([[wf]]))[0]
+# continuity: frame 421 = beat 8-9's exact last pose (their npz), blended into this beat's pose over 6 frames
+_EP = os.path.join(REPO, 'swing_short/parts/beat89_end_pose.npz')
+if os.path.exists(_EP) and '--noendpose' not in args:
+    _z = np.load(_EP, allow_pickle=True); _bn = list(_z['bone_names'])
+    _map = [(_bn.index(n), T.bnames.index(n)) for n in _bn if n in T.bnames]
+    M89 = I_res.M[0].copy()
+    for a_i, b_i in _map:
+        M89[b_i] = _z['M'][a_i]
+    H89 = np.asarray(_z['hips'], float).reshape(3)
+    NB = int(arg('--eblend', 6))
+    for i in range(min(NB, N)):
+        w = float(ease(i / NB))
+        I_res.M[i] = np.array([mocap.slerp_mats(M89[k:k + 1], I_res.M[i, k:k + 1], np.array([[w]]))[0] for k in range(len(M89))]).reshape(I_res.M[i].shape)
+        I_res.hips[i] = H89 * (1 - w) + I_res.hips[i] * w
+    _P = mocap.target_fk(T, I_res.M[:1], I_res.hips[:1])[0]
+    print('ENDPOSE 421 matched: wrists', np.round(_P[T.j('LeftHand')], 4).tolist(), np.round(_P[T.j('RightHand')], 4).tolist(), 'head', np.round(_P[T.j('Head')], 4).tolist())
 write(I_res)
 
 
