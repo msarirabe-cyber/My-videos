@@ -25,7 +25,8 @@ st = os.path.join(W, 'st'); h = os.path.join(W, 'hands'); ref = os.path.join(W, 
 sheet('turnaround.png', [[(v, f'{st}/body_{v}.png') for v in ('front', '34', 'side', 'back')]], 1000)
 sheet('outfits.png', [[(f'{o} {v}', f'{st}/outfit_{o}_{v}.png') for v in ('front', 'back')] for o in ('fool', 'tee', 'guard')], 800)
 ex = ['neutral', 'smile', 'big_smile', 'grin', 'shock', 'sad', 'angry', 'disgusted', 'blink', 'talk_open', 'talk_O', 'look_left', 'look_right']
-sheet('expressions.png', [[(e, f'{st}/face_{e}.png') for e in ex[:7]], [(e, f'{st}/face_{e}.png') for e in ex[7:]]], 700)
+sheet('expressions.png', [[(e, f'{st}/face_{e}.png') for e in ex[:7]], [(e, f'{st}/face_{e}.png') for e in ex[7:]],
+                         [(e + ' 3/4', f'{st}/face_{e}_34.png') for e in ('neutral', 'smile', 'big_smile', 'talk_open', 'talk_O', 'shock')]], 700)
 sheet('hands.png', [[(n, f'{h}/hand_{n}.png') for n in ('relaxed', 'fist', 'point')], [(n, f'{h}/hand_{n}.png') for n in ('cup', 'handle', 'handshake')]], 600)
 sheet('compare.png', [[('THE FOOL ' + v, f'{ref}/ref_head_{v}.png') for v in ('front', '34', 'side')] + [('THE FOOL ' + v, f'{ref}/ref_body_{v}.png') for v in ('front', 'side')],
                       [('NEW FOOL ' + v, f'{st}/nf_head_{v}.png') for v in ('front', '34', 'side')] + [('NEW FOOL ' + v, f'{st}/nf_body_{v}.png') for v in ('front', 'side')]], 700)

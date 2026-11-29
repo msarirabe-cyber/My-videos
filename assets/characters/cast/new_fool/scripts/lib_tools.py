@@ -738,7 +738,9 @@ def check_mode(rig):
     body.hide_viewport = True
     # body-part labels for the reports: drop MakeHuman's non-bone vertex groups (Left/Right/Mid/helpers/Delete.*)
     bones = {b.name for b in rig.data.bones}
-    for o in [cb] + [o for o in bpy.data.objects if o.parent == rig and o.type == 'MESH']:
+    for o in [cb] + [o for o in bpy.data.objects if o.parent == rig and o.type == 'MESH' and o.name != "NewFool"]:
+        if any(md.type == 'MASK' for md in o.modifiers):
+            continue                                       # never strip groups a mask modifier needs
         for g in list(o.vertex_groups):
             if g.name not in bones:
                 o.vertex_groups.remove(g)

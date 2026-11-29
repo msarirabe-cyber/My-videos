@@ -121,26 +121,27 @@ def make_pull(c, n, ac):
     def capsule(name, p0, p1, r):
         bm = bmesh.new()
         L = (Vector(p1) - Vector(p0)).length
-        bmesh.ops.create_cone(bm, cap_ends=True, segments=24, radius1=r, radius2=r, depth=L)
+        bmesh.ops.create_cone(bm, cap_ends=True, segments=32, radius1=r, radius2=r, depth=L)
         for v in bm.verts:                                  # round the ends (half-sphere-ish)
             z = v.co.z
             if abs(abs(z) - L / 2) < 1e-6:
                 rr = (v.co.x ** 2 + v.co.y ** 2) ** 0.5
                 if rr < 1e-6:
-                    v.co.z = np.sign(z) * (L / 2 + r * 0.8)
+                    v.co.z = np.sign(z) * (L / 2 + r * 0.25)
         me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
         for p in me.polygons:
             p.use_smooth = True
         o = bpy.data.objects.new(name, me); sc.collection.objects.link(o)
-        o.modifiers.new("sub", 'SUBSURF').levels = 2
+        bv = o.modifiers.new("bevel", 'BEVEL'); bv.width = r * 0.45; bv.segments = 4; bv.limit_method = 'ANGLE'
+        o.data.shade_auto_smooth() if hasattr(o.data, "shade_auto_smooth") else None
         o.matrix_world = Matrix.Translation((Vector(p0) + Vector(p1)) / 2) @ Vector((0, 0, 1)).rotation_difference(Vector(p1) - Vector(p0)).to_matrix().to_4x4()
         me.materials.append(steel); parts.append(o)
         return o
     capsule("Pull_bar", (0, 0, -0.11), (0, 0, 0.11), 0.011)
     for z in (-0.08, 0.08):
-        capsule("Pull_post", (0.005, 0, z), (0.05, 0, z), 0.007)
+        capsule("Pull_post", (0.005, 0, z), (0.058, 0, z), 0.007)
     bpy.ops.mesh.primitive_cube_add(size=1); door = bpy.context.object; door.name = "Pull_door"
-    door.scale = (0.04, 0.8, 1.6); door.location = (0.07, 0.0, 0.2)
+    door.matrix_world = Matrix.Translation((0.075, 0.0, 0.2)) @ Matrix.Diagonal((0.04, 0.8, 1.6, 1.0))
     bv = door.modifiers.new("bevel", 'BEVEL'); bv.width = 0.004; bv.segments = 3
     door.data.materials.append(wood); parts.append(door)
     # local frame -> world: Z = across the palm, X = out of the palm
@@ -228,7 +229,12 @@ if not only or "handle" in only:
     jug = make_pull(c, n, ac)
     g = grip.autogrip(rig, "Right", [jug], step=2.0, gap=0.0015)
     print("PULL GRIP", {k: (round(v[0]), v[1]) for k, v in g.items()})
-    cam_on(c, -n + fw * 0.3, ac * 0.5 + Vector((0, 0, 0.3)), dist=0.42, lens=50)
+    sd = ac.cross(n).normalized()
+    body_c = world(rig, "Spine2")
+    if sd.dot(c - body_c) < 0:
+        sd = -sd                                            # look from the side away from his body
+    cam_on(c, sd + fw * 0.4, -n * 0.6 + Vector((0, 0, 0.3)), dist=0.45, lens=50)
+    if False: print("CAMDBG", tuple(round(x,3) for x in cm.location), tuple(round(x,3) for x in c), [(o.name, tuple(round(x,2) for x in o.matrix_world.translation), tuple(round(x,2) for x in o.dimensions)) for o in bpy.data.objects if o.name.startswith("Pull")])
     shot("handle")
     for o in [o for o in bpy.data.objects if o.name.startswith("Pull")]:
         bpy.data.objects.remove(o)
