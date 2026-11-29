@@ -357,7 +357,8 @@ def officer(S, G):
 
 
 def arrest(irig, orig, ores, S, G):
-    """officer's hands: right hand on the idiot's wrists (cuffing), left hand on his upper arm; cuffs at 11.62"""
+    """OWNER FIXES #2 B: officer's LEFT hand grips the idiot's wrists from the moment they are behind his back to the
+    end; his RIGHT hand closes the cuffs on the wrists (11.2-11.8), then holds the idiot's right upper arm. Never in the air."""
     import cuffs, grip as grip_m
     T = ores.T; n = len(ores.M)
     sc = bpy.context.scene
@@ -368,32 +369,40 @@ def arrest(irig, orig, ores, S, G):
             continue
         sc.frame_set(f)
         pb = irig.pose.bones
-        a = irig.matrix_world @ pb["LeftArm"].head; e = irig.matrix_world @ pb["LeftForeArm"].head
-        up_arm[i] = np.array(a.lerp(e, 0.55)) + np.array([0.07, 0, 0.0])
+        a = irig.matrix_world @ pb["RightArm"].head; e = irig.matrix_world @ pb["RightForeArm"].head
+        up_arm[i] = np.array(a.lerp(e, 0.5)) + np.array([0.04, 0.05, 0.0])
         wl = irig.matrix_world @ pb["LeftHand"].head; wr = irig.matrix_world @ pb["RightHand"].head
-        wrists[i] = np.array((wl + wr) / 2) + np.array([0.06, 0, 0.0])
+        wl2 = irig.matrix_world @ pb["LeftForeArm"].head; wr2 = irig.matrix_world @ pb["RightForeArm"].head
+        wrists[i] = np.array((wl + wr) / 2 * 0.75 + (wl2 + wr2) / 2 * 0.25) + np.array([0.055, 0, 0.0])
     w_l = ramp(n, F(10.95), F(11.3))
-    w_r = ramp(n, F(11.2), F(11.5))
-    motion.reach(ores, "Left", up_arm - np.array([0.0, 0.0, 0.0]), w_l)
-    motion.reach(ores, "Right", wrists, w_r)
+    w_r = ramp(n, F(11.15), F(11.45))
+    to_arm = ramp(n, F(11.85), F(12.3))[:, None]
+    cuff_pt = wrists + np.array([0.01, 0.0, -0.05])
+    motion.reach(ores, "Left", wrists, w_l)
+    motion.reach(ores, "Right", cuff_pt * (1 - to_arm) + up_arm * to_arm, w_r)
     cast.rewrite(orig, ores)
 
     def _keys():
         fr = np.arange(n) + 1
         fl = [int(f) for f in fr if w_l[f - 1] > 0]; frr = [int(f) for f in fr if w_r[f - 1] > 0]
-        motion.hand_pose(orig, "Left", fl, lambda f: Vector((0, 0, -1)), lambda f: Vector((-1, -0.3, 0)), [w_l[f - 1] for f in fl])
-        motion.hand_pose(orig, "Right", frr, lambda f: Vector((-0.3, 0, -1)), lambda f: Vector((-1, 0, 0)), [w_r[f - 1] for f in frr])
-        sc.frame_set(F(12.0))
-        suit = [o for o in bpy.data.objects if o.parent == irig and "suit" in o.name]
-        g_l = {k: v[0] for k, v in grip_m.autogrip(orig, "Left", suit).items()}
+        motion.hand_pose(orig, "Left", fl, lambda f: Vector((-0.3, 0, -1)), lambda f: Vector((-1, 0, 0)), [w_l[f - 1] for f in fl])
+        motion.hand_pose(orig, "Right", frr, lambda f: Vector((-0.3, 0, -1)) if f < F(12.0) else Vector((0, 0, -1)),
+                         lambda f: Vector((-1, -0.2, 0)), [w_r[f - 1] for f in frr])
+        body = [o for o in bpy.data.objects if o.parent == irig and (o.name == "Idiot" or "suit" in o.name)]
+        sc.frame_set(F(11.4))
+        g_l = {k: v[0] for k, v in grip_m.autogrip(orig, "Left", body).items()}
+        sc.frame_set(F(13.0))
+        g_r = {k: v[0] for k, v in grip_m.autogrip(orig, "Right", body).items()}
+        print("ARREST grips", g_l, g_r)
         motion.finger_blend(orig, "Left", fl, g_l, [w_l[f - 1] for f in fl])
+        motion.finger_blend(orig, "Right", frr, g_r, [w_r[f - 1] for f in frr])
         # cuffs close around the wrists at 11.62 (built on the posed wrists, parented to the forearms)
         sc.frame_set(F(11.75))
-        parts = cuffs.build(irig, F(11.75))
+        cuffs.build(irig, F(11.75))
         objs = [o for o in bpy.data.objects if o.name.startswith(("Cuff_", "CuffHousing_", "CuffLink_"))]
         for o in objs:
             o.hide_render = True; o.keyframe_insert("hide_render", frame=1)
-            o.hide_render = False; o.keyframe_insert("hide_render", frame=F(11.55))
+            o.hide_render = False; o.keyframe_insert("hide_render", frame=F(11.5))
     return _keys
 
 
@@ -414,9 +423,9 @@ CAM = [
     (4.40, (-0.30, 0.45, 0.72), (-1.25, 0.02, 0.90), 30),    #    low push from behind his right side toward the door
     (4.80, (-0.82, 0.50, 0.93), (-1.25, 0.03, 0.80), 38),    # B4 macro: hand wraps around the grey car's handle
     (5.20, (-0.75, 0.55, 1.05), (-1.18, 0.00, 0.82), 38),    #    pull - door unlatches
-    (5.65, (0.12, 0.66, 1.72), (-1.65, -0.43, 1.32), 30),    # B5 rise over his shoulder into the car: the officer
-    (6.20, (0.04, 0.66, 1.70), (-1.65, -0.43, 1.32), 33),    #    slow OTS push toward the officer's smiling face
-    (8.90, (-0.05, 0.78, 1.70), (-1.65, -0.43, 1.32), 38),   #    (stays right of his head - never through it)
+    (5.65, (-0.30, 0.55, 1.60), (-1.75, -0.40, 1.22), 40),   # B5 rise over his shoulder into the car: the officer (face + wave >25% of the frame)
+    (6.20, (-0.40, 0.50, 1.58), (-1.75, -0.40, 1.22), 46),   #    slow OTS push toward the officer's smiling face
+    (8.90, (-0.50, 0.46, 1.56), (-1.75, -0.40, 1.22), 50),   #    (stays right of the idiot's head - never through it)
     (9.80, (0.70, -0.55, 1.55), (-0.85, 0.05, 1.30), 30),    # B6 pull out wide: he gets out, the idiot raises his hands
     (10.70, (1.45, 0.05, 1.75), (-0.70, 0.60, 1.15), 30),    #    slow side track as he puts his hands on the roof (clear of the officer's path)
     (11.66, (-0.15, 1.85, 1.45), (-0.62, 0.78, 0.98), 32),   #    arc (<45 deg) to his side: the cuffs closing behind his back
