@@ -100,3 +100,15 @@ def cane(name="Cane", r=0.013, length=0.86):
     tip.data.materials.append(_mat("rubber", (0.02, 0.02, 0.02), 0.7))
     tip.parent = o
     return o
+
+
+def grab_bar(name="GrabBar", r=0.016, length=0.36):
+    """brushed-steel grab bar (bus / bathroom rail), axis along local Z, rounded ends"""
+    bpy.ops.mesh.primitive_cylinder_add(radius=r, depth=length, vertices=32, location=(0, 0, 0))
+    o = bpy.context.object; o.name = name
+    bev = o.modifiers.new("b", 'BEVEL'); bev.width = 0.004; bev.segments = 4
+    bpy.ops.object.modifier_apply(modifier="b")
+    for p in o.data.polygons:
+        p.use_smooth = True
+    o.data.materials.append(_mat("brushed_steel", (0.7, 0.7, 0.72), 0.25, metallic=1.0))
+    return o

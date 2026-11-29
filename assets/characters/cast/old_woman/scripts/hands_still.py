@@ -108,24 +108,25 @@ if want("mug"):
     bpy.data.objects.remove(handle); bpy.data.objects.remove(mug)
     hands.pose(rig, "Right", "relaxed")
 
-if want("cane"):
-    res, FR = clip_pose("pass_object", best_reach)
+if want("cane"):          # "handle" tile: a vertical grab bar held like a bus pole (thumb-up hand)
+    res, FR = clip_pose("handshake", best_reach)
     c, n, fdir, lat = hands.palm_frame(rig, "Right")
-    cn = props.cane()
-    tip = [o for o in bpy.data.objects if o.name.startswith("Cane_tip")][0]
-    Xa = lat; Za = -n; Ya = Za.cross(Xa).normalized(); Za = Xa.cross(Ya)   # shaft hangs away from the palm
-    rot = Matrix((Xa, Ya, Za)).transposed().to_4x4()
-    for push in np.arange(0.006, 0.05, 0.002):
-        cn.matrix_world = Matrix.Translation(c + n * (0.013 + push)) @ rot
+    bar = props.grab_bar()
+    r = 0.016
+    Z = lat; X = n; Y = Z.cross(X)
+    rot = Matrix((X, Y, Z)).transposed().to_4x4()
+    for push in np.arange(0.006, 0.06, 0.002):
+        bar.matrix_world = Matrix.Translation(c + n * (r + push)) @ rot
         bpy.context.view_layer.update()
-        if hands.hand_gap(rig, "Right", [cn]) > 0.5:
+        if hands.hand_gap(rig, "Right", [bar]) > 0.5:
             break
-    g = hands.autogrip(rig, "Right", [cn])
-    report["cane"] = {"fingers": g, "hand_min_gap_mm": round(hands.hand_gap(rig, "Right", [cn]), 1)}
-    loc = c + Vector((0.15, -0.40, 0.05))
-    mhlook.render_settings(480, 480, spp); mhlook.camera(tuple(loc), tuple(c + n * 0.05), 55)
+    g = hands.autogrip(rig, "Right", [bar])
+    report["handle"] = {"fingers": g, "hand_min_gap_mm": round(hands.hand_gap(rig, "Right", [bar]), 1)}
+    hm = c + n * 0.02
+    loc = hm + Vector((0.15, -0.36, 0.10))
+    mhlook.render_settings(480, 480, spp); mhlook.camera(tuple(loc), tuple(hm), 55)
     sc.render.filepath = os.path.join(outd, "h_cane.png"); bpy.ops.render.render(write_still=True)
-    bpy.data.objects.remove(tip); bpy.data.objects.remove(cn)
+    bpy.data.objects.remove(bar)
     hands.pose(rig, "Right", "relaxed")
 
 if want("handshake"):
@@ -155,23 +156,55 @@ if want("handshake"):
     h2 = P2[:, res2.T.map["RightHand"]]
     f2 = int(np.argmax(-(h2[:, 1] - P2[:, res2.T.map["RightArm"], 1]) * -1 + 0.5 * h2[:, 2])) + 1
     sc.frame_set(f2)
+    # freeze his right hand + fingers at this frame (drop their keys so the fit below survives the render)
+    keep = {b: orig.pose.bones[b].rotation_quaternion.copy() for b in
+            ["RightHand"] + [f"RightHand{F_}{k}" for F_ in hands.FINGERS for k in (1, 2, 3)] if b in orig.pose.bones}
+    hact = orig.animation_data.action
+    for fc in list(hact.fcurves):
+        if fc.data_path.startswith('pose.bones["') and fc.data_path.split('"')[1] in keep:
+            hact.fcurves.remove(fc)
+    for b, q in keep.items():
+        orig.pose.bones[b].rotation_mode = 'QUATERNION'; orig.pose.bones[b].rotation_quaternion = q
+    bpy.context.view_layer.update()
     for pb in orig.pose.bones:
         if "Hand" in pb.name and any(k in pb.name for k in ("Index", "Middle", "Ring", "Pinky", "Thumb")):
             pass
-    # move him so the two palms meet: his palm centre 3.2 cm in front of hers along her palm normal
+    # turn him (about the vertical) so his palm faces hers and his fingers point the other way, then palms meet
     c1, n1, f1, l1 = hands.palm_frame(rig, "Right")
+    c2, n2, f2v, l2 = hands.palm_frame(orig, "Right")
+    def yaw(v):
+        return math.atan2(v.y, v.x)
+    want_dir = -(n1 * 0.7 + f1 * 0.3); have = n2 * 0.7 + f2v * 0.3
+    dz = yaw(want_dir) - yaw(have)
+    orig.matrix_world = Matrix.Translation(c2) @ Matrix.Rotation(dz, 4, 'Z') @ Matrix.Translation(-c2) @ orig.matrix_world
+    bpy.context.view_layer.update()
+    c2, n2, f2v, l2 = hands.palm_frame(orig, "Right")
+    # fit his wrist so his palm faces hers (palm normals opposite) with the fingers pointing the other way
+    hb = orig.pose.bones["RightHand"]
+    cur = Matrix((n2, f2v, n2.cross(f2v))).transposed()
+    tgt_n = -n1; tgt_f = (-f1 - (-f1).dot(tgt_n) * tgt_n).normalized()
+    want_m = Matrix((tgt_n, tgt_f, tgt_n.cross(tgt_f))).transposed()
+    Rw = (want_m @ cur.inverted()).to_4x4()
+    mw = orig.matrix_world @ hb.matrix
+    new = Matrix.Translation(mw.translation) @ Rw @ Matrix.Translation(-mw.translation) @ mw
+    hb.matrix = orig.matrix_world.inverted() @ new
+    bpy.context.view_layer.update()
     c2, n2, f2v, l2 = hands.palm_frame(orig, "Right")
     want_c = c1 + n1 * 0.034
     orig.matrix_world = Matrix.Translation(want_c - c2) @ orig.matrix_world
     bpy.context.view_layer.update()
     obody = bpy.data.objects["Officer"]
-    for push in np.arange(0.0, 0.04, 0.002):
+    hands.pose(rig, "Right", "flat"); hands.pose(orig, "Right", "flat")
+    for push in np.arange(0.0, 0.15, 0.002):
         if hands.hand_gap(rig, "Right", [obody]) > 0.5:
             break
         orig.matrix_world = Matrix.Translation(n1 * 0.002) @ orig.matrix_world
         bpy.context.view_layer.update()
-    g1 = hands.autogrip(rig, "Right", [obody])
-    report["handshake"] = {"her_fingers": g1, "her_min_gap_mm": round(hands.hand_gap(rig, "Right", [obody]), 1)}
+    g1 = hands.autogrip(rig, "Right", [obody], start="flat")
+    g2 = hands.autogrip(orig, "Right", [bpy.data.objects["OldWoman"]], body=obody, start="flat")   # his fingers wrap hers too
+    report["handshake"] = {"her_fingers": g1, "his_fingers": g2,
+                           "her_min_gap_mm": round(hands.hand_gap(rig, "Right", [obody]), 1),
+                           "his_min_gap_mm": round(hands.hand_gap(orig, "Right", [bpy.data.objects["OldWoman"]], body=obody), 1)}
     c, n, fdir, lat = hands.palm_frame(rig, "Right")
     loc = c + (lat * 0.9 + Vector((0, 0, 0.35)) + (Vector((1, 0, 0)))).normalized() * 0.42
     mhlook.render_settings(480, 480, spp); mhlook.camera(tuple(loc), tuple(c), 55)

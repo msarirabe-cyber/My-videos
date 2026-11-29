@@ -102,11 +102,23 @@ def covered_body_verts(body, garment, maxd=0.04):
     for v, p in zip(bm.verts, Wb):
         v.co = Vector(p)
     bm.normal_update()
-    tg = bvh_of(garment)
+    Wg = rest_world(garment)
+    tg = bvh_of(garment, Wg)
+    # garment openings (collar, cuffs, hems): keep the skin there visible, or a dark gap shows inside the opening
+    from mathutils.kdtree import KDTree
+    gb = bmesh.new(); gb.from_mesh(garment.data)
+    edge_v = {v.index for e in gb.edges if e.is_boundary for v in e.verts}
+    gb.free()
+    kd = KDTree(max(1, len(edge_v)))
+    for i in edge_v:
+        kd.insert(Vector(Wg[i]), i)
+    kd.balance()
     out = []
     for v in bm.verts:
         n = v.normal
         if n.length < 0.5:
+            continue
+        if edge_v and kd.find(v.co)[2] < 0.035:
             continue
         h = tg.ray_cast(v.co + n * 0.0005, n, maxd)
         if h[0] is None:

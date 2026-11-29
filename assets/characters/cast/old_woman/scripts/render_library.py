@@ -7,7 +7,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "..", "..", "mocap"))
 a = sys.argv[sys.argv.index("--") + 1:]
 src, lib, outd, clips = a[0], a[1], a[2], a[3].split(",")
-W, H, SPP = (int(a[4]), int(a[5]), int(a[6])) if len(a) > 6 else (288, 512, 6)
+W, H, SPP = (int(a[4]), int(a[5]), int(a[6])) if len(a) > 6 else (270, 480, 5)
 os.makedirs(outd, exist_ok=True)
 bpy.ops.wm.open_mainfile(filepath=src)
 import numpy as np
@@ -27,7 +27,8 @@ sc.render.fps = 30
 F.set_face(rig, **F.EXPRESSIONS["neutral"])
 propmat = bpy.data.materials.new("propwood"); propmat.use_nodes = True
 propmat.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.25, 0.14, 0.07, 1)
-WIN = 36
+WIN = 40
+STEP = 2          # every 2nd frame -> 15 fps montage, 1.3 s per clip
 for clip in clips:
     act = bpy.data.actions.get("old_woman__" + clip)
     if act is None:
@@ -62,7 +63,7 @@ for clip in clips:
     cam_t = Vector((c[0], c[1], 0.75))
     loc = cam_t + Vector((0.55, -1.0, 0.18)).normalized() * dist
     mhlook.camera(tuple(loc), tuple(cam_t), 40)
-    for i, f in enumerate(range(w0, w0 + WIN)):
+    for i, f in enumerate(range(w0, w0 + WIN, STEP)):
         sc.frame_set(f)
         sc.render.filepath = os.path.join(outd, f"{clip}_{i:03d}.png")
         if not os.path.exists(sc.render.filepath):

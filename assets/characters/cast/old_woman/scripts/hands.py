@@ -19,6 +19,7 @@ THUMB_AX = {1: (0.0, 0.0, 1.0), 2: (1.0, 0.0, 0.0), 3: (1.0, 0.0, 0.0)}
 def axis(F, k):
     return THUMB_AX[k] if F == "Thumb" else (1.0, 0.0, 0.0)
 POSES = {
+    "flat": {"Index": (0, 0, 0), "Middle": (0, 0, 0), "Ring": (0, 0, 0), "Pinky": (0, 0, 0), "Thumb": (0, 0, 0)},
     "relaxed": {"Index": (8, 14, 10), "Middle": (11, 17, 12), "Ring": (14, 20, 14), "Pinky": (18, 24, 16), "Thumb": (10, 10, 8)},
     "fist": {"Index": (72, 80, 40), "Middle": (74, 80, 40), "Ring": (74, 80, 40), "Pinky": (74, 80, 40), "Thumb": (50, 30, 35)},
     "point": {"Index": (0, 3, 2), "Middle": (74, 80, 40), "Ring": (74, 80, 40), "Pinky": (74, 80, 40), "Thumb": (45, 25, 25)},
@@ -102,7 +103,7 @@ def _signed_min(tree, pts):
     return best
 
 
-def autogrip(rig, side, objs, touch=0.002, step=2.0, max_deg=(90, 105, 80), thumb_max=(50, 55, 50), start=None, body=None):
+def autogrip(rig, side, objs, touch=0.002, step=2.0, max_deg=(74, 82, 45), thumb_max=(50, 40, 40), start=None, body=None):
     """curl each finger joint (proximal -> distal) toward the palm a few degrees at a time and stop it the moment the
     skin of that finger segment (and its children) comes within `touch` of the object; never goes inside.
     Returns {bone: (deg, gap_mm)}"""
