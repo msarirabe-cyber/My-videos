@@ -147,7 +147,8 @@ BLUE_RGB = (0.25, 0.45, 1.0)
 # materials
 # --------------------------------------------------------------------------
 def fire_material(name="FX_fire_vol", smoke_density=4.0, smoke_color=(0.045, 0.043, 0.042),
-                  flame_strength=18.0, flame_temp=(900.0, 2300.0), flame_gamma=1.6, suffix="_noise"):
+                  flame_strength=18.0, flame_temp=(900.0, 2300.0), flame_gamma=1.6, suffix="_noise",
+                  flame_tint=(1.0, 0.62, 0.22), scatter=2.5):
     """Volume shader for a Mantaflow fire/smoke domain.
     smoke: absorption + scatter (dark grey soot) from the 'density' grid,
     flame: emission coloured by a blackbody whose temperature follows 'flame'."""
@@ -172,7 +173,7 @@ def fire_material(name="FX_fire_vol", smoke_density=4.0, smoke_color=(0.045, 0.0
     absn = N("ShaderNodeVolumeAbsorption"); absn.location = (200, 300)
     absn.inputs["Color"].default_value = (*[c * 0.6 for c in smoke_color], 1)
     sca = N("ShaderNodeVolumeScatter"); sca.location = (200, 150)
-    sca.inputs["Color"].default_value = (*[min(1, c * 6) for c in smoke_color], 1)
+    sca.inputs["Color"].default_value = (*[min(1, c * scatter) for c in smoke_color], 1)
     sca.inputs["Anisotropy"].default_value = 0.3
     L(denk.outputs[0], absn.inputs["Density"])
     sd = N("ShaderNodeMath"); sd.operation = "MULTIPLY"; sd.inputs[1].default_value = 0.5; sd.location = (30, 120)
@@ -184,11 +185,17 @@ def fire_material(name="FX_fire_vol", smoke_density=4.0, smoke_color=(0.045, 0.0
     L(a_fl.outputs["Fac"], mr.inputs["Value"])
     mr.inputs["To Min"].default_value, mr.inputs["To Max"].default_value = flame_temp
     bb = N("ShaderNodeBlackbody"); bb.location = (-150, -100); L(mr.outputs[0], bb.inputs[0])
+    # AgX desaturates bright blackbody light towards salmon/pink: push it back to
+    # the saturated orange-yellow of a real wood/plastic fire.
+    tint = N("ShaderNodeMix"); tint.data_type = "RGBA"; tint.blend_type = "MULTIPLY"
+    tint.name = tint.label = "flame_tint"; tint.location = (20, -100)
+    tint.inputs[0].default_value = 1.0
+    L(bb.outputs[0], tint.inputs[6]); tint.inputs[7].default_value = (*flame_tint, 1)
     stren = N("ShaderNodeMath"); stren.operation = "MULTIPLY"; stren.location = (-150, -300)
     L(fpow.outputs[0], stren.inputs[0]); stren.inputs[1].default_value = flame_strength
     stren.label = stren.name = "flame_strength"
     em = N("ShaderNodeEmission"); em.location = (200, -100)
-    L(bb.outputs[0], em.inputs["Color"]); L(stren.outputs[0], em.inputs["Strength"])
+    L(tint.outputs[2], em.inputs["Color"]); L(stren.outputs[0], em.inputs["Strength"])
     add1 = N("ShaderNodeAddShader"); add1.location = (450, 200)
     L(absn.outputs[0], add1.inputs[0]); L(sca.outputs[0], add1.inputs[1])
     add2 = N("ShaderNodeAddShader"); add2.location = (650, 50)
@@ -313,8 +320,8 @@ def _domain(name, p0, p1, coll, res, cache, f0, f1, sh, noise=2, mat=None, **kw)
     for k, v in kw.items():
         setattr(s, k, v)
     _hide_render(dom)
-    dom.hide_viewport = False
     dom.display_type = "BOUNDS"
+    md.show_viewport = md.show_render = False   # only switched on inside bake()
     # render side
     vol = bpy.data.volumes.new(name + "_vdb")
     vo = bpy.data.objects.new(name + "_vdb", vol)
@@ -350,10 +357,24 @@ def _hook_volume(dom):
     if not os.path.exists(first):
         return False
     s = dom.modifiers["Fluid"].domain_settings
-    vol.grids.load()
-    g = vol.grids.get("density_noise") or vol.grids.get("density") or vol.grids[0]
-    vox = g.matrix_object[0][0]
-    bb = [dom.matrix_world @ Vector(c) for c in dom.bound_box]
+    vox = None
+    for f in range(f1 + sh, f0 + sh - 1, -1):     # first frames may hold empty grids
+        pth = _vdb_path(dom, f)
+        if not os.path.exists(pth):
+            continue
+        tmp = bpy.data.volumes.new("_fx_probe")
+        tmp.filepath = pth
+        tmp.grids.load()
+        g = tmp.grids.get("density_noise") or tmp.grids.get("density")
+        if g is not None:
+            vox = g.matrix_object[0][0]
+        bpy.data.volumes.remove(tmp)
+        if vox:
+            break
+    if not vox:
+        return False
+    mw = dom.matrix_basis if dom.parent is None else dom.matrix_world
+    bb = [mw @ v.co for v in dom.data.vertices]
     lo = Vector([min(c[i] for c in bb) for i in range(3)])
     hi = Vector([max(c[i] for c in bb) for i in range(3)])
     dxw = max(hi - lo) / s.resolution_max / (dom["fx_noise"] or 1)
@@ -446,6 +467,8 @@ def bake(fx, force=False, keep_manta=False, retries=2):
         _hook_volume(dom)
         return 0.0
     manta = bpy.path.abspath(s.cache_directory)
+    md = dom.modifiers["Fluid"]
+    md.show_viewport = md.show_render = True
     t = time.time()
     for attempt in range(retries + 1):
         shutil.rmtree(manta, ignore_errors=True)
@@ -473,6 +496,7 @@ def bake(fx, force=False, keep_manta=False, retries=2):
         if os.path.exists(src):
             shutil.copy2(src, _vdb_path(dom, f))
             n += 1
+    md.show_viewport = md.show_render = False
     if not keep_manta:
         shutil.rmtree(manta, ignore_errors=True)
     _hook_volume(dom)
@@ -523,11 +547,13 @@ def garage_fire(door_center, door_width, door_height, depth, start_frame, end_fr
     cache = _cache_dir(name, cache_dir)
     sh = max(0, 1 - f0)
     dom, vo = _domain(name, p0, p1, coll, res, cache, f0, f1, sh, noise=noise,
-                  mat=fire_material(name + "_mat", smoke_density=5.0 * intensity,
-                                    flame_strength=22.0 * intensity, suffix="_noise" if noise else ""),
-                  vorticity=0.18, alpha=-0.05, beta=1.4, burning_rate=0.6,
-                  flame_smoke=1.4, flame_vorticity=0.7, flame_ignition=1.25,
-                  flame_max_temp=1.9, flame_smoke_color=(0.06, 0.058, 0.055),
+                  mat=fire_material(name + "_mat", smoke_density=2.5 * intensity,
+                                    flame_strength=30.0 * intensity, flame_temp=(1000.0, 2200.0),
+                                    flame_gamma=2.2,
+                                    suffix="_noise" if noise else ""),
+                  vorticity=0.2, alpha=0.0, beta=4.5, burning_rate=0.75,
+                  flame_smoke=1.4, flame_vorticity=0.7, flame_ignition=1.4,
+                  flame_max_temp=2.0, flame_smoke_color=(0.06, 0.058, 0.055),
                   use_dissolve_smoke=True, dissolve_speed=90, use_dissolve_smoke_log=True,
                   use_collision_border_bottom=True)
     objs = [dom, vo]
@@ -548,22 +574,23 @@ def garage_fire(door_center, door_width, door_height, depth, start_frame, end_fr
             _hide_render(c)
             objs.append(c)
     # fuel: burning contents filling the upper garage + floor fire behind the door
-    a, b = aabb((-door_width / 2 + 0.1, -inside + 0.15, 0.05), (door_width / 2 - 0.1, -0.45, 0.6))
+    a, b = aabb((-door_width * 0.35, -inside + 0.3, 0.05), (door_width * 0.35, -0.6, 0.45))
     e1 = _aabb_box(f"{name}_emit_floor", a, b, coll)
-    fl1 = _flow(e1, "BOTH", fuel=1.6 * intensity, temp=2.0, density=1.0,
+    fl1 = _flow(e1, "BOTH", fuel=0.9 * intensity, temp=2.0, density=1.0,
                 smoke_color=(0.05, 0.05, 0.05), texture_seed=1, tex_size=1.2)
     _animate_texture_offset(fl1, f0 + sh, f1 + sh, 0.03)
-    a, b = aabb((-door_width / 2 + 0.05, -inside + 0.2, door_height * 0.55), (door_width / 2 - 0.05, -0.3, wh - 0.12))
+    a, b = aabb((-door_width * 0.42, -1.4, door_height - 0.25), (door_width * 0.42, -0.35, wh - 0.12))
     e2 = _aabb_box(f"{name}_emit_upper", a, b, coll)
-    fl2 = _flow(e2, "BOTH", fuel=1.2 * intensity, temp=1.6, density=0.8,
-                smoke_color=(0.05, 0.05, 0.05), texture_seed=2, tex_size=0.9)
+    fl2 = _flow(e2, "BOTH", fuel=0.8 * intensity, temp=1.6, density=0.8,
+                smoke_color=(0.05, 0.05, 0.05), texture_seed=2, tex_size=0.9,
+                velocity=tuple(out * 1.6 + Vector((0, 0, 0.3))))
     _animate_texture_offset(fl2, f0 + sh, f1 + sh, 0.025)
     objs += [e1, e2]
     if roof_flames:
         a, b = aabb((-door_width / 2 - 0.3, 0.02, wh + 0.02), (door_width / 2 + 0.3, 0.35, wh + 0.2))
         e3 = _aabb_box(f"{name}_emit_roof", a, b, coll)
-        fl3 = _flow(e3, "BOTH", fuel=0.9 * intensity, temp=1.4, density=0.7,
-                    texture_seed=3, tex_size=0.6)
+        fl3 = _flow(e3, "BOTH", fuel=0.6 * intensity, temp=1.4, density=0.7,
+                    texture_seed=3, tex_size=0.35)
         _animate_texture_offset(fl3, f0 + sh, f1 + sh, 0.04)
         objs.append(e3)
     lts = []
@@ -603,10 +630,10 @@ def fireball(pos, start_frame, duration=40, preroll=0, linger=True, res=128, noi
     sh = max(0, 1 - f0)
     dom, vo = _domain(name, tuple(p0), tuple(p1), coll, res, cache, f0, f1, sh,
                   noise=noise, noise_strength=1.4,
-                  mat=fire_material(name + "_mat", smoke_density=3.5, flame_strength=30.0,
-                                    flame_temp=(1000.0, 2600.0), flame_gamma=1.3,
+                  mat=fire_material(name + "_mat", smoke_density=2.5, flame_strength=40.0,
+                                    flame_temp=(1100.0, 2400.0), flame_gamma=1.8,
                                     suffix="_noise" if noise else ""),
-                  vorticity=0.35, alpha=0.0, beta=2.6, burning_rate=0.9,
+                  vorticity=0.35, alpha=0.0, beta=2.0, burning_rate=0.6,
                   flame_smoke=1.0, flame_vorticity=1.0, flame_ignition=1.2,
                   flame_max_temp=2.4, flame_smoke_color=(0.07, 0.065, 0.06),
                   use_dissolve_smoke=True, dissolve_speed=35, use_dissolve_smoke_log=True,
@@ -614,21 +641,25 @@ def fireball(pos, start_frame, duration=40, preroll=0, linger=True, res=128, noi
     objs = [dom, vo]
     # burst: a flattened sphere of fuel vapour with strong upward + outward velocity,
     # emitting for 4 frames, then parked outside the domain.
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.26 * size, location=P + Vector((0, 0, 0.12 * size)),
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.2 * size, location=P + Vector((0, 0, 0.12 * size)),
                                          segments=24, ring_count=12)
     burst = _link(bpy.context.object, coll)
     burst.name = name + "_emit_burst"
     burst.scale = (1.25, 1.25, 0.7)
     bpy.context.view_layer.objects.active = burst
     bpy.ops.object.transform_apply(scale=True)
-    fb = _flow(burst, "BOTH", fuel=2.5, temp=3.0, density=0.6, smoke_color=(0.06, 0.06, 0.06),
-               velocity=(0, 0, 5.5 * math.sqrt(size)), surface=2.0, texture_seed=7, tex_size=0.5,
+    fb = _flow(burst, "BOTH", fuel=1.3, temp=2.2, density=0.6, smoke_color=(0.06, 0.06, 0.06),
+               velocity=(0, 0, 2.6 * math.sqrt(size)), surface=2.0, texture_seed=7, tex_size=0.5,
                subframes=2)
-    loc_in = burst.location.copy()
-    for fr, loc in ((start_frame - 1, loc_in + Vector((0, 0, -50))), (start_frame, loc_in),
-                    (start_frame + 4, loc_in), (start_frame + 5, loc_in + Vector((0, 0, -50)))):
-        burst.location = loc
-        burst.keyframe_insert("location", frame=fr + sh)
+    # stationary emitter (moving it would inject its motion as velocity): switch the
+    # emission on for 6 frames by keyframing the amounts (constant interpolation)
+    dp = 'modifiers["Fluid"].flow_settings.'
+    on = {"fuel_amount": 1.3, "density": 1.0, "temperature": 2.2, "velocity_coord": fb.velocity_coord[:]}
+    off = {"fuel_amount": 0.0, "density": 0.0, "temperature": 0.0, "velocity_coord": (0.0, 0.0, 0.0)}
+    for fr, vals in ((f0 + sh, off), (start_frame + sh, on), (start_frame + 6 + sh, off)):
+        for k, v in vals.items():
+            setattr(fb, k, v)
+            burst.keyframe_insert(dp + k, frame=fr)
     for fc in burst.animation_data.action.fcurves:
         for k in fc.keyframe_points:
             k.interpolation = "CONSTANT"
@@ -758,7 +789,7 @@ def smoke_plume(pos, start_frame, end_frame, width=3.2, outward=(0, -1, 0), heig
                         flame_strength=8.0, suffix="_noise" if noise else "")
     sh = max(0, 1 - f0)
     dom, vo = _domain(name, p0, p1, coll, res, cache, f0, f1, sh, noise=noise,
-                  noise_strength=1.0, mat=mat, vorticity=0.12, alpha=-0.25, beta=0.9,
+                  noise_strength=1.0, mat=mat, vorticity=0.25, alpha=0.0, beta=3.5,
                   use_dissolve_smoke=True, dissolve_speed=120, use_dissolve_smoke_log=True,
                   burning_rate=0.5, flame_smoke=1.0, flame_max_temp=1.6,
                   use_collision_border_bottom=True)
@@ -767,13 +798,13 @@ def smoke_plume(pos, start_frame, end_frame, width=3.2, outward=(0, -1, 0), heig
     pa, pb = W(-width / 2, -0.5, 1.6), W(width / 2, 0.15, 2.15)
     e1 = _aabb_box(name + "_emit_door", tuple(min(a, b) for a, b in zip(pa, pb)),
                    tuple(max(a, b) for a, b in zip(pa, pb)), coll)
-    s1 = _flow(e1, "SMOKE", temp=1.3, density=1.0, smoke_color=(0.1, 0.1, 0.1), texture_seed=4,
+    s1 = _flow(e1, "SMOKE", temp=2.2, density=1.0, smoke_color=(0.1, 0.1, 0.1), texture_seed=4,
                tex_size=0.8)
     _animate_texture_offset(s1, f0 + sh, f1 + sh, 0.03)
     pa, pb = W(-width / 2 - 0.4, 0.0, 2.9), W(width / 2 + 0.4, 0.4, 3.1)
     e2 = _aabb_box(name + "_emit_roof", tuple(min(a, b) for a, b in zip(pa, pb)),
                    tuple(max(a, b) for a, b in zip(pa, pb)), coll)
-    s2 = _flow(e2, "SMOKE", temp=1.0, density=0.7, smoke_color=(0.12, 0.12, 0.12), texture_seed=5,
+    s2 = _flow(e2, "SMOKE", temp=1.8, density=0.7, smoke_color=(0.12, 0.12, 0.12), texture_seed=5,
                tex_size=0.6)
     _animate_texture_offset(s2, f0 + sh, f1 + sh, 0.04)
     objs += [e1, e2]
@@ -799,8 +830,8 @@ def volume_render_settings(scene=None, samples=64):
     cy.device = "CPU"
     cy.samples = samples
     cy.use_denoising = True
-    cy.volume_bounces = 1
-    cy.volume_step_rate = 1.0
+    cy.volume_bounces = 0
+    cy.volume_step_rate = 2.0
     cy.volume_max_steps = 256
     sc.render.use_motion_blur = False
     cy.use_adaptive_sampling = True
