@@ -504,8 +504,25 @@ rw.M = rw.M[:N].copy(); rw.hips = rw.hips[:N].copy()
 if len(rw.M) < N:
     rw.M = np.concatenate([rw.M, np.repeat(rw.M[-1:], N - len(rw.M), 0)]); rw.hips = np.concatenate([rw.hips, np.repeat(rw.hips[-1:], N - len(rw.hips), 0)])
 rw.M = hp.upright(rw.T, rw.M, rw.hips)
-for i in Fr:
-    rw.M = hp.tilt_head_back(rw.T, rw.M, rw.hips, [i], 8 * (1 - ramp(F0 + i, LOW[0], LOW[1])))
+def look_at(res, i, target, share=(('Neck', 0.4), ('Head', 0.6))):
+    """turn neck+head so the face points at a world point (eyes on the action)"""
+    T_ = res.T; h = T_.j('Head')
+    for b_, w_ in share:
+        Pp = mocap.target_fk(T_, res.M[i:i + 1], res.hips[i:i + 1])[0]
+        fwd = (res.M[i, h] @ T_.R[h].T) @ np.array([0, -1.0, 0])
+        d = np.asarray(target, float) - Pp[h]; d /= np.linalg.norm(d)
+        ax = np.cross(fwd, d); sn = np.linalg.norm(ax)
+        if sn < 1e-6:
+            continue
+        ang = math.atan2(sn, fwd @ d) * (w_ / (1.0 if b_ == 'Head' else 1.0))
+        Rk = mocap.rot_axis(ax / sn, ang if b_ == 'Head' else ang * 0.4)
+        for k in subtree(T_, b_):
+            res.M[i, k] = Rk @ res.M[i, k]
+for i in Fr:            # the worker watches the cutting, then the bucket coming down
+    fr = F0 + i
+    cutp = C[+1] if fr < AIM[0] else C[+1] + (C[-1] - C[+1]) * ramp(fr, *AIM)
+    tg = cutp + (np.array([0.0, -0.05, 0.75]) - cutp) * ramp(fr, LOW[0], LOW[1])
+    look_at(rw, i, tg)
 write(rw)
 
 # ================================================================== chains: whole -> cut (stub swings, lower part drops and drapes)
