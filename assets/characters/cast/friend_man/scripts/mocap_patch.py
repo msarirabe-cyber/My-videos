@@ -346,6 +346,23 @@ def dezigzag(mocap, T, M, hips, thr_mm=2.0, thr_deg=2.0, keep=(), contacts=None,
         dots = (d2[:-1] * d2[1:]).sum(1)
         z = (dots[:-1] < 0) & (dots[1:] < 0) & (n[:-2] > thr_mm) & (n[1:-1] > thr_mm) & (n[2:] > thr_mm)
         flag[2:-2] |= z
+    # rotation shake too: angular velocity (rotation vector per frame) flipping back and forth
+    qw = mat_to_quat(M)
+    for t in range(1, F):
+        fl = (qw[t] * qw[t - 1]).sum(-1) < 0
+        qw[t, fl] *= -1
+    for i in range(len(T.bnames)):
+        q = qw[:, i]
+        # relative rotation q[t] * q[t-1]^-1 -> rotation vector (deg)
+        w0, v = q[1:, 0] * q[:-1, 0] + (q[1:, 1:] * q[:-1, 1:]).sum(-1), \
+            q[:-1, :1] * q[1:, 1:] - q[1:, :1] * q[:-1, 1:] - np.cross(q[1:, 1:], q[:-1, 1:])
+        ang = 2 * np.degrees(np.arctan2(np.linalg.norm(v, axis=1), np.abs(w0)))
+        rv = v / (np.linalg.norm(v, axis=1, keepdims=True) + 1e-12) * ang[:, None] * np.sign(w0 + 1e-12)[:, None]
+        d2 = np.diff(rv, axis=0)
+        n = np.linalg.norm(d2, axis=1)
+        dots = (d2[:-1] * d2[1:]).sum(1)
+        z = (dots[:-1] < 0) & (dots[1:] < 0) & (n[:-2] > thr_deg) & (n[1:-1] > thr_deg) & (n[2:] > thr_deg)
+        flag[2:2 + len(z)] |= z
     if not flag.any():
         return M, 0
     w = gaussian_filter1d(flag.astype(float), 2.0)
@@ -443,3 +460,46 @@ def install_skin_capsules(mocap, body_name="FriendMan"):
     src = src.replace(old, "meshes = [o for o in bpy.data.objects if o.type == 'MESH' and o.name == _SKIN_BODY and any(")
     mocap.__dict__["_SKIN_BODY"] = body_name
     exec(compile(src, mocap.__file__, "exec"), mocap.__dict__)
+
+
+def lock_foot_rotation(mocap, T, M, contacts, ease=4):
+    """foot planting locks the ankle POSITION only; the CMU foot keeps turning a little while planted, so the toes
+    swivel 1-2 cm over the floor. Hold the foot's world rotation (mean of the contact interval) while planted, eased
+    in/out over `ease` frames; ankle position and the leg above are untouched."""
+    if not contacts:
+        return M
+    M = M.copy()
+    F = len(M)
+    for side in ("Left", "Right"):
+        if side not in contacts:
+            continue
+        c = np.asarray(contacts[side], bool)
+        fj = T.map[side + 'Foot']
+        sub = _subtree(T, fj)
+        q = mat_to_quat(M[:, fj])
+        for t in range(1, F):
+            if (q[t] * q[t - 1]).sum() < 0:
+                q[t] *= -1
+        i = 0
+        while i < F:
+            if not c[i]:
+                i += 1; continue
+            j = i
+            while j < F and c[j]:
+                j += 1
+            qm = q[i:j].mean(0); qm /= np.linalg.norm(qm)
+            for t in range(max(0, i - ease), min(F, j + ease)):
+                if i <= t < j:
+                    w = 1.0
+                elif t < i:
+                    w = 0.5 - 0.5 * np.cos(np.pi * (t - (i - ease - 1)) / (ease + 1))
+                else:
+                    w = 0.5 - 0.5 * np.cos(np.pi * ((j + ease) - t) / (ease + 1))
+                qt = q[t] * (1 - w) + (qm if (qm * q[t]).sum() >= 0 else -qm) * w
+                qt /= np.linalg.norm(qt)
+                Rt = mocap.quat_to_mat(qt[None])[0]
+                D = Rt @ M[t, fj].T
+                for k in sub:
+                    M[t, k] = D @ M[t, k]
+            i = j
+    return M

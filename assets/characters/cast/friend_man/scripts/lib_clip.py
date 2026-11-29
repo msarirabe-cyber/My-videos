@@ -22,7 +22,7 @@ CHAIR = {"sit_down_get_up", "get_up_from_chair", "sit_on_stool"}
 STOOL = {"typing_laptop", "tv_channel_surf", "drive", "sit_stool_stand_up"}     # perched on a high stool
 LADDER = {"climb_ladder", "climb_ladder_2"}
 ARMS_MORE = {"cry", "laugh", "idle_standing", "laugh_2", "argue", "scared", "sad", "look_at_device", "typing_laptop",
-             "get_up_from_floor"}
+             "get_up_from_floor", "idle_sit", "get_up_from_chair", "walk_frustrated_2"}
 LYING = {"fall_on_face", "fall_banana_slip", "fall_rug_pull", "get_up_from_floor", "get_up_from_floor_2",
          "lay_down", "sit_ground"}
 WATCH = ["Head", "Neck", "Spine", "Spine1", "Spine2", "LeftShoulder", "RightShoulder", "LeftArm", "RightArm",
@@ -290,6 +290,7 @@ def process(rig, clip, base_loc):
         qs[:, i] = gaussian_filter1d(q[:, i], 1.5, axis=0, mode='nearest')
     qs /= np.linalg.norm(qs, axis=-1, keepdims=True)
     res.M = mocap.quat_to_mat(qs)
+    res.M = mocap_patch.lock_foot_rotation(mocap, T, res.M, res.info.get('contacts'))
     res.M = mocap_patch.cap_elbows(T, res.M)
     res.M = mocap_patch.level_head(mocap, T, res.M)
     # local de-shake around back-and-forth frames (legs included only where the foot is not planted)
