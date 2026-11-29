@@ -46,6 +46,7 @@ def build(rig, C, T_STAND, stand_spot, behind_spot, behind_heading):
         dz += ddz; dy += ddy
         if abs(ddz) < 0.002 and abs(ddy) < 0.002:
             break
+    res.hips = res.hips - np.outer(w_seat, [0, 0, 0.044])  # the driver seat was lowered 5 cm (car._roomier_cabin)
     # standing on the street: the clip's floor was the car floor -> lower by its height once he is up
     res.hips = res.hips + np.outer(1 - w_seat, [0, 0, -car_floor])
     res.floor_z = 0.0
@@ -62,7 +63,10 @@ def build(rig, C, T_STAND, stand_spot, behind_spot, behind_heading):
     motion.yaw_fix(res, F(t_w0), F(t_w1), d)
     # go out and around the idiot (never through him): via a point 0.6 m out from the car
     via = (behind_spot[0] + 0.05, (stand_spot[1] + behind_spot[1]) / 2 - 0.1)
+    keep = res.hips.copy()
     motion.warp(res, [(F(t_w0), None), (F((t_w0 + t_w1) / 2), via), (F(t_w1), behind_spot)], replant=True)
+    # foot planting must not move him while seated (it would lift him off the seat onto his feet)
+    res.hips = res.hips * (1 - w_seat[:, None]) + keep * w_seat[:, None]
     # --- seated details, eased out while standing
     P = mocap.target_fk(T, res.M, res.hips)
     for s in ("Left", "Right"):
