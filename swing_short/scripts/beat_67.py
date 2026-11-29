@@ -41,7 +41,10 @@ def li(t):           # local index of a time
 
 
 def write(res):
-    mocap.write_action(res.T, res.M, res.hips, F0, res.action.name)
+    """turned rigs: posed hips must equal res.hips (mocap.apply quirk) -> write_exact"""
+    e = hp.write_exact(res, F0)
+    if e > 0.002:
+        print('WARN posed hips off by', round(e, 4))
 
 
 def lateral(T, P, f):
@@ -100,7 +103,7 @@ def build_wedged():
         p0 = np.array(ch.matrix_world.translation); d = np.array(ch.matrix_world.to_3x3() @ Vector((0, 0, -1)))
         tz = 1.02; t = (p0[2] - tz) / max(-d[2], 1e-6); g = p0 + d * t
         out = np.array([np.sign(g[0] - hips[0, 0]), 0, 0])
-        grips.append((sd, g + np.array([0, 0, -0.07]) + out * 0.03, out))
+        grips.append((sd, g - out * 0.028 - np.array([0, -1.0, 0.15]) / np.linalg.norm([0, -1.0, 0.15]) * 0.075, out))   # chain across the palm at the finger roots (link half-width 1.2 cm + skin 1.4 cm)
     return root, arm, meshes, res, grips, seat
 
 
@@ -140,9 +143,9 @@ P0 = mocap.target_fk(T, RI.M, RI.hips)
 for sd, wrist, out in GRIPS:
     sh = P0[:, T.j(sd + 'Arm')]
     RI.M = hp.reach(T, RI.M, RI.hips, sd, wrist, pole=sh + out * 0.5 + np.array([0, 0.3, -0.3]))
-    RI.M = hp.set_hand(T, RI.M, sd, Fr, np.array([0, -0.2, 1.0]), -out + np.array([0, -0.4, 0]))
+    RI.M = hp.set_hand(T, RI.M, sd, Fr, np.array([0, -1.0, 0.15]), out)   # fingers forward around the chain, palm onto it, thumb up
     RI.M = hp.curl(T, RI.M, sd, Fr, (60, 70, 50), thumb=(20, 40, 30))
-write(RI)
+mocap.write_action(T, RI.M, RI.hips, F0, RI.action.name)
 root_i.location = (0, 0, 0)
 # the whole swing (chains, bucket, him) hangs from the pivot: he moves with it
 piv = SW['pivot']
@@ -187,7 +190,7 @@ face = np.array([0.0, -0.1, 1.0])
 # friend 1's spot (0.9,-1.3); the brief's friend-3 spot (1.9,-2.3) is inside the 9.10 camera.
 WD = np.array([-0.45, -0.89]); WD /= np.linalg.norm(WD); NR = np.array([WD[1] * -1, WD[0]])   # row axis
 NR = np.array([0.89, -0.45]); NR /= np.linalg.norm(NR)
-P1 = np.array([0.90, -1.30]); P3 = P1 - 1.00 * NR + 0.40 * WD; P2 = P1 + 0.75 * NR      # f3 a step ahead: clear of the idiot's boots
+P1 = np.array([0.90, -1.30]); P3 = P1 - 1.10 * NR + 0.40 * WD; P2 = P1 + 0.75 * NR      # f3 a step ahead: clear of the idiot's boots
 FR1 = friend(lambda: chars.make_friend_teen(0), tuple(P1), face, 0.00, tuple(P1 + 4.5 * WD), 'f1')
 FR2 = friend(chars.make_friend_girl, tuple(P2), face, 0.10, tuple(P2 + 4.5 * WD), 'f2')
 FR3 = friend(lambda: chars.make_friend_teen(1), tuple(P3), face, 0.05, tuple(P3 + 4.5 * WD), 'f3')
@@ -241,9 +244,101 @@ for _ in range(1):
 for sd, wrist, out in GRIPS:          # hands back on the chains after the head/neck change
     shp = mocap.target_fk(T, RI.M, RI.hips)[:, T.j(sd + 'Arm')]
     RI.M = hp.reach(T, RI.M, RI.hips, sd, wrist, pole=shp + out * 0.5 + np.array([0, 0.3, -0.3]))
-    RI.M = hp.set_hand(T, RI.M, sd, Fr, np.array([0, -0.2, 1.0]), -out + np.array([0, -0.4, 0]))
-    RI.M = hp.curl(T, RI.M, sd, Fr, (60, 70, 50), thumb=(20, 40, 30))
-write(RI)
+    RI.M = hp.set_hand(T, RI.M, sd, Fr, np.array([0, -1.0, 0.15]), out)   # fingers forward around the chain, palm onto it, thumb up
+    RI.M = hp.curl(T, RI.M, sd, Fr, (12, 15, 10), thumb=(10, 15, 10))     # open, then auto-grip
+# AUTO-GRIP (UPDATES 2026-11-29): on the first frame (swing at rest) the palm goes onto the chain,
+# then every finger curls joint by joint until it touches the chain (<= 1.5 mm), never through it.
+# The fitted hand (wrist + fingers) is used on every frame; the swing/chains move him rigidly.
+mocap.write_action(T, RI.M, RI.hips, F0, RI.action.name)
+piv.rotation_euler = (0, 0, 0); scn.frame_set(F0); bpy.context.view_layer.update()
+OPEN = {sd: RI.M[0].copy() for sd in ('Left', 'Right')}
+one = type('R', (), {})(); one.T = T; one.M = RI.M[0:1].copy(); one.hips = RI.hips[0:1].copy(); one.action = RI.action
+wr1 = lambda: mocap.write_action(T, one.M, one.hips, F0, RI.action.name)
+CHN = dict(zip(('Left', 'Right'), cu._front_chains(SW)))
+GRIPFIT = {}
+for sd, wrist, out in GRIPS:
+    d = hp.fit_hold(T, one, sd, CHN[sd], -out, F0, wr1, max_iter=4, clearance=0.0015)
+    # real power grip: knuckle / middle / tip joints close in ratio ~0.75 : 1.0 : 0.6 (not equal),
+    # each finger stops the step before it would touch the chain (<= 1.5 mm, never inside)
+    # restore the open fingers (fit_hold's equal-step curl left them hooked), then close them
+    # with a fixed bend axis (the hand's knuckle line) in real power-grip proportions
+    hidx = T.j(sd + 'Hand')
+    for k in hp._subtree(T, hidx):
+        if k != hidx:
+            one.M[0, k] = OPEN[sd][k]
+    wr1()
+    _tr = [hp._bvh(CHN[sd])]
+    _sets = hp._finger_vertex_sets(mocap.body_meshes(T.arm), sd)
+    d0, n0 = hp.rest_palm(T, sd)
+    Rh = one.M[0, hidx] @ T.R[hidx].T
+    ax_w = Rh @ np.cross(d0, n0); ax_w /= np.linalg.norm(ax_w)      # rotating d0 about it by + moves it toward n0
+    for fg, rat in (('Index', (3.0, 4.0, 2.4)), ('Middle', (3.0, 4.0, 2.4)), ('Ring', (3.0, 4.0, 2.4)), ('Pinky', (3.0, 4.0, 2.4))):
+        tot = 0
+        while tot < 25:
+            old_ = one.M.copy()
+            for k in range(3):
+                b_ = T.j(f'{sd}Hand{fg}{k + 1}')
+                if b_ is None:
+                    continue
+                Rk = mocap.rot_axis(ax_w, math.radians(rat[k]))
+                for q in hp._subtree(T, b_):
+                    one.M[0, q] = Rk @ one.M[0, q]
+            wr1(); scn.frame_set(F0)
+            pts = [hp._eval_verts(o, sv.get(fg, [])) for o, sv in _sets if sv.get(fg)]
+            dd = min((hp._depth_all(_tr, q) for q in pts), default=1.0)
+            if dd < 0.0015:
+                one.M = old_; wr1(); break
+            tot += 1
+        print('  curl', sd, fg, 'steps', int(tot))
+    # any part still touching inside (thumb / palm edge): open that finger, or move the hand out
+    for it_ in range(30):
+        scn.frame_set(F0)
+        parts = {}
+        for o, sv in _sets:
+            for key, idx in sv.items():
+                if idx:
+                    parts[key] = min(parts.get(key, 1.0), hp._depth_all(_tr, hp._eval_verts(o, idx)))
+        bad = {k: v for k, v in parts.items() if v < 0.0008}
+        if not bad:
+            break
+        if it_ == 0:
+            print('  inside before fix', sd, {k: round(v * 1000, 2) for k, v in bad.items()})
+        for key in bad:
+            if key in ('Index', 'Middle', 'Ring', 'Pinky', 'Thumb'):
+                for k in range(3):
+                    b_ = T.j(f'{sd}Hand{key}{k + 1}')
+                    if b_ is not None:
+                        Rk = mocap.rot_axis(ax_w, math.radians(-2.0))
+                        for q in hp._subtree(T, b_):
+                            one.M[0, q] = Rk @ one.M[0, q]
+            else:
+                Pq_ = mocap.target_fk(T, one.M, one.hips)[0]
+                one.M = hp.reach(T, one.M, one.hips, sd, Pq_[hidx] - out * 0.001)
+        wr1()
+    scn.frame_set(F0)
+    allidx = [(o, sum(sv.values(), [])) for o, sv in _sets]
+    d = min(hp._depth_all(_tr, hp._eval_verts(o, idx)) for o, idx in allidx if idx)
+    GRIPFIT[sd] = round(float(d), 4); print('GRIPCHAIN', sd, GRIPFIT[sd])
+    if '--gripdbg' in args:
+        Pq = mocap.target_fk(T, one.M, one.hips)[0]; h_ = T.j(sd + 'Hand')
+        pp, pn = hp.palm_point(T, one.M, one.hips, sd, 0)
+        from mathutils.bvhtree import BVHTree
+        tr, mwi, mw = hp._bvh(CHN[sd]); loc = tr.find_nearest(Vector(tuple(mwi[:3, :3] @ pp + mwi[:3, 3])))[0]
+        cpt = mw[:3, :3] @ np.array(loc) + mw[:3, 3]
+        hd = one.M[0, h_] @ T.R[h_].T @ hp.rest_palm(T, sd)[0]
+        print('  palm pt', np.round(pp, 3), 'palm n', np.round(pn, 2), 'chain nearest', np.round(cpt, 3), 'rel', np.round(cpt - Pq[h_], 3), 'along fingers', round(float((cpt - Pq[h_]) @ hd), 3))
+        for fg in ('Index', 'Middle', 'Pinky', 'Thumb'):
+            ks = [T.j(f'{sd}Hand{fg}{i}') for i in (1, 2, 3)]
+            ang = [round(math.degrees(math.acos(np.clip((one.M[0, k] @ T.R[k].T @ (T.H[T.j(f'{sd}Hand{fg}{i+1}') if i < 3 else T.H[k]] - T.H[k] if i < 3 else hd)) @ hd / (np.linalg.norm(T.H[T.j(f'{sd}Hand{fg}{i+1}')] - T.H[k]) if i < 3 else 1), -1, 1))), 0) for i, k in zip((1, 2, 3), ks)]
+            print('  ', fg, 'seg angle vs hand dir', ang)
+Pone = mocap.target_fk(T, one.M, one.hips)[0]
+for sd, wrist, out in GRIPS:
+    h = T.j(sd + 'Hand')
+    shp = mocap.target_fk(T, RI.M, RI.hips)[:, T.j(sd + 'Arm')]
+    RI.M = hp.reach(T, RI.M, RI.hips, sd, np.repeat(Pone[h][None], N, 0), pole=shp + out * 0.5 + np.array([0, 0.3, -0.3]))
+    for k in hp._subtree(T, h):
+        RI.M[:, k] = one.M[0, k]
+mocap.write_action(T, RI.M, RI.hips, F0, RI.action.name)     # heading 0: not turned, posed == FK
 for X in (FR1, FR2, FR3):
     write(X[3])
     mocap.fix_floor(X[1], X[3])
@@ -418,3 +513,60 @@ if '--who' in args:
         (Ta, A_), (Tb, B_) = PA[a_], PA[b_]; i = f - F0
         D = np.linalg.norm(A_[i][:, None] - B_[i][None], axis=2); ia, ib = np.unravel_index(D.argmin(), D.shape)
         print('WHO', a_, Ta.bnames[ia], b_, Tb.bnames[ib], round(float(D.min()), 3), 'hips', round(float(np.linalg.norm(A_[i, Ta.j('Hips')] - B_[i, Tb.j('Hips')])), 2))
+
+if '--meshcheck' in args:
+    # every check on the EVALUATED (skinned, posed) meshes
+    from mathutils.kdtree import KDTree
+    people = {'idiot': arm_i, 'f1': FR1[1], 'f2': FR2[1], 'f3': FR3[1]}
+    pm = {k: mocap.body_meshes(a) for k, a in people.items()}
+    worst = {}; hips_err = {}
+    for nm, X in (('f1', FR1), ('f2', FR2), ('f3', FR3)):
+        hb = X[1].pose.bones[X[3].T.bnames[X[3].T.j('Hips')]]; e = 0
+        for f in range(F0, F1 + 1, 5):
+            scn.frame_set(f); e = max(e, float(np.linalg.norm(np.array(X[1].matrix_world @ hb.head) - X[3].hips[f - F0])))
+        hips_err[nm] = round(e * 100, 2)
+    print('MESH posed-vs-planned hips max (cm):', hips_err)
+    gap = {'Left': [9, -9], 'Right': [9, -9]}
+    sets = {sd: hp._finger_vertex_sets(pm['idiot'], sd) for sd in ('Left', 'Right')}
+    for f in range(F0, F1 + 1, 2):
+        scn.frame_set(f); dg = bpy.context.evaluated_depsgraph_get()
+        P = {k: mocap._eval_points(v, dg, step=3) for k, v in pm.items()}
+        trees = {}
+        for k, pts in P.items():
+            kd = KDTree(len(pts))
+            for i, q in enumerate(pts): kd.insert(q, i)
+            kd.balance(); trees[k] = kd
+        ks = list(P)
+        for a_ in range(len(ks)):
+            for b_ in range(a_ + 1, len(ks)):
+                A_, B_ = ks[a_], ks[b_]
+                d = min(trees[B_].find(tuple(q))[2] for q in P[A_][::2])
+                key = A_ + '-' + B_
+                if d < worst.get(key, (9, 0))[0]: worst[key] = (d, f)
+        for sd in ('Left', 'Right'):
+            tr = [hp._bvh(CHN[sd])]
+            allidx = [(o, sum(sv.values(), [])) for o, sv in sets[sd]]
+            d = min(hp._depth_all(tr, hp._eval_verts(o, idx)) for o, idx in allidx if idx)
+            gap[sd][0] = min(gap[sd][0], d); gap[sd][1] = max(gap[sd][1], d)
+    print('MESH min body-to-body distance (cm, frame):', {k: (round(v[0] * 100, 1), v[1]) for k, v in worst.items()})
+    print('MESH hand-to-chain closest point per frame (cm; <0 = inside): min', {k: round(v[0] * 100, 2) for k, v in gap.items()}, 'max', {k: round(v[1] * 100, 2) for k, v in gap.items()})
+if '--gripstills' in args:
+    out = arg('--out', '/tmp/b67'); os.makedirs(out, exist_ok=True)
+    scn.camera = None
+    gc_ = bpy.data.objects.new('GripCam', bpy.data.cameras.new('GripCam')); scn.collection.objects.link(gc_); scn.camera = gc_
+    gc_.data.lens = 50
+    scn.frame_set(F(11.0))
+    for sd in ('Left', 'Right'):
+        pb = arm_i.pose.bones[[b.name for b in arm_i.pose.bones if mocap.canonical(b.name) == sd + 'Hand'][0]]
+        c = arm_i.matrix_world @ pb.head
+        for nm_, off in (('front', Vector((0, -0.45, 0.05))), ('side', Vector((0.45 if sd == 'Left' else -0.45, -0.05, 0.05))), ('top', Vector((0.0, -0.15, 0.45)))):
+            gc_.location = c + off
+            gc_.rotation_euler = (c - gc_.location).to_track_quat('-Z', 'Y').to_euler()
+            scn.render.filepath = f'{out}/grip_{sd}_{nm_}.png'; bpy.ops.render.render(write_still=True)
+if '--bonedbg' in args:
+    scn.frame_set(F0)
+    for sd in ('Left',):
+        for b in ('Hand', 'HandMiddle1', 'HandMiddle2', 'HandMiddle3', 'HandIndex1', 'HandPinky1', 'HandThumb1', 'HandThumb3'):
+            pb = [x for x in arm_i.pose.bones if mocap.canonical(x.name) == sd + b][0]
+            print('BONE', b, np.round(np.array(arm_i.matrix_world @ pb.head), 3), 'tail', np.round(np.array(arm_i.matrix_world @ pb.tail), 3))
+    print('CHAIN pt', GRIPS[0])
