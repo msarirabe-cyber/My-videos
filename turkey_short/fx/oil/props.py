@@ -518,8 +518,13 @@ def fryer_rack(name='FryerRack'):
     return plate
 
 
-def lift_hook(name='LiftHook', length=0.62):
-    """Steel lifting rod: J-hook at the bottom (origin = the catching point), T-handle at the top."""
+def lift_hook(name='LiftHook', length=0.62, origin='hook'):
+    """Steel lifting rod: J-hook at the bottom, T-handle at the top. Works short too
+    (length=0.08: T-handle right above the rack loop, held with both hands).
+    origin='hook'  : origin = bottom of the hook bend (put it on Rack_Hook_Loop)
+    origin='handle': origin = centre of the T-handle (hand pivot); the hook bend is then at
+                     (-rc, 0, -handle_z) in local space - see hook['hook_local']."""
+    length = max(length, 0.06)
     steel = mat_brushed_steel('RackSteel', (0.72, 0.72, 0.74), 0.3)
     r = 0.004
     rc = 0.012   # hook bend radius; origin = bottom of the bend (where the rack loop rests)
@@ -536,13 +541,21 @@ def lift_hook(name='LiftHook', length=0.62):
     grip = C.lathe(name + '_Grip', prof, 32)
     grip.rotation_euler = (math.pi / 2, 0, 0); grip.location = (rc, 0, length + 0.014)
     grip.data.materials.append(wood)
-    bpy.ops.mesh.primitive_cylinder_add(radius=0.008, depth=0.02, vertices=16, location=(rc, 0, length))
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.008, depth=0.016, vertices=16, location=(rc, 0, length - 0.004))
     fer = bpy.context.active_object; fer.data.materials.append(steel); C.bevel(fer, 0.001, 2)
     for p in (grip, fer):
         p.parent = hook
     C.empty('Hook_Grip_L', (rc, 0.04, length + 0.014), parent=hook)
     C.empty('Hook_Grip_R', (rc, -0.04, length + 0.014), parent=hook)
     hook['handle_z'] = length + 0.014
+    hook['hook_local'] = (0.0, 0.0, 0.0)
+    if origin == 'handle':
+        from mathutils import Matrix, Vector
+        off = Vector((rc, 0, length + 0.014))
+        hook.data.transform(Matrix.Translation(-off))
+        for ch in hook.children:
+            ch.location -= off
+        hook['hook_local'] = tuple(-off)
     return hook
 
 

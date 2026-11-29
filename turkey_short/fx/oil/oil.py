@@ -363,7 +363,7 @@ def overflow_tree():
     g.socket('Geometry', 'NodeSocketGeometry')
     g.socket('Front', default=0.0)              # metres of travel along the outside path
     g.socket('SpillAngle', default=-math.pi / 2)
-    g.socket('Thick', default=0.0035)
+    g.socket('Thick', default=0.0022)
     g.socket('Geometry', 'NodeSocketGeometry', io='OUTPUT')
     t = g.time()
 
@@ -385,7 +385,7 @@ def overflow_tree():
     stream_n = g.noise(g.vmath('ADD', g.vmath('SCALE', circ, scale=1.0),
                                 g.comb(0, 0, g.math('SUBTRACT', g.math('MULTIPLY', s, 0.6),
                                                     g.math('MULTIPLY', t, 0.05)))), 6.0, detail=2.0)
-    thr = g.maprange(s, 0.0, 0.3, 0.4, 0.6)
+    thr = g.maprange(s, 0.0, 0.3, 0.48, 0.66)
     thr = g.math('SUBTRACT', thr, g.math('MULTIPLY', bias, 0.12))
     mask = g.maprange(stream_n, thr, g.math('ADD', thr, 0.1), 0.0, 1.0, interp='SMOOTHSTEP')
     # drip-heads: oil bunches up at the moving front
@@ -399,7 +399,7 @@ def overflow_tree():
     off = g.vmath('SCALE', pn, scale=g.math('SUBTRACT', th, 0.0011))     # th=0 -> hidden inside the steel
     sp = g.n('GeometryNodeSetPosition', inputs={'Geometry': g.i('Geometry'), 'Offset': off})
     # foamy near the top, clear oil lower down: store a 'froth' attribute for the shader
-    froth = g.maprange(s, 0.0, 0.035, 1.0, 0.0)
+    froth = g.maprange(s, 0.0, 0.02, 0.7, 0.0)
     st = g.n('GeometryNodeStoreNamedAttribute', data_type='FLOAT', domain='POINT',
              inputs={'Geometry': sp.outputs[0], 'Name': 'froth', 'Value': froth})
     # drop faces that are fully hidden (saves render time)
@@ -415,8 +415,9 @@ def mat_overflow():
     m = bpy.data.materials.new('OilOverflow'); m.use_nodes = True
     nt = m.node_tree; n = C.NT(nt)
     bs = nt.nodes['Principled BSDF']; out = nt.nodes['Material Output']
-    bs.inputs['Base Color'].default_value = (1.0, 0.52, 0.1, 1)
-    bs.inputs['Transmission Weight'].default_value = 0.92
+    bs.inputs['Base Color'].default_value = (1.0, 0.5, 0.06, 1)
+    bs.inputs['Transmission Weight'].default_value = 0.9
+    bs.inputs['Specular IOR Level'].default_value = 1.0
     bs.inputs['IOR'].default_value = 1.47
     bs.inputs['Roughness'].default_value = 0.015
     bs.inputs['Coat Weight'].default_value = 1.0

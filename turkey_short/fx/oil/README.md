@@ -60,7 +60,7 @@ st = O.steam(fx['steam_pos'], start_frame=260)  # steam burst from the oil surfa
 | `hose(a, b)` | 13 mm LP hose with regulator, rests on the floor | world points |
 | `turkey()` | 38 x 28 x 19 cm (6 kg), breast up, neck +X, cavity -X | centre of the resting base, empty `Turkey_Cavity` |
 | `fryer_rack()` | 15.8 cm perforated plate, 32 cm stem, top loop | plate bottom centre, empty `Rack_Hook_Loop` |
-| `lift_hook()` | 62 cm steel rod, J-hook, 14 cm wooden T-handle | bottom of the hook bend; empties `Hook_Grip_L/R` |
+| `lift_hook(length=0.62, origin='hook')` | steel rod, J-hook, 14 cm wooden T-handle. Short works too: `length=0.08` = T-handle right above the rack loop (tests/hook_short.png) | `origin='hook'`: bottom of the hook bend (on `Rack_Hook_Loop`); `origin='handle'`: T-handle centre (hand pivot), hook bend at `hook['hook_local']`. Empties `Hook_Grip_L/R` |
 | `smoke_alarm()` | 13.2 cm dia, 4 cm deep, vent slots, test button, red LED | top centre (ceiling face). `alarm_blink(alarm, start, end)` |
 
 ### Frost (`frost.py`)
@@ -71,6 +71,15 @@ in the cavity; `ColdMist` = a volume computed from the distance to the bird + no
 thin cold mist clings to the skin and rolls down off it. It is parented to the bird, so it follows the
 carry. **Hide `ColdMist` (hide_render) outside the macro shot** - it is the slowest part. For far shots
 also disable the `FrostCrystals` modifier.
+
+## Test renders (tests/)
+* `frost_macro.png` - frozen turkey macro, 720x1280, 32 spp: 272 s
+* `oil_boil_f24.png`, `oil_boil_f45.png` - eruption + foam with the frozen bird going in, 720x1280: 277 s for both
+* `oil_overflow_f66.png`, `oil_overflow_f80.png` - overflow down the pot onto the burner, 720x1280: 137 s for both
+  (`oil_overflow_f80.png` was re-rendered at 360x640 after the overflow was made thinner and glossier)
+* `oil_steam_f*.png`, `oil_calm_f5.png`, `hook_short.png` - 360x640 checks
+* The 2 s mp4 batch (`tests/batch.sh`) was interrupted (container restart) and is not in the repo yet; run
+  `tests/batch.sh` to make the clips + contact sheets (~1.5-2 h on 4 cores).
 
 ## Speed (4-core CPU, Cycles, OIDN denoise) - see tests/render_times.txt
 * Geometry-Nodes evaluation: oil ~0.5 s/frame, steam ~1 s/frame, cold mist ~10 s/frame (macro only).
