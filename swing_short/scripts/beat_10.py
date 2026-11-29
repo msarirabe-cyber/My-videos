@@ -249,7 +249,7 @@ def open_amt(fr):
     if fr < AIM[0]:
         return 0.0 + 0.05 * ramp(fr, SQ1[1], AIM[0])   # snapped shut, relax a touch
     if fr < SQ2[0]:
-        return 0.05 + 0.95 * ramp(fr, AIM[0], AIM[0] + 9)
+        return 0.05 + 0.95 * ramp(fr, AIM[1] - 8, AIM[1])        # handles stay shut while carried across, open just before the next bite
     if fr < SQ2[1]:
         return sq(*SQ2)
     return 0.0
@@ -369,7 +369,8 @@ _PB = mocap.target_fk(TB, rb.M, rb.hips)
 for i in Fr:                                  # the cutter's handles sit in front of his chest as he turns
     ch = _PB[i, TB.j('Spine2')]; l_ = _PB[i, TB.j('LeftArm')] - _PB[i, TB.j('RightArm')]
     f_ = np.cross(l_, [0, 0, 1.0]); f_[2] = 0; f_ /= np.linalg.norm(f_)
-    HC[F0 + i] = ch + f_ * float(arg('--hcf', 0.30)) + np.array([0, 0, float(arg('--hcz', -0.10))])
+    _u = ramp(F0 + i, *AIM)
+    HC[F0 + i] = ch + f_ * (float(arg('--hcf', 0.30)) - 0.06 * math.sin(math.pi * _u)) + np.array([0, 0, float(arg('--hcz', -0.10))])   # pulled in a little while carried across
 _hc = np.array([HC[F0 + i] for i in Fr]); _hc = np.array([_hc[max(0, i - 3):i + 4].mean(0) for i in Fr])   # smooth
 for i in Fr:
     HC[F0 + i] = _hc[i]
