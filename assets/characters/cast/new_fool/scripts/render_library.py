@@ -4,7 +4,7 @@ the character from the front 3/4. No on-screen text - the clip order + timecodes
 import bpy, sys, os, json, subprocess, shutil, math
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import numpy as np
-import studio, face_ctl
+import studio, face_ctl, lib_tools  # lib_tools puts mocap/ on sys.path
 from mathutils import Vector
 
 a = sys.argv[sys.argv.index("--") + 1:]
@@ -24,7 +24,7 @@ with bpy.data.libraries.load(lib, link=False) as (s_, d_):
 for c in d_.collections:
     if c is not None:
         sc.collection.children.link(c); c.hide_render = True; c.hide_viewport = True
-studio.render_settings(360, 640, spp); studio.stage()
+studio.render_settings(288, 512, spp); studio.stage()
 FPS = 30; sc.render.fps = FPS
 n = int(secs * FPS)
 tmpd = out + "_frames"; os.makedirs(tmpd, exist_ok=True)

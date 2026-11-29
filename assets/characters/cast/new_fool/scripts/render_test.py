@@ -23,7 +23,7 @@ res = L.apply_clean(rig, seq, sigma=2.0, name="test_body")
 F0, F1 = res.frames
 # ---- right arm from the wave clip while seated
 seqw = mocap.Sequence(FPS); seqw.add("wave_hello", start=0.3, end=2.4)
-tmp = bpy.data.objects.new("tmp_rig", rig.data); sc.collection.objects.link(tmp)
+tmp = bpy.data.objects.new("tmp_rig", rig.data); sc.collection.objects.link(tmp); bpy.context.view_layer.update()
 tmp.matrix_world = rig.matrix_world
 resw = L.apply_clean(tmp, seqw, sigma=2.0, name="test_wave", plant=False)
 ARM = ["RightShoulder", "shoulder01.R", "RightArm", "upperarm02.R", "RightForeArm", "lowerarm02.R", "RightHand"]

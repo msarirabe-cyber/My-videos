@@ -130,7 +130,8 @@ if not only or "point" in only:
     def far(res):
         P = mocap.target_fk(res.T, res.M, res.hips)
         d = np.linalg.norm(P[:, res.T.map["RightHand"]] - P[:, res.T.map["RightArm"]], axis=1)
-        return res.frames[0] + int(np.argmax(d))
+        hz = P[:, res.T.map["RightHand"], 2] - P[:, res.T.map["RightArm"], 2]
+        return res.frames[0] + int(np.argmax(d + 2.0 * np.minimum(hz, 0.05)))      # arm reaching out, about shoulder height
     res, f = pose_clip("point", far, 0.0, 8.0)
     pose_cast.relax_hands(rig)
     set_fingers(rig, "Right", {"Index": (0, 2, 2), "Middle": (85, 95, 60), "Ring": (88, 95, 60), "Pinky": (90, 95, 60)},
@@ -162,7 +163,17 @@ if not only or "cup" in only:
     bpy.data.objects.remove(cup)
 # ---------------------------------------------------------------- jug by the handle (arm hanging, idle)
 if not only or "handle" in only:
-    res, f = pose_clip("idle_still", 40, 2.0, 5.0)
+    def chest(res):
+        P = mocap.target_fk(res.T, res.M, res.hips)
+        hz = P[:, res.T.map["RightHand"], 2]; sh = P[:, res.T.map["RightArm"], 2]
+        ok = np.nonzero((hz > sh - 0.40) & (hz < sh - 0.22))[0]
+        return res.frames[0] + int(ok[len(ok) // 2] if len(ok) else 0)
+    def reach(res):
+        P = mocap.target_fk(res.T, res.M, res.hips)
+        d = np.linalg.norm(P[:, res.T.map["RightHand"]] - P[:, res.T.map["Spine2"]], axis=1)
+        hz = P[:, res.T.map["RightHand"], 2] - P[:, res.T.map["RightArm"], 2]
+        return res.frames[0] + int(np.argmax(d - 2 * np.abs(hz + 0.3)))   # hand out in front, a bit below the shoulder
+    res, f = pose_clip("drink_coffee", chest, 0.0, 9.0)
     pose_cast.relax_hands(rig); set_fingers(rig, "Right", (0, 0, 0), thumb=(0, 0, 0))
     before = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=os.path.join(PROPS, "jug_01", "jug_01.gltf"))
@@ -173,22 +184,39 @@ if not only or "handle" in only:
     bpy.context.view_layer.update()
     co = np.array([jug.matrix_world @ v.co for v in jug.data.vertices])
     cen = co.mean(0); r = np.linalg.norm(co[:, :2] - cen[:2], axis=1)
-    hdl = co[r > np.percentile(r, 97)]                       # the handle = farthest from the jug's axis
+    # the handle = the outlying part with the biggest vertical extent (the spout is short, the handle is a tall loop)
+    ang = np.arctan2(co[:, 1] - cen[1], co[:, 0] - cen[0])
+    far = r > np.percentile(r, 96)
+    best = None
+    for b0 in np.linspace(-np.pi, np.pi, 24, endpoint=False):
+        m = far & (np.abs(((ang - b0 + np.pi) % (2 * np.pi)) - np.pi) < np.pi / 12)
+        if m.sum() > 20:
+            ext = np.ptp(co[m, 2])
+            if best is None or ext > best[0]:
+                best = (ext, m)
+    hdl = co[best[1] & (r > np.percentile(r[best[1]], 50))]
     hz = co[:, 2].max() - co[:, 2].min()
     print("JUG size", (co.max(0) - co.min(0)).round(3))
     c, n, fw, ac = hand_frame(rig, "Right")
     # handle bar vertical in the jug; hand hangs with fingers down: handle bar must lie ACROSS the palm
     hc = Vector(hdl.mean(0))
-    jug_axis_up = Vector((0, 0, 1))
-    R = jug_axis_up.rotation_difference(ac).to_matrix().to_4x4()
+    # jug upright (tilted like the cup so the vertical handle bar lies across the palm), body away from the wrist
+    up_axis = ac if ac.z > 0 else -ac                  # the handle bar lies exactly across the palm
+    R = Vector((0, 0, 1)).rotation_difference(up_axis).to_matrix().to_4x4()
     jug.matrix_world = R @ Matrix.Translation(-hc) @ jug.matrix_world
     bpy.context.view_layer.update()
-    # the bar sits in the finger crease (~ 1.5 cm in front of the palm)
-    jug.location += c + n * 0.022 + fw * 0.02
+    # spin about its axis so the jug body sits in front of the fingers (away from the palm)
+    cen_w = Vector(np.array([jug.matrix_world @ v.co for v in jug.data.vertices]).mean(0))
+    away = (cen_w - Vector((0, 0, 0))); away -= away.project(up_axis)
+    want = n - n.project(up_axis)
+    jug.matrix_world = Matrix.Rotation(away.angle(want) * (1 if away.cross(want).dot(up_axis) > 0 else -1), 4, up_axis) @ jug.matrix_world
+    bpy.context.view_layer.update()
+    # the bar sits in the palm (~1.5 cm off the palm skin)
+    jug.location += c + n * 0.022
     bpy.context.view_layer.update()
     g = grip.autogrip(rig, "Right", [jug], step=2.0, gap=0.0015)
     print("JUG GRIP", {k: (round(v[0]), v[1]) for k, v in g.items()})
-    cam_on(c, Vector((0.3, -1, 0.1)), Vector((-0.3, -1, 0.4)), dist=0.55, lens=45)
+    cam_on(c, n * -1 + ac * 0.6 + Vector((0, -1, 0)), Vector((0, -1, 0.2)), dist=0.55, lens=45)
     shot("handle")
     bpy.data.objects.remove(jug)
 # ---------------------------------------------------------------- handshake with a second cast member
@@ -237,6 +265,6 @@ if not only or "handshake" in only:
     print("SHAKE GRIP", {k: round(v[0]) for k, v in gA.items()}, {k: round(v[0]) for k, v in gB.items()})
     mid = pA
     side = (world(rig, "Hips") - world(rigB, "Hips")).cross(Vector((0, 0, 1))).normalized()
-    cam_on(mid, side, Vector((0, 0, 0.6)), dist=0.6, lens=45)
+    cam_on(mid, side, Vector((0, 0, 0.5)), dist=0.32, lens=50)
     shot("handshake")
 print("HANDS DONE")
