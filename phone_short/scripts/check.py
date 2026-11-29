@@ -36,7 +36,7 @@ phone = ['Tray', 'Board', 'Chip', 'CopperPlate', 'Battery', 'Display', 'Glass1',
         [f'Comp{i}' for i in range(16)]
 pairs = [(x, y) for i, x in enumerate(phone) for y in phone[i + 1:]]
 pairs = [p for p in pairs if not (p[0] in ('BMS',) and p[1] in ('BMSChip', 'BMSLed'))]
-pairs += [('Hand', x) for x in phone] + [('Hand', 'Nail')]
+pairs += [('Hand', x) for x in phone] + [('Nail', x) for x in phone]   # the nail sits ON the finger by design
 pairs += [('Glass2', 'Floor'), ('Glass2', 'Tank'), ('Glass1', 'Floor'), ('Glass1', 'metal_office_desk')]
 shards = [o.name for o in bpy.data.objects if o.name.startswith('Shard')]
 pairs += [(s, 'Floor') for s in shards]

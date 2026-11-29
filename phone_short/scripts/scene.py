@@ -236,7 +236,7 @@ def animate_hand(hand, nail, chip, P, root):
             u = (t - t_slide0) / (t_drop0 - t_slide0)
             q = npt + Vector((-0.0075 * u * u, 0, 0))            # slides toward the tip along the tilting nail
             p = M @ q; nrm = (Rt @ nnor).normalized()
-            Mc = Matrix.Translation(p + nrm * 0.0001) @ (nrm.to_track_quat('Z', 'X').to_matrix().to_4x4())
+            Mc = Matrix.Translation(p + nrm * (0.0001 + 0.0009 * min(1, u * 3))) @ (nrm.to_track_quat('Z', 'X').to_matrix().to_4x4())
             last_drop = Mc.copy()
         elif t < t_land:
             u = (t - t_drop0) / (t_land - t_drop0)
@@ -284,7 +284,7 @@ def animate_hand(hand, nail, chip, P, root):
             mats.append((f, Matrix.Translation(p) @ Rt.to_4x4()))
     key_frames(hand, mats)
     frames['taps'] = [(F(sq[2][0]), F(sq[3][0])) for sq in taps]
-    vis([hand, nail], [(2.2, 4.85), (13.3, 15.2), (27.1, 29.3), (30.6, 33.5)])
+    vis([hand, nail], [(2.2, 4.85), (13.42, 15.2), (27.1, 29.3), (30.6, 33.5)])
     return frames
 
 
@@ -402,12 +402,12 @@ def animate(sc, P, M, S1, S2, S3, tank, root):
         # slides toward the front edge, tilting down past the phone's edge onto the bench, then over the bench edge
         if t < 20.17:
             u = (t - 19.95) / 0.22; u2 = u * u
-            y = g1_rest.y + (edge_y - g1_rest.y + 0.02) * u2
+            y = g1_rest.y + (edge_y - g1_rest.y - 0.09) * u2
             z = g1_rest.z - (g1_rest.z - (TOP + 0.0002)) * min(1, max(0, (u - 0.25) / 0.5))
             return Matrix.Translation(Vector((0, y, z))) @ Matrix.Rotation(math.radians(-4 * math.sin(math.pi * min(1, u * 1.3))), 4, 'X')
         # falls 0.79 m, tumbling forward, lands flat at T['shatter']
         u = min(1.0, (t - 20.17) / (T['shatter'] - 20.17))
-        y0 = edge_y + 0.02; y = y0 - 0.12 * u
+        y0 = edge_y - 0.09; y = y0 - 0.06 * u
         z = (TOP + 0.0002) - (TOP + 0.0002 - 0.0) * u * u
         ang = math.radians(-180 * ease(u)) if u < 1 else math.radians(-180)
         # rotate about the glass centre
