@@ -88,13 +88,8 @@ cart_frames = list(range(1, NF + 1))
 key_obj(cart, cart_frames, [(cx[f], cy[f], 0) for f in range(NF)])
 for fc in cart.animation_data.action.fcurves:
     for k in fc.keyframe_points: k.interpolation = 'LINEAR'
-# what is in the cart: TV box on the rim, toy boxes in the basket
-tv = props.tv_box('TVBox', cast); tv.parent = cart; tv.location = (0, 0.55, 0.99); tv.rotation_euler = (0, 0, math.radians(3))
-for i, (sz, c1, c2, pos) in enumerate([((0.32, 0.22, 0.3), (0.8, 0.1, 0.1), (1, 0.8, 0.1), (-0.1, 0.35)),
-                                        ((0.28, 0.2, 0.26), (0.1, 0.4, 0.8), (1, 1, 1), (0.12, 0.7)),
-                                        ((0.4, 0.3, 0.14), (0.95, 0.6, 0.1), (0.2, 0.5, 0.2), (0.0, 0.42))]):
-    b = props.toy_box(f'CartToy{i}', sz, c1, c2, cast); b.parent = cart
-    b.location = (pos[0], pos[1], 0.57 + (0.3 if i == 2 else 0)); b.rotation_euler = (0, 0, 0.2 * i)
+import cart_load
+cart_load.build(cart, cast)
 # hands on the grip bar (world): grip bar at cart (y + 0.0 local) -> world y = cy + 0 (cart rotated 180deg, local y=0 -> world)
 w = np.zeros(NF)
 for f in range(NF):
@@ -142,70 +137,16 @@ def upper_arm_pt(side, frac=0.55):
     a = P[:, I.T.map[side + 'Arm']]; e = P[:, I.T.map[side + 'ForeArm']]
     return a + (e - a) * frac
 
-# ------------------------------------------------------------------ arresting cops (beside him from the start, he runs into them)
-cops = []
+# ------------------------------------------------------------------ beats (one module each, built by parallel sessions)
+from types import SimpleNamespace
+ctx = SimpleNamespace(F=F, FPS=FPS, NF=NF, person=person, wrist_ik=wrist_ik, finalize=finalize, smooth1=smooth1,
+                      key_obj=key_obj, ease=ease, I=I, I_arm=I_arm, P=P, nI=nI, hx=hx, hy=hy, stopF=stopF, release=release,
+                      stop_xy=stop_xy, cart=cart, cuffs=cuffs, cast=cast, mocap=mocap, chars=chars, props=props,
+                      upper_arm_pt=upper_arm_pt, chars_built=[])
 sx0, sy0 = stop_xy
-for k, (kind, v, side) in enumerate((('teen', 1, 'Left'), ('girl', 1, 'Right'))):
-    s = 1 if side == 'Left' else -1          # his left is +x (he faces -y)... facing -Y: his left = +X
-    pos = (sx0 + s * 0.62, sy0 + 0.05)
-    head = -90 * s                            # face him
-    sq = mocap.Sequence(FPS)
-    if kind == 'teen':
-        sq.add('idle_still', start=0.0, end=12.3); sq.add('point', start=1.0, end=3.0, blend=0.4); sq.add('idle', start=0.0, end=2.6, blend=0.5)
-    else:
-        sq.add('idle_still', start=0.0, end=16.5)
-    sq.add('walk', start=0.5, end=4.0, speed=0.7, blend=0.5, turn=90 * s)
-    root, arm, meshes, R = person(kind, v, sq, pos, head)
-    # hand nearest to him holds his upper arm 14.6 .. end
-    hand = 'Right' if s > 0 else 'Left'
-    tgt = upper_arm_pt(side, 0.5) + np.array([s * 0.055, 0, 0])
-    n = len(R.M); tgt = tgt[:n] if len(tgt) >= n else np.vstack([tgt, np.repeat(tgt[-1:], n - len(tgt), 0)])
-    wt = np.clip((np.arange(n) - F(14.4)) / 10.0, 0, 1)
-    wrist_ik(R, hand, tgt, wt)
-    finalize(R)
-    cops.append(root)
-
-# ------------------------------------------------------------------ the row of cops + kids between him and the doors
-row = [('girl', 2, (-1.3, sy0 - 1.9), 185, [('idle_still', 0, 11.6), ('point_direct_traffic', 6.0, 10.0)]),
-       ('kid', 0, (-0.6, sy0 - 2.5), 180, [('idle_still', 0, 20.0)]),
-       ('kid', 1, (1.2, sy0 - 2.3), 190, [('idle_still', 0, 20.0)])]
-for kind, v, pos, head, clips in row:
-    sq = mocap.Sequence(FPS)
-    for j, (c, a, b) in enumerate(clips):
-        sq.add(c, start=a, end=b, blend=0.5)
-    person(kind, v, sq, pos, head)
-
-# ------------------------------------------------------------------ entrance: cop kneels to a kid (shot 3)
-sq = mocap.Sequence(FPS); sq.add('idle', 0, 3.2); sq.add('kneel', start=0.4, end=4.4, blend=0.5); sq.add('idle_still', 0, 12, blend=0.6)
-person('teen', 0, sq, (-6.0, -10.2), 30)
-sq = mocap.Sequence(FPS); sq.add('idle_still', 0, 20)
-person('kid', 3, sq, (-6.45, -9.55), 210)
-
-# ------------------------------------------------------------------ aisle x=-5.2: toy box into a cart + high five (shot 5)
-sq = mocap.Sequence(FPS); sq.add('idle', 0, 5.4); sq.add('place_object', start=1.6, end=5.0, blend=0.5); sq.add('idle_still', 0, 12, blend=0.5)
-root, arm, meshes, R = person('girl', 0, sq, (-5.0, 3.2), 90)
-PR = mocap.target_fk(R.T, R.M, R.hips)
-fset = F(8.9) - 1
-hand = PR[fset, R.T.map['RightHand']]
-cart2, _ = props.cart('Cart2', (hand[0] + 0.35, hand[1] - 0.45, 0), math.radians(20), cast)
-toy = props.toy_box('ToyLift', (0.3, 0.2, 0.26), (0.85, 0.15, 0.5), (0.2, 0.7, 0.9), cast)
-for f in range(NF):
-    if f < F(7.7) - 1:   # sitting on the shelf
-        toy.location = (-5.0 - 1.0, 3.2, 0.66);
-    elif f <= fset:
-        h = PR[min(f, len(PR) - 1), R.T.map['RightHand']]; toy.location = (h[0], h[1], h[2] - 0.2)
-    else:
-        toy.location = (hand[0], hand[1], hand[2] - 0.2)
-    toy.keyframe_insert('location', frame=f + 1)
-sq = mocap.Sequence(FPS); sq.add('idle', 0, 7.6); sq.add('high_five', start=0.3, end=4.0, blend=0.4); sq.add('idle_still', 0, 12, blend=0.5)
-person('teen', 2, sq, (5.4, 3.2), 180)
-person('kid', 4, mocap.Sequence(FPS).add('idle', 0, 7.6).add('high_five', start=0.3, end=4.0, blend=0.4).add('idle_still', 0, 12, blend=0.5), (5.5, 2.3), 0)
-
-# ------------------------------------------------------------------ crowd: cops with kids spread around (shot 4)
-crowd = [('kid', 5, (-5.6, 2.6), 300), ('girl', 3, (6.0, -7.2), 200), ('kid', 3, (5.4, -6.8), 220)]
-for kind, v, pos, head in crowd:
-    person(kind, v, mocap.Sequence(FPS).add('idle_still', 0, 20.0), pos, head)
-
+import beat_shop, beat_arrest
+beat_shop.build(ctx)       # shots 3-4: cops WITH kids at the shelves
+beat_arrest.build(ctx)     # shots 6-8: stop, arrest from behind, walk out
 # ------------------------------------------------------------------ camera (sampled per frame from eased keys)
 from scipy.interpolate import PchipInterpolator
 cam = bpy.data.objects.new('Cam', bpy.data.cameras.new('Cam')); scn.collection.objects.link(cam); scn.camera = cam
