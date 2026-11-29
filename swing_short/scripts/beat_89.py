@@ -363,6 +363,16 @@ import confetti
 scn.frame_set(F0)
 CONF = confetti.load(os.path.join(REPO, 'swing_short/parts/confetti_810.json'), iarm, pivot=SW['pivot'])
 print('CONFETTI pieces', len(CONF))
+# beats 4-5 per-piece fixes (confetti_body_fix.json): lift along the piece's own z (body + swing pieces)
+_CFIX = json.load(open(os.path.join(REPO, 'swing_short/parts/confetti_body_fix.json')))
+_cfixed = set()
+for o in CONF:
+    pid = str(int(o.name[len('Confetti'):]))
+    for grp in ('pieces', 'swing_pieces'):
+        if pid in _CFIX.get(grp, {}):
+            o.matrix_world = o.matrix_world @ Matrix(_CFIX[grp][pid]['local_fix']); _cfixed.add(o)
+bpy.context.view_layer.update()
+print('CONFETTI beat45 fixes applied', len(_cfixed))
 # swing-parented pieces: snap onto the nearest chain/bucket surface (beats 4-5 had other geometry)
 from mathutils.bvhtree import BVHTree as _B
 _dgc = bpy.context.evaluated_depsgraph_get()
@@ -370,7 +380,7 @@ _sw_objs = [SW['seat']] + list(SW['seat'].children) + list(SW['chains'])
 _sw_trees = [(_B.FromObject(o.evaluated_get(_dgc), _dgc), o.matrix_world.copy()) for o in _sw_objs if o.type == 'MESH']
 nsnap = 0; dmax = 0.0
 for o in CONF:
-    if o.parent is not SW['pivot']:
+    if o.parent is not SW['pivot'] or o in _cfixed:
         continue
     p = o.matrix_world.translation.copy(); best = None
     for tr, mw in _sw_trees:
@@ -738,6 +748,10 @@ if '--armcheck' in args:
         nb = len(body.overlap(_tri(seat_objs, dg))); nc = len(body.overlap(_tri(SW['chains'], dg)))
         if nb: tri_bad['bucket'].append((fr, nb))
         if nc: tri_bad['chains'].append((fr, nc))
+    scn.frame_set(F0); dg = bpy.context.evaluated_depsgraph_get()
+    _swc = [o for o in CONF if o.parent is SW['pivot']]
+    _swt = _tri(seat_objs + list(SW['chains']), dg)
+    print('CONFCHECK swing confetti overlapping chain/bucket:', sum(1 for o in _swc if len(_tri([o], dg).overlap(_swt))), 'of', len(_swc))
     print('TRICHECK body x bucket / chains overlapping triangle pairs:', {k: (len(v), v[:8]) for k, v in tri_bad.items()})
     print('ARMCHECK forearm/hand x torso overlapping face pairs:', {k: (len(v), v[:6]) for k, v in badf.items()} or 'none')
 # ============================================================ render
