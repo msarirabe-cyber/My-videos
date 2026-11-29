@@ -609,7 +609,7 @@ for sd, s_ in (('Right', -1), ('Left', +1)):                 # he faces -Y: his 
     if '--thighonly' in args:
         rel = -12                                   # variant: hands on his thighs the whole beat (no chain grip)
     else:
-      d = hold_rigid(I_res, sd, [I_ID] * N, 0, tmp, -out, out * float(arg('--epo', 0.40)) + np.array([0, -float(arg('--epf', 0.05)), -0.55]), fwd_h, out, wrist, end_i=rel + 1)   # elbows out: forearms clear of his jacket
+      d = hold_rigid(I_res, sd, [I_ID] * N, 0, tmp, -out, out * float(arg('--epoL', 0.65) if sd == 'Left' else arg('--epo', 0.40)) + np.array([0, -float(arg('--epf', 0.05)), -0.55]), fwd_h, out, wrist, end_i=rel + 1)   # elbows out: forearms clear of his jacket
       print('IDIOT chain grip', sd, round(d, 4))
     tmp.hide_render = True                                     # fitting helper only - never rendered (kept for the grip check)
     if '--thighonly' not in args:
@@ -628,7 +628,7 @@ for sd, s_ in (('Right', -1), ('Left', +1)):                 # he faces -Y: his 
     rim = np.array(_jm2 @ hh2[0])
     dirn = (_PI[ri_, _lg] - _PI[ri_, _ul]); dirn /= np.linalg.norm(dirn)
     fwd_r = dirn + np.array([0, 0, -0.25]); fwd_r /= np.linalg.norm(fwd_r)
-    d = hold_rigid(I_res, sd, THW, ri_, jmesh, (0, 0, 1), np.array([s_ * float(arg('--epr', 0.50)), float(arg('--epy', -0.25)), -0.35]), fwd_r, np.array([0, 0, -1.0]),
+    d = hold_rigid(I_res, sd, THW, ri_, jmesh, (0, 0, 1), np.array([s_ * float(arg('--eprL', 0.70) if sd == 'Left' else arg('--epr', 0.50)), float(arg('--epy', -0.25)), -0.35]), fwd_r, np.array([0, 0, -1.0]),
                    rim + np.array([0, 0, 0.03]) - fwd_r * 0.07, start_i=ri_)
     print('IDIOT thigh rest', sd, round(d, 4), 'at', np.round(rim, 3))
     if '--thighonly' not in args:
@@ -649,7 +649,7 @@ for sd, (rel, out, gc, gr) in IDT.items():
         else:
             tg[i] = pin + (np.array(gr['tg'][i]) - pin) * float(ease((w - 0.5) / 0.5))
         _shp = mocap.target_fk(T, I_res.M[i:i + 1], I_res.hips[i:i + 1])[0][T.j(sd + 'Arm')]
-        fpole = _shp + out * 0.5 + np.array([0, -float(arg('--tfw', 0.40)), -0.45])     # elbow swings FORWARD first (away from the back chain)
+        fpole = _shp + out * (float(arg('--tfoL', 0.8)) if sd == 'Left' else 0.5) + np.array([0, -float(arg('--tfw', 0.40)), -0.45])     # elbow swings FORWARD first (away from the back chain)
         a1 = float(ease(min(1.0, w / 0.3))); wp = float(ease(max(0.0, (w - 0.5) / 0.5)))
         p1_ = np.array(gc['pole'][i]) * (1 - a1) + fpole * a1
         _pl.append(p1_ * (1 - wp) + np.array(gr['pole'][i]) * wp)
