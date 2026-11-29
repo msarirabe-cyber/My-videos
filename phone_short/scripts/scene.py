@@ -102,8 +102,8 @@ def build_tank(M):
             ft = cylinder('TankFoot', 0.006, 0.004, rub, 16); ft.location = TANK + Vector((sx * 0.048, sy * 0.025, 0.002))
     tub.location.z += 0.004
     salt = bpy.data.materials.new('MoltenSalt'); salt.use_nodes = True; nt = salt.node_tree; N = nt.nodes; Lk = nt.links
-    b = N['Principled BSDF']; b.inputs['Base Color'].default_value = (1.0, 0.45, 0.10, 1); b.inputs['Roughness'].default_value = 0.05
-    b.inputs['Emission Color'].default_value = (1.0, 0.38, 0.06, 1)
+    b = N['Principled BSDF']; b.inputs['Base Color'].default_value = (1.0, 0.3, 0.05, 1); b.inputs['Roughness'].default_value = 0.05
+    b.inputs['Emission Color'].default_value = (1.0, 0.22, 0.02, 1)
     nz = N.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 90; tv = node_val(salt, 'SaltT', 0.0)
     tc = N.new('ShaderNodeTexCoord'); cb = N.new('ShaderNodeCombineXYZ'); sp = N.new('ShaderNodeSeparateXYZ')
     Lk.new(tc.outputs['Object'], sp.inputs['Vector']); Lk.new(sp.outputs['X'], cb.inputs['X']); Lk.new(sp.outputs['Y'], cb.inputs['Y'])
@@ -142,10 +142,10 @@ def build_hero(P, M):
     dm['ScreenOn'].outputs[0].default_value = 1.0
     keyv(dm['ScreenT'].outputs[0], [(0, 0.0), (3, 0.25)], 'LINEAR')
     # soft glow outline (inverted hull) around the hero phone
-    ol = rbox('HeroOutline', W + 0.0035, L + 0.0035, TH + 0.0035, parts.R + 0.0017, None, z0=-0.00175)
+    ol = rbox('HeroOutline', W + 0.0014, L + 0.0014, TH + 0.0014, parts.R + 0.0007, None, z0=-0.0007)
     om = bpy.data.materials.new('Outline'); om.use_nodes = True; nt = om.node_tree; N = nt.nodes; Lk = nt.links
     N.remove(N['Principled BSDF']); geo = N.new('ShaderNodeNewGeometry'); e = N.new('ShaderNodeEmission')
-    e.inputs['Color'].default_value = (0.55, 0.8, 1.0, 1); e.inputs['Strength'].default_value = 4.0
+    e.inputs['Color'].default_value = (0.35, 0.7, 1.0, 1); e.inputs['Strength'].default_value = 2.5
     tr = N.new('ShaderNodeBsdfTransparent'); mx = N.new('ShaderNodeMixShader')
     Lk.new(geo.outputs['Backfacing'], mx.inputs['Fac']); Lk.new(tr.outputs[0], mx.inputs[1]); Lk.new(e.outputs[0], mx.inputs[2])
     Lk.new(mx.outputs[0], N['Material Output'].inputs['Surface'])
@@ -526,9 +526,9 @@ def animate(sc, P, M, S1, S2, S3, tank, root):
     Lk.new(a2.outputs['Result'], mxs.inputs['Fac']); Lk.new(tr.outputs[0], mxs.inputs[1]); Lk.new(em.outputs[0], mxs.inputs[2])
     Lk.new(mxs.outputs[0], N['Material Output'].inputs['Surface'])
     keyv(fv.outputs[0], [(0, 0.0), (END, END * 6.0)], 'LINEAR')
-    bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=0.0035, radius2=0.0, depth=0.012)
+    bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=0.005, radius2=0.0, depth=0.020)
     flame = bpy.context.object; flame.name = 'Flame'; flame.data.materials.append(fm)
-    flame.data.transform(Matrix.Translation((0, 0, 0.006)))
+    flame.data.transform(Matrix.Translation((0, 0, 0.010)))
     flame.parent = root; flame.location = (b0.x + parts.BAT[0] / 2 - 0.006, b0.y - parts.BAT[1] / 2 + 0.008, b0.z + parts.BAT[2] * 1.16)
     flame.visible_shadow = False
     key(flame, 'scale', [(36.0, Vector((0.05, 0.05, 0.05))), (36.20, Vector((1, 1, 1))), (36.7, Vector((1.1, 1.1, 1.2))), (36.98, Vector((0.02, 0.02, 0.02)))])
@@ -578,13 +578,15 @@ def arc_mesh(name, r, ang, tube, m):
 
 
 def build_waves(root):
-    wm = emission_mat('Wave', (0.55, 0.85, 1.0), 5.0, alpha=0.75)
+    wm = emission_mat('Wave', (0.15, 0.55, 1.0), 4.0, alpha=0.8)
     fade = add_fade(wm, 'WaveFade')
     keyv(fade.outputs[0], [(0, 0.0), (42.55, 0.0), (42.8, 1.0), (43.75, 1.0), (44.2, 0.0), (47.1, 0.0), (47.35, 1.0), (49.4, 1.0), (50.0, 0.0)])
-    cy = ROOT0.y + L / 2; cz = TOP + 0.004
+    cy = ROOT0.y + L / 2; cz = TOP + 0.062
+    cz_ring = TOP + 0.004
     # incoming arcs from the left (centre of curvature far left), bounce off the left frame side at 43.2
     for i in range(3):
-        a = arc_mesh(f'WaveIn{i}', 0.16, math.radians(52), 0.00075, wm)
+        a = arc_mesh(f'WaveIn{i}', 0.16, math.radians(40), 0.0006, wm)
+        a.data.transform(Matrix.Rotation(math.pi / 2, 4, 'X'))
         # arc in the XY plane, bulging toward +x: centre of curvature at -0.16 from the arc
         hit = Vector((-W / 2 - 0.0012, cy, cz))
         d0 = 0.10 + i * 0.025
@@ -610,11 +612,12 @@ def build_waves(root):
             t = t0 + k / FPS * 2.2
             if t > END: break
             sc.append((t, Vector([1.0 + 3.0 * (k / 30)] * 3)))
-        rg.location = (0, cy, cz)
+        rg.location = (0, cy, cz_ring)
         key(rg, 'scale', sc, 'LINEAR')
         vis([rg], [(t0, min(END, t0 + 2.2))])
     for i in range(3):
-        a = arc_mesh(f'WaveIn2_{i}', 0.16, math.radians(52), 0.00075, wm)
+        a = arc_mesh(f'WaveIn2_{i}', 0.16, math.radians(40), 0.0006, wm)
+        a.data.transform(Matrix.Rotation(math.pi / 2, 4, 'X'))
         tl = 47.30 + i * 0.30
         hit = Vector((-W / 2, cy, cz))
         pts = []
@@ -688,7 +691,7 @@ def camera(sc, P):
     NAIL = CH + Vector((0, 0, 0.075))
     HERO = HERO0 + Vector((0, -0.004, L / 2))
     BAT = W_(P['bat_rest'] + Vector((0, 0, 0.003)))
-    BMS = W_((0, P['bat_rest'].y + parts.BAT[1] / 2 + 0.002, 0.0015))
+    BMS = W_((0, 0.0036, 0.0015))
     CUT_CH = W_((0, P['chip_rest'].y + 0.004, parts.BOARD_Z[1] + 0.0016))
     TOUCH = W_((-0.002, 0.075, parts.GLASS_Z[1]))
     TANKP = TANK + Vector((0, 0, 0.09))
@@ -757,9 +760,9 @@ def camera(sc, P):
         (27.70, sph(PC, -8, 46, 0.24), PC, 42, 0),
         (28.60, sph(PC, -4, 50, 0.22), PC + Vector((0.002, 0.004, 0)), 42, 0),
         (29.80, sph(PC, 4, 54, 0.21), PC + Vector((0.002, 0.004, 0)), 42, 0),
-        (30.60, sph(TOUCH, -30, 50, 0.13), TOUCH, 50, 0),
-        (31.90, sph(TOUCH, -36, 52, 0.11), TOUCH, 50, 0),
-        (32.80, sph(TOUCH, -40, 54, 0.12), TOUCH + Vector((0, 0, 0)), 50, 0),
+        (30.60, sph(TOUCH, -30, 50, 0.16), TOUCH, 50, 0),
+        (31.90, sph(TOUCH, -36, 52, 0.14), TOUCH, 50, 0),
+        (32.80, sph(TOUCH, -40, 54, 0.16), TOUCH + Vector((0, 0, 0)), 50, 0),
         (33.72, sph(PC, -6, 44, 0.24), PC, 42, 0),
         (34.60, sph(BAT, -10, 48, 0.20), BAT, 42, 0),
         (35.60, sph(BAT, -14, 44, 0.16), BAT, 45, 0),
@@ -925,6 +928,18 @@ if __name__ == '__main__':
         for t in ts:
             sc.frame_set(F(t)); sc.render.filepath = os.path.join(outd, f'test_{t:05.2f}.png')
             bpy.ops.render.render(write_still=True)
+    if '--grip' in argv:     # close-ups of the fingertip on the glass and the chip on the nail, 3 angles each
+        outd = os.path.join(REPO, 'phone_short', 'stills'); os.makedirs(outd, exist_ok=True)
+        sc.render.resolution_percentage = 50; sc.cycles.samples = 16
+        cam = sc.camera; cam.animation_data_clear(); cam.data.animation_data_clear(); cam.data.lens = 60; cam.data.clip_start = 0.002
+        TOUCH = W_((0.006, 0.082, parts.GLASS_Z[1]))
+        NAIL = W_(Vector((0, parts.CHIP_Y, parts.BOARD_Z[1] + 0.075)))
+        jobs = [(28.3, TOUCH, a) for a in ((-45, 25, 0.09), (40, 15, 0.09), (-100, 8, 0.08))] + \
+               [(3.5, NAIL, a) for a in ((-30, 30, 0.07), (20, 10, 0.07), (-90, 5, 0.06))]
+        for k, (t, tg, (az, el, d)) in enumerate(jobs):
+            sc.frame_set(F(t)); cam.rotation_mode = 'QUATERNION'
+            cam.location = sph(tg, az, el, d); cam.rotation_quaternion = (tg - cam.location).to_track_quat('-Z', 'Y')
+            sc.render.filepath = os.path.join(outd, f'grip_{k}.png'); bpy.ops.render.render(write_still=True)
     if '--render' in argv:
         i = argv.index('--render'); s, e = int(argv[i + 1]), int(argv[i + 2])
         rx = int(argv[i + 3]) if len(argv) > i + 3 else 720

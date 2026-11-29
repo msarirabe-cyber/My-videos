@@ -51,10 +51,10 @@ def materials():
     M['solder'] = mat('Solder', (0.8, 0.8, 0.82), rough=0.2, metal=1.0)
     # chip: dark package with a faint die grid + heat glow
     m = mat('Chip', (0.05, 0.055, 0.065), rough=0.22, coat=0.4); nt = m.node_tree; N = nt.nodes; b = N['Principled BSDF']
-    tc = N.new('ShaderNodeTexCoord'); mp = N.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1400, 1400, 1400)
+    tc = N.new('ShaderNodeTexCoord'); mp = N.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (5000, 5000, 5000)
     nt.links.new(tc.outputs['Object'], mp.inputs['Vector'])
     ck = N.new('ShaderNodeTexChecker'); ck.inputs['Scale'].default_value = 1.0
-    ck.inputs['Color1'].default_value = (0.05, 0.06, 0.075, 1); ck.inputs['Color2'].default_value = (0.08, 0.09, 0.11, 1)
+    ck.inputs['Color1'].default_value = (0.05, 0.06, 0.075, 1); ck.inputs['Color2'].default_value = (0.065, 0.075, 0.09, 1)
     nt.links.new(mp.outputs[0], ck.inputs['Vector']); nt.links.new(ck.outputs['Color'], b.inputs['Base Color'])
     heat = node_val(m, 'Heat', 0.0)
     rmp = N.new('ShaderNodeValToRGB'); cr = rmp.color_ramp
@@ -135,7 +135,7 @@ def glass_grid_mat(name='CoverGlass2'):
     zx = node_val(m, 'ZapX', 0.0); zy = node_val(m, 'ZapY', 0.0)
 
     def lines(sock):
-        w = N.new('ShaderNodeMath'); w.operation = 'MULTIPLY'; w.inputs[1].default_value = 1 / 0.0016   # 1.6 mm pitch
+        w = N.new('ShaderNodeMath'); w.operation = 'MULTIPLY'; w.inputs[1].default_value = 1 / 0.0009   # 0.9 mm pitch
         Lk.new(sock, w.inputs[0])
         fr = N.new('ShaderNodeMath'); fr.operation = 'FRACT'; Lk.new(w.outputs[0], fr.inputs[0])
         d = N.new('ShaderNodeMath'); d.operation = 'SUBTRACT'; d.inputs[1].default_value = 0.5; Lk.new(fr.outputs[0], d.inputs[0])
@@ -222,12 +222,12 @@ def build(root, M):
     P['battery'] = own(bat, (0, BAT_Y, FLOOR + EPS)); bat.data.materials[0] = M['bat_label']
     P['bat_rest'] = Vector((0, BAT_Y, FLOOR + EPS))
     # battery protection board with a tiny chip and LED on the battery's top edge
-    bms = rbox('BMS', 0.030, 0.0035, 0.0007, 0.0005, M['pcb'], bevel=0.0001, z0=0)
-    own(bms, (0, BAT_Y + BAT[1] / 2 + 0.0019, FLOOR + EPS))
+    bms = rbox('BMS', 0.030, 0.0030, 0.0007, 0.0005, M['pcb'], bevel=0.0001, z0=0)
+    own(bms, (0, 0.0036, FLOOR + EPS))
     bchip = rbox('BMSChip', 0.0030, 0.0024, 0.0006, 0.0003, M['comp'], bevel=0.0001, z0=0.0007)
-    own(bchip, (-0.004, BAT_Y + BAT[1] / 2 + 0.0019, FLOOR + 2 * EPS))
+    own(bchip, (-0.004, 0.0036, FLOOR + 2 * EPS))
     led = rbox('BMSLed', 0.0012, 0.0008, 0.0004, 0.0002, M['led'], bevel=0.0001, z0=0.0007)
-    own(led, (0.003, BAT_Y + BAT[1] / 2 + 0.0019, FLOOR + 2 * EPS))
+    own(led, (0.003, 0.0036, FLOOR + 2 * EPS))
     P['bms'] = [bms, bchip, led]; P['led'] = led
     # display panel
     disp = rbox('Display', W - 2 * WALL - 0.0004, L - 2 * WALL - 0.0004, DISP_Z[1] - DISP_Z[0], R - WALL, M['disp'], bevel=0.0002, z0=0)
@@ -248,25 +248,29 @@ def build(root, M):
 
 
 def shatter_pieces(src, n=26, seed=3):
-    """pre-fracture a copy of the glass into n shards (in src local coords); returns objects"""
+    """pre-fracture the glass into n flat shards (2D Voronoi cells of the panel outline, extruded)"""
     rnd = random.Random(seed)
-    pts = [Vector((rnd.uniform(-W / 2, W / 2), rnd.uniform(-L / 2, L / 2), 0)) for _ in range(n)]
+    h = GLASS_Z[1] - GLASS_Z[0]
+    outline = [Vector((x, y)) for x, y in rrect(W - 0.0006, L - 0.0006, R - 0.0003, 4)]
+    pts = [Vector((rnd.uniform(-W / 2, W / 2), rnd.uniform(-L / 2, L / 2))) for _ in range(n)]
+    def clip(poly, a, nrm):          # keep the side where (p - a).nrm <= 0
+        out = []
+        for k in range(len(poly)):
+            p0, p1 = poly[k], poly[(k + 1) % len(poly)]
+            d0, d1 = (p0 - a).dot(nrm), (p1 - a).dot(nrm)
+            if d0 <= 0: out.append(p0)
+            if (d0 < 0) != (d1 < 0) and abs(d0 - d1) > 1e-12:
+                out.append(p0 + (p1 - p0) * (d0 / (d0 - d1)))
+        return out
     shards = []
-    me0 = src.data
     for i, p in enumerate(pts):
-        bm = bmesh.new(); bm.from_mesh(me0)
+        poly = outline[:]
         for j, q in enumerate(pts):
-            if i == j: continue
-            mid = (p + q) / 2; nrm = (q - p).normalized()
-            geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
-            r = bmesh.ops.bisect_plane(bm, geom=geom, plane_co=mid + Vector((0, 0, 0)), plane_no=nrm, clear_outer=True, clear_inner=False)
-            bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary])
-        if len(bm.verts) < 4: bm.free(); continue
-        bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
-        me = bpy.data.meshes.new(f'Shard{i}'); bm.to_mesh(me); bm.free()
-        o = link(bpy.data.objects.new(f'Shard{i}', me)); o.data.materials.append(src.data.materials[0])
-        # recentre the shard origin on its centroid
-        c = sum((v.co for v in me.vertices), Vector()) / len(me.vertices)
-        me.transform(Matrix.Translation(-c)); o['c'] = c
+            if i != j and poly: poly = clip(poly, (p + q) / 2, (q - p).normalized())
+        if len(poly) < 3: continue
+        c2 = sum(poly, Vector((0, 0))) / len(poly)
+        poly = [c2 + (v - c2) * 0.985 for v in poly]          # hairline cracks between pieces
+        o = prism(f'Shard{i}', [(v.x - c2.x, v.y - c2.y) for v in poly], -h / 2, h / 2, src.data.materials[0])
+        o['c'] = (c2.x, c2.y, h / 2)
         shards.append(o)
     return shards
