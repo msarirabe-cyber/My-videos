@@ -343,7 +343,7 @@ def idler(maker, at, look, start=0.5):
 # friend1 near (0.9,-1.3) - where beats 6-7 start. friend1 stands a step closer to hand over the bill.
 F1R = walker(lambda: chars.make_friend_teen(0), np.array([1.6, -1.6]), np.array([0.68, -0.93]), 7.05, 8.30, name='friend1')
 F3R = walker(lambda: chars.make_friend_teen(1), np.array([1.9, -2.3]), np.array([0.28, -1.72]), 7.05, 8.40, name='friend3')
-F2R = walker(chars.make_friend_girl, np.array([2.1, -1.0]), np.array([1.52, -0.88]), 7.50, 8.20, name='friend2')
+F2R = walker(chars.make_friend_girl, np.array([2.1, -1.0]), np.array([1.52, -0.88]), 7.95, 8.55, name='friend2')
 
 
 def clap(r, t0, t1, rate=2.6):
@@ -367,7 +367,7 @@ def clap(r, t0, t1, rate=2.6):
     return r
 
 
-clap(F2R[3], 8.25, 9.10)
+clap(F2R[3], 8.60, 9.10)
 clap(F3R[3], 8.45, 9.10, rate=2.4)
 
 # friend1 holds out the bill (right hand, chest height) 8.50-8.95, the idiot's left hand takes it at 8.80
@@ -416,30 +416,85 @@ write(ri)
 for X in (F1R, F2R, F3R):
     write(X[3])
 
-# bill: in friend1's fingers from 8.50, in the idiot's fingers from 8.85 (keyed per frame)
+# ---------------------------------------------------------------- grips (UPDATES 2026-11-29): fingers curled
+# joint by joint until they touch (hp.fit_hold, 1.5 mm), fitted on one frame, the finger pose copied to every
+# frame of the same hold (hand orientation is constant during each hold)
+def fit_fingers(res, side, objs, push, f_local, frames):
+    Tx = res.T
+    one = type('R', (), {})(); one.T = Tx; one.M = res.M[f_local:f_local + 1].copy(); one.hips = res.hips[f_local:f_local + 1].copy()
+    nm = res.action.name + '_fit'
+    wr1 = lambda: mocap.write_action(Tx, fix_ctrl(Tx, one.M), one.hips, F0 + f_local, nm)
+    wr1()
+    d = hp.fit_hold(Tx, one, side, objs, push, F0 + f_local, wr1, clearance=0.0015)
+    h = Tx.j(side + 'Hand')
+    kids = [k for k in hp._subtree(Tx, h) if k != h]
+    # fingers relative to the hand: copy as hand-local rotations
+    Rh0 = one.M[0, h]
+    for i in frames:
+        Rh = res.M[i, h]
+        for k in kids:
+            res.M[i, k] = Rh @ Rh0.T @ one.M[0, k]
+    print('GRIP', res.action.name[:20], side, 'frame', F0 + f_local, 'min clearance mm', round(float(d) * 1000, 2))
+    return d
+
+
+# hands on the chains: fitted on the seated frame, used whenever that hand holds a chain
+ich = I(7.92)
+chain_frames = {sd: [i for i in range(GRAB + 4, N) if i < iUp0 + 2 and not (SWAP[sd][0] - 1 <= i <= SWAP[sd][1] + 1)] for sd in ('Left', 'Right')}
+for k, sd in enumerate(('Left', 'Right')):
+    out = np.array([1.0 if sd == 'Left' else -1.0, 0, 0])
+    fit_fingers(ri, sd, [FRONT[k]], out, ich, chain_frames[sd])
+write(ri)
+
+# bill: Child Of friend1's right hand, then (at 8.85) Child Of the idiot's left hand
 bill = props.bill()
 def pinch(Tx, Mx, Hx, side, f):
     p, n = hp.palm_point(Tx, Mx, Hx, side, f, depth=0.085, skin=0.006)
     Pf = mocap.target_fk(Tx, Mx[f:f + 1], Hx[f:f + 1])[0]
     d = p - Pf[Tx.j(side + 'Hand')]; d /= np.linalg.norm(d)
-    return p, d, n
-for i in range(N):
-    f = F0 + i
-    if i < I(8.45):
-        bill.hide_render = True; bill.keyframe_insert('hide_render', frame=f); continue
-    bill.hide_render = False; bill.keyframe_insert('hide_render', frame=f)
-    if i < I(8.85):
-        p, d, n = pinch(T1, r1.M, r1.hips, 'Right', i)
-    else:
-        p, d, n = pinch(T, M, H, 'Left', i)
-    # bill long side along the fingers' direction, plane facing the palm normal
     x = d; z = n - x * (n @ x); z /= np.linalg.norm(z); y = np.cross(z, x)
     R = Matrix(np.column_stack([x, y, z]).tolist()).to_4x4()
-    bill.matrix_world = Matrix.Translation(Vector(p + x * 0.06)) @ R
-    bill.keyframe_insert('location', frame=f); bill.keyframe_insert('rotation_euler', frame=f)
+    return Matrix.Translation(Vector(p + x * 0.05)) @ R
+iHold, iSwitch = I(8.62), I(8.85)
+def bone_mw(arm, side, f):
+    scn.frame_set(f); bpy.context.view_layer.update()
+    Tx = ri.T if arm == I_arm else T1
+    return arm.matrix_world @ arm.pose.bones[Tx.bnames[Tx.j(side + 'Hand')]].matrix
+F1_arm = F1R[1]
+M0 = pinch(T1, r1.M, r1.hips, 'Right', iHold)
+bill.matrix_world = M0
+cA = bill.constraints.new('CHILD_OF'); cA.target = F1_arm; cA.subtarget = T1.bnames[T1.j('RightHand')]
+cA.inverse_matrix = bone_mw(F1_arm, 'Right', F0 + iHold).inverted()
+desired_b = bone_mw(F1_arm, 'Right', F0 + iSwitch) @ cA.inverse_matrix @ M0       # where friend1 has it at the switch
+# the idiot's left hand comes to the near end of the bill: fingers along it toward friend1, palm onto it
+bx = np.array(desired_b.to_3x3().col[0]); bz = np.array(desired_b.to_3x3().col[2]); bc = np.array(desired_b.translation)
+wr_take = bc + bx * 0.135 + bz * 0.025
+for i in range(iTake0, N):
+    w = float(ease((i - iTake0) / (iTake1 - iTake0)))
+    Pf = mocap.target_fk(T, M[i:i + 1], H[i:i + 1])[0]
+    sh = Pf[T.j('LeftArm')]; cur = Pf[T.j('LeftHand')]
+    M[i:i + 1] = hp.reach(T, M[i:i + 1], H[i:i + 1], 'Left', (cur * (1 - w) + wr_take * w)[None], pole=sh + np.array([0.5, 0.1, -0.4]))
+    if w > 0.3:
+        M[i:i + 1] = hp.set_hand(T, M[i:i + 1], 'Left', [0], -bx, -bz)
+        M[i:i + 1] = hp.curl(T, M[i:i + 1], 'Left', [0], (15, 18, 12), thumb=(10, 15, 10))
+ri.M = M
+write(ri)
+cB = bill.constraints.new('CHILD_OF'); cB.target = I_arm; cB.subtarget = T.bnames[T.j('LeftHand')]
+cB.inverse_matrix = bone_mw(I_arm, 'Left', F0 + iSwitch).inverted() @ desired_b @ M0.inverted()
+for f, a_, b_ in ((F0, 1, 0), (F0 + iSwitch - 1, 1, 0), (F0 + iSwitch, 0, 1)):
+    cA.influence = a_; cA.keyframe_insert('influence', frame=f)
+    cB.influence = b_; cB.keyframe_insert('influence', frame=f)
+for f, v in ((F0, True), (F0 + I(8.47), False)):
+    bill.hide_render = v; bill.keyframe_insert('hide_render', frame=f)
+    bill.hide_viewport = v; bill.keyframe_insert('hide_viewport', frame=f)
 for fc in bill.animation_data.action.fcurves:
     for kp in fc.keyframe_points:
-        kp.interpolation = 'CONSTANT' if fc.data_path == 'hide_render' else 'LINEAR'
+        kp.interpolation = 'CONSTANT'
+# fingers close on the bill: friend1 from 8.47 to the switch, the idiot from the switch on
+fit_fingers(r1, 'Right', [bill], np.array(M0.to_3x3().col[2]), iHold, range(I(8.47), I(8.90)))
+write(r1)
+fit_fingers(ri, 'Left', [bill], bz, iSwitch, range(iSwitch, N))
+write(ri)
 
 # ======================================================================= swing: back a little, settles
 piv = SW['pivot']
@@ -550,3 +605,19 @@ if '--check' in args or '--pen' in args:
         for ch in SW['chains']:
             r = seat_pen(range(F0, F1 + 1, step), target=ch)
             print('CHAINPEN', ch.name, {f: v for f, v in r.items() if v[0]})
+
+if '--grips' in args:
+    # close-up stills of every grip from 3 angles (UPDATES 2026-11-29)
+    out = arg('--out', '/tmp/claude-0/grips'); os.makedirs(out, exist_ok=True)
+    scn.render.resolution_y = 640; scn.render.resolution_x = 640
+    for name, arm_, Tx, side, f in (('chainL', I_arm, T, 'Left', F0 + ich), ('chainR', I_arm, T, 'Right', F0 + ich),
+                                    ('bill_friend', F1_arm, T1, 'Right', F0 + iHold), ('bill_idiot', I_arm, T, 'Left', F0 + iSwitch + 2)):
+        scn.frame_set(f)
+        hb = arm_.pose.bones[Tx.bnames[Tx.j(side + 'Hand')]]
+        mwb = arm_.matrix_world @ hb.matrix
+        c = mwb @ Vector((0, hb.length * 0.9, 0))
+        for k, d in enumerate((Vector((0.0, -0.30, 0.05)), Vector((0.28, 0.0, 0.12)), Vector((-0.2, -0.15, 0.25)))):
+            cam.constraints[0].mute = True
+            cam.animation_data_clear(); cam.data.animation_data_clear(); cam.data.lens = 50
+            cam.location = c + d; cam.rotation_euler = (c - (c + d)).to_track_quat('-Z', 'Y').to_euler()
+            scn.render.filepath = f'{out}/{name}_{k}.png'; bpy.ops.render.render(write_still=True)
