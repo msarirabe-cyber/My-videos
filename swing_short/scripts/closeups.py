@@ -282,6 +282,40 @@ def body_pts(meshes):
     return np.concatenate(out)
 
 
+def tuck_jacket(jacket, seat, margin=0.02):
+    """wedged rider: the jacket hem is tucked INTO the bucket - delete the hem faces that would
+    drape over the rim (posed position below rim+margin inside the seat footprint)"""
+    import bmesh
+    dg = bpy.context.evaluated_depsgraph_get()
+    e = jacket.evaluated_get(dg); me = e.to_mesh(); mw = e.matrix_world
+    sp = np.array([seat.matrix_world @ v.co for v in seat.data.vertices])
+    lo, hi = sp.min(0) - margin, sp.max(0) + margin
+    rim = sp[:, 2].max()
+    kill = set()
+    for p in me.polygons:
+        c = mw @ p.center
+        if c.z < rim + margin and lo[0] < c.x < hi[0] and lo[1] < c.y < hi[1]:
+            kill.add(p.index)
+    e.to_mesh_clear()
+    gl = [i for i, m in enumerate(jacket.data.materials) if m and m.name.startswith('IdiotGloves')]
+    bm = bmesh.new(); bm.from_mesh(jacket.data); bm.faces.ensure_lookup_table()
+    bmesh.ops.delete(bm, geom=[bm.faces[i] for i in kill if bm.faces[i].material_index not in gl], context='FACES')
+    bm.to_mesh(jacket.data); bm.free(); jacket.data.update()
+    return len(kill)
+
+
+def keep_outside(meshes, targets, offset=0.0012):
+    """cloth/skin collision for the wedged rider: a Shrinkwrap in OUTSIDE mode per target
+    (bucket, chains) on his jeans/jacket/skin - it only moves vertices that would end up
+    INSIDE the target, to just outside its surface"""
+    for o in meshes:
+        if o.type != 'MESH':
+            continue
+        for t in targets:
+            m = o.modifiers.new(f'out_{t.name}', 'SHRINKWRAP')
+            m.target = t; m.wrap_method = 'NEAREST_SURFACEPOINT'; m.wrap_mode = 'OUTSIDE'; m.offset = offset
+
+
 def _front_chains(sw):
     """the two chains from the bucket's FRONT eyes (-Y), ordered (+X, -X) = his (left, right)"""
     ch = sorted(sw['chains'], key=lambda o: o.matrix_world.translation.y)  # hanger y is equal; use the tip
@@ -344,7 +378,7 @@ def wedged():
         v = k0 - h0; tilt = math.degrees(math.atan2(-v[1], -v[2]))     # from vertical, toward -Y
         hl.append((p[0] - top.x, p[2] - 0.42, tilt))
         print('HOLE', np.round(p, 3), round(tilt, 1))
-    seat = props.bucket_seat(color=sw['color'], w=w, d=d_b, holes=hl, leg_r=0.085)
+    seat = props.bucket_seat(color=sw['color'], w=w, d=d_b, holes=hl, leg_r=0.11)
     props.hang_seat(sw, seat, 0.42)
     bpy.context.view_layer.update()
     # hands wrap the two front chains at ~chest height
@@ -387,6 +421,9 @@ def wedged():
         print('FINGER', bn, T.bnames[i_], 'posed quat', [round(x, 3) for x in pb.rotation_quaternion], 'M one vs res', np.round(np.abs(one.M[0, i_] - res.M[f, i_]).max(), 4), 'frame', FR, 'act', T.arm.animation_data.action.name)
     a[0].location = (0, 0, 0)          # offsets now live in the action (hips)
     bpy.context.scene.frame_set(FR)
+    bpy.context.scene.frame_set(FR)
+    print('TUCK', tuck_jacket([o for o in a[2] if o.name == 'Object_17'][0], sw['seat']))
+    keep_outside([o for o in a[2] if o.name in ('Object_13', 'Object_17')], [sw['seat']] + list(sw['chains']), offset=0.005)
     from mathutils.bvhtree import BVHTree
     dg = bpy.context.evaluated_depsgraph_get()
     def wtree(o):
@@ -403,7 +440,7 @@ def wedged():
         e = ch.evaluated_get(dg); me = e.to_mesh(); cw = np.array([e.matrix_world @ v.co for v in me.vertices]); e.to_mesh_clear()
         sel = cw[(cw[:, 2] > 0.85) & (cw[:, 2] < 0.95)]
         print('CHAINPOS', ch.name, 'x', np.round(sel[:, 0].mean(), 3), 'y', np.round(sel[:, 1].mean(), 3))
-    for ch in sw['chains']:
+    for ch in list(sw['chains']) + [sw['seat']]:
         ct = wtree(ch)
         hits = {}
         for n, t in bt:
@@ -411,8 +448,15 @@ def wedged():
             if ov:
                 ob = [o for o in a[2] if o.name == n][0]
                 eo = ob.evaluated_get(dg); me = eo.to_mesh(); mw = eo.matrix_world
-                zs = [(mw @ me.polygons[i].center).z for i, _ in ov]; eo.to_mesh_clear()
+                zs = [(mw @ me.polygons[i].center).z for i, _ in ov]
+                if 'Bucket' in ch.name:
+                    so = sw['seat'].matrix_world.inverted()
+                    pts = np.array([list(so @ (mw @ me.polygons[i].center)) for i, _ in ov])
+                    print('BUCKETHIT', n, 'seat-local x', np.round(np.percentile(pts[:, 0], [0, 50, 100]), 3), 'y', np.round(np.percentile(pts[:, 1], [0, 50, 100]), 3), 'z', np.round(np.percentile(pts[:, 2], [0, 50, 100]), 3))
+                eo.to_mesh_clear()
                 hits[n] = (len(ov), round(min(zs), 2), round(max(zs), 2))
+                if 'Bucket' in ch.name:
+                    cs = np.array([list(mw @ me.polygons[i].center) for i, _ in ov[:400:20]]) if False else None
         print('CHAIN overlap tris', ch.name, hits)
     c = Vector((top.x, top.y - 0.1, 0.75))
     camera(c + Vector((0.9, -1.4, 0.35)), c, 40)

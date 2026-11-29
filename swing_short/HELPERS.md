@@ -39,3 +39,16 @@ At each boundary the camera must be exactly at the key in `swing_short/scripts/c
 1. Render your frame range to PNGs, then `ffmpeg -framerate 30 -start_number <first> -i f%04d.png -c:v libx264 -crf 16 -pix_fmt yuv420p swing_short/parts/beatX.mp4`.
 2. Contact sheet of every frame (360x640, ~30/sheet) and the scripted checks (mocap.check / intersections / hands on props) - fix everything.
 3. Commit your script `swing_short/scripts/beat_X.py` + `swing_short/parts/beatX.mp4`, push to YOUR branch (given in your prompt). Report: frames rendered, checks run, problems fixed, remaining 0.
+
+## RE-TIME 2026-11-29 (NEW VOICE, FINAL RENDER) - this replaces the timeline above
+Voice: swing_short/swing_voice.mp3 = 20.45 s (new). Render 0-21.45 s = frames 1-644. Times in swing_short/PLAN.txt (read it). frame = round(t*30)+1.
+| beat | seconds | frames | key words (Whisper) |
+|---|---|---|---|
+| 1-3 (main) | 0.00-5.10 | 1-154 | bet 1.04, fit 1.82, baby swing 2.36-2.54, soap 4.60 |
+| 4-5 | 5.10-8.10 | 154-244 | squeezed 5.28, winning the bet 6.88-7.70 -> NO celebration: he sits wedged, hands on the chains, a CONFETTI burst pops around him at 6.88 and falls onto him/the grass and settles |
+| 6-7 | 8.10-10.90 | 244-328 | friends 8.30, home 8.66, idiot in the swing 9.64-10.18 |
+| 8-9 | 10.90-14.00 | 328-421 | nine hours 11.04 (time-lapse 10.90-12.05, camera locked), park worker 12.22, screaming 13.08 |
+| 10 | 14.00-16.20 | 421-487 | firefighters 14.10, chains 15.64 |
+| 11-12 | 16.20-21.45 | 487-644 | hospital 16.84, still wearing the swing 17.50-18.14, subscribe 18.92-20.40 (keep the lower-middle clear), still moving on the last frame |
+Camera boundary keys: cams.json now keyed by the NEW times (5.10, 8.10, 10.90, 14.00, 16.20) - same positions as before.
+FINAL QUALITY: render 720x1280 (resolution_y 1280), Cycles 12 samples + denoise, no motion blur. Encode PNGs -> swing_short/parts/<beat>_720.mp4 (crf 14, 30 fps, exact frame range above). Keep every hand/no-intersection fix (write_exact, grips, wide hangers, chain/bucket overlap 0). Run your frame scan (contact sheets + mesh checks on every frame) and report numbers.
