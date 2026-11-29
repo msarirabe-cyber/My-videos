@@ -264,15 +264,17 @@ def group_c(t):
 Pf = mocap.target_fk(T, RI.M, RI.hips)
 face_pt = Vector(tuple(Pf[li(11.3), T.j('Head')])) + Vector((0, -0.04, 0.05))
 k9, k12 = CAMS['9.10'], CAMS['12.20']
+_fc = np.array(face_pt); _dk = np.array(k12['loc']) - _fc; _dk /= np.linalg.norm(_dk)   # face -> 12.20 key direction
 LOC_KEYS = [
     (9.10, Vector(k9['loc']), k9['lens']),
-    (9.75, Vector((2.55, -2.05, 1.60)), 26),      # crane up + back, pans with them (they get smaller)
-    (10.40, Vector((2.95, -1.70, 2.00)), 27),
-    (10.95, Vector((2.75, -3.95, 1.55)), 34),     # glide back down to him
-    (12.20, Vector(k12['loc']), k12['lens']),     # slow push in
+    (9.75, Vector((1.95, -1.05, 1.80)), 27),      # moves up beside the swing, pans with the friends
+    (10.40, Vector((1.30, -0.50, 1.90)), 26),     # right behind them, by the swing: the waving friend looks back toward us
+    (10.90, Vector(tuple(_fc + 2.2 * _dk)), 34),  # glide down to him (swing frame + him in frame)
+    (11.75, Vector(tuple(_fc + 1.15 * _dk)), 42), # slow push in, tight on his face
+    (12.20, Vector(k12['loc']), k12['lens']),     # quick smooth ease out to the boundary key
 ]
-pre = (9.10 - 0.65, LOC_KEYS[0][1] * 2 - LOC_KEYS[1][1], LOC_KEYS[0][2])
-post = (12.20 + 1.25, LOC_KEYS[-1][1] * 2 - LOC_KEYS[-2][1], LOC_KEYS[-1][2])
+pre = (9.10 - 0.65, LOC_KEYS[0][1] + (LOC_KEYS[0][1] - LOC_KEYS[1][1]) * 0.15, LOC_KEYS[0][2])
+post = (12.20 + 1.25, LOC_KEYS[-1][1] + (LOC_KEYS[-1][1] - LOC_KEYS[-2][1]) * 0.04, LOC_KEYS[-1][2])   # eases into the locked time-lapse key
 for t, loc, lens in [pre] + LOC_KEYS + [post]:
     f = F(t)
     cam.location = loc; cam.keyframe_insert('location', frame=f)
@@ -281,6 +283,14 @@ for o in (cam, cam.data):
     for fc in o.animation_data.action.fcurves:
         for kp in fc.keyframe_points:
             kp.interpolation = 'BEZIER'; kp.handle_left_type = kp.handle_right_type = 'AUTO'
+        fc.update()
+# land softly on the 12.20 key (the time-lapse after it is a locked camera): flat handles there
+for o in (cam, cam.data):
+    for fc in o.animation_data.action.fcurves:
+        for kp in fc.keyframe_points:
+            if int(round(kp.co.x)) == F1:
+                kp.handle_left_type = kp.handle_right_type = 'FREE'
+                kp.handle_left = (kp.co.x - 4, kp.co.y); kp.handle_right = (kp.co.x + 4, kp.co.y)
         fc.update()
 # aim: 9.10 key target -> follows the group (smoothed centroid) -> his face -> 12.20 key target
 gc = np.array([group_c((F0 + i - 1) / FPS) for i in range(N)])
@@ -291,8 +301,8 @@ fp = np.array(face_pt) + np.array([0, 0, -0.10])
 for i in range(-3, N + 4):
     t = (F0 + i - 1) / FPS
     g = gc[min(max(i, 0), N - 1)] + np.array([0, 0, 0.05])
-    w1 = float(ease((t - 9.10) / 0.55)); w2 = float(ease((t - 10.40) / 0.55))
-    x3 = float(np.clip((t - 10.95) / 1.25, 0, 1)); w3 = x3 * x3 * (3 - 2 * x3) * 0.6 + x3 * 0.4   # still moving at 12.20
+    w1 = float(ease((t - 9.10) / 0.55)); w2 = float(ease((t - 10.32) / 0.40))
+    x3 = float(np.clip((t - 11.75) / 0.45, 0, 1)); w3 = x3 * x3 * (3 - 2 * x3) * 0.6 + x3 * 0.4   # still moving at 12.20
     p = t9 * (1 - w1) + g * w1
     p = p * (1 - w2) + fp * w2
     p = p * (1 - w3) + t12 * w3
