@@ -1,0 +1,13 @@
+{
+  "_doc": "camera boundary keys (seconds): location, target (Track-To point), lens mm. Segments start and end exactly on these, still moving.",
+  "6.10":  {"loc": [0.95, -1.70, 0.75], "target": [0.0, 0.0, 0.65], "lens": 35},
+  "9.10":  {"loc": [1.70, -2.40, 1.25], "target": [0.0, -0.6, 0.90], "lens": 30},
+  "12.20": {"loc": [1.80, -3.20, 1.40], "target": [0.0, 0.0, 0.80], "lens": 32, "_note": "time-lapse: camera LOCKED here 12.20-13.50"},
+  "15.80": {"loc": [1.30, -2.00, 1.50], "target": [0.0, 0.0, 1.10], "lens": 32},
+  "18.50": {"loc": [2.50, -3.50, 1.60], "target": [0.0, -0.5, 0.90], "lens": 28},
+  "state_at_6.10": {
+    "idiot": "standing at (-0.6,-2.0) facing -X, soap gel on hair/jacket, jug already set down on the mulch at (-0.95,-2.25) upright; he starts walking to the swing",
+    "friends": "they walked over during the pour: friend1 (teen v0) at (1.6,-1.6) facing the swing, friend2 (girl) at (2.1,-1.0), friend3 (teen v1) at (1.9,-2.3); idle, eyes on the idiot",
+    "light": "evening"
+  }
+}

@@ -7,7 +7,10 @@ import chars, props, park, handpose as hp
 import mocap
 from mathutils import Vector, Matrix
 
-WHICH, SAMPLES, OUT = sys.argv[-3], int(sys.argv[-2]), sys.argv[-1]
+if len(sys.argv) >= 3 and sys.argv[-3] in ('shake', 'bottle', 'wedged', 'all'):
+    WHICH, SAMPLES, OUT = sys.argv[-3], int(sys.argv[-2]), sys.argv[-1]
+else:                       # imported as a library (preview.py / scene.py)
+    WHICH, SAMPLES, OUT = None, 16, '/tmp/cu'
 FR = 30          # frame of the idle clip used for the pose
 
 
