@@ -14,8 +14,13 @@ import chars, props, park, mocap, handpose as hp
 import closeups as cu
 
 FPS = 30
-def F(t): return int(round(t * FPS)) + 1
-F0, F1 = F(9.10), F(12.20)          # 274 .. 367
+# RE-TIME 2026-11-29: the owner-approved staging was authored on the old 9.10-12.20 s timeline.
+# It now plays in 8.10-10.90 s (frames 244-328): every story time below is on the OLD timeline
+# and F() maps it to the new frame (uniform speed-up S = 3.1/2.8; mocap clips play at speed S).
+S_OLD0, S_NEW0, S = 9.10, 8.10, 3.1 / 2.8
+def F(t): return int(round(S_NEW0 * FPS)) + 1 + int(round((t - S_OLD0) / S * FPS))
+def TOLD(i): return S_OLD0 + i * S / FPS        # old-timeline time of local frame index i
+F0, F1 = F(9.10), F(12.20)          # 244 .. 328
 N = F1 - F0 + 1
 
 args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
@@ -114,7 +119,7 @@ t_sad0, t_sad1 = 10.55, 11.05          # shoulders drop + head lowers (after the
 t_wig0, t_wig1 = 11.15, 11.85          # wiggle (tries to get out)
 t_give = 11.95                         # gives up: settles lower
 for i in range(N):
-    t = (F0 + i - 1) / FPS
+    t = TOLD(i)
     P = mocap.target_fk(T, RI.M[i:i + 1], RI.hips[i:i + 1])
     l = lateral(T, P, 0)
     sad = float(ease((t - t_sad0) / (t_sad1 - t_sad0)))
@@ -153,7 +158,7 @@ PIV_REST_INV = piv.matrix_world.inverted()
 root_i.parent = piv; root_i.matrix_parent_inverse = piv.matrix_world.inverted()
 # swing jiggles with the wiggle (small pendulum about the beam), then settles
 for i in range(-2, N + 3):
-    t = (F0 + i - 1) / FPS
+    t = TOLD(i)
     a = 0.0
     if t > t_wig0:
         dt = t - t_wig0
@@ -174,9 +179,9 @@ def friend(maker, at, face_pt, delay, end_pt, name):
     d = np.asarray(end_pt) - np.asarray(at); h1 = heading_of(d)
     turn = ((h1 - h0 + 180) % 360) - 180
     seq = mocap.Sequence(FPS)
-    seq.add('idle_still', start=2.0, end=2.0 + 0.25 + delay)
-    seq.add('walk_casual', start=0.0, blend=0.5, turn=turn)
-    seq.add('walk_casual', start=0.5, blend=0.4)
+    seq.add('idle_still', start=2.0, end=2.0 + 0.25 + delay, speed=S)
+    seq.add('walk_casual', start=0.0, blend=0.5, turn=turn, speed=S)
+    seq.add('walk_casual', start=0.5, blend=0.4, speed=S)
     res = mocap.apply(arm, seq, at=tuple(at), heading=h0, start_frame=F0)
     res.M = res.M[:N].copy(); res.hips = res.hips[:N].copy()
     res.M = hp.upright(res.T, res.M, res.hips)
@@ -217,7 +222,7 @@ LSIDE = 1.0 if np.cross(_fw, _d)[2] > 0 else -1.0
 print('LOOK side', LSIDE)
 s2 = T1.j('Spine2')
 for i in range(N):
-    t = (F0 + i - 1) / FPS
+    t = TOLD(i)
     wgt = float(ease((t - tl0) / 0.3) * ease((tl1 - t) / 0.3))
     if wgt <= 0:
         continue
@@ -233,12 +238,12 @@ for i in range(N):
 # friend 1 looks back at the idiot's eyes while he waves (owner rule: people look at each other)
 Pid = mocap.target_fk(T, RI.M, RI.hips)
 eyes_i = Pid[:, T.j('Head')] + np.array([0, 0, 0.07])
-wl = np.array([float(ease(((F0 + i - 1) / FPS - tl0 + 0.05) / 0.3) * ease((tl1 - (F0 + i - 1) / FPS) / 0.3)) for i in range(N)])
+wl = np.array([float(ease((TOLD(i) - tl0 + 0.05) / 0.3) * ease((tl1 - TOLD(i)) / 0.3)) for i in range(N)])
 for _ in range(1):
     R1.M = hp.aim_head(T1, R1.M, R1.hips, eyes_i, weights=wl, max_yaw=75)
 # the idiot watches his friends leave (eyes on the group), then looks down again
 heads = np.mean([mocap.target_fk(X[3].T, X[3].M, X[3].hips)[:, X[3].T.j('Head')] for X in (FR1, FR2, FR3)], 0) + np.array([0, 0, 0.07])
-wi = np.array([float(ease(((F0 + i - 1) / FPS - 9.30) / 0.4) * (1 - ease(((F0 + i - 1) / FPS - 10.35) / 0.45))) for i in range(N)])
+wi = np.array([float(ease((TOLD(i) - 9.30) / 0.4) * (1 - ease((TOLD(i) - 10.35) / 0.45))) for i in range(N)])
 for _ in range(1):
     RI.M = hp.aim_head(T, RI.M, RI.hips, heads, weights=wi, max_yaw=70)
 for sd, wrist, out in GRIPS:          # hands back on the chains after the head/neck change
@@ -390,7 +395,7 @@ def group_c(t):
 
 Pf = mocap.target_fk(T, RI.M, RI.hips)
 face_pt = Vector(tuple(Pf[li(11.3), T.j('Head')])) + Vector((0, -0.04, 0.05))
-k9, k12 = CAMS['9.10'], CAMS['12.20']
+k9, k12 = CAMS['8.10'], CAMS['10.90']
 _fc = np.array(face_pt); _dk = np.array(k12['loc']) - _fc; _dk /= np.linalg.norm(_dk)   # face -> 12.20 key direction
 LOC_KEYS = [
     (9.10, Vector(k9['loc']), k9['lens']),
@@ -420,13 +425,13 @@ for o in (cam, cam.data):
                 kp.handle_left = (kp.co.x - 4, kp.co.y); kp.handle_right = (kp.co.x + 4, kp.co.y)
         fc.update()
 # aim: 9.10 key target -> follows the group (smoothed centroid) -> his face -> 12.20 key target
-gc = np.array([group_c((F0 + i - 1) / FPS) for i in range(N)])
+gc = np.array([group_c(TOLD(i)) for i in range(N)])
 from mocap import smooth
 gc = smooth(gc, 4.0)
 t9, t12 = np.array(k9['target']), np.array(k12['target'])
 fp = np.array(face_pt) + np.array([0, 0, -0.10])
 for i in range(-3, N + 4):
-    t = (F0 + i - 1) / FPS
+    t = TOLD(i)
     g = gc[min(max(i, 0), N - 1)] + np.array([0, 0, 0.05])
     w1 = float(ease((t - 9.10) / 0.55)); w2 = float(ease((t - 10.22) / 0.36))
     x3 = float(np.clip((t - 11.75) / 0.45, 0, 1)); w3 = x3 * x3 * (3 - 2 * x3) * 0.6 + x3 * 0.4   # still moving at 12.20
@@ -454,7 +459,7 @@ if '--check' in args:
     from bpy_extras.object_utils import world_to_camera_view
     print('CAM key check 9.10 / 12.20:')
     for t in (9.10, 12.20):
-        scn.frame_set(F(t)); k = CAMS[f'{t:.2f}']
+        scn.frame_set(F(t)); k = CAMS[{9.10: '8.10', 12.20: '10.90'}[t]]
         print('  ', t, np.round(np.array(cam.matrix_world.translation) - k['loc'], 4), np.round(np.array(tgt.matrix_world.translation) - k['target'], 4), round(cam.data.lens - k['lens'], 3))
     sp = []
     for f in (F0, F0 + 1, F1 - 1, F1):
