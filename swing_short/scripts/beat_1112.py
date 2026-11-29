@@ -156,7 +156,7 @@ grips = []
 for sd, ch in zip(('Left', 'Right'), [c for c in lower[:2]]):
     p0 = np.array(ch.matrix_world.translation)
     d = np.array(ch.matrix_world.to_3x3() @ Vector((0, 0, -1)))
-    tz = 0.90                                 # fists low on the chain ends (clear of the medics' heads)
+    tz = 0.95                                 # fists low on the chain ends (clear of the medics' heads)
     g = p0 + d * ((p0[2] - tz) / max(-d[2], 1e-6))
     out = np.array([np.sign(g[0] - hip[0] - off[0]), 0, 0])
     # beat 8-9 recipe: fist around the chain - wrist 2.5 cm behind it, fingers forward
@@ -178,7 +178,7 @@ one = type('R', (), {})(); one.T = T; one.M = res.M[:1].copy(); one.hips = res.h
 w1 = lambda: hp.write_exact(one, F0)
 w1()
 for sd, ch, push in grips:
-    print('IDIOT GRIP', sd, round(float(hp.fit_hold(T, one, sd, ch, push, F0, w1, max_iter=24, clearance=0.004)), 4))
+    print('IDIOT GRIP', sd, round(float(hp.fit_hold(T, one, sd, ch, push, F0, w1, max_iter=24, clearance=0.009, curl_fingers=False)), 4), hp.grip_joints(T, one, sd, ch, F0, w1, clearance=0.007))
 Pg = mocap.target_fk(T, one.M, one.hips)[0]
 for sd, ch, push in grips:
     h = T.j(sd + 'Hand')
@@ -203,6 +203,65 @@ for jk in jacket:
     cu.tuck_jacket(jk, seat)
 cu.keep_outside([o for o in a[2] if o.data.materials and o.data.materials[0].name in ('IdiotJacket', 'IdiotJeans')],
                 [seat] + [o for o in seat.children if '_lug' in o.name] + lower)
+
+
+def trim_jacket(jk, kill_fn):
+    """delete jacket faces (never the gloves) whose posed centre kill_fn(c) flags"""
+    import bmesh
+    from mathutils.bvhtree import BVHTree as _B
+    dg = bpy.context.evaluated_depsgraph_get()
+    e = jk.evaluated_get(dg); me = e.to_mesh(); mw = e.matrix_world
+    kill = [p.index for p in me.polygons if kill_fn(mw @ p.center, p, mw)]
+    e.to_mesh_clear()
+    gl = [i for i, m in enumerate(jk.data.materials) if m and m.name.startswith('IdiotGloves')]
+    bm = bmesh.new(); bm.from_mesh(jk.data); bm.faces.ensure_lookup_table()
+    bmesh.ops.delete(bm, geom=[bm.faces[i] for i in kill if bm.faces[i].material_index not in gl], context='FACES')
+    bm.to_mesh(jk.data); bm.free(); jk.data.update()
+    return len(kill)
+
+
+# (a) jacket where the chain ends run past it: the chain lies ON the cloth, never through it
+from mathutils.bvhtree import BVHTree as _BV
+dg_ = bpy.context.evaluated_depsgraph_get()
+ch_trees = []
+for c_ in lower:
+    ec = c_.evaluated_get(dg_); ch_trees.append(_BV.FromObject(ec, dg_)); ch_trees[-1] = (ch_trees[-1], ec.matrix_world.inverted(), ec.matrix_world)
+def near_chain(c, p, mw):
+    for t_, inv_, mw_ in ch_trees:
+        hit = t_.find_nearest(inv_ @ c)
+        if hit[0] is not None and (mw_ @ hit[0] - c).length < 0.012:
+            return True
+    return False
+# (b) hem flaring out over the SIDE walls / lugs (where the medics hold): tucked in
+sp_ = np.array([seat.matrix_world @ v.co for v in seat.data.vertices])
+rim_ = sp_[:, 2].max(); cx_, cy_ = sp_[:, 0].mean(), sp_[:, 1].mean(); hwx = (sp_[:, 0].max() - sp_[:, 0].min()) / 2
+def over_side(c, p, mw):
+    return c.z < rim_ + 0.07 and abs(c.x - cx_) > hwx - 0.01 and abs(c.y - cy_) < d_b / 2 + 0.04
+def kill_overlap(jk, others, frames):
+    """delete the jacket faces (not gloves) that BVH-overlap any of `others` on any of `frames`"""
+    import bmesh
+    kill = set()
+    for fr_ in frames:
+        scn.frame_set(fr_); upd()
+        dg = bpy.context.evaluated_depsgraph_get()
+        e = jk.evaluated_get(dg); me = e.to_mesh(); mw = e.matrix_world
+        tj = _BV.FromPolygons([mw @ v.co for v in me.vertices], [tuple(p.vertices) for p in me.polygons]); e.to_mesh_clear()
+        for o in others:
+            if o.hide_render:
+                continue
+            eo = o.evaluated_get(dg); mo = eo.to_mesh(); mwo = eo.matrix_world
+            to = _BV.FromPolygons([mwo @ v.co for v in mo.vertices], [tuple(p.vertices) for p in mo.polygons]); eo.to_mesh_clear()
+            kill |= {i for i, _ in tj.overlap(to)}
+    gl = [i for i, m in enumerate(jk.data.materials) if m and m.name.startswith('IdiotGloves')]
+    bm = bmesh.new(); bm.from_mesh(jk.data); bm.faces.ensure_lookup_table()
+    bmesh.ops.delete(bm, geom=[bm.faces[i] for i in kill if bm.faces[i].material_index not in gl], context='FACES')
+    bm.to_mesh(jk.data); bm.free(); jk.data.update()
+    return len(kill)
+
+
+JACKET_OBJS = [o for o in a[2] if o.name == 'Object_17'] or jacket
+for jk in JACKET_OBJS:
+    print('TRIM jacket: chain-overlap', kill_overlap(jk, lower, [F0]), 'side flare', trim_jacket(jk, over_side))
 for o in [a[0], seat] + lower + gel:
     mw = o.matrix_world.copy(); o.parent = car; o.matrix_world = mw
 upd()
@@ -449,13 +508,13 @@ for key, (root, arm, meshes, mres) in MED.items():
     P0 = mocap.target_fk(Tm, mres.M, mres.hips)
     for sd, lx, ly in GRIPS[key]:
         lo_, W = lug_at(lx, ly)
-        g0 = np.array([W[:, 0].mean(), W[:, 1].mean(), W[:, 2].min()])     # bottom centre of the lug
+        g0 = np.array([W[:, 0].mean() + lx * 0.032, W[:, 1].mean(), W[:, 2].min()])   # under the OUTER half of the lug (clear of the wall)
         tg = np.array([g0 - START + car_pos(F0 + i) for i in range(N)])
         palm = np.array([0.0, 0.0, 1.0])                                   # palm up under the lug
         fing = np.array([0.0, -ly, 0.25]); fing /= np.linalg.norm(fing)    # fingers across the lug
         wr = tg - palm * 0.024 - fing * 0.075
         sh = P0[:, Tm.j(sd + 'Arm')]
-        mres.M = hp.reach(Tm, mres.M, mres.hips, sd, wr, pole=sh + np.array([0, 0.45 * ly, -0.30]))
+        mres.M = hp.reach(Tm, mres.M, mres.hips, sd, wr, pole=sh + np.array([0, 0.40 * ly, -0.65]))
         mres.M = hp.set_hand(Tm, mres.M, sd, range(N), fing, palm)
         print('REACH', key, sd, 'err', round(float(np.linalg.norm(hp.hand_pos(Tm, mres.M, mres.hips, sd)[fref] - wr[fref])), 3), 'sh-dist', round(float(np.linalg.norm(sh[fref] - wr[fref])), 3))
     write(mres)
@@ -467,13 +526,13 @@ for key, (root, arm, meshes, mres) in MED.items():
     for sd, lx, ly in GRIPS[key]:
         lo_, _ = lug_at(lx, ly)
         dd = hp.fit_hold(Tm, one, sd, lo_, (0, 0, -1.0), F0 + fref, wr1, max_iter=30, clearance=0.004, curl_fingers=False)
-        print('FIT', key, sd, round(float(dd), 4), hp.grip_joints(Tm, one, sd, [lo_, seat], F0 + fref, wr1, clearance=0.003))
+        print('FIT', key, sd, round(float(dd), 4), hp.grip_joints(Tm, one, sd, [lo_, seat] + [o for o in seat.children if '_eye' in o.name], F0 + fref, wr1, clearance=0.004))
     Pone = mocap.target_fk(Tm, one.M, one.hips)[0]
     for sd, lx, ly in GRIPS[key]:
         h = Tm.j(sd + 'Hand')
         tg = np.array([Pone[h] - car_pos(F0 + fref) + car_pos(F0 + i) for i in range(N)])
         sx = 1.0 if key == 'A' else -1.0
-        mres.M = hp.reach(Tm, mres.M, mres.hips, sd, tg, pole=P0[:, Tm.j(sd + 'Arm')] + np.array([0, 0.45 * ly, -0.30]))
+        mres.M = hp.reach(Tm, mres.M, mres.hips, sd, tg, pole=P0[:, Tm.j(sd + 'Arm')] + np.array([0, 0.40 * ly, -0.65]))
         for k in hp._subtree(Tm, h):
             mres.M[:, k] = one.M[0, k]
     # owner rule: they look at what they handle - the bucket / his face
@@ -481,6 +540,10 @@ for key, (root, arm, meshes, mres) in MED.items():
     mres.M = hp.aim_head(Tm, mres.M, mres.hips, look)
     write(mres)
     key_hide(meshes + [arm], f_hide=FWIPE)
+# medics' sleeves pressing on his jacket while they lift: that cloth is under their arms - remove the overlapped faces
+for jk in JACKET_OBJS:
+    print('TRIM jacket: medic-overlap', kill_overlap(jk, MED['A'][2] + MED['B'][2], list(range(F0, FWIPE, 3)) + [FWIPE - 1]))
+scn.frame_set(F0)
 
 # ============================================================ worker + firefighters by the empty swing frame
 WATCH = []
@@ -563,6 +626,9 @@ if '--grips' in args:                  # close-up stills of every grip, 3 angles
 if '--check' in args:
     import check_1112
     check_1112.run(globals())
+if arg('--detail'):
+    import check_1112
+    check_1112.run_detail(globals(), int(arg('--detail')))
 if '--overlap' in args:
     import check_1112
     check_1112.run_overlap(globals())

@@ -183,3 +183,21 @@ def run(g):
     print('ERRORS', len(errors))
     for e in errors[:40]:
         print('  ', e)
+
+
+def run_detail(g, f):
+    """per-object overlap breakdown at one frame"""
+    scn = g['scn']; scn.frame_set(f)
+    a, _ = g['IDI']; MED = g['MED']; seat = g['seat']; chains = g['lower']
+    S = [seat] + [o for o in seat.children if o.type == 'MESH']
+    def rows(A, B, tag):
+        for oa in A:
+            ta = wtree([oa])
+            for ob in B:
+                n = ov(ta, wtree([ob]))
+                if n:
+                    print('DETAIL', f, tag, oa.name, 'x', ob.name, n)
+    rows(a[2], chains, 'idiot-chain')
+    for k in MED:
+        rows(MED[k][2], a[2], f'med{k}-idiot')
+        rows(MED[k][2], S, f'med{k}-bucket')
