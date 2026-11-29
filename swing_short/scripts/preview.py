@@ -182,7 +182,7 @@ for sd in ('Left', 'Right'):
     for k in hp._subtree(T, h):
         res.M[:, k] = one.M[0, k]
 write(res)
-hide_between(meshes + [arm, jug] + jms, 1, F(3.25))
+# B is out of the camera's view until the glide reaches him: no pop
 for o in meshes + [arm, jug] + jms:        # hidden before 3.25 s, visible after
     pass
 cap_w = Vector(tuple(np.array(jug.matrix_world @ Vector(tuple(cap_l)))))
@@ -197,7 +197,7 @@ for i, o in enumerate(soap_objs[1:]):
     s = o.scale.copy(); f0 = F(4.05 + 0.08 * i)
     o.scale = (0, 0, 0); o.keyframe_insert('scale', frame=1); o.keyframe_insert('scale', frame=f0)
     o.scale = s; o.keyframe_insert('scale', frame=f0 + 6)
-hide_between(soap_objs, 1, F(3.25))
+
 
 # ------------------------------------------------------------- camera (one continuous move)
 cam = bpy.data.objects.new('Cam', bpy.data.cameras.new('Cam')); scn.collection.objects.link(cam); scn.camera = cam
@@ -209,13 +209,15 @@ seat = SW['seat'].matrix_world.translation + Vector((0, 0, 0.25))
 m3 = Vector(tuple(meet))
 pc = Vector(tuple(top)) + Vector((-0.05, 0, 0.0))          # owner-chosen pour angle: low front 3/4
 KEYS = [  # time, cam location, target, lens
-    (0.00, m3 + Vector((2.38, -0.96, 0.40)), m3 + Vector((-0.25, 0.05, 0.30)), 26),  # open side of the circle: every face visible
-    (1.36, m3 + Vector((1.69, -0.56, 0.30)), m3 + Vector((-0.15, 0.0, 0.30)), 30),     # push in on the clasp
-    (2.70, m3 + Vector((1.52, -0.47, 0.30)), m3 + Vector((-0.10, 0.0, 0.32)), 32),
-    (3.05, Vector((1.05, -1.75, 0.95)), seat, 35),                                    # glide to the baby swing
-    (3.66, Vector((0.75, -1.45, 0.90)), seat + Vector((0, 0, -0.05)), 38),            # slow creep on the swing
-    (4.20, pc + Vector((-1.30, -1.00, -0.22)), pc + Vector((0, 0, -0.08)), 40),       # face + jug, low front 3/4
-    (5.60, pc + Vector((-1.60, -1.25, -0.28)), pc + Vector((0, 0, -0.10)), 38),       # slow pull back
+    (0.00, m3 + Vector((1.55, -0.62, 0.30)), m3 + Vector((-0.12, 0.0, 0.30)), 32),     # starts close on the clasp ...
+    (1.36, m3 + Vector((2.30, -0.95, 0.40)), m3 + Vector((-0.25, 0.05, 0.30)), 27),     # ... pulls back: the whole group
+    (2.55, m3 + Vector((1.75, -0.62, 0.32)), m3 + Vector((-0.10, 0.0, 0.32)), 31),     # pushes in again
+    (3.15, Vector((1.05, -1.95, 0.95)), seat, 35),                                       # glide to the baby swing
+    (3.40, Vector((0.92, -1.85, 0.92)), seat + Vector((0, 0, -0.03)), 37),               # creep on the swing
+    (3.80, Vector((-0.30, -3.20, 1.10)), Vector((-0.40, -1.10, 1.15)), 26),              # wide arc (1.2 m clear of him): swing + him
+    (4.20, pc + Vector((-1.30, -1.00, -0.22)), pc + Vector((0, 0, -0.08)), 40),          # face + jug, low front 3/4 (owner's angle)
+    (5.30, pc + Vector((-1.60, -1.25, -0.28)), pc + Vector((0, 0, -0.10)), 38),          # slow pull back
+    (5.75, Vector((-0.55, -3.35, 1.05)), Vector((-0.20, -0.70, 0.85)), 30),              # arc round his left side toward the swing
 ]
 import json
 _k = json.load(open(os.path.join(HERE, 'cams.json')))['6.10']
