@@ -1,0 +1,4 @@
+cache/
+tests/*/frames/
+tests/*/*.blend
+tests/*/*.blend1
