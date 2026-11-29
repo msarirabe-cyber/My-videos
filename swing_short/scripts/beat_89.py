@@ -134,12 +134,12 @@ jeans = [o for o in imeshes if o.data.materials and o.data.materials[0].name == 
 jp = mesh_pts(jeans)
 near = jp[(jp[:, 2] < hip[2] + 0.02) & (jp[:, 1] > hip[1] - 0.10)]
 butt_z = near[:, 2].min(); hw = near[:, 0].max() - near[:, 0].min()
-d_b = 0.30
+d_b = 0.44                                   # beat45 v2 bucket (continuity)
 holes = [(P[0, T.j(sd + 'UpLeg')], P[0, T.j(sd + 'Leg')]) for sd in ('Left', 'Right')]
-w_b = hw + 2 * 0.014 + 0.004
-seat_bottom = butt_z - 0.014 - 0.002
+w_b = hw + 2 * 0.014 + 0.064
+seat_bottom = butt_z - 0.014 - 0.002 - 0.008
 top = SW['top']
-off = np.array([top.x - hip[0], top.y + 0.02 - hip[1], 0.42 - seat_bottom])
+off = np.array([top.x - hip[0], top.y - 0.02 - hip[1], 0.42 - seat_bottom])
 hl = []
 for h0, k0 in holes:
     h0 = h0 + off; k0 = k0 + off
@@ -147,11 +147,15 @@ for h0, k0 in holes:
     t = (y_wall - h0[1]) / (k0[1] - h0[1]); p = h0 + t * (k0 - h0)
     v = k0 - h0; tilt = math.degrees(math.atan2(-v[1], -v[2]))
     hl.append((p[0] - top.x, p[2] - 0.42, tilt))
-seat = props.bucket_seat(color=SW['color'], w=w_b, d=d_b, holes=hl, leg_r=0.085)
+props.BUCKET['h_back'] = 0.32; props.BUCKET['h_front'] = 0.15
+seat = props.bucket_seat(color=SW['color'], w=w_b, d=d_b, holes=hl, leg_r=0.13)
 props.hang_seat(SW, seat, 0.42)
 SW['seat'] = seat
 bpy.context.view_layer.update()
 H0 = H0 + off + np.array([0, -float(arg('--fwd', 0.0)), 0])      # tiny shift forward in the bucket: jacket back clear of the back chains
+_Rl = mocap.rot_axis(np.array([1.0, 0, 0]), math.radians(8))      # beat45: sits 8 deg forward, back clear of the rim/back chains
+for _k in hp._subtree(T, T.j('Spine')):
+    M0[0, _k] = _Rl @ M0[0, _k]
 Mi = np.repeat(M0, N, 0); Hi = np.repeat(H0, N, 0)
 chainsF = cu._front_chains(SW)          # (left = +X, right = -X)
 SW['chains'] = [o for o in bpy.data.objects if o.name.startswith('SwingChain')]
@@ -163,7 +167,7 @@ for sd, ch in zip(('Left', 'Right'), chainsF):
     p0 = np.array(ch.matrix_world.translation); d = np.array(ch.matrix_world.to_3x3() @ Vector((0, 0, -1)))
     tz = 1.02; tt = (p0[2] - tz) / max(-d[2], 1e-6); g = p0 + d * tt
     out = np.array([np.sign(g[0] - hip[0] - off[0]), 0, 0])
-    grip[sd] = (g - out * 0.022 + np.array([0, 0.085, 0]), out)      # closeups.wedged recipe: hand inside the chain, chain across the finger bases
+    grip[sd] = (g - out * 0.034 + np.array([0, 0.025, 0]), out)      # grip_v2 recipe (beats 4-5)      # closeups.wedged recipe: hand inside the chain, chain across the finger bases
 
 
 def hands_on_chains(M, hips, frames, sides=('Left', 'Right'), cr=(20, 25, 20)):
@@ -215,14 +219,11 @@ Mi = thigh_lift(Mi, lift_deg)
 
 
 def fit_grip(Mf):
-    """mesh-exact grip on the two front chains (no finger inside a link), one frame"""
-    one = type('R', (), {})(); one.M = Mf[None].copy(); one.hips = Hi[:1].copy()
-    wr1 = lambda: write(T, one.M, one.hips, res.action.name)
-    wr1()
+    """grip_v2 (beats 4-5): fist round the chain, triangle-level 0 overlaps, one frame"""
+    import grip_v2
+    one = type('R', (), {})(); one.T = T; one.M = Mf[None].copy(); one.hips = Hi[:1].copy(); one.action = res.action
     for sd, ch in zip(('Left', 'Right'), chainsF):
-        d = hp.fit_hold(T, one, sd, ch, -grip[sd][1], F0, wr1, clearance=0.009, curl_fingers=False)
-        r = hp.grip_joints(T, one, sd, ch, F0, wr1, clearance=0.007)
-        print('GRIP FIT', sd, round(float(d), 4), r)
+        grip_v2.fit_grip(one, sd, [ch], -grip[sd][1], 0, [0], F0, clr=0.0012, gclr=None)
     return one.M[0]
 
 
@@ -260,6 +261,7 @@ Ms = np.repeat(BASE[None], 1, 0)
 spine_pitch(T, Ms, Hi[:1], 0, 10)
 head_pitch(T, Ms, Hi[:1], 0, -30)
 Ms = regrip(Ms, Hi[:1], [0])
+Ms[0] = fit_grip(Ms[0])                # grip refitted for the slumped pose
 for i in range(I_SLEEP, I_AWAKE):
     Mi[i] = Ms[0]
 
@@ -316,6 +318,20 @@ for i in range(I_SCR, N):
     spine_pitch(T, Mscr, Hi, i, 9 * a)
     head_pitch(T, Mscr, Hi, i, -8 * a)
 Mscr = regrip(Mscr, Hi, range(I_SCR, N))
+# grip refitted for the leaning pose; held frames copy it, ramp frames re-reach to the fitted wrists
+_iF = I_SCR + 5
+_fit = fit_grip(Mscr[_iF])
+ARM_SUB = sorted(set(hp._subtree(T, T.j('LeftShoulder'))) | set(hp._subtree(T, T.j('RightShoulder'))))
+for i in range(_iF, N):
+    Mscr[i, ARM_SUB] = _fit[ARM_SUB]
+_Pf = mocap.target_fk(T, _fit[None], Hi[:1])[0]
+for i in range(I_SCR, _iF):
+    for sd in ('Left', 'Right'):
+        h = T.j(sd + 'Hand'); Rk = _fit[h].copy(); out = grip[sd][1]
+        P = mocap.target_fk(T, Mscr[i:i + 1], Hi[i:i + 1])[0]
+        Mscr[i:i + 1] = hp.reach(T, Mscr[i:i + 1], Hi[i:i + 1], sd, _Pf[h][None], pole=P[T.j(sd + 'Arm')] - out * POLE_IN + np.array([0, -POLE_FWD, -0.55]))
+        for k in hp._subtree(T, h):
+            Mscr[i, k] = _fit[k]
 Mi[I_SCR:] = Mscr[I_SCR:]
 # ---- zero tolerance vs the chains: cloth/skin collision. Shrinkwrap (OUTSIDE mode) on his
 #      meshes against the 4 chains pushes out ONLY vertices that would be inside a chain
@@ -654,6 +670,22 @@ if '--armcheck' in args:
                 print('ACDBG', fr, sd, n, 'arm faces at', np.round(ca.min(0), 3), np.round(ca.max(0), 3), 'torso faces at', np.round(ct.min(0), 3), np.round(ct.max(0), 3))
             if n:
                 badf.setdefault(sd, []).append((fr, n))
+    # triangle-level: idiot body vs bucket (+lugs) and vs every chain, every frame
+    def _tri(objs_, dg):
+        V_ = []; P_ = []
+        for o_ in objs_:
+            e_ = o_.evaluated_get(dg); me_ = e_.to_mesh(); mw_ = e_.matrix_world; b_ = len(V_)
+            V_ += [mw_ @ v.co for v in me_.vertices]; P_ += [tuple(b_ + i for i in pl.vertices) for pl in me_.polygons]; e_.to_mesh_clear()
+        return _B2.FromPolygons(V_, P_)
+    seat_objs = [o for o in [SW['seat']] + list(SW['seat'].children_recursive) if o.type == 'MESH']
+    tri_bad = {'bucket': [], 'chains': []}
+    for fr in (list(map(int, arg('--acf').split(','))) if arg('--acf') else range(F0, F1 + 1)):
+        scn.frame_set(fr); dg = bpy.context.evaluated_depsgraph_get()
+        body = _tri(imeshes, dg)
+        nb = len(body.overlap(_tri(seat_objs, dg))); nc = len(body.overlap(_tri(SW['chains'], dg)))
+        if nb: tri_bad['bucket'].append((fr, nb))
+        if nc: tri_bad['chains'].append((fr, nc))
+    print('TRICHECK body x bucket / chains overlapping triangle pairs:', {k: (len(v), v[:8]) for k, v in tri_bad.items()})
     print('ARMCHECK forearm/hand x torso overlapping face pairs:', {k: (len(v), v[:6]) for k, v in badf.items()} or 'none')
 # ============================================================ render
 scn.render.engine = 'CYCLES'; scn.cycles.samples = int(arg('--samples', 8)); scn.cycles.use_denoising = True
