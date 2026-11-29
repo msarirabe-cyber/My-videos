@@ -207,8 +207,13 @@ def bucket_seat(name='BucketSeat', color=(0.55, 0.03, 0.02), w=None, d=None, hol
         for sy in (-1, 1):
             fy = min(max((sy * 0.38 * d + d / 2) / d, 0.0), 1.0)
             z = (hf + (hb - hf) * (fy ** 1.6)) - 0.02
+            ex = sx * (w * 0.5 + 0.055)          # eye on an outside lug, clear of a big rider's hips/jacket
+            bpy.ops.mesh.primitive_cube_add(size=1, location=(sx * (w * 0.5 + 0.025), sy * d * 0.38, z - 0.005))
+            lug = bpy.context.object; lug.name = f'{name}_lug'; lug.scale = (0.07, 0.03, 0.025); lug.parent = ob
+            bv = lug.modifiers.new('b', 'BEVEL'); bv.width = 0.006; bv.segments = 3
+            lug.data.materials.append(ob.data.materials[0])
             bpy.ops.mesh.primitive_torus_add(major_radius=0.012, minor_radius=0.0035,
-                                             location=(sx * w * 0.47, sy * d * 0.38, z + 0.012),
+                                             location=(ex, sy * d * 0.38, z + 0.012),
                                              rotation=(0, math.pi / 2, 0))
             e = bpy.context.object; e.name = f'{name}_eye'; e.parent = ob
             e.data.materials.append(_mat('ChainSteel', (0.55, 0.56, 0.58), 0.35, metal=1.0))
@@ -273,7 +278,18 @@ def hang_seat(sw, seat, bottom_z):
     bpy.context.view_layer.update()
     chains = []
     eyes = [seat.matrix_world @ Vector(e) for e in seat['eyes']]
-    hang_l = top + Vector((-0.37, 0, 0)); hang_r = top + Vector((0.37, 0, 0))
+    HW = sw.get("hang_half", 0.62)            # wide hang points: an adult wedged in the bucket - chains pass OUTSIDE his shoulders/arms
+    hang_l = top + Vector((-HW, 0, 0)); hang_r = top + Vector((HW, 0, 0))
+    steel = _mat('ChainSteel', (0.55, 0.56, 0.58), 0.35, metal=1.0)
+    for h in (hang_l, hang_r):                   # swing hanger: clamp round the beam + shackle
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.052, minor_radius=0.008, location=h + Vector((0, 0, 0.085)),
+                                         rotation=(0, math.pi / 2, 0))
+        cl = bpy.context.object; cl.name = 'SwingHangerClamp'; cl.data.materials.append(steel)
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.016, minor_radius=0.005, location=h + Vector((0, 0, 0.022)),
+                                         rotation=(math.pi / 2, 0, 0))
+        sh = bpy.context.object; sh.name = 'SwingHangerShackle'; sh.data.materials.append(steel)
+        bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.006, depth=0.04, location=h + Vector((0, 0, 0.05)))
+        rod = bpy.context.object; rod.name = 'SwingHangerRod'; rod.data.materials.append(steel)
     for e in eyes:
         h = hang_l if e.x < top.x else hang_r
         chains.append(chain(h, e + Vector((0, 0, 0.012)), name='SwingChain'))
