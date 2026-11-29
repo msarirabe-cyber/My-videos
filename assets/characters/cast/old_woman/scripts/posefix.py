@@ -71,7 +71,7 @@ def gsmooth(x, sigma, axis=0):
 
 
 # stoop (degrees, forward flexion about the body's left-right axis), applied in each bone's own frame
-STOOP = {"Spine1": 5.0, "Spine2": 9.0, "Neck": -6.0, "Head": -4.0}
+STOOP = {"Spine1": 5.0, "Spine2": 9.0, "Neck": -4.0, "Head": -1.0}
 FINGER_RELAX = {"Index": (8, 14, 10), "Middle": (11, 17, 12), "Ring": (14, 20, 14), "Pinky": (18, 24, 16), "Thumb": (10, 10, 8)}
 THUMB_AX = {1: (0.0, 0.0, 1.0), 2: (1.0, 0.0, 0.0), 3: (1.0, 0.0, 0.0)}   # thumb opposes about +Z (see hands.py)
 
@@ -287,6 +287,31 @@ def smooth_hips_keep_feet(T, M, hips, sigma=1.5):
     return M, hips
 
 
+def knee_guard(T, M, hips, min_deg=-3.0):
+    """geometric knee check on every frame (thigh line vs shin, signed about the knee's own hinge axis = Leg local +X):
+    where a knee is straighter than min_deg (bent backwards), rotate the shin forward about that axis"""
+    out = 0
+    for s in ("Left", "Right"):
+        iu, il, ia = T.map[s + 'UpLeg'], T.map[s + 'Leg'], T.map[s + 'Foot']
+        P = target_fk(T, M, hips)
+        u = P[:, il] - P[:, iu]; v = P[:, ia] - P[:, il]
+        ax = M[:, il][:, :, 0]
+        cosang = (u * v).sum(-1) / (np.linalg.norm(u, axis=-1) * np.linalg.norm(v, axis=-1) + 1e-9)
+        ang = np.degrees(np.arccos(np.clip(cosang, -1, 1)))
+        sign = np.sign((np.cross(u, v) * ax).sum(-1)); sign[sign == 0] = 1
+        sang = np.where((sign < 0) & (ang >= 3), -ang, ang)
+        need = np.maximum(0.0, min_deg - sang)
+        if need.max() <= 0:
+            continue
+        from scipy.ndimage import maximum_filter1d
+        need = gsmooth(maximum_filter1d(need, 5), 1.0)
+        R = rot_axis(ax, np.radians(need))
+        for j in descendants(T, il):
+            M[:, j] = R @ M[:, j]
+        out = max(out, int((need > 0.01).sum()))
+    return M, out
+
+
 def bases_from_M(T, M):
     B = np.empty_like(M)
     for i in range(len(T.bnames)):
@@ -385,7 +410,12 @@ def apply_clean(arm, seq, start_frame=1, at=(0.0, 0.0), heading=0.0, floor_z=0.0
     M = stoop(T, M, hips, stoop_scale)
     M = level_head(T, M, hips)
     rad = body_radii(T)
-    M = fix_arms(T, M, hips, rad)
+    # arms clear the CLOTHES, not just the skin: torso / thigh capsules + garment thickness for the arm push
+    rad_arms = dict(rad)
+    for k_ in ("torso", "l_thigh", "r_thigh"):
+        if k_ in rad_arms:
+            rad_arms[k_] += 0.02
+    M = fix_arms(T, M, hips, rad_arms)
     M, info['stance_widen_deg'] = widen_stance(T, M, hips, rad)
     M, info['clamped_pre'] = clamp_limits(T, M, arm)
     if plant:
@@ -395,8 +425,17 @@ def apply_clean(arm, seq, start_frame=1, at=(0.0, 0.0), heading=0.0, floor_z=0.0
         M, hips, finfo = mocap.foot_plant(T, M, hips, seq.fps, floor_z)
         info.update(finfo)
         M, hips = smooth_hips_keep_feet(T, M, hips, hips_sigma)
-        M = knees_apart(T, M, hips, rad)
+        M = knees_apart(T, M, hips, rad, margin=0.01, iters=8)
+        M = fix_arms(T, M, hips, rad_arms)     # hands resting on thighs after planting: push the arm out, feet untouched
+        # the push can switch on/off between frames: smooth the arm chains (world rotations) only
+        Ms, _ = smooth_motion(M, hips, 2.5, median=0)
+        for side_ in ("Left", "Right"):
+            ia_ = T.j(side_ + "Shoulder")
+            if ia_ is not None:
+                for j_ in descendants(T, ia_):
+                    M[:, j_] = Ms[:, j_]
     M, info['clamped_post'] = clamp_limits(T, M, arm)
+    M, info['knee_guard_frames'] = knee_guard(T, M, hips)
     act = write_action(T, M, hips, start_frame, name or ('mocap_' + '+'.join(i['clip'] for i in seq.items)))
     clean_action(arm, act, start_frame, relax)
     smooth_action_upper(arm, act, 1.2, 1.6)
@@ -438,6 +477,49 @@ def smooth_action_upper(arm, act, sigma=1.2, arm_sigma=None, bones=None):
             c = co[k].reshape(n, 2); c[:, 1] = q[:, k]
             fcs[k].keyframe_points.foreach_set("co", c.ravel())
             fcs[k].update()
+
+
+ARM_CHAIN = {"Left": ["LeftShoulder", "shoulder01.L", "LeftArm", "upperarm02.L", "LeftForeArm", "lowerarm02.L", "LeftHand"],
+             "Right": ["RightShoulder", "shoulder01.R", "RightArm", "upperarm02.R", "RightForeArm", "lowerarm02.R", "RightHand"]}
+
+
+def smooth_action_local(arm, act, frames, bones, sigma=4.0, radius=6, loc=False):
+    """blend a strongly smoothed version of the given bones' rotation (and optionally location) curves in ONLY
+    around the listed frames (eased window), for shaking left after the global pass"""
+    if not frames:
+        return
+    groups = {}
+    for fc in act.fcurves:
+        if fc.data_path.startswith('pose.bones["'):
+            bn = fc.data_path.split('"')[1]
+            kind = fc.data_path.rsplit(".", 1)[1]
+            if bn in bones and (kind == "rotation_quaternion" or (loc and kind == "location")):
+                groups.setdefault((bn, kind), {})[fc.array_index] = fc
+    for (bn, kind), d in groups.items():
+        fcs = [d[i] for i in sorted(d)]
+        n = len(fcs[0].keyframe_points)
+        if n < 8:
+            continue
+        co = [np.empty(n * 2) for _ in fcs]
+        for c, fc in zip(co, fcs):
+            fc.keyframe_points.foreach_get("co", c)
+        fr = co[0].reshape(n, 2)[:, 0]
+        v = np.stack([c.reshape(n, 2)[:, 1] for c in co], 1)
+        if kind == "rotation_quaternion":
+            for t in range(1, n):
+                if np.dot(v[t], v[t - 1]) < 0:
+                    v[t] = -v[t]
+        sm = gsmooth(v, sigma)
+        w = np.zeros(n)
+        for f in frames:
+            w = np.maximum(w, np.clip(1.0 - np.abs(fr - f) / radius, 0, 1))
+        w = 0.5 - 0.5 * np.cos(np.pi * w)
+        v = v * (1 - w[:, None]) + sm * w[:, None]
+        if kind == "rotation_quaternion":
+            v /= np.linalg.norm(v, axis=1, keepdims=True)
+        for k, (c, fc) in enumerate(zip(co, fcs)):
+            cc = c.reshape(n, 2); cc[:, 1] = v[:, k]
+            fc.keyframe_points.foreach_set("co", cc.ravel()); fc.update()
 
 
 def face_bones(arm):

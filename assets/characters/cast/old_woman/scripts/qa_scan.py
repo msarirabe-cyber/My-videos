@@ -66,7 +66,12 @@ def scan(rig, f0, f1, floor_z=0.0, feet=True):
             side = (hipL - hipR).normalized()                      # her left
             # knee: bending = shin goes BACK -> (thigh x shin) points to her LEFT... use the hip's left axis
             th, kn, an = _head(rig, s + "UpLeg"), _head(rig, s + "Leg"), _head(rig, s + "Foot")
-            J[s + "Knee"].append(signed_hinge(th, kn, an, side))
+            # sign from the knee's own hinge axis (Leg bone local +X = flexion on this rig, follows any leg twist /
+            # lying / kneeling): normal bend = (thigh x shin) along +X
+            ax_ = (_world(rig, s + "Leg").to_3x3() @ Vector((1, 0, 0))).normalized()
+            u_, v_ = (kn - th), (an - kn)
+            ang_ = math.degrees(u_.angle(v_)) if u_.length > 1e-6 and v_.length > 1e-6 else 0.0
+            J[s + "Knee"].append(ang_ if u_.cross(v_).dot(ax_) >= 0 or ang_ < 3 else -ang_)
             # elbow: forearm folds toward the front of the upper arm; axis = upper arm's own flexion axis
             sh, el, wr = _head(rig, s + "Arm"), _head(rig, s + "ForeArm"), _head(rig, s + "Hand")
             arm_m = _world(rig, s + "Arm").to_3x3()
@@ -111,6 +116,9 @@ def scan(rig, f0, f1, floor_z=0.0, feet=True):
         rq = hp(q)
         jr = np.degrees(2 * np.linalg.norm(np.diff(rq, 2, axis=0), axis=1)) if len(q) > 3 else np.zeros(1)
         jit[b] = (round(float(jp.max()), 2), round(float(jr.max()), 2), int(((jp > 2.0) | (jr > 2.0)).sum()))
+        bf = np.nonzero((jp > 2.0) | (jr > 2.0))[0]
+        if len(bf):
+            R.setdefault("jitter_frames", {})[b] = [int(x) + f0 + 1 for x in bf]
     R["jitter"] = jit
     R["jitter_fail"] = sum(v[2] for v in jit.values())
     # joints (CLAUDE 10.2): elbow 0-145 (never > 150 folded), knee -5..140, wrist 80 down / 70 up, 20/30 side

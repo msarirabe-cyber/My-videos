@@ -74,6 +74,18 @@ def process(clip, hips_sigma):
         sig += 0.5
         posefix.smooth_action_upper(rig, act, 0.6, sig - 0.4)
         r = scan_jitter_only(*res.frames)
+    # still shaking somewhere: smooth only there (arm chain for a hand/arm, whole body + pelvis for the trunk)
+    for it in range(8):
+        if not r["jitter_fail"]:
+            break
+        for b, frs in r.get("jitter_frames", {}).items():
+            if "Hand" in b or "Arm" in b or "Shoulder" in b:
+                side = "Left" if b.startswith("Left") else "Right"
+                posefix.smooth_action_local(rig, act, frs, set(posefix.ARM_CHAIN[side]), 3.0 + 1.5 * it, radius=6 + it)
+            else:
+                allb = {pb.name for pb in rig.pose.bones}
+                posefix.smooth_action_local(rig, act, frs, allb, 2.5 + it, radius=6 + it, loc=True)
+        r = scan_jitter_only(*res.frames)
     rep = mocap.check(rig, res, obstacles=obstacles, verbose=False)
     q = qa_scan.scan(rig, *res.frames)
     nfail = (len(rep["floor"]) + sum(len(v) for v in rep["props"].values()) + sum(v[0] for v in rep["self"].values())

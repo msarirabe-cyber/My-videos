@@ -13,6 +13,8 @@ for o in outfits.OUTFITS:
 outfits.set_outfit("cardigan_skirt")
 rep = limits.add(rig)
 json.dump(rep, open(os.path.join(HERE, "..", "joint_limits.json"), "w"), indent=1)
+for pb in rig.pose.bones:
+    pb.rotation_mode = 'QUATERNION'      # the library actions key rotation_quaternion (Euler mode would ignore them)
 posefix.relax_hands(rig)
 face.set_expression(rig, "neutral")
 TEXD = os.path.abspath(os.path.join(HERE, "..", "textures"))

@@ -6,11 +6,11 @@ import bpy
 
 HAIR = "elvs_50s_updo"
 OUTFITS = {
-    # dusty-rose cable-knit cardigan-style sweater, grey-blue midi skirt, dark flats
-    "cardigan_skirt": dict(pieces=["mindfront_knitted_sweater_02", "elvs_gored_midi_skirt", "toigo_flats"]),
+    # dusty-rose cable-knit cardigan-style sweater, charcoal-blue below-knee pencil skirt, dark flats
+    "cardigan_skirt": dict(pieces=["mindfront_knitted_sweater_02", "elvs_pencil_skirt", "toigo_flats"]),
     # soft lavender high-neck knit top, taupe slacks, dark lace-up shoes
     "knit_slacks": dict(pieces=["mindfront_knitted_sweater_01", "mindfront_female_trousers_1", "mindfront_shoes_oxford_female"]),
-    # camel wool coat (long jacket) over a dark skirt, brown ankle boots
+    # camel wool coat-dress (long jacket + matching skirt), brown ankle boots
     "coat": dict(pieces=["toigo_female_suit", "toigo_ankle_boots_female"]),
 }
 SHOES = ["toigo_flats", "mindfront_shoes_oxford_female", "toigo_ankle_boots_female"]

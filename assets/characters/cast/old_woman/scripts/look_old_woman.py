@@ -17,7 +17,7 @@ MPFB = os.path.expanduser("~/.config/blender/4.2/extensions/.user/user_default/m
 # garment -> (diffuse in ../textures, normal map (MakeHuman pack, copied to ../textures), roughness, sheen)
 GARMENTS = {
     "mindfront_knitted_sweater_02": ("ow_sweater_diffuse.png", "Knitted_Sweater_02_NRM.png", 0.9, 0.5),
-    "elvs_gored_midi_skirt": ("ow_skirt_diffuse.png", "gored_skirt_normals.png", 0.85, 0.25),
+    "elvs_pencil_skirt": ("ow_skirt_diffuse.png", "pencil_skirt_normals.png", 0.85, 0.25),
     "toigo_flats": ("ow_flats_diffuse.png", None, 0.45, 0.0),
     "mindfront_knitted_sweater_01": ("ow_knit_diffuse.png", "Knitted_Sweater_01_NRM.png", 0.9, 0.5),
     "mindfront_female_trousers_1": ("ow_slacks_diffuse.png", None, 0.85, 0.2),
@@ -50,9 +50,7 @@ def cloth_material(mat, diffuse, normal, rough, sheen):
     bs.inputs['Sheen Weight'].default_value = sheen
     bs.inputs['Sheen Roughness'].default_value = 0.5
     bs.inputs['Specular IOR Level'].default_value = 0.3
-    if d.image and d.image.depth in (32, 64):
-        nt.links.new(d.outputs['Alpha'], bs.inputs['Alpha'])
-        mat.blend_method = 'HASHED'
+    # garments are opaque (some MakeHuman textures carry alpha cut-outs, e.g. the pencil skirt's)
     if normal and os.path.exists(os.path.join(mhlook.TEX, normal)):
         n = _tex(nt, img(normal, False), (-400, -200))
         nm = _new(nt, 'ShaderNodeNormalMap', (0, -200)); nm.inputs['Strength'].default_value = 0.7

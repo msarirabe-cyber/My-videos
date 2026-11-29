@@ -55,8 +55,8 @@ rgb = detail(L, m, 20, 0.55, 1.5)[..., None] * np.array([0.42, 0.25, 0.27])
 rgb[bg] = (0.42, 0.25, 0.27)
 save(rgb, al, "ow_sweater_diffuse.png", 2048)
 
-# 2 midi skirt: grey -> soft charcoal-blue wool
-a, al = load(f"{C}/elvs_gored_midi_skirt/goredskirttex1.png")
+# 2 pencil skirt: vintage cloth -> soft charcoal-blue wool
+a, al = load(f"{C}/elvs_pencil_skirt/clothtexturevintagelv.png")
 L = lum(a); m = L > 0.03
 rgb = detail(L, m, 16, 0.7, 1.3)[..., None] * np.array([0.13, 0.15, 0.20])
 save(rgb, al, "ow_skirt_diffuse.png", 2048)
@@ -107,9 +107,7 @@ cloth = (L > 0.08) & (L < 0.45) & (sat(a) < 0.25)
 coat = detail(L, cloth, 24, 0.75, 1.3)[..., None] * np.array([0.46, 0.33, 0.20])
 rgb = a.copy()
 rgb[cloth] = coat[cloth]
-# skirt pieces (lower-middle column of the atlas) a darker brown-grey
-skirt = cloth & (xx > 0.4) & (xx < 0.62) & (yy > 0.42)
-rgb[skirt] = (detail(L, cloth, 24, 0.75, 1.3)[..., None] * np.array([0.16, 0.13, 0.11]))[skirt]
+# (one colour for every cloth piece: reads as a camel coat dress, no odd panels)
 save(rgb, al, "ow_coat_diffuse.png", 2048)
 
 # 8 ankle boots: grey -> dark brown suede

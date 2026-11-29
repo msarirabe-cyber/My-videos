@@ -91,3 +91,28 @@ def tuck(inner, outer, body, rig, below=0.03):
             moved += 1
     set_rest_world(inner, new)
     return moved
+
+
+def covered_body_verts(body, garment, maxd=0.04):
+    """body vertices (rest pose) whose outward normal ray meets the garment within maxd: those are under the cloth
+    and are hidden by the outfit mask, so skin can never poke through a tight garment while moving"""
+    import bmesh
+    Wb = rest_world(body)
+    bm = bmesh.new(); bm.from_mesh(body.data)
+    for v, p in zip(bm.verts, Wb):
+        v.co = Vector(p)
+    bm.normal_update()
+    tg = bvh_of(garment)
+    out = []
+    for v in bm.verts:
+        n = v.normal
+        if n.length < 0.5:
+            continue
+        h = tg.ray_cast(v.co + n * 0.0005, n, maxd)
+        if h[0] is None:
+            # skin already OUTSIDE a tight garment in the rest pose: the cloth is just behind the skin
+            h = tg.ray_cast(v.co, -n, 0.025)
+        if h[0] is not None:
+            out.append(v.index)
+    bm.free()
+    return out
