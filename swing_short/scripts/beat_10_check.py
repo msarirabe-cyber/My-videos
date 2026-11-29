@@ -34,3 +34,19 @@ for fr in range(F0, F1 + 1, 3):
     scn.frame_set(fr); _sm.append((fr, round(float(cu.body_pts([seat])[:, 2].min() - GROUND), 4)))
 print('BUCKET bottom above mulch (m) per 3rd frame:', _sm[-6:])
 print('CHECK done')
+
+# helmet/head clearance: min mesh distance between each firefighter's head region (helmet+mask) and the idiot's head
+def _headpts(arm_, res_, r=0.22):
+    P_ = cu.body_pts(mocap.body_meshes(arm_)); f_ = scn.frame_current - F0
+    hd = mocap.target_fk(res_.T, res_.M[f_:f_ + 1], res_.hips[f_:f_ + 1])[0][res_.T.j('Head')]
+    return P_[np.linalg.norm(P_ - hd, axis=1) < r]
+_hmin = {}
+for fr in range(F0, F1 + 1, 2):
+    scn.frame_set(fr)
+    ih = _headpts(a_arm, I_res, 0.16)
+    for nm in ('ffA', 'ffB'):
+        fh = _headpts(CHARS[nm][0], CHARS[nm][1])[::3]
+        d_ = _mind(ih[::3], fh)
+        if d_ < _hmin.get(nm, (9, 0))[0]:
+            _hmin[nm] = (round(d_, 3), fr)
+print('HELMET/HEAD mesh min distance to the idiot head (m, frame):', _hmin)

@@ -265,7 +265,7 @@ def cutter_pose(fr):
         s = 1.0; Jw = C[FIRST]
     elif fr < AIM[1]:
         u = ramp(fr, *AIM); Jw = C[FIRST] * (1 - u) + C[SECOND] * u
-        Jw = Jw + np.array([0, 0.09, 0]) * math.sin(math.pi * u)      # back off the chains while moving across
+        Jw = Jw + np.array([0, 0.06, -float(arg('--carry', 0.40))]) * math.sin(math.pi * u)      # carried across low and level (jaws forward), clear of the chains
     else:
         Jw = C[SECOND]
     hc = HC.get(fr, np.array([B_AT[0], B_AT[1] - 0.42, STOOL_TOP + 1.26]))      # hands in front of his (turned) chest
@@ -317,7 +317,7 @@ def RIM(fr):
 def TGT_WORK(fr):                               # the firefighters' work: the jaws, then the bucket going down
     u = ramp(fr, LOW[0], LOW[1]); return JAW(fr) * (1 - u) + RIM(fr) * u
 def TGT_IDIOT(fr):                              # the cutter above him, then firefighter A easing him down
-    u = ramp(fr, LOW[0], LOW[0] + 12); return JAW(fr) * (1 - u) + np.array([-0.62, -0.10, 1.05]) * u
+    u = ramp(fr, LOW[0], LOW[0] + 12); return JAW(fr) * (1 - u) + np.array([-0.48, -0.70, 1.0]) * u
 I_res.M = hp.aim_head(T, I_res.M, I_res.hips, np.array([TGT_IDIOT(F0 + i) for i in Fr]))
 write(I_res)
 
@@ -555,7 +555,7 @@ ra.M = ra.M[:N].copy(); ra.hips = ra.hips[:N].copy()
 ra.M = hp.upright(ra.T, ra.M, ra.hips)
 TA = ra.T
 for i in Fr:                               # bends forward from the hips as he eases the bucket down
-    lean(ra, i, float(arg('--abase', 8)) + float(arg('--alean', 35)) * ramp(F0 + i, LOW[0], LOW[1] - 1))   # leans further in while lowering
+    lean(ra, i, float(arg('--abase', 8)) + float(arg('--alean', 18)) * ramp(F0 + i, LOW[0], LOW[1] - 1))   # leans further in while lowering
 _PA = mocap.target_fk(TA, ra.M, ra.hips)
 _ank = {sd: _PA[:, TA.j(sd + 'Foot')].copy() for sd in ('Left', 'Right')}
 _sh = np.array([[*(A_DIR * float(arg('--afwd', 0.12)) * ramp(F0 + i, LOW[0], LOW[1])), 0] for i in Fr])
@@ -586,6 +586,7 @@ d = hold_rigid(ra, 'Right', seat_w, 0, jeans_o, (0, 0, 1), np.array([0.25, -0.35
 print('A grip (knee)', round(d, 4))
 refine_grips(ra)
 
+IDT = {}
 # ================================================================== the idiot's hands
 # he grips the two FRONT chains (closeups.wedged recipe: hand inside the chain, palm on it, fingers
 # wrapping round it) until that chain is cut, then lets go and holds the bucket's side rim
@@ -610,10 +611,29 @@ for sd, s_ in (('Right', -1), ('Left', +1)):                 # he faces -Y: his 
     zt = max(z for z, h_ in hits); xw = [h_ for z, h_ in hits if z <= zt - 0.01][-1][0]
     rim = np.array([xw - s_ * 0.007, 0.0, zt])
     fwd_r = np.array([s_ * 1.0, 0, -0.35]); fwd_r /= np.linalg.norm(fwd_r)
-    d = hold_rigid(I_res, sd, seat_w, rel + 12, seat, (0, 0, 1), np.array([s_ * 0.4, 0.15, -0.3]), fwd_r, np.array([0, 0, -1.0]),
+    d = hold_rigid(I_res, sd, seat_w, rel + 12, seat, (0, 0, 1), np.array([s_ * 0.08, 0.40, -0.30]), fwd_r, np.array([0, 0, -1.0]),
                    rim + np.array([0, 0, 0.03]) - fwd_r * 0.06, start_i=rel + 12)
     print('IDIOT rim grip', sd, round(d, 4), 'rim', np.round(rim, 3))
+    IDT[sd] = (rel, out, GRIPS[-2], GRIPS[-1])
 refine_grips(I_res)
+# let-go path: the hand first slides INWARD off the chain (it holds the chain from the inside), then
+# down to the rim - the forearm never crosses the chain line
+for sd, (rel, out, gc, gr) in IDT.items():
+    a_, b_ = rel, min(N, rel + 13)
+    h_ = T.j(sd + 'Hand'); sub = hp._subtree(T, h_)
+    p0 = np.array(gc['tg'][max(0, rel - 1)]); pin = p0 - out * 0.09 + np.array([0, 0.0, -0.03])
+    Rc = I_res.M[max(0, rel - 1)].copy(); Rr = I_res.M[min(N - 1, rel + 13)].copy()
+    tg = hp.hand_pos(T, I_res.M, I_res.hips, sd).copy()
+    for i in range(a_, b_):
+        w = float(ease((i - a_ + 1) / (b_ - a_ + 1)))
+        tg[i] = p0 + (pin - p0) * float(ease(w / 0.35)) if w < 0.35 else pin + (np.array(gr['tg'][i]) - pin) * float(ease((w - 0.35) / 0.65))
+    Msub = hp.reach(T, I_res.M[a_:b_], I_res.hips[a_:b_], sd, tg[a_:b_], pole=gr['pole'][a_:b_])
+    I_res.M[a_:b_] = Msub
+    for i in range(a_, b_):
+        w = float(ease((i - a_ + 1) / (b_ - a_ + 1)))
+        for k in sub:
+            I_res.M[i, k] = mocap.slerp_mats(Rc[k:k + 1], Rr[k:k + 1], np.array([[w]]))[0]
+write(I_res)
 
 
 # ================================================================== park worker, ~2 m back, watching
