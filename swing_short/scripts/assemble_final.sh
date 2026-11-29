@@ -13,6 +13,11 @@ N7=$(ffprobe -v error -count_frames -select_streams v -show_entries stream=nb_re
 ffmpeg -y -loglevel error -i /tmp/fin/a7.mp4 -i /tmp/fin/a8.mp4 -filter_complex \
   "[0:v]tpad=stop_mode=clone:stop=5[x];[x][1:v]xfade=transition=fade:duration=$(python3 -c "print(5/30)"):offset=$(python3 -c "print($N7/30)"),format=yuv420p[v]" \
   -map "[v]" -c:v libx264 -crf 12 -r 30 /tmp/fin/a7x.mp4 && rm /tmp/fin/a7.mp4 /tmp/fin/a8.mp4 && mv /tmp/fin/a7x.mp4 /tmp/fin/a7.mp4
+# 16.20: medics arrive (time jump) -> same 5-frame dissolve into beat 11-12
+N7=$(ffprobe -v error -count_frames -select_streams v -show_entries stream=nb_read_frames -of csv=p=0 /tmp/fin/a7.mp4)
+ffmpeg -y -loglevel error -i /tmp/fin/a7.mp4 -i /tmp/fin/a9.mp4 -filter_complex \
+  "[0:v]tpad=stop_mode=clone:stop=5[x];[x][1:v]xfade=transition=fade:duration=$(python3 -c "print(5/30)"):offset=$(python3 -c "print($N7/30)"),format=yuv420p[v]" \
+  -map "[v]" -c:v libx264 -crf 12 -r 30 /tmp/fin/a7x.mp4 && rm /tmp/fin/a7.mp4 /tmp/fin/a9.mp4 && mv /tmp/fin/a7x.mp4 /tmp/fin/a7.mp4
 ls /tmp/fin/a*.mp4 | sort -V | sed "s#^#file '#;s#\$#'#" > /tmp/fin/list.txt
 ffmpeg -y -loglevel error -f concat -safe 0 -i /tmp/fin/list.txt -c copy /tmp/fin/video.mp4
 read HX HY < $P/idiot_head.txt; HX=$(python3 -c "print(min(max($HX,0.12),0.86))"); HY=$(python3 -c "print(min(max($HY,0.2),0.8))")
