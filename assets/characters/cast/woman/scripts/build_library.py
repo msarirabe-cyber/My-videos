@@ -15,7 +15,9 @@ STRONG = os.environ.get("WOMAN_STRONG") == "1"
 PASSES, WS, WP, LIFT = (10, 2.5, 6, 0.025) if STRONG else (6, 1.5, 4, 0.02)
 if os.environ.get("WOMAN_STRONG") == "2":
     PASSES, WS, WP, LIFT = (14, 4.0, 8, 0.03)
-EDGE_CROP = os.environ.get("WOMAN_STRONG") == "2"
+EDGE_CROP = os.environ.get("WOMAN_STRONG") in ("2", "3")
+if os.environ.get("WOMAN_STRONG") == "3":
+    PASSES, WS, WP, LIFT = (14, 4.0, 8, 0.03)
 CAP = 12.0                                  # seconds kept of long takes (they say "use a section")
 SEATED = {"sit_down_get_up", "get_up_from_chair", "sit_stool_stand_up", "sit_on_stool", "typing_laptop",
           "tv_channel_surf", "drive"}
@@ -212,6 +214,33 @@ for clip in clips:
             act = libtools.own_action(rig, name)
             libtools.strip_bones(act, fb)
             r["feet_fix3_cm"] = round(libtools.fix_feet(rig, f0, f1, T), 2)
+        if os.environ.get("WOMAN_STRONG") == "3":     # jitter loop again AFTER the feet/slide fixes
+            LEG = ("UpLeg", "Leg", "Foot", "Hips")
+            passes = 0
+            for it in range(PASSES):
+                sm = libtools.scan_motion(rig, f0, f1, T)
+                shaky = [b for b, v in sm["jitter"].items() if v[2] > 0]
+                if not shaky:
+                    break
+                passes += 1
+                up = {}
+                for b in shaky:
+                    pb = rig.pose.bones[b]
+                    while pb is not None:
+                        if not any(k in pb.name for k in LEG):
+                            up[pb.name] = 1.0
+                        pb = pb.parent
+                if up:
+                    libtools.smooth_action(act, 0.0, per_bone=up)
+                legs = [b for b in shaky if any(k in b for k in LEG)]
+                if legs:
+                    chain = set()
+                    for b in legs:
+                        side = "Left" if b.startswith("Left") else "Right" if b.startswith("Right") else None
+                        chain |= {f"{sd}{k}" for sd in ([side] if side else ["Left", "Right"]) for k in ("UpLeg", "Leg", "Foot")}
+                        chain |= {"upperleg02.L", "upperleg02.R", "lowerleg02.L", "lowerleg02.R"} if not side else set()
+                    libtools.smooth_window(act, chain | ({"Hips"} if "Hips" in legs else set()), sm["jitter_bad"], f0, WS, WP)
+            r["late_smooth_passes"] = passes
         nb, na = libtools.compress(act)
         r["keys"] = (nb, na)
         for attempt in range(3):
@@ -228,7 +257,8 @@ for clip in clips:
             masks(True)
             seat = [o for o in obstacles if o.name.startswith("Chair_seat")]
             for _ in range(3):              # a seat the body sinks into -> lower the seat (legs shorten with it)
-                pen = [max(d for _, d in v) for k, v in chk["props"].items() if k.startswith("Chair_seat")]
+                pen = [max(d for _, d in v) for k, v in chk["props"].items() if k.startswith("Chair_seat")
+                   and any(x in k for x in ("hips", "thigh", "torso"))]     # only the sitting parts lower the seat
                 if not seat or not pen:
                     break
                 dz = (max(pen) + 0.3) / 100

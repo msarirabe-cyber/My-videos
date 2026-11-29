@@ -29,7 +29,7 @@ def trim(hair, rig, extra=0.0):
         a, b = W[u], W[v]
         za, zb = a.z - cut_z(a, neck_z), b.z - cut_z(b, neck_z)
         t = za / (za - zb)
-        newv = v.co.lerp(u.co, 0.0) * (1 - 0) if False else u.co.lerp(v.co, t)
+        newv = u.co.lerp(v.co, t)
         v.co = newv
         moved.add(v)
     dele = [v for v in below if v not in moved]

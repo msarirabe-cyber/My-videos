@@ -48,6 +48,28 @@ def palm(rig, side):
     return c, d, n, k
 
 
+def best_frame(rig, clip, score):
+    """the frame of a clip where score(c, d, n, k, hips) is highest (right hand)"""
+    rig.animation_data_create()
+    rig.animation_data.action = bpy.data.actions["woman__" + clip]
+    a = rig.animation_data.action
+    best = (-1e9, 1)
+    for f in range(int(a.frame_range[0]), int(a.frame_range[1]) + 1, 2):
+        bpy.context.scene.frame_set(f)
+        hips = rig.matrix_world @ rig.pose.bones["Hips"].head
+        sc_ = score(*palm(rig, "Right"), hips)
+        if sc_ > best[0]:
+            best = (sc_, f)
+    rig.animation_data.action = None
+    print("BEST", clip, best, flush=True)
+    return best[1]
+
+
+def reach(c, d, n, k, hips):
+    v = c - hips; v.z = 0
+    return v.length + 0.3 * min(c.z, 1.2)
+
+
 def fingers(rig, side, angs, thumb):
     for F, (a1, a2, a3) in angs.items():
         for k, ang in zip((1, 2, 3), (a1, a2, a3)):
@@ -73,41 +95,91 @@ def front_of(rig, c, n, k, side_w=0.5, up=0.25):
     return (fwd + Vector((0, 0, up)) + k * side_w).normalized()
 
 
-RELAX = {"Index": (8, 14, 10), "Middle": (11, 17, 12), "Ring": (14, 20, 14), "Pinky": (18, 24, 16)}
+RELAX = {"Index": (16, 26, 16), "Middle": (20, 28, 18), "Ring": (24, 30, 18), "Pinky": (28, 32, 18)}
+RTHUMB = (8, 14, 12)
 
-# 1 relaxed + 2 fist (standing idle)
+# 1 relaxed + 2 fist (walking, the arm swinging free beside the hip)
 rig = load()
-pose(rig, "idle_still", 40)
-fingers(rig, "Right", RELAX, (0, 8, 10))
+pose(rig, "point", best_frame(rig, "point", reach))
+fingers(rig, "Right", RELAX, RTHUMB)
 c, d, n, k = palm(rig, "Right")
-shot("1_relaxed", c, Vector((-0.6, -1, 0.15)), 0.38)
-fingers(rig, "Right", {"Index": (85, 100, 60), "Middle": (88, 100, 60), "Ring": (88, 100, 60), "Pinky": (88, 100, 60)},
-        (25, 35, 30))
-shot("2_fist", c, Vector((-0.6, -1, 0.15)), 0.38)
+view = (n.cross(d)).normalized() * 0.6 + Vector((0, 0, 0.3)) + (-n) * 0.5
+view = Vector((view.x, view.y, view.z))
+shot("1_relaxed", c, view, 0.36)
+core = props.handle(c + n * (0.012 + 0.012), k)          # 1.5 cm core in the palm -> a natural closed fist
+core.scale = (0.75, 0.75, 0.55)
+bpy.context.view_layer.update()
+grip.autogrip(rig, "Right", [core])
+core.hide_render = True
+shot("2_fist", c, view, 0.36)
 
 # 3 pointing (CMU 'point' clip, arm extended)
 rig = load()
-pose(rig, "point", int(sys.argv[-5]) if False else 60)
-fingers(rig, "Right", {"Index": (2, 3, 2), "Middle": (85, 100, 60), "Ring": (88, 100, 60), "Pinky": (88, 100, 60)},
-        (20, 30, 25))
-fingers(rig, "Left", RELAX, (0, 8, 10))
+pose(rig, "point", best_frame(rig, "point", reach))
+fingers(rig, "Right", {"Index": (2, 3, 2), "Middle": (80, 95, 55), "Ring": (84, 95, 55), "Pinky": (86, 95, 55)},
+        (25, 30, 20))
+fingers(rig, "Left", RELAX, RTHUMB)
 c, d, n, k = palm(rig, "Right")
 shot("3_point", c + d * 0.04, Vector((-0.8, -0.8, 0.3)), 0.45)
 
 # 4 cup (CMU 'drink_coffee': cup held in front of the chest)
 rig = load()
-pose(rig, "drink_coffee", 75)
+pose(rig, "drink_coffee", best_frame(rig, "drink_coffee",
+                                     lambda c, d, n, k, h: abs(k.z) * 2 - abs(c.z - 1.15) - abs(d.z)))
 c, d, n, k = palm(rig, "Right")
-cup = props.cup(c + n * (0.04 + 0.014), k)
+cup = props.cup(c + n * (0.04 + 0.014), k, axis=k)
+print("CUP_AXIS_Z", round(abs(k.z), 2))
 res = grip.autogrip(rig, "Right", [cup])
 print("CUP", grip.contact_report(rig, "Right", [cup]))
 shot("4_cup", c, front_of(rig, c, n, k), 0.42)
 
-# 5 handle (bar handle of a bag / cart, CMU 'drag_heavy' pulling pose)
+# 5 handle: a vertical bar handle (door pull / pole) in the same CMU 'drink_coffee' hand pose as the cup
 rig = load()
-pose(rig, "pick_up_box", 30)
+pose(rig, "drink_coffee", best_frame(rig, "drink_coffee",
+                                     lambda c, d, n, k, h: abs(k.z) * 2 - abs(c.z - 1.15) - abs(d.z)))
 c, d, n, k = palm(rig, "Right")
 bar = props.handle(c + n * (0.015 + 0.014), k)
 grip.autogrip(rig, "Right", [bar])
 print("BAR", grip.contact_report(rig, "Right", [bar]))
-shot("5_handle", c, front_of(rig, c, n, k), 0.42)
+shot("5_handle", c, front_of(rig, c, n, k), 0.36)
+
+# 6 handshake with a second, re-clothed copy (work outfit) - CMU 'handshake' clip on both, right hands palm to palm
+rig = load()
+rig2 = rig.copy(); rig2.data = rig.data.copy(); rig2.name = "Woman2.rig"
+bpy.context.scene.collection.objects.link(rig2)
+copies = {}
+for o in [o for o in bpy.data.objects if o.parent == rig]:
+    c_ = o.copy(); bpy.context.scene.collection.objects.link(c_)
+    c_.parent = rig2
+    for m in c_.modifiers:
+        if m.type == 'ARMATURE':
+            m.object = rig2
+    copies[o.name] = c_
+body2 = copies["Woman"]
+info = outfits.info(rig)
+for k_, objs in info["objects"].items():
+    for n_ in objs:
+        o = copies.get(n_)
+        if o:
+            vis = (k_ == "work")
+            o.hide_render = o.hide_viewport = not vis
+for m in body2.modifiers:
+    if m.type == 'MASK' and m.name != "Hide helpers":
+        m.show_viewport = m.show_render = m.name in info["masks"]["work"]
+F = best_frame(rig, "handshake", reach)
+pose(rig, "handshake", F)
+pose(rig2, "handshake", F)
+for r_ in (rig, rig2):
+    fingers(r_, "Right", RELAX, RTHUMB); fingers(r_, "Left", RELAX, RTHUMB)
+rig2.rotation_euler.z = math.pi
+bpy.context.view_layer.update()
+c1, d1, n1, k1 = palm(rig, "Right")
+c2, d2, n2, k2 = palm(rig2, "Right")
+rig2.location += (c1 + n1 * 0.028) - c2
+bpy.context.view_layer.update()
+grip.autogrip(rig, "Right", [body2])
+grip.autogrip(rig2, "Right", [bpy.data.objects["Woman"]])
+print("SHAKE1", grip.contact_report(rig, "Right", [body2]))
+c1, d1, n1, k1 = palm(rig, "Right")
+side_ = Vector((1, 0, 0)) if (c1 - (rig.matrix_world @ rig.pose.bones["Hips"].head)).x < 0 else Vector((-1, 0, 0))
+shot("6_handshake", c1, side_ * -1 + Vector((0, -0.25, 0.75)), 0.55, 45)

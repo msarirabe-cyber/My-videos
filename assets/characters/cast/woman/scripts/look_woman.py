@@ -79,6 +79,16 @@ def scalp_material(mat, rgb):
     bs.inputs['Roughness'].default_value = 0.7
 
 
+def warm_brown_iris(mat):
+    """MakeHuman's brown iris renders a little red: shift it to a natural warm hazel-brown"""
+    nt = mat.node_tree
+    t = [n for n in nt.nodes if n.bl_idname == 'ShaderNodeTexImage'][0]
+    bs = [n for n in nt.nodes if n.bl_idname == 'ShaderNodeBsdfPrincipled' and n.inputs['Transmission Weight'].default_value == 0][0]
+    hs = _new(nt, 'ShaderNodeHueSaturation', (-50, 300))
+    hs.inputs['Hue'].default_value = 0.53; hs.inputs['Saturation'].default_value = 0.75; hs.inputs['Value'].default_value = 0.95
+    nt.links.new(t.outputs[0], hs.inputs['Color']); nt.links.new(hs.outputs[0], bs.inputs['Base Color'])
+
+
 def apply():
     rig = bpy.data.objects[N + ".rig"]
     body = bpy.data.objects[N]
@@ -94,6 +104,7 @@ def apply():
                 smooth_skin(m, "lips" if part == "lips" else "body")
             elif "high-poly" in n:
                 eye_material(m, "brown_eye.png")
+                warm_brown_iris(m)
             elif any(h in n for h in HAIRS):
                 h = [h for h in HAIRS if h in n][0]
                 hair_material(m, f"{h}_diffuse.png", HAIR_RGB)

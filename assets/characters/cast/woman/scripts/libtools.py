@@ -403,3 +403,30 @@ def crop(act, lo, hi, f0=1):
         if len(co) == 1:
             x, y = x[:1], y[:1]
         _set(fc, np.stack([x - lo + f0, y], 1))
+
+
+def level_head(rig, act, f0, f1, target=2.0, keep=0.0):
+    """keep the head level (owner: head level, never staring up/down): per frame tilt the Head bone so the
+    head's up-axis pitch is ~target deg (rest look-ahead); keep = fraction of the original pitch change kept"""
+    from mathutils import Quaternion
+    sc = bpy.context.scene
+    pb = rig.pose.bones["Head"]
+
+    def pitch():
+        y = (rig.matrix_world @ pb.matrix).to_3x3().col[1].normalized()
+        return math.degrees(math.asin(max(-1, min(1, y.y))))
+    sc.frame_set(f0)
+    q0 = pb.rotation_quaternion.copy(); p0 = pitch()
+    pb.rotation_quaternion = q0 @ Quaternion((1, 0, 0), math.radians(5)); bpy.context.view_layer.update()
+    sgn = 1 if pitch() > p0 else -1
+    pb.rotation_quaternion = q0
+    vals = []
+    for f in range(f0, f1 + 1):
+        sc.frame_set(f)
+        q = pb.rotation_quaternion.copy()
+        d = (pitch() - target) * (1 - keep)
+        vals.append(q @ Quaternion((1, 0, 0), math.radians(-sgn * d)))
+    fcs = [act.fcurves.find('pose.bones["Head"].rotation_quaternion', index=i) for i in range(4)]
+    for i in range(4):
+        _set(fcs[i], np.array([[f0 + k, vals[k][i]] for k in range(len(vals))]))
+    smooth_action(act, 0.0, per_bone={"Head": 1.5})

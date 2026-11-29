@@ -139,7 +139,8 @@ def process(rig, res, name, r, lying=False, obstacles=(), T=None, fb=None):
     masks(True)
     seat = [o for o in obstacles if o.name.startswith("Chair_seat")]
     for _ in range(3):              # a seat the body sinks into -> lower the seat (legs shorten with it)
-        pen = [max(d for _, d in v) for k, v in chk["props"].items() if k.startswith("Chair_seat")]
+        pen = [max(d for _, d in v) for k, v in chk["props"].items() if k.startswith("Chair_seat")
+                   and any(x in k for x in ("hips", "thigh", "torso"))]     # only the sitting parts lower the seat
         if not seat or not pen:
             break
         dz = (max(pen) + 0.3) / 100

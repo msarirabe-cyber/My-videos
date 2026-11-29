@@ -46,14 +46,17 @@ def _place(o, center, axis):
     bpy.context.view_layer.update()
 
 
-def cup(center, axis_hint):
-    """coffee cup standing upright (axis = world Z), centred at `center`"""
+def cup(center, axis_hint, axis=(0, 0, 1)):
+    """coffee cup, axis = `axis` (world Z = standing upright), centred at `center`"""
     H = 0.095
     prof = [(0.0001, -H / 2), (0.031, -H / 2), (0.0325, -H / 2 + 0.003), (0.0405, H / 2 - 0.004),
             (0.0415, H / 2 - 0.001), (0.0405, H / 2), (0.0385, H / 2 - 0.002), (0.0372, H / 2 - 0.012),
             (0.0001, H / 2 - 0.012)]
     o = _obj("Cup", _lathe(prof), _mat("cup_paper", (0.85, 0.82, 0.76), 0.55))
-    _place(o, center, (0, 0, 1))
+    ax = Vector(axis)
+    if ax.z < 0:
+        ax = -ax                     # opening up
+    _place(o, center, ax)
     return o
 
 

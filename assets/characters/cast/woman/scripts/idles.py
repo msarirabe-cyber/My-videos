@@ -27,6 +27,52 @@ def blinks(f0, f1, seed):
     X.key(rig, {}, f1)
 
 
+def calm_head(act, keep=0.35, bones=("Neck", "neck02", "neck03", "Head")):
+    """idle = tiny head settles only (CLAUDE 10.12 A): keep 35 % of the clip's head/neck motion around the rest
+    pose (rest = looking straight ahead), so she never stares up or down"""
+    from mathutils import Quaternion
+    for b in bones:
+        fcs = [act.fcurves.find(f'pose.bones["{b}"].rotation_quaternion', index=i) for i in range(4)]
+        if not all(fcs):
+            continue
+        cos = [libtools._get(fc) for fc in fcs]
+        for k in range(len(cos[0])):
+            q = Quaternion([cos[i][k, 1] for i in range(4)])
+            q = Quaternion().slerp(q, keep)
+            for i in range(4):
+                cos[i][k, 1] = q[i]
+        for i in range(4):
+            libtools._set(fcs[i], cos[i])
+
+
+def level_head(act, f0, f1, target=2.0):
+    """keep the head level (owner: head level, no staring up/down): per frame, tilt the Head bone so the head's
+    up-axis pitch is ~2 deg (rest look-ahead), dense keys on the Head bone only"""
+    from mathutils import Quaternion
+    import math
+    sc = bpy.context.scene
+    pb = rig.pose.bones["Head"]
+
+    def pitch():
+        y = (rig.matrix_world @ pb.matrix).to_3x3().col[1].normalized()
+        return math.degrees(math.asin(max(-1, min(1, y.y))))
+    sc.frame_set(f0)
+    q0 = pb.rotation_quaternion.copy(); p0 = pitch()
+    pb.rotation_quaternion = q0 @ Quaternion((1, 0, 0), math.radians(5)); bpy.context.view_layer.update()
+    sgn = 1 if pitch() > p0 else -1
+    pb.rotation_quaternion = q0
+    vals = []
+    for f in range(f0, f1 + 1):
+        sc.frame_set(f)
+        q = pb.rotation_quaternion.copy()
+        d = pitch() - target
+        vals.append(q @ Quaternion((1, 0, 0), math.radians(-sgn * d)))
+    fcs = [act.fcurves.find('pose.bones["Head"].rotation_quaternion', index=i) for i in range(4)]
+    for i in range(4):
+        libtools._set(fcs[i], np.array([[f0 + k, vals[k][i]] for k in range(len(vals))]))
+    libtools.smooth_action(act, 1.5, per_bone={"Head": 1.5}, skip=set(b.name for b in rig.pose.bones if b.name != "Head"))
+
+
 def finish(name, res, r, obstacles=()):
     act = rig.animation_data.action
     act["prop_boxes"] = json.dumps({o.name: [round(x, 3) for x in o.location] + [round(x, 3) for x in o.dimensions]
@@ -41,7 +87,9 @@ res = mocap.apply(rig, seq, start_frame=1, at=(0, 0), heading=0, name="woman__id
 r = {}
 libtools.smooth_action(rig.animation_data.action, 2.0, skip={"Hips", "LeftUpLeg", "RightUpLeg", "LeftLeg",
                                                             "RightLeg", "LeftFoot", "RightFoot"})
+calm_head(rig.animation_data.action)
 pipeline.process(rig, res, "woman__idle_stand", r, lying=False, obstacles=[], T=T)
+level_head(rig.animation_data.action, *res.frames)
 blinks(*res.frames, seed=3)
 finish("woman__idle_stand", res, r)
 rig.animation_data.action = None
@@ -69,7 +117,9 @@ mocap.fix_hands(rig, res, chair)
 r = {}
 libtools.smooth_action(rig.animation_data.action, 2.0, skip={"Hips", "LeftUpLeg", "RightUpLeg", "LeftLeg",
                                                             "RightLeg", "LeftFoot", "RightFoot"})
+calm_head(rig.animation_data.action)
 pipeline.process(rig, res, "woman__idle_sit", r, lying=False, obstacles=chair, T=T)
+level_head(rig.animation_data.action, *res.frames)
 blinks(*res.frames, seed=5)
 finish("woman__idle_sit", res, r, chair)
 for o in chair:

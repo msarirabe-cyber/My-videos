@@ -20,6 +20,11 @@ if not (rig.animation_data and rig.animation_data.action and rig.animation_data.
     common.upright(rig)
     common.strip(rig, common.face_bones())
     pose_cast.relax_hands(rig)
+else:
+    # use a copy of the idle without its face keys (blinks) so the expressions below are not overridden
+    act = rig.animation_data.action.copy()
+    rig.animation_data.action = act
+    common.strip(rig, common.face_bones())
 F = 20
 sc.frame_set(F)
 look_woman.apply()
@@ -45,10 +50,11 @@ elif shotset == "faces":
         cam = tgt + fwd * 0.5 + side * 0.10 + Vector((0, 0, 0.015))
         shots.append((f"face_{e}", tuple(cam), tuple(tgt), 55, e, 0, outfit))
     shots.append(("face_side", tuple(tgt + fwd * 0.55), tuple(tgt + Vector((0, 0, 0.01))), 55, "neutral", 90, outfit))
-    shots.append(("face_back", tuple(tgt + fwd * 0.65 + Vector((0, 0, 0.05))), tuple(tgt + Vector((0, 0, 0.02))), 50, "neutral", 180, outfit))
+    shots.append(("face_back", tuple(tgt + fwd * 0.6 + Vector((0, 0, 0.06))), tuple(tgt + Vector((0, 0, 0.02))), 50, "neutral", 180, outfit))
 for name, loc, t, lens, e, turn, of in shots:
     outfits.set_outfit(rig, of)
-    rig.matrix_world = Matrix.Translation(hips) @ Matrix.Rotation(math.radians(turn), 4, 'Z') @ Matrix.Translation(-hips) @ rig0
+    piv = Vector((tgt.x, tgt.y, 0)) if name.startswith("face") else hips
+    rig.matrix_world = Matrix.Translation(piv) @ Matrix.Rotation(math.radians(turn), 4, 'Z') @ Matrix.Translation(-piv) @ rig0
     expressions.set(rig, e, units)
     mhlook.camera(loc, t, lens)
     sc.render.filepath = os.path.join(outd, f"{name}.png")
