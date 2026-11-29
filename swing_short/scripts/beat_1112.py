@@ -715,6 +715,43 @@ for o in (cam, tgt, cam.data):
     for fc in o.animation_data.action.fcurves:
         fc.keyframe_points[0].interpolation = 'LINEAR'
         fc.keyframe_points[-2].interpolation = 'LINEAR'
+# confetti lying on his curved body: tilt each body piece to the surface normal and lift it until its
+# lowest corner is >= 1 mm off every surface (body, gel, bucket, chains) - no piece cuts into a mesh
+def _conf_surf():
+    import check_1112
+    return check_1112.wtree([o for o in a[2] + gel + [seat] + [o for o in seat.children if o.type == 'MESH'] + lower if o.type == 'MESH'])
+def lift_confetti():
+    from mathutils import Matrix
+    scn.frame_set(F0); upd(); tr = _conf_surf(); n_fix = 0; gaps = []
+    for o in [c for c in CONF if c.parent == a[1]]:
+        if not check_1112.ov(check_1112.wtree([o]), tr):
+            continue                                                         # already clear: leave it as beat 4-5 had it
+        mw = o.matrix_world.copy(); c = mw.translation.copy()
+        loc, nrm, _, _ = tr.find_nearest(c)
+        if loc is None:
+            continue
+        if (c - loc).dot(nrm) < 0:
+            nrm = -nrm
+        z = (mw.to_3x3() @ Vector((0, 0, 1))).normalized()
+        if z.dot(nrm) < 0:
+            z = -z
+        R = z.rotation_difference(nrm).to_matrix().to_4x4()
+        base = Matrix.Translation(loc) @ R @ Matrix.Translation(-c) @ mw     # centre onto the surface point, aligned
+        V = [v.co.copy() for v in o.data.vertices]
+        for k in range(200):
+            h = 0.0005 * k
+            m = Matrix.Translation(nrm * h) @ base
+            W = [m @ v for v in V]
+            ok = all((w - tr.find_nearest(w)[0]).length >= 0.001 for w in W)
+            one = check_1112.BVHTree.FromPolygons(W, [tuple(p.vertices) for p in o.data.polygons])
+            if ok and not one.overlap(tr):
+                break
+        o.matrix_world = m; n_fix += 1; gaps.append(min((w - tr.find_nearest(w)[0]).length for w in W))
+    upd()
+    print('CONFETTI lifted', n_fix, 'min gap mm', round(min(gaps) * 1000, 2) if gaps else None, 'max gap mm', round(max(gaps) * 1000, 2) if gaps else None)
+import check_1112
+if not os.environ.get('NOCONFFIX'):
+    lift_confetti()
 # ============================================================ render
 scn.render.engine = 'CYCLES'; scn.cycles.samples = int(arg('--samples', 12)); scn.cycles.use_denoising = True
 scn.cycles.device = 'CPU'; scn.render.use_persistent_data = True
@@ -759,6 +796,10 @@ if arg('--detail'):
 if '--overlap' in args:
     import check_1112
     check_1112.run_overlap(globals())
+    check_1112.run_conf(globals())
+if '--confcheck' in sys.argv:
+    import check_1112
+    check_1112.run_conf(globals())
 out = arg('--out', '/tmp/claude-0/b1112')
 if arg('--frames'):
     os.makedirs(out, exist_ok=True)

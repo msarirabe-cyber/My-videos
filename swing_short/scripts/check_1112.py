@@ -235,3 +235,18 @@ def run_self(g, f):
     for i, j in pairs:
         k = (lab[i], lab[j]); by[k] = by.get(k, 0) + 1
     print('SELF forearm/hand vs torso overlaps', len(pairs), by)
+
+
+def run_conf(g):
+    """confetti pieces on his body vs every surface (his meshes, gel, bucket, chains): BVH overlap per piece, every frame"""
+    scn = g['scn']; a, _ = g['IDI']; seat = g['seat']
+    body = [o for o in g['CONF'] if o.parent == a[1]]
+    surf = [o for o in a[2] + g['gel'] + [seat] + list(seat.children) + g['lower'] if o.type == 'MESH']
+    bad = {}
+    for f in range(g['F0'], g['F1'] + 1):
+        scn.frame_set(f); S = wtree(surf)
+        for o in body:
+            n = ov(wtree([o]), S)
+            if n:
+                bad.setdefault(o.name, []).append(f)
+    print('CONF body pieces', len(body), 'pieces-with-overlap', len(bad), {k: (len(v), v[:4]) for k, v in bad.items()})
