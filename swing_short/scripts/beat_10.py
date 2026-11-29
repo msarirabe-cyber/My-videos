@@ -151,7 +151,8 @@ for i in Fr:
         res.M[i, k] = mocap.slerp_mats(M_chain[i:i + 1, k], M_th[i:i + 1, k], np.array([[w]]))[0] if 0 < w < 1 else (M_chain[i, k] if w == 0 else M_th[i, k])
 
 # ------------------------------------------------------------------ chain / cut geometry
-HANG = {+1: np.array(top) + np.array([0.37, 0, 0]), -1: np.array(top) + np.array([-0.37, 0, 0])}
+HW = SW.get('hang_half', 0.62)
+HANG = {+1: np.array(top) + np.array([HW, 0, 0]), -1: np.array(top) + np.array([-HW, 0, 0])}
 EYES = []                                   # (side, eye world at rest, hanger)
 for o in chains0:
     tipd = np.array(o.matrix_world.to_3x3() @ Vector((0, 0, -1)))
