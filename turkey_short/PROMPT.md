@@ -8,9 +8,11 @@ Voice: turkey_voice.mp3 (19.3 s, English - NOT Russian). Render 0-20.3 s. Plan: 
 - Sound effects: oil sizzle, propane burner hiss, violent bubbling, big fire WHOOSH, crackling flames, smoke alarm beeping, footsteps running.
 - Fire and smoke must look real (Blender fire/smoke simulation), never cartoon blobs. No injuries.
 
-## Characters
-- Use the new cast in assets/characters/cast/ if it is ready (lead_man = the idiot; woman, kid, old_woman = the family). If it is not ready yet: idiot = Cool Man (assets/characters/cool_man); family = Dancer girl (wife), Young Boy (3d-character-young-boy.zip, kid), and a re-clothed Dancer girl copy aged with grey hair (grandma). Never The Fool, never Mr Man Walking.
-- Idiot: t-shirt + jeans + apron. Family: holiday clothes.
+## Characters - FACE RIGS REQUIRED
+- This video needs real facial acting (his shock, the family's disappointment, the kid's wide eyes). The old models (Cool Man, Dancer girl, Young Boy) can't do that - do NOT use them.
+- Use the new cast in assets/characters/cast/: lead_man = the idiot; woman = wife; kid = kid; old_woman = grandma. If any of these 4 isn't finished yet, build it first exactly as assets/characters/CAST_TASK.md says (face rig + expression sheet + mocap library + review), then make the video.
+- Before animating, render each character's expression close-ups for this video (idiot: shock, sad; wife + grandma: disappointed; kid: wide-eyed) and check them in the independent review - if a face looks creepy or doesn't read, fix it first.
+- Idiot: t-shirt + jeans + apron. Family: holiday clothes. Never The Fool, never Mr Man Walking.
 
 ## Set / props
 - House + garage: assets/buildings/suburban_house (its garage, door open).
