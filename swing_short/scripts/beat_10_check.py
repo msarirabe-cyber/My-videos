@@ -46,7 +46,7 @@ for fr in range(F0, F1 + 1, 2):
     ih = _headpts(a_arm, I_res, 0.16)
     for nm in ('ffA', 'ffB'):
         fh = _headpts(CHARS[nm][0], CHARS[nm][1])[::3]
-        d_ = _mind(ih[::3], fh)
+        d_ = min(float(np.sqrt(((ih[k:k + 300, None] - fh[None]) ** 2).sum(-1)).min()) for k in range(0, len(ih), 300)) if len(ih) and len(fh) else 9.0
         if d_ < _hmin.get(nm, (9, 0))[0]:
             _hmin[nm] = (round(d_, 3), fr)
 print('HELMET/HEAD mesh min distance to the idiot head (m, frame):', _hmin)

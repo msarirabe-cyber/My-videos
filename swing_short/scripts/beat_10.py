@@ -567,7 +567,7 @@ ra.frames = (F0, F1); write(ra)
 print('A fix_floor lift', round(mocap.fix_floor(f_arm, ra), 4)); print('A write_exact err', write(ra))
 # A steadies the swing from the front-left corner: left hand flat on the outside of the front wall at
 # the corner (just under the rim), right hand on top of the idiot's right knee (intended touch)
-A_END = F(float(arg('--arel', 15.95))) - F0
+A_END = F(float(arg('--arel', 15.82))) - F0
 xr = float(arg('--rx', -0.17)); zw = float(arg('--wz', 0.60))
 hy = ray((xr, -0.9, zw), (0, 1, 0)); print('FRONT wall at', np.round(hy, 3))
 gp = np.array([xr, hy[1], zw])
@@ -600,7 +600,7 @@ for sd, s_ in (('Right', -1), ('Left', +1)):                 # he faces -Y: his 
     out = np.array([float(s_), 0, 0]); fwd_h = np.array([0.0, -1.0, 0.0])
     wrist = g - out * 0.022 - fwd_h * 0.085
     sh = Pi0[T.j(sd + 'Arm')]
-    rel = SNAP[s_] - F0 - int(arg('--relead', 0))          # lets go just before the cut
+    rel = SNAP[s_] - F0 - int(arg('--relead', 6))          # lets go just before the cut
     d = hold_rigid(I_res, sd, [I_ID] * N, 0, tmp, -out, -out * 0.45 + np.array([0, -0.05, -0.55]), fwd_h, out, wrist, end_i=rel + 1)
     print('IDIOT chain grip', sd, round(d, 4))
     tmp.hide_render = True                                     # fitting helper only - never rendered (kept for the grip check)
