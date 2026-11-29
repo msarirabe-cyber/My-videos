@@ -47,6 +47,7 @@ def install(mocap):
     install_leg_ik(mocap)
     install_foot_plant(mocap)
     install_eval_labels(mocap)
+    install_skin_capsules(mocap)
 
 
 # ------------------------------------------------------------------ hinge pre-conditioning
@@ -309,7 +310,7 @@ def fix_legs(mocap, T, M, hips, rad, contacts=None, tol=0.028, max_deg=16.0):
     return M, nfix
 
 
-def dezigzag(mocap, T, M, hips, thr_mm=2.0, thr_deg=2.0, keep=(), contacts=None):
+def dezigzag(mocap, T, M, hips, thr_mm=2.0, thr_deg=2.0, keep=(), contacts=None, legs_too=False):
     """local smoothing of every bone around frames where any bone's acceleration flips back and forth (shake);
     bones in `keep` (e.g. planted legs) are left alone."""
     from scipy.ndimage import gaussian_filter1d
@@ -337,6 +338,8 @@ def dezigzag(mocap, T, M, hips, thr_mm=2.0, thr_deg=2.0, keep=(), contacts=None)
         c = np.zeros(F, bool) if not contacts or s_ not in contacts else np.asarray(contacts[s_], bool)
         # a planted foot (and its whole leg, and the hips that carry it) is never smoothed: no slide
         cw = gaussian_filter1d(c.astype(float), 1.0) > 0.01
+        if legs_too:
+            cw = np.zeros(F, bool)
         for j in _subtree(T, T.map[s_ + 'UpLeg']):
             legw[j] = np.where(cw, 0.0, w)
         pel = T.bi.get('pelvis.' + s_[0])
@@ -347,7 +350,7 @@ def dezigzag(mocap, T, M, hips, thr_mm=2.0, thr_deg=2.0, keep=(), contacts=None)
     for s_ in ("Left", "Right"):
         if contacts and s_ in contacts:
             anyc |= np.asarray(contacts[s_], bool)
-    legw[hip_i] = np.where(gaussian_filter1d(anyc.astype(float), 1.0) > 0.01, 0.0, w)
+    legw[hip_i] = np.where((gaussian_filter1d(anyc.astype(float), 1.0) > 0.01) & (not legs_too), 0.0, w)
     for i in range(q.shape[1]):
         if i in keep:
             continue
@@ -404,3 +407,16 @@ def cap_elbows(T, M, max_flex=145.0):
         for j in _subtree(T, l):
             M[:, j] = R @ M[:, j]
     return M
+
+
+def install_skin_capsules(mocap, body_name="FriendMan"):
+    """mocap.capsule_radii measures every armature-deformed mesh, so the clothes (jeans, jacket) make the limb
+    capsules fatter than the body: two denim legs brushing in a walk / on a ladder rung count as 'legs through
+    each other'. The self-intersection test is about BODY parts, so measure the capsules on the skin mesh only."""
+    import inspect, textwrap
+    src = textwrap.dedent(inspect.getsource(mocap.capsule_radii))
+    old = "meshes = [o for o in bpy.data.objects if o.type == 'MESH' and any("
+    assert old in src
+    src = src.replace(old, "meshes = [o for o in bpy.data.objects if o.type == 'MESH' and o.name == _SKIN_BODY and any(")
+    mocap.__dict__["_SKIN_BODY"] = body_name
+    exec(compile(src, mocap.__file__, "exec"), mocap.__dict__)

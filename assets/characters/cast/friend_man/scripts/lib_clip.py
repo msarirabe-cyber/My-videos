@@ -14,12 +14,12 @@ from scipy.ndimage import gaussian_filter1d
 
 MAX_S = 15.0
 # clip sections (seconds) where the clip notes say "use a section" or the take is very long
-SECTION = {"drag_heavy": (3.5, 10.5), "walk_drunk": (0, 15), "sad": (0, 15), "scared": (0, 15),
+SECTION = {"sit_on_stool": (0, 3.6), "drag_heavy": (3.5, 10.5), "walk_drunk": (0, 15), "sad": (0, 15), "scared": (0, 15),
            "walk_frustrated": (0, 15), "walk_frustrated_2": (0, 15), "walk_sneaky_2": (0, 15),
            "point_direct_traffic": (0, 15), "joy": (0, 15), "quarrel": (0, 15), "sit_stool_stand_up": (0, 15),
            "sit_ground": (0, 15)}
-CHAIR = {"sit_down_get_up", "get_up_from_chair"}
-STOOL = {"typing_laptop", "tv_channel_surf", "drive", "sit_stool_stand_up", "sit_on_stool"}     # perched on a high stool
+CHAIR = {"sit_down_get_up", "get_up_from_chair", "sit_on_stool"}
+STOOL = {"typing_laptop", "tv_channel_surf", "drive", "sit_stool_stand_up"}     # perched on a high stool
 LADDER = {"climb_ladder", "climb_ladder_2"}
 ARMS_MORE = {"cry", "laugh", "idle_standing", "laugh_2", "argue", "scared", "sad", "look_at_device", "typing_laptop",
              "get_up_from_floor"}
@@ -138,6 +138,7 @@ def fit_stool(rig, res, every=1):
     knees only 30-50 deg bent, hips near standing height). Seat top = lowest buttocks/thigh skin over the seat,
     radius shrunk so no shin/thigh-front ever enters the seat slab. Returns the parts (seat, post, ring, base)."""
     import bmesh
+    from mathutils import Vector
     T = res.T
     P = mocap.target_fk(T, res.M, res.hips)
     seated = mocap._seated_frames(T, P, np.linalg.norm(T.head('Head') - T.head('LeftFoot')) + 0.1)
@@ -168,55 +169,67 @@ def fit_stool(rig, res, every=1):
     top -= 0.002
     th = 0.045
     r = 0.19
-    for pts in pts_all:
-        d = np.linalg.norm(pts[:, :2] - c, axis=1)
-        inslab = legs & (pts[:, 2] < top - 0.004) & (pts[:, 2] > top - th - 0.01)
-        if inslab.any():
-            r = min(r, d[inslab].min() - 0.012)
+    for _ in range(3):
+        # radius: no shin/foot inside the seat slab; top: lowest buttocks/thigh skin over the (new) seat disc
+        for pts in pts_all:
+            d = np.linalg.norm(pts[:, :2] - c, axis=1)
+            inslab = np.isin(grp, ('shin', 'foot')) & (pts[:, 2] < top + 0.01) & (pts[:, 2] > top - th - 0.01)
+            if inslab.any():
+                r = min(r, d[inslab].min() - 0.012)
+        r = max(r, 0.075)
+        for pts in pts_all:
+            d = np.linalg.norm(pts[:, :2] - c, axis=1)
+            sel = butt & (d < r)
+            if sel.any():
+                top = min(top, pts[sel, 2].min() - 0.002)
     r = max(r, 0.075)
-    # base disc and foot ring must stay clear of the feet / shins
-    rb, rr = 0.20, min(0.17, r)
-    for pts in pts_all:
-        d = np.linalg.norm(pts[:, :2] - c, axis=1)
-        low = legs & (pts[:, 2] < res.floor_z + 0.06)
-        if low.any():
-            rb = min(rb, d[low].min() - 0.015)
-        ringz = legs & (np.abs(pts[:, 2] - (res.floor_z + 0.30)) < 0.03)
-        if ringz.any():
-            rr = min(rr, d[ringz].min() - 0.03)
-    rb = max(rb, 0.07); rr = max(rr, 0.05)
     wood = bpy.data.materials.get("stool_wood") or bpy.data.materials.new("stool_wood")
     wood.use_nodes = True
     b = wood.node_tree.nodes["Principled BSDF"]; b.inputs['Base Color'].default_value = (0.28, 0.16, 0.08, 1)
     b.inputs['Roughness'].default_value = 0.45
-    steel = bpy.data.materials.get("stool_steel") or bpy.data.materials.new("stool_steel")
-    steel.use_nodes = True
-    b = steel.node_tree.nodes["Principled BSDF"]; b.inputs['Base Color'].default_value = (0.5, 0.5, 0.52, 1)
-    b.inputs['Metallic'].default_value = 1.0; b.inputs['Roughness'].default_value = 0.3
     parts = []
+    seat_bm = bmesh.new()
+    bmesh.ops.create_cone(seat_bm, cap_ends=True, segments=48, radius1=r, radius2=r, depth=th)
+    bmesh.ops.bevel(seat_bm, geom=[e for e in seat_bm.edges if not e.is_boundary], offset=0.012, segments=3,
+                    affect='EDGES', clamp_overlap=True)
+    me = bpy.data.meshes.new("Stool_seat"); seat_bm.to_mesh(me); seat_bm.free()
+    for p_ in me.polygons:
+        p_.use_smooth = True
+    me.materials.append(wood)
+    so = bpy.data.objects.new("Stool_seat", me); bpy.context.scene.collection.objects.link(so)
+    so.location = (c[0], c[1], top - th / 2); parts.append(so)
+    # 4 splayed wooden legs: from under the seat rim down and outward; pick the 4 directions (>= 70 deg apart)
+    # with the most clearance from the legs/feet over the whole clip
+    lp = np.concatenate([p_[legs] for p_ in pts_all]) if pts_all else np.zeros((0, 3))
+    lp = lp[lp[:, 2] < top - 0.01]
 
-    def cyl(name, r_, depth, z, mat, bevel=0.006):
-        bm = bmesh.new()
-        bmesh.ops.create_cone(bm, cap_ends=True, segments=48, radius1=r_, radius2=r_, depth=depth)
-        bmesh.ops.bevel(bm, geom=[e for e in bm.edges if not e.is_boundary], offset=min(bevel, depth / 3),
-                        segments=3, affect='EDGES', clamp_overlap=True)
-        me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
-        for p_ in me.polygons:
-            p_.use_smooth = True
-        me.materials.append(mat)
-        o = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o)
-        o.location = (c[0], c[1], z)
-        parts.append(o)
-        return o
-    cyl("Stool_seat", r, th, top - th / 2, wood, 0.012)
-    post_h = top - th - res.floor_z
-    cyl("Stool_post", 0.022, post_h, res.floor_z + post_h / 2, steel, 0.002)
-    cyl("Stool_base", rb, 0.025, res.floor_z + 0.0125, steel, 0.006)
-    # foot ring (torus) at 30 cm
-    bpy.ops.mesh.primitive_torus_add(major_radius=rr, minor_radius=0.011, location=(c[0], c[1], res.floor_z + 0.30))
-    ring = bpy.context.object; ring.name = "Stool_ring"; ring.data.materials.append(steel)
-    bpy.ops.object.shade_smooth()
-    parts.append(ring)
+    def seg_clear(ang):
+        d0 = np.array([math.cos(ang), math.sin(ang)])
+        a3 = np.array([c[0], c[1], top - th]) + np.r_[d0 * (r - 0.03), 0]
+        b3 = np.array([c[0], c[1], res.floor_z]) + np.r_[d0 * (r + 0.07), 0]
+        if not len(lp):
+            return 1.0
+        ab = b3 - a3
+        t = np.clip(((lp - a3) @ ab) / (ab @ ab), 0, 1)
+        return float(np.linalg.norm(lp - (a3 + t[:, None] * ab), axis=1).min())
+    cands = [(seg_clear(math.radians(k)), math.radians(k)) for k in range(0, 360, 10)]
+    chosen = []
+    for cl, ang in sorted(cands, reverse=True):
+        if all(abs((ang - c2 + math.pi) % (2 * math.pi) - math.pi) > math.radians(70) for c2 in chosen):
+            chosen.append(ang)
+        if len(chosen) == 4:
+            break
+    for i, ang in enumerate(chosen):
+        d0 = Vector((math.cos(ang), math.sin(ang), 0))
+        a3 = Vector((c[0], c[1], top - th)) + d0 * (r - 0.03)
+        b3 = Vector((c[0], c[1], res.floor_z)) + d0 * (r + 0.07)
+        bpy.ops.mesh.primitive_cylinder_add(radius=0.016, depth=(b3 - a3).length, location=(a3 + b3) / 2, vertices=16)
+        lg = bpy.context.object; lg.name = f"Stool_leg{i}"
+        lg.rotation_euler = (b3 - a3).to_track_quat('Z', 'Y').to_euler()
+        lg.data.materials.append(wood)
+        bpy.ops.object.shade_smooth()
+        parts.append(lg)
+    print("STOOL r", round(r, 3), "legs clearance", [round(seg_clear(x), 3) for x in chosen])
     bpy.context.view_layer.update()
     return parts
 
@@ -276,6 +289,8 @@ def process(rig, clip, base_loc):
     if not os.environ.get('NOZIG'):
       for _ in range(2):
         res.M, nzig = mocap_patch.dezigzag(mocap, T, res.M, res.hips, contacts=res.info.get('contacts'))
+      # last resort for 1-2 frame foot-strike pops: a light local pass on the legs too (slide is re-measured)
+      res.M, nzig2 = mocap_patch.dezigzag(mocap, T, res.M, res.hips, contacts=res.info.get('contacts'), legs_too=True)
     bpy.data.actions.remove(res.action)
     res.action = mocap.write_action(T, res.M, res.hips, 1, f"friend_man__{clip}")
     act = res.action
@@ -284,6 +299,15 @@ def process(rig, clip, base_loc):
     fm_tools.strip(rig, fm_tools.face_bones() | set(pose_cast.finger_bones(rig)))
     pose_cast.relax_hands(rig, frame=1)
     # neutral face keyed once so a library action never carries an old expression
+    f0, f1 = res.frames
+    rep = mocap.check(rig, res, obstacles=[], verbose=False)
+    lift = 0.0
+    if rep['floor']:
+        lift = mocap.fix_floor(rig, res)
+        fm_tools.upright(rig, bones=("Spine", "Spine1", "Spine2"), amount=0.5 if clip in LYING else 1.0)
+        fm_tools.strip(rig, fm_tools.face_bones() | set(pose_cast.finger_bones(rig)))
+        pose_cast.relax_hands(rig, frame=1)
+        rep = mocap.check(rig, res, obstacles=[], verbose=False)
     props = []
     note = ""
     if clip in CHAIR:
@@ -303,15 +327,7 @@ def process(rig, clip, base_loc):
             props = mocap.fit_ladder(rig, res)
         except Exception as e:
             note += f"ladder: {e}; "
-    f0, f1 = res.frames
     rep = mocap.check(rig, res, obstacles=props, verbose=False)
-    lift = 0.0
-    if rep['floor']:
-        lift = mocap.fix_floor(rig, res)
-        fm_tools.upright(rig, bones=("Spine", "Spine1", "Spine2"), amount=0.5 if clip in LYING else 1.0)
-        fm_tools.strip(rig, fm_tools.face_bones() | set(pose_cast.finger_bones(rig)))
-        pose_cast.relax_hands(rig, frame=1)
-        rep = mocap.check(rig, res, obstacles=props, verbose=False)
     if props and rep['props']:
         try:
             mocap.fix_hands(rig, res, props)
