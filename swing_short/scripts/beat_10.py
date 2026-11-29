@@ -40,7 +40,7 @@ def arg(k, d=None, n=1):
 
 # ------------------------------------------------------------------ timing (frames)
 SQ1 = (F(16.00), F(16.50))     # squeeze 1 (+X chains), snap at the end
-AIM = (F(16.63), F(17.10))     # re-aim to the -X chains
+AIM = (F(16.63), F(17.10))     # re-aim to the second (+X) chains
 SQ2 = (F(17.15), F(17.60))     # squeeze 2 (-X chains)
 LOW = (F(17.65), F1)           # A lowers the bucket onto the ground
 REL = (F(15.85), F(16.25))     # idiot lets go of the chains -> hands on his thighs
@@ -63,7 +63,7 @@ def ramp(f, a, b):
 
 
 def write(res):
-    mocap.write_action(res.T, res.M, res.hips, F0, res.action.name)
+    return hp.write_exact(res, F0)          # posed hips == res.hips (turned-rig fix)
 
 
 def subtree(T, b):
@@ -123,8 +123,8 @@ for sd in ('Left', 'Right'):
     M_th = hp.reach(T, M_th, res.hips, sd, q + np.array([0, 0, 0.075]) - dirn * 0.07, pole=sh + np.array([side * 0.5, 0.2, -0.2]))
     M_th = hp.set_hand(T, M_th, sd, Fr, dirn + np.array([0, 0, -0.25]), np.array([0, 0, -1.0]))
 res.M = M_th; write(res); scn.frame_set(F0)
-one = type('R', (), {})(); one.T = T; one.M = res.M[:1].copy(); one.hips = res.hips[:1].copy()
-wr1 = lambda: mocap.write_action(T, one.M, one.hips, F0, res.action.name)
+one = type('R', (), {})(); one.T = T; one.M = res.M[:1].copy(); one.hips = res.hips[:1].copy(); one.action = res.action
+wr1 = lambda: hp.write_exact(one, F0)
 seat.hide_viewport = True
 jmesh = jeans[0]
 for sd in ('Left', 'Right'):
@@ -166,7 +166,8 @@ def cut_pt(s):
             t = (h[2] - ZC) / (h[2] - e[2]); pts.append(h + t * (e - h))
     return np.mean(pts, 0)
 C = {+1: cut_pt(+1), -1: cut_pt(-1)}
-SNAP = {+1: SQ1[1], -1: SQ2[1]}
+FIRST, SECOND = -1, +1       # B cuts A's side (-X) first, so A can take hold once those chains are gone
+SNAP = {FIRST: SQ1[1], SECOND: SQ2[1]}
 print('CUT points', {k: np.round(v, 3) for k, v in C.items()})
 
 
@@ -277,7 +278,7 @@ for g, cs in groups.items():
     parts[g] = ob
 bpy.data.objects.remove(bc, do_unlink=True); bpy.data.objects.remove(bc_root, do_unlink=True)
 J_LOC = np.array([0.002, -0.004, 0.285])            # where the chain sits in the jaws (cutter local)
-G_LOC = {'hR': np.array([0.050, -0.003, -0.38]), 'hL': np.array([-0.065, -0.003, -0.38])}
+G_LOC = {'hR': np.array([0.050, -0.003, -0.43]), 'hL': np.array([-0.065, -0.003, -0.43])}   # near the handle ends
 
 
 def open_amt(fr):
@@ -297,25 +298,25 @@ def open_amt(fr):
     return 0.0
 
 
-B_AT = np.array([0.0, 0.84])
+B_AT = np.array([0.0, float(arg('--by', 0.72))])
 STOOL_TOP = 0.442
 
 
 def cutter_pose(fr):
     """world matrix of the cutter: jaws on the cut point, handles toward B's chest"""
     if fr < AIM[0]:
-        s = 1.0; Jw = C[+1]
+        s = 1.0; Jw = C[FIRST]
     elif fr < AIM[1]:
-        u = ramp(fr, *AIM); Jw = C[+1] * (1 - u) + C[-1] * u
+        u = ramp(fr, *AIM); Jw = C[FIRST] * (1 - u) + C[SECOND] * u
         Jw = Jw + np.array([0, 0.09, 0]) * math.sin(math.pi * u)      # back off the chains while moving across
     else:
-        Jw = C[-1]
-    hc = np.array([B_AT[0], B_AT[1] - 0.42, STOOL_TOP + 1.26])      # hands well in front of his chest
+        Jw = C[SECOND]
+    hc = HC.get(fr, np.array([B_AT[0], B_AT[1] - 0.42, STOOL_TOP + 1.26]))      # hands in front of his (turned) chest
     D = Jw - hc; D /= np.linalg.norm(D)
     X = np.cross(D, [0, 0, 1.0]); X /= np.linalg.norm(X)
     Y = np.cross(D, X)
     R = np.stack([X, Y, D], 1)
-    if fr in (SNAP[+1], SNAP[-1]) or True:
+    if True:
         squeeze = 0.0
         for k, (a, b) in ((1, SQ1), (2, SQ2)):
             if a <= fr <= b + 3:
@@ -324,6 +325,7 @@ def cutter_pose(fr):
     return Matrix(((R[0, 0], R[0, 1], R[0, 2], o[0]), (R[1, 0], R[1, 1], R[1, 2], o[1]), (R[2, 0], R[2, 1], R[2, 2], o[2]), (0, 0, 0, 1)))
 
 
+HC = {}                      # per-frame hand centre from B's posed chest (filled once B is posed)
 H_OPEN, J_OPEN = 9.0, 4.5             # degrees per side when fully open
 def part_angles(fr):
     u = open_amt(fr)
@@ -337,20 +339,22 @@ def set_cutter(fr):
     bpy.context.view_layer.update()
 
 
-for fr in range(F0, F1 + 1):
-    set_cutter(fr)
-    CUT.keyframe_insert('location', frame=fr); CUT.keyframe_insert('rotation_euler', frame=fr)
-    for g, ob in parts.items():
-        ob.keyframe_insert('rotation_euler', frame=fr)
-for ob in [CUT] + list(parts.values()):
-    for fc in ob.animation_data.action.fcurves:
-        for kp in fc.keyframe_points:
-            kp.interpolation = 'LINEAR'
+def key_cutter():
+    for fr in range(F0, F1 + 1):
+        set_cutter(fr)
+        CUT.keyframe_insert('location', frame=fr); CUT.keyframe_insert('rotation_euler', frame=fr)
+        for g, ob in parts.items():
+            ob.keyframe_insert('rotation_euler', frame=fr)
+    for ob in [CUT] + list(parts.values()):
+        for fc in ob.animation_data.action.fcurves:
+            for kp in fc.keyframe_points:
+                kp.interpolation = 'LINEAR'
+key_cutter()
 
 
 def JAW(fr):
     set_cutter(fr); return (np.array(CUT.matrix_world) @ np.r_[J_LOC, 1])[:3]
-RIM_MID = np.array([-0.15, 0.0, 0.95])           # +A's hands on the -X rim (moves with the bucket)
+RIM_MID = np.array([-0.15, 0.0, 0.62])           # A's eyes: the bucket's -X bottom edge he supports (moves with it)
 def RIM(fr):
     Dm = seat_D(fr); return Dm[:3, :3] @ RIM_MID + Dm[:3, 3]
 def TGT_WORK(fr):                               # the firefighters' work: the jaws, then the bucket going down
@@ -368,7 +372,7 @@ def handle_world(g, fr):
 
 # check jaw orientation: the jaw's open gap must straddle the chain at the cut height
 set_cutter(F0)
-print('JAW world', np.round(np.array(CUT.matrix_world) @ np.r_[J_LOC, 1], 3)[:3], 'C+', np.round(C[+1], 3))
+print('JAW world', np.round(np.array(CUT.matrix_world) @ np.r_[J_LOC, 1], 3)[:3], 'C first', np.round(C[FIRST], 3))
 
 # ================================================================== firefighter B on the stool
 stool, stool_ms = props.step_stool()
@@ -395,11 +399,59 @@ for i in Fr:
     for a, b in (SQ1, SQ2):
         lv += 7 * (ramp(fr, a - 3, a + 4) - ramp(fr, b + 1, b + 9))
     lean(rb, i, lv)
+    Pq = mocap.target_fk(TB, rb.M[i:i + 1], rb.hips[i:i + 1])[0]
+    _l = Pq[TB.j('LeftUpLeg')] - Pq[TB.j('RightUpLeg')]; _f = np.cross(_l, [0, 0, 1.0]); _f[2] = 0; _f /= np.linalg.norm(_f)
+    _d = JAW(fr) - Pq[TB.j('Spine2')]; _d[2] = 0; _d /= np.linalg.norm(_d)
+    tw = float(np.clip(math.atan2(np.cross(_f, _d)[2], _f @ _d) * float(arg('--btwk', 0.85)), -math.radians(38), math.radians(38)))   # upper body turns toward the chain being cut
+    if i % 20 == 0: print('  B twist deg', fr, round(math.degrees(tw), 1))
+    for b_, sh_ in (('Spine', 0.35), ('Spine1', 0.35), ('Spine2', 0.30)):
+        Rk = mocap.rot_axis(np.array([0, 0, 1.0]), tw * sh_)
+        for k in subtree(TB, b_):
+            rb.M[i, k] = Rk @ rb.M[i, k]
+_PB = mocap.target_fk(TB, rb.M, rb.hips)
+for i in Fr:                                  # the cutter's handles sit in front of his chest as he turns
+    ch = _PB[i, TB.j('Spine2')]; l_ = _PB[i, TB.j('LeftArm')] - _PB[i, TB.j('RightArm')]
+    f_ = np.cross(l_, [0, 0, 1.0]); f_[2] = 0; f_ /= np.linalg.norm(f_)
+    HC[F0 + i] = ch + f_ * float(arg('--hcf', 0.30)) + np.array([0, 0, float(arg('--hcz', -0.10))])
+_hc = np.array([HC[F0 + i] for i in Fr]); _hc = np.array([_hc[max(0, i - 3):i + 4].mean(0) for i in Fr])   # smooth
+for i in Fr:
+    HC[F0 + i] = _hc[i]
+key_cutter()
 rb.M = hp.aim_head(TB, rb.M, rb.hips, np.array([JAW(F0 + i) for i in Fr]))     # eyes on the jaws
 write(rb)
 
 
-def hold_rigid(res, side, frames_world, ref_i, obj_for_fit, push, pole_off, fwd, palm, wrist0):
+GRIPS = []      # (character key, side, held object) for the per-frame mesh gap check
+def refine_grips(res, passes=1, target=0.0015):
+    """closed loop on the POSED mesh: per frame, measure the hand's real gap to the
+    held object and move the wrist along the push normal until it is ~1.5 mm"""
+    T_ = res.T
+    for ps in range(passes):
+        write(res)
+        for G in [g for g in GRIPS if g['res'] is res]:
+            sd = G['side']; sets = hp._finger_vertex_sets(mocap.body_meshes(T_.arm), sd)
+            idx = [(o, sum(v.values(), [])) for o, v in sets]
+            gaps = []
+            for i in range(G['start'], G['end']):
+                scn.frame_set(F0 + i); tr = hp._bvh(G['obj'])
+                gp = min(hp._depth(*tr, hp._eval_verts(o, ix)) for o, ix in idx if ix)
+                n = G['push'][i] / np.linalg.norm(G['push'][i])
+                if abs(gp) < 0.015:
+                    G['tg'][i] = G['tg'][i] - n * float(np.clip(gp - target, -0.01, 0.01))
+                gaps.append(gp)
+            keep = res.M[:G['start']].copy(); keep_end = res.M[G['end']:].copy()
+            _h0 = hp.hand_pos(T_, res.M, res.hips, sd)
+            res.M = hp.reach(T_, res.M, res.hips, sd, G['tg'], pole=G['pole'])
+            _h1 = hp.hand_pos(T_, res.M, res.hips, sd)
+            print('   dbg moved mm', np.round(np.linalg.norm(_h1 - _h0, axis=1)[::10] * 1000, 1), 'miss mm', np.round(np.linalg.norm(_h1 - G['tg'], axis=1)[::10] * 1000, 1))
+            res.M[:G['start']] = keep; res.M[G['end']:] = keep_end
+            print('  refine', T_.arm.name, sd, 'pass', ps, 'gap mm min/max', round(min(gaps) * 1000, 1), round(max(gaps) * 1000, 1))
+    write(res)
+
+
+def hold_rigid(res, side, frames_world, ref_i, obj_for_fit, push, pole_off, fwd, palm, wrist0, start_i=0, end_i=None, open_deg=0.0):
+    """start_i > 0: the hand reaches in over the 10 frames before start_i (base mocap arm before that)"""
+    M0 = res.M.copy()
     """fit the hand on the object at ref frame, then carry it rigidly with the
     object's per-frame world matrix (frames_world[i] = 4x4)."""
     T_ = res.T
@@ -411,8 +463,8 @@ def hold_rigid(res, side, frames_world, ref_i, obj_for_fit, push, pole_off, fwd,
     res.M = hp.set_hand(T_, res.M, side, range(len(res.M)), fwd, palm)
     _hp = hp.hand_pos(T_, res.M, res.hips, side)[ref_i]
     print('  reach miss', side, round(float(np.linalg.norm(_hp - wrist0)), 3), 'shoulder->target', round(float(np.linalg.norm(Pp[ref_i, T_.j(side + 'Arm')] - wrist0)), 3))
-    one = type('R', (), {})(); one.T = T_; one.M = res.M[ref_i:ref_i + 1].copy(); one.hips = res.hips[ref_i:ref_i + 1].copy()
-    w1 = lambda: mocap.write_action(T_, one.M, one.hips, F0 + ref_i, res.action.name)
+    one = type('R', (), {})(); one.T = T_; one.M = res.M[ref_i:ref_i + 1].copy(); one.hips = res.hips[ref_i:ref_i + 1].copy(); one.action = res.action
+    w1 = lambda: hp.write_exact(one, F0 + ref_i)
     w1()
     base = one.M.copy(); best = None
     for k_try, mt in enumerate((0.0, 0.004, -0.004, 0.008)):
@@ -428,16 +480,60 @@ def hold_rigid(res, side, frames_world, ref_i, obj_for_fit, push, pole_off, fwd,
         if -0.0005 <= d <= 0.006:
             break
     d = best[0]; one.M = best[1]; w1()
+    sets = hp._finger_vertex_sets(mocap.body_meshes(T_.arm), side); tr = hp._bvh(obj_for_fit)
+    def _gap():
+        bpy.context.scene.frame_set(F0 + ref_i)
+        return min(hp._depth(*tr, hp._eval_verts(o, sum(v.values(), []))) for o, v in sets if sum(v.values(), []))
+    if d > 0.02 or d < -0.002:                     # solver flipped the elbow: slide the hand onto the surface ourselves
+        one.M = base.copy(); w1(); pdir = np.asarray(push, float) / np.linalg.norm(push)
+        for _ in range(14):
+            g_ = _gap()
+            if abs(g_ - 0.002) < 0.0008:
+                break
+            Pq = mocap.target_fk(T_, one.M, one.hips)[0]
+            one.M = hp.reach(T_, one.M, one.hips, side, Pq[T_.j(side + 'Hand')] - pdir * (g_ - 0.002), pole=pole[ref_i:ref_i + 1]); w1()
+        d = hp.fit_hold(T_, one, side, obj_for_fit, push, F0 + ref_i, w1, max_iter=0, clearance=0.002)
+        print('   fallback fit', side, round(float(d), 4))
+    # fingers that ended inside the object: open them a few degrees at a time until they only touch
+    for _ in range(12):
+        if d >= 0.0005:
+            break
+        for fg in hp.FINGERS:
+            for k in range(3):
+                one.M = hp._curl_one(T_, one.M, side, 0, fg, k, -3.0)
+        w1(); d = _gap()
+    if open_deg:                                  # a resting (steadying) hand: fingers only lightly curled
+        for fg in hp.FINGERS:
+            for k in range(3):
+                one.M = hp._curl_one(T_, one.M, side, 0, fg, k, -open_deg / 3)
+        w1(); d = _gap()
+    print('   uncurl ->', side, round(float(d), 4))
     P1 = mocap.target_fk(T_, one.M, one.hips)[0]
     h = T_.j(side + 'Hand')
     Wr = np.linalg.inv(frames_world[ref_i])
     loc = Wr[:3, :3] @ P1[h] + Wr[:3, 3]
     tg = np.array([fw[:3, :3] @ loc + fw[:3, 3] for fw in frames_world])
+    _arm = np.linalg.norm(T_.H[T_.j(side + 'ForeArm')] - T_.H[T_.j(side + 'Arm')]) + np.linalg.norm(T_.H[T_.j(side + 'Hand')] - T_.H[T_.j(side + 'ForeArm')])
+    print('   reachdist', side, 'arm', round(float(_arm), 3), 'shoulder->target @', [(F0 + i, round(float(np.linalg.norm(tg[i] - Pp[i, T_.j(side + 'Arm')])), 3)) for i in (6, 20, 40, 60, 80)])
     res.M = hp.reach(T_, res.M, res.hips, side, tg, pole=pole)
     for i in range(len(res.M)):
         Rd = frames_world[i][:3, :3] @ frames_world[ref_i][:3, :3].T
         for k in hp._subtree(T_, h):
             res.M[i, k] = Rd @ one.M[0, k]
+    end_i = N if end_i is None else end_i
+    GRIPS.append(dict(res=res, side=side, obj=obj_for_fit, start=start_i, end=end_i, tg=tg, pole=pole,
+                      push=np.array([fw[:3, :3] @ frames_world[ref_i][:3, :3].T @ np.asarray(push, float) for fw in frames_world]),
+                      M0=M0))
+    if start_i > 0:
+        for i in range(start_i):
+            w = float(ease((i - (start_i - 10)) / 10.0))
+            for k in hp._subtree(T_, T_.j(side + 'Shoulder')):
+                res.M[i, k] = M0[i, k] if w <= 0 else mocap.slerp_mats(M0[i:i + 1, k], res.M[i:i + 1, k], np.array([[w]]))[0]
+    if end_i < N:                                # lets go: the arm eases back to his own pose
+        for i in range(end_i, N):
+            w = float(ease((i - end_i) / 10.0))
+            for k in hp._subtree(T_, T_.j(side + 'Shoulder')):
+                res.M[i, k] = mocap.slerp_mats(res.M[i:i + 1, k], M0[i:i + 1, k], np.array([[w]]))[0]
     return float(d)
 
 
@@ -445,15 +541,20 @@ REF_B = SQ1[0] - F0
 for g in ('hR', 'hL'):
     Wf = [handle_world(g, F0 + i) for i in Fr]
     Pp = mocap.target_fk(TB, rb.M, rb.hips)[REF_B]
-    gw = Wf[REF_B][:3, :3] @ G_LOC[g] + Wf[REF_B][:3, 3]
+    gw = Wf[REF_B][:3, :3] @ (G_LOC[g] - np.array(PIV[g])) + Wf[REF_B][:3, 3]     # part mesh is stored relative to its pivot
     side = 'Right' if g == 'hR' else 'Left'          # B faces -Y; cutter local +X points to world -X (his right)
-    X = Wf[REF_B][:3, 0]; Y = Wf[REF_B][:3, 1]
+    print('  B', g, side, 'grip', np.round(gw, 2), 'shoulders R/L', np.round(Pp[TB.j('RightArm')], 2), np.round(Pp[TB.j('LeftArm')], 2), 'hips', np.round(rb.hips[REF_B], 2))
+    X = Wf[REF_B][:3, 0]; Y = Wf[REF_B][:3, 1]; Z = Wf[REF_B][:3, 2]
     out = X if g == 'hR' else -X                      # outward from the cutter centre line
-    palm = -out; fwd = -Y
-    wrist0 = gw + out * 0.030 - fwd * 0.045
-    d = hold_rigid(rb, side, Wf, REF_B, parts[g], out, out * 0.6 + np.array([0, 0.2, -0.3]), fwd, palm, wrist0)
+    # OVERHAND grip (how bolt cutters are held): knuckles up, the handle runs ACROSS the palm,
+    # fingers wrap under it; the forearm comes from the elbow (out/down/back) in line with the hand
+    elbow = Pp[TB.j(side + 'Arm')] + np.array([0, 0, -0.27]) + out * 0.10
+    fwd = gw - elbow; fwd -= Z * (fwd @ Z); fwd /= np.linalg.norm(fwd)
+    palm = np.cross(fwd, Z); palm = palm if palm @ Y < 0 else -palm          # palm faces down onto the handle
+    wrist0 = gw - palm * 0.028 - fwd * 0.055
+    d = hold_rigid(rb, side, Wf, REF_B, parts[g], -palm, out * 0.5 + np.array([0, 0.25, -0.35]), fwd, palm, wrist0)
     print('B grip', g, side, round(d, 4))
-write(rb)
+refine_grips(rb)
 
 # ================================================================== firefighter A holds the bucket's +X side rim
 seat_w = []
@@ -474,11 +575,11 @@ for y in (float(arg('--ry', -0.005)),):          # mid side wall, ~11 cm from ea
     hz = np.array([hx[0] + 0.007, y, zt])
     rims.append((y, hz, hx))
     print('RIM', y, np.round(hz, 3), np.round(hx, 3))
-A_AT = np.array([-float(arg('--ax', 0.82)), float(arg('--ay', -0.10))])
+A_AT = np.array([-float(arg('--ax', 0.86)), float(arg('--ay', 0.0))])
 f_root, f_arm, f_meshes = chars.make_firefighter(0)
 f_root.location = (A_AT[0], A_AT[1], 0); bpy.context.view_layer.update()
 seqa = mocap.Sequence(FPS)
-seqa.add('kneel', start=1.9, end=3.9, speed=0.72, turn=float(arg('--aturn', 45)))        # A kneels on one knee beside the bucket
+seqa.add('kneel', start=1.9, end=3.9, speed=0.72, turn=float(arg('--aturn', 0)))        # A kneels on one knee beside the bucket
 ra = mocap.apply(f_arm, seqa, at=tuple(A_AT), heading=90, start_frame=F0)
 _P = mocap.target_fk(ra.T, ra.M, ra.hips); _l = _P[:, ra.T.j('LeftUpLeg')] - _P[:, ra.T.j('RightUpLeg')]
 print('A facing deg (0=+X)', np.round(np.degrees(np.arctan2(*(np.cross(_l, [0, 0, 1.0])[:, [1, 0]].T)))[::10], 0))
@@ -488,35 +589,31 @@ ra.M = ra.M[:N].copy(); ra.hips = ra.hips[:N].copy()
 ra.M = hp.upright(ra.T, ra.M, ra.hips)
 TA = ra.T
 for i in Fr:                               # bends forward from the hips as he eases the bucket down
-    lean(ra, i, -float(arg('--aback', 14)) + float(arg('--alean', 18)) * ramp(F0 + i, LOW[0] - 2, LOW[1] - 3))   # kneels upright, head well clear of the idiot
+    _ast = SNAP[FIRST] + FALL + 2                 # = A's reach-in frame
+    lean(ra, i, -float(arg('--aback', 14)) + float(arg('--ain', 26)) * ramp(F0 + i, _ast - 10, _ast)
+         + float(arg('--alean', 40)) * ramp(F0 + i, SNAP[SECOND] + FALL + 1, LOW[1] - 1))   # upright, leans in to take hold, bends further while lowering
+_PA = mocap.target_fk(TA, ra.M, ra.hips)
+_ank = {sd: _PA[:, TA.j(sd + 'Foot')].copy() for sd in ('Left', 'Right')}
+_sh = np.array([[float(arg('--afwd', 0.24)) * ramp(F0 + i, LOW[0], LOW[1]), 0, 0] for i in Fr])
+ra.hips = ra.hips + _sh
+for sd in ('Left', 'Right'):
+    ra.M = mocap.leg_ik(TA, ra.M, ra.hips, sd, _ank[sd])
 ra.M = hp.aim_head(TA, ra.M, ra.hips, np.array([RIM(F0 + i) for i in Fr]))     # eyes on the bucket he holds
 ra.frames = (F0, F1); write(ra)
-print('A fix_floor lift', round(mocap.fix_floor(f_arm, ra), 4))
-for (y, hz, hx), side_hint in zip(rims, ('Right', 'Left')):
-    # A faces -X: his right hand is on the +Y side... choose by distance
-    Pp = mocap.target_fk(TA, ra.M, ra.hips)[0]
-    rim_top = hz[2]; xo = hx[0]
-    gp = np.array([xo, y, rim_top - 0.02])
-    side = 'Left' if y > 0 else 'Right'          # A faces +X: his right hand is on the -Y side
-    palm = np.array([1.0, 0, 0]); fwd = np.array([0.0, 0, 1.0])
-    wrist0 = np.array([xo - 0.03, y, rim_top - 0.085])
-    d = hold_rigid(ra, side, seat_w, 0, seat, (-1, 0, 0), np.array([-0.3, np.sign(y) * 0.5, -0.2]), fwd, palm, wrist0)
-    print('A grip', side, round(d, 4))
-# left hand steadies the idiot: flat on top of his right shoulder (intended touch)
-jack = [o for o in a_meshes if o.data.materials and o.data.materials[0].name == 'IdiotJacket'][0]
-scn.frame_set(F0); bpy.context.view_layer.update()
-_dg = bpy.context.evaluated_depsgraph_get(); _je = jack.evaluated_get(_dg); _jt = BVHTree.FromObject(_je, _dg)
-_jm = _je.matrix_world.copy(); _ji = _jm.inverted()
-ua = mocap.target_fk(I_res.T, I_res.M[:1], I_res.hips[:1])[0]
-up = ua[I_res.T.j('RightArm')] * 0.55 + ua[I_res.T.j('RightForeArm')] * 0.45      # his upper arm, between the -X chains
-yz = (float(arg('--uay', 0.0)), up[2])
-hh = _jt.ray_cast(_ji @ Vector((-0.8, yz[0], yz[1])), (_ji.to_3x3() @ Vector((1, 0, 0))).normalized())
-top_s = np.array(_jm @ hh[0]); print('UPPER ARM surface', np.round(top_s, 3))
-fwd = np.array([0, -0.25, 1.0]); palm = np.array([1.0, 0, 0])
-wrist0 = top_s + np.array([-0.03, 0, 0]) - fwd / np.linalg.norm(fwd) * 0.07
-d = hold_rigid(ra, 'Left', seat_w, 0, jack, (-1, 0, 0), np.array([-0.3, 0.5, -0.3]), fwd, palm, wrist0)
-print('A grip Left(upper arm)', round(d, 4))
-write(ra)
+print('A fix_floor lift', round(mocap.fix_floor(f_arm, ra), 4)); print('A write_exact err', write(ra))
+# A steadies the bucket the way you hold a low tub while kneeling: both palms flat on the OUTSIDE of
+# its -X side wall, just under the rim (below the chain hooks), fingers pointing down/out along the wall
+A_END = F(float(arg('--arel', 18.18))) - F0
+for y, side in ((float(arg('--ry', -0.03)), 'Right'), (float(arg('--ly', 0.03)), 'Left')):     # A faces +X: right hand on -Y
+    zw = float(arg('--wz', 0.62))
+    hx = ray((-0.8, y, zw), (1, 0, 0))
+    gp = np.array([hx[0], y, zw])
+    palm = np.array([1.0, 0, 0]); fwd = np.array([0, np.sign(y) * 0.12, -1.0]); fwd /= np.linalg.norm(fwd)
+    wrist0 = gp - palm * 0.03 - fwd * 0.055
+    A_ST = SNAP[FIRST] + FALL + 2 - F0           # reaches in once the cut -X chains have dropped
+    d = hold_rigid(ra, side, seat_w, A_ST, seat, (-1, 0, 0), np.array([-0.45, np.sign(y) * 0.08, -0.15]), fwd, palm, wrist0, start_i=A_ST, end_i=A_END)
+    print('A grip (side wall)', side, round(d, 4), 'wall x', round(float(hx[0]), 3))
+refine_grips(ra)
 
 # ================================================================== park worker, ~2 m back, watching
 k_root, k_arm, k_meshes = chars.make_worker()
@@ -576,8 +673,13 @@ def chain_pieces(idx, fr):
         out.append((e + upd * up_len, e))
     rest = L_lo - up_len
     if rest > 0.03:
-        outv = np.array([s * 1.0, 0, 0]); gdir = np.array([s * 0.55, -0.83 if e0[1] < 0 else 0.83, 0]); gdir /= np.linalg.norm(gdir)
-        p1 = e + outv * 0.06 + np.array([0, 0, -0.03])
+        fy = -1.0 if e0[1] < 0 else 1.0
+        if s < 0:      # A kneels on the -X side: these chains slide off over the front/back rim, away from his arms
+            outv = np.array([0, fy, 0]); gdir = np.array([-0.25, fy, 0])
+        else:
+            outv = np.array([s * 1.0, 0, 0]); gdir = np.array([s * 0.55, 0.83 * fy, 0])
+        gdir /= np.linalg.norm(gdir)
+        p1 = e + outv * (0.10 if s < 0 else 0.06) + np.array([0, 0, -0.03])
         zg = GROUND + 0.009
         hang = max(0.0, p1[2] - zg)
         seg1 = min(rest, 0.04)
@@ -611,12 +713,12 @@ cam = bpy.data.objects.new('Cam', bpy.data.cameras.new('Cam')); scn.collection.o
 cam.data.sensor_fit = 'VERTICAL'
 tgt = bpy.data.objects.new('CamTgt', None); scn.collection.objects.link(tgt)
 tc = cam.constraints.new('TRACK_TO'); tc.target = tgt; tc.track_axis = 'TRACK_NEGATIVE_Z'; tc.up_axis = 'UP_Y'
-C1, C2 = Vector(tuple(C[+1])), Vector(tuple(C[-1]))
+C1, C2 = Vector(tuple(C[FIRST])), Vector(tuple(C[SECOND]))
 KEYS = [
     (15.80, Vector(K['15.80']['loc']), Vector(K['15.80']['target']), K['15.80']['lens']),
     (16.45, Vector((1.55, -2.40, 1.58)), Vector((0.08, 0.10, 1.38)), 30),     # pull back/up: both firefighters + cut 1
-    (17.10, Vector((1.05, -2.50, 1.62)), Vector((-0.08, 0.10, 1.42)), 31),    # slide left with the cutter's move
-    (17.88, Vector((0.55, -1.80, 1.62)), Vector((-0.22, 0.05, 1.55)), 36),    # push in on the cutter ("chains")
+    (17.10, Vector((1.85, -2.30, 1.60)), Vector((0.06, 0.10, 1.45)), 31),    # slide right with the cutter's move
+    (17.88, Vector((1.10, -1.55, 1.72)), Vector((0.28, 0.05, 1.70)), 38),    # push in on the cutter ("chains")
     (18.50, Vector(K['18.50']['loc']), Vector(K['18.50']['target']), K['18.50']['lens']),
 ]
 for t, loc, tg, lens in KEYS:
