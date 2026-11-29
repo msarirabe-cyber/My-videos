@@ -7,7 +7,7 @@ for i in 1 2 3 4 5 6 7 8; do
   git fetch -q origin copcar-render-part$i 2>/dev/null || break
   # only commits made after the final code (d75af23) count
   # the commit that last changed the part video itself must contain d75af23 (a merge alone doesn't count)
-  pc=$(git log -1 --format=%H FETCH_HEAD -- copcar_short/parts/part$i.mp4 copcar_short/parts/part${i}_partial.mp4)
+  pc=$(git log -1 --format=%H FETCH_HEAD -- ":/copcar_short/parts/part$i.mp4" ":/copcar_short/parts/part${i}_partial.mp4")
   if [ -z "$pc" ] || ! git merge-base --is-ancestor d75af23 $pc 2>/dev/null; then break; fi
   if git cat-file -e FETCH_HEAD:copcar_short/parts/part$i.mp4 2>/dev/null; then f=part$i.mp4; full=1
   elif [ "$MODE" = partial ] && git cat-file -e FETCH_HEAD:copcar_short/parts/part${i}_partial.mp4 2>/dev/null; then f=part${i}_partial.mp4; full=0
