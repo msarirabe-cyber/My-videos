@@ -228,9 +228,9 @@ for yaw in (0, 90, 180, 270):
                     one_ok = rr <= 0.985 * L
                     if one_ok:
                         cnt['one_hand_ok'] = cnt.get('one_hand_ok', 0) + 1
-                    if max(rr, rl) > 0.985 * L:
-                        cnt['reach'] = cnt.get('reach', 0) + 1; minr[0] = min(minr[0], max(rr, rl)); continue
-                    sc = max(rr, rl)
+                    if rr > 0.97 * L:                       # owner choice: ONE-hand pour by the handle
+                        cnt['reach'] = cnt.get('reach', 0) + 1; minr[0] = min(minr[0], rr); continue
+                    sc = rr
                     if best is None or sc < best[0]:
                         best = (sc, yaw, t, O, Rj, cap)
 print('POURCNT', cnt, 'best reach', round(minr[0], 3), 'limit', round(0.95 * L + 0.06, 3))
@@ -242,15 +242,15 @@ jmesh = max(jms, key=lambda o: len(o.data.polygons))
 JL = lambda v: Rj @ np.asarray(v, float)                # jug-local direction -> world
 # right hand: palm on the OUTER side of the vertical handle bar (local -x side), fingers across it (local y)
 r_palm = JL([1.0, 0, 0])                                # palm faces into the bar
-r_fwd = JL([0, 1.0, 0]) if (JL([0, 1.0, 0]) @ (P0[T.j('Hips')] - O)) < 0 else JL([0, -1.0, 0])
+# fingers run across the bar's HEIGHT (jug z) and curl into the hole behind it
+r_fwd = JL([0, 0, float(os.environ.get('FZ', -1.0))])
 hw = O + JL(bar_l) - r_palm * (0.0125 * JS / 0.72 + 0.016)
 # left hand: flat under the base (palm faces into the base, i.e. jug +z), fingers along jug x
 l_palm = JL([0, 0, 1.0]); l_fwd = JL([1.0, 0, 0])
 bw = O + JL(base_l) - l_palm * 0.016
 res.M = hp.reach(T, res.M, res.hips, 'Right', hw - r_fwd * 0.045, pole=P0[T.j('RightArm')] + np.array([0.1, 0.6, -0.3]))
-res.M = hp.reach(T, res.M, res.hips, 'Left', bw - l_fwd * 0.045, pole=P0[T.j('LeftArm')] + np.array([0.1, -0.6, -0.3]))
 res.M = hp.set_hand(T, res.M, 'Right', Fr, r_fwd, r_palm)
-res.M = hp.set_hand(T, res.M, 'Left', Fr, l_fwd, l_palm)
+# left arm: owner choice - hangs relaxed (the idle mocap arm, no grip)
 # auto-grip on the reference frame (posed exactly via write_exact): palm onto the surface, then
 # each finger curls joint by joint until it touches the jug (<= 1.5 mm), never through it
 one = type('R', (), {})(); one.T = T; one.M = res.M[fref:fref + 1].copy(); one.hips = res.hips[fref:fref + 1].copy(); one.action = res.action
@@ -260,11 +260,11 @@ Pq = mocap.target_fk(T, one.M, one.hips)[0]
 scn.frame_set(fref + 1); bpy.context.view_layer.update()
 ph = np.array(T.arm.matrix_world @ T.arm.pose.bones[T.bnames[T.j('RightHand')]].head)
 print('DBGJ write err', round(e1, 4), 'fk Rhand', np.round(Pq[T.j('RightHand')], 3), 'target', np.round(hw - r_fwd * 0.045, 3), 'posed', np.round(ph, 3), 'jug', np.round(np.array(jug.matrix_world.translation), 3))
-for sd, push in (('Right', -r_palm), ('Left', -l_palm)):
+for sd, push in (('Right', -r_palm),):
     d = hp.fit_hold(T, one, sd, jmesh, push, fref + 1, wr1, clearance=0.003, curl_fingers=False)
     r = hp.grip_joints(T, one, sd, jmesh, fref + 1, wr1, clearance=0.002)
     print('GRIPJUG', sd, round(float(d), 4), {k: v for k, v in r.items() if not k[-1].isdigit()})
-for sd, tgt, pn in (('Right', O + JL(bar_l), r_palm), ('Left', O + JL(base_l), l_palm)):
+for sd, tgt, pn in (('Right', O + JL(bar_l), r_palm),):
     pp, nn = hp.palm_point(T, one.M, one.hips, sd, 0)
     print('PALMDBG', sd, 'palm->target', np.round(tgt - pp, 3), 'dist', round(float(np.linalg.norm(tgt - pp)), 3), 'palm normal . wanted', round(float(nn @ pn), 3))
 # body pose above the chest is the fitted one on every frame (moves with the breathing chest);
