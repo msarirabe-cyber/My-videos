@@ -51,3 +51,19 @@ for fr in range(F0, F1 + 1):
 for name in CHARS:
     v = _bo.get(name, [])
     print('OVERLAP bucket-vs-' + name, 'frames:', [f for f, _, _ in v], 'tri pairs:', sum(n for _, n, _ in v), 'parts:', sorted({m for _, _, ms in v for m in ms}))
+
+# confetti vs bodies (every piece, every frame): BVH overlap
+_cf = {}
+for fr in range(F0, F1 + 1):
+    scn.frame_set(fr); bpy.context.view_layer.update()
+    bts = [(name, _wt(bo)) for name, (arm_, r_) in CHARS.items() for bo in mocap.body_meshes(arm_)]
+    for o in CONF:
+        if o.hide_render:
+            continue
+        ct = _wt(o)
+        for name, bt in bts:
+            if bt.overlap(ct):
+                _cf.setdefault(name, set()).add((fr, o.name))
+for name in CHARS:
+    v = _cf.get(name, set())
+    print('OVERLAP confetti-vs-' + name, 'frames:', sorted({f for f, _ in v})[:20], 'pieces:', sorted({n for _, n in v}))

@@ -605,14 +605,14 @@ for sd, s_ in (('Right', -1), ('Left', +1)):                 # he faces -Y: his 
     out = np.array([float(s_), 0, 0]); fwd_h = np.array([0.0, -1.0, 0.0])
     wrist = g - out * 0.022 - fwd_h * 0.085
     sh = Pi0[T.j(sd + 'Arm')]
-    rel = SNAP[s_] - F0 - int(arg('--relead', 6))          # lets go just before the cut
-    if '--chaingrip' not in args:
+    rel = F(float(arg('--let', 14.05))) - F0               # lets go early (beat 8-9 ends with his fists on the chains)
+    if '--thighonly' in args:
         rel = -12                                   # variant: hands on his thighs the whole beat (no chain grip)
     else:
-      d = hold_rigid(I_res, sd, [I_ID] * N, 0, tmp, -out, out * float(arg('--epo', 0.50)) + np.array([0, -float(arg('--epf', 0.05)), -0.55]), fwd_h, out, wrist, end_i=rel + 1)   # elbows out: forearms clear of his jacket
+      d = hold_rigid(I_res, sd, [I_ID] * N, 0, tmp, -out, out * float(arg('--epo', 0.40)) + np.array([0, -float(arg('--epf', 0.05)), -0.55]), fwd_h, out, wrist, end_i=rel + 1)   # elbows out: forearms clear of his jacket
       print('IDIOT chain grip', sd, round(d, 4))
     tmp.hide_render = True                                     # fitting helper only - never rendered (kept for the grip check)
-    if '--chaingrip' in args:
+    if '--thighonly' not in args:
         GRIPS[-1]['obj_line'] = (h0, e0); GRIPS[-1]['obj'] = tmp
     # after he lets go: that hand rests flat on top of his thigh (the v2 bucket's rim lies under his jacket hem)
     _ul = T.j(sd + 'UpLeg'); _lg = T.j(sd + 'Leg')
@@ -631,7 +631,7 @@ for sd, s_ in (('Right', -1), ('Left', +1)):                 # he faces -Y: his 
     d = hold_rigid(I_res, sd, THW, ri_, jmesh, (0, 0, 1), np.array([s_ * float(arg('--epr', 0.50)), float(arg('--epy', -0.25)), -0.35]), fwd_r, np.array([0, 0, -1.0]),
                    rim + np.array([0, 0, 0.03]) - fwd_r * 0.07, start_i=ri_)
     print('IDIOT thigh rest', sd, round(d, 4), 'at', np.round(rim, 3))
-    if '--chaingrip' in args:
+    if '--thighonly' not in args:
         IDT[sd] = (rel, out, GRIPS[-2], GRIPS[-1])
 refine_grips(I_res)
 # let-go: (A) fingers open in place, (B) the hand slides INWARD off the chain, (C) down onto the thigh,
@@ -749,6 +749,61 @@ def chain_pieces(idx, fr):
     return out
 
 
+BENDP = {}                                   # (chain idx, piece idx, frame) -> (t of the kink, offset vector)
+def _bend(pieces, idx, fr):
+    out = []
+    for pj, (a_, b_) in enumerate(pieces):
+        bp = BENDP.get((idx, pj, fr))
+        if bp is None:
+            out.append((a_, b_)); continue
+        t, off = bp; k = a_ + (b_ - a_) * t + off
+        out += [(a_, k), (k, b_)]
+    return out
+
+
+def plan_bends():
+    """where his sleeve/hand presses a chain, the chain is pushed aside: a kink at the contact point
+    (hanger/lug fixed) moved outward until 2 mm clear of him; eases back straight over 6 frames"""
+    from mathutils.bvhtree import BVHTree as _B
+    R_CH = 0.0105                                  # chain envelope radius (link half width + wire)
+    hits = {}
+    for fr in range(F0, F1 + 1):
+        scn.frame_set(fr); dg = bpy.context.evaluated_depsgraph_get(); V = []; Fc = []
+        for o in mocap.body_meshes(a_arm):
+            e = o.evaluated_get(dg); me = e.to_mesh(); mw = e.matrix_world; off = len(V)
+            V += [mw @ v.co for v in me.vertices]; Fc += [[off + i for i in p_.vertices] for p_ in me.polygons]; e.to_mesh_clear()
+        bt = _B.FromPolygons(V, Fc)
+        hc = mocap.target_fk(T, I_res.M[fr - F0:fr - F0 + 1], I_res.hips[fr - F0:fr - F0 + 1])[0][T.j('Spine1')]
+        for idx in range(len(EYES)):
+            for pj, (a_, b_) in enumerate(chain_pieces(idx, fr)):
+                L = np.linalg.norm(b_ - a_); n = max(2, int(L / 0.004))
+                ts = np.linspace(0, 1, n); pts = a_[None] + ts[:, None] * (b_ - a_)[None]
+                dd = np.array([bt.find_nearest(Vector(tuple(p)))[3] for p in pts])
+                if dd.min() >= R_CH + 0.002:
+                    continue
+                k = int(np.argmin(dd)); t = float(np.clip(ts[k], 0.05, 0.95)); cp = pts[k]
+                outw = cp - hc; outw[2] = 0; outw /= np.linalg.norm(outw) + 1e-9
+                d = 0.0
+                for _ in range(80):
+                    d += 0.002
+                    kk = a_ + (b_ - a_) * t + outw * d
+                    poly = np.concatenate([a_[None] + np.linspace(0, 1, 40)[:, None] * (kk - a_)[None], kk[None] + np.linspace(0, 1, 40)[:, None] * (b_ - kk)[None]])
+                    if min(bt.find_nearest(Vector(tuple(p)))[3] for p in poly) >= R_CH + 0.002:
+                        break
+                hits[(idx, pj, fr)] = (t, outw * (d + 0.002))
+    BENDP.update(hits)
+    # ease back straight over 6 frames after the last contact of each chain piece
+    last = {}
+    for (idx, pj, fr) in hits:
+        last[(idx, pj)] = max(last.get((idx, pj), F0), fr)
+    for (idx, pj), lf in last.items():
+        t, off = hits[(idx, pj, lf)]
+        for j in range(1, 7):
+            if lf + j <= F1 and (idx, pj, lf + j) not in BENDP:
+                BENDP[(idx, pj, lf + j)] = (t, off * (1 - float(ease(j / 6))))
+    print('CHAIN BENDS', len(hits), 'contact piece-frames;', sorted({(i, f) for (i, p_, f) in hits})[:40])
+
+
 CH_OBJS = []
 def update_chains(fr):
     global CH_OBJS
@@ -756,18 +811,80 @@ def update_chains(fr):
         me = o.data; bpy.data.objects.remove(o, do_unlink=True); bpy.data.meshes.remove(me)
     CH_OBJS = []
     for i in range(len(EYES)):
-        for a_, b_ in chain_pieces(i, fr):
-            o = props.chain(Vector(a_), Vector(b_), name=f'Chain{i}', mat=CH_MAT)
+        for a_, b_ in _bend(chain_pieces(i, fr), i, fr):
+            o = props.chain(Vector(tuple(a_)), Vector(tuple(b_)), name=f'Chain{i}', mat=CH_MAT)
             CH_OBJS.append(o)
 
+
+if '--nobend' not in args:
+    plan_bends()
 
 # ================================================================== confetti from beats 4-5 (continuity)
 import confetti
 scn.frame_set(F0); bpy.context.view_layer.update()
 CONF = confetti.load(os.path.join(REPO, 'swing_short/parts/confetti_810.json'), a_arm, pivot=SW['pivot'])
+_fix = json.load(open(os.path.join(REPO, 'swing_short/parts/confetti_body_fix.json')))
+for o in CONF:                                   # beat45's per-piece lift (body pieces off the jacket, swing pieces onto the bucket)
+    pid = str(int(o.name[len('Confetti'):]))
+    lf = (_fix['pieces'].get(pid) or _fix.get('swing_pieces', {}).get(pid) or {}).get('local_fix')
+    if lf:
+        o.matrix_world = o.matrix_world @ Matrix(lf)
+bpy.context.view_layer.update()
 for o in CONF:
     if o.parent is SW['pivot']:                  # pieces on the bucket ride down with it (the seat is animated here)
         mw = o.matrix_world.copy(); o.parent = seat; o.matrix_parent_inverse = seat.matrix_world.inverted(); o.matrix_world = mw
+def fix_confetti():
+    """0 overlap: pieces stuck on him lift along their own normal until clear on every frame; grass pieces
+    under firefighter A slide out from under him; a piece under A's glove on the idiot's knee is brushed off"""
+    from mathutils.bvhtree import BVHTree as _B
+    def wt(o):
+        dg = bpy.context.evaluated_depsgraph_get(); e = o.evaluated_get(dg); me = e.to_mesh(); mw = e.matrix_world
+        t = _B.FromPolygons([mw @ v.co for v in me.vertices], [tuple(p_.vertices) for p_ in me.polygons]); e.to_mesh_clear(); return t
+    frs = list(range(F0, F1 + 1))
+    trees = {}
+    for fr in frs:
+        scn.frame_set(fr)
+        trees[fr] = {nm: [wt(bo) for bo in mocap.body_meshes(ar)] for nm, ar in (('idiot', a_arm), ('ffA', f_arm), ('ffB', b_arm), ('worker', k_arm))}
+    def hits(o):
+        out = set()
+        for fr in frs:
+            scn.frame_set(fr); ct = wt(o)
+            for nm, ts in trees[fr].items():
+                if any(t.overlap(ct) for t in ts):
+                    out.add(nm)
+        return out
+    nl = nm_ = nh = 0
+    for o in CONF:
+        h = hits(o)
+        if not h:
+            continue
+        if h & {'ffA', 'ffB', 'worker'}:
+            if o.parent is None:                       # on the grass: slide out from under the firefighter
+                for _ in range(12):
+                    d = Vector((o.matrix_world.translation.x - A_AT[0], o.matrix_world.translation.y - A_AT[1], 0)).normalized() * 0.03
+                    o.matrix_world = Matrix.Translation(d) @ o.matrix_world; bpy.context.view_layer.update()
+                    if not hits(o):
+                        break
+                nm_ += 1
+            else:                                      # on him, under a glove: brushed off
+                o.hide_render = True; o.hide_viewport = True; nh += 1
+            continue
+        mb0 = o.matrix_basis.copy(); ok = False
+        for sgn in (1, -1):                            # on him: move along its own normal (either side) until clear
+            o.matrix_basis = mb0.copy()
+            for _ in range(25):
+                o.matrix_basis = o.matrix_basis @ Matrix.Translation((0, 0, 0.001 * sgn)); bpy.context.view_layer.update()
+                if not hits(o):
+                    ok = True; break
+            if ok:
+                break
+        if not ok:                                     # wedged in a fold of his jacket: brushed off
+            o.matrix_basis = mb0; o.hide_render = True; o.hide_viewport = True; nh += 1
+        else:
+            nl += 1
+    print('CONFETTI FIX lifted', nl, 'moved', nm_, 'brushed off', nh)
+if '--noconffix' not in args:
+    fix_confetti()
 print('CONFETTI pieces', len(CONF), 'on him', sum(o.parent_type == 'BONE' for o in CONF), 'on bucket', sum(o.parent is seat for o in CONF))
 
 # ================================================================== camera (one continuous move)
