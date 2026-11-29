@@ -1,0 +1,380 @@
+"""swing_short beats 6-7 (9.10-12.20 s = frames 274-367): the 3 friends walk away
+on the path (one looks back over his shoulder and waves), then the idiot alone,
+wedged in the bucket swing: shoulders drop, head lowers, he wiggles (the swing
+jiggles), gives up; slow push in. One continuous camera from the cams.json 9.10
+key to the 12.20 key.
+  python beat_67.py -- [--render START END] [--frames a,b] [--samples N] [--out DIR] [--check] [--save f.blend]
+Frame = round(t*30)+1, 30 fps."""
+import bpy, sys, os, math, json
+import numpy as np
+from mathutils import Vector, Matrix
+HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.abspath(HERE + '/../..')
+sys.path.insert(0, HERE); sys.path.insert(0, REPO + '/mocap')
+import chars, props, park, mocap, handpose as hp
+import closeups as cu
+
+FPS = 30
+def F(t): return int(round(t * FPS)) + 1
+F0, F1 = F(9.10), F(12.20)          # 274 .. 367
+N = F1 - F0 + 1
+
+args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
+def arg(k, d=None, n=1):
+    if k in args:
+        i = args.index(k); return args[i + 1:i + 1 + n] if n > 1 else args[i + 1]
+    return d
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+scn = bpy.context.scene
+scn.render.fps = FPS; scn.frame_start = F0; scn.frame_end = F1
+info = park.build(light='evening', ambulance=False)
+SW = info['swing']
+CAMS = json.load(open(os.path.join(HERE, 'cams.json')))
+
+
+def ease(t):
+    t = np.clip(t, 0, 1); return t * t * (3 - 2 * t)
+
+
+def li(t):           # local index of a time
+    return F(t) - F0
+
+
+def write(res):
+    mocap.write_action(res.T, res.M, res.hips, F0, res.action.name)
+
+
+def lateral(T, P, f):
+    l = P[f, T.j('LeftUpLeg')] - P[f, T.j('RightUpLeg')]; l[2] = 0
+    return l / (np.linalg.norm(l) + 1e-9)
+
+
+def rot_sub(T, M, bone, f, R):
+    for k in hp._subtree(T, T.j(bone)):
+        M[f, k] = R @ M[f, k]
+
+
+# =========================================================== the idiot, wedged (as closeups.wedged)
+def build_wedged():
+    a = chars.make_idiot()
+    root, arm, meshes = a
+    root.location = (0, 0, 0); bpy.context.view_layer.update()
+    seq = mocap.Sequence(fps=30); seq.add('get_up_from_chair', end=0.8)
+    res = mocap.apply(arm, seq, at=(0, 0), heading=0, plant_feet=False, start_frame=F0)
+    T = res.T
+    res.M = hp.upright(T, res.M, res.hips)
+    mocap.write_action(T, res.M, res.hips, F0, res.action.name)
+    P = mocap.target_fk(T, res.M, res.hips)
+    f = int(np.argmin(res.hips[:, 2]))
+    scn.frame_set(F0 + f)
+    hip = P[f, T.j('Hips')]
+    jeans = [o for o in meshes if o.data.materials and o.data.materials[0].name == 'IdiotJeans']
+    jp = cu.body_pts(jeans)
+    near = jp[(jp[:, 2] < hip[2] + 0.02) & (jp[:, 1] > hip[1] - 0.10)]
+    butt_z = near[:, 2].min(); hw = near[:, 0].max() - near[:, 0].min()
+    d_b = 0.30
+    holes = [(P[f, T.j(sd + 'UpLeg')], P[f, T.j(sd + 'Leg')]) for sd in ('Left', 'Right')]
+    w = hw + 2 * 0.014 + 0.004
+    seat_bottom = butt_z - 0.014 - 0.002
+    top = SW['top']
+    dx, dy = top.x - hip[0], top.y + 0.02 - hip[1]
+    off = np.array([dx, dy, 0.42 - seat_bottom])
+    hl = []
+    for h0, k0 in holes:
+        h0 = h0 + off; k0 = k0 + off
+        y_wall = top.y - d_b * 0.42
+        t = (y_wall - h0[1]) / (k0[1] - h0[1]); p = h0 + t * (k0 - h0)
+        v = k0 - h0; tilt = math.degrees(math.atan2(-v[1], -v[2]))
+        hl.append((p[0] - top.x, p[2] - 0.42, tilt))
+    seat = props.bucket_seat(color=SW['color'], w=w, d=d_b, holes=hl, leg_r=0.085)
+    props.hang_seat(SW, seat, 0.42)
+    bpy.context.view_layer.update()
+    # static seated pose on every frame of the segment
+    M = np.repeat(res.M[f:f + 1], N, 0).copy()
+    hips = np.repeat((res.hips[f] + off)[None], N, 0).copy()
+    res.M, res.hips = M, hips
+    res.frames = (F0, F1)
+    # grips on the two front chains (as wedged())
+    grips = []
+    for sd, ch in zip(('Left', 'Right'), cu._front_chains(SW)):
+        p0 = np.array(ch.matrix_world.translation); d = np.array(ch.matrix_world.to_3x3() @ Vector((0, 0, -1)))
+        tz = 1.02; t = (p0[2] - tz) / max(-d[2], 1e-6); g = p0 + d * t
+        out = np.array([np.sign(g[0] - hips[0, 0]), 0, 0])
+        grips.append((sd, g + np.array([0, 0, -0.07]) + out * 0.03, out))
+    return root, arm, meshes, res, grips, seat
+
+
+root_i, arm_i, mesh_i, RI, GRIPS, SEAT = build_wedged()
+T = RI.T
+# ---- acting on top of the seated mocap pose
+t_sad0, t_sad1 = 10.55, 11.05          # shoulders drop + head lowers (after the camera is back on him)
+t_wig0, t_wig1 = 11.15, 11.85          # wiggle (tries to get out)
+t_give = 11.95                         # gives up: settles lower
+for i in range(N):
+    t = (F0 + i - 1) / FPS
+    P = mocap.target_fk(T, RI.M[i:i + 1], RI.hips[i:i + 1])
+    l = lateral(T, P, 0)
+    sad = float(ease((t - t_sad0) / (t_sad1 - t_sad0)))
+    give = float(ease((t - t_give) / 0.25))
+    breath = math.sin(2 * math.pi * (t - 9.1) / 3.6)               # slow breathing, ~3.6 s
+    wig = float(ease((t - t_wig0) / 0.15) * ease((t_wig1 - t) / 0.15))
+    # spine: slump forward a little when sad (chest down), small extra on giving up
+    fw = 5.0 * sad + 2.0 * give
+    for b, sh in (('Spine1', 0.5), ('Spine2', 0.5)):
+        rot_sub(T, RI.M, b, i, mocap.rot_axis(l, math.radians(fw * sh)))
+    # wiggle: torso twists left/right (hips are locked in the bucket), 2.2 Hz
+    tw = 7.0 * wig * math.sin(2 * math.pi * 2.2 * (t - t_wig0))
+    for b, sh in (('Spine', 0.3), ('Spine1', 0.35), ('Spine2', 0.35)):
+        rot_sub(T, RI.M, b, i, mocap.rot_axis(np.array([0, 0, 1.0]), math.radians(tw * sh)))
+    RI.M[i:i + 1] = hp.shrug(T, RI.M[i:i + 1], RI.hips[i:i + 1], 'Left', [0], -7.0 * sad + 0.8 * breath + 3.0 * wig * abs(math.sin(2 * math.pi * 2.2 * (t - t_wig0))))
+    RI.M[i:i + 1] = hp.shrug(T, RI.M[i:i + 1], RI.hips[i:i + 1], 'Right', [0], -7.0 * sad + 0.8 * breath + 3.0 * wig * abs(math.sin(2 * math.pi * 2.2 * (t - t_wig0))))
+    # head: lowers slightly (never hangs, never sideways); looks after the friends while they leave
+    RI.M[i:i + 1] = hp.tilt_head_back(T, RI.M[i:i + 1], RI.hips[i:i + 1], [0], -(10.0 * sad + 4.0 * give) + 4.0 * wig)
+    look = float(ease((t - 9.30) / 0.4) * (1 - ease((t - 10.35) / 0.45)))
+    for b, sh in (('Neck', 0.4), ('Head', 0.6)):
+        rot_sub(T, RI.M, b, i, mocap.rot_axis(np.array([0, 0, 1.0]), math.radians(-38.0 * look * sh)))
+# boots clear the mulch (seated in the swing the feet hang just above the ground)
+Pl = mocap.target_fk(T, RI.M, RI.hips)
+for sd in ('Left', 'Right'):
+    RI.M = mocap.leg_ik(T, RI.M, RI.hips, sd, Pl[:, T.j(sd + 'Foot')] + np.array([0, 0, 0.035]))
+# hands stay wrapped around the chains on every frame
+Fr = range(N)
+P0 = mocap.target_fk(T, RI.M, RI.hips)
+for sd, wrist, out in GRIPS:
+    sh = P0[:, T.j(sd + 'Arm')]
+    RI.M = hp.reach(T, RI.M, RI.hips, sd, wrist, pole=sh + out * 0.5 + np.array([0, 0.3, -0.3]))
+    RI.M = hp.set_hand(T, RI.M, sd, Fr, np.array([0, -0.2, 1.0]), -out + np.array([0, -0.4, 0]))
+    RI.M = hp.curl(T, RI.M, sd, Fr, (60, 70, 50), thumb=(20, 40, 30))
+write(RI)
+root_i.location = (0, 0, 0)
+# the whole swing (chains, bucket, him) hangs from the pivot: he moves with it
+piv = SW['pivot']
+PIV_REST_INV = piv.matrix_world.inverted()
+root_i.parent = piv; root_i.matrix_parent_inverse = piv.matrix_world.inverted()
+# swing jiggles with the wiggle (small pendulum about the beam), then settles
+for i in range(-2, N + 3):
+    t = (F0 + i - 1) / FPS
+    a = 0.0
+    if t > t_wig0:
+        dt = t - t_wig0
+        drive = float(ease(dt / 0.2)) * (1.0 if t < t_wig1 else math.exp(-(t - t_wig1) / 0.35))
+        a = 2.6 * drive * math.sin(2 * math.pi * 1.1 * dt)       # pendulum ~1.1 Hz for 1.76 m chains
+    piv.rotation_euler = (math.radians(a), 0, 0); piv.keyframe_insert('rotation_euler', frame=F0 + i)
+
+# =========================================================== the friends walk away
+WALK_DIR = np.array([-0.86, -0.51]); WALK_DIR /= np.linalg.norm(WALK_DIR)
+def heading_of(d):
+    return math.degrees(math.atan2(d[0], -d[1]))
+
+
+def friend(maker, at, face_pt, delay, end_pt, name):
+    root, arm, meshes = maker()
+    root.location = (at[0], at[1], 0); bpy.context.view_layer.update()
+    h0 = heading_of(np.asarray(face_pt[:2]) - np.asarray(at))
+    d = np.asarray(end_pt) - np.asarray(at); h1 = heading_of(d)
+    turn = ((h1 - h0 + 180) % 360) - 180
+    seq = mocap.Sequence(FPS)
+    seq.add('idle_still', start=2.0, end=2.0 + 0.25 + delay)
+    seq.add('walk_casual', start=0.0, blend=0.5, turn=turn)
+    seq.add('walk_casual', start=0.5, blend=0.4)
+    res = mocap.apply(arm, seq, at=tuple(at), heading=h0, start_frame=F0)
+    res.M = res.M[:N].copy(); res.hips = res.hips[:N].copy()
+    res.M = hp.upright(res.T, res.M, res.hips)
+    res.frames = (F0, F1)
+    return root, arm, meshes, res
+
+
+face = np.array([0.0, -0.1, 1.0])
+# they head for the path side by side (lanes 0.55-0.95 m apart, never crossing); friend 3
+# stands at (0.0,-1.9) - the brief's (1.9,-2.3) is inside the 9.10 camera position
+FR1 = friend(lambda: chars.make_friend_teen(0), (0.90, -1.30), face, 0.00, (-1.20, -4.60), 'f1')
+FR2 = friend(chars.make_friend_girl, (2.10, -1.00), face, 0.40, (0.60, -4.60), 'f2')
+FR3 = friend(lambda: chars.make_friend_teen(1), (0.00, -1.90), face, 0.06, (-1.87, -4.26), 'f3')
+
+# friend 1 looks back over his right shoulder and waves (wave mocap layered on the right arm)
+R1 = FR1[3]; T1 = R1.T
+wseq = mocap.Sequence(FPS); wseq.add('wave', start=0.0)
+tmp_root, tmp_arm, tmp_meshes = chars.make_friend_teen(0)
+tmp_root.location = (30, 30, 0); bpy.context.view_layer.update()
+RW = mocap.apply(tmp_arm, wseq, at=(30, 30), heading=0, plant_feet=False)
+for o in [tmp_root, tmp_arm] + list(tmp_meshes):
+    o.hide_render = True; o.hide_viewport = True
+PW = mocap.target_fk(RW.T, RW.M, RW.hips)
+hz = PW[:, RW.T.j('RightHand'), 2] - PW[:, RW.T.j('Head'), 2]
+up = np.nonzero(hz > -0.05)[0]
+w0 = int(up[0]) if len(up) else 40
+print('WAVE hand-up frames', len(up), 'first', w0)
+tl0, tl1 = 9.70, 10.55          # look back + wave window
+s2 = T1.j('Spine2')
+for i in range(N):
+    t = (F0 + i - 1) / FPS
+    wgt = float(ease((t - tl0) / 0.3) * ease((tl1 - t) / 0.3))
+    if wgt <= 0:
+        continue
+    # eyes -> head -> shoulders: chest twists 25 deg, neck+head 65 deg toward the swing (to his right)
+    for b, deg in (('Spine1', 12), ('Spine2', 18)):
+        rot_sub(T1, R1.M, b, i, mocap.rot_axis(np.array([0, 0, 1.0]), math.radians(-deg * wgt)))
+    for b, deg in (('Neck', 30), ('Head', 45)):
+        rot_sub(T1, R1.M, b, i, mocap.rot_axis(np.array([0, 0, 1.0]), math.radians(-deg * float(ease((t - tl0 + 0.05) / 0.3) * ease((tl1 - t) / 0.3)))))
+    k = min(w0 + int((t - tl0) * FPS), len(RW.M) - 1)
+    # the wave clip waves to the front: turn it 70 deg to his right so he waves back toward the swing
+    Rrel = mocap.rot_axis(np.array([0, 0, 1.0]), math.radians(-70 * wgt)) @ R1.M[i, s2] @ RW.M[k, RW.T.j('Spine2')].T
+    for b in hp._subtree(T1, T1.j('RightShoulder')):
+        tgt = Rrel @ RW.M[k, b]
+        R1.M[i, b] = mocap.slerp_mats(R1.M[i:i + 1, b], tgt[None], np.array([[wgt]]))[0]
+for X in (FR1, FR2, FR3):
+    write(X[3])
+    mocap.fix_floor(X[1], X[3])
+    write(X[3])
+
+# =========================================================== camera
+cam = bpy.data.objects.new('Cam', bpy.data.cameras.new('Cam')); scn.collection.objects.link(cam); scn.camera = cam
+cam.data.sensor_fit = 'VERTICAL'
+tgt = bpy.data.objects.new('CamTgt', None); scn.collection.objects.link(tgt)
+tc = cam.constraints.new('TRACK_TO'); tc.target = tgt; tc.track_axis = 'TRACK_NEGATIVE_Z'; tc.up_axis = 'UP_Y'
+
+
+def group_c(t):
+    i = min(max(li(t), 0), N - 1)
+    return np.mean([X[3].hips[i] for X in (FR1, FR2, FR3)], 0)
+
+
+Pf = mocap.target_fk(T, RI.M, RI.hips)
+face_pt = Vector(tuple(Pf[li(11.3), T.j('Head')])) + Vector((0, -0.04, 0.05))
+k9, k12 = CAMS['9.10'], CAMS['12.20']
+LOC_KEYS = [
+    (9.10, Vector(k9['loc']), k9['lens']),
+    (9.75, Vector((2.55, -2.05, 1.60)), 26),      # crane up + back, pans with them (they get smaller)
+    (10.40, Vector((2.95, -1.70, 2.00)), 27),
+    (10.95, Vector((2.75, -3.95, 1.55)), 34),     # glide back down to him
+    (12.20, Vector(k12['loc']), k12['lens']),     # slow push in
+]
+pre = (9.10 - 0.65, LOC_KEYS[0][1] * 2 - LOC_KEYS[1][1], LOC_KEYS[0][2])
+post = (12.20 + 1.25, LOC_KEYS[-1][1] * 2 - LOC_KEYS[-2][1], LOC_KEYS[-1][2])
+for t, loc, lens in [pre] + LOC_KEYS + [post]:
+    f = F(t)
+    cam.location = loc; cam.keyframe_insert('location', frame=f)
+    cam.data.lens = lens; cam.data.keyframe_insert('lens', frame=f)
+for o in (cam, cam.data):
+    for fc in o.animation_data.action.fcurves:
+        for kp in fc.keyframe_points:
+            kp.interpolation = 'BEZIER'; kp.handle_left_type = kp.handle_right_type = 'AUTO'
+        fc.update()
+# aim: 9.10 key target -> follows the group (smoothed centroid) -> his face -> 12.20 key target
+gc = np.array([group_c((F0 + i - 1) / FPS) for i in range(N)])
+from mocap import smooth
+gc = smooth(gc, 4.0)
+t9, t12 = np.array(k9['target']), np.array(k12['target'])
+fp = np.array(face_pt) + np.array([0, 0, -0.10])
+for i in range(-3, N + 4):
+    t = (F0 + i - 1) / FPS
+    g = gc[min(max(i, 0), N - 1)] + np.array([0, 0, 0.05])
+    w1 = float(ease((t - 9.10) / 0.55)); w2 = float(ease((t - 10.40) / 0.55))
+    x3 = float(np.clip((t - 10.95) / 1.25, 0, 1)); w3 = x3 * x3 * (3 - 2 * x3) * 0.6 + x3 * 0.4   # still moving at 12.20
+    p = t9 * (1 - w1) + g * w1
+    p = p * (1 - w2) + fp * w2
+    p = p * (1 - w3) + t12 * w3
+    if t < 9.10:
+        p = t9 + (t9 - (t9 * 0.97 + gc[0] * 0.03)) * 0      # before the segment: hold the key
+    tgt.location = tuple(p); tgt.keyframe_insert('location', frame=F0 + i)
+for fc in tgt.animation_data.action.fcurves:
+    for kp in fc.keyframe_points:
+        kp.interpolation = 'LINEAR'
+
+# =========================================================== render settings
+scn.render.engine = 'CYCLES'; scn.cycles.samples = int(arg('--samples', 8)); scn.cycles.use_denoising = True
+scn.cycles.device = 'CPU'; scn.render.use_persistent_data = True
+res_y = int(arg('--res', 960)); scn.render.resolution_y = res_y; scn.render.resolution_x = res_y * 9 // 16
+scn.view_settings.view_transform = 'AgX'; scn.render.use_motion_blur = False
+scn.cycles.max_bounces = 4; scn.cycles.diffuse_bounces = 2; scn.cycles.glossy_bounces = 2; scn.cycles.transmission_bounces = 4
+if arg('--save'):
+    bpy.ops.wm.save_as_mainfile(filepath=arg('--save'))
+
+# =========================================================== checks
+if '--check' in args:
+    from bpy_extras.object_utils import world_to_camera_view
+    print('CAM key check 9.10 / 12.20:')
+    for t in (9.10, 12.20):
+        scn.frame_set(F(t)); k = CAMS[f'{t:.2f}']
+        print('  ', t, np.round(np.array(cam.matrix_world.translation) - k['loc'], 4), np.round(np.array(tgt.matrix_world.translation) - k['target'], 4), round(cam.data.lens - k['lens'], 3))
+    sp = []
+    for f in (F0, F0 + 1, F1 - 1, F1):
+        scn.frame_set(f); sp.append(np.array(cam.matrix_world.translation))
+    print('  cam speed m/frame at start / end:', round(float(np.linalg.norm(sp[1] - sp[0])), 4), round(float(np.linalg.norm(sp[3] - sp[2])), 4))
+    frame_objs = list(SW['frame'])
+    for nm, X in (('friend1', FR1), ('friend2', FR2), ('friend3', FR3)):
+        print('CHECK', nm); mocap.check(X[1], X[3], obstacles=frame_objs + [SEAT] + list(SW['chains']), every=2)
+    print('CHECK idiot'); rep = mocap.check(arm_i, RI, obstacles=list(SW['chains']), every=2)
+    # people-to-people distance (joint capsules) every frame
+    Ps = {nm: mocap.target_fk(X[3].T, X[3].M, X[3].hips) for nm, X in (('f1', FR1), ('f2', FR2), ('f3', FR3))}
+    Ps['idiot'] = Pf
+    names = list(Ps); worst = {}
+    for i in range(N):
+        for a_ in range(len(names)):
+            for b_ in range(a_ + 1, len(names)):
+                A_, B_ = Ps[names[a_]][i], Ps[names[b_]][i]
+                d = np.linalg.norm(A_[:, None] - B_[None], axis=2).min()
+                key = names[a_] + '-' + names[b_]
+                worst[key] = min(worst.get(key, 9), d)
+    cd = 9
+    for i in range(N):
+        scn.frame_set(F0 + i); cp = np.array(cam.matrix_world.translation)
+        for nm in ('f1', 'f2', 'f3'):
+            cd = min(cd, float(np.linalg.norm(Ps[nm][i] - cp, axis=1).min()))
+    print('MIN camera-to-friend distance (m):', round(cd, 2))
+    print('MIN joint distance between people (m):', {k: round(float(v), 2) for k, v in worst.items()})
+    # hands on chains: wrist-to-grip distance with the swing moving
+    for sd, wrist, out in GRIPS:
+        dmax = 0
+        for f in range(F0, F1 + 1, 3):
+            scn.frame_set(f)
+            pb = arm_i.pose.bones[[b.name for b in arm_i.pose.bones if mocap.canonical(b.name) == sd + 'Hand'][0]]
+            wpos = np.array(arm_i.matrix_world @ pb.head)
+            gw = np.array(piv.matrix_world @ PIV_REST_INV @ Vector(tuple(wrist)))
+            dmax = max(dmax, float(np.linalg.norm(wpos - gw)))
+        print('HAND', sd, 'max wrist offset from chain grip (m)', round(dmax, 4))
+    for f in (F0, F(9.7), F(10.3), F(10.9), F(11.5), F1):
+        scn.frame_set(f)
+        vis = []
+        for nm, X in (('f1', FR1), ('f2', FR2), ('f3', FR3)):
+            hpw = Vector(tuple(X[3].hips[f - F0]))
+            v = world_to_camera_view(scn, cam, hpw)
+            vis.append((nm, round(v.x, 2), round(v.y, 2), round(v.z, 1)))
+        print('SCREEN', f, vis)
+
+if arg('--frames'):
+    out = arg('--out', '/tmp/b67'); os.makedirs(out, exist_ok=True)
+    for f in map(int, arg('--frames').split(',')):
+        scn.frame_set(f); scn.render.filepath = f'{out}/t{f:04d}.png'; bpy.ops.render.render(write_still=True)
+if arg('--render'):
+    s, e = map(int, arg('--render', n=2))
+    out = arg('--out', '/tmp/b67'); os.makedirs(out, exist_ok=True)
+    for f in range(s, e + 1):
+        scn.frame_set(f)
+        scn.render.filepath = f'{out}/f{f:04d}.png'
+        if not os.path.exists(scn.render.filepath):
+            bpy.ops.render.render(write_still=True)
+if '--paths' in args:
+    for nm, X in (('f1', FR1), ('f2', FR2), ('f3', FR3)):
+        print('PATH', nm, [tuple(np.round(X[3].hips[i, :2], 2)) for i in range(0, N, 10)])
+    co = []
+    for o in SW['frame']:
+        dg = bpy.context.evaluated_depsgraph_get(); e = o.evaluated_get(dg); me = e.to_mesh()
+        c = np.array([e.matrix_world @ v.co for v in me.vertices]); e.to_mesh_clear(); co.append(c)
+    co = np.concatenate(co); s = co[(co[:, 2] < 0.15)]
+    print('FRAME feet xy', np.unique(np.round(s[:, :2], 1), axis=0).tolist())
+if '--clear' in args:
+    # unsigned clearance between each friend's skinned mesh and the swing-frame meshes
+    from mathutils.bvhtree import BVHTree
+    for nm, X in (('f1', FR1), ('f2', FR2), ('f3', FR3)):
+        meshes = mocap.body_meshes(X[1]); dmin = (9, 0)
+        for f in range(F0, F0 + 40, 2):
+            scn.frame_set(f); dg = bpy.context.evaluated_depsgraph_get()
+            pts = mocap._eval_points(meshes, dg, step=4)
+            for o in SW['frame']:
+                tr = BVHTree.FromObject(o.evaluated_get(dg), dg); mwi = o.matrix_world.inverted()
+                for q in pts[::3]:
+                    r = tr.find_nearest(mwi @ Vector(tuple(q)))
+                    if r[0] is not None and r[3] < dmin[0]:
+                        dmin = (r[3], f)
+        print('CLEAR', nm, 'min distance to swing frame (m)', round(dmin[0], 3), 'at frame', dmin[1])
