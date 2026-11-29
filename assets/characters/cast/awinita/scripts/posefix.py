@@ -156,6 +156,9 @@ def despike(T, M, hips, iters=10):
     return M, hips
 
 
+DRESS_MARGIN = 0.03
+
+
 def body_radii(T, body_name="Awinita"):
     """mocap.capsule_radii but from the BODY mesh only (mocap.py also counts every garment of every outfit, which
     makes thighs as wide as the skirt and flags false leg overlaps)"""
@@ -167,7 +170,13 @@ def body_radii(T, body_name="Awinita"):
                 if m.type == 'ARMATURE' and m.object == T.arm:
                     hidden.append(m); m.object = None
     try:
-        return capsule_radii(T)
+        rad = capsule_radii(T)
+        # capsule_radii falls back to 4 cm on this MakeHuman rig; use Awinita's measured radii (+ the dress over
+        # torso/hips/thighs) so hanging arms clear the skirt
+        rad.update({"torso": 0.125 + DRESS_MARGIN, "l_thigh": 0.075 + DRESS_MARGIN, "r_thigh": 0.075 + DRESS_MARGIN,
+                    "l_shin": 0.05, "r_shin": 0.05, "l_upperarm": 0.042, "r_upperarm": 0.042,
+                    "l_forearm": 0.034, "r_forearm": 0.034, "l_hand": 0.035, "r_hand": 0.035})
+        return rad
     finally:
         for m in hidden:
             m.object = T.arm

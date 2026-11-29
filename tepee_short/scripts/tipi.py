@@ -322,8 +322,8 @@ class Bundle:
         layers = [6, 6, 5, 4, 1]
         for li, n in enumerate(layers):
             for i in range(n):
-                y = (i - (n - 1) / 2) * 2 * RF + (0.5 * RF if li % 2 else 0)
-                self.slots.append((y, RF + li * RF * 1.75))
+                y = (i - (n - 1) / 2) * 2.2 * RF + (0.55 * RF if li % 2 else 0)
+                self.slots.append((y, RF + li * RF * 2.0))
 
     def pose(self, slot, t):
         y, z = self.slots[slot]

@@ -75,12 +75,35 @@ def animate(rig):
         assert res.frames[1] >= F(t_next) - 1, ("segment too short", t0, res.frames, F(t_next))
         merge_into(master, res.action, F(t_next) - 1)
     rig.animation_data.action = master
-    # the mocap plants the body's soles; the moccasin soles sit 3.1 cm lower -> lift so the moccasins stand ON the ground
-    rig.location.z += 0.033
+    ground_moccasins(rig)
     # strip finger keys (mocap has none useful) and set the relaxed hand pose
     posefix.relax_hands(rig)
     # visibility: hidden before the first segment
     return results
+
+
+def ground_moccasins(rig):
+    """per frame, raise/lower her so the lowest moccasin point rests ON the ground (0-3 mm): the mocap plants the
+    body's soles, but the moccasins are a little thicker and the toes roll below the floor during steps"""
+    import bpy
+    from scipy.ndimage import gaussian_filter1d
+    sh = [o for o in bpy.data.objects if o.parent == rig and "shoes" in o.name][0]
+    sc = bpy.context.scene; lows = []
+    for f in range(1, NF + 1):
+        sc.frame_set(f); dg = bpy.context.evaluated_depsgraph_get()
+        e = sh.evaluated_get(dg); me = e.to_mesh(); n = len(me.vertices)
+        c = np.empty(n * 3); me.vertices.foreach_get("co", c)
+        mw = np.array(e.matrix_world); z = c.reshape(n, 3) @ mw[2, :3] + mw[2, 3]
+        lows.append(float(z.min())); e.to_mesh_clear()
+    lows = np.array(lows)
+    off = 0.0015 - lows                                    # lowest point to +1.5 mm
+    # gentle smoothing, but never let a smoothed value push a foot below the floor
+    sm = gaussian_filter1d(off, 1.5)
+    off = np.maximum(sm, off)
+    z0 = rig.location.z
+    for f in range(1, NF + 1):
+        rig.location.z = z0 + off[f - 1]; rig.keyframe_insert("location", index=2, frame=f)
+    print("GROUND offset range mm", round(off.min() * 1000, 1), round(off.max() * 1000, 1))
 
 
 def hips_at(results, t):

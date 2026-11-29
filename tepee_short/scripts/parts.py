@@ -196,7 +196,7 @@ def build_flaps():
         pmf = tipi.add_fade(tipi.pole_mat()); pmf.name = f"peeled_pine_flap{side}"
         po = tipi.pole_mesh(f"flap_pole_{side}", pmf, length=7.6, rf=0.04, rt=0.02)
         po.rotation_mode = 'QUATERNION'
-        foot_a0 = math.radians(180 - 28 * side)
+        foot_a0 = math.radians(100 * side)          # out to the side: the pole stays clear of the cone and the pole tops
         for f in range(1, NF + 1):
             t = T(f); ang = ang_at(t)
             emp.rotation_axis_angle = (ang * side, axis.x, axis.y, axis.z); emp.keyframe_insert("rotation_axis_angle", frame=f)
