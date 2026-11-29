@@ -226,16 +226,39 @@ def install_eval_labels(mocap):
         dg = bpy.context.evaluated_depsgraph_get()
         out = []
         for o in objs:
-            g = {x.index: mocap.canonical(x.name) for x in o.vertex_groups}
+            arm = next((m.object for m in o.modifiers if m.type == 'ARMATURE' and m.object), None)
+            bones = set(arm.data.bones.keys()) if arm else None
+            # only bone groups (MPFB meshes also carry helper groups 'body', 'Left', 'Right', 'Delete.*' ...)
+            g = {x.index: mocap.canonical(x.name) for x in o.vertex_groups if bones is None or x.name in bones}
             e = o.evaluated_get(dg)
             me = e.to_mesh()
             lab = []
             for v in me.vertices:
-                lab.append(g.get(max(v.groups, key=lambda q: q.weight).group, '?') if len(v.groups) else '?')
+                gs = [q for q in v.groups if q.group in g]
+                lab.append(g[max(gs, key=lambda q: q.weight).group] if gs else '?')
             e.to_mesh_clear()
             out.append(np.array(lab, dtype=object)[::step])
         return np.concatenate(out) if out else np.zeros(0, dtype=object)
     mocap.vertex_parts = vertex_parts
+    orig_pg = mocap._part_group
+
+    def _part_group(name):
+        n = name.split(".")[0]
+        if n.startswith("pelvis"):
+            return 'hips'
+        if n in ("spine04", "spine02") or n.startswith("breast"):
+            return 'torso'
+        if n in ("neck02", "neck03"):
+            return 'neck'
+        if n.startswith("metacarpal"):
+            return 'hand'
+        if n.startswith("toe"):
+            return 'foot'
+        g = orig_pg(name)
+        if g == name and name not in ('?',):      # MakeHuman face bones (jaw, eyes, lids, lips, tongue ...)
+            return 'head'
+        return g
+    mocap._part_group = _part_group
 
     orig = mocap._seated_frames
 
@@ -257,7 +280,7 @@ def install_eval_labels(mocap):
 LEG_PAIRS = [('l_shin', 'r_shin'), ('l_thigh', 'r_thigh'), ('l_foot', 'r_foot'), ('l_shin', 'r_foot'), ('r_shin', 'l_foot')]
 
 
-def fix_legs(mocap, T, M, hips, rad, contacts=None, tol=0.028, max_deg=16.0):
+def fix_legs(mocap, T, M, hips, rad, contacts=None, tol=0.02, max_deg=16.0):
     """swing the MOVING leg a little outward (about the hip, around the pelvis' forward axis) on frames where the
     shin/thigh/foot capsules of the two legs overlap by more than tol. The planted leg is never moved (no slide)."""
     M = M.copy()

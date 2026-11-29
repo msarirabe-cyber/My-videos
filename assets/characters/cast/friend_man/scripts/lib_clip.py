@@ -335,6 +335,16 @@ def process(rig, clip, base_loc):
         except Exception as e:
             note += f"ladder: {e}; "
     rep = mocap.check(rig, res, obstacles=props, verbose=False)
+    # a seat the buttocks/thighs sink into: lower the seat by the deepest penetration (+3 mm), re-check
+    for _ in range(3):
+        deep = [max(d for _, d in v) for k, v in rep['props'].items() if 'seat' in k.lower()]
+        if not deep:
+            break
+        for p_ in props:
+            if 'seat' in p_.name.lower():
+                p_.location.z -= max(deep) / 100.0 + 0.003
+        bpy.context.view_layer.update()
+        rep = mocap.check(rig, res, obstacles=props, verbose=False)
     if props and rep['props']:
         try:
             mocap.fix_hands(rig, res, props)
