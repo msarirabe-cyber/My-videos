@@ -249,6 +249,11 @@ for i in range(iA, N):
     w = float(ease((i - iC) / (iE - iC)))
     if w > 0:
         M[i] = mocap.slerp_mats(M[i], Mw, np.full(len(Mw), w))
+    tw = math.sin(math.pi * min(1.0, max(0.0, (i - (iC - 6)) / ((iE + 4) - (iC - 6)))))
+    if tw > 0:                         # turns his chest 7 deg to the right while he drops in: left shoulder clears the left back chain
+        Ry = mocap.rot_axis(np.array([0, 0, 1.0]), math.radians(-7.0 * tw))
+        for k_ in hp._subtree(T, T.j('Spine1')):
+            M[i, k_] = Ry @ M[i, k_]
 P = mocap.target_fk(T, M, H)
 
 FW = {sd: Pw[fw, T.j(sd + 'Foot')] + OFF for sd in ('Left', 'Right')}
@@ -613,67 +618,90 @@ for o in pieces:                     # hidden until the burst
         o.hide_render = h_; o.keyframe_insert('hide_render', frame=f_); o.hide_viewport = h_; o.keyframe_insert('hide_viewport', frame=f_)
 G = Vector((0, 0, -9.81)); DRAG = 4.2; SUB = 4; dt = 1.0 / FPS / SUB
 n_land = {'body': 0, 'swing': 0, 'ground': 0}
-for f_ in range(fb, F1 + 1):
-    scn.frame_set(f_)
-    tree, owner = world_bvh(); bm_ = bone_mats(); pmw = PIV.matrix_world.copy()
-    for k, (o, s_) in enumerate(zip(pieces, st)):
-        if s_['state'] == 'fly' and f_ > fb:
-            for _ in range(SUB):
-                flutter = Vector((math.sin(f_ * 0.9 + k), math.cos(f_ * 0.7 + 2 * k), 0)) * 1.2
-                a = G - s_['v'] * DRAG + flutter
-                s_['v'] = s_['v'] + a * dt
-                p1 = s_['p'] + s_['v'] * dt
-                seg = p1 - s_['p']; L = seg.length
-                hit = tree.ray_cast(s_['p'], seg.normalized(), L + 0.003) if L > 1e-7 else (None,)
-                wq = s_['w'] * dt
-                if wq.length > 0:
-                    s_['q'] = (Quaternion(wq.normalized(), wq.length) @ s_['q']) if False else (s_['q'] @ Quaternion(wq.normalized(), wq.length))
-                if hit[0] is not None:
-                    nrm = hit[1].normalized()
-                    if nrm.z < 0: nrm = -nrm
-                    s_['p'] = hit[0] + hit[1].normalized() * 0.003
-                    s_['q'] = hit[1].normalized().to_track_quat('Z', 'Y') @ Quaternion((0, 0, 1), crng.uniform(0, 6.28))
-                    if owner[hit[2]] == 0:
-                        b = min(ATTACH_BONES, key=lambda b_: (bm_[b_].translation - s_['p']).length)
-                        s_['state'] = 'body'; s_['ref'] = b
-                        s_['local'] = bm_[b].inverted() @ (Matrix.Translation(s_['p']) @ s_['q'].to_matrix().to_4x4())
-                        n_land['body'] += 1
-                    else:
-                        s_['state'] = 'swing'
-                        s_['local'] = pmw.inverted() @ (Matrix.Translation(s_['p']) @ s_['q'].to_matrix().to_4x4())
-                        n_land['swing'] += 1
-                    break
-                if p1.z < 0.002:
-                    s_['p'] = Vector((p1.x, p1.y, 0.0016)); s_['state'] = 'ground'; n_land['ground'] += 1
-                    s_['q'] = Quaternion((0, 0, 1), crng.uniform(0, 6.28))
-                    break
-                s_['p'] = p1
-        if s_['state'] == 'body':
-            mw_ = bm_[s_['ref']] @ s_['local']
-        elif s_['state'] == 'swing':
-            mw_ = pmw @ s_['local']
-        else:
-            mw_ = Matrix.Translation(s_['p']) @ s_['q'].to_matrix().to_4x4()
-        o.matrix_world = mw_
-        o.keyframe_insert('location', frame=f_); o.keyframe_insert('rotation_quaternion', frame=f_)
-if arg('--export-confetti'):
-    # state of every piece at the last frame (8.10 s) for beats 6-7 (loader: scripts/confetti.py)
-    scn.frame_set(F1)
-    pmw = PIV.matrix_world.copy(); bm_ = bone_mats()
-    out_ = dict(frame=F1, time_s=8.10, size_m=[0.020, 0.010], curl_m=0.0012, colors=CCOLS, pieces=[])
-    for k, (o, s_) in enumerate(zip(pieces, st)):
-        e = dict(id=k, color=k % len(CCOLS), state=s_['state'], world=[list(r) for r in o.matrix_world])
-        if s_['state'] == 'body':
-            e['bone'] = T.bnames[T.j(s_['ref'])]; e['bone_canonical'] = s_['ref']
-            e['local_to_bone'] = [list(r) for r in s_['local']]          # world = arm.matrix_world @ pose_bone.matrix @ local
-        elif s_['state'] == 'swing':
-            e['local_to_pivot'] = [list(r) for r in s_['local']]         # world = SwingPivot.matrix_world @ local
-        elif s_['state'] == 'fly':
-            e['velocity'] = list(s_['v'])
-        out_['pieces'].append(e)
-    import json as _json
-    _json.dump(out_, open(arg('--export-confetti'), 'w'), indent=0)
-    print('EXPORTED', arg('--export-confetti'))
+CTRAJ = os.path.join(REPO, 'swing_short/parts/confetti_traj_v1.npz')
+if os.path.exists(CTRAJ) and '--resim-confetti' not in args:
+    # REPLAY the exact confetti of the committed version (8d69e5b) - beats 6-12 were rendered from
+    # parts/confetti_810.json, which this reproduces: flight paths identical, landed pieces keep their
+    # bone- / pivot-relative offsets (so they stay on him / the swing).
+    cz = np.load(CTRAJ, allow_pickle=True)
+    TR, LF, STT, REF, LOC = cz['traj'], cz['land_frame'], cz['states'], cz['ref'], cz['local']
+    assert int(cz['burst_frame']) == fb and len(TR) == NCONF
+    for f_ in range(fb, F1 + 1):
+        scn.frame_set(f_); bm_ = bone_mats(); pmw = PIV.matrix_world.copy()
+        for k, o in enumerate(pieces):
+            if STT[k] == 'body' and 0 <= LF[k] <= f_:
+                mw_ = bm_[str(REF[k])] @ Matrix(LOC[k].tolist())
+            elif STT[k] == 'swing' and 0 <= LF[k] <= f_:
+                mw_ = pmw @ Matrix(LOC[k].tolist())
+            else:
+                mw_ = Matrix(TR[k, f_ - fb].tolist())
+            o.matrix_world = mw_
+            o.keyframe_insert('location', frame=f_); o.keyframe_insert('rotation_quaternion', frame=f_)
+        st = [dict(state=str(STT[k]), ref=str(REF[k]), local=Matrix(LOC[k].tolist()), v=Vector((0, 0, 0))) for k in range(NCONF)]
+    n_land = {k_: int((STT == k_).sum()) for k_ in ('body', 'swing', 'ground')}
+    print('CONFETTI REPLAYED from', CTRAJ, 'body bones', sorted(set(str(r) for r, s_ in zip(REF, STT) if s_ == 'body')))
+else:
+    for f_ in range(fb, F1 + 1):
+        scn.frame_set(f_)
+        tree, owner = world_bvh(); bm_ = bone_mats(); pmw = PIV.matrix_world.copy()
+        for k, (o, s_) in enumerate(zip(pieces, st)):
+            if s_['state'] == 'fly' and f_ > fb:
+                for _ in range(SUB):
+                    flutter = Vector((math.sin(f_ * 0.9 + k), math.cos(f_ * 0.7 + 2 * k), 0)) * 1.2
+                    a = G - s_['v'] * DRAG + flutter
+                    s_['v'] = s_['v'] + a * dt
+                    p1 = s_['p'] + s_['v'] * dt
+                    seg = p1 - s_['p']; L = seg.length
+                    hit = tree.ray_cast(s_['p'], seg.normalized(), L + 0.003) if L > 1e-7 else (None,)
+                    wq = s_['w'] * dt
+                    if wq.length > 0:
+                        s_['q'] = (Quaternion(wq.normalized(), wq.length) @ s_['q']) if False else (s_['q'] @ Quaternion(wq.normalized(), wq.length))
+                    if hit[0] is not None:
+                        nrm = hit[1].normalized()
+                        if nrm.z < 0: nrm = -nrm
+                        s_['p'] = hit[0] + hit[1].normalized() * 0.003
+                        s_['q'] = hit[1].normalized().to_track_quat('Z', 'Y') @ Quaternion((0, 0, 1), crng.uniform(0, 6.28))
+                        if owner[hit[2]] == 0:
+                            b = min(ATTACH_BONES, key=lambda b_: (bm_[b_].translation - s_['p']).length)
+                            s_['state'] = 'body'; s_['ref'] = b
+                            s_['local'] = bm_[b].inverted() @ (Matrix.Translation(s_['p']) @ s_['q'].to_matrix().to_4x4())
+                            n_land['body'] += 1
+                        else:
+                            s_['state'] = 'swing'
+                            s_['local'] = pmw.inverted() @ (Matrix.Translation(s_['p']) @ s_['q'].to_matrix().to_4x4())
+                            n_land['swing'] += 1
+                        break
+                    if p1.z < 0.002:
+                        s_['p'] = Vector((p1.x, p1.y, 0.0016)); s_['state'] = 'ground'; n_land['ground'] += 1
+                        s_['q'] = Quaternion((0, 0, 1), crng.uniform(0, 6.28))
+                        break
+                    s_['p'] = p1
+            if s_['state'] == 'body':
+                mw_ = bm_[s_['ref']] @ s_['local']
+            elif s_['state'] == 'swing':
+                mw_ = pmw @ s_['local']
+            else:
+                mw_ = Matrix.Translation(s_['p']) @ s_['q'].to_matrix().to_4x4()
+            o.matrix_world = mw_
+            o.keyframe_insert('location', frame=f_); o.keyframe_insert('rotation_quaternion', frame=f_)
+    if arg('--export-confetti') and ('--resim-confetti' in args or not os.path.exists(CTRAJ)):
+        # state of every piece at the last frame (8.10 s) for beats 6-7 (loader: scripts/confetti.py)
+        scn.frame_set(F1)
+        pmw = PIV.matrix_world.copy(); bm_ = bone_mats()
+        out_ = dict(frame=F1, time_s=8.10, size_m=[0.020, 0.010], curl_m=0.0012, colors=CCOLS, pieces=[])
+        for k, (o, s_) in enumerate(zip(pieces, st)):
+            e = dict(id=k, color=k % len(CCOLS), state=s_['state'], world=[list(r) for r in o.matrix_world])
+            if s_['state'] == 'body':
+                e['bone'] = T.bnames[T.j(s_['ref'])]; e['bone_canonical'] = s_['ref']
+                e['local_to_bone'] = [list(r) for r in s_['local']]          # world = arm.matrix_world @ pose_bone.matrix @ local
+            elif s_['state'] == 'swing':
+                e['local_to_pivot'] = [list(r) for r in s_['local']]         # world = SwingPivot.matrix_world @ local
+            elif s_['state'] == 'fly':
+                e['velocity'] = list(s_['v'])
+            out_['pieces'].append(e)
+        import json as _json
+        _json.dump(out_, open(arg('--export-confetti'), 'w'), indent=0)
+        print('EXPORTED', arg('--export-confetti'))
 print('CONFETTI', NCONF, 'landed', n_land, 'still flying at end', sum(1 for s_ in st if s_['state'] == 'fly'))
 for o in pieces:
     for fc in o.animation_data.action.fcurves:
