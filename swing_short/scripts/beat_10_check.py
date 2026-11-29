@@ -24,4 +24,13 @@ for fr in range(F0, F1 + 1, 3):
         d_ = _mind(P_[a_], P_[b_])
         if d_ < 0.03:
             print('CLOSE', fr, a_, b_, round(float(d_), 3))
+_hd = []
+for fr in range(F0, F1 + 1):
+    _hd.append(min(np.linalg.norm(mocap.target_fk(CHARS[x][1].T, CHARS[x][1].M[fr - F0:fr - F0 + 1], CHARS[x][1].hips[fr - F0:fr - F0 + 1])[0][CHARS[x][1].T.j('Head')]
+                                  - mocap.target_fk(I_res.T, I_res.M[fr - F0:fr - F0 + 1], I_res.hips[fr - F0:fr - F0 + 1])[0][I_res.T.j('Head')]) for x in ('ffA', 'ffB')))
+print('HEAD-HEAD min distance idiot vs firefighters (m):', round(min(_hd), 3))
+_sm = []
+for fr in range(F0, F1 + 1, 3):
+    scn.frame_set(fr); _sm.append((fr, round(float(cu.body_pts([seat])[:, 2].min() - GROUND), 4)))
+print('BUCKET bottom above mulch (m) per 3rd frame:', _sm[-6:])
 print('CHECK done')

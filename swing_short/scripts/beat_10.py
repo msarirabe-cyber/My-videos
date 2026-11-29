@@ -175,19 +175,32 @@ def drop(fr):
     return -(0.42 - GROUND - 0.001) * ramp(fr, *LOW)
 
 
+TILT, PIVY = float(arg('--tilt', 16)), 0.11
+def seat_W(fr):
+    """bucket world matrix: lowered over LOW; while it lands it tips back a little about
+    its back-bottom edge (his legs go out in front, knees up, heels on the mulch)"""
+    tl = math.radians(TILT) * ramp(fr, LOW[0] + int(0.45 * (LOW[1] - LOW[0])), LOW[1])
+    return (Matrix.Translation((top.x, top.y, 0.42 + drop(fr))) @ Matrix.Translation((0, PIVY, 0))
+            @ Matrix.Rotation(-tl, 4, 'X') @ Matrix.Translation((0, -PIVY, 0)))
+def seat_D(fr):
+    return np.array(seat_W(fr) @ seat_W(F0).inverted())
+
+
 for o in chains0:
     bpy.data.objects.remove(o, do_unlink=True)
 SW['chains'] = []
 seat.parent = None; seat.location = (top.x, top.y, 0.42)
 for fr in range(F0, F1 + 1):
-    seat.location.z = 0.42 + drop(fr); seat.keyframe_insert('location', index=2, frame=fr)
+    seat.matrix_world = seat_W(fr); seat.keyframe_insert('location', frame=fr); seat.keyframe_insert('rotation_euler', frame=fr)
 for fc in seat.animation_data.action.fcurves:
     for kp in fc.keyframe_points:
         kp.interpolation = 'LINEAR'
 
 # ------------------------------------------------------------------ idiot moves with the bucket; legs stretch out on the ground
 for i in Fr:
-    res.hips[i, 2] += drop(F0 + i)
+    Dm = seat_D(F0 + i)
+    res.hips[i] = Dm[:3, :3] @ res.hips[i] + Dm[:3, 3]
+    res.M[i] = Dm[:3, :3] @ res.M[i]
 P = mocap.target_fk(T, res.M, res.hips)
 ank0 = {sd: P[0, T.j(sd + 'Foot')][2] for sd in ('Left', 'Right')}
 for i in Fr:
@@ -199,7 +212,7 @@ for i in Fr:
         for deg in np.arange(0, 100, 0.5):
             Rk = mocap.rot_axis(ax, math.radians(deg)); s2 = Rk @ s
             th = (K - H_) / np.linalg.norm(K - H_)
-            if math.degrees(math.acos(np.clip(th @ (s2 / np.linalg.norm(s2)), -1, 1))) < 9:   # knee nearly straight: stop
+            if math.degrees(math.acos(np.clip(th @ (s2 / np.linalg.norm(s2)), -1, 1))) < 16:   # knee nearly straight: stop
                 break
             best = deg
             if K[2] + s2[2] >= ank0[sd] + 0.022:     # soles just clear the mulch
@@ -435,7 +448,7 @@ write(rb)
 # ================================================================== firefighter A holds the bucket's +X side rim
 seat_w = []
 for fr in range(F0, F1 + 1):
-    m = np.eye(4); m[:3, 3] = [top.x, top.y, 0.42 + drop(fr)]; seat_w.append(m)
+    seat_w.append(np.array(seat_W(fr)))
 scn.frame_set(F0); bpy.context.view_layer.update()
 from mathutils.bvhtree import BVHTree
 dg = bpy.context.evaluated_depsgraph_get(); st = BVHTree.FromObject(seat.evaluated_get(dg), dg)
@@ -444,14 +457,14 @@ def ray(p, d):
     h = st.ray_cast(smi @ Vector(p), (smi.to_3x3() @ Vector(d)).normalized())
     return None if h[0] is None else np.array(smw @ h[0])
 rims = []
-for y in (-0.115, 0.115):
+for y in (-0.115, float(arg('--ly', 0.05))):
     hits = [(z, ray((-0.8, y, z), (1, 0, 0))) for z in np.arange(0.45, 1.0, 0.005)]
     hits = [(z, h) for z, h in hits if h is not None]
     zt = max(z for z, h in hits); hx = [h for z, h in hits if z <= zt - 0.02][-1]
     hz = np.array([hx[0] + 0.007, y, zt])
     rims.append((y, hz, hx))
     print('RIM', y, np.round(hz, 3), np.round(hx, 3))
-A_AT = np.array([-float(arg('--ax', 0.64)), 0.0])
+A_AT = np.array([-float(arg('--ax', 0.64)), float(arg('--ay', -0.10))])
 f_root, f_arm, f_meshes = chars.make_firefighter(0)
 f_root.location = (A_AT[0], A_AT[1], 0); bpy.context.view_layer.update()
 seqa = mocap.Sequence(FPS)
@@ -465,7 +478,7 @@ ra.M = ra.M[:N].copy(); ra.hips = ra.hips[:N].copy()
 ra.M = hp.upright(ra.T, ra.M, ra.hips)
 TA = ra.T
 for i in Fr:                               # bends forward from the hips as he eases the bucket down
-    lean(ra, i, float(arg('--alean', 18)) * ramp(F0 + i, LOW[0] - 2, LOW[1] - 3))
+    lean(ra, i, -float(arg('--aback', 14)) + float(arg('--alean', 18)) * ramp(F0 + i, LOW[0] - 2, LOW[1] - 3))   # kneels upright, head well clear of the idiot
     ra.M = hp.tilt_head_back(TA, ra.M, ra.hips, [i], -10 * ramp(F0 + i, LOW[0], LOW[1]))
 ra.frames = (F0, F1); write(ra)
 print('A fix_floor lift', round(mocap.fix_floor(f_arm, ra), 4))
@@ -504,7 +517,7 @@ def poly_len(pts):
 
 def chain_pieces(idx, fr):
     s, e0, h = EYES[idx]
-    e = e0 + np.array([0, 0, drop(fr)])
+    Dm = seat_D(fr); e = Dm[:3, :3] @ e0 + Dm[:3, 3]
     if fr < SNAP[s]:
         return [(h, e)]
     tc = (h[2] - ZC) / (h[2] - e0[2]); c = h + tc * (e0 - h)
