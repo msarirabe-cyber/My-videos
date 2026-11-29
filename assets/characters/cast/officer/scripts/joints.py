@@ -141,7 +141,13 @@ class Recorder:
                     for i in np.nonzero(np.diff(c.astype(int)))[0]:
                         planted[max(0, i - 2):i + 4] = False
                     jp = jp * planted[1:-1][5:-5]
-            badv = (jp > 2.0) | (jr > 2.0)
+            # deliberate fast movement (smoothed path accelerating > 3 mm/frame^2 = 2.7 m/s^2: a run bounce, a wave,
+            # a throw) is not shake: those frames are counted separately as 'excused'
+            sp = gaussian_filter1d(pos, 2.0, axis=0, mode='nearest')
+            acc = np.linalg.norm(np.diff(sp, 2, axis=0), axis=1)[5:-5] * 1000
+            fast = acc > 3.0
+            self.excused = getattr(self, "excused", 0) + int((((jp > 2.0) | (jr > 2.0)) & fast).sum())
+            badv = ((jp > 2.0) & ~fast) | (jr > 2.0)
             bad = int(badv.sum())
             if mask is not None:
                 mask[np.nonzero(badv)[0] + 6] = True

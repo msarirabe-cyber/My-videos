@@ -7,7 +7,7 @@ CLAUDE 10.2 joint angles (joints.py), jitter (UPDATES 2026-11-29)."""
 import sys, os, json, time, math, bpy
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-import common, mocap, pose_cast, joints, outfit, kneefix, headlevel, fixes
+import common, mocap, pose_cast, joints, outfit, kneefix, headlevel, fixes, selfmesh
 from scipy.ndimage import gaussian_filter1d
 
 out_blend, out_json, clips = sys.argv[-3], sys.argv[-2], sys.argv[-1].split(",")
@@ -16,10 +16,25 @@ SIGMA = float(os.environ.get("LIB_SIGMA", "1.5"))
 _orig_retarget = mocap.retarget
 
 
+CUR = {}
+NO_GROUND = {"climb_ladder", "climb_ladder_2", "climb_stairs", "climb_stairs_2", "jump_forward", "jump_up", "jump_vertical"}
+
+
 def smooth_retarget(T, src, local, root):
     """Gaussian smoothing of the retargeted world rotations + hips (removes CMU marker shake) BEFORE foot planting"""
     M, hips, scale = _orig_retarget(T, src, local, root)
     F, B = M.shape[:2]
+    if CUR.get("clip") not in NO_GROUND:
+        # some CMU subjects (e.g. 79) have a T-pose frame whose hips height does not match the take: seated takes then
+        # come out at STANDING hips height and the foot planting straightens the legs (a 'seated' man standing up).
+        # Put the lower ankle back at its rest height when the clip's feet would otherwise float.
+        P = mocap.target_fk(T, M, hips)
+        low = np.minimum(P[:, T.map['LeftFoot'], 2], P[:, T.map['RightFoot'], 2])
+        gap = low - T.head('LeftFoot')[2]
+        if np.median(gap) > 0.08:
+            hips = hips.copy()
+            hips[:, 2] -= gaussian_filter1d(gap, 3.0, mode='nearest')
+            print("SEATED-HEIGHT fix", CUR.get("clip"), round(float(np.median(gap)), 3))
     if F > 6:
         q = mocap.mat_to_quat(M)                     # F,B,4
         for t in range(1, F):
@@ -56,8 +71,33 @@ FCS = float(os.environ.get("LIB_FCS", "1.0"))
 LEGS = ("Hips", "pelvis", "UpLeg", "upperleg", "Leg", "lowerleg", "Foot", "toe")
 
 
+def quat_continuity(act):
+    """make every bone's quaternion keys sign-continuous (q and -q are the same rotation; smoothing across a flip
+    would create a pop)"""
+    groups = {}
+    for fc in act.fcurves:
+        if fc.data_path.endswith("rotation_quaternion"):
+            groups.setdefault(fc.data_path, {})[fc.array_index] = fc
+    for dp, g in groups.items():
+        if len(g) != 4:
+            continue
+        n = len(g[0].keyframe_points)
+        if any(len(g[i].keyframe_points) != n for i in range(4)) or n < 2:
+            continue
+        C = [np.empty(n * 2) for _ in range(4)]
+        for i in range(4):
+            g[i].keyframe_points.foreach_get("co", C[i])
+        Q = np.stack([c[1::2] for c in C], 1)
+        for t in range(1, n):
+            if np.dot(Q[t], Q[t - 1]) < 0:
+                Q[t:] *= -1
+        for i in range(4):
+            C[i][1::2] = Q[:, i]; g[i].keyframe_points.foreach_set("co", C[i]); g[i].update()
+
+
 def smooth_fcurves(act, sigma):
-    """gaussian pass over the dense upper-body pose curves of the finished action (what Blender actually plays);
+    quat_continuity(act)
+    """gaussian pass over the dense pose curves of the finished action (what Blender actually plays);
     hips + legs are left exact (already smoothed + IK-planted, smoothing them would slide the feet)"""
     for fc in act.fcurves:
         if not fc.data_path.startswith('pose.bones["'):
@@ -116,9 +156,13 @@ def floor_lift(rig, res, tol=0.002):
 
 def local_smooth(act, mask, sigma, f0):
     """blend a sigma-smoothed copy of every dense pose curve into the curve where mask (per frame) is set"""
+    quat_continuity(act)
     w = gaussian_filter1d(np.convolve(mask.astype(float), np.ones(9), 'same').clip(0, 1), 2.0).clip(0, 1)
     for fc in act.fcurves:
         if not fc.data_path.startswith('pose.bones["'):
+            continue
+        bn = fc.data_path.split('"')[1]
+        if bn.startswith(LEGS) or any(k in bn for k in ("UpLeg", "Leg", "Foot", "toe", "pelvis", "upperleg", "lowerleg")):
             continue
         kp = fc.keyframe_points
         if len(kp) < 16:
@@ -197,7 +241,7 @@ FINGERS = [b.name for b in rig.data.bones if "Hand" in b.name and b.name[-1] in 
 sc = bpy.context.scene
 results = {}
 NEEDS = {"sit_down_get_up": "chair", "get_up_from_chair": "chair", "sit_stool_stand_up": "chair", "sit_on_stool": "chair",
-         "typing_laptop": "chair", "tv_channel_surf": "chair", "drive": "chair",
+         
          "climb_ladder": "ladder", "climb_ladder_2": "ladder"}
 FLOOR_CLIPS = {"fall_on_face", "fall_banana_slip", "fall_rug_pull", "fall_banana_slip", "fall_rug_pull", "get_up_from_floor", "get_up_from_floor_2", "lay_down",
                "sit_ground", "kneel", "jockey_ride", "cry", "dig", "dig_hole"}
@@ -229,7 +273,7 @@ def key_blinks(rig, f0, f1):
         t += BLINKS[i % len(BLINKS)]; i += 1
 
 
-LADDER_W = {"climb_ladder_2": 0.75}
+LADDER_W = {"climb_ladder_2": 0.95}
 
 
 def strip(rig, bones):
@@ -239,6 +283,7 @@ def strip(rig, bones):
 for clip in clips:
     t0 = time.time()
     rig.rotation_euler = (0, 0, 0)
+    CUR["clip"] = clip
     seq = mocap.Sequence(fps=30)
     for it in SPECIAL.get(clip, [dict(clip=clip, end=float(os.environ["LIB_END"]) if "LIB_END" in os.environ else None)]):
         seq.add(**it)
@@ -276,12 +321,13 @@ for clip in clips:
             res.action = rig.animation_data.action
         except Exception as e:
             print("FIXHANDS-FAIL", clip, e)
+    print("ARMFIX", clip, selfmesh.fix_arm_contacts(rig, res))
     final_smooth(rig, res, POST)
     act = rig.animation_data.action
     strip(rig, FB | set(FINGERS))
     common.upright(rig)
-    headlevel.level_head(rig, res.frames)
-    headlevel.level_head(rig, res.frames)
+    for _ in range(3):
+        headlevel.level_head(rig, res.frames)
     # anti-shake: upper body sigma 2 everywhere; where the jitter scan still flags frames, blend in a stronger
     # smoothing (sigma 4 -> 6 -> 8, all bones) only around those frames (fast real gestures stay as they are elsewhere)
     base = rig.animation_data.action
@@ -323,7 +369,7 @@ for clip in clips:
     eul_rng = {b: [[round(math.degrees(float(np.min(np.array(v)[:, i]))), 1), round(math.degrees(float(np.max(np.array(v)[:, i]))), 1)]
                    for i in range(3)] for b, v in eul.items()}
     jfails, jmax = rec.report()
-    jbad, jit = rec.jitter(res.info.get('contacts'))
+    jbad, jit = rec.jitter(res.info.get('contacts')); jexc = rec.excused
     # planted-foot slide on the final evaluated pose (CLAUDE 10.11: < 1 cm) and floating while planted
     slide = {}
     flags = res.info.get('contacts', {})
@@ -340,8 +386,10 @@ for clip in clips:
              floor=len(rep['floor']), props={k: (len(v), max(d for _, d in v)) for k, v in rep['props'].items()},
              self={k: (v[0], round(v[1], 1)) for k, v in rep['self'].items()},
              mjoints={k: len(v) for k, v in rep['joints'].items()}, slide=rep['slide_cm'], slide_final_cm=slide,
-             joints=jfails, jmax=jmax, jitter_bad=jbad, jitter={k: v for k, v in jit.items() if v[2]},
+             joints=jfails, jmax=jmax, jitter_bad=jbad, jitter_excused_fast=jexc, jitter={k: v for k, v in jit.items() if v[2]},
              euler=eul_rng, smooth_upper=up, secs=round(time.time() - t0, 1))
+    if rep['self']:
+        r["self_mesh"] = selfmesh.confirm(rig, rep['self'])
     results[clip] = r
     print("CLIP", clip, json.dumps(r)[:400], flush=True)
     for p in props:

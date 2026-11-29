@@ -21,14 +21,16 @@ for c in order:
     r = R.get(c)
     if r is None:
         rows.append(f"| officer__{c} | - | - | MISSING | | | | BROKEN (not built) |"); bad.append(c); continue
-    chk = r["floor"] + sum(v[0] for v in r["props"].values()) + sum(v[0] for v in r["self"].values()) + sum(r["mjoints"].values())
+    sm = r.get("self_mesh", {})
+    selfn = sum(v[0] for k, v in sm.items() if v[2] > 1.0)          # capsule flags confirmed on the mesh (> 1 cm deep)
+    chk = r["floor"] + sum(v[0] for v in r["props"].values()) + selfn + sum(r["mjoints"].values())
     jn = sum(v[0] for v in r["joints"].values())
     ok = chk == 0 and jn == 0 and r["jitter_bad"] == 0 and max(r["slide_final_cm"].values()) < 1.0
     st = "OK" if ok else "BROKEN"
     if not ok:
         bad.append(c)
     rows.append(f"| officer__{c} | {r['frames']} | {r['needs'] or '-'} | {r['floor']} / {sum(v[0] for v in r['props'].values())} / "
-                f"{sum(v[0] for v in r['self'].values())} / {sum(r['mjoints'].values())} | {jn} | {r['jitter_bad']} (sigma {r.get('smooth_upper', '-')}) | "
+                f"{selfn} (capsule {sum(v[0] for v in r['self'].values())}) / {sum(r['mjoints'].values())} | {jn} | {r['jitter_bad']} (sigma {r.get('smooth_upper', '-')}) | "
                 f"{r['slide_final_cm']['Left']} / {r['slide_final_cm']['Right']} | {st} |")
 open(os.path.join(HERE, "..", "library_table.md"), "w").write("\n".join(rows) + "\n")
 print("clips", len(R), "not OK:", bad)

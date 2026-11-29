@@ -20,9 +20,9 @@ def level_head(rig, frames, bone="Head", keep=0.0):
         m = (rig.matrix_world @ pb.matrix).to_3x3().normalized()
         X, Y = m.col[0], m.col[1]
         corr.append(math.atan2(-X.z, Y.z))
-        w.append(float(np.clip((Y.z - 0.35) / 0.25, 0, 1)))
+        w.append(float(np.clip((Y.z - 0.3) / 0.2, 0, 1)))
     a = np.clip(np.unwrap(np.array(corr)), -0.6, 0.6) * np.array(w)
-    a = gaussian_filter1d(a * (1 - keep), 1.5)
+    a = gaussian_filter1d(a * (1 - keep), 1.0)
     n = len(fc[0].keyframe_points)
     Q = np.empty((4, n * 2))
     for i in range(4):
