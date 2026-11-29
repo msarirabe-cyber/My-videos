@@ -279,7 +279,7 @@ def process(rig, clip, base_loc):
     bpy.data.actions.remove(res.action)
     res.action = mocap.write_action(T, res.M, res.hips, 1, f"friend_man__{clip}")
     act = res.action
-    fm_tools.upright(rig, bones=("Neck", "neck02", "neck03", "Head"))
+    # head/neck: level_head() on the rotation arrays above (per-bone twist removal re-tilts the head)
     fm_tools.upright(rig, bones=("Spine", "Spine1", "Spine2"), amount=0.5 if clip in LYING else 1.0)
     fm_tools.strip(rig, fm_tools.face_bones() | set(pose_cast.finger_bones(rig)))
     pose_cast.relax_hands(rig, frame=1)
@@ -308,7 +308,6 @@ def process(rig, clip, base_loc):
     lift = 0.0
     if rep['floor']:
         lift = mocap.fix_floor(rig, res)
-        fm_tools.upright(rig, bones=("Neck", "neck02", "neck03", "Head"))
         fm_tools.upright(rig, bones=("Spine", "Spine1", "Spine2"), amount=0.5 if clip in LYING else 1.0)
         fm_tools.strip(rig, fm_tools.face_bones() | set(pose_cast.finger_bones(rig)))
         pose_cast.relax_hands(rig, frame=1)
@@ -316,8 +315,7 @@ def process(rig, clip, base_loc):
     if props and rep['props']:
         try:
             mocap.fix_hands(rig, res, props)
-            fm_tools.upright(rig, bones=("Neck", "neck02", "neck03", "Head"))
-            fm_tools.strip(rig, fm_tools.face_bones() | set(pose_cast.finger_bones(rig)))
+                fm_tools.strip(rig, fm_tools.face_bones() | set(pose_cast.finger_bones(rig)))
             pose_cast.relax_hands(rig, frame=1)
             rep = mocap.check(rig, res, obstacles=props, verbose=False)
         except Exception as e:

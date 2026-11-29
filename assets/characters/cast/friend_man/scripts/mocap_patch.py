@@ -336,8 +336,7 @@ def dezigzag(mocap, T, M, hips, thr_mm=2.0, thr_deg=2.0, keep=(), contacts=None)
     for s_ in ("Left", "Right"):
         c = np.zeros(F, bool) if not contacts or s_ not in contacts else np.asarray(contacts[s_], bool)
         # a planted foot (and its whole leg, and the hips that carry it) is never smoothed: no slide
-        from scipy.ndimage import binary_erosion
-        cw = binary_erosion(c, iterations=2) if c.any() else c
+        cw = gaussian_filter1d(c.astype(float), 1.0) > 0.01
         for j in _subtree(T, T.map[s_ + 'UpLeg']):
             legw[j] = np.where(cw, 0.0, w)
         pel = T.bi.get('pelvis.' + s_[0])
@@ -348,7 +347,7 @@ def dezigzag(mocap, T, M, hips, thr_mm=2.0, thr_deg=2.0, keep=(), contacts=None)
     for s_ in ("Left", "Right"):
         if contacts and s_ in contacts:
             anyc |= np.asarray(contacts[s_], bool)
-    legw[hip_i] = np.where(binary_erosion(anyc, iterations=2) if anyc.any() else anyc, 0.0, w)
+    legw[hip_i] = np.where(gaussian_filter1d(anyc.astype(float), 1.0) > 0.01, 0.0, w)
     for i in range(q.shape[1]):
         if i in keep:
             continue
