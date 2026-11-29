@@ -118,7 +118,7 @@ for bone, share in (('Neck', 0.45), ('Head', 0.55)):
     ib = T_.j(bone)
     if ib is None: continue
     side_ax = Ph[:, T_.map['LeftUpLeg']] - Ph[:, T_.map['RightUpLeg']]
-    Rr = mocap.rot_axis(side_ax, np.radians(-24 * share) * wdn)
+    Rr = mocap.rot_axis(side_ax, np.radians(24 * share) * wdn)
     desc = {ib}
     for i in T_.order:
         if T_.parent[i] in desc: desc.add(i)
