@@ -19,7 +19,7 @@ Voice: turkey_voice.mp3 (19.3 s, English - NOT Russian). Render 0-20.3 s. Plan: 
 ## Hands
 - Carrying the turkey: both hands under/around it, fingers wrapped, touching every frame.
 - Lifting rod: both hands wrapped around the handle.
-- Family: arms crossed (forearms resting on each other, not through), hands on hips (hands ON the hips), kid holding grandma's hand.
+- Family: arms hang naturally from their mocap clips - no crossed arms, no holding hands (no clip for those).
 
 ## EFFECTS - HOW TO MAKE THEM LOOK REAL (Blender, no cartoon shortcuts)
 Test each effect alone first, render a 2 s test at final framing, look at it, and include the stills in QA_REPORT.md.
@@ -32,10 +32,10 @@ Test each effect alone first, render a 2 s test at final framing, look at it, an
 ## FAMILY STAGING (beat 7, 13.90-17.10) - exactly how they look and stand
 - WHERE: on the front lawn ~5 m from the driveway, all facing the idiot and the smoking garage, standing in a loose line with ~50-70 cm between them: grandma on the left, the wife in the middle, the kid on the right next to the wife. The idiot stands ~2 m in front of them on the driveway edge, facing them, back half-turned to the garage.
 - WHAT THEY WEAR: holiday clothes - wife in a sweater dress or blouse + skirt and flats; grandma in a cardigan, long skirt, glasses, hair in a bun; kid in a collared shirt/sweater and khakis. Plain colours, no text.
-- POSES (calm, real, all upright, heads level):
-  - WIFE: arms crossed (forearms resting on each other, hands tucked, nothing through), weight on one leg, a slow disappointed head shake (one small left-right), mouth flat, brows down.
-  - GRANDMA: one hand holding the kid's hand (palms together, fingers wrapped), the other hand on her chest; disappointed look, tight lips, a slow "tsk" small head shake.
-  - KID: holding grandma's hand, looking up at the smoke then at his dad, eyes wide, mouth slightly open.
-  - IDIOT: stops in front of them, shoulders drop, head lowers (not hanging), hands hang by his sides (still wearing the apron).
-- MOTION: only breathing, blinks, the head shakes and the kid's look - no swaying, no fidgeting. Mocap: idle_still / sad (sections), smoothed; head shakes = small head turns; the arms-crossed pose is a fixed pose blended in over 0.4 s (not animated waving).
+- POSES - 100% MOCAP (no hand-made arm or body poses):
+  - WIFE: clip `sad` (calm section), arms hanging naturally; face: disappointed (mouth flat, brows down); one slow small head shake (head turn - allowed on top of mocap).
+  - GRANDMA: clip `idle_still`, arms hanging naturally, glasses; face: disappointed, tight lips; small slow head shake.
+  - KID: clip `idle_still`, standing close beside grandma (~30 cm, not touching); face: eyes wide, mouth slightly open; looks up at the smoke, then at his dad (eye + head turn).
+  - IDIOT: clip `walk_sad` to arrive, then `sad` (calm section): shoulders drop, head lowers (not hanging), arms hang, apron on.
+- MOTION: only what the clips give (breathing, weight shifts), blinks, face expressions and the head turns - no swaying, no fidgeting. All clips smoothed (jitter scan must pass).
 - They react a beat (~0.2 s) after the idiot arrives. Smoke rises behind the idiot in the background, softly lighting them orange from that side.
