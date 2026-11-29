@@ -14,7 +14,7 @@ from scipy.ndimage import gaussian_filter1d
 
 MAX_S = 15.0
 # clip sections (seconds) where the clip notes say "use a section" or the take is very long
-SECTION = {"sit_on_stool": (0, 3.6), "walk_frustrated_2": (0, 13.0), "drag_heavy": (3.5, 10.5), "walk_drunk": (0, 15), "sad": (0, 15), "scared": (0, 15),
+SECTION = {"sit_on_stool": (0, 3.0), "walk_frustrated_2": (0, 13.0), "drag_heavy": (3.5, 10.5), "walk_drunk": (0, 15), "sad": (0, 15), "scared": (0, 15),
            "walk_frustrated": (0, 15),  "walk_sneaky_2": (0, 15),
            "point_direct_traffic": (0, 15), "joy": (0, 15), "quarrel": (0, 15), "sit_stool_stand_up": (0, 15),
            "sit_ground": (0, 15)}
