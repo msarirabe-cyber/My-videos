@@ -12,7 +12,7 @@ import closeups as cu
 
 FPS = 30
 def F(t): return int(round(t * FPS)) + 1
-NF = F(6.10)
+NF = F(5.10)
 
 args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 def arg(k, d=None, n=1):
@@ -77,40 +77,75 @@ def look_turn(res, f0, f1, target, max_deg=60):
     return res
 
 
-# ------------------------------------------------------------- beat 1: the bet (0 - 2.7 s)
+# ------------------------------------------------------------- beat 1: the bet (0 - 2.2 s) - FULL OF MOVEMENT
 meet = np.array([1.7, -3.4, 1.02])
-A = apply_clip(chars.make_idiot, 'idle_still', (meet[0] + 0.13, meet[1] + 0.34), 0)
-B = apply_clip(lambda: chars.make_friend_teen(0), 'idle_still', (meet[0] - 0.13, meet[1] - 0.34), 180)
-# friends 2 + 3 stand in a row right next to friend 1 (~0.6 m apart), all facing the idiot
-idiot_xy = np.array([meet[0] + 0.13, meet[1] + 0.34])
+idiot_xy = np.array([meet[0] + 0.13, meet[1] + 0.34]); f1_xy = np.array([meet[0] - 0.13, meet[1] - 0.34])
+
+
+def apply_walk_in(maker, end_xy, heading, walk_end_t=0.75):
+    """a few real walking steps (mocap) that end at end_xy by ~walk_end_t, then idle"""
+    def build(start_xy):
+        root, arm, meshes = maker()
+        root.location = (start_xy[0], start_xy[1], 0); bpy.context.view_layer.update()
+        seq = mocap.Sequence(FPS)
+        seq.add('walk', start=0.55, end=1.05, speed=0.8)
+        while len(seq.build()[1]) < NF + 10:
+            seq.add('idle_still', blend=0.35)
+        res = mocap.apply(arm, seq, at=tuple(start_xy), heading=heading)
+        return root, arm, meshes, res
+    hd = math.radians(heading); fwd = np.array([math.sin(hd) * -1 if False else -math.sin(-hd), -math.cos(hd)])
+    fwd = np.array([math.sin(hd), -math.cos(hd)])            # heading 0 -> -Y, 90 -> +X
+    start = np.asarray(end_xy) - fwd * 0.25
+    before = set(bpy.data.objects)
+    X = build(start)
+    fe = F(walk_end_t) - 1
+    moved = X[3].hips[min(fe + 12, len(X[3].hips) - 1), :2] - X[3].hips[0, :2]
+    for o in [o for o in bpy.data.objects if o not in before]:
+        bpy.data.objects.remove(o, do_unlink=True)
+    X = build(np.asarray(end_xy) - moved)
+    X[3].M = X[3].M[:NF + 10].copy(); X[3].hips = X[3].hips[:NF + 10].copy()
+    X[3].M = hp.upright(X[3].T, X[3].M, X[3].hips)
+    return X
+
+
+A = apply_walk_in(chars.make_idiot, idiot_xy, 0)
+B = apply_walk_in(lambda: chars.make_friend_teen(0), f1_xy, 180)
 def facing(xy):            # heading (deg) that faces the idiot: 0 = -Y, 90 = +X
     d = idiot_xy - np.asarray(xy); return math.degrees(math.atan2(d[0], -d[1]))
-# semicircle round the idiot (r ~0.9 m): friend1 at -90 deg (shaking hands), friend2 at -150, friend3 at 165
+# friends 2 + 3 right next to friend 1, a semicircle round the idiot, all facing him
 g_xy = (meet[0] - 0.65, meet[1] - 0.11); c_xy = (meet[0] - 0.74, meet[1] + 0.57)
 G = apply_clip(chars.make_friend_girl, 'idle_still', g_xy, facing(g_xy))
 C3 = apply_clip(lambda: chars.make_friend_teen(1), 'idle_still', c_xy, facing(c_xy), start=1.0)
-# handshake: wrists on a pumping meet point (2 pumps, 0.8-2.0 s), relative hand pose fixed
-pump = np.zeros(len(A[3].M))
-for i in range(len(pump)):
-    t = (i) / FPS
-    if 0.8 <= t <= 2.0:
-        pump[i] = 0.035 * math.sin((t - 0.8) / 0.6 * 2 * math.pi) * ease((t - 0.8) / 0.15) * ease((2.0 - t) / 0.15)
+nF = len(A[3].M); tt = np.arange(nF) / FPS
+# handshake: hands come together 0.80-1.04 (slap), 3 big pumps 1.04-1.62 (whole forearm), release 1.62-1.76
+pump = np.where((tt >= 1.04) & (tt <= 1.62), 0.055 * np.sin((tt - 1.04) / 0.58 * 3 * 2 * np.pi) * ease((tt - 1.04) / 0.08) * ease((1.62 - tt) / 0.08), 0.0)
+w_shake = ease((tt - 0.80) / 0.24) * (1 - ease((tt - 1.62) / 0.14))
 for (root, arm, meshes, res), sy, px in ((A, 1, 1.0), (B, -1, -1.0)):
-    T = res.T; Fr = range(len(res.M))
+    T = res.T
+    P = mocap.target_fk(T, res.M, res.hips)
     wrist = meet + np.array([-0.026 * px, 0.062 * sy, 0.0])
-    tg = np.repeat(wrist[None], len(res.M), 0); tg[:, 2] += pump
-    res.M = hp.reach(T, res.M, res.hips, 'Right', tg)
-    res.M = hp.set_hand(T, res.M, 'Right', Fr, np.array([0.25 * px, -1.0 * sy, -0.08]), np.array([px, 0.0, 0.0]))
-    res.M = hp.curl(T, res.M, 'Right', Fr, (8, 10, 6), thumb=(0, 10, 5))   # nearly open; the mesh fit below closes the grip
-# eyes: the two shaking hands look at each other, the friends watch the handshake;
-# at 2.55-3.0 s everyone turns to the swing (others ~0.2 s after the idiot)
-swing_pt = np.array([0.0, 0.0, 0.8])
+    tg = P[:, T.j('RightHand')] * (1 - w_shake)[:, None] + (np.repeat(wrist[None], nF, 0) + np.c_[np.zeros(nF), np.zeros(nF), pump]) * w_shake[:, None]
+    res.M = mocap.arm_ik(T, res.M, res.hips, 'Right', tg, P)
+    for f in range(nF):
+        res.M = hp.set_hand_w(T, res.M, 'Right', f, np.array([0.25 * px, -1.0 * sy, -0.08]), np.array([px, 0.0, 0.0]), float(w_shake[f]))
+# friend 2 claps once (1.05-1.35), friend 3 points at the idiot laughing (0.45-1.70)
+T = G[3].T
+wc = np.clip(1 - np.abs(tt - 1.18) / 0.17, 0, 1) ** 0.7
+G[3].M = hp.clap_pose(T, G[3].M, G[3].hips, range(nF), wc)
+T = C3[3].T
+wp = ease((tt - 0.45) / 0.25) * (1 - ease((tt - 1.70) / 0.25))
+C3[3].M = hp.point_pose(T, C3[3].M, C3[3].hips, 'Right', range(nF), wp, np.array([idiot_xy[0], idiot_xy[1], 1.45]))
+# at "fit" (1.82) the idiot points at the baby swing (right hand, just released) and holds it
+swing_pt = np.array([0.0, 0.0, 0.75])
+wpt = ease((tt - 1.74) / 0.18) * (1 - ease((tt - 2.75) / 0.25))
+A[3].M = hp.point_pose(A[3].T, A[3].M, A[3].hips, 'Right', range(nF), wpt, swing_pt)
+# eyes: shakers look at each other, friends at the idiot; at 1.82 every head snaps to the swing
+# (idiot first, the others 0.1 s later; eyes -> head -> shoulders is in aim_head's neck/head split)
 eyesA = mocap.target_fk(A[3].T, A[3].M, A[3].hips)[:, A[3].T.j('Head')] + np.array([0, 0, 0.07])
 eyesB = mocap.target_fk(B[3].T, B[3].M, B[3].hips)[:, B[3].T.j('Head')] + np.array([0, 0, 0.07])
-clasp = np.repeat(meet[None], len(A[3].M), 0) + np.array([0, 0, 0.15])
-for (root, arm, meshes, res), t0, partner in ((A, 2.55, eyesB), (B, 2.75, eyesA), (G, 2.75, eyesA), (C3, 2.8, eyesA)):
+for (root, arm, meshes, res), t0, partner in ((A, 1.80, eyesB), (B, 1.90, eyesA), (G, 1.90, eyesA), (C3, 1.92, eyesA)):
     n = len(res.M); t = np.arange(n) / FPS
-    k = ease((t - t0) / 0.45)                                  # 0 = partner, 1 = swing
+    k = ease((t - t0) / 0.22)
     tg = partner[:n] * (1 - k)[:, None] + swing_pt[None] * k[:, None]
     res.M = hp.aim_head(res.T, res.M, res.hips, tg)
 for X in (A, B, G, C3):
@@ -118,7 +153,7 @@ for X in (A, B, G, C3):
 # ---- grip on one frame (pump = 0), then held through the pumps:
 # 1) palms flat against each other on the contact plane x = meet.x (A from -x, B from +x)
 # 2) each hand's fingers curl until they touch the OTHER hand's surface (hand-only mesh)
-fr0 = F(0.5) - 1
+fr0 = F(1.04) - 1
 singles = {}
 for X in (A, B):
     o_ = type('R', (), {})(); o_.T = X[3].T; o_.M = X[3].M[fr0:fr0 + 1].copy(); o_.hips = X[3].hips[fr0:fr0 + 1].copy(); o_.action = X[3].action
@@ -159,22 +194,24 @@ for X in (A, B):                                     # apply to every frame
     P_ref = mocap.target_fk(T, X[3].M[fr0:fr0 + 1], X[3].hips[fr0:fr0 + 1])[0]
     P_fit = mocap.target_fk(T, o_.M, o_.hips)[0]
     Pall = mocap.target_fk(T, X[3].M, X[3].hips)
-    X[3].M = hp.reach(T, X[3].M, X[3].hips, 'Right', Pall[:, h] + (P_fit[h] - P_ref[h]))
+    on = w_shake > 0.999
+    tgt = Pall[:, h] + (P_fit[h] - P_ref[h]) * w_shake[:, None]
+    X[3].M = mocap.arm_ik(T, X[3].M, X[3].hips, 'Right', tgt, Pall)
     for k in hp._subtree(T, h):
-        X[3].M[:, k] = o_.M[0, k]
+        X[3].M[on, k] = o_.M[0, k]
     write(X[3])
 # beat-1 people leave the frame for good once the camera is on the swing
 for X in (A, B, G, C3):
-    hide_between(X[2] + [X[1]], F(3.25))
+    hide_between(X[2] + [X[1]], F(2.95))
 
 # ------------------------------------------------------------- beat 3: soap (3.66 - 6.1 s)
 # UPDATES 2026-11-29 "HOW TO MAKE HANDS ACTUALLY HOLD THINGS": jug WITH A HANDLE held by the
 # handle (right hand wrapped round the bar), left hand flat under the base, jug ABOVE his head
 # tipped so the spout points DOWN at the top of his head, head bowed forward, stream hits his hair.
-at = np.array([-0.6, -2.0])
-I = apply_clip(chars.make_idiot, 'idle_still', tuple(at), -90)     # faces -X
+at = np.array([1.45, -0.95])           # right of the swing frame, off-frame until the swing shot pulls back
+I = apply_clip(chars.make_idiot, 'idle_still', tuple(at), 0)       # faces -Y
 root, arm, meshes, res = I
-T = res.T; Fr = range(len(res.M)); fref = F(4.5) - 1
+T = res.T; Fr = range(len(res.M)); fref = F(4.0) - 1
 res.M = hp.tilt_head_back(T, res.M, res.hips, Fr, -40)             # head bowed forward (neck limit 45)
 for sd in ('Left', 'Right'):
     res.M = hp.shrug(T, res.M, res.hips, sd, Fr, 30)
@@ -291,13 +328,22 @@ for o in soap_objs:                                     # soap moves with the ju
     mw = o.matrix_world.copy(); o.parent = jug; o.matrix_parent_inverse = jug.matrix_world.inverted(); o.matrix_world = mw
 stream = soap_objs[0]
 stream.data.bevel_factor_mapping_end = 'SPLINE'
-stream.data.bevel_factor_end = 0.0; stream.data.keyframe_insert('bevel_factor_end', frame=F(3.85))
-stream.data.bevel_factor_end = 1.0; stream.data.keyframe_insert('bevel_factor_end', frame=F(4.05))
+stream.data.bevel_factor_end = 0.0; stream.data.keyframe_insert('bevel_factor_end', frame=F(3.45))
+stream.data.bevel_factor_end = 1.0; stream.data.keyframe_insert('bevel_factor_end', frame=F(3.65))
 for i, o in enumerate(soap_objs[1:]):
-    s = o.scale.copy(); f0 = F(4.05 + 0.08 * i)
+    s = o.scale.copy(); f0 = F(3.65 + 0.08 * i)
     o.scale = (0, 0, 0); o.keyframe_insert('scale', frame=1); o.keyframe_insert('scale', frame=f0)
     o.scale = s; o.keyframe_insert('scale', frame=f0 + 6)
 
+
+hide_between(meshes + [arm] + [jug] + list(jug.children_recursive) + soap_objs, 1, F(2.72))
+
+# the empty baby swing sways gently (pendulum ~2.4 s, +-4 deg, easing out)
+piv = SW['pivot']
+for f in range(1, NF + 11, 2):
+    t = (f - 1) / FPS
+    piv.rotation_euler.x = math.radians(4.0 * math.sin(2 * math.pi * t / 2.4) * max(0.35, 1 - t / 8))
+    piv.keyframe_insert('rotation_euler', index=0, frame=f)
 
 # ------------------------------------------------------------- camera (one continuous move)
 cam = bpy.data.objects.new('Cam', bpy.data.cameras.new('Cam')); scn.collection.objects.link(cam); scn.camera = cam
@@ -307,21 +353,29 @@ tc = cam.constraints.new('TRACK_TO'); tc.target = tgt; tc.track_axis = 'TRACK_NE
 face_tgt = Vector(tuple(top)) + Vector((-0.10, 0, -0.02))
 seat = SW['seat'].matrix_world.translation + Vector((0, 0, 0.25))
 m3 = Vector(tuple(meet))
+U = Vector((0.447, -0.894, 0.0)); PP = Vector((0.894, 0.447, 0.0))   # swing->men line, its right side
 pc = Vector(tuple(top)) + Vector((-0.05, 0, 0.0))          # owner-chosen pour angle: low front 3/4
 KEYS = [  # time, cam location, target, lens
-    (0.00, m3 + Vector((1.55, -0.62, 0.30)), m3 + Vector((-0.12, 0.0, 0.30)), 32),     # starts close on the clasp ...
-    (1.36, m3 + Vector((2.30, -0.95, 0.40)), m3 + Vector((-0.25, 0.05, 0.30)), 27),     # ... pulls back: the whole group
-    (2.55, m3 + Vector((1.75, -0.62, 0.32)), m3 + Vector((-0.10, 0.0, 0.32)), 31),     # pushes in again
-    (3.15, Vector((1.05, -1.95, 0.95)), seat, 35),                                       # glide to the baby swing
-    (3.40, Vector((0.92, -1.85, 0.92)), seat + Vector((0, 0, -0.03)), 37),               # creep on the swing
-    (3.80, Vector((-0.30, -3.20, 1.10)), Vector((-0.40, -1.10, 1.15)), 26),              # wide arc (1.2 m clear of him): swing + him
-    (4.20, pc + Vector((-1.30, -1.00, -0.22)), pc + Vector((0, 0, -0.08)), 40),          # face + jug, low front 3/4 (owner's angle)
-    (5.30, pc + Vector((-1.60, -1.25, -0.28)), pc + Vector((0, 0, -0.10)), 38),          # slow pull back
-    (5.75, Vector((-0.55, -3.35, 1.05)), Vector((-0.20, -0.70, 0.85)), 30),              # arc round his left side toward the swing
+    # beat 1: LOW 3/4 view from the far side of the men; the baby swing is behind them on the same line
+    # of sight (U = from the swing towards the men, PP = image right), the camera path stays >= 0.8 m
+    # to the right of them. Moving on frame 0: small pull back to reveal the friends, then push in.
+    (0.00, m3 + U*2.60 + PP*1.20 + Vector((0, 0, -0.45)), m3 - PP*0.08 + Vector((0, 0, -0.15)), 24),
+    (0.80, m3 + U*2.95 + PP*1.30 + Vector((0, 0, -0.42)), m3 - PP*0.12 + Vector((0, 0, -0.15)), 24),
+    (1.65, m3 + U*2.30 + PP*1.20 + Vector((0, 0, -0.38)), m3 - PP*0.22 + Vector((0, 0, -0.12)), 26),
+    # beat 2: at 'fit' the camera turns with his pointing arm and glides round the men's right side to
+    # the baby swing (path stays >= 0.7 m from them and in front of the swing frame's leg)
+    (2.40, Vector((2.95, -2.60, 0.95)), seat + Vector((0, 0, -0.30)), 22),
+    (2.82, Vector((0.90, -2.20, seat.z + 0.15)), seat + Vector((-0.05, 0, -0.38)), 30),
+    # pulls back: the soap man comes into frame at the right, standing beside the swing
+    (3.25, Vector((1.45, -2.80, 1.05)), seat + Vector((0.0, 0, -0.38)), 24),
+    # beat 3: pan + push onto the pour (front-left 3/4, the owner's angle), then slow pull back
+    (4.25, pc + Vector((0.55, -1.55, -0.22)), pc + Vector((0, 0, -0.30)), 34),
+    (4.60, pc + Vector((0.70, -1.95, -0.28)), pc + Vector((0, 0, -0.32)), 32),
+    (4.85, Vector((1.60, -2.40, 1.00)), Vector((0.40, -0.50, 0.70)), 32),
 ]
 import json
-_k = json.load(open(os.path.join(HERE, 'cams.json')))['6.10']
-KEYS.append((6.10, Vector(_k['loc']), Vector(_k['target']), _k['lens']))      # glide to beat 4 (the swing)
+_k = json.load(open(os.path.join(HERE, 'cams.json')))['5.10']
+KEYS.append((5.10, Vector(_k['loc']), Vector(_k['target']), _k['lens']))      # glide to beat 4 (the swing)
 for t, loc, tg, lens in KEYS:
     f = F(t)
     cam.location = loc; cam.keyframe_insert('location', frame=f)
