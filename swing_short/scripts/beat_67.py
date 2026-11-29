@@ -137,11 +137,11 @@ for i in range(N):
     for b, sh in (('Spine1', 0.5), ('Spine2', 0.5)):
         rot_sub(T, RI.M, b, i, mocap.rot_axis(l, math.radians(fw * sh)))
     # wiggle: torso twists left/right (hips are locked in the bucket), 2.2 Hz
-    tw = 7.0 * wig * math.sin(2 * math.pi * 2.2 * (t - t_wig0))
+    tw = 4.5 * wig * math.sin(2 * math.pi * 2.2 * (t - t_wig0))
     for b, sh in (('Spine', 0.3), ('Spine1', 0.35), ('Spine2', 0.35)):
         rot_sub(T, RI.M, b, i, mocap.rot_axis(np.array([0, 0, 1.0]), math.radians(tw * sh)))
-    RI.M[i:i + 1] = hp.shrug(T, RI.M[i:i + 1], RI.hips[i:i + 1], 'Left', [0], -7.0 * sad + 0.8 * breath + 3.0 * wig * abs(math.sin(2 * math.pi * 2.2 * (t - t_wig0))))
-    RI.M[i:i + 1] = hp.shrug(T, RI.M[i:i + 1], RI.hips[i:i + 1], 'Right', [0], -7.0 * sad + 0.8 * breath + 3.0 * wig * abs(math.sin(2 * math.pi * 2.2 * (t - t_wig0))))
+    RI.M[i:i + 1] = hp.shrug(T, RI.M[i:i + 1], RI.hips[i:i + 1], 'Left', [0], -7.0 * sad + 0.8 * breath + 1.0 * wig * abs(math.sin(2 * math.pi * 2.2 * (t - t_wig0))))
+    RI.M[i:i + 1] = hp.shrug(T, RI.M[i:i + 1], RI.hips[i:i + 1], 'Right', [0], -7.0 * sad + 0.8 * breath + 1.0 * wig * abs(math.sin(2 * math.pi * 2.2 * (t - t_wig0))))
     # head: lowers slightly (never hangs, never sideways); looks after the friends while they leave
     RI.M[i:i + 1] = hp.tilt_head_back(T, RI.M[i:i + 1], RI.hips[i:i + 1], [0], -(10.0 * sad + 4.0 * give) + 4.0 * wig)
 # boots clear the mulch (seated in the swing the feet hang just above the ground)
@@ -153,7 +153,7 @@ Fr = range(N)
 P0 = mocap.target_fk(T, RI.M, RI.hips)
 for sd, wrist, out in GRIPS:
     sh = P0[:, T.j(sd + 'Arm')]
-    RI.M = hp.reach(T, RI.M, RI.hips, sd, wrist, pole=sh - out * 0.45 + np.array([0, -0.05, -0.55]))
+    RI.M = hp.reach(T, RI.M, RI.hips, sd, wrist, pole=sh + out * (0.65 if sd == 'Left' else 0.50) + np.array([0, -0.15, -0.55]))
     RI.M = hp.set_hand(T, RI.M, sd, Fr, np.array([0, -1.0, 0.15]), out)   # fingers forward around the chain, palm onto it, thumb up
     RI.M = hp.curl(T, RI.M, sd, Fr, (60, 70, 50), thumb=(20, 40, 30))
 mocap.write_action(T, RI.M, RI.hips, F0, RI.action.name)
@@ -254,7 +254,7 @@ for _ in range(1):
     RI.M = hp.aim_head(T, RI.M, RI.hips, heads, weights=wi, max_yaw=70)
 for sd, wrist, out in GRIPS:          # hands back on the chains after the head/neck change
     shp = mocap.target_fk(T, RI.M, RI.hips)[:, T.j(sd + 'Arm')]
-    RI.M = hp.reach(T, RI.M, RI.hips, sd, wrist, pole=shp - out * 0.45 + np.array([0, -0.05, -0.55]))
+    RI.M = hp.reach(T, RI.M, RI.hips, sd, wrist, pole=shp + out * (0.65 if sd == 'Left' else 0.50) + np.array([0, -0.15, -0.55]))
     RI.M = hp.set_hand(T, RI.M, sd, Fr, np.array([0, -1.0, 0.15]), out)   # fingers forward around the chain, palm onto it, thumb up
     RI.M = hp.curl(T, RI.M, sd, Fr, (12, 15, 10), thumb=(10, 15, 10))     # open, then auto-grip
 # AUTO-GRIP (UPDATES 2026-11-29): on the first frame (swing at rest) the palm goes onto the chain,
@@ -378,7 +378,9 @@ Pone = mocap.target_fk(T, one.M, one.hips)[0]
 for sd, wrist, out in GRIPS:
     h = T.j(sd + 'Hand')
     shp = mocap.target_fk(T, RI.M, RI.hips)[:, T.j(sd + 'Arm')]
-    RI.M = hp.reach(T, RI.M, RI.hips, sd, np.repeat(Pone[h][None], N, 0), pole=shp - out * 0.45 + np.array([0, -0.05, -0.55]))
+    _wg = np.array([float(ease((TOLD(i) - t_wig0 + 0.15) / 0.2) * ease((t_wig1 + 0.25 - TOLD(i)) / 0.2)) for i in range(N)])
+    _fac = (0.65 + 0.25 * _wg if sd == 'Left' else 0.50 + 0.0 * _wg)[:, None]      # left elbow eases out during the wiggle
+    RI.M = hp.reach(T, RI.M, RI.hips, sd, np.repeat(Pone[h][None], N, 0), pole=shp + out * _fac + np.array([0, -0.15, -0.55]))
     for k in hp._subtree(T, h):
         RI.M[:, k] = one.M[0, k]
 mocap.write_action(T, RI.M, RI.hips, F0, RI.action.name)     # heading 0: not turned, posed == FK
@@ -783,3 +785,43 @@ if '--seatdbg' in args:
             print('   regions', reg)
             print('   seat pts y', np.round(Q[:, 1].min(), 3), np.round(Q[:, 1].max(), 3), 'z', np.round(Q[:, 2].min(), 3), np.round(Q[:, 2].max(), 3))
     sp = np.array([tuple(SEAT.matrix_world @ v.co) for v in SEAT.data.vertices]); print('SEAT bbox', np.round(sp.min(0), 3), np.round(sp.max(0), 3))
+if '--armcheck' in args:
+    # mesh-level: forearm/hand faces vs Spine* faces of the idiot (all his meshes), BVHTree.overlap
+    from mathutils.bvhtree import BVHTree
+    lab = {}
+    for o in mesh_i:
+        g = {x.index: mocap.canonical(x.name) for x in o.vertex_groups}
+        vl = [g.get(max(v.groups, key=lambda e: e.weight).group, '?') if len(v.groups) else '?' for v in o.data.vertices]
+        lab[o.name] = vl
+    def part(n):
+        if 'ForeArm' in n or ('Hand' in n): return 'arm' + ('L' if n.startswith('Left') else 'R')
+        if n.startswith('Spine'): return 'spine'
+        return None
+    bad = {}
+    step = int(arg('--every', 1))
+    for f in range(F0, F1 + 1, step):
+        scn.frame_set(f); dg = bpy.context.evaluated_depsgraph_get()
+        A_v, A_p, S_v, S_p, A_key, S_key = [], [], [], [], [], []
+        for o in mesh_i:
+            eo = o.evaluated_get(dg); me = eo.to_mesh(); mw = eo.matrix_world
+            co = [mw @ v.co for v in me.vertices]
+            vl = lab[o.name]
+            for pl in me.polygons:
+                vs = list(pl.vertices)
+                cnt = {}
+                for vi in vs:
+                    k = part(vl[vi]) if vi < len(vl) else None
+                    cnt[k] = cnt.get(k, 0) + 1
+                k = max(cnt, key=cnt.get)
+                if k and k.startswith('arm'):
+                    A_p.append([len(A_v) + i for i in range(len(vs))]); A_v += [co[vi] for vi in vs]; A_key.append((o.name, set(vs), k))
+                elif k == 'spine':
+                    S_p.append([len(S_v) + i for i in range(len(vs))]); S_v += [co[vi] for vi in vs]; S_key.append((o.name, set(vs)))
+            eo.to_mesh_clear()
+        ta = BVHTree.FromPolygons(A_v, A_p); ts = BVHTree.FromPolygons(S_v, S_p)
+        n = 0
+        for i, j in ta.overlap(ts):
+            if A_key[i][0] == S_key[j][0] and (A_key[i][1] & S_key[j][1]):
+                continue
+            n += 1; bad.setdefault(f, {}); bad[f][A_key[i][2]] = bad[f].get(A_key[i][2], 0) + 1
+    print('ARMCHECK forearm/hand vs spine face pairs:', bad if bad else 'NONE', 'frames checked', len(range(F0, F1 + 1, step)))
