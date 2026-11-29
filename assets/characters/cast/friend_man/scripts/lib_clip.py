@@ -299,6 +299,9 @@ def process(rig, clip, base_loc):
         res.M, nzig = mocap_patch.dezigzag(mocap, T, res.M, res.hips, contacts=res.info.get('contacts'))
       # last resort for 1-2 frame foot-strike pops: a light local pass on the legs too (slide is re-measured)
       res.M, nzig2 = mocap_patch.dezigzag(mocap, T, res.M, res.hips, contacts=res.info.get('contacts'), legs_too=True)
+      res.M, nzig3 = mocap_patch.dezigzag(mocap, T, res.M, res.hips, contacts=res.info.get('contacts'), legs_too=True)
+    if clip in ARMS_MORE:          # again at the end: smoothing can bring a hand back onto the thigh
+        res.M = mocap.fix_arms(T, res.M, res.hips, rad, max_deg=70, tol=0.012)
     bpy.data.actions.remove(res.action)
     res.action = mocap.write_action(T, res.M, res.hips, 1, f"friend_man__{clip}")
     act = res.action
