@@ -79,8 +79,8 @@ def look_turn(res, f0, f1, target, max_deg=60):
 meet = np.array([1.7, -3.4, 1.02])
 A = apply_clip(chars.make_idiot, 'idle_still', (meet[0] + 0.13, meet[1] + 0.34), 0)
 B = apply_clip(lambda: chars.make_friend_teen(0), 'idle_still', (meet[0] - 0.13, meet[1] - 0.34), 180)
-G = apply_clip(chars.make_friend_girl, 'idle_still', (meet[0] + 1.15, meet[1] - 0.55), 120)
-C3 = apply_clip(lambda: chars.make_friend_teen(1), 'idle_still', (meet[0] + 1.25, meet[1] + 0.45), 75, start=1.0)
+G = apply_clip(chars.make_friend_girl, 'idle_still', (meet[0] - 1.05, meet[1] - 0.50), 65)
+C3 = apply_clip(lambda: chars.make_friend_teen(1), 'idle_still', (meet[0] - 1.10, meet[1] + 0.50), 115, start=1.0)
 # handshake: wrists on a pumping meet point (2 pumps, 0.8-2.0 s), relative hand pose fixed
 pump = np.zeros(len(A[3].M))
 for i in range(len(pump)):
@@ -105,6 +105,7 @@ for (root, arm, meshes, res), t0, partner in ((A, 2.55, eyesB), (B, 2.75, eyesA)
     k = ease((t - t0) / 0.45)                                  # 0 = partner, 1 = swing
     tg = partner[:n] * (1 - k)[:, None] + swing_pt[None] * k[:, None]
     res.M = hp.aim_head(res.T, res.M, res.hips, tg)
+    res.M = hp.aim_head(res.T, res.M, res.hips, tg)          # 2nd pass removes the residual
 for X in (A, B, G, C3):
     write(X[3])
 # beat-1 people leave the frame for good once the camera is on the swing
@@ -203,13 +204,13 @@ seat = SW['seat'].matrix_world.translation + Vector((0, 0, 0.25))
 m3 = Vector(tuple(meet))
 pc = Vector(tuple(top)) + Vector((-0.05, 0, 0.0))          # owner-chosen pour angle: low front 3/4
 KEYS = [  # time, cam location, target, lens
-    (0.00, m3 + Vector((2.05, -2.05, 0.45)), m3 + Vector((0.25, 0.0, 0.10)), 30),   # wide: the bet + friends
-    (1.36, m3 + Vector((1.30, -1.15, 0.20)), m3 + Vector((0.05, 0.0, 0.05)), 34),   # push in on the clasp
-    (2.70, m3 + Vector((1.10, -0.95, 0.25)), m3 + Vector((0.0, 0.0, 0.10)), 36),
+    (0.00, m3 + Vector((2.90, -0.25, 0.30)), m3 + Vector((-0.40, 0.0, 0.30)), 26),  # side-on wide: both faces + friends behind
+    (1.36, m3 + Vector((1.95, -0.10, 0.25)), m3 + Vector((0.0, 0.0, 0.33)), 30),    # push in: clasp + both faces
+    (2.70, m3 + Vector((1.70, -0.05, 0.28)), m3 + Vector((0.0, 0.0, 0.35)), 32),
     (3.05, Vector((1.05, -1.75, 0.95)), seat, 35),                                    # glide to the baby swing
     (3.66, Vector((0.75, -1.45, 0.90)), seat + Vector((0, 0, -0.05)), 38),            # slow creep on the swing
-    (4.20, pc + Vector((-0.95, -0.75, -0.15)), pc, 40),                               # face + jug, low front
-    (5.60, pc + Vector((-1.25, -0.98, -0.18)), pc + Vector((0, 0, -0.03)), 38),       # slow pull back
+    (4.20, pc + Vector((-1.30, -1.00, -0.22)), pc + Vector((0, 0, -0.08)), 40),       # face + jug, low front 3/4
+    (5.60, pc + Vector((-1.60, -1.25, -0.28)), pc + Vector((0, 0, -0.10)), 38),       # slow pull back
 ]
 import json
 _k = json.load(open(os.path.join(HERE, 'cams.json')))['6.10']
