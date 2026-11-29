@@ -374,9 +374,9 @@ def make_idiot():
             bpy.data.objects.remove(o, do_unlink=True); continue
         keep.append(o)
         if 'Outfit_Top' in mn:
-            o.data.materials[0] = _tint_textured(o.data.materials[0].copy(), (0.36, 0.36, 0.37), rough=0.92)
-            o.data.materials[0].name = 'HoodieGrey'
-            _add_fabric_bump(o.data.materials[0], 900)
+            src = o.data.materials[0]
+            img = next((n.image for n in src.node_tree.nodes if n.type == 'TEX_IMAGE' and n.image), None) if src.use_nodes else None
+            o.data.materials[0] = _fabric('HoodieGrey', (0.13, 0.13, 0.135), rough=0.92, scale=900.0, detail_img=img, contrast=0.3)
         elif 'Outfit_Bottom' in mn:
             o.data.materials[0] = _tint_textured(o.data.materials[0].copy(), (0.07, 0.13, 0.27), rough=0.8)
             o.data.materials[0].name = 'Jeans'
