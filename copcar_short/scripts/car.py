@@ -105,6 +105,11 @@ def _roomier_cabin(interior, push=0.17, wheel_up=0.10):
                 if wheel:
                     me.vertices[i].co.z += wheel_up
             n += len(c)
+        # driver seat (cushion, backrest, headrest) 5 cm lower: head clearance under the roof for a 1.78 m man
+        elif 0.15 < mn[0] and mx[0] < 0.7 and mn[1] > -0.55 and mx[1] < 0.3 and mn[2] > 0.4:
+            for i in c:
+                me.vertices[i].co.z -= 0.05
+            n += len(c)
     me.update()
     return n
 

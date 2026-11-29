@@ -100,7 +100,17 @@ def hand_pose(rig, side, frames, fingers_fn, palm_fn, w):
         q1 = pb.rotation_quaternion.copy()
         if q0.dot(q1) < 0:
             q1.negate()
-        pb.rotation_quaternion = q0.slerp(q1, float(wi))
+        # wrist limit (CLAUDE.md 10.2): never more than 75 deg between forearm and hand - back off the blend
+        fa = rig.pose.bones[side + "ForeArm"]
+        fdir = (fa.tail - fa.head).normalized()
+        w_ = float(wi)
+        for _ in range(12):
+            pb.rotation_quaternion = q0.slerp(q1, w_)
+            bpy.context.view_layer.update()
+            if math.degrees(fdir.angle((pb.tail - pb.head).normalized())) <= 75.0 or w_ < 0.02:
+                break
+            w_ *= 0.85
+        pb.rotation_quaternion = q0.slerp(q1, w_)
         pb.keyframe_insert("rotation_quaternion", frame=f, group="hand")
 
 
