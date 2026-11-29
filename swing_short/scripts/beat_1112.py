@@ -148,12 +148,13 @@ for sd, ch in zip(('Left', 'Right'), [c for c in lower[:2]]):
     tz = 1.02
     g = p0 + d * ((p0[2] - tz) / max(-d[2], 1e-6))
     out = np.array([np.sign(g[0] - hip[0] - off[0]), 0, 0])
-    fwd_h = np.array([0.0, -1.0, 0.0])
-    wrist = g - out * (0.006 + 0.016) - fwd_h * 0.085
+    # beat 8-9 recipe: fist around the chain - wrist 2.5 cm behind it, fingers forward
+    wrist = g + np.array([0, 0.025, 0]) + out * 0.02
     sh = P[f, T.j(sd + 'Arm')]
-    res.M = hp.reach(T, res.M, res.hips, sd, wrist, pole=sh - out * 0.45 + np.array([0, -0.05, -0.55]))
-    res.M = hp.set_hand(T, res.M, sd, range(N), fwd_h, out)
-    grips.append((sd, ch, -out))
+    res.M = hp.reach(T, res.M, res.hips, sd, wrist, pole=sh + out * 0.5 + np.array([0, 0.3, -0.3]))
+    res.M = hp.set_hand(T, res.M, sd, range(N), np.array([0, -1.0, 0.05]), -out)
+    res.M = hp.curl(T, res.M, sd, range(N), (20, 25, 20), thumb=(10, 20, 15))
+    grips.append((sd, ch, out))
 # alive: slow breathing (shoulders rise/fall, 3.6 s period)
 brv = np.round(np.sin(2 * np.pi * np.arange(N) / (3.6 * FPS)) * 1.2, 1)
 for v in np.unique(brv):
@@ -166,8 +167,7 @@ one = type('R', (), {})(); one.T = T; one.M = res.M[:1].copy(); one.hips = res.h
 w1 = lambda: hp.write_exact(one, F0)
 w1()
 for sd, ch, push in grips:
-    hp.fit_hold(T, one, sd, ch, push, F0, w1, clearance=0.009, curl_fingers=False)
-    print('IDIOT GRIP', sd, hp.grip_joints(T, one, sd, ch, F0, w1, clearance=0.007))
+    print('IDIOT GRIP', sd, round(float(hp.fit_hold(T, one, sd, ch, push, F0, w1, max_iter=24, clearance=0.0012)), 4))
 Pg = mocap.target_fk(T, one.M, one.hips)[0]
 for sd, ch, push in grips:
     h = T.j(sd + 'Hand')
@@ -397,7 +397,7 @@ GRIPS = {  # medic: [(side, (local y, local z) of the palm centre on the outer s
 }
 MED = {}
 for key, maker, at, hd in (('A', lambda: chars.make_medic(0), (END[0] - 0.56, START[1] + 0.085), 90),
-                           ('B', lambda: chars.make_medic(1), (END[0] + 0.56, START[1] - 0.08), -90)):
+                           ('B', lambda: chars.make_medic(1), (END[0] + 0.50, START[1] - 0.06), -90)):
     root, arm, meshes, mres = apply_clip(maker, 'idle_still', at, hd, start=0.5 if key == 'A' else 2.0)
     MED[key] = (root, arm, meshes, mres)
 bmesh_obj = seat
@@ -425,8 +425,8 @@ for key, (root, arm, meshes, mres) in MED.items():
     one.action = mres.action
     wr1 = lambda one=one: hp.write_exact(one, F0 + fref)
     for sd, _ in GRIPS[key]:
-        dd = hp.fit_hold(Tm, one, sd, seat, (-1.0 if key == 'A' else 1.0, 0, 0), F0 + fref, wr1, max_iter=20, clearance=0.003, curl_fingers=False)
-        print('FIT', key, sd, round(float(dd), 4), hp.grip_joints(Tm, one, sd, seat, F0 + fref, wr1, clearance=0.003))
+        dd = hp.fit_hold(Tm, one, sd, seat, (-1.0 if key == 'A' else 1.0, 0, 0), F0 + fref, wr1, max_iter=30, clearance=0.008, curl_fingers=False)
+        print('FIT', key, sd, round(float(dd), 4), hp.grip_joints(Tm, one, sd, seat, F0 + fref, wr1, clearance=0.008))
     Pone = mocap.target_fk(Tm, one.M, one.hips)[0]
     for sd, _ in GRIPS[key]:
         h = Tm.j(sd + 'Hand')
