@@ -301,7 +301,7 @@ fp = np.array(face_pt) + np.array([0, 0, -0.10])
 for i in range(-3, N + 4):
     t = (F0 + i - 1) / FPS
     g = gc[min(max(i, 0), N - 1)] + np.array([0, 0, 0.05])
-    w1 = float(ease((t - 9.10) / 0.55)); w2 = float(ease((t - 10.32) / 0.40))
+    w1 = float(ease((t - 9.10) / 0.55)); w2 = float(ease((t - 10.22) / 0.36))
     x3 = float(np.clip((t - 11.75) / 0.45, 0, 1)); w3 = x3 * x3 * (3 - 2 * x3) * 0.6 + x3 * 0.4   # still moving at 12.20
     p = t9 * (1 - w1) + g * w1
     p = p * (1 - w2) + fp * w2
