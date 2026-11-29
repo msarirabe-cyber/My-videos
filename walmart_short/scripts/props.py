@@ -134,8 +134,9 @@ def tv_box(name='TVBox', coll=None):
     nt.links.new(sep.outputs['Y'], ramp.inputs['Fac']); nt.links.new(ramp.outputs['Color'], b.inputs['Base Color'])
     b.inputs['Roughness'].default_value = 0.3
     blue = store.mat('tv_print_blue', (0.03, 0.18, 0.55), 0.35)
-    for nm, sz, z, m in (('TVPrintBand', (1.2, 0.74, 0.002), 0.1505, blue), ('TVPrintFrame', (0.9, 0.56, 0.002), 0.1515, store.mat('tvframe', (0.02, 0.02, 0.025), 0.3)),
-                         ('TVPrint', (0.84, 0.50, 0.002), 0.1525, m_print), ('TVHills', (0.84, 0.10, 0.002), 0.1535, store.mat('hills', (0.02, 0.05, 0.06), 0.4))):
+    # printed layers: 0.6 mm thin, stacked 0.1 mm apart, the first 1 mm proud of the box top (no overlaps)
+    for nm, sz, z, m in (('TVPrintBand', (1.2, 0.74, 0.0006), 0.1513, blue), ('TVPrintFrame', (0.9, 0.56, 0.0006), 0.1520, store.mat('tvframe', (0.02, 0.02, 0.025), 0.3)),
+                         ('TVPrint', (0.84, 0.50, 0.0006), 0.1527, m_print), ('TVHills', (0.84, 0.10, 0.0006), 0.1534, store.mat('hills', (0.02, 0.05, 0.06), 0.4))):
         o = store.bevel_box(nm, sz, (0, -0.2 if nm == 'TVHills' else 0, z), m, bev=0, coll=coll); o.parent = body
     body['size'] = (1.25, 0.78, 0.15)
     return body
@@ -146,9 +147,10 @@ def toy_box(name, size, base, accent, coll=None, pattern='stripes'):
     m = print_mat(name + '_m', base, accent, pattern)
     o = store.bevel_box(name, size, (0, 0, size[2] / 2), m, bev=0.005, coll=coll)
     # clear plastic window on the front with a toy shape inside (a ball)
-    win = store.bevel_box(name + '_win', (size[0] * 0.6, 0.004, size[2] * 0.5), (0, -size[1] / 2 - 0.002, size[2] * 0.55),
+    # 0.6 mm window film, 1 mm proud of the front face
+    win = store.bevel_box(name + '_win', (size[0] * 0.6, 0.0006, size[2] * 0.5), (0, -size[1] / 2 - 0.0013, size[2] * 0.55),
                           store.mat('win', (0.9, 0.95, 1), 0.05, trans=0.9), bev=0, coll=coll)
-    win.parent = o; win.location.z -= size[2] / 2
+    win.parent = o; win.location = (0, -size[1] / 2 - 0.0013, size[2] * 0.05)   # box mesh is centred on its origin
     o['size'] = size
     return o
 

@@ -48,6 +48,7 @@ def build(cart, cast):
     # flat box on the basket floor at the back (y 0.15..0.45, half-width 0.20 < 0.217 free)
     top2 = _rest(boxes[2], 0.0, 0.30, FLOOR_TOP)
     # tall box standing on the floor in front of it (y ~0.46..0.72)
-    _rest(boxes[0], -0.02, 0.59, FLOOR_TOP, 0.15)
+    # (turned round so its window film faces the open front of the basket, not the flat box)
+    _rest(boxes[0], -0.02, 0.60, FLOOR_TOP, math.pi + 0.15)
     # blue box lying on top of the flat box (top 0.953 < TV box bottom 0.988)
     _rest(boxes[1], 0.02, 0.30, top2, -0.08)

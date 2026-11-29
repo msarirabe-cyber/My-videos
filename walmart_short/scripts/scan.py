@@ -275,6 +275,9 @@ for f in range(f0, f1 + 1):
         for j in range(i + 1, len(pl)):
             if props[pl[i].name] == props[pl[j].name] and not pl[i].name.startswith(('TV', 'CartToy')) and not pl[j].name.startswith(('TV', 'CartToy')):
                 continue   # parts of one built prop (cart wires) may touch each other
+            oa, ob = bpy.data.objects[pl[i].name], bpy.data.objects[pl[j].name]
+            if oa.parent == ob or ob.parent == oa:
+                continue   # decal / window child planes of their own box
             check_pair(pl[i], pl[j], f, 'prop-prop', errs)
         for S in static_cache:
             check_pair(pl[i], S, f, 'prop-set', errs)
@@ -289,16 +292,29 @@ for f in range(f0, f1 + 1):
             if '_win' in b.name or 'Print' in b.name or 'Hills' in b.name: continue
             zmin = b.lo[2]
             bottom = b.co[b.co[:, 2] < zmin + 0.002]
+            # bottom face = only corner/bevel verts on a box: add a grid of points across its footprint
+            gx, gy = np.meshgrid(np.linspace(bottom[:, 0].min(), bottom[:, 0].max(), 12), np.linspace(bottom[:, 1].min(), bottom[:, 1].max(), 12))
+            bottom = np.concatenate([bottom[::max(1, len(bottom) // 24)], np.stack([gx.ravel(), gy.ravel(), np.full(gx.size, zmin)], 1)])
             if zmin - FLOOR_Z <= FLOAT_TOL: continue
             if len(hands) and np.min(np.linalg.norm(hands[:, None, :] - bottom[None, ::max(1, len(bottom) // 20), :], axis=2)) < 0.05:
                 continue   # held
             best = zmin - FLOOR_Z
-            for O in pl + static_cache:   # nearest surface to the bottom face (catches thin wires a ray would miss)
-                if O is b or not boxes_touch(b, O, FLOAT_TOL + 0.002) or O.lo[2] > zmin: continue
-                for p in bottom[::max(1, len(bottom) // 40)]:
-                    hit = O.bvh.find_nearest(Vector(p), best)
-                    if hit[0] is not None and hit[0].z <= p[2] + 0.0005: best = min(best, hit[3])
+            # support test: the bottom-face triangles lowered by 3.5 mm must cut into something below
+            # (works for thin wires and flat tops alike; penetration itself is the INTERSECT check)
+            bt = b.tri[(b.co[b.tri][:, :, 2] < zmin + 0.002).all(1)]
+            if len(bt):
+                sh = b.co - [0, 0, FLOAT_TOL + 0.0005]
+                slab = BVHTree.FromPolygons(sh.tolist(), bt.tolist(), all_triangles=True)
+                for O in pl + static_cache:
+                    if O is b or O.lo[2] > zmin or O.hi[2] < zmin - 0.05 or not boxes_touch(b, O, 0.01): continue
+                    if slab.overlap(O.bvh): best = 0.0; break
+                    # flat tops (box on box): short rays down from a grid across the bottom face
+                    tc = b.co[bt].mean(1)
+                    for q in tc[::max(1, len(tc) // 30)]:
+                        hit = O.bvh.ray_cast(Vector((q[0], q[1], zmin + 0.0002)), Vector((0, 0, -1)), FLOAT_TOL + 0.0002)
+                        if hit[0] is not None: best = 0.0; break
+                    if best == 0.0: break
             if best > FLOAT_TOL:
-                errs.append((f, 'FLOAT', f'{b.name} {best * 1000:.0f} mm above the surface below'))
+                errs.append((f, 'FLOAT', f'{b.name} nothing within 3 mm below it (bottom {best * 1000:.0f} mm above the floor)'))
 
 json.dump(errs, open(WORKER_OUT, 'w'))
