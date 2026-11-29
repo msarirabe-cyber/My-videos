@@ -60,7 +60,7 @@ OPENERS = {"jaw_open": 1.0, "mouth_O": 0.6, "v_aa": 1.0, "v_O": 0.9, "v_E": 0.6,
 # expression presets = control mixes (values 0..1)
 EXPRESSIONS = {
     "neutral": {},
-    "smile": {"smile": 0.75},
+    "smile": {"smile": 0.85, "cheeks_up": 0.45, "jaw_open": 0.12, "upper_lip_up": 0.15},
     "big_smile": {"smile": 1.0, "cheeks_up": 0.6, "jaw_open": 0.35, "upper_lip_up": 0.35, "brows_inner_up": 0.15},
     "shock": {"brows_up": 1.0, "eyes_wide": 0.9, "jaw_open": 0.7, "mouth_O": 0.25},
     "surprise": {"brows_up": 0.8, "eyes_wide": 0.6, "jaw_open": 0.35},

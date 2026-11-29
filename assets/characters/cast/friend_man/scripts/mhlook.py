@@ -103,7 +103,7 @@ def eye_material(mat, iris_name):
     cor.inputs['Roughness'].default_value = 0.0
     cor.inputs['Transmission Weight'].default_value = 1.0
     cor.inputs['IOR'].default_value = 1.0          # no refraction offset, just the wet reflection
-    cor.inputs['Specular IOR Level'].default_value = 0.45   # friend_man: smaller highlight so the brown iris reads
+    cor.inputs['Specular IOR Level'].default_value = 0.12   # friend_man: small highlight so the brown iris reads
     mix = _new(nt, 'ShaderNodeMixShader', (750, 0))
     nt.links.new(t.outputs['Alpha'], mix.inputs[0])
     nt.links.new(cor.outputs[0], mix.inputs[1]); nt.links.new(bs.outputs[0], mix.inputs[2])
