@@ -621,7 +621,7 @@ refine_grips(I_res)
 for sd, (rel, out, gc, gr) in IDT.items():
     a_, b_ = rel, min(N, rel + 13)
     h_ = T.j(sd + 'Hand'); sub = hp._subtree(T, h_)
-    p0 = np.array(gc['tg'][max(0, rel - 1)]); pin = p0 - out * 0.09 + np.array([0, 0.0, -0.03])
+    p0 = np.array(gc['tg'][max(0, rel - 1)]); pin = p0 - out * float(arg('--pin', 0.13)) + np.array([0, 0.0, -0.03])
     Rc = I_res.M[max(0, rel - 1)].copy(); Rr = I_res.M[min(N - 1, rel + 13)].copy()
     tg = hp.hand_pos(T, I_res.M, I_res.hips, sd).copy()
     for i in range(a_, b_):
