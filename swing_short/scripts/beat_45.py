@@ -111,6 +111,7 @@ for sd in ('Left', 'Right'):
     t = (y_wall - h0[1]) / (k0[1] - h0[1]); p = h0 + t * (k0 - h0)
     v = k0 - h0; tilt = math.degrees(math.atan2(-v[1], -v[2]))
     holes.append((p[0] - TOP.x, p[2] - 0.42, tilt)); HOLE_W.append(p)
+props.BUCKET['h_back'] = 0.32      # lower back rim: his thighs clear it when he steps over
 seat = props.bucket_seat(color=SW['color'], w=w_b, d=d_b, holes=holes, leg_r=0.12)
 props.hang_seat(SW, seat, 0.42)
 bpy.context.view_layer.update()
@@ -193,8 +194,8 @@ iA, iB, iC, iD, iE = I(7.10), I(7.40), I(7.62), I(7.78), I(7.95)
 z_st = H[iA, 2]
 BACK_Y = TOP.y + d_b / 2          # outer back wall
 HK = [(iA, H[iA].copy()),
-      (iB, np.array([-0.03, BACK_Y + 0.17, z_st - 0.01])),      # right leg over: hips just behind the back wall
-      (iC, np.array([0.0, BACK_Y + 0.07, z_st + 0.02])),        # left leg over: crotch above the back wall top
+      (iB, np.array([-0.03, BACK_Y + 0.17, z_st + 0.04])),      # right leg over: hips just behind the back wall
+      (iC, np.array([0.0, BACK_Y + 0.07, z_st + 0.06])),        # left leg over: crotch above the back wall top
       (iD, np.array([Hw[0], Hw[1] + 0.05, Hw[2] + 0.17])),      # pushes his hips down into the tub
       (iE, Hw.copy())]
 YK = [(iA, heading_of(iA)), (iA + 5, math.radians(-90)), (iE, math.radians(-90))]
@@ -230,9 +231,9 @@ def catmull(pts, u):
 for sd, (a, b, hole) in foot_plan.items():
     f_start = P[a, T.j(sd + 'Foot')].copy()
     lift = np.array([hole[0], BACK_Y + 0.16, 0.66])           # knee comes up behind the wall
-    over = np.array([hole[0], BACK_Y - 0.01, 0.96])           # ankle over the back wall top (sole clears it)
-    inn = np.array([hole[0], TOP.y + 0.02, 0.80])              # inside the tub, above the hole
-    thru = hole + np.array([0, -0.13, -0.10])                  # out through the hole, toes first
+    over = np.array([hole[0] * 0.6, BACK_Y - 0.01, 0.90])           # ankle over the back wall top (sole clears it)
+    inn = np.array([hole[0] * 0.6, TOP.y + 0.02, 0.74])     # boots stay in the middle of the tub              # inside the tub, above the hole
+    thru = np.array([hole[0] * 0.6, hole[1] - 0.13, hole[2] - 0.08])   # through the inner half of the hole                  # out through the hole, toes first
     ground = np.array([hole[0], hole[1] - 0.26, f_start[2]])
     pts = [f_start, lift, over, inn, thru, ground]
     for i in range(a, N):
@@ -259,11 +260,12 @@ for i in range(GRAB, N):
         g0 = chain_point(BACKS[k], z); g1 = chain_point(FRONT[k], z)
         ws = float(ease((i - SWAP[sd][0]) / (SWAP[sd][1] - SWAP[sd][0])))
         g = g0 * (1 - ws) + g1 * ws + np.array([0, 0, 0.08 * math.sin(math.pi * ws)])
+        g = g - out * 0.07 * math.sin(math.pi * ws)          # the hand comes off the chain (inward) while it moves across
         w = float(ease((i - GRAB) / 7))
         # real grip on a vertical chain (closeups.wedged recipe): hand on the INSIDE of the chain,
         # palm facing it, fingers forward round it, elbows down and in at his sides
         fwd_h = np.array([0.0, -1.0, 0.0])
-        wr = g - out * 0.022 - fwd_h * 0.025       # palm against the chain, wrist 2.5 cm behind it
+        wr = g - out * 0.034 - fwd_h * 0.025       # palm against the chain, wrist 2.5 cm behind it (+12 mm: glove triangles clear the links)
         tg = cur * (1 - w) + wr * w
         sh = Pf[T.j(sd + 'Arm')]
         M[i:i + 1] = hp.reach(T, M[i:i + 1], H[i:i + 1], sd, tg[None], pole=sh - out * 0.45 + np.array([0, -0.05, -0.55]))
@@ -288,7 +290,7 @@ def arms_up(M, H, i, w):
         M[i:i + 1] = hp.reach(T, M[i:i + 1], H[i:i + 1], sd, tg[None], pole=sh + np.array([sx * 0.05, -0.6, -0.15]))
     return M
 for i in range(iUp0, N):
-    w = float(ease((i - iUp0 - 3) / (iUp1 - iUp0 - 3)))
+    w = float(ease((i - iUp0 - 5) / (iUp1 - iUp0 - 5)))
     M = arms_up(M, H, i, w)
     # shoulders lift with the arms (shoulder blade), fists closed
     for sd in ('Left', 'Right'):
@@ -440,6 +442,17 @@ def fit_fingers(res, side, objs, push, f_local, frames, clr=0.0012, gclr=None):
         hp.grip_joints(Tx, one, side, objs, F0 + f_local, wr1, clearance=gclr)
     h = Tx.j(side + 'Hand')
     kids = [k for k in hp._subtree(Tx, h) if k != h]
+    # the fit may have moved the hand (pushed it off / onto the object): move it the same way on every held frame
+    P_one = mocap.target_fk(Tx, one.M, one.hips)[0]; P_src = mocap.target_fk(Tx, res.M[f_local:f_local + 1], res.hips[f_local:f_local + 1])[0]
+    dh = P_one[h] - P_src[h]
+    if np.linalg.norm(dh) > 1e-4:
+        fl = list(frames)
+        Pf_all = mocap.target_fk(Tx, res.M, res.hips)
+        for i in fl:
+            Rh_keep = res.M[i, h].copy()
+            res.M[i:i + 1] = hp.reach(Tx, res.M[i:i + 1], res.hips[i:i + 1], side, (Pf_all[i, h] + dh)[None])
+            res.M[i, h] = Rh_keep
+    print('FIT moved hand mm', round(float(np.linalg.norm(dh)) * 1000, 1))
     # fingers relative to the hand: copy as hand-local rotations
     Rh0 = one.M[0, h]
     for i in frames:
@@ -456,9 +469,13 @@ for k, sd in enumerate(('Left', 'Right')):
     out = np.array([1.0 if sd == 'Left' else -1.0, 0, 0])
     back_fr = [i for i in range(GRAB + 4, SWAP[sd][0] - 1)]
     front_fr = [i for i in range(SWAP[sd][1] + 2, iUp0)]
-    fit_fingers(ri, sd, [BACKS[k]], -out, I(7.30), back_fr)
-    fit_fingers(ri, sd, [FRONT[k]], -out, ich, front_fr)
-    for i in range(iUp0, iUp0 + 4):          # lets go: fingers open before the arm moves
+    fit_fingers(ri, sd, [BACKS[k]], -out, I(7.30), back_fr, clr=0.012)
+    fit_fingers(ri, sd, [FRONT[k]], -out, ich, front_fr, clr=0.012)
+    Pl = mocap.target_fk(T, ri.M, ri.hips)
+    for n_, i in enumerate(range(iUp0 - 1, iUp0 + 5)):   # lets go: hand opens and comes off the chain (inward) before the arm rises
+        sh_ = Pl[i, T.j(sd + 'Arm')]
+        ri.M[i:i + 1] = hp.reach(T, ri.M[i:i + 1], ri.hips[i:i + 1], sd, (Pl[iUp0 - 2, T.j(sd + 'Hand')] - out * 0.06 * float(ease(n_ / 4)))[None], pole=sh_ - out * 0.45 + np.array([0, -0.05, -0.55]))
+        ri.M[i:i + 1] = hp.set_hand(T, ri.M[i:i + 1], sd, [0], np.array([0.0, -1.0, 0.0]), out)
         ri.M[i:i + 1] = hp.curl(T, ri.M[i:i + 1], sd, [0], (18, 22, 14), thumb=(10, 15, 10))
 write(ri)
 
@@ -556,8 +573,8 @@ KEYS = [
     (7.55, Vector((0.60, -2.30, 0.85)), Vector((-0.04, 0.0, 0.85)), 30),         # slow push: squeezing in
     (7.92, Vector((-1.35, -0.95, 1.75)), Vector((0.0, 0.0, 1.05)), 28),          # swings round his left: wedged, arms go up
     (8.15, Vector((-1.00, 1.15, 1.85)), Vector((0.65, -0.85, 1.15)), 32),        # over his shoulder: the friends' faces, the bill
-    (8.50, Vector((-0.92, 1.05, 1.87)), Vector((0.65, -0.85, 1.15)), 33),        # slow creep while the bill changes hands
-    (8.75, Vector((0.10, 0.70, 2.85)), Vector((0.40, -0.80, 1.05)), 28),         # cranes up over the beam
+    (8.40, Vector((-0.94, 1.08, 1.86)), Vector((0.65, -0.85, 1.15)), 33),        # slow creep while the bill changes hands
+    (8.72, Vector((0.25, 0.70, 3.05)), Vector((0.45, -0.85, 1.05)), 29),         # cranes up, well clear above the beam
 
     (9.10, Vector(k1['loc']), Vector(k1['target']), k1['lens']),
 ]
