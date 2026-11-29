@@ -49,10 +49,11 @@ def sedan_handle(S_B):
     return p, n
 
 
-def grip_wrist(hb, n):
-    """palm up under the handle, fingers into the door, knuckles just outside the handle front"""
+def grip_wrist(hb, n, out=0.022, down=0.012):
+    """palm up under the handle, fingers into the door, knuckles just outside the handle front
+    (sedan pull bar: out=0.01, down=0.016 so the fingers pass under the bar and curl up behind it)"""
     fingers = -n
-    mcp = hb + n * 0.022 + Vector((0, 0, -0.012))
+    mcp = hb + n * out + Vector((0, 0, -down))
     return mcp - fingers * 0.095, fingers
 
 
@@ -81,7 +82,9 @@ def idiot(S):
     seq.add("walk", start=4.6, end=5.1, speed=0.6, blend=0.3)                     # last steps to the door
     seq.add("idle_standing", start=0.3, end=1.4, blend=0.3)                        # reach + pull
     seq.add(os.path.join(EXTRA, "walk_rev.bvh"), start=4.9, end=5.5, speed=0.7, blend=0.25)  # steps back with the door
-    seq.add("idle_standing", start=1.6, end=6.0, blend=0.35, hold=8.0)
+    seq.add("idle_standing", start=1.6, end=5.0, blend=0.35, hold=1.05)          # frozen in shock .. ~9.9
+    seq.add("walk", start=0.5, end=1.2, speed=0.9, blend=0.35)                    # steps to the rear door
+    seq.add("idle_standing", start=0.4, end=6.0, blend=0.35, hold=8.0)
     res = cast.mocap_apply(rig, seq, at=(stance_s.x, stance_s.y), heading=head_s, floor_z=0.0)
     n = len(res.M)
     print("IDIOT frames", n, "segments", [(round(a / 30, 2), round(b / 30, 2)) for a, b in res.info["marks"]])
@@ -89,6 +92,7 @@ def idiot(S):
     t_turn0, t_walk0 = M[1][0] / 30, M[2][0] / 30
     t_rub0, t_rub1 = M[3][0] / 30 + 0.15, M[4][0] / 30 + 0.1
     t_reach, t_back0, t_back1 = M[5][0] / 30 + 0.15, M[6][0] / 30, M[6][1] / 30
+    t_roof0, t_roof1 = M[8][0] / 30, M[8][1] / 30
     # facing after the turn -> straight at the grey car (-X)
     report_path(res, [t_walk0 + 0.3])
     Tm = res.T
@@ -100,10 +104,20 @@ def idiot(S):
     d = (want - cur + 180) % 360 - 180
     motion.yaw_fix(res, F(t_turn0 + 0.2), F(t_walk0 + 0.2), d)
     print("IDIOT yaw fix", round(d, 1), "times", [round(x, 2) for x in (t_turn0, t_walk0, t_rub0, t_rub1, t_reach, t_back0, t_back1)])
+    roof_spot = Vector((C["at"].x + 1.45, C["at"].y + 0.78, 0))
     motion.warp(res, [(F(t_turn0), None), (F(t_rub0), rub_spot.xy), (F(t_rub1), rub_spot.xy),
-                      (F(t_reach), stance_g.xy), (F(t_back0), stance_g.xy), (F(t_back1), back_spot.xy)])
+                      (F(t_reach), stance_g.xy), (F(t_back0), stance_g.xy), (F(t_back1), back_spot.xy),
+                      (F(t_roof0), back_spot.xy), (F(t_roof1), roof_spot.xy)])
+    # face the car (-X) at the roof
+    Pq = mocap.target_fk(Tm, res.M, res.hips)
+    i = F(t_roof1) - 1
+    l = Pq[i, Tm.map['LeftUpLeg']]; r = Pq[i, Tm.map['RightUpLeg']]
+    fv = np.cross(l - r, [0, 0, 1]); cur2 = math.degrees(math.atan2(fv[0], -fv[1]))
+    motion.yaw_fix(res, F(t_roof0), F(t_roof1), (want - cur2 + 180) % 360 - 180)
+    motion.warp(res, [(F(t_roof0), None), (F(t_roof1), roof_spot.xy)])
     cast.rewrite(rig, res)
-    return rig, res, dict(t=dict(turn=t_turn0, walk=t_walk0, rub0=t_rub0, rub1=t_rub1, reach=t_reach, back0=t_back0, back1=t_back1),
+    return rig, res, dict(t=dict(turn=t_turn0, walk=t_walk0, rub0=t_rub0, rub1=t_rub1, reach=t_reach, back0=t_back0, back1=t_back1,
+                                 roof0=t_roof0, roof1=t_roof1), roof_spot=roof_spot,
                           hs=hs, ns=ns, hg=hg, ng=ng, stance_s=stance_s, stance_g=stance_g, rub=rub_spot, back=back_spot)
 
 
@@ -115,6 +129,77 @@ def report_path(res, times):
         l = P[i, T.map['LeftUpLeg']]; r = P[i, T.map['RightUpLeg']]
         f = np.cross(l - r, [0, 0, 1]); a = math.degrees(math.atan2(f[0], -f[1]))
         print(f"PATH t={t:.2f} hips=({res.hips[i,0]:.2f},{res.hips[i,1]:.2f}) facing={a:.0f}")
+
+
+def surrender_hands(rig, res, S, G):
+    """beat 6: hands up (9.3), flat on the roof (10.5), behind the back (11.4) - arm IK + hand orientation"""
+    C = S["car"]; T = res.T; n = len(res.M)
+    from safebvh import world_bvh
+    body = world_bvh([C["body"]])
+    rs = G["roof_spot"]
+    roof = {}
+    for side, dy in (("Left", -0.22), ("Right", 0.22)):
+        h = body.ray_cast(Vector((C["at"].x + 0.55, rs.y + dy, 3.0)), Vector((0, 0, -1)))
+        roof[side] = h[0]
+    print("ROOF", {k: tuple(round(x, 3) for x in v) for k, v in roof.items()})
+    fwd = np.array([-1.0, 0, 0]); right = np.array([0, 1.0, 0])
+    k_up0, k_up1, k_roof0, k_roof1, k_back0, k_back1 = 9.3, 9.85, 10.3, 10.6, 11.0, 11.45
+    w = ramp(n, F(k_up0), F(k_up1))
+    P = mocap.target_fk(T, res.M, res.hips)
+    for side, sg in (("Left", -1), ("Right", 1)):
+        sh = P[:, T.map[side + 'Arm']]
+        up = sh + fwd * 0.16 + np.array([0, 0, 0.30]) + right * sg * 0.10
+        pc = np.array(roof[side]) + np.array([0, 0, 0.013])
+        rf = pc - fwd * 0.06 + np.array([0, 0, 0.01])
+        hp = P[:, T.map['Hips']]
+        bk = hp + np.array([0.15, sg * 0.045, 0.0])
+        a1 = ramp(n, F(k_roof0), F(k_roof1))[:, None]; a2 = ramp(n, F(k_back0), F(k_back1))[:, None]
+        tgt = up * (1 - a1) + rf[None] * a1
+        tgt = tgt * (1 - a2) + bk * a2
+        motion.reach(res, side, tgt, w)
+        P = mocap.target_fk(T, res.M, res.hips)
+    # lean onto the roof (spine forward) while the hands are on it
+    from officer_seat import turn_chain
+    lean = ramp(n, F(k_roof0 - 0.1), F(k_roof1), F(k_back0), F(k_back1))
+    res.M = turn_chain(T, res.M, 18, (("Spine", 0.3), ("Spine1", 0.35), ("Spine2", 0.35)), ramp=lean, axis=(0, -1, 0))
+    # redo the arm IK after the lean so the hands stay on their targets
+    P = mocap.target_fk(T, res.M, res.hips)
+    for side, sg in (("Left", -1), ("Right", 1)):
+        sh = P[:, T.map[side + 'Arm']]
+        up = sh + fwd * 0.16 + np.array([0, 0, 0.30]) + right * sg * 0.10
+        pc = np.array(roof[side]) + np.array([0, 0, 0.013])
+        rf = pc - fwd * 0.06 + np.array([0, 0, 0.01])
+        hp = P[:, T.map['Hips']]
+        bk = hp + np.array([0.15, sg * 0.045, 0.0])
+        a1 = ramp(n, F(k_roof0), F(k_roof1))[:, None]; a2 = ramp(n, F(k_back0), F(k_back1))[:, None]
+        tgt = (up * (1 - a1) + rf[None] * a1) * (1 - a2) + bk * a2
+        motion.reach(res, side, tgt, w)
+        P = mocap.target_fk(T, res.M, res.hips)
+    cast.rewrite(rig, res)
+    return dict(k_up0=k_up0, k_roof0=k_roof0, k_roof1=k_roof1, k_back0=k_back0, k_back1=k_back1, w=w)
+
+
+def surrender_hand_keys(rig, K):
+    """hand orientation + fingers for the surrender (after all rewrites)"""
+    n = len(K["w"]); fr = np.arange(n) + 1
+    frames = [int(f) for f in fr if K["w"][f - 1] > 0]
+
+    def phase(f):
+        t = (f - 1) / 30.0
+        if t < K["k_roof0"] + 0.15:
+            return Vector((0, 0, 1)), Vector((-1, 0, 0))            # hands up: fingers up, palms forward
+        if t < K["k_back0"] + 0.2:
+            return Vector((-1, 0, -0.05)), Vector((0, 0, -1))       # flat on the roof: palms down
+        return Vector((0.25, 0, -1)), Vector((1, 0, 0))             # behind the back: palms out
+    for side in ("Left", "Right"):
+        motion.hand_pose(rig, side, frames, lambda f: phase(f)[0], lambda f: phase(f)[1], [K["w"][f - 1] for f in frames])
+    # fingers: straight-ish open hands while up / on the roof (flat), relaxed curl behind the back
+    flat = {f"{s}Hand{F_}{k}": 3.0 for s in ("Left", "Right") for F_ in ("Index", "Middle", "Ring", "Pinky") for k in (1, 2, 3)}
+    for side in ("Left", "Right"):
+        fl = {k: v for k, v in flat.items() if k.startswith(side)}
+        wf = ramp(n, F(K["k_up0"]), F(K["k_up0"] + 0.4), F(K["k_back0"]), F(K["k_back1"]))
+        ff = [f for f in frames if f >= F(K["k_up0"] - 0.2)]
+        motion.finger_blend(rig, side, ff, fl, [wf[f - 1] for f in ff])
 
 
 DOOR_T0, DOOR_T1, DOOR_DEG = 5.22, 5.62, 45.0
@@ -135,7 +220,7 @@ def idiot_act(rig, res, S, G):
     P0 = mocap.target_fk(T, res.M, res.hips)
     # --- windows: sedan grip 0..1.0 (out by 1.3), grey grip 4.55..9.3
     w_s = ramp(n, F(-0.5), F(-0.4), F(0.98), F(1.28))
-    w_g = ramp(n, F(tt["reach"] + 0.05), F(tt["reach"] + 0.42), F(9.25), F(9.6))
+    w_g = ramp(n, F(tt["reach"] + 0.05), F(tt["reach"] + 0.42), F(9.12), F(9.42))
     # knee bend (hips 5 cm lower, feet stay) + lean toward the door + head looks at the hand
     res.hips = res.hips - np.outer(np.maximum(w_s, w_g) * 0.05, [0, 0, 1])
     for s_ in ("Left", "Right"):
@@ -166,7 +251,7 @@ def idiot_act(rig, res, S, G):
             hg, ngd = grey_handle(C, door_deg(t))
             wv, fv = grip_wrist(hg, ngd)
         else:
-            wv, fv = grip_wrist(hs, ns)
+            wv, fv = grip_wrist(hs, ns, out=0.01, down=0.016)
         tgt[i] = wv; fing[i + 1] = fv
     motion.reach(res, "Right", tgt, np.maximum(w_s, w_g))
     cast.rewrite(rig, res)
@@ -191,26 +276,72 @@ def idiot_act(rig, res, S, G):
     # face
     E = [(0.0, "sneaky"), (0.95, "sneaky"), (1.12, "disappointed"), (1.7, "disappointed"), (1.95, "neutral"),
          (3.3, "neutral"), (3.45, "grin"), (3.95, "grin"), (4.15, "sneaky"), (5.5, "sneaky"), (5.62, "shock"),
-         (9.0, "shock")]
+         (9.2, "shock"), (9.6, "defeated"), (16.6, "defeated")]
     for t, e in E:
         cast.expr(rig, e, F(t))
-    for t in (0.6, 2.2, 4.4, 7.4):              # blinks (4 frames) away from the expression changes
+    for t in (0.6, 2.2, 4.4, 7.4, 10.8, 13.2, 15.4):              # blinks (4 frames) away from the expression changes
         cast.expr(rig, "blink", F(t) + 2)
     return res
 
 
-def officer(S):
+T_STAND = 9.25
+
+
+def officer(S, G):
     C = S["car"]
+    import officer_act
     rig = cast.load("officer")
-    res = officer_seat.seat(rig, C, 1, 9.4)
-    frames = list(range(F(5.3), F(9.3)))
-    officer_seat.wave_hand(rig, frames, toward=(1.0, 0.35, 0.0), rock_deg=16.0, period=10)
-    cast.expr(rig, "neutral", 1); cast.expr(rig, "warm_smile", F(5.2))
+    rs = G["roof_spot"]
+    stand_spot = Vector((C["at"].x + 1.25, C["at"].y - 0.32, 0)).xy
+    behind_spot = Vector((rs.x + 0.55, rs.y - 0.08, 0)).xy
+    res = officer_act.build(rig, C, T_STAND, stand_spot, behind_spot, -90.0)
+    cast.expr(rig, "neutral", 1); cast.expr(rig, "warm_smile", F(5.2)); cast.expr(rig, "warm_smile", F(9.3))
+    cast.expr(rig, "neutral", F(9.7))
+    for t in (6.4, 8.3, 10.2, 12.6, 14.8):
+        cast.expr(rig, "blink", F(t) + 2)
     # behind the dark windows he can't be seen before the door opens (the model's front-door window has no glass)
     for o in [rig] + [c for c in bpy.data.objects if c.parent == rig]:
         o.hide_render = True; o.keyframe_insert("hide_render", frame=1)
         o.hide_render = False; o.keyframe_insert("hide_render", frame=F(5.15))
     return rig, res
+
+
+def arrest(irig, orig, ores, S, G):
+    """officer's hands: right hand on the idiot's wrists (cuffing), left hand on his upper arm; cuffs at 11.62"""
+    import cuffs, grip as grip_m
+    T = ores.T; n = len(ores.M)
+    sc = bpy.context.scene
+    up_arm = np.zeros((n, 3)); wrists = np.zeros((n, 3))
+    for i in range(n):
+        f = i + 1
+        if f < F(10.6):
+            continue
+        sc.frame_set(f)
+        pb = irig.pose.bones
+        a = irig.matrix_world @ pb["LeftArm"].head; e = irig.matrix_world @ pb["LeftForeArm"].head
+        up_arm[i] = np.array(a.lerp(e, 0.55)) + np.array([0.035, 0, 0])
+        wl = irig.matrix_world @ pb["LeftHand"].head; wr = irig.matrix_world @ pb["RightHand"].head
+        wrists[i] = np.array((wl + wr) / 2) + np.array([0.06, 0, 0.0])
+    w_l = ramp(n, F(10.95), F(11.3))
+    w_r = ramp(n, F(11.2), F(11.5))
+    motion.reach(ores, "Left", up_arm - np.array([0.0, 0.0, 0.0]), w_l)
+    motion.reach(ores, "Right", wrists, w_r)
+    cast.rewrite(orig, ores)
+    fr = np.arange(n) + 1
+    fl = [int(f) for f in fr if w_l[f - 1] > 0]; frr = [int(f) for f in fr if w_r[f - 1] > 0]
+    motion.hand_pose(orig, "Left", fl, lambda f: Vector((0, 0, -1)), lambda f: Vector((-1, -0.3, 0)), [w_l[f - 1] for f in fl])
+    motion.hand_pose(orig, "Right", frr, lambda f: Vector((-0.3, 0, -1)), lambda f: Vector((-1, 0, 0)), [w_r[f - 1] for f in frr])
+    sc.frame_set(F(12.0))
+    suit = [o for o in bpy.data.objects if o.parent == irig and "suit" in o.name]
+    g_l = {k: v[0] for k, v in grip_m.autogrip(orig, "Left", suit).items()}
+    motion.finger_blend(orig, "Left", fl, g_l, [w_l[f - 1] for f in fl])
+    # cuffs close around the wrists at 11.62 (built on the posed wrists, parented to the forearms)
+    sc.frame_set(F(11.75))
+    parts = cuffs.build(irig, F(11.75))
+    objs = [o for o in bpy.data.objects if o.name.startswith(("Cuff_", "CuffHousing_", "CuffLink_"))]
+    for o in objs:
+        o.hide_render = True; o.keyframe_insert("hide_render", frame=1)
+        o.hide_render = False; o.keyframe_insert("hide_render", frame=F(11.55))
 
 
 # ----------------------------------------------------------------------------- camera
@@ -232,7 +363,13 @@ CAM = [
     (5.20, (-0.75, 0.55, 1.05), (-1.18, 0.00, 0.82), 38),    #    pull - door unlatches
     (5.65, (0.12, 0.66, 1.72), (-1.65, -0.43, 1.32), 30),    # B5 rise over his shoulder into the car: the officer
     (6.20, (-0.02, 0.56, 1.69), (-1.65, -0.43, 1.32), 33),   #    slow OTS push toward the officer's smiling face
-    (9.20, (-0.55, 0.30, 1.60), (-1.65, -0.43, 1.32), 38),
+    (8.90, (-0.50, 0.32, 1.62), (-1.65, -0.43, 1.32), 36),
+    (9.80, (0.70, -0.55, 1.55), (-0.85, 0.05, 1.30), 30),    # B6 pull out wide: he gets out, the idiot raises his hands
+    (10.70, (1.05, 0.25, 1.45), (-0.70, 0.60, 1.20), 30),    #    slow side track as he puts his hands on the roof
+    (11.66, (0.75, 1.55, 1.30), (-0.55, 0.75, 1.00), 32),    #    arc (<45 deg) to the cuffs closing behind his back
+    (12.55, (0.70, 1.75, 1.45), (-0.60, 0.70, 1.05), 30),    #    creep
+    (14.40, (1.80, 3.20, 4.20), (-0.80, 0.40, 0.70), 26),    # B7 crane up + pull back: high wide view of the street
+    (16.60, (2.60, 4.30, 6.40), (-0.80, 0.30, 0.40), 24),    #    still moving on the last frame
 ]
 
 
@@ -304,7 +441,10 @@ if __name__ == "__main__":
     rig, res, G = idiot(S)
     report_path(res, [0, 1.9, 2.3, 2.6, 3.0, 3.4, 3.9, 4.3, 4.7, 5.2, 5.5, 5.8, 6.2])
     res = idiot_act(rig, res, S, G)
-    orig, ores = officer(S)
+    K = surrender_hands(rig, res, S, G)
+    surrender_hand_keys(rig, K)
+    orig, ores = officer(S, G)
+    arrest(rig, orig, ores, S, G)
     C = S["car"]
     car.interior_light(C, False, frame=F(5.40)); car.interior_light(C, True, frame=F(5.47))
     street.streetlight((street.ROAD + 0.85, -2.5, 0.15), 180)       # warm lamp on the sedan side too

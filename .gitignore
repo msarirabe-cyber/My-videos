@@ -5,3 +5,4 @@ index_full.zip
 *_short/*.zip
 copcar_short/*.blend
 **/__pycache__/
+*.blend1
