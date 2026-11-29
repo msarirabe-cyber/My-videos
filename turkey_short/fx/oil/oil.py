@@ -21,13 +21,17 @@ def mat_oil():
     if 'FryOil' in bpy.data.materials:
         return bpy.data.materials['FryOil']
     m, n, bs = C.new_mat('FryOil')
-    bs.inputs['Base Color'].default_value = (1.0, 0.82, 0.45, 1)
+    bs.inputs['Base Color'].default_value = (1.0, 0.72, 0.3, 1)
     bs.inputs['Transmission Weight'].default_value = 1.0
     bs.inputs['IOR'].default_value = 1.47
     bs.inputs['Roughness'].default_value = 0.015
-    va = n.new('ShaderNodeVolumeAbsorption', inputs={'Density': 9.0})
-    va.inputs['Color'].default_value = (0.95, 0.62, 0.16, 1)
+    # clear golden oil: strong amber absorption + a touch of golden scattering (reads golden
+    # even in a dark steel pot)
+    va = n.new('ShaderNodeVolumePrincipled', inputs={'Density': 2.5, 'Anisotropy': 0.2})
+    va.inputs['Color'].default_value = (1.0, 0.6, 0.14, 1)
+    va.inputs['Absorption Color'].default_value = (0.92, 0.55, 0.1, 1)
     n.link(va.outputs[0], m.node_tree.nodes['Material Output'].inputs['Volume'])
+    C.shadow_pass(m)
     return m
 
 
@@ -36,11 +40,12 @@ def mat_oil_film():
     if 'FryOilFilm' in bpy.data.materials:
         return bpy.data.materials['FryOilFilm']
     m, n, bs = C.new_mat('FryOilFilm')
-    bs.inputs['Base Color'].default_value = (0.95, 0.62, 0.2, 1)
+    bs.inputs['Base Color'].default_value = (1.0, 0.55, 0.12, 1)
     bs.inputs['Transmission Weight'].default_value = 0.85
     bs.inputs['IOR'].default_value = 1.47
     bs.inputs['Roughness'].default_value = 0.03
     bs.inputs['Coat Weight'].default_value = 0.3
+    C.shadow_pass(m, (1.0, 0.8, 0.45))
     return m
 
 
@@ -53,8 +58,8 @@ def mat_foam():
     n.link(tc.outputs['Object'], no.inputs['Vector'])
     ramp = n.new('ShaderNodeValToRGB')
     e = ramp.color_ramp.elements
-    e[0].position = 0.35; e[0].color = (0.93, 0.82, 0.55, 1)
-    e[1].position = 0.7; e[1].color = (0.98, 0.93, 0.78, 1)
+    e[0].position = 0.35; e[0].color = (0.95, 0.55, 0.16, 1)
+    e[1].position = 0.7; e[1].color = (1.0, 0.76, 0.36, 1)
     n.link(no.outputs['Fac'], ramp.inputs['Fac']); n.link(ramp.outputs['Color'], bs.inputs['Base Color'])
     bs.inputs['Subsurface Weight'].default_value = 0.6
     bs.inputs['Subsurface Radius'].default_value = (1.0, 0.8, 0.5)
@@ -71,16 +76,25 @@ def mat_foam():
 
 
 def mat_foam_bubble():
+    """Oil froth bubble: thin glossy amber film (mostly see-through, a little milky)."""
     if 'OilFoamBubble' in bpy.data.materials:
         return bpy.data.materials['OilFoamBubble']
     m, n, bs = C.new_mat('OilFoamBubble')
-    bs.inputs['Base Color'].default_value = (0.98, 0.9, 0.7, 1)
-    bs.inputs['Transmission Weight'].default_value = 0.55
-    bs.inputs['Subsurface Weight'].default_value = 0.3
+    bs.inputs['Base Color'].default_value = (1.0, 0.8, 0.45, 1)
+    bs.inputs['Transmission Weight'].default_value = 0.9
+    bs.inputs['IOR'].default_value = 1.2
+    bs.inputs['Roughness'].default_value = 0.02
+    bs.inputs['Subsurface Weight'].default_value = 0.0
+    lw = n.new('ShaderNodeLayerWeight', inputs={'Blend': 0.35})
+    # thin films look milky at grazing angles, clear face-on
+    ramp = n.new('ShaderNodeValToRGB')
+    ramp.color_ramp.elements[0].color = (1.0, 0.62, 0.2, 1); ramp.color_ramp.elements[1].color = (1.0, 0.84, 0.5, 1)
+    n.link(lw.outputs['Facing'], ramp.inputs['Fac']); n.link(ramp.outputs['Color'], bs.inputs['Base Color'])
+    n.link(n.math('MULTIPLY_ADD', lw.outputs['Facing'], -0.45, 0.6), bs.inputs['Transmission Weight'])
+    bs.inputs['Subsurface Weight'].default_value = 0.25
     bs.inputs['Subsurface Scale'].default_value = 0.002
-    bs.inputs['IOR'].default_value = 1.47
-    bs.inputs['Roughness'].default_value = 0.04
-    bs.inputs['Coat Weight'].default_value = 0.5
+    bs.inputs['Coat Weight'].default_value = 0.8
+    bs.inputs['Coat Roughness'].default_value = 0.02
     return m
 
 
@@ -104,13 +118,14 @@ def _oil_body_mesh(name, r, z_bot, n_rings=70, n_seg=256):
     bm = bmesh.new()
     top = bm.verts.layers.float.new('top')
     rings = []
-    c = bm.verts.new((0, 0, 0)); c[top] = 1.0
+    zt = z_bot + 0.1           # built above the bottom so normals face out; GN sets the real level
+    c = bm.verts.new((0, 0, zt)); c[top] = 1.0
     for i in range(1, n_rings + 1):
         rr = r * (i / n_rings) ** 0.85
         ring = []
         for j in range(n_seg):
             a = j / n_seg * math.tau
-            v = bm.verts.new((rr * math.cos(a), rr * math.sin(a), 0.0)); v[top] = 1.0; ring.append(v)
+            v = bm.verts.new((rr * math.cos(a), rr * math.sin(a), zt)); v[top] = 1.0; ring.append(v)
         rings.append(ring)
     for j in range(n_seg):
         bm.faces.new((c, rings[0][j], rings[0][(j + 1) % n_seg]))
@@ -186,7 +201,8 @@ def _sheet_mesh(name, R, H, n_seg=320):
 def _height(g, p, t, boil, inner_r):
     """Oil surface displacement (m) at position p (pot-local), time t."""
     x, y, _ = g.sep(p)
-    r = g.vmath('LENGTH', g.comb(x, y, 0))
+    p = g.comb(x, y, 0.0)                     # the field only depends on x, y (and time)
+    r = g.vmath('LENGTH', p)
     edge = g.maprange(r, inner_r, g.math('SUBTRACT', inner_r, 0.012), 0.25, 1.0, interp='SMOOTHSTEP')
     calm = g.math('MULTIPLY', g.math('SUBTRACT', g.noise(p, 30.0, w=g.math('MULTIPLY', t, 0.5), detail=3.0), 0.5),
                   0.0012)
@@ -233,21 +249,22 @@ def oil_tree():
     p = g.pos()
     topw = g.n('GeometryNodeInputNamedAttribute', data_type='FLOAT', inputs={'Name': 'top'}).outputs['Attribute']
     h = _height(g, p, t, boil, inner_r)
-    z = g.math('MULTIPLY', topw, g.math('ADD', level, h))
+    px, py, pz = g.sep(p)
+    z = g.n('ShaderNodeMix', data_type='FLOAT', inputs={0: topw, 2: pz, 3: g.math('ADD', level, h)}).outputs[0]
     body = g.n('GeometryNodeSetPosition', inputs={'Geometry': g.i('Geometry'),
-                                                  'Offset': g.comb(0, 0, z)})
+                                                  'Position': g.comb(px, py, z)})
     body = g.n('GeometryNodeSetMaterial', inputs={'Geometry': body.outputs[0], 'Material': mat_oil()})
     # ---- boiling bubbles (vapour domes bursting through the surface)
     nb = g.n('FunctionNodeFloatToInt', inputs={0: g.math('MULTIPLY', g.math('MINIMUM', boil, 1.0), 1400.0)}).outputs[0]
     pts = g.n('GeometryNodePoints', inputs={'Count': nb})
     idx = g.n('GeometryNodeInputIndex').outputs[0]
     phase, cid = _cycle_rand(g, idx, t, 3.0, 7.0, 21)
-    bp = _disk_points(g, nb, g.math('SUBTRACT', inner_r, 0.01), cid, 31)
-    bz = g.math('ADD', level, _height(g, bp, t, boil, inner_r))
     rmax = g.math('MULTIPLY', g.math('POWER', g.rand(0.0, 1.0, 41, ident=cid), 2.5), 0.017)
     rmax = g.math('ADD', rmax, 0.0025)
     life = g.math('POWER', g.math('SINE', g.math('MULTIPLY', g.math('POWER', phase, 0.7), math.pi)), 0.6)
     rad = g.math('MULTIPLY', rmax, life)
+    bp = _disk_points(g, nb, g.math('SUBTRACT', inner_r, g.math('MULTIPLY_ADD', rmax, 1.15, 0.002)), cid, 31)
+    bz = g.math('ADD', level, _height(g, bp, t, boil, inner_r))
     bpos = g.comb(g.sep(bp)[0], g.sep(bp)[1], g.math('SUBTRACT', bz, g.math('MULTIPLY', rad, 0.45)))
     sp = g.n('GeometryNodeSetPosition', inputs={'Geometry': pts.outputs[0], 'Position': bpos})
     sph = g.n('GeometryNodeMeshUVSphere', inputs={'Segments': 20, 'Rings': 10, 'Radius': 1.0})
@@ -279,11 +296,12 @@ def oil_tree():
     fbs = g.n('GeometryNodeSwitch', input_type='GEOMETRY', inputs={'Switch': has_foam, 'True': fb.outputs[0]})
     # foam bubbles
     nf = g.n('FunctionNodeFloatToInt', inputs={0: g.math('MULTIPLY', g.math('MINIMUM', g.math('DIVIDE', foam, 0.05), 1.0),
-                                                         16000.0)}).outputs[0]
+                                                         22000.0)}).outputs[0]
     fpts = g.n('GeometryNodePoints', inputs={'Count': nf})
     fidx = g.n('GeometryNodeInputIndex').outputs[0]
     fph, fcid = _cycle_rand(g, fidx, t, 1.5, 3.0, 51)
-    q = _disk_points(g, nf, g.math('SUBTRACT', inner_r, 0.004), fcid, 61)
+    frmax = g.math('MULTIPLY_ADD', g.math('POWER', g.rand(0.0, 1.0, 81, ident=fcid), 2.2), 0.011, 0.0015)
+    q = _disk_points(g, nf, g.math('SUBTRACT', inner_r, g.math('MULTIPLY_ADD', frmax, 1.1, 0.001)), fcid, 61)
     qx, qy, _ = g.sep(q)
     qr = g.vmath('LENGTH', q)
     qn = g.noise(q, 9.0, w=g.math('MULTIPLY', t, 0.9), detail=3.0)
@@ -294,16 +312,38 @@ def oil_tree():
     qcap = g.math('ADD', cap, g.math('MULTIPLY', qn, 0.02))
     qz = g.math('SUBTRACT', g.math('MINIMUM', qz, qcap), g.math('MULTIPLY', g.math('MULTIPLY', qedge, spill), 0.03))
     qpos = g.comb(g.math('MULTIPLY', qx, grow), g.math('MULTIPLY', qy, grow), qz)
-    frad = g.math('MULTIPLY', g.math('MULTIPLY_ADD', g.math('POWER', g.rand(0.0, 1.0, 81, ident=fcid), 3.0), 0.009, 0.0018),
-                  g.math('POWER', g.math('SINE', g.math('MULTIPLY', fph, math.pi)), 0.35))
+    frad = g.math('MULTIPLY', frmax, g.math('POWER', g.math('SINE', g.math('MULTIPLY', fph, math.pi)), 0.35))
     fsp = g.n('GeometryNodeSetPosition', inputs={'Geometry': fpts.outputs[0], 'Position': qpos})
     ico = g.n('GeometryNodeMeshIcoSphere', inputs={'Radius': 1.0, 'Subdivisions': 2})
     icos = g.n('GeometryNodeSetShadeSmooth', inputs={'Geometry': ico.outputs['Mesh']})
     fbub = g.n('GeometryNodeInstanceOnPoints', inputs={'Points': fsp.outputs[0], 'Instance': icos.outputs[0],
                                                        'Scale': frad})
     fbub = g.n('GeometryNodeSetMaterial', inputs={'Geometry': fbub.outputs[0], 'Material': mat_foam_bubble()})
+    # ---- hot oil spatter: droplets thrown up by bursting bubbles (ballistic arcs)
+    nd = g.n('FunctionNodeFloatToInt', inputs={0: g.math('MULTIPLY', g.math('MAXIMUM', g.math('SUBTRACT', boil, 0.2), 0.0),
+                                                         120.0)}).outputs[0]
+    dpts = g.n('GeometryNodePoints', inputs={'Count': nd})
+    didx = g.n('GeometryNodeInputIndex').outputs[0]
+    dph, dcid = _cycle_rand(g, didx, t, 1.6, 2.6, 91)
+    dp0 = _disk_points(g, nd, g.math('SUBTRACT', inner_r, 0.02), dcid, 95)
+    vup = g.rand(0.5, 1.4, 97, ident=dcid)
+    vxy = g.rand((-0.35, -0.35, 0), (0.35, 0.35, 0), 99, 'FLOAT_VECTOR', ident=dcid)
+    tt = g.math('MULTIPLY', dph, 0.42)                                  # seconds since launch
+    z0 = g.math('ADD', g.math('ADD', level, g.math('MAXIMUM', foam, 0.0)), 0.0)
+    dz = g.math('SUBTRACT', g.math('MULTIPLY', vup, tt), g.math('MULTIPLY', g.math('MULTIPLY', tt, tt), 4.905))
+    dpos = g.vmath('ADD', g.vmath('ADD', dp0, g.vmath('SCALE', vxy, scale=tt)), g.comb(0, 0, g.math('ADD', z0, dz)))
+    dalive = g.math('GREATER_THAN', dz, -0.01)
+    dsp = g.n('GeometryNodeSetPosition', inputs={'Geometry': dpts.outputs[0], 'Position': dpos})
+    dr = g.math('MULTIPLY', g.rand(0.0008, 0.0026, 93, ident=dcid), dalive)
+    # stretch along the velocity so a droplet reads as a droplet, not a dot (no motion blur used)
+    vel = g.vmath('ADD', vxy, g.comb(0, 0, g.math('SUBTRACT', vup, g.math('MULTIPLY', tt, 9.81))))
+    dal = g.n('FunctionNodeAlignEulerToVector', axis='Z', inputs={'Vector': vel})
+    dsc = g.comb(dr, dr, g.math('MULTIPLY', dr, 1.8))
+    drop = g.n('GeometryNodeInstanceOnPoints', inputs={'Points': dsp.outputs[0], 'Instance': sphs.outputs[0],
+                                                       'Rotation': dal.outputs[0], 'Scale': dsc})
+    drop = g.n('GeometryNodeSetMaterial', inputs={'Geometry': drop.outputs[0], 'Material': mat_oil_film()})
     j = g.n('GeometryNodeJoinGeometry')
-    for s in (body.outputs[0], bub.outputs[0], fbs.outputs[0], fbub.outputs[0]):
+    for s in (body.outputs[0], bub.outputs[0], fbs.outputs[0], fbub.outputs[0], drop.outputs[0]):
         g.link(s, j.inputs[0])
     g.o('Geometry', j.outputs[0])
     return g.tree
@@ -337,7 +377,7 @@ def overflow_tree():
     stream_n = g.noise(g.vmath('ADD', g.vmath('SCALE', circ, scale=1.0),
                                 g.comb(0, 0, g.math('SUBTRACT', g.math('MULTIPLY', s, 0.6),
                                                     g.math('MULTIPLY', t, 0.05)))), 6.0, detail=2.0)
-    thr = g.maprange(s, 0.0, 0.3, 0.3, 0.52)
+    thr = g.maprange(s, 0.0, 0.3, 0.4, 0.6)
     thr = g.math('SUBTRACT', thr, g.math('MULTIPLY', bias, 0.12))
     mask = g.maprange(stream_n, thr, g.math('ADD', thr, 0.1), 0.0, 1.0, interp='SMOOTHSTEP')
     # drip-heads: oil bunches up at the moving front
@@ -351,7 +391,7 @@ def overflow_tree():
     off = g.vmath('SCALE', pn, scale=g.math('SUBTRACT', th, 0.0011))     # th=0 -> hidden inside the steel
     sp = g.n('GeometryNodeSetPosition', inputs={'Geometry': g.i('Geometry'), 'Offset': off})
     # foamy near the top, clear oil lower down: store a 'froth' attribute for the shader
-    froth = g.maprange(s, 0.0, 0.06, 1.0, 0.0)
+    froth = g.maprange(s, 0.0, 0.035, 1.0, 0.0)
     st = g.n('GeometryNodeStoreNamedAttribute', data_type='FLOAT', domain='POINT',
              inputs={'Geometry': sp.outputs[0], 'Name': 'froth', 'Value': froth})
     # drop faces that are fully hidden (saves render time)
@@ -367,12 +407,15 @@ def mat_overflow():
     m = bpy.data.materials.new('OilOverflow'); m.use_nodes = True
     nt = m.node_tree; n = C.NT(nt)
     bs = nt.nodes['Principled BSDF']; out = nt.nodes['Material Output']
-    bs.inputs['Base Color'].default_value = (0.95, 0.6, 0.18, 1)
-    bs.inputs['Transmission Weight'].default_value = 0.8
+    bs.inputs['Base Color'].default_value = (1.0, 0.52, 0.1, 1)
+    bs.inputs['Transmission Weight'].default_value = 0.92
     bs.inputs['IOR'].default_value = 1.47
-    bs.inputs['Roughness'].default_value = 0.03
+    bs.inputs['Roughness'].default_value = 0.015
+    bs.inputs['Coat Weight'].default_value = 1.0
+    bs.inputs['Coat Roughness'].default_value = 0.0
     fo = n.new('ShaderNodeBsdfPrincipled')
-    fo.inputs['Base Color'].default_value = (0.96, 0.88, 0.66, 1)
+    fo.inputs['Base Color'].default_value = (1.0, 0.78, 0.4, 1)
+    fo.inputs['Coat Weight'].default_value = 0.6
     fo.inputs['Subsurface Weight'].default_value = 0.5
     fo.inputs['Subsurface Scale'].default_value = 0.003
     fo.inputs['Roughness'].default_value = 0.15
@@ -380,6 +423,7 @@ def mat_overflow():
     mx = n.new('ShaderNodeMixShader')
     n.link(at.outputs['Fac'], mx.inputs[0]); n.link(bs.outputs[0], mx.inputs[1]); n.link(fo.outputs[0], mx.inputs[2])
     n.link(mx.outputs[0], out.inputs['Surface'])
+    C.shadow_pass(m, (1.0, 0.8, 0.45))
     return m
 
 

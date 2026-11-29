@@ -94,6 +94,7 @@ def mat_ice(name='ClearIce'):
     vol = n.new('ShaderNodeVolumeScatter', inputs={'Density': 25.0, 'Anisotropy': 0.3})
     vol.inputs['Color'].default_value = (0.95, 0.97, 1.0, 1)
     n.link(vol.outputs[0], m.node_tree.nodes['Material Output'].inputs['Volume'])
+    C.shadow_pass(m)
     return m
 
 

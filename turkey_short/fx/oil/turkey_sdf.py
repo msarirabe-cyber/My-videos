@@ -84,6 +84,7 @@ def build(step=0.0016):
         D = np.where((lab > 0) & (lab != keep), np.abs(D) + step, D)
     v, f, nrm, _ = marching_cubes(D, 0.0, spacing=(step, step, step))
     v += lo
+    v[:, 0] *= 0.9                     # 6 kg bird: ~38 cm long incl. drumsticks
     v[:, 2] -= v[:, 2].min()
     return v.astype(np.float32), f[:, ::-1].astype(np.int32)
 

@@ -365,3 +365,19 @@ def contact_sheet(frames_dir, out, cols=6, every=1):
                     '-vf', f"select='not(mod(n\\,{every}))',scale=180:-1,drawtext=text='%{{eif\\:n*{every}+{first}\\:d}}':x=4:y=4:fontsize=16:fontcolor=yellow:box=1:boxcolor=black,tile={cols}x{rows}",
                     '-frames:v', '1', out], check=True)
     return out
+
+
+def shadow_pass(mat, tint=(1, 1, 1)):
+    """Let shadow rays pass a refractive surface (light reaches what is under clear oil / ice
+    without needing caustics). Wraps the current Surface output in a mix with a transparent BSDF."""
+    nt = mat.node_tree
+    out = [n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL'][0]
+    lk = out.inputs['Surface'].links[0]
+    src = lk.from_socket
+    lp = nt.nodes.new('ShaderNodeLightPath')
+    tr = nt.nodes.new('ShaderNodeBsdfTransparent'); tr.inputs['Color'].default_value = (*tint, 1)
+    mx = nt.nodes.new('ShaderNodeMixShader')
+    nt.links.new(lp.outputs['Is Shadow Ray'], mx.inputs[0])
+    nt.links.new(src, mx.inputs[1]); nt.links.new(tr.outputs[0], mx.inputs[2])
+    nt.links.new(mx.outputs[0], out.inputs['Surface'])
+    return mat

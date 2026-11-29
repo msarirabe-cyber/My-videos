@@ -11,7 +11,7 @@ useful positions as custom properties / child empties. Origins:
   hose(a, b)       rubber hose + regulator between two world points.
   turkey(frost)    origin = centre of the bird's resting base (breast up, neck end = +X,
                    cavity/tail = -X). child empty 'Turkey_Cavity' (cavity opening centre).
-                   ~0.36 x 0.26 x 0.19 m (a 6 kg bird).
+                   ~0.38 x 0.28 x 0.19 m (a 6 kg bird).
   fryer_rack()     poultry rack: origin = centre of the rack's base plate bottom.
                    child empty 'Rack_Hook_Loop' (top loop the hook catches).
   lift_hook()      lifting rod: origin = the hook's catching point (put it on Rack_Hook_Loop).
@@ -457,7 +457,7 @@ def _turkey_metaball(name):
 
 
 def turkey(frost=True, name='Turkey'):
-    """Raw whole turkey (~6 kg, 0.42 x 0.28 x 0.19 m). Mesh from turkey_sdf.py (cached npz)."""
+    """Raw whole turkey (~6 kg, 0.38 x 0.28 x 0.19 m). Mesh from turkey_sdf.py (cached npz)."""
     import turkey_sdf
     v, f = turkey_sdf.get_mesh()
     me = bpy.data.meshes.new(name)
@@ -471,7 +471,7 @@ def turkey(frost=True, name='Turkey'):
     tk = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(tk)
     C.smooth(tk, None)
     tk.data.materials.append(mat_raw_turkey())
-    cav = C.empty('Turkey_Cavity', (-0.215, 0.0, 0.09), parent=tk)
+    cav = C.empty('Turkey_Cavity', (-0.194, 0.0, 0.09), parent=tk)
     tk['cavity_local'] = tuple(cav.location)
     tk['mass_kg'] = 6.0
     if frost:

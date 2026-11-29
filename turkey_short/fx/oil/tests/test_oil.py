@@ -8,7 +8,7 @@ import common as C, props as P, oil as O
 T = os.path.dirname(os.path.abspath(__file__))
 mode = os.environ.get('MODE', 'boil')
 still = os.environ.get('STILL')
-C.reset_scene(); C.setup_render((720, 1280) if still else (360, 640), samples=int(os.environ.get('SAMPLES', 48)))
+C.reset_scene(); C.setup_render((720, 1280) if still and not os.environ.get('LOW') else (360, 640), samples=int(os.environ.get('SAMPLES', 48)))
 sc = bpy.context.scene
 C.world_hdri('abandoned_garage', 0.7, rot_z=1.0)
 C.floor_plane(6)
@@ -23,6 +23,8 @@ tk = P.turkey(frost=os.environ.get('FROST', '1') == '1')
 if 'ColdMist' in bpy.data.objects:
     bpy.data.objects['ColdMist'].hide_render = True     # mist is for the macro shot only
 tk.rotation_euler = (0, math.radians(-90), 0)
+if os.environ.get('NOTK'):
+    for o in [tk, rack, hook] + list(tk.children) + list(rack.children_recursive): o.hide_render = True
 bpy.context.view_layer.update()
 cav = tk.matrix_world @ Vector(tk['cavity_local'])
 zmin = min((tk.matrix_world @ v.co).z for v in tk.data.vertices)
@@ -48,9 +50,9 @@ if mode in ('boil', 'calm'):
     C.key_cam(cam, 1, a, (0, 0, pz + 0.3), 0.85); C.key_cam(cam, 100, b, (0, 0, pz + 0.3), 0.68)
     f0, f1 = (1, 60) if mode == 'calm' else (11, 70)
 elif mode == 'overflow':
-    cam = C.add_camera((0.35, -0.95, pz + 0.18), (0, -0.05, pz + 0.12), lens=40)
-    C.key_cam(cam, 40, (0.42, -1.0, pz + 0.22), (0, -0.05, pz + 0.12))
-    C.key_cam(cam, 110, (0.25, -0.85, pz + 0.12), (0, -0.05, pz + 0.08))
+    cam = C.add_camera((-0.4, -0.95, pz + 0.2), (0, -0.05, pz + 0.12), lens=40)
+    C.key_cam(cam, 40, (-0.45, -1.0, pz + 0.24), (0, -0.05, pz + 0.13))
+    C.key_cam(cam, 110, (-0.3, -0.8, pz + 0.1), (0, -0.08, pz + 0.06))
     f0, f1 = 41, 100
 else:
     cam = C.add_camera((0.6, -1.4, pz + 0.75), (0, 0, pz + 0.55), lens=35)
@@ -65,8 +67,9 @@ for fc in cam.animation_data.action.fcurves:
         k.interpolation = 'SINE'; k.easing = 'EASE_IN_OUT'
 t = time.time()
 if still:
-    sc.frame_set(int(still))
-    C.render_still(os.path.join(T, f'oil_{mode}_f{still}.png'))
+    for fr in still.split(','):
+        sc.frame_set(int(fr))
+        C.render_still(os.path.join(T, f'oil_{mode}_f{fr}.png'))
 else:
     C.render_mp4(os.path.join(T, f'oil_{mode}_2s.mp4'), f0, f1, tmpdir=f'/tmp/oil_{mode}_frames')
 print('RENDER_SECONDS', round(time.time() - t, 1))
