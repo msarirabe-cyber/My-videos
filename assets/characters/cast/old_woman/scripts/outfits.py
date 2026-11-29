@@ -1,17 +1,17 @@
 """Old woman outfits: every garment is its own mesh (parented to OldWoman.rig, skinned to it).
-    import outfits; outfits.set_outfit("cardigan_skirt")      # or "blouse_slacks", "coat"
+    import outfits; outfits.set_outfit("sweater_skirt")      # or "blouse_slacks", "suit"
 Switching hides the other outfits' meshes and points the body's Mask modifier at the union of the
 body areas the worn garments cover (so no skin pokes through cloth and no holes show elsewhere)."""
 import bpy
 
 HAIR = "elvs_50s_updo"
 OUTFITS = {
-    # dusty-rose cable-knit cardigan-style sweater, charcoal-blue below-knee pencil skirt, dark flats
-    "cardigan_skirt": dict(pieces=["mindfront_knitted_sweater_02", "elvs_pencil_skirt", "toigo_flats"]),
+    # dusty-rose cable-knit pullover sweater, charcoal-blue below-knee pencil skirt, dark flats
+    "sweater_skirt": dict(pieces=["mindfront_knitted_sweater_02", "elvs_pencil_skirt", "toigo_flats"]),
     # soft lavender high-neck knit top, taupe slacks, dark lace-up shoes
     "knit_slacks": dict(pieces=["mindfront_knitted_sweater_01", "mindfront_female_trousers_1", "mindfront_shoes_oxford_female"]),
-    # camel wool coat-dress (long jacket + matching skirt), brown ankle boots
-    "coat": dict(pieces=["toigo_female_suit", "toigo_ankle_boots_female"]),
+    # camel skirt suit (long jacket + matching skirt), brown ankle boots
+    "suit": dict(pieces=["toigo_female_suit", "toigo_ankle_boots_female"]),
 }
 SHOES = ["toigo_flats", "mindfront_shoes_oxford_female", "toigo_ankle_boots_female"]
 NAME = "OldWoman"

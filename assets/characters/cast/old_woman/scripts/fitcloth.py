@@ -119,7 +119,8 @@ def covered_body_verts(body, garment, maxd=0.04, collar_z=None):
         if n.length < 0.5:
             continue
         # only the COLLAR opening (above collar_z) keeps its skin; hems / cuffs must stay fully covered
-        if edge_v and (collar_z is None or v.co.z > collar_z) and kd.find(v.co)[2] < 0.035:
+        # openings: the collar keeps 3.5 cm of skin, cuffs / hems 1.2 cm (no jagged mask edge, no gap when cloth rides up)
+        if edge_v and kd.find(v.co)[2] < (0.035 if (collar_z is None or v.co.z > collar_z) else 0.012):
             continue
         h = tg.ray_cast(v.co + n * 0.0005, n, maxd)
         if h[0] is None:

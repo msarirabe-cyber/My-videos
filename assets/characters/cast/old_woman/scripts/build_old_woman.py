@@ -122,7 +122,7 @@ _hair = [o for o in bpy.data.objects if o.name.startswith(NAME + ".") and outfit
 _eL = rig.matrix_world @ rig.data.bones["eye.L"].head_local
 _bm = bmesh.new(); _bm.from_mesh(_hair.data)
 _mw = _hair.matrix_world
-_kill = [v for v in _bm.verts if (_mw @ v.co).z < _eL.z - 0.025 and abs((_mw @ v.co).x) > 0.04 and (_mw @ v.co).y < _eL.y + 0.10]
+_kill = [v for v in _bm.verts if (_mw @ v.co).z < _eL.z + 0.005 and abs((_mw @ v.co).x) > 0.055 and (_mw @ v.co).y < _eL.y + 0.10]
 print("TRIM hair verts", len(_kill))
 bmesh.ops.delete(_bm, geom=_kill, context='VERTS')
 _bm.to_mesh(_hair.data); _bm.free(); _hair.data.update()

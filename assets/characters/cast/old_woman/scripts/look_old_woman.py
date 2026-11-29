@@ -208,7 +208,7 @@ def glasses(rig):
         start = c + Vector((side * RX * 0.96, 0.0005, RZ * 0.62))     # hinge at the TOP-outer corner, above the eye corner
         pts = [start]
         y = start.y
-        while y < eL.y + 0.105:
+        while y < eL.y + 0.125:     # back to the top of the ear
             y += 0.005
             p = Vector((start.x + side * 0.03, y, start.z - 0.004 - 0.12 * max(0.0, y - start.y) * 0.25))
             h = bvh_skin.ray_cast(Vector((side * 0.25, y, p.z)), Vector((-side, 0, 0)))   # hug the skin (the arm tucks under the hair, like real glasses)
@@ -223,8 +223,8 @@ def glasses(rig):
         for p, x in zip(pts, xs):
             p.x = x
         last = pts[-1]
-        for k in (1, 2, 3):
-            q = last + Vector((0, 0.005 * k, -0.007 * k))
+        for k in (1, 2, 3, 4):
+            q = last + Vector((0, 0.004 * k, -0.008 * k))      # hook down behind the ear
             h = bvh_skin.ray_cast(Vector((side * 0.25, q.y, q.z)), Vector((-side, 0, 0)))
             if h[0] is not None:
                 q.x = side * max(side * q.x, side * h[0].x + 0.0025 + tube)
@@ -291,7 +291,7 @@ def apply(make_glasses=True, subdiv=2):
             elif "eyelashes" in n:
                 simple_material(m, "eyelashes01.png", 0.6, tint=(0.35, 0.33, 0.32)); m.blend_method = 'HASHED'
             elif "teeth" in n:
-                simple_material(m, "teeth.png", 0.25)
+                simple_material(m, "teeth.png", 0.25, tint=(1.25, 1.2, 1.12))
             elif "tongue" in n:
                 simple_material(m, "tongue01_diffuse.png", 0.35)
             else:

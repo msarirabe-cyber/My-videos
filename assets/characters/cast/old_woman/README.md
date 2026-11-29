@@ -32,7 +32,7 @@ with bpy.data.libraries.load(".../old_woman_mocap_library_1.blend") as (src, dst
     dst.actions = ["old_woman__walk", "old_woman__idle_stand"]
 rig = bpy.data.objects["OldWoman.rig"]
 rig.animation_data_create(); rig.animation_data.action = bpy.data.actions["old_woman__walk"]   # frames 1..N, at (0,0), facing -Y
-import outfits; outfits.set_outfit("cardigan_skirt")      # or "knit_slacks", "coat"
+import outfits; outfits.set_outfit("sweater_skirt")      # or "knit_slacks", "suit"
 import face_ow as F; F.key_face(rig, 40, **F.EXPRESSIONS["smile"]); F.key_blink(rig, 60)
 ```
 - Every library action starts at frame 1 at (0,0) facing -Y; move the rig object / use NLA strips to place it.
@@ -47,9 +47,9 @@ import face_ow as F; F.key_face(rig, 40, **F.EXPRESSIONS["smile"]); F.key_blink(
 ## Outfits (separate swappable meshes, `scripts/outfits.py`)
 | name | pieces |
 |---|---|
-| `cardigan_skirt` (default) | dusty-rose cable-knit cardigan-style sweater (Mindfront), charcoal-blue below-knee pencil skirt (Elvaerwyn), dark flats (MRT) |
+| `sweater_skirt` (default) | dusty-rose cable-knit pullover sweater (Mindfront), charcoal-blue below-knee pencil skirt (Elvaerwyn), dark flats (MRT) |
 | `knit_slacks` | soft lavender high-neck knit (Mindfront), taupe slacks (Mindfront, embroidery removed), dark lace-up shoes with light hosiery (Mindfront) |
-| `coat` | camel wool coat-dress (MRT female suit recoloured), dark-brown suede ankle boots (MRT) |
+| `suit` | camel skirt suit: long jacket + matching skirt (MRT female suit recoloured), dark-brown suede ankle boots (MRT) |
 `set_outfit()` hides the other outfits and points the body's `OutfitMask` at the skin each outfit covers (MakeHuman delete
 groups + every body vertex under the cloth), so skin never pokes through. No logos or text on any garment.
 

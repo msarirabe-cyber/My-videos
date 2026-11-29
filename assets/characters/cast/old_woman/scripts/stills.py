@@ -36,7 +36,8 @@ def pose_score(rig):
     fz = abs(W("LeftFoot").z - W("RightFoot").z) * 1000 + (max(W("LeftFoot").z, W("RightFoot").z) - 0.06) * 800
     hp = W("Hips").z
     hands_up = sum(max(0.0, W(sd + "Hand").z - (hp - 0.05)) for sd in ("Left", "Right")) * 600
-    return k / 2 + 1.5 * yaw + 0.6 * abs(tilt - 8) + max(0, fz) + hands_up, (k / 2, yaw, tilt, fz, hands_up)
+    lean = abs((W("Head") - W("Hips")).y) * 100       # forward pitch of the whole body (cm head ahead of hips)
+    return lean * 1.5 + k / 2 + 1.5 * yaw + 0.6 * abs(tilt - 8) + max(0, fz) + hands_up, (k / 2, yaw, tilt, fz, hands_up)
 
 
 best = None
@@ -82,7 +83,7 @@ def full(path, deg, w=540, h=960):
 
 
 if "turnaround" in what:
-    outfits.set_outfit("cardigan_skirt")
+    outfits.set_outfit("sweater_skirt")
     F.set_face(rig)
     for nm, d in (("front", 0), ("34", 35), ("side", 90), ("back", 180)):
         full(os.path.join(outd, f"ta_{nm}.png"), d)
@@ -92,10 +93,10 @@ if "outfits" in what:
         F.set_face(rig)
         full(os.path.join(outd, f"of_{o}_front.png"), 0)
         full(os.path.join(outd, f"of_{o}_back.png"), 180)
-    outfits.set_outfit("cardigan_skirt")
+    outfits.set_outfit("sweater_skirt")
 if "expressions" in what or "facetest" in what:
     turn(0)
-    outfits.set_outfit("cardigan_skirt")
+    outfits.set_outfit("sweater_skirt")
     hb = rig.pose.bones["Head"]
     m = rig.matrix_world @ hb.matrix
     eyes = (rig.matrix_world @ rig.pose.bones["eye.L"].head + rig.matrix_world @ rig.pose.bones["eye.R"].head) / 2

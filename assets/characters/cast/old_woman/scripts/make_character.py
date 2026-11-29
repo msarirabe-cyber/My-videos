@@ -10,7 +10,7 @@ rig = bpy.data.objects["OldWoman.rig"]
 L.apply()
 for o in outfits.OUTFITS:
     outfits.set_outfit(o)          # creates every outfit's mask group once
-outfits.set_outfit("cardigan_skirt")
+outfits.set_outfit("sweater_skirt")
 rep = limits.add(rig)
 json.dump(rep, open(os.path.join(HERE, "..", "joint_limits.json"), "w"), indent=1)
 for pb in rig.pose.bones:
