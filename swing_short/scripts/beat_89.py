@@ -157,6 +157,7 @@ chainsF = cu._front_chains(SW)          # (left = +X, right = -X)
 SW['chains'] = [o for o in bpy.data.objects if o.name.startswith('SwingChain')]
 P0 = mocap.target_fk(T, Mi[:1], Hi[:1])[0]
 GRIP_BACK = float(arg('--gb', 0.025)); GRIP_OUT = float(arg('--go', 0.02))
+POLE_IN = float(arg('--polein', -0.4)); POLE_FWD = float(arg('--polefwd', 0.05)); RUB_LAT = float(arg('--rublat', 0.5))
 grip = {}
 for sd, ch in zip(('Left', 'Right'), chainsF):
     p0 = np.array(ch.matrix_world.translation); d = np.array(ch.matrix_world.to_3x3() @ Vector((0, 0, -1)))
@@ -172,7 +173,7 @@ def hands_on_chains(M, hips, frames, sides=('Left', 'Right'), cr=(20, 25, 20)):
         wrist, out = grip[sd]
         sh = P[T.j(sd + 'Arm')]
         sub = M[fr].copy()
-        sub = hp.reach(T, sub, hips[fr], sd, wrist, pole=sh - out * 0.45 + np.array([0, -0.05, -0.55]))
+        sub = hp.reach(T, sub, hips[fr], sd, wrist, pole=sh - out * POLE_IN + np.array([0, -POLE_FWD, -0.55]))
         sub = hp.set_hand(T, sub, sd, range(len(fr)), np.array([0, -1.0, 0.0]), out)
         M[fr] = sub
     return M
@@ -248,7 +249,7 @@ def regrip(M, hips, frames):
         P = mocap.target_fk(T, M[i:i + 1], hips[i:i + 1])[0]
         for sd in ('Left', 'Right'):
             wrist, out = grip[sd]; sh = P[T.j(sd + 'Arm')]
-            M[i:i + 1] = hp.reach(T, M[i:i + 1], hips[i:i + 1], sd, GRIPW[sd], pole=sh - out * 0.45 + np.array([0, -0.05, -0.55]))
+            M[i:i + 1] = hp.reach(T, M[i:i + 1], hips[i:i + 1], sd, GRIPW[sd], pole=sh - out * POLE_IN + np.array([0, -POLE_FWD, -0.55]))
     return M
 
 
@@ -280,7 +281,7 @@ def rub_pose(gap, phase):
     c = eye + fwdv * gap + lat * 0.012 * math.cos(phase) + np.array([0, 0, 0.008 * math.sin(phase)])
     wr = c + fwdv * 0.05 + np.array([0, 0, -0.07])            # wrist below/in front of the knuckles
     sh = Pr[T.j('LeftArm')]
-    M = hp.reach(T, M, Hi[:1], 'Left', wr, pole=sh + lat * 0.25 + fwdv * 0.2 + np.array([0, 0, -0.5]))
+    M = hp.reach(T, M, Hi[:1], 'Left', wr, pole=sh + lat * RUB_LAT + fwdv * 0.2 + np.array([0, 0, -0.5]))
     M = hp.set_hand(T, M, 'Left', [0], (c - wr) / np.linalg.norm(c - wr), -fwdv * 0.3 + np.array([0, 0, 0.0]) - lat * 1.0)
     M = hp.curl(T, M, 'Left', [0], (80, 90, 70), thumb=(25, 40, 30))
     return M
@@ -344,6 +345,31 @@ import confetti
 scn.frame_set(F0)
 CONF = confetti.load(os.path.join(REPO, 'swing_short/parts/confetti_810.json'), iarm, pivot=SW['pivot'])
 print('CONFETTI pieces', len(CONF))
+# swing-parented pieces: snap onto the nearest chain/bucket surface (beats 4-5 had other geometry)
+from mathutils.bvhtree import BVHTree as _B
+_dgc = bpy.context.evaluated_depsgraph_get()
+_sw_objs = [SW['seat']] + list(SW['seat'].children) + list(SW['chains'])
+_sw_trees = [(_B.FromObject(o.evaluated_get(_dgc), _dgc), o.matrix_world.copy()) for o in _sw_objs if o.type == 'MESH']
+nsnap = 0; dmax = 0.0
+for o in CONF:
+    if o.parent is not SW['pivot']:
+        continue
+    p = o.matrix_world.translation.copy(); best = None
+    for tr, mw in _sw_trees:
+        mi = mw.inverted(); h = tr.find_nearest(mi @ p)
+        if h[0] is None:
+            continue
+        w = mw @ h[0]; n = (mw.to_3x3() @ h[1]).normalized()
+        if best is None or (w - p).length < (best[0] - p).length:
+            best = (w, n)
+    if best is None:
+        continue
+    d = (best[0] - p).length; dmax = max(dmax, d)
+    rot = Vector((0, 0, 1)).rotation_difference(best[1]).to_matrix().to_4x4()
+    o.matrix_world = Matrix.Translation(best[0] + best[1] * 0.0012) @ rot
+    nsnap += 1
+bpy.context.view_layer.update()
+print('CONFETTI swing pieces snapped', nsnap, 'max move m', round(dmax, 4))
 
 # ============================================================ the park worker
 WK = chars.make_worker()
@@ -591,6 +617,44 @@ if '--check' in args:
         print('CHAINPEN', k_, len(v_), sorted(v_, key=lambda x: x[2])[:2])
     print('IDIOT body (not gripping hands) vs chains worst signed m', round(float(worst_ch), 4), 'at', wf if worst_ch < 9 else None)
 
+if '--armcheck' in args:
+    from mathutils.bvhtree import BVHTree as _B2
+    labs = {o.name: mocap.vertex_parts([o]) for o in imeshes}
+    def part_tree(side, kind, dg):
+        vs, ps = [], []
+        for o in imeshes:
+            e = o.evaluated_get(dg); me = e.to_mesh(); mw = e.matrix_world
+            L = labs[o.name]
+            if len(L) != len(me.vertices):
+                e.to_mesh_clear(); continue
+            base = len(vs); vs += [mw @ v.co for v in me.vertices]
+            for pl in me.polygons:
+                ls = [L[i] for i in pl.vertices]
+                if kind == 'arm':
+                    ok = all(x.startswith(side + 'ForeArm') or x.startswith(side + 'Hand') for x in ls)
+                else:
+                    ok = all('Spine' in x for x in ls)
+                if ok:
+                    ps.append(tuple(base + i for i in pl.vertices))
+            e.to_mesh_clear()
+        part_tree.last = (vs, ps)
+        return _B2.FromPolygons(vs, ps) if ps else None
+    badf = {}
+    for fr in (list(map(int, arg('--acf').split(','))) if arg('--acf') else range(F0, F1 + 1)):
+        scn.frame_set(fr); dg = bpy.context.evaluated_depsgraph_get()
+        tor = part_tree(None, 'torso', dg); TV, TP = part_tree.last
+        for sd in ('Left', 'Right'):
+            arm_t = part_tree(sd, 'arm', dg); AV, AP = part_tree.last
+            pairs = arm_t.overlap(tor) if arm_t and tor else []
+            # faces that share a vertex are neighbours on the same surface, not a collision
+            pairs = [(a, b) for a, b in pairs if not (set(AP[a]) & set(TP[b]))]
+            n = len(pairs)
+            if n and '--acdbg' in args:
+                ca = np.array([np.mean([AV[i] for i in AP[a]], 0) for a, b in pairs]); ct = np.array([np.mean([TV[i] for i in TP[b]], 0) for a, b in pairs])
+                print('ACDBG', fr, sd, n, 'arm faces at', np.round(ca.min(0), 3), np.round(ca.max(0), 3), 'torso faces at', np.round(ct.min(0), 3), np.round(ct.max(0), 3))
+            if n:
+                badf.setdefault(sd, []).append((fr, n))
+    print('ARMCHECK forearm/hand x torso overlapping face pairs:', {k: (len(v), v[:6]) for k, v in badf.items()} or 'none')
 # ============================================================ render
 scn.render.engine = 'CYCLES'; scn.cycles.samples = int(arg('--samples', 8)); scn.cycles.use_denoising = True
 scn.cycles.device = 'CPU'; scn.render.use_persistent_data = True
