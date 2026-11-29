@@ -20,3 +20,22 @@ Voice: turkey_voice.mp3 (19.3 s, English - NOT Russian). Render 0-20.3 s. Plan: 
 - Carrying the turkey: both hands under/around it, fingers wrapped, touching every frame.
 - Lifting rod: both hands wrapped around the handle.
 - Family: arms crossed (forearms resting on each other, not through), hands on hips (hands ON the hips), kid holding grandma's hand.
+
+## EFFECTS - HOW TO MAKE THEM LOOK REAL (Blender, no cartoon shortcuts)
+Test each effect alone first, render a 2 s test at final framing, look at it, and include the stills in QA_REPORT.md.
+- **FIRE + SMOKE:** Mantaflow Gas simulation (Fire + Smoke), domain only as big as needed, resolution high enough that the flames have detail (start ~128, raise for close shots), noise/upres on. Principled Volume shader: blackbody flame colour from temperature, dark grey smoke with density falloff. Fire must flicker and rise, smoke must roll and curl. The fire LIGHTS the scene: add flickering orange point/area lights at the flames so faces, walls and the driveway get warm moving light. Garage fire: flames out of the door top and roof edge, smoke pouring up. Cycles volumes; denoise.
+- **FROST / ICE on the turkey:** a frost layer = white, rough, slightly translucent coat (subsurface + noise-driven roughness and bump), tiny ice-crystal displacement, small clear ice chunks in the cavity; a thin cold mist (light smoke sim or a soft volume) drifting DOWN off it.
+- **OIL:** golden, slightly transparent, glossy liquid (IOR ~1.47, light amber absorption). Calm oil shimmering before. When the turkey goes in: violent boiling = Mantaflow Liquid (FLIP) in a small domain around the pot, or an animated displaced surface + many bubble particles if the sim is too slow - must look like real boiling, foaming up. STEAM = white smoke sim bursting up at the moment of contact (8.64-9.18).
+- **OVERFLOW -> FIREBALL:** the foaming oil spills over the rim and runs down the pot side onto the burner (liquid sim or animated mesh); at contact a fast fireball (fire sim, high initial temperature, quick expansion) bursts upward at 10.10.
+- No motion blur. Keep every effect sharp and readable on a phone.
+
+## FAMILY STAGING (beat 7, 13.90-17.10) - exactly how they look and stand
+- WHERE: on the front lawn ~5 m from the driveway, all facing the idiot and the smoking garage, standing in a loose line with ~50-70 cm between them: grandma on the left, the wife in the middle, the kid on the right next to the wife. The idiot stands ~2 m in front of them on the driveway edge, facing them, back half-turned to the garage.
+- WHAT THEY WEAR: holiday clothes - wife in a sweater dress or blouse + skirt and flats; grandma in a cardigan, long skirt, glasses, hair in a bun; kid in a collared shirt/sweater and khakis. Plain colours, no text.
+- POSES (calm, real, all upright, heads level):
+  - WIFE: arms crossed (forearms resting on each other, hands tucked, nothing through), weight on one leg, a slow disappointed head shake (one small left-right), mouth flat, brows down.
+  - GRANDMA: one hand holding the kid's hand (palms together, fingers wrapped), the other hand on her chest; disappointed look, tight lips, a slow "tsk" small head shake.
+  - KID: holding grandma's hand, looking up at the smoke then at his dad, eyes wide, mouth slightly open.
+  - IDIOT: stops in front of them, shoulders drop, head lowers (not hanging), hands hang by his sides (still wearing the apron).
+- MOTION: only breathing, blinks, the head shakes and the kid's look - no swaying, no fidgeting. Mocap: idle_still / sad (sections), smoothed; head shakes = small head turns; the arms-crossed pose is a fixed pose blended in over 0.4 s (not animated waving).
+- They react a beat (~0.2 s) after the idiot arrives. Smoke rises behind the idiot in the background, softly lighting them orange from that side.
