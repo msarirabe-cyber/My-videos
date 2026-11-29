@@ -133,7 +133,7 @@ def drop(fr):
     return -(0.42 - GROUND - 0.001) * ramp(fr, *LOW)
 
 
-TILT, PIVY = float(arg('--tilt', 16)), 0.11
+TILT, PIVY = float(arg('--tilt', 10)), 0.11
 def seat_W(fr):
     """bucket world matrix: lowered over LOW; while it lands it tips back a little about
     its back-bottom edge (his legs go out in front, knees up, heels on the mulch)"""
@@ -370,7 +370,7 @@ for i in Fr:                                  # the cutter's handles sit in fron
     ch = _PB[i, TB.j('Spine2')]; l_ = _PB[i, TB.j('LeftArm')] - _PB[i, TB.j('RightArm')]
     f_ = np.cross(l_, [0, 0, 1.0]); f_[2] = 0; f_ /= np.linalg.norm(f_)
     _u = ramp(F0 + i, *AIM)
-    HC[F0 + i] = ch + f_ * (float(arg('--hcf', 0.30)) - 0.06 * math.sin(math.pi * _u)) + np.array([0, 0, float(arg('--hcz', -0.10))])   # pulled in a little while carried across
+    HC[F0 + i] = ch + f_ * (float(arg('--hcf', 0.30)) - 0.09 * ramp(F0 + i, AIM[0], AIM[1]) - 0.06 * math.sin(math.pi * _u)) + np.array([0, 0, float(arg('--hcz', -0.10))])   # pulled in a little while carried across
 _hc = np.array([HC[F0 + i] for i in Fr]); _hc = np.array([_hc[max(0, i - 3):i + 4].mean(0) for i in Fr])   # smooth
 for i in Fr:
     HC[F0 + i] = _hc[i]
