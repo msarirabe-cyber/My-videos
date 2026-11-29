@@ -92,8 +92,11 @@ def spine_side(T, M, hips, f, deg, bones=(('Spine', 0.34), ('Spine1', 0.33), ('S
     rot_chain(T, M, hips, f, bones, lambda P: np.cross([0, 0, 1.0], lateral(T, P)), deg)
 
 
-def write(T, M, hips, name):
-    mocap.write_action(T, M, hips, F0, name)
+def write(TT, M, hips, name, start=None):
+    """handpose.write_exact: the POSED hips match the FK arrays (turned-rig drift fix)"""
+    o = type('R', (), {})(); o.T = TT; o.M = M; o.hips = hips
+    o.action = bpy.data.actions[name]
+    return hp.write_exact(o, F0 if start is None else start)
 
 
 def mesh_pts(objs):
@@ -153,12 +156,13 @@ Mi = np.repeat(M0, N, 0); Hi = np.repeat(H0, N, 0)
 chainsF = cu._front_chains(SW)          # (left = +X, right = -X)
 SW['chains'] = [o for o in bpy.data.objects if o.name.startswith('SwingChain')]
 P0 = mocap.target_fk(T, Mi[:1], Hi[:1])[0]
+GRIP_BACK = float(arg('--gb', 0.025)); GRIP_OUT = float(arg('--go', 0.02))
 grip = {}
 for sd, ch in zip(('Left', 'Right'), chainsF):
     p0 = np.array(ch.matrix_world.translation); d = np.array(ch.matrix_world.to_3x3() @ Vector((0, 0, -1)))
     tz = 1.02; tt = (p0[2] - tz) / max(-d[2], 1e-6); g = p0 + d * tt
     out = np.array([np.sign(g[0] - hip[0] - off[0]), 0, 0])
-    grip[sd] = (g + np.array([0, 0, -0.07]) + out * (0.036 if sd == 'Left' else 0.041), out)
+    grip[sd] = (g + np.array([0, GRIP_BACK, 0]) + out * GRIP_OUT, out)      # fist around the chain: wrist behind it, fingers forward
 
 
 def hands_on_chains(M, hips, frames, sides=('Left', 'Right'), cr=(20, 25, 20)):
@@ -169,7 +173,7 @@ def hands_on_chains(M, hips, frames, sides=('Left', 'Right'), cr=(20, 25, 20)):
         sh = P[T.j(sd + 'Arm')]
         sub = M[fr].copy()
         sub = hp.reach(T, sub, hips[fr], sd, wrist, pole=sh + out * 0.5 + np.array([0, 0.3, -0.3]))
-        sub = hp.set_hand(T, sub, sd, range(len(fr)), np.array([0, -0.2, 1.0]), -out + np.array([0, -0.4, 0]))
+        sub = hp.set_hand(T, sub, sd, range(len(fr)), np.array([0, -1.0, 0.05]), -out)
         sub = hp.curl(T, sub, sd, range(len(fr)), cr, thumb=(10, 20, 15))
         M[fr] = sub
     return M
@@ -213,7 +217,7 @@ Mi = thigh_lift(Mi, lift_deg)
 def fit_grip(Mf):
     """mesh-exact grip on the two front chains (no finger inside a link), one frame"""
     one = type('R', (), {})(); one.M = Mf[None].copy(); one.hips = Hi[:1].copy()
-    wr1 = lambda: mocap.write_action(T, one.M, one.hips, F0, res.action.name)
+    wr1 = lambda: write(T, one.M, one.hips, res.action.name)
     wr1()
     for sd, ch in zip(('Left', 'Right'), chainsF):
         d = hp.fit_hold(T, one, sd, ch, grip[sd][1], F0, wr1, max_iter=24, clearance=0.002)
@@ -332,13 +336,13 @@ for i in range(I_SCR, N):
         wave = 2 * math.pi * 3.0 * k / FPS + ph
         tgt_up = sh + fwdb * 0.46 + latb * sg * (-0.065 + 0.035 * math.sin(wave)) + np.array([0, 0, 0.05 + 0.07 * math.cos(wave)])
         cur = mocap.target_fk(T, Mi[i:i + 1], Hi[i:i + 1])[0][T.j(sd + 'Hand')]
-        tgt = cur + (tgt_up - cur) * a + (fwdb * 0.10 - out * 0.04) * math.sin(math.pi * a)
+        tgt = cur + (tgt_up - cur) * a + (fwdb * 0.06 + out * 0.05) * math.sin(math.pi * a)
         pole0 = sh + out * 0.5 + np.array([0, 0.3, -0.3])
         pole1 = sh + fwdb * 0.32 - latb * sg * 0.05 + np.array([0, 0, -0.6])
         g = sub.copy()
         g = hp.reach(T, g, Hi[i:i + 1], sd, tgt, pole=pole0 + (pole1 - pole0) * a)
         # open fingers in the grip orientation
-        flat = hp.set_hand(T, g.copy(), sd, [0], np.array([0, -0.2, 1.0]), -out + np.array([0, -0.4, 0]))
+        flat = hp.set_hand(T, g.copy(), sd, [0], np.array([0, -1.0, 0.05]), -out)
         flat = hp.curl(T, flat, sd, [0], (12, 16, 12), thumb=(10, 15, 10))
         g[0] = slerp_bones(g[0], flat[0], o, FING_SUB[sd])
         # hand turns to the raised/open orientation as it travels
@@ -433,7 +437,7 @@ for i in range(W_FL0, len(Mw)):
     for sd in ('Left', 'Right'):
         hp.shrug(WT, Mout, Hw, sd, [i], 9 * jump)
 wres.M = Mout
-mocap.write_action(WT, wres.M, wres.hips, F(13.50), wres.action.name)
+print('WORKER posed-hips error m', round(float(hp.write_exact(wres, F(13.50))), 4))
 wres.frames = (F(13.50), F1)
 # feet ON the ground every frame: lowest point of her body = mulch top (+1 mm), smoothed
 wbody = mocap.body_meshes(warm)
@@ -444,7 +448,7 @@ for it in range(3):
         dz[k] = 0.005 - mesh_pts(wbody)[:, 2].min()
     dzs = np.convolve(np.pad(dz, 1, mode='edge'), [0.25, 0.5, 0.25], 'valid')
     wres.hips[:, 2] += dzs
-    mocap.write_action(WT, wres.M, wres.hips, F(13.50), wres.action.name)
+    print('WORKER posed-hips error m', round(float(hp.write_exact(wres, F(13.50))), 4))
     print('WORKER ground fix', it, round(float(np.abs(dz).max()), 4))
 # ---- owner rule: they LOOK AT EACH OTHER (eyes = head bone + 7 cm), handpose.aim_head
 Pw_all = mocap.target_fk(WT, wres.M, wres.hips)
@@ -456,7 +460,7 @@ res.M = Mi; ires.M = Mi
 write(T, Mi, Hi, res.action.name)
 i_eyes = mocap.target_fk(T, Mi, Hi)[I_MORN:, T.j('Head')] + np.array([0, 0, 0.07])
 wres.M = hp.aim_head(WT, wres.M, wres.hips, i_eyes[:len(wres.M)], weights=np.array([ramp(k, 0, 8) for k in range(len(wres.M))]))
-mocap.write_action(WT, wres.M, wres.hips, F(13.50), wres.action.name)
+print('WORKER posed-hips error m', round(float(hp.write_exact(wres, F(13.50))), 4))
 
 
 def face_err(TT, M, hips, f, target):
@@ -619,9 +623,9 @@ if arg('--gripcams'):          # UPDATES 2026-11-29 #6: close-ups of the chain g
     cam.data.animation_data_clear(); cam.data.lens = 50
     hp_ = mocap.target_fk(T, Mi[fr - F0:fr - F0 + 1], Hi[fr - F0:fr - F0 + 1])[0]
     for sd in ('Left', 'Right'):
-        c = Vector(tuple(hp_[T.j(sd + 'Hand')])) + Vector((0, 0, 0.05))
+        c = Vector(tuple(grip[sd][0])) + Vector((0, -0.07, 0.0))
         sx = 1 if sd == 'Left' else -1
-        for nm, off in (('front', (0.15 * sx, -0.45, 0.05)), ('side', (0.45 * sx, -0.10, 0.08)), ('above', (0.10 * sx, -0.25, 0.40))):
+        for nm, off in (('front', (0.12 * sx, -0.45, 0.06)), ('side', (0.45 * sx, -0.05, 0.08)), ('inside', (-0.30 * sx, -0.30, 0.15))):
             cam.location = c + Vector(off); tgt.location = c
             scn.render.filepath = f'{outd}/grip_{sd}_{nm}_{fr}.png'; bpy.ops.render.render(write_still=True)
 if arg('--frames'):
