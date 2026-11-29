@@ -63,7 +63,7 @@ for name, rig, side, objs, t0, t1 in HOLDS:
 # faces: the planned expression must be on the face at each beat
 EXP = [("idiot disappointed", I, 1.4, ["mouthFrownLeft", "browInnerUp"]), ("idiot grin", I, 3.7, ["mouthSmileLeft"]),
        ("idiot shock", I, 6.5, ["eyeWideLeft", "jawOpen"]), ("idiot defeated", I, 12.0, ["mouthFrownLeft"]),
-       ("officer warm smile", O, 6.5, ["mouthSmileLeft", "cheekSquintLeft"])]
+       ("officer warm smile", O, 6.8, ["mouthSmileLeft", "cheekSquintLeft"])]
 for name, rig, t, keys in EXP:
     sc.frame_set(F(t))
     body = [o for o in bpy.data.objects if o.parent == rig and o.name == rig.name[:-4]][0]

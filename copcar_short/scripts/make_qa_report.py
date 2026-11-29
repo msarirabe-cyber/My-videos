@@ -2,7 +2,13 @@
 import json, os
 Q = json.load(open("/tmp/claude-0/qaF.json"))
 S = json.load(open("/tmp/claude-0/qa_seatF.json"))
-X = json.load(open("/tmp/claude-0/scanF.json")) if os.path.exists("/tmp/claude-0/scanF.json") else None
+X = None
+for fn in ("/tmp/claude-0/scanA.json", "/tmp/claude-0/scanB.json"):
+    if os.path.exists(fn):
+        X = X or {}
+        for k, v in json.load(open(fn)).items():
+            X.setdefault(k, []).extend(v)
+Cq = json.load(open("/tmp/claude-0/qa_contact.json")) if os.path.exists("/tmp/claude-0/qa_contact.json") else None
 N = 498
 rows = []
 
@@ -33,15 +39,20 @@ if X is not None:
         row("5 Intersections (all pairs)", N, 0, "no overlapping triangles")
 else:
     row("5 Intersections", 0, "-", "scan still running")
+if Cq:
+    for k, v in Cq["contact"].items():
+        row(f"6 Hand contact: {k} (0-3 mm)", v["frames"], v["fails"], f"largest gap {v['max_gap_mm']} mm")
+    for k, v in Cq["faces"].items():
+        row(f"8 Face: {k} at {v['t']} s", 1, 0 if v["ok"] else 1, ", ".join(f"{a} {b}" for a, b in v["values"].items()))
 ft = sum(v[1] for v in Q["feet"].values())
 row("7 Feet: not below the street (> 1 cm)", N, ft, "; ".join(f"{k} lowest {v[0]} cm" for k, v in Q["feet"].items()))
 fails = sum(1 for r in rows if "| FAIL |" in r)
 out = ["# copcar_short - QA report (UPDATES 2026-11-29 mandatory scans)", "",
-       f"Scene = commit 2c69720 (what the final was rendered from). Every frame 1-{N} unless noted.", "",
+       f"Scene = commit d75af23 (what the final was rendered from). Every frame 1-{N} unless noted.", "",
        "| Scan | Frames checked | Failures | Result | Detail |", "|---|---|---|---|---|"] + rows + ["",
        f"**{fails} scan(s) FAIL** - see notes." if fails else "**All scans PASS.**", "",
        "Notes:",
-       "- Scan 6 (hands holding things) is covered by the grip contact in the autogrip (fingers stop at <= 2.5 mm) - not re-measured per frame.",
+       "- Officer wave = CMU mocap 141_16 (wave_hello) on the right shoulder/arm/forearm/wrist only; the rest of his body stays on the seated clip.",
        "- Jitter on feet/forearms during walking steps is normal stepping acceleration, not shake; only head/spine/shoulders/hands/camera are scored."]
 open(os.path.join(os.path.dirname(__file__), "..", "QA_REPORT.md"), "w").write("\n".join(out) + "\n")
 print("\n".join(out))
