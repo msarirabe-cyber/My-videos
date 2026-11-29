@@ -77,3 +77,5 @@ drag_heavy,81_07,action,pull heavy object,leans back and pulls a heavy object wh
 sit_ground,82_05,sit,sitting on ground relaxing,sits on the floor knees up leaning back on hands; not cross-legged
 surprised,120_15,emotion,Mickey Surprised,big startled jump back at ~4.5 s (cartoonish - use the first 0.5 s of the reaction for a shock)
 laugh_2,80_44,emotion,laughing,second laugh take
+dig,79_04,action,digging,shovel digging
+dig_hole,80_05,action,digging a hole,shovel digging a hole

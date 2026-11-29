@@ -1,0 +1,18 @@
+RENDER GO - burj_short (render your part only, change nothing)
+
+Command (from repo root, after git checkout of origin/main):
+  ~/bvenv/bin/python burj_short/scripts/scene.py --render START END
+  (scene build takes ~2-3 min first; writes burj_short/frames/NNNN.png at 540x960)
+Encode:
+  ffmpeg -y -framerate 30 -start_number START -i burj_short/frames/%04d.png -frames:v COUNT -c:v libx264 -crf 14 -pix_fmt yuv420p burj_short/parts/partN.mp4
+  (COUNT = END-START+1; mkdir -p burj_short/parts; do NOT commit the PNGs)
+
+Ranges:
+  PART 1: START=1 END=160 COUNT=160
+  PART 2: START=161 END=320 COUNT=160
+  PART 3: START=321 END=480 COUNT=160
+  PART 4: START=481 END=640 COUNT=160
+  PART 5: START=641 END=800 COUNT=160
+  PART 6: START=801 END=960 COUNT=160
+  PART 7: START=961 END=1120 COUNT=160
+  PART 8: START=1121 END=1278 COUNT=158
