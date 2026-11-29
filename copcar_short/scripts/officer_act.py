@@ -83,35 +83,33 @@ def build(rig, C, T_STAND, stand_spot, behind_spot, behind_heading):
     w_look = 1 - ramp(n, F(T_STAND - 0.25), F(T_STAND + 0.35))
     res.M = turn_chain(T, res.M, 100.0, LOOK_SHARE, ramp=w_look)
     P = mocap.target_fk(T, res.M, res.hips)
-    knee = P[:, T.map['RightLeg']]; hipj = P[:, T.map['RightUpLeg']]
+    knee = P[:, T.map['LeftLeg']]; hipj = P[:, T.map['LeftUpLeg']]          # LEFT hand rests on his thigh
     rt = hipj + (knee - hipj) * 0.55; rt[:, 2] += 0.075
-    motion.reach(res, 'Right', rt, w_seat)
+    motion.reach(res, 'Left', rt, w_seat)
     P = mocap.target_fk(T, res.M, res.hips)
-    sh = P[:, T.map['LeftArm']]
-    w_wave = ramp(n, F(5.0), F(5.3), F(T_STAND - 0.35), F(T_STAND + 0.1))
-    # friendly wave: forearm up from a bent elbow, hand at face height in front of his shoulder (below the
-    # headliner), the forearm rocks side to side from the elbow (~2 Hz, +-5 cm), wrist straight, hand open
+    sh = P[:, T.map['RightArm']]
+    w_wave = ramp(n, F(5.05), F(5.4), F(T_STAND - 0.45), F(T_STAND - 0.05))
+    # OWNER FIXES #2: RIGHT hand up beside his head (hand at ear height, elbow ~90 deg), palm to the idiot,
+    # forearm rocks side to side from the elbow 3 times (0.25 s per rock) right as the door opens, then again
     tsec = (fr - 1) / 30.0
-    osc = np.sin(2 * np.pi * 2.0 * (tsec - 5.3)) * ramp(n, F(5.3), F(5.6))
-    side = np.array([-0.17, 0.98, 0.0])                      # his left while turned to the door
-    base = sh + np.array([0.16, 0.10, 0.06])
-    motion.reach(res, 'Left', base + osc[:, None] * side * 0.05, w_wave)
+    osc = np.zeros(n)
+    for t0 in (5.62, 7.3):
+        m = (tsec >= t0) & (tsec <= t0 + 0.75)
+        osc[m] = np.sin(np.pi * (tsec[m] - t0) / 0.25)            # 3 half-swings = 3 rocks
+    side = np.array([0.17, -0.98, 0.0])                       # sideways (in his turned frame)
+    base = sh + np.array([0.05, 0.0, 0.20])                   # wrist beside his ear, below the headliner
+    motion.reach(res, 'Right', base + osc[:, None] * side * 0.055, w_wave)
     cast.rewrite(rig, res)
     res.w_wave = w_wave
     res.times = dict(up0=t_up0, up1=t_up1, w0=t_w0, w1=t_w1)
     return res
 
 def wave_keys(rig, res):
-    """straight wrist + open hand while waving (call after the LAST rewrite)"""
+    """open hand, fingers up and together, palm toward the idiot at the door; wrist kept inside 75 deg"""
     w_wave = res.w_wave
     n = len(w_wave); fr = np.arange(n) + 1
     frames = [int(f) for f in fr if w_wave[f - 1] > 0]
-    from mathutils import Quaternion
-    pb = rig.pose.bones["LeftHand"]; pb.rotation_mode = 'QUATERNION'
-    for f in frames:                                         # straight wrist: hand in line with the forearm
-        q0 = motion._bone_q(rig, "LeftHand", f)
-        q = q0.slerp(Quaternion(), float(w_wave[f - 1]))
-        pb.rotation_quaternion = q; pb.keyframe_insert("rotation_quaternion", frame=f, group="wave")
-    flat = {f"LeftHand{F_}{k}": 2.0 for F_ in ("Index", "Middle", "Ring", "Pinky") for k in (1, 2, 3)}
-    motion.finger_blend(rig, "Left", frames, flat, [w_wave[f - 1] for f in frames])   # open hand
-
+    motion.hand_pose(rig, "Right", frames, lambda f: Vector((0.0, 0.0, 1.0)), lambda f: Vector((1.0, 0.3, 0.0)),
+                     [w_wave[f - 1] for f in frames])
+    flat = {f"RightHand{F_}{k}": 2.0 for F_ in ("Index", "Middle", "Ring", "Pinky") for k in (1, 2, 3)}
+    motion.finger_blend(rig, "Right", frames, flat, [w_wave[f - 1] for f in frames])   # open hand
