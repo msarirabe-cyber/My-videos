@@ -36,3 +36,18 @@ for fr in range(F0, F1 + 1):
 for name in sorted(set(list(CHARS) + list(_ov))):
     v = _ov.get(name, [])
     print('OVERLAP chain-vs-' + name, 'frames:', sorted(set(f for f, _, _ in v)), 'tri pairs:', sum(n for _, _, n in v))
+
+# bucket vs bodies, triangle-exact, every frame (hands resting on the rim must TOUCH, not cross)
+_bo = {}
+for fr in range(F0, F1 + 1):
+    scn.frame_set(fr); bpy.context.view_layer.update()
+    st_ = _wt(seat)
+    for name, (arm_, r_) in CHARS.items():
+        for bo in mocap.body_meshes(arm_):
+            ov = _wt(bo).overlap(st_)
+            if ov:
+                mats = sorted({bo.data.materials[bo.data.polygons[i].material_index].name for i, _ in ov}) if bo.data.materials else [bo.name]
+                _bo.setdefault(name, []).append((fr, len(ov), mats))
+for name in CHARS:
+    v = _bo.get(name, [])
+    print('OVERLAP bucket-vs-' + name, 'frames:', [f for f, _, _ in v], 'tri pairs:', sum(n for _, n, _ in v), 'parts:', sorted({m for _, _, ms in v for m in ms}))

@@ -118,7 +118,7 @@ for o in chains0:
     tipd = np.array(o.matrix_world.to_3x3() @ Vector((0, 0, -1)))
     e = np.array(o.matrix_world.translation) + tipd * o.dimensions.z
     s = 1 if e[0] > 0 else -1
-    EYES.append((s, e + np.array([s * float(arg('--hook', 0.05)), -float(arg('--hookb', 0.05)) if e[1] > 0 else 0.0, 0]), HANG[s]))     # chain hooks stand out from the rim; back ones forward of his jacket hem
+    EYES.append((s, e + np.array([s * float(arg('--hook', 0.0)), -float(arg('--hookb', 0.0)) if e[1] > 0 else 0.0, 0]), HANG[s]))     # chain hooks stand out from the rim; back ones forward of his jacket hem
 ZC = 2.03                                    # cut height (B's chin height on the stool)
 def cut_pt(s):
     pts = []
@@ -129,7 +129,7 @@ def cut_pt(s):
 C = {+1: cut_pt(+1), -1: cut_pt(-1)}
 FIRST, SECOND = -1, +1       # B cuts A's side (-X) first, so A can take hold once those chains are gone
 SNAP = {FIRST: SQ1[1], SECOND: SQ2[1]}
-print('CUT points', {k: np.round(v, 3) for k, v in C.items()})
+print('CUT points', {k: np.round(v, 3) for k, v in C.items()}); print('EYES', [(s_, np.round(e_, 3)) for s_, e_, h_ in EYES]); print('SEATBB', np.round(props._world_pts(seat).min(0), 3), np.round(props._world_pts(seat).max(0), 3))
 
 
 def drop(fr):
@@ -137,7 +137,7 @@ def drop(fr):
     return -(0.42 - GROUND - 0.001) * ramp(fr, *LOW)
 
 
-TILT, PIVY = float(arg('--tilt', 10)), 0.11
+TILT, PIVY = float(arg('--tilt', 2)), float(arg('--pivy', 0.19))
 def seat_W(fr):
     """bucket world matrix: lowered over LOW; while it lands it tips back a little about
     its back-bottom edge (his legs go out in front, knees up, heels on the mulch)"""
@@ -572,12 +572,6 @@ print('A fix_floor lift', round(mocap.fix_floor(f_arm, ra), 4)); print('A write_
 # A steadies the swing from the front-left corner: left hand flat on the outside of the front wall at
 # the corner (just under the rim), right hand on top of the idiot's right knee (intended touch)
 A_END = F(float(arg('--arel', 15.82))) - F0
-xr = float(arg('--rx', -0.17)); zw = float(arg('--wz', 0.60))
-hy = ray((xr, -0.9, zw), (0, 1, 0)); print('FRONT wall at', np.round(hy, 3))
-gp = np.array([xr, hy[1], zw])
-palm = np.array([0, 1.0, 0]); fwd = np.array([-0.15, 0, -1.0]); fwd /= np.linalg.norm(fwd)
-d = hold_rigid(ra, 'Left', seat_w, 0, seat, (0, -1, 0), np.array([-0.4, -0.3, -0.25]), fwd, palm, gp - palm * 0.03 - fwd * 0.055, end_i=A_END)
-print('A grip (front wall)', round(d, 4))
 jeans_o = jeans[0]
 scn.frame_set(F0); bpy.context.view_layer.update()
 _dg = bpy.context.evaluated_depsgraph_get(); _je = jeans_o.evaluated_get(_dg); _jt = BVHTree.FromObject(_je, _dg); _jm = _je.matrix_world.copy(); _ji = _jm.inverted()
@@ -610,10 +604,11 @@ for sd, s_ in (('Right', -1), ('Left', +1)):                 # he faces -Y: his 
     tmp.hide_render = True                                     # fitting helper only - never rendered (kept for the grip check)
     GRIPS[-1]['obj_line'] = (h0, e0); GRIPS[-1]['obj'] = tmp
     # side rim beside his hip after he lets go
-    hits = [(z, ray((s_ * 0.8, 0.0, z), (-s_, 0, 0))) for z in np.arange(0.5, 1.0, 0.005)]
+    _ry = float(arg('--rimy', 0.05))
+    hits = [(z, ray((s_ * 0.8, _ry, z), (-s_, 0, 0))) for z in np.arange(0.5, 1.0, 0.005)]
     hits = [(z, h_) for z, h_ in hits if h_ is not None]
     zt = max(z for z, h_ in hits); xw = [h_ for z, h_ in hits if z <= zt - 0.01][-1][0]
-    rim = np.array([xw - s_ * 0.007, 0.0, zt])
+    rim = np.array([xw - s_ * 0.007, _ry, zt])
     fwd_r = np.array([s_ * 1.0, 0, -0.35]); fwd_r /= np.linalg.norm(fwd_r)
     d = hold_rigid(I_res, sd, seat_w, rel + 12, seat, (0, 0, 1), np.array([s_ * 0.08, 0.40, -0.30]), fwd_r, np.array([0, 0, -1.0]),
                    rim + np.array([0, 0, 0.03]) - fwd_r * 0.06, start_i=rel + 12)
