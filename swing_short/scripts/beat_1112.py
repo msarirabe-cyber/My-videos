@@ -384,6 +384,13 @@ for o in list(CONF):                      # pieces that rested on the old full c
 for o in list(CONF):                      # bucket pieces: their pivot-relative pose doesn't carry over (they float) - drop
     if o.parent == SW['pivot']:
         CONF.remove(o); bpy.data.objects.remove(o, do_unlink=True)
+# beat 4-5's per-piece lift (confetti_body_fix.json) so the pieces match their segment; my own check below lifts more if needed
+from mathutils import Matrix as _Mx
+FIXJ = json.load(open(os.path.join(REPO, 'swing_short/parts/confetti_body_fix.json')))['pieces']
+for o in CONF:
+    k = str(int(o.name[8:11]))
+    if o.parent == a[1] and k in FIXJ:
+        o.matrix_basis = o.matrix_basis @ _Mx(FIXJ[k]['local_fix'])
 upd()
 print('CONFETTI', len(CONF), sum(1 for o in CONF if o.parent == car), sum(1 for o in CONF if o.parent == a[1]))
 
@@ -724,8 +731,10 @@ def lift_confetti():
     from mathutils import Matrix
     scn.frame_set(F0); upd(); tr = _conf_surf(); n_fix = 0; gaps = []
     for o in [c for c in CONF if c.parent == a[1]]:
-        if not check_1112.ov(check_1112.wtree([o]), tr):
-            continue                                                         # already clear: leave it as beat 4-5 had it
+        mw0 = o.matrix_world
+        gap0 = min((mw0 @ v.co - tr.find_nearest(mw0 @ v.co)[0]).length for v in o.data.vertices)
+        if not check_1112.ov(check_1112.wtree([o]), tr) and gap0 <= 0.0025:
+            continue                                                         # clear and resting: leave it as beat 4-5 had it
         mw = o.matrix_world.copy(); c = mw.translation.copy()
         loc, nrm, _, _ = tr.find_nearest(c)
         if loc is None:
@@ -799,7 +808,7 @@ if '--overlap' in args:
     check_1112.run_conf(globals())
 if '--confcheck' in sys.argv:
     import check_1112
-    check_1112.run_conf(globals())
+    check_1112.run_conf(globals()); check_1112.conf_gaps(globals())
 out = arg('--out', '/tmp/claude-0/b1112')
 if arg('--frames'):
     os.makedirs(out, exist_ok=True)

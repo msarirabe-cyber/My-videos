@@ -250,3 +250,16 @@ def run_conf(g):
             if n:
                 bad.setdefault(o.name, []).append(f)
     print('CONF body pieces', len(body), 'pieces-with-overlap', len(bad), {k: (len(v), v[:4]) for k, v in bad.items()})
+
+
+def conf_gaps(g):
+    """min distance (mm) from each body confetti piece's vertices to the nearest surface, at F0 and F1"""
+    scn = g['scn']; a, _ = g['IDI']; seat = g['seat']
+    body = [o for o in g['CONF'] if o.parent == a[1]]
+    surf = [o for o in a[2] + g['gel'] + [seat] + list(seat.children) + g['lower'] if o.type == 'MESH']
+    for f in (g['F0'], g['F1']):
+        scn.frame_set(f); S = wtree(surf); out = {}
+        for o in body:
+            mw = o.matrix_world
+            out[o.name] = round(min((mw @ v.co - S.find_nearest(mw @ v.co)[0]).length for v in o.data.vertices) * 1000, 2)
+        print('CONFGAP', f, 'min', min(out.values()), 'max', max(out.values()), {k: v for k, v in out.items() if v > 1.5 or v < 1.0})
