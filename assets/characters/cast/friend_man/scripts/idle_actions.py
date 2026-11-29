@@ -1,6 +1,6 @@
 """friend_man__idle_stand and friend_man__idle_sit: calm human idles from CMU mocap (never frozen, never fidgety)
 + blinks every 2-6 s keyed on the eyelid bones (MakeHuman UpperLidClosed pose units, 4-frame blinks).
-idle_stand = CMU 113_21 'Standing Still' (calm, small head moves, weight shifts), 0-10 s.
+idle_stand = CMU 111_28 'Standing still' 0-4.8 s (upright, arms relaxed by the thighs, weight shifts), played twice with a 0.6 s cross-fade.
 idle_sit   = the seated stretch of CMU 111_09 'Get up from chair' (before he gets up), played at 0.45x speed and looped 4x with cross-fades
              -> slow breathing-like micro motion while seated; chair fitted under him (mocap.fit_chair).
     ~/bpyenv/bin/python idle_actions.py -- <base.blend> <out.blend> <results.json>"""
@@ -33,7 +33,7 @@ while run_end + 1 < len(hz) and hz[run_end + 1] < hz.min() + 0.03:
 t0, t1 = seated[0] / 30.0, max(seated[0] / 30.0 + 0.8, run_end / 30.0 - 0.15)
 print("SEATED", t0, t1)
 bpy.data.actions.remove(res.action)
-lib_clip.SPECIAL["idle_stand"] = [dict(clip="idle_still", start=0.0, end=10.0)]
+lib_clip.SPECIAL["idle_stand"] = [dict(clip="idle_standing", start=0.0, end=4.8, blend=0.6), dict(clip="idle_standing", start=0.0, end=4.8, blend=0.6)]
 # the calm seated stretch is short: loop it 4x with 0.6 s cross-fades (start/end poses are both calm seated)
 lib_clip.SPECIAL["idle_sit"] = [dict(clip="get_up_from_chair", start=t0, end=t1, speed=0.45, blend=0.6) for _ in range(4)]
 lib_clip.CHAIR.add("idle_sit")

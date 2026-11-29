@@ -462,7 +462,7 @@ def install_skin_capsules(mocap, body_name="FriendMan"):
     exec(compile(src, mocap.__file__, "exec"), mocap.__dict__)
 
 
-def lock_foot_rotation(mocap, T, M, contacts, ease=4):
+def lock_foot_rotation(mocap, T, M, contacts, ease=4, hips=None, floor_z=0.0, flat_below=0.06):
     """foot planting locks the ankle POSITION only; the CMU foot keeps turning a little while planted, so the toes
     swivel 1-2 cm over the floor. Hold the foot's world rotation (mean of the contact interval) while planted, eased
     in/out over `ease` frames; ankle position and the leg above are untouched."""
@@ -481,13 +481,27 @@ def lock_foot_rotation(mocap, T, M, contacts, ease=4):
             if (q[t] * q[t - 1]).sum() < 0:
                 q[t] *= -1
         i = 0
+        P = mocap.target_fk(T, M, hips) if hips is not None else None
+        rest_ank = T.head(side + 'Foot')[2] - floor_z
         while i < F:
             if not c[i]:
                 i += 1; continue
             j = i
             while j < F and c[j]:
                 j += 1
+            # a contact on the floor (not a ladder rung / stool ring): put the sole flat
+            flat = P is not None and (P[i:j, fj, 2].min() - floor_z - rest_ank) < flat_below
             qm = q[i:j].mean(0); qm /= np.linalg.norm(qm)
+            if flat:
+                # sole flat on the floor: the rest-pose foot orientation turned only about Z (keep the heading)
+                Rm = mocap.quat_to_mat(qm[None])[0]
+                R0 = T.R[fj]
+                y_now = Rm[:, 1].copy(); y_now[2] = 0
+                y_rest = R0[:, 1].copy(); y_rest[2] = 0
+                if np.linalg.norm(y_now) > 1e-6 and np.linalg.norm(y_rest) > 1e-6:
+                    a1 = np.arctan2(y_now[1], y_now[0]); a0 = np.arctan2(y_rest[1], y_rest[0])
+                    Rf = _rot(np.array([0, 0, 1.0]), a1 - a0) @ R0
+                    qm = mat_to_quat(Rf[None])[0]
             for t in range(max(0, i - ease), min(F, j + ease)):
                 if i <= t < j:
                     w = 1.0

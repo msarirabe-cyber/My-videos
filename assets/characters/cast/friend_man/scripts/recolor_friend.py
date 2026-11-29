@@ -104,3 +104,15 @@ out[bg] = 0
 out[(yy < 0.05) & (xx > 0.8)] = 0
 save(out, f"{OUT}/fm_jacket_diffuse.png")
 print("ok")
+
+# ---------------- casual tee NORMAL map: flatten the embossed MakeHuman logo (it showed as relief on the sleeve/chest)
+nd = np.asarray(Image.open(f"{D}/clothes/male_casualsuit06/male_casualsuit06_normal.png").convert('RGB')).astype(np.float32) / 255
+a = load(f"{D}/clothes/male_casualsuit06/male_casualsuit06_diffuse.png")
+yy, xx = grid(a)
+L = lum(a)
+logo = ((a[..., 0] - a[..., 2] > 0.08) | (L < 0.55)) & (yy < 0.25)
+m = np.asarray(Image.fromarray((logo * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(15))
+               .filter(ImageFilter.GaussianBlur(4))).astype(np.float32) / 255
+nd = nd * (1 - m[..., None]) + np.array([0.5, 0.5, 1.0]) * m[..., None]
+save(nd, f"{OUT}/male_casualsuit06_normal.png")
+print("normal ok")

@@ -190,14 +190,14 @@ for name in ("relaxed", "fist", "pointing"):
     if name == "fist":
         for F, ang in (("Index", (82, 96, 62)), ("Middle", (86, 98, 62)), ("Ring", (88, 98, 60)), ("Pinky", (90, 96, 58))):
             finger(rig, "Right", F, ang)
-        finger(rig, "Right", "Thumb", (22, 38, 42))
+        finger(rig, "Right", "Thumb", (34, 46, 40))          # thumb wrapped over the index/middle
     if name == "pointing":
         finger(rig, "Right", "Index", (0, 2, 2))
         for F, ang in (("Middle", (82, 96, 60)), ("Ring", (86, 96, 58)), ("Pinky", (88, 94, 56))):
             finger(rig, "Right", F, ang)
         finger(rig, "Right", "Thumb", (20, 34, 36))
     c, n, fwd, across = palm(rig, "Right")
-    d = (n * 0.4 + Vector((0.2, -1.0, 0.15))).normalized() if name != "pointing" else Vector((-0.6, -1.0, 0.2))
+    d = (n * 0.4 + Vector((0.2, -1.0, 0.15))).normalized() if name != "pointing" else Vector((-0.9, -1.0, 0.1))  # key-lit side
     stage_cam(c, d, 0.42 if name != "pointing" else 0.6)
     render(name)
 
@@ -310,7 +310,8 @@ if want("handshake"):
             bpy.context.scene.frame_set(bf)
             c, n, fw_, ac = palm(r, "Right")
             wrist = r.matrix_world @ r.pose.bones["RightHand"].head
-            target_palm = m + Vector((sx * 0.012, 0, 0))
+            # palms overlap, thumb webs together: each palm sits ~3.5 cm further along its own fingers
+            target_palm = m + Vector((sx * 0.012, 0, 0)) + Vector(fwd).normalized() * 0.035
             tgt = np.array(target_palm - (c - wrist))
             res.M = handpose.reach(T, res.M, res.hips, "Right", tgt)
             res.M = handpose.set_hand(T, res.M, "Right", range(len(res.M)), fwd, pn, palm_sign=sg)

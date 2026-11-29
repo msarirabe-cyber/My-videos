@@ -71,7 +71,7 @@ def cap_material(mat):
     bs.inputs['Specular IOR Level'].default_value = 0.2
     # alpha: texture alpha boosted (dense cap) but still feathered at the hairline
     mr = _new(nt, 'ShaderNodeMapRange', (-200, -100))
-    mr.inputs['From Min'].default_value = 0.0; mr.inputs['From Max'].default_value = 0.45
+    mr.inputs['From Min'].default_value = 0.2; mr.inputs['From Max'].default_value = 0.85   # soft, thin edge at the hairline
     nt.links.new(d.outputs['Alpha'], mr.inputs[0]); nt.links.new(mr.outputs[0], bs.inputs['Alpha'])
     vor = _new(nt, 'ShaderNodeTexVoronoi', (-600, -400)); vor.inputs['Scale'].default_value = 900.0
     bump = _new(nt, 'ShaderNodeBump', (200, -300)); bump.inputs['Strength'].default_value = 0.6
@@ -96,6 +96,9 @@ def strand_material(mat):
     mr = _new(nt, 'ShaderNodeMapRange', (-200, -150))
     mr.inputs['To Min'].default_value = 0.42; mr.inputs['To Max'].default_value = 0.6
     nt.links.new(info.outputs['Random'], mr.inputs[0]); nt.links.new(mr.outputs[0], h.inputs['Roughness'])
+    mm = _new(nt, 'ShaderNodeMapRange', (-200, 150))
+    mm.inputs['To Min'].default_value = 0.9; mm.inputs['To Max'].default_value = 0.99      # per-strand melanin variation
+    nt.links.new(info.outputs['Random'], mm.inputs[0]); nt.links.new(mm.outputs[0], h.inputs['Melanin'])
     nt.links.new(h.outputs[0], out.inputs[0])
 
 
@@ -156,8 +159,13 @@ def curly_hair(cap, count=60000, seed=7):
     ix = np.clip((uv[:, 0] % 1.0) * (W - 1), 0, W - 1).astype(int)
     iy = np.clip((uv[:, 1] % 1.0) * (H - 1), 0, H - 1).astype(int)
     alpha = px[iy, ix, 3]
-    keep = rng.random(len(P)) < np.clip(alpha * 1.6, 0, 1)
+    # soft, slightly irregular hairline: density ramps up over the cap's alpha edge, with fine noise
+    ramp = np.clip((alpha - 0.08) / 0.6, 0, 1) ** 1.3
+    keep = rng.random(len(P)) < ramp
     P, nrm, alpha = P[keep][:count], nrm[keep][:count], alpha[keep][:count]
+    zlow = np.clip((P[:, 2] - P[:, 2].min()) / 0.05, 0.0, 1.0)
+    keep2 = rng.random(len(P)) < 0.35 + 0.65 * zlow                     # thinner right at the nape edge
+    P, nrm, alpha = P[keep2], nrm[keep2], alpha[keep2]
     N = len(P)
     # comb direction: backwards/down over the head (world +Y back, -Z down), projected onto the tangent plane
     comb = np.array([0.0, 1.0, -0.35]); comb /= np.linalg.norm(comb)
@@ -167,7 +175,13 @@ def curly_hair(cap, count=60000, seed=7):
     K = 8                                   # points per strand
     turns = rng.uniform(1.2, 2.0, N)
     rad = rng.uniform(0.0009, 0.0016, N)    # coil radius
-    lift = rng.uniform(0.0035, 0.0060, N) * np.clip(alpha * 1.3, 0.55, 1.0)   # height of the curl off the scalp
+    # height of the curl off the scalp: shorter toward the hairline (natural taper), low-frequency patches so the
+    # top does not read as one uniform shell
+    patch = (np.sin(P[:, 0] * 61 + 1.3) * np.sin(P[:, 1] * 47 + 0.7) * np.sin(P[:, 2] * 53 + 2.1)) * 0.18 + 1.0
+    lift = rng.uniform(0.0032, 0.0062, N) * np.clip(alpha * 1.25, 0.35, 1.0) * patch
+    # tapered sides and nape (a short fade): the lower 7 cm of the cap get shorter and sparser toward the edge
+    taper = np.clip((P[:, 2] - P[:, 2].min()) / 0.07, 0.2, 1.0)
+    lift = lift * taper
     lean = rng.uniform(0.001, 0.003, N)
     ph = rng.uniform(0, 2 * np.pi, N)
     s = np.linspace(0, 1, K)

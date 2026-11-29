@@ -293,7 +293,7 @@ def process(rig, clip, base_loc):
         qs[:, i] = gaussian_filter1d(q[:, i], 1.5, axis=0, mode='nearest')
     qs /= np.linalg.norm(qs, axis=-1, keepdims=True)
     res.M = mocap.quat_to_mat(qs)
-    res.M = mocap_patch.lock_foot_rotation(mocap, T, res.M, res.info.get('contacts'))
+    res.M = mocap_patch.lock_foot_rotation(mocap, T, res.M, res.info.get('contacts'), hips=res.hips)
     res.M = mocap_patch.cap_elbows(T, res.M)
     res.M = mocap_patch.level_head(mocap, T, res.M)
     # local de-shake around back-and-forth frames (legs included only where the foot is not planted)
