@@ -80,12 +80,12 @@ def build_wedged():
     jp = cu.body_pts(jeans)
     near = jp[(jp[:, 2] < hip[2] + 0.02) & (jp[:, 1] > hip[1] - 0.10)]
     butt_z = near[:, 2].min(); hw = near[:, 0].max() - near[:, 0].min()
-    d_b = 0.30
+    d_b = 0.44                                  # beat 4-5 v2 seat (continuity at 8.10)
     holes = [(P[f, T.j(sd + 'UpLeg')], P[f, T.j(sd + 'Leg')]) for sd in ('Left', 'Right')]
-    w = hw + 2 * 0.014 + 0.004
-    seat_bottom = butt_z - 0.014 - 0.002
+    w = hw + 2 * 0.014 + 0.064
+    seat_bottom = butt_z - 0.014 - 0.002 - 0.008
     top = SW['top']
-    dx, dy = top.x - hip[0], top.y + 0.02 - hip[1]
+    dx, dy = top.x - hip[0], top.y - 0.02 - hip[1]
     off = np.array([dx, dy, 0.42 - seat_bottom])
     hl = []
     for h0, k0 in holes:
@@ -94,11 +94,16 @@ def build_wedged():
         t = (y_wall - h0[1]) / (k0[1] - h0[1]); p = h0 + t * (k0 - h0)
         v = k0 - h0; tilt = math.degrees(math.atan2(-v[1], -v[2]))
         hl.append((p[0] - top.x, p[2] - 0.42, tilt))
-    seat = props.bucket_seat(color=SW['color'], w=w, d=d_b, holes=hl, leg_r=0.11)
+    props.BUCKET['h_back'] = 0.32; props.BUCKET['h_front'] = 0.15
+    seat = props.bucket_seat(color=SW['color'], w=w, d=d_b, holes=hl, leg_r=0.13)
     props.hang_seat(SW, seat, 0.42)
     bpy.context.view_layer.update()
     # static seated pose on every frame of the segment
-    M = np.repeat(res.M[f:f + 1], N, 0).copy()
+    Mf = res.M[f].copy()
+    _Rl = mocap.rot_axis(np.array([1.0, 0, 0]), math.radians(8))     # sits 8 deg forward (as beat 4-5)
+    for _k in hp._subtree(T, T.j('Spine')):
+        Mf[_k] = _Rl @ Mf[_k]
+    M = np.repeat(Mf[None], N, 0).copy()
     hips = np.repeat((res.hips[f] + off)[None], N, 0).copy()
     res.M, res.hips = M, hips
     res.frames = (F0, F1)
@@ -418,8 +423,6 @@ def _fit_seat(seat, bodies, clear=0.008, spread=0.03, passes=4):
         seat.data.update(); bpy.context.view_layer.update()
         print('  FITSEAT pass', ps, 'vertices pushed', need, 'max push mm', round(float(np.linalg.norm(disp, axis=1).max() * 1000), 1))
     return passes
-print('TUCK', cu.tuck_jacket([o for o in mesh_i if o.name == 'Object_17'][0], SEAT))
-_fit_seat(SEAT, [o for o in mesh_i if o.name in ('Object_13', 'Object_17')])
 def _seat_tri_fix(seat, bodies, step=0.006, spread=0.025, iters=45):
     """triangle-exact: while any bucket triangle overlaps his jeans/jacket, push the vertices of those
     bucket triangles away from the body (along the body normal at the nearest point), spread smoothly"""
@@ -465,7 +468,6 @@ def _seat_tri_fix(seat, bodies, step=0.006, spread=0.025, iters=45):
             v.co = mwi @ Vector(tuple(V[j] + out[j]))
         seat.data.update(); bpy.context.view_layer.update()
     return n_ov
-print('TUCK2', cu.tuck_jacket([o for o in mesh_i if o.name == 'Object_17'][0], SEAT, margin=0.03))
 _seat_tri_fix(SEAT, [o for o in mesh_i if o.name in ('Object_13', 'Object_17')])
 # wedged recipe (closeups.wedged): jacket hem tucked into the bucket + Shrinkwrap OUTSIDE on jeans/jacket
 # (Shrinkwrap keep_outside dropped: the bucket is fitted to him instead, it fought the fitted rim)
