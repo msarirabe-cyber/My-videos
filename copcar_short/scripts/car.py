@@ -120,7 +120,7 @@ def _glass(glass):
     b = m.node_tree.nodes["Principled BSDF"]
     b.inputs['Base Color'].default_value = (0.02, 0.025, 0.03, 1)
     b.inputs['Roughness'].default_value = 0.02
-    b.inputs['Transmission Weight'].default_value = 0.65     # dark tint: the inside stays hidden at night
+    b.inputs['Transmission Weight'].default_value = 0.08     # dark tint: the inside stays hidden at night
     b.inputs['IOR'].default_value = 1.05
     b.inputs['Specular IOR Level'].default_value = 0.8
     glass.data.materials.clear(); glass.data.materials.append(m)

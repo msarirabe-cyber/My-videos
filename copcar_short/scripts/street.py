@@ -1,6 +1,6 @@
 """Night suburban street for copcar_short.
 Layout (metres): road along Y, 8 m wide (x -4..4), 15 cm curbs, 1.8 m sidewalks, lawns, houses ~15 m from the centre.
-The GREY CAR is parked at the west curb (x = -2.95) facing -Y, its driver door (+X) toward the road.
+The GREY CAR is parked at the west curb (x = -2.6) facing -Y, its driver door (+X) toward the road.
     import street; S = street.build()
 Assets: assets/buildings/suburban_house + suburban_shabby_house (CC BY), Poly Haven (CC0): asphalt_02,
 concrete_pavement, grass_path_2, street_lamp_01, shrub_01/02, fire_hydrant, qwantani_night_puresky."""
@@ -11,8 +11,10 @@ import assets_load, car, sedan
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..", "..")
 PH = os.path.join(HERE, "..", "polyhaven")
-CAR_AT = Vector((-2.95, 0.0, 0.0))
-LAMP_AT = Vector((-4.85, 2.6, 0.15))        # streetlight just behind the grey car, on the sidewalk
+ROAD = 3.2                                   # half width of the asphalt (6.4 m residential street)
+CAR_AT = Vector((-2.2, 0.0, 0.0))
+SEDAN_B_AT = (1.95, 0.3)                      # the locked car the idiot tries first, across the street
+LAMP_AT = Vector((-ROAD - 0.85, 2.6, 0.15))        # streetlight just behind the grey car, on the sidewalk
 
 
 def _img(path, colour=True):
@@ -148,12 +150,12 @@ def build(with_sedans=True):
     curbm = pbr("curb", "concrete_pavement", 1.0, tint=(0.85, 0.85, 0.85))
     grass = pbr("lawn", "grass_path_2", 2.0, tint=(0.55, 0.75, 0.45), rough_add=0.2)
     Y0, Y1 = -60, 60
-    _box("Road", -4.0, 4.0, Y0, Y1, -0.05, 0.0, asphalt)
+    _box("Road", -ROAD, ROAD, Y0, Y1, -0.05, 0.0, asphalt)
     for s in (-1, 1):
-        _box(f"Curb{s}", s * 4.0 if s > 0 else -4.2, s * 4.2 if s > 0 else -4.0, Y0, Y1, -0.05, 0.15, curbm, bevel=0.02)
-        x0, x1 = sorted((s * 4.2, s * 6.0))
+        _box(f"Curb{s}", *sorted((s * ROAD, s * (ROAD + 0.2))), Y0, Y1, -0.05, 0.15, curbm, bevel=0.02)
+        x0, x1 = sorted((s * (ROAD + 0.2), s * (ROAD + 2.0)))
         _box(f"Sidewalk{s}", x0, x1, Y0, Y1, -0.05, 0.15, concrete, bevel=0.01)
-        x0, x1 = sorted((s * 6.0, s * 40.0))
+        x0, x1 = sorted((s * (ROAD + 2.0), s * 40.0))
         _box(f"Lawn{s}", x0, x1, Y0, Y1, -0.05, 0.13, grass)
     # houses (scaled to 7 m roof ridge), facing the road
     H = os.path.join(ROOT, "assets", "buildings")
@@ -167,11 +169,11 @@ def build(with_sedans=True):
     C["root"].matrix_world = Matrix.Translation(CAR_AT) @ C["root"].matrix_world
     C["at"] = CAR_AT.copy()
     if with_sedans:
-        sedan.build("maroon", at=(-2.9, -11.5), heading_deg=0, name="SedanA")
-        sedan.build("beige", at=(2.9, 9.0), heading_deg=180, name="SedanB")
-    lamps = [streetlight(LAMP_AT), streetlight((-4.85, -26.0, 0.15)), streetlight((4.85, 22.0, 0.15), 180)]
+        sedan.build("maroon", at=(-2.2, -8.6), heading_deg=0, name="SedanA")
+        S_B = sedan.build("beige", at=SEDAN_B_AT, heading_deg=180, name="SedanB")
+    lamps = [streetlight(LAMP_AT), streetlight((-ROAD - 0.85, -26.0, 0.15)), streetlight((ROAD + 0.85, 16.0, 0.15), 180)]
     # shrubs along the lawns, a hydrant by the curb
     for at, rot in (((-7.5, 9.0, 0.13), 0), ((7.2, -6.0, 0.13), 90), ((-7.2, -7.0, 0.13), 30)):
         _place(_gltf("shrub_01"), at, rot)
-    _place(_gltf("fire_hydrant", keep={"fire_hydrant", "fire_hydrant_cap_01", "fire_hydrant_chain"}), (-4.75, -8.0, 0.15), 90)
-    return dict(car=C, lamps=lamps)
+    _place(_gltf("fire_hydrant", keep={"fire_hydrant", "fire_hydrant_cap_01", "fire_hydrant_chain"}), (-ROAD - 0.75, -8.0, 0.15), 90)
+    return dict(car=C, lamps=lamps, sedanB=S_B if with_sedans else None)

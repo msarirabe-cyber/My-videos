@@ -11,16 +11,8 @@ import cast, mocap
 
 
 def _bvh(objs):
-    dg = bpy.context.evaluated_depsgraph_get()
-    import bmesh
-    bm = bmesh.new()
-    for o in objs:
-        e = o.evaluated_get(dg); me = e.to_mesh()
-        b2 = bmesh.new(); b2.from_mesh(me); b2.transform(e.matrix_world)
-        tmp = bpy.data.meshes.new("tmp"); b2.to_mesh(tmp); b2.free(); bm.from_mesh(tmp); bpy.data.meshes.remove(tmp)
-        e.to_mesh_clear()
-    t = BVHTree.FromBMesh(bm); bm.free()
-    return t
+    from safebvh import world_bvh
+    return world_bvh(objs)
 
 
 def _ray(tree, o, d):

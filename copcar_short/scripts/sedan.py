@@ -17,7 +17,8 @@ def _police_islands(obj):
     for c in comps:
         P = co[c]; mn = P.min(0); mx = P.max(0)
         bar = mn[2] > 1.2 and mn[1] > -0.72 and mx[1] < -0.4
-        spot = mn[2] > 1.24 and abs((mn[0] + mx[0]) / 2) > 0.5 and mn[1] > 0.0 and mx[1] < 0.25
+        # everything mounted on the roof (beacon, spot lamps, their mounts): starts above the roof skin (1.27 m)
+        spot = mn[2] > 1.27
         if bar or spot:
             out += c
     return out

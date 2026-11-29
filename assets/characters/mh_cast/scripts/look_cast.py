@@ -128,14 +128,8 @@ def _bone_parent(o, rig, bone):
 
 
 def _evaluated_bvh(obj):
-    from mathutils.bvhtree import BVHTree
-    dg = bpy.context.evaluated_depsgraph_get()
-    e = obj.evaluated_get(dg)
-    me = e.to_mesh()
-    bm = bmesh.new(); bm.from_mesh(me); bm.transform(e.matrix_world)
-    t = BVHTree.FromBMesh(bm)
-    bm.free(); e.to_mesh_clear()
-    return t
+    from safebvh import world_bvh
+    return world_bvh([obj])
 
 
 def _ray_hit(objs, origin, direction):

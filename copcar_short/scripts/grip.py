@@ -12,15 +12,8 @@ LIMIT = {1: 90, 2: 105, 3: 80}
 
 
 def bvh(objs):
-    dg = bpy.context.evaluated_depsgraph_get()
-    bm = bmesh.new()
-    for o in objs:
-        e = o.evaluated_get(dg); me = e.to_mesh()
-        b2 = bmesh.new(); b2.from_mesh(me); b2.transform(e.matrix_world)
-        tmp = bpy.data.meshes.new("_t"); b2.to_mesh(tmp); b2.free(); bm.from_mesh(tmp); bpy.data.meshes.remove(tmp)
-        e.to_mesh_clear()
-    t = BVHTree.FromBMesh(bm); bm.free()
-    return t
+    from safebvh import world_bvh
+    return world_bvh(objs)
 
 
 def _seg_dist(tree, a, b, n=5):

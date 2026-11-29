@@ -3,3 +3,5 @@ __pycache__/
 index_full.zip
 *_full.zip
 *_short/*.zip
+copcar_short/*.blend
+**/__pycache__/
