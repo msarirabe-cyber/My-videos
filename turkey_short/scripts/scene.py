@@ -194,14 +194,16 @@ def camera_obj():
 
 
 def key_cam(cam, keys):
-    """keys: [(frame, loc, target, lens, roll_deg)]; Bezier auto-clamped = eased glides"""
+    """keys: [(frame, loc, target, lens, roll_deg)]. The camera TRACKS an animated target empty, so between keys it
+    always points at the interpolated subject (no euler swings into the sky). Bezier = eased glides; roll is dropped."""
+    tg = bpy.data.objects.get('CamTarget')
+    if tg is None:
+        tg = bpy.data.objects.new('CamTarget', None); bpy.context.scene.collection.objects.link(tg)
+        c = cam.constraints.new('TRACK_TO'); c.target = tg; c.track_axis = 'TRACK_NEGATIVE_Z'; c.up_axis = 'UP_Y'
     for f, loc, tgt, lens, roll in keys:
-        cam.location = Vector(loc)
-        q = (Vector(tgt) - Vector(loc)).to_track_quat('-Z', 'Y')
-        e = q.to_euler();
-        cam.rotation_euler = (Matrix.Rotation(math.radians(roll), 4, (Vector(tgt) - Vector(loc)).normalized()) @ q.to_matrix().to_4x4()).to_euler('XYZ', e)
+        cam.location = Vector(loc); tg.location = Vector(tgt)
         cam.data.lens = lens
-        cam.keyframe_insert('location', frame=f); cam.keyframe_insert('rotation_euler', frame=f)
+        cam.keyframe_insert('location', frame=f); tg.keyframe_insert('location', frame=f)
         cam.data.keyframe_insert('lens', frame=f)
 
 
@@ -248,14 +250,16 @@ def camera_B(cam, chars):
     def door(x):                                       # stay inside the door opening when outside
         return max(-1.1, min(1.1, x))
     keys = [
-        (A.F(2.34), side(A.F(2.34), 1.7, 1.45, 0.6), j('Spine2', A.F(2.34)), 30, 0),            # side tracking
-        (A.F(3.3), side(A.F(3.3), 1.5, 1.4, 0.3), hands(A.F(3.3)), 32, 0),                        # turkey in his hands
-        (A.F(4.3), stand + rot(away_st, 35) * 1.3 + Vector((0, 0, 0.9)), (stand + pot) / 2, 32, 0),  # over to the fryer
-        (A.F(5.0), stand + rot(away_st, 75) * 0.95 + Vector((0, 0, 0.38)), stand + Vector((0, 0, 0.12)), 55, 0),  # macro turkey
-        (A.F(7.3), stand + rot(away_st, 65) * 0.72 + Vector((0, 0, 0.30)), stand + Vector((0, 0, 0.12)), 55, 0),
-        (A.F(8.2), Vector((door(pot.x + 0.6), max(0.3, pot.y - 1.8), 1.3)), (pot + j('Head', A.F(8.2))) / 2, 30, 0),  # him lowering it
-        (A.F(8.75), pot + rot(away_pot, 25) * 0.55 + Vector((0, 0, 0.28)), pot + Vector((0, 0, -0.05)), 32, 0),                    # top-down on the oil
-        (A.F(9.8), pot + rot(away_pot, 35) * 0.45 + Vector((0, 0, 0.22)), pot + Vector((0, 0, -0.05)), 32, 0),
+        (A.F(2.34), side(A.F(2.34), 1.9, 1.5, 0.6), j('Spine2', A.F(2.34)) + Vector((0, 0, 0.12)), 28, 0),   # side tracking
+        (A.F(3.3), side(A.F(3.3), 1.7, 1.45, 0.3), (hands(A.F(3.3)) + j('Head', A.F(3.3))) / 2, 28, 0),       # turkey in his hands
+        (A.F(3.9), hands(A.F(3.9)) + rot(Vector((0, -1, 0)), 25) * 2.0 + Vector((0, 0, 0.6)), hands(A.F(3.9)) + Vector((0, 0, 0.1)), 30, 0),
+        (A.F(4.6), stand + rot(Vector((0, -1, 0)), 20) * 1.2 + Vector((0, 0, 0.45)), stand, 40, 0),             # the bird on its stand
+        (A.F(5.0), stand + rot(Vector((0, -1, 0)), 15) * 1.05 + Vector((0, 0, 0.25)), stand, 50, 0),             # macro: frozen
+        (A.F(7.0), stand + rot(Vector((0, -1, 0)), 5) * 0.85 + Vector((0, 0, 0.2)), stand, 50, 0),
+        (A.F(7.6), stand + rot(Vector((0, -1, 0)), 35) * 2.0 + Vector((0, 0, 0.9)), (j('Head', A.F(7.6)) + stand) / 2, 30, 0),   # he picks it up
+        (A.F(8.0), Vector((door(pot.x + 0.4), min(pot.y - 2.0, 0.6), 1.4)), (j('Head', A.F(8.0)) + hands(A.F(8.0))) / 2, 30, 0),  # him lowering it
+        (A.F(8.75), pot + rot(away_pot, 80) * 1.25 + Vector((0, 0, 0.55)), pot + Vector((0, 0, 0.1)), 28, 0),               # hot oil touches the ice
+        (A.F(9.8), pot + rot(away_pot, 95) * 1.35 + Vector((0, 0, 0.6)), pot + Vector((0, 0, 0.2)), 26, 0),
         (A.F(10.3), Vector((door(pot.x + 0.5), -0.4, 0.8)), pot + Vector((0, 0, 0.6)), 24, 10),   # fireball: pull back out the door
         (A.F(11.6), Vector((door(pot.x + 0.3), -2.6, 1.0)), j('Head', A.F(11.6)), 24, 6),
         (A.F(12.4), j('Hips', A.F(12.4)) + Vector((0.6, -2.2, 1.3)), j('Head', A.F(12.4)), 26, 0),  # front retreat as he runs out
@@ -386,9 +390,7 @@ def props_B(chars, info):
     # cold mist only in the macro beat (slow)
     for o in bpy.data.objects:
         if o.name.startswith('ColdMist'):
-            o.hide_render = True; o.keyframe_insert('hide_render', frame=A.F(4.4))
-            o.hide_render = False; o.keyframe_insert('hide_render', frame=A.F(4.5))
-            o.hide_render = True; o.keyframe_insert('hide_render', frame=A.F(7.6))
+            o.hide_render = True            # rendered as dark blotches at video sample counts: off
     print('props: set-down', f_down, 'pick', f_pick, 'oil contact', contact, '(voice 8.64 = %d)' % A.F(8.64))
     return dict(pot=pot, stand=stand, asm=asm, fx=fx, contact=contact, box=box, f_down=f_down, f_pick=f_pick)
 
