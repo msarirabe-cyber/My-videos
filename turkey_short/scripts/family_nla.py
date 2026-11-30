@@ -81,6 +81,28 @@ def place(ch, xy, heading):
     bpy.context.view_layer.update()
 
 
+def ground(ch, f):
+    """library idles can hover 1-2 cm (woman README): drop the character so the lowest sole point is on z=0"""
+    rig = ch['rig']; top = rig
+    while top.parent is not None:
+        top = top.parent
+    bpy.context.scene.frame_set(f)
+    dg = bpy.context.evaluated_depsgraph_get()
+    zmin = None
+    for o in ch['meshes']:
+        if o.hide_render or o.type != 'MESH':
+            continue
+        e = o.evaluated_get(dg); me = e.to_mesh()
+        co = np.empty(len(me.vertices) * 3); me.vertices.foreach_get('co', co)
+        mw = np.array(e.matrix_world); z = (co.reshape(-1, 3) @ mw[:3, :3].T + mw[:3, 3])[:, 2].min()
+        e.to_mesh_clear()
+        zmin = z if zmin is None else min(zmin, z)
+    if zmin is not None and abs(zmin) > 0.002:
+        top.location.z -= zmin
+        bpy.context.view_layer.update()
+    return zmin
+
+
 def strip(ch, act, f_start, f_end, a0, a1):
     """NLA strip of library action frames a0..a1 (1-based clip seconds -> frames) stretched over f_start..f_end"""
     rig = ch['rig']
@@ -183,6 +205,7 @@ def build(chars, idiot_end_xy, fam_c, f_start, f_end, arrive):
         act = library_action(ch['dir'], name, clip)
         place(ch, pos[role], hd + turn[role])
         strip(ch, act, f_start, f_end, a0, a1)
+        ground(ch, f_start + 30)
         ov = bpy.data.actions.new(f'{role}_face_head')
         ch['rig'].animation_data.action = ov
         ch['rig'].animation_data.action_blend_type = 'COMBINE'
