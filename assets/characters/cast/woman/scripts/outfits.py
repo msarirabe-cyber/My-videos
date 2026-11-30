@@ -12,8 +12,15 @@ def names(rig):
     return list(info(rig)["objects"])
 
 
+# sole thickness differs per pair of shoes: the rig object is moved up/down so every outfit stands on the floor
+# (measured in rest pose: casual sneakers 0, work flats 1.3 cm thinner, jacket boots 0.7 cm thicker)
+SOLE_DZ = {"casual": 0.0, "work": -0.013, "jacket": 0.007}
+
+
 def set_outfit(rig, name):
     d = info(rig)
+    old = rig.get("outfit", "casual")
+    rig.location.z += SOLE_DZ.get(name, 0.0) - SOLE_DZ.get(old, 0.0)
     assert name in d["objects"], (name, list(d["objects"]))
     body = bpy.data.objects[rig.name[:-4]]
     for k, objs in d["objects"].items():

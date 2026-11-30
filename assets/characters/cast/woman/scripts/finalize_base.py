@@ -10,6 +10,12 @@ look_woman.apply()
 for pb in rig.pose.bones:
     pb.rotation_mode = "QUATERNION"   # library actions key quaternions
 T = limits.add_constraints(rig)
+import slim_clothes
+pp = rig.data.pose_position; rig.data.pose_position = 'REST'; bpy.context.view_layer.update()
+body = bpy.data.objects["Woman"]
+print("SLIM work", slim_clothes.slim(body, bpy.data.objects["Woman.male_casualsuit01"], ease=0.008, keep=0.25))
+print("SLIM jacket", slim_clothes.slim(body, bpy.data.objects["Woman.male_casualsuit05"], ease=0.016, keep=0.3))
+rig.data.pose_position = pp; bpy.context.view_layer.update()
 outfits.set_outfit(rig, "casual")
 expressions.set(rig, "neutral")
 bpy.context.scene.render.fps = 30

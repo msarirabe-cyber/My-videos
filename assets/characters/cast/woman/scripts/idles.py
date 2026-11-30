@@ -1,5 +1,5 @@
 """woman__idle_stand and woman__idle_sit (CLAUDE 10.3 / 10.12 A): calm, alive, never frozen, never fidgety.
-idle_stand: CMU 113_21 'Standing Still' (calm standing, breathing, small weight shifts + head settles), 10 s,
+idle_stand: CMU 111_28 'Standing still' (arms relaxed at the sides, breathing, small weight shifts), 10 s,
             extra-calm smoothing on the upper body, blinks every 2-6 s (eased, 4 frames).
 idle_sit  : CMU 111_09 'Get up from chair' - only its calm seated first 1.6 s, played slowed (0.6x) forward /
             backward / forward (a ping-pong of real seated mocap, ~8 s), on a fitted chair; blinks.
@@ -82,14 +82,14 @@ def finish(name, res, r, obstacles=()):
 
 
 # ---------------- standing idle
-seq = mocap.Sequence(fps=30); seq.add("idle_still", start=0.5, end=10.5)
+seq = mocap.Sequence(fps=30); seq.add("idle_standing", start=6.0, end=15.8)
 res = mocap.apply(rig, seq, start_frame=1, at=(0, 0), heading=0, name="woman__idle_stand")
 r = {}
 libtools.smooth_action(rig.animation_data.action, 2.0, skip={"Hips", "LeftUpLeg", "RightUpLeg", "LeftLeg",
                                                             "RightLeg", "LeftFoot", "RightFoot"})
 calm_head(rig.animation_data.action)
 pipeline.process(rig, res, "woman__idle_stand", r, lying=False, obstacles=[], T=T)
-level_head(rig.animation_data.action, *res.frames)
+libtools.level_head(rig, rig.animation_data.action, *res.frames, keep=0.25)
 blinks(*res.frames, seed=3)
 finish("woman__idle_stand", res, r)
 rig.animation_data.action = None
@@ -119,7 +119,7 @@ libtools.smooth_action(rig.animation_data.action, 2.0, skip={"Hips", "LeftUpLeg"
                                                             "RightLeg", "LeftFoot", "RightFoot"})
 calm_head(rig.animation_data.action)
 pipeline.process(rig, res, "woman__idle_sit", r, lying=False, obstacles=chair, T=T)
-level_head(rig.animation_data.action, *res.frames)
+libtools.level_head(rig, rig.animation_data.action, *res.frames, keep=0.25)
 blinks(*res.frames, seed=5)
 finish("woman__idle_sit", res, r, chair)
 for o in chair:

@@ -103,7 +103,7 @@ The `woman__idle_stand` / `woman__idle_sit` rows come first.
 
 | action | frames (30 fps) | mocap.check (final pose) | jitter / joint-limit scan | notes | result |
 |---|---|---|---|---|---|
-| woman__idle_stand | 301 | floor 0, props 0, self 0, knee/elbow 0, slide 0.35 cm | 0 shaky frames, limits 0 |  | OK |
+| woman__idle_stand | 295 | floor 0, props 0, self 0, knee/elbow 0, slide 0.45 cm | 0 shaky frames, limits 0 |  | OK |
 | woman__idle_sit | 236 | floor 0, props 0, self 0, knee/elbow 0, slide 0.46 cm | 0 shaky frames, limits 0 |  | OK |
 | woman__walk | 194 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm | 0 shaky frames, limits 0 |  | OK |
 | woman__walk_casual | 89 | floor 0, props 0, self 0, knee/elbow 0, slide 0.94 cm | 0 shaky frames, limits 0 |  | OK |
@@ -167,7 +167,7 @@ The `woman__idle_stand` / `woman__idle_sit` rows come first.
 | woman__idle_still | 341 | floor 0, props 0, self 0, knee/elbow 0, slide 0.5 cm | 0 shaky frames, limits 0 |  | OK |
 | woman__cheer | 204 | floor 0, props 0, self 0, knee/elbow 0, slide 0.62 cm | 0 shaky frames, limits 0 |  | OK |
 | woman__walk_frustrated | 361 | floor 0, props 0, self 0, knee/elbow 0, slide 0.96 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__walk_frustrated_2 | 361 | floor 0, props 0, self 0, knee/elbow 0, slide 0.58 cm | 4 shaky frames, limits 0 |  | BROKEN: right hand flips 133 deg in the last 4 frames of the 12 s section (source marker glitch) - use frames 1-350 |
+| woman__walk_frustrated_2 | 361 | floor 0, props 0, self 0, knee/elbow 0, slide 0.58 cm | 4 shaky frames, limits 0 | edge frames cropped | BROKEN: both forearms/hands flip for 4 frames (source marker glitch inside the 12 s section; the last 10 frames were also cropped) - use 'walk_frustrated' or re-retarget another section |
 | woman__buy_handover | 179 | floor 0, props 0, self 0, knee/elbow 0, slide 0.34 cm | 0 shaky frames, limits 0 |  | OK |
 | woman__pay_handover | 240 | floor 0, props 0, self 0, knee/elbow 0, slide 13.36 cm | 0 shaky frames, limits 0 |  | BROKEN: right foot shuffles 13 cm along the floor during the weight shift (the actor drags the foot); use frames before/after the shuffle |
 | woman__pass_object | 229 | floor 0, props 0, self 0, knee/elbow 0, slide 0.68 cm | 0 shaky frames, limits 0 |  | OK |

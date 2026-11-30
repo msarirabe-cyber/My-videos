@@ -1,4 +1,4 @@
-"""mocap_library.mp4 frames: ~1.2 s of every woman__<clip> action (the most active stretch), one after another,
+"""mocap_library.mp4 frames (spp <= 4 = fast low-sample review render): ~1 s of every woman__<clip> action (the most active stretch), one after another,
 3/4 front camera that follows the hips smoothly (no on-screen text; the clip order is listed in the README).
 Props the clip was checked against (chair seat / ladder boxes) are shown as simple wooden pieces.
 ~/bpyenv/bin/python library_video.py -- <woman.blend> <library.blend> <outdir> <spp> <res_w> [clip,clip,...]"""
@@ -21,19 +21,27 @@ for o in bpy.data.objects:
     for m in getattr(o, "modifiers", []):
         if m.type == 'SUBSURF':
             m.render_levels = 1
-mhlook.stage(); mhlook.render_settings(W, int(W * 16 / 9), spp)
+mhlook.stage(); mhlook.render_settings(W, int(W * 16 / 9), max(spp, 1))
+if spp <= 4:
+    # fast review render (~2500 frames, CPU only - Workbench/EEVEE need a GPU): few samples + denoiser, short paths
+    sc_ = bpy.context.scene
+    sc_.cycles.max_bounces = 3; sc_.cycles.diffuse_bounces = 1; sc_.cycles.glossy_bounces = 1
+    sc_.cycles.transparent_max_bounces = 6; sc_.cycles.caustics_reflective = False; sc_.cycles.caustics_refractive = False
+    sc_.render.use_persistent_data = True
 sc = bpy.context.scene
 sc.render.image_settings.file_format = 'JPEG'
 bd = bpy.data.objects["Backdrop"]
 lights = [o for o in bpy.data.objects if o.type == 'LIGHT']
 L0 = {o.name: o.location.copy() for o in lights}
+bpy.context.view_layer.update()
+L0M = {o.name: o.matrix_world.copy() for o in lights}
 order = [l.split(",")[0] for l in open(os.path.join(common.ROOT, "mocap", "clips.csv")).read().split("\n")[1:] if l]
 clips = only or order
 wood = bpy.data.materials.new("wood"); wood.use_nodes = True
 wood.node_tree.nodes["Principled BSDF"].inputs['Base Color'].default_value = (0.24, 0.13, 0.06, 1)
 idx = 0
 log = []
-N = 36                       # frames per clip (1.2 s)
+N = 30                       # frames per clip (1.0 s)
 for clip in clips:
     act = bpy.data.actions.get("woman__" + clip)
     if act is None:
@@ -62,9 +70,20 @@ for clip in clips:
             bv = o.modifiers.new("b", 'BEVEL'); bv.width = 0.006; bv.segments = 2
             o.data.materials.append(wood); made.append(o)
     c = Hs[best:best + n].mean(0)
-    bd.location = (c[0], c[1] + 0.3, 0)
+    # she is filmed from her front-left (3/4), whichever way she faces in this stretch
+    sc.frame_set(f0 + best + n // 2)
+    mw = rig.matrix_world
+    lr = (mw @ rig.pose.bones["LeftUpLeg"].head) - (mw @ rig.pose.bones["RightUpLeg"].head)
+    face = Vector((0, 0, 1)).cross(lr) * -1
+    face.z = 0
+    face = face.normalized() if face.length > 1e-6 else Vector((0, -1, 0))
+    side = Vector((0, 0, 1)).cross(face).normalized()          # her left
+    # backdrop wall + lights turned so the wall is always behind her as seen from the camera
+    rz = math.atan2(face.x, -face.y)
+    Rm = Matrix.Rotation(rz, 4, 'Z')
+    bd.location = (c[0], c[1], 0); bd.rotation_euler.z = rz
     for o in lights:
-        o.location = L0[o.name] + Vector((c[0], c[1], 0))
+        o.matrix_world = Matrix.Translation(Vector((c[0], c[1], 0))) @ Rm @ L0M[o.name]
     for k in range(n):
         f = f0 + best + k
         sc.frame_set(f)
@@ -73,7 +92,7 @@ for clip in clips:
         tgt = Vector((h[0], h[1], 0.45 if lying else 0.9))
         t = k / max(n - 1, 1)
         dist = 3.6 if not lying else 3.2
-        cam = tgt + Vector((-0.55, -0.83, 0.18)).normalized() * dist * (1.0 - 0.06 * t)
+        cam = tgt + (face * 0.83 + side * 0.55 + Vector((0, 0, 0.18))).normalized() * dist * (1.0 - 0.06 * t)
         mhlook.camera(tuple(cam), tuple(tgt), 35)
         sc.render.filepath = os.path.join(outd, f"lib_{idx:05d}.jpg")
         bpy.ops.render.render(write_still=True)
