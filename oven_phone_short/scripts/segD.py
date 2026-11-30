@@ -66,7 +66,7 @@ def build(res_xy=(720, 1280), samples=16):
     seq.add('place_object', start=3.3, end=3.9, blend=0.15)       # straighten up
     seq.add('idle_standing', start=0.0, end=1.5, blend=0.4)
     seq.add('surprised', start=4.0, end=4.9, blend=0.3)          # startled jump back, hands up
-    seq.add('walk', start=0.6, end=2.3, blend=0.45, turn=WALK_TURN, speed=0.95)   # walks away out of the aisle
+    seq.add('walk', start=0.6, end=2.05, blend=0.45, turn=WALK_TURN, speed=0.95)   # walks away out of the aisle
     seq.add('idle_standing', start=1.0, end=4.0, blend=0.45)
     res = cast.mocap_apply(rig, seq, start_frame=F0, at=HIPS0, heading=0)
     print('MARKS', [(F0 + a, F0 + b) for a, b in res.info['marks']])
@@ -79,7 +79,7 @@ def build(res_xy=(720, 1280), samples=16):
     res.M = mocap.slerp_mats(res.M, np.broadcast_to(res.M[iref], res.M.shape), np.broadcast_to(wb[:, None], res.M.shape[:2]))
     res.hips = res.hips.copy(); res.hips[:, 2] += (res.hips[iref, 2] - res.hips[:, 2]) * wb
     motion.warp(res, [(F0, HIPS0), (300, HIPS0), (322, (3.33, 1.08)), (342, (3.33, 1.05)), (366, (3.33, 1.06)), (385, (3.33, 1.30)),
-                      (408, (3.33, 1.32)), (418, (3.33, 1.26)), (428, (3.30, 1.30))], start_frame=F0)
+                      (408, (3.33, 1.32)), (418, (3.33, 1.26)), (428, (3.30, 1.40)), (440, (2.37, 1.42)), (452, (1.57, 1.32))], start_frame=F0)
     cast.rewrite(rig, res)
 
     # ---- handle path (door keyed) and its rotation
@@ -467,7 +467,7 @@ def fire(S):
     spots.append(((3.33, 2.38, 0.875), 0.55, 0.65, F1 + 3, 8))
     # cabinet fronts (lower cabinets, flames licking up their doors)
     for i, x in enumerate((2.55, 4.20)):
-        spots.append(((x, 2.13, 0.05), 0.5, 0.85, F1 + 18 + 6 * i, 12))
+        spots.append(((x, 2.15, 0.05), 0.36, 0.85, F1 + 18 + 6 * i, 12))
     # tall flames climbing the wall from the counter top + smaller ones in front (depth variety)
     for i, (x, h) in enumerate(((2.78, 1.15), (3.92, 1.05), (4.62, 0.9), (2.42, 0.95))):
         spots.append(((x, 2.55, top), 0.6, h, F1 + 20 + 6 * i, 14))
