@@ -13,8 +13,8 @@ Built with **MPFB2 / MakeHuman (CC0)**, smooth realistic skin, rim-lit test rend
 | `outfits.png` | every outfit, front + back |
 | `expressions.png` | neutral, smile, big smile, shock, sad, angry, disgusted, blink, talk (AA), talk (O), look left, look right, side, back of the head |
 | `hands.png` | relaxed hand, fist, pointing, cup grip, handle grip, handshake |
-| `mocap_test.mp4` | walk -> wave hello with a smile -> sit down on a chair, blinks (540x960) |
-| `mocap_library.mp4` | ~1.2 s of every library action in csv order (index: `library_video_index.json`) |
+| `mocap_test.mp4` | wave hello with a smile -> sit down on a chair -> stand up -> walk away, blinks (540x960, 6.3 s); contact sheet `stills/mocap_test_contact.jpg`. Known: the CMU 'wave hello' reads as a hand to the forehead, right foot slides 3.25 cm while sitting down |
+| `mocap_library.mp4` | ~1 s (the most active second) of every action, idles first then csv order, 288x512 fast review render - start times in `library_video_index.json`; contact sheet `stills/mocap_library_contact.jpg`. Rendered before the final shoe fix (soles may look slightly lifted, socks visible at the shins) |
 | `library_report.json` | every scan number per action |
 | `QA_REPORT.md` | scan tables + the independent review |
 | `scripts/` | everything needed to rebuild (see Rebuild) |
