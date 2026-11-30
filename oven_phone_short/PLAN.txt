@@ -1,12 +1,12 @@
 OVEN PHONE - shot plan (Whisper-timed: whisper_words.json). Voice: microwave_script_voice_1.2x_slow_subscribe.mp3 (16.25 s). Render 0-17.20 s = frames 1-516 @30 fps (frame = round(t*30)+1).
 Cast: MakeHuman Cool Man at home (assets/characters/mh_cast/idiot_home.blend). Phone always in his LEFT hand (the mocap clips use the left hand to reach/pick/place).
-One continuous camera; ONE soft 6-frame dissolve at 3.05 s (bathroom -> desk, a jump in place). No text except the IDIOT pop-up (0-1.4 s). No subtitles, no music.
+One continuous camera; ONE soft 6-frame dissolve at 3.05 s (bathroom -> desk, a jump in place). No text on screen (owner 2026-11-30: no IDIOT pop-up). Red subscribe-style stickers (no words) are placed in the scene: bathroom wall, desk top, kitchen tiles (x2). No subtitles, no music.
 
 Key words: phone 0.54 | toilet 1.16 | water 2.80 | searched 3.78 | internet 4.18 | subscribe 5.90 | rice 7.10 | two days 7.5 | phone 8.88 | fixed today 9.04-9.70 | oven 11.14 | heat 11.80 | dry 12.18 | battery 13.56 | exploded 13.90 | burning 14.54 | kitchen 14.92 | ground 15.62-15.88
 
 | # | Time | Frames | Voice | FOCUS | Camera move (13.3) | Action |
 |---|---|---|---|---|---|---|
-| 1 | 0.00-1.90 | 1-57 | He dropped his phone inside the toilet | the phone | PULL-BACK from tight on phone+face (low angle), then tilts down following the phone into the bowl (object-follow) | his left hand holds the phone out over the open toilet, lets go at 0.77 s; it drops and splashes at 1.2 s ("toilet"). IDIOT + arrow at him 0-1.4 s |
+| 1 | 0.00-1.90 | 1-57 | He dropped his phone inside the toilet | the phone | PULL-BACK from tight on phone+face (low angle), then tilts down following the phone into the bowl (object-follow) | his left hand holds the phone out over the open toilet, lets go at 0.77 s; it drops and splashes at 1.2 s ("toilet"). |
 | 2 | 1.90-3.05 | 58-92 | and got it completely full of water | the wet phone | PUSH-IN on the phone as he fishes it out and lifts it to his chest; water drips | bends, left hand into the bowl, grips the phone, lifts it dripping |
 | - | 3.05 | 90-95 | (dissolve 6 frames) | | | |
 | 3 | 3.05-5.35 | 93-161 | So he searched the internet for what to do | his face and the laptop | PULL-BACK from the laptop screen (generic browser, no words) past the lid to his face (over the screen) | seated at the dining table typing on the laptop; frowns at "do" |
