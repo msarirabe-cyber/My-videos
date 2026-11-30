@@ -13,7 +13,7 @@ A reusable child character for every video. Built with **MPFB2** (MakeHuman for 
 ## Outfits (separate, swappable meshes - no logos, no text)
 | key | collection | what | shoes |
 |---|---|---|---|
-| `tee_shorts` (default) | `Outfit_tee_shorts` | plain red tee + denim shorts | blue sneakers + white socks |
+| `tee_jeans` (default) | `Outfit_tee_jeans` | plain red tee + jeans (replaced the first tee + denim-shorts version: the only CC0 shorts were hot-pants length - not right for an 8-year-old, reviewer 1) | blue sneakers + white socks |
 | `hoodie_jeans` | `Outfit_hoodie_jeans` | plain green long-sleeve sweatshirt + jeans (no hood mesh exists in the CC0 packs - a sweatshirt is the closest) | grey sneakers |
 | `school` | `Outfit_school` | light-blue collared school shirt + navy school trousers (no CC0 polo mesh exists - a collared shirt is the closest) | black school shoes |
 

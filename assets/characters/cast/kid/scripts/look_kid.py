@@ -1,7 +1,7 @@
 """Materials + outfit switching for the cast KID (MakeHuman/MPFB CC0 assets, see ../README.md).
     import look_kid
     look_kid.apply()                       # skin, eyes, hair, brows, lashes, teeth, tongue, all 3 outfits
-    look_kid.set_outfit("hoodie_jeans")    # tee_shorts | hoodie_jeans | school  (others hidden, body masks switched)
+    look_kid.set_outfit("hoodie_jeans")    # tee_jeans | hoodie_jeans | school  (others hidden, body masks switched)
 """
 import os, bpy
 import look_cast
@@ -13,14 +13,14 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 mhlook.TEX = os.path.join(HERE, "..", "textures")
 NAME = "Kid"
 OUTFITS = {
-    "tee_shorts": dict(suit="female_casualsuit02", tex="kid_tee_shorts_diffuse.png", nor="female_casualsuit02_normal.png",
+    "tee_jeans": dict(suit="male_casualsuit04", tex="kid_tee_jeans_diffuse.png", nor="male_casualsuit04_normal.png",
                        shoes="shoes06", shoes_tex="shoes06_diffuse.png", shoes_tint=(0.85, 0.85, 0.85)),
     "hoodie_jeans": dict(suit="male_casualsuit02", tex="kid_hoodie_jeans_diffuse.png", nor="male_casualsuit02_normal.png",
                          shoes="shoes02", shoes_tex="shoes02_diffuse.png", shoes_tint=(0.75, 0.75, 0.75)),
     "school": dict(suit="male_casualsuit03", tex="kid_school_diffuse.png", nor="male_casualsuit03_normal.png",
                    shoes="shoes04", shoes_tex="shoes04_diffuse.png", shoes_tint=(0.4, 0.4, 0.4)),
 }
-DEFAULT_OUTFIT = "tee_shorts"
+DEFAULT_OUTFIT = "tee_jeans"
 HAIR_RGB = (0.16, 0.095, 0.05)        # medium/light brown (kid)
 HAIR = "short02"
 
@@ -57,8 +57,8 @@ def calm_eye(mat):
     src = link.from_socket
     nt.links.remove(link)
     hs = _new(nt, 'ShaderNodeHueSaturation', (300, 300))
-    hs.inputs['Saturation'].default_value = 1.0
-    hs.inputs['Value'].default_value = 0.7
+    hs.inputs['Saturation'].default_value = 0.75
+    hs.inputs['Value'].default_value = 0.55
     nt.links.new(src, hs.inputs['Color']); nt.links.new(hs.outputs[0], bs.inputs['Base Color'])
 
 

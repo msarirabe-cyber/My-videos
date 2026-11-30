@@ -486,7 +486,7 @@ def lift_floor(arm, act, f0, f1, floor_z=0.0, tol=0.002):
     return float(lift.max())
 
 
-RELAX = {"Index": (8, 14, 10), "Middle": (11, 17, 12), "Ring": (14, 20, 14), "Pinky": (18, 24, 16), "Thumb": (0, 8, 10)}
+RELAX = {"Index": (14, 22, 14), "Middle": (19, 28, 16), "Ring": (24, 33, 18), "Pinky": (29, 38, 20), "Thumb": (0, 10, 14)}   # pinky curls most (CLAUDE 10.3/10.8)
 
 
 def relax_fingers(rig, frame=1):
@@ -542,3 +542,20 @@ def smooth_action(rig, act, sigma=1.5, skip_words=LEG_WORDS + ("Hips",), loc_bon
             c[1::2] = q[:, i]
             f.keyframe_points.foreach_set("co", c)
             f.update()
+
+
+def rekey_relaxed_fingers(act, frame=1):
+    """replace the finger curves of a stored action by one relaxed-hand key (no rig needed)"""
+    from mathutils import Quaternion
+    names = {f"{s}Hand{F}{k}" for s in ("Left", "Right") for F in RELAX for k in (1, 2, 3)}
+    for fc in list(act.fcurves):
+        if fc.data_path.startswith('pose.bones["') and fc.data_path.split('"')[1] in names:
+            act.fcurves.remove(fc)
+    for s in ("Left", "Right"):
+        for F, angs in RELAX.items():
+            for k, a in zip((1, 2, 3), angs):
+                bn = f"{s}Hand{F}{k}"
+                q = Quaternion((1, 0, 0), math.radians(a))
+                for i in range(4):
+                    fc = act.fcurves.new(f'pose.bones["{bn}"].rotation_quaternion', index=i, action_group="fingers")
+                    fc.keyframe_points.insert(frame, q[i])

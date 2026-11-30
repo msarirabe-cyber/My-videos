@@ -22,7 +22,7 @@ rig = bpy.data.objects["Kid.rig"]
 for _pb in rig.pose.bones:
     _pb.rotation_mode = 'QUATERNION'
 look_kid.apply("hoodie_jeans")
-grip.RAD = {k: v * 0.72 for k, v in grip.RAD.items()}      # child fingers are thinner
+grip.RAD = {k: v * 0.9 for k, v in grip.RAD.items()}       # child fingers (skin radius around the bone)
 sc = bpy.context.scene
 FING = ("Index", "Middle", "Ring", "Pinky")
 
@@ -101,20 +101,21 @@ face_kid.set_controls(rig, {})
 report = {}
 f_hs = pose_from_clip(rig, "handshake")
 # 1 relaxed, 2 fist, 3 pointing (arm reaching forward from the real handshake mocap frame)
-set_fingers(rig, "Right", kidmotion.RELAX and {F: kidmotion.RELAX[F] for F in FING},
-            [((1, 0, 0), 0), ((1, 0, 0), 8), ((1, 0, 0), 10)])
+set_fingers(rig, "Right", {"Index": (20, 30, 18), "Middle": (25, 36, 20), "Ring": (30, 40, 24), "Pinky": (36, 46, 28)},
+            [((1, 0, 0), 5), ((1, 0, 0), 12), ((1, 0, 0), 15)])
 cam_on_hand(rig, "Right"); render("1_relaxed")
-set_fingers(rig, "Right", {F: (88, 100, 70) for F in FING}, [((1, 0, 0), 25), ((1, 0, 0), 40), ((1, 0, 0), 35)])
+set_fingers(rig, "Right", {"Index": (80, 95, 55), "Middle": (82, 95, 55), "Ring": (84, 95, 55), "Pinky": (86, 95, 55)}, [((1, 0, 0), 35), ((1, 0, 0), 45), ((1, 0, 0), 30)])
 cam_on_hand(rig, "Right"); render("2_fist")
 set_fingers(rig, "Right", {"Index": (0, 3, 2), "Middle": (85, 100, 70), "Ring": (88, 100, 70), "Pinky": (90, 100, 70)},
             [((1, 0, 0), 20), ((1, 0, 0), 35), ((1, 0, 0), 30)])
-cam_on_hand(rig, "Right"); render("3_pointing")
+c_, n_, f_ = palm(rig, "Right")
+mhlook.camera(tuple(c_ - n_ * 0.3 + Vector((0, 0, 0.08))), tuple(c_ + f_ * 0.04), 60); render("3_pointing")
 # 4 cup: cylinder r 3.6 cm along the hand's thumb-pinky axis, touching the palm
 set_fingers(rig, "Right", {F: (0, 0, 0) for F in FING}, [((1, 0, 0), 0)] * 3)
 c, n, fwd = palm(rig, "Right")
 side_ax = n.cross(fwd).normalized()
 R = 0.036
-cup = cylinder("Cup", R, 0.095, c + n * (R + 0.004) + fwd * 0.012, side_ax, (0.85, 0.85, 0.82))
+cup = cylinder("Cup", R, 0.095, c + n * (R + 0.013) + fwd * 0.012, side_ax, (0.85, 0.85, 0.82))
 report["cup"] = grip.autogrip(rig, "Right", [cup], step=2.0)
 report["cup_contact_m"] = grip.contact_report(rig, "Right", [cup])
 cam_on_hand(rig, "Right", 0.32, (0.9, -0.8, 0.45), c + n * 0.03); render("4_cup")
@@ -123,7 +124,7 @@ bpy.data.objects.remove(cup)
 set_fingers(rig, "Right", {F: (0, 0, 0) for F in FING}, [((1, 0, 0), 0)] * 3)
 c, n, fwd = palm(rig, "Right")
 side_ax = n.cross(fwd).normalized()
-bar = cylinder("Handle", 0.013, 0.16, c + n * 0.017 + fwd * 0.02, side_ax, (0.12, 0.12, 0.13))
+bar = cylinder("Handle", 0.013, 0.16, c + n * 0.027 + fwd * 0.025, side_ax, (0.12, 0.12, 0.13))
 report["handle"] = grip.autogrip(rig, "Right", [bar], step=2.0)
 report["handle_contact_m"] = grip.contact_report(rig, "Right", [bar])
 cam_on_hand(rig, "Right", 0.3, (0.7, -0.9, 0.4), c + n * 0.02); render("5_handle")

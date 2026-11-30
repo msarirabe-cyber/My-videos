@@ -1,6 +1,6 @@
 """Assemble the deliverable files:
   kid.blend                 : body + rig (Limit Rotation joint limits) + 3 outfits + materials + face units, outfit
-                              'tee_shorts' active, + the idles kid__idle_stand / kid__idle_sit
+                              'tee_jeans' active, + the idles kid__idle_stand / kid__idle_sit
   kid_mocap_library_1/2.blend: every kid__<clip> action (fake user), split in two files (< 95 MB each)
 ~/bpyenv/bin/python assemble_kid.py -- <kid0.blend> <shard1.blend,...> <outdir>"""
 import bpy, sys, os
@@ -24,8 +24,10 @@ def load(subset):
         if want:
             with bpy.data.libraries.load(sh, link=False) as (s_, d_):
                 d_.actions = want
+    import kidmotion
     for act in bpy.data.actions:
         act.use_fake_user = True
+        kidmotion.rekey_relaxed_fingers(act)
 
 
 # --- kid.blend

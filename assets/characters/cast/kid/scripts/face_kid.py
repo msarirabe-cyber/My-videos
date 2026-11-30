@@ -38,7 +38,7 @@ CONTROLS = {
               {"mouthSmileLeft": 0.35, "mouthSmileRight": 0.35, "cheekSquintLeft": 0.15, "cheekSquintRight": 0.15}),
     "smile_open": ({"JawDrop": 0.25}, {"jawOpen": 0.1, "mouthSmileLeft": 0.2, "mouthSmileRight": 0.2}),
     "frown": ({"MouthLeftPullDown": 0.6, "MouthRightPullDown": 0.6}, {"mouthFrownLeft": 0.55, "mouthFrownRight": 0.55,
-                                                                        "mouthShrugLower": 0.3, "mouthClose": 0.2}),
+                                                                        "mouthShrugLower": 0.08}),
     "press": ({}, {"mouthPressLeft": 0.4, "mouthPressRight": 0.4, "mouthClose": 0.25}),
     "mouth_open": ({"JawDrop": 0.5}, {"jawOpen": 0.22}),
     "O": ({"JawDrop": 0.3, "LipsKiss": 0.35}, {"jawOpen": 0.12, "mouthFunnel": 0.45, "mouthPucker": 0.2}),
@@ -57,25 +57,25 @@ CONTROLS = {
     "FV": ({"lowerLipUp": 0.4}, {"mouthRollLower": 0.4, "mouthUpperUpLeft": 0.1, "mouthUpperUpRight": 0.1}),
     "MBP": ({}, {"mouthClose": 0.35, "mouthPressLeft": 0.3, "mouthPressRight": 0.3}),
     # eye direction (eyeballs turn via the eye bones; lids/brows follow via ARKit look keys)
-    "look_left": ({"LeftEyeturnLeft": 0.55, "RightEyeturnLeft": 0.55},
-                  {"eyeLookOutLeft": 0.3, "eyeLookInRight": 0.3}),
-    "look_right": ({"LeftEyeturnRight": 0.55, "RightEyeturnRight": 0.55},
-                   {"eyeLookInLeft": 0.3, "eyeLookOutRight": 0.3}),
-    "look_up": ({"LeftEyeUp": 0.5, "RightEyeUp": 0.5}, {"eyeLookUpLeft": 0.3, "eyeLookUpRight": 0.3}),
-    "look_down": ({"LeftEyeDown": 0.5, "RightEyeDown": 0.5}, {"eyeLookDownLeft": 0.35, "eyeLookDownRight": 0.35}),
+    # eye direction: both eyeballs turn by the SAME angle about the head's own axes (exact vergence, see _look);
+    # the ARKit look keys only let lids/brows follow
+    "look_left": ({}, {"eyeLookOutLeft": 0.2, "eyeLookInRight": 0.2}),
+    "look_right": ({}, {"eyeLookInLeft": 0.2, "eyeLookOutRight": 0.2}),
+    "look_up": ({}, {"eyeLookUpLeft": 0.25, "eyeLookUpRight": 0.25}),
+    "look_down": ({}, {"eyeLookDownLeft": 0.3, "eyeLookDownRight": 0.3}),
 }
 REST_CLOSE = 0.15          # MakeHuman's rest mouth is slightly parted: close the lips gently when the jaw is not open
 
 EXPRESSIONS = {
     "neutral": {},
     "smile": {"smile": 0.85},
-    "big_smile": {"smile": 1.0, "smile_open": 0.9, "cheeks_up": 0.6, "squint": 0.3},
-    "shock": {"brow_up": 1.0, "eyes_wide": 0.8, "mouth_open": 0.45, "O": 0.25},
-    "sad": {"brow_inner_up": 1.0, "frown": 0.9, "blink": 0.18, "look_down": 0.4},
+    "big_smile": {"smile": 1.0, "smile_open": 0.9, "cheeks_up": 1.0, "squint": 0.5},
+    "shock": {"brow_up": 1.0, "eyes_wide": 1.0, "mouth_open": 0.35, "O": 0.45},
+    "sad": {"brow_inner_up": 1.0, "frown": 0.7, "blink": 0.15, "look_down": 0.4},
     "angry": {"brow_down": 1.0, "squint": 0.6, "press": 0.8, "frown": 0.3, "sneer": 0.25},
     "disgusted": {"sneer": 1.0, "brow_down": 0.5, "frown": 0.5, "squint": 0.4},
     "blink": {"blink": 1.0},
-    "talk_open": {"AA": 0.8},
+    "talk_open": {"AA": 0.6, "EE": 0.2},
     "look_left": {"look_left": 1.0},
     "look_right": {"look_right": 1.0},
 }
@@ -116,7 +116,7 @@ def units():
 
 
 def face_bones():
-    b = set()
+    b = set(("eye.L", "eye.R"))
     for u in units().values():
         b |= set(u)
     return b
@@ -124,6 +124,39 @@ def face_bones():
 
 def shape_objects(rig):
     return [o for o in bpy.data.objects if o.type == 'MESH' and o.parent == rig and o.data.shape_keys]
+
+
+LOOK_YAW, LOOK_PITCH = 24.0, 14.0        # degrees at control 1.0
+
+
+def _look_angles(ctrl):
+    if isinstance(ctrl, str):
+        ctrl = EXPRESSIONS[ctrl]
+    yaw = pitch = 0.0
+    for name, v in ctrl.items():
+        v = max(-1.0, min(1.0, float(v)))
+        if name == "look_x": yaw += v
+        elif name == "look_left": yaw += abs(v)
+        elif name == "look_right": yaw -= abs(v)
+        elif name == "look_y": pitch += v
+        elif name == "look_up": pitch += abs(v)
+        elif name == "look_down": pitch -= abs(v)
+    return math.radians(yaw * LOOK_YAW), math.radians(pitch * LOOK_PITCH)
+
+
+def _look(rig, yaw, pitch):
+    """turn both eye bones by the same yaw (about the head's up axis, + = character's left) and pitch"""
+    head = rig.data.bones["Head"].matrix_local.to_3x3()
+    up_w = head.col[1].normalized()                     # head bone Y = up
+    side_w = head.col[0].normalized()                   # head bone X = character's left
+    for bn in ("eye.L", "eye.R"):
+        pb = rig.pose.bones.get(bn)
+        if pb is None:
+            continue
+        inv = pb.bone.matrix_local.to_3x3().inverted()
+        q = Quaternion(inv @ up_w, yaw) @ Quaternion(inv @ side_w, -pitch)
+        pb.rotation_mode = 'QUATERNION'
+        pb.rotation_quaternion = pb.rotation_quaternion @ q
 
 
 def set_controls(rig, ctrl):
@@ -143,6 +176,9 @@ def set_controls(rig, ctrl):
         for k in o.data.shape_keys.key_blocks:
             if k.name[:1].islower() and not k.name.startswith('$'):
                 k.value = aw.get(k.name, 0.0)
+    y, p = _look_angles(ctrl)
+    if y or p:
+        _look(rig, y, p)
     return uw, aw
 
 

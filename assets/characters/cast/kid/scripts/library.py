@@ -41,7 +41,7 @@ SIGMA_UP = float(os.environ.get("SIGMA_UP", "1.6"))
 SIGMA_HIP = float(os.environ.get("SIGMA_HIP", "1.5"))
 SIGMA_ACT = float(os.environ.get("SIGMA_ACT", "1.5"))
 # the kid's own idles (CLAUDE 10.12 A): real CMU standing / seated idle, slowed a little, + eyelid blinks
-SPECIAL = {"idle_stand": [("idle_still", 0.0, None, 0.85)],
+SPECIAL = {"idle_stand": [("idle_standing", 0.0, None, 0.85)],
            "idle_sit": [("get_up_from_chair", 0.0, 1.55, 0.45)]}
 SEATED |= {"idle_sit"}
 results = json.load(open(out_json)) if os.path.exists(out_json) else {}

@@ -12,7 +12,7 @@ import numpy as np
 from mathutils import Vector, Matrix
 import mocap, mocap_patch, kidmotion, look_kid, mhlook, face_kid, rig_kid
 
-mocap_patch.install(mocap); kidmotion.install(mocap)
+mocap_patch.install(mocap)
 a = sys.argv[sys.argv.index("--") + 1:]
 src, libf, outd, mode = a[0], a[1], a[2], a[3]
 W = int(a[4]) if len(a) > 4 else 540
@@ -23,6 +23,7 @@ rig = bpy.data.objects["Kid.rig"]
 for _pb in rig.pose.bones:
     _pb.rotation_mode = 'QUATERNION'
 look_kid.apply()
+kidmotion.install(mocap, limits=rig_kid.limits(rig))
 sc = bpy.context.scene
 mhlook.stage()
 mhlook.render_settings(W, int(W * 16 / 9), spp)
@@ -32,6 +33,16 @@ for o in bpy.data.objects:
     for md in getattr(o, "modifiers", []):
         if md.type == 'SUBSURF':
             md.render_levels = 1
+            md.levels = 0                      # fitting/checks run on the base mesh (render uses render_levels)
+FAST = os.environ.get("FAST")
+if FAST:                                      # quick review renders: no subsurface scattering, fewer bounces
+    for m in bpy.data.materials:
+        if m.use_nodes:
+            for n in m.node_tree.nodes:
+                if n.bl_idname == 'ShaderNodeBsdfPrincipled':
+                    n.inputs['Subsurface Weight'].default_value = 0.0
+    sc.cycles.max_bounces = 3; sc.cycles.transparent_max_bounces = 8
+    sc.render.use_persistent_data = True
 back = bpy.data.objects.get("Backdrop")
 if back:                                      # bigger studio floor so walks/runs stay on it
     back.scale = (4, 4, 1.0)
@@ -72,14 +83,14 @@ def out(f):
 
 
 if mode == "library":
-    acts = {}
+    acts = {x.name: x for x in bpy.data.actions if x.name.startswith("kid__")}    # idles live in kid.blend
     for lf in libf.split(","):
         with bpy.data.libraries.load(lf) as (s_, d_):
             d_.actions = [n for n in s_.actions if n.startswith("kid__")]
         acts.update({x.name: x for x in d_.actions if x})
     clips = a[6].split(",") if len(a) > 6 else [r.split(",")[0] for r in open(os.path.join(REPO, "mocap", "clips.csv")).read().splitlines()[1:]]
-    clips = clips + ["idle_stand", "idle_sit"]
-    seg_len = 36            # 1.2 s at 30 fps, rendered every 2nd frame -> 15 fps video
+    clips = clips + [c for c in ("idle_stand", "idle_sit") if c not in clips]
+    seg_len = 42            # 1.4 s at 30 fps, rendered every 2nd frame -> 15 fps video
     timeline = []
     rig.animation_data_create()
     for clip in clips:
@@ -88,14 +99,27 @@ if mode == "library":
             print("MISSING", clip); continue
         rig.animation_data.action = act
         f0, f1 = [int(x) for x in act.frame_range]
-        # busiest window: biggest summed joint speed (hands + feet + head)
-        pts = []
-        for f in range(f0, f1 + 1):
-            sc.frame_set(f)
-            pts.append([tuple(rig.pose.bones[b].head) for b in ("LeftHand", "RightHand", "LeftFoot", "RightFoot", "Head", "Hips")])
-        pts = np.array(pts)
-        sp = np.linalg.norm(np.diff(pts, axis=0), axis=-1).sum(-1)
-        if len(sp) > seg_len:
+        # busiest window: biggest summed rotation speed of the main joints (read straight from the curves - fast)
+        def qcurve(bn):
+            fc = [act.fcurves.find(f'pose.bones["{bn}"].rotation_quaternion', index=i) for i in range(4)]
+            if not all(fc):
+                return np.zeros((f1 - f0 + 1, 4))
+            return np.array([[c.evaluate(f) for c in fc] for f in range(f0, f1 + 1)])
+        sp = np.zeros(f1 - f0)
+        for bn in ("LeftArm", "RightArm", "LeftForeArm", "RightForeArm", "LeftUpLeg", "RightUpLeg", "LeftLeg", "RightLeg", "Spine1", "Head"):
+            q = qcurve(bn)
+            sp += np.abs(np.diff(q, axis=0)).sum(-1)
+        hl = [act.fcurves.find('pose.bones["Hips"].location', index=i) for i in range(3)]
+        upl = rig.data.bones["Hips"].matrix_local.to_3x3().inverted() @ Vector((0, 0, 1))
+        hz = hl[0] if all(hl) else None
+        low_clip = any(w in clip for w in ("sit", "lay", "kneel", "fall", "get_up", "dig", "chair", "stool", "drive",
+                                              "typing", "tv_", "jockey", "pick_up", "place"))
+        if low_clip and hz is not None:
+            # show the key pose (seated / lying / kneeling = lowest hips), not the transition
+            zz = np.array([sum(hl[i].evaluate(f) * upl[i] for i in range(3)) for f in range(f0, f1 + 1)])
+            fmin = f0 + int(np.argmin(zz))
+            s0 = int(np.clip(fmin - seg_len // 2, f0, max(f0, f1 - seg_len)))
+        elif len(sp) > seg_len:
             cs = np.convolve(sp, np.ones(seg_len), 'valid')
             s0 = f0 + int(np.argmax(cs))
         else:
@@ -113,12 +137,17 @@ if mode == "library":
 elif mode == "test":
     seq = mocap.Sequence(fps=30)
     seq.add("walk", start=0.3, end=2.2)
-    seq.add("sit_down_get_up", start=0.3, end=5.6, blend=0.5)
+    seq.add("sit_down_get_up", start=0.3, end=5.6, blend=0.6, turn=90)   # turn to the chair beside the path
     seq.add("wave_hello", start=0.0, end=2.3, blend=0.5, turn=0)
     res = mocap.apply(rig, seq, start_frame=1, at=(0, 0.9), heading=0, name="kid__test")
+    P0 = mocap.target_fk(res.T, res.M, res.hips)
+    ank0 = {s_: P0[:, res.T.map[s_ + 'Foot']].copy() for s_ in ('Left', 'Right')}
     res.M = kidmotion.upright(mocap, res.T, res.M, res.hips)
     res.M = kidmotion.smooth_upper(mocap, res.T, res.M, 1.6)
-    res.M, res.hips = kidmotion.smooth_hips(mocap, res.T, res.M, res.hips, 1.5)
+    res.M = mocap.fix_arms(res.T, res.M, res.hips, res.rad or mocap.capsule_radii(res.T), max_deg=60)
+    res.hips = kidmotion.gaussian_filter1d(res.hips, 1.5, axis=0, mode='nearest')
+    for s_ in ('Left', 'Right'):
+        res.M = mocap.leg_ik(res.T, res.M, res.hips, s_, ank0[s_])
     mocap.write_action(res.T, res.M, res.hips, 1, "kid__test")
     res.action = rig.animation_data.action
     chair = mocap.fit_chair(rig, res, grey)
@@ -126,7 +155,7 @@ elif mode == "test":
     act = rig.animation_data.action
     kidmotion.strip_bones(rig, face_kid.face_bones())
     kidmotion.relax_fingers(rig, 1)
-    kidmotion.smooth_action(rig, act, 1.5)
+    kidmotion.smooth_action(rig, act, 2.4)
     rig_kid.clamp_action(rig, act)
     rep = mocap.check(rig, res, obstacles=chair, verbose=True)
     import scan_kid

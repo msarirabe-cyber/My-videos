@@ -1,5 +1,5 @@
 """Recolour the MakeHuman CC0 outfit textures for the kid (plain Python + PIL/numpy). No logos, no text, no stripes.
-  tee_shorts   : female_casualsuit02 -> plain red tee (logo + orange trims removed), denim shorts kept
+  tee_jeans    : male_casualsuit04   -> plain red tee (logo + trims removed), jeans a bit darker
   hoodie_jeans : male_casualsuit02   -> plain heather-green sweatshirt (logo + trims removed), jeans a bit darker
   school       : male_casualsuit03   -> plain light-blue school shirt (stripes removed), navy school trousers
 python recolor_kid.py <mpfb data dir> <out textures dir>"""
@@ -47,24 +47,22 @@ def paint_out(a, bad, good):
     return a
 
 
-# ---------- tee + shorts
-a = load(f"{D}/clothes/female_casualsuit02/female_casualsuit02_diffuse.png")
+# ---------- tee + jeans (male_casualsuit04: logo tee + jeans) -> plain red tee, jeans a little darker
+a = load(f"{D}/clothes/male_casualsuit04/male_casualsuit04_diffuse.png")
 H, W, _ = a.shape
 yy, xx = np.mgrid[0:H, 0:W] / np.array([H, W])[:, None, None]
 r, g, b = a[..., 0], a[..., 1], a[..., 2]
-tee = ~mask("female_casualsuit02")
-blue = (b > r + 0.15)
-logo = tee & ~(blue & (b > 0.35) & (b < 0.75) & (g < 0.5))
-tee_ok = tee & ~logo
-a2 = paint_out(a, logo, tee_ok)
+den = mask("male_casualsuit04")
+top = ~den
+plain = (b > r + 0.2) & (r < 0.35) & (b < 0.75)
+a2 = paint_out(a, top & ~plain, top & plain)
 L = lum(a2)
 out = a.copy()
-t = fabric(L, tee, (0.56, 0.085, 0.07))
-out[tee] = t[tee]
-# shorts: keep the MakeHuman denim, frayed edges included
-out[(yy > 0.95) & (xx > 0.75)] = out[0, 0]            # makehuman.org corner
-
-save(out, f"{OUT}/kid_tee_shorts_diffuse.png")
+t = fabric(L, top, (0.56, 0.085, 0.07))
+out[top] = t[top]
+out[den] = out[den] * np.array([0.82, 0.85, 0.92])
+out[(yy > 0.95) & (xx > 0.75)] = out[(yy > 0.9) & (yy < 0.94) & (xx > 0.75)].mean(0)
+save(out, f"{OUT}/kid_tee_jeans_diffuse.png")
 
 # ---------- sweatshirt + jeans
 a = load(f"{D}/clothes/male_casualsuit02/male_casualsuit02_diffuse.png")

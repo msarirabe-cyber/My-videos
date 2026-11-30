@@ -10,7 +10,7 @@ a = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[-2:]
 bpy.ops.wm.open_mainfile(filepath=a[0])
 OUT = a[1]
 LEG = ("UpLeg", "Leg", "Foot", "upperleg", "lowerleg", "foot", "toe", "Toe")
-for suit in ("female_casualsuit02", "male_casualsuit02", "male_casualsuit03"):
+for suit in ("male_casualsuit04", "male_casualsuit02", "male_casualsuit03"):
     o = bpy.data.objects["Kid." + suit]
     me = o.data
     uvl = me.uv_layers.active.data

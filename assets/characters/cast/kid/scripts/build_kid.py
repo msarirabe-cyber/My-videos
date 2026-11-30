@@ -3,7 +3,7 @@ Real child proportions come from MakeHuman's AGE macro (age 0.131 = 8 years: big
 ~6 head-heights); the height macro sets the stature, then a tiny uniform scale lands exactly on 1.28 m.
 Body + MPFB 'default' rig with face bones + ARKit face-unit shape keys + face pose units; body bones renamed
 to Mixamo names so mocap/mocap.py maps them. Three outfits as separate meshes in their own collections:
-  Outfit_tee_shorts  (female_casualsuit02 = tee + denim shorts, recoloured; shoes06 sneakers)
+  Outfit_tee_jeans   (male_casualsuit04 = tee + jeans, recoloured plain red tee; shoes06 sneakers)
   Outfit_hoodie_jeans(male_casualsuit02 = long-sleeve sweatshirt + jeans, recoloured; shoes02 sneakers)
   Outfit_school      (male_casualsuit03 = collared school shirt + trousers, recoloured; shoes04 black)
 Run: ~/bpyenv/bin/python build_kid.py <out.blend>"""
@@ -30,7 +30,7 @@ TARGET_H = 1.28            # barefoot, soles to top of skull
 MACRO = {"gender": 1.0, "age": 0.1312, "muscle": 0.5, "weight": 0.5, "proportions": 0.5, "height": 0.64,
          "cupsize": 0.5, "firmness": 0.5, "race": {"asian": 0.05, "caucasian": 0.85, "african": 0.10}}
 OUTFITS = {
-    "tee_shorts": ["female_casualsuit02.mhclo", "shoes06.mhclo"],
+    "tee_jeans": ["male_casualsuit04.mhclo", "shoes06.mhclo"],
     "hoodie_jeans": ["male_casualsuit02.mhclo", "shoes02.mhclo"],
     "school": ["male_casualsuit03.mhclo", "shoes04.mhclo"],
 }
