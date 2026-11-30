@@ -34,8 +34,11 @@ def build(part, pot_xy=None, burner_top=0.305):
         out.append(garage('garageA', 1, 80))
     else:
         px, py = pot_xy or POT
-        out.append(fireball((px, py, burner_top)))
-        out.append(garage('garageB', 340, 609))
+        which = os.environ.get('FIRE_WHICH', 'fireball,garageB').split(',')
+        if 'fireball' in which:
+            out.append(fireball((px, py, burner_top)))
+        if 'garageB' in which:
+            out.append(garage('garageB', 340, 609))
     return out
 
 

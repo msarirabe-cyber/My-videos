@@ -14,6 +14,14 @@ import scene as SC
 part, f0, f1 = sys.argv[-4], int(sys.argv[-3]), int(sys.argv[-2])
 samples = int(sys.argv[-1])
 t0 = time.time()
+if part == 'B':          # bake only the fire sims this slice can see (each machine bakes its own, deterministic)
+    need = []
+    if f1 >= 300 and f0 <= 360:
+        need.append('fireball')
+    if f1 >= 338:
+        need.append('garageB')
+    os.environ['FIRE_WHICH'] = ','.join(need) or 'none'
+os.environ.setdefault('TURKEY_BAKE', '1')
 SC.build(part)
 scn = bpy.context.scene
 SC.render_settings((720, 1280), samples)
