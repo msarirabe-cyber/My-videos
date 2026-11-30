@@ -21,8 +21,11 @@ def src(f):
         return Image.blend(a, b, (f - 89) / 7)
     if f <= 194:
         return Image.open(P('segB', f)).convert('RGB')
-    if f <= 290:
+    if f <= 286:
         return Image.open(P('segC', f)).convert('RGB')
+    if f <= 290:   # soft hand-off C -> D (the two segments' man/camera differ slightly at 291)
+        a = Image.open(P('segC', f)).convert('RGB'); b = Image.open(P('segD', 291)).convert('RGB')
+        return Image.blend(a, b, (f - 286) / 5)
     return Image.open(P('segD', f)).convert('RGB')
 
 
@@ -76,6 +79,9 @@ def sticker(im, f):
 
 for f in range(1, last + 1):
     im = src(f)
+    if 419 <= f <= 470:          # the 10-16 spp fire/blast frames carry render grain: light median clean-up
+        from PIL import ImageFilter
+        im = im.filter(ImageFilter.MedianFilter(3))
     im = sticker(im, f)
     im.save(f'{out}/f{f:04d}.png')
 print('frames', last)
