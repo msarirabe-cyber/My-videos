@@ -1,0 +1,109 @@
+{
+ "frames": [
+  1,
+  75
+ ],
+ "characters": {
+  "LeadMan.rig": {
+   "jitter_spikes": [
+    [
+     21,
+     "Head",
+     2.16
+    ],
+    [
+     22,
+     "Head",
+     2.33
+    ],
+    [
+     30,
+     "Head",
+     2.01
+    ],
+    [
+     22,
+     "Neck",
+     2.08
+    ],
+    [
+     24,
+     "Spine1",
+     2.13
+    ],
+    [
+     18,
+     "LeftHand",
+     3.29
+    ],
+    [
+     19,
+     "LeftHand",
+     3.3
+    ],
+    [
+     20,
+     "LeftHand",
+     2.74
+    ],
+    [
+     22,
+     "LeftHand",
+     2.46
+    ],
+    [
+     23,
+     "LeftHand",
+     4.81
+    ],
+    [
+     24,
+     "LeftHand",
+     4.17
+    ],
+    [
+     25,
+     "LeftHand",
+     2.97
+    ],
+    [
+     26,
+     "LeftHand",
+     2.72
+    ],
+    [
+     28,
+     "LeftHand",
+     2.16
+    ],
+    [
+     19,
+     "RightHand",
+     3.09
+    ],
+    [
+     20,
+     "RightHand",
+     2.59
+    ],
+    [
+     21,
+     "RightHand",
+     2.0
+    ]
+   ],
+   "head_top_z_max": 1.705,
+   "feet": [],
+   "hyperextension": [],
+   "wrist_over_80": []
+  }
+ },
+ "body_distance_joint_lt_35cm": [],
+ "fails": {
+  "jitter": 17,
+  "feet": 0,
+  "body_distance": 0,
+  "hyperextension": 0,
+  "wrist": 0
+ }
+}
