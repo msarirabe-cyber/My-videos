@@ -88,8 +88,11 @@ for f in range(f0, f1 + 1):
         contact.append(best)
 R = {}
 def jit(arr, scale):
-    a2 = np.array(arr); d2 = np.abs(a2[2:] - 2 * a2[1:-1] + a2[:-2])
-    return float(d2.max() * scale) if len(d2) else 0.0
+    """shake = frame-to-frame wobble: residual of the path after a 5-frame Gaussian smooth (real motion is kept)"""
+    from scipy.ndimage import gaussian_filter1d
+    a2 = np.array(arr, float)
+    r = a2 - gaussian_filter1d(a2, 1.5, axis=0, mode='nearest')
+    return float(np.abs(r).max() * scale) if len(r) else 0.0
 R['jitter_pos_mm_max'] = {b: round(jit(pos[b], 1000), 2) for b in W}
 R['camera_pos_mm_max'] = round(jit(camp, 1000), 2)
 R['height_m'] = round(float(np.median(hts)), 3)
