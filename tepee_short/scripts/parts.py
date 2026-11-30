@@ -79,18 +79,18 @@ def front_pole_hiding(poles):
 def rope_mat():
     m, nt, out = new_mat("rawhide_rope")
     bs = node(nt, 'ShaderNodeBsdfPrincipled'); nt.links.new(bs.outputs[0], out.inputs[0])
-    bs.inputs['Base Color'].default_value = (0.42, 0.30, 0.18, 1); bs.inputs['Roughness'].default_value = 0.7
+    bs.inputs['Base Color'].default_value = (0.16, 0.09, 0.05, 1); bs.inputs['Roughness'].default_value = 0.7
     return m
 
 
 def build_rope(poles):
     """rawhide coil around the three tied poles + the long tail hanging inside to the ground"""
-    cu = bpy.data.curves.new("rope", 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = 0.007; cu.bevel_resolution = 3
+    cu = bpy.data.curves.new("rope", 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = 0.013; cu.bevel_resolution = 3
     sp = cu.splines.new('POLY'); turns, n = 5, 120
     sp.points.add(n - 1)
     for i in range(n):
         a = 2 * math.pi * turns * i / (n - 1)
-        sp.points[i].co = (0.105 * math.cos(a), 0.105 * math.sin(a), -0.09 + 0.18 * i / (n - 1), 1)
+        sp.points[i].co = (0.115 * math.cos(a), 0.115 * math.sin(a), -0.12 + 0.24 * i / (n - 1), 1)
     o = bpy.data.objects.new("rope", cu); link(o); cu.materials.append(rope_mat())
     m = cu.materials[0]
     tri = [p for p in poles if p[0]["state"] in TRI]
@@ -184,7 +184,6 @@ def build_flaps():
         o = mesh_obj(f"flap_{side}", vs, [(0, 1, 2, 3)], hm); o.parent = emp
         tipi.set_uv(o, [(0.98, 0.7), (0.98, 0.98), (0.92, 0.98), (0.92, 0.7)])
         md = o.modifiers.new("solid", 'SOLIDIFY'); md.thickness = 0.006
-        md2 = o.modifiers.new("sub", 'SUBSURF'); md2.levels = 2; md2.render_levels = 2
         emp.rotation_mode = 'AXIS_ANGLE'
         open0, open1 = 0.08, 0.75
         keys = [(0, open0), (P.flaps[0], open0), (P.flaps[0] + 0.25, open0 + 0.12), (P.flaps[1], open0)]
@@ -372,7 +371,7 @@ def build_fire():
     hgt.inputs['To Min'].default_value = 1.0; hgt.inputs['To Max'].default_value = 0.0
     nt.links.new(sep.outputs[2], hgt.inputs[0])
     mul = node(nt, 'ShaderNodeMath', (-300, -100), operation='MULTIPLY'); nt.links.new(nz.outputs[0], mul.inputs[0]); nt.links.new(hgt.outputs[0], mul.inputs[1])
-    th = node(nt, 'ShaderNodeMapRange', (-100, -100)); th.inputs['From Min'].default_value = 0.32; th.inputs['From Max'].default_value = 0.6
+    th = node(nt, 'ShaderNodeMapRange', (-100, -100)); th.inputs['From Min'].default_value = 0.22; th.inputs['From Max'].default_value = 0.5
     nt.links.new(mul.outputs[0], th.inputs[0])
     bb = node(nt, 'ShaderNodeValToRGB', (0, 150)); bb.color_ramp.elements[0].color = (0.9, 0.18, 0.02, 1)
     bb.color_ramp.elements[1].color = (1.0, 0.75, 0.3, 1); nt.links.new(th.outputs[0], bb.inputs[0])
@@ -380,7 +379,7 @@ def build_fire():
     gain = node(nt, 'ShaderNodeMath', (100, -150), operation='MULTIPLY'); gain.name = 'fire_gain'
     gain.inputs[1].default_value = 0.0; nt.links.new(th.outputs[0], gain.inputs[0])
     nt.links.new(gain.outputs[0], pv.inputs['Emission Strength'])
-    for t, v in [(0, 9.0), (1.1, 9.0), (1.4, 0.0), (P.fire - 0.1, 0.0), (P.fire + 0.6, 14.0), (P.cover_off[0], 14.0), (P.cover_off[1], 0.0)]:
+    for t, v in [(0, 9.0), (1.1, 9.0), (1.4, 0.0), (P.fire - 0.1, 0.0), (P.fire + 0.6, 45.0), (P.cover_off[0], 45.0), (P.cover_off[1], 0.0)]:
         gain.inputs[1].default_value = v; gain.inputs[1].keyframe_insert("default_value", frame=F(t))
     fl.data.materials.append(fm)
     light = bpy.data.objects.new("fire_light", bpy.data.lights.new("fire_light", 'POINT')); link(light)
@@ -439,6 +438,8 @@ def build_smoke():
         vs.append((2.05 * math.cos(a), 2.05 * math.sin(a), 0.25))
     fs = [(0, 1 + (k + 1) % n, 1 + k) for k in range(n)] + [tuple(range(1, n + 1))[::-1]]
     inner = mesh_obj("smoke_inside", vs, fs, volume_mat("smoke_in"), smooth=False)
+    import bmesh
+    bm = bmesh.new(); bm.from_mesh(inner.data); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(inner.data); bm.free()
     m = inner.data.materials[0]; nt = m.node_tree
     hz = nt.nodes['height']; hz.inputs['From Min'].default_value = 0.4; hz.inputs['From Max'].default_value = 2.6
     hz.inputs['To Min'].default_value = 0.0; hz.inputs['To Max'].default_value = 1.0
@@ -479,7 +480,7 @@ def streak_mat(name, rgb, strength=1.6):
     m, nt, out = new_mat(name)
     em = node(nt, 'ShaderNodeEmission'); em.inputs['Color'].default_value = rgb + (1,); em.inputs['Strength'].default_value = strength
     tr = node(nt, 'ShaderNodeBsdfTransparent'); ms = node(nt, 'ShaderNodeMixShader')
-    ms.inputs[0].default_value = 0.75
+    ms.inputs[0].default_value = 0.55
     nt.links.new(tr.outputs[0], ms.inputs[1]); nt.links.new(em.outputs[0], ms.inputs[2]); nt.links.new(ms.outputs[0], out.inputs[0])
     m.blend_method = 'HASHED'
     return m
@@ -501,7 +502,7 @@ def streak(name, pts, t0, dur, mat, width=0.012, seg=0.28):
 
 
 def build_streaks():
-    wm = streak_mat("wind_white", (1.0, 0.97, 0.9))
+    wm = streak_mat("wind_white", (1.0, 0.97, 0.9), 0.9)
     cm = streak_mat("cold_blue", (0.08, 0.35, 1.0), 0.9)
     rng = np.random.default_rng(11)
     out = []
@@ -514,7 +515,7 @@ def build_streaks():
             pts = [(x, y + wob * math.sin(x * 0.9 + i), z + 0.25 * math.sin(x * 0.6 + i)) for x in np.linspace(-7, 7, 7)]
             if tw > 30:      # pushed over the lodge's back
                 pts = [(x, y, z + (0.9 if abs(x) < 2.5 else 0) * (1 - abs(x) / 2.5) * (1 if z > 1 else 0)) for x, y, z in pts]
-            out.append(streak(f"wind_{tw}_{i}", pts, t0, rng.uniform(0.9, 1.3), wm, width=0.01))
+            out.append(streak(f"wind_{tw}_{i}", pts, t0, rng.uniform(0.9, 1.3), wm, width=0.0035, seg=0.16))
     # cold air: rushes in under the cover's bottom edge, then swirls the smoke down (beat 11)
     for i in range(8):
         a = math.radians(rng.uniform(150, 330)); t0 = P.cold[0] + i * 0.15
@@ -522,7 +523,7 @@ def build_streaks():
         pts = [(r0 * math.cos(a), r0 * math.sin(a), 0.07), (2.45 * math.cos(a), 2.45 * math.sin(a), 0.07),
                (1.7 * math.cos(a), 1.7 * math.sin(a), 0.2), (r1 * math.cos(a + 0.5), r1 * math.sin(a + 0.5), 0.6),
                (0.6 * math.cos(a + 1.4), 0.6 * math.sin(a + 1.4), 1.2), (0.9 * math.cos(a + 2.2), 0.9 * math.sin(a + 2.2), 0.6)]
-        out.append(streak(f"cold_in_{i}", pts, t0, 1.4, cm, width=0.014, seg=0.35))
+        out.append(streak(f"cold_in_{i}", pts, t0, 1.4, cm, width=0.006, seg=0.25))
     # beat 12: cold air flows UP between the two walls (cover and liner) and out of the top, pulling smoke
     for k in range(16):
         a = math.radians(100 + 160 * k / 15); t0 = P.flow_up[0] + (k % 8) * 0.3 + (0.0 if k < 8 else 1.6)
@@ -534,5 +535,5 @@ def build_streaks():
             r = max(rr(z) * 0.7, 0.15)
             pts.append((r * math.cos(a), r * math.sin(a), z))
         dur = 1.6 if t0 < P.faster else 1.0
-        out.append(streak(f"cold_up_{k}", pts, t0, dur, cm, width=0.012, seg=0.3))
+        out.append(streak(f"cold_up_{k}", pts, t0, dur, cm, width=0.006, seg=0.22))
     return out

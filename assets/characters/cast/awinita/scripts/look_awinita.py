@@ -21,7 +21,7 @@ GARMENTS = {
 }
 SKIN_HSV = (0.485, 1.3, 0.56)      # warm medium-brown (Awinita reference)
 BUCKSKIN = (0.62, 0.46, 0.30)      # smoked deerskin tan
-HAIR_RGB = (0.022, 0.016, 0.012)   # near-black brown
+HAIR_RGB = (0.012, 0.009, 0.007)   # near-black brown
 
 
 def smooth_skin(mat, diffuse, part):
@@ -70,16 +70,16 @@ def hair_material(mat, diffuse, normal=None):
     bw = _new(nt, 'ShaderNodeRGBToBW', (-200, 200)); nt.links.new(d.outputs[0], bw.inputs[0])
     mr = _new(nt, 'ShaderNodeMapRange', (0, 200))
     mr.inputs['From Min'].default_value = 0.1; mr.inputs['From Max'].default_value = 0.8
-    mr.inputs['To Min'].default_value = 0.6; mr.inputs['To Max'].default_value = 1.6
+    mr.inputs['To Min'].default_value = 0.6; mr.inputs['To Max'].default_value = 1.2
     nt.links.new(bw.outputs[0], mr.inputs[0])
     m = _new(nt, 'ShaderNodeMix', (200, 200), data_type='RGBA', blend_type='MULTIPLY')
     m.data_type = 'RGBA'; m.blend_type = 'MULTIPLY'; m.inputs['Factor'].default_value = 1.0; m.inputs[6].default_value = HAIR_RGB + (1,)
     cr = _new(nt, 'ShaderNodeCombineRGB', (0, 0))
     nt.links.new(mr.outputs[0], cr.inputs[0]); nt.links.new(mr.outputs[0], cr.inputs[1]); nt.links.new(mr.outputs[0], cr.inputs[2])
     nt.links.new(cr.outputs[0], m.inputs[7]); nt.links.new(m.outputs[2], bs.inputs['Base Color'])
-    bs.inputs['Roughness'].default_value = 0.6
-    bs.inputs['Specular IOR Level'].default_value = 0.3
-    bs.inputs['Anisotropic'].default_value = 0.5
+    bs.inputs['Roughness'].default_value = 0.55
+    bs.inputs['Specular IOR Level'].default_value = 0.12
+    bs.inputs['Anisotropic'].default_value = 0.3
     bs.inputs['Sheen Weight'].default_value = 0.05
     nt.links.new(d.outputs['Alpha'], bs.inputs['Alpha'])
     mat.blend_method = 'HASHED'

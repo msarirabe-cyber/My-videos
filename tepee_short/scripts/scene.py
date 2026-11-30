@@ -12,7 +12,7 @@ from tipi import P
 CAM = [
     (0.0, (1.1, -9.8, 2.5), (0.0, 0.0, 2.9), 30, 0),      # finished tipi, slow push
     (1.0, (0.7, -8.9, 2.3), (-0.2, 0.0, 2.7), 30, 0),
-    (2.2, (-2.9, -7.9, 1.6), (-3.4, -2.4, 1.0), 28, 0),    # follow her walking in, bundle behind
+    (2.2, (-3.6, -8.6, 1.7), (-4.4, -2.4, 0.8), 26, 0),    # follow her walking in, bundle sliding behind
     (3.4, (-1.8, -7.6, 1.3), (-1.0, -0.4, 0.4), 26, 0),    # ease down to the three poles
     (4.8, (-0.7, -8.2, 2.0), (-0.6, 0.0, 1.9), 26, 0),     # they lean together
     (5.9, (0.1, -8.8, 2.4), (0.0, 0.0, 2.0), 26, 0),       # gust, they fall

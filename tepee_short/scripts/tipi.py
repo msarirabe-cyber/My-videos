@@ -14,7 +14,7 @@ C1 = np.array([-0.38, 0.0, H - 0.04])      # after the tilt: crossing moved west
 ANG = [math.radians(a) for a in np.linspace(14, 346, 20)]  # door gap between +-14 deg (east)
 TRI = [int(np.argmin([abs(math.degrees(a) - d) for a in ANG])) for d in (171, 63, 297)]   # tripod
 FLAP_FEET = [math.radians(200), math.radians(160)]        # flap-pole feet behind the lodge (north, south)
-DOOR_HALF = 0.45
+DOOR_HALF = 0.6
 DOOR_S = 0.42
 TILT = (40.6, 42.5)
 
@@ -73,14 +73,14 @@ def hide_mat(name="buffalo_hide", cut=True, wrap=True):
     br = node(nt, 'ShaderNodeTexBrick', (-550, 250)); br.inputs['Scale'].default_value = 1.0
     br.inputs['Mortar Size'].default_value = 0.022; br.inputs['Mortar Smooth'].default_value = 0.3
     br.inputs['Brick Width'].default_value = 1.0; br.inputs['Row Height'].default_value = 1.0; br.inputs['Bias'].default_value = 0.0
-    br.inputs['Color1'].default_value = (0.47, 0.34, 0.21, 1); br.inputs['Color2'].default_value = (0.60, 0.46, 0.30, 1)
+    br.inputs['Color1'].default_value = (0.46, 0.35, 0.24, 1); br.inputs['Color2'].default_value = (0.53, 0.41, 0.28, 1)
     br.inputs['Mortar'].default_value = (0.24, 0.16, 0.10, 1)
     nt.links.new(scl.outputs[0], br.inputs['Vector'])
     seam_o = node(nt, 'ShaderNodeMath', (-350, 350), operation='SUBTRACT'); seam_o.inputs[0].default_value = 1.0
     nt.links.new(br.outputs['Fac'], seam_o.inputs[1])
-    fine = node(nt, 'ShaderNodeTexNoise', (-550, -50)); fine.inputs['Scale'].default_value = 60.0; fine.inputs['Detail'].default_value = 8
+    fine = node(nt, 'ShaderNodeTexNoise', (-550, -50)); fine.inputs['Scale'].default_value = 25.0; fine.inputs['Detail'].default_value = 8
     nt.links.new(uv.outputs[0], fine.inputs['Vector'])
-    m2 = node(nt, 'ShaderNodeMix', (-150, 150), data_type='RGBA'); m2.blend_type = 'OVERLAY'; m2.inputs[0].default_value = 0.35
+    m2 = node(nt, 'ShaderNodeMix', (-150, 150), data_type='RGBA'); m2.blend_type = 'OVERLAY'; m2.inputs[0].default_value = 0.1
     nt.links.new(br.outputs['Color'], m2.inputs[6]); nt.links.new(fine.outputs['Color'], m2.inputs[7])
     seam = br.outputs['Fac']
     smoke = node(nt, 'ShaderNodeMapRange', (-350, -100)); smoke.inputs['From Min'].default_value = 0.62
@@ -88,8 +88,8 @@ def hide_mat(name="buffalo_hide", cut=True, wrap=True):
     nt.links.new(sep.outputs[1], smoke.inputs[0])
     m3 = node(nt, 'ShaderNodeMix', (50, 150), data_type='RGBA'); m3.inputs[7].default_value = (0.12, 0.08, 0.05, 1)
     nt.links.new(smoke.outputs[0], m3.inputs[0]); nt.links.new(m2.outputs[2], m3.inputs[6])
-    hsv = node(nt, 'ShaderNodeHueSaturation', (250, 250)); hsv.inputs['Saturation'].default_value = 1.7
-    hsv.inputs['Value'].default_value = 0.72; hsv.inputs['Hue'].default_value = 0.49
+    hsv = node(nt, 'ShaderNodeHueSaturation', (250, 250)); hsv.inputs['Saturation'].default_value = 1.2
+    hsv.inputs['Value'].default_value = 0.8; hsv.inputs['Hue'].default_value = 0.49
     nt.links.new(m3.outputs[2], hsv.inputs['Color']); nt.links.new(hsv.outputs[0], bs.inputs['Base Color'])
     bump = node(nt, 'ShaderNodeBump', (200, -200)); bump.inputs['Strength'].default_value = 0.35
     nt.links.new(seam, bump.inputs['Height']); nt.links.new(bump.outputs[0], bs.inputs['Normal'])
@@ -566,7 +566,7 @@ def envelope_geometry(C, off=0.045, z_lo=0.06, z_hi=4.05, nu=72, nv=24, door=Tru
             a = j * W + i
             if door:
                 ang = math.pi * (1 + (us[i] + us[i + 1]) / 2)
-                ycen = 2.4 * math.sin(ang); zd = 1.85
+                ycen = 2.4 * math.sin(ang); zd = 1.95
                 if math.cos(ang) > 0.8 and z0 < zd and abs(ycen) < DOOR_HALF * math.sqrt(max(0.0, 1 - (z0 / zd) ** 2)):
                     continue
             faces.append((a, a + 1, a + W + 1, a + W))
