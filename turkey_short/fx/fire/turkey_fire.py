@@ -19,11 +19,13 @@ F_FIREBALL = 304                # 10.10 s
 
 def garage(name, f0, f1, intensity=1.0):
     return FX.garage_fire(DOOR['center'], DOOR['width'], DOOR['height'], DOOR['depth'], f0, f1,
-                          outward=(0, -1, 0), cache_dir=os.path.join(CACHE, name), intensity=intensity, name=name)
+                          outward=(0, -1, 0), cache_dir=os.path.join(CACHE, name), intensity=intensity, name=name,
+                          res=int(os.environ.get('FIRE_RES', 96)), noise=int(os.environ.get('FIRE_NOISE', 0)))
 
 
 def fireball(pos):
-    return FX.fireball(pos, F_FIREBALL, cache_dir=os.path.join(CACHE, 'fireball'), name='fireball')
+    return FX.fireball(pos, F_FIREBALL, cache_dir=os.path.join(CACHE, 'fireball'), name='fireball',
+                      res=int(os.environ.get('FIRE_RES', 96)), noise=int(os.environ.get('FIRE_NOISE', 0)))
 
 
 def build(part, pot_xy=None, burner_top=0.305):

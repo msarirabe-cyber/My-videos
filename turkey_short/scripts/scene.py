@@ -251,8 +251,8 @@ def camera_B(cam, chars):
         (A.F(2.34), side(A.F(2.34), 1.7, 1.45, 0.6), j('Spine2', A.F(2.34)), 30, 0),            # side tracking
         (A.F(3.3), side(A.F(3.3), 1.5, 1.4, 0.3), hands(A.F(3.3)), 32, 0),                        # turkey in his hands
         (A.F(4.3), stand + rot(away_st, 35) * 1.3 + Vector((0, 0, 0.9)), (stand + pot) / 2, 32, 0),  # over to the fryer
-        (A.F(5.0), stand + rot(away_st, 75) * 0.5 + Vector((0, 0, 0.30)), stand + Vector((0, 0, 0.12)), 55, 0),  # macro turkey
-        (A.F(7.3), stand + rot(away_st, 65) * 0.36 + Vector((0, 0, 0.22)), stand + Vector((0, 0, 0.12)), 55, 0),
+        (A.F(5.0), stand + rot(away_st, 75) * 0.95 + Vector((0, 0, 0.38)), stand + Vector((0, 0, 0.12)), 55, 0),  # macro turkey
+        (A.F(7.3), stand + rot(away_st, 65) * 0.72 + Vector((0, 0, 0.30)), stand + Vector((0, 0, 0.12)), 55, 0),
         (A.F(8.2), Vector((door(pot.x + 0.6), max(0.3, pot.y - 1.8), 1.3)), (pot + j('Head', A.F(8.2))) / 2, 30, 0),  # him lowering it
         (A.F(8.75), pot + rot(away_pot, 25) * 0.55 + Vector((0, 0, 0.28)), pot + Vector((0, 0, -0.05)), 32, 0),                    # top-down on the oil
         (A.F(9.8), pot + rot(away_pot, 35) * 0.45 + Vector((0, 0, 0.22)), pot + Vector((0, 0, -0.05)), 32, 0),
