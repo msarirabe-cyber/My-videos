@@ -152,7 +152,7 @@ BLUE_RGB = (0.25, 0.45, 1.0)
 def fire_material(name="FX_fire_vol", smoke_density=4.0, smoke_color=(0.045, 0.043, 0.042),
                   flame_strength=18.0, flame_temp=(900.0, 2300.0), flame_gamma=1.6, suffix="_noise",
                   flame_tint=(1.0, 0.62, 0.22), scatter=2.5, flame_range=(0.0, 1.0),
-                  detail=0.0, detail_scale=6.0):
+                  detail=0.0, detail_scale=6.0, density_range=(0.0, 1.0), absorb=0.6):
     """Volume shader for a Mantaflow fire/smoke domain.
     smoke: absorption + scatter (dark grey soot) from the 'density' grid,
     flame: emission coloured by a blackbody whose temperature follows 'flame'."""
@@ -169,13 +169,17 @@ def fire_material(name="FX_fire_vol", smoke_density=4.0, smoke_color=(0.045, 0.0
     inv = N("ShaderNodeMath"); inv.operation = "MULTIPLY_ADD"; inv.location = (-550, 100)
     L(a_fl.outputs["Fac"], inv.inputs[0]); inv.inputs[1].default_value = -0.6; inv.inputs[2].default_value = 1.0
     clampf = N("ShaderNodeClamp"); clampf.location = (-380, 100); L(inv.outputs[0], clampf.inputs[0])
+    drg = N("ShaderNodeMapRange"); drg.name = drg.label = "density_range"; drg.location = (-550, 300)
+    drg.interpolation_type = "SMOOTHSTEP"
+    drg.inputs["From Min"].default_value, drg.inputs["From Max"].default_value = density_range
+    L(a_den.outputs["Fac"], drg.inputs["Value"])
     den = N("ShaderNodeMath"); den.operation = "MULTIPLY"; den.location = (-200, 250)
-    L(a_den.outputs["Fac"], den.inputs[0]); L(clampf.outputs[0], den.inputs[1])
+    L(drg.outputs[0], den.inputs[0]); L(clampf.outputs[0], den.inputs[1])
     denk = N("ShaderNodeMath"); denk.operation = "MULTIPLY"; denk.location = (-30, 250)
     L(den.outputs[0], denk.inputs[0]); denk.inputs[1].default_value = smoke_density
     denk.label = "smoke_density"; denk.name = "smoke_density"
     absn = N("ShaderNodeVolumeAbsorption"); absn.location = (200, 300)
-    absn.inputs["Color"].default_value = (*[c * 0.6 for c in smoke_color], 1)
+    absn.inputs["Color"].default_value = (*[c * absorb for c in smoke_color], 1)
     sca = N("ShaderNodeVolumeScatter"); sca.location = (200, 150)
     sca.inputs["Color"].default_value = (*[min(1, c * scatter) for c in smoke_color], 1)
     sca.inputs["Anisotropy"].default_value = 0.3
@@ -571,7 +575,7 @@ def garage_fire(door_center, door_width, door_height, depth, start_frame, end_fr
                   mat=fire_material(name + "_mat", smoke_density=2.5 * intensity,
                                     flame_strength=30.0 * intensity, flame_temp=(1000.0, 2500.0),
                                     flame_gamma=1.6, flame_range=(0.3, 0.95), detail=0.6,
-                                    detail_scale=5.0,
+                                    detail_scale=5.0, density_range=(0.08, 0.6),
                                     suffix="_noise" if noise else ""),
                   vorticity=0.2, alpha=0.0, beta=4.5, burning_rate=0.75,
                   flame_smoke=1.4, flame_vorticity=0.7, flame_ignition=1.4,
@@ -696,10 +700,13 @@ def fireball(pos, start_frame, duration=40, preroll=0, linger=True, res=128, noi
         fr_ = _flow(ring, "BOTH", fuel=0.9, temp=1.4, density=0.8, texture_seed=8, tex_size=0.4)
         _animate_texture_offset(fr_, f0 + sh, f1 + sh, 0.05)
         # starts with the burst and calms down
-        for fr, v in ((start_frame - 1, 0.0), (start_frame, 1.4), (start_frame + 12, 1.0),
+        for fr, v in ((f0, 0.0), (start_frame - 1, 0.0), (start_frame, 1.4), (start_frame + 12, 1.0),
                       (start_frame + 30, 0.7)):
             fr_.fuel_amount = v
-            ring.keyframe_insert('modifiers["Fluid"].flow_settings.fuel_amount', frame=fr + sh)
+            fr_.density = 0.8 if v else 0.0
+            fr_.temperature = 1.4 if v else 0.0
+            for k in ("fuel_amount", "density", "temperature"):
+                ring.keyframe_insert(f'modifiers["Fluid"].flow_settings.{k}', frame=fr + sh)
         objs.append(ring)
     lts = []
     if light:
@@ -712,9 +719,9 @@ def fireball(pos, start_frame, duration=40, preroll=0, linger=True, res=128, noi
             if t < 0:
                 env = 0.0
             elif t < 0.1:
-                env = t / 0.1 * 3000
+                env = t / 0.1 * 2000
             else:
-                env = 450 + 2550 * math.exp(-(t - 0.1) / 0.3)
+                env = 400 + 1600 * math.exp(-(t - 0.1) / 0.3)
             if not linger and t > 0.6:
                 env *= max(0.0, 1 - (t - 0.6) / 0.5)
             vals.append(env * (base[i] if t > 0.15 else 1.0) * size * size)
@@ -808,8 +815,9 @@ def smoke_plume(pos, start_frame, end_frame, width=3.2, outward=(0, -1, 0), heig
     p0 = tuple(min(a, b) for a, b in zip(pa, pb))
     p1 = tuple(max(a, b) for a, b in zip(pa, pb))
     cache = _cache_dir(name, cache_dir)
-    mat = fire_material(name + "_mat", smoke_density=3.0, smoke_color=(0.09, 0.088, 0.085),
-                        flame_strength=8.0, suffix="_noise" if noise else "")
+    mat = fire_material(name + "_mat", smoke_density=3.0, smoke_color=(0.16, 0.156, 0.152),
+                        flame_strength=8.0, suffix="_noise" if noise else "",
+                        density_range=(0.15, 0.7), scatter=2.5, absorb=1.56)
     sh = max(0, 1 - f0)
     dom, vo = _domain(name, p0, p1, coll, res, cache, f0, f1, sh, noise=noise,
                   noise_strength=1.0, mat=mat, vorticity=0.25, alpha=0.0, beta=3.5,
