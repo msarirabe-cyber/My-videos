@@ -405,27 +405,39 @@ def crop(act, lo, hi, f0=1):
         _set(fc, np.stack([x - lo + f0, y], 1))
 
 
-def level_head(rig, act, f0, f1, target=2.0, keep=0.0):
-    """keep the head level (owner: head level, never staring up/down): per frame tilt the Head bone so the
-    head's up-axis pitch is ~target deg (rest look-ahead); keep = fraction of the original pitch change kept"""
+def level_head(rig, act, f0, f1, target=2.0, keep=0.0, roll=True):
+    """keep the head level (owner: head level, never staring up/down, no sideways tilt): per frame turn the Head
+    bone so its up-axis has ~target deg pitch and 0 deg roll; keep = fraction of the original deviation kept"""
     from mathutils import Quaternion
     sc = bpy.context.scene
     pb = rig.pose.bones["Head"]
 
-    def pitch():
-        y = (rig.matrix_world @ pb.matrix).to_3x3().col[1].normalized()
-        return math.degrees(math.asin(max(-1, min(1, y.y))))
-    sc.frame_set(f0)
-    q0 = pb.rotation_quaternion.copy(); p0 = pitch()
-    pb.rotation_quaternion = q0 @ Quaternion((1, 0, 0), math.radians(5)); bpy.context.view_layer.update()
-    sgn = 1 if pitch() > p0 else -1
-    pb.rotation_quaternion = q0
+    def angles():
+        m = (rig.matrix_world @ pb.matrix).to_3x3()
+        y = m.col[1].normalized()
+        return math.degrees(math.asin(max(-1, min(1, y.y)))), math.degrees(math.asin(max(-1, min(1, y.x))))
+
+    def sign(axis):
+        sc.frame_set(f0)
+        q0 = pb.rotation_quaternion.copy(); a0 = angles()
+        pb.rotation_quaternion = q0 @ Quaternion(axis, math.radians(5)); bpy.context.view_layer.update()
+        a1 = angles()
+        pb.rotation_quaternion = q0; bpy.context.view_layer.update()
+        return a1[0] - a0[0], a1[1] - a0[1]
+    dX, dZ = sign((1, 0, 0)), sign((0, 0, 1))
     vals = []
     for f in range(f0, f1 + 1):
         sc.frame_set(f)
         q = pb.rotation_quaternion.copy()
-        d = (pitch() - target) * (1 - keep)
-        vals.append(q @ Quaternion((1, 0, 0), math.radians(-sgn * d)))
+        p, r = angles()
+        ep, er = (p - target) * (1 - keep), (r if roll else 0.0) * (1 - keep)
+        # solve [dX dZ] * [ax az] / 5 = -[ep er]
+        A = np.array([[dX[0], dZ[0]], [dX[1], dZ[1]]]) / 5.0
+        try:
+            ax, az = np.linalg.solve(A, [-ep, -er])
+        except np.linalg.LinAlgError:
+            ax, az = -ep * 5 / (dX[0] or 1), 0.0
+        vals.append(q @ Quaternion((1, 0, 0), math.radians(ax)) @ Quaternion((0, 0, 1), math.radians(az)))
     fcs = [act.fcurves.find('pose.bones["Head"].rotation_quaternion', index=i) for i in range(4)]
     for i in range(4):
         _set(fcs[i], np.array([[f0 + k, vals[k][i]] for k in range(len(vals))]))

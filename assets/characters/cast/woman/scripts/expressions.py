@@ -38,12 +38,13 @@ CONTROLS = {
                "mouthDimpleLeft": 0.2, "mouthDimpleRight": 0.2}),
     "frown": ({"MouthLeftPullDown": 0.5, "MouthRightPullDown": 0.5},
               {"mouthFrownLeft": 0.5, "mouthFrownRight": 0.5, "mouthShrugLower": 0.25}),
-    "mouth_open": ({"JawDrop": 0.4}, {"jawOpen": 0.2}),
-    "jaw_open": ({"JawDrop": 0.45}, {"jawOpen": 0.22}),
-    "viseme_AA": ({"JawDrop": 0.35}, {"jawOpen": 0.18, "mouthLowerDownLeft": 0.15, "mouthLowerDownRight": 0.15}),
+    "mouth_open": ({"JawDrop": 0.55}, {"jawOpen": 0.25, "mouthLowerDownLeft": 0.15, "mouthLowerDownRight": 0.15}),
+    "jaw_open": ({"JawDrop": 0.6}, {"jawOpen": 0.28, "mouthLowerDownLeft": 0.2, "mouthLowerDownRight": 0.2}),
+    "viseme_AA": ({"JawDrop": 0.6}, {"jawOpen": 0.28, "mouthLowerDownLeft": 0.3, "mouthLowerDownRight": 0.3,
+                                     "mouthUpperUpLeft": 0.1, "mouthUpperUpRight": 0.1}),
     "viseme_EE": ({"JawDrop": 0.12, "MouthLeftPullSide": 0.3, "MouthRightPullSide": 0.3},
                   {"jawOpen": 0.06, "mouthStretchLeft": 0.25, "mouthStretchRight": 0.25}),
-    "viseme_O": ({"JawDrop": 0.25, "LipsKiss": 0.25}, {"jawOpen": 0.12, "mouthFunnel": 0.35}),
+    "viseme_O": ({"JawDrop": 0.4, "LipsKiss": 0.45}, {"jawOpen": 0.18, "mouthFunnel": 0.6, "mouthPucker": 0.25}),
     "viseme_OO": ({"JawDrop": 0.08, "LipsKiss": 0.45}, {"mouthPucker": 0.45, "mouthFunnel": 0.15}),
     "viseme_FV": ({"lowerLipUp": 0.5}, {"mouthRollLower": 0.35, "mouthUpperUpLeft": 0.1, "mouthUpperUpRight": 0.1}),
     "viseme_MBP": ({}, {"mouthPressLeft": 0.4, "mouthPressRight": 0.4, "mouthClose": 0.3}),
@@ -64,8 +65,8 @@ CONTROLS = {
 PRESETS = {
     "neutral": {},
     "smile": {"smile": 0.75, "cheeks_up": 0.3},
-    "big_smile": {"smile": 1.0, "cheeks_up": 0.8, "mouth_open": 0.45, "squint": 0.35, "brows_inner_up": 0.15},
-    "shock": {"brows_up": 1.0, "eyes_wide": 0.9, "jaw_open": 0.8, "viseme_O": 0.3},
+    "big_smile": {"smile": 1.25, "cheeks_up": 1.0, "mouth_open": 0.55, "squint": 0.4, "brows_inner_up": 0.15},
+    "shock": {"brows_up": 1.3, "eyes_wide": 1.2, "jaw_open": 0.9, "viseme_O": 0.35},
     "sad": {"brows_inner_up": 0.9, "frown": 0.9, "look_down": 0.35, "blink": 0.12},
     "angry": {"brows_down": 1.0, "squint": 0.4, "lips_press": 0.8, "frown": 0.35, "sneer": 0.15},
     "disgusted": {"sneer": 1.0, "brows_down": 0.35, "frown": 0.5, "squint": 0.45, "brows_inner_up": 0.2},
@@ -121,7 +122,8 @@ def set(rig, expr, _units=None, scale=1.0):
     acc = {}
     for un, w in uw.items():
         for bn, q in U[un].items():
-            acc[bn] = acc.get(bn, Quaternion()) @ Quaternion().slerp(Quaternion(q), w * scale)
+            qq = Quaternion(q)
+            acc[bn] = acc.get(bn, Quaternion()) @ Quaternion(qq.axis, qq.angle * w * scale)   # w may exceed 1
     for bn in face_bone_names():
         pb = rig.pose.bones[bn]
         pb.rotation_mode = 'QUATERNION'

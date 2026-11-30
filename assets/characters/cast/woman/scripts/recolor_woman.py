@@ -57,7 +57,10 @@ brown = jeans & (r > b + 0.02)
 den = np.median(a[jeans & ~brown], axis=0)
 out[brown] = den
 out[jeans] = out[jeans] * np.array([0.85, 0.9, 0.95])
-out[(yy > 0.95) & (xx > 0.6)] = a[bg].mean(0) if bg.any() else 0.78     # www.makehuman.org text
+# www.makehuman.org text + all empty atlas background -> cloth colour (no grey patches at UV seams / hems)
+out[(yy > 0.95) & (xx > 0.6)] = den * np.array([0.85, 0.9, 0.95])
+out[bg & (yy >= 0.43)] = den * np.array([0.85, 0.9, 0.95])
+out[bg & (yy < 0.43)] = np.array([0.42, 0.17, 0.19])
 save(out, f"{OUT}/woman_casual_diffuse.png")
 
 # ---------- work: male_casualsuit01 (shirt + trousers + belt)
@@ -90,4 +93,20 @@ jl = np.clip(L / L[jeans].mean(), 0.55, 1.5)[..., None]
 out[jeans] = (jl * np.array([0.16, 0.24, 0.38]))[jeans]
 out[(yy < 0.05) & (xx > 0.8)] = 0                                            # logo corner
 save(out, f"{OUT}/woman_jacket_diffuse.png")
+# ---------- casual sneakers: shoes05 -> plain white leather sneakers (brand-like side stripes + green accents removed)
+im = Image.open(f"{D}/clothes/shoes05/shoes05_diffuse.png").convert('RGBA')
+a = np.asarray(im).astype(np.float32) / 255.0
+rgb = a[..., :3]; L = lum(rgb)
+u8 = Image.fromarray((rgb * 255).astype(np.uint8))
+clo = np.asarray(u8.filter(ImageFilter.MaxFilter(61)).filter(ImageFilter.MinFilter(61))).astype(np.float32) / 255
+r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+green = (g > r + 0.06) & (g > b + 0.04)
+# dark stripes inside the white leather panels: closing (max then min) fills them with the surrounding white
+inpanel = (lum(clo) > 0.62) & (L < lum(clo) - 0.12)
+soft = np.asarray(Image.fromarray((inpanel * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(2))).astype(np.float32)[..., None] / 255
+out = rgb * (1 - soft) + clo * soft
+out[green & (lum(clo) <= 0.62)] = np.array([0.1, 0.1, 0.1])      # green sole details -> dark grey rubber
+out[green & (lum(clo) > 0.62)] = clo[green & (lum(clo) > 0.62)]
+res = np.concatenate([out, a[..., 3:]], -1)
+Image.fromarray((np.clip(res, 0, 1) * 255).astype(np.uint8)).save(f"{OUT}/shoes05_diffuse.png")
 print("ok")

@@ -9,7 +9,7 @@
  "shrug": "left foot has a tiny 4-frame zig-zag (5 mm) - invisible at normal size, marked for honesty",
  "high_five": "left foot slides 15 cm (fast step into the high five), shoe 2.4 cm into the floor on 3 frames",
  "get_up_from_floor_2": "shoe 1.2 cm below the floor on 2 frames while pushing up from the ground",
- "walk_frustrated_2": "right hand flips 133 deg in the last 4 frames of the 12 s section (source marker glitch) - use frames 1-350",
+ "walk_frustrated_2": "both forearms/hands flip for 4 frames (source marker glitch inside the 12 s section; the last 10 frames were also cropped) - use 'walk_frustrated' or re-retarget another section",
  "sit_on_stool": "high-stool clip: right hand 5 cm into the thigh on 5 frames, right foot slides 7 cm, shoe 6 cm into the floor on 2 frames (no stool rung fitted)",
  "walk_excited": "left arm 4-frame vibration (5 deg/frame^2) and the shoe 1.1 cm below the floor on 1 frame"
 }

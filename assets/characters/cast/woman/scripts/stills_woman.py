@@ -45,6 +45,9 @@ if shotset in ("turn", "outfits"):
     for of in ofs:
         for vn, turn in views:
             shots.append((f"{of}_{vn}", (hips.x, hips.y - 4.4, mid + 0.12), (hips.x, hips.y, mid), 40, "neutral", turn, of))
+    if shotset == "turn":
+        shots.append((f"{outfit}_above", (hips.x - 0.6, hips.y - 1.6, 3.3), (hips.x, hips.y, mid + 0.2), 35, "neutral", 0, outfit))
+        shots.append((f"{outfit}_below", (hips.x - 0.4, hips.y - 2.6, 0.12), (hips.x, hips.y, mid + 0.25), 30, "neutral", 0, outfit))
 elif shotset == "faces":
     for e in expressions.SHEET:
         cam = tgt + fwd * 0.5 + side * 0.10 + Vector((0, 0, 0.015))

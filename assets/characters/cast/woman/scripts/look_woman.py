@@ -32,6 +32,15 @@ def smooth_skin(mat, part):
         if n.bl_idname == 'ShaderNodeNormalMap':
             n.inputs['Strength'].default_value = 0.05
     bs.inputs['Subsurface Weight'].default_value = 0.3
+    # reviewer: neck/chest looked glossy-plastic and the skin too pale -> less specular, no coat, a little warmth
+    bs.inputs['Specular IOR Level'].default_value = 0.28
+    bs.inputs['Coat Weight'].default_value = 0.0 if part != "lips" else 0.12
+    for n in nt.nodes:
+        if n.bl_idname == 'ShaderNodeMapRange':
+            n.inputs['To Min'].default_value += 0.1; n.inputs['To Max'].default_value += 0.1
+        if n.bl_idname == 'ShaderNodeHueSaturation':
+            n.inputs['Saturation'].default_value = 1.0
+            n.inputs['Hue'].default_value = 0.5
     if part == "lips":       # soft natural rose lips
         for n in nt.nodes:
             if n.bl_idname == 'ShaderNodeMix' and n.data_type == 'RGBA':
@@ -52,23 +61,32 @@ def suit_material(mat, diffuse, normal):
 
 
 def hair_material(mat, diffuse, rgb):
-    """strand-card hair: texture alpha cuts the cards, luminance gives strand variation, satin shine"""
+    """strand-card hair: the texture alpha cuts the cards; the colour is one even brown with fine vertical strands
+    from rest-pose (Generated) coordinates, so no card reads as a smooth plank and nothing swims when she moves;
+    soft satin highlights (reviewer: plastic helmet / mismatched wood-like plank)"""
     nt, bs = _fresh(mat)
     d = _tex(nt, img(diffuse), (-500, 200))
-    bw = _new(nt, 'ShaderNodeRGBToBW', (-200, 200)); nt.links.new(d.outputs[0], bw.inputs[0])
-    mr = _new(nt, 'ShaderNodeMapRange', (0, 200))
-    mr.inputs['To Min'].default_value = 0.7; mr.inputs['To Max'].default_value = 1.35
-    nt.links.new(bw.outputs[0], mr.inputs[0])
+    tc = _new(nt, 'ShaderNodeTexCoord', (-1100, -300))
+    mp = _new(nt, 'ShaderNodeMapping', (-900, -300)); mp.inputs['Scale'].default_value = (240.0, 240.0, 5.0)
+    nt.links.new(tc.outputs['Generated'], mp.inputs[0])
+    st = _new(nt, 'ShaderNodeTexNoise', (-700, -300)); st.inputs['Scale'].default_value = 1.0
+    st.inputs['Detail'].default_value = 3.0
+    nt.links.new(mp.outputs[0], st.inputs['Vector'])
+    sv = _new(nt, 'ShaderNodeMapRange', (-500, -300))
+    sv.inputs['From Min'].default_value = 0.3; sv.inputs['From Max'].default_value = 0.7
+    sv.inputs['To Min'].default_value = 0.6; sv.inputs['To Max'].default_value = 1.3
+    nt.links.new(st.outputs['Fac'], sv.inputs[0])
     m = _new(nt, 'ShaderNodeMix', (200, 200), data_type='RGBA', blend_type='MULTIPLY')
     m.inputs['Factor'].default_value = 1.0; m.inputs[6].default_value = (*rgb, 1)
-    nt.links.new(mr.outputs[0], m.inputs[7]); nt.links.new(m.outputs[2], bs.inputs['Base Color'])
-    bs.inputs['Roughness'].default_value = 0.68
-    bs.inputs['Specular IOR Level'].default_value = 0.3
-    bs.inputs['Anisotropic'].default_value = 0.5
+    nt.links.new(sv.outputs[0], m.inputs[7]); nt.links.new(m.outputs[2], bs.inputs['Base Color'])
+    bs.inputs['Roughness'].default_value = 0.72
+    bs.inputs['Specular IOR Level'].default_value = 0.2
+    bs.inputs['Anisotropic'].default_value = 0.3
+    bs.inputs['Sheen Weight'].default_value = 0.08; bs.inputs['Sheen Roughness'].default_value = 0.5
     nt.links.new(d.outputs['Alpha'], bs.inputs['Alpha'])
     mat.blend_method = 'HASHED'
-    bump = _new(nt, 'ShaderNodeBump', (200, -200)); bump.inputs['Strength'].default_value = 0.12
-    nt.links.new(bw.outputs[0], bump.inputs['Height'])
+    bump = _new(nt, 'ShaderNodeBump', (200, -200)); bump.inputs['Strength'].default_value = 0.25
+    nt.links.new(st.outputs['Fac'], bump.inputs['Height'])
     nt.links.new(bump.outputs[0], bs.inputs['Normal'])
 
 
@@ -111,7 +129,12 @@ def apply():
             elif "eyebrow" in n:
                 simple_material(m, "eyebrow010.png", 0.7, tint=BROW_TINT); m.blend_method = 'HASHED'
             elif "eyelashes" in n:
-                simple_material(m, "eyelashes02.png", 0.6, tint=(0.08, 0.06, 0.05)); m.blend_method = 'HASHED'
+                bsl = simple_material(m, "eyelashes02.png", 0.6, tint=(0.16, 0.11, 0.08)); m.blend_method = 'HASHED'
+                # lighter lashes (reviewer: close to false lashes): 60 % of the texture alpha
+                nt_ = m.node_tree
+                tx = [n for n in nt_.nodes if n.bl_idname == 'ShaderNodeTexImage'][0]
+                am = _new(nt_, 'ShaderNodeMath', (0, -100), operation='MULTIPLY'); am.inputs[1].default_value = 0.6
+                nt_.links.new(tx.outputs['Alpha'], am.inputs[0]); nt_.links.new(am.outputs[0], bsl.inputs['Alpha'])
             elif "teeth" in n:
                 simple_material(m, "teeth.png", 0.25)
             elif "tongue" in n:

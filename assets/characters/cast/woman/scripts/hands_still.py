@@ -19,6 +19,10 @@ def load():
         d.actions = [n for n in s.actions if n.startswith("woman__")]
     rig = common.rig()
     mhlook.stage(); mhlook.render_settings(720, 720, spp)
+    w = bpy.context.scene.world        # brighter studio fill so no dark void shows behind the close-ups
+    for n in w.node_tree.nodes:
+        if n.bl_idname == 'ShaderNodeBackground':
+            n.inputs[1].default_value = 0.9
     return rig
 
 
@@ -101,7 +105,8 @@ RTHUMB = (8, 14, 12)
 # 1 relaxed + 2 fist (walking, the arm swinging free beside the hip)
 rig = load()
 pose(rig, "point", best_frame(rig, "point", reach))
-fingers(rig, "Right", RELAX, RTHUMB)
+# relaxed: gentle curl, pinky most, thumb resting beside the index (CLAUDE 10.8)
+fingers(rig, "Right", {"Index": (6, 10, 6), "Middle": (9, 12, 8), "Ring": (12, 15, 10), "Pinky": (15, 18, 12)}, (4, 8, 6))
 c, d, n, k = palm(rig, "Right")
 view = (n.cross(d)).normalized() * 0.6 + Vector((0, 0, 0.3)) + (-n) * 0.5
 view = Vector((view.x, view.y, view.z))
@@ -116,8 +121,8 @@ shot("2_fist", c, view, 0.36)
 # 3 pointing (CMU 'point' clip, arm extended)
 rig = load()
 pose(rig, "point", best_frame(rig, "point", reach))
-fingers(rig, "Right", {"Index": (2, 3, 2), "Middle": (80, 95, 55), "Ring": (84, 95, 55), "Pinky": (86, 95, 55)},
-        (25, 30, 20))
+fingers(rig, "Right", {"Index": (2, 3, 2), "Middle": (85, 100, 65), "Ring": (92, 100, 70), "Pinky": (95, 100, 70)},
+        (35, 40, 30))
 fingers(rig, "Left", RELAX, RTHUMB)
 c, d, n, k = palm(rig, "Right")
 shot("3_point", c + d * 0.04, Vector((-0.8, -0.8, 0.3)), 0.45)
@@ -182,4 +187,4 @@ grip.autogrip(rig2, "Right", [bpy.data.objects["Woman"]])
 print("SHAKE1", grip.contact_report(rig, "Right", [body2]))
 c1, d1, n1, k1 = palm(rig, "Right")
 side_ = Vector((1, 0, 0)) if (c1 - (rig.matrix_world @ rig.pose.bones["Hips"].head)).x < 0 else Vector((-1, 0, 0))
-shot("6_handshake", c1, side_ * -1 + Vector((0, -0.25, 0.75)), 0.55, 45)
+shot("6_handshake", c1, side_ * -1 + Vector((0, -0.35, 0.3)), 0.5, 45)
