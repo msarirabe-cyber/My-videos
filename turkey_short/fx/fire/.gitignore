@@ -2,4 +2,4 @@ cache/
 tests/*/frames/
 tests/*/*.blend
 tests/*/*.blend1
-!cache_final/
+cache_final/

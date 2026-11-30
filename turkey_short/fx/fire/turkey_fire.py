@@ -44,8 +44,16 @@ def add(part, chars, SET=None):
         p = pr['pot'].matrix_world.translation; pot_xy = (p.x, p.y)
     fxs = build(part, pot_xy)
     for fx in fxs:
-        if fx.get('domain') is not None:
-            FX.bake(fx)                 # uses the committed VDBs; bakes only if missing
+        if fx.get('domain') is None:
+            continue
+        dom = fx['domain']
+        last = FX._vdb_path(dom, dom['fx_scene_f1'] + dom['fx_shift'])
+        if os.path.exists(last) or os.environ.get('TURKEY_BAKE'):
+            FX.bake(fx)                 # hooks the committed VDBs (bakes only if missing and TURKEY_BAKE=1)
+        else:
+            print('FIRE CACHE MISSING for', dom.name, '- fire not rendered')
+            for o in fx.get('objects', []):
+                o.hide_render = True
     return fxs
 
 

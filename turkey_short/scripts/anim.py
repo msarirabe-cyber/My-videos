@@ -219,3 +219,17 @@ def seq_idiot_B():
 IDIOT_B_AT = (0.45, -1.40)
 IDIOT_B_HEADING = 285
 FAMILY_C = np.array([-3.4, -8.3])           # wife; idiot ends ~(-1.5, -6.7)
+
+
+class rigs_only:
+    """speed: hide every mesh/volume/curve in the viewport while scripts step through frames
+    (only armatures get evaluated); restores the visibility after"""
+    def __enter__(self):
+        self.h = [o for o in bpy.data.objects if o.type in ('MESH', 'VOLUME', 'CURVE', 'CURVES') and not o.hide_viewport]
+        for o in self.h:
+            o.hide_viewport = True
+        return self
+
+    def __exit__(self, *a):
+        for o in self.h:
+            o.hide_viewport = False

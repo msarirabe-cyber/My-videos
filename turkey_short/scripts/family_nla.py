@@ -207,7 +207,9 @@ def build(chars, idiot_end_xy, fam_c, f_start, f_end, arrive):
                 base = [c for fk, c in tl if fk <= f][-1]
                 key_blink(ch, F, f, base)
             f += int(rng.uniform(70, 150))
-        head_dense(ch, f_start, f_end, interp_keys(hk))
+        import anim as _A
+        with _A.rigs_only():
+            head_dense(ch, f_start, f_end, interp_keys(hk))
         if hasattr(F, 'ease_all'):
             F.ease_all(ch['rig'])
         out[role] = dict(pos=pos[role], heading=hd + turn[role])

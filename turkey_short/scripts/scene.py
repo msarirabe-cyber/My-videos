@@ -461,12 +461,14 @@ def build(part):
     cam = camera_obj()
     if part == 'A':
         camera_A(cam, chars)
-        char_lights(chars, cam, range(1, A.F(2.6) + 1, 2), key_w=25.0)
+        with A.rigs_only():
+            char_lights(chars, cam, range(1, A.F(2.6) + 1, 2), key_w=25.0)
     if part == 'B':
         pinfo = props_B(chars, info)
         chars['idiot']['props'] = pinfo
         camera_B(cam, chars)
-        char_lights(chars, cam, range(A.F(2.34), END + 1, 2))
+        with A.rigs_only():
+            char_lights(chars, cam, range(A.F(2.34), END + 1, 2))
     fire_info = add_fire(part, chars)
     render_settings()
     return info, chars, cam
