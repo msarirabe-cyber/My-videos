@@ -7,7 +7,7 @@ import world_bits as WB
 from mwworld import separate_chairs, floor_on, seat_top
 
 F0, F1 = 90, 196
-SEAT_Y = -2.09
+SEAT_Y = -2.06
 SWITCH = F(5.40)                       # screen -> video page with the red button
 
 
@@ -45,10 +45,13 @@ def build(res_xy=(720, 1280), samples=24):
     P = mocap.target_fk(T, res.M, res.hips)
     kb_y = WB.LAP_Y - 0.055; kz = WB.TABLE_TOP + 0.03
     for side, dx in (('Left', -0.085), ('Right', 0.085)):
-        tg = np.tile([WB.DESK_X + dx, kb_y - 0.06, kz + 0.035], (n, 1))
+        tg = np.tile([WB.DESK_X + dx, kb_y - 0.10, kz + 0.06], (n, 1))
         w = np.array([ease((i - 10) / 14) for i in range(n)])
         motion.reach(res, side, tg, w)
     cast.rewrite(rig, res)
+    cast.smooth_action(rig, sigma=2.0)
+    for sd in ('Left', 'Right'):
+        print('wrist max before', sd, fix_wrists(rig, sd, F0, F1))
     # chair under him, seat height fitted to the buttocks
     P = mocap.target_fk(T, res.M, res.hips)
     hip = P[:, T.map['Hips']].mean(0)
@@ -61,7 +64,9 @@ def build(res_xy=(720, 1280), samples=24):
         sel = (np.abs(pts[:, 0] - hb.x) < 0.18) & (np.abs(pts[:, 1] - hb.y) < 0.2) & (pts[:, 2] < hb.z)
         if sel.any():
             low = min(low, pts[sel, 2].min())
-        chair.location = (hb.x, hb.y + 0.03, 0)
+        chair.location = (hb.x, hb.y - 0.05, 0)
+    if low > 5:
+        low = hb.z - 0.085          # MakeHuman hip joint sits ~8.5 cm above the seat surface
     print('buttocks low', low)
     k = (low - 0.004) / st
     chair.scale = (1.08, 1.04, k); bpy.context.view_layer.update(); floor_on(chair)
@@ -100,7 +105,7 @@ def camera(S):
         scn.frame_set(f); return bone_matrix(rig, 'Head').translation.copy()
     Hd = head(F(4.9))
     C = CamPath(cam)
-    tight = c + nrm * 0.40 + Vector((0.05, 0, 0.10))
+    tight = c + nrm * 0.40 + Vector((0.16, 0, 0.08))
     # 3: pull back from the screen, rising to the side so his face (frowning) and the screen are both seen
     side = Vector((3.85, -1.12, 1.32))
     mid = c * 0.45 + Hd * 0.55

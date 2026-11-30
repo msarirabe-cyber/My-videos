@@ -26,15 +26,42 @@ def build(res_xy=(720, 1280), samples=24):
     seq = mocap.Sequence(30)
     seq.add('pass_object', start=1.9, end=3.2, speed=0.7)
     seq.add('place_object', start=2.45, end=4.3, blend=0.4)
-    res = cast.mocap_apply(rig, seq, start_frame=1, at=(3.45, 4.01), heading=-90)
+    res = cast.mocap_apply(rig, seq, start_frame=1, at=(3.45, 3.85), heading=-90, floor_z=0.01)
     # hold the feet: no step toward the toilet during the pick (legs would hit the bowl)
     n = len(res.hips)
     h0 = res.hips[48, :2].copy()
-    motion.warp(res, [(48, tuple(h0)), (58, (3.47, 3.98)), (F_END, (3.47, 3.98))])
-    # phone path while free (falls into the water at REL)
+    motion.warp(res, [(48, tuple(h0)), (58, (3.60, 3.68)), (F_END, (3.60, 3.68))])
+    # shallower bend (the toilet bowl is high): blend the bend frames 45% toward the standing frame 48
     T = res.T
+    ref = res.M[47].copy(); refz = res.hips[47, 2]
+    for i in range(48, n):
+        wb = 0.45 * ease((i - 48) / 8)
+        res.M[i] = mocap.slerp_mats(res.M[i], ref[None].repeat(res.M.shape[1], 0) if ref.ndim == 2 else ref, wb)
+        res.hips[i, 2] = res.hips[i, 2] + (refz - res.hips[i, 2]) * wb
     P = mocap.target_fk(T, res.M, res.hips)
+    wz = bath.WATER_Z
+    target_ph = Vector((bath.BOWL_C.x + 0.09, bath.BOWL_C.y, wz - 0.004))
+    tg = np.zeros((n, 3)); w = np.zeros(n)
+    Lh = P[:, T.map['LeftHand']]
+    keys = [(50, Lh[49]), (58, (3.07, 3.47, 0.70)), (PICK, (3.07, 3.47, wz + 0.15)), (PICK + 7, (3.07, 3.47, 0.70)),
+            (PICK + 17, (3.12, 3.58, 0.88))]
+    for i in range(n):
+        fr = i + 1
+        if fr <= keys[0][0]:
+            tg[i] = keys[0][1]
+        elif fr >= keys[-1][0]:
+            tg[i] = keys[-1][1]
+        else:
+            for (fa, pa), (fb, pb_) in zip(keys[:-1], keys[1:]):
+                if fa <= fr <= fb:
+                    tg[i] = np.array(pa) + (np.array(pb_) - np.array(pa)) * ease((fr - fa) / (fb - fa))
+        w[i] = ease((fr - 44) / 8) * (1 - ease((fr - (PICK + 17)) / 10))
+    motion.reach(res, 'Left', tg, w)
     cast.rewrite(rig, res)
+    print('floor lift', mocap.fix_floor(rig, res))
+    cast.rewrite(rig, res)
+    cast.smooth_action(rig, sigma=2.0)
+    print('wrist max before', fix_wrists(rig, 'Left', 1, F_END))
     scn.frame_set(REL)
 
     # ---- phone in the left hand: back on the palm, long axis along the fingers
@@ -80,22 +107,13 @@ def build(res_xy=(720, 1280), samples=24):
     rest = Euler((math.radians(12), math.radians(-8), r0.z + 0.6))
     for f in range(hit, PICK):
         u = ease((f - hit) / 10)
-        pz = wz + 0.004 - 0.03 * u
-        M = rest.to_matrix().to_4x4(); M.translation = Vector((bath.BOWL_C.x + 0.01, bath.BOWL_C.y, pz))
+        pz = wz + 0.004 - 0.008 * u
+        M = rest.to_matrix().to_4x4(); M.translation = Vector((bath.BOWL_C.x + 0.01 + 0.08 * u, bath.BOWL_C.y, pz))   # drifts to the front of the bowl
         key_world(phone, f, M)
     print('SPLASH frame', hit)
 
     # ---- the pick: left wrist reaches the phone (contact IK), then the phone rides in the hand
     scn.frame_set(PICK)
-    target_ph = Vector((bath.BOWL_C.x + 0.01, bath.BOWL_C.y, wz - 0.026))
-    tg = np.zeros((n, 3)); w = np.zeros(n)
-    for i in range(n):
-        fr = i + 1
-        tg[i] = (target_ph.x + 0.05, target_ph.y, target_ph.z + 0.085)
-        w[i] = ease((fr - 54) / (PICK - 54)) * (1 - ease((fr - (PICK + 6)) / 16))
-    res2 = res
-    motion.reach(res2, 'Left', tg, w)
-    cast.rewrite(rig, res2)
     scn.frame_set(PICK)
     # the phone pose at the pick, re-seated onto the palm (phone turns into the hand over 4 frames)
     Hp = held_matrix(PICK)

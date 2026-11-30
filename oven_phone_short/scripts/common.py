@@ -135,3 +135,32 @@ def palm_point(rig, side, body, along=0.075):
     hit = tree.ray_cast(axis + x * 0.08, -x, 0.2)
     p = hit[0] if hit[0] is not None else axis + x * 0.02
     return p, x, y
+
+
+def fix_wrists(rig, side, f0, f1, soft=55.0, hard=75.0):
+    """straighten the wrist toward the forearm where the mocap/IK wrist bend exceeds ~soft deg
+    (CLAUDE 10.2: wrist 80 down / 70 up). Eased weights, no pops."""
+    import motion
+    from scipy.ndimage import gaussian_filter1d
+    scn = bpy.context.scene
+    angs = []
+    for f in range(f0, f1 + 1):
+        scn.frame_set(f)
+        mw = rig.matrix_world; pb = rig.pose.bones
+        fa = (mw @ pb[side + 'Hand'].head) - (mw @ pb[side + 'ForeArm'].head)
+        hd = (mw @ pb[side + 'Hand'].tail) - (mw @ pb[side + 'Hand'].head)
+        angs.append(math.degrees(fa.angle(hd)))
+    w = np.clip((np.array(angs) - soft) / (hard - soft), 0, 1)
+    w = np.clip(gaussian_filter1d(np.maximum.accumulate(w * 0) + w, 3) * 2.0, 0, 1)
+    frames = [f for f, wi in zip(range(f0, f1 + 1), w) if wi > 0.01]
+    if not frames:
+        return 0
+    ws = [wi for wi in w if wi > 0.01]
+    def fingers(f):
+        scn.frame_set(f); mw = rig.matrix_world; pb = rig.pose.bones
+        return ((mw @ pb[side + 'Hand'].head) - (mw @ pb[side + 'ForeArm'].head)).normalized()
+    def palm(f):
+        scn.frame_set(f); M = rig.matrix_world @ rig.pose.bones[side + 'Hand'].matrix
+        return M.col[0].xyz.normalized() * (1 if side == 'Left' else -1)
+    motion.hand_pose(rig, side, frames, fingers, palm, ws)
+    return max(angs)

@@ -59,7 +59,7 @@ def water_level():
     return loc.z if hit else 0.3
 
 
-WATER_Z = 0.40
+WATER_Z = 0.47
 
 
 def make_water():

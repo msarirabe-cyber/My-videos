@@ -1,0 +1,58 @@
+"""Assemble the final frames from the segment renders + IDIOT pop-up, then encode with sound.
+   python3 assemble.py <out_dir> [last_frame] [scale_w scale_h]
+Segments: A parts/segA (1-96), B parts/segB (90-196), C parts/segC (195-291), D parts/segD (291-516).
+6-frame dissolve A->B over 90-95. B->C and C->D are continuous camera hand-offs (C/D own their first frame)."""
+import sys, os, json, math
+from PIL import Image, ImageDraw, ImageFont
+HERE = os.path.dirname(os.path.abspath(__file__)); VID = os.path.dirname(HERE)
+out = sys.argv[1]; last = int(sys.argv[2]) if len(sys.argv) > 2 else 516
+os.makedirs(out, exist_ok=True)
+P = lambda seg, f: f'{VID}/parts/{seg}/f{f:04d}.png'
+head = json.load(open(VID + '/build/head_track.json'))
+FONT = ImageFont.truetype('/usr/share/fonts/opentype/inter/InterDisplay-Bold.otf', 150)
+POP = 30          # IDIOT pop-up frames 1..POP (first second)
+
+
+def src(f):
+    if f <= 89:
+        return Image.open(P('segA', f)).convert('RGB')
+    if f <= 95:
+        a = Image.open(P('segA', f)).convert('RGB'); b = Image.open(P('segB', f)).convert('RGB')
+        return Image.blend(a, b, (f - 89) / 7)
+    if f <= 194:
+        return Image.open(P('segB', f)).convert('RGB')
+    if f <= 290:
+        return Image.open(P('segC', f)).convert('RGB')
+    return Image.open(P('segD', f)).convert('RGB')
+
+
+def idiot(im, f):
+    W, H = im.size; d = ImageDraw.Draw(im)
+    hx, hy = head[str(f)]
+    hx = min(max(hx, 0.08), 0.92) * W; hy = min(max(hy, 0.05), 0.95) * H
+    # pop: scale 0.5 -> 1.15 -> 1.0 over the first 6 frames, fade out over the last 4
+    k = min(1.0, (f - 1) / 4); s = 0.5 + 0.65 * k if f <= 5 else (1.15 - 0.15 * min(1, (f - 5) / 3))
+    fnt = ImageFont.truetype('/usr/share/fonts/opentype/inter/InterDisplay-Bold.otf', int(140 * s * W / 1080))
+    tx, ty = W * 0.50, H * 0.12
+    tw = d.textlength('IDIOT', font=fnt)
+    d.text((tx - tw / 2, ty), 'IDIOT', font=fnt, fill=(255, 40, 30), stroke_width=int(10 * W / 1080), stroke_fill=(0, 0, 0))
+    # arrow from under the word to the head (stops short of the face)
+    x0, y0 = tx, ty + fnt.size * 1.15
+    dx, dy = hx - x0, hy - y0; L = math.hypot(dx, dy); ux, uy = dx / L, dy / L
+    x1, y1 = hx - ux * 0.07 * H, hy - uy * 0.07 * H
+    lw = int(16 * W / 1080)
+    for col, wd in (((0, 0, 0), lw + 10), ((255, 40, 30), lw)):
+        d.line([(x0, y0), (x1, y1)], fill=col, width=wd)
+        ah = 0.045 * H; px, py = -uy, ux
+        tri = [(x1 + ux * ah * 0.6, y1 + uy * ah * 0.6), (x1 - ux * ah * 0.5 + px * ah * 0.55, y1 - uy * ah * 0.5 + py * ah * 0.55),
+               (x1 - ux * ah * 0.5 - px * ah * 0.55, y1 - uy * ah * 0.5 - py * ah * 0.55)]
+        d.polygon(tri, fill=col)
+    return im
+
+
+for f in range(1, last + 1):
+    im = src(f)
+    if f <= POP:
+        im = idiot(im, f)
+    im.save(f'{out}/f{f:04d}.png')
+print('frames', last)
