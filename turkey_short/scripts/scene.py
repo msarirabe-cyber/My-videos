@@ -260,6 +260,8 @@ def camera_B(cam, chars):
         (A.F(8.0), Vector((door(pot.x + 0.4), min(pot.y - 2.0, 0.6), 1.4)), (j('Head', A.F(8.0)) + hands(A.F(8.0))) / 2, 30, 0),  # him lowering it
         (A.F(8.75), pot + rot(away_pot, 80) * 1.25 + Vector((0, 0, 0.55)), pot + Vector((0, 0, 0.1)), 28, 0),               # hot oil touches the ice
         (A.F(9.8), pot + rot(away_pot, 95) * 1.35 + Vector((0, 0, 0.6)), pot + Vector((0, 0, 0.2)), 26, 0),
+        (A.F(10.05), (pot + rot(away_pot, 95) * 1.35 + Vector((door(pot.x + 0.5), -0.4, 0.8))) / 2 + Vector((0, 0, 1.4)),
+         pot + Vector((0, 0, 0.4)), 25, 0),                                                    # up and over him (never through him)
         (A.F(10.3), Vector((door(pot.x + 0.5), -0.4, 0.8)), pot + Vector((0, 0, 0.6)), 24, 10),   # fireball: pull back out the door
         (A.F(11.6), Vector((door(pot.x + 0.3), -2.6, 1.0)), j('Head', A.F(11.6)), 24, 6),
         (A.F(12.4), j('Hips', A.F(12.4)) + Vector((0.6, -2.2, 1.3)), j('Head', A.F(12.4)), 26, 0),  # front retreat as he runs out

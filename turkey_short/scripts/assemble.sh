@@ -10,5 +10,5 @@ ffmpeg -y -loglevel error -f concat -safe 0 -i /tmp/b_list.txt -c copy /tmp/B.mp
 # A ends at 2.50 s; B starts at frame 71 = 2.333 s: xfade over the 5 shared frames (0.1667 s)
 ffmpeg -y -loglevel error -i /tmp/A.mp4 -i /tmp/B.mp4 -i audio/mix.wav -filter_complex \
  "[0:v]settb=1/30,fps=30[a];[1:v]settb=1/30,fps=30[b];[a][b]xfade=transition=fade:duration=0.1667:offset=2.3333,scale=1080:1920:flags=lanczos,format=yuv420p[v]" \
- -map "[v]" -map 2:a -c:v libx264 -crf 17 -preset medium -r 30 -c:a aac -b:a 192k -t 20.3 -movflags +faststart outputs/turkey_v2.mp4
-ffprobe -v error -show_entries format=duration:stream=width,height,nb_frames -of csv=p=0 outputs/turkey_v2.mp4
+ -map "[v]" -map 2:a -c:v libx264 -crf 17 -preset medium -r 30 -c:a aac -b:a 192k -t 20.3 -movflags +faststart outputs/turkey_final.mp4
+ffprobe -v error -show_entries format=duration:stream=width,height,nb_frames -of csv=p=0 outputs/turkey_final.mp4
