@@ -22,7 +22,7 @@ def adsr(d,a,r):
     t=t_(d); return np.minimum(t/a,1)*np.minimum((d-t)/r,1)
 def interp_env(d,pts):
     t=t_(d); return np.interp(t,[p[0] for p in pts],[p[1] for p in pts])
-out=np.zeros(N)
+out=np.zeros(N); exb=np.zeros(N)
 events=[]
 def put(t,x,g=1.0,name=None):
     i=int(t*SR); x=x*g; e=min(N,i+len(x))
@@ -51,15 +51,15 @@ def bput(t,x,g=1.0,name=None):
     if name: events.append((t,name))
 d=0.5; ph=filt(noise(int(SR*d)),lo=500,hi=3000)*interp_env(d,[(0,0),(0.12,1),(0.5,0)])
 t=t_(d); ph=ph*0.6+0.4*np.sin(2*np.pi*np.cumsum(900-600*t/d)/SR)*interp_env(d,[(0,0),(0.1,.6),(0.5,0)])
-bput(0.78,ph,0.5,"phone drop whoosh 0.78")
+bput(0.73,ph,0.5,"phone release whoosh 0.73")
 d=1.0; sp=filt(noise(int(SR*d)),lo=200,hi=6000)*env(d,0.004,0.12)*1.0+thud(110,d,0.08)*0.8
-bput(1.23,sp,0.9,"toilet SPLASH 1.23")
+bput(1.13,sp,0.9,"toilet SPLASH 1.13")
 d=0.5; sp2=filt(noise(int(SR*d)),lo=300,hi=3000)*env(d,0.02,0.15)
 bput(1.0+0.0,np.zeros(1),0)  # no-op
 bput(1.3,sp2*0,0)
 # slosh 1.3-1.8: amplitude-modulated low noise
 d=0.5; t=t_(d); sl=filt(noise(int(SR*d)),lo=150,hi=1200)*(0.5+0.5*np.sin(2*np.pi*5*t))*adsr(d,0.05,0.2)
-bput(1.3,sl,0.45,"water slosh 1.3-1.8")
+bput(1.2,sl,0.45,"water slosh 1.2-1.7")
 # drips / trickle 2.2-3.0
 d=0.8; t=t_(d); tr=filt(noise(int(SR*d)),lo=1500,hi=7000)*(0.4+0.6*(rng.random(int(SR*d)//400+2).repeat(400)[:len(t)]))*adsr(d,0.1,0.3)
 bput(2.2,tr,0.12,"water trickle 2.2-3.0")
@@ -102,20 +102,20 @@ for tt in [10.0,10.22,10.45]:
 d=0.7; t=t_(d); fr=300+250*np.sin(2*np.pi*3*t)+200*t/d
 cr=(np.sign(np.sin(2*np.pi*np.cumsum(fr)/SR))*0.3)*(0.6+0.4*np.sin(2*np.pi*23*t))
 cr=filt(cr+filt(noise(len(t)),lo=800,hi=3000)*0.3,lo=200,hi=2500)*adsr(d,0.05,0.2)
-put(10.8,cr,0.35,"oven door open creak+clunk 10.8")
+put(11.23,cr,0.35,"oven door open creak+clunk 11.23")
 put(11.5-0.0-0.0,np.zeros(1))
-put(10.8+0.65,S(thud(120,0.2,0.05)*0.7,click(900,0.04,0.01)),0.7)
+put(11.23+0.65,S(thud(120,0.2,0.05)*0.7,click(900,0.04,0.01)),0.7)
 def metal_tick(f=3200):
     d=0.35; t=t_(d); return (np.sin(2*np.pi*f*t)+0.6*np.sin(2*np.pi*f*2.76*t)+0.4*np.sin(2*np.pi*f*5.4*t))*env(d,0.0005,0.06)*0.5
-put(11.4,metal_tick(),0.4,"phone on rack metal tick 11.4")
-put(11.9,S(thud(100,0.25,0.06)*0.8,click(800,0.05,0.012),metal_tick(1500)*0.2),0.8,"oven door close clunk 11.9")
-put(12.1,click(1200,0.03,0.008),0.6,"oven knob click 12.1")
-for tt in [12.2,12.34]:
+put(11.87,metal_tick(),0.45,"phone on metal rack clink 11.87")
+put(12.53,S(thud(100,0.25,0.06)*0.8,click(800,0.05,0.012),metal_tick(1500)*0.2),0.8,"oven door close clunk 12.53")
+put(12.55,click(1200,0.03,0.008),0.6,"oven knob click 12.55")
+for tt in [12.60,12.74]:
     dd=0.1; t=t_(dd); put(tt,np.sin(2*np.pi*2400*t)*adsr(dd,0.005,0.01),0.35,"oven beep %.2f"%tt)
 # oven fan/heat hum 12.3-13.9 rising
-d=1.6; t=t_(d); f0=90+90*(t/d)**1.5
+d=1.3; t=t_(d); f0=90+90*(t/d)**1.5
 fan=np.sin(2*np.pi*np.cumsum(f0)/SR)*0.5+filt(noise(len(t)),lo=100,hi=1200)*0.5*(0.5+t/d)
-put(12.3,fan*interp_env(d,[(0,0),(0.3,0.3),(d,1)]),0.2,"oven fan/heat hum 12.3-13.9 rising")
+put(12.60,fan*interp_env(d,[(0,0),(0.3,0.3),(d,1)]),0.2,"oven on beep + element hum 12.60-13.9 rising")
 d=0.6; n=int(SR*d); sz=filt(noise(n),lo=3000,hi=12000)*interp_env(d,[(0,0),(d,1)])
 cr=np.zeros(n)
 for _ in range(160):
@@ -126,24 +126,29 @@ d=1.2; t=t_(d); bn=filt(noise(len(t)),lo=60,hi=8000)*env(d,0.001,0.09)
 boom=np.sin(2*np.pi*(45+90*np.exp(-t/0.08))*t)*env(d,0.002,0.3)
 pop=filt(noise(int(SR*0.05)),lo=1500)*env(0.05,0.0003,0.012); pp=np.zeros(len(t)); pp[:len(pop)]=pop
 ex=bn*0.6+boom*1.2+pp*1.5; ex=np.tanh(ex*1.3); ex=peak(ex)*10**(-1/20)
-put(13.95,ex,1.0,"EXPLOSION boom 13.95")
+out_,out=out,exb; put(13.90,ex,1.0,"EXPLOSION boom 13.90"); out=out_
+d=0.6; fw=filt(noise(int(SR*d)),lo=100,hi=3500)*interp_env(d,[(0,0),(0.25,1),(d,0.3)])
+put(14.10,fw,0.5)
+d=0.35; gs=filt(noise(int(SR*d)),lo=500,hi=3500)*interp_env(d,[(0,0),(0.08,1),(d,0)])
+put(13.97,gs,0.12,"gasp/jump back 13.97 (quiet)")
 # clatter 14.1-14.5
 for tt in np.sort(rng.uniform(14.1,14.5,9)):
     put(tt,S(metal_tick(rng.uniform(1200,5000))*rng.uniform(.3,1),click(2000,0.02,0.005)*0.3),0.45)
 events.append((14.1,"glass/metal clatter 14.1-14.5"))
-put(14.6,S(thud(75,0.3,0.07)*0.9,filt(noise(int(SR*0.08)),hi=2500)*env(0.08,0.001,0.02)*0.6,metal_tick(1800)*0.2),0.8,"phone hits floor 14.6")
+put(14.37,S(thud(75,0.3,0.07)*0.9,filt(noise(int(SR*0.08)),hi=2500)*env(0.08,0.001,0.02)*0.6,metal_tick(1800)*0.2),0.8,"scorched phone hits floor 14.37")
 # fire crackle+roar 14.2-17.2
-d=3.0; n=int(SR*d); t=t_(d)
+d=3.1; n=int(SR*d); t=t_(d)
 roar=filt(noise(n),lo=80,hi=900)*interp_env(d,[(0,0),(1.5,0.7),(d,0.8)])*(1+0.3*np.sin(2*np.pi*3.1*t)*np.sin(2*np.pi*1.3*t))
 cr=np.zeros(n)
 for _ in range(int(d*45)):
     i=int(rng.random()*(n-300)); a=rng.uniform(.2,1)*min(1,i/n*3+.2); cr[i:i+200]+=a*np.exp(-np.arange(200)/rng.uniform(15,50))*rng.choice([-1,1])
-put(14.2,roar*0.9+filt(cr,lo=1200,hi=9000)*1.2,0.5,"fire crackle+roar 14.2-17.2")
+put(14.10,roar*0.9+filt(cr,lo=1200,hi=9000)*1.2,0.5,"fire whoosh 14.10 then crackle+roar to 17.2")
 d=2.7; sm=filt(noise(int(SR*d)),lo=4000,hi=11000)*interp_env(d,[(0,0),(0.8,1),(d,0.8)])
 put(14.5,sm,0.12,"smoke hiss 14.5-17.2")
 
 events.sort()
-sfx=out.copy(); sfx*=0.89/np.max(np.abs(sfx))
+k0=0.89/np.max(np.abs(out+exb)); sfx=(out*1.585+exb)*k0
+sfx=0.89*np.tanh(sfx/0.89)  # soft limit (+4 dB on non-explosion layers)
 write(os.path.join(HERE,"sfx_only.wav"),sfx)
 
 # ---- voice
