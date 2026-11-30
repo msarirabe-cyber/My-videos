@@ -65,15 +65,16 @@ def build(res_xy=(720, 1280), samples=16):
     seq.add('place_object', start=2.45, end=3.3, blend=0.4, hold=0.9)   # bend, reach low (held while the hands work)
     seq.add('place_object', start=3.3, end=3.9, blend=0.15)       # straighten up
     seq.add('idle_standing', start=0.0, end=1.5, blend=0.4)
-    seq.add('surprised', start=4.0, end=5.4, blend=0.3)           # startled jump back
-    seq.add('idle_standing', start=1.0, end=6.0, blend=0.45)
+    seq.add('surprised', start=4.0, end=4.9, blend=0.3)          # startled jump back, hands up
+    seq.add('walk', start=0.6, end=2.3, blend=0.45, turn=WALK_TURN, speed=0.95)   # walks away out of the aisle
+    seq.add('idle_standing', start=1.0, end=4.0, blend=0.45)
     res = cast.mocap_apply(rig, seq, start_frame=F0, at=HIPS0, heading=0)
     print('MARKS', [(F0 + a, F0 + b) for a, b in res.info['marks']])
     n = len(res.hips)
     # face the oven squarely after the turn (the clip turn is ~150 deg + the bend clip's own heading)
     motion.yaw_fix(res, 300, 330, YAW, start_frame=F0)
     motion.warp(res, [(F0, HIPS0), (300, HIPS0), (322, (3.33, 1.30)), (342, (3.33, 1.27)), (385, (3.33, 1.30)),
-                      (408, (3.33, 1.32)), (430, (3.25, 1.20)), (F_END, (3.25, 1.20))], start_frame=F0)
+                      (408, (3.33, 1.32)), (418, (3.33, 1.26)), (428, (3.30, 1.30))], start_frame=F0)
     cast.rewrite(rig, res)
 
     # ---- handle path (door keyed) and its rotation
@@ -433,7 +434,7 @@ def fire(S):
     F1 = EXPL + 6                     # first flames at the oven mouth
     spots = []
     # oven mouth + door
-    spots.append(((3.33, 2.0, 0.30), 0.55, 0.75, F1, 8))
+    spots.append(((3.33, 2.06, 0.30), 0.40, 0.75, F1, 8))
     # counter tops either side of the oven, spreading outward
     for i, x in enumerate((2.95, 2.60, 2.30)):
         spots.append(((x, 2.40, top), 0.45, 0.70 - 0.05 * i, F1 + 6 + 8 * i, 10))
@@ -495,7 +496,12 @@ def camera(S):
     # 3 (381-417) push toward the oven window (lamp on, phone on the rack)
     C.add(381, EXPL - 1, (2.58, 1.22, 1.20), (2.66, 1.74, 0.86), Vector((3.33, 2.02, 0.50)), Vector((3.33, 2.04, 0.44)), 31, 36, fn=ease)
     # 4 (417-477) crane up to a high tilted view of the whole kitchen on fire
-    C.add(EXPL - 1, 477, (2.66, 1.74, 0.86), (2.40, 0.55, 2.18), Vector((3.33, 2.04, 0.44)), Vector((3.40, 2.15, 1.0)),
+    def crane(f):        # rises first (clears his head before he walks off), then travels back
+        u = (f - (EXPL - 1)) / (477 - (EXPL - 1))
+        a, b = Vector((2.66, 1.74, 0.86)), Vector((2.40, 0.55, 2.18))
+        xy = a.lerp(b, ease(u)); xy.z = a.z + (b.z - a.z) * ease_out(min(1.0, u * 1.8))
+        return xy
+    C.add(EXPL - 1, 477, crane, crane, Vector((3.33, 2.04, 0.44)), Vector((3.40, 2.15, 1.0)),
           36, 20, fn=ease_out, roll0=0.0, roll1=14.0)
     # 5 (477-516) slow pull-back, still moving on the last frame
     C.add(477, F_END, (2.40, 0.55, 2.18), (2.25, 0.10, 2.24), Vector((3.40, 2.15, 1.0)), Vector((3.42, 2.15, 1.05)),
@@ -527,10 +533,36 @@ def events(S):
             fh.write(f'{f}\t{(f - 1) / 30:.2f}s\t{t}\n')
 
 
+def fire_clearance(S):
+    """min distance from his body (evaluated mesh, every 2nd vertex) to any visible flame sheet, per frame"""
+    from safebvh import world_bvh
+    scn = bpy.context.scene; body = S['body']
+    sheets = [o for o in bpy.data.objects if o.name.startswith('Flame') and o.type == 'MESH']
+    worst = (9, None)
+    for f in range(EXPL, F_END + 1, 3):
+        scn.frame_set(f)
+        vis = [o for o in sheets if not o.hide_render and o.parent.scale.z > 0.2]
+        if not vis:
+            continue
+        tree = world_bvh(vis)
+        dg = bpy.context.evaluated_depsgraph_get(); e = body.evaluated_get(dg); me = e.to_mesh()
+        mw = e.matrix_world; d = 9
+        for v in list(me.vertices)[::7]:
+            h = tree.find_nearest(mw @ v.co)
+            if h[0] is not None: d = min(d, h[3])
+        e.to_mesh_clear()
+        hp = bone_matrix(S['rig'], 'Hips').translation
+        if f % 9 == 0: print('CLEAR', f, round(d, 2), 'hips', [round(c, 2) for c in hp])
+        if d < worst[0]: worst = (d, f)
+    print('FIRE CLEARANCE min', round(worst[0], 3), 'at frame', worst[1])
+
+
 YAW = float(os.environ.get('YAW', '55'))
+WALK_TURN = float(os.environ.get('WALK_TURN', '90'))
 
 if __name__ == '__main__':
     S = build()
+    fire_clearance(S)
     faces(S['rig'])
     camera(S)
     events(S)
