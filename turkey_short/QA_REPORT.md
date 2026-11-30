@@ -1,6 +1,6 @@
 # QA_REPORT - turkey_short (UPDATES 2026-11-29: scans + independent review)
 
-Status: DRAFT - final video assembly and the independent review are pending (filled in below when done).
+Status: final video assembled (outputs/turkey_final.mp4). Independent review verdict: NOT READY (see below) - owner asked to fix only the pot pass-through; the remaining review points are listed, not fixed.
 
 ## Automated scans (every frame, qa_scans.py; A = frames 1-75, B = frames 71-609)
 
@@ -25,5 +25,5 @@ Status: DRAFT - final video assembly and the independent review are pending (fil
 - Turkey on its rack ends up beside the pot, not inside it, after he lets go.
 - Look side-by-side vs Zack D frames not done: no reference frames in the repo and YouTube is blocked here.
 
-## Independent review
-(pending)
+## Independent review (fresh session, qa/INDEPENDENT_REVIEW.md)
+Verdict: NOT READY - 0 of 8 beats pass. Top points: turkey never clearly lowered into the oil / ice not shown at "touched the ice"; idiot not in frame at "ruined his family's Thanksgiving" and no family reaction visible; fire reads as pinkish cotton-wool with little smoke; lost-subject frames (f22, f254, f326-348 fire smear, f385-410 tiny top-down); turkey stuck to his hip f311-325; grandma's coat shows dark holes; ceiling-staring head poses; grip not wrapped. Owner decision (2026-11-30): only the pot pass-through is fixed (done: fryer moved, 40 cm clearance; camera no longer passes through him at 10.0 s).
