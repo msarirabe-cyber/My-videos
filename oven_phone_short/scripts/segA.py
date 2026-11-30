@@ -138,10 +138,6 @@ def build(res_xy=(720, 1280), samples=24):
         births.append((hit, sp, (math.cos(a) * 0.35 * s, math.sin(a) * 0.35 * s, rng.uniform(1.2, 2.0)),
                        rng.uniform(0.003, 0.006), wz, 30))
     droplets('Splash', births)
-    rip = cyl('Ripple', 0.03, 0.002, sp, pmat('ripple', (0.9, 0.95, 1.0), 0.02, trans=1.0, ior=1.33), None, 48)
-    rip.scale = (0.2, 0.2, 1); rip.keyframe_insert('scale', frame=hit)
-    rip.scale = (5.0, 5.0, 0.3); rip.keyframe_insert('scale', frame=hit + 18)
-    key_vis([rip], [(hit, hit + 18)], 1, F_END)
     # drips off the phone while he lifts it
     births = []
     for k, f in enumerate(range(PICK + 2, F_END, 3)):
