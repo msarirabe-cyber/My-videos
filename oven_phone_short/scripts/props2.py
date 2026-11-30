@@ -73,7 +73,7 @@ def build_laptop(loc, yaw=0.0, image=None, open_deg=110):
     # lid on a hinge at the back edge
     hinge = bpy.data.objects.new('Lap_hinge', None); link(hinge); hinge.parent = root
     hinge.location = (0, D / 2 - 0.004, T)
-    hinge.rotation_euler = (math.radians(open_deg - 180), 0, 0)
+    hinge.rotation_euler = (math.radians(-open_deg), 0, 0)
     lid = rr_slab('Lap_lid', W, D - 0.006, 0.006, 0.012, alu, hinge, 0.0015)
     lid.location = (0, -(D - 0.006) / 2, 0)
     bez = rr_slab('Lap_bezel', W - 0.006, D - 0.012, 0.0004, 0.010, pmat('lap_bezel', (0.01, 0.01, 0.012), 0.2, coat=0.5), hinge, 0.0)

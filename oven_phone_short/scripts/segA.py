@@ -162,8 +162,10 @@ def camera(S):
     t0 = P[1] * 0.55 + Hd[1] * 0.45
     C.add(1, hit + 6, (2.72, 3.05, 1.38), (3.05, 2.62, 1.62), t0, Vector((2.95, 3.55, 0.45)), 26, 24)
     # 2: push in on the wet phone as he lifts it (from in front of him, following it up to his chest)
-    end = lambda f: P[min(f, F_END)] + Vector((-0.42, -0.30, 0.10))
-    C.add(hit + 7, F_END, (3.05, 2.62, 1.62), end, Vector((2.95, 3.55, 0.45)), lambda f: P[min(f, F_END)], 24, 35, fn=ease)
+    Hd2 = {f: head(f) for f in range(hit + 7, F_END + 1)}
+    end = lambda f: P[min(f, F_END)] + Vector((-0.42, -0.78, 0.30))
+    tg = lambda f: P[min(f, F_END)] * 0.7 + Hd2[f] * 0.3
+    C.add(hit + 7, F_END, (3.05, 2.62, 1.62), end, Vector((2.95, 3.55, 0.45)), tg, 24, 32, fn=ease)
     C.bake()
     return cam
 
