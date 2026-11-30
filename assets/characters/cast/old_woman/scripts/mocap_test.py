@@ -77,8 +77,8 @@ for f in probe:
     sc.frame_set(f0 + f)
     PTS.append(mocap._eval_points(meshes, bpy.context.evaluated_depsgraph_get(), step=3))
 best = None
-for off in np.arange(-0.06, 0.061, 0.02):
-    for sxy in (0.75, 0.8, 0.85, 0.95, 1.05):
+for off in np.arange(-0.10, 0.061, 0.02):
+    for sxy in (0.7, 0.75, 0.8, 0.85, 0.95, 1.05):
         place(off, sxy)
         dgx = bpy.context.evaluated_depsgraph_get()
         tr = BVHTree.FromObject(chair, dgx)

@@ -78,7 +78,7 @@ def cam_on_hand(side, path, back=0.30, side_off=0.10, up=0.05, view="back"):
 def three_views(prefix, centre, n, lat, fdir):
     """grip close-ups from 3 angles (UPDATES 2026-11-29 #6): thumb side, palm/front side, from above"""
     views = {"a": (lat * 0.8 - n * 0.2 + Vector((0, 0, 0.25))), "b": (-n * 0.8 + fdir * 0.2 + Vector((0, 0, 0.2))),
-             "c": (Vector((0, 0, 1.0)) + lat * 0.3)}
+             "c": (-lat * 0.7 - n * 0.4 + Vector((0, 0, 0.45)))}      # opposite side (fingertips), slightly from above
     for k, d in views.items():
         loc = centre + d.normalized() * 0.34
         mhlook.render_settings(480, 480, spp); mhlook.camera(tuple(loc), tuple(centre), 55)
@@ -97,7 +97,17 @@ if want("relaxed"):
     mhlook.render_settings(480, 480, spp); mhlook.camera(tuple(loc), tuple(c), 55)
     sc.render.filepath = os.path.join(outd, "h_relaxed.png"); bpy.ops.render.render(write_still=True)
     res, FR = clip_pose("pass_object", best_reach)
-for nm in ("fist", "point"):
+if want("point"):
+    res, FR = clip_pose("point", best_reach)
+    hands.pose(rig, "Right", "point")
+    c, n, fdir, lat = hands.palm_frame(rig, "Right")
+    side_dir = (lat - Vector((0, 0, lat.z))).normalized() if abs(lat.z) < 0.9 else n
+    tgt = c + fdir * 0.05
+    loc = tgt + (side_dir * 0.9 + Vector((0, 0, 0.25))).normalized() * 0.42
+    mhlook.render_settings(480, 480, spp); mhlook.camera(tuple(loc), tuple(tgt), 50)
+    sc.render.filepath = os.path.join(outd, "h_point.png"); bpy.ops.render.render(write_still=True)
+    res, FR = clip_pose("pass_object", best_reach)
+for nm in ("fist",):
     if want(nm):
         hands.pose(rig, "Right", nm)
         c, n, fdir, lat = hands.palm_frame(rig, "Right")
@@ -114,10 +124,10 @@ if want("mug"):
     mug, handle = props.mug()
     r = 0.04
     # mug axis along the hand's thumb-side axis, body against the palm
-    Z = lat; X = n; Y = Z.cross(X)
+    Z = lat if lat.z >= 0 else -lat; X = n; Y = Z.cross(X)   # mug upright (opening up)
     rot = Matrix((X, Y, Z)).transposed().to_4x4()
     for push in np.arange(-0.004, 0.06, 0.001):
-        mug.matrix_world = Matrix.Translation(c + n * (r + push) - Z * 0.045) @ rot
+        mug.matrix_world = Matrix.Translation(c - fdir * 0.012 + n * (r + push) - Z * 0.045) @ rot
         bpy.context.view_layer.update()
         if hands.hand_gap(rig, "Right", [mug]) > 0.5:
             break
@@ -140,7 +150,7 @@ if want("cane"):          # "handle" tile: a vertical grab bar held like a bus p
     Z = lat; X = n; Y = Z.cross(X)
     rot = Matrix((X, Y, Z)).transposed().to_4x4()
     for push in np.arange(-0.004, 0.06, 0.001):
-        bar.matrix_world = Matrix.Translation(c + n * (r + push)) @ rot
+        bar.matrix_world = Matrix.Translation(c - fdir * 0.012 + n * (r + push)) @ rot
         bpy.context.view_layer.update()
         if hands.hand_gap(rig, "Right", [bar]) > 0.5:
             break
@@ -215,7 +225,7 @@ if want("handshake"):
     hb.matrix = orig.matrix_world.inverted() @ new
     bpy.context.view_layer.update()
     c2, n2, f2v, l2 = hands.palm_frame(orig, "Right")
-    want_c = c1 + n1 * 0.032 + f1 * 0.045      # thumb webs meet: his palm sits over her fingers, hers over his
+    want_c = c1 + n1 * 0.032 + f1 * float(os.environ.get("HS_OFF", "0.0")) + l1 * float(os.environ.get("HS_LAT", "0.03"))
     print("HS_DEBUG before move: her c", tuple(round(x, 3) for x in c1), "his c", tuple(round(x, 3) for x in c2))
     orig.matrix_world = Matrix.Translation(want_c - c2) @ orig.matrix_world
     bpy.context.view_layer.update()
@@ -235,7 +245,8 @@ if want("handshake"):
     c, n, fdir, lat = hands.palm_frame(rig, "Right")
     loc = c + (lat * 0.9 + Vector((0, 0, 0.35)) + (Vector((1, 0, 0)))).normalized() * 0.42
     mhlook.render_settings(480, 480, spp); mhlook.camera(tuple(loc), tuple(c), 55)
-    sc.render.filepath = os.path.join(outd, "h_handshake.png"); bpy.ops.render.render(write_still=True)
-    three_views("g_handshake", c + n * 0.017, n, lat, fdir)
+    sc.render.filepath = os.path.join(outd, os.environ.get("HS_NAME", "h_handshake") + ".png"); bpy.ops.render.render(write_still=True)
+    if not os.environ.get("HS_NAME"):
+        three_views("g_handshake", c + n * 0.017, n, lat, fdir)
 json.dump(report, open(os.path.join(outd, "hands_report.json"), "w"), indent=1)
 print("REPORT", json.dumps(report))

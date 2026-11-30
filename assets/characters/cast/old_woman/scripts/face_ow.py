@@ -38,11 +38,12 @@ CONTROLS = {
     "cheek_puff": ({}, {"cheekPuff": 0.5, "mouthClose": 0.2}),
     "squint": ({"LeftLowerLidUp": 0.5, "RightLowerLidUp": 0.5}, {"eyeSquintLeft": 0.3, "eyeSquintRight": 0.3}),
     "nose_wrinkle": ({"NoseWrinkler": 0.6}, {"noseSneerLeft": 0.5, "noseSneerRight": 0.5}),
-    "upper_lip_up": ({"UpperLipUp": 0.6}, {"mouthUpperUpLeft": 0.45, "mouthUpperUpRight": 0.45, "mouthShrugUpper": 0.2}),
+    "upper_lip_up": ({"UpperLipUp": 0.8}, {"mouthUpperUpLeft": 0.7, "mouthUpperUpRight": 0.7, "mouthShrugUpper": 0.3}),
+    "teeth_show": ({"UpperLipUp": 0.35}, {"mouthUpperUpLeft": 0.3, "mouthUpperUpRight": 0.3, "mouthLowerDownLeft": 0.2, "mouthLowerDownRight": 0.2}),
     "eye_wide": ({"LeftUpperLidOpen": 0.5, "RightUpperLidOpen": 0.5}, {"eyeWideLeft": 0.4, "eyeWideRight": 0.4}),
     # gaze: eye bones via pose units (lids follow a little when looking down)
-    "look_left": ({"LeftEyeturnLeft": 1.0, "RightEyeturnLeft": 1.0}, {}),
-    "look_right": ({"LeftEyeturnRight": 1.0, "RightEyeturnRight": 1.0}, {}),
+    "look_left": ({"LeftEyeturnLeft": 1.45, "RightEyeturnLeft": 1.45}, {}),       # ~27 deg eye turn
+    "look_right": ({"LeftEyeturnRight": 1.45, "RightEyeturnRight": 1.45}, {}),
     "look_up": ({"LeftEyeUp": 0.6, "RightEyeUp": 0.6}, {}),
     "look_down": ({"LeftEyeDown": 0.6, "RightEyeDown": 0.6, "LeftUpperLidClosed": 0.25, "RightUpperLidClosed": 0.25}, {}),
 }
@@ -50,18 +51,20 @@ ALIASES = {"blink": ("blink_L", "blink_R"), "smile": ("smile_L", "smile_R")}
 
 EXPRESSIONS = {
     "neutral": {"smile": 0.22, "cheeks_up": 0.05},           # tiny lift: the 75-year-old MakeHuman mouth droops at rest
-    "smile": {"smile": 1.0, "cheeks_up": 0.7, "squint": 0.25, "talk_A": 0.18, "talk_E": 0.3},
-    "big_smile": {"smile": 1.0, "cheeks_up": 0.8, "squint": 0.3, "talk_A": 0.25, "brow_up": 0.15},
+    "smile": {"smile": 0.8, "cheeks_up": 0.6, "squint": 0.2, "talk_A": 0.25},
+    "big_smile": {"smile": 1.0, "cheeks_up": 1.0, "squint": 0.4, "talk_A": 0.3, "teeth_show": 0.4, "brow_up": 0.2},
     "shock": {"brow_up": 0.9, "eye_wide": 0.8, "jaw_open": 0.7, "talk_O": 0.2},
     "sad": {"brow_inner_up": 0.9, "frown": 0.6, "look_down": 0.4},
     "angry": {"brow_down": 1.0, "squint": 0.5, "frown": 0.4, "talk_M": 0.6, "nose_wrinkle": 0.2},
-    "disgusted": {"nose_wrinkle": 1.0, "upper_lip_up": 1.0, "brow_down": 0.6, "frown": 0.4, "squint": 0.5},
+    "disgusted": {"nose_wrinkle": 1.0, "upper_lip_up": 0.45, "brow_down": 0.45, "squint": 0.5, "frown": 0.35, "talk_M": 0.2},
     "blink": {"blink": 1.0},
-    "talk": {"talk_A": 1.0, "brow_up": 0.1},
-    "look_left": {"look_x": 1.0},
-    "look_right": {"look_x": -1.0},
+    "talk": {"talk_A": 0.55, "talk_E": 0.35},
+    "look_left": {"look_x": 1.0, "look_y": -0.1},
+    "look_right": {"look_x": -1.0, "look_y": -0.1},
     "worried": {"brow_inner_up": 1.0, "brow_up": 0.3, "eye_wide": 0.25, "frown": 0.35, "talk_M": 0.4},
-    "proud": {"smile": 0.6, "cheeks_up": 0.35, "squint": 0.2, "brow_up": 0.15, "talk_M": 0.35},
+    "proud": {"smile": 0.45, "cheeks_up": 0.2, "brow_up": 0.35, "talk_M": 0.5, "look_y": 0.25},
+    # disappointed: lips pressed tight and pulled down, inner brows up a little, eyes lowered - no tears, no anger
+    "disappointed": {"frown": 0.32, "talk_M": 0.3, "brow_inner_up": 0.5, "brow_down": 0.1, "look_y": -0.3, "squint": 0.1},
 }
 
 CLOSED_MOUTH = 0.25     # MakeHuman rest mouth is parted: close the lips gently unless the jaw opens
@@ -112,13 +115,15 @@ def mix(w):
         for k, x in ca.items():
             aw[k] = aw.get(k, 0) + x * v
     opening = uw.get("JawDrop", 0)
-    aw["mouthClose"] = aw.get("mouthClose", 0) + CLOSED_MOUTH * max(0.0, 1 - opening / 0.15)
+    smiling = min(1.0, (w.get("smile_L", 0) + w.get("smile_R", 0)) / 2)
+    aw["mouthClose"] = aw.get("mouthClose", 0) + CLOSED_MOUTH * max(0.0, 1 - opening / 0.15) * (1 - 0.8 * smiling)
     U_ = units()
     acc = {}
     for un, x in uw.items():
-        x = min(x, 1.0)
+        x = min(x, 1.5)
         for bn, q in U_[un].items():
-            acc[bn] = acc.get(bn, Quaternion()) @ Quaternion().slerp(Quaternion(q), x)
+            ax, ang = Quaternion(q).to_axis_angle()          # axis-angle scaling (slerp clamps at 1.0)
+            acc[bn] = acc.get(bn, Quaternion()) @ Quaternion(ax, ang * x)
     return acc, {k: min(1.0, v) for k, v in aw.items()}
 
 

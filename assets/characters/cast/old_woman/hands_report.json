@@ -2,194 +2,141 @@
  "mug": {
   "fingers": {
    "RightHandIndex1": [
-    38.0,
-    33.4
+    74,
+    41.5
    ],
    "RightHandIndex2": [
-    48.5,
-    25.2
+    82,
+    25.8
    ],
    "RightHandIndex3": [
-    34.0,
-    0.8
+    45,
+    25.7
    ],
    "RightHandMiddle1": [
-    35.0,
-    30.1
+    74,
+    37.1
    ],
    "RightHandMiddle2": [
-    44.6,
-    22.0
+    82,
+    16.3
    ],
    "RightHandMiddle3": [
-    31.2,
-    0.2
+    45,
+    15.4
    ],
    "RightHandRing1": [
-    32.0,
-    30.2
+    74,
+    32.7
    ],
    "RightHandRing2": [
-    40.7,
-    21.1
+    82,
+    17.9
    ],
    "RightHandRing3": [
-    23.4,
-    0.1
-   ],
-   "RightHandPinky1": [
-    30.0,
-    26.7
-   ],
-   "RightHandPinky2": [
-    37.8,
-    18.9
-   ],
-   "RightHandPinky3": [
-    25.6,
-    0.3
-   ],
-   "RightHandThumb1": [
-    10.0,
-    2.7
-   ],
-   "RightHandThumb2": [
-    10.0,
-    1.7
-   ],
-   "RightHandThumb3": [
-    50,
-    7.3
-   ]
-  },
-  "hand_min_gap_mm": -0.7
- },
- "handshake": {
-  "her_fingers": {
-   "RightHandIndex1": [
-    10.0,
-    30.7
-   ],
-   "RightHandIndex2": [
-    9.5,
-    25.1
-   ],
-   "RightHandIndex3": [
-    0.0,
-    25.6
-   ],
-   "RightHandMiddle1": [
-    10.0,
-    34.2
-   ],
-   "RightHandMiddle2": [
-    9.5,
-    30.8
-   ],
-   "RightHandMiddle3": [
-    0.0,
-    33.2
-   ],
-   "RightHandRing1": [
-    38.0,
-    36.0
-   ],
-   "RightHandRing2": [
-    43.7,
-    19.1
-   ],
-   "RightHandRing3": [
-    30.4,
-    1.2
+    45,
+    16.7
    ],
    "RightHandPinky1": [
     74,
-    32.8
+    29.0
    ],
    "RightHandPinky2": [
     82,
-    29.3
+    20.7
    ],
    "RightHandPinky3": [
     45,
-    32.8
+    18.9
    ],
    "RightHandThumb1": [
-    0.0,
-    5.4
+    6.0,
+    0.0
    ],
    "RightHandThumb2": [
-    0.0,
-    0.6
+    40,
+    2.7
    ],
    "RightHandThumb3": [
     40,
-    5.4
+    15.7
    ]
   },
-  "his_fingers": {
+  "hand_min_gap_mm": -2.0
+ },
+ "handle": {
+  "fingers": {
    "RightHandIndex1": [
-    6.0,
-    35.3
+    74,
+    41.6
    ],
    "RightHandIndex2": [
-    4.9,
-    38.5
+    82,
+    27.2
    ],
    "RightHandIndex3": [
-    -0.2,
-    48.2
+    45,
+    25.8
    ],
    "RightHandMiddle1": [
-    14.0,
-    33.4
+    74,
+    37.9
    ],
    "RightHandMiddle2": [
-    16.1,
-    32.9
+    82,
+    18.4
    ],
    "RightHandMiddle3": [
-    7.2,
-    38.3
+    45,
+    15.2
    ],
    "RightHandRing1": [
-    42.0,
-    38.2
+    74,
+    33.8
    ],
    "RightHandRing2": [
-    48.3,
-    19.3
+    82,
+    19.7
    ],
    "RightHandRing3": [
-    33.6,
-    1.9
+    45,
+    16.6
    ],
    "RightHandPinky1": [
     74,
-    37.2
+    29.4
    ],
    "RightHandPinky2": [
     82,
-    28.8
+    21.5
    ],
    "RightHandPinky3": [
     45,
-    31.9
+    18.8
    ],
    "RightHandThumb1": [
-    0.0,
-    1.9
+    -0.0,
+    -4.6
    ],
    "RightHandThumb2": [
-    27.6,
-    3.2
+    40,
+    -2.0
    ],
    "RightHandThumb3": [
-    19.2,
-    1.1
+    40,
+    16.1
    ]
   },
-  "her_min_gap_mm": -40.0,
-  "his_min_gap_mm": -71.9
+  "hand_min_gap_mm": -5.8
+ },
+ "handshake": {
+  "her_fingers": {
+   "pose": "shake"
+  },
+  "his_fingers": {
+   "pose": "shake"
+  },
+  "her_min_gap_mm": -20.7,
+  "his_min_gap_mm": -83.4
  }
 }

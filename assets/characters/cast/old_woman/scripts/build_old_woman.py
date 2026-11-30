@@ -122,7 +122,7 @@ _hair = [o for o in bpy.data.objects if o.name.startswith(NAME + ".") and outfit
 _eL = rig.matrix_world @ rig.data.bones["eye.L"].head_local
 _bm = bmesh.new(); _bm.from_mesh(_hair.data)
 _mw = _hair.matrix_world
-_kill = [v for v in _bm.verts if (_mw @ v.co).z < _eL.z - 0.025 and abs((_mw @ v.co).x) > 0.04 and (_mw @ v.co).y < _eL.y + 0.10]
+_kill = [v for v in _bm.verts if (_mw @ v.co).z < _eL.z + 0.005 and abs((_mw @ v.co).x) > 0.055 and (_mw @ v.co).y < _eL.y + 0.10]
 print("TRIM hair verts", len(_kill))
 bmesh.ops.delete(_bm, geom=_kill, context='VERTS')
 _bm.to_mesh(_hair.data); _bm.free(); _hair.data.update()
@@ -131,9 +131,14 @@ _bm.to_mesh(_hair.data); _bm.free(); _hair.data.update()
 import fitcloth
 _g = {o.name.split(".", 1)[1]: o for o in bpy.data.objects if o.type == 'MESH' and o.name.startswith(NAME + ".")}
 for outer, inner in (("mindfront_knitted_sweater_02", "elvs_pencil_skirt"),
-                     ("mindfront_knitted_sweater_01", "mindfront_female_trousers_1")):
+                     ("mindfront_knitted_sweater_01", "mindfront_female_trousers_1"),
+                     ("mindfront_knitted_sweater_02", "toigo_long_full_skirt")):
     if outer in _g and inner in _g:
         print("TUCK", inner, "under", outer, fitcloth.tuck(_g[inner], _g[outer], bm, rig))
+# holiday: the long open cardigan hangs OVER the full ankle-length skirt
+if "mindfront_cardigan_long_open_front" in _g and "toigo_long_full_skirt" in _g:
+    print("DRAPE cardigan over long skirt", fitcloth.drape_over(_g["mindfront_cardigan_long_open_front"],
+                                                                _g["toigo_long_full_skirt"], rig))
 # hide every body vertex that sits under a garment (not only MakeHuman's delete groups)
 import outfits as _of
 for _p in [c for c in CLOTHES if c not in _of.SHOES]:
@@ -143,6 +148,24 @@ for _p in [c for c in CLOTHES if c not in _of.SHOES]:
         if _v:
             _vg.add(_v, 1.0, 'REPLACE')
         print("COVER", _p, len(_v))
+# layered outfits: the garment under an outer layer hides what the outer layer covers (holiday: pullover and long
+# skirt under the open cardigan), switched by outfits.set_outfit via a Mask modifier named "Under.<outfit>"
+for _out, _outer, _inners in outfits.LAYERS:
+    for _inner in _inners:
+        if _outer in _g and _inner in _g:
+            _v = fitcloth.covered_body_verts(_g[_inner], _g[_outer], maxd=0.12, edge=(0.06, 0.04),
+                                             collar_z=(rig.matrix_world @ rig.data.bones['Spine2'].head_local).z)
+            # never mask the bottom 10 cm above the outer hem: that part of the inner garment shows below it
+            _hem = fitcloth.rest_world(_g[_outer])[:, 2].min()
+            _Wi = fitcloth.rest_world(_g[_inner])
+            _v = [i for i in _v if _Wi[i, 2] > _hem + 0.10]
+            _vg = _g[_inner].vertex_groups.new(name="Under." + _out)
+            if _v:
+                _vg.add(_v, 1.0, 'REPLACE')
+            _m = _g[_inner].modifiers.new("Under." + _out, 'MASK')
+            _m.vertex_group = _vg.name; _m.invert_vertex_group = True
+            _g[_inner].modifiers.move(_g[_inner].modifiers.find(_m.name), 0)
+            print("UNDER", _inner, "under", _outer, len(_v), "/", len(_g[_inner].data.vertices))
 for o in bpy.data.objects:
     print("OBJ", o.name, o.type, len(o.data.vertices) if o.type == 'MESH' else '',
           [m.type for m in getattr(o, 'modifiers', [])])

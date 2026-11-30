@@ -1,0 +1,39 @@
+{
+ "frames": 176,
+ "chair_scale": 0.845,
+ "chair_fit": [
+  0,
+  -0.1,
+  0.7
+ ],
+ "check": {
+  "floor": 0,
+  "props": {},
+  "self": {},
+  "joints": {},
+  "slide_cm": {
+   "Left": [
+    0.8,
+    0.0
+   ],
+   "Right": [
+    0.5,
+    0.0
+   ]
+  }
+ },
+ "jitter_fail": 0,
+ "joint_fail": 0,
+ "feet": {
+  "Left": {
+   "min_sole_cm": 0.29,
+   "sink_frames": 0,
+   "max_slide_mm_per_frame": 136.5
+  },
+  "Right": {
+   "min_sole_cm": 0.3,
+   "sink_frames": 0,
+   "max_slide_mm_per_frame": 125.2
+  }
+ }
+}

@@ -19,7 +19,8 @@ THUMB_AX = {1: (0.0, 0.0, 1.0), 2: (1.0, 0.0, 0.0), 3: (1.0, 0.0, 0.0)}
 def axis(F, k):
     return THUMB_AX[k] if F == "Thumb" else (1.0, 0.0, 0.0)
 POSES = {
-    "shake": {"Index": (40, 45, 20), "Middle": (42, 45, 20), "Ring": (45, 45, 20), "Pinky": (48, 45, 20), "Thumb": (25, 10, 10)},
+    "shake": {"Index": (int(__import__("os").environ.get("HS_CURL", "50")), 45, 20), "Middle": (int(__import__("os").environ.get("HS_CURL", "50")) + 2, 45, 20),
+              "Ring": (int(__import__("os").environ.get("HS_CURL", "50")) + 5, 45, 20), "Pinky": (int(__import__("os").environ.get("HS_CURL", "50")) + 8, 45, 20), "Thumb": (5, 5, 5)},
     "flat": {"Index": (0, 0, 0), "Middle": (0, 0, 0), "Ring": (0, 0, 0), "Pinky": (0, 0, 0), "Thumb": (0, 0, 0)},
     "relaxed": {"Index": (8, 14, 10), "Middle": (11, 17, 12), "Ring": (14, 20, 14), "Pinky": (18, 24, 16), "Thumb": (10, 10, 8)},
     "fist": {"Index": (72, 80, 40), "Middle": (74, 80, 40), "Ring": (74, 80, 40), "Pinky": (74, 80, 40), "Thumb": (50, 30, 35)},

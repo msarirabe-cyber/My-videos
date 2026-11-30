@@ -391,7 +391,7 @@ def level_head(T, M, hips, max_deg=25.0):
 
 
 def apply_clean(arm, seq, start_frame=1, at=(0.0, 0.0), heading=0.0, floor_z=0.0, name=None,
-                sigma=1.5, plant=True, stoop_scale=1.0, relax=True, sigma2=1.5, hips_sigma=1.5):
+                sigma=1.5, plant=True, stoop_scale=1.0, relax=True, sigma2=1.5, hips_sigma=1.5, cloth_clear=0.02):
     import bpy
     if arm.animation_data:
         arm.animation_data.action = None
@@ -414,7 +414,7 @@ def apply_clean(arm, seq, start_frame=1, at=(0.0, 0.0), heading=0.0, floor_z=0.0
     rad_arms = dict(rad)
     for k_ in ("torso", "l_thigh", "r_thigh"):
         if k_ in rad_arms:
-            rad_arms[k_] += 0.02
+            rad_arms[k_] += cloth_clear
     M = fix_arms(T, M, hips, rad_arms)
     M, info['stance_widen_deg'] = widen_stance(T, M, hips, rad)
     M, info['clamped_pre'] = clamp_limits(T, M, arm)
