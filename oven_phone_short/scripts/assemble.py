@@ -10,7 +10,7 @@ os.makedirs(out, exist_ok=True)
 P = lambda seg, f: f'{VID}/parts/{seg}/f{f:04d}.png'
 head = json.load(open(VID + '/build/head_track.json'))
 FONT = ImageFont.truetype('/usr/share/fonts/opentype/inter/InterDisplay-Bold.otf', 150)
-POP = 30          # IDIOT pop-up frames 1..POP (first second)
+POP = 16          # IDIOT pop-up frames 1..POP (while his face is in frame)
 
 
 def src(f):
@@ -33,11 +33,11 @@ def idiot(im, f):
     # pop: scale 0.5 -> 1.15 -> 1.0 over the first 6 frames, fade out over the last 4
     k = min(1.0, (f - 1) / 4); s = 0.5 + 0.65 * k if f <= 5 else (1.15 - 0.15 * min(1, (f - 5) / 3))
     fnt = ImageFont.truetype('/usr/share/fonts/opentype/inter/InterDisplay-Bold.otf', int(140 * s * W / 1080))
-    tx, ty = W * 0.50, H * 0.12
+    tx, ty = W * 0.50, H * 0.50
     tw = d.textlength('IDIOT', font=fnt)
     d.text((tx - tw / 2, ty), 'IDIOT', font=fnt, fill=(255, 40, 30), stroke_width=int(10 * W / 1080), stroke_fill=(0, 0, 0))
     # arrow from under the word to the head (stops short of the face)
-    x0, y0 = tx, ty + fnt.size * 1.15
+    x0, y0 = tx, ty - fnt.size * 0.05
     dx, dy = hx - x0, hy - y0; L = math.hypot(dx, dy); ux, uy = dx / L, dy / L
     x1, y1 = hx - ux * 0.07 * H, hy - uy * 0.07 * H
     lw = int(16 * W / 1080)
@@ -50,9 +50,32 @@ def idiot(im, f):
     return im
 
 
+def seg_of(f):
+    return 'segA' if f <= 92 else 'segB' if f <= 194 else 'segC' if f <= 290 else 'segD'
+
+
+def sticker(im, f):
+    """in-scene subscribe stickers (decal_pass.py renders, occlusion included), shaded to the room light"""
+    import numpy as np
+    p = f'{VID}/parts/decal_{seg_of(f)}/f{f:04d}.png'
+    if not os.path.exists(p):
+        return im
+    d = np.asarray(Image.open(p).convert('RGBA')).copy()
+    d[..., 3] = np.where(d[..., 3] < 40, 0, d[..., 3])          # drop faint holdout noise
+    d = Image.fromarray(d)
+    a = np.asarray(d)[..., 3] > 8
+    if not a.any():
+        return im
+    ys, xs = np.where(a)
+    x0, x1, y0, y1 = max(xs.min() - 30, 0), xs.max() + 30, max(ys.min() - 30, 0), ys.max() + 30
+    reg = np.asarray(im.crop((x0, y0, x1, y1)).convert('L'), float) / 255
+    k = float(np.clip(np.median(reg) / 0.62, 0.35, 1.0))
+    arr = np.asarray(d).astype(float); arr[..., :3] *= k
+    return Image.alpha_composite(im.convert('RGBA'), Image.fromarray(arr.astype('uint8'))).convert('RGB')
+
+
 for f in range(1, last + 1):
     im = src(f)
-    if f <= POP:
-        im = idiot(im, f)
+    im = sticker(im, f)
     im.save(f'{out}/f{f:04d}.png')
 print('frames', last)
