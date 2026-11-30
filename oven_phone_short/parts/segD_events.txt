@@ -1,0 +1,9 @@
+segD sound events (GLOBAL frames @30 fps, time = (frame-1)/30)
+338	11.23s	oven door opens (creak)
+357	11.87s	phone set on the metal rack (clink)
+377	12.53s	oven door closes (clunk)
+379	12.60s	oven on: beep + element hum starts
+418	13.90s	EXPLOSION (pop/bang) + door bursts open + sparks
+420	13.97s	he jumps back (startled gasp optional)
+424	14.10s	fire starts (whoosh, crackle loop to end)
+432	14.37s	scorched phone hits the floor (clatter)
