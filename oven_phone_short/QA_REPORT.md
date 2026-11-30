@@ -1,6 +1,6 @@
 # QA report - oven_phone_short (owner deadline 3:00 pm EST, 2026-11-30)
 
-**Status: delivered on the deadline with KNOWN OPEN PROBLEMS.** The scans ran on every frame, and an independent review was done in a fresh session (qa/INDEPENDENT_REVIEW.md). The review said "NOT READY". The problems below marked OPEN were not fixed before the deadline.
+**Status: delivered on the deadline (2:36 pm EST) with KNOWN OPEN PROBLEMS.** The scans ran on every frame, and an independent review was done in a fresh session (qa/INDEPENDENT_REVIEW.md). The review said "NOT READY". The problems below marked OPEN were not fixed before the deadline.
 
 ## Automated scans (qa_seg.py, every frame of each segment's final scene; raw numbers in qa/scan_seg*.json)
 | Scan | A bathroom 1-96 | B desk 90-196 | C rice 195-291 | D oven/fire 291-516 |
@@ -22,6 +22,13 @@ Fixed during the scans: the left wrist was bent 120° (now 23°), shoes sank 3-4
 - OPEN: the flames are flat 2D cards; the phone on the rack is hardly visible.
 - OPEN: colour mismatch - the desk shot is cooler and paler, and the kitchen close-up is washed out.
 - Not an issue: no subtitles (the owner adds captions); no IDIOT text (the owner removed it today).
+
+## Final assembly notes
+- Frames 301-386 were re-rendered from the fixed oven-bend motion: no head, hair or glasses in the oven.
+- Frames 418-421 (during the white flash) come from the previous oven-segment version; the hips are off by up to ~10 cm, hidden by the flash.
+- Frames 436-469 were rendered at 10 spp; a light median filter cleans the grain on 419-470.
+- Exposure is matched per scene (desk -8%, kitchen close-up -5%, +6% contrast). No colour tint.
+- Subscribe stickers (red, no words) are composited from an occlusion-correct Blender pass: bathroom wall, desk top, kitchen tiles (x2).
 
 ## Render
 720x1280 Cycles (12-20 spp + OIDN, no motion blur), upscaled to 1080x1920 (lanczos). Rendered in parallel across helper sessions and this session.
