@@ -49,7 +49,7 @@ def build(res_xy=(720, 1280), samples=24):
         res.M = mocap.leg_ik(T, res.M, res.hips, sd, ank[sd])
     P = mocap.target_fk(T, res.M, res.hips)
     kb_y = WB.LAP_Y - 0.055; kz = WB.TABLE_TOP + 0.03
-    for side, dx in (('Left', -0.085), ('Right', 0.085)):
+    for side, dx in (('Left', -0.125), ('Right', 0.125)):
         tg = np.tile([WB.DESK_X + dx, kb_y - 0.035, kz + 0.05], (n, 1))
         w = np.array([ease((i - 10) / 14) for i in range(n)])
         motion.reach(res, side, tg, w)
