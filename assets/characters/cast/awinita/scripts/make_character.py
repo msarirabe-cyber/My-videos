@@ -52,10 +52,14 @@ for o in bpy.data.objects:
         arm = [m.name for m in o.modifiers].index("Armature") if "Armature" in o.modifiers else -1
         o.modifiers.move(i, arm + 1)
 face.set_expression(rig, "neutral")
+TEXD = os.path.join(HERE, '..', 'textures')
+for im in bpy.data.images:
+    if im.source == 'FILE' and im.filepath and os.path.isfile(os.path.join(TEXD, os.path.basename(bpy.path.abspath(im.filepath)))):
+        im.filepath = os.path.abspath(os.path.join(TEXD, os.path.basename(bpy.path.abspath(im.filepath))))
 for im in bpy.data.images:
     if im.source == 'FILE' and not im.packed_file and im.filepath:
         p = bpy.path.abspath(im.filepath)
         if os.path.exists(p):
-            im.filepath = bpy.path.relpath(p, start=os.path.dirname(os.path.abspath(a[1])))
+            im.filepath = os.path.abspath(p)          # absolute here; the save below makes them relative to the new file
 bpy.ops.wm.save_as_mainfile(filepath=a[1], compress=True, relative_remap=True)
 print("SAVED", a[1])
