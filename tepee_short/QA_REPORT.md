@@ -33,7 +33,11 @@ Final: `outputs/tepee_final.mp4` (51.6 s, 1080x1920, 30 fps, voice + SFX, no mus
 Round 1 (key-pose stills, before the final render) found: no visible smoke inside, no visible flames, smoke flaps unreadable (one looked like a dish), rope not visible, wind streaks like wires, spongy cover texture, braids brown in sunlight, her leg near the door edge when walking out, bundle not visible during the walk-in, close-up stills shot from behind.
 Fixed: smoke cone normals (smoke now fills the lodge), flames 3x brighter, flaps rebuilt as flat dark hides hinged on the cover and opened, rope thicker/darker, wind/cold-air streaks thin soft wisps, calmer tan hide texture, near-black low-shine braids, door 1.2 m wide, grass cleared on her walking line.
 Disputed (intended): poles mid-fall / rising / flying in on their own are the "moves into place on its own" design.
-Round 2 (frames from the final video): see below.
+Round 2 (25 frames from the final video) - verdict: **NOT READY**.
+- Reads well: 5.0 lean, 6.2 topple, 8.7 tripod rises, 9.6 feet spread, 11.2 poles fly in while she directs, 18.2 cover wraps, 23.9 walk-out, 35.0 liner + smoke out, 47.4 pack-up. She never holds anything; no text; no disrespectful depiction.
+- Must-fix: (1) 15.6 s sewing macro unreadable (flat blobs, floating bars, no visible awl/sinew); (2) smoke-flap poles run out of frame / into the ground (0.5, 25.6, 38.6, 41.6 s); (3) the end bundle reads as a white box; (4) 44.9 s head bowed, beside not in the doorway, door panels look split.
+- Should-fix: streaks read as wires and the 38.6 s wind comes from the wrong side; fire/smoke too weak at 20.8/21.9/27.5 s; rope sits mid-pole as hooks at 7.6 s; a flap looks detached at 30.4 s; the bundle isn't seen behind her at 2.0 s; liner barely visible at 32.2 s.
+- Minor: she is cropped at the frame edge (3.6, 9.6 s), jarring dusk at 41.6 s, plain light dress.
 
 ## 4. Known remaining issues
 - Brief pole-on-pole contact while the 17 poles fly in (10.3-11.8 s) and while the tripod lifts (3.5, 4.7, 8.5 s).
