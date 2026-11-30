@@ -96,7 +96,7 @@ def blink_frames(f0, f1, seed):
 # ------------------------------------------------------------------ cast + motion
 def cast_B():
     chars = {}
-    outfit = {'kid': 'school', 'idiot': 'tee', 'wife': 'work'}
+    outfit = {'kid': 'school', 'idiot': 'tee', 'wife': 'work', 'grandma': 'holiday'}
     for role in ('idiot', 'wife', 'grandma', 'kid'):
         try:
             ch = A.load(role, outfit=os.environ.get('OUTFIT_' + role.upper(), outfit.get(role)))
