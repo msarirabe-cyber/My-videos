@@ -40,3 +40,23 @@ def trim(hair, rig, extra=0.0):
     bm.to_mesh(me); bm.free()
     me.update()
     return len(dele)
+
+
+def trim_above(obj, z_cut):
+    """remove everything of a mesh above a world height (MakeHuman shoes come with long socks that poke through
+    slim trousers at the shin); edges crossing the cut are clipped onto it"""
+    mw = obj.matrix_world
+    bm = bmesh.new(); bm.from_mesh(obj.data)
+    above = {v for v in bm.verts if (mw @ v.co).z > z_cut}
+    moved = set()
+    for v in list(above):
+        downs = [e.other_vert(v) for e in v.link_edges if e.other_vert(v) not in above]
+        if not downs:
+            continue
+        u = downs[0]
+        za, zb = (mw @ u.co).z - z_cut, (mw @ v.co).z - z_cut
+        v.co = u.co.lerp(v.co, za / (za - zb))
+        moved.add(v)
+    bmesh.ops.delete(bm, geom=[v for v in above if v not in moved], context='VERTS')
+    bm.to_mesh(obj.data); bm.free(); obj.data.update()
+    return len(above) - len(moved)

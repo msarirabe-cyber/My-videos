@@ -25,7 +25,17 @@ else:
     act = rig.animation_data.action.copy()
     rig.animation_data.action = act
     common.strip(rig, common.face_bones())
-F = 20
+# the stills use the idle frame where she stands most upright (neck right above the feet, CLAUDE 10.10)
+def _lean():
+    P = lambda b: rig.matrix_world @ rig.pose.bones[b].head
+    feet = (P("LeftFoot") + P("RightFoot")) / 2
+    return abs((P("Neck") - feet).y) + abs((P("Neck") - feet).x) * 0.5
+F, best = 20, 1e9
+for _f in range(5, int(rig.animation_data.action.frame_range[1]) - 5, 3):
+    sc.frame_set(_f)
+    if _lean() < best:
+        best, F = _lean(), _f
+print("STILL_FRAME", F, round(best, 3), flush=True)
 sc.frame_set(F)
 look_woman.apply()
 mhlook.stage(); mhlook.render_settings(W, int(W * 16 / 9), spp)

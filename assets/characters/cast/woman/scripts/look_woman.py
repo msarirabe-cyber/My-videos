@@ -151,6 +151,8 @@ def apply():
         for md in getattr(o, 'modifiers', []):
             if md.type == 'SUBSURF':
                 md.render_levels = 2
+                if "shoes" in o.name:           # subdivision would lift the soles 1-2 cm off the floor in renders
+                    md.levels = md.render_levels = 0
     if not any(md.type == 'SUBSURF' for md in body.modifiers):
         md = body.modifiers.new("Subdiv", 'SUBSURF'); md.levels = 1; md.render_levels = 2
     for p in body.data.polygons:

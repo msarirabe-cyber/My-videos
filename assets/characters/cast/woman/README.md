@@ -75,7 +75,17 @@ Deviation (documented): ankle toes-up limit is 26 deg instead of 20 deg - 20 deg
 foot (sitting with the feet under the knees, squatting, kneeling) the ankle needs ~25 deg or the toe of the shoe goes
 into the floor. (All joint limits are axis angles relative to the rest pose, using the constraint's own Euler order.)
 
-## Mocap library - 67 of 80 clips pass every scan
+## STATUS (read first) - independent review round 3: FAIL for general reuse; usable for limited shots
+- Mocap library: **67 of 80 clips pass every scan EXCEPT the hovering-foot scan; only 10 of 80 also pass that one**
+  (feet ~1-2 cm above the floor in most clips, up to 6 cm on some frames - see KNOWN ISSUE below and the table column).
+- Idles: grounded, but the feet SLIDE (stand: ~16 cm over 10 s, sit: ~7-11 cm over 8 s) - BROKEN for long holds.
+- Use her for: front / 3-4 shots waist-up (face close-ups: neutral, smile, big smile, sad, angry, disgusted, blink, look,
+  mostly-closed-mouth talk), casual or work outfit, short holds, cup / handle grips.
+- Do NOT use (yet): shots from behind or in profile at close range (hair reads as flat cards), open-mouth close-ups
+  (teeth only visible at one corner), handshake / fist / wave close-ups, the jacket from behind (dark gaps at the
+  armpits), long full-body holds showing the feet without per-shot grounding + slide check.
+
+## Mocap library - 67 of 80 clips pass every scan except foot hover
 All 80 clips of `mocap/clips.csv` retargeted with `mocap/mocap.py` (CMU, free for any use), long takes cut to their
 first 12 s (they say "use a section"; re-retarget other sections with mocap.apply + pipeline.py). Per clip
 (`scripts/build_library.py`, the shared chain is `scripts/pipeline.py`):
@@ -110,8 +120,8 @@ or lift the swing foot (`libtools.lift_drags`). The two idles ARE grounded (0 ho
 
 | action | frames (30 fps) | mocap.check (final pose) + foot scans | jitter / joint-limit scan | notes | result (excl. hover) |
 |---|---|---|---|---|---|
-| woman__idle_stand | 295 | floor 0, props 0, self 0, knee/elbow 0, slide 15.73 cm, feet hovering 1-6 cm: 0 frames | 0 shaky frames, limits 0 |  | BROKEN: grounded (0 hovering frames, 0 floor, 0 jitter, 0 joint) but the CMU 111_28 left foot drifts slowly ~15 cm over the 10 s on the floor (source marker drift: with the original 1.5 cm hover it was invisible to the slide scan). Fine for stills / short holds; for long holds use a 2-3 s section or lock the feet per shot |
-| woman__idle_sit | 236 | floor 0, props 0, self 0, knee/elbow 0, slide 10.97 cm, feet hovering 1-6 cm: 0 frames | 0 shaky frames, limits 0 |  | BROKEN: grounded, on the fitted seat, but the feet drift ~7-11 cm along the floor over the 8 s (source drift of the seated CMU take); fine for stills / short holds |
+| woman__idle_stand | 295 | floor 0, props 0, self 0, knee/elbow 0, slide 15.73 cm, feet hovering 1-6 cm: 0 frames | 0 shaky frames, limits 0 |  | BROKEN: feet SLIDE on the floor: left shoe travels 15.73 cm over the 10 s (CMU 111_28 source drift; hidden by the old 1.5 cm hover). Grounded (0 hovering frames), 0 floor / jitter / joint / self failures. Use 2-3 s sections for holds, or lock the feet per shot |
+| woman__idle_sit | 236 | floor 0, props 0, self 0, knee/elbow 0, slide 10.97 cm, feet hovering 1-6 cm: 0 frames | 0 shaky frames, limits 0 |  | BROKEN: feet SLIDE on the floor: 10.97 cm (left) / 6.96 cm (right) over the 8 s (source drift of the seated CMU take). Grounded, on the seat, 0 other failures. Use 2-3 s sections |
 | woman__walk | 194 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm, feet hovering 1-6 cm: 54 frames | 0 shaky frames, limits 0 |  | OK |
 | woman__walk_casual | 89 | floor 0, props 0, self 0, knee/elbow 0, slide 0.94 cm, feet hovering 1-6 cm: 49 frames | 0 shaky frames, limits 0 |  | OK |
 | woman__walk_basic | 117 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm, feet hovering 1-6 cm: 82 frames | 0 shaky frames, limits 0 |  | OK |

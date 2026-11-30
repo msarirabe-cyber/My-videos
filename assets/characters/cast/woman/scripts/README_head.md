@@ -75,7 +75,17 @@ Deviation (documented): ankle toes-up limit is 26 deg instead of 20 deg - 20 deg
 foot (sitting with the feet under the knees, squatting, kneeling) the ankle needs ~25 deg or the toe of the shoe goes
 into the floor. (All joint limits are axis angles relative to the rest pose, using the constraint's own Euler order.)
 
-## Mocap library - {OK} of {N} clips pass every scan
+## STATUS (read first) - independent review round 3: FAIL for general reuse; usable for limited shots
+- Mocap library: **{OK} of {N} clips pass every scan EXCEPT the hovering-foot scan; only 10 of 80 also pass that one**
+  (feet ~1-2 cm above the floor in most clips, up to 6 cm on some frames - see KNOWN ISSUE below and the table column).
+- Idles: grounded, but the feet SLIDE (stand: ~16 cm over 10 s, sit: ~7-11 cm over 8 s) - BROKEN for long holds.
+- Use her for: front / 3-4 shots waist-up (face close-ups: neutral, smile, big smile, sad, angry, disgusted, blink, look,
+  mostly-closed-mouth talk), casual or work outfit, short holds, cup / handle grips.
+- Do NOT use (yet): shots from behind or in profile at close range (hair reads as flat cards), open-mouth close-ups
+  (teeth only visible at one corner), handshake / fist / wave close-ups, the jacket from behind (dark gaps at the
+  armpits), long full-body holds showing the feet without per-shot grounding + slide check.
+
+## Mocap library - {OK} of {N} clips pass every scan except foot hover
 All 80 clips of `mocap/clips.csv` retargeted with `mocap/mocap.py` (CMU, free for any use), long takes cut to their
 first 12 s (they say "use a section"; re-retarget other sections with mocap.apply + pipeline.py). Per clip
 (`scripts/build_library.py`, the shared chain is `scripts/pipeline.py`):

@@ -32,8 +32,8 @@ Actions: 82 (80 library clips + 2 idles), frames checked: 17674 (x2: once in the
 - `woman__walk_frustrated_2`: both forearms/hands flip for 4 frames (source marker glitch inside the 12 s section; the last 10 frames were also cropped) - use 'walk_frustrated' or re-retarget another section
 - `woman__sit_on_stool`: high-stool clip: right hand 5 cm into the thigh on 5 frames, right foot slides 7 cm, shoe 6 cm into the floor on 2 frames (no stool rung fitted)
 - `woman__walk_excited`: left arm 4-frame vibration (5 deg/frame^2) and the shoe 1.1 cm below the floor on 1 frame
-- `woman__idle_stand`: grounded (0 hovering frames, 0 floor, 0 jitter, 0 joint) but the CMU 111_28 left foot drifts slowly ~15 cm over the 10 s on the floor (source marker drift: with the original 1.5 cm hover it was invisible to the slide scan). Fine for stills / short holds; for long holds use a 2-3 s section or lock the feet per shot
-- `woman__idle_sit`: grounded, on the fitted seat, but the feet drift ~7-11 cm along the floor over the 8 s (source drift of the seated CMU take); fine for stills / short holds
+- `woman__idle_stand`: feet SLIDE on the floor: left shoe travels 15.73 cm over the 10 s (CMU 111_28 source drift; hidden by the old 1.5 cm hover). Grounded (0 hovering frames), 0 floor / jitter / joint / self failures. Use 2-3 s sections for holds, or lock the feet per shot
+- `woman__idle_sit`: feet SLIDE on the floor: 10.97 cm (left) / 6.96 cm (right) over the 8 s (source drift of the seated CMU take). Grounded, on the seat, 0 other failures. Use 2-3 s sections
 
 ## 2. Heights (UPDATES scan 2)
 
@@ -103,4 +103,17 @@ Still open after round 2: **feet floating 1-3 cm above the floor in the new idle
 - Jeans: the bleached wash compressed (soft contrast curve) so no light shin patches; work trousers: brown/grey hem + shoe-side atlas pieces now trouser colour.
 - Hands: relaxed hand camera lower (no set edge), handshake filmed from the front against the backdrop.
 - A "disappointed" face preset added (requested by the turkey_short session).
+
+### Review round 3 (same fresh reviewer: sheets, all stills, mocap_test.mp4, README, QA report) - verdict: FAIL (usable for limited shots)
+Fixed in round 3: big smile (symmetric), dark molar colour (now off-white), work-trousers patch.
+Still open per the reviewer: feet hovering in the idle stills, backward lean, teeth only at one mouth corner, talk-O still wide, plank/wood hair from behind, grey shin patches, jacket armpit gaps, handshake = clasp, fist without thumb, relaxed hand too straight, set geometry in hand stills, chin up in the below view; mocap_test: the CMU "wave hello" reads as a hand to the forehead, arms swing wide when sitting/standing, hands on the thighs while walking away, she walks out of the light, right foot slides 3.25 cm. The reviewer also asked for an honest headline (hover counted) and for the idle drift to be called a slide with numbers.
+
+**Fixes after round 3 (final round in this session)**
+- Root cause of the "hovering" stills found: the shoes' subdivision surface lifted the soles 1-2 cm in renders (the scans measure the base mesh). Shoes now render without subdivision -> soles touch their shadows. Turnaround + outfit stills re-rendered.
+- Root cause of the "shin holes": the MakeHuman sneakers/boots carry long white socks that poked through the slim trousers. Socks cut at 12 cm (`trim_hair.trim_above`).
+- Stills use the most upright idle frame (neck over the feet).
+- README now starts with a STATUS block: what she can / cannot be used for, the hover counted honestly, the idle slides with numbers.
+- `hand_4_cup.jpg` name fixed.
+
+**Not fixed (documented, need a future session):** card hair (needs a real strand/card hair asset or groom), teeth placement, a vertical palm-to-palm handshake, fist thumb, the wave in mocap_test (use CMU 'wave' 143_25 instead of 'wave_hello'), jacket armpits, library foot hover (per-shot grounding + swing-foot lift), idle foot slides.
 
