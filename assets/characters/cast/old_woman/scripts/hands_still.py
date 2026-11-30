@@ -124,7 +124,7 @@ if want("mug"):
     mug, handle = props.mug()
     r = 0.04
     # mug axis along the hand's thumb-side axis, body against the palm
-    Z = lat; X = n; Y = Z.cross(X)
+    Z = lat if lat.z >= 0 else -lat; X = n; Y = Z.cross(X)   # mug upright (opening up)
     rot = Matrix((X, Y, Z)).transposed().to_4x4()
     for push in np.arange(-0.004, 0.06, 0.001):
         mug.matrix_world = Matrix.Translation(c - fdir * 0.012 + n * (r + push) - Z * 0.045) @ rot
@@ -225,7 +225,7 @@ if want("handshake"):
     hb.matrix = orig.matrix_world.inverted() @ new
     bpy.context.view_layer.update()
     c2, n2, f2v, l2 = hands.palm_frame(orig, "Right")
-    want_c = c1 + n1 * 0.032 + f1 * 0.045      # thumb webs meet: his palm sits over her fingers, hers over his
+    want_c = c1 + n1 * 0.032 + f1 * float(os.environ.get("HS_OFF", "0.0")) + l1 * float(os.environ.get("HS_LAT", "0.03"))
     print("HS_DEBUG before move: her c", tuple(round(x, 3) for x in c1), "his c", tuple(round(x, 3) for x in c2))
     orig.matrix_world = Matrix.Translation(want_c - c2) @ orig.matrix_world
     bpy.context.view_layer.update()
@@ -245,7 +245,8 @@ if want("handshake"):
     c, n, fdir, lat = hands.palm_frame(rig, "Right")
     loc = c + (lat * 0.9 + Vector((0, 0, 0.35)) + (Vector((1, 0, 0)))).normalized() * 0.42
     mhlook.render_settings(480, 480, spp); mhlook.camera(tuple(loc), tuple(c), 55)
-    sc.render.filepath = os.path.join(outd, "h_handshake.png"); bpy.ops.render.render(write_still=True)
-    three_views("g_handshake", c + n * 0.017, n, lat, fdir)
+    sc.render.filepath = os.path.join(outd, os.environ.get("HS_NAME", "h_handshake") + ".png"); bpy.ops.render.render(write_still=True)
+    if not os.environ.get("HS_NAME"):
+        three_views("g_handshake", c + n * 0.017, n, lat, fdir)
 json.dump(report, open(os.path.join(outd, "hands_report.json"), "w"), indent=1)
 print("REPORT", json.dumps(report))

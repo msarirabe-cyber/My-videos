@@ -15,9 +15,9 @@ texture (wrinkles), normal proportions.
 | `old_woman_mocap_library_1.blend`, `_2.blend` | **82 Actions** `old_woman__<clip>` (all 80 clips of `mocap/clips.csv` + `idle_stand` + `idle_sit`), split in 2 files (< 95 MB each) |
 | `library_results.json` | per-clip scan numbers (mocap.check, jitter, joints, feet), props, smoothing used |
 | `joint_limits.json` | the Limit Rotation constraints on the rig (CLAUDE.md 10.2), per bone |
-| `turnaround.png`, `outfits.png`, `expressions.png`, `face_test.png`, `hands.png` | stills |
+| `turnaround.png`, `outfits.png`, `expressions.png`, `face_test.png`, `hands.png`, `hands_grips_3angles.png` | stills (grips from 3 angles each) |
 | `mocap_test.mp4` | 6 s: walk in, turn and wave hello with a smile + blink, sit down on a real chair |
-| `mocap_library.mp4` | 1.2 s of every library action, in the order of the table below (no on-screen text) |
+| `mocap_library.mp4` | 1.3 s of every library action at 10 fps (every 3rd frame), in the order of the table below (no on-screen text) |
 | `QA_REPORT.md` | scans + independent review |
 | `ASSETS_ROWS.md` | licence / credit rows for `assets/ASSETS.md` |
 | `props/dining_chair_02/` | Poly Haven CC0 chair (used in the sit test) |
@@ -81,8 +81,10 @@ worried, proud. `F.key_blink(rig, frame)` = 4-frame blink.
 ## Hands (`scripts/hands.py`)
 `hands.pose(rig, "Right", "relaxed"|"fist"|"point")`, `hands.autogrip(rig, side, objects)` (each phalanx closes until
 it touches the object, <= 2 mm, never inside; joints close together like a real hand), `hands.palm_frame()`.
-`hands.png`: relaxed, fist, pointing, mug grip, cane handle grip, handshake with the copcar MakeHuman officer (stand-in
-for `cast/officer`). Built props (mug, crook cane) in `scripts/props.py`.
+`hands.png`: relaxed, fist, pointing, mug grip, grab-bar grip, handshake with the copcar MakeHuman officer (stand-in
+for `cast/officer`); `hands_grips_3angles.png`: each grip from 3 angles. Built props (mug, grab bar, cane) in
+`scripts/props.py`. **Open item:** the handshake still fails the independent review (reads as a wrist grab) - fit it
+per video against the partner's real hand (see QA_REPORT.md).
 
 ![hands](hands.png)
 
@@ -182,7 +184,6 @@ hips, **joints** geometric elbow/knee/wrist, **feet** sink > 1 cm) on every fram
 | 80 | `old_woman__dig_hole` | 290 | 0 | 0 | 0 | 0 | OK - not suitable for her (heavy shovel work) |
 | 81 | `old_woman__idle_stand` | 427 | 0 | 0 | 0 | 0 | OK |
 | 82 | `old_woman__idle_sit` | 139 | 0 | 0 | 0 | 0 | OK |
-
 
 ## Licences
 See `ASSETS_ROWS.md` (credit lines for every CC BY asset - required in CREDITS.md of any video that uses her):

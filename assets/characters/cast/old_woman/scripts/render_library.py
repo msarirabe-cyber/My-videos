@@ -18,6 +18,8 @@ mhlook.TEX = L.mhlook.TEX
 with bpy.data.libraries.load(lib) as (s_, d_):
     d_.actions = [n for n in s_.actions if n.replace("old_woman__", "") in clips]
 rig = bpy.data.objects["OldWoman.rig"]
+if rig.animation_data is None:
+    rig.animation_data_create()
 sc = bpy.context.scene
 mhlook.stage()
 mhlook.render_settings(W, H, SPP)
@@ -28,7 +30,7 @@ F.set_face(rig, **F.EXPRESSIONS["neutral"])
 propmat = bpy.data.materials.new("propwood"); propmat.use_nodes = True
 propmat.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.25, 0.14, 0.07, 1)
 WIN = 40
-STEP = 2          # every 2nd frame -> 15 fps montage, 1.3 s per clip
+STEP = 3          # every 3rd frame -> 10 fps montage, 1.3 s per clip
 for clip in clips:
     act = bpy.data.actions.get("old_woman__" + clip)
     if act is None:
