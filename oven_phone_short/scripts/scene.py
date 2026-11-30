@@ -2,7 +2,7 @@
 Run with the bpy==4.2.0 python. Units: metres. Apartment floor = z 0."""
 import bpy, bmesh, math, os, sys
 import numpy as np
-from mathutils import Vector, Matrix, Euler
+from mathutils import Vector, Matrix, Euler, Quaternion
 
 REPO = '/home/user/My-videos'
 VID = REPO + '/oven_phone_short'

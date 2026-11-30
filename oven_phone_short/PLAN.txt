@@ -1,0 +1,20 @@
+OVEN PHONE - shot plan (Whisper-timed: whisper_words.json). Voice: microwave_script_voice_1.2x_slow_subscribe.mp3 (16.25 s). Render 0-17.20 s = frames 1-516 @30 fps (frame = round(t*30)+1).
+Cast: MakeHuman Cool Man at home (assets/characters/mh_cast/idiot_home.blend). Phone always in his LEFT hand (the mocap clips use the left hand to reach/pick/place).
+One continuous camera; ONE soft 6-frame dissolve at 3.05 s (bathroom -> desk, a jump in place). No text except the IDIOT pop-up (0-1.4 s). No subtitles, no music.
+
+Key words: phone 0.54 | toilet 1.16 | water 2.80 | searched 3.78 | internet 4.18 | subscribe 5.90 | rice 7.10 | two days 7.5 | phone 8.88 | fixed today 9.04-9.70 | oven 11.14 | heat 11.80 | dry 12.18 | battery 13.56 | exploded 13.90 | burning 14.54 | kitchen 14.92 | ground 15.62-15.88
+
+| # | Time | Frames | Voice | FOCUS | Camera move (13.3) | Action |
+|---|---|---|---|---|---|---|
+| 1 | 0.00-1.90 | 1-57 | He dropped his phone inside the toilet | the phone | PULL-BACK from tight on phone+face (low angle), then tilts down following the phone into the bowl (object-follow) | his left hand holds the phone out over the open toilet, lets go at 0.77 s; it drops and splashes at 1.2 s ("toilet"). IDIOT + arrow at him 0-1.4 s |
+| 2 | 1.90-3.05 | 58-92 | and got it completely full of water | the wet phone | PUSH-IN on the phone as he fishes it out and lifts it to his chest; water drips | bends, left hand into the bowl, grips the phone, lifts it dripping |
+| - | 3.05 | 90-95 | (dissolve 6 frames) | | | |
+| 3 | 3.05-5.35 | 93-161 | So he searched the internet for what to do | his face and the laptop | PULL-BACK from the laptop screen (generic browser, no words) past the lid to his face (over the screen) | seated at the dining table typing on the laptop; frowns at "do" |
+| 4 | 5.35-6.47 | 162-195 | It told him to subscribe | the red button on the screen | PUSH-IN on the screen (lid edges + keys stay in frame) | screen changes to the video page with the big red button (no words) |
+| 5 | 6.47-7.99 | 195-240 | and leave it in rice for two days | the rice bag + bowl | GLIDE (crane/slide) from the screen across to the kitchen island, then slow lateral slide | at the island: both hands tip the rice bag, rice pours into the bowl; then left hand sets the phone into the rice |
+| 6 | 7.99-9.70 | 241-291 | but he wanted his phone fixed today | his face | SLOW PUSH-IN on his face (longer lens) | lifts the phone out of the rice, looks at it, right index finger taps the counter impatiently; impatient frown |
+| 7 | 9.70-12.68 | 292-381 | So he put it inside the oven thinking the heat would dry it out | the oven | PULL-BACK / wrap from behind him toward the oven at his side | turns around to the oven behind him, bends, opens the door, puts the phone on the rack, closes the door; elements glow, heat shimmer |
+| 8 | 12.68-15.88 | 382-477 | Instead the battery exploded, burning his kitchen down to the ground | the explosion, then the kitchen | push toward the oven window, then at "exploded" CRANE-UP to a high, tilted angle of the whole kitchen on fire | bright cartoon pop + flash from the oven at 13.9 s, door bursts open, the burnt cracked smoking phone tumbles out; flames + smoke spread over the counters; he jumps back with hands up (shock face). No injuries |
+| 9 | 15.88-17.20 | 477-516 | (end) | the burning kitchen | slow PULL-BACK, still moving on the last frame | fire crackle, smoke |
+
+Moves in order: pull-back(+object-follow) / push-in / pull-back / push-in / glide-slide / push-in(slow, longer lens, different scene part) / wrap pull-back / push->crane-up / slow pull-back. Never the same move twice in a row (6 vs 4: different subject, 5 between).
