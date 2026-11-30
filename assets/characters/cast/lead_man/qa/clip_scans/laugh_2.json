@@ -44,19 +44,20 @@
  "floor_lift_cm": 1.2,
  "limit_clamp_deg": [
   21.1,
-  20.0
+  21.5
  ],
+ "head_level_fix_deg": 0.0,
  "clamp_bones": {
+  "LeftLeg": 21.5,
   "LeftFoot": 21.1,
-  "LeftLeg": 20.0,
   "Neck": 10.8,
   "LeftUpLeg": 10.8
  },
  "sole_gap_cm": [
-  3.74,
-  3.74,
-  3.74,
-  3.59
+  3.59,
+  3.59,
+  3.59,
+  3.36
  ],
  "check": {
   "floor": 0,
@@ -77,32 +78,32 @@
  "scan": {
   "jitter_bones": {
    "Hips": [
-    1.24,
+    1.2,
     0.1,
     0
    ],
    "Spine": [
-    1.19,
+    1.16,
     0.14,
     0
    ],
    "Spine1": [
-    1.04,
+    1.01,
     0.19,
     0
    ],
    "Spine2": [
-    1.14,
+    1.1,
     0.19,
     0
    ],
    "Neck": [
-    1.49,
+    1.48,
     0.18,
     0
    ],
    "Head": [
-    1.56,
+    1.55,
     0.19,
     0
    ],
@@ -148,62 +149,62 @@
    ],
    "LeftUpLeg": [
     0.0,
-    17.02,
-    24
+    15.19,
+    29
    ],
    "RightUpLeg": [
     0.0,
-    6.42,
-    2
+    6.27,
+    4
    ],
    "LeftLeg": [
     0.0,
-    12.32,
-    27
+    10.76,
+    30
    ],
    "RightLeg": [
     0.0,
-    7.07,
-    4
+    6.78,
+    5
    ],
    "LeftFoot": [
     0.0,
-    27.85,
-    34
+    25.02,
+    39
    ],
    "RightFoot": [
     0.0,
-    0.94,
+    0.86,
     0
    ]
   },
   "jitter": {
-   "bad_frames": 91,
+   "bad_frames": 107,
    "worst_mm": 0.0,
-   "worst_deg": 27.85,
+   "worst_deg": 25.02,
    "bone": "LeftFoot"
   },
   "floor": {
    "bad_frames": 0,
-   "min_cm": -0.16
+   "min_cm": -0.26
   },
   "feet": {
-   "float_frames": 200,
-   "max_float_cm": 3.59,
-   "max_slide_cm": 14.71,
-   "sole_creep_cm": 19.96,
+   "float_frames": 198,
+   "max_float_cm": 3.36,
+   "max_slide_cm": 14.58,
+   "sole_creep_cm": 20.32,
    "slide_def": "max displacement from planted position"
   },
   "clamp": {},
   "summary": {
-   "jitter": 91,
+   "jitter": 107,
    "floor": 0,
-   "float": 200,
-   "slide_cm": 14.71,
+   "float": 198,
+   "slide_cm": 14.58,
    "clamp_max": 0
   }
  },
- "secs": 40.5,
+ "secs": 21.1,
  "check_fail": 0,
  "variant": "B"
 }

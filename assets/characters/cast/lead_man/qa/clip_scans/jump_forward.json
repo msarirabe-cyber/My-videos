@@ -51,6 +51,7 @@
   8.5,
   4.6
  ],
+ "head_level_fix_deg": 0.0,
  "clamp_bones": {
   "Neck": 8.5,
   "LeftLeg": 6.6,
@@ -210,7 +211,7 @@
    "clamp_max": 0
   }
  },
- "secs": 12.0,
+ "secs": 9.1,
  "check_fail": 4,
  "self_mesh": {
   "r_forearm x torso": {

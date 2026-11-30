@@ -30,19 +30,20 @@
  "floor_lift_cm": 17.0,
  "limit_clamp_deg": [
   36.1,
-  30.4
+  12.2
  ],
+ "head_level_fix_deg": 8.2,
  "clamp_bones": {
-  "LeftLeg": 48.5,
+  "LeftLeg": 68.5,
   "Neck": 36.1,
   "RightUpLeg": 27.0,
   "LeftUpLeg": 21.9
  },
  "sole_gap_cm": [
-  6.07,
-  6.05,
-  5.39,
-  1.39
+  6.58,
+  5.02,
+  3.71,
+  7.6
  ],
  "check": {
   "floor": 0,
@@ -66,22 +67,22 @@
  "scan": {
   "jitter_bones": {
    "Hips": [
-    0.87,
+    0.88,
     0.12,
     0
    ],
    "Spine": [
-    0.9,
-    0.08,
-    0
-   ],
-   "Spine1": [
     0.91,
     0.08,
     0
    ],
+   "Spine1": [
+    0.92,
+    0.08,
+    0
+   ],
    "Spine2": [
-    1.12,
+    1.13,
     0.08,
     0
    ],
@@ -91,7 +92,7 @@
     0
    ],
    "Head": [
-    1.81,
+    1.82,
     0.17,
     0
    ],
@@ -137,62 +138,62 @@
    ],
    "LeftUpLeg": [
     0.0,
-    24.1,
-    17
+    50.42,
+    22
    ],
    "RightUpLeg": [
     0.0,
-    2.49,
+    3.25,
     2
    ],
    "LeftLeg": [
     0.0,
-    21.9,
-    18
+    20.38,
+    28
    ],
    "RightLeg": [
     0.0,
-    1.85,
-    0
+    2.67,
+    3
    ],
    "LeftFoot": [
     0.0,
-    42.37,
-    15
+    75.44,
+    19
    ],
    "RightFoot": [
     0.0,
-    1.63,
-    0
+    2.18,
+    1
    ]
   },
   "jitter": {
-   "bad_frames": 52,
+   "bad_frames": 75,
    "worst_mm": 0.0,
-   "worst_deg": 42.37,
+   "worst_deg": 75.44,
    "bone": "LeftFoot"
   },
   "floor": {
    "bad_frames": 0,
-   "min_cm": -0.08
+   "min_cm": -0.05
   },
   "feet": {
-   "float_frames": 18,
-   "max_float_cm": 2.31,
-   "max_slide_cm": 14.39,
-   "sole_creep_cm": 2.45,
+   "float_frames": 7,
+   "max_float_cm": 8.19,
+   "max_slide_cm": 18.23,
+   "sole_creep_cm": 2.29,
    "slide_def": "max displacement from planted position"
   },
   "clamp": {},
   "summary": {
-   "jitter": 52,
+   "jitter": 75,
    "floor": 0,
-   "float": 18,
-   "slide_cm": 14.39,
+   "float": 7,
+   "slide_cm": 18.23,
    "clamp_max": 0
   }
  },
- "secs": 30.0,
+ "secs": 26.3,
  "check_fail": 14,
  "self_mesh": {
   "l_forearm x l_thigh": {

@@ -30,8 +30,9 @@
  "floor_lift_cm": 1.1,
  "limit_clamp_deg": [
   3.7,
-  2.2
+  2.7
  ],
+ "head_level_fix_deg": 3.7,
  "clamp_bones": {
   "LeftLeg": 3.7,
   "RightLeg": 1.7,
@@ -39,10 +40,10 @@
   "LeftFoot": 0.4
  },
  "sole_gap_cm": [
-  0.72,
   0.63,
-  0.12,
-  0.09
+  0.61,
+  0.07,
+  0.05
  ],
  "check": {
   "floor": 0,
@@ -136,62 +137,62 @@
    ],
    "LeftUpLeg": [
     0.0,
-    1.09,
+    1.22,
     0
    ],
    "RightUpLeg": [
     0.0,
-    0.95,
+    1.0,
     0
    ],
    "LeftLeg": [
     0.0,
-    3.4,
+    3.84,
     7
    ],
    "RightLeg": [
     0.0,
-    1.43,
+    1.52,
     0
    ],
    "LeftFoot": [
     0.0,
-    3.48,
-    6
+    3.72,
+    7
    ],
    "RightFoot": [
     0.0,
-    1.66,
+    1.81,
     0
    ]
   },
   "jitter": {
-   "bad_frames": 13,
+   "bad_frames": 14,
    "worst_mm": 0.0,
-   "worst_deg": 3.48,
-   "bone": "LeftFoot"
+   "worst_deg": 3.84,
+   "bone": "LeftLeg"
   },
   "floor": {
    "bad_frames": 0,
-   "min_cm": -0.17
+   "min_cm": -0.12
   },
   "feet": {
    "float_frames": 0,
-   "max_float_cm": 0.08,
+   "max_float_cm": 0.05,
    "max_slide_cm": 0.27,
-   "sole_creep_cm": 1.52,
+   "sole_creep_cm": 1.75,
    "slide_def": "max displacement from planted position"
   },
   "clamp": {},
   "summary": {
-   "jitter": 13,
+   "jitter": 14,
    "floor": 0,
    "float": 0,
    "slide_cm": 0.27,
    "clamp_max": 0
   }
  },
- "secs": 60.9,
+ "secs": 22.7,
  "check_fail": 8,
  "self_mesh": {
   "l_shin x r_shin": {

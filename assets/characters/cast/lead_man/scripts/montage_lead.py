@@ -35,12 +35,12 @@ lead.set_outfit(R, "hoodie")
 lead.relax_hands(R)
 SEC = float(os.environ.get("SEC", "0.8"))
 # where to look in each clip (s) - the moment that shows what the clip is (default: the middle)
-AT = {"cheer": 3.9, "surprised": 4.5, "fall_on_face": 1.5, "fall_banana_slip": 1.5, "fall_rug_pull": 1.2,
+AT = {"cheer": 3.9, "surprised": 4.5, "fall_on_face": 3.0, "fall_banana_slip": 2.6, "fall_rug_pull": 1.6,
       "jump_forward": 1.0, "jump_up": 1.2, "jump_vertical": 1.0, "wave": 1.5, "wave_hello": 1.0, "handshake": 0.8,
       "high_five": 0.6, "kneel": 1.6, "place_object": 3.0, "drag_heavy": 6.0, "sit_down_get_up": 1.6,
       "get_up_from_chair": 3.3, "pick_up_box": 2.5, "stretch_yawn": 1.2, "lay_down": 6.0, "sit_ground": 3.0,
       "get_up_from_floor": 6.0, "get_up_from_floor_2": 6.0, "climb_ladder": 1.8, "climb_stairs": 2.0,
-      "shrug": 0.9, "shrug_2": 0.9, "idle_sit": 2.0, "idle_stand": 3.0}
+      "shrug": 1.3, "shrug_2": 1.3, "sit_on_stool": 2.6, "sit_stool_stand_up": 3.0, "idle_sit": 2.0, "idle_stand": 3.0}
 k = idx0
 for clip in clips:
     path = os.path.join(lib, clip + ".blend")

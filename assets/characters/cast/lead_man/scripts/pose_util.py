@@ -39,7 +39,18 @@ def upright(rig, bones=("Spine", "spine04", "Spine1", "spine02", "Spine2", "Neck
             fc[i].keyframe_points.foreach_set("co", vals[i]); fc[i].update()
 
 
-def idle_pose(rig, clip="idle_standing", start=0.0, end=3.0, frame=20):
+def idle_pose(rig, clip="idle_standing", start=0.0, end=3.0, frame=20, library=None):
+    """library = a lead_man__* action name in the open file (or a .blend path holding it): use that checked action"""
+    if library:
+        act = bpy.data.actions.get(library)
+        if act is None and os.path.exists(str(library)):
+            with bpy.data.libraries.load(library) as (s_, d_):
+                d_.actions = [n for n in s_.actions if n.startswith("lead_man__idle_stand")]
+            act = d_.actions[0]
+        rig.animation_data_create(); rig.animation_data.action = act
+        lead.relax_hands(rig)
+        bpy.context.scene.frame_set(frame)
+        return None
     seq = mocap.Sequence(fps=30); seq.add(clip, start=start, end=end)
     res = mocap.apply(rig, seq, start_frame=1, at=(0, 0), heading=0)
     upright(rig)
@@ -519,3 +530,72 @@ def write_action_precise(T, M, hips, start_frame=1, name='mocap'):
     for k in range(3):
         put(f'pose.bones["{T.bnames[hi]}"].location', k, loc[:, k], T.bnames[hi])
     return act
+
+
+def _head_elev(rig):
+    import math
+    h = rig.matrix_world @ rig.pose.bones['Head'].head
+    e = (rig.matrix_world @ rig.pose.bones['eye.L'].head + rig.matrix_world @ rig.pose.bones['eye.R'].head) / 2
+    v = e - h
+    return math.degrees(math.asin(max(-1.0, min(1.0, v.z / v.length))))
+
+
+def level_head(rig, act, frames, keep=5.0, strength=0.8):
+    """owner rule: head level. Where the chin is raised more than `keep` deg above the rest pose (CMU head pitch +
+    retarget offset), rotate the Head bone down by `strength` of the excess (smooth; never lowers a level head).
+    Returns the max correction in deg."""
+    import math
+    import numpy as np
+    from scipy.ndimage import gaussian_filter1d
+    from mathutils import Quaternion, Vector
+    sc = bpy.context.scene
+    pp = rig.data.pose_position
+    rig.data.pose_position = 'REST'; bpy.context.view_layer.update()
+    rest = _head_elev(rig)
+    rig.data.pose_position = pp; bpy.context.view_layer.update()
+    f0, f1 = frames
+    el, axes = [], []
+    for f in range(f0, f1 + 1):
+        sc.frame_set(f)
+        el.append(_head_elev(rig))
+        pb = rig.pose.bones['Head']
+        Wm = (rig.matrix_world @ pb.matrix).to_3x3().normalized()
+        L = rig.matrix_world.to_3x3() @ (rig.pose.bones['LeftUpLeg'].head - rig.pose.bones['RightUpLeg'].head)
+        L.z = 0
+        L = L.normalized() if L.length > 1e-6 else Vector((1, 0, 0))
+        axes.append(Wm.inverted() @ L)          # world left->right axis in the head's local frame
+    el = np.array(el)
+    corr = np.maximum(0.0, el - rest - keep) * strength
+    corr = gaussian_filter1d(corr, 3.0, mode='nearest')
+    if corr.max() < 0.5:
+        return 0.0
+    fcs = [act.fcurves.find('pose.bones["Head"].rotation_quaternion', index=k) for k in range(4)]
+    if not all(fcs):
+        return 0.0
+    n = len(fcs[0].keyframe_points)
+    V = np.empty((4, n)); co = np.empty(n * 2)
+    for k in range(4):
+        fcs[k].keyframe_points.foreach_get("co", co); V[k] = co[1::2]
+    fr = co[0::2].astype(int)
+    # sign: rotating about the left-right axis by +a lowers or raises the chin depending on the axis direction;
+    # test on the frame with the largest correction
+    t = int(np.argmax(corr))
+    for sign in (1.0, -1.0):
+        q0 = Quaternion(V[:, t])
+        qn = q0 @ Quaternion(axes[t], math.radians(sign * corr[t]))
+        for k in range(4):
+            fcs[k].keyframe_points[t].co.y = qn[k]
+        sc.frame_set(int(fr[t])); e2 = _head_elev(rig)
+        for k in range(4):
+            fcs[k].keyframe_points[t].co.y = V[k, t]
+        if e2 < el[t]:
+            break
+    for i in range(n):
+        f = int(fr[i])
+        if f0 <= f <= f1 and corr[f - f0] > 0.01:
+            qn = Quaternion(V[:, i]) @ Quaternion(axes[f - f0], math.radians(sign * corr[f - f0]))
+            V[:, i] = tuple(qn)
+    for k in range(4):
+        co[1::2] = V[k]; co[0::2] = fr
+        fcs[k].keyframe_points.foreach_set("co", co); fcs[k].update()
+    return float(corr.max())

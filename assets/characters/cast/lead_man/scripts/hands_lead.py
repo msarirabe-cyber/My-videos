@@ -33,7 +33,9 @@ def pose_clip(clip, t0, t1, frame, rig=None, at=(0, 0), heading=0):
     res = mocap.apply(rig, seq, start_frame=1, at=at, heading=heading)
     pose_util.upright(rig, act=rig.animation_data.action)
     if rig == R:
-        lead.strip_bones(R, lead.FACE_BONES | lead.FINGER_BONES)
+        lead.strip_bones(R, lead.FACE_BONES | lead.FINGER_BONES | {"LeftHand", "RightHand"})
+        for w_ in ("LeftHand", "RightHand"):          # neutral wrists, as in the library
+            R.pose.bones[w_].rotation_quaternion = (1, 0, 0, 0)
     sc.frame_set(frame)
     return res
 
@@ -102,15 +104,8 @@ shots = []
 pose_clip("idle_standing", 0, 2, 20)
 lead.relax_hands(R)
 p = f"{T}/h1_relaxed.png"; hand_cam("Right", p, from_dir=Vector((0.2, -1, 0.15))); shots.append(p)
-# 2 fist: fingers auto-gripped around a hidden 1.3 cm core in the palm (natural closed fist, thumb over the fingers)
-for F_ in ("Index", "Middle", "Ring", "Pinky", "Thumb"):
-    for k_ in (1, 2, 3):
-        R.pose.bones[f"RightHand{F_}{k_}"].rotation_quaternion = (1, 0, 0, 0)
-bpy.context.view_layer.update()
-c, n, d, k = palm("Right")
-core = lathe("fist_core", [(0.013, -0.045), (0.013, 0.045)], c + n * 0.027 + d * 0.035, k, material("core", (1, 0, 0)))
-core.hide_render = True
-grip.autogrip(R, "Right", [core], gap=0.001)
+# 2 fist: fingers curled into the palm, thumb across the index/middle fingers (lead.FIST)
+lead.hand_pose(R, "Right", lead.FIST)
 p = f"{T}/h2_fist.png"; hand_cam("Right", p, from_dir=Vector((0.6, -1, 0.15))); shots.append(p)
 # 3 pointing: arm extended in the CMU "teaching" clip
 res = pose_clip("point", 0, 14, 1)
@@ -145,7 +140,8 @@ for F_ in ("Index", "Middle", "Ring", "Pinky", "Thumb"):
 bpy.context.view_layer.update()
 c, n, d, k = palm("Right")
 r = 0.038
-cup = lathe("cup", [(0.030, -0.06), (0.032, -0.03), (0.036, 0.03), (0.038, 0.055), (0.0385, 0.06), (0.036, 0.062)],
+cup = lathe("cup", [(0.002, -0.06), (0.029, -0.06), (0.0335, 0.0), (0.038, 0.055), (0.0395, 0.058), (0.0395, 0.062),
+                    (0.0365, 0.062), (0.0355, 0.055), (0.0265, -0.054), (0.002, -0.054)],
             fit_on_palm(r, "Right"), (k if k.z > 0 else -k), material("cup_paper", (0.85, 0.82, 0.76), 0.6))
 # make the cup upright-ish: axis along the knuckle line tilted to world up
 g = grip.autogrip(R, "Right", [cup])
@@ -159,14 +155,46 @@ for F_ in ("Index", "Middle", "Ring", "Pinky", "Thumb"):
 bpy.context.view_layer.update()
 c, n, d, k = palm("Right")
 rr = 0.012
-bar_c = c + n * (0.014 + rr) + d * 0.015
+bar_c = c + n * (0.012 + rr) + d * 0.05
 bar = lathe("handle", [(rr, -0.055), (rr, 0.055)], bar_c, k, material("handle_black", (0.03, 0.03, 0.03), 0.4))
 grip.autogrip(R, "Right", [bar])
+# the bag the handle belongs to: two short straps down to a small zipped bag (built prop), clear of the leg
+import bmesh as _bm
+def _rbox(name, center, size, x_ax, mat):
+    bmh = _bm.new(); _bm.ops.create_cube(bmh, size=1.0)
+    for v_ in bmh.verts:
+        v_.co = Vector((v_.co.x * size[0], v_.co.y * size[1], v_.co.z * size[2]))
+    _bm.ops.bevel(bmh, geom=list(bmh.edges), offset=0.012, segments=3, affect='EDGES')
+    me_ = bpy.data.meshes.new(name); bmh.to_mesh(me_); bmh.free()
+    for pg in me_.polygons:
+        pg.use_smooth = True
+    me_.materials.append(mat)
+    o_ = bpy.data.objects.new(name, me_); sc.collection.objects.link(o_)
+    xa = Vector((x_ax.x, x_ax.y, 0)).normalized(); za = Vector((0, 0, 1)); ya = za.cross(xa)
+    M_ = Matrix((xa, ya, za)).transposed().to_4x4(); M_.translation = center
+    o_.matrix_world = M_
+    return o_
+bagmat = material("bag_canvas", (0.08, 0.1, 0.13), 0.7)
+from safebvh import world_bvh
+legs = world_bvh([lead.part(R, "jeans")])
+away = Vector((-n.x, -n.y, 0)).normalized()
+for shift in [i * 0.01 for i in range(0, 12)]:
+    bag_c = bar_c + Vector((0, 0, -0.17)) + away * shift
+    bag = _rbox("bag", bag_c, (0.26, 0.08, 0.2), k, bagmat)
+    straps = [_rbox(f"strap{j}", bar_c + k * (j * 0.045) + Vector((0, 0, -0.04)) + away * shift * 0.5,
+                    (0.012, 0.004, 0.08), k, bagmat) for j in (-1, 1)]
+    bpy.context.view_layer.update()
+    if not world_bvh([bag] + straps).overlap(legs) or shift >= 0.11:
+        break
+    for o_ in [bag] + straps:
+        bpy.data.objects.remove(o_)
 view = k.cross(Vector((0, 0, 1))).normalized()          # look across the bar (perpendicular to its axis)
 if view.dot(Vector((0, -1, 0))) < 0:
     view = -view
 p = f"{T}/h5_handle.png"; hand_cam("Right", p, back=0.36, from_dir=view + Vector((0, 0, 0.15))); shots.append(p)
 bar.hide_render = True
+for o_ in [bag] + straps:
+    o_.hide_render = True
 # 6 handshake with the copcar Officer (mh_cast)
 MH = os.path.join(REPO, "assets/characters/mh_cast")
 with bpy.data.libraries.load(os.path.join(MH, "officer.blend")) as (src_, dst):
@@ -205,7 +233,8 @@ for F_ in ("Index", "Middle", "Ring", "Pinky", "Thumb"):
 bpy.context.view_layer.update()
 cL, nL, _, _ = palm("Right")
 cO, nO, _, _ = palm("Right", O)
-shift = (cL + nL * 0.03) - cO
+cL2, nL2, dL2, kL2 = palm("Right"); cO2, nO2, dO2, kO2 = palm("Right", O)
+shift = (cL + nL * 0.028 + dL2 * 0.035) - (cO + dO2 * 0.035)
 O.location += shift
 bpy.context.view_layer.update()
 oh = [o for o in bpy.data.objects if o.parent == O and o.type == 'MESH' and o.name == "Officer"]

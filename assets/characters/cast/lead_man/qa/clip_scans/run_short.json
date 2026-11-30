@@ -51,6 +51,7 @@
   1.6,
   0.1
  ],
+ "head_level_fix_deg": 10.2,
  "clamp_bones": {
   "RightForeArm": 1.6,
   "LeftForeArm": 1.2,
@@ -168,7 +169,7 @@
    ],
    "RightLeg": [
     0.0,
-    1.84,
+    1.85,
     0
    ],
    "LeftFoot": [
@@ -208,7 +209,7 @@
    "clamp_max": 0
   }
  },
- "secs": 4.0,
+ "secs": 3.8,
  "check_fail": 0,
  "variant": "A"
 }

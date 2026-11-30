@@ -15,19 +15,20 @@
  "floor_lift_cm": 2.2,
  "limit_clamp_deg": [
   20.4,
-  26.1
+  33.6
  ],
+ "head_level_fix_deg": 0.0,
  "clamp_bones": {
-  "LeftLeg": 26.1,
-  "LeftUpLeg": 10.9,
+  "LeftLeg": 33.6,
+  "LeftUpLeg": 15.4,
   "RightLeg": 8.4,
   "Neck": 3.2
  },
  "sole_gap_cm": [
-  1.33,
-  1.31,
-  1.31,
-  2.39
+  2.73,
+  2.74,
+  2.74,
+  1.89
  ],
  "check": {
   "floor": 0,
@@ -48,7 +49,7 @@
  "scan": {
   "jitter_bones": {
    "Hips": [
-    0.38,
+    0.36,
     0.09,
     0
    ],
@@ -58,22 +59,22 @@
     0
    ],
    "Spine1": [
-    0.38,
+    0.37,
     0.08,
     0
    ],
    "Spine2": [
-    0.39,
+    0.38,
     0.09,
     0
    ],
    "Neck": [
-    0.52,
+    0.51,
     0.07,
     0
    ],
    "Head": [
-    0.63,
+    0.62,
     0.08,
     0
    ],
@@ -119,8 +120,8 @@
    ],
    "LeftUpLeg": [
     0.0,
-    2.18,
-    1
+    5.26,
+    6
    ],
    "RightUpLeg": [
     0.0,
@@ -129,8 +130,8 @@
    ],
    "LeftLeg": [
     0.0,
-    2.57,
-    1
+    6.01,
+    11
    ],
    "RightLeg": [
     0.0,
@@ -139,8 +140,8 @@
    ],
    "LeftFoot": [
     0.0,
-    2.53,
-    6
+    9.83,
+    14
    ],
    "RightFoot": [
     0.0,
@@ -149,32 +150,32 @@
    ]
   },
   "jitter": {
-   "bad_frames": 8,
+   "bad_frames": 31,
    "worst_mm": 0.0,
-   "worst_deg": 2.57,
-   "bone": "LeftLeg"
+   "worst_deg": 9.83,
+   "bone": "LeftFoot"
   },
   "floor": {
    "bad_frames": 0,
-   "min_cm": 0.0
+   "min_cm": -0.23
   },
   "feet": {
-   "float_frames": 30,
-   "max_float_cm": 1.76,
-   "max_slide_cm": 9.71,
+   "float_frames": 40,
+   "max_float_cm": 1.87,
+   "max_slide_cm": 14.91,
    "sole_creep_cm": 0.0,
    "slide_def": "max displacement from planted position"
   },
   "clamp": {},
   "summary": {
-   "jitter": 8,
+   "jitter": 31,
    "floor": 0,
-   "float": 30,
-   "slide_cm": 9.71,
+   "float": 40,
+   "slide_cm": 14.91,
    "clamp_max": 0
   }
  },
- "secs": 27.3,
+ "secs": 30.7,
  "check_fail": 0,
  "variant": "A"
 }

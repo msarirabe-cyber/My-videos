@@ -132,94 +132,93 @@ counts as planted (argue, laugh, point, pay_handover, two_hand_work, idle_standi
 large joint-limit corrections (knee/foot beyond 10.2), whose re-planting leaves residual float or jitter,
 (c) ladder/stair/stool clips where the fitted prop still touches the body. Scan JSONs per clip: `qa/clip_scans/`.
 
-### Library table (31 OK, 51 BROKEN of 82)
+### Library table (30 OK, 52 BROKEN of 82)
 Columns: action | source clip + section | frames | fitted prop | mocap.check failures | jitter bad frames (worst position mm / rotation deg per frame^2) | planted foot max float / slide (cm) | lowest vertex vs floor (cm) | result
 
 | action | source | frames | prop | check | jitter | feet float / slide | floor | result |
 |---|---|---|---|---|---|---|---|---|
-| `lead_man__walk` | walk 0-6.5 s | 195 | - | 0 | 0 (0.0 mm / 1.94 deg) | 0.04 / 0.38 | -0.26 | OK |
-| `lead_man__walk_casual` | walk_casual 0-3 s | 90 | - | 0 | 0 (0.0 mm / 1.9 deg) | 0.02 / 0.01 | -0.11 | OK |
-| `lead_man__walk_basic` | walk_basic 0-3.93 s | 118 | - | 0 | 0 (0.0 mm / 1.67 deg) | 0.17 / 0.01 | -0.14 | OK |
-| `lead_man__walk_happy` | walk_happy 0-4.5 s | 135 | - | 0 | 0 (1.78 mm / 0.23 deg) | 0 / 0.0 | 0.96 | OK |
-| `lead_man__walk_excited` | walk_excited 0-3.53 s | 106 | - | 0 | 0 (1.93 mm / 0.3 deg) | 0 / 0.0 | -0.16 | OK |
-| `lead_man__walk_sad` | walk_sad 0-4.7 s | 141 | - | 0 (capsule 3 fr, mesh 0) | 11 (0.0 mm / 6.53 deg) | 0.08 / 0.06 | -0.26 | **BROKEN**: jitter 11 fr (RightFoot) |
-| `lead_man__walk_drunk` | walk_drunk 2-14 s | 361 | - | 0 | 4 (0.0 mm / 2.44 deg) | 0.91 / 7.8 | -0.15 | **BROKEN**: jitter 4 fr (LeftFoot); foot slide 7.8 cm |
-| `lead_man__walk_drunk_2` | walk_drunk_2 0-12.77 s | 383 | - | 0 | 48 (0.0 mm / 7.82 deg) | 0.7 / 0.36 | -0.36 | **BROKEN**: jitter 48 fr (LeftFoot) |
-| `lead_man__walk_stumble` | walk_stumble 0-4.6 s | 138 | - | 0 | 0 (1.73 mm / 0.24 deg) | 0.15 / 0.2 | -0.15 | OK |
-| `lead_man__walk_sneak` | walk_sneak 0-9.73 s | 292 | - | 0 | 0 (1.71 mm / 0.19 deg) | 0.23 / 0.01 | -0.17 | OK |
-| `lead_man__walk_sneaky_2` | walk_sneaky_2 1-13 s | 361 | - | 0 | 0 (1.29 mm / 0.09 deg) | 0.3 / 0.77 | -0.08 | OK |
-| `lead_man__run` | run 0-4.5 s | 135 | - | 0 (capsule 1 fr, mesh 0) | 0 (1.96 mm / 0.15 deg) | 0.09 / 1.27 | -0.23 | **BROKEN**: foot slide 1.27 cm |
+| `lead_man__walk` | walk 0-6.5 s | 195 | - | 0 | 0 (0.0 mm / 1.98 deg) | 0.09 / 0.45 | -0.17 | OK |
+| `lead_man__walk_casual` | walk_casual 0-3 s | 90 | - | 0 | 0 (0.0 mm / 1.9 deg) | 0.01 / 0.0 | -0.0 | OK |
+| `lead_man__walk_basic` | walk_basic 0-3.93 s | 118 | - | 0 | 0 (0.0 mm / 1.67 deg) | 0.01 / 0.0 | -0.0 | OK |
+| `lead_man__walk_happy` | walk_happy 0-4.5 s | 135 | - | 0 | 0 (1.77 mm / 0.23 deg) | 0 / 0.0 | 0.96 | OK |
+| `lead_man__walk_excited` | walk_excited 0-3.53 s | 106 | - | 0 | 0 (1.93 mm / 0.3 deg) | 0 / 0.0 | -0.16 | **BROKEN**: independent review: reads as being thrown (airborne, ~45 deg tilt) - not a normal excited walk |
+| `lead_man__walk_sad` | walk_sad 0-4.7 s | 141 | - | 0 (capsule 3 fr, mesh 0) | 16 (0.0 mm / 7.55 deg) | 0.07 / 0.04 | -0.18 | **BROKEN**: jitter 16 fr (RightFoot) |
+| `lead_man__walk_drunk` | walk_drunk 2-14 s | 361 | - | 0 | 5 (0.0 mm / 2.54 deg) | 0.94 / 7.7 | -0.08 | **BROKEN**: jitter 5 fr (LeftFoot); foot slide 7.7 cm |
+| `lead_man__walk_drunk_2` | walk_drunk_2 0-12.77 s | 383 | - | 0 | 44 (0.0 mm / 11.59 deg) | 0.68 / 0.39 | -0.05 | **BROKEN**: jitter 44 fr (LeftFoot) |
+| `lead_man__walk_stumble` | walk_stumble 0-4.6 s | 138 | - | 0 | 0 (1.73 mm / 0.24 deg) | 0.11 / 0.61 | -0.06 | OK |
+| `lead_man__walk_sneak` | walk_sneak 0-9.73 s | 292 | - | 0 | 0 (1.71 mm / 0.19 deg) | 0.14 / 0.03 | -0.12 | OK |
+| `lead_man__walk_sneaky_2` | walk_sneaky_2 1-13 s | 361 | - | 0 | 0 (1.29 mm / 0.09 deg) | 0.23 / 0.57 | -0.15 | OK |
+| `lead_man__run` | run 0-4.5 s | 135 | - | 0 (capsule 1 fr, mesh 0) | 0 (1.96 mm / 0.15 deg) | 0.08 / 1.19 | -0.2 | **BROKEN**: foot slide 1.19 cm |
 | `lead_man__run_short` | run_short 0-0.83 s | 25 | - | 0 | 0 (0.0 mm / 1.87 deg) | 0 / 0.0 | 1.21 | OK |
-| `lead_man__walk_to_run` | walk_to_run 0-3.73 s | 112 | - | 0 | 0 (0.0 mm / 1.95 deg) | 0.04 / 0.04 | -0.14 | OK |
-| `lead_man__run_jog` | run_jog 0-1.37 s | 41 | - | 0 | 0 (0.0 mm / 1.89 deg) | 0 / 0.0 | 0.58 | OK |
-| `lead_man__run_to_stop` | run_to_stop 0-1.73 s | 52 | - | 0 | 0 (1.95 mm / 0.22 deg) | 0.16 / 1.28 | -0.24 | **BROKEN**: foot slide 1.28 cm |
-| `lead_man__run_start` | run_start 0-2 s | 60 | - | 0 | 0 (0.0 mm / 1.78 deg) | 0 / 0.42 | -0.14 | OK |
-| `lead_man__sit_down_get_up` | sit_down_get_up 0-6.27 s | 188 | chair | 0 | 0 (1.62 mm / 0.25 deg) | 0.33 / 0.46 | -0.17 | OK |
-| `lead_man__get_up_from_chair` | get_up_from_chair 0-6.57 s | 197 | chair | 0 (capsule 14 fr, mesh 0) | 52 (0.0 mm / 42.37 deg) | 2.31 / 14.39 | -0.08 | **BROKEN**: jitter 52 fr (LeftFoot); foot float 2.31 cm; foot slide 14.39 cm |
-| `lead_man__sit_stool_stand_up` | sit_stool_stand_up 0.2-19.3 s | 573 | stool | 18 | 0 (0.0 mm / 0.91 deg) | 0.22 / 3.02 | -0.13 | **BROKEN**: mocap.check; foot slide 3.02 cm |
-| `lead_man__sit_on_stool` | sit_on_stool 0-4.7 s | 141 | stool | 15 (capsule 43 fr, mesh 0) | 20 (0.0 mm / 8.09 deg) | 1.05 / 0.03 | -0.15 | **BROKEN**: mocap.check; jitter 20 fr (RightUpLeg); foot float 1.05 cm |
-| `lead_man__climb_ladder` | climb_ladder 0-4.6 s | 138 | ladder | 0 | 10 (0.0 mm / 3.7 deg) | 1.02 / 0.36 | -0.15 | **BROKEN**: jitter 10 fr (RightUpLeg); foot float 1.02 cm |
-| `lead_man__climb_ladder_2` | climb_ladder_2 0.2-12.5 s | 369 | ladder | 29 | 0 (0.0 mm / 1.99 deg) | 0.2 / 1.91 | -0.26 | **BROKEN**: mocap.check; foot slide 1.91 cm |
-| `lead_man__climb_stairs` | climb_stairs 0-5.27 s | 158 | steps | 135 (capsule 28 fr, mesh 0) | 0 (0.0 mm / 1.87 deg) | 0.01 / 0.23 | -0.13 | **BROKEN**: mocap.check |
-| `lead_man__climb_stairs_2` | climb_stairs_2 0-12.1 s | 363 | steps | 219 (capsule 10 fr, mesh 0) | 0 (0.0 mm / 1.73 deg) | 0.32 / 1.07 | -0.17 | **BROKEN**: mocap.check; foot slide 1.07 cm |
+| `lead_man__walk_to_run` | walk_to_run 0-3.73 s | 112 | - | 0 | 0 (0.0 mm / 1.95 deg) | 0.02 / 0.03 | -0.11 | OK |
+| `lead_man__run_jog` | run_jog 0-1.37 s | 41 | - | 0 | 0 (0.0 mm / 1.92 deg) | 0 / 0.0 | 0.58 | OK |
+| `lead_man__run_to_stop` | run_to_stop 0-1.73 s | 52 | - | 0 | 0 (1.95 mm / 0.21 deg) | 0.1 / 1.16 | -0.22 | **BROKEN**: foot slide 1.16 cm |
+| `lead_man__run_start` | run_start 0-2 s | 60 | - | 0 | 0 (0.0 mm / 1.78 deg) | 0.0 / 0.46 | -0.13 | OK |
+| `lead_man__sit_down_get_up` | sit_down_get_up 0-6.27 s | 188 | chair | 0 | 0 (1.62 mm / 0.25 deg) | 0.24 / 0.55 | -0.13 | OK |
+| `lead_man__get_up_from_chair` | get_up_from_chair 0-6.57 s | 197 | chair | 0 (capsule 14 fr, mesh 0) | 75 (0.0 mm / 75.44 deg) | 8.19 / 18.23 | -0.05 | **BROKEN**: jitter 75 fr (LeftFoot); foot float 8.19 cm; foot slide 18.23 cm |
+| `lead_man__sit_stool_stand_up` | sit_stool_stand_up 0.2-19.3 s | 573 | stool | 18 | 0 (0.0 mm / 0.99 deg) | 0.17 / 2.71 | -0.03 | **BROKEN**: mocap.check; foot slide 2.71 cm |
+| `lead_man__sit_on_stool` | sit_on_stool 0-4.7 s | 141 | stool | 15 (capsule 43 fr, mesh 0) | 21 (0.0 mm / 7.67 deg) | 0.35 / 0.02 | -0.19 | **BROKEN**: mocap.check; jitter 21 fr (RightUpLeg) |
+| `lead_man__climb_ladder` | climb_ladder 0-4.6 s | 138 | ladder | 0 | 11 (0.0 mm / 4.33 deg) | 1.03 / 0.3 | -0.02 | **BROKEN**: jitter 11 fr (RightLeg); foot float 1.03 cm |
+| `lead_man__climb_ladder_2` | climb_ladder_2 0.2-12.5 s | 369 | ladder | 29 | 0 (0.0 mm / 1.99 deg) | 0.14 / 1.98 | -0.25 | **BROKEN**: mocap.check; foot slide 1.98 cm |
+| `lead_man__climb_stairs` | climb_stairs 0-5.27 s | 158 | steps | 135 (capsule 28 fr, mesh 0) | 2 (0.0 mm / 2.37 deg) | 0.02 / 0.23 | -0.0 | **BROKEN**: mocap.check; jitter 2 fr (LeftLeg) |
+| `lead_man__climb_stairs_2` | climb_stairs_2 0-12.1 s | 363 | steps | 219 (capsule 10 fr, mesh 0) | 0 (0.0 mm / 1.83 deg) | 0.29 / 0.97 | -0.18 | **BROKEN**: mocap.check |
 | `lead_man__jump_forward` | jump_forward 0-2.83 s | 85 | - | 0 (capsule 4 fr, mesh 0) | 21 (2.83 mm / 0.07 deg) | 0.08 / 0.09 | -0.13 | **BROKEN**: jitter 21 fr (Head) |
-| `lead_man__jump_up` | jump_up 0-2.93 s | 88 | - | 0 | 0 (1.65 mm / 0.13 deg) | 0.12 / 0.09 | -0.16 | OK |
-| `lead_man__jump_vertical` | jump_vertical 0-2.7 s | 81 | - | 0 | 0 (1.29 mm / 0.07 deg) | 0.06 / 0.01 | -0.18 | OK |
-| `lead_man__fall_on_face` | fall_on_face 0-6.03 s | 181 | - | 0 | 0 (1.91 mm / 0.08 deg) | 0.05 / 0.13 | -0.09 | OK |
-| `lead_man__fall_banana_slip` | fall_banana_slip 0-5.07 s | 152 | - | 0 | 5 (0.0 mm / 2.63 deg) | 0.16 / 0.06 | -0.15 | **BROKEN**: jitter 5 fr (LeftFoot) |
-| `lead_man__fall_rug_pull` | fall_rug_pull 0-3.3 s | 99 | - | 0 | 2 (0.0 mm / 2.56 deg) | 1.71 / 3.48 | -0.0 | **BROKEN**: jitter 2 fr (RightLeg); foot float 1.71 cm; foot slide 3.48 cm |
-| `lead_man__get_up_from_floor` | get_up_from_floor 0.2-12.7 s | 375 | - | 0 (capsule 11 fr, mesh 0) | 23 (0.0 mm / 3.55 deg) | 1.18 / 0.17 | -0.35 | **BROKEN**: jitter 23 fr (LeftLeg); foot float 1.18 cm |
-| `lead_man__get_up_from_floor_2` | get_up_from_floor_2 0.2-12.8 s | 378 | - | 0 (capsule 64 fr, mesh 0) | 10 (0.0 mm / 5.3 deg) | 4.03 / 0.66 | -0.3 | **BROKEN**: jitter 10 fr (LeftUpLeg); foot float 4.03 cm |
-| `lead_man__lay_down` | lay_down 0.2-13.5 s | 399 | - | 0 | 120 (0.0 mm / 92.84 deg) | 3.53 / 2.27 | -0.29 | **BROKEN**: jitter 120 fr (LeftFoot); foot float 3.53 cm; foot slide 2.27 cm |
-| `lead_man__wave` | wave 0-5.5 s | 165 | - | 0 | 0 (0.0 mm / 1.58 deg) | 0.17 / 0.22 | -0.09 | OK |
-| `lead_man__wave_hello` | wave_hello 0-2.5 s | 75 | - | 0 | 31 (0.0 mm / 10.13 deg) | 1.3 / 14.68 | -0.39 | **BROKEN**: jitter 31 fr (LeftUpLeg); foot float 1.3 cm; foot slide 14.68 cm |
-| `lead_man__shrug` | shrug 0-2.27 s | 68 | - | 0 | 14 (0.0 mm / 6.97 deg) | 2.35 / 2.04 | -0.0 | **BROKEN**: jitter 14 fr (RightLeg); foot float 2.35 cm; foot slide 2.04 cm |
-| `lead_man__shrug_2` | shrug_2 0-2.43 s | 73 | - | 0 | 51 (0.0 mm / 31.21 deg) | 3.35 / 27.7 | -0.05 | **BROKEN**: jitter 51 fr (LeftFoot); foot float 3.35 cm; foot slide 27.7 cm |
-| `lead_man__point_direct_traffic` | point_direct_traffic 1-13 s | 361 | - | 0 | 0 (0.0 mm / 1.23 deg) | 0.3 / 2.29 | -0.07 | **BROKEN**: foot slide 2.29 cm |
-| `lead_man__handshake` | handshake 0-2.13 s | 64 | - | 0 (capsule 3 fr, mesh 0) | 29 (0.0 mm / 22.67 deg) | 0.2 / 0.12 | -0.37 | **BROKEN**: jitter 29 fr (RightUpLeg) |
-| `lead_man__high_five` | high_five 0-1.67 s | 50 | - | 0 (capsule 4 fr, mesh 0) | 7 (0.0 mm / 7.77 deg) | 0 / 0.0 | -0.0 | **BROKEN**: jitter 7 fr (LeftLeg) |
-| `lead_man__typing_laptop` | typing_laptop 0-8.77 s | 263 | none (no seated/raised frames) | 0 | 16 (0.0 mm / 8.98 deg) | 1.02 / 8.89 | -0.29 | **BROKEN**: jitter 16 fr (LeftFoot); foot float 1.02 cm; foot slide 8.89 cm |
-| `lead_man__write_whiteboard` | write_whiteboard 0-4.83 s | 145 | - | 0 | 0 (0.0 mm / 0.91 deg) | 0.09 / 0.01 | -0.06 | OK |
-| `lead_man__phone_answer` | phone_answer 0-4.33 s | 130 | - | 0 (capsule 6 fr, mesh 0) | 20 (0.0 mm / 4.69 deg) | 0.74 / 0.24 | -0.32 | **BROKEN**: jitter 20 fr (RightLeg) |
-| `lead_man__drink_coffee` | drink_coffee 0-9.23 s | 277 | - | 0 (capsule 16 fr, mesh 0) | 7 (0.0 mm / 3.35 deg) | 0.64 / 0.23 | -0.27 | **BROKEN**: jitter 7 fr (RightUpLeg) |
-| `lead_man__tv_channel_surf` | tv_channel_surf 0-10.77 s | 323 | none (no seated/raised frames) | 0 | 0 (0.0 mm / 0.98 deg) | 0.21 / 2.72 | -0.14 | **BROKEN**: foot slide 2.72 cm |
-| `lead_man__drive` | drive 0-10.47 s | 314 | none (no seated/raised frames) | 0 | 5 (0.0 mm / 3.34 deg) | 0.38 / 3.31 | -0.17 | **BROKEN**: jitter 5 fr (RightLeg); foot slide 3.31 cm |
-| `lead_man__pick_up_box` | pick_up_box 0-5.5 s | 165 | - | 0 | 4 (0.0 mm / 2.63 deg) | 0.03 / 0.83 | -0.21 | **BROKEN**: jitter 4 fr (LeftFoot) |
-| `lead_man__stretch_yawn` | stretch_yawn 0-3.1 s | 93 | - | 0 | 0 (0.0 mm / 1.42 deg) | 0.05 / 0.36 | -0.14 | OK |
-| `lead_man__idle` | idle 0-6.37 s | 191 | - | 0 (capsule 11 fr, mesh 0) | 284 (0.0 mm / 51.91 deg) | 0.53 / 1.59 | -0.23 | **BROKEN**: jitter 284 fr (LeftFoot); foot slide 1.59 cm |
-| `lead_man__idle_pacing` | idle_pacing 0-9 s | 270 | - | 0 (capsule 8 fr, mesh 0) | 13 (0.0 mm / 3.48 deg) | 0.08 / 0.27 | -0.17 | **BROKEN**: jitter 13 fr (LeftFoot) |
-| `lead_man__idle_standing` | idle_standing 0-13 s | 391 | - | 0 (capsule 2 fr, mesh 0) | 32 (0.0 mm / 6.56 deg) | 4.69 / 16.21 | 0.0 | **BROKEN**: jitter 32 fr (RightLeg); foot float 4.69 cm; foot slide 16.21 cm |
-| `lead_man__look_around` | look_around 0-9.1 s | 273 | - | 0 | 0 (1.62 mm / 0.5 deg) | 0.31 / 0.28 | -0.19 | OK |
-| `lead_man__laugh` | laugh 0-6.37 s | 191 | - | 0 (capsule 70 fr, mesh 0) | 14 (0.0 mm / 6.41 deg) | 0.43 / 6.8 | -0.18 | **BROKEN**: jitter 14 fr (RightFoot); foot slide 6.8 cm |
-| `lead_man__cry` | cry 0-7.97 s | 239 | - | 0 (capsule 799 fr, mesh 0) | 0 (1.75 mm / 0.27 deg) | 0.69 / 3.21 | -0.16 | **BROKEN**: foot slide 3.21 cm |
-| `lead_man__argue` | argue 0-9.6 s | 288 | - | 0 | 148 (0.0 mm / 24.33 deg) | 2.94 / 18.35 | -0.29 | **BROKEN**: jitter 148 fr (LeftFoot); foot float 2.94 cm; foot slide 18.35 cm |
-| `lead_man__sad` | sad 1-13 s | 361 | - | 0 | 51 (0.0 mm / 7.82 deg) | 0.36 / 1.4 | -0.18 | **BROKEN**: jitter 51 fr (LeftFoot); foot slide 1.4 cm |
-| `lead_man__joy` | joy 1-13 s | 361 | - | 0 | 47 (0.0 mm / 7.72 deg) | 0.2 / 0.01 | -0.07 | **BROKEN**: jitter 47 fr (LeftFoot) |
-| `lead_man__scared` | scared 1-13 s | 361 | - | 0 | 0 (1.75 mm / 0.23 deg) | 0.37 / 0.03 | -0.15 | OK |
-| `lead_man__idle_still` | idle_still 0-11.4 s | 342 | - | 0 | 0 (0.0 mm / 0.79 deg) | 0.18 / 0.66 | -0.13 | OK |
-| `lead_man__cheer` | cheer 0-6.83 s | 205 | - | 0 | 36 (0.0 mm / 7.26 deg) | 1.99 / 7.58 | -0.24 | **BROKEN**: jitter 36 fr (RightFoot); foot float 1.99 cm; foot slide 7.58 cm |
-| `lead_man__walk_frustrated` | walk_frustrated 1-13 s | 361 | - | 0 (capsule 12 fr, mesh 0) | 0 (0.0 mm / 1.37 deg) | 0.41 / 0.01 | -0.02 | OK |
-| `lead_man__walk_frustrated_2` | walk_frustrated_2 1-13 s | 361 | - | 0 | 0 (0.0 mm / 1.93 deg) | 0.44 / 0.23 | -0.18 | OK |
-| `lead_man__buy_handover` | buy_handover 0-6 s | 180 | - | 0 | 5 (0.0 mm / 2.94 deg) | 0.87 / 0.28 | -0.33 | **BROKEN**: jitter 5 fr (RightLeg) |
-| `lead_man__pay_handover` | pay_handover 0-8.03 s | 241 | - | 0 (capsule 5 fr, mesh 0) | 52 (0.0 mm / 10.13 deg) | 1.86 / 26.05 | -0.33 | **BROKEN**: jitter 52 fr (RightUpLeg); foot float 1.86 cm; foot slide 26.05 cm |
-| `lead_man__pass_object` | pass_object 0-7.67 s | 230 | - | 0 | 0 (0.57 mm / 0.25 deg) | 0.03 / 0.01 | -0.07 | OK |
-| `lead_man__binoculars` | binoculars 0-10.6 s | 318 | - | 0 | 27 (0.0 mm / 6.28 deg) | 0.84 / 0.43 | -0.34 | **BROKEN**: jitter 27 fr (RightLeg) |
-| `lead_man__look_at_device` | look_at_device 0-8.23 s | 247 | - | 0 | 8 (0.0 mm / 2.57 deg) | 1.76 / 9.71 | 0.0 | **BROKEN**: jitter 8 fr (LeftLeg); foot float 1.76 cm; foot slide 9.71 cm |
-| `lead_man__two_hand_work` | two_hand_work 0-12 s | 360 | - | 0 | 0 (0.89 mm / 0.12 deg) | 2.02 / 2.38 | -0.39 | **BROKEN**: foot float 2.02 cm; foot slide 2.38 cm |
-| `lead_man__point` | point 0-13 s | 391 | - | 0 | 138 (0.0 mm / 22.6 deg) | 7.71 / 19.5 | -0.36 | **BROKEN**: jitter 138 fr (LeftFoot); foot float 7.71 cm; foot slide 19.5 cm |
-| `lead_man__quarrel` | quarrel 0-13 s | 391 | - | 0 | 1 (0.0 mm / 2.36 deg) | 0.46 / 0.14 | -0.15 | **BROKEN**: jitter 1 fr (LeftFoot) |
-| `lead_man__jockey_ride` | jockey_ride 0-2.27 s | 68 | - | 0 | 0 (0.15 mm / 0.25 deg) | 0.05 / 0.01 | -0.07 | OK |
-| `lead_man__kneel` | kneel 0-6.77 s | 203 | - | 0 (capsule 13 fr, mesh 0) | 0 (0.0 mm / 0.98 deg) | 0.23 / 0.12 | -0.28 | OK |
-| `lead_man__place_object` | place_object 0-9.47 s | 284 | - | 0 | 0 (1.13 mm / 0.12 deg) | 0.19 / 0.12 | -0.19 | OK |
-| `lead_man__drag_heavy` | drag_heavy 0-10.1 s | 303 | - | 0 (capsule 1 fr, mesh 0) | 79 (0.0 mm / 34.96 deg) | 3.48 / 3.32 | -0.32 | **BROKEN**: jitter 79 fr (LeftArm); foot float 3.48 cm; foot slide 3.32 cm |
-| `lead_man__sit_ground` | sit_ground 0-13 s | 391 | - | 0 (capsule 4 fr, mesh 0) | 0 (0.66 mm / 0.1 deg) | 0.24 / 0.01 | -0.12 | OK |
-| `lead_man__surprised` | surprised 0-12.27 s | 368 | - | 0 | 1 (0.0 mm / 2.22 deg) | 0.27 / 0.18 | -0.19 | **BROKEN**: jitter 1 fr (LeftLeg) |
-| `lead_man__laugh_2` | laugh_2 0-7.77 s | 233 | - | 0 | 91 (0.0 mm / 27.85 deg) | 3.59 / 14.71 | -0.16 | **BROKEN**: jitter 91 fr (LeftFoot); foot float 3.59 cm; foot slide 14.71 cm |
+| `lead_man__jump_up` | jump_up 0-2.93 s | 88 | - | 0 | 0 (1.65 mm / 0.13 deg) | 0.09 / 0.1 | -0.15 | OK |
+| `lead_man__jump_vertical` | jump_vertical 0-2.7 s | 81 | - | 0 | 0 (1.29 mm / 0.07 deg) | 0.05 / 0.01 | -0.12 | OK |
+| `lead_man__fall_on_face` | fall_on_face 0-6.03 s | 181 | - | 0 | 0 (1.92 mm / 0.08 deg) | 0.04 / 0.12 | -0.11 | OK |
+| `lead_man__fall_banana_slip` | fall_banana_slip 0-5.07 s | 152 | - | 0 | 5 (0.0 mm / 2.89 deg) | 0.13 / 0.05 | -0.15 | **BROKEN**: jitter 5 fr (LeftFoot) |
+| `lead_man__fall_rug_pull` | fall_rug_pull 0-3.3 s | 99 | - | 0 | 4 (0.0 mm / 3.34 deg) | 1.72 / 3.48 | -0.0 | **BROKEN**: jitter 4 fr (RightLeg); foot float 1.72 cm; foot slide 3.48 cm |
+| `lead_man__get_up_from_floor` | get_up_from_floor 0.2-12.7 s | 375 | - | 0 (capsule 11 fr, mesh 0) | 23 (0.0 mm / 3.57 deg) | 1.03 / 0.31 | -0.36 | **BROKEN**: jitter 23 fr (LeftLeg); foot float 1.03 cm |
+| `lead_man__get_up_from_floor_2` | get_up_from_floor_2 0.2-12.8 s | 378 | - | 0 (capsule 64 fr, mesh 0) | 10 (0.0 mm / 6.39 deg) | 3.17 / 1.47 | -0.31 | **BROKEN**: jitter 10 fr (LeftUpLeg); foot float 3.17 cm; foot slide 1.47 cm |
+| `lead_man__lay_down` | lay_down 0.2-13.5 s | 399 | - | 0 | 135 (0.0 mm / 83.24 deg) | 2.55 / 2.59 | -0.3 | **BROKEN**: jitter 135 fr (LeftFoot); foot float 2.55 cm; foot slide 2.59 cm |
+| `lead_man__wave` | wave 0-5.5 s | 165 | - | 0 | 0 (0.0 mm / 1.58 deg) | 0.14 / 0.29 | -0.09 | OK |
+| `lead_man__wave_hello` | wave_hello 0-2.5 s | 75 | - | 0 | 31 (0.0 mm / 8.63 deg) | 0.93 / 16.96 | -0.19 | **BROKEN**: jitter 31 fr (LeftUpLeg); foot slide 16.96 cm |
+| `lead_man__shrug` | shrug 0-2.27 s | 68 | - | 0 | 40 (0.0 mm / 10.0 deg) | 0.92 / 15.23 | -0.22 | **BROKEN**: jitter 40 fr (RightLeg); foot slide 15.23 cm |
+| `lead_man__shrug_2` | shrug_2 0-2.43 s | 73 | - | 0 | 102 (0.0 mm / 53.41 deg) | 4.75 / 31.6 | -0.12 | **BROKEN**: jitter 102 fr (LeftFoot); foot float 4.75 cm; foot slide 31.6 cm |
+| `lead_man__point_direct_traffic` | point_direct_traffic 1-13 s | 361 | - | 0 | 0 (0.0 mm / 1.37 deg) | 0.23 / 2.18 | -0.19 | **BROKEN**: foot slide 2.18 cm |
+| `lead_man__handshake` | handshake 0-2.13 s | 64 | - | 0 (capsule 3 fr, mesh 0) | 36 (0.0 mm / 28.46 deg) | 0.01 / 0.21 | -0.13 | **BROKEN**: jitter 36 fr (RightUpLeg) |
+| `lead_man__high_five` | high_five 0-1.67 s | 50 | - | 0 (capsule 4 fr, mesh 0) | 14 (0.0 mm / 7.97 deg) | 0 / 0.0 | -0.0 | **BROKEN**: jitter 14 fr (LeftUpLeg) |
+| `lead_man__typing_laptop` | typing_laptop 0-8.77 s | 263 | none (no seated/raised frames) | 0 | 61 (0.0 mm / 9.8 deg) | 0.91 / 12.34 | -0.3 | **BROKEN**: jitter 61 fr (LeftFoot); foot slide 12.34 cm |
+| `lead_man__write_whiteboard` | write_whiteboard 0-4.83 s | 145 | - | 0 | 0 (0.0 mm / 0.91 deg) | 0.08 / 0.0 | -0.06 | OK |
+| `lead_man__phone_answer` | phone_answer 0-4.33 s | 130 | - | 0 (capsule 6 fr, mesh 0) | 15 (0.0 mm / 4.45 deg) | 0.86 / 0.08 | -0.33 | **BROKEN**: jitter 15 fr (RightLeg) |
+| `lead_man__drink_coffee` | drink_coffee 0-9.23 s | 277 | - | 0 (capsule 16 fr, mesh 0) | 8 (0.0 mm / 3.07 deg) | 0.64 / 0.23 | -0.29 | **BROKEN**: jitter 8 fr (RightLeg) |
+| `lead_man__tv_channel_surf` | tv_channel_surf 0-10.77 s | 323 | none (no seated/raised frames) | 0 | 0 (0.0 mm / 1.16 deg) | 0.18 / 2.76 | -0.19 | **BROKEN**: foot slide 2.76 cm |
+| `lead_man__drive` | drive 0-10.47 s | 314 | none (no seated/raised frames) | 0 | 4 (0.0 mm / 2.66 deg) | 0.37 / 3.27 | -0.15 | **BROKEN**: jitter 4 fr (RightLeg); foot slide 3.27 cm |
+| `lead_man__pick_up_box` | pick_up_box 0-5.5 s | 165 | - | 0 | 4 (0.0 mm / 2.76 deg) | 0.07 / 0.96 | -0.17 | **BROKEN**: jitter 4 fr (LeftFoot) |
+| `lead_man__stretch_yawn` | stretch_yawn 0-3.1 s | 93 | - | 0 | 0 (0.0 mm / 1.42 deg) | 0.04 / 0.5 | -0.09 | OK |
+| `lead_man__idle` | idle 0-6.37 s | 191 | - | 0 (capsule 11 fr, mesh 0) | 301 (0.0 mm / 86.98 deg) | 0.62 / 0.78 | -0.13 | **BROKEN**: jitter 301 fr (RightFoot) |
+| `lead_man__idle_pacing` | idle_pacing 0-9 s | 270 | - | 0 (capsule 8 fr, mesh 0) | 14 (0.0 mm / 3.84 deg) | 0.05 / 0.27 | -0.12 | **BROKEN**: jitter 14 fr (LeftLeg) |
+| `lead_man__idle_standing` | idle_standing 0-13 s | 391 | - | 0 (capsule 2 fr, mesh 0) | 65 (0.0 mm / 28.55 deg) | 7.9 / 8.25 | -0.2 | **BROKEN**: jitter 65 fr (LeftFoot); foot float 7.9 cm; foot slide 8.25 cm |
+| `lead_man__look_around` | look_around 0-9.1 s | 273 | - | 0 | 0 (1.62 mm / 0.5 deg) | 0.26 / 0.25 | -0.18 | OK |
+| `lead_man__laugh` | laugh 0-6.37 s | 191 | - | 0 (capsule 70 fr, mesh 0) | 15 (0.0 mm / 6.28 deg) | 0.39 / 6.97 | -0.11 | **BROKEN**: jitter 15 fr (RightFoot); foot slide 6.97 cm |
+| `lead_man__cry` | cry 0-7.97 s | 239 | - | 0 (capsule 799 fr, mesh 0) | 0 (0.0 mm / 1.98 deg) | 0.6 / 3.06 | -0.09 | **BROKEN**: foot slide 3.06 cm |
+| `lead_man__argue` | argue 0-9.6 s | 288 | - | 0 | 174 (0.0 mm / 26.14 deg) | 2.78 / 18.75 | -0.07 | **BROKEN**: jitter 174 fr (LeftFoot); foot float 2.78 cm; foot slide 18.75 cm |
+| `lead_man__sad` | sad 1-13 s | 361 | - | 0 | 67 (0.0 mm / 9.3 deg) | 0.29 / 1.4 | -0.16 | **BROKEN**: jitter 67 fr (LeftFoot); foot slide 1.4 cm |
+| `lead_man__joy` | joy 1-13 s | 361 | - | 0 | 49 (0.0 mm / 7.5 deg) | 0.17 / 0.01 | -0.03 | **BROKEN**: jitter 49 fr (LeftFoot) |
+| `lead_man__scared` | scared 1-13 s | 361 | - | 0 | 0 (1.75 mm / 0.23 deg) | 0.24 / 0.02 | -0.11 | OK |
+| `lead_man__idle_still` | idle_still 0-11.4 s | 342 | - | 0 | 0 (0.0 mm / 1.23 deg) | 0.14 / 0.68 | -0.11 | OK |
+| `lead_man__cheer` | cheer 0-6.83 s | 205 | - | 0 | 44 (0.0 mm / 8.45 deg) | 2.21 / 7.66 | -0.31 | **BROKEN**: jitter 44 fr (RightFoot); foot float 2.21 cm; foot slide 7.66 cm |
+| `lead_man__walk_frustrated` | walk_frustrated 1-13 s | 361 | - | 0 (capsule 12 fr, mesh 0) | 0 (0.0 mm / 1.37 deg) | 0.26 / 0.01 | -0.19 | OK |
+| `lead_man__walk_frustrated_2` | walk_frustrated_2 1-13 s | 361 | - | 0 | 0 (0.0 mm / 1.95 deg) | 0.39 / 0.2 | -0.02 | OK |
+| `lead_man__buy_handover` | buy_handover 0-6 s | 180 | - | 0 | 4 (0.0 mm / 2.45 deg) | 0.87 / 0.2 | -0.37 | **BROKEN**: jitter 4 fr (RightLeg) |
+| `lead_man__pay_handover` | pay_handover 0-8.03 s | 241 | - | 0 (capsule 5 fr, mesh 0) | 53 (0.0 mm / 8.81 deg) | 1.77 / 25.33 | -0.39 | **BROKEN**: jitter 53 fr (RightLeg); foot float 1.77 cm; foot slide 25.33 cm |
+| `lead_man__pass_object` | pass_object 0-7.67 s | 230 | - | 0 | 0 (0.57 mm / 0.25 deg) | 0.04 / 0.01 | -0.06 | OK |
+| `lead_man__binoculars` | binoculars 0-10.6 s | 318 | - | 0 | 32 (0.0 mm / 4.9 deg) | 0.83 / 0.27 | -0.39 | **BROKEN**: jitter 32 fr (RightLeg) |
+| `lead_man__look_at_device` | look_at_device 0-8.23 s | 247 | - | 0 | 31 (0.0 mm / 9.83 deg) | 1.87 / 14.91 | -0.23 | **BROKEN**: jitter 31 fr (LeftFoot); foot float 1.87 cm; foot slide 14.91 cm |
+| `lead_man__two_hand_work` | two_hand_work 0-12 s | 360 | - | 0 | 0 (0.89 mm / 0.12 deg) | 2.2 / 2.34 | -0.33 | **BROKEN**: foot float 2.2 cm; foot slide 2.34 cm |
+| `lead_man__point` | point 0-13 s | 391 | - | 0 | 152 (0.0 mm / 17.26 deg) | 6.65 / 22.57 | -0.31 | **BROKEN**: jitter 152 fr (LeftFoot); foot float 6.65 cm; foot slide 22.57 cm |
+| `lead_man__quarrel` | quarrel 0-13 s | 391 | - | 0 | 7 (0.0 mm / 2.68 deg) | 0.37 / 0.12 | -0.19 | **BROKEN**: jitter 7 fr (RightLeg) |
+| `lead_man__jockey_ride` | jockey_ride 0-2.27 s | 68 | - | 0 | 0 (0.0 mm / 0.25 deg) | 0.02 / 0.0 | -0.04 | OK |
+| `lead_man__kneel` | kneel 0-6.77 s | 203 | - | 0 (capsule 13 fr, mesh 0) | 0 (0.0 mm / 0.98 deg) | 0.1 / 0.08 | -0.24 | OK |
+| `lead_man__place_object` | place_object 0-9.47 s | 284 | - | 0 | 0 (1.13 mm / 0.12 deg) | 0.14 / 0.08 | -0.19 | OK |
+| `lead_man__drag_heavy` | drag_heavy 0-10.1 s | 303 | - | 0 (capsule 1 fr, mesh 0) | 78 (0.0 mm / 34.96 deg) | 2.37 / 3.83 | -0.2 | **BROKEN**: jitter 78 fr (LeftArm); foot float 2.37 cm; foot slide 3.83 cm |
+| `lead_man__sit_ground` | sit_ground 0-13 s | 391 | - | 0 (capsule 4 fr, mesh 0) | 0 (0.66 mm / 0.1 deg) | 0.23 / 0.01 | -0.2 | OK |
+| `lead_man__surprised` | surprised 0-12.27 s | 368 | - | 0 | 1 (0.0 mm / 2.23 deg) | 0.25 / 0.18 | -0.0 | **BROKEN**: jitter 1 fr (LeftLeg) |
+| `lead_man__laugh_2` | laugh_2 0-7.77 s | 233 | - | 0 | 107 (0.0 mm / 25.02 deg) | 3.36 / 14.58 | -0.26 | **BROKEN**: jitter 107 fr (LeftFoot); foot float 3.36 cm; foot slide 14.58 cm |
 | `lead_man__dig` | dig 0-7.6 s | 228 | - | 0 | 5 (0.0 mm / 2.91 deg) | 0.22 / 0.1 | -0.19 | **BROKEN**: jitter 5 fr (RightUpLeg) |
-| `lead_man__dig_hole` | dig_hole 0-9.67 s | 290 | - | 0 | 286 (0.0 mm / 12.31 deg) | 3.38 / 24.07 | -0.34 | **BROKEN**: jitter 286 fr (RightLeg); foot float 3.38 cm; foot slide 24.07 cm |
+| `lead_man__dig_hole` | dig_hole 0-9.67 s | 290 | - | 0 | 306 (0.0 mm / 12.24 deg) | 2.21 / 24.39 | -0.26 | **BROKEN**: jitter 306 fr (LeftFoot); foot float 2.21 cm; foot slide 24.39 cm |
 | `lead_man__idle_stand` | idle_still 0.5-10.5 s | 301 | - | 0 | 0 (0.0 mm / 1.5 deg) | 0.14 / 0.65 | -0.17 | OK |
 | `lead_man__idle_sit` | get_up_from_chair 0-2.7 s | 136 | chair | 0 (capsule 28 fr, mesh 0) | 0 (1.04 mm / 0.25 deg) | 0.18 / 0.56 | -0.13 | OK |
-
 
 ## Rebuild
 1. `python3.11 -m venv ~/bpyenv && ~/bpyenv/bin/pip install bpy==4.2.0 numpy scipy pillow`; MPFB2 from

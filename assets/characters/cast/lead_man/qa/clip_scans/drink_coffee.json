@@ -22,6 +22,7 @@
   15.9,
   0.0
  ],
+ "head_level_fix_deg": 2.8,
  "clamp_bones": {
   "RightLeg": 15.9,
   "RightForeArm": 2.3,
@@ -29,9 +30,9 @@
   "upperleg02.L": 0.0
  },
  "sole_gap_cm": [
-  3.39,
-  3.33,
-  0.93,
+  3.01,
+  2.97,
+  0.64,
   0.64
  ],
  "check": {
@@ -55,7 +56,7 @@
  "scan": {
   "jitter_bones": {
    "Hips": [
-    0.74,
+    0.73,
     0.08,
     0
    ],
@@ -126,23 +127,23 @@
    ],
    "LeftUpLeg": [
     0.0,
-    0.38,
+    0.36,
     0
    ],
    "RightUpLeg": [
     0.0,
-    3.35,
+    2.91,
     4
    ],
    "LeftLeg": [
     0.0,
-    0.44,
+    0.41,
     0
    ],
    "RightLeg": [
     0.0,
-    3.35,
-    3
+    3.07,
+    4
    ],
    "LeftFoot": [
     0.0,
@@ -156,32 +157,32 @@
    ]
   },
   "jitter": {
-   "bad_frames": 7,
+   "bad_frames": 8,
    "worst_mm": 0.0,
-   "worst_deg": 3.35,
-   "bone": "RightUpLeg"
+   "worst_deg": 3.07,
+   "bone": "RightLeg"
   },
   "floor": {
    "bad_frames": 0,
-   "min_cm": -0.27
+   "min_cm": -0.29
   },
   "feet": {
    "float_frames": 0,
    "max_float_cm": 0.64,
    "max_slide_cm": 0.23,
-   "sole_creep_cm": 1.9,
+   "sole_creep_cm": 1.95,
    "slide_def": "max displacement from planted position"
   },
   "clamp": {},
   "summary": {
-   "jitter": 7,
+   "jitter": 8,
    "floor": 0,
    "float": 0,
    "slide_cm": 0.23,
    "clamp_max": 0
   }
  },
- "secs": 32.9,
+ "secs": 39.8,
  "check_fail": 16,
  "self_mesh": {
   "r_hand x torso": {

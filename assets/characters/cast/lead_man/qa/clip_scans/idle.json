@@ -49,19 +49,20 @@
  "floor_lift_cm": 10.2,
  "limit_clamp_deg": [
   145.9,
-  32.2
+  78.7
  ],
+ "head_level_fix_deg": 0.6,
  "clamp_bones": {
   "LeftFoot": 145.9,
+  "RightLeg": 78.7,
   "LeftUpLeg": 48.9,
-  "RightLeg": 36.7,
-  "LeftLeg": 30.9
+  "LeftLeg": 40.9
  },
  "sole_gap_cm": [
-  4.66,
-  4.05,
-  0.25,
-  0.27
+  4.42,
+  3.64,
+  0.3,
+  0.43
  ],
  "check": {
   "floor": 0,
@@ -85,32 +86,32 @@
  "scan": {
   "jitter_bones": {
    "Hips": [
-    1.62,
+    1.27,
     0.12,
     0
    ],
    "Spine": [
-    1.61,
+    1.24,
     0.11,
     0
    ],
    "Spine1": [
-    1.61,
+    1.21,
     0.11,
     0
    ],
    "Spine2": [
-    1.59,
+    1.21,
     0.11,
     0
    ],
    "Neck": [
-    1.67,
+    1.58,
     0.13,
     0
    ],
    "Head": [
-    1.85,
+    1.77,
     0.16,
     0
    ],
@@ -156,62 +157,62 @@
    ],
    "LeftUpLeg": [
     0.0,
-    41.74,
-    57
+    46.94,
+    55
    ],
    "RightUpLeg": [
     0.0,
-    38.91,
-    43
+    66.63,
+    49
    ],
    "LeftLeg": [
     0.0,
-    19.53,
-    43
+    26.62,
+    49
    ],
    "RightLeg": [
     0.0,
-    12.92,
-    31
+    26.43,
+    35
    ],
    "LeftFoot": [
     0.0,
-    51.91,
-    55
+    52.32,
+    58
    ],
    "RightFoot": [
     0.0,
-    43.39,
+    86.98,
     55
    ]
   },
   "jitter": {
-   "bad_frames": 284,
+   "bad_frames": 301,
    "worst_mm": 0.0,
-   "worst_deg": 51.91,
-   "bone": "LeftFoot"
+   "worst_deg": 86.98,
+   "bone": "RightFoot"
   },
   "floor": {
    "bad_frames": 0,
-   "min_cm": -0.23
+   "min_cm": -0.13
   },
   "feet": {
    "float_frames": 0,
-   "max_float_cm": 0.53,
-   "max_slide_cm": 1.59,
+   "max_float_cm": 0.62,
+   "max_slide_cm": 0.78,
    "sole_creep_cm": 0.44,
    "slide_def": "max displacement from planted position"
   },
   "clamp": {},
   "summary": {
-   "jitter": 284,
+   "jitter": 301,
    "floor": 0,
    "float": 0,
-   "slide_cm": 1.59,
+   "slide_cm": 0.78,
    "clamp_max": 0
   }
  },
- "secs": 26.2,
+ "secs": 31.6,
  "check_fail": 11,
  "self_mesh": {
   "l_forearm x torso": {

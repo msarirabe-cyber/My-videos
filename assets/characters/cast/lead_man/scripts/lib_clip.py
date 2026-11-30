@@ -84,6 +84,10 @@ def _resync():
 
 lift = mocap.fix_floor(R, res)
 _resync()
+LOOK_UP = {"binoculars", "cheer", "joy", "stretch_yawn", "climb_ladder", "climb_ladder_2", "jump_up", "jump_vertical",
+           "jump_forward", "fall_on_face", "fall_banana_slip", "fall_rug_pull", "lay_down", "get_up_from_floor",
+           "get_up_from_floor_2", "look_around", "surprised", "sit_ground", "laugh", "laugh_2"}
+head_fix = 0.0 if clip in LOOK_UP else pose_util.level_head(R, act, res.frames)
 # wrists: the CMU wrist channels are unreliable (rotations far past 90 deg, flips); keep the wrist neutral = the
 # MakeHuman rest (13 deg relaxed flex) - also the owner's rule for waves (open hand, wrist nearly straight).
 # Hand poses / grips are set per shot on top.
@@ -183,7 +187,7 @@ sc = scans.scan(R, res, props)
 info = {
     "clip": clip, "source": src_clip, "speed": speed, "section_s": [round(s0, 2), round(s1, 2)], "frames": res.frames[1] - res.frames[0] + 1,
     "sigma": sigma, "post_sigma": post_used, "prop": prop_note, "floor_lift_cm": round(lift * 100, 1),
-    "limit_clamp_deg": [round(clamp1, 1), round(clamp2, 1)],
+    "limit_clamp_deg": [round(clamp1, 1), round(clamp2, 1)], "head_level_fix_deg": round(head_fix, 1),
     "clamp_bones": {k: round(v, 1) for k, v in sorted(pose_util.WORST.items(), key=lambda kv: -kv[1])[:4]}, "sole_gap_cm": ground,
     "check": {"floor": len(rep["floor"]), "props": {k: len(v) for k, v in rep["props"].items()},
               "self": {k: v[0] for k, v in rep["self"].items()}, "joints": {k: len(v) for k, v in rep["joints"].items()},

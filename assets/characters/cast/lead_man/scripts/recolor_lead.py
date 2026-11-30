@@ -73,7 +73,8 @@ L = lum(a)
 base = np.array([0.105, 0.107, 0.115])
 fab = L < 0.6
 out = a.copy()
-k = np.clip(L / (np.median(L[fab]) + 1e-6), 0.65, 1.6)[..., None]
+Lh = blur(L, 2)                     # soft, even fabric: no dark blotches (review: "wet stain" on the hem)
+k = np.clip(Lh / (np.median(Lh[fab]) + 1e-6), 0.85, 1.25)[..., None]
 out[..., :3][fab] = (k * base)[fab]
 save(out, f"{OUT}/lead_hoodie_diffuse.png")
 print("ok")

@@ -44,6 +44,7 @@
   4.9,
   0.2
  ],
+ "head_level_fix_deg": 0.0,
  "clamp_bones": {
   "Neck": 4.9,
   "Spine2": 4.0,
@@ -51,10 +52,10 @@
   "RightForeArm": 1.9
  },
  "sole_gap_cm": [
-  0.73,
-  0.73,
-  0.1,
-  0.13
+  0.67,
+  0.68,
+  0.11,
+  0.1
  ],
  "check": {
   "floor": 0,
@@ -156,7 +157,7 @@
    ],
    "LeftLeg": [
     0.0,
-    1.38,
+    1.39,
     0
    ],
    "RightLeg": [
@@ -183,13 +184,13 @@
   },
   "floor": {
    "bad_frames": 0,
-   "min_cm": -0.14
+   "min_cm": -0.11
   },
   "feet": {
    "float_frames": 0,
-   "max_float_cm": 0.04,
-   "max_slide_cm": 0.04,
-   "sole_creep_cm": 1.06,
+   "max_float_cm": 0.02,
+   "max_slide_cm": 0.03,
+   "sole_creep_cm": 1.22,
    "slide_def": "max displacement from planted position"
   },
   "clamp": {},
@@ -197,11 +198,11 @@
    "jitter": 0,
    "floor": 0,
    "float": 0,
-   "slide_cm": 0.04,
+   "slide_cm": 0.03,
    "clamp_max": 0
   }
  },
- "secs": 12.9,
+ "secs": 14.0,
  "check_fail": 0,
  "variant": "A"
 }

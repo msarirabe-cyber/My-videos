@@ -80,14 +80,14 @@ CONTROLS = {
     "cheeks_up": ({"LeftCheekUp": 1.0, "RightCheekUp": 1.0, "LeftLowerLidUp": 0.4, "RightLowerLidUp": 0.4},
                   {"cheekSquintLeft": 0.4, "cheekSquintRight": 0.4}),
     "cheek_puff": ({"CheeksPump": 1.0}, {"cheekPuff": 0.8}),
-    "jaw_open": ({"JawDrop": 1.0}, {"jawOpen": 0.5}),
-    "mouth_O": ({"LipsKiss": 0.6, "JawDrop": 0.35}, {"mouthFunnel": 0.7, "mouthPucker": 0.3, "jawOpen": 0.15}),
+    "jaw_open": ({"JawDrop": 1.0, "UpperLipUp": 0.3}, {"jawOpen": 0.5, "mouthUpperUpLeft": 0.2, "mouthUpperUpRight": 0.2}),
+    "mouth_O": ({"LipsKiss": 0.85, "JawDrop": 0.12}, {"mouthFunnel": 0.8, "mouthPucker": 0.5, "jawOpen": 0.04}),
     "mouth_press": ({}, {"mouthPressLeft": 0.8, "mouthPressRight": 0.8, "mouthClose": 0.3}),
     "mouth_close": ({}, {"mouthClose": 1.0}),
     "sneer": ({"NoseWrinkler": 1.0, "UpperLipUp": 0.5}, {"noseSneerLeft": 0.8, "noseSneerRight": 0.8,
                                                          "mouthUpperUpLeft": 0.3, "mouthUpperUpRight": 0.3}),
     # visemes (talking)
-    "vis_AA": ({"JawDrop": 0.8}, {"jawOpen": 0.4, "mouthLowerDownLeft": 0.2, "mouthLowerDownRight": 0.2}),
+    "vis_AA": ({"JawDrop": 0.8, "UpperLipUp": 0.35}, {"jawOpen": 0.4, "mouthUpperUpLeft": 0.25, "mouthUpperUpRight": 0.25}),
     "vis_EE": ({"JawDrop": 0.3, "MouthLeftPullSide": 0.6, "MouthRightPullSide": 0.6},
                {"mouthStretchLeft": 0.5, "mouthStretchRight": 0.5, "jawOpen": 0.12}),
     "vis_OO": ({"LipsKiss": 1.0, "JawDrop": 0.2}, {"mouthPucker": 0.8, "mouthFunnel": 0.3}),
@@ -103,18 +103,19 @@ CONTROLS = {
 }
 # always-on rest correction: MakeHuman's rest mouth is slightly parted -> lips together at rest,
 # released while the jaw / O / visemes open the mouth
-REST_CLOSE = 0.15
+REST_CLOSE = 0.22
 OPENERS = {"jaw_open": 1.0, "mouth_O": 1.0, "vis_AA": 1.0, "vis_EE": 0.6, "vis_OO": 0.6, "vis_CH": 0.6}
 
 # presets: control weights (subtle, human)
 EXPRESSIONS = {
     "neutral": {},
     "smile": {"smile_L": 0.5, "smile_R": 0.5, "cheeks_up": 0.2},
-    "big_smile": {"smile_L": 0.75, "smile_R": 0.75, "cheeks_up": 0.45, "jaw_open": 0.25, "brow_inner_up": 0.1},
+    "big_smile": {"smile_L": 0.7, "smile_R": 0.7, "cheeks_up": 0.4, "jaw_open": 0.14, "brow_inner_up": 0.1},
     "shock": {"brow_up_L": 0.6, "brow_up_R": 0.6, "brow_inner_up": 0.4, "lids_wide": 0.5, "jaw_open": 0.4},
     "sad": {"brow_inner_up": 0.65, "frown": 0.5, "look_down": 0.25, "mouth_press": 0.2},
-    "angry": {"brow_down_L": 0.65, "brow_down_R": 0.65, "mouth_press": 0.45, "sneer": 0.2, "frown": 0.2},
-    "disgusted": {"sneer": 0.6, "brow_down_L": 0.35, "brow_down_R": 0.35, "frown": 0.3},
+    "angry": {"brow_down_L": 0.6, "brow_down_R": 0.6, "mouth_press": 0.55, "sneer": 0.35, "frown": 0.3,
+              "cheeks_up": 0.2},
+    "disgusted": {"sneer": 0.6, "brow_down_L": 0.45, "brow_down_R": 0.45, "frown": 0.45, "cheeks_up": 0.3},
     "blink": {"blink_L": 1.0, "blink_R": 1.0},
     "talk": {"vis_AA": 0.6},
     "look_left": {"look_left": 0.8},
@@ -249,9 +250,14 @@ def key_blink(r, frame, base=None):
 
 
 # ------------------------------------------------------------------ hands / fcurve helpers
-RELAX = {"Index": (8, 14, 10), "Middle": (11, 17, 12), "Ring": (14, 20, 14), "Pinky": (18, 24, 16), "Thumb": (0, 8, 10)}
-FIST = {"Index": (80, 95, 60), "Middle": (85, 95, 60), "Ring": (88, 95, 60), "Pinky": (90, 95, 60), "Thumb": (15, 35, 40)}
-POINT = {"Index": (2, 4, 2), "Middle": (85, 95, 60), "Ring": (88, 95, 60), "Pinky": (90, 95, 60), "Thumb": (12, 30, 30)}
+# finger curls (deg, joints 1-2-3, +X = toward the palm); "ThumbIn" = thumb 1 swung toward the index (adduction,
+# local Z: + on the right hand, - on the left - measured on this rig)
+RELAX = {"Index": (12, 20, 12), "Middle": (16, 24, 14), "Ring": (20, 28, 16), "Pinky": (24, 32, 18), "Thumb": (8, 10, 10),
+         "ThumbIn": 15}
+FIST = {"Index": (85, 100, 65), "Middle": (88, 100, 65), "Ring": (90, 100, 65), "Pinky": (92, 100, 65),
+        "Thumb": (30, 30, 35), "ThumbIn": 32}
+POINT = {"Index": (0, 0, 0), "Middle": (85, 100, 65), "Ring": (90, 100, 65), "Pinky": (92, 100, 65),
+         "Thumb": (25, 25, 25), "ThumbIn": 28}
 
 
 def strip_bones(r, bones, act=None):
@@ -267,12 +273,18 @@ def hand_pose(r, side, pose=RELAX, frame=None):
     sides = ("Left", "Right") if side in (None, "both") else (side,)
     for s in sides:
         for F, angs in pose.items():
+            if F == "ThumbIn":
+                continue
             for k, a in zip((1, 2, 3), angs):
                 pb = r.pose.bones.get(f"{s}Hand{F}{k}")
                 if pb is None:
                     continue
                 pb.rotation_mode = 'QUATERNION'
-                pb.rotation_quaternion = Quaternion((1, 0, 0), math.radians(a))
+                q = Quaternion((1, 0, 0), math.radians(a))
+                if F == "Thumb" and k == 1:
+                    zin = pose.get("ThumbIn", 0) * (1 if s == "Right" else -1)
+                    q = Quaternion((0, 0, 1), math.radians(zin)) @ q
+                pb.rotation_quaternion = q
                 if frame is not None:
                     pb.keyframe_insert("rotation_quaternion", frame=frame, group="fingers")
 

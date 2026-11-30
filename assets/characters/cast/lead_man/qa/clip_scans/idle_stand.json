@@ -17,6 +17,7 @@
   19.5,
   0.0
  ],
+ "head_level_fix_deg": 15.3,
  "clamp_bones": {
   "Neck": 19.5,
   "Spine": 1.8,
@@ -179,7 +180,7 @@
    "clamp_max": 1.1
   }
  },
- "secs": 21.2,
+ "secs": 23.7,
  "check_fail": 0,
  "variant": "A"
 }

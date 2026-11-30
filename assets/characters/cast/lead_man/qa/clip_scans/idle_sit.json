@@ -17,6 +17,7 @@
   8.7,
   0.0
  ],
+ "head_level_fix_deg": 8.6,
  "clamp_bones": {
   "Neck": 8.7,
   "Spine": 7.9,
@@ -177,7 +178,7 @@
    "clamp_max": 0
   }
  },
- "secs": 14.4,
+ "secs": 15.7,
  "check_fail": 28,
  "self_mesh": {
   "l_hand x l_thigh": {

@@ -14,11 +14,11 @@ from mathutils import Vector
 os.makedirs(outd, exist_ok=True)
 R = lead.rig()
 sc = bpy.context.scene
-pose_util.idle_pose(R, "idle_standing", 0.0, 3.0, frame=20)
+pose_util.idle_pose(R, library="lead_man__idle_stand", frame=60)
 look_common.studio(sc, spp, 720, 1280)
 if threads:
     sc.render.threads_mode = 'FIXED'; sc.render.threads = threads
-F = 20
+F = 60
 sc.frame_set(F)
 
 
@@ -98,7 +98,7 @@ if "facetest" in what:     # UPDATES 2026-11-28: face close-ups at 1080x1920
 if "faceclip" in what:     # 3 s talk open/close + blink + smile, eased
     d = os.path.join(T, "faceclip"); os.makedirs(d, exist_ok=True)
     R.animation_data.action = None
-    pose_util.idle_pose(R, "idle_standing", 0.0, 4.0, frame=1)
+    pose_util.idle_pose(R, library="lead_man__idle_stand", frame=1)
     keys = [(1, {}), (8, {"vis_AA": 0.6}), (14, {"vis_MBP": 0.6}), (20, {"vis_EE": 0.6}), (26, {"vis_OO": 0.6}),
             (32, {"vis_AA": 0.5}), (40, {}), (52, {"smile_L": 0.5, "smile_R": 0.5, "cheeks_up": 0.2}),
             (70, {"smile_L": 0.5, "smile_R": 0.5, "cheeks_up": 0.2}), (80, {}), (91, {})]

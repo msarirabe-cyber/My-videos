@@ -25,19 +25,20 @@
  "floor_lift_cm": 3.2,
  "limit_clamp_deg": [
   36.4,
-  32.4
+  34.7
  ],
+ "head_level_fix_deg": 11.1,
  "clamp_bones": {
   "LeftFoot": 36.4,
-  "LeftLeg": 32.4,
-  "LeftUpLeg": 29.4,
-  "RightLeg": 26.0
+  "LeftLeg": 34.7,
+  "RightLeg": 29.8,
+  "LeftUpLeg": 29.4
  },
  "sole_gap_cm": [
-  9.7,
-  9.93,
-  8.55,
-  7.48
+  9.13,
+  9.57,
+  7.71,
+  6.44
  ],
  "check": {
   "floor": 0,
@@ -58,32 +59,32 @@
  "scan": {
   "jitter_bones": {
    "Hips": [
-    0.99,
+    0.92,
     0.29,
     0
    ],
    "Spine": [
-    1.01,
+    0.94,
     0.22,
     0
    ],
    "Spine1": [
-    1.01,
+    0.93,
     0.21,
     0
    ],
    "Spine2": [
-    1.0,
+    0.92,
     0.22,
     0
    ],
    "Neck": [
-    1.19,
+    1.12,
     0.26,
     0
    ],
    "Head": [
-    1.27,
+    1.21,
     0.26,
     0
    ],
@@ -129,62 +130,62 @@
    ],
    "LeftUpLeg": [
     0.0,
-    14.65,
-    24
+    8.98,
+    20
    ],
    "RightUpLeg": [
     0.0,
-    8.53,
-    13
+    11.11,
+    18
    ],
    "LeftLeg": [
     0.0,
-    11.29,
-    29
+    9.3,
+    31
    ],
    "RightLeg": [
     0.0,
-    10.42,
-    15
+    9.58,
+    18
    ],
    "LeftFoot": [
     0.0,
-    22.6,
-    35
+    17.26,
+    39
    ],
    "RightFoot": [
     0.0,
-    17.88,
-    22
+    15.43,
+    26
    ]
   },
   "jitter": {
-   "bad_frames": 138,
+   "bad_frames": 152,
    "worst_mm": 0.0,
-   "worst_deg": 22.6,
+   "worst_deg": 17.26,
    "bone": "LeftFoot"
   },
   "floor": {
    "bad_frames": 0,
-   "min_cm": -0.36
+   "min_cm": -0.31
   },
   "feet": {
-   "float_frames": 416,
-   "max_float_cm": 7.71,
-   "max_slide_cm": 19.5,
-   "sole_creep_cm": 16.42,
+   "float_frames": 373,
+   "max_float_cm": 6.65,
+   "max_slide_cm": 22.57,
+   "sole_creep_cm": 22.19,
    "slide_def": "max displacement from planted position"
   },
   "clamp": {},
   "summary": {
-   "jitter": 138,
+   "jitter": 152,
    "floor": 0,
-   "float": 416,
-   "slide_cm": 19.5,
+   "float": 373,
+   "slide_cm": 22.57,
    "clamp_max": 0
   }
  },
- "secs": 75.0,
+ "secs": 36.5,
  "check_fail": 0,
  "variant": "B"
 }

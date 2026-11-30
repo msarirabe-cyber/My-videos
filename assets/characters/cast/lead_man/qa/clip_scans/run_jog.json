@@ -27,6 +27,7 @@
   1.9,
   0.0
  ],
+ "head_level_fix_deg": 5.4,
  "clamp_bones": {
   "RightForeArm": 1.9,
   "LeftForeArm": 1.5,
@@ -129,22 +130,22 @@
    ],
    "LeftUpLeg": [
     0.0,
-    1.13,
+    1.14,
     0
    ],
    "RightUpLeg": [
     0.0,
-    1.11,
+    1.14,
     0
    ],
    "LeftLeg": [
     0.0,
-    1.03,
+    1.04,
     0
    ],
    "RightLeg": [
     0.0,
-    1.89,
+    1.92,
     0
    ],
    "LeftFoot": [
@@ -161,7 +162,7 @@
   "jitter": {
    "bad_frames": 0,
    "worst_mm": 0.0,
-   "worst_deg": 1.89,
+   "worst_deg": 1.92,
    "bone": "RightLeg"
   },
   "floor": {
@@ -184,7 +185,7 @@
    "clamp_max": 0
   }
  },
- "secs": 6.1,
+ "secs": 5.8,
  "check_fail": 0,
  "variant": "A"
 }
