@@ -89,3 +89,13 @@ Five rounds. Each round's findings were fixed and the next round was a NEW revie
 ## 3. Motion review
 `mocap_test.mp4` (walk in, turn, wave + smile + blink, sit on a real chair): all scans 0 failures (above), seated pelvis
 on the fitted chair, checked on rendered stills. `mocap_library.mp4`: 1.3 s of every action (order = README table).
+
+## Addendum (after the review rounds)
+- `mocap_library.mp4` added: 1.2 s of every one of the 82 library actions (114.8 s, 10 fps, README order).
+- Holiday outfit (request from the turkey_short session): long open cardigan + ankle-length full skirt over the
+  pullover. Checked in rest pose (front/back, `outfits.png`) and in motion (walk, wave_hello, sit_down_get_up):
+  no pullover/skirt poke-through except a few cm of skirt at the cardigan's back hem on wide steps (documented in the
+  README). This outfit was **not** seen by an independent reviewer.
+- New expression `disappointed` (`expressions.png`, last tile) - not independently reviewed.
+- Coordinator FYI about `mocap.mat_to_quat` precision on MPFB rigs: no action taken - this rig's actions are
+  smoothed after retargeting and the jitter scan above already passes on 80/82 actions (the two failures have other causes).
