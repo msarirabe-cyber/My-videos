@@ -35,7 +35,7 @@ CONTROLS = {
                "eyeSquintLeft": 0.15, "eyeSquintRight": 0.15}),
     "frown": ({"MouthLeftPullDown": 0.6, "MouthRightPullDown": 0.6, "lowerLipUp": 0.2},
               {"mouthFrownLeft": 0.6, "mouthFrownRight": 0.6, "mouthShrugLower": 0.3}),
-    "jaw_open": ({"JawDrop": 0.36}, {"jawOpen": 0.17}),
+    "jaw_open": ({"JawDrop": 0.3}, {"jawOpen": 0.14}),
     "mouth_O": ({"JawDrop": 0.14, "LipsKiss": 0.12}, {"mouthFunnel": 0.38, "mouthPucker": 0.32, "jawOpen": 0.05}),
     "cheek_up": ({"LeftCheekUp": 0.6, "RightCheekUp": 0.6}, {"cheekSquintLeft": 0.3, "cheekSquintRight": 0.3}),
     "cheek_puff": ({"CheeksPump": 0.5}, {"cheekPuff": 0.45}),
@@ -43,7 +43,7 @@ CONTROLS = {
                                                           "mouthUpperUpLeft": 0.35, "mouthUpperUpRight": 0.35}),
     "lips_press": ({}, {"mouthPressLeft": 0.45, "mouthPressRight": 0.45, "mouthRollLower": 0.1}),
     # visemes (talking): AA (ah), EE (ee), OO (oo/w), FV (f/v), MBP (m/b/p - lips together)
-    "vis_AA": ({"JawDrop": 0.32}, {"jawOpen": 0.16}),
+    "vis_AA": ({"JawDrop": 0.27}, {"jawOpen": 0.13}),
     "vis_EE": ({"JawDrop": 0.12}, {"mouthStretchLeft": 0.35, "mouthStretchRight": 0.35, "mouthSmileLeft": 0.12,
                                    "mouthSmileRight": 0.12, "jawOpen": 0.05}),
     "vis_OO": ({"LipsKiss": 0.15, "JawDrop": 0.08}, {"mouthPucker": 0.5, "mouthFunnel": 0.35}),
@@ -62,7 +62,7 @@ PRESETS = {
     "neutral": {},
     "smile": {"smile": 0.7, "cheek_up": 0.2},
     "big_smile": {"smile": 1.0, "cheek_up": 0.6, "vis_EE": 0.45, "jaw_open": 0.15, "brow_up": 0.15},
-    "grin": {"smile": 0.85, "cheek_up": 0.3, "vis_EE": 0.3},        # the Fool's toothy grin, but human-size
+    "grin": {"smile": 0.7, "cheek_up": 0.2, "vis_EE": 0.6, "lips_press": 0.0, "squint": 0.2},        # the Fool's toothy grin, but human-size
     "shock": {"brow_up": 0.9, "eye_wide": 0.8, "jaw_open": 0.55},
     "sad": {"brow_inner_up": 0.8, "frown": 0.7, "blink_L": 0.2, "blink_R": 0.2, "look_y": -0.3},
     "angry": {"brow_down": 0.9, "squint": 0.4, "lips_press": 0.6, "sneer": 0.25, "frown": 0.3},

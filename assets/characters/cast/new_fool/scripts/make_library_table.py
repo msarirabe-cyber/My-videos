@@ -39,6 +39,12 @@ def major(v):
     return f["floor"] or f["joints"] or f["joint10.2"] or f["jitter"] > 3 or fl > 5 or f["self"] > 10
 
 
+# findings of the independent visual review that the scripted scans can't see
+MANUAL = {
+    "climb_ladder": "BROKEN - visual review: the fitted ladder sits under/through the body (rungs cross the torso) and the hands reach into the air instead of gripping rungs; the scan only tests the body INSIDE the thin rails/rungs",
+    "climb_ladder_2": "BROKEN - visual review: same as climb_ladder (ladder through the torso, hands not on the rungs)",
+    "climb_stairs_2": "BROKEN (minor) - visual review: the fitted step blocks form a jumbled pile, not a staircase; build real stairs from the contact heights before use",
+}
 lines = ["| clip | CMU take | section (s) | frames | mocap.check | jitter scan | 10.2 joints | feet | props | status |",
          "|---|---|---|---|---|---|---|---|---|---|"]
 n_ok = n_minor = n_major = 0
@@ -51,7 +57,13 @@ for c in order:
     cmu = rows[c]["cmu_id"] if c in rows else ("141_17/113_21" if c == "idle_stand" else "111_09")
     cmu = {"idle_stand": "113_21 (idle_still, 0.85x)", "idle_sit": "111_09 (seated start, 0.55x, ping-pong)"}.get(c, cmu)
     sec = b.get("section", ["", ""])
-    if v["total"] == 0:
+    if c in MANUAL:
+        st = MANUAL[c]
+        if "BROKEN (minor)" in st:
+            n_minor += 1
+        else:
+            n_major += 1
+    elif v["total"] == 0:
         st = "OK"; n_ok += 1
     elif major(v):
         st = "BROKEN - " + reason(v); n_major += 1

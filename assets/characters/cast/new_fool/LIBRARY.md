@@ -1,4 +1,4 @@
-**57 OK, 17 BROKEN (minor), 8 BROKEN** of 82 actions (all checks run on the final rig, evaluated pose, every frame).
+**55 OK, 17 BROKEN (minor), 10 BROKEN** of 82 actions (all checks run on the final rig, evaluated pose, every frame).
 
 | clip | CMU take | section (s) | frames | mocap.check | jitter scan | 10.2 joints | feet | props | status |
 |---|---|---|---|---|---|---|---|---|---|
@@ -23,10 +23,10 @@
 | `new_fool__get_up_from_chair` | 111_09 | 0.0-6.57 | 197 | 0 | pass | pass | 1 fr | chair (seat) | BROKEN (minor) - planted foot slides 2.42 cm (pivot/shuffle) |
 | `new_fool__sit_stool_stand_up` | 13_01 | 0.0-16.0 | 481 | 83 | pass | pass | pass | seat + rung blocks | BROKEN - body parts overlap: r_hand x r_thigh 83 fr (mesh 8.19 cm) |
 | `new_fool__sit_on_stool` | 141_17 | 0.0-4.7 | 141 | 6 | 5 fr | pass | 24 fr | seat + rung blocks | BROKEN - 5 jitter frame(s) (RightFoot: buzz 0.88 mm / 2.7 deg); body parts overlap: r_forearm x torso 5 fr (mesh 13.36 cm), l_thigh x r_thigh 1 fr (mesh 18.68 cm); planted foot hovers up to 12.9 cm |
-| `new_fool__climb_ladder` | 143_37 | 0.0-4.6 | 138 | 0 | pass | pass | pass | ladder | OK |
-| `new_fool__climb_ladder_2` | 13_33 | 0.0-12.5 | 375 | 0 | pass | pass | pass | ladder | OK |
+| `new_fool__climb_ladder` | 143_37 | 0.0-4.6 | 138 | 0 | pass | pass | pass | ladder | BROKEN - visual review: the fitted ladder sits under/through the body (rungs cross the torso) and the hands reach into the air instead of gripping rungs; the scan only tests the body INSIDE the thin rails/rungs |
+| `new_fool__climb_ladder_2` | 13_33 | 0.0-12.5 | 375 | 0 | pass | pass | pass | ladder | BROKEN - visual review: same as climb_ladder (ladder through the torso, hands not on the rungs) |
 | `new_fool__climb_stairs` | 143_17 | 0.0-5.27 | 158 | 13 | pass | pass | pass | step blocks | BROKEN - body parts overlap: r_hand x r_thigh 12 fr (mesh 7.97 cm), l_shin x r_shin 1 fr (mesh 2.87 cm) |
-| `new_fool__climb_stairs_2` | 111_27 | 0.0-12.1 | 363 | 4 | pass | pass | pass | step blocks | BROKEN (minor) - body parts overlap: l_hand x l_thigh 4 fr (mesh 4.98 cm) |
+| `new_fool__climb_stairs_2` | 111_27 | 0.0-12.1 | 363 | 4 | pass | pass | pass | step blocks | BROKEN (minor) - visual review: the fitted step blocks form a jumbled pile, not a staircase; build real stairs from the contact heights before use |
 | `new_fool__jump_forward` | 143_05 | 0.0-2.83 | 85 | 0 | pass | pass | pass |  | OK |
 | `new_fool__jump_up` | 13_39 | 0.0-2.93 | 88 | 0 | pass | pass | pass |  | OK |
 | `new_fool__jump_vertical` | 16_01 | 0.0-2.7 | 81 | 0 | pass | pass | pass |  | OK |

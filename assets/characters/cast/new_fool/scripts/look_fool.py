@@ -68,8 +68,8 @@ def apply(rig):
             if "high-poly" in o.name:
                 for n in nt.nodes:
                     if n.bl_idname == 'ShaderNodeBsdfPrincipled' and n.inputs['Transmission Weight'].default_value > 0.5:
-                        n.inputs['Specular IOR Level'].default_value = 0.18
-                        n.inputs['Roughness'].default_value = 0.2
+                        n.inputs['Specular IOR Level'].default_value = 0.06
+                        n.inputs['Roughness'].default_value = 0.25
                 tex = [n for n in nt.nodes if n.bl_idname == 'ShaderNodeTexImage'][0]
                 bs = [l.to_node for l in nt.links if l.from_node == tex and l.to_socket.name == 'Base Color'][0]
                 hsv = nt.nodes.new('ShaderNodeHueSaturation')

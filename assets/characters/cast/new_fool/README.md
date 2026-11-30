@@ -11,14 +11,14 @@ Fool (bottom): head front / 3-4 / side + body front / 3-4 / side, same studio, s
 ## Files
 | file | what |
 |---|---|
-| `new_fool.blend` | the character: `NewFool.rig` (armature) + `NewFool` (body) + eyes, brows, lashes, teeth, tongue, hair (`short02` + quiff), 3 outfits. Textures in `textures/` (relative paths). |
+| `new_fool.blend` | the character: `NewFool.rig` (armature) + `NewFool` (body) + eyes, brows, lashes, teeth, tongue, hair (`short02` shell + quiff as the dark base, ~118k Cycles strands `NewFool.hairstrands` on the Head bone), 3 outfits. Textures in `textures/` (relative paths). |
 | `new_fool_mocap_library.blend` | 82 actions `new_fool__<clip>` (all 80 clips of `mocap/clips.csv` + `idle_stand`, `idle_sit`) + the props each clip was fitted to (`props__<clip>` collections, hidden) |
 | `LIBRARY.md` | per clip: CMU take, section, frames, every check result, OK / BROKEN + reason |
 | `LIBRARY_VERIFY.json` | the raw final scan numbers per clip |
 | `turnaround.png`, `outfits.png`, `expressions.png`, `hands.png`, `compare.png` | stills (CAST_TASK) |
 | `stills/` | every still at full size (face close-ups at 1080x1920) |
 | `mocap_test.mp4` | 6 s: walk, sit down on a chair, seated wave, smile, blink |
-| `mocap_library.mp4` | ~1 s of every library clip; the clip order + timecodes are in `LIBRARY_ORDER.txt` (no text on screen) |
+| `mocap_library.mp4` | 0.8 s (the busiest part) of every library clip, 288x512; clip order + timecodes in `LIBRARY_ORDER.txt` (no text on screen). Rendered before the strand hair was added - it is for checking motion. |
 | `QA_REPORT.md` | scans + the independent review |
 | `ASSETS_ROWS.md` | licence rows for assets/ASSETS.md |
 | `scripts/` | everything needed to rebuild (see "Rebuild") |
@@ -92,7 +92,7 @@ After `mocap.apply` (not `lib_tools.apply_clean`, which already does it) strip t
 | name | look | meshes |
 |---|---|---|
 | `fool` | The Fool's outfit look-alike: open light-denim-blue jacket with a light-grey wool collar/lapels, olive tee, dark grey jeans, tan sneakers | `NewFool.male_casualsuit05`, `NewFool.shoes02` |
-| `tee` | plain olive tee (logo removed), dark jeans, sneakers | `NewFool.male_casualsuit04`, `NewFool.shoes06` |
+| `tee` | plain olive tee (logo removed), mid-blue jeans, blue sneakers | `NewFool.male_casualsuit04`, `NewFool.shoes06` |
 | `guard` | museum-guard style: grey-blue shirt, charcoal trousers, black belt, black shoes | `NewFool.male_casualsuit01`, `NewFool.shoes04` |
 Only the chosen outfit is visible/renderable; the body under it is masked with MakeHuman's delete groups, so skin can't
 poke through. No logos or text (MakeHuman logo, stripes and trims removed in `scripts/recolor_fool.py`).
@@ -101,7 +101,7 @@ poke through. No logos or text (MakeHuman logo, stripes and trims removed in `sc
 1.78 m sole to top of hair (The Fool: 1.78 m); eyes at 1.63 m; normal adult proportions (~7.5 heads), slim.
 Face shape = MakeHuman modifier targets in `scripts/fool_targets.json` (long oval face, longer nose with a slight hump,
 bigger ears set out from the head, prominent longer chin, slightly bigger eyes, wider mouth, hollow cheeks) + the hair
-quiff (`scripts/hair_quiff.py`: front hair swept up and forward).
+quiff (`scripts/hair_quiff.py`: front hair swept up and forward) + strand hair combed over it (`scripts/hair_strands.py`; Cycles only - in EEVEE/solid only the shell shows).
 
 ## Mocap library
 All 80 clips of `mocap/clips.csv` + `idle_stand` (CMU 113_21 standing still at 0.85x with blinks every 2-6 s) and
@@ -148,7 +148,7 @@ don't frame the feet in close-up during a pivot); **BROKEN** clips should not be
    `scripts/lib_stats.py` (observed ranges, 3 workers) -> `scripts/finalize.py -- work/nf_base.blend work/nf_final.blend work/observed.json`
    -> save as `new_fool.blend` + `scripts/fix_paths.py` -> `scripts/lib_build.py` (3 workers) -> `scripts/lib_merge.py`
    -> `scripts/lib_verify.py` -> `scripts/make_library_table.py`.
-4. Stills/videos: `scripts/stills.py` (turnaround, outfits, compare, faces), `scripts/ref_render.py` (The Fool),
+4. Hair strands are made by `finalize.py` (`hair_strands.build`). Stills/videos: `scripts/stills.py` (turnaround, outfits, compare, faces), `scripts/ref_render.py` (The Fool),
    `scripts/hands.py`, `scripts/render_test.py`, `scripts/render_library.py`, `scripts/montage.py`.
 
 ## Licences / credits
@@ -158,7 +158,7 @@ don't frame the feet in close-up during a pivot); **BROKEN** clips should not be
 | ARKit face units | MakeHuman faceunits01 pack | CC0 |
 | face pose units (`face/`) | MakeHuman 1.x data | CC0 |
 | leather_white (skin micro detail), studio_small_09 HDRI | Poly Haven | CC0 |
-| dining_chair_02, jug_01 (`props/`) | Poly Haven | CC0 |
+| dining_chair_02 (`props/`, used in mocap_test), jug_01 (`props/`, kept, not used in the final stills) | Poly Haven | CC0 |
 | motion | CMU Graphics Lab Motion Capture Database | free for commercial use |
 
 Credit line for every video that uses the library: `Motion capture: CMU Graphics Lab Motion Capture Database

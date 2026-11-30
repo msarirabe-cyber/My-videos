@@ -1,5 +1,5 @@
-"""hands.png for the New Fool: relaxed hand, fist, pointing, gripping a cylinder (ceramic cup, built here), gripping a
-handle (Poly Haven jug_01, CC0), handshake with another cast member (a second New Fool in the guard outfit - the other
+"""hands.png for the New Fool: relaxed hand, fist, pointing, gripping a cylinder (ceramic cup, built here), gripping a door-pull
+handle (steel bar on a wooden door leaf, built here), handshake with another cast member (a second New Fool in the guard outfit - the other
 cast characters are built in parallel sessions). Arm poses come from mocap frames (idle_still, point, drink_coffee,
 handshake); fingers from grip.autogrip (each joint curls until its phalanx touches the object).
     ~/bpyenv/bin/python hands.py -- <new_fool.blend> <outdir> [spp]"""
@@ -184,8 +184,8 @@ if not only or "point" in only:
         return res.frames[0] + int(np.argmax(d + 2.0 * np.minimum(hz, 0.05)))      # arm reaching out, about shoulder height
     res, f = pose_clip("point", far, 0.0, 8.0)
     pose_cast.relax_hands(rig)
-    set_fingers(rig, "Right", {"Index": (0, 2, 2), "Middle": (85, 95, 60), "Ring": (88, 95, 60), "Pinky": (90, 95, 60)},
-                thumb=(20, 30, 35))
+    set_fingers(rig, "Right", {"Index": (0, 4, 4), "Middle": (68, 78, 45), "Ring": (72, 78, 45), "Pinky": (76, 78, 45)},
+                thumb=(35, 40, 30))
     c, n, fw, ac = hand_frame(rig, "Right")
     cam_on(c, ac + Vector((0, -0.6, 0.2)), -n, dist=0.45)
     shot("point")
@@ -284,6 +284,7 @@ if not only or "handshake" in only:
     print("SHAKE GRIP", {k: round(v[0]) for k, v in gA.items()}, {k: round(v[0]) for k, v in gB.items()})
     mid = pA
     side = (world(rig, "Hips") - world(rigB, "Hips")).cross(Vector((0, 0, 1))).normalized()
-    cam_on(mid, side, Vector((0, 0, 0.5)), dist=0.32, lens=50)
+    # partly hidden grip framing allowed (UPDATES 2026-11-29 rule 7): both men from the side, waist up
+    cam_on(mid + Vector((0, 0, 0.15)), side, Vector((0, 0, 0.25)), dist=1.6, lens=45)
     shot("handshake")
 print("HANDS DONE")

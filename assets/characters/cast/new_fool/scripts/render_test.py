@@ -18,17 +18,17 @@ FPS = 30
 # ---- body: walk 1.6 s into the sit-down, hold seated
 seq = mocap.Sequence(FPS)
 seq.add("walk", start=0.6, end=2.4)
-seq.add("sit_down_get_up", start=0.2, end=2.3, blend=0.5, hold=4.0)
+seq.add("sit_down_get_up", start=0.2, end=2.3, blend=0.8, hold=4.0, turn=90)   # walk in from the side, turn, sit
 res = L.apply_clean(rig, seq, sigma=2.0, name="test_body")
 F0, F1 = res.frames
 # ---- right arm from the wave clip while seated
-seqw = mocap.Sequence(FPS); seqw.add("wave_hello", start=0.3, end=2.4)
+seqw = mocap.Sequence(FPS); seqw.add("wave", start=3.5, end=5.0)        # hand up beside the head, waving
 tmp = bpy.data.objects.new("tmp_rig", rig.data); sc.collection.objects.link(tmp); bpy.context.view_layer.update()
 tmp.matrix_world = rig.matrix_world
 resw = L.apply_clean(tmp, seqw, sigma=2.0, name="test_wave", plant=False)
 ARM = ["RightShoulder", "shoulder01.R", "RightArm", "upperarm02.R", "RightForeArm", "lowerarm02.R", "RightHand"]
 act, actw = res.action, resw.action
-t_wave = int(3.6 * FPS)              # wave starts at 3.6 s (seated by then)
+t_wave = int(3.2 * FPS)              # wave starts at 3.2 s (seated by then)
 nb = int(0.45 * FPS)
 for bn in ARM:
     for i in range(4):
@@ -49,6 +49,15 @@ for bn in ARM:
         co[1::2] = va; fa.keyframe_points.foreach_set("co", co); fa.update()
 bpy.data.objects.remove(tmp); bpy.data.actions.remove(actw)
 rig.animation_data.action = act
+# open hand while waving (finger pose only - allowed on top of mocap), relaxed before/after
+import pose_cast as _pc
+for f, open_ in ((t_wave, False), (t_wave + 8, True), (t_wave + 40, True), (t_wave + 52, False)):
+    for F in ("Index", "Middle", "Ring", "Pinky", "Thumb"):
+        for k, a_ in zip((1, 2, 3), _pc.RELAX[F]):
+            pb = rig.pose.bones[f"RightHand{F}{k}"]; pb.rotation_mode = 'QUATERNION'
+            from mathutils import Quaternion as _Q
+            pb.rotation_quaternion = _Q((1, 0, 0), math.radians(a_ * (0.25 if open_ else 1.0)))
+            pb.keyframe_insert("rotation_quaternion", frame=f + 1)
 # ---- chair: real model placed on the seat the motion needs
 cb = L.check_mode(rig)                      # fit_chair needs unmasked, unsubdivided meshes
 chair_box = mocap.fit_chair(rig, res, None)
@@ -78,8 +87,8 @@ print("CHAIR scale", round(sc_f, 3), "seat", round(seat_top, 3))
 # ---- face: neutral, smile after the wave, blink, back to a soft smile
 pose_cast.strip_fcurves(rig, face_ctl.face_bones())
 face_ctl.key(rig, F0)
-face_ctl.key(rig, int(4.4 * FPS))
-face_ctl.key(rig, int(4.8 * FPS), "smile")
+face_ctl.key(rig, int(4.5 * FPS))
+face_ctl.key(rig, int(4.9 * FPS), "smile")
 face_ctl.blink(rig, int(2.3 * FPS))
 face_ctl.blink(rig, int(5.3 * FPS), "smile")
 face_ctl.key(rig, F1, "smile")
@@ -89,11 +98,19 @@ sc.render.fps = FPS
 cam = studio.camera((0, 0, 1.0), 4.0, 0, 1.2, 40)
 P = mocap.target_fk(res.T, res.M, res.hips)
 hp = P[:, res.T.map["Hips"]]
+lr = P[:, res.T.map["LeftUpLeg"]] - P[:, res.T.map["RightUpLeg"]]
+fwd = np.cross(lr, [0, 0, 1.0]); yaw = np.unwrap(np.arctan2(fwd[:, 0], -fwd[:, 1]))
+from scipy.ndimage import gaussian_filter1d as _g
+yaw = _g(yaw, 12.0, mode="nearest")                      # camera keeps a front-3/4 view as he turns to sit
 for f in range(F0, min(F1, F0 + 6 * FPS) + 1):
     k = f - F0
     tgt = Vector((hp[k, 0], hp[k, 1], 0.95))
     # camera glides with him, slight push-in as he sits (front 3/4 view)
-    cam.location = tgt + Vector((-1.6 + 0.2 * k / 180, -3.4 + 0.6 * k / 180, 0.25))
+    push = min(1.0, max(0.0, (k - 135) / 30.0))                  # push in on the face for the smile + blink
+    tgt = tgt.lerp(Vector((hp[k, 0], hp[k, 1], 1.25)), push)
+    off = Vector((-1.6 + 0.2 * k / 180, -3.4 + 0.6 * k / 180, 0.25)) * (1.0 - 0.6 * push)
+    off.rotate(Matrix.Rotation(yaw[k], 3, 'Z'))
+    cam.location = tgt + off
     cam.rotation_euler = (tgt - cam.location).to_track_quat('-Z', 'Y').to_euler()
     cam.keyframe_insert("location", frame=f); cam.keyframe_insert("rotation_euler", frame=f)
 for fc in cam.animation_data.action.fcurves:
