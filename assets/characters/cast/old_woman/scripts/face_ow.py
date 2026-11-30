@@ -52,17 +52,17 @@ ALIASES = {"blink": ("blink_L", "blink_R"), "smile": ("smile_L", "smile_R")}
 EXPRESSIONS = {
     "neutral": {"smile": 0.22, "cheeks_up": 0.05},           # tiny lift: the 75-year-old MakeHuman mouth droops at rest
     "smile": {"smile": 0.8, "cheeks_up": 0.6, "squint": 0.2, "talk_A": 0.25},
-    "big_smile": {"smile": 1.0, "cheeks_up": 1.0, "squint": 0.4, "talk_A": 0.6, "teeth_show": 1.0, "brow_up": 0.2},
+    "big_smile": {"smile": 1.0, "cheeks_up": 1.0, "squint": 0.4, "talk_A": 0.3, "teeth_show": 0.4, "brow_up": 0.2},
     "shock": {"brow_up": 0.9, "eye_wide": 0.8, "jaw_open": 0.7, "talk_O": 0.2},
     "sad": {"brow_inner_up": 0.9, "frown": 0.6, "look_down": 0.4},
     "angry": {"brow_down": 1.0, "squint": 0.5, "frown": 0.4, "talk_M": 0.6, "nose_wrinkle": 0.2},
-    "disgusted": {"nose_wrinkle": 1.0, "upper_lip_up": 1.0, "brow_down": 0.5, "squint": 0.5, "talk_A": 0.1},
+    "disgusted": {"nose_wrinkle": 1.0, "upper_lip_up": 0.45, "brow_down": 0.45, "squint": 0.5, "frown": 0.35, "talk_M": 0.2},
     "blink": {"blink": 1.0},
     "talk": {"talk_A": 0.55, "talk_E": 0.35},
     "look_left": {"look_x": 1.0, "look_y": -0.1},
     "look_right": {"look_x": -1.0, "look_y": -0.1},
     "worried": {"brow_inner_up": 1.0, "brow_up": 0.3, "eye_wide": 0.25, "frown": 0.35, "talk_M": 0.4},
-    "proud": {"smile": 0.6, "cheeks_up": 0.35, "squint": 0.2, "brow_up": 0.15, "talk_M": 0.35},
+    "proud": {"smile": 0.45, "cheeks_up": 0.2, "brow_up": 0.35, "talk_M": 0.5, "look_y": 0.25},
 }
 
 CLOSED_MOUTH = 0.25     # MakeHuman rest mouth is parted: close the lips gently unless the jaw opens

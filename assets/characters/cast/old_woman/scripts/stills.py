@@ -51,7 +51,7 @@ for clip in ("idle_standing", "idle_still"):
             best = (sco, clip, f, parts)
 print("STILLPOSE", best)
 seq = mocap.Sequence(fps=30); seq.add(best[1], start=0.0, end=10.0)
-res = posefix.apply_clean(rig, seq, name="still_pose")
+res = posefix.apply_clean(rig, seq, name="still_pose", cloth_clear=0.035)     # clears the flared suit jacket too
 FR = best[2]
 sc.frame_set(FR)
 W_ = lambda b: rig.matrix_world @ rig.pose.bones[b].head
