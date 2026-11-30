@@ -75,7 +75,6 @@ def make_water():
     ctr = bm.verts.new(c)
     for i in range(len(ring)):
         bm.faces.new((ctr, ring[i], ring[(i + 1) % len(ring)]))
-    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=3, use_grid_fill=True)
     m = pmat('toilet_water', (0.62, 0.72, 0.76), 0.03, coat=1.0)   # clear water over white ceramic: light, glossy
-    w = mesh_obj('ToiletWater', bm, m, smooth=True)
+    w = mesh_obj('ToiletWater', bm, m, smooth=False)
     return w
