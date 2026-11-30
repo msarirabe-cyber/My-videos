@@ -50,9 +50,32 @@ def idiot(im, f):
     return im
 
 
+def seg_of(f):
+    return 'segA' if f <= 92 else 'segB' if f <= 194 else 'segC' if f <= 290 else 'segD'
+
+
+def sticker(im, f):
+    """in-scene subscribe stickers (decal_pass.py renders, occlusion included), shaded to the room light"""
+    import numpy as np
+    p = f'{VID}/parts/decal_{seg_of(f)}/f{f:04d}.png'
+    if not os.path.exists(p):
+        return im
+    d = np.asarray(Image.open(p).convert('RGBA')).copy()
+    d[..., 3] = np.where(d[..., 3] < 40, 0, d[..., 3])          # drop faint holdout noise
+    d = Image.fromarray(d)
+    a = np.asarray(d)[..., 3] > 8
+    if not a.any():
+        return im
+    ys, xs = np.where(a)
+    x0, x1, y0, y1 = max(xs.min() - 30, 0), xs.max() + 30, max(ys.min() - 30, 0), ys.max() + 30
+    reg = np.asarray(im.crop((x0, y0, x1, y1)).convert('L'), float) / 255
+    k = float(np.clip(np.median(reg) / 0.62, 0.35, 1.0))
+    arr = np.asarray(d).astype(float); arr[..., :3] *= k
+    return Image.alpha_composite(im.convert('RGBA'), Image.fromarray(arr.astype('uint8'))).convert('RGB')
+
+
 for f in range(1, last + 1):
     im = src(f)
-    if f <= POP:
-        im = idiot(im, f)
+    im = sticker(im, f)
     im.save(f'{out}/f{f:04d}.png')
 print('frames', last)

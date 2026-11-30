@@ -40,12 +40,17 @@ def build(res_xy=(720, 1280), samples=24):
     seq = mocap.Sequence(30)
     seq.add('sit_down_get_up', start=1.55, end=2.4, speed=0.85 / 3.6)          # seated (CMU), slowed = calm seated body
     res = cast.mocap_apply(rig, seq, start_frame=F0, at=(WB.DESK_X, SEAT_Y), heading=180)
-    # wrists onto the keyboard (contact only)
+    # seat him 8 cm higher (normal chair height for this table) with the feet kept on the floor (leg IK)
     T = res.T; n = len(res.hips)
+    P = mocap.target_fk(T, res.M, res.hips)
+    ank = {sd: P[:, T.map[sd + 'Foot']].copy() for sd in ('Left', 'Right')}
+    res.hips = res.hips.copy(); res.hips[:, 2] += 0.08
+    for sd in ('Left', 'Right'):
+        res.M = mocap.leg_ik(T, res.M, res.hips, sd, ank[sd])
     P = mocap.target_fk(T, res.M, res.hips)
     kb_y = WB.LAP_Y - 0.055; kz = WB.TABLE_TOP + 0.03
     for side, dx in (('Left', -0.085), ('Right', 0.085)):
-        tg = np.tile([WB.DESK_X + dx, kb_y - 0.10, kz + 0.06], (n, 1))
+        tg = np.tile([WB.DESK_X + dx, kb_y - 0.035, kz + 0.05], (n, 1))
         w = np.array([ease((i - 10) / 14) for i in range(n)])
         motion.reach(res, side, tg, w)
     cast.rewrite(rig, res)
@@ -64,7 +69,7 @@ def build(res_xy=(720, 1280), samples=24):
         sel = (np.abs(pts[:, 0] - hb.x) < 0.18) & (np.abs(pts[:, 1] - hb.y) < 0.2) & (pts[:, 2] < hb.z)
         if sel.any():
             low = min(low, pts[sel, 2].min())
-        chair.location = (hb.x, hb.y - 0.05, 0)
+        chair.location = (hb.x, hb.y - 0.10, 0)
     if low > 5:
         low = hb.z - 0.085          # MakeHuman hip joint sits ~8.5 cm above the seat surface
     print('buttocks low', low)
@@ -72,7 +77,7 @@ def build(res_xy=(720, 1280), samples=24):
     chair.scale = (1.08, 1.04, k); bpy.context.view_layer.update(); floor_on(chair)
     print('chair seat', st, '->', st * k)
     # typing: fingers curved over the keys, index/middle fingers tap in turn (finger keys only)
-    base = {'Index': (22, 28, 16), 'Middle': (24, 30, 16), 'Ring': (26, 30, 16), 'Pinky': (28, 32, 18), 'Thumb': (0, 10, 10)}
+    base = {'Index': (12, 16, 10), 'Middle': (14, 18, 10), 'Ring': (16, 20, 12), 'Pinky': (18, 22, 12), 'Thumb': (0, 8, 8)}
     rngt = np.random.default_rng(7)
     for f in range(F0, F1 + 1, 2):
         typing = f < F(5.0)
