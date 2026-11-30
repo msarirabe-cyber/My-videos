@@ -352,7 +352,27 @@ def props_B(chars, info):
         broot.scale.z *= BOX_H / zmax; bpy.context.view_layer.update()
     # pot under the end-of-lowering grip
     gp_end = grip_point(rig, f_low_end)
-    S = OP.fryer_setup(origin=(gp_end.x, gp_end.y, 0.0))
+    # the fryer must stand where his body never goes (he leans in and jumps back after lowering):
+    # push it away from him along his facing until legs/hips/spine clear the burner ring by >= 12 cm
+    PB = mocap.target_fk(T, res.M, res.hips)
+    body = [T.map[b] for b in ('Hips', 'Spine', 'Spine1', 'LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg',
+                               'LeftFoot', 'RightFoot') if b in T.map]
+    for b in ('LeftToeBase', 'RightToeBase'):
+        if T.j(b) is not None:
+            body.append(T.j(b))
+    fr = range(max(0, f_pick - s0), min(len(PB), A.F(12.6) - s0))
+    pts = np.concatenate([PB[i, body] for i in fr])
+    pts = pts[pts[:, 2] < 1.05]                       # only what is low enough to hit the pot/burner
+    h_end = PB[min(f_low_end - s0, len(PB) - 1), T.map['Hips']]
+    away = np.array([gp_end.x - h_end[0], gp_end.y - h_end[1]]); away /= np.linalg.norm(away) + 1e-9
+    c = np.array([gp_end.x, gp_end.y]); need = 0.19 + 0.12 + 0.08   # burner ring radius + clearance + limb radius
+    for _ in range(80):
+        dmin = np.min(np.linalg.norm(pts[:, :2] - c, axis=1))
+        if dmin >= need:
+            break
+        c = c + away * 0.02
+    print('fryer moved %.2f m away from him, body clearance %.2f m' % (np.linalg.norm(c - [gp_end.x, gp_end.y]), dmin))
+    S = OP.fryer_setup(origin=(float(c[0]), float(c[1]), 0.0))
     pot, stand = S['pot'], S['stand']
     # assembly keys: follow grip (yaw with the hips) while held, rest otherwise
     PF = mocap.target_fk(T, res.M, res.hips)
