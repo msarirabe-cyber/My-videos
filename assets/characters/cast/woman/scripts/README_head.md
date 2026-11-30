@@ -100,3 +100,10 @@ first 12 s (they say "use a section"; re-retarget other sections with mocap.appl
     UPDATES metric are also stored per bone), foot slide (any shoe vertex that stays on the floor >= 4 frames may
     travel < 1 cm).
 The `woman__idle_stand` / `woman__idle_sit` rows come first.
+
+**KNOWN ISSUE - feet hover in the library clips.** The retargeted CMU feet sit ~1-2 cm above the floor while planted
+(a "hovering still foot" scan was added after review round 2: 70 of 80 clips have such frames, see the table). Grounding
+the whole library was tried and reverted: lowering the body exposes the swing foot skimming the floor (toe scuffs =
+slides) on walks/runs. Per shot: call `libtools.ground(rig, action, f0, f1)` (whole body down so the planted shoe rests
+on the floor; good for standing / talking / gesturing shots) and re-run `libtools.foot_slide`; for walks keep the hover
+or lift the swing foot (`libtools.lift_drags`). The two idles ARE grounded (0 hovering frames).

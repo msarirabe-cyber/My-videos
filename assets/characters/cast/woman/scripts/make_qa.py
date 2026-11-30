@@ -53,7 +53,9 @@ L.append(f"| 7 feet: floor | skinned mesh below the floor > 1 cm | "
          f"{count(lambda r: r['check']['floor'] == 0)} / {len(allr)} | {count(lambda r: r['floor'] == 0, 'v')} / {len(allr)} |")
 L.append(f"| 7 feet: sliding | shoe vertex on the floor >= 4 frames travels < 1 cm | "
          f"{count(lambda r: max(r['slide_cm'].values()) <= 1.0)} / {len(allr)} | {count(lambda r: max(r['slide_cm'].values()) <= 1.0, 'v')} / {len(allr)} |")
-L.append(f"\n**All scans pass: {len(ok)} of {len(allr)} actions (pipeline), {len(ver_ok)} of {len(allr)} (independent re-check).** "
+L.append(f"| 7 feet: hovering | still supporting foot 1-6 cm above the floor >= 4 frames (added after review 2) | "
+         f"{count(lambda r: not r.get('float_frames'))} / {len(allr)} | KNOWN ISSUE - see README (library hover 1-2 cm; idles grounded) |")
+L.append(f"\n**All scans pass (hover excluded): {len(ok)} of {len(allr)} actions (pipeline), {len(ver_ok)} of {len(allr)} (independent re-check).** "
          f"The {len(B)} clips that still fail are marked BROKEN in README.md with the reason:\n")
 for k, v in B.items():
     L.append(f"- `woman__{k}`: {v}")

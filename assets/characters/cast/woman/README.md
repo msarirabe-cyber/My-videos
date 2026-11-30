@@ -101,97 +101,106 @@ first 12 s (they say "use a section"; re-retarget other sections with mocap.appl
     travel < 1 cm).
 The `woman__idle_stand` / `woman__idle_sit` rows come first.
 
-| action | frames (30 fps) | mocap.check (final pose) | jitter / joint-limit scan | notes | result |
+**KNOWN ISSUE - feet hover in the library clips.** The retargeted CMU feet sit ~1-2 cm above the floor while planted
+(a "hovering still foot" scan was added after review round 2: 70 of 80 clips have such frames, see the table). Grounding
+the whole library was tried and reverted: lowering the body exposes the swing foot skimming the floor (toe scuffs =
+slides) on walks/runs. Per shot: call `libtools.ground(rig, action, f0, f1)` (whole body down so the planted shoe rests
+on the floor; good for standing / talking / gesturing shots) and re-run `libtools.foot_slide`; for walks keep the hover
+or lift the swing foot (`libtools.lift_drags`). The two idles ARE grounded (0 hovering frames).
+
+| action | frames (30 fps) | mocap.check (final pose) + foot scans | jitter / joint-limit scan | notes | result (excl. hover) |
 |---|---|---|---|---|---|
-| woman__idle_stand | 295 | floor 0, props 0, self 0, knee/elbow 0, slide 0.45 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__idle_sit | 236 | floor 0, props 0, self 0, knee/elbow 0, slide 0.46 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__walk | 194 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__walk_casual | 89 | floor 0, props 0, self 0, knee/elbow 0, slide 0.94 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__walk_basic | 117 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__walk_happy | 134 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__walk_excited | 105 | floor 1, props 0, self 0, knee/elbow 0, slide 0.0 cm | 4 shaky frames, limits 0 |  | BROKEN: left arm 4-frame vibration (5 deg/frame^2) and the shoe 1.1 cm below the floor on 1 frame |
-| woman__walk_sad | 140 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__walk_drunk | 361 | floor 0, props 0, self 0, knee/elbow 0, slide 0.96 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__walk_drunk_2 | 361 | floor 0, props 0, self 0, knee/elbow 0, slide 0.76 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__walk_stumble | 137 | floor 0, props 0, self 0, knee/elbow 0, slide 0.47 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__walk_sneak | 291 | floor 0, props 0, self 0, knee/elbow 0, slide 0.72 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__walk_sneaky_2 | 361 | floor 0, props 0, self 0, knee/elbow 0, slide 0.69 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__run | 134 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__run_short | 24 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm | 4 shaky frames, limits 0 |  | BROKEN: 0.9 s single stride: the left arm has a 4-frame vibration where the stride loops (too short to smooth without changing the swing); use 'run' |
-| woman__walk_to_run | 111 | floor 0, props 0, self 0, knee/elbow 0, slide 0.92 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__run_jog | 40 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__run_to_stop | 51 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__run_start | 59 | floor 0, props 0, self 0, knee/elbow 0, slide 0.22 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__sit_down_get_up | 187 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm | 4 shaky frames, limits 0 | checked on a fitted chair (box sizes in action['prop_boxes']) | BROKEN: 4 frames of left-leg vibration at the moment she lands on the seat; the independent re-check also finds the thigh 2+ cm into the re-built seat on 8 frames (seat orientation re-derived) - mocap_test.mp4 uses this clip with its own fitted chair and passes |
-| woman__get_up_from_chair | 196 | floor 15, props 12, self 0, knee/elbow 0, slide 37.97 cm | 7 shaky frames, limits 0 | checked on a fitted chair (box sizes in action['prop_boxes']) | BROKEN: feet slide 25-38 cm back under the knees while standing up, toes/shins dip into the fitted seat front and 9.8 cm into the floor on 15 frames - re-retarget a section and fit the chair per shot |
-| woman__sit_stool_stand_up | 361 | floor 0, props 0, self 0, knee/elbow 0, slide 0.96 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__sit_on_stool | 60 | floor 2, props 0, self 5, knee/elbow 0, slide 7.11 cm | 0 shaky frames, limits 0 | take trimmed to 1.6-3.57 s (source glitch); checked on a fitted chair (box sizes in action['prop_boxes']) | BROKEN: high-stool clip: right hand 5 cm into the thigh on 5 frames, right foot slides 7 cm, shoe 6 cm into the floor on 2 frames (no stool rung fitted) |
-| woman__climb_ladder | 137 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm | 0 shaky frames, limits 0 | checked on a fitted ladder (box sizes in action['prop_boxes']) | OK |
-| woman__climb_ladder_2 | 338 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm | 0 shaky frames, limits 0 | edge frames cropped; checked on a fitted ladder (box sizes in action['prop_boxes']) | OK |
-| woman__climb_stairs | 157 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__climb_stairs_2 | 361 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__jump_forward | 38 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm | 0 shaky frames, limits 0 | take trimmed to 0.0-1.23 s (source glitch) | OK |
-| woman__jump_up | 87 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__jump_vertical | 80 | floor 0, props 0, self 0, knee/elbow 0, slide 0.96 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__fall_on_face | 180 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__fall_banana_slip | 151 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__fall_rug_pull | 98 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__get_up_from_floor | 361 | floor 0, props 0, self 0, knee/elbow 0, slide 0.85 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__get_up_from_floor_2 | 361 | floor 2, props 0, self 0, knee/elbow 0, slide 0.73 cm | 0 shaky frames, limits 0 |  | BROKEN: shoe 1.2 cm below the floor on 2 frames while pushing up from the ground |
-| woman__lay_down | 361 | floor 0, props 0, self 0, knee/elbow 0, slide 0.49 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__wave | 164 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__wave_hello | 74 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__shrug | 67 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm | 4 shaky frames, limits 0 |  | BROKEN: left foot has a tiny 4-frame zig-zag (5 mm) - invisible at normal size, marked for honesty |
-| woman__shrug_2 | 72 | floor 0, props 0, self 0, knee/elbow 0, slide 0.79 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__point_direct_traffic | 361 | floor 0, props 0, self 0, knee/elbow 0, slide 1.0 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__handshake | 63 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__high_five | 49 | floor 3, props 0, self 0, knee/elbow 0, slide 15.01 cm | 5 shaky frames, limits 0 |  | BROKEN: left foot slides 15 cm (fast step into the high five), shoe 2.4 cm into the floor on 3 frames |
-| woman__typing_laptop | 262 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm | 0 shaky frames, limits 0 | CMU actor performs it standing (no seat) | OK |
-| woman__write_whiteboard | 144 | floor 0, props 0, self 0, knee/elbow 0, slide 0.75 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__phone_answer | 129 | floor 0, props 0, self 0, knee/elbow 0, slide 1.02 cm | 0 shaky frames, limits 0 |  | BROKEN: left foot creeps 1.02 cm (rule < 1 cm) - visually fine, marked for honesty |
-| woman__drink_coffee | 276 | floor 0, props 0, self 0, knee/elbow 0, slide 0.29 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__tv_channel_surf | 322 | floor 0, props 0, self 0, knee/elbow 0, slide 0.41 cm | 0 shaky frames, limits 0 | CMU actor performs it standing (no seat) | OK |
-| woman__drive | 313 | floor 0, props 0, self 0, knee/elbow 0, slide 0.7 cm | 0 shaky frames, limits 0 | CMU actor performs it standing (no seat) | OK |
-| woman__pick_up_box | 164 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__stretch_yawn | 92 | floor 0, props 0, self 0, knee/elbow 0, slide 0.74 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__idle | 120 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm | 0 shaky frames, limits 0 | take trimmed to 0.93-5.13 s (source glitch); edge frames cropped | OK |
-| woman__idle_pacing | 269 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__idle_standing | 361 | floor 0, props 0, self 0, knee/elbow 0, slide 0.49 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__look_around | 272 | floor 0, props 0, self 0, knee/elbow 0, slide 4.38 cm | 0 shaky frames, limits 0 |  | BROKEN: right foot pivots on the spot while she turns round - a shoe point travels 4.4 cm on the floor (a pivot, but over the 1 cm slide rule); use a different turn or re-plant per shot |
-| woman__laugh | 190 | floor 0, props 0, self 0, knee/elbow 0, slide 0.69 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__cry | 238 | floor 0, props 0, self 0, knee/elbow 0, slide 0.33 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__argue | 287 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__sad | 361 | floor 0, props 0, self 0, knee/elbow 0, slide 0.48 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__joy | 361 | floor 0, props 0, self 0, knee/elbow 0, slide 0.46 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__scared | 361 | floor 0, props 0, self 0, knee/elbow 0, slide 0.67 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__idle_still | 341 | floor 0, props 0, self 0, knee/elbow 0, slide 0.5 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__cheer | 204 | floor 0, props 0, self 0, knee/elbow 0, slide 0.62 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__walk_frustrated | 361 | floor 0, props 0, self 0, knee/elbow 0, slide 0.96 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__walk_frustrated_2 | 361 | floor 0, props 0, self 0, knee/elbow 0, slide 0.58 cm | 4 shaky frames, limits 0 | edge frames cropped | BROKEN: both forearms/hands flip for 4 frames (source marker glitch inside the 12 s section; the last 10 frames were also cropped) - use 'walk_frustrated' or re-retarget another section |
-| woman__buy_handover | 179 | floor 0, props 0, self 0, knee/elbow 0, slide 0.34 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__pay_handover | 240 | floor 0, props 0, self 0, knee/elbow 0, slide 13.36 cm | 0 shaky frames, limits 0 |  | BROKEN: right foot shuffles 13 cm along the floor during the weight shift (the actor drags the foot); use frames before/after the shuffle |
-| woman__pass_object | 229 | floor 0, props 0, self 0, knee/elbow 0, slide 0.68 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__binoculars | 317 | floor 0, props 0, self 0, knee/elbow 0, slide 0.77 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__look_at_device | 246 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__two_hand_work | 359 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__point | 361 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__quarrel | 361 | floor 0, props 0, self 0, knee/elbow 0, slide 0.72 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__jockey_ride | 67 | floor 0, props 0, self 0, knee/elbow 0, slide 0.35 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__kneel | 202 | floor 0, props 0, self 0, knee/elbow 0, slide 0.56 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__place_object | 283 | floor 0, props 0, self 0, knee/elbow 0, slide 0.21 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__drag_heavy | 212 | floor 0, props 0, self 0, knee/elbow 0, slide 0.73 cm | 4 shaky frames, limits 0 |  | BROKEN: left forearm vibrates for 4 frames (36 deg/frame^2) during the hard pull at ~3.9 s of the take |
-| woman__sit_ground | 361 | floor 0, props 0, self 0, knee/elbow 0, slide 0.69 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__surprised | 361 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__laugh_2 | 108 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm | 0 shaky frames, limits 0 | take trimmed to 0.0-4.23 s (source glitch); edge frames cropped | OK |
-| woman__dig | 227 | floor 0, props 0, self 0, knee/elbow 0, slide 0.68 cm | 0 shaky frames, limits 0 |  | OK |
-| woman__dig_hole | 168 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm | 0 shaky frames, limits 0 | take trimmed to 0.0-5.57 s (source glitch) | OK |
+| woman__idle_stand | 295 | floor 0, props 0, self 0, knee/elbow 0, slide 15.73 cm, feet hovering 1-6 cm: 0 frames | 0 shaky frames, limits 0 |  | BROKEN: grounded (0 hovering frames, 0 floor, 0 jitter, 0 joint) but the CMU 111_28 left foot drifts slowly ~15 cm over the 10 s on the floor (source marker drift: with the original 1.5 cm hover it was invisible to the slide scan). Fine for stills / short holds; for long holds use a 2-3 s section or lock the feet per shot |
+| woman__idle_sit | 236 | floor 0, props 0, self 0, knee/elbow 0, slide 10.97 cm, feet hovering 1-6 cm: 0 frames | 0 shaky frames, limits 0 |  | BROKEN: grounded, on the fitted seat, but the feet drift ~7-11 cm along the floor over the 8 s (source drift of the seated CMU take); fine for stills / short holds |
+| woman__walk | 194 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm, feet hovering 1-6 cm: 54 frames | 0 shaky frames, limits 0 |  | OK |
+| woman__walk_casual | 89 | floor 0, props 0, self 0, knee/elbow 0, slide 0.94 cm, feet hovering 1-6 cm: 49 frames | 0 shaky frames, limits 0 |  | OK |
+| woman__walk_basic | 117 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm, feet hovering 1-6 cm: 82 frames | 0 shaky frames, limits 0 |  | OK |
+| woman__walk_happy | 134 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm, feet hovering 1-6 cm: 0 frames | 0 shaky frames, limits 0 |  | OK |
+| woman__walk_excited | 105 | floor 1, props 0, self 0, knee/elbow 0, slide 0.0 cm, feet hovering 1-6 cm: 0 frames | 4 shaky frames, limits 0 |  | BROKEN: left arm 4-frame vibration (5 deg/frame^2) and the shoe 1.1 cm below the floor on 1 frame |
+| woman__walk_sad | 140 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm, feet hovering 1-6 cm: 74 frames | 0 shaky frames, limits 0 |  | OK |
+| woman__walk_drunk | 361 | floor 0, props 0, self 0, knee/elbow 0, slide 0.96 cm, feet hovering 1-6 cm: 212 frames | 0 shaky frames, limits 0 |  | OK |
+| woman__walk_drunk_2 | 361 | floor 0, props 0, self 0, knee/elbow 0, slide 0.76 cm, feet hovering 1-6 cm: 193 frames | 0 shaky frames, limits 0 |  | OK |
+| woman__walk_stumble | 137 | floor 0, props 0, self 0, knee/elbow 0, slide 0.47 cm, feet hovering 1-6 cm: 15 frames | 0 shaky frames, limits 0 |  | OK |
+| woman__walk_sneak | 291 | floor 0, props 0, self 0, knee/elbow 0, slide 0.72 cm, feet hovering 1-6 cm: 108 frames | 0 shaky frames, limits 0 |  | OK |
+| woman__walk_sneaky_2 | 361 | floor 0, props 0, self 0, knee/elbow 0, slide 0.69 cm, feet hovering 1-6 cm: 252 frames | 0 shaky frames, limits 0 |  | OK |
+| woman__run | 134 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm, feet hovering 1-6 cm: 32 frames | 0 shaky frames, limits 0 |  | OK |
+| woman__run_short | 24 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm, feet hovering 1-6 cm: 0 frames | 4 shaky frames, limits 0 |  | BROKEN: 0.9 s single stride: the left arm has a 4-frame vibration where the stride loops (too short to smooth without changing the swing); use 'run' |
+| woman__walk_to_run | 111 | floor 0, props 0, self 0, knee/elbow 0, slide 0.92 cm, feet hovering 1-6 cm: 43 frames | 0 shaky frames, limits 0 |  | OK |
+| woman__run_jog | 40 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm, feet hovering 1-6 cm: 0 frames | 0 shaky frames, limits 0 |  | OK |
+| woman__run_to_stop | 51 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm, feet hovering 1-6 cm: 21 frames | 0 shaky frames, limits 0 |  | OK |
+| woman__run_start | 59 | floor 0, props 0, self 0, knee/elbow 0, slide 0.22 cm, feet hovering 1-6 cm: 20 frames | 0 shaky frames, limits 0 |  | OK |
+| woman__sit_down_get_up | 187 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm, feet hovering 1-6 cm: 94 frames | 4 shaky frames, limits 0 | checked on a fitted chair (box sizes in action['prop_boxes']) | BROKEN: 4 frames of left-leg vibration at the moment she lands on the seat; the independent re-check also finds the thigh 2+ cm into the re-built seat on 8 frames (seat orientation re-derived) - mocap_test.mp4 uses this clip with its own fitted chair and passes |
+| woman__get_up_from_chair | 196 | floor 15, props 12, self 0, knee/elbow 0, slide 37.97 cm, feet hovering 1-6 cm: 94 frames | 7 shaky frames, limits 0 | checked on a fitted chair (box sizes in action['prop_boxes']) | BROKEN: feet slide 25-38 cm back under the knees while standing up, toes/shins dip into the fitted seat front and 9.8 cm into the floor on 15 frames - re-retarget a section and fit the chair per shot |
+| woman__sit_stool_stand_up | 361 | floor 0, props 0, self 0, knee/elbow 0, slide 0.96 cm, feet hovering 1-6 cm: 250 frames | 0 shaky frames, limits 0 |  | OK |
+| woman__sit_on_stool | 60 | floor 2, props 0, self 5, knee/elbow 0, slide 7.11 cm, feet hovering 1-6 cm: 5 frames | 0 shaky frames, limits 0 | take trimmed to 1.6-3.57 s (source glitch); checked on a fitted chair (box sizes in action['prop_boxes']) | BROKEN: high-stool clip: right hand 5 cm into the thigh on 5 frames, right foot slides 7 cm, shoe 6 cm into the floor on 2 frames (no stool rung fitted) |
+| woman__climb_ladder | 137 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm, feet hovering 1-6 cm: 25 frames | 0 shaky frames, limits 0 | checked on a fitted ladder (box sizes in action['prop_boxes']) | OK |
+| woman__climb_ladder_2 | 338 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm, feet hovering 1-6 cm: 73 frames | 0 shaky frames, limits 0 | edge frames cropped; checked on a fitted ladder (box sizes in action['prop_boxes']) | OK |
+| woman__climb_stairs | 157 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm, feet hovering 1-6 cm: 13 frames | 0 shaky frames, limits 0 |  | OK |
+| woman__climb_stairs_2 | 361 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm, feet hovering 1-6 cm: 70 frames | 0 shaky frames, limits 0 |  | OK |
+| woman__jump_forward | 38 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm, feet hovering 1-6 cm: 21 frames | 0 shaky frames, limits 0 | take trimmed to 0.0-1.23 s (source glitch) | OK |
+| woman__jump_up | 87 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm, feet hovering 1-6 cm: 39 frames | 0 shaky frames, limits 0 |  | OK |
+| woman__jump_vertical | 80 | floor 0, props 0, self 0, knee/elbow 0, slide 0.96 cm, feet hovering 1-6 cm: 14 frames | 0 shaky frames, limits 0 |  | OK |
+| woman__fall_on_face | 180 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm, feet hovering 1-6 cm: 0 frames | 0 shaky frames, limits 0 |  | OK |
+| woman__fall_banana_slip | 151 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm, feet hovering 1-6 cm: 67 frames | 0 shaky frames, limits 0 |  | OK |
+| woman__fall_rug_pull | 98 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm, feet hovering 1-6 cm: 13 frames | 0 shaky frames, limits 0 |  | OK |
+| woman__get_up_from_floor | 361 | floor 0, props 0, self 0, knee/elbow 0, slide 0.85 cm, feet hovering 1-6 cm: 7 frames | 0 shaky frames, limits 0 |  | OK |
+| woman__get_up_from_floor_2 | 361 | floor 2, props 0, self 0, knee/elbow 0, slide 0.73 cm, feet hovering 1-6 cm: 47 frames | 0 shaky frames, limits 0 |  | BROKEN: shoe 1.2 cm below the floor on 2 frames while pushing up from the ground |
+| woman__lay_down | 361 | floor 0, props 0, self 0, knee/elbow 0, slide 0.49 cm, feet hovering 1-6 cm: 25 frames | 0 shaky frames, limits 0 |  | OK |
+| woman__wave | 164 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm, feet hovering 1-6 cm: 162 frames | 0 shaky frames, limits 0 |  | OK |
+| woman__wave_hello | 74 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm, feet hovering 1-6 cm: 24 frames | 0 shaky frames, limits 0 |  | OK |
+| woman__shrug | 67 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm, feet hovering 1-6 cm: 64 frames | 4 shaky frames, limits 0 |  | BROKEN: left foot has a tiny 4-frame zig-zag (5 mm) - invisible at normal size, marked for honesty |
+| woman__shrug_2 | 72 | floor 0, props 0, self 0, knee/elbow 0, slide 0.79 cm, feet hovering 1-6 cm: 0 frames | 0 shaky frames, limits 0 |  | OK |
+| woman__point_direct_traffic | 361 | floor 0, props 0, self 0, knee/elbow 0, slide 1.0 cm, feet hovering 1-6 cm: 238 frames | 0 shaky frames, limits 0 |  | OK |
+| woman__handshake | 63 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm, feet hovering 1-6 cm: 10 frames | 0 shaky frames, limits 0 |  | OK |
+| woman__high_five | 49 | floor 3, props 0, self 0, knee/elbow 0, slide 15.01 cm, feet hovering 1-6 cm: 0 frames | 5 shaky frames, limits 0 |  | BROKEN: left foot slides 15 cm (fast step into the high five), shoe 2.4 cm into the floor on 3 frames |
+| woman__typing_laptop | 262 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm, feet hovering 1-6 cm: 141 frames | 0 shaky frames, limits 0 | CMU actor performs it standing (no seat) | OK |
+| woman__write_whiteboard | 144 | floor 0, props 0, self 0, knee/elbow 0, slide 0.75 cm, feet hovering 1-6 cm: 36 frames | 0 shaky frames, limits 0 |  | OK |
+| woman__phone_answer | 129 | floor 0, props 0, self 0, knee/elbow 0, slide 1.02 cm, feet hovering 1-6 cm: 20 frames | 0 shaky frames, limits 0 |  | BROKEN: left foot creeps 1.02 cm (rule < 1 cm) - visually fine, marked for honesty |
+| woman__drink_coffee | 276 | floor 0, props 0, self 0, knee/elbow 0, slide 0.29 cm, feet hovering 1-6 cm: 264 frames | 0 shaky frames, limits 0 |  | OK |
+| woman__tv_channel_surf | 322 | floor 0, props 0, self 0, knee/elbow 0, slide 0.41 cm, feet hovering 1-6 cm: 291 frames | 0 shaky frames, limits 0 | CMU actor performs it standing (no seat) | OK |
+| woman__drive | 313 | floor 0, props 0, self 0, knee/elbow 0, slide 0.7 cm, feet hovering 1-6 cm: 195 frames | 0 shaky frames, limits 0 | CMU actor performs it standing (no seat) | OK |
+| woman__pick_up_box | 164 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm, feet hovering 1-6 cm: 44 frames | 0 shaky frames, limits 0 |  | OK |
+| woman__stretch_yawn | 92 | floor 0, props 0, self 0, knee/elbow 0, slide 0.74 cm, feet hovering 1-6 cm: 64 frames | 0 shaky frames, limits 0 |  | OK |
+| woman__idle | 120 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm, feet hovering 1-6 cm: 0 frames | 0 shaky frames, limits 0 | take trimmed to 0.93-5.13 s (source glitch); edge frames cropped | OK |
+| woman__idle_pacing | 269 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm, feet hovering 1-6 cm: 78 frames | 0 shaky frames, limits 0 |  | OK |
+| woman__idle_standing | 361 | floor 0, props 0, self 0, knee/elbow 0, slide 0.49 cm, feet hovering 1-6 cm: 295 frames | 0 shaky frames, limits 0 |  | OK |
+| woman__look_around | 272 | floor 0, props 0, self 0, knee/elbow 0, slide 4.38 cm, feet hovering 1-6 cm: 144 frames | 0 shaky frames, limits 0 |  | BROKEN: right foot pivots on the spot while she turns round - a shoe point travels 4.4 cm on the floor (a pivot, but over the 1 cm slide rule); use a different turn or re-plant per shot |
+| woman__laugh | 190 | floor 0, props 0, self 0, knee/elbow 0, slide 0.69 cm, feet hovering 1-6 cm: 120 frames | 0 shaky frames, limits 0 |  | OK |
+| woman__cry | 238 | floor 0, props 0, self 0, knee/elbow 0, slide 0.33 cm, feet hovering 1-6 cm: 196 frames | 0 shaky frames, limits 0 |  | OK |
+| woman__argue | 287 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm, feet hovering 1-6 cm: 80 frames | 0 shaky frames, limits 0 |  | OK |
+| woman__sad | 361 | floor 0, props 0, self 0, knee/elbow 0, slide 0.48 cm, feet hovering 1-6 cm: 232 frames | 0 shaky frames, limits 0 |  | OK |
+| woman__joy | 361 | floor 0, props 0, self 0, knee/elbow 0, slide 0.46 cm, feet hovering 1-6 cm: 93 frames | 0 shaky frames, limits 0 |  | OK |
+| woman__scared | 361 | floor 0, props 0, self 0, knee/elbow 0, slide 0.67 cm, feet hovering 1-6 cm: 263 frames | 0 shaky frames, limits 0 |  | OK |
+| woman__idle_still | 341 | floor 0, props 0, self 0, knee/elbow 0, slide 0.5 cm, feet hovering 1-6 cm: 282 frames | 0 shaky frames, limits 0 |  | OK |
+| woman__cheer | 204 | floor 0, props 0, self 0, knee/elbow 0, slide 0.62 cm, feet hovering 1-6 cm: 104 frames | 0 shaky frames, limits 0 |  | OK |
+| woman__walk_frustrated | 361 | floor 0, props 0, self 0, knee/elbow 0, slide 0.96 cm, feet hovering 1-6 cm: 139 frames | 0 shaky frames, limits 0 |  | OK |
+| woman__walk_frustrated_2 | 361 | floor 0, props 0, self 0, knee/elbow 0, slide 0.58 cm, feet hovering 1-6 cm: 176 frames | 4 shaky frames, limits 0 | edge frames cropped | BROKEN: both forearms/hands flip for 4 frames (source marker glitch inside the 12 s section; the last 10 frames were also cropped) - use 'walk_frustrated' or re-retarget another section |
+| woman__buy_handover | 179 | floor 0, props 0, self 0, knee/elbow 0, slide 0.34 cm, feet hovering 1-6 cm: 165 frames | 0 shaky frames, limits 0 |  | OK |
+| woman__pay_handover | 240 | floor 0, props 0, self 0, knee/elbow 0, slide 13.36 cm, feet hovering 1-6 cm: 55 frames | 0 shaky frames, limits 0 |  | BROKEN: right foot shuffles 13 cm along the floor during the weight shift (the actor drags the foot); use frames before/after the shuffle |
+| woman__pass_object | 229 | floor 0, props 0, self 0, knee/elbow 0, slide 0.68 cm, feet hovering 1-6 cm: 0 frames | 0 shaky frames, limits 0 |  | OK |
+| woman__binoculars | 317 | floor 0, props 0, self 0, knee/elbow 0, slide 0.77 cm, feet hovering 1-6 cm: 264 frames | 0 shaky frames, limits 0 |  | OK |
+| woman__look_at_device | 246 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm, feet hovering 1-6 cm: 174 frames | 0 shaky frames, limits 0 |  | OK |
+| woman__two_hand_work | 359 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm, feet hovering 1-6 cm: 232 frames | 0 shaky frames, limits 0 |  | OK |
+| woman__point | 361 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm, feet hovering 1-6 cm: 141 frames | 0 shaky frames, limits 0 |  | OK |
+| woman__quarrel | 361 | floor 0, props 0, self 0, knee/elbow 0, slide 0.72 cm, feet hovering 1-6 cm: 205 frames | 0 shaky frames, limits 0 |  | OK |
+| woman__jockey_ride | 67 | floor 0, props 0, self 0, knee/elbow 0, slide 0.35 cm, feet hovering 1-6 cm: 56 frames | 0 shaky frames, limits 0 |  | OK |
+| woman__kneel | 202 | floor 0, props 0, self 0, knee/elbow 0, slide 0.56 cm, feet hovering 1-6 cm: 114 frames | 0 shaky frames, limits 0 |  | OK |
+| woman__place_object | 283 | floor 0, props 0, self 0, knee/elbow 0, slide 0.21 cm, feet hovering 1-6 cm: 179 frames | 0 shaky frames, limits 0 |  | OK |
+| woman__drag_heavy | 212 | floor 0, props 0, self 0, knee/elbow 0, slide 0.73 cm, feet hovering 1-6 cm: 33 frames | 4 shaky frames, limits 0 |  | BROKEN: left forearm vibrates for 4 frames (36 deg/frame^2) during the hard pull at ~3.9 s of the take |
+| woman__sit_ground | 361 | floor 0, props 0, self 0, knee/elbow 0, slide 0.69 cm, feet hovering 1-6 cm: 0 frames | 0 shaky frames, limits 0 |  | OK |
+| woman__surprised | 361 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm, feet hovering 1-6 cm: 205 frames | 0 shaky frames, limits 0 |  | OK |
+| woman__laugh_2 | 108 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm, feet hovering 1-6 cm: 76 frames | 0 shaky frames, limits 0 | take trimmed to 0.0-4.23 s (source glitch); edge frames cropped | OK |
+| woman__dig | 227 | floor 0, props 0, self 0, knee/elbow 0, slide 0.68 cm, feet hovering 1-6 cm: 133 frames | 0 shaky frames, limits 0 |  | OK |
+| woman__dig_hole | 168 | floor 0, props 0, self 0, knee/elbow 0, slide 0.0 cm, feet hovering 1-6 cm: 43 frames | 0 shaky frames, limits 0 | take trimmed to 0.0-5.57 s (source glitch) | OK |
 
 ## Idles
-- `woman__idle_stand` (10 s): CMU 113_21 "Standing Still" - breathing, small weight shifts; upper body smoothed
-  extra-calm, head/neck kept at 35 % of the clip's motion around the rest pose (tiny settles only, looks ahead),
-  blinks every 2-6 s (4-frame eased blink).
+- `woman__idle_stand` (~10 s): CMU 111_28 "Standing still" 6.0-15.8 s - arms relaxed at the sides, breathing, small
+  weight shifts; upper body smoothed extra-calm, lean removed (weight over the feet), head pitch + roll levelled
+  (25 % of the original settles kept), grounded per frame (soles on the floor), blinks every 2-6 s (4-frame eased blink).
+  Known: slow foot drift (see the table).
 - `woman__idle_sit` (~8 s): the calm seated start (1.6 s) of CMU 111_09 played at 0.6x forward / backward / forward
-  (real seated mocap, no frozen frame), same calm head, blinks; chair size in `action["prop_boxes"]`.
+  (real seated mocap, no frozen frame), same calm head, grounded, blinks; chair size in `action["prop_boxes"]`.
+  Known: slow foot drift (see the table).
 
 ## Asset licences (all CC0)
 | part | source | licence |

@@ -73,6 +73,54 @@ def level_head(act, f0, f1, target=2.0):
     libtools.smooth_action(act, 1.5, per_bone={"Head": 1.5}, skip=set(b.name for b in rig.pose.bones if b.name != "Head"))
 
 
+def lift_shuffles(name, res, height=0.022):
+    """grounded feet that shuffle on the floor -> small lifted re-plant steps (leg IK), like the library pipeline"""
+    import libtools as L
+    out = []
+    for it in range(3):
+        sl, bad = L.foot_slide(rig, *res.frames, runs=True)
+        if not bad:
+            break
+        L.sync_result(rig, res)
+        out.append(L.lift_drags(rig, res, bad, height=height))
+        mocap.write_action(res.T, res.M, res.hips, res.frames[0], name)
+        L.own_action(rig, name)
+        L.strip_bones(rig.animation_data.action, common.face_bones())
+    return out
+
+
+def _desc(T, i, root):
+    p = T.parent[i]
+    while p >= 0:
+        if p == root:
+            return True
+        p = T.parent[p]
+    return False
+
+
+def lock_feet(name, res):
+    """idle = no steps: each ankle is locked to its average position for the whole clip (two-bone leg IK, the foot
+    keeps its own rotation) so the planted shoes can neither slide nor hover"""
+    import libtools as L
+    L.sync_result(rig, res)
+    M = res.M
+    for s_ in ("Left", "Right"):
+        P = mocap.target_fk(res.T, M, res.hips)
+        a = P[:, res.T.map[s_ + 'Foot']]
+        tgt = np.repeat(np.median(a, axis=0)[None], len(a), 0)
+        M = mocap.leg_ik(res.T, M, res.hips, s_, tgt, P)
+        # the whole foot (and toes) keeps one world orientation too -> the shoe is completely planted
+        fi = res.T.map[s_ + 'Foot']
+        k = len(M) // 2
+        sub = [fi] + [i for i in range(len(res.T.parent)) if _desc(res.T, i, fi)]
+        for i in sub:
+            M[:, i] = M[k, i]
+    res.M = M
+    mocap.write_action(res.T, res.M, res.hips, res.frames[0], name)
+    L.own_action(rig, name)
+    L.strip_bones(rig.animation_data.action, common.face_bones())
+
+
 def finish(name, res, r, obstacles=()):
     act = rig.animation_data.action
     act["prop_boxes"] = json.dumps({o.name: [round(x, 3) for x in o.location] + [round(x, 3) for x in o.dimensions]
@@ -89,7 +137,11 @@ libtools.smooth_action(rig.animation_data.action, 2.0, skip={"Hips", "LeftUpLeg"
                                                             "RightLeg", "LeftFoot", "RightFoot"})
 calm_head(rig.animation_data.action)
 pipeline.process(rig, res, "woman__idle_stand", r, lying=False, obstacles=[], T=T)
+libtools.lean_fix(rig, rig.animation_data.action, *res.frames)
 libtools.level_head(rig, rig.animation_data.action, *res.frames, keep=0.25)
+r["ground_cm"] = libtools.ground(rig, rig.animation_data.action, *res.frames)
+
+libtools.compress(rig.animation_data.action)
 blinks(*res.frames, seed=3)
 finish("woman__idle_stand", res, r)
 rig.animation_data.action = None
@@ -120,6 +172,13 @@ libtools.smooth_action(rig.animation_data.action, 2.0, skip={"Hips", "LeftUpLeg"
 calm_head(rig.animation_data.action)
 pipeline.process(rig, res, "woman__idle_sit", r, lying=False, obstacles=chair, T=T)
 libtools.level_head(rig, rig.animation_data.action, *res.frames, keep=0.25)
+g = libtools.ground(rig, rig.animation_data.action, *res.frames, target=0.004)
+for o in chair:                       # the seat goes down with her, so she still sits ON it
+    o.location.z -= g[0] / 100
+bpy.context.view_layer.update()
+r["ground_cm"] = g
+
+libtools.compress(rig.animation_data.action)
 blinks(*res.frames, seed=5)
 finish("woman__idle_sit", res, r, chair)
 for o in chair:

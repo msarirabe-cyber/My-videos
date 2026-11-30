@@ -108,7 +108,7 @@ pose(rig, "point", best_frame(rig, "point", reach))
 # relaxed: gentle curl, pinky most, thumb resting beside the index (CLAUDE 10.8)
 fingers(rig, "Right", {"Index": (6, 10, 6), "Middle": (9, 12, 8), "Ring": (12, 15, 10), "Pinky": (15, 18, 12)}, (4, 8, 6))
 c, d, n, k = palm(rig, "Right")
-view = (n.cross(d)).normalized() * 0.6 + Vector((0, 0, 0.3)) + (-n) * 0.5
+view = (n.cross(d)).normalized() * 0.6 + Vector((0, 0, 0.05)) + (-n) * 0.5
 view = Vector((view.x, view.y, view.z))
 shot("1_relaxed", c, view, 0.36)
 core = props.handle(c + n * (0.012 + 0.012), k)          # 1.5 cm core in the palm -> a natural closed fist
@@ -187,4 +187,4 @@ grip.autogrip(rig2, "Right", [bpy.data.objects["Woman"]])
 print("SHAKE1", grip.contact_report(rig, "Right", [body2]))
 c1, d1, n1, k1 = palm(rig, "Right")
 side_ = Vector((1, 0, 0)) if (c1 - (rig.matrix_world @ rig.pose.bones["Hips"].head)).x < 0 else Vector((-1, 0, 0))
-shot("6_handshake", c1, side_ * -1 + Vector((0, -0.35, 0.3)), 0.5, 45)
+shot("6_handshake", c1, side_ * -1 + Vector((0, -0.35, 0.3)), 0.42, 45)

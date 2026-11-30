@@ -15,7 +15,8 @@ def row(name, r):
     f = r.get("frames", [1, 1]); n = f[1] - f[0] + 1
     c = r.get("check", {})
     chk = (f"floor {c.get('floor', 0)}, props {sum(c.get('props', {}).values())}, self {sum(c.get('self', {}).values())}, "
-           f"knee/elbow {sum(c.get('joints', {}).values())}, slide {max(r.get('slide_cm', {'a': 0}).values())} cm")
+           f"knee/elbow {sum(c.get('joints', {}).values())}, slide {max(r.get('slide_cm', {'a': 0}).values())} cm, "
+           f"feet hovering 1-6 cm: {r.get('float_frames', '-')} frames")
     jit = f"{r.get('jitter_bad', 0)} shaky frames, limits {sum(r.get('joints', {}).values())}"
     notes = []
     if r.get("trimmed"):
@@ -36,7 +37,7 @@ idle_rows = [row(k.replace("woman__", ""), v).replace("woman__woman__", "woman__
 ok = sum(1 for n in order if n in R and R[n].get("fails", 1) == 0)
 txt = open(os.path.join(D, "scripts", "README_head.md")).read()
 txt = txt.replace("{OK}", str(ok)).replace("{N}", str(len(rows)))
-txt += "\n| action | frames (30 fps) | mocap.check (final pose) | jitter / joint-limit scan | notes | result |\n|---|---|---|---|---|---|\n"
+txt += "\n| action | frames (30 fps) | mocap.check (final pose) + foot scans | jitter / joint-limit scan | notes | result (excl. hover) |\n|---|---|---|---|---|---|\n"
 txt += "\n".join(idle_rows + rows) + "\n"
 txt += open(os.path.join(D, "scripts", "README_tail.md")).read()
 open(os.path.join(D, "README.md"), "w").write(txt)

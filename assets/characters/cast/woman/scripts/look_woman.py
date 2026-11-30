@@ -136,7 +136,8 @@ def apply():
                 am = _new(nt_, 'ShaderNodeMath', (0, -100), operation='MULTIPLY'); am.inputs[1].default_value = 0.6
                 nt_.links.new(tx.outputs['Alpha'], am.inputs[0]); nt_.links.new(am.outputs[0], bsl.inputs['Alpha'])
             elif "teeth" in n:
-                simple_material(m, "teeth.png", 0.25)
+                # brighter, natural off-white teeth (reviewer: a dark grey block showed at the mouth corner)
+                simple_material(m, "teeth.png", 0.22, tint=(1.45, 1.4, 1.3))
             elif "tongue" in n:
                 simple_material(m, "tongue01_diffuse.png", 0.35)
             else:

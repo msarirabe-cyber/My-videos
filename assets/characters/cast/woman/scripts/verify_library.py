@@ -52,13 +52,14 @@ for act in sorted(acts, key=lambda x: x.name):
             bpy.context.view_layer.update(); obst.append(o)
     sm = libtools.scan_motion(rig, f0, f1, T)
     sl = libtools.foot_slide(rig, f0, f1)
+    fl = libtools.float_frames2(rig, f0, f1)
     chk = mocap.check(rig, res, obstacles=obst, floor_tol=0.01, verbose=False)
     r = dict(frames=[f0, f1], jitter_bad=len(sm["jitter_bad"]), joints={k: len(v) for k, v in sm["joints"].items()},
              slide_cm=sl, floor=len(chk["floor"]), props={k: len(v) for k, v in chk["props"].items()},
              self={k: v[0] for k, v in chk["self"].items()}, kneeelbow={k: len(v) for k, v in chk["joints"].items()},
-             jitter_max={b: v[:2] for b, v in sm["jitter"].items()})
+             jitter_max={b: v[:2] for b, v in sm["jitter"].items()}, float=len(fl))
     r["fails"] = (r["jitter_bad"] + sum(r["joints"].values()) + r["floor"] + sum(r["props"].values())
-                  + sum(r["self"].values()) + sum(r["kneeelbow"].values()) + sum(1 for v in sl.values() if v > 1.0))
+                  + sum(r["self"].values()) + sum(r["kneeelbow"].values()) + sum(1 for v in sl.values() if v > 1.0) + r["float"])
     out[act.name] = r
     print("VERIFY", act.name, r["fails"], flush=True)
     for o in obst:

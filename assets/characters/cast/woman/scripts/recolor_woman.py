@@ -52,11 +52,13 @@ out = a.copy()
 rng = np.random.default_rng(1)
 weave = 1 + 0.04 * blur(rng.random(L.shape).astype(np.float32), 0.7) - 0.02    # fine knit, no logo
 out[tee] = (weave[..., None] * np.array([0.42, 0.17, 0.19]))[tee]
-# jeans: keep the denim, replace the brown leather label with denim colour, darken a little
+# jeans: keep the denim weave but tame the bleached wash (reviewer: light patches on the shins), no label
 brown = jeans & (r > b + 0.02)
 den = np.median(a[jeans & ~brown], axis=0)
-out[brown] = den
-out[jeans] = out[jeans] * np.array([0.85, 0.9, 0.95])
+medL = np.median(L[jeans & ~brown])
+k = np.clip(L / medL, 0.2, 3.0) ** 0.35       # soft contrast compression (no flat areas)
+fine = 1.0
+out[jeans] = ((k * fine)[..., None] * den * np.array([0.85, 0.9, 0.95]))[jeans]
 # www.makehuman.org text + all empty atlas background -> cloth colour (no grey patches at UV seams / hems)
 out[(yy > 0.95) & (xx > 0.6)] = den * np.array([0.85, 0.9, 0.95])
 out[bg & (yy >= 0.43)] = den * np.array([0.85, 0.9, 0.95])
@@ -66,7 +68,9 @@ save(out, f"{OUT}/woman_casual_diffuse.png")
 # ---------- work: male_casualsuit01 (shirt + trousers + belt)
 a = load(f"{D}/clothes/male_casualsuit01/male_casualsuit01_diffuse.png")
 L = lum(a); yy, xx = grid(a)
-pants = (xx > 0.36) & (xx < 0.72)
+r_, g_, b_ = a[..., 0], a[..., 1], a[..., 2]
+pants = (xx > 0.34) & (xx < 0.74)
+pants |= (r_ > b_ - 0.02) & (L > 0.08)          # brown/grey hem + shoe-side pieces -> trouser colour, not shirt blue
 belt = pants & (L < 0.12) & ((yy < 0.11) | ((yy > 0.5) & (yy < 0.6)))
 out = cloth(L, ~pants, (0.55, 0.63, 0.74), 0.75, 1.2, 4, 0.2)               # pale blue blouse
 out[pants] = cloth(L, pants, (0.05, 0.05, 0.058), 0.7, 1.3, 3, 0.3)[pants]  # charcoal trousers

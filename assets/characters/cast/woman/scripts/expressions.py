@@ -44,11 +44,12 @@ CONTROLS = {
                                      "mouthUpperUpLeft": 0.1, "mouthUpperUpRight": 0.1}),
     "viseme_EE": ({"JawDrop": 0.12, "MouthLeftPullSide": 0.3, "MouthRightPullSide": 0.3},
                   {"jawOpen": 0.06, "mouthStretchLeft": 0.25, "mouthStretchRight": 0.25}),
-    "viseme_O": ({"JawDrop": 0.4, "LipsKiss": 0.45}, {"jawOpen": 0.18, "mouthFunnel": 0.6, "mouthPucker": 0.25}),
+    "viseme_O": ({"JawDrop": 0.45, "LipsKiss": 1.0}, {"jawOpen": 0.2, "mouthFunnel": 0.8, "mouthPucker": 0.55}),
     "viseme_OO": ({"JawDrop": 0.08, "LipsKiss": 0.45}, {"mouthPucker": 0.45, "mouthFunnel": 0.15}),
     "viseme_FV": ({"lowerLipUp": 0.5}, {"mouthRollLower": 0.35, "mouthUpperUpLeft": 0.1, "mouthUpperUpRight": 0.1}),
     "viseme_MBP": ({}, {"mouthPressLeft": 0.4, "mouthPressRight": 0.4, "mouthClose": 0.3}),
     "lips_press": ({}, {"mouthPressLeft": 0.35, "mouthPressRight": 0.35}),
+    "teeth_show": ({"UpperLipUp": 0.5}, {"mouthUpperUpLeft": 0.45, "mouthUpperUpRight": 0.45}),
     "cheeks_up": ({**lr("CheekUp", 0.5)}, {"cheekSquintLeft": 0.25, "cheekSquintRight": 0.25}),
     "cheek_puff": ({"CheeksPump": 0.5}, {"cheekPuff": 0.4}),
     "sneer": ({"NoseWrinkler": 0.7, "UpperLipUp": 0.45}, {"noseSneerLeft": 0.55, "noseSneerRight": 0.55,
@@ -65,7 +66,7 @@ CONTROLS = {
 PRESETS = {
     "neutral": {},
     "smile": {"smile": 0.75, "cheeks_up": 0.3},
-    "big_smile": {"smile": 1.25, "cheeks_up": 1.0, "mouth_open": 0.55, "squint": 0.4, "brows_inner_up": 0.15},
+    "big_smile": {"smile": 1.3, "cheeks_up": 1.1, "squint": 0.45, "brows_inner_up": 0.15},     # broad, lips closed
     "shock": {"brows_up": 1.3, "eyes_wide": 1.2, "jaw_open": 0.9, "viseme_O": 0.35},
     "sad": {"brows_inner_up": 0.9, "frown": 0.9, "look_down": 0.35, "blink": 0.12},
     "angry": {"brows_down": 1.0, "squint": 0.4, "lips_press": 0.8, "frown": 0.35, "sneer": 0.15},
@@ -77,6 +78,7 @@ PRESETS = {
     "look_left": {"look_left": 1.0},
     "look_right": {"look_right": 1.0},
     "warm_smile": {"smile": 0.6, "cheeks_up": 0.25, "brows_inner_up": 0.1},
+    "disappointed": {"brows_down": 0.45, "brows_inner_up": 0.35, "lips_press": 0.6, "frown": 0.3},
 }
 SHEET = ["neutral", "smile", "big_smile", "shock", "sad", "angry", "disgusted", "blink", "talk", "talk_O",
          "look_left", "look_right"]

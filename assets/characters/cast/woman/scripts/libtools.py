@@ -442,3 +442,157 @@ def level_head(rig, act, f0, f1, target=2.0, keep=0.0, roll=True):
     for i in range(4):
         _set(fcs[i], np.array([[f0 + k, vals[k][i]] for k in range(len(vals))]))
     smooth_action(act, 0.0, per_bone={"Head": 1.5})
+
+
+def _dense(fc, f0, f1):
+    x = np.arange(f0, f1 + 1, dtype=float)
+    return x, np.array([fc.evaluate(f) for f in x])
+
+
+def ground(rig, act, f0, f1, airborne=0.06, constant=False, sigma=2.0, upright_only=False, target=0.0015):
+    """nothing floats (CLAUDE 5): move the whole body down/up so the lowest shoe point rests on the floor
+    (0-3 mm) on every frame a foot is on the ground; frames where both feet are higher than `airborne`
+    (jumps, steps over) are left alone, eased. constant=True: one offset for the whole clip (seated clips,
+    so the body keeps its contact with the fitted seat). Returns (median offset cm, max offset cm)."""
+    sc = bpy.context.scene
+    m, hz = [], []
+    for f in range(f0, f1 + 1):
+        sc.frame_set(f)
+        m.append(_shoe_points(rig, bpy.context.evaluated_depsgraph_get())[:, 2].min())
+        hz.append((rig.matrix_world @ rig.pose.bones["Hips"].head).z)
+    m, hz = np.array(m), np.array(hz)
+    on = m < airborne
+    if not on.any():
+        return 0.0, 0.0
+    pass
+    if constant:
+        off = np.full(len(m), np.median(m[on]) - target)
+    else:
+        off = np.where(on, m - target, np.nan)
+        idx = np.arange(len(m))
+        off = np.interp(idx, idx[on], off[on])          # airborne frames: interpolate between contacts
+        if upright_only:                                # falls / lying: only while she is still upright
+            off = np.where(hz > 0.6, off, 0.0)
+        off = gaussian_filter1d(off, sigma, mode='nearest')
+        off = np.minimum(off, m - 0.0005)               # never push a shoe through the floor
+    # world z offset -> Hips bone local location
+    from mathutils import Vector
+    hb = rig.data.bones["Hips"]
+    Rinv = (rig.matrix_world.to_3x3() @ hb.matrix_local.to_3x3()).inverted()
+    dl = np.array([list(Rinv @ Vector((0, 0, -o))) for o in off])
+    for i in range(3):
+        fc = act.fcurves.find('pose.bones["Hips"].location', index=i)
+        x, y = _dense(fc, f0, f1)
+        _set(fc, np.stack([x, y + dl[:, i]], 1))
+    return round(float(np.median(off)) * 100, 2), round(float(np.abs(off).max()) * 100, 2)
+
+
+def float_frames(rig, f0, f1, airborne=0.06, tol=0.01):
+    """frames where a foot should be on the floor (lowest shoe point below `airborne`) but floats > tol"""
+    sc = bpy.context.scene
+    bad = []
+    for f in range(f0, f1 + 1):
+        sc.frame_set(f)
+        z = _shoe_points(rig, bpy.context.evaluated_depsgraph_get())[:, 2].min()
+        if tol < z < airborne:
+            bad.append((f, round(float(z) * 100, 1)))
+    return bad
+
+
+def lean_fix(rig, act, f0, f1, keep=0.2):
+    """weight over the feet (CLAUDE 10.10): pitch the lowest spine bone so the neck is above the middle of the
+    feet (sagittal plane); keep = fraction of the original lean kept. Feet are not moved."""
+    from mathutils import Quaternion, Vector
+    sc = bpy.context.scene
+    pb = rig.pose.bones["Spine"]
+    mw = rig.matrix_world
+
+    def lean():
+        P = lambda b: mw @ rig.pose.bones[b].head
+        feet = (P("LeftFoot") + P("RightFoot")) / 2
+        lr = P("LeftUpLeg") - P("RightUpLeg")
+        fwd = Vector((0, 0, 1)).cross(lr).normalized() * -1
+        v = P("Neck") - feet
+        return math.degrees(math.atan2(v.dot(fwd), v.z))
+    sc.frame_set(f0)
+    q0 = pb.rotation_quaternion.copy(); a0 = lean()
+    pb.rotation_quaternion = q0 @ Quaternion((1, 0, 0), math.radians(5)); bpy.context.view_layer.update()
+    gain = (lean() - a0) / 5.0
+    pb.rotation_quaternion = q0; bpy.context.view_layer.update()
+    vals = []
+    for f in range(f0, f1 + 1):
+        sc.frame_set(f)
+        q = pb.rotation_quaternion.copy()
+        corr = -lean() * (1 - keep) / (gain or 1)
+        vals.append(q @ Quaternion((1, 0, 0), math.radians(corr)))
+    fcs = [act.fcurves.find('pose.bones["Spine"].rotation_quaternion', index=i) for i in range(4)]
+    for i in range(4):
+        _set(fcs[i], np.array([[f0 + k, vals[k][i]] for k in range(len(vals))]))
+    smooth_action(act, 0.0, per_bone={"Spine": 2.0})
+
+
+def plant_floor(rig, res, name, strip=(), reach=0.012, target=0.0015):
+    """per foot: when its shoe is within `reach` of the floor, move that ankle up/down (two-bone leg IK, hips
+    untouched) so the lowest shoe point rests on the floor; eased in/out with the height so lifted steps stay.
+    Rewrites the action (face keys are stripped - add face keys afterwards)."""
+    import mocap
+    sc = bpy.context.scene
+    f0, f1 = res.frames
+    F = f1 - f0 + 1
+    dz = {"Left": np.zeros(F), "Right": np.zeros(F)}
+    for k, f in enumerate(range(f0, f1 + 1)):
+        sc.frame_set(f)
+        P = _shoe_points(rig, bpy.context.evaluated_depsgraph_get())
+        mw = rig.matrix_world
+        hl = np.array(mw @ rig.pose.bones["LeftFoot"].head); hr = np.array(mw @ rig.pose.bones["RightFoot"].head)
+        side = np.linalg.norm(P - hl, axis=1) < np.linalg.norm(P - hr, axis=1)
+        for s, msk in (("Left", side), ("Right", ~side)):
+            z = P[msk, 2].min()
+            w = np.clip((reach + 0.01 - z) / 0.01, 0, 1)
+            dz[s][k] = (target - z) * w
+    sync_result(rig, res)
+    M = res.M
+    for s in dz:
+        d = gaussian_filter1d(dz[s], 1.0, mode='nearest')
+        if np.abs(d).max() < 0.0005:
+            continue
+        Pp = mocap.target_fk(res.T, M, res.hips)
+        tgt = Pp[:, res.T.map[s + 'Foot']].copy(); tgt[:, 2] += d
+        M = mocap.leg_ik(res.T, M, res.hips, s, tgt, Pp)
+    res.M = M
+    mocap.write_action(res.T, res.M, res.hips, f0, name)
+    act = own_action(rig, name)
+    strip_bones(act, strip)
+    return {s: round(float(np.abs(v).max()) * 100, 2) for s, v in dz.items()}
+
+
+def float_frames2(rig, f0, f1, tol=0.01, airborne=0.06, still=0.006, run=4, min_hips=0.35):
+    """FLOATING = the body is supported by a foot (lowest shoe point 1-6 cm up) but that foot is standing still
+    (moves < 6 mm/frame) for >= 4 frames - a planted foot hovering. Flight phases of runs/jumps (feet moving) and
+    lying on the floor (hips below 35 cm) are not floating."""
+    sc = bpy.context.scene
+    low, spd, hz = [], [], []
+    prev = None
+    for f in range(f0, f1 + 1):
+        sc.frame_set(f)
+        P = _shoe_points(rig, bpy.context.evaluated_depsgraph_get())
+        i = int(np.argmin(P[:, 2]))
+        low.append(P[i, 2])
+        spd.append(0.0 if prev is None else float(np.linalg.norm(P[i] - prev[i])) if len(prev) == len(P) else 0.0)
+        prev = P
+        hz.append((rig.matrix_world @ rig.pose.bones["Hips"].head).z)
+    low, spd, hz = np.array(low), np.array(spd), np.array(hz)
+    cand = (low > tol) & (low < airborne) & (spd < still) & (hz > min_hips)
+    bad = np.zeros(len(cand), bool)
+    k = 0
+    while k < len(cand):
+        if cand[k]:
+            j = k
+            while j + 1 < len(cand) and cand[j + 1]:
+                j += 1
+            if j - k + 1 >= run:
+                bad[k:j + 1] = True
+            k = j + 1
+        else:
+            k += 1
+    return [(f0 + i, round(float(low[i]) * 100, 1)) for i in np.nonzero(bad)[0]]

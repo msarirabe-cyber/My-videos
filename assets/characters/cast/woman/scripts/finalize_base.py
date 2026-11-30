@@ -17,6 +17,11 @@ print("SLIM work", slim_clothes.slim(body, bpy.data.objects["Woman.male_casualsu
 print("SLIM jacket", slim_clothes.slim(body, bpy.data.objects["Woman.male_casualsuit05"], ease=0.016, keep=0.3))
 rig.data.pose_position = pp; bpy.context.view_layer.update()
 outfits.set_outfit(rig, "casual")
+import json as _j
+for _n, _objs in _j.loads(rig["outfits"])["objects"].items():      # obj["outfit"] tag on every outfit mesh
+    for _o in _objs:
+        if _o in bpy.data.objects:
+            bpy.data.objects[_o]["outfit"] = _n
 expressions.set(rig, "neutral")
 bpy.context.scene.render.fps = 30
 bpy.ops.wm.save_as_mainfile(filepath=a[1], compress=True)

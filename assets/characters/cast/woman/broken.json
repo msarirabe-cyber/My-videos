@@ -11,5 +11,7 @@
  "get_up_from_floor_2": "shoe 1.2 cm below the floor on 2 frames while pushing up from the ground",
  "walk_frustrated_2": "both forearms/hands flip for 4 frames (source marker glitch inside the 12 s section; the last 10 frames were also cropped) - use 'walk_frustrated' or re-retarget another section",
  "sit_on_stool": "high-stool clip: right hand 5 cm into the thigh on 5 frames, right foot slides 7 cm, shoe 6 cm into the floor on 2 frames (no stool rung fitted)",
- "walk_excited": "left arm 4-frame vibration (5 deg/frame^2) and the shoe 1.1 cm below the floor on 1 frame"
+ "walk_excited": "left arm 4-frame vibration (5 deg/frame^2) and the shoe 1.1 cm below the floor on 1 frame",
+ "idle_stand": "grounded (0 hovering frames, 0 floor, 0 jitter, 0 joint) but the CMU 111_28 left foot drifts slowly ~15 cm over the 10 s on the floor (source marker drift: with the original 1.5 cm hover it was invisible to the slide scan). Fine for stills / short holds; for long holds use a 2-3 s section or lock the feet per shot",
+ "idle_sit": "grounded, on the fitted seat, but the feet drift ~7-11 cm along the floor over the 8 s (source drift of the seated CMU take); fine for stills / short holds"
 }

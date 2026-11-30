@@ -250,7 +250,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 212
  },
  "climb_ladder_2": {
   "clip": "climb_ladder_2",
@@ -622,7 +623,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 73
  },
  "lay_down": {
   "clip": "lay_down",
@@ -868,7 +870,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 25
  },
  "joy": {
   "clip": "joy",
@@ -1121,7 +1124,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 93
  },
  "two_hand_work": {
   "clip": "two_hand_work",
@@ -1370,7 +1374,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 232
  },
  "surprised": {
   "clip": "surprised",
@@ -1623,7 +1628,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 205
  },
  "dig_hole": {
   "clip": "dig_hole",
@@ -1896,7 +1902,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 43
  },
  "look_around": {
   "clip": "look_around",
@@ -2165,7 +2172,8 @@
     ]
    },
    "fails": 1
-  }
+  },
+  "float_frames": 144
  },
  "pay_handover": {
   "clip": "pay_handover",
@@ -2438,7 +2446,8 @@
     ]
    },
    "fails": 1
-  }
+  },
+  "float_frames": 55
  },
  "laugh_2": {
   "clip": "laugh_2",
@@ -2720,7 +2729,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 76
  },
  "cheer": {
   "clip": "cheer",
@@ -2976,7 +2986,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 104
  },
  "idle": {
   "clip": "idle",
@@ -3259,7 +3270,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 0
  },
  "pick_up_box": {
   "clip": "pick_up_box",
@@ -3511,7 +3523,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 44
  },
  "walk_sad": {
   "clip": "walk_sad",
@@ -3760,7 +3773,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 74
  },
  "walk_stumble": {
   "clip": "walk_stumble",
@@ -4006,7 +4020,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 15
  },
  "phone_answer": {
   "clip": "phone_answer",
@@ -4245,7 +4260,8 @@
     ]
    },
    "fails": 1
-  }
+  },
+  "float_frames": 20
  },
  "jump_up": {
   "clip": "jump_up",
@@ -4505,7 +4521,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 39
  },
  "shrug_2": {
   "clip": "shrug_2",
@@ -4758,7 +4775,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 0
  },
  "jockey_ride": {
   "clip": "jockey_ride",
@@ -5002,7 +5020,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 56
  },
  "run_short": {
   "clip": "run_short",
@@ -5241,7 +5260,8 @@
     ]
    },
    "fails": 4
-  }
+  },
+  "float_frames": 0
  },
  "walk_drunk_2": {
   "clip": "walk_drunk_2",
@@ -5494,7 +5514,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 193
  },
  "climb_stairs_2": {
   "clip": "climb_stairs_2",
@@ -5743,7 +5764,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 70
  },
  "point_direct_traffic": {
   "clip": "point_direct_traffic",
@@ -5995,7 +6017,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 238
  },
  "scared": {
   "clip": "scared",
@@ -6244,7 +6267,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 263
  },
  "point": {
   "clip": "point",
@@ -6504,7 +6528,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 141
  },
  "idle_still": {
   "clip": "idle_still",
@@ -6749,7 +6774,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 282
  },
  "walk_sneak": {
   "clip": "walk_sneak",
@@ -6993,7 +7019,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 108
  },
  "drink_coffee": {
   "clip": "drink_coffee",
@@ -7238,7 +7265,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 264
  },
  "idle_pacing": {
   "clip": "idle_pacing",
@@ -7487,7 +7515,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 78
  },
  "dig": {
   "clip": "dig",
@@ -7732,7 +7761,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 133
  },
  "walk": {
   "clip": "walk",
@@ -7977,7 +8007,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 54
  },
  "laugh": {
   "clip": "laugh",
@@ -8229,7 +8260,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 120
  },
  "climb_stairs": {
   "clip": "climb_stairs",
@@ -8474,7 +8506,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 13
  },
  "fall_banana_slip": {
   "clip": "fall_banana_slip",
@@ -8720,7 +8753,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 67
  },
  "walk_happy": {
   "clip": "walk_happy",
@@ -8964,7 +8998,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 0
  },
  "walk_to_run": {
   "clip": "walk_to_run",
@@ -9217,7 +9252,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 43
  },
  "stretch_yawn": {
   "clip": "stretch_yawn",
@@ -9456,7 +9492,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 64
  },
  "jump_forward": {
   "clip": "jump_forward",
@@ -9705,7 +9742,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 21
  },
  "run_start": {
   "clip": "run_start",
@@ -9965,7 +10003,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 20
  },
  "run_to_stop": {
   "clip": "run_to_stop",
@@ -10217,7 +10256,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 21
  },
  "walk_sneaky_2": {
   "clip": "walk_sneaky_2",
@@ -10477,7 +10517,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 252
  },
  "get_up_from_floor": {
   "clip": "get_up_from_floor",
@@ -10738,7 +10779,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 7
  },
  "idle_standing": {
   "clip": "idle_standing",
@@ -10991,7 +11033,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 295
  },
  "walk_frustrated": {
   "clip": "walk_frustrated",
@@ -11244,7 +11287,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 139
  },
  "quarrel": {
   "clip": "quarrel",
@@ -11497,7 +11541,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 205
  },
  "tv_channel_surf": {
   "clip": "tv_channel_surf",
@@ -11737,7 +11782,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 291
  },
  "drag_heavy": {
   "clip": "drag_heavy",
@@ -11996,7 +12042,8 @@
     ]
    },
    "fails": 4
-  }
+  },
+  "float_frames": 33
  },
  "argue": {
   "clip": "argue",
@@ -12249,7 +12296,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 80
  },
  "typing_laptop": {
   "clip": "typing_laptop",
@@ -12507,7 +12555,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 141
  },
  "pass_object": {
   "clip": "pass_object",
@@ -12752,7 +12801,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 0
  },
  "get_up_from_chair": {
   "clip": "get_up_from_chair",
@@ -13076,7 +13126,8 @@
     ]
    },
    "fails": 41
-  }
+  },
+  "float_frames": 94
  },
  "sit_down_get_up": {
   "clip": "sit_down_get_up",
@@ -13381,7 +13432,8 @@
     ]
    },
    "fails": 12
-  }
+  },
+  "float_frames": 94
  },
  "wave": {
   "clip": "wave",
@@ -13620,7 +13672,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 162
  },
  "write_whiteboard": {
   "clip": "write_whiteboard",
@@ -13859,7 +13912,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 36
  },
  "climb_ladder": {
   "clip": "climb_ladder",
@@ -14170,7 +14224,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 25
  },
  "walk_basic": {
   "clip": "walk_basic",
@@ -14419,7 +14474,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 82
  },
  "walk_casual": {
   "clip": "walk_casual",
@@ -14668,7 +14724,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 49
  },
  "wave_hello": {
   "clip": "wave_hello",
@@ -14936,7 +14993,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 24
  },
  "shrug": {
   "clip": "shrug",
@@ -15175,7 +15233,8 @@
     ]
    },
    "fails": 4
-  }
+  },
+  "float_frames": 64
  },
  "high_five": {
   "clip": "high_five",
@@ -15439,7 +15498,8 @@
     ]
    },
    "fails": 9
-  }
+  },
+  "float_frames": 0
  },
  "sit_stool_stand_up": {
   "clip": "sit_stool_stand_up",
@@ -15689,7 +15749,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 250
  },
  "get_up_from_floor_2": {
   "clip": "get_up_from_floor_2",
@@ -15950,7 +16011,8 @@
     ]
    },
    "fails": 2
-  }
+  },
+  "float_frames": 47
  },
  "sad": {
   "clip": "sad",
@@ -16203,7 +16265,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 232
  },
  "walk_frustrated_2": {
   "clip": "walk_frustrated_2",
@@ -16469,7 +16532,8 @@
     1,
     351
    ]
-  ]
+  ],
+  "float_frames": 176
  },
  "sit_ground": {
   "clip": "sit_ground",
@@ -16715,7 +16779,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 0
  },
  "binoculars": {
   "clip": "binoculars",
@@ -16960,7 +17025,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 264
  },
  "drive": {
   "clip": "drive",
@@ -17206,7 +17272,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 195
  },
  "place_object": {
   "clip": "place_object",
@@ -17466,7 +17533,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 179
  },
  "look_at_device": {
   "clip": "look_at_device",
@@ -17726,7 +17794,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 174
  },
  "cry": {
   "clip": "cry",
@@ -17966,7 +18035,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 196
  },
  "kneel": {
   "clip": "kneel",
@@ -18212,7 +18282,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 114
  },
  "fall_on_face": {
   "clip": "fall_on_face",
@@ -18452,7 +18523,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 0
  },
  "buy_handover": {
   "clip": "buy_handover",
@@ -18697,7 +18769,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 165
  },
  "sit_on_stool": {
   "clip": "sit_on_stool",
@@ -19030,7 +19103,8 @@
     ]
    },
    "fails": 8
-  }
+  },
+  "float_frames": 5
  },
  "run": {
   "clip": "run",
@@ -19283,7 +19357,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 32
  },
  "walk_excited": {
   "clip": "walk_excited",
@@ -19549,7 +19624,8 @@
     ]
    },
    "fails": 5
-  }
+  },
+  "float_frames": 0
  },
  "fall_rug_pull": {
   "clip": "fall_rug_pull",
@@ -19789,7 +19865,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 13
  },
  "jump_vertical": {
   "clip": "jump_vertical",
@@ -20042,7 +20119,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 14
  },
  "handshake": {
   "clip": "handshake",
@@ -20287,7 +20365,8 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 10
  },
  "run_jog": {
   "clip": "run_jog",
@@ -20536,6 +20615,7 @@
     ]
    },
    "fails": 0
-  }
+  },
+  "float_frames": 0
  }
 }

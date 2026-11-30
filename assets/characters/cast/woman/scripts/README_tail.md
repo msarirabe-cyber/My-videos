@@ -1,10 +1,12 @@
 
 ## Idles
-- `woman__idle_stand` (10 s): CMU 113_21 "Standing Still" - breathing, small weight shifts; upper body smoothed
-  extra-calm, head/neck kept at 35 % of the clip's motion around the rest pose (tiny settles only, looks ahead),
-  blinks every 2-6 s (4-frame eased blink).
+- `woman__idle_stand` (~10 s): CMU 111_28 "Standing still" 6.0-15.8 s - arms relaxed at the sides, breathing, small
+  weight shifts; upper body smoothed extra-calm, lean removed (weight over the feet), head pitch + roll levelled
+  (25 % of the original settles kept), grounded per frame (soles on the floor), blinks every 2-6 s (4-frame eased blink).
+  Known: slow foot drift (see the table).
 - `woman__idle_sit` (~8 s): the calm seated start (1.6 s) of CMU 111_09 played at 0.6x forward / backward / forward
-  (real seated mocap, no frozen frame), same calm head, blinks; chair size in `action["prop_boxes"]`.
+  (real seated mocap, no frozen frame), same calm head, grounded, blinks; chair size in `action["prop_boxes"]`.
+  Known: slow foot drift (see the table).
 
 ## Asset licences (all CC0)
 | part | source | licence |
