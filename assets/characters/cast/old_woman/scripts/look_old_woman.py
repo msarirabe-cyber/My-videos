@@ -24,6 +24,8 @@ GARMENTS = {
     "mindfront_shoes_oxford_female": ("ow_oxford_diffuse.png", "Shoes_Oxford_NRM.png", 0.45, 0.0),
     "toigo_female_suit": ("ow_coat_diffuse.png", None, 0.85, 0.35),
     "toigo_ankle_boots_female": ("ow_boots_diffuse.png", None, 0.7, 0.15),
+    "mindfront_cardigan_long_open_front": ("ow_cardigan_diffuse.png", "ow_cardigan_nrm.png", 0.9, 0.45),
+    "toigo_long_full_skirt": ("ow_longskirt_diffuse.png", None, 0.85, 0.3),
 }
 
 

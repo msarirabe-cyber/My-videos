@@ -63,6 +63,8 @@ EXPRESSIONS = {
     "look_right": {"look_x": -1.0, "look_y": -0.1},
     "worried": {"brow_inner_up": 1.0, "brow_up": 0.3, "eye_wide": 0.25, "frown": 0.35, "talk_M": 0.4},
     "proud": {"smile": 0.45, "cheeks_up": 0.2, "brow_up": 0.35, "talk_M": 0.5, "look_y": 0.25},
+    # disappointed: lips pressed tight and pulled down, inner brows up a little, eyes lowered - no tears, no anger
+    "disappointed": {"frown": 0.32, "talk_M": 0.3, "brow_inner_up": 0.5, "brow_down": 0.1, "look_y": -0.3, "squint": 0.1},
 }
 
 CLOSED_MOUTH = 0.25     # MakeHuman rest mouth is parted: close the lips gently unless the jaw opens

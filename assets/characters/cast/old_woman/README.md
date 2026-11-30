@@ -11,7 +11,7 @@ texture (wrinkles), normal proportions.
 ## Files
 | file | what |
 |---|---|
-| `old_woman.blend` | the character: `OldWoman.rig` (armature) + `OldWoman` (body) + hair, brows, lashes, eyes, teeth, tongue, `OldWoman.glasses`, every garment of all 3 outfits (separate meshes) |
+| `old_woman.blend` | the character: `OldWoman.rig` (armature) + `OldWoman` (body) + hair, brows, lashes, eyes, teeth, tongue, `OldWoman.glasses`, every garment of all 4 outfits (separate meshes, each tagged `obj["outfit"]` = outfit name(s), `obj["garment"]`) |
 | `old_woman_mocap_library_1.blend`, `_2.blend` | **82 Actions** `old_woman__<clip>` (all 80 clips of `mocap/clips.csv` + `idle_stand` + `idle_sit`), split in 2 files (< 95 MB each) |
 | `library_results.json` | per-clip scan numbers (mocap.check, jitter, joints, feet), props, smoothing used |
 | `joint_limits.json` | the Limit Rotation constraints on the rig (CLAUDE.md 10.2), per bone |
@@ -32,7 +32,7 @@ with bpy.data.libraries.load(".../old_woman_mocap_library_1.blend") as (src, dst
     dst.actions = ["old_woman__walk", "old_woman__idle_stand"]
 rig = bpy.data.objects["OldWoman.rig"]
 rig.animation_data_create(); rig.animation_data.action = bpy.data.actions["old_woman__walk"]   # frames 1..N, at (0,0), facing -Y
-import outfits; outfits.set_outfit("sweater_skirt")      # or "knit_slacks", "suit"
+import outfits; outfits.set_outfit("sweater_skirt")      # or "knit_slacks", "suit", "holiday"
 import face_ow as F; F.key_face(rig, 40, **F.EXPRESSIONS["smile"]); F.key_blink(rig, 60)
 ```
 - Every library action starts at frame 1 at (0,0) facing -Y; move the rig object / use NLA strips to place it.
@@ -50,8 +50,13 @@ import face_ow as F; F.key_face(rig, 40, **F.EXPRESSIONS["smile"]); F.key_blink(
 | `sweater_skirt` (default) | dusty-rose cable-knit pullover sweater (Mindfront), charcoal-blue below-knee pencil skirt (Elvaerwyn), dark flats (MRT) |
 | `knit_slacks` | soft lavender high-neck knit (Mindfront), taupe slacks (Mindfront, embroidery removed), dark lace-up shoes with light hosiery (Mindfront) |
 | `suit` | camel skirt suit: long jacket + matching skirt (MRT female suit recoloured), dark-brown suede ankle boots (MRT) |
+| `holiday` | long open forest-green cardigan (Mindfront) over the dusty-rose pullover, plain deep-burgundy ankle-length full skirt (MRT long full skirt, floral print removed), dark flats - plus her glasses and grey bun as always |
 `set_outfit()` hides the other outfits and points the body's `OutfitMask` at the skin each outfit covers (MakeHuman delete
 groups + every body vertex under the cloth), so skin never pokes through. No logos or text on any garment.
+Layering (`holiday`): the cardigan is pushed out to hang OVER the full skirt (`fitcloth.drape_over`), and the parts of
+the pullover / skirt under the cardigan are hidden by `Under.holiday` Mask modifiers that `set_outfit` switches on only
+for that outfit. Known limit: on very wide steps a few cm of the skirt can peek through the cardigan's back hem - frame
+holiday walks from the front/side or keep steps small.
 
 ![outfits](outfits.png)
 
@@ -74,7 +79,7 @@ visemes `talk_A`, `talk_E`, `talk_O` (O-shape), `talk_M`, `talk_F`, `cheeks_up`,
 `nose_wrinkle`, `eye_wide`, `look_x`, `look_y`. Each = MakeHuman face pose units (bones) + ARKit shape keys, already
 scaled so 1.0 is a subtle human maximum (mouth opens < 2 cm). Presets in `F.EXPRESSIONS`: neutral (tiny lift - her
 75-year-old mouth droops at rest), smile, big_smile, shock, sad, angry, disgusted, blink, talk, look_left/right,
-worried, proud. `F.key_blink(rig, frame)` = 4-frame blink.
+worried, proud, disappointed (tight pressed lips pulled down, inner brows up, eyes lowered). `F.key_blink(rig, frame)` = 4-frame blink.
 
 ![expressions](expressions.png)
 

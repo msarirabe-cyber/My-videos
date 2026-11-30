@@ -93,7 +93,7 @@ def tuck(inner, outer, body, rig, below=0.03):
     return moved
 
 
-def covered_body_verts(body, garment, maxd=0.04, collar_z=None):
+def covered_body_verts(body, garment, maxd=0.04, collar_z=None, edge=(0.035, 0.012)):
     """body vertices (rest pose) whose outward normal ray meets the garment within maxd: those are under the cloth
     and are hidden by the outfit mask, so skin can never poke through a tight garment while moving"""
     import bmesh
@@ -120,7 +120,7 @@ def covered_body_verts(body, garment, maxd=0.04, collar_z=None):
             continue
         # only the COLLAR opening (above collar_z) keeps its skin; hems / cuffs must stay fully covered
         # openings: the collar keeps 3.5 cm of skin, cuffs / hems 1.2 cm (no jagged mask edge, no gap when cloth rides up)
-        if edge_v and kd.find(v.co)[2] < (0.035 if (collar_z is None or v.co.z > collar_z) else 0.012):
+        if edge_v and kd.find(v.co)[2] < (edge[0] if (collar_z is None or v.co.z > collar_z) else edge[1]):
             continue
         h = tg.ray_cast(v.co + n * 0.0005, n, maxd)
         if h[0] is None:
@@ -130,3 +130,52 @@ def covered_body_verts(body, garment, maxd=0.04, collar_z=None):
             out.append(v.index)
     bm.free()
     return out
+
+
+def drape_over(outer, inner, rig, gap=0.02, soft=8):
+    """the OUTER garment (long cardigan) is pushed outward so it hangs over a fuller INNER garment (long full skirt)
+    instead of the skirt poking through it: each outer vertex below Spine2 moves out along the ray from the body axis
+    until it is >= gap outside the inner surface; the push is spread to neighbours so the cloth stays smooth."""
+    Wo = rest_world(outer)
+    ti = bvh_of(inner)
+    hips = rig.matrix_world @ rig.data.bones["Hips"].head_local
+    sp2 = rig.matrix_world @ rig.data.bones["Spine2"].head_local
+    n = len(Wo)
+    push = np.zeros(n)
+    dirs = np.zeros((n, 3))
+    for i, p in enumerate(Wo):
+        if p[2] > sp2.z:
+            continue
+        t = (p[2] - hips.z) / max(1e-6, sp2.z - hips.z)
+        ax = Vector(hips) + (Vector(sp2) - Vector(hips)) * max(0.0, min(1.0, t))
+        ax.z = p[2]
+        d = Vector(p) - ax
+        r = d.length
+        if r < 1e-4:
+            continue
+        dn = d / r
+        dirs[i] = dn
+        ri = 0.0
+        from mathutils import Matrix as _M
+        for ang in (-0.16, -0.08, 0.0, 0.08, 0.16):              # the outermost skirt surface (pleats) around this direction
+            dd = _M.Rotation(ang, 3, 'Z') @ dn
+            o = Vector(ax)
+            for _k in range(8):
+                h = ti.ray_cast(o, dd, 1.0)
+                if h[0] is None:
+                    break
+                ri = max(ri, (h[0] - ax).length)
+                o = h[0] + dd * 1e-4
+        if ri and ri + gap > r:
+            push[i] = ri + gap - r
+    # soft falloff to the neighbours (no dents / steps in the cloth)
+    nb = [[] for _ in range(n)]
+    for e in outer.data.edges:
+        a, b = e.vertices
+        nb[a].append(b); nb[b].append(a)
+    for _ in range(soft):
+        avg = np.array([push[l].mean() if l else 0.0 for l in nb])
+        push = np.maximum(push, 0.85 * avg)
+    new = Wo + dirs * push[:, None]
+    set_rest_world(outer, new)
+    return int((push > 1e-4).sum())

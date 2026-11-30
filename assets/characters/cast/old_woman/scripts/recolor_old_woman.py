@@ -144,3 +144,17 @@ base_skin = np.median(a[(S > 0.05) & (S < skin_sat * 1.1)], axis=0)
 target = np.clip(base_skin * (Lc / (lum(base_skin[None, None, :]) + 1e-4)), 0, 1)
 out = a * (1 - w[..., None]) + target * w[..., None]
 save(out, al, "ow_skin_diffuse.png", 4096 if a.shape[0] >= 4096 else a.shape[0])
+
+# 11 holiday cardigan (long, open front): grey-blue knit -> deep forest green (UV background + maker text painted over)
+a, al = load(f"{C}/mindfront_cardigan_long_open_front/F_Cardigan_Long_Open_Front.png")
+bg = (a[..., 0] > 0.6) & (a[..., 2] < 0.3)
+L = lum(a); m = ~bg
+rgb = detail(L, m, 20, 0.6, 1.4)[..., None] * np.array([0.085, 0.17, 0.11])
+rgb[bg] = (0.085, 0.17, 0.11)
+save(rgb, np.ones_like(al), "ow_cardigan_diffuse.png", 2048)
+
+# 12 holiday long full skirt: floral print -> plain deep burgundy wool (print blurred away, big folds kept)
+a, al = load(f"{C}/toigo_long_full_skirt/skirtFullLong.png")
+L = blur(lum(a), 12)
+rgb = detail(L, al > 0.5, 40, 0.92, 1.08)[..., None] * np.array([0.24, 0.055, 0.075])
+save(rgb, al, "ow_longskirt_diffuse.png", 2048)
