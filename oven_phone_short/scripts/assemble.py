@@ -83,5 +83,11 @@ for f in range(1, last + 1):
         from PIL import ImageFilter
         im = im.filter(ImageFilter.MedianFilter(3))
     im = sticker(im, f)
+    # match exposure between scenes (review: desk too bright/pale, kitchen close-up washed out) - same grade for a whole span
+    from PIL import ImageEnhance
+    if 93 <= f <= 194:
+        im = ImageEnhance.Contrast(ImageEnhance.Brightness(im).enhance(0.92)).enhance(1.06)
+    elif 241 <= f <= 290:
+        im = ImageEnhance.Contrast(ImageEnhance.Brightness(im).enhance(0.95)).enhance(1.06)
     im.save(f'{out}/f{f:04d}.png')
 print('frames', last)
