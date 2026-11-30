@@ -274,14 +274,25 @@ HANDLE_ABOVE_PLATE = 0.356 + 0.08 + 0.014       # rack loop + short hook + grip 
 BOX_H = 0.20
 
 
-def grip_point(rig, f):
-    """midpoint of both palms (60 % from wrist to knuckles) at scene frame f"""
-    bpy.context.scene.frame_set(f)
+def grip_point(rig, f, res=None):
+    """midpoint of both palms (60 % from wrist to the middle knuckle) at scene frame f - from the mocap FK (fast)"""
+    if res is None:
+        res = _RES[rig.name]
+    T = res.T
+    i = min(max(f - res.frames[0], 0), len(res.M) - 1)
+    key = (id(res.M), i)
+    P = _FK.get(id(res.M))
+    if P is None:
+        P = mocap.target_fk(T, res.M, res.hips); _FK.clear(); _FK[id(res.M)] = P
     pts = []
     for sd in ('Left', 'Right'):
-        pb = rig.pose.bones[sd + 'Hand']
-        pts.append(rig.matrix_world @ (pb.head.lerp(pb.tail, 0.6)))
-    return (pts[0] + pts[1]) / 2
+        h = P[i, T.map[sd + 'Hand']]; m = P[i, T.j(sd + 'HandMiddle1') or T.map[sd + 'Hand']]
+        pts.append(h + (m - h) * 0.6)
+    return Vector((pts[0] + pts[1]) / 2)
+
+
+_RES = {}
+_FK = {}
 
 
 def props_B(chars, info):
@@ -291,6 +302,7 @@ def props_B(chars, info):
         sys.path.insert(0, OIL)
     import common as OC, props as OP, frost as OF, oil as OO
     ch = chars['idiot']; rig = ch['rig']; res = ch['res']; T = res.T; s0 = res.frames[0]
+    _RES[rig.name] = res
     marks = res.info['marks']
     def seg(i):
         a, b = marks[i]; return s0 + a, s0 + b
@@ -339,10 +351,11 @@ def props_B(chars, info):
     S = OP.fryer_setup(origin=(gp_end.x, gp_end.y, 0.0))
     pot, stand = S['pot'], S['stand']
     # assembly keys: follow grip (yaw with the hips) while held, rest otherwise
+    PF = mocap.target_fk(T, res.M, res.hips)
     def yaw(f):
-        bpy.context.scene.frame_set(f)
-        m = (rig.matrix_world @ rig.pose.bones['Hips'].matrix).to_3x3()
-        fw = m.col[2]; return math.atan2(fw.y, fw.x)
+        i = min(max(f - s0, 0), len(PF) - 1)
+        sd = PF[i, T.map['LeftUpLeg']] - PF[i, T.map['RightUpLeg']]
+        return math.atan2(sd[1], sd[0])
     def put(f, loc, yw):
         asm.location = loc; asm.rotation_euler = (0, 0, yw)
         asm.keyframe_insert('location', frame=f); asm.keyframe_insert('rotation_euler', frame=f)
@@ -355,7 +368,7 @@ def props_B(chars, info):
             if f_pick <= f <= f_let:
                 loc.x, loc.y = loc.x * 0.0 + loc.x, loc.y
             put(f, loc, yw)
-            if contact is None and f > f_pick and loc.z <= pot.location.z + 0.24:
+            if contact is None and f > seg(4)[0] and loc.z <= pot.location.z + 0.24:
                 contact = f
         elif f_down < f < f_pick:
             put(f, rest_loc[0], rest_loc[1])
@@ -445,7 +458,6 @@ def build(part):
         faces_B(chars)
     else:
         chars = cast_A()
-    fire_info = add_fire(part, chars)
     cam = camera_obj()
     if part == 'A':
         camera_A(cam, chars)
@@ -455,6 +467,7 @@ def build(part):
         chars['idiot']['props'] = pinfo
         camera_B(cam, chars)
         char_lights(chars, cam, range(A.F(2.34), END + 1, 2))
+    fire_info = add_fire(part, chars)
     render_settings()
     return info, chars, cam
 
