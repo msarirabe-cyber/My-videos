@@ -5,6 +5,7 @@ import bpy, sys, os, math
 from mathutils import Vector
 a = sys.argv[sys.argv.index('--') + 1:]
 bpy.ops.wm.open_mainfile(filepath=a[0]); out, f0, f1 = a[1], int(a[2]), int(a[3])
+USE = [int(i) for i in a[4].split(',')] if len(a) > 4 else None
 VID = '/home/user/My-videos/oven_phone_short'
 # (centre, normal, up, width) - world metres
 SPOTS = [((2.562, 3.85, 1.05), (1, 0, 0), (0, 0, 1), 0.24),      # bathroom wall, right of the flush plate
@@ -25,6 +26,8 @@ nt.links.new(tx.outputs['Color'], em.inputs['Color']); nt.links.new(tx.outputs['
 nt.links.new(tr.outputs[0], mx.inputs[1]); nt.links.new(em.outputs[0], mx.inputs[2]); nt.links.new(mx.outputs[0], outn.inputs[0])
 m.blend_method = 'BLEND'
 for i, (c, n, up, w) in enumerate(SPOTS):
+    if USE is not None and i not in USE:
+        continue
     me = bpy.data.meshes.new(f'sub{i}'); h = w * 300 / 780
     n = Vector(n); up = Vector(up); rt = up.cross(n).normalized()
     c = Vector(c) + n * 0.0015

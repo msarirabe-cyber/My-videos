@@ -67,11 +67,19 @@ def make_water():
     dg = bpy.context.evaluated_depsgraph_get(); sc = bpy.context.scene
     c = Vector((BOWL_C.x, BOWL_C.y, WATER_Z))
     bm = bmesh.new(); ring = []
+    rs = []
     for a in np.linspace(0, 2 * math.pi, 48, endpoint=False):
         d = Vector((math.cos(a), math.sin(a), 0))
-        hit, loc, *_ = sc.ray_cast(dg, c, d, distance=0.4)
-        r = (loc - c).length - 0.001 if hit else 0.08
-        ring.append(bm.verts.new(c + d * r))
+        hit, loc, *_ = sc.ray_cast(dg, c, d, distance=0.3)
+        rs.append((loc - c).length - 0.003 if hit else 9.0)
+    rs = np.array(rs); ok = rs < 0.24
+    med = float(np.median(rs[ok]))
+    rs = np.where(ok, rs, med)
+    # stray rays (through gaps in the bowl mesh) -> neighbour median; never wider than the bowl
+    rs = np.array([min(rs[i], np.median(np.take(rs, range(i - 2, i + 3), mode='wrap'))) for i in range(len(rs))])
+    rs = np.minimum(rs, 0.215)
+    for a, r in zip(np.linspace(0, 2 * math.pi, 48, endpoint=False), rs):
+        ring.append(bm.verts.new(c + Vector((math.cos(a), math.sin(a), 0)) * float(r)))
     ctr = bm.verts.new(c)
     for i in range(len(ring)):
         bm.faces.new((ctr, ring[i], ring[(i + 1) % len(ring)]))
