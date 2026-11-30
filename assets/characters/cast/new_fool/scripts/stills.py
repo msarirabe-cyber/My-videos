@@ -103,6 +103,10 @@ elif what == "faces":
     presets = a[4].split(",") if len(a) > 4 else ["neutral", "smile", "big_smile", "grin", "shock", "sad", "angry",
                                                   "disgusted", "blink", "talk_open", "talk_O", "look_left", "look_right"]
     for p in presets:
-        face_ctl.pose(rig, p); sc.frame_set(F)
+        look = float(os.environ.get("FACE_LOOK", "0"))       # 3/4 close-ups: eyes on the camera
+        v = face_ctl.values(p)
+        if look and "look_x" not in v:
+            v["look_x"] = look
+        face_ctl.pose(rig, v); sc.frame_set(F)
         shot(f"{out}/face_{p}{os.environ.get('FACE_SUFFIX', '')}.png")
 print("STILLS DONE", what)

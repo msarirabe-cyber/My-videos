@@ -66,16 +66,23 @@ def apply(rig):
                 continue
             nt = m.node_tree
             if "high-poly" in o.name:
-                for n in nt.nodes:
+                # cornea shell: almost invisible (transparent + a faint wet gloss). The transmissive Principled cornea
+                # made one eye look grey-blue from some angles (independent review round 2).
+                mixn = [x for x in nt.nodes if x.bl_idname == 'ShaderNodeMixShader'][0]
+                for n in list(nt.nodes):
                     if n.bl_idname == 'ShaderNodeBsdfPrincipled' and n.inputs['Transmission Weight'].default_value > 0.5:
-                        n.inputs['Specular IOR Level'].default_value = 0.06
-                        n.inputs['Roughness'].default_value = 0.25
+                        tr = nt.nodes.new('ShaderNodeBsdfTransparent'); gl = nt.nodes.new('ShaderNodeBsdfGlossy')
+                        gl.inputs['Roughness'].default_value = 0.08
+                        cm = nt.nodes.new('ShaderNodeMixShader'); cm.inputs[0].default_value = 0.025
+                        nt.links.new(tr.outputs[0], cm.inputs[1]); nt.links.new(gl.outputs[0], cm.inputs[2])
+                        nt.links.new(cm.outputs[0], mixn.inputs[1])
+                        nt.nodes.remove(n)
                 tex = [n for n in nt.nodes if n.bl_idname == 'ShaderNodeTexImage'][0]
                 bs = [l.to_node for l in nt.links if l.from_node == tex and l.to_socket.name == 'Base Color'][0]
                 hsv = nt.nodes.new('ShaderNodeHueSaturation')
                 # independent review: irises read reddish -> shift to a warm dark brown
-                hsv.inputs['Hue'].default_value = 0.515; hsv.inputs['Saturation'].default_value = 1.05
-                hsv.inputs['Value'].default_value = 0.5
+                hsv.inputs['Hue'].default_value = 0.52; hsv.inputs['Saturation'].default_value = 1.5
+                hsv.inputs['Value'].default_value = 0.8
                 nt.links.new(tex.outputs[0], hsv.inputs['Color']); nt.links.new(hsv.outputs[0], bs.inputs['Base Color'])
             elif o == body:
                 for n in nt.nodes:
