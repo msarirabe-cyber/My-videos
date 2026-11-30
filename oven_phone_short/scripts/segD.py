@@ -13,7 +13,7 @@ from world_bits import apt_basics, BACK_TOP
 F0, F_END = 291, 516
 EXPL = 418                        # "exploded" 13.90 s
 HIPS0 = (3.33, 1.40)
-RACK_XY = (3.33, 2.17)
+RACK_XY = (3.33, 2.13)
 HANDLE = Vector((3.33, 2.02, 0.608))
 
 
@@ -73,7 +73,12 @@ def build(res_xy=(720, 1280), samples=16):
     n = len(res.hips)
     # face the oven squarely after the turn (the clip turn is ~150 deg + the bend clip's own heading)
     motion.yaw_fix(res, 300, 330, YAW, start_frame=F0)
-    motion.warp(res, [(F0, HIPS0), (300, HIPS0), (322, (3.33, 1.30)), (342, (3.33, 1.27)), (385, (3.33, 1.30)),
+    # shallower bend (QA: head went into the oven): blend toward his upright pose after the turn by ~45%
+    iref = 322 - F0
+    wb = 0.40 * motion.ramp(n, 316, 328, 368, 382, F0)
+    res.M = mocap.slerp_mats(res.M, np.broadcast_to(res.M[iref], res.M.shape), np.broadcast_to(wb[:, None], res.M.shape[:2]))
+    res.hips = res.hips.copy(); res.hips[:, 2] += (res.hips[iref, 2] - res.hips[:, 2]) * wb
+    motion.warp(res, [(F0, HIPS0), (300, HIPS0), (322, (3.33, 1.08)), (342, (3.33, 1.05)), (366, (3.33, 1.06)), (385, (3.33, 1.30)),
                       (408, (3.33, 1.32)), (418, (3.33, 1.26)), (428, (3.30, 1.30))], start_frame=F0)
     cast.rewrite(rig, res)
 
@@ -98,7 +103,7 @@ def build(res_xy=(720, 1280), samples=16):
     wR = motion.ramp(n, R_IN0, R_IN1, R_OUT0, R_OUT1, F0) + motion.ramp(n, R2_IN0, R2_IN1, R2_OUT0, R2_OUT1, F0)
     motion.reach(res, 'Right', wr, np.clip(wR, 0, 1))
     # left hand: carries the phone onto the front of the rack
-    tgtL = np.tile(np.array((RACK_XY[0] + 0.02, RACK_XY[1] - 0.075, ov['rack_z'] + 0.06)), (n, 1))
+    tgtL = np.tile(np.array((RACK_XY[0] + 0.02, RACK_XY[1] - 0.075, ov['rack_z'] + 0.05)), (n, 1))
     wL = motion.ramp(n, L_IN0, L_IN1, L_OUT0, L_OUT1, F0)
     M_keep = res.M.copy()
     for it in range(3):
@@ -114,6 +119,7 @@ def build(res_xy=(720, 1280), samples=16):
             break
         tgtL = tgtL + d
     cast.smooth_action(rig, sigma=1.4)
+    local_smooth(rig.animation_data.action, 398, 424, 3.0, prefix='pose.bones')     # QA: left-foot pop 407-412
 
     # hand orientations while in contact
     frames = list(range(F0, F_END + 1))
@@ -178,6 +184,23 @@ def build(res_xy=(720, 1280), samples=16):
     blast(S)
     fire(S)
     return S
+
+
+def local_smooth(act, f0, f1, sigma, prefix=''):
+    """gaussian-smooth dense per-frame curves only inside [f0, f1], feathered so frames outside stay identical"""
+    from scipy.ndimage import gaussian_filter1d
+    for fc in act.fcurves:
+        if not fc.data_path.startswith(prefix) or len(fc.keyframe_points) < 20:
+            continue
+        kp = fc.keyframe_points
+        co = np.empty(len(kp) * 2); kp.foreach_get('co', co); co = co.reshape(-1, 2)
+        if np.max(np.diff(co[:, 0])) > 1.01:
+            continue
+        sm = gaussian_filter1d(co[:, 1], sigma, mode='nearest')
+        fr = co[:, 0]
+        w = np.clip(np.minimum(fr - f0, f1 - fr) / 6.0, 0, 1)
+        co[:, 1] = co[:, 1] + (sm - co[:, 1]) * w
+        kp.foreach_set('co', co.ravel()); fc.update()
 
 
 def pose_cast_relax(bn):
@@ -507,6 +530,7 @@ def camera(S):
     C.add(477, F_END, (2.40, 0.55, 2.18), (2.25, 0.10, 2.24), Vector((3.40, 2.15, 1.0)), Vector((3.42, 2.15, 1.05)),
           20, 19, fn=lambda x: x, roll0=14.0, roll1=12.0)
     C.bake()
+    local_smooth(cam.animation_data.action, 404, 432, 3.5)       # QA: no jolt where the push hands over to the crane
     # 3-frame white flash on the lens
     m, e = emis('flash', (1, 1, 1), 0.0)
     fl = bpy.data.objects.new('FlashCard', bpy.data.meshes.new('flashcard')); link(fl)
