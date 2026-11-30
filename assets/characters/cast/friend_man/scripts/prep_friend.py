@@ -17,6 +17,7 @@ rig["outfit"] = "casual"
 print("LIFTS", lifts)
 face.bake_units(rig)
 face.set_expression(rig, "neutral")
+print('CAP', look_friend.cap_shrink())
 look_friend.apply()
 print('MASKS', look_friend.extend_masks())
 look_friend.set_outfit('casual')

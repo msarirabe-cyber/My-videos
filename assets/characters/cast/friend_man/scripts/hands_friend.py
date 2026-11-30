@@ -192,10 +192,10 @@ for name in ("relaxed", "fist", "pointing"):
             finger(rig, "Right", F, ang)
         finger(rig, "Right", "Thumb", (34, 46, 40))          # thumb wrapped over the index/middle
     if name == "pointing":
-        finger(rig, "Right", "Index", (0, 2, 2))
+        finger(rig, "Right", "Index", (4, 5, 4))
         for F, ang in (("Middle", (82, 96, 60)), ("Ring", (86, 96, 58)), ("Pinky", (88, 94, 56))):
             finger(rig, "Right", F, ang)
-        finger(rig, "Right", "Thumb", (20, 34, 36))
+        finger(rig, "Right", "Thumb", (12, 22, 18))
     c, n, fwd, across = palm(rig, "Right")
     d = (n * 0.4 + Vector((0.2, -1.0, 0.15))).normalized() if name != "pointing" else Vector((0.35, -1.0, -0.15))  # from the front, below the key light (no washed-out skin)
     stage_cam(c, d, 0.42 if name != "pointing" else 0.6)

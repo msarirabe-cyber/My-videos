@@ -23,8 +23,8 @@ C = {
     "blink_R": ({"RightUpperLidClosed": 1.0}, {}),
     "eyes_wide": ({"LeftUpperLidOpen": 0.4, "RightUpperLidOpen": 0.4}, {"eyeWideLeft": 0.45, "eyeWideRight": 0.45}),
     "squint": ({}, {"eyeSquintLeft": 0.35, "eyeSquintRight": 0.35}),
-    "look_left": ({}, {"eyeLookOutLeft": 1.0, "eyeLookInRight": 1.0}),      # his left
-    "look_right": ({}, {"eyeLookInLeft": 1.0, "eyeLookOutRight": 1.0}),
+    "look_left": ({}, {"eyeLookOutLeft": 0.8, "eyeLookInRight": 0.8}),      # his left
+    "look_right": ({}, {"eyeLookInLeft": 0.8, "eyeLookOutRight": 0.8}),
     "look_up": ({}, {"eyeLookUpLeft": 0.6, "eyeLookUpRight": 0.6}),
     "look_down": ({}, {"eyeLookDownLeft": 0.6, "eyeLookDownRight": 0.6}),
     # brows
@@ -63,14 +63,14 @@ EXPRESSIONS = {
     "neutral": {},
     "smile": {"smile": 0.85, "cheeks_up": 0.45, "jaw_open": 0.12, "upper_lip_up": 0.15},
     "big_smile": {"smile": 1.0, "cheeks_up": 0.6, "jaw_open": 0.35, "upper_lip_up": 0.35, "brows_inner_up": 0.15},
-    "shock": {"brows_up": 1.0, "eyes_wide": 0.9, "jaw_open": 0.7, "mouth_O": 0.25},
+    "shock": {"brows_up": 0.9, "eyes_wide": 0.45, "jaw_open": 0.6, "mouth_O": 0.25},
     "surprise": {"brows_up": 0.8, "eyes_wide": 0.6, "jaw_open": 0.35},
     "sad": {"brows_inner_up": 1.0, "frown": 0.8, "look_down": 0.35, "lips_press": 0.3},
     "angry": {"brows_down": 1.0, "squint": 0.6, "lips_press": 0.8, "frown": 0.2, "jaw_open": 0.0},
     "disgusted": {"sneer": 1.0, "upper_lip_up": 1.0, "brows_down": 0.3, "squint": 0.3, "frown": 0.7, "jaw_open": 0.1},
     "frown": {"frown": 1.0, "brows_down": 0.3},
     "blink": {"blink": 1.0},
-    "talk": {"v_aa": 0.9},
+    "talk": {"v_aa": 0.7, "lips_press": 0.0},
     "talk_O": {"v_O": 0.9},
     "talk_E": {"v_E": 0.9},
     "O": {"mouth_O": 1.0},

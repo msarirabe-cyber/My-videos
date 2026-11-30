@@ -37,16 +37,30 @@ def dark_skin(mat, diffuse, part):
         if n.bl_idname == 'ShaderNodeHueSaturation':
             n.inputs['Saturation'].default_value = 1.05
             n.inputs['Value'].default_value = 1.0
-    bs.inputs['Subsurface Weight'].default_value = 0.15
-    bs.inputs['Subsurface Radius'].default_value = (0.8, 0.32, 0.18)
-    bs.inputs['Specular IOR Level'].default_value = 0.32
+    # low, short subsurface (dark skin scatters little; strong SSS made ears / nose tip glow orange in the rim light)
+    bs.inputs['Subsurface Weight'].default_value = 0.06
+    bs.inputs['Subsurface Radius'].default_value = (0.5, 0.2, 0.12)
+    bs.inputs['Subsurface Scale'].default_value = 0.006
+    bs.inputs['Specular IOR Level'].default_value = 0.28
     bs.inputs['Coat Weight'].default_value = 0.0 if part != "lips" else 0.05
     for n in nt.nodes:          # matte, natural skin (not lacquered): higher roughness range
         if n.bl_idname == 'ShaderNodeMapRange' and n.outputs[0].links and n.outputs[0].links[0].to_socket.name == 'Roughness':
-            n.inputs['To Min'].default_value = 0.52 if part != "lips" else 0.42
-            n.inputs['To Max'].default_value = 0.70 if part != "lips" else 0.55
+            n.inputs['To Min'].default_value = 0.58 if part != "lips" else 0.40
+            n.inputs['To Max'].default_value = 0.78 if part != "lips" else 0.55
         if n.bl_idname == 'ShaderNodeHueSaturation':
             n.inputs['Saturation'].default_value = 0.92
+        # lips: natural darker mauve-brown with a touch of lip-line detail (the MakeHuman texture read grey-lavender)
+        if part == "lips" and n.bl_idname == 'ShaderNodeMix' and n.data_type == 'RGBA' and n.blend_type == 'MULTIPLY':
+            n.inputs['Factor'].default_value = 0.55
+            n.inputs[7].default_value = (0.42, 0.22, 0.20, 1)
+    if part == "lips":
+        vn = _new(nt, 'ShaderNodeTexWave', (-600, -900)); vn.wave_type = 'BANDS'; vn.bands_direction = 'X'
+        vn.inputs['Scale'].default_value = 160.0; vn.inputs['Distortion'].default_value = 3.0
+        bump = _new(nt, 'ShaderNodeBump', (-200, -900)); bump.inputs['Strength'].default_value = 0.12
+        nt.links.new(vn.outputs[1], bump.inputs['Height'])
+        nm = [n for n in nt.nodes if n.bl_idname == 'ShaderNodeNormalMap'][0]
+        nt.links.new(nm.outputs[0], bump.inputs['Normal'])
+        nt.links.new(bump.outputs[0], bs.inputs['Normal'])
 
 
 def suit_material(mat, diffuse, normal):
@@ -174,11 +188,11 @@ def curly_hair(cap, count=60000, seed=7):
     bvec = np.cross(nrm, t)
     K = 8                                   # points per strand
     turns = rng.uniform(1.2, 2.0, N)
-    rad = rng.uniform(0.0009, 0.0016, N)    # coil radius
+    rad = rng.uniform(0.0007, 0.0013, N)    # coil radius
     # height of the curl off the scalp: shorter toward the hairline (natural taper), low-frequency patches so the
     # top does not read as one uniform shell
     patch = (np.sin(P[:, 0] * 61 + 1.3) * np.sin(P[:, 1] * 47 + 0.7) * np.sin(P[:, 2] * 53 + 2.1)) * 0.18 + 1.0
-    lift = rng.uniform(0.0032, 0.0062, N) * np.clip(alpha * 1.25, 0.35, 1.0) * patch
+    lift = rng.uniform(0.0022, 0.0045, N) * np.clip(alpha * 1.25, 0.35, 1.0) * patch
     # tapered sides and nape (a short fade): the lower 7 cm of the cap get shorter and sparser toward the edge
     taper = np.clip((P[:, 2] - P[:, 2].min()) / 0.07, 0.2, 1.0)
     lift = lift * taper
@@ -372,3 +386,43 @@ def extend_masks(margin=0.004):
     rig.data.pose_position = pp
     bpy.context.view_layer.update()
     return added
+
+
+def cap_shrink(keep=0.45, min_gap=0.0015):
+    """pull the short01 hair cap closer to the scalp (MakeHuman fits it ~1 cm off the skull, which together with the
+    curls read as a helmet). Each cap vertex moves toward its nearest scalp point to `keep` of its gap (>= min_gap)."""
+    import numpy as np
+    from safebvh import world_bvh
+    rig = rig_obj()
+    cap = [o for o in bpy.data.objects if "short01" in o.name and o.type == 'MESH'][0]
+    body = bpy.data.objects[NAME]
+    pp = rig.data.pose_position
+    rig.data.pose_position = 'REST'
+    bpy.context.view_layer.update()
+    tb = world_bvh([body])
+    me = cap.data
+    mw = cap.matrix_world
+    inv = mw.inverted().to_3x3()
+    kbs = me.shape_keys.key_blocks if me.shape_keys else None
+    basis = kbs[0].data if kbs else me.vertices
+    moved = 0
+    deltas = []
+    for i, v in enumerate(basis):
+        p = mw @ v.co
+        hit = tb.find_nearest(p, 0.05)
+        if hit[0] is None:
+            deltas.append(None); continue
+        gap = (p - hit[0]).length
+        new_gap = max(min_gap, gap * keep)
+        target = hit[0] + (p - hit[0]).normalized() * new_gap
+        deltas.append(inv @ (target - p)); moved += 1
+    blocks = list(kbs) if kbs else [None]
+    for kb in blocks:
+        data = kb.data if kb else me.vertices
+        for i, d in enumerate(deltas):
+            if d is not None:
+                data[i].co = data[i].co + d
+    me.update()
+    rig.data.pose_position = pp
+    bpy.context.view_layer.update()
+    return moved
