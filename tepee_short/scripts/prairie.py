@@ -115,7 +115,15 @@ def grass(ground_obj, coll, density=60.0, area=64.0):
     Lk(dm.outputs[0], dist.inputs['Density Factor'])
     cmp = N.new('FunctionNodeCompare'); cmp.data_type = 'FLOAT'; cmp.operation = 'LESS_THAN'
     cmp.inputs['B'].default_value = 2.75; Lk(ln.outputs['Value'], cmp.inputs['A'])
-    dele = N.new('GeometryNodeDeleteGeometry'); Lk(dist.outputs['Points'], dele.inputs['Geometry']); Lk(cmp.outputs['Result'], dele.inputs['Selection'])
+    # also keep her walking line (y = -2.4, west of the lodge) clear, so the pole bundle sliding behind her is seen
+    sep0 = N.new('ShaderNodeSeparateXYZ'); Lk(pos.outputs[0], sep0.inputs[0])
+    dy = N.new('ShaderNodeMath'); dy.operation = 'ADD'; dy.inputs[1].default_value = 2.4; Lk(sep0.outputs[1], dy.inputs[0])
+    ady = N.new('ShaderNodeMath'); ady.operation = 'ABSOLUTE'; Lk(dy.outputs[0], ady.inputs[0])
+    inb = N.new('ShaderNodeMath'); inb.operation = 'LESS_THAN'; inb.inputs[1].default_value = 0.45; Lk(ady.outputs[0], inb.inputs[0])
+    west = N.new('ShaderNodeMath'); west.operation = 'LESS_THAN'; west.inputs[1].default_value = -2.6; Lk(sep0.outputs[0], west.inputs[0])
+    band = N.new('ShaderNodeMath'); band.operation = 'MULTIPLY'; Lk(inb.outputs[0], band.inputs[0]); Lk(west.outputs[0], band.inputs[1])
+    orr = N.new('FunctionNodeBooleanMath'); orr.operation = 'OR'; Lk(cmp.outputs['Result'], orr.inputs[0]); Lk(band.outputs[0], orr.inputs[1])
+    dele = N.new('GeometryNodeDeleteGeometry'); Lk(dist.outputs['Points'], dele.inputs['Geometry']); Lk(orr.outputs[0], dele.inputs['Selection'])
     ci = N.new('GeometryNodeCollectionInfo'); ci.inputs['Collection'].default_value = coll
     ci.inputs['Separate Children'].default_value = True; ci.inputs['Reset Children'].default_value = True
     inst = N.new('GeometryNodeInstanceOnPoints'); inst.inputs['Pick Instance'].default_value = True

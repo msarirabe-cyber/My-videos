@@ -161,7 +161,13 @@ def build_liner():
 def build_flaps():
     """two smoke flaps (ears) either side of the door seam at the top, each steered by its own pole"""
     mats, flaps, fpoles = [], [], []
-    hm = bpy.data.materials["buffalo_hide"]
+    hm = tipi.hide_mat("flap_hide", cut=False, wrap=True)          # smoke-blackened flap hides, stand out from the cover
+    hm.node_tree.nodes['wrap'].outputs[0].default_value = 1.01
+    for n in hm.node_tree.nodes:
+        if n.bl_idname == 'ShaderNodeHueSaturation':
+            n.inputs['Value'].default_value = 0.42
+    cm_wrap = bpy.data.materials["buffalo_hide"].node_tree.animation_data.action
+    hm.node_tree.animation_data_create(); hm.node_tree.animation_data.action = cm_wrap
     pm = bpy.data.materials["peeled_pine"]
     for side in (1, -1):
         hinge_a = math.radians(16) * side
@@ -185,7 +191,7 @@ def build_flaps():
         tipi.set_uv(o, [(0.98, 0.7), (0.98, 0.98), (0.92, 0.98), (0.92, 0.7)])
         md = o.modifiers.new("solid", 'SOLIDIFY'); md.thickness = 0.006
         emp.rotation_mode = 'AXIS_ANGLE'
-        open0, open1 = 0.08, 0.75
+        open0, open1 = 0.3, 0.85
         keys = [(0, open0), (P.flaps[0], open0), (P.flaps[0] + 0.25, open0 + 0.12), (P.flaps[1], open0)]
         if side == 1:
             keys += [(P.steer[0], open0), (P.steer[1], open1)]

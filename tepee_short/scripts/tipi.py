@@ -88,8 +88,8 @@ def hide_mat(name="buffalo_hide", cut=True, wrap=True):
     nt.links.new(sep.outputs[1], smoke.inputs[0])
     m3 = node(nt, 'ShaderNodeMix', (50, 150), data_type='RGBA'); m3.inputs[7].default_value = (0.12, 0.08, 0.05, 1)
     nt.links.new(smoke.outputs[0], m3.inputs[0]); nt.links.new(m2.outputs[2], m3.inputs[6])
-    hsv = node(nt, 'ShaderNodeHueSaturation', (250, 250)); hsv.inputs['Saturation'].default_value = 1.2
-    hsv.inputs['Value'].default_value = 0.8; hsv.inputs['Hue'].default_value = 0.49
+    hsv = node(nt, 'ShaderNodeHueSaturation', (250, 250)); hsv.inputs['Saturation'].default_value = 1.5
+    hsv.inputs['Value'].default_value = 0.72; hsv.inputs['Hue'].default_value = 0.49
     nt.links.new(m3.outputs[2], hsv.inputs['Color']); nt.links.new(hsv.outputs[0], bs.inputs['Base Color'])
     bump = node(nt, 'ShaderNodeBump', (200, -200)); bump.inputs['Strength'].default_value = 0.35
     nt.links.new(seam, bump.inputs['Height']); nt.links.new(bump.outputs[0], bs.inputs['Normal'])
