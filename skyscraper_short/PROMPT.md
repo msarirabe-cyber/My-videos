@@ -18,7 +18,8 @@ Stills -> STOP for OK; then preview, frame check and final render as UPDATES.md 
 - `assets/characters/cool_man/` (with his glasses). Plain t-shirt, jeans, sneakers. No other people anywhere. Do NOT use mr_man_walking or The Fool.
 
 ## SETS / PROPS
-- Skyscraper: `assets/buildings/skyscraper/Skyscraper.obj` (+ textures). Put it on a simple street with sidewalk; other buildings may be distant copies so the drop reads as 1,000 ft. Bright daylight.
+- Skyscraper: `assets/buildings/skyscraper/Skyscraper.obj` (+ textures) - his building.
+- **City background and other buildings: `assets/buildings/nyc_manhattan/scene.gltf` (CC BY 4.0, truekit).** Place his skyscraper inside this Manhattan model so the surrounding buildings and skyline are the real Manhattan model - do NOT use copies of the skyscraper as the other buildings. The street below and the skyline must read clearly as a big city 1,000 ft down. Bright daylight.
 - Giant red button: built in code, must look real (rounded, glossy plastic, metal base ring, real size about 1.2 m wide), on the ground at the foot of the building. Plain red, NO logo, NO play icon, NO words.
 - Premiere backdrop: built in code, a plain patterned backdrop wall (no brands, no words) with a short carpet. No other people.
 - Phone on a small tripod: built in code, realistic, no logos.
