@@ -217,7 +217,7 @@ for c_ in ('Neck', 'Head'):                                       # head level, 
 Pg = mocap.target_fk(T, GM[GI], Gh[GI])
 for sd in ('Left', 'Right'):
     w_ = Pg[:, T.j(sd + 'Hand')].copy()
-    lim = BTN_FACE_Y - 0.12
+    lim = np.where(GI + 1 < fr(2.20), BTN_FACE_Y - 0.24, BTN_FACE_Y - 0.12)   # landing: whole hand clear of the face
     near = (w_[:, 2] < 0.95 + 0.67 + 0.25) | (GI + 1 < fr(2.20))
     w_[:, 1] = np.where(near, np.minimum(w_[:, 1], lim), w_[:, 1])
     w_[:, 1] = mocap.smooth(w_[:, 1], 1.5, axis=0)

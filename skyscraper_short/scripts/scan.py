@@ -28,7 +28,7 @@ fr = lambda t: int(round(t * FPS)) + 1
 HANG = set(range(1, fr(0.40) + 1)) | set(range(info['R0'], info['REL'] + 1))
 STREET_STAND = set(range(fr(1.95), fr(2.75)))
 LYING = set(range(fr(3.40), fr(4.70)))
-FLASH = set(range(130, 237))
+FLASH = set(range(130, 233))
 CUTS = {fr(0.40), fr(0.41), fr(1.88), fr(1.89), info['R0'] - 1, info['R0'], info['REL'], info['REL'] + 1, 135, 230}
 
 arms = [o for o in bpy.data.objects if o.type == 'ARMATURE']
@@ -320,8 +320,13 @@ for key, ser in SERIES.items():
         ang = np.degrees(2 * np.arccos(np.clip(np.abs((q * qs).sum(1)), -1, 1)))
         ps = sg_fit(p_)
         dp = np.linalg.norm(p_ - ps, axis=1)
+        # shaking = a zig-zag: the deviation from the local fit flips direction on consecutive frames
+        dq = q - qs; sgn = np.sign((dq * np.roll(dq, 1, 0)).sum(1))
+        dpv = p_ - ps; sgp = np.sign((dpv * np.roll(dpv, 1, 0)).sum(1))
         for j_, f_ in enumerate(run):
-            if 4 <= j_ < len(run) - 4 and (ang[j_] > 2.0 or (key[1] == 'Hips' and dp[j_] > 0.002 and f_ not in range(fr(1.80), fr(1.95)))):
+            zig = sgn[j_] < 0 and sgn[min(j_ + 1, len(run) - 1)] < 0
+            zigp = sgp[j_] < 0 and sgp[min(j_ + 1, len(run) - 1)] < 0
+            if 4 <= j_ < len(run) - 4 and ((ang[j_] > 2.0 and zig) or (key[1] == 'Hips' and dp[j_] > 0.002 and zigp)):
                 flag('jitter', f_, f'{key[0]} {key[1]} shake {ang[j_]:.1f} deg / {dp[j_]*1000:.1f} mm off its smoothed path', p_[j_])
 # camera jitter: 2nd difference of position (exclude the dissolve teleports)
 C = np.array(cam_hist)
@@ -343,8 +348,10 @@ for sg in segs:
     cs = sg_fit(cc)
     dev = np.linalg.norm(cc - cs, axis=1)
     spd = np.r_[0, np.linalg.norm(np.diff(cc, axis=0), axis=1)]
+    dvv = cc - cs; sgc = np.sign((dvv * np.roll(dvv, 1, 0)).sum(1))
     for j_, i in enumerate(sg):
-        if 4 <= j_ < len(sg) - 4 and dev[j_] > 0.004 + 0.01 * spd[j_]:
+        zig = sgc[j_] < 0 and sgc[min(j_ + 1, len(sg) - 1)] < 0
+        if 4 <= j_ < len(sg) - 4 and dev[j_] > 0.004 + 0.01 * spd[j_] and zig:
             flag('camera', F0 + i, f'camera shake {dev[j_]*1000:.0f} mm off its smoothed path at speed {spd[j_]*1000:.0f} mm/f', None)
 for k, h in heights.items():
     R['height'].append(dict(frame=0, msg=f'{k} standing height {np.median(h):.3f} m', point=None))
