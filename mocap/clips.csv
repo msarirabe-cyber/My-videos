@@ -79,3 +79,5 @@ surprised,120_15,emotion,Mickey Surprised,big startled jump back at ~4.5 s (cart
 laugh_2,80_44,emotion,laughing,second laugh take
 dig,79_04,action,digging,shovel digging
 dig_hole,80_05,action,digging a hole,shovel digging a hole
+hang_pullup,01_12,climb,"playground - climb, pull up, dangle, sit, lower self to ground","hangs from a bar ~1.55 m: dead hang 3.0-3.4 s, one real pull-up 4.2-5.4 s (chin over bar), lowers 5.4-6.4 s; knees bent ~100 deg"
+flex_pose,79_94,gesture,flexing,"bodybuilder poses: left-arm biceps flex ~3.1-3.5 s, right-arm biceps flex ~4.2-4.6 s, most-muscular crab (fists at belly) ~5.4-6.3 s"
