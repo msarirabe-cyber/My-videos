@@ -18,7 +18,98 @@
   }
  ],
  "tripod": [],
- "camera": [],
+ "camera": [
+  {
+   "frame": 370,
+   "msg": "camera 20 cm from the building surface",
+   "point": [
+    -19.427690505981445,
+    -22.081703186035156,
+    305.2077331542969
+   ]
+  },
+  {
+   "frame": 371,
+   "msg": "camera 17 cm from the building surface",
+   "point": [
+    -19.428661346435547,
+    -22.076446533203125,
+    305.1793212890625
+   ]
+  },
+  {
+   "frame": 372,
+   "msg": "camera 17 cm from the building surface",
+   "point": [
+    -19.42863655090332,
+    -22.076448440551758,
+    305.1807861328125
+   ]
+  },
+  {
+   "frame": 373,
+   "msg": "camera 18 cm from the building surface",
+   "point": [
+    -19.428470611572266,
+    -22.076457977294922,
+    305.1850280761719
+   ]
+  },
+  {
+   "frame": 374,
+   "msg": "camera 18 cm from the building surface",
+   "point": [
+    -19.428014755249023,
+    -22.07648277282715,
+    305.1917419433594
+   ]
+  },
+  {
+   "frame": 375,
+   "msg": "camera 19 cm from the building surface",
+   "point": [
+    -19.42713165283203,
+    -22.076534271240234,
+    305.20068359375
+   ]
+  },
+  {
+   "frame": 376,
+   "msg": "camera 20 cm from the building surface",
+   "point": [
+    -19.42567253112793,
+    -22.076616287231445,
+    305.2115478515625
+   ]
+  },
+  {
+   "frame": 377,
+   "msg": "camera 22 cm from the building surface",
+   "point": [
+    -19.42349624633789,
+    -22.076740264892578,
+    305.2240905761719
+   ]
+  },
+  {
+   "frame": 378,
+   "msg": "camera 23 cm from the building surface",
+   "point": [
+    -19.42045783996582,
+    -22.076913833618164,
+    305.2380065917969
+   ]
+  },
+  {
+   "frame": 379,
+   "msg": "camera 25 cm from the building surface",
+   "point": [
+    -19.41641616821289,
+    -22.0771427154541,
+    305.2530212402344
+   ]
+  }
+ ],
  "tripod_info": [
   "TripodFoot: 1.9 mm",
   "TripodFoot.001: 1.9 mm",

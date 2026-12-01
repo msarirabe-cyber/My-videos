@@ -4,7 +4,8 @@
 Stills -> STOP for OK; then preview, frame check and final render as UPDATES.md says (send and keep going). Real models only (no boxy stand-ins), mocap for ALL body movement, hands grip what they hold, nothing floats / nothing clips, no motion blur, no random colours, no shaking.
 
 ## OVERRIDES FOR THIS VIDEO (owner's request - these override CLAUDE.md / UPDATES.md)
-1. **A death is shown** in shot 2: after the button gag he falls onto his back and lies still. Keep it clean: NO blood, NO injuries, eyes closed. Nowhere else is he shown dead or landing.
+1. **A death is shown** in shot 2 only: he falls off the button onto his back on the street and lies still. At the end (shots 7-9) he is still in the air when the video ends. Keep it clean: NO blood, NO injuries, eyes closed.
+5. **Fall look:** copy the camera of `reference/fall_reference.mp4` - its first 4 s for the fall (shot 1, repeated as the same fall in shots 7-8) - IGNORE the reference's ending (contact sheets in `reference/`). Reference only: do not copy its character, logo or tree.
 2. **Button gag:** a quick CLOTHED hump on the giant red button, about 0.7 s, no nudity.
 3. **Two quick dissolves (3-7 frames)** into and out of the flashback (shots 3 and 4). Everything else is one continuous camera.
 4. **NO text on screen at all** (no IDIOT pop-up) - except the word SUBSCRIBE on the red button. **NO subtitles** - the owner adds them.

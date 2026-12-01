@@ -1,9 +1,11 @@
 SKYSCRAPER PULL-UPS - SHOT PLAN (follow exactly; times from skyscraper_voice.mp3, 16.27 s - check with Whisper)
 Video length 17.00 s. One continuous camera, except two quick dissolves (3-7 frames) into and out of the flashback.
 
-1. 0.00-1.88 "He fell off the tower and died." FOCUS: his fingers, then him falling.
-   Opens tight on his fingers gripping the roof ledge, 1,000 ft up, street tiny far below. Very suspenseful: fingers slip one by one, arms shake, face strains.
-   At 0.40 s his LAST finger lets go. He drops. The camera falls WITH him down the side of the building (windows rushing past).
+1. 0.00-1.88 "He fell off the tower and died." FOCUS: him falling. COPY THE LOOK OF reference/fall_reference.mp4 0-4 s (see fall_reference_start_0-4.5s.jpg).
+   0.00-0.40 tight on his fingers on the roof edge, street far below; at 0.40 his last finger lets go.
+   ONE CONTINUOUS FLOWING MOVE from the slip into the fall - NO jump: as the last finger lets go, the camera follows him off the edge and swings up over him, turning to look straight down.
+   0.40-1.20 CAMERA DIRECTLY ABOVE HIM LOOKING STRAIGHT DOWN: he falls away from the camera on his back, face up toward us, arms and legs flailing, the Manhattan streets and rooftops far below him. The camera falls with him at his speed so he stays big in frame.
+   1.20-1.88 glide to a CLOSE SIDE PROFILE of his face (wide lens, sky and buildings rushing behind him): eyes wide, mouth wide open screaming, still falling.
 2. 1.88-4.54 "banging the subscribe button in the process." FOCUS: the red button.
    A giant red YouTube SUBSCRIBE button STANDS UPRIGHT on the street at the foot of the building (like a big sign facing the camera, white word SUBSCRIBE on red).
    Right before he hits the ground, he lands on his feet right in front of it, and we see him do the quick CLOTHED standing hump gag against the button - about 0.7 s, no nudity.
@@ -17,11 +19,11 @@ Video length 17.00 s. One continuous camera, except two quick dissolves (3-7 fra
    Camera cranes up and out: him hanging from the ledge, the street far below. Second pull-up.
 6. 11.82-13.08 "After his third pull-up" FOCUS: his arms.
    Side tracking: third pull-up, arms shaking.
-7. 13.08-14.04 "his hand slipped" FOCUS: his fingers.
-   Macro: fingers sliding off the ledge.
-8. 14.04-15.90 "and he fell one thousand feet and died." FOCUS: the phone still recording beside the EMPTY ledge.
-   Camera pushes past the phone and looks down the long drop. He is NOT visible.
-9. 15.90-17.00 ending. FOCUS: the phone on the empty ledge. Slow push-in, still moving on the last frame.
+7. 13.08-14.04 "his hand slipped" FOCUS: his fingers. THE SAME FALL AS SHOT 1 - repeat shot 1's slip exactly: tight on his fingers sliding off the roof edge; the last finger lets go at ~13.90.
+8. 14.04-15.90 "and he fell one thousand feet and died." FOCUS: him falling. THE SAME FALL AS SHOT 1, flowing straight on from the slip with no jump:
+   the camera follows him off the edge and swings over him looking straight down as he falls away on his back, arms and legs flailing, Manhattan far below (like reference 0-4 s);
+   then a glide to the close side profile of his screaming face with sky and buildings rushing behind. DO NOT go back to the phone.
+9. 15.90-17.00 ending. FOCUS: his screaming face. He is STILL IN THE AIR, falling - he never lands. Continue the close side profile of his screaming face with sky and buildings rushing behind, the camera falling with him and creeping slowly closer, still moving on the last frame. IGNORE the reference ending: no landing, no lying on the ground, no phone.
 
 FACE / EMOTION TIMELINE (use the Teen boy's ARKit face shapes; ease every change over 0.15-0.3 s, never snap; blink every 2-6 s while alive, ~4 frames)
 - 0.00-0.40  Shot 1, gripping the ledge: TERRIFIED STRAIN - eyes wide (eyeWide), inner brows up (browInnerUp), teeth gritted (mouthStretch + mouthPress, jaw closed), nostrils flared (noseSneer small).
@@ -36,4 +38,4 @@ FACE / EMOTION TIMELINE (use the Teen boy's ARKit face shapes; ease every change
 - 10.00-11.82 Pull-ups 1-2: EFFORT - teeth gritted on the way up, brows down, eyes squint; at the top of each pull a quick smug smile toward the phone.
 - 11.82-13.08 3rd pull-up: STRUGGLING - face strained, cheeks puffed (cheekPuff), eyes squeezed, brows pinched (browDown + browInnerUp); at the end WORRIED - brows up, eyes open.
 - 13.08-14.04 Fingers slipping (macro; if the face is in frame): PANIC - eyes wide, brows up, mouth opening.
-- 14.04-17.00 He is not visible.
+- 14.04-17.00 Falling: PURE TERROR scream (same as 0.40-1.88), all the way to the last frame.
