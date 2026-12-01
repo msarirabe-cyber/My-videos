@@ -215,3 +215,56 @@ def upright(arm, frames, chain=None, max_deg=25):
             M = W @ pb.matrix
             pb.matrix = W.inverted() @ (best[1] @ M)
             pb.keyframe_insert('rotation_quaternion', frame=f)
+
+SEG = {'0': 'abcdef', '1': 'bc', '2': 'abdeg', '3': 'abcdg', '4': 'bcfg', '5': 'acdfg', '6': 'acdefg', '7': 'abc', '8': 'abcdefg', '9': 'abcdfg'}
+def make_digital_clock(name='CLOCK', time_str='07:00', digits=True):
+    """Electric alarm clock shaped like a phone: 15 x 7.5 x 1.6 cm black slab with rounded
+    edges, standing on a small rear kick-stand, glossy screen with red 7-segment digits.
+    Origin at the bottom centre of the front edge; faces -Y."""
+    W, H, D = 0.15, 0.075, 0.016
+    body_m = mat('clock_body', (0.03, 0.03, 0.035), rough=0.35, spec=0.6)
+    glass_m = mat('clock_glass', (0.01, 0.01, 0.012), rough=0.3, spec=0.25)
+    seg_m = mat('clock_seg', (1.0, 0.08, 0.04), rough=0.4, spec=0.2)
+    b = seg_m.node_tree.nodes['Principled BSDF']; b.inputs['Emission Color'].default_value = (1.0, 0.08, 0.03, 1); b.inputs['Emission Strength'].default_value = 2.2
+    btn_m = mat('clock_btn', (0.12, 0.12, 0.13), rough=0.5, spec=0.3)
+    bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
+    bmesh.ops.scale(bm, vec=(W, D, H), verts=bm.verts)
+    bmesh.ops.bevel(bm, geom=bm.edges[:], offset=0.006, segments=4, affect='EDGES', profile=0.5)
+    body = obj_from_bm(bm, name, body_m)
+    # glass screen inset on the front face
+    bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
+    bmesh.ops.scale(bm, vec=(W - 0.012, 0.001, H - 0.014), verts=bm.verts)
+    bmesh.ops.bevel(bm, geom=bm.edges[:], offset=0.0004, segments=2, affect='EDGES')
+    bmesh.ops.translate(bm, vec=(0, -D / 2 - 0.0002, 0), verts=bm.verts)
+    g = obj_from_bm(bm, name + '_screen', glass_m); g.parent = body
+    if digits:
+        bm = bmesh.new(); dw, dh, t = 0.018, 0.036, 0.0048
+        segs = {'a': (0, dh / 2, dw, t), 'g': (0, 0, dw, t), 'd': (0, -dh / 2, dw, t),
+                'f': (-dw / 2, dh / 4, t, dh / 2), 'b': (dw / 2, dh / 4, t, dh / 2),
+                'e': (-dw / 2, -dh / 4, t, dh / 2), 'c': (dw / 2, -dh / 4, t, dh / 2)}
+        xs = [-0.045, -0.019, 0.019, 0.045]; ch = [c for c in time_str if c != ':']
+        def bar(x, z, sx, sz):
+            r = bmesh.ops.create_cube(bm, size=1.0); bmesh.ops.scale(bm, vec=(sx * 0.86, 0.0008, sz * 0.86), verts=r['verts'])
+            bmesh.ops.translate(bm, vec=(x, -D / 2 - 0.0009, z), verts=r['verts'])
+        for x, c in zip(xs, ch):
+            for s in SEG[c]:
+                sx, sz, w_, h_ = segs[s]; bar(x + sx, sz, w_, h_)
+        bar(0, 0.008, 0.004, 0.004); bar(0, -0.008, 0.004, 0.004)
+        sg = obj_from_bm(bm, name + '_digits', seg_m); sg.parent = body
+    # snooze bar on top + kick-stand at the back
+    bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0); bmesh.ops.scale(bm, vec=(0.06, 0.008, 0.004), verts=bm.verts)
+    bmesh.ops.bevel(bm, geom=bm.edges[:], offset=0.0015, segments=2, affect='EDGES'); bmesh.ops.translate(bm, vec=(0, 0, H / 2 + 0.0015), verts=bm.verts)
+    s2 = obj_from_bm(bm, name + '_snooze', btn_m); s2.parent = body
+    bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0); bmesh.ops.scale(bm, vec=(0.05, 0.004, 0.05), verts=bm.verts)
+    bmesh.ops.bevel(bm, geom=bm.edges[:], offset=0.0015, segments=2, affect='EDGES')
+    st = obj_from_bm(bm, name + '_stand', body_m); st.parent = body
+    st.rotation_euler.x = math.radians(-35); st.location = (0, D / 2 + 0.012, -H / 2 + 0.018)
+    # stand the slab slightly tilted back on its bottom edge, origin at the bottom front
+    body.rotation_euler.x = math.radians(-10)
+    bpy.context.view_layer.update()
+    parts = [body] + list(body.children)
+    lo, hi = bbox(parts)
+    root = bpy.data.objects.new(name + '_root', None); bpy.context.scene.collection.objects.link(root)
+    body.parent = root; body.location = (-(lo.x + hi.x) / 2, -(lo.y + hi.y) / 2, -lo.z)
+    for p in body.data.polygons: p.use_smooth = True
+    return root, parts

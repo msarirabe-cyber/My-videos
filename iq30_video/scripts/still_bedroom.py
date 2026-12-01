@@ -1,7 +1,7 @@
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy, math
 from build import *
-args = sys.argv[sys.argv.index('--') + 1:]; OUT, MODE = args[0], args[1]
+args = sys.argv[sys.argv.index('--') + 1:]; OUT, MODE = args[0], args[1]; VIEW = args[2] if len(args) > 2 else 'wide'
 bpy.ops.wm.read_factory_settings(use_empty=True)
 root, setm = load_set('apt')
 # turn the living area into the bedroom corner: hide sofa group, coffee table, rug, armchair
@@ -30,8 +30,8 @@ fo, fm = face_mat((-1.0, -0.2, 1.0), (0, 0, -1)); print('FLOORMAT', fo.name, fm.
 print('CUT blinds', cut_faces(setm, ((-2.4, 1.65), (-2.8, -2.5), (0.2, 2.45))))
 lo, hi = bbox(setm); print('APT', lo, hi)
 floor_z = 0.0375 + 0.0  # apartment floor height (survey: lowest interior surface)
-bed_r, bed = load_prop('GothicBed_01'); ns_r, ns = load_prop('ClassicNightstand_01'); cl_r, cl = load_prop('alarm_clock_01')
-for r in (bed_r, ns_r, cl_r): print(r.name, [round(v, 2) for v in (bbox([o for o in r.children_recursive if o.type == 'MESH'])[1] - bbox([o for o in r.children_recursive if o.type == 'MESH'])[0])])
+bed_r, bed = load_prop('GothicBed_01'); ns_r, ns = load_prop('ClassicNightstand_01'); cl_r, cl = make_digital_clock()
+for r in (bed_r, ns_r): print(r.name, [round(v, 2) for v in (bbox([o for o in r.children_recursive if o.type == 'MESH'])[1] - bbox([o for o in r.children_recursive if o.type == 'MESH'])[0])])
 dg = bpy.context.evaluated_depsgraph_get()
 def rc(o, d):
     h = bpy.context.scene.ray_cast(dg, Vector(o), Vector(d).normalized()); return (round(h[1].z, 3) if d[2] else tuple(round(v, 2) for v in h[1]), h[4].name if h[0] else None)
@@ -59,17 +59,19 @@ lo, hi = bbox(bed); print('BED', lo, hi)
 ns_r.rotation_euler.z = math.radians(-90); ns_r.location = (0, 0, 0); bpy.context.view_layer.update()
 l2, h2 = bbox(ns); ns_r.location = (-2.36 - l2.x, hi.y + 0.08 - l2.y, fz - l2.z); bpy.context.view_layer.update()
 l2, h2 = bbox(ns); print('NS', l2, h2)
-cl_r.rotation_euler.z = math.radians(-60); bpy.context.view_layer.update(); l3, h3 = bbox(cl)
-cl_r.location = ((l2.x + h2.x) / 2 - (l3.x + h3.x) / 2 + 0.05, (l2.y + h2.y) / 2 - (l3.y + h3.y) / 2, h2.z - l3.z); bpy.context.view_layer.update()
+cl_r.rotation_euler.z = math.radians(115); bpy.context.view_layer.update(); l3, h3 = bbox(cl)
+cl_r.location = ((l2.x + h2.x) / 2 - (l3.x + h3.x) / 2 + 0.0, (l2.y + h2.y) / 2 - (l3.y + h3.y) / 2, h2.z - l3.z); bpy.context.view_layer.update()
 world((0.6, 0.7, 0.85), 0.3)
 area((-0.4, -2.45, 1.4), (90, 0, 0), 3.5, 700, (1.0, 0.88, 0.75))      # morning light through the window
 area((-0.8, -0.6, 2.05), (0, 0, 0), 2.0, 220, (1.0, 0.95, 0.9))
 print('CEIL', rc((-1, -1, 1.5), (0, 0, 1)), rc((0, 0, 1.5), (0, 0, 1)))       # soft ceiling fill
 props = bed + ns + cl
 if MODE == 'ps1':
-    ps1_apply([o for o in setm if not o.hide_render], 128, 0.5); ps1.textures(props, 128); ps1.wobble(props)
-camera((0.9, 0.9, 1.65), (-1.6, -1.6, 0.6), 18)
-if MODE == 'raw': render(f'{OUT}/bedroom_raw.png', 960, 540, 16)
+    ps1_apply([o for o in setm if not o.hide_render], 128, 0.5); ps1.textures(props, 128); ps1.wobble(bed + ns)   # clock digits too small for vertex snapping
+l4, h4 = bbox(cl); cc = (l4 + h4) / 2
+if VIEW == 'wide': camera((0.9, 0.9, 1.65), (-1.6, -1.6, 0.6), 18); tag = 'bedroom'
+else: camera((cc.x + 0.55, cc.y + 0.25, cc.z + 0.12), (cc.x, cc.y, cc.z - 0.01), 50); tag = 'bedroom_clock'
+if MODE == 'raw': render(f'{OUT}/{tag}_raw.png', 960, 540, 16)
 else:
-    render(f'{OUT}/bedroom_ps1lo.png', 480, 270, 16); ps1.post(f'{OUT}/bedroom_ps1lo.png', f'{OUT}/bedroom_ps1.png', (960, 540))
+    render(f'{OUT}/{tag}_ps1lo.png', 480, 270, 16); ps1.post(f'{OUT}/{tag}_ps1lo.png', f'{OUT}/{tag}_ps1.png', (960, 540))
 os._exit(0)
