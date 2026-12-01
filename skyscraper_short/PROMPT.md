@@ -20,14 +20,14 @@ Stills -> STOP for OK; then preview, frame check and final render as UPDATES.md 
 ## SETS / PROPS
 - Skyscraper: `assets/buildings/skyscraper/Skyscraper.obj` (+ textures) - his building.
 - **City background and other buildings: `assets/buildings/nyc_manhattan/scene.gltf` (CC BY 4.0, truekit).** Place his skyscraper inside this Manhattan model so the surrounding buildings and skyline are the real Manhattan model - do NOT use copies of the skyscraper as the other buildings. The street below and the skyline must read clearly as a big city 1,000 ft down. Bright daylight.
-- Giant red YouTube SUBSCRIBE button (owner's request - overrides the no-text / no-logo rules for this one prop): built in code as a real 3D button, a glossy red rounded-rectangle pill (YouTube red #FF0000) with the white bold word "SUBSCRIBE" on top, exactly like the classic red YouTube subscribe button, about 2.5 m wide, on the ground at the foot of the building. When he hits it, it clicks down and turns grey like a pressed (subscribed) button.
+- Giant red YouTube SUBSCRIBE button (owner's request - overrides the no-text / no-logo rules for this one prop): built in code as a real 3D button, a glossy red rounded-rectangle pill (YouTube red #FF0000) with the white bold word "SUBSCRIBE" on top, exactly like the classic red YouTube subscribe button, about 2.5 m wide and 1.2 m tall, STANDING UPRIGHT on a sturdy base on the street at the foot of the building, facing the camera, its face at his hip height. When he hits it, it clicks down and turns grey like a pressed (subscribed) button.
 - Premiere backdrop: built in code, a plain patterned backdrop wall (no brands, no words) with a short carpet. No other people.
 - Phone on a small tripod: built in code, realistic, no logos.
 
 ## MOCAP
 - ALL body movement from `mocap/clips.csv` via `mocap/mocap.py`. Fall/lying: `fall_banana_slip`, `lay_down` (+ `mocap.fix_floor`).
 - clips.csv has NO pull-up, NO hanging-from-a-ledge and NO posing clip. Search the CMU set (github.com/una-dinosauria/cmu-mocap) for hang / pull-up / pose clips, add them with `mocap/tools_downsample.py` and list them in clips.csv. If you cannot find a fitting clip, STOP at the stills checkpoint and tell me.
-- Button gag (0.7 s): CMU has no humping motion. Build it from the closest real clip: a short hip-thrust section of a CMU dance clip, or a CMU push-up clip done face-down on the button. Keep it clothed and about 0.7 s.
+- Button gag (0.7 s): CMU has no humping motion. He is STANDING facing the upright button: build it from a short standing hip-thrust section of a CMU dance clip. Keep it clothed and about 0.7 s.
 - Hands grip the ledge with fingers wrapped over the edge (never inside it). Run `mocap.check` and all scans in CLAUDE.md section 8 / UPDATES.md on every frame. QA_REPORT.md required.
 
 ## STAGES
