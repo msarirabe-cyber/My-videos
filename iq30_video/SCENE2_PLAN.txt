@@ -1,0 +1,18 @@
+POV: THE WHOLE WORLD HAS 30 IQ - SCENE 2 "THE ALARM" - SHOT PLAN
+Voice: scene2_alarm_voice.mp3 (19.72 s). Times from Whisper - re-check. Scene length 20.50 s.
+Long-form video: render 16:9 (1920x1080). One continuous camera, smooth eased glides between shots, no cuts, no motion blur.
+"You" = the main guy (psx_walk_cycle_man). Roommate = psx_male_02.
+
+1. 0.00-1.90 "It starts in the bedroom." FOCUS: him asleep in bed. Slow push-in from the window toward the bed, soft morning light.
+2. 1.90-4.90 "Your alarm goes off, and you're convinced it's a bomb," FOCUS: alarm clock, then his face.
+   2.06 close on a classic twin-bell alarm clock ringing and shaking on the nightstand; glide up to his face: sits up, TERRIFIED (face: scared), stares at the clock.
+3. 4.90-6.70 "so you throw it out the window." FOCUS: the clock. He grabs it (fingers around it) and hurls it out the OPEN window at ~5.3; the camera follows the clock out and down (object-follow).
+4. 6.70-10.60 "Your roommate is convinced it's a phone and starts speaking to it." FOCUS: the roommate.
+   The clock lands (no damage drama) in front of the roommate on the street below. He picks it up, holds it to his ear like a phone, talks to it with small nods (face: smile). Camera settles from the falling clock into a medium shot of him.
+5. 10.60-13.70 "You brush your teeth, but you can't find your toothpaste," FOCUS: the sink. (soft 5-frame dissolve back inside)
+   He stands at the bathroom sink holding a toothbrush, searches the shelf, the toothpaste spot is empty; confused face (shocked/sad). Side move.
+6. 13.70-17.90 "so you use a brownish paste that you find in a white chair in the bathroom." FOCUS: the toilet.
+   His eyes go to the toilet; he lifts the lid and dips the brush in. Camera at the rim angle - the inside of the bowl is NEVER shown. The brush comes out with a smear of brown paste. Keep it cartoonish.
+7. 17.90-20.50 "And it has a great flavor!" FOCUS: his face. He brushes with a BIG happy grin (face: big grin), gives a thumbs up. Slow push-in, still moving on the last frame.
+
+FACES (texture swap, see assets/characters/psx/FACE_TASK.md + gemini_faces/): asleep = eyes closed relaxed; blink every 2-6 s while awake.
