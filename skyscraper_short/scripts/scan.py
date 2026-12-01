@@ -152,6 +152,12 @@ for f in range(F0, F1 + 1):
     dg = bpy.context.evaluated_depsgraph_get()
     cam = sc.camera
     cam_hist.append(np.array(cam.matrix_world.translation))
+    if f not in FLASH:   # camera never inside or brushing the set (near-clip): >= 10 cm from every surface (near clip is 2 cm)
+        cp_ = cam.matrix_world.translation
+        for nm_, T_ in (('building', T_ROOF), ('street', T_STREET), ('tripod', T_TRIPOD)):
+            hit_ = T_.find_nearest(cp_) if T_ else None
+            if hit_ and hit_[3] < 0.10:
+                flag('camera', f, f'camera {hit_[3] * 100:.0f} cm from the {nm_} surface', list(cp_))
     for k, (a, ms) in CH.items():
         active = (k == 'man' and f not in FLASH and f < fr(14.04)) or (k == 'man2' and f in FLASH)
         if not active:
