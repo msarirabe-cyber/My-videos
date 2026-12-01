@@ -52,8 +52,8 @@ def build(info):
     # ---- shot 2a (1.88-2.70): close near-profile on the gag, a bit wider so more of SUBSCRIBE reads
     gag = [Vector(tr[f - 1][0]) * 0.5 + Vector(tr[f - 1][1]) * 0.5 for f in range(fr(2.05), fr(2.70))]
     mid = sum(gag, Vector()) / len(gag)
-    _key(co, tg, fr(1.98), mid + V(-2.05, -1.05, 0.05), mid + V(0.25, 0.10, -0.05), 26)
-    _key(co, tg, fr(2.70), mid + V(-1.90, -0.98, 0.02), mid + V(0.25, 0.10, -0.07), 26)
+    _key(co, tg, fr(1.98), mid + V(-2.25, -0.62, 0.05), mid + V(0.30, 0.12, -0.05), 26)
+    _key(co, tg, fr(2.70), mid + V(-2.10, -0.58, 0.02), mid + V(0.30, 0.12, -0.07), 26)
     # ---- shot 2b (2.70-4.54): he falls back onto the pavement; the camera rises and eases onto the grey button, his still face in front
     btn_c = V(B.x, B.y - 0.4, 0.95)
     _key(co, tg, fr(3.30), btn_c + V(-1.2, -4.6, 2.3), btn_c + V(0.0, -1.5, -0.45), 26)
