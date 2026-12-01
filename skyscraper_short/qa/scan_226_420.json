@@ -1,0 +1,3029 @@
+{
+ "jitter": [
+  {
+   "frame": 233,
+   "msg": "man2 Head rot accel 4.5 deg/f^2 (limit 2.0)",
+   "point": [
+    5000.06396484375,
+    -0.728252649307251,
+    1.5773801803588867
+   ]
+  },
+  {
+   "frame": 233,
+   "msg": "man2 Spine2 rot accel 7.5 deg/f^2 (limit 2.0)",
+   "point": [
+    5000.0771484375,
+    -0.7588217854499817,
+    1.3270024061203003
+   ]
+  },
+  {
+   "frame": 233,
+   "msg": "man2 LeftArm rot accel 7.5 deg/f^2 (limit 2.0)",
+   "point": [
+    5000.05810546875,
+    -0.5443637371063232,
+    1.391258955001831
+   ]
+  },
+  {
+   "frame": 233,
+   "msg": "man2 RightArm rot accel 7.5 deg/f^2 (limit 2.0)",
+   "point": [
+    5000.0595703125,
+    -0.9314029216766357,
+    1.4695440530776978
+   ]
+  },
+  {
+   "frame": 233,
+   "msg": "man2 LeftHand rot accel 7.5 deg/f^2 (limit 2.0)",
+   "point": [
+    5000.24609375,
+    -0.5848449468612671,
+    1.0031120777130127
+   ]
+  },
+  {
+   "frame": 233,
+   "msg": "man2 RightHand rot accel 7.5 deg/f^2 (limit 2.0)",
+   "point": [
+    5000.48486328125,
+    -0.9918358325958252,
+    1.636725902557373
+   ]
+  },
+  {
+   "frame": 234,
+   "msg": "man2 Head rot accel 4.5 deg/f^2 (limit 2.0)",
+   "point": [
+    5000.06396484375,
+    -0.728252649307251,
+    1.5773801803588867
+   ]
+  },
+  {
+   "frame": 234,
+   "msg": "man2 Spine2 rot accel 7.5 deg/f^2 (limit 2.0)",
+   "point": [
+    5000.0771484375,
+    -0.7588217854499817,
+    1.3270024061203003
+   ]
+  },
+  {
+   "frame": 234,
+   "msg": "man2 LeftArm rot accel 7.5 deg/f^2 (limit 2.0)",
+   "point": [
+    5000.05810546875,
+    -0.5443637371063232,
+    1.391258955001831
+   ]
+  },
+  {
+   "frame": 234,
+   "msg": "man2 RightArm rot accel 7.5 deg/f^2 (limit 2.0)",
+   "point": [
+    5000.0595703125,
+    -0.9314029216766357,
+    1.4695440530776978
+   ]
+  },
+  {
+   "frame": 234,
+   "msg": "man2 LeftHand rot accel 7.5 deg/f^2 (limit 2.0)",
+   "point": [
+    5000.24609375,
+    -0.5848449468612671,
+    1.0031120777130127
+   ]
+  },
+  {
+   "frame": 234,
+   "msg": "man2 RightHand rot accel 7.5 deg/f^2 (limit 2.0)",
+   "point": [
+    5000.48486328125,
+    -0.9918358325958252,
+    1.636725902557373
+   ]
+  },
+  {
+   "frame": 238,
+   "msg": "man Head rot accel 2.7 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.36895179748535,
+    -23.056320190429688,
+    304.7314758300781
+   ]
+  },
+  {
+   "frame": 254,
+   "msg": "man LeftArm rot accel 3.2 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.587947845458984,
+    -23.05756378173828,
+    304.6003112792969
+   ]
+  },
+  {
+   "frame": 255,
+   "msg": "man RightArm rot accel 2.4 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.1953125,
+    -23.05900001525879,
+    304.607421875
+   ]
+  },
+  {
+   "frame": 257,
+   "msg": "man Spine2 rot accel 351.3 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.399677276611328,
+    -23.0191593170166,
+    304.54864501953125
+   ]
+  },
+  {
+   "frame": 258,
+   "msg": "man Spine2 rot accel 351.6 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.40065574645996,
+    -23.026655197143555,
+    304.56549072265625
+   ]
+  },
+  {
+   "frame": 289,
+   "msg": "man RightArm rot accel 2.1 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.20241928100586,
+    -23.220888137817383,
+    304.85797119140625
+   ]
+  },
+  {
+   "frame": 289,
+   "msg": "man LeftHand rot accel 6.6 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.620790481567383,
+    -22.74046516418457,
+    304.9747314453125
+   ]
+  },
+  {
+   "frame": 289,
+   "msg": "man RightHand rot accel 5.0 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.15253448486328,
+    -22.74580192565918,
+    304.97698974609375
+   ]
+  },
+  {
+   "frame": 290,
+   "msg": "man LeftArm rot accel 7.2 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.596895217895508,
+    -23.228296279907227,
+    304.9839782714844
+   ]
+  },
+  {
+   "frame": 290,
+   "msg": "man RightArm rot accel 6.1 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.202383041381836,
+    -23.236541748046875,
+    304.9690856933594
+   ]
+  },
+  {
+   "frame": 290,
+   "msg": "man LeftHand rot accel 10.3 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.620763778686523,
+    -22.740497589111328,
+    304.9747009277344
+   ]
+  },
+  {
+   "frame": 290,
+   "msg": "man RightHand rot accel 8.4 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.152633666992188,
+    -22.746843338012695,
+    304.97821044921875
+   ]
+  },
+  {
+   "frame": 290,
+   "msg": "man Hips rot accel 352.2 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.37368392944336,
+    -22.96368980407715,
+    304.5778503417969
+   ]
+  },
+  {
+   "frame": 291,
+   "msg": "man LeftArm rot accel 3.4 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.59687614440918,
+    -23.24627113342285,
+    304.9837951660156
+   ]
+  },
+  {
+   "frame": 291,
+   "msg": "man RightArm rot accel 12.2 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.20232391357422,
+    -23.25315284729004,
+    304.96923828125
+   ]
+  },
+  {
+   "frame": 291,
+   "msg": "man LeftHand rot accel 13.0 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.620107650756836,
+    -22.754308700561523,
+    304.9749450683594
+   ]
+  },
+  {
+   "frame": 291,
+   "msg": "man RightHand rot accel 13.3 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.15423011779785,
+    -22.76327896118164,
+    304.9779357910156
+   ]
+  },
+  {
+   "frame": 291,
+   "msg": "man Hips rot accel 351.5 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.37262725830078,
+    -22.957500457763672,
+    304.59375
+   ]
+  },
+  {
+   "frame": 292,
+   "msg": "man LeftArm rot accel 6.7 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.59697914123535,
+    -23.26344871520996,
+    304.9839782714844
+   ]
+  },
+  {
+   "frame": 292,
+   "msg": "man LeftHand rot accel 3.7 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.619352340698242,
+    -22.771446228027344,
+    304.9752502441406
+   ]
+  },
+  {
+   "frame": 300,
+   "msg": "man Spine2 rot accel 359.3 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.404752731323242,
+    -23.242246627807617,
+    304.92584228515625
+   ]
+  },
+  {
+   "frame": 301,
+   "msg": "man Spine2 rot accel 359.0 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.405155181884766,
+    -23.243696212768555,
+    304.92486572265625
+   ]
+  },
+  {
+   "frame": 314,
+   "msg": "man LeftArm rot accel 2.7 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.59975814819336,
+    -23.224834442138672,
+    304.9081115722656
+   ]
+  },
+  {
+   "frame": 314,
+   "msg": "man RightArm rot accel 2.6 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.204944610595703,
+    -23.220375061035156,
+    304.90087890625
+   ]
+  },
+  {
+   "frame": 314,
+   "msg": "man LeftHand rot accel 13.5 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.620498657226562,
+    -22.740583419799805,
+    304.97479248046875
+   ]
+  },
+  {
+   "frame": 314,
+   "msg": "man RightHand rot accel 14.1 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.151596069335938,
+    -22.7406063079834,
+    304.9783630371094
+   ]
+  },
+  {
+   "frame": 315,
+   "msg": "man Head rot accel 355.7 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.39859962463379,
+    -23.206432342529297,
+    304.9566955566406
+   ]
+  },
+  {
+   "frame": 315,
+   "msg": "man LeftArm rot accel 4.6 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.599544525146484,
+    -23.201095581054688,
+    304.8197326660156
+   ]
+  },
+  {
+   "frame": 315,
+   "msg": "man RightArm rot accel 11.6 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.204833984375,
+    -23.19872283935547,
+    304.8074951171875
+   ]
+  },
+  {
+   "frame": 315,
+   "msg": "man LeftHand rot accel 8.4 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.620485305786133,
+    -22.740570068359375,
+    304.9748840332031
+   ]
+  },
+  {
+   "frame": 315,
+   "msg": "man RightHand rot accel 10.4 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.151630401611328,
+    -22.740615844726562,
+    304.97833251953125
+   ]
+  },
+  {
+   "frame": 316,
+   "msg": "man Head rot accel 355.6 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.398454666137695,
+    -23.175935745239258,
+    304.9012756347656
+   ]
+  },
+  {
+   "frame": 316,
+   "msg": "man LeftArm rot accel 2.9 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.5991153717041,
+    -23.176620483398438,
+    304.7659912109375
+   ]
+  },
+  {
+   "frame": 316,
+   "msg": "man RightArm rot accel 6.1 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.204565048217773,
+    -23.175355911254883,
+    304.7492980957031
+   ]
+  },
+  {
+   "frame": 316,
+   "msg": "man LeftHand rot accel 5.2 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.620481491088867,
+    -22.740556716918945,
+    304.97491455078125
+   ]
+  },
+  {
+   "frame": 316,
+   "msg": "man RightHand rot accel 3.7 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.152116775512695,
+    -22.742307662963867,
+    304.9775085449219
+   ]
+  },
+  {
+   "frame": 317,
+   "msg": "man RightArm rot accel 3.2 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.203889846801758,
+    -23.150882720947266,
+    304.70550537109375
+   ]
+  },
+  {
+   "frame": 323,
+   "msg": "man RightArm rot accel 2.8 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.195974349975586,
+    -23.08157730102539,
+    304.6285400390625
+   ]
+  },
+  {
+   "frame": 329,
+   "msg": "man Hips rot accel 358.2 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.381311416625977,
+    -22.967395782470703,
+    304.25469970703125
+   ]
+  },
+  {
+   "frame": 330,
+   "msg": "man Hips rot accel 358.3 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.381561279296875,
+    -22.970287322998047,
+    304.26922607421875
+   ]
+  },
+  {
+   "frame": 335,
+   "msg": "man Head rot accel 2.2 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.36061668395996,
+    -23.21284294128418,
+    304.9311828613281
+   ]
+  },
+  {
+   "frame": 336,
+   "msg": "man Head rot accel 2.7 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.359169006347656,
+    -23.231557846069336,
+    304.95086669921875
+   ]
+  },
+  {
+   "frame": 337,
+   "msg": "man Head rot accel 2.2 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.360424041748047,
+    -23.2549991607666,
+    304.9742431640625
+   ]
+  },
+  {
+   "frame": 337,
+   "msg": "man LeftHand rot accel 2.9 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.617733001708984,
+    -22.767667770385742,
+    304.9674377441406
+   ]
+  },
+  {
+   "frame": 338,
+   "msg": "man LeftHand rot accel 2.1 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.61832618713379,
+    -22.76502227783203,
+    304.9703063964844
+   ]
+  },
+  {
+   "frame": 339,
+   "msg": "man LeftArm rot accel 5.4 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.58026885986328,
+    -23.25751304626465,
+    304.9774169921875
+   ]
+  },
+  {
+   "frame": 339,
+   "msg": "man LeftHand rot accel 5.9 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.618528366088867,
+    -22.76641273498535,
+    304.974853515625
+   ]
+  },
+  {
+   "frame": 339,
+   "msg": "man RightHand rot accel 335.6 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.15176010131836,
+    -22.740039825439453,
+    304.9785461425781
+   ]
+  },
+  {
+   "frame": 340,
+   "msg": "man Head rot accel 2.9 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.375730514526367,
+    -23.33938217163086,
+    305.09368896484375
+   ]
+  },
+  {
+   "frame": 340,
+   "msg": "man LeftArm rot accel 9.7 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.584123611450195,
+    -23.270915985107422,
+    304.97967529296875
+   ]
+  },
+  {
+   "frame": 340,
+   "msg": "man RightArm rot accel 11.3 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.19123649597168,
+    -23.231487274169922,
+    304.9735412597656
+   ]
+  },
+  {
+   "frame": 340,
+   "msg": "man LeftHand rot accel 10.7 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.61787223815918,
+    -22.779502868652344,
+    304.97515869140625
+   ]
+  },
+  {
+   "frame": 340,
+   "msg": "man RightHand rot accel 16.1 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.151792526245117,
+    -22.74078941345215,
+    304.9784851074219
+   ]
+  },
+  {
+   "frame": 341,
+   "msg": "man Head rot accel 3.4 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.380313873291016,
+    -23.36412239074707,
+    305.0893859863281
+   ]
+  },
+  {
+   "frame": 341,
+   "msg": "man RightArm rot accel 17.5 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.19331932067871,
+    -23.253602981567383,
+    304.97174072265625
+   ]
+  },
+  {
+   "frame": 341,
+   "msg": "man RightHand rot accel 351.5 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.1535701751709,
+    -22.7629451751709,
+    304.9781494140625
+   ]
+  },
+  {
+   "frame": 342,
+   "msg": "man Head rot accel 354.9 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.383222579956055,
+    -23.38409423828125,
+    305.08770751953125
+   ]
+  },
+  {
+   "frame": 343,
+   "msg": "man Head rot accel 357.0 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.38479232788086,
+    -23.398691177368164,
+    305.0877685546875
+   ]
+  },
+  {
+   "frame": 351,
+   "msg": "man Hips rot accel 358.7 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.399343490600586,
+    -22.952768325805664,
+    304.6469421386719
+   ]
+  },
+  {
+   "frame": 352,
+   "msg": "man Head rot accel 351.8 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.381874084472656,
+    -23.33250617980957,
+    305.1120910644531
+   ]
+  },
+  {
+   "frame": 352,
+   "msg": "man Hips rot accel 357.7 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.398021697998047,
+    -22.954368591308594,
+    304.631591796875
+   ]
+  },
+  {
+   "frame": 353,
+   "msg": "man Head rot accel 351.8 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.381254196166992,
+    -23.303510665893555,
+    305.1148986816406
+   ]
+  },
+  {
+   "frame": 354,
+   "msg": "man RightArm rot accel 4.4 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.190757751464844,
+    -23.227455139160156,
+    304.9743957519531
+   ]
+  },
+  {
+   "frame": 354,
+   "msg": "man RightHand rot accel 5.5 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.151798248291016,
+    -22.740137100219727,
+    304.978515625
+   ]
+  },
+  {
+   "frame": 355,
+   "msg": "man LeftArm rot accel 9.0 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.582983016967773,
+    -23.238250732421875,
+    304.8864440917969
+   ]
+  },
+  {
+   "frame": 355,
+   "msg": "man RightArm rot accel 2.5 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.189992904663086,
+    -23.199987411499023,
+    304.8795166015625
+   ]
+  },
+  {
+   "frame": 355,
+   "msg": "man LeftHand rot accel 10.4 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.61943817138672,
+    -22.75459098815918,
+    304.972412109375
+   ]
+  },
+  {
+   "frame": 355,
+   "msg": "man RightHand rot accel 6.8 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.151851654052734,
+    -22.740154266357422,
+    304.9785461425781
+   ]
+  },
+  {
+   "frame": 356,
+   "msg": "man RightArm rot accel 10.0 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.18936538696289,
+    -23.17006492614746,
+    304.779541015625
+   ]
+  },
+  {
+   "frame": 356,
+   "msg": "man LeftHand rot accel 2.3 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.619630813598633,
+    -22.75104522705078,
+    304.9708557128906
+   ]
+  },
+  {
+   "frame": 356,
+   "msg": "man RightHand rot accel 12.3 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.151905059814453,
+    -22.740161895751953,
+    304.9784851074219
+   ]
+  },
+  {
+   "frame": 357,
+   "msg": "man LeftArm rot accel 4.4 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.58130645751953,
+    -23.17919921875,
+    304.7350158691406
+   ]
+  },
+  {
+   "frame": 357,
+   "msg": "man RightArm rot accel 4.8 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.18857192993164,
+    -23.140724182128906,
+    304.720458984375
+   ]
+  },
+  {
+   "frame": 357,
+   "msg": "man LeftHand rot accel 8.2 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.619794845581055,
+    -22.748416900634766,
+    304.9707946777344
+   ]
+  },
+  {
+   "frame": 357,
+   "msg": "man Hips rot accel 347.2 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.387710571289062,
+    -22.988447189331055,
+    304.2779235839844
+   ]
+  },
+  {
+   "frame": 358,
+   "msg": "man LeftArm rot accel 2.5 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.57967758178711,
+    -23.156415939331055,
+    304.6994934082031
+   ]
+  },
+  {
+   "frame": 358,
+   "msg": "man RightArm rot accel 3.5 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.187135696411133,
+    -23.11635971069336,
+    304.68402099609375
+   ]
+  },
+  {
+   "frame": 358,
+   "msg": "man Hips rot accel 346.4 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.386024475097656,
+    -22.997541427612305,
+    304.22882080078125
+   ]
+  },
+  {
+   "frame": 359,
+   "msg": "man Spine2 rot accel 2.2 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.38827896118164,
+    -23.0854434967041,
+    304.57244873046875
+   ]
+  },
+  {
+   "frame": 359,
+   "msg": "man RightArm rot accel 3.2 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.184701919555664,
+    -23.101125717163086,
+    304.6658630371094
+   ]
+  },
+  {
+   "frame": 366,
+   "msg": "man Head rot accel 2.8 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.354543685913086,
+    -23.205354690551758,
+    304.9186706542969
+   ]
+  },
+  {
+   "frame": 367,
+   "msg": "man Head rot accel 3.0 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.352869033813477,
+    -23.22308349609375,
+    304.93450927734375
+   ]
+  },
+  {
+   "frame": 368,
+   "msg": "man Head rot accel 2.3 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.354475021362305,
+    -23.24291229248047,
+    304.9452819824219
+   ]
+  },
+  {
+   "frame": 369,
+   "msg": "man LeftHand rot accel 2.1 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.617584228515625,
+    -22.76879119873047,
+    304.966552734375
+   ]
+  },
+  {
+   "frame": 370,
+   "msg": "man LeftArm rot accel 2.6 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.576194763183594,
+    -23.24550437927246,
+    304.8705749511719
+   ]
+  },
+  {
+   "frame": 370,
+   "msg": "man LeftHand rot accel 2.9 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.618379592895508,
+    -22.764863967895508,
+    304.9698181152344
+   ]
+  },
+  {
+   "frame": 371,
+   "msg": "man Head rot accel 2.8 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.371671676635742,
+    -23.32050132751465,
+    305.0946044921875
+   ]
+  },
+  {
+   "frame": 371,
+   "msg": "man LeftArm rot accel 6.8 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.581266403198242,
+    -23.257091522216797,
+    304.97796630859375
+   ]
+  },
+  {
+   "frame": 371,
+   "msg": "man LeftHand rot accel 7.4 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.618616104125977,
+    -22.765926361083984,
+    304.97491455078125
+   ]
+  },
+  {
+   "frame": 371,
+   "msg": "man RightHand rot accel 334.9 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.15175437927246,
+    -22.74004364013672,
+    304.978515625
+   ]
+  },
+  {
+   "frame": 372,
+   "msg": "man Head rot accel 3.3 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.376384735107422,
+    -23.34667205810547,
+    305.0897521972656
+   ]
+  },
+  {
+   "frame": 372,
+   "msg": "man LeftArm rot accel 11.0 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.584335327148438,
+    -23.272817611694336,
+    304.98040771484375
+   ]
+  },
+  {
+   "frame": 372,
+   "msg": "man RightArm rot accel 11.3 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.191516876220703,
+    -23.232969284057617,
+    304.9727478027344
+   ]
+  },
+  {
+   "frame": 372,
+   "msg": "man LeftHand rot accel 12.1 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.61777114868164,
+    -22.781387329101562,
+    304.9752197265625
+   ]
+  },
+  {
+   "frame": 372,
+   "msg": "man RightHand rot accel 16.3 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.15190887451172,
+    -22.742292404174805,
+    304.97845458984375
+   ]
+  },
+  {
+   "frame": 373,
+   "msg": "man Head rot accel 2.7 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.379369735717773,
+    -23.369321823120117,
+    305.0872497558594
+   ]
+  },
+  {
+   "frame": 373,
+   "msg": "man RightArm rot accel 17.6 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.192819595336914,
+    -23.254907608032227,
+    304.9709167480469
+   ]
+  },
+  {
+   "frame": 373,
+   "msg": "man RightHand rot accel 351.0 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.153644561767578,
+    -22.76421546936035,
+    304.97808837890625
+   ]
+  },
+  {
+   "frame": 374,
+   "msg": "man Head rot accel 357.2 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.381057739257812,
+    -23.38759422302246,
+    305.0864562988281
+   ]
+  },
+  {
+   "frame": 375,
+   "msg": "man Head rot accel 357.3 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.381996154785156,
+    -23.401470184326172,
+    305.0867614746094
+   ]
+  },
+  {
+   "frame": 385,
+   "msg": "man Head rot accel 353.3 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.379257202148438,
+    -23.367549896240234,
+    305.10791015625
+   ]
+  },
+  {
+   "frame": 386,
+   "msg": "man Head rot accel 353.1 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.378536224365234,
+    -23.34915542602539,
+    305.110595703125
+   ]
+  },
+  {
+   "frame": 389,
+   "msg": "man RightArm rot accel 5.4 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.188318252563477,
+    -23.226768493652344,
+    304.9742126464844
+   ]
+  },
+  {
+   "frame": 389,
+   "msg": "man RightHand rot accel 6.2 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.151805877685547,
+    -22.740076065063477,
+    304.978515625
+   ]
+  },
+  {
+   "frame": 390,
+   "msg": "man LeftArm rot accel 5.2 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.58040428161621,
+    -23.246137619018555,
+    304.92156982421875
+   ]
+  },
+  {
+   "frame": 390,
+   "msg": "man RightArm rot accel 2.6 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.18792152404785,
+    -23.20317840576172,
+    304.9136962890625
+   ]
+  },
+  {
+   "frame": 390,
+   "msg": "man LeftHand rot accel 6.3 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.619447708129883,
+    -22.75778579711914,
+    304.972900390625
+   ]
+  },
+  {
+   "frame": 390,
+   "msg": "man RightHand rot accel 5.4 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.151838302612305,
+    -22.740100860595703,
+    304.9784851074219
+   ]
+  },
+  {
+   "frame": 391,
+   "msg": "man LeftArm rot accel 6.2 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.580217361450195,
+    -23.21864128112793,
+    304.8135681152344
+   ]
+  },
+  {
+   "frame": 391,
+   "msg": "man RightArm rot accel 11.0 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.187694549560547,
+    -23.17719078063965,
+    304.80108642578125
+   ]
+  },
+  {
+   "frame": 391,
+   "msg": "man LeftHand rot accel 5.8 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.619749069213867,
+    -22.7534122467041,
+    304.9705810546875
+   ]
+  },
+  {
+   "frame": 391,
+   "msg": "man RightHand rot accel 11.6 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.151893615722656,
+    -22.740127563476562,
+    304.97845458984375
+   ]
+  },
+  {
+   "frame": 392,
+   "msg": "man LeftArm rot accel 5.1 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.57984161376953,
+    -23.19063377380371,
+    304.7538146972656
+   ]
+  },
+  {
+   "frame": 392,
+   "msg": "man RightArm rot accel 5.7 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.187423706054688,
+    -23.14949607849121,
+    304.73748779296875
+   ]
+  },
+  {
+   "frame": 392,
+   "msg": "man LeftHand rot accel 12.3 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.619983673095703,
+    -22.750043869018555,
+    304.97039794921875
+   ]
+  },
+  {
+   "frame": 393,
+   "msg": "man RightArm rot accel 2.6 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.1868953704834,
+    -23.121997833251953,
+    304.6927490234375
+   ]
+  },
+  {
+   "frame": 394,
+   "msg": "man RightArm rot accel 2.4 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.186033248901367,
+    -23.09791374206543,
+    304.66241455078125
+   ]
+  },
+  {
+   "frame": 395,
+   "msg": "man RightArm rot accel 2.4 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.18474006652832,
+    -23.08050537109375,
+    304.6441955566406
+   ]
+  }
+ ],
+ "set": [],
+ "joints": [
+  {
+   "frame": 409,
+   "msg": "man head roll -11 deg vs shoulders",
+   "point": [
+    -18.330142974853516,
+    -23.178627014160156,
+    304.8487548828125
+   ]
+  },
+  {
+   "frame": 410,
+   "msg": "man head roll -12 deg vs shoulders",
+   "point": [
+    -18.32609748840332,
+    -23.178911209106445,
+    304.8455505371094
+   ]
+  },
+  {
+   "frame": 411,
+   "msg": "man head roll -13 deg vs shoulders",
+   "point": [
+    -18.32285499572754,
+    -23.180395126342773,
+    304.8442687988281
+   ]
+  },
+  {
+   "frame": 412,
+   "msg": "man head roll -13 deg vs shoulders",
+   "point": [
+    -18.32076644897461,
+    -23.183395385742188,
+    304.8455505371094
+   ]
+  },
+  {
+   "frame": 413,
+   "msg": "man head roll -13 deg vs shoulders",
+   "point": [
+    -18.31976318359375,
+    -23.18731117248535,
+    304.84869384765625
+   ]
+  },
+  {
+   "frame": 414,
+   "msg": "man head roll -13 deg vs shoulders",
+   "point": [
+    -18.319416046142578,
+    -23.191162109375,
+    304.8520812988281
+   ]
+  },
+  {
+   "frame": 415,
+   "msg": "man head roll -13 deg vs shoulders",
+   "point": [
+    -18.319334030151367,
+    -23.194368362426758,
+    304.8545837402344
+   ]
+  }
+ ],
+ "self": [],
+ "grip": [
+  {
+   "frame": 248,
+   "msg": "Left hand: gap on top -0.5 mm, 1 verts inside the parapet",
+   "point": [
+    -18.61950755382712,
+    -22.71088419349321,
+    305.0434318726739
+   ]
+  },
+  {
+   "frame": 249,
+   "msg": "Left hand: gap on top -0.9 mm, 1 verts inside the parapet",
+   "point": [
+    -18.619480898807634,
+    -22.711147205098747,
+    305.0430583898326
+   ]
+  },
+  {
+   "frame": 250,
+   "msg": "Left hand: gap on top -0.8 mm, 1 verts inside the parapet",
+   "point": [
+    -18.619210159906597,
+    -22.711084942459905,
+    305.04311257517793
+   ]
+  },
+  {
+   "frame": 256,
+   "msg": "Right hand: gap on top -3.1 mm, 5 verts inside the parapet",
+   "point": [
+    -18.154847307452386,
+    -22.71175912899788,
+    305.0440894161507
+   ]
+  },
+  {
+   "frame": 257,
+   "msg": "Right hand: gap on top -8.2 mm, 9 verts inside the parapet",
+   "point": [
+    -18.155636255277095,
+    -22.717682042198764,
+    305.0382710069382
+   ]
+  },
+  {
+   "frame": 258,
+   "msg": "Right hand: gap on top -10.1 mm, 14 verts inside the parapet",
+   "point": [
+    -18.15627660714811,
+    -22.72267613331997,
+    305.03409862038217
+   ]
+  },
+  {
+   "frame": 259,
+   "msg": "Right hand: gap on top -11.7 mm, 12 verts inside the parapet",
+   "point": [
+    -18.15658167245626,
+    -22.725419778623326,
+    305.0325160997327
+   ]
+  },
+  {
+   "frame": 260,
+   "msg": "Right hand: gap on top -11.6 mm, 12 verts inside the parapet",
+   "point": [
+    -18.156636023417775,
+    -22.72633756350146,
+    305.03261952427533
+   ]
+  },
+  {
+   "frame": 261,
+   "msg": "Right hand: gap on top -10.8 mm, 11 verts inside the parapet",
+   "point": [
+    -18.156603108375766,
+    -22.72649732773506,
+    305.0333225548775
+   ]
+  },
+  {
+   "frame": 262,
+   "msg": "Right hand: gap on top -10.3 mm, 11 verts inside the parapet",
+   "point": [
+    -18.15656333638198,
+    -22.726527947108135,
+    305.0338576378475
+   ]
+  },
+  {
+   "frame": 263,
+   "msg": "Right hand: gap on top -10.0 mm, 11 verts inside the parapet",
+   "point": [
+    -18.156538266672396,
+    -22.726556322476423,
+    305.0341998321761
+   ]
+  },
+  {
+   "frame": 264,
+   "msg": "Right hand: gap on top -9.8 mm, 10 verts inside the parapet",
+   "point": [
+    -18.15651622287553,
+    -22.726585797337492,
+    305.0343722913103
+   ]
+  },
+  {
+   "frame": 265,
+   "msg": "Right hand: gap on top -9.7 mm, 10 verts inside the parapet",
+   "point": [
+    -18.156518450060254,
+    -22.726610443014096,
+    305.0344972518285
+   ]
+  },
+  {
+   "frame": 266,
+   "msg": "Right hand: gap on top -9.6 mm, 10 verts inside the parapet",
+   "point": [
+    -18.156515931495253,
+    -22.726616856227427,
+    305.0345893548789
+   ]
+  },
+  {
+   "frame": 267,
+   "msg": "Right hand: gap on top -9.6 mm, 10 verts inside the parapet",
+   "point": [
+    -18.15651540374534,
+    -22.726622351370462,
+    305.03458807803526
+   ]
+  },
+  {
+   "frame": 268,
+   "msg": "Right hand: gap on top -9.6 mm, 10 verts inside the parapet",
+   "point": [
+    -18.156510428798335,
+    -22.72662743169998,
+    305.03460544312077
+   ]
+  },
+  {
+   "frame": 269,
+   "msg": "Right hand: gap on top -9.5 mm, 10 verts inside the parapet",
+   "point": [
+    -18.156509114577705,
+    -22.726627547220126,
+    305.03460714558014
+   ]
+  },
+  {
+   "frame": 270,
+   "msg": "Right hand: gap on top -9.6 mm, 10 verts inside the parapet",
+   "point": [
+    -18.15650983916816,
+    -22.72662205762542,
+    305.0346089331617
+   ]
+  },
+  {
+   "frame": 271,
+   "msg": "Right hand: gap on top -9.6 mm, 10 verts inside the parapet",
+   "point": [
+    -18.156508972882026,
+    -22.726625865876418,
+    305.03460603898134
+   ]
+  },
+  {
+   "frame": 272,
+   "msg": "Right hand: gap on top -9.6 mm, 10 verts inside the parapet",
+   "point": [
+    -18.156509026509486,
+    -22.7266254988457,
+    305.03460527287456
+   ]
+  },
+  {
+   "frame": 273,
+   "msg": "Right hand: gap on top -9.6 mm, 10 verts inside the parapet",
+   "point": [
+    -18.156509005025185,
+    -22.726625674387023,
+    305.03460527287456
+   ]
+  },
+  {
+   "frame": 274,
+   "msg": "Right hand: gap on top -9.5 mm, 10 verts inside the parapet",
+   "point": [
+    -18.156519153378582,
+    -22.726627888707718,
+    305.03462936267425
+   ]
+  },
+  {
+   "frame": 275,
+   "msg": "Right hand: gap on top -9.6 mm, 10 verts inside the parapet",
+   "point": [
+    -18.156508962624105,
+    -22.726625536012833,
+    305.0346060389812
+   ]
+  },
+  {
+   "frame": 276,
+   "msg": "Right hand: gap on top -9.5 mm, 10 verts inside the parapet",
+   "point": [
+    -18.156519467127435,
+    -22.726628011435523,
+    305.03463149074855
+   ]
+  },
+  {
+   "frame": 277,
+   "msg": "Right hand: gap on top -9.5 mm, 10 verts inside the parapet",
+   "point": [
+    -18.156520316987137,
+    -22.726629193503737,
+    305.0346247660341
+   ]
+  },
+  {
+   "frame": 278,
+   "msg": "Right hand: gap on top -9.5 mm, 10 verts inside the parapet",
+   "point": [
+    -18.156518509645675,
+    -22.726632468643732,
+    305.03462893706006
+   ]
+  },
+  {
+   "frame": 279,
+   "msg": "Right hand: gap on top -9.5 mm, 10 verts inside the parapet",
+   "point": [
+    -18.156506434260564,
+    -22.726635811676502,
+    305.0346663060432
+   ]
+  },
+  {
+   "frame": 280,
+   "msg": "Right hand: gap on top -9.4 mm, 10 verts inside the parapet",
+   "point": [
+    -18.15650269395976,
+    -22.72664057953509,
+    305.0347584090929
+   ]
+  },
+  {
+   "frame": 281,
+   "msg": "Right hand: gap on top -9.3 mm, 10 verts inside the parapet",
+   "point": [
+    -18.156496925435953,
+    -22.726646409078143,
+    305.03486157812904
+   ]
+  },
+  {
+   "frame": 282,
+   "msg": "Right hand: gap on top -9.1 mm, 10 verts inside the parapet",
+   "point": [
+    -18.156477646970536,
+    -22.72659429672139,
+    305.03512009656976
+   ]
+  },
+  {
+   "frame": 283,
+   "msg": "Right hand: gap on top -8.5 mm, 9 verts inside the parapet",
+   "point": [
+    -18.15643984612947,
+    -22.726365644313443,
+    305.0356522853198
+   ]
+  },
+  {
+   "frame": 284,
+   "msg": "Right hand: gap on top -7.6 mm, 7 verts inside the parapet",
+   "point": [
+    -18.15632713534556,
+    -22.725716296213363,
+    305.036555525016
+   ]
+  },
+  {
+   "frame": 285,
+   "msg": "Right hand: gap on top -6.0 mm, 5 verts inside the parapet",
+   "point": [
+    -18.156144791470467,
+    -22.724389963734556,
+    305.03811710563036
+   ]
+  },
+  {
+   "frame": 286,
+   "msg": "Right hand: gap on top -3.9 mm, 6 verts inside the parapet",
+   "point": [
+    -18.15586515942213,
+    -22.72226339394411,
+    305.04022304749265
+   ]
+  },
+  {
+   "frame": 287,
+   "msg": "Right hand: gap on top -3.8 mm, 3 verts inside the parapet",
+   "point": [
+    -18.155505965642043,
+    -22.719447081154453,
+    305.0425717599501
+   ]
+  },
+  {
+   "frame": 288,
+   "msg": "Right hand: gap on top -1.5 mm, 2 verts inside the parapet",
+   "point": [
+    -18.155270903665162,
+    -22.716203041461593,
+    305.04481679256975
+   ]
+  },
+  {
+   "frame": 289,
+   "msg": "Left hand: gap on top -6.1 mm, 13 verts inside the parapet",
+   "point": [
+    -18.61832855242446,
+    -22.701072633152346,
+    305.04145355798585
+   ]
+  },
+  {
+   "frame": 289,
+   "msg": "Right hand: gap on top -5.2 mm, 10 verts inside the parapet",
+   "point": [
+    -18.154380790444982,
+    -22.70723047465012,
+    305.0436244738241
+   ]
+  },
+  {
+   "frame": 290,
+   "msg": "Left hand: gap on top -30.9 mm, 55 verts inside the parapet",
+   "point": [
+    -18.61819859268372,
+    -22.68344769747268,
+    305.02709603741374
+   ]
+  },
+  {
+   "frame": 290,
+   "msg": "Right hand: gap on top -20.6 mm, 37 verts inside the parapet",
+   "point": [
+    -18.153320879157228,
+    -22.69402633751086,
+    305.0342710751758
+   ]
+  },
+  {
+   "frame": 291,
+   "msg": "Left hand: gap on top -22.9 mm, 39 verts inside the parapet",
+   "point": [
+    -18.61970455607219,
+    -22.700108568453707,
+    305.030361065709
+   ]
+  },
+  {
+   "frame": 291,
+   "msg": "Right hand: gap on top -20.9 mm, 28 verts inside the parapet",
+   "point": [
+    -18.15499106801597,
+    -22.710471114637404,
+    305.0339913635974
+   ]
+  },
+  {
+   "frame": 292,
+   "msg": "Left hand: gap on top -22.5 mm, 27 verts inside the parapet",
+   "point": [
+    -18.618912240806612,
+    -22.7173214169698,
+    305.0307245231121
+   ]
+  },
+  {
+   "frame": 292,
+   "msg": "Right hand: gap on top -21.1 mm, 18 verts inside the parapet",
+   "point": [
+    -18.1565487289121,
+    -22.726783379036934,
+    305.03376630094385
+   ]
+  },
+  {
+   "frame": 293,
+   "msg": "Left hand: gap on top -20.8 mm, 16 verts inside the parapet",
+   "point": [
+    -18.618228107286775,
+    -22.733252781172844,
+    305.0310701994352
+   ]
+  },
+  {
+   "frame": 293,
+   "msg": "Right hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.157924945279103,
+    -22.741906764624044,
+    305.0335568156129
+   ]
+  },
+  {
+   "frame": 294,
+   "msg": "Left hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.617689241487177,
+    -22.747442091403226,
+    305.03142345975937
+   ]
+  },
+  {
+   "frame": 294,
+   "msg": "Right hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.15910771433964,
+    -22.755355258240055,
+    305.0335079570652
+   ]
+  },
+  {
+   "frame": 295,
+   "msg": "Left hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.617093213221242,
+    -22.759583840863975,
+    305.03185281522497
+   ]
+  },
+  {
+   "frame": 295,
+   "msg": "Right hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.160119268828723,
+    -22.766931841861332,
+    305.0334805492223
+   ]
+  },
+  {
+   "frame": 296,
+   "msg": "Left hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.616830874763533,
+    -22.769683391478534,
+    305.0320198391069
+   ]
+  },
+  {
+   "frame": 296,
+   "msg": "Right hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.160930990926797,
+    -22.77643507060754,
+    305.0334972347623
+   ]
+  },
+  {
+   "frame": 297,
+   "msg": "Left hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.616687629845924,
+    -22.77767114574449,
+    305.0321646154938
+   ]
+  },
+  {
+   "frame": 297,
+   "msg": "Right hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.161313006834693,
+    -22.783804490656866,
+    305.0336047461835
+   ]
+  },
+  {
+   "frame": 298,
+   "msg": "Left hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.616622954571408,
+    -22.783811194639622,
+    305.0322665826431
+   ]
+  },
+  {
+   "frame": 298,
+   "msg": "Right hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.16167696522761,
+    -22.7889720978586,
+    305.03354601211885
+   ]
+  },
+  {
+   "frame": 299,
+   "msg": "Left hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.616586253156974,
+    -22.788328179263015,
+    305.03232961698984
+   ]
+  },
+  {
+   "frame": 299,
+   "msg": "Right hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.162009858790427,
+    -22.79225402929027,
+    305.0336104507011
+   ]
+  },
+  {
+   "frame": 300,
+   "msg": "Left hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.616571275840116,
+    -22.791220380643733,
+    305.0323365275352
+   ]
+  },
+  {
+   "frame": 300,
+   "msg": "Right hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.162186388973605,
+    -22.794015173784757,
+    305.0337104704528
+   ]
+  },
+  {
+   "frame": 301,
+   "msg": "Left hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.616591779452257,
+    -22.79262878204523,
+    305.0323858254661
+   ]
+  },
+  {
+   "frame": 301,
+   "msg": "Right hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.162230174589876,
+    -22.79456540120135,
+    305.0337377950084
+   ]
+  },
+  {
+   "frame": 302,
+   "msg": "Left hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.61661885039734,
+    -22.79291555145645,
+    305.03240090976846
+   ]
+  },
+  {
+   "frame": 302,
+   "msg": "Right hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.162178995247316,
+    -22.7940048440309,
+    305.0338142353472
+   ]
+  },
+  {
+   "frame": 303,
+   "msg": "Left hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.61660619271937,
+    -22.79237622154068,
+    305.03238237037385
+   ]
+  },
+  {
+   "frame": 303,
+   "msg": "Right hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.162016790615148,
+    -22.7923277751077,
+    305.0338244498494
+   ]
+  },
+  {
+   "frame": 304,
+   "msg": "Left hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.616631229193448,
+    -22.790942634154145,
+    305.03249529142505
+   ]
+  },
+  {
+   "frame": 304,
+   "msg": "Right hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.161735059571193,
+    -22.789597968295713,
+    305.0338987617854
+   ]
+  },
+  {
+   "frame": 305,
+   "msg": "Left hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.616698549739777,
+    -22.78835371673853,
+    305.03249217305773
+   ]
+  },
+  {
+   "frame": 305,
+   "msg": "Right hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.16142408861447,
+    -22.785863404673858,
+    305.03389271749
+   ]
+  },
+  {
+   "frame": 306,
+   "msg": "Left hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.616888259536264,
+    -22.78427648635235,
+    305.0324771724517
+   ]
+  },
+  {
+   "frame": 306,
+   "msg": "Right hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.161098280416883,
+    -22.781164587554695,
+    305.0339443012962
+   ]
+  },
+  {
+   "frame": 307,
+   "msg": "Left hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.6170736793485,
+    -22.77863900890882,
+    305.03245703116323
+   ]
+  },
+  {
+   "frame": 307,
+   "msg": "Right hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.160644782881572,
+    -22.775304422087878,
+    305.03397043316016
+   ]
+  },
+  {
+   "frame": 308,
+   "msg": "Left hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.6172927732989,
+    -22.771413477319843,
+    305.0323296986996
+   ]
+  },
+  {
+   "frame": 308,
+   "msg": "Right hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.160019423570493,
+    -22.767919472211844,
+    305.0340438931621
+   ]
+  },
+  {
+   "frame": 309,
+   "msg": "Left hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.61750415810969,
+    -22.762465001599892,
+    305.0322723097454
+   ]
+  },
+  {
+   "frame": 309,
+   "msg": "Right hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.159118741012282,
+    -22.758569026553058,
+    305.0342031568168
+   ]
+  },
+  {
+   "frame": 310,
+   "msg": "Left hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.61780982074077,
+    -22.751366926887737,
+    305.03219132497713
+   ]
+  },
+  {
+   "frame": 310,
+   "msg": "Right hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.158009335242383,
+    -22.746884356239992,
+    305.0343262428574
+   ]
+  },
+  {
+   "frame": 311,
+   "msg": "Left hand: gap on top -18.5 mm, 12 verts inside the parapet",
+   "point": [
+    -18.618228220620093,
+    -22.73763851622571,
+    305.0320333173935
+   ]
+  },
+  {
+   "frame": 311,
+   "msg": "Right hand: gap on top -20.0 mm, 12 verts inside the parapet",
+   "point": [
+    -18.15665063777072,
+    -22.7328488737694,
+    305.03441919501256
+   ]
+  },
+  {
+   "frame": 312,
+   "msg": "Left hand: gap on top -20.0 mm, 23 verts inside the parapet",
+   "point": [
+    -18.618816147104962,
+    -22.72113256368242,
+    305.0319503936058
+   ]
+  },
+  {
+   "frame": 312,
+   "msg": "Right hand: gap on top -19.8 mm, 24 verts inside the parapet",
+   "point": [
+    -18.15501678550302,
+    -22.716647548057296,
+    305.03456602967736
+   ]
+  },
+  {
+   "frame": 313,
+   "msg": "Left hand: gap on top -20.1 mm, 34 verts inside the parapet",
+   "point": [
+    -18.6195673062611,
+    -22.70186273473024,
+    305.03181918291733
+   ]
+  },
+  {
+   "frame": 313,
+   "msg": "Right hand: gap on top -19.5 mm, 34 verts inside the parapet",
+   "point": [
+    -18.153127382675514,
+    -22.698533318278667,
+    305.0347423165989
+   ]
+  },
+  {
+   "frame": 314,
+   "msg": "Left hand: gap on top -3.8 mm, 4 verts inside the parapet",
+   "point": [
+    -18.619417065972975,
+    -22.70272865082406,
+    305.04243352945116
+   ]
+  },
+  {
+   "frame": 314,
+   "msg": "Right hand: gap on top -2.7 mm, 6 verts inside the parapet",
+   "point": [
+    -18.15362610535658,
+    -22.703449786271563,
+    305.0457785950351
+   ]
+  },
+  {
+   "frame": 317,
+   "msg": "Right hand: gap on top -0.8 mm, 1 verts inside the parapet",
+   "point": [
+    -18.154635866241954,
+    -22.710507266601418,
+    305.04632227648864
+   ]
+  },
+  {
+   "frame": 318,
+   "msg": "Right hand: gap on top -1.1 mm, 1 verts inside the parapet",
+   "point": [
+    -18.15442197332101,
+    -22.71039258671044,
+    305.0460761859756
+   ]
+  },
+  {
+   "frame": 319,
+   "msg": "Right hand: gap on top -1.0 mm, 1 verts inside the parapet",
+   "point": [
+    -18.154260913307983,
+    -22.709779386557422,
+    305.04617271532663
+   ]
+  },
+  {
+   "frame": 329,
+   "msg": "Left hand: gap on top -1.1 mm, 1 verts inside the parapet",
+   "point": [
+    -18.619195208277986,
+    -22.713646095852962,
+    305.04281510386676
+   ]
+  },
+  {
+   "frame": 330,
+   "msg": "Left hand: gap on top 0.5 mm, 2 verts inside the parapet",
+   "point": [
+    -18.61883880255385,
+    -22.716405993237647,
+    305.0414551614291
+   ]
+  },
+  {
+   "frame": 331,
+   "msg": "Left hand: gap on top -1.0 mm, 1 verts inside the parapet",
+   "point": [
+    -18.61843290564787,
+    -22.719627983839437,
+    305.03994235400086
+   ]
+  },
+  {
+   "frame": 332,
+   "msg": "Left hand: gap on top -2.6 mm, 2 verts inside the parapet",
+   "point": [
+    -18.61793179201305,
+    -22.723360933159082,
+    305.0383890129712
+   ]
+  },
+  {
+   "frame": 334,
+   "msg": "Left hand: gap on top -1.2 mm, 2 verts inside the parapet",
+   "point": [
+    -18.616870268850153,
+    -22.731632286014786,
+    305.0360099990568
+   ]
+  },
+  {
+   "frame": 335,
+   "msg": "Left hand: gap on top -1.4 mm, 2 verts inside the parapet",
+   "point": [
+    -18.616545825240088,
+    -22.734998429841788,
+    305.0357237357243
+   ]
+  },
+  {
+   "frame": 336,
+   "msg": "Left hand: gap on top 1.3 mm, 1 verts inside the parapet",
+   "point": [
+    -18.616259832958555,
+    -22.736462952251156,
+    305.03643581409244
+   ]
+  },
+  {
+   "frame": 337,
+   "msg": "Left hand: gap on top -3.2 mm, 4 verts inside the parapet",
+   "point": [
+    -18.616968219333298,
+    -22.73222494159362,
+    305.0363412629564
+   ]
+  },
+  {
+   "frame": 338,
+   "msg": "Left hand: gap on top -7.6 mm, 9 verts inside the parapet",
+   "point": [
+    -18.617955640022036,
+    -22.723547439409746,
+    305.03578381821836
+   ]
+  },
+  {
+   "frame": 339,
+   "msg": "Left hand: gap on top -20.7 mm, 29 verts inside the parapet",
+   "point": [
+    -18.61873002752137,
+    -22.713179668224306,
+    305.0311765446368
+   ]
+  },
+  {
+   "frame": 339,
+   "msg": "Right hand: gap on top -37.2 mm, 53 verts inside the parapet",
+   "point": [
+    -18.158594912466835,
+    -22.681956604218733,
+    305.0286364437237
+   ]
+  },
+  {
+   "frame": 340,
+   "msg": "Left hand: gap on top -21.0 mm, 20 verts inside the parapet",
+   "point": [
+    -18.61789278228527,
+    -22.726016710310287,
+    305.03125668697237
+   ]
+  },
+  {
+   "frame": 340,
+   "msg": "Right hand: gap on top -21.4 mm, 43 verts inside the parapet",
+   "point": [
+    -18.152872449698542,
+    -22.687576030711888,
+    305.03414790126743
+   ]
+  },
+  {
+   "frame": 341,
+   "msg": "Left hand: gap on top -9.5 mm, 3 verts inside the parapet",
+   "point": [
+    -18.617029356164046,
+    -22.74181038598736,
+    305.03145472292977
+   ]
+  },
+  {
+   "frame": 341,
+   "msg": "Right hand: gap on top -21.3 mm, 29 verts inside the parapet",
+   "point": [
+    -18.154661645449657,
+    -22.710009206331694,
+    305.0340618453436
+   ]
+  },
+  {
+   "frame": 342,
+   "msg": "Left hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.616247841298076,
+    -22.75829354031156,
+    305.03176357351987
+   ]
+  },
+  {
+   "frame": 342,
+   "msg": "Right hand: gap on top -21.2 mm, 15 verts inside the parapet",
+   "point": [
+    -18.156247180163085,
+    -22.729986548972086,
+    305.03397417171203
+   ]
+  },
+  {
+   "frame": 343,
+   "msg": "Left hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.615817717129676,
+    -22.773194159863927,
+    305.0318221431492
+   ]
+  },
+  {
+   "frame": 343,
+   "msg": "Right hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.157488955425325,
+    -22.745954161742535,
+    305.0339035220667
+   ]
+  },
+  {
+   "frame": 344,
+   "msg": "Left hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.61536821017804,
+    -22.784947459198083,
+    305.03205843689534
+   ]
+  },
+  {
+   "frame": 344,
+   "msg": "Right hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.158362879781695,
+    -22.757316948288533,
+    305.03396362060045
+   ]
+  },
+  {
+   "frame": 345,
+   "msg": "Left hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.61507785936617,
+    -22.79311921423629,
+    305.03216874704236
+   ]
+  },
+  {
+   "frame": 345,
+   "msg": "Right hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.158850593931323,
+    -22.76428540187531,
+    305.0340726641748
+   ]
+  },
+  {
+   "frame": 346,
+   "msg": "Left hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.614907788439087,
+    -22.79783800171776,
+    305.0322241971555
+   ]
+  },
+  {
+   "frame": 346,
+   "msg": "Right hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.15906404102348,
+    -22.767482657028868,
+    305.0340913917113
+   ]
+  },
+  {
+   "frame": 347,
+   "msg": "Left hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.61478962036446,
+    -22.799583147141213,
+    305.0322896749014
+   ]
+  },
+  {
+   "frame": 347,
+   "msg": "Right hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.159020784773787,
+    -22.767581700694265,
+    305.03417949399653
+   ]
+  },
+  {
+   "frame": 348,
+   "msg": "Left hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.61475056794383,
+    -22.798746198877254,
+    305.0322771186037
+   ]
+  },
+  {
+   "frame": 348,
+   "msg": "Right hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.158773078264492,
+    -22.76502918606017,
+    305.03419907189215
+   ]
+  },
+  {
+   "frame": 349,
+   "msg": "Left hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.614836837719253,
+    -22.79530861321798,
+    305.03233282029106
+   ]
+  },
+  {
+   "frame": 349,
+   "msg": "Right hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.158369198853947,
+    -22.76008037852179,
+    305.0342938981274
+   ]
+  },
+  {
+   "frame": 350,
+   "msg": "Left hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.61512696963398,
+    -22.788874656148238,
+    305.03235481368364
+   ]
+  },
+  {
+   "frame": 350,
+   "msg": "Right hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.157835553045707,
+    -22.752508365424433,
+    305.03439740650845
+   ]
+  },
+  {
+   "frame": 351,
+   "msg": "Left hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.61549281834393,
+    -22.778883459375997,
+    305.0322238572084
+   ]
+  },
+  {
+   "frame": 351,
+   "msg": "Right hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.15698070203946,
+    -22.741778389514387,
+    305.03446882305326
+   ]
+  },
+  {
+   "frame": 352,
+   "msg": "Left hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.616103179700552,
+    -22.76482759399624,
+    305.0321053720193
+   ]
+  },
+  {
+   "frame": 352,
+   "msg": "Right hand: gap on top -20.1 mm, 17 verts inside the parapet",
+   "point": [
+    -18.155828618200957,
+    -22.727055687787,
+    305.03463898163454
+   ]
+  },
+  {
+   "frame": 353,
+   "msg": "Left hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.617102226298858,
+    -22.746091226547563,
+    305.03194862772176
+   ]
+  },
+  {
+   "frame": 353,
+   "msg": "Right hand: gap on top -20.1 mm, 30 verts inside the parapet",
+   "point": [
+    -18.154347493945146,
+    -22.707856889579585,
+    305.034762492153
+   ]
+  },
+  {
+   "frame": 354,
+   "msg": "Left hand: gap on top -19.6 mm, 23 verts inside the parapet",
+   "point": [
+    -18.618607687557926,
+    -22.72242046265672,
+    305.0317822759427
+   ]
+  },
+  {
+   "frame": 354,
+   "msg": "Right hand: gap on top -12.7 mm, 27 verts inside the parapet",
+   "point": [
+    -18.15350310787132,
+    -22.69332291580925,
+    305.03964437718815
+   ]
+  },
+  {
+   "frame": 355,
+   "msg": "Left hand: gap on top -7.5 mm, 10 verts inside the parapet",
+   "point": [
+    -18.619026942473003,
+    -22.71320577690061,
+    305.037945921861
+   ]
+  },
+  {
+   "frame": 357,
+   "msg": "Left hand: gap on top 0.6 mm, 1 verts inside the parapet",
+   "point": [
+    -18.61868710106744,
+    -22.71681961819003,
+    305.0416070153163
+   ]
+  },
+  {
+   "frame": 358,
+   "msg": "Left hand: gap on top 0.6 mm, 2 verts inside the parapet",
+   "point": [
+    -18.618750738274525,
+    -22.71564498881706,
+    305.0416006949185
+   ]
+  },
+  {
+   "frame": 359,
+   "msg": "Left hand: gap on top 0.1 mm, 2 verts inside the parapet",
+   "point": [
+    -18.61868018140451,
+    -22.71577398712925,
+    305.0410876615938
+   ]
+  },
+  {
+   "frame": 360,
+   "msg": "Left hand: gap on top -1.0 mm, 2 verts inside the parapet",
+   "point": [
+    -18.61847937717744,
+    -22.71687341550047,
+    305.0400390950884
+   ]
+  },
+  {
+   "frame": 361,
+   "msg": "Left hand: gap on top -2.3 mm, 2 verts inside the parapet",
+   "point": [
+    -18.618463521992123,
+    -22.718969209915862,
+    305.03868774804954
+   ]
+  },
+  {
+   "frame": 362,
+   "msg": "Left hand: gap on top -3.8 mm, 3 verts inside the parapet",
+   "point": [
+    -18.61797024667357,
+    -22.721865265325075,
+    305.037207552909
+   ]
+  },
+  {
+   "frame": 363,
+   "msg": "Left hand: gap on top -1.3 mm, 4 verts inside the parapet",
+   "point": [
+    -18.617325178465258,
+    -22.725599011539586,
+    305.03588165553833
+   ]
+  },
+  {
+   "frame": 364,
+   "msg": "Left hand: gap on top -2.4 mm, 2 verts inside the parapet",
+   "point": [
+    -18.61659784055833,
+    -22.729933615564867,
+    305.03475716260965
+   ]
+  },
+  {
+   "frame": 365,
+   "msg": "Left hand: gap on top -3.0 mm, 4 verts inside the parapet",
+   "point": [
+    -18.615924281280456,
+    -22.7344191719489,
+    305.0341202536279
+   ]
+  },
+  {
+   "frame": 366,
+   "msg": "Left hand: gap on top -1.1 mm, 1 verts inside the parapet",
+   "point": [
+    -18.61546924093395,
+    -22.73818945326083,
+    305.0339849172162
+   ]
+  },
+  {
+   "frame": 367,
+   "msg": "Left hand: gap on top -0.6 mm, 1 verts inside the parapet",
+   "point": [
+    -18.615174681523666,
+    -22.740106467480807,
+    305.0344095520365
+   ]
+  },
+  {
+   "frame": 369,
+   "msg": "Left hand: gap on top -0.9 mm, 3 verts inside the parapet",
+   "point": [
+    -18.61669768446208,
+    -22.734630463341922,
+    305.03611230280865
+   ]
+  },
+  {
+   "frame": 370,
+   "msg": "Left hand: gap on top -6.3 mm, 8 verts inside the parapet",
+   "point": [
+    -18.6179049670387,
+    -22.72479259639053,
+    305.0361552788173
+   ]
+  },
+  {
+   "frame": 371,
+   "msg": "Left hand: gap on top -20.9 mm, 30 verts inside the parapet",
+   "point": [
+    -18.61879670120505,
+    -22.712556840066828,
+    305.03110592661466
+   ]
+  },
+  {
+   "frame": 371,
+   "msg": "Right hand: gap on top -38.5 mm, 54 verts inside the parapet",
+   "point": [
+    -18.15848336083357,
+    -22.681316993659777,
+    305.0278682088566
+   ]
+  },
+  {
+   "frame": 372,
+   "msg": "Left hand: gap on top -21.2 mm, 20 verts inside the parapet",
+   "point": [
+    -18.617788143298743,
+    -22.727763114421492,
+    305.0311609569671
+   ]
+  },
+  {
+   "frame": 372,
+   "msg": "Right hand: gap on top -21.4 mm, 39 verts inside the parapet",
+   "point": [
+    -18.152987490755464,
+    -22.689124706040584,
+    305.0341662029394
+   ]
+  },
+  {
+   "frame": 373,
+   "msg": "Left hand: gap on top 999.0 mm, 1 verts inside the parapet",
+   "point": [
+    -18.616798186855167,
+    -22.745028075782894,
+    305.0314709874499
+   ]
+  },
+  {
+   "frame": 373,
+   "msg": "Right hand: gap on top -21.3 mm, 27 verts inside the parapet",
+   "point": [
+    -18.154757452270875,
+    -22.711316200443907,
+    305.03403418057763
+   ]
+  },
+  {
+   "frame": 374,
+   "msg": "Left hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.616121896446053,
+    -22.761894542042125,
+    305.0316215797835
+   ]
+  },
+  {
+   "frame": 374,
+   "msg": "Right hand: gap on top -21.3 mm, 15 verts inside the parapet",
+   "point": [
+    -18.156219630851634,
+    -22.729983144040634,
+    305.03391101047026
+   ]
+  },
+  {
+   "frame": 375,
+   "msg": "Left hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.61541269890371,
+    -22.77657136015151,
+    305.03184986835976
+   ]
+  },
+  {
+   "frame": 375,
+   "msg": "Right hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.15730866516914,
+    -22.74476087384272,
+    305.03384895806465
+   ]
+  },
+  {
+   "frame": 376,
+   "msg": "Left hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.61488547581171,
+    -22.78840508377799,
+    305.0320039992551
+   ]
+  },
+  {
+   "frame": 376,
+   "msg": "Right hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.158121331331657,
+    -22.755927678741823,
+    305.0339138234547
+   ]
+  },
+  {
+   "frame": 377,
+   "msg": "Left hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.61456409883965,
+    -22.79731651658675,
+    305.03211768029814
+   ]
+  },
+  {
+   "frame": 377,
+   "msg": "Right hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.158673847940978,
+    -22.763738217746347,
+    305.03396362157196
+   ]
+  },
+  {
+   "frame": 378,
+   "msg": "Left hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.61432929973738,
+    -22.803528539936547,
+    305.0321507149227
+   ]
+  },
+  {
+   "frame": 378,
+   "msg": "Right hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.15900500407939,
+    -22.768587464052672,
+    305.0340664508492
+   ]
+  },
+  {
+   "frame": 379,
+   "msg": "Left hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.614170690165732,
+    -22.807274637178185,
+    305.0321789458068
+   ]
+  },
+  {
+   "frame": 379,
+   "msg": "Right hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.15915208996431,
+    -22.77091045548396,
+    305.03412569678517
+   ]
+  },
+  {
+   "frame": 380,
+   "msg": "Left hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.614067309899323,
+    -22.808875730237506,
+    305.0322758560927
+   ]
+  },
+  {
+   "frame": 380,
+   "msg": "Right hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.159129769074344,
+    -22.77121103619942,
+    305.03423507984246
+   ]
+  },
+  {
+   "frame": 381,
+   "msg": "Left hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.61399103869664,
+    -22.808709288242987,
+    305.0322921201011
+   ]
+  },
+  {
+   "frame": 381,
+   "msg": "Right hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.158957851902205,
+    -22.769738618346267,
+    305.0342504017532
+   ]
+  },
+  {
+   "frame": 382,
+   "msg": "Left hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.613939138116372,
+    -22.807015787256788,
+    305.0323410804841
+   ]
+  },
+  {
+   "frame": 382,
+   "msg": "Right hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.158655202731843,
+    -22.766645578021652,
+    305.0342580623524
+   ]
+  },
+  {
+   "frame": 383,
+   "msg": "Left hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.613998100632948,
+    -22.803631523165517,
+    305.03236357995587
+   ]
+  },
+  {
+   "frame": 383,
+   "msg": "Right hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.15828224055361,
+    -22.762016576269733,
+    305.0342886207967
+   ]
+  },
+  {
+   "frame": 384,
+   "msg": "Left hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.61426158767844,
+    -22.798283107402717,
+    305.0323771465527
+   ]
+  },
+  {
+   "frame": 384,
+   "msg": "Right hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.157886489592308,
+    -22.7557010749302,
+    305.03437714772565
+   ]
+  },
+  {
+   "frame": 385,
+   "msg": "Left hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.614496742108486,
+    -22.79054268050251,
+    305.03238599368945
+   ]
+  },
+  {
+   "frame": 385,
+   "msg": "Right hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.157213453009224,
+    -22.7473735238965,
+    305.03446346115317
+   ]
+  },
+  {
+   "frame": 386,
+   "msg": "Left hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.614940134761206,
+    -22.7801108117547,
+    305.03224172255
+   ]
+  },
+  {
+   "frame": 386,
+   "msg": "Right hand: gap on top -17.5 mm, 7 verts inside the parapet",
+   "point": [
+    -18.156400157731177,
+    -22.736262931356233,
+    305.0345547964143
+   ]
+  },
+  {
+   "frame": 387,
+   "msg": "Left hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.615632641182987,
+    -22.766406493468704,
+    305.0321270295461
+   ]
+  },
+  {
+   "frame": 387,
+   "msg": "Right hand: gap on top -20.3 mm, 21 verts inside the parapet",
+   "point": [
+    -18.15535878109377,
+    -22.72189407604952,
+    305.0346568566761
+   ]
+  },
+  {
+   "frame": 388,
+   "msg": "Left hand: gap on top 999.0 mm, 0 verts inside the parapet",
+   "point": [
+    -18.616666521381163,
+    -22.74889325087909,
+    305.0319635438657
+   ]
+  },
+  {
+   "frame": 388,
+   "msg": "Right hand: gap on top -20.1 mm, 30 verts inside the parapet",
+   "point": [
+    -18.154077937835748,
+    -22.704202767331847,
+    305.03483595271956
+   ]
+  },
+  {
+   "frame": 389,
+   "msg": "Left hand: gap on top -19.5 mm, 18 verts inside the parapet",
+   "point": [
+    -18.61815407631895,
+    -22.72743385464614,
+    305.0318234002677
+   ]
+  },
+  {
+   "frame": 389,
+   "msg": "Right hand: gap on top -11.9 mm, 26 verts inside the parapet",
+   "point": [
+    -18.15366096482409,
+    -22.694018974084262,
+    305.0402127433392
+   ]
+  },
+  {
+   "frame": 390,
+   "msg": "Left hand: gap on top -12.0 mm, 15 verts inside the parapet",
+   "point": [
+    -18.619413885216225,
+    -22.711881491186507,
+    305.03534131676645
+   ]
+  },
+  {
+   "frame": 393,
+   "msg": "Left hand: gap on top 0.2 mm, 1 verts inside the parapet",
+   "point": [
+    -18.619000975845918,
+    -22.71661357418032,
+    305.0412398526241
+   ]
+  },
+  {
+   "frame": 394,
+   "msg": "Left hand: gap on top -0.1 mm, 2 verts inside the parapet",
+   "point": [
+    -18.618993172681968,
+    -22.716011964133536,
+    305.0409063134437
+   ]
+  },
+  {
+   "frame": 395,
+   "msg": "Left hand: gap on top -0.8 mm, 3 verts inside the parapet",
+   "point": [
+    -18.618921874608713,
+    -22.716157905076436,
+    305.04024049933173
+   ]
+  },
+  {
+   "frame": 396,
+   "msg": "Left hand: gap on top -1.7 mm, 3 verts inside the parapet",
+   "point": [
+    -18.61878271087682,
+    -22.71693719601978,
+    305.03929971360026
+   ]
+  },
+  {
+   "frame": 397,
+   "msg": "Left hand: gap on top -3.1 mm, 3 verts inside the parapet",
+   "point": [
+    -18.61849633738932,
+    -22.72042486413364,
+    305.03784572639535
+   ]
+  }
+ ],
+ "feet": [],
+ "height": [
+  {
+   "frame": 0,
+   "msg": "man2 standing height 1.768 m",
+   "point": null
+  }
+ ],
+ "tripod": [],
+ "camera": [
+  {
+   "frame": 357,
+   "msg": "camera jerk 26 mm/f^2 at speed 25 mm/f",
+   "point": null
+  },
+  {
+   "frame": 358,
+   "msg": "camera jerk 46 mm/f^2 at speed 71 mm/f",
+   "point": null
+  },
+  {
+   "frame": 359,
+   "msg": "camera jerk 41 mm/f^2 at speed 112 mm/f",
+   "point": null
+  },
+  {
+   "frame": 360,
+   "msg": "camera jerk 36 mm/f^2 at speed 148 mm/f",
+   "point": null
+  },
+  {
+   "frame": 374,
+   "msg": "camera jerk 35 mm/f^2 at speed 120 mm/f",
+   "point": null
+  },
+  {
+   "frame": 375,
+   "msg": "camera jerk 40 mm/f^2 at speed 81 mm/f",
+   "point": null
+  },
+  {
+   "frame": 376,
+   "msg": "camera jerk 45 mm/f^2 at speed 37 mm/f",
+   "point": null
+  },
+  {
+   "frame": 377,
+   "msg": "camera jerk 25 mm/f^2 at speed 16 mm/f",
+   "point": null
+  },
+  {
+   "frame": 395,
+   "msg": "camera jerk 35 mm/f^2 at speed 75 mm/f",
+   "point": null
+  },
+  {
+   "frame": 404,
+   "msg": "camera jerk 29 mm/f^2 at speed 71 mm/f",
+   "point": null
+  },
+  {
+   "frame": 405,
+   "msg": "camera jerk 36 mm/f^2 at speed 35 mm/f",
+   "point": null
+  },
+  {
+   "frame": 406,
+   "msg": "camera jerk 22 mm/f^2 at speed 13 mm/f",
+   "point": null
+  }
+ ],
+ "tripod_info": [
+  "TripodFoot: 1.9 mm",
+  "TripodFoot.001: 1.9 mm",
+  "TripodFoot.002: 1.9 mm"
+ ]
+}

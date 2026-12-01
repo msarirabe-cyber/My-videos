@@ -122,18 +122,11 @@ def button(loc=(0, 0, 0), name='Button', width=2.5, height=1.2, centre_z=0.95):
     hw, hh, hd = width + 0.14, height + 0.14, 0.30          # housing
     bottom = centre_z - hh / 2
     # plinth: bevelled concrete block under the housing, a little wider and deeper
-    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, -0.22, bottom / 2))
-    pl = bpy.context.object; pl.name = 'BtnPlinth'; pl.scale = (width * 0.92, 0.62, bottom)
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, -0.17, bottom / 2))
+    pl = bpy.context.object; pl.name = 'BtnPlinth'; pl.scale = (width * 0.92, 0.40, bottom)
     bpy.ops.object.transform_apply(scale=True)
     bv = pl.modifiers.new('b', 'BEVEL'); bv.width = 0.025; bv.segments = 3
     pl.data.materials.append(conc); pl.parent = root
-    # steel bracket plates bolted to the plinth, holding the housing (both ends)
-    for sx in (-1, 1):
-        bpy.ops.mesh.primitive_cube_add(size=1, location=(sx * (width * 0.36), -0.15, bottom + 0.12))
-        br = bpy.context.object; br.name = 'BtnBracket'; br.scale = (0.12, 0.34, 0.28)
-        bpy.ops.object.transform_apply(scale=True)
-        b2 = br.modifiers.new('b', 'BEVEL'); b2.width = 0.01; b2.segments = 2
-        br.data.materials.append(steel); br.parent = root
     # the face assembly lives in a frame rotated so local +Z points to -Y (toward the viewer)
     face = bpy.data.objects.new('BtnFace', None); bpy.context.scene.collection.objects.link(face)
     face.parent = root; face.rotation_euler = (math.radians(90), 0, 0); face.location = (0, 0, centre_z)
@@ -330,7 +323,7 @@ def phone_tripod(loc=(0, 0, 0), rot_z=0.0):
         return t
     for a in (90, 210, 330):
         ar = math.radians(a)
-        foot = (0.11 * math.cos(ar), 0.11 * math.sin(ar), 0.006)
+        foot = (0.11 * math.cos(ar), 0.11 * math.sin(ar), 0.0075)   # sphere bottom 1.6 mm above the stone
         tube((0, 0, hub_z), foot, 0.0055, alu)
         bpy.ops.mesh.primitive_uv_sphere_add(radius=0.009, location=foot)
         f = bpy.context.object; f.name = 'TripodFoot'; f.scale = (1, 1, 0.65); f.parent = root

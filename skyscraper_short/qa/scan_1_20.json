@@ -1,0 +1,722 @@
+{
+ "jitter": [
+  {
+   "frame": 3,
+   "msg": "man Hips rot accel 356.5 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.394132614135742,
+    -22.954055786132812,
+    304.1159973144531
+   ]
+  },
+  {
+   "frame": 4,
+   "msg": "man Hips rot accel 356.1 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.39447784423828,
+    -22.961509704589844,
+    304.1064453125
+   ]
+  },
+  {
+   "frame": 6,
+   "msg": "man RightArm rot accel 2.2 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.195894241333008,
+    -23.01793098449707,
+    304.56280517578125
+   ]
+  },
+  {
+   "frame": 11,
+   "msg": "man Head rot accel 351.8 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.369569778442383,
+    -23.0828857421875,
+    304.72412109375
+   ]
+  },
+  {
+   "frame": 12,
+   "msg": "man Head rot accel 353.9 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.368741989135742,
+    -23.09672737121582,
+    304.73046875
+   ]
+  },
+  {
+   "frame": 16,
+   "msg": "man Head rot accel 3.7 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.368009567260742,
+    -23.06769371032715,
+    297.13824462890625
+   ]
+  },
+  {
+   "frame": 16,
+   "msg": "man Spine2 rot accel 2.1 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.3737735748291,
+    -23.082305908203125,
+    296.88421630859375
+   ]
+  },
+  {
+   "frame": 16,
+   "msg": "man LeftArm rot accel 11.5 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.55952262878418,
+    -23.055315017700195,
+    296.9779357910156
+   ]
+  },
+  {
+   "frame": 16,
+   "msg": "man RightArm rot accel 13.1 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.16864776611328,
+    -23.083730697631836,
+    297.00933837890625
+   ]
+  },
+  {
+   "frame": 16,
+   "msg": "man LeftHand rot accel 8.2 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.931089401245117,
+    -23.010351181030273,
+    297.1719665527344
+   ]
+  },
+  {
+   "frame": 16,
+   "msg": "man RightHand rot accel 6.3 deg/f^2 (limit 2.0)",
+   "point": [
+    -17.819740295410156,
+    -23.225439071655273,
+    297.19561767578125
+   ]
+  },
+  {
+   "frame": 17,
+   "msg": "man Head rot accel 2.2 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.36857032775879,
+    -23.07379150390625,
+    299.0580749511719
+   ]
+  },
+  {
+   "frame": 17,
+   "msg": "man LeftArm rot accel 5.3 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.55900764465332,
+    -23.06043243408203,
+    298.8977966308594
+   ]
+  },
+  {
+   "frame": 17,
+   "msg": "man RightArm rot accel 7.0 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.168716430664062,
+    -23.093154907226562,
+    298.9295654296875
+   ]
+  },
+  {
+   "frame": 17,
+   "msg": "man LeftHand rot accel 4.3 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.931264877319336,
+    -23.014053344726562,
+    299.0885314941406
+   ]
+  },
+  {
+   "frame": 17,
+   "msg": "man RightHand rot accel 3.3 deg/f^2 (limit 2.0)",
+   "point": [
+    -17.821897506713867,
+    -23.245136260986328,
+    299.110107421875
+   ]
+  }
+ ],
+ "set": [],
+ "joints": [
+  {
+   "frame": 1,
+   "msg": "man Left wrist bent 89 deg (limit 80 flex / 70 ext)",
+   "point": [
+    -18.62125587463379,
+    -22.739505767822266,
+    304.9767761230469
+   ]
+  },
+  {
+   "frame": 1,
+   "msg": "man Right wrist bent 89 deg (limit 80 flex / 70 ext)",
+   "point": [
+    -18.15192222595215,
+    -22.739885330200195,
+    304.978515625
+   ]
+  },
+  {
+   "frame": 2,
+   "msg": "man Left wrist bent 89 deg (limit 80 flex / 70 ext)",
+   "point": [
+    -18.621253967285156,
+    -22.74142837524414,
+    304.97552490234375
+   ]
+  },
+  {
+   "frame": 2,
+   "msg": "man Right wrist bent 89 deg (limit 80 flex / 70 ext)",
+   "point": [
+    -18.151893615722656,
+    -22.741498947143555,
+    304.9776306152344
+   ]
+  },
+  {
+   "frame": 3,
+   "msg": "man Left wrist bent 89 deg (limit 80 flex / 70 ext)",
+   "point": [
+    -18.621334075927734,
+    -22.743953704833984,
+    304.9739990234375
+   ]
+  },
+  {
+   "frame": 3,
+   "msg": "man Right wrist bent 89 deg (limit 80 flex / 70 ext)",
+   "point": [
+    -18.1518497467041,
+    -22.743858337402344,
+    304.9760437011719
+   ]
+  },
+  {
+   "frame": 4,
+   "msg": "man Left wrist bent 89 deg (limit 80 flex / 70 ext)",
+   "point": [
+    -18.621665954589844,
+    -22.74579429626465,
+    304.97369384765625
+   ]
+  },
+  {
+   "frame": 4,
+   "msg": "man Right wrist bent 89 deg (limit 80 flex / 70 ext)",
+   "point": [
+    -18.151622772216797,
+    -22.74686050415039,
+    304.97381591796875
+   ]
+  },
+  {
+   "frame": 5,
+   "msg": "man Left wrist bent 89 deg (limit 80 flex / 70 ext)",
+   "point": [
+    -18.621755599975586,
+    -22.74757957458496,
+    304.97308349609375
+   ]
+  },
+  {
+   "frame": 5,
+   "msg": "man Right wrist bent 89 deg (limit 80 flex / 70 ext)",
+   "point": [
+    -18.1512393951416,
+    -22.75002098083496,
+    304.97100830078125
+   ]
+  },
+  {
+   "frame": 6,
+   "msg": "man Left wrist bent 89 deg (limit 80 flex / 70 ext)",
+   "point": [
+    -18.62154197692871,
+    -22.750347137451172,
+    304.9709167480469
+   ]
+  },
+  {
+   "frame": 6,
+   "msg": "man Right wrist bent 89 deg (limit 80 flex / 70 ext)",
+   "point": [
+    -18.151443481445312,
+    -22.752002716064453,
+    304.9698486328125
+   ]
+  },
+  {
+   "frame": 7,
+   "msg": "man Left wrist bent 89 deg (limit 80 flex / 70 ext)",
+   "point": [
+    -18.6213321685791,
+    -22.75359535217285,
+    304.9678649902344
+   ]
+  },
+  {
+   "frame": 7,
+   "msg": "man Right wrist bent 89 deg (limit 80 flex / 70 ext)",
+   "point": [
+    -18.15157699584961,
+    -22.753915786743164,
+    304.9686584472656
+   ]
+  },
+  {
+   "frame": 8,
+   "msg": "man Left wrist bent 89 deg (limit 80 flex / 70 ext)",
+   "point": [
+    -18.621334075927734,
+    -22.756103515625,
+    304.966064453125
+   ]
+  },
+  {
+   "frame": 8,
+   "msg": "man Right wrist bent 89 deg (limit 80 flex / 70 ext)",
+   "point": [
+    -18.151548385620117,
+    -22.75626564025879,
+    304.9670715332031
+   ]
+  },
+  {
+   "frame": 9,
+   "msg": "man Left wrist bent 89 deg (limit 80 flex / 70 ext)",
+   "point": [
+    -18.621334075927734,
+    -22.758493423461914,
+    304.9645080566406
+   ]
+  },
+  {
+   "frame": 9,
+   "msg": "man Right wrist bent 89 deg (limit 80 flex / 70 ext)",
+   "point": [
+    -18.15176773071289,
+    -22.7587890625,
+    304.9654541015625
+   ]
+  },
+  {
+   "frame": 10,
+   "msg": "man Left wrist bent 89 deg (limit 80 flex / 70 ext)",
+   "point": [
+    -18.621278762817383,
+    -22.760955810546875,
+    304.962890625
+   ]
+  },
+  {
+   "frame": 10,
+   "msg": "man Right wrist bent 89 deg (limit 80 flex / 70 ext)",
+   "point": [
+    -18.151851654052734,
+    -22.761201858520508,
+    304.9638366699219
+   ]
+  },
+  {
+   "frame": 11,
+   "msg": "man Left wrist bent 89 deg (limit 80 flex / 70 ext)",
+   "point": [
+    -18.621150970458984,
+    -22.763410568237305,
+    304.9612731933594
+   ]
+  },
+  {
+   "frame": 11,
+   "msg": "man Right wrist bent 89 deg (limit 80 flex / 70 ext)",
+   "point": [
+    -18.151695251464844,
+    -22.763376235961914,
+    304.9625244140625
+   ]
+  },
+  {
+   "frame": 12,
+   "msg": "man Left wrist bent 89 deg (limit 80 flex / 70 ext)",
+   "point": [
+    -18.621063232421875,
+    -22.765758514404297,
+    304.9593811035156
+   ]
+  },
+  {
+   "frame": 12,
+   "msg": "man Right wrist bent 89 deg (limit 80 flex / 70 ext)",
+   "point": [
+    -18.15146255493164,
+    -22.765167236328125,
+    304.961181640625
+   ]
+  },
+  {
+   "frame": 13,
+   "msg": "man Left wrist bent 89 deg (limit 80 flex / 70 ext)",
+   "point": [
+    -18.813472747802734,
+    -22.845191955566406,
+    285.7126159667969
+   ]
+  },
+  {
+   "frame": 13,
+   "msg": "man Right wrist bent 89 deg (limit 80 flex / 70 ext)",
+   "point": [
+    -17.911195755004883,
+    -22.89970588684082,
+    285.72174072265625
+   ]
+  },
+  {
+   "frame": 14,
+   "msg": "man Left wrist bent 89 deg (limit 80 flex / 70 ext)",
+   "point": [
+    -18.885845184326172,
+    -22.93204689025879,
+    272.77880859375
+   ]
+  },
+  {
+   "frame": 14,
+   "msg": "man Right wrist bent 89 deg (limit 80 flex / 70 ext)",
+   "point": [
+    -17.832168579101562,
+    -23.049026489257812,
+    272.7940368652344
+   ]
+  },
+  {
+   "frame": 15,
+   "msg": "man Left wrist bent 89 deg (limit 80 flex / 70 ext)",
+   "point": [
+    -18.92231559753418,
+    -22.993467330932617,
+    283.9821472167969
+   ]
+  },
+  {
+   "frame": 15,
+   "msg": "man Right wrist bent 89 deg (limit 80 flex / 70 ext)",
+   "point": [
+    -17.81440544128418,
+    -23.174558639526367,
+    284.00390625
+   ]
+  },
+  {
+   "frame": 16,
+   "msg": "man Left wrist bent 89 deg (limit 80 flex / 70 ext)",
+   "point": [
+    -18.931089401245117,
+    -23.010351181030273,
+    297.1719665527344
+   ]
+  },
+  {
+   "frame": 16,
+   "msg": "man Right wrist bent 89 deg (limit 80 flex / 70 ext)",
+   "point": [
+    -17.819740295410156,
+    -23.225439071655273,
+    297.19561767578125
+   ]
+  },
+  {
+   "frame": 17,
+   "msg": "man Left wrist bent 89 deg (limit 80 flex / 70 ext)",
+   "point": [
+    -18.931264877319336,
+    -23.014053344726562,
+    299.0885314941406
+   ]
+  },
+  {
+   "frame": 17,
+   "msg": "man Right wrist bent 89 deg (limit 80 flex / 70 ext)",
+   "point": [
+    -17.821897506713867,
+    -23.245136260986328,
+    299.110107421875
+   ]
+  },
+  {
+   "frame": 18,
+   "msg": "man Left wrist bent 89 deg (limit 80 flex / 70 ext)",
+   "point": [
+    -18.930612564086914,
+    -23.016746520996094,
+    297.0670471191406
+   ]
+  },
+  {
+   "frame": 18,
+   "msg": "man Right wrist bent 89 deg (limit 80 flex / 70 ext)",
+   "point": [
+    -17.822956085205078,
+    -23.258800506591797,
+    297.0859069824219
+   ]
+  },
+  {
+   "frame": 19,
+   "msg": "man Left wrist bent 89 deg (limit 80 flex / 70 ext)",
+   "point": [
+    -18.930391311645508,
+    -23.021560668945312,
+    294.3568420410156
+   ]
+  },
+  {
+   "frame": 19,
+   "msg": "man Right wrist bent 89 deg (limit 80 flex / 70 ext)",
+   "point": [
+    -17.823829650878906,
+    -23.27296257019043,
+    294.3733215332031
+   ]
+  },
+  {
+   "frame": 20,
+   "msg": "man Left wrist bent 89 deg (limit 80 flex / 70 ext)",
+   "point": [
+    -18.930143356323242,
+    -23.029808044433594,
+    291.2945861816406
+   ]
+  },
+  {
+   "frame": 20,
+   "msg": "man Right wrist bent 89 deg (limit 80 flex / 70 ext)",
+   "point": [
+    -17.824270248413086,
+    -23.28923988342285,
+    291.3091125488281
+   ]
+  }
+ ],
+ "self": [
+  {
+   "frame": 1,
+   "msg": "man LeftThigh x RightThigh: 4 tri pairs",
+   "point": null
+  },
+  {
+   "frame": 2,
+   "msg": "man LeftThigh x RightThigh: 4 tri pairs",
+   "point": null
+  },
+  {
+   "frame": 3,
+   "msg": "man LeftThigh x RightThigh: 4 tri pairs",
+   "point": null
+  },
+  {
+   "frame": 4,
+   "msg": "man LeftThigh x RightThigh: 4 tri pairs",
+   "point": null
+  },
+  {
+   "frame": 5,
+   "msg": "man LeftThigh x RightThigh: 4 tri pairs",
+   "point": null
+  },
+  {
+   "frame": 6,
+   "msg": "man LeftThigh x RightThigh: 4 tri pairs",
+   "point": null
+  },
+  {
+   "frame": 7,
+   "msg": "man LeftThigh x RightThigh: 4 tri pairs",
+   "point": null
+  },
+  {
+   "frame": 8,
+   "msg": "man LeftThigh x RightThigh: 4 tri pairs",
+   "point": null
+  },
+  {
+   "frame": 9,
+   "msg": "man LeftThigh x RightThigh: 4 tri pairs",
+   "point": null
+  },
+  {
+   "frame": 10,
+   "msg": "man LeftThigh x RightThigh: 4 tri pairs",
+   "point": null
+  },
+  {
+   "frame": 11,
+   "msg": "man LeftThigh x RightThigh: 4 tri pairs",
+   "point": null
+  },
+  {
+   "frame": 12,
+   "msg": "man LeftThigh x RightThigh: 4 tri pairs",
+   "point": null
+  },
+  {
+   "frame": 13,
+   "msg": "man LeftThigh x RightThigh: 4 tri pairs",
+   "point": null
+  },
+  {
+   "frame": 14,
+   "msg": "man LeftThigh x RightThigh: 4 tri pairs",
+   "point": null
+  },
+  {
+   "frame": 15,
+   "msg": "man LeftThigh x RightThigh: 4 tri pairs",
+   "point": null
+  },
+  {
+   "frame": 16,
+   "msg": "man LeftThigh x RightThigh: 4 tri pairs",
+   "point": null
+  },
+  {
+   "frame": 17,
+   "msg": "man LeftThigh x RightThigh: 4 tri pairs",
+   "point": null
+  },
+  {
+   "frame": 18,
+   "msg": "man LeftThigh x RightThigh: 4 tri pairs",
+   "point": null
+  },
+  {
+   "frame": 19,
+   "msg": "man LeftThigh x RightThigh: 4 tri pairs",
+   "point": null
+  },
+  {
+   "frame": 20,
+   "msg": "man LeftThigh x RightThigh: 4 tri pairs",
+   "point": null
+  }
+ ],
+ "grip": [
+  {
+   "frame": 1,
+   "msg": "Left hand: gap on top -0.2 mm, 1 verts inside the parapet",
+   "point": [
+    -18.619731938061605,
+    -22.70754957681525,
+    305.0443399614124
+   ]
+  },
+  {
+   "frame": 1,
+   "msg": "Right hand: gap on top -3.7 mm, 7 verts inside the parapet",
+   "point": [
+    -18.15394471972689,
+    -22.706515887896607,
+    305.04454439761207
+   ]
+  },
+  {
+   "frame": 2,
+   "msg": "Left hand: gap on top -1.4 mm, 2 verts inside the parapet",
+   "point": [
+    -18.619717312724575,
+    -22.710174543915937,
+    305.0431485581609
+   ]
+  },
+  {
+   "frame": 2,
+   "msg": "Right hand: gap on top -4.5 mm, 8 verts inside the parapet",
+   "point": [
+    -18.153929576286334,
+    -22.70882121455016,
+    305.04371027801506
+   ]
+  },
+  {
+   "frame": 3,
+   "msg": "Left hand: gap on top -2.9 mm, 3 verts inside the parapet",
+   "point": [
+    -18.619979367058818,
+    -22.71384316906848,
+    305.0422243739783
+   ]
+  },
+  {
+   "frame": 3,
+   "msg": "Right hand: gap on top -6.1 mm, 10 verts inside the parapet",
+   "point": [
+    -18.153723716434552,
+    -22.712285950953483,
+    305.0427277041405
+   ]
+  }
+ ],
+ "feet": [],
+ "height": [],
+ "tripod": [
+  {
+   "frame": 0,
+   "msg": "TripodFoot gap to stone 1637.6 mm",
+   "point": [
+    -17.498601914190562,
+    -22.55239105278228,
+    305.01446533203125
+   ]
+  },
+  {
+   "frame": 0,
+   "msg": "TripodFoot.001 gap to stone 1637.6 mm",
+   "point": [
+    -17.465517044805797,
+    -22.364759445726616,
+    305.01446533203125
+   ]
+  },
+  {
+   "frame": 0,
+   "msg": "TripodFoot.002 gap to stone 1637.6 mm",
+   "point": [
+    -17.644554138922015,
+    -22.429922104418022,
+    305.01446533203125
+   ]
+  }
+ ],
+ "camera": [
+  {
+   "frame": 16,
+   "msg": "camera jerk 18489 mm/f^2 at speed 7561 mm/f",
+   "point": null
+  },
+  {
+   "frame": 18,
+   "msg": "camera jerk 9099 mm/f^2 at speed 1538 mm/f",
+   "point": null
+  },
+  {
+   "frame": 19,
+   "msg": "camera jerk 1673 mm/f^2 at speed 3211 mm/f",
+   "point": null
+  }
+ ],
+ "tripod_info": [
+  "TripodFoot: 1637.6 mm",
+  "TripodFoot.001: 1637.6 mm",
+  "TripodFoot.002: 1637.6 mm"
+ ]
+}

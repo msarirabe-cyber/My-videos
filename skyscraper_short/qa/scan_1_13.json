@@ -1,0 +1,53 @@
+{
+ "jitter": [
+  {
+   "frame": 3,
+   "msg": "man Hips rot accel 357.0 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.39447021484375,
+    -22.952999114990234,
+    304.1145935058594
+   ]
+  },
+  {
+   "frame": 4,
+   "msg": "man Hips rot accel 356.6 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.39469337463379,
+    -22.960607528686523,
+    304.10748291015625
+   ]
+  },
+  {
+   "frame": 11,
+   "msg": "man Head rot accel 352.4 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.37026596069336,
+    -23.083932876586914,
+    304.73822021484375
+   ]
+  },
+  {
+   "frame": 12,
+   "msg": "man Head rot accel 353.8 deg/f^2 (limit 2.0)",
+   "point": [
+    -18.369422912597656,
+    -23.103464126586914,
+    304.7497863769531
+   ]
+  }
+ ],
+ "set": [],
+ "joints": [],
+ "self": [],
+ "grip": [],
+ "feet": [],
+ "height": [],
+ "tripod": [],
+ "camera": [],
+ "tripod_info": [
+  "TripodFoot: 1.9 mm",
+  "TripodFoot.001: 1.9 mm",
+  "TripodFoot.002: 1.9 mm"
+ ]
+}

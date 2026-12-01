@@ -6,7 +6,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 import bpy
 from mathutils import Vector, Matrix
-import sets, props, cast, mocap, fixes
+import sets, props, cast, mocap, fixes, grip
 
 OUT = os.path.join(sets.REPO, 'skyscraper_short', 'stills')
 os.makedirs(OUT, exist_ok=True)
@@ -26,7 +26,7 @@ ko.location = BACKDROP_AT + Vector((1.5, -4.5, 2.8)); sets.look_at(ko, BACKDROP_
 fl = bpy.data.lights.new('EventFill', 'AREA'); fl.energy = 120; fl.size = 3.0
 fo = bpy.data.objects.new('EventFill', fl); bpy.context.scene.collection.objects.link(fo)
 fo.location = BACKDROP_AT + Vector((-2.5, -4.0, 2.0)); sets.look_at(fo, BACKDROP_AT + Vector((0, -0.6, 1.2)))
-PHONE_AT = L + Vector((-0.8, 0.33, 0.0))    # on top of the roof cap, beside where he hangs
+PHONE_AT = L + Vector((0.85, 0.24, 0.0))    # on the parapet top (45 cm deep) beside his left hand, all three feet on the stone
 props.phone_tripod(PHONE_AT, rot_z=math.radians(180 + 20))
 
 root, arm, meshes = cast.make_man()
@@ -74,16 +74,14 @@ if not want or any(w.startswith('man_') for w in want):
 
 # ---- 2. hanging from the roof ledge, facing the wall (+Y)
 if not want or any(w.startswith('hang') for w in want):
-    pose('hang_pullup', 3.1, (L.x, L.y - 0.3, L.z - 2.0), 180)
-    lh = bone_world('LeftHand', 3); rh = bone_world('RightHand', 3)
-    mid = (lh + rh) / 2
-    # wrists just past the edge, hands on top of the cap
-    goal = Vector((L.x, L.y + 0.06, L.z + 0.03))
-    root.location = root.location + (goal - mid)
-    bpy.context.view_layer.update()
+    grip.hang(arm, meshes, L, t_clip=3.1, hold=0.6)
+    sc.frame_set(3)
     cast.face(meshes, cast.FACES['terror_strain'])
-    shot('hang_ledge', L + Vector((-1.4, -2.4, 0.3)), L + Vector((0, -0.2, -0.9)), 24)
-    shot('hang_fingers', L + Vector((-0.35, -0.75, 0.25)), L + Vector((0, 0, -0.05)), 35)
+    shot('hang_ledge', L + Vector((-1.6, -2.6, 0.2)), L + Vector((0, -0.2, -0.85)), 26)
+    shot('hang_side', L + Vector((-3.2, -0.9, -0.6)), L + Vector((0, -0.15, -0.8)), 35)
+    shot('hang_grip_a', L + Vector((-0.45, -0.55, 0.25)), L + Vector((-0.1, 0.0, 0.0)), 40)
+    shot('hang_grip_b', L + Vector((-0.75, -0.15, 0.08)), L + Vector((-0.2, 0.0, 0.0)), 40)
+    shot('hang_grip_c', L + Vector((0.1, -0.45, 0.6)), L + Vector((0.0, 0.0, 0.0)), 40)
     shot('hang_drop', L + Vector((0.5, -1.0, 0.9)), L + Vector((0.0, -45, -300)), 18)
 
 # ---- 3. tower + street

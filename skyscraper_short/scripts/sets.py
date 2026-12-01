@@ -24,7 +24,7 @@ SITE_ORIGIN = (1.645, -2.943)       # model point that becomes world (0, 0)
 
 ROOF_TARGET = 305.0      # m  (1,000 ft): top of the lower block's parapet band (local z 360.8, front y 4.16)
 SCALE = ROOF_TARGET / 360.8
-HANG_X_LOCAL = -23.0     # he hangs here: clear of the entrance canopy (|x| < 19.8) so he falls to the sidewalk
+HANG_X_LOCAL = -21.75    # he hangs here: on the straight front (corner chamfer starts at x -22.7), clear of the entrance canopy (|x| < 19.8) so he falls to the sidewalk
 # building local (import) coords -> world: centre the footprint on x=0, y=+cy
 CY = 31.0
 LEDGE = None              # filled by skyscraper()
@@ -175,9 +175,9 @@ def skyscraper(name='Skyscraper', loc=(0, 0, 0), scale=1.0, rot_z=0.0):
     root.location = loc
     bpy.context.view_layer.update()
     if name == 'Skyscraper':
-        # parapet band (Cube.001): front edge at local y 4.16, top z 360.8 (top is ~0.7 m deep);
+        # parapet band (Cube.001): front edge at local y 4.16, top z 360.81 (top is ~0.45 m deep in world metres);
         # the floor bands below sit 0.26 m further back, the floating crown slab is 2.5 m above, 0.95 m back
-        LEDGE = Vector((HANG_X_LOCAL * s, (4.16 - CY) * s, 360.8 * s)) + Vector(loc)
+        LEDGE = Vector((HANG_X_LOCAL * s, (4.16 - CY) * s, 360.81 * s)) + Vector(loc)
     return root
 
 
@@ -243,7 +243,7 @@ def site_patch():
     wx0, wx1 = (x0 - SITE_ORIGIN[0]) * s, (x1 - SITE_ORIGIN[0]) * s
     wy0, wy1 = (y0 - SITE_ORIGIN[1]) * s, (y1 - SITE_ORIGIN[1]) * s
     side = bpy.data.materials.get('SkySidewalk') or textured('SkySidewalk', os.path.join(TEX, 'Sidewalk.jpeg'), scale=0.33, box=True)
-    bpy.ops.mesh.primitive_cube_add(size=1, location=((wx0 + wx1) / 2, (wy0 + wy1) / 2, -0.13))
+    bpy.ops.mesh.primitive_cube_add(size=1, location=((wx0 + wx1) / 2, (wy0 + wy1) / 2, -0.12))
     o = bpy.context.object; o.name = 'SitePlaza'; o.scale = (wx1 - wx0 + 1.0, wy1 - wy0 + 1.0, 0.24)
     bpy.ops.object.transform_apply(scale=True)
     bv = o.modifiers.new('b', 'BEVEL'); bv.width = 0.05; bv.segments = 2
