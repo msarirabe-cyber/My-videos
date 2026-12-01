@@ -1,7 +1,7 @@
-"""Owner 2026-12-01: remove only the word 'lowkirk' (voice 5.125-5.892 s) and keep the rest of the flashback; add subtitles.
+"""Owner 2026-12-01: remove only the word 'lowkirk' (voice 5.105-5.905 s) and keep the rest of the flashback; add subtitles.
 Video: the same length (26 frames) is cut inside the flashback while a camera flash whites out the frame
-(keep 1-151, drop 152-174, keep 175-510), so the jump in his pose is hidden by the flash. Both flashback
-dissolves are kept. Audio: the voice/sfx mix is cut at 5.125-5.892 s (between 'he' and 'wanted'), 30 ms crossfade.
+(keep 1-151, drop 152-175, keep 176-510), so the jump in his pose is hidden by the flash. Both flashback
+dissolves are kept. Audio: the voice/sfx mix is cut at 5.105-5.905 s (between 'he' and 'wanted'), 30 ms crossfade.
 Subtitles: white bold, black outline, 2-3 words, lower-middle, word-timed (Whisper word_times.json, shifted).
 usage: python3 cut_subs.py MAIN FLASH MAINX OUT.mp4"""
 import sys, os, json, wave, subprocess, tempfile
@@ -10,9 +10,9 @@ from PIL import Image
 
 HERE = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 main, flash, mainx, out = sys.argv[1:5]
-V_DROP = range(152, 175)                      # 23 frames (0.767 s)
+V_DROP = range(152, 176)                      # 24 frames (0.800 s)
 SHIFT = len(V_DROP) / 30.0
-A_CUT = 5.125                                 # audio cut 5.125-5.892 s: the pause after "he" to the silence before "wanted"
+A_CUT = 5.105                                 # audio cut 5.105-5.905 s: right after "he" to the silence after the last k of "kirk"
 D_IN, D_OUT = range(135, 140), range(228, 233)
 tmp = tempfile.mkdtemp()
 
@@ -46,7 +46,7 @@ def read(p):
 x, sr = read(os.path.join(HERE, 'audio', 'mix.wav'))
 i0 = int(round(CUT_T * sr)); i1 = int(round((CUT_T + SHIFT) * sr)); xf = int(0.03 * sr)
 ramp = np.linspace(0, 1, xf)[:, None]
-y = np.concatenate([x[:i0 - xf], x[i0 - xf:i0] * (1 - ramp) + x[i1 - xf:i1] * ramp, x[i1:]])
+y = np.concatenate([x[:i0 - xf], x[i0 - xf:i0] * (1 - ramp) + x[i1:i1 + xf] * ramp, x[i1 + xf:]])   # nothing before i1 comes back
 y = y[:int(round(n_out / 30 * sr))]
 wav = os.path.join(tmp, 'mix_cut.wav')
 w_ = wave.open(wav, 'wb'); w_.setnchannels(y.shape[1]); w_.setsampwidth(2); w_.setframerate(sr)
