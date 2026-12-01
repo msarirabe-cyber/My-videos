@@ -131,7 +131,7 @@ put(whoosh(1.45, 120, 2500), 0.42, 0.55)              # whoosh while falling
 put(thud(0.3, 70, 18), 1.88, 0.45)                    # lands on his feet
 put(bigclick(), 2.30, 0.7)                            # the big button CLICK
 put(thud(0.45, 50, 10), 3.35, 0.6)                    # soft thud: falls on his back
-for tt_ in (4.95, 5.65, 6.40, 6.75, 7.20):            # camera shutters + flash pops (flashback)
+for tt_ in (6.40, 6.75, 7.20):                        # camera shutters + flash pops (flashback); 4.95 dropped: its click read as a "k" right before "he" once "lowkirk" was cut; 5.65 falls in the cut
     put(shutter(), tt_ - 0.04, 0.35, 0.3); put(flashpop(), tt_, 0.25, -0.2)
 put(beep(), 7.75, 0.25, 0.3)                          # phone record beep
 for tt_ in (9.25, 10.85, 12.10, 12.55):               # grunts on the pull-ups (3rd one twice, struggling)
