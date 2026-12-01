@@ -1,8 +1,8 @@
-"""Owner 2026-12-01: remove the 'You see, he lowkirk wanted to become famous' part with no gap in the voice, add subtitles.
-Cut: keep source frames 1-120 (to 4.00 s, after 'process.'), 5-frame dissolve (street 121-125 x roof 228-232),
-then 233-510. The voice/sfx mix is cut at the same point (4.00 s -> 7.567 s, both silent), 30 ms crossfade.
-Pause left between 'process.' and 'so': 0.23 s. Subtitles: white bold, black outline, 2-3 words, lower-middle,
-word-timed (Whisper word_times.json, shifted by the cut).
+"""Owner 2026-12-01: remove only the word 'lowkirk' (voice 5.125-5.892 s) and keep the rest of the flashback; add subtitles.
+Video: the same length (26 frames) is cut inside the flashback while a camera flash whites out the frame
+(keep 1-151, drop 152-174, keep 175-510), so the jump in his pose is hidden by the flash. Both flashback
+dissolves are kept. Audio: the voice/sfx mix is cut at 5.125-5.892 s (between 'he' and 'wanted'), 30 ms crossfade.
+Subtitles: white bold, black outline, 2-3 words, lower-middle, word-timed (Whisper word_times.json, shifted).
 usage: python3 cut_subs.py MAIN FLASH MAINX OUT.mp4"""
 import sys, os, json, wave, subprocess, tempfile
 import numpy as np
@@ -10,32 +10,33 @@ from PIL import Image
 
 HERE = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 main, flash, mainx, out = sys.argv[1:5]
-A_END, B_START, NX = 120, 228, 5            # last pre-cut frame, first post-cut source frame, dissolve frames
-SHIFT = (B_START - (A_END + 1)) / 30.0       # 3.5667 s removed
-CUT_T = A_END / 30.0                         # 4.00 s (output time of the cut)
+V_DROP = range(152, 175)                      # 23 frames (0.767 s)
+SHIFT = len(V_DROP) / 30.0
+A_CUT = 5.125                                 # audio cut 5.125-5.892 s: the pause after "he" to the silence before "wanted"
+D_IN, D_OUT = range(135, 140), range(228, 233)
 tmp = tempfile.mkdtemp()
 
-def img(f, prefer=None):
-    for d in ([prefer] if prefer else []) + [main]:
-        p = os.path.join(d, f'{f:04d}.png')
-        if os.path.exists(p):
-            return np.asarray(Image.open(p).convert('RGB'), np.float32)
-    raise SystemExit(f'missing {f}')
+def img(d, f):
+    p = os.path.join(d, f'{f:04d}.png')
+    return np.asarray(Image.open(p).convert('RGB'), np.float32) if os.path.exists(p) else None
 
-seq = []
-for f in range(1, A_END + 1):
-    seq.append(img(f))
-for k in range(NX):
-    w = (k + 1) / (NX + 1)
-    a = img(A_END + 1 + k)                                  # street, main camera (121-125)
-    b = img(B_START + k, mainx if B_START + k < 230 else None)   # roof, main camera (228-229 from mainx)
-    seq.append(a * (1 - w) + b * w)
-for f in range(B_START + NX, 511):
-    seq.append(img(f))
-for i, a in enumerate(seq):
-    Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).save(os.path.join(tmp, f'{i:04d}.png'))
-n_out = len(seq)
+def frame(f):
+    a = img(main, f)
+    if f in D_IN or f in D_OUT:
+        rng = D_IN if f in D_IN else D_OUT
+        w = (f - rng[0] + 1) / 6.0
+        so = img(main, f) if (f in D_IN and f < 137) or (f in D_OUT and f >= 230) else img(mainx, f)
+        fl = img(main, f) if 137 <= f < 230 else img(flash, f)
+        a = so * (1 - w) + fl * w if f in D_IN else fl * (1 - w) + so * w
+    return a
+
+n_out = 0
+for f in range(1, 511):
+    if f in V_DROP:
+        continue
+    Image.fromarray(np.clip(frame(f), 0, 255).astype(np.uint8)).save(os.path.join(tmp, f'{n_out:04d}.png')); n_out += 1
 print('frames', n_out, 'duration', n_out / 30)
+CUT_T = A_CUT
 
 # ---- audio: same cut, 30 ms crossfade
 def read(p):
@@ -54,13 +55,16 @@ w_.writeframes((np.clip(y, -1, 1) * 32767).astype(np.int16).tobytes()); w_.close
 # ---- subtitles (ASS)
 words = json.load(open(os.path.join(HERE, 'word_times.json')))
 words = words['words'] if isinstance(words, dict) else words
-cut0, cut1 = 4.0, CUT_T + SHIFT
+cut0, cut1 = A_CUT, A_CUT + SHIFT
 kept = []
 for wd in words:
     if wd['s'] >= cut1 - 0.01:
         kept.append(dict(w=wd['w'], s=wd['s'] - SHIFT, e=wd['e'] - SHIFT))
     elif wd['e'] <= cut0 + 0.01:
         kept.append(dict(w=wd['w'], s=wd['s'], e=wd['e']))
+for wd in kept:                               # Whisper gave 'he' zero length at 5.06; it is spoken just before
+    if wd['w'] == 'he' and wd['e'] - wd['s'] < 0.05:
+        wd['s'] = 4.95
 merged = []                                   # Whisper splits 'pull-ups', '1,000'
 for wd in kept:
     if merged and (wd['w'].startswith('-') or wd['w'].startswith(',')):
