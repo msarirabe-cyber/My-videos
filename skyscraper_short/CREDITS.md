@@ -1,6 +1,6 @@
 # Credits - Skyscraper Pull-ups
 
-This work is based on "Cool Man" (https://sketchfab.com/3d-models/cool-man-ad14b71697dd4ea7836c1f06c75e5f72) by ardhanaputra (https://sketchfab.com/ardhanaputra) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Modified: re-clothed.
+"teen-boy" (https://skfb.ly/pBHXO) by theskipper is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: aged up to an adult, re-clothed.
 
 Skyscraper model: no credit required (per owner).
 

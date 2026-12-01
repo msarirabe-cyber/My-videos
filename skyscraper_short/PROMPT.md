@@ -14,8 +14,10 @@ Stills -> STOP for OK; then preview, frame check and final render as UPDATES.md 
 - **NO MUSIC.** SFX: wind at the top, fingers scraping the ledge, a whoosh while falling, a big button CLICK, a soft thud when he falls off the button, camera shutter clicks + flash pops in the flashback, phone record beep, grunts on the pull-ups.
 - Export: full video, voice-only WAV, SFX-only WAV.
 
-## CHARACTER - ONLY COOL MAN
-- `assets/characters/cool_man/` (with his glasses). Plain t-shirt, jeans, sneakers. No other people anywhere. Do NOT use mr_man_walking or The Fool.
+## CHARACTER - ONLY THE TEEN BOY, AGED UP (owner's choice: he has a face rig)
+- `assets/characters/teen_boy/source/protagonist.fbx`, aged up to a normal adult man (about 1.78 m, adult face and body proportions). Plain t-shirt, jeans, sneakers.
+- He has a full ARKit-style face rig (jawOpen, mouthSmile, eyeBlink, eyeWide, eyeSquint, brows...). USE IT: straining face with gritted teeth at the ledge (shots 1, 6, 7), big confident smile while posing (shot 3), focused face on the pull-ups (shots 4-5), eyes closed and face relaxed when he lies dead (shot 2). Blinks every 2-6 s when alive. Smooth transitions, no snaps.
+- No other people anywhere. Do NOT use Cool Man, mr_man_walking or The Fool.
 
 ## SETS / PROPS
 - Skyscraper: `assets/buildings/skyscraper/Skyscraper.obj` (+ textures) - his building.
