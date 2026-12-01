@@ -159,7 +159,7 @@ for f in range(F0, F1 + 1):
             if hit_ and hit_[3] < 0.10:
                 flag('camera', f, f'camera {hit_[3] * 100:.0f} cm from the {nm_} surface', list(cp_))
     for k, (a, ms) in CH.items():
-        active = (k == 'man' and f not in FLASH and f < fr(14.04)) or (k == 'man2' and f in FLASH)
+        active = (k == 'man' and f not in FLASH) or (k == 'man2' and f in FLASH)
         if not active:
             for c_ in ('Head', 'Spine2', 'LeftArm', 'RightArm', 'LeftHand', 'RightHand', 'Hips'):
                 prev_rot.pop((k, c_), None); prev2_rot.pop((k, c_), None)

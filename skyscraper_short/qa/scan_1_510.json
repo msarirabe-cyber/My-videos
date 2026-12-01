@@ -18,105 +18,46 @@
   }
  ],
  "tripod": [],
- "camera": [
-  {
-   "frame": 370,
-   "msg": "camera 20 cm from the building surface",
-   "point": [
-    -19.427690505981445,
-    -22.081703186035156,
-    305.2077331542969
-   ]
-  },
-  {
-   "frame": 371,
-   "msg": "camera 17 cm from the building surface",
-   "point": [
-    -19.428661346435547,
-    -22.076446533203125,
-    305.1793212890625
-   ]
-  },
-  {
-   "frame": 372,
-   "msg": "camera 17 cm from the building surface",
-   "point": [
-    -19.42863655090332,
-    -22.076448440551758,
-    305.1807861328125
-   ]
-  },
-  {
-   "frame": 373,
-   "msg": "camera 18 cm from the building surface",
-   "point": [
-    -19.428470611572266,
-    -22.076457977294922,
-    305.1850280761719
-   ]
-  },
-  {
-   "frame": 374,
-   "msg": "camera 18 cm from the building surface",
-   "point": [
-    -19.428014755249023,
-    -22.07648277282715,
-    305.1917419433594
-   ]
-  },
-  {
-   "frame": 375,
-   "msg": "camera 19 cm from the building surface",
-   "point": [
-    -19.42713165283203,
-    -22.076534271240234,
-    305.20068359375
-   ]
-  },
-  {
-   "frame": 376,
-   "msg": "camera 20 cm from the building surface",
-   "point": [
-    -19.42567253112793,
-    -22.076616287231445,
-    305.2115478515625
-   ]
-  },
-  {
-   "frame": 377,
-   "msg": "camera 22 cm from the building surface",
-   "point": [
-    -19.42349624633789,
-    -22.076740264892578,
-    305.2240905761719
-   ]
-  },
-  {
-   "frame": 378,
-   "msg": "camera 23 cm from the building surface",
-   "point": [
-    -19.42045783996582,
-    -22.076913833618164,
-    305.2380065917969
-   ]
-  },
-  {
-   "frame": 379,
-   "msg": "camera 25 cm from the building surface",
-   "point": [
-    -19.41641616821289,
-    -22.0771427154541,
-    305.2530212402344
-   ]
-  }
- ],
+ "camera": [],
  "tripod_info": [
   "TripodFoot: 1.9 mm",
   "TripodFoot.001: 1.9 mm",
   "TripodFoot.002: 1.9 mm"
  ],
  "accel_info": [
-  "50 man RightHand 2.6",
+  "16 man Head 3.4",
+  "16 man Spine2 2.9",
+  "16 man LeftArm 2.7",
+  "16 man RightArm 3.1",
+  "16 man LeftHand 2.7",
+  "16 man RightHand 3.1",
+  "16 man Hips 3.2",
+  "17 man Head 2.1",
+  "17 man Hips 2.3",
+  "20 man RightArm 2.0",
+  "20 man RightHand 2.0",
+  "20 man Hips 2.0",
+  "21 man Head 2.9",
+  "21 man Spine2 2.9",
+  "21 man LeftArm 2.9",
+  "21 man RightArm 3.1",
+  "21 man LeftHand 3.0",
+  "21 man RightHand 3.1",
+  "21 man Hips 3.1",
+  "22 man Head 3.4",
+  "22 man Spine2 3.4",
+  "22 man LeftArm 3.2",
+  "22 man RightArm 3.5",
+  "22 man LeftHand 3.4",
+  "22 man RightHand 3.4",
+  "22 man Hips 3.4",
+  "23 man Head 2.4",
+  "23 man Spine2 2.4",
+  "23 man LeftArm 2.5",
+  "23 man RightArm 2.3",
+  "23 man LeftHand 2.5",
+  "23 man RightHand 2.3",
+  "23 man Hips 2.4",
   "61 man LeftArm 7.4",
   "61 man RightArm 9.0",
   "61 man LeftHand 11.2",
@@ -270,6 +211,36 @@
   "368 man RightArm 2.4",
   "369 man LeftArm 3.6",
   "369 man RightArm 2.6",
-  "371 man LeftArm 2.4"
+  "371 man LeftArm 2.4",
+  "419 man Head 2.1",
+  "419 man Spine2 2.1",
+  "419 man RightArm 2.0",
+  "419 man RightHand 2.0",
+  "419 man Hips 2.1",
+  "423 man Head 3.1",
+  "423 man Spine2 3.1",
+  "423 man LeftArm 3.0",
+  "423 man RightArm 3.0",
+  "423 man LeftHand 3.0",
+  "423 man RightHand 3.0",
+  "423 man Hips 3.1",
+  "424 man Head 3.4",
+  "424 man Spine2 3.4",
+  "424 man LeftArm 3.3",
+  "424 man RightArm 3.0",
+  "424 man LeftHand 3.3",
+  "424 man RightHand 3.0",
+  "424 man Hips 3.4",
+  "425 man Head 2.4",
+  "425 man Spine2 2.4",
+  "425 man LeftHand 88.0",
+  "425 man RightHand 117.9",
+  "425 man Hips 2.4",
+  "426 man LeftHand 88.8",
+  "426 man RightHand 118.9",
+  "430 man RightHand 2.1",
+  "432 man RightHand 2.1",
+  "486 man RightHand 2.1",
+  "488 man RightHand 2.1"
  ]
 }
