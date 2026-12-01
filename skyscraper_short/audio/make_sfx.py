@@ -138,7 +138,7 @@ for tt_ in (9.25, 10.85, 12.10, 12.55):               # grunts on the pull-ups (
     put(grunt(0.4 if tt_ < 12 else 0.55, 100 if tt_ < 12 else 92), tt_, 0.30)
 put(scrape(0.45), 13.25, 0.4, -0.2)                   # fingers sliding off
 put(scrape(0.3), 13.55, 0.35, 0.2)
-put(whoosh(0.6, 200, 2500), 13.80, 0.35)              # he drops away
+put(whoosh(3.2, 120, 2500), 13.80, 0.55)              # the same fall as shot 1: wind rush to the last frame
 # wind dips while on the street / in the flashback
 def duck(a, b, g):
     i, j = int(a * SR), int(b * SR); sfx[i:j] *= g
