@@ -24,6 +24,7 @@ sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage 
 sc.cycles.samples = S
 sc.cycles.use_denoising = True
 sc.render.use_motion_blur = False
+sc.render.use_persistent_data = True          # keep the static city BVH between frames
 sc.render.image_settings.file_format = 'PNG'
 if cam:
     sc.timeline_markers.clear()
