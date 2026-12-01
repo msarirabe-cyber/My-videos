@@ -464,7 +464,7 @@ for sd in ('Left', 'Right'):
     clamp_pair(sd + 'UpLeg', sd + 'Leg', 136.0)
     clamp_pair(sd + 'ForeArm', sd + 'Hand', 65.0)
 rad_ = mocap.capsule_radii(T)
-GM[SI] = mocap.fix_arms(T, GM[SI], Gh[SI], rad_, max_deg=45, tol=0.01)
+GM[SI] = mocap.fix_arms(T, GM[SI], Gh[SI], rad_, max_deg=60, tol=0.02)
 CI = np.arange(fr(2.80) - 1, fr(4.70))                       # collapse + lying: thighs 6 deg apart (no crossing)
 Pq = mocap.target_fk(T, GM[CI], Gh[CI])
 for k_, g_ in enumerate(CI):
@@ -473,7 +473,7 @@ for k_, g_ in enumerate(CI):
         continue
     fwd_ /= np.linalg.norm(fwd_)
     for sd, sg in (('Left', 1), ('Right', -1)):
-        R_ = mocap.rot_axis(fwd_, np.radians(3.0 * sg))
+        R_ = mocap.rot_axis(fwd_, np.radians(5.0 * sg))
         for c_ in (sd + 'UpLeg', sd + 'Leg', sd + 'Foot', sd + 'ToeBase'):
             j_ = T.j(c_)
             if j_ is not None:
@@ -488,14 +488,14 @@ for it_ in range(3):
         sc.frame_set(f_)
         zmin = min(grip._body_verts([o_], 1)[:, 2].min() for o_ in meshes)
         need[f_ - 1] = max(0.0, 0.0015 - zmin)
-        if fr(1.95) <= f_ <= fr(2.75) and zmin > 0.004:          # standing gag: feet back on the pavement (no floating)
+        if fr(1.95) <= f_ <= fr(2.75) and zmin > 0.0025:          # standing gag: feet back on the pavement (no floating)
             need[f_ - 1] = 0.0015 - zmin
     if np.abs(need).max() < 0.0005:
         break
     from numpy.lib.stride_tricks import sliding_window_view as _swv
     up_ = np.maximum(need, 0); dn_ = np.minimum(need, 0)
     nm = np.pad(up_, 4, mode='edge'); nm = _swv(nm, 9).max(1)          # widen, then smooth: stays >= the need
-    nm = mocap.smooth(nm, 2.0, axis=0) * 1.15 + mocap.smooth(dn_, 1.5, axis=0)
+    nm = mocap.smooth(nm, 2.0, axis=0) * 1.15 + mocap.smooth(dn_, 1.0, axis=0)
     Gh_BASE[:, 2] += nm
     print('floor lift pass', it_, 'max need', round(need.max() * 1000, 1), 'mm', 'frames', [(int(i_) + 1, round(float(need[i_]) * 1000)) for i_ in np.argsort(-need)[:6]])
 
@@ -597,8 +597,8 @@ def face_track(ms, plan, blinks):
                     kb.value = v; kb.keyframe_insert('value', frame=f + df)
 
 face_track(meshes, [(0.0, 'terror_strain'), (0.40, 'scream'), (1.88, 'bliss'), (2.60, 'shock_o'), (2.90, 'dead'),
-                    (7.50, 'excited'), (8.80, 'focused'), (9.20, 'effort'), (9.95, 'smug_quick'), (10.25, 'effort'),
-                    (11.50, 'smug_quick'), (11.75, 'effort'), (12.30, 'struggle'), (12.95, 'worried'), (13.16, 'panic')],
+                    (7.50, 'excited'), (8.80, 'focused'), (9.40, 'effort'), (10.20, 'smug_quick'), (10.55, 'effort'),
+                    (11.70, 'smug_quick'), (11.95, 'effort'), (12.35, 'struggle'), (13.02, 'worried'), (13.16, 'panic')],
            blinks=[8.3, 10.6])
 face_track(meshes2, [(4.45, 'proud'), (6.10, 'smug')], blinks=[5.2, 6.75])
 

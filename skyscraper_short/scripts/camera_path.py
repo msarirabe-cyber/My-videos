@@ -43,7 +43,7 @@ def build(info):
     head0 = Vector(tr[f_rel - 1][1]); hips0 = Vector(tr[f_rel - 1][0])
     cam0 = L + V(-0.65, -0.78, 0.22); tgt0 = (L + V(-0.23, 0, 0) + h0) / 2 + V(0, 0, -0.05)
     off0 = cam0 - head0; toff0 = tgt0 - head0
-    for f in range(f_rel + 1, fr(1.55) + 1):
+    for f in range(f_rel + 1, fr(1.88) + 1):
         hips, head = Vector(tr[f - 1][0]), Vector(tr[f - 1][1])
         u = min(1.0, (f - f_rel) / 14.0); u = u * u * (3 - 2 * u)
         v = (f - f_rel) / (fr(1.80) - f_rel)
@@ -89,7 +89,7 @@ def build(info):
     for ob in (co, tg, co.data):
         for fc in ob.animation_data.action.fcurves:
             for k in fc.keyframe_points:
-                k.interpolation = 'BEZIER'; k.handle_left_type = k.handle_right_type = 'AUTO'
+                k.interpolation = 'BEZIER'; k.handle_left_type = k.handle_right_type = 'AUTO_CLAMPED'
             fc.update()
     # ---- flashback camera: slow push-in on him posing (4.54-7.64)
     cf, tf = _cam('CamFlash')
