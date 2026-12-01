@@ -36,12 +36,13 @@ def build(info):
     V = lambda *a: Vector(a)
     # ---- shot 1 (0.00-0.40): tight on the fingers gripping the ledge, face straining below, street far below
     h0 = Vector(tr[0][1])
-    _key(co, tg, 1, L + V(-0.75, -0.85, 0.30), (L + V(-0.23, 0, 0) + h0) / 2, 22)
-    _key(co, tg, fr(0.40), L + V(-0.65, -0.78, 0.22), (L + V(-0.23, 0, 0) + h0) / 2 + V(0, 0, -0.05), 22)
+    # above and behind his hands, looking down past his fingers and face to the street 1,000 ft below
+    _key(co, tg, 1, L + V(-0.95, -0.62, 0.55), L + V(-0.05, -0.30, -0.80), 17)
+    _key(co, tg, fr(0.40), L + V(-0.85, -0.58, 0.48), L + V(-0.05, -0.30, -0.85), 17)
     # ---- fall (0.40-1.88): the camera lets go with him and falls alongside, easing from the close-up offset to a side view
     f_rel = fr(0.40)
     head0 = Vector(tr[f_rel - 1][1]); hips0 = Vector(tr[f_rel - 1][0])
-    cam0 = L + V(-0.65, -0.78, 0.22); tgt0 = (L + V(-0.23, 0, 0) + h0) / 2 + V(0, 0, -0.05)
+    cam0 = L + V(-0.85, -0.58, 0.48); tgt0 = L + V(-0.05, -0.30, -0.85)
     off0 = cam0 - head0; toff0 = tgt0 - head0
     for f in range(f_rel + 1, fr(1.88) + 1):
         hips, head = Vector(tr[f - 1][0]), Vector(tr[f - 1][1])
