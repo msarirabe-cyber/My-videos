@@ -62,7 +62,7 @@ FACES = {
     # ... and the quick smug smile toward the phone at the top of each pull
     'smug_quick': {'mouthSmileLeft': 1.0, 'mouthSmileRight': 0.35, 'browOuterUpLeft': 0.6, **_lr('eyeSquint', 0.3)},
     # 11.82-13.08 3rd pull-up: struggling, cheeks puffed, eyes squeezed, brows pinched
-    'struggle': {'cheekPuff': 1.0, **_lr('eyeBlink', 0.75), **_lr('eyeSquint', 0.8), **_lr('browDown', 0.8),
+    'struggle': {'cheekPuff': 0.45, **_lr('eyeBlink', 0.75), **_lr('eyeSquint', 0.8), **_lr('browDown', 0.8),
                  'browInnerUp': 0.7, **_lr('mouthPress', 0.6), **_lr('noseSneer', 0.5)},
     # end of shot 6: worried
     'worried': {'browInnerUp': 1.0, **_lr('eyeWide', 0.5), **_lr('mouthFrown', 0.6), **_lr('mouthStretch', 0.3)},

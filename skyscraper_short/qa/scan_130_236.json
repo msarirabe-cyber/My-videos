@@ -1,0 +1,778 @@
+{
+ "jitter": [
+  {
+   "frame": 140,
+   "msg": "man2 RightArm shake 7.3 deg / 0.2 mm off its smoothed path",
+   "point": [
+    4999.90283203125,
+    -0.9514501094818115,
+    1.4419054985046387
+   ]
+  },
+  {
+   "frame": 141,
+   "msg": "man2 RightArm shake 7.6 deg / 0.6 mm off its smoothed path",
+   "point": [
+    4999.92041015625,
+    -0.9583208560943604,
+    1.4435358047485352
+   ]
+  },
+  {
+   "frame": 143,
+   "msg": "man2 RightArm shake 8.4 deg / 0.7 mm off its smoothed path",
+   "point": [
+    4999.953125,
+    -0.9690907001495361,
+    1.443704605102539
+   ]
+  },
+  {
+   "frame": 144,
+   "msg": "man2 RightArm shake 6.1 deg / 0.7 mm off its smoothed path",
+   "point": [
+    4999.96728515625,
+    -0.9738905429840088,
+    1.4427430629730225
+   ]
+  },
+  {
+   "frame": 145,
+   "msg": "man2 RightArm shake 2.5 deg / 0.4 mm off its smoothed path",
+   "point": [
+    4999.98095703125,
+    -0.9784743785858154,
+    1.4420714378356934
+   ]
+  },
+  {
+   "frame": 146,
+   "msg": "man2 RightArm shake 8.1 deg / 0.9 mm off its smoothed path",
+   "point": [
+    4999.9931640625,
+    -0.9816257953643799,
+    1.441415786743164
+   ]
+  },
+  {
+   "frame": 147,
+   "msg": "man2 RightArm shake 5.2 deg / 0.7 mm off its smoothed path",
+   "point": [
+    5000.0048828125,
+    -0.9826052188873291,
+    1.4402656555175781
+   ]
+  },
+  {
+   "frame": 148,
+   "msg": "man2 RightArm shake 2.3 deg / 0.5 mm off its smoothed path",
+   "point": [
+    5000.01416015625,
+    -0.9820306301116943,
+    1.438680648803711
+   ]
+  },
+  {
+   "frame": 149,
+   "msg": "man2 RightArm shake 6.9 deg / 0.5 mm off its smoothed path",
+   "point": [
+    5000.021484375,
+    -0.9812500476837158,
+    1.4371368885040283
+   ]
+  },
+  {
+   "frame": 150,
+   "msg": "man2 RightArm shake 5.2 deg / 0.3 mm off its smoothed path",
+   "point": [
+    5000.0283203125,
+    -0.9805233478546143,
+    1.4359009265899658
+   ]
+  },
+  {
+   "frame": 152,
+   "msg": "man2 RightArm shake 6.3 deg / 0.3 mm off its smoothed path",
+   "point": [
+    5000.037109375,
+    -0.978161096572876,
+    1.4345673322677612
+   ]
+  },
+  {
+   "frame": 153,
+   "msg": "man2 RightArm shake 5.6 deg / 0.5 mm off its smoothed path",
+   "point": [
+    5000.0400390625,
+    -0.9764745235443115,
+    1.4343905448913574
+   ]
+  },
+  {
+   "frame": 155,
+   "msg": "man2 RightArm shake 6.0 deg / 0.7 mm off its smoothed path",
+   "point": [
+    5000.04150390625,
+    -0.973705530166626,
+    1.4333055019378662
+   ]
+  },
+  {
+   "frame": 156,
+   "msg": "man2 RightArm shake 6.1 deg / 0.4 mm off its smoothed path",
+   "point": [
+    5000.041015625,
+    -0.9741079807281494,
+    1.4328776597976685
+   ]
+  },
+  {
+   "frame": 158,
+   "msg": "man2 RightArm shake 6.0 deg / 0.6 mm off its smoothed path",
+   "point": [
+    5000.0361328125,
+    -0.9761145114898682,
+    1.4329650402069092
+   ]
+  },
+  {
+   "frame": 159,
+   "msg": "man2 RightArm shake 7.4 deg / 0.3 mm off its smoothed path",
+   "point": [
+    5000.0322265625,
+    -0.9766690731048584,
+    1.4332503080368042
+   ]
+  },
+  {
+   "frame": 161,
+   "msg": "man2 RightArm shake 5.6 deg / 0.5 mm off its smoothed path",
+   "point": [
+    5000.0234375,
+    -0.9798233509063721,
+    1.4340128898620605
+   ]
+  },
+  {
+   "frame": 162,
+   "msg": "man2 RightArm shake 7.6 deg / 0.7 mm off its smoothed path",
+   "point": [
+    5000.017578125,
+    -0.9828870296478271,
+    1.4346004724502563
+   ]
+  },
+  {
+   "frame": 163,
+   "msg": "man2 RightArm shake 3.7 deg / 0.5 mm off its smoothed path",
+   "point": [
+    5000.01220703125,
+    -0.9860384464263916,
+    1.435537576675415
+   ]
+  },
+  {
+   "frame": 164,
+   "msg": "man2 RightArm shake 3.3 deg / 0.8 mm off its smoothed path",
+   "point": [
+    5000.00732421875,
+    -0.9885084629058838,
+    1.436596155166626
+   ]
+  },
+  {
+   "frame": 165,
+   "msg": "man2 RightArm shake 7.8 deg / 0.8 mm off its smoothed path",
+   "point": [
+    4999.99951171875,
+    -0.9899990558624268,
+    1.4374758005142212
+   ]
+  },
+  {
+   "frame": 166,
+   "msg": "man2 RightArm shake 6.2 deg / 0.8 mm off its smoothed path",
+   "point": [
+    4999.9921875,
+    -0.9897310733795166,
+    1.4379791021347046
+   ]
+  },
+  {
+   "frame": 168,
+   "msg": "man2 RightArm shake 7.2 deg / 1.3 mm off its smoothed path",
+   "point": [
+    4999.97216796875,
+    -0.9860012531280518,
+    1.4376639127731323
+   ]
+  },
+  {
+   "frame": 169,
+   "msg": "man2 RightArm shake 7.0 deg / 0.5 mm off its smoothed path",
+   "point": [
+    4999.9619140625,
+    -0.9850633144378662,
+    1.4373831748962402
+   ]
+  },
+  {
+   "frame": 171,
+   "msg": "man2 RightArm shake 5.7 deg / 1.2 mm off its smoothed path",
+   "point": [
+    4999.93994140625,
+    -0.9797580242156982,
+    1.4367197751998901
+   ]
+  },
+  {
+   "frame": 172,
+   "msg": "man2 RightArm shake 6.6 deg / 0.8 mm off its smoothed path",
+   "point": [
+    4999.9287109375,
+    -0.972970724105835,
+    1.4358798265457153
+   ]
+  },
+  {
+   "frame": 173,
+   "msg": "man2 RightArm shake 2.1 deg / 0.5 mm off its smoothed path",
+   "point": [
+    4999.9189453125,
+    -0.9638898372650146,
+    1.4346843957901
+   ]
+  },
+  {
+   "frame": 174,
+   "msg": "man2 RightArm shake 3.7 deg / 0.5 mm off its smoothed path",
+   "point": [
+    4999.9091796875,
+    -0.9539401531219482,
+    1.432997465133667
+   ]
+  },
+  {
+   "frame": 175,
+   "msg": "man2 RightArm shake 5.2 deg / 0.5 mm off its smoothed path",
+   "point": [
+    4999.90234375,
+    -0.9442293643951416,
+    1.4305137395858765
+   ]
+  },
+  {
+   "frame": 176,
+   "msg": "man2 RightArm shake 2.4 deg / 0.6 mm off its smoothed path",
+   "point": [
+    4999.8974609375,
+    -0.9357774257659912,
+    1.427549958229065
+   ]
+  },
+  {
+   "frame": 178,
+   "msg": "man2 RightArm shake 2.7 deg / 0.4 mm off its smoothed path",
+   "point": [
+    4999.896484375,
+    -0.9253108501434326,
+    1.4211759567260742
+   ]
+  },
+  {
+   "frame": 140,
+   "msg": "man2 RightHand shake 16.2 deg / 16.7 mm off its smoothed path",
+   "point": [
+    4999.74365234375,
+    -1.2009828090667725,
+    1.649429202079773
+   ]
+  },
+  {
+   "frame": 141,
+   "msg": "man2 RightHand shake 23.9 deg / 15.7 mm off its smoothed path",
+   "point": [
+    4999.76708984375,
+    -1.2042701244354248,
+    1.6534677743911743
+   ]
+  },
+  {
+   "frame": 142,
+   "msg": "man2 RightHand shake 3.4 deg / 7.0 mm off its smoothed path",
+   "point": [
+    4999.7939453125,
+    -1.2238471508026123,
+    1.641251802444458
+   ]
+  },
+  {
+   "frame": 143,
+   "msg": "man2 RightHand shake 20.7 deg / 22.0 mm off its smoothed path",
+   "point": [
+    4999.810546875,
+    -1.2359445095062256,
+    1.6306506395339966
+   ]
+  },
+  {
+   "frame": 144,
+   "msg": "man2 RightHand shake 19.2 deg / 13.7 mm off its smoothed path",
+   "point": [
+    4999.81103515625,
+    -1.2285401821136475,
+    1.6379950046539307
+   ]
+  },
+  {
+   "frame": 145,
+   "msg": "man2 RightHand shake 2.9 deg / 9.5 mm off its smoothed path",
+   "point": [
+    4999.80615234375,
+    -1.2066380977630615,
+    1.654363989830017
+   ]
+  },
+  {
+   "frame": 146,
+   "msg": "man2 RightHand shake 19.9 deg / 22.9 mm off its smoothed path",
+   "point": [
+    4999.81005859375,
+    -1.189333200454712,
+    1.6617108583450317
+   ]
+  },
+  {
+   "frame": 147,
+   "msg": "man2 RightHand shake 17.1 deg / 13.1 mm off its smoothed path",
+   "point": [
+    4999.83251953125,
+    -1.1947710514068604,
+    1.6533358097076416
+   ]
+  },
+  {
+   "frame": 148,
+   "msg": "man2 RightHand shake 2.5 deg / 10.0 mm off its smoothed path",
+   "point": [
+    4999.861328125,
+    -1.212500810623169,
+    1.6321214437484741
+   ]
+  },
+  {
+   "frame": 149,
+   "msg": "man2 RightHand shake 16.5 deg / 21.0 mm off its smoothed path",
+   "point": [
+    4999.876953125,
+    -1.2219674587249756,
+    1.6157587766647339
+   ]
+  },
+  {
+   "frame": 150,
+   "msg": "man2 RightHand shake 15.9 deg / 13.1 mm off its smoothed path",
+   "point": [
+    4999.87548828125,
+    -1.2165672779083252,
+    1.619629979133606
+   ]
+  },
+  {
+   "frame": 151,
+   "msg": "man2 RightHand shake 2.8 deg / 7.1 mm off its smoothed path",
+   "point": [
+    4999.86328125,
+    -1.199310064315796,
+    1.6353564262390137
+   ]
+  },
+  {
+   "frame": 152,
+   "msg": "man2 RightHand shake 14.5 deg / 19.5 mm off its smoothed path",
+   "point": [
+    4999.85791015625,
+    -1.1829569339752197,
+    1.6450917720794678
+   ]
+  },
+  {
+   "frame": 153,
+   "msg": "man2 RightHand shake 16.9 deg / 14.4 mm off its smoothed path",
+   "point": [
+    4999.86865234375,
+    -1.1836860179901123,
+    1.6415177583694458
+   ]
+  },
+  {
+   "frame": 154,
+   "msg": "man2 RightHand shake 3.9 deg / 5.0 mm off its smoothed path",
+   "point": [
+    4999.88720703125,
+    -1.1983792781829834,
+    1.6257315874099731
+   ]
+  },
+  {
+   "frame": 155,
+   "msg": "man2 RightHand shake 12.9 deg / 19.2 mm off its smoothed path",
+   "point": [
+    4999.89794921875,
+    -1.2095024585723877,
+    1.6107338666915894
+   ]
+  },
+  {
+   "frame": 156,
+   "msg": "man2 RightHand shake 17.1 deg / 16.0 mm off its smoothed path",
+   "point": [
+    4999.89111328125,
+    -1.2066552639007568,
+    1.6125433444976807
+   ]
+  },
+  {
+   "frame": 157,
+   "msg": "man2 RightHand shake 6.7 deg / 4.0 mm off its smoothed path",
+   "point": [
+    4999.87109375,
+    -1.190094232559204,
+    1.6265201568603516
+   ]
+  },
+  {
+   "frame": 158,
+   "msg": "man2 RightHand shake 11.9 deg / 19.7 mm off its smoothed path",
+   "point": [
+    4999.853515625,
+    -1.1711719036102295,
+    1.6344279050827026
+   ]
+  },
+  {
+   "frame": 159,
+   "msg": "man2 RightHand shake 19.2 deg / 19.5 mm off its smoothed path",
+   "point": [
+    4999.85302734375,
+    -1.168308973312378,
+    1.6278692483901978
+   ]
+  },
+  {
+   "frame": 160,
+   "msg": "man2 RightHand shake 7.7 deg / 2.5 mm off its smoothed path",
+   "point": [
+    4999.8662109375,
+    -1.1850998401641846,
+    1.6077847480773926
+   ]
+  },
+  {
+   "frame": 161,
+   "msg": "man2 RightHand shake 10.7 deg / 20.5 mm off its smoothed path",
+   "point": [
+    4999.87451171875,
+    -1.2024285793304443,
+    1.586077332496643
+   ]
+  },
+  {
+   "frame": 162,
+   "msg": "man2 RightHand shake 17.4 deg / 21.6 mm off its smoothed path",
+   "point": [
+    4999.8623046875,
+    -1.205664873123169,
+    1.5853774547576904
+   ]
+  },
+  {
+   "frame": 163,
+   "msg": "man2 RightHand shake 9.9 deg / 6.5 mm off its smoothed path",
+   "point": [
+    4999.8330078125,
+    -1.192812204360962,
+    1.6062326431274414
+   ]
+  },
+  {
+   "frame": 164,
+   "msg": "man2 RightHand shake 5.5 deg / 14.6 mm off its smoothed path",
+   "point": [
+    4999.8017578125,
+    -1.171802282333374,
+    1.6255961656570435
+   ]
+  },
+  {
+   "frame": 165,
+   "msg": "man2 RightHand shake 15.7 deg / 25.1 mm off its smoothed path",
+   "point": [
+    4999.78466796875,
+    -1.1625282764434814,
+    1.6305739879608154
+   ]
+  },
+  {
+   "frame": 166,
+   "msg": "man2 RightHand shake 12.5 deg / 15.0 mm off its smoothed path",
+   "point": [
+    4999.7978515625,
+    -1.1779744625091553,
+    1.6235140562057495
+   ]
+  },
+  {
+   "frame": 168,
+   "msg": "man2 RightHand shake 11.9 deg / 24.8 mm off its smoothed path",
+   "point": [
+    4999.84423828125,
+    -1.2252776622772217,
+    1.5824148654937744
+   ]
+  },
+  {
+   "frame": 169,
+   "msg": "man2 RightHand shake 13.5 deg / 19.4 mm off its smoothed path",
+   "point": [
+    4999.833984375,
+    -1.228074312210083,
+    1.5826225280761719
+   ]
+  },
+  {
+   "frame": 170,
+   "msg": "man2 RightHand shake 4.5 deg / 3.2 mm off its smoothed path",
+   "point": [
+    4999.8046875,
+    -1.2150790691375732,
+    1.6015207767486572
+   ]
+  },
+  {
+   "frame": 171,
+   "msg": "man2 RightHand shake 9.1 deg / 19.5 mm off its smoothed path",
+   "point": [
+    4999.77734375,
+    -1.1971290111541748,
+    1.6165354251861572
+   ]
+  },
+  {
+   "frame": 172,
+   "msg": "man2 RightHand shake 13.0 deg / 20.3 mm off its smoothed path",
+   "point": [
+    4999.771484375,
+    -1.1907970905303955,
+    1.6192430257797241
+   ]
+  },
+  {
+   "frame": 173,
+   "msg": "man2 RightHand shake 4.9 deg / 5.4 mm off its smoothed path",
+   "point": [
+    4999.78955078125,
+    -1.198671579360962,
+    1.6111043691635132
+   ]
+  },
+  {
+   "frame": 174,
+   "msg": "man2 RightHand shake 5.7 deg / 11.5 mm off its smoothed path",
+   "point": [
+    4999.81103515625,
+    -1.208744764328003,
+    1.5984547138214111
+   ]
+  },
+  {
+   "frame": 175,
+   "msg": "man2 RightHand shake 8.5 deg / 19.0 mm off its smoothed path",
+   "point": [
+    4999.8193359375,
+    -1.2107837200164795,
+    1.599748134613037
+   ]
+  },
+  {
+   "frame": 176,
+   "msg": "man2 RightHand shake 4.6 deg / 11.0 mm off its smoothed path",
+   "point": [
+    4999.8046875,
+    -1.2024939060211182,
+    1.6252490282058716
+   ]
+  },
+  {
+   "frame": 178,
+   "msg": "man2 RightHand shake 3.3 deg / 11.0 mm off its smoothed path",
+   "point": [
+    4999.71728515625,
+    -1.168546438217163,
+    1.6820545196533203
+   ]
+  },
+  {
+   "frame": 179,
+   "msg": "man2 RightHand shake 2.7 deg / 8.7 mm off its smoothed path",
+   "point": [
+    4999.66162109375,
+    -1.15671706199646,
+    1.681947946548462
+   ]
+  }
+ ],
+ "set": [],
+ "joints": [
+  {
+   "frame": 233,
+   "msg": "man2 head roll 10 deg vs shoulders",
+   "point": [
+    5000.158203125,
+    -0.914226770401001,
+    1.5557780265808105
+   ]
+  },
+  {
+   "frame": 234,
+   "msg": "man2 head roll 10 deg vs shoulders",
+   "point": [
+    5000.158203125,
+    -0.914226770401001,
+    1.5557780265808105
+   ]
+  },
+  {
+   "frame": 235,
+   "msg": "man2 head roll 10 deg vs shoulders",
+   "point": [
+    5000.158203125,
+    -0.914226770401001,
+    1.5557780265808105
+   ]
+  },
+  {
+   "frame": 236,
+   "msg": "man2 head roll 10 deg vs shoulders",
+   "point": [
+    5000.158203125,
+    -0.914226770401001,
+    1.5557780265808105
+   ]
+  }
+ ],
+ "self": [],
+ "grip": [],
+ "feet": [],
+ "height": [
+  {
+   "frame": 0,
+   "msg": "man2 standing height 1.759 m",
+   "point": null
+  }
+ ],
+ "tripod": [],
+ "camera": [],
+ "tripod_info": [
+  "TripodFoot: 1.9 mm",
+  "TripodFoot.001: 1.9 mm",
+  "TripodFoot.002: 1.9 mm"
+ ],
+ "accel_info": [
+  "138 man2 RightArm 5.9",
+  "138 man2 RightHand 14.9",
+  "139 man2 RightHand 9.7",
+  "140 man2 RightHand 15.0",
+  "141 man2 RightArm 8.6",
+  "141 man2 RightHand 19.6",
+  "142 man2 RightArm 10.3",
+  "142 man2 RightHand 19.6",
+  "143 man2 RightArm 2.5",
+  "144 man2 RightArm 4.8",
+  "144 man2 RightHand 23.5",
+  "145 man2 RightArm 7.7",
+  "145 man2 RightHand 23.5",
+  "146 man2 RightArm 3.6",
+  "147 man2 RightArm 4.1",
+  "147 man2 RightHand 22.1",
+  "148 man2 RightArm 7.4",
+  "148 man2 RightHand 23.5",
+  "149 man2 RightArm 3.4",
+  "149 man2 RightHand 2.8",
+  "150 man2 RightArm 5.8",
+  "150 man2 RightHand 21.5",
+  "151 man2 RightArm 7.4",
+  "151 man2 RightHand 18.2",
+  "152 man2 RightHand 3.7",
+  "153 man2 RightArm 7.2",
+  "153 man2 RightHand 19.8",
+  "154 man2 RightArm 7.5",
+  "154 man2 RightHand 14.9",
+  "155 man2 RightHand 4.3",
+  "156 man2 RightArm 6.8",
+  "156 man2 RightHand 17.8",
+  "157 man2 RightArm 7.9",
+  "157 man2 RightHand 11.5",
+  "158 man2 RightHand 9.0",
+  "159 man2 RightArm 7.6",
+  "159 man2 RightHand 16.4",
+  "160 man2 RightArm 7.7",
+  "160 man2 RightHand 8.0",
+  "161 man2 RightHand 10.6",
+  "162 man2 RightArm 8.4",
+  "162 man2 RightHand 16.4",
+  "163 man2 RightArm 5.5",
+  "164 man2 RightArm 5.0",
+  "164 man2 RightHand 14.3",
+  "165 man2 RightArm 4.6",
+  "165 man2 RightHand 7.2",
+  "166 man2 RightArm 4.7",
+  "166 man2 RightHand 16.1",
+  "167 man2 RightArm 8.9",
+  "167 man2 RightHand 19.1",
+  "169 man2 RightArm 10.1",
+  "169 man2 RightHand 17.2",
+  "170 man2 RightArm 6.3",
+  "170 man2 RightHand 6.9",
+  "171 man2 RightHand 7.5",
+  "172 man2 RightArm 7.4",
+  "172 man2 RightHand 11.6",
+  "173 man2 LeftArm 2.0",
+  "173 man2 RightArm 5.4",
+  "173 man2 LeftHand 2.8",
+  "174 man2 LeftArm 2.2",
+  "174 man2 RightArm 3.3",
+  "174 man2 LeftHand 2.7",
+  "174 man2 RightHand 7.1",
+  "175 man2 RightArm 4.4",
+  "175 man2 RightHand 8.8",
+  "176 man2 RightHand 4.5",
+  "177 man2 RightArm 3.5",
+  "177 man2 RightHand 9.9",
+  "178 man2 RightHand 2.8",
+  "179 man2 RightArm 3.1",
+  "179 man2 RightHand 2.2",
+  "180 man2 RightHand 2.4",
+  "184 man2 RightHand 2.1",
+  "185 man2 RightHand 2.8",
+  "186 man2 LeftArm 2.9",
+  "186 man2 RightArm 2.1",
+  "186 man2 LeftHand 2.4",
+  "186 man2 RightHand 3.1",
+  "187 man2 LeftArm 3.6",
+  "187 man2 LeftHand 3.1",
+  "188 man2 LeftArm 2.1",
+  "188 man2 RightArm 2.3",
+  "188 man2 RightHand 3.4",
+  "189 man2 LeftArm 2.4",
+  "189 man2 LeftHand 2.7",
+  "189 man2 RightHand 2.8",
+  "190 man2 LeftHand 2.1",
+  "198 man2 LeftHand 2.3",
+  "198 man2 RightHand 2.1",
+  "199 man2 LeftHand 2.5",
+  "200 man2 LeftHand 2.2",
+  "233 man2 Head 11.4",
+  "234 man2 Head 11.4"
+ ]
+}

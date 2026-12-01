@@ -156,16 +156,19 @@ G0 = fr(1.88)
 nLd = fr(4.70) - G0 + 1
 M1, h1 = clip_arrays(T, arm, [dict(clip='jump_up', start=1.85, end=2.30)], HEAD, STAND, 0.0, n=fr(2.30) - G0 + 1)
 M2_, h2_ = clip_arrays(T, arm, [dict(clip='lambada', start=9.9, end=10.75, speed=1.15)], HEAD, STAND, 0.0, n=fr(2.80) - fr(2.05) + 1)
-# collapse onto his back: CMU lay_down (standing -> knees buckle -> sit -> lie back) played 6x faster, then held lying
-def collapse(hd_deg):
-    return clip_arrays(T, arm, [dict(clip='lay_down', start=2.7, end=11.0, speed=4.5, hold=2.0)], hd_deg, (STAND[0], STAND[1] - 0.35), 0.0, n=fr(4.70) - fr(2.75) + 1)
-M3, h3 = collapse(HEAD)
-P3_ = mocap.target_fk(T, M3[-1:], h3[-1:])[0]
-dv_ = P3_[T.j('Head')] - P3_[T.j('Hips')]
-rot_ = np.degrees(np.arctan2(dv_[0], -dv_[1]))                 # turn the collapse so he ends with the head away from the button
-M3, h3 = collapse(HEAD - rot_)
-for i_ in range(len(h3)):                                     # he staggers back the 0.35 m during the first 10 frames
-    u_ = min(1.0, i_ / 10.0); h3[i_, 1] += 0.35 * (1 - u_ * u_ * (3 - 2 * u_))
+# dead fall onto his back: he goes rigid (standing idle pose, mocap) and topples backward about his heels
+# (gravity, 0.45 s), lands flat and stays still - arms along his sides, head away from the button
+nCol = fr(4.70) - fr(2.75) + 1
+M3, h3 = clip_arrays(T, arm, [dict(clip='idle_still', start=1.0, end=1.2, hold=4)], HEAD, (STAND[0], STAND[1] - 0.05), 0.0, n=nCol)
+P0_ = mocap.target_fk(T, M3[:1], h3[:1])[0]
+heel = (P0_[T.j('LeftFoot')] + P0_[T.j('RightFoot')]) / 2; heel[2] = 0.0; heel[1] -= 0.04
+TF = int(0.45 * FPS)
+for i_ in range(nCol):
+    u_ = min(1.0, i_ / TF)
+    th = np.radians(89.0) * u_ * u_                               # accelerating topple
+    Rx = mocap.rot_axis('X', th)
+    M3[i_] = Rx @ M3[i_]
+    h3[i_] = (h3[i_] - heel) @ Rx.T + heel
 P3_ = mocap.target_fk(T, M3[-1:], h3[-1:])[0]
 dv_ = P3_[T.j('Head')] - P3_[T.j('Hips')]
 print('lying head direction (should be -Y, away from the button):', np.round(dv_ / np.linalg.norm(dv_), 2))
@@ -206,6 +209,10 @@ for c_ in ARMS_ALL:
         continue
     for i_, g_ in enumerate(GI):
         GM[g_, j_] = mocap.slerp_mats(GM[g_:g_ + 1, j_], MCh[i_:i_ + 1, j_], wv[i_])[0]
+for c_ in ('Neck', 'Head'):                                       # head level, looking at the button
+    j_ = T.j(c_)
+    for i_, g_ in enumerate(GI):
+        GM[g_, j_] = mocap.slerp_mats(GM[g_:g_ + 1, j_], GM[g_:g_ + 1, T.j('Spine2')], wv[i_])[0]
 # hands never over/into the button: keep them 12 cm in front of its face when they are below its top + 25 cm
 Pg = mocap.target_fk(T, GM[GI], Gh[GI])
 for sd in ('Left', 'Right'):
@@ -254,10 +261,10 @@ def solve_hang(body_dy, wr_dy, wr_dz):
     P = mocap.target_fk(T, GM0[idx], Gh0[idx])
     tg = {}
     for sd in side_x:
-        tg[sd] = np.array([[L.x + side_x[sd], L.y - 0.035 + wr_dy + SIDE[sd][0] - 0.03 * slide(f), L.z - 0.03 + wr_dz + SIDE[sd][1]] for f in HANG_FRAMES])
+        tg[sd] = np.array([[L.x + side_x[sd], L.y - 0.035 + wr_dy + SIDE[sd][0] - 0.07 * slide(f) ** 1.5, L.z - 0.03 + wr_dz + SIDE[sd][1]] for f in HANG_FRAMES])
     mid_now = (P[:, T.j('LeftHand')] + P[:, T.j('RightHand')]) / 2
     rz = np.array([RZ_A[min(f - 1, len(RZ_A) - 1)] if f < R0 else RZ_R[min(f - R0, len(RZ_R) - 1)] for f in HANG_FRAMES])
-    base = np.array([[L.x, L.y - 0.035 - 0.03 * slide(f), L.z - 0.03 + wr_dz] for f in HANG_FRAMES])
+    base = np.array([[L.x, L.y - 0.035 - 0.07 * slide(f) ** 1.5, L.z - 0.03 + wr_dz] for f in HANG_FRAMES])
     Ghn[idx] = Gh0[idx] + (base - mid_now)
     Ghn[idx, 2] = base[:, 2] + rz                       # pull-up height from the clip (torso kept upright)
     # per frame: keep chest/head/hips in front of the parapet face (a bar pull-up would put the chest inside it)
@@ -478,6 +485,18 @@ for k_, g_ in enumerate(CI):
             j_ = T.j(c_)
             if j_ is not None:
                 GM[g_, j_] = R_ @ GM[g_, j_]
+LI = np.arange(fr(2.75) - 1, fr(4.70))
+PqL = mocap.target_fk(T, GM[LI], Gh[LI])
+for k_, g_ in enumerate(LI):
+    side_ = PqL[k_, T.j('LeftArm')] - PqL[k_, T.j('RightArm')]; up_ = PqL[k_, T.j('Spine2')] - PqL[k_, T.j('Hips')]
+    fwd_ = np.cross(side_, up_); fwd_ /= np.linalg.norm(fwd_)
+    for sd, sg in (('Left', 1), ('Right', -1)):
+        R_ = mocap.rot_axis(fwd_, np.radians(14.0 * sg))
+        piv = PqL[k_, T.j(sd + 'Arm')]
+        for c_ in [c for c in ARMS_ALL if c.startswith(sd) and c != sd + 'Shoulder']:
+            j_ = T.j(c_)
+            if j_ is not None:
+                GM[g_, j_] = R_ @ GM[g_, j_]
 GM_BASE, Gh_BASE = GM.copy(), Gh.copy()
 GM_PRE_ARMS = GM.copy()
 # nothing below the pavement: per-frame lift needed, then smoothed (no jitter) so it never goes under
@@ -506,10 +525,10 @@ def curl_for(f, side, finger):
         if a <= f <= b:
             u = (f - a) / max(1, b - a)
             k = order.index(finger) if finger in order else 3
-            start = k / 4.0 * 0.85
+            start = k / 4.0 * 0.75
             x = np.clip((u - start) / 0.25, 0, 1)
             x = x * x * (3 - 2 * x)
-            return tuple(c * (1 - x) + r * x for c, r in zip(grip.CURL, (10.0, 15.0, 8.0)))
+            return tuple(c * (1 - x) + r * x for c, r in zip(grip.CURL, (2.0, 6.0, 3.0)))
     return grip.CURL
 
 GAG_HANDS = list(range(fr(2.15) + 4, fr(2.78) - 4))
@@ -547,6 +566,14 @@ for sd in ('Left', 'Right'):
 for n, m0 in DBG.items():
     m1 = grip._w(arm, arm.pose.bones[T.bnames[T.j(n)]])
     print('DBG', n, 'pos diff mm', round((m1.translation - m0.translation).length * 1000, 2), 'rot diff deg', round(math.degrees(m0.to_quaternion().rotation_difference(m1.to_quaternion()).angle), 2))
+# after the release the open hands keep their shape for 0.3 s as he drops (no snap back)
+sc.frame_set(REL)
+HOLD_B = [T.bnames[T.j(f'{sd}Hand')] for sd in ('Left', 'Right')] + [T.bnames[T.j(f'{sd}Hand{fg}{k}')] for sd in ('Left', 'Right') for fg in grip.FINGERS + ('Thumb',) for k in (1, 2, 3) if T.j(f'{sd}Hand{fg}{k}') is not None]
+held = {n: arm.pose.bones[n].rotation_quaternion.copy() for n in HOLD_B}
+for f_ in range(REL + 1, REL + 10):
+    for n, q in held.items():
+        arm.pose.bones[n].rotation_quaternion = q
+        arm.pose.bones[n].keyframe_insert('rotation_quaternion', frame=f_)
 # keep the grip constant interpolation-safe: after the release, hands relax back over 0.2 s (mocap keys resume)
 
 # upright posture on the standing beats (gag), not on hang/fall/lying
@@ -559,13 +586,23 @@ for o in meshes:
 # ---------------- flashback copy: pose 1 (cheer 'ta-da'), pose 2 (point), facing the camera (-Y)
 FL0, FL1 = D_IN[0], D_OUT[1]
 POSE_AT = (BACKDROP_AT.x, BACKDROP_AT.y - 0.9)
-M2, h2 = clip_arrays(T2, arm2, [dict(clip='cheer', start=3.55, end=3.95, speed=1.0, hold=1.5),
-                                dict(clip='point', start=1.3, end=2.2, blend=0.4, hold=1.0)],
+M2, h2 = clip_arrays(T2, arm2, [dict(clip='wave_hello', start=0.15, end=1.70, speed=0.95),
+                                dict(clip='wave', start=3.75, end=4.3, blend=0.45, speed=0.6, hold=0.6)],
                      0.0, POSE_AT, 0.0, plant=True, n=FL1 - FL0 + 1)
 G2M = np.repeat(M2[:1], NF, 0); G2h = np.repeat(h2[:1], NF, 0)
 G2M[FL0 - 1:FL1] = M2; G2h[FL0 - 1:FL1] = h2
 G2M[FL1:] = M2[-1]; G2h[FL1:] = h2[-1]
 G2M, G2h = smooth_arrays(G2M, G2h, 1.0)
+Pq2 = mocap.target_fk(T2, G2M[FL0 - 1:FL1], G2h[FL0 - 1:FL1])
+for k_ in range(FL1 - FL0 + 1):
+    g_ = FL0 - 1 + k_
+    fwd_ = np.cross(Pq2[k_, T2.j('LeftUpLeg')] - Pq2[k_, T2.j('RightUpLeg')], [0, 0, 1.0]); fwd_ /= np.linalg.norm(fwd_)
+    for sd, sg in (('Left', 1), ('Right', -1)):
+        R_ = mocap.rot_axis(fwd_, np.radians(3.0 * sg))
+        for c_ in (sd + 'UpLeg', sd + 'Leg', sd + 'Foot', sd + 'ToeBase'):
+            j_ = T2.j(c_)
+            if j_ is not None:
+                G2M[g_, j_] = R_ @ G2M[g_, j_]
 mocap.write_action(T2, G2M, G2h, 1, 'man2')
 fixes.upright(arm2, range(FL0, FL1 + 1))
 
