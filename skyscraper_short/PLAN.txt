@@ -23,9 +23,7 @@ Video length 17.00 s. One continuous camera, except two quick dissolves (3-7 fra
 8. 14.04-15.90 "and he fell one thousand feet and died." FOCUS: him falling. THE SAME FALL AS SHOT 1, flowing straight on from the slip with no jump:
    the camera follows him off the edge and swings over him looking straight down as he falls away on his back, arms and legs flailing, Manhattan far below (like reference 0-4 s);
    then a glide to the close side profile of his screaming face with sky and buildings rushing behind. DO NOT go back to the phone.
-9. 15.90-17.00 ending. FOCUS: him lying still. Like the END of reference/fall_reference.mp4 (fall_reference_end_last5s.jpg), no tree:
-   he lands flat on his back on the street beside the grey (pressed) SUBSCRIBE button - clean, NO blood, NO injuries - then lies still, spread-eagle, eyes closed.
-   Camera low at his feet looking up along his body, very slow creep forward, still moving on the last frame.
+9. 15.90-17.00 ending. FOCUS: his screaming face. He is STILL IN THE AIR, falling - he never lands. Continue the close side profile of his screaming face with sky and buildings rushing behind, the camera falling with him and creeping slowly closer, still moving on the last frame. IGNORE the reference ending: no landing, no lying on the ground, no phone.
 
 FACE / EMOTION TIMELINE (use the Teen boy's ARKit face shapes; ease every change over 0.15-0.3 s, never snap; blink every 2-6 s while alive, ~4 frames)
 - 0.00-0.40  Shot 1, gripping the ledge: TERRIFIED STRAIN - eyes wide (eyeWide), inner brows up (browInnerUp), teeth gritted (mouthStretch + mouthPress, jaw closed), nostrils flared (noseSneer small).
@@ -40,5 +38,4 @@ FACE / EMOTION TIMELINE (use the Teen boy's ARKit face shapes; ease every change
 - 10.00-11.82 Pull-ups 1-2: EFFORT - teeth gritted on the way up, brows down, eyes squint; at the top of each pull a quick smug smile toward the phone.
 - 11.82-13.08 3rd pull-up: STRUGGLING - face strained, cheeks puffed (cheekPuff), eyes squeezed, brows pinched (browDown + browInnerUp); at the end WORRIED - brows up, eyes open.
 - 13.08-14.04 Fingers slipping (macro; if the face is in frame): PANIC - eyes wide, brows up, mouth opening.
-- 14.04-15.90 Falling: PURE TERROR scream (same as 0.40-1.88).
-- 15.90-17.00 Lying dead: eyes CLOSED, face relaxed, mouth closed, no blinks, no movement.
+- 14.04-17.00 Falling: PURE TERROR scream (same as 0.40-1.88), all the way to the last frame.
