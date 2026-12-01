@@ -76,14 +76,15 @@ def build(info):
     lh = Vector(tr[fr(13.3) - 1][2]) + V(-0.23, 0.0, 0.0)
     _key(co, tg, fr(13.40), lh + V(-0.18, 0.42, 0.20), lh + V(0.0, 0.0, -0.01), 30)
     _key(co, tg, fr(13.95), lh + V(-0.15, 0.36, 0.17), lh + V(0.0, -0.04, -0.03), 30)
-    # shot 8 (14.04-15.90): pushes past the recording phone and looks down the long drop - he is gone
+    # shot 8 (14.04-15.90): pushes past the recording phone, out over the edge, and looks straight down the facade - he is gone
     _key(co, tg, fr(14.30), P + V(-0.25, 0.65, 0.36), P + V(-0.05, -0.10, 0.16), 26)
-    _key(co, tg, fr(14.85), P + V(-0.30, 0.30, 0.45), P + V(-0.10, -0.35, 0.05), 24)
-    _key(co, tg, fr(15.35), P + V(-0.40, -0.05, 0.80), L + V(0.3, -12.0, -60.0), 20)
-    _key(co, tg, fr(15.90), L + V(0.35, -0.35, 0.95), L + V(0.3, -22.0, -305.0), 20)
-    # shot 9 (15.90-17.00): rises back and settles on the phone (screen recording) beside the empty ledge, still moving at the end
-    _key(co, tg, fr(16.45), P + V(0.30, 0.80, 0.45), P + V(-0.05, -0.15, 0.14), 30)
-    _key(co, tg, 510, P + V(0.22, 0.58, 0.36), P + V(-0.05, -0.15, 0.14), 32)
+    _key(co, tg, fr(14.85), P + V(-0.30, 0.10, 0.85), L + V(0.2, -6.0, -2.5), 22)
+    _key(co, tg, fr(15.35), L + V(0.25, -1.20, 1.30), L + V(0.25, -60.0, -200.0), 20)
+    _key(co, tg, fr(15.90), L + V(0.30, -1.70, 1.10), L + V(0.30, -100.0, -305.0), 20)
+    # shot 9 (15.90-17.00): pulls back up over the edge, tilting up from the street to the phone (screen recording) beside the empty ledge
+    _key(co, tg, fr(16.30), L + V(0.50, 0.30, 1.70), P + V(-0.10, -1.50, -0.80), 24)
+    _key(co, tg, fr(16.70), P + V(0.30, 0.80, 0.75), P + V(-0.05, -0.15, 0.14), 30)
+    _key(co, tg, 510, P + V(0.24, 0.62, 0.45), P + V(-0.05, -0.15, 0.14), 32)
     for ob in (co, tg, co.data):
         for fc in ob.animation_data.action.fcurves:
             for k in fc.keyframe_points:
