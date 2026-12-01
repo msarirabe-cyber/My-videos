@@ -7,7 +7,7 @@ Stills -> STOP for OK; then preview, frame check and final render as UPDATES.md 
 1. **A death is shown** in shot 2: after the button gag he falls onto his back and lies still. Keep it clean: NO blood, NO injuries, eyes closed. Nowhere else is he shown dead or landing.
 2. **Button gag:** a quick CLOTHED hump on the giant red button, about 0.7 s, no nudity.
 3. **Two quick dissolves (3-7 frames)** into and out of the flashback (shots 3 and 4). Everything else is one continuous camera.
-4. **NO text on screen at all** (no IDIOT pop-up). **NO subtitles** - the owner adds them.
+4. **NO text on screen at all** (no IDIOT pop-up) - except the word SUBSCRIBE on the red button. **NO subtitles** - the owner adds them.
 
 ## AUDIO
 - Voice: `skyscraper_voice.mp3` (16.27 s). Time every shot with Whisper word timings. Voice always loudest.
@@ -20,7 +20,7 @@ Stills -> STOP for OK; then preview, frame check and final render as UPDATES.md 
 ## SETS / PROPS
 - Skyscraper: `assets/buildings/skyscraper/Skyscraper.obj` (+ textures) - his building.
 - **City background and other buildings: `assets/buildings/nyc_manhattan/scene.gltf` (CC BY 4.0, truekit).** Place his skyscraper inside this Manhattan model so the surrounding buildings and skyline are the real Manhattan model - do NOT use copies of the skyscraper as the other buildings. The street below and the skyline must read clearly as a big city 1,000 ft down. Bright daylight.
-- Giant red button: built in code, must look real (rounded, glossy plastic, metal base ring, real size about 1.2 m wide), on the ground at the foot of the building. Plain red, NO logo, NO play icon, NO words.
+- Giant red YouTube SUBSCRIBE button (owner's request - overrides the no-text / no-logo rules for this one prop): built in code as a real 3D button, a glossy red rounded-rectangle pill (YouTube red #FF0000) with the white bold word "SUBSCRIBE" on top, exactly like the classic red YouTube subscribe button, about 2.5 m wide, on the ground at the foot of the building. When he hits it, it clicks down and turns grey like a pressed (subscribed) button.
 - Premiere backdrop: built in code, a plain patterned backdrop wall (no brands, no words) with a short carpet. No other people.
 - Phone on a small tripod: built in code, realistic, no logos.
 
