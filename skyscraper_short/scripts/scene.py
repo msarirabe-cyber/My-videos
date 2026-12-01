@@ -512,6 +512,29 @@ for k_, g_ in enumerate(CI):
             j_ = T.j(c_)
             if j_ is not None:
                 GM[g_, j_] = R_ @ GM[g_, j_]
+# falls (flailing): legs 8 deg apart about the body's own forward axis (run legs never cross), arms kept out of the body
+FI = np.concatenate([np.arange(F0 - 1, F1), np.arange(REL, NF)])
+for _ in range(2):
+    PqF = mocap.target_fk(T, GM[FI], Gh[FI])
+    for k_, g_ in enumerate(FI):
+        side_ = PqF[k_, T.j('LeftUpLeg')] - PqF[k_, T.j('RightUpLeg')]; up_ = PqF[k_, T.j('Spine2')] - PqF[k_, T.j('Hips')]
+        fwd_ = np.cross(side_, up_); fwd_ /= np.linalg.norm(fwd_)
+        for sd, sg in (('Left', 1), ('Right', -1)):
+            R_ = mocap.rot_axis(fwd_, np.radians(4.0 * sg))
+            for c_ in (sd + 'UpLeg', sd + 'Leg', sd + 'Foot', sd + 'ToeBase'):
+                j_ = T.j(c_)
+                if j_ is not None:
+                    GM[g_, j_] = R_ @ GM[g_, j_]
+GM[FI] = mocap.fix_arms(T, GM[FI], Gh[FI], rad_, max_deg=60, tol=0.03)
+# the last 0.25 s before he lands: arms settle in their arms-out pose (the quarrel arm would swing through his chest)
+for g_ in range(F1 - 8, F1):
+    t_ = (g_ - (F1 - 9)) / 9.0; t_ = t_ * t_ * (3 - 2 * t_)
+    for c_ in ARMS_ALL:
+        j_ = T.j(c_)
+        if j_ is not None:
+            GM[g_, j_] = mocap.slerp_mats(GM[g_:g_ + 1, j_], GM[F1 - 9:F1 - 8, j_], t_)[0]   # arms settle and stay out
+_LB = np.arange(F1 - 10, F1 + 1)
+GM[_LB] = mocap.fix_arms(T, GM[_LB], Gh[_LB], rad_, max_deg=60, tol=0.05)
 LI = np.arange(fr(2.75) - 1, fr(4.70))
 PqL = mocap.target_fk(T, GM[LI], Gh[LI])
 for k_, g_ in enumerate(LI):
