@@ -2,7 +2,7 @@ import cv2, numpy as np, json, sys
 D='/home/user/My-videos/assets/characters/psx/approved_faces/'
 NAMES10=['neutral','blink','smile','big grin','scared','scream','shocked','sad','angry','eyes closed']
 sheets={'walk':('sheet_bearded_man.jpg',[n for n in NAMES10 if n!='scared']),
- 'girl':('sheet_blond_man.jpg',NAMES10),'man':('sheet_dark_hair_stubble_man.jpg',NAMES10),'hs':('sheet_young_man_red_jacket.jpg',NAMES10)}
+ 'girl':('sheet_blond_man.jpg',NAMES10),'man':('sheet_dark_hair_stubble_man.jpg',NAMES10),'hs':('sheet_young_man_red_jacket.jpg',NAMES10),'male02':('sheet_roommate_male_02.jpg',NAMES10)}
 out={}
 for k,(f,names) in sheets.items():
     im=cv2.imread(D+f); bg=np.median(im[:5].reshape(-1,3),0)
@@ -16,7 +16,7 @@ for k,(f,names) in sheets.items():
     out[k]=(f,names,boxes)
 json.dump(out,open('/tmp/claude-0/x/tiles/boxes.json','w'))
 # split rows into heads
-rows={'walk':[4,5],'girl':[4,5],'man':[5,5],'hs':[10]}
+rows={'walk':[4,5],'girl':[4,5],'man':[5,5],'hs':[10],'male02':[5,5]}
 final={}
 for k,(f,names,boxes) in out.items():
     im=cv2.imread(D+f); bg=np.median(im[:5].reshape(-1,3),0)

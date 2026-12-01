@@ -4,7 +4,7 @@ from scipy.spatial import Delaunay
 from reg import fg, BG
 k=sys.argv[1]; view=sys.argv[2]; THR=float(os.environ.get('THR',45))
 TEX={'walk':'psx_walk_cycle_man/textures/Vitalik_edit_2.png','man':'psx_man/textures/Misha.png',
-     'hs':'psx_high_school/textures/HS_CHARA_TEXTURE.jpg','girl':'psx_soviet_schoolgirl/textures/color_pionerka.png'}
+     'hs':'psx_high_school/textures/HS_CHARA_TEXTURE.jpg','girl':'psx_soviet_schoolgirl/textures/color_pionerka.png','male02':'psx_male_02/textures/Male_Jacket.png'}
 P='/home/user/My-videos/assets/characters/psx/'; X='/tmp/claude-0/x/'
 out=X+f'fit/{k}/'; os.makedirs(out,exist_ok=True)
 fm=mp.solutions.face_mesh.FaceMesh(static_image_mode=True,refine_landmarks=False,min_detection_confidence=0.2)

@@ -19,6 +19,7 @@ BASE_TEX = {
     'psx_man': 'Misha.png',
     'psx_high_school': 'HS_CHARA_TEXTURE.jpg',
     'psx_soviet_schoolgirl': 'color_pionerka.png',
+    'psx_male_02': 'Male_Jacket.png',
 }
 
 def face_path(char, name):

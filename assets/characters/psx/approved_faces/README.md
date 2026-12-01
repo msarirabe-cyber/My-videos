@@ -23,4 +23,4 @@ The owner approved these four expression sheets. Use these faces for these chara
 | sheet_young_man_red_jacket.jpg | psx_high_school | psx_high_school/faces/ |
 | sheet_blond_man.jpg | psx_soviet_schoolgirl (Gemini made her look male) | psx_soviet_schoolgirl/faces/ (shocked + sad not usable yet) |
 The sheets came from outside (Gemini); the textures were fitted to them by face-landmark projection (tools/fit2.py) and proven with a new render in each faces/expressions.png.
-psx_male_02 (iq30 roommate) has NO approved sheet.
+| sheet_roommate_male_02.jpg | psx_male_02 (iq30 roommate, owner 2026-12-01) | psx_male_02/faces/ |
