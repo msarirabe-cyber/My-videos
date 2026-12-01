@@ -1,0 +1,36 @@
+# Skyscraper Pull-ups (idiot video, Slimey Films) - instructions for Claude Code
+
+**READ `UPDATES.md` AND `CLAUDE.md` FIRST AND FOLLOW EVERY RULE**, except the overrides below. `PLAN.txt` is the shot list - follow it exactly.
+Stills -> STOP for OK; then preview, frame check and final render as UPDATES.md says (send and keep going). Real models only (no boxy stand-ins), mocap for ALL body movement, hands grip what they hold, nothing floats / nothing clips, no motion blur, no random colours, no shaking.
+
+## OVERRIDES FOR THIS VIDEO (owner's request - these override CLAUDE.md / UPDATES.md)
+1. **A death is shown** in shot 2: after the button gag he falls onto his back and lies still. Keep it clean: NO blood, NO injuries, eyes closed. Nowhere else is he shown dead or landing.
+2. **Button gag:** a quick CLOTHED hump on the giant red button, about 0.7 s, no nudity.
+3. **Two quick dissolves (3-7 frames)** into and out of the flashback (shots 3 and 4). Everything else is one continuous camera.
+4. **NO text on screen at all** (no IDIOT pop-up). **NO subtitles** - the owner adds them.
+
+## AUDIO
+- Voice: `skyscraper_voice.mp3` (16.27 s). Time every shot with Whisper word timings. Voice always loudest.
+- **NO MUSIC.** SFX: wind at the top, fingers scraping the ledge, a whoosh while falling, a big button CLICK, a soft thud when he falls off the button, camera shutter clicks + flash pops in the flashback, phone record beep, grunts on the pull-ups.
+- Export: full video, voice-only WAV, SFX-only WAV.
+
+## CHARACTER - ONLY COOL MAN
+- `assets/characters/cool_man/` (with his glasses). Plain t-shirt, jeans, sneakers. No other people anywhere. Do NOT use mr_man_walking or The Fool.
+
+## SETS / PROPS
+- Skyscraper: `assets/buildings/skyscraper/Skyscraper.obj` (+ textures). Put it on a simple street with sidewalk; other buildings may be distant copies so the drop reads as 1,000 ft. Bright daylight.
+- Giant red button: built in code, must look real (rounded, glossy plastic, metal base ring, real size about 1.2 m wide), on the ground at the foot of the building. Plain red, NO logo, NO play icon, NO words.
+- Premiere backdrop: built in code, a plain patterned backdrop wall (no brands, no words) with a short carpet. No other people.
+- Phone on a small tripod: built in code, realistic, no logos.
+
+## MOCAP
+- ALL body movement from `mocap/clips.csv` via `mocap/mocap.py`. Fall/lying: `fall_banana_slip`, `lay_down` (+ `mocap.fix_floor`).
+- clips.csv has NO pull-up, NO hanging-from-a-ledge and NO posing clip. Search the CMU set (github.com/una-dinosauria/cmu-mocap) for hang / pull-up / pose clips, add them with `mocap/tools_downsample.py` and list them in clips.csv. If you cannot find a fitting clip, STOP at the stills checkpoint and tell me.
+- Hands grip the ledge with fingers wrapped over the edge (never inside it). Run `mocap.check` and all scans in CLAUDE.md section 8 / UPDATES.md on every frame. QA_REPORT.md required.
+
+## STAGES
+1. Stills: Cool Man, the skyscraper top and street, the red button, the premiere backdrop, the phone on tripod. List which file each came from. STOP and wait for OK.
+2. Preview: first 6 s at 540x960 with sound. Send it and keep going.
+3. Frame-by-frame check, fix, QA_REPORT.md.
+4. Final: 720x1280 then upscale to 1080x1920. Render 0-17.00 s. Save to outputs/. Independent review in a fresh session, then report.
+Commit after every stage. Use the cheapest model that can do the job.
