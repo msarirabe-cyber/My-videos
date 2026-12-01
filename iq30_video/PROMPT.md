@@ -5,9 +5,10 @@ Stills -> STOP for OK, then preview, frame check and final as UPDATES.md says. M
 
 ## OVERRIDES FOR THIS VIDEO
 1. **Long-form: 16:9, 1920x1080** (render 960x540 or 1280x720 fast, then upscale). Not vertical.
-2. **PS1 / PSX look** for EVERYTHING: the PSX characters as they are, and a "PS1 look pass" on every set: textures shrunk to low resolution with nearest-neighbour (no smoothing), fewer polygons where it shows, low internal render resolution scaled up with nearest-neighbour, slight colour banding/dither, subtle PS1 vertex wobble. Sets and characters must match.
+2. **PS1 / PSX look** for EVERYTHING: the PSX characters as they are, and a "PS1 look pass" on every set: textures shrunk to low resolution with nearest-neighbour (no smoothing), fewer polygons where it shows, low internal render resolution scaled up with nearest-neighbour, slight colour banding/dither, subtle PS1 vertex wobble. Sets and characters must match. Show a test frame of each set with the PS1 pass at the stills checkpoint, side by side with the raw set.
 3. **NO text on screen and NO subtitles** (the owner adds them). No IDIOT pop-up.
-4. The toilet gag: the inside of the bowl is never shown; brown paste on the brush only, cartoonish.
+4. The toilet gag: the inside of the bowl IS shown (owner) - a cartoonish low-poly brown blob, PS1 style, comedic, not realistic.
+5. **HARD CUTS between shots** (owner) instead of one continuous camera. Inside each shot: gentle, purposeful camera movement, not too fast, never still. Never repeat the same move in two shots in a row.
 
 ## CHARACTERS (assets/characters/psx/)
 - "You" (main guy): `psx_walk_cycle_man`. Roommate: `psx_male_02`. Unpack sources; ignore built-in walk animations (mocap only).
