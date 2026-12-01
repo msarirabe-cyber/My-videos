@@ -11,14 +11,14 @@ D_IN, D_OUT = range(135, 140), range(228, 233)
 
 def frame(f):
     p = os.path.join(main, f'{f:04d}.png')
-    a = np.asarray(Image.open(p).convert('RGB'), np.float32)
+    a = np.asarray(Image.open(p).convert('RGB').resize((360, 640)), np.float32)
     if f in D_IN or f in D_OUT:
         rng = D_IN if f in D_IN else D_OUT
         w = (f - rng[0] + 1) / 6.0
         so = os.path.join(main if ((f in D_IN and f < 137) or (f in D_OUT and f >= 230)) else mainx, f'{f:04d}.png')
         fl = os.path.join(main if 137 <= f < 230 else flash, f'{f:04d}.png')
         if os.path.exists(so) and os.path.exists(fl):
-            A = np.asarray(Image.open(so).convert('RGB'), np.float32); Fz = np.asarray(Image.open(fl).convert('RGB'), np.float32)
+            A = np.asarray(Image.open(so).convert('RGB').resize((360, 640)), np.float32); Fz = np.asarray(Image.open(fl).convert('RGB').resize((360, 640)), np.float32)
             a = A * (1 - w) + Fz * w if f in D_IN else Fz * (1 - w) + A * w
     return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
 
