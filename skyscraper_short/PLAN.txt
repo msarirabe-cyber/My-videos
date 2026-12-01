@@ -21,3 +21,18 @@ Video length 17.00 s. One continuous camera, except two quick dissolves (3-7 fra
 8. 14.04-15.90 "and he fell one thousand feet and died." FOCUS: the phone still recording beside the EMPTY ledge.
    Camera pushes past the phone and looks down the long drop. He is NOT visible.
 9. 15.90-17.00 ending. FOCUS: the phone on the empty ledge. Slow push-in, still moving on the last frame.
+
+FACE / EMOTION TIMELINE (use the Teen boy's ARKit face shapes; ease every change over 0.15-0.3 s, never snap; blink every 2-6 s while alive, ~4 frames)
+- 0.00-0.40  Shot 1, gripping the ledge: TERRIFIED STRAIN - eyes wide (eyeWide), inner brows up (browInnerUp), teeth gritted (mouthStretch + mouthPress, jaw closed), nostrils flared (noseSneer small).
+- 0.40-1.88  Falling: PURE TERROR - eyes as wide as they go, brows fully up, mouth wide open in a scream (jawOpen ~0.8, mouthFunnel small). No blinks.
+- 1.88-2.60  Button gag: GOOFY BLISS - big dumb grin (mouthSmile both), eyes half-closed (eyeBlink ~0.5 / eyeSquint), brows relaxed. Comedic, not creepy.
+- 2.60-2.90  Falling off the button: SHOCK - eyes snap wide, mouth small "O" (jawOpen 0.3 + mouthFunnel).
+- 2.90-4.54  Lying dead: eyes CLOSED (eyeBlink 1.0), face fully relaxed, mouth closed. No blinks, no movement.
+- 4.54-6.10  Flashback, first pose: PROUD - big confident smile with teeth, chin up, cheeks up (cheekSquint).
+- 6.10-7.64  Second pose: COOL / SMUG - one eyebrow raised (browOuterUp on one side), half smile on one side (mouthSmile one side), slight squint at the flashes. He blinks on a flash once.
+- 7.64-8.80  Setting up the phone: EXCITED - small eager smile, eyes on the phone.
+- 8.80-10.00 Grabbing the ledge / 1st pull-up: FOCUSED - lips pressed (mouthPress), brows slightly down.
+- 10.00-11.82 Pull-ups 1-2: EFFORT - teeth gritted on the way up, brows down, eyes squint; at the top of each pull a quick smug smile toward the phone.
+- 11.82-13.08 3rd pull-up: STRUGGLING - face strained, cheeks puffed (cheekPuff), eyes squeezed, brows pinched (browDown + browInnerUp); at the end WORRIED - brows up, eyes open.
+- 13.08-14.04 Fingers slipping (macro; if the face is in frame): PANIC - eyes wide, brows up, mouth opening.
+- 14.04-17.00 He is not visible.
