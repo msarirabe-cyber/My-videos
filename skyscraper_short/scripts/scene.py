@@ -416,22 +416,48 @@ GM, Gh = GMn, Ghn
 GM_FIT, Gh_FIT = GMn.copy(), Ghn.copy()
 sc.frame_set(1)
 DBG = {n: (grip._w(arm, arm.pose.bones[T.bnames[T.j(n)]]).copy()) for n in ('LeftHand', 'LeftForeArm', 'LeftHandMiddle1', 'LeftHandMiddle2', 'Hips')}
-# fall trajectory: hips from the hang down to the landing pose's first hips
+# fall (reference 0-4 s): he tips back off the edge and falls ON HIS BACK, face up to the camera above,
+# arms and legs flailing (mocap pose, whole body pitched back about the hips), pushed out from the facade;
+# before the street he swings upright again (seen in close profile) and lands on his feet at the button.
+def recline(th_deg):
+    return mocap.rot_axis('X', np.radians(th_deg))
+def ease(x):
+    x = min(1.0, max(0.0, x)); return x * x * (3 - 2 * x)
+OUT_Y = L.y - 1.30                                    # hips 1.3 m out from the facade while horizontal
 h_top = Gh[F0 - 2].copy(); h_land = hLd[0].copy()
 for i in range(nF):
-    u = i / (nF - 1)
+    t = i / FPS; u = i / (nF - 1)
     s = u ** 1.7                                    # accelerating, cartoon-fast (305 m in 1.5 s)
     p = h_top * (1 - s) + h_land * s
-    p[1] = h_top[1] + (h_land[1] - h_top[1]) * min(1.0, u * 1.3)   # drift out to the button early
+    p[1] = h_top[1] + (OUT_Y - h_top[1]) * ease(t / 0.30)
+    p[1] += (h_land[1] - OUT_Y) * ease((t - 0.95) / 0.45)
     hF[i] = p
+    th = 80.0 * ease(t / 0.30) * (1 - ease((t - 0.85) / 0.55))
+    MF[i] = recline(th) @ MF[i]
 blend_into(GM, Gh, F0 - 1, MF, hF, k=0)
-# the drop out of frame after the release: same pose, falling (physics), hidden from 14.04 s
-for f in range(REL + 1, fr(14.1) + 1):
-    t = (f - REL) / FPS
-    Gh[f - 1] = Gh[REL - 1] + np.array([0, -0.4 * t, -0.5 * 9.81 * t * t * 6.0])
-    GM[f - 1] = GM[REL - 1]
-for f in range(fr(14.1) + 1, NF + 1):
-    Gh[f - 1] = Gh[fr(14.1) - 1]; GM[f - 1] = GM[fr(14.1) - 1]
+# the ending (14.04-17.00): THE SAME FALL - same pose and tip-back - but he never lands: still in the air on the
+# last frame (about 120 m up); from 15.1 s he swings half upright for the close profile of his scream
+nE = NF - REL
+PP0, PPN = 8, 14                       # ping-pong over the arms-wide flail of shot 1 (arms never cross his face)
+def _pp(i):
+    m = i % (2 * PPN); return PP0 + (m if m < PPN else 2 * PPN - m)
+ME = np.array([MF[_pp(i)] for i in range(nE)])
+hE = np.zeros((nE, 3))
+h_rel = Gh[REL - 1].copy()
+for i in range(nE):
+    t = (i + 1) / FPS
+    p = h_rel.copy()
+    p[1] = h_rel[1] + (OUT_Y - h_rel[1]) * ease(t / 0.30)
+    p[2] = h_rel[2] - 0.5 * 9.81 * 2.8 * t * t
+    hE[i] = p
+    # undo the shot-1 recline baked into MF, apply the ending's own: back 80 deg, then 25 deg for the profile (as in shot 1)
+    i1 = _pp(i)
+    t1 = i1 / FPS
+    th1 = 80.0 * ease(t1 / 0.30) * (1 - ease((t1 - 0.85) / 0.55))
+    th = 80.0 * ease(t / 0.30) - 55.0 * ease((t - 1.30) / 0.50)
+    ME[i] = recline(th - th1) @ ME[i]
+GM[REL:NF] = ME; Gh[REL:NF] = hE
+print('ending: lowest hips z', round(float(hE[:, 2].min()), 1), 'm (must stay well above the street)')
 
 # smooth (no jitter): gaussian on hips + rotation via quaternions, skipping teleport frames
 def smooth_arrays(M, h, sigma=1.2, cuts=()):
@@ -579,9 +605,8 @@ for f_ in range(REL + 1, REL + 10):
 # upright posture on the standing beats (gag), not on hang/fall/lying
 fixes.upright(arm, range(G0 + 4, fr(2.75)))
 # hide him after he drops out of sight (shot 8+) and before the flashback copy is used? (man2 is elsewhere)
-for o in meshes:
+for o in meshes:                      # he stays visible to the end (still falling on the last frame)
     o.hide_render = False; o.keyframe_insert('hide_render', frame=1)
-    o.hide_render = True; o.keyframe_insert('hide_render', frame=fr(14.04))
 
 # ---------------- flashback copy: pose 1 (cheer 'ta-da'), pose 2 (point), facing the camera (-Y)
 FL0, FL1 = D_IN[0], D_OUT[1]
@@ -635,7 +660,7 @@ def face_track(ms, plan, blinks):
 
 face_track(meshes, [(0.0, 'terror_strain'), (0.40, 'scream'), (1.88, 'bliss'), (2.60, 'shock_o'), (2.90, 'dead'),
                     (7.50, 'excited'), (8.80, 'focused'), (9.40, 'effort'), (10.20, 'smug_quick'), (10.55, 'effort'),
-                    (11.70, 'smug_quick'), (11.95, 'effort'), (12.35, 'struggle'), (13.02, 'worried'), (13.16, 'panic')],
+                    (11.70, 'smug_quick'), (11.95, 'effort'), (12.35, 'struggle'), (13.02, 'worried'), (13.16, 'panic'), (13.40, 'terror_strain'), (13.80, 'scream')],   # 13.40-17.00 = shot 1's faces at the same times from the slip
            blinks=[8.3, 10.6])
 face_track(meshes2, [(4.45, 'proud'), (6.10, 'smug')], blinks=[5.2, 6.75])
 

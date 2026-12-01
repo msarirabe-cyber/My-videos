@@ -27,28 +27,51 @@ def _key(co, tg, f, loc, look, lens):
     co.data.lens = lens; co.data.keyframe_insert('lens', frame=f)
 
 
+def fall_follow(co, tg, tr, f0, f1, cam0, tgt0, t_over, t_prof, t_end, last_off):
+    """Per-frame camera riding with the falling man. From (cam0, tgt0) it swings up over him to look straight down
+    at his face-up body (head at the top of frame) by t_over s, creeps in, then glides to a close side profile of
+    his face (t_prof = start, end); profile then creeps closer. Optionally eases out to last_off near t_end."""
+    V = lambda *a: Vector(a)
+    head0 = Vector(tr[f0 - 1][1])
+    off0 = cam0 - head0; toff0 = tgt0 - head0
+    sm = lambda x: (lambda y: y * y * (3 - 2 * y))(min(1.0, max(0.0, x)))
+    for f in range(f0 + 1, f1 + 1):
+        t = (f - f0) / FPS
+        hips, head = Vector(tr[f - 1][0]), Vector(tr[f - 1][1])
+        mid = (hips + head) / 2
+        # overhead: 2.5 m above the body centre, aim a little toward the head so the head is at the top of frame
+        ov_c = mid + V(0, -0.10, 2.5 - 0.25 * sm((t - t_over) / 1.0)) - head
+        ov_t = mid + V(0, -0.14, 0) - head
+        # close profile: from his left side at face height, slightly below, sky and city behind
+        k = sm((t - t_prof[1]) / 1.6)
+        pr_c = V(-0.62 + 0.12 * k, 0.58 - 0.10 * k, 0.14)
+        pr_t = V(0.0, 0.10, 0.10)
+        a = sm(t / t_over); b = sm((t - t_prof[0]) / (t_prof[1] - t_prof[0]))
+        c_off = off0.lerp(ov_c, a).lerp(pr_c, b); t_off = toff0.lerp(ov_t, a).lerp(pr_t, b)
+        lens = 16 + 6 * a + 4 * b
+        if t_end is not None:
+            e = sm((t - (t_end - 0.18)) / 0.18)
+            c_off = c_off.lerp(last_off, e); t_off = t_off.lerp((hips + head) / 2 - head, e); lens = lens + (26 - lens) * e
+        _key(co, tg, f, head + c_off, head + t_off, lens)
+
+
 def build(info):
     sc = bpy.context.scene
     L = Vector(info['L']); P = Vector(info['PHONE_AT']); BD = Vector(info['BACKDROP_AT'])
     B = Vector(info['BUTTON_AT']); ST = Vector(info['STAND'])
     tr = info['track']                       # per frame: hips, head, hands-mid
+    REL = info['REL']
     co, tg = _cam('CamMain')
     V = lambda *a: Vector(a)
     # ---- shot 1 (0.00-0.40): beside him close to the wall: his straining face in profile, hands on the edge above, the drop below
     h0 = Vector(tr[0][1])
     _key(co, tg, 1, L + V(-0.78, -0.16, -0.05), L + V(-0.05, -0.22, -0.42), 16)
     _key(co, tg, fr(0.40), L + V(-0.70, -0.16, -0.10), L + V(-0.05, -0.24, -0.47), 16)
-    # ---- fall (0.40-1.88): the camera lets go with him and falls alongside him, side-on (his face in profile)
+    # ---- fall (0.40-1.88), reference 0-4 s: the camera lets go with him, swings up over him and looks STRAIGHT DOWN
+    # (he falls on his back, face up to us, the streets far below), then glides to a close profile of his scream
     f_rel = fr(0.40)
-    head0 = Vector(tr[f_rel - 1][1])
-    cam0 = L + V(-0.70, -0.16, -0.10); tgt0 = L + V(-0.05, -0.24, -0.47)
-    off0 = cam0 - head0; toff0 = tgt0 - head0
-    for f in range(f_rel + 1, fr(1.88) + 1):
-        hips, head = Vector(tr[f - 1][0]), Vector(tr[f - 1][1])
-        u = min(1.0, (f - f_rel) / 12.0); u = u * u * (3 - 2 * u)
-        off1 = V(-1.55, -0.55, -0.45)
-        toff1 = (hips + head) / 2 + V(0, 0, 0.12) - head
-        _key(co, tg, f, head + off0.lerp(off1, u), head + toff0.lerp(toff1, u), 16 + 6 * u)
+    fall_follow(co, tg, tr, f_rel, fr(1.88), L + V(-0.70, -0.16, -0.10), L + V(-0.05, -0.24, -0.47),
+                t_over=0.28, t_prof=(0.80, 1.30), t_end=1.48, last_off=V(-1.70, -0.50, 0.10))
     # ---- shot 2a (1.88-2.70): close near-profile on the gag, a bit wider so more of SUBSCRIBE reads
     gag = [Vector(tr[f - 1][0]) * 0.5 + Vector(tr[f - 1][1]) * 0.5 for f in range(fr(2.05), fr(2.70))]
     mid = sum(gag, Vector()) / len(gag)
@@ -75,16 +98,11 @@ def build(info):
     # shot 7 (13.08-14.04): macro on his left hand's fingers sliding off the edge (from the roof side)
     lh = Vector(tr[fr(13.3) - 1][2]) + V(-0.23, 0.0, 0.0)
     _key(co, tg, fr(13.40), lh + V(-0.18, 0.42, 0.20), lh + V(0.0, 0.0, -0.01), 30)
-    _key(co, tg, fr(13.95), lh + V(-0.15, 0.36, 0.17), lh + V(0.0, -0.04, -0.03), 30)
-    # shot 8 (14.04-15.90): pushes past the recording phone, out over the edge, and looks straight down the facade - he is gone
-    _key(co, tg, fr(14.30), P + V(-0.25, 0.65, 0.36), P + V(-0.05, -0.10, 0.16), 26)
-    _key(co, tg, fr(14.85), P + V(-0.30, 0.10, 0.85), L + V(0.2, -6.0, -2.5), 22)
-    _key(co, tg, fr(15.35), L + V(0.25, -1.20, 1.30), L + V(0.25, -60.0, -200.0), 20)
-    _key(co, tg, fr(15.90), L + V(0.30, -1.70, 1.10), L + V(0.30, -100.0, -305.0), 20)
-    # shot 9 (15.90-17.00): pulls back up over the edge, tilting up from the street to the phone (screen recording) beside the empty ledge
-    _key(co, tg, fr(16.30), L + V(0.50, 0.30, 1.70), P + V(-0.10, -1.50, -0.80), 24)
-    _key(co, tg, fr(16.70), P + V(0.30, 0.80, 0.75), P + V(-0.05, -0.15, 0.14), 30)
-    _key(co, tg, 510, P + V(0.24, 0.62, 0.45), P + V(-0.05, -0.15, 0.14), 32)
+    _key(co, tg, REL, lh + V(-0.16, 0.38, 0.18), lh + V(0.0, -0.03, -0.03), 30)
+    # shots 8-9 (13.80-17.00): THE SAME FALL - over him looking straight down, then the close profile of his
+    # scream, the camera falling with him and creeping closer to the last frame (he never lands)
+    fall_follow(co, tg, tr, REL, 510, lh + V(-0.16, 0.38, 0.18), lh + V(0.0, -0.03, -0.03),
+                t_over=0.30, t_prof=(1.30, 1.80), t_end=None, last_off=None)
     for ob in (co, tg, co.data):
         for fc in ob.animation_data.action.fcurves:
             for k in fc.keyframe_points:

@@ -74,7 +74,7 @@ FACES = {
 # PLAN timeline (seconds -> expression); key_timeline() eases each change over 0.2 s
 TIMELINE = [(0.00, 'terror_strain'), (0.40, 'scream'), (1.88, 'bliss'), (2.60, 'shock_o'), (2.90, 'dead'),
             (4.54, 'proud'), (6.10, 'smug'), (7.64, 'excited'), (8.80, 'focused'), (10.00, 'effort'),
-            (11.82, 'struggle'), (13.08, 'panic')]
+            (11.82, 'struggle'), (13.08, 'panic'), (13.40, 'terror_strain'), (13.80, 'scream')]
 FACE_KEYS = sorted({k for f in FACES.values() for k in f})
 
 
