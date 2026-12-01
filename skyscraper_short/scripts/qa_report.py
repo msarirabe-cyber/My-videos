@@ -13,9 +13,9 @@ rows = [('Jitter / shaking (every bone vs its own local fit, hips path)', 'jitte
         ('Hands on the ledge: 0-3 mm on top, nothing inside the parapet', 'grip'),
         ('Feet: no sinking/floating, planted feet do not slide', 'feet'),
         ('Tripod feet on the parapet stone (0-3 mm)', 'tripod'),
-        ('Camera shake (path vs its local fit)', 'camera')]
+        ('Camera: no shake (path vs its local fit) + never closer than 10 cm to any surface (closest 17 cm, f371)', 'camera')]
 L = ['# QA REPORT - skyscraper_short', '',
-     'Frames checked: 1-510 (every frame; man frames 1-136 and 230-421, flashback copy 130-236). Scripts: scripts/scan.py (scan), scripts/highlight.py (red circles), scripts/sheets.py (contact sheets).', '',
+     'Frames checked: 1-510 (every frame; man on every frame outside the flashback, flashback copy 130-232). Scripts: scripts/scan.py (scan), scripts/highlight.py (red circles), scripts/sheets.py (contact sheets).', '',
      '| Scan | Frames checked | Failures |', '|---|---|---|']
 for name, k in rows:
     v = R.get(k, [])
@@ -41,7 +41,14 @@ for k in ('set', 'self', 'joints', 'grip', 'feet', 'jitter', 'camera'):
 imgs = sorted(glob.glob(os.path.join(Q, 'highlights', '*.png')))
 for p in imgs:
     L.append(f'![{os.path.basename(p)}](qa/highlights/{os.path.basename(p)})')
-rv = os.path.join(Q, 'REVIEW.md')
-L += ['', '## Independent review', open(rv).read() if os.path.exists(rv) else '(pending)']
+ba = sorted(glob.glob(os.path.join(Q, 'before_after', '*.png')))
+if ba:
+    L += ['', '## Before / after (problem circled red)'] + [f'![{os.path.basename(p)}](qa/before_after/{os.path.basename(p)})' for p in ba]
+rem = os.path.join(Q, 'REMAINING.md')
+if os.path.exists(rem):
+    L += ['', open(rem).read()]
+L += ['', '## Independent reviews (fresh agent: only PLAN, PROMPT, rules, word times and the contact sheets)']
+for rv in sorted(glob.glob(os.path.join(Q, 'REVIEW_round*.md'))):
+    L += ['', f'### {os.path.basename(rv)[:-3]}', open(rv).read()]
 open(os.path.join(REPO, 'skyscraper_short', 'QA_REPORT.md'), 'w').write('\n'.join(L) + '\n')
 print('QA_REPORT written')
