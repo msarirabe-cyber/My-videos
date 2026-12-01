@@ -1,7 +1,7 @@
-"""Owner 2026-12-01: remove only the word 'lowkirk' (voice 5.105-5.905 s) and keep the rest of the flashback; add subtitles.
+"""Owner 2026-12-01: remove only the word 'lowkirk' (voice 5.100-6.167 s) and keep the rest of the flashback; add subtitles.
 Video: the same length (26 frames) is cut inside the flashback while a camera flash whites out the frame
-(keep 1-151, drop 152-175, keep 176-510), so the jump in his pose is hidden by the flash. Both flashback
-dissolves are kept. Audio: the voice/sfx mix is cut at 5.105-5.905 s (between 'he' and 'wanted'), 30 ms crossfade.
+(keep 1-151, drop 152-183, keep 184-510), so the jump in his pose is hidden by the flash. Both flashback
+dissolves are kept. Audio: the voice/sfx mix is cut at 5.100-6.167 s (between 'he' and 'wanted'), 30 ms crossfade.
 Subtitles: white bold, black outline, 2-3 words, lower-middle, word-timed (Whisper word_times.json, shifted).
 usage: python3 cut_subs.py MAIN FLASH MAINX OUT.mp4"""
 import sys, os, json, wave, subprocess, tempfile
@@ -10,9 +10,9 @@ from PIL import Image
 
 HERE = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 main, flash, mainx, out = sys.argv[1:5]
-V_DROP = range(152, 176)                      # 24 frames (0.800 s)
+V_DROP = range(152, 184)                      # 32 frames (1.067 s)
 SHIFT = len(V_DROP) / 30.0
-A_CUT = 5.105                                 # audio cut 5.105-5.905 s: right after "he" to the silence after the last k of "kirk"
+A_CUT = 5.100                                 # audio cut 5.100-6.167 s: after "he" to the onset of "wanted" (the k release of "kirk" sits at 5.92-6.02)
 D_IN, D_OUT = range(135, 140), range(228, 233)
 tmp = tempfile.mkdtemp()
 
@@ -58,6 +58,8 @@ words = words['words'] if isinstance(words, dict) else words
 cut0, cut1 = A_CUT, A_CUT + SHIFT
 kept = []
 for wd in words:
+    if wd['w'] == 'wanted':                   # Whisper starts it in the k release; real onset is at the cut end
+        wd = dict(wd, s=cut1 + 0.01)
     if wd['s'] >= cut1 - 0.01:
         kept.append(dict(w=wd['w'], s=wd['s'] - SHIFT, e=wd['e'] - SHIFT))
     elif wd['e'] <= cut0 + 0.01:
