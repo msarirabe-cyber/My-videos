@@ -147,8 +147,9 @@ blend_into(GM, Gh, R0 - 1, MR, hR, k=1)
 # B) fall 13..57: arms thrown up (cheer), spine/legs from the jump apex; root = fall trajectory
 F0, F1 = fr(0.40), fr(1.88) - 1
 nF = F1 - F0 + 1
-MF, hF = clip_arrays(T, arm, [dict(clip='jump_up', start=1.5, end=1.7, hold=2.0)], HEAD, (L.x, -23.6), 0.0, plant=False, n=nF)
-MFa, _ = clip_arrays(T, arm, [dict(clip='cheer', start=3.3, end=3.9, speed=0.5, hold=1.0)], HEAD, (L.x, -23.6), 0.0, plant=False, n=nF)
+# flailing in the air (reference): legs cycling from the CMU run, arms waving from the CMU quarrel (arms out / up)
+MF, hF = clip_arrays(T, arm, [dict(clip='run', start=1.0, end=3.0, speed=0.8)], HEAD, (L.x, -23.6), 0.0, plant=False, n=nF)
+MFa, _ = clip_arrays(T, arm, [dict(clip='quarrel', start=2.0, end=5.0, speed=1.2)], HEAD, (L.x, -23.6), 0.0, plant=False, n=nF)
 mask(T, MF, MFa, ARMS_ALL)
 # C) landing + gag + shock fall + lying, on the sidewalk, standing at STAND facing the button
 STAND = (L.x, BTN_FACE_Y - 0.36)
