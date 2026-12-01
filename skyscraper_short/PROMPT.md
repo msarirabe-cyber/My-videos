@@ -26,6 +26,7 @@ Stills -> STOP for OK; then preview, frame check and final render as UPDATES.md 
 ## MOCAP
 - ALL body movement from `mocap/clips.csv` via `mocap/mocap.py`. Fall/lying: `fall_banana_slip`, `lay_down` (+ `mocap.fix_floor`).
 - clips.csv has NO pull-up, NO hanging-from-a-ledge and NO posing clip. Search the CMU set (github.com/una-dinosauria/cmu-mocap) for hang / pull-up / pose clips, add them with `mocap/tools_downsample.py` and list them in clips.csv. If you cannot find a fitting clip, STOP at the stills checkpoint and tell me.
+- Button gag (0.7 s): CMU has no humping motion. Build it from the closest real clip: a short hip-thrust section of a CMU dance clip, or a CMU push-up clip done face-down on the button. Keep it clothed and about 0.7 s.
 - Hands grip the ledge with fingers wrapped over the edge (never inside it). Run `mocap.check` and all scans in CLAUDE.md section 8 / UPDATES.md on every frame. QA_REPORT.md required.
 
 ## STAGES
