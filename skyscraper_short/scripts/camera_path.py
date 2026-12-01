@@ -89,7 +89,7 @@ def build(info):
     for ob in (co, tg, co.data):
         for fc in ob.animation_data.action.fcurves:
             for k in fc.keyframe_points:
-                k.interpolation = 'BEZIER'; k.handle_left_type = k.handle_right_type = 'AUTO_CLAMPED'
+                k.interpolation = 'BEZIER'; k.handle_left_type = k.handle_right_type = 'AUTO'
             fc.update()
     # ---- flashback camera: slow push-in on him posing (4.54-7.64)
     cf, tf = _cam('CamFlash')
