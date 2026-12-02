@@ -12,4 +12,5 @@ PSXPROP male character 02 (rigged): no credit required (per owner). Modified: fa
 "Modular Bridge ( low Poly ) Game Ready." (https://skfb.ly/pAyOt) by Salah3D is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: PS1-style textures.
 "Low Poly Bank" (https://skfb.ly/orWpr) by Virginia Vidonis is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: sign removed, PS1-style textures.
 "scarecrow low poly game ready" (https://skfb.ly/oWGXz) by DynamicSAV is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: PS1-style textures.
+"Buildings" (https://skfb.ly/oSVnr) by Elbolillo is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: recolored, PS1-style textures.
 Motion capture: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), created with funding from NSF EIA-0196217.
