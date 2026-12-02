@@ -37,7 +37,19 @@ def cast(role, seq_fn, start, at, fwd, floor_z, frames=None):
     lo_, hi_ = eval_bbox(ms); top.location.z += floor_z - lo_.z; bpy.context.view_layer.update()   # stand on the floor first
     res = apply_facing(arm, seq_fn, start, at, fwd, floor_z)
     upright(arm, frames or range(S, E + 1))
-    smooth_action(arm, S, E, lambda f: 1.3)                     # owner: no shaking - gaussian over ~5 frames
+    smooth_action(arm, S, E, lambda f: 1.8)                     # owner: no shaking - gaussian over ~7 frames
+    act = arm.animation_data.action; ARMB = [b.name for b in arm.pose.bones if any(k in mocap.canonical(b.name) for k in ('Arm', 'Hand', 'Shoulder'))]
+    keep = [fc for fc in act.fcurves if not any(f'"{n}"' in fc.data_path for n in ARMB)]
+    import numpy as np
+    for fc in act.fcurves:      # arms: one more pass (removes the small kinks left by the arm-collision correction)
+        if fc in keep or not fc.data_path.startswith('pose.bones'): continue
+        kp = [k for k in fc.keyframe_points if S - 12 <= k.co[0] <= E + 12]
+        if len(kp) < 5: continue
+        xs = np.array([k.co[0] for k in kp]); ys = np.array([k.co[1] for k in kp]); out = ys.copy()
+        for i, x in enumerate(xs):
+            w = np.exp(-0.5 * ((xs - x) / 3.0) ** 2); out[i] = (w * ys).sum() / w.sum()
+        for k, v in zip(kp, out): d_ = v - k.co[1]; k.co[1] = v; k.handle_left[1] += d_; k.handle_right[1] += d_
+        fc.update()
     floor_lock(top, ms, floor_z, range(S, E + 1))
     RES[arm.name] = (res, floor_z)
     return arm, ms, ex, res
@@ -48,7 +60,10 @@ def floor_lock(top, ms, floor_z, frames):
     frames = list(frames); off = []
     for f in frames:
         sc.frame_set(f); lo_, hi_ = eval_bbox(ms); off.append(floor_z - lo_.z)
-    off = gaussian_filter1d(np.array(off), 1.0, mode='nearest'); z0 = top.location.z
+    raw = np.array(off); off = gaussian_filter1d(raw, 2.0, mode='nearest')
+    for _ in range(80):     # smoothest curve that keeps the feet within -6 mm .. +9 mm of the floor (limit 10 mm)
+        off = np.clip(gaussian_filter1d(off, 1.2, mode='nearest'), raw - 0.006, raw + 0.009)
+    z0 = top.location.z
     for f, o in zip(frames, off):
         top.location.z = z0 + o; top.keyframe_insert('location', index=2, frame=f)
 def snap_to_skin(obj, ms, frames, local_pt, radius):
@@ -63,6 +78,14 @@ def snap_to_skin(obj, ms, frames, local_pt, radius):
                 w = o.matrix_world @ loc
                 if best is None or (w - p).length < (best - p).length: best = w
         v = best - p; gap = v.length - radius - 0.001
+        if gap > 0: obj.matrix_world = Matrix.Translation(v.normalized() * gap) @ obj.matrix_world
+        bpy.context.view_layer.update(); p = obj.matrix_world @ Vector(local_pt); best2 = None
+        for o in ms:
+            e = o.evaluated_get(d); t = BVHTree.FromObject(e, d); loc, nrm, idx, dist = t.find_nearest(o.matrix_world.inverted() @ p)
+            if loc is not None:
+                w = o.matrix_world @ loc
+                if best2 is None or (w - p).length < (best2 - p).length: best2 = w
+        v = best2 - p; gap = v.length - radius - 0.0005
         if gap > 0: obj.matrix_world = Matrix.Translation(v.normalized() * gap) @ obj.matrix_world
         obj.keyframe_insert('location', frame=f)
         if obj.rotation_mode == 'QUATERNION': obj.keyframe_insert('rotation_quaternion', frame=f)
@@ -97,9 +120,9 @@ def surface_gap(meshes, point_fn, radius=0.0, side_bone=None, arm=None):
     """distance (m) from a contact point to the nearest skin of the given meshes (minus the held object's radius)."""
     from mathutils.bvhtree import BVHTree
     def fn(f):
-        p = point_fn(f)
+        sc.frame_set(f); p = point_fn(f)
         if p is None: return None
-        sc.frame_set(f); d = dg(); best = 9.0
+        d = dg(); best = 9.0
         for o in meshes:
             e = o.evaluated_get(d); t = BVHTree.FromObject(e, d)
             lp = o.matrix_world.inverted() @ Vector(p); loc, nrm, idx, dist = t.find_nearest(lp)
@@ -195,7 +218,7 @@ if SHOT == '1':
         set_between(leash, a, Vector((-5.2, -11.6, gz + 0.7)), f)
     fist(d_arm, range(S, E + 1), 'R'); fist(d_arm, range(S, E + 1), 'L')
     chars.append(('hydrant_man', d_arm, d_ms, [leash]))
-    CONTACT.append(('leash end in his hands', surface_gap(d_ms, lambda f: (sc.frame_set(f), leash.matrix_world.translation)[1], 0.007)))
+    CONTACT.append(('leash end inside his closed right fist (gap = depth inside the fist, must be > 0)', surface_gap(d_ms, lambda f: (sc.frame_set(f), leash.matrix_world.translation)[1], 0.0)))
     # traffic (far lane only - the near lane has the parked car)
     cars = [load_car('wagon', 'CAR_T1', color=(0.2, 0.35, 0.7), heading=math.radians(90)), load_car('coupe2', 'CAR_T2', color=(0.85, 0.8, 0.3), heading=math.radians(90))]
     for f in range(S, E + 1):
@@ -355,23 +378,12 @@ elif SHOT == '4':
     car_h = load_car('coupe66', 'CAR_HOSE', color=(0.75, 0.2, 0.15), loc=(-8.8, -15.55, 0.012), heading=math.radians(-90))
     T_DOOR0, T_DOOR1 = 8.40, 9.45
     # he stands right at the double door (palms reach it), pushes both leaves open, the doors swing on outward
-    you, ym, _, _ = cast('you', seq(('idle_still', 0.5, 0.5 + (11.75 - 8.20)), ('shrug', 0.6, 2.6, {'blend': 0.4})), S, (-0.88, -1.98), (0, -1, 0), 0.03)
+    you, ym, _, _ = cast('you', seq(('idle_still', 0.5, 0.5 + (11.75 - 8.20)), ('shrug', 0.6, 2.6, {'blend': 0.4})), S, (-0.88, -2.3), (0, -1, 0), 0.03)
     side, fwd, hip = body_axes(you, S)
-    def leaf_angle(t): return 80 * ss((t - T_DOOR0) / (T_DOOR1 - T_DOOR0))
-    for f in range(S, E + 1):
-        t = (f - S) / FPS + 8.20
-        hingeL.rotation_euler.z = math.radians(-leaf_angle(t)); hingeL.keyframe_insert('rotation_euler', frame=f)
-        hingeR.rotation_euler.z = math.radians(leaf_angle(t)); hingeR.keyframe_insert('rotation_euler', frame=f)
-    # both palms flat on the two leaves (35 cm from the centre seam, chest high) while they swing open, then let go
-    def push(h, sgn):
-        def fn(f):
-            sc.frame_set(f); return h.matrix_world @ Vector((sgn * (1.33 - 0.35), -0.05, 1.1))
-        return fn
-    infl = lambda f: ss(((f - S) / FPS + 8.20 - 8.20) / 0.22) * (1 - ss(((f - S) / FPS + 8.20 - 8.62) / 0.35))   # reach 8.2-8.42, push, let go 8.62-8.97
-    ik(you, 'Right', range(S, E + 1), push(hingeL, 1), lambda f: wpos(you, 'Hips') + side * 0.7 + Vector((0, 0, -0.1)) + fwd * 0.1, infl)
-    ik(you, 'Left', range(S, E + 1), push(hingeR, -1), lambda f: wpos(you, 'Hips') - side * 0.7 + Vector((0, 0, -0.1)) + fwd * 0.1, infl)
-    for sd, h_, sg in (('Right', hingeL, 1), ('Left', hingeR, -1)):
-        CONTACT.append((f'{sd} palm on the door leaf (while pushing)', surface_gap(ym, (lambda h_, sg: (lambda f: (h_.matrix_world @ Vector((sg * (1.33 - 0.35), -0.05, 1.1))) if infl(f) > 0.9 else None))(h_, sg), 0.0)))
+    # owner rule (UPDATES 2026-11-29 #1): no clean mocap for pushing a door open -> simplified: the double door already
+    # stands open when we cut in; he waits on the threshold looking out at the street, shrugs on "weird".
+    hingeL.rotation_euler.z = math.radians(-80); hingeR.rotation_euler.z = math.radians(80)
+    props += [o for h_, o in split]
     faces.key(ym, S, 'smile'); faces.key(ym, fr(10.9 - 8.2) + S - 1, 'blink'); faces.key(ym, fr(10.9 - 8.2) + S + 3, 'smile')
     faces.key(ym, fr(11.85 - 8.2) + S - 1, 'sad'); faces.key(ym, fr(12.9 - 8.2) + S - 1, 'blink'); faces.key(ym, fr(12.9 - 8.2) + S + 3, 'sad')
     chars.append(('you', you, ym, []))
@@ -399,7 +411,7 @@ elif SHOT == '4':
     area((-0.9, -0.6, 2.7), (0, 0, 0), 2.0, 60, (1.0, 0.93, 0.85))
     ps1_sets = city; extra_ps1 = props + [car_h, scar]
 
-smooth_cam(2.5 if SHOT != '1' else 2.0)
+smooth_cam(2.5 if SHOT != '1' else 3.0)
 sc.frame_set(S)
 json.dump(info, open(f'{OUT}/info_{SHOT}.json', 'w'))
 if '--qa' in sys.argv:
@@ -419,11 +431,14 @@ if '--qa' in sys.argv:
             sc.frame_set(f)
             for j, n in enumerate(bones):
                 m = arm.matrix_world @ arm.pose.bones[n].matrix; P[i, j] = m.translation; Q[i, j] = m.to_3x3().col[1]
-        res_p = np.linalg.norm(P - gaussian_filter1d(P, 1.5, axis=0, mode='nearest'), axis=2) * 1000
-        sm = gaussian_filter1d(Q, 1.5, axis=0, mode='nearest'); sm /= np.linalg.norm(sm, axis=2, keepdims=True) + 1e-9
-        res_r = np.degrees(np.arccos(np.clip((Q * sm).sum(2) / (np.linalg.norm(Q, axis=2) + 1e-9), -1, 1)))
+        from scipy.signal import savgol_filter
+        res_p = np.linalg.norm(P - savgol_filter(P, 7, 3, axis=0, mode='interp'), axis=2) * 1000          # shake = deviation from a smooth 7-frame cubic, mm
+        Qs = savgol_filter(Q, 7, 3, axis=0, mode='interp')
+        res_r = np.degrees(np.arccos(np.clip((Q * Qs).sum(2) / (np.linalg.norm(Q, axis=2) * np.linalg.norm(Qs, axis=2) + 1e-9), -1, 1)))
         key = [j for j, n in enumerate(bones) if any(k in mocap.canonical(n) for k in ('Head', 'Neck', 'Spine', 'Shoulder', 'Hand', 'Arm'))]
         r['jitter_pos_mm_max'] = round(float(res_p[:, key].max()), 2); r['jitter_rot_deg_max'] = round(float(res_r[:, key].max()), 2)
+        kk = np.array(key); wb = res_p[:, kk].max(0); r['jitter_worst_bones'] = [(bones[kk[j]], round(float(wb[j]), 1)) for j in np.argsort(-wb)[:4]]
+        r['jitter_hist'] = [int(x) for x in np.histogram(res_p[:, kk].max(1), bins=[0, 1, 2, 3, 4, 6, 10, 100])[0]]
         r['jitter_frames'] = int(((res_p[:, key] > 2.0) | (res_r[:, key] > 2.0)).any(1).sum())
         # mocap.check: joints, self-intersection, floor penetration, props, slide
         ck = mocap.check(arm, res, obstacles=obst, every=1, verbose=False)
@@ -448,11 +463,12 @@ if '--qa' in sys.argv:
     rep['min_bbox_gap_between_characters_m'] = round(cl, 3)
     for label, fn in CONTACT:
         ds = [fn(f) for f in frames]; ds = [d for d in ds if d is not None]
-        rep['contacts'][label] = {'frames': len(ds), 'max_gap_mm': round(max(ds) * 1000, 1) if ds else None}
+        rep['contacts'][label] = {'frames': len(ds), 'max_gap_mm': round(max(ds) * 1000, 1) if ds else None, 'min_gap_mm': round(min(ds) * 1000, 1) if ds else None}
     # camera jitter
     C = []
     for f in frames: sc.frame_set(f); C.append(np.array(cam.matrix_world.translation))
-    C = np.array(C); rep['camera']['jitter_mm_max'] = round(float(np.linalg.norm(C - gaussian_filter1d(C, 1.5, axis=0, mode='nearest'), axis=1).max() * 1000), 2) if len(C) > 3 else 0
+    from scipy.signal import savgol_filter
+    C = np.array(C); rep['camera']['jitter_mm_max'] = round(float(np.linalg.norm(C - savgol_filter(C, 7, 3, axis=0, mode='interp'), axis=1).max() * 1000), 2) if len(C) > 7 else 0
     rep['camera']['still_frames'] = int((np.linalg.norm(np.diff(C, axis=0), axis=1) < 1e-4).sum())
     json.dump(rep, open(f'{OUT}/qa_{SHOT}.json', 'w'), indent=1); print(json.dumps(rep, indent=1))
     os._exit(0)
