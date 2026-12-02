@@ -37,8 +37,48 @@ def cast(role, seq_fn, start, at, fwd, floor_z, frames=None):
     lo_, hi_ = eval_bbox(ms); top.location.z += floor_z - lo_.z; bpy.context.view_layer.update()   # stand on the floor first
     res = apply_facing(arm, seq_fn, start, at, fwd, floor_z)
     upright(arm, frames or range(S, E + 1))
+    smooth_action(arm, S, E, lambda f: 1.3)                     # owner: no shaking - gaussian over ~5 frames
+    floor_lock(top, ms, floor_z, range(S, E + 1))
     RES[arm.name] = (res, floor_z)
     return arm, ms, ex, res
+def floor_lock(top, ms, floor_z, frames):
+    """lowest point of the body = the floor on every frame (no sinking during clip blends, no floating)."""
+    import numpy as np
+    from scipy.ndimage import gaussian_filter1d
+    frames = list(frames); off = []
+    for f in frames:
+        sc.frame_set(f); lo_, hi_ = eval_bbox(ms); off.append(floor_z - lo_.z)
+    off = gaussian_filter1d(np.array(off), 1.0, mode='nearest'); z0 = top.location.z
+    for f, o in zip(frames, off):
+        top.location.z = z0 + o; top.keyframe_insert('location', index=2, frame=f)
+def snap_to_skin(obj, ms, frames, local_pt, radius):
+    """move a held object each frame so its grip point sits on the hand's skin (gap 0-3 mm, never inside)."""
+    from mathutils.bvhtree import BVHTree
+    for f in frames:
+        sc.frame_set(f); d = dg(); p = obj.matrix_world @ Vector(local_pt); best = None
+        for o in ms:
+            e = o.evaluated_get(d); t = BVHTree.FromObject(e, d); lp = o.matrix_world.inverted() @ p
+            loc, nrm, idx, dist = t.find_nearest(lp)
+            if loc is not None:
+                w = o.matrix_world @ loc
+                if best is None or (w - p).length < (best - p).length: best = w
+        v = best - p; gap = v.length - radius - 0.001
+        if gap > 0: obj.matrix_world = Matrix.Translation(v.normalized() * gap) @ obj.matrix_world
+        obj.keyframe_insert('location', frame=f)
+        if obj.rotation_mode == 'QUATERNION': obj.keyframe_insert('rotation_quaternion', frame=f)
+        else: obj.keyframe_insert('rotation_euler', frame=f)
+def smooth_cam(sigma=2.5):
+    import numpy as np
+    for idb in (cam, cam.data):
+        if not idb.animation_data or not idb.animation_data.action: continue
+        for fc in idb.animation_data.action.fcurves:
+            kp = list(fc.keyframe_points)
+            if len(kp) < 5: continue
+            xs = np.array([k.co[0] for k in kp]); ys = np.array([k.co[1] for k in kp]); out = ys.copy()
+            for i, x in enumerate(xs):
+                w = np.exp(-0.5 * ((xs - x) / sigma) ** 2); out[i] = (w * ys).sum() / w.sum()
+            for k, v in zip(kp, out): k.co[1] = v; k.handle_left[1] = v; k.handle_right[1] = v
+            fc.update()
 def fist(arm, frames, side='R', deg=62):
     names = [b.name for b in arm.pose.bones if ('Fingers_' + side) in b.name and not b.name.endswith('_end')]
     for f in frames:
@@ -100,6 +140,7 @@ if SHOT == '1':
         x = -side; z = -fwd; y = z.cross(x)
         tb.matrix_world = Matrix.Translation(grip + side * 0.04) @ Matrix((x, y, z)).transposed().to_4x4()
         tb.keyframe_insert('location', frame=f); tb.keyframe_insert('rotation_quaternion', frame=f)
+    snap_to_skin(tb, ym, range(S, E + 1), (0.05, 0, 0), 0.006)
     faces.key(ym, S, 'big grin'); faces.key(ym, fr(1.4), 'blink'); faces.key(ym, fr(1.4) + 4, 'big grin')
     chars.append(('you', you, ym, [tb]))
     CONTACT.append(('toothbrush handle in his right fist', surface_gap(ym, lambda f: (sc.frame_set(f), tb.matrix_world @ Vector((0.05, 0, 0)))[1], 0.006)))
@@ -108,7 +149,7 @@ if SHOT == '1':
     lp, lpp = make_lamp_post('LAMPPOST', (LPX, LPY, gz), math.pi); props += lpp
     # 1) walks straight into the lamp post, bounces back
     T_HIT = 2.55
-    w_arm, w_ms, _, _ = cast('driver_red', seq(('walk', 0.4, 0.4 + T_HIT), ('idle_still', 0.5, 2.5, {'blend': 0.15})), S, (-1.0, LPY), (1, 0, 0), gz)
+    w_arm, w_ms, _, _ = cast('driver_red', seq(('walk', 0.4, 0.4 + T_HIT), ('idle_still', 0.5, 2.5, {'blend': 0.3})), S, (-1.0, LPY), (1, 0, 0), gz)
     fx = []
     for f in range(fr(T_HIT) - 2, E + 1):
         sc.frame_set(f); lo_, hi_ = eval_bbox(w_ms); fx.append(hi_.x)
@@ -133,7 +174,7 @@ if SHOT == '1':
     sc.frame_set(S); hand = wpos(h_arm, 'RightHand'); handt = wpos(h_arm, 'RightHand', True); tip = hand + (handt - hand) * 0.55; print('HOSETIP', tip, noz, hf)
     hose, nz = make_hose('HOSE', [(-10.6, -10.47, 0.58), (-10.6, -10.6, 0.05), (-10.3, -11.6, 0.05), (-9.6, -12.8, 0.05), (-8.9, -13.3, 0.05), (-8.75, -13.45, 0.4),
                                    tuple(tip - hf * 0.14 + Vector((0, 0, -0.08))), tuple(tip - hf * 0.02)])
-    props += [nz]
+    props += [nz]; snap_to_skin(nz, h_ms, range(S, E + 1), (0, 0, 0.04), 0.016)
     wm = mat('water', (0.62, 0.78, 0.95), rough=0.05, spec=0.9, alpha=0.7)
     drops = []; rnd = random.Random(3); v0 = (hf + Vector((0, 0, 0.12))).normalized() * 3.4; P0 = tip + hf * 0.12
     for i in range(40):
@@ -150,6 +191,7 @@ if SHOT == '1':
     leash = stick('LEASH', 0.007, mat('leash_red', (0.7, 0.1, 0.1), rough=0.6))
     for f in range(S, E + 1):
         sc.frame_set(f); a = (wpos(d_arm, 'RightHand') + wpos(d_arm, 'LeftHand')) / 2
+        rh = wpos(d_arm, 'RightHand'); rt = wpos(d_arm, 'RightHand', True); a = rh + (rt - rh) * 0.5
         set_between(leash, a, Vector((-5.2, -11.6, gz + 0.7)), f)
     fist(d_arm, range(S, E + 1), 'R'); fist(d_arm, range(S, E + 1), 'L')
     chars.append(('hydrant_man', d_arm, d_ms, [leash]))
@@ -276,7 +318,7 @@ elif SHOT == '3':
     bfz = down(-0.88, -2.0, 6.5)
     T_BONK = 6.62
     st = Rl((3.05, 2.93, 0))
-    you, ym, _, _ = cast('you', seq(('walk', 0.4, 0.4 + (T_BONK - 5.80)), ('idle_still', 0.6, 2.5, {'blend': 0.15})), S, (st.x, st.y), tuple(R.to_3x3() @ Vector((1, 0, 0))), bfz)
+    you, ym, _, _ = cast('you', seq(('walk', 0.4, 0.4 + (T_BONK - 5.80)), ('idle_still', 0.6, 2.5, {'blend': 0.3})), S, (st.x, st.y), tuple(R.to_3x3() @ Vector((1, 0, 0))), bfz)
     # forehead stops exactly at the door-frame face (local x = 4.77)
     jamb = R @ Vector((4.77, 2.93, 1.6)); fwdw = R.to_3x3() @ Vector((1, 0, 0))
     fx = []
@@ -311,8 +353,9 @@ elif SHOT == '4':
     lp, lpp = make_lamp_post('LAMPPOST', (2.6, -11.3, gz), math.pi); props += lpp
     hyd, hp_ = make_hydrant('HYDRANT'); hyd.location = (-5.2, -11.6, gz); props += hp_
     car_h = load_car('coupe66', 'CAR_HOSE', color=(0.75, 0.2, 0.15), loc=(-8.8, -15.55, 0.012), heading=math.radians(-90))
-    T_DOOR0, T_DOOR1 = 8.36, 9.25
-    you, ym, _, _ = cast('you', seq(('walk', 0.4, 1.25), ('idle_still', 0.6, 3.6, {'blend': 0.3}), ('shrug', 0.6, 2.6, {'blend': 0.35})), S, (-0.88, -1.05), (0, -1, 0), 0.03)
+    T_DOOR0, T_DOOR1 = 8.40, 9.45
+    # he stands right at the double door (palms reach it), pushes both leaves open, the doors swing on outward
+    you, ym, _, _ = cast('you', seq(('idle_still', 0.5, 0.5 + (11.75 - 8.20)), ('shrug', 0.6, 2.6, {'blend': 0.4})), S, (-0.88, -1.98), (0, -1, 0), 0.03)
     side, fwd, hip = body_axes(you, S)
     def leaf_angle(t): return 80 * ss((t - T_DOOR0) / (T_DOOR1 - T_DOOR0))
     for f in range(S, E + 1):
@@ -324,7 +367,7 @@ elif SHOT == '4':
         def fn(f):
             sc.frame_set(f); return h.matrix_world @ Vector((sgn * (1.33 - 0.35), -0.05, 1.1))
         return fn
-    infl = lambda f: ss(((f - S) / FPS + 8.20 - 8.22) / 0.16) * (1 - ss(((f - S) / FPS + 8.20 - 9.0) / 0.35))
+    infl = lambda f: ss(((f - S) / FPS + 8.20 - 8.20) / 0.22) * (1 - ss(((f - S) / FPS + 8.20 - 8.62) / 0.35))   # reach 8.2-8.42, push, let go 8.62-8.97
     ik(you, 'Right', range(S, E + 1), push(hingeL, 1), lambda f: wpos(you, 'Hips') + side * 0.7 + Vector((0, 0, -0.1)) + fwd * 0.1, infl)
     ik(you, 'Left', range(S, E + 1), push(hingeR, -1), lambda f: wpos(you, 'Hips') - side * 0.7 + Vector((0, 0, -0.1)) + fwd * 0.1, infl)
     for sd, h_, sg in (('Right', hingeL, 1), ('Left', hingeR, -1)):
@@ -345,16 +388,18 @@ elif SHOT == '4':
     cone.matrix_world = Matrix.Translation((hc.x, hc.y, ht_.z)); fit_cone_on_head(cone, c_ms, 0.46, S)
     mw = cone.matrix_world.copy(); cone.matrix_world = mw
     chars.append(('cone_man', c_arm, c_ms, cparts))
+    sc.frame_set(S); H4 = wpos(you, 'Head').copy()
     # camera: over his right shoulder, a slow push toward the street that keeps creeping to the last frame
     for f in range(S, E + 1):
-        sc.frame_set(f); h = wpos(you, 'Head'); u = (f - S) / (E - S); e = ease(u) * 0.6 + u * 0.4
-        loc = Vector((-1.42, h.y + 1.2, h.z + 0.14)).lerp(Vector((-1.4, h.y + 0.88, h.z + 0.06)), e)
+        sc.frame_set(f); h = H4; u = (f - S) / (E - S); e = ease(u) * 0.6 + u * 0.4
+        loc = Vector((-1.42, h.y + 1.25, h.z + 0.14)).lerp(Vector((-1.38, h.y + 0.62, h.z + 0.06)), e)
         look = Vector((0.2, -12.5, 0.9)).lerp(Vector((0.5, -12.5, 1.0)), e)
         put(f, loc, look, 20 + 4 * e)
     daylight()
     area((-0.9, -0.6, 2.7), (0, 0, 0), 2.0, 60, (1.0, 0.93, 0.85))
     ps1_sets = city; extra_ps1 = props + [car_h, scar]
 
+smooth_cam(2.5 if SHOT != '1' else 2.0)
 sc.frame_set(S)
 json.dump(info, open(f'{OUT}/info_{SHOT}.json', 'w'))
 if '--qa' in sys.argv:
