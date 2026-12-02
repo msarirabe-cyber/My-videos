@@ -378,7 +378,7 @@ if SHOT in ('2a', '2b'):
                   (F1, (-1.7, -0.85, 1.36), ban.matrix_world.translation + Vector((0, 0, 0.04)))], 28)
     else:
         # over the patient's shoulder: his head in the foreground, the surgeon deciding; slow sideways drift
-        cam_path([(F0, (-2.4, -1.96, 1.13), (-0.7, -1.0, 1.08)), (F1, (-2.3, -1.76, 1.15), (-0.65, -0.95, 1.12))], 24)
+        cam_path([(F0, (-2.4, -1.96, 1.13), (-0.68, -1.0, 1.12)), (F1, (-2.3, -1.76, 1.15), (-0.62, -0.95, 1.18))], 33)
     finish(chars)
     os._exit(0)
 
@@ -546,19 +546,14 @@ if SHOT == '4':
     DX, PY, DY = 3.2, fy - 1.6, fy - 0.98     # patient (faces +Y, toward the doctor at the doors), doctor (faces -Y)
     t_give, t_pat, t_go = 14.35, 15.2, 15.62
     # patient: stands on crutches, reaches out with his LEFT hand for the lollipop, then turns left and hobbles off (-X)
-    ps = seq(dict(clip='idle_still', start=0.5, end=0.5 + (t_go - 11.25) + 0.45),
+    ps = seq(dict(clip='idle_still', start=0.5, end=2.9), dict(clip='idle_still', start=0.6, end=0.6 + (t_go - 11.25) + 0.95 - 2.4, blend=0.5),
              dict(clip='walk_sad', start=1.0, end=4.0, blend=0.45, turn=-90, speed=0.9))
     pat, pm, pe, pres = person('ward_patient', (DX, PY), 180, ps, floor_z=Z, start=T(11.25))
-    unlock_knees(pres, min_bend=999)
-    upright(pat, range(F0, F1 + 1))
+
     # doctor: holds the lollipop out (buy_handover), then raises his right hand onto the patient's head for the pat
-    ds = seq(dict(clip='idle_still', start=0.5, end=0.5 + (t_give - 1.0 - 11.25)),
-             dict(clip='look_at_device', start=1.0, end=2.3, blend=0.4),
-             dict(clip='point', start=1.0, end=2.3, blend=0.3),
-             dict(clip='idle_still', start=3.0, end=6.0, blend=0.4))
+    ds = seq(dict(clip='idle_still', start=0.5, end=2.9), dict(clip='idle_still', start=0.6, end=2.9, blend=0.5), dict(clip='idle_still', start=0.6, end=2.9, blend=0.5))
     doc, dm, de, dres = person('doctor', (DX, DY), 0, ds, floor_z=Z, start=T(11.25))
-    unlock_knees(dres, min_bend=999)
-    upright(doc, range(F0, F1 + 1))
+    # no upright()/unlock_knees() here: on these two rigs they tipped the body backwards (checked: knees stay within limits)
     # --- doctor's right hand: onto the top of the patient's head for the pat (arm IK, eased in/out, two small pats)
     Td = dres.T; Pd = mocap.target_fk(Td, dres.M, dres.hips)
     Tp = pres.T; Pp = mocap.target_fk(Tp, pres.M, pres.hips)
@@ -577,13 +572,13 @@ if SHOT == '4':
     cur = Pd[:, Td.map['RightHand']].copy(); tgt = cur.copy()
     for i in range(len(cur)):
         f = dres.frames[0] + i; t = (f - 1) / FPS
-        w = ease((t - (t_pat - 0.25)) / 0.25) * (1 - ease((t - (t_pat + 0.45)) / 0.3))
+        w = ease((t - (t_pat - 0.45)) / 0.4) * (1 - ease((t - (t_pat + 0.45)) / 0.35))
         if w <= 0: continue
         j = idx(Tp, pres, f); head = Pp[j, hp]
         bob = 0.03 * max(0.0, math.sin(2 * math.pi * 3.2 * (t - t_pat)))
         goal = head + np.array([0, 0, 0.26 + bob]) + np.array([0, 0.08, 0])     # wrist above the crown, palm down on the hair
         tgt[i] = cur[i] + (goal - cur[i]) * w
-    dres.M = mocap.arm_ik(Td, dres.M, dres.hips, 'Right', tgt, Pd)
+    if '--nopat' not in argv: dres.M = mocap.arm_ik(Td, dres.M, dres.hips, 'Right', tgt, Pd)
     mocap.write_action(Td, dres.M, dres.hips, dres.frames[0], dres.action.name)
     # --- crutch tips: planted ~25 cm out from each foot and a bit forward; they step with the opposite foot when he walks
     def foot(arm, side, f):
@@ -628,25 +623,26 @@ if SHOT == '4':
     # --- lollipop: in the doctor's right hand, handed into the patient's left hand at t_give
     cast4, _ = fit_cast(pat, pm, 'Left', F0, 'CAST4'); PS1_SET.append(cast4)
     fg = T(t_give)
-    la = make_lollipop('LOLLY_DOC'); c_, along, x_, z_ = hand_frame(doc, 'Left', fg)
+    la = make_lollipop('LOLLY_DOC'); la.scale = (1.4,) * 3; c_, along, x_, z_ = hand_frame(doc, 'Left', fg)
     up = Vector((0, 0, 1)); y_ = up.cross(along).normalized() if abs(along.dot(up)) < 0.95 else x_
     la.matrix_world = Matrix.Translation(c_ - up * 0.03) @ Matrix((up, y_, up.cross(y_))).transposed().to_4x4()
     attach(la, doc, 'LeftHand', fg)
-    lb = make_lollipop('LOLLY_PAT'); lb.matrix_world = la.matrix_world.copy(); attach(lb, pat, 'RightHand', fg)
+    la.scale = (1.4,) * 3; bpy.context.view_layer.update()
+    lb = make_lollipop('LOLLY_PAT'); lb.scale = (1.4,) * 3; lb.matrix_world = la.matrix_world.copy(); attach(lb, pat, 'RightHand', fg)
     for o, a, b_ in ((la, 0, 1), (lb, 1, 0)):
         for ch in [o] + list(o.children):
-            ch.hide_render = bool(b_); ch.keyframe_insert('hide_render', frame=F0)
-            ch.hide_render = bool(a); ch.keyframe_insert('hide_render', frame=fg)
+            ch.hide_render = bool(a); ch.keyframe_insert('hide_render', frame=F0)
+            ch.hide_render = bool(b_); ch.keyframe_insert('hide_render', frame=fg)
     look_at(pat, frames, lambda f: (doc.matrix_world @ doc.pose.bones[bone(doc, 'Head')].head) if (f - 1) / FPS < t_go else Vector((DX + 6, PY, 1.5)),
-            lambda f: 0.7, max_yaw=60, max_pitch=10)
-    look_at(doc, frames, lambda f: pat.matrix_world @ pat.pose.bones[bone(pat, 'Head')].head, lambda f: 0.8, max_yaw=60, max_pitch=10)
+            lambda f: 0.7, max_yaw=60, max_pitch=0)
+    if '--nolook' not in argv: look_at(doc, frames, lambda f: pat.matrix_world @ pat.pose.bones[bone(pat, 'Head')].head, lambda f: 0.8, max_yaw=60, max_pitch=10)
     faces.blinks(pm, F0, F1); faces.key(pm, F0, 'neutral'); faces.key(pm, T(14.6), 'big grin')
     faces.blinks(dm, F0, F1); faces.key(dm, F0, 'smile')
     PS1_SET.extend([la, lb] + list(la.children) + list(lb.children))
     for base, parts, L_ in cr: PS1_SET.extend(parts)
-    polish(pat, pres); polish(doc, dres)
+    if '--nopolish' not in argv: polish(pat, pres); polish(doc, dres)
     # slow pull-back that keeps moving to the last frame; ends wide as he hobbles off toward the camera side
-    cam_path([(F0, (DX + 1.9, PY - 0.35, 1.45), (DX, (PY + DY) / 2, 1.3)), (T(15.6), (DX + 2.6, PY - 1.4, 1.5), (DX + 0.1, (PY + DY) / 2, 1.3)),
-              (F1, (DX + 3.9, PY - 3.6, 1.6), (DX + 1.2, PY, 1.1))], 28)
+    cam_path([(F0, (DX + 3.3, DY - 0.45, 1.42), (DX, (PY + DY) / 2 - 0.05, 1.36)), (T(15.6), (DX + 3.7, DY - 0.9, 1.44), (DX, (PY + DY) / 2, 1.34)),
+              (F1, (DX + 4.6, PY - 2.4, 1.5), (DX + 0.9, PY, 1.15))], 36)
     finish(pm + dm + pe + de)
     os._exit(0)
