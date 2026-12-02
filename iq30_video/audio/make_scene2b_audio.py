@@ -47,12 +47,14 @@ def car_pass(d, f=55):
     tt = t(d); eng = np.sign(np.sin(2 * np.pi * f * tt + 0.3 * np.sin(2 * np.pi * 3 * tt))) * 0.5 + band(rng.standard_normal(len(tt)), 100, 1200)
     return band(eng, 40, 1600) * np.sin(np.linspace(0, np.pi, len(tt))) ** 2
 put(SFX, car_pass(3.0), 0.6, 0.05, 0.4)
-# --- shot 2 (3.6-5.8): deflating "bloop" as the brain shrinks on "70", rattling peanut ---
-tt = t(0.7); f = 520 * np.exp(-tt * 2.6); ph = 2 * np.pi * np.cumsum(f) / SR
-put(SFX, fade(np.sin(ph) * (1 + 0.3 * np.sin(2 * np.pi * 18 * tt)) * np.exp(-tt * 1.5), 0.01, 0.1), 4.04, 0.20)
-for k in range(9):
-    ts = 4.75 + k * 0.12 + rng.uniform(-0.02, 0.02); tk = t(0.05)
-    put(SFX, np.exp(-tk * 90) * np.sin(2 * np.pi * rng.uniform(1600, 2600) * tk), ts, 0.10 * np.exp(-k * 0.18))
+# --- shot 2 (3.6-5.8): TV static hum, falling "wah-wah" beep as the graph crashes on "70", a blip when the red 30 pops ---
+tt = t(2.2); hum = 0.5 * np.sin(2 * np.pi * 60 * tt) + 0.25 * np.sin(2 * np.pi * 120 * tt) + 0.35 * band(rng.standard_normal(len(tt)), 3000, 9000)
+put(SFX, fade(hum, 0.05, 0.1), 3.60, 0.05)
+for k, (t0, f0) in enumerate(((4.06, 660), (4.30, 560), (4.54, 470))):
+    d = 0.42 if k < 2 else 0.7; tk = t(d); f = f0 * np.exp(-tk * (0.6 if k < 2 else 1.4)) * (1 + 0.03 * np.sin(2 * np.pi * 6 * tk))
+    ph = 2 * np.pi * np.cumsum(f) / SR; sq = np.sign(np.sin(ph)) * 0.5 + np.sin(ph) * 0.5
+    put(SFX, fade(band(sq, 150, 4000), 0.01, 0.08), t0, 0.10)
+tk = t(0.12); put(SFX, fade(np.sign(np.sin(2 * np.pi * 1320 * tk)) * 0.5, 0.003, 0.03), 4.70, 0.06)
 # --- shot 3 (5.8-8.2): footsteps, door-frame bonk, little grunt-less bounce ---
 def step():
     tk = t(0.12); return np.exp(-tk * 45) * band(rng.standard_normal(len(tk)), 80, 1800)

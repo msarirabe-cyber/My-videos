@@ -419,5 +419,5 @@ for f in range(max(F0, S), min(F1, E) + 1):
     sc.frame_set(f)
     if MODE == 'raw': render(f'{OUT}/raw_{f:04d}.png', 960, 540, 16)
     else:
-        render(f'{OUT}/lo_{f:04d}.png', 480, 270, 8); ps1.post(f'{OUT}/lo_{f:04d}.png', f'{OUT}/ps1_{f:04d}.png', (960, 540))
+        render(f'{OUT}/lo_{f:04d}.png', 480, 270, int(os.environ.get('SAMPLES', 2))); ps1.post(f'{OUT}/lo_{f:04d}.png', f'{OUT}/ps1_{f:04d}.png', (960, 540))
 os._exit(0)

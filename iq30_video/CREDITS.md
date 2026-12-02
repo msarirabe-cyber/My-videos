@@ -14,7 +14,7 @@ PSXPROP male character 02 (rigged): no credit required (per owner). Modified: fa
 "Low Poly Bank" (https://skfb.ly/orWpr) by Virginia Vidonis is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: sign removed, PS1-style textures.
 "scarecrow low poly game ready" (https://skfb.ly/oWGXz) by DynamicSAV is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: PS1-style textures.
 "Buildings" (https://skfb.ly/oSVnr) by Elbolillo is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: recolored, PS1-style textures.
-"Retro TV" (https://skfb.ly/6SJqq) by Alana G is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: animated graph on the screen, PS1-style textures.
+"Retro TV" (https://skfb.ly/6SJqq) by Alana G is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: animated graph on the screen, body recolored brown, PS1-style textures.
 "Hospital Bed" (https://skfb.ly/oEHAz) by Ansh_Singla is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: PS1-style textures.
 "Kidman Room" (https://skfb.ly/oRNPN) by Veterock is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: dressed as a hospital, sign text removed, PS1-style textures.
 Low poly hospital building: no credit required (per owner). Modified: PS1-style textures.
@@ -22,4 +22,4 @@ Motion capture: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), cre
 "Gothic Bed 01", "Classic Nightstand 01" from Poly Haven (polyhaven.com), CC0. Modified: PS1-style textures.
 Face expressions: owner-approved sheets (assets/characters/psx/approved_faces), fitted into the PSX textures.
 Built in code (no model available): electric alarm clock (phone-shaped, owner 2026-12-01), toothbrush, toothbrush cup, small tray, toilet water, low-poly brown blob.
-Scene 2B built in code (no model available): street lamp post, traffic cone (worn as a hat), garden hose + brass nozzle + standpipe tap, water drops, fire hydrant, leash, see-through X-ray skull + low-poly brain (shrinks to a peanut), open PVC bathroom window frame, front-door leaves (cut from the Old Apartment Building's own door faces, same texture), lobby floor, hallway wall. Shop-sign text on the "Buildings" set blurred out.
+Scene 2B built in code (no model available): street lamp post, traffic cone (worn as a hat), garden hose + brass nozzle + standpipe tap, water drops, fire hydrant, leash, the TV's animated WORLD IQ graph screen (made from the owner's reference image), open PVC bathroom window frame, front-door leaves (cut from the Old Apartment Building's own door faces, same texture), lobby floor, hallway wall. Shop-sign text on the "Buildings" set blurred out.
