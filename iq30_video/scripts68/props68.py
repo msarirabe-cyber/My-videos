@@ -66,11 +66,14 @@ def vinyl_mat():
     return m
 
 
-def inflatable_foot(name='GiantFoot', scale=7.0, loc=(0, 0, 0)):
+def inflatable_foot(name='GiantFoot', scale=7.0, loc=(0, 0, 0), tilt=98):
     """Giant inflatable bare foot (vinyl, glossy, seam-free) with a huge clear toenail, on a pole."""
     foot = T.make_foot(name, with_leg=False, voxel=0.0016)
-    nails = [T.make_nail(foot, i, size=1.35) for i in range(5)]
+    nails = [T.make_nail(foot, i, size=1.6) for i in range(5)]
     foot.data.materials[0] = vinyl_mat()
+    nm = mat('VinylNail', (0.97, 0.96, 0.92), rough=0.15)
+    for n_ in nails:
+        n_.data.materials[0] = nm
     root = bpy.data.objects.new(name + '_root', None)
     bpy.context.scene.collection.objects.link(root)
     for o in [foot] + nails:
@@ -78,7 +81,7 @@ def inflatable_foot(name='GiantFoot', scale=7.0, loc=(0, 0, 0)):
     root.scale = (scale, scale, scale)
     # held up like a placard: toes up, the top of the foot (with the big toenails) facing the viewer (-Y);
     # the pole top is fixed into the heel; the leg is cut just above the ankle
-    root.rotation_euler = (math.radians(98), 0, 0)
+    root.rotation_euler = (math.radians(tilt), 0, 0)
     pole = _cyl(name + '_pole', 0.022, 2.4, (0, 0, 1.2), mat('Pole', (0.6, 0.6, 0.62), rough=0.3, metal=1.0))
     bpy.context.view_layer.update()
     heel = root.matrix_world @ Vector((0.0, 0.0, 0.03))
