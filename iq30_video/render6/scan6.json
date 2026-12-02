@@ -1,0 +1,472 @@
+{
+ "characters": {
+  "leader_armature": {
+   "frames": [
+    1,
+    142
+   ],
+   "height_m": 1.793,
+   "jitter_deg_f2": {
+    "Head": 0.31,
+    "Neck": 0.21,
+    "Spine1": 0.06,
+    "Spine2": 0.03,
+    "LeftArm": 0.06,
+    "RightArm": 0.13,
+    "LeftHand": 0.1,
+    "RightHand": 0.16
+   },
+   "jitter_fail": [],
+   "hips_accel_mm_f2_max": 1.2,
+   "self_intersections": {},
+   "joint_limit_frames": {},
+   "floor_z": 0.15,
+   "sink_cm_max": 0.2,
+   "float_cm_max": 0.0
+  },
+  "leader_armature.001": {
+   "frames": [
+    133,
+    238
+   ],
+   "height_m": 1.793,
+   "jitter_deg_f2": {
+    "Head": 1.07,
+    "Neck": 0.98,
+    "Spine1": 0.65,
+    "Spine2": 0.67,
+    "LeftArm": 0.75,
+    "RightArm": 0.53,
+    "LeftHand": 0.68,
+    "RightHand": 0.66
+   },
+   "jitter_fail": [],
+   "hips_accel_mm_f2_max": 17.09,
+   "self_intersections": {
+    "l_forearm x torso": 17,
+    "l_thigh x r_thigh": 1
+   },
+   "joint_limit_frames": {},
+   "floor_z": 0.0,
+   "sink_cm_max": 0.0,
+   "float_cm_max": 0.0
+  },
+  "leader_armature.002": {
+   "frames": [
+    232,
+    496
+   ],
+   "height_m": 1.793,
+   "jitter_deg_f2": {
+    "Head": 1.03,
+    "Neck": 0.9,
+    "Spine1": 0.53,
+    "Spine2": 0.56,
+    "LeftArm": 1.62,
+    "RightArm": 0.96,
+    "LeftHand": 1.71,
+    "RightHand": 0.89
+   },
+   "jitter_fail": [],
+   "hips_accel_mm_f2_max": 9.26,
+   "self_intersections": {
+    "l_forearm x torso": 118
+   },
+   "joint_limit_frames": {},
+   "floor_z": 0.0,
+   "sink_cm_max": 0.1,
+   "float_cm_max": 0.0
+  },
+  "passerby_armature": {
+   "frames": [
+    323,
+    382
+   ],
+   "height_m": 1.813,
+   "jitter_deg_f2": {
+    "Head": 0.41,
+    "Neck": 0.4,
+    "Spine1": 0.13,
+    "Spine2": 0.11,
+    "LeftArm": 1.16,
+    "RightArm": 1.88,
+    "LeftHand": 1.31,
+    "RightHand": 1.77
+   },
+   "jitter_fail": [],
+   "hips_accel_mm_f2_max": 8.98,
+   "self_intersections": {},
+   "joint_limit_frames": {},
+   "floor_z": 0.0,
+   "sink_cm_max": 0.0,
+   "float_cm_max": 0.2
+  },
+  "prot2_armature": {
+   "frames": [
+    133,
+    238
+   ],
+   "height_m": 1.818,
+   "jitter_deg_f2": {
+    "Head": 1.08,
+    "Neck": 0.99,
+    "Spine1": 0.65,
+    "Spine2": 0.67,
+    "LeftArm": 0.51,
+    "RightArm": 0.52,
+    "LeftHand": 0.73,
+    "RightHand": 0.65
+   },
+   "jitter_fail": [],
+   "hips_accel_mm_f2_max": 16.66,
+   "self_intersections": {
+    "l_forearm x torso": 83,
+    "l_thigh x r_thigh": 71,
+    "l_shin x r_shin": 4
+   },
+   "joint_limit_frames": {},
+   "floor_z": 0.0,
+   "sink_cm_max": 0.0,
+   "float_cm_max": 0.0
+  },
+  "prot2_armature.001": {
+   "frames": [
+    232,
+    496
+   ],
+   "height_m": 1.818,
+   "jitter_deg_f2": {
+    "Head": 1.03,
+    "Neck": 0.9,
+    "Spine1": 0.52,
+    "Spine2": 0.56,
+    "LeftArm": 1.39,
+    "RightArm": 1.08,
+    "LeftHand": 1.24,
+    "RightHand": 0.91
+   },
+   "jitter_fail": [],
+   "hips_accel_mm_f2_max": 9.41,
+   "self_intersections": {
+    "l_forearm x torso": 31
+   },
+   "joint_limit_frames": {},
+   "floor_z": 0.0,
+   "sink_cm_max": 0.0,
+   "float_cm_max": 0.7
+  },
+  "prot3_armature": {
+   "frames": [
+    133,
+    238
+   ],
+   "height_m": 1.813,
+   "jitter_deg_f2": {
+    "Head": 1.07,
+    "Neck": 0.99,
+    "Spine1": 0.65,
+    "Spine2": 0.67,
+    "LeftArm": 0.61,
+    "RightArm": 0.53,
+    "LeftHand": 0.68,
+    "RightHand": 0.65
+   },
+   "jitter_fail": [],
+   "hips_accel_mm_f2_max": 14.68,
+   "self_intersections": {
+    "l_forearm x torso": 86,
+    "l_thigh x r_thigh": 1,
+    "l_foot x r_foot": 15
+   },
+   "joint_limit_frames": {},
+   "floor_z": 0.0,
+   "sink_cm_max": 0.0,
+   "float_cm_max": 0.2
+  },
+  "prot3_armature.001": {
+   "frames": [
+    232,
+    496
+   ],
+   "height_m": 1.813,
+   "jitter_deg_f2": {
+    "Head": 1.05,
+    "Neck": 0.88,
+    "Spine1": 0.52,
+    "Spine2": 0.55,
+    "LeftArm": 1.26,
+    "RightArm": 1.14,
+    "LeftHand": 1.25,
+    "RightHand": 0.93
+   },
+   "jitter_fail": [],
+   "hips_accel_mm_f2_max": 9.28,
+   "self_intersections": {
+    "l_forearm x torso": 76
+   },
+   "joint_limit_frames": {},
+   "floor_z": 0.0,
+   "sink_cm_max": 0.4,
+   "float_cm_max": 0.0
+  },
+  "prot4_armature": {
+   "frames": [
+    133,
+    238
+   ],
+   "height_m": 1.793,
+   "jitter_deg_f2": {
+    "Head": 1.07,
+    "Neck": 0.98,
+    "Spine1": 0.65,
+    "Spine2": 0.67,
+    "LeftArm": 0.62,
+    "RightArm": 0.53,
+    "LeftHand": 0.68,
+    "RightHand": 0.67
+   },
+   "jitter_fail": [],
+   "hips_accel_mm_f2_max": 17.09,
+   "self_intersections": {
+    "l_forearm x torso": 18,
+    "l_thigh x r_thigh": 1
+   },
+   "joint_limit_frames": {},
+   "floor_z": 0.0,
+   "sink_cm_max": 0.0,
+   "float_cm_max": 0.0
+  },
+  "prot4_armature.001": {
+   "frames": [
+    232,
+    496
+   ],
+   "height_m": 1.793,
+   "jitter_deg_f2": {
+    "Head": 1.47,
+    "Neck": 1.24,
+    "Spine1": 0.62,
+    "Spine2": 0.66,
+    "LeftArm": 1.63,
+    "RightArm": 0.95,
+    "LeftHand": 1.58,
+    "RightHand": 1.06
+   },
+   "jitter_fail": [],
+   "hips_accel_mm_f2_max": 9.3,
+   "self_intersections": {
+    "l_forearm x torso": 39
+   },
+   "joint_limit_frames": {},
+   "floor_z": 0.0,
+   "sink_cm_max": 0.2,
+   "float_cm_max": 0.0
+  },
+  "prot5_armature": {
+   "frames": [
+    133,
+    238
+   ],
+   "height_m": 1.813,
+   "jitter_deg_f2": {
+    "Head": 1.07,
+    "Neck": 0.99,
+    "Spine1": 0.65,
+    "Spine2": 0.67,
+    "LeftArm": 0.61,
+    "RightArm": 0.53,
+    "LeftHand": 0.69,
+    "RightHand": 0.65
+   },
+   "jitter_fail": [],
+   "hips_accel_mm_f2_max": 14.68,
+   "self_intersections": {
+    "l_forearm x torso": 86,
+    "l_thigh x r_thigh": 1,
+    "l_foot x r_foot": 15
+   },
+   "joint_limit_frames": {},
+   "floor_z": 0.0,
+   "sink_cm_max": 0.0,
+   "float_cm_max": 0.2
+  },
+  "prot5_armature.001": {
+   "frames": [
+    232,
+    496
+   ],
+   "height_m": 1.813,
+   "jitter_deg_f2": {
+    "Head": 1.05,
+    "Neck": 0.9,
+    "Spine1": 0.52,
+    "Spine2": 0.55,
+    "LeftArm": 1.57,
+    "RightArm": 0.93,
+    "LeftHand": 0.86,
+    "RightHand": 0.83
+   },
+   "jitter_fail": [],
+   "hips_accel_mm_f2_max": 9.16,
+   "self_intersections": {
+    "l_forearm x torso": 60
+   },
+   "joint_limit_frames": {},
+   "floor_z": 0.0,
+   "sink_cm_max": 0.4,
+   "float_cm_max": 0.0
+  }
+ },
+ "pairs": [
+  {
+   "a": "leader_armature.001",
+   "b": "prot2_armature",
+   "min_cm": 157.9,
+   "frame": 134
+  },
+  {
+   "a": "leader_armature.001",
+   "b": "prot3_armature",
+   "min_cm": 159.4,
+   "frame": 134
+  },
+  {
+   "a": "leader_armature.001",
+   "b": "prot4_armature",
+   "min_cm": 266.1,
+   "frame": 134
+  },
+  {
+   "a": "leader_armature.001",
+   "b": "prot5_armature",
+   "min_cm": 318.0,
+   "frame": 134
+  },
+  {
+   "a": "leader_armature.002",
+   "b": "passerby_armature",
+   "min_cm": 333.9,
+   "frame": 342
+  },
+  {
+   "a": "leader_armature.002",
+   "b": "prot2_armature.001",
+   "min_cm": 262.2,
+   "frame": 444
+  },
+  {
+   "a": "leader_armature.002",
+   "b": "prot3_armature.001",
+   "min_cm": 117.6,
+   "frame": 458
+  },
+  {
+   "a": "leader_armature.002",
+   "b": "prot4_armature.001",
+   "min_cm": 25.9,
+   "frame": 460
+  },
+  {
+   "a": "leader_armature.002",
+   "b": "prot5_armature.001",
+   "min_cm": 71.4,
+   "frame": 482
+  },
+  {
+   "a": "passerby_armature",
+   "b": "prot2_armature.001",
+   "min_cm": 472.9,
+   "frame": 346
+  },
+  {
+   "a": "passerby_armature",
+   "b": "prot3_armature.001",
+   "min_cm": 592.6,
+   "frame": 342
+  },
+  {
+   "a": "passerby_armature",
+   "b": "prot4_armature.001",
+   "min_cm": 493.6,
+   "frame": 362
+  },
+  {
+   "a": "passerby_armature",
+   "b": "prot5_armature.001",
+   "min_cm": 292.0,
+   "frame": 346
+  },
+  {
+   "a": "prot2_armature",
+   "b": "prot3_armature",
+   "min_cm": 228.0,
+   "frame": 222
+  },
+  {
+   "a": "prot2_armature",
+   "b": "prot4_armature",
+   "min_cm": 124.2,
+   "frame": 204
+  },
+  {
+   "a": "prot2_armature",
+   "b": "prot5_armature",
+   "min_cm": 342.7,
+   "frame": 134
+  },
+  {
+   "a": "prot2_armature.001",
+   "b": "prot3_armature.001",
+   "min_cm": 268.8,
+   "frame": 446
+  },
+  {
+   "a": "prot2_armature.001",
+   "b": "prot4_armature.001",
+   "min_cm": 280.0,
+   "frame": 448
+  },
+  {
+   "a": "prot2_armature.001",
+   "b": "prot5_armature.001",
+   "min_cm": 135.6,
+   "frame": 424
+  },
+  {
+   "a": "prot3_armature",
+   "b": "prot4_armature",
+   "min_cm": 150.0,
+   "frame": 230
+  },
+  {
+   "a": "prot3_armature",
+   "b": "prot5_armature",
+   "min_cm": 119.1,
+   "frame": 210
+  },
+  {
+   "a": "prot3_armature.001",
+   "b": "prot4_armature.001",
+   "min_cm": 35.2,
+   "frame": 460
+  },
+  {
+   "a": "prot3_armature.001",
+   "b": "prot5_armature.001",
+   "min_cm": 216.5,
+   "frame": 454
+  },
+  {
+   "a": "prot4_armature",
+   "b": "prot5_armature",
+   "min_cm": 200.6,
+   "frame": 222
+  },
+  {
+   "a": "prot4_armature.001",
+   "b": "prot5_armature.001",
+   "min_cm": 155.9,
+   "frame": 456
+  }
+ ]
+}

@@ -52,6 +52,95 @@ def _rot(axis, ang):
 ARM_BONES = ('Shoulder', 'Arm', 'ForeArm', 'Hand')
 
 
+def smooth_M(M, sigma=1.6):
+    """Gaussian filter every bone's world rotation (quaternions, sign-aligned) - no frame-to-frame jitter."""
+    q = mocap.mat_to_quat(M)
+    for t in range(1, len(q)):
+        flip = (q[t] * q[t - 1]).sum(-1) < 0
+        q[t, flip] *= -1
+    q = mocap.smooth(q, sigma)
+    q /= np.linalg.norm(q, axis=-1, keepdims=True)
+    return mocap.quat_to_mat(q)
+
+
+def fix_knees(T_, M, hips, limit=-2.0):
+    """Knees never bend backwards: where a knee is straighter than `limit` deg (backwards), lower the hips a
+    little (eased) and re-solve both legs to the same ankle positions with the knee pole pointing forward."""
+    for _ in range(3):
+        Pp = mocap.target_fk(T_, M, hips)
+        flags = mocap.joint_limits(T_, Pp, M)
+        bad = np.zeros(len(M), bool)
+        for s in ('Left', 'Right'):
+            hp, kn, an = Pp[:, T_.map[s + 'UpLeg']], Pp[:, T_.map[s + 'Leg']], Pp[:, T_.map[s + 'Foot']]
+            fwd = np.cross(Pp[:, T_.map['LeftUpLeg']] - Pp[:, T_.map['RightUpLeg']], [0, 0, 1.0])
+            fwd[:, 2] = 0
+            fwd /= np.linalg.norm(fwd, axis=-1, keepdims=True) + 1e-9
+            sd = np.cross(fwd, [0, 0, 1.0])
+            u, v = kn - hp, an - kn
+            cr = -(np.cross(u, v) * sd).sum(-1)
+            ang = np.degrees(np.arcsin(np.clip(cr / (np.linalg.norm(u, axis=-1) * np.linalg.norm(v, axis=-1) + 1e-9), -1, 1)))
+            bad |= ang < limit
+        if not bad.any():
+            break
+        drop = mocap.smooth(bad.astype(float), 3.0) * 0.025
+        drop = np.maximum(drop, bad * 0.02)
+        hips = hips - np.stack([0 * drop, 0 * drop, drop], 1)
+        Pn = mocap.target_fk(T_, M, hips)
+        for s in ('Left', 'Right'):
+            iu, il, ia = T_.map[s + 'UpLeg'], T_.map[s + 'Leg'], T_.map[s + 'Foot']
+            hp, kn, an = Pn[:, iu], Pn[:, il], Pn[:, ia]
+            target = Pp[:, ia]
+            fwd = np.cross(Pn[:, T_.map['LeftUpLeg']] - Pn[:, T_.map['RightUpLeg']], [0, 0, 1.0])
+            fwd[:, 2] = 0
+            fwd /= np.linalg.norm(fwd, axis=-1, keepdims=True) + 1e-9
+            pole = (hp + an) / 2 + fwd * 0.5
+            nk, na = mocap.two_bone_ik(hp, kn, an, target, pole)
+            R1 = mocap.swing(kn - hp, nk - hp)
+            kn1 = hp + np.einsum('fij,fj->fi', R1, kn - hp)
+            an1 = kn1 + np.einsum('fij,fj->fi', R1, an - kn)
+            R2 = mocap.swing(an1 - kn1, na - kn1)
+            M = M.copy()
+            M[:, iu] = R1 @ M[:, iu]
+            M[:, il] = R2 @ R1 @ M[:, il]
+    return M, hips
+
+
+class _Res:
+    pass
+
+
+def finish(arm, T_, M, hips, f0, name, floor_z=0.0, floor_fix=True):
+    """Smooth, knee fix, write the action, then lift the hips where the skinned mesh would sink into the floor."""
+    M = smooth_M(M, 2.5)
+    hips = mocap.smooth(hips, 1.5)
+    M, hips = fix_knees(T_, M, hips)
+    M = smooth_M(M, 3.2)
+    act = mocap.write_action(T_, M, hips, f0, name)
+    r = _Res()
+    r.T, r.M, r.hips, r.action, r.frames, r.floor_z = T_, M, hips, act, (f0, f0 + len(M) - 1), floor_z
+    if floor_fix:
+        ground(arm, r)
+        mocap.fix_floor(arm, r, tol=0.002, every=2)
+    return r
+
+
+def ground(arm, r, every=3):
+    """Some rigs (psx_man) come out of the retarget floating: lower the whole motion so the feet meet the floor
+    (10th-percentile of the per-frame lowest mesh point = floor)."""
+    sc = bpy.context.scene
+    meshes = mocap.body_meshes(arm)
+    lows = []
+    for f in range(r.frames[0], r.frames[1] + 1, every):
+        sc.frame_set(f)
+        pts = mocap._eval_points(meshes, bpy.context.evaluated_depsgraph_get(), step=2)
+        lows.append(pts[:, 2].min())
+    off = float(np.percentile(lows, 10)) - r.floor_z
+    if off > 0.008:
+        r.hips = r.hips - np.array([0, 0, off])
+        r.action = mocap.write_action(r.T, r.M, r.hips, r.frames[0], r.action.name)
+    return off
+
+
 def merge_arms(T_, Mw, Md):
     """Legs/hips/spine from the walk, arms (and fingers) from the second clip, re-expressed relative to
     the walking chest so the arms ride along with the walking body."""
@@ -67,11 +156,11 @@ def merge_arms(T_, Mw, Md):
     return M
 
 
-def carry_stick(arm, f0, nfr, at, heading, stick_len=1.3, grip=(-0.10, 0.14), fwd=0.30, side=0.04, name='carry'):
+def carry_stick(arm, f0, nfr, at, heading, stick_len=1.3, grip=(-0.10, 0.14), fwd=0.37, side=0.04, name='carry'):
     """Walk while carrying a vertical stick in both hands at chest height (blank sign / foot pole).
     Returns (res, stick_frames[F,4,4]) - the stick's world matrix per frame (bottom end at origin)."""
     sw = mocap.Sequence(FPS).add('walk', start=0.5, end=0.5 + nfr / FPS + 0.2)
-    sd = mocap.Sequence(FPS).add('look_at_device', start=2.0, end=2.0 + nfr / FPS + 0.2)
+    sd = mocap.Sequence(FPS).add('look_at_device', start=2.0, end=min(7.0, 2.0 + nfr / FPS + 0.2), hold=max(0.0, nfr / FPS + 0.2 - 5.0))
     rw = mocap.apply(arm, sw, start_frame=f0, at=at, heading=heading, name=name + '_w')
     rd = mocap.apply(arm, sd, start_frame=f0, at=at, heading=heading, plant_feet=False, name=name + '_d')
     T_ = rw.T
@@ -79,6 +168,7 @@ def carry_stick(arm, f0, nfr, at, heading, stick_len=1.3, grip=(-0.10, 0.14), fw
     M = merge_arms(T_, rw.M[:n], rd.M[:n])
     hips = rw.hips[:n]
     M = upright(T_, M, hips)
+    M = mocap.fix_arms(T_, M, hips, mocap.capsule_radii(T_), max_deg=45)   # elbows out of the torso before the IK
     Pp = mocap.target_fk(T_, M, hips)
     chest = Pp[:, T_.j('Spine2') if T_.j('Spine2') is not None else T_.j('Spine1')]
     l = Pp[:, T_.map['LeftUpLeg']] - Pp[:, T_.map['RightUpLeg']]
@@ -95,8 +185,18 @@ def carry_stick(arm, f0, nfr, at, heading, stick_len=1.3, grip=(-0.10, 0.14), fw
     M = mocap.arm_ik(T_, M, hips, 'Right', rt, Pp)
     Pp = mocap.target_fk(T_, M, hips)
     M = mocap.arm_ik(T_, M, hips, 'Left', lt, Pp)
-    act = mocap.write_action(T_, M, hips, f0, name)
-    rw.M, rw.hips, rw.action = M, hips, act
+    r_ = finish(arm, T_, M, hips, f0, name)
+    rw.M, rw.hips, rw.action = r_.M, r_.hips, r_.action
+    # the stick goes where the FINAL (smoothed, grounded) right hand is: palm wraps it, never apart
+    Pf = mocap.target_fk(T_, r_.M, r_.hips)
+    n = len(Pf)
+    l, f = l[:n], f[:n]
+    rh = Pf[:, T_.map['RightHand']]
+    base = mocap.smooth(rh + f * hand_off - np.array([0, 0, grip[0]]), 1.0)
+    # second pass: the upper (left) hand onto the same final stick
+    Mf = smooth_M(mocap.arm_ik(T_, r_.M, r_.hips, 'Left', mocap.smooth(rh, 2.0) + np.array([0, 0, grip[1] - grip[0]]), Pf), 2.0)
+    rw.M = Mf
+    rw.action = mocap.write_action(T_, Mf, r_.hips, f0, name)
     mats = []
     lm = l.mean(0)
     lm /= np.linalg.norm(lm)          # a carried sign/pole faces the march direction, it doesn't twist with the hips
@@ -267,7 +367,7 @@ def build():
     seq = mocap.Sequence(FPS).add('idle_still', start=1.0, end=1.0 + SH1[1] / FPS + 0.3)
     r1 = mocap.apply(ga, seq, start_frame=1, at=(gx, gy), heading=180, floor_z=0.15, name='guy_idle')
     r1.M = upright(r1.T, r1.M, r1.hips)
-    mocap.write_action(r1.T, r1.M, r1.hips, 1, 'guy_idle')
+    finish(ga, r1.T, r1.M, r1.hips, 1, 'guy_idle', floor_z=0.15)
     tex = gm.data.materials[0].node_tree.nodes['Image Texture'].image.filepath if 'Image Texture' in gm.data.materials[0].node_tree.nodes else None
     src_tex = next(n.image.filepath for n in gm.data.materials[0].node_tree.nodes if n.type == 'TEX_IMAGE')
     add_blinks(gm, blink_texture(src_tex, 'leader_blink', (0.39, 0.728, 0.475, 0.77)), [sec(0.9), sec(3.5)])
@@ -323,10 +423,10 @@ def build():
         k = f - f0
         hx, hy = rl.hips[min(k, len(rl.hips) - 1)][:2]
         tt = k / (f1 - f0)
-        dist = 7.5 - 4.3 * (1 - (1 - tt) ** 2)   # eased push-in 7.5 m -> 3.2 m
+        dist = 7.5 - 3.3 * (1 - (1 - tt) ** 2)   # eased push-in 7.5 m -> 4.2 m
         top = Vector(mats[min(k, len(mats) - 1)][:3, 3]) + Vector((0, 0, 2.6))
-        aim = Vector((hx, hy, 1.6)).lerp(top - Vector((0, 0, 0.2)), min(1.0, 0.45 + tt))   # leader+foot -> the toenails
-        keys.append((f, (hx - dist, hy - 1.3 + 0.4 * tt, 0.6 + 0.3 * tt), tuple(aim), 30 + 12 * tt))
+        aim = Vector((hx, hy, 1.6)).lerp(top + Vector((0, 0, 0.35)), min(1.0, 0.45 + tt))   # toes+nails stay in frame   # leader+foot -> the toenails
+        keys.append((f, (hx - dist, hy - 1.3 + 0.4 * tt, 0.6 + 0.3 * tt), tuple(aim), 30 + 6 * tt))
     cam_path(cam2, keys)
     # hard cut: camera switch markers
     m1 = sc.timeline_markers.new('sh1', frame=SH1[0])

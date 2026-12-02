@@ -52,7 +52,7 @@ def cardboard_mat():
 def protest_sign(name='Sign', loc=(0, 0, 0), w=0.6, h=0.45):
     """Blank corrugated-cardboard placard stapled to a wooden stick (no text)."""
     wood = mat('Wood', (0.55, 0.38, 0.22), rough=0.8)
-    stick = _box(name + '_stick', (0.025, 0.018, 1.25), (loc[0], loc[1] + 0.012, loc[2] + 0.625), wood, bevel=0.004)
+    stick = _box(name + '_stick', (0.032, 0.024, 1.25), (loc[0], loc[1] + 0.012, loc[2] + 0.625), wood, bevel=0.004)
     board = _box(name, (w, 0.006, h), (loc[0], loc[1], loc[2] + 1.25 - h / 2 + 0.05), cardboard_mat(), bevel=0.002)
     bpy.context.view_layer.update()
     stick.parent = board
