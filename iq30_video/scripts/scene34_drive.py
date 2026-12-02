@@ -141,7 +141,7 @@ if MODE in ('ps1', 'blend'):
     ps1.textures(allcar, 64); ps1.wobble(allcar + ms)
 if MODE == 'blend':
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, 'drive.blend')); os._exit(0)
-sc.render.engine = 'BLENDER_EEVEE_NEXT'; sc.eevee.taa_render_samples = 6; sc.render.use_motion_blur = False
+sc.render.engine = 'BLENDER_EEVEE_NEXT'; sc.eevee.taa_render_samples = 1; sc.render.use_motion_blur = False
 sc.view_settings.view_transform = 'Standard'; sc.render.image_settings.file_format = 'PNG'
 W, H = (480, 270) if MODE == 'ps1' else (960, 540)
 sc.render.resolution_x, sc.render.resolution_y = W, H

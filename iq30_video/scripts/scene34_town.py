@@ -1,0 +1,184 @@
+"""iq30 scenes 3-4, street shots 5, 7a, 7b, 8, 9.
+usage: python scene34_town.py -- OUT SHOT F0 F1 [MODE] [STEP]
+5  (16.50-18.60) FOCUS the car on the sidewalk: a car rolls along the sidewalk past the shop fronts; a pedestrian
+   steps into a shop doorway to let it pass. Side tracking alongside the car.
+7a (22.55-26.90) FOCUS the businessmen: three men in suits at the stop-sign corner, impatient, checking watches;
+   from 25.9 the shadows sweep and the light turns to evening (two hours). Slow lateral dolly along the three.
+7b (26.90-28.70) FOCUS the sign: low angle past their shoulders up to the blank red octagon, slow push-in.
+8  (28.70-33.40) FOCUS the criminal: masked guy creeps to a parked car, pulls the fuel flap, at 31.9 the hazard
+   lights blink, he flinches back and runs. Slow pull-back.
+9  (33.40-37.40) FOCUS the sack: thief bursts out of the bank with a bulging sack over his shoulder; at 36.4 a
+   toilet roll falls out and bounces after him. Camera follows the roll."""
+import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from shot34 import *
+from car34 import make_drive_car, spin_wheels
+import random
+args = sys.argv[sys.argv.index('--') + 1:]
+OUT, SHOT, F0, F1 = args[0], args[1], int(args[2]), int(args[3]); MODE = args[4] if len(args) > 4 else 'ps1'; STEP = int(args[5]) if len(args) > 5 else 1
+A0, A1 = shot_frames(SHOT); NF = A1 - A0 + 1
+sc = new_scene(A0, A1)
+st = build_street(); setm = st['ground'] + st['buildings'] + st['apt']; props = dress_street(st)
+SUN = light_day()
+others, chars = [], []
+FX = st['front_x']; L = 2.82; Wd = 1.04
+
+def hand_bone(arm, side):
+    return [b.name for b in arm.pose.bones if mocap.canonical(b.name) == side + 'Hand'][0]
+
+if SHOT == '5':
+    c = make_drive_car('wagon', 'SIDEWALK_CAR', (0.25, 0.45, 0.25)); others += c['parts']
+    x = ROAD_W / 2 + WALK_W / 2; y0 = 40.0; v = 4.0
+    for f in range(A0, A1 + 1):
+        y = y0 - v * (f - A0) / FPS; key_obj(c['root'], f, (x, y, CURB_H + 0.001), (0, 0, 0))
+    spin_wheels(c, A0, A1)
+    # pedestrian walks toward the car on the sidewalk (+Y), turns right into a shop doorway at ~17.1 s, waits
+    turn_f = fr(17.05)
+    a, ms, ex, res = person('driver_red', [dict(clip='walk', start=1.0, end=1.0 + (turn_f - A0) / FPS),
+                                           dict(clip='walk', start=2.0, end=2.9, blend=0.3, turn=-90),
+                                           dict(clip='idle_still', start=0.5, end=0.5 + 1.6, blend=0.4)],
+                            A0, (FX - 1.1, y0 - 15.5), 180, CURB_H)
+    faces.key(ms, A0, 'neutral'); faces.blinks(ms, A0, A1, FPS, seed=5); chars += ms + ex
+    look_at(a, range(turn_f + 8, A1 + 1), lambda f: c['root'].matrix_world.translation + Vector((0, 0, 1.2)), lambda f: ease((f - turn_f - 8) / 8), max_yaw=70)
+    def camfn(f, u):
+        y = y0 - v * (f - A0) / FPS
+        return Vector((0.2, y - 3.5 - 1.0 * u, 1.35)), Vector((x + 0.4, y - 1.0 - 1.2 * u, 1.0)), 22
+    make_cam(camfn, A0, A1)
+
+if SHOT in ('7a', '7b'):
+    sx_, sy_ = ROAD_W / 2 + 0.6, CROSS_Y + ROAD_W / 2 + 0.6
+    t_dusk = fr(25.9)
+    # light: day -> evening (sun sweeps lower and warmer, sky dims) - story beat: two hours pass
+    W_ = bpy.context.scene.world; bg = W_.node_tree.nodes['Background']
+    def light_at(f):
+        u = ease((f - t_dusk) / (fr(26.9) - t_dusk)) if SHOT == '7a' else 1.0
+        SUN.rotation_euler = [math.radians(a) for a in (48 + 30 * u, 0, 150 + 85 * u)]
+        SUN.data.energy = 3.2 - 1.4 * u; SUN.data.color = (1.0, 0.94 - 0.22 * u, 0.84 - 0.4 * u)
+        bg.inputs[0].default_value = (0.62 + 0.1 * u, 0.72 - 0.1 * u, 0.9 - 0.35 * u, 1); bg.inputs[1].default_value = 0.9 - 0.35 * u
+        SUN.keyframe_insert('rotation_euler', frame=f); SUN.data.keyframe_insert('energy', frame=f); SUN.data.keyframe_insert('color', frame=f)
+        bg.inputs[0].keyframe_insert('default_value', frame=f); bg.inputs[1].keyframe_insert('default_value', frame=f)
+    for f in range(A0, A1 + 1, 2): light_at(f)
+    men = []
+    for i, (r, dx, dy, hd, chk) in enumerate((('biz_navy', -0.2, 1.7, -10, 0.6), ('biz_grey', 0.75, 1.9, 0, 1.9), ('biz_black', 1.65, 1.6, 12, 3.1))):
+        if SHOT == '7a':
+            items = [dict(clip='idle_still', start=0.5 + i, end=0.5 + i + chk), dict(clip='look_at_device', start=0.8, end=2.6, blend=0.4),
+                     dict(clip='idle_still', start=3.0 + i, end=3.0 + i + NF / FPS, blend=0.4)]
+        else:
+            items = [dict(clip='idle_still', start=1.0 + i, end=1.0 + i + NF / FPS)]
+        a, ms, ex, res = person(r, items, A0, (sx_ + dx, sy_ + dy), hd, CURB_H)
+        w, parts, rad = fit_watch(a, ms, 'Left', r + '_watch'); others += parts
+        faces.key(ms, A0, 'angry' if SHOT == '7a' else 'neutral'); faces.blinks(ms, A0, A1, FPS, base='angry' if SHOT == '7a' else 'neutral', seed=i + 3)
+        if SHOT == '7b':
+            hb = [b.name for b in a.pose.bones if mocap.canonical(b.name) == 'Head'][0]
+            look_at(a, range(A0, A1 + 1), lambda f: Vector((sx_, sy_, 2.25)), lambda f: 1.0, max_pitch=30)
+        chars += ms + ex; men.append(a)
+    if SHOT == '7a':
+        def camfn(f, u):
+            e = ease(u); return Vector((2.0 + 2.4 * e, sy_ - 1.1, 1.5)), Vector((3.6 + 1.6 * e, sy_ + 1.8, 1.35)), 30
+    else:
+        def camfn(f, u):
+            e = ease(u); return Vector((sx_ + 0.5 - 0.2 * e, sy_ + 3.9 - 0.6 * e, 1.05 + 0.05 * e)), Vector((sx_, sy_, 2.15)), 24 + 10 * e
+    make_cam(camfn, A0, A1)
+
+if SHOT == '8':
+    # parked maroon coupe at the left curb; fuel flap on its right rear quarter (built: 16 x 12 cm hinged door)
+    c = make_drive_car('coupe2', 'PARKED_THEFT', (0.45, 0.12, 0.12)); others += c['parts']
+    cx, cy = -2.55, 12.0; c['root'].location = (cx, cy, 0); c['root'].rotation_euler.z = math.radians(180)   # nose +Y
+    bpy.context.view_layer.update()
+    flap_local = Vector((Wd + 0.002, L * 0.62, 0.82))      # root space: +X side is the car's right when nose is +Y?
+    M = c['root'].matrix_world
+    fm = mat('flap_paint', (0.42, 0.11, 0.11), rough=0.4, spec=0.5)
+    bm = build34._bev_box((0.012, 0.16, 0.12), 0.004, 1); flap = obj_from_bm(bm, 'FUEL_FLAP', fm)
+    hinge = bpy.data.objects.new('FLAP_HINGE', None); sc.collection.objects.link(hinge)
+    # the flap sits on the body side facing the sidewalk? he comes from the road side (x > cx): use the road side
+    side_pt = M @ Vector((-Wd - 0.004, -L * 0.62, 0.80)); hinge.location = side_pt + Vector((0, 0.08, 0)); flap.parent = hinge; flap.location = (0, -0.08, 0)
+    others.append(flap)
+    t_pull, t_haz = fr(30.9), fr(31.9)
+    hinge.rotation_euler = (0, 0, 0); hinge.keyframe_insert('rotation_euler', frame=t_pull)
+    hinge.rotation_euler = (0, 0, math.radians(-75)); hinge.keyframe_insert('rotation_euler', frame=t_pull + 6)
+    # hazard lights: 4 amber lenses at the corners, blinking 1.5 Hz from 31.9
+    am = bpy.data.materials.new('hazard'); am.use_nodes = True; bsd = am.node_tree.nodes['Principled BSDF']
+    bsd.inputs['Base Color'].default_value = (1, 0.45, 0.05, 1); bsd.inputs['Emission Color'].default_value = (1, 0.5, 0.05, 1)
+    for k, (lx, ly) in enumerate(((-Wd + 0.15, -L + 0.02), (Wd - 0.15, -L + 0.02), (-Wd + 0.15, L - 0.02), (Wd - 0.15, L - 0.02))):
+        bm = build34._bev_box((0.16, 0.03, 0.07), 0.01, 1); o = obj_from_bm(bm, 'HAZ_%d' % k, am)
+        o.parent = c['root']; o.location = (lx, ly + (0.012 if ly > 0 else -0.012), 0.62); others.append(o)
+    for f in range(A0, A1 + 1):
+        on = f >= t_haz and ((f - t_haz) % 16) < 8
+        bsd.inputs['Emission Strength'].default_value = 8.0 if on else 0.0; bsd.inputs['Emission Strength'].keyframe_insert('default_value', frame=f)
+        for fc in am.node_tree.animation_data.action.fcurves:
+            for kp in fc.keyframe_points: kp.interpolation = 'CONSTANT'
+    # thief: creeps from the road toward the flap, reaches with the right hand, flinches, runs off up the street
+    bpy.context.view_layer.update(); fp = hinge.matrix_world.translation
+    start = (fp.x + 4.8, fp.y - 3.0)
+    t_reach = fr(30.4)
+    items = [dict(clip='walk_sneaky_2', start=6.0, end=6.0 + (t_reach - A0) / FPS * 0.8, speed=0.8),
+             dict(clip='pass_object', start=1.2, end=2.4, blend=0.35),
+             dict(clip='surprised', start=4.45, end=4.95, blend=0.15),
+             dict(clip='run_start', start=0.2, end=1.6, blend=0.25, turn=150), dict(clip='run', start=1.0, end=2.5, blend=0.3)]
+    a, ms, ex, res = person('car_thief', items, A0, start, 140)
+    chars += ms + ex
+    def camfn(f, u):
+        e = ease(u); return Vector((fp.x + 5.5 + 2.5 * e, fp.y - 6.5 - 2.0 * e, 1.6 + 1.0 * e)), Vector((fp.x + 1.5, fp.y + 0.5 + 1.5 * e, 0.9)), 26 - 4 * e
+    make_cam(camfn, A0, A1)
+
+if SHOT == '9':
+    t_out, t_roll = fr(34.3), fr(36.4)
+    bank = [o for o in props if o.parent and o.parent.name == 'BANK']
+    broot = bpy.data.objects['BANK']
+    # the porch sits at sidewalk height so he runs straight out (no stair clip): sink the bank so its floor = sidewalk
+    lo = min((o.matrix_world @ Vector(cn)).z for o in bank if o.name.startswith('SERRAMENTI') for cn in o.bound_box)
+    door = [o for o in bank if o.name.startswith('VETRI PORTA')][0]
+    dlo = Vector([min((door.matrix_world @ Vector(cn))[i] for cn in door.bound_box) for i in range(3)])
+    broot.location.z += CURB_H - dlo.z + 0.0; bpy.context.view_layer.update()
+    dlo = Vector([min((door.matrix_world @ Vector(cn))[i] for cn in door.bound_box) for i in range(3)])
+    dhi = Vector([max((door.matrix_world @ Vector(cn))[i] for cn in door.bound_box) for i in range(3)])
+    door.hide_render = True
+    gm = mat('bank_glass', (0.25, 0.35, 0.42), rough=0.1, spec=0.6)
+    leaves = []
+    for k, sgn in enumerate((-1, 1)):            # two glass leaves, hinged at the outer edges, burst open outward (+X)
+        hy = dlo.y if sgn < 0 else dhi.y; w = (dhi.y - dlo.y) / 2
+        hg = bpy.data.objects.new('LEAF_HINGE_%d' % k, None); sc.collection.objects.link(hg); hg.location = (dhi.x + 0.01, hy, dlo.z)
+        bm = build34._bev_box((0.03, w - 0.01, dhi.z - dlo.z), 0.005, 1); bmesh.ops.translate(bm, vec=(0, -sgn * w / 2, (dhi.z - dlo.z) / 2), verts=bm.verts)
+        lf = obj_from_bm(bm, 'LEAF_%d' % k, gm); lf.parent = hg; others.append(lf)
+        hg.rotation_euler = (0, 0, 0); hg.keyframe_insert('rotation_euler', frame=t_out - 3)
+        hg.rotation_euler = (0, 0, math.radians(sgn * -100)); hg.keyframe_insert('rotation_euler', frame=t_out + 3)
+        hg.rotation_euler = (0, 0, math.radians(sgn * -85)); hg.keyframe_insert('rotation_euler', frame=t_out + 9)
+        leaves.append(hg)
+    dc = (dlo + dhi) / 2
+    # thief starts inside (hidden by the walls), bursts out (+X), turns onto the sidewalk and runs up the street (+Y)
+    items = [dict(clip='run_start', start=0.0, end=0.4, hold=(t_out - A0) / FPS - 0.5), dict(clip='run', start=0.3, end=0.3 + (A1 - t_out) / FPS * 0.6, blend=0.25),
+             dict(clip='run', start=1.5, end=4.0, blend=0.4, turn=80)]
+    a, ms, ex, res = person('bank_thief', items, A0, (dc.x - 2.0, dc.y), 90, CURB_H)
+    chars += ms + ex
+    # sack over the RIGHT shoulder: right wrist pinned above the shoulder, sack hangs behind on the back
+    T = res.T; P = mocap.target_fk(T, res.M, res.hips)
+    sh = P[:, T.map['RightArm']]; nk = P[:, T.map['Neck']] if T.j('Neck') is not None else P[:, T.map['Head']]
+    up = np.array([0, 0, 1.0]); tgt = sh + (sh - nk) * 0.15 + up * 0.13
+    res.M = mocap.arm_ik(T, res.M, res.hips, 'Right', tgt, P); mocap.write_action(T, res.M, res.hips, A0, res.action.name)
+    sack, sk = make_sack('SACK'); others += sk
+    hb = hand_bone(a, 'Right')
+    con = sack.constraints.new('CHILD_OF'); con.target = a; con.subtarget = hb
+    bpy.context.scene.frame_set(A0); bpy.context.view_layer.update()
+    Mh = a.matrix_world @ a.pose.bones[hb].matrix
+    # neck of the sack in the palm (5 cm along the hand), body hanging behind the shoulder
+    sack.matrix_world = Matrix.Translation(Mh @ Vector((0, 0.06, 0))) @ Matrix.Rotation(math.radians(180), 4, 'X') @ Matrix.Rotation(math.radians(30), 4, 'Y')
+    con.inverse_matrix = Mh.inverted()
+    # rolls: one falls out at 36.4 and bounces after him
+    roll, rp = make_toilet_roll('ROLL'); others += rp
+    bpy.context.scene.frame_set(t_roll); p0 = sack.matrix_world @ Vector((0, 0, -0.1))
+    roll.location = p0; roll.scale = (0, 0, 0); roll.keyframe_insert('scale', frame=t_roll - 1); roll.keyframe_insert('location', frame=t_roll - 1)
+    roll.scale = (1, 1, 1); p = p0.copy(); v = Vector((0.0, 3.2, 0.5)); rx = 0.0; rest = False
+    for f in range(t_roll, A1 + 1):
+        if not rest:
+            v.z -= 9.81 / FPS; p += v / FPS; rx += v.y / FPS / 0.0585
+            if p.z < CURB_H + 0.0585:
+                p.z = CURB_H + 0.0585; v.z = abs(v.z) * 0.45 if abs(v.z) > 0.6 else 0.0; v.y *= 0.9
+            if p.z <= CURB_H + 0.059 and v.z == 0: v.y = max(0.0, v.y - 1.2 / FPS)
+        roll.location = p; roll.rotation_euler = (rx, 0, math.radians(90)); roll.keyframe_insert('location', frame=f); roll.keyframe_insert('rotation_euler', frame=f); roll.keyframe_insert('scale', frame=f)
+    def camfn(f, u):
+        if f < t_roll - 6:
+            e = ease((f - A0) / (t_roll - 6 - A0)); return Vector((-1.0, dc.y - 6.5 + 4.0 * e, 1.6)), Vector((dc.x + 1.5 + 2.0 * e, dc.y + 1.0 + 3.5 * e, 1.3)), 24
+        e = ease((f - t_roll + 6) / (A1 - t_roll + 6)); bpy.context.scene.frame_set(f); rpos = roll.matrix_world.translation if f >= t_roll else Vector((-6, dc.y + 4, 1.0))
+        return Vector((-1.0, dc.y - 2.5 + 7.0 * e, 1.6 - 0.6 * e)), Vector((rpos.x, rpos.y + 1.0, 0.5 + 0.6 * (1 - e))), 24 + 6 * e
+    make_cam(camfn, A0, A1)
+
+finish(OUT, F0, F1, MODE, setm + props, others, chars, STEP)
