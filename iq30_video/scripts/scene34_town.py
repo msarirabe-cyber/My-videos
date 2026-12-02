@@ -109,18 +109,18 @@ if SHOT == '8':
             for kp in fc.keyframe_points: kp.interpolation = 'CONSTANT'
     # thief: creeps from the road toward the flap, reaches with the right hand, flinches, runs off up the street
     bpy.context.view_layer.update(); fp = hinge.matrix_world.translation
-    start = (fp.x + 1.4, fp.y - 1.0)
+    start = (fp.x + 2.6, fp.y + 0.1)
     t_reach = fr(30.4)
     items = [dict(clip='walk_sneaky_2', start=6.0, end=6.0 + (t_reach - A0) / FPS * 0.8, speed=0.8),
              dict(clip='pass_object', start=1.2, end=2.4, blend=0.35),
              dict(clip='surprised', start=4.45, end=4.95, blend=0.15),
              dict(clip='run_start', start=0.2, end=1.6, blend=0.25, turn=180), dict(clip='run', start=1.0, end=2.5, blend=0.3)]
-    a, ms, ex, res = person('car_thief', items, A0, start, -125, fix_upright=False)
+    a, ms, ex, res = person('car_thief', items, A0, start, -90, fix_upright=False)
     # line him up so that at the peak of the reach his right hand is ON the flap edge (fingers hook it)
     T = res.T; P = mocap.target_fk(T, res.M, res.hips); ih = T.map['RightHand']
     seg = range(t_reach - A0, min(len(P), t_reach - A0 + int(1.2 * FPS)))
     k = max(seg, key=lambda i: np.linalg.norm(P[i, ih, :2] - P[i, T.map['Hips'], :2]))
-    d = np.array(fp) + np.array([0.22, 0.0, 0.0]) - P[k, ih]; d[2] = 0
+    d = np.array(fp) + np.array([0.36, 0.0, 0.0]) - P[k, ih]; d[2] = 0
     res.hips = res.hips + d; P = mocap.target_fk(T, res.M, res.hips)
     w = np.array([ease((i - (k - 8)) / 6.0) * (1 - ease((i - (k + 10)) / 5.0)) for i in range(len(P))])[:, None]
     grip_pt = np.array(fp) + np.array([0.035, -0.02, 0.0])
@@ -160,16 +160,15 @@ if SHOT == '9':
         hg.rotation_euler = (0, 0, math.radians(sgn * -100)); hg.keyframe_insert('rotation_euler', frame=t_out - 2)
         hg.rotation_euler = (0, 0, math.radians(sgn * -88)); hg.keyframe_insert('rotation_euler', frame=t_out + 6)
         leaves.append(hg)
-    dc = (dlo + dhi) / 2
+    dc = (dlo + dhi) / 2; print('DOOR', dlo, dhi, 'FX', FX)
     # thief starts inside (hidden by the walls), bursts out (+X), turns onto the sidewalk and runs up the street (+Y)
-    items = [dict(clip='idle_still', start=0.5, end=0.5 + (t_out - 7 - A0) / FPS), dict(clip='run_start', start=0.0, end=1.4, blend=0.2),
-             dict(clip='run', start=1.0, end=3.0, blend=0.35, turn=90)]
-    a, ms, ex, res = person('bank_thief', items, A0, (dc.x - 0.7, dc.y), 90, CURB_H)
+    items = [dict(clip='idle_still', start=0.5, end=0.5 + (t_out - 4 - A0) / FPS), dict(clip='run', start=0.6, end=1.8, blend=0.25), dict(clip='run', start=0.7, end=1.8, blend=0.3), dict(clip='run', start=0.7, end=1.8, blend=0.3)]   # the clip's straight stretch (it turns back after ~1.9 s)
+    a, ms, ex, res = person_travel('bank_thief', items, A0, (dc.x - 0.7, dc.y), (1.0, 0.0), t_out + 4, t_out + 30, CURB_H)
     chars += ms + ex
     # sack over the RIGHT shoulder: right wrist pinned above the shoulder, sack hangs behind on the back
     T = res.T; P = mocap.target_fk(T, res.M, res.hips)
     sh = P[:, T.map['RightArm']]; nk = P[:, T.map['Neck']] if T.j('Neck') is not None else P[:, T.map['Head']]
-    up = np.array([0, 0, 1.0]); fwd = np.cross(up, (sh - nk) / np.linalg.norm(sh - nk, axis=1)[:, None]); tgt = sh + (sh - nk) * 0.35 + up * 0.08 + fwd * 0.10
+    up = np.array([0, 0, 1.0]); fwd = np.cross(up, (sh - nk) / np.linalg.norm(sh - nk, axis=1)[:, None]); tgt = sh + (sh - nk) * 0.55 + up * 0.04 + fwd * 0.14
     res.M = mocap.arm_ik(T, res.M, res.hips, 'Right', tgt, P)
     from shot34 import clamp_wrists; clamp_wrists(res); mocap.write_action(T, res.M, res.hips, A0, res.action.name)
     set_qa(contacts=[[a.name, o.name] for o in bank if o.name.startswith(('struttura', 'SERRAMENTI', 'VETRI'))])
@@ -187,22 +186,28 @@ if SHOT == '9':
     roll, rp = make_toilet_roll('ROLL'); others += rp
     bpy.context.scene.frame_set(t_roll); p0 = sack.matrix_world @ Vector((0, 0, -0.1))
     roll.location = p0; roll.scale = (0, 0, 0); roll.keyframe_insert('scale', frame=t_roll - 1); roll.keyframe_insert('location', frame=t_roll - 1)
-    roll.scale = (1, 1, 1); p = p0.copy(); v = Vector((0.0, 3.2, 0.5)); rx = 0.0; rest = False
+    sc.frame_set(t_roll + 1); hv = (a.matrix_world @ a.pose.bones[0].head); sc.frame_set(t_roll - 1); hv = (hv - a.matrix_world @ a.pose.bones[0].head) * (FPS / 2)
+    hv.z = 0; rdir = hv.normalized() if hv.length > 0.1 else Vector((1, 0, 0))
+    roll.scale = (1, 1, 1); p = p0.copy(); v = rdir * 3.0 + Vector((0, 0, 0.5)); rx = 0.0; rest = False
     for f in range(t_roll, A1 + 1):
         if not rest:
-            v.z -= 9.81 / FPS; p += v / FPS; rx += v.y / FPS / 0.0585
+            v.z -= 9.81 / FPS; p += v / FPS; rx += Vector((v.x, v.y)).length / FPS / 0.0585
             if p.z < CURB_H + 0.0585:
-                p.z = CURB_H + 0.0585; v.z = abs(v.z) * 0.45 if abs(v.z) > 0.6 else 0.0; v.y *= 0.9
-            if p.z <= CURB_H + 0.059 and v.z == 0: v.y = max(0.0, v.y - 1.2 / FPS)
-        roll.location = p; roll.rotation_euler = (rx, 0, math.radians(90)); roll.keyframe_insert('location', frame=f); roll.keyframe_insert('rotation_euler', frame=f); roll.keyframe_insert('scale', frame=f)
+                p.z = CURB_H + 0.0585; v.z = abs(v.z) * 0.45 if abs(v.z) > 0.6 else 0.0; v.x *= 0.9; v.y *= 0.9
+            if p.z <= CURB_H + 0.059 and v.z == 0:
+                sp = Vector((v.x, v.y)).length; k_ = max(0.0, sp - 1.2 / FPS) / max(sp, 1e-6); v.x *= k_; v.y *= k_
+            rx += 0.0
+        ground_here = CURB_H if p.x < -ROAD_W / 2 else 0.0
+        if p.z < ground_here + 0.0585: p.z = ground_here + 0.0585
+        roll.location = p; roll.rotation_euler = (rx, 0, math.atan2(rdir.y, rdir.x)); roll.keyframe_insert('location', frame=f); roll.keyframe_insert('rotation_euler', frame=f); roll.keyframe_insert('scale', frame=f)
     def camfn(f, u):
-        # one continuous move: on the sidewalk ahead of the door, retreating up the street; the eye goes
-        # door -> thief -> the falling roll (smooth weights, no jumps)
+        # up the sidewalk, looking back at the door through the gap between the porch columns; retreats as he
+        # runs toward it; the eye goes door -> thief -> the roll bouncing after him
         sc.frame_set(f); hp = a.matrix_world @ a.pose.bones[0].head
         rpos = roll.matrix_world.translation.copy() if f >= t_roll else hp
-        e = ease(u); w1 = ease((f - t_out + 4) / 12.0); w2 = ease((f - t_roll) / 10.0)
-        look = Vector((dc.x + 0.3, dc.y, 1.3)).lerp(hp + Vector((0, 0, 0.3)), w1).lerp(rpos + Vector((0, 0, 0.2)), w2)
-        return Vector((dc.x + 6.3, dc.y + 2.5 + 5.0 * e, 1.55 - 0.35 * w2)), look, 24 + 4 * w2
+        e = ease(u); w1 = ease((f - t_out + 2) / 12.0); w2 = ease((f - t_roll) / 10.0)
+        look = Vector((dc.x, dc.y, 1.5)).lerp(hp + Vector((0, 0, 0.35)), w1).lerp(rpos + Vector((0, 0, 0.25)), 0.6 * w2)
+        return Vector((dc.x + 11.0 - 1.5 * e, dc.y + 5.0 + 1.5 * e, 1.6)), look, 30 - 4 * w1
     make_cam(camfn, A0, A1)
 
 finish(OUT, F0, F1, MODE, setm + props, others, chars, STEP)

@@ -142,11 +142,11 @@ if SHOT == '10b':
         # palm down on the rail, fingers pointing across it toward the stretcher (they curl round it below)
         res2.M = grip34.orient_hand(T, res2.M, hand, np.array([-0.35, -side * 1.0, -0.25]), np.array([0, 0, -1.0]), (1 - w[:, 0]))
         from shot34 import clamp_wrists; clamp_wrists(res2); mocap.write_action(T, res2.M, res2.hips, A0, res2.action.name)
-        rails = [o for o in sparts if o.name.endswith('_rail')]
+        rails = [o for o in sparts if '_rail' in o.name]
         grip34.autogrip(a2, hand, rails, list(range(A0, t_in + 4, 3)) + [t_in + 4])
         sc.frame_set(A0 + 10); print('GRIPCHK', r, a2.matrix_world @ a2.pose.bones[[b.name for b in a2.pose.bones if mocap.canonical(b.name) == hand + 'Hand'][0]].head, tgt[10])
         upright(a2, range(A0, A1 + 1))
-        set_qa(grips=[[a2.name, hand, [o.name for o in sparts if o.name.endswith('_rail')], A0, t_in + 3]], contacts=[[a2.name, o.name] for o in sparts])
+        set_qa(grips=[[a2.name, hand, [o.name for o in sparts if '_rail' in o.name], A0, t_in + 3]], contacts=[[a2.name, o.name] for o in sparts])
         faces.key(ms2, A0, 'neutral'); faces.blinks(ms2, A0, A1, FPS, seed=seed); chars += ms2 + ex2
     # attacker sits up on the mattress, confused, hands empty, resting on the mattress; rides with the stretcher
     mat_top = 0.78 + 0.07 + 0.05

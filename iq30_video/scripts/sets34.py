@@ -249,10 +249,11 @@ def place_bank(street, y=BANK_Y):
     objs = load_bank()
     keep = []
     for o in objs:
-        if o.name.startswith('Cube.0') or o.name in ('Plane', 'Plane.001') or o.name.startswith(('cespugli.00', 'piante.00')):
+        if o.name.startswith('Cube.0') or o.name in ('Plane', 'Plane.001', 'Plane.002') or o.name.startswith(('cespugli.00', 'piante.00')):
             bpy.data.objects.remove(o); continue
         keep.append(o)
-    lo, hi = bbox(keep)
+    steps = [o for o in keep if o.name.startswith('GRADINI')]
+    lo, hi = bbox(steps)                                   # the front of the steps sits on the building line
     root = bpy.data.objects.new('BANK', None); bpy.context.scene.collection.objects.link(root)
     for o in keep: o.parent = root
     root.location = (-street['front_x'] - hi.x, y - (lo.y + hi.y) / 2, CURB_H - lo.z)

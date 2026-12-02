@@ -81,7 +81,9 @@ for f in range(F0, F1 + 1):
         for s in ('Left', 'Right'):
             g = lambda c: W @ a.pose.bones[canon(a, s + c)].head
             ft = canon(a, s + 'Foot')
-            d['feet'][s].append(np.array(W @ a.pose.bones[ft].head) if ft else np.zeros(3))
+            fw = W @ a.pose.bones[ft].head if ft else Vector()
+            if a.parent: fw = a.parent.matrix_world.inverted() @ fw
+            d['feet'][s].append(np.array(fw))
             sh, el, wr = g('Arm'), g('ForeArm'), g('Hand')
             d['elbow'][s].append(math.degrees((el - sh).angle(wr - el)) if (el - sh).length * (wr - el).length > 0 else 0)
             hp, kn, an = g('UpLeg'), g('Leg'), g('Foot')

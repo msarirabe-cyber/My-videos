@@ -34,6 +34,7 @@ def person(role, items, start_frame, at, heading, floor_z=None, smooth=1.5, fix_
     """items: list of dicts for mocap.Sequence.add. Returns (arm, meshes, extra, res)."""
     floor_z = ground_z(*at) if floor_z is None else floor_z
     arm, ms, ex = load_role(role)
+    arm.location = (at[0], at[1], floor_z); bpy.context.view_layer.update()
     seq = mocap.Sequence(fps=FPS)
     for it in items: seq.add(**it)
     res = mocap.apply(arm, seq, start_frame=start_frame, at=at, heading=heading, floor_z=floor_z)
@@ -47,6 +48,21 @@ def person(role, items, start_frame, at, heading, floor_z=None, smooth=1.5, fix_
     if fix_upright: upright(arm, range(res.frames[0], res.frames[1] + 1))
     sc = bpy.context.scene; sl = json.loads(sc.get('slides', '{}'))
     sl[arm.name] = {s: round(float(res.info.get(s + '_slide_after_cm', 0.0)), 1) for s in ('Left', 'Right')}; sc['slides'] = json.dumps(sl)
+    return arm, ms, ex, res
+
+def person_travel(role, items, start_frame, at, want_dir, f_a, f_b, floor_z=None, iters=3):
+    """like person(), but solves the heading so the hips TRAVEL along want_dir (x, y) between frames f_a..f_b
+    (a clip's facing and its root path can differ)."""
+    hd = math.degrees(math.atan2(want_dir[0], -want_dir[1]))
+    arm, ms, ex, res = person(role, items, start_frame, at, hd, floor_z)
+    for _ in range(iters):
+        h = res.hips; fb = min(f_b - start_frame, len(h) - 1); d = h[fb, :2] - h[f_a - start_frame, :2]
+        err = math.degrees(math.atan2(d[0] * want_dir[1] - d[1] * want_dir[0], d[0] * want_dir[0] + d[1] * want_dir[1]))
+        print('TRAVEL', role, 'err', round(err, 1))
+        if abs(err) < 3: break
+        hd += err
+        for o in ms + ex + [arm]: bpy.data.objects.remove(o)
+        arm, ms, ex, res = person(role, items, start_frame, at, hd, floor_z)
     return arm, ms, ex, res
 
 def clamp_wrists(res, max_deg=70.0):

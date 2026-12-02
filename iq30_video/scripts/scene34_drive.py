@@ -32,7 +32,7 @@ world((0.62, 0.72, 0.9), 0.9); sun((48, 0, 150), 3.2, (1.0, 0.94, 0.84))
 # ---------------- his car + driver ----------------
 car = make_drive_car('coupe66', 'YOU_CAR', (0.15, 0.45, 0.4), interior=True)
 arm, ms, _ = load_char('you')
-res = seat_driver(arm, ms, car, 1, END)
+res = seat_driver(arm, ms, car, 1, END, clip=('get_up_from_chair', 0.2, 2.5))
 steer = [o for o in car['parts'] if o.name.endswith('_steer')]
 GRIP_FR = list(range(1, END + 1, 8)) + [END]
 for s in ('Left', 'Right'): autogrip(arm, s, steer, GRIP_FR)
@@ -72,7 +72,7 @@ traffic = []
 kinds = [('wagon', (0.75, 0.7, 0.2)), ('coupe2', (0.2, 0.3, 0.7)), ('wagon', (0.6, 0.15, 0.1)), ('coupe2', (0.75, 0.75, 0.78)),
          ('coupe66', (0.8, 0.35, 0.1)), ('wagon', (0.25, 0.45, 0.25)), ('coupe2', (0.55, 0.1, 0.45)), ('coupe66', (0.85, 0.85, 0.8)),
          ('wagon', (0.3, 0.3, 0.32)), ('coupe2', (0.8, 0.6, 0.15))]
-passes = [(fr(1.9), 1), (fr(2.6), -1), (fr(3.55), -1), (fr(3.95), 1), (fr(4.35), -1), (fr(4.75), 1), (fr(5.2), -1), (fr(5.6), 1), (fr(6.6), -1), (fr(7.4), 1)]
+passes = [(fr(1.9), -1), (fr(2.6), -1), (fr(3.55), -1), (fr(3.95), 1), (fr(4.35), -1), (fr(4.75), 1), (fr(5.2), -1), (fr(5.6), 1), (fr(6.6), -1), (fr(7.4), 1)]
 for k, ((kind, col), (pf, side)) in enumerate(zip(kinds, passes)):
     c = make_drive_car(kind, 'TRAFFIC_%d' % k, col, interior=False)
     _, yp = his_xy((pf - 1) / FPS)
@@ -131,7 +131,9 @@ def nearest_car(f):
         p = c['root'].matrix_world.translation
         if p.y > hp.y + 1.0 and (best is None or p.y < best.y): best = p.copy()
     return (best + Vector((0, 0, 1.0))) if best is not None else hp + Vector((0, 20, 0))
-look_at(arm, range(S2 - 6, S3 + 2), nearest_car, lambda f: 0.6 * ease((f - S2 + 6) / 10.0), max_yaw=35, max_pitch=10)
+_fr = list(range(S2 - 6, S3 + 2)); _tg = np.array([list(nearest_car(f)) for f in _fr])
+import mocap as _mc; _tg = _mc.smooth(_tg, 5.0)
+look_at(arm, _fr, lambda f: Vector(_tg[f - _fr[0]]), lambda f: 0.55 * ease((f - S2 + 6) / 10.0), max_yaw=30, max_pitch=8)
 
 sc['grips'] = json.dumps([[arm.name, s, [steer[0].name], 1, END] for s in ('Left', 'Right')])
 sc['contacts'] = json.dumps([[arm.name, o.name] for o in car['parts'] if o.name.endswith(('_seat', '_steer', '_dash'))] + [[arm.name, car['body'].name]])
