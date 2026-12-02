@@ -63,6 +63,7 @@ Only **CC BY 4.0** or **CC0** assets go here. No CC BY-NC, no CC BY-SA, no Sketc
 | Police car | Modern police car. | `vehicles/police_car_modern/Police_car.usdz` | CC BY 4.0 | "Police car" (https://skfb.ly/6RrGy) by SpatialNeglect is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 | White Van - PS1 Low Poly | PS1-style white box van (FBX + photo texture). Can be turned into the ambulance: add a red stripe and a built roof light bar, no text. | `vehicles/white_van_ps1/source/van_ps1.fbx` (+ `textures/`) | CC BY 4.0 | "White Van - PS1 Low Poly" (https://skfb.ly/oETWr) by Wersaus33 is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 | PS1 styled bus | PS1-style city bus (GLB + textures). Blank the destination sign text. | `vehicles/ps1_bus/source/Bus.glb` (+ `textures/`) | CC BY 4.0 | "PS1 styled bus" (https://skfb.ly/pB8Du) by Medmamuang is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
+| lowpoly cars | 3 old low-poly cars: a station wagon and two coupes (one FBX, oddly named characters.fbx; photo textures). Recolor copies for traffic; blank any badge on grilles/trunks. | `vehicles/lowpoly_cars/source/characters.fbx` (+ `textures/`) | CC BY 4.0 | "lowpoly cars" (https://skfb.ly/oOYtn) by Wardster is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 
 ## Animals
 | Name | What it is | Path | License | Credit line |
@@ -85,6 +86,7 @@ Only **CC BY 4.0** or **CC0** assets go here. No CC BY-NC, no CC BY-SA, no Sketc
 - "Sus Car - PS1 Car" and "Yellow Taxi/Cab - PS1 Car" by MoiDev - CC BY-SA, not allowed. Do not use.
 - "Ambulance with Interior" by AxiØm and "Low Poly Modular Parking Lot" by Nico Perry - CC BY-NC, not allowed. Do not use.
 - "PS1 BMW M3 GTS (NFS The Run)" by YourLocalJavaCarDealer - texture comes from the game Need for Speed: The Run and carries real BMW badges; ripped game asset + real brand. Do not use.
+- "Low Poly Vehicle Mini Pack 4" by Vladek - file metadata says SKETCHFAB Standard license (not CC BY; the files may not be redistributed in this repo). Not added.
 - "Boeing 757-200 Icelandair Cockpit" by VTX - CC BY-NC-SA, not allowed (monetized channel). Do not use.
 | Model | Where it is | Why |
 |---|---|---|
