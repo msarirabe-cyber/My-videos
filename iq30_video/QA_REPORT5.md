@@ -1,5 +1,5 @@
 # iq30 scene 5 (hospital) - QA REPORT (2026-12-02)
-Final: outputs/scene5_1920x1080.mp4 (16.9 s, 406 frames @24 fps, rendered 480x270 Cycles + PS1 pass -> nearest upscale). Phone copy: outputs/scene5_960x540_phone.mp4.
+Final (v2, owner: surgeon hands still while holding): outputs/scene5_1920x1080.mp4 (16.9 s, 406 frames @24 fps, rendered 480x270 Cycles + PS1 pass -> nearest upscale). Phone copy: outputs/scene5_960x540_phone.mp4.
 Contact sheets (every frame): qa5/sheet_000-013.jpg. Scan data per shot: qa5/qa_2a/2b/3/4.json (script: scripts/shot5.py --qa).
 
 ## Automated scans (every frame of every shot)
@@ -28,3 +28,4 @@ Not fixed (said plainly):
 - grips: fork/banana/lollipop handles overlap the PS1 mitten fingers (flagged by the scan every held frame) - the PS1 hands can't wrap cleanly
 - shot 3 has ~1 s where the nurse partly hides the patient's face
 - doctor wears the model's white jacket over a shirt (reads as a white coat at distance)
+- owner 2026-12-02: surgeon's hands must be still while holding -> from 4.85 s every bone except neck/head holds (fork moves 0.07 mm total; scripts/shot5.py --handcheck)
