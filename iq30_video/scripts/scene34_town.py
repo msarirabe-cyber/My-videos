@@ -112,7 +112,7 @@ if SHOT == '8':
     t_reach = fr(30.4)
     items = [dict(clip='walk_sneaky_2', start=6.0, end=6.0 + (t_reach - A0) / FPS * 0.8, speed=0.8),
              dict(clip='pass_object', start=1.2, end=2.4, blend=0.35),
-             dict(clip='surprised', start=4.45, end=4.95, blend=0.15),
+             dict(clip='surprised', start=4.45, end=4.95, blend=0.25),
              dict(clip='run_start', start=0.2, end=1.6, blend=0.25, turn=180), dict(clip='run', start=1.0, end=2.5, blend=0.3)]
     a, ms, ex, res = person('car_thief', items, A0, start, -90, fix_upright=False)
     # line him up so that at the peak of the reach his right hand is ON the flap edge (fingers hook it)
@@ -177,10 +177,14 @@ if SHOT == '9':
     bpy.context.scene.frame_set(A0); bpy.context.view_layer.update()
     Mh = a.matrix_world @ a.pose.bones[hb].matrix
     # neck of the sack in the palm (5 cm along the hand), body hanging behind the shoulder
-    Mn = Matrix.LocRotScale(Mh.translation, Mh.to_quaternion(), None)
-    sack.matrix_world = Matrix.Translation(Mn @ Vector((0, 0.06, 0))) @ Matrix.Rotation(math.radians(180), 4, 'X') @ Matrix.Rotation(math.radians(30), 4, 'Y')
+    # the gathered neck sits IN the palm (centre of the curled fingers + thumb); the bag hangs down his back
+    def bh(n): return a.matrix_world @ a.pose.bones[n].head
+    palm = (bh('mixamorig:RightHandIndex1') + bh('mixamorig:RightHandPinky1') + bh('mixamorig:RightHandThumb2') + bh('mixamorig:RightHandMiddle2')) / 4
+    sack.matrix_world = Matrix.Translation(palm + Vector((0, 0, 0.035))) @ Matrix.Rotation(math.radians(160), 4, Vector((1, 0, 0)).cross(Vector((0, 0, 1))).normalized() if False else 'X')
     con.inverse_matrix = Mh.inverted()
     set_qa(grips=[[a.name, 'Right', [sack.name], A0, A1]], contacts=[[a.name, o.name] for o in sk])
+    import grip34
+    grip34.autogrip(a, 'Right', sk, list(range(A0, A1 + 1, 3)) + [A1], sign=-1.0)
     # rolls: one falls out at 36.4 and bounces after him
     roll, rp = make_toilet_roll('ROLL'); others += rp
     bpy.context.scene.frame_set(t_roll); p0 = sack.matrix_world @ Vector((0, 0, -0.1))

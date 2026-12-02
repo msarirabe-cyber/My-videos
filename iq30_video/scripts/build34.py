@@ -369,7 +369,7 @@ def make_sack(name='SACK'):
     for v in bm.verts:
         z = v.co.z
         if z > 0.08:                     # gather toward the neck
-            t = (z - 0.08) / 0.12; v.co.x *= (1 - 0.82 * t); v.co.y *= (1 - 0.82 * t); v.co.z = 0.08 + t * 0.22
+            t = (z - 0.08) / 0.12; v.co.x *= (1 - 0.9 * t); v.co.y *= (1 - 0.9 * t); v.co.z = 0.08 + t * 0.22
         v.co += Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 1))) * 0.008
         v.co.z *= 1.05
     # bulges where rolls push the cloth
@@ -382,9 +382,9 @@ def make_sack(name='SACK'):
     # tie: a small rope ring around the neck
     rope = mat('rope', (0.42, 0.33, 0.2), rough=0.9)
     bm = bmesh.new()
-    g = bmesh.ops.create_cone(bm, cap_ends=False, segments=12, radius1=0.04, radius2=0.038, depth=0.025)
-    bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=0.008)
-    bmesh.ops.translate(bm, vec=(0, 0, -0.03), verts=bm.verts)
+    g = bmesh.ops.create_cone(bm, cap_ends=False, segments=12, radius1=0.022, radius2=0.021, depth=0.03)
+    bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=0.006)
+    bmesh.ops.translate(bm, vec=(0, 0, -0.035), verts=bm.verts)
     t = obj_from_bm(bm, name + '_tie', rope); t.parent = o
     return o, [o, t]
 
