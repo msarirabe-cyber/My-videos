@@ -404,9 +404,9 @@ elif SHOT == '4':
     # camera: over his right shoulder, a slow push toward the street that keeps creeping to the last frame
     for f in range(S, E + 1):
         sc.frame_set(f); h = H4; u = (f - S) / (E - S); e = ease(u) * 0.6 + u * 0.4
-        loc = Vector((-1.42, h.y + 1.25, h.z + 0.14)).lerp(Vector((-1.38, h.y + 0.62, h.z + 0.06)), e)
-        look = Vector((0.2, -12.5, 0.9)).lerp(Vector((0.5, -12.5, 1.0)), e)
-        put(f, loc, look, 20 + 4 * e)
+        loc = Vector((-1.42, h.y + 1.3, h.z + 0.14)).lerp(Vector((-1.5, h.y + 1.0, h.z + 0.08)), e)
+        look = Vector((0.2, -12.5, 0.9)).lerp(Vector((-0.1, -12.5, 1.0)), e)
+        put(f, loc, look, 20 + 5 * e)
     daylight()
     area((-0.9, -0.6, 2.7), (0, 0, 0), 2.0, 60, (1.0, 0.93, 0.85))
     ps1_sets = city; extra_ps1 = props + [car_h, scar]
