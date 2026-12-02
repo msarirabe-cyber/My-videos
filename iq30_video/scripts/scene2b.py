@@ -158,28 +158,36 @@ if SHOT == '1':
     ik(you, 'Right', range(S, E + 1), lambda f: mouth(f) + side * 0.16 + Vector((0, 0, -0.02)), lambda f: mouth(f) + side * 0.7 + Vector((0, 0, -0.15)) - fwd * 0.1)
     fist(you, range(S, E + 1))
     tb = make_toothbrush('TB'); tb.rotation_mode = 'QUATERNION'; props.append(tb)
+    # the brush runs THROUGH his closed fist (handle inside the hand) and its head sits in his mouth, at the lips
     for f in range(S, E + 1):
-        sc.frame_set(f); hp = wpos(you, 'RightHand'); ht = wpos(you, 'RightHand', True); grip = hp + (ht - hp) * 0.5
-        x = -side; z = -fwd; y = z.cross(x)
-        tb.matrix_world = Matrix.Translation(grip + side * 0.04) @ Matrix((x, y, z)).transposed().to_4x4()
+        sc.frame_set(f); hp = wpos(you, 'RightHand'); ht = wpos(you, 'RightHand', True); grip = hp + (ht - hp) * 0.45
+        m_ = mouth(f) - fwd * 0.075 + Vector((0, 0, 0.012))              # inside the lips, mouth corner level
+        d_ = (m_ - grip).normalized(); up_ = Vector((0, 0, 1)); y_ = up_.cross(d_).normalized(); z_ = d_.cross(y_)
+        R_ = Matrix((d_, y_, z_)).transposed().to_4x4()
+        tb.matrix_world = Matrix.Translation(m_) @ R_ @ Matrix.Translation((-0.172, 0, 0))   # bristle head centre (x=0.172) at the mouth
         tb.keyframe_insert('location', frame=f); tb.keyframe_insert('rotation_quaternion', frame=f)
-    snap_to_skin(tb, ym, range(S, E + 1), (0.05, 0, 0), 0.006)
+    sc.frame_set(S); print('BRUSH grip->mouth', round((mouth(S) - wpos(you, 'RightHand')).length, 3))
     faces.key(ym, S, 'big grin'); faces.key(ym, fr(1.4), 'blink'); faces.key(ym, fr(1.4) + 4, 'big grin')
     chars.append(('you', you, ym, [tb]))
-    CONTACT.append(('toothbrush handle in his right fist', surface_gap(ym, lambda f: (sc.frame_set(f), tb.matrix_world @ Vector((0.05, 0, 0)))[1], 0.006)))
+    def brush_in_fist(f):
+        sc.frame_set(f); hp = wpos(you, 'RightHand'); ht = wpos(you, 'RightHand', True); g = hp + (ht - hp) * 0.45
+        a0 = tb.matrix_world @ Vector((0, 0, 0)); a1 = tb.matrix_world @ Vector((0.19, 0, 0)); d = (a1 - a0).normalized()
+        return ((g - a0) - d * (g - a0).dot(d)).length    # how far the fist centre is from the handle axis (m)
+    CONTACT.append(('toothbrush handle through his right fist (fist centre to handle axis; hand radius ~25 mm)', brush_in_fist))
     # ---- street gags (all running for the whole shot; seen from ~1.6 s) ----
     LPX, LPY = 2.6, -11.3
     lp, lpp = make_lamp_post('LAMPPOST', (LPX, LPY, gz), math.pi); props += lpp
     # 1) walks straight into the lamp post, bounces back
     T_HIT = 2.55
     w_arm, w_ms, _, _ = cast('driver_red', seq(('walk', 0.4, 0.4 + T_HIT), ('idle_still', 0.5, 2.5, {'blend': 0.3})), S, (-1.0, LPY), (1, 0, 0), gz)
-    fx = []
-    for f in range(fr(T_HIT) - 2, E + 1):
-        sc.frame_set(f); lo_, hi_ = eval_bbox(w_ms); fx.append(hi_.x)
-    dx = (LPX - 0.075) - max(fx)     # his forehead/body front stops AT the pole surface, never past it
+    # his FACE meets the pole at T_HIT: forehead point = head bone + 11 cm forward + 6 cm up
     top_ = w_arm
     while top_.parent is not None: top_ = top_.parent
-    top_.location.x += dx; bpy.context.view_layer.update(); print('LAMP dx', dx)
+    sc.frame_set(fr(T_HIT)); ws, wf, _ = body_axes(w_arm, fr(T_HIT)); sc.frame_set(fr(T_HIT))
+    fh = wpos(w_arm, 'Head') + wf * 0.11 + Vector((0, 0, 0.06))
+    want = Vector((LPX - 0.075 - 0.004, LPY, fh.z))
+    top_.location += Vector((want.x - fh.x, want.y - fh.y, 0)); bpy.context.view_layer.update()
+    sc.frame_set(fr(T_HIT)); print('LAMP forehead', wpos(w_arm, 'Head') + wf * 0.11, 'pole x', LPX - 0.075)
     for f in range(S, E + 1):
         sc.frame_set(f); lo_, hi_ = eval_bbox(w_ms)
         if f % 12 == 0 or f == fr(T_HIT): print('LAMPCHK', f, round(hi_.x, 3), 'pole', LPX - 0.075)
@@ -195,7 +203,7 @@ if SHOT == '1':
     ik(h_arm, 'Right', range(S, E + 1), lambda f: noz, lambda f: hh + hs * 0.6 + Vector((0, 0, 0.1)) - hf * 0.3)
     fist(h_arm, range(S, E + 1))
     sc.frame_set(S); hand = wpos(h_arm, 'RightHand'); handt = wpos(h_arm, 'RightHand', True); tip = hand + (handt - hand) * 0.55; print('HOSETIP', tip, noz, hf)
-    hose, nz = make_hose('HOSE', [(-10.6, -10.47, 0.58), (-10.6, -10.6, 0.05), (-10.3, -11.6, 0.05), (-9.6, -12.8, 0.05), (-8.9, -13.3, 0.05), (-8.75, -13.45, 0.4),
+    hose, nz = make_hose('HOSE', [(-10.6, -10.47, 0.58), (-10.6, -10.6, 0.05), (-10.3, -11.6, 0.05), (-9.6, -12.8, 0.05), (-9.05, -13.75, 0.05), (-8.9, -14.05, 0.42),
                                    tuple(tip - hf * 0.14 + Vector((0, 0, -0.08))), tuple(tip - hf * 0.02)])
     props += [nz]; snap_to_skin(nz, h_ms, range(S, E + 1), (0, 0, 0.04), 0.016)
     wm = mat('water', (0.62, 0.78, 0.95), rough=0.05, spec=0.9, alpha=0.7)
@@ -228,18 +236,18 @@ if SHOT == '1':
     # ---- camera: face -> back out through the window -> crane up to the street (pull-back / crane up) ----
     sc.frame_set(S); H0 = wpos(you, 'Head') + Vector((0, 0, 0.06)); print('H0', H0, you.location)
     win_c = Vector(((bath['win_box'][0][0] + bath['win_box'][0][1]) / 2, bath['win_box'][1][0] - 0.4, H0.z + 0.06))
-    P = [H0 + Vector((0.04, -0.62, -0.02)), Vector((win_c.x, -2.62, 5.88)), Vector((win_c.x, -4.6, 6.1)), Vector((-2.2, -16.5, 7.9)), Vector((-3.0, -23.0, 7.6))]
+    P = [H0 + Vector((0.04, -0.62, -0.02)), Vector((win_c.x, -2.62, 5.88)), Vector((win_c.x, -4.6, 6.1)), Vector((-2.4, -15.0, 6.8)), Vector((-3.4, -21.2, 4.9))]
     T = [0.0, 0.55, 0.95, 2.1, 3.6]
-    street = Vector((-3.0, -12.2, 0.6))
+    street = Vector((-3.0, -12.6, 0.5))
     for f in range(S, E + 1):
         t = (f - S) / FPS
         k = max(i for i in range(len(T) - 1) if T[i] <= t) if t < T[-1] else len(T) - 2
         u = (t - T[k]) / (T[k + 1] - T[k])
         u = ss(u) if k == 0 else (u if k in (1, 2) else ss(u) * 0.5 + u * 0.5 if k == 3 else ease(u) * 0.5 + u * 0.5)
         loc = P[k].lerp(P[k + 1], u)
-        w = ss((t - 1.1) / 1.6)
+        w = ss((t - 0.95) / 1.25)
         look = (H0 + Vector((0, 0, -0.02))).lerp(street, w)
-        put(f, loc, look, 30 - 7 * ss((t - 0.9) / 1.5))
+        put(f, loc, look, 30 - 6 * ss((t - 0.9) / 1.5))
     daylight(R)
     ps1_sets = city; extra_ps1 = props + [hose] + drops + [car_h] + cars
 
@@ -254,6 +262,8 @@ elif SHOT == '2':
     tvr = build._root(tv_objs, 'TV', 0.0028); tvr.rotation_euler.z = math.pi; bpy.context.view_layer.update()
     lo_, hi_ = bbox(tvm); tvr.location += Vector((-2.64 - (lo_.x + hi_.x) / 2, -0.3 - (lo_.y + hi_.y) / 2, 0.625 - lo_.z)); bpy.context.view_layer.update()
     lo_, hi_ = bbox(tvm); print('TV', lo_, hi_)
+    for o in tvm:     # no brand text on screen (owner rule): remove the logo letters and its plate
+        if o.name.startswith(('Text_brand', 'Cylinder_017_brand_border')): o.hide_render = True; o.hide_viewport = True
     # body: blue plastic -> brown (as in the owner's reference)
     for o in tvm:
         for sl in o.material_slots:
@@ -355,15 +365,19 @@ elif SHOT == '3':
     # head front surface ~ 10 cm ahead of the head bone axis
     shift = -(max(fx) + 0.10)
     top_.location += fwdw * shift; bpy.context.view_layer.update(); print('BONK shift', shift)
+    # head recoil on impact (allowed on top of mocap: head nod): snaps back ~12 deg in 3 frames, settles over 10
+    FB = fr(T_BONK)
+    for f in range(FB - 1, FB + 16):
+        k = f - FB; a = 0.0 if k < 0 else (k / 3.0 if k < 3 else math.exp(-(k - 3) / 4.0))
+        chin_down(you, [f], -12.0 * a)
     faces.key(ym, S, 'smile'); faces.key(ym, fr(T_BONK), 'shocked'); faces.key(ym, fr(T_BONK) + 9, 'blink'); faces.key(ym, fr(T_BONK) + 13, 'big grin')
     chars.append(('you', you, ym, []))
-    # camera: in the hallway facing him through the open door, sliding slowly sideways with him
-    sc.frame_set(fr(T_BONK)); hb_ = R.inverted() @ wpos(you, 'Head')
+    # camera: inside the bathroom at his right side (between toilet and shower), sliding sideways with him - his profile
+    # meets the edge of the door frame on "wonder"
     for f in range(S, E + 1):
         sc.frame_set(f); hl = R.inverted() @ wpos(you, 'Head')
-        u = ease((f - S) / (E - S))
-        cl = Vector((5.75 + 0.15 * u, 3.62 - 0.18 * u, 1.62)); look = Vector((hl.x - 0.15, hb_.y + 0.1, hb_.z - 0.1))
-        put(f, R @ cl, R @ look, 26)
+        cl = Vector((min(hl.x - 0.3, 4.3), 4.15, 1.66)); look = Vector((min(hl.x + 0.4, 4.85), 2.95, 1.5))
+        put(f, R @ cl, R @ look, 22)
     area(tuple(R @ Vector((5.4, 3.5, 2.5))), (0, 0, 0), 1.0, 8, (1.0, 0.95, 0.9))
     daylight(R)
     ps1_sets = city; extra_ps1 = []
@@ -378,7 +392,7 @@ elif SHOT == '4':
     car_h = load_car('coupe66', 'CAR_HOSE', color=(0.75, 0.2, 0.15), loc=(-8.8, -15.55, 0.012), heading=math.radians(-90))
     T_DOOR0, T_DOOR1 = 8.40, 9.45
     # he stands right at the double door (palms reach it), pushes both leaves open, the doors swing on outward
-    you, ym, _, _ = cast('you', seq(('idle_still', 0.5, 0.5 + (11.75 - 8.20)), ('shrug', 0.6, 2.6, {'blend': 0.4})), S, (-0.88, -2.3), (0, -1, 0), 0.03)
+    you, ym, _, _ = cast('you', seq(('idle_standing', 0.5, 0.5 + (11.75 - 8.20)), ('shrug', 0.6, 2.6, {'blend': 0.4})), S, (-0.88, -2.3), (0, -1, 0), 0.03)
     side, fwd, hip = body_axes(you, S)
     # owner rule (UPDATES 2026-11-29 #1): no clean mocap for pushing a door open -> simplified: the double door already
     # stands open when we cut in; he waits on the threshold looking out at the street, shrugs on "weird".
@@ -391,8 +405,8 @@ elif SHOT == '4':
     scar = load_car('wagon', 'CAR_SIDEWALK', color=(0.25, 0.55, 0.3), heading=math.radians(-90))
     for f in range(S, E + 1):
         t = (f - S) / FPS + 8.20
-        scar.location = (-16.0 + 6.0 * (t - 8.2), -13.45, 0.035); scar.keyframe_insert('location', frame=f)
-    c_arm, c_ms, _, _ = cast('driver_blue', seq(('walk', 0.3, 0.3 + (E - S) / FPS + 0.1)), S, (4.6, -11.95), (-1, 0, 0), gz)
+        scar.location = (-16.0 + 6.0 * (t - 8.2), -12.9, 0.035); scar.keyframe_insert('location', frame=f)
+    c_arm, c_ms, _, _ = cast('driver_blue', seq(('walk', 0.3, 0.3 + (E - S) / FPS + 0.1)), S, (4.6, -10.85), (-1, 0, 0), gz)
     cone, cparts = make_cone('CONE_HAT', 0.46); props += cparts
     HB_ = bone(c_arm, 'Head')
     cone.parent = c_arm; cone.parent_type = 'BONE'; cone.parent_bone = HB_
@@ -400,6 +414,16 @@ elif SHOT == '4':
     cone.matrix_world = Matrix.Translation((hc.x, hc.y, ht_.z)); fit_cone_on_head(cone, c_ms, 0.46, S)
     mw = cone.matrix_world.copy(); cone.matrix_world = mw
     chars.append(('cone_man', c_arm, c_ms, cparts))
+    # his eyes follow the street gags (eyes lead: head turns, clamped to 45 deg), then on "weird" a slow unsure look back over his shoulder
+    sc.frame_set(S); H4c = wpos(you, 'Head').copy()
+    def look_tgt(f):
+        t = (f - S) / FPS + 8.20
+        sc.frame_set(f); cm = wpos(c_arm, 'Head'); car = scar.location + Vector((0, 0, 1.0))
+        g = car if 9.3 < t < 10.6 else cm
+        cam_pt = H4c + Vector((-0.9, 1.6, 0.0))
+        return g.lerp(cam_pt, ss((t - 11.75) / 0.7))
+    look_at(you, range(S, E + 1), look_tgt, lambda f: 1.0, max_yaw=55, max_pitch=15)
+    smooth_action(you, S, E, lambda f: 2.0, paths=('rotation_quaternion',))
     sc.frame_set(S); H4 = wpos(you, 'Head').copy()
     # camera: over his right shoulder, a slow push toward the street that keeps creeping to the last frame
     for f in range(S, E + 1):
