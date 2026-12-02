@@ -208,9 +208,11 @@ if '--check' in sys.argv:
 if MODE == 'ps1':
     ps1.textures(B['vis'], 128); ps1.decimate(B['vis'], 0.5); ps1.wobble(B['vis'] + B['bed'] + B['ns'])
     ps1.textures(B['bed'] + B['ns'], 128)
-for f in range(F0, F1 + 1):
+STEP = int(os.environ.get('STEP', 1))
+for f in range(F0, F1 + 1, STEP):
+    if os.path.exists(f'{OUT}/ps1_{f:04d}.png'): continue
     sc.frame_set(f)
     if MODE == 'raw': render(f'{OUT}/raw_{f:04d}.png', 960, 540, 16)
     else:
-        render(f'{OUT}/lo_{f:04d}.png', 480, 270, 16); ps1.post(f'{OUT}/lo_{f:04d}.png', f'{OUT}/ps1_{f:04d}.png', (960, 540))
+        render(f'{OUT}/lo_{f:04d}.png', 480, 270, 8); ps1.post(f'{OUT}/lo_{f:04d}.png', f'{OUT}/ps1_{f:04d}.png', (960, 540))
 os._exit(0)
