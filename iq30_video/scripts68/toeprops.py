@@ -338,7 +338,7 @@ def frill(name, radius=0.012, spread=2.2, ruffles=6, amp=0.22, seed=0, thick=0.0
         for j in range(nv + 1):
             v = j / nv * 2 - 1
             m = abs(v) ** 2.5  # 0 in the middle, 1 at the margin
-            x = v * w * (1 + 0.12 * m * math.sin(u * waves * 2 * math.pi + ph))
+            x = v * w * (1 + (0.12 if amp > 0 else 0.0) * m * math.sin(u * waves * 2 * math.pi + ph))
             y = u * L
             z = amp * L * 0.55 * m * math.sin(u * waves * 2 * math.pi + ph + (0 if v > 0 else 1.3)) * math.sin(math.pi * u) ** 0.5
             z += L * 0.18 * math.sin(math.pi * u * 0.8)  # gentle arch
@@ -383,7 +383,7 @@ def fungus_on_nail(nail, foot, i, n=7, seed=3):
     x0, x1 = min(xs), max(xs)
     for k in range(n):
         f = frill('Fr%d_%d' % (i, k), radius=rnd.uniform(0.013, 0.018) * (1.0 if i == 0 else 0.65),
-                  spread=rnd.uniform(1.6, 2.3), ruffles=rnd.randint(5, 8), amp=rnd.uniform(0.18, 0.26), seed=seed * 31 + k)
+                  spread=rnd.uniform(1.6, 2.3), ruffles=rnd.randint(5, 8), amp=0.0, seed=seed * 31 + k)  # owner: no ripples on fungus
         s = k / max(1, n - 1)
         # positions along the free edge arc, from one side round the tip to the other
         ang = 0.08 + s * 1.3  # from straight ahead round to the outer (big-toe) side, away from toe 2
@@ -433,7 +433,7 @@ def fungus_chunk(name, seed=0, size=0.022):
     parts = [c]
     for k in range(rnd.randint(2, 3)):
         f = frill(name + '_f%d' % k, radius=size * rnd.uniform(0.5, 0.65), spread=rnd.uniform(2.6, 3.4),
-                  ruffles=rnd.randint(5, 8), amp=0.22, seed=seed * 13 + k)
+                  ruffles=rnd.randint(5, 8), amp=0.0, seed=seed * 13 + k)  # owner: no ripples on fungus
         a = rnd.uniform(-0.7, 0.7)
         # leaves grow out from the chunk's outer (free) edge and lie forward, slightly raised
         f.location = (math.sin(a) * size * 0.6, math.cos(a) * size * 0.75 - size * 0.62, 0.0012)

@@ -33,7 +33,7 @@ if which=='salad':
             for p in parts: p.select_set(True)
             bpy.context.view_layer.objects.active=c; bpy.ops.object.join(); o=c
         else:
-            o=T.frill('L%d'%k,radius=rnd.uniform(0.03,0.045),spread=2.2,ruffles=6,amp=0.25,seed=100+k,thick=0.0008)
+            o=T.frill('L%d'%k,radius=rnd.uniform(0.03,0.045),spread=2.2,ruffles=6,amp=0.0,seed=100+k,thick=0.0008)
             bpy.context.view_layer.objects.active=o; bpy.ops.object.modifier_apply(modifier='so')
         a=rnd.uniform(0,6.28); r=rnd.uniform(0,0.045)
         o.location=(math.cos(a)*r,math.sin(a)*r,0.05+k*0.012)

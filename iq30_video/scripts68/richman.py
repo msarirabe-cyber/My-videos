@@ -1,6 +1,6 @@
 """THE RICHEST MAN (scene 8): psx_male_02 body re-clothed as a dark suit + dress shoes, the owner's own
 face sheet (iq30_video/reference/millionaire_faces.jpg, owner OK 2026-12-02) projected onto the front of
-the head (PS1 resolution, nearest), sunglasses + tie built in code."""
+the head (PS1 resolution, nearest). (Owner 2026-12-02: no sunglasses.)"""
 import bpy, bmesh, math, os
 from mathutils import Vector, Matrix
 from common import *
@@ -216,7 +216,7 @@ def texel_world(mesh, px, py, W=512, H=512):
     return out
 
 
-def build(loc=(0, 0, 0), rot_z=0.0, tile='neutral'):
+def build(loc=(0, 0, 0), rot_z=0.0, tile='neutral', shades=False):
     arm, mesh = load_char('m02', 'RichMan', loc=(0, 0, 0), height=1.80, tex=suit_texture())
     set_tex(mesh, bake_face(mesh, suit_texture(), tile))
     # shades: find the face surface in front of the eyes and sit the lenses 3 mm in front of it
@@ -262,4 +262,8 @@ def build(loc=(0, 0, 0), rot_z=0.0, tile='neutral'):
     arm.location += Vector(loc)
     arm.rotation_euler.z = rot_z
     bpy.context.view_layer.update()
+    if not shades:  # owner 2026-12-02: no sunglasses
+        for o in [sh] + list(sh.children):
+            bpy.data.objects.remove(o)
+        sh = None
     return arm, mesh, sh
