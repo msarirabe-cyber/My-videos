@@ -307,11 +307,11 @@ def make_lamp_post(name='LAMPPOST', loc=(0, 0, 0), heading=0.0, height=5.2):
     metal = mat('lamp_metal', (0.08, 0.1, 0.09), rough=0.45, spec=0.5)
     glass = mat('lamp_glass', (1.0, 0.95, 0.8), rough=0.2, spec=0.5)
     bm = bmesh.new()
-    prof = [(0.0, 0.0), (0.16, 0.0), (0.16, 0.06), (0.13, 0.09), (0.12, 0.45), (0.09, 0.55), (0.075, 0.62), (0.07, 0.7), (0.06, height * 0.9), (0.05, height)]
+    prof = [(0.0, 0.0), (0.11, 0.0), (0.11, 0.05), (0.095, 0.08), (0.09, 0.3), (0.075, 0.4), (0.07, 0.5), (0.065, 0.7), (0.06, height * 0.9), (0.05, height)]
     vs = [bm.verts.new((r, 0, z)) for r, z in prof]
     for p, q in zip(vs, vs[1:]): bm.edges.new((p, q))
     bmesh.ops.spin(bm, geom=bm.verts[:] + bm.edges[:], angle=2 * math.pi, steps=12, axis=(0, 0, 1), cent=(0, 0, 0))
-    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     pole = obj_from_bm(bm, name, metal)
     # curved arm: a swept tube
     bm = bmesh.new(); pts = [Vector((0, 0, height - 0.05)), Vector((0.25, 0, height + 0.18)), Vector((0.6, 0, height + 0.22)), Vector((0.9, 0, height + 0.12))]

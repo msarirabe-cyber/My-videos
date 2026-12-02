@@ -50,6 +50,16 @@ def cast(role, seq_fn, start, at, fwd, floor_z, frames=None):
             w = np.exp(-0.5 * ((xs - x) / 3.0) ** 2); out[i] = (w * ys).sum() / w.sum()
         for k, v in zip(kp, out): d_ = v - k.co[1]; k.co[1] = v; k.handle_left[1] += d_; k.handle_right[1] += d_
         fc.update()
+    hipsb = [b.name for b in arm.pose.bones if mocap.canonical(b.name) == 'Hips'][0]
+    for fc in arm.animation_data.action.fcurves:     # root path: one more smoothing pass (foot-planting leaves small kinks)
+        if fc.data_path == f'pose.bones["{hipsb}"].location':
+            kp = [k for k in fc.keyframe_points if S - 12 <= k.co[0] <= E + 12]
+            if len(kp) < 5: continue
+            xs = np.array([k.co[0] for k in kp]); ys = np.array([k.co[1] for k in kp]); out = ys.copy()
+            for i, x in enumerate(xs):
+                w = np.exp(-0.5 * ((xs - x) / 3.0) ** 2); out[i] = (w * ys).sum() / w.sum()
+            for k, v in zip(kp, out): d_ = v - k.co[1]; k.co[1] = v; k.handle_left[1] += d_; k.handle_right[1] += d_
+            fc.update()
     floor_lock(top, ms, floor_z, range(S, E + 1))
     RES[arm.name] = (res, floor_z)
     return arm, ms, ex, res
@@ -185,9 +195,26 @@ if SHOT == '1':
     while top_.parent is not None: top_ = top_.parent
     sc.frame_set(fr(T_HIT)); ws, wf, _ = body_axes(w_arm, fr(T_HIT)); sc.frame_set(fr(T_HIT))
     fh = wpos(w_arm, 'Head') + wf * 0.11 + Vector((0, 0, 0.06))
-    want = Vector((LPX - 0.075 - 0.004, LPY, fh.z))
+    want = Vector((LPX - 0.065 - 0.004, LPY, fh.z))
     top_.location += Vector((want.x - fh.x, want.y - fh.y, 0)); bpy.context.view_layer.update()
-    sc.frame_set(fr(T_HIT)); print('LAMP forehead', wpos(w_arm, 'Head') + wf * 0.11, 'pole x', LPX - 0.075)
+    # then back him off so NO part of his body is ever inside the pole (whole-body clearance >= 3 mm, every frame)
+    import numpy as np
+    PROF = [(0.0, 0.11), (0.05, 0.11), (0.08, 0.095), (0.3, 0.09), (0.4, 0.075), (0.5, 0.07), (0.7, 0.065), (4.68, 0.06), (5.2, 0.05)]
+    def pole_clear(ms_, f):
+        sc.frame_set(f); d_ = dg(); mn = 9.0
+        for o in ms_:
+            e = o.evaluated_get(d_); me = e.to_mesh(); n = len(me.vertices)
+            co = np.empty(n * 3, np.float32); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)
+            M = np.array(o.matrix_world); P_ = co @ M[:3, :3].T + M[:3, 3]; e.to_mesh_clear()
+            z = P_[:, 2] - gz; ok = (z > 0) & (z < 5.2)
+            c = np.hypot(P_[ok, 0] - LPX, P_[ok, 1] - LPY) - np.interp(z[ok], [a for a, _ in PROF], [b for _, b in PROF])
+            if len(c): mn = min(mn, float(c.min()))
+        return mn
+    for it in range(3):
+        mc = min(pole_clear(w_ms, f) for f in range(S, E + 1, 2))
+        if abs(mc - 0.003) < 0.002: break
+        top_.location -= Vector((wf.x, wf.y, 0)).normalized() * (0.003 - mc) * 1.05; bpy.context.view_layer.update()
+    print('LAMP min clearance', round(mc * 1000, 1), 'mm')
     for f in range(S, E + 1):
         sc.frame_set(f); lo_, hi_ = eval_bbox(w_ms)
         if f % 12 == 0 or f == fr(T_HIT): print('LAMPCHK', f, round(hi_.x, 3), 'pole', LPX - 0.075)
@@ -408,7 +435,7 @@ elif SHOT == '4':
         t = (f - S) / FPS + 8.20
         scar.location = (-16.0 + 6.0 * (t - 8.2), -12.75, 0.035); scar.keyframe_insert('location', frame=f)
     sc.frame_set(S); cl_, ch_ = eval_bbox([scar]); print('SIDEWALK CAR y', round(cl_.y, 2), round(ch_.y, 2), 'kerb -14.5, hydrant edge -11.44')
-    c_arm, c_ms, _, _ = cast('driver_blue', seq(('walk', 0.3, 0.3 + (E - S) / FPS + 0.1)), S, (4.6, -10.85), (-1, 0, 0), gz)
+    c_arm, c_ms, _, _ = cast('driver_blue', seq(('walk', 0.3, 0.3 + (E - S) / FPS + 0.1)), S, (2.0, -10.85), (-1, 0, 0), gz)
     cone, cparts = make_cone('CONE_HAT', 0.46); props += cparts
     HB_ = bone(c_arm, 'Head')
     cone.parent = c_arm; cone.parent_type = 'BONE'; cone.parent_bone = HB_
@@ -479,6 +506,25 @@ if '--qa' in sys.argv:
             sc.frame_set(f); lo_, hi_ = eval_bbox(ms); fl.append(lo_.z - fz)
         r['lowest_point_above_floor_cm'] = [round(min(fl) * 100, 1), round(max(fl) * 100, 1)]
         rep['chars'][label] = r
+    # exact clearance to the lamp post (pole = surface of revolution, radius by height), cm; negative = inside
+    lpo = bpy.data.objects.get('LAMPPOST')
+    if lpo is not None:
+        prof = [(0.0, 0.11), (0.05, 0.11), (0.08, 0.095), (0.3, 0.09), (0.4, 0.075), (0.5, 0.07), (0.7, 0.065), (5.2 * 0.9, 0.06), (5.2, 0.05)]
+        def rad(z): 
+            zs = [a for a, _ in prof]; rs = [b for _, b in prof]; return float(np.interp(z, zs, rs))
+        ax = lpo.matrix_world.translation
+        for label, arm, ms, attached in chars:
+            mn = 9.0; mf = None
+            for f in frames:
+                sc.frame_set(f); d_ = dg()
+                for o in ms:
+                    e = o.evaluated_get(d_); me = e.to_mesh(); n = len(me.vertices)
+                    co = np.empty(n * 3, np.float32); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)
+                    M = np.array(o.matrix_world); P_ = co @ M[:3, :3].T + M[:3, 3]; e.to_mesh_clear()
+                    z = P_[:, 2] - ax.z; dxy = np.hypot(P_[:, 0] - ax.x, P_[:, 1] - ax.y); r = np.interp(z, [a for a, _ in prof], [b for _, b in prof])
+                    ok = (z > 0) & (z < 5.2); c = (dxy - r)[ok]
+                    if len(c) and c.min() < mn: mn = float(c.min()); mf = (f, o.name, [round(float(x), 2) for x in P_[ok][int(np.argmin(c))]])
+            rep['chars'][label]['lamppost_clearance_cm'] = (round(mn * 100, 1), mf)
     # body-to-body clearance (characters' meshes, m)
     cl = 9.9
     for i in range(len(chars)):
