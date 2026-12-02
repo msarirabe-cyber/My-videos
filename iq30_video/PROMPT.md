@@ -48,7 +48,8 @@ Stills -> STOP for OK, then preview, frame check and final as UPDATES.md says. M
 - No text anywhere: no letters or numbers on signs, phones, menus or the salon.
 
 ## AUDIO
-Voice loudest. SFX: alarm ringing, window whoosh, clock landing clatter, roommate mumbling, sink water, toilet lid, brushing, happy "mmm". Light playful music bed.\nScenes 6-8 SFX: crowd chanting (nonsense syllables), crunchy chewing, camera shutter and flashes, phone pings and whoosh for hearts, gym grunt, microphone feedback squeal, coin clinking and a roof burst, rocket creak, balloon inflate and rising whoosh, crowd cheer.
+Voice loudest. SFX: alarm ringing, window whoosh, clock landing clatter, roommate mumbling, sink water, toilet lid, brushing, happy "mmm". Light playful music bed.
+Scenes 6-8 SFX: crowd chanting (nonsense syllables), crunchy chewing, camera shutter and flashes, phone pings and whoosh for hearts, gym grunt, microphone feedback squeal, coin clinking and a roof burst, rocket creak, balloon inflate and rising whoosh, crowd cheer.
 Scene 5 SFX: hospital beeps, heart monitor, squeaky shoes, cast wrapping, crutch thuds, lollipop crinkle, automatic doors.
 Scene 2B SFX: whoosh out the window, city ambience, TV static hum + a falling "wah-wah" beep as the graph crashes, door-frame bonk, front door opening.
 Scenes 3-4 SFX: engine and traffic, honks as cars stream past, hard metal smashes, glass shattering, tire screeches, a car spinning out, the bumper skidding, steam hiss, footsteps, car hazard beeps, bank door burst, toilet roll bouncing, quick whoosh on the lunge (cut before contact), stretcher wheels, ambulance doors, bird flutter.
