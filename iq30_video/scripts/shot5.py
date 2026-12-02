@@ -318,7 +318,25 @@ def or_cast():
     sur, sm, se, sres = person('surgeon', (-0.5, -0.95), -90, s, start=T(4.2) - T(1.25) + 1, floor_z=0.02)
     unlock_knees(sres, min_bend=999)
     upright(sur, range(F0, F1 + 1))
+    hold_still(sur, T(4.85), keep=('Neck', 'Head'))     # owner: hands rock-steady while he holds the fork and banana
     return (pat, pm), (sur, sm, se, sres)
+
+def hold_still(arm, f_hold, keep=(), ease_f=5):
+    """from f_hold on, every bone except `keep` holds its pose at f_hold (eased in over ease_f frames), so the hands
+    and what they hold stay perfectly still; only the kept bones (head turns) and the face move."""
+    act = arm.animation_data.action
+    for fc in act.fcurves:
+        if not fc.data_path.startswith('pose.bones'): continue
+        bn = fc.data_path.split('"')[1]
+        if mocap.canonical(bn) in keep: continue
+        v0 = fc.evaluate(f_hold)
+        for k in fc.keyframe_points:
+            f = k.co[0]
+            if f <= f_hold - ease_f: continue
+            w = ease((f - (f_hold - ease_f)) / ease_f)
+            nv = k.co[1] * (1 - w) + v0 * w; d = nv - k.co[1]
+            k.co[1] = nv; k.handle_left[1] += d; k.handle_right[1] += d
+        fc.update()
 
 def hold_props(sur):
     """fork in the right fist, banana in the left, fixed in the palm (Child Of the hand bone)."""
@@ -358,6 +376,12 @@ if SHOT in ('2a', '2b'):
     look_at(sur, range(F0, F1 + 1), tgt, wgt, max_yaw=35, max_pitch=0)
     look_at(pat, range(F0, F1 + 1), lambda f: sur.matrix_world @ sur.pose.bones[bone(sur, 'Head')].head, lambda f: 0.6, max_yaw=40, max_pitch=30)
     polish(sur, sres); polish(pat, None)
+    if '--handcheck' in argv:
+        pts = []
+        for f in range(max(F0, T(4.9)), F1 + 1):
+            sc.frame_set(f); bpy.context.view_layer.update(); pts.append(fork.matrix_world.translation.copy())
+        mv = max((a - b).length for a, b in zip(pts, pts[1:])) if len(pts) > 1 else 0
+        print('HANDCHECK max fork move per frame (mm):', round(mv * 1000, 2), 'total drift (mm):', round((pts[-1] - pts[0]).length * 1000, 2) if pts else 0)
     chars = sm + se + pm
     if '--debug' in argv:
         sc.frame_set(T(5.0)); bpy.context.view_layer.update()
