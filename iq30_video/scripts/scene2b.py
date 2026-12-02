@@ -30,6 +30,23 @@ def seq(*items):
             q.add(n, start=a, end=b, **kw)
         return q
     return f
+def quat_continuous(arm):
+    """flip quaternion keys so consecutive keys are on the same hemisphere (averaging q with -q breaks rotations)."""
+    act = arm.animation_data.action; byb = {}
+    for fc in act.fcurves:
+        if fc.data_path.endswith('rotation_quaternion'): byb.setdefault(fc.data_path, {})[fc.array_index] = fc
+    for dp, fcs in byb.items():
+        if len(fcs) < 4: continue
+        kps = [list(fcs[i].keyframe_points) for i in range(4)]
+        n = min(len(k) for k in kps); prev = None
+        for j in range(n):
+            q = [kps[i][j].co[1] for i in range(4)]
+            if prev is not None and sum(a * b for a, b in zip(q, prev)) < 0:
+                for i in range(4):
+                    k = kps[i][j]; k.co[1] = -k.co[1]; k.handle_left[1] = -k.handle_left[1]; k.handle_right[1] = -k.handle_right[1]
+                q = [-x for x in q]
+            prev = q
+        for i in range(4): fcs[i].update()
 def cast(role, seq_fn, start, at, fwd, floor_z, frames=None):
     arm, ms, ex = load_role(role)
     top = arm
@@ -37,6 +54,7 @@ def cast(role, seq_fn, start, at, fwd, floor_z, frames=None):
     lo_, hi_ = eval_bbox(ms); top.location.z += floor_z - lo_.z; bpy.context.view_layer.update()   # stand on the floor first
     res = apply_facing(arm, seq_fn, start, at, fwd, floor_z)
     upright(arm, frames or range(S, E + 1))
+    quat_continuous(arm)                                        # q and -q are the same rotation: align signs before averaging
     smooth_action(arm, S, E, lambda f: 1.8)                     # owner: no shaking - gaussian over ~7 frames
     act = arm.animation_data.action; ARMB = [b.name for b in arm.pose.bones if any(k in mocap.canonical(b.name) for k in ('Arm', 'Hand', 'Shoulder'))]
     keep = [fc for fc in act.fcurves if not any(f'"{n}"' in fc.data_path for n in ARMB)]
@@ -428,7 +446,7 @@ elif SHOT == '4':
     hingeL.rotation_euler.z = math.radians(-80); hingeR.rotation_euler.z = math.radians(80)
     props += [o for h_, o in split]
     faces.key(ym, S, 'smile'); faces.key(ym, fr(10.9 - 8.2) + S - 1, 'blink'); faces.key(ym, fr(10.9 - 8.2) + S + 3, 'smile')
-    faces.key(ym, fr(11.85 - 8.2) + S - 1, 'sad'); faces.key(ym, fr(12.9 - 8.2) + S - 1, 'blink'); faces.key(ym, fr(12.9 - 8.2) + S + 3, 'sad')
+    faces.key(ym, fr(11.70 - 8.2) + S - 1, 'sad'); faces.key(ym, fr(12.9 - 8.2) + S - 1, 'blink'); faces.key(ym, fr(12.9 - 8.2) + S + 3, 'sad')
     chars.append(('you', you, ym, []))
     # the car driving along the sidewalk (left -> right), the man wearing a traffic cone as a hat (right -> left)
     scar = load_car('wagon', 'CAR_SIDEWALK', color=(0.25, 0.55, 0.3), heading=math.radians(-90))
@@ -452,8 +470,7 @@ elif SHOT == '4':
         g = car if 9.3 < t < 10.6 else cm
         cam_pt = H4c + Vector((-3.0, -1.2, 0.0))     # his right-front: the face turns toward the camera (behind his right shoulder)
         return g.lerp(cam_pt, ss((t - 11.40) / 0.5))
-    look_at(you, range(S, E + 1), look_tgt, lambda f: 1.0, max_yaw=42, max_pitch=10, share=(0.45, 0.55))
-    smooth_action(you, S, E, lambda f: 2.0, paths=('rotation_quaternion',))
+    # (a head-turn layer here broke during the shrug's last frames -> removed; the unsure beat is the real mocap shrug on "weird")
     sc.frame_set(S); H4 = wpos(you, 'Head').copy()
     # camera: over his right shoulder, a slow push toward the street that keeps creeping to the last frame
     for f in range(S, E + 1):
