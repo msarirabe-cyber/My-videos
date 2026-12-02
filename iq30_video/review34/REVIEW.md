@@ -3,7 +3,7 @@
 Reviewer did not make the animation. Judged only from `sheets/` (all 1198 frames), `keyposes/`, `closeups/`, against
 UPDATES.md, CLAUDE.md, PROMPT.md (16:9, PS1 look, no text, hard cuts) and SCENE3_4_PLAN.txt. Frame = round(s*24)+1.
 
-**Overall: NOT READY.** 1 of 15 beats passes cleanly (7b). 4 more pass with problems (1, 6, 9-partly, 11-partly). The big failures:
+**Overall: NOT READY.** 2 of 15 beats pass (1, 7b). 5 partly pass (4a, 5, 6, 9, 11). 8 fail (2, 3, 4b, 7a, 8, 10a, 10b, 12). The big failures:
 the action the voice names is missing or unreadable in 3, 4b, 8, 10a, 10b and 12. No hand in the close-ups really grips
 anything. Faces/poses in 7a look broken, and there are render artifacts in 10b.
 No text, letters or subtitles were seen anywhere (stop sign, bank and ambulance are blank). No motion blur was seen.
