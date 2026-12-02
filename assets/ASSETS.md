@@ -45,6 +45,8 @@ Only **CC BY 4.0** or **CC0** assets go here. No CC BY-NC, no CC BY-SA, no Sketc
 | Buildings | Set of low-poly city buildings to line streets. | `buildings/elbolillo_buildings/Buildings.usdz` | CC BY 4.0 | "Buildings" (https://skfb.ly/oSVnr) by Elbolillo is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 | Kidman Room | Old interior room (wood panels, paintings, shelves, plants, EXIT sign). Owner OKed it for the 30 IQ hospital scene. Blank all sign text (EXIT, warning decals). | `buildings/kidman_room/Kidman_Room.usdz` | CC BY 4.0 | "Kidman Room" (https://skfb.ly/oRNPN) by Veterock is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 | Low poly hospital | Low-poly hospital building exterior (OBJ/FBX + palette texture). Blank any sign text. | `buildings/low_poly_hospital/PublicBuilding_HospitalC.fbx` (+ `.obj`, `Textures/`) | Owner says no credit needed (source not recorded) | No credit line required (per owner). |
+| Low Poly Restaurant Interior Scene | Restaurant interior (USDZ). Blank any sign text. | `buildings/restaurant_interior/Low_Poly_Restaurant_Interior_Scene.usdz` | CC BY 4.0 | "Low Poly Restaurant Interior Scene" (https://skfb.ly/pFKWJ) by GameAssetsFin is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
+| [Viola Desmond] Beauty Salon | Beauty / nail salon interior and front. Blank any sign text and any portrait or photo of a real person. | `buildings/beauty_salon/source/Salon.zip` (unzipped in `salon_inner/`) | CC BY 4.0 | "[Viola Desmond] Beauty Salon" (https://skfb.ly/oQMsy) by circles xr is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 
 ## Props
 | Name | What it is | Path | License | Credit line |
@@ -55,6 +57,9 @@ Only **CC BY 4.0** or **CC0** assets go here. No CC BY-NC, no CC BY-SA, no Sketc
 | Retro TV | Old CRT television. | `props/retro_tv/Retro_TV.usdz` | CC BY 4.0 | "Retro TV" (https://skfb.ly/6SJqq) by Alana G is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 | Scarecrow (low poly) | Low-poly scarecrow (FBX + texture). | `props/scarecrow/source/scarecrow.fbx` (+ `textures/`) | CC BY 4.0 | "scarecrow low poly game ready" (https://skfb.ly/oWGXz) by DynamicSAV is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 | Hospital Bed | Hospital bed (FBX + textures). | `props/hospital_bed/source/BED ASSEST_2.fbx` (+ `textures/`) | CC BY 4.0 | "Hospital Bed" (https://skfb.ly/oEHAz) by Ansh_Singla is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
+| Rocket Toy | Toy rocket - scale up as the launch-pad rocket. | `props/rocket_toy/Rocket_Toy.usdz` | CC BY 4.0 | "Rocket Toy" (https://skfb.ly/oCoJp) by Stgo Design is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
+| Podium | Stage podium. | `props/podium/Podium.usdz` | CC BY 4.0 | "Podium" (https://skfb.ly/oHVrq) by supahot is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
+| Gym Equipment | Gym equipment pack (.blend + texture). | `props/gym_equipment/source/equipment.blend` (+ `textures/`) | CC BY 4.0 | "Gym Equipment" (https://skfb.ly/oMFGO) by Low Poly Models is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 
 ## Vehicles
 | Name | What it is | Path | License | Credit line |
