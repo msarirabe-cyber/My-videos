@@ -32,18 +32,19 @@ tray = obj_from_bm(bm, 'EMPTY_TRAY', tm); tray.location = (3.14, 2.42, cz); tray
 floor_z = down(3.7, 3.1); print('FLOOR', floor_z, 'COUNTER', cz)
 # ---- "You": shots 5/6a at the sink (calm idle + eyes-led head turns), shot 7 a cut-in turned to the room ----
 you, ym, yobj = load_char('you')
-def _s5():
-    q = mocap.Sequence(fps=FPS); q.add('idle_still', start=0.5, end=5.3); return q
-res = apply_facing(you, _s5, S, (3.8, 3.0), (0, -1, 0), floor_z)
-upright(you, range(S, C6B + 1)); chin_down(you, range(S, C6B + 1), 10)
-TRAY = Vector((3.14, 2.42, cz + 0.01)); TOILET = Vector((2.95, 3.53, 0.55))
-def tgt_fn(f): return TRAY if f < C6A else TOILET
-def w_fn(f):
-    t = (f - 1) / FPS
-    if t < 11.75: return ss((t - 10.9) / 0.35) * 0.6        # glance at the counter
-    if t < 13.75: return 0.6 + 0.4 * ss((t - 11.75) / 0.3)  # searches the empty spot
-    return ss((t - 13.85) / 0.4)                            # turns to the toilet ("brownish paste")
-look_at(you, range(S, C6B + 1), tgt_fn, w_fn)
+def _s5():     # owner 2026-12-02: he bends over the sink looking for the toothpaste
+    q = mocap.Sequence(fps=FPS); q.add('look_around', start=0.75, end=3.9); return q
+res = apply_facing(you, _s5, S, (3.75, 3.3), (0, -1, 0), floor_z)
+upright(you, range(S, C6A + 1))
+# shot 6a: turns to the toilet and bends over it (owner 2026-12-02)
+you6, ym6, yobj6 = load_char('you')
+def _s6():
+    q = mocap.Sequence(fps=FPS); q.add('place_object', start=2.2, end=3.7); return q
+res6 = apply_facing(you6, _s6, C6A, (3.5, 3.53), (-1, 0, 0), floor_z)
+upright(you6, range(C6A, C6B + 1))
+for f in (S + 30, C6A + 20):
+    arm_ = you if f < C6A else you6; m_ = ym if f < C6A else ym6
+    sc.frame_set(f); lo_, hi_ = bbox(m_); print('BEND', f, 'head', arm_.matrix_world @ arm_.pose.bones[[b.name for b in arm_.pose.bones if mocap.canonical(b.name) == 'Head'][0]].head, 'lowest', round(lo_.z, 3))
 you7, ym7, yobj7 = load_char('you')
 def _s7():
     q = mocap.Sequence(fps=FPS); q.add('drink_coffee', start=1.25, end=4.4); return q
@@ -64,10 +65,11 @@ for f in range(C7, E + 1):
 HAND = [b.name for b in you.pose.bones if mocap.canonical(b.name) == 'RightHand'][0]
 HEAD = [b.name for b in you7.pose.bones if mocap.canonical(b.name) == 'Head'][0]
 fingers = [b.name for b in you.pose.bones if 'Fingers_R' in b.name and not b.name.endswith('_end')]
-for arm_ in (you, you7):
+for arm_ in (you, you6, you7):
     for f in range(S, E + 1):
         for n in fingers:
             b_ = arm_.pose.bones[n]; b_.rotation_mode = 'XYZ'; b_.rotation_euler = (math.radians(70 if 'Lower' in n else 60), 0, 0); b_.keyframe_insert('rotation_euler', frame=f)
+faces.key(ym6, S, 'sad'); faces.key(ym6, fr(14.3), 'shocked'); faces.key(ym6, fr(14.7), 'neutral')
 faces.key(ym, S, 'neutral'); faces.key(ym, fr(12.06), 'shocked'); faces.key(ym, fr(12.9), 'sad'); faces.key(ym, fr(13.4), 'blink'); faces.key(ym, fr(13.4) + 4, 'sad')
 faces.key(ym7, S, 'smile'); faces.key(ym7, fr(18.55), 'big grin'); faces.key(ym7, fr(19.7), 'blink'); faces.key(ym7, fr(19.7) + 4, 'big grin')
 # ---- toothbrush: in his fist (shots 5, 6a, 7); free-moving in the POV (6b) ----
@@ -98,13 +100,16 @@ for f in range(S, E + 1):
             Mm = Matrix.Translation(grip + side7 * 0.04) @ Matrix((x, y, z)).transposed().to_4x4()
             w = ss((f - (C7 + 6)) / 8); M0 = fist_matrix(you7)
             tb.matrix_world = M0.lerp(Mm, w) if w < 1 else Mm
-        else: tb.matrix_world = fist_matrix(you)
+        else: tb.matrix_world = fist_matrix(you6 if f >= C6A else you)
     tb.keyframe_insert('location', frame=f); tb.keyframe_insert('rotation_quaternion', frame=f)
 for o, v in ((smear, True),):
     for f_, hid in ((S, True), (DIP1, False)):
         o.hide_render = hid; o.keyframe_insert('hide_render', frame=f_)
+for o in yobj6:
+    for f_, hid in ((S, True), (C6A, False), (C6B, True)):
+        o.hide_render = hid; o.keyframe_insert('hide_render', frame=f_)
 for o in yobj:
-    for f_, hid in ((S, False), (C6B, True)):
+    for f_, hid in ((S, False), (C6A, True)):
         o.hide_render = hid; o.keyframe_insert('hide_render', frame=f_)
 for o in yobj7:
     for f_, hid in ((S, True), (C7, False)):
@@ -130,10 +135,10 @@ for f in range(S, E + 1):
     sc.frame_set(f); hd = you7.matrix_world @ you7.pose.bones[HEAD].head
     if f < C6A:      # 5: slow lateral slide along the counter: him -> the empty spot
         u = ease((f - S) / (C6A - S))
-        put(f, Vector((2.75, 3.3, 1.62)).lerp(Vector((2.85, 3.0, 1.42)), u), Vector((3.8, 3.0, 1.45)).lerp(Vector((3.2, 2.45, 1.02)), ss((f - fr(11.9)) / 26)), 22)
+        put(f, Vector((2.7, 3.55, 1.75)).lerp(Vector((2.8, 3.3, 1.6)), u), Vector((3.7, 2.95, 1.2)).lerp(Vector((3.35, 2.6, 1.0)), ss((f - fr(11.9)) / 26)), 22)
     elif f < C6B:    # 6a: over-the-shoulder push toward the toilet
         u = ease((f - C6A) / (C6B - C6A))
-        put(f, Vector((4.35, 3.75, 1.7)).lerp(Vector((4.1, 3.6, 1.6)), u), Vector((3.3, 3.3, 0.9)).lerp(Vector((2.95, 3.53, 0.6)), u), 20)
+        put(f, Vector((3.3, 2.78, 1.4)).lerp(Vector((3.22, 2.92, 1.3)), u), Vector((3.2, 3.53, 0.9)).lerp(Vector((3.05, 3.53, 0.65)), u), 20)
     elif f < C7:     # 6b: POV into the bowl, slow push down
         u = ease((f - C6B) / (C7 - C6B))
         put(f, pov_cam[0].lerp(pov_cam[0] + Vector((-0.06, 0, -0.12)), u), pov_cam[1], 32)
@@ -160,9 +165,11 @@ if '--check' in sys.argv:
     os._exit(0)
 if MODE == 'ps1':
     ps1_apply(setm, 128, 0.5); ps1.textures([blob, water, cup, tray, tb, smear], 32); ps1.wobble([o for o in setm])
-for f in range(F0, F1 + 1):
+STEP = int(os.environ.get('STEP', 1))
+for f in range(F0, F1 + 1, STEP):
+    if os.path.exists(f'{OUT}/ps1_{f:04d}.png'): continue
     sc.frame_set(f)
     if MODE == 'raw': render(f'{OUT}/raw_{f:04d}.png', 960, 540, 16)
     else:
-        render(f'{OUT}/lo_{f:04d}.png', 480, 270, 16); ps1.post(f'{OUT}/lo_{f:04d}.png', f'{OUT}/ps1_{f:04d}.png', (960, 540))
+        render(f'{OUT}/lo_{f:04d}.png', 480, 270, 8); ps1.post(f'{OUT}/lo_{f:04d}.png', f'{OUT}/ps1_{f:04d}.png', (960, 540))
 os._exit(0)
