@@ -117,8 +117,8 @@ if SHOT == '10b':
     x_stop = rear_x + 1.05 + 0.2
     medics = []
     for r, side, seed in (('medic_1', -1, 1), ('medic_2', 1, 2)):
-        items = [dict(clip='run_jog', start=0.5, end=0.5 + (t_in - A0) / FPS), dict(clip='idle_still', start=1.0, end=1.0 + (A1 - t_in) / FPS, blend=0.4)]
-        a2, ms2, ex2, res2 = person(r, items, A0, (LX - 3.0, VY + side * 0.78), -90, CURB_H, fix_upright=False)
+        items = [dict(clip='run_jog', start=1.0, end=1.0 + (t_in - A0) / FPS), dict(clip='idle_still', start=1.0, end=1.0 + (A1 - t_in) / FPS, blend=0.4)]
+        a2, ms2, ex2, res2 = person(r, items, A0, (LX - 3.0, VY + side * (0.66 if side < 0 else 0.78)), -90, CURB_H, fix_upright=False)
         dx = (x_stop + 0.15) - res2.hips[t_in - A0, 0]
         res2.hips = res2.hips + np.array([dx, 0, 0]); mocap.write_action(res2.T, res2.M, res2.hips, A0, res2.action.name)
         upright(a2, range(A0, A1 + 1)); medics.append((r, side, seed, a2, ms2, ex2, res2))
@@ -135,7 +135,8 @@ if SHOT == '10b':
     for r, side, seed, a2, ms2, ex2, res2 in medics:
         T = res2.T; P = mocap.target_fk(T, res2.M, res2.hips)
         hand = 'Right' if side < 0 else 'Left'          # facing -X: the +Y side is the right hand
-        tgt = np.array([[sx(A0 + i) + 0.30, VY + side * 0.38, CURB_H + 0.78 + 0.16 + 0.06] for i in range(len(res2.M))])
+        shx = P[:, T.map[hand + 'Arm'], 0]
+        tgt = np.array([[min(max(shx[i] - 0.18, sx(A0 + i) - 0.68), sx(A0 + i) - 0.05), VY + side * 0.38, CURB_H + 0.78 + 0.16 + 0.06] for i in range(len(res2.M))])
         w = np.clip((np.arange(len(res2.M)) - (t_in + 4 - A0)) / 6.0, 0, 1)[:, None]        # let go as it slides in
         tgt = tgt * (1 - w) + P[:, T.map[hand + 'Hand']] * w
         res2.M = mocap.arm_ik(T, res2.M, res2.hips, hand, tgt, P)

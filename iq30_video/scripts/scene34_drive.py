@@ -139,6 +139,8 @@ sc['grips'] = json.dumps([[arm.name, s, [steer[0].name], 1, END] for s in ('Left
 sc['contacts'] = json.dumps([[arm.name, o.name] for o in car['parts'] if o.name.endswith(('_seat', '_steer', '_dash'))] + [[arm.name, car['body'].name]])
 json.dump({'passes': [(p, s) for p, s in passes], 'S2': S2, 'S3': S3, 'END': END}, open(os.path.join(OUT, 'drive_info.json'), 'w'))
 
+from shot34 import smooth_heads
+smooth_heads()
 # ---------------- PS1 pass + render ----------------
 allcar = [o for c in [car] + traffic for o in c['parts']]
 if MODE in ('ps1', 'blend'):

@@ -103,8 +103,29 @@ def make_cam(fn, f0, f1):
 def light_day():
     world((0.62, 0.72, 0.9), 0.9); return sun((48, 0, 150), 3.2, (1.0, 0.94, 0.84))
 
+def smooth_heads(sigma=1.6):
+    sc = bpy.context.scene
+    for arm in [o for o in sc.objects if o.type == 'ARMATURE' and o.animation_data and o.animation_data.action]:
+        act = arm.animation_data.action
+        for pb in arm.pose.bones:
+            if mocap.canonical(pb.name) not in ('Head', 'Neck', 'Spine', 'Spine1', 'Spine2'): continue
+            fcs = [act.fcurves.find('pose.bones["%s"].rotation_quaternion' % pb.name, index=i) for i in range(4)]
+            if any(fc is None for fc in fcs): continue
+            f0 = int(min(fc.keyframe_points[0].co[0] for fc in fcs)); f1 = int(max(fc.keyframe_points[-1].co[0] for fc in fcs))
+            q = np.array([[fc.evaluate(f) for fc in fcs] for f in range(f0, f1 + 1)])
+            for t in range(1, len(q)):
+                if (q[t] * q[t - 1]).sum() < 0: q[t] *= -1
+            r = int(3 * sigma) + 1; pad = np.concatenate([2 * q[:1] - q[r:0:-1], q, 2 * q[-1:] - q[-2:-r - 2:-1]])
+            qs = mocap.smooth(pad, sigma)[r:r + len(q)]; qs /= np.linalg.norm(qs, axis=1, keepdims=True)
+            for i, fc in enumerate(fcs):
+                fc.keyframe_points.clear(); fc.keyframe_points.add(len(qs))
+                fc.keyframe_points.foreach_set('co', np.stack([np.arange(f0, f1 + 1, dtype=float), qs[:, i]], 1).ravel())
+                for kp in fc.keyframe_points: kp.interpolation = 'LINEAR'
+                fc.update()
+
 def finish(OUT, F0, F1, MODE, set_objs, other_objs, char_meshes, STEP=1, samples=1):
     sc = bpy.context.scene
+    smooth_heads()
     if MODE in ('ps1', 'blend'):
         ps1_apply([o for o in set_objs if o.type == 'MESH'], 128, 0.5)
         oo = [o for o in other_objs if o.type == 'MESH']

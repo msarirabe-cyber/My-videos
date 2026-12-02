@@ -38,7 +38,6 @@ if SHOT == '5':
                                            dict(clip='idle_still', start=0.5, end=0.5 + 1.6, blend=0.4)],
                             A0, (FX - 1.1, y0 - 6.0), 180, CURB_H)
     faces.key(ms, A0, 'neutral'); faces.blinks(ms, A0, A1, FPS, seed=5); chars += ms + ex
-    look_at(a, range(turn_f + 8, A1 + 1), lambda f: c['root'].matrix_world.translation + Vector((0, 0, 1.2)), lambda f: ease((f - turn_f - 8) / 8), max_yaw=70)
     def camfn(f, u):
         y = y0 - v * (f - A0) / FPS
         return Vector((0.2, y - 3.5 - 1.0 * u, 1.35)), Vector((x + 0.4, y - 1.0 - 1.2 * u, 1.0)), 22
@@ -120,7 +119,7 @@ if SHOT == '8':
     T = res.T; P = mocap.target_fk(T, res.M, res.hips); ih = T.map['RightHand']
     seg = range(t_reach - A0, min(len(P), t_reach - A0 + int(1.2 * FPS)))
     k = max(seg, key=lambda i: np.linalg.norm(P[i, ih, :2] - P[i, T.map['Hips'], :2]))
-    d = np.array(fp) + np.array([0.36, 0.0, 0.0]) - P[k, ih]; d[2] = 0
+    d = np.array(fp) + np.array([0.46, 0.0, 0.0]) - P[k, ih]; d[2] = 0
     res.hips = res.hips + d; P = mocap.target_fk(T, res.M, res.hips)
     w = np.array([ease((i - (k - 8)) / 6.0) * (1 - ease((i - (k + 10)) / 5.0)) for i in range(len(P))])[:, None]
     grip_pt = np.array(fp) + np.array([0.035, -0.02, 0.0])
@@ -188,7 +187,8 @@ if SHOT == '9':
     roll.location = p0; roll.scale = (0, 0, 0); roll.keyframe_insert('scale', frame=t_roll - 1); roll.keyframe_insert('location', frame=t_roll - 1)
     sc.frame_set(t_roll + 1); hv = (a.matrix_world @ a.pose.bones[0].head); sc.frame_set(t_roll - 1); hv = (hv - a.matrix_world @ a.pose.bones[0].head) * (FPS / 2)
     hv.z = 0; rdir = hv.normalized() if hv.length > 0.1 else Vector((1, 0, 0))
-    roll.scale = (1, 1, 1); p = p0.copy(); v = rdir * 3.0 + Vector((0, 0, 0.5)); rx = 0.0; rest = False
+    p0 = p0 - rdir * 0.32
+    roll.scale = (1, 1, 1); p = p0.copy(); v = rdir * 2.6 + Vector((0, 0, 0.3)); rx = 0.0; rest = False
     for f in range(t_roll, A1 + 1):
         if not rest:
             v.z -= 9.81 / FPS; p += v / FPS; rx += Vector((v.x, v.y)).length / FPS / 0.0585
