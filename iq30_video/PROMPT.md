@@ -26,10 +26,11 @@ Stills -> STOP for OK, then preview, frame check and final as UPDATES.md says. M
 - Sets: street = `assets/buildings/low_road/` with `old_apartment_building` and shop fronts; highway = `assets/buildings/modular_bridge/`; bank = `assets/buildings/low_poly_bank/` (blank its sign); empty lot with tall grass for the scarecrow.
 - Scarecrow: `assets/props/scarecrow/`.
 - Props built in code (realistic shapes, PS1-textured): white one-way arrows painted on the road, blank red octagon stop sign on a pole, wristwatches, ski mask, bulging sack + toilet rolls, kitchen knife, stretcher, crash bits (dented panels, a dropped bumper, steam puffs).
+- Crashes (owner): a bit aggressive - hard impacts, spins, a flipped car, shattered glass, smoke - but every driver is shown unhurt. Car bodies dent/crumple at the impact point (shape keys or a deform), pieces never pass through each other.
 - No gore: the knife never touches anyone on screen; only the scarecrow, clean, with straw.
 
 ## AUDIO
 Voice loudest. SFX: alarm ringing, window whoosh, clock landing clatter, roommate mumbling, sink water, toilet lid, brushing, happy "mmm". Light playful music bed.
-Scenes 3-4 SFX: engine and traffic, honks as cars stream past, soft crunch bumps, steam hiss, footsteps, car hazard beeps, bank door burst, toilet roll bouncing, quick whoosh on the lunge (cut before contact), stretcher wheels, ambulance doors, bird flutter.
+Scenes 3-4 SFX: engine and traffic, honks as cars stream past, hard metal smashes, glass shattering, tire screeches, a car spinning out, the bumper skidding, steam hiss, footsteps, car hazard beeps, bank door burst, toilet roll bouncing, quick whoosh on the lunge (cut before contact), stretcher wheels, ambulance doors, bird flutter.
 
 Commit after every stage. Use the cheapest model that can do the job.
