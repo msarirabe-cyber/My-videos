@@ -5,11 +5,13 @@ import bpy, bmesh, math, os
 from mathutils import Vector, Matrix
 from common import *
 
-SHEET = REPO + '/iq30_video/reference/millionaire_faces.jpg'
+SHEET = REPO + '/iq30_video/reference/millionaire_faces_front.jpg'  # owner's front-view sheet (Gemini), 3x3 tiles
+TW, TH = 298, 400
 # tile origins in the sheet (pixels) - neutral, smile, big grin, shocked (row 2), sad, angry
-TILES = {'neutral': (0, 0), 'blink': (222, 0), 'smile': (444, 0), 'grin': (668, 0)}
+TILES = {n: ((i % 3) * 299, (i // 3) * 400) for i, n in enumerate(
+    ['neutral', 'blink', 'smile', 'grin', 'shocked', 'scream', 'sad', 'angry', 'closed'])}
 # landmarks in the NEUTRAL tile (sheet px): left eye, right eye, mouth centre
-PH = [(50.0, 180.0), (120.0, 177.5), (92.5, 270.0)]
+PH = [(104.0, 187.5), (190.0, 187.5), (150.0, 287.5)]  # same in every tile
 # same landmarks on the model head (world x, z at height 1.80 m)
 MO = [(-0.032, 1.7035), (0.032, 1.7035), (0.0, 1.6317)]
 MODEL_SKIN = (190, 136, 114)
@@ -43,6 +45,8 @@ def suit_texture():
             return tuple(int(c * 0.45) for c in (r, g, b))
         return (r, g, b)
     region(0.0, 0.0, 0.38, 0.33, hair)
+    # remove the model's own beard/stubble on the jaw and neck (the owner's face is clean-shaven)
+    region(0.0, 0.262, 0.17, 0.33, lambda r, g, b: (196, 140, 118) if lum(r, g, b) < 0.5 else (r, g, b))
     out = os.path.join(TEXCACHE, 'richman_suit.png')
     im.save(out)
     return out
@@ -53,7 +57,7 @@ def face_png(tile='neutral', width=112):
     from PIL import Image, ImageFilter
     im = Image.open(SHEET).convert('RGB')
     ox, oy = TILES[tile]
-    t = im.crop((ox, oy, ox + 224, oy + 340))
+    t = im.crop((ox, oy, ox + TW, oy + TH))
     a = Image.new('L', t.size)
     tp, ap = t.load(), a.load()
     for y in range(t.height):
@@ -68,12 +72,12 @@ def face_png(tile='neutral', width=112):
     # colour-match: scale the photo so its cheek colour equals the model's face skin colour
     import numpy as np
     arr = np.asarray(t).astype(float)
-    cheek = arr[200:230, 60:100].reshape(-1, 3).mean(0)
+    cheek = arr[int(TH * 0.58):int(TH * 0.65), int(TW * 0.25):int(TW * 0.37)].reshape(-1, 3).mean(0)
     target = np.array(MODEL_SKIN)
     arr = np.clip(arr * (target / cheek), 0, 255).astype('uint8')
     t = Image.fromarray(arr)
     t.putalpha(a)
-    h = int(width * 340 / 224)
+    h = int(width * TH / TW)
     t = t.resize((width, h), Image.BILINEAR)
     out = os.path.join(TEXCACHE, 'face_%s.png' % tile)
     t.save(out)
@@ -97,7 +101,7 @@ def bake_face(mesh, base_tex, tile='neutral'):
     from PIL import Image
     atlas = np.asarray(Image.open(base_tex).convert('RGB')).astype(float)
     H, W = atlas.shape[:2]
-    ph = Image.open(face_png(tile, width=224))
+    ph = Image.open(face_png(tile, width=TW))
     pha = np.asarray(ph).astype(float)
     pH, pW = pha.shape[:2]
     cu, cv = _affine()
@@ -132,13 +136,13 @@ def bake_face(mesh, base_tex, tile='neutral'):
                     continue
                 p = P[0] * l1 + P[1] * l2 + P[2] * l3
                 # oval face mask (brow-top to chin), soft 25 % edge
-                e = ((p.x - 0.0) / 0.066) ** 2 + ((p.z - 1.668) / 0.092) ** 2
+                e = ((p.x - 0.0) / 0.085) ** 2 + ((p.z - 1.655) / 0.105) ** 2
                 w = max(0.0, min(1.0, (1.0 - e) / 0.25))
                 if w <= 0:
                     continue
                 u = cu[0] * p.x + cu[1] * p.z + cu[2]
                 v = cv[0] * p.x + cv[1] * p.z + cv[2]
-                iu, iv = int(u / 224 * pW), int(v / 340 * pH)
+                iu, iv = int(u / TW * pW), int(v / TH * pH)
                 if not (0 <= iu < pW and 0 <= iv < pH):
                     continue
                 c = pha[iv, iu]

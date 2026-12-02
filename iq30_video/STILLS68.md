@@ -16,7 +16,7 @@ All stills: `iq30_video/stills68/` (each has a `_ps1.png` twin = the PS1 pass). 
 ## Characters - model file for each
 | Character | Model file | Change |
 |---|---|---|
-| Richest man (8) | assets/characters/psx/psx_male_02/source/Walking.fbx + owner face sheet iq30_video/reference/millionaire_faces.jpg | dark navy suit jacket, charcoal trousers, black shoes (no sunglasses, owner); face baked into the atlas (neutral + smile shown) |
+| Richest man (8) | assets/characters/psx/psx_male_02/source/Walking.fbx + owner face sheet iq30_video/reference/millionaire_faces_front.jpg (owner front-view sheet) | dark navy suit jacket, charcoal trousers, black shoes (no sunglasses, owner); face baked into the atlas (neutral + smile shown) |
 | Protest leader, protester 4, gym influencer, floating guy | assets/characters/psx/psx_high_school/source/Sketchfab_2020_12_11_17_17_43.fbx | jacket/sleeve/trouser recolours; influencer has broader chest/arms |
 | Protester 2, man at the desk | assets/characters/psx/psx_man/source/misha.rar (Smoking.fbx) | trouser recolours |
 | Protester 3, protester 5, passerby, waiter, vendor, launch worker | assets/characters/psx/psx_male_02/source/Walking.fbx | jacket/trouser/tee recolours |
