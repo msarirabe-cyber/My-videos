@@ -1,0 +1,162 @@
+{
+ "shot": "4",
+ "frames": [
+  198,
+  322
+ ],
+ "chars": {
+  "you": {
+   "height_m": 1.752,
+   "jitter_pos_mm_max": 1.33,
+   "jitter_rot_deg_max": 0.29,
+   "jitter_worst_bones": [
+    [
+     "Wrist_L",
+     1.3
+    ],
+    [
+     "Wrist_R",
+     1.1
+    ],
+    [
+     "Head_end",
+     0.9
+    ],
+    [
+     "Forearm_L",
+     0.5
+    ]
+   ],
+   "jitter_hist": [
+    121,
+    4,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "jitter_frames": 0,
+   "joint_limit_frames": {},
+   "self_intersection": {
+    "l_thigh x r_thigh": 85
+   },
+   "floor_penetration_frames": 0,
+   "inside_props": {},
+   "foot_slide_cm": {
+    "Left": [
+     0.9,
+     0.0
+    ],
+    "Right": [
+     3.7,
+     0.0
+    ]
+   },
+   "lowest_point_above_floor_cm": [
+    -0.5,
+    0.8
+   ],
+   "lamppost_clearance_cm": [
+    900.0,
+    null
+   ],
+   "mesh_leg_overlap_frames": [
+    29,
+    29,
+    0,
+    []
+   ]
+  },
+  "cone_man": {
+   "height_m": 1.774,
+   "jitter_pos_mm_max": 5.44,
+   "jitter_rot_deg_max": 0.34,
+   "jitter_worst_bones": [
+    [
+     "mixamorig:LeftHand",
+     5.4
+    ],
+    [
+     "mixamorig:RightHand",
+     5.3
+    ],
+    [
+     "mixamorig:RightArm",
+     5.3
+    ],
+    [
+     "mixamorig:Head",
+     5.2
+    ]
+   ],
+   "jitter_hist": [
+    65,
+    48,
+    6,
+    1,
+    5,
+    0,
+    0
+   ],
+   "jitter_frames": 12,
+   "joint_limit_frames": {},
+   "self_intersection": {
+    "l_foot x r_foot": 8,
+    "l_shin x r_foot": 2,
+    "r_shin x l_foot": 2
+   },
+   "floor_penetration_frames": 0,
+   "inside_props": {},
+   "foot_slide_cm": {
+    "Left": [
+     1.3,
+     0.0
+    ],
+    "Right": [
+     1.6,
+     0.0
+    ]
+   },
+   "lowest_point_above_floor_cm": [
+    -0.6,
+    0.9
+   ],
+   "lamppost_clearance_cm": [
+    43.1,
+    [
+     198,
+     "driver_blue_Male_W_Jacket",
+     [
+      2.23,
+      -10.91,
+      0.08
+     ]
+    ]
+   ],
+   "mesh_leg_overlap_frames": [
+    69,
+    74,
+    25,
+    [
+     203,
+     204,
+     211,
+     217,
+     218,
+     225,
+     231,
+     239,
+     245,
+     246
+    ]
+   ]
+  }
+ },
+ "camera": {
+  "jitter_mm_max": 0.05,
+  "still_frames": 0
+ },
+ "contacts": {},
+ "min_bbox_gap_between_characters_m": 8.125
+}

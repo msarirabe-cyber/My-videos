@@ -1,0 +1,76 @@
+{
+ "shot": "3",
+ "frames": [
+  140,
+  197
+ ],
+ "chars": {
+  "you": {
+   "height_m": 1.753,
+   "jitter_pos_mm_max": 10.12,
+   "jitter_rot_deg_max": 1.85,
+   "jitter_worst_bones": [
+    [
+     "Wrist_R",
+     10.1
+    ],
+    [
+     "Arm_R",
+     10.1
+    ],
+    [
+     "Head_end",
+     10.1
+    ],
+    [
+     "Head",
+     10.1
+    ]
+   ],
+   "jitter_hist": [
+    39,
+    8,
+    5,
+    0,
+    3,
+    2,
+    1
+   ],
+   "jitter_frames": 11,
+   "joint_limit_frames": {},
+   "self_intersection": {
+    "l_thigh x r_thigh": 61
+   },
+   "floor_penetration_frames": 0,
+   "inside_props": {},
+   "foot_slide_cm": {
+    "Left": [
+     1.8,
+     0.0
+    ],
+    "Right": [
+     2.3,
+     0.0
+    ]
+   },
+   "lowest_point_above_floor_cm": [
+    -0.6,
+    0.9
+   ],
+   "mesh_leg_overlap_frames": [
+    29,
+    29,
+    1,
+    [
+     143
+    ]
+   ]
+  }
+ },
+ "camera": {
+  "jitter_mm_max": 0.0,
+  "still_frames": 0
+ },
+ "contacts": {},
+ "min_bbox_gap_between_characters_m": 9.9
+}

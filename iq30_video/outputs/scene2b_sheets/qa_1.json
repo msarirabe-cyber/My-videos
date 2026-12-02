@@ -1,0 +1,297 @@
+{
+ "shot": "1",
+ "frames": [
+  1,
+  86
+ ],
+ "chars": {
+  "you": {
+   "height_m": 1.743,
+   "jitter_pos_mm_max": 0.4,
+   "jitter_rot_deg_max": 0.09,
+   "jitter_worst_bones": [
+    [
+     "Head_end",
+     0.4
+    ],
+    [
+     "Forearm_R",
+     0.3
+    ],
+    [
+     "Arm_R",
+     0.2
+    ],
+    [
+     "Wrist_R",
+     0.2
+    ]
+   ],
+   "jitter_hist": [
+    86,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "jitter_frames": 0,
+   "joint_limit_frames": {},
+   "self_intersection": {
+    "l_thigh x r_thigh": 97
+   },
+   "floor_penetration_frames": 0,
+   "inside_props": {},
+   "foot_slide_cm": {
+    "Left": [
+     0.4,
+     0.0
+    ],
+    "Right": [
+     4.5,
+     0.0
+    ]
+   },
+   "lowest_point_above_floor_cm": [
+    -0.1,
+    0.1
+   ],
+   "lamppost_clearance_cm": [
+    900.0,
+    null
+   ],
+   "mesh_leg_overlap_frames": [
+    29,
+    29,
+    0,
+    []
+   ]
+  },
+  "lamp_walker": {
+   "height_m": 1.714,
+   "jitter_pos_mm_max": 2.74,
+   "jitter_rot_deg_max": 0.38,
+   "jitter_worst_bones": [
+    [
+     "mixamorig:LeftHandThumb4_end",
+     2.7
+    ],
+    [
+     "mixamorig:LeftHandIndex3",
+     2.7
+    ],
+    [
+     "mixamorig:LeftHandIndex4",
+     2.7
+    ],
+    [
+     "mixamorig:LeftHandIndex2",
+     2.7
+    ]
+   ],
+   "jitter_hist": [
+    49,
+    30,
+    7,
+    0,
+    0,
+    0,
+    0
+   ],
+   "jitter_frames": 7,
+   "joint_limit_frames": {},
+   "self_intersection": {},
+   "floor_penetration_frames": 0,
+   "inside_props": {},
+   "foot_slide_cm": {
+    "Left": [
+     1.2,
+     0.0
+    ],
+    "Right": [
+     2.8,
+     0.0
+    ]
+   },
+   "lowest_point_above_floor_cm": [
+    -0.6,
+    0.9
+   ],
+   "lamppost_clearance_cm": [
+    0.3,
+    [
+     62,
+     "driver_red_Character.001",
+     [
+      2.56,
+      -11.36,
+      0.57
+     ]
+    ]
+   ],
+   "mesh_leg_overlap_frames": [
+    64,
+    73,
+    3,
+    [
+     4,
+     11,
+     18
+    ]
+   ]
+  },
+  "hose_man": {
+   "height_m": 1.843,
+   "jitter_pos_mm_max": 0.22,
+   "jitter_rot_deg_max": 0.26,
+   "jitter_worst_bones": [
+    [
+     "mixamorig:HeadTop_End",
+     0.2
+    ],
+    [
+     "mixamorig:LeftHand",
+     0.2
+    ],
+    [
+     "mixamorig:LeftForeArm",
+     0.1
+    ],
+    [
+     "mixamorig:Head",
+     0.1
+    ]
+   ],
+   "jitter_hist": [
+    86,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "jitter_frames": 0,
+   "joint_limit_frames": {},
+   "self_intersection": {},
+   "floor_penetration_frames": 0,
+   "inside_props": {},
+   "foot_slide_cm": {
+    "Left": [
+     1.4,
+     0.0
+    ],
+    "Right": [
+     1.7,
+     0.0
+    ]
+   },
+   "lowest_point_above_floor_cm": [
+    -0.2,
+    0.4
+   ],
+   "lamppost_clearance_cm": [
+    900.0,
+    null
+   ],
+   "mesh_leg_overlap_frames": [
+    69,
+    74,
+    0,
+    []
+   ]
+  },
+  "hydrant_man": {
+   "height_m": 1.331,
+   "jitter_pos_mm_max": 1.21,
+   "jitter_rot_deg_max": 0.28,
+   "jitter_worst_bones": [
+    [
+     "mixamorig:Spine",
+     1.2
+    ],
+    [
+     "mixamorig:LeftForeArm",
+     1.2
+    ],
+    [
+     "mixamorig:LeftArm",
+     1.2
+    ],
+    [
+     "mixamorig:Spine1",
+     1.2
+    ]
+   ],
+   "jitter_hist": [
+    85,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "jitter_frames": 0,
+   "joint_limit_frames": {},
+   "self_intersection": {},
+   "floor_penetration_frames": 4,
+   "inside_props": {},
+   "foot_slide_cm": {
+    "Left": [
+     4.4,
+     0.0
+    ],
+    "Right": [
+     2.7,
+     0.0
+    ]
+   },
+   "lowest_point_above_floor_cm": [
+    -0.6,
+    0.9
+   ],
+   "lamppost_clearance_cm": [
+    465.7,
+    [
+     86,
+     "walker_yellow_Character.001",
+     [
+      -2.11,
+      -11.04,
+      0.94
+     ]
+    ]
+   ],
+   "mesh_leg_overlap_frames": [
+    64,
+    73,
+    0,
+    []
+   ]
+  }
+ },
+ "camera": {
+  "jitter_mm_max": 1.5,
+  "still_frames": 0
+ },
+ "contacts": {
+  "toothbrush handle through his right fist (fist centre to handle axis; hand radius ~25 mm)": {
+   "frames": 86,
+   "max_gap_mm": 0.0,
+   "min_gap_mm": 0.0
+  },
+  "hose nozzle in his right fist": {
+   "frames": 86,
+   "max_gap_mm": 0.5,
+   "min_gap_mm": 0.0
+  },
+  "leash end inside his closed right fist (gap = depth inside the fist, must be > 0)": {
+   "frames": 86,
+   "max_gap_mm": 17.2,
+   "min_gap_mm": 17.2
+  }
+ },
+ "min_bbox_gap_between_characters_m": 0.568
+}
