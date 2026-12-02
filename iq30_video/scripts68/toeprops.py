@@ -120,7 +120,7 @@ def nail_mat(kind='healthy'):
         cr.elements[1].position = 0.84
         cr.elements[1].color = (0.84, 0.60, 0.52, 1)    # pink nail bed
         e = cr.elements.new(0.88)
-        e.color = (0.95, 0.91, 0.82, 1)                 # white free edge
+        e.color = (0.93, 0.86, 0.66, 1)                 # creamy free edge
         e = cr.elements.new(0.15)
         e.color = (0.86, 0.60, 0.56, 1)
         b.inputs['Roughness'].default_value = 0.25
@@ -158,15 +158,15 @@ def nail_mat(kind='healthy'):
     return m
 
 
-def make_nail(foot, i, kind='healthy', name=None, nu=14, nv=18):
+def make_nail(foot, i, kind='healthy', name=None, nu=14, nv=18, size=1.0):
     """Nail plate that sits ON the toe: bottom surface ray-cast onto the skin (+0.2 mm),
     rounded tip outline, free edge overhanging, transverse ridges, solid thickness."""
     tree = _bvh(foot)
     x, yb, L, r = TOES[i]
     tip = toe_tip(i)
     thick = 0.0007 if kind == 'healthy' else 0.0034
-    W = r * 1.5 * (1.1 if kind != 'healthy' else 1.0)
-    Ln = (L * 0.18 + r * 0.75) * (1.12 if kind != 'healthy' else 1.0)
+    W = r * 1.5 * (1.1 if kind != 'healthy' else 1.0) * min(size, 1.15)
+    Ln = (L * 0.18 + r * 0.75) * (1.12 if kind != 'healthy' else 1.0) * size
     y0 = tip.y + r * 0.95 - Ln * 0.86
     rows_top, rows_bot, vals = [], [], []
     rnd = random.Random(7 + i)
@@ -272,7 +272,7 @@ def clipping(name='Clipping', width=0.017, band=0.0026, thick=0.0006, kind='heal
                 # transverse curve (the nail was curved over the toe)
                 z = -(x / (width * 0.6)) ** 2 * 0.004 + dz
                 verts.append((x, y, z))
-                nailv.append((0.95 if j > nv / 2 else 0.88) if kind == 'healthy' else (0.55 if j > nv / 2 else 0.4))
+                nailv.append((0.95 if j > nv / 2 else 0.87) if kind == 'healthy' else (0.55 if j > nv / 2 else 0.4))
     nt_ = (nu + 1) * (nv + 1)
     idx = lambda k, j, b=0: b + k * (nv + 1) + j
     for k in range(nu):
@@ -507,15 +507,16 @@ def lettuce(name='Lettuce', r=0.075, seed=5):
     m = frill_mat('Lettuce', (0.45, 0.72, 0.25), (0.35, 0.62, 0.12))
     leaves = []
     for layer in range(3):
-        n = 7 + layer * 2
+        n = 6 + layer * 2
         for k in range(n):
-            f = frill('%s_l%d_%d' % (name, layer, k), radius=r * (0.95 + 0.15 * layer), spread=1.5,
-                      ruffles=7, amp=0.22, seed=seed * 100 + layer * 10 + k, thick=0.0008)
+            f = frill('%s_l%d_%d' % (name, layer, k), radius=r * (1.25 + 0.2 * layer), spread=2.6,
+                      ruffles=7, amp=0.3, seed=seed * 100 + layer * 10 + k, thick=0.0008)
             f.data.materials[0] = m
-            a = k / n * 2 * math.pi + layer * 0.4
-            # leaf grows from the base, curling up around the core
-            f.location = (math.cos(a) * r * 0.15, math.sin(a) * r * 0.15, 0.004)
-            f.rotation_euler = (math.radians(60 - layer * 12), 0, a - math.pi / 2)
+            a = k / n * 2 * math.pi + layer * 0.5
+            # leaf grows from the base and wraps up around the core: length up, face outward
+            rr = r * (0.55 + 0.12 * layer)
+            f.location = (math.cos(a) * rr, math.sin(a) * rr, -r * 0.5)
+            f.rotation_euler = (math.radians(90 - 12 - 10 * layer), 0, a + math.pi / 2)
             f.parent = core
             leaves.append(f)
     return core, leaves

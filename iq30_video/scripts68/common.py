@@ -209,6 +209,14 @@ def render(path, res=(960, 540), samples=24, ps1=True, ps1_scale=2):
     bpy.ops.render.render(write_still=True)
     if ps1:
         nearest_all()
+        # PS1 textures: shrink every texture to <= 128 px (nearest sampling set above)
+        for img in bpy.data.images:
+            try:
+                w, h = img.size
+                if w > 128 and h > 0 and img.source == 'FILE':
+                    img.scale(128, max(1, int(128 * h / w)))
+            except Exception:
+                pass
         lo = path.replace('.png', '_lo.png')
         sc.render.resolution_x, sc.render.resolution_y = res[0] // ps1_scale, res[1] // ps1_scale
         sc.render.filepath = lo

@@ -22,5 +22,8 @@ Low poly hospital building: no credit required (per owner). Modified: PS1-style 
 "Low Poly Restaurant Interior Scene" (https://skfb.ly/pFKWJ) by GameAssetsFin is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: PS1-style textures, sign text removed.
 "[Viola Desmond] Beauty Salon" (https://skfb.ly/oQMsy) by circles xr is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: sign text and portraits removed, PS1-style textures.
 "Podium" (https://skfb.ly/oHVrq) by supahot is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: PS1-style textures.
-Millionaire head (owner upload millionaire.zip): credit line to be added by Code from the model's license file.
+Richest man's face (scene 8): the owner's own photo face sheet (upload "millionaire.zip", really a JPEG), used with the owner's permission. Put on PSXPROP male character 02 (no credit required, per owner). Modified: re-clothed as a dark suit, face sheet baked into the texture, sunglasses added.
+"psx man" (https://skfb.ly/p897x) by petya-petyavich is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: recoloured trousers (extras).
+"High School Character | PS1 PSX" (https://skfb.ly/pNXuE) by crimsongcat is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: re-clothed / recoloured (extras).
+"Lopwoly rigged hand in PSX/PS1 style" (https://skfb.ly/oABs6) by Alexander Snitko is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: posed to pinch a toenail clipping.
 Motion capture: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), created with funding from NSF EIA-0196217.
