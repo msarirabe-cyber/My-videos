@@ -1,6 +1,6 @@
 # POV: The Whole World Has 30 IQ (long-form) - instructions for Claude Code
 
-**READ `UPDATES.md` AND `CLAUDE.md` FIRST AND FOLLOW EVERY RULE**, except the overrides below. This video is made scene by scene; each scene has its own SCENEn_PLAN.txt and voice file. Current scene: **SCENE2_PLAN.txt** with `scene2_alarm_voice.mp3`.
+**READ `UPDATES.md` AND `CLAUDE.md` FIRST AND FOLLOW EVERY RULE**, except the overrides below. This video is made scene by scene; each scene has its own SCENEn_PLAN.txt and voice file. Scenes so far: **SCENE2_PLAN.txt** with `scene2_alarm_voice.mp3`; **SCENE3_4_PLAN.txt** with `scene3_4_voice.mp3` (current).
 Stills -> STOP for OK, then preview, frame check and final as UPDATES.md says. Mocap for ALL body movement, hands grip what they hold, nothing floats / nothing clips, scans on every frame + QA_REPORT.md + independent review.
 
 ## OVERRIDES FOR THIS VIDEO
@@ -20,7 +20,16 @@ Stills -> STOP for OK, then preview, frame check and final as UPDATES.md says. M
 - Street below the window: `assets/buildings/old_apartment_building/`.
 - Small props built in code, realistic shapes but PS1-textured: twin-bell alarm clock, toothbrush, empty toothpaste spot on the shelf.
 
+## SCENES 3-4 (commute + crime wave) - extra characters, sets, props
+- Extras: recolored/re-clothed copies of the PSX characters in `assets/characters/psx/` (psx_man, psx_high_school, psx_rigged_low_poly, psx_male_02 with new clothes): drivers, 2 highway walkers, 3 businessmen in suits, masked car thief, bank thief, attacker, 2 medics in uniforms. Each clearly different. Not psx_ronald (photo face) or the schoolgirl.
+- Vehicles: `assets/vehicles/lowpoly_cars/` (3 cars - recolor copies for traffic and crashes; his car is one of them), `assets/vehicles/ps1_bus/`, `assets/vehicles/white_van_ps1/` (also the AMBULANCE: add a red stripe and roof light bar, no text). Blank all badges, plates and the bus destination sign.
+- Sets: street = `assets/buildings/low_road/` with `old_apartment_building` and shop fronts; highway = `assets/buildings/modular_bridge/`; bank = `assets/buildings/low_poly_bank/` (blank its sign); empty lot with tall grass for the scarecrow.
+- Scarecrow: `assets/props/scarecrow/`.
+- Props built in code (realistic shapes, PS1-textured): white one-way arrows painted on the road, blank red octagon stop sign on a pole, wristwatches, ski mask, bulging sack + toilet rolls, kitchen knife, stretcher, crash bits (dented panels, a dropped bumper, steam puffs).
+- No gore: the knife never touches anyone on screen; only the scarecrow, clean, with straw.
+
 ## AUDIO
 Voice loudest. SFX: alarm ringing, window whoosh, clock landing clatter, roommate mumbling, sink water, toilet lid, brushing, happy "mmm". Light playful music bed.
+Scenes 3-4 SFX: engine and traffic, honks as cars stream past, soft crunch bumps, steam hiss, footsteps, car hazard beeps, bank door burst, toilet roll bouncing, quick whoosh on the lunge (cut before contact), stretcher wheels, ambulance doors, bird flutter.
 
 Commit after every stage. Use the cheapest model that can do the job.

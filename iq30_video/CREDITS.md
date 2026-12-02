@@ -5,4 +5,11 @@ PSXPROP male character 02 (rigged): no credit required (per owner). Modified: fa
 "Modern apartment interior" (https://skfb.ly/pCV6K) by Katydid is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: PS1-style textures.
 "Bathroom Interior" (https://skfb.ly/6tLK9) by Oguz Kaya is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: PS1-style textures.
 "Old Apartment Building" (https://skfb.ly/oG6Us) by jimbogies is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: PS1-style textures.
+"lowpoly cars" (https://skfb.ly/oOYtn) by Wardster is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: recolored, PS1-style textures.
+"White Van - PS1 Low Poly" (https://skfb.ly/oETWr) by Wersaus33 is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: also repainted as an ambulance.
+"PS1 styled bus" (https://skfb.ly/pB8Du) by Medmamuang is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: sign text removed.
+"Low road" (https://skfb.ly/oIzIB) by Yarelon is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: PS1-style textures.
+"Modular Bridge ( low Poly ) Game Ready." (https://skfb.ly/pAyOt) by Salah3D is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: PS1-style textures.
+"Low Poly Bank" (https://skfb.ly/orWpr) by Virginia Vidonis is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: sign removed, PS1-style textures.
+"scarecrow low poly game ready" (https://skfb.ly/oWGXz) by DynamicSAV is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: PS1-style textures.
 Motion capture: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), created with funding from NSF EIA-0196217.

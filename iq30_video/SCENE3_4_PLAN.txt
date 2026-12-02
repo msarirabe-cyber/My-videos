@@ -1,0 +1,41 @@
+POV: THE WHOLE WORLD HAS 30 IQ - SCENES 3+4 "THE COMMUTE" + "THE CRIME WAVE" - SHOT PLAN
+Voice: scene3_4_voice.mp3 (48.89 s; two ElevenLabs takes spliced at 37.50 s - the stabbing line is the re-take with "ATTACKER" and "INSTEAD" stressed). Times from Whisper - re-check. Scene length 49.90 s.
+16:9, PS1 look, HARD CUTS between shots, gentle purposeful camera inside each shot, never still, no motion blur, never the same move in two shots in a row.
+Base look: bright daylight (shots 7a-7b: the light shifts to evening to show two hours passing - story beat).
+"You" = psx_walk_cycle_man, driving one of the lowpoly cars. Extras = recolored/re-clothed copies of the PSX characters (see PROMPT.md). No text anywhere (signs, plates, bank front, bus destination, ambulance all blank).
+
+SCENE 3 - THE COMMUTE
+1. 0.00-3.30 "Then you hit the road to go to work, and it's wild." FOCUS: his car.
+   He pulls out from in front of the apartment building onto the street (low road set); camera rises from behind the car to reveal the busy road ahead with traffic. Crane up.
+2. 3.30-6.10 "You wonder why so many people are going the other way," FOCUS: his face.
+   Through the windshield: hands on the wheel (both hands, fingers wrapped), puzzled face (face: confused) as cars stream TOWARD him, swerving past both sides. Slow push-in on the face.
+3. 6.10-9.55 "but you're on a one-way street, so you don't think much of it." FOCUS: the road arrows.
+   High wide shot looking down the street: big white arrows painted on the asphalt all point the opposite way; he's the only car going the wrong way. At ~8.3 ("don't think much") he shrugs. Slow pull-back / rise.
+4a. 9.55-12.45 "On the way, you see hundreds of car accidents," FOCUS: the crashes.
+   Slow side dolly along the roadside past a long line of crumpled cars (recolored lowpoly cars + van), hoods dented, steam puffs; drivers stand beside their cars, unhurt, scratching heads. No injuries, no blood.
+4b. 12.45-16.50 "which only increase with all the dumb driving decisions everyone's making." FOCUS: a new crash happening.
+   A car does a dumb move (turns straight into a parked bus); soft cartoon bump at ~13.3 ("increase"), bumper drops off, a second car bumps into it at ~14.4 ("dumb driving"). Drivers get out fine. Camera eases in from a low angle.
+5. 16.50-18.60 "Cars are driving on the sidewalks," FOCUS: the car on the sidewalk.
+   A car rolls along the sidewalk past shop fronts at ~17.2; a pedestrian calmly steps into a doorway to let it pass. Side tracking alongside the car.
+6. 18.60-22.55 "while people stroll down the middle of the highway, waving at traffic." FOCUS: the two walkers.
+   Highway (modular bridge set): two people stroll down the centre line, waving happily at ~21.0 ("waving") as cars swerve around them. Slow push from behind them, slightly low.
+7a. 22.55-26.90 "A group of impatient businessmen wait at a stop sign for two hours," FOCUS: the businessmen.
+   Three men in suits stand at a corner stop sign, tapping feet, checking watches (fingers on the watch wrist). From ~25.9 ("two hours") the shadows sweep across the ground and the sky turns to evening - time passing, no clock text. Slow lateral dolly along the three.
+7b. 26.90-28.70 "waiting for it to say 'go.'" FOCUS: the sign.
+   Low angle past the businessmen's shoulders up to the stop sign: a BLANK red octagon (no letters). They stare at it hopefully. Slow push-in on the sign.
+
+SCENE 4 - THE CRIME WAVE (daylight again)
+8. 28.70-33.40 "The criminals are out and about, but they're doing a terrible job at crime." FOCUS: a criminal.
+   A masked guy creeps up to a parked car, yanks the wrong handle (the fuel flap), at ~31.9 ("terrible") the hazard lights blink and he flinches back and runs. Slow pull-back.
+9. 33.40-37.40 "A thief robs a bank and runs off with a sack of toilet paper." FOCUS: the sack.
+   The thief bursts out of the bank (low poly bank, blank front) at ~34.3 holding a bulging sack over his shoulder (fingers gripping the neck); at ~36.4 ("toilet paper") a toilet roll falls out and bounces after him. Camera follows the roll.
+10a. 37.40-38.60 "There's a stabbing," FOCUS: the attacker.
+   A guy with a kitchen knife (fingers around the handle) lunges toward a figure standing in the tall grass of an empty lot (just a dark shape - we don't see it's a scarecrow yet). HARD CUT before the knife reaches it. No contact shown.
+10b. 38.60-43.50 "but the medics rush the ATTACKER to the hospital INSTEAD." FOCUS: the attacker on the stretcher.
+   Two medics run him on a stretcher to the ambulance (the white van made into an ambulance). ~40.0 ("ATTACKER") close on his confused face, sitting up on the stretcher, still holding nothing. ~42.2 ("INSTEAD") the doors shut on him. Camera tracks with the stretcher, then pushes in on the doors.
+11. 43.50-47.30 "But it's okay, because he actually stabbed a scarecrow." FOCUS: the scarecrow.
+   Back to the empty lot: reveal pan from the trampled grass up to the scarecrow on its pole, knife stuck in its chest, a little straw poking out at ~46.5 ("scarecrow"). No blood.
+12. 47.30-49.90 "The scarecrow is fine." FOCUS: the scarecrow's face.
+   Slow push-in on its stitched smile; a single straw drifts down; a bird lands on its arm. Still moving on the last frame (voice ends 48.62).
+
+FACES: "You" confused in shot 2, shrug face in 3; businessmen impatient; attacker confused in 10b. Blink every 2-6 s.
