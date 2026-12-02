@@ -39,6 +39,9 @@ Only **CC BY 4.0** or **CC0** assets go here. No CC BY-NC, no CC BY-SA, no Sketc
 | Barranco Bar | Bar interior (low-poly PS1 style - upgrade materials and lighting to match the realistic look). | `buildings/barranco_bar/source/bar_end.fbx` | CC BY 4.0 | "Barranco Bar \| PS1 Environment(Optimized/Mobile)" (https://skfb.ly/pCKOz) by McPato is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 | Gas station | Gas station with fuel pumps, canopy and small shop (fridges, shelves, slush machine). **Model is inside a .rar** - extract with `pip install unrar-cffi` (or rarfile + unrar); if that fails, ask the owner for the Sketchfab "glTF" download. | `buildings/gas_station/source/Gas_station.rar` (+ `textures/`) | CC BY 4.0 | "Gas station" (https://skfb.ly/oDunZ) by Elbolillo is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 | Jail Cell | Prison cell with bars. | `buildings/jail_cell/scene.gltf` | CC BY 4.0 | "Jail Cell" (https://skfb.ly/6SSSV) by urbanmasque is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
+| Low Poly Bank | Low-poly bank building (FBX + palette texture). Remove/blank any sign text. | `buildings/low_poly_bank/source/Banca.fbx` (+ `textures/`) | CC BY 4.0 | "Low Poly Bank" (https://skfb.ly/orWpr) by Virginia Vidonis is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
+| Low road | Low-poly road / street set. | `buildings/low_road/Low_road.usdz` | CC BY 4.0 | "Low road" (https://skfb.ly/oIzIB) by Yarelon is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
+| Modular Bridge (low poly) | Modular low-poly road bridge / highway pieces (GLB + textures). | `buildings/modular_bridge/source/bridge roads.glb` (+ `textures/`) | CC BY 4.0 | "Modular Bridge ( low Poly ) Game Ready." (https://skfb.ly/pAyOt) by Salah3D is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 
 ## Props
 | Name | What it is | Path | License | Credit line |
@@ -47,6 +50,7 @@ Only **CC BY 4.0** or **CC0** assets go here. No CC BY-NC, no CC BY-SA, no Sketc
 | Apple | Photoscanned apple. | `props/apple/scene.gltf` | CC BY 4.0 | This work is based on "Apple" (https://sketchfab.com/3d-models/apple-da0cfd4c6a4e41c5aaf06797b463235b) by Moshe Caine (https://sketchfab.com/mosheca) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) |
 | Garden/Lawn Relaxing Chair | Lawn chair. | `props/lawn_chair/source/Chair fbx.fbx` | CC BY 4.0 | "Garden/Lawn Relaxing Chair VaibhavJoshiDesigns" (https://skfb.ly/oOSxV) by VaibhavJoshiDesigns is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 | Retro TV | Old CRT television. | `props/retro_tv/Retro_TV.usdz` | CC BY 4.0 | "Retro TV" (https://skfb.ly/6SJqq) by Alana G is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
+| Scarecrow (low poly) | Low-poly scarecrow (FBX + texture). | `props/scarecrow/source/scarecrow.fbx` (+ `textures/`) | CC BY 4.0 | "scarecrow low poly game ready" (https://skfb.ly/oWGXz) by DynamicSAV is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 
 ## Vehicles
 | Name | What it is | Path | License | Credit line |
@@ -57,6 +61,8 @@ Only **CC BY 4.0** or **CC0** assets go here. No CC BY-NC, no CC BY-SA, no Sketc
 | Generic 70s Police Cruiser (+ Civilian Sedan) | 1970s police car and a civilian sedan. | `vehicles/police_cruiser_70s/Generic_70s_Police_Cruiser.usdz` | CC BY 4.0 | "Generic 70s Police Cruiser (+ Civillian Sedan)" (https://skfb.ly/oPXZM) by TapeREC is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 | Fire Truck | Modern fire truck. | `vehicles/fire_truck/source/fire truck.glb` | CC BY 4.0 | "Fire Truck" (https://skfb.ly/oxUMS) by amongus is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 | Police car | Modern police car. | `vehicles/police_car_modern/Police_car.usdz` | CC BY 4.0 | "Police car" (https://skfb.ly/6RrGy) by SpatialNeglect is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
+| White Van - PS1 Low Poly | PS1-style white box van (FBX + photo texture). Can be turned into the ambulance: add a red stripe and a built roof light bar, no text. | `vehicles/white_van_ps1/source/van_ps1.fbx` (+ `textures/`) | CC BY 4.0 | "White Van - PS1 Low Poly" (https://skfb.ly/oETWr) by Wersaus33 is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
+| PS1 styled bus | PS1-style city bus (GLB + textures). Blank the destination sign text. | `vehicles/ps1_bus/source/Bus.glb` (+ `textures/`) | CC BY 4.0 | "PS1 styled bus" (https://skfb.ly/pB8Du) by Medmamuang is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 
 ## Animals
 | Name | What it is | Path | License | Credit line |
@@ -76,6 +82,9 @@ Only **CC BY 4.0** or **CC0** assets go here. No CC BY-NC, no CC BY-SA, no Sketc
 
 ## Left out on purpose
 - "Lost Judgement - Court" (https://skfb.ly/pEEAx) by ChaoAniki - ripped from the SEGA game "Lost Judgment"; the uploader cannot license it as CC BY. Do not use.
+- "Sus Car - PS1 Car" and "Yellow Taxi/Cab - PS1 Car" by MoiDev - CC BY-SA, not allowed. Do not use.
+- "Ambulance with Interior" by AxiØm and "Low Poly Modular Parking Lot" by Nico Perry - CC BY-NC, not allowed. Do not use.
+- "PS1 BMW M3 GTS (NFS The Run)" by YourLocalJavaCarDealer - texture comes from the game Need for Speed: The Run and carries real BMW badges; ripped game asset + real brand. Do not use.
 - "Boeing 757-200 Icelandair Cockpit" by VTX - CC BY-NC-SA, not allowed (monetized channel). Do not use.
 | Model | Where it is | Why |
 |---|---|---|
