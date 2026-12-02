@@ -80,60 +80,31 @@ if SHOT in ('7a', '7b'):
     make_cam(camfn, A0, A1)
 
 if SHOT == '8':
-    # parked maroon coupe at the left curb; fuel flap on its right rear quarter (built: 16 x 12 cm hinged door)
+    # owner change 2026-12-02: the masked thief CREEPS along the sidewalk toward a parked car (crouched, tiptoeing,
+    # looking left and right), at ~31.9 ("terrible") he trips and falls FLAT ON HIS FACE (arms out), lies there.
+    # The car stays untouched. Slow pull-back that keeps drifting through the fall.
+    # (no clip has "finger to the lips" - left out, UPDATES 2026-11-29 rule 1)
     c = make_drive_car('coupe2', 'PARKED_THEFT', (0.45, 0.12, 0.12)); others += c['parts']
-    cx, cy = -2.55, 12.0; c['root'].location = (cx, cy, 0); c['root'].rotation_euler.z = math.radians(180)   # nose +Y
+    cx, cy = -2.55, 16.0; c['root'].location = (cx, cy, 0); c['root'].rotation_euler.z = math.radians(180)
     bpy.context.view_layer.update()
-    flap_local = Vector((Wd + 0.002, L * 0.62, 0.82))      # root space: +X side is the car's right when nose is +Y?
-    M = c['root'].matrix_world
-    fm = mat('flap_paint', (0.42, 0.11, 0.11), rough=0.4, spec=0.5)
-    bm = build34._bev_box((0.012, 0.16, 0.12), 0.004, 1); flap = obj_from_bm(bm, 'FUEL_FLAP', fm)
-    hinge = bpy.data.objects.new('FLAP_HINGE', None); sc.collection.objects.link(hinge)
-    # the flap sits on the body side facing the sidewalk? he comes from the road side (x > cx): use the road side
-    side_pt = M @ Vector((-Wd - 0.004, -L * 0.62, 0.80)); hinge.location = side_pt + Vector((0, 0.08, 0)); flap.parent = hinge; flap.location = (0, -0.08, 0)
-    others.append(flap)
-    t_pull, t_haz = fr(30.9), fr(31.9)
-    hinge.rotation_euler = (0, 0, 0); hinge.keyframe_insert('rotation_euler', frame=t_pull)
-    hinge.rotation_euler = (0, 0, math.radians(-75)); hinge.keyframe_insert('rotation_euler', frame=t_pull + 6)
-    # hazard lights: 4 amber lenses at the corners, blinking 1.5 Hz from 31.9
-    am = bpy.data.materials.new('hazard'); am.use_nodes = True; bsd = am.node_tree.nodes['Principled BSDF']
-    bsd.inputs['Base Color'].default_value = (1, 0.45, 0.05, 1); bsd.inputs['Emission Color'].default_value = (1, 0.5, 0.05, 1)
-    for k, (lx, ly) in enumerate(((-Wd + 0.15, -L + 0.02), (Wd - 0.15, -L + 0.02), (-Wd + 0.15, L - 0.02), (Wd - 0.15, L - 0.02))):
-        bm = build34._bev_box((0.16, 0.03, 0.07), 0.01, 1); o = obj_from_bm(bm, 'HAZ_%d' % k, am)
-        o.parent = c['root']; o.location = (lx, ly + (0.012 if ly > 0 else -0.012), 0.62); others.append(o)
-    for f in range(A0, A1 + 1):
-        on = f >= t_haz and ((f - t_haz) % 16) < 8
-        bsd.inputs['Emission Strength'].default_value = 8.0 if on else 0.0; bsd.inputs['Emission Strength'].keyframe_insert('default_value', frame=f)
-        for fc in am.node_tree.animation_data.action.fcurves:
-            for kp in fc.keyframe_points: kp.interpolation = 'CONSTANT'
-    # thief: creeps from the road toward the flap, reaches with the right hand, flinches, runs off up the street
-    bpy.context.view_layer.update(); fp = hinge.matrix_world.translation
-    start = (fp.x + 2.6, fp.y + 0.1)
-    t_reach = fr(30.4)
-    items = [dict(clip='walk_sneaky_2', start=6.0, end=6.0 + (t_reach - A0) / FPS * 0.8, speed=0.8),
-             dict(clip='pass_object', start=1.2, end=2.4, blend=0.35),
-             dict(clip='surprised', start=4.45, end=4.95, blend=0.25),
-             dict(clip='run_start', start=0.2, end=1.6, blend=0.25, turn=180), dict(clip='run', start=1.0, end=2.5, blend=0.3)]
-    a, ms, ex, res = person('car_thief', items, A0, start, -90, fix_upright=False)
-    # line him up so that at the peak of the reach his right hand is ON the flap edge (fingers hook it)
-    T = res.T; P = mocap.target_fk(T, res.M, res.hips); ih = T.map['RightHand']
-    seg = range(t_reach - A0, min(len(P), t_reach - A0 + int(1.2 * FPS)))
-    k = max(seg, key=lambda i: np.linalg.norm(P[i, ih, :2] - P[i, T.map['Hips'], :2]))
-    d = np.array(fp) + np.array([0.46, 0.0, 0.0]) - P[k, ih]; d[2] = 0
-    res.hips = res.hips + d; P = mocap.target_fk(T, res.M, res.hips)
-    w = np.array([ease((i - (k - 8)) / 6.0) * (1 - ease((i - (k + 10)) / 5.0)) for i in range(len(P))])[:, None]
-    grip_pt = np.array(fp) + np.array([0.035, -0.02, 0.0])
-    res.M = mocap.arm_ik(T, res.M, res.hips, 'Right', P[:, ih] * (1 - w) + grip_pt * w, P)
-    from shot34 import clamp_wrists; clamp_wrists(res); mocap.write_action(T, res.M, res.hips, A0, res.action.name)
-    upright(a, range(A0, A1 + 1)); print('REACH frame', A0 + k)
-    t_pull = A0 + k
-    hinge.animation_data_clear()
-    hinge.rotation_euler = (0, 0, 0); hinge.keyframe_insert('rotation_euler', frame=t_pull - 2)
-    hinge.rotation_euler = (0, 0, math.radians(-75)); hinge.keyframe_insert('rotation_euler', frame=t_pull + 5)
-    faces.key(ms, A0, 'neutral')
-    chars += ms + ex
+    t_fall = fr(31.0)                                    # fall clip starts here; he hits the ground ~31.9-32.4
+    sx0, sy0 = -ROAD_W / 2 - 1.3, cy - 9.5
+    items = [dict(clip='walk_sneaky_2', start=6.2, end=6.2 + (t_fall - A0) / FPS * 0.85, speed=0.85),
+             dict(clip='fall_on_face', start=1.7, end=6.0, blend=0.3)]
+    a, ms, ex, res = person_travel('car_thief', items, A0, (sx0, sy0), (0.0, 1.0), A0 + 6, t_fall - 2, CURB_H)
+    # eyes lead: small head turns left / right while creeping (allowed on top of mocap)
+    def tgt(f):
+        sc.frame_set(f); hp = a.matrix_world @ a.pose.bones[0].head
+        side = -1.6 if ((f - A0) // 26) % 2 == 0 else 1.6
+        return hp + Vector((side, 2.5, 0.9))
+    look_at(a, range(A0, t_fall - 4), tgt, lambda f: 0.7 * (1 - ease((f - t_fall + 14) / 10.0)), max_yaw=45, max_pitch=10)
+    faces.key(ms, A0, 'neutral'); chars += ms + ex
     def camfn(f, u):
-        e = ease(u); return Vector((fp.x + 3.2 + 1.3 * e, fp.y - 3.6 - 1.4 * e, 1.5 + 0.4 * e)), Vector((fp.x + 0.6, fp.y + 0.4 + 1.2 * e, 1.0)), 28 - 4 * e
+        sc.frame_set(f); hp = a.matrix_world @ a.pose.bones[0].head
+        e = ease(u)
+        pos = Vector((sx0 + 3.6 + 1.6 * e, sy0 + 2.2 + 3.2 * e, 1.25 + 0.9 * e))
+        look = Vector((hp.x, hp.y + 0.4, 0.75 * (1 - ease((f - t_fall - 12) / 14.0)) + 0.35))
+        return pos, look, 28 - 4 * e
     make_cam(camfn, A0, A1)
 
 if SHOT == '9':
@@ -160,28 +131,32 @@ if SHOT == '9':
         hg.rotation_euler = (0, 0, math.radians(sgn * -88)); hg.keyframe_insert('rotation_euler', frame=t_out + 6)
         leaves.append(hg)
     dc = (dlo + dhi) / 2; print('DOOR', dlo, dhi, 'FX', FX)
-    # thief starts inside (hidden by the walls), bursts out (+X), turns onto the sidewalk and runs up the street (+Y)
-    items = [dict(clip='idle_still', start=0.5, end=0.5 + (t_out - 4 - A0) / FPS), dict(clip='run', start=0.6, end=1.8, blend=0.25), dict(clip='run', start=0.7, end=1.8, blend=0.3), dict(clip='run', start=0.7, end=1.8, blend=0.3)]   # the clip's straight stretch (it turns back after ~1.9 s)
-    a, ms, ex, res = person_travel('bank_thief', items, A0, (dc.x - 0.7, dc.y), (1.0, 0.0), t_out + 4, t_out + 30, CURB_H)
+    # owner change 2026-12-02: he bursts out of the door and RUNS the whole shot without stopping (straight out across
+    # the sidewalk and the street); camera CLOSE in front of him, retreating at his speed (front retreat), slightly low.
+    items = [dict(clip='idle_still', start=0.5, end=0.5 + (t_out - 4 - A0) / FPS)] + [dict(clip='run_short', start=0.0, end=None, blend=0.25 if i == 0 else 0.08) for i in range(5)]
+    a, ms, ex, res = person_travel('bank_thief', items, A0, (dc.x - 0.7, dc.y), (1.0, 0.0), t_out + 4, A1, CURB_H)
+    faces.key(ms, A0, 'neutral')
     chars += ms + ex
     # sack over the RIGHT shoulder: right wrist pinned above the shoulder, sack hangs behind on the back
     T = res.T; P = mocap.target_fk(T, res.M, res.hips)
     sh = P[:, T.map['RightArm']]; nk = P[:, T.map['Neck']] if T.j('Neck') is not None else P[:, T.map['Head']]
-    up = np.array([0, 0, 1.0]); fwd = np.cross(up, (sh - nk) / np.linalg.norm(sh - nk, axis=1)[:, None]); tgt = sh + (sh - nk) * 0.55 + up * 0.04 + fwd * 0.14
+    up = np.array([0, 0, 1.0]); fwd = np.cross(up, (sh - nk) / np.linalg.norm(sh - nk, axis=1)[:, None]); tgt = sh + (sh - nk) * 0.15 + up * 0.11 + fwd * 0.02   # fist on top of the shoulder
     res.M = mocap.arm_ik(T, res.M, res.hips, 'Right', tgt, P)
     from shot34 import clamp_wrists; clamp_wrists(res); mocap.write_action(T, res.M, res.hips, A0, res.action.name)
     set_qa(contacts=[[a.name, o.name] for o in bank if o.name.startswith(('struttura', 'SERRAMENTI', 'VETRI'))])
     sack, sk = make_sack('SACK'); others += sk
     hb = hand_bone(a, 'Right')
-    con = sack.constraints.new('CHILD_OF'); con.target = a; con.subtarget = hb
+    sb = [b.name for b in a.pose.bones if mocap.canonical(b.name) == 'Spine2'][0]
+    con = sack.constraints.new('CHILD_OF'); con.target = a; con.subtarget = sb          # rides on his back; the fist holds its neck
     bpy.context.scene.frame_set(A0); bpy.context.view_layer.update()
     Mh = a.matrix_world @ a.pose.bones[hb].matrix
     # neck of the sack in the palm (5 cm along the hand), body hanging behind the shoulder
     # the gathered neck sits IN the palm (centre of the curled fingers + thumb); the bag hangs down his back
     def bh(n): return a.matrix_world @ a.pose.bones[n].head
     palm = (bh('mixamorig:RightHandIndex1') + bh('mixamorig:RightHandPinky1') + bh('mixamorig:RightHandThumb2') + bh('mixamorig:RightHandMiddle2')) / 4
-    sack.matrix_world = Matrix.Translation(palm + Vector((0, 0, 0.035))) @ Matrix.Rotation(math.radians(160), 4, Vector((1, 0, 0)).cross(Vector((0, 0, 1))).normalized() if False else 'X')
-    con.inverse_matrix = Mh.inverted()
+    hang = Vector((-0.55, 0.0, -0.83)).normalized()          # he faces +X: the bag hangs down his back
+    sack.matrix_world = Matrix.Translation(palm) @ hang.to_track_quat('-Z', 'Y').to_matrix().to_4x4()
+    con.inverse_matrix = (a.matrix_world @ a.pose.bones[sb].matrix).inverted()
     set_qa(grips=[[a.name, 'Right', [sack.name], A0, A1]], contacts=[[a.name, o.name] for o in sk])
     import grip34
     grip34.autogrip(a, 'Right', sk, list(range(A0, A1 + 1, 3)) + [A1], sign=-1.0)
@@ -192,7 +167,8 @@ if SHOT == '9':
     sc.frame_set(t_roll + 1); hv = (a.matrix_world @ a.pose.bones[0].head); sc.frame_set(t_roll - 1); hv = (hv - a.matrix_world @ a.pose.bones[0].head) * (FPS / 2)
     hv.z = 0; rdir = hv.normalized() if hv.length > 0.1 else Vector((1, 0, 0))
     p0 = p0 - rdir * 0.32
-    roll.scale = (1, 1, 1); p = p0.copy(); v = rdir * 2.6 + Vector((0, 0, 0.3)); rx = 0.0; rest = False
+    roll.scale = (1, 1, 1); p = p0.copy(); v = rdir * 1.8 + Vector((0, 0, 0.3)); rx = 0.0; rest = False
+    trail = []
     for f in range(t_roll, A1 + 1):
         if not rest:
             v.z -= 9.81 / FPS; p += v / FPS; rx += Vector((v.x, v.y)).length / FPS / 0.0585
@@ -204,14 +180,32 @@ if SHOT == '9':
         ground_here = CURB_H if p.x < -ROAD_W / 2 else 0.0
         if p.z < ground_here + 0.0585: p.z = ground_here + 0.0585
         roll.location = p; roll.rotation_euler = (rx, 0, math.atan2(rdir.y, rdir.x)); roll.keyframe_insert('location', frame=f); roll.keyframe_insert('rotation_euler', frame=f); roll.keyframe_insert('scale', frame=f)
+        trail.append((f, p.copy(), ground_here))
+    # paper unrolling behind the roll: a 10 cm strip lying ON the ground, each piece appears as the roll passes it
+    pm = mat('tp_paper', (0.93, 0.93, 0.9), rough=0.85, spec=0.1)
+    landed = [t for t in trail if t[1].z <= t[2] + 0.06]
+    for (f1, p1, g1), (f2, p2, g2) in zip(landed, landed[1:]):
+        if (p2 - p1).length < 0.01: continue
+        d = (p2 - p1); d.z = 0; d.normalize(); n = Vector((-d.y, d.x, 0)) * 0.055
+        bm = bmesh.new(); vs = [bm.verts.new(v) for v in (Vector((p1.x, p1.y, g1 + 0.002)) - n, Vector((p2.x, p2.y, g2 + 0.002)) - n, Vector((p2.x, p2.y, g2 + 0.002)) + n, Vector((p1.x, p1.y, g1 + 0.002)) + n)]
+        bm.faces.new(vs); o = obj_from_bm(bm, 'TP_STRIP_%d' % f1, pm); others.append(o)
+        o.hide_render = True; o.keyframe_insert('hide_render', frame=f2 - 1); o.hide_render = False; o.keyframe_insert('hide_render', frame=f2)
+    hp_path = []
+    for f in range(A0, A1 + 1):
+        sc.frame_set(f); hp_path.append(list(a.matrix_world @ a.pose.bones[0].head))
+    hp_path = mocap.smooth(np.array(hp_path), 4.0)
     def camfn(f, u):
-        # up the sidewalk, looking back at the door through the gap between the porch columns; retreats as he
-        # runs toward it; the eye goes door -> thief -> the roll bouncing after him
-        sc.frame_set(f); hp = a.matrix_world @ a.pose.bones[0].head
-        rpos = roll.matrix_world.translation.copy() if f >= t_roll else hp
-        e = ease(u); w1 = ease((f - t_out + 2) / 12.0); w2 = ease((f - t_roll) / 10.0)
-        look = Vector((dc.x, dc.y, 1.5)).lerp(hp + Vector((0, 0, 0.35)), w1).lerp(rpos + Vector((0, 0, 0.25)), 0.6 * w2)
-        return Vector((dc.x + 11.0 - 1.5 * e, dc.y + 5.0 + 1.5 * e, 1.6)), look, 30 - 4 * w1
+        hp = Vector(hp_path[f - A0])
+        if f < t_out:                     # waiting on the doors, low, close in front of them
+            return Vector((dc.x + 5.5, dc.y - 0.9, 1.1)), Vector((dc.x, dc.y, 1.4)), 26
+        # in front of him, moving back at his speed; for the last 0.6 s the camera stops and he runs past the lens
+        stop = A1 - 14; fc = min(f, stop); hc = Vector(hp_path[fc - A0])
+        k = ease((f - t_out) / 10.0)
+        pos0 = Vector((dc.x + 5.5, dc.y - 0.9, 1.1)); pos1 = Vector((hc.x + 2.5, hc.y - 0.85, 1.0))
+        look = Vector((hp.x, hp.y, hp.z + 0.3))
+        if f >= t_roll - 2:               # let the bouncing roll into the bottom edge of the frame behind him
+            look = look.lerp(Vector((hp.x - 1.2, hp.y, 0.7)), 0.25 * ease((f - t_roll + 2) / 8.0))
+        return pos0.lerp(pos1, k), look, 26 + 6 * k
     make_cam(camfn, A0, A1)
 
 finish(OUT, F0, F1, MODE, setm + props, others, chars, STEP)

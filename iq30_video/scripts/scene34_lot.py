@@ -30,15 +30,16 @@ others.append(obj_from_bm(bm, 'LOT_SLAB', dm))
 setm += building_row((FX + 21, LOT_Y - 20), (0, 1), 40, -90, seed=77)
 SC_HD = -90                                       # scarecrow's face (jack-o-lantern side) looks -X, at the street
 scare = load_scarecrow(2.6, (LX, LOT_Y, CURB_H), math.radians(SC_HD)); setm.append(scare)   # 128 px texture keeps its face
+if SHOT == '10a': scare.hide_render = True        # owner: the scarecrow is first seen in shot 11
 trampled = SHOT in ('11', '12')
 g = make_grass('GRASS', (19, LOT_W - 1), 4, (0.45, 1.0), 2, clear=(-4.0, 0.0, 1.6) if trampled else None); g.location = (FX + 10, LOT_Y, CURB_H); others.append(g)
 if trampled:                                      # flattened blades where he ran in
     tg = make_grass('TRAMPLED', (3.0, 1.4), 6, (0.05, 0.12), 9); tg.location = (LX - 2.2, LOT_Y, CURB_H); others.append(tg)
 bpy.context.view_layer.update()
 # chest point of the scarecrow (front, facing -X)
-slo, shi = bbox([scare]); _cz = CURB_H + 2.6 * 0.62
-_h = sc.ray_cast(bpy.context.evaluated_depsgraph_get(), Vector((LX - 3, LOT_Y, _cz)), Vector((1, 0, 0)))
-CHEST = _h[1] if _h[0] else Vector((LX - 0.15, LOT_Y, _cz)); print('CHEST', CHEST)
+slo, shi = bbox([scare]); _cz = CURB_H + 2.6 * 0.48     # robe below the scarf
+_h = sc.ray_cast(bpy.context.evaluated_depsgraph_get(), Vector((LX - 3, LOT_Y - 0.15, _cz)), Vector((1, 0, 0)))   # beside the pole, camera side
+CHEST = _h[1] if _h[0] else Vector((LX - 0.15, LOT_Y - 0.15, _cz)); print('CHEST', CHEST, _h[4].name if _h[0] else None)
 
 def knife_in_hand(a, ms):
     k, kp = make_knife('KNIFE'); others.extend(kp)
@@ -52,19 +53,21 @@ def knife_in_hand(a, ms):
     return k, kp
 
 if SHOT == '10a':
-    # dark figure: the scarecrow in deep shadow, seen against the bright sky (silhouette)
-    m = scare.material_slots[0].material.copy(); b = m.node_tree.nodes['Principled BSDF']
-    if b.inputs['Base Color'].is_linked: m.node_tree.links.remove(b.inputs['Base Color'].links[0])
-    b.inputs['Base Color'].default_value = (0.02, 0.02, 0.02, 1); scare.material_slots[0].material = m
+    # owner change 2026-12-02: SIDE VIEW (profile, camera level with him). He stands at the left of frame, raises the
+    # kitchen knife high in his right hand, leaning forward toward the RIGHT edge; what he is about to stab is off
+    # frame (nothing there). Slow push-in on the raised arm; hard cut at the top of the swing. Clip: throw 113_24
+    # wind-up (arm swings up high), slowed so the top of the raise lands on the cut.
     start = (LX - 6.0, LOT_Y + 0.3)
-    a, ms, ex, res = person('attacker', [dict(clip='run_start', start=0.0, end=1.3)], A0, start, 90, CURB_H)
+    a, ms, ex, res = person('attacker', [dict(clip='throw', start=1.9, end=2.95, speed=0.9)], A0, start, 90, CURB_H)
     faces.key(ms, A0, 'angry'); chars += ms + ex
     k, kp = knife_in_hand(a, ms)
-    grip34.autogrip(a, 'Right', kp, range(A0, A1 + 1, 3))
+    grip34.autogrip(a, 'Right', kp, list(range(A0, A1 + 1, 2)) + [A1])
     set_qa(grips=[[a.name, 'Right', [o.name for o in kp], A0, A1]], contacts=[[a.name, o.name] for o in kp])
+    hb = [b.name for b in a.pose.bones if mocap.canonical(b.name) == 'RightHand'][0]
     def camfn(f, u):
-        e = ease(u); sc.frame_set(f); p = a.matrix_world @ a.pose.bones[0].head
-        return Vector((p.x - 2.0 + 0.6 * e, p.y - 1.2, CURB_H + 1.3)), Vector((LX, LOT_Y, CURB_H + 1.4)), 24 + 4 * e
+        e = ease(u); sc.frame_set(f); p = a.matrix_world @ a.pose.bones[0].head; hnd = a.matrix_world @ a.pose.bones[hb].head
+        look = Vector((p.x + 0.55, p.y, p.z + 0.35)).lerp(Vector((hnd.x + 0.2, hnd.y, hnd.z)), 0.45 * e)
+        return Vector((p.x + 0.55 - 0.1 * e, p.y - 3.4 + 0.9 * e, p.z + 0.35)), look, 30 + 8 * e
     make_cam(camfn, A0, A1)
 
 if SHOT == '10b':
@@ -174,8 +177,22 @@ if SHOT == '10b':
 if SHOT in ('11', '12'):
     t_straw = fr(46.5)
     k, kp = make_knife('KNIFE_STUCK'); others += kp
-    # blade inside the straw chest, handle sticking out toward the street, tilted slightly down (stabbed in)
-    k.location = CHEST + Vector((-0.085, 0.0, 0.0)); k.rotation_euler = (math.radians(90), math.radians(-12), math.radians(0))
+    # owner: the knife must be VERY clear in the scarecrow. Blade buried in the robe below the scarf (only ~4 cm of
+    # steel + the whole black handle show), handle sticking out toward the street, turned toward the camera, tilted
+    # (stabbed in from above); 1.25x so it reads at PS1 resolution; soft glowing outline (CLAUDE.md 13.3 move 7).
+    k.scale = (1.6,) * 3
+    k.rotation_euler = (math.radians(90), math.radians(16), math.radians(18))     # blade INTO the robe (+X), handle out toward the street; camera sees it from the side
+    bpy.context.view_layer.update()
+    blade_root = k.matrix_world @ Vector((0.065 + 0.035, 0, 0))
+    k.location += CHEST - blade_root; bpy.context.view_layer.update()
+    glow = bpy.data.materials.new('knife_glow'); glow.use_nodes = True; nt = glow.node_tree
+    for n in list(nt.nodes): nt.nodes.remove(n)
+    em = nt.nodes.new('ShaderNodeEmission'); em.inputs[0].default_value = (1.0, 0.93, 0.7, 1); em.inputs[1].default_value = 3.0
+    out = nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(em.outputs[0], out.inputs[0]); glow.use_backface_culling = True
+    for o in kp:
+        o.data.materials.append(glow)
+        md = o.modifiers.new('outline', 'SOLIDIFY'); md.thickness = 0.008; md.offset = 1.0; md.use_flip_normals = True
+        md.use_rim = False; md.material_offset = len(o.data.materials) - 1
     # straw bits poking out round the knife (appear at 46.5 in shot 11, stay in 12)
     sm = mat('straw', (0.85, 0.72, 0.35), rough=0.8); rnd = random.Random(3)
     straws = []
@@ -190,9 +207,9 @@ if SHOT in ('11', '12'):
     if SHOT == '11':
         def camfn(f, u):
             e = ease(u)
-            pos = Vector((LX - 3.8 + 0.6 * e, LOT_Y - 1.6 + 1.0 * e, CURB_H + 0.5 + 1.0 * e))
-            look = Vector((LX - 2.0, LOT_Y, CURB_H + 0.1)).lerp(CHEST, e)
-            return pos, look, 24 + 22 * e
+            pos = Vector((LX - 3.8 + 2.8 * e, LOT_Y - 1.6 + 0.2 * e, CURB_H + 0.5 + (CHEST.z - CURB_H - 0.35) * e))
+            look = Vector((LX - 2.0, LOT_Y, CURB_H + 0.1)).lerp(CHEST + Vector((-0.1, 0, 0.05)), e)
+            return pos, look, 24 + 20 * e
     else:
         # one straw drifts down from the chest, swaying
         dr = straws[0].copy(); dr.data = straws[0].data; sc.collection.objects.link(dr); others.append(dr)
@@ -202,9 +219,11 @@ if SHOT in ('11', '12'):
             dr.keyframe_insert('location', frame=f); dr.keyframe_insert('rotation_euler', frame=f)
         FACE = Vector((slo.x + 0.05, LOT_Y, shi.z - 0.42))
         def camfn(f, u):
-            e = ease_out(u)
-            pos = FACE + Vector((-2.4 + 1.2 * e, -0.35 + 0.15 * e, -0.15 - 0.05 * e))
-            return pos, FACE + Vector((0, 0, -0.03)), 32 + 10 * e
+            # starts on the chest with the knife big in frame, tilts/pushes up to the face; keeps moving to the end
+            e = ease(u)
+            look = (CHEST + Vector((-0.1, 0, 0.1))).lerp(FACE + Vector((0, 0, -0.03)), e)
+            pos = Vector((LX - 1.25 - 0.85 * e, LOT_Y - 1.55 + 0.85 * e, CHEST.z - 0.05 + (FACE.z - CHEST.z) * e))
+            return pos, look, 40 + 6 * e
     make_cam(camfn, A0, A1)
 
 finish(OUT, F0, F1, MODE, setm + props, others, chars, STEP)

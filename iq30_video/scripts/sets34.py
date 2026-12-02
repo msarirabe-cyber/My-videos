@@ -249,7 +249,7 @@ def place_bank(street, y=BANK_Y):
     objs = load_bank()
     keep = []
     for o in objs:
-        if o.name.startswith('Cube.0') or o.name in ('Plane', 'Plane.001', 'Plane.002') or o.name.startswith(('cespugli.00', 'piante.00')):
+        if o.name.startswith('Cube.0') or o.name in ('Plane', 'Plane.001', 'Plane.002') or o.name.startswith(('cespugli', 'piante')):
             bpy.data.objects.remove(o); continue
         keep.append(o)
     steps = [o for o in keep if o.name.startswith('GRADINI')]
