@@ -82,8 +82,8 @@ if SHOT == '4a':
     bu = make_bumper('BUMPER'); bu.location = (0.6, Y + 2.2, 0.07); bu.rotation_euler.z = math.radians(35); others.append(bu)
     steam('STEAM_A', (-1.4, Y - 2.6, 0.9), A0, A1); steam('STEAM_F', (pole_x - 0.4, pole_y - 1.2, 0.9), A0, A1)
     steam('SMOKE_E', (1.9, Y - 10.5, 0.6), A0, A1, grey=True)
-    for r, x, y, hd, clip in (('driver_red', -3.3, Y - 1.5, 70, 'idle_still'), ('driver_brown', 4.1, Y - 8.5, 115, 'look_around'),
-                              ('driver_teal', 4.3, pole_y - 3.0, 145, 'idle_still')):
+    for r, x, y, hd, clip in (('driver_red', -4.4, Y - 1.5, 70, 'idle_still'), ('driver_brown', 4.3, Y - 7.0, 115, 'look_around'),
+                              ('driver_teal', 6.3, pole_y - 3.0, 145, 'idle_still')):
         a, ms, ex, res = person(r, [dict(clip=clip, start=0.5, end=0.5 + (A1 - A0 + 1) / FPS)], A0, (x, y), hd)
         faces.key(ms, A0, 'neutral'); faces.blinks(ms, A0, A1, FPS, seed=len(r)); chars += ms + ex
     def camfn(f, u):

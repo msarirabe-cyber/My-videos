@@ -77,6 +77,8 @@ def seat_driver(arm, meshes, car, start_frame, n_frames, fps=24, clip=('get_up_f
         for f in range(len(res.M)):
             R = Mh @ res.M[f, ih].T
             res.M[f:f + 1] = _rot_desc(T, res.M[f:f + 1], ih, R[None])
+    from shot34 import clamp_wrists
+    clamp_wrists(res, 62.0)
     mocap.write_action(T, res.M, res.hips, start_frame, res.action.name)
     return res
 

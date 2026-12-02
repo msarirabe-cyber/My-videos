@@ -51,12 +51,13 @@ _V = 7.5 * np.clip((_TT - 0.7) / 2.3, 0, 1) ** 2 * (3 - 2 * np.clip((_TT - 0.7) 
 _Y = -16.0 + np.concatenate([[0], np.cumsum(_V[:-1] * 0.005)])
 def his_xy(t):
     y = float(np.interp(t, _TT, _Y))
-    u = min(1.0, max(0.0, (t - 0.9) / 1.8)); x = 2.45 + (0.15 - 2.45) * (u * u * (3 - 2 * u))
+    u = min(1.0, max(0.0, (y + 15.6) / 13.0)); x = 2.45 + (0.15 - 2.45) * (u * u * (3 - 2 * u))   # lane change over 13 m of travel
     return x, y
 keys = []
 for f in range(1, END + 1):
-    t = (f - 1) / FPS; x, y = his_xy(t); x2, y2 = his_xy(t + 0.05)
-    hd = math.degrees(math.atan2(x2 - x, -(y2 - y))) if abs(y2 - y) > 1e-4 else 180.0
+    t = (f - 1) / FPS; x, y = his_xy(t)
+    yy = y + 0.5; uu = min(1.0, max(0.0, (yy + 15.6) / 13.0)); x2 = 2.45 + (0.15 - 2.45) * (uu * uu * (3 - 2 * uu))
+    hd = 180.0 + math.degrees(math.atan2(x2 - x, 0.5))      # heading = path tangent (distance based), +Y = 180
     keys.append((f, (x, y), hd))
 root = car['root']
 for f, (x, y), hd in keys:

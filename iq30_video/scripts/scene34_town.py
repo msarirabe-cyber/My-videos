@@ -58,7 +58,7 @@ if SHOT in ('7a', '7b'):
         bg.inputs[0].keyframe_insert('default_value', frame=f); bg.inputs[1].keyframe_insert('default_value', frame=f)
     for f in range(A0, A1 + 1, 2): light_at(f)
     men = []
-    for i, (r, dx, dy, hd, chk) in enumerate((('biz_navy', -0.2, 1.7, -10, 0.6), ('biz_grey', 0.75, 1.9, 0, 1.9), ('biz_black', 1.65, 1.6, 12, 3.1))):
+    for i, (r, dx, dy, hd, chk) in enumerate((('biz_navy', -0.45, 1.7, -10, 0.6), ('biz_grey', 0.75, 1.9, 0, 1.9), ('biz_black', 2.05, 1.6, 12, 3.1))):
         if SHOT == '7a':
             items = [dict(clip='idle_still', start=0.5 + i, end=0.5 + i + chk), dict(clip='look_at_device', start=0.8, end=2.6, blend=0.4),
                      dict(clip='idle_still', start=3.0 + i, end=3.0 + i + NF / FPS, blend=0.4)]
@@ -114,14 +114,18 @@ if SHOT == '8':
     items = [dict(clip='walk_sneaky_2', start=6.0, end=6.0 + (t_reach - A0) / FPS * 0.8, speed=0.8),
              dict(clip='pass_object', start=1.2, end=2.4, blend=0.35),
              dict(clip='surprised', start=4.45, end=4.95, blend=0.15),
-             dict(clip='run_start', start=0.2, end=1.6, blend=0.25, turn=160), dict(clip='run', start=1.0, end=2.5, blend=0.3)]
+             dict(clip='run_start', start=0.2, end=1.6, blend=0.25, turn=180), dict(clip='run', start=1.0, end=2.5, blend=0.3)]
     a, ms, ex, res = person('car_thief', items, A0, start, -125, fix_upright=False)
     # line him up so that at the peak of the reach his right hand is ON the flap edge (fingers hook it)
     T = res.T; P = mocap.target_fk(T, res.M, res.hips); ih = T.map['RightHand']
     seg = range(t_reach - A0, min(len(P), t_reach - A0 + int(1.2 * FPS)))
     k = max(seg, key=lambda i: np.linalg.norm(P[i, ih, :2] - P[i, T.map['Hips'], :2]))
-    d = np.array(fp) + np.array([0.06, 0.0, 0.0]) - P[k, ih]; d[2] = 0
-    res.hips = res.hips + d; mocap.write_action(T, res.M, res.hips, A0, res.action.name)
+    d = np.array(fp) + np.array([0.22, 0.0, 0.0]) - P[k, ih]; d[2] = 0
+    res.hips = res.hips + d; P = mocap.target_fk(T, res.M, res.hips)
+    w = np.array([ease((i - (k - 8)) / 6.0) * (1 - ease((i - (k + 10)) / 5.0)) for i in range(len(P))])[:, None]
+    grip_pt = np.array(fp) + np.array([0.035, -0.02, 0.0])
+    res.M = mocap.arm_ik(T, res.M, res.hips, 'Right', P[:, ih] * (1 - w) + grip_pt * w, P)
+    from shot34 import clamp_wrists; clamp_wrists(res); mocap.write_action(T, res.M, res.hips, A0, res.action.name)
     upright(a, range(A0, A1 + 1)); print('REACH frame', A0 + k)
     t_pull = A0 + k
     hinge.animation_data_clear()
@@ -152,9 +156,9 @@ if SHOT == '9':
         hg = bpy.data.objects.new('LEAF_HINGE_%d' % k, None); sc.collection.objects.link(hg); hg.location = (dhi.x + 0.01, hy, dlo.z)
         bm = build34._bev_box((0.03, w - 0.01, dhi.z - dlo.z), 0.005, 1); bmesh.ops.translate(bm, vec=(0, -sgn * w / 2, (dhi.z - dlo.z) / 2), verts=bm.verts)
         lf = obj_from_bm(bm, 'LEAF_%d' % k, gm); lf.parent = hg; others.append(lf)
-        hg.rotation_euler = (0, 0, 0); hg.keyframe_insert('rotation_euler', frame=t_out - 3)
-        hg.rotation_euler = (0, 0, math.radians(sgn * -100)); hg.keyframe_insert('rotation_euler', frame=t_out + 3)
-        hg.rotation_euler = (0, 0, math.radians(sgn * -85)); hg.keyframe_insert('rotation_euler', frame=t_out + 9)
+        hg.rotation_euler = (0, 0, 0); hg.keyframe_insert('rotation_euler', frame=t_out - 8)
+        hg.rotation_euler = (0, 0, math.radians(sgn * -100)); hg.keyframe_insert('rotation_euler', frame=t_out - 2)
+        hg.rotation_euler = (0, 0, math.radians(sgn * -88)); hg.keyframe_insert('rotation_euler', frame=t_out + 6)
         leaves.append(hg)
     dc = (dlo + dhi) / 2
     # thief starts inside (hidden by the walls), bursts out (+X), turns onto the sidewalk and runs up the street (+Y)
@@ -165,8 +169,10 @@ if SHOT == '9':
     # sack over the RIGHT shoulder: right wrist pinned above the shoulder, sack hangs behind on the back
     T = res.T; P = mocap.target_fk(T, res.M, res.hips)
     sh = P[:, T.map['RightArm']]; nk = P[:, T.map['Neck']] if T.j('Neck') is not None else P[:, T.map['Head']]
-    up = np.array([0, 0, 1.0]); tgt = sh + (sh - nk) * 0.15 + up * 0.13
-    res.M = mocap.arm_ik(T, res.M, res.hips, 'Right', tgt, P); mocap.write_action(T, res.M, res.hips, A0, res.action.name)
+    up = np.array([0, 0, 1.0]); fwd = np.cross(up, (sh - nk) / np.linalg.norm(sh - nk, axis=1)[:, None]); tgt = sh + (sh - nk) * 0.35 + up * 0.08 + fwd * 0.10
+    res.M = mocap.arm_ik(T, res.M, res.hips, 'Right', tgt, P)
+    from shot34 import clamp_wrists; clamp_wrists(res); mocap.write_action(T, res.M, res.hips, A0, res.action.name)
+    set_qa(contacts=[[a.name, o.name] for o in bank if o.name.startswith(('struttura', 'SERRAMENTI', 'VETRI'))])
     sack, sk = make_sack('SACK'); others += sk
     hb = hand_bone(a, 'Right')
     con = sack.constraints.new('CHILD_OF'); con.target = a; con.subtarget = hb

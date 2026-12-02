@@ -43,8 +43,30 @@ def person(role, items, start_frame, at, heading, floor_z=None, smooth=1.5, fix_
             for j in range(res.M.shape[1]):
                 u, _, vt = np.linalg.svd(res.M[k, j]); res.M[k, j] = u @ vt
         res.hips = mocap.smooth(res.hips, smooth); mocap.write_action(res.T, res.M, res.hips, start_frame, res.action.name)
+    clamp_wrists(res); mocap.write_action(res.T, res.M, res.hips, start_frame, res.action.name)
     if fix_upright: upright(arm, range(res.frames[0], res.frames[1] + 1))
+    sc = bpy.context.scene; sl = json.loads(sc.get('slides', '{}'))
+    sl[arm.name] = {s: round(float(res.info.get(s + '_slide_after_cm', 0.0)), 1) for s in ('Left', 'Right')}; sc['slides'] = json.dumps(sl)
     return arm, ms, ex, res
+
+def clamp_wrists(res, max_deg=70.0):
+    """CLAUDE.md 10.2: the hand never bends more than ~70-80 deg off the forearm - rotate it (and the fingers)
+    back toward the forearm direction where the clip/IK exceeds max_deg."""
+    T, M = res.T, res.M
+    for s in ('Left', 'Right'):
+        ih, ie = T.map[s + 'Hand'], T.map[s + 'ForeArm']
+        desc = {ih}
+        for j in T.order:
+            if T.parent[j] in desc: desc.add(j)
+        for f in range(len(M)):
+            yh, yf = M[f, ih][:, 1], M[f, ie][:, 1]
+            ang = math.degrees(math.acos(max(-1, min(1, float(yh @ yf) / (np.linalg.norm(yh) * np.linalg.norm(yf))))))
+            if ang > max_deg:
+                ax = np.cross(yh, yf); n = np.linalg.norm(ax)
+                if n < 1e-6: continue
+                R = mocap.rot_axis(ax / n, math.radians(ang - max_deg))
+                for j in desc: M[f, j] = R @ M[f, j]
+    return res
 
 def key_cam(cam, f, pos, look, lens, roll=0.0):
     cam.location = pos; q = (Vector(look) - Vector(pos)).to_track_quat('-Z', 'Y')

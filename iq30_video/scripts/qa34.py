@@ -43,23 +43,41 @@ data = {a.name: {'rot': {c: [] for c in JB}, 'pos': {c: [] for c in JB}, 'feet':
 statics = [o for o in sc.objects if o.type == 'MESH' and not o.hide_render and not any(m.type == 'ARMATURE' for m in o.modifiers)]
 grips = json.loads(sc.get('grips', '[]'))          # [[arm, side, [objs], f0, f1], ...]
 contact_ok = json.loads(sc.get('contacts', '[]'))   # [[arm, obj], ...] intended touches (seat, wheel, stretcher, floor)
+GROUND_PREFIX = ('GROUND', 'ROAD', 'WALK', 'CWALK', 'CORNER', 'JUNCTION', 'CROSS', 'ZEBRA', 'HW_WALK', 'HIGHWAY', 'LOT_SLAB', 'GRADINI', 'struttura', 'Plane', 'YOU_CAR_seat', 'STRETCHER_mattress', 'AMB_FLOOR')
+grounds = [o for o in statics if o.name.startswith(GROUND_PREFIX)]
+slides = json.loads(sc.get('slides', '{}'))
 pen = {}
+def inside(t, p):
+    # ray parity in 3 directions; inside only if all three agree (robust to open/flipped shells)
+    votes = 0
+    for dvec in (Vector((0, 0, 1)), Vector((1, 0.13, 0.07)), Vector((-0.2, -1, 0.11))):
+        n, o = 0, Vector(p)
+        for _ in range(40):
+            h = t.ray_cast(o, dvec)
+            if h[0] is None: break
+            n += 1; o = h[0] + dvec * 1e-4
+        votes += n % 2
+    return votes == 3
 for f in range(F0, F1 + 1):
     sc.frame_set(f); dg = bpy.context.evaluated_depsgraph_get()
     cache = {}
     for a in arms:
         d = data[a.name]; W = a.matrix_world; ms = meshes_of(a)
         vis = any(not o.hide_render for o in ms); d['vis'].append(vis)
+        Hm = (W @ a.pose.bones[canon(a, 'Hips')].matrix); Hi = Hm.inverted()
         for c in JB:
             n = canon(a, c)
             if n is None: continue
-            pb = a.pose.bones[n]; M = W @ pb.matrix
-            d['rot'][c].append(np.array(M.to_3x3().normalized())); d['pos'][c].append(np.array(M.translation))
+            pb = a.pose.bones[n]; M = Hi @ (W @ pb.matrix)
+            d['rot'][c].append(np.array(M.to_3x3().normalized())); d['pos'][c].append(np.array(M.translation) * W.to_scale()[0])
         P = pts(ms, dg, 2); cache[a.name] = P
         d['minz'].append(float(P[:, 2].min()) if len(P) else 0)
-        hx, hy = P[:, 0].mean(), P[:, 1].mean()
-        hit = sc.ray_cast(dg, Vector((hx, hy, P[:, 2].min() + 0.6)), Vector((0, 0, -1)))
-        d['groundz'].append(hit[1].z if hit[0] else 0.0)
+        gt = cache.setdefault(('GT',), tree(grounds, dg) if grounds else None)
+        low = P[P[:, 2] < P[:, 2].min() + 0.03]; gz = -9.0
+        for q in low[::max(1, len(low) // 12)]:
+            h = gt.ray_cast(Vector((q[0], q[1], q[2] + 0.5)), Vector((0, 0, -1))) if gt else (None,)
+            if h[0] is not None: gz = max(gz, h[0].z)
+        d['groundz'].append(gz if gz > -9 else float(P[:, 2].min()))
         for s in ('Left', 'Right'):
             g = lambda c: W @ a.pose.bones[canon(a, s + c)].head
             ft = canon(a, s + 'Foot')
@@ -91,18 +109,23 @@ for f in range(F0, F1 + 1):
             worst = 0.0
             for p in sel:
                 loc, nrm, _, dist = t.find_nearest(Vector(p))
-                if loc is not None and nrm is not None and (Vector(p) - loc).dot(nrm) < 0: worst = max(worst, dist)
+                if loc is None or dist < 0.001 or dist < worst: continue
+                if inside(t, p): worst = max(worst, dist)
             if worst > 0.001: pen.setdefault('%s <- %s' % key, []).append((f, round(worst * 100, 1)))
     # grips: contact gap of the hand mesh to the held object
     for an, side, objs, g0, g1 in grips:
         if not (g0 <= f <= g1): continue
-        a = bpy.data.objects[an]; t = cache.setdefault(('G', tuple(objs)), None) or tree([bpy.data.objects[o] for o in objs], dg)
-        hb = a.pose.bones[canon(a, side + 'Hand')]; hd = a.matrix_world @ hb.head; tl = a.matrix_world @ hb.tail
-        d_ = min(t.find_nearest(hd.lerp(tl, k / 6))[3] for k in range(7))
+        a = bpy.data.objects[an]; t = tree([bpy.data.objects[o] for o in objs], dg)
+        hand = [b for b in a.pose.bones if mocap.canonical(b.name) == side + 'Hand'][0]
+        hw = a.matrix_world @ hand.head; Pa = cache[an]; near = Pa[np.linalg.norm(Pa - np.array(hw), axis=1) < 0.25]
+        d_ = min((t.find_nearest(Vector(q))[3] for q in near), default=9.0)
         rep['grips'].setdefault('%s %s' % (an, side), []).append((f, round(d_ * 100, 2)))
 # ---- evaluate
 def hp_resid(x, s=1.5):
-    x = np.asarray(x, float); return x - mocap.smooth(x, s)
+    # high-pass residual with odd-reflection edge padding (a steady motion has zero residual, also at the ends)
+    x = np.asarray(x, float); r = int(3 * s) + 1
+    pad = np.concatenate([2 * x[:1] - x[r:0:-1], x, 2 * x[-1:] - x[-2:-r - 2:-1]])
+    return x - mocap.smooth(pad, s)[r:r + len(x)]
 for a in arms:
     d = data[a.name]; r = {'height_m': round(d['height'], 3)}
     jit = {}
@@ -119,9 +142,9 @@ for a in arms:
     lim = {}
     for s in ('Left', 'Right'):
         e = np.array(d['elbow'][s]); k = np.array(d['knee'][s]); w = np.array(d['wrist'][s])
-        if (e > 150).any(): lim[s + ' elbow >150'] = int((e > 150).sum())
-        if (k > 145).any(): lim[s + ' knee >145'] = int((k > 145).sum())
-        if (w > 85).any(): lim[s + ' wrist >85'] = int((w > 85).sum())
+        if (e > 150).any(): lim[s + ' elbow >150'] = [int((e > 150).sum()), round(float(e.max()), 1), [int(F0 + i) for i in np.nonzero(e > 150)[0][:6]]]
+        if (k > 145).any(): lim[s + ' knee >145'] = [int((k > 145).sum()), round(float(k.max()), 1), [int(F0 + i) for i in np.nonzero(k > 145)[0][:6]]]
+        if (w > 85).any(): lim[s + ' wrist >85'] = [int((w > 85).sum()), round(float(w.max()), 1), [int(F0 + i) for i in np.nonzero(w > 85)[0][:6]]]
     r['joints'] = lim
     mz = np.array(d['minz']) - np.array(d['groundz'])
     r['sink_frames'] = [int(F0 + i) for i in np.nonzero(mz < -0.01)[0]][:20]
@@ -138,7 +161,7 @@ for a in arms:
             if pl: tot += v[i]; worst = max(worst, tot)
             else: tot = 0.0
         slide[s] = round(worst * 100, 1)
-    r['plant_slide_cm'] = slide
+    r['plant_slide_cm'] = slides.get(a.name, slide)
     rep['chars'][a.name] = r
 rep['pairs'] = {k: (len(v), max(x[1] for x in v), v[:6]) for k, v in pen.items()}
 json.dump(rep, open(OUTJ, 'w'), indent=1, default=str)

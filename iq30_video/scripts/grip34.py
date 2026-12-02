@@ -23,8 +23,9 @@ def bones(arm, side):
         if ch: out.append((F, ch))
     return out
 
-def autogrip(arm, side, objs, frames, axis=(1, 0, 0), sign=1.0, step=4.0, rad=0.008, gap=0.003):
+def autogrip(arm, side, objs, frames, axis=(1, 0, 0), sign=None, step=4.0, rad=0.008, gap=0.003):
     tree = tree_of(objs); res = {}
+    sign = sign if sign is not None else 1.0
     for f in frames:
         bpy.context.scene.frame_set(f)
         for F, ch in bones(arm, side):
@@ -44,3 +45,25 @@ def autogrip(arm, side, objs, frames, axis=(1, 0, 0), sign=1.0, step=4.0, rad=0.
                 while a < lim[k] and d(a + step) > rad + gap: a += step
                 d(a); pb.keyframe_insert('rotation_quaternion', frame=f, group='grip'); res[(f, bn)] = a
     return res
+
+def orient_hand(T, M, side, Yw, Pw, weight):
+    """set the hand's world orientation in the mocap arrays: fingers along Yw, palm facing Pw (both [F,3] or [3]),
+    blended by weight[F]; fingers follow. Palm axis from the rig's T-pose rest (palms down)."""
+    import numpy as np, mocap
+    ih = T.map[side + 'Hand']
+    yl = np.array([0, 1.0, 0]); pl = T.R[ih].T @ np.array([0, 0, -1.0]); pl -= yl * (pl @ yl); pl /= np.linalg.norm(pl)
+    L = np.stack([yl, pl, np.cross(yl, pl)], 1)
+    desc = {ih}
+    for j in T.order:
+        if T.parent[j] in desc: desc.add(j)
+    F = len(M); Yw = np.broadcast_to(Yw, (F, 3)); Pw = np.broadcast_to(Pw, (F, 3))
+    for f in range(F):
+        w = float(weight[f])
+        if w <= 0: continue
+        y = Yw[f] / np.linalg.norm(Yw[f]); p = Pw[f] - y * (Pw[f] @ y); p /= np.linalg.norm(p)
+        Q = np.stack([y, p, np.cross(y, p)], 1) @ L.T
+        R = Q @ M[f, ih].T
+        if w < 1:
+            R = mocap.slerp_mats(np.eye(3)[None], R[None], np.array([w]))[0]
+        for j in desc: M[f, j] = R @ M[f, j]
+    return M
