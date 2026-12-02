@@ -140,7 +140,7 @@ if SHOT == '9':
     # sack over the RIGHT shoulder: right wrist pinned above the shoulder, sack hangs behind on the back
     T = res.T; P = mocap.target_fk(T, res.M, res.hips)
     sh = P[:, T.map['RightArm']]; nk = P[:, T.map['Neck']] if T.j('Neck') is not None else P[:, T.map['Head']]
-    up = np.array([0, 0, 1.0]); fwd = np.cross(up, (sh - nk) / np.linalg.norm(sh - nk, axis=1)[:, None]); tgt = sh + (sh - nk) * 0.15 + up * 0.11 + fwd * 0.02   # fist on top of the shoulder
+    up = np.array([0, 0, 1.0]); fwd = np.cross(up, (sh - nk) / np.linalg.norm(sh - nk, axis=1)[:, None]); tgt = sh + (sh - nk) * 0.3 + up * 0.17 + fwd * 0.05   # fist just above the shoulder (elbow inside its 145 deg limit)
     res.M = mocap.arm_ik(T, res.M, res.hips, 'Right', tgt, P)
     from shot34 import clamp_wrists; clamp_wrists(res); mocap.write_action(T, res.M, res.hips, A0, res.action.name)
     set_qa(contacts=[[a.name, o.name] for o in bank if o.name.startswith(('struttura', 'SERRAMENTI', 'VETRI'))])
