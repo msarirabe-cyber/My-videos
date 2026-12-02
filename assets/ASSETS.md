@@ -52,6 +52,7 @@ Only **CC BY 4.0** or **CC0** assets go here. No CC BY-NC, no CC BY-SA, no Sketc
 | Garden/Lawn Relaxing Chair | Lawn chair. | `props/lawn_chair/source/Chair fbx.fbx` | CC BY 4.0 | "Garden/Lawn Relaxing Chair VaibhavJoshiDesigns" (https://skfb.ly/oOSxV) by VaibhavJoshiDesigns is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 | Retro TV | Old CRT television. | `props/retro_tv/Retro_TV.usdz` | CC BY 4.0 | "Retro TV" (https://skfb.ly/6SJqq) by Alana G is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 | Scarecrow (low poly) | Low-poly scarecrow (FBX + texture). | `props/scarecrow/source/scarecrow.fbx` (+ `textures/`) | CC BY 4.0 | "scarecrow low poly game ready" (https://skfb.ly/oWGXz) by DynamicSAV is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
+| Hospital Bed | Hospital bed (FBX + textures). | `props/hospital_bed/source/BED ASSEST_2.fbx` (+ `textures/`) | CC BY 4.0 | "Hospital Bed" (https://skfb.ly/oEHAz) by Ansh_Singla is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 
 ## Vehicles
 | Name | What it is | Path | License | Credit line |

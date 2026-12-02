@@ -14,4 +14,5 @@ PSXPROP male character 02 (rigged): no credit required (per owner). Modified: fa
 "scarecrow low poly game ready" (https://skfb.ly/oWGXz) by DynamicSAV is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: PS1-style textures.
 "Buildings" (https://skfb.ly/oSVnr) by Elbolillo is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: recolored, PS1-style textures.
 "Retro TV" (https://skfb.ly/6SJqq) by Alana G is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: animated graph on the screen, PS1-style textures.
+"Hospital Bed" (https://skfb.ly/oEHAz) by Ansh_Singla is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: PS1-style textures.
 Motion capture: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), created with funding from NSF EIA-0196217.
