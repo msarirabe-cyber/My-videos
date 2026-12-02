@@ -116,3 +116,6 @@ Only **CC BY 4.0** or **CC0** assets go here. No CC BY-NC, no CC BY-SA, no Sketc
 | rigged character low poly | Rigged low-poly character (.blend). | `characters/psx/psx_rigged_low_poly/` | CC BY 4.0 | "rigged character low poly" (https://skfb.ly/oKPZA) by Aero 3D is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 | PSX/PS1 Soviet schoolgirl | PS1-style schoolgirl (child) with satchel (.blend). | `characters/psx/psx_soviet_schoolgirl/` | Owner says no license needed (source not recorded) | No credit line required (per owner). |
 | PSXPROP male character 02 (rigged) | Rigged PS1-style man in a jacket (FBX). | `characters/psx/psx_male_02/` | Owner says no license needed (source not recorded) | No credit line required (per owner). |
+| Gothic Bed 01 | Carved wooden bed with white bedding (Poly Haven, 1k glTF). | `props/GothicBed_01/GothicBed_01_1k.gltf` | CC0 | Poly Haven (polyhaven.com) - no credit required |
+| Classic Nightstand 01 | Wooden bedside nightstand (Poly Haven, 1k glTF). | `props/ClassicNightstand_01/ClassicNightstand_01_1k.gltf` | CC0 | Poly Haven (polyhaven.com) - no credit required |
+| Alarm Clock 01 | Classic twin-bell alarm clock (Poly Haven, 1k glTF). | `props/alarm_clock_01/alarm_clock_01_1k.gltf` | CC0 | Poly Haven (polyhaven.com) - no credit required |
