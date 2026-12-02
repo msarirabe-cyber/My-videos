@@ -310,7 +310,8 @@ def build_bedroom():
     world((0.6, 0.7, 0.85), 0.3)
     area((-0.4, -2.45, 1.4), (90, 0, 0), 3.5, 700, (1.0, 0.88, 0.75))
     area((-0.8, -0.6, 2.05), (0, 0, 0), 2.0, 220, (1.0, 0.95, 0.9))
-    return dict(set=setm, vis=vis, bed=bed, bed_box=(blo, bhi), ns=ns, ns_box=(l2, h2), clock_root=cl_r, clock=cl, floor_z=fz)
+    outside = outside_view()
+    return dict(outside=outside, set=setm, vis=vis, bed=bed, bed_box=(blo, bhi), ns=ns, ns_box=(l2, h2), clock_root=cl_r, clock=cl, floor_z=fz)
 
 def level_head(arm, frames, weight=lambda f: 1.0, bones=('Neck', 'Head'), share=(0.4, 0.6)):
     """Small head raise on top of mocap (allowed: head turns): tilt neck/head back toward vertical so the
@@ -425,3 +426,60 @@ def chin_down(arm, frames, deg):
         pb = arm.pose.bones[hb]; h = arm.matrix_world @ pb.head
         R = Matrix.Translation(h) @ Matrix.Rotation(math.radians(-deg), 4, side) @ Matrix.Translation(-h)
         pb.matrix = arm.matrix_world.inverted() @ (R @ (arm.matrix_world @ pb.matrix)); pb.keyframe_insert('rotation_quaternion', frame=f)
+
+def smooth_action(arm, f0, f1, sigma_fn, paths=('rotation_quaternion', 'location')):
+    """Gaussian-smooth every pose-bone curve between f0..f1 (owner: no shaking). sigma_fn(frame) -> sigma in frames."""
+    import numpy as np
+    act = arm.animation_data.action
+    for fc in act.fcurves:
+        if not fc.data_path.startswith('pose.bones') or not fc.data_path.endswith(paths): continue
+        kp = [k for k in fc.keyframe_points if f0 - 12 <= k.co[0] <= f1 + 12]
+        if len(kp) < 5: continue
+        xs = np.array([k.co[0] for k in kp]); ys = np.array([k.co[1] for k in kp])
+        out = ys.copy()
+        for i, x in enumerate(xs):
+            if not (f0 <= x <= f1): continue
+            s = max(0.01, sigma_fn(x))
+            w = np.exp(-0.5 * ((xs - x) / s) ** 2); out[i] = (w * ys).sum() / w.sum()
+        for k, v in zip(kp, out):
+            d = v - k.co[1]; k.co[1] = v; k.handle_left[1] += d; k.handle_right[1] += d
+        fc.update()
+
+def outside_view(sky_strength=1.0, light_world=(0.6, 0.7, 0.85), light_strength=0.3):
+    """Owner 2026-12-02: bright sky + trees outside the bedroom window. Poly Haven alps_field HDRI (CC0) seen by
+    the camera only (the room keeps its own lighting), island_tree_01 (CC0) copies and a grass ground below."""
+    sc = bpy.context.scene; w = sc.world; w.use_nodes = True; nt = w.node_tree
+    for n in list(nt.nodes): nt.nodes.remove(n)
+    out = nt.nodes.new('ShaderNodeOutputWorld'); env = nt.nodes.new('ShaderNodeTexEnvironment')
+    env.image = bpy.data.images.load(A + '/hdri/alps_field_2k.hdr', check_existing=True)
+    mapn = nt.nodes.new('ShaderNodeMapping'); tc = nt.nodes.new('ShaderNodeTexCoord')
+    mapn.inputs['Rotation'].default_value = (0, 0, math.radians(200))
+    nt.links.new(tc.outputs['Generated'], mapn.inputs[0]); nt.links.new(mapn.outputs[0], env.inputs[0])
+    bsky = nt.nodes.new('ShaderNodeBackground'); bsky.inputs[1].default_value = sky_strength; nt.links.new(env.outputs[0], bsky.inputs[0])
+    blit = nt.nodes.new('ShaderNodeBackground'); blit.inputs[0].default_value = (*light_world, 1); blit.inputs[1].default_value = light_strength
+    lp = nt.nodes.new('ShaderNodeLightPath'); mix = nt.nodes.new('ShaderNodeMixShader')
+    nt.links.new(lp.outputs['Is Camera Ray'], mix.inputs[0]); nt.links.new(blit.outputs[0], mix.inputs[1]); nt.links.new(bsky.outputs[0], mix.inputs[2])
+    nt.links.new(mix.outputs[0], out.inputs[0])
+    # ground (well below the window) + trees
+    gimg = bpy.data.images.load(A + '/textures/grass/aerial_grass_rock_diff_1k.jpg', check_existing=True)
+    gm = mat('grass_ground', (0.3, 0.45, 0.2), rough=0.9, spec=0.1)
+    gm.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = 0.0
+    nt2 = gm.node_tree; t = nt2.nodes.new('ShaderNodeTexImage'); t.image = gimg; tc2 = nt2.nodes.new('ShaderNodeTexCoord'); mp = nt2.nodes.new('ShaderNodeMapping')
+    mp.inputs['Scale'].default_value = (0.15, 0.15, 0.15); nt2.links.new(tc2.outputs['Object'], mp.inputs[0]); nt2.links.new(mp.outputs[0], t.inputs[0])
+    nt2.links.new(t.outputs[0], nt2.nodes['Principled BSDF'].inputs['Base Color'])
+    GZ = -4.0
+    bpy.ops.mesh.primitive_plane_add(size=80, location=(0, -30, GZ)); g = bpy.context.object; g.data.materials.append(gm)
+    # trees: billboard cards of Poly Haven island_tree_01 (rendered once; the PS1 way - full model is 1.6M faces)
+    img = bpy.data.images.load(A + '/props/island_tree_01/billboard.png', check_existing=True)
+    tmat = bpy.data.materials.get('tree_card') or bpy.data.materials.new('tree_card'); tmat.use_nodes = True
+    tn = tmat.node_tree; bs = tn.nodes['Principled BSDF']; ti = tn.nodes.new('ShaderNodeTexImage'); ti.image = img
+    tn.links.new(ti.outputs['Color'], bs.inputs['Base Color']); tn.links.new(ti.outputs['Alpha'], bs.inputs['Alpha'])
+    bs.inputs['Roughness'].default_value = 0.9; bs.inputs['Specular IOR Level'].default_value = 0.1
+    tn.links.new(ti.outputs['Color'], bs.inputs['Emission Color']); bs.inputs['Emission Strength'].default_value = 0.9   # sunlit like the sky
+    tmat.blend_method = 'CLIP'; tmat.shadow_method = 'CLIP'
+    trees = []
+    for (x, y, hgt, flip) in ((-3.2, -11.0, 9.0, False), (3.6, -13.5, 10.5, True), (-9.5, -16.0, 11.0, True), (8.5, -18.0, 10.0, False), (0.5, -21.0, 12.0, False)):
+        bpy.ops.mesh.primitive_plane_add(size=1, location=(x, y, GZ + hgt / 2), rotation=(math.radians(90), 0, 0))
+        c = bpy.context.object; c.scale = (hgt * (-1 if flip else 1), hgt, 1); c.data.materials.append(tmat); trees.append(c)
+    bpy.context.view_layer.update()
+    return [g] + trees

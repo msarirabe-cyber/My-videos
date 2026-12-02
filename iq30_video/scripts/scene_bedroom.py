@@ -54,10 +54,19 @@ res_bed = res
 sc.frame_set(2); lo_, hi_ = bbox(ym); you.location.z += (mattress + 0.01) - lo_.z; bpy.context.view_layer.update()
 sc.frame_set(2); lo_, hi_ = bbox(ym); print('BED lie box', lo_, hi_)
 mocap.fix_floor(you, res_bed) if hasattr(mocap, 'fix_floor') else None
-upright(you, range(1, CUT3 + 1))
+# owner 2026-12-02: no shaking while he lies in bed - strong smoothing while asleep, light after
+smooth_action(you, 1, CUT3, lambda f: 5.0 if f < fr(2.9) else (2.0 if f < fr(3.1) else 1.5))
+upright(you, range(fr(3.3), CUT3 + 1))   # not while lying: 'sideways' is undefined for a lying body and made the head jump
 level_head(you, range(fr(3.0), CUT3 + 1), lambda f: min(1.0, max(0.0, ((f - 1) / FPS - 3.0) / 0.35)) * 0.85)
 for f in (2, fr(2.95), fr(4.5)):
     sc.frame_set(f); lo, hi = bbox(ym); print('BED body f', f, lo, hi)
+import numpy as _np
+_P = []
+for f in range(1, fr(2.9)):
+    sc.frame_set(f); _P.append([_np.array(you.matrix_world @ you.pose.bones[n].head) for n in (HEAD, HIPS)])
+_P = _np.array(_P); _a = _np.linalg.norm(_np.diff(_P, 2, axis=0), axis=2) * 1000
+print('JITTER mm/frame^2 head max %.2f mean %.2f | hips max %.2f' % (_a[:, 0].max(), _a[:, 0].mean(), _a[:, 1].max()))
+if '--jit' in sys.argv: os._exit(0)
 faces.key(ym, 1, 'eyes closed'); faces.key(ym, fr(2.95), 'blink'); faces.key(ym, fr(2.95) + 2, 'scared')
 faces.key(ym, fr(4.45), 'blink'); faces.key(ym, fr(4.45) + 4, 'scared')
 visible_between(yobj, 1, CUT3)
@@ -184,7 +193,7 @@ for d_ in (cam, cam.data):
         for fc in d_.animation_data.action.fcurves:
             for k in fc.keyframe_points: k.interpolation = 'LINEAR'
 # outside: plain morning sky beyond the window
-sc.world.node_tree.nodes['Background'].inputs[0].default_value = (0.62, 0.74, 0.92, 1)
+pass   # sky: outside_view() HDRI
 json.dump({'release_frame': REL, 'throw_hand': TH, 'cuts': [CUT2, CUT3, END]}, open(OUT + '/bedroom_info.json', 'w'))
 
 if '--check' in sys.argv:
