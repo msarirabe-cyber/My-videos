@@ -155,13 +155,13 @@ if SHOT == '10b':
     faces.key(ms, A0, 'neutral'); faces.key(ms, t_face - 3, 'shocked'); faces.blinks(ms, A0, t_face - 6, FPS, seed=9)
     faces.key(ms, t_face + 18, 'blink'); faces.key(ms, t_face + 22, 'shocked'); chars += ms + ex
     def camfn(f, u):
-        sc.frame_set(f); p = stre.matrix_world.translation
-        if f < t_in + 6:
-            e = ease((f - A0) / (t_face - A0)); tight = ease((f - t_face + 6) / 10.0)
-            pos = Vector((p.x - 2.6 + 0.9 * tight, VY - 2.3 + 0.9 * tight, 1.9 + 0.1 * tight)); look = Vector((p.x + 0.3, VY, CURB_H + 1.35))
-            return pos, look, 24 + 14 * tight
-        e = ease((f - t_in - 6) / (A1 - t_in - 6))
-        return Vector((rear_x + 3.6 - 1.2 * e, VY - 2.2 + 1.4 * e, 1.5)), Vector((rear_x, VY, 1.25)), 26 + 8 * e
+        sc.frame_set(f); p = stre.matrix_world.translation.copy()
+        tight = ease((f - t_face + 6) / 10.0)
+        pos1 = Vector((p.x - 1.5 + 0.3 * tight, VY - 3.4 + 0.6 * tight, 1.75)); look1 = Vector((p.x + 0.3, VY, CURB_H + 1.35)); l1 = 26 + 12 * tight
+        e2 = ease((f - t_in) / (A1 - t_in))
+        pos2 = Vector((rear_x + 3.2 - 0.9 * e2, VY - 3.0 + 1.6 * e2, 1.55)); look2 = Vector((rear_x, VY, 1.25)); l2 = 30 + 8 * e2
+        w = ease((f - t_in - 2) / 16.0)
+        return pos1.lerp(pos2, w), look1.lerp(look2, w), l1 + (l2 - l1) * w
     make_cam(camfn, A0, A1)
 
 if SHOT in ('11', '12'):

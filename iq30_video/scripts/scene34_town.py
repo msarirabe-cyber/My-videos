@@ -130,7 +130,7 @@ if SHOT == '8':
     faces.key(ms, A0, 'neutral')
     chars += ms + ex
     def camfn(f, u):
-        e = ease(u); return Vector((fp.x + 5.5 + 2.5 * e, fp.y - 6.5 - 2.0 * e, 1.6 + 1.0 * e)), Vector((fp.x + 1.5, fp.y + 0.5 + 1.5 * e, 0.9)), 26 - 4 * e
+        e = ease(u); return Vector((fp.x + 3.2 + 1.3 * e, fp.y - 3.6 - 1.4 * e, 1.5 + 0.4 * e)), Vector((fp.x + 0.6, fp.y + 0.4 + 1.2 * e, 1.0)), 28 - 4 * e
     make_cam(camfn, A0, A1)
 
 if SHOT == '9':
@@ -190,11 +190,13 @@ if SHOT == '9':
             if p.z <= CURB_H + 0.059 and v.z == 0: v.y = max(0.0, v.y - 1.2 / FPS)
         roll.location = p; roll.rotation_euler = (rx, 0, math.radians(90)); roll.keyframe_insert('location', frame=f); roll.keyframe_insert('rotation_euler', frame=f); roll.keyframe_insert('scale', frame=f)
     def camfn(f, u):
-        if f < t_roll - 6:
-            e = ease((f - A0) / (t_roll - 6 - A0)); sc.frame_set(f); hp = a.matrix_world @ a.pose.bones[0].head
-            return Vector((dc.x + 6.8 - 1.0 * e, dc.y - 5.5 + 3.0 * e, 1.6)), Vector((dc.x + 0.5, dc.y, 1.2)).lerp(hp, 0.3 + 0.6 * e), 26
-        e = ease((f - t_roll + 6) / (A1 - t_roll + 6)); bpy.context.scene.frame_set(f); rpos = roll.matrix_world.translation if f >= t_roll else Vector((-6, dc.y + 4, 1.0))
-        return Vector((dc.x + 5.8 + 0.5 * e, dc.y - 2.5 + 6.5 * e, 1.6 - 0.6 * e)), Vector((rpos.x, rpos.y + 1.0, 0.5 + 0.6 * (1 - e))), 26 + 6 * e
+        # one continuous move: on the sidewalk ahead of the door, retreating up the street; the eye goes
+        # door -> thief -> the falling roll (smooth weights, no jumps)
+        sc.frame_set(f); hp = a.matrix_world @ a.pose.bones[0].head
+        rpos = roll.matrix_world.translation.copy() if f >= t_roll else hp
+        e = ease(u); w1 = ease((f - t_out + 4) / 12.0); w2 = ease((f - t_roll) / 10.0)
+        look = Vector((dc.x + 0.3, dc.y, 1.3)).lerp(hp + Vector((0, 0, 0.3)), w1).lerp(rpos + Vector((0, 0, 0.2)), w2)
+        return Vector((dc.x + 6.3, dc.y + 2.5 + 5.0 * e, 1.55 - 0.35 * w2)), look, 24 + 4 * w2
     make_cam(camfn, A0, A1)
 
 finish(OUT, F0, F1, MODE, setm + props, others, chars, STEP)
