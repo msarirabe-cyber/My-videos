@@ -45,6 +45,7 @@ def _fix_textures(objs, tex_dir, mapping=None):
 
 def _import(path):
     ext = path.lower().rsplit('.', 1)[1]
+    if ext == 'obj': return build._new_objs(lambda: bpy.ops.wm.obj_import(filepath=path))
     if ext == 'fbx': return build._new_objs(lambda: bpy.ops.import_scene.fbx(filepath=path))
     if ext in ('glb', 'gltf'): return build._new_objs(lambda: bpy.ops.import_scene.gltf(filepath=path))
     if ext == 'usdz': return build._new_objs(lambda: bpy.ops.wm.usd_import(filepath=path, import_textures_mode='IMPORT_PACK'))
