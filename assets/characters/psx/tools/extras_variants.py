@@ -40,6 +40,11 @@ VARIANTS = {
     ('psx_male_02', 'attacker'): [('box', (300, 185, 512, 512), (112, 40, 36)), ('box', (175, 275, 265, 505), (150, 150, 152)), ('box', (0, 180, 175, 505), (64, 58, 48))],
     ('psx_male_02', 'driver'):   [('box', (300, 185, 512, 512), (52, 78, 130)), ('box', (175, 275, 265, 505), (200, 60, 50))],
     # psx_man / Misha (1024 atlas, black background): blue jeans by hue
+    # iq30 scenes 10-11: store cashier uniform (brick-red jacket, black trousers), casual extras
+    ('psx_high_school', 'cashier'): [('box', (0, 0, 170, 250), (175, 52, 38)), ('box', (170, 0, 255, 250), (175, 52, 38)), ('box', (385, 0, 512, 250), (30, 30, 32))],
+    ('psx_male_02', 'cashier'):     [('box', (300, 185, 512, 512), (175, 52, 38)), ('box', (0, 180, 175, 505), (30, 30, 32))],
+    ('psx_high_school', 'purple'):  [('box', (0, 0, 170, 250), (98, 60, 130)), ('box', (240, 0, 255, 250), (98, 60, 130)), ('box', (385, 0, 512, 250), (120, 112, 100))],
+    ('psx_male_02', 'mustard'):     [('box', (300, 185, 512, 512), (190, 150, 50)), ('box', (175, 275, 265, 505), (60, 70, 90)), ('box', (0, 180, 175, 505), (52, 46, 40))],
     ('psx_man', 'suit'):  [('hue', (190, 260), CHAR)],
     ('psx_man', 'driver'): [('hue', (190, 260), (72, 60, 46))],
 }
@@ -57,4 +62,8 @@ def make(char, var):
         Image.fromarray(a if mode == 'RGBA' else a[..., :3]).save(dst + f)
 
 if __name__ == '__main__':
-    for c, v in VARIANTS: make(c, v); print('ok', c, v)
+    import sys
+    only = sys.argv[1:]
+    for c, v in VARIANTS:
+        if only and v not in only: continue
+        make(c, v); print('ok', c, v)

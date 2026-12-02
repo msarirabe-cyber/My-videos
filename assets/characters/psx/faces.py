@@ -12,7 +12,8 @@ material that uses the character's main texture is swapped.
 """
 import bpy, os, random
 
-FACES = ['neutral', 'blink', 'smile', 'big grin', 'scared', 'scream', 'shocked', 'sad', 'angry', 'eyes closed']
+FACES = ['neutral', 'blink', 'smile', 'big grin', 'scared', 'scream', 'shocked', 'sad', 'angry', 'eyes closed',
+         'talk', 'talk half', 'smile talk']   # lip-sync mouths (tools/talk_faces.py); fall back to neutral if missing
 HERE = os.path.dirname(os.path.abspath(__file__))
 BASE_TEX = {
     'psx_walk_cycle_man': 'Vitalik_edit_2.png',
@@ -33,7 +34,11 @@ def _is_base(img, char):
 
 def setup(objs, char, base_image=None, variant=None):
     """Replace the face material's base colour with a 10-way switch driven by obj['face']."""
-    imgs = [bpy.data.images.load(face_path(char, n, variant), check_existing=True) for n in FACES]
+    def _ld(n):
+        f = face_path(char, n, variant)
+        if not os.path.exists(f): f = face_path(char, 'neutral', variant)
+        return bpy.data.images.load(f, check_existing=True)
+    imgs = [_ld(n) for n in FACES]
     done = set()
     for o in objs:
         o['face'] = 0
