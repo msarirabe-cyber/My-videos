@@ -28,23 +28,26 @@ for f_ in bm.faces:
     for l in f_.loops: l[uv].uv = (l.vert.co.x / 3, l.vert.co.y / 3)
 others.append(obj_from_bm(bm, 'LOT_SLAB', dm))
 setm += building_row((FX + 21, LOT_Y - 20), (0, 1), 40, -90, seed=77)
-SC_HD = 90                                        # scarecrow faces -X (the street)
-scare = load_scarecrow(2.6, (LX, LOT_Y, CURB_H), math.radians(SC_HD)); others.append(scare)
+SC_HD = -90                                       # scarecrow's face (jack-o-lantern side) looks -X, at the street
+scare = load_scarecrow(2.6, (LX, LOT_Y, CURB_H), math.radians(SC_HD)); setm.append(scare)   # 128 px texture keeps its face
 trampled = SHOT in ('11', '12')
 g = make_grass('GRASS', (19, LOT_W - 1), 4, (0.45, 1.0), 2, clear=(-4.0, 0.0, 1.6) if trampled else None); g.location = (FX + 10, LOT_Y, CURB_H); others.append(g)
 if trampled:                                      # flattened blades where he ran in
     tg = make_grass('TRAMPLED', (3.0, 1.4), 6, (0.05, 0.12), 9); tg.location = (LX - 2.2, LOT_Y, CURB_H); others.append(tg)
 bpy.context.view_layer.update()
 # chest point of the scarecrow (front, facing -X)
-slo, shi = bbox([scare]); CHEST = Vector((slo.x - 0.0, LOT_Y, CURB_H + 2.6 * 0.66))
+slo, shi = bbox([scare]); _cz = CURB_H + 2.6 * 0.62
+_h = sc.ray_cast(bpy.context.evaluated_depsgraph_get(), Vector((LX - 3, LOT_Y, _cz)), Vector((1, 0, 0)))
+CHEST = _h[1] if _h[0] else Vector((LX - 0.15, LOT_Y, _cz)); print('CHEST', CHEST)
 
 def knife_in_hand(a, ms):
     k, kp = make_knife('KNIFE'); others.extend(kp)
     hb = [b.name for b in a.pose.bones if mocap.canonical(b.name) == 'RightHand'][0]
     con = k.constraints.new('CHILD_OF'); con.target = a; con.subtarget = hb
     sc.frame_set(A0); bpy.context.view_layer.update(); Mh = a.matrix_world @ a.pose.bones[hb].matrix
+    Mn = Matrix.LocRotScale(Mh.translation, Mh.to_quaternion(), None)      # metres, no armature scale
     # handle across the palm (hand bone Y = toward the fingers; handle axis ~ hand X), 7 cm from the wrist
-    k.matrix_world = Mh @ Matrix.Translation((0.0, 0.075, -0.02)) @ Matrix.Rotation(math.radians(90), 4, 'Z')
+    k.matrix_world = Mn @ Matrix.Translation((0.0, 0.07, -0.025)) @ Matrix.Rotation(math.radians(90), 4, 'Z')
     con.inverse_matrix = Mh.inverted()
     return k, kp
 
@@ -58,6 +61,7 @@ if SHOT == '10a':
     faces.key(ms, A0, 'angry'); chars += ms + ex
     k, kp = knife_in_hand(a, ms)
     grip34.autogrip(a, 'Right', kp, range(A0, A1 + 1, 3))
+    set_qa(grips=[[a.name, 'Right', [o.name for o in kp], A0, A1]], contacts=[[a.name, o.name] for o in kp])
     def camfn(f, u):
         e = ease(u); sc.frame_set(f); p = a.matrix_world @ a.pose.bones[0].head
         return Vector((p.x - 2.0 + 0.6 * e, p.y - 1.2, CURB_H + 1.3)), Vector((LX, LOT_Y, CURB_H + 1.4)), 24 + 4 * e
@@ -136,6 +140,7 @@ if SHOT == '10b':
         tgt = tgt * (1 - w) + P[:, T.map[hand + 'Hand']] * w
         res2.M = mocap.arm_ik(T, res2.M, res2.hips, hand, tgt, P); mocap.write_action(T, res2.M, res2.hips, A0, res2.action.name)
         upright(a2, range(A0, A1 + 1))
+        set_qa(grips=[[a2.name, hand, [o.name for o in sparts if o.name.endswith('_rail')], A0, t_in + 3]], contacts=[[a2.name, o.name] for o in sparts])
         faces.key(ms2, A0, 'neutral'); faces.blinks(ms2, A0, A1, FPS, seed=seed); chars += ms2 + ex2
     # attacker sits up on the mattress, confused, hands empty, resting on the mattress; rides with the stretcher
     mat_top = 0.78 + 0.07 + 0.05
@@ -146,6 +151,7 @@ if SHOT == '10b':
     upright(a, range(A0, A1 + 1))
     sc.frame_set(A0); bpy.context.view_layer.update()
     a.parent = stre; a.matrix_parent_inverse = stre.matrix_world.inverted()
+    set_qa(contacts=[[a.name, o.name] for o in sparts])
     faces.key(ms, A0, 'neutral'); faces.key(ms, t_face - 3, 'shocked'); faces.blinks(ms, A0, t_face - 6, FPS, seed=9)
     faces.key(ms, t_face + 18, 'blink'); faces.key(ms, t_face + 22, 'shocked'); chars += ms + ex
     def camfn(f, u):
@@ -162,7 +168,7 @@ if SHOT in ('11', '12'):
     t_straw = fr(46.5)
     k, kp = make_knife('KNIFE_STUCK'); others += kp
     # blade inside the straw chest, handle sticking out toward the street, tilted slightly down (stabbed in)
-    k.location = CHEST + Vector((-0.10, 0.0, 0.0)); k.rotation_euler = (math.radians(90), math.radians(-12), math.radians(0))
+    k.location = CHEST + Vector((-0.085, 0.0, 0.0)); k.rotation_euler = (math.radians(90), math.radians(-12), math.radians(0))
     # straw bits poking out round the knife (appear at 46.5 in shot 11, stay in 12)
     sm = mat('straw', (0.85, 0.72, 0.35), rough=0.8); rnd = random.Random(3)
     straws = []
@@ -177,9 +183,9 @@ if SHOT in ('11', '12'):
     if SHOT == '11':
         def camfn(f, u):
             e = ease(u)
-            pos = Vector((LX - 3.8 + 0.4 * e, LOT_Y - 1.6 + 0.9 * e, CURB_H + 0.5 + 1.3 * e))
+            pos = Vector((LX - 3.8 + 0.6 * e, LOT_Y - 1.6 + 1.0 * e, CURB_H + 0.5 + 1.0 * e))
             look = Vector((LX - 2.0, LOT_Y, CURB_H + 0.1)).lerp(CHEST, e)
-            return pos, look, 24 + 6 * e
+            return pos, look, 24 + 22 * e
     else:
         # one straw drifts down from the chest, swaying
         dr = straws[0].copy(); dr.data = straws[0].data; sc.collection.objects.link(dr); others.append(dr)

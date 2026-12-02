@@ -23,7 +23,7 @@ for r, dx, seed in (('walker_yellow', -0.5, 1), ('walker_green', 0.5, 2)):
     faces.key(ms, A0, 'neutral'); faces.key(ms, t_wave - 2, 'smile'); faces.blinks(ms, A0, t_wave - 4, FPS, seed=seed)
     chars += ms + ex; walkers.append((a, res))
 # traffic in their carriageway comes toward them (-Y) and swerves out around them; the other carriageway goes +Y
-bpy.context.scene.frame_set(t_wave); wy = walkers[0][0].matrix_world.translation.y
+bpy.context.scene.frame_set(t_wave); wy = (walkers[0][0].matrix_world @ walkers[0][0].pose.bones[0].head).y
 TV = 13.0
 cars = [('coupe2', (0.75, 0.75, 0.78), lx + 3.3, fr(19.4)), ('wagon', (0.6, 0.15, 0.1), lx - 3.3, fr(20.3)), ('coupe66', (0.2, 0.3, 0.6), lx + 3.3, fr(21.4)),
         ('wagon', (0.75, 0.7, 0.2), lx - 3.3, fr(22.2))]
@@ -38,7 +38,7 @@ for k, (kind, col, x0, tp) in enumerate(cars):
     spin_wheels(c, A0, A1)
 for k, (kind, col, y_start) in enumerate((('coupe2', (0.3, 0.5, 0.3), -10.0), ('wagon', (0.4, 0.4, 0.45), 10.0))):
     c = make_drive_car(kind, 'HW_B%d' % k, col); others += c['parts']
-    for f in range(A0, A1 + 1): key_obj(c['root'], f, (-lx, y_start + 12.0 * (f - A0) / FPS, deck_z), (0, 0, math.radians(180)))
+    for f in range(A0, A1 + 1): key_obj(c['root'], f, (-lx, y_start + 24.0 + 12.0 * (f - A0) / FPS, deck_z), (0, 0, math.radians(180)))
     spin_wheels(c, A0, A1)
 def camfn(f, u):
     bpy.context.scene.frame_set(f); a = walkers[0][0]; p = (a.matrix_world @ a.pose.bones[0].head + walkers[1][0].matrix_world @ walkers[1][0].pose.bones[0].head) / 2

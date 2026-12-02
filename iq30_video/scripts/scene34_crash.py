@@ -87,8 +87,8 @@ if SHOT == '4a':
         a, ms, ex, res = person(r, [dict(clip=clip, start=0.5, end=0.5 + (A1 - A0 + 1) / FPS)], A0, (x, y), hd)
         faces.key(ms, A0, 'neutral'); faces.blinks(ms, A0, A1, FPS, seed=len(r)); chars += ms + ex
     def camfn(f, u):
-        e = ease(u); y = 17.0 + 16.0 * e
-        return Vector((-5.0, y, 1.55)), Vector((2.0, y + 6.5, 0.5)), 22
+        e = ease(u); y = 15.0 + 12.0 * e
+        return Vector((-5.6, y, 2.5)), Vector((1.5, y + 7.5, 0.4)), 22
     make_cam(camfn, A0, A1)
 
 if SHOT == '4b':
@@ -120,11 +120,11 @@ if SHOT == '4b':
         return out
     S = sim()
     # C arrives at 12 m/s and stops on contact with B's rear at t_hit2
-    by2 = S[t_hit2]['B'][1]; cy_hit = by2 + L + L * 0.55 + 0.05
+    def ext_y(h): h = math.radians(h); return L * abs(math.cos(h)) + Wd * abs(math.sin(h))
+    by2 = S[t_hit2]['B'][1]; cy_hit = by2 + ext_y(S[t_hit2]['B'][2]) + L + 0.06
     for f in range(A0, A1 + 1):
         if f < t_hit2: cy = cy_hit + (t_hit2 - f) / FPS * 12.0
-        else:
-            u = min(1.0, (f - t_hit2) / 4.0); cy = S[f]['B'][1] + L + L * 0.55 + 0.05 + 0.0 * u
+        else: cy = max(S[f]['B'][1] + ext_y(S[f]['B'][2]) + L + 0.06, cy_hit - 0.0)
         S[f]['C'] = (1.75 - 0.6 * ease((f - t_hit2 + 20) / 20.0) * 0, cy, 0.0)
     for f, d in S.items():
         for c, key in ((A, 'A'), (B, 'B'), (C, 'C')):

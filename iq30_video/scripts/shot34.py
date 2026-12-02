@@ -72,7 +72,7 @@ def finish(OUT, F0, F1, MODE, set_objs, other_objs, char_meshes, STEP=1, samples
         oo = [o for o in other_objs if o.type == 'MESH']
         ps1.textures(oo, 64); ps1.wobble(oo + char_meshes)
     if MODE == 'blend':
-        bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, 'shot.blend')); os._exit(0)
+        sc.frame_start, sc.frame_end = F0, F1; bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, 'shot.blend')); os._exit(0)
     sc.render.engine = 'BLENDER_EEVEE_NEXT'; sc.eevee.taa_render_samples = samples; sc.render.use_motion_blur = False
     sc.view_settings.view_transform = 'Standard'; sc.render.image_settings.file_format = 'PNG'
     W, H = (480, 270) if MODE == 'ps1' else (960, 540)
@@ -91,6 +91,11 @@ def dress_street(st):
     sign, sp = make_stop_sign('STOPSIGN', (ROAD_W / 2 + 0.6, CROSS_Y + ROAD_W / 2 + 0.6, CURB_H), math.radians(180)); props += sp
     props += place_bank(st)
     return props
+
+def set_qa(grips=(), contacts=()):
+    sc = bpy.context.scene
+    sc['grips'] = json.dumps(json.loads(sc.get('grips', '[]')) + [list(g) for g in grips])
+    sc['contacts'] = json.dumps(json.loads(sc.get('contacts', '[]')) + [list(c) for c in contacts])
 
 def key_obj(o, f, loc=None, rot=None):
     if loc is not None: o.location = loc; o.keyframe_insert('location', frame=f)

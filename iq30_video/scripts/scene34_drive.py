@@ -112,7 +112,7 @@ for f in range(S2, S3):
     loc_local = Vector((0.40 - 0.03 * e, -2.45 + 0.30 * e, 1.40 - 0.05 * e))     # car-local (nose -Y): in front of the windshield
     pos = M @ loc_local
     look = hd.lerp(M @ Vector((0.44, -0.2, 0.85)), 0.25 - 0.2 * e)              # face + hands -> face
-    cam.location = pos; cam.rotation_euler = (look - pos).to_track_quat('-Z', 'Y').to_euler(); cam.data.lens = 34 + 10 * e
+    cam.location = pos; cam.rotation_euler = (look - pos).to_track_quat('-Z', 'Y').to_euler(); cam.data.lens = 42 + 14 * e
     cam.keyframe_insert('location', frame=f); cam.keyframe_insert('rotation_euler', frame=f); cam.data.keyframe_insert('lens', frame=f)
 for f in range(S3, END + 1):           # shot 3: high wide down the street, slow pull-back / rise (after the preview)
     u = (f - S3) / (END - S3); e = ease(u); x, y = his_xy((f - 1) / FPS)
@@ -132,6 +132,8 @@ def nearest_car(f):
     return (best + Vector((0, 0, 1.0))) if best is not None else hp + Vector((0, 20, 0))
 look_at(arm, range(S2 - 6, S3 + 2), nearest_car, lambda f: 0.6 * ease((f - S2 + 6) / 10.0), max_yaw=35, max_pitch=10)
 
+sc['grips'] = json.dumps([[arm.name, s, [steer[0].name], 1, END] for s in ('Left', 'Right')])
+sc['contacts'] = json.dumps([[arm.name, o.name] for o in car['parts'] if o.name.endswith(('_seat', '_steer', '_dash'))] + [[arm.name, car['body'].name]])
 json.dump({'passes': [(p, s) for p, s in passes], 'S2': S2, 'S3': S3, 'END': END}, open(os.path.join(OUT, 'drive_info.json'), 'w'))
 
 # ---------------- PS1 pass + render ----------------
@@ -140,7 +142,7 @@ if MODE in ('ps1', 'blend'):
     ps1_apply([o for o in setm + props if o.type == 'MESH'], 128, 0.5)
     ps1.textures(allcar, 64); ps1.wobble(allcar + ms)
 if MODE == 'blend':
-    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, 'drive.blend')); os._exit(0)
+    sc.frame_start, sc.frame_end = F0, F1; bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, 'shot.blend')); os._exit(0)
 sc.render.engine = 'BLENDER_EEVEE_NEXT'; sc.eevee.taa_render_samples = 1; sc.render.use_motion_blur = False
 sc.view_settings.view_transform = 'Standard'; sc.render.image_settings.file_format = 'PNG'
 W, H = (480, 270) if MODE == 'ps1' else (960, 540)

@@ -36,7 +36,7 @@ if SHOT == '5':
     a, ms, ex, res = person('driver_red', [dict(clip='walk', start=1.0, end=1.0 + (turn_f - A0) / FPS),
                                            dict(clip='walk', start=2.0, end=2.9, blend=0.3, turn=-90),
                                            dict(clip='idle_still', start=0.5, end=0.5 + 1.6, blend=0.4)],
-                            A0, (FX - 1.1, y0 - 15.5), 180, CURB_H)
+                            A0, (FX - 1.1, y0 - 6.0), 180, CURB_H)
     faces.key(ms, A0, 'neutral'); faces.blinks(ms, A0, A1, FPS, seed=5); chars += ms + ex
     look_at(a, range(turn_f + 8, A1 + 1), lambda f: c['root'].matrix_world.translation + Vector((0, 0, 1.2)), lambda f: ease((f - turn_f - 8) / 8), max_yaw=70)
     def camfn(f, u):
@@ -66,6 +66,7 @@ if SHOT in ('7a', '7b'):
             items = [dict(clip='idle_still', start=1.0 + i, end=1.0 + i + NF / FPS)]
         a, ms, ex, res = person(r, items, A0, (sx_ + dx, sy_ + dy), hd, CURB_H)
         w, parts, rad = fit_watch(a, ms, 'Left', r + '_watch'); others += parts
+        set_qa(contacts=[[a.name, o.name] for o in parts])
         faces.key(ms, A0, 'angry' if SHOT == '7a' else 'neutral'); faces.blinks(ms, A0, A1, FPS, base='angry' if SHOT == '7a' else 'neutral', seed=i + 3)
         if SHOT == '7b':
             hb = [b.name for b in a.pose.bones if mocap.canonical(b.name) == 'Head'][0]
@@ -108,13 +109,25 @@ if SHOT == '8':
             for kp in fc.keyframe_points: kp.interpolation = 'CONSTANT'
     # thief: creeps from the road toward the flap, reaches with the right hand, flinches, runs off up the street
     bpy.context.view_layer.update(); fp = hinge.matrix_world.translation
-    start = (fp.x + 4.8, fp.y - 3.0)
+    start = (fp.x + 1.4, fp.y - 1.0)
     t_reach = fr(30.4)
     items = [dict(clip='walk_sneaky_2', start=6.0, end=6.0 + (t_reach - A0) / FPS * 0.8, speed=0.8),
              dict(clip='pass_object', start=1.2, end=2.4, blend=0.35),
              dict(clip='surprised', start=4.45, end=4.95, blend=0.15),
-             dict(clip='run_start', start=0.2, end=1.6, blend=0.25, turn=150), dict(clip='run', start=1.0, end=2.5, blend=0.3)]
-    a, ms, ex, res = person('car_thief', items, A0, start, 140)
+             dict(clip='run_start', start=0.2, end=1.6, blend=0.25, turn=160), dict(clip='run', start=1.0, end=2.5, blend=0.3)]
+    a, ms, ex, res = person('car_thief', items, A0, start, -125, fix_upright=False)
+    # line him up so that at the peak of the reach his right hand is ON the flap edge (fingers hook it)
+    T = res.T; P = mocap.target_fk(T, res.M, res.hips); ih = T.map['RightHand']
+    seg = range(t_reach - A0, min(len(P), t_reach - A0 + int(1.2 * FPS)))
+    k = max(seg, key=lambda i: np.linalg.norm(P[i, ih, :2] - P[i, T.map['Hips'], :2]))
+    d = np.array(fp) + np.array([0.06, 0.0, 0.0]) - P[k, ih]; d[2] = 0
+    res.hips = res.hips + d; mocap.write_action(T, res.M, res.hips, A0, res.action.name)
+    upright(a, range(A0, A1 + 1)); print('REACH frame', A0 + k)
+    t_pull = A0 + k
+    hinge.animation_data_clear()
+    hinge.rotation_euler = (0, 0, 0); hinge.keyframe_insert('rotation_euler', frame=t_pull - 2)
+    hinge.rotation_euler = (0, 0, math.radians(-75)); hinge.keyframe_insert('rotation_euler', frame=t_pull + 5)
+    faces.key(ms, A0, 'neutral')
     chars += ms + ex
     def camfn(f, u):
         e = ease(u); return Vector((fp.x + 5.5 + 2.5 * e, fp.y - 6.5 - 2.0 * e, 1.6 + 1.0 * e)), Vector((fp.x + 1.5, fp.y + 0.5 + 1.5 * e, 0.9)), 26 - 4 * e
@@ -145,9 +158,9 @@ if SHOT == '9':
         leaves.append(hg)
     dc = (dlo + dhi) / 2
     # thief starts inside (hidden by the walls), bursts out (+X), turns onto the sidewalk and runs up the street (+Y)
-    items = [dict(clip='run_start', start=0.0, end=0.4, hold=(t_out - A0) / FPS - 0.5), dict(clip='run', start=0.3, end=0.3 + (A1 - t_out) / FPS * 0.6, blend=0.25),
-             dict(clip='run', start=1.5, end=4.0, blend=0.4, turn=80)]
-    a, ms, ex, res = person('bank_thief', items, A0, (dc.x - 2.0, dc.y), 90, CURB_H)
+    items = [dict(clip='idle_still', start=0.5, end=0.5 + (t_out - 7 - A0) / FPS), dict(clip='run_start', start=0.0, end=1.4, blend=0.2),
+             dict(clip='run', start=1.0, end=3.0, blend=0.35, turn=90)]
+    a, ms, ex, res = person('bank_thief', items, A0, (dc.x - 0.7, dc.y), 90, CURB_H)
     chars += ms + ex
     # sack over the RIGHT shoulder: right wrist pinned above the shoulder, sack hangs behind on the back
     T = res.T; P = mocap.target_fk(T, res.M, res.hips)
@@ -160,8 +173,10 @@ if SHOT == '9':
     bpy.context.scene.frame_set(A0); bpy.context.view_layer.update()
     Mh = a.matrix_world @ a.pose.bones[hb].matrix
     # neck of the sack in the palm (5 cm along the hand), body hanging behind the shoulder
-    sack.matrix_world = Matrix.Translation(Mh @ Vector((0, 0.06, 0))) @ Matrix.Rotation(math.radians(180), 4, 'X') @ Matrix.Rotation(math.radians(30), 4, 'Y')
+    Mn = Matrix.LocRotScale(Mh.translation, Mh.to_quaternion(), None)
+    sack.matrix_world = Matrix.Translation(Mn @ Vector((0, 0.06, 0))) @ Matrix.Rotation(math.radians(180), 4, 'X') @ Matrix.Rotation(math.radians(30), 4, 'Y')
     con.inverse_matrix = Mh.inverted()
+    set_qa(grips=[[a.name, 'Right', [sack.name], A0, A1]], contacts=[[a.name, o.name] for o in sk])
     # rolls: one falls out at 36.4 and bounces after him
     roll, rp = make_toilet_roll('ROLL'); others += rp
     bpy.context.scene.frame_set(t_roll); p0 = sack.matrix_world @ Vector((0, 0, -0.1))
@@ -176,9 +191,10 @@ if SHOT == '9':
         roll.location = p; roll.rotation_euler = (rx, 0, math.radians(90)); roll.keyframe_insert('location', frame=f); roll.keyframe_insert('rotation_euler', frame=f); roll.keyframe_insert('scale', frame=f)
     def camfn(f, u):
         if f < t_roll - 6:
-            e = ease((f - A0) / (t_roll - 6 - A0)); return Vector((-1.0, dc.y - 6.5 + 4.0 * e, 1.6)), Vector((dc.x + 1.5 + 2.0 * e, dc.y + 1.0 + 3.5 * e, 1.3)), 24
+            e = ease((f - A0) / (t_roll - 6 - A0)); sc.frame_set(f); hp = a.matrix_world @ a.pose.bones[0].head
+            return Vector((dc.x + 6.8 - 1.0 * e, dc.y - 5.5 + 3.0 * e, 1.6)), Vector((dc.x + 0.5, dc.y, 1.2)).lerp(hp, 0.3 + 0.6 * e), 26
         e = ease((f - t_roll + 6) / (A1 - t_roll + 6)); bpy.context.scene.frame_set(f); rpos = roll.matrix_world.translation if f >= t_roll else Vector((-6, dc.y + 4, 1.0))
-        return Vector((-1.0, dc.y - 2.5 + 7.0 * e, 1.6 - 0.6 * e)), Vector((rpos.x, rpos.y + 1.0, 0.5 + 0.6 * (1 - e))), 24 + 6 * e
+        return Vector((dc.x + 5.8 + 0.5 * e, dc.y - 2.5 + 6.5 * e, 1.6 - 0.6 * e)), Vector((rpos.x, rpos.y + 1.0, 0.5 + 0.6 * (1 - e))), 26 + 6 * e
     make_cam(camfn, A0, A1)
 
 finish(OUT, F0, F1, MODE, setm + props, others, chars, STEP)

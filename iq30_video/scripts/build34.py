@@ -554,7 +554,7 @@ def crumple(obj, point, radius=0.6, depth=0.18, seed=1, direction=None):
         if d < radius:
             f = (1 - d / radius) ** 1.5
             push = (dvec if dvec is not None else -v.normal) * depth * f
-            jitter = Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 1))) * depth * 0.25 * f
+            jitter = Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 1))) * depth * 0.08 * f
             k.data[v.index].co = v.co + push + jitter
     k.value = 1.0
     return k
