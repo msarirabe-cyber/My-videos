@@ -268,3 +268,66 @@ def make_digital_clock(name='CLOCK', time_str='07:00', digits=True):
     body.parent = root; body.location = (-(lo.x + hi.x) / 2, -(lo.y + hi.y) / 2, -lo.z)
     for p in body.data.polygons: p.use_smooth = True
     return root, parts
+
+def cut_faces(objs, box):
+    """delete faces whose vertices all lie inside box ((x0,x1),(y0,y1),(z0,z1)) - for furniture baked into a set shell"""
+    (x0, x1), (y0, y1), (z0, z1) = box; n = 0
+    for o in objs:
+        if o.type != 'MESH' or o.hide_render: continue
+        mw = o.matrix_world; bm = bmesh.new(); bm.from_mesh(o.data)
+        dead = [f for f in bm.faces if all(x0 < (mw @ v.co).x < x1 and y0 < (mw @ v.co).y < y1 and z0 < (mw @ v.co).z < z1 for v in f.verts)]
+        if dead: bmesh.ops.delete(bm, geom=dead, context='FACES'); bm.to_mesh(o.data); n += len(dead)
+        bm.free()
+    return n
+
+def build_bedroom():
+    """Modern apartment living area turned into the bedroom corner (stills OK'd by the owner 2026-12-01)."""
+    root, setm = load_set('apt')
+    for o in setm:
+        lo, hi = bbox([o]); c = (lo + hi) / 2; d = hi - lo
+        if o.name != 'Material3.009' and -2.2 < c.x < 1.0 and -1.9 < c.y < 2.2 and hi.z < 1.25 and max(d.x, d.y) < 4.5 and lo.z > -0.5:
+            o.hide_render = True
+    cut_faces(setm, ((-2.35, 1.6), (-2.55, 2.0), (0.17, 1.3)))      # sofa/table baked into the shell
+    cut_faces(setm, ((-2.4, 1.65), (-2.8, -2.5), (0.2, 2.45)))      # blinds + glass -> open window
+    for o in setm:
+        if o.name in ('Material3.034', 'Material3.002', 'Material3.036', 'Material3.025', 'Material3.023', 'Material3.003', 'Material3.030', 'Material3.037'): o.hide_render = True
+        lo_, hi_ = bbox([o]); c_ = (lo_ + hi_) / 2
+        if -2.3 < c_.x < 1.6 and -2.55 < c_.y < 2.2 and hi_.z < 1.3 and max((hi_ - lo_).x, (hi_ - lo_).y) < 3: o.hide_render = True
+    vis = [o for o in setm if not o.hide_render]
+    for o in setm:   # hidden objects must not catch rays either
+        if o.hide_render: o.hide_viewport = True
+    dg = bpy.context.evaluated_depsgraph_get()
+    fz = bpy.context.scene.ray_cast(dg, Vector((-1.4, -1.75, 2.5)), Vector((0, 0, -1)))[1].z
+    bed_r, bed = load_prop('GothicBed_01'); ns_r, ns = load_prop('ClassicNightstand_01'); cl_r, cl = make_digital_clock()
+    bed_r.rotation_euler.z = math.radians(90); bed_r.location = (-1.38, -1.72, 0); bpy.context.view_layer.update()
+    lo, hi = bbox(bed); bed_r.location.x += (-2.38 - lo.x); bed_r.location.z += fz - lo.z; bpy.context.view_layer.update()
+    blo, bhi = bbox(bed)
+    ns_r.rotation_euler.z = math.radians(-90); ns_r.location = (0, 0, 0); bpy.context.view_layer.update()
+    l2, h2 = bbox(ns); ns_r.location = (-2.36 - l2.x, bhi.y + 0.08 - l2.y, fz - l2.z); bpy.context.view_layer.update()
+    l2, h2 = bbox(ns)
+    cl_r.rotation_euler.z = math.radians(115); bpy.context.view_layer.update(); l3, h3 = bbox(cl)
+    cl_r.location = ((l2.x + h2.x) / 2 - (l3.x + h3.x) / 2, (l2.y + h2.y) / 2 - (l3.y + h3.y) / 2, h2.z - l3.z); bpy.context.view_layer.update()
+    world((0.6, 0.7, 0.85), 0.3)
+    area((-0.4, -2.45, 1.4), (90, 0, 0), 3.5, 700, (1.0, 0.88, 0.75))
+    area((-0.8, -0.6, 2.05), (0, 0, 0), 2.0, 220, (1.0, 0.95, 0.9))
+    return dict(set=setm, vis=vis, bed=bed, bed_box=(blo, bhi), ns=ns, ns_box=(l2, h2), clock_root=cl_r, clock=cl, floor_z=fz)
+
+def level_head(arm, frames, weight=lambda f: 1.0, bones=('Neck', 'Head'), share=(0.4, 0.6)):
+    """Small head raise on top of mocap (allowed: head turns): tilt neck/head back toward vertical so the
+    face looks ahead instead of down. weight(f) in 0..1 blends it in/out."""
+    import mocap
+    names = [[b.name for b in arm.pose.bones if mocap.canonical(b.name) == c] for c in bones]
+    W = arm.matrix_world; sc = bpy.context.scene
+    for f in frames:
+        w = weight(f)
+        sc.frame_set(f)
+        for (n,), k in zip([x for x in names if x], share):
+            bpy.context.view_layer.update()
+            pb = arm.pose.bones[n]; h, t = W @ pb.head, W @ pb.tail
+            hd_ = (W @ arm.pose.bones[names[-1][0]].tail - W @ arm.pose.bones[names[0][0]].head).normalized()
+            up = Vector((0, 0, 1)); ax = hd_.cross(up)
+            if ax.length < 1e-5: continue
+            ang = hd_.angle(up) * k * w
+            R = Matrix.Translation(h) @ Matrix.Rotation(ang, 4, ax.normalized()) @ Matrix.Translation(-h)
+            pb.matrix = W.inverted() @ (R @ (W @ pb.matrix))
+            pb.keyframe_insert('rotation_quaternion', frame=f)
