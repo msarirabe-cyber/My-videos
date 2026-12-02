@@ -52,7 +52,7 @@ Stills -> STOP for OK, then preview, frame check and final as UPDATES.md says. M
 - Built in code (detailed, real materials): the big red push-button on a short pedestal (chrome ring, glossy red dome, knee height), a trash can, traffic cone. NOT a YouTube logo or lookalike; no text anywhere.
 
 ## SCENES 10-11 (money, language)
-- Scene 10 set: a SUPERMARKET interior (aisles, shelves, 2 checkout counters) - NEEDED FROM THE OWNER; if it is not in assets/ at the stills, STOP and say so. Props built in code (detailed, real materials): cash registers with BLANK screens, conveyor belt, gum pack, toilet rolls, leaves, generic plain colored play-money bills (no numbers, no faces, no Monopoly branding, no copy of real money).
+- Scene 10 set (owner OK): the grocery store = `assets/buildings/convenience_store/` (unzip source/cute_convenience_store_interior.zip). Add 2 checkout counters with registers if it has only one. BLANK all text on the packaging/sign textures (YUM BAR, Snack, hotdog, NEW EAT FOOD, chicken, shrimp, HOT, warning signs...) by repainting those areas plain - no text anywhere. Props built in code (detailed, real materials): cash registers with BLANK screens, conveyor belt, gum pack, toilet rolls, leaves, generic plain colored play-money bills (no numbers, no faces, no Monopoly branding, no copy of real money).
 - Scene 11 set: street lined with the Buildings set + a sidewalk cafe (tables, chairs, tray) built from detailed props or assets; mouths must lip-move to the voice; no subtitles of the nonsense phrase.
 - Extras: recolored PSX copies, each clearly different (shoppers, 2 cashiers, 5-person nodding circle, cafe pairs, a waiter, the hugging strangers).
 

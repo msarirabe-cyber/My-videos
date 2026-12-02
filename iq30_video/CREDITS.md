@@ -23,4 +23,5 @@ Low poly hospital building: no credit required (per owner). Modified: PS1-style 
 "[Viola Desmond] Beauty Salon" (https://skfb.ly/oQMsy) by circles xr is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: sign text and portraits removed, PS1-style textures.
 "Podium" (https://skfb.ly/oHVrq) by supahot is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: PS1-style textures.
 Millionaire head (owner upload millionaire.zip): credit line to be added by Code from the model's license file.
+Low poly convenience store interior: no credit required (per owner). Modified: packaging/sign text removed, PS1-style textures.
 Motion capture: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), created with funding from NSF EIA-0196217.
