@@ -44,6 +44,7 @@ Only **CC BY 4.0** or **CC0** assets go here. No CC BY-NC, no CC BY-SA, no Sketc
 | Modular Bridge (low poly) | Modular low-poly road bridge / highway pieces (GLB + textures). | `buildings/modular_bridge/source/bridge roads.glb` (+ `textures/`) | CC BY 4.0 | "Modular Bridge ( low Poly ) Game Ready." (https://skfb.ly/pAyOt) by Salah3D is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 | Buildings | Set of low-poly city buildings to line streets. | `buildings/elbolillo_buildings/Buildings.usdz` | CC BY 4.0 | "Buildings" (https://skfb.ly/oSVnr) by Elbolillo is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 | Kidman Room | Old interior room (wood panels, paintings, shelves, plants, EXIT sign). Owner OKed it for the 30 IQ hospital scene. Blank all sign text (EXIT, warning decals). | `buildings/kidman_room/Kidman_Room.usdz` | CC BY 4.0 | "Kidman Room" (https://skfb.ly/oRNPN) by Veterock is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
+| Low poly hospital | Low-poly hospital building exterior (OBJ/FBX + palette texture). Blank any sign text. | `buildings/low_poly_hospital/PublicBuilding_HospitalC.fbx` (+ `.obj`, `Textures/`) | Owner says no credit needed (source not recorded) | No credit line required (per owner). |
 
 ## Props
 | Name | What it is | Path | License | Credit line |
