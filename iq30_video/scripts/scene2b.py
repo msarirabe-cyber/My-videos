@@ -178,7 +178,7 @@ if SHOT == '1':
     LPX, LPY = 2.6, -11.3
     lp, lpp = make_lamp_post('LAMPPOST', (LPX, LPY, gz), math.pi); props += lpp
     # 1) walks straight into the lamp post, bounces back
-    T_HIT = 2.55
+    T_HIT = 2.85
     w_arm, w_ms, _, _ = cast('driver_red', seq(('walk', 0.4, 0.4 + T_HIT), ('idle_still', 0.5, 2.5, {'blend': 0.3})), S, (-1.0, LPY), (1, 0, 0), gz)
     # his FACE meets the pole at T_HIT: forehead point = head bone + 11 cm forward + 6 cm up
     top_ = w_arm
@@ -236,9 +236,9 @@ if SHOT == '1':
     # ---- camera: face -> back out through the window -> crane up to the street (pull-back / crane up) ----
     sc.frame_set(S); H0 = wpos(you, 'Head') + Vector((0, 0, 0.06)); print('H0', H0, you.location)
     win_c = Vector(((bath['win_box'][0][0] + bath['win_box'][0][1]) / 2, bath['win_box'][1][0] - 0.4, H0.z + 0.06))
-    P = [H0 + Vector((0.04, -0.62, -0.02)), Vector((win_c.x, -2.62, 5.88)), Vector((win_c.x, -4.6, 6.1)), Vector((-2.4, -15.0, 6.8)), Vector((-3.4, -21.2, 4.9))]
+    P = [H0 + Vector((0.04, -0.62, -0.02)), Vector((win_c.x, -2.62, 5.88)), Vector((win_c.x, -4.6, 6.1)), Vector((-2.6, -15.0, 6.8)), Vector((-3.4, -22.6, 5.3))]
     T = [0.0, 0.55, 0.95, 2.1, 3.6]
-    street = Vector((-3.0, -12.6, 0.5))
+    street = Vector((-3.4, -12.9, 0.5))
     for f in range(S, E + 1):
         t = (f - S) / FPS
         k = max(i for i in range(len(T) - 1) if T[i] <= t) if t < T[-1] else len(T) - 2
@@ -247,7 +247,7 @@ if SHOT == '1':
         loc = P[k].lerp(P[k + 1], u)
         w = ss((t - 0.95) / 1.25)
         look = (H0 + Vector((0, 0, -0.02))).lerp(street, w)
-        put(f, loc, look, 30 - 6 * ss((t - 0.9) / 1.5))
+        put(f, loc, look, 30 - 8 * ss((t - 0.9) / 1.5))
     daylight(R)
     ps1_sets = city; extra_ps1 = props + [hose] + drops + [car_h] + cars
 
@@ -352,32 +352,33 @@ elif SHOT == '3':
     T_BONK = 6.62
     st = Rl((3.05, 2.93, 0))
     you, ym, _, _ = cast('you', seq(('walk', 0.4, 0.4 + (T_BONK - 5.80)), ('idle_still', 0.6, 2.5, {'blend': 0.3})), S, (st.x, st.y), tuple(R.to_3x3() @ Vector((1, 0, 0))), bfz)
-    # forehead stops exactly at the door-frame face (local x = 4.77)
-    jamb = R @ Vector((4.77, 2.93, 1.6)); fwdw = R.to_3x3() @ Vector((1, 0, 0))
-    fx = []
-    for f in range(fr(T_BONK) - 2, E + 1):
-        sc.frame_set(f); lo_, hi_ = eval_bbox(ym)
-        import numpy as np
-        fx.append(max((Vector(p) - jamb).dot(fwdw) for p in [wpos(you, 'Head'), wpos(you, 'Head', True)]))
+    # his FACE (head-weighted skin, nose included) stops ON the door-frame face (local x = 4.79), 2 mm off, never inside
+    import numpy as np
     top_ = you
     while top_.parent is not None: top_ = top_.parent
-    sc.frame_set(fr(T_BONK)); hd = wpos(you, 'Head'); ht = wpos(you, 'Head', True)
-    # head front surface ~ 10 cm ahead of the head bone axis
-    shift = -(max(fx) + 0.10)
-    top_.location += fwdw * shift; bpy.context.view_layer.update(); print('BONK shift', shift)
+    big = max(ym, key=lambda o: len(o.data.vertices))
+    hg = {g.index for g in big.vertex_groups if g.name.startswith('Head') or g.name.endswith('Head')}
+    hidx = [v.index for v in big.data.vertices if any(g.group in hg and g.weight > 0.3 for g in v.groups)]
+    fwdw = R.to_3x3() @ Vector((1, 0, 0)); Ri = R.inverted()
+    def face_front(f):
+        sc.frame_set(f); d = dg(); e = big.evaluated_get(d); me = e.to_mesh()
+        xs = [(Ri @ (big.matrix_world @ me.vertices[i].co)).x for i in hidx]; e.to_mesh_clear(); return max(xs)
+    worst = max(face_front(f) for f in range(fr(T_BONK) - 2, E + 1))
+    shift = (4.79 - 0.002) - worst
+    top_.location += fwdw * shift; bpy.context.view_layer.update(); print('BONK shift', shift, 'head verts', len(hidx))
     # head recoil on impact (allowed on top of mocap: head nod): snaps back ~12 deg in 3 frames, settles over 10
     FB = fr(T_BONK)
-    for f in range(FB - 1, FB + 16):
-        k = f - FB; a = 0.0 if k < 0 else (k / 3.0 if k < 3 else math.exp(-(k - 3) / 4.0))
-        chin_down(you, [f], -12.0 * a)
+    for f in range(FB - 1, FB + 12):
+        k = f - FB; a = 0.0 if k < 0 else (k / 2.0 if k < 2 else max(0.0, 1.0 - (k - 2) / 8.0) ** 2)
+        chin_down(you, [f], -7.0 * a)
     faces.key(ym, S, 'smile'); faces.key(ym, fr(T_BONK), 'shocked'); faces.key(ym, fr(T_BONK) + 9, 'blink'); faces.key(ym, fr(T_BONK) + 13, 'big grin')
     chars.append(('you', you, ym, []))
-    # camera: inside the bathroom at his right side (between toilet and shower), sliding sideways with him - his profile
+    # camera: just inside the bathroom door (ahead of him, his right), turning with him - his face meets the frame
     # meets the edge of the door frame on "wonder"
     for f in range(S, E + 1):
         sc.frame_set(f); hl = R.inverted() @ wpos(you, 'Head')
-        cl = Vector((min(hl.x - 0.3, 4.3), 4.15, 1.66)); look = Vector((min(hl.x + 0.4, 4.85), 2.95, 1.5))
-        put(f, R @ cl, R @ look, 22)
+        cl = Vector((4.5, 3.85 - 0.1 * ss((f - S) / (E - S)), 1.62)); look = Vector((hl.x + 0.12, hl.y + 0.05, hl.z - 0.08))
+        put(f, R @ cl, R @ look, 24)
     area(tuple(R @ Vector((5.4, 3.5, 2.5))), (0, 0, 0), 1.0, 8, (1.0, 0.95, 0.9))
     daylight(R)
     ps1_sets = city; extra_ps1 = []
@@ -405,7 +406,8 @@ elif SHOT == '4':
     scar = load_car('wagon', 'CAR_SIDEWALK', color=(0.25, 0.55, 0.3), heading=math.radians(-90))
     for f in range(S, E + 1):
         t = (f - S) / FPS + 8.20
-        scar.location = (-16.0 + 6.0 * (t - 8.2), -12.9, 0.035); scar.keyframe_insert('location', frame=f)
+        scar.location = (-16.0 + 6.0 * (t - 8.2), -12.75, 0.035); scar.keyframe_insert('location', frame=f)
+    sc.frame_set(S); cl_, ch_ = eval_bbox([scar]); print('SIDEWALK CAR y', round(cl_.y, 2), round(ch_.y, 2), 'kerb -14.5, hydrant edge -11.44')
     c_arm, c_ms, _, _ = cast('driver_blue', seq(('walk', 0.3, 0.3 + (E - S) / FPS + 0.1)), S, (4.6, -10.85), (-1, 0, 0), gz)
     cone, cparts = make_cone('CONE_HAT', 0.46); props += cparts
     HB_ = bone(c_arm, 'Head')
@@ -421,8 +423,8 @@ elif SHOT == '4':
         sc.frame_set(f); cm = wpos(c_arm, 'Head'); car = scar.location + Vector((0, 0, 1.0))
         g = car if 9.3 < t < 10.6 else cm
         cam_pt = H4c + Vector((-0.9, 1.6, 0.0))
-        return g.lerp(cam_pt, ss((t - 11.75) / 0.7))
-    look_at(you, range(S, E + 1), look_tgt, lambda f: 1.0, max_yaw=55, max_pitch=15)
+        return g.lerp(cam_pt, ss((t - 11.55) / 0.45))
+    look_at(you, range(S, E + 1), look_tgt, lambda f: 1.0, max_yaw=48, max_pitch=12)
     smooth_action(you, S, E, lambda f: 2.0, paths=('rotation_quaternion',))
     sc.frame_set(S); H4 = wpos(you, 'Head').copy()
     # camera: over his right shoulder, a slow push toward the street that keeps creeping to the last frame
