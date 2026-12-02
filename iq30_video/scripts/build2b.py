@@ -169,9 +169,10 @@ def build_city(seed=4):
 
 def city_ps1(city, tex_px=128):
     done = {}
-    allm = city['set'] + city['road'] + city['sidewalks'] + city['kerbs'] + [city['ground']]
+    ps1.textures(city['set'], 512, done)        # his building: one texture atlas for the whole house -> keep 512 so close shots don't turn to mosaic
+    allm = city['road'] + city['sidewalks'] + city['kerbs'] + [city['ground']]
     for p in city['protos']: allm += p['meshes']
-    ps1.textures(allm, tex_px, done); ps1.decimate(city['set'], 0.5); ps1.wobble(city['set'] + [m for p in city['protos'] for m in p['meshes']])
+    ps1.textures(allm, 256, done); ps1.decimate(city['set'], 0.5); ps1.wobble(city['set'] + [m for p in city['protos'] for m in p['meshes']])
 
 
 # ---------------- bathroom inside his building ----------------

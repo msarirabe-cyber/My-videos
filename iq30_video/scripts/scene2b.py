@@ -251,16 +251,25 @@ elif SHOT == '2':
 
 # =====================================================================================
 elif SHOT == '3':
-    bath = bath_in_building(); R = bath['R']; Rl = lambda p: R @ Vector(p)
+    city = build_city(); bath = bath_in_building(); facade_window_glass(city['set'], bath['win_box']); R = bath['R']; Rl = lambda p: R @ Vector(p)
     # open the bathroom door (leaf + its handles) 95 deg into the room, hinge on the y=3.09 jamb
-    leaf = [o for o in bath['set'] if o.name in ('Material2.520', 'Material2.521')]
+    Ri = R.inverted()
+    def lbox(o):
+        pts = [Ri @ (o.matrix_world @ Vector(c)) for c in o.bound_box]
+        return Vector([min(p[i] for p in pts) for i in range(3)]), Vector([max(p[i] for p in pts) for i in range(3)])
+    leaf = []; shell = None
+    for o in bath['set']:
+        l_, h_ = lbox(o)
+        if 4.80 < l_.x < 4.82 and 4.80 < h_.x < 4.85 and abs(l_.y - 3.09) < 0.02 and abs(h_.y - 3.98) < 0.02 and h_.z > 2.2: leaf.append(o)
+        if o.material_slots and o.material_slots[0].material and o.material_slots[0].material.name.startswith('Gray8') and (shell is None or (h_ - l_).length > (lbox(shell)[1] - lbox(shell)[0]).length): shell = o
+    print('LEAF', [o.name for o in leaf], 'SHELL', shell.name if shell else None)
     hinge = bpy.data.objects.new('BATH_HINGE', None); sc.collection.objects.link(hinge); hinge.location = Rl((4.825, 3.09, 0.0)); hinge.rotation_euler.z = math.radians(BATH_ROT)
     bpy.context.view_layer.update()
     for o in leaf:
         mw = o.matrix_world.copy(); o.parent = hinge; o.matrix_parent_inverse = hinge.matrix_world.inverted(); o.matrix_world = mw
     hinge.rotation_euler.z = math.radians(BATH_ROT - 100)   # swung out into the hallway
     # the hallway behind the door: a wall + floor in the bathroom's own grey wall material
-    gm = [o for o in bath['set'] if o.name == 'Material2.018'][0].material_slots[0].material
+    gm = shell.material_slots[0].material
     for nm, sz, loc in (('HALL_WALL', (0.05, 3.0, 2.9), (6.3, 3.5, 1.45)), ('HALL_FLOOR', (1.6, 3.0, 0.02), (5.6, 3.5, -0.01)), ('HALL_SIDE', (1.6, 0.05, 2.9), (5.6, 2.2, 1.45))):
         bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0); bmesh.ops.scale(bm, vec=sz, verts=bm.verts)
         o = obj_from_bm(bm, nm, gm); o.matrix_world = R @ Matrix.Translation(loc)
@@ -292,7 +301,7 @@ elif SHOT == '3':
         put(f, R @ cl, R @ look, 26)
     area(tuple(R @ Vector((5.4, 3.5, 2.5))), (0, 0, 0), 1.0, 8, (1.0, 0.95, 0.9))
     daylight(R)
-    ps1_sets = None; extra_ps1 = []
+    ps1_sets = city; extra_ps1 = []
 
 # =====================================================================================
 elif SHOT == '4':
@@ -404,6 +413,9 @@ if '--qa' in sys.argv:
     os._exit(0)
 if '--check' in sys.argv:
     fs = [int(x) for x in sys.argv[sys.argv.index('--check') + 1].split(',')]
+    if '--ps1' in sys.argv:
+        if ps1_sets: city_ps1(ps1_sets)
+        if SHOT in ('1', '2', '3'): ps1.textures(bath['set'], 128)   # no decimation/wobble indoors: they shred the plants
     if '--cam' in sys.argv:
         v = [float(x) for x in sys.argv[sys.argv.index('--cam') + 1].split(',')]
         cam.animation_data_clear(); cam.data.animation_data_clear(); put(1, v[:3], v[3:6], v[6] if len(v) > 6 else 35)
@@ -412,7 +424,7 @@ if '--check' in sys.argv:
     os._exit(0)
 if MODE == 'ps1':
     if ps1_sets: city_ps1(ps1_sets)
-    if SHOT in ('2', '3'): ps1_apply(bath['set'], 128, 0.5)
+    if SHOT in ('1', '2', '3'): ps1.textures(bath['set'], 128)   # no decimation/wobble indoors: they shred the plants
     ps1.textures([o for o in extra_ps1 if o.name != 'Cube_001_screen_0'], 32 if SHOT != '2' else 128)
 for f in range(max(F0, S), min(F1, E) + 1):
     if os.path.exists(f'{OUT}/ps1_{f:04d}.png') or os.path.exists(f'{OUT}/raw_{f:04d}.png'): continue
