@@ -521,17 +521,32 @@ def make_grass(name='GRASS', size=(14, 10), density=9, height=(0.6, 1.1), seed=2
     return o
 
 def make_steam(name='STEAM', loc=(0, 0, 0)):
-    """soft white steam puff: a few low-poly spheres with a volume-like translucent material."""
-    m = bpy.data.materials.get('steam') or bpy.data.materials.new('steam'); m.use_nodes = True
-    b = m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (0.92, 0.92, 0.92, 1)
-    b.inputs['Alpha'].default_value = 0.45; b.inputs['Roughness'].default_value = 1.0
-    b.inputs['Alpha'].default_value = 0.3
-    if hasattr(m, 'surface_render_method'): m.surface_render_method = 'BLENDED'
+    """soft white steam puff: a few smooth low-poly spheres, unlit white at low alpha (reads as vapour, never as a
+    solid grey object)."""
+    m = bpy.data.materials.get('steam')
+    if m is None:
+        m = bpy.data.materials.new('steam'); m.use_nodes = True; nt = m.node_tree
+        for n in list(nt.nodes): nt.nodes.remove(n)
+        out = nt.nodes.new('ShaderNodeOutputMaterial'); em = nt.nodes.new('ShaderNodeEmission'); tr = nt.nodes.new('ShaderNodeBsdfTransparent')
+        mix = nt.nodes.new('ShaderNodeMixShader'); lw = nt.nodes.new('ShaderNodeLayerWeight'); lw.inputs[0].default_value = 0.35
+        em.inputs[0].default_value = (0.95, 0.95, 0.95, 1); em.inputs[1].default_value = 1.0
+        # edges more transparent than the middle (soft puff); overall ~25 % opaque
+        mt = nt.nodes.new('ShaderNodeMath'); mt.operation = 'MULTIPLY_ADD'; mt.inputs[1].default_value = 0.55; mt.inputs[2].default_value = 0.45
+        nt.links.new(lw.outputs['Facing'], mt.inputs[0]); nt.links.new(mt.outputs[0], mix.inputs[0])
+        nt.links.new(em.outputs[0], mix.inputs[1]); nt.links.new(tr.outputs[0], mix.inputs[2]); nt.links.new(mix.outputs[0], out.inputs[0])
+        nt.links.remove(mix.inputs[0].links[0]); inv = nt.nodes.new('ShaderNodeMath'); inv.operation = 'SUBTRACT'; inv.inputs[0].default_value = 1.0
+        sc_ = nt.nodes.new('ShaderNodeMath'); sc_.operation = 'MULTIPLY'; sc_.inputs[1].default_value = 0.28
+        nt.links.new(lw.outputs['Facing'], inv.inputs[1]); nt.links.new(inv.outputs[0], sc_.inputs[0])
+        one = nt.nodes.new('ShaderNodeMath'); one.operation = 'SUBTRACT'; one.inputs[0].default_value = 1.0; nt.links.new(sc_.outputs[0], one.inputs[1])
+        nt.links.new(one.outputs[0], mix.inputs[0])
+        if hasattr(m, 'surface_render_method'): m.surface_render_method = 'BLENDED'
+        m.use_backface_culling = True
     rnd = random.Random(8); bm = bmesh.new()
     for k in range(6):
         g = bmesh.ops.create_icosphere(bm, subdivisions=2, radius=rnd.uniform(0.12, 0.25))
         bmesh.ops.translate(bm, vec=(rnd.uniform(-0.2, 0.2), rnd.uniform(-0.2, 0.2), 0.15 + k * 0.12), verts=g['verts'])
     o = obj_from_bm(bm, name, m); o.location = loc
+    o.visible_shadow = False if hasattr(o, 'visible_shadow') else None
     return o
 
 def crumple(obj, point, radius=0.6, depth=0.18, seed=1, direction=None):

@@ -36,7 +36,7 @@ def dent(c, local_pt, depth=0.45, radius=1.1, at_frame=None):
 def steam(name, loc, f_start, f_end, grey=False):
     o = make_steam(name, (0, 0, 0)); o.location = loc
     if grey:
-        m = o.material_slots[0].material.copy(); m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (0.35, 0.35, 0.36, 1); o.material_slots[0].material = m
+        m = o.material_slots[0].material.copy(); [n for n in m.node_tree.nodes if n.type == 'EMISSION'][0].inputs[0].default_value = (0.42, 0.42, 0.43, 1); o.material_slots[0].material = m
     for f in range(f_start, f_end + 1, 4):
         u = (f - f_start) / max(1, f_end - f_start)
         o.location = (loc[0] + 0.3 * u, loc[1], loc[2] + 0.6 * u); s = 0.6 + 0.8 * u; o.scale = (s, s, s)
