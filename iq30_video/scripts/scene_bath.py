@@ -40,7 +40,7 @@ upright(you, range(S, C6A + 1))
 you6, ym6, yobj6 = load_char('you')
 def _s6():
     q = mocap.Sequence(fps=FPS); q.add('place_object', start=2.2, end=3.7); return q
-res6 = apply_facing(you6, _s6, C6A, (3.5, 3.53), (-1, 0, 0), floor_z)
+res6 = apply_facing(you6, _s6, C6A, (3.78, 3.53), (-1, 0, 0), floor_z)
 upright(you6, range(C6A, C6B + 1))
 for f in (S + 30, C6A + 20):
     arm_ = you if f < C6A else you6; m_ = ym if f < C6A else ym6
@@ -138,7 +138,7 @@ for f in range(S, E + 1):
         put(f, Vector((2.7, 3.55, 1.75)).lerp(Vector((2.8, 3.3, 1.6)), u), Vector((3.7, 2.95, 1.2)).lerp(Vector((3.35, 2.6, 1.0)), ss((f - fr(11.9)) / 26)), 22)
     elif f < C6B:    # 6a: over-the-shoulder push toward the toilet
         u = ease((f - C6A) / (C6B - C6A))
-        put(f, Vector((3.3, 2.78, 1.4)).lerp(Vector((3.22, 2.92, 1.3)), u), Vector((3.2, 3.53, 0.9)).lerp(Vector((3.05, 3.53, 0.65)), u), 20)
+        put(f, Vector((3.75, 2.62, 1.8)).lerp(Vector((3.6, 2.72, 1.7)), u), Vector((3.3, 3.53, 0.95)).lerp(Vector((3.1, 3.53, 0.75)), u), 18)
     elif f < C7:     # 6b: POV into the bowl, slow push down
         u = ease((f - C6B) / (C7 - C6B))
         put(f, pov_cam[0].lerp(pov_cam[0] + Vector((-0.06, 0, -0.12)), u), pov_cam[1], 32)
