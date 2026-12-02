@@ -1,6 +1,6 @@
 # POV: The Whole World Has 30 IQ (long-form) - instructions for Claude Code
 
-**READ `UPDATES.md` AND `CLAUDE.md` FIRST AND FOLLOW EVERY RULE**, except the overrides below. This video is made scene by scene; each scene has its own SCENEn_PLAN.txt and voice file. Scenes so far: **SCENE2_PLAN.txt** with `scene2_alarm_voice.mp3`; **SCENE2B_PLAN.txt** with `scene2b_iq_voice.mp3` (goes between scene 2 and 3); **SCENE3_4_PLAN.txt** with `scene3_4_voice.mp3`; **SCENE5_PLAN.txt** with `scene5_hospital_voice.mp3`; **SCENE6_PLAN.txt** (10 AM toenail strike) with `scene6_toenail_voice.mp3`; **SCENE7_PLAN.txt** (11 AM trend) with `scene7_trend_voice.mp3`; **SCENE8_PLAN.txt** (12 PM richest man) with `scene8_richest_voice.mp3`; **SCENE9_PLAN.txt** (subscribe line, after scene 8; the 1 PM president scene is SKIPPED) with `scene9_subscribe_voice.mp3`.
+**READ `UPDATES.md` AND `CLAUDE.md` FIRST AND FOLLOW EVERY RULE**, except the overrides below. This video is made scene by scene; each scene has its own SCENEn_PLAN.txt and voice file. Scenes so far: **SCENE2_PLAN.txt** with `scene2_alarm_voice.mp3`; **SCENE2B_PLAN.txt** with `scene2b_iq_voice.mp3` (goes between scene 2 and 3); **SCENE3_4_PLAN.txt** with `scene3_4_voice.mp3`; **SCENE5_PLAN.txt** with `scene5_hospital_voice.mp3`; **SCENE6_PLAN.txt** (10 AM toenail strike) with `scene6_toenail_voice.mp3`; **SCENE7_PLAN.txt** (11 AM trend) with `scene7_trend_voice.mp3`; **SCENE8_PLAN.txt** (12 PM richest man) with `scene8_richest_voice.mp3`; **SCENE9_PLAN.txt** (subscribe line, after scene 8; the 1 PM president scene is SKIPPED) with `scene9_subscribe_voice.mp3`; **SCENE10_PLAN.txt** (2 PM money) with `scene10_money_voice.mp3`; **SCENE11_PLAN.txt** (3 PM language) with `scene11_language_voice.mp3`.
 Stills -> STOP for OK, then preview, frame check and final as UPDATES.md says. Mocap for ALL body movement, hands grip what they hold, nothing floats / nothing clips, scans on every frame + QA_REPORT.md + independent review.
 
 ## OVERRIDES FOR THIS VIDEO
@@ -51,8 +51,14 @@ Stills -> STOP for OK, then preview, frame check and final as UPDATES.md says. M
 - "You" = psx_walk_cycle_man; 4 extras = recolored PSX copies (traffic-cone-hat man, sky-stare guy, trash-can searcher, hat-lifter / sitter).
 - Built in code (detailed, real materials): the big red push-button on a short pedestal (chrome ring, glossy red dome, knee height), a trash can, traffic cone. NOT a YouTube logo or lookalike; no text anywhere.
 
+## SCENES 10-11 (money, language)
+- Scene 10 set: a SUPERMARKET interior (aisles, shelves, 2 checkout counters) - NEEDED FROM THE OWNER; if it is not in assets/ at the stills, STOP and say so. Props built in code (detailed, real materials): cash registers with BLANK screens, conveyor belt, gum pack, toilet rolls, leaves, generic plain colored play-money bills (no numbers, no faces, no Monopoly branding, no copy of real money).
+- Scene 11 set: street lined with the Buildings set + a sidewalk cafe (tables, chairs, tray) built from detailed props or assets; mouths must lip-move to the voice; no subtitles of the nonsense phrase.
+- Extras: recolored PSX copies, each clearly different (shoppers, 2 cashiers, 5-person nodding circle, cafe pairs, a waiter, the hugging strangers).
+
 ## AUDIO
 Voice loudest. SFX: alarm ringing, window whoosh, clock landing clatter, roommate mumbling, sink water, toilet lid, brushing, happy "mmm". Light playful music bed.
+Scenes 10-11 SFX: supermarket ambience, register beeps and drawer, bills flapping, leaves rustling, toilet-roll thud; crowd murmur, happy nonsense chatter, high-five clap, a hug rustle.
 Scene 9 SFX: street ambience, quick temple-tap, a soft button "glow" shimmer on "Hit subscribe", trash-can clatter, hat-lift boing.
 Scenes 6-8 SFX: crowd chanting (nonsense syllables), crunchy chewing, camera shutter and flashes, phone pings and whoosh for hearts, gym grunt, microphone feedback squeal, coin clinking and a roof burst, rocket creak, balloon inflate and rising whoosh, crowd cheer.
 Scene 5 SFX: hospital beeps, heart monitor, squeaky shoes, cast wrapping, crutch thuds, lollipop crinkle, automatic doors.
