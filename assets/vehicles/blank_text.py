@@ -5,7 +5,7 @@ from PIL import Image
 D = os.path.dirname(os.path.abspath(__file__)) + '/'
 BOXES = {
     'ps1_bus/textures/Bus_0.jpeg': [(38, 136, 64, 143), (30, 145, 74, 157), (4, 167, 28, 176), (184, 153, 213, 162)],
-    'lowpoly_cars/textures/coupe66.jpg': [(198, 190, 217, 225)],
+    'lowpoly_cars/textures/coupe66.jpg': [(198, 190, 217, 225), (197, 117, 214, 152)],
     'lowpoly_cars/textures/4WagonDiff.jpg': [(183, 237, 199, 247)],
     'lowpoly_cars/textures/coupCar2hj.jpg': [],
     'white_van_ps1/textures/VanTex.png': [],
