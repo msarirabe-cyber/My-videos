@@ -378,7 +378,7 @@ if SHOT in ('2a', '2b'):
                   (F1, (-1.7, -0.85, 1.36), ban.matrix_world.translation + Vector((0, 0, 0.04)))], 28)
     else:
         # over the patient's shoulder: his head in the foreground, the surgeon deciding; slow sideways drift
-        cam_path([(F0, (-2.5, -2.12, 1.12), (-0.7, -1.0, 1.08)), (F1, (-2.42, -1.9, 1.14), (-0.65, -0.95, 1.12))], 24)
+        cam_path([(F0, (-2.4, -1.96, 1.13), (-0.7, -1.0, 1.08)), (F1, (-2.3, -1.76, 1.15), (-0.65, -0.95, 1.12))], 24)
     finish(chars)
     os._exit(0)
 
