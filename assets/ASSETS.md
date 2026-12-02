@@ -42,6 +42,7 @@ Only **CC BY 4.0** or **CC0** assets go here. No CC BY-NC, no CC BY-SA, no Sketc
 | Low Poly Bank | Low-poly bank building (FBX + palette texture). Remove/blank any sign text. | `buildings/low_poly_bank/source/Banca.fbx` (+ `textures/`) | CC BY 4.0 | "Low Poly Bank" (https://skfb.ly/orWpr) by Virginia Vidonis is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 | Low road | Low-poly road / street set. | `buildings/low_road/Low_road.usdz` | CC BY 4.0 | "Low road" (https://skfb.ly/oIzIB) by Yarelon is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 | Modular Bridge (low poly) | Modular low-poly road bridge / highway pieces (GLB + textures). | `buildings/modular_bridge/source/bridge roads.glb` (+ `textures/`) | CC BY 4.0 | "Modular Bridge ( low Poly ) Game Ready." (https://skfb.ly/pAyOt) by Salah3D is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
+| Buildings | Set of low-poly city buildings to line streets. | `buildings/elbolillo_buildings/Buildings.usdz` | CC BY 4.0 | "Buildings" (https://skfb.ly/oSVnr) by Elbolillo is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 
 ## Props
 | Name | What it is | Path | License | Credit line |
