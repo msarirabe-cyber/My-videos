@@ -22,8 +22,8 @@ BASE_TEX = {
     'psx_male_02': 'Male_Jacket.png',
 }
 
-def face_path(char, name):
-    return os.path.join(HERE, char, 'faces', 'face_%s.png' % name.replace(' ', '_'))
+def face_path(char, name, variant=None):
+    return os.path.join(HERE, char, 'faces' + ('_' + variant if variant else ''), 'face_%s.png' % name.replace(' ', '_'))
 
 def _is_base(img, char):
     if img is None: return False
@@ -31,9 +31,9 @@ def _is_base(img, char):
     stem = os.path.splitext(BASE_TEX[char])[0].lower()
     return any(n and (n == BASE_TEX[char] or n.lower().startswith(stem)) for n in names) or img.get('psx_face_base') == char
 
-def setup(objs, char, base_image=None):
+def setup(objs, char, base_image=None, variant=None):
     """Replace the face material's base colour with a 10-way switch driven by obj['face']."""
-    imgs = [bpy.data.images.load(face_path(char, n), check_existing=True) for n in FACES]
+    imgs = [bpy.data.images.load(face_path(char, n, variant), check_existing=True) for n in FACES]
     done = set()
     for o in objs:
         o['face'] = 0

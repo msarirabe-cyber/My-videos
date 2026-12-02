@@ -70,7 +70,7 @@ def load_char(key):
             for n in nt.nodes:
                 if n.type == 'BSDF_PRINCIPLED':
                     n.inputs['Specular IOR Level'].default_value = 0.0; n.inputs['Roughness'].default_value = 1.0
-    if folder in faces.BASE_TEX: faces.setup(meshes, folder, base_image=img)
+    if folder in faces.BASE_TEX: faces.setup(meshes, folder, base_image=img, variant='iq30' if key == 'roommate' else None)
     arm = [o for o in objs if o.type == 'ARMATURE'][0]
     return arm, meshes, objs
 
@@ -331,3 +331,97 @@ def level_head(arm, frames, weight=lambda f: 1.0, bones=('Neck', 'Head'), share=
             R = Matrix.Translation(h) @ Matrix.Rotation(ang, 4, ax.normalized()) @ Matrix.Translation(-h)
             pb.matrix = W.inverted() @ (R @ (W @ pb.matrix))
             pb.keyframe_insert('rotation_quaternion', frame=f)
+
+def make_trash_can(name='TRASHCAN', loc=(0, 0, 0)):
+    """Galvanised steel street trash can, 0.92 m tall, 0.56 m wide: ribbed body, rim, domed lid with a handle."""
+    img = noise_image('galv_tex', (0.55, 0.57, 0.58), 0.05, 32, 5)
+    m = mat('galvanised', (0.55, 0.57, 0.58), rough=0.45, spec=0.6, img=img)
+    bm = bmesh.new()
+    prof = [(0.0, 0.0), (0.23, 0.0), (0.245, 0.02)]
+    for i in range(4):  # ribbed sides
+        z0 = 0.05 + i * 0.2; prof += [(0.255, z0), (0.262, z0 + 0.03), (0.255, z0 + 0.06)]
+    prof += [(0.262, 0.86), (0.275, 0.88), (0.275, 0.895), (0.25, 0.895), (0.24, 0.05), (0.0, 0.05)]
+    vs = [bm.verts.new((r, 0, z)) for r, z in prof]
+    for a, b in zip(vs, vs[1:]): bm.edges.new((a, b))
+    bmesh.ops.spin(bm, geom=bm.verts[:] + bm.edges[:], angle=2 * math.pi, steps=24, axis=(0, 0, 1), cent=(0, 0, 0))
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+    body = obj_from_bm(bm, name, m); body.location = loc
+    bm = bmesh.new()
+    lid = [(0.0, 0.94), (0.12, 0.935), (0.24, 0.915), (0.285, 0.9), (0.285, 0.885), (0.0, 0.885)]
+    vs = [bm.verts.new((r, 0, z)) for r, z in lid]
+    for a, b in zip(vs, vs[1:]): bm.edges.new((a, b))
+    bmesh.ops.spin(bm, geom=bm.verts[:] + bm.edges[:], angle=2 * math.pi, steps=24, axis=(0, 0, 1), cent=(0, 0, 0))
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+    lo = obj_from_bm(bm, name + '_lid', m); lo.parent = body
+    bm = bmesh.new(); g = bmesh.ops.create_cube(bm, size=1.0); bmesh.ops.scale(bm, vec=(0.12, 0.025, 0.03), verts=bm.verts)
+    bmesh.ops.bevel(bm, geom=bm.edges[:], offset=0.008, segments=3, affect='EDGES'); bmesh.ops.translate(bm, vec=(0, 0, 0.955), verts=bm.verts)
+    h = obj_from_bm(bm, name + '_handle', m); h.parent = body
+    return body, [body, lo, h], 0.94   # lid top height (centre)
+
+def hand_hold_matrix(arm, hand, fingers, offset=0.02):
+    """world matrix for a flat object (local X long side, -Y face out) lying across the palm of `hand`."""
+    W = arm.matrix_world; pb = arm.pose.bones[hand]
+    w = W @ pb.head; f0 = W @ arm.pose.bones[fingers[0]].head; f1 = W @ arm.pose.bones[fingers[-1]].tail
+    along = (f1 - w).normalized(); side_ax = (W @ pb.matrix).col[0].xyz.normalized()
+    nrm = along.cross(side_ax).normalized()
+    x = along; z = -nrm; y = z.cross(x)
+    M = Matrix((x, y, z)).transposed().to_4x4()
+    return Matrix.Translation((w + f0) / 2 - nrm * offset) @ M @ Matrix.Rotation(math.radians(90), 4, 'X')
+
+def look_at(arm, frames, target_fn, weight_fn, max_yaw=70, max_pitch=30, share=(0.35, 0.65)):
+    """Head turn (allowed on top of mocap): neck+head yaw/pitch toward target_fn(f) by weight_fn(f), clamped."""
+    import mocap
+    nb = [[b.name for b in arm.pose.bones if mocap.canonical(b.name) == c] for c in ('Neck', 'Head')]
+    chain = [x[0] for x in nb if x]
+    L = [b.name for b in arm.pose.bones if mocap.canonical(b.name) == 'LeftUpLeg'][0]
+    R = [b.name for b in arm.pose.bones if mocap.canonical(b.name) == 'RightUpLeg'][0]
+    W = arm.matrix_world; sc = bpy.context.scene
+    for f in frames:
+        w = weight_fn(f)
+        sc.frame_set(f); bpy.context.view_layer.update()
+        side, fwd, _ = body_axes(arm)
+        hd = W @ arm.pose.bones[chain[-1]].head
+        d = Vector(target_fn(f)) - hd
+        yaw = math.atan2(d.dot(side), d.dot(fwd)) * -1
+        pitch = math.atan2(d.z, Vector((d.x, d.y)).length)
+        yaw = max(-math.radians(max_yaw), min(math.radians(max_yaw), yaw)) * w
+        pitch = max(-math.radians(max_pitch), min(math.radians(max_pitch), pitch)) * w
+        for n, k in zip(chain, share[-len(chain):]):
+            bpy.context.view_layer.update()
+            pb = arm.pose.bones[n]; h = W @ pb.head
+            Rm = Matrix.Translation(h) @ Matrix.Rotation(yaw * k, 4, 'Z') @ Matrix.Rotation(pitch * k, 4, side) @ Matrix.Translation(-h)
+            pb.matrix = W.inverted() @ (Rm @ (W @ pb.matrix)); pb.keyframe_insert('rotation_quaternion', frame=f)
+
+def body_axes(arm, f=None):
+    import mocap
+    if f is not None: bpy.context.scene.frame_set(f)
+    bpy.context.view_layer.update(); W = arm.matrix_world
+    L = W @ [b for b in arm.pose.bones if mocap.canonical(b.name) == 'LeftUpLeg'][0].head
+    R = W @ [b for b in arm.pose.bones if mocap.canonical(b.name) == 'RightUpLeg'][0].head
+    fwd = Vector()
+    for c in ('LeftFoot', 'RightFoot'):     # heel -> toe = forward, independent of L/R naming
+        pb = [b for b in arm.pose.bones if mocap.canonical(b.name) == c][0]; fwd += (W @ pb.tail) - (W @ pb.head)
+    fwd.z = 0; fwd.normalize(); side = fwd.cross(Vector((0, 0, 1))).normalized()   # character's right
+    return side, fwd, (L + R) / 2
+
+def apply_facing(arm, seq_fn, start_frame, at, want_fwd, floor_z, iters=2, **kw):
+    """mocap.apply, then re-apply with a corrected heading so the hips face want_fwd at the first frame."""
+    import mocap
+    hd = math.degrees(math.atan2(-want_fwd[0], -want_fwd[1])) * -1   # heading 0 = facing -Y
+    for _ in range(iters):
+        res = mocap.apply(arm, seq_fn(), start_frame=start_frame, at=at, heading=hd, floor_z=floor_z, **kw)
+        side, fwd, _ = body_axes(arm, start_frame + 1)
+        err = math.degrees(math.atan2(fwd.cross(Vector(want_fwd)).z, fwd.dot(Vector(want_fwd))))
+        print('FACING', start_frame, 'fwd', fwd, 'want', want_fwd, 'err', round(err, 1), 'hd', round(hd, 1))
+        hd += err
+        if abs(err) < 2: break
+    return res
+
+def chin_down(arm, frames, deg):
+    import mocap
+    hb = [b.name for b in arm.pose.bones if mocap.canonical(b.name) == 'Head'][0]
+    for f in frames:
+        side, fwd, _ = body_axes(arm, f)
+        pb = arm.pose.bones[hb]; h = arm.matrix_world @ pb.head
+        R = Matrix.Translation(h) @ Matrix.Rotation(math.radians(-deg), 4, side) @ Matrix.Translation(-h)
+        pb.matrix = arm.matrix_world.inverted() @ (R @ (arm.matrix_world @ pb.matrix)); pb.keyframe_insert('rotation_quaternion', frame=f)
