@@ -35,7 +35,7 @@ Stills -> STOP for OK, then preview, frame check and final as UPDATES.md says. M
 
 ## SCENE 5 (hospital)
 - Characters: recolored PSX copies - surgeon (green scrubs, cap, mask), nurse (blue scrubs), doctor (white coat), patient on the table, ward patient in a hospital gown. Each clearly different.
-- Sets (owner OK): hospital interior = `assets/buildings/kidman_room/` for BOTH the operating room and the ward - dress it with `assets/props/hospital_bed/` (ward beds; a bed with a sheet as the operating table), a surgery lamp, a heart monitor, white curtains; blank all sign text. Hospital exterior: still waiting for the building's credit line - if it's not in assets/ by stills, STOP and say so.
+- Sets (owner OK): hospital interior = `assets/buildings/kidman_room/` for BOTH the operating room and the ward - dress it with `assets/props/hospital_bed/` (ward beds; a bed with a sheet as the operating table), a surgery lamp, a heart monitor, white curtains; blank all sign text. Hospital exterior = `assets/buildings/low_poly_hospital/` on a street lined with the Buildings set.
 - Props built in code (realistic, PS1-textured): fork, banana, surgical cap + mask, white sheet, leg cast, ice pack, crutches, lollipop.
 - No gore: no cutting, no blood; the fork and banana never touch the patient.
 
