@@ -39,7 +39,7 @@ upright(you, range(S, C6A + 1))
 # shot 6a: turns to the toilet and bends over it (owner 2026-12-02)
 you6, ym6, yobj6 = load_char('you')
 def _s6():
-    q = mocap.Sequence(fps=FPS); q.add('place_object', start=2.2, end=3.7); return q
+    q = mocap.Sequence(fps=FPS); q.add('place_object', start=2.2, end=3.55, hold=3.0); return q
 res6 = apply_facing(you6, _s6, C6A, (3.78, 3.53), (-1, 0, 0), floor_z)
 upright(you6, range(C6A, C6B + 1))
 for f in (S + 30, C6A + 20):
@@ -87,9 +87,9 @@ DIP0, DIP1, DIP2 = fr(16.0), fr(16.6), fr(17.3)
 def ss(u): u = max(0.0, min(1.0, u)); return u * u * (3 - 2 * u)
 for f in range(S, E + 1):
     if C6B <= f < C7:
-        a = Vector((3.14, 3.56, 0.78)); b = Vector((2.86, 3.54, 0.44)); c2 = Vector((3.04, 3.55, 0.70))
+        a = Vector((3.06, 3.56, 0.80)); b = Vector((2.93, 3.54, 0.53)); c2 = Vector((3.02, 3.55, 0.74))
         p = a.lerp(b, ss((f - DIP0) / (DIP1 - DIP0))) if f < DIP1 else b.lerp(c2, ss((f - DIP1) / (DIP2 - DIP1)))
-        R = Matrix.Rotation(math.radians(55), 4, 'Y') @ Matrix.Rotation(math.radians(180), 4, 'Z')   # bristles down, head toward -X
+        R = Matrix.Rotation(math.radians(-72), 4, 'Y') @ Matrix.Rotation(math.radians(180), 4, 'Z') @ Matrix.Rotation(math.radians(180), 4, 'X')   # head down in the bowl, handle up to his hand, bristles down
         tb.matrix_world = Matrix.Translation(p) @ R.to_3x3().to_4x4() @ Matrix.Translation((-0.18, 0, 0))
     else:
         sc.frame_set(f)
@@ -102,11 +102,25 @@ for f in range(S, E + 1):
             tb.matrix_world = M0.lerp(Mm, w) if w < 1 else Mm
         else: tb.matrix_world = fist_matrix(you6 if f >= C6A else you)
     tb.keyframe_insert('location', frame=f); tb.keyframe_insert('rotation_quaternion', frame=f)
+# owner 2026-12-02: his hand holds the brush when he dips it (6b): right-arm IK to the handle grip
+F6 = [b.name for b in you6.pose.bones if mocap.canonical(b.name) == 'RightForeArm'][0]
+t6 = bpy.data.objects.new('DIP_T', None); sc.collection.objects.link(t6)
+p6 = bpy.data.objects.new('DIP_P', None); sc.collection.objects.link(p6)
+c6 = you6.pose.bones[F6].constraints.new('IK'); c6.target = t6; c6.pole_target = p6; c6.chain_count = 2; c6.pole_angle = math.radians(-90)
+side6, fwd6, hip6 = body_axes(you6, C6B)
+for f in range(S, E + 1):
+    sc.frame_set(f)
+    t6.location = tb.matrix_world @ Vector((0.045, 0, 0)); t6.keyframe_insert('location', frame=f)
+    p6.location = hip6 + side6 * 0.7 + Vector((0, 0, 0.9)); p6.keyframe_insert('location', frame=f)
+    c6.influence = 1.0 if C6B <= f < C7 else 0.0; c6.keyframe_insert('influence', frame=f)
+for fc in you6.animation_data.action.fcurves:
+    if 'constraints' in fc.data_path:
+        for k in fc.keyframe_points: k.interpolation = 'CONSTANT'
 for o, v in ((smear, True),):
     for f_, hid in ((S, True), (DIP1, False)):
         o.hide_render = hid; o.keyframe_insert('hide_render', frame=f_)
 for o in yobj6:
-    for f_, hid in ((S, True), (C6A, False), (C6B, True)):
+    for f_, hid in ((S, True), (C6A, False), (C7, True)):
         o.hide_render = hid; o.keyframe_insert('hide_render', frame=f_)
 for o in yobj:
     for f_, hid in ((S, False), (C6A, True)):
@@ -141,7 +155,7 @@ for f in range(S, E + 1):
         put(f, Vector((3.75, 2.62, 1.8)).lerp(Vector((3.6, 2.72, 1.7)), u), Vector((3.3, 3.53, 0.95)).lerp(Vector((3.1, 3.53, 0.75)), u), 18)
     elif f < C7:     # 6b: POV into the bowl, slow push down
         u = ease((f - C6B) / (C7 - C6B))
-        put(f, pov_cam[0].lerp(pov_cam[0] + Vector((-0.06, 0, -0.12)), u), pov_cam[1], 32)
+        put(f, Vector((3.4, 4.0, 1.5)).lerp(Vector((3.3, 3.92, 1.4)), u), Vector((2.97, 3.53, 0.45)), 30)   # over his right shoulder into the bowl
     else:            # 7: slow push-in on his face, still moving on the last frame
         u = (f - C7) / (E - C7)
         put(f, (H7 + Vector((-0.22, 0.85, -0.02))).lerp(H7 + Vector((-0.14, 0.6, -0.02)), u), H7 + Vector((0, 0, -0.08)), 30)
@@ -160,7 +174,7 @@ if '--top' in sys.argv:
         if lo_.z > 2.2: o.hide_render = True
     render(f'{OUT}/top.png', 480, 480, 4); os._exit(0)
 if '--check' in sys.argv:
-    for f in (S, fr(11.5), fr(12.5), fr(13.4), C6A + 5, C6B + 3, DIP0 + 6, DIP1, DIP2, C7 + 3, fr(18.8), E - 1):
+    for f in ((C6B + 3, DIP0 + 6, DIP1, DIP2) if '--six' in sys.argv else (S, fr(11.5), fr(12.5), fr(13.4), C6A + 5, C6B + 3, DIP0 + 6, DIP1, DIP2, C7 + 3, fr(18.8), E - 1)):
         sc.frame_set(f); render(f'{OUT}/bchk_{f:03d}.png', 480, 270, 8)
     os._exit(0)
 if MODE == 'ps1':
