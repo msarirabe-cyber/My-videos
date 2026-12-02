@@ -79,3 +79,7 @@ surprised,120_15,emotion,Mickey Surprised,big startled jump back at ~4.5 s (cart
 laugh_2,80_44,emotion,laughing,second laugh take
 dig,79_04,action,digging,shovel digging
 dig_hole,80_05,action,digging a hole,shovel digging a hole
+lie_back_get_up,139_18,fall,Get Up From Ground Laying on Back,starts lying on the back - use the start as asleep and the sit-up
+lie_back_get_up_2,140_08,fall,Get Up From Ground Laying on Back,
+throw,113_24,action,Throw,
+throw_2,111_33,action,Throwing,
