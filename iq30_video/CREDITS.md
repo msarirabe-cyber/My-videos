@@ -2,6 +2,7 @@
 
 "PS1 Character (Walk cycle)" (https://skfb.ly/oRyC7) by Suffercord is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: face expressions added.
 PSXPROP male character 02 (rigged): no credit required (per owner). Modified: face expressions added.
+"High School Character | PS1 PSX" (https://skfb.ly/pNXuE) by crimsongcat is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: recolored outfits (extras), face expressions added.
 "Modern apartment interior" (https://skfb.ly/pCV6K) by Katydid is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: PS1-style textures.
 "Bathroom Interior" (https://skfb.ly/6tLK9) by Oguz Kaya is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: PS1-style textures.
 "Old Apartment Building" (https://skfb.ly/oG6Us) by jimbogies is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: PS1-style textures.
@@ -21,3 +22,4 @@ Motion capture: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), cre
 "Gothic Bed 01", "Classic Nightstand 01" from Poly Haven (polyhaven.com), CC0. Modified: PS1-style textures.
 Face expressions: owner-approved sheets (assets/characters/psx/approved_faces), fitted into the PSX textures.
 Built in code (no model available): electric alarm clock (phone-shaped, owner 2026-12-01), toothbrush, toothbrush cup, small tray, toilet water, low-poly brown blob.
+Scene 2B built in code (no model available): street lamp post, traffic cone (worn as a hat), garden hose + brass nozzle + standpipe tap, water drops, fire hydrant, leash, see-through X-ray skull + low-poly brain (shrinks to a peanut), open PVC bathroom window frame, front-door leaves (cut from the Old Apartment Building's own door faces, same texture), lobby floor, hallway wall. Shop-sign text on the "Buildings" set blurred out.
