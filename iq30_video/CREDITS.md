@@ -18,3 +18,9 @@ PSXPROP male character 02 (rigged): no credit required (per owner). Modified: fa
 "Kidman Room" (https://skfb.ly/oRNPN) by Veterock is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: dressed as a hospital, sign text removed, PS1-style textures.
 Low poly hospital building: no credit required (per owner). Modified: PS1-style textures.
 Motion capture: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), created with funding from NSF EIA-0196217.
+"Gothic Bed 01", "Classic Nightstand 01" from Poly Haven (polyhaven.com), CC0. Modified: PS1-style textures.
+Face expressions: owner-approved sheets (assets/characters/psx/approved_faces), fitted into the PSX textures.
+Built in code (no model available): electric alarm clock (phone-shaped, owner 2026-12-01), toothbrush, toothbrush cup, small tray, toilet water, low-poly brown blob.
+"High School Character | PS1 PSX" (https://skfb.ly/pNXuE) by crimsongcat is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: re-coloured outfits (suit, walker, medic, thief, driver), approved face expressions.
+"psx man" (https://skfb.ly/p897x) by petya-petyavich is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: re-coloured trousers, approved face expressions, ski mask added.
+Scenes 3-4 built in code: one-way road arrows, blank stop sign, wristwatches, ski mask (shell of the character's own head), sack, toilet rolls, kitchen knife, stretcher, bumper, glass chips, steam, tall grass, lot ground, ambulance stripe + light bar, sidewalks/curbs (Low road tile textures).
