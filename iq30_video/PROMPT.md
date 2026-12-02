@@ -1,12 +1,12 @@
 # POV: The Whole World Has 30 IQ (long-form) - instructions for Claude Code
 
-**READ `UPDATES.md` AND `CLAUDE.md` FIRST AND FOLLOW EVERY RULE**, except the overrides below. This video is made scene by scene; each scene has its own SCENEn_PLAN.txt and voice file. Scenes so far: **SCENE2_PLAN.txt** with `scene2_alarm_voice.mp3`; **SCENE2B_PLAN.txt** with `scene2b_iq_voice.mp3` (goes between scene 2 and 3); **SCENE3_4_PLAN.txt** with `scene3_4_voice.mp3`.
+**READ `UPDATES.md` AND `CLAUDE.md` FIRST AND FOLLOW EVERY RULE**, except the overrides below. This video is made scene by scene; each scene has its own SCENEn_PLAN.txt and voice file. Scenes so far: **SCENE2_PLAN.txt** with `scene2_alarm_voice.mp3`; **SCENE2B_PLAN.txt** with `scene2b_iq_voice.mp3` (goes between scene 2 and 3); **SCENE3_4_PLAN.txt** with `scene3_4_voice.mp3`; **SCENE5_PLAN.txt** with `scene5_hospital_voice.mp3`.
 Stills -> STOP for OK, then preview, frame check and final as UPDATES.md says. Mocap for ALL body movement, hands grip what they hold, nothing floats / nothing clips, scans on every frame + QA_REPORT.md + independent review.
 
 ## OVERRIDES FOR THIS VIDEO
 1. **Long-form: 16:9, 1920x1080** (render 960x540 or 1280x720 fast, then upscale). Not vertical.
 2. **PS1 / PSX look** for EVERYTHING: the PSX characters as they are, and a "PS1 look pass" on every set: textures shrunk to low resolution with nearest-neighbour (no smoothing), fewer polygons where it shows, low internal render resolution scaled up with nearest-neighbour, slight colour banding/dither, subtle PS1 vertex wobble. Sets and characters must match. Show a test frame of each set with the PS1 pass at the stills checkpoint, side by side with the raw set.
-3. **NO text on screen and NO subtitles** (the owner adds them). No IDIOT pop-up.
+3. **NO text on screen and NO subtitles** (the owner adds them). No IDIOT pop-up. **One exception (owner): the TV screen graph in scene 2B shot 2** ("WORLD IQ", 100/50/0, 6 AM/NOW, red 30) - copy iq30_video/reference/ps1_tv_iq_graph.png.
 4. The toilet gag: the inside of the bowl IS shown (owner) - a cartoonish low-poly brown blob, PS1 style, comedic, not realistic.
 5. **HARD CUTS between shots** (owner) instead of one continuous camera. Inside each shot: gentle, purposeful camera movement, not too fast, never still. Never repeat the same move in two shots in a row.
 
@@ -31,11 +31,18 @@ Stills -> STOP for OK, then preview, frame check and final as UPDATES.md says. M
 - No gore: the knife never touches anyone on screen; only the scarecrow, clean, with straw.
 
 ## SCENE 2B extras
-- Built in code (PS1-textured, realistic shapes): see-through skull cutaway + low-poly brain that shrinks to peanut size, garden hose, traffic cone, lamp post. City street lined with the Buildings set.
+- Built in code (PS1-textured, realistic shapes): the TV's animated graph screen (render the graph frames as an image sequence and put them on the TV screen as an emission texture with scanlines), garden hose, traffic cone, lamp post. City street lined with the Buildings set.
+
+## SCENE 5 (hospital)
+- Characters: recolored PSX copies - surgeon (green scrubs, cap, mask), nurse (blue scrubs), doctor (white coat), patient on the table, ward patient in a hospital gown. Each clearly different.
+- Sets (owner OK): hospital interior = `assets/buildings/kidman_room/` for BOTH the operating room and the ward - dress it with `assets/props/hospital_bed/` (ward beds; a bed with a sheet as the operating table), a surgery lamp, a heart monitor, white curtains; blank all sign text. Hospital exterior = `assets/buildings/low_poly_hospital/` on a street lined with the Buildings set.
+- Props built in code (realistic, PS1-textured): fork, banana, surgical cap + mask, white sheet, leg cast, ice pack, crutches, lollipop.
+- No gore: no cutting, no blood; the fork and banana never touch the patient.
 
 ## AUDIO
 Voice loudest. SFX: alarm ringing, window whoosh, clock landing clatter, roommate mumbling, sink water, toilet lid, brushing, happy "mmm". Light playful music bed.
-Scene 2B SFX: whoosh out the window, city ambience, a deflating "bloop" as the brain shrinks, rattling peanut-brain, door-frame bonk, front door opening.
+Scene 5 SFX: hospital beeps, heart monitor, squeaky shoes, cast wrapping, crutch thuds, lollipop crinkle, automatic doors.
+Scene 2B SFX: whoosh out the window, city ambience, TV static hum + a falling "wah-wah" beep as the graph crashes, door-frame bonk, front door opening.
 Scenes 3-4 SFX: engine and traffic, honks as cars stream past, hard metal smashes, glass shattering, tire screeches, a car spinning out, the bumper skidding, steam hiss, footsteps, car hazard beeps, bank door burst, toilet roll bouncing, quick whoosh on the lunge (cut before contact), stretcher wheels, ambulance doors, bird flutter.
 
 Commit after every stage. Use the cheapest model that can do the job.

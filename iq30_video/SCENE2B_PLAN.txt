@@ -4,11 +4,13 @@ Voice: scene2b_iq_voice.mp3 (12.88 s; two ElevenLabs takes joined at 8.20 s). Ti
 
 1. 0.00-3.60 "You see, the world woke up this morning with 30 IQ," FOCUS: the whole world.
    Start on his grinning face (brush in mouth) in the bathroom; pull back out through the bathroom window and rise high over the city street lined with buildings: small figures everywhere doing dumb things - one walks into a lamp post, one waters a parked car with a hose, one walks a dog that's walking him. Steady pull-back / crane up.
-2. 3.60-5.80 "dropping 70 IQ points," FOCUS: his brain.
-   Anatomy cutaway: inside his head (simple PS1 X-ray look - see-through skull), a normal pink brain SHRINKS on "70" (~4.1-4.7) down to the size of a peanut and rattles around the empty skull. Slow push-in.
+2. 3.60-5.80 "dropping 70 IQ points," FOCUS: the IQ graph on the TV.
+   HARD CUT to the 1980s TV in the apartment living room (assets/props/retro_tv, PS1 look). Its screen shows the green "WORLD IQ" graph EXACTLY like iq30_video/reference/ps1_tv_iq_graph.png (green phosphor, scanlines, blocky pixel text, axis 100/50/0, "6 AM" and "NOW").
+   Animated screen: 3.60-4.00 the line draws flat at 100; 4.06-4.70 (on "70 IQ") it CRASHES down to 30; 4.70 the red dot + red "30" pop on. Hold to 5.80, screen flickers slightly.
+   Camera: slow push-in from the room toward the screen until the graph fills most of the frame by ~4.6 - push-in, keeps creeping.
 3. 5.80-8.20 "so it's no wonder you're acting this way." FOCUS: him.
    Back in the bathroom: still grinning, he walks toward the door and bonks his forehead on the door frame at ~6.6 ("wonder"), steps back, smiles, walks out. Camera slides sideways with him.
 4. 8.20-13.40 "But one thing you DO know is that today will be weird." FOCUS: the street outside his front door.
    Over-the-shoulder push: he opens the apartment's front door at ~8.4; past his shoulder, the street outside - a car drives by on the sidewalk, a man walks past wearing a traffic cone as a hat. On "weird" (~11.9) he gives a slow, unsure look. Push keeps creeping toward the street until the last frame (leads into scene 3, where he drives off).
 
-NO TEXT unless the owner OKs the PS1 "-70" damage-number pop-up (see ps1 text example). If OKed, it pops over his head in shot 2 on "70".
+TEXT: only the TV graph screen in shot 2 (owner override). No other text, no "-70" pop-up.
