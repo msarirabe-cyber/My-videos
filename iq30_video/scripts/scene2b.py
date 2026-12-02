@@ -525,6 +525,32 @@ if '--qa' in sys.argv:
                     ok = (z > 0) & (z < 5.2); c = (dxy - r)[ok]
                     if len(c) and c.min() < mn: mn = float(c.min()); mf = (f, o.name, [round(float(x), 2) for x in P_[ok][int(np.argmin(c))]])
             rep['chars'][label]['lamppost_clearance_cm'] = (round(mn * 100, 1), mf)
+    # exact mesh test: do the left-leg faces overlap the right-leg faces? (the capsule test above is only an approximation)
+    from mathutils.bvhtree import BVHTree
+    for label, arm, ms, attached in chars:
+        big = max(ms, key=lambda o: len(o.data.vertices))
+        def side_of(gname):
+            g = gname.lower()
+            if not any(k in g for k in ('leg', 'thigh', 'shin', 'foot', 'toe', 'knee', 'upleg', 'calf')): return None
+            if g.endswith('_l') or 'left' in g or '.l' in g: return 'L'
+            if g.endswith('_r') or 'right' in g or '.r' in g: return 'R'
+            return None
+        gs = {g.index: side_of(g.name) for g in big.vertex_groups}
+        vside = {}
+        for v in big.data.vertices:
+            best = max(v.groups, key=lambda g: g.weight, default=None)
+            if best is not None and best.weight > 0.5 and gs.get(best.group): vside[v.index] = gs[best.group]
+        polysL = [p.index for p in big.data.polygons if all(vside.get(i) == 'L' for i in p.vertices)]
+        polysR = [p.index for p in big.data.polygons if all(vside.get(i) == 'R' for i in p.vertices)]
+        hits = []
+        for f in frames:
+            sc.frame_set(f); d_ = dg(); e = big.evaluated_get(d_); me = e.to_mesh()
+            V = [big.matrix_world @ v.co for v in me.vertices]
+            tl = BVHTree.FromPolygons(V, [tuple(me.polygons[i].vertices) for i in polysL]) if polysL else None
+            tr = BVHTree.FromPolygons(V, [tuple(me.polygons[i].vertices) for i in polysR]) if polysR else None
+            e.to_mesh_clear()
+            if tl and tr and tl.overlap(tr): hits.append(f)
+        rep['chars'][label]['mesh_leg_overlap_frames'] = [len(polysL), len(polysR), len(hits), hits[:10]]
     # body-to-body clearance (characters' meshes, m)
     cl = 9.9
     for i in range(len(chars)):
