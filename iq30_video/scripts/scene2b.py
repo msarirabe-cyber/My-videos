@@ -398,14 +398,15 @@ elif SHOT == '3':
     for f in range(FB - 1, FB + 12):
         k = f - FB; a = 0.0 if k < 0 else (k / 2.0 if k < 2 else max(0.0, 1.0 - (k - 2) / 8.0) ** 2)
         chin_down(you, [f], -7.0 * a)
+    level_head(you, range(FB + 6, E + 1), weight=lambda f: ss((f - (FB + 6)) / 8.0) * 0.85)    # back to a level head ~0.4 s after the recoil
     faces.key(ym, S, 'smile'); faces.key(ym, fr(T_BONK), 'shocked'); faces.key(ym, fr(T_BONK) + 9, 'blink'); faces.key(ym, fr(T_BONK) + 13, 'big grin')
     chars.append(('you', you, ym, []))
     # camera: just inside the bathroom door (ahead of him, his right), turning with him - his face meets the frame
     # meets the edge of the door frame on "wonder"
     for f in range(S, E + 1):
         sc.frame_set(f); hl = R.inverted() @ wpos(you, 'Head')
-        cl = Vector((4.5, 3.85 - 0.1 * ss((f - S) / (E - S)), 1.62)); look = Vector((hl.x + 0.12, hl.y + 0.05, hl.z - 0.08))
-        put(f, R @ cl, R @ look, 24)
+        cl = Vector((4.88, 3.62 - 0.1 * ss((f - S) / (E - S)), 1.6)); look = Vector((hl.x - 0.05, hl.y, hl.z - 0.04))
+        put(f, R @ cl, R @ look, 22)
     area(tuple(R @ Vector((5.4, 3.5, 2.5))), (0, 0, 0), 1.0, 8, (1.0, 0.95, 0.9))
     daylight(R)
     ps1_sets = city; extra_ps1 = []
@@ -449,17 +450,17 @@ elif SHOT == '4':
         t = (f - S) / FPS + 8.20
         sc.frame_set(f); cm = wpos(c_arm, 'Head'); car = scar.location + Vector((0, 0, 1.0))
         g = car if 9.3 < t < 10.6 else cm
-        cam_pt = H4c + Vector((-0.9, 1.6, 0.0))
-        return g.lerp(cam_pt, ss((t - 11.55) / 0.45))
-    look_at(you, range(S, E + 1), look_tgt, lambda f: 1.0, max_yaw=48, max_pitch=12)
+        cam_pt = H4c + Vector((-3.0, -1.2, 0.0))     # his right-front: the face turns toward the camera (behind his right shoulder)
+        return g.lerp(cam_pt, ss((t - 11.40) / 0.5))
+    look_at(you, range(S, E + 1), look_tgt, lambda f: 1.0, max_yaw=42, max_pitch=10, share=(0.45, 0.55))
     smooth_action(you, S, E, lambda f: 2.0, paths=('rotation_quaternion',))
     sc.frame_set(S); H4 = wpos(you, 'Head').copy()
     # camera: over his right shoulder, a slow push toward the street that keeps creeping to the last frame
     for f in range(S, E + 1):
         sc.frame_set(f); h = H4; u = (f - S) / (E - S); e = ease(u) * 0.6 + u * 0.4
-        loc = Vector((-1.42, h.y + 1.3, h.z + 0.14)).lerp(Vector((-1.5, h.y + 1.0, h.z + 0.08)), e)
-        look = Vector((0.2, -12.5, 0.9)).lerp(Vector((-0.1, -12.5, 1.0)), e)
-        put(f, loc, look, 20 + 5 * e)
+        loc = Vector((-1.45, h.y + 1.3, h.z + 0.14)).lerp(Vector((-1.8, h.y + 1.0, h.z + 0.06)), e)
+        look = Vector((0.2, -12.5, 0.9)).lerp(Vector((-0.35, -6.5, 1.3)), e)
+        put(f, loc, look, 20 + 4 * e)
     daylight()
     area((-0.9, -0.6, 2.7), (0, 0, 0), 2.0, 60, (1.0, 0.93, 0.85))
     ps1_sets = city; extra_ps1 = props + [car_h, scar]
