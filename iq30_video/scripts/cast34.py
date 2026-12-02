@@ -13,7 +13,7 @@ CAST = {
     'driver_red':  ('hs',    None,      1.76,   False, 'Driver 1 - psx_high_school, original red jacket'),
     'driver_blue': ('male02', 'driver', 1.80,   False, 'Driver 2 - psx_male_02, blue jacket + red tee'),
     'driver_brown': ('man',  'driver',  1.78,   False, 'Driver 3 - psx_man, brown trousers'),
-    'driver_rlp':  ('rlp',   'teal',    1.74,   False, 'Driver 4 / pedestrian - psx_rigged_low_poly, recoloured'),
+    'driver_teal': ('hs',    'driver',  1.74,   False, 'Driver 4 - psx_high_school, teal jacket, black jeans'),
     'walker_yellow': ('hs',  'walker',  1.75,   False, 'Highway walker 1 - psx_high_school, yellow jacket, khaki trousers'),
     'walker_green': ('male02', 'walker', 1.79,  False, 'Highway walker 2 - psx_male_02, green jacket, cream tee'),
     'biz_navy':    ('hs',    'suit',    1.77,   False, 'Businessman 1 - psx_high_school, navy suit'),
@@ -118,7 +118,11 @@ def fit_watch(arm, meshes, side='Left', name='WATCH'):
         co = np.empty(n * 3, np.float32); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)
         Mw = np.array(o.matrix_world); P_ = co @ Mw[:3, :3].T + Mw[:3, 3]
         d = P_ - np.array(c); t = d @ np.array(ax); radial = np.linalg.norm(d - np.outer(t, ax), axis=1)
-        sel = (np.abs(t) < 0.012) & (radial < 0.07)
+        gi = {g.index for g in o.vertex_groups if g.name.endswith((side + 'ForeArm', side + 'Hand'))}
+        arm_v = np.zeros(n, bool)
+        for v in o.data.vertices:
+            if sum(g.weight for g in v.groups if g.group in gi) > 0.5: arm_v[v.index] = True
+        sel = (np.abs(t) < 0.04) & (radial < 0.07) & arm_v     # low-poly arms: few vertices, use a 8 cm slab
         if sel.any(): rad = max(rad, float(radial[sel].max()))
         e.to_mesh_clear()
     w, parts = make_watch(name)

@@ -61,7 +61,7 @@ def load_car(kind, name, color=None, loc=(0, 0, 0), heading=0.0):
     """kind in wagon / coupe2 / coupe66. Each car is re-centred (origin = centre of the floor, nose along +Y).
     color: (r,g,b) tint multiplied over the body paint (keeps the photo texture's detail)."""
     objs = _import(A + '/vehicles/lowpoly_cars/source/characters.fbx')
-    _fix_textures(objs, A + '/vehicles/lowpoly_cars/textures', {'4Wagon': '4WagonDiff.jpg', 'coupCar2': 'coupCar2hj.jpg', 'coupe66': 'coupe66.jpg'})
+    _fix_textures(objs, A + '/vehicles/lowpoly_cars/textures_blank', {'4Wagon': '4WagonDiff.jpg', 'coupCar2': 'coupCar2hj.jpg', 'coupe66': 'coupe66.jpg'})
     keep = [o for o in objs if o.type == 'MESH' and CAR_NAMES[kind] in o.name]
     for o in objs:
         if o not in keep: bpy.data.objects.remove(o, do_unlink=True)
@@ -99,25 +99,32 @@ def load_bus(loc=(0, 0, 0), heading=0.0):
     objs = _import(A + '/vehicles/ps1_bus/source/Bus.glb'); bus = [o for o in objs if o.type == 'MESH'][0]
     _unparent_keep(objs); bus.name = 'BUS'
     for n in bus.material_slots[0].material.node_tree.nodes:
-        if n.type == 'TEX_IMAGE': n.interpolation = 'Closest'
+        if n.type == 'TEX_IMAGE':
+            n.interpolation = 'Closest'
+            n.image = bpy.data.images.load(A + '/vehicles/ps1_bus/textures_blank/Bus_0.jpeg', check_existing=True)   # blank dest sign + plates
     bus.location = loc; bus.rotation_euler.z = heading
     return bus
 
 def load_van(name='VAN', ambulance=False, loc=(0, 0, 0), heading=0.0):
     objs = _import(A + '/vehicles/white_van_ps1/source/van_ps1.fbx')
-    _fix_textures(objs, A + '/vehicles/white_van_ps1/textures')
+    _fix_textures(objs, A + '/vehicles/white_van_ps1/textures_blank')
     van = [o for o in objs if o.type == 'MESH'][0]; van.name = name
     mw = van.matrix_world.copy(); van.data.transform(mw); van.matrix_world = Matrix()
-    lo, hi = bbox([van]); van.data.transform(Matrix.Translation(-Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, lo.z))))
+    lo, hi = _mesh_bounds(van); van.data.transform(Matrix.Translation(-Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, lo.z))))
     # the van model is ~7 m long: real box van ~5.4 m -> scale to real size
     s = 5.4 / (hi.x - lo.x); van.data.transform(Matrix.Scale(s, 4))
     if ambulance: make_ambulance(van)
     van.location = loc; van.rotation_euler.z = heading
     return van
 
+def _mesh_bounds(o):
+    import numpy as np
+    co = np.empty(len(o.data.vertices) * 3, np.float32); o.data.vertices.foreach_get('co', co); co = co.reshape(-1, 3)
+    return Vector(co.min(0)), Vector(co.max(0))
+
 def make_ambulance(van):
     """red stripe band along both sides + roof light bar (no text)."""
-    lo, hi = bbox([van]); L = hi.x - lo.x; W = hi.y - lo.y; H = hi.z
+    lo, hi = _mesh_bounds(van); L = hi.x - lo.x; W = hi.y - lo.y; H = hi.z
     red = mat('amb_red', (0.75, 0.05, 0.04), rough=0.5)
     parts = []
     for side in (-1, 1):
@@ -496,6 +503,7 @@ def make_grass(name='GRASS', size=(14, 10), density=9, height=(0.6, 1.1), seed=2
     rnd = random.Random(seed)
     img = noise_image('grass_tex', (0.42, 0.45, 0.18), 0.07, 16, 9)
     m = mat('tall_grass', (0.42, 0.45, 0.18), rough=0.9, spec=0.05, img=img)
+    m2 = mat('dry_grass', (0.62, 0.56, 0.3), rough=0.9, spec=0.05, img=noise_image('dry_tex', (0.62, 0.56, 0.3), 0.06, 16, 10))
     bm = bmesh.new()
     n = int(size[0] * size[1] * density)
     for _ in range(n):
@@ -507,8 +515,8 @@ def make_grass(name='GRASS', size=(14, 10), density=9, height=(0.6, 1.1), seed=2
             d = Vector((math.cos(a), math.sin(a), 0)) * 0.05
             v0 = bm.verts.new(Vector((x, y, 0)) - d); v1 = bm.verts.new(Vector((x, y, 0)) + d)
             v2 = bm.verts.new(Vector((x, y, h)) + lean * h)
-            bm.faces.new((v0, v1, v2))
-    o = obj_from_bm(bm, name, m)
+            f = bm.faces.new((v0, v1, v2)); f.material_index = 1 if rnd.random() < 0.35 else 0
+    o = obj_from_bm(bm, name, m); o.data.materials.append(m2)
     for p in o.data.polygons: p.use_smooth = False
     return o
 
@@ -517,20 +525,27 @@ def make_steam(name='STEAM', loc=(0, 0, 0)):
     m = bpy.data.materials.get('steam') or bpy.data.materials.new('steam'); m.use_nodes = True
     b = m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (0.92, 0.92, 0.92, 1)
     b.inputs['Alpha'].default_value = 0.45; b.inputs['Roughness'].default_value = 1.0
-    m.blend_method = 'BLEND' if hasattr(m, 'blend_method') else None
+    b.inputs['Alpha'].default_value = 0.3
+    if hasattr(m, 'surface_render_method'): m.surface_render_method = 'BLENDED'
     rnd = random.Random(8); bm = bmesh.new()
     for k in range(6):
-        g = bmesh.ops.create_icosphere(bm, subdivisions=1, radius=rnd.uniform(0.12, 0.25))
+        g = bmesh.ops.create_icosphere(bm, subdivisions=2, radius=rnd.uniform(0.12, 0.25))
         bmesh.ops.translate(bm, vec=(rnd.uniform(-0.2, 0.2), rnd.uniform(-0.2, 0.2), 0.15 + k * 0.12), verts=g['verts'])
     o = obj_from_bm(bm, name, m); o.location = loc
-    for p in o.data.polygons: p.use_smooth = False
     return o
 
 def crumple(obj, point, radius=0.6, depth=0.18, seed=1, direction=None):
     """dent the body at an impact point: vertices within radius are pushed inward (along -normal or direction),
     plus a little random crumple. Keeps the mesh closed; done as a shape key so it can be animated."""
     me = obj.data
-    if not me.shape_keys: obj.shape_key_add(name='Basis')
+    inv0 = obj.matrix_world.inverted(); p0 = inv0 @ Vector(point)
+    if not me.shape_keys:                    # low-poly body: add vertices around the impact so it can crumple
+        bm = bmesh.new(); bm.from_mesh(me)
+        for _ in range(2):
+            es = [e for e in bm.edges if min((v.co - p0).length for v in e.verts) < radius * 1.3]
+            bmesh.ops.subdivide_edges(bm, edges=es, cuts=1, use_grid_fill=True)
+        bm.to_mesh(me); bm.free(); me.update()
+        obj.shape_key_add(name='Basis')
     k = obj.shape_key_add(name='crash%d' % len(me.shape_keys.key_blocks)); rnd = random.Random(seed)
     inv = obj.matrix_world.inverted(); p = inv @ Vector(point)
     dvec = None if direction is None else (inv.to_3x3() @ Vector(direction)).normalized()

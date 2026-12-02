@@ -3,7 +3,7 @@ import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy, math
 from cast34 import *
 args = sys.argv[sys.argv.index('--') + 1:]; OUT, GROUP, MODE = args[0], args[1], args[2]
-GROUPS = {'a': ['you', 'driver_red', 'driver_blue', 'driver_brown', 'driver_rlp'],
+GROUPS = {'a': ['you', 'driver_red', 'driver_blue', 'driver_brown', 'driver_teal'],
           'b': ['walker_yellow', 'walker_green', 'biz_navy', 'biz_grey', 'biz_black'],
           'c': ['car_thief', 'bank_thief', 'attacker', 'medic_1', 'medic_2']}
 bpy.ops.wm.read_factory_settings(use_empty=True)
