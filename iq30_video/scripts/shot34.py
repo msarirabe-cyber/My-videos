@@ -46,7 +46,7 @@ def person(role, items, start_frame, at, heading, floor_z=None, smooth=1.5, fix_
         res.hips = mocap.smooth(res.hips, smooth); mocap.write_action(res.T, res.M, res.hips, start_frame, res.action.name)
     clamp_wrists(res); mocap.write_action(res.T, res.M, res.hips, start_frame, res.action.name)
     res.floor_z = floor_z; mocap.fix_floor(arm, res, tol=0.002)          # nothing of the body below the floor (toe dips on steps)
-    if fix_upright: upright(arm, range(res.frames[0], res.frames[1] + 1))
+    if fix_upright and not os.environ.get('NO_UPRIGHT'): upright(arm, range(res.frames[0], res.frames[1] + 1))
     sc = bpy.context.scene; sl = json.loads(sc.get('slides', '{}'))
     sl[arm.name] = {s: round(float(res.info.get(s + '_slide_after_cm', 0.0)), 1) for s in ('Left', 'Right')}; sc['slides'] = json.dumps(sl)
     return arm, ms, ex, res
