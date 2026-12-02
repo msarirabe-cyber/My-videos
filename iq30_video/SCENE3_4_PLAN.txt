@@ -25,16 +25,16 @@ SCENE 3 - THE COMMUTE
    Low angle past the businessmen's shoulders up to the stop sign: a BLANK red octagon (no letters). They stare at it hopefully. Slow push-in on the sign.
 
 SCENE 4 - THE CRIME WAVE (daylight again)
-8. 28.70-33.40 "The criminals are out and about, but they're doing a terrible job at crime." FOCUS: a criminal.
-   A masked guy creeps up to a parked car, yanks the wrong handle (the fuel flap), at ~31.9 ("terrible") the hazard lights blink and he flinches back and runs. Slow pull-back.
-9. 33.40-37.40 "A thief robs a bank and runs off with a sack of toilet paper." FOCUS: the sack.
-   The thief bursts out of the bank (low poly bank, blank front) at ~34.3 holding a bulging sack over his shoulder (fingers gripping the neck); at ~36.4 ("toilet paper") a toilet roll falls out and bounces after him. Camera follows the roll.
-10a. 37.40-38.60 "There's a stabbing," FOCUS: the attacker.
-   A guy with a kitchen knife (fingers around the handle) lunges toward a figure standing in the tall grass of an empty lot (just a dark shape - we don't see it's a scarecrow yet). HARD CUT before the knife reaches it. No contact shown.
+8. 28.70-33.40 "The criminals are out and about, but they're doing a terrible job at crime." FOCUS: the thief. (owner change)
+   A thief in a ski mask CREEPS toward a parked car: crouched, tiptoeing, looking left and right, one finger to his lips. ~31.9 ("terrible") he trips over his own feet / the curb and falls FLAT ON HIS FACE on the sidewalk (arms out in front, body flat, cartoon, clean - no blood, no injury shown). He lies there a beat, one hand twitches; the car sits untouched. Slow pull-back that keeps drifting as he falls.
+9. 33.40-37.40 "A thief robs a bank and runs off with a sack of toilet paper." FOCUS: the thief running with the sack. (owner change: he NEVER stops, camera CLOSER)
+   The thief bursts out of the bank (blank front) at ~34.3 with a bulging sack (fingers gripping the neck) and RUNS the entire shot - full running mocap cycle, no pause, no stop, no looking back, he never slows down for anything. Camera is CLOSE: a front-retreat move (camera ahead of him, moving backward at his speed, slightly low) in a medium close-up so his face, the sack and the bouncing roll are all big and clear. ~36.4 ("toilet paper") a toilet roll falls out of the sack, bounces and unrolls behind him while he keeps running - it stays in frame at the edge, he does not notice or stop. Ends with him still running past the lens.
+10a. 37.40-38.60 "There's a stabbing," FOCUS: the attacker with the knife. (owner change)
+   SIDE VIEW (profile, camera level with him): the attacker stands at the left of frame, raises his right hand high with a kitchen knife (fingers wrapped around the handle), body leaning forward, about to strike toward the RIGHT edge of the frame. WHAT HE IS ABOUT TO STAB IS NOT SHOWN - keep it off-frame / hidden; the scarecrow must NOT appear anywhere in this shot. Slow push-in on his raised arm. HARD CUT at the top of the swing, before anything is hit. No contact, no blood.
 10b. 38.60-43.50 "but the medics rush the ATTACKER to the hospital INSTEAD." FOCUS: the attacker on the stretcher.
    Two medics run him on a stretcher to the ambulance (the white van made into an ambulance). ~40.0 ("ATTACKER") close on his confused face, sitting up on the stretcher, still holding nothing. ~42.2 ("INSTEAD") the doors shut on him. Camera tracks with the stretcher, then pushes in on the doors.
-11. 43.50-47.30 "But it's okay, because he actually stabbed a scarecrow." FOCUS: the scarecrow.
-   Back to the empty lot: reveal pan from the trampled grass up to the scarecrow on its pole, knife stuck in its chest, a little straw poking out at ~46.5 ("scarecrow"). No blood.
+11. 43.50-47.30 "But it's okay, because he actually stabbed a scarecrow." FOCUS: the scarecrow. (FIRST time the scarecrow is seen)
+   Reveal pan from the trampled grass up to the scarecrow on its pole, the knife stuck in its chest, a little straw poking out at ~46.5 ("scarecrow"). No blood. The scarecrow must not be visible in any earlier shot.
 12. 47.30-49.90 "The scarecrow is fine." FOCUS: the scarecrow's face.
    Slow push-in on its stitched smile; a single straw drifts down; a bird lands on its arm. Still moving on the last frame (voice ends 48.62).
 
