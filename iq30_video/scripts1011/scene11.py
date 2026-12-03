@@ -204,7 +204,7 @@ if SHOT == '5':
     GT = np.tile(np.array((cc.x, cc.y - 0.12, cbot + 0.0085)), (len(gr.res.M), 1))   # cap sits out on his fingers, rim clear of the wrist
     for k, f in enumerate(range(gr.f0, gr.f0 + len(GT))):
         if f < CAPF: GT[k, 2] -= 0.05 * (1 - ease((f - (CAPF - 3)) / 3.0))          # comes up from below the rim, meets it at the hand-off frame
-        else: GT[k] += np.array((0, -0.09, -0.03)) * ease((f - CAPF) / 7.0)          # then draws the cap out from under navy's open hand
+        else: GT[k] += np.array((0, -0.09, -0.05)) * ease((f - CAPF) / 5.0)          # then draws the cap out from under navy's open hand
     gr.reach('Right', CAPF - 3, CAPF + 7, GT, (0, 1.0, 0.0), (0, 0, 1.0), 10)
     WLg = np.array([gr.wrist('Left', f) for f in range(gr.f0, gr.f0 + len(gr.res.M))]); WLg[:, 0] -= 0.10   # his other hand stays out to his side, clear of the cap
     gr.reach('Left', CAPF + 2, A1 + 10, WLg, None, None, 8)
@@ -225,7 +225,7 @@ if SHOT == '5':
         key_obj(ph[1][0], SR + i, pos, (e0.x + (math.pi - e0.x) * t_, e0.y * (1 - t_), e0.z))   # turns over: screen down
     key_obj(ph[1][0], SR + nf + 2, land + Vector((0, 0, 0.012)), (math.pi, 0, e0.z)); key_obj(ph[1][0], SR + nf + 4, land, (math.pi, 0, e0.z))
     show(ph[0][1], A0, SR); show(ph[1][1], SR); others += ph[0][1] + ph[1][1]
-    for f in (CAPF, A1): finger_pose(gr.a, 'Right', f, {'Index': 6, 'Middle': 7, 'Ring': 8, 'Pinky': 10, 'Thumb': 5})   # flat open palm under the cap
+    for f in (CAPF - 3, CAPF, A1): finger_pose(gr.a, 'Right', f, {'Index': 6, 'Middle': 7, 'Ring': 8, 'Pinky': 10, 'Thumb': 5})   # flat open palm under the cap
     grip34.autogrip(gr.a, 'Right', nv.ms, list(range(SH0, SH1 + 1, 3)) + [SH1])
     grip34.autogrip(nv.a, 'Right', gr.ms, list(range(SH0, SH1 + 1, 3)) + [SH1])
     for f in (SR + 1, SH0 - 4): finger_pose(gr.a, 'Right', f, {'Index': 15, 'Middle': 18, 'Ring': 22, 'Pinky': 26, 'Thumb': 8})
@@ -235,7 +235,7 @@ if SHOT == '5':
     sc.frame_set(CAPF); cap[0][0].hide_viewport = False; bpy.context.view_layer.update()   # navy's copy is hidden from CAPF: unhide to get its real pose
     Wc = cap[0][0].matrix_world.copy(); sc.frame_set(CAPF)   # read once everything else is final
     take(cap[1][0], gr.a, 'Right', CAPF, Wc, s10lib._mn(gr.a, 'Right', CAPF).inverted() @ Wc)   # stays as navy set it; seat() settles it onto the palm
-    seat(cap[1][0], cap[1][1], gr.a, 'Right', CAPF, A1, fade=(2, 0))
+    seat(cap[1][0], cap[1][1], gr.a, 'Right', CAPF, A1, sigma=0.5, passes=6)
     set_near([[gr.a.name, nv.a.name, SH0 - 6, CAPF + 12]])   # handshake + cap: arms reach across
     set_qa(grips=[[gr.a.name, 'Right', [o.name for o in ph[0][1]], A0, SR - 1], [nv.a.name, 'Left', [o.name for o in cap[0][1]], A0, CAPF - 1],
                   [gr.a.name, 'Right', [o.name for o in cap[1][1]], CAPF, A1]], contacts=[[x.a.name, m.name] for x, y in ((gr, nv), (nv, gr)) for m in y.ms + y.ex])   # handshake
