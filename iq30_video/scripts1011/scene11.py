@@ -16,7 +16,7 @@ Right sidewalk (x 3.5..9.5, top z = CURB_H), cafe tables at x 7.9. No text anywh
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from s10lib import *
 import s10lib
-args = sys.argv[sys.argv.index('--') + 1:]
+args = sys.argv[sys.argv.index('--') + 1:]; print('BUILD', os.path.getmtime(__file__))
 OUT, SHOT, F0, F1 = args[0], args[1], int(args[2]), int(args[3]); MODE = args[4] if len(args) > 4 else 'ps1'; STEP = int(args[5]) if len(args) > 5 else 1
 S11 = {'1': (0.00, 3.90), '2a': (3.90, 6.60), '2b': (6.60, 7.60), '3': (7.60, 10.00), '4': (10.00, 13.70), '5': (13.70, 17.40)}
 A0, A1 = shot_range(S11, SHOT, '5'); NF = A1 - A0 + 1
