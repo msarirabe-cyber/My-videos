@@ -268,7 +268,9 @@ def glass_wall(x=LEDGE_X, y0=-5.2, y1=0.15, h=3.0):
     g = bpy.data.materials.new('win_glass'); g.use_nodes = True; b = g.node_tree.nodes['Principled BSDF']
     # EEVEE: a transmission glass hides the objects behind it (only the world shows through) -> alpha glass
     b.inputs['Base Color'].default_value = (0.85, 0.92, 1.0, 1); b.inputs['Roughness'].default_value = 0.05
-    b.inputs['Alpha'].default_value = 0.1
+    b.inputs['Alpha'].default_value = 0.05
+    for k in ('Specular IOR Level', 'Specular'):
+        if k in b.inputs: b.inputs[k].default_value = 0.15
     if hasattr(g, 'surface_render_method'): g.surface_render_method = 'BLENDED'
     if hasattr(g, 'blend_method'): g.blend_method = 'BLEND'
     g.use_backface_culling = False
@@ -279,7 +281,8 @@ def glass_wall(x=LEDGE_X, y0=-5.2, y1=0.15, h=3.0):
         me = bpy.data.meshes.new(nm); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(nm, me); bpy.context.scene.collection.objects.link(o)
         o.location = c; me.materials.append(m); out.append(o); return o
     L = y1 - y0; yc = (y0 + y1) / 2
-    box('WIN_glass', (x, yc, h / 2), (0.012, L, h), g)
+    me = bpy.data.meshes.new('WIN_glass'); me.from_pydata([(0, -L / 2, -h / 2), (0, L / 2, -h / 2), (0, L / 2, h / 2), (0, -L / 2, h / 2)], [], [(0, 1, 2, 3)])
+    o = bpy.data.objects.new('WIN_glass', me); bpy.context.scene.collection.objects.link(o); o.location = (x, yc, h / 2); me.materials.append(g); out.append(o)   # one plane: no double haze
     box('WIN_sill', (x, yc, 0.04), (0.08, L, 0.08), alu); box('WIN_head', (x, yc, h - 0.04), (0.08, L, 0.08), alu)
     for k in range(5): box('WIN_mull%d' % k, (x, y0 + k * L / 4, h / 2), (0.08, 0.07, h), alu)
     con = mat('ledge_con', (0.55, 0.54, 0.5), rough=0.85, img=noise_image('ledgec', (0.55, 0.54, 0.5), 0.05, 32, 4))
@@ -335,9 +338,34 @@ def make_crate(name='CRATE', size=(0.45, 0.4, 0.5)):
 # ps1.wobble divides the grid by the object's mean world scale; a mirrored child (snack bag back half, scale.y -1)
 # gives a NEGATIVE mean -> grid 1e9 -> vertices thrown kilometres away. Use the absolute scale.
 import ps1 as _ps1
+from build import ps1_apply
 def _wobble_abs(objs, grid=0.006):
     for o in objs:
         if o.type == 'MESH':
             sc = max(1e-9, sum(abs(x) for x in o.matrix_world.to_scale()) / 3)
             md = o.modifiers.new('ps1_wobble', 'NODES'); md.node_group = _ps1._snap_group(round(grid / sc, 6))
 _ps1.wobble = _wobble_abs
+
+# ------------------------------------------------------------------ render: shot34.finish with a Cycles option
+# (EEVEE on this container's software GL is slow; S12_ENGINE=CYCLES renders the same frames with Cycles CPU,
+#  12 samples + OpenImageDenoise, Standard view transform, no motion blur)
+def finish(OUT, F0, F1, MODE, set_objs, other_objs, char_meshes, STEP=1, samples=1):
+    import shot34 as _s
+    eng = os.environ.get('S12_ENGINE', 'EEVEE')
+    if eng != 'CYCLES' or MODE == 'blend': return _s.finish(OUT, F0, F1, MODE, set_objs, other_objs, char_meshes, STEP, samples)
+    sc = bpy.context.scene
+    if MODE in ('ps1', 'final'):
+        ps1_apply([o for o in set_objs if o.type == 'MESH'], 128, 0.5)
+        oo = [o for o in other_objs if o.type == 'MESH']
+        _ps1.textures(oo, 64); _ps1.wobble(oo + char_meshes)
+    sc.render.engine = 'CYCLES'; sc.cycles.samples = int(os.environ.get('S12_SAMPLES', 12)); sc.cycles.use_denoising = True
+    sc.cycles.denoiser = 'OPENIMAGEDENOISE'; sc.render.use_motion_blur = False; sc.cycles.max_bounces = 4
+    sc.render.film_transparent = False; sc.render.filter_size = 0.01 if MODE == 'final' else 1.5   # final: no AA blur
+    sc.view_settings.view_transform = 'Standard'; sc.render.image_settings.file_format = 'PNG'
+    W, H = (480, 270) if MODE == 'ps1' else (960, 540)
+    sc.render.resolution_x, sc.render.resolution_y = W, H
+    os.makedirs(os.path.join(OUT, 'lo'), exist_ok=True); os.makedirs(os.path.join(OUT, 'frames'), exist_ok=True)
+    for f in range(F0, F1 + 1, STEP):
+        sc.frame_set(f); p = os.path.join(OUT, 'lo', '%04d.png' % f); sc.render.filepath = p; bpy.ops.render.render(write_still=True)
+        if MODE in ('ps1', 'final'): _ps1.post(p, os.path.join(OUT, 'frames', '%04d.png' % f), (960, 540))
+    os._exit(0)

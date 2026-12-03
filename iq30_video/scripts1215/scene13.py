@@ -306,4 +306,5 @@ if SHOT == '5':
 
 L13.eevee_glass()
 ps1_set(setm)
+if os.environ.get('ENGINE', 'CYCLES') == 'CYCLES': L13.finish_cycles(OUT, F0, F1, MODE, [], others, chars, STEP, int(os.environ.get('SAMPLES', '12')))
 finish(OUT, F0, F1, MODE, [], others, chars, STEP)

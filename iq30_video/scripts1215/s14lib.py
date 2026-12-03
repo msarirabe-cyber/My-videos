@@ -127,3 +127,20 @@ def seat_ground(ac, z, tol=0.004):
         ac.reach(side, f0 - 1000, f0 + n + 1000, P0[:, T.map[side + 'Hand']], None, None, 1)
     mocap.write_action(T, ac.res.M, ac.res.hips, f0, ac.res.action.name)
     return drop
+
+def finish(OUT, F0, F1, MODE, set_objs, other_objs, char_meshes, STEP=1, samples=1):
+    """shot34.finish with the engine picked by env ENGINE14 (EEVEE default; CYCLES: 12 samples + OpenImageDenoise,
+    Standard view, no motion blur - software GL makes EEVEE slow in this container)."""
+    if os.environ.get('ENGINE14', 'EEVEE') != 'CYCLES':
+        return shot34.finish(OUT, F0, F1, MODE, set_objs, other_objs, char_meshes, STEP, samples)
+    import bpy as _b
+    orig = _b.ops.render.render
+    sc = _b.context.scene
+    class _R:
+        def __call__(self, *a, **k):
+            sc.render.engine = 'CYCLES'; sc.cycles.samples = int(os.environ.get('SAMPLES14', 12)); sc.cycles.use_denoising = True
+            sc.cycles.denoiser = 'OPENIMAGEDENOISE'; sc.render.use_motion_blur = False; sc.view_settings.view_transform = 'Standard'
+            sc.render.film_transparent = False; sc.cycles.device = 'CPU'
+            return orig(*a, **k)
+    _b.ops.render.render = _R()
+    return shot34.finish(OUT, F0, F1, MODE, set_objs, other_objs, char_meshes, STEP, samples)

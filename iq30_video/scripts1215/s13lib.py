@@ -115,3 +115,28 @@ def eevee_glass(names=('TW_glass', 'PP_glass'), alpha=0.12):
         if hasattr(m, 'surface_render_method'): m.surface_render_method = 'BLENDED'
         if hasattr(m, 'blend_method'): m.blend_method = 'BLEND'
         m.use_backface_culling = False
+
+def finish_cycles(OUT, F0, F1, MODE, set_objs, other_objs, char_meshes, STEP=1, samples=12):
+    """shot34.finish with Cycles (CPU) instead of EEVEE: EEVEE on this container's software GL is far slower.
+    Same PS1 pass, Standard view, no motion blur, OpenImageDenoise."""
+    import shot34
+    from build import ps1_apply, ps1
+    sc = bpy.context.scene
+    shot34.smooth_heads()
+    if MODE in ('ps1', 'blend', 'final'):
+        ps1_apply([o for o in set_objs if o.type == 'MESH'], 128, 0.5)
+        oo = [o for o in other_objs if o.type == 'MESH']
+        ps1.textures(oo, 64); ps1.wobble(oo + char_meshes)
+    if MODE == 'blend':
+        sc.frame_start, sc.frame_end = F0, F1; bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, 'shot.blend')); os._exit(0)
+    sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = samples; sc.cycles.use_denoising = True
+    sc.cycles.denoiser = 'OPENIMAGEDENOISE'; sc.cycles.max_bounces = 4; sc.cycles.use_adaptive_sampling = True
+    sc.render.use_motion_blur = False; sc.view_settings.view_transform = 'Standard'; sc.render.image_settings.file_format = 'PNG'
+    sc.render.filter_size = 0.01 if MODE == 'final' else 1.5     # final: no anti-aliasing
+    W, H = (480, 270) if MODE == 'ps1' else (960, 540)
+    sc.render.resolution_x, sc.render.resolution_y = W, H
+    os.makedirs(os.path.join(OUT, 'lo'), exist_ok=True); os.makedirs(os.path.join(OUT, 'frames'), exist_ok=True)
+    for f in range(F0, F1 + 1, STEP):
+        sc.frame_set(f); p = os.path.join(OUT, 'lo', '%04d.png' % f); sc.render.filepath = p; bpy.ops.render.render(write_still=True)
+        ps1.post(p, os.path.join(OUT, 'frames', '%04d.png' % f), (960, 540))
+    os._exit(0)
