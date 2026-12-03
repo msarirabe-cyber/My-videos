@@ -419,4 +419,5 @@ COUCH = ('LR_Object_7', 'LR_Object_30', 'LR_Object_19')     # sofa frame, cushio
 def lower_couch(dz):
     for nm in COUCH:
         o = bpy.data.objects.get(nm)
-        if o: o.location.z -= dz
+        if o:                                   # world-space (the set's holder is scaled)
+            bpy.context.view_layer.update(); M = o.matrix_world.copy(); M.translation.z -= dz; o.matrix_world = M

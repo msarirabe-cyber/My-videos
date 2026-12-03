@@ -37,7 +37,7 @@ def ray_z(x, y, z0=3.0):
 # ---------------------------------------------------------------- living room shots
 D = Vector((3.3, -3.3, 0.0))              # dog on the rug, right of the coffee table, by the glass wall
 O = Vector((1.3, -3.62, 0.0))             # owner (2a), standing between the table and the TV unit (balcony behind him)
-OC = Vector((1.9, -0.6, 0.06))            # owner on the sofa (2a): sofa against the back wall, faces -Y
+OC = Vector((1.9, -0.77, 0.06))           # owner on the sofa (2a): sofa against the back wall, faces -Y
 O2 = Vector((0.25, -4.48, 0.0))           # owner at the toaster (2b): at the unit's left end, facing +X (front to the camera, the TV can't hide the toaster)
 TOAST = Vector((0.82, -4.64, 0.0))        # toaster on the left end of the TV unit (top z 0.77)
 
@@ -46,7 +46,7 @@ if SHOT in ('1', '2a', '2b'):
     _area((1.6, -2.4, 2.85), (0, 0, 0), 2.2, 140, (1.0, 0.86, 0.68))     # warm room fill
     _area((-0.5, -2.0, 1.6), (0, -70, 0), 1.5, 60, (1.0, 0.8, 0.6))      # rim from the balcony side
     setm += glass_wall()
-    L.lower_couch(0.062)                                                # sofa seat 0.65 -> 0.59: the seated owner (2a) rests on the cushion
+    L.lower_couch(0.080)                                                # sofa seat ~0.655 -> 0.575: the seated owner (2a) rests ON the cushion (QA)
 
 if SHOT == '1':
     f = (O - D).normalized(); h, dg_, dms = dog('DOG', D, dog_heading(f))
