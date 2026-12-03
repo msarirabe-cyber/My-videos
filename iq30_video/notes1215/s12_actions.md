@@ -1,0 +1,22 @@
+# Scene 12 - action table (every human body move is CMU mocap via s10lib Actor; animals are hand-posed, no animal mocap exists)
+
+| Shot | Character | Action | Drives it | Bones | Hands touch |
+|---|---|---|---|---|---|
+| 1 | German shepherd | ears laid back -> snap up (f6-13), head lifts and turns slightly toward the owner | hand-keyed eased poses (dog rig recovered from the USDZ) | ears, neck1/2, head | - |
+| 1 | 2 crows | perched on the ledge, heads turn to the room at ~1.5 s, small settle | hand-keyed (built crow rig) | head | - |
+| 1 | raccoon | standing on the ledge (hind legs), head turns to the room at ~1.6 s | hand pose from raccoon reference | neck, head | - |
+| 2a | owner (dog_owner) | stands and gnaws the remote held crosswise at his mouth, then holds it up in front of his eyes | mocap eating_dinner (upper body, masked) + idle_still legs; right hand IK to the mouth/show target | spine..hands | right hand grips the remote (autogrip + seat, 0-3 mm) |
+| 2a | dog | watches the owner, small breathing nod | hand-keyed | neck, head, ears | - |
+| 2b | owner | at the TV unit, brings the remote over the toaster slot, pushes it in, wiggles it | mocap idle_standing + right hand IK onto the slot | arm | right hand grips the remote |
+| 2b | dog | turns his head from the owner to the lens (deadpan), slow dip of the head as a "blink" | hand-keyed | neck, head | - |
+| 3 | shopkeeper | polite wave behind the kiosk counter | mocap wave (masked upper body) + idle | arms, spine | - |
+| 3 | 3 crows | on the counter: crouch, wings open, take off one after another, fly up and out; loot hangs from the feet | hand-keyed flaps (~4 Hz) + flight path | wings, body, legs, head | snack bags / sandwich bone-parented to the legs bone |
+| 4 | raccoon | trots (run clip damped toward rest = trot), rears up on the hind legs at the can (lid rides on its paws), at the fridge (door opens), at the back door (door swings open), steps into the doorway | the model's own run clip + reference poses (stand, paws up) | whole rig | lid follows the paws |
+| 5 | raccoon | sits on a crate behind the kiosk counter like the cashier, small head turns | reference sit pose | head, neck | - |
+| 5 | dog | sits on the bench like the boss, slow look along the queue | hand-keyed | head | - |
+| 5 | 3 queue people | stand in line facing the dog, calm idle, blinks | mocap idle_standing | all | - |
+| 5 | cow | strolls across the crosswalk | built 4-leg IK rig, lateral-sequence walk (hooves planted in stance) | legs, body | - |
+| 5 | horse | stands in the road | its own rig, rest pose | - | - |
+| 5 | 6 crows | perched along the power wire, heads turning | hand-keyed | head | - |
+
+Simplified (still says what the voice says): the owner gnaws the remote standing (not on the couch); the dog's slow blink is a slow head dip (the model has no eyelids); the crows fly out of the kiosk (the street's shops have no open interiors); the raccoon walks into a restaurant BACK DOOR (a built steel door on the facade) and the shot cuts as he steps into the dark doorway.

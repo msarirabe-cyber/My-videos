@@ -247,6 +247,8 @@ def living():
         if o.name in ('Object_26', 'Object_27', 'Object_28', 'Object_29'):
             col = {'Object_26': (0.55, 0.42, 0.3), 'Object_27': (0.3, 0.42, 0.5), 'Object_28': (0.6, 0.55, 0.45), 'Object_29': (0.4, 0.45, 0.35)}[o.name]
             o.data.materials.clear(); o.data.materials.append(mat('print_' + o.name, col, rough=0.8))
+    for o in bpy.data.objects:
+        if o.name.startswith('Object_'): o.name = 'LR_' + o.name   # free the 'Object_N' names: load_dog finds its mouth parts by name
     return ms
 
 # ------------------------------------------------------------------ street (shots 3-5)
@@ -281,3 +283,58 @@ def glass_wall(x=LEDGE_X, y0=-5.2, y1=0.15, h=3.0):
     box('LEDGE', (x + 0.45, yc, -0.06), (0.85, L, 0.12), con)
     return out
 from build import noise_image
+
+# ------------------------------------------------------------------ shots 3-5 helpers
+def bone_parent(o, arm, bone):
+    """parent o to an armature bone keeping its current world matrix."""
+    bpy.context.view_layer.update(); W = o.matrix_world.copy()
+    o.parent = arm; o.parent_type = 'BONE'; o.parent_bone = bone
+    bpy.context.view_layer.update(); o.matrix_world = W
+
+def crow_flap_angle(f, f_take, period=6.0):
+    """wing angle: + up / - down, ~4 Hz full flaps (crows beat ~3-4 Hz), starting at take-off."""
+    return 45.0 * math.cos(2 * math.pi * (f - f_take) / period) - 5.0
+
+def make_back_door(name='BACKDOOR', w=0.95, h=2.1):
+    """restaurant back door: steel frame proud of the wall, painted steel panel (hinge on its left = local -X edge,
+    pivot object name+'_pivot', +Z rotation opens it outward toward -Y), push bar handle, dark interior recess.
+    Origin = floor centre of the frame, the door faces -Y."""
+    import props1215 as PR_
+    red = mat('bd_paint', (0.22, 0.32, 0.28), rough=0.55, img=noise_image('bdp', (0.22, 0.32, 0.28), 0.02, 32, 9))
+    frm = mat('bd_frame', (0.18, 0.18, 0.19), rough=0.45, spec=0.5); dark = mat('bd_dark', (0.012, 0.012, 0.014), rough=0.95)
+    chrome = mat('bd_chrome', (0.75, 0.76, 0.78), rough=0.2, spec=0.8)
+    root = PR_._root(name)
+    PR_._box(name + '_frL', (0.07, 0.1, h + 0.07), (-w / 2 - 0.035, 0, (h + 0.07) / 2), frm, 0.01, root)
+    PR_._box(name + '_frR', (0.07, 0.1, h + 0.07), (w / 2 + 0.035, 0, (h + 0.07) / 2), frm, 0.01, root)
+    PR_._box(name + '_frT', (w + 0.14, 0.1, 0.07), (0, 0, h + 0.035), frm, 0.01, root)
+    PR_._box(name + '_recess', (w, 0.02, h), (0, 0.04, h / 2), dark, 0.002, root)
+    piv = bpy.data.objects.new(name + '_pivot', None); bpy.context.scene.collection.objects.link(piv); piv.parent = root
+    piv.location = (-w / 2 + 0.01, -0.02, 0)
+    PR_._box(name + '_panel', (w - 0.02, 0.045, h - 0.02), (w / 2 - 0.01, 0, h / 2), red, 0.008, piv, 2)
+    PR_._box(name + '_bar', (0.5, 0.03, 0.03), (w / 2 + 0.1, -0.06, 0.95), chrome, 0.008, piv)
+    for x in (w / 2 - 0.15, w / 2 + 0.35): PR_._box(name + '_barpost%g' % x, (0.03, 0.04, 0.05), (x, -0.035, 0.95), chrome, 0.006, piv)
+    return root, piv
+
+def make_crate(name='CRATE', size=(0.45, 0.4, 0.5)):
+    """wooden fruit crate stood on end (the raccoon's seat behind the counter): slatted sides, bevelled boards."""
+    import props1215 as PR_
+    wood = mat('crate_wood', (0.62, 0.47, 0.3), rough=0.8, img=noise_image('crw', (0.62, 0.47, 0.3), 0.04, 32, 14))
+    root = PR_._root(name); x, y, z = size
+    PR_._box(name + '_top', (x, y, 0.025), (0, 0, z - 0.0125), wood, 0.005, root)
+    PR_._box(name + '_bot', (x, y, 0.025), (0, 0, 0.0125), wood, 0.005, root)
+    for i in range(3):
+        zz = 0.08 + i * (z - 0.16) / 2
+        for sy in (-1, 1): PR_._box(name + '_sl%d%d' % (i, sy), (x, 0.02, 0.07), (0, sy * (y / 2 - 0.01), zz), wood, 0.004, root)
+    for sx in (-1, 1):
+        for sy in (-1, 1): PR_._box(name + '_post%d%d' % (sx, sy), (0.04, 0.04, z), (sx * (x / 2 - 0.02), sy * (y / 2 - 0.02), z / 2), wood, 0.005, root)
+    return root
+
+# ps1.wobble divides the grid by the object's mean world scale; a mirrored child (snack bag back half, scale.y -1)
+# gives a NEGATIVE mean -> grid 1e9 -> vertices thrown kilometres away. Use the absolute scale.
+import ps1 as _ps1
+def _wobble_abs(objs, grid=0.006):
+    for o in objs:
+        if o.type == 'MESH':
+            sc = max(1e-9, sum(abs(x) for x in o.matrix_world.to_scale()) / 3)
+            md = o.modifiers.new('ps1_wobble', 'NODES'); md.node_group = _ps1._snap_group(round(grid / sc, 6))
+_ps1.wobble = _wobble_abs

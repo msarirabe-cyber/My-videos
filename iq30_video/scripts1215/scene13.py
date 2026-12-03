@@ -82,23 +82,22 @@ if SHOT in ('1a', '1d'):
         faces.key(op.ms, A0, 'neutral'); faces.blinks(op.ms, A0, A1, FPS, seed=5)
         chars += op.ms + op.ex
         def camfn(f, uu):
-            e = ease(uu)                                     # behind his right shoulder -> the banana on the keys
-            p = Vector((x0 + 2.25, yc + 0.95, z + 1.75)).lerp(Vector((x0 + 1.6, yc + 0.6, z + 1.55)), e)
-            return p, Vector((x0 + 0.62, yc - 0.1, z + 1.0 + 0.1 * (1 - e))), 26 + 6 * e
+            e = ease(uu)                                     # from the window side: his profile + the banana on the keys, slow push-in
+            p = Vector((x0 + 1.75, y0 + 0.25, z + 1.7)).lerp(Vector((x0 + 1.55, y0 + 0.45, z + 1.6)), e)
+            return p, Vector((x0 + 0.8, yc - 0.05, z + 1.3 - 0.06 * e)), 18 + 4 * e
     else:
         T_SC = 0.6
         op = Actor('operator', [dict(clip='idle_standing', start=0.6, end=0.6 + 0.8), dict(clip='comb_hair', start=0.6, end=3.0, blend=0.35),
                                 dict(clip='idle_standing', start=3.0, end=3.0 + NF / FPS, blend=0.4)], A0, OP, -90, z)
         op.solve()
-        ban = PR.make_banana('BANANA')
-        hold(ban, op.a, 'Left', (0.0, 0.085, -0.03), Matrix.Rotation(math.radians(90), 4, 'Z'))
+        ban = PR.make_banana('BANANA'); ban.location = (x0 + 0.62, yc + 0.35, z + 0.79); ban.rotation_euler.z = math.radians(70); others.append(ban)
         faces.key(op.ms, A0, 'sad'); faces.blinks(op.ms, A0, A1, FPS, base='sad', seed=9)
         chars += op.ms + op.ex
         hd = op.P()[:, op.res.T.map['Head']]; H = Vector(hd.mean(0))
         def camfn(f, uu):
             e = ease(uu)                                     # from beside the panel (lights in the foreground) onto his face
-            p = Vector((x0 + 0.42, yc - 0.85, H.z - 0.05)).lerp(Vector((x0 + 0.55, yc - 0.55, H.z - 0.02)), e)
-            return p, Vector((H.x, H.y, H.z - 0.06 - 0.1 * (1 - e))), 24 + 10 * e
+            p = Vector((x0 + 0.38, yc - 1.65, H.z + 0.12)).lerp(Vector((x0 + 0.45, yc - 1.2, H.z + 0.06)), e)
+            return p, Vector((H.x - 0.1, H.y, H.z - 0.1)), 24 + 6 * e
     make_cam(camfn, A0, A1)
 
 # ------------------------------------------------------------------ water plant
@@ -134,25 +133,33 @@ if SHOT == '1c':
     h, ms = S.load_tower((0, 0, 0), 0, 42); setm += ms; S.look_golden()
     C = S.tower_cab(ms); z = C['floor']; setm.append(bpy.data.objects['CAB_FLOOR'])
     con, btns = PR.make_console(width=1.6); con.location = (-1.6, 1.9, z); con.rotation_euler.z = math.radians(150); PR.blink(btns, A0, A1, seed=4)
-    ch = PR.make_swivel_chair(); ch.location = (0.55, 0.6, z); ch.rotation_euler.z = math.radians(30)
+    CX, CY = 0.2, 1.6
+    # standing beside his swivel chair (still turning slowly - he just got off it), takes a bite of the donut
+    ES = float(os.environ.get('EAT_S', '4.3'))
+    ct = Actor('controller', [dict(clip='eating_dinner', start=ES, end=ES + NF / FPS + 0.4)], A0, (CX, CY), 35, z)
+    ct.solve(); side = 'Left'
+    ch = PR.make_swivel_chair(); ch.location = (1.15, 1.05, z)
+    for f in range(A0, A1 + 1, 2):
+        ch.rotation_euler.z = math.radians(20 + 260 * (1 - (1 - (f - A0) / (A1 - A0)) ** 1.6)); ch.keyframe_insert('rotation_euler', index=2, frame=f)
     others += [o for o in [con, ch] + list(con.children_recursive) + list(ch.children_recursive) if o.type == 'MESH']
-    ct = Actor('controller', [dict(clip='drink_coffee', start=0.95, end=0.95 + NF / FPS + 0.4)], A0, (-0.2, 1.0), 160, z)
-    ct.solve()
     dn = PR.make_donut('DONUT')
-    hold(dn, ct.a, 'Right', (0.0, 0.09, -0.02), Matrix.Rotation(math.radians(90), 4, 'X'))
+    hold(dn, ct.a, side, (0.0, 0.09, -0.02), Matrix.Rotation(math.radians(90), 4, 'X'))
     faces.key(ct.ms, A0, 'smile'); faces.blinks(ct.ms, A0, A1, FPS, base='smile', seed=6)
     chars += ct.ms + ct.ex
     yk, yms = S.load_yak((0, 0, 0), 0, 36); others += yms
     yk['nose_off'] = math.radians(float(os.environ.get('YAK_NOSE', '90')))
-    L13.circle_plane(yk, A0 - 4, A1 + 4, (0, 0, 0), 150, 44, 40, 26)
+    L13.circle_plane(yk, A0 - 4, A1 + 4, (0, 0, 0), 150, 36, 152, -22)
     lt = bpy.data.objects.new('CAB', bpy.data.lights.new('CAB', 'AREA')); sc.collection.objects.link(lt)
     lt.data.energy = 150; lt.data.size = 2.0; lt.data.color = (1.0, 0.92, 0.8); lt.location = (0, 0, z + 3.0)
-    hd = ct.P()[:, ct.res.T.map['Head']]; H = Vector(hd.mean(0))
+    H = Vector((CX, CY, z + 1.45))
     def camfn(f, uu):
-        e = ease(uu)                                         # pull back from his face to the cab + the plane outside
-        p = Vector((-0.75, -0.3, z + 1.62)).lerp(Vector((-1.4, -2.3, z + 1.75)), e)
-        return p, H + Vector((0.6 * e, 1.2 * e, -0.05 + 0.25 * e)), 30 - 8 * e
-    make_cam(camfn, A0, A1)
+        e = ease(uu)                                         # pull back from him (donut bite) to the cab, the spinning chair + the plane outside
+        p = Vector((1.55, 0.25, z + 1.55)).lerp(Vector((2.55, -1.15, z + 1.55)), e)
+        return p, H.lerp(Vector((-0.2, 2.4, z + 1.45)), e), 28 - 6 * e
+    cam = make_cam(camfn, A0, A1)
+    from bpy_extras.object_utils import world_to_camera_view
+    for f in (A0, (A0 + A1) // 2, A1):
+        sc.frame_set(f); bpy.context.view_layer.update(); print('YAKVIEW', f, tuple(round(x, 2) for x in world_to_camera_view(sc, cam, yk.matrix_world.translation)))
 
 # ------------------------------------------------------------------ street: lights die one by one
 if SHOT == '2':
@@ -190,55 +197,61 @@ if SHOT == '3':
 # ------------------------------------------------------------------ dark living room: the switch
 if SHOT == '4':
     hl, lm = S.load_living_room(); setm += lm
-    bg, sun_ = S.look_dusk(0.12); sun_.data.energy = 0.25
+    bg, sun_ = S.look_dusk(0.1); sun_.data.energy = 0.12
     win = bpy.data.objects.new('WINLIGHT', bpy.data.lights.new('WINLIGHT', 'AREA')); sc.collection.objects.link(win)
-    win.data.energy = 260; win.data.size = 3.0; win.data.color = (0.55, 0.62, 0.95); win.location = (-2.4, -2.6, 2.0)
+    win.data.energy = 140; win.data.size = 3.0; win.data.color = (0.55, 0.62, 0.95); win.location = (-2.4, -2.6, 2.0)
     win.rotation_euler = (0, math.radians(-75), 0)
     fill = bpy.data.objects.new('FILL', bpy.data.lights.new('FILL', 'AREA')); sc.collection.objects.link(fill)
-    fill.data.energy = 25; fill.data.size = 2.0; fill.data.color = (0.5, 0.55, 0.8); fill.location = (2.5, -2.2, 2.6)
-    Z = 0.06
-    SW = Vector((-0.795, -3.6, 1.25))
-    sw, piv = PR.make_switch('SWITCH'); sw.location = SW; sw.rotation_euler.z = math.radians(90)
+    fill.data.energy = 8; fill.data.size = 2.0; fill.data.color = (0.5, 0.55, 0.8); fill.location = (2.5, -2.2, 2.6)
+    Z = float(os.environ.get('LRZ', '0.06'))
+    # back wall (y = 0.10, faces -Y) left of the sofa: the switch; side table (top 0.65) with the room's own lamp
+    SW = Vector((0.05, 0.096, 1.22))
+    sw, piv = PR.make_switch('SWITCH'); sw.location = SW
     others += [sw] + [c for c in sw.children_recursive if c.type == 'MESH']
     T_SW = fr(14.1)
-    # man 1: right index finger on the toggle, flicking it up/down (2 flicks a second)
-    m1 = idle('switch_1', (-0.32, -3.95), -90, Z, 0.4)
-    TIP = 0.165
-    W1 = np.array(SW + Vector((TIP + 0.02, 0.0, -0.035)))
-    m1T = osc(len(m1.res.M), A0, W1, 0.035, 1.0, start=A0 + 10)
-    m1.reach('Right', A0, A1 + 6, m1T, (-1.0, 0.0, 0.05), (0.0, 1.0, 0.0), 8)
+    # man 1: right index finger on the toggle, flicking it up and down (once a second)
+    m1 = idle('switch_1', (0.02, -0.40), 180, Z, 0.4)
+    TIP = float(os.environ.get('TIP', '0.165'))
+    W1 = np.array(SW + Vector((-0.035, -(TIP + 0.012) - 0.052, 0.012)))
+    m1T = osc(len(m1.res.M), A0, W1, 0.03, 1.0, start=A0 + 10)
+    m1.reach('Right', A0, A1 + 6, m1T, (0.0, 1.0, 0.05), (1.0, 0.0, 0.0), 8)
     m1.solve()
     for f in range(A0, A1 + 1, 6): finger_pose(m1.a, 'Right', f, {'Index': 4, 'Middle': 95, 'Ring': 100, 'Pinky': 100, 'Thumb': 30})
     finger_pose(m1.a, 'Right', A1, {'Index': 4, 'Middle': 95, 'Ring': 100, 'Pinky': 100, 'Thumb': 30})
-    # toggle follows the finger: up when the hand is up
     piv.rotation_mode = 'XYZ'
     for k, f in enumerate(range(A0, A1 + 1)):
-        up = m1T[k, 2] - W1[2] > 0.0175
-        piv.rotation_euler.x = math.radians(18 if up else -18); piv.keyframe_insert('rotation_euler', index=0, frame=f)
+        up = m1T[k, 2] - W1[2] > 0.015
+        piv.rotation_euler.x = math.radians(-18 if up else 18); piv.keyframe_insert('rotation_euler', index=0, frame=f)
     for fc in piv.animation_data.action.fcurves:
         for kp in fc.keyframe_points: kp.interpolation = 'CONSTANT'
+    ib = [b.name for b in m1.a.pose.bones if 'Index' in b.name and 'Right' in b.name]
+    tipb = m1.a.pose.bones[sorted(ib)[-1]]
+    for f in (A0 + 20, T_SW, A1 - 5):
+        sc.frame_set(f); bpy.context.view_layer.update(); tp = m1.a.matrix_world @ tipb.tail; tg = SW + Vector((0, -0.017, 0.006))
+        print('TIPERR', f, tipb.name, tuple(round(x, 3) for x in (tp - tg)))
     faces.key(m1.ms, A0, 'sad'); faces.blinks(m1.ms, A0, A1, FPS, base='sad', seed=11)
-    # man 2: magnifier (left hand) held between his eye and the switch
-    m2 = idle('switch_2', (-0.2, -3.05), -128, Z, 2.0)
-    m2.reach('Left', A0, A1 + 6, np.array(SW + Vector((0.32, 0.22, 0.22))), (-0.45, -0.45, 0.75), (-0.7, -0.7, 0.0), 8)
+    # man 2: beside him, a magnifier (left hand) held between his eye and the switch
+    m2 = idle('switch_2', (-0.55, -0.62), 147, Z, 2.0)
+    m2.reach('Left', A0, A1 + 6, np.array(SW + Vector((-0.17, -0.30, 0.25))), (0.35, 0.55, 0.75), (0.85, -0.5, 0.0), 8)
     m2.solve()
     mg = PR.make_magnifier('MAGNIFIER')
     hold(mg, m2.a, 'Left', (0.0, 0.07, -0.025), Matrix.Rotation(math.radians(90), 4, 'Y'))
     faces.key(m2.ms, A0, 'neutral'); faces.blinks(m2.ms, A0, A1, FPS, seed=12)
-    # man 3: pushes the lamp's plug into a loaf of bread on the TV cabinet (top 0.77)
-    br = PR.make_bread('BREAD'); br.location = (1.25, -4.62, 0.772); others.append(br)
-    lamp, plug, cm = PR.make_lamp('LAMP'); lamp.location = (0.72, -4.68, 0.772)
-    others += [lamp] + [c for c in lamp.children_recursive if c.type == 'MESH']
-    m3 = idle('switch_3', (1.2, -4.05), 0, Z, 3.0)
-    BT = np.array((1.25, -4.6, 0.772 + 0.108 + 0.05 + 0.1))
-    m3.reach('Right', A0, A1 + 6, osc(len(m3.res.M), A0, BT, 0.05, 0.9, start=A0 + 6), (0.0, -0.35, -1.0), (0.0, -1.0, 0.2), 8)
+    # man 3: at the side table, pushes a lamp plug into a loaf of bread (cord from the room's table lamp)
+    br = PR.make_bread('BREAD'); br.location = (0.28, -1.42, 0.652); others.append(br)
+    m3 = idle('switch_3', (0.86, -1.42), -90, Z, 3.0)
+    BT = np.array((0.30, -1.42, 0.652 + 0.10 + 0.11))
+    m3.reach('Right', A0, A1 + 6, osc(len(m3.res.M), A0, BT, 0.05, 0.9, start=A0 + 6), (-0.35, 0.0, -1.0), (-1.0, 0.0, 0.2), 8)
     m3.solve()
+    lamp, plug, cm = PR.make_lamp('LAMP'); lamp.hide_render = True; lamp.hide_viewport = True
+    for c in lamp.children_recursive:
+        if c is not plug: c.hide_render = True; c.hide_viewport = True
+    plug.parent = None
     pp = hold(plug, m3.a, 'Right', (0.0, 0.07, -0.02), Matrix.Rotation(math.radians(0), 4, 'Z'))
-    # cord: lamp base -> plug, last point hooked to the plug
     cu = bpy.data.curves.new('CORD', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = 0.004; cu.bevel_resolution = 1
     spl = cu.splines.new('BEZIER'); spl.bezier_points.add(2)
     sc.frame_set(A0); bpy.context.view_layer.update(); pe = plug.matrix_world.translation
-    for bp, p in zip(spl.bezier_points, [(0.72, -4.68, 0.78), (0.95, -4.75, 0.79), tuple(pe)]):
+    for bp, p in zip(spl.bezier_points, [(0.05, -1.24, 0.656), (0.18, -1.33, 0.658), tuple(pe)]):
         bp.co = p; bp.handle_left_type = bp.handle_right_type = 'AUTO'
     co = bpy.data.objects.new('CORD', cu); sc.collection.objects.link(co); co.data.materials.append(cm)
     hk = co.modifiers.new('hook', 'HOOK'); hk.object = plug; hk.vertex_indices_set([6, 7, 8]); hk.matrix_inverse = plug.matrix_world.inverted()
@@ -248,8 +261,8 @@ if SHOT == '4':
     set_near([[m1.a.name, m2.a.name, A0, A1]])
     def camfn(f, uu):
         u = min(1.0, (f - A0) / max(1, T_SW - A0)); e = ease(u)    # push-in from the room to a macro on the finger + switch
-        p = Vector((2.7, -1.75, 1.72)).lerp(Vector((-0.22, -3.42, 1.33)), e) + Vector((0.04, 0.02, 0)) * max(0, f - T_SW) / 30
-        look = Vector((0.25, -3.85, 1.0)).lerp(SW + Vector((0.03, 0.0, 0.0)), e)
+        p = Vector((0.3, -2.7, 1.7)).lerp(Vector((0.38, -0.36, 1.3)), e) + Vector((0.02, -0.01, 0)) * max(0, f - T_SW) / 30
+        look = Vector((0.4, -1.1, 1.0)).lerp(SW + Vector((-0.02, -0.04, -0.03)), e)
         return p, look, 22 + 16 * e
     make_cam(camfn, A0, A1)
 
@@ -291,5 +304,6 @@ if SHOT == '5':
         return Vector((0.3, -4.4 + 1.2 * e, 8.9 + 0.7 * e)), Vector((0.3, 30.0, 7.7 - 0.5 * e)), 30
     make_cam(camfn, A0, A1)
 
+L13.eevee_glass()
 ps1_set(setm)
 finish(OUT, F0, F1, MODE, [], others, chars, STEP)

@@ -315,14 +315,14 @@ if SHOT in ('7a', '7b'):
     _area((3.7, 4.2, 1.8), (-110, 0, 0), 0.8, 35, (0.9, 0.95, 1.0))
     if SHOT == '7a':
         def camfn(f, uu):                     # slow side slide along the toilet -> up with him as he brushes
-            e = ease(uu)
-            pos = Vector((3.9, 4.85, 1.5)).lerp(Vector((3.2, 4.75, 1.6)), e)
-            look = Vector((3.05, 3.53, 0.62)).lerp(Vector((3.55, 3.5, 1.45)), ease(max(0.0, (f - (BR0 - 12)) / 30.0)))
-            return pos, look, 24
+            e = ease(uu)                        # wide enough for the whole bend (head in frame), slides round to his front
+            pos = Vector((4.05, 5.3, 1.65)).lerp(Vector((3.05, 4.6, 1.62)), e)
+            look = Vector((3.25, 3.53, 0.85)).lerp(Vector((3.7, 3.53, 1.5)), ease(max(0.0, (f - (BR0 - 18)) / 34.0)))
+            return pos, look, 22 + 4 * e
     else:
         sc.frame_set(A0 + 20); H7 = (you.matrix_world @ you.pose.bones[HEAD].head).copy()
         def camfn(f, uu):                     # slow push-in on his face, never stops
-            return (H7 + Vector((-0.22, 0.85, -0.02))).lerp(H7 + Vector((-0.12, 0.5, -0.02)), uu), H7 + Vector((0, 0, -0.07)), 30
+            return (H7 + Vector((-0.3, 1.05, 0.06))).lerp(H7 + Vector((-0.18, 0.8, 0.07)), uu), H7 + Vector((0.03, 0, 0.07)), 30
     make_cam(camfn, A0, A1)
 
 if SHOT in ('1a', '3a', '3b', '4', '5', '6'): ps1_set(setm_street)

@@ -158,3 +158,28 @@ def bed_actor(role, f0, n_frames, bed_cy, mattress, head_x=-1.92, sit_at=1.30, s
     res.M[:, up] = Ms; res.frames = (f0, f0 + n - 1)
     shot34.clamp_wrists(res); mocap.write_action(T, res.M, res.hips, f0, res.action.name)
     return arm, ms, ex, res
+
+# ---------------------------------------------------------------- render: Cycles (EEVEE on this container's software GL is ~19 s/frame)
+def finish(OUT, F0, F1, MODE, set_objs, other_objs, char_meshes, STEP=1, samples=None):
+    """same as shot34.finish (PS1 pass: texture shrink, decimate, vertex wobble, 15-bit dither) but renders in Cycles
+    CPU, few samples + denoise, no motion blur. MODE ps1 = 480x270 -> 960x540 post; final = 960x540 + post."""
+    sc = bpy.context.scene
+    if os.environ.get('S15_ENGINE', 'eevee') == 'eevee': return shot34.finish(OUT, F0, F1, MODE, set_objs, other_objs, char_meshes, STEP)
+    if MODE in ('ps1', 'blend', 'final'):
+        shot34.ps1_apply([o for o in set_objs if o.type == 'MESH'], 128, 0.5)
+        oo = [o for o in other_objs if o.type == 'MESH']
+        ps1.textures(oo, 64); ps1.wobble(oo + char_meshes)
+    if MODE == 'blend':
+        sc.frame_start, sc.frame_end = F0, F1; bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, 'shot.blend')); os._exit(0)
+    sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'
+    sc.cycles.samples = samples or int(os.environ.get('S15_SAMPLES', 12)); sc.cycles.use_denoising = True
+    sc.cycles.max_bounces = 3; sc.cycles.diffuse_bounces = 2; sc.cycles.glossy_bounces = 1; sc.cycles.transmission_bounces = 2
+    sc.render.use_motion_blur = False; sc.render.filter_size = 0.01 if MODE == 'final' else 1.5   # final: no anti-aliasing
+    sc.view_settings.view_transform = 'Standard'; sc.render.image_settings.file_format = 'PNG'
+    W, H = (480, 270) if MODE == 'ps1' else (960, 540)
+    sc.render.resolution_x, sc.render.resolution_y = W, H
+    os.makedirs(os.path.join(OUT, 'lo'), exist_ok=True); os.makedirs(os.path.join(OUT, 'frames'), exist_ok=True)
+    for f in range(F0, F1 + 1, STEP):
+        sc.frame_set(f); p = os.path.join(OUT, 'lo', '%04d.png' % f); sc.render.filepath = p; bpy.ops.render.render(write_still=True)
+        ps1.post(p, os.path.join(OUT, 'frames', '%04d.png' % f), (960, 540))
+    os._exit(0)

@@ -32,16 +32,19 @@ def heading_to(p, q):
 def sitter(role, p, h, z, start, extra=None, seed=0):
     items = [dict(clip='sit_ground', start=start, end=start + NF / FPS + 0.3)]
     ac = Actor(role, items, A0, p, h, z, mask=False)
+    seat_ground(ac, z)
     return ac
 
 if SHOT == '1a':
     w = bpy.data.worlds.new('space'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs['Strength'].default_value = 0
-    e = S1215.make_earth('EARTH', 6.0); e.rotation_euler = (math.radians(20), 0, math.radians(-100))
+    e = S1215.make_earth('EARTH', 6.0)
+    cm_ = bpy.data.materials['EARTH_clouds_m']; cm_.surface_render_method = 'BLENDED'   # clean cloud edges (hashed alpha = speckle at 1 sample)
+    e.rotation_euler = (math.radians(20), 0, math.radians(-100))
     e.keyframe_insert('rotation_euler', frame=A0); e.rotation_euler.z += math.radians(4); e.keyframe_insert('rotation_euler', frame=A1)
     for fc in e.animation_data.action.fcurves:
         for kp in fc.keyframe_points: kp.interpolation = 'LINEAR'
     S1215.starfield()
-    S1215.sun_light((-78, 0, 35), 3.0, (0.7, 0.82, 1.0), 'BACKSUN'); S1215.sun_light((60, 0, 200), 0.2, (0.5, 0.6, 1.0), 'FILL')
+    S1215.sun_light((-78, 0, 35), 3.0, (0.7, 0.82, 1.0), 'BACKSUN'); S1215.sun_light((80, 0, 15), 0.35, (0.45, 0.55, 1.0), 'FILL')   # moonlight from behind the camera: the night side reads, no city lights
     others += [o for o in sc.objects if o.type == 'MESH']
     def camfn(f, uu):
         e_ = 1 - (1 - uu) ** 2.0                                   # starts moving at once, lands soft on the clouds
@@ -119,19 +122,23 @@ if SHOT in ('1b', '2'):
 
 if SHOT == '3':
     st, bld = build_night_street(); setm = st + bld; night_light()
-    roles = [('night_red', (4.3, -3.0), 0), ('night_green', (5.4, -1.2), 180), ('night_navy', (4.2, 0.4), 0), ('night_dark', (5.3, 2.2), 180)]
-    for k, (role, p, h) in enumerate(roles):
-        ac = Actor(role, [dict(clip='lie_back_get_up', start=0.1, end=0.95, speed=0.24)], A0, p, h, GZ, mask=False)
+    # simplified (lying looked like bodies on the ground): they sit back on the grass, leaning on a hand, chins up to
+    # the stars (sit_ground 1.6 s+ = right hand back on the ground), soft smiles
+    roles = [('night_red', (4.85, -2.9), -100, 1.7), ('night_green', (4.95, -1.6), -80, 2.4), ('night_navy', (4.85, -0.2), -105, 3.2), ('night_dark', (4.95, 1.2), -85, 4.0)]
+    for k, (role, p, h, s0) in enumerate(roles):
+        ac = Actor(role, [dict(clip='sit_ground', start=s0, end=s0 + NF / FPS + 0.3)], A0, p, h, GZ, mask=False)
+        seat_ground(ac, GZ)
+        ac.tilt(A0 - 20, A1 + 20, -22, 1)          # chin up: looking at the sky
         ac.solve(); chars += ac.ms + ac.ex
         faces.key(ac.ms, A0, 'smile'); faces.blinks(ac.ms, A0, A1, FPS, base='smile', seed=20 + k)
     for i, (p, c) in enumerate((((4.85, -2.0), (0.3, 1.0, 0.35)), ((4.75, 1.4), (1.0, 0.55, 0.2)))):
         others.append(glow('GLOW_%d' % i, (p[0], p[1], GZ), 0.3 + i, c))
-    shooting_star(fr(9.45), fr(10.05), (-60, 160, 70), (40, 150, 52))
+    shooting_star(fr(9.45), fr(10.05), (-14, 46, 26), (14, 42, 19))
     def camfn(f, uu):
-        e_ = ease(uu)                                               # slow crane up, looking along the street to the sky
-        pos = Vector((1.2, -9.0, 1.3)).lerp(Vector((0.6, -11.0, 5.2)), e_)
-        look = Vector((4.6, 4.0, 1.6)).lerp(Vector((4.4, 6.0, 2.6)), e_)
-        return pos, look, 24
+        e_ = ease(uu)            # slow crane up from beside their heads: the faces looking up -> the sky they look at
+        pos = Vector((3.35, -5.2, 0.75)).lerp(Vector((3.0, -6.8, 2.1)), e_)
+        look = Vector((4.8, -0.8, 0.55)).lerp(Vector((4.6, 8.0, 2.9)), e_ ** 1.3)
+        return pos, look, 24 - 4 * e_
     make_cam(camfn, A0, A1)
 
 if SHOT == '4a':
@@ -179,6 +186,7 @@ if SHOT == '4b':
     spec = [('night_purple', (4.75, 20.0), -112, 2.2), ('night_red', (4.75, 20.75), -90, 3.3), ('night_green', (4.75, 21.5), -68, 4.4)]
     for k, (role, p, h, s0) in enumerate(spec):
         ac = Actor(role, [dict(clip='sit_ground', start=s0, end=s0 + NF / FPS + 0.3)], A0, p, h, GZ, mask=False)
+        seat_ground(ac, GZ)
         ac.nod(A0 + 8 + 9 * k, 2, 5, 1.1); ac.nod(A0 + 52 + 6 * k, 2, 5, 1.1)
         ac.solve(); chars += ac.ms + ac.ex
         faces.key(ac.ms, A0, 'smile')

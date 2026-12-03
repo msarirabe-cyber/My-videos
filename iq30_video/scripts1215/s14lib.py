@@ -68,7 +68,8 @@ def bowl(name, loc, rz=0.0):
 def glow(name, loc, rz, color=(0.3, 1.0, 0.35)):
     g = make_glowstick(name, color); g.location = (loc[0], loc[1], loc[2] + 0.006); g.rotation_euler = (0, math.radians(90), rz)
     for c in g.children:
-        if c.type == 'LIGHT': c.data.energy = 22
+        if c.type == 'LIGHT':
+            c.data.energy = 22; c.data.shadow_soft_size = 0.01   # tiny source: no speckled soft-shadow noise at 1 sample
     return g
 
 def bite(name):
@@ -91,3 +92,38 @@ def shooting_star(f0, f1, p0, p1):
     o.hide_render = True; o.keyframe_insert('hide_render', frame=f0 - 2); o.hide_render = False; o.keyframe_insert('hide_render', frame=f0 - 1)
     o.hide_render = True; o.keyframe_insert('hide_render', frame=f1 + 1)
     return o
+
+def _mesh_pts(ms, f):
+    sc = bpy.context.scene; sc.frame_set(f); dg = bpy.context.evaluated_depsgraph_get(); P = []
+    for o in ms:
+        e = o.evaluated_get(dg); me = e.to_mesh(); M = np.array(e.matrix_world)
+        co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', co)
+        P.append(co.reshape(-1, 3) @ M[:3, :3].T + M[:3, 3]); e.to_mesh_clear()
+    return np.concatenate(P)
+
+def seat_ground(ac, z, tol=0.004):
+    """sitting on the ground: the retarget leaves the butt ~12-15 cm above the floor (feet are what touch).
+    Lower the hips so the seat touches the floor; leg IK keeps the feet where they were; the hands are held where
+    the clip puts them (so a hand resting on the ground stays ON the ground). Call before any reach()."""
+    T = ac.res.T; n = len(ac.res.M); f0 = ac.res.frames[0]
+    fs = list(range(f0, f0 + n, 4)) + [f0 + n - 1]; ds = []
+    hb = [b.name for b in ac.a.pose.bones if mocap.canonical(b.name) == 'Hips'][0]
+    for f in fs:
+        P = _mesh_pts(ac.ms, f); bpy.context.view_layer.update()
+        hp = np.array(ac.a.matrix_world @ ac.a.pose.bones[hb].head)
+        near = P[np.linalg.norm(P[:, :2] - hp[:2], axis=1) < 0.17]
+        ds.append(near[:, 2].min() - z - tol)
+    drop = np.interp(np.arange(f0, f0 + n), fs, ds)
+    drop = mocap.smooth(drop[:, None], 3.0)[:, 0]
+    print('SEAT', ac.role, 'drop %.3f..%.3f' % (drop.min(), drop.max()))
+    if drop.max() < 0.01: return 0.0
+    drop = np.maximum(drop, 0.0)
+    P0 = ac.P().copy()
+    ac.res.hips = ac.res.hips.copy(); ac.res.hips[:, 2] -= drop
+    for side in ('Left', 'Right'):
+        ac.res.M = mocap.leg_ik(T, ac.res.M, ac.res.hips, side, P0[:, T.map[side + 'Foot']])
+    ac._P = None
+    for side in ('Left', 'Right'):
+        ac.reach(side, f0 - 1000, f0 + n + 1000, P0[:, T.map[side + 'Hand']], None, None, 1)
+    mocap.write_action(T, ac.res.M, ac.res.hips, f0, ac.res.action.name)
+    return drop

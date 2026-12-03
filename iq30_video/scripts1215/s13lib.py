@@ -103,3 +103,15 @@ def circle_plane(obj, f0, f1, center, radius, z, deg0, deg_per_s, fps=24, bank=1
         obj.keyframe_insert('location', frame=f); obj.keyframe_insert('rotation_euler', frame=f)
     for fc in obj.animation_data.action.fcurves:
         for kp in fc.keyframe_points: kp.interpolation = 'LINEAR'
+
+def eevee_glass(names=('TW_glass', 'PP_glass'), alpha=0.12):
+    """EEVEE refracts only the world probe through transmissive glass (the plane / tower outside vanished):
+    make the window glass a thin alpha-blended pane instead."""
+    for n in names:
+        m = bpy.data.materials.get(n)
+        if m is None: continue
+        b = m.node_tree.nodes['Principled BSDF']; b.inputs['Transmission Weight'].default_value = 0.0
+        b.inputs['Alpha'].default_value = alpha; b.inputs['Roughness'].default_value = 0.05
+        if hasattr(m, 'surface_render_method'): m.surface_render_method = 'BLENDED'
+        if hasattr(m, 'blend_method'): m.blend_method = 'BLEND'
+        m.use_backface_culling = False
