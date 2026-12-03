@@ -37,6 +37,7 @@ def ray_z(x, y, z0=3.0):
 # ---------------------------------------------------------------- living room shots
 D = Vector((3.3, -3.3, 0.0))              # dog on the rug, right of the coffee table, by the glass wall
 O = Vector((1.3, -3.62, 0.0))             # owner (2a), standing between the table and the TV unit (balcony behind him)
+OC = Vector((1.9, -0.6, 0.06))            # owner on the sofa (2a): sofa against the back wall, faces -Y
 O2 = Vector((0.90, -4.14, 0.0))           # owner at the toaster (2b), 0.5 m in front of it
 TOAST = Vector((0.82, -4.64, 0.0))        # toaster on the left end of the TV unit (top z 0.77)
 
@@ -45,6 +46,7 @@ if SHOT in ('1', '2a', '2b'):
     _area((1.6, -2.4, 2.85), (0, 0, 0), 2.2, 140, (1.0, 0.86, 0.68))     # warm room fill
     _area((-0.5, -2.0, 1.6), (0, -70, 0), 1.5, 60, (1.0, 0.8, 0.6))      # rim from the balcony side
     setm += glass_wall()
+    L.lower_couch(0.062)                                                # sofa seat 0.65 -> 0.59: the seated owner (2a) rests on the cushion
 
 if SHOT == '1':
     f = (O - D).normalized(); h, dg_, dms = dog('DOG', D, dog_heading(f))
@@ -82,44 +84,48 @@ if SHOT in ('2a', '2b'):
     others += rem_objs
 
 if SHOT == '2a':
-    f = (O - D).normalized(); h, dg_, dms = dog('DOG', D, dog_heading(f)); base = snap(dg_)
-    key_track(dg_, A0, A1, lambda f_: dog_pose(dg_, base, pitch=3 + 1.0 * math.sin((f_ - A0) / 14.0), yaw=-3, ears=-4 * ramp(f_, A0 + 20, A0 + 30)), DOG_HEAD, 2)
+    H0 = OC + Vector((0, -0.33, 1.16))                       # his head when seated (hips are 0.36 m in front of `at`)
+    f = (H0 - D); f.z = 0; f.normalize(); h, dg_, dms = dog('DOG', D, dog_heading(f)); base = snap(dg_)
+    key_track(dg_, A0, A1, lambda f_: dog_pose(dg_, base, pitch=9 + 1.0 * math.sin((f_ - A0) / 14.0), yaw=-3, ears=-4 * ramp(f_, A0 + 20, A0 + 30)), DOG_HEAD, 2)
     chars += dms
-    hd = heading_to(O.xy, D.xy)
-    ow = Actor('dog_owner', [dict(clip='eating_dinner', start=2.0, end=2.0 + NF / FPS + 0.4)], A0, O.xy, hd, 0.0)
-    # gnaw: right hand holds the remote crosswise at his mouth, sliding sideways like a corn cob (bites), then
-    # lowers it and holds it up in front of his eyes (looks at the tooth marks)
+    # seated on the sofa: legs held in the seated frame of get_up_from_chair, upper body = eating_dinner (CMU),
+    # both hands grip the remote crosswise at his mouth and slide it sideways like a corn cob (bites), then he
+    # holds it up in front of his eyes (looks at the tooth marks), satisfied
+    ow = L.SitActor('dog_owner', [dict(clip='eating_dinner', start=2.0, end=2.0 + NF / FPS + 0.4)], A0, OC.xy, 0, OC.z)
     P_ = ow.P(); T_ = ow.res.T
     def hp(k, nm): return Vector(P_[k, T_.map[nm]])
-    k0 = 0; head0 = hp(k0, 'Head'); fwd = Vector((-math.sin(math.radians(hd)), math.cos(math.radians(hd)), 0)) * -1
-    fwd = (D - O); fwd.z = 0; fwd.normalize(); side = Vector((fwd.y, -fwd.x, 0))       # side = his right
-    n = len(ow.res.M); TG = np.zeros((n, 3))
+    fwd = Vector((0, -1, 0)); side = Vector((-1, 0, 0))      # facing -Y: his right = -X
+    up = Vector((0, 0, 1)); Fd = (up * 0.95 - fwd * 0.3).normalized()
+    n = len(ow.res.M); C = []
     G1 = fr(5.05)
     for k in range(n):
         fr_ = A0 + k; hk = hp(min(k, n - 1), 'Head')
         mouth = hk + fwd * 0.115 + Vector((0, 0, -0.085))
-        slide = 0.035 * math.sin(2 * math.pi * (fr_ - A0) / 17.0)
-        at_mouth = mouth + side * (0.075 + slide)
-        show_ = hk + fwd * 0.33 + side * 0.10 + Vector((0, 0, -0.02))
-        TG[k] = np.array(at_mouth.lerp(show_, ramp(fr_, G1, G1 + 9)))
-    ow.reach('Right', A0, A1 + 4, TG, (-side.x, -side.y, 0.25), (-fwd.x, -fwd.y, -0.15), 1)
+        slide = 0.035 * math.sin(2 * math.pi * (fr_ - A0) / 17.0) * (1 - ramp(fr_, G1, G1 + 6))
+        at_mouth = mouth + fwd * 0.012 + side * slide
+        show_ = hk + fwd * 0.34 + Vector((0, 0, -0.01))
+        C.append(at_mouth.lerp(show_, ramp(fr_, G1, G1 + 9)))
+    TR = np.array([c + side * 0.06 + fwd * 0.03 - Fd * 0.065 for c in C]); TL = np.array([c - side * 0.06 + fwd * 0.03 - Fd * 0.065 for c in C])
+    ow.reach('Right', A0, A1 + 4, TR, tuple(Fd), tuple(-fwd), 1)
+    ow.reach('Left', A0, A1 + 4, TL, tuple(Fd), tuple(-fwd), 1)
     ow.tilt(G1 + 2, A1 + 4, 6, 8)
     ow.solve()
-    attach(rem, ow.a, 'Right', A0, in_hand(ow.a, 'Right', A0, (0.0, 0.075, -0.03), 0, 0))
+    R0 = Matrix((side.cross(up), side, up)).transposed()     # remote: long axis (Y) along his left-right, buttons up
+    attach(rem, ow.a, 'Right', A0, Matrix.LocRotScale(C[0], R0.to_quaternion(), None))
     import grip34
-    grip34.autogrip(ow.a, 'Right', rem_objs, list(range(A0, A1 + 1, 4)) + [A1])
+    for sd in ('Right', 'Left'): grip34.autogrip(ow.a, sd, rem_objs, list(range(A0, A1 + 1, 4)) + [A1])
     seat(rem, rem_objs, ow.a, 'Right', A0, A1, sigma=0.6, passes=4)
-    set_qa(grips=[[ow.a.name, 'Right', [o.name for o in rem_objs], A0, A1]])
+    set_qa(grips=[[ow.a.name, 'Right', [o.name for o in rem_objs], A0, A1], [ow.a.name, 'Left', [o.name for o in rem_objs], A0, A1]])
     faces.key(ow.ms, A0, 'neutral')
     for k, fr_ in enumerate(range(A0 + 2, G1 - 2, 6)): faces.key(ow.ms, fr_, 'talk half' if k % 2 == 0 else 'neutral')
     faces.key(ow.ms, G1 + 4, 'smile'); faces.blinks(ow.ms, G1 + 6, A1, FPS, base='smile', seed=5)
     chars += ow.ms + ow.ex
     H = Vector(hp(0, 'Head'))
     def camfn(f_, uu):
-        e = ease(uu); rgt = Vector((-f.y, f.x, 0)) * -1
+        e = ease(uu)
         p0 = D - f * 0.62 + Vector((f.y, -f.x, 0)) * -0.34 + Vector((0, 0, 1.0))
-        p = p0.lerp(p0 + (H - p0) * 0.22, e)
-        return p, H + Vector((0, 0, -0.18)), 30 + 6 * e
+        p = p0.lerp(p0 + (H - p0) * 0.24, e)
+        return p, H + Vector((0, 0, -0.16)), 32 + 6 * e
     make_cam(camfn, A0, A1)
 
 if SHOT == '2b':

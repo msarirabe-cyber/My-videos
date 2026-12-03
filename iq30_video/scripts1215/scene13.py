@@ -260,10 +260,23 @@ if SHOT == '4':
     chars += m1.ms + m1.ex + m2.ms + m2.ex + m3.ms + m3.ex
     set_near([[m1.a.name, m2.a.name, A0, A1]])
     def camfn(f, uu):
-        u = min(1.0, (f - A0) / max(1, T_SW - A0)); e = ease(u)    # push-in from the room to a macro on the finger + switch
-        p = Vector((0.3, -2.7, 1.7)).lerp(Vector((0.38, -0.36, 1.3)), e) + Vector((0.02, -0.01, 0)) * max(0, f - T_SW) / 30
-        look = Vector((0.4, -1.1, 1.0)).lerp(SW + Vector((-0.02, -0.04, -0.03)), e)
-        return p, look, 22 + 16 * e
+        u = min(1.0, (f - A0) / max(1, T_SW - A0)); e = ease(u)    # push-in from the room (all three) to man 1's finger on the switch + man 2's magnifier
+        p = Vector((-0.3, -2.8, 1.75)).lerp(Vector((0.5, -0.85, 1.45)), e) + Vector((0.03, -0.015, 0)) * max(0, f - T_SW) / 24
+        look = Vector((0.15, -0.9, 1.1)).lerp(Vector((-0.08, -0.12, 1.28)), e)
+        return p, look, 20 + 8 * e
+    if os.environ.get('DBG'):
+        from bpy_extras.object_utils import world_to_camera_view
+        dg = bpy.context.evaluated_depsgraph_get()
+        for f in (A0 + 20, T_SW, A1 - 5):
+            sc.frame_set(f); bpy.context.view_layer.update()
+            best = None
+            for m in m1.ms:
+                ev = m.evaluated_get(dg); me = ev.to_mesh()
+                for v in me.vertices:
+                    w = ev.matrix_world @ v.co
+                    if abs(w.x - SW.x) < 0.12 and abs(w.z - SW.z) < 0.12 and (best is None or w.y > best.y): best = w.copy()
+                ev.to_mesh_clear()
+            print('MESHTIP', f, tuple(round(x, 3) for x in best) if best else None, 'toggle', tuple(round(x, 3) for x in SW + Vector((0, -0.017, 0.006))))
     make_cam(camfn, A0, A1)
 
 # ------------------------------------------------------------------ hilltop sunset

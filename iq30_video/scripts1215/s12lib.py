@@ -369,3 +369,52 @@ def finish(OUT, F0, F1, MODE, set_objs, other_objs, char_meshes, STEP=1, samples
         sc.frame_set(f); p = os.path.join(OUT, 'lo', '%04d.png' % f); sc.render.filepath = p; bpy.ops.render.render(write_still=True)
         if MODE in ('ps1', 'final'): _ps1.post(p, os.path.join(OUT, 'frames', '%04d.png' % f), (960, 540))
     os._exit(0)
+
+# ------------------------------------------------------------------ seated owner (2a): sit clip legs + any upper-body clip
+def person_sit_masked(role, items, start_frame, at, heading, floor_z=0.0, lower='get_up_from_chair', lower_t=(0.2, 2.4), smooth=1.5):
+    """like s10lib.person_masked, but the hips + legs are held in the clip `lower`'s most seated frame (lowest
+    hips inside lower_t) - so an upper-body clip (eating_dinner ...) plays on a person sitting on a seat."""
+    import shot34
+    arm, ms, ex = s10lib.load_role(role)
+    arm.location = (at[0], at[1], floor_z); bpy.context.view_layer.update()
+    sU = mocap.Sequence(fps=FPS)
+    for it in items: sU.add(**it)
+    rU = mocap.apply(arm, sU, start_frame=start_frame, at=at, heading=heading, floor_z=floor_z)
+    n = len(rU.M)
+    sL = mocap.Sequence(fps=FPS); sL.add(lower, start=lower_t[0], end=lower_t[1])
+    res = mocap.apply(arm, sL, start_frame=start_frame, at=at, heading=heading, floor_z=floor_z)
+    T = res.T; m = len(res.M)
+    ks = int(np.argmin(res.hips[:, 2]))
+    low = {T.map['Hips']}
+    for side in ('Left', 'Right'):
+        d = {T.map[side + 'UpLeg']}
+        for j in T.order:
+            if T.parent[j] in d: d.add(j)
+        low |= d
+    up = [j for j in range(rU.M.shape[1]) if j not in low]
+    M = rU.M[:n].copy(); lo_i = sorted(low)
+    M[:, lo_i] = res.M[ks, lo_i][None]
+    hips = np.repeat(res.hips[ks][None], n, axis=0)
+    if smooth:
+        Ms = mocap.smooth(M[:, up], smooth)
+        for k in range(len(Ms)):
+            for j in range(Ms.shape[1]):
+                u_, _, vt = np.linalg.svd(Ms[k, j]); Ms[k, j] = u_ @ vt
+        M[:, up] = Ms
+    rU.M = M; rU.hips = hips; rU.frames = (start_frame, start_frame + n - 1)
+    shot34.clamp_wrists(rU); mocap.write_action(T, rU.M, rU.hips, start_frame, rU.action.name)
+    rU.floor_z = floor_z; mocap.fix_floor(arm, rU, tol=0.002)
+    s10lib.upright(arm, range(rU.frames[0], rU.frames[1] + 1))
+    return arm, ms, ex, rU
+
+class SitActor(Actor):
+    def __init__(self, role, items, f0, at, heading, floor_z=0.0, **kw):
+        self.a, self.ms, self.ex, self.res = person_sit_masked(role, items, f0, at, heading, floor_z, **kw)
+        print('SITACTOR', role, 'frames', self.res.frames)
+        self.f0 = f0; self.reqs = []; self.role = role; self.nods = []; self._P = None
+
+COUCH = ('LR_Object_7', 'LR_Object_30', 'LR_Object_19')     # sofa frame, cushions, pillows (back wall, faces -Y, seat top ~0.65)
+def lower_couch(dz):
+    for nm in COUCH:
+        o = bpy.data.objects.get(nm)
+        if o: o.location.z -= dz
