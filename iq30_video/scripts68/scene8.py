@@ -228,8 +228,7 @@ def build():
     l_[2] = 0
     fw = np.cross(l_, [0, 0, 1.0])
     fw = Vector(fw / np.linalg.norm(fw))
-    if fw.y > 0:
-        fw = -fw
+    fw = Vector((0, -1, 0))   # measured: his face points straight at the audience (-Y) through shot 2
     sd_ = Vector((-fw.y, fw.x, 0))
     fc = Vector((Pf_[kq, rr.T.map['Head']][0], Pf_[kq, rr.T.map['Head']][1], hd.z + 0.02))
     cam_path(c2, [(SH[1][0], tuple(fc + fw * 0.8 + Vector((0, 0, 0.04))), tuple(fc), 40),
