@@ -1,0 +1,93 @@
+"""scene 14 (night) helpers: extra crowd roles, night street + grass verge, salad bowls (linked copies of
+props1215/salad_bowl.blend), glow sticks lying on the ground, rim light, a shooting star, a fungus bite for the hand."""
+import sys, os; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+sys.path.insert(0, HERE + '/../scripts1011'); sys.path.insert(0, HERE + '/../scripts68')
+import cast1215                                   # noqa - registers 12-15 roles (argue_a/b, friend_a/b)
+import cast34
+from s10lib import *                              # noqa
+import sets1215 as S1215
+from props1215 import make_glowstick, make_candle
+from build import mat, noise_image
+import bmesh
+
+ROLES14 = {
+    'night_red':    ('hs', None, 1.78, False, 'Night diner - psx_high_school, original red jacket'),
+    'night_blue':   ('male02', 'driver', 1.77, False, 'Night diner - psx_male_02, blue jacket, red tee'),
+    'night_dark':   ('man', None, 1.78, False, 'Night diner - psx_man, own dark clothes'),
+    'night_purple': ('hs', 'purple', 1.78, False, 'Night diner - psx_high_school, purple jacket'),
+    'night_green':  ('male02', 'walker', 1.77, False, 'Night diner - psx_male_02, green jacket'),
+    'night_navy':   ('hs', 'suit', 1.79, False, 'Night diner - psx_high_school, navy jacket'),
+    'night_black':  ('man', 'suit', 1.79, False, 'Night diner - psx_man, black jacket'),
+    'night_teal':   ('hs', 'driver', 1.78, False, 'Night diner - psx_high_school, teal jacket'),
+    'night_grey':   ('male02', 'suit', 1.77, False, 'Night diner - psx_male_02, grey suit'),
+}
+cast34.CAST.update(ROLES14)
+
+GRASS_X = (3.6, 6.2)        # grass verge on the right sidewalk (x), top z = CURB_H + 0.01
+GRASS_Z = CURB_H + 0.01
+
+def build_night_street():
+    st, bld = build_street11()
+    m = mat('grass14', (0.12, 0.22, 0.07), rough=0.95, img=noise_image('grass14_n', (0.12, 0.22, 0.07), 0.05, 64, 14))
+    bm = bmesh.new(); bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=0.5)
+    for v in bm.verts: v.co.x = GRASS_X[0] if v.co.x < 0 else GRASS_X[1]; v.co.y = -40 if v.co.y < 0 else 40
+    me = bpy.data.meshes.new('GRASS14'); bm.to_mesh(me); bm.free()
+    g = bpy.data.objects.new('GRASS14', me); bpy.context.scene.collection.objects.link(g); g.location.z = GRASS_Z
+    sol = g.modifiers.new('s', 'SOLIDIFY'); sol.thickness = 0.01; sol.offset = -1
+    uv = me.uv_layers.new()
+    for li, l in enumerate(me.loops):
+        co = me.vertices[l.vertex_index].co; uv.data[li].uv = (co.x / 2.0, co.y / 2.0)
+    me.materials.append(m)
+    return st + [g], bld
+
+def night_light():
+    bg, moon, rim = S1215.look_night()
+    bpy.context.scene.view_settings.exposure = 1.9
+    moon.data.energy = 0.55
+    return bg, moon, rim
+
+_BOWL = []
+def bowl(name, loc, rz=0.0):
+    """linked copy of the baked salad bowl (BOWL + SALAD meshes share data)."""
+    if not _BOWL:
+        P = os.path.join(HERE, '..', 'props1215', 'salad_bowl.blend')
+        with bpy.data.libraries.load(P) as (a, b): b.objects = list(a.objects)
+        _BOWL.extend(b.objects)
+        for o in _BOWL: bpy.context.scene.collection.objects.link(o)
+        root = [o for o in _BOWL if o.type == 'EMPTY'][0]; root.location = (0, 0, -50)
+    src = {o.name.split('.')[0]: o for o in _BOWL}
+    root = bpy.data.objects.new(name, None); bpy.context.scene.collection.objects.link(root)
+    out = [root]
+    for k in ('BOWL', 'SALAD'):
+        o = bpy.data.objects.new(name + '_' + k, src[k].data); bpy.context.scene.collection.objects.link(o)
+        o.parent = root; o.matrix_parent_inverse = Matrix(); o.location = src[k].location; o.rotation_euler = src[k].rotation_euler
+        out.append(o)
+    root.location = loc; root.rotation_euler.z = rz
+    return out
+
+def glow(name, loc, rz, color=(0.3, 1.0, 0.35)):
+    g = make_glowstick(name, color); g.location = (loc[0], loc[1], loc[2] + 0.006); g.rotation_euler = (0, math.radians(90), rz)
+    for c in g.children:
+        if c.type == 'LIGHT': c.data.energy = 22
+    return g
+
+def bite(name):
+    """one toe-fungus chunk (same generator as the scene 7 salad) for a hand to carry to the mouth."""
+    import toeprops as T
+    c, parts = T.fungus_chunk(name, seed=7, size=0.022)
+    return c, parts
+
+def shooting_star(f0, f1, p0, p1):
+    """thin emissive streak crossing the sky between frames f0..f1 (fades in and out); built 'particle'."""
+    bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=0.35, depth=40.0)
+    o = bpy.context.object; o.name = 'SHOOTING_STAR'
+    d = Vector(p1) - Vector(p0); o.rotation_euler = d.to_track_quat('Z', 'Y').to_euler()
+    m = bpy.data.materials.new('star_streak'); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']
+    b.inputs['Base Color'].default_value = (0, 0, 0, 1); b.inputs['Emission Color'].default_value = (0.85, 0.92, 1.0, 1)
+    o.data.materials.append(m); s = b.inputs['Emission Strength']
+    for f, v in ((f0 - 1, 0.0), (f0 + 2, 9.0), (f1 - 2, 9.0), (f1, 0.0)): s.default_value = v; s.keyframe_insert('default_value', frame=f)
+    for f, t in ((f0, 0.0), (f1, 1.0)):
+        o.location = Vector(p0).lerp(Vector(p1), t); o.keyframe_insert('location', frame=f)
+    o.hide_render = True; o.keyframe_insert('hide_render', frame=f0 - 2); o.hide_render = False; o.keyframe_insert('hide_render', frame=f0 - 1)
+    o.hide_render = True; o.keyframe_insert('hide_render', frame=f1 + 1)
+    return o

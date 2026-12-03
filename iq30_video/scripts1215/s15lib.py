@@ -1,0 +1,160 @@
+"""scene 15 helpers (the next morning): street dressing (cars on sidewalks, a car half through a hedge), the bathroom
+behind a cut window, salad bowls, the waker in bed (lower body from the sit-up clip, upper body from stretch_yawn),
+toothbrush in the fist (scene 2 staging)."""
+import sys, os
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.path.insert(0, HERE + '/../scripts1011'); sys.path.insert(0, HERE + '/../scripts')
+import cast1215, cast34               # noqa - scene 12-15 roles
+from s10lib import *                  # noqa
+import s10lib
+import sets1215 as S
+import bmesh, random
+from build import load_set, make_blob, make_toothbrush, mat, noise_image, obj_from_bm, bbox, build_bedroom, cut_faces, body_axes
+from build34 import load_car, tint, eval_bbox
+
+EXTRA = {
+    'walker_a':  ('hs', 'cashier', 1.78, False, 'Morning commuter - psx_high_school, cashier outfit'),
+    'walker_b':  ('male02', 'cashier', 1.77, False, 'Morning commuter - psx_male_02, brick-red jacket'),
+    'walker_c':  ('man', 'suit', 1.79, False, 'Morning commuter - psx_man, black jacket'),
+    'walker_d':  ('hs', 'thief', 1.79, False, 'Morning commuter - psx_high_school, black jacket'),
+    'walker_e':  ('male02', 'mustard', 1.77, False, 'Morning commuter - psx_male_02, mustard jacket'),
+    'diner_a':   ('male02', 'attacker', 1.77, False, 'Cafe diner (disgust) - psx_male_02, maroon jacket'),
+    'diner_b':   ('hs', 'walker', 1.78, False, 'Cafe diner (disgust) - psx_high_school, yellow jacket'),
+    'diner_c':   ('man', 'driver', 1.77, False, 'Cafe diner (disgust) - psx_man, brown trousers'),
+    'diner_d':   ('hs', 'medic', 1.78, False, 'Cafe diner (disgust) - psx_high_school, blue uniform'),
+    'think_a':   ('hs', 'driver', 1.78, False, 'Realisation (hand on forehead) - psx_high_school, teal jacket'),
+    'think_b':   ('male02', 'suit', 1.77, False, 'Realisation - psx_male_02, grey suit'),
+    'think_c':   ('man', None, 1.78, False, 'Realisation - psx_man, own dark clothes'),
+    'think_d':   ('male02', 'walker', 1.77, False, 'Realisation - psx_male_02, green jacket'),
+}
+cast34.CAST.update(EXTRA)
+
+Z = CURB_H
+RX = ROAD_W / 2            # right sidewalk starts at x = 3.5 (to 9.5, shop fronts at 9.5)
+LX = -ROAD_W / 2           # left sidewalk x -7.1 .. -3.5
+
+def heading_to(p, q):
+    d = Vector(q) - Vector(p); return math.degrees(math.atan2(d.x, -d.y))
+
+# ---------------------------------------------------------------- street dressing
+def make_hedge(name, center, length, depth=0.9, height=1.15, seed=3):
+    """privet hedge: rounded block (bevelled, subdivided, noise-displaced) with a leafy green noise texture."""
+    bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
+    bmesh.ops.scale(bm, vec=(depth, length, height), verts=bm.verts); bmesh.ops.translate(bm, vec=(0, 0, height / 2), verts=bm.verts)
+    bmesh.ops.bevel(bm, geom=bm.edges[:], offset=0.22, segments=3, affect='EDGES')
+    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=3, use_grid_fill=True)
+    rnd = random.Random(seed)
+    for v in bm.verts:
+        if v.co.z > 0.02: v.co += v.normal * rnd.uniform(-0.03, 0.04)
+    img = noise_image(name + '_tex', (0.13, 0.3, 0.08), 0.07, 64, seed)
+    m = mat(name + '_m', (0.13, 0.3, 0.08), rough=0.9, img=img)
+    o = obj_from_bm(bm, name, m); o.location = center
+    for p in o.data.polygons: p.use_smooth = False
+    return o
+
+def street_cars():
+    """parked badly: two on the left sidewalk, one up on the right curb, one nose-deep in a hedge (left side)."""
+    cars = []
+    spec = [('wagon', (-5.3, 6.0), 8, (0.55, 0.12, 0.1)), ('coupe2', (-5.4, -3.0), -12, (0.15, 0.3, 0.6)),
+            ('coupe66', (5.0, 12.0), 175, (0.85, 0.75, 0.35))]
+    for i, (k, (x, y), hd, col) in enumerate(spec):
+        c = load_car(k, 'CAR_%d' % i, col); c.scale = (1.7,) * 3; c.location = (x, y, Z); c.rotation_euler.z = math.radians(hd); cars.append(c)
+    hedge = make_hedge('HEDGE', (-6.45, 16.5, Z), 7.0)
+    c = load_car('coupe2', 'CAR_HEDGE', (0.2, 0.5, 0.25)); c.scale = (1.7,) * 3
+    c.location = (-5.55, 15.4, Z); c.rotation_euler.z = math.radians(-62)   # nose (+Y local) buried in the hedge
+    cars.append(c)
+    bpy.context.view_layer.update()
+    return cars, [hedge]
+
+def bath_behind_window(street_bld, y=-6.0, floor=3.6):
+    """2nd-floor bathroom window in a right-side shop building: a hole is cut in the facade (x = 9.5) and the scene 2
+    bathroom (assets/buildings/bathroom_interior) is placed right behind it (its -X wall removed), so "You" can stand
+    at the window inside his real bathroom. Returns (bath meshes, dict with window centre / floor / bath->world)."""
+    near = [o for o in street_bld if o.type == 'MESH' and (lambda b: b[0].x > 8.0 and b[0].y - 0.5 < y < b[1].y + 0.5)(bbox([o]))]
+    for o in near: o.data = o.data.copy()                        # copies share mesh data: cut only this building
+    cut_faces(near, ((8.9, 10.4), (y - 0.55, y + 0.55), (floor + 0.85, floor + 2.05)))
+    root, bm_ = load_set('bath')
+    # bath local: its -X wall at x 2.55, y 1.8..5.5 -> world x 9.75 (behind the facade), centred on y
+    off = Vector((9.75 - 2.55, y - 3.55, floor))
+    root.location += off; bpy.context.view_layer.update()
+    for o in bm_:
+        lo, hi = bbox([o])
+        if hi.x < 9.85 and (hi.x - lo.x) < 0.05: o.hide_render = True; o.hide_viewport = True   # the window-side wall
+    fl = bpy.data.objects.new('BATH_FLOORFILL', None)
+    return bm_, dict(win=Vector((9.5, y, floor + 1.45)), floor=floor, off=off)
+
+def salad_bowl(name, loc):
+    p = os.path.join(HERE, '..', 'props1215', 'salad_bowl.blend')
+    with bpy.data.libraries.load(p) as (a, b): b.objects = list(a.objects)
+    objs = [o for o in b.objects if o is not None]
+    for o in objs: bpy.context.scene.collection.objects.link(o); o.name = name + '_' + o.name
+    root = [o for o in objs if o.type == 'EMPTY'][0]; root.location = loc
+    bpy.context.view_layer.update()
+    return root, [o for o in objs if o.type == 'MESH']
+
+def morning(strength=1.0):
+    S.look_morning()
+    r = S.sun_light((70, 0, -40), 1.2, (1.0, 0.95, 0.88), 'RIM')
+    return r
+
+# ---------------------------------------------------------------- toothbrush in "You"'s fist (scene 2)
+def you_bones(a):
+    HAND = [b.name for b in a.pose.bones if mocap.canonical(b.name) == 'RightHand'][0]
+    HEAD = [b.name for b in a.pose.bones if mocap.canonical(b.name) == 'Head'][0]
+    fingers = [b.name for b in a.pose.bones if 'Fingers_R' in b.name and not b.name.endswith('_end')]
+    return HAND, HEAD, fingers
+
+def you_fist(a, f0, f1):
+    HAND, HEAD, fingers = you_bones(a)
+    for f in range(f0, f1 + 1, 4):
+        for n in fingers:
+            b_ = a.pose.bones[n]; b_.rotation_mode = 'XYZ'; b_.rotation_euler = (math.radians(70 if 'Lower' in n else 60), 0, 0); b_.keyframe_insert('rotation_euler', frame=f)
+
+def fist_matrix(a):
+    HAND, HEAD, fingers = you_bones(a)
+    W = a.matrix_world; pb = a.pose.bones[HAND]; w = W @ pb.head; t = W @ pb.tail
+    along = (t - w).normalized(); side_ax = (W @ pb.matrix).col[0].xyz.normalized(); nrm = along.cross(side_ax).normalized()
+    x = -side_ax; z = nrm; y = z.cross(x)
+    R = Matrix((x, y, z)).transposed().to_4x4()
+    c = w + along * 0.05 - nrm * 0.015
+    return Matrix.Translation(c - x * 0.07) @ R
+
+# ---------------------------------------------------------------- the waker in bed
+def bed_actor(role, f0, n_frames, bed_cy, mattress, head_x=-1.92, sit_at=1.30, stretch=(0.55, 2.0)):
+    """lower body (hips+legs) + timing from lie_back_get_up (lying -> sits up, then held), upper body from the same
+    clip until he is up, then stretch_yawn (arms up, back down) blended in. Head points to -X (headboard)."""
+    arm, ms, ex = load_role(role)
+    def seqs():
+        A = mocap.Sequence(fps=FPS); A.add('lie_back_get_up', start=sit_at, end=2.6, hold=(n_frames / FPS) + 0.5)
+        B = mocap.Sequence(fps=FPS); B.add('lie_back_get_up', start=sit_at, end=2.45)
+        B.add('stretch_yawn', start=stretch[0], end=stretch[1], blend=0.35)
+        B.add('stretch_yawn', start=2.55, end=3.1, blend=0.3, hold=n_frames / FPS)
+        return A, B
+    at = (-1.25, bed_cy); hd = 0.0
+    HEADB = [b.name for b in arm.pose.bones if mocap.canonical(b.name) == 'Head'][0]
+    HIPB = [b.name for b in arm.pose.bones if mocap.canonical(b.name) == 'Hips'][0]
+    sc = bpy.context.scene
+    for it in range(3):
+        A, B = seqs()
+        res = mocap.apply(arm, A, start_frame=f0, at=at, heading=hd, floor_z=mattress, plant_feet=False)
+        sc.frame_set(f0); h = arm.matrix_world @ arm.pose.bones[HEADB].head; p = arm.matrix_world @ arm.pose.bones[HIPB].head
+        ang = math.degrees(math.atan2(h.y - p.y, h.x - p.x))
+        if it == 0: hd += 180.0 - ang
+        else: at = (at[0] + (head_x - h.x), at[1] + (bed_cy - 0.2 - (h.y + p.y) / 2))
+    rB = mocap.apply(arm, B, start_frame=f0, at=at, heading=hd, floor_z=mattress, plant_feet=False)
+    res = mocap.apply(arm, A, start_frame=f0, at=at, heading=hd, floor_z=mattress, plant_feet=False)
+    T = res.T; n = min(len(res.M), len(rB.M), n_frames)
+    low = {T.map['Hips']}
+    for side in ('Left', 'Right'):
+        d = {T.map[side + 'UpLeg']}
+        for j in T.order:
+            if T.parent[j] in d: d.add(j)
+        low |= d
+    up = [j for j in range(res.M.shape[1]) if j not in low]
+    M = res.M[:n].copy(); M[:, up] = rB.M[:n, up]; res.M = M; res.hips = res.hips[:n].copy()
+    Ms = mocap.smooth(res.M[:, up], 1.5)
+    for k in range(len(Ms)):
+        for j in range(Ms.shape[1]):
+            u_, _, vt = np.linalg.svd(Ms[k, j]); Ms[k, j] = u_ @ vt
+    res.M[:, up] = Ms; res.frames = (f0, f0 + n - 1)
+    shot34.clamp_wrists(res); mocap.write_action(T, res.M, res.hips, f0, res.action.name)
+    return arm, ms, ex, res
