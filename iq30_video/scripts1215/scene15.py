@@ -148,7 +148,7 @@ if SHOT == '6':
     L = bpy.data.objects.new('BATHL', bpy.data.lights.new('BATHL', 'AREA')); sc.collection.objects.link(L)
     L.data.energy = 22; L.data.size = 1.2; L.data.color = (1.0, 0.95, 0.88); L.location = (B['inner'] + 0.9, WIN_Y, B['floor'] + 2.3)
     # commuters walk off to work along both sidewalks
-    walk = [('walker_a', (4.6, -10.5), (0, 1)), ('walker_b', (6.4, -2.5), (0, -1)), ('walker_c', (-8.0, -9.0), (0, 1)),
+    walk = [('walker_a', (4.6, -10.5), (0, 1)), ('walker_b', (6.4, -2.5), (0, -1)), ('walker_c', (-6.0, -12.0), (0, 1)),
             ('think_a', (5.4, -14.0), (0, 1)), ('walker_e', (-8.6, 1.0), (0, -1))]
     for i, (role, p, d) in enumerate(walk):
         clip = ('walk', 'walk_casual', 'walk_basic', 'walk_casual', 'walk')[i]
