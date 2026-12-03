@@ -269,10 +269,10 @@ def smooth_pose(res, sigma=1.6, skip=('Hips',)):
         M[:, i] = mocap.quat_to_mat(qs)
     res.M = M
 
-def seat(root, parts, a, side, f0, f1, target=0.0012, sigma=0.8, rad=0.22, fade=(0, 0), passes=4):
-    for _ in range(passes): _seat(root, parts, a, side, f0, f1, target, sigma, rad, fade)
+def seat(root, parts, a, side, f0, f1, target=0.0012, sigma=0.8, rad=0.22, fade=(0, 0), passes=4, avoid=()):
+    for _ in range(passes): _seat(root, parts, a, side, f0, f1, target, sigma, rad, fade, avoid)
 
-def _seat(root, parts, a, side, f0, f1, target, sigma, rad, fade):
+def _seat(root, parts, a, side, f0, f1, target, sigma, rad, fade, avoid=()):
     """UPDATES 2026-11-29 grips: the held object touches the hand skin (0-3 mm) on every held frame. After the
     fingers are fitted, measure the hand-to-object gap per frame on the evaluated meshes and move the object
     (in its Child Of space) toward the nearest hand point by gap - target; offsets smoothed over time."""
@@ -299,9 +299,22 @@ def _seat(root, parts, a, side, f0, f1, target, sigma, rad, fade):
                     if 0.03 > d > deep[0]: deep = (d, (p - loc).normalized())   # move the surface past p: no normals needed
                 elif d < best[0]: best = (d, p, loc)
             e.to_mesh_clear()
+        push = Vector()                                  # other people's hands (avoid=[armatures]) must not dip into it either
+        if solid and avoid:
+            c0 = sum(V, Vector()) / len(V); R = max((v - c0).length for v in V) + 0.01; dv = (0.0, None)
+            for o in [o for o in sc.objects if o.type == 'MESH' and any(m.type == 'ARMATURE' and m.object in avoid for m in o.modifiers)]:
+                e = o.evaluated_get(dg); me = e.to_mesh(); M_ = o.matrix_world
+                for v in me.vertices:
+                    p = M_ @ v.co
+                    if (p - c0).length > R: continue
+                    loc, nrm, _, d = t.find_nearest(p)
+                    if loc is not None and 0.03 > d > max(dv[0], 0.0003) and _inside(t, p): dv = (d, (p - loc).normalized())
+                e.to_mesh_clear()
+            if dv[1] is not None: push = dv[1] * (dv[0] + 0.0015)
         d, p, loc = best; tg = target if solid else max(target, 0.0025)
         if deep[1] is not None and deep[0] > 0.0005: deltas.append(np.array(deep[1] * (deep[0] + target)))
         else: deltas.append(np.zeros(3) if p is None or d <= tg + 0.0004 else np.array((p - loc).normalized() * (d - tg)))
+        deltas[-1] = deltas[-1] + np.array(push)
     D = np.array(deltas); r = int(3 * sigma) + 1
     if len(D) > 2 * r + 2:
         pad = np.concatenate([D[:1].repeat(r, 0), D, D[-1:].repeat(r, 0)]); D = mocap.smooth(pad, sigma)[r:r + len(D)]
