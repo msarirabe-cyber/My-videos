@@ -204,7 +204,7 @@ if SHOT == '5':
     GT = np.tile(np.array((cc.x, cc.y - 0.12, cbot + 0.0085)), (len(gr.res.M), 1))   # cap sits out on his fingers, rim clear of the wrist
     for k, f in enumerate(range(gr.f0, gr.f0 + len(GT))):
         if f < CAPF: GT[k, 2] -= 0.05 * (1 - ease(max(0.0, f - (CAPF - 2)) / 2.0))          # comes up from below the rim, meets it at the hand-off frame
-        else: GT[k] += np.array((0, -0.09, -0.05)) * ease((f - CAPF) / 5.0)          # then draws the cap out from under navy's open hand
+        else: GT[k] += np.array((0, -0.09 * ease(max(0.0, f - CAPF - 2) / 5.0), -0.06 * ease((f - CAPF) / 3.0)))   # straight down out of navy's fingers first, then away          # then draws the cap out from under navy's open hand
     gr.reach('Right', CAPF - 7, CAPF + 7, GT, (0, 1.0, 0.0), (0, 0, 1.0), 5)
     WLg = np.array([gr.wrist('Left', f) for f in range(gr.f0, gr.f0 + len(gr.res.M))]); WLg[:, 0] -= 0.10   # his other hand stays out to his side, clear of the cap
     gr.reach('Left', CAPF + 2, A1 + 10, WLg, None, None, 8)
