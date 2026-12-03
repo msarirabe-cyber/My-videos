@@ -284,7 +284,7 @@ def _seat(root, parts, a, side, f0, f1, target, sigma, rad, fade):
             e = o.evaluated_get(dg); me = e.to_mesh(); M_ = o.matrix_world; b = len(V)
             V += [M_ @ v.co for v in me.vertices]; Pp += [[b + i for i in p.vertices] for p in me.polygons]; e.to_mesh_clear()
         t = BVHTree.FromPolygons(V, Pp); hw = a.matrix_world @ a.pose.bones[hn].head; best = (9.0, None, None); deep = (0.0, None)
-        solid = all(min(o.dimensions) > 0.01 for o in parts if o.type == 'MESH')    # own size: thin bills/leaves/cards -> gap only
+        solid = any(min(o.dimensions) > 0.012 for o in parts if o.type == 'MESH')    # has a body (cap crown, roll...)    # own size: thin bills/leaves/cards -> gap only
         for o in ms:
             e = o.evaluated_get(dg); me = e.to_mesh(); M_ = o.matrix_world
             for v in me.vertices:

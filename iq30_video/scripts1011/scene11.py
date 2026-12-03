@@ -189,11 +189,13 @@ if SHOT == '5':
     CAPF = SH1 + 6
     MC = MS + Vector((0.0, 0.0, 0.03))
     nv.reach('Left', CAPF - 2, CAPF + 2, np.array(MC + Vector((0.0, 0.10, 0.02))), (0, -1.0, 0.0), (0, 0, -1.0), 7)
-    nv.reach('Left', CAPF + 5, CAPF + 8, np.array(MC + Vector((0.0, 0.16, 0.09))), (0, -1.0, 0.3), (0, 0, -1.0), 5)   # lets go: hand lifts off the cap
+    nv.reach('Left', CAPF + 5, CAPF + 8, np.array(MC + Vector((0.0, 0.17, 0.13))), (0, -1.0, 0.3), (0, 0, -1.0), 5)   # lets go: hand lifts off the cap
     nv.solve()
     cap = [P.make_cap('CAP_%d' % i, (0.32, 0.26, 0.2)) for i in range(2)]
     COFF = (0.0, 0.085, -0.035)
     attach(cap[0][0], nv.a, 'Left', A0, in_hand(nv.a, 'Left', A0, COFF, 90, 180))
+    grip34.autogrip(nv.a, 'Left', cap[0][1], list(range(A0, CAPF, 3)) + [CAPF - 1])
+    seat(cap[0][0], cap[0][1], nv.a, 'Left', A0, CAPF, sigma=0.5, passes=6)      # seated up to the hand-off, THEN copied
     sc.frame_set(CAPF); bpy.context.view_layer.update(); Wc = cap[0][0].matrix_world.copy()
     cv = [cap[0][0].matrix_world @ v.co for v in cap[0][0].data.vertices]
     cc = sum(cv, Vector()) / len(cv); cbot = min(v.z for v in cv)
@@ -216,16 +218,15 @@ if SHOT == '5':
     key_obj(ph[1][0], SR + nf + 2, land + Vector((0, 0, 0.012)), (math.pi, 0, e0.z)); key_obj(ph[1][0], SR + nf + 4, land, (math.pi, 0, e0.z))
     show(ph[0][1], A0, SR); show(ph[1][1], SR); others += ph[0][1] + ph[1][1]
     grip34.autogrip(gr.a, 'Right', ph[0][1], list(range(A0, SR, 2)) + [SR - 1])
-    grip34.autogrip(nv.a, 'Left', cap[0][1], list(range(A0, CAPF, 3)) + [CAPF - 1])
     grip34.autogrip(gr.a, 'Right', cap[1][1], list(range(CAPF, A1 + 1, 3)) + [A1])
     grip34.autogrip(gr.a, 'Right', nv.ms, list(range(SH0, SH1 + 1, 3)) + [SH1])
     grip34.autogrip(nv.a, 'Right', gr.ms, list(range(SH0, SH1 + 1, 3)) + [SH1])
     for f in (SR + 1, SH0 - 4): finger_pose(gr.a, 'Right', f, {'Index': 15, 'Middle': 18, 'Ring': 22, 'Pinky': 26, 'Thumb': 8})
     for f in (SH1 + 2, CAPF - 3): finger_pose(nv.a, 'Right', f, {'Index': 20, 'Middle': 25, 'Ring': 30, 'Pinky': 35, 'Thumb': 8})
     for f in (CAPF + 1, A1): finger_pose(nv.a, 'Left', f, {'Index': 20, 'Middle': 25, 'Ring': 30, 'Pinky': 35, 'Thumb': 8})
-    seat(ph[0][0], ph[0][1], gr.a, 'Right', A0, SR - 1, fade=(0, 2)); seat(cap[0][0], cap[0][1], nv.a, 'Left', A0, CAPF - 1, fade=(0, 2))
+    seat(ph[0][0], ph[0][1], gr.a, 'Right', A0, SR - 1, fade=(0, 2), sigma=0.5, passes=6)
     seat(cap[1][0], cap[1][1], gr.a, 'Right', CAPF, A1, fade=(2, 0))
-    set_near([[gr.a.name, nv.a.name, SH0 - 6, CAPF + 8]])   # handshake + cap: arms reach across
+    set_near([[gr.a.name, nv.a.name, SH0 - 6, CAPF + 12]])   # handshake + cap: arms reach across
     set_qa(grips=[[gr.a.name, 'Right', [o.name for o in ph[0][1]], A0, SR - 1], [nv.a.name, 'Left', [o.name for o in cap[0][1]], A0, CAPF - 1],
                   [gr.a.name, 'Right', [o.name for o in cap[1][1]], CAPF, A1]], contacts=[[x.a.name, m.name] for x, y in ((gr, nv), (nv, gr)) for m in y.ms + y.ex])   # handshake
     # mid-babble when we join them, then warm smiles; grins at the cap
