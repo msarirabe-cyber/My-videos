@@ -158,7 +158,7 @@ if SHOT == '4':
     settle(a, ms, res, Z); upright(a, range(res.frames[0], res.frames[1] + 1)); smooth_upper(a); free_fingers(a, A0)
     sc.frame_set(A1); print('WAITER', [tuple(round(v, 2) for v in res.hips[k]) for k in (0, 30, len(res.hips) - 1)])
     # empty tray tucked flat against his thigh under his open left hand (palm on its face, fingers straight)
-    tray = P.make_tray('TRAY'); tp = [tray]; attach(tray, a, 'Left', A0, in_hand(a, 'Left', A0, (0.0, 0.09, -0.03), 0, 0)); others += tp
+    tray = P.make_tray('TRAY'); tp = [tray]; attach(tray, a, 'Left', A0, in_hand(a, 'Left', A0, (0.0, 0.09, -0.028), 0, 180)); others += tp   # flat underside to the palm, lip toward the leg
     for f in range(A0, A1 + 1, 6): finger_pose(a, 'Left', f, {'Index': 4, 'Middle': 4, 'Ring': 5, 'Pinky': 6, 'Thumb': 3})
     finger_pose(a, 'Left', A1, {'Index': 4, 'Middle': 4, 'Ring': 5, 'Pinky': 6, 'Thumb': 3})
     seat(tray, tp, a, 'Left', A0, A1, sigma=0.5, passes=6)
