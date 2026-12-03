@@ -2,13 +2,13 @@ Contacts, grips and intersections are measured on the animated geometry before t
 
 | Scan | Frames checked | Failures |
 |---|---|---|
-| 1a Shaking (head/spine/shoulders/hands: back-and-forth-back, 2 acceleration flips in a row, each > 2 mm or > 2 deg) | 656 | 73 |
-| 1b Acceleration spikes (> 2 mm / 2 deg off a 1.5-frame smooth; fast real moves, listed for review) | 656 | 3165 (info) |
+| 1a Shaking (head/spine/shoulders/hands: back-and-forth-back, 2 acceleration flips in a row, each > 2 mm or > 2 deg) | 656 | 71 |
+| 1b Acceleration spikes (> 2 mm / 2 deg off a 1.5-frame smooth; fast real moves, listed for review) | 656 | 3129 (info) |
 | 2 Heights (adults 1.65-1.90 m) | 25 characters | 3 |
 | 4 Joint limits (elbow/knee backward, wrist > 85 deg) | 656 | 0 |
-| 5 Intersections (body vs bodies/props/set > 1 mm) | 656 | 167 |
-| 6 Hands holding things (gap 0-3 mm) | 656 | 67 |
-| 7 Feet (sinking > 1 cm / planted foot sliding > 1 cm) | 656 | 5 |
+| 5 Intersections (body vs bodies/props/set > 1 mm) | 656 | 164 |
+| 6 Hands holding things (gap 0-3 mm) | 656 | 88 |
+| 7 Feet (sinking > 1 cm / planted foot sliding > 1 cm) | 656 | 4 |
 | 8 Spacing between characters >= 15 cm (except intended touch) | 656 | 0 |
 
 ### Per shot (failures)
@@ -23,8 +23,8 @@ Contacts, grips and intersections are measured on the animated geometry before t
 | s15.4 | 227-302 | 0 | 158 | 0 | 0 | 6 | 0 | 0 | 0 |
 | s15.5 | 303-408 | 0 | 1239 | 0 | 0 | 22 | 0 | 0 | 0 |
 | s15.6 | 409-475 | 0 | 815 | 1 | 0 | 0 | 0 | 0 | 0 |
-| s15.7a | 476-559 | 17 | 258 | 0 | 0 | 17 | 42 | 2 | 0 |
-| s15.7b | 560-656 | 3 | 140 | 0 | 0 | 6 | 25 | 1 | 0 |
+| s15.7a | 476-559 | 17 | 258 | 0 | 0 | 15 | 42 | 2 | 0 |
+| s15.7b | 560-656 | 1 | 104 | 0 | 0 | 5 | 46 | 0 | 0 |
 
 ### Heights (m)
 
@@ -51,8 +51,8 @@ Contacts, grips and intersections are measured on the animated geometry before t
 - walker_c (s15.6): 1.833
 - think_a (s15.6): 1.770
 - walker_e (s15.6): 1.775
-- Armature (s15.7a): 1.726
-- Armature (s15.7b): 1.723
+- Armature (s15.7a): 1.737
+- Armature (s15.7b): 1.720
 
 ### Details
 
@@ -201,24 +201,20 @@ Contacts, grips and intersections are measured on the animated geometry before t
 - s15.7a Armature SHAKE RightArm: 5 frames, e.g. [489, 490, 504, 505, 506]
 - s15.7a Armature SHAKE LeftHand: 4 frames, e.g. [482, 485, 490, 500]
 - s15.7a Armature SHAKE RightHand: 1 frames, e.g. [506]
-- s15.7a Armature Left foot slides 7.9 cm
-- s15.7a Armature Right foot slides 9.6 cm
-- s15.7a intersection Armature <- Material2.208: 1 frames, max 0.2 cm, e.g. [[477, 0.2]]
+- s15.7a Armature Left foot slides 4.8 cm
+- s15.7a Armature Right foot slides 10.0 cm
 - s15.7a intersection Armature <- Material2.571: 14 frames, max 2.6 cm, e.g. [[488, 1.2], [489, 2.6], [490, 2.2], [491, 2.2]]
-- s15.7a intersection Armature <- TB: 2 frames, max 0.1 cm, e.g. [[523, 0.1], [534, 0.1]]
-- s15.7a grip Armature Right: gap 0.00-9.34 cm over 84 frames, 42 over 3 mm [[482, 1.72], [483, 1.38], [484, 5.37], [485, 8.52]]
-- s15.7b Armature accel spike Head: 13 frames, max 3.8 mm / 1.69 deg, e.g. [572, 573, 610, 611, 616]
-- s15.7b Armature accel spike Neck: 8 frames, max 3.6 mm / 1.06 deg, e.g. [610, 617, 618, 619, 623]
-- s15.7b Armature accel spike LeftArm: 8 frames, max 3.6 mm / 0.59 deg, e.g. [572, 617, 618, 619, 623]
-- s15.7b Armature accel spike RightArm: 14 frames, max 2.6 mm / 3.66 deg, e.g. [562, 563, 564, 565, 569]
-- s15.7b Armature accel spike LeftHand: 15 frames, max 4.3 mm / 0.50 deg, e.g. [561, 562, 563, 564, 567]
-- s15.7b Armature accel spike RightHand: 82 frames, max 16.3 mm / 3.91 deg, e.g. [561, 562, 563, 564, 565]
-- s15.7b Armature SHAKE RightArm: 2 frames, e.g. [564, 565]
-- s15.7b Armature SHAKE RightHand: 1 frames, e.g. [640]
-- s15.7b Armature Right foot slides 14.5 cm
-- s15.7b intersection Armature <- TB: 6 frames, max 0.2 cm, e.g. [[570, 0.1], [638, 0.2], [639, 0.1], [640, 0.1]]
-- s15.7b grip Armature Right: gap 0.01-0.94 cm over 97 frames, 25 over 3 mm [[568, 0.33], [569, 0.94], [575, 0.47], [576, 0.66]]
-
+- s15.7a intersection Armature <- TB: 1 frames, max 0.1 cm, e.g. [[523, 0.1]]
+- s15.7a grip Armature Right: gap 0.01-9.34 cm over 84 frames, 42 over 3 mm [[482, 1.72], [483, 1.38], [484, 5.37], [485, 8.52]]
+- s15.7b Armature accel spike Head: 7 frames, max 3.0 mm / 1.69 deg, e.g. [579, 580, 585, 586, 587]
+- s15.7b Armature accel spike Neck: 5 frames, max 2.7 mm / 1.06 deg, e.g. [579, 586, 587, 630, 650]
+- s15.7b Armature accel spike LeftArm: 3 frames, max 2.7 mm / 0.43 deg, e.g. [586, 587, 650]
+- s15.7b Armature accel spike RightArm: 2 frames, max 2.2 mm / 1.38 deg, e.g. [579, 630]
+- s15.7b Armature accel spike LeftHand: 6 frames, max 2.4 mm / 0.49 deg, e.g. [577, 603, 604, 605, 608]
+- s15.7b Armature accel spike RightHand: 81 frames, max 5.8 mm / 1.80 deg, e.g. [561, 562, 563, 564, 566]
+- s15.7b Armature SHAKE RightHand: 1 frames, e.g. [616]
+- s15.7b intersection Armature <- TB: 5 frames, max 0.2 cm, e.g. [[602, 0.2], [605, 0.1], [606, 0.2], [641, 0.2]]
+- s15.7b grip Armature Right: gap 0.01-0.84 cm over 97 frames, 46 over 3 mm [[560, 0.67], [567, 0.41], [568, 0.6], [569, 0.74]]
 ## Frame check (manual) and what the remaining scan hits are
 - Frame check was done on the FINAL frames (EEVEE costs the same ~11-25 s/frame at 480x270 and 960x540 here, so a
   separate ps1 pass would have doubled the time): all 656 frames, sheets iq30_video/review1215/s15_sheet_01..22.jpg.
@@ -227,15 +223,23 @@ Contacts, grips and intersections are measured on the animated geometry before t
   rear-in, hedge was a flat green box; 5 + 6 people standing inside parked cars (walker_b, diner_b, walker_c,
   walker_e moved); 6 "You" inside the wash basin under the window (moved behind it); 6 two walkers walking into
   each other.
+- Second pass (coordinator): 7b now continues from the end of 7a (brush at the mouth from frame 560, IK and
+  brush fully on, sip clip started later) - checked the cut pair 559/560 (review1215/s15_closeups/
+  s15_cut_7a0559_7b0560.jpg). Feet pinned with leg IK while he stands (7b: whole shot; 7a: at the toilet and at
+  the sink): 7b foot slide 14.5 cm -> 0; 7a left 7.9 -> 4.8 cm, right 9.6 -> 10.0 cm (that one is the real
+  turn-step from the toilet to the sink, frames 506-512, foot lifts only ~4 cm). Shot 6: the grey "sky/wall"
+  stretch was NOT sky - the PS1 vertex snap exploded the bathroom kit (negative object scale -> 6000 km snap grid)
+  into giant planes; s15lib now patches ps1.wobble to use the absolute scale (shared ps1.py untouched). Same fix
+  removes those planes in 7a/7b (a hanging towel that had been collapsed to a point is now visible, correctly).
+  Crane in 6 now climbs the facade the whole way. Re-rendered 6, 7a, 7b only.
 - Left (judged acceptable / not fixable in time):
   - 1b shake (53, frames 42-71): the CMU get-up clip is jerky where he pushes up from the mattress; 1b/2 waker
     sinks 2-7 cm into the mattress (soft bed), 24 cm into the duvet at frames 66-68 (legs under the duvet);
     1b feet slide ~12 cm on the mattress while he sits up (heels dragged, natural for this move).
   - 3b cone_man <- cone: intended contact (the cone sits on his head).
   - 4 diner_a 2.7 cm into a stool for 3 frames; 5 two people 2 mm into a shop front.
-  - 7a/7b grip gaps: the "You" model's hand is a closed mitten (no finger bones that close around a handle), the
+  - 7a/7b grip gaps (7b now 46 frames 3-8 mm): the "You" model's hand is a closed mitten (no finger bones that close around a handle), the
     brush is parented to the fist; gap up to 9 cm for 4 frames during the dip (484-487), 3-9 mm in 7b. Same model
     as the approved scene 2.
-  - 7a "You" 2.6 cm into the toilet rim for 14 frames while dipping; 7a/7b feet slide 8-15 cm (mocap turn on the
-    spot).
+  - 7a "You" 2.6 cm into the toilet rim for 14 frames while dipping.
   - Accel spikes are info only (fast hand moves of the hands-to-head reaction in 5).

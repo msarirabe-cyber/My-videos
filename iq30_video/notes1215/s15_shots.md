@@ -43,3 +43,5 @@
   Camera: low among the commuters looking at the shop fronts -> crane up + pan to the window, landing ~19.2 s,
   'You' grinning chest-up in the window with the toothbrush.
 - Debug aid: env S15_DBGCAM="px,py,pz,lx,ly,lz,lens" fixes the camera (tests only, s15lib.make_cam).
+- 2nd pass: 7b opens with the brush already at his mouth (continues 7a); feet pinned in 7a/7b (s15lib.pin_feet);
+  6 crane look climbs the facade; s15lib patches ps1.wobble for negative-scale meshes (bathroom kit exploded).
