@@ -188,7 +188,9 @@ if SHOT == '5':
     # cap: navy's left hand -> grey's right hand right after the shake
     CAPF = SH1 + 6
     MC = MS + Vector((0.0, 0.0, 0.03))
-    nv.reach('Left', CAPF - 2, CAPF + 1, np.array(MC + Vector((0.0, 0.10, 0.02))), (0, -1.0, 0.0), (0, 0, -1.0), 7)
+    NT = np.tile(np.array(MC + Vector((0.0, 0.10, 0.02))), (len(nv.res.M), 1))   # brings the cap in from ABOVE grey's palm and sets it down
+    for k, f in enumerate(range(nv.f0, nv.f0 + len(NT))): NT[k, 2] += 0.09 * (1 - ease(min(1.0, max(0.0, f - (CAPF - 6)) / 6.0)))
+    nv.reach('Left', CAPF - 9, CAPF + 1, NT, (0, -1.0, 0.0), (0, 0, -1.0), 6)
     nv.reach('Left', CAPF + 2, CAPF + 8, np.array(MC + Vector((0.0, 0.13, 0.14))), (0, -1.0, 0.0), (0, 0, -1.0), 3)   # open hand eases up off the crown as it slides out
     nv.reach('Left', CAPF + 8, CAPF + 11, np.array(MC + Vector((0.0, 0.11, 0.18))), (0, -1.0, 0.3), (0, 0, -1.0), 5)   # lets go: hand lifts off the cap
     nv.solve()
