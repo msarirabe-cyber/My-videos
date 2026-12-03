@@ -231,13 +231,43 @@ def build():
     fw = Vector((0, -1, 0))   # measured: his face points straight at the audience (-Y) through shot 2
     sd_ = Vector((-fw.y, fw.x, 0))
     fc = Vector((Pf_[kq, rr.T.map['Head']][0], Pf_[kq, rr.T.map['Head']][1], hd.z + 0.02))
-    cam_path(c2, [(SH[1][0], tuple(fc + fw * 0.8 + Vector((0, 0, 0.04))), tuple(fc), 40),
-                  (sec(6.5), tuple(fc + fw * 0.85 + sd_ * 0.08 + Vector((0, 0, 0.06))), tuple(fc + sd_ * 0.2), 40),
-                  (SH[1][1], tuple(fc + fw * 1.15 + sd_ * 0.3 + Vector((0, 0, 0.1))), tuple(fc + sd_ * 0.5 + Vector((0, 0, 0.1))), 38)])
+    # follow the face: every 2 frames read the head position and the way the face points (head bone +Z),
+    # smooth them, and keep the camera in front of the face (slow drift toward the bubble side)
+    hp, hf = [], []
+    for f in range(SH[1][0], SH[1][1] + 1):
+        sc.frame_set(f)
+        pb = arm.pose.bones['mixamorig:Head']
+        m = arm.matrix_world @ pb.matrix
+        hp.append(np.array(m.translation))
+        z = np.array(m.to_3x3().col[2])
+        z[2] = 0
+        hf.append(z / (np.linalg.norm(z) + 1e-9))
+    hp = mocap.smooth(np.array(hp), 6.0)
+    hf = mocap.smooth(np.array(hf), 10.0)
+    hf /= np.linalg.norm(hf, axis=1, keepdims=True)
+    tgt = bpy.data.objects.new('Cam2_tgt', None)
+    sc.collection.objects.link(tgt)
+    tc = c2.constraints.new('TRACK_TO')
+    tc.target = tgt
+    tc.track_axis = 'TRACK_NEGATIVE_Z'
+    tc.up_axis = 'UP_Y'
+    n2 = len(hp)
+    for k in range(0, n2, 2):
+        u = k / (n2 - 1)
+        f_ = Vector(hf[k])
+        sd_ = Vector((-f_.y, f_.x, 0))
+        if sd_.x < 0:
+            sd_ = -sd_
+        head = Vector(hp[k]) + Vector((0, 0, 0.09))
+        c2.location = head + f_ * (0.85 + 0.25 * u) + sd_ * (0.05 + 0.25 * u) + Vector((0, 0, 0.03))
+        c2.keyframe_insert('location', frame=SH[1][0] + k)
+        tgt.location = head + sd_ * (0.12 + 0.35 * u)
+        tgt.keyframe_insert('location', frame=SH[1][0] + k)
+    c2.data.lens = 38
     marker(sc, SH[1][0], c2)
     # dream bubble beside him (image sequence of dream8)
-    bub = S6.dream_bubble(REPO + '/iq30_video/scripts68/_src/dream8/d_0001.png', hd, c2, sec(6.35), sec(9.33),
-                          radius=0.30, offset=(0.62, 0.0, 0.18))
+    bub = S6.dream_bubble(REPO + '/iq30_video/scripts68/_src/dream8/d_0001.png', Vector(hp[60]), c2, sec(6.35), sec(9.33),
+                          radius=0.26, offset=(0.55, -0.15, 0.22))
     disc = next(o for o in bub.children if o.name.startswith('BubbleDisc'))
     tex = next(n for n in disc.data.materials[0].node_tree.nodes if n.type == 'TEX_IMAGE')
     tex.image.source = 'SEQUENCE'
