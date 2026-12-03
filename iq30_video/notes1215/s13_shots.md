@@ -10,10 +10,10 @@ Voice phrases (loudness envelope; Whisper is blocked): 0.04-0.82 "Power plants,"
 | 1d | 3.60-6.50 | 88-157 | the confused operator: stares at the blinking panel, scratches his head | slow push-in | medium from the panel side -> medium-close on his face + hand |
 | 2 | 6.50-9.60 | 158-231 | the street lights dying one by one (far -> near), then the windows | pull-back ahead of the wave | low view up the dusk street -> wider/higher, lamps dead |
 | 3 | 9.60-11.20 | 232-269 | the skyline: Manhattan's lit windows switch off in a sweep | slow lateral drift | skyline across the water, windows lit -> skyline dark, orange sky left |
-| 4 | 11.20-15.50 | 270-372 | the light switch: man 1 flicks it, man 2 studies it with a magnifier, man 3 plugs a lamp into bread | slow push-in to a macro | room wide (all three, window light) -> macro on the finger flicking the blank switch (~14.1) |
+| 4 | 11.20-15.50 | 270-372 | the light switch: man 1 flicks it, man 2 studies it with a magnifier, man 3 plugs a lamp into bread | slow rising push-in to the side | room wide (all three, window light) -> medium side view: man 1's finger flicking the switch, man 2's magnifier behind him (~14.1) |
 | 5 | 15.50-20.50 | 373-493 | the sunset: hilltop crowd; sun sets ~18.6, sky to blue, gasp, one man reaches up to "flip" it | slow rise behind the crowd toward the horizon (still moving at the end) | backs of the crowd + sun -> higher, sky dark blue |
 
-Moves in order: push / slide / pull / push / pull-back-travel / lateral drift / push-macro / rise - no two the same back-to-back.
+Moves in order: push / slide / pull / push / pull-back-travel / lateral drift / rising push / rise - no two the same back-to-back.
 
 ## Simplified (and why)
 - 1b: the worker stands at the tank rail instead of sitting on the edge (no sitting-on-a-ledge clip that keeps the rod in both hands).
@@ -21,3 +21,7 @@ Moves in order: push / slide / pull / push / pull-back-travel / lateral drift / 
 - 1d: the banana lies on the desk while he scratches his head (holding it, the comb_hair hand pushed the banana through his head).
 - Control room = the power plant's raised glass booth; tower cab = the tower's own glass cab with an added floor (no interiors in the models).
 - Living room: the switch is on the back wall left of the sofa (the room is open to the balcony elsewhere); man 3 uses the room's own table lamp (cord added) and a loaf on the side table.
+- 4: the camera ends on a medium side view (finger on the switch + man 2's magnifier) instead of a macro: the macro hid man 2 and showed the hand only.
+
+## Render
+- Cycles CPU, 6 samples + OpenImageDenoise, Standard view, no motion blur (EEVEE on this container's software GL took 17-22 s per 480x270 frame; Cycles 11-12 s and looks the same, without EEVEE's speckle). Final mode: 960x540, filter 0.01 px (no anti-aliasing) -> ffmpeg nearest-neighbour 2x to 1920x1080.

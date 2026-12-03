@@ -70,7 +70,7 @@ if SHOT in ('1a', '1d'):
     others += [o for o in [con, ch] + list(con.children_recursive) + list(ch.children_recursive) if o.type == 'MESH']
     lt = bpy.data.objects.new('ROOM', bpy.data.lights.new('ROOM', 'AREA')); sc.collection.objects.link(lt)
     lt.data.energy = 140; lt.data.size = 1.5; lt.data.color = (1.0, 0.9, 0.75); lt.location = ((x0 + x1) / 2, yc, B['ceil'] - 0.15)
-    OP = (x0 + 1.0, yc)
+    OP = (x0 + 1.06, yc)                                    # 6 cm back: the QA scan had his belly 2-3 cm into the desk edge
     if SHOT == '1a':
         op = idle('operator', OP, -90, z, 0.6)
         # left hand: banana mashing the desk keys (keys at x0+0.40, desk top z+0.785) - 3 bashes a second
@@ -231,7 +231,7 @@ if SHOT == '4':
         print('TIPERR', f, tipb.name, tuple(round(x, 3) for x in (tp - tg)))
     faces.key(m1.ms, A0, 'sad'); faces.blinks(m1.ms, A0, A1, FPS, base='sad', seed=11)
     # man 2: beside him, a magnifier (left hand) held between his eye and the switch
-    m2 = idle('switch_2', (-0.55, -0.62), 147, Z, 2.0)
+    m2 = idle('switch_2', (-0.63, -0.67), 147, Z, 2.0)        # moved 9 cm away: QA had his arm touching man 1 from f343
     m2.reach('Left', A0, A1 + 6, np.array(SW + Vector((-0.17, -0.30, 0.25))), (0.35, 0.55, 0.75), (0.85, -0.5, 0.0), 8)
     m2.solve()
     mg = PR.make_magnifier('MAGNIFIER')
