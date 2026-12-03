@@ -165,7 +165,7 @@ if SHOT == '3':
                                 dict(clip='idle_standing', start=0.5, end=2.1, blend=0.4)], A0, (4.45, 0.15), 90, floor_z=STORE_FLOOR + 0.002)   # his left sole sat 2 mm low
     p2 = Actor('payer_bills', [dict(clip='pay_handover', start=3.05, end=7.2)], A0, (4.30, -0.78), 124)
     p3 = Actor('payer_roll', [dict(clip='idle_standing', start=0.6, end=3.0), dict(clip='pass_object', start=0.1, end=2.3, blend=0.4)], A0, (4.12, -1.66), 142)
-    cash = Actor('cashier_a', [dict(clip='set_glass', start=0.85, end=4.9)], A0, (5.86, 0.03), -90)
+    cash = Actor('cashier_a', [dict(clip='set_glass', start=0.85, end=4.9)], A0, (5.76, 0.03), -90)
     cb = Actor('cashier_b', [dict(clip='idle_standing', start=0.0, end=4.2)], A0, (3.66, -0.24), -90)
     cb.nod(A0 + 30, 1, 4, 0.8)
     def closest(lo, hi):

@@ -235,7 +235,8 @@ def make_cap(name='CAP', color=(0.32, 0.26, 0.2)):
         z = max(0.0, v.co.z)
         v.co = Vector((v.co.x * 0.11, v.co.y * 0.095, z * (0.07 - 0.025 * max(0.0, v.co.x))))
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
-    o = obj_from_bm(bm, name, m)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if all(v.co.z < 1e-6 for v in f.verts)], context='FACES')   # open underneath: a real hollow cap
+    o = obj_from_bm(bm, name, m); sd = o.modifiers.new('shell', 'SOLIDIFY'); sd.thickness = 0.004; sd.offset = -1.0
     bm = bmesh.new(); vs = []
     for i in range(13):
         a = math.radians(-80 + i * 160 / 12)
