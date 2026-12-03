@@ -148,7 +148,7 @@ if SHOT == '1c':
     chars += ct.ms + ct.ex
     yk, yms = S.load_yak((0, 0, 0), 0, 36); others += yms
     yk['nose_off'] = math.radians(float(os.environ.get('YAK_NOSE', '90')))
-    L13.circle_plane(yk, A0 - 4, A1 + 4, (0, 0, 0), 150, 36, 163, -6)
+    L13.circle_plane(yk, A0 - 4, A1 + 4, (0, 0, 0), 150, 36, float(os.environ.get("YAK_A", "146")), -6)
     lt = bpy.data.objects.new('CAB', bpy.data.lights.new('CAB', 'AREA')); sc.collection.objects.link(lt)
     lt.data.energy = 150; lt.data.size = 2.0; lt.data.color = (1.0, 0.92, 0.8); lt.location = (0, 0, z + 3.0)
     H = Vector((CX, CY, z + 1.45))
