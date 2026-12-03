@@ -133,6 +133,7 @@ def finish(OUT, F0, F1, MODE, set_objs, other_objs, char_meshes, STEP=1, samples
         ps1.textures(oo, 64); ps1.wobble(oo + char_meshes)
     if MODE == 'blend':
         sc.frame_start, sc.frame_end = F0, F1; bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, 'shot.blend')); os._exit(0)
+    samples = int(os.environ.get('EEVEE_SAMPLES', samples))   # 1 = fast drafts; more removes the shadow speckle
     sc.render.engine = 'BLENDER_EEVEE_NEXT'; sc.eevee.taa_render_samples = samples; sc.render.use_motion_blur = False
     sc.view_settings.view_transform = 'Standard'; sc.render.image_settings.file_format = 'PNG'
     W, H = (480, 270) if MODE == 'ps1' else (960, 540)
