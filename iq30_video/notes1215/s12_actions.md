@@ -3,9 +3,9 @@
 | Shot | Character | Action | Drives it | Bones | Hands touch |
 |---|---|---|---|---|---|
 | 1 | German shepherd | ears laid back -> snap up (f6-13), head lifts and turns slightly toward the owner | hand-keyed eased poses (dog rig recovered from the USDZ) | ears, neck1/2, head | - |
-| 1 | 2 crows | perched on the ledge, heads turn to the room at ~1.5 s, small settle | hand-keyed (built crow rig) | head | - |
+| 1 | 2 crows (scaled 1.3 = big crows/ravens, so they read from inside) | perched on the ledge right of the dog, heads turn to the room at ~1.5 s, small settle | hand-keyed (built crow rig) | head | - |
 | 1 | raccoon | standing on the ledge (hind legs), head turns to the room at ~1.6 s | hand pose from raccoon reference | neck, head | - |
-| 2a | owner (dog_owner) | stands and gnaws the remote held crosswise at his mouth, then holds it up in front of his eyes | mocap eating_dinner (upper body, masked) + idle_still legs; right hand IK to the mouth/show target | spine..hands | right hand grips the remote (autogrip + seat, 0-3 mm) |
+| 2a | owner (dog_owner) | sits on the sofa, gnaws the remote held crosswise in BOTH hands at his mouth (slides it sideways like a corn cob, chin up), then holds it up in front of his eyes | mocap eating_dinner (upper body) + legs held in the seated frame of get_up_from_chair (masked, s12lib.SitActor); both hands IK onto the remote's ends | spine..hands | both hands grip the remote (autogrip both, seat right, 0-3 mm) |
 | 2a | dog | watches the owner, small breathing nod | hand-keyed | neck, head, ears | - |
 | 2b | owner | at the TV unit, brings the remote over the toaster slot, pushes it in, wiggles it | mocap idle_standing + right hand IK onto the slot | arm | right hand grips the remote |
 | 2b | dog | turns his head from the owner to the lens (deadpan), slow dip of the head as a "blink" | hand-keyed | neck, head | - |
@@ -19,4 +19,6 @@
 | 5 | horse | stands in the road | its own rig, rest pose | - | - |
 | 5 | 6 crows | perched along the power wire, heads turning | hand-keyed | head | - |
 
-Simplified (still says what the voice says): the owner gnaws the remote standing (not on the couch); the dog's slow blink is a slow head dip (the model has no eyelids); the crows fly out of the kiosk (the street's shops have no open interiors); the raccoon walks into a restaurant BACK DOOR (a built steel door on the facade) and the shot cuts as he steps into the dark doorway.
+Simplified (still says what the voice says): the sofa is lowered 6 cm into the floor so its cushion meets the seated clip's seat height; the dog's slow blink is a slow head dip (the model has no eyelids); the crows fly out of the kiosk (the street's shops have no open interiors); the raccoon walks into a restaurant BACK DOOR (a built steel door on the facade) and the shot cuts as he steps into the dark doorway.
+
+Lead review fixes (preview sheet): 2a owner now seated on the sofa, remote in both hands at the mouth; shot 1 opens closer and slightly low on the eyes, crows bigger and placed clear of the dog (raccoon right of them, facing the room); 2b camera on the owner's front side (profile push of the remote into the toaster), dog's head never cut; the film-poster triptych over the sofa replaced by a plain print.

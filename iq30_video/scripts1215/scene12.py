@@ -59,12 +59,13 @@ if SHOT == '1':
     chars += dms
     # outside the glass wall: two crows on the ledge, a raccoon standing up on it; ~1.6 s they all turn to the room
     crows = []
-    for i, (y, hd, yaw) in enumerate(((-3.85, 180, -70), (-2.55, 0, 70))):
+    for i, (y, hd, yaw) in enumerate(((-3.62, 180, -48), (-4.02, 0, 48))):
         ch, ca, cms = crow('CROW%d' % i, (LEDGE_X + 0.25, y, 0.0), hd); others += cms
+        ch.scale = (1.3, 1.3, 1.3)                          # big crows / ravens (~55 cm): they must read from inside
         b0 = crow_pose(ca, 1.0, head_yaw=-yaw * 0.3); b1 = crow_pose(ca, 1.0, head_yaw=yaw); bx = crow_pose(ca, 1.0, head_yaw=yaw * 0.85, head_pitch=6)
         t0 = fr(1.45) + 3 * i
         key_track(ca, A0, A1, lambda f_, b0=b0, b1=b1, bx=bx, t0=t0: mix(mix(b0, b1, ramp(f_, t0, t0 + 5)), bx, (0.5 - 0.5 * math.cos((f_ - t0 - 12) / 7.0)) if f_ > t0 + 12 else 0.0), None, 1)
-    rh, ra, rms, RP = racc('RAC', (LEDGE_X + 0.3, -2.2, 0.0), 0)   # clear of the dog's head in frame
+    rh, ra, rms, RP = racc('RAC', (LEDGE_X + 0.32, -4.47, 0.0), -90)   # right of the crows, faces the room, clear of the dog in frame
     s0 = racc_head(ra, RP['stand'], yaw=55); s1 = racc_head(ra, RP['stand'], yaw=0, pitch=-3)
     t0 = fr(1.6) + 2
     key_track(ra, A0, A1, lambda f_: mix(s0, s1, ramp(f_, t0, t0 + 7)), None, 1)
@@ -72,10 +73,10 @@ if SHOT == '1':
     E = dog_eye(dg_)
     def camfn(f_, uu):
         e = ease_out(min(1.0, uu / 0.55)); c = ease(max(0.0, (uu - 0.55) / 0.45))
-        p0 = E + f * 0.5 + Vector((0, 0, 0.01)); p1 = E + f * 1.25 + Vector((0, 0, 0.36)) - Vector((f.y, -f.x, 0)) * 0.45
+        p0 = E + f * 0.30 + Vector((0, 0, -0.07)); p1 = E + f * 1.0 + Vector((0, 0, 0.30)) - Vector((f.y, -f.x, 0)) * 0.45   # starts close + a bit low on the eyes
         p = p0.lerp(p1, e) + f * 0.12 * c                      # then a slow creep back
         look = E.lerp(E.lerp(Vector((LEDGE_X + 0.3, -3.2, 0.35)), 0.45), e) + Vector((0, 0, -0.05 * e))
-        return p, look, 26 - 6 * e
+        return p, look, 28 - 4 * e
     make_cam(camfn, A0, A1)
 
 if SHOT in ('2a', '2b'):
@@ -100,15 +101,16 @@ if SHOT == '2a':
     G1 = fr(5.05)
     for k in range(n):
         fr_ = A0 + k; hk = hp(min(k, n - 1), 'Head')
-        mouth = hk + fwd * 0.115 + Vector((0, 0, -0.085))
+        mouth = hk + fwd * 0.13 + Vector((0, 0, -0.03))
         slide = 0.035 * math.sin(2 * math.pi * (fr_ - A0) / 17.0) * (1 - ramp(fr_, G1, G1 + 6))
         at_mouth = mouth + fwd * 0.012 + side * slide
-        show_ = hk + fwd * 0.34 + Vector((0, 0, -0.01))
+        show_ = hk + fwd * 0.40 + Vector((0, 0, 0.0))
         C.append(at_mouth.lerp(show_, ramp(fr_, G1, G1 + 9)))
     TR = np.array([c + side * 0.06 + fwd * 0.03 - Fd * 0.065 for c in C]); TL = np.array([c - side * 0.06 + fwd * 0.03 - Fd * 0.065 for c in C])
     ow.reach('Right', A0, A1 + 4, TR, tuple(Fd), tuple(-fwd), 1)
     ow.reach('Left', A0, A1 + 4, TL, tuple(Fd), tuple(-fwd), 1)
-    ow.tilt(G1 + 2, A1 + 4, 6, 8)
+    ow.tilt(A0, G1 + 1, -14, 4)                              # chin up to the remote while gnawing
+    ow.tilt(G1 + 2, A1 + 4, -4, 8)
     ow.solve()
     R0 = Matrix((side.cross(up), side, up)).transposed()     # remote: long axis (Y) along his left-right, buttons up
     attach(rem, ow.a, 'Right', A0, Matrix.LocRotScale(C[0], R0.to_quaternion(), None))
@@ -123,6 +125,7 @@ if SHOT == '2a':
     H = Vector(hp(0, 'Head'))
     def camfn(f_, uu):
         e = ease(uu)
+        if os.environ.get('S12_CLOSE'): return H + Vector((0.25, -0.9, -0.05)), H + Vector((0, -0.15, -0.12)), 35   # review close-up
         p0 = D - f * 0.62 + Vector((f.y, -f.x, 0)) * -0.34 + Vector((0, 0, 1.0))
         p = p0.lerp(p0 + (H - p0) * 0.24, e)
         return p, H + Vector((0, 0, -0.16)), 32 + 6 * e

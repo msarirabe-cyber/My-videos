@@ -244,6 +244,8 @@ def living():
         if o.name == 'Object_3':
             scr = mat('tv_off', (0.02, 0.02, 0.025), rough=0.15, spec=0.6)
             o.data.materials.clear(); o.data.materials.append(scr)
+        if o.name == 'Object_17':      # the big triptych over the sofa is film-poster art -> a plain abstract print
+            o.data.materials.clear(); o.data.materials.append(mat('print_sofa', (0.36, 0.44, 0.42), rough=0.85))
         if o.name in ('Object_26', 'Object_27', 'Object_28', 'Object_29'):
             col = {'Object_26': (0.55, 0.42, 0.3), 'Object_27': (0.3, 0.42, 0.5), 'Object_28': (0.6, 0.55, 0.45), 'Object_29': (0.4, 0.45, 0.35)}[o.name]
             o.data.materials.clear(); o.data.materials.append(mat('print_' + o.name, col, rough=0.8))
