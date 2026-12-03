@@ -90,21 +90,25 @@ def bath_behind_window(street_bld, y=-6.0, floor=3.6):
         lo, hi = bbox([o])
         if lo.x > 10.35 and lo.x >= blo.x - 0.05 and hi.x <= bhi.x + 0.05 and lo.y >= blo.y - 0.05 and hi.y <= bhi.y + 0.05 and lo.z >= blo.z - 0.05 and hi.z <= bhi.z + 0.05:
             o.hide_render = True; o.hide_viewport = True
-    # the hole: boolean DIFFERENCE with a box, applied, on every facade mesh it touches (mesh data copied first)
-    cut = bpy.data.objects.new('WINCUT', bpy.data.meshes.new('WINCUT'))
-    bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0); bm.to_mesh(cut.data); bm.free()
-    bpy.context.scene.collection.objects.link(cut)
-    cut.location = ((X0 + X1) / 2, y, (Z0 + Z1) / 2); cut.scale = (X1 - X0, 2 * HW, Z1 - Z0); bpy.context.view_layer.update()
-    for o in street_bld:
-        if o.type != 'MESH' or o.hide_render: continue
-        lo, hi = bbox([o])
-        if hi.x < X0 or lo.x > X1 or hi.y < y - HW or lo.y > y + HW or hi.z < Z0 or lo.z > Z1: continue
-        o.data = o.data.copy()
-        md = o.modifiers.new('hole', 'BOOLEAN'); md.operation = 'DIFFERENCE'; md.object = cut; md.solver = 'EXACT'
-        bpy.context.view_layer.objects.active = o
-        try: bpy.ops.object.modifier_apply(modifier=md.name)
-        except Exception as ex: print('HOLE fail', o.name, ex); o.modifiers.remove(md)
-    bpy.data.objects.remove(cut)
+    # the hole + the room: boolean DIFFERENCE with boxes, applied, on every building mesh they touch (mesh data copied
+    # first): the window opening through the facade, and the building's own fake interior where the bathroom stands
+    for (cx0, cx1), (cy0, cy1), (cz0, cz1) in [((X0, X1), (y - HW, y + HW), (Z0, Z1)),
+                                                ((10.4, bhi.x + 0.3), (blo.y - 0.3, bhi.y + 0.3), (blo.z - 0.02, bhi.z + 0.3))]:
+        cut = bpy.data.objects.new('WINCUT', bpy.data.meshes.new('WINCUT'))
+        bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0); bm.to_mesh(cut.data); bm.free()
+        bpy.context.scene.collection.objects.link(cut)
+        cut.location = ((cx0 + cx1) / 2, (cy0 + cy1) / 2, (cz0 + cz1) / 2); cut.scale = (cx1 - cx0, cy1 - cy0, cz1 - cz0)
+        bpy.context.view_layer.update()
+        for o in street_bld:
+            if o.type != 'MESH' or o.hide_render: continue
+            lo, hi = bbox([o])
+            if hi.x < cx0 or lo.x > cx1 or hi.y < cy0 or lo.y > cy1 or hi.z < cz0 or lo.z > cz1: continue
+            if o.data.users > 1: o.data = o.data.copy()
+            md = o.modifiers.new('hole', 'BOOLEAN'); md.operation = 'DIFFERENCE'; md.object = cut; md.solver = 'EXACT'
+            bpy.context.view_layer.objects.active = o
+            try: bpy.ops.object.modifier_apply(modifier=md.name); print('HOLE cut', o.name)
+            except Exception as ex: print('HOLE fail', o.name, ex); o.modifiers.remove(md)
+        bpy.data.objects.remove(cut)
     # window frame: four bevelled painted-wood bars around the hole + a sill
     fm = mat('WINFRAME_m', (0.86, 0.85, 0.8), rough=0.6); fr_ = []
     for nm, c, sz in [('T', (10.22, y, Z1 + 0.04), (0.16, 2 * HW + 0.16, 0.08)), ('B', (10.2, y, Z0 - 0.05), (0.26, 2 * HW + 0.26, 0.1)),
@@ -224,3 +228,17 @@ def make_cam(fn, f0, f1):
         p = [float(x) for x in v.split(',')]
         return _make_cam0(lambda f, u: (Vector(p[0:3]), Vector(p[3:6]), p[6]), f0, f1)
     return _make_cam0(fn, f0, f1)
+
+def prune_far(objs, R=80.0, ZMAX=60.0):
+    """the street kit has a few stray giant triangles (verts kilometres away) that slice through the air above the
+    street; normally unseen from street level, they show in a high camera. Delete faces with any vertex far out."""
+    n = 0
+    for o in objs:
+        if o.type != 'MESH': continue
+        mw = o.matrix_world; bm = bmesh.new(); bm.from_mesh(o.data)
+        dead = [f for f in bm.faces if any(abs((mw @ v.co).x) > R or abs((mw @ v.co).y) > R or (mw @ v.co).z > ZMAX for v in f.verts)]
+        if dead:
+            if o.data.users > 1: o.data = o.data.copy()
+            bmesh.ops.delete(bm, geom=dead, context='FACES'); bm.to_mesh(o.data); n += len(dead)
+        bm.free()
+    print('PRUNE far faces', n); return n

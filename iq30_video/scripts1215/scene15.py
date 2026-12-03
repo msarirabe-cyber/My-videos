@@ -133,7 +133,8 @@ if SHOT == '5':
 
 if SHOT == '6':
     WIN_Y = -6.0
-    bathm, B = bath_behind_window(bld, WIN_Y, 3.6); setm += bathm
+    prune_far(bld + st)
+    bathm, B = bath_behind_window(bld, WIN_Y, 6.2); setm += bathm
     off = B['off']
     # "You" in his bathroom, grinning at the window, toothbrush in his fist
     you = Actor('you', [dict(clip='idle_standing', start=0.6, end=0.6 + NF / FPS + 0.3)], A0, (B['inner'] + 0.5, WIN_Y), -90, B['floor'])
