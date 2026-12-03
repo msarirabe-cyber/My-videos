@@ -189,7 +189,7 @@ if SHOT == '5':
     CAPF = SH1 + 6
     MC = MS + Vector((0.0, 0.0, 0.03))
     nv.reach('Left', CAPF - 2, CAPF + 5, np.array(MC + Vector((0.0, 0.10, 0.02))), (0, -1.0, 0.0), (0, 0, -1.0), 7)
-    nv.reach('Left', CAPF + 1, CAPF + 7, np.array(MC + Vector((0.0, 0.11, 0.085))), (0, -1.0, 0.0), (0, 0, -1.0), 2)   # open hand eases up off the crown as it slides out
+    nv.reach('Left', CAPF + 2, CAPF + 8, np.array(MC + Vector((0.0, 0.12, 0.11))), (0, -1.0, 0.0), (0, 0, -1.0), 2)   # open hand eases up off the crown as it slides out
     nv.reach('Left', CAPF + 8, CAPF + 11, np.array(MC + Vector((0.0, 0.11, 0.15))), (0, -1.0, 0.3), (0, 0, -1.0), 5)   # lets go: hand lifts off the cap
     nv.solve()
     cap = [P.make_cap('CAP_%d' % i, (0.32, 0.26, 0.2)) for i in range(2)]
@@ -203,7 +203,7 @@ if SHOT == '5':
     # grey's right hand comes in palm-UP under the (hollow) cap and navy sets it down into it
     GT = np.tile(np.array((cc.x, cc.y - 0.12, cbot + 0.0085)), (len(gr.res.M), 1))   # cap sits out on his fingers, rim clear of the wrist
     for k, f in enumerate(range(gr.f0, gr.f0 + len(GT))):
-        if f < CAPF: GT[k, 2] -= 0.035 * (1 - ease((f - (CAPF - 3)) / 3.0))          # comes up from below the rim, meets it at the hand-off frame
+        if f < CAPF: GT[k, 2] -= 0.05 * (1 - ease((f - (CAPF - 3)) / 3.0))          # comes up from below the rim, meets it at the hand-off frame
         else: GT[k] += np.array((0, -0.09, -0.03)) * ease((f - CAPF) / 7.0)          # then draws the cap out from under navy's open hand
     gr.reach('Right', CAPF - 3, CAPF + 7, GT, (0, 1.0, 0.0), (0, 0, 1.0), 10)
     WLg = np.array([gr.wrist('Left', f) for f in range(gr.f0, gr.f0 + len(gr.res.M))]); WLg[:, 0] -= 0.10   # his other hand stays out to his side, clear of the cap
