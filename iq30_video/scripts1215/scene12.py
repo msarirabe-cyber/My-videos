@@ -244,8 +244,8 @@ if SHOT == '3':
     def camfn(f_, uu):
         e = ease(uu); c = sum((pth(f_) for pth in crow_pts), Vector()) / 3
         look0 = Vector((KX, KY, Z + 1.35)); look = look0.lerp(c, ease(min(1.0, max(0.0, (uu - 0.15) / 0.6))))
-        pos = Vector((3.2, KY - 1.6, Z + 1.55)).lerp(Vector((1.3, KY - 2.8, Z + 2.7)), e)
-        return pos, look, 24
+        pos = Vector((4.7, KY - 1.0, Z + 1.45)).lerp(Vector((2.1, KY - 2.5, Z + 2.5)), e)     # starts close on the counter: the crows read
+        return pos, look, 30 - 5 * e
     make_cam(camfn, A0, A1)
 
 if SHOT == '4':
@@ -285,9 +285,23 @@ if SHOT == '4':
         st_ = mix(RP['stand'], RP['up'], up)
         return mix(mix(RP['rest'], RP['run'](clip_t[0]), 0.55), st_, w)     # damped gallop = a trot
     key_track(ra, A0, A1, rfn, None, 1)
+    # the open fridge door sticks out across his path: after the fridge he steps out around its edge
+    fpiv.rotation_euler.z = math.radians(-75); bpy.context.view_layer.update()
+    _dp = [o.matrix_world @ Vector(c) for o in fpiv.children_recursive if o.type == 'MESH' for c in o.bound_box]
+    DX0 = min(p_.x for p_ in _dp); DY0 = min(p_.y for p_ in _dp); DY1 = max(p_.y for p_ in _dp)
+    fpiv.rotation_euler.z = 0.0; bpy.context.view_layer.update()
+    print('FRIDGE DOOR open bbox x>=%.2f y %.2f..%.2f' % (DX0, DY0, DY1))
+    NEED = max(0.0, PX - (DX0 - 0.24))
+    def xoff(f_):
+        if f_ <= T['f3']: return 0.0
+        y = ypos(f_)
+        w = min(ramp_v(y, DY0 - 0.75, DY0 - 0.2), 1 - ramp_v(y, DY1 + 0.2, DY1 + 0.75))
+        return -NEED * w
+    def ramp_v(v, a, b): return 0.0 if v <= a else 1.0 if v >= b else ease((v - a) / (b - a))
     for f_ in range(A0, A1 + 1):
-        w = standing(f_); y = ypos(f_)
-        rh.location = (PX + 0.25 * w, y, Z); rh.rotation_euler.z = math.radians(180 - 60 * w)     # turns 3/4 toward the object
+        w = standing(f_); y = ypos(f_); xo = xoff(f_)
+        dyaw = math.degrees(math.atan2(xoff(min(A1, f_ + 2)) - xoff(max(A0, f_ - 2)), max(1e-4, ypos(min(A1, f_ + 2)) - ypos(max(A0, f_ - 2))))) if xo or xoff(f_ + 2) else 0.0
+        rh.location = (PX + 0.25 * w + xo, y, Z); rh.rotation_euler.z = math.radians(180 - 60 * w - dyaw)     # turns 3/4 toward the object
         rh.keyframe_insert('location', frame=f_); rh.keyframe_insert('rotation_euler', frame=f_)
     # objects follow the paws: lid lifts off and tips back; fridge door swings open; back door swings open
     # the lid rides on his raised front paws (rim held between them), then he lets it drop back
