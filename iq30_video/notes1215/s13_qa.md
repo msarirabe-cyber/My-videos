@@ -4,6 +4,8 @@ Every shot was saved in MODE blend (scripts1215/scene13.py) and scanned frame by
 - 4: man 2's magnifier arm touched man 1 from f343 (up to 5 cm) -> man 2 moved 9 cm away.
 - 4: fingertip 3.8 cm short of the switch (the end bone overshoots the mesh tip) -> target corrected; mesh tip now 0.6 cm from the toggle face (measured on the evaluated mesh).
 
+- 4 (coordinator note): the ending camera cut man 1's head off -> pulled back/raised (end at 0.95,-0.42,1.5 looking at the switch-head midpoint, lens 22); pointing thumb curled 30 -> 65 deg so it rests on the middle finger. Shot 4 re-rendered (ps1 + final) and re-scanned: no new failures.
+
 Remaining items and why they are accepted:
 - 1c DONUT vs controller (0.8-1.1 cm, f64-65, f86-87): the donut at his mouth during the bite (intended contact).
 - 1d CONSOLE desk/top (0.9-1.0 cm, f99-100): his hand brushes onto the desk top for 2 frames as the clip starts.
