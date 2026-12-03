@@ -38,7 +38,7 @@ def ray_z(x, y, z0=3.0):
 D = Vector((3.3, -3.3, 0.0))              # dog on the rug, right of the coffee table, by the glass wall
 O = Vector((1.3, -3.62, 0.0))             # owner (2a), standing between the table and the TV unit (balcony behind him)
 OC = Vector((1.9, -0.77, 0.06))           # owner on the sofa (2a): sofa against the back wall, faces -Y
-O2 = Vector((0.25, -4.48, 0.0))           # owner at the toaster (2b): at the unit's left end, facing +X (front to the camera, the TV can't hide the toaster)
+O2 = Vector((0.40, -4.42, 0.0))           # owner at the toaster (2b): at the unit's left end, facing +X (front to the camera, the TV can't hide the toaster)
 TOAST = Vector((0.82, -4.64, 0.0))        # toaster on the left end of the TV unit (top z 0.77)
 
 if SHOT in ('1', '2a', '2b'):
@@ -169,7 +169,7 @@ if SHOT == '2b':
     ow.reach('Right', A0, A1 + 4, TG, (0, 0, -1.0), (-fwd.x, -fwd.y, 0.0), 1)
     ow.tilt(A0, A1 + 4, 16, 6)
     ow.solve()
-    attach(rem, ow.a, 'Right', A0, in_hand(ow.a, 'Right', A0, (0.0, 0.07, -0.022), 90, 0))
+    attach(rem, ow.a, 'Right', A0, in_hand(ow.a, 'Right', A0, (0.0, 0.125, -0.02), 0, 0))   # long axis along the fingers: it points down into the slot
     import grip34
     grip34.autogrip(ow.a, 'Right', rem_objs, list(range(A0, A1 + 1, 4)) + [A1])
     seat(rem, rem_objs, ow.a, 'Right', A0, A1, sigma=0.6, passes=4)
