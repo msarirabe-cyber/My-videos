@@ -189,6 +189,7 @@ if SHOT == '5':
     CAPF = SH1 + 6
     MC = MS + Vector((0.0, 0.0, 0.03))
     nv.reach('Left', CAPF - 2, CAPF + 5, np.array(MC + Vector((0.0, 0.10, 0.02))), (0, -1.0, 0.0), (0, 0, -1.0), 7)
+    nv.reach('Left', CAPF + 3, CAPF + 7, np.array(MC + Vector((0.0, 0.10, 0.04))), (0, -1.0, 0.0), (0, 0, -1.0), 3)   # open hand eases up off the crown as it slides out
     nv.reach('Left', CAPF + 8, CAPF + 11, np.array(MC + Vector((0.0, 0.11, 0.15))), (0, -1.0, 0.3), (0, 0, -1.0), 5)   # lets go: hand lifts off the cap
     nv.solve()
     cap = [P.make_cap('CAP_%d' % i, (0.32, 0.26, 0.2)) for i in range(2)]
@@ -215,6 +216,8 @@ if SHOT == '5':
     ph = [P.make_phone('PHONE_%d' % i) for i in range(2)]
     attach(ph[0][0], gr.a, 'Right', A0, in_hand(gr.a, 'Right', A0, (0.0, 0.08, -0.025), 0))
     SR = max(A0 + 2, SH0 - 9)
+    grip34.autogrip(gr.a, 'Right', ph[0][1], list(range(A0, SR + 1)))
+    seat(ph[0][0], ph[0][1], gr.a, 'Right', A0, SR, sigma=0.25, passes=8)        # fitted up to the slip frame, THEN the falling copy starts there
     sc.frame_set(SR); bpy.context.view_layer.update(); W0 = ph[0][0].matrix_world.copy(); p0 = W0.translation.copy()
     land = Vector((p0.x + 0.05, p0.y + 0.12, Z + 0.004)); nf = 8
     e0 = W0.to_euler()
@@ -223,7 +226,6 @@ if SHOT == '5':
         key_obj(ph[1][0], SR + i, pos, (e0.x + (math.pi - e0.x) * t_, e0.y * (1 - t_), e0.z))   # turns over: screen down
     key_obj(ph[1][0], SR + nf + 2, land + Vector((0, 0, 0.012)), (math.pi, 0, e0.z)); key_obj(ph[1][0], SR + nf + 4, land, (math.pi, 0, e0.z))
     show(ph[0][1], A0, SR); show(ph[1][1], SR); others += ph[0][1] + ph[1][1]
-    grip34.autogrip(gr.a, 'Right', ph[0][1], list(range(A0, SR)))
     for f in (CAPF, A1): finger_pose(gr.a, 'Right', f, {'Index': 6, 'Middle': 7, 'Ring': 8, 'Pinky': 10, 'Thumb': 5})   # flat open palm under the cap
     grip34.autogrip(gr.a, 'Right', nv.ms, list(range(SH0, SH1 + 1, 3)) + [SH1])
     grip34.autogrip(nv.a, 'Right', gr.ms, list(range(SH0, SH1 + 1, 3)) + [SH1])
@@ -231,7 +233,6 @@ if SHOT == '5':
     for f in (SH1 + 2, CAPF - 3): finger_pose(nv.a, 'Right', f, {'Index': 20, 'Middle': 25, 'Ring': 30, 'Pinky': 35, 'Thumb': 8})
     finger_pose(nv.a, 'Left', CAPF + 1, {'Index': 0, 'Middle': 0, 'Ring': 0, 'Pinky': 0, 'Thumb': 0})   # lets go: fingers open wide
     for f in (CAPF + 9, A1): finger_pose(nv.a, 'Left', f, {'Index': 20, 'Middle': 25, 'Ring': 30, 'Pinky': 35, 'Thumb': 8})
-    seat(ph[0][0], ph[0][1], gr.a, 'Right', A0, SR - 1, fade=(0, 2), sigma=0.25, passes=8)
     seat(cap[1][0], cap[1][1], gr.a, 'Right', CAPF, A1, fade=(2, 0))
     set_near([[gr.a.name, nv.a.name, SH0 - 6, CAPF + 12]])   # handshake + cap: arms reach across
     set_qa(grips=[[gr.a.name, 'Right', [o.name for o in ph[0][1]], A0, SR - 1], [nv.a.name, 'Left', [o.name for o in cap[0][1]], A0, CAPF - 1],
