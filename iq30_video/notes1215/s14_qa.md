@@ -106,3 +106,9 @@ Still open (small):
 - s14.4a friend_a accel spike RightHand: 21 frames, max 4.7 mm / 2.78 deg, e.g. [281, 282, 283, 284, 285]
 - s14.4a grip friend_a Left: gap 0.00-0.22 cm over 60 frames, 0 over 3 mm []
 - s14.4b night_green accel spike RightHand: 26 frames, max 10.4 mm / 1.15 deg, e.g. [383, 384, 385, 386, 387]
+
+## Final render (EEVEE, MODE final 960x540, then nearest-neighbour scale to 1920x1080, crf 18, yuv420p, 24 fps)
+- Time per shot: 1a 695 s, 1b 393 s, 2 2080 s, 3 1824 s, 4a 1092 s, 4b 963 s. Total 7047 s (about 1 h 57 min, about 17 s per frame).
+- Cycles at 12 samples was 16.9 s per frame against EEVEE's 20.3 s, but it came out darker, so EEVEE was kept (`ENGINE14=CYCLES` switches to Cycles).
+- Contact sheets `review1215/s14_sheet_01..14.jpg` show every final frame. Close-ups are in `review1215/s14_closeups/`: the eater's hand at the bowl, the handshake, and the hand on the shoulder.
+- Output: `outputs/scene14_final_1080p.mp4`, 17.04 s, 409 frames, with the voice, sound effects and music from `audio/make_scene14_audio.py`.
