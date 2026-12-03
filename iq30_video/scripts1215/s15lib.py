@@ -246,3 +246,36 @@ def prune_far(objs, R=80.0, ZMAX=60.0):
             bmesh.ops.delete(bm, geom=dead, context='FACES'); bm.to_mesh(o.data); n += len(dead)
         bm.free()
     print('PRUNE far faces', n); return n
+
+def pin_feet(arm, segments, blend=3):
+    """keep standing feet still: for each (f0, f1) segment, an IK on each shin (chain 2, no pole: solves from the
+    mocap pose, so the knee keeps its natural bend) pulls the ankle to its mean position over the segment.
+    Influence eases in/out over `blend` frames at the segment ends."""
+    import mocap
+    sc = bpy.context.scene
+    for side in ('Left', 'Right'):
+        foot = [b.name for b in arm.pose.bones if mocap.canonical(b.name) == side + 'Foot'][0]
+        shin = [b.name for b in arm.pose.bones if mocap.canonical(b.name) == side + 'Leg'][0]
+        for k, (f0, f1) in enumerate(segments):
+            pts = []
+            for f in range(f0, f1 + 1):
+                sc.frame_set(f); pts.append(arm.matrix_world @ arm.pose.bones[foot].head)
+            m = sum(pts, Vector()) / len(pts)
+            e = bpy.data.objects.new('PIN_%s_%d' % (side, k), None); sc.collection.objects.link(e); e.location = m
+            c = arm.pose.bones[shin].constraints.new('IK'); c.target = e; c.chain_count = 2; c.use_tail = True
+            for f in range(f0 - blend, f1 + blend + 1):
+                c.influence = 1.0 if f0 <= f <= f1 else max(0.0, 1.0 - (f0 - f if f < f0 else f - f1) / (blend + 1))
+                c.keyframe_insert('influence', frame=f)
+            print('PIN', side, k, f0, f1, tuple(round(v, 3) for v in m), 'drift max', round(max((p - m).length for p in pts), 3))
+
+# ---------------------------------------------------------------- PS1 snap fix (monkeypatch, shared ps1.py untouched)
+# ps1.wobble averages the object's scale; the bathroom kit has NEGATIVE scale (-0.029), so the average clamps to 1e-9,
+# the snap grid becomes 6,000 km and those meshes explode into giant planes (grey walls in shot 6, the white
+# triangles over the bathroom in 7a/7b). Same snap, but with the absolute scale.
+import ps1 as _ps1
+def _wobble_abs(objs, grid=0.006):
+    for o in objs:
+        if o.type == 'MESH':
+            s = o.matrix_world.to_scale(); scl = max(1e-9, (abs(s.x) + abs(s.y) + abs(s.z)) / 3)
+            md = o.modifiers.new('ps1_wobble', 'NODES'); md.node_group = _ps1._snap_group(round(grid / scl, 6))
+_ps1.wobble = _wobble_abs

@@ -162,7 +162,9 @@ if SHOT == '6':
             return Vector((0.6, -15.2, 1.6)).lerp(Vector((1.4, -12.6, 1.9)), e), Vector((6.8, -10.4, 1.25)).lerp(Vector((6.6, -8.2, 1.4)), e), 28
         e = ease_out(min(1.0, (f - P1) / max(1, LAND - P1))); tail = max(0, f - LAND) / NF
         pos = Vector((1.4, -12.6, 1.9)).lerp(Vector((6.7, -6.75, 7.5)), e) + Vector((0.35, 0.05, 0.0)) * tail
-        look = Vector((6.6, -8.2, 1.4)).lerp(WIN + Vector((0.55, 0, -0.12)), e)
+        # the eye climbs the facade (never above the roofline / into the sky): shop front -> wall -> his window
+        ws = Vector((10.2, -8.0, 1.6)); wt = WIN + Vector((0.55, 0, -0.12))
+        look = Vector((6.6, -8.2, 1.4)).lerp(ws, ease(min(1.0, (f - P1) / 6.0))).lerp(wt, ease(min(1.0, max(0.0, (f - P1 - 3) / max(1, LAND - P1 - 3)))))
         return pos, look, 28 + 12 * e
     make_cam(camfn, A0, A1)
 
@@ -243,9 +245,10 @@ if SHOT in ('7a', '7b'):
         res = apply_facing(you, _sq, A0, (3.78, 3.53), (-1, 0, 0), floor_z)
     else:
         def _sq():
-            q = mocap.Sequence(fps=FPS); q.add('drink_coffee', start=1.6, end=4.4); q.add('drink_coffee', start=1.7, end=1.7 + (NF / FPS - 2.8) + 0.5, blend=0.4); return q
+            q = mocap.Sequence(fps=FPS); q.add('drink_coffee', start=2.9, end=4.4); q.add('drink_coffee', start=1.9, end=1.9 + (NF / FPS - 1.5) + 0.5, blend=0.4); return q   # 7b continues 7a: arm already up
         res = apply_facing(you, _sq, A0, (3.6, 3.35), (0, 1, 0), floor_z)
     upright(you, range(A0, A1 + 1)); chin_down(you, range(A0, A1 + 1), 6)
+    pin_feet(you, [(A0, A1)] if SHOT == '7b' else [(A0 + 10, fr(20.95)), (fr(21.35), A1)])   # stop the standing feet drifting
     # brush to the mouth: IK on the right forearm while brushing (the sipping clip stops at the chin), small strokes
     B0 = BR0 if SHOT == '7a' else A0
     side7, fwd7, _ = body_axes(you, max(A0, B0) + 12)
@@ -265,7 +268,7 @@ if SHOT in ('7a', '7b'):
         if f <= D2: return 1.0
         return ease(1 - (f - D2) / (D3 - D2))
     for f in range(A0, A1 + 1):
-        wb = 0.0 if f < B0 else ease((f - (B0 + 2)) / 10.0); wd = w_dip(f)
+        wb = 0.0 if f < B0 else (1.0 if SHOT == '7b' else ease((f - (B0 + 2)) / 10.0)); wd = w_dip(f)   # 7b opens with the brush at the mouth
         c7.influence = max(wb, wd); c7.keyframe_insert('influence', frame=f)
         if f < B0:
             dz = 0.02 * math.sin(2 * math.pi * 3.0 * (f - D1) / FPS) if D1 <= f <= D2 else 0.0   # small stir in the paste
@@ -273,7 +276,7 @@ if SHOT in ('7a', '7b'):
             sc.frame_set(f); hb_ = you.pose.bones[HEAD]; hh = you.matrix_world @ hb_.head
             p7.location = BT + Vector((0.55, -0.6, 0.35)); p7.keyframe_insert('location', frame=f)
             t7.keyframe_insert('location', frame=f); continue
-        mo = mouth_at(f); stroke = 0.012 * math.sin(2 * math.pi * 2.6 * (f - B0) / FPS) * min(1.0, max(0.0, (f - B0 - 10) / 6.0))
+        mo = mouth_at(f); stroke = 0.012 * math.sin(2 * math.pi * 2.6 * (f - B0) / FPS) * (1.0 if SHOT == '7b' else min(1.0, max(0.0, (f - B0 - 10) / 6.0)))
         t7.location = mo + side7 * (0.16 + stroke) + Vector((0, 0, -0.02)); t7.keyframe_insert('location', frame=f)
         p7.location = mo + side7 * 0.7 + Vector((0, 0, -0.15)) - fwd7 * 0.1; p7.keyframe_insert('location', frame=f)
     you_fist(you, A0, A1)
@@ -292,7 +295,7 @@ if SHOT in ('7a', '7b'):
         grip = hp + (ht - hp) * 0.5
         x = -side7; z = -fwd7; y = z.cross(x)
         Mm = Matrix.Translation(grip + side7 * 0.04) @ Matrix((x, y, z)).transposed().to_4x4()
-        M0 = fist_matrix(you); w = 0.0 if f < B0 else ease((f - (B0 + 4)) / 8.0)
+        M0 = fist_matrix(you); w = 0.0 if f < B0 else (1.0 if SHOT == '7b' else ease((f - (B0 + 4)) / 8.0))
         wd = w_dip(f)
         if wd > 0:                         # brush runs from his fist down into the paste
             dd = (BT - grip).normalized(); zz = dd.cross(Vector((0, 0, 1))).normalized(); yy = zz.cross(dd)
