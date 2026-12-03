@@ -200,7 +200,8 @@ if SHOT == '3':
     cash.reach('Left', S2 + 3, A1 + 6, FANUP, (0, -0.4, 1.0), (-1.0, 0, 0), 8)
     p2.reach('Right', S2 + 3, A1 + 6, np.array((4.62, -0.62, 1.05)), (0.6, 0, -0.8), (0, 1.0, 0), 8)   # his hand drops back to his side
     ROLLUP = np.array((4.42, -1.02, 1.52))          # payer 3 holds the roll up on his open palm, offering it
-    p3.reach('Left', fr(9.5), A1 + 6, ROLLUP, (0.9, 0.3, 0.0), (0, 0, 1.0), 8)    for ac in (p1, p2, p3, cash): ac.solve()
+    p3.reach('Left', fr(9.5), A1 + 6, ROLLUP, (0.9, 0.3, 0.0), (0, 0, 1.0), 8)
+    for ac in (p1, p2, p3, cash): ac.solve()
     print('HANDS', S1, 'cash', np.round(cash.wrist('Right', S1), 3), 'sh', np.round(cash.shoulder('Right', S1), 3), 'p1', np.round(p1.wrist('Right', S1), 3), 'meet', tuple(round(x, 3) for x in MEET))
     for o in cb.ms + cb.ex: o.hide_render = True      # cashier B only matters in 4b (here he'd read as part of the queue)
     DR = drawer_open('A', A0, 0.17)
