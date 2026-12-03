@@ -29,6 +29,15 @@ OUT, SHOT, F0, F1 = args[0], args[1], int(args[2]), int(args[3]); MODE = args[4]
 A0, A1 = shot_range(SHOTS10, SHOT, '4b'); NF = A1 - A0 + 1
 sc = new_scene(A0, A1)
 setm, lanes = build_store(); light_store()
+def _flatten_mat():
+    # the 1.8 cm mat in front of counter A (x 4.42-4.668) would put the customers' toes into its step; flatten it to 1 mm
+    st = bpy.data.objects.get('STORE'); W = st.matrix_world; Wi = W.inverted()
+    for v in st.data.vertices:
+        p = W @ v.co
+        if 0.040 < p.z < 0.056 and 4.38 < p.x < 4.70 and -0.62 < p.y < 1.2:
+            p.z = STORE_FLOOR + 0.001; v.co = Wi @ p
+    st.data.update()
+_flatten_mat()
 others, chars = [], []
 OPEN = (0, 0, -1)
 
@@ -72,10 +81,10 @@ if SHOT == '2':
     cust = Actor('gum_customer', [dict(clip='buy_handover', start=2.0, end=3.4),
                                   dict(clip='buy_handover', start=1.4, end=2.85, blend=0.35),
                                   dict(clip='buy_handover', start=2.85, end=3.35, blend=0.3),
-                                  dict(clip='palm_pilot', start=1.9, end=4.2, blend=0.4)], A0, (4.32, 0.15), 90)
+                                  dict(clip='palm_pilot', start=1.9, end=4.2, blend=0.4)], A0, (4.45, 0.15), 90)
     cash = Actor('cashier_a', [dict(clip='set_glass', start=1.03, end=2.95),
                                dict(clip='two_hand_work', start=1.6, end=2.4, blend=0.35),
-                               dict(clip='set_glass', start=3.95, end=6.3, blend=0.35)], A0, (5.91, 0.03), -90)
+                               dict(clip='set_glass', start=3.95, end=6.3, blend=0.35)], A0, (5.84, 0.03), -90)
     # hand-off frames = where the two right wrists come closest in each reach
     def closest(lo, hi):
         d = [((cust.wrist('Right', f) - cash.wrist('Right', f)) ** 2).sum() for f in range(lo, hi)]
@@ -151,10 +160,10 @@ def drawer_open(k, f_open, d):
 if SHOT == '3':
     MEET = Vector((5.29, 0.12, 1.30))
     p1 = Actor('payer_leaves', [dict(clip='buy_handover', start=1.85, end=3.4), dict(clip='buy_handover', start=4.4, end=6.0, blend=0.4),
-                                dict(clip='idle_standing', start=0.5, end=2.1, blend=0.4)], A0, (4.32, 0.15), 90)
+                                dict(clip='idle_standing', start=0.5, end=2.1, blend=0.4)], A0, (4.45, 0.15), 90, floor_z=STORE_FLOOR + 0.002)   # his left sole sat 2 mm low
     p2 = Actor('payer_bills', [dict(clip='pay_handover', start=3.05, end=7.2)], A0, (4.30, -0.78), 124)
     p3 = Actor('payer_roll', [dict(clip='idle_standing', start=0.6, end=3.0), dict(clip='pass_object', start=0.1, end=2.3, blend=0.4)], A0, (4.12, -1.66), 142)
-    cash = Actor('cashier_a', [dict(clip='set_glass', start=0.85, end=4.9)], A0, (6.0, 0.03), -90)
+    cash = Actor('cashier_a', [dict(clip='set_glass', start=0.85, end=4.9)], A0, (5.86, 0.03), -90)
     cb = Actor('cashier_b', [dict(clip='idle_standing', start=0.0, end=4.2)], A0, (3.66, -0.24), -90)
     cb.nod(A0 + 30, 1, 4, 0.8)
     def closest(lo, hi):
@@ -251,19 +260,16 @@ if SHOT == '4b':
     sp_, spp = P.make_leaves('LEAVES_SPILL', 8, 41, 0.2); sp_.location = DR + Vector((-0.32, 0.12, COUNTER_Z - DR.z + 0.0)); others += spp
     roll, rp = make_toilet_roll('ROLL4B'); others += rp
     RT0 = DR + Vector((0.02, 0.0, 0.22)); RT1 = DR + Vector((0.02, 0.0, 0.10))
-    for f in range(A0, A1 + 1):
-        k = ease((f - (A0 + 8)) / 30.0); key_obj(roll, f, RT0.lerp(RT1, k), (0, math.radians(90), 0))
-    # both hands on the roll's sides (palms in), following it down
-    for f0_, f1_ in ((A0, A1),):
-        pass
+    # his right palm presses down on top of the roll, pushing it into the leaves; left hand stays with the clip
     sc.frame_set(A0)
-    for side, sgn in (('Right', 1), ('Left', -1)):
-        tgt = np.array([list(RT0.lerp(RT1, ease((f - (A0 + 8)) / 30.0)) + Vector((0.05, sgn * 0.078, 0.0))) for f in range(A0, A0 + len(cb.res.M))])
-        cb.reqs.append((side, A0, A1 + 10, tgt, (-1.0, 0, -0.4), (0, -sgn, 0), 1))
-    cb.solve()
-    grip34.autogrip(cb.a, 'Right', rp, list(range(A0, A1 + 1, 3)) + [A1]); grip34.autogrip(cb.a, 'Left', rp, list(range(A0, A1 + 1, 3)) + [A1])
-    set_qa(grips=[[cb.a.name, 'Right', [o.name for o in rp], A0, A1], [cb.a.name, 'Left', [o.name for o in rp], A0, A1]],
-           contacts=[[cb.a.name, o.name] for o in others if o.name.startswith('LEAVES_B')])   # hands pushing the roll into the loose leaves
+    tgt = np.array([list(RT0.lerp(RT1, ease((f - (A0 + 8)) / 30.0)) + Vector((0.065, 0.0, 0.0585 + 0.032))) for f in range(A0, A0 + len(cb.res.M))])
+    cb.reqs.append(('Right', A0, A1 + 10, tgt, (-1.0, 0, -0.15), (0, 0, -1), 1))
+    cb.solve(); sc.frame_set(A0)       # the roll rides under his palm (Child Of), so it goes down exactly with the push
+    attach(roll, cb.a, 'Right', A0, Matrix.Translation(RT0) @ Matrix.Rotation(math.radians(90), 4, 'Y'))
+    grip34.autogrip(cb.a, 'Right', rp, list(range(A0, A1 + 1, 3)) + [A1])
+    seat(roll, rp, cb.a, 'Right', A0, A1)
+    set_qa(grips=[[cb.a.name, 'Right', [o.name for o in rp], A0, A1]],
+           contacts=[[cb.a.name, o.name] for o in others if o.name.startswith('LEAVES_B')])   # palm pushing the roll into the loose leaves
     faces.key(cb.ms, A0, 'neutral'); faces.key(cb.ms, A0 + 30, 'smile'); faces.blinks(cb.ms, A0, A1, FPS, base='smile', seed=31)
     chars += cb.ms + cb.ex
     def camfn(f, uu):

@@ -35,7 +35,13 @@ def tree(objs, dg):
         V += [M @ v.co for v in me.vertices]; P += [[b + i for i in p.vertices] for p in me.polygons]; e.to_mesh_clear()
     return BVHTree.FromPolygons(V, P) if P else None
 
-rep = {'frames': [F0, F1], 'chars': {}, 'pairs': {}, 'grips': {}}
+# the PS1 look snaps every vertex to a 6 mm world grid (ps1.wobble) - a stylistic render effect on top of the
+# animation; contacts/intersections are measured on the animated geometry BEFORE that snap (env QA_WOBBLE=1 keeps it)
+if os.environ.get('QA_WOBBLE') != '1':
+    for o in sc.objects:
+        for m in getattr(o, 'modifiers', []):
+            if m.name.startswith('ps1_wobble'): m.show_viewport = False; m.show_render = False
+rep = {'frames': [F0, F1], 'chars': {}, 'pairs': {}, 'grips': {}, 'wobble_off': os.environ.get('QA_WOBBLE') != '1'}
 # ---- per-character data over all frames
 JB = ('Head', 'Neck', 'Spine1', 'Spine2', 'LeftArm', 'RightArm', 'LeftHand', 'RightHand')
 data = {a.name: {'rot': {c: [] for c in JB}, 'pos': {c: [] for c in JB}, 'feet': {s: [] for s in ('Left', 'Right')}, 'minz': [], 'groundz': [],
@@ -172,7 +178,9 @@ for a in arms:
             qa2 = np.diff(q, 2, axis=0); fq = np.einsum('ij,ij->i', qa2[1:], qa2[:-1]) < 0
             angq = np.degrees(2 * np.linalg.norm(qa2, axis=1))
             bq = (angq[1:] > 2.0) & (angq[:-1] > 2.0)
-            sk = [int(F0 + 2 + i) for i in np.nonzero((flip & big) | (fq & bq))[0]]
+            # a pop or a shake flips BACK as well (+ - +); one sign change alone is a smooth fast move peaking
+            m_ = (flip & big) | (fq & bq); m2 = np.zeros_like(m_); m2[1:] = m_[1:] & m_[:-1]
+            sk = [int(F0 + 2 + i) for i in np.nonzero(m2)[0]]
             if sk: shake[c] = (len(sk), sk[:10])
     r['jitter'] = jit; r['shake'] = shake
     lim = {}

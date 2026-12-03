@@ -26,8 +26,8 @@ for d in shots:
     for k, v in q.get('spacing', {}).items(): c['sp'] += len(v); det.append('- %s spacing %s < 15 cm: %d frames, min %.1f cm, e.g. %s' % (name, k, len(v), min(x[1] for x in v), v[:4]))
     for k in tot: tot[k] += c[k]
     rows.append('| %s | %d-%d | %d | %d | %d | %d | %d | %d | %d | %d |' % (name, f0, f1, c['sh'], c['jit'], c['h'], c['jt'], c['int'], c['grip'], c['feet'], c['sp']))
-L = ['| Scan | Frames checked | Failures |', '|---|---|---|',
-     '| 1a Shaking (head/spine/shoulders/hands: back-and-forth > 2 mm or > 2 deg on consecutive frames) | %d | %d |' % (nfr, tot['sh']),
+L = ['Contacts, grips and intersections are measured on the animated geometry before the PS1 look snaps vertices to its 6 mm grid (a render style; at 480x270 a 6 mm step is under one pixel on a hand).', '', '| Scan | Frames checked | Failures |', '|---|---|---|',
+     '| 1a Shaking (head/spine/shoulders/hands: back-and-forth-back, 2 acceleration flips in a row, each > 2 mm or > 2 deg) | %d | %d |' % (nfr, tot['sh']),
      '| 1b Acceleration spikes (> 2 mm / 2 deg off a 1.5-frame smooth; fast real moves, listed for review) | %d | %d (info) |' % (nfr, tot['jit']),
      '| 2 Heights (adults 1.65-1.90 m) | %d characters | %d |' % (len(heights), tot['h']),
      '| 4 Joint limits (elbow/knee backward, wrist > 85 deg) | %d | %d |' % (nfr, tot['jt']),

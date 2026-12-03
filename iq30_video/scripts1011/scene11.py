@@ -15,6 +15,7 @@ Right sidewalk (x 3.5..9.5, top z = CURB_H), cafe tables at x 7.9. No text anywh
    last frame (voice ends 16.20). (Hug replaced by the handshake + cap: no CMU hug clip - approved.)"""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from s10lib import *
+import s10lib
 args = sys.argv[sys.argv.index('--') + 1:]
 OUT, SHOT, F0, F1 = args[0], args[1], int(args[2]), int(args[3]); MODE = args[4] if len(args) > 4 else 'ps1'; STEP = int(args[5]) if len(args) > 5 else 1
 S11 = {'1': (0.00, 3.90), '2a': (3.90, 6.60), '2b': (6.60, 7.60), '3': (7.60, 10.00), '4': (10.00, 13.70), '5': (13.70, 17.40)}
@@ -140,7 +141,7 @@ if SHOT == '3':
 if SHOT == '4':
     T1, T2 = CAFE_TABLES[1], CAFE_TABLES[2]
     pairs = [('cafe_brown', (T1[0], T1[1] - 0.74), 180, 'talk_explain', 2.0), ('cafe_teal', (T1[0], T1[1] + 0.74), 0, 'talk_explain_b', 4.5),
-             ('cafe_maroon', (T2[0], T2[1] - 0.74), 180, 'talk_explain_b', 9.6), ('cafe_purple', (T2[0], T2[1] + 0.74), 0, 'talk_explain', 6.0)]
+             ('cafe_maroon', (T2[0], T2[1] - 0.77), 180, 'talk_explain_b', 9.6), ('cafe_purple', (T2[0], T2[1] + 0.74), 0, 'talk_explain', 6.0)]
     acts = []
     for i, (role, p, hd, clip, s0) in enumerate(pairs):
         ac = Actor(role, [dict(clip=clip, start=s0, end=s0 + NF / FPS + 0.2)], A0, p, hd, Z)
@@ -185,14 +186,19 @@ if SHOT == '5':
     # cap: navy's left hand -> grey's right hand right after the shake
     CAPF = SH1 + 6
     MC = MS + Vector((0.0, 0.0, 0.03))
-    gr.reach('Right', CAPF - 2, CAPF + 2, np.array(MC + Vector((0.0, -0.105, 0))), (0, 1.0, 0.1), (0, 0, -1.0), 6)
     nv.reach('Left', CAPF - 2, CAPF + 2, np.array(MC + Vector((0.0, 0.10, 0.02))), (0, -1.0, 0.0), (0, 0, -1.0), 7)
-    gr.solve(); nv.solve()
+    nv.reach('Left', CAPF + 5, CAPF + 8, np.array(MC + Vector((0.0, 0.16, 0.09))), (0, -1.0, 0.3), (0, 0, -1.0), 5)   # lets go: hand lifts off the cap
+    nv.solve()
     cap = [P.make_cap('CAP_%d' % i, (0.32, 0.26, 0.2)) for i in range(2)]
     COFF = (0.0, 0.085, -0.035)
     attach(cap[0][0], nv.a, 'Left', A0, in_hand(nv.a, 'Left', A0, COFF, 90, 180))
     sc.frame_set(CAPF); bpy.context.view_layer.update(); Wc = cap[0][0].matrix_world.copy()
-    take(cap[1][0], gr.a, 'Right', CAPF, Wc, COFF, 90, 180)
+    cv = [o.matrix_world @ v.co for o in cap[0][1] if o.type == 'MESH' for v in o.data.vertices]
+    cc = sum(cv, Vector()) / len(cv); cbot = min(v.z for v in cv)
+    # grey's right hand comes in palm-UP under the cap and navy sets it down into it
+    gr.reach('Right', CAPF - 3, CAPF + 2, np.array((cc.x, cc.y - 0.075, cbot - 0.018)), (0, 1.0, 0.0), (0, 0, 1.0), 6)
+    gr.solve(); sc.frame_set(CAPF); bpy.context.view_layer.update()
+    take(cap[1][0], gr.a, 'Right', CAPF, Wc, s10lib._mn(gr.a, 'Right', CAPF).inverted() @ Wc)   # stays as navy set it; seat() settles it onto the palm
     show(cap[0][1], A0, CAPF); show(cap[1][1], CAPF); others += cap[0][1] + cap[1][1]
     # phone: slips out of grey's right hand as it rises for the shake, lands face-down by his feet
     ph = [P.make_phone('PHONE_%d' % i) for i in range(2)]
@@ -213,7 +219,7 @@ if SHOT == '5':
     grip34.autogrip(nv.a, 'Right', gr.ms, list(range(SH0, SH1 + 1, 3)) + [SH1])
     for f in (SR + 1, SH0 - 4): finger_pose(gr.a, 'Right', f, {'Index': 15, 'Middle': 18, 'Ring': 22, 'Pinky': 26, 'Thumb': 8})
     for f in (SH1 + 2, CAPF - 3): finger_pose(nv.a, 'Right', f, {'Index': 20, 'Middle': 25, 'Ring': 30, 'Pinky': 35, 'Thumb': 8})
-    for f in (CAPF + 2, A1): finger_pose(nv.a, 'Left', f, {'Index': 20, 'Middle': 25, 'Ring': 30, 'Pinky': 35, 'Thumb': 8})
+    for f in (CAPF + 1, A1): finger_pose(nv.a, 'Left', f, {'Index': 20, 'Middle': 25, 'Ring': 30, 'Pinky': 35, 'Thumb': 8})
     seat(ph[0][0], ph[0][1], gr.a, 'Right', A0, SR - 1, fade=(0, 2)); seat(cap[0][0], cap[0][1], nv.a, 'Left', A0, CAPF - 1, fade=(0, 2))
     seat(cap[1][0], cap[1][1], gr.a, 'Right', CAPF, A1, fade=(2, 0))
     set_near([[gr.a.name, nv.a.name, SH0 - 6, CAPF + 8]])   # handshake + cap: arms reach across

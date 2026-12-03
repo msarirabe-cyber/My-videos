@@ -211,7 +211,7 @@ def take(o, a, side, S, W, off, rz=90.0, rx=0.0, n=6):
     con.inverse_matrix = hand_mat(a, side, S).inverted()
     MnS = _mn(a, side, S)
     O0 = MnS.inverted() @ W
-    O1 = Matrix.Translation(off) @ Matrix.Rotation(math.radians(rz), 4, 'Z') @ Matrix.Rotation(math.radians(rx), 4, 'X')
+    O1 = off if isinstance(off, Matrix) else Matrix.Translation(off) @ Matrix.Rotation(math.radians(rz), 4, 'Z') @ Matrix.Rotation(math.radians(rx), 4, 'X')
     l0, q0, _ = O0.decompose(); l1, q1, _ = O1.decompose()
     o.rotation_mode = 'QUATERNION'
     for i in range(n + 1):
