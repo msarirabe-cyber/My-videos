@@ -122,7 +122,7 @@ if SHOT in ('1b', '2'):
             # lateral dolly along the row: the eaters, then it settles on the red/blue pair for the phrase (5.5-7.46)
             k = ease(min(1.0, (f - A0) / 46.0)); c = max(0.0, f - (A0 + 46)) / 54.0
             y = -3.0 + 2.8 * k + 0.3 * c                                # ends centred between red (-0.62) and blue (1.12)
-            return Vector((2.15 + 0.65 * k, y - 0.5 + 0.5 * k, 1.05 - 0.1 * k)), Vector((4.7, y + 0.2 - 0.2 * k, 0.6 + 0.15 * k)), 24 + 3 * k
+            return Vector((2.15 + 0.65 * k, y - 0.5 + 0.5 * k, 1.05 - 0.1 * k)), Vector((4.7, y + 0.2 + 0.05 * k, 0.6 + 0.15 * k)), 24 + 1.5 * k
     make_cam(camfn, A0, A1)
 
 if SHOT == '3':
