@@ -46,7 +46,7 @@ rep = {'frames': [F0, F1], 'chars': {}, 'pairs': {}, 'grips': {}, 'wobble_off': 
 JB = ('Head', 'Neck', 'Spine1', 'Spine2', 'LeftArm', 'RightArm', 'LeftHand', 'RightHand')
 data = {a.name: {'rot': {c: [] for c in JB}, 'pos': {c: [] for c in JB}, 'feet': {s: [] for s in ('Left', 'Right')}, 'minz': [], 'groundz': [],
                  'elbow': {s: [] for s in ('Left', 'Right')}, 'knee': {s: [] for s in ('Left', 'Right')}, 'wrist': {s: [] for s in ('Left', 'Right')}, 'height': None, 'vis': []} for a in arms}
-statics = [o for o in sc.objects if o.type == 'MESH' and not o.hide_render and not any(m.type == 'ARMATURE' for m in o.modifiers)]
+statics = [o for o in sc.objects if o.type == 'MESH' and not any(m.type == 'ARMATURE' for m in o.modifiers)]   # hidden ones skipped per frame below
 grips = json.loads(sc.get('grips', '[]'))          # [[arm, side, [objs], f0, f1], ...]
 contact_ok = json.loads(sc.get('contacts', '[]'))   # [[arm, obj], ...] intended touches (seat, wheel, stretcher, floor)
 GROUND_PREFIX = ('GROUND', 'ROAD', 'WALK', 'CWALK', 'CORNER', 'JUNCTION', 'CROSS', 'ZEBRA', 'HW_WALK', 'HIGHWAY', 'LOT_SLAB', 'GRADINI', 'struttura', 'Plane', 'YOU_CAR_seat', 'STRETCHER_mattress', 'AMB_FLOOR')
@@ -108,7 +108,7 @@ for f in range(F0, F1 + 1):
         lo, hi = P.min(0) - 0.05, P.max(0) + 0.05
         others = [b for b in arms if b is not a and data[b.name]['vis'][-1]]
         for ob in statics + [m for b in others for m in meshes_of(b)]:
-            if [a.name, ob.name] in contact_ok or any(ob.name.startswith(x) for x in ('GROUND', 'ROAD', 'WALK', 'CWALK', 'CORNER', 'JUNCTION', 'CROSS', 'ZEBRA', 'ARROW', 'HW_WALK', 'HIGHWAY', 'LOT_SLAB', 'GRASS', 'TRAMPLED', 'STEAM', 'SMOKE', 'GLASS', 'SHARD')):
+            if ob.hide_render or [a.name, ob.name] in contact_ok or any(ob.name.startswith(x) for x in ('GROUND', 'ROAD', 'WALK', 'CWALK', 'CORNER', 'JUNCTION', 'CROSS', 'ZEBRA', 'ARROW', 'HW_WALK', 'HIGHWAY', 'LOT_SLAB', 'GRASS', 'TRAMPLED', 'STEAM', 'SMOKE', 'GLASS', 'SHARD')):
                 continue
             bb = [ob.matrix_world @ Vector(c) for c in ob.bound_box]
             blo = np.array([min(v[i] for v in bb) for i in range(3)]); bhi = np.array([max(v[i] for v in bb) for i in range(3)])

@@ -225,7 +225,8 @@ if SHOT == '5':
     grip34.autogrip(nv.a, 'Right', gr.ms, list(range(SH0, SH1 + 1, 3)) + [SH1])
     for f in (SR + 1, SH0 - 4): finger_pose(gr.a, 'Right', f, {'Index': 15, 'Middle': 18, 'Ring': 22, 'Pinky': 26, 'Thumb': 8})
     for f in (SH1 + 2, CAPF - 3): finger_pose(nv.a, 'Right', f, {'Index': 20, 'Middle': 25, 'Ring': 30, 'Pinky': 35, 'Thumb': 8})
-    for f in (CAPF + 1, A1): finger_pose(nv.a, 'Left', f, {'Index': 20, 'Middle': 25, 'Ring': 30, 'Pinky': 35, 'Thumb': 8})
+    finger_pose(nv.a, 'Left', CAPF + 1, {'Index': 0, 'Middle': 0, 'Ring': 0, 'Pinky': 0, 'Thumb': 0})   # lets go: fingers open wide
+    for f in (CAPF + 9, A1): finger_pose(nv.a, 'Left', f, {'Index': 20, 'Middle': 25, 'Ring': 30, 'Pinky': 35, 'Thumb': 8})
     seat(ph[0][0], ph[0][1], gr.a, 'Right', A0, SR - 1, fade=(0, 2), sigma=0.5, passes=6)
     seat(cap[1][0], cap[1][1], gr.a, 'Right', CAPF, A1, fade=(2, 0))
     set_near([[gr.a.name, nv.a.name, SH0 - 6, CAPF + 12]])   # handshake + cap: arms reach across
