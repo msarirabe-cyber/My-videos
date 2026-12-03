@@ -166,7 +166,7 @@ def build():
     k_arr = int(2.6 * FPS)
     off = stand - Vector(r0.hips[k_arr][:2])
     rr = run(arm, 1, items, (start[0] + off.x, start[1] + off.y), 90, floor_z=0.7, name='rich', pad_to=SH[1][1])
-    steady_head(rr, 0.8)
+    steady_head(rr, 1.0)
 
     # reporters on the road in front of the stage, phones up
     phones = []
@@ -381,7 +381,7 @@ def build():
     fa, fm = C.make(C.CAST[11], loc=(fx, 0.0, 0.0))
     t0 = SH[5][0]
     n6 = END - t0 + 1
-    rf, Tf = B.compose(fa, t0, n6, (fx, 0.0), 180, [('idle_still', 2.0, 2.0 + n6 / FPS + 0.3, 0.3, 1.0)],
+    rf, Tf = B.compose(fa, t0, n6, (fx, 0.0), 0, [('idle_still', 2.0, 2.0 + n6 / FPS + 0.3, 0.3, 1.0)],
                        overrides=[('Left', [('look_at_device', 1.6, 1.6 + n6 / FPS + 0.3, 0.3, 1.0)]),
                                   ('Right', [('idle_still', 2.0, 2.0 + 1.0, 0.3, 1.0), ('drink_coffee', 1.2, 1.2 + n6 / FPS, 0.4, 1.0)])],
                        name='floater')
@@ -433,7 +433,7 @@ def build():
     for k, (ent, at) in enumerate([(C.CAST[1], (fx - 2.2, 1.6)), (C.CAST[3], (fx - 1.0, 2.4)), (C.CAST[6], (fx + 1.2, 2.3)),
                                    (C.CAST[7], (fx + 2.4, 1.4))]):
         a, m = C.make(ent, loc=(at[0], at[1], 0))
-        rc, Tc = B.compose(a, t0, n6, at, 180 + (at[0] - fx) * -12,
+        rc, Tc = B.compose(a, t0, n6, at, (at[0] - fx) * -12,
                            [('idle_still', 2.0 + k, 2.0 + k + 2.8, 0.3, 1.0), ('cheer', 1.0 + 0.1 * k, 4.6, 0.4, 1.0)], name='cheer%d' % k)
         B.write(rc, Tc, t0, 'cheer%d' % k)
         key_hidden([a, m], (t0, END))
