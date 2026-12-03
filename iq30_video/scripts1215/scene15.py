@@ -56,8 +56,8 @@ if SHOT == '3a':
     hc = bpy.data.objects['CAR_HEDGE']
     def camfn(f, uu):                         # pull back from the car in the hedge to the cars up on the sidewalk
         e = ease_out(uu)
-        pos = Vector((-2.6, 12.2, 1.35)).lerp(Vector((0.6, 4.2, 3.0)), e)
-        look = Vector((-5.9, 15.9, 0.75)).lerp(Vector((-5.4, 10.0, 0.6)), e)
+        pos = Vector((-1.2, 11.6, 1.7)).lerp(Vector((1.2, 3.6, 3.2)), e)
+        look = Vector((-5.6, 15.6, 0.8)).lerp(Vector((-5.4, 9.5, 0.6)), e)
         return pos, look, 26 - 4 * e
     make_cam(camfn, A0, A1)
 
@@ -99,7 +99,7 @@ if SHOT == '4':
             ac = Actor(role, items, A0, p, -90, Z)
         else:
             ac = stand(role, p, -90)
-        ac.tilt(fr(t_react), A1 + 6, -13, 6)          # head pulls back from the bowl (chin up = negative)
+        ac.tilt(fr(t_react), A1 + 6, -7, 6)          # head pulls back from the bowl (chin up = negative)
         ac.solve(); chars_add(ac)
         bw = Vector((x - 0.05, y, Z + 1.1))
         head_look(ac.a, range(A0, fr(t_react) + 1), lambda f, bw=bw: bw, lambda f: 0.8, max_pitch=30)
@@ -199,16 +199,18 @@ if SHOT in ('1b', '2'):
         Hs = headpos(fr(3.6)).copy()
         def camfn(f, uu):                     # slow push-in to his face as he sits up and wakes
             e = ease(uu)
-            pos = (Hs + Vector((1.9, 0.55, 0.15))).lerp(Hs + Vector((0.85, 0.3, 0.02)), e)
+            pos = (Hs + Vector((2.1, 0.6, 0.15))).lerp(Hs + Vector((1.2, 0.35, 0.04)), e)
             look = (Hs + Vector((0, 0, -0.35))).lerp(Hs + Vector((0, 0, -0.04)), ease(min(1, uu * 1.4)))
             return pos, look, 28 + 6 * e
     else:
         Hs = headpos(A0).copy()
         def camfn(f, uu):                     # reveal pan: from his face, out of the window, down to the street
-            e = ease(min(1.0, uu / 0.75))
-            pos = (Hs + Vector((0.85, 0.35, 0.05))).lerp(Hs + Vector((0.9, -0.1, 0.25)), ease(uu))
-            look = (Hs + Vector((0, 0, -0.04))).lerp(Vector((0.4, -8.0, -7.0)), e)
-            return pos, look, 32 - 10 * e
+            e = ease(min(1.0, max(0.0, (uu - 0.15) / 0.7)))   # his head turns first (eyes lead), then the camera follows his look
+            d = (WINP - Hs); d.z = 0; d.normalize()
+            out = WINP + d * 12.0 + Vector((0, 0, -9.5))        # the street below, seen through the window
+            pos = (Hs + Vector((1.2, 0.35, 0.04))).lerp(Hs + Vector((0.25, 0.0, 0.25)) + d * 0.3, ease(uu))
+            look = (Hs + Vector((0, 0, -0.02))).lerp(out, e)
+            return pos, look, 30 - 6 * e
     make_cam(camfn, A0, A1)
 
 # ====================================================================== bathroom (7a, 7b) - scene 2 set

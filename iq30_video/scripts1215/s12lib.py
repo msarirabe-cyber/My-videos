@@ -266,9 +266,12 @@ def glass_wall(x=LEDGE_X, y0=-5.2, y1=0.15, h=3.0):
     import bmesh
     alu = mat('win_alu', (0.08, 0.085, 0.09), rough=0.35, spec=0.5)
     g = bpy.data.materials.new('win_glass'); g.use_nodes = True; b = g.node_tree.nodes['Principled BSDF']
-    b.inputs['Base Color'].default_value = (0.9, 0.95, 1.0, 1); b.inputs['Roughness'].default_value = 0.03
-    b.inputs['Transmission Weight'].default_value = 1.0; b.inputs['IOR'].default_value = 1.05
+    # EEVEE: a transmission glass hides the objects behind it (only the world shows through) -> alpha glass
+    b.inputs['Base Color'].default_value = (0.85, 0.92, 1.0, 1); b.inputs['Roughness'].default_value = 0.05
+    b.inputs['Alpha'].default_value = 0.1
     if hasattr(g, 'surface_render_method'): g.surface_render_method = 'BLENDED'
+    if hasattr(g, 'blend_method'): g.blend_method = 'BLEND'
+    g.use_backface_culling = False
     out = []
     def box(nm, c, sz, m):
         bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0); bmesh.ops.scale(bm, vec=sz, verts=bm.verts)

@@ -70,7 +70,7 @@ if SHOT == '1':
     E = dog_eye(dg_)
     def camfn(f_, uu):
         e = ease_out(min(1.0, uu / 0.55)); c = ease(max(0.0, (uu - 0.55) / 0.45))
-        p0 = E + f * 0.5 + Vector((0, 0, 0.01)); p1 = E + f * 1.55 + Vector((0, 0, 0.42)) - Vector((f.y, -f.x, 0)) * 0.35
+        p0 = E + f * 0.5 + Vector((0, 0, 0.01)); p1 = E + f * 1.25 + Vector((0, 0, 0.36)) - Vector((f.y, -f.x, 0)) * 0.45
         p = p0.lerp(p1, e) + f * 0.12 * c                      # then a slow creep back
         look = E.lerp(E.lerp(Vector((LEDGE_X + 0.3, -3.2, 0.35)), 0.45), e) + Vector((0, 0, -0.05 * e))
         return p, look, 26 - 6 * e
