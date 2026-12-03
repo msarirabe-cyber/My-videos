@@ -4,6 +4,9 @@ import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); 
 import cast1011                                    # noqa: registers the new roles before shot34 loads cast34
 from shot34 import *                               # noqa
 import shot34
+# Actor.solve() already low-passes the spine/neck/head (smooth_upper) BEFORE props are fitted to the hands;
+# shot34.finish()'s extra smooth_heads() pass ran AFTER the fitting and moved hands (and the props on them) by 1-3 cm
+shot34.smooth_heads = lambda *a, **k: None
 import grip34
 import props1011 as P
 from sets1011 import *                             # noqa
