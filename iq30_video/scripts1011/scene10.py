@@ -65,7 +65,7 @@ if SHOT == '1':
     can, cp = P.make_can('CAN')
     attach(can, drk.a, 'Right', A0, in_hand(drk.a, 'Right', A0, (0.0, 0.085, -0.04), 0, 90)); others += cp
     grip34.autogrip(drk.a, 'Right', cp, list(range(A0, A1 + 1, 3)) + [A1])
-    seat(can, cp, drk.a, 'Right', A0, A1)
+    seat(can, cp, drk.a, 'Right', A0, A1, target=0.0006, sigma=0.5, passes=6)
     set_qa(grips=[[drk.a.name, 'Right', [o.name for o in cp], A0, A1]], contacts=[[drk.a.name, o.name] for o in cp])
     for ac, fc, seed in ((yel, 'scared', 3), (blu, 'scared', 4), (drk, 'shocked', 5)):
         faces.key(ac.ms, A0, fc); faces.blinks(ac.ms, A0, A1, FPS, base=fc, seed=seed); chars += ac.ms + ac.ex
