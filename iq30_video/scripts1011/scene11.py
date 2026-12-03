@@ -210,7 +210,6 @@ if SHOT == '5':
     gr.reach('Left', CAPF + 2, A1 + 10, WLg, None, None, 8)
     gr.orient('Right', CAPF + 5, A1 + 10, (0, 1.0, 0.0), (0, 0, 1.0), 10)   # keeps the cap on his upturned palm as the arm lowers
     gr.solve(); sc.frame_set(CAPF); bpy.context.view_layer.update()
-    take(cap[1][0], gr.a, 'Right', CAPF, Wc, s10lib._mn(gr.a, 'Right', CAPF).inverted() @ Wc)   # stays as navy set it; seat() settles it onto the palm
     show(cap[0][1], A0, CAPF); show(cap[1][1], CAPF); others += cap[0][1] + cap[1][1]
     # phone: slips out of grey's right hand as it rises for the shake, lands face-down by his feet
     ph = [P.make_phone('PHONE_%d' % i) for i in range(2)]
@@ -233,6 +232,8 @@ if SHOT == '5':
     for f in (SH1 + 2, CAPF - 3): finger_pose(nv.a, 'Right', f, {'Index': 20, 'Middle': 25, 'Ring': 30, 'Pinky': 35, 'Thumb': 8})
     finger_pose(nv.a, 'Left', CAPF + 1, {'Index': 0, 'Middle': 0, 'Ring': 0, 'Pinky': 0, 'Thumb': 0})   # lets go: fingers open wide
     for f in (CAPF + 9, A1): finger_pose(nv.a, 'Left', f, {'Index': 20, 'Middle': 25, 'Ring': 30, 'Pinky': 35, 'Thumb': 8})
+    sc.frame_set(CAPF); bpy.context.view_layer.update(); Wc = cap[0][0].matrix_world.copy()   # read once everything else is final
+    take(cap[1][0], gr.a, 'Right', CAPF, Wc, s10lib._mn(gr.a, 'Right', CAPF).inverted() @ Wc)   # stays as navy set it; seat() settles it onto the palm
     seat(cap[1][0], cap[1][1], gr.a, 'Right', CAPF, A1, fade=(2, 0))
     set_near([[gr.a.name, nv.a.name, SH0 - 6, CAPF + 12]])   # handshake + cap: arms reach across
     set_qa(grips=[[gr.a.name, 'Right', [o.name for o in ph[0][1]], A0, SR - 1], [nv.a.name, 'Left', [o.name for o in cap[0][1]], A0, CAPF - 1],
