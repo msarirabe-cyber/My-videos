@@ -14,8 +14,17 @@ if SET == 'store':
         area((x, 0, 3.6), (0, 0, 0), 3.0, 110, (1.0, 0.97, 0.92))
     # props on the counters for the still: gum, a bill, a stack, toilet roll in the open drawer B
     dr = lanes['B'][2]; dr.location.x += 0.26          # drawer B slid out toward cashier B, stuffed with leaves + a roll
-    l2, l2p = Pp.make_leaves('DRAWER_LEAVES', 45, 9, 0.24); l2.location = (REG_B[0] + 0.24, REG_B[1], COUNTER_Z + 0.012)
-    t2, t2p = Pp.make_toilet_roll('DRAWER_ROLL'); t2.location = (REG_B[0] + 0.3, REG_B[1] - 0.05, COUNTER_Z + 0.1); t2.rotation_euler.z = math.radians(70); t2.rotation_euler.x = math.radians(90)
+    l2, l2p = Pp.make_leaves('DRAWER_LEAVES', 30, 9, 0.16); l2.location = (REG_B[0] + 0.26, REG_B[1] - 0.14, COUNTER_Z + 0.012)
+    t2, t2p = Pp.make_toilet_roll('DRAWER_ROLL'); t2.location = (REG_B[0] + 0.26, REG_B[1] + 0.13, COUNTER_Z + 0.072); t2.rotation_euler.y = math.radians(90)
+    # check: no leaf touches the roll
+    bpy.context.view_layer.update()
+    import numpy as np
+    rc = t2.matrix_world.translation; near = 0
+    for lf in l2p[1:]:
+        for v in lf.data.vertices:
+            w = lf.matrix_world @ v.co
+            if abs(w.x - rc.x) < 0.065 and ((w.y - rc.y) ** 2 + (w.z - rc.z) ** 2) ** 0.5 < 0.065: near += 1
+    print('LEAF_ROLL_OVERLAP', near)
     g, gp = Pp.make_gum(); g.location = (4.85, -0.3, COUNTER_Z)
     b = Pp.make_bill('BILL_ONE', (0.45, 0.68, 0.42)); b.location = (4.85, -0.05, COUNTER_Z + 0.001)
     if VIEW == 'a': cam = camera((-1.0, -3.9, 1.65), (-1.0, 1.0, 1.1), 16)
