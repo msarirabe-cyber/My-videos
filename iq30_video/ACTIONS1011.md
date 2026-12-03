@@ -16,16 +16,16 @@ Calm standing upper body = idle_standing at 0-3.5 s or 10.5-13 s (idle_still swi
 | 10.3 | payer_roll | waits, then holds up a toilet roll | idle_standing -> pass_object (upper) | roll |
 | 10.3 | cashier_a | takes the leaves, drops them in the drawer | set_glass (upper) | leaves |
 | 10.4a | cashier_a | holds the roll, thumbs-up, nods, grins | set_glass -> buy_handover (arm forward) + thumb/fist pose + nod | roll (auto-grip) |
-| 10.4b | cashier_b | pushes the roll into a drawer full of leaves | two_hand_work (upper) | roll (both hands) |
+| 10.4b | cashier_b | pushes the roll into a drawer full of leaves | two_hand_work (upper) | roll (right palm flat on top, pushing it down; left hand on the drawer) |
 | 11.1 | talker_red | circles hands searching for a word, gives up, shrugs | talk_explain_b -> shrug -> idle_standing | nothing |
 | 11.1 | talker_green | scratches his head | comb_hair -> idle_standing | own hair |
 | 11.2a | talker_red | says the phrase proudly, chin up, smiling | idle_standing + chin-up head tilt + lip-sync | nothing |
 | 11.2b | talker_green | nods gravely | idle_standing + 2 nods | nothing |
 | 11.3 | circle of 5 | nod; two thumbs-up; red + blue high-five on "agrees" | idle_standing + nods; buy_handover (arm forward) + fist pose; high_five (upper) | palms meet |
 | 11.4 | cafe pairs | animated babble at high tables, taking turns | talk_explain / talk_explain_b (upper) + lip-sync babble | nothing |
-| 11.4 | waiter | walks up with a tray at his side, joins in | walk (whole body) -> talk_explain | tray (auto-grip) |
-| 11.5 | stranger_grey | phone slips from his hand face-down (forgotten); handshake; takes the cap | shake_hands_2 (upper) | phone, navy's hand, cap |
-| 11.5 | stranger_navy | handshake, hands his cap over | shake_hands_2 (upper) | grey's hand, cap |
+| 11.4 | waiter | walks up with a tray at his side, joins in | walk (whole body) -> talk_explain | tray tucked flat against the thigh, fingers along its rim (auto-grip) |
+| 11.5 | stranger_grey | phone slips from his hand face-down (forgotten); handshake; takes the cap | shake_hands_2 (upper) | phone, navy's hand, cap (received palm-up inside the crown, visor sideways) |
+| 11.5 | stranger_navy | handshake, hands his cap over | shake_hands_2 (upper) | grey's hand, cap (his hand inside the cap brings it in from above, sets it on grey's upturned palm, then slides down out of it) |
 
 Simplified (no clip): hug -> warm two-hand handshake + cap handed over (approved at stills); gum "scan" -> gum lies on
 the counter with a beep; sitting cafe -> standing high bistro tables (approved).
