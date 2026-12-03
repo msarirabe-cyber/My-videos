@@ -189,12 +189,12 @@ if SHOT == '5':
     CAPF = SH1 + 6
     MC = MS + Vector((0.0, 0.0, 0.03))
     nv.reach('Left', CAPF - 2, CAPF + 5, np.array(MC + Vector((0.0, 0.10, 0.02))), (0, -1.0, 0.0), (0, 0, -1.0), 7)
-    nv.reach('Left', CAPF + 2, CAPF + 7, np.array(MC + Vector((0.0, 0.10, 0.06))), (0, -1.0, 0.0), (0, 0, -1.0), 2)   # open hand eases up off the crown as it slides out
+    nv.reach('Left', CAPF + 1, CAPF + 7, np.array(MC + Vector((0.0, 0.11, 0.07))), (0, -1.0, 0.0), (0, 0, -1.0), 2)   # open hand eases up off the crown as it slides out
     nv.reach('Left', CAPF + 8, CAPF + 11, np.array(MC + Vector((0.0, 0.11, 0.15))), (0, -1.0, 0.3), (0, 0, -1.0), 5)   # lets go: hand lifts off the cap
     nv.solve()
     cap = [P.make_cap('CAP_%d' % i, (0.32, 0.26, 0.2)) for i in range(2)]
     COFF = (0.0, 0.085, -0.035)
-    attach(cap[0][0], nv.a, 'Left', A0, in_hand(nv.a, 'Left', A0, COFF, 90, 180))
+    attach(cap[0][0], nv.a, 'Left', A0, in_hand(nv.a, 'Left', A0, COFF, 0, 180))
     grip34.autogrip(nv.a, 'Left', cap[0][1], list(range(A0, CAPF, 3)) + [CAPF - 1])
     seat(cap[0][0], cap[0][1], nv.a, 'Left', A0, CAPF, sigma=0.5, passes=6)      # seated up to the hand-off, THEN copied
     sc.frame_set(CAPF); bpy.context.view_layer.update(); Wc = cap[0][0].matrix_world.copy()
