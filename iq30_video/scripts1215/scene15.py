@@ -114,8 +114,8 @@ if SHOT == '4':
 if SHOT == '5':
     # (role, at, heading, time the hands go up)
     who = [('think_a', (5.3, 1.0), -95, 13.15), ('think_b', (7.4, 3.6), -60, 13.6), ('think_c', (4.9, -3.2), -120, 14.0),
-           ('think_d', (-5.0, 2.2), 95, 14.35), ('diner_a', (7.9, -1.4), -80, 14.7), ('walker_b', (-4.6, -2.6), 70, 15.0),
-           ('walker_c', (6.2, 6.4), -100, 15.2), ('diner_b', (-5.6, 6.0), 110, 15.35), ('walker_a', (4.4, -7.0), -70, 15.5)]
+           ('think_d', (-5.0, 2.2), 95, 14.35), ('diner_a', (7.9, -1.4), -80, 14.7), ('walker_b', (-8.2, -2.6), 70, 15.0),
+           ('walker_c', (6.2, 6.4), -100, 15.2), ('diner_b', (-8.2, 6.0), 110, 15.35), ('walker_a', (4.4, -7.0), -70, 15.5)]
     acts = []
     for role, p, hd, tu in who:
         pre = max(0.05, tu - 12.6 - 0.3)
@@ -137,7 +137,7 @@ if SHOT == '6':
     bathm, B = bath_behind_window(bld, WIN_Y, 6.2); setm += bathm
     off = B['off']
     # "You" in his bathroom, grinning at the window, toothbrush in his fist
-    you = Actor('you', [dict(clip='idle_standing', start=0.6, end=0.6 + NF / FPS + 0.3)], A0, (B['inner'] + 0.35, WIN_Y), -90, B['floor'])
+    you = Actor('you', [dict(clip='idle_standing', start=0.6, end=0.6 + NF / FPS + 0.3)], A0, (B['inner'] + 0.9, WIN_Y), -90, B['floor'])   # behind the wash basin under the window
     you.solve(); chars_add(you); you_fist(you.a, A0, A1)
     tb = make_toothbrush('TB6'); sm = make_blob((0, 0, 0), 0.18); sm.parent = tb; sm.location = (0.178, 0, 0.012); sm.scale = (1.6, 0.9, 0.5)
     tb.rotation_mode = 'QUATERNION'
@@ -148,8 +148,8 @@ if SHOT == '6':
     L = bpy.data.objects.new('BATHL', bpy.data.lights.new('BATHL', 'AREA')); sc.collection.objects.link(L)
     L.data.energy = 22; L.data.size = 1.2; L.data.color = (1.0, 0.95, 0.88); L.location = (B['inner'] + 0.9, WIN_Y, B['floor'] + 2.3)
     # commuters walk off to work along both sidewalks
-    walk = [('walker_a', (4.6, -10.5), (0, 1)), ('walker_b', (6.4, -2.5), (0, -1)), ('walker_c', (-5.0, -9.0), (0, 1)),
-            ('think_a', (5.4, -14.0), (0, 1)), ('walker_e', (-4.6, -3.0), (0, -1))]
+    walk = [('walker_a', (4.6, -10.5), (0, 1)), ('walker_b', (6.4, -2.5), (0, -1)), ('walker_c', (-8.0, -9.0), (0, 1)),
+            ('think_a', (5.4, -14.0), (0, 1)), ('walker_e', (-8.6, 1.0), (0, -1))]
     for i, (role, p, d) in enumerate(walk):
         clip = ('walk', 'walk_casual', 'walk_basic', 'walk_casual', 'walk')[i]
         a, ms, ex, res = person_travel(role, [dict(clip=clip, start=0.3 + 0.2 * i, end=0.3 + 0.2 * i + NF / FPS + 0.3)], A0, p, d, A0 + 2, A1 - 2, Z)
