@@ -193,7 +193,7 @@ if SHOT in ('1b', '2'):
     HB = [b.name for b in a.pose.bones if mocap.canonical(b.name) == 'Head'][0]
     WINP = Vector((-0.6, -2.7, 1.3))
     if SHOT == '2':
-        head_look(a, range(fr(4.2), A1 + 1), lambda f: Vector((-0.4, -4.0, 0.6)), lambda f: ease((f - fr(4.35)) / 8.0), max_yaw=75, max_pitch=25)
+        head_look(a, range(fr(4.2), A1 + 1), lambda f: Vector((-0.4, -4.0, 1.05)), lambda f: ease((f - fr(4.35)) / 8.0), max_yaw=75, max_pitch=25)
     def headpos(f):
         sc.frame_set(f); return a.matrix_world @ a.pose.bones[HB].head
     if SHOT == '1b':
@@ -208,10 +208,13 @@ if SHOT in ('1b', '2'):
         def camfn(f, uu):                     # reveal pan: from his face, out of the window, down to the street
             e = ease(min(1.0, max(0.0, (uu - 0.15) / 0.7)))   # his head turns first (eyes lead), then the camera follows his look
             d = (WINP - Hs); d.z = 0; d.normalize()
-            out = WINP + d * 12.0 + Vector((0, 0, -9.5))        # the street below, seen through the window
-            pos = (Hs + Vector((1.2, 0.35, 0.04))).lerp(Hs + Vector((0.25, 0.0, 0.25)) + d * 0.3, ease(uu))
+            out = WINP + d * 10.0 + Vector((0, 0, -1.2))        # out of the window: the street buildings opposite
+            side = Vector((-d.y, d.x, 0))
+            if side.dot(Vector((1.2, 0.35, 0))) < 0: side = -side
+            # orbit from his face (profile) round behind his shoulder, then the eye travels with his look out of the window
+            pos = (Hs + Vector((1.2, 0.35, 0.04))).lerp(Hs - d * 0.6 + side * 0.32 + Vector((0, 0, 0.12)), ease(uu))
             look = (Hs + Vector((0, 0, -0.02))).lerp(out, e)
-            return pos, look, 30 - 6 * e
+            return pos, look, 30 - 4 * e
     make_cam(camfn, A0, A1)
 
 # ====================================================================== bathroom (7a, 7b) - scene 2 set

@@ -65,7 +65,7 @@ def street_cars():
         c = load_car(k, 'CAR_%d' % i, col); c.scale = (1.7,) * 3; c.location = (x, y, Z); c.rotation_euler.z = math.radians(hd); cars.append(c)
     hedge = make_hedge('HEDGE', (-6.35, 16.5, Z), 8.0, depth=1.1, height=1.35)
     c = load_car('coupe2', 'CAR_HEDGE', (0.85, 0.85, 0.88)); c.scale = (1.7,) * 3
-    c.location = (-4.75, 15.2, Z); c.rotation_euler.z = math.radians(242)   # nose (-Y local) points to -X: front half buried in the hedge
+    c.location = (-5.35, 15.5, Z); c.rotation_euler.z = math.radians(242)   # nose (-Y local) points to -X: front half buried in the hedge
     cars.append(c)
     bpy.context.view_layer.update()
     return cars, [hedge]

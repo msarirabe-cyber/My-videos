@@ -30,3 +30,16 @@
 
 - The moves alternate: crane / push / pan / pull / track / push-diagonal / pull+crane / pan+rise / slide / push.
 - 7a slide -> 7b push. There is never the same move twice in a row.
+
+## Revisions after the STEP-8 test sheets (2026-12-03)
+- 2: orbit from his profile round behind his shoulder, then the eye follows his look OUT of the window to the
+  buildings opposite (was: dived down to the floor / fire escape). His gaze target raised to window height.
+- 3a: hedge car turned round (nose buried in the hedge, rear to camera) and moved 0.6 m deeper; hedge now has
+  box-projected UVs + stronger leaf noise + bigger displacement (no flat green box).
+- 6: the old window was hidden behind the shop awnings and the bathroom sat OUTSIDE the facade. Now: window on the
+  upper floor (floor 6.2), hole cut with a boolean through the facade (outer face x 10.27) and through the
+  building's fake interior, bevelled white window frame, bathroom 'You' room right behind it (window-side wall
+  faces cut, a stray plant-pot piece of the bath kit hidden), 1 stray giant street-kit triangle pruned.
+  Camera: low among the commuters looking at the shop fronts -> crane up + pan to the window, landing ~19.2 s,
+  'You' grinning chest-up in the window with the toothbrush.
+- Debug aid: env S15_DBGCAM="px,py,pz,lx,ly,lz,lens" fixes the camera (tests only, s15lib.make_cam).
