@@ -200,7 +200,9 @@ if SHOT == '5':
     cv = [cap[0][0].matrix_world @ v.co for v in cap[0][0].data.vertices]
     cc = sum(cv, Vector()) / len(cv); cbot = min(v.z for v in cv)
     # grey's right hand comes in palm-UP under the (hollow) cap and navy sets it down into it
-    gr.reach('Right', CAPF - 3, CAPF + 5, np.array((cc.x, cc.y - 0.075, cbot + 0.004)), (0, 1.0, 0.0), (0, 0, 1.0), 10)
+    gr.reach('Right', CAPF - 3, CAPF + 5, np.array((cc.x, cc.y - 0.12, cbot + 0.004)), (0, 1.0, 0.0), (0, 0, 1.0), 10)   # cap sits out on his fingers, rim clear of the wrist
+    WLg = np.array([gr.wrist('Left', f) for f in range(gr.f0, gr.f0 + len(gr.res.M))]); WLg[:, 0] -= 0.07   # his other hand stays out to his side, clear of the cap
+    gr.reach('Left', CAPF + 2, A1 + 10, WLg, None, None, 8)
     gr.orient('Right', CAPF + 5, A1 + 10, (0, 1.0, 0.0), (0, 0, 1.0), 10)   # keeps the cap on his upturned palm as the arm lowers
     gr.solve(); sc.frame_set(CAPF); bpy.context.view_layer.update()
     take(cap[1][0], gr.a, 'Right', CAPF, Wc, s10lib._mn(gr.a, 'Right', CAPF).inverted() @ Wc)   # stays as navy set it; seat() settles it onto the palm
