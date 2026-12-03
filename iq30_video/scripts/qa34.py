@@ -46,6 +46,7 @@ contact_ok = json.loads(sc.get('contacts', '[]'))   # [[arm, obj], ...] intended
 GROUND_PREFIX = ('GROUND', 'ROAD', 'WALK', 'CWALK', 'CORNER', 'JUNCTION', 'CROSS', 'ZEBRA', 'HW_WALK', 'HIGHWAY', 'LOT_SLAB', 'GRADINI', 'struttura', 'Plane', 'YOU_CAR_seat', 'STRETCHER_mattress', 'AMB_FLOOR')
 grounds = [o for o in statics if o.name.startswith(GROUND_PREFIX)]
 slides = json.loads(sc.get('slides', '{}'))
+near_ok = json.loads(sc.get('near', '[]'))         # [[arm_a, arm_b, f0, f1]] intended reaches (hand-offs, handshake)
 pen = {}
 def inside(t, p):
     # ray parity in 3 directions; inside only if all three agree (robust to open/flipped shells)
@@ -90,7 +91,9 @@ for f in range(F0, F1 + 1):
             d['knee'][s].append(math.degrees((kn - hp).angle(an - kn)) if (kn - hp).length * (an - kn).length > 0 else 0)
             hb = a.pose.bones[canon(a, s + 'Hand')]; fb = a.pose.bones[canon(a, s + 'ForeArm')]
             d['wrist'][s].append(math.degrees((W.to_3x3() @ hb.y_axis).angle(W.to_3x3() @ fb.y_axis)))
-        hh = float(P[:, 2].max() - P[:, 2].min())          # standing height = the tallest frame (a stride or bend is lower)
+        hz = (W @ a.pose.bones[canon(a, 'Head')].head)    # head-top height (a raised arm is not height); tallest frame
+        top = P[(np.linalg.norm(P[:, :2] - np.array(hz[:2]), axis=1) < 0.16) & (P[:, 2] > hz.z - 0.05)]
+        hh = float((top[:, 2].max() if len(top) else P[:, 2].max()) - P[:, 2].min())
         if d['height'] is None or hh > d['height']: d['height'] = hh
     # intersections every frame: character points inside other characters / statics (> 1 mm)
     for a in arms:
@@ -123,6 +126,7 @@ for f in range(F0, F1 + 1):
     for i, a in enumerate(vis_arms):
         for b in vis_arms[i + 1:]:
             if [a.name, b.name] in contact_ok or [b.name, a.name] in contact_ok: continue
+            if any({a.name, b.name} == {x, y} and g0 <= f <= g1 for x, y, g0, g1 in near_ok): continue
             def body(c):                       # bodies only: hands passing an object may come close (scan 5 still catches touching)
                 P_ = cache[c.name]
                 for sd in ('Left', 'Right'):

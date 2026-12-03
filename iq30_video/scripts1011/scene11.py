@@ -125,6 +125,7 @@ if SHOT == '3':
     for ac in (rd, bl):
         for f in (A0, pk - 5, pk + 5, A1): finger_pose(ac.a, 'Right', f, {'Index': 8, 'Middle': 8, 'Ring': 10, 'Pinky': 12, 'Thumb': 5})
     set_qa(contacts=[[x.a.name, m.name] for x, y in ((rd, bl), (bl, rd)) for m in y.ms + y.ex])   # palms meet (high-five)
+    set_near([[rd.a.name, bl.a.name, pk - 10, pk + 10]])
     for i, (role, ac) in enumerate(acts.items()):
         faces.key(ac.ms, A0, 'smile'); faces.blinks(ac.ms, A0, A1, FPS, base='smile', seed=40 + i)
         chars += ac.ms + ac.ex
@@ -138,8 +139,8 @@ if SHOT == '3':
 
 if SHOT == '4':
     T1, T2 = CAFE_TABLES[1], CAFE_TABLES[2]
-    pairs = [('cafe_brown', (T1[0], T1[1] - 0.70), 180, 'talk_explain', 2.0), ('cafe_teal', (T1[0], T1[1] + 0.70), 0, 'talk_explain_b', 4.5),
-             ('cafe_maroon', (T2[0], T2[1] - 0.70), 180, 'talk_explain_b', 9.6), ('cafe_purple', (T2[0], T2[1] + 0.70), 0, 'talk_explain', 6.0)]
+    pairs = [('cafe_brown', (T1[0], T1[1] - 0.74), 180, 'talk_explain', 2.0), ('cafe_teal', (T1[0], T1[1] + 0.74), 0, 'talk_explain_b', 4.5),
+             ('cafe_maroon', (T2[0], T2[1] - 0.74), 180, 'talk_explain_b', 9.6), ('cafe_purple', (T2[0], T2[1] + 0.74), 0, 'talk_explain', 6.0)]
     acts = []
     for i, (role, p, hd, clip, s0) in enumerate(pairs):
         ac = Actor(role, [dict(clip=clip, start=s0, end=s0 + NF / FPS + 0.2)], A0, p, hd, Z)
@@ -150,10 +151,10 @@ if SHOT == '4':
             if (k % 2 == 0) == talk_first: babble(ac.ms, fa, fb, 0.4 * i, 'smile', 'talk half', 'smile talk')
             else: faces.key(ac.ms, fa, 'smile'); faces.key(ac.ms, fa + 14, 'blink'); faces.key(ac.ms, fa + 18, 'smile')
     # waiter: walks in from the curb carrying a tray at his side (left hand on the rim), stops at table 2, joins in
-    wa_at = (6.05, -0.47)              # strolls along the sidewalk up to table 2's road-side edge (~7.2, 1.45)
+    wa_at = (5.98, -0.42)              # strolls along the sidewalk up to table 2's road-side edge (~7.2, 1.45)
     a, ms, ex, res = person_travel('waiter', [dict(clip='walk', start=1.2, end=2.5), dict(clip='talk_explain', start=11.0, end=13.6, blend=0.45)],
                                    A0, wa_at, (1.05, 2.0), A0 + 2, A0 + 30, Z)
-    settle(a, ms, res, Z); upright(a, range(res.frames[0], res.frames[1] + 1)); free_fingers(a, A0)
+    settle(a, ms, res, Z); upright(a, range(res.frames[0], res.frames[1] + 1)); smooth_upper(a); free_fingers(a, A0)
     sc.frame_set(A1); print('WAITER', [tuple(round(v, 2) for v in res.hips[k]) for k in (0, 30, len(res.hips) - 1)])
     tray = P.make_tray('TRAY'); tp = [tray]; attach(tray, a, 'Left', A0, in_hand(a, 'Left', A0, (0.0, 0.07, -0.01), 0, 90)); others += tp
     grip34.autogrip(a, 'Left', tp, list(range(A0, A1 + 1, 3)) + [A1])
@@ -184,7 +185,7 @@ if SHOT == '5':
     # cap: navy's left hand -> grey's right hand right after the shake
     CAPF = SH1 + 6
     MC = MS + Vector((0.0, 0.0, 0.03))
-    gr.reach('Right', CAPF - 2, CAPF + 2, np.array(MC + Vector((0.0, -0.13, 0))), (0, 1.0, 0.1), (0, 0, -1.0), 6)
+    gr.reach('Right', CAPF - 2, CAPF + 2, np.array(MC + Vector((0.0, -0.105, 0))), (0, 1.0, 0.1), (0, 0, -1.0), 6)
     nv.reach('Left', CAPF - 2, CAPF + 2, np.array(MC + Vector((0.0, 0.10, 0.02))), (0, -1.0, 0.0), (0, 0, -1.0), 7)
     gr.solve(); nv.solve()
     cap = [P.make_cap('CAP_%d' % i, (0.32, 0.26, 0.2)) for i in range(2)]
@@ -215,6 +216,7 @@ if SHOT == '5':
     for f in (CAPF + 2, A1): finger_pose(nv.a, 'Left', f, {'Index': 20, 'Middle': 25, 'Ring': 30, 'Pinky': 35, 'Thumb': 8})
     seat(ph[0][0], ph[0][1], gr.a, 'Right', A0, SR - 1, fade=(0, 2)); seat(cap[0][0], cap[0][1], nv.a, 'Left', A0, CAPF - 1, fade=(0, 2))
     seat(cap[1][0], cap[1][1], gr.a, 'Right', CAPF, A1, fade=(2, 0))
+    set_near([[gr.a.name, nv.a.name, SH0 - 6, CAPF + 8]])   # handshake + cap: arms reach across
     set_qa(grips=[[gr.a.name, 'Right', [o.name for o in ph[0][1]], A0, SR - 1], [nv.a.name, 'Left', [o.name for o in cap[0][1]], A0, CAPF - 1],
                   [gr.a.name, 'Right', [o.name for o in cap[1][1]], CAPF, A1]], contacts=[[x.a.name, m.name] for x, y in ((gr, nv), (nv, gr)) for m in y.ms + y.ex])   # handshake
     # mid-babble when we join them, then warm smiles; grins at the cap

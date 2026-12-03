@@ -72,7 +72,7 @@ if SHOT == '2':
     cust = Actor('gum_customer', [dict(clip='buy_handover', start=2.0, end=3.4),
                                   dict(clip='buy_handover', start=1.4, end=2.85, blend=0.35),
                                   dict(clip='buy_handover', start=2.85, end=3.35, blend=0.3),
-                                  dict(clip='palm_pilot', start=1.9, end=4.2, blend=0.4)], A0, (4.40, 0.15), 90)
+                                  dict(clip='palm_pilot', start=1.9, end=4.2, blend=0.4)], A0, (4.32, 0.15), 90)
     cash = Actor('cashier_a', [dict(clip='set_glass', start=1.03, end=2.95),
                                dict(clip='two_hand_work', start=1.6, end=2.4, blend=0.35),
                                dict(clip='set_glass', start=3.95, end=6.3, blend=0.35)], A0, (5.91, 0.03), -90)
@@ -125,6 +125,7 @@ if SHOT == '2':
                   [cash.a.name, 'Left', [stk[0].name], A0, S3 - 1], [cash.a.name, 'Right', [stk[1].name], S3, S4 - 1],
                   [cust.a.name, 'Right', [stk[2].name], S4, A1]],
            contacts=[[a.name, o] for a in (cust.a, cash.a) for o in ['BILL_C', 'BILL_K', 'GUM'] + [s.name for s in stk]])
+    set_near([[cust.a.name, cash.a.name, S1 - 8, S1 + 8], [cust.a.name, cash.a.name, S4 - 8, S4 + 8]])   # hand-offs across the counter
     faces.key(cust.ms, A0, 'neutral'); faces.blinks(cust.ms, A0, S4 - 4, FPS, seed=6)
     faces.key(cust.ms, S4 + 4, 'shocked'); faces.key(cust.ms, S4 + 12, 'big grin')
     faces.key(cash.ms, A0, 'smile'); faces.blinks(cash.ms, A0, A1, FPS, base='smile', seed=7)
@@ -150,9 +151,9 @@ def drawer_open(k, f_open, d):
 if SHOT == '3':
     MEET = Vector((5.29, 0.12, 1.30))
     p1 = Actor('payer_leaves', [dict(clip='buy_handover', start=1.85, end=3.4), dict(clip='buy_handover', start=4.4, end=6.0, blend=0.4),
-                                dict(clip='idle_standing', start=0.5, end=2.1, blend=0.4)], A0, (4.40, 0.15), 90)
+                                dict(clip='idle_standing', start=0.5, end=2.1, blend=0.4)], A0, (4.32, 0.15), 90)
     p2 = Actor('payer_bills', [dict(clip='pay_handover', start=3.05, end=7.2)], A0, (4.30, -0.78), 124)
-    p3 = Actor('payer_roll', [dict(clip='idle_standing', start=0.6, end=3.0), dict(clip='pass_object', start=0.1, end=2.3, blend=0.4)], A0, (4.20, -1.58), 142)
+    p3 = Actor('payer_roll', [dict(clip='idle_standing', start=0.6, end=3.0), dict(clip='pass_object', start=0.1, end=2.3, blend=0.4)], A0, (4.12, -1.66), 142)
     cash = Actor('cashier_a', [dict(clip='set_glass', start=0.85, end=4.9)], A0, (6.0, 0.03), -90)
     cb = Actor('cashier_b', [dict(clip='idle_standing', start=0.0, end=4.2)], A0, (3.66, -0.24), -90)
     cb.nod(A0 + 30, 1, 4, 0.8)
@@ -162,7 +163,7 @@ if SHOT == '3':
     S1 = closest(fr(7.6), fr(8.3)); print('HANDOFF', S1)
     u = np.array([1.0, 0, 0])
     p1.reach('Right', S1 - 3, S1 + 3, np.array(MEET) - u * 0.10, u, (0, 0, -1), 7)
-    cash.reach('Right', S1 - 3, S1 + 3, np.array(MEET) + u * 0.17, -u, (0, 0, -1), 7)
+    cash.reach('Right', S1 - 3, S1 + 3, np.array(MEET) + u * 0.10, -u, (0, 0, -1), 7)   # his fingers ON the leaves at the hand-off
     for ac in (p1, p2, p3, cash): ac.solve()
     for o in cb.ms + cb.ex: o.hide_render = True      # cashier B only matters in 4b (here he'd read as part of the queue)
     DR = drawer_open('A', A0, 0.17)
@@ -184,7 +185,7 @@ if SHOT == '3':
     others += lv[0][1] + lv[1][1] + lv[2][1]
     # fan of play bills (payer 2, right hand); toilet roll (payer 3, left hand)
     fan, fp = P.make_fan('FAN'); attach(fan, p2.a, 'Right', A0, in_hand(p2.a, 'Right', A0, (0.0, 0.10, -0.02), 0)); others += fp
-    roll, rp = make_toilet_roll('ROLL3'); attach(roll, p3.a, 'Left', A0, in_hand(p3.a, 'Left', A0, (0.0, 0.10, -0.06), 0, 90)); others += rp
+    roll, rp = make_toilet_roll('ROLL3'); attach(roll, p3.a, 'Left', A0, in_hand(p3.a, 'Left', A0, (0.0, 0.10, -0.088), 0, 90)); others += rp
     grip34.autogrip(p1.a, 'Right', lv[0][1][1:], list(range(A0, S1, 3)) + [S1 - 1])
     grip34.autogrip(cash.a, 'Right', lv[1][1][1:], list(range(S1, SD, 2)) + [SD - 1])
     grip34.autogrip(p2.a, 'Right', fp[1:], list(range(A0, A1 + 1, 3)) + [A1])
@@ -193,6 +194,7 @@ if SHOT == '3':
     for f in (SD + 2, A1): finger_pose(cash.a, 'Right', f, {'Index': 25, 'Middle': 28, 'Ring': 32, 'Pinky': 35, 'Thumb': 10})
     seat(lv[0][0], lv[0][1][1:], p1.a, 'Right', A0, S1 - 1, fade=(0, 2)); seat(lv[1][0], lv[1][1][1:], cash.a, 'Right', S1, SD - 1, fade=(2, 2))
     seat(fan, fp[1:], p2.a, 'Right', A0, A1); seat(roll, rp, p3.a, 'Left', A0, A1)
+    set_near([[p1.a.name, cash.a.name, S1 - 8, S1 + 8]])
     set_qa(grips=[[p1.a.name, 'Right', [o.name for o in lv[0][1][1:]], A0, S1 - 1], [cash.a.name, 'Right', [o.name for o in lv[1][1][1:]], S1, SD - 1],
                   [p2.a.name, 'Right', [o.name for o in fp[1:]], A0, A1], [p3.a.name, 'Left', [o.name for o in rp], A0, A1]])
     for ac, fc, seed in ((p1, 'neutral', 11), (p2, 'neutral', 12), (p3, 'neutral', 13)):
@@ -221,7 +223,7 @@ if SHOT == '4a':
     cash.nod(fr(12.0), 1, 7, 0.6); cash.solve(); cb.solve()
     DR = drawer_open('A', A0, 0.17)
     lv, lvp = P.make_leaves('LEAVES_A', 16, 11, 0.07); lv.location = DR + Vector((0, 0.08, 0)); others += lvp
-    roll, rp = make_toilet_roll('ROLL4'); attach(roll, cash.a, 'Left', A0, in_hand(cash.a, 'Left', A0, (0.0, 0.10, -0.06), 0, 90)); others += rp
+    roll, rp = make_toilet_roll('ROLL4'); attach(roll, cash.a, 'Left', A0, in_hand(cash.a, 'Left', A0, (0.0, 0.10, -0.088), 0, 90)); others += rp
     grip34.autogrip(cash.a, 'Left', rp, list(range(A0, A1 + 1, 3)) + [A1])
     T_UP = fr(11.75)
     finger_pose(cash.a, 'Right', A0, {'Index': 20, 'Middle': 25, 'Ring': 30, 'Pinky': 35, 'Thumb': 8})
@@ -241,7 +243,7 @@ if SHOT == '4a':
     make_cam(camfn, A0, A1)
 
 if SHOT == '4b':
-    cb = Actor('cashier_b', [dict(clip='two_hand_work', start=1.2, end=4.0)], A0, (3.80, -0.24), -90)
+    cb = Actor('cashier_b', [dict(clip='two_hand_work', start=1.2, end=4.0)], A0, (3.88, -0.24), -90)
     DR = drawer_open('B', A0, 0.17)
     # overflowing drawer: three layers of leaves, some spilling onto the counter; the roll is pushed into them
     for i, (dz, n, sp) in enumerate(((0.012, 30, 0.16), (0.05, 26, 0.15), (0.085, 18, 0.12))):
@@ -256,7 +258,7 @@ if SHOT == '4b':
         pass
     sc.frame_set(A0)
     for side, sgn in (('Right', 1), ('Left', -1)):
-        tgt = np.array([list(RT0.lerp(RT1, ease((f - (A0 + 8)) / 30.0)) + Vector((0.05, sgn * 0.088, 0.0))) for f in range(A0, A0 + len(cb.res.M))])
+        tgt = np.array([list(RT0.lerp(RT1, ease((f - (A0 + 8)) / 30.0)) + Vector((0.05, sgn * 0.078, 0.0))) for f in range(A0, A0 + len(cb.res.M))])
         cb.reqs.append((side, A0, A1 + 10, tgt, (-1.0, 0, -0.4), (0, -sgn, 0), 1))
     cb.solve()
     grip34.autogrip(cb.a, 'Right', rp, list(range(A0, A1 + 1, 3)) + [A1]); grip34.autogrip(cb.a, 'Left', rp, list(range(A0, A1 + 1, 3)) + [A1])

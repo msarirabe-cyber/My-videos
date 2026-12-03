@@ -266,7 +266,7 @@ def smooth_pose(res, sigma=1.6, skip=('Hips',)):
         M[:, i] = mocap.quat_to_mat(qs)
     res.M = M
 
-def seat(root, parts, a, side, f0, f1, target=0.0012, sigma=1.0, rad=0.22, fade=(0, 0), passes=3):
+def seat(root, parts, a, side, f0, f1, target=0.0012, sigma=0.8, rad=0.22, fade=(0, 0), passes=4):
     for _ in range(passes): _seat(root, parts, a, side, f0, f1, target, sigma, rad, fade)
 
 def _seat(root, parts, a, side, f0, f1, target, sigma, rad, fade):
@@ -292,12 +292,12 @@ def _seat(root, parts, a, side, f0, f1, target, sigma, rad, fade):
                 if (p - hw).length > rad: continue
                 loc, nrm, _, d = t.find_nearest(p)
                 if loc is None: continue
-                if solid and (p - loc).dot(nrm) < 0:           # hand skin INSIDE the object: push the object off it
-                    if 0.03 > d > deep[0]: deep = (d, nrm.copy())
+                if solid and d > 0.0005 and _inside(t, p):     # hand skin INSIDE the object (3-ray parity, as the QA scan): push it off
+                    if 0.03 > d > deep[0]: deep = (d, (p - loc).normalized())   # move the surface past p: no normals needed
                 elif d < best[0]: best = (d, p, loc)
             e.to_mesh_clear()
         d, p, loc = best; tg = target if solid else max(target, 0.0025)
-        if deep[1] is not None and deep[0] > 0.0005: deltas.append(np.array(-deep[1] * (deep[0] + target)))
+        if deep[1] is not None and deep[0] > 0.0005: deltas.append(np.array(deep[1] * (deep[0] + target)))
         else: deltas.append(np.zeros(3) if p is None or d <= tg + 0.0004 else np.array((p - loc).normalized() * (d - tg)))
     D = np.array(deltas); r = int(3 * sigma) + 1
     if len(D) > 2 * r + 2:
@@ -313,7 +313,7 @@ def _seat(root, parts, a, side, f0, f1, target, sigma, rad, fade):
         root.location = base[k][0] + base[k][1] @ Vector(D[k]); root.keyframe_insert('location', frame=f)
     print('SEAT', root.name, 'max move %.1f mm' % (np.linalg.norm(D, axis=1).max() * 1000))
 
-def smooth_upper(a, sigma=1.3):
+def smooth_upper(a, sigma=1.6):
     """last pass after nods / upright: Gaussian low-pass on the keyed rotation channels of every upper-body bone
     (spine, neck, head, arms; not hips/legs, which keep their foot plants) - removes single-frame pops."""
     act = a.animation_data.action
@@ -335,3 +335,20 @@ def smooth_upper(a, sigma=1.3):
             fc.keyframe_points.foreach_set('co', np.stack([np.arange(f0, f1 + 1), qs[:, i]], 1).ravel().astype(np.float32))
             for kp in fc.keyframe_points: kp.interpolation = 'LINEAR'
             fc.update()
+
+def _inside(t, p):
+    """point inside a closed mesh BVH: odd hit count on all three rays (same test as the QA scan)."""
+    votes = 0
+    for dvec in (Vector((0, 0, 1)), Vector((1, 0.13, 0.07)), Vector((-0.2, -1, 0.11))):
+        n, o = 0, Vector(p)
+        for _ in range(40):
+            h = t.ray_cast(o, dvec)
+            if h[0] is None: break
+            n += 1; o = h[0] + dvec * 1e-4
+        votes += n % 2
+    return votes == 3
+
+def set_near(items):
+    """spacing-scan exceptions for intended reaches (hand-offs, handshake, high-five): [[arm_a, arm_b, f0, f1], ...]"""
+    import json
+    sc = bpy.context.scene; sc['near'] = json.dumps(json.loads(sc.get('near', '[]')) + [list(i) for i in items])
