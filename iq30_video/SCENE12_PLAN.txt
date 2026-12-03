@@ -1,0 +1,18 @@
+POV: THE WHOLE WORLD HAS 30 IQ - SCENE 12 "4:00 PM - ANIMALS" - SHOT PLAN
+Voice: scene12_animals_voice.mp3 (20.19 s). Times from Whisper - re-check. Scene length 21.00 s.
+16:9, PS1 look, HARD CUTS, gentle purposeful camera inside each shot, never still, no motion blur, never the same move twice in a row. Late-afternoon daylight (warm). No text anywhere. Animals move like real animals (real animal motion, nothing floats, nothing goes through anything). No injuries, no gore.
+
+1. 0.00-3.30 "And then the animals notice." FOCUS: the dog's eyes.
+   Extreme close on a German shepherd's eyes widening, ears snapping up; slow pull-back reveals him on a living-room rug. ~1.6 ("animals") two crows on the window ledge and a raccoon outside the glass turn their heads too, all looking the same way.
+2a. 3.30-5.90 "A dog watches his owner try to eat the remote" FOCUS: the owner and the remote.
+   Over the dog's shoulder: the owner on the couch gnaws the TV remote like a corn cob, then holds it up with tooth marks, satisfied. Slow push-in on the owner.
+2b. 5.90-9.90 "and for the first time ever, the dog is the smartest one in the house." FOCUS: the dog.
+   Low angle on the dog: he turns his head to the camera and gives a deadpan stare, slow blink; behind him the owner tries to put the remote into the toaster. Slow tilt up the dog's body to his face.
+3. 9.90-12.40 "Crows start stealing from stores." FOCUS: the crows.
+   Shop front on the street: a flock of crows fly out of the open door carrying blank snack bags and a sandwich; the shopkeeper waves politely at them. Object-follow: the camera rises with the crows up and out of frame.
+4. 12.40-16.30 "A raccoon opens a trash can, then a fridge, then a restaurant." FOCUS: the raccoon.
+   One side-tracking shot following the raccoon along an alley: ~13.4-14.2 he lifts a trash can lid; ~14.7-15.0 he opens a fridge standing in the alley; ~15.6-16.0 he pushes open a restaurant's back door and walks in like a customer. Camera runs alongside him in profile.
+5. 16.30-21.00 "By 5 PM, the animals are basically running the neighborhood." FOCUS: the animals in charge.
+   Wide street: the raccoon sits behind a shop counter as the cashier; crows line the power wires watching; a horse blocks the road and a cow strolls across the crosswalk; humans queue obediently in front of the dog, who sits on a bench like a boss. Crane up and back, still moving on the last frame (voice ends 19.74).
+
+FACES: calm and neutral; the dog's deadpan stare is the only big expression.

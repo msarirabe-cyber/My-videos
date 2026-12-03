@@ -26,4 +26,12 @@ Richest man's face (scene 8): the owner's own photo face sheet (upload "milliona
 "psx man" (https://skfb.ly/p897x) by petya-petyavich is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: recoloured trousers (extras).
 "High School Character | PS1 PSX" (https://skfb.ly/pNXuE) by crimsongcat is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: re-clothed / recoloured (extras).
 "Lopwoly rigged hand in PSX/PS1 style" (https://skfb.ly/oABs6) by Alexander Snitko is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: posed to pinch a toenail clipping.
+Low poly convenience store interior: no credit required (per owner). Modified: packaging/sign text removed, PS1-style textures.
 Motion capture: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), created with funding from NSF EIA-0196217.
+
+## Scenes 12-15 models
+- "Low-poly Racoon Run Animation" (https://skfb.ly/6RG6Q) by avatrass is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: extra poses animated.
+- "Low Poly Crow" (https://skfb.ly/oVzYz) by Tsar Games is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: recolored/animated if needed.
+- "Power Plant" (https://skfb.ly/6vZoR) by Romain PERRONE is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
+- "Water Treament Plant" (https://skfb.ly/oGYUX) by novusod is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
+- "Air Traffic Control Tower" (https://skfb.ly/oSVZM) by abass20 is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
