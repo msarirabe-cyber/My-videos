@@ -1,6 +1,6 @@
 # POV: The Whole World Has 30 IQ (long-form) - instructions for Claude Code
 
-**READ `UPDATES.md` AND `CLAUDE.md` FIRST AND FOLLOW EVERY RULE**, except the overrides below. This video is made scene by scene; each scene has its own SCENEn_PLAN.txt and voice file. Scenes so far: **SCENE2_PLAN.txt** with `scene2_alarm_voice.mp3`; **SCENE2B_PLAN.txt** with `scene2b_iq_voice.mp3` (goes between scene 2 and 3); **SCENE3_4_PLAN.txt** with `scene3_4_voice.mp3`; **SCENE5_PLAN.txt** with `scene5_hospital_voice.mp3`; **SCENE6_PLAN.txt** (10 AM toenail strike) with `scene6_toenail_voice.mp3`; **SCENE7_PLAN.txt** (11 AM trend) with `scene7_trend_voice.mp3`; **SCENE8_PLAN.txt** (12 PM richest man) with `scene8_richest_voice.mp3`; **SCENE9_PLAN.txt** (subscribe line, after scene 8; the 1 PM president scene is SKIPPED) with `scene9_subscribe_voice.mp3`; **SCENE10_PLAN.txt** (2 PM money) with `scene10_money_voice.mp3`; **SCENE11_PLAN.txt** (3 PM language) with `scene11_language_voice.mp3`.
+**READ `UPDATES.md` AND `CLAUDE.md` FIRST AND FOLLOW EVERY RULE**, except the overrides below. This video is made scene by scene; each scene has its own SCENEn_PLAN.txt and voice file. Scenes so far: **SCENE2_PLAN.txt** with `scene2_alarm_voice.mp3`; **SCENE2B_PLAN.txt** with `scene2b_iq_voice.mp3` (goes between scene 2 and 3); **SCENE3_4_PLAN.txt** with `scene3_4_voice.mp3`; **SCENE5_PLAN.txt** with `scene5_hospital_voice.mp3`; **SCENE6_PLAN.txt** (10 AM toenail strike) with `scene6_toenail_voice.mp3`; **SCENE7_PLAN.txt** (11 AM trend) with `scene7_trend_voice.mp3`; **SCENE8_PLAN.txt** (12 PM richest man) with `scene8_richest_voice.mp3`; **SCENE9_PLAN.txt** (subscribe line, after scene 8; the 1 PM president scene is SKIPPED) with `scene9_subscribe_voice.mp3`; **SCENE10_PLAN.txt** (2 PM money) with `scene10_money_voice.mp3`; **SCENE11_PLAN.txt** (3 PM language) with `scene11_language_voice.mp3`; **SCENE12_PLAN.txt** (4 PM animals) with `scene12_animals_voice.mp3`; **SCENE13_PLAN.txt** (6 PM lights go out) with `scene13_lights_voice.mp3`; **SCENE14_PLAN.txt** (night) with `scene14_night_voice.mp3`; **SCENE15_PLAN.txt** (next morning, THE END) with `scene15_morning_voice.mp3`.
 Stills -> STOP for OK, then preview, frame check and final as UPDATES.md says. Mocap for ALL body movement, hands grip what they hold, nothing floats / nothing clips, scans on every frame + QA_REPORT.md + independent review.
 
 ## OVERRIDES FOR THIS VIDEO
@@ -56,8 +56,17 @@ Stills -> STOP for OK, then preview, frame check and final as UPDATES.md says. M
 - Scene 11 set: street lined with the Buildings set + a sidewalk cafe (tables, chairs, tray) built from detailed props or assets; mouths must lip-move to the voice; no subtitles of the nonsense phrase.
 - Extras: recolored PSX copies, each clearly different (shoppers, 2 cashiers, 5-person nodding circle, cafe pairs, a waiter, the hugging strangers).
 
+## SCENES 12-15 (animals, lights out, night, next morning) - extra needs
+- Animals: German shepherd (`assets/animals/` - NO skeleton, rig it in Blender), cow, horse (in assets/). NEEDED FROM THE OWNER (Sketchfab, CC Attribution): a RACCOON and CROWS (or a low poly bird to recolor black). If missing at the stills, STOP and say so.
+- Sets needed from the owner if not in assets/: a POWER PLANT control room, a WATER TREATMENT PLANT / big tank, an AIR TRAFFIC CONTROL TOWER interior. Sunset/dusk sky: Poly Haven CC0 HDRI. If missing at the stills, STOP and say so.
+- Scene 13: lights going out is animated emission (street lamps, windows) switching off in a wave; the whole look goes golden -> dusk -> dark.
+- Scene 14: the NIGHT look (blue moonlight + warm glow-stick/candle light, rim light behind characters); low-poly PS1 Earth with no lights for the dive-in; toe-fungus salad bowls = the stills prop. Do NOT subtitle the nonsense phrase.
+- Scene 15: dawn at the start, then daylight; reuse the scene 2 bathroom + cartoon brown paste blob and "You" (psx_walk_cycle_man); the cone-hat man from scenes 8/9/11.
+- Extras: recolored PSX copies, each clearly different.
+
 ## AUDIO
 Voice loudest. SFX: alarm ringing, window whoosh, clock landing clatter, roommate mumbling, sink water, toilet lid, brushing, happy "mmm". Light playful music bed.
+Scenes 12-15 SFX: dog whine/panting, remote gnawing, crow caws and flaps, trash-can lid, fridge door, power-down hum with a falling pitch and lights clicking off, crowd gasp, night crickets, quiet crowd murmur, shooting-star whoosh, morning birds, alarm, toothbrush scrubbing.
 Scenes 10-11 SFX: supermarket ambience, register beeps and drawer, bills flapping, leaves rustling, toilet-roll thud; crowd murmur, happy nonsense chatter, high-five clap, a hug rustle.
 Scene 9 SFX: street ambience, quick temple-tap, a soft button "glow" shimmer on "Hit subscribe", trash-can clatter, hat-lift boing.
 Scenes 6-8 SFX: crowd chanting (nonsense syllables), crunchy chewing, camera shutter and flashes, phone pings and whoosh for hearts, gym grunt, microphone feedback squeal, coin clinking and a roof burst, rocket creak, balloon inflate and rising whoosh, crowd cheer.
