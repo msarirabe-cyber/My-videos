@@ -24,6 +24,12 @@ _Actor = Actor
 def Actor(*a, **k):
     if len(a) < 6: k.setdefault('floor_z', STORE_FLOOR)
     return _Actor(*a, **k)
+def clear_counter(ac, side, zmin=1.17, xmax=5.66):
+    """cashier A: while a hand is over counter A (x < xmax) its wrist stays >= zmin (fingertips clear the top + register lip)."""
+    W = np.array([ac.wrist(side, f) for f in range(ac.f0, ac.f0 + len(ac.res.M))])
+    over = mocap.smooth((W[:, 0] < xmax).astype(float)[:, None], 2.0)[:, 0]
+    lift = np.maximum(0, zmin - W[:, 2]) * np.clip(over * 1.5, 0, 1); W[:, 2] += mocap.smooth(lift[:, None], 1.5)[:, 0]
+    ac.reach(side, ac.f0, ac.f0 + len(W) - 1, W, None, None, 1)
 args = sys.argv[sys.argv.index('--') + 1:]
 OUT, SHOT, F0, F1 = args[0], args[1], int(args[2]), int(args[3]); MODE = args[4] if len(args) > 4 else 'ps1'; STEP = int(args[5]) if len(args) > 5 else 1
 A0, A1 = shot_range(SHOTS10, SHOT, '4b'); NF = A1 - A0 + 1
@@ -94,10 +100,7 @@ if SHOT == '2':
     for s, k in ((S1, 1), (S4, 4)):
         cust.reach('Right', s - 3, s + 3, np.array(MEET) - u * 0.155 + np.array([0, 0.0, -0.02]), u, (0, 0, -1), 7)
         cash.reach('Right', s - 3, s + 3, np.array(MEET) + u * 0.155 + np.array([0, 0.0, 0.0]), -u, (0, 0, -1), 7)
-    WL = np.array([cash.wrist('Left', f) for f in range(A0, A0 + len(cash.res.M))])   # the brick hand never dips into the counter:
-    over = (WL[:, 0] < 5.66).astype(float); over = mocap.smooth(over[:, None], 2.0)[:, 0]          # only while the hand is over the counter
-    lift = np.maximum(0, 1.17 - WL[:, 2]) * np.clip(over * 1.5, 0, 1); WL[:, 2] += mocap.smooth(lift[:, None], 1.5)[:, 0]   # wrist >= ~1.115 m there
-    cash.reach('Left', A0, A1, WL, None, None, 1)
+    clear_counter(cash, 'Left')     # the brick hand never dips into the counter
     cust.solve(); cash.solve()
     # inside the cashier's hands: the bill goes onto the stack (S2), the stack moves left -> right hand (S3)
     def near(lo, hi):
@@ -176,6 +179,7 @@ if SHOT == '3':
         return lo + int(np.argmin(d))
     S1 = closest(fr(7.6), fr(8.3)); print('HANDOFF', S1)
     u = np.array([1.0, 0, 0])
+    clear_counter(cash, 'Right'); clear_counter(cash, 'Left')   # the hand-off reach below overrides around S1
     p1.reach('Right', S1 - 3, S1 + 3, np.array(MEET) - u * 0.12, u, (0, 0, -1), 7)
     cash.reach('Right', S1 - 3, S1 + 3, np.array(MEET) + u * 0.10, -u, (0, 0, -1), 7)   # his fingers ON the leaves at the hand-off
     for ac in (p1, p2, p3, cash): ac.solve()
