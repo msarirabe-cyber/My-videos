@@ -165,3 +165,17 @@ def pinch_off(a, side, f, r=0.011):
     bpy.context.view_layer.update()
     print('PINCH', a.name, f, tuple(round(v, 3) for v in loc), 'tips %.3f apart' % (tips['Index'] - tips['Thumb']).length)
     return tuple(loc)
+
+def snug(c, parts, ms, hand_p, f, gap=0.0015):
+    """after autogrip: slide the held bite (Child-Of the hand, root c) toward the nearest skin point so it rests ON the
+    fingers (gap ~1.5 mm) instead of hanging in the air between them. hand_p = world hand position at f."""
+    from scipy.spatial import cKDTree
+    H = _mesh_pts(ms, f); H = H[np.linalg.norm(H - np.array(hand_p), axis=1) < 0.25]
+    B = _mesh_pts(parts, f)
+    d, i = cKDTree(H).query(B, k=1); j = int(np.argmin(d))
+    if d[j] <= gap: return 0.0
+    dw = Vector(H[i[j]] - B[j]); dw = dw.normalized() * (d[j] - gap)
+    P3 = (c.matrix_world @ c.matrix_basis.inverted()).to_3x3()       # parent-side transform the local offset goes through
+    c.location = c.location + P3.inverted() @ dw
+    bpy.context.view_layer.update(); print('SNUG', c.name, f, '%.1f mm' % (d[j] * 1000))
+    return float(d[j])

@@ -90,6 +90,7 @@ if SHOT in ('1b', '2'):
             c, parts = bite('BITE_%s' % role); others += parts
             attach(c, ac.a, 'Right', ac.fpick, in_hand(ac.a, 'Right', ac.fpick, pinch_off(ac.a, 'Right', ac.fpick), 0))
             grip34.autogrip(ac.a, 'Right', parts, list(range(ac.fpick, ac.fpick + 44, 3)))
+            snug(c, parts, ac.ms, ac.wrist('Right', ac.fpick + 6), ac.fpick + 6)   # rest it ON the fingers
             # the bite is eaten when the hand reaches the mouth
             hz = [ac.wrist('Right', f)[2] for f in range(ac.fpick, A1)]
             fm = ac.fpick + int(np.argmax(hz)); show(parts, ac.fpick, fm); ac.fmouth = fm
@@ -169,12 +170,13 @@ if SHOT == '4a':
     fb = Actor('friend_b', [dict(clip='idle_standing', start=1.0, end=1.0 + NF / FPS + 0.3)], A0, FB, -90, 0.0)
     fa = Actor('friend_a', [dict(clip='idle_standing', start=3.0, end=3.0 + NF / FPS + 0.3)], A0, FA, -90, 0.0)
     sh = np.array([fb.shoulder('Left', f) for f in range(A0, A0 + len(fb.res.M))])
-    tg = sh + np.array((-0.02, 0.0, 0.09))                         # on top of his shoulder
+    tg = sh + np.array((-0.02, 0.0, 0.105))                         # on top of his shoulder
     for k in range(len(tg)): tg[k, 1] += 0.025 * math.sin(k / FPS * 2 * math.pi * 0.7)
     fa.reach('Left', A0 + 6, A1 + 10, tg, (-0.25, -1.0, -0.2), (0, 0, -1.0), 10)   # friends face -x now: fingers toward -y
     fa.solve(); fb.solve()
     grip34.autogrip(fa.a, 'Left', fb.ms, list(range(A0 + 8, A1 + 1, 4)) + [A1])
-    set_qa(contacts=[[fa.a.name, m.name] for m in fb.ms + fb.ex]); set_near([[fa.a.name, fb.a.name, A0, A1]])
+    set_qa(contacts=[[fa.a.name, m.name] for m in fb.ms + fb.ex] + [[fb.a.name, m.name] for m in fa.ms + fa.ex],
+           grips=[[fa.a.name, 'Left', [m.name for m in fb.ms], A0 + 10, A1]]); set_near([[fa.a.name, fb.a.name, A0, A1]])
     for ac in (fa, fb): faces.key(ac.ms, A0, 'smile'); faces.blinks(ac.ms, A0, A1, FPS, base='smile', seed=31); chars += ac.ms + ac.ex
     others.append(glow('GLOW_0', (0.2, 10.5, 0.0), 0.5, (1.0, 0.55, 0.2))); others.append(glow('GLOW_1', (1.9, 12.6, 0.0), 1.9, (0.3, 1.0, 0.35)))
     C = Vector((1.3, 10.7, 1.25))
