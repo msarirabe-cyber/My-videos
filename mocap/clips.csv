@@ -79,3 +79,18 @@ surprised,120_15,emotion,Mickey Surprised,big startled jump back at ~4.5 s (cart
 laugh_2,80_44,emotion,laughing,second laugh take
 dig,79_04,action,digging,shovel digging
 dig_hole,80_05,action,digging a hole,shovel digging a hole
+lie_back_get_up,139_18,fall,Get Up From Ground Laying on Back,starts lying on the back - use the start as asleep and the sit-up
+lie_back_get_up_2,140_08,fall,Get Up From Ground Laying on Back,
+throw,113_24,action,Throw,
+throw_2,111_33,action,Throwing,
+talk_explain,18_08,gesture,conversation - explain with hand gestures (subject A),talking with both hands between waist and chest - babble / word-finding circles
+talk_explain_b,19_08,gesture,conversation - explain with hand gestures (subject B),partner of talk_explain
+comb_hair,79_84,action,combing hair,hand up to the side of the head ~0.8-2.8 s - use for a head scratch
+palm_pilot,79_80,action,using a palm pilot,both hands in front of the chest looking down at them - counting on fingers / staring at hands
+set_glass,80_27,action,setting glass of water,reaches forward and sets something down ~1.7-4.2 s - scanning / stuffing a drawer
+shake_hands_2,80_01,gesture,shaking hands,right-hand handshake ~1.0-2.8 s
+shake_hands_3,79_06,gesture,hand shake,
+cool_walk,142_04,walk,Cool,confident walk with chest out
+happy,80_43,emotion,happy,
+laughing,79_70,emotion,laughing,big lean - use a section
+eating_dinner,79_12,action,eating dinner,seated eating (needs a chair)

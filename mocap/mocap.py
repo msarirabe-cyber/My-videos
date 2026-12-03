@@ -346,6 +346,8 @@ ALIASES = {
     'leftupperarm': 'LeftArm', 'rightupperarm': 'RightArm', 'leftlowerarm': 'LeftForeArm', 'rightlowerarm': 'RightForeArm',
     'leftupperleg': 'LeftUpLeg', 'rightupperleg': 'RightUpLeg', 'leftlowerleg': 'LeftLeg', 'rightlowerleg': 'RightLeg',
     'lefttoes': 'LeftToeBase', 'righttoes': 'RightToeBase',
+    # PSX 'PS1 Character (Walk cycle)' rig: Stomach/Chest/Arm_L/Forearm_L/Wrist_L/Thigh_L/Calf_L/Foot_L
+    'stomach': 'Hips', 'arml': 'LeftArm', 'armr': 'RightArm', 'wristl': 'LeftHand', 'wristr': 'RightHand',
 }
 
 
@@ -383,7 +385,9 @@ class Target:
             c = canonical(n)
             if c not in self.map:
                 self.map[c] = i
-        missing = [c for c in CANON if c not in self.map and c not in ('Spine2', 'Neck', 'LeftShoulder', 'RightShoulder', 'LeftToeBase', 'RightToeBase')]
+        optional = ('Spine2', 'Neck', 'LeftShoulder', 'RightShoulder', 'LeftToeBase', 'RightToeBase')
+        if 'Spine1' in self.map: optional += ('Spine',)   # rigs with a single chest bone
+        missing = [c for c in CANON if c not in self.map and c not in optional]
         if missing:
             raise RuntimeError(f'{arm.name}: could not map bones {missing}. Bones: {self.bnames[:40]}')
         self.order = []          # parents before children
