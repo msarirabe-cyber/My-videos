@@ -111,6 +111,7 @@ def build():
     sal_root, sal = S.salon()
     sal_root.rotation_euler.z = 0
     sal_root.location = (25.0, 7.5 + 5.19, 0.0)
+    gaps = []
     par = {}
     for o in bld:
         par.setdefault(o.parent, []).append(o)
@@ -122,6 +123,27 @@ def build():
             for o in ch:
                 o.hide_render = True
                 o.hide_viewport = True
+            gaps.append((mn_.x, mx_.x, p, ch))
+
+    # fill what the removed buildings leave beside the salon with x-squeezed copies of a removed building
+    if gaps:
+        A = min(g[0] for g in gaps)
+        Bx = max(g[1] for g in gaps)
+        src_p, src_ch = gaps[0][2], gaps[0][3]
+        smn, smx = S.bounds(src_ch) if False else (None, None)
+        for x0, x1 in ((A, 22.15), (27.85, Bx)):
+            if x1 - x0 < 0.4:
+                continue
+            np_ = bpy.data.objects.new('Filler', None)
+            sc.collection.objects.link(np_)
+            for o in src_ch:
+                c = o.copy()
+                sc.collection.objects.link(c)
+                c.parent = np_
+                c.hide_render = c.hide_viewport = False
+            w0 = gaps[0][1] - gaps[0][0]
+            np_.location = ((x0 + x1) / 2, src_p.location.y, 0)
+            np_.scale = ((x1 - x0) / w0, 1, 1)
 
     # ================= SHOT 1-2: stage, reporters, richest man =================
     sx, sy = -45.0, 2.5
@@ -144,6 +166,7 @@ def build():
     k_arr = int(2.6 * FPS)
     off = stand - Vector(r0.hips[k_arr][:2])
     rr = run(arm, 1, items, (start[0] + off.x, start[1] + off.y), 90, floor_z=0.7, name='rich', pad_to=SH[1][1])
+    steady_head(rr, 0.8)
 
     # reporters on the road in front of the stage, phones up
     phones = []
@@ -225,6 +248,17 @@ def build():
     for f, n in ((1, 1), (SH[2][0], 8), (sec(10.6), 60), (sec(10.95), 200), (sec(11.24), 430), (SH[2][1], 640)):
         ar.count = n
         ar.keyframe_insert('count', frame=f)
+    for i in range(6):  # surrounding stacks (vendor has been stacking)
+        a_ = i * math.pi / 3
+        cc = P.coin('Stack%d' % i, (0.075 * math.cos(a_), -6.35 + 0.075 * math.sin(a_), ctop + 0.0011 * 2.4))
+        cc.scale = (2.4, 2.4, 2.4)
+        am = cc.modifiers.new('arr', 'ARRAY')
+        am.use_relative_offset = False
+        am.use_constant_offset = True
+        am.constant_offset_displace = (0, 0, 0.0022)
+        for f, n in ((1, 4), (SH[2][0], 6 + 3 * i), (sec(10.9), 20 + 5 * i)):
+            am.count = n
+            am.keyframe_insert('count', frame=f)
     for i in range(2):  # loose coins on the counter
         P.coin('Loose%d' % i, (0.25 + 0.03 * i, -6.15, ctop + 0.0011), (0, 0, i))
     ridge = next(o for o in stall.children if o.name.startswith('Stall_ridge'))
@@ -232,9 +266,7 @@ def build():
     rnd = random.Random(3)
     fb_ = sec(11.12)
     for t in fly:
-        p0 = t.matrix_world.translation.copy()
-        t.parent = None
-        t.matrix_world.translation = p0
+        p0 = t.location.copy()   # local to the stall root (no rotation) - same axes as world
         v = Vector((rnd.uniform(-1.6, 1.6), rnd.uniform(-1.2, 1.2), rnd.uniform(3.5, 5.5)))
         w = Vector((rnd.uniform(-9, 9), rnd.uniform(-9, 9), rnd.uniform(-6, 6)))
         r0e = t.rotation_euler.copy()
@@ -276,7 +308,7 @@ def build():
         at = (door_x + 1.0 + k * 0.85, 6.3 + 0.12 * math.sin(k * 1.7))
         a, m = C.make(e2, loc=(at[0], at[1], 0.15))
         rb, T_ = B.compose(a, SH[3][0], SH[3][1] - SH[3][0] + 1, at, -90,
-                           [('idle', 0.3 * k, 0.3 * k + 2.8, 0.3, 1.0)], floor_z=0.15, name='line%d' % k)
+                           [('idle_standing', 0.4 * k, 0.4 * k + 2.8, 0.3, 1.0)], floor_z=0.15, name='line%d' % k)
         B.write(rb, T_, SH[3][0], 'line%d' % k, floor_z=0.15)
         sc.frame_set(SH[3][0])
         pnt, bn = B.hand_point(a, 'Right', SH[3][0], along=0.8)
@@ -372,7 +404,9 @@ def build():
     B.face_track(fm, 'hs', [(t0, 'neutral'), (sec(17.9), 'chew'), (sec(18.1), 'neutral'), (sec(18.3), 'chew'),
                             (sec(18.6), 'blink')], blinks=[sec(16.6)])
     # belly inflates like a balloon (bone scale across the trunk, not along it), then he floats up
-    for bn, mxs in (('mixamorig:Spine', 1.7), ('mixamorig:Spine1', 1.9), ('mixamorig:Hips', 1.25)):
+    for bn in ('mixamorig:Spine1', 'mixamorig:Spine2', 'mixamorig:LeftUpLeg', 'mixamorig:RightUpLeg'):
+        fa.data.bones[bn].inherit_scale = 'NONE'
+    for bn, mxs in (('mixamorig:Spine', 1.8), ('mixamorig:Spine1', 1.6)):
         pb = fa.pose.bones[bn]
         for f, s in ((1, 1.0), (sec(17.95), 1.0), (sec(18.55), mxs), (END, mxs)):
             pb.scale = (s, 1.0, s)
@@ -400,6 +434,26 @@ def build():
     marker(sc, t0, c6)
     sc.camera = c1
     return sc
+
+
+def steady_head(r, w=0.8):
+    """Neck/head follow the chest (keep 1-w of the mocap's own head turn) - he faces his audience/the camera."""
+    T_ = r.T
+    ch = T_.j('Spine2')
+    for bn in ('Neck', 'Head'):
+        i = T_.j(bn)
+        for k in range(len(r.M)):
+            r.M[k, i] = mocap.slerp_mats(r.M[k:k + 1, i], r.M[k:k + 1, ch], np.array([[w]]))[0] if False else _slerp(r.M[k, i], r.M[k, ch], w)
+    r.action = mocap.write_action(T_, r.M, r.hips, r.frames[0], r.action.name)
+
+
+def _slerp(A, B, w):
+    qa, qb = mocap.mat_to_quat(A[None])[0], mocap.mat_to_quat(B[None])[0]
+    if (qa * qb).sum() < 0:
+        qb = -qb
+    q = qa * (1 - w) + qb * w
+    q /= np.linalg.norm(q)
+    return mocap.quat_to_mat(q[None])[0]
 
 
 def shoe(name, color=(0.85, 0.85, 0.82)):
