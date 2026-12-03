@@ -32,3 +32,14 @@ Motion capture: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), cre
 - "Power Plant" (https://skfb.ly/6vZoR) by Romain PERRONE is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
 - "Water Treament Plant" (https://skfb.ly/oGYUX) by novusod is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
 - "Air Traffic Control Tower" (https://skfb.ly/oSVZM) by abass20 is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
+- "German Shepherd Rig" (https://skfb.ly/oCswy) by Puppies4life is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: re-rigged in Blender, sit/look poses animated.
+- This work is based on "Horse Rigged(Game Ready)" (https://skfb.ly/p8wzz) by abhayexe licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Modified: PS1-style textures.
+- "Cow" (https://skfb.ly/DTQH) by Josué Boisvert is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: PS1-style textures.
+- "Living Room" (https://skfb.ly/6TAqI) by Carlos Miguel Vieira Maciel is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: wall art replaced with a plain print, sofa lowered, PS1-style textures.
+- This work is based on "New York City. Manhattan" (https://sketchfab.com/3d-models/new-york-city-manhattan-372bc495b3a941308f4a3198bc45e17b) by truekit (https://sketchfab.com/truekit) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Modified: lit windows switched off in a sweep, PS1-style textures.
+- "Yak42" (https://skfb.ly/ZoBp) by manilov.ap is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: plain generic livery, PS1-style textures.
+- Power plant, water plant and tower: Modified: window glass, control-room/cab floor added, PS1-style textures.
+- Bed, nightstand and alarm clock (GothicBed_01, ClassicNightstand_01, alarm_clock_01): Poly Haven, CC0.
+- Skies: Poly Haven HDRIs (CC0): belfast_sunset_puresky, evening_road_01_puresky, kiara_1_dawn, kloppenheim_06_puresky, rogland_clear_night.
+- Earth textures: Natural Earth (public domain).
+- Motion capture: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), created with funding from NSF EIA-0196217.
