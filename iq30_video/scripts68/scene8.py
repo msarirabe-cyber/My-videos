@@ -221,10 +221,20 @@ def build():
                   (SH[0][1], (sx - 0.2, -1.9, 1.95), (sx, sy + 1.15, 2.15), 35)])
     marker(sc, 1, c1)
     c2 = camera((0, 0, 0), (0, 0, 0), lens=45, name='Cam2')
-    fc = Vector((sx, sy + 1.15, hd.z + 0.02))
-    cam_path(c2, [(SH[1][0], (sx, sy - 0.75, hd.z + 0.06), tuple(fc), 40),
-                  (sec(6.5), (sx + 0.08, sy - 0.85, hd.z + 0.08), tuple(fc + Vector((0.2, 0, 0.05))), 40),
-                  (SH[1][1], (sx + 0.3, sy - 1.15, hd.z + 0.12), tuple(fc + Vector((0.5, 0, 0.12))), 38)])
+    # camera along the way his face actually points (mid-shot), so the face reads frontal
+    Pf_ = mocap.target_fk(rr.T, rr.M, rr.hips)
+    kq = sec(7.0) - 1
+    l_ = Pf_[kq, rr.T.map['LeftUpLeg']] - Pf_[kq, rr.T.map['RightUpLeg']]
+    l_[2] = 0
+    fw = np.cross(l_, [0, 0, 1.0])
+    fw = Vector(fw / np.linalg.norm(fw))
+    if fw.y > 0:
+        fw = -fw
+    sd_ = Vector((-fw.y, fw.x, 0))
+    fc = Vector((Pf_[kq, rr.T.map['Head']][0], Pf_[kq, rr.T.map['Head']][1], hd.z + 0.02))
+    cam_path(c2, [(SH[1][0], tuple(fc + fw * 0.8 + Vector((0, 0, 0.04))), tuple(fc), 40),
+                  (sec(6.5), tuple(fc + fw * 0.85 + sd_ * 0.08 + Vector((0, 0, 0.06))), tuple(fc + sd_ * 0.2), 40),
+                  (SH[1][1], tuple(fc + fw * 1.15 + sd_ * 0.3 + Vector((0, 0, 0.1))), tuple(fc + sd_ * 0.5 + Vector((0, 0, 0.1))), 38)])
     marker(sc, SH[1][0], c2)
     # dream bubble beside him (image sequence of dream8)
     bub = S6.dream_bubble(REPO + '/iq30_video/scripts68/_src/dream8/d_0001.png', hd, c2, sec(6.35), sec(9.33),
@@ -371,7 +381,7 @@ def build():
     fa, fm = C.make(C.CAST[11], loc=(fx, 0.0, 0.0))
     t0 = SH[5][0]
     n6 = END - t0 + 1
-    rf, Tf = B.compose(fa, t0, n6, (fx, 0.0), 0, [('idle_still', 2.0, 2.0 + n6 / FPS + 0.3, 0.3, 1.0)],
+    rf, Tf = B.compose(fa, t0, n6, (fx, 0.0), 180, [('idle_still', 2.0, 2.0 + n6 / FPS + 0.3, 0.3, 1.0)],
                        overrides=[('Left', [('look_at_device', 1.6, 1.6 + n6 / FPS + 0.3, 0.3, 1.0)]),
                                   ('Right', [('idle_still', 2.0, 2.0 + 1.0, 0.3, 1.0), ('drink_coffee', 1.2, 1.2 + n6 / FPS, 0.4, 1.0)])],
                        name='floater')
