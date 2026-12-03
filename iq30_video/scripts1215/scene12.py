@@ -124,7 +124,7 @@ if SHOT == '2a':
 
 if SHOT == '2b':
     _d = (D - O2); _d.z = 0; _d.normalize(); _p = Vector((-_d.y, _d.x, 0))
-    C0 = D + _d * 1.35 + _p * 1.0 + Vector((0, 0, 0.28))
+    C0 = D + _d * 0.7 - _p * 0.9 + Vector((0, 0, 0.28))      # on the owner's front side: we see him push the remote in (profile), not his back
     cam_dir = (C0 - D); cam_dir.z = 0; cam_dir.normalize()
     to_own = (O2 - D); to_own.z = 0; to_own.normalize()
     body = (cam_dir * 0.6 + to_own * 0.4).normalized()
@@ -167,12 +167,12 @@ if SHOT == '2b':
     set_qa(grips=[[ow.a.name, 'Right', [o.name for o in rem_objs], A0, A1]])
     faces.key(ow.ms, A0, 'neutral'); faces.blinks(ow.ms, A0, A1, FPS, seed=8)
     chars += ow.ms + ow.ex
-    E = dog_eye(dg_); CH = D + Vector((0, 0, 0.42)) + body * 0.18
+    E = dog_eye(dg_); CH = D + Vector((0, 0, 0.58)) + body * 0.18      # start high enough that the head is never cut
     def camfn(f_, uu):
         e = ease(uu)
         p = C0.lerp(C0 + Vector((0.05, 0.08, 0.16)), e)
         look = CH.lerp(E + Vector((0, 0, 0.04)), ease(min(1.0, uu * 1.4)))
-        look = look.lerp(look + (O2 + Vector((0, 0, 1.1)) - look) * 0.22, 1.0)        # keep the owner in the frame
+        look = look.lerp(look + (O2 + Vector((0, 0, 1.1)) - look) * 0.38, 1.0)        # keep the owner in the frame
         return p, look, 22
     make_cam(camfn, A0, A1)
 

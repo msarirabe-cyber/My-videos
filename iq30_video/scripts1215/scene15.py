@@ -158,9 +158,9 @@ if SHOT == '6':
     WIN = B['win']; LAND = fr(19.2)
     def camfn(f, uu):                         # reveal pan across the commuters, up to the bathroom window
         e = ease(min(1.0, (f - A0) / max(1, LAND - A0)))         # low among the commuters -> crane up + pan to the window
-        pos = Vector((1.6, -17.5, 1.7)).lerp(Vector((5.7, -7.3, 4.95)), e) + Vector((0.2, 0.15, 0.03)) * ((f - A0) / NF)
-        look = Vector((4.6, -6.0, 1.3)).lerp(WIN + Vector((0.45, 0, 0.05)), e)
-        return pos, look, 26 + 12 * e
+        pos = Vector((1.0, -15.5, 1.6)).lerp(Vector((6.4, -7.5, 7.55)), e) + Vector((0.15, 0.12, 0.02)) * ((f - A0) / NF)
+        look = Vector((6.5, -9.5, 1.4)).lerp(WIN + Vector((0.6, 0, -0.1)), ease(min(1.0, (f - A0) / max(1, LAND - A0)) ** 1.3))
+        return pos, look, 26 + 8 * e
     make_cam(camfn, A0, A1)
 
 # ====================================================================== bedroom (1b, 2)
