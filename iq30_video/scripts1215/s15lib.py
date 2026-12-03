@@ -183,3 +183,12 @@ def finish(OUT, F0, F1, MODE, set_objs, other_objs, char_meshes, STEP=1, samples
         sc.frame_set(f); p = os.path.join(OUT, 'lo', '%04d.png' % f); sc.render.filepath = p; bpy.ops.render.render(write_still=True)
         ps1.post(p, os.path.join(OUT, 'frames', '%04d.png' % f), (960, 540))
     os._exit(0)
+
+# ---------------------------------------------------------------- debug: S15_DBGCAM="px,py,pz,lx,ly,lz,lens" fixes the camera (tests only)
+_make_cam0 = make_cam
+def make_cam(fn, f0, f1):
+    v = os.environ.get('S15_DBGCAM')
+    if v:
+        p = [float(x) for x in v.split(',')]
+        return _make_cam0(lambda f, u: (Vector(p[0:3]), Vector(p[3:6]), p[6]), f0, f1)
+    return _make_cam0(fn, f0, f1)
