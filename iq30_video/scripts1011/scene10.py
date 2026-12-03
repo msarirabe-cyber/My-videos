@@ -96,7 +96,7 @@ if SHOT == '2':
         cash.reach('Right', s - 3, s + 3, np.array(MEET) + u * 0.155 + np.array([0, 0.0, 0.0]), -u, (0, 0, -1), 7)
     WL = np.array([cash.wrist('Left', f) for f in range(A0, A0 + len(cash.res.M))])   # the brick hand never dips into the counter:
     over = (WL[:, 0] < 5.66).astype(float); over = mocap.smooth(over[:, None], 2.0)[:, 0]          # only while the hand is over the counter
-    lift = np.maximum(0, 1.115 - WL[:, 2]) * np.clip(over * 1.5, 0, 1); WL[:, 2] += mocap.smooth(lift[:, None], 1.5)[:, 0]   # wrist >= ~1.115 m there
+    lift = np.maximum(0, 1.145 - WL[:, 2]) * np.clip(over * 1.5, 0, 1); WL[:, 2] += mocap.smooth(lift[:, None], 1.5)[:, 0]   # wrist >= ~1.115 m there
     cash.reach('Left', A0, A1, WL, None, None, 1)
     cust.solve(); cash.solve()
     # inside the cashier's hands: the bill goes onto the stack (S2), the stack moves left -> right hand (S3)
