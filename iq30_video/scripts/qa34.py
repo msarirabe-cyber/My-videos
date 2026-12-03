@@ -109,11 +109,24 @@ for f in range(F0, F1 + 1):
             if t is None: continue
             sel = P[np.all((P > blo - 0.002) & (P < bhi + 0.002), axis=1)]
             worst = 0.0
-            for p in sel:
+            big = float(np.linalg.norm(bhi - blo)) > 6.0   # a whole building/room shell: everyone stands INSIDE it, so the
+            for p in sel:                                  # parity test is meaningless; use the nearest face's normal instead
                 loc, nrm, _, dist = t.find_nearest(Vector(p))
                 if loc is None or dist < 0.001 or dist < worst: continue
-                if inside(t, p): worst = max(worst, dist)
+                if big:
+                    if dist < 0.25 and (Vector(p) - loc).dot(nrm) < 0: worst = max(worst, dist)
+                elif inside(t, p): worst = max(worst, dist)
             if worst > 0.001: pen.setdefault('%s <- %s' % key, []).append((f, round(worst * 100, 1)))
+    # spacing (UPDATES 2026-11-28): >= 15 cm between any two characters' bodies unless it is an intended touch
+    from scipy.spatial import cKDTree
+    vis_arms = [a for a in arms if data[a.name]['vis'][-1]]
+    for i, a in enumerate(vis_arms):
+        for b in vis_arms[i + 1:]:
+            if [a.name, b.name] in contact_ok or [b.name, a.name] in contact_ok: continue
+            Pa, Pb = cache[a.name], cache[b.name]
+            if np.any(Pa.max(0) + 0.15 < Pb.min(0)) or np.any(Pb.max(0) + 0.15 < Pa.min(0)): continue
+            dmin = float(cKDTree(Pb).query(Pa, k=1)[0].min())
+            if dmin < 0.15: rep.setdefault('spacing', {}).setdefault('%s ~ %s' % (a.name, b.name), []).append((f, round(dmin * 100, 1)))
     # grips: contact gap of the hand mesh to the held object
     for an, side, objs, g0, g1 in grips:
         if not (g0 <= f <= g1): continue

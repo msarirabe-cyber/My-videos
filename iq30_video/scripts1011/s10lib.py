@@ -154,6 +154,7 @@ class Actor:
                 Yw[wo == 0] = (1, 0, 0); Pw[wo == 0] = (0, 0, -1)
                 self.res.M = grip34.orient_hand(T, self.res.M, side, Yw, Pw, wo)
         shot34.clamp_wrists(self.res)
+        smooth_pose(self.res)
         for nd in self.nods:
             if nd[0] == 'tilt':
                 _, a_, b_, d_, r_ = nd; T_ = self.res.T; M_ = self.res.M; P_ = mocap.target_fk(T_, M_, self.res.hips)
@@ -241,3 +242,58 @@ def lipsync(ms, path, f_a, f_b, t_src, base='neutral', half='talk half', full='t
         if nm != last and f - lastf >= hold:
             faces.key(ms, f, nm); last, lastf = nm, f
     faces.key(ms, f_b + 1, base)
+
+def smooth_pose(res, sigma=1.6, skip=('Hips',)):
+    """CLAUDE.md 10.12F / UPDATES jitter scan: low-pass every bone's global rotation over time (Gaussian, sigma in
+    frames) after IK / orient / wrist clamps, so no joint shakes frame to frame. Hips (root) left as is."""
+    T, M = res.T, res.M; n = len(M); r = int(3 * sigma) + 1
+    if n < 2 * r + 2: return
+    skip_i = {T.map[b] for b in skip if b in T.map}
+    for i in range(M.shape[1]):
+        if i in skip_i: continue
+        q = mocap.mat_to_quat(M[:, i])
+        for t in range(1, n):
+            if (q[t] * q[t - 1]).sum() < 0: q[t] *= -1
+        pad = np.concatenate([2 * q[:1] - q[r:0:-1], q, 2 * q[-1:] - q[-2:-r - 2:-1]])
+        qs = mocap.smooth(pad, sigma)[r:r + n]; qs /= np.linalg.norm(qs, axis=1, keepdims=True)
+        M[:, i] = mocap.quat_to_mat(qs)
+    res.M = M
+
+def seat(root, parts, a, side, f0, f1, target=0.0015, sigma=1.5, rad=0.22, fade=(0, 0)):
+    """UPDATES 2026-11-29 grips: the held object touches the hand skin (0-3 mm) on every held frame. After the
+    fingers are fitted, measure the hand-to-object gap per frame on the evaluated meshes and move the object
+    (in its Child Of space) toward the nearest hand point by gap - target; offsets smoothed over time."""
+    from mathutils.bvhtree import BVHTree
+    sc = bpy.context.scene; ms = [o for o in sc.objects if o.type == 'MESH' and any(m.type == 'ARMATURE' and m.object == a for m in o.modifiers)]
+    hn = hb(a, side); deltas = []
+    for f in range(f0, f1 + 1):
+        sc.frame_set(f); dg = bpy.context.evaluated_depsgraph_get()
+        V, Pp = [], []
+        for o in parts:
+            if o.type != 'MESH': continue
+            e = o.evaluated_get(dg); me = e.to_mesh(); M_ = o.matrix_world; b = len(V)
+            V += [M_ @ v.co for v in me.vertices]; Pp += [[b + i for i in p.vertices] for p in me.polygons]; e.to_mesh_clear()
+        t = BVHTree.FromPolygons(V, Pp); hw = a.matrix_world @ a.pose.bones[hn].head; best = (9.0, None, None)
+        for o in ms:
+            e = o.evaluated_get(dg); me = e.to_mesh(); M_ = o.matrix_world
+            for v in me.vertices:
+                p = M_ @ v.co
+                if (p - hw).length > rad: continue
+                loc, nrm, _, d = t.find_nearest(p)
+                if loc is not None and d < best[0]: best = (d, p, loc)
+            e.to_mesh_clear()
+        d, p, loc = best
+        deltas.append(np.zeros(3) if p is None or d <= target + 0.0015 else np.array((p - loc).normalized() * (d - target)))
+    D = np.array(deltas); r = int(3 * sigma) + 1
+    if len(D) > 2 * r + 2:
+        pad = np.concatenate([D[:1].repeat(r, 0), D, D[-1:].repeat(r, 0)]); D = mocap.smooth(pad, sigma)[r:r + len(D)]
+    n = len(D); w = np.ones(n)                       # fade the correction to 0 at hand-off ends (no pop between copies)
+    if fade[0]: w[:fade[0]] = np.linspace(0, 1, fade[0] + 1)[:-1]
+    if fade[1]: w[n - fade[1]:] = np.linspace(1, 0, fade[1] + 1)[1:]
+    D = D * w[:, None]
+    con = [c for c in root.constraints if c.type == 'CHILD_OF'][0]; base = []
+    for f in range(f0, f1 + 1):                      # read every frame's own basis BEFORE writing any key
+        sc.frame_set(f); base.append((root.matrix_basis.translation.copy(), (hand_mat(a, side, f) @ con.inverse_matrix).to_3x3().inverted()))
+    for k, f in enumerate(range(f0, f1 + 1)):
+        root.location = base[k][0] + base[k][1] @ Vector(D[k]); root.keyframe_insert('location', frame=f)
+    print('SEAT', root.name, 'max move %.1f mm' % (np.linalg.norm(D, axis=1).max() * 1000))

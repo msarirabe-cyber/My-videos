@@ -51,6 +51,7 @@ if SHOT == '1':
     can, cp = P.make_can('CAN')
     attach(can, drk.a, 'Right', A0, in_hand(drk.a, 'Right', A0, (0.0, 0.085, -0.04), 0, 90)); others += cp
     grip34.autogrip(drk.a, 'Right', cp, list(range(A0, A1 + 1, 3)) + [A1])
+    seat(can, cp, drk.a, 'Right', A0, A1)
     set_qa(grips=[[drk.a.name, 'Right', [o.name for o in cp], A0, A1]], contacts=[[drk.a.name, o.name] for o in cp])
     for ac, fc, seed in ((yel, 'scared', 3), (blu, 'scared', 4), (drk, 'shocked', 5)):
         faces.key(ac.ms, A0, fc); faces.blinks(ac.ms, A0, A1, FPS, base=fc, seed=seed); chars += ac.ms + ac.ex
@@ -112,6 +113,9 @@ if SHOT == '2':
         finger_pose(cash.a, 'Left', f, {'Index': 25, 'Middle': 28, 'Ring': 32, 'Pinky': 35, 'Thumb': 10})
     for f in (S1 + 3, S4 - 6):
         finger_pose(cust.a, 'Right', f, {'Index': 25, 'Middle': 28, 'Ring': 32, 'Pinky': 35, 'Thumb': 10})
+    seat(bill_c, [bill_c], cust.a, 'Right', A0, S1 - 1, fade=(0, 5)); seat(bill_k, [bill_k], cash.a, 'Right', S1, S2 - 1, fade=(5, 3))
+    seat(stk[0], [stk[0]], cash.a, 'Left', A0, S3 - 1, fade=(0, 3)); seat(stk[1], [stk[1]], cash.a, 'Right', S3, S4 - 1, fade=(3, 5))
+    seat(stk[2], [stk[2]], cust.a, 'Right', S4, A1, fade=(5, 0))
     set_qa(grips=[[cust.a.name, 'Right', ['BILL_C'], A0, S1 - 1], [cash.a.name, 'Right', ['BILL_K'], S1, S2 - 1],
                   [cash.a.name, 'Left', [stk[0].name], A0, S3 - 1], [cash.a.name, 'Right', [stk[1].name], S3, S4 - 1],
                   [cust.a.name, 'Right', [stk[2].name], S4, A1]],
@@ -182,6 +186,8 @@ if SHOT == '3':
     grip34.autogrip(p3.a, 'Left', rp, list(range(A0, A1 + 1, 3)) + [A1])
     for f in (S1 + 3, A1): finger_pose(p1.a, 'Right', f, {'Index': 25, 'Middle': 28, 'Ring': 32, 'Pinky': 35, 'Thumb': 10})
     for f in (SD + 2, A1): finger_pose(cash.a, 'Right', f, {'Index': 25, 'Middle': 28, 'Ring': 32, 'Pinky': 35, 'Thumb': 10})
+    seat(lv[0][0], lv[0][1][1:], p1.a, 'Right', A0, S1 - 1, fade=(0, 5)); seat(lv[1][0], lv[1][1][1:], cash.a, 'Right', S1, SD - 1, fade=(5, 2))
+    seat(fan, fp[1:], p2.a, 'Right', A0, A1); seat(roll, rp, p3.a, 'Left', A0, A1)
     set_qa(grips=[[p1.a.name, 'Right', [o.name for o in lv[0][1][1:]], A0, S1 - 1], [cash.a.name, 'Right', [o.name for o in lv[1][1][1:]], S1, SD - 1],
                   [p2.a.name, 'Right', [o.name for o in fp[1:]], A0, A1], [p3.a.name, 'Left', [o.name for o in rp], A0, A1]])
     for ac, fc, seed in ((p1, 'neutral', 11), (p2, 'neutral', 12), (p3, 'neutral', 13)):
@@ -216,6 +222,7 @@ if SHOT == '4a':
     finger_pose(cash.a, 'Right', A0, {'Index': 20, 'Middle': 25, 'Ring': 30, 'Pinky': 35, 'Thumb': 8})
     for f in (T_UP, A1):        # thumbs-up: fist, thumb straight up
         finger_pose(cash.a, 'Right', f, {'Index': 95, 'Middle': 100, 'Ring': 100, 'Pinky': 100, 'Thumb': 0})
+    seat(roll, rp, cash.a, 'Left', A0, A1)
     set_qa(grips=[[cash.a.name, 'Left', [o.name for o in rp], A0, A1]])
     faces.key(cash.ms, A0, 'smile'); faces.key(cash.ms, T_UP, 'big grin'); faces.blinks(cash.ms, A0, T_UP - 4, FPS, base='smile', seed=21)
     faces.key(cb.ms, A0, 'neutral'); faces.blinks(cb.ms, A0, A1, FPS, seed=22)

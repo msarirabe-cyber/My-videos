@@ -127,7 +127,8 @@ if SHOT == '3':
     faces.key(rd.ms, pk - 2, 'big grin'); faces.key(bl.ms, pk - 2, 'big grin')
     def camfn(f, uu):
         e1 = ease(min(1.0, uu / 0.6)); e2 = ease(max(0.0, (uu - 0.55) / 0.45))   # slow push, then crane up after the high-five
-        pos = (C + Vector((-0.85, -2.6, 1.95))).lerp(C + Vector((-0.68, -2.1, 2.25)), e1).lerp(C + Vector((-0.45, -1.35, 3.7)), e2)
+        # from the shop side, square to the red-blue pair so the high-five reads; then crane up to overhead
+        pos = (C + Vector((1.85, -1.95, 1.95))).lerp(C + Vector((1.5, -1.6, 2.25)), e1).lerp(C + Vector((0.95, -1.0, 3.7)), e2)
         return pos, C + Vector((0.05, 0.05, 1.2 - 0.6 * e2)), 26 - 2 * e2
     make_cam(camfn, A0, A1)
 
@@ -152,6 +153,7 @@ if SHOT == '4':
     sc.frame_set(A1); print('WAITER', [tuple(round(v, 2) for v in res.hips[k]) for k in (0, 30, len(res.hips) - 1)])
     tray = P.make_tray('TRAY'); tp = [tray]; attach(tray, a, 'Left', A0, in_hand(a, 'Left', A0, (0.0, 0.07, -0.01), 0, 90)); others += tp
     grip34.autogrip(a, 'Left', tp, list(range(A0, A1 + 1, 3)) + [A1])
+    seat(tray, tp, a, 'Left', A0, A1)
     set_qa(grips=[[a.name, 'Left', [o.name for o in tp], A0, A1]])
     faces.key(ms, A0, 'smile'); babble(ms, fr(12.4), A1, 1.0, 'smile', 'talk half', 'smile talk'); chars += ms + ex
     def camfn(f, uu):
@@ -161,10 +163,11 @@ if SHOT == '4':
 
 if SHOT == '5':
     GPOS, NPOS = (6.3, -10.05), (6.3, -8.95)     # in front of the plain shop (no posters)
-    gr = Actor('stranger_grey', [dict(clip='idle_standing', start=0.5, end=0.9), dict(clip='shake_hands_2', start=0.7, end=6.3, blend=0.3),
-                                 dict(clip='idle_standing', start=11.0, end=12.0, blend=0.4)], A0, GPOS, 180, Z)
-    nv = Actor('stranger_navy', [dict(clip='idle_standing', start=1.0, end=1.45), dict(clip='shake_hands_2', start=0.75, end=6.3, blend=0.3),
-                                 dict(clip='idle_standing', start=12.0, end=13.0, blend=0.4)], A0, NPOS, 0, Z)
+    # shake (clip 0.7-2.5), then the clip's own lowering of the hands (6.2-7.2), then calm standing
+    gr = Actor('stranger_grey', [dict(clip='idle_standing', start=0.5, end=0.9), dict(clip='shake_hands_2', start=0.7, end=2.5, blend=0.3),
+                                 dict(clip='shake_hands_2', start=6.2, end=7.2, blend=0.4), dict(clip='idle_standing', start=11.0, end=12.0, blend=0.4)], A0, GPOS, 180, Z)
+    nv = Actor('stranger_navy', [dict(clip='idle_standing', start=1.0, end=1.45), dict(clip='shake_hands_2', start=0.75, end=2.55, blend=0.3),
+                                 dict(clip='shake_hands_2', start=6.2, end=7.2, blend=0.4), dict(clip='idle_standing', start=12.0, end=13.0, blend=0.4)], A0, NPOS, 0, Z)
     # handshake: right palms together, thumbs up, fingers round the other's hand
     def nearest(lo, hi):
         return min(range(lo, hi), key=lambda f: ((gr.wrist('Right', f) - nv.wrist('Right', f)) ** 2).sum())
@@ -206,6 +209,8 @@ if SHOT == '5':
     for f in (SR + 1, SH0 - 4): finger_pose(gr.a, 'Right', f, {'Index': 15, 'Middle': 18, 'Ring': 22, 'Pinky': 26, 'Thumb': 8})
     for f in (SH1 + 2, CAPF - 3): finger_pose(nv.a, 'Right', f, {'Index': 20, 'Middle': 25, 'Ring': 30, 'Pinky': 35, 'Thumb': 8})
     for f in (CAPF + 2, A1): finger_pose(nv.a, 'Left', f, {'Index': 20, 'Middle': 25, 'Ring': 30, 'Pinky': 35, 'Thumb': 8})
+    seat(ph[0][0], ph[0][1], gr.a, 'Right', A0, SR - 1, fade=(0, 2)); seat(cap[0][0], cap[0][1], nv.a, 'Left', A0, CAPF - 1, fade=(0, 5))
+    seat(cap[1][0], cap[1][1], gr.a, 'Right', CAPF, A1, fade=(5, 0))
     set_qa(grips=[[gr.a.name, 'Right', [o.name for o in ph[0][1]], A0, SR - 1], [nv.a.name, 'Left', [o.name for o in cap[0][1]], A0, CAPF - 1],
                   [gr.a.name, 'Right', [o.name for o in cap[1][1]], CAPF, A1]], contacts=[[gr.a.name, nv.a.name]])
     # mid-babble when we join them, then warm smiles; grins at the cap
@@ -214,9 +219,9 @@ if SHOT == '5':
     chars += gr.ms + gr.ex + nv.ms + nv.ex
     def camfn(f, uu):
         e = ease(uu)
-        pos = Vector((4.4, -9.68, Z + 1.45)).lerp(Vector((4.85, -9.58, Z + 1.42)), e)
+        pos = Vector((8.3, -9.32, Z + 1.45)).lerp(Vector((7.9, -9.4, Z + 1.42)), e)     # shop side: grey's phone hand + navy's cap hand face us
         look = Vector((6.3, -9.5, Z + 1.12)).lerp(MS + Vector((0, 0, 0.12)), ease(min(1, uu * 1.6)))
-        return pos, look, 28 + 7 * e
+        return pos, look, 26 + 6 * e
     make_cam(camfn, A0, A1)
 
 ps1_set(st + bld)
