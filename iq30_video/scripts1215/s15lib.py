@@ -80,10 +80,14 @@ def bath_behind_window(street_bld, y=-6.0, floor=3.6):
     # bath local: its -X wall inner face at x 2.55 -> world 10.45 (just behind the facade)
     off = Vector((10.45 - 2.55, y - 3.55, floor))
     root.location += off; bpy.context.view_layer.update()
-    blo, bhi = bbox(bm_)
-    for o in bm_:
+    blo, bhi = off + Vector((2.3, 1.7, -0.1)), off + Vector((5.1, 5.65, 3.15))       # the room (bath local 2.38..4.97 etc.)
+    for o in bm_:                                     # a few kit pieces (a plant pot) sit far outside the room: hide them
         lo, hi = bbox([o])
-        if hi.x < 10.5 and (hi.x - lo.x) < 0.3: o.hide_render = True; o.hide_viewport = True   # the window-side wall
+        anc, q = [], o
+        while q: anc.append(q.name); q = q.parent
+        if any('CACHEPOT' in n for n in anc) or any(lo[i] < blo[i] - 0.1 or hi[i] > bhi[i] + 0.1 for i in range(3)):
+            o.hide_render = True; o.hide_viewport = True; print('BATH hide', o.name, tuple(lo), tuple(hi))
+    print('BATH wall faces cut', cut_faces(bm_, ((blo.x - 0.5, 10.5), (blo.y - 0.5, bhi.y + 0.5), (blo.z - 0.5, bhi.z + 0.5))))   # window-side wall
     # street-building parts inside the bathroom volume (floor slabs, inner walls) would cut through it: hide them
     for o in street_bld:
         if o.type != 'MESH': continue

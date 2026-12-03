@@ -146,7 +146,7 @@ if SHOT == '6':
     others += [tb, sm]
     faces.key(you.ms, A0, 'big grin'); faces.blinks(you.ms, A0 + 30, A1, FPS, base='big grin', seed=9)
     L = bpy.data.objects.new('BATHL', bpy.data.lights.new('BATHL', 'AREA')); sc.collection.objects.link(L)
-    L.data.energy = 60; L.data.size = 1.2; L.data.color = (1.0, 0.95, 0.88); L.location = (B['inner'] + 0.9, WIN_Y, B['floor'] + 2.3)
+    L.data.energy = 22; L.data.size = 1.2; L.data.color = (1.0, 0.95, 0.88); L.location = (B['inner'] + 0.9, WIN_Y, B['floor'] + 2.3)
     # commuters walk off to work along both sidewalks
     walk = [('walker_a', (4.6, -10.5), (0, 1)), ('walker_b', (6.4, -2.5), (0, -1)), ('walker_c', (-5.0, -9.0), (0, 1)),
             ('think_a', (5.4, -14.0), (0, 1)), ('walker_e', (-4.6, -3.0), (0, -1))]
