@@ -89,8 +89,10 @@ if SHOT in ('1b', '2'):
         if ac.kind == 'eat' and SHOT == '2':
             c, parts = bite('BITE_%s' % role); others += parts
             attach(c, ac.a, 'Right', ac.fpick, in_hand(ac.a, 'Right', ac.fpick, pinch_off(ac.a, 'Right', ac.fpick), 0))
-            grip34.autogrip(ac.a, 'Right', parts, list(range(ac.fpick, ac.fpick + 44, 3)))
+            grip34.autogrip(ac.a, 'Right', parts, list(range(ac.fpick, ac.fpick + 12)) + list(range(ac.fpick + 12, ac.fpick + 44, 3)))
             snug(c, parts, ac.ms, ac.wrist('Right', ac.fpick + 6), ac.fpick + 6)   # rest it ON the fingers
+            grip34.autogrip(ac.a, 'Right', parts, list(range(ac.fpick, ac.fpick + 12)) + list(range(ac.fpick + 12, ac.fpick + 44, 3)))   # re-close the fingers on it
+            set_qa(contacts=[[ac.a.name, o.name] for o in bl])          # the picking hand touches its own bowl
             # the bite is eaten when the hand reaches the mouth
             hz = [ac.wrist('Right', f)[2] for f in range(ac.fpick, A1)]
             fm = ac.fpick + int(np.argmax(hz)); show(parts, ac.fpick, fm); ac.fmouth = fm
@@ -187,7 +189,7 @@ if SHOT == '4a':
 
 if SHOT == '4b':
     st, bld = build_night_street(); setm = st + bld; night_light()
-    spec = [('night_purple', (4.75, 19.85), -112, 2.2), ('night_red', (4.75, 20.75), -90, 3.3), ('night_green', (4.75, 21.65), -68, 4.4)]
+    spec = [('night_purple', (4.75, 19.78), -112, 2.2), ('night_red', (4.75, 20.75), -90, 3.3), ('night_green', (4.75, 21.65), -68, 4.4)]
     for k, (role, p, h, s0) in enumerate(spec):
         ac = Actor(role, [dict(clip='sit_ground', start=s0, end=s0 + NF / FPS + 0.3)], A0, p, h, GZ, mask=False)
         seat_ground(ac, GZ)
