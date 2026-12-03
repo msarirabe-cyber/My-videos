@@ -72,7 +72,7 @@ if SHOT == '2':
     cust = Actor('gum_customer', [dict(clip='buy_handover', start=2.0, end=3.4),
                                   dict(clip='buy_handover', start=1.4, end=2.85, blend=0.35),
                                   dict(clip='buy_handover', start=2.85, end=3.35, blend=0.3),
-                                  dict(clip='palm_pilot', start=1.9, end=4.2, blend=0.4)], A0, (4.47, 0.15), 90)
+                                  dict(clip='palm_pilot', start=1.9, end=4.2, blend=0.4)], A0, (4.40, 0.15), 90)
     cash = Actor('cashier_a', [dict(clip='set_glass', start=1.03, end=2.95),
                                dict(clip='two_hand_work', start=1.6, end=2.4, blend=0.35),
                                dict(clip='set_glass', start=3.95, end=6.3, blend=0.35)], A0, (5.91, 0.03), -90)
@@ -150,7 +150,7 @@ def drawer_open(k, f_open, d):
 if SHOT == '3':
     MEET = Vector((5.29, 0.12, 1.30))
     p1 = Actor('payer_leaves', [dict(clip='buy_handover', start=1.85, end=3.4), dict(clip='buy_handover', start=4.4, end=6.0, blend=0.4),
-                                dict(clip='idle_standing', start=0.5, end=2.1, blend=0.4)], A0, (4.50, 0.15), 90)
+                                dict(clip='idle_standing', start=0.5, end=2.1, blend=0.4)], A0, (4.40, 0.15), 90)
     p2 = Actor('payer_bills', [dict(clip='pay_handover', start=3.05, end=7.2)], A0, (4.30, -0.78), 124)
     p3 = Actor('payer_roll', [dict(clip='idle_standing', start=0.6, end=3.0), dict(clip='pass_object', start=0.1, end=2.3, blend=0.4)], A0, (4.20, -1.58), 142)
     cash = Actor('cashier_a', [dict(clip='set_glass', start=0.85, end=4.9)], A0, (6.0, 0.03), -90)
@@ -241,7 +241,7 @@ if SHOT == '4a':
     make_cam(camfn, A0, A1)
 
 if SHOT == '4b':
-    cb = Actor('cashier_b', [dict(clip='two_hand_work', start=1.2, end=4.0)], A0, (3.70, -0.24), -90)
+    cb = Actor('cashier_b', [dict(clip='two_hand_work', start=1.2, end=4.0)], A0, (3.80, -0.24), -90)
     DR = drawer_open('B', A0, 0.17)
     # overflowing drawer: three layers of leaves, some spilling onto the counter; the roll is pushed into them
     for i, (dz, n, sp) in enumerate(((0.012, 30, 0.16), (0.05, 26, 0.15), (0.085, 18, 0.12))):
@@ -256,11 +256,12 @@ if SHOT == '4b':
         pass
     sc.frame_set(A0)
     for side, sgn in (('Right', 1), ('Left', -1)):
-        tgt = np.array([list(RT0.lerp(RT1, ease((f - (A0 + 8)) / 30.0)) + Vector((0.05, sgn * 0.10, 0.0))) for f in range(A0, A0 + len(cb.res.M))])
+        tgt = np.array([list(RT0.lerp(RT1, ease((f - (A0 + 8)) / 30.0)) + Vector((0.05, sgn * 0.088, 0.0))) for f in range(A0, A0 + len(cb.res.M))])
         cb.reqs.append((side, A0, A1 + 10, tgt, (-1.0, 0, -0.4), (0, -sgn, 0), 1))
     cb.solve()
     grip34.autogrip(cb.a, 'Right', rp, list(range(A0, A1 + 1, 3)) + [A1]); grip34.autogrip(cb.a, 'Left', rp, list(range(A0, A1 + 1, 3)) + [A1])
-    set_qa(grips=[[cb.a.name, 'Right', [o.name for o in rp], A0, A1], [cb.a.name, 'Left', [o.name for o in rp], A0, A1]])
+    set_qa(grips=[[cb.a.name, 'Right', [o.name for o in rp], A0, A1], [cb.a.name, 'Left', [o.name for o in rp], A0, A1]],
+           contacts=[[cb.a.name, o.name] for o in others if o.name.startswith('LEAVES_B')])   # hands pushing the roll into the loose leaves
     faces.key(cb.ms, A0, 'neutral'); faces.key(cb.ms, A0 + 30, 'smile'); faces.blinks(cb.ms, A0, A1, FPS, base='smile', seed=31)
     chars += cb.ms + cb.ex
     def camfn(f, uu):

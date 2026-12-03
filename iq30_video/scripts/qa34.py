@@ -90,8 +90,8 @@ for f in range(F0, F1 + 1):
             d['knee'][s].append(math.degrees((kn - hp).angle(an - kn)) if (kn - hp).length * (an - kn).length > 0 else 0)
             hb = a.pose.bones[canon(a, s + 'Hand')]; fb = a.pose.bones[canon(a, s + 'ForeArm')]
             d['wrist'][s].append(math.degrees((W.to_3x3() @ hb.y_axis).angle(W.to_3x3() @ fb.y_axis)))
-        if f == F0 or d['height'] is None:
-            d['height'] = float(P[:, 2].max() - P[:, 2].min())
+        hh = float(P[:, 2].max() - P[:, 2].min())          # standing height = the tallest frame (a stride or bend is lower)
+        if d['height'] is None or hh > d['height']: d['height'] = hh
     # intersections every frame: character points inside other characters / statics (> 1 mm)
     for a in arms:
         P = cache[a.name]

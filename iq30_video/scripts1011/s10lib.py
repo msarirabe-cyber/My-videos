@@ -80,7 +80,9 @@ def person_masked(role, items, start_frame, at, heading, floor_z=0.0, lower_star
             if T.parent[j] in d: d.add(j)
         low |= d
     up = [j for j in range(res.M.shape[1]) if j not in low]
-    M = res.M[:n].copy(); M[:, up] = rU.M[:n, up]; res.M = M; res.hips = res.hips[:n].copy()
+    M = res.M[:n].copy(); M[:, up] = rU.M[:n, up]; res.hips = res.hips[:n].copy()
+    lo_i = sorted(low)                                   # calm stance: hips + legs held in ONE planted pose (no foot slide)
+    M[:, lo_i] = M[n // 2, lo_i][None]; res.hips[:] = res.hips[n // 2][None]; res.M = M
     res.frames = (start_frame, start_frame + n - 1)
     if smooth:
         Ms = mocap.smooth(res.M[:, up], smooth)          # upper body only: hips/legs keep the clip's foot plants
@@ -174,6 +176,7 @@ class Actor:
         self._P = None
         mocap.write_action(T, self.res.M, self.res.hips, self.f0, self.res.action.name)
         upright(self.a, range(self.res.frames[0], self.res.frames[1] + 1))
+        smooth_upper(self.a)
         free_fingers(self.a, self.f0)
 
 RELAX = {'Index': 20, 'Middle': 25, 'Ring': 30, 'Pinky': 35, 'Thumb': 8}
@@ -280,17 +283,22 @@ def _seat(root, parts, a, side, f0, f1, target, sigma, rad, fade):
             if o.type != 'MESH': continue
             e = o.evaluated_get(dg); me = e.to_mesh(); M_ = o.matrix_world; b = len(V)
             V += [M_ @ v.co for v in me.vertices]; Pp += [[b + i for i in p.vertices] for p in me.polygons]; e.to_mesh_clear()
-        t = BVHTree.FromPolygons(V, Pp); hw = a.matrix_world @ a.pose.bones[hn].head; best = (9.0, None, None)
+        t = BVHTree.FromPolygons(V, Pp); hw = a.matrix_world @ a.pose.bones[hn].head; best = (9.0, None, None); deep = (0.0, None)
+        solid = all(min(o.dimensions) > 0.01 for o in parts if o.type == 'MESH')    # own size: thin bills/leaves/cards -> gap only
         for o in ms:
             e = o.evaluated_get(dg); me = e.to_mesh(); M_ = o.matrix_world
             for v in me.vertices:
                 p = M_ @ v.co
                 if (p - hw).length > rad: continue
                 loc, nrm, _, d = t.find_nearest(p)
-                if loc is not None and d < best[0]: best = (d, p, loc)
+                if loc is None: continue
+                if solid and (p - loc).dot(nrm) < 0:           # hand skin INSIDE the object: push the object off it
+                    if 0.03 > d > deep[0]: deep = (d, nrm.copy())
+                elif d < best[0]: best = (d, p, loc)
             e.to_mesh_clear()
-        d, p, loc = best
-        deltas.append(np.zeros(3) if p is None or d <= target + 0.0015 else np.array((p - loc).normalized() * (d - target)))
+        d, p, loc = best; tg = target if solid else max(target, 0.0025)
+        if deep[1] is not None and deep[0] > 0.0005: deltas.append(np.array(-deep[1] * (deep[0] + target)))
+        else: deltas.append(np.zeros(3) if p is None or d <= tg + 0.0004 else np.array((p - loc).normalized() * (d - tg)))
     D = np.array(deltas); r = int(3 * sigma) + 1
     if len(D) > 2 * r + 2:
         pad = np.concatenate([D[:1].repeat(r, 0), D, D[-1:].repeat(r, 0)]); D = mocap.smooth(pad, sigma)[r:r + len(D)]
@@ -304,3 +312,26 @@ def _seat(root, parts, a, side, f0, f1, target, sigma, rad, fade):
     for k, f in enumerate(range(f0, f1 + 1)):
         root.location = base[k][0] + base[k][1] @ Vector(D[k]); root.keyframe_insert('location', frame=f)
     print('SEAT', root.name, 'max move %.1f mm' % (np.linalg.norm(D, axis=1).max() * 1000))
+
+def smooth_upper(a, sigma=1.3):
+    """last pass after nods / upright: Gaussian low-pass on the keyed rotation channels of every upper-body bone
+    (spine, neck, head, arms; not hips/legs, which keep their foot plants) - removes single-frame pops."""
+    act = a.animation_data.action
+    for pb in a.pose.bones:
+        c = mocap.canonical(pb.name) or ''
+        if c == 'Hips' or 'Leg' in c or 'Foot' in c or 'Toe' in c or 'Hand' in c and any(F in c for F in ('Thumb', 'Index', 'Middle', 'Ring', 'Pinky')): continue
+        fcs = [act.fcurves.find('pose.bones["%s"].rotation_quaternion' % pb.name, index=i) for i in range(4)]
+        if any(fc is None for fc in fcs) or len(fcs[0].keyframe_points) < 8: continue
+        f0 = int(fcs[0].keyframe_points[0].co[0]); f1 = int(fcs[0].keyframe_points[-1].co[0])
+        q = np.array([[fc.evaluate(f) for fc in fcs] for f in range(f0, f1 + 1)])
+        for t in range(1, len(q)):
+            if (q[t] * q[t - 1]).sum() < 0: q[t] *= -1
+        r = int(3 * sigma) + 1
+        if len(q) < 2 * r + 2: continue
+        pad = np.concatenate([2 * q[:1] - q[r:0:-1], q, 2 * q[-1:] - q[-2:-r - 2:-1]])
+        qs = mocap.smooth(pad, sigma)[r:r + len(q)]; qs /= np.linalg.norm(qs, axis=1, keepdims=True)
+        for i, fc in enumerate(fcs):
+            fc.keyframe_points.clear(); fc.keyframe_points.add(len(qs))
+            fc.keyframe_points.foreach_set('co', np.stack([np.arange(f0, f1 + 1), qs[:, i]], 1).ravel().astype(np.float32))
+            for kp in fc.keyframe_points: kp.interpolation = 'LINEAR'
+            fc.update()
