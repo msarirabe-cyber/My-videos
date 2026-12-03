@@ -137,7 +137,7 @@ if SHOT == '6':
     bathm, B = bath_behind_window(bld, WIN_Y, 6.2); setm += bathm
     off = B['off']
     # "You" in his bathroom, grinning at the window, toothbrush in his fist
-    you = Actor('you', [dict(clip='idle_standing', start=0.6, end=0.6 + NF / FPS + 0.3)], A0, (B['inner'] + 0.5, WIN_Y), -90, B['floor'])
+    you = Actor('you', [dict(clip='idle_standing', start=0.6, end=0.6 + NF / FPS + 0.3)], A0, (B['inner'] + 0.35, WIN_Y), -90, B['floor'])
     you.solve(); chars_add(you); you_fist(you.a, A0, A1)
     tb = make_toothbrush('TB6'); sm = make_blob((0, 0, 0), 0.18); sm.parent = tb; sm.location = (0.178, 0, 0.012); sm.scale = (1.6, 0.9, 0.5)
     tb.rotation_mode = 'QUATERNION'
@@ -155,12 +155,15 @@ if SHOT == '6':
         a, ms, ex, res = person_travel(role, [dict(clip=clip, start=0.3 + 0.2 * i, end=0.3 + 0.2 * i + NF / FPS + 0.3)], A0, p, d, A0 + 2, A1 - 2, Z)
         settle(a, ms, res, Z); upright(a, range(res.frames[0], res.frames[1] + 1)); smooth_upper(a); free_fingers(a, A0)
         faces.key(ms, A0, 'neutral'); faces.blinks(ms, A0, A1, FPS, seed=20 + i); chars += ms + ex
-    WIN = B['win']; LAND = fr(19.2)
-    def camfn(f, uu):                         # reveal pan across the commuters, up to the bathroom window
-        e = ease(min(1.0, (f - A0) / max(1, LAND - A0)))         # low among the commuters -> crane up + pan to the window
-        pos = Vector((0.4, -14.8, 1.6)).lerp(Vector((6.4, -7.5, 7.55)), e) + Vector((0.15, 0.12, 0.02)) * ((f - A0) / NF)
-        look = Vector((8.0, -11.0, 1.5)).lerp(WIN + Vector((0.6, 0, -0.1)), ease(min(1.0, (f - A0) / max(1, LAND - A0)) ** 1.3))
-        return pos, look, 26 + 8 * e
+    WIN = B['win']; LAND = fr(19.15); P1 = A0 + 28
+    def camfn(f, uu):                         # 1) slide along with the commuters  2) crane up + pan to his window
+        if f <= P1:
+            e = (f - A0) / (P1 - A0)                                  # steady slide, no stop at the hand-over
+            return Vector((0.6, -15.2, 1.6)).lerp(Vector((1.4, -12.6, 1.9)), e), Vector((6.8, -10.4, 1.25)).lerp(Vector((6.6, -8.2, 1.4)), e), 28
+        e = ease_out(min(1.0, (f - P1) / max(1, LAND - P1))); tail = max(0, f - LAND) / NF
+        pos = Vector((1.4, -12.6, 1.9)).lerp(Vector((6.7, -6.75, 7.5)), e) + Vector((0.35, 0.05, 0.0)) * tail
+        look = Vector((6.6, -8.2, 1.4)).lerp(WIN + Vector((0.55, 0, -0.12)), e)
+        return pos, look, 28 + 12 * e
     make_cam(camfn, A0, A1)
 
 # ====================================================================== bedroom (1b, 2)
