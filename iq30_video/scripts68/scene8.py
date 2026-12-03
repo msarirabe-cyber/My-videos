@@ -111,11 +111,17 @@ def build():
     sal_root, sal = S.salon()
     sal_root.rotation_euler.z = 0
     sal_root.location = (25.0, 7.5 + 5.19, 0.0)
+    par = {}
     for o in bld:
-        p = o.parent
-        if p and p.location.y > 0 and abs(p.location.x - 25.0) < 9.0:
-            o.hide_render = True
-            o.hide_viewport = True
+        par.setdefault(o.parent, []).append(o)
+    for p, ch in par.items():
+        if p is None or p.location.y < 0:
+            continue
+        mn_, mx_ = S.bounds(ch)
+        if mx_.x > 22.0 and mn_.x < 28.0:          # only buildings the salon actually overlaps
+            for o in ch:
+                o.hide_render = True
+                o.hide_viewport = True
 
     # ================= SHOT 1-2: stage, reporters, richest man =================
     sx, sy = -45.0, 2.5
@@ -131,8 +137,8 @@ def build():
     face_swap(mesh, tiles, [(sec(1.6), 'blink'), (sec(1.6) + 4, 'neutral'), (sec(3.0), 'smile'), (sec(4.3), 'grin'),
                             (sec(5.6), 'smile'), (sec(7.0), 'blink'), (sec(7.0) + 4, 'smile'), (sec(8.4), 'grin')])
     stand = Vector((sx, sy + 1.15))
-    items = [('walk', 0.4, 2.7, 0.3, 1.0), ('idle_still', 2.0, 3.4, 0.5, 1.0, -90), ('cheer', 1.0, 3.0, 0.4, 1.0),
-             ('idle_still', 4.0, 8.6, 0.5, 1.0)]
+    items = [('walk', 0.4, 2.7, 0.3, 1.0), ('idle', 0.5, 1.9, 0.5, 1.0, -90), ('cheer', 1.0, 3.0, 0.4, 1.0),
+             ('idle', 0.5, 6.2, 0.5, 1.0)]
     start = (sx - 2.9, sy + 1.15)
     r0 = mocap.apply(arm, seq(items), start_frame=1, at=start, heading=90, floor_z=0.7, name='rich_probe')
     k_arr = int(2.6 * FPS)
@@ -193,9 +199,9 @@ def build():
     marker(sc, 1, c1)
     c2 = camera((0, 0, 0), (0, 0, 0), lens=45, name='Cam2')
     fc = Vector((sx, sy + 1.15, hd.z + 0.02))
-    cam_path(c2, [(SH[1][0], (sx - 0.15, sy - 0.6, hd.z + 0.05), tuple(fc), 45),
-                  (sec(6.5), (sx + 0.05, sy - 0.75, hd.z + 0.08), tuple(fc + Vector((0.25, 0, 0.05))), 42),
-                  (SH[1][1], (sx + 0.55, sy - 1.05, hd.z + 0.12), tuple(fc + Vector((0.65, 0, 0.12))), 40)])
+    cam_path(c2, [(SH[1][0], (sx, sy - 0.75, hd.z + 0.06), tuple(fc), 40),
+                  (sec(6.5), (sx + 0.08, sy - 0.85, hd.z + 0.08), tuple(fc + Vector((0.2, 0, 0.05))), 40),
+                  (SH[1][1], (sx + 0.3, sy - 1.15, hd.z + 0.12), tuple(fc + Vector((0.5, 0, 0.12))), 38)])
     marker(sc, SH[1][0], c2)
     # dream bubble beside him (image sequence of dream8)
     bub = S6.dream_bubble(REPO + '/iq30_video/scripts68/_src/dream8/d_0001.png', hd, c2, sec(6.35), sec(9.33),
@@ -210,12 +216,13 @@ def build():
     # ================= SHOT 3: market stall, coin tower bursts through the roof =================
     stall, tiles_ = P.market_stall('Stall', loc=(0.0, -6.2, 0.15))
     ctop = 0.15 + 0.99
-    coin = P.coin('Tower', (0.0, -6.35, ctop + 0.0011))
+    coin = P.coin('Tower', (0.0, -6.35, ctop + 0.0011 * 2.4))
+    coin.scale = (2.4, 2.4, 2.4)   # big 6 cm gold coins (cartoon), so the stack reads as coins
     ar = coin.modifiers.new('arr', 'ARRAY')
     ar.use_relative_offset = False
     ar.use_constant_offset = True
     ar.constant_offset_displace = (0, 0, 0.0022)
-    for f, n in ((1, 1), (SH[2][0], 12), (sec(10.6), 160), (sec(10.95), 520), (sec(11.24), 1450), (SH[2][1], 1600)):
+    for f, n in ((1, 1), (SH[2][0], 8), (sec(10.6), 60), (sec(10.95), 200), (sec(11.24), 430), (SH[2][1], 640)):
         ar.count = n
         ar.keyframe_insert('count', frame=f)
     for i in range(2):  # loose coins on the counter
@@ -255,7 +262,7 @@ def build():
     c3 = camera((0, 0, 0), (0, 0, 0), lens=35, name='Cam3')
     cam_path(c3, [(SH[2][0], (0.6, -4.4, 1.55), (0.0, -6.4, 1.35), 38),
                   (sec(10.8), (0.9, -3.4, 1.8), (0.0, -6.4, 1.9), 32),
-                  (SH[2][1], (1.3, -1.8, 2.3), (0.0, -6.3, 3.0), 28)])
+                  (SH[2][1], (1.6, -0.4, 2.5), (0.0, -6.3, 2.6), 26)])
     marker(sc, SH[2][0], c3)
 
     # ================= SHOT 4: barefoot line outside the nail salon, holding shoes =================
@@ -269,7 +276,7 @@ def build():
         at = (door_x + 1.0 + k * 0.85, 6.3 + 0.12 * math.sin(k * 1.7))
         a, m = C.make(e2, loc=(at[0], at[1], 0.15))
         rb, T_ = B.compose(a, SH[3][0], SH[3][1] - SH[3][0] + 1, at, -90,
-                           [('idle_still', 1.0 + 0.9 * k, 1.0 + 0.9 * k + 2.8, 0.3, 1.0)], floor_z=0.15, name='line%d' % k)
+                           [('idle', 0.3 * k, 0.3 * k + 2.8, 0.3, 1.0)], floor_z=0.15, name='line%d' % k)
         B.write(rb, T_, SH[3][0], 'line%d' % k, floor_z=0.15)
         sc.frame_set(SH[3][0])
         pnt, bn = B.hand_point(a, 'Right', SH[3][0], along=0.8)
@@ -303,12 +310,20 @@ def build():
     for f, ang in ((1, 0), (SH[4][0], 0), (SH[4][1], 0)):
         piv.rotation_euler = (0, 0, 0)
     a0, a1 = SH[4][0] + 3, SH[4][1] + 10
+    rmesh = [o for o in rk if o.type == 'MESH']
+    piv.rotation_euler.y = 0
+    piv.keyframe_insert('rotation_euler', index=1, frame=1)
+    piv.keyframe_insert('location', index=2, frame=1)
     for f in range(a0, a1 + 1):
         u = (f - a0) / (a1 - a0)
         piv.rotation_euler.y = math.radians(90) * (u * u * (3 - 2 * u))
+        piv.location.z = 0
+        bpy.context.view_layer.update()
+        dg = bpy.context.evaluated_depsgraph_get()
+        lowz = min((o.matrix_world @ v.co).z for o in rmesh for v in o.evaluated_get(dg).to_mesh().vertices[::7])
+        piv.location.z = -lowz            # lowered by the tower arm: always resting on the pad, never floating
         piv.keyframe_insert('rotation_euler', index=1, frame=f)
-    piv.rotation_euler.y = 0
-    piv.keyframe_insert('rotation_euler', index=1, frame=1)
+        piv.keyframe_insert('location', index=2, frame=f)
     for k in range(3):
         at = (lp.x - 4 + 3.5 * k, lp.y - 9 - 1.5 * k)
         a, m = C.make(C.CAST[10], loc=(at[0], at[1], 0))
