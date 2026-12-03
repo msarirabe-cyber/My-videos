@@ -86,7 +86,7 @@ def shooting_star(f0, f1, p0, p1):
     m = bpy.data.materials.new('star_streak'); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']
     b.inputs['Base Color'].default_value = (0, 0, 0, 1); b.inputs['Emission Color'].default_value = (0.85, 0.92, 1.0, 1)
     o.data.materials.append(m); s = b.inputs['Emission Strength']
-    for f, v in ((f0 - 1, 0.0), (f0 + 2, 9.0), (f1 - 2, 9.0), (f1, 0.0)): s.default_value = v; s.keyframe_insert('default_value', frame=f)
+    s.default_value = 9.0   # constant: a fading emission over a black base read as a dark streak
     for f, t in ((f0, 0.0), (f1, 1.0)):
         o.location = Vector(p0).lerp(Vector(p1), t); o.keyframe_insert('location', frame=f)
     o.hide_render = True; o.keyframe_insert('hide_render', frame=f0 - 2); o.hide_render = False; o.keyframe_insert('hide_render', frame=f0 - 1)
@@ -144,3 +144,24 @@ def finish(OUT, F0, F1, MODE, set_objs, other_objs, char_meshes, STEP=1, samples
             return orig(*a, **k)
     _b.ops.render.render = _R()
     return shot34.finish(OUT, F0, F1, MODE, set_objs, other_objs, char_meshes, STEP, samples)
+
+def pinch_off(a, side, f, r=0.011):
+    """offset (hand-bone frame, for in_hand(..., rz=0)) that puts a small round bite of radius r between the thumb tip
+    and the index fingertip of a gentle pinch pose, so autogrip closes the fingers ONTO it (no gap, no sinking)."""
+    from mathutils import Quaternion
+    sc = bpy.context.scene; sc.frame_set(f)
+    pose = {'Index': (35, 35, 25), 'Thumb': (15, 25, 25)}; tips = {}; set_ = []
+    for F, ch in __import__('grip34').bones(a, side):
+        if F not in pose: continue
+        for k, bn in enumerate(ch):
+            pb = a.pose.bones[bn]; pb.rotation_mode = 'QUATERNION'
+            pb.rotation_quaternion = Quaternion(Vector((1, 0, 0)), math.radians(pose[F][k])); set_.append(pb)
+        bpy.context.view_layer.update(); tips[F] = a.matrix_world @ a.pose.bones[ch[-1]].tail
+    mid = (tips['Index'] + tips['Thumb']) / 2
+    Mh = hand_mat(a, side, f); Mn = Matrix.LocRotScale(Mh.translation, Mh.to_quaternion(), None)
+    loc = Mn.inverted() @ mid
+    loc.z -= r * 0.5                                    # a touch toward the palm: the pads close on it
+    for pb in set_: pb.rotation_quaternion = (1, 0, 0, 0)
+    bpy.context.view_layer.update()
+    print('PINCH', a.name, f, tuple(round(v, 3) for v in loc), 'tips %.3f apart' % (tips['Index'] - tips['Thumb']).length)
+    return tuple(loc)

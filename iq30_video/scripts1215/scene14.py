@@ -48,7 +48,7 @@ if SHOT == '1a':
     others += [o for o in sc.objects if o.type == 'MESH']
     def camfn(f, uu):
         e_ = 1 - (1 - uu) ** 2.0                                   # starts moving at once, lands soft on the clouds
-        d = 24.0 + (6.35 - 24.0) * e_                              # distance from the centre: 24 -> just above the clouds
+        d = 24.0 + (7.1 - 24.0) * e_                              # distance from the centre: 24 -> just above the clouds
         dirv = Vector((0, -1, 0.17)).normalized().lerp(Vector((0.25, -1, 0.45)).normalized(), e_).normalized()
         pos = dirv * d
         look = Vector((0, 0, 0)).lerp(pos * 0.9 + Vector((0.6, 0, -0.9)), e_ ** 2)
@@ -60,8 +60,8 @@ def crowd():
     acts = {}
     XG, XR = 4.75, 3.05
     spec = [('night_purple', (XG + 0.1, -3.3), -95, GZ, 5.8, 'eat'), ('night_black', (XG, -1.95), -80, GZ, 5.85, 'eat'),
-            ('night_red', (XG, -0.5), -115, GZ, 2.0, 'talk_a'), ('night_blue', (XG, 1.0), -65, GZ, 3.1, 'talk_b'),
-            ('night_green', (XG, 2.4), -115, GZ, 2.6, 'talk_a'), ('night_navy', (XG, 3.9), -65, GZ, 4.1, 'talk_b'),
+            ('night_red', (XG, -0.62), -140, GZ, 2.0, 'talk_a'), ('night_blue', (XG, 1.12), -40, GZ, 3.1, 'talk_b'),
+            ('night_green', (XG, 2.3), -140, GZ, 2.6, 'talk_a'), ('night_navy', (XG, 4.02), -40, GZ, 4.1, 'talk_b'),
             ('night_dark', (XR, 6.2), -90, 0.0, 3.6, 'calm'), ('night_teal', (XR, 7.6), -80, 0.0, 1.9, 'calm')]
     for role, p, h, z, st, kind in spec:
         ac = sitter(role, p, h, z, st); ac.kind = kind; ac.h = h; ac.z = z; ac.p = p; acts[role] = ac
@@ -88,7 +88,7 @@ if SHOT in ('1b', '2'):
         ac.solve(); chars += ac.ms + ac.ex
         if ac.kind == 'eat' and SHOT == '2':
             c, parts = bite('BITE_%s' % role); others += parts
-            attach(c, ac.a, 'Right', ac.fpick, in_hand(ac.a, 'Right', ac.fpick, (0.0, 0.1, -0.035), 0))
+            attach(c, ac.a, 'Right', ac.fpick, in_hand(ac.a, 'Right', ac.fpick, pinch_off(ac.a, 'Right', ac.fpick), 0))
             grip34.autogrip(ac.a, 'Right', parts, list(range(ac.fpick, ac.fpick + 44, 3)))
             # the bite is eaten when the hand reaches the mouth
             hz = [ac.wrist('Right', f)[2] for f in range(ac.fpick, A1)]
@@ -116,8 +116,10 @@ if SHOT in ('1b', '2'):
             return pos, look, 30
     else:
         def camfn(f, uu):
-            e_ = ease(uu); y = -3.0 + 6.2 * e_                      # lateral dolly along the row of diners
-            return Vector((2.15, y - 0.5, 1.05)), Vector((4.7, y + 0.2, 0.6)), 24
+            # lateral dolly along the row: the eaters, then it settles on the red/blue pair for the phrase (5.5-7.46)
+            k = ease(min(1.0, (f - A0) / 46.0)); c = max(0.0, f - (A0 + 46)) / 54.0
+            y = -3.0 + 3.2 * k + 0.35 * c
+            return Vector((2.15 + 0.75 * k, y - 0.5 + 0.3 * k, 1.05 - 0.1 * k)), Vector((4.7, y + 0.2, 0.6 + 0.15 * k)), 24 + 6 * k
     make_cam(camfn, A0, A1)
 
 if SHOT == '3':
@@ -163,13 +165,13 @@ if SHOT == '4a':
         faces.key(ac.ms, SH - 8, 'neutral'); faces.key(ac.ms, SH + 2, 'big grin'); faces.key(ac.ms, SH1 + 6, 'smile')
         chars += ac.ms + ac.ex
     # friends behind them: one rests his hand on the other's shoulder and rubs it gently
-    FA, FB = (2.35, 11.6), (2.35, 12.15)
-    fb = Actor('friend_b', [dict(clip='idle_standing', start=1.0, end=1.0 + NF / FPS + 0.3)], A0, FB, 90, 0.0)
-    fa = Actor('friend_a', [dict(clip='idle_standing', start=3.0, end=3.0 + NF / FPS + 0.3)], A0, FA, 90, 0.0)
+    FA, FB = (2.75, 10.64), (2.75, 9.96)     # beside the pair (not behind them), facing the handshake
+    fb = Actor('friend_b', [dict(clip='idle_standing', start=1.0, end=1.0 + NF / FPS + 0.3)], A0, FB, -90, 0.0)
+    fa = Actor('friend_a', [dict(clip='idle_standing', start=3.0, end=3.0 + NF / FPS + 0.3)], A0, FA, -90, 0.0)
     sh = np.array([fb.shoulder('Left', f) for f in range(A0, A0 + len(fb.res.M))])
-    tg = sh + np.array((0.02, 0.0, 0.09))                         # on top of his shoulder
+    tg = sh + np.array((-0.02, 0.0, 0.09))                         # on top of his shoulder
     for k in range(len(tg)): tg[k, 1] += 0.025 * math.sin(k / FPS * 2 * math.pi * 0.7)
-    fa.reach('Left', A0 + 6, A1 + 10, tg, (0.25, 1.0, -0.2), (0, 0, -1.0), 10)
+    fa.reach('Left', A0 + 6, A1 + 10, tg, (-0.25, -1.0, -0.2), (0, 0, -1.0), 10)   # friends face -x now: fingers toward -y
     fa.solve(); fb.solve()
     grip34.autogrip(fa.a, 'Left', fb.ms, list(range(A0 + 8, A1 + 1, 4)) + [A1])
     set_qa(contacts=[[fa.a.name, m.name] for m in fb.ms + fb.ex]); set_near([[fa.a.name, fb.a.name, A0, A1]])
@@ -183,7 +185,7 @@ if SHOT == '4a':
 
 if SHOT == '4b':
     st, bld = build_night_street(); setm = st + bld; night_light()
-    spec = [('night_purple', (4.75, 20.0), -112, 2.2), ('night_red', (4.75, 20.75), -90, 3.3), ('night_green', (4.75, 21.5), -68, 4.4)]
+    spec = [('night_purple', (4.75, 19.85), -112, 2.2), ('night_red', (4.75, 20.75), -90, 3.3), ('night_green', (4.75, 21.65), -68, 4.4)]
     for k, (role, p, h, s0) in enumerate(spec):
         ac = Actor(role, [dict(clip='sit_ground', start=s0, end=s0 + NF / FPS + 0.3)], A0, p, h, GZ, mask=False)
         seat_ground(ac, GZ)
@@ -195,8 +197,9 @@ if SHOT == '4b':
     sc.frame_set(A0); H = Vector(bpy.data.objects[[o.name for o in sc.objects if o.type == 'ARMATURE'][1]].matrix_world.translation)
     def camfn(f, uu):
         e_ = ease(uu)
-        pos = Vector((2.55, 20.75, 0.95)).lerp(Vector((3.15, 20.75, 0.92)), e_)
-        return pos, Vector((4.6, 20.75, 0.82)), 32 + 10 * e_
+        # slow push-in on the middle face, ending wide enough that all three heads stay inside the frame
+        pos = Vector((2.3, 20.75, 0.97)).lerp(Vector((2.75, 20.75, 0.93)), e_)
+        return pos, Vector((4.6, 20.75, 0.84)), 30 + 1 * e_
     make_cam(camfn, A0, A1)
 
 if setm: ps1_set(setm)
