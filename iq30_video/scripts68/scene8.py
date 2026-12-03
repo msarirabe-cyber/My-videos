@@ -276,6 +276,8 @@ def build():
     for o in bub.children:
         o.scale = (0.42, 0.42, 0.42)
         o.location = o.location * 0.42
+        if not o.name.startswith(('BubbleDisc', 'Torus')):   # thought puffs trail toward his head (left, down)
+            o.location.x = -abs(o.location.x) - 0.03
     disc = next(o for o in bub.children if o.name.startswith('BubbleDisc'))
     tex = next(n for n in disc.data.materials[0].node_tree.nodes if n.type == 'TEX_IMAGE')
     tex.image.source = 'SEQUENCE'
