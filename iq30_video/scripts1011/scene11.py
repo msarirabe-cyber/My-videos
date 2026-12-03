@@ -231,7 +231,7 @@ if SHOT == '5':
     for f in (SH1 + 2, CAPF - 3): finger_pose(nv.a, 'Right', f, {'Index': 20, 'Middle': 25, 'Ring': 30, 'Pinky': 35, 'Thumb': 8})
     finger_pose(nv.a, 'Left', CAPF + 1, {'Index': 0, 'Middle': 0, 'Ring': 0, 'Pinky': 0, 'Thumb': 0})   # lets go: fingers open wide
     for f in (CAPF + 9, A1): finger_pose(nv.a, 'Left', f, {'Index': 20, 'Middle': 25, 'Ring': 30, 'Pinky': 35, 'Thumb': 8})
-    seat(ph[0][0], ph[0][1], gr.a, 'Right', A0, SR - 1, fade=(0, 2), sigma=0.5, passes=6)
+    seat(ph[0][0], ph[0][1], gr.a, 'Right', A0, SR - 1, fade=(0, 2), sigma=0.25, passes=8)
     seat(cap[1][0], cap[1][1], gr.a, 'Right', CAPF, A1, fade=(2, 0))
     set_near([[gr.a.name, nv.a.name, SH0 - 6, CAPF + 12]])   # handshake + cap: arms reach across
     set_qa(grips=[[gr.a.name, 'Right', [o.name for o in ph[0][1]], A0, SR - 1], [nv.a.name, 'Left', [o.name for o in cap[0][1]], A0, CAPF - 1],
