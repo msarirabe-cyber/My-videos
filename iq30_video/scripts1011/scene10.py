@@ -141,11 +141,11 @@ def drawer_open(k, f_open, d):
 if SHOT == '3':
     MEET = Vector((5.29, 0.12, 1.30))
     p1 = Actor('payer_leaves', [dict(clip='buy_handover', start=1.85, end=3.4), dict(clip='buy_handover', start=4.4, end=6.0, blend=0.4),
-                                dict(clip='idle_still', start=2.0, end=3.6, blend=0.4)], A0, (4.50, 0.15), 90)
+                                dict(clip='idle_standing', start=0.5, end=2.1, blend=0.4)], A0, (4.50, 0.15), 90)
     p2 = Actor('payer_bills', [dict(clip='pay_handover', start=3.05, end=7.2)], A0, (4.30, -0.78), 124)
-    p3 = Actor('payer_roll', [dict(clip='idle_still', start=1.0, end=3.4), dict(clip='pass_object', start=0.1, end=2.3, blend=0.4)], A0, (4.20, -1.58), 142)
+    p3 = Actor('payer_roll', [dict(clip='idle_standing', start=0.6, end=3.0), dict(clip='pass_object', start=0.1, end=2.3, blend=0.4)], A0, (4.20, -1.58), 142)
     cash = Actor('cashier_a', [dict(clip='set_glass', start=0.85, end=4.9)], A0, (6.0, 0.03), -90)
-    cb = Actor('cashier_b', [dict(clip='idle_still', start=4.0, end=8.2)], A0, (3.66, -0.24), -90)
+    cb = Actor('cashier_b', [dict(clip='idle_standing', start=0.0, end=4.2)], A0, (3.66, -0.24), -90)
     cb.nod(A0 + 30, 1, 4, 0.8)
     def closest(lo, hi):
         d = [((p1.wrist('Right', f) - cash.wrist('Right', f)) ** 2).sum() for f in range(lo, hi)]
@@ -204,7 +204,7 @@ if SHOT == '3':
 
 if SHOT == '4a':
     cash = Actor('cashier_a', [dict(clip='set_glass', start=2.95, end=3.95), dict(clip='buy_handover', start=2.4, end=3.95, blend=0.4)], A0, (6.0, 0.03), -90)
-    cb = Actor('cashier_b', [dict(clip='idle_still', start=6.0, end=8.2)], A0, (3.66, -0.24), -90)
+    cb = Actor('cashier_b', [dict(clip='idle_standing', start=10.6, end=12.8)], A0, (3.66, -0.24), -90)
     T_UP = fr(11.75)
     cash.orient('Right', T_UP, A1 + 5, (-1.0, 0, 0.15), (0, -1.0, 0), 6)        # thumbs-up: palm to his left, thumb on top
     cash.nod(fr(12.0), 1, 7, 0.6); cash.solve(); cb.solve()

@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """iq30 scene 10 audio (money): voice + synthesized SFX + light playful music bed (numpy only, nothing licensed).
 usage: python3 make_scene10_audio.py DURATION_S OUT_WAV
-SFX so far (shots 1-3): his engine (idle -> pulling out -> cruising), each oncoming car passing (doppler whoosh +
-engine), honks from the swerving cars, tyre squeal on two swerves, distant city traffic bed."""
+SFX: store hum + air, shopper mumble and far-off register beeps, gum scan beep, bill rustle, register drawer,
+bill riffle, brick of bills, a small joy 'ding', leaves / play bills / toilet roll handed over, roll scan, drawer
+stuffed with leaves."""
 import os, sys, subprocess, wave, json
 import numpy as np
 SR = 48000

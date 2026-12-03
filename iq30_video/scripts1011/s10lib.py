@@ -123,6 +123,9 @@ class Actor:
         return self._P
     def nod(self, at, count=1, deg=6.0, cycle=0.6):
         self.nods.append((at, count, deg, cycle))
+    def tilt(self, a, b, deg, ramp=8):
+        """small head pitch (chin up = negative deg) held between frames a..b, eased in/out (neck 40% / head 60%)."""
+        self.nods.append(('tilt', a, b, deg, ramp))
     def wrist(self, side, f):
         return self.P()[f - self.f0, self.res.T.map[side + 'Hand']]
     def shoulder(self, side, f):
@@ -151,10 +154,35 @@ class Actor:
                 Yw[wo == 0] = (1, 0, 0); Pw[wo == 0] = (0, 0, -1)
                 self.res.M = grip34.orient_hand(T, self.res.M, side, Yw, Pw, wo)
         shot34.clamp_wrists(self.res)
-        for at, c, d, cy in self.nods: mocap.nod(self.a, self.res, at, count=c, deg=d, cycle=cy, fps=FPS)
+        for nd in self.nods:
+            if nd[0] == 'tilt':
+                _, a_, b_, d_, r_ = nd; T_ = self.res.T; M_ = self.res.M; P_ = mocap.target_fk(T_, M_, self.res.hips)
+                w_ = window(len(M_), self.f0, a_, b_, r_)
+                side_ = P_[:, T_.map['LeftUpLeg']] - P_[:, T_.map['RightUpLeg']]
+                for bone, share in (('Neck', 0.4), ('Head', 0.6)):
+                    ib = T_.j(bone)
+                    if ib is None: continue
+                    R_ = mocap.rot_axis(side_, np.radians(d_ * share) * w_)
+                    desc = {ib}
+                    for i in T_.order:
+                        if T_.parent[i] in desc: desc.add(i)
+                    for i in desc: M_[:, i] = R_ @ M_[:, i]
+                self.res.M = M_
+            else:
+                at, c, d, cy = nd; mocap.nod(self.a, self.res, at, count=c, deg=d, cycle=cy, fps=FPS)
         self._P = None
         mocap.write_action(T, self.res.M, self.res.hips, self.f0, self.res.action.name)
         upright(self.a, range(self.res.frames[0], self.res.frames[1] + 1))
+        free_fingers(self.a, self.f0)
+
+RELAX = {'Index': 20, 'Middle': 25, 'Ring': 30, 'Pinky': 35, 'Thumb': 8}
+
+def free_fingers(a, f0, curls=RELAX):
+    """write_action keys every finger bone on every frame, which would override single-frame finger poses and
+    grips between their keys. Drop those finger keys (mocap has no finger data) and key one relaxed hand (10.3)."""
+    act = a.animation_data.action; names = {bn for side in ('Left', 'Right') for _, ch in grip34.bones(a, side) for bn in ch}
+    for fc in [fc for fc in act.fcurves if any('"%s"' % n in fc.data_path for n in names)]: act.fcurves.remove(fc)
+    for side in ('Left', 'Right'): finger_pose(a, side, f0, curls)
 
 def finger_pose(a, side, f, curls):
     """curls: {'Index': deg, 'Middle': .., 'Ring': .., 'Pinky': .., 'Thumb': ..} on all 3 joints (CLAUDE.md 10.2)."""
@@ -188,3 +216,28 @@ def take(o, a, side, S, W, off, rz=90.0, rx=0.0, n=6):
         o.location = lb; o.rotation_quaternion = qb
         o.keyframe_insert('location', frame=S + i); o.keyframe_insert('rotation_quaternion', frame=S + i)
     return o
+
+
+# ---------------- lip-sync from the voice ----------------
+_ENV = {}
+def voice_env(path):
+    """RMS of the voice per video frame (24 fps), normalised to the loudest frame."""
+    if path not in _ENV:
+        import subprocess
+        raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', path, '-f', 'f32le', '-ac', '1', '-ar', '24000', '-'], capture_output=True, check=True).stdout
+        v = np.frombuffer(raw, np.float32); hop = 1000
+        e = np.array([np.sqrt((v[i:i + hop] ** 2).mean()) for i in range(0, len(v) - hop, hop)])
+        e = np.convolve(e, [0.25, 0.5, 0.25], 'same'); _ENV[path] = e / e.max()
+    return _ENV[path]
+
+def lipsync(ms, path, f_a, f_b, t_src, base='neutral', half='talk half', full='talk', gain=1.0, hold=2):
+    """key mouth faces on frames f_a..f_b from the voice envelope starting at voice time t_src (seconds):
+    quiet -> base, medium -> half-open, loud -> open; each mouth shape held >= `hold` frames (no flicker)."""
+    e = voice_env(path); last, lastf = None, -99
+    for f in range(f_a, f_b + 1):
+        i = int(round((t_src + (f - f_a) / FPS) * FPS))
+        lv = e[i] * gain if 0 <= i < len(e) else 0.0
+        nm = full if lv > 0.42 else (half if lv > 0.13 else base)
+        if nm != last and f - lastf >= hold:
+            faces.key(ms, f, nm); last, lastf = nm, f
+    faces.key(ms, f_b + 1, base)
