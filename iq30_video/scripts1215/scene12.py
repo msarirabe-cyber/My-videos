@@ -62,7 +62,7 @@ if SHOT == '1':
         b0 = crow_pose(ca, 1.0, head_yaw=-yaw * 0.3); b1 = crow_pose(ca, 1.0, head_yaw=yaw); bx = crow_pose(ca, 1.0, head_yaw=yaw * 0.85, head_pitch=6)
         t0 = fr(1.45) + 3 * i
         key_track(ca, A0, A1, lambda f_, b0=b0, b1=b1, bx=bx, t0=t0: mix(mix(b0, b1, ramp(f_, t0, t0 + 5)), bx, (0.5 - 0.5 * math.cos((f_ - t0 - 12) / 7.0)) if f_ > t0 + 12 else 0.0), None, 1)
-    rh, ra, rms, RP = racc('RAC', (LEDGE_X + 0.3, -2.95, 0.0), 0)
+    rh, ra, rms, RP = racc('RAC', (LEDGE_X + 0.3, -2.2, 0.0), 0)   # clear of the dog's head in frame
     s0 = racc_head(ra, RP['stand'], yaw=55); s1 = racc_head(ra, RP['stand'], yaw=0, pitch=-3)
     t0 = fr(1.6) + 2
     key_track(ra, A0, A1, lambda f_: mix(s0, s1, ramp(f_, t0, t0 + 7)), None, 1)
