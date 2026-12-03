@@ -83,11 +83,11 @@ def person_masked(role, items, start_frame, at, heading, floor_z=0.0, lower_star
     M = res.M[:n].copy(); M[:, up] = rU.M[:n, up]; res.M = M; res.hips = res.hips[:n].copy()
     res.frames = (start_frame, start_frame + n - 1)
     if smooth:
-        res.M = mocap.smooth(res.M, smooth)
-        for k in range(len(res.M)):
-            for j in range(res.M.shape[1]):
-                u_, _, vt = np.linalg.svd(res.M[k, j]); res.M[k, j] = u_ @ vt
-        res.hips = mocap.smooth(res.hips, smooth)
+        Ms = mocap.smooth(res.M[:, up], smooth)          # upper body only: hips/legs keep the clip's foot plants
+        for k in range(len(Ms)):
+            for j in range(Ms.shape[1]):
+                u_, _, vt = np.linalg.svd(Ms[k, j]); Ms[k, j] = u_ @ vt
+        res.M[:, up] = Ms
     shot34.clamp_wrists(res); mocap.write_action(T, res.M, res.hips, start_frame, res.action.name)
     res.floor_z = floor_z; mocap.fix_floor(arm, res, tol=0.002)
     settle(arm, ms, res, floor_z)
@@ -249,6 +249,10 @@ def smooth_pose(res, sigma=1.6, skip=('Hips',)):
     T, M = res.T, res.M; n = len(M); r = int(3 * sigma) + 1
     if n < 2 * r + 2: return
     skip_i = {T.map[b] for b in skip if b in T.map}
+    for leg in ('LeftUpLeg', 'RightUpLeg'):              # legs stay exactly as foot-planted (no sliding)
+        if leg in T.map: skip_i.add(T.map[leg])
+    for i in T.order:
+        if T.parent[i] in skip_i and T.parent[i] != T.map.get('Hips'): skip_i.add(i)
     for i in range(M.shape[1]):
         if i in skip_i: continue
         q = mocap.mat_to_quat(M[:, i])
@@ -259,7 +263,10 @@ def smooth_pose(res, sigma=1.6, skip=('Hips',)):
         M[:, i] = mocap.quat_to_mat(qs)
     res.M = M
 
-def seat(root, parts, a, side, f0, f1, target=0.0015, sigma=1.5, rad=0.22, fade=(0, 0)):
+def seat(root, parts, a, side, f0, f1, target=0.0012, sigma=1.0, rad=0.22, fade=(0, 0), passes=3):
+    for _ in range(passes): _seat(root, parts, a, side, f0, f1, target, sigma, rad, fade)
+
+def _seat(root, parts, a, side, f0, f1, target, sigma, rad, fade):
     """UPDATES 2026-11-29 grips: the held object touches the hand skin (0-3 mm) on every held frame. After the
     fingers are fitted, measure the hand-to-object gap per frame on the evaluated meshes and move the object
     (in its Child Of space) toward the nearest hand point by gap - target; offsets smoothed over time."""

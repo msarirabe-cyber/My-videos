@@ -123,7 +123,13 @@ for f in range(F0, F1 + 1):
     for i, a in enumerate(vis_arms):
         for b in vis_arms[i + 1:]:
             if [a.name, b.name] in contact_ok or [b.name, a.name] in contact_ok: continue
-            Pa, Pb = cache[a.name], cache[b.name]
+            def body(c):                       # bodies only: hands passing an object may come close (scan 5 still catches touching)
+                P_ = cache[c.name]
+                for sd in ('Left', 'Right'):
+                    hw_ = np.array(c.matrix_world @ c.pose.bones[canon(c, sd + 'Hand')].head)
+                    P_ = P_[np.linalg.norm(P_ - hw_, axis=1) > 0.14]
+                return P_
+            Pa, Pb = body(a), body(b)
             if np.any(Pa.max(0) + 0.15 < Pb.min(0)) or np.any(Pb.max(0) + 0.15 < Pa.min(0)): continue
             dmin = float(cKDTree(Pb).query(Pa, k=1)[0].min())
             if dmin < 0.15: rep.setdefault('spacing', {}).setdefault('%s ~ %s' % (a.name, b.name), []).append((f, round(dmin * 100, 1)))
@@ -132,7 +138,8 @@ for f in range(F0, F1 + 1):
         if not (g0 <= f <= g1): continue
         a = bpy.data.objects[an]; t = tree([bpy.data.objects[o] for o in objs], dg)
         hand = [b for b in a.pose.bones if mocap.canonical(b.name) == side + 'Hand'][0]
-        hw = a.matrix_world @ hand.head; Pa = cache[an]; near = Pa[np.linalg.norm(Pa - np.array(hw), axis=1) < 0.25]
+        hw = a.matrix_world @ hand.head
+        Pa = cache.setdefault(('FULL', an), pts(meshes_of(a), dg, 1)); near = Pa[np.linalg.norm(Pa - np.array(hw), axis=1) < 0.25]
         d_ = min((t.find_nearest(Vector(q))[3] for q in near), default=9.0)
         rep['grips'].setdefault('%s %s' % (an, side), []).append((f, round(d_ * 100, 2)))
 # ---- evaluate
@@ -143,7 +150,7 @@ def hp_resid(x, s=1.5):
     return x - mocap.smooth(pad, s)[r:r + len(x)]
 for a in arms:
     d = data[a.name]; r = {'height_m': round(d['height'], 3)}
-    jit = {}
+    jit = {}; shake = {}
     for c in JB:
         if not d['pos'][c]: continue
         p = np.array(d['pos'][c]); pr = np.linalg.norm(hp_resid(p), axis=1)
@@ -153,7 +160,17 @@ for a in arms:
         qr = hp_resid(q); ang = np.degrees(2 * np.arcsin(np.clip(np.linalg.norm(qr[:, 1:], axis=1), 0, 1)))
         bad = [int(F0 + i) for i in np.nonzero((pr > 0.002) | (ang > 2.0))[0]]
         if bad: jit[c] = (len(bad), round(float(pr.max() * 1000), 1), round(float(ang.max()), 2), bad[:10])
-    r['jitter'] = jit
+        # SHAKE = real back-and-forth: the 2nd difference flips direction on consecutive frames and both are > 2 mm
+        # (position) or > 2 deg (rotation). A fast but smooth real movement has large acceleration but no flip.
+        if len(p) > 3:
+            a2 = np.diff(p, 2, axis=0); flip = np.einsum('ij,ij->i', a2[1:], a2[:-1]) < 0
+            big = (np.linalg.norm(a2[1:], axis=1) > 0.002) & (np.linalg.norm(a2[:-1], axis=1) > 0.002)
+            qa2 = np.diff(q, 2, axis=0); fq = np.einsum('ij,ij->i', qa2[1:], qa2[:-1]) < 0
+            angq = np.degrees(2 * np.linalg.norm(qa2, axis=1))
+            bq = (angq[1:] > 2.0) & (angq[:-1] > 2.0)
+            sk = [int(F0 + 2 + i) for i in np.nonzero((flip & big) | (fq & bq))[0]]
+            if sk: shake[c] = (len(sk), sk[:10])
+    r['jitter'] = jit; r['shake'] = shake
     lim = {}
     for s in ('Left', 'Right'):
         e = np.array(d['elbow'][s]); k = np.array(d['knee'][s]); w = np.array(d['wrist'][s])

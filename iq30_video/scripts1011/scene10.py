@@ -19,6 +19,11 @@ usage: python scene10.py -- OUT SHOT F0 F1 [MODE] [STEP]
   (two_hand_work), pleased smile. Slow sideways drift that creeps in to the last frame (voice ends 14.34)."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from s10lib import *
+STORE_FLOOR = 0.03                     # the store's floor top (raycast), not z = 0
+_Actor = Actor
+def Actor(*a, **k):
+    if len(a) < 6: k.setdefault('floor_z', STORE_FLOOR)
+    return _Actor(*a, **k)
 args = sys.argv[sys.argv.index('--') + 1:]
 OUT, SHOT, F0, F1 = args[0], args[1], int(args[2]), int(args[3]); MODE = args[4] if len(args) > 4 else 'ps1'; STEP = int(args[5]) if len(args) > 5 else 1
 A0, A1 = shot_range(SHOTS10, SHOT, '4b'); NF = A1 - A0 + 1
@@ -113,9 +118,9 @@ if SHOT == '2':
         finger_pose(cash.a, 'Left', f, {'Index': 25, 'Middle': 28, 'Ring': 32, 'Pinky': 35, 'Thumb': 10})
     for f in (S1 + 3, S4 - 6):
         finger_pose(cust.a, 'Right', f, {'Index': 25, 'Middle': 28, 'Ring': 32, 'Pinky': 35, 'Thumb': 10})
-    seat(bill_c, [bill_c], cust.a, 'Right', A0, S1 - 1, fade=(0, 5)); seat(bill_k, [bill_k], cash.a, 'Right', S1, S2 - 1, fade=(5, 3))
-    seat(stk[0], [stk[0]], cash.a, 'Left', A0, S3 - 1, fade=(0, 3)); seat(stk[1], [stk[1]], cash.a, 'Right', S3, S4 - 1, fade=(3, 5))
-    seat(stk[2], [stk[2]], cust.a, 'Right', S4, A1, fade=(5, 0))
+    seat(bill_c, [bill_c], cust.a, 'Right', A0, S1 - 1, fade=(0, 2)); seat(bill_k, [bill_k], cash.a, 'Right', S1, S2 - 1, fade=(2, 2))
+    seat(stk[0], [stk[0]], cash.a, 'Left', A0, S3 - 1, fade=(0, 2)); seat(stk[1], [stk[1]], cash.a, 'Right', S3, S4 - 1, fade=(2, 2))
+    seat(stk[2], [stk[2]], cust.a, 'Right', S4, A1, fade=(2, 0))
     set_qa(grips=[[cust.a.name, 'Right', ['BILL_C'], A0, S1 - 1], [cash.a.name, 'Right', ['BILL_K'], S1, S2 - 1],
                   [cash.a.name, 'Left', [stk[0].name], A0, S3 - 1], [cash.a.name, 'Right', [stk[1].name], S3, S4 - 1],
                   [cust.a.name, 'Right', [stk[2].name], S4, A1]],
@@ -186,7 +191,7 @@ if SHOT == '3':
     grip34.autogrip(p3.a, 'Left', rp, list(range(A0, A1 + 1, 3)) + [A1])
     for f in (S1 + 3, A1): finger_pose(p1.a, 'Right', f, {'Index': 25, 'Middle': 28, 'Ring': 32, 'Pinky': 35, 'Thumb': 10})
     for f in (SD + 2, A1): finger_pose(cash.a, 'Right', f, {'Index': 25, 'Middle': 28, 'Ring': 32, 'Pinky': 35, 'Thumb': 10})
-    seat(lv[0][0], lv[0][1][1:], p1.a, 'Right', A0, S1 - 1, fade=(0, 5)); seat(lv[1][0], lv[1][1][1:], cash.a, 'Right', S1, SD - 1, fade=(5, 2))
+    seat(lv[0][0], lv[0][1][1:], p1.a, 'Right', A0, S1 - 1, fade=(0, 2)); seat(lv[1][0], lv[1][1][1:], cash.a, 'Right', S1, SD - 1, fade=(2, 2))
     seat(fan, fp[1:], p2.a, 'Right', A0, A1); seat(roll, rp, p3.a, 'Left', A0, A1)
     set_qa(grips=[[p1.a.name, 'Right', [o.name for o in lv[0][1][1:]], A0, S1 - 1], [cash.a.name, 'Right', [o.name for o in lv[1][1][1:]], S1, SD - 1],
                   [p2.a.name, 'Right', [o.name for o in fp[1:]], A0, A1], [p3.a.name, 'Left', [o.name for o in rp], A0, A1]])
