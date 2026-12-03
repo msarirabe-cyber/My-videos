@@ -25,3 +25,10 @@ Low poly hospital building: no credit required (per owner). Modified: PS1-style 
 Millionaire head (owner upload millionaire.zip): credit line to be added by Code from the model's license file.
 Low poly convenience store interior: no credit required (per owner). Modified: packaging/sign text removed, PS1-style textures.
 Motion capture: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), created with funding from NSF EIA-0196217.
+
+## Scenes 12-15 models
+- "Low-poly Racoon Run Animation" (https://skfb.ly/6RG6Q) by avatrass is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: extra poses animated.
+- "Low Poly Crow" (https://skfb.ly/oVzYz) by Tsar Games is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: recolored/animated if needed.
+- "Power Plant" (https://skfb.ly/6vZoR) by Romain PERRONE is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
+- "Water Treament Plant" (https://skfb.ly/oGYUX) by novusod is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
+- "Air Traffic Control Tower" (https://skfb.ly/oSVZM) by abass20 is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).

@@ -57,8 +57,8 @@ Stills -> STOP for OK, then preview, frame check and final as UPDATES.md says. M
 - Extras: recolored PSX copies, each clearly different (shoppers, 2 cashiers, 5-person nodding circle, cafe pairs, a waiter, the hugging strangers).
 
 ## SCENES 12-15 (animals, lights out, night, next morning) - extra needs
-- Animals: German shepherd (`assets/animals/` - NO skeleton, rig it in Blender), cow, horse (in assets/). NEEDED FROM THE OWNER (Sketchfab, CC Attribution): a RACCOON and CROWS (or a low poly bird to recolor black). If missing at the stills, STOP and say so.
-- Sets needed from the owner if not in assets/: a POWER PLANT control room, a WATER TREATMENT PLANT / big tank, an AIR TRAFFIC CONTROL TOWER interior. Sunset/dusk sky: Poly Haven CC0 HDRI. If missing at the stills, STOP and say so.
+- Animals: German shepherd (`assets/animals/` - NO skeleton, rig it in Blender), cow, horse (in assets/). NOW IN assets/ (CC BY): `animals/low_poly_raccoon_run` (only a run clip - animate other poses from real raccoon reference), `animals/low_poly_crow` (check rig; if static animate flap/hop). Still no dog skeleton: rig the German shepherd.
+- Sets now in assets/ (CC BY): `buildings/power_plant`, `buildings/water_treatment_plant`, `buildings/air_traffic_tower`. If one has no usable interior for the shot, build the shot from its exterior/windows and show it at the stills; if it can't work, STOP and say so. Sunset/dusk sky: Poly Haven CC0 HDRI.
 - Scene 13: lights going out is animated emission (street lamps, windows) switching off in a wave; the whole look goes golden -> dusk -> dark.
 - Scene 14: the NIGHT look (blue moonlight + warm glow-stick/candle light, rim light behind characters); low-poly PS1 Earth with no lights for the dive-in; toe-fungus salad bowls = the stills prop. Do NOT subtitle the nonsense phrase.
 - Scene 15: dawn at the start, then daylight; reuse the scene 2 bathroom + cartoon brown paste blob and "You" (psx_walk_cycle_man); the cone-hat man from scenes 8/9/11.
