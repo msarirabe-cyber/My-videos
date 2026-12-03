@@ -7,6 +7,7 @@ Reading the remaining items:
 - 2a dog_owner <- LR_Object_7 0.3 cm: his seat resting on the sofa cushion (intended contact, sofa lowered 8 cm in world space so the cushion top meets the seated clip's seat).
 - 2a dog_owner <- REMOTE up to 0.9 cm: the remote against his lips/teeth while he gnaws it (intended contact); both grips 0.00-0.08 cm.
 - 3 shopkeeper <- KIOSK_post / top 0.3-1.1 cm on 3 frames: his waving hand brushes the kiosk post at the very end of the shot (f295-296) when the camera has already risen to the crows - not in frame.
+- 2b: the remote is now held along the fingers (points down into the toaster slot); grip gap 1.2 mm on all 96 frames, no hand/remote intersection.
 - Acceleration spikes are info only (fast real moves: hands sliding the remote, waving, the queue's idle); shaking scan = 0.
 
 Contacts, grips and intersections are measured on the animated geometry before the PS1 look snaps vertices to its 6 mm grid (a render style; at 480x270 a 6 mm step is under one pixel on a hand).
@@ -14,7 +15,7 @@ Contacts, grips and intersections are measured on the animated geometry before t
 | Scan | Frames checked | Failures |
 |---|---|---|
 | 1a Shaking (head/spine/shoulders/hands: back-and-forth-back, 2 acceleration flips in a row, each > 2 mm or > 2 deg) | 333 | 0 |
-| 1b Acceleration spikes (> 2 mm / 2 deg off a 1.5-frame smooth; fast real moves, listed for review) | 333 | 346 (info) |
+| 1b Acceleration spikes (> 2 mm / 2 deg off a 1.5-frame smooth; fast real moves, listed for review) | 333 | 347 (info) |
 | 2 Heights (adults 1.65-1.90 m) | 6 characters | 1 |
 | 4 Joint limits (elbow/knee backward, wrist > 85 deg) | 333 | 0 |
 | 5 Intersections (body vs bodies/props/set > 1 mm) | 333 | 103 |
@@ -27,7 +28,7 @@ Contacts, grips and intersections are measured on the animated geometry before t
 | Shot | Frames | Shake | Accel (info) | Height | Joints | Intersect | Grips | Feet | Spacing |
 |---|---|---|---|---|---|---|---|---|---|
 | s12.2a | 80-142 | 0 | 75 | 1 | 0 | 100 | 0 | 0 | 0 |
-| s12.2b | 143-238 | 0 | 20 | 0 | 0 | 0 | 0 | 0 | 0 |
+| s12.2b | 143-238 | 0 | 21 | 0 | 0 | 0 | 0 | 0 | 0 |
 | s12.3 | 239-298 | 0 | 57 | 0 | 0 | 3 | 0 | 0 | 0 |
 | s12.5 | 392-505 | 0 | 194 | 0 | 0 | 0 | 0 | 0 | 0 |
 
@@ -52,8 +53,8 @@ Contacts, grips and intersections are measured on the animated geometry before t
 - s12.2a grip dog_owner Right: gap 0.00-0.08 cm over 63 frames, 0 over 3 mm []
 - s12.2a grip dog_owner Left: gap 0.00-0.08 cm over 63 frames, 0 over 3 mm []
 - s12.2b dog_owner accel spike LeftHand: 6 frames, max 2.8 mm / 1.25 deg, e.g. [217, 218, 219, 220, 221]
-- s12.2b dog_owner accel spike RightHand: 14 frames, max 4.3 mm / 0.42 deg, e.g. [144, 145, 146, 147, 149]
-- s12.2b grip dog_owner Right: gap 0.00-0.14 cm over 96 frames, 0 over 3 mm []
+- s12.2b dog_owner accel spike RightHand: 15 frames, max 4.3 mm / 0.35 deg, e.g. [144, 145, 146, 147, 148]
+- s12.2b grip dog_owner Right: gap 0.12-0.12 cm over 96 frames, 0 over 3 mm []
 - s12.3 shopkeeper accel spike RightArm: 2 frames, max 2.1 mm / 0.23 deg, e.g. [258, 259]
 - s12.3 shopkeeper accel spike LeftHand: 47 frames, max 26.9 mm / 3.10 deg, e.g. [245, 246, 247, 248, 249]
 - s12.3 shopkeeper accel spike RightHand: 8 frames, max 3.7 mm / 0.47 deg, e.g. [278, 282, 283, 284, 285]

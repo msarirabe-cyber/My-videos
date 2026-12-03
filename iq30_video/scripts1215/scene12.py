@@ -169,7 +169,7 @@ if SHOT == '2b':
     ow.reach('Right', A0, A1 + 4, TG, (0, 0, -1.0), (-fwd.x, -fwd.y, 0.0), 1)
     ow.tilt(A0, A1 + 4, 16, 6)
     ow.solve()
-    attach(rem, ow.a, 'Right', A0, in_hand(ow.a, 'Right', A0, (0.0, 0.125, -0.02), 0, 0))   # long axis along the fingers: it points down into the slot
+    attach(rem, ow.a, 'Right', A0, in_hand(ow.a, 'Right', A0, (0.0, 0.125, -0.028), 0, 0))   # long axis along the fingers: it points down into the slot
     import grip34
     grip34.autogrip(ow.a, 'Right', rem_objs, list(range(A0, A1 + 1, 4)) + [A1])
     seat(rem, rem_objs, ow.a, 'Right', A0, A1, sigma=0.6, passes=4)
