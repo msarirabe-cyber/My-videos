@@ -157,8 +157,10 @@ if SHOT == '4':
                                    A0, wa_at, (1.05, 2.0), A0 + 2, A0 + 30, Z)
     settle(a, ms, res, Z); upright(a, range(res.frames[0], res.frames[1] + 1)); smooth_upper(a); free_fingers(a, A0)
     sc.frame_set(A1); print('WAITER', [tuple(round(v, 2) for v in res.hips[k]) for k in (0, 30, len(res.hips) - 1)])
-    tray = P.make_tray('TRAY'); tp = [tray]; attach(tray, a, 'Left', A0, in_hand(a, 'Left', A0, (0.0, 0.07, -0.01), 0, 90)); others += tp
-    grip34.autogrip(a, 'Left', tp, list(range(A0, A1 + 1)), rad=0.013)   # every frame while he walks: no finger dips in between keys
+    # empty tray tucked flat against his thigh under his open left hand (palm on its face, fingers straight)
+    tray = P.make_tray('TRAY'); tp = [tray]; attach(tray, a, 'Left', A0, in_hand(a, 'Left', A0, (0.0, 0.09, -0.03), 0, 0)); others += tp
+    for f in range(A0, A1 + 1, 6): finger_pose(a, 'Left', f, {'Index': 4, 'Middle': 4, 'Ring': 5, 'Pinky': 6, 'Thumb': 3})
+    finger_pose(a, 'Left', A1, {'Index': 4, 'Middle': 4, 'Ring': 5, 'Pinky': 6, 'Thumb': 3})
     seat(tray, tp, a, 'Left', A0, A1, sigma=0.5, passes=6)
     set_qa(grips=[[a.name, 'Left', [o.name for o in tp], A0, A1]])
     faces.key(ms, A0, 'smile'); babble(ms, fr(12.4), A1, 1.0, 'smile', 'talk half', 'smile talk'); chars += ms + ex
@@ -193,11 +195,12 @@ if SHOT == '5':
     COFF = (0.0, 0.085, -0.035)
     attach(cap[0][0], nv.a, 'Left', A0, in_hand(nv.a, 'Left', A0, COFF, 90, 180))
     sc.frame_set(CAPF); bpy.context.view_layer.update(); Wc = cap[0][0].matrix_world.copy()
-    cv = [o.matrix_world @ v.co for o in cap[0][1] if o.type == 'MESH' for v in o.data.vertices]
-    cc = sum(cv, Vector()) / len(cv); cbot = min(v.z for v in cv)
-    # grey's right hand comes in palm-UP under the cap and navy sets it down into it
-    gr.reach('Right', CAPF - 3, CAPF + 5, np.array((cc.x, cc.y - 0.075, cbot - 0.018)), (0, 1.0, 0.0), (0, 0, 1.0), 10)
-    gr.orient('Right', CAPF + 5, A1 + 10, (0, 1.0, 0.0), (0, 0, 1.0), 10)   # keeps the cap on his upturned palm as the arm lowers
+    crown = [cap[0][0].matrix_world @ v.co for v in cap[0][0].data.vertices]; cy0 = min(v.y for v in crown)
+    br = [o for o in cap[0][1] if o.name.endswith('_brim')][0]
+    vis = [br.matrix_world @ v.co for v in br.data.vertices]; vis = [v for v in vis if v.y < cy0] or vis
+    vc = sum(vis, Vector()) / len(vis); vtop = max(v.z for v in vis)
+    # grey takes it by the visor: right hand palm down over the visor, fingers across it (thumb under), from his right side
+    gr.reach('Right', CAPF - 3, CAPF + 5, np.array((vc.x + 0.07, vc.y - 0.005, vtop + 0.026)), (-1.0, 0, -0.1), (0, 0, -1.0), 10)
     gr.solve(); sc.frame_set(CAPF); bpy.context.view_layer.update()
     take(cap[1][0], gr.a, 'Right', CAPF, Wc, s10lib._mn(gr.a, 'Right', CAPF).inverted() @ Wc)   # stays as navy set it; seat() settles it onto the palm
     show(cap[0][1], A0, CAPF); show(cap[1][1], CAPF); others += cap[0][1] + cap[1][1]

@@ -94,7 +94,7 @@ if SHOT == '2':
     for s, k in ((S1, 1), (S4, 4)):
         cust.reach('Right', s - 3, s + 3, np.array(MEET) - u * 0.155 + np.array([0, 0.0, -0.02]), u, (0, 0, -1), 7)
         cash.reach('Right', s - 3, s + 3, np.array(MEET) + u * 0.155 + np.array([0, 0.0, 0.0]), -u, (0, 0, -1), 7)
-    wl = np.array(cash.wrist('Left', 149)); cash.reach('Left', 147, 151, wl + np.array([0, 0, 0.035]), None, None, 6)   # brick hand clears the counter edge
+    wl = np.array(cash.wrist('Left', 149)); cash.reach('Left', 146, 154, wl + np.array([0, 0, 0.045]), None, None, 6)   # brick hand clears the counter edge
     cust.solve(); cash.solve()
     # inside the cashier's hands: the bill goes onto the stack (S2), the stack moves left -> right hand (S3)
     def near(lo, hi):
@@ -180,8 +180,8 @@ if SHOT == '3':
     for o in cb.ms + cb.ex: o.hide_render = True      # cashier B only matters in 4b (here he'd read as part of the queue)
     DR = drawer_open('A', A0, 0.17)
     # leaves: payer 1's right hand -> cashier's right hand (S1) -> tossed into the drawer when his hand is back at the chest
-    lv = [P.make_leaves('LEAVES_%d' % i, 16, 11, 0.07) for i in range(3)]
-    LOFF = (0.0, 0.05, -0.03)                       # stems in the fist, the leaves stick out past the fingers
+    lv = [P.make_leaves('LEAVES_%d' % i, 22, 11, 0.11) for i in range(3)]   # a big bunch: it bridges the counter between their hands
+    LOFF = (0.0, 0.08, -0.03)                       # stems in the fist, the leaves stick out past the fingers
     attach(lv[0][0], p1.a, 'Right', A0, in_hand(p1.a, 'Right', A0, LOFF, 90))
     sc.frame_set(S1); bpy.context.view_layer.update(); W1 = lv[0][0].matrix_world.copy()
     take(lv[1][0], cash.a, 'Right', S1, W1, LOFF, 90)
