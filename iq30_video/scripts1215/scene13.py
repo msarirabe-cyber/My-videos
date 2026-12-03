@@ -216,8 +216,8 @@ if SHOT == '4':
     m1T = osc(len(m1.res.M), A0, W1, 0.03, 1.0, start=A0 + 10)
     m1.reach('Right', A0, A1 + 6, m1T, (0.0, 1.0, 0.05), (1.0, 0.0, 0.0), 8)
     m1.solve()
-    for f in range(A0, A1 + 1, 6): finger_pose(m1.a, 'Right', f, {'Index': 4, 'Middle': 95, 'Ring': 100, 'Pinky': 100, 'Thumb': 30})
-    finger_pose(m1.a, 'Right', A1, {'Index': 4, 'Middle': 95, 'Ring': 100, 'Pinky': 100, 'Thumb': 30})
+    for f in range(A0, A1 + 1, 6): finger_pose(m1.a, 'Right', f, {'Index': 4, 'Middle': 95, 'Ring': 100, 'Pinky': 100, 'Thumb': float(os.environ.get('THUMB', '65'))})
+    finger_pose(m1.a, 'Right', A1, {'Index': 4, 'Middle': 95, 'Ring': 100, 'Pinky': 100, 'Thumb': float(os.environ.get('THUMB', '65'))})
     piv.rotation_mode = 'XYZ'
     for k, f in enumerate(range(A0, A1 + 1)):
         up = m1T[k, 2] - W1[2] > 0.015
@@ -261,9 +261,9 @@ if SHOT == '4':
     set_near([[m1.a.name, m2.a.name, A0, A1]])
     def camfn(f, uu):
         u = min(1.0, (f - A0) / max(1, T_SW - A0)); e = ease(u)    # push-in from the room (all three) to man 1's finger on the switch + man 2's magnifier
-        p = Vector((-0.3, -2.8, 1.75)).lerp(Vector((0.72, -0.3, 1.42)), e) + Vector((0, 0, 0.3 * math.sin(math.pi * e))) + Vector((0.015, -0.03, 0)) * max(0, f - T_SW) / 24
-        look = Vector((0.15, -0.9, 1.1)).lerp(Vector((-0.06, -0.06, 1.36)), e)
-        return p, look, 20 + 4 * e
+        p = Vector((-0.3, -2.8, 1.75)).lerp(Vector((0.95, -0.42, 1.5)), e) + Vector((0, 0, 0.3 * math.sin(math.pi * e))) + Vector((0.015, -0.03, 0)) * max(0, f - T_SW) / 24
+        look = Vector((0.15, -0.9, 1.1)).lerp(Vector((-0.04, -0.12, 1.45)), e)
+        return p, look, 20 + 2 * e
     if os.environ.get('DBG'):
         from bpy_extras.object_utils import world_to_camera_view
         dg = bpy.context.evaluated_depsgraph_get()
