@@ -38,7 +38,7 @@ def ray_z(x, y, z0=3.0):
 D = Vector((3.3, -3.3, 0.0))              # dog on the rug, right of the coffee table, by the glass wall
 O = Vector((1.3, -3.62, 0.0))             # owner (2a), standing between the table and the TV unit (balcony behind him)
 OC = Vector((1.9, -0.6, 0.06))            # owner on the sofa (2a): sofa against the back wall, faces -Y
-O2 = Vector((0.90, -4.14, 0.0))           # owner at the toaster (2b), 0.5 m in front of it
+O2 = Vector((0.25, -4.48, 0.0))           # owner at the toaster (2b): at the unit's left end, facing +X (front to the camera, the TV can't hide the toaster)
 TOAST = Vector((0.82, -4.64, 0.0))        # toaster on the left end of the TV unit (top z 0.77)
 
 if SHOT in ('1', '2a', '2b'):
@@ -133,7 +133,7 @@ if SHOT == '2a':
 
 if SHOT == '2b':
     _d = (D - O2); _d.z = 0; _d.normalize(); _p = Vector((-_d.y, _d.x, 0))
-    C0 = D + _d * 0.7 - _p * 0.9 + Vector((0, 0, 0.28))      # on the owner's front side: we see him push the remote in (profile), not his back
+    C0 = D + _d * 1.35 + _p * 1.0 + Vector((0, 0, 0.30))
     cam_dir = (C0 - D); cam_dir.z = 0; cam_dir.normalize()
     to_own = (O2 - D); to_own.z = 0; to_own.normalize()
     body = (cam_dir * 0.6 + to_own * 0.4).normalized()
