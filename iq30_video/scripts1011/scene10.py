@@ -94,7 +94,10 @@ if SHOT == '2':
     for s, k in ((S1, 1), (S4, 4)):
         cust.reach('Right', s - 3, s + 3, np.array(MEET) - u * 0.155 + np.array([0, 0.0, -0.02]), u, (0, 0, -1), 7)
         cash.reach('Right', s - 3, s + 3, np.array(MEET) + u * 0.155 + np.array([0, 0.0, 0.0]), -u, (0, 0, -1), 7)
-    wl = np.array(cash.wrist('Left', 149)); cash.reach('Left', 146, 154, wl + np.array([0, 0, 0.045]), None, None, 6)   # brick hand clears the counter edge
+    WL = np.array([cash.wrist('Left', f) for f in range(A0, A0 + len(cash.res.M))])   # the brick hand never dips into the counter:
+    over = (WL[:, 0] < 5.66).astype(float); over = mocap.smooth(over[:, None], 2.0)[:, 0]          # only while the hand is over the counter
+    lift = np.maximum(0, 1.115 - WL[:, 2]) * np.clip(over * 1.5, 0, 1); WL[:, 2] += mocap.smooth(lift[:, None], 1.5)[:, 0]   # wrist >= ~1.115 m there
+    cash.reach('Left', A0, A1, WL, None, None, 1)
     cust.solve(); cash.solve()
     # inside the cashier's hands: the bill goes onto the stack (S2), the stack moves left -> right hand (S3)
     def near(lo, hi):
@@ -165,7 +168,7 @@ if SHOT == '3':
                                 dict(clip='idle_standing', start=0.5, end=2.1, blend=0.4)], A0, (4.45, 0.15), 90, floor_z=STORE_FLOOR + 0.002)   # his left sole sat 2 mm low
     p2 = Actor('payer_bills', [dict(clip='pay_handover', start=3.05, end=7.2)], A0, (4.30, -0.78), 124)
     p3 = Actor('payer_roll', [dict(clip='idle_standing', start=0.6, end=3.0), dict(clip='pass_object', start=0.1, end=2.3, blend=0.4)], A0, (4.12, -1.66), 142)
-    cash = Actor('cashier_a', [dict(clip='set_glass', start=0.85, end=4.9)], A0, (5.76, 0.03), -90)
+    cash = Actor('cashier_a', [dict(clip='set_glass', start=0.85, end=4.9)], A0, (5.81, 0.03), -90)
     cb = Actor('cashier_b', [dict(clip='idle_standing', start=0.0, end=4.2)], A0, (3.66, -0.24), -90)
     cb.nod(A0 + 30, 1, 4, 0.8)
     def closest(lo, hi):
@@ -181,7 +184,7 @@ if SHOT == '3':
     DR = drawer_open('A', A0, 0.17)
     # leaves: payer 1's right hand -> cashier's right hand (S1) -> tossed into the drawer when his hand is back at the chest
     lv = [P.make_leaves('LEAVES_%d' % i, 22, 11, 0.11) for i in range(3)]   # a big bunch: it bridges the counter between their hands
-    LOFF = (0.0, 0.08, -0.03)                       # stems in the fist, the leaves stick out past the fingers
+    LOFF = (0.0, 0.13, -0.03)                       # stems in the fist, the leaves stick out past the fingers
     attach(lv[0][0], p1.a, 'Right', A0, in_hand(p1.a, 'Right', A0, LOFF, 90))
     sc.frame_set(S1); bpy.context.view_layer.update(); W1 = lv[0][0].matrix_world.copy()
     take(lv[1][0], cash.a, 'Right', S1, W1, LOFF, 90)

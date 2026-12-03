@@ -217,8 +217,8 @@ if SHOT == '5':
         key_obj(ph[1][0], SR + i, pos, (e0.x + (math.pi - e0.x) * t_, e0.y * (1 - t_), e0.z))   # turns over: screen down
     key_obj(ph[1][0], SR + nf + 2, land + Vector((0, 0, 0.012)), (math.pi, 0, e0.z)); key_obj(ph[1][0], SR + nf + 4, land, (math.pi, 0, e0.z))
     show(ph[0][1], A0, SR); show(ph[1][1], SR); others += ph[0][1] + ph[1][1]
-    grip34.autogrip(gr.a, 'Right', ph[0][1], list(range(A0, SR, 2)) + [SR - 1])
-    grip34.autogrip(gr.a, 'Right', cap[1][1], list(range(CAPF, A1 + 1, 3)) + [A1])
+    grip34.autogrip(gr.a, 'Right', ph[0][1], list(range(A0, SR)))
+    for f in (CAPF, A1): finger_pose(gr.a, 'Right', f, {'Index': 6, 'Middle': 7, 'Ring': 8, 'Pinky': 10, 'Thumb': 5})   # flat open palm under the cap
     grip34.autogrip(gr.a, 'Right', nv.ms, list(range(SH0, SH1 + 1, 3)) + [SH1])
     grip34.autogrip(nv.a, 'Right', gr.ms, list(range(SH0, SH1 + 1, 3)) + [SH1])
     for f in (SR + 1, SH0 - 4): finger_pose(gr.a, 'Right', f, {'Index': 15, 'Middle': 18, 'Ring': 22, 'Pinky': 26, 'Thumb': 8})
