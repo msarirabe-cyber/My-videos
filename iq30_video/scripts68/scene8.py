@@ -259,15 +259,23 @@ def build():
         if sd_.x < 0:
             sd_ = -sd_
         head = Vector(hp[k]) + Vector((0, 0, 0.09))
-        c2.location = head + f_ * (0.85 + 0.25 * u) + sd_ * (0.05 + 0.25 * u) + Vector((0, 0, 0.03))
+        c2.location = head + f_ * (0.9 + 0.15 * u) + sd_ * (0.05 + 0.1 * u) + Vector((0, 0, 0.03))
         c2.keyframe_insert('location', frame=SH[1][0] + k)
-        tgt.location = head + sd_ * (0.12 + 0.35 * u)
+        tgt.location = head + sd_ * (0.14 + 0.12 * u)
         tgt.keyframe_insert('location', frame=SH[1][0] + k)
     c2.data.lens = 38
     marker(sc, SH[1][0], c2)
     # dream bubble beside him (image sequence of dream8)
     bub = S6.dream_bubble(REPO + '/iq30_video/scripts68/_src/dream8/d_0001.png', Vector(hp[60]), c2, sec(6.35), sec(9.33),
                           radius=0.26, offset=(0.55, -0.15, 0.22))
+    # the thought bubble lives in the camera's view (upper right, beside his head), not in the set
+    bub.constraints.clear()
+    bub.parent = c2
+    bub.location = (0.17, 0.06, -0.62)
+    bub.rotation_euler = (0, 0, 0)
+    for o in bub.children:
+        o.scale = (0.42, 0.42, 0.42)
+        o.location = o.location * 0.42
     disc = next(o for o in bub.children if o.name.startswith('BubbleDisc'))
     tex = next(n for n in disc.data.materials[0].node_tree.nodes if n.type == 'TEX_IMAGE')
     tex.image.source = 'SEQUENCE'
