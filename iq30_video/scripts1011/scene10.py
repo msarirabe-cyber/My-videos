@@ -19,6 +19,7 @@ usage: python scene10.py -- OUT SHOT F0 F1 [MODE] [STEP]
   (two_hand_work), pleased smile. Slow sideways drift that creeps in to the last frame (voice ends 14.34)."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from s10lib import *
+import s10lib
 STORE_FLOOR = 0.03                     # the store's floor top (raycast), not z = 0
 _Actor = Actor
 def Actor(*a, **k):
@@ -136,7 +137,7 @@ if SHOT == '2':
     sc.frame_set(S4); bpy.context.view_layer.update(); W4 = stk[1].matrix_world.copy()
     attach(stk[2], cust.a, 'Right', S4, W4)
     show([stk_d], A0, PK); show([stk[0]], PK, S3); show([stk[1]], S3, S4); show([stk[2]], S4)
-    gum, gp = P.make_gum('GUM'); gum.location = (4.93, 0.16, COUNTER_Z); gum.rotation_euler.z = math.radians(75); gum.scale = (1.5, 1.5, 1.5)
+    gum, gp = P.make_gum('GUM'); gum.location = (4.93, 0.16, COUNTER_Z); gum.rotation_euler.z = math.radians(75); gum.scale = (2.0, 2.0, 2.0)
     others += [bill_c, bill_k, stk_d] + stk + gp
     # fingers round what each hand holds
     grip34.autogrip(cust.a, 'Right', [stk[2]], list(range(S4, A1 + 1, 3)) + [A1])
@@ -159,7 +160,7 @@ if SHOT == '2':
            contacts=[[a.name, o] for a in (cust.a, cash.a) for o in ['BILL_C', 'BILL_K', 'GUM', 'STACK_D'] + [s.name for s in stk]])
     set_near([[cust.a.name, cash.a.name, S1 - 8, S1 + 8], [cust.a.name, cash.a.name, S4 - 8, S4 + 8]])   # hand-offs across the counter
     faces.key(cust.ms, A0, 'neutral'); faces.blinks(cust.ms, A0, S4 - 4, FPS, seed=6)
-    faces.key(cust.ms, S4 + 4, 'shocked'); faces.key(cust.ms, S4 + 12, 'big grin')
+    faces.key(cust.ms, S4 + 4, 'shocked'); faces.key(cust.ms, S4 + 14, 'shocked'); faces.key(cust.ms, S4 + 22, 'smile')   # jaw drops, then a happy smile
     faces.key(cash.ms, A0, 'smile'); faces.blinks(cash.ms, A0, A1, FPS, base='smile', seed=7)
     chars += cust.ms + cust.ex + cash.ms + cash.ex
     custhead = lambda f: cust.P()[f - A0, cust.res.T.map['Head']]
@@ -169,7 +170,7 @@ if SHOT == '2':
         w = ease((f - (S4 - 2)) / 20.0)
         if w > 0:
             hd = Vector(custhead(min(f, A1)))
-            pos = pos.lerp(Vector((5.38, -0.32, 1.62)), w); look = look.lerp(Vector((hd.x + 0.12, hd.y, hd.z - 0.22)), w); lens = lens + 4 * w
+            pos = pos.lerp(Vector((5.45, -0.55, 1.66)), w); look = look.lerp(Vector((hd.x + 0.14, hd.y, hd.z - 0.16)), w); lens = lens + 2 * w   # whole head + the brick in frame
         return pos, look, lens
     make_cam(camfn, A0, A1)
 
@@ -178,8 +179,8 @@ if SHOT == '3':
     MEET = Vector((5.17, 0.12, 1.30))   # payer's arm reaches ~5.05 from the mat; the leaves bridge the rest
     p1 = Actor('payer_leaves', [dict(clip='buy_handover', start=1.85, end=3.4), dict(clip='buy_handover', start=4.4, end=6.0, blend=0.4),
                                 dict(clip='idle_standing', start=0.5, end=2.1, blend=0.4)], A0, (4.45, 0.15), 90, floor_z=STORE_FLOOR + 0.002)   # his left sole sat 2 mm low
-    p2 = Actor('payer_bills', [dict(clip='pay_handover', start=3.05, end=7.2)], A0, (4.30, -0.78), 124)
-    p3 = Actor('payer_roll', [dict(clip='idle_standing', start=0.6, end=3.0), dict(clip='pass_object', start=0.1, end=2.3, blend=0.4)], A0, (4.12, -1.66), 142)
+    p2 = Actor('payer_bills', [dict(clip='pay_handover', start=3.05, end=7.2)], A0, (4.42, -0.47), 90)    # at the counter beside payer 1
+    p3 = Actor('payer_roll', [dict(clip='idle_standing', start=0.6, end=3.0), dict(clip='pass_object', start=0.1, end=2.3, blend=0.4)], A0, (4.18, -1.22), 115)    # next in line, behind payer 2
     cash = Actor('cashier_a', [dict(clip='set_glass', start=0.85, end=4.9)], A0, (5.81, 0.03), -90)
     cb = Actor('cashier_b', [dict(clip='idle_standing', start=0.0, end=4.2)], A0, (3.66, -0.24), -90)
     cb.nod(A0 + 30, 1, 4, 0.8)
@@ -188,10 +189,18 @@ if SHOT == '3':
         return lo + int(np.argmin(d))
     S1 = closest(fr(7.6), fr(8.3)); print('HANDOFF', S1)
     u = np.array([1.0, 0, 0])
+    MEET2 = Vector((5.08, -0.36, 1.30))             # the fan: payer 2's right hand -> the cashier's LEFT hand
+    S2 = max(S1 + 10, fr(8.8)); print('HANDOFF2', S2)
     clear_counter(cash, 'Right'); clear_counter(cash, 'Left')   # the hand-off reach below overrides around S1
     p1.reach('Right', S1 - 3, S1 + 3, np.array(MEET) - u * 0.12, u, (0, 0, -1), 7)
     cash.reach('Right', S1 - 3, S1 + 3, np.array(MEET) + u * 0.10, -u, (0, 0, -1), 7)   # his fingers ON the leaves at the hand-off
-    for ac in (p1, p2, p3, cash): ac.solve()
+    p2.reach('Right', S2 - 4, S2 + 2, np.array(MEET2) - u * 0.10, u, (0, 0, -1), 8)
+    cash.reach('Left', S2 - 4, S2 + 2, np.array(MEET2) + u * 0.09, -u, (0, 0, -1), 8)
+    FANUP = np.array(MEET2) + np.array((0.36, 0.02, -0.12))       # then he holds the fan in front of his chest
+    cash.reach('Left', S2 + 3, A1 + 6, FANUP, (0, -0.4, 1.0), (-1.0, 0, 0), 8)
+    p2.reach('Right', S2 + 3, A1 + 6, np.array((4.62, -0.62, 1.05)), (0.6, 0, -0.8), (0, 1.0, 0), 8)   # his hand drops back to his side
+    ROLLUP = np.array((4.42, -1.02, 1.52))          # payer 3 holds the roll up on his open palm, offering it
+    p3.reach('Left', fr(9.5), A1 + 6, ROLLUP, (0.9, 0.3, 0.0), (0, 0, 1.0), 8)    for ac in (p1, p2, p3, cash): ac.solve()
     print('HANDS', S1, 'cash', np.round(cash.wrist('Right', S1), 3), 'sh', np.round(cash.shoulder('Right', S1), 3), 'p1', np.round(p1.wrist('Right', S1), 3), 'meet', tuple(round(x, 3) for x in MEET))
     for o in cb.ms + cb.ex: o.hide_render = True      # cashier B only matters in 4b (here he'd read as part of the queue)
     DR = drawer_open('A', A0, 0.17)
@@ -213,18 +222,26 @@ if SHOT == '3':
     others += lv[0][1] + lv[1][1] + lv[2][1]
     # fan of play bills (payer 2, right hand); toilet roll (payer 3, left hand)
     fan, fp = P.make_fan('FAN'); attach(fan, p2.a, 'Right', A0, in_hand(p2.a, 'Right', A0, (0.0, 0.10, -0.02), 0)); others += fp
-    roll, rp = make_toilet_roll('ROLL3'); attach(roll, p3.a, 'Left', A0, in_hand(p3.a, 'Left', A0, (0.0, 0.10, -0.088), 0, 90)); others += rp
+    fan1, fp1 = P.make_fan('FAN1'); others += fp1
+    roll, rp = make_toilet_roll('ROLL3'); attach(roll, p3.a, 'Left', A0, in_hand(p3.a, 'Left', A0, (0.0, 0.08, 0.062), 0, 0)); others += rp   # stands upright ON his palm
     grip34.autogrip(p1.a, 'Right', lv[0][1][1:], list(range(A0, S1, 3)) + [S1 - 1])
     grip34.autogrip(cash.a, 'Right', lv[1][1][1:], list(range(S1, SD, 2)) + [SD - 1])
-    grip34.autogrip(p2.a, 'Right', fp[1:], list(range(A0, A1 + 1, 3)) + [A1])
-    grip34.autogrip(p3.a, 'Left', rp, list(range(A0, A1 + 1)))
     for f in (S1 + 3, A1): finger_pose(p1.a, 'Right', f, {'Index': 25, 'Middle': 28, 'Ring': 32, 'Pinky': 35, 'Thumb': 10})
     for f in (SD + 2, A1): finger_pose(cash.a, 'Right', f, {'Index': 25, 'Middle': 28, 'Ring': 32, 'Pinky': 35, 'Thumb': 10})
     seat(lv[0][0], lv[0][1][1:], p1.a, 'Right', A0, S1 - 1, fade=(0, 2)); seat(lv[1][0], lv[1][1][1:], cash.a, 'Right', S1, SD - 1, fade=(2, 2))
-    seat(fan, fp[1:], p2.a, 'Right', A0, A1); seat(roll, rp, p3.a, 'Left', A0, A1, sigma=0.5, passes=6)
-    set_near([[p1.a.name, cash.a.name, S1 - 8, S1 + 8]])
+    grip34.autogrip(p2.a, 'Right', fp[1:], list(range(A0, S2, 3)) + [S2 - 1])
+    seat(fan, fp[1:], p2.a, 'Right', A0, S2, sigma=0.5, passes=6)                # seated up to the hand-off, THEN copied
+    sc.frame_set(S2); bpy.context.view_layer.update(); Wf = fan.matrix_world.copy()
+    take(fan1, cash.a, 'Left', S2, Wf, s10lib._mn(cash.a, 'Left', S2).inverted() @ Wf)
+    grip34.autogrip(cash.a, 'Left', fp1[1:], list(range(S2, A1 + 1, 3)) + [A1])
+    seat(fan1, fp1[1:], cash.a, 'Left', S2, A1, sigma=0.5, passes=6)
+    show(fp, A0, S2); show(fp1, S2)
+    for f in (S2 + 3, A1): finger_pose(p2.a, 'Right', f, {'Index': 25, 'Middle': 28, 'Ring': 32, 'Pinky': 35, 'Thumb': 10})
+    for f in (A0, A1): finger_pose(p3.a, 'Left', f, {'Index': 10, 'Middle': 10, 'Ring': 12, 'Pinky': 14, 'Thumb': 8})   # open palm under the roll
+    seat(roll, rp, p3.a, 'Left', A0, A1, sigma=0.5, passes=6)
+    set_near([[p1.a.name, cash.a.name, S1 - 8, S1 + 8], [p2.a.name, cash.a.name, S2 - 8, S2 + 8], [p1.a.name, p2.a.name, A0, A1]])
     set_qa(grips=[[p1.a.name, 'Right', [o.name for o in lv[0][1][1:]], A0, S1 - 1], [cash.a.name, 'Right', [o.name for o in lv[1][1][1:]], S1, SD - 1],
-                  [p2.a.name, 'Right', [o.name for o in fp[1:]], A0, A1], [p3.a.name, 'Left', [o.name for o in rp], A0, A1]])
+                  [p2.a.name, 'Right', [o.name for o in fp[1:]], A0, S2 - 1], [cash.a.name, 'Left', [o.name for o in fp1[1:]], S2, A1], [p3.a.name, 'Left', [o.name for o in rp], A0, A1]])
     for ac, fc, seed in ((p1, 'neutral', 11), (p2, 'neutral', 12), (p3, 'neutral', 13)):
         faces.key(ac.ms, A0, fc); faces.blinks(ac.ms, A0, A1, FPS, seed=seed)
     faces.key(cash.ms, A0, 'smile'); faces.blinks(cash.ms, A0, A1, FPS, base='smile', seed=14)
@@ -239,7 +256,7 @@ if SHOT == '3':
         lens = 25 - 5 * e
         w = ease((f - T_RL) / (A1 - T_RL)) if f > T_RL else 0.0
         if w > 0:
-            rp_ = rollpos(f); pos = pos.lerp(Vector((5.55, -2.35, 1.72)), w); look = look.lerp(rp_ + Vector((0.25, 0.25, -0.25)), w); lens = lens + 5 * w
+            pos = pos.lerp(Vector((5.45, -2.7, 1.85)), w); look = look.lerp(Vector((4.98, -0.55, 1.30)), w); lens = lens + 1 * w   # cashier, the fan in his hand, the line and the roll held up
         return pos, look, lens
     make_cam(camfn, A0, A1)
 
