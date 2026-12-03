@@ -158,7 +158,7 @@ if SHOT == '4':
     settle(a, ms, res, Z); upright(a, range(res.frames[0], res.frames[1] + 1)); smooth_upper(a); free_fingers(a, A0)
     sc.frame_set(A1); print('WAITER', [tuple(round(v, 2) for v in res.hips[k]) for k in (0, 30, len(res.hips) - 1)])
     tray = P.make_tray('TRAY'); tp = [tray]; attach(tray, a, 'Left', A0, in_hand(a, 'Left', A0, (0.0, 0.07, -0.01), 0, 90)); others += tp
-    grip34.autogrip(a, 'Left', tp, list(range(A0, A1 + 1)), rad=0.010)   # every frame while he walks: no finger dips in between keys
+    grip34.autogrip(a, 'Left', tp, list(range(A0, A1 + 1)), rad=0.013)   # every frame while he walks: no finger dips in between keys
     seat(tray, tp, a, 'Left', A0, A1, sigma=0.5, passes=6)
     set_qa(grips=[[a.name, 'Left', [o.name for o in tp], A0, A1]])
     faces.key(ms, A0, 'smile'); babble(ms, fr(12.4), A1, 1.0, 'smile', 'talk half', 'smile talk'); chars += ms + ex
@@ -196,7 +196,8 @@ if SHOT == '5':
     cv = [o.matrix_world @ v.co for o in cap[0][1] if o.type == 'MESH' for v in o.data.vertices]
     cc = sum(cv, Vector()) / len(cv); cbot = min(v.z for v in cv)
     # grey's right hand comes in palm-UP under the cap and navy sets it down into it
-    gr.reach('Right', CAPF - 3, CAPF + 2, np.array((cc.x, cc.y - 0.075, cbot - 0.018)), (0, 1.0, 0.0), (0, 0, 1.0), 6)
+    gr.reach('Right', CAPF - 3, CAPF + 5, np.array((cc.x, cc.y - 0.075, cbot - 0.018)), (0, 1.0, 0.0), (0, 0, 1.0), 10)
+    gr.orient('Right', CAPF + 5, A1 + 10, (0, 1.0, 0.0), (0, 0, 1.0), 10)   # keeps the cap on his upturned palm as the arm lowers
     gr.solve(); sc.frame_set(CAPF); bpy.context.view_layer.update()
     take(cap[1][0], gr.a, 'Right', CAPF, Wc, s10lib._mn(gr.a, 'Right', CAPF).inverted() @ Wc)   # stays as navy set it; seat() settles it onto the palm
     show(cap[0][1], A0, CAPF); show(cap[1][1], CAPF); others += cap[0][1] + cap[1][1]

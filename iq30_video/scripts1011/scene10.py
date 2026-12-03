@@ -94,6 +94,7 @@ if SHOT == '2':
     for s, k in ((S1, 1), (S4, 4)):
         cust.reach('Right', s - 3, s + 3, np.array(MEET) - u * 0.155 + np.array([0, 0.0, -0.02]), u, (0, 0, -1), 7)
         cash.reach('Right', s - 3, s + 3, np.array(MEET) + u * 0.155 + np.array([0, 0.0, 0.0]), -u, (0, 0, -1), 7)
+    wl = np.array(cash.wrist('Left', 149)); cash.reach('Left', 147, 151, wl + np.array([0, 0, 0.035]), None, None, 6)   # brick hand clears the counter edge
     cust.solve(); cash.solve()
     # inside the cashier's hands: the bill goes onto the stack (S2), the stack moves left -> right hand (S3)
     def near(lo, hi):
@@ -103,7 +104,9 @@ if SHOT == '2':
     GREEN = (0.45, 0.68, 0.42)
     bill_c = P.make_bill('BILL_C', GREEN); bill_k = P.make_bill('BILL_K', GREEN)
     attach(bill_c, cust.a, 'Right', A0, in_hand(cust.a, 'Right', A0, (0.0, 0.155, -0.012)))
-    Wb = bill_c.matrix_world.copy(); sc.frame_set(S1); bpy.context.view_layer.update(); Wb = bill_c.matrix_world.copy()
+    grip34.autogrip(cust.a, 'Right', [bill_c], list(range(A0, S1, 3)) + [S1 - 1])
+    seat(bill_c, [bill_c], cust.a, 'Right', A0, S1, sigma=0.5, passes=6)     # seated up to the hand-off frame, THEN copied
+    sc.frame_set(S1); bpy.context.view_layer.update(); Wb = bill_c.matrix_world.copy()
     attach(bill_k, cash.a, 'Right', S1, Wb)
     show([bill_c], A0, S1); show([bill_k], S1, S2)
     stk = [P.make_stack('STACK_%d' % i, 700, GREEN)[0] for i in range(3)]     # a HUGE brick of bills (~7 cm)
@@ -116,7 +119,6 @@ if SHOT == '2':
     gum, gp = P.make_gum('GUM'); gum.location = (4.80, 0.02, COUNTER_Z); gum.rotation_euler.z = math.radians(75)
     others += [bill_c, bill_k] + stk + gp
     # fingers round what each hand holds
-    grip34.autogrip(cust.a, 'Right', [bill_c], list(range(A0, S1, 3)) + [S1 - 1])
     grip34.autogrip(cust.a, 'Right', [stk[2]], list(range(S4, A1 + 1, 3)) + [A1])
     grip34.autogrip(cash.a, 'Right', [bill_k], list(range(S1, S2, 2)) + [S2 - 1])
     grip34.autogrip(cash.a, 'Right', [stk[1]], list(range(S3, S4, 2)) + [S4 - 1])
@@ -127,7 +129,7 @@ if SHOT == '2':
         finger_pose(cash.a, 'Left', f, {'Index': 25, 'Middle': 28, 'Ring': 32, 'Pinky': 35, 'Thumb': 10})
     for f in (S1 + 3, S4 - 6):
         finger_pose(cust.a, 'Right', f, {'Index': 25, 'Middle': 28, 'Ring': 32, 'Pinky': 35, 'Thumb': 10})
-    seat(bill_c, [bill_c], cust.a, 'Right', A0, S1 - 1, fade=(0, 2)); seat(bill_k, [bill_k], cash.a, 'Right', S1, S2 - 1, fade=(2, 2))
+    seat(bill_k, [bill_k], cash.a, 'Right', S1, S2 - 1, fade=(2, 2))
     seat(stk[0], [stk[0]], cash.a, 'Left', A0, S3 - 1, fade=(0, 2)); seat(stk[1], [stk[1]], cash.a, 'Right', S3, S4 - 1, fade=(2, 2))
     seat(stk[2], [stk[2]], cust.a, 'Right', S4, A1, fade=(2, 0))
     set_qa(grips=[[cust.a.name, 'Right', ['BILL_C'], A0, S1 - 1], [cash.a.name, 'Right', ['BILL_K'], S1, S2 - 1],
@@ -158,7 +160,7 @@ def drawer_open(k, f_open, d):
     return Vector(((DRAWER_BOX[0][0] + DRAWER_BOX[0][1]) / 2 + d + (LANE_SHIFT if k == 'B' else 0), (DRAWER_BOX[1][0] + DRAWER_BOX[1][1]) / 2, COUNTER_Z + 0.006))
 
 if SHOT == '3':
-    MEET = Vector((5.29, 0.12, 1.30))
+    MEET = Vector((5.17, 0.12, 1.30))   # payer's arm reaches ~5.05 from the mat; the leaves bridge the rest
     p1 = Actor('payer_leaves', [dict(clip='buy_handover', start=1.85, end=3.4), dict(clip='buy_handover', start=4.4, end=6.0, blend=0.4),
                                 dict(clip='idle_standing', start=0.5, end=2.1, blend=0.4)], A0, (4.45, 0.15), 90, floor_z=STORE_FLOOR + 0.002)   # his left sole sat 2 mm low
     p2 = Actor('payer_bills', [dict(clip='pay_handover', start=3.05, end=7.2)], A0, (4.30, -0.78), 124)
@@ -171,9 +173,10 @@ if SHOT == '3':
         return lo + int(np.argmin(d))
     S1 = closest(fr(7.6), fr(8.3)); print('HANDOFF', S1)
     u = np.array([1.0, 0, 0])
-    p1.reach('Right', S1 - 3, S1 + 3, np.array(MEET) - u * 0.10, u, (0, 0, -1), 7)
+    p1.reach('Right', S1 - 3, S1 + 3, np.array(MEET) - u * 0.12, u, (0, 0, -1), 7)
     cash.reach('Right', S1 - 3, S1 + 3, np.array(MEET) + u * 0.10, -u, (0, 0, -1), 7)   # his fingers ON the leaves at the hand-off
     for ac in (p1, p2, p3, cash): ac.solve()
+    print('HANDS', S1, 'cash', np.round(cash.wrist('Right', S1), 3), 'sh', np.round(cash.shoulder('Right', S1), 3), 'p1', np.round(p1.wrist('Right', S1), 3), 'meet', tuple(round(x, 3) for x in MEET))
     for o in cb.ms + cb.ex: o.hide_render = True      # cashier B only matters in 4b (here he'd read as part of the queue)
     DR = drawer_open('A', A0, 0.17)
     # leaves: payer 1's right hand -> cashier's right hand (S1) -> tossed into the drawer when his hand is back at the chest
@@ -198,11 +201,11 @@ if SHOT == '3':
     grip34.autogrip(p1.a, 'Right', lv[0][1][1:], list(range(A0, S1, 3)) + [S1 - 1])
     grip34.autogrip(cash.a, 'Right', lv[1][1][1:], list(range(S1, SD, 2)) + [SD - 1])
     grip34.autogrip(p2.a, 'Right', fp[1:], list(range(A0, A1 + 1, 3)) + [A1])
-    grip34.autogrip(p3.a, 'Left', rp, list(range(A0, A1 + 1, 3)) + [A1])
+    grip34.autogrip(p3.a, 'Left', rp, list(range(A0, A1 + 1)))
     for f in (S1 + 3, A1): finger_pose(p1.a, 'Right', f, {'Index': 25, 'Middle': 28, 'Ring': 32, 'Pinky': 35, 'Thumb': 10})
     for f in (SD + 2, A1): finger_pose(cash.a, 'Right', f, {'Index': 25, 'Middle': 28, 'Ring': 32, 'Pinky': 35, 'Thumb': 10})
     seat(lv[0][0], lv[0][1][1:], p1.a, 'Right', A0, S1 - 1, fade=(0, 2)); seat(lv[1][0], lv[1][1][1:], cash.a, 'Right', S1, SD - 1, fade=(2, 2))
-    seat(fan, fp[1:], p2.a, 'Right', A0, A1); seat(roll, rp, p3.a, 'Left', A0, A1)
+    seat(fan, fp[1:], p2.a, 'Right', A0, A1); seat(roll, rp, p3.a, 'Left', A0, A1, sigma=0.5, passes=6)
     set_near([[p1.a.name, cash.a.name, S1 - 8, S1 + 8]])
     set_qa(grips=[[p1.a.name, 'Right', [o.name for o in lv[0][1][1:]], A0, S1 - 1], [cash.a.name, 'Right', [o.name for o in lv[1][1][1:]], S1, SD - 1],
                   [p2.a.name, 'Right', [o.name for o in fp[1:]], A0, A1], [p3.a.name, 'Left', [o.name for o in rp], A0, A1]])
