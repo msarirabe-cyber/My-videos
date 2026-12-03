@@ -8,15 +8,19 @@ import props1011 as Pp
 args = sys.argv[sys.argv.index('--') + 1:]; OUT, SET, VIEW = args[0], args[1], args[2]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 if SET == 'store':
-    objs, lanes = build_store(); setm = objs + [p for l in lanes.values() for p in l[1]]
+    objs, lanes = build_store(); setm = objs
     world((0.9, 0.92, 0.95), 0.45)
     for x in (-3, 1, 5):
         area((x, 0, 3.6), (0, 0, 0), 3.0, 110, (1.0, 0.97, 0.92))
     # props on the counters for the still: gum, a bill, a stack, toilet roll in the open drawer B
-    lanes['B'][2].location.y -= 0.3
-    g, gp = Pp.make_gum(); g.location = (LANE_A[0] - 0.5, LANE_A[1] + 0.05, 0.885)
+    dr = lanes['B'][2]; dr.location.x += 0.26          # drawer B slid out toward cashier B, stuffed with leaves + a roll
+    l2, l2p = Pp.make_leaves('DRAWER_LEAVES', 45, 9, 0.24); l2.location = (REG_B[0] + 0.24, REG_B[1], COUNTER_Z + 0.012)
+    t2, t2p = Pp.make_toilet_roll('DRAWER_ROLL'); t2.location = (REG_B[0] + 0.3, REG_B[1] - 0.05, COUNTER_Z + 0.1); t2.rotation_euler.z = math.radians(70); t2.rotation_euler.x = math.radians(90)
+    g, gp = Pp.make_gum(); g.location = (4.85, -0.3, COUNTER_Z)
+    b = Pp.make_bill('BILL_ONE', (0.45, 0.68, 0.42)); b.location = (4.85, -0.05, COUNTER_Z + 0.001)
     if VIEW == 'a': cam = camera((-1.0, -3.9, 1.65), (-1.0, 1.0, 1.1), 16)
-    else: cam = camera((3.0, -0.6, 1.75), (5.2, -3.3, 0.9), 18)
+    elif VIEW == 'b': cam = camera((0.8, -2.6, 2.0), (4.3, 0.6, 0.9), 18)
+    else: cam = camera((REG_B[0] + 1.25, REG_B[1] - 0.55, 1.55), (REG_B[0] + 0.2, REG_B[1], 0.92), 30)
 else:
     objs, bld = build_street11(); tables, cafe = build_cafe(); setm = objs + bld + cafe
     world((0.62, 0.72, 0.9), 0.9); sun((48, 0, 140), 3.2, (1.0, 0.94, 0.84))
