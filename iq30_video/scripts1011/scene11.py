@@ -188,8 +188,8 @@ if SHOT == '5':
     # cap: navy's left hand -> grey's right hand right after the shake
     CAPF = SH1 + 6
     MC = MS + Vector((0.0, 0.0, 0.03))
-    nv.reach('Left', CAPF - 2, CAPF + 2, np.array(MC + Vector((0.0, 0.10, 0.02))), (0, -1.0, 0.0), (0, 0, -1.0), 7)
-    nv.reach('Left', CAPF + 5, CAPF + 8, np.array(MC + Vector((0.0, 0.11, 0.15))), (0, -1.0, 0.3), (0, 0, -1.0), 5)   # lets go: hand lifts off the cap
+    nv.reach('Left', CAPF - 2, CAPF + 5, np.array(MC + Vector((0.0, 0.10, 0.02))), (0, -1.0, 0.0), (0, 0, -1.0), 7)
+    nv.reach('Left', CAPF + 8, CAPF + 11, np.array(MC + Vector((0.0, 0.11, 0.15))), (0, -1.0, 0.3), (0, 0, -1.0), 5)   # lets go: hand lifts off the cap
     nv.solve()
     cap = [P.make_cap('CAP_%d' % i, (0.32, 0.26, 0.2)) for i in range(2)]
     COFF = (0.0, 0.085, -0.035)
@@ -200,7 +200,11 @@ if SHOT == '5':
     cv = [cap[0][0].matrix_world @ v.co for v in cap[0][0].data.vertices]
     cc = sum(cv, Vector()) / len(cv); cbot = min(v.z for v in cv)
     # grey's right hand comes in palm-UP under the (hollow) cap and navy sets it down into it
-    gr.reach('Right', CAPF - 3, CAPF + 5, np.array((cc.x, cc.y - 0.12, cbot + 0.004)), (0, 1.0, 0.0), (0, 0, 1.0), 10)   # cap sits out on his fingers, rim clear of the wrist
+    GT = np.tile(np.array((cc.x, cc.y - 0.12, cbot + 0.004)), (len(gr.res.M), 1))   # cap sits out on his fingers, rim clear of the wrist
+    for k, f in enumerate(range(gr.f0, gr.f0 + len(GT))):
+        if f < CAPF: GT[k, 2] -= 0.025 * (1 - ease((f - (CAPF - 6)) / 5.0))          # comes up from below the rim
+        else: GT[k] += np.array((0, -0.09, -0.03)) * ease((f - CAPF) / 7.0)          # then draws the cap out from under navy's open hand
+    gr.reach('Right', CAPF - 3, CAPF + 7, GT, (0, 1.0, 0.0), (0, 0, 1.0), 10)
     WLg = np.array([gr.wrist('Left', f) for f in range(gr.f0, gr.f0 + len(gr.res.M))]); WLg[:, 0] -= 0.07   # his other hand stays out to his side, clear of the cap
     gr.reach('Left', CAPF + 2, A1 + 10, WLg, None, None, 8)
     gr.orient('Right', CAPF + 5, A1 + 10, (0, 1.0, 0.0), (0, 0, 1.0), 10)   # keeps the cap on his upturned palm as the arm lowers
