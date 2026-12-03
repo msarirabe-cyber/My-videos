@@ -127,7 +127,7 @@ def smooth_heads(sigma=1.6):
 def finish(OUT, F0, F1, MODE, set_objs, other_objs, char_meshes, STEP=1, samples=1):
     sc = bpy.context.scene
     smooth_heads()
-    if MODE in ('ps1', 'blend'):
+    if MODE in ('ps1', 'blend', 'final'):
         ps1_apply([o for o in set_objs if o.type == 'MESH'], 128, 0.5)
         oo = [o for o in other_objs if o.type == 'MESH']
         ps1.textures(oo, 64); ps1.wobble(oo + char_meshes)
@@ -135,12 +135,12 @@ def finish(OUT, F0, F1, MODE, set_objs, other_objs, char_meshes, STEP=1, samples
         sc.frame_start, sc.frame_end = F0, F1; bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, 'shot.blend')); os._exit(0)
     sc.render.engine = 'BLENDER_EEVEE_NEXT'; sc.eevee.taa_render_samples = samples; sc.render.use_motion_blur = False
     sc.view_settings.view_transform = 'Standard'; sc.render.image_settings.file_format = 'PNG'
-    W, H = (480, 270) if MODE == 'ps1' else (960, 540)
+    W, H = (480, 270) if MODE == 'ps1' else (960, 540)   # 'final': 960x540, 1 sample (no AA), dither at 960x540
     sc.render.resolution_x, sc.render.resolution_y = W, H
     os.makedirs(os.path.join(OUT, 'lo'), exist_ok=True); os.makedirs(os.path.join(OUT, 'frames'), exist_ok=True)
     for f in range(F0, F1 + 1, STEP):
         sc.frame_set(f); p = os.path.join(OUT, 'lo', '%04d.png' % f); sc.render.filepath = p; bpy.ops.render.render(write_still=True)
-        if MODE == 'ps1': ps1.post(p, os.path.join(OUT, 'frames', '%04d.png' % f), (960, 540))
+        if MODE in ('ps1', 'final'): ps1.post(p, os.path.join(OUT, 'frames', '%04d.png' % f), (960, 540))
     os._exit(0)
 
 def dress_street(st):
