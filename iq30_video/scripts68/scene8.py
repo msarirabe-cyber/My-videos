@@ -319,8 +319,7 @@ def build():
         piv.rotation_euler.y = math.radians(90) * (u * u * (3 - 2 * u))
         piv.location.z = 0
         bpy.context.view_layer.update()
-        dg = bpy.context.evaluated_depsgraph_get()
-        lowz = min((o.matrix_world @ v.co).z for o in rmesh for v in o.evaluated_get(dg).to_mesh().vertices[::7])
+        lowz = min((o.matrix_world @ v.co).z for o in rmesh for v in list(o.data.vertices)[::7])
         piv.location.z = -lowz            # lowered by the tower arm: always resting on the pad, never floating
         piv.keyframe_insert('rotation_euler', index=1, frame=f)
         piv.keyframe_insert('location', index=2, frame=f)
