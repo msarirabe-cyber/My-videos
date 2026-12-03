@@ -141,7 +141,7 @@ if SHOT == '3':
 if SHOT == '4':
     T1, T2 = CAFE_TABLES[1], CAFE_TABLES[2]
     pairs = [('cafe_brown', (T1[0], T1[1] - 0.74), 180, 'talk_explain', 2.0), ('cafe_teal', (T1[0], T1[1] + 0.74), 0, 'talk_explain_b', 4.5),
-             ('cafe_maroon', (T2[0], T2[1] - 0.77), 180, 'talk_explain_b', 9.6), ('cafe_purple', (T2[0], T2[1] + 0.74), 0, 'talk_explain', 6.0)]
+             ('cafe_maroon', (T2[0], T2[1] - 0.83), 180, 'talk_explain_b', 9.6), ('cafe_purple', (T2[0], T2[1] + 0.74), 0, 'talk_explain', 6.0)]
     acts = []
     for i, (role, p, hd, clip, s0) in enumerate(pairs):
         ac = Actor(role, [dict(clip=clip, start=s0, end=s0 + NF / FPS + 0.2)], A0, p, hd, Z)
@@ -158,8 +158,8 @@ if SHOT == '4':
     settle(a, ms, res, Z); upright(a, range(res.frames[0], res.frames[1] + 1)); smooth_upper(a); free_fingers(a, A0)
     sc.frame_set(A1); print('WAITER', [tuple(round(v, 2) for v in res.hips[k]) for k in (0, 30, len(res.hips) - 1)])
     tray = P.make_tray('TRAY'); tp = [tray]; attach(tray, a, 'Left', A0, in_hand(a, 'Left', A0, (0.0, 0.07, -0.01), 0, 90)); others += tp
-    grip34.autogrip(a, 'Left', tp, list(range(A0, A1 + 1, 3)) + [A1])
-    seat(tray, tp, a, 'Left', A0, A1)
+    grip34.autogrip(a, 'Left', tp, list(range(A0, A1 + 1)), rad=0.010)   # every frame while he walks: no finger dips in between keys
+    seat(tray, tp, a, 'Left', A0, A1, sigma=0.5, passes=6)
     set_qa(grips=[[a.name, 'Left', [o.name for o in tp], A0, A1]])
     faces.key(ms, A0, 'smile'); babble(ms, fr(12.4), A1, 1.0, 'smile', 'talk half', 'smile talk'); chars += ms + ex
     def camfn(f, uu):
