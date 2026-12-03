@@ -24,8 +24,8 @@ _Actor = Actor
 def Actor(*a, **k):
     if len(a) < 6: k.setdefault('floor_z', STORE_FLOOR)
     return _Actor(*a, **k)
-def clear_counter(ac, side, zmin=1.17, xmax=5.66):
-    """cashier A: while a hand is over counter A (x < xmax) its wrist stays >= zmin (fingertips clear the top + register lip)."""
+def clear_counter(ac, side, zmin=1.17, xmax=5.74):
+    """cashier A: while a hand is over counter A or its open drawer (x < xmax) its wrist stays >= zmin (fingertips clear the top + register lip)."""
     W = np.array([ac.wrist(side, f) for f in range(ac.f0, ac.f0 + len(ac.res.M))])
     over = mocap.smooth((W[:, 0] < xmax).astype(float)[:, None], 2.0)[:, 0]
     lift = np.maximum(0, zmin - W[:, 2]) * np.clip(over * 1.5, 0, 1); W[:, 2] += mocap.smooth(lift[:, None], 1.5)[:, 0]

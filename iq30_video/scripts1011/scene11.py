@@ -189,7 +189,7 @@ if SHOT == '5':
     CAPF = SH1 + 6
     MC = MS + Vector((0.0, 0.0, 0.03))
     nv.reach('Left', CAPF - 2, CAPF + 2, np.array(MC + Vector((0.0, 0.10, 0.02))), (0, -1.0, 0.0), (0, 0, -1.0), 7)
-    nv.reach('Left', CAPF + 5, CAPF + 8, np.array(MC + Vector((0.0, 0.17, 0.13))), (0, -1.0, 0.3), (0, 0, -1.0), 5)   # lets go: hand lifts off the cap
+    nv.reach('Left', CAPF + 5, CAPF + 8, np.array(MC + Vector((0.0, 0.11, 0.15))), (0, -1.0, 0.3), (0, 0, -1.0), 5)   # lets go: hand lifts off the cap
     nv.solve()
     cap = [P.make_cap('CAP_%d' % i, (0.32, 0.26, 0.2)) for i in range(2)]
     COFF = (0.0, 0.085, -0.035)
