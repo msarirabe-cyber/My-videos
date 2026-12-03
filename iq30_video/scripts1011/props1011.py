@@ -248,3 +248,29 @@ def make_cap(name='CAP', color=(0.32, 0.26, 0.2)):
     bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=8, v_segments=4, radius=0.008)
     btn = obj_from_bm(bm, name + '_button', m); btn.parent = o; btn.location = (-0.01, 0, 0.068)
     return o, [o, b, btn]
+
+def make_can(name='CAN', color=(0.72, 0.1, 0.08)):
+    """a 330 ml soda can (6.6 cm x 12.2 cm): lathed profile with the tapered neck, rim and domed base;
+    plain red with a silver band, no print."""
+    prof = [(0.0, 0.002), (0.022, 0.0), (0.030, 0.004), (0.033, 0.012), (0.033, 0.105), (0.027, 0.117),
+            (0.0265, 0.1215), (0.0255, 0.1222), (0.0245, 0.119), (0.0, 0.119)]
+    bm = bmesh.new(); seg = 24; rings = []
+    for i in range(seg):
+        a = 2 * math.pi * i / seg
+        rings.append([bm.verts.new((r * math.cos(a), r * math.sin(a), z)) for r, z in prof])
+    uv = bm.loops.layers.uv.new()
+    for i in range(seg):
+        r0, r1 = rings[i], rings[(i + 1) % seg]
+        for k in range(len(prof) - 1):
+            f = bm.faces.new((r0[k], r1[k], r1[k + 1], r0[k + 1]))
+            for l in f.loops: l[uv].uv = (i / seg, l.vert.co.z / 0.122)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    from PIL import Image, ImageDraw
+    path = '/tmp/claude-0/can_tex.png'
+    im = Image.new('RGB', (32, 64), tuple(int(c * 255) for c in color)); d = ImageDraw.Draw(im)
+    d.rectangle((0, 0, 31, 7), fill=(200, 200, 205)); d.rectangle((0, 54, 31, 63), fill=(200, 200, 205)); d.rectangle((0, 30, 31, 34), fill=(235, 235, 235))
+    im = im.transpose(Image.FLIP_TOP_BOTTOM); im.save(path)
+    m = mat('can_' + name, color, rough=0.3, spec=0.8, img=bpy.data.images.load(path, check_existing=True))
+    o = obj_from_bm(bm, name, m)
+    for p in o.data.polygons: p.use_smooth = True
+    return o, [o]

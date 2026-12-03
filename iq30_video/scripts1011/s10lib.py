@@ -1,0 +1,190 @@
+"""helpers for the scene 10-11 shot scripts: store/street build + light, props held in hands (Child Of to the hand
+bone), hand-offs between hands (IK on the mocap arm to a meeting point, fingers auto-gripped), finger poses."""
+import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + '/../scripts')
+import cast1011                                    # noqa: registers the new roles before shot34 loads cast34
+from shot34 import *                               # noqa
+import shot34
+import grip34
+import props1011 as P
+from sets1011 import *                             # noqa
+from build import area as _area, world as _world, upright, ps1
+from mathutils import Quaternion
+import faces
+
+SHOTS10 = {'1': (0.00, 2.60), '2': (2.60, 6.90), '3': (6.90, 10.80), '4a': (10.80, 12.70), '4b': (12.70, 15.30)}
+SHOTS11 = {}
+def shot_range(table, n, last):
+    a, b = table[n]; return fr(a), (fr(b) - 1 if n != last else fr(b))
+
+def light_store():
+    _world((0.9, 0.92, 0.95), 0.45)
+    for x in (-3, 1, 5): _area((x, 0, 3.6), (0, 0, 0), 3.0, 110, (1.0, 0.97, 0.92))
+
+def hb(a, side):
+    return [b.name for b in a.pose.bones if mocap.canonical(b.name) == side + 'Hand'][0]
+
+def hand_mat(a, side, f):
+    sc = bpy.context.scene; sc.frame_set(f); bpy.context.view_layer.update()
+    return a.matrix_world @ a.pose.bones[hb(a, side)].matrix
+
+def attach(o, a, side, f, world):
+    """Child Of o -> a's hand; o's world matrix at frame f becomes `world` (Matrix 4x4, metres, no scale)."""
+    con = o.constraints.new('CHILD_OF'); con.target = a; con.subtarget = hb(a, side)
+    con.inverse_matrix = hand_mat(a, side, f).inverted()
+    o.matrix_basis = world
+    return o
+
+def in_hand(a, side, f, off=(0.0, 0.13, -0.02), rz=90.0, rx=0.0):
+    """world matrix for an object held in a's hand at frame f: offset in the hand bone's frame (Y = to the fingers,
+    -Z = palm side), rotated rz about the hand Z (bills: long side along the fingers)."""
+    Mh = hand_mat(a, side, f); Mn = Matrix.LocRotScale(Mh.translation, Mh.to_quaternion(), None)
+    return Mn @ Matrix.Translation(off) @ Matrix.Rotation(math.radians(rz), 4, 'Z') @ Matrix.Rotation(math.radians(rx), 4, 'X')
+
+def show(objs, f_on, f_off=None):
+    """visible from f_on (inclusive) to f_off (exclusive); constant keys."""
+    for o in objs:
+        for f, v in ((0, True), (f_on, False)) + (((f_off, True),) if f_off else ()):
+            o.hide_render = v; o.hide_viewport = v
+            o.keyframe_insert('hide_render', frame=f); o.keyframe_insert('hide_viewport', frame=f)
+        for fc in o.animation_data.action.fcurves:
+            for kp in fc.keyframe_points: kp.interpolation = 'CONSTANT'
+
+def window(n, f0, a, b, ramp=6):
+    """weights [n] (frame index from f0): 0 -> 1 over `ramp` frames before a, 1 on a..b, back to 0 over ramp after b."""
+    w = np.zeros(n)
+    for i in range(n):
+        f = f0 + i
+        if f < a: w[i] = ease(1 - (a - f) / ramp) if a - f < ramp else 0.0
+        elif f <= b: w[i] = 1.0
+        else: w[i] = ease(1 - (f - b) / ramp) if f - b < ramp else 0.0
+    return w
+
+def person_masked(role, items, start_frame, at, heading, floor_z=0.0, lower_start=1.0, smooth=1.5):
+    """like shot34.person(), but the clip(s) drive ONLY the upper body (spine, neck, head, arms, hands); hips and
+    legs come from the calm standing clip idle_still (several CMU action takes stand with the feet ~3.4 hip-widths
+    apart, which looks like a split on our characters). UPDATES 2026-11-29: mask the bones a clip shouldn't drive."""
+    arm, ms, ex = load_role(role)
+    arm.location = (at[0], at[1], floor_z); bpy.context.view_layer.update()
+    sU = mocap.Sequence(fps=FPS)
+    for it in items: sU.add(**it)
+    rU = mocap.apply(arm, sU, start_frame=start_frame, at=at, heading=heading, floor_z=floor_z)
+    n = len(rU.M)
+    sL = mocap.Sequence(fps=FPS); sL.add('idle_still', start=lower_start, end=min(11.3, lower_start + n / FPS + 0.3))
+    if lower_start + n / FPS + 0.3 > 11.3: sL.add('idle_still', start=1.0, end=1.0 + (lower_start + n / FPS + 0.3 - 11.3) + 0.6, blend=0.5)
+    res = mocap.apply(arm, sL, start_frame=start_frame, at=at, heading=heading, floor_z=floor_z)
+    T = res.T; n = min(n, len(res.M))
+    low = {T.map['Hips']}
+    for side in ('Left', 'Right'):
+        d = {T.map[side + 'UpLeg']}
+        for j in T.order:
+            if T.parent[j] in d: d.add(j)
+        low |= d
+    up = [j for j in range(res.M.shape[1]) if j not in low]
+    M = res.M[:n].copy(); M[:, up] = rU.M[:n, up]; res.M = M; res.hips = res.hips[:n].copy()
+    res.frames = (start_frame, start_frame + n - 1)
+    if smooth:
+        res.M = mocap.smooth(res.M, smooth)
+        for k in range(len(res.M)):
+            for j in range(res.M.shape[1]):
+                u_, _, vt = np.linalg.svd(res.M[k, j]); res.M[k, j] = u_ @ vt
+        res.hips = mocap.smooth(res.hips, smooth)
+    shot34.clamp_wrists(res); mocap.write_action(T, res.M, res.hips, start_frame, res.action.name)
+    res.floor_z = floor_z; mocap.fix_floor(arm, res, tol=0.002)
+    settle(arm, ms, res, floor_z)
+    upright(arm, range(res.frames[0], res.frames[1] + 1))
+    return arm, ms, ex, res
+
+def settle(arm, ms, res, floor_z, tol=0.002):
+    """standing people: if the soles hover above the floor on every frame (some rigs' retarget leaves the
+    hips too high), lower the whole body so the lowest sole touches the floor."""
+    sc = bpy.context.scene; lows = []
+    for f in range(res.frames[0], res.frames[1] + 1, 4):
+        sc.frame_set(f); dg = bpy.context.evaluated_depsgraph_get(); m = 9.0
+        for o in ms:
+            e = o.evaluated_get(dg); me = e.to_mesh(); mw = e.matrix_world
+            m = min(m, min((mw @ v.co).z for v in me.vertices)); e.to_mesh_clear()
+        lows.append(m)
+    off = min(lows) - floor_z - tol
+    if off > 0.004:
+        print('SETTLE', arm.name, 'lowered %.3f' % off)
+        res.hips = res.hips - np.array([0, 0, off]); mocap.write_action(res.T, res.M, res.hips, res.frames[0], res.action.name)
+
+class Actor:
+    """a person from mocap + its IK requests; call solve() once all requests are in."""
+    def __init__(self, role, items, f0, at, heading, floor_z=0.0, mask=True):
+        if mask: self.a, self.ms, self.ex, self.res = person_masked(role, items, f0, at, heading, floor_z)
+        else:
+            self.a, self.ms, self.ex, self.res = person(role, items, f0, at, heading, floor_z)
+            settle(self.a, self.ms, self.res, floor_z); upright(self.a, range(self.res.frames[0], self.res.frames[1] + 1))
+        print('ACTOR', role, 'frames', self.res.frames)
+        self.f0 = f0; self.reqs = []; self.role = role; self.nods = []; self._P = None
+    def P(self):
+        if self._P is None: self._P = mocap.target_fk(self.res.T, self.res.M, self.res.hips)
+        return self._P
+    def nod(self, at, count=1, deg=6.0, cycle=0.6):
+        self.nods.append((at, count, deg, cycle))
+    def wrist(self, side, f):
+        return self.P()[f - self.f0, self.res.T.map[side + 'Hand']]
+    def shoulder(self, side, f):
+        return self.P()[f - self.f0, self.res.T.map[side + 'Arm']]
+    def reach(self, side, a, b, target, fingers=None, palm=None, ramp=6):
+        self.reqs.append((side, a, b, None if target is None else np.array(target, float), fingers, palm, ramp))
+    def orient(self, side, a, b, fingers, palm, ramp=6):
+        self.reach(side, a, b, None, fingers, palm, ramp)
+    def solve(self):
+        T = self.res.T; n = len(self.res.M)
+        for side in ('Left', 'Right'):
+            rq = [r for r in self.reqs if r[0] == side]
+            if not rq: continue
+            self._P = None; P = self.P(); tgt = P[:, T.map[side + 'Hand']].copy(); wsum = np.zeros(n)
+            Yw = np.zeros((n, 3)); Pw = np.zeros((n, 3)); wo = np.zeros(n)
+            for _, a, b, t, fing, palm, ramp in rq:
+                w = window(n, self.f0, a, b, ramp)
+                if t is not None:
+                    t = np.broadcast_to(t, (n, 3))
+                    tgt = tgt * (1 - w[:, None]) + t * w[:, None]; wsum = np.maximum(wsum, w)
+                if fing is not None:
+                    Yw = Yw * (1 - w[:, None]) + np.array(fing, float) * w[:, None]
+                    Pw = Pw * (1 - w[:, None]) + np.array(palm, float) * w[:, None]; wo = np.maximum(wo, w)
+            if wsum.max() > 0: self.res.M = mocap.arm_ik(T, self.res.M, self.res.hips, side, tgt, P)
+            if wo.max() > 0:
+                Yw[wo == 0] = (1, 0, 0); Pw[wo == 0] = (0, 0, -1)
+                self.res.M = grip34.orient_hand(T, self.res.M, side, Yw, Pw, wo)
+        shot34.clamp_wrists(self.res)
+        for at, c, d, cy in self.nods: mocap.nod(self.a, self.res, at, count=c, deg=d, cycle=cy, fps=FPS)
+        self._P = None
+        mocap.write_action(T, self.res.M, self.res.hips, self.f0, self.res.action.name)
+        upright(self.a, range(self.res.frames[0], self.res.frames[1] + 1))
+
+def finger_pose(a, side, f, curls):
+    """curls: {'Index': deg, 'Middle': .., 'Ring': .., 'Pinky': .., 'Thumb': ..} on all 3 joints (CLAUDE.md 10.2)."""
+    for F, ch in grip34.bones(a, side):
+        d = curls.get(F, 20.0)
+        for k, bn in enumerate(ch):
+            pb = a.pose.bones[bn]; pb.rotation_mode = 'QUATERNION'
+            dd = d * (0.6 if F == 'Thumb' else (1.0, 0.9, 0.6)[k])
+            pb.rotation_quaternion = Quaternion(Vector((1, 0, 0)), math.radians(dd)); pb.keyframe_insert('rotation_quaternion', frame=f, group='grip')
+
+def ps1_set(set_objs):
+    ms = [o for o in set_objs if o.type == 'MESH']
+    ps1.textures(ms, 256); ps1.wobble(ms)
+
+def _mn(a, side, f):
+    Mh = hand_mat(a, side, f); return Matrix.LocRotScale(Mh.translation, Mh.to_quaternion(), None)
+
+def take(o, a, side, S, W, off, rz=90.0, rx=0.0, n=6):
+    """receiver's copy o: Child Of a's hand from frame S where its world matrix is W (= where the giver held it);
+    over n frames it slides into the receiver's own grip (offset `off`, rotations rz/rx in the hand frame)."""
+    con = o.constraints.new('CHILD_OF'); con.target = a; con.subtarget = hb(a, side)
+    con.inverse_matrix = hand_mat(a, side, S).inverted()
+    MnS = _mn(a, side, S)
+    O0 = MnS.inverted() @ W
+    O1 = Matrix.Translation(off) @ Matrix.Rotation(math.radians(rz), 4, 'Z') @ Matrix.Rotation(math.radians(rx), 4, 'X')
+    l0, q0, _ = O0.decompose(); l1, q1, _ = O1.decompose()
+    o.rotation_mode = 'QUATERNION'
+    for i in range(n + 1):
+        k = ease(i / n); O = Matrix.LocRotScale(l0.lerp(l1, k), q0.slerp(q1, k), None)
+        B = MnS @ O; lb, qb, _ = B.decompose()
+        o.location = lb; o.rotation_quaternion = qb
+        o.keyframe_insert('location', frame=S + i); o.keyframe_insert('rotation_quaternion', frame=S + i)
+    return o
