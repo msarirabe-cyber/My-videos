@@ -82,6 +82,12 @@ if SHOT == '1':
         return pos, mid.lerp(Vector((-1.0, -2.0, 1.25)), e), 17 + 3 * e
     make_cam(camfn, A0, A1)
 
+def drawer_open(k, f_open, d):
+    dr = lanes[k][2]; x0 = dr.location.x
+    key_obj(dr, max(A0, f_open - 1) if f_open > A0 else A0, (x0 + (0 if f_open > A0 else d), dr.location.y, dr.location.z))
+    if f_open > A0: key_obj(dr, f_open + 5, (x0 + d, dr.location.y, dr.location.z))
+    return Vector(((DRAWER_BOX[0][0] + DRAWER_BOX[0][1]) / 2 + d + (LANE_SHIFT if k == 'B' else 0), (DRAWER_BOX[1][0] + DRAWER_BOX[1][1]) / 2, COUNTER_Z + 0.006))
+
 if SHOT == '2':
     MEET = Vector((5.215, 0.12, 1.31))               # above the low candy shelf, just past the register's end
     cust = Actor('gum_customer', [dict(clip='buy_handover', start=2.0, end=3.4),
@@ -101,12 +107,15 @@ if SHOT == '2':
         cust.reach('Right', s - 3, s + 3, np.array(MEET) - u * 0.155 + np.array([0, 0.0, -0.02]), u, (0, 0, -1), 7)
         cash.reach('Right', s - 3, s + 3, np.array(MEET) + u * 0.155 + np.array([0, 0.0, 0.0]), -u, (0, 0, -1), 7)
     clear_counter(cash, 'Left')     # the brick hand never dips into the counter
+    DRB = drawer_open('A', A0, 0.17)                 # the change only comes out of the till AFTER he has been paid
+    PK = S1 + 8
+    cash.reach('Left', PK - 8, PK + 1, np.array(DRB + Vector((0.0, 0.0, 0.085))), (-1.0, 0, 0), (0, 0, -1.0), 6)
     cust.solve(); cash.solve()
     # inside the cashier's hands: the bill goes onto the stack (S2), the stack moves left -> right hand (S3)
     def near(lo, hi):
         d = [((cash.wrist('Right', f) - cash.wrist('Left', f)) ** 2).sum() for f in range(lo, hi)]
         return lo + int(np.argmin(d))
-    S2 = near(S1 + 8, S1 + 22); S3 = near(S2 + 6, S4 - 6); print('IN-HAND', S2, S3)
+    S2 = near(PK + 4, PK + 18); S3 = near(S2 + 6, S4 - 6); print('IN-HAND', S2, S3)
     GREEN = (0.45, 0.68, 0.42)
     bill_c = P.make_bill('BILL_C', GREEN); bill_k = P.make_bill('BILL_K', GREEN)
     attach(bill_c, cust.a, 'Right', A0, in_hand(cust.a, 'Right', A0, (0.0, 0.155, -0.012)))
@@ -116,32 +125,38 @@ if SHOT == '2':
     attach(bill_k, cash.a, 'Right', S1, Wb)
     show([bill_c], A0, S1); show([bill_k], S1, S2)
     stk = [P.make_stack('STACK_%d' % i, 700, GREEN)[0] for i in range(3)]     # a HUGE brick of bills (~7 cm)
-    attach(stk[0], cash.a, 'Left', A0, in_hand(cash.a, 'Left', A0, (0.0, 0.10, -0.012), 90, 180))
+    stk_d = P.make_stack('STACK_D', 700, GREEN)[0]                              # lies in the open till until he picks it up
+    sc.frame_set(PK); bpy.context.view_layer.update()
+    Wh = in_hand(cash.a, 'Left', PK, (0.0, 0.10, -0.012), 90, 180); rz = Wh.to_euler('XYZ').z
+    stk_d.location = DRB + Vector((0, 0, 0.004)); stk_d.rotation_euler = (0, 0, rz); bpy.context.view_layer.update()
+    Wd = stk_d.matrix_world.copy()
+    take(stk[0], cash.a, 'Left', PK, Wd, (0.0, 0.10, -0.012), 90, 180)
     sc.frame_set(S3); bpy.context.view_layer.update(); W3 = stk[0].matrix_world.copy()
     attach(stk[1], cash.a, 'Right', S3, W3)
     sc.frame_set(S4); bpy.context.view_layer.update(); W4 = stk[1].matrix_world.copy()
     attach(stk[2], cust.a, 'Right', S4, W4)
-    show([stk[0]], A0, S3); show([stk[1]], S3, S4); show([stk[2]], S4)
-    gum, gp = P.make_gum('GUM'); gum.location = (4.80, 0.02, COUNTER_Z); gum.rotation_euler.z = math.radians(75)
-    others += [bill_c, bill_k] + stk + gp
+    show([stk_d], A0, PK); show([stk[0]], PK, S3); show([stk[1]], S3, S4); show([stk[2]], S4)
+    gum, gp = P.make_gum('GUM'); gum.location = (4.93, 0.16, COUNTER_Z); gum.rotation_euler.z = math.radians(75); gum.scale = (1.5, 1.5, 1.5)
+    others += [bill_c, bill_k, stk_d] + stk + gp
     # fingers round what each hand holds
     grip34.autogrip(cust.a, 'Right', [stk[2]], list(range(S4, A1 + 1, 3)) + [A1])
     grip34.autogrip(cash.a, 'Right', [bill_k], list(range(S1, S2, 2)) + [S2 - 1])
     grip34.autogrip(cash.a, 'Right', [stk[1]], list(range(S3, S4, 2)) + [S4 - 1])
-    grip34.autogrip(cash.a, 'Left', [stk[0]], list(range(A0, S3, 3)) + [S3 - 1])
+    grip34.autogrip(cash.a, 'Left', [stk[0]], list(range(PK, S3, 2)) + [S3 - 1])
     for f in (S2 + 2, S3 - 3):
         finger_pose(cash.a, 'Right', f, {'Index': 25, 'Middle': 28, 'Ring': 32, 'Pinky': 35, 'Thumb': 10})
+    finger_pose(cash.a, 'Left', PK - 6, {'Index': 8, 'Middle': 8, 'Ring': 10, 'Pinky': 12, 'Thumb': 5})   # opens over the till
     for f in (S3 + 2, A1):
         finger_pose(cash.a, 'Left', f, {'Index': 25, 'Middle': 28, 'Ring': 32, 'Pinky': 35, 'Thumb': 10})
     for f in (S1 + 3, S4 - 6):
         finger_pose(cust.a, 'Right', f, {'Index': 25, 'Middle': 28, 'Ring': 32, 'Pinky': 35, 'Thumb': 10})
     seat(bill_k, [bill_k], cash.a, 'Right', S1, S2 - 1, fade=(2, 2))
-    seat(stk[0], [stk[0]], cash.a, 'Left', A0, S3 - 1, fade=(0, 2)); seat(stk[1], [stk[1]], cash.a, 'Right', S3, S4 - 1, fade=(2, 2))
+    seat(stk[0], [stk[0]], cash.a, 'Left', PK, S3 - 1, fade=(3, 2)); seat(stk[1], [stk[1]], cash.a, 'Right', S3, S4 - 1, fade=(2, 2))
     seat(stk[2], [stk[2]], cust.a, 'Right', S4, A1, fade=(2, 0))
     set_qa(grips=[[cust.a.name, 'Right', ['BILL_C'], A0, S1 - 1], [cash.a.name, 'Right', ['BILL_K'], S1, S2 - 1],
-                  [cash.a.name, 'Left', [stk[0].name], A0, S3 - 1], [cash.a.name, 'Right', [stk[1].name], S3, S4 - 1],
+                  [cash.a.name, 'Left', [stk[0].name], PK, S3 - 1], [cash.a.name, 'Right', [stk[1].name], S3, S4 - 1],
                   [cust.a.name, 'Right', [stk[2].name], S4, A1]],
-           contacts=[[a.name, o] for a in (cust.a, cash.a) for o in ['BILL_C', 'BILL_K', 'GUM'] + [s.name for s in stk]])
+           contacts=[[a.name, o] for a in (cust.a, cash.a) for o in ['BILL_C', 'BILL_K', 'GUM', 'STACK_D'] + [s.name for s in stk]])
     set_near([[cust.a.name, cash.a.name, S1 - 8, S1 + 8], [cust.a.name, cash.a.name, S4 - 8, S4 + 8]])   # hand-offs across the counter
     faces.key(cust.ms, A0, 'neutral'); faces.blinks(cust.ms, A0, S4 - 4, FPS, seed=6)
     faces.key(cust.ms, S4 + 4, 'shocked'); faces.key(cust.ms, S4 + 12, 'big grin')
@@ -159,12 +174,6 @@ if SHOT == '2':
     make_cam(camfn, A0, A1)
 
 GREEN = (0.45, 0.68, 0.42)
-def drawer_open(k, f_open, d):
-    dr = lanes[k][2]; x0 = dr.location.x
-    key_obj(dr, max(A0, f_open - 1) if f_open > A0 else A0, (x0 + (0 if f_open > A0 else d), dr.location.y, dr.location.z))
-    if f_open > A0: key_obj(dr, f_open + 5, (x0 + d, dr.location.y, dr.location.z))
-    return Vector(((DRAWER_BOX[0][0] + DRAWER_BOX[0][1]) / 2 + d + (LANE_SHIFT if k == 'B' else 0), (DRAWER_BOX[1][0] + DRAWER_BOX[1][1]) / 2, COUNTER_Z + 0.006))
-
 if SHOT == '3':
     MEET = Vector((5.17, 0.12, 1.30))   # payer's arm reaches ~5.05 from the mat; the leaves bridge the rest
     p1 = Actor('payer_leaves', [dict(clip='buy_handover', start=1.85, end=3.4), dict(clip='buy_handover', start=4.4, end=6.0, blend=0.4),
