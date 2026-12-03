@@ -136,7 +136,7 @@ if SHOT == '6':
     bathm, B = bath_behind_window(bld, WIN_Y, 3.6); setm += bathm
     off = B['off']
     # "You" in his bathroom, grinning at the window, toothbrush in his fist
-    you = Actor('you', [dict(clip='idle_standing', start=0.6, end=0.6 + NF / FPS + 0.3)], A0, (10.6, WIN_Y), -90, B['floor'])
+    you = Actor('you', [dict(clip='idle_standing', start=0.6, end=0.6 + NF / FPS + 0.3)], A0, (B['inner'] + 0.5, WIN_Y), -90, B['floor'])
     you.solve(); chars_add(you); you_fist(you.a, A0, A1)
     tb = make_toothbrush('TB6'); sm = make_blob((0, 0, 0), 0.18); sm.parent = tb; sm.location = (0.178, 0, 0.012); sm.scale = (1.6, 0.9, 0.5)
     tb.rotation_mode = 'QUATERNION'
@@ -145,7 +145,7 @@ if SHOT == '6':
     others += [tb, sm]
     faces.key(you.ms, A0, 'big grin'); faces.blinks(you.ms, A0 + 30, A1, FPS, base='big grin', seed=9)
     L = bpy.data.objects.new('BATHL', bpy.data.lights.new('BATHL', 'AREA')); sc.collection.objects.link(L)
-    L.data.energy = 60; L.data.size = 1.2; L.data.color = (1.0, 0.95, 0.88); L.location = (10.9, WIN_Y, B['floor'] + 2.6)
+    L.data.energy = 60; L.data.size = 1.2; L.data.color = (1.0, 0.95, 0.88); L.location = (B['inner'] + 0.9, WIN_Y, B['floor'] + 2.3)
     # commuters walk off to work along both sidewalks
     walk = [('walker_a', (4.6, -10.5), (0, 1)), ('walker_b', (6.4, -2.5), (0, -1)), ('walker_c', (-5.0, -9.0), (0, 1)),
             ('think_a', (5.4, -14.0), (0, 1)), ('walker_e', (-4.6, -3.0), (0, -1))]
@@ -156,10 +156,10 @@ if SHOT == '6':
         faces.key(ms, A0, 'neutral'); faces.blinks(ms, A0, A1, FPS, seed=20 + i); chars += ms + ex
     WIN = B['win']; LAND = fr(19.2)
     def camfn(f, uu):                         # reveal pan across the commuters, up to the bathroom window
-        e = ease(min(1.0, (f - A0) / max(1, LAND - A0)))
-        pos = Vector((1.2, -17.5, 1.7)).lerp(Vector((4.6, -10.0, 3.1)), e) + Vector((0.25, 0.25, 0.05)) * ((f - A0) / NF)
-        look = Vector((2.0, -6.0, 1.2)).lerp(WIN + Vector((0.6, 0, 0.0)), e)
-        return pos, look, 26 + 14 * e
+        e = ease(min(1.0, (f - A0) / max(1, LAND - A0)))         # low among the commuters -> crane up + pan to the window
+        pos = Vector((1.6, -17.5, 1.7)).lerp(Vector((5.7, -7.3, 4.95)), e) + Vector((0.2, 0.15, 0.03)) * ((f - A0) / NF)
+        look = Vector((4.6, -6.0, 1.3)).lerp(WIN + Vector((0.45, 0, 0.05)), e)
+        return pos, look, 26 + 12 * e
     make_cam(camfn, A0, A1)
 
 # ====================================================================== bedroom (1b, 2)

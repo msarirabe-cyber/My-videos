@@ -41,11 +41,16 @@ def make_hedge(name, center, length, depth=0.9, height=1.15, seed=3):
     bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
     bmesh.ops.scale(bm, vec=(depth, length, height), verts=bm.verts); bmesh.ops.translate(bm, vec=(0, 0, height / 2), verts=bm.verts)
     bmesh.ops.bevel(bm, geom=bm.edges[:], offset=0.22, segments=3, affect='EDGES')
-    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=3, use_grid_fill=True)
+    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=6, use_grid_fill=True)
     rnd = random.Random(seed)
     for v in bm.verts:
-        if v.co.z > 0.02: v.co += v.normal * rnd.uniform(-0.03, 0.04)
-    img = noise_image(name + '_tex', (0.13, 0.3, 0.08), 0.07, 64, seed)
+        if v.co.z > 0.02: v.co += v.normal * rnd.uniform(-0.07, 0.08)
+    uvl = bm.loops.layers.uv.new()
+    for f in bm.faces:                                   # box-projected UVs, ~0.6 m per texture tile -> leafy speckle
+        ax = max(range(3), key=lambda i: abs(f.normal[i]))
+        for l in f.loops:
+            c = l.vert.co; u, v = [c[i] for i in range(3) if i != ax]; l[uvl].uv = (u / 0.6, v / 0.6)
+    img = noise_image(name + '_tex', (0.13, 0.3, 0.08), 0.12, 64, seed)
     m = mat(name + '_m', (0.13, 0.3, 0.08), rough=0.9, img=img)
     o = obj_from_bm(bm, name, m); o.location = center
     for p in o.data.polygons: p.use_smooth = False
@@ -60,27 +65,54 @@ def street_cars():
         c = load_car(k, 'CAR_%d' % i, col); c.scale = (1.7,) * 3; c.location = (x, y, Z); c.rotation_euler.z = math.radians(hd); cars.append(c)
     hedge = make_hedge('HEDGE', (-6.35, 16.5, Z), 8.0, depth=1.1, height=1.35)
     c = load_car('coupe2', 'CAR_HEDGE', (0.85, 0.85, 0.88)); c.scale = (1.7,) * 3
-    c.location = (-4.75, 15.2, Z); c.rotation_euler.z = math.radians(62)    # nose (+Y local) points to -X: front half buried in the hedge
+    c.location = (-4.75, 15.2, Z); c.rotation_euler.z = math.radians(242)   # nose (-Y local) points to -X: front half buried in the hedge
     cars.append(c)
     bpy.context.view_layer.update()
     return cars, [hedge]
 
 def bath_behind_window(street_bld, y=-6.0, floor=3.6):
-    """2nd-floor bathroom window in a right-side shop building: a hole is cut in the facade (x = 9.5) and the scene 2
-    bathroom (assets/buildings/bathroom_interior) is placed right behind it (its -X wall removed), so "You" can stand
-    at the window inside his real bathroom. Returns (bath meshes, dict with window centre / floor / bath->world)."""
-    near = [o for o in street_bld if o.type == 'MESH' and (lambda b: b[0].x > 8.0 and b[0].y - 0.5 < y < b[1].y + 0.5)(bbox([o]))]
-    for o in near: o.data = o.data.copy()                        # copies share mesh data: cut only this building
-    cut_faces(near, ((8.9, 10.4), (y - 0.55, y + 0.55), (floor + 0.85, floor + 2.05)))
+    """2nd-floor bathroom window in the right-side building: a window hole is cut through the facade (outer face at
+    x ~10.27) with a boolean, a bevelled window frame is set in it, and the scene 2 bathroom
+    (assets/buildings/bathroom_interior) sits right behind it (its window-side wall hidden), so "You" stands at the
+    window inside his real bathroom. Returns (bath meshes + frame, dict with window centre / floor / bath->world)."""
+    X0, X1, Z0, Z1, HW = 9.4, 10.7, floor + 0.85, floor + 2.05, 0.55
     root, bm_ = load_set('bath')
-    # bath local: its -X wall at x 2.55, y 1.8..5.5 -> world x 9.75 (behind the facade), centred on y
-    off = Vector((9.75 - 2.55, y - 3.55, floor))
+    # bath local: its -X wall inner face at x 2.55 -> world 10.45 (just behind the facade)
+    off = Vector((10.45 - 2.55, y - 3.55, floor))
     root.location += off; bpy.context.view_layer.update()
+    blo, bhi = bbox(bm_)
     for o in bm_:
         lo, hi = bbox([o])
-        if hi.x < 9.85 and (hi.x - lo.x) < 0.05: o.hide_render = True; o.hide_viewport = True   # the window-side wall
-    fl = bpy.data.objects.new('BATH_FLOORFILL', None)
-    return bm_, dict(win=Vector((9.5, y, floor + 1.45)), floor=floor, off=off)
+        if hi.x < 10.5 and (hi.x - lo.x) < 0.3: o.hide_render = True; o.hide_viewport = True   # the window-side wall
+    # street-building parts inside the bathroom volume (floor slabs, inner walls) would cut through it: hide them
+    for o in street_bld:
+        if o.type != 'MESH': continue
+        lo, hi = bbox([o])
+        if lo.x > 10.35 and lo.x >= blo.x - 0.05 and hi.x <= bhi.x + 0.05 and lo.y >= blo.y - 0.05 and hi.y <= bhi.y + 0.05 and lo.z >= blo.z - 0.05 and hi.z <= bhi.z + 0.05:
+            o.hide_render = True; o.hide_viewport = True
+    # the hole: boolean DIFFERENCE with a box, applied, on every facade mesh it touches (mesh data copied first)
+    cut = bpy.data.objects.new('WINCUT', bpy.data.meshes.new('WINCUT'))
+    bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0); bm.to_mesh(cut.data); bm.free()
+    bpy.context.scene.collection.objects.link(cut)
+    cut.location = ((X0 + X1) / 2, y, (Z0 + Z1) / 2); cut.scale = (X1 - X0, 2 * HW, Z1 - Z0); bpy.context.view_layer.update()
+    for o in street_bld:
+        if o.type != 'MESH' or o.hide_render: continue
+        lo, hi = bbox([o])
+        if hi.x < X0 or lo.x > X1 or hi.y < y - HW or lo.y > y + HW or hi.z < Z0 or lo.z > Z1: continue
+        o.data = o.data.copy()
+        md = o.modifiers.new('hole', 'BOOLEAN'); md.operation = 'DIFFERENCE'; md.object = cut; md.solver = 'EXACT'
+        bpy.context.view_layer.objects.active = o
+        try: bpy.ops.object.modifier_apply(modifier=md.name)
+        except Exception as ex: print('HOLE fail', o.name, ex); o.modifiers.remove(md)
+    bpy.data.objects.remove(cut)
+    # window frame: four bevelled painted-wood bars around the hole + a sill
+    fm = mat('WINFRAME_m', (0.86, 0.85, 0.8), rough=0.6); fr_ = []
+    for nm, c, sz in [('T', (10.22, y, Z1 + 0.04), (0.16, 2 * HW + 0.16, 0.08)), ('B', (10.2, y, Z0 - 0.05), (0.26, 2 * HW + 0.26, 0.1)),
+                      ('L', (10.22, y - HW - 0.04, (Z0 + Z1) / 2), (0.16, 0.08, Z1 - Z0)), ('R', (10.22, y + HW + 0.04, (Z0 + Z1) / 2), (0.16, 0.08, Z1 - Z0))]:
+        bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0); bmesh.ops.scale(bm, vec=sz, verts=bm.verts)
+        bmesh.ops.bevel(bm, geom=bm.edges[:], offset=0.015, segments=2, affect='EDGES')
+        o = obj_from_bm(bm, 'WINFRAME_' + nm, fm); o.location = c; fr_.append(o)
+    return bm_ + fr_, dict(win=Vector((10.27, y, (Z0 + Z1) / 2)), floor=floor, off=off, inner=10.45)
 
 def salad_bowl(name, loc):
     p = os.path.join(HERE, '..', 'props1215', 'salad_bowl.blend')
