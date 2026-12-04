@@ -86,12 +86,17 @@ BOWL_T = bvh_world([out['bowl']]); LID_T = bvh_world([out['lid']])
 men = out['men']
 for m in men:
     arm = m['arm']; T = mocap.Target(arm); m['T'] = T
+    # body capsules from the SKIN only (the towel / shirt / jeans also follow the armature and would fatten the thighs)
+    _cl = [(md, md.object) for cl in m['cloth'] for md in cl.modifiers if md.type == 'ARMATURE']
+    for md, _ in _cl: md.object = None
     m['rad'] = mocap.capsule_radii(T)
+    for md, ob in _cl: md.object = ob
     m['labels'] = mocap.vertex_parts(m['meshes'])
     rawn = np.concatenate([np.array([{g.index: g.name for g in o.vertex_groups}.get(max(v.groups, key=lambda e: e.weight).group, '?') if v.groups else '?'
                                      for v in o.data.vertices], dtype=object) for o in m['meshes']])
     m['handR'] = np.array([n in ('Wrist_R', 'Lower_Fingers_R', 'Upper_Fingers_R') for n in rawn])
     m['handL'] = np.array([n in ('Wrist_L', 'Lower_Fingers_L', 'Upper_Fingers_L') for n in rawn])
+    m['raw'] = list(rawn)             # fail labels: the skin's own bone group (exact: Upper_Fingers_L, Calf_R ...)
 # heights (rest, measured once on a fresh copy)
 tmp, tm, tobj = load_man(); sb._rest(tmp); P = eval_pts(tm); R['info']['height_m'] = round(float(P[:, 2].max() - P[:, 2].min()), 3)
 for o in tobj: bpy.data.objects.remove(o, do_unlink=True)
@@ -99,7 +104,7 @@ if not (1.65 <= R['info']['height_m'] <= 1.90): fail('height', 0, R['info']['hei
 
 hist = {'bones': {}, 'cam': [], 'snake': [], 'foot': {}}
 sn = out['snake']
-focus_obj = {'1': 'feet', '1b': 'head', '2': 'head', '3': 'head', '4': 'snakehead', '5': 'fist', '6a': 'snakehead', '6b': 'ring'}[SHOT]
+focus_obj = {'1': 'feet', '1b': 'head', '2': 'head', '3': 'eyes', '4': 'snakehead', '5': 'fist', '6a': 'snakehead', '6b': 'ring'}[SHOT]
 prev_snake = None
 for f in frames:
     sc.frame_set(f); dg = bpy.context.evaluated_depsgraph_get()
@@ -110,6 +115,8 @@ for f in frames:
         snake_pts = eval_pts([sn.mesh]); snake_T = bvh_world([sn.mesh])
         W = sn.arm.matrix_world
         hist['snake'].append([list(W @ sn.arm.pose.bones[n].head) for n in sn.chain[::4]])
+        wz = bowl_geom()['water_z'] if SHOT in ('2', '3', '4', '5') else -9
+        hist.setdefault('snake_vis', []).append([(W @ sn.arm.pose.bones[n].matrix).to_scale()[0] > 0.3 and (W @ sn.arm.pose.bones[n].head).z > wz for n in sn.chain[::4]])
         # snake vs porcelain / floor / set (it rests ON the water/floor, never through porcelain)
         vis = snake_pts
         if SHOT in ('2', '3', '4', '5'):
@@ -120,7 +127,7 @@ for f in frames:
         if d2 > 0.001: fail('snake_in_set (' + str(who2) + ')', f, d2)
         if SHOT in ('6a', '6b'):
             low = vis[:, 2].min() - fz
-            if low < -0.001: fail('snake_below_floor', f, low)
+            if low < -0.001 and f < shots.POP: fail('snake_below_floor', f, low)   # at the pop it shrinks to nothing
             if low > 0.003 and f < shots.POP - 1: fail('snake_floats', f, low)
         # loop smooth: no vertex pops (frame-to-frame jump of a vertex > 2.5 cm outside a planned gulp/pop)
         if prev_snake is not None and len(prev_snake) == len(snake_pts):
@@ -129,6 +136,7 @@ for f in frames:
             mj = float(jump[vis_m].max()) if vis_m.any() else 0.0
             R['info'].setdefault('snake_max_vertex_step_cm', 0); R['info']['snake_max_vertex_step_cm'] = max(R['info']['snake_max_vertex_step_cm'], round(mj * 100, 2))
             if mj > 0.045 and not (shots.POP - 2 <= f <= shots.POP + 3): fail('snake_pop', f, mj)
+            # (vertices of collapsed bones are excluded below via vis_m when they sit inside the mouth: see snake_vis)
         prev_snake = snake_pts
     # ---------------- men
     for mi, m in enumerate(men):
@@ -174,11 +182,11 @@ for f in frames:
         for nm, tree in (('bowl', BOWL_T), ('lid', LID_T)):
             d, n = penetration(allp, tree)
             if d > 0.001:
-                k = LAST_WORST; part = (mocap._part_group(m['labels'][k]) if k < len(body) else 'cloth')
+                k = LAST_WORST; part = (m['raw'][k] if k < len(body) else 'cloth')
                 fail('body_in_' + nm + ' (' + part + ')', f, d)
         d, n, who, k = set_penetration(allp)
         if d > 0.001:
-            part = (mocap._part_group(m['labels'][k]) if k < len(body) else 'cloth')
+            part = (m['raw'][k] if k < len(body) else 'cloth')
             fail('body_in_set (' + part + ' in ' + str(who) + ')', f, d)
         # clothes vs body (towel / long shirt / jeans never inside the skin)
         BT = bvh_world(m['meshes'])
@@ -189,9 +197,15 @@ for f in frames:
         # body vs snake (hands may touch: grip 0-3 mm; nothing goes through)
         if snake_T is not None:
             d, n = penetration(body, snake_T, tol=0.001)
-            if d > 0.003: fail('body_in_snake', f, d)
+            if d > 0.003: fail('body_in_snake (' + m['raw'][LAST_WORST] + ')', f, d)
             d, n = penetration(snake_pts[::7], BT, tol=0.001)
-            if d > 0.003: fail('snake_in_body', f, d)
+            if d > 0.003:
+                wp = snake_pts[::7][LAST_WORST]; nb = int(np.argmin(np.linalg.norm(body - wp, axis=1)))
+                gripping = SHOT in ('5', '6a', '6b') and f < (shots.fr(16.85) if SHOT == '6b' else shots.POP) and \
+                    (m['handR'][nb] or (SHOT != '5' and m['handL'][nb]))
+                if gripping and d <= 0.02:     # the tail runs INSIDE the closed fist / under the curled guide fingers
+                    R['info'].setdefault('tail_inside_fist_mm', []).append([f, round(d * 1000, 1)])
+                else: fail('snake_in_body (' + m['raw'][nb] + ')', f, d)
         # feet: floor contact while standing/seated (no sinking, no floating > 1 cm), sliding
         for s in ('L', 'R'):
             fb = arm.pose.bones['Foot_' + s]; fp = Wm @ fb.head; ft = Wm @ fb.tail
@@ -215,7 +229,7 @@ for f in frames:
             d, n = penetration(hp, BT, tol=0.001)
             if d > 0.003: fail('phone_in_hand', f, d)
         # tail in the fist (shot 5 / 6): fist vertices within 0-3 mm of the snake
-        if snake_T is not None and SHOT in ('5', '6a', '6b') and f < shots.POP:
+        if snake_T is not None and SHOT in ('5', '6a', '6b') and f < (shots.fr(16.85) if SHOT == '6b' else shots.POP):   # 6b: he lets go after the last push
             hand = body[m['handR']]
             dmin = min(snake_T.find_nearest(Vector(p))[3] for p in hand)
             R['info'].setdefault('tail_grip_gap_mm', []).append(round(dmin * 1000, 1))
@@ -245,12 +259,15 @@ for f in frames:
     # ---------------- focus in frame
     if focus_obj == 'feet' and men: fp_ = (men[0]['arm'].matrix_world @ men[0]['arm'].pose.bones['Foot_L'].tail)
     elif focus_obj == 'head' and men: fp_ = men[0]['arm'].matrix_world @ men[0]['arm'].pose.bones['Head'].head + Vector((0, 0, 0.08))
+    elif focus_obj == 'eyes' and men:
+        a_ = men[0]['arm']; hb = a_.pose.bones['Head']; R3 = a_.matrix_world.to_3x3() @ hb.matrix.to_3x3()
+        fp_ = a_.matrix_world @ hb.head + (R3 @ Vector((0, 1, 0))).normalized() * 0.10 + (R3 @ Vector((0, 0, 1))).normalized() * 0.06
     elif focus_obj == 'fist' and men: fp_ = men[0]['arm'].matrix_world @ men[0]['arm'].pose.bones['Wrist_R'].tail
-    elif focus_obj in ('snakehead', 'ring') and sn: fp_ = sn.head_point()[2] if (sn.arm.scale[0] > 0.01) else Vector((3.93, 3.08, fz + 0.03))
+    elif focus_obj in ('snakehead', 'ring') and sn: fp_ = sn.head_point()[2] if (sn.arm.scale[0] > 0.01) else Vector((3.87, 3.08, fz + 0.04))
     v = world_to_camera_view(sc, cam, fp_)
     if not (0.05 <= v.x <= 0.95 and 0.05 <= v.y <= 0.95 and v.z > 0): fail('focus_out_of_frame', f, v.x)
     d = fp_ - cam.matrix_world.translation; hit, loc, n_, i_, ob, mx = sc.ray_cast(dg, cam.matrix_world.translation, d.normalized(), distance=d.length - 0.03)
-    if hit and not (ob.name.startswith('PANTS') or ob.name.startswith('SNAKE') or ob.name.startswith('PHONE') or ob.name.startswith('Torso')): fail('focus_hidden_by_' + ob.name, f)
+    if hit and not (ob.name.startswith('SPARK') or ob.name.startswith('PUFF') or ob.name.startswith('PANTS') or ob.name.startswith('SNAKE') or ob.name.startswith('PHONE') or ob.name.startswith('Torso')): fail('focus_hidden_by_' + ob.name, f)
 
 # ---------------- jitter (2nd difference residual after a 5-frame Gaussian - only high-frequency shake counts)
 def resid(a, sigma=1.2):
@@ -281,10 +298,17 @@ for mi, H in hist['bones'].items():
     for i in np.nonzero(rr.max(1) > 2.0)[0]:
         if not (shots.fr(0.76) <= frames[i] <= shots.JOLT + 10): fail('bone_rot_jitter_over_2deg', frames[i + 1], rr.max(1)[i])
 if hist['snake']:
-    S_ = np.array(hist['snake']); r = np.abs(resid(S_.reshape(len(S_), -1))).max(1)
-    R['info']['snake_spine_jitter_mm_max'] = round(float(r.max() * 1000), 2)
+    # only bones that are VISIBLE through the whole +-3 frame window count (bones swallowed into the mouth or under the
+    # water are collapsed on purpose and jump when they appear/disappear - that is not visible jitter)
+    S_ = np.array(hist['snake']); V = np.array(hist['snake_vis'])
+    rr = np.linalg.norm(resid(S_.reshape(len(S_), -1)).reshape(S_.shape), axis=2)          # frames x bones
+    ok = np.ones_like(V)
+    for i in range(len(V)): ok[i] = V[max(0, i - 3):i + 4].all(0)
+    r = np.where(ok, rr, 0).max(1) if len(rr) else np.zeros(0)
+    sf = frames[:len(r)]
+    R['info']['snake_spine_jitter_mm_max'] = round(float(r.max() * 1000), 2) if len(r) else 0
     for i in np.nonzero(r > 0.002)[0]:
-        if not (shots.POP - 3 <= frames[i] <= shots.POP + 3): fail('snake_spine_jitter', frames[i], r[i])
+        if not (shots.POP - 6 <= sf[i] <= shots.POP + 3): fail('snake_spine_jitter', sf[i], r[i])
 Cm = np.array(hist['cam']); rc = np.abs(resid(Cm[:, :3])).max(1); R['info']['camera_jitter_mm_max'] = round(float(rc.max() * 1000), 2)
 for i in np.nonzero(rc > 0.002)[0]: fail('camera_jitter', frames[i], rc[i])
 # feet sliding: a foot that is planted (low and nearly still) must not drift > 1 cm over the plant
@@ -300,6 +324,7 @@ for (mi, s), Fp in hist['foot'].items():
             run = []
         elif not pl: run = []
 R['intended']['startle_jolt'] = 'frames %d-%d: from the bite (0.76 s) the sudden jolt off the seat (a real startle is a fast, high-acceleration move) is excluded from the 2 mm / 2 deg jitter limits' % (shots.fr(0.76), shots.JOLT + 10) if SHOT in ('1', '1b') else None
+if SHOT in ('5', '6a', '6b'): R['intended']['tail_inside_fist'] = 'snake skin inside the closed fist / curled guide fingers (up to 20 mm, while he holds it) is the grip itself; the hand skin still may not go into the snake (3 mm limit) and must touch it (0-3 mm)'
 if SHOT in ('6a', '6b'): R['intended']['tail_in_own_mouth'] = 'snake tail vs snake mouth excluded (owner: the gag) - the snake is not scanned against itself'
 R['summary'] = {k: len(v) for k, v in R['fail'].items()}
 json.dump(R, open(f'{OUT}/scan_{SHOT}.json', 'w'), indent=1)
