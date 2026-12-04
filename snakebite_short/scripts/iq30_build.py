@@ -209,7 +209,7 @@ def upright(arm, frames, chain=None, max_deg=25):
             dg_ = abs(math.degrees(ang))
             if dg_ < 1e-3 or dg_ > max_deg + 10: continue
             k_ = 1.0 if dg_ <= max_deg else 1.0 - (dg_ - max_deg) / 10.0     # fade out (no on/off switch -> no pop)
-            vz = min(1.0, abs(d.z) / 0.5); k_ *= vz * vz * (3 - 2 * vz)          # a bone lying near horizontal (head over the
+            vz = min(1.0, abs(d.z) / 0.2); k_ *= vz * vz * (3 - 2 * vz)          # a bone lying near horizontal (head over the
             # bowl): a twist about fwd barely changes its side lean and the correction's sign is unstable -> fade to 0
             # rotate about fwd in the direction that REDUCES the lateral part (fixed by geometry, so it never flips
             # sign from one frame to the next - that flip made a 30 deg head pop)

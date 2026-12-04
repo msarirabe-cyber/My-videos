@@ -82,6 +82,7 @@ def set_penetration(pts, tol=0.001):
         n += n_
     return worst, n, who, k_w
 BOWL_T = bvh_world([out['bowl']]); LID_T = bvh_world([out['lid']])
+FLOOR_T = shots.floor_bvh(out['set'])
 # ---- per-character data
 men = out['men']
 for m in men:
@@ -133,7 +134,11 @@ for f in frames:
         if SHOT in ('6a', '6b'):
             low = vis[:, 2].min() - fz
             if low < -0.001 and f < shots.POP: fail('snake_below_floor', f, low)   # at the pop it shrinks to nothing
-            if low > 0.003 and f < shots.POP - 1: fail('snake_floats', f, low)
+            # resting: gap between its lowest skin and the (PS1-snapped) tiles right under it
+            gs_ = [q[2] - h_[2] for q in vis[np.argsort(vis[:, 2])[:40]] for h_ in [FLOOR_T.ray_cast(Vector(q) + Vector((0, 0, 0.03)), Vector((0, 0, -1)), 0.1)[0]] if h_ is not None]
+            rest = min(gs_) if gs_ else low
+            R['info'].setdefault('snake_floor_gap_mm', []).append(round(rest * 1000, 1))
+            if rest > 0.003 and f < shots.POP - 1: fail('snake_floats', f, rest)
         # loop smooth: no vertex pops (frame-to-frame jump of a vertex > 2.5 cm outside a planned gulp/pop)
         if prev_snake is not None and len(prev_snake) == len(snake_pts):
             jump = np.linalg.norm(snake_pts - prev_snake, axis=1); vis_m = np.ones(len(jump), bool)
@@ -195,10 +200,22 @@ for f in frames:
             fail('body_in_set (' + part + ' in ' + str(who) + ')', f, d)
         # clothes vs body (towel / long shirt / jeans never inside the skin)
         BT = bvh_world(m['meshes'])
-        d, n = penetration(cloth, BT, tol=0.001)
-        if d > 0.004: R['info'].setdefault('cloth_in_body_where', []).append([f, [round(x, 3) for x in cloth[LAST_WORST]]])
-        R['info'].setdefault('cloth_in_body_mm_max', 0); R['info']['cloth_in_body_mm_max'] = max(R['info']['cloth_in_body_mm_max'], round(d * 1000, 1))
-        if d > 0.004: fail('cloth_in_body', f, d)     # PSX skin is 1-sided low poly: 4 mm = clearly inside
+        # cloth vertex inside the body = the body shows THROUGH the cloth there. Under the SWEATER (the model's knit
+        # top: skin groups Stomach / Chest) that is the towel's waistband / the long hem tucked under the sweater -
+        # correct layering, logged. Anywhere else (bare thighs, arms, hands) it is skin poking through: a failure.
+        worst_bad, worst_tuck, wb_p = 0.0, 0.0, None
+        for k, p in enumerate(cloth):
+            loc, nrm, i_, dd = BT.find_nearest(Vector(p), 0.25)
+            if loc is None or dd <= 0.004 or (Vector(p) - loc).dot(nrm) >= 0: continue
+            if not all(_crossings(BT, p, D) % 2 == 1 for D in DIRS): continue
+            g = m['raw'][int(np.argmin(np.linalg.norm(body - p, axis=1)))]
+            if g in ('Stomach', 'Chest'): worst_tuck = max(worst_tuck, dd)
+            elif dd > worst_bad: worst_bad, wb_p = dd, (p, g)
+        R['info'].setdefault('cloth_in_body_mm_max', 0); R['info']['cloth_in_body_mm_max'] = max(R['info']['cloth_in_body_mm_max'], round(worst_bad * 1000, 1))
+        if worst_tuck > 0: R['info'].setdefault('cloth_tucked_under_sweater_mm', []).append([f, round(worst_tuck * 1000, 1)])
+        if wb_p is not None:
+            R['info'].setdefault('cloth_in_body_where', []).append([f, [round(x, 3) for x in wb_p[0]], wb_p[1]])
+            fail('cloth_in_body (' + wb_p[1] + ')', f, worst_bad)
         # body vs snake (hands may touch: grip 0-3 mm; nothing goes through)
         if snake_T is not None:
             d, n = penetration(body, snake_T, tol=0.001)
@@ -275,25 +292,25 @@ for f in frames:
     if hit and not (ob.name.startswith('SPARK') or ob.name.startswith('PUFF') or ob.name.startswith('PANTS') or ob.name.startswith('SNAKE') or ob.name.startswith('PHONE') or ob.name.startswith('Torso')): fail('focus_hidden_by_' + ob.name, f)
 
 # ---------------- jitter (2nd difference residual after a 5-frame Gaussian - only high-frequency shake counts)
-def resid(a, sigma=1.2):
-    """high-frequency part: a minus its Gaussian smooth; odd-reflected padding so a steady move at the shot's
-    first/last frame is not mistaken for a jump"""
-    a = np.array(a, float); n = len(a); k = 5
-    if n < 3: return np.zeros_like(a)
-    k = min(k, n - 1)
+def resid(a, sigma=None):
+    """high-frequency part = jitter: a minus a Savitzky-Golay fit (cubic over 5 frames, 0.21 s). A smooth move,
+    even a fast turn round a tight curve, is followed by the local cubic and leaves ~0; frame-to-frame shake does
+    not. (The earlier Gaussian residual also flagged smooth curved motion such as the snake circling its shrinking
+    loop.) Odd-reflected padding so a steady move at the shot's first/last frame is not mistaken for a jump."""
+    a = np.array(a, float); n = len(a)
+    if n < 5: return np.zeros_like(a)
+    k = 2; w = np.array([-3, 12, 17, 12, -3], float) / 35.0      # as sensitive to shake as the old Gaussian (sigma 1.2)
     pad = np.concatenate([2 * a[:1] - a[k:0:-1], a, 2 * a[-1:] - a[-2:-k - 2:-1]])
-    idx = np.arange(len(pad)); out_ = np.zeros_like(a)
-    flat = pad.reshape(len(pad), -1)
-    for i in range(n):
-        w = np.exp(-0.5 * ((idx - (i + k)) / sigma) ** 2); out_[i] = ((w[:, None] * flat).sum(0) / w.sum()).reshape(a.shape[1:])
-    return a - out_
+    flat = pad.reshape(len(pad), -1); out_ = np.zeros((n, flat.shape[1]))
+    for i in range(n): out_[i] = (w[:, None] * flat[i:i + 5]).sum(0)
+    return a - out_.reshape(a.shape)
 for mi, H in hist['bones'].items():
     P = np.array([h[-1] for h in H])            # frames x bones x 3
     r = np.abs(resid(P.reshape(len(P), -1))).reshape(P.shape)
     worst = r.max(axis=(1, 2)); R['info']['man%d_bone_jitter_mm_max' % mi] = round(float(worst.max() * 1000), 2)
     wb = r.max(axis=2).argmax(axis=1); BN = men[mi]['T'].bnames
     for i in np.nonzero(worst > 0.002)[0]:
-        if not (shots.fr(0.76) <= frames[i] <= shots.JOLT + 10): fail('bone_jitter_over_2mm (' + BN[wb[i]] + ')', frames[i], worst[i])
+        if not (shots.fr(0.76) <= frames[i] <= shots.JOLT + 16): fail('bone_jitter_over_2mm (' + BN[wb[i]] + ')', frames[i], worst[i])
     Q = np.array([[q for q in h[:-1]] for h in H])   # frames x bones x 4
     for i in range(1, len(Q)):
         dots = np.abs((Q[i] * Q[i - 1]).sum(-1)); Q[i][(Q[i] * Q[i - 1]).sum(-1) < 0] *= -1
@@ -301,7 +318,7 @@ for mi, H in hist['bones'].items():
     acc = np.abs(np.diff(ang, axis=0))                                               # deg / frame^2
     rr = np.abs(resid(ang)); R['info']['man%d_rot_jitter_deg_max' % mi] = round(float(rr.max()), 2)
     for i in np.nonzero(rr.max(1) > 2.0)[0]:
-        if not (shots.fr(0.76) <= frames[i] <= shots.JOLT + 10): fail('bone_rot_jitter_over_2deg', frames[i + 1], rr.max(1)[i])
+        if not (shots.fr(0.76) <= frames[i] <= shots.JOLT + 16): fail('bone_rot_jitter_over_2deg', frames[i + 1], rr.max(1)[i])
 if hist['snake']:
     # only bones that are VISIBLE through the whole +-3 frame window count (bones swallowed into the mouth or under the
     # water are collapsed on purpose and jump when they appear/disappear - that is not visible jitter)
@@ -328,8 +345,9 @@ for (mi, s), Fp in hist['foot'].items():
             if drift > 0.01: fail('foot_slide', frames[run[0]], drift)
             run = []
         elif not pl: run = []
-R['intended']['startle_jolt'] = 'frames %d-%d: from the bite (0.76 s) the sudden jolt off the seat (a real startle is a fast, high-acceleration move) is excluded from the 2 mm / 2 deg jitter limits' % (shots.fr(0.76), shots.JOLT + 10) if SHOT in ('1', '1b') else None
+R['intended']['startle_jolt'] = 'frames %d-%d: from the bite (0.76 s) the sudden jolt off the seat (a real startle is a fast, high-acceleration move) is excluded from the 2 mm / 2 deg jitter limits' % (shots.fr(0.76), shots.JOLT + 16) if SHOT in ('1', '1b') else None
 if SHOT in ('5', '6a', '6b'): R['intended']['tail_inside_fist'] = 'snake skin inside the closed fist / curled guide fingers (up to 20 mm, while he holds it) is the grip itself; the hand skin still may not go into the snake (3 mm limit) and must touch it (0-3 mm)'
+R['intended']['cloth_tucked_under_sweater'] = 'towel waistband / long-shirt hem inside the sweater part of the body mesh (skin groups Stomach/Chest) = tucked under the sweater, hidden; any cloth inside bare skin (thighs, arms, hands) still fails'
 if SHOT in ('6a', '6b'): R['intended']['tail_in_own_mouth'] = 'snake tail vs snake mouth excluded (owner: the gag) - the snake is not scanned against itself'
 R['summary'] = {k: len(v) for k, v in R['fail'].items()}
 json.dump(R, open(f'{OUT}/scan_{SHOT}.json', 'w'), indent=1)

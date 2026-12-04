@@ -34,7 +34,7 @@ def textures(objs, max_px=128, done=None):
 
 def decimate(objs, ratio=0.5, min_faces=2000):
     for o in objs:
-        if o.type == 'MESH' and len(o.data.polygons) > min_faces:
+        if o.type == 'MESH' and len(o.data.polygons) > min_faces and 'ps1_decimate' not in o.modifiers:
             md = o.modifiers.new('ps1_decimate', 'DECIMATE'); md.ratio = ratio
 
 def _snap_group(grid):
@@ -55,7 +55,7 @@ def _snap_group(grid):
 def wobble(objs, grid=0.006):
     """Snap vertices to a world-size grid (metres), converted to each object's own scale."""
     for o in objs:
-        if o.type == 'MESH':
+        if o.type == 'MESH' and 'ps1_wobble' not in o.modifiers:
             sc = max(1e-9, sum(abs(x) for x in o.matrix_world.to_scale()) / 3)   # abs: mirrored (negative-scale) set pieces made a huge grid
             md = o.modifiers.new('ps1_wobble', 'NODES'); md.node_group = _snap_group(round(grid / sc, 6))
 

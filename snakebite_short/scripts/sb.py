@@ -328,6 +328,25 @@ def make_hem(arm, meshes, kind='sweater'):
         side = (p.x - cx) / 0.09                          # character's left = +X in rest (faces -Y)
         wl = max(0.0, min(1.0, 0.5 + side * 0.5))
         return {'Stomach': 1 - w_th, 'Thigh_L': w_th * wl, 'Thigh_R': w_th * (1 - wl)}
+    if kind == 'towel' and False:     # (tried: nearest-skin weights - the bridge between the thighs then tore through them)
+        # the towel moves exactly like the skin under it: each towel vertex takes the bone weights of the nearest skin
+        # (6 nearest rest-pose skin vertices, inverse-distance), so bending / kneeling never pulls the skin through it
+        from mathutils.kdtree import KDTree
+        sk = []
+        for b in meshes:
+            if b.type != 'MESH': continue
+            gn = {g.index: g.name for g in b.vertex_groups}
+            for v in b.data.vertices: sk.append((b.matrix_world @ v.co, {gn[g.group]: g.weight for g in v.groups if g.group in gn}))
+        kd = KDTree(len(sk))
+        for i, (p, _) in enumerate(sk): kd.insert(p, i)
+        kd.balance()
+        def gw(p):
+            acc = {}
+            for (q, i, d) in kd.find_n(p, 6):
+                w0 = 1.0 / max(d, 0.01)
+                for g, w in sk[i][1].items(): acc[g] = acc.get(g, 0.0) + w * w0
+            tot = sum(acc.values()) or 1.0
+            return {g: w / tot for g, w in acc.items() if w / tot > 0.02}
     _skin_to(o, arm, gw)
     keep_outside(o, meshes)
     return o
@@ -495,3 +514,29 @@ def ring_curve(center, R, start_ang, snout, inside=0.02, lvis=None, up=Vector((0
         sc_ = 1.0 if (lvis is None or s <= lvis) else 0.001
         return p, up, sc_
     return c
+
+def cloth_sim(o, meshes, f0, f1, pin_frac=0.3):
+    """real cloth for the towel / long shirt (folds when he bends, kneels or sits): the top rows stay pinned to the
+    waist (follow the armature), the rest is simulated with collision against his skin (5 mm), then baked so every
+    frame (render and scan) gets the same result. The keep-outside shrinkwrap stays as the last step."""
+    sc = bpy.context.scene
+    zs = [v.co.z for v in o.data.vertices]; ztop, zbot = max(zs), min(zs)
+    pg = o.vertex_groups.new(name='pin')
+    for v in o.data.vertices:
+        t = (ztop - v.co.z) / max(1e-6, ztop - zbot)
+        w = 1.0 if t <= pin_frac else max(0.0, 1.0 - (t - pin_frac) / 0.2)
+        if w > 0: pg.add([v.index], w, 'REPLACE')
+    for md in [m for m in o.modifiers if m.type == 'SHRINKWRAP']: o.modifiers.remove(md)
+    cm = o.modifiers.new('cloth', 'CLOTH'); s = cm.settings
+    s.quality = 6; s.mass = 0.25; s.tension_stiffness = 25; s.compression_stiffness = 25; s.shear_stiffness = 12
+    s.bending_stiffness = 0.8; s.vertex_group_mass = 'pin'; s.pin_stiffness = 1.0; s.air_damping = 2.0
+    c = cm.collision_settings; c.use_collision = True; c.distance_min = 0.006; c.use_self_collision = False; c.collision_quality = 4
+    cm.point_cache.frame_start = f0 - 12; cm.point_cache.frame_end = f1
+    for b in meshes:
+        if b.type == 'MESH' and not any(m.type == 'COLLISION' for m in b.modifiers):
+            b.modifiers.new('collision', 'COLLISION'); b.collision.thickness_outer = 0.004; b.collision.cloth_friction = 5.0
+    keep_outside(o, meshes)
+    f_ = sc.frame_current
+    for f in range(f0 - 12, f1 + 1): sc.frame_set(f)       # step through in order: the cache fills frame by frame
+    sc.frame_set(f_)
+    return cm

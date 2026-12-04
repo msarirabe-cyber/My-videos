@@ -232,6 +232,14 @@ def settle_contact(masks, snake, frames, move, want=0.0014, passes=4, sigma=1.5)
         sm = smooth_vecs(corr, sigma)
         if max(c.length for c in corr) < 0.0008: break
         for f, c in zip(frames, sm): move(f, c)
+    # last touch: an unsmoothed per-frame nudge, capped at 1.5 mm (below the 2 mm shake limit), for the facet-by-facet
+    # unevenness of the low-poly snake skin sliding under the hand
+    for f in frames:
+        sc.frame_set(f); sd, n = hand_snake_gap(masks, snake)
+        if sd > 5: continue
+        c = n * (want - sd)
+        if c.length > 0.0015: c = c.normalized() * 0.0015
+        if c.length > 0.0003: move(f, c)
 
 def sole_fit(arm, meshes, frames, fz):
     """planted feet (LEG_T_* IK targets): on every frame the lowest sole skin rests ON the floor (0-1.5 mm); the
@@ -250,6 +258,19 @@ def sole_fit(arm, meshes, frames, fz):
         zs = smooth_vecs(zs, 1.0)
         for f, z in zip(frames, zs):
             t.location = Vector((base.x, base.y, z.z)); t.keyframe_insert('location', frame=f)
+
+def floor_bvh(set_objs, zmax=0.05):
+    """BVH of the evaluated floor pieces (tiles + shell floor): everything of the set lower than zmax"""
+    from mathutils.bvhtree import BVHTree
+    dg = bpy.context.evaluated_depsgraph_get(); vs, fs = [], []
+    for o in set_objs:
+        if o.type != 'MESH' or o.hide_render: continue
+        e = o.evaluated_get(dg); me = e.to_mesh(); M = e.matrix_world; n0 = len(vs)
+        loc = [M @ v.co for v in me.vertices]
+        for p in me.polygons:
+            if max(loc[i].z for i in p.vertices) < zmax: fs.append([n0 + i for i in p.vertices])
+        vs += loc; e.to_mesh_clear()
+    return BVHTree.FromPolygons(vs, fs)
 
 def kneel_fix(arm, meshes, frames, fz):
     """kneeling (shot 6): (1) lift the body per frame so the lowest knee/shin skin rests ON the floor (0-1 mm);
@@ -340,15 +361,15 @@ def build(shot):
         # right foot 2 frames after the left), so the planted feet never force the knees to bend backward
         for k_, s_ in enumerate(('L', 'R')):
             t_ = bpy.data.objects['LEG_T_' + s_]; c_ = arm.pose.bones['Calf_' + s_].constraints[-1]
-            f0_ = JOLT + 1 + 2 * k_; steps = [f for f in allf if f >= f0_]
+            f0_ = CUTS['1b'][0] + 10 * k_; steps = [f for f in allf if f >= f0_]     # in shot 1b (the feet shot keeps them planted), one foot after the other
             c_.mute = True; mo = {}
             for f in steps: sc.frame_set(f); mo[f] = (arm.matrix_world @ arm.pose.bones['Calf_' + s_].tail).copy()
             c_.mute = False
             mv = smooth_vecs([mo[f] for f in steps], 2.0); mo = dict(zip(steps, mv))
             for f in steps:
-                sc.frame_set(f); cur = t_.location.copy(); u = ss((f - f0_) / 8.0)
-                goal = Vector((mo[f].x, mo[f].y, cur.z))
-                t_.location = cur.lerp(goal, u) + Vector((0, 0, 0.05 * math.sin(math.pi * min(1.0, (f - f0_) / 8.0))))
+                sc.frame_set(f); cur = t_.location.copy(); u = ss((f - f0_) / 12.0)
+                goal = Vector((max(mo[f].x, 3.27), mo[f].y, cur.z))     # stays in front of the bowl (jeans clear of it)
+                t_.location = cur.lerp(goal, u) + Vector((0, 0, 0.03 * math.sin(math.pi * min(1.0, (f - f0_) / 12.0))))
                 t_.keyframe_insert('location', frame=f)
         # 4) surprise: from the jolt his hands (with the phone) come UP toward the chest, clear of the rising thighs
         side_, fwd_, hip_ = B.body_axes(arm, JOLT)
@@ -491,6 +512,8 @@ def build(shot):
 
     if shot in ('6a', '6b'):
         sb.TOWEL_MARGIN[0] = 0.065
+        B.ps1_apply(S['set'], 128, 0.5)          # PS1 set modifiers now (idempotent), so the snake is fitted to the rendered tiles
+        FLOOR_T = floor_bvh(S['set'])
         arm, meshes, objs, cloth = man('towel')
         sn = Snake(2.4); out['snake'] = sn
         ps1.wobble([sn.mesh], SNAKE_SNAP)      # PS1 vertex snap on BEFORE the contact/floor fitting, so the fit is on the rendered shape
@@ -520,21 +543,32 @@ def build(shot):
             return 0.12 - 0.14 * (0.5 - 0.5 * math.cos(math.pi * u))
         allf = list(range(CUTS['6a'][0], END + 1))
         state = {}
+        dzs = {}
         for f in allf:
             lv = lvis(f); gp = gap(f)
             R = (lv + sn.snout + gp) / (2 * math.pi)
             c_ = ring_curve(M + Vector((-0.7071 * R, 0.7071 * R, 0)), R, math.radians(-45), sn.snout, lvis=lv)   # mouth at the ring's front-right, ring behind it (away from camera + knees)
             jaw = -12 + 8 * max(0.0, min(1.0, (0.03 - gp) / 0.03 + 0.5))
             sn.pose(f, c_, jaw_deg=jaw)
-            if f < POP - 1:      # the belly rests ON the floor tiles (0-1 mm): measure the lowest skin point and shift the ring
+            if f < POP - 1:      # the belly rests ON the floor tiles (0-1 mm): the gap between the snake's low skin and the
+                # (PS1-snapped) tiles right under it, then shift the ring by that much
                 sc.frame_set(f); dg = bpy.context.evaluated_depsgraph_get(); e = sn.mesh.evaluated_get(dg); me = e.to_mesh()
-                low = min((e.matrix_world @ v.co).z for v in me.vertices); e.to_mesh_clear()
-                dz = max(fz, 0.013) + 0.0012 - low       # low is measured on the snapped (PS1) shape
-                c0 = c_
-                def c_(s_, c0=c0, dz=dz):
-                    p, u_, k_ = c0(s_); return p + Vector((0, 0, dz)), u_, k_
-                sn.pose(f, c_, jaw_deg=jaw)
-            state[f] = (R, lv, gp, c_)
+                vs = sorted(((e.matrix_world @ v.co) for v in me.vertices), key=lambda q: q.z)[:40]; e.to_mesh_clear()
+                gaps_ = []
+                for q in vs:
+                    hit = FLOOR_T.ray_cast(q + Vector((0, 0, 0.03)), Vector((0, 0, -1)), 0.1)[0]
+                    if hit is not None: gaps_.append(q.z - hit.z)
+                dzs[f] = 0.0006 - (min(gaps_) if gaps_ else min(q.z for q in vs) - fz)
+            state[f] = (R, lv, gp, c_, jaw)
+        # the height fix is smoothed over time (max over +-2 frames, then a Gaussian): the facets/snapping change the
+        # lowest point a little every frame, and following that exactly made the whole ring shake
+        ks_ = sorted(dzs); env_ = [max(dzs[k] for k in ks_ if abs(k - f) <= 2) for f in ks_]
+        env_ = dict(zip(ks_, [v.z for v in smooth_vecs([Vector((0, 0, e_)) for e_ in env_], 1.5)]))
+        for f in allf:
+            R, lv, gp, c0, jaw = state[f]; dz = env_.get(f, env_[ks_[-1]])
+            def c_(s_, c0=c0, dz=dz):
+                p, u_, k_ = c0(s_); return p + Vector((0, 0, dz)), u_, k_
+            sn.pose(f, c_, jaw_deg=jaw); state[f] = (R, lv, gp, c_)
         # pop: the tiny ring vanishes in 3 frames
         sn.arm.scale = (2.4,) * 3; sn.arm.keyframe_insert('scale', frame=POP - 1)
         sn.arm.scale = (0.0001,) * 3; sn.arm.keyframe_insert('scale', frame=POP + 2)
@@ -573,21 +607,27 @@ def build(shot):
         def let_go(f): return Vector((0, 0, 0.20)) * ss((f - fr(16.85)) / 10.0) - fwd * 0.12 * ss((f - fr(16.85)) / 10.0)
         ikR = ik_arm(arm, 'R', allf, lambda f: body_pt(f, bR(f)) + Vector((0, 0, 0.055)) + fwd * -0.02 + let_go(f),
                lambda f: hip + side * 0.6 + Vector((0, 0, 0.3)), aim_fn=lambda f: body_pt(f, bR(f) + 0.06) + Vector((0, 0, 0.03)) + let_go(f), aim_infl=0.45)
-        ikL = ik_arm(arm, 'L', allf, lambda f: body_pt(f, bL(f)) + Vector((0, 0, 0.06)) + fwd * -0.02 + let_go(f),
+        ikL = ik_arm(arm, 'L', allf, lambda f: body_pt(f, bL(f)) + Vector((0, 0, 0.075)) + fwd * -0.02 + let_go(f),
                lambda f: hip - side * 0.6 + Vector((0, 0, 0.3)), aim_fn=lambda f: body_pt(f, bL(f) - 0.06) + Vector((0, 0, 0.02)) + let_go(f), aim_infl=0.45)
-        fist(arm, 'R', allf, 60, 70); fist(arm, 'L', allf, 15, 20)     # fist round the tail from above; guide hand resting on the body
+        fist(arm, 'R', allf, 60, 70); fist(arm, 'L', allf, 5, 10)     # fist round the tail from above; guide hand resting on the body
         def hand_low(masks):
             dg = bpy.context.evaluated_depsgraph_get(); low = 9.0
             for o_, idx in masks:
                 e = o_.evaluated_get(dg); me = e.to_mesh(); M_ = e.matrix_world
                 low = min([low] + [(M_ @ me.vertices[i].co).z for i in idx]); e.to_mesh_clear()
             return low
-        def mover(ik):
+        def mover(ik, masks=None):
             def mv(f, v):
                 sc.frame_set(f)
                 for o_ in (ik[0], ik[2]):
                     if o_ is None: continue
                     o_.location = o_.location + v; o_.keyframe_insert('location', frame=f)
+                if masks is not None:          # never push the fingers into the floor
+                    sc.frame_set(f); dz = fz + 0.0015 - hand_low(masks)
+                    if dz > 0:
+                        for o_ in (ik[0], ik[2]):
+                            if o_ is None: continue
+                            o_.location.z += dz; o_.keyframe_insert('location', frame=f)
             return mv
         def floor_clamp(ik, masks):   # fingers never under the floor: raise the hand (smoothed envelope, no shake)
             need = []
@@ -600,7 +640,7 @@ def build(shot):
         held = [f for f in allf if f < fr(16.85)]           # both hands on the snake until he lets go
         mR, mL = _hand_masks(meshes, 'R'), _hand_masks(meshes, 'L')
         for ik, ms in ((ikR, mR), (ikL, mL)):
-            floor_clamp(ik, ms); settle_contact(ms, sn, held, mover(ik), passes=5); floor_clamp(ik, ms)
+            floor_clamp(ik, ms); settle_contact(ms, sn, held, mover(ik, ms), passes=8)
         # sparkle puff
         out['props'] += make_sparkle(Vector((mouth.x - 0.03, mouth.y, fz + 0.04)), POP)
         if shot == '6a':     # line-follow: slide low along the ring/tail to the snake's mouth
