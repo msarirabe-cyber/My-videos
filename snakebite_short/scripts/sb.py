@@ -274,6 +274,8 @@ def _skin_to(obj, arm, groups_fn):
     md = obj.modifiers.new('Armature', 'ARMATURE'); md.object = arm
     return obj
 
+TOWEL_MARGIN = [0.05]     # 0.065 when he kneels (shot 6): the folded thighs need more room
+
 def make_hem(arm, meshes, kind='sweater'):
     """kind='sweater': long knit hem from the sweater down over the lap (front/sides to just above the knee,
     back stops at the hips so it never goes under him on the seat). kind='towel': terry towel round the waist.
@@ -287,7 +289,7 @@ def make_hem(arm, meshes, kind='sweater'):
     thl = arm.matrix_world @ arm.pose.bones['Thigh_L'].head; thr = arm.matrix_world @ arm.pose.bones['Thigh_R'].head
     kl = arm.matrix_world @ arm.pose.bones['Calf_L'].head
     if kind == 'sweater': z_top, z_bot, z_back, margin = hipsz + 0.02, kl.z + 0.42 * (hipsz - kl.z), hipsz - 0.04, 0.02   # owner: long shirt to mid-thigh, bare thighs below
-    else: z_top, z_bot, z_back, margin = hipsz + 0.02, kl.z + 0.18, kl.z + 0.18, 0.065   # towel: loose and a bit shorter, so bending/kneeling never pushes skin through it
+    else: z_top, z_bot, z_back, margin = hipsz + 0.02, kl.z + 0.18, kl.z + 0.18, TOWEL_MARGIN[0]   # towel: loose and a bit shorter, so bending/kneeling never pushes skin through it
     seg, rows = 32, 10
     bvh = _body_bvh(meshes)
     bm = bmesh.new(); rings = []; uvs = []

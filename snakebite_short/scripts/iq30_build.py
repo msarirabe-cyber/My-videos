@@ -206,12 +206,15 @@ def upright(arm, frames, chain=None, max_deg=25):
             fwd = Vector((0, 0, 1)).cross(side).normalized()
             pb = arm.pose.bones[n]; h, t = W @ pb.head, W @ pb.tail
             d = (t - h).normalized(); ang = math.asin(max(-1, min(1, d.dot(side))))
-            if abs(ang) < 1e-4 or abs(math.degrees(ang)) > max_deg: continue
-            best = None
-            for a in (ang, -ang):
-                R = Matrix.Translation(h) @ Matrix.Rotation(a, 4, fwd) @ Matrix.Translation(-h)
-                lat = abs((R.to_3x3() @ d).dot(side))
-                if best is None or lat < best[0]: best = (lat, R)
+            dg_ = abs(math.degrees(ang))
+            if dg_ < 1e-3 or dg_ > max_deg + 10: continue
+            k_ = 1.0 if dg_ <= max_deg else 1.0 - (dg_ - max_deg) / 10.0     # fade out (no on/off switch -> no pop)
+            vz = min(1.0, abs(d.z) / 0.5); k_ *= vz * vz * (3 - 2 * vz)          # a bone lying near horizontal (head over the
+            # bowl): a twist about fwd barely changes its side lean and the correction's sign is unstable -> fade to 0
+            # rotate about fwd in the direction that REDUCES the lateral part (fixed by geometry, so it never flips
+            # sign from one frame to the next - that flip made a 30 deg head pop)
+            a = -ang * k_ if fwd.cross(d).dot(side) > 0 else ang * k_
+            best = (0, Matrix.Translation(h) @ Matrix.Rotation(a, 4, fwd) @ Matrix.Translation(-h))
             M = W @ pb.matrix
             pb.matrix = W.inverted() @ (best[1] @ M)
             pb.keyframe_insert('rotation_quaternion', frame=f)
@@ -431,6 +434,22 @@ def smooth_action(arm, f0, f1, sigma_fn, paths=('rotation_quaternion', 'location
     """Gaussian-smooth every pose-bone curve between f0..f1 (owner: no shaking). sigma_fn(frame) -> sigma in frames."""
     import numpy as np
     act = arm.animation_data.action
+    # quaternion keys must be sign-continuous first (q and -q are the same rotation, but averaging across a sign
+    # flip gives a wrong rotation: that was a 30 deg head pop where the clip goes into its hold)
+    groups = {}
+    for fc in act.fcurves:
+        if fc.data_path.startswith('pose.bones') and fc.data_path.endswith('rotation_quaternion'): groups.setdefault(fc.data_path, {})[fc.array_index] = fc
+    for dp, g in groups.items():
+        if len(g) != 4 or len({len(g[i].keyframe_points) for i in range(4)}) != 1: continue
+        n_ = len(g[0].keyframe_points); prev = None
+        for k in range(n_):
+            q = np.array([g[i].keyframe_points[k].co[1] for i in range(4)])
+            if prev is not None and float(q @ prev) < 0:
+                for i in range(4):
+                    kp = g[i].keyframe_points[k]; v = -kp.co[1]; d = v - kp.co[1]; kp.co[1] = v; kp.handle_left[1] += d; kp.handle_right[1] += d
+                q = -q
+            prev = q
+        for i in range(4): g[i].update()
     for fc in act.fcurves:
         if not fc.data_path.startswith('pose.bones') or not fc.data_path.endswith(paths): continue
         kp = [k for k in fc.keyframe_points if f0 - 12 <= k.co[0] <= f1 + 12]

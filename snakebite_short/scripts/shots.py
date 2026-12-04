@@ -84,6 +84,16 @@ def _foot_sole(arm, meshes, side):
 SEAT_LAST = [0.0]
 def shots_sole(arm, meshes, s_): return _foot_sole(arm, meshes, s_)
 
+def _crossings(tree, p, d, maxn=24):
+    n = 0; q = Vector(p)
+    for _ in range(maxn):
+        loc, nrm, i, dist = tree.ray_cast(q, d)
+        if loc is None: break
+        n += 1; q = loc + d * 1e-4
+    return n
+
+_DIRS = (Vector((0.267, 0.534, 0.802)), Vector((-0.802, 0.267, -0.534)), Vector((0.534, -0.802, 0.267)))
+
 def seat_settle(arm, meshes, frames, bowl):
     """lower the armature on the seated frames so the lowest hip/thigh skin over the seat touches the rim (0-1 mm)"""
     from mathutils.bvhtree import BVHTree
@@ -119,7 +129,8 @@ def seat_settle(arm, meshes, frames, bowl):
             for v in o.data.vertices:
                 if v.groups and max(v.groups, key=lambda x: x.weight).group in gi:
                     p = MW @ mm.vertices[v.index].co; loc, n_, i, d = T.find_nearest(p, 0.04)
-                    if loc is not None and (p - loc).dot(n_) < 0 and T.ray_cast(p, n_, 0.06)[0] is not None: worst = max(worst, d)
+                    if loc is None or d < 0.0005 or (p - loc).dot(n_) >= 0: continue
+                    if all(_crossings(T, p, D_) % 2 == 1 for D_ in _DIRS): worst = max(worst, d)   # same inside test as the scan
             ee.to_mesh_clear()
         return worst
     raise_ = {}
@@ -136,7 +147,7 @@ def seat_settle(arm, meshes, frames, bowl):
         arm.location.z = z0 - (v.x - 0.0008) + e_; arm.keyframe_insert('location', index=2, frame=f)
     SEAT_LAST[0] = (sm[-1].x - 0.0008 - env[-1]) if sm else 0.0
 
-def feet_ik(arm, meshes, frames, fz, x_min=None, spread=0.0):
+def feet_ik(arm, meshes, frames, fz, x_min=None, spread=0.0, pole=False):
     """keyed leg IK (on the Calf, chain 2, target = calf tail = ankle). The feet are PLANTED: each ankle target is
     fixed for all frames at its frame-1 place, moved forward to at least x_min (in front of the toilet, not under
     it), spread sideways by `spread`, and lowered so the sole touches the floor."""
@@ -149,6 +160,19 @@ def feet_ik(arm, meshes, frames, fz, x_min=None, spread=0.0):
         ca = arm.pose.bones['Calf_' + s_]
         t = bpy.data.objects.new('LEG_T_' + s_, None); sc.collection.objects.link(t); t.location = tgt
         c = ca.constraints.new('IK'); c.target = t; c.chain_count = 2; c.use_tail = True; c.use_stretch = False
+        if pole:   # knee guide in front of the knee: the knee can only bend forward (never backward)
+            side_, fwd_, _ = B.body_axes(arm, frames[0]); sc.frame_set(frames[0])
+            kn0 = (W @ ca.head).copy()
+            p = bpy.data.objects.new('LEG_P_' + s_, None); sc.collection.objects.link(p); p.location = kn0 + fwd_ * 0.8 + Vector((0, 0, 0.1))
+            c.pole_target = p; best = None
+            for a in (0, 90, -90, 180):
+                c.pole_angle = math.radians(a); bad = 0.0
+                for f in (frames[0], frames[len(frames) // 2], frames[-1]):
+                    sc.frame_set(f); hp_, kn_, an_ = W @ arm.pose.bones['Thigh_' + s_].head, W @ ca.head, W @ ca.tail
+                    bad += max(0.0, 0.02 - (kn_ - (hp_ + an_) / 2).dot(fwd_))      # knee must sit in front of the hip-ankle line
+                    if f == frames[0]: bad += (kn_ - kn0).length                    # and match the mocap knee when seated
+                if best is None or bad < best[0]: best = (bad, a)
+            c.pole_angle = math.radians(best[1])
     # after the IK, put the soles exactly on the floor (the ankle-to-sole offset changes when the foot rotates)
     for s_ in ('L', 'R'):
         t = bpy.data.objects['LEG_T_' + s_]
@@ -187,9 +211,11 @@ def hand_snake_gap(masks, snake):
         e = o.evaluated_get(dg); me = e.to_mesh(); M = e.matrix_world
         for i in idx:
             p = M @ me.vertices[i].co; loc, nrm, _, d = T.find_nearest(p, 0.3)
-            if loc is None: continue
-            sd = d if (p - loc).dot(nrm) >= 0 else -d
-            if sd < best[0]: best = (sd, nrm.copy())
+            if loc is None or d < 1e-6: continue
+            inside = (p - loc).dot(nrm) < 0 and all(_crossings(T, p, D_) % 2 == 1 for D_ in _DIRS)   # parity: robust to flipped normals
+            out_dir = (p - loc).normalized() * (-1 if inside else 1)        # from the snake skin out toward the hand
+            sd = -d if inside else d
+            if sd < best[0]: best = (sd, out_dir)
         e.to_mesh_clear()
     return best
 
@@ -287,7 +313,7 @@ def build(shot):
             q.add('get_up_from_chair', start=2.5 - (JOLT - 1) / FPS, end=2.5)
             q.add('get_up_from_chair', start=2.5, end=4.3, speed=1.35, blend=0.15, hold=1.0)
             return q
-        res = B.apply_facing(arm, seq, 1, (2.806, 3.53), (1, 0, 0), fz)   # over the seat opening, back off the wall box
+        res = B.apply_facing(arm, seq, 1, (2.812, 3.53), (1, 0, 0), fz)   # over the seat opening, back off the wall box
         def dev():
             q = mocap.Sequence(fps=FPS); q.add('look_at_device', start=2.4, end=6.0); return q
         allf = list(range(1, CUTS['1b'][1] + 1))
@@ -310,6 +336,20 @@ def build(shot):
             if f >= JOLT - 4: arm.location.z = z0 - v.x - SEAT_LAST[0]; arm.keyframe_insert('location', index=2, frame=f)
         # 3) soles flat on the floor every frame (ankle targets follow the sole, feet stay planted in x/y)
         sole_fit(arm, meshes, allf, fz)       # smoothed: no leg shake
+        # standing up (10.7): right after the jolt each foot steps back under him (a quick lifted step, 8 frames, the
+        # right foot 2 frames after the left), so the planted feet never force the knees to bend backward
+        for k_, s_ in enumerate(('L', 'R')):
+            t_ = bpy.data.objects['LEG_T_' + s_]; c_ = arm.pose.bones['Calf_' + s_].constraints[-1]
+            f0_ = JOLT + 1 + 2 * k_; steps = [f for f in allf if f >= f0_]
+            c_.mute = True; mo = {}
+            for f in steps: sc.frame_set(f); mo[f] = (arm.matrix_world @ arm.pose.bones['Calf_' + s_].tail).copy()
+            c_.mute = False
+            mv = smooth_vecs([mo[f] for f in steps], 2.0); mo = dict(zip(steps, mv))
+            for f in steps:
+                sc.frame_set(f); cur = t_.location.copy(); u = ss((f - f0_) / 8.0)
+                goal = Vector((mo[f].x, mo[f].y, cur.z))
+                t_.location = cur.lerp(goal, u) + Vector((0, 0, 0.05 * math.sin(math.pi * min(1.0, (f - f0_) / 8.0))))
+                t_.keyframe_insert('location', frame=f)
         # 4) surprise: from the jolt his hands (with the phone) come UP toward the chest, clear of the rising thighs
         side_, fwd_, hip_ = B.body_axes(arm, JOLT)
         wr = {}; 
@@ -347,10 +387,10 @@ def build(shot):
         arm, meshes, objs, cloth = man('towel')
         HEAD_T = (3.12, 3.53)
         def seq():
-            q = mocap.Sequence(fps=FPS); q.add('place_object', start=2.80, end=3.02, speed=0.3, hold=9.0); return q   # slowed: no head pop as the clip settles
+            q = mocap.Sequence(fps=FPS); q.add('place_object', start=2.80, end=3.02, hold=9.0); return q
         res = place_so(arm, seq, CUTS['2'][0], (3.6, 3.53), (-1, 0, 0), fz, 'Head', CUTS['2'][0] + 8, HEAD_T)
         allf = list(range(CUTS['2'][0], CUTS['4'][1] + 1))
-        B.smooth_action(arm, allf[0], allf[-1], lambda f: 3.0)
+        B.smooth_action(arm, allf[0], allf[-1], lambda f: 3.0 + 4.0 * math.exp(-((f - 72) / 6.0) ** 2))   # extra smoothing where the clip settles into the hold (was a head pop)
         B.upright(arm, allf)
         floor_settle(arm, meshes, allf, fz)
         out['men'].append(dict(arm=arm, meshes=meshes, cloth=cloth, res=res, held=[]))
@@ -407,7 +447,7 @@ def build(shot):
             sc.frame_set(f); return arm.matrix_world @ arm.pose.bones['Calf_L'].head
         kn = {f: knee(f).copy() for f in frames}
         knv = smooth_vecs([kn[f] for f in frames], 2.0); kn = dict(zip(frames, knv))
-        ik_arm(arm, 'L', frames, lambda f: kn[f] + Vector((0, 0, 0.035)) + fwd * 0.10 - side * 0.03,   # hand cupped over the front of the knee (below the towel hem)
+        ik_arm(arm, 'L', frames, lambda f: kn[f] + Vector((0, 0, 0.03)) + fwd * 0.03 - side * 0.14,   # hand on the OUTSIDE of the knee: arm clear of the towel and the bowl
                lambda f: hip - side * 0.6 + Vector((0, 0, 0.2)) - fwd * 0.3, aim_fn=lambda f: kn[f] + fwd * 0.12 - Vector((0, 0, 0.10)),
                infl=lambda f: 1.0, aim_infl=0.6)
         fist(arm, 'R', frames); fist(arm, 'L', frames, 12, 15)
@@ -447,13 +487,14 @@ def build(shot):
             sc.frame_set(f); gs.append(wpos(arm, 'RightHand').copy())
         gs = smooth_vecs(gs, 3.0)
         for f, gp in zip(frames, gs):
-            put_cam(cam, f, gp + Vector((0.10, -0.42, 0.22 + 0.10 * (1 - ss((f - F0) / 14.0)))), gp + Vector((-0.06, 0.02, -0.12)), 26)   # starts higher: the fist down in the bowl is not hidden by the rim   # above the rim, looking down: fist + tail from the water
+            put_cam(cam, f, gp + Vector((0.10, -0.42, 0.22 + 0.16 * (1 - ss((f - F0) / 16.0)))), gp + Vector((-0.06, 0.02, -0.12)), 26)   # starts higher: the fist down in the bowl is not hidden by the rim   # above the rim, looking down: fist + tail from the water
 
     if shot in ('6a', '6b'):
+        sb.TOWEL_MARGIN[0] = 0.065
         arm, meshes, objs, cloth = man('towel')
         sn = Snake(2.4); out['snake'] = sn
         ps1.wobble([sn.mesh], SNAKE_SNAP)      # PS1 vertex snap on BEFORE the contact/floor fitting, so the fit is on the rendered shape
-        M = Vector((3.86, 3.08, fz + 0.028))          # the mouth stays put; the ring shrinks toward it
+        M = Vector((3.83, 2.98, fz + 0.028))          # left toe clear of the wall panel (x 4.77, y > 2.99), ring clear of the bowl          # the mouth stays put; the ring shrinks toward it
         Lfull = sn.length
         # each gulp lasts until just before the next one (slow, smooth swallows: no vertex jumps > 4.5 cm/frame)
         gulps = [(fr(13.60), fr(14.26), 2.196, 1.90), (fr(14.30), fr(15.21), 1.90, 1.55), (fr(15.25), fr(15.82), 1.55, 1.18),
@@ -504,7 +545,7 @@ def build(shot):
         def seq():
             q = mocap.Sequence(fps=FPS); q.add('get_up_from_floor_2', start=7.3, end=7.70, speed=0.075, hold=1.0); return q   # stays on his knees (only the kneeling part, slowed)
         mouth = M.copy()
-        res = place_so(arm, seq, allf[0], (4.18, 3.10), (1, 0, 0), fz, 'RightHand', allf[0] + 5, (mouth.x + 0.02, mouth.y + 0.04))
+        res = place_so(arm, seq, allf[0], (4.15, 3.00), (1, 0, 0), fz, 'RightHand', allf[0] + 5, (mouth.x + 0.02, mouth.y + 0.04))
         B.smooth_action(arm, allf[0], allf[-1], lambda f: 2.0); B.upright(arm, allf)
         kneel_fix(arm, meshes, allf, fz)
         out['men'].append(dict(arm=arm, meshes=meshes, cloth=cloth, res=res, held=[]))

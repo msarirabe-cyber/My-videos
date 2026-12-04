@@ -91,6 +91,11 @@ for m in men:
     for md, _ in _cl: md.object = None
     m['rad'] = mocap.capsule_radii(T)
     for md, ob in _cl: md.object = ob
+    # the 'thigh' skin group of this low-poly model also holds the buttocks, so its measured radius (13-15 cm) is far
+    # fatter than a real thigh (~7-8 cm around the bone): cap it, or knees a hand apart would count as legs crossing
+    for k in ('l_thigh', 'r_thigh'):
+        if k in m['rad']: m['rad'][k] = min(m['rad'][k], 0.08)
+    R['info']['capsule_radii_m'] = {k: round(float(v), 3) for k, v in m['rad'].items()}
     m['labels'] = mocap.vertex_parts(m['meshes'])
     rawn = np.concatenate([np.array([{g.index: g.name for g in o.vertex_groups}.get(max(v.groups, key=lambda e: e.weight).group, '?') if v.groups else '?'
                                      for v in o.data.vertices], dtype=object) for o in m['meshes']])
@@ -263,7 +268,7 @@ for f in frames:
         a_ = men[0]['arm']; hb = a_.pose.bones['Head']; R3 = a_.matrix_world.to_3x3() @ hb.matrix.to_3x3()
         fp_ = a_.matrix_world @ hb.head + (R3 @ Vector((0, 1, 0))).normalized() * 0.10 + (R3 @ Vector((0, 0, 1))).normalized() * 0.06
     elif focus_obj == 'fist' and men: fp_ = men[0]['arm'].matrix_world @ men[0]['arm'].pose.bones['Wrist_R'].tail
-    elif focus_obj in ('snakehead', 'ring') and sn: fp_ = sn.head_point()[2] if (sn.arm.scale[0] > 0.01) else Vector((3.87, 3.08, fz + 0.04))
+    elif focus_obj in ('snakehead', 'ring') and sn: fp_ = sn.head_point()[2] if (sn.arm.scale[0] > 2.3) else Vector((3.80, 2.98, fz + 0.04))   # while it pops (scales away) the focus is the pop/sparkle spot
     v = world_to_camera_view(sc, cam, fp_)
     if not (0.05 <= v.x <= 0.95 and 0.05 <= v.y <= 0.95 and v.z > 0): fail('focus_out_of_frame', f, v.x)
     d = fp_ - cam.matrix_world.translation; hit, loc, n_, i_, ob, mx = sc.ray_cast(dg, cam.matrix_world.translation, d.normalized(), distance=d.length - 0.03)
