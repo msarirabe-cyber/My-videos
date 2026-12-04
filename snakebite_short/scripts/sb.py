@@ -58,8 +58,8 @@ def make_water():
 
 def lights():
     """bright morning bathroom + rim light behind him (he sits with his back to the -X wall)"""
-    world((0.85, 0.85, 0.85), 0.25)
-    area((3.7, 3.7, 2.6), (0, 0, 0), 1.6, 110, (1.0, 0.95, 0.88))          # ceiling key
+    world((0.85, 0.85, 0.85), 0.15)
+    area((3.7, 3.7, 2.6), (0, 0, 0), 1.6, 70, (1.0, 0.95, 0.88))          # ceiling key
     area((4.6, 3.2, 1.6), (0, -65, 0), 1.2, 60, (1.0, 0.93, 0.82))         # warm morning fill from the room side
     area((2.62, 3.2, 1.75), (0, 55, -20), 0.6, 45, (0.9, 0.95, 1.0))       # rim from behind / above him
     area((2.62, 3.9, 1.75), (0, 55, 20), 0.6, 30, (0.9, 0.95, 1.0))
@@ -78,75 +78,85 @@ def wpos(arm, canon, tail=False):
 
 # ---------------------------------------------------------------- snake
 class Snake:
-    """ffish.asia / floraZia CC0 rat snake. Chain root = 'head' (bone 0), then head.001..head.098 to the tail tip.
-    pose(frame, curve) puts the spine on a world-space curve: curve(s) -> (point, up) for arc length s from the snout."""
+    """ffish.asia / floraZia CC0 rat snake rig: body chain head.001 (neck) .. head.098 (tail tip), each bone's Y toward the
+    tail, Z toward the belly; separate root 'head' at the neck joint pointing forward (snout), 'jaw' its child.
+    pose(frame, curve): curve(s) -> (pos, up, scale) in world space for arc length s from the NECK JOINT (s=0) toward the
+    tail (s = length at the tip); s < 0 is in front of the neck (the snout is at s = -self.snout).
+    scale < 1 collapses that bone (hidden parts: under the water, inside the mouth)."""
     def __init__(self, scale=2.4):
         objs = B._new_objs(lambda: bpy.ops.import_scene.gltf(filepath=VID + '/snake/src/source/Q10983-3-1_animation_9_0_8.glb'))
-        for o in objs:
-            if o.name.startswith('Icosphere'): bpy.data.objects.remove(o)
-        self.arm = [o for o in bpy.data.objects if o.type == 'ARMATURE' and o.name.startswith('Armature')][-1]
-        self.mesh = [o for o in bpy.data.objects if o.type == 'MESH' and o.parent == self.arm][0]
+        for o in [o for o in objs if o.name.startswith('Icosphere')]:
+            objs.remove(o); bpy.data.objects.remove(o)
+        self.arm = [o for o in objs if o.type == 'ARMATURE'][0]
+        self.mesh = [o for o in objs if o.name.startswith('Result_mod')][0]
         self.mesh.name = 'SNAKE'; self.arm.name = 'SNAKE_RIG'
         if self.arm.animation_data:
             self.arm.animation_data.action = None
+            for t in list(self.arm.animation_data.nla_tracks): self.arm.animation_data.nla_tracks.remove(t)
         self.arm.scale = (scale,) * 3; bpy.context.view_layer.update()
         for p in self.mesh.data.polygons: p.use_smooth = True
         self.scale = scale
         bones = self.arm.data.bones
-        self.jaw = 'jaw'
-        self.chain = ['head'] + ['head.%03d' % i for i in range(1, 99)]
+        self.chain = ['head.%03d' % i for i in range(1, 99)]
         self.rest = {b.name: b.matrix_local.copy() for b in bones}
-        # rest arc length of every bone head along the chain (armature space, x scale)
-        hs = [bones[n].head_local for n in self.chain]; self.tip_tail = bones[self.chain[-1]].tail_local
+        W = self.arm.matrix_world
+        hs = [W @ bones[n].head_local for n in self.chain] + [W @ bones[self.chain[-1]].tail_local]
         L = [0.0]
-        for a, b in zip(hs, hs[1:]): L.append(L[-1] + (b - a).length)
-        self.s_bone = [l * scale for l in L]
-        self.length_body = (L[-1] + (self.tip_tail - hs[-1]).length) * scale
-        # snout tip = in front of bone 0's head (bone 0 points from the head back toward the neck)
-        b0 = bones['head']; d = (b0.head_local - b0.tail_local).normalized()
-        self.snout = 0.075 * scale  # head length in front of the root joint, measured below
+        for a_, b_ in zip(hs, hs[1:]): L.append(L[-1] + (b_ - a_).length)
+        self.s_bone = L[:-1]; self.length = L[-1]
+        # snout: furthest mesh point ahead of the neck joint along the head bone
+        hb = bones['head']; j = W @ hb.head_local; fwd = ((W @ hb.tail_local) - j).normalized()
+        V = [W @ v.co for v in self.mesh.data.vertices]
+        self.snout = max((v - j).dot(fwd) for v in V)
+        mid = W @ bones['head.050'].head_local
+        self.radius = max((v - mid).length for v in V if (v - mid).length < 0.06)
+        print('SNAKE length', round(self.length, 3), 'snout', round(self.snout, 3), 'radius', round(self.radius, 4))
         for pb in self.arm.pose.bones: pb.rotation_mode = 'QUATERNION'
 
-    def set_chain(self, frame, mats, jaw_deg=0.0, key=True):
-        """mats: armature-space 4x4 for every chain bone (rest-shaped, i.e. bone Y along the body)."""
-        pbs = self.arm.pose.bones
-        parent_pose = None
+    def _frame(self, p, y, up, sc_):
+        z = -(up - y * up.dot(y)).normalized(); x = y.cross(z)
+        Mw = Matrix((x, y, z)).transposed().to_4x4(); Mw.translation = p
+        loc, rot, _ = (self.arm.matrix_world.inverted() @ Mw).decompose()
+        return Matrix.LocRotScale(loc, rot, Vector((sc_,) * 3))
+
+    def pose(self, frame, curve, jaw_deg=0.0, head_pitch=0.0, head_roll=0.0, key=True):
+        pbs = self.arm.pose.bones; mats = []; last_y = None
         for i, n in enumerate(self.chain):
-            R = self.rest[n]; Mp = mats[i]
-            if i == 0: basis = R.inverted() @ Mp
+            s = self.s_bone[i]; p, up, sc_ = curve(s); p2, _, _ = curve(s + 0.012)
+            y = p2 - p
+            if y.length < 1e-6: y = last_y if last_y is not None else Vector((1, 0, 0))
+            y = y.normalized(); last_y = y
+            mats.append(self._frame(p, y, up, max(0.001, sc_)))
+        for i, n in enumerate(self.chain):
+            R = self.rest[n]
+            if i == 0: basis = R.inverted() @ mats[0]
             else:
                 Rp = self.rest[self.chain[i - 1]]
-                basis = (Rp.inverted() @ R).inverted() @ (mats[i - 1].inverted() @ Mp)
+                basis = (Rp.inverted() @ R).inverted() @ (mats[i - 1].inverted() @ mats[i])
             loc, rot, sca = basis.decompose()
             pb = pbs[n]; pb.location = loc; pb.rotation_quaternion = rot; pb.scale = sca
             if key:
-                pb.keyframe_insert('location', frame=frame); pb.keyframe_insert('rotation_quaternion', frame=frame); pb.keyframe_insert('scale', frame=frame)
-        j = pbs[self.jaw]; j.rotation_quaternion = Quaternion((1, 0, 0), math.radians(jaw_deg))
-        if key: j.keyframe_insert('rotation_quaternion', frame=frame)
+                for k in ('location', 'rotation_quaternion', 'scale'): pb.keyframe_insert(k, frame=frame)
+        # head: at the neck joint, facing forward (= minus the body tangent at s=0), optional pitch / roll (goofy tilt)
+        p0, up0, sc0 = curve(0.0); p1, _, _ = curve(0.012)
+        f = (p0 - p1).normalized()
+        upv = up0
+        if head_pitch: upv = Matrix.Rotation(math.radians(head_pitch), 3, f.cross(up0).normalized()) @ upv; f = Matrix.Rotation(math.radians(head_pitch), 3, f.cross(up0).normalized()) @ f
+        if head_roll: upv = Matrix.Rotation(math.radians(head_roll), 3, f) @ upv
+        Mh = self._frame(p0, f, upv, max(0.001, sc0))
+        basis = self.rest['head'].inverted() @ Mh
+        loc, rot, sca = basis.decompose(); pb = pbs['head']
+        pb.location = loc; pb.rotation_quaternion = rot; pb.scale = sca
+        j = pbs['jaw']; j.rotation_quaternion = Quaternion((1, 0, 0), math.radians(jaw_deg))
+        if key:
+            for k in ('location', 'rotation_quaternion', 'scale'): pb.keyframe_insert(k, frame=frame)
+            j.keyframe_insert('rotation_quaternion', frame=frame)
 
-    def pose_curve(self, frame, curve, jaw_deg=0.0, key=True, shrink_after=None):
-        """curve(s) -> (pos(world), up(world)) for s = arc length from the HEAD JOINT toward the tail.
-        Bones whose s > shrink_after are collapsed inside the head (tail swallowed)."""
-        W = self.arm.matrix_world; Wi = W.inverted(); k = 1.0 / self.scale
-        mats = []
-        for i, n in enumerate(self.chain):
-            s = self.s_bone[i]
-            if shrink_after is not None and s > shrink_after:
-                s_eff = shrink_after
-            else: s_eff = s
-            p, up = curve(s_eff)
-            p2, _ = curve(s_eff + 0.01)
-            y = (p2 - p).normalized()        # bone Y toward the tail
-            z = (up - y * up.dot(y)).normalized(); x = y.cross(z)
-            Mw = Matrix((x, y, z)).transposed().to_4x4(); Mw.translation = p
-            Ma = Wi @ Mw
-            # keep unit scale in armature space (W carries the object scale)
-            loc, rot, _ = Ma.decompose()
-            sc_ = 1.0
-            if shrink_after is not None and s > shrink_after: sc_ = 0.02
-            Ma = Matrix.LocRotScale(loc, rot, Vector((sc_, sc_, sc_)))
-            mats.append(Ma)
-        self.set_chain(frame, mats, jaw_deg, key)
+    def head_point(self, frame=None):
+        if frame is not None: bpy.context.scene.frame_set(frame)
+        pb = self.arm.pose.bones['head']; W = self.arm.matrix_world
+        j = W @ pb.head; f = ((W @ pb.tail) - j).normalized()
+        return j, f, j + f * self.snout
 
 # ---------------------------------------------------------------- built props
 def make_phone(name='PHONE'):
@@ -385,9 +395,11 @@ def bare_legs(arm, meshes):
         w = {g: _weights([o], g) for g in ('Calf_L', 'Calf_R', 'Thigh_L', 'Thigh_R', 'Foot_L', 'Foot_R', 'Stomach')}
         legs = w['Calf_L'] + w['Calf_R'] + w['Thigh_L'] + w['Thigh_R']; feet = w['Foot_L'] + w['Foot_R']
         o.data.materials.append(sm); si = len(o.data.materials) - 1
+        st0 = (arm.matrix_world @ arm.pose.bones['Stomach'].head).z; rest0 = _body_pts([o])
         for p in o.data.polygons:
-            vs = list(p.vertices)
-            if np.mean(legs[vs]) > 0.45 and np.mean(feet[vs]) < 0.2 and np.mean(w['Stomach'][vs]) < 0.55: p.material_index = si
+            vs = list(p.vertices); z = rest0[vs, 2].mean()
+            if np.mean(feet[vs]) < 0.2 and ((np.mean(legs[vs]) > 0.45 and np.mean(w['Stomach'][vs]) < 0.55) or
+                                             (np.mean(legs[vs]) > 0.2 and z < st0 - 0.13)): p.material_index = si
         # the crotch/hip faces below the sweater (still jeans in the texture) = the long shirt's fabric hanging between the legs
         st = (arm.matrix_world @ arm.pose.bones['Stomach'].head).z
         km = mat('shirt_under', (0.21, 0.10, 0.07), rough=1.0, spec=0.0, img=noise_image('knit_tex', (0.21, 0.10, 0.07), 0.03, 16, 9))
@@ -420,3 +432,53 @@ def layer_clip(dst, seq_fn, bones, frames, weight_fn, src_at=(30.0, 30.0)):
             pb.rotation_quaternion = q0.slerp(src[f][b], w) if w < 1 else src[f][b]
             pb.keyframe_insert('rotation_quaternion', frame=f)
     for o in tobj: bpy.data.objects.remove(o, do_unlink=True)
+
+# ---------------------------------------------------------------- snake curves
+def _bezier(P, n=200):
+    pts = []
+    for i in range(n + 1):
+        t = i / n; a = (1 - t)
+        pts.append(P[0] * a ** 3 + P[1] * 3 * a * a * t + P[2] * 3 * a * t * t + P[3] * t ** 3)
+    L = [0.0]
+    for a_, b_ in zip(pts, pts[1:]): L.append(L[-1] + (b_ - a_).length)
+    return pts, L
+
+def _sample(pts, L, s):
+    if s <= 0: d = (pts[1] - pts[0]).normalized(); return pts[0] + d * s
+    if s >= L[-1]: d = (pts[-1] - pts[-2]).normalized(); return pts[-1] + d * (s - L[-1])
+    i = int(np.searchsorted(L, s)) - 1; i = max(0, min(i, len(pts) - 2))
+    u = (s - L[i]) / max(1e-9, L[i + 1] - L[i]); return pts[i].lerp(pts[i + 1], u)
+
+def rise_curve(base, top, look, k_back=0.07, sink=0.05, hide_below=None):
+    """snake rising out of the water: neck joint at `top`, head looking along `look` (horizontal-ish),
+    body curving back and down into the water at `base`; below the water the body goes straight down `sink` m
+    and the rest is collapsed (hidden under the water, inside the bowl)."""
+    look = Vector(look).normalized(); up = Vector((0, 0, 1))
+    P = [Vector(top), Vector(top) - look * k_back, Vector(base) + up * max(0.04, (Vector(top).z - Vector(base).z) * 0.5), Vector(base)]
+    pts, L = _bezier(P)
+    hz = Vector(base).z if hide_below is None else hide_below
+    side = look.cross(up).normalized()
+    def c(s):
+        if s <= L[-1]: p = _sample(pts, L, s)
+        else: p = Vector(base) - up * min(sink, s - L[-1])
+        sc_ = 1.0 if p.z > hz - 0.035 else 0.001
+        if s > L[-1] + sink: p = Vector(base) - up * sink
+        # dorsal up: world-up blended with 'away from the look direction' (cobra-like stance), made perpendicular to the path
+        t_ = (_sample(pts, L, min(s, L[-1]) + 0.01) - _sample(pts, L, min(s, L[-1]))) if s < L[-1] - 0.01 else -up
+        t_ = t_.normalized() if t_.length > 1e-6 else -up
+        r = up * 0.6 - look * 0.8
+        u_ = (r - t_ * r.dot(t_)).normalized()
+        return p, u_, sc_
+    return c, L[-1]
+
+def ring_curve(center, R, start_ang, snout, inside=0.02, lvis=None, up=Vector((0, 0, 1))):
+    """closed ring lying flat: the mouth (snout tip) at start_ang, the body going round counter-clockwise and the tail
+    ending `inside` m inside the mouth; parts beyond lvis are collapsed inside the head."""
+    C = Vector(center)
+    def c(s):
+        se = s if lvis is None else min(s, lvis)
+        th = start_ang + (se + snout - inside * 0 ) / R if R > 1e-4 else start_ang
+        p = C + Vector((math.cos(th), math.sin(th), 0)) * R
+        sc_ = 1.0 if (lvis is None or s <= lvis) else 0.001
+        return p, up, sc_
+    return c

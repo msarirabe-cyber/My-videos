@@ -1,0 +1,354 @@
+"""snakebite_short - every shot (hard cuts).  usage:
+   python shots.py -- SHOT MODE OUT [F0 F1]      SHOT in 1,1b,2,3,4,5,6a,6b ; MODE raw|ps1|check|blend
+   (check = a few raw frames for a look; blend = save the built .blend for the scans)"""
+import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import sb
+from sb import *
+
+CUTS = {'1': (1, 36), '1b': (37, 65), '2': (66, 146), '3': (147, 199), '4': (200, 274), '5': (275, 311), '6a': (312, 362), '6b': (363, 447)}
+END = 447
+XF = (fr(2.78), fr(2.78) + 12)            # red X on screen ("NOT" 2.78 s), 0.5 s
+JOLT = fr(0.95)                           # "bites" 0.76 s + 0.2 s reaction
+POP = fr(17.55)
+SNAKE_SNAP = 0.0025   # the snake body is only ~2.5 cm thick: the set's 6 mm snap shreds it, 2.5 mm keeps the PS1 wobble readable
+
+def put_cam(cam, f, loc, look, lens, roll=0.0, up=None):
+    cam.location = loc
+    q = (Vector(look) - Vector(loc)).to_track_quat('-Z', 'Y')
+    if up is not None:                      # screen-up follows a given direction (e.g. his head's up)
+        z = (Vector(loc) - Vector(look)).normalized(); y = (Vector(up) - z * Vector(up).dot(z)).normalized(); x = y.cross(z)
+        q = Matrix((x, y, z)).transposed().to_quaternion()
+    if roll: q = q @ Quaternion((0, 0, 1), math.radians(roll))
+    cam.rotation_mode = 'QUATERNION'; cam.rotation_quaternion = q; cam.data.lens = lens
+    cam.keyframe_insert('location', frame=f); cam.keyframe_insert('rotation_quaternion', frame=f); cam.data.keyframe_insert('lens', frame=f)
+
+def smooth_vecs(vs, sigma=3.0):
+    a = np.array([tuple(v) for v in vs]); out = np.zeros_like(a); idx = np.arange(len(a))
+    for i in range(len(a)):
+        w = np.exp(-0.5 * ((idx - i) / sigma) ** 2); out[i] = (w[:, None] * a).sum(0) / w.sum()
+    return [Vector(x) for x in out]
+
+def man(dress):
+    arm, meshes, objs = load_man()
+    sb._rest(arm); bare_legs(arm, meshes)
+    cloth = make_hem(arm, meshes, dress); pants = make_pants_down(arm, meshes)
+    return arm, meshes, objs, [cloth, pants]
+
+def fist(arm, side, frames, lower=75, upper=85):
+    for f in frames:
+        for n, d in (('Lower_Fingers_' + side, lower), ('Upper_Fingers_' + side, upper)):
+            pb = arm.pose.bones[n]; pb.rotation_mode = 'XYZ'; pb.rotation_euler = (math.radians(d), 0, 0); pb.keyframe_insert('rotation_euler', frame=f)
+
+def place_so(arm, seq_fn, start, at, want_fwd, fz, bone_canon, frame, target, iters=2):
+    """apply mocap, then shift the character so bone_canon is at target (x,y) on `frame`"""
+    at = Vector(at)
+    for _ in range(iters + 1):
+        res = B.apply_facing(arm, seq_fn, start, (at.x, at.y), want_fwd, fz)
+        bpy.context.scene.frame_set(frame); p = wpos(arm, bone_canon)
+        d = Vector((target[0] - p.x, target[1] - p.y))
+        if d.length < 0.005: break
+        at += d
+    return res
+
+def ik_arm(arm, side, frames, wrist_fn, pole_fn, aim_fn=None, infl=lambda f: 1.0):
+    """hand-on-prop IK on the forearm (as 30 IQ scene_bath shot 7) + optional wrist aim; keyed per frame."""
+    sc = bpy.context.scene
+    fa = arm.pose.bones['Forearm_' + side]
+    t = bpy.data.objects.new('IK_T_' + side, None); sc.collection.objects.link(t)
+    p = bpy.data.objects.new('IK_P_' + side, None); sc.collection.objects.link(p)
+    c = fa.constraints.new('IK'); c.target = t; c.pole_target = p; c.chain_count = 2; c.pole_angle = math.radians(-90)
+    a = None
+    if aim_fn:
+        a = bpy.data.objects.new('AIM_' + side, None); sc.collection.objects.link(a)
+        dt = arm.pose.bones['Wrist_' + side].constraints.new('DAMPED_TRACK'); dt.target = a; dt.track_axis = 'TRACK_Y'
+    for f in frames:
+        sc.frame_set(f)
+        t.location = wrist_fn(f); t.keyframe_insert('location', frame=f)
+        p.location = pole_fn(f); p.keyframe_insert('location', frame=f)
+        c.influence = infl(f); c.keyframe_insert('influence', frame=f)
+        if a: a.location = aim_fn(f); a.keyframe_insert('location', frame=f)
+    return t, p, a
+
+# ============================================================== build one shot
+def build(shot):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    sc = bpy.context.scene; sc.render.fps = FPS
+    F0, F1 = CUTS[shot]; sc.frame_start, sc.frame_end = F0, F1
+    S = setup_set(0.42); fz = S['floor_z']; g = bowl_geom(); water = make_water(); lights()
+    C = Vector((g['c'].x, g['c'].y, g['water_z']))
+    cam = camera((0, 0, 1), (0, 1, 1), 30)
+    out = dict(set=S['set'], bowl=S['bowl'], lid=S['lid'], water=water, props=[water], men=[], snake=None, cam=cam, floor_z=fz, shot=shot)
+    frames = list(range(F0, F1 + 1))
+
+    if shot in ('1', '1b'):
+        arm, meshes, objs, cloth = man('sweater')
+        def seq():
+            q = mocap.Sequence(fps=FPS)
+            q.add('get_up_from_chair', start=2.5 - (JOLT - 1) / FPS, end=2.5)
+            q.add('get_up_from_chair', start=2.5, end=4.3, speed=1.35, blend=0.15, hold=1.0)
+            return q
+        res = B.apply_facing(arm, seq, 1, (2.67, 3.53), (1, 0, 0), fz)
+        def dev():
+            q = mocap.Sequence(fps=FPS); q.add('look_at_device', start=2.4, end=6.0); return q
+        allf = list(range(1, CUTS['1b'][1] + 1))
+        layer_clip(arm, dev, ARM_BONES['L'] + ARM_BONES['R'], allf, lambda f: 1.0 - ss((f - JOLT) / 8.0))
+        B.smooth_action(arm, 1, CUTS['1b'][1], lambda f: 1.5)
+        B.upright(arm, allf)
+        B.look_at(arm, allf, lambda f: wpos(arm, 'RightHand'), lambda f: 0.8 * (1.0 - ss((f - JOLT) / 6.0)), max_pitch=35)
+        fist(arm, 'R', allf, 35, 45); fist(arm, 'L', allf, 20, 25)
+        ph = make_phone(); ph.rotation_mode = 'QUATERNION'
+        for f in allf:
+            sc.frame_set(f); M = B.hand_hold_matrix(arm, 'Wrist_R', ['Lower_Fingers_R', 'Upper_Fingers_R'], 0.018)
+            ph.matrix_world = M; ph.keyframe_insert('location', frame=f); ph.keyframe_insert('rotation_quaternion', frame=f)
+        faces.key(meshes, 1, 'neutral'); faces.key(meshes, 12, 'blink'); faces.key(meshes, 16, 'neutral')
+        faces.key(meshes, JOLT, 'shocked'); faces.key(meshes, JOLT + 7, 'scream')
+        out['men'].append(dict(arm=arm, meshes=meshes, cloth=cloth, res=res, held=[ph], seat=True))
+        out['props'] += [ph]
+        # camera
+        if shot == '1':      # FOCUS his feet: low on the floor, slow creep in (push)
+            for f in frames:
+                u = ease_out((f - F0) / (F1 - F0 + 8))
+                put_cam(cam, f, Vector((3.98, 3.02, 0.07)).lerp(Vector((3.84, 3.14, 0.065)), u), Vector((3.33, 3.53, 0.085)), 45)
+        else:                # FOCUS his face: crane up following the jolt
+            hs = []
+            for f in frames: sc.frame_set(f); hs.append(wpos(arm, 'Head').copy())
+            hs = smooth_vecs(hs, 3.0)
+            for f, h in zip(frames, hs):
+                u = (f - F0) / (F1 - F0)
+                put_cam(cam, f, h + Vector((0.95 - 0.1 * u, -0.30, -0.10)), h + Vector((0, 0, 0.0)), 42)
+
+    if shot in ('2', '3', '4'):
+        arm, meshes, objs, cloth = man('towel')
+        HEAD_T = (3.12, 3.53)
+        def seq():
+            q = mocap.Sequence(fps=FPS); q.add('place_object', start=2.80, end=3.02, hold=9.0); return q
+        res = place_so(arm, seq, CUTS['2'][0], (3.6, 3.53), (-1, 0, 0), fz, 'Head', CUTS['2'][0] + 8, HEAD_T)
+        allf = list(range(CUTS['2'][0], CUTS['4'][1] + 1))
+        B.smooth_action(arm, allf[0], allf[-1], lambda f: 2.0)
+        B.upright(arm, allf)
+        out['men'].append(dict(arm=arm, meshes=meshes, cloth=cloth, res=res, held=[]))
+        faces.key(meshes, CUTS['2'][0], 'scream')
+        faces.key(meshes, CUTS['3'][0], 'neutral'); faces.key(meshes, fr(6.80), 'angry')
+        faces.key(meshes, fr(9.6), 'blink'); faces.key(meshes, fr(9.6) + 4, 'angry')
+        sn = Snake(2.4); out['snake'] = sn
+        sc.frame_set(CUTS['2'][0] + 10); face = wpos(arm, 'Head') + Vector((0, 0, 0.05))
+        for f in allf:
+            if f < CUTS['4'][0]:
+                h = 0.15
+            else:   # shot 4: higher; on "dominance" (10.32) it slowly shrinks back, unsure
+                h = 0.21 - 0.08 * ss((f - fr(10.25)) / 14.0)
+            back = 0.0 if f < CUTS['4'][0] else 0.03 * ss((f - fr(10.25)) / 14.0)
+            look = (face - C); look.z = 0; look = look.normalized() + Vector((0, 0, 0.55))
+            sway = 0.004 * math.sin(f * 0.11)
+            c_, L_ = rise_curve(C + Vector((0.03, 0, 0)), C + Vector((-0.01 - back, sway, h)), look, k_back=0.06)
+            roll = 14 if f < fr(10.25) else 14 - 22 * ss((f - fr(10.25)) / 14.0)
+            sn.pose(f, c_, jaw_deg=-14, head_roll=roll, head_pitch=18)
+        if shot == '2':      # camera inside the bowl, low behind the snake's head, slow push up toward his open mouth
+            for f in frames:
+                u = ease_out((f - F0) / (F1 - F0 + 10))
+                put_cam(cam, f, Vector((2.80, 3.60, C.z + 0.05)).lerp(Vector((2.85, 3.59, C.z + 0.09)), u), face + Vector((0, 0, 0.10)).lerp(Vector((0, 0, 0.04)), u), 30)
+        elif shot == '3':    # his eyes: close, slow pull back (from just above the bowl rim)
+            sc.frame_set(F0); hb = arm.pose.bones['Head']; W = arm.matrix_world
+            fd = (W.to_3x3() @ hb.matrix.to_3x3() @ Vector((0, 0, 1))).normalized()     # face direction
+            eye = W @ hb.head + (W.to_3x3() @ hb.matrix.to_3x3() @ Vector((0, 1, 0))).normalized() * 0.10 + fd * 0.06
+            for f in frames:
+                u = ease_out((f - F0) / (F1 - F0 + 6))
+                hup = (W.to_3x3() @ hb.matrix.to_3x3() @ Vector((0, 1, 0))).normalized()
+                put_cam(cam, f, eye + (fd * 0.26).lerp(fd * 0.38 + Vector((0, 0, -0.03)), u), eye, 45, up=hup.lerp(Vector((0, 0, 1)), 0.25))
+        else:                # the snake: slow lateral slide at rim height, his face soft at the top
+            for f in frames:
+                u = ss((f - F0) / (F1 - F0))
+                hp = C + Vector((0, 0, 0.17))
+                put_cam(cam, f, Vector((3.30, 3.30, 0.52)).lerp(Vector((3.30, 3.76, 0.52)), u), hp.lerp(hp + Vector((0, 0, 0.05)), 0.5), 30)
+
+    if shot == '5':
+        arm, meshes, objs, cloth = man('towel')
+        def seq():
+            q = mocap.Sequence(fps=FPS); q.add('drag_heavy', start=2.3, end=4.0); return q
+        res = place_so(arm, seq, F0, (3.75, 3.62), (-1, 0, 0), fz, 'RightHand', F0, (3.02, 3.53))
+        B.smooth_action(arm, F0, F1, lambda f: 2.0); B.upright(arm, frames)
+        fist(arm, 'R', frames); fist(arm, 'L', frames, 20, 25)
+        faces.key(meshes, F0, 'angry')
+        sn = Snake(2.4); out['snake'] = sn
+        out['men'].append(dict(arm=arm, meshes=meshes, cloth=cloth, res=res, held=[]))
+        for f in frames:
+            sc.frame_set(f)
+            pb = arm.pose.bones['Wrist_R']; W = arm.matrix_world
+            w = W @ pb.head; t = W @ arm.pose.bones['Upper_Fingers_R'].head
+            grip = w.lerp(t, 0.6)
+            pull = ss((f - fr(12.22)) / 12.0)
+            # tail: from 6 cm past the fist, through the fist, down into the water
+            d_out = (grip - C).normalized()
+            hang = grip + Vector((0.06, 0.03, -0.20))      # 25 cm of tail hangs out of the fist like a rope end
+            P = [hang, grip + Vector((0.02, 0.0, -0.03)), grip, grip, ]
+            pts0, L0 = sb._bezier([hang, hang.lerp(grip, 0.6) + Vector((0.03, 0, 0)), grip + Vector((0, 0, -0.04)), grip])
+            P = [grip, grip + (C - grip) * 0.25 + Vector((0, 0, 0.08 + 0.05 * pull)), C + Vector((0.02, 0, 0.12)), C]
+            pts1, L1 = sb._bezier(P)
+            pts = pts0 + pts1[1:]; L = L0 + [L0[-1] + x for x in L1[1:]]
+            Lt = sn.length
+            def c_(s, pts=pts, L=L):
+                u_ = Lt - s                      # distance from the tail tip
+                if u_ <= L[-1]: p = sb._sample(pts, L, u_); scl = 1.0
+                else: p = C - Vector((0, 0, min(0.05, u_ - L[-1]))); scl = 1.0 if u_ - L[-1] < 0.03 else 0.001
+                t_ = sb._sample(pts, L, max(0, u_ - 0.01)) - sb._sample(pts, L, u_ + 0.01) if u_ < L[-1] - 0.01 else Vector((0, 0, 1))
+                upv = Vector((0, 0, 1)) if abs(t_.normalized().z) < 0.9 else Vector((1, 0, 0))
+                return p, upv, scl
+            sn.pose(f, c_)
+        # camera: macro on the hand + tail, following the tail up
+        gs = []
+        for f in frames:
+            sc.frame_set(f); gs.append(wpos(arm, 'RightHand').copy())
+        gs = smooth_vecs(gs, 3.0)
+        for f, gp in zip(frames, gs):
+            put_cam(cam, f, gp + Vector((0.14, -0.60, -0.02)), gp + Vector((-0.05, 0, -0.06)), 28)
+
+    if shot in ('6a', '6b'):
+        arm, meshes, objs, cloth = man('towel')
+        sn = Snake(2.4); out['snake'] = sn
+        M = Vector((3.98, 3.08, fz + 0.022))          # the mouth stays put; the ring shrinks toward it
+        Lfull = sn.length
+        gulps = [(fr(13.60), fr(13.95), 2.196, 1.90), (fr(14.30), fr(14.70), 1.90, 1.55), (fr(15.25), fr(15.60), 1.55, 1.18),
+                 (fr(15.86), fr(16.20), 1.18, 0.84), (fr(16.42), fr(16.76), 0.84, 0.52), (fr(16.90), fr(17.22), 0.52, 0.26),
+                 (fr(17.26), fr(17.48), 0.26, 0.10)]
+        def lvis(f):
+            v = Lfull
+            for a_, b_, l0, l1 in gulps:
+                if f >= a_: v = l0 + (l1 - l0) * ss((f - a_) / (b_ - a_))
+            return v
+        def gap(f):   # tail end: 12 cm short of the mouth, pushed in at "stuff it" (13.24-13.56)
+            return 0.12 - 0.14 * ss((f - fr(13.20)) / (fr(13.56) - fr(13.20)))
+        allf = list(range(CUTS['6a'][0], END + 1))
+        state = {}
+        for f in allf:
+            lv = lvis(f); gp = gap(f)
+            R = (lv + sn.snout + gp) / (2 * math.pi)
+            c_ = ring_curve(M - Vector((R, 0, 0)), R, math.radians(0), sn.snout, lvis=lv)
+            sn.pose(f, c_, jaw_deg=-4 if gp < 0.03 else -12)
+            state[f] = (R, lv, gp, c_)
+        # pop: the tiny ring vanishes in 3 frames
+        sn.arm.scale = (2.4,) * 3; sn.arm.keyframe_insert('scale', frame=POP - 1)
+        sn.arm.scale = (0.0001,) * 3; sn.arm.keyframe_insert('scale', frame=POP + 2)
+        sn.mesh.hide_render = False; sn.mesh.keyframe_insert('hide_render', frame=1)
+        sn.mesh.hide_render = True; sn.mesh.keyframe_insert('hide_render', frame=POP + 3)
+        for fc in sn.mesh.animation_data.action.fcurves:
+            for k in fc.keyframe_points: k.interpolation = 'CONSTANT'
+        def seq():
+            q = mocap.Sequence(fps=FPS); q.add('get_up_from_floor_2', start=7.3, end=8.3, speed=0.3, hold=3.0); return q
+        mouth = M.copy()
+        res = place_so(arm, seq, allf[0], (4.3, 3.10), (1, 0, 0), fz, 'RightHand', allf[0] + 5, (mouth.x + 0.02, mouth.y + 0.04))
+        B.smooth_action(arm, allf[0], allf[-1], lambda f: 2.0); B.upright(arm, allf)
+        out['men'].append(dict(arm=arm, meshes=meshes, cloth=cloth, res=res, held=[]))
+        faces.key(meshes, allf[0], 'angry'); faces.key(meshes, fr(15.0), 'neutral'); faces.key(meshes, fr(16.0), 'blink'); faces.key(meshes, fr(16.0) + 4, 'neutral')
+        def tail_pt(f, back):
+            R, lv, gp, c_ = state[min(f, POP - 1)]
+            p, _, _ = c_(max(0.0, lv - back)); return p
+        def head_pt(f):
+            R, lv, gp, c_ = state[min(f, POP - 1)]
+            p, _, _ = c_(0.0); return p
+        side, fwd, hip = B.body_axes(arm, allf[0])
+        # right hand: fist round the tail ~9 cm before it enters the mouth (pushes 4 cm in on each gulp)
+        def push(f):
+            v = 0.0
+            for a_, b_, l0, l1 in gulps: v = max(v, math.sin(math.pi * max(0.0, min(1.0, (f - a_) / (b_ - a_)))))
+            return v
+        ik_arm(arm, 'R', allf, lambda f: tail_pt(f, 0.10 - 0.04 * push(f)) + Vector((0, 0, 0.055)) + fwd * -0.02,
+               lambda f: hip + side * 0.6 + Vector((0, 0, 0.3)), aim_fn=lambda f: tail_pt(f, 0.03) + Vector((0, 0, 0.03)))
+        ik_arm(arm, 'L', allf, lambda f: head_pt(f) + Vector((0, 0, 0.085)) + fwd * -0.05,
+               lambda f: hip - side * 0.6 + Vector((0, 0, 0.3)), aim_fn=lambda f: head_pt(f) + Vector((0, 0, 0.02)) - fwd * 0.05)
+        fist(arm, 'R', allf); fist(arm, 'L', allf, 25, 30)
+        # sparkle puff
+        out['props'] += make_sparkle(Vector((mouth.x - 0.03, mouth.y, fz + 0.04)), POP)
+        if shot == '6a':     # line-follow: slide low along the ring/tail to the snake's mouth
+            for f in frames:
+                u = ss((f - F0) / (F1 - F0))
+                m = mouth
+                put_cam(cam, f, Vector((m.x - 0.30, m.y - 0.50, 0.20)).lerp(Vector((m.x - 0.06, m.y - 0.42, 0.15)), u),
+                        Vector((m.x - 0.22, m.y, 0.04)).lerp(m + Vector((0.07, 0, 0.04)), u), 32)
+        else:                # top-down push-in on the shrinking loop, still moving on the last frame
+            for f in frames:
+                u = (f - F0) / (F1 - F0)
+                m = Vector((mouth.x - 0.10, mouth.y, fz + 0.02))
+                put_cam(cam, f, m + Vector((-0.50, -0.18, 0.70)).lerp(Vector((-0.34, -0.10, 0.44)), ease_out(u)), m + Vector((-0.02, 0, 0)), 30)
+    for fc in cam.animation_data.action.fcurves:
+        for k in fc.keyframe_points: k.interpolation = 'LINEAR'
+    return out
+
+def make_sparkle(at, f0, n=12):
+    """cartoon pop: 4-point stars + soft white puff balls bursting out and fading (emissive warm white)."""
+    import random
+    rnd = random.Random(3); objs = []
+    sm = mat('sparkle', (1.0, 0.95, 0.8), rough=0.4, spec=0.2)
+    b = sm.node_tree.nodes['Principled BSDF']; b.inputs['Emission Color'].default_value = (1.0, 0.95, 0.75, 1); b.inputs['Emission Strength'].default_value = 6.0
+    pm = mat('puff', (0.95, 0.95, 0.95), rough=0.9, spec=0.1)
+    for i in range(n):
+        bm = bmesh.new()
+        pts = []
+        for k in range(8):
+            a = k * math.pi / 4; r = 0.022 if k % 2 == 0 else 0.007
+            pts.append(bm.verts.new((r * math.cos(a), r * math.sin(a), 0)))
+        bm.faces.new(pts); bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=0.003)
+        o = obj_from_bm(bm, 'SPARK%d' % i, sm)
+        d = Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(0.4, 1.4))).normalized()
+        dist = rnd.uniform(0.10, 0.22); spin = rnd.uniform(-2, 2)
+        o.rotation_euler = (math.radians(rnd.uniform(60, 90)), 0, rnd.uniform(0, 6.28))
+        for f in range(f0 - 1, f0 + 20):
+            u = max(0.0, (f - f0) / 16.0)
+            o.location = at + d * dist * ease_out(u)
+            s_ = 0.0 if f < f0 else (math.sin(math.pi * min(1.0, u)) * 1.4)
+            o.scale = (max(1e-4, s_),) * 3; o.rotation_euler.z += spin * 0.1
+            o.keyframe_insert('location', frame=f); o.keyframe_insert('scale', frame=f); o.keyframe_insert('rotation_euler', frame=f)
+        objs.append(o)
+    for i in range(6):
+        bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=1, radius=0.03)
+        o = obj_from_bm(bm, 'PUFF%d' % i, pm)
+        for p in o.data.polygons: p.use_smooth = False
+        d = Vector((math.cos(i * 1.05), math.sin(i * 1.05), 0.5)).normalized()
+        for f in range(f0 - 1, f0 + 16):
+            u = max(0.0, (f - f0) / 12.0)
+            o.location = at + d * 0.07 * ease_out(u)
+            s_ = 0.0 if f < f0 else max(1e-4, math.sin(math.pi * min(1.0, u)) * 1.3)
+            o.scale = (s_,) * 3; o.keyframe_insert('location', frame=f); o.keyframe_insert('scale', frame=f)
+        objs.append(o)
+    return objs
+
+def ps1_pass(out):
+    B.ps1_apply(out['set'], 128, 0.5)
+    if out['snake']:
+        ps1.textures([out['snake'].mesh], 128); ps1.wobble([out['snake'].mesh], SNAKE_SNAP)
+    ps1.textures([o for o in out['props'] if o.type == 'MESH'] + [c for m in out['men'] for c in m['cloth'] if c.name.startswith('TOWEL')], 32)
+
+def red_x(img, f):
+    """owner override 2: a plain red X shape slams onto the screen for 0.5 s (drawn on the low-res frame)."""
+    from PIL import ImageDraw
+    if not (XF[0] <= f <= XF[1]): return img
+    k = f - XF[0]; s = [1.7, 1.25, 1.0][k] if k < 3 else 1.0
+    W, H = img.size; cx, cy = W / 2, H * 0.40; r = W * 0.16 * s; w = max(3, int(W * 0.045 * s))
+    d = ImageDraw.Draw(img)
+    for a, b in (((cx - r, cy - r), (cx + r, cy + r)), ((cx - r, cy + r), (cx + r, cy - r))):
+        d.line([a, b], fill=(200, 16, 16), width=w)
+    return img
+
+if __name__ == '__main__':
+    a = sys.argv[sys.argv.index('--') + 1:]; SHOT, MODE, OUT = a[0], a[1], a[2]
+    os.makedirs(OUT, exist_ok=True)
+    out = build(SHOT); sc = bpy.context.scene
+    F0, F1 = CUTS[SHOT]
+    if len(a) > 4: F0, F1 = int(a[3]), int(a[4])
+    if MODE == 'blend':
+        bpy.ops.wm.save_as_mainfile(filepath=f'{OUT}/shot_{SHOT}.blend'); os._exit(0)
+    if MODE == 'check':
+        for f in sorted(set([F0, (F0 + F1) // 2, F1] + [int(x) for x in a[5:]])):
+            sc.frame_set(f); render(f'{OUT}/chk_{SHOT}_{f:03d}.png', 270, 480, 8)
+        os._exit(0)
+    if MODE == 'ps1': ps1_pass(out)
+    from PIL import Image
+    for f in range(F0, F1 + 1):
+        if os.path.exists(f'{OUT}/f_{f:04d}.png'): continue
+        sc.frame_set(f)
+        if MODE == 'raw': render(f'{OUT}/f_{f:04d}.png', 540, 960, 16)
+        else:
+            render(f'{OUT}/lo_{f:04d}.png', 270, 480, 8)
+            im = red_x(Image.open(f'{OUT}/lo_{f:04d}.png').convert('RGB'), f)
+            arr = ps1.post_array(np.array(im), (540, 960))
+            Image.fromarray(ps1.post_array(arr, (1080, 1920), levels=256) if False else arr).save(f'{OUT}/f_{f:04d}.png')
+    os._exit(0)
