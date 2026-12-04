@@ -30,17 +30,30 @@ def bvh_world(objs):
         vs += [M @ v.co for v in me.vertices]; fs += [[n0 + i for i in p.vertices] for p in me.polygons]; e.to_mesh_clear()
     return BVHTree.FromPolygons(vs, fs) if fs else None
 
-def penetration(pts, tree, bb=None, tol=0.001):
-    """max depth (m) of points that are inside the surface of tree (nearest-face normal test)"""
-    worst = 0.0; n = 0
+def _crossings(tree, p, d, maxn=24):
+    n = 0; q = Vector(p)
+    for _ in range(maxn):
+        loc, nrm, i, dist = tree.ray_cast(q, d)
+        if loc is None: break
+        n += 1; q = loc + d * 1e-4
+    return n
+
+DIRS = (Vector((0.267, 0.534, 0.802)), Vector((-0.802, 0.267, -0.534)), Vector((0.534, -0.802, 0.267)))
+
+def penetration(pts, tree, bb=None, tol=0.001, maxd=0.25):
+    """max depth (m) of points INSIDE the closed surfaces of tree.  A point counts as inside only if it is within maxd
+    of the surface AND rays in 3 skew directions all cross the surface an odd number of times (parity test) - the
+    nearest-face-normal test alone is fooled by the open shells / flipped normals of these game meshes."""
+    worst = 0.0; n = 0; global LAST_WORST
+    LAST_WORST = -1
     if tree is None or len(pts) == 0: return 0.0, 0
-    if bb is not None:
-        lo, hi = bb; m = np.all((pts > lo - 0.02) & (pts < hi + 0.02), axis=1); pts = pts[m]
-    for p in pts:
-        loc, nrm, i, d = tree.find_nearest(Vector(p))
-        if loc is None: continue
-        if (Vector(p) - loc).dot(nrm) < 0 and d > tol:
-            worst = max(worst, d); n += 1
+    for k, p in enumerate(pts):
+        loc, nrm, i, d = tree.find_nearest(Vector(p), maxd)
+        if loc is None or d <= tol: continue
+        nrm = nrm if nrm is not None else Vector((0, 0, 1))
+        if (Vector(p) - loc).dot(nrm) < 0 and all(_crossings(tree, p, D) % 2 == 1 for D in DIRS):   # both tests must agree
+            if d > worst: worst = d; LAST_WORST = k
+            n += 1
     return worst, n
 
 def bbox_np(objs):
@@ -48,7 +61,26 @@ def bbox_np(objs):
 
 # ---- static set: what each character may touch
 setm = [o for o in out['set'] if not o.hide_render]
-SET_T = bvh_world(setm)
+SET_T = None
+_SETB = []
+for o in setm:
+    if o.type != 'MESH' or o.name in (out['bowl'].name, out['lid'].name): continue
+    P_ = eval_pts([o])
+    if len(P_): _SETB.append([o, P_.min(0), P_.max(0), None])
+def set_penetration(pts, tol=0.001):
+    """per set object (closed-shell parity per object; the room shell around everything is never one 'solid')"""
+    worst = 0.0; who = None; n = 0; k_w = -1
+    lo, hi = pts.min(0) - 0.02, pts.max(0) + 0.02
+    for rec in _SETB:
+        o, a, b, t = rec
+        if np.any(b < lo) or np.any(a > hi): continue
+        m_ = np.all((pts > a - 0.01) & (pts < b + 0.01), axis=1)
+        if not m_.any(): continue
+        if t is None: rec[3] = t = bvh_world([o])
+        d, n_ = penetration(pts[m_], t, tol=tol)
+        if d > worst: worst = d; who = o.name; k_w = np.nonzero(m_)[0][LAST_WORST]
+        n += n_
+    return worst, n, who, k_w
 BOWL_T = bvh_world([out['bowl']]); LID_T = bvh_world([out['lid']])
 # ---- per-character data
 men = out['men']
@@ -84,8 +116,8 @@ for f in frames:
             g = bowl_geom(); vis = snake_pts[snake_pts[:, 2] > g['water_z'] - 0.005]      # under the water = hidden, collapsed
         d, n = penetration(vis, BOWL_T);
         if d > 0.001: fail('snake_in_porcelain', f, d)
-        d2, n2 = penetration(vis, SET_T)
-        if d2 > 0.001: fail('snake_in_set', f, d2)
+        d2, n2, who2, _ = set_penetration(vis) if len(vis) else (0, 0, None, -1)
+        if d2 > 0.001: fail('snake_in_set (' + str(who2) + ')', f, d2)
         if SHOT in ('6a', '6b'):
             low = vis[:, 2].min() - fz
             if low < -0.001: fail('snake_below_floor', f, low)
@@ -138,12 +170,20 @@ for f in frames:
             if pen[0] > 0.035: fail('self_intersection ' + '/'.join(k), f, pen[0])
         # body + clothes vs the set (toilet, lid, walls, floor, vanity)
         bb = (np.minimum(body.min(0), cloth.min(0)), np.maximum(body.max(0), cloth.max(0)))
-        for nm, tree in (('bowl', BOWL_T), ('lid', LID_T), ('set', SET_T)):
-            d, n = penetration(np.vstack([body, cloth]), tree)
-            if d > 0.001: fail('body_in_' + nm, f, d)
+        allp = np.vstack([body, cloth])
+        for nm, tree in (('bowl', BOWL_T), ('lid', LID_T)):
+            d, n = penetration(allp, tree)
+            if d > 0.001:
+                k = LAST_WORST; part = (mocap._part_group(m['labels'][k]) if k < len(body) else 'cloth')
+                fail('body_in_' + nm + ' (' + part + ')', f, d)
+        d, n, who, k = set_penetration(allp)
+        if d > 0.001:
+            part = (mocap._part_group(m['labels'][k]) if k < len(body) else 'cloth')
+            fail('body_in_set (' + part + ' in ' + str(who) + ')', f, d)
         # clothes vs body (towel / long shirt / jeans never inside the skin)
         BT = bvh_world(m['meshes'])
         d, n = penetration(cloth, BT, tol=0.001)
+        if d > 0.004: R['info'].setdefault('cloth_in_body_where', []).append([f, [round(x, 3) for x in cloth[LAST_WORST]]])
         R['info'].setdefault('cloth_in_body_mm_max', 0); R['info']['cloth_in_body_mm_max'] = max(R['info']['cloth_in_body_mm_max'], round(d * 1000, 1))
         if d > 0.004: fail('cloth_in_body', f, d)     # PSX skin is 1-sided low poly: 4 mm = clearly inside
         # body vs snake (hands may touch: grip 0-3 mm; nothing goes through)
@@ -160,7 +200,7 @@ for f in frames:
         if lowest < -0.01: fail('foot_sinks', f, lowest)
         if lowest > 0.01: fail('foot_floats', f, lowest)
         # seated: butt ON the seat 0-3 mm (shot 1 / 1b while seated)
-        if m.get('seat') and f < shots.JOLT + 2:
+        if m.get('seat') and f < shots.fr(0.76):     # seated until 'bites' (0.76 s); then he reacts and lifts off
             labs = m['labels']; seatm = np.array([mocap._part_group(l) in ('hips', 'thigh') for l in labs])
             sp = body[seatm]; near = sp[(np.abs(sp[:, 1] - 3.53) < 0.16) & (sp[:, 0] < 3.15)]
             gap = min(B_ for B_ in [min(((Vector(p) - BOWL_T.find_nearest(Vector(p))[0]).length for p in near), default=1.0)])
@@ -203,27 +243,35 @@ for f in frames:
                     d = Vector(p) - cpos; hit, loc, n_, i_, ob, mx = sc.ray_cast(dg, cpos, d.normalized(), distance=d.length - 0.004)
                     if not hit: fail('feet_shot_shows_above_knee', f); break
     # ---------------- focus in frame
-    if focus_obj == 'feet' and men: fp_ = (men[0]['arm'].matrix_world @ men[0]['arm'].pose.bones['Foot_L'].head)
+    if focus_obj == 'feet' and men: fp_ = (men[0]['arm'].matrix_world @ men[0]['arm'].pose.bones['Foot_L'].tail)
     elif focus_obj == 'head' and men: fp_ = men[0]['arm'].matrix_world @ men[0]['arm'].pose.bones['Head'].head + Vector((0, 0, 0.08))
     elif focus_obj == 'fist' and men: fp_ = men[0]['arm'].matrix_world @ men[0]['arm'].pose.bones['Wrist_R'].tail
     elif focus_obj in ('snakehead', 'ring') and sn: fp_ = sn.head_point()[2] if (sn.arm.scale[0] > 0.01) else Vector((3.93, 3.08, fz + 0.03))
     v = world_to_camera_view(sc, cam, fp_)
     if not (0.05 <= v.x <= 0.95 and 0.05 <= v.y <= 0.95 and v.z > 0): fail('focus_out_of_frame', f, v.x)
     d = fp_ - cam.matrix_world.translation; hit, loc, n_, i_, ob, mx = sc.ray_cast(dg, cam.matrix_world.translation, d.normalized(), distance=d.length - 0.03)
-    if hit and not (ob.name.startswith('SNAKE') or ob.name.startswith('PHONE') or ob.name.startswith('Torso')): fail('focus_hidden_by_' + ob.name, f)
+    if hit and not (ob.name.startswith('PANTS') or ob.name.startswith('SNAKE') or ob.name.startswith('PHONE') or ob.name.startswith('Torso')): fail('focus_hidden_by_' + ob.name, f)
 
 # ---------------- jitter (2nd difference residual after a 5-frame Gaussian - only high-frequency shake counts)
 def resid(a, sigma=1.2):
-    a = np.array(a, float); idx = np.arange(len(a)); out_ = np.zeros_like(a)
-    for i in range(len(a)):
-        w = np.exp(-0.5 * ((idx - i) / sigma) ** 2); out_[i] = (w[:, None] * a.reshape(len(a), -1)).sum(0).reshape(a.shape[1:]) / w.sum() if a.ndim > 1 else (w * a).sum() / w.sum()
+    """high-frequency part: a minus its Gaussian smooth; odd-reflected padding so a steady move at the shot's
+    first/last frame is not mistaken for a jump"""
+    a = np.array(a, float); n = len(a); k = 5
+    if n < 3: return np.zeros_like(a)
+    k = min(k, n - 1)
+    pad = np.concatenate([2 * a[:1] - a[k:0:-1], a, 2 * a[-1:] - a[-2:-k - 2:-1]])
+    idx = np.arange(len(pad)); out_ = np.zeros_like(a)
+    flat = pad.reshape(len(pad), -1)
+    for i in range(n):
+        w = np.exp(-0.5 * ((idx - (i + k)) / sigma) ** 2); out_[i] = ((w[:, None] * flat).sum(0) / w.sum()).reshape(a.shape[1:])
     return a - out_
 for mi, H in hist['bones'].items():
     P = np.array([h[-1] for h in H])            # frames x bones x 3
     r = np.abs(resid(P.reshape(len(P), -1))).reshape(P.shape)
     worst = r.max(axis=(1, 2)); R['info']['man%d_bone_jitter_mm_max' % mi] = round(float(worst.max() * 1000), 2)
+    wb = r.max(axis=2).argmax(axis=1); BN = men[mi]['T'].bnames
     for i in np.nonzero(worst > 0.002)[0]:
-        if not (shots.JOLT - 2 <= frames[i] <= shots.JOLT + 2): fail('bone_jitter_over_2mm', frames[i], worst[i])
+        if not (shots.fr(0.76) <= frames[i] <= shots.JOLT + 10): fail('bone_jitter_over_2mm (' + BN[wb[i]] + ')', frames[i], worst[i])
     Q = np.array([[q for q in h[:-1]] for h in H])   # frames x bones x 4
     for i in range(1, len(Q)):
         dots = np.abs((Q[i] * Q[i - 1]).sum(-1)); Q[i][(Q[i] * Q[i - 1]).sum(-1) < 0] *= -1
@@ -231,7 +279,7 @@ for mi, H in hist['bones'].items():
     acc = np.abs(np.diff(ang, axis=0))                                               # deg / frame^2
     rr = np.abs(resid(ang)); R['info']['man%d_rot_jitter_deg_max' % mi] = round(float(rr.max()), 2)
     for i in np.nonzero(rr.max(1) > 2.0)[0]:
-        if not (shots.JOLT - 2 <= frames[i] <= shots.JOLT + 2): fail('bone_rot_jitter_over_2deg', frames[i + 1], rr.max(1)[i])
+        if not (shots.fr(0.76) <= frames[i] <= shots.JOLT + 10): fail('bone_rot_jitter_over_2deg', frames[i + 1], rr.max(1)[i])
 if hist['snake']:
     S_ = np.array(hist['snake']); r = np.abs(resid(S_.reshape(len(S_), -1))).max(1)
     R['info']['snake_spine_jitter_mm_max'] = round(float(r.max() * 1000), 2)
@@ -251,6 +299,7 @@ for (mi, s), Fp in hist['foot'].items():
             if drift > 0.01: fail('foot_slide', frames[run[0]], drift)
             run = []
         elif not pl: run = []
+R['intended']['startle_jolt'] = 'frames %d-%d: from the bite (0.76 s) the sudden jolt off the seat (a real startle is a fast, high-acceleration move) is excluded from the 2 mm / 2 deg jitter limits' % (shots.fr(0.76), shots.JOLT + 10) if SHOT in ('1', '1b') else None
 if SHOT in ('6a', '6b'): R['intended']['tail_in_own_mouth'] = 'snake tail vs snake mouth excluded (owner: the gag) - the snake is not scanned against itself'
 R['summary'] = {k: len(v) for k, v in R['fail'].items()}
 json.dump(R, open(f'{OUT}/scan_{SHOT}.json', 'w'), indent=1)

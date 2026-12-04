@@ -69,6 +69,68 @@ def ik_arm(arm, side, frames, wrist_fn, pole_fn, aim_fn=None, infl=lambda f: 1.0
         if a: a.location = aim_fn(f); a.keyframe_insert('location', frame=f)
     return t, p, a
 
+def _foot_sole(arm, meshes, side):
+    """lowest point of the body mesh on that foot (evaluated), and the foot bone head"""
+    dg = bpy.context.evaluated_depsgraph_get(); low = 9.0
+    for o in meshes:
+        g = o.vertex_groups.get('Foot_' + side)
+        if g is None: continue
+        e = o.evaluated_get(dg); me = e.to_mesh(); M = e.matrix_world
+        idx = [v.index for v in o.data.vertices if v.groups and max(v.groups, key=lambda x: x.weight).group == g.index]
+        for i in idx: low = min(low, (M @ me.vertices[i].co).z)
+        e.to_mesh_clear()
+    return low
+
+SEAT_LAST = [0.0]
+def shots_sole(arm, meshes, s_): return _foot_sole(arm, meshes, s_)
+
+def seat_settle(arm, meshes, frames, bowl):
+    """lower the armature on the seated frames so the lowest hip/thigh skin over the seat touches the rim (0-1 mm)"""
+    from mathutils.bvhtree import BVHTree
+    sc = bpy.context.scene; dg = bpy.context.evaluated_depsgraph_get()
+    e = bowl.evaluated_get(dg); me = e.to_mesh(); M = e.matrix_world
+    T = BVHTree.FromPolygons([M @ v.co for v in me.vertices], [list(p.vertices) for p in me.polygons]); e.to_mesh_clear()
+    z0 = arm.location.z; gaps = {}
+    for f in frames:
+        sc.frame_set(f); dg = bpy.context.evaluated_depsgraph_get(); best = 1.0
+        for o in meshes:
+            gi = {g.index for g in o.vertex_groups if g.name in ('Stomach', 'Thigh_L', 'Thigh_R')}
+            ee = o.evaluated_get(dg); mm = ee.to_mesh(); MW = ee.matrix_world
+            for v in o.data.vertices:
+                if v.groups and max(v.groups, key=lambda x: x.weight).group in gi:
+                    p = MW @ mm.vertices[v.index].co
+                    loc, n, i, d = T.ray_cast(p, Vector((0, 0, -1)), 0.05)
+                    if loc is not None: best = min(best, d)
+                    else:
+                        lu, nu, iu, du = T.ray_cast(p, Vector((0, 0, 1)), 0.05)
+                        if lu is not None and nu.z > 0: best = min(best, -du)     # already below the seat surface
+            ee.to_mesh_clear()
+        gaps[f] = best if best < 0.05 else 0.0
+    ks = sorted(gaps); sm = smooth_vecs([Vector((gaps[f], 0, 0)) for f in ks], 0.8)
+    for f, v in zip(ks, sm):
+        arm.location.z = z0 - (v.x - 0.0008); arm.keyframe_insert('location', index=2, frame=f)
+    SEAT_LAST[0] = (sm[-1].x - 0.0008) if sm else 0.0
+
+def feet_ik(arm, meshes, frames, fz, x_min=None, spread=0.0):
+    """keyed leg IK (on the Calf, chain 2, target = calf tail = ankle). The feet are PLANTED: each ankle target is
+    fixed for all frames at its frame-1 place, moved forward to at least x_min (in front of the toilet, not under
+    it), spread sideways by `spread`, and lowered so the sole touches the floor."""
+    sc = bpy.context.scene; sc.frame_set(frames[0]); W = arm.matrix_world
+    yc = sum((W @ arm.pose.bones['Calf_' + s_].tail).y for s_ in ('L', 'R')) / 2
+    for s_ in ('L', 'R'):
+        ank = (W @ arm.pose.bones['Calf_' + s_].tail).copy(); sole = _foot_sole(arm, meshes, s_)
+        gap = 0.0 if sole > 5 else sole - fz
+        tgt = Vector((max(ank.x, x_min) if x_min else ank.x, ank.y + (spread if ank.y > yc else -spread), ank.z - gap - 0.003))
+        ca = arm.pose.bones['Calf_' + s_]
+        t = bpy.data.objects.new('LEG_T_' + s_, None); sc.collection.objects.link(t); t.location = tgt
+        c = ca.constraints.new('IK'); c.target = t; c.chain_count = 2; c.use_tail = True; c.use_stretch = False
+    # after the IK, put the soles exactly on the floor (the ankle-to-sole offset changes when the foot rotates)
+    for s_ in ('L', 'R'):
+        t = bpy.data.objects['LEG_T_' + s_]
+        for f in (frames[0],):
+            sc.frame_set(f); sole = _foot_sole(arm, meshes, s_)
+            if sole < 5: t.location.z -= (sole - fz) - 0.0005
+
 # ============================================================== build one shot
 def build(shot):
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -87,14 +149,42 @@ def build(shot):
             q.add('get_up_from_chair', start=2.5 - (JOLT - 1) / FPS, end=2.5)
             q.add('get_up_from_chair', start=2.5, end=4.3, speed=1.35, blend=0.15, hold=1.0)
             return q
-        res = B.apply_facing(arm, seq, 1, (2.67, 3.53), (1, 0, 0), fz)
+        res = B.apply_facing(arm, seq, 1, (2.80, 3.53), (1, 0, 0), fz)   # over the seat opening, back off the wall box
         def dev():
             q = mocap.Sequence(fps=FPS); q.add('look_at_device', start=2.4, end=6.0); return q
         allf = list(range(1, CUTS['1b'][1] + 1))
-        layer_clip(arm, dev, ARM_BONES['L'] + ARM_BONES['R'], allf, lambda f: 1.0 - ss((f - JOLT) / 8.0))
-        B.smooth_action(arm, 1, CUTS['1b'][1], lambda f: 1.5)
+        layer_clip(arm, dev, ARM_BONES['L'] + ARM_BONES['R'], allf, lambda f: 1.0)   # he keeps the phone up while he jolts (arms never drop through the thighs)
+        B.smooth_action(arm, 1, CUTS['1b'][1], lambda f: 3.5 - 1.5 * ss((f - (JOLT - 10)) / 10.0))
         B.upright(arm, allf)
         B.look_at(arm, allf, lambda f: wpos(arm, 'RightHand'), lambda f: 0.8 * (1.0 - ss((f - JOLT) / 6.0)), max_pitch=35)
+        # standing-up clip on the lowered seat lifts his feet ~6 cm: from the jolt on, lower the whole body so the
+        # shoes stay ON the floor (he is leaving the seat then, so nothing sinks into it)
+        def foot_low(f):
+            sc.frame_set(f); W = arm.matrix_world
+            return min(min((W @ arm.pose.bones['Foot_' + s].head).z, (W @ arm.pose.bones['Foot_' + s].tail).z) for s in ('L', 'R'))
+        # 1) seated: leg IK puts each shoe sole ON the floor (pelvis stays on the seat)
+        feet_ik(arm, meshes, allf, fz, x_min=3.25, spread=0.07)
+        # 2) seated part: settle the pelvis ON the seat (0-3 mm) frame by frame
+        seat_settle(arm, meshes, [f for f in allf if f < JOLT], S['bowl'])
+        base = foot_low(1); z0 = arm.location.z; corr = {f: max(0.0, foot_low(f) - base) * ss((f - JOLT + 2) / 6.0) for f in allf}
+        ks = sorted(corr); vals = smooth_vecs([Vector((corr[f], 0, 0)) for f in ks], 1.5)
+        for f, v in zip(ks, vals):
+            if f >= JOLT - 4: arm.location.z = z0 - v.x - SEAT_LAST[0]; arm.keyframe_insert('location', index=2, frame=f)
+        # 3) soles flat on the floor every frame (ankle targets follow the sole, feet stay planted in x/y)
+        for s_ in ('L', 'R'):
+            t = bpy.data.objects['LEG_T_' + s_]; base_t = t.location.copy()
+            for f in allf:
+                sc.frame_set(f); sole = shots_sole(arm, meshes, s_)
+                t.location = base_t; t.location.z = base_t.z - ((sole - fz) - 0.0005) if sole < 5 else base_t.z
+                t.keyframe_insert('location', frame=f)
+                base_t = t.location.copy()
+        # 4) surprise: from the jolt his hands (with the phone) come UP toward the chest, clear of the rising thighs
+        side_, fwd_, hip_ = B.body_axes(arm, JOLT)
+        wr = {}; 
+        for f in allf: sc.frame_set(f); wr[f] = {s_: wpos(arm, 'RightHand' if s_ == 'R' else 'LeftHand').copy() for s_ in ('L', 'R')}
+        for s_ in ('L', 'R'):
+            ik_arm(arm, s_, allf, lambda f, s_=s_: wr[f][s_] + Vector((0, 0, 0.10)) * ss((f - JOLT) / 6.0) + fwd_ * 0.18 * ss((f - JOLT) / 6.0),
+                   lambda f, s_=s_: hip_ + (side_ if s_ == 'L' else -side_) * 1.0 - fwd_ * 0.3 - Vector((0, 0, 0.1)), infl=lambda f: ss((f - JOLT + 1) / 5.0))
         fist(arm, 'R', allf, 35, 45); fist(arm, 'L', allf, 20, 25)
         ph = make_phone(); ph.rotation_mode = 'QUATERNION'
         for f in allf:
@@ -108,11 +198,11 @@ def build(shot):
         if shot == '1':      # FOCUS his feet: low on the floor, slow creep in (push)
             for f in frames:
                 u = ease_out((f - F0) / (F1 - F0 + 8))
-                put_cam(cam, f, Vector((3.98, 3.02, 0.07)).lerp(Vector((3.84, 3.14, 0.065)), u), Vector((3.33, 3.53, 0.085)), 45)
+                put_cam(cam, f, Vector((4.05, 3.02, 0.07)).lerp(Vector((3.92, 3.16, 0.065)), u), Vector((3.30, 3.56, 0.09)), 40)
         else:                # FOCUS his face: crane up following the jolt
             hs = []
             for f in frames: sc.frame_set(f); hs.append(wpos(arm, 'Head').copy())
-            hs = smooth_vecs(hs, 3.0)
+            hs = smooth_vecs(hs, 5.0)
             for f, h in zip(frames, hs):
                 u = (f - F0) / (F1 - F0)
                 put_cam(cam, f, h + Vector((0.95 - 0.1 * u, -0.30, -0.10)), h + Vector((0, 0, 0.0)), 42)

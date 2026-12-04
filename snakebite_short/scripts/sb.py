@@ -286,7 +286,7 @@ def make_hem(arm, meshes, kind='sweater'):
     hipsz = (arm.matrix_world @ arm.pose.bones['Stomach'].head).z
     thl = arm.matrix_world @ arm.pose.bones['Thigh_L'].head; thr = arm.matrix_world @ arm.pose.bones['Thigh_R'].head
     kl = arm.matrix_world @ arm.pose.bones['Calf_L'].head
-    if kind == 'sweater': z_top, z_bot, z_back, margin = hipsz + 0.10, kl.z + 0.42 * (hipsz - kl.z), hipsz - 0.04, 0.02   # owner: long shirt to mid-thigh, bare thighs below
+    if kind == 'sweater': z_top, z_bot, z_back, margin = hipsz + 0.02, kl.z + 0.42 * (hipsz - kl.z), hipsz - 0.04, 0.02   # owner: long shirt to mid-thigh, bare thighs below
     else: z_top, z_bot, z_back, margin = hipsz + 0.06, kl.z + 0.12, kl.z + 0.12, 0.03
     seg, rows = 32, 10
     bvh = _body_bvh(meshes)
@@ -343,7 +343,7 @@ def make_pants_down(arm, meshes):
         k0 = arm.matrix_world @ arm.pose.bones['Calf_' + side].head
         zc = c0.z + 0.10; u = (zc - c0.z) / (k0.z - c0.z); ax = c0.lerp(k0, u)
         cx, cy = ax.x, ax.y
-        r = max(_ray_radius(bvh, cx, cy, zc, (math.cos(a), math.sin(a)), far=0.09) for a in np.linspace(0, 2 * math.pi, 12, endpoint=False)) + 0.01
+        r = max(_ray_radius(bvh, cx, cy, zc, (math.cos(a), math.sin(a)), far=0.09) for a in np.linspace(0, 2 * math.pi, 12, endpoint=False)) + 0.03   # bunched denim: loose round the shin
         seg, rows = 20, 6; rings = []
         for j in range(rows + 1):
             t = j / rows; z = c0.z + 0.04 + 0.10 * t
@@ -360,8 +360,10 @@ def make_pants_down(arm, meshes):
     # sagging seat panel between the shins, in front
     (xl, yl, rl, zl), (xr, yr, rr_, zr) = rings_info
     cols = []
+    dist_ = math.hypot(xr - xl, yr - yl); t0 = min(0.45, (max(rl, rr_) + 0.035) / max(dist_, 1e-6))   # start OUTSIDE each ring, not on the shin axis
     for i in range(9):
-        t = i / 8; x = xl + (xr - xl) * t; y = (yl + yr) / 2 - 0.02 * (1 - math.sin(math.pi * t)) - 0.035 * math.sin(math.pi * t)
+        t = t0 + (1 - 2 * t0) * i / 8; x = xl + (xr - xl) * t; yy_ = yl + (yr - yl) * t
+        y = yy_ - 0.02 * (1 - math.sin(math.pi * t)) - 0.035 * math.sin(math.pi * t)
         col = []
         for j in range(4):
             top = zl + 0.10 - 0.05 * math.sin(math.pi * t)
