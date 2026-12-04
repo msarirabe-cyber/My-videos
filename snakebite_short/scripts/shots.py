@@ -128,7 +128,7 @@ def build(shot):
         B.upright(arm, allf)
         out['men'].append(dict(arm=arm, meshes=meshes, cloth=cloth, res=res, held=[]))
         faces.key(meshes, CUTS['2'][0], 'scream')
-        faces.key(meshes, CUTS['3'][0], 'neutral'); faces.key(meshes, fr(6.80), 'angry')
+        faces.key(meshes, CUTS['3'][0], 'neutral'); faces.key(meshes, fr(6.80), 'angry'); faces.key(meshes, fr(7.70), 'blink'); faces.key(meshes, fr(7.70) + 4, 'angry')
         faces.key(meshes, fr(9.6), 'blink'); faces.key(meshes, fr(9.6) + 4, 'angry')
         sn = Snake(2.4); out['snake'] = sn
         sc.frame_set(CUTS['2'][0] + 10); face = wpos(arm, 'Head') + Vector((0, 0, 0.05))
@@ -205,7 +205,7 @@ def build(shot):
             sc.frame_set(f); gs.append(wpos(arm, 'RightHand').copy())
         gs = smooth_vecs(gs, 3.0)
         for f, gp in zip(frames, gs):
-            put_cam(cam, f, gp + Vector((0.14, -0.60, -0.02)), gp + Vector((-0.05, 0, -0.06)), 28)
+            put_cam(cam, f, gp + Vector((0.12, -0.46, 0.14)), gp + Vector((-0.06, 0, -0.10)), 28)   # above the rim: fist + tail in the bowl
 
     if shot in ('6a', '6b'):
         arm, meshes, objs, cloth = man('towel')
@@ -227,7 +227,7 @@ def build(shot):
         for f in allf:
             lv = lvis(f); gp = gap(f)
             R = (lv + sn.snout + gp) / (2 * math.pi)
-            c_ = ring_curve(M - Vector((R, 0, 0)), R, math.radians(0), sn.snout, lvis=lv)
+            c_ = ring_curve(M + Vector((-0.7071 * R, 0.7071 * R, 0)), R, math.radians(-45), sn.snout, lvis=lv)   # mouth at the ring's front-right, ring behind it (away from camera + knees)
             sn.pose(f, c_, jaw_deg=-4 if gp < 0.03 else -12)
             state[f] = (R, lv, gp, c_)
         # pop: the tiny ring vanishes in 3 frames
@@ -256,10 +256,20 @@ def build(shot):
             v = 0.0
             for a_, b_, l0, l1 in gulps: v = max(v, math.sin(math.pi * max(0.0, min(1.0, (f - a_) / (b_ - a_)))))
             return v
-        ik_arm(arm, 'R', allf, lambda f: tail_pt(f, 0.10 - 0.04 * push(f)) + Vector((0, 0, 0.055)) + fwd * -0.02,
-               lambda f: hip + side * 0.6 + Vector((0, 0, 0.3)), aim_fn=lambda f: tail_pt(f, 0.03) + Vector((0, 0, 0.03)))
-        ik_arm(arm, 'L', allf, lambda f: head_pt(f) + Vector((0, 0, 0.085)) + fwd * -0.05,
-               lambda f: hip - side * 0.6 + Vector((0, 0, 0.3)), aim_fn=lambda f: head_pt(f) + Vector((0, 0, 0.02)) - fwd * 0.05)
+        # hands stay OFF the mouth so the tail entering it reads: right fist round the tail ~24 cm back from its end,
+        # left hand on the body ~20 cm behind the head (both shrink with the ring); after the last push he lets go and sits back
+        def body_pt(f, s_):
+            R, lv, gp, c_ = state[min(f, POP - 1)]
+            p, _, _ = c_(max(0.0, min(lv, s_))); return p
+        def bR(f):
+            R, lv, gp, c_ = state[min(f, POP - 1)]; return lv - min(0.24, 0.35 * lv) + 0.04 * push(f)
+        def bL(f):
+            R, lv, gp, c_ = state[min(f, POP - 1)]; return min(0.20, 0.30 * lv)
+        def let_go(f): return Vector((0, 0, 0.20)) * ss((f - fr(16.85)) / 10.0) - fwd * 0.12 * ss((f - fr(16.85)) / 10.0)
+        ik_arm(arm, 'R', allf, lambda f: body_pt(f, bR(f)) + Vector((0, 0, 0.055)) + fwd * -0.02 + let_go(f),
+               lambda f: hip + side * 0.6 + Vector((0, 0, 0.3)), aim_fn=lambda f: body_pt(f, bR(f) + 0.06) + Vector((0, 0, 0.03)) + let_go(f))
+        ik_arm(arm, 'L', allf, lambda f: body_pt(f, bL(f)) + Vector((0, 0, 0.06)) + fwd * -0.02 + let_go(f),
+               lambda f: hip - side * 0.6 + Vector((0, 0, 0.3)), aim_fn=lambda f: body_pt(f, bL(f) - 0.06) + Vector((0, 0, 0.02)) + let_go(f))
         fist(arm, 'R', allf); fist(arm, 'L', allf, 25, 30)
         # sparkle puff
         out['props'] += make_sparkle(Vector((mouth.x - 0.03, mouth.y, fz + 0.04)), POP)
@@ -267,8 +277,8 @@ def build(shot):
             for f in frames:
                 u = ss((f - F0) / (F1 - F0))
                 m = mouth
-                put_cam(cam, f, Vector((m.x - 0.30, m.y - 0.50, 0.20)).lerp(Vector((m.x - 0.06, m.y - 0.42, 0.15)), u),
-                        Vector((m.x - 0.22, m.y, 0.04)).lerp(m + Vector((0.07, 0, 0.04)), u), 32)
+                put_cam(cam, f, Vector((m.x + 0.22, m.y - 0.46, 0.30)).lerp(Vector((m.x + 0.10, m.y - 0.27, 0.17)), u),
+                        Vector((m.x - 0.10, m.y + 0.10, 0.03)).lerp(m + Vector((-0.01, 0, 0.02)), u), 32)
         else:                # top-down push-in on the shrinking loop, still moving on the last frame
             for f in frames:
                 u = (f - F0) / (F1 - F0)
@@ -318,8 +328,18 @@ def make_sparkle(at, f0, n=12):
 
 def ps1_pass(out):
     B.ps1_apply(out['set'], 128, 0.5)
+    # the big wall mirror reflects garbage (a green band) once the set is decimated: give it a dull, PS1-style finish
+    for m in bpy.data.materials:
+        if m.name.startswith('Mirror') and m.use_nodes:
+            for n in m.node_tree.nodes:
+                if n.type == 'BSDF_PRINCIPLED':
+                    n.inputs['Base Color'].default_value = (0.32, 0.34, 0.36, 1); n.inputs['Roughness'].default_value = 0.55
+                    n.inputs['Metallic'].default_value = 0.0
     if out['snake']:
+        # measure the snake's world scale on a frame BEFORE the pop (its armature scales to ~0 at the pop)
+        f_ = bpy.context.scene.frame_current; bpy.context.scene.frame_set(min(bpy.context.scene.frame_start, POP - 5))
         ps1.textures([out['snake'].mesh], 128); ps1.wobble([out['snake'].mesh], SNAKE_SNAP)
+        bpy.context.scene.frame_set(f_)
     ps1.textures([o for o in out['props'] if o.type == 'MESH'] + [c for m in out['men'] for c in m['cloth'] if c.name.startswith('TOWEL')], 32)
 
 def red_x(img, f):

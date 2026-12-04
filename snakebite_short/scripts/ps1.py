@@ -56,7 +56,7 @@ def wobble(objs, grid=0.006):
     """Snap vertices to a world-size grid (metres), converted to each object's own scale."""
     for o in objs:
         if o.type == 'MESH':
-            sc = max(1e-9, sum(o.matrix_world.to_scale()) / 3)
+            sc = max(1e-9, sum(abs(x) for x in o.matrix_world.to_scale()) / 3)   # abs: mirrored (negative-scale) set pieces made a huge grid
             md = o.modifiers.new('ps1_wobble', 'NODES'); md.node_group = _snap_group(round(grid / sc, 6))
 
 BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]], np.float32) / 16.0 - 0.5
