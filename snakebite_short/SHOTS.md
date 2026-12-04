@@ -10,11 +10,11 @@ Whisper (faster-whisper small.en) word times are in `snakebite_words.json`. PLAN
 | 1 | 1-36 | 0.00-1.52 | "If a snake bites your butt" | his feet: shoes, bare ankles, jeans round the ankles | slow push-in (creep), low on the floor | low 3/4 of shoes + pants -> a little closer; top of frame below the knees |
 | 1b | 37-65 | 1.52-2.72 | "while you're pooping," | his face: shocked -> scream, jolting up off the seat | crane up following his head | chest-up, rising with him |
 | 2 | 66-146 | 2.72-6.08 | "do NOT bite it back. This is a common mistake." | his open mouth (about to bite) | slow push up from inside the bowl, behind the snake's head | snake head in the foreground, his face leaning over -> closer to his mouth; red X slams on at "NOT" (2.78-3.28 s) |
-| 3 | 147-199 | 6.08-8.30 | "Rather, maintain eye contact." | his eyes (narrow to angry at "maintain") | slow pull-back | close on eyes from below the rim -> head and shoulders |
+| 3 | 147-199 | 6.08-8.30 | "Rather, maintain eye contact." | his eyes (narrow to angry at "maintain") | slow pull-back | close on his face from in front/below (over the bowl), screen-up = his head's up -> a little wider |
 | 4 | 200-274 | 8.30-11.40 | "This is crucial because it asserts dominance." | the snake staring back | slow lateral slide at rim height | snake risen from the water -> it shrinks back, unsure, on "dominance" (10.32) |
 | 5 | 275-311 | 11.40-12.94 | "Next, take its tail" | his fist + the tail pulled out like a rope | low follow of the fist going up | fist over the bowl -> fist and tail rising out |
 | 6a | 312-362 | 12.94-15.05 | "and stuff it into its own mouth." | the snake's mouth: the tail goes into ITS OWN mouth | low line-follow slide along the ring to the mouth | ring + tail end -> mouth with the tail entering, his hands at it |
-| 6b | 363-447 | 15.05-18.62 | "Push it all the way in, until the snake disappears." | the shrinking loop | top-down push-in, still moving on the last frame | ring around his hands -> tiny ring -> pop + sparkle at 17.55 s; ends 0.78 s after the voice |
+| 6b | 363-447 | 15.05-18.62 | "Push it all the way in, until the snake disappears." | the shrinking loop | high-angle push-in from in front of him (he kneels on the other side), still moving on the last frame | ring + his hands -> tiny ring -> pop + sparkle at 17.55 s; ends 0.78 s after the voice |
 
-Moves in order: push / crane-up / push-up / pull-back / slide / follow-up / line-follow / top-down push. No move twice in a row.
+Moves in order: push / crane-up / push-up / pull-back / slide / follow-up / line-follow / high-angle push. No move twice in a row.
 Captions: none. 30 IQ scene 2 (the look this video copies) had none, and owner override 2 allows the red X as the ONLY graphic.

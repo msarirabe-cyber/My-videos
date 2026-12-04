@@ -144,9 +144,14 @@ def build(shot):
             roll = 14 if f < fr(10.25) else 14 - 22 * ss((f - fr(10.25)) / 14.0)
             sn.pose(f, c_, jaw_deg=-14, head_roll=roll, head_pitch=18)
         if shot == '2':      # camera inside the bowl, low behind the snake's head, slow push up toward his open mouth
-            for f in frames:
+            hs = []
+            for f in frames: sc.frame_set(f); hs.append(wpos(arm, 'Head') + Vector((0, 0, 0.05)))
+            hs = smooth_vecs(hs, 4.0)
+            for f, hd_ in zip(frames, hs):
                 u = ease_out((f - F0) / (F1 - F0 + 10))
-                put_cam(cam, f, Vector((2.80, 3.60, C.z + 0.05)).lerp(Vector((2.85, 3.59, C.z + 0.09)), u), face + Vector((0, 0, 0.10)).lerp(Vector((0, 0, 0.04)), u), 30)
+                sh_ = C + Vector((-0.01, 0, 0.17))          # snake head in the foreground, his face above it (look follows his head)
+                put_cam(cam, f, Vector((2.80, 3.61, C.z + 0.04)).lerp(Vector((2.87, 3.59, C.z + 0.12)), u),
+                        (hd_ + Vector((0, 0, 0.01))).lerp(sh_, 0.22 - 0.10 * u), 26)
         elif shot == '3':    # his eyes: close, slow pull back (from just above the bowl rim)
             sc.frame_set(F0); hb = arm.pose.bones['Head']; W = arm.matrix_world
             fd = (W.to_3x3() @ hb.matrix.to_3x3() @ Vector((0, 0, 1))).normalized()     # face direction
