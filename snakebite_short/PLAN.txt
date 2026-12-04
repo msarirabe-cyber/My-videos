@@ -1,0 +1,32 @@
+SNAKE BITE TUTORIAL - SHOT PLAN (vertical 9:16, hard cuts, ~18.5 s)
+Voice: snakebite_voice.mp3 (18.29 s). Times below come from pause detection on the voice - CONFIRM WITH WHISPER word timing before animating.
+
+VOICE (calm storyteller, one take):
+"If a snake bites your butt while you're pooping, do not bite it back. This is a common mistake.
+Rather, maintain eye contact. This is crucial, because it asserts dominance.
+Next, take its tail, and stuff it into its own mouth.
+Push it all the way in, until the snake disappears."
+
+SHOT 1  0.0-2.0   "If a snake bites your butt..."
+  FOCUS: his feet. Low wide shot on the bathroom floor: shoes, pants around the ankles, shirt hem hanging over the toilet seat. Slow creep in.
+  HARD CUT
+SHOT 1b 2.0-4.1   "...while you're pooping, do not bite it back"  (first part to ~3.0)
+  FOCUS: his face. Chest-up, scrolling a blank phone. On "bites" (confirm word time) a chomp SFX: eyes go wide, he JOLTS up off the seat (startle mocap).
+  HARD CUT at the word "do not"
+SHOT 2  ~3.0-5.8  "do not bite it back. This is a common mistake."
+  FOCUS: his open mouth. Camera INSIDE the bowl, low behind the snake's head, looking up past it at his face leaning over the bowl, mouth wide open, about to bite. On "NOT" a small red X shape slams onto the screen (0.5 s). He FREEZES, mouth still open, mid-bite. Slow push up toward his mouth.
+  HARD CUT
+SHOT 3  6.2-8.2   "Rather, maintain eye contact."
+  FOCUS: his eyes. Close on his face staring down at the bowl; his eyes narrow. Slow push-in.
+  HARD CUT
+SHOT 4  8.5-11.1  "This is crucial, because it asserts dominance."
+  FOCUS: the snake. The python head risen from the bowl stares back; on "dominance" it slowly shrinks back a little, unsure. Slow lateral slide.
+  HARD CUT
+SHOT 5  11.6-12.8 "Next, take its tail,"
+  FOCUS: his hand + the tail. Macro: his hand grips the tail (fingers wrapped) and pulls it out of the bowl like a rope. Camera follows the tail up.
+  HARD CUT
+SHOT 6  12.8-18.3 "and stuff it into its own mouth. Push it all the way in, until the snake disappears."
+  FOCUS: the snake's mouth / the loop. Hands feed the tail into the snake's OWN mouth - clearly shown. The snake is a ring; each push makes the ring smaller; on "disappears" it is tiny and vanishes with a pop + sparkle. Slow push-in on the shrinking loop, still moving on the last frame.
+  END ~18.8-19.0 s (no ending beat)
+
+Hard cuts: 6. Shots alternate push / slide / follow - no move twice in a row.
