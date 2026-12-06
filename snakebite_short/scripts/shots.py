@@ -320,6 +320,37 @@ def hand_snake_gap(masks, snake):
         e.to_mesh_clear()
     return best
 
+def body_clear_of(arm, meshes, obj, frames, sides=('L', 'R'), margin=0.0015):
+    """hands never inside obj (the bowl): per frame the deepest hand-skin point inside it (nearest-normal AND 3-ray
+    parity, as the scanner) gives the push-out vector; a max envelope (+-3 frames), smoothed, then the whole body is
+    shifted by it (a few mm; the planted feet stay put through their IK)"""
+    from mathutils.bvhtree import BVHTree
+    sc = bpy.context.scene; dg = bpy.context.evaluated_depsgraph_get()
+    e = obj.evaluated_get(dg); me = e.to_mesh(); M = e.matrix_world
+    T = BVHTree.FromPolygons([M @ v.co for v in me.vertices], [list(p.vertices) for p in me.polygons]); e.to_mesh_clear()
+    ms = [m_ for s_ in sides for m_ in _hand_masks(meshes, s_)]
+    for _ in range(3):
+        need = []
+        for f in frames:
+            sc.frame_set(f); dg = bpy.context.evaluated_depsgraph_get(); best = Vector((0, 0, 0))
+            for o, idx in ms:
+                e = o.evaluated_get(dg); me = e.to_mesh(); M = e.matrix_world
+                for i in idx:
+                    p = M @ me.vertices[i].co; loc, nrm, _, d = T.find_nearest(p, 0.1)
+                    if loc is None or d < 1e-6 or (p - loc).dot(nrm) >= 0: continue
+                    if not all(_crossings(T, p, D_) % 2 == 1 for D_ in _DIRS): continue
+                    v = (loc - p).normalized() * (d + margin)
+                    if v.length > best.length: best = v
+                e.to_mesh_clear()
+            need.append(best)
+        if max(v.length for v in need) < 0.0005: break
+        env = [max(need[max(0, i - 3):i + 4], key=lambda v: v.length) for i in range(len(need))]
+        sm = smooth_vecs(env, 1.5)
+        base = {}
+        for f in frames: sc.frame_set(f); base[f] = arm.location.copy()        # read every frame BEFORE keying any
+        for f, v in zip(frames, sm):
+            arm.location = base[f] + v * 1.1; arm.keyframe_insert('location', frame=f)
+
 def finger_fit(arm, meshes, side, snake, frames, lower, upper, steps=(1.0, 0.85, 0.7, 0.55, 0.4, 0.25, 0.1, 0.0), tol=0.0005):
     """the fist closes only as far as the snake lets it: per frame the largest finger curl (fraction of lower/upper
     degrees) with no finger skin inside the snake, smoothed over time (no finger shake), keyed"""
@@ -354,7 +385,8 @@ def settle_contact(masks, snake, frames, move, want=0.0014, passes=4, sigma=1.5,
         corr = []
         for f in frames:
             sc.frame_set(f); sd, n = hand_snake_gap(masks, snake)
-            corr.append(Vector((0, 0, 0)) if sd > 5 or (clear_only and sd >= want) else n * (want - sd))
+            co_ = (f in clear_only) if isinstance(clear_only, (set, frozenset)) else clear_only; w_ = 0.003 if (isinstance(clear_only, (set, frozenset)) and co_) else want
+            corr.append(Vector((0, 0, 0)) if sd > 5 or (co_ and sd >= w_) else n * (w_ - sd))
         sm = smooth_vecs(corr, sigma)
         if max(c.length for c in corr) < 0.0008: break
         for f, c in zip(frames, sm): move(f, c)
@@ -363,8 +395,9 @@ def settle_contact(masks, snake, frames, move, want=0.0014, passes=4, sigma=1.5,
     for f in frames:
         sc.frame_set(f); sd, n = hand_snake_gap(masks, snake)
         if sd > 5: continue
-        if clear_only and sd >= want: continue
-        c = n * (want - sd)
+        co_ = (f in clear_only) if isinstance(clear_only, (set, frozenset)) else clear_only; w_ = 0.003 if (isinstance(clear_only, (set, frozenset)) and co_) else want
+        if co_ and sd >= w_: continue
+        c = n * (w_ - sd)
         if c.length > 0.0015: c = c.normalized() * 0.0015
         if c.length > 0.0003: move(f, c)
 
@@ -589,6 +622,7 @@ def build(shot):
                 put_cam(cam, f, Vector((3.30, 3.30, 0.52)).lerp(Vector((3.30, 3.76, 0.52)), u), hp.lerp(hp + Vector((0, 0, 0.05)), 0.5), 30)
 
     if shot == '5':
+        sb.TOWEL_MARGIN[0] = 0.065                           # roomier towel: the thighs close in as he pulls
         arm, meshes, objs, cloth = man('towel')
         def seq():
             q = mocap.Sequence(fps=FPS); q.add('drag_heavy', start=2.3, end=4.0); return q
@@ -606,6 +640,7 @@ def build(shot):
                lambda f: hip - side * 0.6 + Vector((0, 0, 0.2)) - fwd * 0.3, aim_fn=lambda f: kn[f] + fwd * 0.12 - Vector((0, 0, 0.10)),
                infl=lambda f: 1.0, aim_infl=0.6)
         fist(arm, 'R', frames); fist(arm, 'L', frames, 12, 15)
+        body_clear_of(arm, meshes, S['bowl'], frames)          # no fingertip inside the bowl
         faces.key(meshes, F0, 'angry')
         sn = Snake(2.4); out['snake'] = sn
         ps1.wobble([sn.mesh], SNAKE_SNAP)
@@ -775,12 +810,11 @@ def build(shot):
         mR, mL = _hand_masks(meshes, 'R'), _hand_masks(meshes, 'L')
         for ik, ms in ((ikR, mR), (ikL, mL)):
             floor_clamp(ik, ms); settle_contact(ms, sn, held, mover(ik, ms), passes=8)
-        finger_fit(arm, meshes, 'R', sn, held, 60, 70); finger_fit(arm, meshes, 'L', sn, held, 5, 10)
         after = [f for f in allf if fr(16.85) <= f < POP + 2]       # let go: the hands only stay clear of the snake
-        finger_fit(arm, meshes, 'R', sn, after, 60, 70); finger_fit(arm, meshes, 'L', sn, after, 5, 10)
+        both = held + after                                          # one continuous fit (no jump at the let-go)
+        finger_fit(arm, meshes, 'R', sn, both, 60, 70); finger_fit(arm, meshes, 'L', sn, both, 5, 10)
         for ik, ms in ((ikR, mR), (ikL, mL)):
-            settle_contact(ms, sn, held, mover(ik, ms), passes=4)
-            settle_contact(ms, sn, after, mover(ik, ms), want=0.003, passes=6, clear_only=True)
+            settle_contact(ms, sn, both, mover(ik, ms), passes=6, sigma=2.0, clear_only=set(after))
         # sparkle puff
         out['props'] += make_sparkle(Vector((mouth.x - 0.03, mouth.y, fz + 0.04)), POP)
         if shot == '6a':     # line-follow: slide low along the ring/tail to the snake's mouth
