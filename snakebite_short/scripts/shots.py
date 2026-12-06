@@ -70,6 +70,7 @@ def modesty_curtain(hem, meshes, frames, set_objs, drop=0.26, gap=0.012, arc=68)
             for t in [set_bvh] + bv:
                 h = t.ray_cast(o_, Vector((0, 0, -1)), drop + gap)
                 if h[0] is not None: L = min(L, max(0.0, h[3] - gap))
+            if 2.54 < p.x < 3.22 and 3.30 < p.y < 3.76: L = min(L, max(0.0, p.z - 0.435))   # over the bowl: the tail ends above the rim (never hangs into it)
             col = [p + Vector((0, 0, -L * j / rows)) for j in range(rows + 1)]
             if out_.length > 1e-6: col[0] = p + Vector((0, 0, 0.025)) + out_.normalized() * 0.006   # top tucked up under the sweater edge (no crease shows between)
             pts.append(col)
