@@ -28,6 +28,70 @@ def smooth_vecs(vs, sigma=3.0):
         w = np.exp(-0.5 * ((idx - i) / sigma) ** 2); out[i] = (w[:, None] * a).sum(0) / w.sum()
     return [Vector(x) for x in out]
 
+def modesty_curtain(hem, meshes, frames, set_objs, drop=0.26, gap=0.012, arc=55):
+    """the long shirt's front tail: a knit curtain hanging straight down from the front hem edge (between the knees)
+    to just above the seat / bowl / skin below it, so a frontal camera never sees into his lap. Shape per frame
+    (one shape key per frame, constant), columns stop 12 mm above whatever is under them."""
+    from mathutils.bvhtree import BVHTree
+    sc = bpy.context.scene; dg = bpy.context.evaluated_depsgraph_get()
+    st = hem.data.vertices; cx = sum(v.co.x for v in st) / len(st); cy = sum(v.co.y for v in st) / len(st)
+    zmin = min(v.co.z for v in st)
+    cols = {}
+    for v in st:                      # lowest rest-pose ring, front arc, outer layer
+        if v.co.z > zmin + 0.01: continue
+        a = math.degrees(math.atan2(v.co.x - cx, -(v.co.y - cy)))
+        if abs(a) > arc: continue
+        k = round(a / 3.0); r = math.hypot(v.co.x - cx, v.co.y - cy)
+        if k not in cols or r > cols[k][1]: cols[k] = (v.index, r)
+    idx = [cols[k][0] for k in sorted(cols)]; n = len(idx); rows = 6
+    # static obstacles: the set near him (bowl, seat, lid, floor)
+    vs, fs = [], []
+    for o in set_objs:
+        if o.type != 'MESH' or o.hide_render: continue
+        e = o.evaluated_get(dg); me = e.to_mesh(); M = e.matrix_world; n0 = len(vs)
+        vs += [M @ v.co for v in me.vertices]; fs += [[n0 + i for i in p.vertices] for p in me.polygons]; e.to_mesh_clear()
+    set_bvh = BVHTree.FromPolygons(vs, fs)
+    shapes = {}
+    for f in frames:
+        sc.frame_set(f); dg = bpy.context.evaluated_depsgraph_get()
+        e = hem.evaluated_get(dg); me = e.to_mesh(); M = e.matrix_world
+        top = [M @ me.vertices[i].co for i in idx]; e.to_mesh_clear()
+        bv = [BVHTree.FromObject(b, dg) for b in meshes if b.type == 'MESH']
+        cen = sum(top, Vector()) / n
+        pts = []
+        for p in top:
+            out_ = (p - cen); out_.z = 0
+            o_ = p + Vector((0, 0, -0.003))
+            L = drop
+            for t in [set_bvh] + bv:
+                h = t.ray_cast(o_, Vector((0, 0, -1)), drop + gap)
+                if h[0] is not None: L = min(L, max(0.0, h[3] - gap))
+            pts.append([p + Vector((0, 0, -L * j / rows)) for j in range(rows + 1)])
+        shapes[f] = pts
+    bm = bmesh.new(); V = [[bm.verts.new(shapes[frames[0]][i][j]) for j in range(rows + 1)] for i in range(n)]
+    for i in range(n - 1):
+        for j in range(rows): bm.faces.new((V[i][j], V[i + 1][j], V[i + 1][j + 1], V[i][j + 1]))
+    bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=0.004)
+    uv = bm.loops.layers.uv.new('UVMap')
+    for fc in bm.faces:
+        for l in fc.loops: l[uv].uv = ((1205 + 365 * ((l.vert.index % (rows + 1)) / rows)) / 2048, 1 - 660 / 2048)
+    me = bpy.data.meshes.new('HEMTAIL'); bm.to_mesh(me); bm.free()
+    o = bpy.data.objects.new('HEMTAIL', me); bpy.context.collection.objects.link(o)
+    o.data.materials.append(hem.data.materials[0])
+    for p_ in o.data.polygons: p_.use_smooth = False
+    nb = (rows + 1) * n; base = len(o.data.vertices)
+    o.shape_key_add(name='Basis')
+    flat0 = [q for col in shapes[frames[0]] for q in col]
+    for f in frames:
+        k = o.shape_key_add(name=f'f{f}', from_mix=False)
+        flat = [q for col in shapes[f] for q in col]
+        for vi in range(base): k.data[vi].co = o.data.vertices[vi].co + (flat[vi % nb] - flat0[vi % nb])
+        for ff, val in ((f - 1, 0.0), (f, 1.0), (f + 1, 0.0)):
+            k.value = val; k.keyframe_insert('value', frame=ff)
+        for fc in o.data.shape_keys.animation_data.action.fcurves:
+            for kp in fc.keyframe_points: kp.interpolation = 'CONSTANT'
+    return o
+
 def man(dress):
     arm, meshes, objs = load_man()
     sb._rest(arm); bare_legs(arm, meshes)
@@ -389,13 +453,18 @@ def build(shot):
             ph.matrix_world = M; ph.keyframe_insert('location', frame=f); ph.keyframe_insert('rotation_quaternion', frame=f)
         faces.key(meshes, 1, 'neutral'); faces.key(meshes, 12, 'blink'); faces.key(meshes, 16, 'neutral')
         faces.key(meshes, JOLT, 'shocked'); faces.key(meshes, JOLT + 7, 'scream')
+        cloth.append(modesty_curtain(cloth[0], meshes, allf, S['set']))
         out['men'].append(dict(arm=arm, meshes=meshes, cloth=cloth, res=res, held=[ph], seat=True))
         out['props'] += [ph]
         # camera
-        if shot == '1':      # FOCUS his feet: low on the floor, slow creep in (push)
+        if shot == '1':      # FOCUS him on the toilet: full frontal, eye-ish height, slow push in
+            hz = {}
+            for f in frames: sc.frame_set(f); hz[f] = wpos(arm, 'Head').z
             for f in frames:
-                u = ease_out((f - F0) / (F1 - F0 + 8))
-                put_cam(cam, f, Vector((4.05, 3.02, 0.07)).lerp(Vector((3.92, 3.16, 0.065)), u), Vector((3.30, 3.56, 0.09)), 40)
+                u = ease_out((f - F0) / (F1 - F0 + 8)); w = ss((f - JOLT) / 6.0)     # the jolt: back off + tilt up with his head
+                loc = Vector((4.18, 3.53, 0.78)).lerp(Vector((3.98, 3.53, 0.76)), u) + Vector((0.32, 0, 0.18)) * w
+                look = Vector((2.90, 3.53, 0.66)).lerp(Vector((2.90, 3.53, hz[f] - 0.28)), w)
+                put_cam(cam, f, loc, look, 22)
         else:                # FOCUS his face: crane up following the jolt
             hs = []
             for f in frames: sc.frame_set(f); hs.append(wpos(arm, 'Head').copy())

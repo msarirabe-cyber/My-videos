@@ -110,7 +110,7 @@ if not (1.65 <= R['info']['height_m'] <= 1.90): fail('height', 0, R['info']['hei
 
 hist = {'bones': {}, 'cam': [], 'snake': [], 'foot': {}}
 sn = out['snake']
-focus_obj = {'1': 'feet', '1b': 'head', '2': 'head', '3': 'eyes', '4': 'snakehead', '5': 'fist', '6a': 'snakehead', '6b': 'ring'}[SHOT]
+focus_obj = {'1': 'head', '1b': 'head', '2': 'head', '3': 'eyes', '4': 'snakehead', '5': 'fist', '6a': 'snakehead', '6b': 'ring'}[SHOT]
 prev_snake = None
 for f in frames:
     sc.frame_set(f); dg = bpy.context.evaluated_depsgraph_get()
@@ -270,7 +270,7 @@ for f in frames:
             if not (0 <= v.x <= 1 and 0 <= v.y <= 1 and v.z > 0): continue
             d = Vector(p) - cpos; hit, loc, n_, i_, ob, mx = sc.ray_cast(dg, cpos, d.normalized(), distance=d.length - 0.004)
             if not hit: fail('modesty_crotch_visible', f); break
-        if SHOT == '1':   # feet shot: no skin above the knees in frame
+        if False:   # (owner override: shot 1 is now a full frontal of him on the toilet, not a feet shot)
             kz = max((Wm @ arm.pose.bones['Calf_' + s].head).z for s in ('L', 'R'))
             above = body[(body[:, 2] > kz + 0.03)]
             for p in above[::3]:
