@@ -278,8 +278,10 @@ for f in frames:
         for p in crotch:
             v = world_to_camera_view(sc, cam, Vector(p))
             if not (0 <= v.x <= 1 and 0 <= v.y <= 1 and v.z > 0): continue
-            d = Vector(p) - cpos; hit, loc, n_, i_, ob, mx = sc.ray_cast(dg, cpos, d.normalized(), distance=d.length - 0.004)
-            if not hit: fail('modesty_crotch_visible', f); break
+            # covered = the first thing on the camera ray is cloth/prop in front of the point (however close), or skin
+            # more than 4 mm in front of it (closer skin hits are the point's own surface)
+            d = Vector(p) - cpos; hit, loc, n_, i_, ob, mx = sc.ray_cast(dg, cpos, d.normalized(), distance=d.length - 0.0005)
+            if not hit or (ob is not None and ob.name in [o_.name for o_ in m['meshes']] and (loc - cpos).length > d.length - 0.004): fail('modesty_crotch_visible', f); break
         if False:   # (owner override: shot 1 is now a full frontal of him on the toilet, not a feet shot)
             kz = max((Wm @ arm.pose.bones['Calf_' + s].head).z for s in ('L', 'R'))
             above = body[(body[:, 2] > kz + 0.03)]

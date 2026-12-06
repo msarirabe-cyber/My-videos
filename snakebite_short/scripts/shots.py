@@ -320,7 +320,32 @@ def hand_snake_gap(masks, snake):
         e.to_mesh_clear()
     return best
 
-def settle_contact(masks, snake, frames, move, want=0.0014, passes=4, sigma=1.5):
+def finger_fit(arm, meshes, side, snake, frames, lower, upper, steps=(1.0, 0.85, 0.7, 0.55, 0.4, 0.25, 0.1, 0.0), tol=0.0005):
+    """the fist closes only as far as the snake lets it: per frame the largest finger curl (fraction of lower/upper
+    degrees) with no finger skin inside the snake, smoothed over time (no finger shake), keyed"""
+    sc = bpy.context.scene; names = ('Lower_Fingers_' + side, 'Upper_Fingers_' + side)
+    fm = []
+    for o in meshes:
+        gi = {o.vertex_groups[n].index for n in names if n in o.vertex_groups}
+        idx = [v.index for v in o.data.vertices if v.groups and max(v.groups, key=lambda x: x.weight).group in gi]
+        if idx: fm.append((o, idx))
+    def setc(k):
+        for n, d in zip(names, (lower, upper)):
+            pb = arm.pose.bones[n]; pb.rotation_mode = 'XYZ'; pb.rotation_euler = (math.radians(d * k), 0, 0)
+    ks = []
+    for f in frames:
+        sc.frame_set(f); best = steps[-1]
+        for k in steps:
+            setc(k); bpy.context.view_layer.update()
+            if hand_snake_gap(fm, snake)[0] >= -tol: best = k; break
+        ks.append(best)
+    env = [min(ks[max(0, i - 4):i + 5]) for i in range(len(ks))]          # open a little early, close a little late
+    sm = smooth_vecs([Vector((e_, 0, 0)) for e_ in env], 3.0)
+    for f, v in zip(frames, sm):
+        sc.frame_set(f); setc(v.x)
+        for n in names: arm.pose.bones[n].keyframe_insert('rotation_euler', frame=f)
+
+def settle_contact(masks, snake, frames, move, want=0.0014, passes=4, sigma=1.5, clear_only=False):
     """the hand skin TOUCHES the snake (0-3 mm, never inside): measure the error on every frame, smooth the
     corrections over time (so the hand never shakes), apply, repeat. move(f, vec) shifts the hand by vec on frame f
     (or the snake by -vec) and re-keys it."""
@@ -329,7 +354,7 @@ def settle_contact(masks, snake, frames, move, want=0.0014, passes=4, sigma=1.5)
         corr = []
         for f in frames:
             sc.frame_set(f); sd, n = hand_snake_gap(masks, snake)
-            corr.append(Vector((0, 0, 0)) if sd > 5 else n * (want - sd))
+            corr.append(Vector((0, 0, 0)) if sd > 5 or (clear_only and sd >= want) else n * (want - sd))
         sm = smooth_vecs(corr, sigma)
         if max(c.length for c in corr) < 0.0008: break
         for f, c in zip(frames, sm): move(f, c)
@@ -338,6 +363,7 @@ def settle_contact(masks, snake, frames, move, want=0.0014, passes=4, sigma=1.5)
     for f in frames:
         sc.frame_set(f); sd, n = hand_snake_gap(masks, snake)
         if sd > 5: continue
+        if clear_only and sd >= want: continue
         c = n * (want - sd)
         if c.length > 0.0015: c = c.normalized() * 0.0015
         if c.length > 0.0003: move(f, c)
@@ -498,11 +524,12 @@ def build(shot):
             for f in frames: sc.frame_set(f); hz[f] = wpos(arm, 'Head').z
             zs = np.array([hz[f] for f in frames]); idx = np.arange(len(zs))      # smoothed: the camera never shakes with the head
             for i, f in enumerate(frames): w_ = np.exp(-0.5 * ((idx - i) / 3.0) ** 2); hz[f] = float((w_ * zs).sum() / w_.sum())
+            L_, K_ = [], []
             for f in frames:
-                u = ease_out((f - F0) / (F1 - F0 + 8)); w = ss((f - JOLT) / 6.0)     # the jolt: back off + tilt up with his head
-                loc = Vector((4.18, 3.53, 0.78)).lerp(Vector((3.98, 3.53, 0.76)), u) + Vector((0.32, 0, 0.18)) * w
-                look = Vector((2.90, 3.53, 0.66)).lerp(Vector((2.90, 3.53, hz[f] - 0.28)), w)
-                put_cam(cam, f, loc, look, 22)
+                u = ease_out((f - F0) / (F1 - F0 + 8)); w = ss((f - JOLT) / 8.0)     # the jolt: back off + tilt up with his head
+                L_.append(Vector((4.18, 3.53, 0.78)).lerp(Vector((3.98, 3.53, 0.76)), u) + Vector((0.32, 0, 0.18)) * w)
+                K_.append(Vector((2.90, 3.53, 0.66)).lerp(Vector((2.90, 3.53, hz[f] - 0.28)), w))
+            for f, loc, look in zip(frames, smooth_vecs(L_, 3.0), smooth_vecs(K_, 3.0)): put_cam(cam, f, loc, look, 22)
         else:                # FOCUS his face: crane up following the jolt
             hs = []
             for f in frames: sc.frame_set(f); hs.append(wpos(arm, 'Head').copy())
@@ -748,6 +775,12 @@ def build(shot):
         mR, mL = _hand_masks(meshes, 'R'), _hand_masks(meshes, 'L')
         for ik, ms in ((ikR, mR), (ikL, mL)):
             floor_clamp(ik, ms); settle_contact(ms, sn, held, mover(ik, ms), passes=8)
+        finger_fit(arm, meshes, 'R', sn, held, 60, 70); finger_fit(arm, meshes, 'L', sn, held, 5, 10)
+        after = [f for f in allf if fr(16.85) <= f < POP + 2]       # let go: the hands only stay clear of the snake
+        finger_fit(arm, meshes, 'R', sn, after, 60, 70); finger_fit(arm, meshes, 'L', sn, after, 5, 10)
+        for ik, ms in ((ikR, mR), (ikL, mL)):
+            settle_contact(ms, sn, held, mover(ik, ms), passes=4)
+            settle_contact(ms, sn, after, mover(ik, ms), want=0.003, passes=6, clear_only=True)
         # sparkle puff
         out['props'] += make_sparkle(Vector((mouth.x - 0.03, mouth.y, fz + 0.04)), POP)
         if shot == '6a':     # line-follow: slide low along the ring/tail to the snake's mouth
