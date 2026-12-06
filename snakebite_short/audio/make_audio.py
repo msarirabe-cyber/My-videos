@@ -85,22 +85,22 @@ while tm < DUR:
     if i % 4 == 0: put(MUS, keys(chords[(i // 4) % 4]), tm, 0.035)
     put(MUS, pizz(bassl[(i // 4) % 4] * (1.5 if i % 4 == 2 else 1.0)), tm, 0.05, 0.1 if i % 2 else -0.1)
     i += 1; tm += beat
-def ps1_voice(V, rate=11025, bits=7):
-    """owner: PS1 voice, HEAVY - phone-band EQ, crude sample-and-hold down to 11 kHz (aliasing crunch), 7-bit
+def ps1_voice(V, rate=16000, bits=9):
+    """owner: PS1 voice, heavy but a notch lighter - band EQ, crude sample-and-hold down to 16 kHz (aliasing crunch), 9-bit
     quantize, soft clip, short SPU-style room echo, gentle top roll-off; same loudness as the clean voice"""
     out = np.zeros_like(V); n = len(V)
     idx = np.minimum((np.floor(np.arange(n) * rate / SR) * SR / rate).astype(int), n - 1)
     q = 2 ** (bits - 1) - 1
     for c in range(V.shape[1]):
-        x = band(V[:, c], 220, 3400)
+        x = band(V[:, c], 160, 4800)
         pk = np.abs(x).max() + 1e-9; x = x / pk
-        x = x[idx]                                   # sample-and-hold at 11025 Hz
-        x = np.round(x * q) / q                      # 7-bit steps
-        x = np.tanh(2.2 * x) / np.tanh(2.2)          # crunchy soft clip
+        x = x[idx]                                   # sample-and-hold at 16 kHz
+        x = np.round(x * q) / q                      # 9-bit steps
+        x = np.tanh(1.6 * x) / np.tanh(1.6)          # crunchy soft clip
         wet = np.zeros_like(x)
-        for dms, g in ((47, 0.22), (83, 0.15), (131, 0.10), (197, 0.06)):
+        for dms, g in ((47, 0.14), (83, 0.09), (131, 0.06), (197, 0.035)):
             d = int(dms * SR / 1000); wet[d:] += x[:-d] * g
-        x = band(x + wet, 120, 6500)
+        x = band(x + wet, 100, 7500)
         out[:, c] = x
     r0 = np.sqrt(np.mean(V ** 2)) + 1e-12; r1 = np.sqrt(np.mean(out ** 2)) + 1e-12
     return out * (r0 / r1)
