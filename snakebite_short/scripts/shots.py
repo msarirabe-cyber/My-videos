@@ -819,7 +819,7 @@ def build(shot):
                 o_ = ss((f - rel + 1) / 4.0)
                 for n, a0 in zip(names, k0):
                     pb = arm.pose.bones[n]; pb.rotation_euler = (a0 * (1 - 0.95 * o_), 0, 0); pb.keyframe_insert('rotation_euler', frame=f)
-        lift = {f: 0.06 * ss((f - rel + 1) / 6.0) for f in after}       # ... and the hands lift up off the snake
+        lift = {f: 0.025 * ss((f - rel + 1) / 6.0) for f in after}       # ... and the hands lift up off the snake
         for ik in (ikR, ikL):
             for f in after:
                 for o_ in (ik[0], ik[2]):
