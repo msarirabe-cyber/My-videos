@@ -9,6 +9,8 @@ from bpy_extras.object_utils import world_to_camera_view
 
 a = sys.argv[sys.argv.index('--') + 1:]; SHOT, OUT = a[0], a[1]
 out = shots.build(SHOT); shots.ps1_pass(out)
+bpy.context.scene.render.resolution_x, bpy.context.scene.render.resolution_y = 270, 480   # framing checks in the video's own 9:16 frame (factory default is 16:9)
+bpy.context.scene.render.resolution_percentage = 100
 sc = bpy.context.scene; F0, F1 = shots.CUTS[SHOT]; frames = list(range(F0, F1 + 1))
 cam = out['cam']; fz = out['floor_z']
 R = {'shot': SHOT, 'frames': [F0, F1], 'n': len(frames), 'fail': {}, 'info': {}, 'intended': {}}
@@ -263,7 +265,15 @@ for f in frames:
                 if dl > 0.003: fail('guide_fingertips_not_touching', f, dl)
         # MODESTY: hip/crotch vertices (Stomach-weighted, below the belt) must never be visible to the camera
         labs = m['labels']
-        crotch = body[np.array([l == 'Hips' for l in labs]) & (body[:, 2] < (Wm @ arm.pose.bones['Stomach'].head).z + 0.02)]
+        # 'below the belt' on the BODY (rest-pose height under the hip bone + 2 cm), not in world height: leaning
+        # forward drops the sweater-covered belly below the hip bone's world height, and that is not the crotch
+        if 'below_belt' not in m:
+            Ai = arm.matrix_world.inverted(); bz = arm.data.bones['Stomach'].head_local.z; rz = []
+            for o in m['meshes']:
+                A = Ai @ o.matrix_world
+                rz += [(A @ v.co).z for v in o.data.vertices]
+            m['below_belt'] = np.array(rz) < bz + 0.02
+        crotch = body[np.array([l == 'Hips' for l in labs]) & m['below_belt']]
         cpos = cam.matrix_world.translation
         for p in crotch:
             v = world_to_camera_view(sc, cam, Vector(p))

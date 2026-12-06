@@ -28,7 +28,7 @@ def smooth_vecs(vs, sigma=3.0):
         w = np.exp(-0.5 * ((idx - i) / sigma) ** 2); out[i] = (w[:, None] * a).sum(0) / w.sum()
     return [Vector(x) for x in out]
 
-def modesty_curtain(hem, meshes, frames, set_objs, drop=0.26, gap=0.012, arc=55):
+def modesty_curtain(hem, meshes, frames, set_objs, drop=0.26, gap=0.012, arc=68):
     """the long shirt's front tail: a knit curtain hanging straight down from the front hem edge (between the knees)
     to just above the seat / bowl / skin below it, so a frontal camera never sees into his lap. Shape per frame
     (one shape key per frame, constant), columns stop 12 mm above whatever is under them."""
@@ -56,7 +56,11 @@ def modesty_curtain(hem, meshes, frames, set_objs, drop=0.26, gap=0.012, arc=55)
         sc.frame_set(f); dg = bpy.context.evaluated_depsgraph_get()
         e = hem.evaluated_get(dg); me = e.to_mesh(); M = e.matrix_world
         top = [M @ me.vertices[i].co for i in idx]; e.to_mesh_clear()
-        bv = [BVHTree.FromObject(b, dg) for b in meshes if b.type == 'MESH']
+        bv = []                       # skin in WORLD space (FromObject would give object-local coordinates)
+        for b in meshes:
+            if b.type != 'MESH': continue
+            e = b.evaluated_get(dg); me = e.to_mesh(); Mb = e.matrix_world
+            bv.append(BVHTree.FromPolygons([Mb @ v.co for v in me.vertices], [list(p_.vertices) for p_ in me.polygons])); e.to_mesh_clear()
         cen = sum(top, Vector()) / n
         pts = []
         for p in top:
@@ -66,37 +70,70 @@ def modesty_curtain(hem, meshes, frames, set_objs, drop=0.26, gap=0.012, arc=55)
             for t in [set_bvh] + bv:
                 h = t.ray_cast(o_, Vector((0, 0, -1)), drop + gap)
                 if h[0] is not None: L = min(L, max(0.0, h[3] - gap))
-            pts.append([p + Vector((0, 0, -L * j / rows)) for j in range(rows + 1)])
+            col = [p + Vector((0, 0, -L * j / rows)) for j in range(rows + 1)]
+            if out_.length > 1e-6: col[0] = p + Vector((0, 0, 0.025)) + out_.normalized() * 0.006   # top tucked up under the sweater edge (no crease shows between)
+            pts.append(col)
         shapes[f] = pts
     bm = bmesh.new(); V = [[bm.verts.new(shapes[frames[0]][i][j]) for j in range(rows + 1)] for i in range(n)]
     for i in range(n - 1):
         for j in range(rows): bm.faces.new((V[i][j], V[i + 1][j], V[i + 1][j + 1], V[i][j + 1]))
-    bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=0.004)
     uv = bm.loops.layers.uv.new('UVMap')
     for fc in bm.faces:
-        for l in fc.loops: l[uv].uv = ((1205 + 365 * ((l.vert.index % (rows + 1)) / rows)) / 2048, 1 - 660 / 2048)
+        for l in fc.loops: l[uv].uv = ((1205 + 365 * ((l.vert.index // (rows + 1)) / max(1, n - 1))) / 2048, 1 - 660 / 2048)
     me = bpy.data.meshes.new('HEMTAIL'); bm.to_mesh(me); bm.free()
     o = bpy.data.objects.new('HEMTAIL', me); bpy.context.collection.objects.link(o)
     o.data.materials.append(hem.data.materials[0])
     for p_ in o.data.polygons: p_.use_smooth = False
     nb = (rows + 1) * n; base = len(o.data.vertices)
     o.shape_key_add(name='Basis')
-    flat0 = [q for col in shapes[frames[0]] for q in col]
+    assert base == nb                 # one-sided sheet (rendered double-sided): vertex i*(rows+1)+j = column i, row j
     for f in frames:
         k = o.shape_key_add(name=f'f{f}', from_mix=False)
         flat = [q for col in shapes[f] for q in col]
-        for vi in range(base): k.data[vi].co = o.data.vertices[vi].co + (flat[vi % nb] - flat0[vi % nb])
+        for vi in range(base): k.data[vi].co = flat[vi]
         for ff, val in ((f - 1, 0.0), (f, 1.0), (f + 1, 0.0)):
             k.value = val; k.keyframe_insert('value', frame=ff)
         for fc in o.data.shape_keys.animation_data.action.fcurves:
             for kp in fc.keyframe_points: kp.interpolation = 'CONSTANT'
     return o
 
+def make_briefs(arm, meshes, mat, up=0.04, off=0.008):
+    """modesty layer under the long shirt: a copy of the skin of his lap (Stomach-weighted faces below the belt, front
+    and sides; not the seat side), skinned with the body's own weights and pushed 8 mm out along the normals - it
+    follows every move of the skin exactly, so no camera angle ever sees the crotch. Shirt fabric (dark knit)."""
+    sb._rest(arm); sz = (arm.matrix_world @ arm.pose.bones['Stomach'].head).z + up
+    out_ = []
+    for b in meshes:
+        if b.type != 'MESH': continue
+        gi = {g.index: g.name for g in b.vertex_groups}
+        Mb = b.matrix_world
+        sel = set()
+        for v in b.data.vertices:
+            if not v.groups: continue
+            g = gi.get(max(v.groups, key=lambda e: e.weight).group, '')
+            if g == 'Stomach' and (Mb @ v.co).z < sz: sel.add(v.index)
+        if not sel: continue
+        o = b.copy(); o.data = b.data.copy(); o.name = 'BRIEFS'; bpy.context.collection.objects.link(o)
+        if o.data.shape_keys: o.shape_key_clear()
+        bm = bmesh.new(); bm.from_mesh(o.data)
+        R3 = Mb.to_3x3()
+        kill = [f for f in bm.faces if not any(v.index in sel for v in f.verts)]   # (front, sides and under; the seat side too - it is 8 mm off the skin)
+        bmesh.ops.delete(bm, geom=kill, context='FACES')
+        bm.to_mesh(o.data); bm.free()
+        for md in list(o.modifiers):
+            if md.type != 'ARMATURE': o.modifiers.remove(md)
+        o.data.materials.clear(); o.data.materials.append(mat)
+        for p_ in o.data.polygons: p_.material_index = 0
+        d = o.modifiers.new('out', 'DISPLACE'); d.direction = 'NORMAL'; d.mid_level = 0.0; d.strength = off
+        out_.append(o)
+    return out_
+
 def man(dress):
     arm, meshes, objs = load_man()
     sb._rest(arm); bare_legs(arm, meshes)
     cloth = make_hem(arm, meshes, dress); pants = make_pants_down(arm, meshes); sb.keep_outside(pants, meshes)
-    return arm, meshes, objs, [cloth, pants]
+    br = make_briefs(arm, meshes, cloth.data.materials[0])
+    return arm, meshes, objs, [cloth, pants] + br
 
 def fist(arm, side, frames, lower=75, upper=85):
     for f in frames:
@@ -425,15 +462,15 @@ def build(shot):
         # right foot 2 frames after the left), so the planted feet never force the knees to bend backward
         for k_, s_ in enumerate(('L', 'R')):
             t_ = bpy.data.objects['LEG_T_' + s_]; c_ = arm.pose.bones['Calf_' + s_].constraints[-1]
-            f0_ = CUTS['1b'][0] + 10 * k_; steps = [f for f in allf if f >= f0_]     # in shot 1b (the feet shot keeps them planted), one foot after the other
+            f0_ = CUTS['1b'][0] + 4 * k_; steps = [f for f in allf if f >= f0_]     # in shot 1b (the feet shot keeps them planted), one foot after the other
             c_.mute = True; mo = {}
             for f in steps: sc.frame_set(f); mo[f] = (arm.matrix_world @ arm.pose.bones['Calf_' + s_].tail).copy()
             c_.mute = False
             mv = smooth_vecs([mo[f] for f in steps], 2.0); mo = dict(zip(steps, mv))
             for f in steps:
-                sc.frame_set(f); cur = t_.location.copy(); u = ss((f - f0_) / 12.0)
-                goal = Vector((max(mo[f].x, 3.27), mo[f].y, cur.z))     # stays in front of the bowl (jeans clear of it)
-                t_.location = cur.lerp(goal, u) + Vector((0, 0, 0.03 * math.sin(math.pi * min(1.0, (f - f0_) / 12.0))))
+                sc.frame_set(f); cur = t_.location.copy(); u = ss((f - f0_) / 16.0)
+                goal = Vector((max(mo[f].x, 3.38), mo[f].y, cur.z))     # stays in front of the bowl (jeans clear of it)
+                t_.location = cur.lerp(goal, u) + Vector((0, 0, 0.008 * math.sin(math.pi * min(1.0, (f - f0_) / 16.0)) ** 2))
                 t_.keyframe_insert('location', frame=f)
         # 4) surprise: from the jolt his hands (with the phone) come UP toward the chest, clear of the rising thighs
         side_, fwd_, hip_ = B.body_axes(arm, JOLT)
@@ -444,7 +481,7 @@ def build(shot):
             for f, v in zip(allf, vs): wr[f][s_] = v
         for s_ in ('L', 'R'):
             sg = 1 if s_ == 'R' else -1      # body_axes' side points to his RIGHT (as in shot 6): elbows out to their own side
-            ik_arm(arm, s_, allf, lambda f, s_=s_, sg=sg: wr[f][s_] + (Vector((0, 0, 0.10)) + fwd_ * 0.20 + side_ * sg * 0.05) * ss((f - JOLT) / 6.0),
+            ik_arm(arm, s_, allf, lambda f, s_=s_, sg=sg: wr[f][s_] + (Vector((0, 0, 0.16)) + fwd_ * 0.20 + side_ * sg * 0.10) * ss((f - JOLT + 1) / 4.0),
                    lambda f, sg=sg: hip_ + side_ * sg * 1.0 - fwd_ * 0.3 - Vector((0, 0, 0.1)), infl=lambda f: ss((f - JOLT + 1) / 5.0))
         fist(arm, 'R', allf, 35, 45); fist(arm, 'L', allf, 20, 25)
         ph = make_phone(); ph.rotation_mode = 'QUATERNION'
@@ -453,13 +490,14 @@ def build(shot):
             ph.matrix_world = M; ph.keyframe_insert('location', frame=f); ph.keyframe_insert('rotation_quaternion', frame=f)
         faces.key(meshes, 1, 'neutral'); faces.key(meshes, 12, 'blink'); faces.key(meshes, 16, 'neutral')
         faces.key(meshes, JOLT, 'shocked'); faces.key(meshes, JOLT + 7, 'scream')
-        cloth.append(modesty_curtain(cloth[0], meshes, allf, S['set']))
         out['men'].append(dict(arm=arm, meshes=meshes, cloth=cloth, res=res, held=[ph], seat=True))
         out['props'] += [ph]
         # camera
         if shot == '1':      # FOCUS him on the toilet: full frontal, eye-ish height, slow push in
             hz = {}
             for f in frames: sc.frame_set(f); hz[f] = wpos(arm, 'Head').z
+            zs = np.array([hz[f] for f in frames]); idx = np.arange(len(zs))      # smoothed: the camera never shakes with the head
+            for i, f in enumerate(frames): w_ = np.exp(-0.5 * ((idx - i) / 3.0) ** 2); hz[f] = float((w_ * zs).sum() / w_.sum())
             for f in frames:
                 u = ease_out((f - F0) / (F1 - F0 + 8)); w = ss((f - JOLT) / 6.0)     # the jolt: back off + tilt up with his head
                 loc = Vector((4.18, 3.53, 0.78)).lerp(Vector((3.98, 3.53, 0.76)), u) + Vector((0.32, 0, 0.18)) * w
