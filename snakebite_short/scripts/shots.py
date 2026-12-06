@@ -79,7 +79,7 @@ def modesty_curtain(hem, meshes, frames, set_objs, drop=0.26, gap=0.012, arc=68)
         for j in range(rows): bm.faces.new((V[i][j], V[i + 1][j], V[i + 1][j + 1], V[i][j + 1]))
     uv = bm.loops.layers.uv.new('UVMap')
     for fc in bm.faces:
-        for l in fc.loops: l[uv].uv = ((1205 + 365 * ((l.vert.index // (rows + 1)) / max(1, n - 1))) / 2048, 1 - 660 / 2048)
+        for l in fc.loops: l[uv].uv = ((1205 + 365 * ((l.vert.index % (rows + 1)) / rows)) / 2048, 1 - 660 / 2048)
     me = bpy.data.meshes.new('HEMTAIL'); bm.to_mesh(me); bm.free()
     o = bpy.data.objects.new('HEMTAIL', me); bpy.context.collection.objects.link(o)
     o.data.materials.append(hem.data.materials[0])
@@ -549,6 +549,7 @@ def build(shot):
             ph.matrix_world = M; ph.keyframe_insert('location', frame=f); ph.keyframe_insert('rotation_quaternion', frame=f)
         faces.key(meshes, 1, 'neutral'); faces.key(meshes, 12, 'blink'); faces.key(meshes, 16, 'neutral')
         faces.key(meshes, JOLT, 'shocked'); faces.key(meshes, JOLT + 7, 'scream')
+        cloth.append(modesty_curtain(cloth[0], meshes, allf, S['set']))     # the long shirt's front tail over the lap (the shorts under it are the safety layer)
         out['men'].append(dict(arm=arm, meshes=meshes, cloth=cloth, res=res, held=[ph], seat=True))
         out['props'] += [ph]
         # camera

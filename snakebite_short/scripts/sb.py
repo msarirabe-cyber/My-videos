@@ -288,7 +288,7 @@ def make_hem(arm, meshes, kind='sweater'):
     hipsz = (arm.matrix_world @ arm.pose.bones['Stomach'].head).z
     thl = arm.matrix_world @ arm.pose.bones['Thigh_L'].head; thr = arm.matrix_world @ arm.pose.bones['Thigh_R'].head
     kl = arm.matrix_world @ arm.pose.bones['Calf_L'].head
-    if kind == 'sweater': z_top, z_bot, z_back, margin = hipsz + 0.02, kl.z + 0.42 * (hipsz - kl.z), hipsz - 0.04, 0.02   # owner: long shirt to mid-thigh, bare thighs below
+    if kind == 'sweater': z_top, z_bot, z_back, margin = hipsz + 0.02, kl.z + 0.42 * (hipsz - kl.z), hipsz + 0.005, 0.02   # back edge at the hip, never down on the seat; owner: long shirt to mid-thigh, bare thighs below
     else: z_top, z_bot, z_back, margin = hipsz + 0.02, kl.z + 0.18, kl.z + 0.18, TOWEL_MARGIN[0]   # towel: loose and a bit shorter, so bending/kneeling never pushes skin through it
     seg, rows = 32, 10
     bvh = _body_bvh(meshes)
