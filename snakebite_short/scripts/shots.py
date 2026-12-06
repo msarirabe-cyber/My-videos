@@ -813,6 +813,20 @@ def build(shot):
         after = [f for f in allf if fr(16.85) <= f < POP + 2]       # let go: the hands only stay clear of the snake
         both = held + after                                          # one continuous fit (no jump at the let-go)
         finger_fit(arm, meshes, 'R', sn, both, 60, 70); finger_fit(arm, meshes, 'L', sn, both, 5, 10)
+        rel = fr(16.85)
+        for s_, (lo_, up_) in (('R', (60, 70)), ('L', (5, 10))):     # let go: the fingers open from where they were
+            names = ('Lower_Fingers_' + s_, 'Upper_Fingers_' + s_)
+            sc.frame_set(rel - 1); k0 = [arm.pose.bones[n].rotation_euler.x for n in names]
+            for f in after:
+                o_ = ss((f - rel + 1) / 7.0)
+                for n, a0 in zip(names, k0):
+                    pb = arm.pose.bones[n]; pb.rotation_euler = (a0 * (1 - 0.85 * o_), 0, 0); pb.keyframe_insert('rotation_euler', frame=f)
+        lift = {f: 0.05 * ss((f - rel + 1) / 9.0) for f in after}       # ... and the hands lift up off the snake
+        for ik in (ikR, ikL):
+            for f in after:
+                for o_ in (ik[0], ik[2]):
+                    if o_ is None: continue
+                    sc.frame_set(f); o_.location = o_.location + Vector((0, 0, lift[f])); o_.keyframe_insert('location', frame=f)
         for ik, ms in ((ikR, mR), (ikL, mL)):
             settle_contact(ms, sn, both, mover(ik, ms), passes=6, sigma=2.0, clear_only=set(after))
         # sparkle puff
