@@ -622,7 +622,6 @@ def build(shot):
                 put_cam(cam, f, Vector((3.30, 3.30, 0.52)).lerp(Vector((3.30, 3.76, 0.52)), u), hp.lerp(hp + Vector((0, 0, 0.05)), 0.5), 30)
 
     if shot == '5':
-        sb.TOWEL_MARGIN[0] = 0.065                           # roomier towel: the thighs close in as he pulls
         arm, meshes, objs, cloth = man('towel')
         def seq():
             q = mocap.Sequence(fps=FPS); q.add('drag_heavy', start=2.3, end=4.0); return q
@@ -636,11 +635,10 @@ def build(shot):
             sc.frame_set(f); return arm.matrix_world @ arm.pose.bones['Calf_L'].head
         kn = {f: knee(f).copy() for f in frames}
         knv = smooth_vecs([kn[f] for f in frames], 2.0); kn = dict(zip(frames, knv))
-        ik_arm(arm, 'L', frames, lambda f: kn[f] + Vector((0, 0, 0.03)) + fwd * 0.03 - side * 0.14,   # hand on the OUTSIDE of the knee: arm clear of the towel and the bowl
+        ik_arm(arm, 'L', frames, lambda f: kn[f] + Vector((0, 0, 0.05)) + fwd * 0.03 - side * 0.17,   # hand on the OUTSIDE of the knee: arm clear of the towel and the bowl
                lambda f: hip - side * 0.6 + Vector((0, 0, 0.2)) - fwd * 0.3, aim_fn=lambda f: kn[f] + fwd * 0.12 - Vector((0, 0, 0.10)),
                infl=lambda f: 1.0, aim_infl=0.6)
         fist(arm, 'R', frames); fist(arm, 'L', frames, 12, 15)
-        body_clear_of(arm, meshes, S['bowl'], frames)          # no fingertip inside the bowl
         faces.key(meshes, F0, 'angry')
         sn = Snake(2.4); out['snake'] = sn
         ps1.wobble([sn.mesh], SNAKE_SNAP)
@@ -810,7 +808,7 @@ def build(shot):
         mR, mL = _hand_masks(meshes, 'R'), _hand_masks(meshes, 'L')
         for ik, ms in ((ikR, mR), (ikL, mL)):
             floor_clamp(ik, ms); settle_contact(ms, sn, held, mover(ik, ms), passes=8)
-        after = [f for f in allf if fr(16.85) <= f < POP + 2]       # let go: the hands only stay clear of the snake
+        after = [f for f in allf if f >= fr(16.85)]       # let go: the hands only stay clear of the snake
         both = held + after                                          # one continuous fit (no jump at the let-go)
         finger_fit(arm, meshes, 'R', sn, both, 60, 70); finger_fit(arm, meshes, 'L', sn, both, 5, 10)
         rel = fr(16.85)
@@ -818,10 +816,10 @@ def build(shot):
             names = ('Lower_Fingers_' + s_, 'Upper_Fingers_' + s_)
             sc.frame_set(rel - 1); k0 = [arm.pose.bones[n].rotation_euler.x for n in names]
             for f in after:
-                o_ = ss((f - rel + 1) / 7.0)
+                o_ = ss((f - rel + 1) / 4.0)
                 for n, a0 in zip(names, k0):
-                    pb = arm.pose.bones[n]; pb.rotation_euler = (a0 * (1 - 0.85 * o_), 0, 0); pb.keyframe_insert('rotation_euler', frame=f)
-        lift = {f: 0.05 * ss((f - rel + 1) / 9.0) for f in after}       # ... and the hands lift up off the snake
+                    pb = arm.pose.bones[n]; pb.rotation_euler = (a0 * (1 - 0.95 * o_), 0, 0); pb.keyframe_insert('rotation_euler', frame=f)
+        lift = {f: 0.06 * ss((f - rel + 1) / 6.0) for f in after}       # ... and the hands lift up off the snake
         for ik in (ikR, ikL):
             for f in after:
                 for o_ in (ik[0], ik[2]):
