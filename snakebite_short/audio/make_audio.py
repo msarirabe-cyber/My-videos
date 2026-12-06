@@ -108,7 +108,7 @@ V = load_voice()
 if os.environ.get('PS1_VOICE', 'heavy') == 'heavy': V = ps1_voice(V)
 venv = np.abs(V[:, 0]); k = int(0.15 * SR); venv = np.convolve(venv, np.ones(k) / k, 'same')
 duck = 1 - 0.5 * np.clip(venv / (venv.max() * 0.25 + 1e-9), 0, 1)
-mix = V * 2.0 + SFX + MUS * duck[:, None]
+mix = V * 2.8 + SFX + MUS * duck[:, None]          # owner: louder voice
 mix[-int(0.35 * SR):] *= np.linspace(1, 0, int(0.35 * SR))[:, None]
 mix /= max(1.0, np.abs(mix).max() / 0.95)
 out = os.path.join(HERE, 'snakebite_mix.wav')
