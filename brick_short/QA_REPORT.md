@@ -33,8 +33,8 @@ Checks in every shot: jitter of every bone and the camera (2nd difference, zigza
 - I could not get these to 0 in the time available. They are millimetres and not visible at phone size, but under the rules this scan has not passed.
 
 ## 2. Reference camera check (style/compare_reference.py)
-OUT OF RANGE, full video: still frames 4.3 % (ref <2.8), sideways speed low, fast moves every 2.3 s (ref 0.95-2.1), pull-backs 16 % (ref >17).
-OUT OF RANGE, first 4 s: sideways speed low, no fast move, hard cut at 3.42 s.
+OUT OF RANGE, full video (6 lines): still frames 5.2 % (ref <2.8), sideways speed low, fast moves every 2.6 s (ref 0.95-2.1), fast-move sharpness 1.24 (ref <1.21), pull-backs 15 % (ref >17).
+OUT OF RANGE, first 4 s (4 lines): sideways speed low, no fast move, hard cut at 3.42 s.
 
 The PLAN asks for hard cuts and calm close camera work, and CLAUDE.md section 6 says "when in doubt, slower". I improved the pull-back share (new shot-1 opening pull-back reveal) but did not force faster moves. Not all lines PASS.
 
