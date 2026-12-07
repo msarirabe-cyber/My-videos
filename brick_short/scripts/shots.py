@@ -958,7 +958,15 @@ def shot6_7(ctx, which):
     zs = smooth_vecs([Vector((0, 0, zfix[f])) for f in range(F0, F1 + 1)], 1.0)
     bake_world(r2, list(range(F0, F1 + 1)), lambda f: Matrix.Translation(zs[f - F0]) @ mat_r2(f))
     level_head(r2, range(F0, F1 + 1), max_roll=18.0)
-    hb2 = r2.pose.bones[bk.bone(r2, 'Head')]; fr_ = list(range(F0, F1 + 1))
+    fr_ = list(range(F0, F1 + 1))
+    for bn_ in ('Neck', 'Head'):       # head nearly in line with the spine (reviewer: neck read as broken)
+        pbn = r2.pose.bones[bk.bone(r2, bn_)]; qs_ = []
+        for f in fr_:
+            bpy.context.scene.frame_set(f); qs_.append(pbn.matrix_basis.to_quaternion())
+        pbn.rotation_mode = 'QUATERNION'
+        for f, q in zip(fr_, qs_):
+            pbn.rotation_quaternion = Quaternion().slerp(q, 0.3); pbn.keyframe_insert('rotation_quaternion', frame=f)
+    hb2 = r2.pose.bones[bk.bone(r2, 'Head')]
     Q = []
     for f in fr_: bpy.context.scene.frame_set(f); Q.append(np.array(hb2.rotation_quaternion))
     Q = np.array(Q)

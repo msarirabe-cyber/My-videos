@@ -5,7 +5,14 @@
   371
  ],
  "n": 68,
- "fail": {},
+ "fail": {
+  "shard_inside_R2": [
+   [
+    312,
+    0.0018
+   ]
+  ]
+ },
  "info": {
   "height_r1_m": 1.79,
   "height_r2_m": 1.76,
@@ -75,39 +82,6 @@
     344,
     345,
     346,
-    348,
-    349,
-    350,
-    351,
-    352,
-    353,
-    355,
-    356,
-    357,
-    358,
-    359,
-    360,
-    361,
-    362,
-    363,
-    364,
-    365,
-    367,
-    369
-   ]
-  },
-  "R2_head_roll_dizzy": {
-   "why": "dizzy after the hit (planned)",
-   "frames": [
-    338,
-    339,
-    340,
-    341,
-    342,
-    343,
-    344,
-    345,
-    346,
     347,
     348,
     349,
@@ -116,8 +90,20 @@
     352,
     353,
     354,
-    367,
-    368,
+    355,
+    356,
+    357,
+    358,
+    361,
+    362,
+    363,
+    364,
+    365
+   ]
+  },
+  "R2_head_roll_dizzy": {
+   "why": "dizzy after the hit (planned)",
+   "frames": [
     369,
     370,
     371
@@ -131,15 +117,17 @@
    ]
   }
  },
- "summary": {},
+ "summary": {
+  "shard_inside_R2": 1
+ },
  "intended_summary": {
   "R2_through_glass_hole": [
    "head goes into the hole (owner: the gag)",
-   54
+   52
   ],
   "R2_head_roll_dizzy": [
    "dizzy after the hit (planned)",
-   22
+   3
   ],
   "R2_tips_on_toes": [
    "he tips forward on his planted toes into the glass: the ankle swings forward, the toes stay put (R2 floor contact is scanned every frame)",
