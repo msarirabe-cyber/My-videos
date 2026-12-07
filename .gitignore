@@ -3,3 +3,8 @@ __pycache__/
 index_full.zip
 *_full.zip
 *_short/*.zip
+
+# brick_short scratch (frames, logs, test renders)
+brick_short/work/*
+!brick_short/work/contact/
+!brick_short/work/scan/
