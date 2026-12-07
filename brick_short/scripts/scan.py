@@ -101,9 +101,9 @@ landed = ctx.get('landed') or 0
 hold_frames = set()
 if SHOT == '4' and brick: hold_frames = set(f for f in frames if f > ctx['brick_grab'])
 if SHOT == '5' and brick: hold_frames = set(f for f in frames if f <= ctx['f_rel'])
-FOCUS = {'1': lambda f: Vector((GLASS_X, IMPACT_Y * 0.6, 2.45)), '2': lambda f: H(r2, 'Spine1').lerp((H(r2, 'LeftFoot') + H(r2, 'RightFoot')) / 2 + Vector((0, 0, 0.12)), 0.85 * ss(((f - 83) / 50 - 0.35) / 0.2) * (1 - ss(((f - 83) / 50 - 0.72) / 0.2))), '3': lambda f: Vector(((GLASS_X + FOREHEAD_X) / 2, IMPACT_Y, HEAD_Z)),
-         '4': lambda f: brick.matrix_world.translation, '5': lambda f: (H(r1, 'Head') if f <= ctx['f_rel'] - 6 else brick.matrix_world.translation),
-         '6': lambda f: H(r2, 'Head'), '7': lambda f: H(r2, 'Head')}[SHOT]
+FOCUS = {'1': lambda f: (H(r1, 'Head') + H(r2, 'Head')) / 2,          # owner 12-07: their faces '2': lambda f: H(r2, 'Spine1').lerp((H(r2, 'LeftFoot') + H(r2, 'RightFoot')) / 2 + Vector((0, 0, 0.12)), 0.85 * ss(((f - 83) / 50 - 0.35) / 0.2) * (1 - ss(((f - 83) / 50 - 0.72) / 0.2))), '3': lambda f: Vector(((GLASS_X + FOREHEAD_X) / 2, IMPACT_Y, HEAD_Z)),
+         '4': lambda f: brick.matrix_world.translation, '5': lambda f: brick.matrix_world.translation,     # owner 12-07: camera behind the thrower, on the brick
+         '6': lambda f: H(r2, 'Head'), '7': lambda f: (H(r2, 'Head') if f < 382 else H(r1, 'Head'))}[SHOT]
 
 hist = {k: {'pos': [], 'rot': [], 'P': [], 'low': [], 'feet': []} for k in CH}
 camh = []

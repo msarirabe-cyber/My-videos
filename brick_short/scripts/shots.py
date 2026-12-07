@@ -343,7 +343,7 @@ def r2_place_forehead(r2, m2, f, target_x=FOREHEAD_X, target_y=IMPACT_Y):
     r2.location.x += dx; r2.location.y += target_y - cy; bpy.context.view_layer.update()
 
 def make_pane():
-    return bk.Pane((IMPACT_Y, FLOOR + 1.52), r_break=0.25, n_inner=90)
+    return bk.Pane((IMPACT_Y - float(os.environ.get('PY', '-0.25')), FLOOR + 1.52), r_break=float(os.environ.get('RB', '0.6')), n_inner=110)
 
 def place_pane_static(pane):
     for c in pane.cells:
@@ -394,17 +394,16 @@ def shot1(ctx):
         u = (f - f0) / (f1 - f0); bpy.context.scene.frame_set(f)
         a = (H(r1, 'Head') + H(r2, 'Head')) / 2
         return a + Vector((lerp(1.25, 0.8, ss(u)), 0.0, lerp(0.22, 0.16, u)))
-    def look(f):
-        u = (f - f0) / (f1 - f0); return Vector((GLASS_X, IMPACT_Y * 0.6, lerp(2.45, 2.5, u)))
+    def look(f):        # their faces (owner: show faces, not backs)
+        bpy.context.scene.frame_set(f); return (H(r1, 'Head') + H(r2, 'Head')) / 2 + Vector((0, 0, -0.1))
     def loc(f):
         u = (f - f0) / (f1 - f0); bpy.context.scene.frame_set(f)
         a = (H(r1, 'Hips') + H(r2, 'Hips')) / 2
-        # opening: tight behind the beanies, pull back to reveal the bank glass (by 1.2 s), then push back in
-        k = 0.35
-        d = lerp(0.6, 1.45, ease_out(u / k)) if u < k else lerp(1.45, 0.95, ss((u - k) / (1 - k)))
-        return Vector((a.x + d, lerp(-0.3, -0.62, ss(u)), lerp(2.36, 2.32, u)))
+        ah = (H(r1, 'Head') + H(r2, 'Head')) / 2
+        return Vector((max(ah.x - lerp(1.75, 1.15, ss(u)), GLASS_X + 0.3), ah.y - lerp(0.95, 0.55, ss(u)), ah.z + lerp(0.02, -0.04, u)))
     lp = [loc(f) for f in range(f0, f1 + 1)]; lp = smooth_vecs(lp, 4)
-    cam_track(f0, f1, lambda f: lp[f - f0], look, lambda f: 22)
+    lk = smooth_vecs([look(f) for f in range(f0, f1 + 1)], 3)
+    cam_track(f0, f1, lambda f: lp[f - f0], lambda f: lk[f - f0], lambda f: 26)
 
 def shot2_3(ctx, which):
     """2: 3.4-5.55 'Step one. Move your accomplice' FOCUS: R1 moving R2 like an object (waist-up side, tilt to the feet).
@@ -901,22 +900,18 @@ def shot5(ctx, render_cam=True):
     blinks(m1, f0, f1, [(f0, 'angry')], 5)
     if not render_cam: return
     fr_ = list(range(f0, f1 + 1))
-    def loc(f):
+    def loc(f):          # behind the thrower (over his left shoulder), then glide in to the back of R2's head
         bpy.context.scene.frame_set(f)
-        hd = H(r1, 'Head')
-        face_cam = hd + Vector((-0.75, 0.55, 0.04))
-        if f <= f_rel - 1: return face_cam + Vector((0.08 * (f - f0) / (f_rel - 1 - f0), 0, 0))
-        b = brick.matrix_world.translation
-        u = ss((f - (f_rel - 1)) / 8)
-        ride = b + Vector((0.42, 0.38, 0.12))
-        return face_cam.lerp(ride, u) if f < f_rel + 6 else ride
+        ots = H(r1, 'Head') + Vector((1.45, -0.55, 0.3))
+        close = target + Vector((0.42, -0.26, 0.07))
+        u = ss((f - f_rel) / max(1, f1 - f_rel))
+        return ots.lerp(close, u) if f > f_rel else ots
     def look(f):
-        bpy.context.scene.frame_set(f)
-        hd = H(r1, 'Head') + Vector((0, 0, 0.02)); b = brick.matrix_world.translation
-        w = 0.35 + 0.65 * ss((f - (f_rel - 10)) / 12)     # his face AND the brick in his hand, then the brick
-        return hd.lerp(b.lerp(target, 0.25 * ss((f - f_rel) / 8)), w)
-    lp = smooth_vecs([loc(f) for f in fr_], 2.5); lk = smooth_vecs([look(f) for f in fr_], 2.5)
-    cam_track(f0, f1, lambda f: lp[f - f0], lambda f: lk[f - f0], lambda f: lerp(32, 26, ss((f - f_rel) / 10)))
+        bpy.context.scene.frame_set(f); b = brick.matrix_world.translation
+        if f <= f_rel: return H(r2, 'Head').lerp(b, 0.5)
+        return b.lerp(target, 0.4 + 0.6 * ss((f - f_rel) / max(1, f1 - f_rel)))
+    lp = smooth_vecs([loc(f) for f in fr_], 2.0); lk = smooth_vecs([look(f) for f in fr_], 1.5)
+    cam_track(f0, f1, lambda f: lp[f - f0], lambda f: lk[f - f0], lambda f: lerp(24, 42, ss((f - f_rel) / max(1, f1 - f_rel))))
 
 def shot6_7(ctx, which):
     """6: 12.6-15.45 'The force will push his hard head into the glass,' FOCUS: his head breaking the glass (inside,
@@ -1009,14 +1004,38 @@ def shot6_7(ctx, which):
             for k in ('location', 'scale', 'hide_render'): d.keyframe_insert(k, frame=f)
         drops.append(d)
     ctx.update(pane=pane, tooth=tooth, drops=drops, bump=bump)
-    # R1 (shot 7): stands beside the hole outside, looks in at the camera and nods proudly with a big grin
-    s1 = seq(('idle_still', dict(start=0.5, end=6.0, speed=0.8)))
-    r1res = apply(r1, s1, F0, (GLASS_X + 0.36, IMPACT_Y + 0.72), -90, sigma=2.0)
+    # R1 (shot 7): beside the hole outside, leans in toward the camera, thumbs-up (fist, thumb up) and a wink
     f7 = CUTS['7'][0]
+    g_at = f7 + 8
+    CL7 = os.environ.get('CLIP7', 'wave'); CS7 = float(os.environ.get('CS7', '3.2')); CE7 = float(os.environ.get('CE7', '3.75'))
+    s1 = seq(('idle_still', dict(start=0.5, end=0.5 + (g_at - F0) / 24 * 0.8 + 0.4, speed=0.8)),
+             (CL7, dict(start=CS7, end=CE7, speed=float(os.environ.get('SP7', '0.7')), blend=0.4, hold=float(os.environ.get('HO7', '3')))))
+    r1res = apply(r1, s1, F0, (GLASS_X + float(os.environ.get('X7', '0.6')), IMPACT_Y + float(os.environ.get('Y7', '0.2'))), float(os.environ.get('HD7', '-90')), sigma=2.0)
     cam_pos_7 = Vector((GLASS_X - 1.0, IMPACT_Y + 0.25, HEAD_Z - 0.05))
-    B.look_at(r1, range(f7, F1 + 1), lambda f: cam_pos_7, lambda f: ss((f - f7 - 6) / 10), max_yaw=45, max_pitch=15)
+    B.look_at(r1, range(f7, F1 + 1), lambda f: cam_pos_7, lambda f: ss((f - f7 - 4) / 10), max_yaw=45, max_pitch=15)
     level_head(r1, range(f7, F1 + 1))
-    blinks(m1, F0, F1, [(F0, 'neutral'), (f7 + 14, 'big grin')], 7)
+    # THUMBS-UP: the PSX rigged hand (assets/characters/psx/psx_rigged_hand) posed as a fist with the thumb up,
+    # mirrored to a right hand and fixed on his right wrist; his own mitten hand is shrunk away inside it
+    import psx_thumb
+    wb = r1.pose.bones['Wrist_R']; wb.rotation_mode = 'QUATERNION'
+    for f in (F0, F1):
+        wb.scale = (0.02, 0.02, 0.02); wb.keyframe_insert('scale', frame=f)
+    fa = r1.pose.bones['Forearm_R']
+    def _w(f): return r1.matrix_world @ fa.tail
+    def _a(f): return (r1.matrix_world @ fa.tail) - (r1.matrix_world @ fa.head)
+    def _in(f):
+        W = r1.matrix_world.to_3x3(); side, fwd, mid = B.body_axes(r1, f)
+        return -side if side.y > 0 else side          # toward his left (he faces -X, his left is -Y)
+    # fist turned toward the camera (wrist bent ~60 deg forward, inside the 80 deg limit), thumb straight up
+    th_arm, th_me = psx_thumb.attach_thumbs_up(r1, list(range(f7, F1 + 1)), _w, lambda f: (_a(f).normalized() * 0.5 + Vector((-0.87, 0, 0))).normalized(),
+                                               lambda f: Vector((0, 1, 0)), 0.19)
+    for f, v in ((F0, True), (f7 - 1, True), (f7, False)):
+        th_me.hide_render = v; th_me.keyframe_insert('hide_render', frame=f)
+    ctx['thumb_hand'] = th_me
+    for o_ in m1:            # R1 is not at the window during the hit (shot 6): he steps up for shot 7
+        for f, v in ((F0, True), (f7 - 1, True), (f7, False)):
+            o_.hide_render = v; o_.keyframe_insert('hide_render', frame=f)
+    face_seq(m1, [(F0, 'neutral'), (f7 + 6, 'big grin'), (g_at + 18, 'wink'), (g_at + 30, 'big grin'), (g_at + 40, 'wink'), (g_at + 50, 'big grin')])
     # birds circling his head
     birds = []
     for i in range(3):
@@ -1042,17 +1061,20 @@ def shot6_7(ctx, which):
         f0, f1 = CUTS['6']
         def loc(f):
             u = (f - f0) / (f1 - f0)
-            return Vector((lerp(GLASS_X - 0.72, GLASS_X - 1.25, ease_out(u)), IMPACT_Y + lerp(0.42, 0.55, u), HEAD_Z - lerp(0.05, 0.12, u)))
+            return Vector((lerp(GLASS_X - 0.6, GLASS_X - 1.25, ease_out(u)), IMPACT_Y + lerp(0.3, 0.5, u), HEAD_Z - lerp(0.04, 0.12, u)))
         look = lambda f: Vector((GLASS_X, IMPACT_Y, HEAD_Z - 0.06))
-        cam_track(f0, f1, loc, look, lambda f: 24, roll_fn=lambda f: lerp(-8, -4, (f - f0) / (f1 - f0)))
+        cam_track(f0, f1, loc, look, lambda f: lerp(42, 24, ss((f - f0) / 30)), roll_fn=lambda f: lerp(-8, -4, (f - f0) / (f1 - f0)))
     else:
         f0, f1 = CUTS['7']
-        bpy.context.scene.frame_set(f0); tgt = (H(r2, 'Head') * 0.6 + H(r1, 'Head') * 0.4) + Vector((0, 0, 0.02))
-        def loc(f):
-            u = (f - f0) / (f1 - f0)
-            return tgt + Vector((lerp(-1.55, -1.1, ss(u) * 0.7 + u * 0.3), -0.1, -0.08))
-        look = lambda f: tgt
-        cam_track(f0, f1, loc, look, lambda f: 28)
+        bpy.context.scene.frame_set(f0 + 30); tgt = (H(r2, 'Head') * 0.5 + H(r1, 'Head') * 0.5) + Vector((0, 0, -0.04))
+        bpy.context.scene.frame_set(f0 + 40)
+        th = ctx['thumb_hand']; hb_ = sum((th.matrix_world @ Vector(b) for b in th.bound_box), Vector()) / 8
+        tgt2 = H(r1, 'Head') * 0.5 + hb_ * 0.5            # his wink + the thumbs-up
+        def loc(f):        # inside the bank, looking out through the broken hole; pushes in on R1's thumbs-up + wink
+            u = ss((f - (f0 + 10)) / 26)
+            return tgt.lerp(tgt2, u) + Vector((lerp(-1.9, -1.7, u) - 0.12 * (f - f0) / (f1 - f0), 0.24 * u, -0.04))
+        look = lambda f: tgt.lerp(tgt2, ss((f - (f0 + 10)) / 26))
+        cam_track(f0, f1, loc, look, lambda f: lerp(26, 36, ss((f - (f0 + 10)) / 26)))
 
 def build(shot):
     S, L, r1, r2 = base_scene()

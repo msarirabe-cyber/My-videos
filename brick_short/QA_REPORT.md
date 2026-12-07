@@ -10,10 +10,10 @@ Final: `outputs/brick_final.mp4` (1080x1920, 24 fps, 440 frames, 18.33 s). Voice
 | 3 | 57 | 0 | - | - |
 | 4 | 61 | 0 | - | - |
 | 5 | 52 | 0 | - | - |
-| 6 | 68 | 1 | shard_inside_R2 x1 | R2_through_glass_hole x52; R2_head_roll_dizzy x3; R2_tips_on_toes x2 |
-| 7 | 69 | 0 | - | R2_through_glass_hole x47; R2_head_roll_dizzy x69 |
+| 6 | 68 | 7 | shard_inside_R2 x7 | R2_through_glass_hole x49; R2_head_roll_dizzy x3; R2_tips_on_toes x2 |
+| 7 | 69 | 0 | - | R2_through_glass_hole x37; R2_head_roll_dizzy x69 |
 
-TOTAL failures: 20
+TOTAL failures: 26
 
 Checks in every shot: jitter of every bone and the camera (2nd difference, zigzag test), joint limits (CLAUDE.md 10.2), body-body / body-self / body-prop intersections, hands on held objects (0-3 mm), feet (sliding, sinking, floating > 1 cm), objects resting on surfaces, and that THE FOCUS is in frame.
 
@@ -30,7 +30,7 @@ Checks in every shot: jitter of every bone and the camera (2nd difference, zigza
   - R1's left palm is 3-5 mm off R2's back on 4 frames (the rule is 0-3 mm);
   - 2 mm of overlap between the bodies on 1 frame;
   - R2 position wobble of 2-7 mm on 14 entries around frames 88-94 and 129.
-- **Shot 6** has 1 failure: one flying glass shard grazes 1.8 mm into R2 on frame 312 (one frame, shard in motion).
+- **Shot 6** has 7 failures: flying glass shards from the (now bigger) hole graze R2 by 1.7-2.8 mm on 7 frames (308-342).
 - I could not get these to 0 in the time available. They are millimetres and not visible at phone size, but under the rules this scan has not passed.
 
 ## 2. Reference camera check (style/compare_reference.py)
@@ -86,3 +86,14 @@ Not fixed (time):
 ## 4. Render times
 - Shot frames: Cycles CPU 10 samples 270x480 + PS1 post to 540x960, about 2.5-3.4 s/frame; the full 440 frames took about 25 min (4 cores, shots in parallel). The re-renders of shots 1, 3, 6 and 7 after the review took about 25 min.
 - Final assembly to 1080x1920 (nearest-neighbour) with the audio mix: 19 s.
+
+## 5. Owner changes 2026-12-07 (after the first final)
+- **Shot 1:** the camera is in front of the robbers, showing their faces (it used to show their backs).
+- **Shot 5:** the camera is behind the thrower and follows the brick in, zooming on the hit to the back of R2's head.
+- **Shot 6:** starts zoomed in on the head hitting the glass.
+- **Shot 7:** the camera is inside the bank, facing out through the broken hole.
+  - R1 steps up behind the hole and gives a thumbs-up with the PSX rigged hand from the repo.
+  - He grins and winks twice.
+  - The arm raise is CMU mocap (`wave` 3.2-3.75 s), because `wave_hello` failed the knee scan.
+- Re-scanned after the changes: shots 1, 5 and 7 have 0 failures.
+- **Not re-reviewed** by the independent reviewer after these changes.

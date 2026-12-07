@@ -12,3 +12,15 @@
 
 Hard cuts are the PROMPT.md override (7 shots, cut on impact). No move repeats back-to-back. Push/pull: push (1), slide (2), slide-macro (3), follow/crane (4), push->ride (5), pull (6), push (7).
 Changes from PLAN: shot 2 - R1 lifts R2 from behind by his lower back/belt (the only mocap carry clip holds the hands 23 cm apart at the belly - a bear hug around him is not possible with it); shot 4 - the brick is lifted in the right hand (same grip as the throw in shot 5) from a cinder-block pile at knee height, because the clip's two-hand box grip has curled fingers that can't hold a brick by its ends.
+
+## Owner changes 2026-12-07 (after the first final)
+- Shot 1: camera in FRONT of the robbers (front 3/4, retreating as they creep up) - their faces, not their backs.
+- Shot 5: camera BEHIND the thrower (over his left shoulder); after the release it glides in and zooms (lens 28->42) onto the brick hitting the back of R2's head.
+- Shot 6: starts zoomed in (lens 42->24) on his head hitting the glass. R1 is not at the window during the hit.
+- Shot 7: camera inside the bank facing out through the (bigger) broken hole; R1 steps up beside R2 in the hole, thumbs-up (raised fist, thumb up) and two winks.
+
+## Owner changes 2026-12-07 (after the first final)
+- Shot 1: camera in FRONT of the robbers (front 3/4, backing away as they creep up): their faces, not their backs.
+- Shot 5: camera BEHIND the thrower (over his left shoulder). After the release it glides in and zooms (lens 28->42) on the brick hitting the back of R2's head.
+- Shot 6: starts zoomed in (lens 42->24) on his head hitting the glass. R1 is not at the window during the hit. The hole is bigger.
+- Shot 7: camera inside the bank, facing out through the broken hole. R1 steps up behind the hole beside R2 and gives a thumbs-up (PSX rigged hand), grinning and winking twice. The camera pushes in on him.

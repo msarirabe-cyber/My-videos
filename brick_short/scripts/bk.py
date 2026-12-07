@@ -8,6 +8,7 @@ from mathutils import Vector, Matrix, Quaternion, Euler
 import iq30_build as B
 from iq30_build import mat, obj_from_bm, bbox, area, world, camera, render, noise_image
 import ps1, faces, mocap
+if 'wink' not in faces.FACES: faces.FACES.append('wink')
 
 VID = os.path.abspath(os.path.join(HERE, '..'))
 A = B.A
