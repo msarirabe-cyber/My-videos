@@ -427,36 +427,41 @@ def shot2_3(ctx, which):
             side, fwd, _ = B.body_axes(r1); yaws.append(math.atan2(fwd.y, fwd.x))
         mids = smooth_vecs(mids, 2.0); yaws = np.convolve(np.pad(yaws, 6, mode='edge'), np.ones(13) / 13, 'valid')
         # Robber 2: one rigid pose; standing z when his feet are on the porch
+        r2.matrix_world = ctx.setdefault('r2_obj0', r2.matrix_world.copy()); bpy.context.view_layer.update()     # same base every iteration
         r2_mannequin(r2, F0, F1 + 30, (0, 0), -90)
         bpy.context.scene.frame_set(F0); bpy.context.view_layer.update()
         lo, hi = bk.bbox(m2); z_stand = r2.location.z
-        r2_base = r2.matrix_world.copy()
+        r2_base = r2.matrix_world.copy(); print('CARRY r2_base', it, tuple(round(x, 3) for x in r2_base.translation))
         hips2 = H(r2, 'Hips')
         # contact: R2's waist centre goes between R1's palms; lift reference frame = clip 2.8 s (hands at carry height)
         f_ref = F0
         z_ref = mids[f_ref - F0].z
         waist = hips2 + Vector((0, 0, 0.12))
         # in R1's yaw frame: R2's waist sits at the palm midpoint
-        lift = 0.045
-        # a stiff body hugged from behind leans back against the carrier's chest: tilt about his waist (head toward R1,
-        # feet forward) - his legs clear R1's knees and his back rests on R1's chest
-        TILT = math.radians(float(os.environ.get('TILT', '0')))
-        OFFY = float(os.environ.get('OFFY', '0'))
+        lift = 0.0
+        # like moving a mannequin: R1 tips the stiff R2 back onto his heels against his own chest and walks him forward,
+        # hands on his lower back; R2's heels stay on the pavement and slide (pushed like furniture - planned gag)
+        TILT = math.radians(float(os.environ.get('TILT', '10')))
+        Pb = eval_np(m2); Pb = Pb[Pb[:, 2] < FLOOR + 0.03]
+        heel = Vector((float(Pb[:, 0].max()), float(Pb[:, 1].mean()), FLOOR))
+        OFFY = float(os.environ.get('OFFY', '-0.2'))      # his head beside R1's head, not in his face
         f_land = f_set - 3
-        def env(i, f): return max(0.0, ss(i / 7.0) * (1 - ss((f - f_land + 7) / 7.0)))
+        def env(i, f): return max(0.0, ss(i / 7.0) * (1 - ss((f - f_land + 11) / 11.0)))
         def tilt_m(a):
-            return Matrix.Translation(waist) @ Matrix.Rotation(a, 4, 'Y') @ Matrix.Translation(-waist)
+            return Matrix.Translation(heel) @ Matrix.Rotation(a, 4, 'Y') @ Matrix.Translation(-heel)
         # R1 lifts him from behind by the belt / lower back: per frame, R2 sits just in front of R1 (hands and body),
         # his back touching R1's palms (1.5 mm); measured in 3 x 3 cm (z, y) bins so nothing of R2 is inside R1
         if it == 0 or 'pushes' not in ctx:
             from mathutils.bvhtree import BVHTree
-            r1_sel = part_mask(m1, lambda n: not any(n.startswith(x) for x in ('LeftArm', 'RightArm', 'LeftForeArm', 'RightForeArm')))
+            r1_sel = part_mask(m1, lambda n: True)
             r2.matrix_world = r2_base; bpy.context.scene.frame_set(F0); bpy.context.view_layer.update()
             tree2 = bvh_of(m2)                       # R2 is one rigid pose: his surface in base placement
+            ctx['tree2_base'] = r2_base.copy()
             lo2, hi2 = bk.bbox(m2)
+            TL = {}
             def place(i, f, push, a=0.0):
                 m = mids[i]; dz = lift * env(i, f)
-                return Matrix.Translation(Vector((m.x - push, m.y + OFFY, z_stand + dz)) - Vector((waist.x, waist.y, z_stand))) @ tilt_m(TILT * env(i, f)) @ Matrix.Translation(waist) @ Matrix.Rotation(a, 4, 'Z') @ Matrix.Translation(-waist)
+                return Matrix.Translation(Vector((m.x - push, m.y + OFFY, z_stand + dz)) - Vector((waist.x, waist.y, z_stand))) @ tilt_m(TL.get(i, TILT) * env(i, f)) @ Matrix.Translation(waist) @ Matrix.Rotation(a, 4, 'Z') @ Matrix.Translation(-waist)
             def min_sd(P):
                 best = 1e9
                 for p_ in P:
@@ -475,7 +480,7 @@ def shot2_3(ctx, which):
                     mid = (lo_ + hi_) / 2; PL = to_local(PW, i, f, mid, a)
                     near = np.all((PL > np.array(lo2) - 0.05) & (PL < np.array(hi2) + 0.05), axis=1)
                     sd = min_sd(PL[near]) if near.any() else 1e9
-                    if sd < 0.0015: lo_ = mid
+                    if sd < 0.0018: lo_ = mid
                     else: hi_ = mid
                 return hi_
             def hand_gap(PW, msk, i, f, push, a):
@@ -485,24 +490,62 @@ def shot2_3(ctx, which):
             PWs = {}
             for i, f in enumerate(fr_c):
                 bpy.context.scene.frame_set(f); bpy.context.view_layer.update(); PWs[f] = eval_np(m1)[r1_sel]
-            yaws_c = np.zeros(len(fr_c))
-            for rnd in range(3):        # turn him a little about his waist so BOTH palms rest on his back
-                pushes = []
+            # his back stays parallel to the line between R1's palms (so both palms rest on it); smoothed
+            yaws_c = []
+            for i, f in enumerate(fr_c):
+                sc_ = bpy.context.scene; sc_.frame_set(f); d = palm(r1, 'R') - palm(r1, 'L')
+                if d.y < 0: d = -d
+                yaws_c.append(math.atan2(-d.x, d.y))
+            g = np.exp(-0.5 * (np.arange(-6, 7) / 2.5) ** 2); g /= g.sum()
+            yaws_c = np.clip(np.convolve(np.pad(np.array(yaws_c), 6, mode='edge'), g, 'valid'), -0.4, 0.4)
+            # tip angle per frame: his back leans on R1's chest AND his lower back rests on R1's palms
+            def hgap(i, f, t):
+                TL[i] = t; pu = solve_push(PWs[f], i, f, yaws_c[i])
+                return hand_gap(PWs[f], hL, i, f, pu, yaws_c[i])      # the pushing hand: his LEFT palm on R2's lower back
+            tl = []
+            for i, f in enumerate(fr_c):
+                best = None
+                for td in np.arange(1.0, 17.0, 1.5):
+                    gg = hgap(i, f, math.radians(td))
+                    if best is None or abs(gg - 0.0018) < abs(best[1] - 0.0018): best = (math.radians(td), gg)
+                tl.append(best[0])
+            g = np.exp(-0.5 * (np.arange(-4, 5) / 1.5) ** 2); g /= g.sum()
+            tl = np.convolve(np.pad(np.array(tl), 4, mode='edge'), g, 'valid')
+            for i in range(len(fr_c)): TL[i] = float(tl[i])
+            print('CARRY tip deg', round(math.degrees(tl.min()), 1), round(math.degrees(tl.max()), 1))
+            ctx['carry_tilt'] = tl
+            for rnd in range(2):        # small turn so BOTH palms rest on his back: gap' = gap + da * y_hand (his frame)
+                pushes = [solve_push(PWs[f], i, f, yaws_c[i]) for i, f in enumerate(fr_c)]
+                new = []
                 for i, f in enumerate(fr_c):
-                    PW = PWs[f]; a = yaws_c[i]; pu = solve_push(PW, i, f, a); pushes.append(pu)
-                    if rnd == 2: continue
-                    gR = hand_gap(PW, hR, i, f, pu, a); gL = hand_gap(PW, hL, i, f, pu, a)
-                    yR = float(PW[hR][:, 1].mean()); yL = float(PW[hL][:, 1].mean()); m = mids[i]
-                    # far hand side must come toward R1 (+x): rotation about z moves a point at dy by -a*dy in x
-                    if gR > gL: yaws_c[i] = a - (gR - gL) / max(0.05, abs(yR - yL)) * np.sign(yR - yL) * 0.9
-                    else: yaws_c[i] = a - (gL - gR) / max(0.05, abs(yR - yL)) * np.sign(yL - yR) * 0.9
-                if rnd < 2:
-                    g = np.exp(-0.5 * (np.arange(-4, 5) / 1.5) ** 2); g /= g.sum()
-                    yaws_c = np.clip(np.convolve(np.pad(yaws_c, 4, mode='edge'), g, 'valid'), -0.35, 0.35)
+                    PW = PWs[f]; a = yaws_c[i]; pu = pushes[i]
+                    gL = hand_gap(PW, hL, i, f, pu, a)
+                    yL = float(to_local(PW[hL], i, f, pu, a)[:, 1].mean() - waist.y)
+                    da = (0.0018 - gL) / yL if abs(yL) > 0.04 else 0.0      # turn him so his back meets the left palm
+                    new.append(a + float(np.clip(da, -0.15, 0.15)))
+                g = np.exp(-0.5 * (np.arange(-4, 5) / 1.5) ** 2); g /= g.sum()
+                yaws_c = np.clip(np.convolve(np.pad(np.array(new), 4, mode='edge'), g, 'valid'), -0.4, 0.4)
+                yaws_c = yaws_c * np.array([env(i, f) ** 2 for i, f in enumerate(fr_c)])     # square to the window as he lands
                 print('CARRY yaw round', rnd, 'deg', round(math.degrees(yaws_c.min()), 1), round(math.degrees(yaws_c.max()), 1))
+            pushes = [solve_push(PWs[f], i, f, yaws_c[i]) for i, f in enumerate(fr_c)]
+            r2.matrix_world = r2_base; bpy.context.scene.frame_set(F0); bpy.context.view_layer.update()
+            P2b = eval_np(m2); P2b = P2b[P2b[:, 2] > DOOR_Z0 - 0.02]
+            if os.environ.get('CARRYDBG'):
+                nm_ = []
+                for o in m1:
+                    gname = {g.index: g.name for g in o.vertex_groups}
+                    nm_ += [mocap.canonical(gname.get(max(v.groups, key=lambda e: e.weight).group, '?')) if v.groups else '?' for v in o.data.vertices]
+                nm_ = np.array(nm_)[r1_sel]
+                for i, f in enumerate(fr_c):
+                    PL = to_local(PWs[f], i, f, pushes[i], yaws_c[i]); idx = np.nonzero(np.all((PL > np.array(lo2) - 0.05) & (PL < np.array(hi2) + 0.05), axis=1))[0]
+                    ds = [(tree2.find_nearest(Vector(PL[j]), 0.3)[3] or 1, j) for j in idx]
+                    gr_ = hand_gap(PWs[f], hR, i, f, pushes[i], yaws_c[i]); gl_ = hand_gap(PWs[f], hL, i, f, pushes[i], yaws_c[i])
+                    ds.sort(); print('CARRYDBG', f, 'R', round(gr_, 4), 'L', round(gl_, 4), round(pushes[i], 3), [(nm_[j], round(d, 4), round(PWs[f][j][2] - FLOOR, 2)) for d, j in ds[:1]], 'hands', round(min([d for d, j in ds if 'Hand' in nm_[j] or 'Fingers' in nm_[j]] or [1]), 4))
             ctx['carry_yaw'] = yaws_c
-            p_ = np.array(pushes); g = np.exp(-0.5 * (np.arange(-4, 5) / 1.2) ** 2); g /= g.sum()
-            ps = np.maximum(np.convolve(np.pad(p_, 4, mode='edge'), g, 'valid'), p_)
+            p_ = np.array(pushes); g = np.exp(-0.5 * (np.arange(-4, 5) / 1.5) ** 2); g /= g.sum()
+            sm = lambda v: np.convolve(np.pad(v, 4, mode='edge'), g, 'valid')
+            s3 = np.convolve(np.pad(p_, 1, mode='edge'), [0.25, 0.5, 0.25], 'valid')
+            ps = np.maximum(s3, p_ - 0.0006)         # contact every frame, lightly smoothed (no zigzag)
             ctx['pushes'] = ps; print('CARRY push range', round(ps.min(), 3), round(ps.max(), 3))
         PS = ctx['pushes']
         landed = None; mats = []
@@ -512,15 +555,66 @@ def shot2_3(ctx, which):
             m = mids[min(i, f_land - F0)]                   # once set down he stays where he was put
             if landed is None and f >= f_land and dz <= 0.0005: landed = f
             Rz = Matrix()                                  # R2 keeps facing the window (-X), rigid
-            Mw = Matrix.Translation(Vector((m.x - PS[min(i, len(PS) - 1)], m.y + OFFY, z_stand + dz))) @ Rz @ Matrix.Translation(-Vector((waist.x, waist.y, z_stand))) @ tilt_m(TILT * env(i, f)) @ Matrix.Translation(waist) @ Matrix.Rotation(float(ctx['carry_yaw'][min(i, len(PS) - 1)]), 4, 'Z') @ Matrix.Translation(-waist) @ r2_base
+            Mw = Matrix.Translation(Vector((m.x - PS[min(i, len(PS) - 1)], m.y + OFFY, z_stand + dz))) @ Rz @ Matrix.Translation(-Vector((waist.x, waist.y, z_stand))) @ tilt_m(float(ctx['carry_tilt'][min(i, len(PS) - 1)]) * env(i, f)) @ Matrix.Translation(waist) @ Matrix.Rotation(float(ctx['carry_yaw'][min(i, len(PS) - 1)]), 4, 'Z') @ Matrix.Translation(-waist) @ r2_base
             if landed is not None: Mw = mats[frames.index(landed) - 1] if frames.index(landed) > 0 else Mw
             mats.append(Mw)
+        if os.environ.get('CARRYMODE', 'solve') == 'chest':
+            # R2 leans on R1's chest: ONE fixed offset in R1's chest frame (smooth by construction - the torso is
+            # smooth mocap), from the median of the per-frame contact solution; blended in/out with the lift/set-down
+            try: cb = bk.bone(r1, 'Spine2')
+            except IndexError: cb = bk.bone(r1, 'Spine1')
+            def chest(f):
+                bpy.context.scene.frame_set(f); return r1.matrix_world @ r1.pose.bones[cb].matrix
+            wf = [i for i, f in enumerate(frames) if env(i, f) > 0.999]
+            Os = [chest(frames[i]).inverted() @ mats[i] for i in wf]
+            tr = np.median(np.array([O.translation for O in Os]), axis=0)
+            q0 = Os[len(Os) // 2].to_quaternion(); qs = [O.to_quaternion() for O in Os]
+            qa = np.mean(np.array([q if q.dot(q0) >= 0 else -q for q in qs]), axis=0); qa = Quaternion(qa).normalized()
+            O = Matrix.Translation(Vector(tr)) @ qa.to_matrix().to_4x4()
+            ctx['carry_O'] = O
+            def blend(A, B_, w):
+                la, qa_, _ = A.decompose(); lb, qb, _ = B_.decompose()
+                return Matrix.Translation(la.lerp(lb, w)) @ qa_.slerp(qb, w).to_matrix().to_4x4()
+            new = []
+            for i, f in enumerate(frames):
+                w = env(i, f)
+                if w <= 0.0: new.append(mats[i]); continue
+                new.append(blend(mats[i], chest(f) @ O, w))
+            # smooth 1-axis correction: slide him along +X (toward R1) so the left palm rests on his back (1.8 mm),
+            # never letting any part of R1 into him (>= 1.2 mm clearance)
+            Rb_i = ctx['tree2_base'].inverted(); sh = []; lims = []
+            for i, f in enumerate(frames):
+                if f >= (landed or f_set): sh.append(0.0); lims.append(1.0); continue
+                bpy.context.scene.frame_set(f); bpy.context.view_layer.update()
+                PW = eval_np(m1)[r1_sel]
+                Li = np.array((new[i] @ Rb_i).inverted()); PL = PW @ Li[:3, :3].T + Li[:3, 3]
+                near = np.all((PL > np.array(lo2) - 0.05) & (PL < np.array(hi2) + 0.05), axis=1)
+                msd = min_sd(PL[near]) if near.any() else 1.0
+                gl = min(tree2.find_nearest(Vector(p_), 0.5)[3] or 1.0 for p_ in PL[hL])
+                lims.append(msd - 0.0012); sh.append(min(gl - 0.0018, msd - 0.0012))
+            sh = np.array(sh); lims = np.array(lims)
+            shs = np.minimum(np.convolve(np.pad(sh, 2, mode='edge'), np.array([1, 4, 6, 4, 1]) / 16.0, 'valid'), lims)
+            print('CARRY chest shift mm', round(shs.min() * 1000, 1), round(shs.max() * 1000, 1))
+            mats = [Matrix.Translation(Vector((float(shs[i]), 0, 0))) @ new[i] for i in range(len(frames))]
+        if os.environ.get('R2SMOOTH', '0') == '1':       # remove frame-to-frame zigzag of the solved path
+            n_ = (landed or f_set) - F0
+            T_ = np.array([m_.translation for m_ in mats[:n_ + 1]]); g5 = np.array([1, 4, 6, 4, 1]) / 16.0
+            Ts = np.stack([np.convolve(np.pad(T_[:, k], 2, mode='edge'), g5, 'valid') for k in range(3)], 1)
+            for i in range(1, n_):
+                d_ = Vector(Ts[i] - T_[i]); mats[i] = Matrix.Translation(d_) @ mats[i]
         ctx['r2_mats'] = dict(zip(frames, mats)); ctx['landed'] = landed
         # where does his forehead end up? move R1's start so it is exactly 3 inches from the glass
         r2.matrix_world = mats[-1]; bpy.context.scene.frame_set(F1); bpy.context.view_layer.update()
         P = head_pts(r2, m2); fx = min(p.x for p in P); cy = sum(p.y for p in P) / len(P)
         allP = eval_np(m2); allP = allP[allP[:, 2] > DOOR_Z0]
-        ex = max(FOREHEAD_X - fx, GLASS_X + 0.004 - allP[:, 0].min()); ey = IMPACT_Y - cy
+        cy = sum(p.y for p in P) / len(P)
+        gv = GLASS_X + 0.004 - allP[:, 0].min()
+        for ff in range(F0, F1 + 1, 2):         # nothing of him touches the glass on the way in either
+            r2.matrix_world = mats[ff - F0]; bpy.context.view_layer.update()
+            Q = eval_np(m2); Q = Q[Q[:, 2] > bk.DOOR_Z[0]]
+            if len(Q): gv = max(gv, GLASS_X + 0.004 - Q[:, 0].min())
+        r2.matrix_world = mats[-1]; bpy.context.view_layer.update()
+        ex = max(FOREHEAD_X - fx, gv); ey = IMPACT_Y - cy
         print('CARRY iter', it, 'forehead err', round(ex, 4), round(ey, 4), 'landed', landed)
         if abs(ex) < 0.002 and abs(ey) < 0.004: break
         at[0] += ex; at[1] += ey

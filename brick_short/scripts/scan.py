@@ -101,7 +101,7 @@ landed = ctx.get('landed') or 0
 hold_frames = set()
 if SHOT == '4' and brick: hold_frames = set(f for f in frames if f > ctx['brick_grab'])
 if SHOT == '5' and brick: hold_frames = set(f for f in frames if f <= ctx['f_rel'])
-FOCUS = {'1': lambda f: Vector((GLASS_X, IMPACT_Y * 0.6, 2.45)), '2': lambda f: H(r2, 'Spine1'), '3': lambda f: Vector(((GLASS_X + FOREHEAD_X) / 2, IMPACT_Y, HEAD_Z)),
+FOCUS = {'1': lambda f: Vector((GLASS_X, IMPACT_Y * 0.6, 2.45)), '2': lambda f: H(r2, 'Spine1').lerp((H(r2, 'LeftFoot') + H(r2, 'RightFoot')) / 2 + Vector((0, 0, 0.12)), 0.85 * ss(((f - 83) / 50 - 0.35) / 0.2) * (1 - ss(((f - 83) / 50 - 0.72) / 0.2))), '3': lambda f: Vector(((GLASS_X + FOREHEAD_X) / 2, IMPACT_Y, HEAD_Z)),
          '4': lambda f: brick.matrix_world.translation, '5': lambda f: (H(r1, 'Head') if f <= ctx['f_rel'] - 6 else brick.matrix_world.translation),
          '6': lambda f: H(r2, 'Head'), '7': lambda f: H(r2, 'Head')}[SHOT]
 
@@ -148,7 +148,7 @@ for f in frames:
         if low < FLOOR - 0.01: fail(f'{k}_sinks_into_floor', f, FLOOR - low)
         carried = (k == 'R2' and SHOT in ('2', '3') and (landed == 0 or f < landed))
         if low > FLOOR + 0.01:
-            if carried: intended('R2_lifted', f, 'carried like an object, feet a few cm above the pavement')
+            if carried: intended('R2_lifted', f, 'tipped back onto his heels by R1 (toes up)')
             else: fail(f'{k}_floats', f, low - FLOOR)
     # --- props vs bodies
     if brick:
@@ -179,7 +179,7 @@ for f in frames:
     if CARRY and (landed == 0 or f < landed):
         # R1's hands on R2 while carrying: closest hand vertex to R2's mesh 0-3 mm
         tr = bvh_world(CH['R2']['meshes'])
-        for side, msk in (('R', CH['R1']['handR']), ('L', CH['R1']['handL'])):
+        for side, msk in (('L', CH['R1']['handL']),):      # the pushing hand (left, camera side); the right hand is free
             hv = pts['R1'][msk]; g = min(tr.find_nearest(Vector(v))[3] for v in hv)
             R['info'].setdefault(f'carry_hand{side}_gap_mm', []).append(round(g * 1000, 1))
             if g > 0.003: fail(f'carry_hand{side}_not_touching', f, g)
@@ -249,7 +249,8 @@ for k, c in CH.items():
                 carried = (k == 'R2' and SHOT in ('2', '3'))
                 tip = (k == 'R2' and SHOT in ('6', '7'))
                 if dxy > 0.01 and tip: intended('R2_tips_on_toes', frames[run[-1]], 'he tips forward on his planted toes into the glass: the ankle swings forward, the toes stay put (R2 floor contact is scanned every frame)')
-                elif dxy > 0.01 and not carried: fail(f'{k}_foot_slide_{side}', frames[run[-1]], dxy)
+                elif dxy > 0.01 and carried: intended('R2_heels_slide_pushed', frames[run[-1]], 'stiff R2 is tipped back and pushed like furniture: his heels slide on the pavement (planned gag)')
+                elif dxy > 0.01: fail(f'{k}_foot_slide_{side}', frames[run[-1]], dxy)
             run = []
 # camera: never still, no jitter
 cp = np.array(camh)

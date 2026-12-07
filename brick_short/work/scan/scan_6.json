@@ -1,0 +1,148 @@
+{
+ "shot": "6",
+ "frames": [
+  304,
+  371
+ ],
+ "n": 68,
+ "fail": {},
+ "info": {
+  "height_r1_m": 1.79,
+  "height_r2_m": 1.76,
+  "height_note": "scaled to these standing heights before mocap (bk.scale_to, mesh bbox in rest pose)",
+  "capsule_radii_R1": {
+   "torso": 0.141,
+   "l_upperarm": 0.059,
+   "l_forearm": 0.04,
+   "r_upperarm": 0.059,
+   "r_forearm": 0.04,
+   "l_thigh": 0.065,
+   "l_shin": 0.061,
+   "r_thigh": 0.065,
+   "r_shin": 0.061
+  },
+  "capsule_radii_R2": {
+   "torso": 0.148,
+   "head": 0.079,
+   "l_upperarm": 0.057,
+   "l_forearm": 0.037,
+   "r_upperarm": 0.056,
+   "r_forearm": 0.037,
+   "l_thigh": 0.065,
+   "l_shin": 0.04,
+   "l_foot": 0.045,
+   "r_thigh": 0.065,
+   "r_shin": 0.04,
+   "r_foot": 0.045
+  }
+ },
+ "intended": {
+  "R2_through_glass_hole": {
+   "why": "head goes into the hole (owner: the gag)",
+   "frames": [
+    306,
+    307,
+    310,
+    312,
+    315,
+    317,
+    318,
+    319,
+    320,
+    321,
+    322,
+    323,
+    324,
+    325,
+    326,
+    327,
+    328,
+    329,
+    330,
+    331,
+    332,
+    333,
+    334,
+    335,
+    336,
+    337,
+    338,
+    339,
+    340,
+    341,
+    342,
+    343,
+    344,
+    345,
+    346,
+    347,
+    348,
+    349,
+    350,
+    351,
+    352,
+    353,
+    355,
+    356,
+    357,
+    358,
+    359,
+    360,
+    361,
+    362,
+    363,
+    364,
+    365,
+    367
+   ]
+  },
+  "R2_head_roll_dizzy": {
+   "why": "dizzy after the hit (planned)",
+   "frames": [
+    338,
+    339,
+    340,
+    341,
+    342,
+    343,
+    344,
+    345,
+    346,
+    347,
+    348,
+    349,
+    350,
+    351,
+    352,
+    353,
+    367,
+    368,
+    369,
+    370,
+    371
+   ]
+  },
+  "R2_tips_on_toes": {
+   "why": "he tips forward on his planted toes into the glass: the ankle swings forward, the toes stay put (R2 floor contact is scanned every frame)",
+   "frames": [
+    351,
+    338
+   ]
+  }
+ },
+ "summary": {},
+ "intended_summary": {
+  "R2_through_glass_hole": [
+   "head goes into the hole (owner: the gag)",
+   54
+  ],
+  "R2_head_roll_dizzy": [
+   "dizzy after the hit (planned)",
+   21
+  ],
+  "R2_tips_on_toes": [
+   "he tips forward on his planted toes into the glass: the ankle swings forward, the toes stay put (R2 floor contact is scanned every frame)",
+   2
+  ]
+ }
+}

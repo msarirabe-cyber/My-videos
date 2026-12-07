@@ -49,6 +49,10 @@ elif SHOT == '2':
         shoot(f'grip_carry_{v}', f, loc, c, 30)
     c = (H(r1, 'Spine1') + H(r2, 'Spine1')) / 2
     shoot('carry_wide', f, c + Vector((-0.4 + 0.0, -2.6, 0.2)), c, 30)
+    if os.environ.get('TOP'):
+        c = (palm(r1, 'R') + palm(r1, 'L')) / 2
+        shoot('carry_top', f, c + Vector((0.001, 0.0, 1.2)), c, 30)
+        shoot('carry_back', f, c + Vector((1.2, 0.3, 0.3)), c, 30)
 elif SHOT == '3':
     f = 150; bpy.context.scene.frame_set(f)
     c = H(r2, 'Head')

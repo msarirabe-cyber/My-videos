@@ -1,0 +1,42 @@
+{
+ "shot": "1",
+ "frames": [
+  1,
+  82
+ ],
+ "n": 82,
+ "fail": {},
+ "info": {
+  "height_r1_m": 1.79,
+  "height_r2_m": 1.76,
+  "height_note": "scaled to these standing heights before mocap (bk.scale_to, mesh bbox in rest pose)",
+  "capsule_radii_R1": {
+   "torso": 0.141,
+   "l_upperarm": 0.059,
+   "l_forearm": 0.04,
+   "r_upperarm": 0.059,
+   "r_forearm": 0.04,
+   "l_thigh": 0.065,
+   "l_shin": 0.061,
+   "r_thigh": 0.065,
+   "r_shin": 0.061
+  },
+  "capsule_radii_R2": {
+   "torso": 0.148,
+   "head": 0.079,
+   "l_upperarm": 0.057,
+   "l_forearm": 0.037,
+   "r_upperarm": 0.056,
+   "r_forearm": 0.037,
+   "l_thigh": 0.065,
+   "l_shin": 0.04,
+   "l_foot": 0.045,
+   "r_thigh": 0.065,
+   "r_shin": 0.04,
+   "r_foot": 0.045
+  }
+ },
+ "intended": {},
+ "summary": {},
+ "intended_summary": {}
+}

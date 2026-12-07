@@ -1,0 +1,36 @@
+HOW TO ROB A BANK - SHOT PLAN (vertical 9:16, PS1, hard cuts, ~18 s)
+Voice: brick_voice.mp3 (17.32 s). Times from pause detection - CONFIRM WITH WHISPER.
+
+VOICE:
+0.00-2.90   "So you want to rob a bank through a glass window."
+3.44-4.08   "Step one."
+4.65-7.36   "Move your accomplice about three inches from the window."
+7.96-8.56   "Step two."
+9.08-10.57  "Take a fifteen pound brick,"
+10.77-12.35 "and throw it at your partner's head."
+12.81-15.31 "The force will push his hard head into the glass,"
+15.60-17.32 "thereby opening an entranceway."
+END ~18.3 s (voice ends ~1 s before the last frame)
+
+SHOT 1  0.0-3.4  "rob a bank ... glass window"
+  FOCUS: the glass window. Close behind the two robbers' heads (beanies), creeping up; through the gap between them the glowing glass front. Slow push forward between them.
+  HARD CUT
+SHOT 2  3.4-6.0  "Step one. Move your accomplice"
+  FOCUS: Robber 1 moving Robber 2 like an object. Close, waist-up side angle: Robber 1 hugs the stiff Robber 2, lifts him, shuffles. Quick insert (still inside the shot, camera tilts down) on Robber 2's stiff dangling feet. Robber 2 never moves himself.
+  HARD CUT
+SHOT 3  6.0-7.9  "about three inches from the window"
+  FOCUS: the gap. Macro from the side: Robber 1's hands set Robber 2 down and nudge his shoulders; his forehead stops 3 inches from the glass. On "three": the 3" measuring line + tape measure pop in. Slow slide along the gap.
+  HARD CUT
+SHOT 4  7.9-10.7 "Step two. Take a fifteen pound brick,"
+  FOCUS: the brick. Macro of Robber 1's hands lifting the heavy brick off the sidewalk (both hands, arms dip). On "fifteen": 15 lb tag pops in. Camera follows the brick up to his chest.
+  HARD CUT
+SHOT 5  10.7-12.6 "and throw it at your partner's head."
+  FOCUS: Robber 1's face, then the brick in flight. Tight on his focused face as he winds up (anticipation), throws; dotted trajectory + target circle on Robber 2's head. Camera RIDES with the brick to the back of the head.
+  HARD CUT exactly on impact (~12.6)
+SHOT 6  12.6-15.4 "The force will push his hard head into the glass,"
+  FOCUS: his head breaking the glass. Camera INSIDE the bank right at the window: slow motion, his head flies forward into the glass, the glass SHATTERS around it, shards burst toward the lens; a few cartoon blood drops in the shards, one tooth spins past the camera, the bump starts swelling. BONK + SHATTER.
+  HARD CUT
+SHOT 7  15.4-18.3 "thereby opening an entranceway."
+  FOCUS: the hole / his head through it. Close on Robber 2's head poking through the broken window, eyes dizzy, cartoon birds circling, bump up. Robber 1 leans in beside him, peeks through the hole, nods proudly at the camera. Slow push-in, still moving on the last frame.
+
+Hard cuts: 6. Moves alternate push / follow / slide / ride / push-in - no move twice in a row.
