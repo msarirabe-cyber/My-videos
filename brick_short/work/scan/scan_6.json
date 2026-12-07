@@ -75,7 +75,6 @@
     344,
     345,
     346,
-    347,
     348,
     349,
     350,
@@ -93,7 +92,8 @@
     363,
     364,
     365,
-    367
+    367,
+    369
    ]
   },
   "R2_head_roll_dizzy": {
@@ -115,6 +115,7 @@
     351,
     352,
     353,
+    354,
     367,
     368,
     369,
@@ -138,7 +139,7 @@
   ],
   "R2_head_roll_dizzy": [
    "dizzy after the hit (planned)",
-   21
+   22
   ],
   "R2_tips_on_toes": [
    "he tips forward on his planted toes into the glass: the ankle swings forward, the toes stay put (R2 floor contact is scanned every frame)",

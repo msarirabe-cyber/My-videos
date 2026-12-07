@@ -233,7 +233,7 @@ for k, c in CH.items():
         up = np.array(hist[k]['rot'][i][hb].to_matrix() @ Vector((0, 1, 0)))
         roll = math.degrees(math.asin(np.clip(up @ sh, -1, 1)))
         if abs(roll) > 10:
-            if k == 'R2' and SHOT in ('6', '7'): intended('R2_head_roll_dizzy', frames[i], 'dizzy after the hit (planned)')
+            if k == 'R2' and SHOT in ('6', '7') and abs(roll) <= 25: intended('R2_head_roll_dizzy', frames[i], 'dizzy after the hit (planned)')
             elif k == 'R1' and SHOT == '5' and abs(roll) < 20: intended('R1_head_follows_throw', frames[i], 'throw follow-through: head tilts with the throwing shoulder (real mocap, well inside the 45 deg neck limit)')
             else: fail(f'{k}_head_roll', frames[i], roll)
     # feet: a planted foot (lowest foot vertices within 2 cm of the floor and slow) must not slide > 1 cm

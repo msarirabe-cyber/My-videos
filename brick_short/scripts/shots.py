@@ -399,7 +399,10 @@ def shot1(ctx):
     def loc(f):
         u = (f - f0) / (f1 - f0); bpy.context.scene.frame_set(f)
         a = (H(r1, 'Hips') + H(r2, 'Hips')) / 2
-        return Vector((max(a.x + 0.95, lerp(6.1, 5.2, ss(u))), -0.6, lerp(2.4, 2.32, u)))
+        # opening: tight behind the beanies, pull back to reveal the bank glass (by 1.2 s), then push back in
+        k = 0.35
+        d = lerp(0.6, 1.45, ease_out(u / k)) if u < k else lerp(1.45, 0.95, ss((u - k) / (1 - k)))
+        return Vector((a.x + d, lerp(-0.3, -0.62, ss(u)), lerp(2.36, 2.32, u)))
     lp = [loc(f) for f in range(f0, f1 + 1)]; lp = smooth_vecs(lp, 4)
     cam_track(f0, f1, lambda f: lp[f - f0], look, lambda f: 22)
 
@@ -649,10 +652,10 @@ def shot2_3(ctx, which):
         def loc(f):
             u = (f - f0) / (f1 - f0)
             e = 0.6 * ss(u) + 0.4 * u          # eased + a constant drift: never still at the ends
-            return Vector((lerp(3.34, 3.16, e), IMPACT_Y - lerp(0.6, 0.52, u), HEAD_Z + 0.04))
-        def look(f):
+            return Vector((lerp(3.27, 3.19, e), IMPACT_Y - lerp(0.6, 0.5, u), HEAD_Z + 0.04))
+        def look(f):          # the gap (glass at 3.01, forehead ~3.09) stays in the middle of the frame
             u = (f - f0) / (f1 - f0); e = 0.6 * ss(u) + 0.4 * u
-            return Vector((lerp(3.12, 3.05, e), IMPACT_Y, HEAD_Z + 0.0))
+            return Vector((lerp(3.095, 3.085, e), IMPACT_Y, HEAD_Z + 0.0))
         cam_track(f0, f1, loc, look, lambda f: 34)
 
 def measure_props(ctx):
@@ -954,6 +957,17 @@ def shot6_7(ctx, which):
         zfix[f] = FLOOR + 0.001 - P_[:, 2].min()
     zs = smooth_vecs([Vector((0, 0, zfix[f])) for f in range(F0, F1 + 1)], 1.0)
     bake_world(r2, list(range(F0, F1 + 1)), lambda f: Matrix.Translation(zs[f - F0]) @ mat_r2(f))
+    level_head(r2, range(F0, F1 + 1), max_roll=18.0)
+    hb2 = r2.pose.bones[bk.bone(r2, 'Head')]; fr_ = list(range(F0, F1 + 1))
+    Q = []
+    for f in fr_: bpy.context.scene.frame_set(f); Q.append(np.array(hb2.rotation_quaternion))
+    Q = np.array(Q)
+    for i in range(1, len(Q)):
+        if Q[i] @ Q[i - 1] < 0: Q[i] = -Q[i]
+    k = np.exp(-0.5 * (np.arange(-6, 7) / 2.5) ** 2); k /= k.sum()
+    Qs = np.array([np.convolve(np.pad(Q[:, j], 6, mode='edge'), k, 'valid') for j in range(4)]).T
+    for f, q in zip(fr_, Qs):
+        hb2.rotation_quaternion = q / np.linalg.norm(q); hb2.keyframe_insert('rotation_quaternion', frame=f)
     face_seq(m2, [(F0, 'shocked'), (F0 + 8, 'eyes closed')])
     # bump swells on the back-top of his head
     bump = make_bump(r2); place_bump(bump, r2, m2, F0)
@@ -989,7 +1003,7 @@ def shot6_7(ctx, which):
     ctx.update(pane=pane, tooth=tooth, drops=drops, bump=bump)
     # R1 (shot 7): stands beside the hole outside, looks in at the camera and nods proudly with a big grin
     s1 = seq(('idle_still', dict(start=0.5, end=6.0, speed=0.8)))
-    r1res = apply(r1, s1, F0, (GLASS_X + 0.36, IMPACT_Y + 0.52), -90, sigma=2.0)
+    r1res = apply(r1, s1, F0, (GLASS_X + 0.36, IMPACT_Y + 0.72), -90, sigma=2.0)
     f7 = CUTS['7'][0]
     cam_pos_7 = Vector((GLASS_X - 1.0, IMPACT_Y + 0.25, HEAD_Z - 0.05))
     B.look_at(r1, range(f7, F1 + 1), lambda f: cam_pos_7, lambda f: ss((f - f7 - 6) / 10), max_yaw=45, max_pitch=15)
@@ -1010,6 +1024,8 @@ def shot6_7(ctx, which):
             bd.rotation_euler = (0, 0, a + math.pi / 2)
             bd.hide_render = f < F0 + 30
             for k in ('location', 'rotation_euler', 'hide_render'): bd.keyframe_insert(k, frame=f)
+            for ch in bd.children_recursive:
+                ch.hide_render = f < F0 + 30; ch.keyframe_insert('hide_render', frame=f)
             for w in wl:
                 s_ = 1 if w.name.endswith('L') else -1
                 w.rotation_euler = (s_ * math.radians(35) * math.sin(f * 1.6), 0, 0); w.keyframe_insert('rotation_euler', frame=f)
