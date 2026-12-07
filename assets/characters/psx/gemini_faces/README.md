@@ -11,3 +11,6 @@ Code fits each result back into the ORIGINAL texture:
 
 Before pasting: match colours to the original (histogram match on the skin), keep the pixel look (no smoothing), and check eyes/mouth land in the same place (overlay with the original at 50%). Then make the expression sheet (FACE_TASK.md step 5) and send it to the owner.
 psx_man, psx_soviet_schoolgirl and psx_rigged_low_poly: faces are too small/split for Gemini - Code paints those by hand per FACE_TASK.md.
+
+## roommate_male_02_head.png (2026-12-01)
+Render of psx_male_02's head (left: 3/4 view, right: front) for the owner to make an expression sheet in Gemini, like approved_faces/. When the sheet comes back, fit it with ../tools/ (same as the approved sheets) into psx_male_02/textures/Male_Jacket.png.
