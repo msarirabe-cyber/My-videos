@@ -8,7 +8,7 @@ H = os.path.dirname(os.path.abspath(__file__)); os.chdir(H)
 T0, CL, SP, DUR = 5.8, 3.0, 0.65, 4.9
 IMPACT = (7.85 - T0) / SP
 font = ImageFont.truetype('/usr/share/fonts/opentype/unifont/unifont.otf', 16)
-SUBS = [(0.0, 0.58, 'These idiots'), (0.6, 1.24, 'in China'), (1.26, 3.05, 'follow this tutorial'), (3.1, 4.6, 'and so should you.')]
+SUBS = [(0.0, 0.72, 'These idiots'), (0.74, 1.36, 'in China'), (1.38, 3.2, 'followed this tutorial'), (3.24, 4.6, 'and so should you.')]  # Whisper small.en word times
 os.makedirs('subs', exist_ok=True); lst = []
 for i, (s, e, t) in enumerate(SUBS):
     L = Image.new('RGBA', (270, 480), (0, 0, 0, 0)); d = ImageDraw.Draw(L); d.fontmode = '1'
