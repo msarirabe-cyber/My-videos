@@ -109,3 +109,4 @@ Not fixed (time):
 - Output: outputs/brick_final_fast_subs.mp4 (1.3x, PS1 voice).
 - Owner rejected those (not PS1 enough); samples A-D in work/contact/ps1_sub_samples.png; owner picked **B**: yellow Unifont pixel text, hard 1px black shadow, no box, no fades. scripts/burn_subs_ps1.py draws it on the 270x480 grid onto work/frames_subs, then assemble.sh SPEED=1.3. Replaces outputs/brick_final_fast_subs.mp4.
 - Voice: owner rejected voice samples A-M; uses the exact PS1 voice approved on snakebite_short (audio/ps1_voice_snakebite.py: 200-3900 Hz band, 12 kHz sample-and-hold, 8-bit, soft clip, SPU echo). brick_mix.wav rebuilt (VOICE_GAIN 1.8, DUCK 0.75); outputs/brick_final_fast_subs.mp4 rebuilt.
+- 'Still not enough': heavier PS1 voice samples P/Q/R (work/contact/voice4); video rebuilt with Q (7 kHz, 6-bit, clip 4, 300-3000 Hz, echo x1.4).
