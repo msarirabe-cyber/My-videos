@@ -107,3 +107,4 @@ Not fixed (time):
 - scripts/make_subs.py builds audio/brick_subs.ass from brick_words.json (Whisper word times / 1.3): white bold DejaVu Sans, black outline + drop shadow, 1-3 words per line, lower-middle.
 - Burned in at 540x960 before the nearest-neighbour x2 upscale (assemble.sh SUBS=...) so the edges look low-res like a PS2 game.
 - Output: outputs/brick_final_fast_subs.mp4 (1.3x, PS1 voice).
+- Owner rejected those (not PS1 enough); samples A-D in work/contact/ps1_sub_samples.png; owner picked **B**: yellow Unifont pixel text, hard 1px black shadow, no box, no fades. scripts/burn_subs_ps1.py draws it on the 270x480 grid onto work/frames_subs, then assemble.sh SPEED=1.3. Replaces outputs/brick_final_fast_subs.mp4.
