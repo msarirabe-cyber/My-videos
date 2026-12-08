@@ -6,5 +6,10 @@ Voice: crush_voice.mp3 (owner uploads, from SCRIPT.md). Cartoon comedy only: PG,
 
 PROPOSED (owner to confirm): two PS1 characters sitting side by side on a bench/booth (Barranco Bar assets/buildings/barranco_bar), he = the bearded man
 (psx_walk_cycle_man + approved faces), she = the PS1 high-school character recoloured (assets/characters/psx/psx_high_school). Hard cuts, calm moves.
-Shots: (1) the two sit side by side, he smiles at her; (2) his face: sweat, fake smile ("do NOT hold it in"); (3) she glances at her phone, he stays calm;
-(4) he slowly leans to one side; (5) cartoon green puff + her hair lifts a little, she turns ("Silent."); (6) he points at the chair, chair creaks (blame the chair).
+Shots (draft, hard cuts, calm moves, word-timed to the voice once crush_voice.mp3 is in):
+(1) "If you're sitting next to your crush..." the two sit side by side, he smiles at her, she scrolls her phone;
+(2) "...you really need to fart" close on his face: sweat, fake smile;
+(3) "force it to climb up your insides" see-through dive-in: a small glowing green cartoon puff climbs up through his chest (like the X-ray shots in CLAUDE.md 13.3);
+(4) "when it reaches your mouth, simply open wide" his face, mouth opens wide;
+(5) "instead of stinking everything up... mouth freshener" the puff turns into white/mint sparkles, she sniffs and looks impressed;
+(6) "works better than Listerine" he smiles with sparkling teeth (a PS1 star glint), she gives a thumbs up. No bottle, no logo.

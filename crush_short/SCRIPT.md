@@ -1,5 +1,5 @@
-# CRUSH TUTORIAL - draft voice script (~18 s, same deadpan tutorial format as snakebite_short)
+# CRUSH TUTORIAL - voice script (owner's own words, typos fixed, ~63 words = ~23 s at normal speed, ~19 s at the 1.2x)
 
-If you need to fart while sitting next to your crush, do NOT hold it in. This is a common mistake. Rather, stay calm and smile. This is crucial because it hides your fear. Next, slowly lean to one side and let it out. Silent. Then blame the chair.
+If you're sitting next to your crush but you really need to fart, here's what you should do. Instead of letting it go the regular way, force it to climb up your insides, and when it reaches your mouth, simply open wide. And instead of it stinking everything up, it will actually act as a mouth freshener that works better than Listerine.
 
-(≈45 words; the snake script was 51 words / 18.6 s. Voice: the same ElevenLabs voice as the snake video, deadpan, no echo.)
+Voice: the same ElevenLabs voice as the snake video, deadpan, no echo -> owner uploads crush_voice.mp3. "Listerine" is only spoken; no bottle, logo or brand is ever shown.
