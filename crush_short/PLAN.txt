@@ -1,16 +1,19 @@
-CRUSH TUTORIAL - word-based shot plan (ESTIMATED times at the snake voice's pace, ~24 s; they snap to the real Whisper times once crush_voice.mp3 is in)
-Hard cuts between shots, calm purposeful move inside each, no move repeated twice in a row, no graphics. PS1 look, modesty rules, scans on every frame as snakebite_short.
+CRUSH TUTORIAL - word-timed shot plan (REAL Whisper times from crush_voice.mp3, 19.49 s; words in crush_words.json)
+Video length 19.9 s so the voice (ends 19.12) ends >=0.5 s before the last frame (before any speed-up). Hard cuts, a calm purposeful move in every shot,
+no move repeated twice in a row, graphics only: subtitles (style C), the red X, pixel hearts, the Slimey Films logo, subscribe prompts. PS1 look, modesty, scans on every frame as snakebite_short.
 
-1  0.0-2.6   "If you're sitting next to your crush"          FOCUS: the two side by side; she appears big at "crush"      slow push-in from the side
-2  2.6-4.6   "but you really need to fart"                   FOCUS: his face, sweat, fake smile                           slow push-in to his face
-3  4.6-6.6   "here's what you should do"                     FOCUS: him, calm, confident nod                              slow slide left to right
-4  6.6-9.8   "Instead of letting it go the regular way"       FOCUS: him shaking his head "no" at the regular way          pull-back
-5  9.8-12.4  "force it to climb up your insides"              FOCUS: see-through dive-in, a glowing green puff climbs up   rising crane up his chest
-6  12.4-14.6 "and when it reaches your mouth"                 FOCUS: his throat/chin, the puff arrives                     push-in to the mouth
-7  14.6-16.0 "simply open wide"                               FOCUS: his mouth opening wide (cheeks puffed)                macro, slow creep
-8  16.0-18.8 "And instead of it stinking everything up"       FOCUS: the green puff in the air, she turns toward it        slide toward her
-9  18.8-22.0 "it will actually act as a mouth freshener"      FOCUS: puff turns to mint sparkles, she sniffs, impressed    slow orbit around the two
-10 22.0-24.0 "that works better than Listerine"               FOCUS: his sparkly smile + her thumbs up, last image moving  slow pull-back (no bottle, no logo)
+1   0.00-1.54  "If you're sitting next to your crush"        FOCUS: the two side by side; she is big in frame on "crush" (1.14)   slow push-in from the side
+2   1.54-3.70  "but you really need to fart"                  FOCUS: his face, shaking/sweating/clenching, red face; peak on "fart" (2.98)   slow push-in to his face
+3   3.70-5.30  "here's what you should do"                    FOCUS: the same shaking-him framing, SLIMEY FILMS logo pops in over it (3.70), holds, turns away by 5.3   gentle creep
+4   5.30-7.60  "Instead of letting it go the regular way"     FOCUS: his butt on the bench (clothed): the fart (green puff) leaves; red X slams on "regular way" (6.56)   low slide to the side
+5   7.60-10.00 "force it to climb up your insides"            FOCUS: see-through dive-in, a glowing green puff climbs up his chest   rising crane
+6  10.00-11.30 "and when it reaches your mouth"               FOCUS: throat/chin, the puff arrives at "mouth" (10.80)   push-in
+7  11.30-13.00 "simply open wide"                             FOCUS: his mouth opening wide (cheeks puffed) on "wide" (12.02)   macro creep
+8  13.00-15.20 "And instead of it stinking everything up"     FOCUS: the green puff in the air, she turns toward it on "stinking" (13.74)   slide toward her
+9  15.20-17.50 "it will actually act as a mouth freshener"    FOCUS: the puff turns to mint sparkles on "mouth freshener" (16.56), she sniffs, impressed   slow orbit
+10 17.50-19.90 "that works better than Listerine"             FOCUS: his sparkly smile + her thumbs up, pixel hearts float out of her on "Listerine" (18.50); last image keeps moving   slow pull-back (no bottle, no logo)
+
+Subscribe prompts (as snakebite): ~3 s, ~9 s, ~15 s of the OUTPUT video.
 
 OWNER CHANGES (2026-12-08, with his reference short "Birds Don't Like Girls" = Low Poly Shorts style; logo = Slimey Films gold PS1 3D text from his image)
 2  his need to fart must be VERY noticeable: he shakes/trembles, sweats, clenches, fidgets, red face (smoothed, intentional shake only - the scanner's jitter limits are lifted for this shot).
