@@ -194,20 +194,24 @@ def cameras(ctx):
     sc = ctx['sc']; cam = bpy.data.objects.new('CAM', bpy.data.cameras.new('CAM')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.clip_start = 0.03
     HM = ctx['HM']; HW = ctx['HW']; mid = Vector(((MAN_X + WOM_X) / 2, SEAT_Y, 1.12))
     air = Vector((-5.78, 18.78, 1.42))
+    arm_ = ctx['arm']; need = [f for sh in (2, 3, 6, 7) for f in range(S[sh][0], S[sh][1] + 1)]; raw = {}
+    for f in need: sc.frame_set(f); raw[f] = wpos(arm_, 'Head') + Vector((0, 0.04, 0.07))
+    sm = SH.smooth_vecs([raw[f] for f in need], 5.0); Hf = dict(zip(need, sm))
+    def tgt(t_, f):
+        return Hf[f] + Vector(t_[1]) if isinstance(t_, tuple) and t_[0] == 'H' else Vector(t_)
     def move(shot, a, b, ease=True):
         f0, f1 = S[shot]
         for f in range(f0, f1 + 1):
             u = (f - f0) / max(1, f1 - f0); u = ss(u) * 0.35 + u * 0.65 if ease else u
-            put(cam, f, Vector(a[0]).lerp(Vector(b[0]), u), Vector(a[1]).lerp(Vector(b[1]), u), lerp(a[2], b[2], u))
+            put(cam, f, Vector(a[0]).lerp(Vector(b[0]), u), tgt(a[1], f).lerp(tgt(b[1], f), u), lerp(a[2], b[2], u))
     move(1, ((-5.0, 21.0, 1.5), mid, 26), ((-5.9, 19.7, 1.32), HW, 34))                         # push-in; she is big on "crush"
-    move(2, ((-5.1, 19.6, 1.36), HM, 50), ((-5.38, 19.1, 1.30), HM, 62))                       # slow push-in to his shaking face
-    move(3, ((-5.38, 19.1, 1.30), HM, 62), ((-5.32, 19.0, 1.29), HM + Vector((0.02, 0, 0)), 66))   # same framing, gentle creep (logo pops in)
+    H0 = ('H', (0, 0, 0)); move(2, ((-5.1, 19.6, 1.36), H0, 60), ((-5.38, 19.1, 1.30), H0, 80))                       # slow push-in to his shaking face
+    move(3, ((-5.38, 19.1, 1.30), H0, 80), ((-5.32, 19.0, 1.29), ('H', (0.02, 0, 0)), 84))   # same framing, gentle creep (logo pops in)
     b = Vector((-5.45, 17.98, 0.52))
     move(4, ((-3.9, 19.5, 1.5), Vector((-5.2, 18.1, 0.5)), 32), ((-4.2, 19.7, 1.45), Vector((-5.0, 18.3, 0.6)), 34))                          # low slide to his rear on the bench
     move(5, ((-5.45, 20.2, 0.95), Vector((-5.45, 18.1, 0.95)), 34), ((-5.45, 19.7, 1.3), Vector((-5.45, 18.1, 1.1)), 36))    # rising crane, see-through
-    move(6, ((-5.45, 19.45, 1.28), HM + Vector((0, 0, -0.1)), 52), ((-5.45, 19.1, 1.27), HM + Vector((0, 0, -0.08)), 58))     # throat/chin push-in
-    mo = HM + Vector((0, 0.07, -0.045))
-    move(7, ((-5.45, 18.95, 1.24), mo, 70), ((-5.45, 18.82, 1.23), mo, 75))                    # macro creep
+    move(6, ((-5.45, 19.45, 1.28), ('H', (0, 0, -0.10)), 52), ((-5.45, 19.1, 1.27), ('H', (0, 0, -0.08)), 58))     # throat/chin push-in
+    move(7, ((-5.45, 18.95, 1.24), ('H', (0, 0.03, -0.095)), 52), ((-5.45, 18.82, 1.23), ('H', (0, 0.03, -0.095)), 56))                    # macro creep
     move(8, ((-4.7, 19.9, 1.45), air, 34), ((-5.3, 19.5, 1.4), air, 34))                        # slide toward the puff / her
     def orbit(a0, a1, f0, f1, r=1.05, c=Vector((-5.95, 18.75, 1.22)), lens=36):
         for f in range(f0, f1 + 1):
@@ -236,11 +240,16 @@ if __name__ == '__main__':
     os.makedirs(OUTD, exist_ok=True)
     ctx = build(); fx = effects(ctx); cam = cameras(ctx); sc = ctx['sc']
     B.ps1_apply(ctx['bar'], 128, 0.5)
+    import time
+    if os.environ.get('FAST'):
+        for L in bpy.data.lights:
+            if L.type == 'AREA': L.use_shadow = (L.energy > 180)
+        sc.eevee.use_gtao = False
     ps1.textures([o for o in fx['props'] if o.type == 'MESH'], 32)
     if MODE == 'blend': bpy.ops.wm.save_as_mainfile(filepath=f'{OUTD}/crush.blend'); os._exit(0)
     for f in (LIST or range(F0, F1 + 1)):
         if os.path.exists(f'{OUTD}/f_{f:04d}.png'): continue
-        sc.frame_set(f); B.render(f'{OUTD}/lo_{f:04d}.png', 270, 480, 24 if S[5][0] <= f < S[7][0] else 8)
+        t0_ = time.time(); sc.frame_set(f); B.render(f'{OUTD}/lo_{f:04d}.png', 270, 480, int(os.environ.get('SPL', 8)) * (3 if S[5][0] <= f < S[7][0] - 40 else 1)); print('FRAMETIME', f, round(time.time() - t0_, 1), flush=True)
         im = Image.open(f'{OUTD}/lo_{f:04d}.png').convert('RGB'); im = red_x(im, f)
         arr = ps1.post_array(np.array(im), (540, 960)); im = logo(Image.fromarray(arr), f); im.save(f'{OUTD}/f_{f:04d}.png')
     os._exit(0)

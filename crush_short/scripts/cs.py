@@ -35,7 +35,7 @@ def load_bar(hide_booth_other_side=False):
 def bar_lights():
     world((0.55, 0.47, 0.42), 0.55)
     area((-5.3, 18.5, 2.6), (0, 0, 0), 2.4, 150, (1.0, 0.8, 0.55))          # warm pendant light over the booth
-    area((-5.8, 22.5, 1.9), (-90, 0, 0), 3.0, 190, (1.0, 0.92, 0.8))        # soft front fill from across the table (faces)
+    area((-5.8, 22.5, 1.9), (-90, 0, 0), 3.0, 120, (1.0, 0.92, 0.8))        # soft front fill from across the table (faces)
     area((-3.0, 18.2, 1.7), (0, 90, 0), 2.0, 70, (1.0, 0.9, 0.75))         # fill from the aisle
     area((-7.0, 17.0, 1.9), (0, -90, 0), 1.6, 80, (0.75, 0.85, 1.0))        # cool rim from the wall side
 
