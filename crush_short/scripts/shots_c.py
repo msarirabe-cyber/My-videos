@@ -49,7 +49,7 @@ def make_heart(name='HEART'):
 def build():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene; sc.render.fps = FPS; sc.frame_start, sc.frame_end = 1, END
-    root, bar = load_bar(); bar_lights()
+    root, bar = load_bar(); bar_lights(); table_push(S[2][0], S[4][1])
     arm, mmeshes, mobjs = load_man_seated(END + 40)
     wroot, warm, wme = load_woman(); seat_woman(wroot, warm, wme)
     wroot.location = Vector((WOM_X, SEAT_Y - 0.14, 0.9)); bpy.context.view_layer.update()

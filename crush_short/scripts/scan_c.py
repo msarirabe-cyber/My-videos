@@ -14,6 +14,7 @@ statics = {n: tree(bpy.data.objects[n], dg)[0] for n in ('Cube.018', 'Cube.034')
 res = {}
 for f in range(R[0] if R else 1, (R[1] if R else END) + 1):
     sc.frame_set(f); dg = bpy.context.evaluated_depsgraph_get(); r = {}
+    statics = {n: tree(bpy.data.objects[n], dg)[0] for n in ('Cube.018', 'Cube.034')}      # rebuilt per frame (the table is keyed)
     mt = [tree(o, dg) for o in ctx['mmeshes']]; wt, wlo = tree(ctx['wme'], dg)
     for i, (T, lo) in enumerate(mt):
         r['man_floor_min_z'] = round(min(r.get('man_floor_min_z', 9), lo), 4)

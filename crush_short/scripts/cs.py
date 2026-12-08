@@ -13,6 +13,7 @@ import iq30_build as B
 import ps1, faces, mocap
 
 TABLE_SHIFT = 0.14
+TABLE_OBJS = []
 BAR_S = 0.83                       # bar units -> metres (table top 0.9 -> 0.75 m, bench seat 0.56 -> 0.465 m)
 SEAT_Z = 0.56 * BAR_S              # bench seat top
 SEAT_Y = (21.65 + 22.2) / 2 * BAR_S   # centre of the seat depth (they face +Y, the table)
@@ -35,9 +36,19 @@ def load_bar(hide_booth_other_side=False):
     tb = bpy.data.objects['Cube.018']; tv = [tb.matrix_world @ Vector(cc) for cc in tb.bound_box]; tx0, tx1 = min(p.x for p in tv), max(p.x for p in tv); ty0, ty1 = min(p.y for p in tv), max(p.y for p in tv)
     for o in meshes:
         v = [o.matrix_world @ Vector(cc) for cc in o.bound_box]; cxy = (sum(p.x for p in v) / 8, sum(p.y for p in v) / 8)
-        if o is tb or (min(p.z for p in v) > 0.7 and tx0 - 0.05 < cxy[0] < tx1 + 0.05 and ty0 - 0.05 < cxy[1] < ty1 + 0.05): o.location.y += TABLE_SHIFT / BAR_S if o.parent else TABLE_SHIFT
+        if o is tb or (min(p.z for p in v) > 0.7 and tx0 - 0.05 < cxy[0] < tx1 + 0.05 and ty0 - 0.05 < cxy[1] < ty1 + 0.05): (o.location.__setitem__(1, o.location.y + (TABLE_SHIFT / BAR_S if o.parent else TABLE_SHIFT)), TABLE_OBJS.append(o))
     bpy.context.view_layer.update()
     return root, [o for o in meshes if not o.hide_render]
+
+def table_push(f0, f1, extra=0.06):
+    """extra table push (hands shake forward in shots 2-4); keyed constant so it only changes on hard cuts"""
+    for o in TABLE_OBJS:
+        k = extra / BAR_S if o.parent else extra; y0 = o.location.y
+        for f, y in ((1, y0), (f0, y0 + k), (f1 + 1, y0)):
+            o.location.y = y; o.keyframe_insert('location', index=1, frame=f)
+        o.location.y = y0
+        for fc in o.animation_data.action.fcurves:
+            for kp in fc.keyframe_points: kp.interpolation = 'CONSTANT'
 
 def bar_lights():
     world((0.55, 0.47, 0.42), 0.55)

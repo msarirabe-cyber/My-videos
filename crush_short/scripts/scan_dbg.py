@@ -6,7 +6,7 @@ ctx = build(); sc = ctx['sc']
 tb = bpy.data.objects['Cube.018']; dg = bpy.context.evaluated_depsgraph_get(); e = tb.evaluated_get(dg); me = e.to_mesh(); M = e.matrix_world
 TV = [M @ v.co for v in me.vertices]; print('TABLE bbox', [round(min(v[i] for v in TV), 3) for i in range(3)], [round(max(v[i] for v in TV), 3) for i in range(3)])
 TT = BVHTree.FromPolygons(TV, [list(p.vertices) for p in me.polygons])
-for f in (22, 60, 150, 300):
+for f in (37, 38, 59, 73, 88, 131, 140, 183, 184):
     sc.frame_set(f); dg = bpy.context.evaluated_depsgraph_get(); cnt = {}; ex = {}
     for o in ctx['mmeshes']:
         ee = o.evaluated_get(dg); mm = ee.to_mesh(); MW = ee.matrix_world; gn = {g.index: g.name for g in o.vertex_groups}
