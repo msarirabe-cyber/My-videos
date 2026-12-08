@@ -63,11 +63,10 @@ def build():
     print('HEADS', HM, HW)
     # ---- man: keep eyes on her at first, then forward
     B.upright(arm, allf)
-    B.look_at(arm, allf, lambda f: HW, lambda f: 0.55 * (1 - ss((f - S[2][0]) / 5.0)), max_yaw=40, max_pitch=15)
     # ---- the man's need-to-fart tremble (smoothed, intentional): ramps up in shot 2, peaks at the fart, then he clenches (smaller, tight)
     def amp(f):
-        if f < S[2][0]: return 0.12 * ss((f - 20) / 17.0)
-        if f < FART: return 0.5 + 1.0 * ss((f - S[2][0]) / 40.0)
+        if f < S[2][0]: return 0.25 * ss((f - 14) / 20.0)
+        if f < FART: return 1.0 + 1.5 * ss((f - S[2][0]) / 40.0)
         if f < S[5][0]: return 1.2 * (1 - ss((f - FART) / 8.0)) + 0.35
         return 0.25 * (1 - ss((f - S[6][0]) / 20.0))
     sh_bones = [(bone(arm, 'Spine1'), 4.0, 11), (bone(arm, 'Head'), 3.4, 13), (bone(arm, 'Neck'), 2.0, 14)]
@@ -84,7 +83,7 @@ def build():
     for f in allf:
         a_ = amp(f)
         if a_ < 0.01: continue
-        arm.location.x = x0 + 0.004 * noise(f, 21, a_); arm.location.z = z0 + 0.0 * a_; arm.keyframe_insert('location', index=0, frame=f); arm.keyframe_insert('location', index=2, frame=f)
+        arm.location.x = x0 + 0.007 * noise(f, 21, a_); arm.location.z = z0 + 0.0 * a_; arm.keyframe_insert('location', index=0, frame=f); arm.keyframe_insert('location', index=2, frame=f)
     # ---- man faces
     for f, nm in ((1, 'neutral'), (S[1][0] + 18, 'smile'), (S[2][0], 'scared'), (S[2][0] + 20, 'angry'), (FART - 8, 'scream'), (FART + 6, 'shocked'), (S[4][0] + 30, 'neutral'),
                   (S[5][0], 'angry'), (S[6][0] + 8, 'eyes closed'), (fr(12.02), 'scream'), (fr(12.9), 'neutral'), (S[8][0] + 10, 'shocked'), (S[9][0] + 6, 'smile'), (S[10][0], 'big grin')):
@@ -102,9 +101,10 @@ def build():
             if not lk: continue
             src = lk[0].from_socket
             att = nt.nodes.new('ShaderNodeAttribute'); att.attribute_type = 'OBJECT'; att.attribute_name = 'flush'
-            vg = nt.nodes.new('ShaderNodeAttribute'); vg.attribute_type = 'GEOMETRY'; vg.attribute_name = 'Head'
-            mul = nt.nodes.new('ShaderNodeMath'); mul.operation = 'MULTIPLY'; nt.links.new(att.outputs['Fac'], mul.inputs[0]); nt.links.new(vg.outputs['Fac'], mul.inputs[1])
-            mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs[7].default_value = (1.0, 0.45, 0.42, 1)
+            geo = nt.nodes.new('ShaderNodeNewGeometry'); sz = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(geo.outputs['Position'], sz.inputs[0])
+            rp = nt.nodes.new('ShaderNodeMapRange'); rp.inputs[1].default_value = 1.23; rp.inputs[2].default_value = 1.29; nt.links.new(sz.outputs['Z'], rp.inputs[0]); rp.clamp = True
+            mul = nt.nodes.new('ShaderNodeMath'); mul.operation = 'MULTIPLY'; nt.links.new(att.outputs['Fac'], mul.inputs[0]); nt.links.new(rp.outputs[0], mul.inputs[1])
+            mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs[7].default_value = (1.0, 0.32, 0.28, 1)
             nt.links.new(mul.outputs[0], mx.inputs[0]); nt.links.new(src, mx.inputs[6]); nt.links.new(mx.outputs[2], bs.inputs['Base Color'])
             # ghost: transparent mix
             outn = [n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL'][0]; sock = outn.inputs['Surface'].links[0].from_socket
@@ -137,6 +137,16 @@ def build():
         spin(P['head'], base_head, yaw(f)); 
         if abs(nod(f)) > 0.01: spin(P['head'], P['head'].matrix.copy(), nod(f), 'X')
         P['head'].keyframe_insert('rotation_quaternion', frame=f)
+    P2 = warm.pose.bones; names = ('arm.R', 'forearm.R', 'hand.R'); bases = {n: P2[n].matrix.copy() for n in names}
+    def wd(v): return Vector((-v[0], -v[1], v[2]))                 # rest-frame direction -> world (she is turned 180 degrees)
+    seat = {'arm.R': (-0.16, -0.10, -1.0), 'forearm.R': (0.0, -0.9, -0.40), 'hand.R': (0.0, -0.9, -0.3)}
+    up = {'arm.R': (-0.25, -0.55, -0.8), 'forearm.R': (-0.05, -0.10, 1.0), 'hand.R': (-0.05, -0.10, 1.0)}
+    TU = fr(17.7)
+    for f in [x for x in allf if x >= TU - 1]:
+        sc.frame_set(f); u = ss((f - TU) / 8.0)
+        for n in names: P2[n].matrix = bases[n]; bpy.context.view_layer.update()
+        for n in names:
+            d = (Vector(seat[n]).lerp(Vector(up[n]), u)).normalized(); aim(warm, P2[n], wd(d)); P2[n].keyframe_insert('rotation_quaternion', frame=f)
     return dict(sc=sc, arm=arm, mmeshes=mmeshes, warm=warm, wme=wme, wroot=wroot, HM=HM, HW=HW, bar=bar, mobjs=mobjs)
 
 def effects(ctx):
@@ -156,10 +166,10 @@ def effects(ctx):
     pf.location = seat_pt; pf.keyframe_insert('location', frame=1)
     # climbing puff: belly -> chest -> throat -> mouth -> out into the air between them -> mint
     sc.frame_set(S[5][0]); head = wpos(arm, 'Head'); belly = wpos(arm, 'Hips', tail=True) + Vector((0, 0.07, -0.02)); chest = wpos(arm, 'Spine1', tail=True) + Vector((0, 0.06, -0.05))
-    mouth = HM + Vector((0, 0.07, -0.045)); neck_p = wpos(arm, 'Neck') + Vector((0, 0.04, 0.02)); air = Vector((-5.78, 18.78, 1.42))
+    mouth = HM + Vector((0, 0.07, -0.045)); neck_p = wpos(arm, 'Neck') + Vector((0, 0.04, 0.02)); air = Vector((-5.62, 19.02, 1.34))
     cp, cem = make_puff('CLIMB', (0.42, 0.78, 0.12), 7, 0.05)
     keys = [(S[5][0] - 3, belly, 0.0), (S[5][0] + 4, belly, 1.0), (fr(9.0), chest, 1.0), (S[6][0], neck_p, 0.9), (fr(10.8), mouth, 0.8), (fr(12.02), mouth, 0.7), (fr(12.9), mouth + (air - mouth) * 0.35 + Vector((0, 0, 0.05)), 1.6),
-            (S[8][0] + 8, air, 2.3), (S[9][0], air, 2.3), (SPARK - 1, air, 2.3), (SPARK, air, 0.01)]
+            (S[8][0] + 8, air, 1.4), (S[9][0], air, 1.4), (SPARK - 1, air, 1.4), (SPARK, air, 0.01)]
     for (f0, p0, s0), (f1, p1, s1) in zip(keys[:-1], keys[1:]):
         for f in range(f0, f1 + 1):
             u = ss((f - f0) / max(1, f1 - f0)); cp.location = p0.lerp(p1, u) + (Vector((0.012 * math.sin(f * 0.6), 0, 0.012 * math.cos(f * 0.5))) if f > S[5][0] else Vector())
@@ -183,12 +193,16 @@ def effects(ctx):
         h = make_heart(f'HEART{i}'); st = HEARTS + int(i * 1.6); p0 = HW + Vector((rnd.uniform(-0.18, 0.18), -0.12, -0.25 + rnd.uniform(-0.05, 0.1)))
         for f in range(st - 1, END + 1):
             u = max(0.0, (f - st) / 30.0)
-            h.location = p0 + Vector((0.08 * math.sin(u * 5 + i), -0.1 * u, 0.9 * u)); s_ = 0.0001 if f < st else min(1.0, (f - st) / 4.0) * 2.2
+            h.location = p0 + Vector((0.12 * math.sin(u * 5 + i) + 0.04 * i - 0.2, -0.1 * u, 0.9 * u)); s_ = 0.0001 if f < st else min(1.0, (f - st) / 4.0) * 2.2
             h.scale = (max(1e-4, s_),) * 3; h.rotation_euler = (0, 0, math.radians(8) * math.sin(u * 6 + i))
             for dp in ('location', 'scale', 'rotation_euler'): h.keyframe_insert(dp, frame=f)
         hs.append(h)
-    # thumbs up: right forearm up, hand rolled
-    return dict(props=[pf, cp] + sp + hs)
+    sp2 = SH.make_sparkle(HM + Vector((0, 0.09, -0.05)), fr(17.8), 8) + SH.make_sparkle(HM + Vector((0.03, 0.09, -0.05)), fr(18.5), 8)
+    for o in sp2:
+        for m_ in o.data.materials:
+            b = m_.node_tree.nodes.get('Principled BSDF') if m_ and m_.use_nodes else None
+            if b: b.inputs['Base Color'].default_value = (0.7, 1.0, 0.9, 1)
+    return dict(props=[pf, cp] + sp + sp2 + hs)
 
 def cameras(ctx):
     sc = ctx['sc']; cam = bpy.data.objects.new('CAM', bpy.data.cameras.new('CAM')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.clip_start = 0.03
@@ -212,11 +226,11 @@ def cameras(ctx):
     move(5, ((-5.45, 20.2, 0.95), Vector((-5.45, 18.1, 0.95)), 34), ((-5.45, 19.7, 1.3), Vector((-5.45, 18.1, 1.1)), 36))    # rising crane, see-through
     move(6, ((-5.45, 19.45, 1.28), ('H', (0, 0, -0.10)), 52), ((-5.45, 19.1, 1.27), ('H', (0, 0, -0.08)), 58))     # throat/chin push-in
     move(7, ((-5.45, 18.95, 1.24), ('H', (0, 0.03, -0.095)), 52), ((-5.45, 18.82, 1.23), ('H', (0, 0.03, -0.095)), 56))                    # macro creep
-    move(8, ((-4.7, 19.9, 1.45), air, 34), ((-5.3, 19.5, 1.4), air, 34))                        # slide toward the puff / her
-    def orbit(a0, a1, f0, f1, r=1.05, c=Vector((-5.95, 18.75, 1.22)), lens=36):
+    move(8, ((-4.6, 20.0, 1.42), Vector((-5.85, 18.6, 1.42)), 34), ((-4.9, 19.7, 1.42), Vector((-5.9, 18.5, 1.42)), 36))                        # slide toward the puff / her
+    def orbit(a0, a1, f0, f1, r=1.15, c=Vector((-6.05, 18.4, 1.38)), lens=38):
         for f in range(f0, f1 + 1):
             u = ss((f - f0) / max(1, f1 - f0)); a = math.radians(lerp(a0, a1, u)); put(cam, f, c + Vector((r * math.sin(a), r * math.cos(a), 0.1)), c, lens)
-    orbit(-8, 22, *S[9])                                                                       # slow orbit around her and the puff
+    orbit(-6, 26, *S[9])                                                                       # slow orbit around her and the puff
     f0, f1 = S[10]
     for f in range(f0, f1 + 1):                                                                # pull-back: his sparkly smile + her thumbs-up + hearts
         u = (f - f0) / (f1 - f0); put(cam, f, Vector((-5.8, 19.3, 1.28)).lerp(Vector((-5.8, 20.7, 1.36)), u), mid.lerp(Vector((mid.x, mid.y, 1.2)), u), lerp(34, 26, u))

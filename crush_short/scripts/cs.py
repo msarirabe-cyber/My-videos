@@ -12,6 +12,7 @@ VID = VID0
 import iq30_build as B
 import ps1, faces, mocap
 
+TABLE_SHIFT = 0.14
 BAR_S = 0.83                       # bar units -> metres (table top 0.9 -> 0.75 m, bench seat 0.56 -> 0.465 m)
 SEAT_Z = 0.56 * BAR_S              # bench seat top
 SEAT_Y = (21.65 + 22.2) / 2 * BAR_S   # centre of the seat depth (they face +Y, the table)
@@ -30,6 +31,12 @@ def load_bar(hide_booth_other_side=False):
         if min(p.z for p in v) > 3.3 * BAR_S and (max(p.x for p in v) - min(p.x for p in v)) * (max(p.y for p in v) - min(p.y for p in v)) > 15 * BAR_S ** 2: o.hide_render = True; o.hide_viewport = True   # ceiling
     for n in ('Cube.023', 'Cube.035', 'Cube.054'):      # opposite bench + back-to-back neighbour bench: the camera works from across the table
         bpy.data.objects[n].hide_render = True; bpy.data.objects[n].hide_viewport = True
+    # push the table (and everything standing on it) 14 cm away from the booth so wrists/feet clear it
+    tb = bpy.data.objects['Cube.018']; tv = [tb.matrix_world @ Vector(cc) for cc in tb.bound_box]; tx0, tx1 = min(p.x for p in tv), max(p.x for p in tv); ty0, ty1 = min(p.y for p in tv), max(p.y for p in tv)
+    for o in meshes:
+        v = [o.matrix_world @ Vector(cc) for cc in o.bound_box]; cxy = (sum(p.x for p in v) / 8, sum(p.y for p in v) / 8)
+        if o is tb or (min(p.z for p in v) > 0.7 and tx0 - 0.05 < cxy[0] < tx1 + 0.05 and ty0 - 0.05 < cxy[1] < ty1 + 0.05): o.location.y += TABLE_SHIFT / BAR_S if o.parent else TABLE_SHIFT
+    bpy.context.view_layer.update()
     return root, [o for o in meshes if not o.hide_render]
 
 def bar_lights():
