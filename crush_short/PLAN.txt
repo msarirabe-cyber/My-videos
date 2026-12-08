@@ -11,3 +11,9 @@ Hard cuts between shots, calm purposeful move inside each, no move repeated twic
 8  16.0-18.8 "And instead of it stinking everything up"       FOCUS: the green puff in the air, she turns toward it        slide toward her
 9  18.8-22.0 "it will actually act as a mouth freshener"      FOCUS: puff turns to mint sparkles, she sniffs, impressed    slow orbit around the two
 10 22.0-24.0 "that works better than Listerine"               FOCUS: his sparkly smile + her thumbs up, last image moving  slow pull-back (no bottle, no logo)
+
+OWNER CHANGES (2026-12-08, with his reference short "Birds Don't Like Girls" = Low Poly Shorts style; logo = Slimey Films gold PS1 3D text from his image)
+2  his need to fart must be VERY noticeable: he shakes/trembles, sweats, clenches, fidgets, red face (smoothed, intentional shake only - the scanner's jitter limits are lifted for this shot).
+3  "here's what you should do": reuse the shaking-him framing from shot 2 (still, he keeps shaking) and the SLIMEY FILMS gold logo POPS in over it (like the Low Poly Shorts logo: pops in small->big with a bounce, holds with a PS1 wobble/sway, turns edge-on and slides off). NOT a 360 spin. Built: scripts/logo_slimey.py.
+4  "Instead of letting it go the regular way": camera goes to his BUTT (clothed, on the bench), we SEE the fart leave (green cartoon puff) and the red X slams on (the plain red X from the snake video). Modesty: he stays fully dressed, nothing private ever visible.
+10 "...better than Listerine": his sparkly smile + her thumbs up, and pixel HEARTS float out of her. No bottle, no logo.
