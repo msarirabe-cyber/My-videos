@@ -112,3 +112,4 @@ Not fixed (time):
 - 'Still not enough': heavier PS1 voice samples P/Q/R (work/contact/voice4); video rebuilt with Q (7 kHz, 6-bit, clip 4, 300-3000 Hz, echo x1.4).
 - Owner: heavier voice -> sample R (5.5 kHz, 5-bit, clip 5, 350-2600 Hz, echo x1.5) on the main voice AND the ending line.
 - Owner: ending added (ending/make_end.py): owner's CCTV clip, 3 s of the brick throw + hit (src 5.8-8.8 s) at 0.65x to fit the owner's ElevenLabs line, timestamp/logo/"Camera 01" cropped off, blurred-fill vertical, style-B subs, thud at impact. outputs/brick_final_with_ending.mp4 (19.0 s).
+- Owner: voice less heavy -> back to Q (7 kHz, 6-bit) on main + ending. PS1 SUBSCRIBE button added to the ending (pops in 2.7 s, pixel cursor clicks at 4.25 s, turns grey SUBSCRIBED; blip + click SFX); ending 5.8 s, total 19.9 s.
