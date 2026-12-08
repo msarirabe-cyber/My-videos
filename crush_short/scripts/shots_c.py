@@ -168,7 +168,7 @@ def effects(ctx):
     sc.frame_set(S[5][0]); head = wpos(arm, 'Head'); belly = wpos(arm, 'Hips', tail=True) + Vector((0, 0.07, -0.02)); chest = wpos(arm, 'Spine1', tail=True) + Vector((0, 0.06, -0.05))
     mouth = HM + Vector((0, 0.07, -0.045)); neck_p = wpos(arm, 'Neck') + Vector((0, 0.04, 0.02)); air = Vector((-5.62, 19.02, 1.34))
     cp, cem = make_puff('CLIMB', (0.42, 0.78, 0.12), 7, 0.05)
-    keys = [(S[5][0] - 3, belly, 0.0), (S[5][0] + 4, belly, 1.0), (fr(9.0), chest, 1.0), (S[6][0], neck_p, 0.9), (fr(10.8), mouth, 0.8), (fr(12.02), mouth, 0.7), (fr(12.9), mouth + (air - mouth) * 0.35 + Vector((0, 0, 0.05)), 1.6),
+    keys = [(S[5][0] - 3, belly, 0.0), (S[5][0] + 4, belly, 1.0), (fr(9.0), chest, 1.0), (S[6][0], neck_p, 0.9), (fr(10.8), mouth, 0.8), (fr(12.02), mouth, 0.7), (fr(12.2), mouth + (air - mouth) * 1.0 + Vector((0, 0.1, -0.12)), 0.75), (fr(12.9), mouth + (air - mouth) * 1.0 + Vector((0, 0.1, -0.12)), 0.75),
             (S[8][0] + 8, air, 1.4), (S[9][0], air, 1.4), (SPARK - 1, air, 1.4), (SPARK, air, 0.01)]
     for (f0, p0, s0), (f1, p1, s1) in zip(keys[:-1], keys[1:]):
         for f in range(f0, f1 + 1):
