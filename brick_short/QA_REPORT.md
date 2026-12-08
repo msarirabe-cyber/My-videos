@@ -97,3 +97,8 @@ Not fixed (time):
   - The arm raise is CMU mocap (`wave` 3.2-3.75 s), because `wave_hello` failed the knee scan.
 - Re-scanned after the changes: shots 1, 5 and 7 have 0 failures.
 - **Not re-reviewed** by the independent reviewer after these changes.
+
+## 6. Owner changes 2026-12-08
+- `outputs/brick_final_fast.mp4`: the whole video plays at 1.3x speed (14.1 s, 30 fps). The audio is time-stretched with the pitch kept. The voice ends at 13.3 s, 0.8 s before the end.
+- Voiceover: a heavy PS1 voice (pitched down to 0.9, 11 kHz / 8-bit crunch, low-pass 4.2 kHz, compressed). It is about 10 dB louder than before and boosted 1.8x in the mix, with stronger ducking of the music.
+- `outputs/brick_final.mp4` (normal speed, old voice) is kept.

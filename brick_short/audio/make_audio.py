@@ -12,7 +12,8 @@ W = json.load(open(os.path.join(VID, 'brick_words.json')))
 def word(w, k=0):
     return [x for x in W if x['w'].strip('.,').lower() == w][k]['s']
 def load_voice():
-    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', os.path.join(VID, 'brick_voice.mp3'), '-f', 'f32le', '-ac', '2', '-ar', str(SR), '-'], capture_output=True, check=True).stdout
+    vf = os.environ.get('VOICE', os.path.join(VID, 'brick_voice.mp3'))
+    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', vf, '-f', 'f32le', '-ac', '2', '-ar', str(SR), '-'], capture_output=True, check=True).stdout
     v = np.frombuffer(raw, np.float32).reshape(-1, 2).astype(np.float64); out = np.zeros((N, 2)); n = min(N, len(v)); out[:n] = v[:n]; return out
 def t(d): return np.arange(int(d * SR)) / SR
 def band(x, lo, hi):
@@ -126,8 +127,9 @@ MUS *= gate[:, None]
 V = load_voice()
 # duck music under the voice
 venv = np.abs(V).mean(1); k = int(0.15 * SR); venv = np.convolve(venv, np.ones(k) / k, 'same')
-duck = 1 - 0.55 * np.clip(venv / (venv.max() * 0.25), 0, 1)
-mix = V * 1.0 + SFX * 0.9 + MUS * 0.12 * duck[:, None]
+duck = 1 - float(os.environ.get('DUCK', '0.55')) * np.clip(venv / (venv.max() * 0.25), 0, 1)
+VG = float(os.environ.get('VOICE_GAIN', '1.0'))
+mix = V * VG + SFX * 0.9 + MUS * 0.12 * duck[:, None]
 mix /= max(1.0, np.abs(mix).max() / 0.95)
 out = os.path.join(HERE, 'brick_mix.wav')
 with wave.open(out, 'wb') as w:
