@@ -9,6 +9,6 @@ SPEED=${SPEED:-1}
 DUR=$(python3 -c "print($LAST/24/$SPEED)")
 OFPS=$(python3 -c "print(30 if $SPEED != 1 else 24)")
 ffmpeg -y -loglevel error -framerate 24 -start_number 1 -i "$F/f_%04d.png" -i "$HERE/../audio/brick_mix.wav" \
-  -vf "setpts=PTS/$SPEED,scale=${SIZE/x/:}:flags=neighbor,fps=$OFPS,format=yuv420p" -c:v libx264 -preset slow -crf 16 \
+  -vf "setpts=PTS/$SPEED${SUBS:+,subtitles=$SUBS},scale=${SIZE/x/:}:flags=neighbor,fps=$OFPS,format=yuv420p" -c:v libx264 -preset slow -crf 16 \
   -af "atempo=$SPEED,loudnorm=I=-12:TP=-1.0:LRA=9" -ar 48000 -c:a aac -b:a 192k -t $DUR "$OUT"
 echo "wrote $OUT"

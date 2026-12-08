@@ -102,3 +102,8 @@ Not fixed (time):
 - `outputs/brick_final_fast.mp4`: the whole video plays at 1.3x speed (14.1 s, 30 fps). The audio is time-stretched with the pitch kept. The voice ends at 13.3 s, 0.8 s before the end.
 - Voiceover: a heavy PS1 voice (pitched down to 0.9, 11 kHz / 8-bit crunch, low-pass 4.2 kHz, compressed). It is about 10 dB louder than before and boosted 1.8x in the mix, with stronger ducking of the music.
 - `outputs/brick_final.mp4` (normal speed, old voice) is kept.
+
+### Owner change 12-08: PS2-style subtitles
+- scripts/make_subs.py builds audio/brick_subs.ass from brick_words.json (Whisper word times / 1.3): white bold DejaVu Sans, black outline + drop shadow, 1-3 words per line, lower-middle.
+- Burned in at 540x960 before the nearest-neighbour x2 upscale (assemble.sh SUBS=...) so the edges look low-res like a PS2 game.
+- Output: outputs/brick_final_fast_subs.mp4 (1.3x, PS1 voice).
