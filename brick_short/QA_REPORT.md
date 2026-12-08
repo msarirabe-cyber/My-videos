@@ -113,3 +113,4 @@ Not fixed (time):
 - Owner: heavier voice -> sample R (5.5 kHz, 5-bit, clip 5, 350-2600 Hz, echo x1.5) on the main voice AND the ending line.
 - Owner: ending added (ending/make_end.py): owner's CCTV clip, 3 s of the brick throw + hit (src 5.8-8.8 s) at 0.65x to fit the owner's ElevenLabs line, timestamp/logo/"Camera 01" cropped off, blurred-fill vertical, style-B subs, thud at impact. outputs/brick_final_with_ending.mp4 (19.0 s).
 - Owner: voice less heavy -> back to Q (7 kHz, 6-bit) on main + ending. PS1 SUBSCRIBE button added to the ending (pops in 2.7 s, pixel cursor clicks at 4.25 s, turns grey SUBSCRIBED; blip + click SFX); ending 5.8 s, total 19.9 s.
+- Owner: subscribe button also at the beginning (0.15-2.4 s over the sky, click 1.15 s) and no dead gap between the two parts: main cut 0.15 s after its voice ends (13.47 s), ending follows at once. scripts/final_join.py builds outputs/brick_final_with_ending.mp4 (19.3 s).
