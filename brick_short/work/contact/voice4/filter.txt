@@ -1,0 +1,1 @@
+aresample=16000,aresample=44100,lowpass=f=7600,lowpass=f=7600,equalizer=f=90:t=q:w=1:g=2,equalizer=f=230:t=q:w=1:g=-3.5,equalizer=f=450:t=q:w=1:g=-5,equalizer=f=1800:t=q:w=1:g=-5.5,equalizer=f=3500:t=q:w=1:g=-1,acompressor=threshold=-24dB:ratio=2.5:attack=10:release=120:makeup=3
