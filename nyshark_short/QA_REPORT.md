@@ -65,3 +65,6 @@ What it said, and what I did:
 
 ## v4 - owner change 2026-12-09
 - **New Yorker (shot 1):** mouth open for the first second (picture frames 1-30 use his open-mouth "talk" face, with no blinks), then neutral, then the evil grin on "New Yorker" as before. Frames 1-32 were re-rendered. All 267 output frames: 0 black, blank or flash frames.
+
+## v5 - owner change 2026-12-09
+- **New Yorker (shot 1):** the owner meant the toothy grin. He now shows the open evil grin with teeth from the very first frame (it replaces the v4 plain open mouth). The teeth snap at frames 60-62 stays. Frames 1-42 were re-rendered. All 267 output frames: 0 black, blank or flash frames, and the teeth stay inside the mouth.
