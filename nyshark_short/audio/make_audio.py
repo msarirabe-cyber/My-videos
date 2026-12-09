@@ -151,13 +151,13 @@ for k, x in (('sfx', SFX), ('end', END), ('mus', MUS), ('gun', GUN)):
 VO = rd(os.path.join(HERE, '..', 'nyshark_voice_final.wav'))
 vdb = rms_db(VO, 0.2, 9.4)
 # targets (relative to the voice's speech level): sfx/ambience -10 dB, music bed -17 dB, the gory last second +1 dB
-B['sfx'] *= 10 ** ((vdb - 17 - rms_db(B['sfx'], 0.1, 9.4)) / 20)   # voice louder/clearer (owner 2026-12-09)
-B['mus'] *= 10 ** ((vdb - 27 - rms_db(B['mus'], 0.1, ft(229))) / 20)
+B['sfx'] *= 10 ** ((vdb - 22 - rms_db(B['sfx'], 0.1, 9.4)) / 20)   # voice louder/clearer (owner 2026-12-09)
+B['mus'] *= 10 ** ((vdb - 32 - rms_db(B['mus'], 0.1, ft(229))) / 20)
 B['end'] *= 10 ** ((vdb - 1 - rms_db(B['end'], ft(229), DUR)) / 20)
 # bass hit / sub-drop: the retro high-pass removes it, so add a crushed low layer back (felt, not heard as hi-fi)
 x = t(1.6); sub = np.sin(2 * np.pi * (70 * np.exp(-x * 1.6) + 22) * x) * np.exp(-x * 1.4); sub = np.round(sub * 15) / 15
 put(B['end'], sub, ft(229), 10 ** ((vdb + 2) / 20) * 1.4)
-B['gun'] *= 10 ** ((vdb - 15 - rms_db(B['gun'], ft(108), ft(158))) / 20)   # gunfire under the voice
+B['gun'] *= 10 ** ((vdb - 19 - rms_db(B['gun'], ft(108), ft(158))) / 20)   # gunfire under the voice
 MIX = VO + B['sfx'] + B['mus'] + B['end'] + B['gun']
 for a, b in ((0.2, 2.4), (4.3, 6.5), (7.8, 9.4)):
     print('speech %.1f-%.1f voice %.1f sfx %.1f mus %.1f' % (a, b, rms_db(VO, a, b), rms_db(B['sfx'], a, b), rms_db(B['mus'], a, b)))
@@ -168,11 +168,11 @@ import re
 def lufs(p):
     e = subprocess.run(['ffmpeg', '-hide_banner', '-i', p, '-af', 'ebur128', '-f', 'null', '-'], capture_output=True, text=True).stderr
     return float(re.findall(r'I:\s+(-?[\d.]+) LUFS', e)[-1])
-g = -9.0 - lufs(T + '/premix.wav')
-for _ in range(3):
+g = -8.0 - lufs(T + '/premix.wav')
+for _ in range(6):
     subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', T + '/premix.wav', '-af',
-                    'volume=%.2fdB,alimiter=limit=0.891:attack=3:release=60:level=false' % g, '-ar', '44100', '-ac', '2', OUT], check=True)
+                    'acompressor=threshold=-20dB:ratio=3:attack=5:release=90:makeup=1,volume=%.2fdB,alimiter=limit=0.891:attack=2:release=50:level=false' % g, '-ar', '44100', '-ac', '2', OUT], check=True)
     li = lufs(OUT); print('loudness %.1f LUFS (gain %.1f dB)' % (li, g))
-    if abs(li + 9.0) < 0.4: break
-    g += -9.0 - li
+    if abs(li + 8.0) < 0.4: break
+    g += -8.0 - li
 print('wrote', OUT)

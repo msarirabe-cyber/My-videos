@@ -98,3 +98,7 @@ What it said, and what I did:
 ## v11 - owner change 2026-12-09 (voice: "arcade, stronger")
 - **Voice:** the owner picked sample C (arcade 8-bit) and asked for it stronger (`audio/voice_arcade.sh`): 8 kHz sample-rate crunch, 6-bit crush at 50 % mix, a 4.2 kHz low-pass, and +7 dB presence at 2.4 kHz to keep the words clear. Mud is cut and there is no echo. The v6 voice is kept as `audio/voice_v6_loud_clean.wav`.
 - **Mix:** same levels as v6, with the whole mix at about -10.9 LUFS. Picture unchanged.
+
+## v12 - owner change 2026-12-09 ("much louder and clearer")
+- **Voice:** still arcade, but clearer than v11: 11 kHz and 8-bit at 35% (was 8 kHz and 6-bit at 50%), a 5.2 kHz low-pass, presence boosts at 2.6 and 4.2 kHz, a stronger mud cut and stronger compression. The v11 voice is kept as `audio/voice_v11_arcade_strong.wav`.
+- **Mix:** effects are 22 dB under the voice, music 32 dB under, gunfire 19 dB under (each 4-5 dB lower). The mix bus is compressed and limited: the speech part is now -9.5 LUFS (v11: -11.0), peaks are -1 dBFS, and 1.3% of speech samples are near the limit.
