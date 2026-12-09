@@ -91,3 +91,6 @@ What it said, and what I did:
 ## v9 - owner change 2026-12-09 (PS1-style subtitles)
 - **Subtitles:** same word timing as v8, now in a PS1 game-dialogue style: the Pixelify Sans pixel font in capitals, drawn with no anti-aliasing on a quarter-resolution layer. Each text pixel is 4x4 (8x8 in the 1080p video), white with a hard black outline and a hard purple-black drop shadow, plus a 1-frame pop-in.
 - **Checks:** all 267 output frames: 0 black, blank or flash frames. Glyphs checked for legibility (an earlier 14 px attempt garbled N into H; 13 px is clean).
+
+## v10 - owner change 2026-12-09
+- **Subtitles moved to the bottom:** centred at 92 % of the height (was 73 %). Same style and timing. All 267 frames: 0 black, blank or flash frames.

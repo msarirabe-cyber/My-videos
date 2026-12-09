@@ -84,7 +84,7 @@ def subtitle(im, f):
             W, H = im.size; k = f - a; sz = 13 if k > 0 else 11    # small pop-in
             lw, lh = W // PXS, H // PXS
             lay = Image.new('RGBA', (lw, lh), (0, 0, 0, 0)); d = ImageDraw.Draw(lay); d.fontmode = '1'   # no AA
-            cx, cy = lw // 2, int(lh * 0.73); t = text.upper(); fn = _font(sz)
+            cx, cy = lw // 2, int(lh * 0.92); t = text.upper(); fn = _font(sz)
             d.text((cx + 1, cy + 2), t, font=fn, fill=(20, 10, 30, 255), stroke_width=1, stroke_fill=(20, 10, 30, 255), anchor='mm')  # shadow
             d.text((cx, cy), t, font=fn, fill=(255, 255, 255, 255), stroke_width=1, stroke_fill=(0, 0, 0, 255), anchor='mm')
             A = np.array(lay); A[..., 3] = np.where(A[..., 3] > 0, 255, 0); lay = Image.fromarray(A, 'RGBA')
