@@ -12,12 +12,12 @@ for v in bm.verts:
     p = v.co.copy(); n = 0.05 * math.sin(p.x * 7 + ph[0]) * math.cos(p.y * 6 + ph[1]) + 0.025 * math.sin(p.x * 17 + p.z * 13 + ph[2]) + 0.012 * math.sin(p.y * 31 + ph[3])
     v.co = p * (1 + n); v.co.z *= 0.5; v.co.x *= 1.25
 sm_ = bpy.data.materials.new('wetstone'); sm_.use_nodes = True; nt = sm_.node_tree; b = nt.nodes['Principled BSDF']
-b.inputs['Roughness'].default_value = 0.3; b.inputs['Specular IOR Level'].default_value = 0.5
+b.inputs['Roughness'].default_value = 0.8; b.inputs['Specular IOR Level'].default_value = 0.25
 tc = nt.nodes.new('ShaderNodeTexCoord'); nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 70.0; nz.inputs['Detail'].default_value = 8; nz.inputs['Roughness'].default_value = 0.65
-cr = nt.nodes.new('ShaderNodeValToRGB'); cr.color_ramp.elements[0].color = (0.07, 0.07, 0.065, 1); cr.color_ramp.elements[1].color = (0.24, 0.22, 0.19, 1)
+cr = nt.nodes.new('ShaderNodeValToRGB'); cr.color_ramp.elements[0].color = (0.09, 0.08, 0.065, 1); cr.color_ramp.elements[1].color = (0.30, 0.26, 0.20, 1)
 nt.links.new(tc.outputs['Object'], nz.inputs['Vector']); nt.links.new(nz.outputs['Fac'], cr.inputs[0]); nt.links.new(cr.outputs[0], b.inputs['Base Color'])
-bp = nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.6; bp.inputs['Distance'].default_value = 0.002
-nz2 = nt.nodes.new('ShaderNodeTexNoise'); nz2.inputs['Scale'].default_value = 260.0; nt.links.new(tc.outputs['Object'], nz2.inputs['Vector'])
+bp = nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.35; bp.inputs['Distance'].default_value = 0.002
+nz2 = nt.nodes.new('ShaderNodeTexNoise'); nz2.inputs['Scale'].default_value = 120.0; nt.links.new(tc.outputs['Object'], nz2.inputs['Vector'])
 nt.links.new(nz2.outputs['Fac'], bp.inputs['Height']); nt.links.new(bp.outputs[0], b.inputs['Normal'])
 cr.color_ramp.elements[0].position = 0.3; cr.color_ramp.elements[1].position = 0.75
 rock = obj_from_bm(bm, 'ROCK', sm_)

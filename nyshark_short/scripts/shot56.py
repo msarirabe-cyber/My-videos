@@ -28,7 +28,7 @@ hb = [b for b in arm.pose.bones if mocap.canonical(b.name) == 'Head'][0]
 sc.frame_set(FA); HEAD = arm.matrix_world @ hb.head
 # --- subscribe button: pops beside him (screen right) on "subscri", falls into the water in shot 6
 btn, bparts = subscribe_button()
-BP = Vector((1.0, -0.3, 1.5)); btn.rotation_euler = (0, 0, math.radians(8))
+BP = Vector((0.85, -0.3, 1.5)); btn.rotation_euler = (0, 0, math.radians(8))
 for f, s_ in ((FA, 0.0), (F_SUBSCRI - 1, 0.0), (F_SUBSCRI + 2, 0.9), (F_SUBSCRI + 4, 0.74), (F_SUBSCRI + 6, 0.78)):
     btn.scale = (s_, s_, s_); btn.keyframe_insert('scale', frame=f)
 btn.location = BP; btn.keyframe_insert('location', frame=FA)
@@ -57,9 +57,9 @@ def place(f, M, pitch):
     shk.rotation_euler = (math.radians(pitch), 0, 0)
     shk.keyframe_insert('location', frame=f); shk.keyframe_insert('rotation_euler', frame=f)
 # key path of the mouth (world) + pitch (+ = nose down)
-KEYS = [(FA, (-4.6, 16.0, -1.35), 0), (215, (-3.7, 9.5, -0.6), 0), (227, (-3.1, 7.0, -0.5), -5),
+KEYS = [(FA, (-3.6, 16.0, -1.6), 0), (215, (-3.2, 9.5, -1.45), 0), (227, (-2.8, 7.0, -0.6), -5),
         (229, (0, 4.4, -0.4), -55), (233, (0, 2.6, 1.6), -48), (238, (0, 1.2, 3.0), -15), (242, (0, 0.35, 2.75), 30),
-        (245, (0, 0.05, 1.75), 62), (247, (0, -0.05, 1.05), 70), (251, (0, -0.9, 0.35), 55), (255, (0, -1.9, -0.6), 40),
+        (245, (0, 0.0, 1.45), 62), (247, (0, -0.05, 0.95), 70), (251, (0, -0.9, 0.35), 55), (255, (0, -1.9, -0.6), 40),
         (260, (0, -2.7, -1.8), 28), (FB, (0, -3.3, -2.8), 22)]
 import bisect
 kf = [k[0] for k in KEYS]
@@ -73,17 +73,17 @@ for fc in shk.animation_data.action.fcurves:
     for kp in fc.keyframe_points: kp.interpolation = 'LINEAR'
 # --- he is swallowed whole: gone once the jaws are shut around him (F_GULP); nothing of him after that
 for o in ms + [tie]:
-    o.hide_render = False; o.keyframe_insert('hide_render', frame=FA); o.hide_render = True; o.keyframe_insert('hide_render', frame=F_GULP)
+    o.hide_render = False; o.keyframe_insert('hide_render', frame=FA); o.hide_render = True; o.keyframe_insert('hide_render', frame=F_GULP - 1)   # gone the frame the jaws close over his chest
 # --- water: breach burst, drips off the shark, button splash, crash splash toward the lens, foam
 rng = np.random.default_rng(7); specs = []
 for i in range(90):   # breach behind him
     a = rng.uniform(0, 6.28); sp = rng.uniform(1.5, 5.0)
-    specs.append((229 + int(rng.integers(0, 4)), (rng.uniform(-0.6, 0.6), 4.2 + rng.uniform(-0.5, 0.5), SEA_Z), (math.cos(a) * sp * 0.5, math.sin(a) * sp * 0.5, rng.uniform(3.0, 6.5)), rng.uniform(0.015, 0.04), 40))
-for i in range(40):   # drips falling off the shark while it is out of the water
+    specs.append((229 + int(rng.integers(0, 4)), (rng.uniform(-0.6, 0.6), 4.2 + rng.uniform(-0.5, 0.5), SEA_Z), (math.cos(a) * sp * 0.5, math.sin(a) * sp * 0.5, rng.uniform(1.5, 3.0)), rng.uniform(0.02, 0.045), 40))
+for i in range(18):   # drips falling off the shark body (not near his head) while it is out of the water
     f = int(rng.integers(233, 250)); sc.frame_set(f)
-    p = shk.matrix_world @ shk.pose.bones[str(rng.choice(['Head', 'Spine 2', 'Spine 1', 'Lower Jaw']))].head + Vector((rng.uniform(-0.5, 0.5), 0, -0.3))
+    p = shk.matrix_world @ shk.pose.bones[str(rng.choice(['Spine 2', 'Spine 1']))].head + Vector((rng.uniform(-0.5, 0.5), 0, -0.3))
     specs.append((f, tuple(p), (0, 0, -0.5), rng.uniform(0.02, 0.04), 30))
-for i in range(70):   # crash: spray flying up out of the splash crown (no drops toward the lens)
+for i in range(130):   # crash: spray flying up out of the splash crown (no drops toward the lens)
     a = rng.uniform(0, 6.28); sp = rng.uniform(0.4, 1.4)
     specs.append((250 + int(rng.integers(0, 6)), (rng.uniform(-0.8, 0.8), -0.6 + rng.uniform(-0.5, 0.5), SEA_Z), (math.cos(a) * sp, math.sin(a) * sp * 0.5 + 0.3, rng.uniform(2.5, 4.8)), rng.uniform(0.03, 0.07), 36))
 for i in range(14):   # button hits the water
@@ -91,7 +91,7 @@ for i in range(14):   # button hits the water
 dr = drops('DROP', specs)
 crowns = [splash_crown('CROWN_C', 249, (0, -0.2), 0.45, 1.05, 1.0, 18), splash_crown('CROWN_T', 256, (0, 1.2), 0.3, 0.7, 0.6, 12)]
 foams = [foam_ring('FOAM_B', 229, (0, 4.2), 0.4, 2.6, 30), foam_ring('FOAM_C', 250, (0, -0.9), 0.5, 3.2, 17), foam_ring('FOAM_K', F_BTN_SPLASH, (BP.x + 0.1, BP.y), 0.1, 0.6, 15)]
-sc['swallow'] = json.dumps([[arm.name, 241, F_GULP]])
+sc['swallow'] = json.dumps([[arm.name, 241, F_GULP - 1]])
 # --- light: bright day + rim behind him
 rim = bpy.data.objects.new('RIM', bpy.data.lights.new('RIM', 'AREA')); sc.collection.objects.link(rim)
 rim.data.energy = 220; rim.data.size = 2; rim.location = (0.8, 2.5, 2.8); rim.visible_glossy = False
@@ -101,7 +101,7 @@ if SHOT == 5:
     def cam(f):
         u = ease_out((f - F0) / (F1 - F0), 1.6)
         d = 1.5 + 1.7 * u
-        look = Vector(HEAD) + Vector((0.42 * u, 0, -0.12 - 0.15 * u))
+        look = Vector(HEAD) + Vector((0.55 * u, 0, -0.12 - 0.15 * u))
         return Vector((0.25 + 0.2 * u, -d, HEAD.z - 0.05 - 0.2 * u)), look, 35.0 - 3 * u
 else:
     SH = []

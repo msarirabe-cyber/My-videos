@@ -323,7 +323,7 @@ def beach_set(seed=1):
 def drops(name, specs, mat_=None, g=9.81):
     """water droplets/splash: specs = [(f0, p0, v0, radius, life_frames)] ballistic; hidden before f0 and after
     landing back in the water (z < SEA_Z) or life end. Returns objects."""
-    mat_ = mat_ or mat('splash', (0.85, 0.93, 0.97), rough=0.2, emit=0.25)
+    mat_ = mat_ or mat('splash', (0.88, 0.95, 0.98), rough=0.2, emit=0.8)
     out = []
     for i, (f0, p0, v0, r, life) in enumerate(specs):
         bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=1, radius=r)
@@ -415,7 +415,7 @@ def tie_on_chest(arm, ms, f, color=(0.45, 0.03, 0.05)):
     return tie
 
 
-def splash_crown(name, f0, center, r0, r1, hmax, life, seg=44):
+def splash_crown(name, f0, center, r0, r1, hmax, life, seg=64):
     """white splash crown (open, jagged-rim cylinder flaring outward) that shoots up and collapses back into the sea."""
     rng = np.random.default_rng(len(name) * 31 + f0)
     bm = bmesh.new(); rings = []
@@ -424,7 +424,7 @@ def splash_crown(name, f0, center, r0, r1, hmax, life, seg=44):
         for j in range(seg):
             a = 2 * math.pi * j / seg
             flare = 1.0 + 0.55 * t * t + (0.12 * rng.uniform(-1, 1) * t)
-            z = t * (1.0 + ((0.45 if j % 2 else -0.2) + 0.15 * rng.uniform(-1, 1) if k == 4 else 0.0))
+            z = t * (1.0 + ((0.28 if j % 2 else -0.08) + 0.18 * rng.uniform(-1, 1) if k == 4 else 0.0))
             ring.append(bm.verts.new((math.cos(a) * flare, math.sin(a) * flare, z)))
         rings.append(ring)
     for k in range(4):
@@ -433,7 +433,7 @@ def splash_crown(name, f0, center, r0, r1, hmax, life, seg=44):
     m = bpy.data.materials.get('crown_water') or mat('crown_water', (0.86, 0.94, 0.98), rough=0.2, emit=0.25)
     if 'mixed' not in m:   # see-through spray sheet: 45% transparent
         nt = m.node_tree; out = [n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL'][0]; src = out.inputs['Surface'].links[0].from_socket
-        tr = nt.nodes.new('ShaderNodeBsdfTransparent'); mx = nt.nodes.new('ShaderNodeMixShader'); mx.inputs[0].default_value = 0.45
+        tr = nt.nodes.new('ShaderNodeBsdfTransparent'); mx = nt.nodes.new('ShaderNodeMixShader'); mx.inputs[0].default_value = 0.55
         nt.links.new(src, mx.inputs[1]); nt.links.new(tr.outputs[0], mx.inputs[2]); nt.links.new(mx.outputs[0], out.inputs['Surface']); m['mixed'] = 1
     o = obj_from_bm(bm, name, m); o.visible_shadow = False
     o.modifiers.new('sol', 'SOLIDIFY').thickness = 0.03

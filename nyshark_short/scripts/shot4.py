@@ -10,7 +10,7 @@ arm, ms = load_shark('SHARK', 6.0)
 sw = masked_action('Shark Swim', drop=('Main Control',)).name
 idl = masked_action('Idle.001', drop=('Main Control',)).name
 shark_clips(arm, [(sw, F0, 1, 80, 2.6, 0), (idl, F0 + 16, 1, 200, 0.8, 6)])
-P = [Vector(p) for p in ((-17.0, 9.0, 0.6), (-5.0, 9.5, 0.2), (2.4, 5.2, -0.1), (0.4, 3.3, -0.35))]
+P = [Vector(p) for p in ((-7.5, 5.0, 0.4), (-2.5, 5.6, 0.2), (1.9, 3.7, -0.1), (0.4, 2.7, -0.35))]
 def bez(u):
     a, b, c, d = P; m = 1 - u
     return a * m ** 3 + b * 3 * m * m * u + c * 3 * m * u * u + d * u ** 3
