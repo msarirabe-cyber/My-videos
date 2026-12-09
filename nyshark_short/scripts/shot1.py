@@ -12,7 +12,9 @@ ps1x = []
 # the New Yorker on the left sidewalk, near the curb, facing the camera (-X, toward the buildings)
 AT = (-4.3, 12.0)
 arm, ms, ex, res = person('newyorker', [dict(clip='idle_standing', start=0.3, end=4.0, speed=0.7)], F0, AT, -90, floor_z=sets34.CURB_H)
-face_key(ms, F0, 'neutral'); faces.blinks(ms, F0, F_NEWYORKER - 6) if hasattr(faces, 'blinks') else None
+# owner 2026-12-09: mouth open for the first second of the video (output starts at picture frame 7 -> 7..30)
+face_key(ms, F0, 'talk'); face_key(ms, 31, 'neutral')
+faces.blinks(ms, F0, F_NEWYORKER - 6, skip=[(F0, 31)]) if hasattr(faces, 'blinks') else None
 face_key(ms, F_NEWYORKER, 'evil grin')
 face_key(ms, 60, 'neutral'); face_key(ms, 63, 'evil grin')       # teeth snap (jaws shut 3 frames)
 # head/eye point

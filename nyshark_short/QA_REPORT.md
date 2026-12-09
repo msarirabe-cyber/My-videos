@@ -62,3 +62,6 @@ What it said, and what I did:
   - Shot 3: rifle touches the body without going in (every frame, with and without the PS1 vertex snap); rifle resting on the rock is within -0.2 to +0.8 mm; grin is on the head.
   - Shot 2: camera and focus checks pass; frame 101 (inside the mouth) is intended.
   - All 267 output frames: 0 black, blank or flash frames.
+
+## v4 - owner change 2026-12-09
+- **New Yorker (shot 1):** mouth open for the first second (picture frames 1-30 use his open-mouth "talk" face, with no blinks), then neutral, then the evil grin on "New Yorker" as before. Frames 1-32 were re-rendered. All 267 output frames: 0 black, blank or flash frames.
