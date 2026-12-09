@@ -1,0 +1,19 @@
+{
+ "shot": 6,
+ "frames": [
+  228,
+  267
+ ],
+ "camera_still_frames": [],
+ "camera_jitter_frames": [],
+ "focus_out_frames": [],
+ "snail_contact_fail": [],
+ "swallow_fail": [],
+ "swallow_intended_frames": [
+  [
+   "blond",
+   241,
+   247
+  ]
+ ]
+}

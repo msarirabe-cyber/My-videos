@@ -1,0 +1,13 @@
+{
+ "black": [],
+ "blank": [],
+ "flash": [],
+ "missing": [],
+ "checked": 267,
+ "teeth": {
+  "changed_texels": 1194,
+  "outside_zones": 0,
+  "tooth_texels": 73,
+  "tooth_texels_outside_mouth": 0
+ }
+}

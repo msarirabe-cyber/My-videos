@@ -20,13 +20,13 @@ def bone(objname, c):
     return o.matrix_world @ ((b.head + b.tail) / 2)
 FOCUS = {1: lambda: bone('newyorker', 'Head'), 2: lambda: bone('SHARK', 'Head'), 4: lambda: bone('SHARK', 'Head'),
          3: lambda: bpy.data.objects['SNAIL'].matrix_world.translation + Vector((0, 0, 0.012)),
-         5: lambda: bone('blond', 'Head'), 6: lambda: (bone('SHARK', 'Head') if bpy.data.objects['blond_Plane.004'].hide_render else bone('blond', 'Head'))}
+         5: lambda: bone('blond', 'Head'), 6: lambda: (Vector((0, -0.2, 1.4)) if sc.frame_current >= 253 else bone('SHARK', 'Head') if bpy.data.objects['blond_Plane.004'].hide_render else bone('blond', 'Head'))}
 rep = {'shot': SHOT, 'frames': [F0, F1]}
 P, R, foc, snail, sw = [], [], [], [], []
 for f in range(F0, F1 + 1):
     sc.frame_set(f); dg = bpy.context.evaluated_depsgraph_get()
     P.append(np.array(cam.matrix_world.translation)); R.append(np.array(cam.matrix_world.to_quaternion()))
-    if SHOT in FOCUS and not (SHOT == 6 and f > 262):
+    if SHOT in FOCUS:
         try:
             v = world_to_camera_view(sc, cam, FOCUS[SHOT]())
             if not (0.05 <= v.x <= 0.95 and 0.05 <= v.y <= 0.95 and v.z > 0): foc.append((f, round(v.x, 2), round(v.y, 2)))

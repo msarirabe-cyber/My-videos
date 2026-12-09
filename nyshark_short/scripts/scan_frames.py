@@ -26,8 +26,12 @@ P = '/home/user/My-videos/assets/characters/psx/psx_male_02/faces/'
 n = np.asarray(Image.open(P + 'face_neutral.png').convert('RGB')).astype(int); g = np.asarray(Image.open(P + 'face_evil_grin.png').convert('RGB')).astype(int)
 d = np.abs(g - n).sum(2) > 24; yy, xx = np.mgrid[0:d.shape[0], 0:d.shape[1]]
 zone = ((((xx - 23) / 22.0) ** 2 + ((yy - 75) / 13.0) ** 2) <= 1) | ((((xx - 0) / 37.0) ** 2 + ((yy - 118) / 14.0) ** 2) <= 1)
-teeth = (g.mean(2) > 200) & d & (yy > 100)        # bright tooth texels (below the eyes)
-mouth_core = (((xx / 30.0) ** 2 + ((yy - 118) / 9.0) ** 2) <= 1)
+teeth = (g.min(2) > 215) & d & (yy > 100)        # white tooth texels (below the eyes; pink skin highlights excluded)
+# a tooth texel is "in the mouth" when the dark mouth interior (or the gum line) is within 6 texels of it;
+# teeth drawn on the lips/chin/cheek would have skin all around them
+inner = d & (g.mean(2) < 110) & (g[..., 0] > g[..., 2])
+from scipy.ndimage import binary_dilation
+mouth_core = binary_dilation(inner, iterations=6)
 rep['teeth'] = {'changed_texels': int(d.sum()), 'outside_zones': int((d & ~zone).sum()), 'tooth_texels': int(teeth.sum()),
                 'tooth_texels_outside_mouth': int((teeth & ~mouth_core).sum())}
 json.dump(rep, open(OUT, 'w'), indent=1); print(json.dumps(rep))

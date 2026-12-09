@@ -1,0 +1,33 @@
+{
+ "frames": [
+  228,
+  267
+ ],
+ "chars": {
+  "blond": {
+   "height_m": 1.744,
+   "jitter": {},
+   "shake": {},
+   "joints": {},
+   "sink_frames": [],
+   "plant_slide_cm": {
+    "Left": 0.0,
+    "Right": 0.0
+   }
+  }
+ },
+ "pairs": {},
+ "grips": {},
+ "wobble_off": true,
+ "frames_scanned": {
+  "blond": 40
+ },
+ "swallow_excluded_frames": [
+  241,
+  242,
+  243,
+  244,
+  245,
+  246
+ ]
+}

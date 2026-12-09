@@ -12,6 +12,7 @@ sc = new_scene(F0, F1)
 env = beach_set(seed=3)
 # --- the blond man, waist-deep, facing the camera side (-Y), talking (mocap: talk_explain)
 arm, ms, ex, res = person('blond', [dict(clip='talk_explain', start=1.0, end=6.0)], FA, (0.0, 0.0), 30, floor_z=0.0)
+smooth_arm(arm, 2.0, strong=8.0)   # filter mocap jitter (hands are under water; keep them calm)
 build.level_head(arm, range(FA, FB + 1))
 tie = tie_on_chest(arm, ms, FA)
 CAMP = Vector((0.3, -3.0, 1.5))
@@ -56,7 +57,7 @@ def place(f, M, pitch):
     shk.rotation_euler = (math.radians(pitch), 0, 0)
     shk.keyframe_insert('location', frame=f); shk.keyframe_insert('rotation_euler', frame=f)
 # key path of the mouth (world) + pitch (+ = nose down)
-KEYS = [(FA, (0, 16.0, -1.6), 0), (215, (0, 9.0, -1.1), 0), (227, (0, 6.2, -0.95), -5),
+KEYS = [(FA, (-4.6, 16.0, -1.35), 0), (215, (-3.7, 9.5, -0.6), 0), (227, (-3.1, 7.0, -0.5), -5),
         (229, (0, 4.4, -0.4), -55), (233, (0, 2.6, 1.6), -48), (238, (0, 1.2, 3.0), -15), (242, (0, 0.35, 2.75), 30),
         (245, (0, 0.05, 1.75), 62), (247, (0, -0.05, 1.05), 70), (251, (0, -0.9, 0.35), 55), (255, (0, -1.9, -0.6), 40),
         (260, (0, -2.7, -1.8), 28), (FB, (0, -3.3, -2.8), 22)]
@@ -82,12 +83,13 @@ for i in range(40):   # drips falling off the shark while it is out of the water
     f = int(rng.integers(233, 250)); sc.frame_set(f)
     p = shk.matrix_world @ shk.pose.bones[str(rng.choice(['Head', 'Spine 2', 'Spine 1', 'Lower Jaw']))].head + Vector((rng.uniform(-0.5, 0.5), 0, -0.3))
     specs.append((f, tuple(p), (0, 0, -0.5), rng.uniform(0.02, 0.04), 30))
-for i in range(150):   # crash: big splash, much of it thrown toward the lens (-Y)
-    a = rng.uniform(math.radians(200), math.radians(340)); sp = rng.uniform(1.5, 4.2)
-    specs.append((250 + int(rng.integers(0, 5)), (rng.uniform(-1.0, 1.0), -0.9 + rng.uniform(-0.6, 0.6), SEA_Z), (math.cos(a) * sp * 0.7, math.sin(a) * sp * 0.55, rng.uniform(2.5, 6.0)), rng.uniform(0.015, 0.05), 30))
+for i in range(70):   # crash: spray flying up out of the splash crown (no drops toward the lens)
+    a = rng.uniform(0, 6.28); sp = rng.uniform(0.4, 1.4)
+    specs.append((250 + int(rng.integers(0, 6)), (rng.uniform(-0.8, 0.8), -0.6 + rng.uniform(-0.5, 0.5), SEA_Z), (math.cos(a) * sp, math.sin(a) * sp * 0.5 + 0.3, rng.uniform(2.5, 4.8)), rng.uniform(0.03, 0.07), 36))
 for i in range(14):   # button hits the water
     a = rng.uniform(0, 6.28); specs.append((F_BTN_SPLASH, (BP.x + 0.1, BP.y, SEA_Z), (math.cos(a) * 0.8, math.sin(a) * 0.8, rng.uniform(1.5, 2.8)), 0.025, 20))
 dr = drops('DROP', specs)
+crowns = [splash_crown('CROWN_C', 249, (0, -0.2), 0.45, 1.05, 1.0, 18), splash_crown('CROWN_T', 256, (0, 1.2), 0.3, 0.7, 0.6, 12)]
 foams = [foam_ring('FOAM_B', 229, (0, 4.2), 0.4, 2.6, 30), foam_ring('FOAM_C', 250, (0, -0.9), 0.5, 3.2, 17), foam_ring('FOAM_K', F_BTN_SPLASH, (BP.x + 0.1, BP.y), 0.1, 0.6, 15)]
 sc['swallow'] = json.dumps([[arm.name, 241, F_GULP]])
 # --- light: bright day + rim behind him

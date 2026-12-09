@@ -1,0 +1,13 @@
+{
+ "shot": 2,
+ "frames": [
+  79,
+  101
+ ],
+ "camera_still_frames": [],
+ "camera_jitter_frames": [],
+ "focus_out_frames": [],
+ "snail_contact_fail": [],
+ "swallow_fail": [],
+ "swallow_intended_frames": []
+}

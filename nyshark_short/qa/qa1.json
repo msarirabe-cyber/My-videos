@@ -1,0 +1,26 @@
+{
+ "frames": [
+  1,
+  78
+ ],
+ "chars": {
+  "newyorker": {
+   "height_m": 1.8,
+   "jitter": {},
+   "shake": {},
+   "joints": {},
+   "sink_frames": [],
+   "plant_slide_cm": {
+    "Left": 0.0,
+    "Right": 0.0
+   }
+  }
+ },
+ "pairs": {},
+ "grips": {},
+ "wobble_off": true,
+ "frames_scanned": {
+  "newyorker": 78
+ },
+ "swallow_excluded_frames": []
+}

@@ -404,12 +404,80 @@ def tie_on_chest(arm, ms, f, color=(0.45, 0.03, 0.05)):
     bm = bmesh.new(); prof = []
     widths = [0.018, 0.022, 0.028, 0.032]
     for i, p in enumerate(pts):
-        w = widths[min(i, 3)]; q = p + fwd * 0.004
+        w = widths[min(i, 3)]; q = p + fwd * 0.008
         prof.append((bm.verts.new(q - side * w), bm.verts.new(q + side * w)))
-    tip = pts[-1] + fwd * 0.004 + Vector((0, 0, -0.035)); vt = bm.verts.new(tip)
+    tip = pts[-1] + fwd * 0.008 + Vector((0, 0, -0.035)); vt = bm.verts.new(tip)
     for a, b in zip(prof[:-1], prof[1:]): bm.faces.new((a[0], a[1], b[1], b[0]))
     bm.faces.new((prof[-1][0], prof[-1][1], vt))
     tie = obj_from_bm(bm, 'TIE', m); so = tie.modifiers.new('sol', 'SOLIDIFY'); so.thickness = 0.006; so.offset = 1.0
     c = tie.constraints.new('CHILD_OF'); c.target = arm; c.subtarget = ch.name
     c.inverse_matrix = (arm.matrix_world @ ch.matrix).inverted()
     return tie
+
+
+def splash_crown(name, f0, center, r0, r1, hmax, life, seg=44):
+    """white splash crown (open, jagged-rim cylinder flaring outward) that shoots up and collapses back into the sea."""
+    rng = np.random.default_rng(len(name) * 31 + f0)
+    bm = bmesh.new(); rings = []
+    for k in range(5):
+        t = k / 4.0; ring = []
+        for j in range(seg):
+            a = 2 * math.pi * j / seg
+            flare = 1.0 + 0.55 * t * t + (0.12 * rng.uniform(-1, 1) * t)
+            z = t * (1.0 + ((0.45 if j % 2 else -0.2) + 0.15 * rng.uniform(-1, 1) if k == 4 else 0.0))
+            ring.append(bm.verts.new((math.cos(a) * flare, math.sin(a) * flare, z)))
+        rings.append(ring)
+    for k in range(4):
+        for j in range(seg):
+            bm.faces.new((rings[k][j], rings[k][(j + 1) % seg], rings[k + 1][(j + 1) % seg], rings[k + 1][j]))
+    m = bpy.data.materials.get('crown_water') or mat('crown_water', (0.86, 0.94, 0.98), rough=0.2, emit=0.25)
+    if 'mixed' not in m:   # see-through spray sheet: 45% transparent
+        nt = m.node_tree; out = [n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL'][0]; src = out.inputs['Surface'].links[0].from_socket
+        tr = nt.nodes.new('ShaderNodeBsdfTransparent'); mx = nt.nodes.new('ShaderNodeMixShader'); mx.inputs[0].default_value = 0.45
+        nt.links.new(src, mx.inputs[1]); nt.links.new(tr.outputs[0], mx.inputs[2]); nt.links.new(mx.outputs[0], out.inputs['Surface']); m['mixed'] = 1
+    o = obj_from_bm(bm, name, m); o.visible_shadow = False
+    o.modifiers.new('sol', 'SOLIDIFY').thickness = 0.03
+    o.hide_render = True; o.keyframe_insert('hide_render', frame=1); o.hide_render = False; o.keyframe_insert('hide_render', frame=f0)
+    for f in range(f0, f0 + life + 1):
+        u = (f - f0) / life
+        h = hmax * math.sin(math.pi * min(1.0, u * 1.15)) if u < 0.87 else 0.0
+        r = r0 + (r1 - r0) * (1 - (1 - u) ** 2)
+        o.location = (center[0], center[1], SEA_Z - 0.05); o.scale = (r, r, max(h, 0.001))
+        o.keyframe_insert('location', frame=f); o.keyframe_insert('scale', frame=f)
+    o.hide_render = True; o.keyframe_insert('hide_render', frame=f0 + life)
+    return o
+
+
+ARM_CHAIN = ('Hips', 'Spine', 'Spine1', 'Spine2', 'LeftShoulder', 'RightShoulder', 'LeftArm', 'RightArm', 'LeftForeArm', 'RightForeArm', 'LeftHand', 'RightHand')
+def smooth_arm(arm, sigma=2.0, strong=3.5):
+    """gaussian-filter every bone's quaternion curve (removes mocap frame-to-frame jitter, keeps the motion);
+    the root..hand chain (where the hand position jitter adds up) gets the stronger filter, root location too."""
+    act = arm.animation_data.action
+    for pb in arm.pose.bones:
+        if mocap.canonical(pb.name) == 'Hips':
+            for i in range(3):
+                fc = act.fcurves.find('pose.bones["%s"].location' % pb.name, index=i)
+                if fc is None or len(fc.keyframe_points) < 8: continue
+                f0 = int(fc.keyframe_points[0].co[0]); f1 = int(fc.keyframe_points[-1].co[0])
+                x = np.array([fc.evaluate(f) for f in range(f0, f1 + 1)]); r = int(3 * strong) + 1
+                if len(x) <= r + 2: continue
+                pad = np.concatenate([2 * x[:1] - x[r:0:-1], x, 2 * x[-1:] - x[-2:-r - 2:-1]]); xs = mocap.smooth(pad, strong)[r:r + len(x)]
+                fc.keyframe_points.clear(); fc.keyframe_points.add(len(xs))
+                fc.keyframe_points.foreach_set('co', np.stack([np.arange(f0, f1 + 1, dtype=float), xs], 1).ravel()); fc.update()
+    for pb in arm.pose.bones:
+        sg = strong if mocap.canonical(pb.name) in ARM_CHAIN else sigma
+        fcs = [act.fcurves.find('pose.bones["%s"].rotation_quaternion' % pb.name, index=i) for i in range(4)]
+        if any(fc is None for fc in fcs) or len(fcs[0].keyframe_points) < 8: continue
+        f0 = int(min(fc.keyframe_points[0].co[0] for fc in fcs)); f1 = int(max(fc.keyframe_points[-1].co[0] for fc in fcs))
+        q = np.array([[fc.evaluate(f) for fc in fcs] for f in range(f0, f1 + 1)])
+        for t in range(1, len(q)):
+            if (q[t] * q[t - 1]).sum() < 0: q[t] *= -1
+        r = int(3 * sg) + 1
+        if len(q) <= r + 2: continue
+        pad = np.concatenate([2 * q[:1] - q[r:0:-1], q, 2 * q[-1:] - q[-2:-r - 2:-1]])
+        qs = mocap.smooth(pad, sg)[r:r + len(q)]; qs /= np.linalg.norm(qs, axis=1, keepdims=True)
+        for i, fc in enumerate(fcs):
+            fc.keyframe_points.clear(); fc.keyframe_points.add(len(qs))
+            fc.keyframe_points.foreach_set('co', np.stack([np.arange(f0, f1 + 1, dtype=float), qs[:, i]], 1).ravel())
+            for kp in fc.keyframe_points: kp.interpolation = 'LINEAR'
+            fc.update()
