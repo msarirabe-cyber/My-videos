@@ -70,13 +70,26 @@ for gi, (a, b) in enumerate(GROUPS):
     if (b - 1) in SENT_END or gi == len(GROUPS) - 1: t1 = max(WORDS[b - 1][2], WORDS[b - 1][1] + 0.35) + 0.15
     else: t1 = WORDS[b][1]
     SUBS.append((' '.join(w[0] for w in WORDS[a:b]).rstrip('.'), pf(t0), pf(t1) - 1))
-SUBFONT = ImageFont.truetype('/home/user/My-videos/nyshark_short/assets/fonts/InterDisplay-Black.otf', 50)
+# PS1-style subtitles (owner 2026-12-09): pixel font drawn on a 1/4-res layer with NO anti-aliasing, hard black outline
+# + hard drop shadow, then upscaled with nearest neighbour -> chunky PS1 game-dialogue pixels.
+SUBFONT_PATH = '/home/user/My-videos/nyshark_short/assets/fonts/PixelifySans-Medium.ttf'
+PXS = 4                                                                  # 1 text pixel = 4x4 frame pixels (8x8 in 1080p)
+_fonts = {}
+def _font(sz):
+    if sz not in _fonts: _fonts[sz] = ImageFont.truetype(SUBFONT_PATH, sz)
+    return _fonts[sz]
 def subtitle(im, f):
     for text, a, b in SUBS:
         if a <= f <= b:
-            d = ImageDraw.Draw(im); W, H = im.size; k = f - a
-            fnt = SUBFONT if k > 1 else ImageFont.truetype(SUBFONT.path, 45 if k == 1 else 40)   # small pop-in
-            d.text((W // 2, int(H * 0.73)), text, font=fnt, fill=(255, 255, 255), stroke_width=5, stroke_fill=(0, 0, 0), anchor='mm')
+            W, H = im.size; k = f - a; sz = 13 if k > 0 else 11    # small pop-in
+            lw, lh = W // PXS, H // PXS
+            lay = Image.new('RGBA', (lw, lh), (0, 0, 0, 0)); d = ImageDraw.Draw(lay); d.fontmode = '1'   # no AA
+            cx, cy = lw // 2, int(lh * 0.73); t = text.upper(); fn = _font(sz)
+            d.text((cx + 1, cy + 2), t, font=fn, fill=(20, 10, 30, 255), stroke_width=1, stroke_fill=(20, 10, 30, 255), anchor='mm')  # shadow
+            d.text((cx, cy), t, font=fn, fill=(255, 255, 255, 255), stroke_width=1, stroke_fill=(0, 0, 0, 255), anchor='mm')
+            A = np.array(lay); A[..., 3] = np.where(A[..., 3] > 0, 255, 0); lay = Image.fromarray(A, 'RGBA')
+            lay = lay.resize((lw * PXS, lh * PXS), Image.NEAREST)
+            base = im.convert('RGBA'); base.alpha_composite(lay, (0, 0)); im.paste(base.convert('RGB'))
 files = sorted(f for f in os.listdir(SRC) if f.endswith('.png'))
 for fn in files:
     f = int(fn[:4]); im = Image.open(os.path.join(SRC, fn)).convert('RGB')

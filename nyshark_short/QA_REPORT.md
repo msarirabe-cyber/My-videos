@@ -87,3 +87,7 @@ What it said, and what I did:
 - **Snail title:** retro "FRESHWATER" pops in on "freshwater" (picture frame 143), and "SNAIL" pops in under it on "snail" (frame 150). Both stay to the end of the snail shot. They use the same pixel style as the other titles (warm shell colours) and the same lead time.
 - **Subtitles:** white bold (Inter Display Black), black outline, 2-3 words at a time, lower-middle (73 % of the height). They are word-timed from Whisper: each group shows from its first word to the next group's first word, with a small pop-in. Sentence ends hold 0.15 s. The subtitles end before the logo appears.
 - **Checks:** all 267 output frames: 0 black, blank or flash frames. Titles, subtitles and the action don't overlap (checked visually on frames 50, 98, 145, 152, 175, 225).
+
+## v9 - owner change 2026-12-09 (PS1-style subtitles)
+- **Subtitles:** same word timing as v8, now in a PS1 game-dialogue style: the Pixelify Sans pixel font in capitals, drawn with no anti-aliasing on a quarter-resolution layer. Each text pixel is 4x4 (8x8 in the 1080p video), white with a hard black outline and a hard purple-black drop shadow, plus a 1-frame pop-in.
+- **Checks:** all 267 output frames: 0 black, blank or flash frames. Glyphs checked for legibility (an earlier 14 px attempt garbled N into H; 13 px is clean).
