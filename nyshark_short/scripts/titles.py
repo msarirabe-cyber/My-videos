@@ -49,7 +49,8 @@ def logo(t):
         L[y1 - 1:y1 + 1, x - 1:x + 3] = (*SLIME_GRAD[4], 255); L[y1 + 1, x - 1:x + 3] = (10, 5, 15, 255)  # round drop
         L[y1 + 2, x:x + 2] = (10, 5, 15, 255)
     return L
-LOGO = (250, 273, 0.66, 0.70)                                   # picture frames (after the splash), centre y, width
+LOGO = (250, 273, 0.66, 0.70)   # (old pixel logo, v6 - replaced by the 3D logo in v7)
+LOGO3D = '/tmp/claude-0/x/logo3d'                                   # picture frames (after the splash), centre y, width
 files = sorted(f for f in os.listdir(SRC) if f.endswith('.png'))
 for fn in files:
     f = int(fn[:4]); im = Image.open(os.path.join(SRC, fn)).convert('RGB')
@@ -61,12 +62,8 @@ for fn in files:
         blk = max(2, int(round((W * wf / sp.shape[1]) * s / 2)) * 2)     # block size: even pixels (PS1 2x grid)
         spr = Image.fromarray(sp, 'RGBA').resize((sp.shape[1] * blk, sp.shape[0] * blk), Image.NEAREST)
         im.paste(spr, (W // 2 - spr.width // 2, int(H * cy) - spr.height // 2), spr)
-    a, b, cy, wf = LOGO
-    if a <= f <= b:
-        i = f - a; s = POP[i] if i < len(POP) else 1.0
-        sp = logo(i); W, H = im.size
-        blk = max(2, int(round((W * wf / sp.shape[1]) * s / 2)) * 2)
-        spr = Image.fromarray(sp, 'RGBA').resize((sp.shape[1] * blk, sp.shape[0] * blk), Image.NEAREST)
-        im.paste(spr, (W // 2 - spr.width // 2, int(H * cy) - spr.height // 2), spr)
+    lp = os.path.join(LOGO3D, '%04d.png' % f)                    # owner's style: low-poly PS1 3D logo (logo3d.py)
+    if os.path.exists(lp):
+        im = im.convert('RGBA'); im.alpha_composite(Image.open(lp).convert('RGBA')); im = im.convert('RGB')
     im.save(os.path.join(OUT, fn))
 print('titled', len(files))

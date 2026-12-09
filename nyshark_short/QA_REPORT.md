@@ -74,3 +74,11 @@ What it said, and what I did:
 - **Mix:** effects are 17 dB under the voice, music 27 dB under, gunfire 15 dB under (each 4 dB lower than before). The whole mix is limited to about -10.6 LUFS (v2 was -14).
 - **Logo:** "SLIMEY FILMS" in retro pixel letters ("SLIMEY" in slime green with growing drips, "FILMS" in white). It pops in at picture frame 250, after the voice ends and as the shark crashes down, and stays to the last frame, in the empty water area below the splash.
 - **Checks:** all 267 output frames: 0 black, blank or flash frames.
+
+## v7 - owner change 2026-12-09 (logo like the owner's reference, low-poly PS1)
+- **Logo:** "SLIMEY FILMS" as chunky golden-yellow 3D letters with a dark olive extrusion; each letter is slightly tilted (the owner's reference look).
+  - Made low-poly PS1: 2 curve segments per letter, flat shading, vertex snap, a 270x480 render scaled up with nearest-neighbour, 15-bit colour and hard alpha edges.
+  - The letters pop in one after another from picture frame 250 (after the last word) and stay to the end, with a slow camera drift.
+  - Built by `scripts/logo3d.py` and laid over the frames by `titles.py`.
+  - Font: Inter Display Black (OFL, credited).
+- **Checks:** all 267 output frames: 0 black, blank or flash frames.
