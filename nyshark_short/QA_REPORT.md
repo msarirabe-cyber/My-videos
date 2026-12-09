@@ -53,3 +53,12 @@ What it said, and what I did:
 - **Retro titles (owner request, overrides the no-text rule):** "NEW YORKER" (yellow-orange) from frame 43, and "SHARK" (blue) on both "shark" words. They use a 5x7 pixel font built in code (`scripts/retrofont.py`), with a black outline, an extruded shadow and a pop-in bounce. A chiptune blip plays under each pop.
 - **Retro SUBSCRIBE button:** a chunky low-poly block with a 160x40 pixel-art face (nearest filtering): dark border, highlight and shade rows, a pixel bell and pixel letters. There is no YouTube logo.
 - **Re-checked:** shots 5-6 scans are still at 0 (joints, jitter, intersections, camera, focus, swallow). All 267 output frames: 0 black, blank or flash frames.
+
+## v3 - owner changes 2026-12-09
+- **Shark (shot 2):** jaws open from the first frame. The shark no longer stops: it swims straight into the lens, and the last frame (101) is inside the open mouth. That frame is logged as an intended focus-out.
+- **Snail (shot 3):** an evil grin (dark crescent with pointed teeth). Each grin vertex is anchored to the head surface, with one shape key per frame, so it follows the head with 0 drift.
+- **Rifle (shot 3):** the uploaded SG553 (CC BY, credited). It is held at the snail's side, resting on the rock, and aimed at the camera (about 10 degrees beside the lens so its length reads). It fires 21 rounds in bursts: a muzzle flash per round, tracers, bolt kick, muzzle climb, and gun sounds. Brass casings land and stay on the rock.
+- **Scans at 0:**
+  - Shot 3: rifle touches the body without going in (every frame, with and without the PS1 vertex snap); rifle resting on the rock is within -0.2 to +0.8 mm; grin is on the head.
+  - Shot 2: camera and focus checks pass; frame 101 (inside the mouth) is intended.
+  - All 267 output frames: 0 black, blank or flash frames.

@@ -505,3 +505,164 @@ def smooth_arm(arm, sigma=2.0, strong=3.5):
             fc.keyframe_points.foreach_set('co', np.stack([np.arange(f0, f1 + 1, dtype=float), qs[:, i]], 1).ravel())
             for kp in fc.keyframe_points: kp.interpolation = 'LINEAR'
             fc.update()
+
+
+def build_rifle(name='RIFLE', length=1.0):
+    """hunting rifle prop (built in code, no model available - CLAUDE.md 2: small props): shaped walnut stock with butt,
+    comb, pistol grip and forend (extruded profile, bevelled), steel receiver, round barrel with muzzle, bolt handle,
+    trigger + guard, scope with bells and two rings. Butt at z=0, muzzle at z=length, top (sights) toward +Y, width X."""
+    wood = mat('walnut', (0.30, 0.13, 0.05), rough=0.45, img=noise_image('walnut', (0.30, 0.13, 0.05), 0.07, 64, 3))
+    steel = mat('gunsteel', (0.05, 0.05, 0.055), rough=0.3, spec=0.7)
+    for m in (steel,):
+        b = m.node_tree.nodes['Principled BSDF']; b.inputs['Metallic'].default_value = 0.85
+    parts = []
+    # stock profile in (y, z): butt plate -> comb -> wrist/grip -> receiver gap -> forend
+    prof = [(-0.075, 0.0), (0.045, 0.0), (0.05, 0.06), (0.04, 0.24), (0.03, 0.30), (0.025, 0.33),
+            (0.0, 0.48), (0.005, 0.50), (0.012, 0.76), (-0.012, 0.77), (-0.02, 0.50), (-0.035, 0.47),
+            (-0.045, 0.40), (-0.06, 0.36), (-0.045, 0.33), (-0.03, 0.30), (-0.05, 0.12), (-0.075, 0.02)]
+    bm = bmesh.new(); vs = [bm.verts.new((-0.018, y, z)) for y, z in prof]; f = bm.faces.new(vs)
+    ext = bmesh.ops.extrude_face_region(bm, geom=[f]); 
+    for v in [e for e in ext['geom'] if isinstance(e, bmesh.types.BMVert)]: v.co.x += 0.036
+    bmesh.ops.bevel(bm, geom=[e for e in bm.edges if abs(e.verts[0].co.x - e.verts[1].co.x) < 1e-6], offset=0.008, segments=2, affect='EDGES')
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    stock = obj_from_bm(bm, name + '_stock', wood); parts.append(stock)
+    def cyl(r1, r2, z0, z1, y, nm, m, seg=12, x=0.0):
+        bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=seg, radius1=r1, radius2=r2, depth=z1 - z0)
+        o = obj_from_bm(bm, nm, m); o.location = (x, y, (z0 + z1) / 2); parts.append(o); return o
+    bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0); bmesh.ops.scale(bm, vec=(0.032, 0.045, 0.17), verts=bm.verts[:])
+    bmesh.ops.bevel(bm, geom=bm.edges[:], offset=0.004, segments=2, affect='EDGES')
+    rec = obj_from_bm(bm, name + '_receiver', steel); rec.location = (0, 0.028, 0.405); parts.append(rec)
+    cyl(0.013, 0.011, 0.47, 1.0, 0.032, name + '_barrel', steel)
+    cyl(0.0135, 0.0135, 0.975, 1.0, 0.032, name + '_muzzle', steel)
+    cyl(0.017, 0.017, 0.38, 0.58, 0.088, name + '_scope', steel)
+    cyl(0.017, 0.026, 0.58, 0.63, 0.088, name + '_bellF', steel)
+    cyl(0.024, 0.017, 0.33, 0.38, 0.088, name + '_bellR', steel)
+    for zz in (0.40, 0.56):
+        bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0); bmesh.ops.scale(bm, vec=(0.02, 0.04, 0.014), verts=bm.verts[:])
+        o = obj_from_bm(bm, name + '_ring', steel); o.location = (0, 0.06, zz); parts.append(o)
+    bolt = cyl(0.005, 0.005, -0.03, 0.03, 0.03, name + '_bolt', steel); bolt.rotation_euler = (0, math.radians(90), 0)
+    bolt.location = (0.03, 0.03, 0.36)
+    bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=8, v_segments=6, radius=0.009)
+    knob = obj_from_bm(bm, name + '_knob', steel); knob.location = (0.06, 0.03, 0.36); parts.append(knob)
+    bm = bmesh.new(); bmesh.ops.create_circle(bm, cap_ends=False, segments=14, radius=0.024)
+    guard = obj_from_bm(bm, name + '_guard', steel); guard.modifiers.new('s', 'SKIN')
+    guard.rotation_euler = (0, math.radians(90), 0); guard.location = (0, -0.03, 0.40); guard.scale = (1.3, 0.9, 1); parts.append(guard)
+    for v in guard.data.skin_vertices[0].data: v.radius = (0.003, 0.003)
+    bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0); bmesh.ops.scale(bm, vec=(0.006, 0.02, 0.008), verts=bm.verts[:])
+    trig = obj_from_bm(bm, name + '_trigger', steel); trig.location = (0, -0.022, 0.405); parts.append(trig)
+    root = bpy.data.objects.new(name, None); bpy.context.scene.collection.objects.link(root)
+    for p in parts:
+        p.parent = root
+        for pl in p.data.polygons: pl.use_smooth = p is not stock
+    root.scale = (length, length, length)
+    return root, parts
+
+
+def evil_grin_decal(sn, center, width, frames, name='GRIN'):
+    """evil cartoon grin on the snail's head front: dark mouth crescent with a row of white pointed teeth, projected
+    onto the head surface (raycast along +Y in the snail's local space), vertex-parented (3 head verts) so it rides
+    the head's shape-key motion. center/width in snail-local units."""
+    from mathutils.bvhtree import BVHTree
+    sc = bpy.context.scene; dg = bpy.context.evaluated_depsgraph_get()
+    bvh = BVHTree.FromObject(sn, dg)        # local space of the evaluated (rest) mesh
+    cx, cz = center; n = 14
+    def surf(x, z, off):
+        hit = bvh.ray_cast(Vector((x, -1.5, z)), Vector((0, 1, 0)))
+        if hit[0] is None or hit[0].y > -0.45: return None          # only the head front (not an eye stalk)
+        return hit[0] + Vector((0, -off, 0))
+    bm = bmesh.new()
+    up, lo = [], []
+    for i in range(n + 1):
+        u = i / n; x = cx + (u - 0.5) * width; s = (2 * u - 1)
+        zu = cz + 0.045 * s * s * 1.2 - 0.005          # upper lip line: corners curl up
+        zl = cz - 0.075 * (1 - s * s) + 0.045 * s * s  # lower lip: deep in the middle, meets the corners
+        up.append(surf(x, zu, 0.002)); lo.append(surf(x, zl, 0.002))
+    ok = [i for i in range(n + 1) if up[i] is not None and lo[i] is not None]
+    vu = {i: bm.verts.new(up[i]) for i in ok}; vl = {i: bm.verts.new(lo[i]) for i in ok}
+    for a, b in zip(ok[:-1], ok[1:]):
+        if b == a + 1: bm.faces.new((vu[a], vu[b], vl[b], vl[a]))
+    mouth = obj_from_bm(bm, name + '_mouth', mat('grinmouth', (0.12, 0.01, 0.02), rough=0.6))
+    bm = bmesh.new()
+    for i in ok[1:-1]:                                  # pointed teeth hanging from the upper lip
+        x = cx + (i / n - 0.5) * width; s = 2 * i / n - 1; zu = cz + 0.045 * s * s * 1.2 - 0.005
+        a = surf(x - width / n * 0.45, zu, 0.0035); b_ = surf(x + width / n * 0.45, zu, 0.0035); c = surf(x, zu - 0.042 * (1 - 0.5 * abs(s)), 0.0035)
+        if a and b_ and c: bm.faces.new((bm.verts.new(a), bm.verts.new(b_), bm.verts.new(c)))
+    teeth = obj_from_bm(bm, name + '_teeth', mat('grinteeth', (0.95, 0.93, 0.85), rough=0.4, emit=0.2))
+    # ride the head's shape-key motion exactly: each decal vertex is anchored to its nearest head triangle
+    # (barycentric coords + offset along the triangle normal); one shape key per frame rebuilds it on the deformed head
+    from mathutils.geometry import closest_point_on_tri, barycentric_transform
+    def tris(e_me):
+        e_me.calc_loop_triangles(); V = e_me.vertices
+        return [(tuple(t.vertices), V[t.vertices[0]].co.copy(), V[t.vertices[1]].co.copy(), V[t.vertices[2]].co.copy()) for t in e_me.loop_triangles]
+    e = sn.evaluated_get(dg); me0 = e.to_mesh(); T0 = tris(me0); e.to_mesh_clear()
+
+    cent = np.array([tuple((t[1] + t[2] + t[3]) / 3) for t in T0])
+    out = []
+    for o in (mouth, teeth):
+        for p in o.data.polygons: p.use_smooth = False
+        o.parent = sn; o.matrix_parent_inverse.identity(); out.append(o)
+        anc = []
+        for v in o.data.vertices:
+            cand = np.argsort(np.linalg.norm(cent - np.array(tuple(v.co)), axis=1))[:12]; best = None
+            for ti in cand:
+                _, a_, b_, c_ = T0[ti]
+                if (b_ - a_).cross(c_ - a_).length < 1e-7: continue        # skip degenerate triangles
+                cp = closest_point_on_tri(v.co, a_, b_, c_); d = (cp - v.co).length
+                if best is None or d < best[0]: best = (d, ti, cp)
+            _, ti, cp = best; _, a_, b_, c_ = T0[ti]; nrm = (b_ - a_).cross(c_ - a_).normalized()
+            cr = (b_ - a_).cross(c_ - a_); ar = cr.length
+            w0 = (c_ - b_).cross(cp - b_).dot(cr) / ar ** 2; w1 = (a_ - c_).cross(cp - c_).dot(cr) / ar ** 2
+            anc.append((ti, (w0, w1, 1 - w0 - w1), (v.co - cp).dot(nrm), nrm))
+
+        o_anc = anc
+        o.shape_key_add(name='Basis')
+        f0, f1 = frames; keys = []
+        for f in range(f0, f1 + 1):
+            sc.frame_set(f); dgf = bpy.context.evaluated_depsgraph_get(); ef = sn.evaluated_get(dgf); mf = ef.to_mesh()
+            Vf = mf.vertices; kb = o.shape_key_add(name='F%d' % f, from_mix=False)
+            for vi, (ti, w, off, n0) in enumerate(o_anc):
+                idx = T0[ti][0]; A2, B2, C2 = Vf[idx[0]].co, Vf[idx[1]].co, Vf[idx[2]].co
+                p2 = A2 * w[0] + B2 * w[1] + C2 * w[2]; cr2 = (B2 - A2).cross(C2 - A2)
+                n2 = cr2.normalized() if cr2.length > 1e-9 else n0
+                kb.data[vi].co = p2 + n2 * off
+            ef.to_mesh_clear(); keys.append((f, kb))
+        for f, kb in keys:
+            for g in (f - 1, f, f + 1):
+                if f0 <= g <= f1: kb.value = 1.0 if g == f else 0.0; kb.keyframe_insert('value', frame=g)
+        for fc in o.data.shape_keys.animation_data.action.fcurves:
+            for kp in fc.keyframe_points: kp.interpolation = 'CONSTANT'
+    bpy.context.view_layer.update()
+    return out
+
+
+SG553_FBX = X + '/sg553/source/sg553.fbx'; SG553_TEX = X + '/sg553/textures/'
+def load_sg553(name='SG553', length=1.0):
+    """'SG553 Assault Rifle' by wburton (CC BY 4.0, owner upload). Muzzle at +Y, up +Z, magazine down. Textures
+    (base colour / metalness / roughness) wired up, normal map dropped (PS1), its own action removed (the bolt bone is
+    keyed per shot instead). Scaled so its length along Y = length. Returns (armature, meshes, muzzle_local_point)."""
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.fbx(filepath=SG553_FBX)
+    objs = [o for o in bpy.data.objects if o not in before]
+    arm = [o for o in objs if o.type == 'ARMATURE'][0]; ms = [o for o in objs if o.type == 'MESH']
+    if arm.animation_data: arm.animation_data_clear()
+    for pb in arm.pose.bones: pb.location = (0, 0, 0); pb.rotation_quaternion = (1, 0, 0, 0)
+    m = bpy.data.materials.new(name + '_mat'); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']
+    for key, inp, cs in (('BaseColor', 'Base Color', 'sRGB'), ('Metalness', 'Metallic', 'Non-Color'), ('Roughness', 'Roughness', 'Non-Color')):
+        n = nt.nodes.new('ShaderNodeTexImage'); n.image = bpy.data.images.load(SG553_TEX + 'sg553_%s.tga.png' % key, check_existing=True)
+        n.image.colorspace_settings.name = cs; n.interpolation = 'Closest'; nt.links.new(n.outputs['Color'], b.inputs[inp])
+    for o in ms:
+        o.data.materials.clear(); o.data.materials.append(m); o.name = name + '_mesh'
+        for p in o.data.polygons: p.use_smooth = False
+    arm.name = name
+    bpy.context.view_layer.update()
+    W = np.concatenate([np.array([tuple(o.matrix_world @ v.co) for v in o.data.vertices]) for o in ms])
+    L = W[:, 1].max() - W[:, 1].min()
+    s = length / L; arm.scale = arm.scale * s; bpy.context.view_layer.update()
+    ps1.textures(ms, 128); ps1.wobble(ms, 0.0003)
+    # muzzle point in the armature's local frame: front-most vertices' centre
+    W = np.concatenate([np.array([tuple(o.matrix_world @ v.co) for v in o.data.vertices]) for o in ms])
+    tip = W[W[:, 1] > W[:, 1].max() - 0.01 * length].mean(0)
+    muz = arm.matrix_world.inverted() @ Vector(tip.tolist())
+    arm['barrel_local'] = list((arm.matrix_world.inverted().to_3x3() @ Vector((0, 1, 0))).normalized())
+    arm['up_local'] = list((arm.matrix_world.inverted().to_3x3() @ Vector((0, 0, 1))).normalized())
+    return arm, ms, muz

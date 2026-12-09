@@ -18,7 +18,7 @@ def band(x, lo, hi):
 def noise(d, lo, hi): return band(rng.standard_normal(int(d * SR)), lo, hi)
 def env(d, a, r):
     x = t(d); e = np.minimum(1, x / max(a, 1e-4)) * np.minimum(1, (d - x) / max(r, 1e-4)); return np.clip(e, 0, 1)
-SFX = np.zeros(N); MUS = np.zeros(N); END = np.zeros(N)
+SFX = np.zeros(N); MUS = np.zeros(N); END = np.zeros(N); GUN = np.zeros(N)
 def put(buf, x, at, g=1.0):
     i = int(at * SR)
     if i >= N: return
@@ -73,6 +73,16 @@ def pop(at, g):                                    # subscribe button pop
     d = 0.14; x = t(d); s = np.sin(2 * np.pi * (520 + 1600 * x / d) * x) * np.exp(-x * 30) + noise(d, 2000, 8000) * np.exp(-x * 120) * 0.4
     put(SFX, s, at, g)
 pop(ft(215), 0.5)
+# --- shot 3: the snail's rifle (owner 2026-12-09 "make it shoot a lot"): one retro gunshot per round + casing tinkles
+SHOTS3 = [f for f in range(108, 158, 2) if not (124 <= f < 128 or 142 <= f < 145)]
+for n_, f in enumerate(SHOTS3):
+    d = 0.16; x = t(d)
+    crack = noise(d, 900, 6000) * np.exp(-x * 60)
+    body = noise(d, 120, 1500) * np.exp(-x * 22)
+    thump = np.sin(2 * np.pi * (110 * np.exp(-x * 12) + 45) * x) * np.exp(-x * 18)
+    put(GUN, crack * 0.8 + body * 0.9 + thump * 1.1, ft(f), rng.uniform(0.85, 1.0))
+    d = 0.05; x = t(d); fq = rng.uniform(3500, 5200)                         # brass casing hits the rock
+    put(GUN, np.sin(2 * np.pi * fq * x) * np.exp(-x * 70) * 0.25, ft(f + 6) + rng.uniform(0, 0.03))
 def blip(at, g):                                   # retro title pop: square-wave arpeggio (chiptune)
     for k, st in enumerate((0, 4, 7, 12)):
         d = 0.045; x = t(d); fq = 660 * 2 ** (st / 12)
@@ -134,7 +144,7 @@ CH = ("aformat=channel_layouts=mono,aresample=7000,aresample=44100,acrusher=bits
       "lowpass=f=3400:poles=2,lowpass=f=3200:poles=2,lowpass=f=3200:poles=2,lowpass=f=3200:poles=2,treble=g=-6:f=3000,bass=g=3:f=150,"
       "vibrato=f=0.7:d=0.025,aecho=0.8:0.55:35|60:0.18|0.10")
 B = {}
-for k, x in (('sfx', SFX), ('end', END), ('mus', MUS)):
+for k, x in (('sfx', SFX), ('end', END), ('mus', MUS), ('gun', GUN)):
     wr(T + '/%s.wav' % k, x / (np.abs(x).max() + 1e-9) * 0.9)
     subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', T + '/%s.wav' % k, '-af', CH, T + '/%s_retro.wav' % k], check=True)
     B[k] = rd(T + '/%s_retro.wav' % k)
@@ -147,7 +157,8 @@ B['end'] *= 10 ** ((vdb - 1 - rms_db(B['end'], ft(229), DUR)) / 20)
 # bass hit / sub-drop: the retro high-pass removes it, so add a crushed low layer back (felt, not heard as hi-fi)
 x = t(1.6); sub = np.sin(2 * np.pi * (70 * np.exp(-x * 1.6) + 22) * x) * np.exp(-x * 1.4); sub = np.round(sub * 15) / 15
 put(B['end'], sub, ft(229), 10 ** ((vdb + 2) / 20) * 1.4)
-MIX = VO + B['sfx'] + B['mus'] + B['end']
+B['gun'] *= 10 ** ((vdb - 11 - rms_db(B['gun'], ft(108), ft(158))) / 20)   # gunfire under the voice
+MIX = VO + B['sfx'] + B['mus'] + B['end'] + B['gun']
 for a, b in ((0.2, 2.4), (4.3, 6.5), (7.8, 9.4)):
     print('speech %.1f-%.1f voice %.1f sfx %.1f mus %.1f' % (a, b, rms_db(VO, a, b), rms_db(B['sfx'], a, b), rms_db(B['mus'], a, b)))
 print('end voice-level %.1f end %.1f' % (vdb, rms_db(B['end'], ft(229), DUR)))

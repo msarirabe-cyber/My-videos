@@ -9,11 +9,11 @@ env = underwater_set(center=(0, 12, 0), seed=2)
 arm, ms = load_shark('SHARK', 6.0)
 # Bite: mouth opens over f79-95 (action 1-24), holds, snaps shut at the end (action 25-33)
 bm_ = masked_action('Shark Bite').name
-shark_clips(arm, [(bm_, F0, 1, 24, 24 / 17.0, 0), (bm_, F0 + 18, 24, 33, 0.9, 0)])
-# root path: from deep in the fog straight at the lens, fast then braking
+shark_clips(arm, [(bm_, F0, 21, 25, 4 / 23.0, 0)])   # owner 2026-12-09: jaws already wide open from the first frame, no stop
+# root path: from the fog straight at the lens and on into it (no braking, owner 2026-12-09)
 def root(f):
-    u = ease_out((f - F0) / 15.0, 1.7)
-    y = 22.0 + (2.7 - 22.0) * u - 0.25 * max(0, f - F0 - 15) / 5.0
+    u = ((f - F0) / (F1 - F0)) ** 1.15                 # keeps coming (slightly accelerating) - straight into the lens
+    y = 15.0 + (1.2 - 15.0) * u
     return Vector((0.15 * (1 - u), y, -0.55 + 0.9 * (1 - u)))
 for f in range(F0, F1 + 1):
     arm.location = root(f); arm.rotation_euler = (math.radians(-6 * (1 - ease((f - F0) / 17))), 0, math.radians(3 * math.sin(f * 0.6)))
