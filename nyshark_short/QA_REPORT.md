@@ -94,3 +94,7 @@ What it said, and what I did:
 
 ## v10 - owner change 2026-12-09
 - **Subtitles moved to the bottom:** centred at 92 % of the height (was 73 %). Same style and timing. All 267 frames: 0 black, blank or flash frames.
+
+## v11 - owner change 2026-12-09 (voice: "arcade, stronger")
+- **Voice:** the owner picked sample C (arcade 8-bit) and asked for it stronger (`audio/voice_arcade.sh`): 8 kHz sample-rate crunch, 6-bit crush at 50 % mix, a 4.2 kHz low-pass, and +7 dB presence at 2.4 kHz to keep the words clear. Mud is cut and there is no echo. The v6 voice is kept as `audio/voice_v6_loud_clean.wav`.
+- **Mix:** same levels as v6, with the whole mix at about -10.9 LUFS. Picture unchanged.
