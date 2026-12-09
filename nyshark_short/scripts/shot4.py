@@ -39,7 +39,7 @@ fill.data.energy = 450; fill.data.size = 4; fill.data.color = (0.8, 1.0, 0.95); 
 fill.rotation_euler = (Vector((0, 6, 0)) - fill.location).to_track_quat('-Z', 'Y').to_euler()
 underwater_comp(fog=(0.05, 0.30, 0.34), start=1.5, depth=30.0)
 if MODE == 'blend':
-    bpy.ops.wm.save_as_mainfile(filepath=OUT + '.blend')
+    sc.frame_start, sc.frame_end = F0, F1; bpy.ops.wm.save_as_mainfile(filepath=OUT + '.blend')
 else:
     fl = None if MODE == 'final' else [int(x) for x in MODE.split(',')]
     render_frames(OUT, F0, F1, samples=16, frames=fl)

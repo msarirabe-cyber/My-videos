@@ -298,7 +298,7 @@ def beach_set(seed=1):
     cr.color_ramp.elements[1].position = 0.45
     nt.links.new(tc.outputs['Generated'], sep.inputs[0]); nt.links.new(sep.outputs['Z'], cr.inputs[0]); nt.links.new(cr.outputs[0], bg.inputs[0])
     bg.inputs[1].default_value = 1.0
-    build.sun((50, 0, 160), 3.6, (1.0, 0.96, 0.88))
+    build.sun((52, 0, -25), 3.6, (1.0, 0.96, 0.88))
     # sea floor (sand) - hidden under the opaque water, keeps feet ON a surface
     bm = bmesh.new(); bmesh.ops.create_grid(bm, x_segments=4, y_segments=4, size=60)
     fl = obj_from_bm(bm, 'SEAFLOOR', mat('sandfloor', (0.5, 0.45, 0.32), rough=1.0)); objs.append(fl)
@@ -306,8 +306,8 @@ def beach_set(seed=1):
     bm = bmesh.new(); bmesh.ops.create_grid(bm, x_segments=2, y_segments=2, size=1)
     sea = obj_from_bm(bm, 'SEA', None)
     m = bpy.data.materials.new('sea'); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']
-    b.inputs['Base Color'].default_value = (0.02, 0.17, 0.22, 1); b.inputs['Roughness'].default_value = 0.12; b.inputs['Specular IOR Level'].default_value = 0.6
-    sea.data.materials.append(m)
+    b.inputs['Base Color'].default_value = (0.03, 0.2, 0.26, 1); b.inputs['Roughness'].default_value = 0.28; b.inputs['Specular IOR Level'].default_value = 0.12
+    sea.data.materials.clear(); sea.data.materials.append(m)
     om = sea.modifiers.new('ocean', 'OCEAN'); om.geometry_mode = 'GENERATE'; om.resolution = 6; om.spatial_size = 40; om.size = 1.0
     om.repeat_x = 10; om.repeat_y = 10; om.wave_scale = 0.35; om.choppiness = 0.6; om.wind_velocity = 6; om.random_seed = seed
     om.time = 1.0; om.keyframe_insert('time', frame=1); om.time = 1.0 + 300 / 24.0; om.keyframe_insert('time', frame=301)
@@ -357,7 +357,7 @@ def foam_ring(name, f0, center, r0, r1, life, height=0.12):
 def subscribe_button(name='SUB', font='/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'):
     """red rounded button with a white bell icon and the word SUBSCRIBE (owner override 5 - no YouTube logo)."""
     parts = []
-    bm = build34._bev_box((1.0, 0.06, 0.28), bevel=0.11, segs=6)
+    bm = build34._bev_box((1.25, 0.06, 0.42), bevel=0.12, segs=6)
     body = obj_from_bm(bm, name + '_body', mat('subred', (0.8, 0.02, 0.02), rough=0.4, emit=0.15)); parts.append(body)
     for p in body.data.polygons: p.use_smooth = True
     wm = mat('subwhite', (0.97, 0.97, 0.97), rough=0.5, emit=0.3)
@@ -367,15 +367,15 @@ def subscribe_button(name='SUB', font='/usr/share/fonts/truetype/dejavu/DejaVuSa
     for a, b in zip(vs[:-1], vs[1:]): bm.edges.new((a, b))
     bmesh.ops.spin(bm, geom=bm.verts[:] + bm.edges[:], axis=(0, 0, 1), cent=(0, 0, 0), steps=16, angle=math.radians(360))
     bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-5)
-    bell = obj_from_bm(bm, name + '_bell', wm); bell.location = (-0.36, -0.045, 0.0); parts.append(bell)
+    bell = obj_from_bm(bm, name + '_bell', wm); bell.location = (-0.45, -0.05, 0.0); parts.append(bell)
     bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=8, v_segments=6, radius=0.014)
-    clap = obj_from_bm(bm, name + '_clap', wm); clap.location = (-0.36, -0.045, -0.05); parts.append(clap)
+    clap = obj_from_bm(bm, name + '_clap', wm); clap.location = (-0.45, -0.05, -0.05); parts.append(clap)
     cu = bpy.data.curves.new(name + '_txt', 'FONT'); cu.body = 'SUBSCRIBE'
     try: cu.font = bpy.data.fonts.load(font)
     except Exception: pass
-    cu.size = 0.12; cu.align_x = 'CENTER'; cu.align_y = 'CENTER'; cu.extrude = 0.004
+    cu.size = 0.115; cu.align_x = 'CENTER'; cu.align_y = 'CENTER'; cu.extrude = 0.004
     txt = bpy.data.objects.new(name + '_text', cu); bpy.context.scene.collection.objects.link(txt)
-    txt.data.materials.append(wm); txt.rotation_euler = (math.radians(90), 0, 0); txt.location = (0.07, -0.035, 0.0); parts.append(txt)
+    txt.data.materials.append(wm); txt.rotation_euler = (math.radians(90), 0, 0); txt.location = (0.11, -0.035, 0.0); parts.append(txt)
     root = bpy.data.objects.new(name, None); bpy.context.scene.collection.objects.link(root)
     for p in parts: p.parent = root
     return root, parts
@@ -398,18 +398,18 @@ def tie_on_chest(arm, ms, f, color=(0.45, 0.03, 0.05)):
                 wl = e.matrix_world @ loc
                 if best is None or (wl - p).length < (best - p).length: best = wl
         return best
-    pts = [surf(z) for z in (-0.04, -0.12, -0.24, -0.38)]
+    pts = [surf(z) for z in (-0.06, -0.11, -0.2, -0.3)]
     pts = [p for p in pts if p is not None]
     m = mat('tie', color, rough=0.5)
     bm = bmesh.new(); prof = []
-    widths = [0.022, 0.028, 0.036, 0.042]
+    widths = [0.018, 0.022, 0.028, 0.032]
     for i, p in enumerate(pts):
         w = widths[min(i, 3)]; q = p + fwd * 0.004
         prof.append((bm.verts.new(q - side * w), bm.verts.new(q + side * w)))
-    tip = pts[-1] + fwd * 0.004 + Vector((0, 0, -0.05)); vt = bm.verts.new(tip)
+    tip = pts[-1] + fwd * 0.004 + Vector((0, 0, -0.035)); vt = bm.verts.new(tip)
     for a, b in zip(prof[:-1], prof[1:]): bm.faces.new((a[0], a[1], b[1], b[0]))
     bm.faces.new((prof[-1][0], prof[-1][1], vt))
-    tie = obj_from_bm(bm, 'TIE', m); tie.modifiers.new('sol', 'SOLIDIFY').thickness = 0.006
+    tie = obj_from_bm(bm, 'TIE', m); so = tie.modifiers.new('sol', 'SOLIDIFY'); so.thickness = 0.006; so.offset = 1.0
     c = tie.constraints.new('CHILD_OF'); c.target = arm; c.subtarget = ch.name
     c.inverse_matrix = (arm.matrix_world @ ch.matrix).inverted()
     return tie

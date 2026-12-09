@@ -54,7 +54,7 @@ def cam2(f):
     return pos + off * 0.9, look + off, lens
 make_cam(cam2, F0, F1)
 if MODE == 'blend':
-    bpy.ops.wm.save_as_mainfile(filepath=OUT + '.blend')
+    sc.frame_start, sc.frame_end = F0, F1; bpy.ops.wm.save_as_mainfile(filepath=OUT + '.blend')
 else:
     build.ps1_apply([o for o in set_objs if o.type == 'MESH'], 128, 0.5)
     ps1.textures(others, 32); ps1.wobble(others + ms, 0.006)

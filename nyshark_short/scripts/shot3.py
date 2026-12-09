@@ -85,7 +85,7 @@ def cam(f):
     return EYE + dirv * d + Vector((0.004 * v, 0, 0)), EYE + Vector((0, -0.004, -0.002)), 45.0
 make_cam(cam, F0, F1)
 if MODE == 'blend':
-    bpy.ops.wm.save_as_mainfile(filepath=OUT + '.blend')
+    sc.frame_start, sc.frame_end = F0, F1; bpy.ops.wm.save_as_mainfile(filepath=OUT + '.blend')
 else:
     ps1.textures([rock, bank], 128); ps1.wobble([rock], 0.0015); ps1.textures(reeds, 32)
     fl = None if MODE == 'final' else [int(x) for x in MODE.split(',')]
