@@ -23,7 +23,10 @@ def sprite(text, grad):
     hl = np.zeros((H, W), bool); hl[1, 1:1 + w] = m[0] & np.roll(m[0], 1); rgba[hl] = (255, 255, 235, 255)  # top shine
     return rgba
 # (text, first picture frame, last picture frame, gradient, centre y as a fraction of the height)
-TITLES = [('NEW YORKER', 43, 78, GRAD, 0.13, 0.74), ('SHARK', 86, 101, SHARK_GRAD, 0.14, 0.6), ('SHARK', 175, 186, SHARK_GRAD, 0.13, 0.6)]
+SNAIL_GRAD = [(255, 236, 200), (250, 205, 140), (240, 170, 90), (220, 135, 60), (195, 100, 40), (165, 72, 30), (130, 50, 25)]
+TITLES = [('NEW YORKER', 43, 78, GRAD, 0.13, 0.74), ('SHARK', 86, 101, SHARK_GRAD, 0.14, 0.6), ('SHARK', 175, 186, SHARK_GRAD, 0.13, 0.6),
+          # owner 2026-12-09: "FRESHWATER" on "freshwater" (5.86 s), "SNAIL" under it on "snail" (6.18 s), same lead as the others
+          ('FRESHWATER', 143, 159, SNAIL_GRAD, 0.125, 0.72), ('SNAIL', 150, 159, SNAIL_GRAD, 0.2, 0.42)]
 POP = [0.4, 1.14, 1.06, 0.98, 1.0]
 # --- channel logo (owner 2026-12-09): "SLIMEY FILMS", slime-green pixel letters with growing slime drips
 SLIME_GRAD = [(230, 255, 150), (190, 250, 90), (150, 235, 50), (110, 215, 35), (80, 190, 30), (55, 160, 25), (40, 125, 20)]
@@ -51,6 +54,29 @@ def logo(t):
     return L
 LOGO = (250, 273, 0.66, 0.70)   # (old pixel logo, v6 - replaced by the 3D logo in v7)
 LOGO3D = '/tmp/claude-0/x/logo3d'                                   # picture frames (after the splash), centre y, width
+# --- subtitles (owner 2026-12-09): white bold, black outline, 2-3 words, lower-middle, word-timed (Whisper)
+from PIL import ImageDraw, ImageFont
+import json
+WORDS = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'audio', 'whisper_words.json')))
+WORDS = WORDS if isinstance(WORDS, list) else WORDS['words']
+GROUPS = [(0, 3), (3, 6), (6, 9), (9, 11), (11, 14), (14, 17), (17, 18),          # word index ranges [a, b)
+          (18, 21), (21, 24), (24, 26), (26, 28), (28, 30), (30, 33),
+          (33, 36), (36, 39), (39, 40)]
+SENT_END = {17, 32, 39}                                                  # last word of each sentence
+def pf(t): return 7 + int(round(t * 24))                                 # voice time -> picture frame (output starts at 7)
+SUBS = []
+for gi, (a, b) in enumerate(GROUPS):
+    t0 = WORDS[a][1]
+    if (b - 1) in SENT_END or gi == len(GROUPS) - 1: t1 = max(WORDS[b - 1][2], WORDS[b - 1][1] + 0.35) + 0.15
+    else: t1 = WORDS[b][1]
+    SUBS.append((' '.join(w[0] for w in WORDS[a:b]).rstrip('.'), pf(t0), pf(t1) - 1))
+SUBFONT = ImageFont.truetype('/home/user/My-videos/nyshark_short/assets/fonts/InterDisplay-Black.otf', 50)
+def subtitle(im, f):
+    for text, a, b in SUBS:
+        if a <= f <= b:
+            d = ImageDraw.Draw(im); W, H = im.size; k = f - a
+            fnt = SUBFONT if k > 1 else ImageFont.truetype(SUBFONT.path, 45 if k == 1 else 40)   # small pop-in
+            d.text((W // 2, int(H * 0.73)), text, font=fnt, fill=(255, 255, 255), stroke_width=5, stroke_fill=(0, 0, 0), anchor='mm')
 files = sorted(f for f in os.listdir(SRC) if f.endswith('.png'))
 for fn in files:
     f = int(fn[:4]); im = Image.open(os.path.join(SRC, fn)).convert('RGB')
@@ -62,6 +88,7 @@ for fn in files:
         blk = max(2, int(round((W * wf / sp.shape[1]) * s / 2)) * 2)     # block size: even pixels (PS1 2x grid)
         spr = Image.fromarray(sp, 'RGBA').resize((sp.shape[1] * blk, sp.shape[0] * blk), Image.NEAREST)
         im.paste(spr, (W // 2 - spr.width // 2, int(H * cy) - spr.height // 2), spr)
+    subtitle(im, f)
     lp = os.path.join(LOGO3D, '%04d.png' % f)                    # owner's style: low-poly PS1 3D logo (logo3d.py)
     if os.path.exists(lp):
         im = im.convert('RGBA'); im.alpha_composite(Image.open(lp).convert('RGBA')); im = im.convert('RGB')

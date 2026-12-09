@@ -82,3 +82,8 @@ What it said, and what I did:
   - Built by `scripts/logo3d.py` and laid over the frames by `titles.py`.
   - Font: Inter Display Black (OFL, credited).
 - **Checks:** all 267 output frames: 0 black, blank or flash frames.
+
+## v8 - owner change 2026-12-09 (snail title + subtitles)
+- **Snail title:** retro "FRESHWATER" pops in on "freshwater" (picture frame 143), and "SNAIL" pops in under it on "snail" (frame 150). Both stay to the end of the snail shot. They use the same pixel style as the other titles (warm shell colours) and the same lead time.
+- **Subtitles:** white bold (Inter Display Black), black outline, 2-3 words at a time, lower-middle (73 % of the height). They are word-timed from Whisper: each group shows from its first word to the next group's first word, with a small pop-in. Sentence ends hold 0.15 s. The subtitles end before the logo appears.
+- **Checks:** all 267 output frames: 0 black, blank or flash frames. Titles, subtitles and the action don't overlap (checked visually on frames 50, 98, 145, 152, 175, 225).
