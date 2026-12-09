@@ -68,3 +68,9 @@ What it said, and what I did:
 
 ## v5 - owner change 2026-12-09
 - **New Yorker (shot 1):** the owner meant the toothy grin. He now shows the open evil grin with teeth from the very first frame (it replaces the v4 plain open mouth). The teeth snap at frames 60-62 stays. Frames 1-42 were re-rendered. All 267 output frames: 0 black, blank or flash frames, and the teeth stay inside the mouth.
+
+## v6 - owner change 2026-12-09 ("much louder and clearer" + Slimey Films logo)
+- **Voice:** new loud, clean chain (`audio/voice_loud.sh`). It is full-band, with no bit-crush, no 11 kHz band-limit and no echo. It cuts mud, boosts presence and uses firm compression. Timing is unchanged (5 ms lag vs v2). The v2 voice is kept as `audio/voice_v2_retro_clear.wav`.
+- **Mix:** effects are 17 dB under the voice, music 27 dB under, gunfire 15 dB under (each 4 dB lower than before). The whole mix is limited to about -10.6 LUFS (v2 was -14).
+- **Logo:** "SLIMEY FILMS" in retro pixel letters ("SLIMEY" in slime green with growing drips, "FILMS" in white). It pops in at picture frame 250, after the voice ends and as the shark crashes down, and stays to the last frame, in the empty water area below the splash.
+- **Checks:** all 267 output frames: 0 black, blank or flash frames.
