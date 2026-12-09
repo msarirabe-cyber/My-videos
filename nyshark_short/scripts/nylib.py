@@ -1,0 +1,415 @@
+"""nyshark_short shared library (Blender 4.2 bpy). Reuses the iq30 PS1 pipeline (iq30_video/scripts: ps1.py, build*.py,
+cast34/shot34 person(), sets34 street) + assets/characters/psx faces + mocap/."""
+import sys, os, math, json
+REPO = '/home/user/My-videos'
+for p in (REPO + '/iq30_video/scripts', REPO + '/mocap', REPO + '/assets/characters/psx', os.path.dirname(os.path.abspath(__file__))):
+    if p not in sys.path: sys.path.insert(0, p)
+import bpy, bmesh, numpy as np
+from mathutils import Vector, Matrix, Euler
+import build, build34, cast34, faces, mocap, ps1
+from build import mat, obj_from_bm, noise_image
+P = build34.P
+VID = REPO + '/nyshark_short'
+X = '/tmp/claude-0/x'
+FPS = 24
+def fr(t): return int(round(t * FPS)) + 1
+def ease(u): u = min(1.0, max(0.0, u)); return u * u * (3 - 2 * u)
+def ease_out(u, k=2.4): u = min(1.0, max(0.0, u)); return 1 - (1 - u) ** k
+def lerp(a, b, u): return Vector(a).lerp(Vector(b), u) if hasattr(a, '__len__') else a + (b - a) * u
+
+# timing (Whisper small.en on nyshark_voice_final.wav, audio/whisper_words.json)
+SHOTS = {1: (1, 78), 2: (79, 101), 3: (102, 159), 4: (160, 186), 5: (187, 227), 6: (228, 267)}
+F_NEWYORKER = fr(1.72); F_SUBSCRI = fr(8.90); F_CUT = 228
+
+# ---------------- characters ----------------
+faces.FACES.append('evil grin') if 'evil grin' not in faces.FACES else None
+build34.EXTRA_SRC['girl'] = (P + 'psx_soviet_schoolgirl/source/pioner_anim.blend', P + 'psx_soviet_schoolgirl/textures/color_pionerka.png', 'psx_soviet_schoolgirl')
+cast34.FOLDER['girl'] = 'psx_soviet_schoolgirl'
+cast34.CAST['newyorker'] = ('male02', 'newyorker', 1.77, False, 'The New Yorker - psx_male_02 (roommate face) + approved evil grin, white tee with heart-skyline print')
+cast34.CAST['blond'] = ('girl', 'suit', 1.80, False, 'The subscribe guy - blond man (approved sheet_blond_man faces on psx_soviet_schoolgirl), charcoal suit + tie')
+import shot34
+
+def clean_rig(arm, meshes):
+    """drop the blend's IK/target constraints and helper bones' influence, the briefcase, old actions."""
+    for pb in arm.pose.bones:
+        for c in list(pb.constraints): pb.constraints.remove(c)
+    if arm.animation_data: arm.animation_data.action = None
+    ren = {'spine': 'Hips', 'spine.001': 'Spine', 'spine.002': 'Spine1', 'spine.003': 'Spine2', 'spine.004': 'Neck', 'spine.006': 'Head'}
+    for b in arm.data.bones:
+        if b.name in ren: b.name = ren[b.name]
+    bpy.context.view_layer.objects.active = arm; bpy.ops.object.mode_set(mode='EDIT')
+    eb = arm.data.edit_bones; eb['thigh.R'].use_connect = False; eb['thigh.R'].parent = eb['Hips']
+    bpy.ops.object.mode_set(mode='OBJECT')
+    for pb in arm.pose.bones: pb.location = (0, 0, 0); pb.rotation_quaternion = (1, 0, 0, 0); pb.rotation_euler = (0, 0, 0)
+    for o in list(meshes):
+        if len(o.data.vertices) < 60:          # briefcase plate
+            meshes.remove(o); bpy.data.objects.remove(o, do_unlink=True)
+    return meshes
+
+def person(role, items, start_frame, at, heading, floor_z=0.0, smooth=1.5):
+    if role == 'blond':
+        orig = cast34.load_role
+        def lr(r):
+            arm, ms, ex = orig(r); clean_rig(arm, ms); return arm, ms, ex
+        shot34.load_role = lr
+        try: return shot34.person(role, items, start_frame, at, heading, floor_z, smooth)
+        finally: shot34.load_role = orig
+    return shot34.person(role, items, start_frame, at, heading, floor_z, smooth)
+
+def face_key(ms, f, name):
+    faces.key(ms, f, name)
+
+# ---------------- shark ----------------
+SHARK_FBX = X + '/shark/source/Shark_GreatWhite.fbx'; SHARK_TEX = X + '/shark/textures/Body.002-color.png'
+def shark_tex():
+    """great-white colours: the stylized texture's pink back -> slate grey, belly stays white (luminance kept)."""
+    out = X + '/shark/body_grey.png'
+    if os.path.exists(out): return out
+    from PIL import Image
+    a = np.array(Image.open(SHARK_TEX).convert('RGB')).astype(np.float32)
+    lum = a.mean(2, keepdims=True); belly = (a[..., 2:3] > a[..., 0:1] + 4)
+    grey = lum / 255.0 * np.array([150, 160, 172]) * 0.95
+    a = np.where(belly, a, grey)
+    Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).save(out); return out
+
+def load_shark(name='SHARK', length=6.0):
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.fbx(filepath=SHARK_FBX)
+    objs = [o for o in bpy.data.objects if o not in before]
+    arm = [o for o in objs if o.type == 'ARMATURE'][0]; ms = [o for o in objs if o.type == 'MESH']
+    arm.name = name
+    for o in ms: o.name = name + '_' + o.name
+    img = bpy.data.images.load(shark_tex(), check_existing=True)
+    for o in ms:
+        for s in o.material_slots:
+            m = s.material; nt = m.node_tree; b = nt.nodes.get('Principled BSDF')
+            if m.name.startswith('Body'):
+                ti = [n for n in nt.nodes if n.type == 'TEX_IMAGE']
+                ti = ti[0] if ti else nt.nodes.new('ShaderNodeTexImage')
+                ti.image = img; nt.links.new(ti.outputs[0], b.inputs['Base Color'])
+            for n in list(nt.nodes):
+                if n.type == 'NORMAL_MAP': nt.nodes.remove(n)
+            b.inputs['Roughness'].default_value = 0.75; b.inputs['Specular IOR Level'].default_value = 0.25
+            for n in nt.nodes:
+                if n.type == 'TEX_IMAGE': n.interpolation = 'Closest'
+        for p in o.data.polygons: p.use_smooth = False
+    # scale: model is ~6.7 m nose-to-tail
+    lo, hi = build34.eval_bbox(ms); L = max(hi.x - lo.x, hi.y - lo.y)
+    arm.scale = arm.scale * (length / L); bpy.context.view_layer.update()
+    ps1.textures(ms, 128); ps1.wobble(ms, 0.006)
+    if arm.animation_data is None: arm.animation_data_create()
+    arm.animation_data.action = None
+    return arm, ms
+
+def masked_action(an, drop=('Tail', 'Spine 1', 'Main Control')):
+    """copy of a shark action without the fcurves of the dropped bones (keeps the body straight, only jaw/head move)."""
+    src = bpy.data.actions['Shark Rig|' + an]; nm = src.name + '_mask_' + '_'.join(d[:4] for d in drop)
+    if nm in bpy.data.actions: return bpy.data.actions[nm]
+    a = src.copy(); a.name = nm
+    for fc in list(a.fcurves):
+        if any('pose.bones["%s' % d in fc.data_path for d in drop): a.fcurves.remove(fc)
+    return a
+
+def shark_clips(arm, clips):
+    """clips: [(action short name, scene_frame_start, act_start, act_end, speed, blend_in)] -> NLA strips"""
+    ad = arm.animation_data or arm.animation_data_create(); ad.action = None
+    for i, (an, f0, a0, a1, sp, bi) in enumerate(clips):
+        act = bpy.data.actions['Shark Rig|' + an] if ('Shark Rig|' + an) in bpy.data.actions else bpy.data.actions[an]
+        tr = ad.nla_tracks.new(); tr.name = 'T%d' % i
+        st = tr.strips.new('S%d' % i, int(f0), act)
+        st.action_frame_start = a0; st.action_frame_end = a1; st.scale = 1.0 / sp
+        st.blend_type = 'REPLACE'; st.extrapolation = 'HOLD_FORWARD' if i == 0 else 'HOLD_FORWARD'
+        st.blend_in = bi; st.use_auto_blend = False
+    return ad
+
+def shark_root_keys(arm, keys):
+    """keys: [(frame, loc, rot_euler_deg)] for the rig object (world placement)."""
+    for f, loc, rot in keys:
+        arm.location = loc; arm.rotation_euler = [math.radians(a) for a in rot]
+        arm.keyframe_insert('location', frame=f); arm.keyframe_insert('rotation_euler', frame=f)
+
+def bone_world(arm, bone, f=None):
+    if f is not None: bpy.context.scene.frame_set(f)
+    pb = arm.pose.bones[bone]; return arm.matrix_world @ pb.head, arm.matrix_world @ pb.tail
+
+# ---------------- snail ----------------
+SNAIL_GLB = X + '/snail/source/basical_snail.glb'
+def repair_snail_texture():
+    """the uploaded zip is damaged (zeroed blocks): the colour texture decodes only for its top 200 rows.
+    Rows below are rebuilt from the readable rows' shell/skin palette (bands + noise), see CREDITS.md."""
+    out = X + '/snail/Image_0_repaired.png'
+    if os.path.exists(out): return out
+    from PIL import Image
+    a = np.array(Image.open(X + '/snail/partial_color.png').convert('RGB')).astype(np.float32)
+    good = a[:200]
+    rng = np.random.default_rng(3)
+    H, W = 1024, 1024; yy, xx = np.mgrid[0:H, 0:W]
+    shell_a = np.array([122, 84, 52]); shell_b = np.array([176, 132, 84]); shell_c = np.array([88, 60, 38])
+    band = 0.5 + 0.5 * np.sin(yy / 9.0 + np.sin(xx / 37.0) * 2.0)
+    stripe = (np.sin(xx / 14.0 + yy / 40.0) > 0.75).astype(np.float32)
+    col = shell_a * (1 - band[..., None]) + shell_b * band[..., None]
+    col = col * (1 - 0.6 * stripe[..., None]) + shell_c * 0.6 * stripe[..., None]
+    col += rng.normal(0, 7, (H, W, 1))
+    col[:200] = good
+    Image.fromarray(np.clip(col, 0, 255).astype(np.uint8)).save(out)
+    return out
+
+def load_snail(name='SNAIL', length=0.03):
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=SNAIL_GLB)
+    objs = [o for o in bpy.data.objects if o not in before]
+    ms = [o for o in objs if o.type == 'MESH']
+    img = bpy.data.images.load(repair_snail_texture(), check_existing=True)
+    for o in ms:
+        o.name = name
+        for s in o.material_slots:
+            m = s.material; nt = m.node_tree; b = nt.nodes.get('Principled BSDF')
+            for n in list(nt.nodes):
+                if n.type in ('NORMAL_MAP',) or (n.type == 'TEX_IMAGE' and n.image and n.image.name != 'Image_0'): pass
+            texs = [n for n in nt.nodes if n.type == 'TEX_IMAGE']
+            ti = None
+            for n in texs:
+                if b.inputs['Base Color'].is_linked and b.inputs['Base Color'].links[0].from_node == n: ti = n
+            if ti is None:
+                ti = nt.nodes.new('ShaderNodeTexImage'); nt.links.new(ti.outputs[0], b.inputs['Base Color'])
+            ti.image = img; ti.interpolation = 'Closest'
+            for n in texs:
+                if n is not ti: nt.nodes.remove(n)
+            for l in list(b.inputs['Normal'].links): nt.links.remove(l)
+            for l in list(b.inputs['Roughness'].links): nt.links.remove(l)
+            b.inputs['Roughness'].default_value = 0.35; b.inputs['Specular IOR Level'].default_value = 0.6
+        if o.data.shape_keys:
+            for kb in o.data.shape_keys.key_blocks: kb.value = 0.0
+            if o.data.shape_keys.animation_data: o.data.shape_keys.animation_data_clear()
+    root = objs[0] if len(objs) == 1 else [o for o in objs if o.parent is None][0]
+    lo, hi = build34.eval_bbox(ms); L = max(hi.x - lo.x, hi.y - lo.y)
+    root.scale = root.scale * (length / L); bpy.context.view_layer.update()
+    ps1.textures(ms, 128); ps1.wobble(ms, 0.0004)
+    return root, ms
+
+# ---------------- look / render ----------------
+def new_scene(f0, f1):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    sc = bpy.context.scene; sc.render.fps = FPS; sc.frame_start = f0; sc.frame_end = f1
+    return sc
+
+def make_cam(fn, f0, f1, name='CAM'):
+    sc = bpy.context.scene
+    cam = bpy.data.objects.new(name, bpy.data.cameras.new(name)); sc.collection.objects.link(cam); sc.camera = cam
+    cam.data.clip_start = 0.01; cam.data.clip_end = 2000; cam.data.sensor_width = 36
+    for f in range(f0, f1 + 1):
+        pos, look, lens = fn(f)[:3]; roll = fn(f)[3] if len(fn(f)) > 3 else 0.0
+        shot34.key_cam(cam, f, pos, look, lens, roll)
+    for fc in cam.animation_data.action.fcurves:
+        for kp in fc.keyframe_points: kp.interpolation = 'LINEAR'
+    for fc in cam.data.animation_data.action.fcurves:
+        for kp in fc.keyframe_points: kp.interpolation = 'LINEAR'
+    return cam
+
+def underwater_comp(fog=(0.05, 0.32, 0.36), start=1.0, depth=26.0):
+    sc = bpy.context.scene; vl = sc.view_layers[0]; vl.use_pass_mist = True
+    w = sc.world; w.mist_settings.start = start; w.mist_settings.depth = depth; w.mist_settings.falloff = 'QUADRATIC'
+    sc.use_nodes = True; nt = sc.node_tree
+    for n in list(nt.nodes): nt.nodes.remove(n)
+    rl = nt.nodes.new('CompositorNodeRLayers'); co = nt.nodes.new('CompositorNodeComposite')
+    mx = nt.nodes.new('CompositorNodeMixRGB'); mx.inputs[2].default_value = (*fog, 1)
+    nt.links.new(rl.outputs['Mist'], mx.inputs[0]); nt.links.new(rl.outputs['Image'], mx.inputs[1]); nt.links.new(mx.outputs[0], co.inputs[0])
+
+def render_frames(OUT, F0, F1, samples=16, step=1, frames=None, W=270, H=480, post=(540, 960)):
+    sc = bpy.context.scene
+    sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = samples; sc.cycles.use_denoising = True
+    sc.cycles.denoiser = 'OPENIMAGEDENOISE'; sc.cycles.max_bounces = 3; sc.cycles.use_adaptive_sampling = True
+    sc.render.use_motion_blur = False; sc.view_settings.view_transform = 'Standard'; sc.render.image_settings.file_format = 'PNG'
+    sc.render.filter_size = 0.01; sc.render.resolution_x, sc.render.resolution_y = W, H; sc.render.resolution_percentage = 100
+    sc.render.threads_mode = 'FIXED'; sc.render.threads = 4
+    os.makedirs(OUT + '/lo', exist_ok=True); os.makedirs(OUT + '/frames', exist_ok=True)
+    for f in (frames or range(F0, F1 + 1, step)):
+        sc.frame_set(f); p = OUT + '/lo/%04d.png' % f; sc.render.filepath = p; bpy.ops.render.render(write_still=True)
+        ps1.post(p, OUT + '/frames/%04d.png' % f, post)
+
+def sun(rot, energy, color=(1, 0.96, 0.9)): return build.sun(rot, energy, color)
+def world(color, strength=1.0): return build.world(color, strength)
+
+# ---------------- underwater set ----------------
+def underwater_set(center=(0, 10, 0), seed=5, n_part=220, rays=9, floor_z=-22.0, surf_z=14.0):
+    """open ocean: blue-green world, bright surface above, sandy floor far below, light rays (soft emissive
+    shafts), floating particles. Fog = mist pass mixed in the compositor (underwater_comp)."""
+    rng = np.random.default_rng(seed); objs = []
+    w = bpy.data.worlds.new('SEA'); bpy.context.scene.world = w; w.use_nodes = True
+    w.node_tree.nodes['Background'].inputs[0].default_value = (0.05, 0.30, 0.34, 1); w.node_tree.nodes['Background'].inputs[1].default_value = 1.2
+    # sun from above (through the surface)
+    sn = build.sun((12, 6, 20), 4.0, (0.75, 0.95, 1.0))
+    c = Vector(center)
+    # sandy floor
+    bm = bmesh.new(); bmesh.ops.create_grid(bm, x_segments=40, y_segments=40, size=120)
+    for v in bm.verts: v.co.z = 0.6 * math.sin(v.co.x * 0.15) * math.cos(v.co.y * 0.11)
+    fl = obj_from_bm(bm, 'SEAFLOOR', mat('sand', (0.55, 0.5, 0.36), rough=1.0, img=noise_image('sandn', (0.55, 0.5, 0.36), 0.06, 32, 7)))
+    fl.location = (c.x, c.y, floor_z); objs.append(fl)
+    # surface (seen from below): bright, slightly wavy
+    bm = bmesh.new(); bmesh.ops.create_grid(bm, x_segments=30, y_segments=30, size=150)
+    for v in bm.verts: v.co.z = 0.3 * math.sin(v.co.x * 0.4) * math.cos(v.co.y * 0.33)
+    sm = mat('seasurf', (0.5, 0.85, 0.9), rough=0.3, emit=1.6)
+    su = obj_from_bm(bm, 'SURFACE', sm); su.location = (c.x, c.y, surf_z); objs.append(su)
+    # light rays: long thin quads from the surface down, emission fading with depth (transparent mix)
+    rm = bpy.data.materials.new('ray'); rm.use_nodes = True; nt = rm.node_tree
+    for n in list(nt.nodes): nt.nodes.remove(n)
+    o_ = nt.nodes.new('ShaderNodeOutputMaterial'); mix = nt.nodes.new('ShaderNodeMixShader'); tr = nt.nodes.new('ShaderNodeBsdfTransparent')
+    em = nt.nodes.new('ShaderNodeEmission'); em.inputs[0].default_value = (0.7, 1.0, 0.95, 1); em.inputs[1].default_value = 1.0
+    tc = nt.nodes.new('ShaderNodeTexCoord'); sep = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(tc.outputs['UV'], sep.inputs[0])
+    mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs[1].default_value = 0.0; mr.inputs[2].default_value = 1.0; mr.inputs[3].default_value = 0.0; mr.inputs[4].default_value = 0.22
+    nt.links.new(sep.outputs['Y'], mr.inputs[0])
+    edge = nt.nodes.new('ShaderNodeMath'); edge.operation = 'MULTIPLY'
+    sx = nt.nodes.new('ShaderNodeMath'); sx.operation = 'SINE'; mxp = nt.nodes.new('ShaderNodeMath'); mxp.operation = 'MULTIPLY'; mxp.inputs[1].default_value = math.pi
+    nt.links.new(sep.outputs['X'], mxp.inputs[0]); nt.links.new(mxp.outputs[0], sx.inputs[0])
+    nt.links.new(sx.outputs[0], edge.inputs[0]); nt.links.new(mr.outputs[0], edge.inputs[1])
+    nt.links.new(edge.outputs[0], mix.inputs[0]); nt.links.new(tr.outputs[0], mix.inputs[1]); nt.links.new(em.outputs[0], mix.inputs[2]); nt.links.new(mix.outputs[0], o_.inputs[0])
+    rm.blend_method = 'BLEND' if hasattr(rm, 'blend_method') else None
+    for i in range(rays):
+        bm = bmesh.new(); L = 30.0; wdt = rng.uniform(0.6, 1.6)
+        vs = [bm.verts.new(p) for p in ((-wdt / 2, 0, 0), (wdt / 2, 0, 0), (wdt / 2 * 1.8, 0, -L), (-wdt / 2 * 1.8, 0, -L))]
+        f = bm.faces.new(vs); uv = bm.loops.layers.uv.new()
+        for l, (u, v) in zip(f.loops, ((0, 1), (1, 1), (1, 0), (0, 0))): l[uv].uv = (u, v)
+        r = obj_from_bm(bm, 'RAY%d' % i, rm)
+        r.location = (c.x + rng.uniform(-14, 14), c.y + rng.uniform(-6, 16), surf_z)
+        r.rotation_euler = (math.radians(rng.uniform(-14, -6)), math.radians(rng.uniform(-10, 10)), math.radians(rng.uniform(-30, 30)))
+        r.visible_shadow = False; objs.append(r)
+    # particles: tiny bright flecks drifting slowly
+    pm = mat('fleck', (0.85, 0.95, 0.9), rough=0.5, emit=0.6)
+    for i in range(n_part):
+        bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=0, radius=rng.uniform(0.012, 0.03))
+        p = obj_from_bm(bm, 'FLECK%d' % i, pm)
+        p0 = c + Vector((rng.uniform(-9, 9), rng.uniform(-10, 18), rng.uniform(-6, 6)))
+        dv = Vector((rng.uniform(-0.15, 0.15), rng.uniform(-0.15, 0.15), rng.uniform(-0.05, 0.12)))
+        p.location = p0; p.keyframe_insert('location', frame=1); p.location = p0 + dv * 12; p.keyframe_insert('location', frame=289)
+        for fc in p.animation_data.action.fcurves:
+            for kp in fc.keyframe_points: kp.interpolation = 'LINEAR'
+        p.visible_shadow = False; objs.append(p)
+    return objs
+
+# ---------------- beach / sea ----------------
+SEA_Z = 0.98          # water level (waist-deep on the 1.80 m man standing on the sea floor at z=0)
+def beach_set(seed=1):
+    """open sea with a horizon, gentle animated waves (ocean modifier, low-res for the PS1 look), sea floor at z=0,
+    bright daylight sky."""
+    objs = []
+    w = bpy.data.worlds.new('SKY'); bpy.context.scene.world = w; w.use_nodes = True; nt = w.node_tree
+    bg = nt.nodes['Background']; tc = nt.nodes.new('ShaderNodeTexCoord'); sep = nt.nodes.new('ShaderNodeSeparateXYZ')
+    cr = nt.nodes.new('ShaderNodeValToRGB'); cr.color_ramp.elements[0].color = (0.75, 0.86, 0.95, 1); cr.color_ramp.elements[1].color = (0.22, 0.48, 0.92, 1)
+    cr.color_ramp.elements[1].position = 0.45
+    nt.links.new(tc.outputs['Generated'], sep.inputs[0]); nt.links.new(sep.outputs['Z'], cr.inputs[0]); nt.links.new(cr.outputs[0], bg.inputs[0])
+    bg.inputs[1].default_value = 1.0
+    build.sun((50, 0, 160), 3.6, (1.0, 0.96, 0.88))
+    # sea floor (sand) - hidden under the opaque water, keeps feet ON a surface
+    bm = bmesh.new(); bmesh.ops.create_grid(bm, x_segments=4, y_segments=4, size=60)
+    fl = obj_from_bm(bm, 'SEAFLOOR', mat('sandfloor', (0.5, 0.45, 0.32), rough=1.0)); objs.append(fl)
+    # sea: ocean-modified grid
+    bm = bmesh.new(); bmesh.ops.create_grid(bm, x_segments=2, y_segments=2, size=1)
+    sea = obj_from_bm(bm, 'SEA', None)
+    m = bpy.data.materials.new('sea'); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']
+    b.inputs['Base Color'].default_value = (0.02, 0.17, 0.22, 1); b.inputs['Roughness'].default_value = 0.12; b.inputs['Specular IOR Level'].default_value = 0.6
+    sea.data.materials.append(m)
+    om = sea.modifiers.new('ocean', 'OCEAN'); om.geometry_mode = 'GENERATE'; om.resolution = 6; om.spatial_size = 40; om.size = 1.0
+    om.repeat_x = 10; om.repeat_y = 10; om.wave_scale = 0.35; om.choppiness = 0.6; om.wind_velocity = 6; om.random_seed = seed
+    om.time = 1.0; om.keyframe_insert('time', frame=1); om.time = 1.0 + 300 / 24.0; om.keyframe_insert('time', frame=301)
+    for fc in sea.animation_data.action.fcurves:
+        for kp in fc.keyframe_points: kp.interpolation = 'LINEAR'
+    sea.location = (-200, -150, SEA_Z)
+    objs.append(sea)
+    # far horizon plane so the sea reaches the sky
+    bm = bmesh.new(); bmesh.ops.create_grid(bm, x_segments=2, y_segments=2, size=6000)
+    far = obj_from_bm(bm, 'FARSEA', m); far.location = (0, 0, SEA_Z - 0.25); objs.append(far)
+    return objs
+
+def drops(name, specs, mat_=None, g=9.81):
+    """water droplets/splash: specs = [(f0, p0, v0, radius, life_frames)] ballistic; hidden before f0 and after
+    landing back in the water (z < SEA_Z) or life end. Returns objects."""
+    mat_ = mat_ or mat('splash', (0.85, 0.93, 0.97), rough=0.2, emit=0.25)
+    out = []
+    for i, (f0, p0, v0, r, life) in enumerate(specs):
+        bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=1, radius=r)
+        o = obj_from_bm(bm, '%s%d' % (name, i), mat_); o.visible_shadow = False
+        p0 = Vector(p0); v0 = Vector(v0)
+        def key_vis(f, vis):
+            o.hide_render = not vis; o.keyframe_insert('hide_render', frame=f)
+        key_vis(1, False); key_vis(f0, True)
+        end = f0 + life
+        for f in range(f0, f0 + life + 1):
+            t = (f - f0) / FPS; p = p0 + v0 * t + Vector((0, 0, -0.5 * g * t * t))
+            o.location = p; o.keyframe_insert('location', frame=f)
+            if f > f0 + 2 and p.z < SEA_Z - 0.05: end = f; break
+        key_vis(end, False)
+        out.append(o)
+    return out
+
+def foam_ring(name, f0, center, r0, r1, life, height=0.12):
+    """white foam ring spreading on the water surface (flattened torus), fades by shrinking its thickness."""
+    bm = bmesh.new()
+    bmesh.ops.create_circle(bm, cap_ends=False, radius=1.0, segments=20)
+    o = obj_from_bm(bm, name, mat('foam', (0.92, 0.95, 0.96), rough=0.6, emit=0.15))
+    o.modifiers.new('sol', 'SOLIDIFY').thickness = 0.25
+    o.hide_render = True; o.keyframe_insert('hide_render', frame=1); o.hide_render = False; o.keyframe_insert('hide_render', frame=f0)
+    for f in range(f0, f0 + life + 1):
+        u = ease_out((f - f0) / life, 2.0); r = r0 + (r1 - r0) * u
+        o.location = (center[0], center[1], SEA_Z + 0.02); o.scale = (r, r, height * (1 - 0.7 * u) / 0.25 * 0.25 + 0.02)
+        o.keyframe_insert('location', frame=f); o.keyframe_insert('scale', frame=f)
+    return o
+
+def subscribe_button(name='SUB', font='/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'):
+    """red rounded button with a white bell icon and the word SUBSCRIBE (owner override 5 - no YouTube logo)."""
+    parts = []
+    bm = build34._bev_box((1.0, 0.06, 0.28), bevel=0.11, segs=6)
+    body = obj_from_bm(bm, name + '_body', mat('subred', (0.8, 0.02, 0.02), rough=0.4, emit=0.15)); parts.append(body)
+    for p in body.data.polygons: p.use_smooth = True
+    wm = mat('subwhite', (0.97, 0.97, 0.97), rough=0.5, emit=0.3)
+    # bell: lathe profile
+    prof = [(0.0, 0.075), (0.012, 0.074), (0.02, 0.066), (0.032, 0.048), (0.037, 0.02), (0.042, 0.0), (0.054, -0.03), (0.054, -0.036), (0.0, -0.036)]
+    bm = bmesh.new(); vs = [bm.verts.new((x, 0, z)) for x, z in prof]
+    for a, b in zip(vs[:-1], vs[1:]): bm.edges.new((a, b))
+    bmesh.ops.spin(bm, geom=bm.verts[:] + bm.edges[:], axis=(0, 0, 1), cent=(0, 0, 0), steps=16, angle=math.radians(360))
+    bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-5)
+    bell = obj_from_bm(bm, name + '_bell', wm); bell.location = (-0.36, -0.045, 0.0); parts.append(bell)
+    bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=8, v_segments=6, radius=0.014)
+    clap = obj_from_bm(bm, name + '_clap', wm); clap.location = (-0.36, -0.045, -0.05); parts.append(clap)
+    cu = bpy.data.curves.new(name + '_txt', 'FONT'); cu.body = 'SUBSCRIBE'
+    try: cu.font = bpy.data.fonts.load(font)
+    except Exception: pass
+    cu.size = 0.12; cu.align_x = 'CENTER'; cu.align_y = 'CENTER'; cu.extrude = 0.004
+    txt = bpy.data.objects.new(name + '_text', cu); bpy.context.scene.collection.objects.link(txt)
+    txt.data.materials.append(wm); txt.rotation_euler = (math.radians(90), 0, 0); txt.location = (0.07, -0.035, 0.0); parts.append(txt)
+    root = bpy.data.objects.new(name, None); bpy.context.scene.collection.objects.link(root)
+    for p in parts: p.parent = root
+    return root, parts
+
+def tie_on_chest(arm, ms, f, color=(0.45, 0.03, 0.05)):
+    """built necktie (knot + blade) lying ON the shirt front, Child Of the chest bone (Spine2)."""
+    sc = bpy.context.scene; sc.frame_set(f); bpy.context.view_layer.update()
+    ch = [b for b in arm.pose.bones if mocap.canonical(b.name) == 'Spine2'][0]
+    nk = [b for b in arm.pose.bones if mocap.canonical(b.name) == 'Neck'][0]
+    W = arm.matrix_world; top = W @ nk.head
+    side, fwd, _ = build.body_axes(arm)
+    dg = bpy.context.evaluated_depsgraph_get()
+    def surf(z_off):
+        p = top + Vector((0, 0, z_off)) + fwd * 0.5
+        best = None
+        for o in ms:
+            e = o.evaluated_get(dg); mi = e.matrix_world.inverted()
+            ok, loc, nrm, _ = e.ray_cast(mi @ p, (mi.to_3x3() @ (-fwd)).normalized())
+            if ok:
+                wl = e.matrix_world @ loc
+                if best is None or (wl - p).length < (best - p).length: best = wl
+        return best
+    pts = [surf(z) for z in (-0.04, -0.12, -0.24, -0.38)]
+    pts = [p for p in pts if p is not None]
+    m = mat('tie', color, rough=0.5)
+    bm = bmesh.new(); prof = []
+    widths = [0.022, 0.028, 0.036, 0.042]
+    for i, p in enumerate(pts):
+        w = widths[min(i, 3)]; q = p + fwd * 0.004
+        prof.append((bm.verts.new(q - side * w), bm.verts.new(q + side * w)))
+    tip = pts[-1] + fwd * 0.004 + Vector((0, 0, -0.05)); vt = bm.verts.new(tip)
+    for a, b in zip(prof[:-1], prof[1:]): bm.faces.new((a[0], a[1], b[1], b[0]))
+    bm.faces.new((prof[-1][0], prof[-1][1], vt))
+    tie = obj_from_bm(bm, 'TIE', m); tie.modifiers.new('sol', 'SOLIDIFY').thickness = 0.006
+    c = tie.constraints.new('CHILD_OF'); c.target = arm; c.subtarget = ch.name
+    c.inverse_matrix = (arm.matrix_world @ ch.matrix).inverted()
+    return tie

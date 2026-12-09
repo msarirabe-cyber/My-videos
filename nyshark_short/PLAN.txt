@@ -1,0 +1,28 @@
+NEW YORKERS vs SHARKS - SHOT PLAN (vertical 9:16, PS1, hard cuts)
+Voice: nyshark_voice.mp3 - time EVERY shot to the words with Whisper.
+
+VOICE:
+"You are more likely to get bitten by a New Yorker than to get bitten by a shark.
+You are also more likely to get killed by a freshwater snail than a shark.
+You are also more likely to subscri—"   (cut off mid-word)
+
+SHOT 1  "You are more likely to get bitten by a New Yorker"
+  FOCUS: the New Yorker's face. Busy sidewalk. Camera ZOOMS IN fast-then-easing on his face as he leans toward the lens: neutral -> EVIL GRIN with long sharp shark teeth (face swap on "New Yorker"), eyes narrowed at the camera. His heart-skyline T-shirt is visible at the bottom of frame as the push starts. Teeth SNAP sfx.
+  HARD CUT on "shark"
+SHOT 2  "than to get bitten by a shark."
+  FOCUS: the shark. Underwater: the shark comes into the scene VERY FAST - rockets straight at the camera out of the blue fog, jaws opening, fills the frame in under a second. Camera pulls back slightly as it arrives.
+  HARD CUT
+SHOT 3  "You are also more likely to get killed by a freshwater snail"
+  FOCUS: the snail. Macro at a riverbank: the tiny snail on a wet rock slowly turns its head/eye-stalks toward the camera. Creepy sting. Slow push-in.
+  HARD CUT on "than a shark"
+SHOT 4  "than a shark."
+  FOCUS: the shark. The shark comes into the scene VERY FAST from the side of the frame, swerves and stops right at the camera, looking unbothered. Camera whip-follows it in.
+  HARD CUT
+SHOT 5  "You are also more likely to subscri—"
+  FOCUS: the subscribe guy. The blond man in a suit, waist-deep at the beach, smiling at the camera, talking. On "subscri" the red SUBSCRIBE button (bell, no logo) pops up beside him. Slow pull-back, which reveals a fin rising behind him at the very end.
+  HARD CUT exactly on the cut-off
+SHOT 6  (no voice)
+  FOCUS: the swallow. Close, low at the waterline: the shark BURSTS out of the water behind him, mouth wide, and swallows him whole in one GULP (face flips to shocked for the last 3-4 frames before). The subscribe button falls into the water. The shark crashes back down - big splash toward the lens.
+  END on the splash (~1.5 s after the cut-off), still moving. NO ending beat.
+
+Hard cuts: 5. No move twice in a row.
