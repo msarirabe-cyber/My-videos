@@ -46,3 +46,10 @@ What it said, and what I did:
 ## Notes
 - **Renderer:** Cycles CPU, 16 samples (EEVEE is slow in this container; same deviation as iq30). Render time for all 267 frames is about 6 min.
 - **Snail asset zip:** it was damaged (see CREDITS.md). The texture was rebuilt for the unreadable rows.
+
+## v2 - owner changes 2026-12-09
+- **Voice louder and clearer:** new light retro pass (`audio/retro_clear.sh`). It uses an 11 kHz band-limit and light 8-bit grit, with a presence boost and compression. The heavy 5-bit crush, the triple 3.2 kHz low-pass and the tape wobble are gone. During speech the voice now sits about 16 dB above the effects (was 7) and about 23 dB above the music (was 17). The old voice is kept as `audio/voice_v1_heavy_retro.wav`. Timing is identical (cross-correlation lag 5 ms).
+- **Sync ("everything happens too late"):** the picture and all its sound effects now run 6 frames (0.25 s) ahead of the voice. Each visual lands just before its word, and the shark breach now hits on "subscri-". The video uses rendered frames 7-273 (shot 6 was extended to 273 so the length stays 267 frames / 11.1 s). Sound effects use `ft(f) = (f-1-6)/24`.
+- **Retro titles (owner request, overrides the no-text rule):** "NEW YORKER" (yellow-orange) from frame 43, and "SHARK" (blue) on both "shark" words. They use a 5x7 pixel font built in code (`scripts/retrofont.py`), with a black outline, an extruded shadow and a pop-in bounce. A chiptune blip plays under each pop.
+- **Retro SUBSCRIBE button:** a chunky low-poly block with a 160x40 pixel-art face (nearest filtering): dark border, highlight and shade rows, a pixel bell and pixel letters. There is no YouTube logo.
+- **Re-checked:** shots 5-6 scans are still at 0 (joints, jitter, intersections, camera, focus, swallow). All 267 output frames: 0 black, blank or flash frames.

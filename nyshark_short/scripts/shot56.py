@@ -121,7 +121,7 @@ if MODE == 'blend':
     sc.frame_start, sc.frame_end = F0, F1; bpy.ops.wm.save_as_mainfile(filepath=OUT + '.blend')
 else:
     ps1.textures([o for o in env if o.type == 'MESH'], 128)
-    ps1.textures(bparts + dr + foams, 32); ps1.wobble(ms + bparts, 0.006)
+    ps1.textures(dr + foams, 32); ps1.wobble(ms + bparts, 0.006)   # button face is already pixel art (nearest)
     fl = None if MODE == 'final' else [int(x) for x in MODE.split(',')]
     render_frames(OUT, F0, F1, samples=16, frames=fl)
 os._exit(0)

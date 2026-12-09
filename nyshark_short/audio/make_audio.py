@@ -7,7 +7,8 @@ import numpy as np
 SR = 44100; FPS = 24
 OUT = sys.argv[1]; DUR = float(sys.argv[2]) if len(sys.argv) > 2 else 267 / FPS
 HERE = os.path.dirname(os.path.abspath(__file__)); N = int(SR * DUR); rng = np.random.default_rng(5)
-def ft(f): return (f - 1) / FPS
+SHIFT = 6   # owner 2026-12-09 'everything happens too late': picture (and its sounds) run 6 frames ahead of the voice
+def ft(f): return (f - 1 - SHIFT) / FPS
 def t(d): return np.arange(int(d * SR)) / SR
 def band(x, lo, hi):
     X = np.fft.rfft(x); f = np.fft.rfftfreq(len(x), 1 / SR); m = np.ones_like(f)
@@ -72,6 +73,11 @@ def pop(at, g):                                    # subscribe button pop
     d = 0.14; x = t(d); s = np.sin(2 * np.pi * (520 + 1600 * x / d) * x) * np.exp(-x * 30) + noise(d, 2000, 8000) * np.exp(-x * 120) * 0.4
     put(SFX, s, at, g)
 pop(ft(215), 0.5)
+def blip(at, g):                                   # retro title pop: square-wave arpeggio (chiptune)
+    for k, st in enumerate((0, 4, 7, 12)):
+        d = 0.045; x = t(d); fq = 660 * 2 ** (st / 12)
+        put(SFX, np.sign(np.sin(2 * np.pi * fq * x)) * env(d, 0.002, 0.01), at + k * 0.04, g)
+blip(ft(43), 0.22); blip(ft(86), 0.22); blip(ft(175), 0.22)   # NEW YORKER / SHARK / SHARK titles
 # ---- the last second: scary + gory SOUNDS ONLY (owner override) -> END bus
 _SFX_main = SFX; SFX = END
 FB = ft(229); FG = ft(247)
@@ -135,9 +141,9 @@ for k, x in (('sfx', SFX), ('end', END), ('mus', MUS)):
 VO = rd(os.path.join(HERE, '..', 'nyshark_voice_final.wav'))
 vdb = rms_db(VO, 0.2, 9.4)
 # targets (relative to the voice's speech level): sfx/ambience -10 dB, music bed -17 dB, the gory last second +1 dB
-B['sfx'] *= 10 ** ((vdb - 7 - rms_db(B['sfx'], 0.1, 9.4)) / 20)
-B['mus'] *= 10 ** ((vdb - 17 - rms_db(B['mus'], 0.1, ft(229))) / 20)
-B['end'] *= 10 ** ((vdb + 1 - rms_db(B['end'], ft(229), DUR)) / 20)
+B['sfx'] *= 10 ** ((vdb - 13 - rms_db(B['sfx'], 0.1, 9.4)) / 20)   # voice louder/clearer (owner 2026-12-09)
+B['mus'] *= 10 ** ((vdb - 23 - rms_db(B['mus'], 0.1, ft(229))) / 20)
+B['end'] *= 10 ** ((vdb - 1 - rms_db(B['end'], ft(229), DUR)) / 20)
 # bass hit / sub-drop: the retro high-pass removes it, so add a crushed low layer back (felt, not heard as hi-fi)
 x = t(1.6); sub = np.sin(2 * np.pi * (70 * np.exp(-x * 1.6) + 22) * x) * np.exp(-x * 1.4); sub = np.round(sub * 15) / 15
 put(B['end'], sub, ft(229), 10 ** ((vdb + 2) / 20) * 1.4)
@@ -146,5 +152,5 @@ for a, b in ((0.2, 2.4), (4.3, 6.5), (7.8, 9.4)):
     print('speech %.1f-%.1f voice %.1f sfx %.1f mus %.1f' % (a, b, rms_db(VO, a, b), rms_db(B['sfx'], a, b), rms_db(B['mus'], a, b)))
 print('end voice-level %.1f end %.1f' % (vdb, rms_db(B['end'], ft(229), DUR)))
 wr(T + '/premix.wav', MIX / (np.abs(MIX).max() + 1e-9) * 0.95)
-subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', T + '/premix.wav', '-af', 'alimiter=limit=0.95,loudnorm=I=-15:TP=-1.5:LRA=11', '-ar', '44100', '-ac', '2', OUT], check=True)
+subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', T + '/premix.wav', '-af', 'alimiter=limit=0.95,loudnorm=I=-14:TP=-1.0:LRA=9', '-ar', '44100', '-ac', '2', OUT], check=True)
 print('wrote', OUT)

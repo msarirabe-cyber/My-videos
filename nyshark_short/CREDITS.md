@@ -8,5 +8,5 @@
 - **Old apartment building:** see assets/ASSETS.md (old_apartment_building) - as credited there.
 - **Cars (taxi, wagon):** "lowpoly cars" (https://skfb.ly/oOYtn) by Wardster is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Modified: recoloured (yellow taxi), PS1 pass, badges blank.
 - **Motion capture:** CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), created with funding from NSF EIA-0196217.
-- **Built in code:** river boulder, reeds, sea/sky, splash droplets and foam, light rays/particles, subscribe button (red, bell icon, the word SUBSCRIBE - owner override; no YouTube logo), necktie.
+- **Built in code:** river boulder, reeds, sea/sky, splash droplets and foam, light rays/particles, retro pixel-art subscribe button (red, pixel bell, pixel letters - owner override; no YouTube logo), retro title letters "NEW YORKER"/"SHARK" (owner request 2026-12-09; 5x7 pixel font built in code, no font file), necktie.
 - **Sound:** all SFX and the music bed synthesized in code (numpy), no licensed audio. Voice: ElevenLabs (owner).

@@ -18,7 +18,7 @@ def ease_out(u, k=2.4): u = min(1.0, max(0.0, u)); return 1 - (1 - u) ** k
 def lerp(a, b, u): return Vector(a).lerp(Vector(b), u) if hasattr(a, '__len__') else a + (b - a) * u
 
 # timing (Whisper small.en on nyshark_voice_final.wav, audio/whisper_words.json)
-SHOTS = {1: (1, 78), 2: (79, 101), 3: (102, 159), 4: (160, 186), 5: (187, 227), 6: (228, 267)}
+SHOTS = {1: (1, 78), 2: (79, 101), 3: (102, 159), 4: (160, 186), 5: (187, 227), 6: (228, 273)}
 F_NEWYORKER = fr(1.72); F_SUBSCRI = fr(8.90); F_CUT = 228
 
 # ---------------- characters ----------------
@@ -354,31 +354,55 @@ def foam_ring(name, f0, center, r0, r1, life, height=0.12):
         o.keyframe_insert('location', frame=f); o.keyframe_insert('scale', frame=f)
     return o
 
-def subscribe_button(name='SUB', font='/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'):
-    """red rounded button with a white bell icon and the word SUBSCRIBE (owner override 5 - no YouTube logo)."""
-    parts = []
-    bm = build34._bev_box((1.25, 0.06, 0.42), bevel=0.12, segs=6)
-    body = obj_from_bm(bm, name + '_body', mat('subred', (0.8, 0.02, 0.02), rough=0.4, emit=0.15)); parts.append(body)
-    for p in body.data.polygons: p.use_smooth = True
-    wm = mat('subwhite', (0.97, 0.97, 0.97), rough=0.5, emit=0.3)
-    # bell: lathe profile
-    prof = [(0.0, 0.075), (0.012, 0.074), (0.02, 0.066), (0.032, 0.048), (0.037, 0.02), (0.042, 0.0), (0.054, -0.03), (0.054, -0.036), (0.0, -0.036)]
-    bm = bmesh.new(); vs = [bm.verts.new((x, 0, z)) for x, z in prof]
-    for a, b in zip(vs[:-1], vs[1:]): bm.edges.new((a, b))
-    bmesh.ops.spin(bm, geom=bm.verts[:] + bm.edges[:], axis=(0, 0, 1), cent=(0, 0, 0), steps=16, angle=math.radians(360))
-    bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-5)
-    bell = obj_from_bm(bm, name + '_bell', wm); bell.location = (-0.45, -0.05, 0.0); parts.append(bell)
-    bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=8, v_segments=6, radius=0.014)
-    clap = obj_from_bm(bm, name + '_clap', wm); clap.location = (-0.45, -0.05, -0.05); parts.append(clap)
-    cu = bpy.data.curves.new(name + '_txt', 'FONT'); cu.body = 'SUBSCRIBE'
-    try: cu.font = bpy.data.fonts.load(font)
-    except Exception: pass
-    cu.size = 0.115; cu.align_x = 'CENTER'; cu.align_y = 'CENTER'; cu.extrude = 0.004
-    txt = bpy.data.objects.new(name + '_text', cu); bpy.context.scene.collection.objects.link(txt)
-    txt.data.materials.append(wm); txt.rotation_euler = (math.radians(90), 0, 0); txt.location = (0.11, -0.035, 0.0); parts.append(txt)
+def subscribe_button_texture(path):
+    """pixel-art button face (160x40 px, retro 16-bit look): red with dark border, highlight/shade rows,
+    pixel bell icon and the word SUBSCRIBE in the built 5x7 bitmap font (owner 2026-12-09: retro style)."""
+    from PIL import Image
+    import retrofont
+    W, H = 160, 40
+    a = np.zeros((H, W, 3), np.uint8); a[:] = (205, 22, 18)
+    a[:3, :] = a[-3:, :] = (85, 0, 0); a[:, :3] = a[:, -3:] = (85, 0, 0)
+    a[3:6, 3:-3] = (255, 92, 70); a[-6:-3, 3:-3] = (140, 6, 6)
+    a[3:-3, 3:5] = (240, 70, 55); a[3:-3, -5:-3] = (150, 8, 8)
+    bell = ["0000110000", "0001111000", "0011111100", "0111111110", "0111111110", "0111111110",
+            "0111111110", "1111111111", "1111111111", "0000000000", "0000110000"]
+    bm_ = np.array([[c == '1' for c in r] for r in bell]).repeat(2, 0).repeat(2, 1)
+    def stamp(m, x, y, col, sh=(95, 0, 0)):
+        h, w = m.shape
+        sl = a[y + 2:y + 2 + h, x + 2:x + 2 + w]; sl[m] = sh
+        sl = a[y:y + h, x:x + w]; sl[m] = col
+    stamp(bm_, 12, 9, (255, 255, 255))
+    tm = retrofont.mask('SUBSCRIBE').repeat(2, 0).repeat(2, 1)
+    stamp(tm, 40, 13, (255, 255, 255))
+    Image.fromarray(a).save(path)
+    return path
+
+def subscribe_button(name='SUB'):
+    """retro SUBSCRIBE button (owner 2026-12-09): chunky low-poly red block, pixel-art face texture (nearest filtering,
+    pixel bell + 5x7 pixel letters), no YouTube logo (owner override 5)."""
+    tex = subscribe_button_texture('/tmp/claude-0/x/subscribe_retro.png')
+    bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
+    bmesh.ops.scale(bm, vec=(1.28, 0.10, 0.32), verts=bm.verts[:])
+    # chunky 1-segment chamfer on the edges (blocky, PS1 style)
+    bmesh.ops.bevel(bm, geom=bm.edges[:], offset=0.025, segments=1, affect='EDGES')
+    uv = bm.loops.layers.uv.new('UVMap')
+    for f in bm.faces:
+        front = f.normal.y < -0.9
+        f.material_index = 0 if front else 1
+        for l in f.loops:
+            x, _, z = l.vert.co
+            l[uv].uv = ((x / 1.28 + 0.5), (z / 0.32 + 0.5)) if front else (0.5, 0.5)
+    face = bpy.data.materials.new(name + '_face'); face.use_nodes = True; nt = face.node_tree
+    bs = nt.nodes['Principled BSDF']; im = nt.nodes.new('ShaderNodeTexImage'); im.image = bpy.data.images.load(tex)
+    im.interpolation = 'Closest'; nt.links.new(im.outputs['Color'], bs.inputs['Base Color'])
+    nt.links.new(im.outputs['Color'], bs.inputs['Emission Color']); bs.inputs['Emission Strength'].default_value = 0.35
+    bs.inputs['Roughness'].default_value = 0.7
+    side = mat('subred_side', (0.45, 0.01, 0.01), rough=0.7, emit=0.1)
+    body = obj_from_bm(bm, name + '_body', face); body.data.materials.append(side)
+    for p in body.data.polygons: p.use_smooth = False
     root = bpy.data.objects.new(name, None); bpy.context.scene.collection.objects.link(root)
-    for p in parts: p.parent = root
-    return root, parts
+    body.parent = root
+    return root, [body]
 
 def tie_on_chest(arm, ms, f, color=(0.45, 0.03, 0.05)):
     """built necktie (knot + blade) lying ON the shirt front, Child Of the chest bone (Spine2)."""
