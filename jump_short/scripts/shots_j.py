@@ -28,7 +28,7 @@ F_ATOM = fr(tw('atom')); F_ALL = fr(tw('all')); F_WEIGH = fr(tw('weigh')); F_KIL
 F_EARTH2 = fr(tw('earth', 1)); F_WEIGHS = fr(tw('weighs')); F_TRILLION = fr(tw('trillion')); F_SO = fr(tw('so'))
 F_END = fr(tw('yeah', end=True) + 0.9)
 F_TAKEOFF = fr(1.30)                       # feet leave the ground on "jumped ... at the same time"
-SLOW0, SLOW_RATE = F_TAKEOFF - 6, 0.33
+SLOW0, SLOW_RATE = F_TAKEOFF + 1, 0.28
 LIFT = 0.75                                 # extra jump height (m) at the top (owner: "a clearer, higher jump")
 def anim_t(f):
     """animation time of the opening street at frame f (slow motion from the crouch dip on)"""
@@ -66,11 +66,18 @@ def street_cam(R, f, second=False):
     hd = R['headpos'][f] if f in R['headpos'] else head_of(R, f)
     X = Vector((1, 0, 0))                               # crowd faces +X; the camera sits on +X
     if not second:
-        face = hd + Vector((0.62, -0.22, 0.0))
-        keys = [(1, face, hd + Vector((0, 0, 0.03)), 50),                                             # tight on the gritted face
-                (14, hd + Vector((1.6, -0.6, 0.1)), hd + Vector((-1.5, 0, -0.15)), 38),                 # pull back: his face, the crowd behind him
-                (F_TAKEOFF - 3, H + Vector((5.5, -2.4, 1.1)), H + Vector((-7, 0, 1.0)), 24),            # ...out to the crouching street
-                (fr(2.75), H + Vector((2.7, -0.35, 0.55)), H + Vector((-4, 0.2, 1.9)), 30, eio)]            # SLOW-MO push in, low, on the crowd in the air
+        # Zack D style: wide lens tight on the face -> fast crane up to a top-down of the whole crouching crowd ("everyone")
+        # -> dive down to the ground as they jump ("jumped") -> ride up with him in slow motion ("at the same time")
+        # -> rise high over everyone in the air and keep flying up (dissolves into space: Earth)
+        face = hd + Vector((0.45, -0.16, 0.02))
+        keys = [(1, face, hd + Vector((0, 0, 0.01)), 26),                                             # tight on the gritted face, wide lens
+                (6, hd + Vector((0.55, -0.2, 0.06)), hd + Vector((0, 0, 0.0)), 25),                     # (creeps back on "If")
+                (16, H + Vector((0.5, -0.6, 13.0)), H + Vector((-6.0, 0, 0)), 24, eo),                # crane up: top-down on the crowd
+                (22, H + Vector((1.0, -0.5, 11.5)), H + Vector((-5.5, 0, 0)), 24),                    # creep in
+                (33, H + Vector((2.5, -0.6, 0.30)), H + Vector((-3, 0.3, 1.5)), 22, eio),               # dive to the ground as they jump
+                (47, H + Vector((2.4, -0.5, 1.35)), H + Vector((-4, 0.3, 2.4)), 26),                    # SLOW-MO: rise with him, low angle
+                (60, H + Vector((-3.0, -3.0, 13.0)), H + Vector((-9, 0, 0.5)), 24, eio),                # high over everyone in the air
+                (fr(2.75) + 1, H + Vector((-4.0, -3.5, 24.0)), H + Vector((-10, 0, 0)), 24, lambda u: u)]   # ...still rising into the sky
         loc, tgt, lens = path(keys, f)
         return loc, tgt, lens
     # ending: glide down to the man, he looks down, shrugs; slow push in to the face
@@ -82,8 +89,8 @@ def street_cam(R, f, second=False):
 E2 = Vector((J.SEESAW_C.x + 12.6, J.SEESAW_C.y, 0))      # where the small Earth lands (on the +X end of the plank)
 def space_cam(seg, f):
     if seg == 'EARTH':
-        keys = [(DIS[0][2], Vector((2.0, -42, 6.0)), Vector((0, 0, 0.5)), 30),
-                (F_LESS, Vector((0.5, -26, 2.0)), Vector((0, 0, 0.0)), 33),                         # slow push on the "..." pause
+        keys = [(DIS[0][2], Vector((1.5, -24, 5.0)), Vector((0, 0, 0.5)), 30),                    # carries on the rise from the street:
+                (F_LESS, Vector((0.5, -32, 2.5)), Vector((0, 0, 0.0)), 32, eo),                     # slow pull back from the planet                         # slow push on the "..." pause
                 (DIS[1][3], Vector((0.3, -6.9, 1.9)), Vector((0.0, -5.0, 1.2)), 38, lambda u: u ** 2.2)]   # dive into the surface
         return path(keys, f)
     if seg == 'ATOMS':
@@ -200,7 +207,7 @@ def build_space():
 
 # ---------------------------------------------------------------- glow outline on the crowd (by ~2 s), post, from projected vertices
 def glow_amt(f):
-    a, b, c, d = fr(1.55), fr(1.9), fr(2.25), fr(2.55)
+    a, b, c, d = fr(0.3), fr(0.55), fr(1.05), fr(1.3)          # on "everyone", over the top-down crowd
     if f < a or f > d: return 0.0
     return ss((f - a) / (b - a)) if f < b else (1.0 if f < c else 1 - ss((f - c) / (d - c)))
 def crowd_mask(sc, cam, men, W, Hh):
