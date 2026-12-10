@@ -2,7 +2,7 @@
 ("strange faces") and the brain ("brain"). Screen positions come from anim.py -- proj (proj.json).
 usage: python3 circles.py IN_DIR OUT_DIR PROJ_JSON"""
 import sys, os, json, math, numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 SRC, OUT = sys.argv[1], sys.argv[2]; os.makedirs(OUT, exist_ok=True)
 P = json.load(open(sys.argv[3]))
 def fr(t): return 1 + int(round(t * 24))
@@ -29,10 +29,44 @@ def circle(im, f):
             pts.append((cx + rr * math.cos(ang) * 1.05, cy + rr * math.sin(ang) * 0.95))
         d.line(pts, fill=(0, 0, 0, 255), width=4)
         d.line(pts, fill=(235, 25, 25, 255), width=2)
+    lay = extras(lay, f, lw, lh)
     if lay is None: return im
     A = np.array(lay); A[..., 3] = np.where(A[..., 3] > 0, 255, 0)
     lay = Image.fromarray(A, 'RGBA').resize((lw * PXS, lh * PXS), Image.NEAREST)
     base = im.convert('RGBA'); base.alpha_composite(lay); return base.convert('RGB')
+# small circles on the changed places of the reflection ("fills in the gaps"): offsets from the tracked
+# reflection face centre, in units of its projected size (measured on frame 300)
+GAPS = [(-0.19, -0.27), (0.36, -0.11), (0.07, 0.07), (0.07, 0.20)]     # brow/eye, other eye, nose, mouth
+G0, G1 = fr(12.10), fr(13.05)
+FONT = ImageFont.truetype('/home/user/My-videos/nyshark_short/assets/fonts/PixelifySans-Medium.ttf', 22)
+U0, U1 = fr(9.82), fr(10.55)                                          # "UGLY" arrow at the guy
+def extras(lay, f, lw, lh):
+    if G0 <= f <= G1:
+        lay = lay or Image.new('RGBA', (lw, lh), (0, 0, 0, 0)); d = ImageDraw.Draw(lay)
+        x, y, r, z = P[str(f)]['face']; k = r / 0.477
+        for i, (dx, dy) in enumerate(GAPS):
+            a = G0 + 3 * i
+            if f < a: continue
+            prog = min(1.0, (f - a + 1) / 4); R = 5.5 * k; n = max(3, int(40 * prog))
+            cx, cy = (x + dx * r) * lw, (y + dy * r) * lh
+            pts = [(cx + R * 1.1 * math.cos(-2 + 2 * math.pi * 1.1 * prog * j / n), cy + R * math.sin(-2 + 2 * math.pi * 1.1 * prog * j / n)) for j in range(n + 1)]
+            d.line(pts, fill=(0, 0, 0, 255), width=3); d.line(pts, fill=(235, 25, 25, 255), width=1)
+    if U0 <= f <= U1:
+        lay = lay or Image.new('RGBA', (lw, lh), (0, 0, 0, 0)); d = ImageDraw.Draw(lay); d.fontmode = '1'
+        i = f - U0; s = min(1.0, (i + 1) / 4)
+        tip = (0.37 * lw, 0.41 * lh); tail = (0.30 * lw, 0.56 * lh)
+        tip_now = (tail[0] + (tip[0] - tail[0]) * s, tail[1] + (tip[1] - tail[1]) * s)
+        for col, w in (((0, 0, 0, 255), 7), ((235, 25, 25, 255), 4)):
+            d.line([tail, tip_now], fill=col, width=w)
+            ang = math.atan2(tip_now[1] - tail[1], tip_now[0] - tail[0]); L = 11 if w == 7 else 9
+            hd = [tip_now, (tip_now[0] - L * math.cos(ang - 0.55), tip_now[1] - L * math.sin(ang - 0.55)),
+                  (tip_now[0] - L * math.cos(ang + 0.55), tip_now[1] - L * math.sin(ang + 0.55))]
+            d.polygon(hd, fill=col)
+        if i >= 2:
+            tx, ty = 0.30 * lw, 0.62 * lh + (1 if i % 8 < 4 else 0)
+            d.text((tx + 1, ty + 2), 'UGLY', font=FONT, fill=(20, 10, 30, 255), stroke_width=2, stroke_fill=(20, 10, 30, 255), anchor='mm')
+            d.text((tx, ty), 'UGLY', font=FONT, fill=(255, 220, 40, 255), stroke_width=2, stroke_fill=(150, 0, 0, 255), anchor='mm')
+    return lay
 for fn in sorted(os.listdir(SRC)):
     if fn.endswith('.png'): circle(Image.open(os.path.join(SRC, fn)).convert('RGB'), int(fn[:4])).save(os.path.join(OUT, fn))
 print('circled')
