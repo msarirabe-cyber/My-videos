@@ -1,6 +1,6 @@
 # Pigeon short - QA report (2026-12-10)
 
-Finals: outputs/pigeon_final_clean.mp4 and outputs/pigeon_final_ps1.mp4. Both are 1080x1920, 14.4 s (played at 1.2x), and the voice ends 0.7 s before the end.
+Finals: outputs/pigeon_final_clean.mp4 (owner 2026-12-10: a touch slower = 1.1x, 15.7 s, voice ends 0.8 s before the end; smooth SUBSCRIBE / LIKE / BELL pop-ups at 3.0 / 6.6 / 10.2 s) and outputs/pigeon_final_ps1.mp4 (older 1.2x cut, no pop-ups; owner: not PS1 for now).
 Rendering: full-quality EEVEE, clean at 540x960 with DOF and PS1 at 270x480. It was split over this session plus 8 helper sessions, about 25 min of wall time.
 
 ## Scripted every-frame scan (scripts/scan_p.py, outputs/scan_p.json)

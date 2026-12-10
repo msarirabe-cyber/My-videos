@@ -4,4 +4,5 @@ set -e
 HERE=$(cd "$(dirname "$0")" && pwd); V=$HERE/..
 LOOK=$1; LAST=$2; OUT=$3; SIZE=${4:-540x960}
 LOOK=$LOOK python3 "$HERE/subtitles.py" "$V/outputs/frames_$LOOK" "$V/outputs/sub_$LOOK" "$LAST" > /dev/null
-FLAGS=$([ "$LOOK" = ps1 ] && echo neighbor || echo lanczos) bash "$HERE/assemble.sh" "$V/outputs/sub_$LOOK" "$OUT" "$SIZE" "$LAST" "$V/audio/pigeon_mix_$LOOK.wav"
+SPEED=${SPEED:-1.1} python3 "$HERE/$([ "$LOOK" = ps1 ] && echo subscribe.py || echo subscribe_clean.py)" "$V/outputs/sub_$LOOK" "$V/outputs/subs_$LOOK" "$LAST" > /dev/null
+SPEED=${SPEED:-1.1} FLAGS=$([ "$LOOK" = ps1 ] && echo neighbor || echo lanczos) bash "$HERE/assemble.sh" "$V/outputs/subs_$LOOK" "$OUT" "$SIZE" "$LAST" "$V/audio/pigeon_mix_$LOOK.wav"
