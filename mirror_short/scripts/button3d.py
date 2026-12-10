@@ -7,7 +7,7 @@ import numpy as np
 from mathutils import Vector, Euler
 OUT = sys.argv[sys.argv.index('--') + 1]; os.makedirs(OUT, exist_ok=True)
 FONT = '/home/user/My-videos/nyshark_short/assets/fonts/InterDisplay-Black.otf'
-A, B = 321, 348; CLICK = A + 14
+A, B = 297, 348; CLICK = A + 16
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene; sc.frame_start, sc.frame_end = A, B; sc.render.fps = 24
 font = bpy.data.fonts.load(FONT)
