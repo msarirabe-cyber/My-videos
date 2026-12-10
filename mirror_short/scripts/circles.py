@@ -67,6 +67,13 @@ def extras(lay, f, lw, lh):
             d.text((tx + 1, ty + 2), 'UGLY', font=FONT, fill=(20, 10, 30, 255), stroke_width=2, stroke_fill=(20, 10, 30, 255), anchor='mm')
             d.text((tx, ty), 'UGLY', font=FONT, fill=(255, 220, 40, 255), stroke_width=2, stroke_fill=(150, 0, 0, 255), anchor='mm')
     return lay
+SUB3D = os.path.join(os.path.dirname(sys.argv[3]), 'sub3d')          # low-poly PS1 3D SUBSCRIBE (subscribe3d.py)
 for fn in sorted(os.listdir(SRC)):
-    if fn.endswith('.png'): circle(Image.open(os.path.join(SRC, fn)).convert('RGB'), int(fn[:4])).save(os.path.join(OUT, fn))
+    if not fn.endswith('.png'): continue
+    im = circle(Image.open(os.path.join(SRC, fn)).convert('RGB'), int(fn[:4]))
+    sp = os.path.join(SUB3D, fn)
+    if os.path.exists(sp):
+        lg = Image.open(sp).convert('RGBA'); im = im.convert('RGBA')
+        im.alpha_composite(lg, (0, -int(lg.height * 0.33))); im = im.convert('RGB')   # upper part of the frame
+    im.save(os.path.join(OUT, fn))
 print('circled')
