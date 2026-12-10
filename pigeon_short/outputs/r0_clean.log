@@ -1,0 +1,324 @@
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_2/Object_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_2/Object_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_3/Object_1) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_3/Object_1) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_12/Object_10) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_12/Object_10) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_13/Object_11) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_13/Object_11) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_14/Object_12) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_14/Object_12) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_15/Object_13) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_15/Object_13) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_16/Object_14) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_16/Object_14) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_17/Object_15) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_17/Object_15) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_18/Object_16) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_18/Object_16) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_19/Object_17) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_19/Object_17) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_20/Object_18) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_20/Object_18) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_21/Object_19) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_21/Object_19) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_4/Object_2) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_4/Object_2) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_22/Object_20) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_22/Object_20) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_23/Object_21) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_23/Object_21) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_24/Object_22) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_24/Object_22) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_25/Object_23) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_25/Object_23) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_26/Object_24) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_26/Object_24) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_27/Object_25) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_27/Object_25) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_28/Object_26) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_28/Object_26) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_29/Object_27) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_29/Object_27) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_30/Object_28) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_30/Object_28) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_31/Object_29) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_31/Object_29) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_5/Object_3) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_5/Object_3) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_32/Object_30) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_32/Object_30) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_6/Object_4) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_6/Object_4) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_7/Object_5) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_7/Object_5) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_8/Object_6) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_8/Object_6) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_9/Object_7) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_9/Object_7) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_10/Object_8) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_10/Object_8) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_11/Object_9) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/Living_room_obj_cleaner_materialmerger_gles/Object_11/Object_9) but MaterialBindingAPI is not applied on the prim
+USD import of '/home/user/My-videos/assets/buildings/living_room/Living_Room.usdz' took 78.16 ms
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Cube_001/Cube_001_screen_0/Cube_001_screen_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Cube_001/Cube_001_screen_0/Cube_001_screen_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Cube_002/Cube_002_tv_base_0/Cube_002_tv_base_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Cube_002/Cube_002_tv_base_0/Cube_002_tv_base_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Cube_003/Cube_003_controls_0/Cube_003_controls_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Cube_003/Cube_003_controls_0/Cube_003_controls_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Cube_004/Cube_004_volume_0/Cube_004_volume_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Cube_004/Cube_004_volume_0/Cube_004_volume_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Cube_005/Cube_005_screen_base_0/Cube_005_screen_base_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Cube_005/Cube_005_screen_base_0/Cube_005_screen_base_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Cube_006/Cube_006__0/Cube_006__0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Cube_006/Cube_006__0/Cube_006__0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Cube_007/Cube_007__0/Cube_007__0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Cube_007/Cube_007__0/Cube_007__0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Cube/Cube_tv_base_0/Cube_tv_base_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Cube/Cube_tv_base_0/Cube_tv_base_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Cylinder_001/Cylinder_001_antina_02_0/Cylinder_001_antina_02_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Cylinder_001/Cylinder_001_antina_02_0/Cylinder_001_antina_02_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Cylinder_002/Cylinder_002_antina_02_0/Cylinder_002_antina_02_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Cylinder_002/Cylinder_002_antina_02_0/Cylinder_002_antina_02_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Cylinder_003/Cylinder_003_channel_0/Cylinder_003_channel_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Cylinder_003/Cylinder_003_channel_0/Cylinder_003_channel_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Cylinder_004/Cylinder_004_channel_0/Cylinder_004_channel_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Cylinder_004/Cylinder_004_channel_0/Cylinder_004_channel_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Cylinder_005/Cylinder_005_screw_0/Cylinder_005_screw_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Cylinder_005/Cylinder_005_screw_0/Cylinder_005_screw_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Cylinder_006/Cylinder_006_screw_0/Cylinder_006_screw_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Cylinder_006/Cylinder_006_screw_0/Cylinder_006_screw_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Cylinder_007/Cylinder_007_screw_0/Cylinder_007_screw_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Cylinder_007/Cylinder_007_screw_0/Cylinder_007_screw_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Cylinder_008/Cylinder_008_screw_0/Cylinder_008_screw_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Cylinder_008/Cylinder_008_screw_0/Cylinder_008_screw_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Cylinder_009/Cylinder_009_screw_0/Cylinder_009_screw_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Cylinder_009/Cylinder_009_screw_0/Cylinder_009_screw_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Cylinder_010/Cylinder_010_screw_0/Cylinder_010_screw_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Cylinder_010/Cylinder_010_screw_0/Cylinder_010_screw_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Cylinder_011/Cylinder_011__0/Cylinder_011__0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Cylinder_011/Cylinder_011__0/Cylinder_011__0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Cylinder_012/Cylinder_012_screw_0/Cylinder_012_screw_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Cylinder_012/Cylinder_012_screw_0/Cylinder_012_screw_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Cylinder_013/Cylinder_013_stand_0/Cylinder_013_stand_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Cylinder_013/Cylinder_013_stand_0/Cylinder_013_stand_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Cylinder_014/Cylinder_014_stand_0/Cylinder_014_stand_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Cylinder_014/Cylinder_014_stand_0/Cylinder_014_stand_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Cylinder_015/Cylinder_015_stand_0/Cylinder_015_stand_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Cylinder_015/Cylinder_015_stand_0/Cylinder_015_stand_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Cylinder_016/Cylinder_016_stand_0/Cylinder_016_stand_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Cylinder_016/Cylinder_016_stand_0/Cylinder_016_stand_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Cylinder_017/Cylinder_017_brand_border_0/Cylinder_017_brand_border_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Cylinder_017/Cylinder_017_brand_border_0/Cylinder_017_brand_border_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Cylinder_018/Cylinder_018_dial_0/Cylinder_018_dial_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Cylinder_018/Cylinder_018_dial_0/Cylinder_018_dial_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Cylinder_019/Cylinder_019_dial_0/Cylinder_019_dial_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Cylinder_019/Cylinder_019_dial_0/Cylinder_019_dial_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Cylinder_020/Cylinder_020_dial_0/Cylinder_020_dial_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Cylinder_020/Cylinder_020_dial_0/Cylinder_020_dial_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Cylinder/Cylinder_antina_base_0/Cylinder_antina_base_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Cylinder/Cylinder_antina_base_0/Cylinder_antina_base_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/screw_01/screw_01_screw_0/screw_01_screw_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/screw_01/screw_01_screw_0/screw_01_screw_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/screw_02/screw_02_screw_0/screw_02_screw_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/screw_02/screw_02_screw_0/screw_02_screw_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/screw_03_001/screw_03_001_screw_0/screw_03_001_screw_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/screw_03_001/screw_03_001_screw_0/screw_03_001_screw_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/screw_03_002/screw_03_002_screw_0/screw_03_002_screw_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/screw_03_002/screw_03_002_screw_0/screw_03_002_screw_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/screw_03_003/screw_03_003_screw_0/screw_03_003_screw_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/screw_03_003/screw_03_003_screw_0/screw_03_003_screw_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/screw_03_004/screw_03_004_screw_0/screw_03_004_screw_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/screw_03_004/screw_03_004_screw_0/screw_03_004_screw_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/screw_03/screw_03_screw_0/screw_03_screw_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/screw_03/screw_03_screw_0/screw_03_screw_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/screw_04/screw_04_screw_0/screw_04_screw_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/screw_04/screw_04_screw_0/screw_04_screw_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Cylinder_002/Sphere_000/Sphere_000__0/Sphere_000__0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Cylinder_002/Sphere_000/Sphere_000__0/Sphere_000__0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Sphere_001/Sphere_001__0/Sphere_001__0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Sphere_001/Sphere_001__0/Sphere_001__0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Text/Text_brand_0/Text_brand_0) but MaterialBindingAPI is not applied on the prim
+Warning: in BindingsAtPrim at line 686 of /src/build_linux/deps/build/usd/src/external_usd/pxr/usd/usdShade/materialBindingAPI.cpp -- Found material bindings on prim at path (/scene/Meshes/Sketchfab_model/c1de4cf392b8495baf737ad6521e5001_fbx/RootNode/Text/Text_brand_0/Text_brand_0) but MaterialBindingAPI is not applied on the prim
+USD import of '/home/user/My-videos/assets/props/retro_tv/Retro_TV.usdz' took 60.54 ms
+20:29:45 | INFO: Data are loaded, start creating Blender stuff
+20:29:45 | INFO: Blender create Mesh node Material0-material
+20:29:45 | INFO: glTF import finished in 0.09s
+EGL Error (0x3009): EGL_BAD_MATCH: Arguments are inconsistent (for example, a valid context requires buffers not supplied by a valid surface).
+Saved: 'outputs/frames_clean/_tmp/r.png'
+Time: 00:16.42 (Saving: 00:00.18)
+
+frame 80 ('room',)
+Saved: 'outputs/frames_clean/_tmp/r.png'
+Time: 00:16.95 (Saving: 00:00.10)
+
+frame 81 ('room',)
+Saved: 'outputs/frames_clean/_tmp/r.png'
+Time: 00:13.75 (Saving: 00:00.08)
+
+frame 82 ('room',)
+Saved: 'outputs/frames_clean/_tmp/r.png'
+Time: 00:14.37 (Saving: 00:00.08)
+
+frame 83 ('room',)
+Saved: 'outputs/frames_clean/_tmp/r.png'
+Time: 00:14.05 (Saving: 00:00.07)
+
+frame 84 ('room',)
+Saved: 'outputs/frames_clean/_tmp/r.png'
+Time: 00:14.30 (Saving: 00:00.11)
+
+frame 85 ('room',)
+Saved: 'outputs/frames_clean/_tmp/r.png'
+Time: 00:13.78 (Saving: 00:00.09)
+
+frame 86 ('room',)
+Saved: 'outputs/frames_clean/_tmp/r.png'
+Time: 00:13.41 (Saving: 00:00.07)
+
+frame 87 ('room',)
+Saved: 'outputs/frames_clean/_tmp/r.png'
+Time: 00:12.97 (Saving: 00:00.09)
+
+frame 88 ('room',)
+Saved: 'outputs/frames_clean/_tmp/r.png'
+Time: 00:12.30 (Saving: 00:00.09)
+
+frame 89 ('room',)
+Saved: 'outputs/frames_clean/_tmp/r.png'
+Time: 00:12.33 (Saving: 00:00.07)
+
+frame 90 ('room',)
+Saved: 'outputs/frames_clean/_tmp/r.png'
+Time: 00:11.92 (Saving: 00:00.07)
+
+frame 91 ('room',)
+Saved: 'outputs/frames_clean/_tmp/r.png'
+Time: 00:11.39 (Saving: 00:00.09)
+
+frame 92 ('room',)
+Saved: 'outputs/frames_clean/_tmp/r.png'
+Time: 00:12.32 (Saving: 00:00.09)
+
+frame 93 ('room',)
+Saved: 'outputs/frames_clean/_tmp/r.png'
+Time: 00:11.78 (Saving: 00:00.09)
+
+frame 94 ('room',)
+Saved: 'outputs/frames_clean/_tmp/r.png'
+Time: 00:11.99 (Saving: 00:00.09)
+
+frame 95 ('room',)
+Saved: 'outputs/frames_clean/_tmp/r.png'
+Time: 00:12.20 (Saving: 00:00.08)
+
+Saved: 'outputs/frames_clean/_tmp/b.png'
+Time: 00:04.77 (Saving: 00:00.13)
+
+frame 96 ('mix', 0.0)
+Saved: 'outputs/frames_clean/_tmp/r.png'
+Time: 00:10.93 (Saving: 00:00.08)
+
+Saved: 'outputs/frames_clean/_tmp/b.png'
+Time: 00:04.45 (Saving: 00:00.08)
+
+frame 97 ('mix', 0.04296875)
+Saved: 'outputs/frames_clean/_tmp/r.png'
+Time: 00:11.07 (Saving: 00:00.07)
+
+Saved: 'outputs/frames_clean/_tmp/b.png'
+Time: 00:04.34 (Saving: 00:00.07)
+
+frame 98 ('mix', 0.15625)
+Saved: 'outputs/frames_clean/_tmp/r.png'
+Time: 00:10.91 (Saving: 00:00.07)
+
+Saved: 'outputs/frames_clean/_tmp/b.png'
+Time: 00:04.13 (Saving: 00:00.07)
+
+frame 99 ('mix', 0.31640625)
+Saved: 'outputs/frames_clean/_tmp/r.png'
+Time: 00:11.00 (Saving: 00:00.08)
+
+Saved: 'outputs/frames_clean/_tmp/b.png'
+Time: 00:03.96 (Saving: 00:00.07)
+
+frame 100 ('mix', 0.5)
+Saved: 'outputs/frames_clean/_tmp/r.png'
+Time: 00:09.96 (Saving: 00:00.08)
+
+Saved: 'outputs/frames_clean/_tmp/b.png'
+Time: 00:03.87 (Saving: 00:00.07)
+
+frame 101 ('mix', 0.68359375)
+Saved: 'outputs/frames_clean/_tmp/r.png'
+Time: 00:11.04 (Saving: 00:00.10)
+
+Saved: 'outputs/frames_clean/_tmp/b.png'
+Time: 00:04.11 (Saving: 00:00.07)
+
+frame 102 ('mix', 0.84375)
+Saved: 'outputs/frames_clean/_tmp/r.png'
+Time: 00:11.40 (Saving: 00:00.07)
+
+Saved: 'outputs/frames_clean/_tmp/b.png'
+Time: 00:04.48 (Saving: 00:00.07)
+
+frame 103 ('mix', 0.95703125)
+Saved: 'outputs/frames_clean/_tmp/b.png'
+Time: 00:04.19 (Saving: 00:00.07)
+
+frame 104 ('ball',)
+Saved: 'outputs/frames_clean/_tmp/b.png'
+Time: 00:03.99 (Saving: 00:00.07)
+
+frame 105 ('ball',)
+Saved: 'outputs/frames_clean/_tmp/b.png'
+Time: 00:04.25 (Saving: 00:00.08)
+
+frame 106 ('ball',)
+Saved: 'outputs/frames_clean/_tmp/b.png'
+Time: 00:04.16 (Saving: 00:00.07)
+
+frame 107 ('ball',)
+Saved: 'outputs/frames_clean/_tmp/b.png'
+Time: 00:03.83 (Saving: 00:00.07)
+
+frame 108 ('ball',)
+Saved: 'outputs/frames_clean/_tmp/b.png'
+Time: 00:04.04 (Saving: 00:00.07)
+
+frame 109 ('ball',)
+Saved: 'outputs/frames_clean/_tmp/b.png'
+Time: 00:04.22 (Saving: 00:00.09)
+
+frame 110 ('ball',)
+Saved: 'outputs/frames_clean/_tmp/b.png'
+Time: 00:04.19 (Saving: 00:00.08)
+
+frame 111 ('ball',)
+Saved: 'outputs/frames_clean/_tmp/b.png'
+Time: 00:04.09 (Saving: 00:00.07)
+
+frame 112 ('ball',)
+Saved: 'outputs/frames_clean/_tmp/b.png'
+Time: 00:04.26 (Saving: 00:00.09)
+
+frame 113 ('ball',)
+Saved: 'outputs/frames_clean/_tmp/b.png'
+Time: 00:04.08 (Saving: 00:00.08)
+
+frame 114 ('ball',)
+Saved: 'outputs/frames_clean/_tmp/b.png'
+Time: 00:04.13 (Saving: 00:00.08)
+
+frame 115 ('ball',)
+Saved: 'outputs/frames_clean/_tmp/b.png'
+Time: 00:04.01 (Saving: 00:00.07)
+
+frame 116 ('ball',)
+Saved: 'outputs/frames_clean/_tmp/b.png'
+Time: 00:04.35 (Saving: 00:00.07)
+
+frame 117 ('ball',)
