@@ -63,7 +63,8 @@ def street_cam(R, f, second=False):
     if not second:
         face = hd + Vector((0.62, -0.22, 0.0))
         keys = [(1, face, hd + Vector((0, 0, 0.03)), 50),                                             # tight on the gritted face
-                (fr(0.95), H + Vector((6.5, -2.6, 1.15)), H + Vector((-7, 0, 1.0)), 24, eo),          # fast pull back: the crouching street
+                (14, hd + Vector((1.6, -0.6, 0.1)), hd + Vector((-1.5, 0, -0.15)), 38),                 # pull back: his face, the crowd behind him
+                (F_TAKEOFF - 3, H + Vector((5.5, -2.4, 1.1)), H + Vector((-7, 0, 1.0)), 24),            # ...out to the crouching street
                 (F_TAKEOFF + 4, H + Vector((8.0, -3.4, 2.2)), H + Vector((-7, 0, 1.9)), 22),           # everyone leaves the ground
                 (fr(2.75), H + Vector((9.0, -4.0, 26.0)), H + Vector((-6, 0, 0)), 20, lambda u: u * u)]  # crane up (accelerates into the sky)
         loc, tgt, lens = path(keys, f)
