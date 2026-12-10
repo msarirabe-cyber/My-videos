@@ -1,10 +1,35 @@
-PIGEON SHORT - plan draft (voice: audio/voice.mp3, 16.3 s -> 13.6 s at 1.2x; words: pigeon_words.json)
-Look: same as harvestmen/crush/snake - PS1 pass, style C subtitles, Slimey Films logo, subscribe/like/bell prompts.
-Beats (FOCUS of each):
-1 "Pigeons can't see video"      - a pigeon on a sofa/floor staring at an old TV, head bobbing. Fast move in the first second.
-2 "they can only see pictures"   - over the pigeon's shoulder: the TV shows a still picture (no motion).
-3 "standard video is 24 frames per second" - a strip of 24 still pictures slides past the lens (real photo frames, no numbers on screen).
-4 "to us looks like actual movement" - a person on the couch watching: on the TV the picture moves smoothly.
-5 "a pigeon processes ... twice as fast" - push into the pigeon's eye; its head snaps between positions (pigeon head-bob).
-6 "a video is just a slideshow of still pictures" - POV through the pigeon: the TV image jumps picture to picture; ending push-in on the confused pigeon.
-Models needed: PIGEON (missing - asked the owner), retro TV (assets/props/retro_tv, CC BY), a room + sofa, one person for beat 4 (MakeHuman man).
+PIGEON SHORT - shot plan v1 (Zack D. Films style, from the tutorials read with the Learn skill)
+Voice: audio/voice.mp3, 16.3 s (plays at 1.2x = 13.6 s). Word times: pigeon_words.json. Source 24 fps, END = frame 414 (voice ends 0.7 s before the end).
+Cast: Pigeon (assets/animals/pigeon, CC BY kenchoo); one man on the sofa (from assets/characters, picked at the stills checkpoint).
+Set: Living Room (assets/buildings/living_room, CC BY) at night; Retro TV (assets/props/retro_tv, CC BY).
+TV picture: a red ball bouncing across grass (small prop built in code + Poly Haven CC0 grass), pre-rendered, played on the TV screen as a texture.
+
+STYLE RULES TAKEN FROM THE TUTORIALS
+Camera
+- One continuous camera; few keys (start + end of each move, re-centre only at the midpoint if the subject drifts); one direction per move, never there-and-back.
+- Soft follow: Track To on the subject with LOW influence (0.1-0.2); influence 0 for calm readable framings; ramp to 1 only to chase fast action.
+- Lens about 46 mm for faces, widen to 35 mm on the big moment.
+- Depth of field on the FOCUS (f/2.8), refocused at every camera key; to show the background, raise the f-stop to 16 over about 11 frames (no hard switch).
+- No camera shake, no motion blur (repo rule).
+Characters
+- Main poses about 12 frames apart (0.5 s); fast reactions 5-6 frames.
+- Offset keys: head moves about 4 frames after the body; add a small look-away before a look-toward.
+- Blinks on visible faces: close over 3 frames, open over 3 frames, at random 2-6 s gaps.
+- Never frantic: thin out keys if a move looks jittery. Animate only what the camera sees.
+- Pigeon: built-in idle clip as the base (breathing, small head turns, foot lift); hand-keyed neck/head for the head tilt, one-eye look, and head bob (thrust forward, hold, thrust); eye-blink shape key.
+- Man: CMU sitting-idle mocap (repo rule), eyes follow the ball on the TV, one slow blink.
+Light
+- Night room: TV screen as a cool area light (flickers only in the slideshow beat), warm lamp on the opposite side, rim light behind the pigeon. Key lights track the subject. Mood a little colder at the end.
+
+SHOTS (voice seconds | FOCUS | move from CLAUDE.md 13.3)
+1  0.0-1.6   "Pigeons can't see video"      | pigeon's face  | opening 13.2a: tight on its orange eye, fast pull back over its shoulder to reveal the glowing TV (lens 35->46). Pigeon tilts its head at the TV.
+2  1.6-3.3   "they can only see pictures"   | TV screen      | over-the-shoulder push (1) toward the TV: the screen shows ONE still picture of the ball, frozen.
+3  3.3-4.9   "This is because standard video" | TV screen    | through-glass push (5) into the screen: the ball clip starts playing.
+4  4.9-6.5   "24 frames per second"         | 24 pictures    | slow lateral dolly (15) along a strip of exactly 24 picture cards (the ball a little further in each), no numbers.
+5  6.5-8.9   "to us looks like actual movement" | the man + smooth ball | pull back out of the TV to over the man's shoulder (reveal pan 13): the ball moves smoothly, his eyes follow it.
+6  9.0-11.2  "But a pigeon processes visual information" | pigeon's eye | glide down from the man to the pigeon on the rug, dive-in macro (9) on its eye, slow push, eye blinks.
+7  11.2-13.0 "about twice as fast as us"    | pigeon vs man  | pull back (alternates with 6) to a low two-shot: the pigeon's head bobs twice in the time the man nods/blinks once.
+8  13.1-16.3+ "a video is just a slideshow of still pictures" | the TV through pigeon eyes, then the pigeon | POV (6) from the pigeon's eye height: the same ball shown as separate stills with a short dark flicker between them; ending move (16): slow push-in on the pigeon's puzzled head-tilt until the last frame.
+Framings average 2 s, none over 4 s; push/pull alternate; no text except subtitles.
+
+OPEN QUESTION FOR THE OWNER: PS1 look like the last videos, or the clean realistic Zack D look?
