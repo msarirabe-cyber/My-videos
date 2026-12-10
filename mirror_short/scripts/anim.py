@@ -25,7 +25,7 @@ for o in S['set']:                                                   # the set's
                 if n.type == 'BSDF_PRINCIPLED' and n.inputs['Emission Strength'].default_value > 0.5 and o.matrix_world.translation.z > 2.4:
                     n.inputs['Emission Strength'].default_value = 0.15
 # bulb flicker on "dimly lit" (~2.0 s): 3 frames dip
-for f, e in ((fr(1.95), 22), (fr(2.0), 5), (fr(2.05), 16), (fr(2.1), 4), (fr(2.15), 22)):
+for f, e in ((fr(1.55), 22), (fr(1.6), 5), (fr(1.65), 16), (fr(1.7), 4), (fr(1.75), 22)):
     BL.data.energy = e; BL.data.keyframe_insert('energy', frame=f)
 # clock hands: still, then spin fast through "for 3 minutes straight" (time passing), then still
 for f, mrot, hrot in ((fr(2.35), 0.0, 0.0), (fr(3.5), -3 * 2 * math.pi, -math.pi / 2)):
@@ -179,9 +179,9 @@ def HR(f): return REFL @ H(f)
 # (time, position fn, look fn, lens)
 K = [
  (0.00, lambda f: H(f) + Vector((0.32, 1.35, 0.32)), lambda f: HR(f), 24),       # far behind him (fast rush in)
- (1.00, lambda f: H(f) + Vector((0.20, 0.45, 0.10)), lambda f: HR(f), 32),       # over his shoulder
- (1.70, lambda f: H(f) + Vector((0.15, 0.30, 0.07)), lambda f: HR(f), 38),       # slow push toward the reflection
- (2.35, lambda f: BULB + Vector((0.06, 0.42, 0.24)), lambda f: H(f) + Vector((0, -0.35, -0.45)), 20),   # up behind the bulb
+ (0.75, lambda f: H(f) + Vector((0.20, 0.45, 0.10)), lambda f: HR(f), 32),       # over his shoulder ("mirror")
+ (1.35, lambda f: BULB + Vector((0.06, 0.42, 0.24)), lambda f: H(f) + Vector((0, -0.35, -0.45)), 20),   # up behind the bulb on "dimly lit"
+ (2.35, lambda f: BULB + Vector((0.10, 0.36, 0.20)), lambda f: H(f) + Vector((0.04, -0.40, -0.45)), 22),  # slow creep at the bulb
  (2.95, lambda f: CLOCK_C + Vector((0.28, 0.62, -0.05)), lambda f: CLOCK_C + Vector((0.0, 0.02, 0)), 34),   # the clock
  (3.45, lambda f: CLOCK_C + Vector((0.24, 0.52, -0.04)), lambda f: CLOCK_C + Vector((0.0, 0.02, 0)), 36),
  (3.95, lambda f: H(f) + Vector((0.21, 0.24, 0.05)), lambda f: HR(f) + Vector((0, 0, 0.0)), 50),   # into the mirror: creepy face

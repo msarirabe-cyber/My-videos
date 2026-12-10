@@ -31,8 +31,8 @@ SFX = np.zeros(n)
 w = bp(noise(), 200, 2500) * env(0.0, 1.0, 0.05, 0.6) * (0.5 + 0.5 * np.sin(np.pi * np.clip(t / 1.0, 0, 1))); SFX += 0.35 * w
 # bulb buzz (whole video, soft) + flicker crackle at ~2.0 s
 buzz = (np.sin(2 * np.pi * 120 * t) + 0.4 * np.sin(2 * np.pi * 240 * t) + 0.2 * np.sign(np.sin(2 * np.pi * 120 * t))) * 0.02
-SFX += buzz * (0.6 + 0.4 * env(1.6, 2.6, 0.2, 0.3))
-for c in (1.95, 2.0, 2.06, 2.1):
+SFX += buzz * (0.6 + 0.4 * env(1.2, 2.6, 0.2, 0.3))
+for c in (1.55, 1.6, 1.66, 1.7):
     SFX += 0.5 * bp(noise(), 1500, 8000) * env(c, c + 0.025, 0.001, 0.02)
 # clock: ticks accelerating while the hands spin (2.35-3.5 s)
 tk = 2.35; dt = 0.11
