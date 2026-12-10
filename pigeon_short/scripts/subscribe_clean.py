@@ -9,7 +9,7 @@ import os, sys, math
 from PIL import Image, ImageDraw, ImageFont
 FPS = 24; SPEED = float(os.environ.get('SPEED', '1.1'))
 BOLD = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
-STARTS = ((0, 3.0), (2, 6.6), (1, 10.2)); LEN = 1.7        # output seconds: subscribe, like, bell
+STARTS = ((0, 3.0), (2, 6.6)); LEN = 1.7                    # output seconds: subscribe, like (owner: no bell)
 RED, GREY, WHITE, DARK = (230, 33, 23), (96, 96, 102), (255, 255, 255), (20, 20, 24)
 def src_frame(t): return int(round(t * SPEED * FPS)) + 1
 def ease(u): u = max(0.0, min(1.0, u)); return u * u * (3 - 2 * u)
