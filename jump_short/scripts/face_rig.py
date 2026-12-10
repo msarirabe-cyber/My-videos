@@ -93,7 +93,7 @@ def rig_face(meshes):
             if is_teeth: return None
             w = _g(p.z - BROW, 0.014 * S) * _ss(0.075 * S, 0.035 * S, abs(p.x - cx)) * frontness(p)
             if w < 0.01: return None
-            inner = _ss(0.045 * S, 0.01 * S, abs(p.x - cx))
+            inner = _ss(0.045 * S, 0.01 * S, abs(p.x - cx)) * _ss(0.0, 0.014 * S, abs(p.x - cx))
             return Vector((-math.copysign(pinch * S, p.x - cx) * inner * w, 0, dz * S * w * (0.6 + 0.4 * inner)))
         return fn
     add(skin, 'brow_down', brow(-0.0055, 0.003)); add(skin, 'brow_up', brow(0.0065, 0.0))

@@ -11,7 +11,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); VID = os.path.dirname(HERE); 
 sys.path.insert(0, f'{REPO}/mocap'); sys.path.insert(0, f'{REPO}/mocap/examples')
 import mocap, scene_utils as su
 A = f'{REPO}/assets'
-HERO = Vector((20.0, -14.0, 0.0))          # hero's feet; the street runs along +Y here
+HERO = Vector((20.0, 6.0, 0.0))            # hero's feet; open street band y -4..16 runs along X
 JUMP_SRC = 'jump_vertical'
 
 def bbox(objs):
@@ -33,15 +33,23 @@ def street(sc):
         before = set(bpy.data.objects); bpy.ops.wm.usd_import(filepath=p, scale=0.1)
         objs += [o for o in bpy.data.objects if o not in before]
     # shop signs carry real-looking words: no text on screen -> plain colour on any sign material
+    # the shop textures carry painted sign words: sample them on a coarse UV grid so no letters survive
+    done = set()
     for o in objs:
         if o.type != 'MESH': continue
         for s in o.material_slots:
-            if s.material and any(k in s.material.name.lower() for k in ('sign', 'board', 'banner', 'logo', 'text')):
-                s.material = mat('blank_sign', (0.55, 0.12, 0.10), 0.5)
+            m = s.material
+            if not m or not m.name.startswith('Shops') or m.name in done or not m.use_nodes: continue
+            done.add(m.name); nt = m.node_tree
+            for tx in [n for n in nt.nodes if n.type == 'TEX_IMAGE']:
+                uv = nt.nodes.new('ShaderNodeUVMap'); mul = nt.nodes.new('ShaderNodeVectorMath'); mul.operation = 'MULTIPLY'; mul.inputs[1].default_value = (36, 36, 1)
+                fl = nt.nodes.new('ShaderNodeVectorMath'); fl.operation = 'FLOOR'; dv = nt.nodes.new('ShaderNodeVectorMath'); dv.operation = 'DIVIDE'; dv.inputs[1].default_value = (36, 36, 1)
+                nt.links.new(uv.outputs[0], mul.inputs[0]); nt.links.new(mul.outputs[0], fl.inputs[0]); nt.links.new(fl.outputs[0], dv.inputs[0]); nt.links.new(dv.outputs[0], tx.inputs['Vector'])
     me = bpy.data.meshes.new('ground'); me.from_pydata([(-400, -400, -0.02), (400, -400, -0.02), (400, 400, -0.02), (-400, 400, -0.02)], [], [(0, 1, 2, 3)])
     g = link(bpy.data.objects.new('GROUND', me), sc); g.data.materials.append(mat('asphalt', (0.12, 0.12, 0.13), 0.9))
-    w = bpy.data.worlds.new('DAY'); sc.world = w; w.use_nodes = True
-    w.node_tree.nodes['Background'].inputs[0].default_value = (0.55, 0.72, 1.0, 1); w.node_tree.nodes['Background'].inputs[1].default_value = 1.0
+    w = bpy.data.worlds.new('DAY'); sc.world = w; w.use_nodes = True; nt = w.node_tree
+    sky = nt.nodes.new('ShaderNodeTexSky'); sky.sky_type = 'NISHITA'; sky.sun_elevation = 0.75; sky.sun_rotation = 2.3; sky.altitude = 50; sky.air_density = 1.0; sky.dust_density = 0.6
+    nt.links.new(sky.outputs[0], nt.nodes['Background'].inputs[0]); nt.nodes['Background'].inputs[1].default_value = 0.35
     sun = link(bpy.data.objects.new('SUN', bpy.data.lights.new('SUN', 'SUN')), sc); sun.data.energy = 4.0; sun.rotation_euler = (0.75, 0.15, 2.3); sun.data.angle = 0.02
     rim = link(bpy.data.objects.new('RIM', bpy.data.lights.new('RIM', 'AREA')), sc); rim.data.energy = 900; rim.data.size = 4
     rim.location = HERO + Vector((-3, 6, 4)); rim.rotation_euler = (HERO + Vector((0, 0, 1.2)) - rim.location).to_track_quat('-Z', 'Y').to_euler()
@@ -54,6 +62,7 @@ def man(sc, at, heading, outfit=None, name='MAN', start_frame=1, seq_fn=None):
     root.name = name
     seq = seq_fn() if seq_fn else default_seq()
     res = mocap.apply(arm, seq, start_frame=start_frame, at=(at.x, at.y), heading=heading)
+    upright(arm)
     if outfit is not None:
         for o in meshes:
             for s in o.material_slots:
@@ -91,9 +100,9 @@ def earth(sc, R=6.0, loc=(0, 0, 0)):
     for p in me.polygons: p.use_smooth = True
     e = link(bpy.data.objects.new('EARTH', me), sc); e.location = loc
     m = bpy.data.materials.new('earth'); m.use_nodes = True; nt = m.node_tree; bs = nt.nodes['Principled BSDF']
-    tc = nt.nodes.new('ShaderNodeTexCoord')
-    land = nt.nodes.new('ShaderNodeTexNoise'); land.inputs['Scale'].default_value = 1.6; land.inputs['Detail'].default_value = 10; land.inputs['Roughness'].default_value = 0.62
-    nt.links.new(tc.outputs['Object'], land.inputs['Vector'])
+    tc = nt.nodes.new('ShaderNodeTexCoord'); nv = nt.nodes.new('ShaderNodeVectorMath'); nv.operation = 'NORMALIZE'; nt.links.new(tc.outputs['Object'], nv.inputs[0])
+    land = nt.nodes.new('ShaderNodeTexNoise'); land.inputs['Scale'].default_value = 0.9; land.inputs['Detail'].default_value = 7; land.inputs['Roughness'].default_value = 0.55
+    nt.links.new(nv.outputs[0], land.inputs['Vector'])
     r = nt.nodes.new('ShaderNodeValToRGB'); E = r.color_ramp.elements
     E[0].position = 0.50; E[0].color = (0.01, 0.05, 0.22, 1); E[1].position = 0.515; E[1].color = (0.13, 0.30, 0.08, 1)
     e2 = E.new(0.505); e2.color = (0.03, 0.18, 0.38, 1); e3 = E.new(0.60); e3.color = (0.42, 0.36, 0.20, 1); e4 = E.new(0.70); e4.color = (0.55, 0.50, 0.42, 1)
@@ -101,9 +110,9 @@ def earth(sc, R=6.0, loc=(0, 0, 0)):
     sea = nt.nodes.new('ShaderNodeMath'); sea.operation = 'LESS_THAN'; sea.inputs[1].default_value = 0.505; nt.links.new(land.outputs['Fac'], sea.inputs[0])
     rough = nt.nodes.new('ShaderNodeMapRange'); rough.inputs['To Min'].default_value = 0.85; rough.inputs['To Max'].default_value = 0.25
     nt.links.new(sea.outputs[0], rough.inputs['Value']); nt.links.new(rough.outputs[0], bs.inputs['Roughness'])
-    cl = nt.nodes.new('ShaderNodeTexNoise'); cl.inputs['Scale'].default_value = 3.2; cl.inputs['Detail'].default_value = 8; cl.inputs['Distortion'].default_value = 0.6
-    nt.links.new(tc.outputs['Object'], cl.inputs['Vector'])
-    cr = nt.nodes.new('ShaderNodeValToRGB'); cr.color_ramp.elements[0].position = 0.52; cr.color_ramp.elements[0].color = (0, 0, 0, 1); cr.color_ramp.elements[1].position = 0.68
+    cl = nt.nodes.new('ShaderNodeTexNoise'); cl.inputs['Scale'].default_value = 2.4; cl.inputs['Detail'].default_value = 6; cl.inputs['Distortion'].default_value = 0.8
+    nt.links.new(nv.outputs[0], cl.inputs['Vector'])
+    cr = nt.nodes.new('ShaderNodeValToRGB'); cr.color_ramp.elements[0].position = 0.56; cr.color_ramp.elements[0].color = (0, 0, 0, 1); cr.color_ramp.elements[1].position = 0.72
     nt.links.new(cl.outputs['Fac'], cr.inputs[0])
     mix = nt.nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'; nt.links.new(cr.outputs[0], mix.inputs['Factor']); nt.links.new(r.outputs[0], mix.inputs[6])
     mix.inputs[7].default_value = (0.95, 0.95, 0.97, 1); nt.links.new(mix.outputs[2], bs.inputs['Base Color'])
@@ -183,3 +192,18 @@ def people_pile(sc, src_meshes, arm, plank, frame, n=220, end=-1, scale=0.32, se
         o.location = (x0 + dx, dy, 0.175 + h); o.rotation_euler = (rng.uniform(-0.5, 0.5), rng.uniform(-0.5, 0.5), rng.random() * 6.283)
         o.scale = (scale,) * 3
     return heap
+
+def upright(arm, bones=('Spine', 'Neck', 'Head')):
+    """owner rule: no sideways lean of spine/neck/head on any frame (forward/back bend stays).
+    Mixamo bone axes: local Z = sideways lean -> zero it on every key."""
+    from mathutils import Quaternion
+    act = arm.animation_data.action
+    for pb in arm.pose.bones:
+        if not any(k in pb.name for k in bones) or 'End' in pb.name or pb.name.startswith('Ctrl'): continue
+        dp = f'pose.bones["{pb.name}"].rotation_quaternion'
+        fc = [act.fcurves.find(dp, index=i) for i in range(4)]
+        if any(f is None for f in fc): continue
+        for k in range(len(fc[0].keyframe_points)):
+            q = Quaternion([f.keyframe_points[k].co[1] for f in fc]); e = q.to_euler('XZY'); e.z = 0.0; q2 = e.to_quaternion()
+            for i, f in enumerate(fc): f.keyframe_points[k].co[1] = q2[i]
+        for f in fc: f.update()

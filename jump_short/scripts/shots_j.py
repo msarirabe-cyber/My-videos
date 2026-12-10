@@ -1,0 +1,253 @@
+"""jump_short - whole video. Two worlds, joined by short dissolves:
+  STREET  (scene 'STREET')  the jumping crowd, opening + ending
+  SPACE   (scene 'SPACE')   Earth / atoms / seesaw
+usage: shots_j.py -- OUT F0 F1        renders clean 540x960 frames f F0..F1 into OUT (skips existing)
+Beats = Whisper word times (jump_words.json). Source 24 fps; the finished video plays at 1.1x (assemble.sh)."""
+import sys, os, json, math, random, bpy
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
+from mathutils import Vector, Matrix
+from bpy_extras.object_utils import world_to_camera_view
+import j_set as J, face_rig
+import mocap
+
+VID = J.VID; FPS = 24
+WORDS = json.load(open(os.path.join(VID, 'jump_words.json')))
+def tw(word, k=0, end=False):
+    hits = [w for w in WORDS if w[2].strip('.,?!').lower() == word.lower()]; return hits[k][1 if end else 0]
+def fr(t): return int(round(t * FPS)) + 1
+def ss(u): u = max(0.0, min(1.0, u)); return u * u * (3 - 2 * u)
+def eo(u): u = max(0.0, min(1.0, u)); return 1 - (1 - u) ** 3
+def eio(u): u = max(0.0, min(1.0, u)); return u * u * u * (u * (6 * u - 15) + 10)
+def lerp(a, b, u): return a + (b - a) * u
+
+# ---------------------------------------------------------------- beats (source frames, 24 fps)
+F_EVERY = fr(tw('everyone')); F_JUMPED = fr(tw('jumped')); F_PLANET = fr(tw('planet')); F_LESS = fr(tw('less'))
+F_ATOM = fr(tw('atom')); F_ALL = fr(tw('all')); F_WEIGH = fr(tw('weigh')); F_KILOS = fr(tw('kilos'))
+F_EARTH2 = fr(tw('earth', 1)); F_WEIGHS = fr(tw('weighs')); F_TRILLION = fr(tw('trillion')); F_SO = fr(tw('so'))
+F_END = fr(tw('yeah', end=True) + 0.9)
+F_TAKEOFF = fr(1.30)                       # feet leave the ground on "jumped ... at the same time"
+# dissolves (frame ranges); between them one world fills the screen
+DIS = [('STREET', 'EARTH', fr(2.45), fr(2.75)), ('EARTH', 'ATOMS', fr(4.55), fr(4.85)),
+       ('ATOMS', 'SEESAW', fr(6.45), fr(6.75)), ('SEESAW', 'STREET', fr(13.75), fr(14.1))]
+def world(f):
+    """[(segment, weight)] for frame f"""
+    seq = ['STREET', 'EARTH', 'ATOMS', 'SEESAW', 'STREET2']
+    for i, (a, b, d0, d1) in enumerate(DIS):
+        if f < d0: return [(seq[i], 1.0)]
+        if f <= d1:
+            u = ss((f - d0) / (d1 - d0)); return [(seq[i], 1 - u), (seq[i + 1], u)]
+    return [('STREET2', 1.0)]
+
+# ---------------------------------------------------------------- camera paths
+def path(keys, f):
+    """keys: [(frame, loc, target, lens)], eased (ease-in-out) between keys"""
+    if f <= keys[0][0]: k = keys[0]; return Vector(k[1]), Vector(k[2]), k[3]
+    for a, b in zip(keys, keys[1:]):
+        if f <= b[0]:
+            u = (f - a[0]) / (b[0] - a[0]); e = b[4](u) if len(b) > 4 else eio(u)
+            return Vector(a[1]).lerp(Vector(b[1]), e), Vector(a[2]).lerp(Vector(b[2]), e), lerp(a[3], b[3], e)
+    k = keys[-1]; return Vector(k[1]), Vector(k[2]), k[3]
+def set_cam(cam, loc, tgt, lens, roll=0.0):
+    cam.location = loc; q = (tgt - loc).to_track_quat('-Z', 'Y')
+    cam.rotation_euler = (q @ Matrix.Rotation(roll, 4, 'Z').to_quaternion()).to_euler(); cam.data.lens = lens
+
+H = J.HERO
+def head_of(R, f):
+    arm = R['arm']; return arm.matrix_world @ arm.pose.bones['mixamorig:Head_1'].head
+def street_cam(R, f, second=False):
+    """STREET opening (frames 1..~66) and ending (STREET2, ~330..END)"""
+    hd = R['headpos'][f] if f in R['headpos'] else head_of(R, f)
+    X = Vector((1, 0, 0))                               # crowd faces +X; the camera sits on +X
+    if not second:
+        face = hd + Vector((0.62, -0.22, 0.0))
+        keys = [(1, face, hd + Vector((0, 0, 0.03)), 50),                                             # tight on the gritted face
+                (fr(0.95), H + Vector((6.5, -2.6, 1.15)), H + Vector((-7, 0, 1.0)), 24, eo),          # fast pull back: the crouching street
+                (F_TAKEOFF + 4, H + Vector((8.0, -3.4, 2.2)), H + Vector((-7, 0, 1.9)), 22),           # everyone leaves the ground
+                (fr(2.75), H + Vector((9.0, -4.0, 26.0)), H + Vector((-6, 0, 0)), 20, lambda u: u * u)]  # crane up (accelerates into the sky)
+        loc, tgt, lens = path(keys, f)
+        if f > fr(2.0):                                    # look up into the sky as the crane rises
+            u = ss((f - fr(2.0)) / (fr(2.75) - fr(2.0))); tgt = tgt.lerp(loc + Vector((-3, 0, 12)), u * 0.85)
+        return loc, tgt, lens
+    # ending: glide down to the man, he looks down, shrugs; slow push in to the face
+    keys = [(DIS[3][2], H + Vector((7.5, -3.5, 9.0)), H + Vector((-4, 0, 0.5)), 24),
+            (fr(14.9), H + Vector((3.2, -1.4, 1.7)), hd + Vector((0, 0, -0.25)), 32, eo),
+            (F_END, hd + Vector((1.15, -0.42, 0.02)), hd + Vector((0, 0, -0.03)), 45)]
+    return path(keys, f)
+
+E2 = Vector((J.SEESAW_C.x + 12.6, J.SEESAW_C.y, 0))      # where the small Earth lands (on the +X end of the plank)
+def space_cam(seg, f):
+    if seg == 'EARTH':
+        keys = [(DIS[0][2], Vector((2.0, -42, 6.0)), Vector((0, 0, 0.5)), 30),
+                (F_LESS, Vector((0.5, -26, 2.0)), Vector((0, 0, 0.0)), 33),                         # slow push on the "..." pause
+                (DIS[1][3], Vector((0.3, -6.9, 1.9)), Vector((0.0, -5.0, 1.2)), 38, lambda u: u ** 2.2)]   # dive into the surface
+        return path(keys, f)
+    if seg == 'ATOMS':
+        c = J.ATOM_C
+        keys = [(DIS[1][2], c + Vector((0.4, -9.0, 4.0)), c + Vector((0, 0, -0.6)), 30),
+                (F_ATOM, c + Vector((1.0, -5.6, 2.2)), c + Vector((0, 0, -0.6)), 30, eo),
+                (DIS[2][3], c + Vector((1.4, -4.6, 1.7)), c + Vector((0, 0, -0.6)), 30)]
+        return path(keys, f)
+    c = J.SEESAW_C                                                                                # SEESAW
+    keys = [(DIS[2][2], c + Vector((-8, -18, 4.0)), c + Vector((-10.5, 0, 3.5)), 30),               # the people end, where the pile grows
+            (F_WEIGH, c + Vector((-5, -34, 7.0)), c + Vector((-6, 0, 3.0)), 30, eo),                 # pull back as the pile grows
+            (F_EARTH2, c + Vector((5, -40, 10.0)), c + Vector((4, 0, 5.0)), 30),                     # slide along the beam to the empty end
+            (F_TRILLION, c + Vector((2, -46, 7.0)), c + Vector((0, 0, 6.0)), 28, eo),
+            (DIS[3][3], c + Vector((-4, -44, 12.0)), c + Vector((-8, 0, 14.0)), 28)]                 # follow the flung pile up
+    return path(keys, f)
+
+# ---------------------------------------------------------------- build
+def build_street():
+    sc = bpy.context.scene; sc.name = 'STREET'; sc.render.fps = FPS
+    J.street(sc)
+    def hero_seq():
+        # jump from the crouch -> stand (idle) -> CMU shrug on "So yeah" -> idle
+        t0 = (F_TAKEOFF - int(0.36 * FPS) - 1) / FPS; t_jump_end = t0 + (2.7 - 0.72)
+        idle_len = (F_SO - 1) / FPS - 0.45 - t_jump_end + 0.45
+        s = mocap.Sequence(fps=FPS); s.add('jump_vertical', start=0.72)
+        s.add('idle_still', start=0.0, end=max(1.0, idle_len), blend=0.45)
+        s.add('shrug', start=0.0, blend=0.4); s.add('idle_still', start=4.0, blend=0.4)
+        return s
+    r, arm, ms, res = J.man(sc, H, heading=90.0, name='HERO', start_frame=F_TAKEOFF - int(0.36 * FPS), seq_fn=hero_seq)
+    K = face_rig.rig_face(ms)
+    men = [(r, arm, ms, res)]
+    rng = random.Random(5)
+    for i in range(24):
+        p = Vector((H.x - 2.0 - i * 1.2 + rng.uniform(-0.4, 0.4), H.y + ((i * 0.618) % 1 - 0.5) * 9.0 + rng.uniform(-0.4, 0.4), 0))
+        off = rng.choice((-1, 0, 0, 1))
+        men.append(J.man(sc, p, heading=90 + rng.uniform(-12, 12), outfit=J.OUTFITS[i % len(J.OUTFITS)], name=f'M{i}',
+                         start_frame=F_TAKEOFF - int(0.36 * FPS) + off, seq_fn=lambda: mocap.Sequence(fps=FPS).add('jump_vertical', start=0.72).add('idle_still', blend=0.45)))
+    # hero face: gritted while crouched, mouth open in the air, calm after, shrug smile on "so yeah"
+    a = K
+    for k in a.values(): k.key(1, 0.0)
+    for n, v in (('brow_down', 1.0), ('lips_part', 0.7), ('mouth_wide', 1.0), ('squint', 0.8)): a[n].key(1, v); a[n].key(F_TAKEOFF - 2, v); a[n].key(F_TAKEOFF + 14, 0.0)
+    a['jaw_open'].key(F_TAKEOFF - 2, 0.0); a['jaw_open'].key(F_TAKEOFF + 3, 0.75); a['jaw_open'].key(F_TAKEOFF + 14, 0.0)
+    for n, v in (('brow_up', 1.0), ('smile', 0.75)): a[n].key(F_SO - 4, 0.0); a[n].key(F_SO + 4, v); a[n].key(F_END, v)
+    sc.frame_set(1)
+    col = gather(sc, 'STREETC')
+    return dict(sc=sc, men=men, arm=arm, meshes=ms, res=res, K=K, headpos={}, col=col, world=sc.world)
+
+def gather(sc, name):
+    """move every object now in the scene's master collection (and loose child collections) into one new collection"""
+    col = bpy.data.collections.new(name)
+    objs = [o for o in sc.collection.all_objects if not any(o.name in c.objects for c in bpy.data.collections if c.name in ('STREETC', 'SPACEC'))]
+    sc.collection.children.link(col)
+    for o in objs:
+        for c in list(o.users_collection): c.objects.unlink(o)
+        col.objects.link(o)
+    return col
+
+class _Holder:
+    def __init__(self, col): self.collection = col; self.world = None
+
+def build_space():
+    real = bpy.context.scene; scol = bpy.data.collections.new('SPACEC'); real.collection.children.link(scol); sc = _Holder(scol)
+    J.space_world(sc); J.space_lights(sc); earth = J.earth(sc); grid = J.atoms(sc)
+    root, piv, plank = J.seesaw(sc)
+    # the pile: tiny copies of the man, posed standing (frame 1 of an idle clip on a temp man)
+    tmp = J.man(sc, Vector((0, -300, 0)), 0.0, name='TMP', seq_fn=lambda: mocap.Sequence(fps=FPS).add('idle_still'))
+    pile = J.people_pile(sc, tmp[2], tmp[1], plank, 1)
+    for o in [tmp[0]] + list(tmp[0].children_recursive): o.hide_render = True
+    small = J.earth(sc, R=3.4, loc=(0, 0, 0)); small.name = 'EARTH2'
+    rng = random.Random(9)
+    kids = sorted(pile.children, key=lambda o: o.location.z)
+    # pile grows on "all eight billion humans" (people drop in, lowest first)
+    for i, o in enumerate(kids):
+        land = Vector(o.location); s0 = o.scale[0]; t = F_ALL + int((fr(8.5) - F_ALL) * i / len(kids))
+        o.location = land + Vector((0, 0, 7)); o.scale = (0.0001,) * 3; o.keyframe_insert('location', frame=t - 1); o.keyframe_insert('scale', frame=t - 1)
+        o.scale = (s0,) * 3; o.keyframe_insert('scale', frame=t)
+        o.location = land; o.keyframe_insert('location', frame=t + 6)
+        # flung up when the Earth slams the other end
+        v = Vector((rng.uniform(-3, 3), rng.uniform(-2, 2), rng.uniform(14, 24)))
+        tf = F_WEIGHS + 2
+        for k in range(0, 40, 3):
+            tt = k / FPS; o.location = land + v * tt + Vector((0, 0, -4.9 * tt * tt))
+            o.rotation_euler = (o.rotation_euler[0] + 0.25 * k / 3 * (1 if i % 2 else -1), o.rotation_euler[1], o.rotation_euler[2])
+            o.keyframe_insert('location', frame=tf + k); o.keyframe_insert('rotation_euler', frame=tf + k)
+        o.location = land; o.keyframe_insert('location', frame=tf - 1)
+    # beam: level -> people end tips down on "weigh" -> slams the other way when the Earth lands
+    piv.rotation_euler = (0, 0, 0); piv.keyframe_insert('rotation_euler', frame=1); piv.keyframe_insert('rotation_euler', frame=F_WEIGH)
+    piv.rotation_euler = (0, -0.20, 0); piv.keyframe_insert('rotation_euler', frame=F_WEIGH + 18); piv.keyframe_insert('rotation_euler', frame=F_WEIGHS)
+    piv.rotation_euler = (0, 0.21, 0); piv.keyframe_insert('rotation_euler', frame=F_WEIGHS + 5)
+    piv.rotation_euler = (0, 0.20, 0); piv.keyframe_insert('rotation_euler', frame=F_WEIGHS + 9)
+    # small Earth drops on "while Earth", lands on "weighs" (rides the +X end afterwards: parented)
+    small.parent = piv; end_local = Vector((12.6, 0, 0.175 + 3.4))
+    small.location = end_local + Vector((0, 0, 40)); small.keyframe_insert('location', frame=F_EARTH2 - 6)
+    small.location = end_local; small.keyframe_insert('location', frame=F_WEIGHS)
+    for fc in small.animation_data.action.fcurves:
+        for kp in fc.keyframe_points: kp.interpolation = 'QUAD'; kp.easing = 'EASE_IN'
+    small.rotation_euler = (0.3, 0, 0); small.keyframe_insert('rotation_euler', frame=F_EARTH2 - 6)
+    small.rotation_euler = (0.3, 0, 0.8); small.keyframe_insert('rotation_euler', frame=F_END)
+    # Earth: slow spin; atoms: the grid shifts a hair on "atom" and settles back
+    earth.rotation_euler = (0.25, 0, 0); earth.keyframe_insert('rotation_euler', frame=1); earth.rotation_euler = (0.25, 0, 0.35); earth.keyframe_insert('rotation_euler', frame=F_END)
+    grid.keyframe_insert('location', frame=F_ATOM - 2); grid.location = J.ATOM_C + Vector((0, 0, 0.08)); grid.keyframe_insert('location', frame=F_ATOM + 3)
+    grid.location = J.ATOM_C; grid.keyframe_insert('location', frame=F_ATOM + 12)
+    for o in [o for o in real.collection.objects]:          # the temp man was imported into the master collection
+        real.collection.objects.unlink(o); scol.objects.link(o)
+    return dict(sc=real, earth=earth, grid=grid, piv=piv, plank=plank, pile=pile, small=small, col=scol, world=sc.world)
+
+# ---------------------------------------------------------------- glow outline on the crowd (by ~2 s), post, from projected vertices
+def glow_amt(f):
+    a, b, c, d = fr(1.55), fr(1.9), fr(2.25), fr(2.55)
+    if f < a or f > d: return 0.0
+    return ss((f - a) / (b - a)) if f < b else (1.0 if f < c else 1 - ss((f - c) / (d - c)))
+def crowd_mask(sc, cam, men, W, Hh):
+    m = Image.new('L', (W, Hh), 0); d = ImageDraw.Draw(m); dg = bpy.context.evaluated_depsgraph_get()
+    for (r, arm, ms, res) in men:
+        for o in ms:
+            oe = o.evaluated_get(dg); me = oe.to_mesh(); mw = o.matrix_world
+            for vi in range(0, len(me.vertices), 5):
+                p = world_to_camera_view(sc, cam, mw @ me.vertices[vi].co)
+                if p.z > 0: x, y = p.x * W, (1 - p.y) * Hh; d.ellipse((x - 2, y - 2, x + 2, y + 2), fill=255)
+            oe.to_mesh_clear()
+    return m.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.MinFilter(3))
+def add_glow(img, mask, amt):
+    if amt <= 0: return img
+    W = img.size[0]; k = max(3, int(W / 540 * 7) | 1)
+    ring = Image.eval(mask.filter(ImageFilter.MaxFilter(k)), lambda v: v) ; inner = mask
+    edge = Image.fromarray(np.clip(np.asarray(ring, np.int16) - np.asarray(inner, np.int16), 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(W / 540 * 2.2))
+    a = np.asarray(edge, np.float32)[..., None] / 255 * amt
+    col = np.array([255, 236, 140], np.float32)
+    out = np.asarray(img, np.float32) * (1 - a) + col * a
+    return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8))
+
+# ---------------------------------------------------------------- render
+def main():
+    argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
+    OUT, F0, F1 = argv[0], int(argv[1]), int(argv[2]); os.makedirs(OUT, exist_ok=True)
+    RES = os.environ.get('RES', '540x960'); W, Hh = map(int, RES.split('x'))
+    LIST = os.environ.get('LIST'); rng_ = [int(x) for x in LIST.split(',')] if LIST else range(F0, F1 + 1)
+    todo = [f for f in rng_ if not os.path.exists(f'{OUT}/f{f:04d}.png')]
+    if not todo: print('nothing to do'); return
+    J.su.clear()
+    S = build_street(); P = build_space()
+    sc = S['sc']
+    sc.render.engine = 'BLENDER_EEVEE_NEXT'; sc.render.resolution_x = W; sc.render.resolution_y = Hh; sc.render.resolution_percentage = 100
+    sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'
+    sc.eevee.taa_render_samples = int(os.environ.get('TAA', '16')); sc.render.use_motion_blur = False
+    cam = bpy.data.objects.new('CAM', bpy.data.cameras.new('CAM')); sc.collection.objects.link(cam); sc.camera = cam
+    cam.data.clip_start = 0.02; cam.data.clip_end = 3000
+    tmp = f'{OUT}/_tmp_{F0}'; os.makedirs(tmp, exist_ok=True)
+    for f in todo:
+        imgs = []
+        for seg, wgt in world(f):
+            st = seg.startswith('STREET'); S['col'].hide_render = not st; P['col'].hide_render = st; sc.world = S['world'] if st else P['world']
+            sc.frame_set(f)
+            if seg.startswith('STREET'):
+                S['headpos'][f] = head_of(S, f)
+                loc, tgt, lens = street_cam(S, f, second=(seg == 'STREET2'))
+                set_cam(sc.camera, loc, tgt, lens, roll=0.0)
+                sc.camera.data.dof.use_dof = True; sc.camera.data.dof.focus_distance = max(0.3, (S['headpos'][f] - loc).length - 0.09 if lens >= 40 else (H + Vector((-3, 0, 1)) - loc).length)
+                sc.camera.data.dof.aperture_fstop = 4.5 if lens >= 40 else 8.0
+            else:
+                loc, tgt, lens = space_cam(seg, f); set_cam(sc.camera, loc, tgt, lens); sc.camera.data.dof.use_dof = False
+            sc.render.filepath = f'{tmp}/{seg}.png'; bpy.ops.render.render(write_still=True)
+            im = Image.open(f'{tmp}/{seg}.png').convert('RGB')
+            if seg == 'STREET' and glow_amt(f) > 0: im = add_glow(im, crowd_mask(sc, sc.camera, S['men'], W, Hh), glow_amt(f))
+            imgs.append((im, wgt))
+        im = imgs[0][0] if len(imgs) == 1 else Image.blend(imgs[0][0], imgs[1][0], imgs[1][1])
+        im.save(f'{OUT}/f{f:04d}.png'); print('FRAME', f, flush=True)
+
+if __name__ == '__main__':
+    main(); os._exit(0)
