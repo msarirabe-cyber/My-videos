@@ -265,11 +265,11 @@ def cameras(ctx):
         (g['DN'] + 2, Vector((0.02, 0.10, 0.17)), fe2, 24),      # up between them to her face: she yanks, can't get free      # glide up her pinned leg to her: she yanks, can't get free
         (g['WH'] - 2, Vector((-0.10, 0.06, 0.07)), fe2 + Vector((0, 0, 0.05)), 22),         # low behind him looking up: she rises, bigger
         (g['BIG'] + 12, Vector((-0.13, 0.05, 0.06)), fe2 + Vector((0, 0, 0.12)), 22),
-        (g['G'] + 6, G0 + Vector((0.02, -0.12, 0.25)), G0, 26),                          # top-down macro: her two front legs pinch his leg    # side-on: her front legs clamp his leg and lift it
+        (g['G'], Vector((0.05, -0.80, 0.80)), G0, 26),                             # crane up and over
+        (g['G'] + 10, G0 + Vector((0.02, -0.12, 0.25)), G0, 26),                          # top-down macro: her two front legs pinch his leg    # side-on: her front legs clamp his leg and lift it
         (g['LIFT1'], G + Vector((0.04, -0.20, 0.20)), G, 27),                              # ...and lift it off her foot
-        (g['AND'] + 2, G + Vector((0.06, -0.32, 0.06)), G + Vector((-0.04, 0, 0.0)), 26),    # side: tug... tug...
-        (g['PULL'] + 6, Vector((0.18, -0.95, 0.24)), Vector((-0.10, -0.15, 0.17)), 28),   # side profile: whole leg, tug tug POP
-        (POP + 8, Vector((0.20, -1.40, 0.28)), Vector((-0.04, -0.15, 0.14)), 30),
+        (g['AND'] + 2, Vector((0.05, -0.42, 1.30)), Vector((0.05, -0.08, 0.10)), 27),        # top-down: both of them, his leg stretched between - tug, tug, POP
+        (POP + 8, Vector((0.08, -0.40, 1.22)), Vector((0.05, -0.08, 0.10)), 25),
         (g['WALK'] + 14, Vector((0.55, -1.90, 0.55)), Vector((0.55, 0.0, 0.15)), 32),      # she walks off free
         (END, Vector((0.55, -1.80, 0.12)), Vector((0.25, -0.95, 0.04)), 28),   # low: his leg twitching in front, him behind
     ]
