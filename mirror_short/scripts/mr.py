@@ -49,10 +49,21 @@ def setup_set():
     # the mirrored room: linked duplicates reflected across the mirror plane (the glass itself is not duplicated)
     mroot = bpy.data.objects.new('SET_mirrored', None); bpy.context.scene.collection.objects.link(mroot)
     mset = []
+    # the mirrored room must only exist BEHIND the mirror (y < MIRROR_Y): copies of things that lie behind the wall
+    # would land in the real room, so they are skipped, and copies that straddle the plane are cut at it
+    big = bpy.data.objects.new('REAL_SIDE_CUT', bpy.data.meshes.new('REAL_SIDE_CUT')); bpy.context.scene.collection.objects.link(big)
+    bmc = bmesh.new(); bmesh.ops.create_cube(bmc, size=1.0); bmc.to_mesh(big.data); bmc.free()
+    big.scale = (40, 12, 40); big.location = (3.6, MIRROR_Y + 0.004 + 6, 1.4); big.hide_render = True; big.hide_viewport = True
     for o in setm:
         if o.name == MIRROR_GLASS: continue
+        lo_, hi_ = bbox([o])
+        if hi_.y <= MIRROR_Y + 0.004: continue                       # entirely behind the mirror wall
         d = o.copy(); d.parent = None; bpy.context.scene.collection.objects.link(d)
         d.matrix_world = REFL @ o.matrix_world; mset.append(d)
+        if lo_.y < MIRROR_Y + 0.004:                                  # straddles: cut off the part now on the real side
+            for md in list(d.modifiers):
+                if md.name == 'mirror_hole': d.modifiers.remove(md)
+            m = d.modifiers.new('real_side_cut', 'BOOLEAN'); m.operation = 'DIFFERENCE'; m.object = big; m.solver = 'FAST'
     bpy.context.view_layer.update()
     return dict(root=root, set=setm, mset=mset, glass=glass, floor_z=0.0)
 
