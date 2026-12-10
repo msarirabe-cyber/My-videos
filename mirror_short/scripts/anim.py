@@ -134,7 +134,7 @@ for f, e in ((fr(6.9), 4.0), (fr(7.35), 4.0), (fr(8.1), 0.25)):
     ne.inputs[1].default_value = e; ne.inputs[1].keyframe_insert('default_value', frame=f)
 for o in brain:
     parent_to_head(o)
-    for f, h in ((1, True), (fr(6.85), False), (fr(9.0), True)): o.hide_render = h; o.keyframe_insert('hide_render', frame=f)
+    for f, h in ((1, True), (fr(6.85), False), (fr(8.6), True)): o.hide_render = h; o.keyframe_insert('hide_render', frame=f)
 
 # ---------------- "ugly face": warp the real face (big nose, droopy jaw, one eye higher) on "like your ugly face"
 sc.frame_set(fr(9.8)); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
@@ -184,9 +184,9 @@ K = [
  (2.35, lambda f: BULB + Vector((0.06, 0.42, 0.24)), lambda f: H(f) + Vector((0, -0.35, -0.45)), 20),   # up behind the bulb
  (2.95, lambda f: CLOCK_C + Vector((0.28, 0.62, -0.05)), lambda f: CLOCK_C + Vector((0.0, 0.02, 0)), 34),   # the clock
  (3.45, lambda f: CLOCK_C + Vector((0.24, 0.52, -0.04)), lambda f: CLOCK_C + Vector((0.0, 0.02, 0)), 36),
- (3.95, lambda f: H(f) + Vector((0.17, 0.24, 0.05)), lambda f: HR(f) + Vector((0, 0, 0.0)), 50),   # into the mirror: creepy face
- (5.00, lambda f: H(f) + Vector((0.13, 0.22, 0.05)), lambda f: HR(f), 46),          # pull back a little: him + the creepy reflection
- (6.10, lambda f: H(f) + Vector((0.18, 0.30, 0.07)), lambda f: HR(f), 42),
+ (3.95, lambda f: H(f) + Vector((0.21, 0.24, 0.05)), lambda f: HR(f) + Vector((0, 0, 0.0)), 50),   # into the mirror: creepy face
+ (5.00, lambda f: H(f) + Vector((0.23, 0.24, 0.05)), lambda f: HR(f), 46),          # pull back a little: him + the creepy reflection
+ (6.10, lambda f: H(f) + Vector((0.25, 0.32, 0.07)), lambda f: HR(f), 42),
  (6.85, lambda f: H(f) + Vector((0.56, 0.06, 0.04)), lambda f: H(f) + Vector((0, -0.02, 0)), 35),   # wrap round to his side: X-ray profile
  (7.40, lambda f: H(f) + Vector((0.36, 0.0, 0.03)), lambda f: H(f) + Vector((0, -0.02, 0.0)), 35),   # push in: the brain
  (8.25, lambda f: H(f) + Vector((0.31, 0.0, 0.03)), lambda f: H(f) + Vector((0, -0.02, 0.0)), 37),
