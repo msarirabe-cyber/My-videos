@@ -48,7 +48,9 @@ def retro_tv():
     for o in objs:
         if o.parent is None: o.parent = root
     bpy.context.view_layer.update()
-    meshes = [o for o in objs if o.type == 'MESH']
+    for o in objs:
+        if o.name.startswith('Text'): o.hide_render = True; o.hide_viewport = True     # the model's little brand-name text: no text on screen
+    meshes = [o for o in objs if o.type == 'MESH' and not o.hide_render]
     scr = next(o for o in meshes if o.name.startswith('Cube_001_screen'))
     lo, hi = bbox(meshes); c = (lo + hi) / 2
     sc_ = (bbox([scr])[0] + bbox([scr])[1]) / 2
