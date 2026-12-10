@@ -46,9 +46,12 @@ env[:int(2.8 * SR)] = 1; env[int(13.9 * SR):] = 1; env = np.convolve(env, np.one
 SFX[:, 0] += amb * env; SFX[:, 1] += np.roll(amb, 700) * env
 # crowd crouch: shuffling feet; then many push-offs (spread a few ms) + a big landing thud
 for k in range(10): put(SFX, whoosh(0.08, 800, 5000), 0.15 + 0.05 * k, 0.04, -0.6 + 0.12 * k)
-put(SFX, whoosh(0.35, 200, 2500), T_OFF - 0.08, 0.18)
-for k in range(14): put(SFX, thud(0.25, 90 + 4 * k), T_LAND + rng.uniform(-0.05, 0.06), 0.09, rng.uniform(-0.6, 0.6))
-put(SFX, thud(0.5, 55), T_LAND, 0.35)
+# camera: crane up over the crowd, then the dive to the ground
+put(SFX, whoosh(0.45, 400, 4000), 0.18, 0.10, 0.3); put(SFX, whoosh(0.5, 250, 2500), ft(22) - 0.05, 0.13, -0.3)
+# the push-off (everyone at once: many soft thumps a few ms apart), then the slow-motion rise: a deep slowed whoom
+for k in range(14): put(SFX, thud(0.22, 95 + 4 * k), T_OFF + rng.uniform(-0.04, 0.04), 0.08, rng.uniform(-0.6, 0.6))
+put(SFX, thud(0.45, 60), T_OFF, 0.28)
+put(SFX, band(rng.standard_normal(int(1.1 * SR)), 60, 400) * np.sin(np.linspace(0, np.pi, int(1.1 * SR))) ** 2, T_OFF + 0.05, 0.22)
 # crane into the sky, into space: rising whoosh + space hush
 put(SFX, whoosh(1.0, 300, 3500), 1.95, 0.12)
 hush = band(rng.standard_normal(N), 40, 300) * 0.02; senv = np.zeros(N); senv[int(2.6 * SR):int(13.9 * SR)] = 1
