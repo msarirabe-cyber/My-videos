@@ -92,10 +92,10 @@ def space_cam(seg, f):
         return path(keys, f)
     c = J.SEESAW_C                                                                                # SEESAW
     keys = [(DIS[2][2], c + Vector((-9, -12, 4.5)), c + Vector((-11, 0, 4.0)), 30),                # the people end, where the pile grows
-            (F_WEIGH, c + Vector((-6, -22, 6.5)), c + Vector((-8, 0, 3.5)), 30, eo),                  # pull back as the pile grows
-            (F_EARTH2, c + Vector((4, -32, 9.0)), c + Vector((3, 0, 5.0)), 30),                      # slide along the beam to the empty end
-            (F_TRILLION, c + Vector((2, -38, 7.0)), c + Vector((0, 0, 6.0)), 28, eo),
-            (DIS[3][3], c + Vector((-4, -38, 12.0)), c + Vector((-8, 0, 14.0)), 28)]                 # follow the flung pile up
+            (F_WEIGH, c + Vector((-8, -24, 6.0)), c + Vector((-9.5, 0, 3.5)), 30, eo),                # pull back as the pile grows; it tips down
+            (fr(11.3), c + Vector((-3, -44, 8.0)), c + Vector((-3, 0, 3.0)), 30),                     # keep pulling out: the whole seesaw
+            (F_TRILLION, c + Vector((2, -54, 10.0)), c + Vector((1, 0, 5.0)), 30),                    # the Earth drops onto the empty end, slam
+            (DIS[3][3], c + Vector((-2, -54, 16.0)), c + Vector((-6, 0, 14.0)), 30)]                  # tilt up after the flung pile
     return path(keys, f)
 
 # ---------------------------------------------------------------- build
