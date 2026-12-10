@@ -103,11 +103,11 @@ def build_street():
     J.street(sc)
     def hero_seq():
         # jump from the crouch -> stand (idle) -> CMU shrug on "So yeah" -> idle
-        t0 = (F_TAKEOFF - int(0.36 * FPS) - 1) / FPS; t_jump_end = t0 + (2.7 - 0.72)
-        idle_len = (F_SO - 1) / FPS - 0.45 - t_jump_end + 0.45
+        Fs = F_TAKEOFF - int(0.36 * FPS)                         # the sequence's first frame (times below are relative to it)
+        idle_len = (F_SO - 8 - Fs) / FPS - (2.7 - 0.72) + 0.45 + 0.4   # shrug starts ~8 frames before "So"
         s = mocap.Sequence(fps=FPS); s.add('jump_vertical', start=0.72)
         s.add('idle_still', start=0.0, end=max(1.0, idle_len), blend=0.45)
-        s.add('shrug', start=0.0, blend=0.4); s.add('idle_still', start=4.0, blend=0.4)
+        s.add('shrug_2', start=0.0, blend=0.4); s.add('idle_still', start=4.0, blend=0.4)
         return s
     r, arm, ms, res = J.man(sc, H, heading=90.0, name='HERO', start_frame=F_TAKEOFF - int(0.36 * FPS), seq_fn=hero_seq)
     K = face_rig.rig_face(ms)

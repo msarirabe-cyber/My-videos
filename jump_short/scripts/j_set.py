@@ -33,18 +33,26 @@ def street(sc):
         before = set(bpy.data.objects); bpy.ops.wm.usd_import(filepath=p, scale=0.1)
         objs += [o for o in bpy.data.objects if o not in before]
     # shop signs carry real-looking words: no text on screen -> plain colour on any sign material
-    # the shop textures carry painted sign words: sample them on a coarse UV grid so no letters survive
+    # the shop textures carry painted sign words (FURNITURE, HAIR SALON, ...): no text on screen -> repaint the sign band
+    # (lower ~48% of each shop texture) as plain colour panels, and blur the window part so poster text can't be read
+    from PIL import Image as _I, ImageFilter as _F
     done = set()
     for o in objs:
         if o.type != 'MESH': continue
-        for s in o.material_slots:
-            m = s.material
-            if not m or not m.name.startswith('Shops') or m.name in done or not m.use_nodes: continue
-            done.add(m.name); nt = m.node_tree
-            for tx in [n for n in nt.nodes if n.type == 'TEX_IMAGE']:
-                uv = nt.nodes.new('ShaderNodeUVMap'); mul = nt.nodes.new('ShaderNodeVectorMath'); mul.operation = 'MULTIPLY'; mul.inputs[1].default_value = (36, 36, 1)
-                fl = nt.nodes.new('ShaderNodeVectorMath'); fl.operation = 'FLOOR'; dv = nt.nodes.new('ShaderNodeVectorMath'); dv.operation = 'DIVIDE'; dv.inputs[1].default_value = (36, 36, 1)
-                nt.links.new(uv.outputs[0], mul.inputs[0]); nt.links.new(mul.outputs[0], fl.inputs[0]); nt.links.new(fl.outputs[0], dv.inputs[0]); nt.links.new(dv.outputs[0], tx.inputs['Vector'])
+        for sl in o.material_slots:
+            m = sl.material
+            if not m or not m.name.startswith('Shops') or not m.use_nodes: continue
+            for tx in [n for n in m.node_tree.nodes if n.type == 'TEX_IMAGE' and n.image and n.image.name not in done]:
+                im = tx.image; done.add(im.name); w, h = im.size
+                px = np.empty(w * h * 4, np.float32); im.pixels.foreach_get(px); a_ = px.reshape(h, w, 4)   # row 0 = bottom
+                pil = _I.fromarray((np.clip(a_[::-1, :, :3], 0, 1) * 255).astype(np.uint8))                    # top-down
+                top = pil.crop((0, 0, w, int(h * 0.52))).filter(_F.GaussianBlur(w / 64)); out = pil.copy(); out.paste(top, (0, 0))
+                band = np.asarray(pil.crop((0, int(h * 0.52), w, h)), np.float32)
+                for k in range(4):                    # four flat panels, each the band's own average colour there
+                    x0, x1 = k * w // 4, (k + 1) * w // 4; col = band[:, x0:x1].reshape(-1, 3).mean(0)
+                    band[:, x0:x1] = col * 0.85 + band[:, x0:x1].mean(axis=(0, 1)) * 0.15
+                out.paste(_I.fromarray(band.astype(np.uint8)).filter(_F.GaussianBlur(w / 128)), (0, int(h * 0.52)))
+                b_ = np.asarray(out, np.float32)[::-1] / 255; a_[:, :, :3] = b_; im.pixels.foreach_set(a_.ravel()); im.update()
     me = bpy.data.meshes.new('ground'); me.from_pydata([(-400, -400, -0.02), (400, -400, -0.02), (400, 400, -0.02), (-400, 400, -0.02)], [], [(0, 1, 2, 3)])
     g = link(bpy.data.objects.new('GROUND', me), sc); g.data.materials.append(mat('asphalt', (0.12, 0.12, 0.13), 0.9))
     w = bpy.data.worlds.new('DAY'); sc.world = w; w.use_nodes = True; nt = w.node_tree
