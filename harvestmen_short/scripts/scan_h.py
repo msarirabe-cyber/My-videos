@@ -1,5 +1,5 @@
 """harvestmen_short geometry scan, every frame (reuses the crush scan_c.py approach: BVH face overlap on evaluated meshes).
-Checks: (1) any leg part vs any body (the other harvestman's body, and his own body for shin/knee/tip),
+Checks: (1) any leg part vs any body (the other harvestman's body, and its own body for every section but the first),
 (2) nothing below the floor (z < -2 mm), (3) leg-vs-leg overlaps between the two animals (reported; intended contact only in the grip/grab windows).
 usage: scan_h.py -- OUT.json [F0 F1]"""
 import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -15,14 +15,13 @@ def legparts(H, own_ok):
     out = []
     for L in H.legs.values():
         for m in L['meshes']:
-            if m.name.endswith('_coxa'): continue
-            out.append((m, m.name.endswith(('_shin', '_knee', '_tip')) if own_ok else True))
+            out.append((m, (not m.name.endswith('_first')) if own_ok else True))      # first section starts inside its socket ball (see below)
     return out
-grip = set(range(1, fr(T['bigger']) + 10)) | set(range(fr(T['she_grabs']), fr(T['walks']) + 2))
+grip = set(range(FR_['H'], FR_['WALK'] + 2))     # intended contact: his legs pin hers, her legs clamp his
 res = {}; fs = range(R[0] if R else 1, (R[1] if R else END) + 1)
 for f in fs:
     sc.frame_set(f); dg = bpy.context.evaluated_depsgraph_get(); r = dict(leg_vs_body=0, below_floor=0, leg_vs_leg=0, min_z=9.0, hits=[])
-    bodies = {H.tag: [tree(o, dg)[0] for o in H.body_meshes if 'pupil' not in o.name and 'lid' not in o.name] for H in (M, F)}
+    bodies = {H.tag: [(o.name, tree(o, dg)[0]) for o in H.body_meshes if 'pupil' not in o.name and 'lid' not in o.name] for H in (M, F)}
     legs = {}
     for H in (M, F):
         for m, own in legparts(H, True):
@@ -31,9 +30,11 @@ for f in fs:
             r['min_z'] = min(r['min_z'], tree(o, dg)[1])
     for n, (tag, T_, own) in legs.items():
         for btag, bts in bodies.items():
-            if btag == tag and not own: continue
-            for bt in bts:
-                if T_.overlap(bt): r['leg_vs_body'] += 1; r['hits'].append(f'{n} x {btag}body')
+            for bn, bt in bts:
+                if btag == tag and not own:      # a first section may only touch its own socket ball and the belly it grows out of
+                    side, i = n.split('_leg')[1][0], int(n.split('_leg')[1][1])
+                    if bn.endswith(SOCKET_SPH[(side, i)]) or bn.endswith('LowerBody'): continue
+                if T_.overlap(bt): r['leg_vs_body'] += 1; r['hits'].append(f'{n} x {bn}')
     mlegs = [v[1] for v in legs.values() if v[0] == 'M']; flegs = [v[1] for v in legs.values() if v[0] == 'F']
     r['leg_vs_leg'] = sum(1 for a_ in mlegs for b_ in flegs if a_.overlap(b_))
     r['below_floor'] = int(r['min_z'] < -0.002); r['grip_window'] = f in grip; r['min_z'] = round(r['min_z'], 4)

@@ -211,7 +211,7 @@ def forest_set():
     bm = bmesh.new(); bmesh.ops.create_grid(bm, x_segments=20, y_segments=20, size=10)
     uv = bm.loops.layers.uv.new()
     for fc in bm.faces:
-        for l in fc.loops: l[uv].uv = ((l.vert.co.x + 10) / 7.0, (l.vert.co.y + 10) / 7.0)
+        for l in fc.loops: l[uv].uv = ((l.vert.co.x + 10) / 3.0, (l.vert.co.y + 10) / 3.0)
     fl = obj_from_bm(bm, 'FLOOR', mat('floor', (1, 1, 1), 0.9, img=f'{PH}/forest_leaves_02/forest_leaves_02_Diffuse.jpg')); objs.append(fl)
     def place(name, loc, rot, scale):
         os_ = load_gltf(f'{PH}/{name}/{name}.gltf'); r = empty(name.upper() + '_R'); r.location = loc; r.rotation_euler = [math.radians(v) for v in rot]; r.scale = (scale,) * 3
