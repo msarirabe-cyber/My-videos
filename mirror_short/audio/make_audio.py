@@ -81,12 +81,16 @@ wr(T + '/premix.wav', MIX / (np.abs(MIX).max() + 1e-9) * 0.95)
 def lufs(p):
     e = subprocess.run(['ffmpeg', '-hide_banner', '-i', p, '-af', 'ebur128', '-f', 'null', '-'], capture_output=True, text=True).stderr
     return float(re.findall(r'I:\s+(-?[\d.]+) LUFS', e)[-1])
-g = -9.0 - lufs(T + '/premix.wav')
-for _ in range(6):
+g = -6.5 - lufs(T + '/premix.wav')
+for _ in range(8):
     subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', T + '/premix.wav', '-af',
-                    'acompressor=threshold=-20dB:ratio=3:attack=5:release=90:makeup=1,volume=%.2fdB,alimiter=limit=0.891:attack=2:release=50:level=false' % g,
+                    'acompressor=threshold=-26dB:ratio=5:attack=4:release=80:makeup=1,volume=%.2fdB,alimiter=limit=0.944:attack=2:release=50:level=false' % g,
                     '-ar', '44100', '-ac', '2', OUT], check=True)
     li = lufs(OUT); print('loudness %.1f LUFS' % li)
-    if abs(li + 9.0) < 0.4: break
-    g += -9.0 - li
+    if abs(li + 6.5) < 0.4: break
+    g += -6.5 - li
 print('wrote', OUT, 'voice ends', round(len(V) / SR, 2))
+# owner 2026-12-10 "Louder": final push to about -6 LUFS
+subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', OUT, '-af', 'volume=1.5dB,alimiter=limit=0.8:attack=3:release=50:level=false',
+                '-ar', '44100', '-ac', '2', OUT + '.tmp.wav'], check=True); os.replace(OUT + '.tmp.wav', OUT)
+print('final loudness %.1f LUFS' % lufs(OUT))
