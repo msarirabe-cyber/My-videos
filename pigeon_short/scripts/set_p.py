@@ -6,7 +6,7 @@ from mathutils import Vector, Matrix
 VID = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 A = os.path.join(os.path.dirname(VID), 'assets')
 POSTERS = {'Object_26': 0, 'Object_27': 1, 'Object_28': 2, 'Object_29': 3, 'Object_17': 4}   # real movie posters (text, brands) -> generic art (owner OK 2026-12-10)
-HIDE = ['Object_3']                                     # the room's flat TV (shows a streaming-service screen)
+HIDE = ['Object_3', 'Object_14', 'Object_25']      # the room's flat TV (streaming-service screen), game console (real logo), small photo frame
 RUG_Z = 0.0572; CAB_TOP = 0.769                         # rug top, TV cabinet top
 TV_W = 0.62                                             # retro TV width (m)
 TV_POS = Vector((1.98, -4.66, CAB_TOP))
@@ -64,7 +64,7 @@ def retro_tv():
     return root, meshes, scr
 
 
-def tv_screen(scr, image, strength=4.0):
+def tv_screen(scr, image, strength=1.0):
     """put a picture (bpy image) on the TV screen as a glowing picture; returns the image node so a video can swap frames"""
     m, t = img_mat('TV_PICTURE', image, emit=strength)
     scr.data.materials.clear(); scr.data.materials.append(m)
@@ -79,6 +79,9 @@ def pigeon(pos=PIG_POS, heading=-math.pi / 2):
     for o in list(objs):
         if o.name.startswith('Icosphere'): objs.remove(o); bpy.data.objects.remove(o)
     rig = next(o for o in objs if o.type == 'ARMATURE'); body = next(o for o in objs if o.type == 'MESH' and o.parent == rig)
+    act = rig.animation_data.action if rig.animation_data else None
+    if act:      # the built-in clip also keys the rig OBJECT (snaps it back to the origin every frame) - keep only bone keys
+        for fc in [fc for fc in act.fcurves if not fc.data_path.startswith('pose.bones')]: act.fcurves.remove(fc)
     bpy.context.scene.frame_set(1); bpy.context.view_layer.update()
     head = rig.matrix_world @ rig.pose.bones['Chicken_Head_JawSHJnt'].head; tail = rig.matrix_world @ rig.pose.bones['Chicken_Tail_01_01SHJnt'].head
     fwd = head - tail; fwd.z = 0; a0 = math.atan2(fwd.y, fwd.x)
