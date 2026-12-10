@@ -3,7 +3,7 @@ Video plays at 1.2x -> about 11.6 s output incl. ~0.7 s end frames. One continuo
 Times = voice seconds (output = /1.2).
 
 1  0.0-1.9  "If a mommy long leg doesn't like"   FOCUS: her annoyed face. Frame 1 is already the drama: he is gripping her.
-            Move: start tight on her googly eyes (squinting), pull back to show both. Slimey Films logo pops in.
+            Move: FAST first second (owner): start tight on her eyes and whip back fast to reveal both, landing soft by 1.0 s. No log in the set (owner). Slimey Films logo pops in.
 2  1.9-2.9  "the daddy long leg,"                 FOCUS: him. Glide across to his face, grinning, leaning in.
 3  2.9-6.0  "but the daddy long leg is holding the mommy long legs down,"
             FOCUS: his front legs wrapped around her sensory legs, shaking her. Over-his-shoulder push-in. SUBSCRIBE prompt (output 3.0 s).
