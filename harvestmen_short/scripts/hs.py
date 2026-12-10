@@ -224,10 +224,10 @@ def forest_set():
         for o in os_:
             if o.parent is None: o.parent = r
         bpy.context.view_layer.update(); objs.extend([o for o in os_ if o.type == 'MESH']); return os_
-    place('fern_02', (-2.2, 2.6, 0), (0, 0, 30), 2.5)
-    place('fern_02', (2.9, 1.9, 0), (0, 0, -60), 2.2)
+    place('fern_02', (-2.4, 4.0, 0), (0, 0, 30), 2.5)      # moved back: leaves clear of the legs
+    place('fern_02', (3.6, 2.8, 0), (0, 0, -60), 2.2)
     place('boulder_01', (-1.5, -0.6, -0.02), (0, 0, 40), 0.35)      # a pebble
-    place('dry_branches_medium_01', (1.6, 0.9, 0), (0, 0, 110), 2.0)
+    place('dry_branches_medium_01', (1.6, 2.5, 0), (0, 0, 110), 2.0)      # behind them, clear of her walk
     return objs
 
 def lights():
