@@ -67,7 +67,20 @@ def retro_tv():
 def tv_screen(scr, image, strength=1.0):
     """put a picture (bpy image) on the TV screen as a glowing picture; returns the image node so a video can swap frames"""
     m, t = img_mat('TV_PICTURE', image, emit=strength)
+    b = m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (0, 0, 0, 1)
+    m.node_tree.links.remove(b.inputs['Base Color'].links[0]); b.inputs['Roughness'].default_value = 0.15   # glass: glow only, glossy
     scr.data.materials.clear(); scr.data.materials.append(m)
+    # the screen's own UVs cover only part of the image: re-project the picture flat onto the screen's front face
+    me = scr.data; uv = me.uv_layers.active or me.uv_layers.new()
+    ws = [scr.matrix_world @ v.co for v in me.vertices]
+    root = scr.parent
+    while root and root.parent: root = root.parent
+    fwd = Vector((0, 1, 0)); right = Vector((1, 0, 0))     # the TV faces +Y after retro_tv(); picture x = world +X? (seen from +Y, image right = world -X)
+    xs = [-w_.x for w_ in ws]; zs = [w_.z for w_ in ws]
+    x0, x1, z0, z1 = min(xs), max(xs), min(zs), max(zs)
+    for poly in me.polygons:
+        for li in poly.loop_indices:
+            w_ = ws[me.loops[li].vertex_index]; uv.data[li].uv = ((-w_.x - x0) / (x1 - x0), (w_.z - z0) / (z1 - z0))
     return t
 
 

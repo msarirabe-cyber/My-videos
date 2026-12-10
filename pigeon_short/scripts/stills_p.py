@@ -18,16 +18,16 @@ eye = head() + Vector((0, -0.01, 0.0)); scr_c = sum((set_p.bbox([scr])[i] for i 
 cam = bpy.data.objects.new('CAM', bpy.data.cameras.new('CAM')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.clip_start = 0.01
 SHOTS = [  # name, cam location, look at, lens, focus point  (FOCUS of each)
     ('1_eye_close', eye + Vector((0.10, 0.06, 0.02)), eye, 46, eye),                                     # shot 1 start: pigeon's eye
-    ('2_over_shoulder_tv', set_p.PIG_POS + Vector((0.12, 0.42, 0.30)), scr_c, 35, scr_c),          # shot 2: over its shoulder to the TV
+    ('2_over_shoulder_tv', head() + Vector((0.07, 0.22, 0.05)), scr_c, 35, scr_c),          # shot 2: over its shoulder to the TV
     ('5_our_view_sofa', Vector((1.95, -0.75, 1.10)), scr_c + Vector((0, 0, -0.10)), 30, scr_c),            # shot 5: our view from the sofa
-    ('7_low_side', set_p.PIG_POS + Vector((0.75, 0.10, 0.12)), set_p.PIG_POS + Vector((-0.05, -0.45, 0.22)), 30, head()),   # shot 7: pigeon + TV
+    ('7_low_side', set_p.PIG_POS + Vector((0.55, 0.55, 0.10)), set_p.PIG_POS + Vector((-0.05, -0.55, 0.30)), 26, head()),   # shot 7: pigeon + TV
 ]
 def render(path, w, h):
     sc.render.resolution_x, sc.render.resolution_y = w, h; sc.render.filepath = path; bpy.ops.render.render(write_still=True)
 for look in ('clean', 'ps1'):
     if look == 'ps1':
         objs = [o for o in bpy.data.objects if o.type == 'MESH']
-        ps1.textures(objs, 128); ps1.wobble([o for o in objs if o not in (body,)], 0.004)
+        ps1.textures([o for o in objs if o is not body], 128); ps1.textures([body], 512); ps1.wobble([o for o in objs if o not in (body,)], 0.004)
     for name, loc, at, lens, foc in SHOTS:
         cam.location = loc; cam.rotation_euler = (at - loc).to_track_quat('-Z', 'Y').to_euler(); cam.data.lens = lens
         cam.data.dof.use_dof = (look == 'clean'); cam.data.dof.focus_distance = (foc - loc).length; cam.data.dof.aperture_fstop = 2.8
