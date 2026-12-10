@@ -229,11 +229,13 @@ def main():
     sc.eevee.taa_render_samples = int(os.environ.get('TAA', '16')); sc.render.use_motion_blur = False
     cam = bpy.data.objects.new('CAM', bpy.data.cameras.new('CAM')); sc.collection.objects.link(cam); sc.camera = cam
     cam.data.clip_start = 0.02; cam.data.clip_end = 3000
+    SEESAW_OBJS = [P['piv'].parent] + list(P['piv'].parent.children_recursive)
     tmp = f'{OUT}/_tmp_{F0}'; os.makedirs(tmp, exist_ok=True)
     for f in todo:
         imgs = []
         for seg, wgt in world(f):
             st = seg.startswith('STREET'); S['col'].hide_render = not st; P['col'].hide_render = st; sc.world = S['world'] if st else P['world']
+            for o in SEESAW_OBJS: o.hide_render = seg != 'SEESAW'          # the seesaw set only shows in its own shot
             sc.frame_set(f)
             if seg.startswith('STREET'):
                 S['headpos'][f] = head_of(S, f)
