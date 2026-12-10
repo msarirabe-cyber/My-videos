@@ -24,3 +24,8 @@
 ## Contact sheets
 - Every frame checked at 360x640 on contact sheets (30 per sheet). Found and fixed: a cut-like jump from the face to the
   overhead shot (frames 6-7) and the camera passing through the hero at frames 50-53 - both re-rendered.
+
+## Final
+- outputs/jump_final_clean.mp4: 1080x1920, 15.4 s (1.1x speed), loudness -9.4 LUFS, subtitles + SUBSCRIBE/LIKE pop-ups, Zack D grade.
+- Render times: frames rendered at 540x960 in parallel on helper sessions (about 15-25 min per batch; seesaw frames ~2.3 min each);
+  final encode + subtitles + upscale 3 min.
