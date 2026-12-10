@@ -90,11 +90,11 @@ def space_cam(seg, f):
                 (DIS[2][3], c + Vector((1.4, -4.6, 1.7)), c + Vector((0, 0, -0.6)), 30)]
         return path(keys, f)
     c = J.SEESAW_C                                                                                # SEESAW
-    keys = [(DIS[2][2], c + Vector((-8, -18, 4.0)), c + Vector((-10.5, 0, 3.5)), 30),               # the people end, where the pile grows
-            (F_WEIGH, c + Vector((-5, -34, 7.0)), c + Vector((-6, 0, 3.0)), 30, eo),                 # pull back as the pile grows
-            (F_EARTH2, c + Vector((5, -40, 10.0)), c + Vector((4, 0, 5.0)), 30),                     # slide along the beam to the empty end
-            (F_TRILLION, c + Vector((2, -46, 7.0)), c + Vector((0, 0, 6.0)), 28, eo),
-            (DIS[3][3], c + Vector((-4, -44, 12.0)), c + Vector((-8, 0, 14.0)), 28)]                 # follow the flung pile up
+    keys = [(DIS[2][2], c + Vector((-9, -12, 4.5)), c + Vector((-11, 0, 4.0)), 30),                # the people end, where the pile grows
+            (F_WEIGH, c + Vector((-6, -22, 6.5)), c + Vector((-8, 0, 3.5)), 30, eo),                  # pull back as the pile grows
+            (F_EARTH2, c + Vector((4, -32, 9.0)), c + Vector((3, 0, 5.0)), 30),                      # slide along the beam to the empty end
+            (F_TRILLION, c + Vector((2, -38, 7.0)), c + Vector((0, 0, 6.0)), 28, eo),
+            (DIS[3][3], c + Vector((-4, -38, 12.0)), c + Vector((-8, 0, 14.0)), 28)]                 # follow the flung pile up
     return path(keys, f)
 
 # ---------------------------------------------------------------- build
@@ -172,7 +172,7 @@ def build_space():
     piv.rotation_euler = (0, 0.21, 0); piv.keyframe_insert('rotation_euler', frame=F_WEIGHS + 5)
     piv.rotation_euler = (0, 0.20, 0); piv.keyframe_insert('rotation_euler', frame=F_WEIGHS + 9)
     # small Earth drops on "while Earth", lands on "weighs" (rides the +X end afterwards: parented)
-    small.parent = piv; end_local = Vector((12.6, 0, 0.175 + 3.4))
+    small.parent = piv; end_local = Vector((11.0, 0, 0.25 + 3.4))
     small.location = end_local + Vector((0, 0, 40)); small.keyframe_insert('location', frame=F_EARTH2 - 6)
     small.location = end_local; small.keyframe_insert('location', frame=F_WEIGHS)
     for fc in small.animation_data.action.fcurves:

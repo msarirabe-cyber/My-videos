@@ -140,16 +140,16 @@ ATOM_C = Vector((0, 0, -200))      # the atom grid lives "inside" the Earth's su
 def atoms(sc, n=7, step=1.0):
     nuc = mat('nucleus', (1.0, 0.45, 0.15), 0.3, emit=3.0); cloud = mat('cloud', (0.3, 0.6, 1.0), 0.3, emit=0.9)
     cloud.surface_render_method = 'BLENDED'
-    b = cloud.node_tree.nodes['Principled BSDF']; b.inputs['Alpha'].default_value = 0.22
+    b = cloud.node_tree.nodes['Principled BSDF']; b.inputs['Alpha'].default_value = 0.16
     grid = bpy.data.objects.new('ATOMS', None); link(grid, sc); grid.location = ATOM_C
-    sm = bpy.data.meshes.new('nuc'); bb = bmesh.new(); bmesh.ops.create_uvsphere(bb, u_segments=16, v_segments=8, radius=0.09); bb.to_mesh(sm); bb.free()
-    cm = bpy.data.meshes.new('cld'); bb = bmesh.new(); bmesh.ops.create_uvsphere(bb, u_segments=24, v_segments=12, radius=0.42); bb.to_mesh(cm); bb.free()
+    sm = bpy.data.meshes.new('nuc'); bb = bmesh.new(); bmesh.ops.create_uvsphere(bb, u_segments=16, v_segments=8, radius=0.075); bb.to_mesh(sm); bb.free()
+    cm = bpy.data.meshes.new('cld'); bb = bmesh.new(); bmesh.ops.create_uvsphere(bb, u_segments=24, v_segments=12, radius=0.30); bb.to_mesh(cm); bb.free()
     for me_ in (sm, cm):
         for p in me_.polygons: p.use_smooth = True
     sm.materials.append(nuc); cm.materials.append(cloud)
     for i in range(-n // 2 + 1, n // 2 + 1):
         for j in range(-n // 2 + 1, n // 2 + 1):
-            for k in range(0, 3):
+            for k in range(0, 2):
                 p = Vector((i * step, j * step, -k * step))
                 a = link(bpy.data.objects.new(f'nuc_{i}_{j}_{k}', sm), sc); a.parent = grid; a.location = p
                 c = link(bpy.data.objects.new(f'cld_{i}_{j}_{k}', cm), sc); c.parent = grid; c.location = p
@@ -161,7 +161,7 @@ def seesaw(sc, L=30.0):
     piv = bpy.data.objects.new('PIVOT', None); link(piv, sc); piv.parent = root; piv.location = (0, 0, 3.0)
     wood = mat('plank', (0.45, 0.28, 0.14), 0.55); steel = mat('steel', (0.55, 0.57, 0.6), 0.35, metal=0.9)
     pm = bpy.data.meshes.new('plank'); b = bmesh.new(); bmesh.ops.create_cube(b, size=1.0); b.to_mesh(pm); b.free()
-    plank = link(bpy.data.objects.new('PLANK', pm), sc); plank.parent = piv; plank.scale = (L, 1.6, 0.35); plank.data.materials.append(wood)
+    plank = link(bpy.data.objects.new('PLANK', pm), sc); plank.parent = piv; plank.scale = (L, 2.6, 0.5); plank.data.materials.append(wood)
     bv = plank.modifiers.new('bv', 'BEVEL'); bv.width = 0.08; bv.segments = 3
     tm = bpy.data.meshes.new('fulcrum'); tm.from_pydata([(-1.6, -1.0, 0), (1.6, -1.0, 0), (0, -1.0, 2.82), (-1.6, 1.0, 0), (1.6, 1.0, 0), (0, 1.0, 2.82)], [],
                                                        [(0, 1, 2), (3, 5, 4), (0, 3, 4, 1), (1, 4, 5, 2), (2, 5, 3, 0)])
@@ -169,7 +169,7 @@ def seesaw(sc, L=30.0):
     bv = fu.modifiers.new('bv', 'BEVEL'); bv.width = 0.06; bv.segments = 2
     return root, piv, plank
 
-def people_pile(sc, src_meshes, arm, plank, frame, n=220, end=-1, scale=0.32, seed=3):
+def people_pile(sc, src_meshes, arm, plank, frame, n=240, end=-1, scale=0.5, seed=3):
     """a heap of tiny people on one end of the plank: static copies of one posed man (shared mesh data)"""
     bpy.context.scene.frame_set(frame); dg = bpy.context.evaluated_depsgraph_get()
     parts = []
@@ -186,10 +186,10 @@ def people_pile(sc, src_meshes, arm, plank, frame, n=220, end=-1, scale=0.32, se
     L = plank.scale.x; x0 = end * (L / 2 - 4.0)
     for i in range(n):
         r = 3.2 * math.sqrt(rng.random()); a = rng.random() * 6.283
-        dx, dy = r * math.cos(a), r * math.sin(a) * 0.35
+        dx, dy = r * math.cos(a), r * math.sin(a) * 0.32
         h = max(0.0, 3.6 * (1 - (r / 3.4) ** 2)) * rng.random() ** 0.5
         o = link(bpy.data.objects.new(f'tiny{i}', one), sc); o.parent = heap
-        o.location = (x0 + dx, dy, 0.175 + h); o.rotation_euler = (rng.uniform(-0.5, 0.5), rng.uniform(-0.5, 0.5), rng.random() * 6.283)
+        o.location = (x0 + dx, dy, 0.25 + h); o.rotation_euler = (rng.uniform(-0.5, 0.5), rng.uniform(-0.5, 0.5), rng.random() * 6.283)
         o.scale = (scale,) * 3
     return heap
 
