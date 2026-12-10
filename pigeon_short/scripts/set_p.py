@@ -5,7 +5,7 @@ import bpy, math, os
 from mathutils import Vector, Matrix
 VID = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 A = os.path.join(os.path.dirname(VID), 'assets')
-POSTERS = {}      # owner 2026-12-10: keep the room's own posters (was: Object_26-29 + Object_17 -> generic art)
+POSTERS = {'Object_26': 0, 'Object_27': 1, 'Object_28': 2, 'Object_29': 3, 'Object_17': 4}   # real movie posters (text, brands) -> generic art (owner OK 2026-12-10)
 HIDE = ['Object_3']                                     # the room's flat TV (shows a streaming-service screen)
 RUG_Z = 0.0572; CAB_TOP = 0.769                         # rug top, TV cabinet top
 TV_W = 0.62                                             # retro TV width (m)
