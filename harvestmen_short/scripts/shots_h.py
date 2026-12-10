@@ -8,11 +8,13 @@ from PIL import Image
 WORDS = json.load(open(os.path.join(VID, 'harvestmen_words.json')))
 def tw(word, k=0, end=False):
     hits = [w for w in WORDS if w[2].strip('.,?!').lower() == word.lower()]; return hits[k][1 if end else 0]
-T = dict(no=tw('no', end=True), when=tw('when'), hint=tw('hint'), grabs=tw('grabs'), shakes=tw('shakes'), legs_end=tw('legs', 0, True),
-         but=tw('but'), bigger=tw('bigger'), she_grabs=tw('grabs', 1), legs2_end=tw('legs', 1, True), pops=tw('pops'), off=tw('off', end=True),
-         walks=tw('walks'), free=tw('free', end=True), wiggling=tw('wiggling'), consent=tw('consent'), brutal_end=tw('brutal', end=True))
-END = fr(T['brutal_end'] + 0.95)              # end frames: voice ends ~0.8 s (output 0.66 s at 1.2x) before the last frame
-LOGO0 = fr(T['when'])
+# owner's voice: "If a mommy long leg doesn't like the daddy long leg, but the daddy long leg is holding the mommy long legs down,
+# the mommy long leg, which is bigger, will grab one of daddy long legs' legs and pull it off as mommy long leg goes free."
+T = dict(no=0.9, when=1.88, hint=1.88, grabs=tw('daddy'), shakes=tw('holding'), legs_end=tw('down', end=True),
+         but=tw('the', 2), bigger=tw('which'), she_grabs=tw('grab'), pops=tw('off'), off=tw('off', end=True),
+         walks=11.6, free=tw('free', end=True), wiggling=12.2, consent=12.4, brutal_end=tw('free', end=True))
+END = fr(T['brutal_end'] + 0.85)              # end frames: voice ends ~0.8 s (output 0.66 s at 1.2x) before the last frame
+LOGO0 = 4
 POP = fr(T['pops']) + 1
 
 M_COL = dict(body_col=(0.10, 0.05, 0.02), saddle=(0.05, 0.025, 0.01), leg_col=(0.09, 0.05, 0.022), band=(0.03, 0.015, 0.008))
@@ -63,7 +65,7 @@ def build():
         x -= 0.05 * ss((f - POP) / 4.0)
         return x
     def shake_amp(f):
-        a = 0.55 * (1 - ss((f - fr(T['when'])) / 6.0)) + 0.55 * ss((f - fr(T['no']) - 50) / 6.0) * 0
+        a = 0.5 * (1 - ss((f - fr(T['when'])) / 6.0))
         a += 1.0 * ss((f - fr(T['shakes']) + 2) / 4.0) * (1 - ss((f - fr(T['legs_end']) - 4) / 5.0))
         return a
     def f_x(f):
@@ -73,7 +75,7 @@ def build():
     def f_path(f):
         if f < fWalk: return (f_x(f), 0.0, math.pi)
         u = ss((f - fWalk) / 14.0); hd = math.pi - math.pi * 0.85 * u      # turns away (to the right of the screen) and walks off
-        d = max(0, f - fWalk - 6) * 0.017
+        d = max(0, f - fWalk - 6) * 0.011
         return (f_x(fWalk) + d * math.cos(hd) * -1 * 0 + d, 0.02 * d, hd)
     for f in allf:
         sa = shake_amp(f)
@@ -129,7 +131,7 @@ def build():
     S0, K0, T0 = pops[POP - 1]
     # after the pop the detached leg is rigid: its root and tip move together with her grip, then it drops and twitches
     yank = Vector((0.16, -0.02, 0.05))
-    floor_root = Vector((0.02, -0.26, 0.011)); floor_dir = Vector((0.95, 0.31, 0)).normalized(); span0 = (T0 - S0).length
+    floor_root = Vector((0.15, -0.30, 0.011)); floor_dir = Vector((0.95, -0.30, 0)).normalized(); span0 = (T0 - S0).length
     for f in range(POP, END + 1):
         if f < fDrop:
             d = yank * ss((f - POP) / 5.0); S, Tt = S0 + d, T0 + d
@@ -177,7 +179,7 @@ def build():
     pop = make_pop(); sc.frame_set(POP - 1); pp = LR1['sock_o_orig'].matrix_world.translation.copy()
     for f in (1, POP - 1, POP, POP + 2, POP + 5, POP + 9, POP + 10):
         k = {POP: 0.5, POP + 2: 1.25, POP + 5: 1.0, POP + 9: 0.4}.get(f, 0.0001)
-        pop.scale = (k,) * 3; pop.location = pp + Vector((0.02, -0.02, 0.02)); pop.rotation_euler = (0, math.radians(15 * (f - POP)), 0)
+        pop.scale = (k * 1.8,) * 3; pop.location = pp + Vector((0.02, -0.02, 0.02)); pop.rotation_euler = (0, math.radians(15 * (f - POP)), 0)
         for dp in ('scale', 'location', 'rotation_euler'): pop.keyframe_insert(dp, frame=f)
     M.meshes = M.body_meshes + [m for L in M.legs.values() for m in L['meshes']]
     return dict(sc=sc, M=M, F=F, setobjs=setobjs, pop=pop, det=det)
@@ -190,25 +192,23 @@ def cameras(ctx):
     fBig, fSG, fWalk, fW = fr(T['bigger']), fr(T['she_grabs']), fr(T['walks']), fr(T['wiggling'])
     fe = eyes(F, 1); me = eyes(M, 1)
     grabp = Vector((0.0, -0.13, 0.19)); legfloor = Vector((0.18, -0.21, 0.03))
-    K = [  # frame, cam location, look point, lens   (FOCUS in the comment)
-        (1, fe + Vector((0.20, -0.20, 0.04)), fe, 32),                         # her annoyed face, tight (hook)
-        (fr(1.2), Vector((0.26, -0.70, 0.30)), Vector((0.02, 0.0, 0.17)), 27),    # pull back: his legs shaking her sensory legs
-        (fr(T['no']) + 2, Vector((0.12, -0.62, 0.24)), Vector((0.0, -0.02, 0.17)), 30),
-        (fr(T['hint']), Vector((-0.30, -0.66, 0.26)), Vector((-0.16, 0.0, 0.15)), 30),   # slide to him: the male who won't take the hint
-        (fr(T['grabs']) + 2, Vector((-0.38, -0.52, 0.24)), Vector((-0.06, -0.02, 0.17)), 32), # he lunges and grabs
-        (fr(T['shakes']), Vector((-0.70, -0.20, 0.34)), Vector((0.10, 0.0, 0.17)), 30),    # over his shoulder: shaking her by her sensory legs
-        (fr(T['legs_end']), Vector((-0.58, -0.17, 0.31)), Vector((0.10, 0.0, 0.18)), 33),
-        (fBig, Vector((0.02, -0.46, 0.07)), Vector((0.30, 0.0, 0.25)), 24),        # low angle up at her: she's bigger
-        (fBig + 18, Vector((0.06, -0.44, 0.08)), Vector((0.30, 0.0, 0.26)), 24),
-        (fSG + 4, Vector((0.08, -0.52, 0.22)), grabp, 38),                        # her front legs grab his front leg
-        (fr(T['pops']) - 2, Vector((0.05, -0.44, 0.21)), grabp, 42),
-        (fr(T['pops']) + 8, Vector((-0.02, -0.78, 0.30)), Vector((0.05, -0.05, 0.16)), 30),   # pull back: the pop
-        (fWalk, Vector((0.25, -0.80, 0.28)), Vector((0.30, 0.0, 0.17)), 30),       # she walks away free (follow)
-        (fWalk + 22, Vector((0.65, -0.85, 0.30)), Vector((0.70, 0.0, 0.17)), 30),
-        (fW - 4, Vector((0.10, -0.62, 0.12)), legfloor, 34),                       # the leg wiggling on its own (macro)
-        (fW + 30, Vector((0.14, -0.55, 0.10)), legfloor + Vector((0.0, 0.0, 0.0)), 38),
-        (fr(T['consent']), Vector((0.20, -0.52, 0.12)), Vector((-0.12, -0.08, 0.13)), 32),  # his sad face behind the leg
-        (END, Vector((0.02, -0.40, 0.15)), Vector((-0.20, -0.02, 0.15)), 36),
+    LR = M.legs[('R', 1)]
+    sc.frame_set(fSG + 12); grabp = LR['shin'].matrix_world.translation.lerp(LR['tgt'].matrix_world.translation, 0.42)
+    sc.frame_set(END); legfloor = (ctx['det'].matrix_world.translation + LR['tgt'].matrix_world.translation) / 2
+    K = [  # frame, cam location, look point, lens   (FOCUS in the comment). Camera kept outside the leg spans (legs reach ~0.55 / 0.69 m)
+        (1, fe + Vector((-0.15, -0.12, 0.06)), fe, 30),                          # her annoyed eyes, tight
+        (fr(0.85), Vector((0.05, -1.05, 0.62)), Vector((0.02, 0.0, 0.18)), 22),   # FAST pull-back in the first second: he is holding her
+        (fr(1.9), me + Vector((0.34, -0.60, 0.02)), me, 46),                      # glide to the daddy long leg's face
+        (fr(2.8), me + Vector((0.30, -0.56, 0.03)), me, 50),
+        (fr(3.5), Vector((-0.30, -0.80, 0.62)), Vector((-0.02, -0.02, 0.17)), 24),   # high side view: his front legs holding her sensory legs down, shaking
+        (fr(5.9), Vector((0.10, -0.74, 0.58)), Vector((0.02, -0.02, 0.17)), 27),
+        (fr(7.0), Vector((0.20, -0.80, 0.04)), fe + Vector((0, 0, 0.05)), 26),      # low angle up at her: she is bigger
+        (fr(8.2), Vector((0.24, -0.74, 0.05)), fe + Vector((0, 0, 0.07)), 28),
+        (fr(9.0), Vector((0.05, -1.0, 0.30)), Vector((0.05, -0.05, 0.25)), 24),                  # side on, level: her front legs grab his leg
+        (fr(10.9), Vector((0.06, -0.92, 0.28)), Vector((0.05, -0.05, 0.26)), 28),
+        (fr(11.7), Vector((0.08, -1.22, 0.50)), Vector((0.10, -0.08, 0.18)), 22),   # pull back: the pop
+        (fr(12.6), Vector((0.45, -1.05, 0.48)), Vector((0.55, 0.0, 0.20)), 22),     # she walks away free
+        (END, legfloor + Vector((0.10, -0.62, 0.10)), legfloor + Vector((-0.15, 0.15, 0.04)), 26),   # last image: his leg twitching on the ground, him beside it
     ]
     for f, p, l, lens in K:
         cam.location = p; look.location = l; cam.data.lens = lens
@@ -222,7 +222,8 @@ def cameras(ctx):
 
 def logo(img, f):
     if not (LOGO0 <= f < LOGO0 + 38): return img
-    lg = Image.open(f'{VID}/graphics/logo/logo_{f - LOGO0 + 1:04d}.png').convert('RGBA').resize(img.size, Image.NEAREST)
+    lg0 = Image.open(f'{VID}/graphics/logo/logo_{f - LOGO0 + 1:04d}.png').convert('RGBA').resize((img.size[0] // 2, img.size[1] // 2), Image.NEAREST)
+    lg = Image.new('RGBA', img.size, (0, 0, 0, 0)); lg.paste(lg0, (img.size[0] // 4, -img.size[1] // 10), lg0)      # half size, top of the frame
     return Image.alpha_composite(img.convert('RGBA'), lg).convert('RGB')
 
 if __name__ == '__main__':
