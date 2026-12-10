@@ -24,7 +24,7 @@ def subtitle(im, f):
             W, H = im.size; fn = FONT if f > a else FONT_S
             lw, lh = W // PXS, H // PXS
             lay = Image.new('RGBA', (lw, lh), (0, 0, 0, 0)); d = ImageDraw.Draw(lay); d.fontmode = '1'
-            cx, cy = lw // 2, int(lh * 0.92); t = text.upper()
+            cx, cy = lw // 2, int(lh * 0.74); t = text.upper()
             d.text((cx + 1, cy + 2), t, font=fn, fill=(20, 10, 30, 255), stroke_width=1, stroke_fill=(20, 10, 30, 255), anchor='mm')
             d.text((cx, cy), t, font=fn, fill=(255, 255, 255, 255), stroke_width=1, stroke_fill=(0, 0, 0, 255), anchor='mm')
             A = np.array(lay); A[..., 3] = np.where(A[..., 3] > 0, 255, 0)

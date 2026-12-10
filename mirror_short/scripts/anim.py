@@ -223,6 +223,23 @@ sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = 12; s
 sc.cycles.max_bounces = 3; sc.cycles.transparent_max_bounces = 12; sc.render.use_motion_blur = False
 sc.render.resolution_x, sc.render.resolution_y = 270, 480; sc.render.resolution_percentage = 100
 sc.view_settings.view_transform = 'Standard'; sc.render.image_settings.file_format = 'PNG'
+if MODE == 'proj':                                                   # screen positions for the red circles (circles.py)
+    import json
+    from bpy_extras.object_utils import world_to_camera_view
+    def scr(p, r):
+        c = world_to_camera_view(sc, cam, p); right = cam.matrix_world.to_3x3() @ Vector((1, 0, 0))
+        e = world_to_camera_view(sc, cam, p + right * r)
+        return [c.x, 1 - c.y, abs(e.x - c.x), c.z]
+    out = {}
+    pbH = arm.pose.bones[HB]; sc.frame_set(fr(7.3)); bpy.context.view_layer.update()
+    Lc = (arm.matrix_world @ pbH.matrix).inverted() @ Hc
+    for f in range(1, N + 1):
+        sc.frame_set(f); bpy.context.view_layer.update()
+        bc = arm.matrix_world @ pbH.matrix @ Lc
+        out[f] = {'bulb': scr(BULB, 0.06), 'brain': scr(bc, 0.11),
+                  'face': scr(wpos(arm2, 'Head') + Vector((0, 0, 0.09)), 0.15)}
+    json.dump(out, open(X + '/proj.json', 'w')); print('proj done')
+    os._exit(0)
 if MODE == 'blend':
     bpy.ops.wm.save_as_mainfile(filepath=X + '/mirror.blend')
 else:
