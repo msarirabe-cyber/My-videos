@@ -71,13 +71,13 @@ def street_cam(R, f, second=False):
         # -> rise high over everyone in the air and keep flying up (dissolves into space: Earth)
         face = hd + Vector((0.45, -0.16, 0.02))
         keys = [(1, face, hd + Vector((0, 0, 0.01)), 26),                                             # tight on the gritted face, wide lens
-                (6, hd + Vector((0.55, -0.2, 0.06)), hd + Vector((0, 0, 0.0)), 25),                     # (creeps back on "If")
-                (16, H + Vector((0.5, -0.6, 13.0)), H + Vector((-6.0, 0, 0)), 24, eo),                # crane up: top-down on the crowd
+                (4, hd + Vector((0.55, -0.2, 0.08)), hd + Vector((0, 0, 0.0)), 25),                     # (creeps back on "If")
+                (16, H + Vector((0.5, -0.6, 13.0)), H + Vector((-6.0, 0, 0)), 24, eio),                # crane up: top-down on the crowd
                 (22, H + Vector((1.0, -0.5, 11.5)), H + Vector((-5.5, 0, 0)), 24),                    # creep in
                 (33, H + Vector((2.5, -0.6, 0.30)), H + Vector((-3, 0.3, 1.5)), 22, eio),               # dive to the ground as they jump
                 (47, H + Vector((2.4, -0.5, 1.35)), H + Vector((-4, 0.3, 2.4)), 26),                    # SLOW-MO: rise with him, low angle
-                (60, H + Vector((-3.0, -3.0, 13.0)), H + Vector((-9, 0, 0.5)), 24, eio),                # high over everyone in the air
-                (fr(2.75) + 1, H + Vector((-4.0, -3.5, 24.0)), H + Vector((-10, 0, 0)), 24, lambda u: u)]   # ...still rising into the sky
+                (60, H + Vector((3.0, -3.0, 13.0)), H + Vector((-8, 0, 0.5)), 24, eio),                # high over everyone in the air
+                (fr(2.75) + 1, H + Vector((3.5, -3.5, 24.0)), H + Vector((-9, 0, 0)), 24, lambda u: u)]   # ...still rising into the sky
         loc, tgt, lens = path(keys, f)
         return loc, tgt, lens
     # ending: glide down to the man, he looks down, shrugs; slow push in to the face
