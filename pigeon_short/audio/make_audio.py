@@ -54,7 +54,7 @@ def tv_t(f):
     q = play_frames(f) % 46; i = q if q <= 23 else 46 - q; return i / 23
 def zb(f): return abs(np.sin(tv_t(f) * 3 * np.pi))
 for f in range(2, int(DUR * FPS)):
-    if F_PICT <= f < F_VIDEO2 + 1: continue
+    if F_PICT <= f < F_VIDEO2 + 1 or f >= fr(w('video', 2)): continue
     if zb(f) < 0.2 and zb(f) <= zb(f - 1) and zb(f) < zb(f + 1):       # ground contact = local minimum of the bounce
         inside = IN0 + 2 <= f <= OUT0 + 2
         tt = t(0.09); bnc = np.sin(2 * np.pi * (190 - 70 * tt / 0.09) * tt) * np.exp(-tt * 40)
@@ -76,6 +76,15 @@ for k in range(24): put(SFX, click(2200 + 25 * k, 0.018), ft(F_24 + k), 0.12, -0
 put(SFX, whoosh(0.8, 250, 2200), ft(F_24 + 14), 0.06)
 put(SFX, whoosh(0.9, 300, 2600), ft(OUT0 - 6), 0.08)
 put(SFX, fade(glide(2600, 1200, 0.35) * np.exp(-t(0.35) * 6), 0.01, 0.08), ft(OUT0 + 2), 0.04)
+# shot 6: glide down + dive in on its eye (soft whoosh), the eye blink (tiny wet tick)
+put(SFX, whoosh(1.1, 250, 2500), ft(218), 0.08); put(SFX, click(3200, 0.012), ft(252), 0.05)
+# shot 7: pull back; two quick head bobs (short feathery flicks)
+put(SFX, whoosh(0.8, 300, 2800), ft(270), 0.06)
+for b in (279, 291): put(SFX, whoosh(0.12, 1500, 7000), ft(b), 0.10, 0.2)
+# shot 8: to its eye-view; the TV as a slideshow - a projector-like clack on every new still, then the wrap round to its face
+F_SLIDE = fr(w('video', 2)); put(SFX, whoosh(0.9, 300, 2600), ft(316), 0.06)
+for f in range(F_SLIDE, int(DUR * FPS) - 6, 6): put(SFX, click(1400, 0.03), ft(f), 0.10, -0.15)
+put(SFX, whoosh(0.7, 300, 2600), ft(362), 0.06); put(SFX, coo(0.6), ft(fr(w('still')) + 2), 0.10, 0.1)
 # curious bed: soft marimba-ish plucks, 100 bpm, low
 bpm = 100; beat = 60 / bpm
 def pluck(f, d=0.35):

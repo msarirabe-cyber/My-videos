@@ -21,7 +21,7 @@ def eio(u): u = max(0.0, min(1.0, u)); return u * u * u * (u * (6 * u - 15) + 10
 
 # ---------------------------------------------------------------- beats (source frames)
 F_VIDEO = fr(tw('video')); F_PICT = fr(tw('pictures')); F_THIS = fr(tw('this')); F_VIDEO2 = fr(tw('video', 1))
-F_24 = fr(tw('24')); F_WHICH = fr(tw('which')); F_BUT = fr(tw('but')); F_END = fr(tw('pictures', 1, end=True) + 0.85)
+F_24 = fr(tw('24')); F_SLIDE = fr(tw('video', 2)); F_STILL = fr(tw('still')); F_WHICH = fr(tw('which')); F_BUT = fr(tw('but')); F_END = fr(tw('pictures', 1, end=True) + 0.85)
 IN0, IN1 = 98, 102            # dissolve INTO the TV world (room camera fills the screen)
 OUT0, OUT1 = 162, 166         # dissolve back OUT to the room
 def world(f):
@@ -42,7 +42,8 @@ def play_frames(f):
 def tv_param(f):
     q = play_frames(f) % (2 * (TV_N - 1)); i = q if q <= TV_N - 1 else 2 * (TV_N - 1) - q
     return i / (TV_N - 1)                       # 0..1 along the programme
-def tv_index(f): return int(round(tv_param(f) * (TV_N - 1))) + 1
+def tv_index(f): return int(round(tv_param(f if f < F_SLIDE else F_SLIDE + (f - F_SLIDE) // 6 * 6) * (TV_N - 1))) + 1
+def tv_dark(f): return f >= F_SLIDE and (f - F_SLIDE) % 6 == 0     # slideshow: each still held 6 frames, a short dark blink between
 def ball_xyz(t): return Vector((X0 + (X1 - X0) * t, 4.0, 0.5 + 1.2 * abs(math.sin(t * 3 * math.pi))))
 
 # ---------------------------------------------------------------- the room
@@ -67,7 +68,8 @@ def build_room(look):
             if n.type == 'TEX_IMAGE': n.interpolation = 'Closest'
     bpy.context.view_layer.update()
     lo, hi = set_p.bbox([scr]); scr_c = (lo + hi) / 2; scr_h = hi.z - lo.z
-    return dict(sc=sc, cam=cam, rig=rig, body=body, scr=scr, scr_c=scr_c, scr_h=scr_h, scr_front=hi.y, tvnode=tvnode, tvimgs=tvimgs,
+    emit = scr.active_material.node_tree.nodes['Principled BSDF'].inputs['Emission Strength']
+    return dict(emit=emit, sc=sc, cam=cam, rig=rig, body=body, scr=scr, scr_c=scr_c, scr_h=scr_h, scr_front=hi.y, tvnode=tvnode, tvimgs=tvimgs,
                 tv_meshes=tv_meshes, lights=L)
 
 # ---- pigeon acting (hand-keyed: no mocap exists for birds). Bird head moves are quick snaps (5-6 frames) then holds.
@@ -79,9 +81,20 @@ HEAD_KEYS = [   # frame, roll (deg, + = tilts its head to its right), yaw (deg, 
     (28, 24, 0, 0), (33, 6, -42, 0),        # turns one eye to the screen (pigeons look with one eye) as the camera swings behind it
     (F_PICT - 1, 6, -42, 0), (F_PICT + 5, -20, -10, 4),     # "pictures": snaps its head the other way - puzzled
     (F_PICT + 30, -20, -10, 4), (F_PICT + 36, 14, -30, 0),
-    (150, 14, -30, 0), (156, 20, -8, -4), (400, 20, -8, -4),
+    (150, 14, -30, 0), (156, 20, -8, -4), (236, 20, -8, -4),
+    (241, 4, 15, 0), (300, 4, 15, 0), (305, 10, 0, 0),       # shot 6: turns its eye toward the camera dive; shot 7: back to the TV
+    (F_STILL - 4, 10, 0, 0), (F_STILL + 2, -26, 12, 3), (430, -26, 12, 3),   # shot 8: the big puzzled head tilt at the end
 ]
-BLINKS = [16, 70, 128, 186, 240, 300, 352]
+BLINKS = [16, 70, 128, 186, 252, 330, 396]
+BOBS = [279, 291]          # "twice as fast": two quick pigeon head-bobs (thrust forward 3 frames, hold 2, back 4)
+def thrust(f):
+    v = 0.0
+    for b in BOBS:
+        u = f - b
+        if 0 <= u < 3: v = max(v, ss((u + 1) / 3))
+        elif 3 <= u < 5: v = max(v, 1.0)
+        elif 5 <= u < 9: v = max(v, 1 - ss((u - 4) / 4))
+    return v * 14
 def head_pose(f):
     for (a, ra, ya, na), (b, rb, yb, nb) in zip(HEAD_KEYS, HEAD_KEYS[1:]):
         if a <= f <= b:
@@ -101,7 +114,8 @@ def pose_pigeon(R, f):
         q = Quaternion(bone_axis(rig, pb, up), math.radians(ang_y * w)) @ Quaternion(bone_axis(rig, pb, beak), math.radians(ang_r * w)) \
             @ Quaternion(bone_axis(rig, pb, side), math.radians(-ang_n * w))
         pb.rotation_quaternion = q
-    rot('Chicken_Neck_01_01SHJnt', roll, yaw, nod, 0.25); rot('Chicken_Neck_01_02SHJnt', roll, yaw, nod, 0.35); rot('Chicken_Neck_01_03SHJnt', roll, yaw, nod, 0.40)
+    th = thrust(f)       # bob: lower neck leans forward, top of the neck counter-rotates so the head stays level
+    rot('Chicken_Neck_01_01SHJnt', roll, yaw, nod + th, 0.25); rot('Chicken_Neck_01_02SHJnt', roll, yaw, nod + th, 0.35); rot('Chicken_Neck_01_03SHJnt', roll, yaw, nod - 1.5 * th, 0.40)
     br = 1.2 * math.sin(2 * math.pi * f / 26.0)                                     # breathing (~1 breath/s, small)
     pbs['Chicken_Chest_01_01SHJnt'].rotation_quaternion = Quaternion(bone_axis(rig, pbs['Chicken_Chest_01_01SHJnt'], side), math.radians(br))
     R['body'].data.shape_keys.key_blocks['eye blink'].value = blink(f)
@@ -183,7 +197,7 @@ def room_keys(R):
     eye = head + Vector((0.014, -0.012, -0.012))
     fill_lens = 40.0; d_fill = R['scr_h'] * fill_lens / 36.0 * 0.95
     fill = Vector((sc_.x, R['scr_front'] + d_fill, sc_.z))
-    sofa = Vector((1.95, -0.75, 1.10))
+    sofa = Vector((1.95, -0.75, 1.10)); P = set_p.PIG_POS
     K = [  # frame, camera, look-at, lens, focus, easing of the move INTO this key
         (1, eye + Vector((0.11, 0.035, 0.015)), eye, 46, eye, eo),                                          # 1: tight on its eye
         (28, head + Vector((0.10, 0.22, 0.03)), sc_ + Vector((0.06, 0, -0.42)), 32, sc_, lambda u: 1 - (1 - max(0, min(1, u))) ** 2),   # 1: pull back over its shoulder -> the glowing TV
@@ -197,7 +211,17 @@ def room_keys(R):
         (OUT1, fill, sc_, fill_lens, sc_, lambda u: u),
         (fr(tw('movement')) + 4, sofa, sc_ + Vector((0, 0, -0.10)), 30, sc_, eo),                            # 5: pull back to OUR view from the sofa
         (fr(tw('movement')) + 20, sofa + Vector((0.04, 0.10, 0.0)), sc_ + Vector((0.02, 0, -0.11)), 30, sc_, ss),
+        (250, eye + Vector((0.13, 0.04, 0.02)), eye, 46, eye, eo),                                           # 6: glide down + dive in on its eye
+        (268, eye + Vector((0.11, 0.034, 0.017)), eye, 46, eye, ss),                                         #    slow push, it blinks
+        (292, P + Vector((0.55, 0.55, 0.10)), P + Vector((-0.05, -0.55, 0.30)), 26, head, eo),                # 7: pull back to a low side view, two quick bobs
+        (314, P + Vector((0.60, 0.44, 0.10)), P + Vector((-0.05, -0.62, 0.30)), 26, head, ss),
+        (340, head + Vector((0.045, 0.05, 0.03)), sc_, 38, sc_, eio),                                         # 8: POV beside its eye: the TV as a slideshow
+        (362, head + Vector((0.045, -0.08, 0.03)), sc_, 40, sc_, ss),
+        (378, head + Vector((0.30, -0.06, 0.05)), head, 40, head, eio),                                       #    wrap round to its face
+        (392, head + Vector((0.22, -0.26, 0.0)), head, 40, head, ss),
+        (F_END, head + Vector((0.16, -0.19, 0.0)), head, 46, head, lambda u: u),                             #    ending: slow push on the puzzled tilt
     ]
+    R['eye0'] = eye
     return K, K2
 
 def ball_keys():
@@ -266,6 +290,7 @@ if __name__ == '__main__':
     R = build_room(LOOK); B = build_ball(LOOK)
     KR1, KR2 = room_keys(R); KB = ball_keys()
     W, H = (270, 480) if LOOK == 'ps1' else (540, 960)
+    if os.environ.get('RES'): W, H = map(int, os.environ['RES'].split('x'))      # e.g. 360x640 for the frame check, 720x1280 for the final
     for s in (R['sc'], B['sc']):
         s.render.resolution_x, s.render.resolution_y = W, H; s.render.image_settings.file_format = 'PNG'
         s.render.use_motion_blur = False
@@ -274,13 +299,15 @@ if __name__ == '__main__':
     def render(scene, path):
         scene.render.filepath = path; bpy.ops.render.render(write_still=True, scene=scene.name); return Image.open(path).convert('RGB')
     log = {}
-    for f in range(F0, F1 + 1, STEP):
+    FR_LIST = [int(x) for x in os.environ['FRAMES'].split(',')] if os.environ.get('FRAMES') else range(F0, F1 + 1, STEP)
+    for f in FR_LIST:
         out = f'{OUT}/f_{f:04d}.png'
         if os.path.exists(out): continue
         w = world(f); imgs = {}
         if w[0] in ('room', 'mix'):
             sc = R['sc']; sc.frame_set(f); pose_pigeon(R, f)
             R['tvnode'].image = R['tvimgs'][tv_index(f) - 1]
+            dk = tv_dark(f); R['emit'].default_value = 0.3 if dk else 1.0; R['lights']['tv'].data.energy = 25 if dk else 60
             K = KR1 if f <= IN1 else KR2
             loc, at, lens, foc = path(K, f)
             if f <= 88:      # shots 1-2: aim between the pigeon's head and the screen so BOTH stay in frame (head in the lower foreground)
@@ -289,6 +316,14 @@ if __name__ == '__main__':
                 d = (hd - loc).normalized() * wh + (R['scr_c'] - loc).normalized() * (1 - wh)
                 at = loc + d.normalized().lerp((at - loc).normalized(), ss((f - 66) / 22.0))
                 if f <= 20: foc = hd.lerp(R['scr_c'], ss((f - 8) / 12.0))
+            if 226 <= f <= 276:   # the eye dive follows the live eye (the head turns a little)
+                pb = R['rig'].pose.bones['Chicken_Neck_01_03SHJnt']
+                if 'eye_local' not in R:
+                    sc.frame_set(1); pose_pigeon(R, 1); bpy.context.view_layer.update()
+                    R['eye_local'] = (R['rig'].matrix_world @ pb.matrix).inverted() @ R['eye0']
+                    sc.frame_set(f); pose_pigeon(R, f); bpy.context.view_layer.update()
+                dv = (R['rig'].matrix_world @ pb.matrix @ R['eye_local'] - R['eye0']) * ss((f - 226) / 14.0) * (1 - ss((f - 268) / 8.0))
+                loc = loc + dv; at = at + dv; foc = foc + dv
             set_cam(R['cam'], loc, at, lens, foc)
             bpy.context.view_layer.update()
             im = render(sc, f'{tmp}/r.png')
