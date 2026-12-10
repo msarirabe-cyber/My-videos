@@ -1,11 +1,12 @@
 MIRROR FACES - shot plan (voice at 1.2x, Whisper word times; 9:16, one continuous camera, no cuts)
 Voice: ElevenLabs "Alex" (audio/voice_raw.mp3), 16.0 s -> 13.3 s at 1.2x. Video 14.5 s (voice ends 1.2 s before the end).
 Look: NIGHT - dim bathroom, one weak warm bulb + cold blue moonlight from a window, rim light on the man. PS1 style.
-Owner notes 2026-12-10: shots 2, 3, 4, 6, 8, 9 changed as requested (marked "(owner)").
+Owner notes 2026-12-10: shots 1 (fast first second), 2, 3, 4, 6, 8, 9 changed as requested (marked "(owner)").
 Cast: 1 man (bathroom sink + mirror). Needs: a man model, a bathroom with a mirror (assets: "Bathroom Interior" CC BY).
 
  #  time        words                                         FOCUS                       camera move (13.3)
- 1  0.0-1.7     "If you stare at a mirror"                    the man staring into mirror over-the-shoulder push (1): starts behind his shoulder, pushes toward his reflection
+ 1  0.0-1.7     "If you stare at a mirror"                    the man staring into mirror (owner) FAST first second: camera rushes in from far behind him (0-1.0 s, eased, still sharp, no blur)
+                                                                                          to over his shoulder, then settles into a slow push toward his reflection (1.0-1.7 s)
  2  1.7-2.3     "in a dimly lit room"                         the dim room + bulb         (owner) pull back FROM THE REFLECTION, rise up behind the man, up to the ceiling, ending behind the dim
                                                                                           light bulb (bulb in the foreground, man + mirror below); the bulb flickers once
  3  2.3-3.5     "for 3 minutes straight"                      the wall clock              (owner) zoom/glide down to the CLOCK on the wall, top right next to the mirror; its hands spin fast
