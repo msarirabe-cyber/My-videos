@@ -150,10 +150,10 @@ best = None
 for dz in np.arange(-0.13, 0.03, 0.004):                           # nose tip = the face point nearest the mirror
     p = face_hit(dz)
     if p is not None and p.y > hp.y - 0.2 and (best is None or p.y < best.y): best = p
-NOSE_P = best; print('NOSE', NOSE_P)
+NOSE_P = best; print('NOSE', NOSE_P, 'HEAD', hp)
 hgroup = HB if HB in meshes[0].vertex_groups else None
 warps = []
-for nm, frm, to, rad in (('nose', NOSE_P, NOSE_P + Vector((0, -0.03, -0.006)), 0.04),
+for nm, frm, to, rad in (('nose', NOSE_P, NOSE_P + Vector((0, -0.045, -0.01)), 0.045),
                           ('jaw', NOSE_P + Vector((0, 0.03, -0.085)), NOSE_P + Vector((0, 0.02, -0.115)), 0.06),
                           ('eye', NOSE_P + Vector((0.032, 0.03, 0.035)), NOSE_P + Vector((0.032, 0.03, 0.05)), 0.025)):
     a = bpy.data.objects.new('WARP_%s_from' % nm, None); b = bpy.data.objects.new('WARP_%s_to' % nm, None)
@@ -165,6 +165,10 @@ for nm, frm, to, rad in (('nose', NOSE_P, NOSE_P + Vector((0, -0.03, -0.006)), 0
         for f, s_ in ((fr(9.45), 0.0), (fr(9.75), 1.0), (fr(10.5), 1.0), (fr(10.8), 0.0)):
             w.strength = s_; w.keyframe_insert('strength', frame=f)
 
+ld = bpy.data.lights.new('FACE_FILL', 'AREA'); ld.size = 0.6; ld.color = (1.0, 0.85, 0.7)
+fl = bpy.data.objects.new('FACE_FILL', ld); sc.collection.objects.link(fl)
+fl.location = hp + Vector((0.15, -0.55, -0.25)); fl.rotation_mode = 'QUATERNION'; fl.rotation_quaternion = (hp - fl.location).to_track_quat('-Z', 'Y')
+for f, e in ((fr(8.7), 0.0), (fr(9.2), 6.0), (fr(10.6), 6.0), (fr(11.0), 0.0)): ld.energy = e; ld.keyframe_insert('energy', frame=f)
 # ---------------- camera: one continuous move (PLAN.txt framings), eased
 REFLv = lambda p: REFL @ p
 hp_s = {}
@@ -180,19 +184,20 @@ K = [
  (2.35, lambda f: BULB + Vector((0.06, 0.42, 0.24)), lambda f: H(f) + Vector((0, -0.35, -0.45)), 20),   # up behind the bulb
  (2.95, lambda f: CLOCK_C + Vector((0.28, 0.62, -0.05)), lambda f: CLOCK_C + Vector((0.0, 0.02, 0)), 34),   # the clock
  (3.45, lambda f: CLOCK_C + Vector((0.24, 0.52, -0.04)), lambda f: CLOCK_C + Vector((0.0, 0.02, 0)), 36),
- (3.95, lambda f: H(f) + Vector((0.12, 0.18, 0.04)), lambda f: HR(f) + Vector((0, 0, 0.0)), 50),   # into the mirror: creepy face
+ (3.95, lambda f: H(f) + Vector((0.17, 0.24, 0.05)), lambda f: HR(f) + Vector((0, 0, 0.0)), 50),   # into the mirror: creepy face
  (5.00, lambda f: H(f) + Vector((0.13, 0.22, 0.05)), lambda f: HR(f), 46),          # pull back a little: him + the creepy reflection
  (6.10, lambda f: H(f) + Vector((0.18, 0.30, 0.07)), lambda f: HR(f), 42),
  (6.85, lambda f: H(f) + Vector((0.56, 0.06, 0.04)), lambda f: H(f) + Vector((0, -0.02, 0)), 35),   # wrap round to his side: X-ray profile
  (7.40, lambda f: H(f) + Vector((0.36, 0.0, 0.03)), lambda f: H(f) + Vector((0, -0.02, 0.0)), 35),   # push in: the brain
  (8.25, lambda f: H(f) + Vector((0.31, 0.0, 0.03)), lambda f: H(f) + Vector((0, -0.02, 0.0)), 37),
- (8.85, lambda f: H(f) + Vector((0.0, -0.15, -0.01)), lambda f: HR(f), 30),      # out through his face: his view of the mirror
- (9.35, lambda f: H(f) + Vector((0.0, -0.17, -0.01)), lambda f: HR(f), 33),
+ (8.85, lambda f: H(f) + Vector((0.40, -0.30, 0.02)), lambda f: H(f), 32),       # orbit to his front: the unchanging stare
+ (9.35, lambda f: H(f) + Vector((0.26, -0.34, -0.02)), lambda f: H(f), 30),
  (9.85, lambda f: H(f) + Vector((0.05, -0.24, -0.13)), lambda f: H(f) + Vector((0, 0, -0.02)), 18),   # ugly face: close, low, wide
  (10.55, lambda f: H(f) + Vector((0.03, -0.21, -0.14)), lambda f: H(f) + Vector((0, 0, -0.02)), 18),
- (11.05, lambda f: H(f) + Vector((0.10, 0.10, 0.03)), lambda f: HR(f) + Vector((0, 0, -0.01)), 55),  # reflection close: parts dissolve
- (12.00, lambda f: H(f) + Vector((0.095, 0.07, 0.03)), lambda f: HR(f) + Vector((0, 0, -0.01)), 58),
- (13.30, lambda f: H(f) + Vector((0.085, 0.02, 0.03)), lambda f: HR(f) + Vector((0, 0, -0.01)), 66),  # slow push: the strange face
+ (10.80, lambda f: H(f) + Vector((0.32, -0.02, 0.03)), lambda f: (H(f) + HR(f)) / 2, 40),
+ (11.15, lambda f: H(f) + Vector((0.14, 0.17, 0.04)), lambda f: HR(f) + Vector((0, 0, -0.01)), 56),  # reflection close: parts dissolve
+ (12.00, lambda f: H(f) + Vector((0.13, 0.13, 0.035)), lambda f: HR(f) + Vector((0, 0, -0.01)), 58),
+ (13.30, lambda f: H(f) + Vector((0.12, 0.10, 0.03)), lambda f: HR(f) + Vector((0, 0, -0.01)), 72),  # slow push: the strange face
  (14.50, lambda f: H(f) + Vector((0.30, 0.85, 0.24)), lambda f: HR(f), 30),      # ending: slow pull back
 ]
 def ease_out(u): u = max(0.0, min(1.0, u)); return 1 - (1 - u) ** 3
