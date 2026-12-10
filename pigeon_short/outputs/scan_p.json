@@ -1,0 +1,12 @@
+{
+ "frames": 414,
+ "flagged": [],
+ "checks": {
+  "pigeon_floor": 0,
+  "pigeon_vs_set": 0,
+  "neck_limit": 0,
+  "camera_inside": 0,
+  "ball_floor": 0,
+  "print_floor": 0
+ }
+}
