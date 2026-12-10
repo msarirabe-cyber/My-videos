@@ -28,6 +28,11 @@ F_ATOM = fr(tw('atom')); F_ALL = fr(tw('all')); F_WEIGH = fr(tw('weigh')); F_KIL
 F_EARTH2 = fr(tw('earth', 1)); F_WEIGHS = fr(tw('weighs')); F_TRILLION = fr(tw('trillion')); F_SO = fr(tw('so'))
 F_END = fr(tw('yeah', end=True) + 0.9)
 F_TAKEOFF = fr(1.30)                       # feet leave the ground on "jumped ... at the same time"
+SLOW0, SLOW_RATE = F_TAKEOFF - 6, 0.33
+LIFT = 0.75                                 # extra jump height (m) at the top (owner: "a clearer, higher jump")
+def anim_t(f):
+    """animation time of the opening street at frame f (slow motion from the crouch dip on)"""
+    return f if f <= SLOW0 else SLOW0 + (f - SLOW0) * SLOW_RATE
 # dissolves (frame ranges); between them one world fills the screen
 DIS = [('STREET', 'EARTH', fr(2.45), fr(2.75)), ('EARTH', 'ATOMS', fr(4.55), fr(4.85)),
        ('ATOMS', 'SEESAW', fr(6.45), fr(6.75)), ('SEESAW', 'STREET', fr(13.75), fr(14.1))]
@@ -65,11 +70,8 @@ def street_cam(R, f, second=False):
         keys = [(1, face, hd + Vector((0, 0, 0.03)), 50),                                             # tight on the gritted face
                 (14, hd + Vector((1.6, -0.6, 0.1)), hd + Vector((-1.5, 0, -0.15)), 38),                 # pull back: his face, the crowd behind him
                 (F_TAKEOFF - 3, H + Vector((5.5, -2.4, 1.1)), H + Vector((-7, 0, 1.0)), 24),            # ...out to the crouching street
-                (F_TAKEOFF + 4, H + Vector((8.0, -3.4, 2.2)), H + Vector((-7, 0, 1.9)), 22),           # everyone leaves the ground
-                (fr(2.75), H + Vector((9.0, -4.0, 26.0)), H + Vector((-6, 0, 0)), 20, lambda u: u * u)]  # crane up (accelerates into the sky)
+                (fr(2.75), H + Vector((2.7, -0.35, 0.55)), H + Vector((-4, 0.2, 1.9)), 30, eio)]            # SLOW-MO push in, low, on the crowd in the air
         loc, tgt, lens = path(keys, f)
-        if f > fr(2.0):                                    # look up into the sky as the crane rises
-            u = ss((f - fr(2.0)) / (fr(2.75) - fr(2.0))); tgt = tgt.lerp(loc + Vector((-3, 0, 12)), u * 0.85)
         return loc, tgt, lens
     # ending: glide down to the man, he looks down, shrugs; slow push in to the face
     keys = [(DIS[3][2], H + Vector((7.5, -3.5, 9.0)), H + Vector((-4, 0, 0.5)), 24),
@@ -119,6 +121,14 @@ def build_street():
         off = rng.choice((-1, 0, 0, 1))
         men.append(J.man(sc, p, heading=90 + rng.uniform(-12, 12), outfit=J.OUTFITS[i % len(J.OUTFITS)], name=f'M{i}',
                          start_frame=F_TAKEOFF - int(0.36 * FPS) + off, seq_fn=lambda: mocap.Sequence(fps=FPS).add('jump_vertical', start=0.72).add('idle_still', blend=0.45)))
+    # owner: "a clearer, higher jump" - an extra ballistic lift on top of the mocap jump while the feet are off the ground
+    # (mocap: takeoff ~9 frames, landing ~22 frames after each man's start frame); the landing happens after the
+    # dissolve to space, so the street only shows the rise to the top in slow motion
+    for (r_, arm_, ms_, res_) in men:
+        s0 = res_.frames[0]; t0, t1 = s0 + 9, s0 + 22
+        for k in range(t0 - 1, t1 + 2):
+            u = (k - t0) / (t1 - t0); r_.location.z = LIFT * 4 * u * (1 - u) if 0 <= u <= 1 else 0.0
+            r_.keyframe_insert('location', index=2, frame=k)
     # hero face: gritted while crouched, mouth open in the air, calm after, shrug smile on "so yeah"
     a = K
     for k in a.values(): k.key(1, 0.0)
@@ -194,15 +204,21 @@ def glow_amt(f):
     if f < a or f > d: return 0.0
     return ss((f - a) / (b - a)) if f < b else (1.0 if f < c else 1 - ss((f - c) / (d - c)))
 def crowd_mask(sc, cam, men, W, Hh):
+    """filled silhouettes of the crowd (every triangle projected), so the glow is a clean outline with no holes"""
     m = Image.new('L', (W, Hh), 0); d = ImageDraw.Draw(m); dg = bpy.context.evaluated_depsgraph_get()
+    P = np.array(cam.calc_matrix_camera(dg, x=W, y=Hh)) @ np.array(cam.matrix_world.inverted())
     for (r, arm, ms, res) in men:
         for o in ms:
-            oe = o.evaluated_get(dg); me = oe.to_mesh(); mw = o.matrix_world
-            for vi in range(0, len(me.vertices), 5):
-                p = world_to_camera_view(sc, cam, mw @ me.vertices[vi].co)
-                if p.z > 0: x, y = p.x * W, (1 - p.y) * Hh; d.ellipse((x - 2, y - 2, x + 2, y + 2), fill=255)
+            oe = o.evaluated_get(dg); me = oe.to_mesh(); me.calc_loop_triangles()
+            n = len(me.vertices); co = np.empty(n * 3, np.float32); me.vertices.foreach_get('co', co)
+            co = np.c_[co.reshape(-1, 3), np.ones(n)] @ (P @ np.array(o.matrix_world)).T
+            ok = co[:, 3] > 0.05; xy = co[:, :2] / np.where(ok, co[:, 3], 1)[:, None]
+            xs = (xy[:, 0] * 0.5 + 0.5) * W; ys = (0.5 - xy[:, 1] * 0.5) * Hh
+            tri = np.empty(len(me.loop_triangles) * 3, np.int32); me.loop_triangles.foreach_get('vertices', tri)
+            for a, b, c in tri.reshape(-1, 3):
+                if ok[a] and ok[b] and ok[c]: d.polygon([(xs[a], ys[a]), (xs[b], ys[b]), (xs[c], ys[c])], fill=255)
             oe.to_mesh_clear()
-    return m.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.MinFilter(3))
+    return m
 def add_glow(img, mask, amt):
     if amt <= 0: return img
     W = img.size[0]; k = max(3, int(W / 540 * 7) | 1)
@@ -236,7 +252,9 @@ def main():
         for seg, wgt in world(f):
             st = seg.startswith('STREET'); S['col'].hide_render = not st; P['col'].hide_render = st; sc.world = S['world'] if st else P['world']
             for o in SEESAW_OBJS: o.hide_render = seg != 'SEESAW'          # the seesaw set only shows in its own shot
-            sc.frame_set(f)
+            if seg == 'STREET':
+                g = anim_t(f); sc.frame_set(int(g), subframe=g - int(g))
+            else: sc.frame_set(f)
             if seg.startswith('STREET'):
                 S['headpos'][f] = head_of(S, f)
                 loc, tgt, lens = street_cam(S, f, second=(seg == 'STREET2'))
