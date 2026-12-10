@@ -58,7 +58,7 @@ def build_room(look):
     for pb in rig.pose.bones: pb.rotation_mode = 'QUATERNION'; pb.rotation_quaternion = (1, 0, 0, 0); pb.location = (0, 0, 0)
     L = set_p.lights(rig)
     cam = bpy.data.objects.new('CAM', bpy.data.cameras.new('CAM')); sc.collection.objects.link(cam); sc.camera = cam
-    cam.data.clip_start = 0.01; cam.data.dof.aperture_fstop = 2.8
+    cam.data.clip_start = 0.01; cam.data.dof.aperture_fstop = 4.0
     if look == 'ps1':
         objs = [o for o in bpy.data.objects if o.type == 'MESH']
         ps1.textures([o for o in objs if o not in (body, scr)], 128); ps1.textures([body], 512)
@@ -282,7 +282,14 @@ if __name__ == '__main__':
             sc = R['sc']; sc.frame_set(f); pose_pigeon(R, f)
             R['tvnode'].image = R['tvimgs'][tv_index(f) - 1]
             K = KR1 if f <= IN1 else KR2
-            loc, at, lens, foc = path(K, f); set_cam(R['cam'], loc, at, lens, foc)
+            loc, at, lens, foc = path(K, f)
+            if f <= 88:      # shots 1-2: aim between the pigeon's head and the screen so BOTH stay in frame (head in the lower foreground)
+                hd = R['rig'].matrix_world @ R['rig'].pose.bones['Chicken_Neck_01_03SHJnt'].head
+                wh = (1.0 - 0.58 * eio((f - 1) / 27.0) - 0.07 * ss((f - 28) / 50.0)) * (1 - ss((f - 66) / 22.0))     # hands over to the screen for the push
+                d = (hd - loc).normalized() * wh + (R['scr_c'] - loc).normalized() * (1 - wh)
+                at = loc + d.normalized().lerp((at - loc).normalized(), ss((f - 66) / 22.0))
+                if f <= 20: foc = hd.lerp(R['scr_c'], ss((f - 8) / 12.0))
+            set_cam(R['cam'], loc, at, lens, foc)
             bpy.context.view_layer.update()
             im = render(sc, f'{tmp}/r.png')
             amt = glow_amt(f)
@@ -295,7 +302,11 @@ if __name__ == '__main__':
             B['ball'].location = ball_xyz(tv_param(f)); B['ball'].rotation_euler.y = 6 * tv_param(f)
             for k, c in enumerate(B['cards']):
                 v = card_scale(k, f); c.scale = (max(v, 1e-4),) * 3
-            loc, at, lens, foc = path(KB, f); set_cam(B['cam'], loc, at, lens, foc, 25.65)
+            loc, at, lens, foc = path(KB, f)
+            if f < F_24 + 6:     # inside the programme: the camera softly follows the bouncing ball (smoothed, so turnarounds stay gentle)
+                bx = sum(ball_xyz(tv_param(g_)).x for g_ in range(f - 6, f + 7)) / 13
+                k_ = 0.55 * ss((f - IN0) / 8.0) * (1 - ss((f - (F_24 - 4)) / 10.0)); at = at + Vector((bx * k_, 0, 0)); foc = ball_xyz(tv_param(f))
+            set_cam(B['cam'], loc, at, lens, foc, 25.65)
             imgs['ball'] = render(s, f'{tmp}/b.png')
         if w[0] == 'mix': im = Image.blend(imgs['room'], imgs['ball'], w[1])
         else: im = imgs[w[0]]
