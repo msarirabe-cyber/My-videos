@@ -11,7 +11,7 @@ from PIL import Image, ImageDraw, ImageFont
 FPS = 24; SPEED = 1.2
 SANS = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
 F14 = ImageFont.truetype(SANS, 14); F11 = ImageFont.truetype(SANS, 11)
-STARTS = (3.0, 8.8, 14.4); LEN = 1.7                      # output seconds
+STARTS = (3.0, 9.4, 6.2); LEN = 1.7                      # output seconds: subscribe 3.0, bell 9.4, like 6.2 (harvestmen)
 RED, DRED, GREY, WHITE, BLACK, YEL = (214, 24, 24), (120, 10, 10), (120, 120, 126), (255, 255, 255), (0, 0, 0), (255, 214, 40)
 def src_frame(t_out): return int(round(t_out * SPEED * FPS)) + 1
 def txt(d, xy, s, font, fill=WHITE, sh=BLACK):

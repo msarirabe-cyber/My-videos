@@ -1,0 +1,44 @@
+
+=== FULL VIDEO ===
+measure                                         REF range     OURS  RESULT
+% still frames                              0.07-   2.83     0.60  PASS
+zoom speed median %/s                       7.64-  35.88    17.02  PASS
+zoom speed p90 %/s                         23.92- 178.09   124.10  PASS
+sideways speed median %/s                  13.69-  41.64    24.94  PASS
+sideways speed p90 %/s                     78.68- 195.94   124.63  PASS
+a fast move every (s)                       0.95-   2.11     1.67  PASS
+fast move length (s)                        0.23-   0.60     0.42  PASS
+sharpness in fast moves (x calm)            0.55-   1.21     0.39  TOO LOW
+subject x (0.5=centre)                      0.48-   0.53     0.49  PASS
+subject y (0.35-0.45)                       0.34-   0.45     0.33  TOO LOW
+% calm frames subject in middle third      88.89- 100.00   100.00  PASS
+hard cuts per 30 s                          0.00-   8.82     0.00  PASS
+% time pushing in                          33.36-  70.47    58.93  PASS
+% time pulling back                        17.14-  53.50    32.14  PASS
+speed jitter in calm                        0.44-   1.85     0.94  PASS
+ease REF : 0.54 0.68 0.77 0.82 0.85 0.83 0.80 0.75 0.67 0.53
+ease OURS: 0.51 0.71 0.78 0.83 0.78 0.76 0.76 0.75 0.61 0.44
+cut times: []
+OUT OF RANGE: 2
+
+=== FIRST 4 SECONDS ===
+measure                                         REF range     OURS  RESULT
+% still frames                              0.83-   5.79     0.86  PASS
+zoom speed median %/s                      12.76-  59.22    48.68  PASS
+zoom speed p90 %/s                         24.39- 248.10   157.71  PASS
+sideways speed median %/s                   9.23-  45.23    76.21  TOO HIGH
+sideways speed p90 %/s                     49.15- 155.07   230.85  TOO HIGH
+a fast move every (s)                       0.50-   4.04     2.01  PASS
+fast move length (s)                        0.12-   0.70     1.08  TOO HIGH
+sharpness in fast moves (x calm)            0.47-   4.61     0.32  TOO LOW
+subject x (0.5=centre)                      0.48-   0.52     0.49  PASS
+subject y (0.35-0.45)                       0.26-   0.45     0.30  PASS
+% calm frames subject in middle third      92.31- 100.00   100.00  PASS
+hard cuts per 30 s                          0.00-   7.43     0.00  PASS
+% time pushing in                           8.26-  82.64    60.34  PASS
+% time pulling back                        16.53-  90.08    37.07  PASS
+speed jitter in calm                        0.57-  11.03     0.82  PASS
+ease REF : 0.55 0.68 0.81 0.83 0.86 0.85 0.80 0.75 0.67 0.57
+ease OURS: 0.35 0.70 0.68 0.60 0.52 0.61 0.69 0.64 0.47 0.24
+cut times: []
+OUT OF RANGE: 4

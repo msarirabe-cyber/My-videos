@@ -113,7 +113,7 @@ def build():
             if side == 'L':
                 p = (g + m_off(sg)).lerp(M.nominal_world(ML[('L', 1)], (MX0 + 0.02, 0), 0), ss((f - fBig) / 8.0))
             else:
-                hang = Vector((m_x(fSG) + 0.30, -0.15, 0.20))
+                hang = Vector((m_x(fSG) + 0.30, -0.13, 0.14))
                 p = (g + m_off(sg)).lerp(hang, ss((f - fBig) / 8.0)) if f < fBig + 9 else hang.copy()
                 if f >= fBig + 9: p = hang.copy() + Vector((m_x(f) - m_x(fSG), 0, 0))
             if not (side == 'R' and f >= POP): key_tgt(ML[(side, 1)], f, p)
@@ -204,11 +204,11 @@ def cameras(ctx):
         (fr(5.9), Vector((0.10, -0.74, 0.58)), Vector((0.02, -0.02, 0.17)), 27),
         (fr(7.0), Vector((0.20, -0.80, 0.04)), fe + Vector((0, 0, 0.05)), 26),      # low angle up at her: she is bigger
         (fr(8.2), Vector((0.24, -0.74, 0.05)), fe + Vector((0, 0, 0.07)), 28),
-        (fr(9.0), Vector((0.05, -1.0, 0.30)), Vector((0.05, -0.05, 0.25)), 24),                  # side on, level: her front legs grab his leg
-        (fr(10.9), Vector((0.06, -0.92, 0.28)), Vector((0.05, -0.05, 0.26)), 28),
+        (fr(9.0), grabp + Vector((0.02, -0.40, -0.10)), grabp + Vector((0, 0, 0.02)), 30),   # macro from below, sky behind: her front legs clamp his leg                  # side on, level: her front legs grab his leg
+        (fr(10.9), grabp + Vector((0.03, -0.33, -0.09)), grabp + Vector((0, 0, 0.02)), 34),
         (fr(11.7), Vector((0.08, -1.22, 0.50)), Vector((0.10, -0.08, 0.18)), 22),   # pull back: the pop
         (fr(12.6), Vector((0.45, -1.05, 0.48)), Vector((0.55, 0.0, 0.20)), 22),     # she walks away free
-        (END, legfloor + Vector((0.10, -0.62, 0.10)), legfloor + Vector((-0.15, 0.15, 0.04)), 26),   # last image: his leg twitching on the ground, him beside it
+        (END, Vector((0.80, -0.78, 0.09)), Vector((0.05, -0.20, 0.07)), 26),   # low: the twitching leg in front, him behind it   # last image: his leg twitching on the ground, him beside it
     ]
     for f, p, l, lens in K:
         cam.location = p; look.location = l; cam.data.lens = lens
