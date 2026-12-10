@@ -6,7 +6,7 @@
 Units: metres, Z up."""
 import bpy, bmesh, math, os, sys, random
 import numpy as np
-from mathutils import Vector, Matrix
+from mathutils import Vector, Matrix, Quaternion
 HERE = os.path.dirname(os.path.abspath(__file__)); VID = os.path.dirname(HERE); REPO = os.path.dirname(VID)
 sys.path.insert(0, f'{REPO}/mocap'); sys.path.insert(0, f'{REPO}/mocap/examples')
 import mocap, scene_utils as su
@@ -145,22 +145,69 @@ def space_lights(sc):
     return sun
 
 ATOM_C = Vector((0, 0, -200))      # the atom grid lives "inside" the Earth's surface, far below everything else in SPACE
-def atoms(sc, n=7, step=1.0):
-    nuc = mat('nucleus', (1.0, 0.45, 0.15), 0.3, emit=3.0); cloud = mat('cloud', (0.3, 0.6, 1.0), 0.3, emit=0.9)
-    cloud.surface_render_method = 'BLENDED'
-    b = cloud.node_tree.nodes['Principled BSDF']; b.inputs['Alpha'].default_value = 0.16
+def _sphere(bm, c, r, seg=12):
+    g = bmesh.ops.create_uvsphere(bm, u_segments=seg, v_segments=seg // 2, radius=r)
+    bmesh.ops.translate(bm, verts=g['verts'], vec=Vector(c)); return g['verts']
+def _torus(R, r, n=64, m=8):
+    vs, fs = [], []
+    for a in range(n):
+        ca, sa = math.cos(2 * math.pi * a / n), math.sin(2 * math.pi * a / n)
+        for b in range(m):
+            cb, sb = math.cos(2 * math.pi * b / m), math.sin(2 * math.pi * b / m)
+            vs.append(((R + r * cb) * ca, (R + r * cb) * sa, r * sb))
+    for a in range(n):
+        for b in range(m):
+            fs.append((a * m + b, ((a + 1) % n) * m + b, ((a + 1) % n) * m + (b + 1) % m, a * m + (b + 1) % m))
+    return vs, fs
+
+def atoms(sc, n=7, step=1.0, f0=100, f1=172, fps=24):
+    """textbook atoms (owner: "make atom look more like atoms"): a nucleus of red protons + grey neutrons,
+    three tilted glowing orbit rings, and an electron racing round each ring"""
+    import random as _r
+    rng = _r.Random(11)
+    pro = mat('proton', (0.85, 0.12, 0.08), 0.35, emit=0.6); neu = mat('neutron', (0.55, 0.58, 0.62), 0.4, emit=0.25, ecol=(0.7, 0.75, 0.8))
+    ring = mat('orbit', (0.3, 0.75, 1.0), 0.3, emit=3.0); ele = mat('electron', (0.6, 0.95, 1.0), 0.2, emit=8.0)
+    # nucleus: 12 packed nucleons (one mesh, two materials)
+    nm = bpy.data.meshes.new('nucleus'); bm = bmesh.new(); pts = []
+    golden = math.pi * (3 - math.sqrt(5))
+    for q in range(12):
+        y = 1 - 2 * (q + 0.5) / 12; rr = math.sqrt(1 - y * y); th = golden * q
+        pts.append(Vector((rr * math.cos(th), y, rr * math.sin(th))) * 0.048)
+    mats_of = []
+    for q, c in enumerate(pts):
+        vs = _sphere(bm, c, 0.036)
+        mats_of.append((vs, q % 2))
+    for vs, mi in mats_of:
+        for f in {f for v in vs for f in v.link_faces}: f.material_index = mi; f.smooth = True
+    bm.to_mesh(nm); bm.free(); nm.materials.append(pro); nm.materials.append(neu)
+    # three orbit rings (one mesh) + the electron
+    R = 0.34; rm = bpy.data.meshes.new('orbits'); allv, allf = [], []
+    tilts = [Matrix.Rotation(math.radians(a), 3, 'Z') @ Matrix.Rotation(math.radians(70), 3, 'X') for a in (0, 60, 120)]
+    for T in tilts:
+        vs, fs = _torus(R, 0.0055); o = len(allv)
+        allv += [tuple(T @ Vector(v)) for v in vs]; allf += [tuple(x + o for x in f_) for f_ in fs]
+    rm.from_pydata(allv, [], allf); rm.materials.append(ring)
+    for p_ in rm.polygons: p_.use_smooth = True
+    em = bpy.data.meshes.new('electron'); bm = bmesh.new(); _sphere(bm, (0, 0, 0), 0.026, 12); bm.to_mesh(em); bm.free(); em.materials.append(ele)
+    for p_ in em.polygons: p_.use_smooth = True
     grid = bpy.data.objects.new('ATOMS', None); link(grid, sc); grid.location = ATOM_C
-    sm = bpy.data.meshes.new('nuc'); bb = bmesh.new(); bmesh.ops.create_uvsphere(bb, u_segments=16, v_segments=8, radius=0.075); bb.to_mesh(sm); bb.free()
-    cm = bpy.data.meshes.new('cld'); bb = bmesh.new(); bmesh.ops.create_uvsphere(bb, u_segments=24, v_segments=12, radius=0.30); bb.to_mesh(cm); bb.free()
-    for me_ in (sm, cm):
-        for p in me_.polygons: p.use_smooth = True
-    sm.materials.append(nuc); cm.materials.append(cloud)
     for i in range(-n // 2 + 1, n // 2 + 1):
         for j in range(-n // 2 + 1, n // 2 + 1):
             for k in range(0, 2):
-                p = Vector((i * step, j * step, -k * step))
-                a = link(bpy.data.objects.new(f'nuc_{i}_{j}_{k}', sm), sc); a.parent = grid; a.location = p
-                c = link(bpy.data.objects.new(f'cld_{i}_{j}_{k}', cm), sc); c.parent = grid; c.location = p
+                at = bpy.data.objects.new(f'atom_{i}_{j}_{k}', None); link(at, sc); at.parent = grid
+                at.location = (i * step, j * step, -k * step)
+                at.rotation_euler = (rng.uniform(0, 6.28), rng.uniform(0, 6.28), rng.uniform(0, 6.28))
+                nu = link(bpy.data.objects.new(f'nuc_{i}_{j}_{k}', nm), sc); nu.parent = at
+                orb = link(bpy.data.objects.new(f'orb_{i}_{j}_{k}', rm), sc); orb.parent = at
+                for t, T in enumerate(tilts):
+                    piv = bpy.data.objects.new(f'ep_{i}_{j}_{k}_{t}', None); link(piv, sc); piv.parent = at
+                    piv.rotation_mode = 'QUATERNION'
+                    e = link(bpy.data.objects.new(f'el_{i}_{j}_{k}_{t}', em), sc); e.parent = piv; e.location = (R, 0, 0)
+                    # electron angle round its ring: one turn per ~1.1 s, random start
+                    ph = rng.uniform(0, 6.28); spd = 2 * math.pi / (1.1 * fps) * rng.uniform(0.85, 1.15)
+                    for fk in range(f0, f1 + 1):
+                        piv.rotation_quaternion = (T.to_quaternion() @ Quaternion((0, 0, 1), ph + spd * (fk - f0)))
+                        piv.keyframe_insert('rotation_quaternion', frame=fk)
     return grid
 
 SEESAW_C = Vector((0, 60, 0))      # the seesaw floats in space, away from the Earth
