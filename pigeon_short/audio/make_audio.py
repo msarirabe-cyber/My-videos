@@ -38,7 +38,7 @@ def click(f0=2400, d=0.02):
 
 # beats (same as shots_p.py)
 F_PICT = fr(w('pictures')); F_VIDEO2 = fr(w('video', 1)); F_24 = fr(w('24'))
-IN0, OUT0 = 98, 162
+IN0, OUT0 = 96, 160
 # room tone: quiet night room + the old TV's faint high whine and hum (only while we are in the room)
 n_ = rng.standard_normal(N); tone = band(n_, 80, 1200) * 0.006 + 0.0025 * np.sin(2 * np.pi * 60 * np.arange(N) / SR) + 0.0012 * np.sin(2 * np.pi * 7800 * np.arange(N) / SR)
 room = np.ones(N); i0, i1 = int(ft(IN0 + 2) * SR), int(ft(OUT0 + 2) * SR); room[i0:i1] = 0.25

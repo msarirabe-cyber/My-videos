@@ -22,8 +22,8 @@ def eio(u): u = max(0.0, min(1.0, u)); return u * u * u * (u * (6 * u - 15) + 10
 # ---------------------------------------------------------------- beats (source frames)
 F_VIDEO = fr(tw('video')); F_PICT = fr(tw('pictures')); F_THIS = fr(tw('this')); F_VIDEO2 = fr(tw('video', 1))
 F_24 = fr(tw('24')); F_SLIDE = fr(tw('video', 2)); F_STILL = fr(tw('still')); F_WHICH = fr(tw('which')); F_BUT = fr(tw('but')); F_END = fr(tw('pictures', 1, end=True) + 0.85)
-IN0, IN1 = 98, 102            # dissolve INTO the TV world (room camera fills the screen)
-OUT0, OUT1 = 162, 166         # dissolve back OUT to the room
+IN0, IN1 = 96, 104            # dissolve INTO the TV world (room camera fills the screen)
+OUT0, OUT1 = 160, 168         # dissolve back OUT to the room
 def world(f):
     """which world(s) frame f shows: ('room',), ('ball',) or ('mix', a) with a = weight of the ball world"""
     if f < IN0 or f > OUT1: return ('room',)
@@ -145,7 +145,7 @@ def build_ball(look):
     cards = []
     CW, CH = 0.50, 0.375
     for k in range(TV_N):
-        x = -3.5 + 0.55 * k; y = 2.5; zc = 0.58
+        x = -2.0 + 0.55 * k; y = 2.5; zc = 0.58
         root = bpy.data.objects.new(f'CARD_{k + 1:02d}', None); s.collection.objects.link(root); root.location = (x, y, 0)
         cb = bmesh.new(); bmesh.ops.create_cube(cb, size=1.0); cbm = bpy.data.meshes.new(f'cb{k}'); cb.to_mesh(cbm); cb.free()
         back = bpy.data.objects.new(f'CARDB_{k + 1:02d}', cbm); s.collection.objects.link(back); back.parent = root
@@ -229,9 +229,9 @@ def ball_keys():
     S0 = 25.65                                  # matches the room camera's 95% screen fill of the TV picture (TV cam: 28 mm, 27 mm tall sensor)
     return [  # frame, camera, look-at, lens, focus, easing, sensor
         (IN0, tv0, at0, 28.0, Vector((0, 4, 0.8)), eo),
-        (F_24 - 2, Vector((0, -0.2, 1.05)), Vector((0, 4, 0.75)), 22.0, Vector((0, 4, 0.8)), eo),          # keeps flying in: the programme plays
-        (F_24 + 14, Vector((-1.6, 1.1, 0.85)), Vector((1.8, 2.5, 0.55)), 22.0, Vector((-0.6, 2.5, 0.58)), eo),   # 4: back + left: 24 prints pop up in one second
-        (OUT0 - 12, Vector((2.6, 1.3, 0.85)), Vector((6.2, 2.5, 0.55)), 22.0, Vector((3.6, 2.5, 0.58)), eio),    # 4: slides along all 24
+        (F_24 - 2, Vector((-0.4, -0.2, 1.05)), Vector((-1.1, 4, 0.75)), 22.0, Vector((0, 4, 0.8)), eo),          # keeps flying in: the programme plays
+        (F_24 + 14, Vector((0.0, 1.1, 0.85)), Vector((3.4, 2.5, 0.55)), 22.0, Vector((1.0, 2.5, 0.58)), eo),   # 4: back + left: 24 prints pop up in one second
+        (OUT0 - 12, Vector((3.8, 1.3, 0.85)), Vector((7.4, 2.5, 0.55)), 22.0, Vector((5.2, 2.5, 0.58)), eio),    # 4: slides along all 24
         (OUT0, tv0, at0, 28.0, Vector((0, 4, 0.8)), eio),                                                    # back to the TV view; prints pop away
         (OUT1, tv0 + Vector((0, -0.05, 0)), at0, 28.0, Vector((0, 4, 0.8)), lambda u: u),
     ]
@@ -294,6 +294,7 @@ if __name__ == '__main__':
     for s in (R['sc'], B['sc']):
         s.render.resolution_x, s.render.resolution_y = W, H; s.render.image_settings.file_format = 'PNG'
         s.render.use_motion_blur = False
+        if os.environ.get('TAA'): s.eevee.taa_render_samples = int(os.environ['TAA'])     # deadline renders: fewer samples
     R['cam'].data.dof.use_dof = B['cam'].data.dof.use_dof = (LOOK == 'clean')
     tmp = os.path.join(OUT, '_tmp'); os.makedirs(tmp, exist_ok=True)
     def render(scene, path):
@@ -340,7 +341,7 @@ if __name__ == '__main__':
             loc, at, lens, foc = path(KB, f)
             if f < F_24 + 6:     # inside the programme: the camera softly follows the bouncing ball (smoothed, so turnarounds stay gentle)
                 bx = sum(ball_xyz(tv_param(g_)).x for g_ in range(f - 6, f + 7)) / 13
-                k_ = 0.55 * ss((f - IN0) / 8.0) * (1 - ss((f - (F_24 - 4)) / 10.0)); at = at + Vector((bx * k_, 0, 0)); foc = ball_xyz(tv_param(f))
+                k_ = 0.55 * ss((f - IN0) / 8.0) * (1 - ss((f - (F_24 - 14)) / 10.0)); at = at + Vector((bx * k_, 0, 0)); foc = ball_xyz(tv_param(f))
             set_cam(B['cam'], loc, at, lens, foc, 25.65)
             imgs['ball'] = render(s, f'{tmp}/b.png')
         if w[0] == 'mix': im = Image.blend(imgs['room'], imgs['ball'], w[1])
