@@ -1,2 +1,22 @@
-SCANNED 336 frames; leg-through-body/floor flagged 0 []
+16:42:19 | INFO: Data are loaded, start creating Blender stuff
+16:42:19 | INFO: Blender create Mesh node Plane.024
+16:42:19 | INFO: Blender create Mesh node Plane.044
+16:42:19 | INFO: Blender create Mesh node Plane.006
+16:42:19 | INFO: Blender create Mesh node Plane.059
+16:42:19 | INFO: glTF import finished in 0.02s
+16:42:19 | INFO: Data are loaded, start creating Blender stuff
+16:42:19 | INFO: Blender create Mesh node Plane.024
+16:42:19 | INFO: Blender create Mesh node Plane.044
+16:42:19 | INFO: Blender create Mesh node Plane.006
+16:42:19 | INFO: Blender create Mesh node Plane.059
+16:42:19 | INFO: glTF import finished in 0.02s
+16:42:19 | INFO: Data are loaded, start creating Blender stuff
+16:42:19 | INFO: Blender create Mesh node rock_PROXY_5m.002
+16:42:19 | INFO: glTF import finished in 0.21s
+16:42:19 | INFO: Data are loaded, start creating Blender stuff
+16:42:19 | INFO: Blender create Mesh node branches_b_dynamesh.001
+16:42:19 | INFO: Blender create Mesh node branches_b_dynamesh.002
+16:42:19 | INFO: Blender create Mesh node branches_b_dynamesh.003
+16:42:19 | INFO: glTF import finished in 0.05s
+SCANNED 336 frames; leg-through-body/floor/prop flagged 0 []
 LEG-LEG overlaps outside grip windows 0 []
