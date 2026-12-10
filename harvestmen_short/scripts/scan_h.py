@@ -36,7 +36,8 @@ for f in fs:
                     if bn.endswith(SOCKET_SPH[(side, i)]) or bn.endswith('LowerBody'): continue
                 if T_.overlap(bt): r['leg_vs_body'] += 1; r['hits'].append(f'{n} x {bn}')
     mlegs = [v[1] for v in legs.values() if v[0] == 'M']; flegs = [v[1] for v in legs.values() if v[0] == 'F']
-    r['leg_vs_leg'] = sum(1 for a_ in mlegs for b_ in flegs if a_.overlap(b_))
+    mn = [(k, v[1]) for k, v in legs.items() if v[0] == 'M']; fn = [(k, v[1]) for k, v in legs.items() if v[0] == 'F']
+    pairs = [f'{a_} x {b_}' for a_, ta in mn for b_, tb in fn if ta.overlap(tb)]; r['leg_vs_leg'] = len(pairs); r['ll_pairs'] = pairs[:4]
     r['below_floor'] = int(r['min_z'] < -0.002); r['grip_window'] = f in grip; r['min_z'] = round(r['min_z'], 4)
     res[f] = r
 json.dump(res, open(OUTJ, 'w'))
@@ -44,5 +45,6 @@ bad = sorted(f for f, r in res.items() if r['leg_vs_body'] or r['below_floor'])
 ll = sorted(f for f, r in res.items() if r['leg_vs_leg'] and not r['grip_window'])
 print('SCANNED', len(res), 'frames; leg-through-body/floor flagged', len(bad), bad[:60])
 print('LEG-LEG overlaps outside grip windows', len(ll), ll[:60])
+for f in ll[:10]: print('LL', f, res[f]['ll_pairs'])
 for f in bad[:15]: print(f, res[f]['hits'][:4], res[f]['min_z'])
 os._exit(0)

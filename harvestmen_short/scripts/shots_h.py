@@ -63,7 +63,7 @@ FR_['SLAM'] = FR_['H'] + 3
 FR_['LIFT0'] = FR_['G'] + 12; FR_['LIFT1'] = FR_['LIFT0'] + 12
 FR_['TOSS'] = POP + 10; FR_['LAND'] = FR_['TOSS'] + 10; FR_['WALK'] = FR_['TOSS'] + 4
 TUGS = [FR_['H'] + 8, FR_['H'] + 20, FR_['H'] + 32, FR_['H'] + 43]
-LEG_FLOOR = dict(root=Vector((-0.10, -0.42, 0.0105)), dir=Vector((0.9, -0.45, 0)).normalized())
+LEG_FLOOR = dict(root=Vector((0.20, -1.05, 0.0105)), dir=Vector((1.0, -0.20, 0)).normalized())
 
 def build():
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -80,9 +80,9 @@ def build():
         x += 0.05 * ss((f - (POP - 6)) / 6.0) * (1 - ss((f - POP) / 2.0))
         x -= 0.03 * ss((f - POP) / 5.0)
         return x
-    def m_z(f): return mz - 0.02 * ss((f - (g['BIG'] - 4)) / 8.0) - 0.03 * ss((f - POP) / 6.0) + 0.012 * bump(f, POP + 9, 3, 5)
+    def m_z(f): return mz - 0.02 * ss((f - (g['BIG'] - 4)) / 8.0) - 0.02 * ss((f - POP) / 6.0) + 0.008 * bump(f, POP + 9, 3, 5)
     def m_pitch(f):   # + = nose down (pressing), - = nose up (falls on his bottom)
-        return math.radians(6 * ss((f - 60) / 20.0) + 6 * bump(f, g['SLAM'], 3, 8) - 6 * ss((f - (g['BIG'] - 4)) / 8.0) - 16 * ss((f - POP) / 5.0))
+        return math.radians(6 * ss((f - 60) / 20.0) + 6 * bump(f, g['SLAM'], 3, 8) - 6 * ss((f - (g['BIG'] - 4)) / 8.0) - 8 * ss((f - POP) / 5.0))
     def f_x(f):
         x = FX0 + sum(0.045 * bump(f, c, 3, 7) for c in TUGS)
         x -= 0.04 * ss((f - g['G']) / 10.0) * (1 - ss((f - g['LIFT0']) / 8.0))
@@ -91,7 +91,7 @@ def build():
     def f_z(f): return fz + 0.09 * ss((f - (g['WH'] - 2)) / 10.0) - 0.03 * ss((f - g['G']) / 10.0) - 0.04 * ss((f - g['WALK']) / 10.0)
     def f_path(f):
         if f < g['WALK']: return (f_x(f), 0.0, math.pi)
-        u = ss((f - g['WALK']) / 14.0); hd = math.pi - math.pi * 0.85 * u
+        u = ss((f - g['WALK']) / 30.0); hd = math.pi - math.pi * 0.85 * u
         d = max(0, f - g['WALK'] - 4) * 0.011
         return (f_x(g['WALK']) + d, 0.02 * d, hd)
     for f in allf:
@@ -140,7 +140,7 @@ def build():
                 p = up.lerp(Q[(side, f)], ss((f - g['H']) / 3.0))
             L['k2dir'] = None
             if side == 'L' and f >= POP:    # he flails his other front leg as he falls, then puts it down
-                fl_ = up + Vector((-0.04, 0.02, 0.05)); p = Q[(side, POP - 1)].lerp(fl_, ss((f - POP) / 4.0)).lerp(ground, ss((f - POP - 8) / 8.0))
+                fl_ = up + Vector((-0.06, 0.22, 0.0)); p = Q[(side, POP - 1)].lerp(fl_, ss((f - POP) / 4.0)).lerp(ground + Vector((-0.04, 0.14, 0)), ss((f - POP - 16) / 8.0))
             if side == 'R' and f >= g['LIFT0']: continue      # her grab takes over
             key_tgt(L, f, p)
     def k2dir_m(f, side):
@@ -151,7 +151,7 @@ def build():
         if raised_w <= 0: return None
         sc.frame_set(f); hp = L['sock_o'].matrix_world.translation; tp = L['tgt'].matrix_world.translation
         out = Vector((tp.x - hp.x, tp.y - hp.y, 0)).normalized(); std = Vector((0, 0, 1)) * math.cos(BOT_TILT) - out * math.sin(BOT_TILT)
-        flat = (-out + Vector((0, 0, 0.45))).normalized()
+        flat = (-out * 0.5 + Vector((0, 0, 1.0))).normalized()
         return std.lerp(flat, raised_w).normalized()
     # ---------------- she grabs his right front leg, lifts it off her foot, tug, tug, POP
     LR1 = ML[('R', 1)]
@@ -167,7 +167,7 @@ def build():
         sc.frame_set(f); L = ML[(side, 1)]; d = k2dir_m(f, side)
         Hp = L['sock_o'].matrix_world.translation.copy(); Tt = L['tgt'].matrix_world.translation.copy()
         if d is None: return leg_pose(L, Hp, Tt)
-        K2 = Tt + d * L['l3']; K1, K2b = ik_knee(Hp, K2, L['l1'], L['l2'], Vector((0, 0, 1))); return Hp, K1, K2b, Tt + (K2b - K2)
+        K2 = Tt + d * L['l3']; K1, K2b = ik_knee(Hp, K2, L['l1'], L['l2'], knee_pole(L, Vector((Tt.x - Hp.x, Tt.y - Hp.y, 0)).normalized())); return Hp, K1, K2b, Tt + (K2b - K2)
     for side in 'LR': ML[(side, 1)]['pose_fn'] = (lambda s_: (lambda f: m_pose(s_, f)))(side)
     poseR = {f: m_pose('R', f) for f in range(1, POP)}
     P0 = poseR[POP - 1]
@@ -177,7 +177,7 @@ def build():
         pts = [p + sh for p in P0]
         if f < g['TOSS']: return tuple(pts)
         fl = floor_pose(f); u = ss((f - g['TOSS']) / (g['LAND'] - g['TOSS']))
-        return tuple(a.lerp(b, u) + Vector((0, 0, 0.10 * math.sin(math.pi * u))) for a, b in zip(pts, fl))
+        return tuple(a.lerp(b, u) + Vector((0, 0, 0.20 * math.sin(math.pi * u))) for a, b in zip(pts, fl))
     def floor_pose(f):
         j = 0.0
         if f > g['LAND'] + 4:
@@ -212,10 +212,10 @@ def build():
         sc.frame_set(f); L = FL[(side, 1)]; d = k2dir_f(f, side)
         Hp = L['sock_o'].matrix_world.translation.copy(); Tt = L['tgt'].matrix_world.translation.copy()
         if d is None: return leg_pose(L, Hp, Tt)
-        K2 = Tt + d * L['l3']; K1, K2b = ik_knee(Hp, K2, L['l1'], L['l2'], Vector((0, 0, 1))); return Hp, K1, K2b, Tt + (K2b - K2)
+        K2 = Tt + d * L['l3']; K1, K2b = ik_knee(Hp, K2, L['l1'], L['l2'], knee_pole(L, Vector((Tt.x - Hp.x, Tt.y - Hp.y, 0)).normalized())); return Hp, K1, K2b, Tt + (K2b - K2)
     # her walk away
     sc.frame_set(g['WALK'] - 1); init = {k: FL[k]['tgt'].matrix_world.translation.copy() for k in FL}
-    walk_feet(F, list(FL.keys()), f_path, g['WALK'], END, cycle=9, lift=0.08, init=init)
+    walk_feet(F, list(FL.keys()), f_path, g['WALK'], END, cycle=7, lift=0.08, init=init)
     for side in 'LR': FL[(side, 1)]['pose_fn'] = (lambda s_: (lambda f: f_pose(s_, f)))(side)
     # ---------------- eyes
     for f in allf:
@@ -271,7 +271,7 @@ def cameras(ctx):
         (g['PULL'] + 6, Vector((0.18, -0.95, 0.24)), Vector((-0.10, -0.15, 0.17)), 28),   # side profile: whole leg, tug tug POP
         (POP + 8, Vector((0.20, -1.40, 0.28)), Vector((-0.04, -0.15, 0.14)), 30),
         (g['WALK'] + 14, Vector((0.55, -1.90, 0.55)), Vector((0.55, 0.0, 0.15)), 32),      # she walks off free
-        (END, Vector((0.30, -1.30, 0.14)), Vector((0.02, -0.42, 0.05)), 28),   # low: his leg twitching in front, him behind
+        (END, Vector((0.55, -1.80, 0.12)), Vector((0.25, -0.95, 0.04)), 28),   # low: his leg twitching in front, him behind
     ]
     for f, p, l, lens in K:
         cam.location = p; look.location = l; cam.data.lens = lens

@@ -110,7 +110,12 @@ class Harvestman:
         mlid = mat(f'{tag}_lidm', (0.16, 0.12, 0.10) if hue == 0.5 else (0.30, 0.10, 0.14), 0.6)
         self.body_meshes = []
         parts = ['BunnyBody', 'LowerBody'] + [n for n in T if n.startswith(('Fang_', 'Sphere_'))]
-        for n in parts: self.body_meshes.append(tpl_obj(n, f'{tag}_{n}', mv, s, parent=self.body))
+        for n in parts:
+            o = tpl_obj(n, f'{tag}_{n}', mv, s, parent=self.body)
+            if n.startswith('Sphere_'):      # leg socket balls x0.72 about their centre so neighbouring upper leg sections clear them
+                c = sum((v.co for v in o.data.vertices), Vector()) / len(o.data.vertices)
+                o.data.transform(Matrix.Translation(c) @ Matrix.Diagonal((0.72, 0.72, 0.72, 1)) @ Matrix.Translation(-c))
+            self.body_meshes.append(o)
         # cartoon googly eyes on the bunny face (the model's own eyes were lost in the damaged upload)
         self.eyes = []; self.pupils = []; self.lids = []
         for sg in (1, -1):
@@ -142,11 +147,12 @@ class Harvestman:
             j = tpl_obj('joint_027', f'{name}_k{k}', mv, s, canon=True); me = j.data
             cc = Vector([sum(v.co[q] for v in me.vertices) / len(me.vertices) for q in range(3)]); me.transform(Matrix.Translation(-cc))
             j.scale = (K * s * 0.75,) * 3; jt.append(j)
+        tipy = max(v.co.y for v in secs['Bot'].data.vertices); over = max(0.0, tipy - 1.0) * lens['Bot']   # mesh tip pokes past the section end
         rad = FOOT_R[i] * s
         return dict(sock_o=so, tgt=tgt, first=secs['First'], mid=secs['Mid'], bot=secs['Bot'], k1=jt[0], k2=jt[1],
                     meshes=[secs['First'], secs['Mid'], secs['Bot'], jt[0], jt[1]], side=side, i=i, sock=sock, ang=a,
                     l1=lens['First'], l2=lens['Mid'], l3=lens['Bot'], prof=prof,
-                    nominal=Vector((math.cos(a) * rad, math.sin(a) * rad, 0)), r_tip=0.002, free=None, pose_fn=None)
+                    nominal=Vector((math.cos(a) * rad, math.sin(a) * rad, 0)), r_tip=0.0025 + over, free=None, pose_fn=None)
 
     def nominal_world(self, leg, root_loc, heading):
         """where this foot rests on the ground for a body at root_loc (xy) with heading (rad)"""
@@ -183,7 +189,7 @@ def walk_feet(H, legs, path, f0, f1, cycle=10, lift=0.07, swing=0.45, phase0=0.0
             if ph < swing:
                 u = ph / swing
                 # where the foot will land: nominal at the end of this swing, a bit ahead
-                fe = f + int(round((swing - ph) * cycle)); xe, ye, he = path(min(f1 + 40, fe)); land = H.nominal_world(L, (xe, ye), he)
+                fe = f + int(round((swing - ph) * cycle + (1 - swing) * cycle / 2)); xe, ye, he = path(min(f1 + 40, fe)); land = H.nominal_world(L, (xe, ye), he)   # land where the leg points mid-stance
                 if plant is None: plant = H.nominal_world(L, (x, y), hd)
                 if plant_f is None or plant_f != 'swing':
                     start = plant.copy(); plant_f = 'swing'
@@ -251,11 +257,21 @@ def ik_knee(H, T, a, b, up=Vector((0, 0, 1))):
 def _aim(o, p0, p1):
     o.location = p0; o.rotation_quaternion = (p1 - p0).normalized().to_track_quat('Y', 'Z')
 
+def knee_pole(L, out):
+    """knees bend up and a little outward, away from the body (so the first section never swings back over the next socket ball)"""
+    so = L['sock_o']; rad = (so.parent.matrix_world.to_3x3() @ Vector((math.cos(L['ang']), math.sin(L['ang']), 0))) if so.parent else out   # the leg's own rest direction
+    rad = Vector((rad.x, rad.y, 0)); rad = rad.normalized() if rad.length > 1e-6 else out
+    return (Vector((0, 0, 1)) + out * 0.25 + rad * (1.5 if L['first'].name.startswith('F_') else 0.6)).normalized()
+
 def leg_pose(L, Hp, T, up=Vector((0, 0, 1))):
-    """3-section harvestman leg: the last section leans down onto the foot from above-outside, the first two bend up (knee high)"""
+    """3-section harvestman leg: the last section leans down onto the foot from above-outside, the first two bend up (knee high).
+    If the hip is too close/far for that lean (body crouched or fallen), the last section leans further out until the foot is reachable."""
     out = Vector((T.x - Hp.x, T.y - Hp.y, 0)); out = out.normalized() if out.length > 1e-6 else Vector((1, 0, 0))
-    K2 = T + (Vector((0, 0, 1)) * math.cos(BOT_TILT) - out * math.sin(BOT_TILT)) * L['l3']
-    K1, K2b = ik_knee(Hp, K2, L['l1'], L['l2'], (up + out * 0.25).normalized())
+    lo, hi = abs(L['l1'] - L['l2']) + 0.01, L['l1'] + L['l2'] - 0.005
+    for tilt in [BOT_TILT + math.radians(d) for d in range(0, 61, 5)] + [-BOT_TILT]:
+        K2 = T + (Vector((0, 0, 1)) * math.cos(tilt) - out * math.sin(tilt)) * L['l3']
+        if lo <= (K2 - Hp).length <= hi: break
+    K1, K2b = ik_knee(Hp, K2, L['l1'], L['l2'], knee_pole(L, out))
     return Hp, K1, K2b, T + (K2b - K2)
 
 def solve_legs(Hs, frames):
