@@ -1,0 +1,185 @@
+"""jump_short set builders. Two scenes:
+ STREET - city street (assets/buildings/elbolillo_buildings + low_road, CC BY) in daylight, a crowd of Cool Man copies (CC BY)
+          all doing the same CMU vertical-jump mocap
+ SPACE  - Earth (built in code: procedural oceans/continents/clouds/atmosphere), a grid of glowing atoms (built in code),
+          a giant seesaw (built in code) with a pile of tiny people on one end
+Units: metres, Z up."""
+import bpy, bmesh, math, os, sys, random
+import numpy as np
+from mathutils import Vector, Matrix
+HERE = os.path.dirname(os.path.abspath(__file__)); VID = os.path.dirname(HERE); REPO = os.path.dirname(VID)
+sys.path.insert(0, f'{REPO}/mocap'); sys.path.insert(0, f'{REPO}/mocap/examples')
+import mocap, scene_utils as su
+A = f'{REPO}/assets'
+HERO = Vector((20.0, -14.0, 0.0))          # hero's feet; the street runs along +Y here
+JUMP_SRC = 'jump_vertical'
+
+def bbox(objs):
+    ps = [o.matrix_world @ Vector(c) for o in objs for c in o.bound_box]
+    return Vector([min(p[i] for p in ps) for i in range(3)]), Vector([max(p[i] for p in ps) for i in range(3)])
+
+def mat(name, col, rough=0.6, emit=0.0, ecol=None, metal=0.0):
+    m = bpy.data.materials.new(name); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']
+    b.inputs['Base Color'].default_value = (*col, 1); b.inputs['Roughness'].default_value = rough; b.inputs['Metallic'].default_value = metal
+    if emit: b.inputs['Emission Color'].default_value = (*(ecol or col), 1); b.inputs['Emission Strength'].default_value = emit
+    return m
+
+def link(o, sc): sc.collection.objects.link(o); return o
+
+# ------------------------------------------------------------------ STREET
+def street(sc):
+    objs = []
+    for p in (f'{A}/buildings/elbolillo_buildings/Buildings.usdz', f'{A}/buildings/low_road/Low_road.usdz'):
+        before = set(bpy.data.objects); bpy.ops.wm.usd_import(filepath=p, scale=0.1)
+        objs += [o for o in bpy.data.objects if o not in before]
+    # shop signs carry real-looking words: no text on screen -> plain colour on any sign material
+    for o in objs:
+        if o.type != 'MESH': continue
+        for s in o.material_slots:
+            if s.material and any(k in s.material.name.lower() for k in ('sign', 'board', 'banner', 'logo', 'text')):
+                s.material = mat('blank_sign', (0.55, 0.12, 0.10), 0.5)
+    me = bpy.data.meshes.new('ground'); me.from_pydata([(-400, -400, -0.02), (400, -400, -0.02), (400, 400, -0.02), (-400, 400, -0.02)], [], [(0, 1, 2, 3)])
+    g = link(bpy.data.objects.new('GROUND', me), sc); g.data.materials.append(mat('asphalt', (0.12, 0.12, 0.13), 0.9))
+    w = bpy.data.worlds.new('DAY'); sc.world = w; w.use_nodes = True
+    w.node_tree.nodes['Background'].inputs[0].default_value = (0.55, 0.72, 1.0, 1); w.node_tree.nodes['Background'].inputs[1].default_value = 1.0
+    sun = link(bpy.data.objects.new('SUN', bpy.data.lights.new('SUN', 'SUN')), sc); sun.data.energy = 4.0; sun.rotation_euler = (0.75, 0.15, 2.3); sun.data.angle = 0.02
+    rim = link(bpy.data.objects.new('RIM', bpy.data.lights.new('RIM', 'AREA')), sc); rim.data.energy = 900; rim.data.size = 4
+    rim.location = HERO + Vector((-3, 6, 4)); rim.rotation_euler = (HERO + Vector((0, 0, 1.2)) - rim.location).to_track_quat('-Z', 'Y').to_euler()
+    return objs
+
+OUTFITS = [(0.10, 0.20, 0.55), (0.55, 0.12, 0.10), (0.18, 0.40, 0.20), (0.75, 0.62, 0.20), (0.35, 0.35, 0.38), (0.45, 0.25, 0.55), (0.85, 0.85, 0.85), (0.20, 0.55, 0.65)]
+def man(sc, at, heading, outfit=None, name='MAN', start_frame=1, seq_fn=None):
+    """Cool Man with the jump mocap applied (seq_fn builds the mocap.Sequence)."""
+    root, arm, meshes = su.import_character(f'{A}/characters/cool_man/scene.gltf', 1.78, at=(at.x, at.y, 0))
+    root.name = name
+    seq = seq_fn() if seq_fn else default_seq()
+    res = mocap.apply(arm, seq, start_frame=start_frame, at=(at.x, at.y), heading=heading)
+    if outfit is not None:
+        for o in meshes:
+            for s in o.material_slots:
+                m = s.material
+                if m and 'Outfit_Top' in m.name:
+                    m2 = m.copy(); s.link = 'OBJECT'; s.material = m2; tint(m2, outfit)
+                if m and 'Outfit_Bottom' in m.name and outfit != OUTFITS[0]:
+                    m2 = m.copy(); s.link = 'OBJECT'; s.material = m2; tint(m2, tuple(c * 0.5 for c in outfit[::-1]))
+    return root, arm, meshes, res
+
+def tint(m, col):
+    nt = m.node_tree; b = nt.nodes['Principled BSDF']; inp = b.inputs['Base Color']
+    mix = nt.nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'; mix.blend_type = 'MULTIPLY'; mix.inputs['Factor'].default_value = 1.0
+    mix.inputs[7].default_value = (*[min(1, c * 2.2) for c in col], 1)
+    if inp.links:
+        src = inp.links[0].from_socket; nt.links.new(src, mix.inputs[6])
+        gray = nt.nodes.new('ShaderNodeRGBToBW'); nt.links.new(src, gray.inputs[0]); nt.links.new(gray.outputs[0], mix.inputs[6])
+    else: mix.inputs[6].default_value = (0.8, 0.8, 0.8, 1)
+    nt.links.new(mix.outputs[2], inp)
+
+def default_seq():
+    seq = mocap.Sequence(fps=30); seq.add(JUMP_SRC); return seq
+
+# ------------------------------------------------------------------ SPACE
+def space_world(sc):
+    w = bpy.data.worlds.new('SPACE'); sc.world = w; w.use_nodes = True; nt = w.node_tree
+    bg = nt.nodes['Background']; tc = nt.nodes.new('ShaderNodeTexCoord'); vn = nt.nodes.new('ShaderNodeTexVoronoi'); vn.inputs['Scale'].default_value = 420
+    vn.feature = 'F1'; ramp = nt.nodes.new('ShaderNodeValToRGB'); ramp.color_ramp.elements[0].position = 0.0; ramp.color_ramp.elements[0].color = (1, 1, 1, 1)
+    ramp.color_ramp.elements[1].position = 0.035; ramp.color_ramp.elements[1].color = (0.0, 0.0, 0.004, 1)
+    nt.links.new(tc.outputs['Generated'], vn.inputs['Vector']); nt.links.new(vn.outputs['Distance'], ramp.inputs[0]); nt.links.new(ramp.outputs[0], bg.inputs[0])
+    bg.inputs[1].default_value = 1.0
+
+def earth(sc, R=6.0, loc=(0, 0, 0)):
+    me = bpy.data.meshes.new('earth'); b = bmesh.new(); bmesh.ops.create_uvsphere(b, u_segments=96, v_segments=48, radius=R); b.to_mesh(me); b.free()
+    for p in me.polygons: p.use_smooth = True
+    e = link(bpy.data.objects.new('EARTH', me), sc); e.location = loc
+    m = bpy.data.materials.new('earth'); m.use_nodes = True; nt = m.node_tree; bs = nt.nodes['Principled BSDF']
+    tc = nt.nodes.new('ShaderNodeTexCoord')
+    land = nt.nodes.new('ShaderNodeTexNoise'); land.inputs['Scale'].default_value = 1.6; land.inputs['Detail'].default_value = 10; land.inputs['Roughness'].default_value = 0.62
+    nt.links.new(tc.outputs['Object'], land.inputs['Vector'])
+    r = nt.nodes.new('ShaderNodeValToRGB'); E = r.color_ramp.elements
+    E[0].position = 0.50; E[0].color = (0.01, 0.05, 0.22, 1); E[1].position = 0.515; E[1].color = (0.13, 0.30, 0.08, 1)
+    e2 = E.new(0.505); e2.color = (0.03, 0.18, 0.38, 1); e3 = E.new(0.60); e3.color = (0.42, 0.36, 0.20, 1); e4 = E.new(0.70); e4.color = (0.55, 0.50, 0.42, 1)
+    nt.links.new(land.outputs['Fac'], r.inputs[0])
+    sea = nt.nodes.new('ShaderNodeMath'); sea.operation = 'LESS_THAN'; sea.inputs[1].default_value = 0.505; nt.links.new(land.outputs['Fac'], sea.inputs[0])
+    rough = nt.nodes.new('ShaderNodeMapRange'); rough.inputs['To Min'].default_value = 0.85; rough.inputs['To Max'].default_value = 0.25
+    nt.links.new(sea.outputs[0], rough.inputs['Value']); nt.links.new(rough.outputs[0], bs.inputs['Roughness'])
+    cl = nt.nodes.new('ShaderNodeTexNoise'); cl.inputs['Scale'].default_value = 3.2; cl.inputs['Detail'].default_value = 8; cl.inputs['Distortion'].default_value = 0.6
+    nt.links.new(tc.outputs['Object'], cl.inputs['Vector'])
+    cr = nt.nodes.new('ShaderNodeValToRGB'); cr.color_ramp.elements[0].position = 0.52; cr.color_ramp.elements[0].color = (0, 0, 0, 1); cr.color_ramp.elements[1].position = 0.68
+    nt.links.new(cl.outputs['Fac'], cr.inputs[0])
+    mix = nt.nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'; nt.links.new(cr.outputs[0], mix.inputs['Factor']); nt.links.new(r.outputs[0], mix.inputs[6])
+    mix.inputs[7].default_value = (0.95, 0.95, 0.97, 1); nt.links.new(mix.outputs[2], bs.inputs['Base Color'])
+    e.data.materials.append(m)
+    # atmosphere: slightly bigger shell, blue fresnel glow, transparent
+    am = bpy.data.meshes.new('atmo'); b = bmesh.new(); bmesh.ops.create_uvsphere(b, u_segments=96, v_segments=48, radius=R * 1.035); b.to_mesh(am); b.free()
+    for p in am.polygons: p.use_smooth = True
+    at = link(bpy.data.objects.new('ATMO', am), sc); at.parent = e
+    ma = bpy.data.materials.new('atmo'); ma.use_nodes = True; nt = ma.node_tree; nt.nodes.remove(nt.nodes['Principled BSDF'])
+    out = nt.nodes['Material Output']; fr = nt.nodes.new('ShaderNodeLayerWeight'); fr.inputs['Blend'].default_value = 0.35
+    em = nt.nodes.new('ShaderNodeEmission'); em.inputs['Color'].default_value = (0.25, 0.55, 1.0, 1); em.inputs['Strength'].default_value = 2.5
+    tr = nt.nodes.new('ShaderNodeBsdfTransparent'); mx = nt.nodes.new('ShaderNodeMixShader')
+    pw = nt.nodes.new('ShaderNodeMath'); pw.operation = 'POWER'; pw.inputs[1].default_value = 2.5; nt.links.new(fr.outputs['Facing'], pw.inputs[0])
+    nt.links.new(pw.outputs[0], mx.inputs[0]); nt.links.new(tr.outputs[0], mx.inputs[1]); nt.links.new(em.outputs[0], mx.inputs[2]); nt.links.new(mx.outputs[0], out.inputs['Surface'])
+    ma.surface_render_method = 'BLENDED'
+    at.data.materials.append(ma)
+    return e
+
+def space_lights(sc):
+    sun = link(bpy.data.objects.new('SUN', bpy.data.lights.new('SUN', 'SUN')), sc); sun.data.energy = 4.5; sun.rotation_euler = (0.2, -1.1, 0.4)
+    fill = link(bpy.data.objects.new('FILL', bpy.data.lights.new('FILL', 'SUN')), sc); fill.data.energy = 0.25; fill.data.color = (0.5, 0.6, 1.0); fill.rotation_euler = (0.3, 1.2, -2.5)
+    return sun
+
+ATOM_C = Vector((0, 0, -200))      # the atom grid lives "inside" the Earth's surface, far below everything else in SPACE
+def atoms(sc, n=7, step=1.0):
+    nuc = mat('nucleus', (1.0, 0.45, 0.15), 0.3, emit=3.0); cloud = mat('cloud', (0.3, 0.6, 1.0), 0.3, emit=0.9)
+    cloud.surface_render_method = 'BLENDED'
+    b = cloud.node_tree.nodes['Principled BSDF']; b.inputs['Alpha'].default_value = 0.22
+    grid = bpy.data.objects.new('ATOMS', None); link(grid, sc); grid.location = ATOM_C
+    sm = bpy.data.meshes.new('nuc'); bb = bmesh.new(); bmesh.ops.create_uvsphere(bb, u_segments=16, v_segments=8, radius=0.09); bb.to_mesh(sm); bb.free()
+    cm = bpy.data.meshes.new('cld'); bb = bmesh.new(); bmesh.ops.create_uvsphere(bb, u_segments=24, v_segments=12, radius=0.42); bb.to_mesh(cm); bb.free()
+    for me_ in (sm, cm):
+        for p in me_.polygons: p.use_smooth = True
+    sm.materials.append(nuc); cm.materials.append(cloud)
+    for i in range(-n // 2 + 1, n // 2 + 1):
+        for j in range(-n // 2 + 1, n // 2 + 1):
+            for k in range(0, 3):
+                p = Vector((i * step, j * step, -k * step))
+                a = link(bpy.data.objects.new(f'nuc_{i}_{j}_{k}', sm), sc); a.parent = grid; a.location = p
+                c = link(bpy.data.objects.new(f'cld_{i}_{j}_{k}', cm), sc); c.parent = grid; c.location = p
+    return grid
+
+SEESAW_C = Vector((0, 60, 0))      # the seesaw floats in space, away from the Earth
+def seesaw(sc, L=30.0):
+    root = bpy.data.objects.new('SEESAW', None); link(root, sc); root.location = SEESAW_C
+    piv = bpy.data.objects.new('PIVOT', None); link(piv, sc); piv.parent = root; piv.location = (0, 0, 3.0)
+    wood = mat('plank', (0.45, 0.28, 0.14), 0.55); steel = mat('steel', (0.55, 0.57, 0.6), 0.35, metal=0.9)
+    pm = bpy.data.meshes.new('plank'); b = bmesh.new(); bmesh.ops.create_cube(b, size=1.0); b.to_mesh(pm); b.free()
+    plank = link(bpy.data.objects.new('PLANK', pm), sc); plank.parent = piv; plank.scale = (L, 1.6, 0.35); plank.data.materials.append(wood)
+    bv = plank.modifiers.new('bv', 'BEVEL'); bv.width = 0.08; bv.segments = 3
+    tm = bpy.data.meshes.new('fulcrum'); tm.from_pydata([(-1.6, -1.0, 0), (1.6, -1.0, 0), (0, -1.0, 2.82), (-1.6, 1.0, 0), (1.6, 1.0, 0), (0, 1.0, 2.82)], [],
+                                                       [(0, 1, 2), (3, 5, 4), (0, 3, 4, 1), (1, 4, 5, 2), (2, 5, 3, 0)])
+    fu = link(bpy.data.objects.new('FULCRUM', tm), sc); fu.parent = root; fu.data.materials.append(steel)
+    bv = fu.modifiers.new('bv', 'BEVEL'); bv.width = 0.06; bv.segments = 2
+    return root, piv, plank
+
+def people_pile(sc, src_meshes, arm, plank, frame, n=220, end=-1, scale=0.32, seed=3):
+    """a heap of tiny people on one end of the plank: static copies of one posed man (shared mesh data)"""
+    bpy.context.scene.frame_set(frame); dg = bpy.context.evaluated_depsgraph_get()
+    parts = []
+    for o in src_meshes:
+        oe = o.evaluated_get(dg); me = bpy.data.meshes.new_from_object(oe, depsgraph=dg)
+        me.transform(o.matrix_world); parts.append(me)
+    bm = bmesh.new()
+    for me in parts: bm.from_mesh(me)
+    one = bpy.data.meshes.new('tinyman'); bm.to_mesh(one); bm.free()
+    for me in parts: one.materials.append(me.materials[0] if me.materials else None)
+    lo = Vector([min(v.co[i] for v in one.vertices) for i in range(3)]); hi = Vector([max(v.co[i] for v in one.vertices) for i in range(3)])
+    c = (lo + hi) / 2; one.transform(Matrix.Translation(Vector((-c.x, -c.y, -lo.z))))
+    rng = random.Random(seed); heap = bpy.data.objects.new('PILE', None); link(heap, sc); heap.parent = plank.parent
+    L = plank.scale.x; x0 = end * (L / 2 - 4.0)
+    for i in range(n):
+        r = 3.2 * math.sqrt(rng.random()); a = rng.random() * 6.283
+        dx, dy = r * math.cos(a), r * math.sin(a) * 0.35
+        h = max(0.0, 3.6 * (1 - (r / 3.4) ** 2)) * rng.random() ** 0.5
+        o = link(bpy.data.objects.new(f'tiny{i}', one), sc); o.parent = heap
+        o.location = (x0 + dx, dy, 0.175 + h); o.rotation_euler = (rng.uniform(-0.5, 0.5), rng.uniform(-0.5, 0.5), rng.random() * 6.283)
+        o.scale = (scale,) * 3
+    return heap
