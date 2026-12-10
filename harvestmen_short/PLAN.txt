@@ -1,15 +1,19 @@
-HARVESTMEN SHORT - shot plan (voice: owner's ElevenLabs "Alex", 13.1 s, Whisper word times in harvestmen_words.json)
-Video plays at 1.2x -> about 11.6 s output incl. ~0.7 s end frames. One continuous camera, smooth eased glides, never still.
-Times = voice seconds (output = /1.2).
+HARVESTMEN SHORT - shot plan v2 (owner's Bunny Harvestman model; clearer HOLDING DOWN and PULLING THE LEG OFF)
+Voice: owner's ElevenLabs "Alex" (13.1 s), Whisper word times in harvestmen_words.json. Times = voice seconds (video plays at 1.2x).
+One continuous camera, smooth eased glides, never still. No text except subtitles. No gore: the leg pops off with a cartoon star burst.
+Characters: HIM = the model as uploaded (brown bunny body, olive belly, cream legs). HER = recoloured copy x1.25 (purple body, orange legs).
 
-1  0.0-1.9  "If a mommy long leg doesn't like"   FOCUS: her annoyed face. Frame 1 is already the drama: he is gripping her.
-            Move: FAST first second (owner): start tight on her eyes and whip back fast to reveal both, landing soft by 1.0 s. No log in the set (owner). Slimey Films logo pops in.
-2  1.9-2.9  "the daddy long leg,"                 FOCUS: him. Glide across to his face, grinning, leaning in.
-3  2.9-6.0  "but the daddy long leg is holding the mommy long legs down,"
-            FOCUS: his front legs wrapped around her sensory legs, shaking her. Over-his-shoulder push-in. SUBSCRIBE prompt (output 3.0 s).
-4  6.3-8.0  "the mommy long leg, which is bigger,"  FOCUS: her size. Low angle looking up; she rises tall, eyes narrow; he shrinks back.
-5  8.4-10.3 "will grab one of daddy long legs' legs"  FOCUS: the grab. Macro push: her two front legs clamp his front leg.
-6 10.3-11.3 "and pull it off"                     FOCUS: the pop. She yanks, the leg pops off at the joint with a cartoon star-burst
-            (no gore), he jolts back, eyes huge. Pull-back. LIKE prompt.
-7 11.3-end  "as mommy long leg goes free."        FOCUS: her walking away. Side-track as she walks off; his leg twitches on the
-            ground in front; ends on him looking down at it, camera still creeping. TURN ON THE BELL prompt.
+1 0.0-1.9  "If a mommy long leg doesn't like"  FOCUS: her annoyed face. FAST first second: start tight on her eyes, whip back to
+           reveal him creeping in, legs raised. Logo pops in.
+2 1.9-3.9  "the daddy long leg, but the daddy long leg"  FOCUS: him. Glide to his face, he grins and raises his two front legs high.
+3 4.0-6.0  "is holding the mommy long legs down"  FOCUS: the pin. On "holding" his two front legs SLAM DOWN on top of her two long
+           front-middle legs and press their tips flat to the ground (dust puffs). Close, high 3/4 view of the four leg ends:
+           she yanks back 3 times, her body jerks, but her pinned feet cannot move. Subscribe prompt.
+4 6.3-8.4  "the mommy long leg, which is bigger"  FOCUS: her size. Low angle from behind him: she stops pulling and rises up tall
+           over him; he shrinks down, eyes go wide.
+5 8.5-10.3 "will grab one of daddy long legs' legs"  FOCUS: the grab. Side-on macro, sky behind: her two front legs clamp his right
+           front leg from both sides and LIFT it off her foot into the air.
+6 10.3-11.3 "and pull it off"  FOCUS: the pull. Side profile, whole leg visible from his body to her grip: tug... tug... POP on "off" -
+           the leg comes off at his body (star burst), he falls back on his bottom with huge eyes. Like prompt.
+7 11.3-end "as mommy long leg goes free"  FOCUS: her leaving. She tosses the leg down in front of the camera, turns and walks off;
+           the leg twitches in the foreground, he stares at it. Bell prompt. Camera keeps creeping to the last frame.

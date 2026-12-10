@@ -50,61 +50,103 @@ def empty(name, loc=(0, 0, 0), parent=None):
     e = bpy.data.objects.new(name, None); bpy.context.scene.collection.objects.link(e); e.empty_display_size = 0.02
     e.parent = parent; e.location = loc; return e
 
-# ------------------------------------------------------------------ harvestman
-# legs: (angle from forward in degrees, femur, shin, foot radius from body centre) for male scale 1
-LEGS = {1: (36, 0.27, 0.32, 0.40), 2: (70, 0.36, 0.46, 0.55), 3: (112, 0.27, 0.33, 0.42), 4: (150, 0.33, 0.41, 0.50)}
-SOCK_X = {1: 0.030, 2: 0.012, 3: -0.006, 4: -0.022}
-BODY_H = 0.13          # body centre height when standing (scale 1)
+# ------------------------------------------------------------------ harvestman (owner's Bunny Harvestman model)
+# "Bunny Harvestman Spider" by MamickaBeeGames, CC BY 4.0 - parts rebuilt from the owner's (partly damaged) upload by bunny_prep.py
+BUNNY = os.path.join(VID, 'assets', 'bunny_harvestman', 'bunny_parts.blend')
+K = 0.013                       # model units -> metres (male)
+RS = 1.35                       # leg thickness x1.35 so the legs read at PS1 resolution
+BODY_O = Vector((1.5, 0.0, 0.0))    # model point used as the body origin
+LEGS = {1: 36, 2: 70, 3: 112, 4: 150}          # foot direction (deg from forward)
+FOOT_R = {1: 0.60, 2: 0.68, 3: 0.60, 4: 0.64}  # foot distance from the body centre (male)
+SOCKET_SPH = {('R', 1): 'Sphere_016', ('R', 2): 'Sphere_015', ('R', 3): 'Sphere_013', ('R', 4): 'Sphere_014',
+              ('L', 1): 'Sphere_018', ('L', 2): 'Sphere_017', ('L', 3): 'Sphere_019', ('L', 4): 'Sphere_020'}
+BODY_H = 0.125
+BOT_TILT = math.radians(32)    # last leg section leans out from vertical by this much
+_TPL = {}
+
+def _load_templates():
+    if _TPL: return _TPL
+    with bpy.data.libraries.load(BUNNY) as (src, dst): dst.objects = [n for n in src.objects]
+    for o in dst.objects: _TPL[o.name[4:]] = o
+    # canonical leg sections: start at origin, axis along +Y, unit length (radius stays in model units)
+    for side in 'LR':
+        for i in (1, 2, 3, 4):
+            prev = None
+            for sec in ('First', 'Mid', 'Bot'):
+                o = _TPL[f'{i}{side}Leg{sec}Section']; me = o.data
+                v = np.array([x.co[:] for x in me.vertices]); c = v.mean(0); _, _, vt = np.linalg.svd(v - c); ax = vt[0]; p = (v - c) @ ax
+                span = p.max() - p.min(); e0 = v[p < p.min() + 0.04 * span].mean(0); e1 = v[p > p.max() - 0.04 * span].mean(0)
+                ref = np.array([x.co[:] for x in _TPL[SOCKET_SPH[(side, i)]].data.vertices]).mean(0) if prev is None else prev
+                if np.linalg.norm(e1 - ref) < np.linalg.norm(e0 - ref): e0, e1 = e1, e0
+                L = float(np.linalg.norm(e1 - e0)); q = Vector((e1 - e0).tolist()).normalized().to_track_quat('Y', 'Z')
+                Mi = (Matrix.Diagonal((1, 1 / L, 1, 1)) @ q.to_matrix().inverted().to_4x4() @ Matrix.Translation(-Vector(e0.tolist())))
+                me = me.copy(); me.transform(Mi); o2 = bpy.data.objects.new('TPLC', me); _TPL[f'C_{i}{side}{sec}'] = o2
+                t = np.array([x.co.y for x in me.vertices]); r = np.array([math.hypot(x.co.x, x.co.z) for x in me.vertices])
+                prof = [float(r[(t >= k / 10 - 0.06) & (t <= k / 10 + 0.06)].max()) if ((t >= k / 10 - 0.06) & (t <= k / 10 + 0.06)).any() else 0.1 for k in range(11)]
+                _TPL[f'P_{i}{side}{sec}'] = (L, prof); prev = e1
+    return _TPL
+
+def vc_mat(name, hue=0.5, sat=1.0, val=1.0):
+    m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']
+    b.inputs['Roughness'].default_value = 0.65; b.inputs['Specular IOR Level'].default_value = 0.25
+    ca = nt.nodes.new('ShaderNodeVertexColor'); ca.layer_name = 'Col'; hs_ = nt.nodes.new('ShaderNodeHueSaturation')
+    hs_.inputs['Hue'].default_value = hue; hs_.inputs['Saturation'].default_value = sat; hs_.inputs['Value'].default_value = val
+    nt.links.new(ca.outputs[0], hs_.inputs['Color']); nt.links.new(hs_.outputs[0], b.inputs['Base Color']); return m
+
+def tpl_obj(key, name, m, s, offset=Vector((0, 0, 0)), parent=None, canon=False):
+    T = _load_templates()[key]; me = T.data.copy(); me.materials.clear(); me.materials.append(m)
+    if not canon: me.transform(Matrix.Translation(-BODY_O)); me.transform(Matrix.Diagonal((K * s, K * s, K * s, 1)))
+    o = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o); o.parent = parent
+    for p in me.polygons: p.use_smooth = False
+    return o
 
 class Harvestman:
-    def __init__(self, tag, s=1.0, body_col=(0.35, 0.2, 0.09), saddle=(0.16, 0.09, 0.04), leg_col=(0.30, 0.18, 0.08), band=(0.1, 0.06, 0.03)):
-        self.tag = tag; self.s = s
+    def __init__(self, tag, s=1.0, hue=0.5, sat=1.0, val=1.0):
+        self.tag = tag; self.s = s; T = _load_templates()
         self.root = empty(f'{tag}_ROOT')                      # body position + heading (+X = forward)
         self.body = empty(f'{tag}_BODY', parent=self.root)     # bob / tilt / shake on top of the root
-        mb = mat(f'{tag}_body', body_col, 0.6); ms = mat(f'{tag}_saddle', saddle, 0.6); ml = mat(f'{tag}_leg', leg_col, 0.7); mk = mat(f'{tag}_band', band, 0.7)
+        mv = vc_mat(f'{tag}_vc', hue, sat, val)
         mw = mat(f'{tag}_eyew', (0.95, 0.95, 0.92), 0.4, emit=0.15); mp = mat(f'{tag}_pupil', (0.02, 0.02, 0.02), 0.3)
-        self.meshes = []; self.body_meshes = []
-        b = ico(f'{tag}_bodymesh', 0.058 * s, mb, 2, (1.15, 0.85, 0.62)); b.parent = self.body; self.body_meshes.append(b)
-        sd = ico(f'{tag}_saddlemesh', 0.036 * s, ms, 1, (1.25, 0.8, 0.45)); sd.parent = self.body; sd.location = (-0.008 * s, 0, 0.016 * s); self.body_meshes.append(sd)
-        tur = ico(f'{tag}_turret', 0.014 * s, mb, 1, (1, 0.9, 1.1)); tur.parent = self.body; tur.location = (0.032 * s, 0, 0.036 * s); self.body_meshes.append(tur)
-        # cartoon googly eyes on the turret (sideways-facing like the real eye mound, but bigger)
+        mlid = mat(f'{tag}_lidm', (0.16, 0.12, 0.10) if hue == 0.5 else (0.30, 0.10, 0.14), 0.6)
+        self.body_meshes = []
+        parts = ['BunnyBody', 'LowerBody'] + [n for n in T if n.startswith(('Fang_', 'Sphere_'))]
+        for n in parts: self.body_meshes.append(tpl_obj(n, f'{tag}_{n}', mv, s, parent=self.body))
+        # cartoon googly eyes on the bunny face (the model's own eyes were lost in the damaged upload)
         self.eyes = []; self.pupils = []; self.lids = []
         for sg in (1, -1):
-            ep = empty(f'{tag}_eye{sg}', (0.036 * s, 0.017 * s * sg, 0.055 * s), self.body)
-            e = ico(f'{tag}_eyeball{sg}', 0.02 * s, mw, 2); e.parent = ep; self.body_meshes.append(e)
+            ep = empty(f'{tag}_eye{sg}', Vector((0.052, 0.020 * sg, 0.040)) * s, self.body)
+            e = ico(f'{tag}_eyeball{sg}', 0.017 * s, mw, 2); e.parent = ep; self.body_meshes.append(e)
             pv = empty(f'{tag}_pupilpiv{sg}', (0, 0, 0), ep)
-            p = ico(f'{tag}_pupilmesh{sg}', 0.0105 * s, mp, 1, (0.45, 1, 1)); p.parent = pv; p.location = (0.0145 * s, 0, 0); self.body_meshes.append(p)
-            # eyelid: a half shell above the eye that rotates down (squint / blink)
-            bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=8, v_segments=6, radius=0.0215 * s)
-            for v in [v for v in bm.verts if v.co.z < -1e-4]: bm.verts.remove(v) if False else None
+            p = ico(f'{tag}_pupilmesh{sg}', 0.009 * s, mp, 1, (0.45, 1, 1)); p.parent = pv; p.location = (0.0125 * s, 0, 0); self.body_meshes.append(p)
+            bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=8, v_segments=6, radius=0.0183 * s)
             bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < -0.002 * s], context='VERTS')
-            lid = obj_from_bm(bm, f'{tag}_lid{sg}', mb); lp = empty(f'{tag}_lidpiv{sg}', (0, 0, 0), ep); lid.parent = lp; self.body_meshes.append(lid)
+            lid = obj_from_bm(bm, f'{tag}_lid{sg}', mlid); lp = empty(f'{tag}_lidpiv{sg}', (0, 0, 0), ep); lid.parent = lp; self.body_meshes.append(lid)
             self.eyes.append(ep); self.pupils.append(pv); self.lids.append(lp)
-        # chelicerae + pedipalps (small, front, fixed)
-        for sg in (1, -1):
-            c = tube(f'{tag}_chel{sg}', (0.05 * s, 0.008 * s * sg, -0.005 * s), (0.068 * s, 0.009 * s * sg, -0.022 * s), 0.006 * s, 0.004 * s, ml); c.parent = self.body; self.body_meshes.append(c)
-            p1 = tube(f'{tag}_palp{sg}', (0.048 * s, 0.018 * s * sg, -0.008 * s), (0.075 * s, 0.03 * s * sg, 0.004 * s), 0.004 * s, 0.0035 * s, ml); p1.parent = self.body; self.body_meshes.append(p1)
-            p2 = tube(f'{tag}_palp2{sg}', (0.075 * s, 0.03 * s * sg, 0.004 * s), (0.092 * s, 0.032 * s * sg, -0.028 * s), 0.0035 * s, 0.003 * s, ml); p2.parent = self.body; self.body_meshes.append(p2)
-        self.legs = {}  # (side, i) -> leg dict
+        self.legs = {}
         for side, sg in (('L', 1), ('R', -1)):
-            for i, (ang, f_len, s_len, rad) in LEGS.items():
-                self.legs[(side, i)] = self._leg(side, sg, i, ang, f_len * s, s_len * s, rad * s, ml, mk)
+            for i, ang in LEGS.items(): self.legs[(side, i)] = self._leg(side, sg, i, ang, mv)
         self.meshes = self.body_meshes + [m for L in self.legs.values() for m in L['meshes']]
 
-    def _leg(self, side, sg, i, ang, fl, sl, rad, ml, mk):
-        """leg = world-space femur + shin meshes driven by solve_legs() (analytic 2-bone IK, knee always up)"""
-        s = self.s; tag = self.tag; a = math.radians(ang) * sg; name = f'{tag}_leg{side}{i}'
-        sock = Vector((SOCK_X[i] * s, 0.034 * s * sg, -0.012 * s))
-        so = empty(f'{name}_S', sock, self.body)
-        tgt = empty(f'{name}_T')
-        r0, r1, r2 = 0.0095 * s, 0.0072 * s, 0.0048 * s
-        fe = tube(f'{name}_femur', (0, 0, 0), (0, fl, 0), r0, r1, ml); sh = tube(f'{name}_shin', (0, 0, 0), (0, sl, 0), r1, r2, ml)
-        for o in (fe, sh): o.rotation_mode = 'QUATERNION'
-        k = ico(f'{name}_knee', r0 * 1.3, mk, 1); k.parent = sh
-        tip = ico(f'{name}_tip', r2 * 1.1, mk, 1); tip.parent = sh; tip.location = (0, sl, 0)
-        cx = ico(f'{name}_coxa', 0.012 * s, mk, 1); cx.parent = so
-        return dict(sock_o=so, tgt=tgt, femur=fe, shin=sh, meshes=[fe, sh, k, tip, cx], side=side, i=i, sock=sock, ang=a, fl=fl, sl=sl,
-                    nominal=Vector((math.cos(a) * rad, math.sin(a) * rad, 0)) + Vector((SOCK_X[i] * s, 0, 0)), r_tip=r2 * 1.1, free=None)
+    def _leg(self, side, sg, i, ang, mv):
+        s = self.s; tag = self.tag; T = _load_templates(); a = math.radians(ang) * sg; name = f'{tag}_leg{side}{i}'
+        sph = T[SOCKET_SPH[(side, i)]].data.vertices; c = Vector([sum(v.co[k] for v in sph) / len(sph) for k in range(3)])
+        sock = (c - BODY_O) * K * s
+        so = empty(f'{name}_S', sock, self.body); tgt = empty(f'{name}_T')
+        secs = {}; lens = {}; prof = {}
+        for sec in ('First', 'Mid', 'Bot'):
+            L0, pr = T[f'P_{i}{side}{sec}']; lens[sec] = L0 * K * s; prof[sec] = [r * K * s * RS for r in pr]
+            o = tpl_obj(f'C_{i}{side}{sec}', f'{name}_{sec.lower()}', mv, s, canon=True); o.rotation_mode = 'QUATERNION'
+            o.scale = (K * s * RS, lens[sec], K * s * RS); secs[sec] = o
+        jt = []
+        for k in (1, 2):
+            j = tpl_obj('joint_027', f'{name}_k{k}', mv, s, canon=True); me = j.data
+            cc = Vector([sum(v.co[q] for v in me.vertices) / len(me.vertices) for q in range(3)]); me.transform(Matrix.Translation(-cc))
+            j.scale = (K * s * 0.75,) * 3; jt.append(j)
+        rad = FOOT_R[i] * s
+        return dict(sock_o=so, tgt=tgt, first=secs['First'], mid=secs['Mid'], bot=secs['Bot'], k1=jt[0], k2=jt[1],
+                    meshes=[secs['First'], secs['Mid'], secs['Bot'], jt[0], jt[1]], side=side, i=i, sock=sock, ang=a,
+                    l1=lens['First'], l2=lens['Mid'], l3=lens['Bot'], prof=prof,
+                    nominal=Vector((math.cos(a) * rad, math.sin(a) * rad, 0)), r_tip=0.002, free=None, pose_fn=None)
 
     def nominal_world(self, leg, root_loc, heading):
         """where this foot rests on the ground for a body at root_loc (xy) with heading (rad)"""
@@ -122,6 +164,10 @@ class Harvestman:
 
     def eye_size(self, f, k):
         for ep in self.eyes: ep.scale = (k, k, k); ep.keyframe_insert('scale', frame=f)
+
+def leg_radius(L, sec, t):
+    """leg section radius (m) at fraction t (0 = start, 1 = end)"""
+    pr = L['prof'][sec]; x = max(0, min(10, t * 10)); k = min(9, int(x)); return pr[k] + (pr[k + 1] - pr[k]) * (x - k)
 
 # ------------------------------------------------------------------ gait
 TRIPOD_A = {('L', 1), ('R', 2), ('L', 3), ('R', 4)}
@@ -202,19 +248,31 @@ def ik_knee(H, T, a, b, up=Vector((0, 0, 1))):
     w = (up - u * up.dot(u)); w = w.normalized() if w.length > 1e-6 else Vector((1, 0, 0))
     return H + u * x + w * h, T
 
-def _aim(o, p0, p1, up=Vector((0, 0, 1))):
+def _aim(o, p0, p1):
     o.location = p0; o.rotation_quaternion = (p1 - p0).normalized().to_track_quat('Y', 'Z')
 
+def leg_pose(L, Hp, T, up=Vector((0, 0, 1))):
+    """3-section harvestman leg: the last section leans down onto the foot from above-outside, the first two bend up (knee high)"""
+    out = Vector((T.x - Hp.x, T.y - Hp.y, 0)); out = out.normalized() if out.length > 1e-6 else Vector((1, 0, 0))
+    K2 = T + (Vector((0, 0, 1)) * math.cos(BOT_TILT) - out * math.sin(BOT_TILT)) * L['l3']
+    K1, K2b = ik_knee(Hp, K2, L['l1'], L['l2'], (up + out * 0.25).normalized())
+    return Hp, K1, K2b, T + (K2b - K2)
+
 def solve_legs(Hs, frames):
-    """after all body/target keys exist: key every leg's femur/shin for every frame"""
+    """after all body/target keys exist: key every leg section for every frame"""
     sc = bpy.context.scene
     for f in frames:
         sc.frame_set(f)
         for H in Hs:
             for L in H.legs.values():
-                Hp = L['sock_o'].matrix_world.translation.copy(); T = L['tgt'].matrix_world.translation.copy()
-                up = L.get('up_fn', lambda f: Vector((0, 0, 1)))(f)
-                kn, T2 = ik_knee(Hp, T, L['fl'], L['sl'], up)
-                _aim(L['femur'], Hp, kn); _aim(L['shin'], kn, T2)
-                for o in (L['femur'], L['shin']):
-                    o.keyframe_insert('location', frame=f); o.keyframe_insert('rotation_quaternion', frame=f)
+                P = L['pose_fn'](f) if L.get('pose_fn') else None
+                if P is None:
+                    Hp = L['sock_o'].matrix_world.translation.copy(); T = L['tgt'].matrix_world.translation.copy()
+                    P = leg_pose(L, Hp, T)
+                Hp, K1, K2, T2 = P; L['last'] = P
+                _aim(L['first'], Hp, K1); _aim(L['mid'], K1, K2); _aim(L['bot'], K2, T2)
+                for o, l, p in ((L['first'], L['l1'], (Hp, K1)), (L['mid'], L['l2'], (K1, K2)), (L['bot'], L['l3'], (K2, T2))):
+                    o.scale.y = (p[1] - p[0]).length
+                    for dp in ('location', 'rotation_quaternion', 'scale'): o.keyframe_insert(dp, frame=f)
+                L['k1'].location = K1; L['k2'].location = K2
+                for o in (L['k1'], L['k2']): o.keyframe_insert('location', frame=f)
