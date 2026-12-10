@@ -12,7 +12,7 @@
 Motion capture: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), created with funding from NSF EIA-0196217.
 
 ## Font
-Pixelify Sans (subtitles) - SIL Open Font License 1.1.
+Press Start 2P (subtitles) and Inter Display (subscribe button) - SIL Open Font License 1.1.
 
 ## Built in code (no model needed / none available)
 Hanging light bulb with cord, wall clock, the brain (two wrinkled hemispheres + stem) and the glowing

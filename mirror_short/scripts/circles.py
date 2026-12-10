@@ -67,7 +67,7 @@ def extras(lay, f, lw, lh):
             d.text((tx + 1, ty + 2), 'UGLY', font=FONT, fill=(20, 10, 30, 255), stroke_width=2, stroke_fill=(20, 10, 30, 255), anchor='mm')
             d.text((tx, ty), 'UGLY', font=FONT, fill=(255, 220, 40, 255), stroke_width=2, stroke_fill=(150, 0, 0, 255), anchor='mm')
     return lay
-SUB3D = os.path.join(os.path.dirname(sys.argv[3]), 'sub3d')          # low-poly PS1 3D SUBSCRIBE (subscribe3d.py)
+SUB3D = os.path.join(os.path.dirname(sys.argv[3]), 'btn')            # low-poly PS1 3D subscribe button (button3d.py)
 for fn in sorted(os.listdir(SRC)):
     if not fn.endswith('.png'): continue
     im = circle(Image.open(os.path.join(SRC, fn)).convert('RGB'), int(fn[:4]))
