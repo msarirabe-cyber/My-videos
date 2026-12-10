@@ -1,21 +1,27 @@
 MIRROR FACES - shot plan (voice at 1.2x, Whisper word times; 9:16, one continuous camera, no cuts)
 Voice: ElevenLabs "Alex" (audio/voice_raw.mp3), 16.0 s -> 13.3 s at 1.2x. Video 14.5 s (voice ends 1.2 s before the end).
 Look: NIGHT - dim bathroom, one weak warm bulb + cold blue moonlight from a window, rim light on the man. PS1 style.
+Owner notes 2026-12-10: shots 2, 3, 4, 6, 8, 9 changed as requested (marked "(owner)").
 Cast: 1 man (bathroom sink + mirror). Needs: a man model, a bathroom with a mirror (assets: "Bathroom Interior" CC BY).
 
  #  time        words                                         FOCUS                       camera move (13.3)
  1  0.0-1.7     "If you stare at a mirror"                    the man staring into mirror over-the-shoulder push (1): starts behind his shoulder, pushes toward his reflection
- 2  1.7-2.3     "in a dimly lit room"                         the dim room / weak bulb    pull back + slight crane up: reveals the dark bathroom, the bulb flickers once
- 3  2.3-3.5     "for 3 minutes straight"                      his unblinking eyes         slow push-in on his reflection's eyes; a wall clock/phone timer behind him jumps ahead (shows time passing - no numbers needed, hands spin)
- 4  3.5-5.0     "you'll start seeing strange faces"           the reflection warping      macro push on the mirror: reflection face stretches, eyes drift, a stranger's face fades in
- 5  5.0-6.1     "in your reflection"                          man vs. reflection          slow lateral slide: real man (calm) on one side, creepy reflection grinning on the other; man flinches (surprise reaction)
- 6  6.1-8.3     "This happens because your brain stops        his brain (X-ray cutaway)   dive-in cutaway (9): fly into his head, low-poly brain; the "eye signal" wires dim
-                 paying attention"
- 7  8.3-9.4     "to things that don't change"                 the frozen view             pull out of the head back to his POV of the mirror (6): image goes still / slightly faded
- 8  9.4-10.6    "like your ugly face"                         his face                    quick-but-smooth push to a close-up of his face; he looks offended (reaction at peak)
- 9  10.6-12.0   "so it ignores parts of it"                   parts of the face vanishing reflection close-up: eyebrow, nose, one eye blur/fade out of the reflection one by one
-10  12.0-13.3   "and fills in the gaps on its own"            new features filling in     slow push-in while the gaps fill with wrong features (stretched mouth, extra-wide eyes)
-11  13.3-14.5   (end, no voice)                               the man + creepy reflection ending move (16): slow pull back as the reflection keeps smiling after the man looks away; never stops moving
+ 2  1.7-2.3     "in a dimly lit room"                         the dim room + bulb         (owner) pull back FROM THE REFLECTION, rise up behind the man, up to the ceiling, ending behind the dim
+                                                                                          light bulb (bulb in the foreground, man + mirror below); the bulb flickers once
+ 3  2.3-3.5     "for 3 minutes straight"                      the wall clock              (owner) zoom/glide down to the CLOCK on the wall, top right next to the mirror; its hands spin fast
+                                                                                          (time passing - no numbers/text needed)
+ 4  3.5-5.0     "you'll start seeing strange faces"           creepy faces in the mirror  (owner) push in on the mirror: WEIRD CREEPY FACES - the reflection stretches, eyes drift apart,
+                                                                                          a too-wide smile, a stranger's face fades in and out
+ 5  5.0-6.1     "in your reflection"                          man vs. reflection          slow lateral slide: real man (calm) on one side, creepy reflection grinning on the other; man flinches
+ 6  6.1-8.3     "This happens because your brain stops        his brain (CLEAR)           (owner) clear, readable dive-in: push straight into the back of his head, skull fades to X-ray,
+                 paying attention"                                                        low-poly brain fills the frame, sharp and centred; the "eye signal" wire to it dims
+ 7  8.3-9.4     "to things that don't change"                 the frozen view             pull out of the head back to his POV of the mirror: image goes still / slightly faded
+ 8  9.4-10.6    "like your ugly face"                         his UGLY face               (owner) wide lens right up close, low angle: big nose, uneven eyes, double chin, a hair sticking
+                                                                                          out - his face looks ugly (cartoon, no gore); he looks offended
+ 9  10.6-12.0   "so it ignores parts of it"                   face parts dissolving       (owner) reflection close-up: eyebrow, nose, one eye DISSOLVE (pixel/particle crumble) and disappear
+10  12.0-13.3   "and fills in the gaps on its own"            his new strange face        (owner) slow push-in: the gaps fill in with WRONG features -> he now has a STRANGE face
+                                                                                          (eyes in the wrong place, stretched mouth)
+11  13.3-14.5   (end, no voice)                               man + strange reflection    ending move: slow pull back as the strange reflection keeps smiling after the man looks away
 
 Check: 11 framings in 14.5 s (avg 1.3 s, max 2.2 s); no still camera; push/pull alternate; no move repeated back-to-back.
 No gore. No text except PS1 subtitles (and the owner's retro titles if wanted).
