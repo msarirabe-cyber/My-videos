@@ -1,0 +1,10 @@
+PIGEON SHORT - plan draft (voice: audio/voice.mp3, 16.3 s -> 13.6 s at 1.2x; words: pigeon_words.json)
+Look: same as harvestmen/crush/snake - PS1 pass, style C subtitles, Slimey Films logo, subscribe/like/bell prompts.
+Beats (FOCUS of each):
+1 "Pigeons can't see video"      - a pigeon on a sofa/floor staring at an old TV, head bobbing. Fast move in the first second.
+2 "they can only see pictures"   - over the pigeon's shoulder: the TV shows a still picture (no motion).
+3 "standard video is 24 frames per second" - a strip of 24 still pictures slides past the lens (real photo frames, no numbers on screen).
+4 "to us looks like actual movement" - a person on the couch watching: on the TV the picture moves smoothly.
+5 "a pigeon processes ... twice as fast" - push into the pigeon's eye; its head snaps between positions (pigeon head-bob).
+6 "a video is just a slideshow of still pictures" - POV through the pigeon: the TV image jumps picture to picture; ending push-in on the confused pigeon.
+Models needed: PIGEON (missing - asked the owner), retro TV (assets/props/retro_tv, CC BY), a room + sofa, one person for beat 4 (MakeHuman man).
