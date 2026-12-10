@@ -1,6 +1,6 @@
 # Pigeon short - QA report (2026-12-10)
 
-Finals: outputs/pigeon_final_clean.mp4 (owner 2026-12-10: a touch slower = 1.1x, 15.7 s, voice ends 0.8 s before the end; smooth SUBSCRIBE and LIKE pop-ups at 3.0 / 6.6 s, no bell (owner)) and outputs/pigeon_final_ps1.mp4 (older 1.2x cut, no pop-ups; owner: not PS1 for now).
+Finals: outputs/pigeon_final_clean.mp4 (owner 2026-12-10: a touch slower = 1.1x, 15.7 s, voice ends 0.8 s before the end; smooth SUBSCRIBE and LIKE pop-ups at 3.0 / 6.6 s, no bell (owner); louder: -9.3 LUFS (was -12.4), compressor + limiter, true peak -0.3 dB) and outputs/pigeon_final_ps1.mp4 (older 1.2x cut, no pop-ups; owner: not PS1 for now).
 Rendering: full-quality EEVEE, clean at 540x960 with DOF and PS1 at 270x480. It was split over this session plus 8 helper sessions, about 25 min of wall time.
 
 ## Scripted every-frame scan (scripts/scan_p.py, outputs/scan_p.json)

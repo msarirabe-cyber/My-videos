@@ -8,5 +8,5 @@ SPEED=${SPEED:-1.2}     # owner: whole video at 1.2x (every frame kept, 24 -> 28
 FR=$(python3 -c "print(24*$SPEED)"); DUR=$(python3 -c "print($LAST/24/$SPEED)")
 ffmpeg -y -loglevel error -framerate $FR -start_number 1 -i "$F/f_%04d.png" -i "$5" \
   -frames:v $LAST -vf "scale=${SIZE/x/:}:flags=${FLAGS:-neighbor},format=yuv420p" -c:v libx264 -preset slow -crf 16 \
-  -af "apad=pad_dur=2,atempo=$SPEED,loudnorm=I=-12:TP=-1.0:LRA=9" -ar 48000 -c:a aac -b:a 192k -t $DUR "$OUT"
+  -af "apad=pad_dur=2,atempo=$SPEED,acompressor=threshold=-20dB:ratio=4:attack=5:release=80:makeup=2,alimiter=limit=0.9,loudnorm=I=${LUFS:--12}:TP=-0.5:LRA=9" -ar 48000 -c:a aac -b:a 192k -t $DUR "$OUT"
 echo "wrote $OUT"
