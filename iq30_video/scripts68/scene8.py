@@ -488,7 +488,7 @@ def build():
 def steady_head(r, w=0.8):
     """Neck/head follow the chest (keep 1-w of the mocap's own head turn) - he faces his audience/the camera."""
     T_ = r.T
-    ch = T_.j('Spine2')
+    ch = T_.j('Spine2') if T_.j('Spine2') is not None else T_.j('Spine1')
     for bn in ('Neck', 'Head'):
         i = T_.j(bn)
         for k in range(len(r.M)):
