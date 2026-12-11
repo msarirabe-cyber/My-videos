@@ -55,23 +55,43 @@ if MODE == 'beach':
         sm = np.convolve(np.pad(v, 4, mode='edge'), w, mode='valid')
         for k, x in zip(kp, sm): k.co[1] = x; k.handle_left[1] = x; k.handle_right[1] = x
         fc.update()
+    # "don't chase it away": he shoos the gull - CMU 143_25 (waving, both arms up wide) on the ARM bones only, blended over the sitting clip
+    tmp = arm.copy(); tmp.data = arm.data.copy(); sc.collection.objects.link(tmp); tmp.animation_data_clear()
+    wseq = mocap.Sequence(fps=FPS); wseq.add('wave', start=2.9, end=4.6, speed=1.45)
+    wres = mocap.apply(tmp, wseq, start_frame=fr(2.45), at=(0, 0.45), heading=0, plant_feet=False)
+    ARMB = ('Clavicle', 'Upperarm', 'Forearm', 'Hand')
+    S0, S1 = fr(2.45), wres.frames[1]
+    from mathutils import Quaternion
+    for pb in arm.pose.bones:
+        if not any(k in pb.name for k in ARMB) or 'Twist' in pb.name: continue
+        src = tmp.pose.bones[pb.name]
+        for f in range(S0, S1 + 1):
+            u = min(1.0, (f - S0) / 7.0, (S1 - f) / 10.0); w = u * u * (3 - 2 * u)      # ease in 0.3 s, out 0.4 s
+            sc.frame_set(f); qa = pb.rotation_quaternion.copy(); qb = src.rotation_quaternion.copy()
+            pb.rotation_quaternion = qa.slerp(qb, w); pb.keyframe_insert('rotation_quaternion', frame=f)
+    bpy.data.objects.remove(tmp)
     sc.frame_set(1)
     head0 = arm.matrix_world @ arm.pose.bones['CC_Base_Head'].head
     # gull flight: glides in from high right, hovers over the fries facing Jake, flinches at "scare", flies off up-left
-    HOV = Vector((-0.3, -1.35, 0.85))
-    key_path(gull, [(1, (2.4, -2.6, 2.2)), (fr(1.4), (0.9, -1.3, 1.25)), (fr(2.0), HOV + Vector((0.05, 0, 0.05))),
-                    (fr(3.0), HOV + Vector((-0.04, 0.02, -0.03))), (fr(4.0), HOV + Vector((0.03, -0.02, 0.04))),
-                    (fr(5.0), HOV + Vector((-0.03, 0.01, -0.02))), (fr(5.9), HOV), (fr(6.25), HOV + Vector((0.1, -0.35, 0.15))),
+    HOV = Vector((-0.1, -1.25, 0.85))
+    key_path(gull, [(1, (1.7, -2.3, 1.9)), (fr(0.9), (0.9, -1.4, 1.25)), (fr(1.6), (0.45, -0.7, 0.85)),     # flies straight at him
+                    (fr(2.1), (0.05, -0.55, 0.8)), (fr(2.5), (-0.3, -0.8, 0.85)),                          # circles over the fries
+                    (fr(3.0), (-0.15, -1.75, 1.35)), (fr(3.5), (0.45, -1.6, 1.1)),                        # darts back from his arms, comes round
+                    (fr(4.0), HOV + Vector((0.1, 0, 0.03))), (fr(4.6), HOV + Vector((-0.1, -0.03, -0.03))),
+                    (fr(5.2), HOV + Vector((0.08, 0.02, 0.04))), (fr(5.9), HOV),
+                    (fr(6.25), HOV + Vector((0.15, -0.45, 0.25))),                                         # flinches back
                     (fr(7.0), (1.4, -2.6, 2.4)), (fr(7.6), (2.6, -4.2, 3.6))])
-    gull.rotation_euler[2] = math.radians(-10); gull.keyframe_insert('rotation_euler', index=2, frame=1)
-    gull.rotation_euler[2] = math.radians(-15); gull.keyframe_insert('rotation_euler', index=2, frame=fr(6.0))
-    gull.rotation_euler[2] = math.radians(-150); gull.keyframe_insert('rotation_euler', index=2, frame=fr(6.7))
+    jt = S.link(bpy.data.objects.new('jake_head_tgt', None)); jt.location = (0, 0.4, 0.8)
+    lt = gull.constraints.new('LOCKED_TRACK'); lt.target = jt; lt.track_axis = 'TRACK_Y'; lt.lock_axis = 'LOCK_Z'   # beak (+Y) toward him
+    lt.influence = 1.0; lt.keyframe_insert('influence', frame=fr(6.05)); lt.influence = 0.0; lt.keyframe_insert('influence', frame=fr(6.5))
+    gull.rotation_euler[2] = math.radians(160); gull.keyframe_insert('rotation_euler', index=2, frame=1)
+    gull.rotation_euler[2] = math.radians(-150); gull.keyframe_insert('rotation_euler', index=2, frame=fr(6.5))
     gh = S.link(bpy.data.objects.new('gull_head', None)); gh.parent = gull; gh.location = (0, 1.0, 0.1)   # look-at target on the gull's head
     # eyes on the gull the whole time (the stare), head pose stays mocap
     hb = arm.pose.bones['CC_Base_Head']; Mh = (arm.matrix_world @ hb.matrix).to_3x3().normalized()
     hax = {'TRACK_Y': Mh.col[1], 'TRACK_NEGATIVE_Y': -Mh.col[1], 'TRACK_Z': Mh.col[2], 'TRACK_NEGATIVE_Z': -Mh.col[2]}
     hk = max(hax, key=lambda k: hax[k].dot(Vector((0, -1, 0))))
-    c = hb.constraints.new('DAMPED_TRACK'); c.target = gh; c.track_axis = hk; c.influence = 0.45   # small head turn toward the gull
+    c = hb.constraints.new('DAMPED_TRACK'); c.target = gh; c.track_axis = hk; c.influence = 0.3   # small head turn toward the gull
     for e in ('CC_Base_L_Eye', 'CC_Base_R_Eye'):
         c = arm.pose.bones[e].constraints.new('DAMPED_TRACK'); c.target = gh; c.track_axis = 'TRACK_NEGATIVE_Y'
     # face: neutral -> annoyed (gull arrives) -> hard stare (no blinking) -> small satisfied smile
@@ -90,13 +110,13 @@ if MODE == 'beach':
         f = fr(t); return Vector([next(fc for fc in gull.animation_data.action.fcurves if fc.data_path == 'location' and fc.array_index == i).evaluate(f) for i in range(3)])
     hd = head0
     key_cam([
-        (1, gpos(0) + Vector((0.9, -1.1, 0.15)), gpos(0), 30),                                  # tight on the gull flying in
-        (fr(1.0), gpos(1.0) + Vector((0.9, -1.4, 0.2)), gpos(1.0), 30),                         # follow it down
-        (fr(2.2), Vector((2.0, -3.4, 1.15)), Vector((0.1, -0.15, 0.6)), 28),                    # pull back: picnic on the beach
-        (fr(2.8), Vector((1.3, -0.4, 1.9)), Vector((0, -0.4, 0.7)), 32),                      # arc up over the picnic
-        (fr(3.4), Vector((0.45, 1.35, 1.35)), HOV, 35),                                        # over Jake's shoulder onto the gull (don't chase it)
+        (1, gpos(0) + Vector((0.35, -0.95, 0.3)), (gpos(0) + hd) / 2, 30),                     # behind the gull, flying at him
+        (fr(1.0), gpos(1.0) + Vector((0.6, -1.2, 0.25)), (gpos(1.0) + hd) / 2, 30),
+        (fr(2.0), Vector((1.9, -3.0, 1.1)), Vector((0.1, -0.3, 0.6)), 28),                      # pull back: picnic on the beach
+        (fr(2.7), Vector((1.4, -2.4, 1.05)), Vector((0.05, -0.45, 0.85)), 30),                  # he shoos it: him + gull
+        (fr(3.6), Vector((-1.0, -2.5, 1.1)), Vector((0.0, -0.6, 0.85)), 32),                    # orbit round as it comes back
         (fr(4.1), hd + Vector((0.55, -0.85, 0.05)), hd + Vector((0, 0, 0.04)), 45),             # round to his face
-        (fr(5.4), hd + Vector((0.3, -0.45, 0.03)), hd + Vector((0, 0, 0.05)), 55),             # push in: dead in the eye
+        (fr(5.4), hd + Vector((0.32, -0.55, 0.03)), hd + Vector((0, 0, 0.05)), 50),             # push in: dead in the eye
         (fr(6.1), hd + Vector((0.5, 0.1, 0.3)), HOV, 38),                                    # his eyeline onto the gull (scare)
         (fr(6.9), hd + Vector((0.6, 0.1, 0.4)), gpos(6.9), 32),                                 # follow it away
         (fr(7.5), hd + Vector((0.9, 0.0, 0.7)), gpos(7.5), 30),
