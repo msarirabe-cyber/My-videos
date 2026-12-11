@@ -758,15 +758,14 @@ if os.environ.get('SCAN'):
                 bv = BVHTree.FromObject(o, dg_); n_ = bv.find_nearest(o.matrix_world.inverted() @ cp)
                 if n_[0] is not None and n_[3] < 0.02: flag(f, f'camera within 2 cm of {nm} {o.name}', 'camera_inside')
         if f >= fr(10.9):
-            dg_ = bpy.context.evaluated_depsgraph_get()
-            jb = [(o, BVHTree.FromObject(o, dg_)) for o in ms if 'Shirt' in o.name or 'Body' in o.name]
+            dg = bpy.context.evaluated_depsgraph_get()
+            bv = _bvh([o for o in ms if 'Body' in o.name])            # world space
             mp = low_pts(mms); worst_in = 0.0; gap = 1e9
             for p in mp[::7]:
-                for o, bv in jb:
-                    lp = o.matrix_world.inverted() @ p; loc, nrm, _, d = bv.find_nearest(lp)
-                    if loc is None: continue
-                    sd = d if (lp - loc).dot(nrm) >= 0 else -d
-                    worst_in = min(worst_in, sd); gap = min(gap, sd)
+                loc, nrm, _, d = bv.find_nearest(p)
+                if loc is None or d > 0.3: continue
+                sd = d if (p - loc).dot(nrm) >= 0 else -d
+                worst_in = min(worst_in, sd); gap = min(gap, sd)
             if worst_in < -0.003: flag(f, f'mouse {1000*worst_in:.0f} mm into his shirt', 'mouse_contact')
             if gap > 0.01: flag(f, f'mouse floats {1000*gap:.0f} mm over his chest', 'mouse_contact')
     for sd in ('L', 'R'):              # sliding: planted foot (low, slow) moving > 1 cm
@@ -778,6 +777,7 @@ if os.environ.get('SCAN'):
     for k, h in hist.items():          # jitter: 2nd difference of position > 2 mm (the camera may accelerate on purpose: limit 6 mm)
         lim = 0.006 if k == 'cam' else 0.002; worst = 0
         for i in range(1, len(h) - 1):
+            if k == 'cam' and any(abs(F0 + i - c) <= 1 for c in (C1, C2)): continue      # the two intended jumps (dip through black)
             a_ = (h[i + 1] - 2 * h[i] + h[i - 1]).length; worst = max(worst, a_)
             if a_ > lim: flag(F0 + i, f'jitter {k} {1000*a_:.1f} mm', 'jitter')
         rep.setdefault('jitter_max_mm', {})[k] = round(1000 * worst, 2)

@@ -3,195 +3,379 @@
  "flagged": [
   [
    263,
-   "mouse -45 mm into his chest"
+   "mouse -1574 mm into his shirt"
   ],
   [
    264,
-   "mouse -45 mm into his chest"
+   "mouse -1549 mm into his shirt"
   ],
   [
    265,
-   "mouse -45 mm into his chest"
+   "mouse -1523 mm into his shirt"
   ],
   [
    266,
-   "mouse -44 mm into his chest"
+   "mouse -1496 mm into his shirt"
   ],
   [
    267,
-   "mouse -44 mm into his chest"
+   "mouse -1469 mm into his shirt"
   ],
   [
    268,
-   "mouse -44 mm into his chest"
+   "mouse -1441 mm into his shirt"
   ],
   [
    269,
-   "mouse -44 mm into his chest"
+   "mouse -1415 mm into his shirt"
   ],
   [
    270,
-   "mouse -43 mm into his chest"
+   "mouse -1391 mm into his shirt"
   ],
   [
    271,
-   "mouse -43 mm into his chest"
+   "mouse -1368 mm into his shirt"
   ],
   [
    272,
-   "mouse -43 mm into his chest"
+   "mouse -1348 mm into his shirt"
   ],
   [
    273,
-   "mouse -43 mm into his chest"
+   "mouse -1330 mm into his shirt"
   ],
   [
    274,
-   "mouse -43 mm into his chest"
+   "mouse -1313 mm into his shirt"
   ],
   [
    275,
-   "mouse -42 mm into his chest"
+   "mouse -1298 mm into his shirt"
   ],
   [
    276,
-   "mouse -42 mm into his chest"
+   "mouse -1284 mm into his shirt"
   ],
   [
    277,
-   "mouse -42 mm into his chest"
+   "mouse -1271 mm into his shirt"
   ],
   [
    278,
-   "mouse -42 mm into his chest"
+   "mouse -1260 mm into his shirt"
   ],
   [
    279,
-   "mouse -42 mm into his chest"
+   "mouse -1250 mm into his shirt"
   ],
   [
    280,
-   "mouse -42 mm into his chest"
+   "mouse -1241 mm into his shirt"
   ],
   [
    281,
-   "mouse -42 mm into his chest"
+   "mouse -1233 mm into his shirt"
   ],
   [
    282,
-   "mouse -42 mm into his chest"
+   "mouse -1226 mm into his shirt"
   ],
   [
    283,
-   "mouse -42 mm into his chest"
+   "mouse -1221 mm into his shirt"
   ],
   [
    284,
-   "mouse -42 mm into his chest"
+   "mouse -1216 mm into his shirt"
   ],
   [
    285,
-   "mouse -42 mm into his chest"
+   "mouse -1212 mm into his shirt"
   ],
   [
    286,
-   "mouse -42 mm into his chest"
+   "mouse -1210 mm into his shirt"
   ],
   [
    287,
-   "mouse -42 mm into his chest"
+   "mouse -1208 mm into his shirt"
   ],
   [
    288,
-   "mouse -42 mm into his chest"
+   "mouse -1208 mm into his shirt"
   ],
   [
    289,
-   "mouse -42 mm into his chest"
+   "mouse -1208 mm into his shirt"
   ],
   [
    290,
-   "mouse -42 mm into his chest"
+   "mouse -1209 mm into his shirt"
   ],
   [
    291,
-   "mouse -42 mm into his chest"
+   "mouse -1210 mm into his shirt"
   ],
   [
    292,
-   "mouse -42 mm into his chest"
+   "mouse -1212 mm into his shirt"
   ],
   [
    293,
-   "mouse -42 mm into his chest"
+   "mouse -1213 mm into his shirt"
   ],
   [
    294,
-   "mouse -42 mm into his chest"
+   "mouse -1214 mm into his shirt"
   ],
   [
    295,
-   "mouse -42 mm into his chest"
+   "mouse -1216 mm into his shirt"
   ],
   [
    296,
-   "mouse -31 mm into his chest"
+   "mouse floats 48 mm over his chest"
   ],
   [
    297,
-   "mouse -13 mm into his chest"
+   "mouse floats 1241 mm over his chest"
+  ],
+  [
+   298,
+   "mouse floats 1617 mm over his chest"
+  ],
+  [
+   299,
+   "mouse floats 1619 mm over his chest"
+  ],
+  [
+   300,
+   "mouse floats 1618 mm over his chest"
+  ],
+  [
+   301,
+   "mouse floats 1618 mm over his chest"
+  ],
+  [
+   302,
+   "mouse floats 1617 mm over his chest"
+  ],
+  [
+   303,
+   "mouse floats 1615 mm over his chest"
+  ],
+  [
+   304,
+   "mouse floats 1617 mm over his chest"
+  ],
+  [
+   305,
+   "mouse floats 1620 mm over his chest"
+  ],
+  [
+   306,
+   "mouse floats 1619 mm over his chest"
+  ],
+  [
+   307,
+   "mouse floats 1619 mm over his chest"
+  ],
+  [
+   308,
+   "mouse floats 1619 mm over his chest"
+  ],
+  [
+   309,
+   "mouse floats 1619 mm over his chest"
+  ],
+  [
+   310,
+   "mouse floats 1620 mm over his chest"
+  ],
+  [
+   311,
+   "mouse floats 1620 mm over his chest"
+  ],
+  [
+   312,
+   "mouse floats 1620 mm over his chest"
+  ],
+  [
+   313,
+   "mouse floats 1620 mm over his chest"
+  ],
+  [
+   314,
+   "mouse floats 1621 mm over his chest"
+  ],
+  [
+   315,
+   "mouse floats 1622 mm over his chest"
+  ],
+  [
+   316,
+   "mouse floats 1622 mm over his chest"
+  ],
+  [
+   317,
+   "mouse floats 1621 mm over his chest"
+  ],
+  [
+   318,
+   "mouse floats 1622 mm over his chest"
+  ],
+  [
+   41,
+   "jitter cam 6.1 mm"
+  ],
+  [
+   42,
+   "jitter cam 10.0 mm"
   ],
   [
    43,
-   "jitter cam 6.2 mm"
+   "jitter cam 13.9 mm"
+  ],
+  [
+   44,
+   "jitter cam 17.8 mm"
+  ],
+  [
+   45,
+   "jitter cam 21.7 mm"
+  ],
+  [
+   46,
+   "jitter cam 25.6 mm"
+  ],
+  [
+   47,
+   "jitter cam 29.5 mm"
+  ],
+  [
+   48,
+   "jitter cam 32999.1 mm"
+  ],
+  [
+   49,
+   "jitter cam 33128.0 mm"
+  ],
+  [
+   79,
+   "jitter cam 25.3 mm"
+  ],
+  [
+   80,
+   "jitter cam 42.6 mm"
+  ],
+  [
+   81,
+   "jitter cam 32.0 mm"
+  ],
+  [
+   82,
+   "jitter cam 21.4 mm"
+  ],
+  [
+   83,
+   "jitter cam 10.8 mm"
+  ],
+  [
+   85,
+   "jitter cam 10.7 mm"
+  ],
+  [
+   86,
+   "jitter cam 21.3 mm"
+  ],
+  [
+   87,
+   "jitter cam 31.9 mm"
+  ],
+  [
+   88,
+   "jitter cam 42.5 mm"
+  ],
+  [
+   89,
+   "jitter cam 24.8 mm"
   ],
   [
    108,
-   "jitter cam 10.5 mm"
+   "jitter cam 33483.7 mm"
   ],
   [
    109,
-   "jitter cam 9.6 mm"
+   "jitter cam 33501.7 mm"
   ],
   [
    110,
-   "jitter cam 8.7 mm"
+   "jitter cam 17.9 mm"
   ],
   [
    111,
-   "jitter cam 7.9 mm"
+   "jitter cam 16.6 mm"
   ],
   [
    112,
-   "jitter cam 7.0 mm"
+   "jitter cam 15.3 mm"
   ],
   [
    113,
-   "jitter cam 6.2 mm"
+   "jitter cam 14.0 mm"
+  ],
+  [
+   114,
+   "jitter cam 12.7 mm"
+  ],
+  [
+   115,
+   "jitter cam 11.5 mm"
+  ],
+  [
+   116,
+   "jitter cam 10.2 mm"
+  ],
+  [
+   117,
+   "jitter cam 9.1 mm"
+  ],
+  [
+   118,
+   "jitter cam 7.9 mm"
+  ],
+  [
+   119,
+   "jitter cam 6.9 mm"
+  ],
+  [
+   126,
+   "jitter cam 6.4 mm"
   ],
   [
    127,
-   "jitter cam 6.6 mm"
+   "jitter cam 7.4 mm"
   ],
   [
    128,
    "jitter cam 6.1 mm"
   ],
   [
-   129,
-   "jitter cam 6.2 mm"
+   154,
+   "jitter cam 6.1 mm"
   ],
   [
    155,
-   "jitter cam 6.2 mm"
+   "jitter cam 6.5 mm"
   ],
   [
    156,
-   "jitter cam 6.6 mm"
+   "jitter cam 7.0 mm"
   ],
   [
    157,
-   "jitter cam 24.3 mm"
+   "jitter cam 25.3 mm"
   ],
   [
    158,
@@ -239,7 +423,7 @@
   ],
   [
    171,
-   "jitter cam 20.3 mm"
+   "jitter cam 20.4 mm"
   ],
   [
    172,
@@ -271,7 +455,7 @@
   ],
   [
    217,
-   "jitter cam 7.4 mm"
+   "jitter cam 7.3 mm"
   ],
   [
    218,
@@ -291,7 +475,7 @@
   ],
   [
    227,
-   "jitter cam 10.4 mm"
+   "jitter cam 10.5 mm"
   ],
   [
    228,
@@ -315,7 +499,7 @@
   ],
   [
    245,
-   "jitter cam 7.9 mm"
+   "jitter cam 7.8 mm"
   ],
   [
    246,
@@ -351,15 +535,15 @@
   ],
   [
    262,
-   "jitter cam 9.2 mm"
+   "jitter cam 9.1 mm"
   ],
   [
    263,
-   "jitter cam 10.6 mm"
+   "jitter cam 10.5 mm"
   ],
   [
    264,
-   "jitter cam 12.0 mm"
+   "jitter cam 11.9 mm"
   ],
   [
    265,
@@ -471,11 +655,11 @@
   ],
   [
    256,
-   "jitter doc_Rhand 6.1 mm"
+   "jitter doc_Rhand 6.2 mm"
   ],
   [
    257,
-   "jitter doc_Rhand 7.3 mm"
+   "jitter doc_Rhand 7.4 mm"
   ],
   [
    258,
@@ -499,7 +683,7 @@
   ],
   [
    263,
-   "jitter doc_Rhand 2.0 mm"
+   "jitter doc_Rhand 2.1 mm"
   ],
   [
    268,
@@ -707,30 +891,30 @@
   ]
  ],
  "checks": {
-  "mouse_contact": 35,
-  "jitter": 141
+  "mouse_contact": 56,
+  "jitter": 166
  },
  "notes": [
   "mouse inside his body 1.25-10.4 s is intended (X-ray story)"
  ],
  "check_doctor": {
-  "self": "{'l_forearm x torso': (33, 9.476014275223926, [157, 158, 159, 160, 161, 162, 163, 164, 165, 243, 244, 245, 246, 247, 248, 249, 250, 251, 252, 253, 254, 255, 256, 257, 258, 259, 260, 261, 262, 263, 264, 265, 266])}",
+  "self": "{'l_forearm x torso': (33, 9.442791940050906, [157, 158, 159, 160, 161, 162, 163, 164, 165, 243, 244, 245, 246, 247, 248, 249, 250, 251, 252, 253, 254, 255, 256, 257, 258, 259, 260, 261, 262, 263, 264, 265, 266])}",
   "floor": "[]",
-  "props": "{'NurbsCurve.005 <- hand': [(159, 38.1), (161, 43.0), (167, 50.8), (169, 52.4), (171, 52.6), (173, 52.6), (175, 52.7), (177, 52.6), (179, 52.7), (181, 52.4), (183, 52.3), (213, 48.7), (215, 48.5), (217, 48.6), (219, 49.0), (221, 49.4), (223, 50.4), (225, 50.9), (227, 51.9), (229, 52.7), (231, 53.4), (233, 54.8), (235, 54.9)], 'NurbsCurve.005 <- CC_Base_R_ForearmTwist01': [(163, 41.2)]}",
+  "props": "{'NurbsCurve.005 <- hand': [(159, 38.1), (161, 43.0), (167, 50.8), (169, 52.4), (171, 52.6), (173, 52.6), (175, 52.7), (177, 52.6), (179, 52.7), (181, 52.4), (183, 52.3), (213, 48.6), (215, 48.5), (217, 49.8), (219, 48.9), (221, 49.3), (223, 50.4), (225, 50.8), (227, 51.8), (229, 52.9), (231, 53.9), (233, 54.8), (235, 55.2)], 'NurbsCurve.005 <- CC_Base_R_ForearmTwist01': [(163, 41.2)]}",
   "joints": "{}",
   "slide_cm": "{'Left': (1.4, 0.0), 'Right': (2.3, 0.0)}"
  },
  "check_jake": {
-  "self": "{'l_forearm x torso': (321, 370.25247469072167, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, ",
+  "self": "{'l_hand x torso': (321, 318.8442739687496, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, ",
   "floor": "[]",
   "props": "{}",
   "joints": "{}",
   "slide_cm": "{'Left': (0, 0), 'Right': (0, 0)}"
  },
  "doctor_height_m": 1.788,
- "jake_length_m": 2.064,
+ "jake_length_m": 2.063,
  "jitter_max_mm": {
-  "cam": 41.3,
+  "cam": 33501.71,
   "doc_head": 1.75,
   "doc_Rhand": 8.95,
   "doc_Lhand": 7.33,
