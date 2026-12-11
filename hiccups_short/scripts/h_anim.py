@@ -159,10 +159,14 @@ def lock_root(arm, f_switch=None, nf=NF, sigma=2.0, ank0=None):
     off[i0:, :2] = off[i0, :2] + (feet[i0] - feet[i0:])
     if ank0 is not None and i0 < nf - 1:   # standing: lowest ankle at its rest height (no floating / sinking)
         ramp = np.clip((np.arange(nf) - i0) / 8.0, 0, 1)
-        off[:, 2] = ramp * (ank0 - fz)
-    k = np.exp(-0.5 * (np.arange(-6, 7) / sigma) ** 2); k /= k.sum()
-    pad = np.pad(off, ((6, 6), (0, 0)), mode='edge')
-    off = np.stack([np.convolve(pad[:, j], k, mode='valid') for j in range(3)], 1)
+        # lowest ankle over a +-8 frame window (a lifted stepping foot must not pull the body up and down)
+        fzm = np.array([fz[max(0, i - 8):i + 9].min() for i in range(nf)])
+        off[:, 2] = ramp * (ank0 - fzm)
+    def gsm(a, sg):
+        r = int(3 * sg); k = np.exp(-0.5 * (np.arange(-r, r + 1) / sg) ** 2); k /= k.sum()
+        pad = np.pad(a, ((r, r), (0, 0)), mode='edge')
+        return np.stack([np.convolve(pad[:, j], k, mode='valid') for j in range(a.shape[1])], 1)
+    off = np.concatenate([gsm(off[:, :2], max(sigma, 3.0)), gsm(off[:, 2:], 4.0)], 1)
     pinv = arm.parent.matrix_world.to_3x3().inverted() if arm.parent else None
     for f in range(1, nf + 1):
         d = Vector((off[f - 1][0], off[f - 1][1], off[f - 1][2]))

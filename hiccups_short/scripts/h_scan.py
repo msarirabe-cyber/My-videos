@@ -78,8 +78,10 @@ for f in range(1, NF + 1):
         for v in me.vertices:
             p = mw @ v.co
             if (p - G.translation).length > 0.16: continue
-            lp = Mi @ p; loc, nrm, _, d = tl.find_nearest(lp)
-            if loc is not None and (lp - loc).dot(nrm) < 0 and d > 0.002: inside += 1
+            lp = Mi @ p                         # glass local: base at z=0, axis +Z, radius 30 -> 37 mm
+            r_in = 0.030 + (0.037 - 0.030) * max(0.0, min(1.0, lp.z / H.GH)) - 0.0025 - 0.002
+            if 0.009 + 0.002 < lp.z < H.GH and lp.xy.length < r_in: inside += 1   # inside the cavity (2 mm tolerance)
+            elif 0.0 < lp.z < H.GH and lp.xy.length < 0.030 - 0.002 and lp.z < 0.009: inside += 1
         be.to_mesh_clear()
         if inside > 3: flag(f, f'{inside} hand vertices inside the glass', 'fingers_in_glass')
     # drink contact
