@@ -8,7 +8,7 @@ out = sys.argv[sys.argv.index('--') + 1]; only = sys.argv[sys.argv.index('--') +
 os.makedirs(out, exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
 cam = S.render_setup(540, 960, 48)
-S.world(0.35); rest, _ = S.restaurant(); S.lights()
+S.world(0.06); rest, _ = S.restaurant(); S.lights()
 T = S.TABLE
 tz = S.table_top_z(T.x, T.y) or T.z
 print('TABLE TOP', round(tz, 3))
@@ -24,9 +24,9 @@ def shot(name, loc, tgt, lens):
 
 def place(path, h, at, heading, name):
     root, arm, ms = load_cc.load(path, h, (at[0], at[1], 0), name=name)
-    seq = mocap.Sequence(fps=24); seq.add('idle_still', start=0.0, end=2.0)
+    seq = mocap.Sequence(fps=24); seq.add('idle_standing', start=0.0, end=2.0)
     mocap.apply(arm, seq, start_frame=1, at=(at[0], at[1]), heading=heading)
-    sc.frame_set(12); return arm, ms
+    S.level_head(arm, [12]); sc.frame_set(12); return arm, ms
 
 
 def eyes_to(arm, p):
@@ -40,6 +40,22 @@ def eyes_to(arm, p):
 
 
 CC = '/home/user/My-videos/assets/characters/cc_cast'
+# clear turnaround spot: floor free in a 0.7 m radius and a clear line from the camera 3.3 m in front (-Y)
+dg = bpy.context.evaluated_depsgraph_get(); SPOT = None
+import itertools
+for x, y in itertools.product([i * 0.25 for i in range(-28, 6)], [j * 0.25 for j in range(-52, 4)]):
+    p = Vector((x, y, 0.9)); ok = True
+    for dx, dy in ((0, 0), (0.6, 0), (-0.6, 0), (0, 0.6), (0, -0.6), (0.45, 0.45), (-0.45, 0.45), (0.45, -0.45), (-0.45, -0.45)):
+        hit, loc, *_ = sc.ray_cast(dg, Vector((x + dx, y + dy, 2.2)), Vector((0, 0, -1)))
+        if not hit or loc.z > 0.02: ok = False; break
+    if not ok: continue
+    c = p + Vector((0, -3.3, 0.1)); d = p - c
+    hit, loc, *_ = sc.ray_cast(dg, c, d.normalized(), distance=d.length + 0.7)
+    if hit: continue
+    hit, loc, *_ = sc.ray_cast(dg, c, Vector((0, 0, -1)))
+    if not hit or loc.z > 0.02: continue
+    SPOT = (x, y); break
+print('SPOT', SPOT)
 # the date: Jake on the window side of the table facing MJ (stand-in idle poses beside the chairs for the set still)
 jake_at, mj_at = (T.x + 0.55, T.y - 0.75), (T.x - 0.6, T.y + 0.75)
 jake, jms = place(f'{CC}/jake/source/Jake.fbx', 1.78, jake_at, 150, 'Jake')
@@ -52,14 +68,25 @@ shot('02_table_props', Vector((g.location.x + 0.35, g.location.y - 0.42, tz + 0.
 shot('03_glass_macro', Vector((g.location.x + 0.12, g.location.y - 0.2, tz + 0.08)), g.location + Vector((0, 0, 0.04)), 50)
 
 # turnarounds: turn the CHARACTER, camera fixed (front / side / back)
-for arm, ms, h, nm, at in ((jake, jms, 1.78, 'jake', jake_at), (mj, mms, 1.66, 'mj', mj_at)):
+def move_to(arm, at):
+    if arm.animation_data: arm.animation_data.action = None
+    for pb in arm.pose.bones:
+        pb.location = (0, 0, 0); pb.rotation_mode = 'QUATERNION'; pb.rotation_quaternion = (1, 0, 0, 0)
+    bpy.context.view_layer.update()
+    hp = arm.matrix_world @ arm.pose.bones['CC_Base_Hip'].head
+    arm.location.x += at[0] - hp.x; arm.location.y += at[1] - hp.y; bpy.context.view_layer.update()
+for arm, ms, h, nm, home in ((jake, jms, 1.78, 'jake', jake_at), (mj, mms, 1.66, 'mj', mj_at)):
+    at = SPOT; other = mj if arm is jake else jake
+    for o in [other] + [c for c in other.children]: o.hide_render = True
     for view, hd in (('front', 0), ('side', 90), ('back', 180)):
-        seq = mocap.Sequence(fps=24); seq.add('idle_still', start=0.0, end=2.0)
-        mocap.apply(arm, seq, start_frame=1, at=at, heading=hd); sc.frame_set(12)
+        seq = mocap.Sequence(fps=24); seq.add('idle_standing', start=0.0, end=2.0)
+        move_to(arm, at)
+        mocap.apply(arm, seq, start_frame=1, at=at, heading=hd); S.level_head(arm, [12]); sc.frame_set(12)
         c = Vector((at[0], at[1], h * 0.52))
         shot(f'04_{nm}_{view}', c + Vector((0, -3.3, 0.1)), c, 30)
-    seq = mocap.Sequence(fps=24); seq.add('idle_still', start=0.0, end=2.0)
-    mocap.apply(arm, seq, start_frame=1, at=at, heading=0); sc.frame_set(12)
+    seq = mocap.Sequence(fps=24); seq.add('idle_standing', start=0.0, end=2.0); move_to(arm, at)
+    mocap.apply(arm, seq, start_frame=1, at=at, heading=0); S.level_head(arm, [12]); sc.frame_set(12)
+    for o in [other] + [c for c in other.children]: o.hide_render = False
 
 # face sheets (front heading 0 -> faces -Y)
 FACES = {

@@ -163,3 +163,23 @@ def bounds(objs):
             w = o.matrix_world @ v.co; lo = Vector(map(min, lo, w)); hi = Vector(map(max, hi, w))
         oe.to_mesh_clear()
     return lo, hi
+
+
+def level_head(arm, frames, keep_yaw=0.0):
+    """Upright rule (owner 2026-11-29): no sideways head tilt, head faces where the hips face
+    (+ keep_yaw degrees, a small purposeful head turn). Corrects only CC_Base_Head, keyed per frame."""
+    sc = bpy.context.scene; pb = arm.pose.bones['CC_Base_Head']
+    W = arm.matrix_world
+    for f in frames:
+        sc.frame_set(f)
+        P = lambda b: W @ arm.pose.bones[b].head
+        e = (P('CC_Base_L_Eye') - P('CC_Base_R_Eye')).normalized()
+        h = P('CC_Base_L_Thigh') - P('CC_Base_R_Thigh'); h.z = 0; h.normalize()
+        from mathutils import Matrix
+        want = Matrix.Rotation(math.radians(keep_yaw), 3, 'Z') @ h
+        R = e.rotation_difference(want).to_matrix().to_4x4()
+        Mw = W @ pb.matrix; piv = Mw.translation.copy()
+        Mn = Matrix.Translation(piv) @ R @ Matrix.Translation(-piv) @ Mw
+        pb.matrix = W.inverted() @ Mn
+        bpy.context.view_layer.update()
+        pb.keyframe_insert('rotation_quaternion', frame=f); pb.keyframe_insert('location', frame=f)
