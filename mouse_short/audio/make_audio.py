@@ -31,8 +31,8 @@ def gurgle(dur):
     x = np.sin(2 * np.pi * np.cumsum(f) / SR) * (0.5 + 0.5 * np.sin(2 * np.pi * 11 * tt)) + 0.3 * lp(rng.standard_normal(n).astype(np.float32), 0.03)
     return norm(x * env(n, 0.05, 0.2))
 sfx = np.zeros(N, np.float32)
-# room tone at night (0-4.6) and in the ER (4.7-end: soft ventilation + heart monitor beeps)
-n = int(4.6 * SR); put(sfx, norm(lp(rng.standard_normal(n).astype(np.float32), 0.01)) * env(n, 0.2, 0.3), 0.0, 0.04)
+# room tone at night (0-2.0) and in the ER (4.7-end: soft ventilation + heart monitor beeps)
+n = int(2.0 * SR); put(sfx, norm(lp(rng.standard_normal(n).astype(np.float32), 0.01)) * env(n, 0.2, 0.3), 0.0, 0.04)
 n = N - int(4.7 * SR); put(sfx, norm(lp(rng.standard_normal(n).astype(np.float32), 0.02)) * env(n, 0.3, 0.3), 4.7, 0.05)
 for at in np.arange(4.9, DUR - 0.3, 0.85):
     m = int(0.09 * SR); tt = np.arange(m) / SR; put(sfx, (np.sin(2 * np.pi * 1000 * tt) * env(m, 0.005, 0.05)).astype(np.float32), at, 0.05)
@@ -40,11 +40,18 @@ for at in np.arange(4.9, DUR - 0.3, 0.85):
 for at in np.arange(0.0, 1.25, 0.07):
     m = int(0.02 * SR); put(sfx, norm(rng.standard_normal(m).astype(np.float32) * env(m, 0.002, 0.015)), at, 0.06)
 put(sfx, squeak(0.18, 3200, 2600), 0.35, 0.12); put(sfx, squeak(0.14, 3400, 2900), 0.95, 0.1)
-put(sfx, thud(0.25, 140), 1.3, 0.3)                       # gulp
+put(sfx, thud(0.25, 140), 1.25, 0.3)                      # gulp
 put(sfx, whoosh(0.9, 0.04), 1.35, 0.22)                    # sliding down
-put(sfx, thud(0.3, 90), 2.15, 0.25)                        # lands in the stomach
-put(sfx, gurgle(0.9), 2.65, 0.32); put(sfx, gurgle(0.6), 3.1, 0.25)   # stomach heaves
-put(sfx, squeak(0.12, 3000, 3300), 3.85, 0.08)             # still in there
+put(sfx, thud(0.3, 90), 1.9, 0.25)                         # lands in the stomach
+def retch(dur):        # dry heave: a throaty strained 'hurk' (no vomit sound)
+    n = int(dur * SR); tt = np.arange(n) / SR
+    x = lp(rng.standard_normal(n).astype(np.float32), 0.06) * (0.6 + 0.4 * np.sin(2 * np.pi * 35 * tt)) + 0.5 * np.sin(2 * np.pi * (140 - 60 * tt / tt[-1]) * tt)
+    return norm(x * env(n, 0.03, dur * 0.6))
+put(sfx, retch(0.35), 2.6, 0.30); put(sfx, retch(0.4), 3.0, 0.34)    # he gags over the toilet
+n_ = int(1.5 * SR); put(sfx, norm(lp(rng.standard_normal(n_).astype(np.float32), 0.015)) * env(n_, 0.1, 0.2), 2.0, 0.05)   # bathroom room tone
+put(sfx, gurgle(0.5), 3.68, 0.30); put(sfx, gurgle(0.45), 4.05, 0.26)  # stomach heaves in the X-ray
+put(sfx, squeak(0.12, 3000, 3300), 4.3, 0.08)              # still in there
+put(sfx, whoosh(0.5), 1.8, 0.14)                           # through black to the bathroom
 put(sfx, whoosh(0.8), 4.45, 0.2)                           # camera flies out to the ER
 put(sfx, whoosh(0.6, 0.05), 6.6, 0.1)                      # glide to the doctor
 put(sfx, whoosh(1.0, 0.03), 8.1, 0.18)                     # tube slides down

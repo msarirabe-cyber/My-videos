@@ -28,6 +28,7 @@ ctl = S.link(bpy.data.objects.new('CTL', None))            # holds the animated 
 ctl['xray'] = 0.0; ctl['dark'] = 0.0
 
 T_SWAP = fr(4.55)                                          # sofa -> ER while the screen is the dark X-ray
+C1, C2 = fr(2.0), fr(4.5)                                  # dips through black (post): sofa X-ray -> bathroom, bathroom X-ray -> ER X-ray
 def key_prop(o, p, pairs):
     for t, v in pairs:
         o[p] = v; o.keyframe_insert(f'["{p}"]', frame=fr(t) if isinstance(t, float) else t)
@@ -47,15 +48,10 @@ for o in arm.children_recursive:
     if o.name not in chars.objects:
         for uc in list(o.users_collection): uc.objects.unlink(o)
         chars.objects.link(o)
-# patient's shirt: muted blue (the white mouse must stand out on his chest)
+# shirtless (owner): the shirt is removed; the CC body is complete underneath
 for o in ms:
-    if 'Shirt' not in o.name: continue
-    for s_ in o.material_slots:
-        m = s_.material; b_ = next((x for x in m.node_tree.nodes if x.type == 'BSDF_PRINCIPLED'), None)
-        if not b_ or not b_.inputs['Base Color'].links: continue
-        src = b_.inputs['Base Color'].links[0].from_socket
-        mx = m.node_tree.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs['Factor'].default_value = 1
-        m.node_tree.links.new(src, mx.inputs[6]); mx.inputs[7].default_value = (0.16, 0.25, 0.45, 1); m.node_tree.links.new(mx.outputs[2], b_.inputs['Base Color'])
+    if 'Shirt' in o.name: o.hide_render = True; o.hide_viewport = True
+ms = [o for o in ms if 'Shirt' not in o.name]
 seq = mocap.Sequence(fps=FPS); seq.add('lay_down', start=12.3, end=13.3, speed=0.075)   # lying still (last second of CMU 111_12, slowed to ~13 s)
 res = mocap.apply(arm, seq, start_frame=1, at=(0, -3), heading=0, plant_feet=False, fix_arm_collisions=False)
 for fc in arm.animation_data.action.fcurves:          # smooth the slowed clip (no steps, no jitter)
@@ -108,6 +104,14 @@ def depth(p, frac):   # point inside the body, frac of the way from the front su
     if f is None or b is None: return p
     return f + (b - f) * frac
 print('FRONT', FRONT, 'HEAD', HEAD, 'MOUTH', MOUTH)
+# blanket over him from the upper chest to past his feet (sofa scene only)
+sofa_objs = [o for o in apt_objs if o.type == 'MESH' and not o.hide_render and o.name in ('Material2', 'Material3.010')]
+BLK = S.blanket(living, [o for o in ms if 'Body' in o.name or 'Pants' in o.name or 'shoes' in o.name] + sofa_objs,
+                SP2.x + 0.03, BODY_X + 1.05, 0.66, 1.30)
+dg = bpy.context.evaluated_depsgraph_get()
+JBB = _bvh([o for o in ms if 'Body' in o.name] + [BLK])
+def surfb(p):     # top surface (body or blanket) above p
+    h = JBB.ray_cast(p + FRONT * 0.6, -FRONT); return h[0] if h[0] else p
 
 # ------------------------------------------------------------------ organs (X-ray only)
 org = S.coll('organs')
@@ -121,13 +125,12 @@ STO_C = CARDIA + DN * 0.09 + L * 0.045
 # stomach heaves at "throw up" (pivot at the cardia) - scale pulses, then settles
 piv_e = S.link(bpy.data.objects.new('sto_pivot', None), org); piv_e.location = CARDIA
 bpy.context.view_layer.update(); sto.parent = piv_e; sto.matrix_parent_inverse = piv_e.matrix_world.inverted()
-for t, s in ((2.55, 1.0), (2.8, 1.16), (3.0, 0.94), (3.2, 1.13), (3.42, 0.97), (3.65, 1.0)):
-    piv_e.scale = (s, s, s); piv_e.keyframe_insert('scale', frame=fr(t))
+
 for o in (eso, sto):           # organs only exist in the X-ray
     o.hide_render = True; o.keyframe_insert('hide_render', frame=1)
-    for t0, t1 in ((1.15, 4.75), (8.3, 10.45)):
-        o.hide_render = False; o.keyframe_insert('hide_render', frame=fr(t0))
-        o.hide_render = True; o.keyframe_insert('hide_render', frame=fr(t1))
+    for f0_, f1_ in ((fr(1.15), C1), (C2, fr(4.75)), (fr(8.3), fr(10.45))):
+        o.hide_render = False; o.keyframe_insert('hide_render', frame=f0_)
+        o.hide_render = True; o.keyframe_insert('hide_render', frame=f1_)
 
 # ------------------------------------------------------------------ ER set, placed so the mattress top is the sofa seat under Jake
 er, room, bed, bedm, (blo, bhi, btop) = S.er_room()
@@ -383,6 +386,105 @@ fp.forward_axis = 'FORWARD_Z'; fp.up_axis = 'UP_Y'
 for t, v in key_t:
     fp.offset_factor = v; fp.keyframe_insert('offset_factor', frame=fr(t))
 
+# ------------------------------------------------------------------ bathroom: he tries to throw up over the toilet ("don't make yourself throw up")
+BOFF = Vector((30.0, 0.0, 0.0))
+bath, broot, bnew = S.bathroom(tuple(BOFF))
+BOWL = BOFF + Vector((2.88, 3.53, 0.58))                   # wall-hung toilet: bowl centre, rim height
+# the model's toilet is closed on top: cut the open bowl into it (egg-shaped hollow) and hide the lid plate
+def _bb(o):
+    ws = [o.matrix_world @ Vector(c) for c in o.bound_box]
+    return Vector([min(w[i] for w in ws) for i in range(3)]) - BOFF, Vector([max(w[i] for w in ws) for i in range(3)]) - BOFF
+TOILET = LID = None
+for o in bnew:
+    if o.type != 'MESH': continue
+    lo_, hi_ = _bb(o)
+    if abs(lo_.x - 2.563) < 0.01 and abs(hi_.x - 3.193) < 0.01 and abs(lo_.z - 0.18) < 0.01: TOILET = o
+    if abs(lo_.x - 2.715) < 0.01 and abs(hi_.z - 0.596) < 0.005: LID = o
+print('TOILET', TOILET and TOILET.name, 'LID', LID and LID.name)
+if LID: LID.hide_render = True
+bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=24, radius=1.0, location=tuple(BOWL + Vector((0.02, 0, 0.03))))
+cav = bpy.context.object; cav.name = 'bowl_cavity'; cav.scale = (0.17, 0.135, 0.17); cav.hide_render = True; cav.hide_viewport = True
+for uc in list(cav.users_collection): uc.objects.unlink(cav)
+bath.objects.link(cav)
+
+# a little water at the bottom of the bowl
+bpy.ops.mesh.primitive_circle_add(vertices=48, radius=1.0, fill_type='NGON', location=tuple(BOWL + Vector((0.02, 0, -0.075))))
+wat = bpy.context.object; wat.name = 'bowl_water'; wat.scale = (0.10, 0.08, 1)
+for uc in list(wat.users_collection): uc.objects.unlink(wat)
+bath.objects.link(wat); wat.data.materials.append(S.simple('water', (0.55, 0.7, 0.75), rough=0.05))
+kroot, karm, kms = load_cc.load(f'{S.ROOT}/assets/characters/cc_cast/jake/source/Jake.fbx', 1.78, tuple(BOFF + Vector((3.45, 3.53, 0))))
+for o in [karm] + list(karm.children_recursive):
+    for uc in list(o.users_collection): uc.objects.unlink(o)
+    bath.objects.link(o)
+for o in kms:
+    if 'Shirt' in o.name: o.hide_render = True; o.hide_viewport = True
+kms = [o for o in kms if 'Shirt' not in o.name]
+kseq = mocap.Sequence(fps=FPS); kseq.add('place_object', start=2.6, end=3.8, speed=0.45)     # CMU 69_72: bends down over the bowl and back up (slowed)
+kres = mocap.apply(karm, kseq, start_frame=C1 - 2)                    # default facing (a given heading mis-places CC rigs)
+Pk_ = mocap.target_fk(kres.T, kres.M, kres.hips); iLow = int(np.argmin(Pk_[:, kres.T.map['Head'], 2]))
+fwd_ = Pk_[iLow, kres.T.map['Head'], :2] - kres.hips[iLow, :2]
+ang_ = math.atan2(fwd_[1], fwd_[0])                                  # his facing at the lowest point
+karm.rotation_euler[2] += math.pi - ang_                             # turn him to face -X (the toilet wall)
+bpy.context.view_layer.update()
+LOW_F = kres.frames[0] + iLow
+for fc in karm.animation_data.action.fcurves:
+    kp = fc.keyframe_points
+    if len(kp) < 10: continue
+    v = np.array([k.co[1] for k in kp]); K = np.array([1, 6, 15, 20, 15, 6, 1], float); K /= K.sum()
+    sm = np.convolve(np.pad(v, 3, mode='edge'), K, mode='valid')
+    for k, x in zip(kp, sm): k.co[1] = x; k.handle_left[1] = x; k.handle_right[1] = x
+    fc.update()
+# place him (measured in the scene) so his head is right over the bowl when he is bent lowest
+sc.frame_set(LOW_F); bpy.context.view_layer.update()
+hh = karm.matrix_world @ karm.pose.bones['CC_Base_Head'].head
+karm.location += Vector((BOWL.x + 0.06 - hh.x, BOWL.y - hh.y, 0)); bpy.context.view_layer.update()
+print('KLOW', LOW_F, (LOW_F - 1) / FPS, karm.matrix_world @ karm.pose.bones['CC_Base_Head'].head)
+# hands flat on the toilet seat either side of the bowl: IK on the forearms (scene space)
+RIM_L, RIM_R = BOWL + Vector((0.06, -0.21, 0.08)), BOWL + Vector((0.06, 0.21, 0.08))
+for sd, rim in (('L', RIM_L), ('R', RIM_R)):
+    re_ = S.link(bpy.data.objects.new(f'rim_{sd}', None), bath); re_.location = rim
+    ik = karm.pose.bones[f'CC_Base_{sd}_Forearm'].constraints.new('IK'); ik.target = re_; ik.chain_count = 2; ik.use_tail = True; ik.use_stretch = False
+    for f_, v_ in ((1, 0.0), (C1 - 2, 0.6), (C1 + 4, 1.0), (C2, 1.0)): ik.influence = v_; ik.keyframe_insert('influence', frame=f_)
+# his X-ray organs, built on his pose and carried by his chest bone
+KB = LOW_F; sc.frame_set(KB); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
+def kpos(n): return karm.matrix_world @ karm.pose.bones[n].head
+kL = (kpos('CC_Base_L_Upperarm') - kpos('CC_Base_R_Upperarm')).normalized()
+kDN = (kpos('CC_Base_Hip') - kpos('CC_Base_NeckTwist01')).normalized()
+kFR = kDN.cross(kL).normalized()
+kteeth = next(o for o in kms if 'Teeth' in o.name); kMOUTH_IN = mesh_center(kteeth)
+KJB = _bvh([o for o in kms if 'Body' in o.name])
+def kdepth(p, frac):
+    f_ = KJB.ray_cast(p + kFR * 0.6, -kFR)[0]; b_ = KJB.ray_cast(p - kFR * 0.6, kFR)[0]
+    return p if (f_ is None or b_ is None) else f_ + (b_ - f_) * frac
+kE = [kMOUTH_IN, kdepth(kMOUTH_IN + kDN * 0.07, 0.45), kdepth(kpos('CC_Base_NeckTwist01') + kDN * 0.03, 0.5), kdepth(kpos('CC_Base_Spine02'), 0.5),
+      kdepth(kpos('CC_Base_Spine01') - kDN * 0.06 + kL * 0.03, 0.4)]
+kCARDIA = kE[-1]; KSTO = kCARDIA + kDN * 0.09 + kL * 0.045
+k_org = S.link(bpy.data.objects.new('k_org', None), bath)
+kc = k_org.constraints.new('CHILD_OF'); kc.target = karm; kc.subtarget = 'CC_Base_Spine02'
+kc.inverse_matrix = (karm.matrix_world @ karm.pose.bones['CC_Base_Spine02'].matrix).inverted()
+bpy.context.view_layer.update()
+keso = S.tube_curve('k_esophagus', kE, [0.016, 0.017, 0.017, 0.018, 0.02], bath, eso_m)
+ksto = S.stomach(bath, (kCARDIA, kDN, -kL, kFR), sto_m)
+kpiv = S.link(bpy.data.objects.new('k_sto_pivot', None), bath); kpiv.location = kCARDIA
+bpy.context.view_layer.update()
+kpiv.parent = k_org; kpiv.matrix_parent_inverse = k_org.matrix_world.inverted()
+ksto.parent = kpiv; ksto.matrix_parent_inverse = kpiv.matrix_world.inverted()
+keso.parent = k_org; keso.matrix_parent_inverse = k_org.matrix_world.inverted()
+for t, s_ in ((3.6, 1.0), (3.78, 1.16), (3.95, 0.94), (4.12, 1.13), (4.3, 0.97), (4.45, 1.0)):   # "It won't come out": two heaves
+    kpiv.scale = (s_, s_, s_); kpiv.keyframe_insert('scale', frame=fr(t))
+bpy.context.view_layer.update()
+KSTO_L = k_org.matrix_world.inverted() @ KSTO; KCARD_L = k_org.matrix_world.inverted() @ kCARDIA; KFR_L = k_org.matrix_world.inverted().to_3x3() @ kFR
+KHEAD = kpos('CC_Base_Head')
+def kworld(local, t):
+    sc.frame_set(fr(t)); bpy.context.view_layer.update(); return k_org.matrix_world @ local
+KSTO_A, KSTO_B = kworld(KSTO_L, 3.65), kworld(KSTO_L, 4.45)
+# retching face (no vomit shown: he only gags) - eyes squeezed, brows down, mouth open
+kkeys = sorted({k.name for o in kms if o.data.shape_keys for k in o.data.shape_keys.key_blocks[1:]})
+GAG = {'Mouth_Open': 0.6, 'Mouth_Lips_Part': 0.4, 'Eye_Squint_L': 0.7, 'Eye_Squint_R': 0.7, 'Brow_Drop_L': 0.6, 'Brow_Drop_R': 0.6, 'Nose_Scrunch': 0.5, 'Tongue_Out': 0.25}
+EASE = {'Mouth_Open': 0.25, 'Eye_Squint_L': 0.35, 'Eye_Squint_R': 0.35, 'Brow_Drop_L': 0.3, 'Brow_Drop_R': 0.3}
+for t, v in ((1.9, EASE), (2.4, EASE), (2.62, GAG), (2.85, EASE), (3.02, GAG), (3.25, EASE), (3.8, GAG), (4.1, EASE), (4.4, GAG)):
+    load_cc.face(kms, {k: v.get(k, 0.0) for k in kkeys}, frame=fr(t))
+
 # ------------------------------------------------------------------ mouse
 mc = S.coll('mouse_c')
 mctrl, marm, mms, macts = S.mouse(mc, length=0.075)
@@ -391,12 +493,12 @@ def strip(act, f0, f1, scale=1.0):
     tr = ad.nla_tracks.new(); s = tr.strips.new(act.name, int(f0), act)
     n = act.frame_range[1] - act.frame_range[0]; s.scale = scale
     s.repeat = max(1.0, (f1 - f0) / (n * scale)); s.blend_in = s.blend_out = 3; return s
-strip(macts['run'], 1, fr(2.0), 1.4)                       # scurries in
-strip(macts['idol'], fr(2.0), fr(9.6))                     # sits curled in the stomach
+strip(macts['run'], 1, fr(1.9), 1.4)                       # scurries in
+strip(macts['idol'], fr(1.9), fr(9.6))                     # sits curled in the stomach
 strip(macts['idol'], fr(9.6), END + 5)                     # clings to the tube, then sits on his chest
 # every frame keyed from sampled paths (no constraints): path 1 = up his chest, over the chin, into the mouth,
 # down the esophagus into the stomach; then it clings behind the tube tip on the way out; then hops onto his chest.
-P1 = [surf(SP2 + DN * 0.06 - L * 0.05) + FRONT * 0.02, surf(SP2 - DN * 0.02 - L * 0.02) + FRONT * 0.02, surf(NECK - DN * 0.02) + FRONT * 0.02,
+P1 = [surfb(SP2 + DN * 0.10 - L * 0.05) + FRONT * 0.02, surfb(SP2 - L * 0.02) + FRONT * 0.02, surf(NECK - DN * 0.02) + FRONT * 0.02,
       surf(MOUTH_IN + DN * 0.05) + FRONT * 0.015, MOUTH + FRONT * 0.01, MOUTH_IN] + E_PTS[1:] + [STO_C]
 MP = catmull([Vector(p) for p in P1])
 ml = np.cumsum([0] + [(MP[i + 1] - MP[i]).length for i in range(len(MP) - 1)]); ML = ml[-1]
@@ -411,7 +513,7 @@ def interp(keys, f):
         if f <= ts[i + 1]:
             u = (f - ts[i]) / (ts[i + 1] - ts[i]); u = u * u * (3 - 2 * u); return vs[i] + (vs[i + 1] - vs[i]) * u
     return vs[-1]
-M1 = [(0.0, 0.0), (0.9, mfrac(P1[3])), (1.3, mfrac(MOUTH_IN)), (2.15, 1.0), (2.7, 1.0), (2.85, 0.955), (3.05, 0.995), (3.25, 0.96), (3.5, 1.0)]
+M1 = [(0.0, 0.0), (0.9, mfrac(P1[3])), (1.25, mfrac(MOUTH_IN)), (1.92, 1.0)]
 TPc = tube_lens
 M2 = [(t, v - 0.012) for t, v in key_t[3:7]]
 CHEST = surf(SP2 + DN * 0.04) + FRONT * 0.02
@@ -421,7 +523,14 @@ def q_from(fwd, up):          # mouse nose = -Y along fwd, back = +Z along up
 mctrl.rotation_mode = 'QUATERNION'
 T_OUT = fr(10.45); T_SIT = fr(10.85)
 PS, QS = [], []
+def kbounce(t):     # the heaves push it up toward his throat a little, it falls back
+    return sum(0.035 * max(0.0, math.sin(math.pi * (t - t0) / 0.3)) for t0 in (3.62, 3.98) if t0 <= t <= t0 + 0.3)
 for f in range(1, END + 1):
+    if C1 <= f < C2:
+        sc.frame_set(f); km_ = k_org.matrix_world
+        t = (f - 1) / FPS; sto_w = km_ @ KSTO_L; card_w = km_ @ KCARD_L
+        p = sto_w + (card_w - sto_w).normalized() * kbounce(t); q = q_from(sto_w - card_w, km_.to_3x3() @ KFR_L)
+        PS.append(p); QS.append(q); continue
     if f < fr(9.45):
         p, tg = along(MP, ml, interp(M1, f)); up = FRONT if f < fr(1.25) else FRONT
         if interp(M1, f) >= 0.999: tg = (STO_C - E_PTS[-1]).normalized()
@@ -452,7 +561,7 @@ keys = sorted({k.name for o in ms if o.data.shape_keys for k in o.data.shape_key
 def face_at(t, vals): load_cc.face(ms, {k: vals.get(k, 0.0) for k in keys}, frame=fr(t))
 # (expression sheet: mouse_short/stills/expressions.png - Eye_Blink + Blink_L/R at 0.6 each closes the eyes fully)
 CLOSED = {'Eye_Blink': 0.6, 'Eye_Blink_L': 0.6, 'Eye_Blink_R': 0.6}
-SLEEP = dict(CLOSED, Mouth_Open=0.5, Mouth_Lips_Part=0.3)
+SLEEP = dict(CLOSED, Mouth_Open=0.9, Mouth_Lips_Part=0.5)
 WORRY = {'Brow_Raise_Inner_L': 0.35, 'Brow_Raise_Inner_R': 0.35, 'Mouth_Frown_L': 0.15, 'Mouth_Frown_R': 0.15}
 AWAKE_OPEN = {'Mouth_Open': 0.7, 'Mouth_Lips_Part': 0.4, 'Brow_Raise_Inner_L': 0.3, 'Brow_Raise_Inner_R': 0.3}
 SMILE = {'Mouth_Smile_L': 0.8, 'Mouth_Smile_R': 0.8, 'Mouth_Smile': 0.3, 'Cheek_Raise_L': 0.5, 'Cheek_Raise_R': 0.5, 'Eye_Squint_L': 0.2, 'Eye_Squint_R': 0.2}
@@ -482,8 +591,9 @@ for f, v in ((1, 0), (fr(10.5), 0), (fr(11.0), 0.3)): ch.influence = v; ch.keyfr
 
 # ------------------------------------------------------------------ X-ray + darkness keys
 S.xray_setup(ms, ctl, 'xray')
-key_prop(ctl, 'xray', [(1.05, 0.0), (1.45, 1.0), (4.7, 1.0), (5.05, 0.0), (8.25, 0.0), (8.6, 1.0), (10.05, 1.0), (10.4, 0.0)])
-key_prop(ctl, 'dark', [(1.05, 0.0), (1.45, 1.0), (4.7, 1.0), (5.05, 0.0), (8.25, 0.0), (8.6, 1.0), (10.05, 1.0), (10.4, 0.0)])
+XK = [(1.05, 0.0), (1.4, 1.0), (C1 - 1, 1.0), (C1, 0.0), (3.3, 0.0), (3.55, 1.0), (4.7, 1.0), (5.05, 0.0), (8.25, 0.0), (8.6, 1.0), (10.05, 1.0), (10.4, 0.0)]
+key_prop(ctl, 'xray', XK); key_prop(ctl, 'dark', XK)
+S.xray_setup(kms, ctl, 'xray')
 
 # ------------------------------------------------------------------ lights (night: blue moonlight + one warm practical; rim behind him)
 def light(name, kind, energy, col, loc, tgt=None, size=1.0, c=None, spot=None):
@@ -500,7 +610,15 @@ ERL = [light('er_top', 'AREA', 320, (0.85, 0.92, 1.0), Vector((BODY_X, BODY_Y - 
        light('er_warm', 'POINT', 60, (1.0, 0.7, 0.45), Vector((BODY_X + 1.6, BODY_Y - 1.0, ER_FLOOR + 1.7)), None, 0.2, er),
        light('rim_e', 'SPOT', 260, (0.75, 0.85, 1.0), HEAD + Vector((0.3, 1.4, 1.3)), (HEAD + Vector((0.2, -0.4, 0))), 1.0, er, 55)]
 XR = light('xray_key', 'AREA', 0, (0.8, 0.9, 1.0), CHEST + FRONT * 1.0, CHEST, 1.0, org)
-for lt in LIV + ERL:
+XRK = light('xray_key_k', 'AREA', 0, (0.8, 0.9, 1.0), KSTO + kFR * 1.0, KSTO, 1.0, bath)
+# bathroom at night: warm ceiling light, cool fill, rim from behind him
+BTL = [light('b_top', 'AREA', 180, (1.0, 0.82, 0.62), BOFF + Vector((3.5, 3.4, 2.6)), BOFF + Vector((3.2, 3.5, 0.4)), 1.2, bath),
+       light('b_fill', 'AREA', 60, (0.7, 0.8, 1.0), BOFF + Vector((3.4, 2.3, 1.4)), KHEAD, 1.0, bath),
+       light('b_rim', 'SPOT', 160, (0.8, 0.88, 1.0), BOFF + Vector((4.4, 4.6, 1.8)), KHEAD, 1.0, bath, 50)]
+fc = XRK.data.driver_add('energy'); d = fc.driver; d.type = 'SCRIPTED'
+v = d.variables.new(); v.name = 'k'; v.type = 'SINGLE_PROP'; v.targets[0].id_type = 'OBJECT'; v.targets[0].id = ctl; v.targets[0].data_path = '["dark"]'
+d.expression = '25*k'
+for lt in LIV + ERL + BTL:
     e0 = lt.data.energy
     fc = lt.data.driver_add('energy'); d = fc.driver; d.type = 'SCRIPTED'
     v = d.variables.new(); v.name = 'k'; v.type = 'SINGLE_PROP'; v.targets[0].id_type = 'OBJECT'; v.targets[0].id = ctl; v.targets[0].data_path = '["dark"]'
@@ -527,6 +645,14 @@ for o in list(er.all_objects):
     if o.name in KEEP or (o.parent and o.parent.name == 'tube_tip') or o.name == 'tube': vis_keys(o, [(fr(4.6), END + 10)])
     else: vis_keys(o, [(fr(4.75), fr(8.58)), (fr(10.08), END + 10)])
 for lt in LIV: vis_keys(lt, [(1, fr(1.42))])
+KOBJ = {karm.name} | {o.name for o in karm.children_recursive}
+for o in list(bath.all_objects):
+    if o in BTL or o.name == 'xray_key_k' or o.hide_viewport: continue
+    if o.name in KOBJ or o.name in ('k_org', 'k_sto_pivot'): vis_keys(o, [(C1, C2)])
+    elif o.name in ('k_esophagus', 'stomach') or o == ksto or o == keso: vis_keys(o, [(fr(3.3), C2)])
+    elif not o.hide_render: vis_keys(o, [(C1, fr(3.5))])
+for lt in BTL: vis_keys(lt, [(C1, fr(3.5))])
+vis_keys(XRK, [(C1, C2)])
 for lt in ERL: vis_keys(lt, [(fr(4.75), fr(8.58)), (fr(10.08), END + 10)])
 # ------------------------------------------------------------------ camera
 def key_cam(keys):
@@ -538,20 +664,27 @@ def key_cam(keys):
         cam.data.lens = lens; cam.data.keyframe_insert('lens', frame=f)
     for o in (cam, tgt, cam.data):
         for fc in o.animation_data.action.fcurves:
-            for k in fc.keyframe_points: k.interpolation = 'BEZIER'; k.easing = 'AUTO'
+            for k in fc.keyframe_points:
+                k.interpolation = 'CONSTANT' if int(k.co[0]) in (C1 - 1, C2 - 1) else 'BEZIER'
+                k.handle_left_type = k.handle_right_type = 'AUTO_CLAMPED'
+            fc.update()
     return tgt
 def mpos(t):
     sc.frame_set(fr(t)); bpy.context.view_layer.update(); return mctrl.matrix_world.translation.copy()
 SIDE = Vector((0, -1, 0))                       # camera side (in front of the sofa)
 DOC = dpos('CC_Base_Head', fr(7.2)); DHAND = rgrip(fr(7.8))
 CAMK = [
-    (-8, (mpos(0) * 0.4 + HEAD * 0.6) + FRONT * 0.46 + SIDE * 0.36, (mpos(0) * 0.4 + HEAD * 0.6), 24),
-    (1, (mpos(0) * 0.4 + HEAD * 0.6) + FRONT * 0.43 + SIDE * 0.33, (mpos(0) * 0.4 + HEAD * 0.6), 24),        # tight on his sleeping face, the mouse already running up his chest
-    (fr(1.0), MOUTH + FRONT * 0.17 + SIDE * 0.27 + DN * 0.07, (mpos(1.0) + MOUTH) / 2, 26),          # push in as it reaches his mouth
-    (fr(1.7), THROAT + FRONT * 0.30 + SIDE * 0.17, (MOUTH_IN + SP2) / 2, 26),                          # X-ray: follow it down the throat
-    (fr(2.4), STO_C + FRONT * 0.34 + SIDE * 0.16 - DN * 0.04, STO_C, 28),                              # to the stomach
-    (fr(3.6), STO_C + FRONT * 0.29 + SIDE * 0.10 + DN * 0.12 + L * 0.05, STO_C, 30),                   # slow orbit while it heaves
-    (fr(4.4), STO_C + FRONT * 0.27 + DN * 0.15 + L * 0.08, STO_C, 30),
+    (-8, (mpos(0) * 0.5 + HEAD * 0.5) + FRONT * 0.62 + SIDE * 0.46 + DN * 0.04, (mpos(0) * 0.5 + HEAD * 0.5) + DN * 0.04, 24),
+    (1, (mpos(0) * 0.5 + HEAD * 0.5) + FRONT * 0.58 + SIDE * 0.43 + DN * 0.04, (mpos(0) * 0.5 + HEAD * 0.5) + DN * 0.04, 24),        # his sleeping face under the blanket, the mouse already on him
+    (fr(0.75), MOUTH + FRONT * 0.24 + SIDE * 0.22 + DN * 0.06, (mpos(0.75) + MOUTH) / 2, 26),                  # follow it up to his chin
+    (fr(1.2), MOUTH + FRONT * 0.12 + SIDE * 0.09 + DN * 0.02, MOUTH, 30),                                      # zoom in on it going into his wide-open mouth
+    (fr(1.6), THROAT + FRONT * 0.30 + SIDE * 0.17, (MOUTH_IN + SP2) / 2, 26),                                  # X-ray: down the throat
+    (C1 - 1, STO_C + FRONT * 0.32 + SIDE * 0.14 - DN * 0.03, STO_C, 28),                                      # into the stomach  [dip to black]
+    (C1, BOFF + Vector((2.70, 2.95, 1.10)), (KHEAD + BOWL) / 2 + Vector((0.1, 0, 0)), 22),                   # bathroom: him on his knees over the toilet, face to us
+    (fr(3.25), KHEAD + Vector((-0.38, -0.40, 0.12)), KHEAD + Vector((0.0, 0.0, -0.10)), 26),               # push in on him gagging over the bowl
+    (fr(3.65), KSTO_A + Vector((0.0, -0.45, 0.30)), KSTO_A, 28),                                              # X-ray: his stomach heaves, the mouse stays
+    (C2 - 1, KSTO_B + Vector((0.10, -0.38, 0.28)), KSTO_B, 30),                                               # [dip to black]
+    (C2, STO_C + FRONT * 0.27 + DN * 0.15 + L * 0.08, STO_C, 30),                                             # the same stomach, now in the ER
     (fr(5.3), CHEST + FRONT * 0.85 + SIDE * 0.85 + DN * 0.5, CHEST + DN * 0.05, 24),                   # pull back: he's in the ER
     (fr(6.5), CHEST + FRONT * 0.95 + SIDE * 1.35 + DN * 1.7, (CHEST + DOC) / 2, 24),                   # wide: bed + doctor
     (fr(7.3), HEAD + L * 0.95 + FRONT * 0.75 + DN * 0.25, (DOC + MOUTH) / 2, 28),                      # glide round onto the doctor
@@ -659,7 +792,7 @@ if os.environ.get('STILLS'):
             S.link(cam) if cam.name not in sc.objects else None
             cam.location = loc; cam.rotation_euler = (Vector(tgt) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler(); cam.data.lens = lens
         sc.render.filepath = f'{OUT}/{name}.png'; bpy.ops.render.render(write_still=True)
-    for nm, t in (('a_open', 0.3), ('b_mouth', 1.1), ('c_throat', 1.8), ('d_stomach', 3.0), ('e_er', 6.4), ('f_doctor', 7.6), ('g_tube', 8.4), ('h_xray', 9.3), ('i_out', 10.2), ('j_pet', 11.6)):
+    for nm, t in (('a_open', 0.3), ('b_mouth', 1.15), ('c_throat', 1.8), ('d_bath', 2.3), ('d_retch', 3.05), ('d_xray', 3.9), ('e_er', 6.4), ('f_doctor', 7.6), ('g_tube', 8.4), ('h_xray', 9.3), ('i_out', 10.2), ('j_pet', 11.6)):
         if os.environ.get('ONLY') and nm[0] not in os.environ['ONLY']: continue
         shot(nm, fr(t))
     if os.environ.get('HEADCHK'):
@@ -673,6 +806,10 @@ if os.environ.get('STILLS'):
             shot(f'doc_hands_{f}', f, rh + Vector((0.15, 0.55, 0.25)), rh + Vector((0, -0.1, 0)), 30)
             shot(f'doc_body_{f}', f, DOC_AT + Vector((1.9, 0.5, 1.2)), DOC_AT + Vector((0, 0.2, 0.9)), 24)
             shot(f'doc_feet_{f}', f, DOC_AT + Vector((0.9, -1.0, 0.25)), DOC_AT + Vector((0, 0, 0.1)), 30)
+    if os.environ.get('BLK'):
+        shot('a_blanket', fr(0.4), Vector((BODY_X + 0.3, BODY_Y - 1.6, 1.6)), Vector((BODY_X - 0.1, BODY_Y, 0.6)), 24)
+    if os.environ.get('KMO'):
+        sc.frame_set(fr(3.9)); bpy.context.view_layer.update(); print('KMO head@3.0', (sc.frame_set(fr(3.0)), karm.matrix_world @ karm.pose.bones['CC_Base_Head'].head)[1]); sc.frame_set(fr(3.9)); print('KMO mouse', mctrl.matrix_world.translation, 'KSTO', k_org.matrix_world @ KSTO_L, 'head', karm.matrix_world @ karm.pose.bones['CC_Base_Head'].head, 'bowl', BOWL)
     if os.environ.get('MO'):
         sc.frame_set(fr(0.3)); bpy.context.view_layer.update(); print('MOUSE', mctrl.matrix_world.translation, 'P1_0', P1[0], 'surfacegap', (mctrl.matrix_world.translation - surf(mctrl.matrix_world.translation)).dot(FRONT))
         shot('m_top', fr(0.3), mctrl.matrix_world.translation + FRONT * 0.6 + SIDE * 0.15, mctrl.matrix_world.translation, 30)

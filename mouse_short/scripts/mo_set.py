@@ -25,7 +25,7 @@ def simple(name, col, rough=0.5, metal=0.0, emit=None, es=0.0):
 def _import(path, c):
     before = set(bpy.data.objects)
     if path.endswith('.usdz'): bpy.ops.wm.usd_import(filepath=path)
-    elif path.endswith('.glb'): bpy.ops.import_scene.gltf(filepath=path, guess_original_bind_pose=False)
+    elif path.endswith('.glb') or path.endswith('.gltf'): bpy.ops.import_scene.gltf(filepath=path, guess_original_bind_pose=False)
     else: bpy.ops.import_scene.fbx(filepath=path)
     new = [o for o in bpy.data.objects if o not in before]
     for o in new:
@@ -153,3 +153,47 @@ def stomach(c, top, mat):
     P = [o0 - dn * 0.01, o0 + dn * 0.03 - ac * 0.03, o0 + dn * 0.09 - ac * 0.045, o0 + dn * 0.15 - ac * 0.02, o0 + dn * 0.175 + ac * 0.04, o0 + dn * 0.15 + ac * 0.09, o0 + dn * 0.12 + ac * 0.115]
     R = [0.017, 0.05, 0.07, 0.065, 0.045, 0.025, 0.014]
     return tube_curve('stomach', P, R, c, mat, res=20)
+
+def blanket(c, objs, x0, x1, y0, y1, step=0.02, lift=0.012, name='blanket'):
+    """a soft blanket draped over `objs` (his body + the sofa): a grid dropped straight down onto them, smoothed so it
+    bridges like cloth but never dips into what it covers; bevelled thickness, fabric material"""
+    import numpy as np
+    from mathutils.bvhtree import BVHTree
+    dg = bpy.context.evaluated_depsgraph_get(); V, F = [], []
+    for o in objs:
+        oe = o.evaluated_get(dg); me = oe.to_mesh(); n = len(V)
+        V += [oe.matrix_world @ v.co for v in me.vertices]; F += [[n + i for i in pl.vertices] for pl in me.polygons]; oe.to_mesh_clear()
+    bvh = BVHTree.FromPolygons(V, F)
+    nx, ny = int((x1 - x0) / step) + 1, int((y1 - y0) / step) + 1
+    H = np.zeros((nx, ny)); base = np.zeros((nx, ny))
+    for i in range(nx):
+        for j in range(ny):
+            h = bvh.ray_cast(Vector((x0 + i * step, y0 + j * step, 3.0)), Vector((0, 0, -1)))
+            base[i, j] = (h[0].z if h[0] else 0.0) + lift
+    H[:] = base
+    for _ in range(25):                     # cloth bridging: relax toward neighbours, never below the surface
+        P = np.pad(H, 1, mode='edge'); A = (P[:-2, 1:-1] + P[2:, 1:-1] + P[1:-1, :-2] + P[1:-1, 2:]) / 4
+        H = np.maximum(base, 0.5 * H + 0.5 * A)
+    me = bpy.data.meshes.new(name)
+    verts = [(x0 + i * step, y0 + j * step, H[i, j]) for i in range(nx) for j in range(ny)]
+    faces = [(i * ny + j, (i + 1) * ny + j, (i + 1) * ny + j + 1, i * ny + j + 1) for i in range(nx - 1) for j in range(ny - 1)]
+    me.from_pydata(verts, [], faces); me.update()
+    o = link(bpy.data.objects.new(name, me), c)
+    for pl in me.polygons: pl.use_smooth = True
+    so = o.modifiers.new('thick', 'SOLIDIFY'); so.thickness = 0.008; so.offset = 1
+    o.modifiers.new('sub', 'SUBSURF').levels = 1
+    m = bpy.data.materials.new('blanket'); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']
+    b.inputs['Base Color'].default_value = (0.30, 0.34, 0.46, 1); b.inputs['Roughness'].default_value = 0.9
+    b.inputs['Sheen Weight'].default_value = 0.5
+    nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 220; bm = nt.nodes.new('ShaderNodeBump'); bm.inputs['Strength'].default_value = 0.15
+    nt.links.new(nz.outputs[0], bm.inputs['Height']); nt.links.new(bm.outputs[0], b.inputs['Normal'])
+    o.data.materials.append(m)
+    return o
+
+def bathroom(offset):
+    c = coll('bath')
+    new = _import(f'{A}/buildings/bathroom_interior/scene.gltf', c)
+    root = _wrap(new, 'bathroom', c, 1.0, loc=offset)
+    for o in new:
+        if o.type == 'MESH' and min((o.matrix_world @ Vector(b)).z for b in o.bound_box) > offset[2] + 2.7: o.hide_render = True   # ceiling
+    return c, root, new
