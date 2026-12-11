@@ -68,6 +68,7 @@ if MODE == 'beach':
         for f in range(S0, S1 + 1):
             u = min(1.0, (f - S0) / 7.0, (S1 - f) / 10.0); w = u * u * (3 - 2 * u)      # ease in 0.3 s, out 0.4 s
             sc.frame_set(f); qa = pb.rotation_quaternion.copy(); qb = src.rotation_quaternion.copy()
+            if qa.dot(qb) < 0: qb.negate()                                   # same hemisphere, no flip
             pb.rotation_quaternion = qa.slerp(qb, w); pb.keyframe_insert('rotation_quaternion', frame=f)
     bpy.data.objects.remove(tmp)
     sc.frame_set(1)
@@ -94,6 +95,7 @@ if MODE == 'beach':
     c = hb.constraints.new('DAMPED_TRACK'); c.target = gh; c.track_axis = hk; c.influence = 0.3   # small head turn toward the gull
     for e in ('CC_Base_L_Eye', 'CC_Base_R_Eye'):
         c = arm.pose.bones[e].constraints.new('DAMPED_TRACK'); c.target = gh; c.track_axis = 'TRACK_NEGATIVE_Y'
+        c.influence = 1.0; c.keyframe_insert('influence', frame=fr(6.6)); c.influence = 0.7; c.keyframe_insert('influence', frame=fr(7.1))   # eyes stay inside limits as it flies far off
     # face: neutral -> annoyed (gull arrives) -> hard stare (no blinking) -> small satisfied smile
     keys = sorted({k.name for o in ms if o.data.shape_keys for k in o.data.shape_keys.key_blocks[1:]})
     ANN = {'Brow_Drop_L': 0.8, 'Brow_Drop_R': 0.8, 'Mouth_Frown_L': 0.8, 'Mouth_Frown_R': 0.8, 'Nose_Scrunch': 0.4}
@@ -115,7 +117,8 @@ if MODE == 'beach':
         (fr(2.0), Vector((1.9, -3.0, 1.1)), Vector((0.1, -0.3, 0.6)), 28),                      # pull back: picnic on the beach
         (fr(2.7), Vector((1.9, -3.2, 1.15)), Vector((-0.1, -0.6, 0.9)), 28),                  # he shoos it: him + gull
         (fr(3.6), Vector((-1.3, -3.0, 1.15)), Vector((0.0, -0.7, 0.85)), 30),                    # orbit round as it comes back
-        (fr(4.1), hd + Vector((0.55, -0.85, 0.05)), hd + Vector((0, 0, 0.04)), 45),             # round to his face
+        (fr(3.95), Vector((0.9, -1.9, 0.6)), hd, 38),                                           # low round the right, under the gull
+        (fr(4.3), hd + Vector((0.7, -0.75, 0.05)), hd + Vector((0, 0, 0.04)), 45),             # round to his face
         (fr(5.4), hd + Vector((0.32, -0.55, 0.03)), hd + Vector((0, 0, 0.05)), 50),             # push in: dead in the eye
         (fr(6.1), hd + Vector((0.5, 0.1, 0.3)), HOV, 38),                                    # his eyeline onto the gull (scare)
         (fr(6.9), hd + Vector((0.6, 0.1, 0.4)), gpos(6.9), 32),                                 # follow it away
