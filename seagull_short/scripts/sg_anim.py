@@ -47,6 +47,11 @@ if MODE == 'beach':
     load_cc.swimwear(arm, ms)
     seq = mocap.Sequence(fps=FPS); seq.add('sit_ground', start=0.0, end=1.6, speed=0.2)
     res = mocap.apply(arm, seq, start_frame=1, at=(0, 0.45), heading=0, floor_z=0.02)
+    slab = mocap._cube('sand_slab', (0, 0.4, -0.146), (3.0, 3.0, 0.3), 0.0)   # top at 4 mm (blanket/sand): the leaning right hand stays ON it
+    sol = [m for o in arm.children_recursive if o.type == 'MESH' for m in o.modifiers if m.type == 'SOLIDIFY']
+    for m in sol: m.show_viewport = False                  # vertex counts must match the rest mesh while fixing
+    mocap.fix_hands(arm, res, [slab], passes=3); bpy.data.objects.remove(slab)
+    for m in sol: m.show_viewport = True
     import numpy as np                       # the slowed clip steps every 4 frames: smooth every curve (9-frame window)
     for fc in arm.animation_data.action.fcurves:
         kp = fc.keyframe_points
@@ -57,19 +62,29 @@ if MODE == 'beach':
         fc.update()
     # "don't chase it away": he shoos the gull - CMU 143_25 (waving, both arms up wide) on the ARM bones only, blended over the sitting clip
     tmp = arm.copy(); tmp.data = arm.data.copy(); sc.collection.objects.link(tmp); tmp.animation_data_clear()
-    wseq = mocap.Sequence(fps=FPS); wseq.add('wave', start=2.9, end=4.6, speed=1.45)
+    wseq = mocap.Sequence(fps=FPS); wseq.add('wave', start=2.9, end=4.3, speed=1.2)
     wres = mocap.apply(tmp, wseq, start_frame=fr(2.45), at=(0, 0.45), heading=0, plant_feet=False)
     ARMB = ('Clavicle', 'Upperarm', 'Forearm', 'Hand')
     S0, S1 = fr(2.45), wres.frames[1]
     from mathutils import Quaternion
-    for pb in arm.pose.bones:
-        if not any(k in pb.name for k in ARMB) or 'Twist' in pb.name: continue
-        src = tmp.pose.bones[pb.name]
-        for f in range(S0, S1 + 1):
-            u = min(1.0, (f - S0) / 7.0, (S1 - f) / 10.0); w = u * u * (3 - 2 * u)      # ease in 0.3 s, out 0.4 s
-            sc.frame_set(f); qa = pb.rotation_quaternion.copy(); qb = src.rotation_quaternion.copy()
+    BL = {}
+    for f in range(S0, S1 + 1):
+        u = min(1.0, (f - S0) / 10.0, (S1 - f) / 12.0); w = u * u * (3 - 2 * u)      # ease in 0.4 s, out 0.5 s
+        sc.frame_set(f)
+        for pb in arm.pose.bones:
+            if not any(k in pb.name for k in ARMB) or 'Twist' in pb.name: continue
+            qa = pb.rotation_quaternion.copy(); qb = tmp.pose.bones[pb.name].rotation_quaternion.copy()
             if qa.dot(qb) < 0: qb.negate()                                   # same hemisphere, no flip
-            pb.rotation_quaternion = qa.slerp(qb, w); pb.keyframe_insert('rotation_quaternion', frame=f)
+            BL.setdefault(pb.name, []).append(qa.slerp(qb, w))
+    K = np.array([1, 4, 6, 4, 1], float); K /= K.sum()                       # 5-frame smoothing of the clip's hand flicks
+    for nm, qs in BL.items():
+        A = np.array([tuple(q) for q in qs])
+        for i in range(1, len(A)):
+            if np.dot(A[i], A[i - 1]) < 0: A[i] = -A[i]
+        Sm = np.array([np.convolve(np.pad(A[:, c], 2, mode='edge'), K, mode='valid') for c in range(4)]).T
+        pb = arm.pose.bones[nm]
+        for i, q in enumerate(Sm):
+            pb.rotation_quaternion = Quaternion(q).normalized(); pb.keyframe_insert('rotation_quaternion', frame=S0 + i)
     bpy.data.objects.remove(tmp)
     sc.frame_set(1)
     head0 = arm.matrix_world @ arm.pose.bones['CC_Base_Head'].head
@@ -179,7 +194,7 @@ if os.environ.get('SCAN'):
         props = [o for o in bpy.data.objects if o.type == 'MESH' and (o.name.startswith(('blanket', 'basket', 'fries_box')))]
         mc = mocap.check(arm, res, obstacles=props, every=1, verbose=False)
         rep['mocap'] = {'self': {k: len(v) for k, v in mc['self'].items()}, 'joints': {k: len(v) for k, v in mc['joints'].items()},
-                        'floor': len(mc['floor']), 'props': {k: len(v) for k, v in mc['props'].items()}, 'slide_cm': mc['slide_cm']}
+                        'floor': len(mc['floor']), 'floor_list': mc['floor'], 'props': {k: len(v) for k, v in mc['props'].items()}, 'slide_cm': mc['slide_cm']}
         for k, v in mc['joints'].items():
             if len(v): flag(v[0], f'joint limit {k}', 'joints')
         for k, v in mc['self'].items():
@@ -208,6 +223,16 @@ if os.environ.get('SCAN'):
             rep['frames'] += 1
         for b, xs in P.items():
             a = np.linalg.norm(np.diff(np.array(xs), 2, axis=0), axis=1) * 1000
+            X = np.array(xs); win = set(range(S0 - F0 - 1, S1 - F0 + 1)) if 'Hand' in b else set()
+            # inside the intentional fast shoo the hands really accelerate: there, jitter = wobble off a smooth
+            # (cubic, 7-frame) path, not the raw 2nd difference
+            res7 = np.zeros(len(a))
+            for i in range(len(a)):
+                j0 = max(0, min(len(X) - 7, i - 2)); seg = X[j0:j0 + 7]; t = np.arange(7)
+                fit = np.stack([np.polyval(np.polyfit(t, seg[:, c], 3), t) for c in range(3)], 1)
+                res7[i] = np.linalg.norm(seg[i + 1 - j0] - fit[i + 1 - j0]) * 1000 if 0 <= i + 1 - j0 < 7 else 0
+            if win: rep.setdefault('shoo_wobble_mm_max', {})[b] = round(float(max(res7[i] for i in win if i < len(a))), 2)
+            a = np.array([res7[i] * 2 if i in win else a[i] for i in range(len(a))])   # wobble x2 ~ 2nd-difference scale
             bad = np.nonzero(a > 2.0)[0]
             rep.setdefault('jitter_mm_max', {})[b] = round(float(a.max()), 2)
             for i in bad: flag(F0 + i + 1, f'jitter {b} {a[i]:.1f} mm', 'jitter')
