@@ -38,11 +38,17 @@ Voice 0-12.2 s (timeline); the last image keeps moving for 1 s after the voice.
 - Mouse licence: the model's embedded metadata names a different author and "Sketchfab Standard" - the owner must confirm the CC BY page before publishing.
 - Two dips through black (2.0 s, 4.5 s) instead of a camera move - place jumps (sofa -> bathroom -> ER).
 - Bathroom X-ray (3.5-4.5 s): his thigh fills much of the frame; the mouse in the stomach is small there.
-- The far hand at the toilet rests flat on the wall rather than on the rim.
+- The far hand at the toilet rests flat on the wall rather than on the rim, and passes in front of his face on its way there (frames 61-65).
+- A blue collar-like band shows at his neck for 2 frames as the X-ray fades in (frames 31-32).
 - The hospital bed's head section is raised; Jake lies flat on it.
 - Doctor arm IK on top of mocap (no mocap clip exists for feeding an endoscope) - an exception to "all body motion from mocap".
 - Rendered at 540x960 (not 720x1280) and upscaled, to finish in time.
-- Independent review: done on the earlier version (MJ); see below for the final check.
+- Independent review: done on the earlier version (MJ doctor) only. The final version (re-dressed Jake doctor, bathroom beat) was NOT re-reviewed by a separate session - only by me on the every-frame contact sheets (`outputs/contact/`).
 
 ## Independent review
 See `REVIEW_HUMAN.md` on branch `claude/mouse-review` (earlier version: MJ doctor - all its MJ findings led to replacing her; Jake's eye finding fixed).
+
+## Render times
+- 318 frames at 540x960 EEVEE (16 samples), about 20-60 s per frame, split over 10 helper sessions (about 10-25 min per 32-frame range per pass; 6 passes as fixes landed).
+- Assembly (upscale, subtitles, pop-ups, mix, encode): 8 min 43 s.
+- Final: `outputs/mouse_final.mp4`, 1080x1920, 12.0 s.
