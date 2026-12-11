@@ -50,5 +50,17 @@ First 4 s: 5 out of range (sideways speed too high in the top-down glide, subjec
 Not fixed: it needs camera changes and a re-render of the affected frames.
 Full output: outputs/reference_compare.txt
 
-## Independent review
-(filled when the fresh review session reports)
+## Independent review (fresh session, all 17 contact sheets) - verdict: NOT READY
+1 surrounded by panthers - WEAK (panthers first seen 0.35 s late, small; collar flaps f1-12; stiff arms f13-24)
+2 don't run - FAIL (reads as walking toward a panther; camera through his body f66; jump f70->71)
+3 look huge - FAIL (stands limp, head to the sky ~1.8 s, nearly still camera, no panther in frame; orange speck on trousers f75-114)
+4 raise your arms - OK
+5 open your jacket (arms wide) - WEAK (arms pump like a stretch; eyes on the sky; dark lump at frame edge; side panther reads as a tapir)
+6 yell - OK (skin pokes through the shirt at the armpit f182-198; arm fills frame f199; whip too frantic f199-206)
+7 back away slowly - FAIL (he faces AWAY from the panthers - reads as walking off; crouched gait; panthers read as tapirs in profile)
+8 eyes on them - FAIL (no panther in frame)
+9 twist - FAIL (whip to empty ground, cut-like jumps f299-306)
+10 hunt alone - WEAK (panther frozen f331-372)
+11 surrounded by them - OK
+12 at the zoo - WEAK (dark, man tiny, visitors frozen, woman's arms rigid, camera nearly static)
+Status: fix round started after delivery of this first final.
