@@ -5,6 +5,8 @@
 - "Buildings" (https://skfb.ly/oSVnr) by Elbolillo is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
   Modified: scaled, shop-sign textures pixelated so no words show.
 - "Low road" (https://skfb.ly/oIzIB) by Yarelon is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
+- "atom" (https://skfb.ly/6WZBs) by rosaliarenda is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
+  Modified: scaled down, repeated in a 5x5x2 grid, glowing materials for the space look, electrons animated round their rings.
 - Motion capture: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), created with funding from NSF EIA-0196217.
-- Built in code (no outside assets): Earth (procedural oceans, land, clouds, atmosphere), atom grid, seesaw, ground, sky.
+- Built in code (no outside assets): Earth (procedural oceans, land, clouds, atmosphere), seesaw, ground, sky.
 - Sound effects and music: synthesized in code (jump_short/audio/make_audio.py). Voice: the owner's file.

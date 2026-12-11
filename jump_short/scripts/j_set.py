@@ -160,36 +160,41 @@ def _torus(R, r, n=64, m=8):
             fs.append((a * m + b, ((a + 1) % n) * m + b, ((a + 1) % n) * m + (b + 1) % m, a * m + (b + 1) % m))
     return vs, fs
 
+def _atom_model(sc):
+    """the owner's atom model (assets/props/atom, "atom" by rosaliarenda, CC BY 4.0): nucleus sphere, 3 orbit rings, electron
+    sphere -> three meshes (modifiers + transforms applied), ring planes and radii for the electron orbits"""
+    with bpy.data.libraries.load(f'{A}/props/atom/atom.blend') as (src, dst): dst.objects = [n for n in src.objects if n.startswith(('Sphere', 'BezierCircle'))]
+    tmp = [o for o in dst.objects]
+    for o in tmp: sc.collection.objects.link(o)
+    bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
+    def baked(names):
+        bm = bmesh.new()
+        for o in tmp:
+            if o.name.split('.')[0] + ('.' + o.name.split('.')[1] if '.' in o.name else '') in names or o.name in names:
+                me = bpy.data.meshes.new_from_object(o.evaluated_get(dg), depsgraph=dg); me.transform(o.matrix_world); bm.from_mesh(me); bpy.data.meshes.remove(me)
+        me = bpy.data.meshes.new('atom_' + names[0]); bm.to_mesh(me); bm.free()
+        for p_ in me.polygons: p_.use_smooth = True
+        return me
+    nuc = baked(['Sphere']); rings = baked(['BezierCircle.001', 'BezierCircle.002', 'BezierCircle.003'])
+    el = baked(['Sphere.002']); el.transform(Matrix.Translation(-tmp[[o.name for o in tmp].index('Sphere.002')].location))
+    orbits = []
+    for o in tmp:
+        if o.name.startswith('BezierCircle'):
+            orbits.append((o.matrix_world.to_3x3().normalized(), max(o.dimensions.x, o.dimensions.y) / 2))
+    for o in tmp: bpy.data.objects.remove(o)
+    return nuc, rings, el, orbits
+
 def atoms(sc, n=5, step=1.35, f0=100, f1=172, fps=24):
-    """textbook atoms (owner: "make atom look more like atoms"): a nucleus of red protons + grey neutrons,
-    three tilted glowing orbit rings, and an electron racing round each ring"""
+    """owner: "make atom look more like atoms" -> their atom model (nucleus, three orbit rings, electrons racing round
+    each ring), a thinned grid (5x5, two layers). Modified: scaled down, glowing materials for space, electrons animated."""
     import random as _r
     rng = _r.Random(11)
-    pro = mat('proton', (0.85, 0.12, 0.08), 0.35, emit=0.6); neu = mat('neutron', (0.55, 0.58, 0.62), 0.4, emit=0.25, ecol=(0.7, 0.75, 0.8))
-    ring = mat('orbit', (0.3, 0.75, 1.0), 0.3, emit=3.0); ele = mat('electron', (0.6, 0.95, 1.0), 0.2, emit=8.0)
-    # nucleus: 12 packed nucleons (one mesh, two materials)
-    nm = bpy.data.meshes.new('nucleus'); bm = bmesh.new(); pts = []
-    golden = math.pi * (3 - math.sqrt(5))
-    for q in range(12):
-        y = 1 - 2 * (q + 0.5) / 12; rr = math.sqrt(1 - y * y); th = golden * q
-        pts.append(Vector((rr * math.cos(th), y, rr * math.sin(th))) * 0.048)
-    mats_of = []
-    for q, c in enumerate(pts):
-        vs = _sphere(bm, c, 0.036)
-        mats_of.append((vs, q % 2))
-    for vs, mi in mats_of:
-        for f in {f for v in vs for f in v.link_faces}: f.material_index = mi; f.smooth = True
-    bm.to_mesh(nm); bm.free(); nm.materials.append(pro); nm.materials.append(neu)
-    # three orbit rings (one mesh) + the electron
-    R = 0.34; rm = bpy.data.meshes.new('orbits'); allv, allf = [], []
-    tilts = [Matrix.Rotation(math.radians(a), 3, 'Z') @ Matrix.Rotation(math.radians(70), 3, 'X') for a in (0, 60, 120)]
-    for T in tilts:
-        vs, fs = _torus(R, 0.0055); o = len(allv)
-        allv += [tuple(T @ Vector(v)) for v in vs]; allf += [tuple(x + o for x in f_) for f_ in fs]
-    rm.from_pydata(allv, [], allf); rm.materials.append(ring)
-    for p_ in rm.polygons: p_.use_smooth = True
-    em = bpy.data.meshes.new('electron'); bm = bmesh.new(); _sphere(bm, (0, 0, 0), 0.026, 12); bm.to_mesh(em); bm.free(); em.materials.append(ele)
-    for p_ in em.polygons: p_.use_smooth = True
+    nm, rm, em, orbits = _atom_model(sc)
+    S = 0.34 / max(r for _, r in orbits)                 # ring radius 0.34 m in the grid
+    for me in (nm, rm, em): me.transform(Matrix.Scale(S, 4))
+    nm.materials.append(mat('atom_nucleus', (0.0, 0.246, 0.8), 0.35, emit=0.5, ecol=(0.0, 0.25, 1.0)))
+    rm.materials.append(mat('atom_orbit', (0.8, 0.8, 0.8), 0.3, emit=2.2, ecol=(0.75, 0.88, 1.0)))
+    em.materials.append(mat('atom_electron', (0.0, 0.3, 0.9), 0.2, emit=4.0, ecol=(0.3, 0.6, 1.0)))
     grid = bpy.data.objects.new('ATOMS', None); link(grid, sc); grid.location = ATOM_C
     for i in range(-n // 2 + 1, n // 2 + 1):
         for j in range(-n // 2 + 1, n // 2 + 1):
@@ -199,11 +204,11 @@ def atoms(sc, n=5, step=1.35, f0=100, f1=172, fps=24):
                 at.rotation_euler = (rng.uniform(0, 6.28), rng.uniform(0, 6.28), rng.uniform(0, 6.28))
                 nu = link(bpy.data.objects.new(f'nuc_{i}_{j}_{k}', nm), sc); nu.parent = at
                 orb = link(bpy.data.objects.new(f'orb_{i}_{j}_{k}', rm), sc); orb.parent = at
-                for t, T in enumerate(tilts):
+                for t, (T, r) in enumerate(orbits):
                     piv = bpy.data.objects.new(f'ep_{i}_{j}_{k}_{t}', None); link(piv, sc); piv.parent = at
                     piv.rotation_mode = 'QUATERNION'
-                    e = link(bpy.data.objects.new(f'el_{i}_{j}_{k}_{t}', em), sc); e.parent = piv; e.location = (R, 0, 0)
-                    # electron angle round its ring: one turn per ~1.1 s, random start
+                    e = link(bpy.data.objects.new(f'el_{i}_{j}_{k}_{t}', em), sc); e.parent = piv; e.location = (r * S, 0, 0)
+                    # electron angle round its ring (ring plane = the model ring's local XY): one turn per ~1.1 s, random start
                     ph = rng.uniform(0, 6.28); spd = 2 * math.pi / (1.1 * fps) * rng.uniform(0.85, 1.15)
                     for fk in range(f0, f1 + 1):
                         piv.rotation_quaternion = (T.to_quaternion() @ Quaternion((0, 0, 1), ph + spd * (fk - f0)))
