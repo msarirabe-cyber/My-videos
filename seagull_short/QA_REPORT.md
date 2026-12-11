@@ -25,7 +25,7 @@ Findings and what was done:
 1. Gull leaves frame f37-67 during "disturbs your picnic" - FIXED in v2 (new gull path and camera keep it in shot).
 2. Over-shoulder f79-91 looks into the darker bush side of the beach sky - NOT FIXED (it is the same beach, other direction).
 3. f97-115 head turned far to the side during the stare - PARTLY (head turn constraint 0.45); NOT re-rendered.
-4. Push-in on the eye f121-133 feels creepy (cartoon eyes, extreme profile) - NOT FIXED.
+4. Push-in on the eye f121-133 feels creepy (cartoon eyes, extreme profile) - FIXED in v4: replaced by a side shot of the stare-down with both faces in frame, and a dotted eyeline (overlay, scripts/eyeline.py, from exported eye positions) from his eyes to the gull's on "look it dead in the eye" (f101-134). The opening camera was also made livelier in v3.
 5. "Hard cut" f133-139 - not a cut: fast glide between sampled frames (every 6th frame on the sheet); the gull enters at f141.
 6. Gull flinch weak f145-151 - NOT FIXED.
 7. Jungle ground texture looks smeared - NOT FIXED.
