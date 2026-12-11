@@ -1,0 +1,86 @@
+"""Checkpoint-1 stills.  run: /root/bvenv/bin/python stills.py -- <outdir> [only_prefix]"""
+import bpy, sys, os, math
+sys.path.insert(0, '/home/user/My-videos/hiccups_short/scripts')
+import h_set as S
+import mocap, load_cc
+from mathutils import Vector
+out = sys.argv[sys.argv.index('--') + 1]; only = sys.argv[sys.argv.index('--') + 2] if len(sys.argv) > sys.argv.index('--') + 2 else ''
+os.makedirs(out, exist_ok=True)
+bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
+cam = S.render_setup(540, 960, 48)
+S.world(0.35); rest, _ = S.restaurant(); S.lights()
+T = S.TABLE
+tz = S.table_top_z(T.x, T.y) or T.z
+print('TABLE TOP', round(tz, 3))
+g = S.glass(Vector((T.x + 0.12, T.y - 0.18, tz)))
+S.candle(Vector((T.x - 0.05, T.y + 0.02, tz)))
+S.plate(Vector((T.x + 0.02, T.y - 0.25, tz))); S.plate(Vector((T.x - 0.02, T.y + 0.27, tz)))
+
+
+def shot(name, loc, tgt, lens):
+    if only and not name.startswith(only): return
+    S.aim(cam, loc, tgt, lens); sc.render.filepath = f'{out}/{name}.png'; bpy.ops.render.render(write_still=True)
+
+
+def place(path, h, at, heading, name):
+    root, arm, ms = load_cc.load(path, h, (at[0], at[1], 0), name=name)
+    seq = mocap.Sequence(fps=24); seq.add('idle_still', start=0.0, end=2.0)
+    mocap.apply(arm, seq, start_frame=1, at=(at[0], at[1]), heading=heading)
+    sc.frame_set(12); return arm, ms
+
+
+def eyes_to(arm, p):
+    tgt = bpy.data.objects.get('look_' + arm.name) or S.link(bpy.data.objects.new('look_' + arm.name, None)); tgt.location = p
+    for e in ('CC_Base_L_Eye', 'CC_Base_R_Eye'):
+        pb = arm.pose.bones[e]
+        if not pb.constraints:
+            M = (arm.matrix_world @ pb.matrix).to_3x3().normalized(); fwd = (p - (arm.matrix_world @ pb.head)).normalized()
+            axes = {'TRACK_X': M.col[0], 'TRACK_Y': M.col[1], 'TRACK_Z': M.col[2], 'TRACK_NEGATIVE_X': -M.col[0], 'TRACK_NEGATIVE_Y': -M.col[1], 'TRACK_NEGATIVE_Z': -M.col[2]}
+            c = pb.constraints.new('DAMPED_TRACK'); c.target = tgt; c.track_axis = max(axes, key=lambda k: axes[k].dot(fwd))
+
+
+CC = '/home/user/My-videos/assets/characters/cc_cast'
+# the date: Jake on the window side of the table facing MJ (stand-in idle poses beside the chairs for the set still)
+jake_at, mj_at = (T.x + 0.55, T.y - 0.75), (T.x - 0.6, T.y + 0.75)
+jake, jms = place(f'{CC}/jake/source/Jake.fbx', 1.78, jake_at, 150, 'Jake')
+mj, mms = place(f'{CC}/mj/source/MJ.fbx', 1.66, mj_at, -30, 'MJ')
+for n, ms in (('JAKE', jms), ('MJ', mms)):
+    lo, hi = S.bounds(ms); print(n, 'height', round(hi.z - lo.z, 3), 'feet', round(lo.z, 3))
+
+shot('01_set_wide', T + Vector((2.6, -2.4, 0.9)), T + Vector((-0.2, 0.2, 0.15)), 18)
+shot('02_table_props', Vector((g.location.x + 0.35, g.location.y - 0.42, tz + 0.22)), Vector((T.x, T.y - 0.05, tz + 0.03)), 32)
+shot('03_glass_macro', Vector((g.location.x + 0.12, g.location.y - 0.2, tz + 0.08)), g.location + Vector((0, 0, 0.04)), 50)
+
+# turnarounds: turn the CHARACTER, camera fixed (front / side / back)
+for arm, ms, h, nm, at in ((jake, jms, 1.78, 'jake', jake_at), (mj, mms, 1.66, 'mj', mj_at)):
+    for view, hd in (('front', 0), ('side', 90), ('back', 180)):
+        seq = mocap.Sequence(fps=24); seq.add('idle_still', start=0.0, end=2.0)
+        mocap.apply(arm, seq, start_frame=1, at=at, heading=hd); sc.frame_set(12)
+        c = Vector((at[0], at[1], h * 0.52))
+        shot(f'04_{nm}_{view}', c + Vector((0, -3.3, 0.1)), c, 30)
+    seq = mocap.Sequence(fps=24); seq.add('idle_still', start=0.0, end=2.0)
+    mocap.apply(arm, seq, start_frame=1, at=at, heading=0); sc.frame_set(12)
+
+# face sheets (front heading 0 -> faces -Y)
+FACES = {
+    'jake': [('neutral', {}),
+             ('hiccup', {'Eye_Wide_L': 0.55, 'Eye_Wide_R': 0.55, 'Brow_Raise_L': 0.5, 'Brow_Raise_R': 0.5, 'Mouth_Lips_Part': 0.5, 'Open': 0.25}),
+             ('embarrassed', {'Brow_Raise_Inner_L': 0.6, 'Brow_Raise_Inner_R': 0.6, 'Mouth_Smile': 0.3, 'Mouth_Lips_Tight': 0.4}),
+             ('swallow', {'Eye_Blink': 0.9, 'Mouth_Lips_Tight': 0.5, 'Cheek_Blow_L': 0.2, 'Cheek_Blow_R': 0.2}),
+             ('relieved_smile', {'Mouth_Smile': 0.6, 'Cheek_Raise_L': 0.4, 'Cheek_Raise_R': 0.4, 'Brow_Raise_L': 0.2, 'Brow_Raise_R': 0.2}),
+             ('blink', {'Eye_Blink': 1.0})],
+    'mj': [('neutral', {}),
+           ('amused', {'Mouth_Smile': 0.5, 'Cheek_Raise_L': 0.3, 'Cheek_Raise_R': 0.3, 'Brow_Raise_Inner_L': 0.3, 'Brow_Raise_Inner_R': 0.3}),
+           ('surprised', {'Eye_Wide_L': 0.5, 'Eye_Wide_R': 0.5, 'Brow_Raise_L': 0.6, 'Brow_Raise_R': 0.6, 'Open': 0.2}),
+           ('big_smile', {'Mouth_Smile': 0.8, 'Cheek_Raise_L': 0.5, 'Cheek_Raise_R': 0.5}),
+           ('blink', {'Eye_Blink': 1.0})]}
+for arm, ms, nm in ((jake, jms, 'jake'), (mj, mms, 'mj')):
+    head = arm.matrix_world @ arm.pose.bones['CC_Base_Head'].head
+    eye = head + Vector((0, 0, 0.07)); camp = eye + Vector((0.05, -0.65, 0.0))
+    eyes_to(arm, camp)
+    keys = [k.name for o in ms if o.data.shape_keys for k in o.data.shape_keys.key_blocks[1:]]
+    for fn, vals in FACES[nm]:
+        load_cc.face(ms, {k: 0.0 for k in keys}); load_cc.face(ms, vals)
+        shot(f'05_{nm}_face_{fn}', camp, eye, 60)
+    load_cc.face(ms, {k: 0.0 for k in keys})
+os._exit(0)

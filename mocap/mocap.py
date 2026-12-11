@@ -349,8 +349,23 @@ ALIASES = {
 }
 
 
+# Reallusion Character Creator rigs (CC_Base_*), e.g. the Canino3d cartoon cast
+CC_BASE = {'Hip': 'Hips', 'Waist': 'Spine', 'Spine01': 'Spine1', 'Spine02': 'Spine2', 'NeckTwist01': 'Neck', 'Head': 'Head'}
+CC_SIDE = {'Clavicle': 'Shoulder', 'Upperarm': 'Arm', 'Forearm': 'ForeArm', 'Hand': 'Hand', 'Thigh': 'UpLeg',
+           'Calf': 'Leg', 'Foot': 'Foot', 'ToeBase': 'ToeBase'}
+
+
 def canonical(name):
     """'mixamorig:LeftArm_011' -> 'LeftArm'; 'upper_arm.L' -> 'LeftArm' (alias)"""
+    m = re.match(r'^CC_Base_(?:(L|R)_)?([A-Za-z]+)(\d*)$', re.sub(r'_\d+$', '', name.split(':')[-1]))
+    if m:
+        side, part, num = m.groups()
+        if side is None and part + num in CC_BASE: return CC_BASE[part + num]
+        if side:
+            lr = 'Left' if side == 'L' else 'Right'
+            if part in CC_SIDE and not num: return lr + CC_SIDE[part]
+            if part in ('Thumb', 'Index', 'Mid', 'Ring', 'Pinky') and num:
+                return f"{lr}Hand{'Middle' if part == 'Mid' else part}{num}"
     n = re.sub(r'^.*?:', '', name)          # namespace (mixamorig:, mixamorig1:)
     n = re.sub(r'_\d+$', '', n)             # Sketchfab/GLTF numeric suffix
     if n in CANON or re.match(r'^(Left|Right)Hand(Thumb|Index|Middle|Ring|Pinky)\d$', n) or n.endswith('_End'):
