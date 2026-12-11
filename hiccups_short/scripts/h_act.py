@@ -493,10 +493,10 @@ def xray_materials(meshes, key):
             if fade_only:
                 ghost = tr.outputs[0]
             else:
-                em = nt.nodes.new('ShaderNodeEmission'); em.inputs['Color'].default_value = (0.72, 0.88, 1.0, 1); em.inputs['Strength'].default_value = 0.7
+                em = nt.nodes.new('ShaderNodeEmission'); em.inputs['Color'].default_value = (0.72, 0.88, 1.0, 1); em.inputs['Strength'].default_value = 1.2
                 lw = nt.nodes.new('ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value = 0.35
                 g2 = nt.nodes.new('ShaderNodeMixShader')
-                pw = nt.nodes.new('ShaderNodeMath'); pw.operation = 'POWER'; pw.inputs[1].default_value = 2.2
+                pw = nt.nodes.new('ShaderNodeMath'); pw.operation = 'POWER'; pw.inputs[1].default_value = 1.8
                 nt.links.new(lw.outputs['Facing'], pw.inputs[0])
                 nt.links.new(pw.outputs[0], g2.inputs[0]); nt.links.new(tr.outputs[0], g2.inputs[1]); nt.links.new(em.outputs[0], g2.inputs[2])
                 ghost = g2.outputs[0]
@@ -505,6 +505,51 @@ def xray_materials(meshes, key):
             v = d.driver.variables.new(); v.type = 'SINGLE_PROP'; v.targets[0].id_type = 'SCENE'; v.targets[0].id = sc; v.targets[0].data_path = '["xray"]'
             nt.links.new(val.outputs[0], mx.inputs[0]); nt.links.new(src, mx.inputs[1]); nt.links.new(ghost, mx.inputs[2])
             nt.links.new(mx.outputs[0], out.inputs['Surface'])
+
+
+def hide_covered_skin(arm, meshes):
+    """skin that is fully under the shirt / trousers can poke through the cloth when he bends (cloth and skin are
+    skinned separately). Those faces get a copy of the skin material that is invisible - except in the x-ray, where
+    the whole body becomes the ghost. Covered = a ray from the skin along its normal hits cloth within 4 cm (rest pose)."""
+    from mathutils.bvhtree import BVHTree
+    bpy.context.scene['xray'] = 0.0
+    body = next(m for m in meshes if m.name.startswith('CC_Base_Body'))
+    cloth = [m for m in meshes if any(k in m.name for k in ('Shirt', 'Pants'))]
+    arm.data.pose_position = 'REST'; bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
+    trees = []
+    for c in cloth:
+        ce = c.evaluated_get(dg); me = ce.to_mesh()
+        trees.append(BVHTree.FromPolygons([c.matrix_world @ v.co for v in me.vertices], [p.vertices[:] for p in me.polygons]))
+        ce.to_mesh_clear()
+    be = body.evaluated_get(dg); bm = be.to_mesh(); W = body.matrix_world; N = W.to_3x3().inverted().transposed()
+    cov = []
+    for v in bm.vertices:
+        p = W @ v.co; n = (N @ v.normal).normalized(); hit = False
+        for t in trees:
+            r = t.ray_cast(p + n * 0.0005, n, 0.04)
+            if r[0] is not None: hit = True; break
+        cov.append(hit)
+    be.to_mesh_clear(); arm.data.pose_position = 'POSE'; bpy.context.view_layer.update()
+    src = body.data.materials['Std_Skin_Body']; m2 = src.copy(); m2.name = 'Std_Skin_Covered'; nt = m2.node_tree
+    out = next(n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL' and n.is_active_output)
+    srcs = out.inputs['Surface'].links[0].from_socket
+    tr = nt.nodes.new('ShaderNodeBsdfTransparent'); mx = nt.nodes.new('ShaderNodeMixShader'); val = nt.nodes.new('ShaderNodeValue')
+    d = val.outputs[0].driver_add('default_value'); d.driver.type = 'AVERAGE'
+    v_ = d.driver.variables.new(); v_.type = 'SINGLE_PROP'; v_.targets[0].id_type = 'SCENE'; v_.targets[0].id = bpy.context.scene; v_.targets[0].data_path = '["xray"]'
+    nt.links.new(val.outputs[0], mx.inputs[0]); nt.links.new(tr.outputs[0], mx.inputs[1]); nt.links.new(srcs, mx.inputs[2]); nt.links.new(mx.outputs[0], out.inputs['Surface'])
+    body.data.materials.append(m2); idx = len(body.data.materials) - 1
+    skin_idx = {i for i, m in enumerate(body.data.materials) if m and m.name in ('Std_Skin_Body', 'Std_Skin_Arm', 'Std_Skin_Leg')}
+    k = 0
+    for p in body.data.polygons:
+        if p.material_index in skin_idx and all(cov[i] for i in p.vertices): p.material_index = idx; k += 1
+    print('COVERED skin faces hidden:', k)
+
+
+def smooth_hair(meshes):
+    for m in meshes:
+        if 'Hair' in m.name:
+            for p in m.data.polygons: p.use_smooth = True
+            sub = m.modifiers.new('hair_smooth', 'SUBSURF'); sub.levels = 0; sub.render_levels = 1
 
 
 # ------------------------------------------------------------------ everything
@@ -525,6 +570,7 @@ def setup():
     wj = lambda f: 1.0 - pulse(f, fr(2.9), fr(3.3), fr(10.6), fr(11.3))
     head_yaw_to(jake, range(1, NF + 1), lambda f: M[f], max_yaw=45, weight_fn=wj)
     o['look_j'] = eye_rig(jake); o['look_m'] = eye_rig(mj); o['J'] = J; o['M'] = M
+    hide_covered_skin(jake, o['jms']); smooth_hair(o['mms'])
     xray_materials(o['jms'], 'xray'); o['xr'] = XRay(jake)
     return o
 

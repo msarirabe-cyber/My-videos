@@ -37,7 +37,7 @@ def camera_keys(o):
     left = V((-face_dir.y, face_dir.x, 0))                   # his left (toward +Y: open floor, MJ + table behind him)
     u = (M[1] - J[1]); u.z = 0; u.normalize()                # Jake -> MJ
     lat = V((u.y, -u.x, 0))                                  # side of the table the glass is on
-    ots = lambda f: M[f] + u * 0.62 + lat * 0.32 + V((0, 0, 0.12))   # behind MJ, past her left cheek and hair
+    ots = lambda f: M[f] + u * 0.62 + lat * 0.42 + V((0, 0, 0.12))   # behind MJ, past her left cheek and hair
     k = []
     # S1 0-1.2 s  FOCUS Jake's face (hiccup 0.22) -> pull back past MJ to reveal the date ("date" 0.68)
     k += [(1, J[1] + u * 0.40 + lat * 0.12 + V((0, 0, 0.03)), J[1], 24),
@@ -53,8 +53,8 @@ def camera_keys(o):
     # S4 3.3-5.1 s  FOCUS his whole body: stands, bends over, upside down -> pull back and crane around to a 3/4 front wide
     h96 = hip(96); m110 = mouth(110)
     k += [(87, V((-2.88, -5.95, 1.45)), hip(87) + V((0, 0, 0.10)), 24),
-          (100, h96 + face_dir * 1.60 + left * 0.90 + V((0, 0, 0.20)), h96 + face_dir * 0.2 + V((0, 0, -0.2)), 24),
-          (122, h96 + face_dir * 1.45 + left * 0.90 + V((0, 0, 0.10)), (h96 + m110) * 0.5, 24)]
+          (100, h96 + face_dir * 1.60 + left * 0.90 + V((0, 0, 0.35)), h96 + face_dir * 0.2 + V((0, 0, -0.2)), 24),
+          (122, h96 + face_dir * 1.45 + left * 0.90 + V((0, 0, 0.26)), (h96 + m110) * 0.5, 24)]
     # S5 5.4-7.4 s  FOCUS the glass at his upside-down mouth ("drink from the far side"): push in
     m138 = mouth(138); m176 = mouth(176)
     k += [(140, m138 + left * 0.55 + face_dir * 0.30 + V((0, 0, 0.06)), m138 - V((0, 0, 0.03)), 34),
@@ -158,7 +158,7 @@ def main():
     sc.render.resolution_percentage = 100
     if sc.render.engine == 'CYCLES':
         sc.cycles.use_adaptive_sampling = True; sc.cycles.adaptive_threshold = 0.03
-        sc.cycles.max_bounces = 4; sc.cycles.transparent_max_bounces = 16; sc.cycles.transmission_bounces = 6
+        sc.cycles.max_bounces = 10; sc.cycles.transparent_max_bounces = 16; sc.cycles.transmission_bounces = 10; sc.cycles.diffuse_bounces = 2; sc.cycles.glossy_bounces = 3
     keys = camera_keys(o); rim = far_rim_arc()
     json.dump([[k[0], list(k[1]), list(k[2]), k[3]] for k in keys], open(f'{OUT}/_camkeys.json', 'w'))
     for f in todo:
