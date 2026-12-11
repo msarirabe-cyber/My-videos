@@ -144,12 +144,12 @@ for o in dms:
         m = s.material
         if not m or not m.use_nodes: continue
         n = m.name.lower()
-        if any(k in n for k in ('skin', 'body', 'head', 'eye', 'teeth', 'tongue', 'lash', 'hair', 'brow', 'nail', 'cornea', 'occlusion', 'tear', 'scalp')): continue
+        if not any(k in o.name for k in ('Top_', 'Skirt', 'Panties', 'Boot')): continue      # clothes only (her hair is 'model:Mesh')
         b = next((x for x in m.node_tree.nodes if x.type == 'BSDF_PRINCIPLED'), None)
         if not b: continue
         lk = b.inputs['Base Color'].links
         if lk: m.node_tree.links.remove(lk[0])
-        sh = SCRUB if not any(k in n for k in ('shoe', 'boot', 'sneaker')) else (0.85, 0.85, 0.85)
+        sh = SCRUB if 'Boot' not in o.name else (0.85, 0.85, 0.85)
         b.inputs['Base Color'].default_value = (*sh, 1)
 dseq = mocap.Sequence(fps=FPS)
 dseq.add('idle_still', start=0.0, end=6.4)
@@ -293,15 +293,28 @@ strip(macts['jump'], T_OUT, T_SIT)
 # ------------------------------------------------------------------ faces
 keys = sorted({k.name for o in ms if o.data.shape_keys for k in o.data.shape_keys.key_blocks[1:]})
 def face_at(t, vals): load_cc.face(ms, {k: vals.get(k, 0.0) for k in keys}, frame=fr(t))
-SLEEP = {'Eye_Blink': 1.0, 'Mouth_Open': 0.45, 'Mouth_Lips_Part': 0.3}
-AWAKE_OPEN = {'Mouth_Open': 0.55, 'Mouth_Lips_Part': 0.3, 'Brow_Raise_Inner_L': 0.2, 'Brow_Raise_Inner_R': 0.2}
-NEUTRAL = {}
-SMILE = {'Mouth_Smile_L': 0.55, 'Mouth_Smile_R': 0.55, 'Cheek_Raise_L': 0.3, 'Cheek_Raise_R': 0.3, 'Brow_Raise_L': 0.15, 'Brow_Raise_R': 0.15}
-for t, v in ((0.0, SLEEP), (4.5, SLEEP), (4.6, NEUTRAL), (7.6, NEUTRAL), (8.0, AWAKE_OPEN), (10.2, AWAKE_OPEN), (10.6, NEUTRAL), (10.9, SMILE), (END / 24, SMILE)):
+# (expression sheet: mouse_short/stills/expressions.png - Eye_Blink + Blink_L/R at 0.6 each closes the eyes fully)
+CLOSED = {'Eye_Blink': 0.6, 'Eye_Blink_L': 0.6, 'Eye_Blink_R': 0.6}
+SLEEP = dict(CLOSED, Mouth_Open=0.5, Mouth_Lips_Part=0.3)
+WORRY = {'Brow_Raise_Inner_L': 0.35, 'Brow_Raise_Inner_R': 0.35, 'Mouth_Frown_L': 0.15, 'Mouth_Frown_R': 0.15}
+AWAKE_OPEN = {'Mouth_Open': 0.7, 'Mouth_Lips_Part': 0.4, 'Brow_Raise_Inner_L': 0.3, 'Brow_Raise_Inner_R': 0.3}
+SMILE = {'Mouth_Smile_L': 0.8, 'Mouth_Smile_R': 0.8, 'Mouth_Smile': 0.3, 'Cheek_Raise_L': 0.5, 'Cheek_Raise_R': 0.5, 'Eye_Squint_L': 0.2, 'Eye_Squint_R': 0.2}
+for t, v in ((0.0, SLEEP), (4.55, SLEEP), (4.85, WORRY), (7.5, WORRY), (7.85, AWAKE_OPEN), (10.2, AWAKE_OPEN), (10.5, {}), (10.85, SMILE), (END / 24, SMILE)):
     face_at(t, v)
-for t in (5.6, 7.1, 11.6):                   # blinks while awake
-    for dt, v in ((0, 0.0), (2, 1.0), (4, 0.0)):
-        load_cc.face(ms, {'Eye_Blink': v}, frame=fr(t) + dt)
+def blink(meshes, t, base):
+    for dt, v in ((0, 0.0), (2, 0.6), (4, 0.0)):
+        load_cc.face(meshes, {k: max(v, base.get(k, 0.0)) for k in CLOSED}, frame=fr(t) + dt)
+for t in (5.7, 7.2, 12.0):                   # blinks while awake (2-6 s apart, 4 frames each)
+    blink(ms, t, {})
+# doctor: calm and focused while she works, a small smile when he gets his pet; blinks
+dkeys = sorted({k.name for o in dms if o.data.shape_keys for k in o.data.shape_keys.key_blocks[1:]})
+FOCUS = {'Brow_Drop_L': 0.25, 'Brow_Drop_R': 0.25, 'Eye_Squint_L': 0.15, 'Eye_Squint_R': 0.15, 'Mouth_Lips_Tight': 0.15}
+DSMILE = {'Mouth_Smile_L': 0.5, 'Mouth_Smile_R': 0.5, 'Cheek_Raise_L': 0.3, 'Cheek_Raise_R': 0.3}
+for t, v in ((0.0, {}), (6.8, {}), (7.2, FOCUS), (10.3, FOCUS), (10.8, DSMILE), (END / 24, DSMILE)):
+    load_cc.face(dms, {k: v.get(k, 0.0) for k in dkeys}, frame=fr(t))
+for t in (5.3, 8.6, 11.3):
+    for dt, v in ((0, 0.0), (2, 0.6), (4, 0.0)):
+        load_cc.face(dms, {k: v for k in CLOSED}, frame=fr(t) + dt)
 # eyes: closed asleep; awake he watches the doctor, then the mouse on his chest
 dtg = S.link(bpy.data.objects.new('doc_face', None), er)
 dcc = dtg.constraints.new('CHILD_OF'); dcc.target = darm; dcc.subtarget = 'CC_Base_Head'; dcc.inverse_matrix = Matrix.Identity(4)
