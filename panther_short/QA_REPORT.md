@@ -45,8 +45,8 @@ Render: Cycles CPU, 16 samples + OpenImageDenoise, 720x1280, Lanczos upscale to 
 - Independent review: see below.
 
 ## Reference comparison (style/compare_reference.py on the final) - NOT all PASS
-Full video: 4 out of range (sideways speed p90 too high, fast-move sharpness too high, subject slightly left of centre, too little push-in vs pull-back).
-First 4 s: 5 out of range (sideways speed too high in the top-down glide, subject left of centre, calm-frame centring 90% vs 92% min, camera smoother than the references).
+Round 2 final: full video 3 out of range (sideways speed p90, push-in 31% vs 33% min, pull-back 54% vs 53.5% max); first 4 s 6 out of range (sideways speed, a 1.1 s glide, subject left of centre, calm centring 91%, smoother than refs).
+Round 1: full video 4 out of range; first 4 s: 5 out of range (sideways speed too high in the top-down glide, subject left of centre, calm-frame centring 90% vs 92% min, camera smoother than the references).
 Not fixed: it needs camera changes and a re-render of the affected frames.
 Full output: outputs/reference_compare.txt
 
@@ -63,4 +63,7 @@ Full output: outputs/reference_compare.txt
 10 hunt alone - WEAK (panther frozen f331-372)
 11 surrounded by them - OK
 12 at the zoo - WEAK (dark, man tiny, visitors frozen, woman's arms rigid, camera nearly static)
-Status: fix round started after delivery of this first final.
+Status: fix round 2 done and re-rendered (commit c30f342, all 488 frames), final re-assembled.
+Round 2 fixed: head axis bug -> his head now turns toward the panthers (no more staring at the sky); "back away" filmed low past the front panther (he faces it while backing off); twist = pan to the lone panther; lone panther stalks at real speed (not frozen); visitors move at normal speed and look into the enclosure; ending higher so visitors + fence + man + ring are all in frame.
+Still NOT fixed after round 2: "don't run" still reads as him bolting toward the front panther; "look huge" is a calm stand (no clip for puffing up); the "eyes on them" push stays medium-wide and the panther's head does not make it into the foreground; the twist pan passes 3-5 dark frames; panther reads as a tapir in profile in wide side shots; skin pokes through the shirt at the armpit when arms are up; 3 frames of toe in the leaf litter (f48-50).
+The independent review was NOT re-run on round 2.
