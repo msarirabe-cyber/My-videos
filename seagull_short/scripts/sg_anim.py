@@ -108,7 +108,7 @@ else:
     pan, parm, pms = S.panther(at=(0, 0, 0), heading=0)
     # panther clip from its frame 150: walks -> crouches into a stalk; it faces -Y (the camera side)
     act = parm.animation_data.action
-    OFF = 150 - 168
+    OFF = 10                  # clip frame = timeline + 10: the jaw opens on "predator" (f248)
     for o in [parm] + pms:
         if o.animation_data and o.animation_data.action:
             for fc in o.animation_data.action.fcurves:
