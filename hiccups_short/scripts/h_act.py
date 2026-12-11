@@ -627,6 +627,7 @@ def setup():
     o['gp'] = gp
     drink_ik(o, gp)
     smooth_action(jake, [(1, 52), (55, 105), (222, 268), (320, 348)])
+    smooth_action(jake, [(62, 96), (232, 272)], sigma=2.5)        # standing up / straightening: no residual wobble
     gp.key_hand(range(1, NF + 1))
     sc.frame_set(gp.fg); gp.apply(gp.fg)
     grip = auto_grip(jake, o['glass'], gp.fg)
