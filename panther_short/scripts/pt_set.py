@@ -13,7 +13,7 @@ from sg_set import link, simple, bounds, aim
 ROOT = '/home/user/My-videos'
 PH = f'{ROOT}/panther_short/set/ph'
 SG.SET = f'{ROOT}/seagull_short/set'
-FENCE_Y = -6.2
+FENCE_Y = -14.5
 
 def imp_gltf(name):
     before = set(bpy.data.objects)
@@ -37,8 +37,8 @@ def place(name, at, rot=0.0, s=1.0, pick=None):
     e = link(bpy.data.objects.new(f'{name}_inst', None))
     for o in src:
         c = o.copy(); link(c); c.hide_render = False; c.hide_viewport = False; c.parent = e
-        if pick is not None:   # centre a single picked piece on the empty
-            c.location = (0, 0, c.location.z) if len(pick) == 1 else c.location
+        if pick is not None:   # picked pieces (one plant of a set) sit on the empty
+            c.location = (0, 0, c.location.z)
     e.location = at; e.rotation_euler[2] = rot; e.scale = (s, s, s)
     return e
 
@@ -54,7 +54,7 @@ def ground():
     g = SG.ground('forest_leaves_02', size=60, scale=14, tint=(0.8, 0.85, 0.75), name='ground')
     for v in g.data.vertices:                        # flat (z=0) where anybody stands: inside 7 m and the visitor path
         r = math.hypot(v.co.x, v.co.y)
-        if r < 7.5 or v.co.y < FENCE_Y + 0.5: v.co.z = 0.0
+        if r < 14.0 or v.co.y < FENCE_Y + 0.5: v.co.z = 0.0
     return g
 
 def path():
@@ -83,6 +83,13 @@ def fence(x0=-14, x1=14):
     lib = {o.name: o for o in objs}
     for o in objs: o.hide_render = True; o.hide_viewport = True
     pan, post = lib['modular_chainlink_fence_double'], lib['modular_chainlink_fence_post']
+    # the 1k glTF ships no alpha for the wire: use Poly Haven's wire_alpha map (same UVs as the diffuse)
+    m = bpy.data.materials['modular_chainlink_fence_wire']; nt = m.node_tree
+    b = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
+    dif = next(n for n in nt.nodes if n.type == 'TEX_IMAGE' and 'diff' in n.image.name)
+    al = nt.nodes.new('ShaderNodeTexImage'); al.image = bpy.data.images.load(f'{PH}/modular_chainlink_fence/textures/wire_alpha_2k.png'); al.image.colorspace_settings.name = 'Non-Color'
+    nt.links.new(dif.inputs['Vector'].links[0].from_socket, al.inputs['Vector']); nt.links.new(al.outputs['Color'], b.inputs['Alpha'])
+    m.surface_render_method = 'DITHERED'
     root = link(bpy.data.objects.new('fence', None))
     x = x0
     while x < x1:
@@ -94,20 +101,38 @@ def fence(x0=-14, x1=14):
         x += 1.95
     return root
 
+def big(tall=False):
+    """one plant (not the whole Poly Haven set): name, at, ... -> (name, pick) for place()"""
+    if tall or random.random() < 0.5:
+        k = random.choice('cd') if tall else random.choice('abcd')
+        return 'pachira_aquatica_01', [f'pachira_aquatica_01_bark_{k}', f'pachira_aquatica_01_leaves_{k}']
+    return 'shrub_02', [f'shrub_02_{random.choice("abcd")}']
+
+def small():
+    if random.random() < 0.5: return 'fern_02', [f'fern_02_{random.choice("abcd")}']
+    return 'calathea_orbifolia_01', [f'calathea_orbifolia_01_{random.choice("abc")}']
+
+def pl(np_, at, rot, sc):
+    place(np_[0], at, rot, sc, np_[1])
+
 def jungle(seed=5):
     """dense plants around the clearing (radius 4.5-13 m), fewer on the fence side; big trees far out"""
     random.seed(seed)
-    for i in range(26):
-        a = random.uniform(0, 2 * math.pi); r = random.uniform(5.0, 12.0)
+    for i in range(60):
+        a = random.uniform(0, 2 * math.pi); r = random.uniform(5.2, 13.0)
         x, y = r * math.sin(a), r * math.cos(a)
         if y < FENCE_Y + 1.2: continue
-        kind = random.choice(['pachira_aquatica_01', 'shrub_02', 'shrub_02', 'pachira_aquatica_01'])
-        place(kind, (x, y, 0), random.uniform(0, 6.28), random.uniform(0.8, 1.2))
-    for i in range(40):
+        pl(big(), (x, y, 0), random.uniform(0, 6.28), random.uniform(1.0, 1.5))
+    for i in range(90):
         a = random.uniform(0, 2 * math.pi); r = random.uniform(4.2, 9.0)
         x, y = r * math.sin(a), r * math.cos(a)
         if y < FENCE_Y + 0.6: continue
-        place(random.choice(['fern_02', 'calathea_orbifolia_01']), (x, y, 0), random.uniform(0, 6.28), random.uniform(0.9, 1.4))
+        pl(small(), (x, y, 0), random.uniform(0, 6.28), random.uniform(1.0, 1.6))
+    for i in range(16):     # screen of tall plants hiding the fence until the crane-up reveal
+        x = -11 + i * 1.5 + random.uniform(-0.4, 0.4); y = FENCE_Y + random.uniform(2.4, 4.2)
+        pl(big(True), (x, y, 0), random.uniform(0, 6.28), random.uniform(1.6, 2.0))
+        pl(big(True), (x + 0.7, y + 1.3, 0), random.uniform(0, 6.28), random.uniform(1.6, 2.0))
+        pl(big(True), (x - 0.4, y + 2.6, 0), random.uniform(0, 6.28), random.uniform(1.7, 2.2))
     place('rock_moss_set_01', (-5.5, 3.0, 0), 0.6, 0.7)
     place('boulder_01', (5.2, 2.2, 0), 1.2, 1.3)
     place('boulder_01', (-3.6, -4.6, 0), 2.6, 0.9)
@@ -126,10 +151,10 @@ def far_trees():
 def lamps():
     """warm zoo path lamps outside the fence"""
     out = []
-    for x in (-6.5, 6.5):
-        e = place('street_lamp_01', (x, FENCE_Y - 4.6, 0), 0.0, 1.0)
+    for x in (-5.0, 5.0):
+        e = place('street_lamp_01', (x, FENCE_Y - 2.2, 0), 0.0, 1.0)
         L = link(bpy.data.objects.new('lamp_light', bpy.data.lights.new('lamp_light', 'POINT')))
-        L.data.energy = 650; L.data.color = (1.0, 0.68, 0.35); L.data.shadow_soft_size = 0.25; L.location = (x, FENCE_Y - 4.25, 3.6)
+        L.data.energy = 500; L.data.color = (1.0, 0.68, 0.35); L.data.shadow_soft_size = 0.25; L.location = (x, FENCE_Y - 1.85, 3.6)
         out.append(L)
     return out
 
@@ -144,11 +169,11 @@ def panther_eyes(meshes, strength=6.0):
 
 def lights(sun):
     """moonlight (cool, low) + strong cool rim from behind (+Y) so the black panthers and Jake read"""
-    sun.data.energy = 0.55; sun.data.color = (0.55, 0.68, 1.0); sun.rotation_euler = (math.radians(55), 0, math.radians(200))
+    sun.data.energy = 0.22; sun.data.color = (0.55, 0.68, 1.0); sun.rotation_euler = (math.radians(55), 0, math.radians(200))
     rim = link(bpy.data.objects.new('rim', bpy.data.lights.new('rim', 'AREA')))
-    rim.data.energy = 2600; rim.data.size = 6; rim.data.color = (0.6, 0.75, 1.0)
+    rim.data.energy = 1100; rim.data.size = 6; rim.data.color = (0.6, 0.75, 1.0)
     rim.location = (0, 9, 5); rim.rotation_euler = (Vector((0, 0, 0.8)) - rim.location).to_track_quat('-Z', 'Y').to_euler()
     key = link(bpy.data.objects.new('key', bpy.data.lights.new('key', 'AREA')))
-    key.data.energy = 500; key.data.size = 4; key.data.color = (0.75, 0.82, 1.0)
+    key.data.energy = 90; key.data.size = 4; key.data.color = (0.75, 0.82, 1.0)
     key.location = (-3, -5, 4); key.rotation_euler = (Vector((0, 0.5, 1.0)) - key.location).to_track_quat('-Z', 'Y').to_euler()
     return rim, key

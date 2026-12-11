@@ -14,7 +14,7 @@ FPS = 24; LAST = 488
 def fr(t): return int(round(t * FPS)) + 1
 CC = '/home/user/My-videos/assets/characters/cc_cast'
 
-# panthers: (angle from +Y in degrees, radius, idle phase, idle speed). P0 = the one in front of Jake, P1 = the lone hunter
+# panthers: (angle from -Y in degrees, radius, idle phase, idle speed). P0 = the one in front of Jake, P1 = the lone hunter
 PANTHERS = [(0, 3.9), (52, 3.5), (-52, 3.5), (104, 3.3), (-104, 3.3)]
 
 def outfit(ms, top=None, bottom=None):
@@ -55,14 +55,19 @@ def build(W=720, H=1280, SAMP=24, light=False):
     bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
     cam, sun = SG.render_setup(W, H, SAMP)
     sc.frame_start, sc.frame_end = 1, LAST
-    sc.eevee.use_shadows = True
-    P.night_world(0.16); P.ground(); P.path(); P.fence()
+    sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = SAMP
+    sc.cycles.use_denoising = True; sc.cycles.denoiser = 'OPENIMAGEDENOISE'; sc.cycles.use_adaptive_sampling = True
+    sc.cycles.max_bounces = 4; sc.cycles.diffuse_bounces = 2; sc.cycles.glossy_bounces = 2; sc.cycles.transparent_max_bounces = 8
+    sc.cycles.transmission_bounces = 2; sc.cycles.volume_bounces = 0; sc.render.use_persistent_data = True
+    sc.cycles.blur_glossy = 1.0; sc.cycles.caustics_reflective = False; sc.cycles.caustics_refractive = False
+    sc.render.film_transparent = False; sc.render.threads_mode = 'AUTO'
+    P.night_world(0.05); P.ground(); P.path(); P.fence()
     if not light:
-        P.jungle(); P.far_trees()
+        P.jungle()
     lamps = P.lamps(); rim, key = P.lights(sun)
     warm = SG.link(bpy.data.objects.new('warm_rim', bpy.data.lights.new('warm_rim', 'AREA')))   # zoo lamps glow on his back
-    warm.data.energy = 900; warm.data.size = 5; warm.data.color = (1.0, 0.7, 0.4)
-    warm.location = (0, -5.0, 3.2); warm.rotation_euler = (Vector((0, 0.3, 1.1)) - warm.location).to_track_quat('-Z', 'Y').to_euler()
+    warm.data.energy = 450; warm.data.size = 5; warm.data.color = (1.0, 0.7, 0.4)
+    warm.location = (0, -7.5, 3.5); warm.rotation_euler = (Vector((0, -1.0, 0.8)) - warm.location).to_track_quat('-Z', 'Y').to_euler()
     out = dict(sc=sc, cam=cam, sun=sun)
 
     # ---------------- Jake ----------------
@@ -74,15 +79,15 @@ def build(W=720, H=1280, SAMP=24, light=False):
     seq.add('wave', start=3.1, end=4.4, blend=0.5, speed=0.45, hold=1.1)    # 4.6-8.6  arms up -> spread wide -> up (yell)
     seq.add('walk_backwards', start=0.6, end=4.6, blend=0.5, speed=0.85)    # 8.1-12.8 backs away slowly
     seq.add('idle_still', start=0.5, end=9.0, blend=0.5)                    # 12.3-     stands, eyes on them
-    res = mocap.apply(arm, seq, start_frame=1, at=(0, 0), heading=180)
+    res = mocap.apply(arm, seq, start_frame=1, at=(0, 0), heading=0)   # faces -Y, toward the panthers and (far, hidden) the fence
     smooth_action(arm, 5)
     out.update(arm=arm, ms=ms, res=res)
     # face
     keys = sorted({k.name for o in ms if o.data.shape_keys for k in o.data.shape_keys.key_blocks[1:]})
     out['face_keys'] = keys
-    SCARED = {'Brow_Raise_Inner_L': 0.6, 'Brow_Raise_Inner_R': 0.6, 'Eye_Wide_L': 0.4, 'Eye_Wide_R': 0.4, 'Mouth_Frown_L': 0.3, 'Mouth_Frown_R': 0.3, 'Jaw_Open': 0.08}
+    SCARED = {'Brow_Raise_Inner_L': 0.6, 'Brow_Raise_Inner_R': 0.6, 'Eye_Wide_L': 0.4, 'Eye_Wide_R': 0.4, 'Mouth_Frown_L': 0.3, 'Mouth_Frown_R': 0.3, 'Mouth_Open': 0.15}
     FOCUS = {'Brow_Drop_L': 0.5, 'Brow_Drop_R': 0.5, 'Mouth_Lips_Tight': 0.4}
-    YELL = {'Brow_Drop_L': 0.8, 'Brow_Drop_R': 0.8, 'Jaw_Open': 0.5, 'Mouth_Widen': 0.4, 'Mouth_Open': 0.4, 'Nose_Scrunch': 0.3, 'Eye_Squint_L': 0.3, 'Eye_Squint_R': 0.3}
+    YELL = {'Brow_Drop_L': 0.75, 'Brow_Drop_R': 0.75, 'Mouth_Open': 0.3, 'Mouth_Widen': 0.25, 'Nose_Scrunch': 0.3, 'Eye_Squint_L': 0.2, 'Eye_Squint_R': 0.2}
     STARE = {'Brow_Drop_L': 0.6, 'Brow_Drop_R': 0.6, 'Eye_Squint_L': 0.35, 'Eye_Squint_R': 0.35, 'Mouth_Lips_Tight': 0.5}
     CALM = {'Brow_Raise_Inner_L': 0.25, 'Brow_Raise_Inner_R': 0.25}
     def face_at(t, vals): load_cc.face(ms, {k: vals.get(k, 0.0) for k in keys}, frame=fr(t))
@@ -93,10 +98,26 @@ def build(W=720, H=1280, SAMP=24, light=False):
         for dt, v in ((0, 0.0), (2, 1.0), (4, 0.0)):
             load_cc.face(ms, {'Eye_Blink': v}, frame=fr(t) + dt)
 
+    # jaw (face bone, by hand - allowed): slightly open when scared, wide open on the yell (~2 cm), eased
+    jb = arm.pose.bones['CC_Base_JawRoot']; jb.rotation_mode = 'QUATERNION'
+    for fc in list(arm.animation_data.action.fcurves):          # the retarget keys the jaw every frame: drop those keys
+        if 'CC_Base_JawRoot' in fc.data_path: arm.animation_data.action.fcurves.remove(fc)
+    for t, deg in ((0, 4), (1.75, 4), (2.4, 0), (6.9, 0), (7.15, 16), (8.4, 15), (8.75, 0), (LAST / FPS, 0)):
+        jb.rotation_quaternion = Euler((0, 0, math.radians(deg))).to_quaternion(); jb.keyframe_insert('rotation_quaternion', frame=fr(t))
+    # eyes: on the front panther (a look-at empty), free while he looks around at the start
+    look = SG.link(bpy.data.objects.new('jake_look', None))
+    for t, p in ((0, (0, -3.0, 0.6)), (12.5, (0, -2.9, 0.55)), (13.5, (0.8, -2.6, 0.5)), (LAST / FPS, (0.8, -2.6, 0.5))):
+        look.location = p; look.keyframe_insert('location', frame=fr(t))
+    for e in ('CC_Base_L_Eye', 'CC_Base_R_Eye'):
+        c = arm.pose.bones[e].constraints.new('DAMPED_TRACK'); c.target = look; c.track_axis = 'TRACK_NEGATIVE_Y'
+        for t, v in ((0, 0.0), (1.7, 0.0), (2.2, 1.0)):
+            c.influence = v; c.keyframe_insert('influence', frame=fr(t))
+    out['look'] = look
+
     # ---------------- panthers ----------------
     pans = []
     for i, (ang, r) in enumerate(PANTHERS):
-        a = math.radians(ang); pos = Vector((r * math.sin(a), r * math.cos(a), 0))
+        a = math.radians(ang); pos = Vector((r * math.sin(a), -r * math.cos(a), 0))   # crescent on the -Y side
         d = -pos.normalized(); th = math.atan2(d.x, -d.y)
         ctrl, parm, pms = SG.panther(at=pos, heading=0)
         ctrl.rotation_euler[2] = th; ctrl.name = f'panther{i}'
@@ -120,10 +141,10 @@ def build(W=720, H=1280, SAMP=24, light=False):
 
     # ---------------- visitors (behind the fence) ----------------
     vis = []
-    V = [('mj', -2.7, (0.15, 0.35, 0.6), (0.12, 0.12, 0.14), 'idle_standing', 0.0),
-         ('jake', -1.0, (0.55, 0.12, 0.1), (0.25, 0.22, 0.18), 'idle_still', 0.0),
-         ('mj', 1.1, (0.75, 0.6, 0.2), (0.2, 0.25, 0.35), 'idle_standing', 4.0),
-         ('jake', 2.9, (0.2, 0.45, 0.25), (0.1, 0.1, 0.1), 'idle_still', 1.0)]
+    V = [('mj', -2.0, (0.15, 0.35, 0.6), (0.12, 0.12, 0.14), 'idle_standing', 0.0),
+         ('jake', -0.65, (0.08, 0.16, 0.45), (0.25, 0.22, 0.18), 'idle_still', 0.0),
+         ('mj', 0.7, (0.75, 0.6, 0.2), (0.2, 0.25, 0.35), 'idle_standing', 4.0),
+         ('jake', 2.05, (0.2, 0.45, 0.25), (0.1, 0.1, 0.1), 'idle_still', 1.0)]
     for i, (who, x, top, bot, clip, st0) in enumerate(V):
         h = 1.66 if who == 'mj' else 1.80
         fbx = f'{CC}/{who}/source/{"MJ" if who == "mj" else "Jake"}.fbx'
@@ -131,8 +152,11 @@ def build(W=720, H=1280, SAMP=24, light=False):
         _, va, vms = load_cc.load(fbx, h, (x, y, 0), name=f'visitor{i}')
         outfit(vms, top, bot)
         s = mocap.Sequence(fps=FPS); s.add(clip, start=st0, end=st0 + 10.5, speed=0.5)
-        mocap.apply(va, s, start_frame=1, at=(x, y), heading=180 - x * 4)
+        vres = mocap.apply(va, s, start_frame=1, at=(x, y), heading=0)
+        # mocap.apply's heading turns the path twice (library bug): turn the rig object instead -> faces +Y, into the enclosure
+        from mathutils import Matrix
+        piv = Matrix.Translation((x, y, 0)); va.matrix_world = piv @ Matrix.Rotation(math.radians(180 - x * 4), 4, 'Z') @ piv.inverted() @ va.matrix_world
         smooth_action(va, 5)
-        vis.append(dict(arm=va, ms=vms))
+        vis.append(dict(arm=va, ms=vms, res=vres))
     out['vis'] = vis
     return out
