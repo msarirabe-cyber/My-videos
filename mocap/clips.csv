@@ -79,3 +79,7 @@ surprised,120_15,emotion,Mickey Surprised,big startled jump back at ~4.5 s (cart
 laugh_2,80_44,emotion,laughing,second laugh take
 dig,79_04,action,digging,shovel digging
 dig_hole,80_05,action,digging a hole,shovel digging a hole
+walk_backwards,111_01,walk,Walk backwards,slow natural backward walk (added for panther_short)
+walk_backwards_2,76_09,walk,walking backwards,
+walk_backwards_3,136_25,walk,Normal Walk Backwards,
+walk_backwards_4,113_01,walk,Walk backwards,
