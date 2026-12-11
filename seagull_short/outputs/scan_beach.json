@@ -1,0 +1,39 @@
+{
+ "mode": "beach",
+ "frames": 180,
+ "flagged": [
+  [
+   [
+    114,
+    1.8
+   ],
+   "floor"
+  ]
+ ],
+ "checks": {
+  "floor": 1
+ },
+ "mocap": {
+  "self": {},
+  "joints": {},
+  "floor": 80,
+  "props": {},
+  "slide_cm": {
+   "Left": [
+    0.8,
+    0.0
+   ],
+   "Right": [
+    0.6,
+    0.0
+   ]
+  }
+ },
+ "jitter_mm_max": {
+  "CC_Base_Head": 0.53,
+  "CC_Base_L_Hand": 0.57,
+  "CC_Base_R_Hand": 0.65,
+  "CC_Base_Spine02": 0.54
+ },
+ "jake_seated_height_m": 0.982
+}
