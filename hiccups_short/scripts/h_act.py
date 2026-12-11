@@ -296,7 +296,7 @@ def drink_ik(o, gp):
     for it in range(4):
         F = len(res.M); delta = np.zeros((F, 3))
         # keep the glass off his right thigh while he folds forward (a hand would carry it clear)
-        for f in range(gp.fg, IK_IN[1] + 6):
+        for f in range(gp.fg, IK_OUT[1] + 6):
             sc.frame_set(f)
             G = gp.predicted_glass(f); c = G @ Vector((0, 0, GH * 0.4))
             a = bone_w(jake, 'CC_Base_R_Thigh').translation; b = bone_w(jake, 'CC_Base_R_Calf').translation

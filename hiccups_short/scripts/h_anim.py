@@ -205,7 +205,7 @@ def build(glass_on_hand=True):
     out = dict(tz=tz, chair=chA)
     # characters
     jf = heading_vec(JAKE_H); mf = heading_vec(MJ_H)
-    jat = jseat + jf * 0.04; mat = SEAT_C + mf * 0.04
+    jat = jseat + jf * 0.04; mat = SEAT_C - mf * 0.01      # MJ sits back in her chair (her boots clear his step)
     _, jake, jms = load_cc.load(f'{CC}/jake/source/Jake.fbx', 1.78, (jat.x, jat.y, 0), name='Jake')
     _, mj, mms = load_cc.load(f'{CC}/mj/source/MJ.fbx', 1.66, (mat.x, mat.y, 0), name='MJ')
     jank = rest_ankle(jake)
