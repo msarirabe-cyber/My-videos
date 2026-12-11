@@ -1,5 +1,6 @@
 # QA report - seagull_short ("stare it down")
 
+Final: outputs/seagull_final.mp4 (11.4 s). Sent with the review problems marked NOT FIXED below - owner chose to finish now.
 Video: 302 frames @24 fps (12.6 s source) played at 1.1x = 11.4 s, 1080x1920. Voice ends 1.4 s before the end.
 
 ## Automated scans (every frame, before the final render)
