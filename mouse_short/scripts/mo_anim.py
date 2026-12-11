@@ -440,10 +440,12 @@ hh = karm.matrix_world @ karm.pose.bones['CC_Base_Head'].head
 karm.location += Vector((BOWL.x + 0.06 - hh.x, BOWL.y - hh.y, 0)); bpy.context.view_layer.update()
 print('KLOW', LOW_F, (LOW_F - 1) / FPS, karm.matrix_world @ karm.pose.bones['CC_Base_Head'].head)
 # hands flat on the toilet seat either side of the bowl: IK on the forearms (scene space)
-RIM_L, RIM_R = BOWL + Vector((0.06, -0.21, 0.08)), BOWL + Vector((0.06, 0.21, 0.08))
+RIM_L, RIM_R = BOWL + Vector((0.17, -0.14, 0.08)), BOWL + Vector((0.17, 0.14, 0.08))
 for sd, rim in (('L', RIM_L), ('R', RIM_R)):
     re_ = S.link(bpy.data.objects.new(f'rim_{sd}', None), bath); re_.location = rim
     ik = karm.pose.bones[f'CC_Base_{sd}_Forearm'].constraints.new('IK'); ik.target = re_; ik.chain_count = 2; ik.use_tail = True; ik.use_stretch = False
+    pe_ = S.link(bpy.data.objects.new(f'elbow_pole_{sd}', None), bath)       # elbows bend out to the side and up, never over his head
+    pe_.location = rim + Vector((0.35, -0.45 if sd == 'L' else 0.45, 0.35)); ik.pole_target = pe_; ik.pole_angle = math.radians(float(os.environ.get('POLEANG', '-90')))
     for f_, v_ in ((1, 0.0), (C1 - 2, 0.6), (C1 + 4, 1.0), (C2, 1.0)): ik.influence = v_; ik.keyframe_insert('influence', frame=f_)
 # his X-ray organs, built on his pose and carried by his chest bone
 KB = LOW_F; sc.frame_set(KB); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
@@ -808,6 +810,10 @@ if os.environ.get('STILLS'):
             shot(f'doc_feet_{f}', f, DOC_AT + Vector((0.9, -1.0, 0.25)), DOC_AT + Vector((0, 0, 0.1)), 30)
     if os.environ.get('BLK'):
         shot('a_blanket', fr(0.4), Vector((BODY_X + 0.3, BODY_Y - 1.6, 1.6)), Vector((BODY_X - 0.1, BODY_Y, 0.6)), 24)
+    if os.environ.get('HANDS'):
+        for t in (2.55, 2.85, 3.1, 3.6, 4.2):
+            shot(f'h_{t}', fr(t), BOWL + Vector((0.9, -0.9, 0.9)), BOWL + Vector((0.25, 0, 0.25)), 22)
+            shot(f'h2_{t}', fr(t), BOWL + Vector((0.9, 0.9, 0.9)), BOWL + Vector((0.25, 0, 0.25)), 22)
     if os.environ.get('KMO'):
         sc.frame_set(fr(3.9)); bpy.context.view_layer.update(); print('KMO head@3.0', (sc.frame_set(fr(3.0)), karm.matrix_world @ karm.pose.bones['CC_Base_Head'].head)[1]); sc.frame_set(fr(3.9)); print('KMO mouse', mctrl.matrix_world.translation, 'KSTO', k_org.matrix_world @ KSTO_L, 'head', karm.matrix_world @ karm.pose.bones['CC_Base_Head'].head, 'bowl', BOWL)
     if os.environ.get('MO'):
