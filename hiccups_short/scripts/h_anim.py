@@ -12,7 +12,7 @@ SEAT_B = Vector((-3.49, -7.78, 0.465))     # window-side chair: cut out and remo
 SEAT_C = Vector((-3.30, -6.98, 0.465))     # MJ (chair left as built, faces the table)
 JAKE_H = float(os.environ.get('JH', 74))   # degrees; 0 faces -Y, +90 faces +X. Seated facing MJ, table at his front-right
 JAKE_T = float(os.environ.get('JT', 65))   # he turns left (away from the table, to the open floor) as he gets up
-JAKE_D = float(os.environ.get('JD', 0.70)) # chair distance from the table centre (pulled out)
+JAKE_D = float(os.environ.get('JD', 0.76)) # chair distance from the table centre (pulled out)
 MJ_H = -80.0
 W = json.load(open('/home/user/My-videos/hiccups_short/hiccups_words.json'))
 

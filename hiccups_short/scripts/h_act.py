@@ -626,7 +626,7 @@ def setup():
         print('GRIP palm was %.1f mm inside the glass wall -> glass moved out (GR %.4f)' % (d * 1000, GR), 'now', round(palm_clearance(o, gp) * 1000, 1), 'mm')
     o['gp'] = gp
     drink_ik(o, gp)
-    smooth_action(jake, [(55, 105), (222, 268)])
+    smooth_action(jake, [(1, 52), (55, 105), (222, 268), (320, 348)])
     gp.key_hand(range(1, NF + 1))
     sc.frame_set(gp.fg); gp.apply(gp.fg)
     grip = auto_grip(jake, o['glass'], gp.fg)
