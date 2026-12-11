@@ -132,7 +132,7 @@ def organ_mat(name, col, a=0.85):
     m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']
     b.inputs['Base Color'].default_value = (*col, 1); b.inputs['Roughness'].default_value = 0.25
     b.inputs['Subsurface Weight'].default_value = 0.3; b.inputs['Coat Weight'].default_value = 0.6
-    b.inputs['Emission Color'].default_value = (*col, 1); b.inputs['Emission Strength'].default_value = 0.6
+    b.inputs['Emission Color'].default_value = (*col, 1); b.inputs['Emission Strength'].default_value = 0.35
     b.inputs['Alpha'].default_value = a; m.surface_render_method = 'DITHERED'
     return m
 

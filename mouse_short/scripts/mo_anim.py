@@ -55,7 +55,7 @@ for o in ms:
         if not b_ or not b_.inputs['Base Color'].links: continue
         src = b_.inputs['Base Color'].links[0].from_socket
         mx = m.node_tree.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs['Factor'].default_value = 1
-        m.node_tree.links.new(src, mx.inputs[6]); mx.inputs[7].default_value = (0.30, 0.42, 0.62, 1); m.node_tree.links.new(mx.outputs[2], b_.inputs['Base Color'])
+        m.node_tree.links.new(src, mx.inputs[6]); mx.inputs[7].default_value = (0.16, 0.25, 0.45, 1); m.node_tree.links.new(mx.outputs[2], b_.inputs['Base Color'])
 seq = mocap.Sequence(fps=FPS); seq.add('lay_down', start=12.3, end=13.3, speed=0.075)   # lying still (last second of CMU 111_12, slowed to ~13 s)
 res = mocap.apply(arm, seq, start_frame=1, at=(0, -3), heading=0, plant_feet=False, fix_arm_collisions=False)
 for fc in arm.animation_data.action.fcurves:          # smooth the slowed clip (no steps, no jitter)
@@ -111,7 +111,7 @@ print('FRONT', FRONT, 'HEAD', HEAD, 'MOUTH', MOUTH)
 
 # ------------------------------------------------------------------ organs (X-ray only)
 org = S.coll('organs')
-eso_m = S.organ_mat('esophagus', (0.85, 0.35, 0.38), a=0.45); sto_m = S.organ_mat('stomach', (0.9, 0.42, 0.42), a=0.35)
+eso_m = S.organ_mat('esophagus', (0.85, 0.35, 0.38), a=0.45); sto_m = S.organ_mat('stomach', (0.9, 0.42, 0.42), a=0.22)
 THROAT = depth(MOUTH_IN + DN * 0.07, 0.45)
 E_PTS = [MOUTH_IN, THROAT, depth(NECK + DN * 0.03, 0.5), depth(SP2, 0.5), depth(SP1 - DN * 0.06 + L * 0.03, 0.4)]
 CARDIA = E_PTS[-1]
@@ -361,12 +361,12 @@ def strip(act, f0, f1, scale=1.0):
     tr = ad.nla_tracks.new(); s = tr.strips.new(act.name, int(f0), act)
     n = act.frame_range[1] - act.frame_range[0]; s.scale = scale
     s.repeat = max(1.0, (f1 - f0) / (n * scale)); s.blend_in = s.blend_out = 3; return s
-strip(macts['run'], 1, fr(2.0), 0.9)                       # scurries in
+strip(macts['run'], 1, fr(2.0), 1.4)                       # scurries in
 strip(macts['idol'], fr(2.0), fr(9.6))                     # sits curled in the stomach
 strip(macts['idol'], fr(9.6), END + 5)                     # clings to the tube, then sits on his chest
 # every frame keyed from sampled paths (no constraints): path 1 = up his chest, over the chin, into the mouth,
 # down the esophagus into the stomach; then it clings behind the tube tip on the way out; then hops onto his chest.
-P1 = [surf(SP1 + DN * 0.02 - L * 0.06) + FRONT * 0.02, surf(SP2 - L * 0.02) + FRONT * 0.02, surf(NECK - DN * 0.02) + FRONT * 0.02,
+P1 = [surf(SP2 + DN * 0.06 - L * 0.05) + FRONT * 0.02, surf(SP2 - DN * 0.02 - L * 0.02) + FRONT * 0.02, surf(NECK - DN * 0.02) + FRONT * 0.02,
       surf(MOUTH_IN + DN * 0.05) + FRONT * 0.015, MOUTH + FRONT * 0.01, MOUTH_IN] + E_PTS[1:] + [STO_C]
 MP = catmull([Vector(p) for p in P1])
 ml = np.cumsum([0] + [(MP[i + 1] - MP[i]).length for i in range(len(MP) - 1)]); ML = ml[-1]
@@ -506,8 +506,8 @@ def mpos(t):
 SIDE = Vector((0, -1, 0))                       # camera side (in front of the sofa)
 DOC = dpos('CC_Base_Head', fr(7.2)); DHAND = rgrip(fr(7.8))
 CAMK = [
-    (-8, MOUTH + FRONT * 0.50 + SIDE * 0.38 + DN * 0.30, (mpos(0) * 0.5 + MOUTH * 0.5), 24),
-    (1, MOUTH + FRONT * 0.46 + SIDE * 0.35 + DN * 0.27, (mpos(0) * 0.5 + MOUTH * 0.5), 24),        # tight on his sleeping face, the mouse already running up his chest
+    (-8, (mpos(0) * 0.4 + HEAD * 0.6) + FRONT * 0.46 + SIDE * 0.36, (mpos(0) * 0.4 + HEAD * 0.6), 24),
+    (1, (mpos(0) * 0.4 + HEAD * 0.6) + FRONT * 0.43 + SIDE * 0.33, (mpos(0) * 0.4 + HEAD * 0.6), 24),        # tight on his sleeping face, the mouse already running up his chest
     (fr(1.0), MOUTH + FRONT * 0.17 + SIDE * 0.27 + DN * 0.07, (mpos(1.0) + MOUTH) / 2, 26),          # push in as it reaches his mouth
     (fr(1.7), THROAT + FRONT * 0.30 + SIDE * 0.17, (MOUTH_IN + SP2) / 2, 26),                          # X-ray: follow it down the throat
     (fr(2.4), STO_C + FRONT * 0.34 + SIDE * 0.16 - DN * 0.04, STO_C, 28),                              # to the stomach
