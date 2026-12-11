@@ -518,7 +518,7 @@ def interp(keys, f):
 M1 = [(0.0, 0.0), (0.9, mfrac(P1[3])), (1.25, mfrac(MOUTH_IN)), (1.92, 1.0)]
 TPc = tube_lens
 M2 = [(t, v - 0.012) for t, v in key_t[3:7]]
-CHEST = surf(SP2 + DN * 0.04) + FRONT * 0.02
+CHEST = surf(SP2 + DN * 0.04) + FRONT * 0.037       # mouse belly resting on his skin (scan: was 16 mm in)
 def q_from(fwd, up):          # mouse nose = -Y along fwd, back = +Z along up
     fwd = fwd.normalized(); up = (up - fwd * up.dot(fwd)).normalized()
     x = (-fwd).cross(up); return Matrix((x, -fwd, up)).transposed().to_quaternion()
