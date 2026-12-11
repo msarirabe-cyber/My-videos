@@ -13,7 +13,6 @@ T = S.TABLE
 tz = S.table_top_z(T.x, T.y) or T.z
 print('TABLE TOP', round(tz, 3))
 g = S.glass(Vector((T.x + 0.12, T.y - 0.18, tz)))
-S.candle(Vector((T.x - 0.05, T.y + 0.02, tz)))
 S.plate(Vector((T.x + 0.02, T.y - 0.25, tz))); S.plate(Vector((T.x - 0.02, T.y + 0.27, tz)))
 
 
@@ -25,7 +24,7 @@ def shot(name, loc, tgt, lens):
 def place(path, h, at, heading, name):
     root, arm, ms = load_cc.load(path, h, (at[0], at[1], 0), name=name)
     seq = mocap.Sequence(fps=24); seq.add('idle_standing', start=0.0, end=2.0)
-    mocap.apply(arm, seq, start_frame=1, at=(at[0], at[1]), heading=heading)
+    mocap.apply(arm, seq, start_frame=1, at=(at[0], at[1]), heading=heading, fix_arm_collisions=(name != 'MJ'))
     S.level_head(arm, [12]); sc.frame_set(12); return arm, ms
 
 
@@ -64,8 +63,8 @@ for n, ms in (('JAKE', jms), ('MJ', mms)):
     lo, hi = S.bounds(ms); print(n, 'height', round(hi.z - lo.z, 3), 'feet', round(lo.z, 3))
 
 shot('01_set_wide', T + Vector((2.6, -2.4, 0.9)), T + Vector((-0.2, 0.2, 0.15)), 18)
-shot('02_table_props', Vector((g.location.x + 0.35, g.location.y - 0.42, tz + 0.22)), Vector((T.x, T.y - 0.05, tz + 0.03)), 32)
-shot('03_glass_macro', Vector((g.location.x + 0.12, g.location.y - 0.2, tz + 0.08)), g.location + Vector((0, 0, 0.04)), 50)
+shot('02_table_props', Vector((g.location.x + 0.55, g.location.y - 0.75, tz + 0.38)), Vector((T.x + 0.03, T.y - 0.08, tz + 0.04)), 28)
+shot('03_glass_macro', Vector((g.location.x + 0.2, g.location.y - 0.32, tz + 0.12)), g.location + Vector((0, 0, 0.045)), 50)
 
 # turnarounds: turn the CHARACTER, camera fixed (front / side / back)
 def move_to(arm, at):
@@ -81,11 +80,11 @@ for arm, ms, h, nm, home in ((jake, jms, 1.78, 'jake', jake_at), (mj, mms, 1.66,
     for view, hd in (('front', 0), ('side', 90), ('back', 180)):
         seq = mocap.Sequence(fps=24); seq.add('idle_standing', start=0.0, end=2.0)
         move_to(arm, at)
-        mocap.apply(arm, seq, start_frame=1, at=at, heading=hd); S.level_head(arm, [12]); sc.frame_set(12)
+        mocap.apply(arm, seq, start_frame=1, at=at, heading=hd, fix_arm_collisions=(arm.name != 'MJ')); S.level_head(arm, [12]); sc.frame_set(12)
         c = Vector((at[0], at[1], h * 0.52))
         shot(f'04_{nm}_{view}', c + Vector((0, -3.3, 0.1)), c, 30)
     seq = mocap.Sequence(fps=24); seq.add('idle_standing', start=0.0, end=2.0); move_to(arm, at)
-    mocap.apply(arm, seq, start_frame=1, at=at, heading=0); S.level_head(arm, [12]); sc.frame_set(12)
+    mocap.apply(arm, seq, start_frame=1, at=at, heading=0, fix_arm_collisions=(arm.name != 'MJ')); S.level_head(arm, [12]); sc.frame_set(12)
     for o in [other] + [c for c in other.children]: o.hide_render = False
 
 # face sheets (front heading 0 -> faces -Y)
@@ -102,12 +101,15 @@ FACES = {
            ('big_smile', {'Mouth_Smile': 0.8, 'Cheek_Raise_L': 0.5, 'Cheek_Raise_R': 0.5}),
            ('blink', {'Eye_Blink': 1.0})]}
 for arm, ms, nm in ((jake, jms, 'jake'), (mj, mms, 'mj')):
+    other = mj if arm is jake else jake
+    for o in [other] + list(other.children): o.hide_render = True
     head = arm.matrix_world @ arm.pose.bones['CC_Base_Head'].head
-    eye = head + Vector((0, 0, 0.07)); camp = eye + Vector((0.05, -0.65, 0.0))
+    eye = head + Vector((0, 0, 0.06)); camp = eye + Vector((0.08, -1.0, 0.03))
     eyes_to(arm, camp)
     keys = [k.name for o in ms if o.data.shape_keys for k in o.data.shape_keys.key_blocks[1:]]
     for fn, vals in FACES[nm]:
         load_cc.face(ms, {k: 0.0 for k in keys}); load_cc.face(ms, vals)
-        shot(f'05_{nm}_face_{fn}', camp, eye, 60)
+        shot(f'05_{nm}_face_{fn}', camp, eye, 75)
     load_cc.face(ms, {k: 0.0 for k in keys})
+    for o in [other] + list(other.children): o.hide_render = False
 os._exit(0)

@@ -73,13 +73,13 @@ def lights():
         o = link(bpy.data.objects.new(name, bpy.data.lights.new(name, 'POINT')))
         o.data.energy = energy; o.data.color = col; o.data.shadow_soft_size = r; o.location = loc; L.append(o); return o
     t = TABLE
-    area('key_warm', t + Vector((0.9, 0.6, 1.6)), t + Vector((0, 0, 0.4)), 140, (1.0, 0.72, 0.45), 1.2)
+    area('key_warm', t + Vector((0.9, 0.6, 1.6)), t + Vector((0, 0, 0.4)), 90, (1.0, 0.72, 0.45), 1.2)
     area('rim_moon', t + Vector((-1.8, -1.5, 1.8)), t + Vector((0, 0.2, 0.6)), 420, (0.55, 0.7, 1.0), 2.0)
     area('fill', t + Vector((1.5, -2.2, 1.2)), t + Vector((0, 0, 0.7)), 45, (0.85, 0.85, 1.0), 2.5)
     point('candle_light', t + Vector((0.0, 0.0, 0.12)), 6, (1.0, 0.6, 0.3))
     # a few warm lamps over the other tables so the room reads as a restaurant at night
     for x, y in ((-115, -80), (-80, -110), (-36, -154), (-42, -102), (7, -175), (7, -123), (-79, -30)):
-        point(f'lamp_{x}_{y}', Vector((x * RS, y * RS, 2.2)), 60, (1.0, 0.7, 0.45), 0.15)
+        point(f'lamp_{x}_{y}', Vector((x * RS, y * RS, 2.2)), 25, (1.0, 0.7, 0.45), 0.15)
     return L
 
 
