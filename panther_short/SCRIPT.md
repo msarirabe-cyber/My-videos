@@ -1,6 +1,8 @@
 # panther_short - "If you're surrounded by panthers" (owner-approved script, 2026-12-11)
 
-Voice (ElevenLabs, "Alex - Goofy, Nerdy and Enthusiastic"), about 20 s:
+Recorded voice (panther_short/audio/voice.mp3, 19 s) drops the 36 mph line and keeps "open your jacket"; the owner said no jacket - on that phrase he spreads his arms wide.
+
+Original script - voice (ElevenLabs, "Alex - Goofy, Nerdy and Enthusiastic"), about 20 s:
 
 > If you're surrounded by panthers, don't run. A panther can sprint 36 miles an hour, way faster than you.
 > Rather, make yourself look huge. Raise your arms, open your jacket, and yell as loud as you can.
