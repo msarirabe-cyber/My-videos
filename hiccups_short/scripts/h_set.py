@@ -112,8 +112,8 @@ def _lathe(name, prof, segs=48, smooth=True):
 
 
 def glass(at, name='glass', fill=0.72):
-    """real tumbler: 8.5 cm tall, 7.4 cm rim, 6 cm base, 2.5 mm walls, 8 mm thick base, + water with meniscus"""
-    H, R1, R0, w, base = 0.085, 0.037, 0.030, 0.0025, 0.008
+    """real water glass: 11.5 cm tall, 7.4 cm rim, 6 cm base, 2.5 mm walls, 9 mm thick base, + water with meniscus"""
+    H, R1, R0, w, base = 0.115, 0.037, 0.030, 0.0025, 0.009
     prof = [(0, 0), (R0 - 0.002, 0), (R0, 0.002), (R0 + (R1 - R0) * 0.5, H * 0.5), (R1, H - 0.0012), (R1 - 0.0008, H),
             (R1 - w + 0.0004, H), (R1 - w, H - 0.0012), (R0 - w + (R1 - R0) * 0.5, H * 0.5), (R0 - w, base + 0.002), (R0 - w - 0.002, base), (0, base)]
     g = _lathe(name, prof)

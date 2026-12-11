@@ -1,0 +1,19 @@
+HICCUPS ON A DATE - shot list (24 fps, 348 frames = 14.5 s at voice speed; final plays at 1.1x)
+Word times: Whisper (hiccups_words.json). One continuous camera, no cuts. FOCUS = what the voice names right then.
+
+S1  0.00-1.25  f1-30    "If you're on a date and you get the..."   FOCUS: Jake's face (hiccup jolt 0.22) -> the date (MJ)
+    Move: opening 13.2a - tight on his face (24 mm), already moving, pull back to the two-shot from the free side of the table (13.3 #13 reveal).
+S2  1.25-2.20  f30-54   "...hiccups"                                FOCUS: Jake, second hiccup jolt at 1.46; MJ surprised
+    Move: slide in toward Jake (push).
+S3  2.20-3.00  f54-74   "Grab a glass of water"                     FOCUS: his hand closing on the glass (glow on the glass 2.58)
+    Move: crane down to a macro of the hand and glass (13.3 #7).
+S4  3.00-4.90  f74-118  "bend over, upside down"                    FOCUS: his whole body: stands, turns to the open floor, bends upside down
+    Move: pull back low in front of him (wide 22 mm), he bends toward the lens.
+S5  4.90-7.40  f118-178 "And drink from the far side of the glass"   FOCUS: the glass at his upside-down mouth (glow on the far rim 6.22)
+    Move: push in (34-36 mm), slow creep.
+S6  7.40-10.90 f178-262 "The weird swallow will reset the nerve that's making you hiccup"
+    FOCUS: inside him (x-ray cutaway 13.3 #9): the gulp travels the throat on "swallow", a pulse runs the nerve on "reset the nerve",
+    to the diaphragm on "hiccup". Move: arc to his side, then line-follow throat -> nerve -> diaphragm (13.3 #11).
+S7  10.90-14.5 f262-348 "allowing you to continue your date."       FOCUS: the date again - he straightens up grinning, MJ laughs
+    Move: wrap around his front to the free side (two-shot), ending slow push-in to the last frame. Voice ends 12.9 s.
+Push/pull: pull, push, push-down(crane), pull, push, arc/line-follow, wrap + end push. No framing > 4 s except the x-ray (3.5 s, creeping).

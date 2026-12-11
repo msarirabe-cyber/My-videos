@@ -7,11 +7,13 @@ from mathutils import Vector, Matrix
 FPS = 24
 NF = 348
 CC = '/home/user/My-videos/assets/characters/cc_cast'
-SEAT_A = Vector((-4.16, -6.88, 0.465))     # MJ (left as built, faces the table)
-SEAT_B = Vector((-3.49, -7.78, 0.465))     # Jake (cut out + turned so he can stand beside the table)
-SEAT_C = Vector((-3.30, -6.98, 0.465))     # third chair: cut out and removed (only two people at the date)
-JAKE_H = -107.0                            # degrees; 0 faces -Y, +90 faces +X
-MJ_H = 40.6
+SEAT_A = Vector((-4.16, -6.88, 0.465))     # Jake's chair: cut out, pulled back from the table, turned toward MJ
+SEAT_B = Vector((-3.49, -7.78, 0.465))     # window-side chair: cut out and removed (only two people at the date)
+SEAT_C = Vector((-3.30, -6.98, 0.465))     # MJ (chair left as built, faces the table)
+JAKE_H = float(os.environ.get('JH', 74))   # degrees; 0 faces -Y, +90 faces +X. Seated facing MJ, table at his front-right
+JAKE_T = float(os.environ.get('JT', 65))   # he turns left (away from the table, to the open floor) as he gets up
+JAKE_D = float(os.environ.get('JD', 0.70)) # chair distance from the table centre (pulled out)
+MJ_H = -60.0
 W = json.load(open('/home/user/My-videos/hiccups_short/hiccups_words.json'))
 
 
@@ -61,15 +63,17 @@ def jake_seq(g):
     """Jake: seated (CMU 111_09) -> rises -> bends over (CMU 14_20) -> holds -> rises -> idle (CMU 111_28).
     Right arm: CMU 79_41 sipping coffee (reach, hold, to the mouth, lower). Hiccups: CMU startle (surprised) on the torso, additive."""
     s = H.OSeq(FPS)
-    s.add('get_up_from_chair', start=0.35, end=3.8)                       # out 0 .. 3.45 (rises 2.15..3.4)
+    s.add('get_up_from_chair', start=0.35, end=1.75, speed=0.45)                 # seated 0 .. 3.1
+    s.add('get_up_from_chair', start=2.7, end=3.8, speed=1.3, blend=0.35, turn=JAKE_T)  # feet back + turn to the open floor, rise
     s.add('bend_over', start=1.3, end=1.8, speed=0.62, blend=0.35)        # deep bend reached at ~upside(4.38)
     s.add('bend_over', start=1.8, end=1.95, speed=0.026, blend=0.25)      # held bent while drinking (tiny live motion)
     s.add('bend_over', start=1.95, end=2.5, speed=0.7, blend=0.2)         # straightens up
     s.add('idle_standing', start=0.0, end=4.0, blend=0.45)
-    grab = word('glass') + 0.05
+    grab = word('grab') + 0.12
+    tm = os.environ.get('ARMTM')
     s.replace(H.ARM['Right'], 'drink_coffee',
-              timemap=[(0, 1.0), (grab - 0.45, 1.0), (grab, 1.5), (3.4, 1.6), (word('upside'), 2.15), (10.45, 7.3), (11.3, 8.3), (20, 8.3)],
-              weights=[(0, 0), (grab - 0.5, 0), (grab - 0.25, 1), (20, 1)])
+              timemap=json.loads(tm) if tm else [(0, 1.56), (grab - 0.3, 1.58), (grab, 1.62), (2.85, 2.0), (3.6, 2.0), (word('upside'), 2.15), (10.45, 7.3), (11.3, 8.3), (20, 8.3)],
+              weights=[(0, 1), (20, 1)])
     h1, h2 = 0.22, word('hiccups') - 0.02
     s.additive(H.TORSO, 'surprised', 3.9,
                timemap=[(0, 3.9), (h1 - 0.05, 3.9), (h1 + 0.45, 4.4), (h2 - 0.05, 3.9), (h2 + 0.45, 4.4), (20, 4.4)],
@@ -84,29 +88,110 @@ def mj_seq():
     return s
 
 
+def apply_facing(arm, seq_fn, at, want, measure='knees', **kw):
+    """mocap.apply with the heading checked on frame 1 (seated clips: knees-minus-hips direction)
+    and corrected once (the seated pelvis yaw of CMU 111_09 is not a reliable heading)."""
+    sc = bpy.context.scene
+    def place(h):
+        if arm.animation_data: arm.animation_data.action = None
+        for pb in arm.pose.bones:
+            pb.location = (0, 0, 0); pb.rotation_mode = 'QUATERNION'; pb.rotation_quaternion = (1, 0, 0, 0)
+        bpy.context.view_layer.update()
+        hp = arm.matrix_world @ arm.pose.bones['CC_Base_Hip'].head
+        arm.location.x += at[0] - hp.x; arm.location.y += at[1] - hp.y; bpy.context.view_layer.update()
+        return mocap.apply(arm, seq_fn(), start_frame=1, at=(at[0], at[1]), heading=h, **kw)
+    def facing():
+        sc.frame_set(1); mw = arm.matrix_world; pb = arm.pose.bones
+        hip = mw @ pb['CC_Base_Hip'].head
+        kn = (mw @ pb['CC_Base_L_Calf'].head + mw @ pb['CC_Base_R_Calf'].head) / 2
+        d = kn - hip
+        return math.degrees(math.atan2(d.x, -d.y))
+    res = place(want); err = (facing() - want + 180) % 360 - 180
+    if abs(err) > 3:
+        res = place(want - err)
+    print('FACING', arm.name, 'want', want, 'err', round(err, 1), 'now', round(facing(), 1))
+    return res
+
+
+def lock_root(arm, f_switch=None, nf=NF, sigma=2.0, ank0=None):
+    """Placement only (no limb change): object-level xy offset per frame.
+    Before f_switch (seated) the hips stay on the seat; from f_switch on the feet stay planted
+    (the hips then travel over the feet exactly as in the capture = rising forward off the chair)."""
+    import numpy as np
+    sc = bpy.context.scene; pb = arm.pose.bones
+    base = arm.location.copy()
+    hips, feet = [], []
+    for f in range(1, nf + 1):
+        sc.frame_set(f); mw = arm.matrix_world
+        hips.append((mw @ pb['CC_Base_Hip'].head).xy.to_tuple())
+        feet.append((((mw @ pb['CC_Base_L_Foot'].head) + (mw @ pb['CC_Base_R_Foot'].head)) / 2).xy.to_tuple())
+    hips, feet = np.array(hips), np.array(feet)
+    hz, fz = [], []
+    for f in range(1, nf + 1):
+        sc.frame_set(f); mw = arm.matrix_world
+        hz.append((mw @ pb['CC_Base_Hip'].head).z)
+        fz.append(min((mw @ pb['CC_Base_L_Foot'].head).z, (mw @ pb['CC_Base_R_Foot'].head).z))
+    hz, fz = np.array(hz), np.array(fz)
+    if f_switch is None:   # first frame the hips leave the seat (12 cm up), minus 4 frames
+        up = np.nonzero(hz > hz[0] + 0.12)[0]
+        f_switch = int(up[0]) - 3 if len(up) else nf
+    off = np.zeros((nf, 3)); i0 = f_switch - 1
+    off[:i0 + 1, :2] = hips[0] - hips[:i0 + 1]
+    off[i0:, :2] = off[i0, :2] + (feet[i0] - feet[i0:])
+    if ank0 is not None and i0 < nf - 1:   # standing: lowest ankle at its rest height (no floating / sinking)
+        ramp = np.clip((np.arange(nf) - i0) / 8.0, 0, 1)
+        off[:, 2] = ramp * (ank0 - fz)
+    k = np.exp(-0.5 * (np.arange(-6, 7) / sigma) ** 2); k /= k.sum()
+    pad = np.pad(off, ((6, 6), (0, 0)), mode='edge')
+    off = np.stack([np.convolve(pad[:, j], k, mode='valid') for j in range(3)], 1)
+    pinv = arm.parent.matrix_world.to_3x3().inverted() if arm.parent else None
+    for f in range(1, nf + 1):
+        d = Vector((off[f - 1][0], off[f - 1][1], off[f - 1][2]))
+        if pinv: d = pinv @ d
+        arm.location = base + d; arm.keyframe_insert('location', frame=f)
+    for fc in arm.animation_data.action.fcurves:
+        if fc.data_path == 'location':
+            for kp in fc.keyframe_points: kp.interpolation = 'LINEAR'
+    print('LOCK', arm.name, 'switch', f_switch)
+    return f_switch
+
+
+def rest_ankle(arm):
+    if arm.animation_data: arm.animation_data.action = None
+    for pb in arm.pose.bones:
+        pb.location = (0, 0, 0); pb.rotation_mode = 'QUATERNION'; pb.rotation_quaternion = (1, 0, 0, 0)
+    bpy.context.view_layer.update(); mw = arm.matrix_world
+    return min((mw @ arm.pose.bones[b].head).z for b in ('CC_Base_L_Foot', 'CC_Base_R_Foot'))
+
+
 def build(glass_on_hand=True):
     sc = bpy.context.scene; sc.render.fps = FPS; sc.frame_start = 1; sc.frame_end = NF
     S.world(0.06); S.restaurant(); S.lights()
-    chB = cut_chair(SEAT_B, name='chair_jake'); chC = cut_chair(SEAT_C, name='chair_spare')
-    bpy.data.objects.remove(chC)
-    # turn Jake's chair to his heading (the chair faced the table centre)
     tc = S.TABLE
-    face0 = math.degrees(math.atan2((tc - SEAT_B).x, -(tc - SEAT_B).y))
-    chB.rotation_euler.z = math.radians(JAKE_H - face0)
+    chA = cut_chair(SEAT_A, name='chair_jake'); chB = cut_chair(SEAT_B, name='chair_spare')
+    bpy.data.objects.remove(chB)
+    # Jake's chair: pulled back from the table and turned to his heading (it faced the table centre)
+    face0 = math.degrees(math.atan2((tc - SEAT_A).x, -(tc - SEAT_A).y))
+    dA = (SEAT_A - tc); dA.z = 0; dA.normalize()
+    jseat = Vector((tc.x, tc.y, 0)) + dA * JAKE_D
+    chA.location = jseat
+    chA.rotation_euler.z = math.radians(JAKE_H - face0)
     tz = S.table_top_z(tc.x, tc.y) or 0.726
     for p in (Vector((tc.x - 0.15, tc.y + 0.22, tz)), Vector((tc.x + 0.12, tc.y - 0.24, tz))):
         S.plate(p)
-    out = dict(tz=tz, chair=chB)
+    out = dict(tz=tz, chair=chA)
     # characters
     jf = heading_vec(JAKE_H); mf = heading_vec(MJ_H)
-    jat = SEAT_B + jf * 0.04; mat = SEAT_A + mf * 0.04
+    jat = jseat + jf * 0.04; mat = SEAT_C + mf * 0.04
     _, jake, jms = load_cc.load(f'{CC}/jake/source/Jake.fbx', 1.78, (jat.x, jat.y, 0), name='Jake')
     _, mj, mms = load_cc.load(f'{CC}/mj/source/MJ.fbx', 1.66, (mat.x, mat.y, 0), name='MJ')
-    jres = mocap.apply(jake, jake_seq(None), start_frame=1, at=(jat.x, jat.y), heading=JAKE_H)
-    mres = mocap.apply(mj, mj_seq(), start_frame=1, at=(mat.x, mat.y), heading=MJ_H, fix_arm_collisions=False)
-    out.update(jake=jake, jms=jms, mj=mj, mms=mms, jres=jres, mres=mres)
+    jank = rest_ankle(jake)
+    jres = apply_facing(jake, lambda: jake_seq(None), jat, JAKE_H)
+    mres = apply_facing(mj, mj_seq, mat, MJ_H, fix_arm_collisions=False)
+    rise = lock_root(jake, ank0=jank); lock_root(mj, NF)
+    out.update(rise=rise, jake=jake, jms=jms, mj=mj, mms=mms, jres=jres, mres=mres)
     # glass: placed on the table exactly where Jake's right hand closes on it, then held (Child Of the hand)
-    gf = int(round((word('glass') + 0.05) * FPS)) + 1
+    gf = int(round((word('grab') + 0.12) * FPS)) + 1
     sc.frame_set(gf)
     hb = jake.pose.bones['CC_Base_R_Hand']
     hand = jake.matrix_world @ hb.head; palm = jake.matrix_world @ (hb.head + (hb.tail - hb.head) * 0.55)

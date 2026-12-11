@@ -1,0 +1,511 @@
+"""hiccups_short: acting on top of the mocap (h_anim.build): the glass held in Jake's right hand (Child-Of style follow,
+fingers auto-curled to touch it), the drinking contact (arm IK correction: the far rim of the glass touches his lips),
+faces (CC shape keys + jaw bone), head looks / eyes, and the x-ray parts (throat, swallow, nerve, diaphragm).
+Everything here is either a contact correction, a finger pose, a face, a head turn or a prop - no hand-keyed body motion."""
+import bpy, bmesh, sys, os, math
+import numpy as np
+sys.path[:0] = ['/home/user/My-videos/hiccups_short/scripts', '/home/user/My-videos/mocap', '/home/user/My-videos/assets/characters/cc_cast']
+import h_anim as A, h_set as S, mocap, load_cc
+from mathutils import Vector, Matrix, Quaternion
+from mathutils.bvhtree import BVHTree
+FPS = A.FPS; NF = A.NF
+
+
+def tw(w, k=0): return A.word(w, k)
+def fr(t): return int(round(t * FPS)) + 1
+def ss(u): u = max(0.0, min(1.0, u)); return u * u * (3 - 2 * u)
+def ramp(f, a, b): return ss((f - a) / max(1e-6, b - a))
+def pulse(f, a, b, c, d): return ramp(f, a, b) * (1 - ramp(f, c, d))
+
+
+# ------------------------------------------------------------------ beats (frames)
+F_GRAB = fr(tw('grab') + 0.12)            # fingers close on the glass
+F_GLASS = fr(tw('glass'))
+F_UPSIDE = fr(tw('upside'))
+F_DRINK = fr(tw('drink'))
+F_FAR = fr(tw('far'))
+F_SWALLOW = fr(tw('swallow'))
+F_RESET = fr(tw('reset'))
+F_NERVE = fr(tw('nerve'))
+F_HICCUP = fr(tw('hiccup'))
+F_ALLOW = fr(tw('allowing'))
+F_DATE2 = fr(tw('date', 1))
+IK_IN = (fr(4.05), fr(4.6))               # glass rim reaches the lips while he goes upside down
+IK_OUT = (fr(10.25), fr(10.75))           # glass leaves the lips as he straightens up
+X_IN = (fr(7.45), fr(7.85)); X_OUT = (fr(10.7), fr(11.05))     # x-ray cutaway on / off
+
+
+def bone_w(arm, name):
+    return arm.matrix_world @ arm.pose.bones[name].matrix
+
+
+def palm_frame(arm):
+    """palm centre + palm normal (points out of the palm) + along (wrist->fingers), world"""
+    pb = arm.pose.bones; W = arm.matrix_world
+    h0 = W @ pb['CC_Base_R_Hand'].head
+    mid = W @ pb['CC_Base_R_Mid1'].head; idx = W @ pb['CC_Base_R_Index1'].head; pky = W @ pb['CC_Base_R_Pinky1'].head
+    thb = W @ pb['CC_Base_R_Thumb1'].head
+    along = (mid - h0).normalized(); across = (idx - pky).normalized()
+    n = along.cross(across).normalized()
+    if n.dot(thb - (h0 + mid) / 2) < 0: n = -n       # the thumb sits on the palm side
+    c = h0 + (mid - h0) * 0.62
+    return c, n, along
+
+
+def mouth_local(arm):
+    """lip point (front of the closed lips) in the Head bone's frame, from the rest mesh"""
+    body = next(o for o in bpy.data.objects if o.type == 'MESH' and o.name.startswith('CC_Base_Body') and o.find_armature() == arm)
+    me = body.data; W = body.matrix_world
+    bpy.context.scene.frame_set(1)
+    hd = bone_w(arm, 'CC_Base_Head'); uj = arm.matrix_world @ arm.pose.bones['CC_Base_UpperJaw'].head
+    P = lambda b: arm.matrix_world @ arm.pose.bones[b].head
+    right = (P('CC_Base_R_Eye') - P('CC_Base_L_Eye')).normalized(); up = Vector((0, 0, 1)); fwd = up.cross(right).normalized()
+    side = right
+    # front-most skin vertex near the upper-jaw height, within 1.2 cm sideways of the middle (evaluated mesh)
+    best, bv = -1e9, None
+    dg = bpy.context.evaluated_depsgraph_get(); be = body.evaluated_get(dg); me = be.to_mesh()
+    for v in me.vertices:
+        p = W @ v.co; d = p - uj
+        if abs(d.dot(side)) < 0.012 and -0.03 < d.dot(up) < 0.0:
+            s = d.dot(fwd)
+            if s > best: best, bv = s, p
+    be.to_mesh_clear()
+    return hd.inverted() @ bv
+
+
+def glass_rim_far(g, toward):
+    """rim point of glass g farthest from the world point `toward` (the drinker's body)"""
+    M = g.matrix_world; c = M @ Vector((0, 0, GH)); ax = (M.to_3x3() @ Vector((0, 0, 1))).normalized()
+    d = c - toward; d -= ax * d.dot(ax); d.normalize()
+    return c + d * 0.0365
+
+
+# ------------------------------------------------------------------ faces
+B = lambda v, *ks: {f'{k}_{s}': v for k in ks for s in 'LR'}
+EXPR = {
+    'jake': {
+        'neutral': {},
+        'jolt': {**B(1.0, 'Eye_Wide', 'Brow_Raise'), 'Mouth_Lips_Part': 1.0, 'Nose_Nostrils_Flare': 0.6, 'JAW': 9},
+        'embarrassed': {**B(1.0, 'Brow_Raise_Inner', 'Cheek_Raise'), 'Mouth_Smile': 1.0, 'Mouth_Lips_Tight': 0.6, **B(0.35, 'Eye_Squint')},
+        'focus': {**B(0.6, 'Brow_Drop'), 'Mouth_Lips_Tight': 0.5},
+        'gulp': {**B(1.0, 'Cheek_Blow', 'Brow_Drop'), **B(0.7, 'Eye_Squint'), 'Mouth_Lips_Tight': 0.8},
+        'grin': {'Mouth_Smile': 1.0, **B(1.0, 'Cheek_Raise'), **B(0.6, 'Brow_Raise'), 'Mouth_Open': 0.6, 'JAW': 5}},
+    'mj': {
+        'neutral': {},
+        'amused': {'Mouth_Smile': 1.0, **B(1.0, 'Cheek_Raise'), 'Brow_Raise_L': 0.9, 'Brow_Raise_Inner_R': 0.6, 'Mouth_Smile_L': 0.5},
+        'surprised': {**B(1.0, 'Eye_Wide', 'Brow_Raise'), 'Mouth_Lips_Part': 1.0, 'JAW': 11},
+        'confused': {'Brow_Drop_L': 1.0, 'Brow_Raise_R': 1.0, 'Mouth_Frown_L': 0.8, 'Mouth_L': 0.6, 'Eye_Squint_L': 0.5},
+        'laugh': {'Mouth_Smile': 1.0, **B(1.0, 'Cheek_Raise'), **B(0.6, 'Eye_Squint'), 'Mouth_Open': 0.8, 'JAW': 10}}}
+# (time s, expression, weight) keys; between keys the face eases (keys ~0.15-0.3 s apart for a change)
+FACE_KEYS = {
+    'jake': [(0.0, 'neutral', 1), (0.12, 'jolt', 1), (0.55, 'jolt', 1), (0.8, 'embarrassed', 1), (1.32, 'embarrassed', 1),
+             (1.46, 'jolt', 1), (1.85, 'jolt', 1), (2.1, 'embarrassed', 1), (2.3, 'focus', 1), (4.6, 'focus', 1),
+             (5.0, 'gulp', 1), (10.3, 'gulp', 1), (10.7, 'neutral', 1), (11.05, 'grin', 1), (14.5, 'grin', 1)],
+    'mj': [(0.0, 'amused', 0.6), (0.6, 'amused', 0.6), (0.85, 'amused', 1), (1.5, 'amused', 1), (1.62, 'surprised', 1),
+           (2.3, 'surprised', 1), (2.6, 'amused', 0.8), (3.7, 'amused', 0.8), (4.05, 'confused', 1), (7.3, 'confused', 1),
+           (7.7, 'amused', 1), (11.0, 'amused', 1), (11.35, 'laugh', 1), (14.5, 'laugh', 1)]}
+
+
+def key_faces(arm, meshes, who):
+    names = sorted({k for e in EXPR[who].values() for k in e if k != 'JAW'})
+    jb = arm.pose.bones['CC_Base_JawRoot']; jb.rotation_mode = 'QUATERNION'
+    q0 = jb.rotation_quaternion.copy()
+    for t, ex, wgt in FACE_KEYS[who]:
+        f = fr(t); vals = {k: 0.0 for k in names}
+        e = EXPR[who][ex]
+        for k, v in e.items():
+            if k != 'JAW': vals[k] = v * wgt
+        load_cc.face(meshes, vals, frame=f)
+        jb.rotation_quaternion = q0 @ Quaternion((0, 0, 1), math.radians(e.get('JAW', 0) * wgt))
+        jb.keyframe_insert('rotation_quaternion', frame=f)
+    for o in meshes:
+        sk = o.data.shape_keys
+        if sk and sk.animation_data and sk.animation_data.action:
+            for fc in sk.animation_data.action.fcurves:
+                for kp in fc.keyframe_points: kp.interpolation = 'BEZIER'; kp.easing = 'EASE_IN_OUT'
+
+
+# ------------------------------------------------------------------ head looks (upright, eyes lead) + eye targets
+def head_yaw_to(arm, frames, target_fn, max_yaw=70.0, weight_fn=lambda f: 1.0):
+    """per frame: no sideways tilt, face turned (yaw only, clamped) toward target_fn(f); keyed on CC_Base_Head"""
+    sc = bpy.context.scene; pb = arm.pose.bones['CC_Base_Head']; W = arm.matrix_world
+    prev = None
+    for f in frames:
+        sc.frame_set(f); W = arm.matrix_world
+        P = lambda b: W @ arm.pose.bones[b].head
+        hipv = P('CC_Base_L_Thigh') - P('CC_Base_R_Thigh'); hipv.z = 0; hipv.normalize()
+        fwd = Matrix.Rotation(math.radians(-90), 3, 'Z') @ hipv      # facing of the hips
+        tg = target_fn(f) - P('CC_Base_Head'); tg.z = 0
+        yaw = math.degrees(math.atan2(fwd.cross(tg.normalized()).z, fwd.dot(tg.normalized())))
+        wt = weight_fn(f); yaw = max(-max_yaw, min(max_yaw, yaw))
+        if prev is not None: yaw = prev + max(-4.0, min(4.0, yaw - prev))     # no snaps: max 4 deg/frame
+        prev = yaw
+        e = (P('CC_Base_L_Eye') - P('CC_Base_R_Eye')).normalized()
+        want = Matrix.Rotation(math.radians(yaw), 3, 'Z') @ hipv
+        R = Quaternion().slerp(e.rotation_difference(want), wt).to_matrix().to_4x4()
+        Mw = W @ pb.matrix; piv = Mw.translation.copy()
+        pb.matrix = W.inverted() @ (Matrix.Translation(piv) @ R @ Matrix.Translation(-piv) @ Mw)
+        bpy.context.view_layer.update()
+        pb.keyframe_insert('rotation_quaternion', frame=f)
+
+
+def eye_rig(arm):
+    tgt = S.link(bpy.data.objects.new('look_' + arm.name, None))
+    for e in ('CC_Base_L_Eye', 'CC_Base_R_Eye'):
+        pb = arm.pose.bones[e]
+        M = (arm.matrix_world @ pb.matrix).to_3x3().normalized()
+        hd = bone_w(arm, 'CC_Base_Head').to_3x3() @ Vector((0, 0, 1))
+        axes = {'TRACK_X': M.col[0], 'TRACK_Y': M.col[1], 'TRACK_Z': M.col[2], 'TRACK_NEGATIVE_X': -M.col[0], 'TRACK_NEGATIVE_Y': -M.col[1], 'TRACK_NEGATIVE_Z': -M.col[2]}
+        c = pb.constraints.new('DAMPED_TRACK'); c.target = tgt; c.track_axis = max(axes, key=lambda k: axes[k].dot(hd))
+    return tgt
+
+
+# ------------------------------------------------------------------ the grip (power grip: thumb up, palm on the glass side)
+GH = 0.115
+GR = 0.0335 + 0.015        # glass radius at mid height + palm half-thickness (palm bone line -> skin)
+MAX_DEV = 25.0             # wrist sideways (radial/ulnar) deviation allowed; beyond that the glass tilts instead
+
+
+def hand_axes(arm):
+    pb = arm.pose.bones; W = arm.matrix_world
+    wr = W @ pb['CC_Base_R_Hand'].head; mid = W @ pb['CC_Base_R_Mid1'].head
+    idx = W @ pb['CC_Base_R_Index1'].head; pky = W @ pb['CC_Base_R_Pinky1'].head
+    al = (mid - wr).normalized(); ac = idx - pky; ac = (ac - al * ac.dot(al)).normalized()
+    n = ac.cross(al).normalized()          # right hand: palm normal = across x along
+    return wr, al, ac, n, (mid - wr).length
+
+
+def grip_target(arm, f, tilt_to=None, tilt=0.0):
+    """target hand axes for frame f (current pose evaluated): across = glass axis (near vertical), along = forearm
+    direction made perpendicular to it (wrist deviation <= MAX_DEV, the glass tilts for the rest)"""
+    pb = arm.pose.bones; W = arm.matrix_world
+    el = W @ pb['CC_Base_R_Forearm'].head; wr = W @ pb['CC_Base_R_Hand'].head
+    fd = (wr - el).normalized()
+    ax = Vector((0, 0, 1))
+    if tilt_to is not None and tilt > 0:
+        d = tilt_to - wr; d.z = 0
+        if d.length > 1e-4: ax = Matrix.Rotation(math.radians(tilt), 3, Vector((0, 0, 1)).cross(d.normalized()).normalized()) @ ax
+    dev = math.degrees(math.asin(max(-1, min(1, fd.dot(ax)))))
+    if abs(dev) > MAX_DEV:   # tilt the glass axis toward the forearm so the wrist bends only MAX_DEV
+        side = fd.cross(ax).normalized()
+        ax = Matrix.Rotation(math.radians(-(abs(dev) - MAX_DEV) * (1 if dev > 0 else -1)), 3, side) @ ax
+        ax.normalize()
+    al = (fd - ax * fd.dot(ax)).normalized()
+    n = ax.cross(al).normalized()
+    return al, ax, n
+
+
+def glass_matrix(wr, al, ac, n, hl, h_off):
+    """glass base matrix from the hand axes: axis = across, centre line one radius off the palm"""
+    pc = wr + al * hl * 0.55
+    base = pc + n * GR - ac * h_off
+    Z = ac; X = n; Y = Z.cross(X).normalized()
+    return Matrix.Translation(base) @ Matrix((X, Y, Z)).transposed().to_4x4()
+
+
+class Grip:
+    """the glass rests on the table until the fingers close on it at f_grab; from then on it is rigid in the hand's grip
+    frame (Child-Of behaviour, computed per frame). Hand orientation = grip orientation, eased in during the reach."""
+    def __init__(self, o):
+        self.o = o; self.arm = o['jake']; self.g = o['glass']; self.fg = o['grab_frame']
+        sc = bpy.context.scene; sc.frame_set(self.fg)
+        wr, al, ac, n, hl = hand_axes(self.arm); al2, ac2, n2 = grip_target(self.arm, self.fg)
+        pc = wr + al2 * hl * 0.55
+        self.h_off = max(0.04, min(0.08, pc.z - o['tz']))     # palm height above the glass base
+        self.hl = hl
+        self.rest = glass_matrix(wr, al2, ac2, n2, hl, self.h_off)
+        self.rest.translation.z = o['tz']
+        self.Rkeys = {}
+
+    def weight(self, f):
+        return ramp(f, self.fg - 10, self.fg - 1)
+
+    def tilt(self, f):
+        return 22.0 * pulse(f, IK_IN[0], IK_IN[1], IK_OUT[0], IK_OUT[1])
+
+    def target_axes(self, f):
+        hip = self.arm.matrix_world @ self.arm.pose.bones['CC_Base_Hip'].head
+        return grip_target(self.arm, f, tilt_to=hip, tilt=self.tilt(f))
+
+    def glass_at(self, f):
+        """call after frame_set(f) with the final keys"""
+        if f < self.fg: return self.rest
+        wr, al, ac, n, hl = hand_axes(self.arm)
+        return glass_matrix(wr, al, ac, n, self.hl, self.h_off)
+
+    def predicted_glass(self, f):
+        """glass matrix if the hand had its grip orientation (used while solving the IK)"""
+        wr, *_ = hand_axes(self.arm); al, ac, n = self.target_axes(f)
+        return glass_matrix(wr, al, ac, n, self.hl, self.h_off)
+
+    def key_hand(self, frames):
+        """rotate the hand bone (world) from its mocap orientation to the grip orientation (weighted), key every frame"""
+        sc = bpy.context.scene; pb = self.arm.pose.bones['CC_Base_R_Hand']; pb.rotation_mode = 'QUATERNION'
+        worst = 0.0
+        for f in frames:
+            sc.frame_set(f); W = self.arm.matrix_world
+            w = self.weight(f)
+            if w > 0:
+                wr, al, ac, n, hl = hand_axes(self.arm); al2, ac2, n2 = self.target_axes(f)
+                Rc = Matrix((al, ac, n)).transposed(); Rt = Matrix((al2, ac2, n2)).transposed()
+                q = (Rt @ Rc.inverted()).to_quaternion()
+                ang = math.degrees(q.angle); worst = max(worst, ang * w)
+                R = Quaternion().slerp(q, w).to_matrix().to_4x4()
+                Mw = W @ pb.matrix; piv = Mw.translation.copy()
+                pb.matrix = W.inverted() @ (Matrix.Translation(piv) @ R @ Matrix.Translation(-piv) @ Mw)
+                bpy.context.view_layer.update()
+            pb.keyframe_insert('rotation_quaternion', frame=f)
+        print('HAND grip rotation max', round(worst, 1), 'deg')
+
+    def apply(self, f):
+        self.g.matrix_world = self.glass_at(f)
+
+
+def drink_ik(o, gp):
+    """contact correction: while he drinks upside down the right hand is moved (arm IK, eased in/out) so the glass's far
+    rim touches his lips. The mocap stays underneath; only the wrist target is offset (like mocap.fix_hands)."""
+    jake = o['jake']; res = o['jres']; T = res.T; sc = bpy.context.scene
+    ml = o['mouth_local']
+    locs = {}
+    for f in range(1, NF + 1):
+        sc.frame_set(f); locs[f] = jake.location.copy()
+    for it in range(4):
+        F = len(res.M); delta = np.zeros((F, 3))
+        for f in range(IK_IN[0] - 2, IK_OUT[1] + 3):
+            w = pulse(f, IK_IN[0], IK_IN[1], IK_OUT[0], IK_OUT[1])
+            if w <= 0: continue
+            sc.frame_set(f)
+            mouth = bone_w(jake, 'CC_Base_Head') @ ml
+            hip = jake.matrix_world @ jake.pose.bones['CC_Base_Hip'].head
+            G = gp.predicted_glass(f); c = G @ Vector((0, 0, GH)); ax = G.to_3x3().col[2].normalized()
+            d = c - hip; d -= ax * d.dot(ax); d.normalize(); rim = c + d * 0.0365
+            delta[f - res.frames[0]] = np.array((mouth - rim) * w)
+        if np.abs(delta).max() < 0.004: break
+        P = mocap.target_fk(T, res.M, res.hips)
+        res.M = mocap.arm_ik(T, res.M, res.hips, 'Right', P[:, T.map['RightHand']] + delta, P)
+        res.action = mocap.write_action(T, res.M, res.hips, res.frames[0], 'jake_ik%d' % it)
+        for f in range(1, NF + 1):
+            jake.location = locs[f]; jake.keyframe_insert('location', frame=f)
+        for fc in res.action.fcurves:
+            if fc.data_path == 'location':
+                for kp in fc.keyframe_points: kp.interpolation = 'LINEAR'
+        print('IK pass', it, 'max', round(float(np.abs(delta).max()), 3), flush=True)
+
+
+def finger_chains():
+    return {n: [f'CC_Base_R_{n}1', f'CC_Base_R_{n}2'] for n in ('Index', 'Mid', 'Ring', 'Pinky', 'Thumb')}
+
+
+def auto_grip(arm, glass, frame):
+    """curl each finger joint (0-95 deg, flexion axis found per bone) until its segment touches the glass (<= 2 mm)"""
+    sc = bpy.context.scene; sc.frame_set(frame); bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get()
+    tree = BVHTree.FromObject(glass, dg); Mi = glass.matrix_world.inverted()
+    pb = arm.pose.bones; W = arm.matrix_world
+    wr, al, ac, n, hl = hand_axes(arm)
+    out = {}
+
+    def seg_gap(bn):
+        b = pb[bn]; a = W @ b.head; z = W @ b.tail; best = 1e9; inside = False
+        for u in (0.35, 0.7, 1.0):
+            lp = Mi @ a.lerp(z, u)
+            loc, nrm, _, d = tree.find_nearest(lp)
+            if loc is None: continue
+            if (lp - loc).dot(nrm) < 0: inside = True
+            best = min(best, d)
+        return best, inside
+    for fn, chain in finger_chains().items():
+        want = n if fn != 'Thumb' else (n * 0.7 - ac * 0.7).normalized()
+        for ci, bn in enumerate(chain):
+            b = pb[bn]; b.rotation_mode = 'QUATERNION'; base = b.rotation_quaternion.copy()
+            tip0 = W @ b.tail; best_ax, best_s = None, -1e9
+            for ax in (Vector((1, 0, 0)), Vector((-1, 0, 0)), Vector((0, 0, 1)), Vector((0, 0, -1)), Vector((0, 1, 0)), Vector((0, -1, 0))):
+                b.rotation_quaternion = base @ Quaternion(ax, math.radians(25)); bpy.context.view_layer.update()
+                s = ((W @ b.tail) - tip0).dot(want)
+                if s > best_s: best_s, best_ax = s, ax
+            b.rotation_quaternion = base; bpy.context.view_layer.update()
+            ang = 0
+            for a_ in range(0, 96, 3):
+                b.rotation_quaternion = base @ Quaternion(best_ax, math.radians(a_)); bpy.context.view_layer.update()
+                gs = [seg_gap(x) for x in chain[ci:]]
+                d = min(g_[0] for g_ in gs); inside = any(g_[1] for g_ in gs)
+                if inside: break
+                ang = a_
+                if d <= 0.002: break
+            b.rotation_quaternion = base @ Quaternion(best_ax, math.radians(ang)); bpy.context.view_layer.update()
+            out[bn] = (base.copy(), best_ax.copy(), ang)
+    return out
+
+
+def key_grip(arm, grip, f_close):
+    """every frame (overrides any finger keys): relaxed curl (35%) before the reach, closing over 6 frames, held"""
+    pb = arm.pose.bones
+    for f in range(1, NF + 1):
+        k = 0.35 + 0.65 * ramp(f, f_close - 6, f_close)
+        for bn, (base, ax, ang) in grip.items():
+            b = pb[bn]; b.rotation_mode = 'QUATERNION'
+            b.rotation_quaternion = base @ Quaternion(ax, math.radians(ang * k)); b.keyframe_insert('rotation_quaternion', frame=f)
+
+
+# ------------------------------------------------------------------ x-ray anatomy (built props; anchored to bones)
+def _emit(name, rgb, strength, alpha=1.0):
+    m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
+    out = nt.nodes.new('ShaderNodeOutputMaterial'); em = nt.nodes.new('ShaderNodeEmission')
+    em.inputs['Color'].default_value = (*rgb, 1); em.inputs['Strength'].default_value = strength
+    if alpha < 1:
+        tr = nt.nodes.new('ShaderNodeBsdfTransparent'); mx = nt.nodes.new('ShaderNodeMixShader'); mx.inputs[0].default_value = alpha
+        nt.links.new(tr.outputs[0], mx.inputs[1]); nt.links.new(em.outputs[0], mx.inputs[2]); nt.links.new(mx.outputs[0], out.inputs[0])
+    else:
+        nt.links.new(em.outputs[0], out.inputs[0])
+    return m
+
+
+class XRay:
+    """throat (pink tube), the swallowed water (blue gulp moving through it), the nerve (yellow line neck->diaphragm with a
+    bright pulse) and the diaphragm (red dome). Control points are fixed in bone frames, rebuilt per frame."""
+    def __init__(self, arm):
+        bpy.context.scene.frame_set(1)
+        self.arm = arm; self.objs = []
+        H = lambda b: bone_w(arm, b)
+        hd, nk, s2, s1 = H('CC_Base_Head'), H('CC_Base_NeckTwist01'), H('CC_Base_Spine02'), H('CC_Base_Spine01')
+        ml = mouth_local(arm)
+        mouth = hd @ ml
+        # body axes at rest (character faces -Y at rest after load? use the hips)
+        P = lambda b: arm.matrix_world @ arm.pose.bones[b].head
+        right = (P('CC_Base_R_Thigh') - P('CC_Base_L_Thigh')).normalized(); up = Vector((0, 0, 1)); fwd = up.cross(right).normalized()
+        nkp = P('CC_Base_NeckTwist01'); s2p = P('CC_Base_Spine02'); s1p = P('CC_Base_Spine01'); hp = P('CC_Base_Head')
+        throat_pts = [(hd, mouth - fwd * 0.035), (hd, hp + fwd * 0.03 - up * 0.02), (nk, nkp + fwd * 0.035 + up * 0.05),
+                      (nk, nkp + fwd * 0.03 - up * 0.02), (s2, s2p + fwd * 0.03 + up * 0.10), (s2, s2p + fwd * 0.03 - up * 0.04),
+                      (s1, s1p + fwd * 0.06 - right * 0.03 + up * 0.05)]
+        side = -right    # his left side
+        nerve_pts = [(nk, nkp + side * 0.035 + fwd * 0.02 + up * 0.04), (nk, nkp + side * 0.045 + fwd * 0.03 - up * 0.04),
+                     (s2, s2p + side * 0.07 + fwd * 0.07 + up * 0.10), (s2, s2p + side * 0.08 + fwd * 0.08 - up * 0.04),
+                     (s1, s1p + side * 0.08 + fwd * 0.07 + up * 0.09)]
+        self.throat = [(b, b.inverted() @ p) for b, p in throat_pts]
+        self.bones_t = ['CC_Base_Head', 'CC_Base_Head', 'CC_Base_NeckTwist01', 'CC_Base_NeckTwist01', 'CC_Base_Spine02', 'CC_Base_Spine02', 'CC_Base_Spine01']
+        self.throat = [(bn, H(bn).inverted() @ p) for bn, (b, p) in zip(self.bones_t, throat_pts)]
+        bones_n = ['CC_Base_NeckTwist01', 'CC_Base_NeckTwist01', 'CC_Base_Spine02', 'CC_Base_Spine02', 'CC_Base_Spine01']
+        self.nerve = [(bn, H(bn).inverted() @ p) for bn, (b, p) in zip(bones_n, nerve_pts)]
+        self.tube = self._curve('xr_throat', len(self.throat), 0.011, _emit('xr_throat', (1.0, 0.45, 0.5), 2.2, 0.85))
+        self.nline = self._curve('xr_nerve', len(self.nerve), 0.0035, _emit('xr_nerve', (1.0, 0.925, 0.55), 6.0))
+        # diaphragm dome under the lungs, in Spine01's frame
+        bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=28, v_segments=14, radius=1.0)
+        for v in bm.verts:
+            if v.co.z < 0: v.co.z *= 0.05
+        bmesh.ops.scale(bm, vec=(0.13, 0.085, 0.06), verts=bm.verts)
+        me = bpy.data.meshes.new('xr_diaphragm'); bm.to_mesh(me); bm.free()
+        for p in me.polygons: p.use_smooth = True
+        self.dia = S.link(bpy.data.objects.new('xr_diaphragm', me)); me.materials.append(_emit('xr_dia', (0.95, 0.22, 0.25), 1.6, 0.8))
+        c = s1p + fwd * 0.04 + up * 0.07
+        M0 = Matrix.Translation(c) @ Matrix((right, fwd, up)).transposed().to_4x4()
+        self.dia_local = H('CC_Base_Spine01').inverted() @ M0
+        self.gulp = S.link(bpy.data.objects.new('xr_gulp', self._sphere(0.016)))
+        self.gulp.data.materials.append(_emit('xr_gulp', (0.45, 0.8, 1.0), 5.0))
+        self.spark = S.link(bpy.data.objects.new('xr_spark', self._sphere(0.009)))
+        self.spark.data.materials.append(_emit('xr_spark', (1.0, 0.97, 0.8), 25.0))
+        self.objs = [self.tube, self.nline, self.dia, self.gulp, self.spark]
+        for ob in self.objs: ob.visible_shadow = False
+
+    def _sphere(self, r):
+        bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=16, v_segments=10, radius=r)
+        me = bpy.data.meshes.new('sph'); bm.to_mesh(me); bm.free()
+        for p in me.polygons: p.use_smooth = True
+        return me
+
+    def _curve(self, name, n, r, mat):
+        cu = bpy.data.curves.new(name, 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = r; cu.bevel_resolution = 4
+        sp = cu.splines.new('BEZIER'); sp.bezier_points.add(n - 1)
+        for p in sp.bezier_points: p.handle_left_type = p.handle_right_type = 'AUTO'
+        ob = S.link(bpy.data.objects.new(name, cu)); cu.materials.append(mat); return ob
+
+    def pts(self, lst):
+        return [bone_w(self.arm, bn) @ p for bn, p in lst]
+
+    def along(self, pts, u):
+        L = [0.0]
+        for a, b in zip(pts, pts[1:]): L.append(L[-1] + (b - a).length)
+        s = u * L[-1]
+        for i in range(len(pts) - 1):
+            if s <= L[i + 1]: return pts[i].lerp(pts[i + 1], (s - L[i]) / max(1e-6, L[i + 1] - L[i]))
+        return pts[-1]
+
+    def update(self, f):
+        vis = pulse(f, X_IN[0], X_IN[1], X_OUT[0], X_OUT[1])
+        for ob in self.objs: ob.hide_render = vis < 0.02
+        if vis < 0.02: return vis
+        for ob, lst in ((self.tube, self.throat), (self.nline, self.nerve)):
+            for bp, p in zip(ob.data.splines[0].bezier_points, self.pts(lst)): bp.co = p
+        # tubes grow in with the fade
+        for ob in (self.tube, self.nline): ob.data.bevel_factor_end = vis
+        self.dia.matrix_world = bone_w(self.arm, 'CC_Base_Spine01') @ self.dia_local
+        # diaphragm: a small spasm on "making you hiccup" before the reset? no - calm after reset; a twitch at the nerve word
+        tw_ = pulse(f, F_NERVE, F_NERVE + 2, F_NERVE + 3, F_NERVE + 6) * 0.0
+        # swallow: the gulp travels from the mouth down the throat (= up, he's upside down) on "swallow"
+        a, b = F_SWALLOW - 2, F_SWALLOW + 20
+        self.gulp.hide_render = not (a <= f <= b + 2)
+        self.gulp.location = self.along(self.pts(self.throat), ss((f - a) / (b - a)))
+        # nerve pulse: neck -> diaphragm on "reset the nerve"
+        a2, b2 = F_RESET - 1, F_NERVE + 6
+        self.spark.hide_render = not (a2 <= f <= b2)
+        self.spark.location = self.along(self.pts(self.nerve), ss((f - a2) / (b2 - a2)))
+        return vis
+
+
+def xray_materials(meshes, key):
+    """Jake's materials fade to see-through during the cutaway: Mix(original, Transparent) by a shared value node driven
+    by scene['xray']"""
+    sc = bpy.context.scene; sc['xray'] = 0.0
+    done = set()
+    for o in meshes:
+        for m in o.data.materials:
+            if not m or m.name in done or not m.use_nodes: continue
+            done.add(m.name); nt = m.node_tree
+            out = next((n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL' and n.is_active_output), None)
+            if not out or not out.inputs['Surface'].links: continue
+            src = out.inputs['Surface'].links[0].from_socket
+            tr = nt.nodes.new('ShaderNodeBsdfTransparent'); mx = nt.nodes.new('ShaderNodeMixShader')
+            val = nt.nodes.new('ShaderNodeValue'); val.name = 'XRAY'
+            d = val.outputs[0].driver_add('default_value'); d.driver.type = 'AVERAGE'
+            v = d.driver.variables.new(); v.type = 'SINGLE_PROP'; v.targets[0].id_type = 'SCENE'; v.targets[0].id = sc; v.targets[0].data_path = '["xray"]'
+            nt.links.new(val.outputs[0], mx.inputs[0]); nt.links.new(src, mx.inputs[1]); nt.links.new(tr.outputs[0], mx.inputs[2])
+            nt.links.new(mx.outputs[0], out.inputs['Surface'])
+            if hasattr(m, 'blend_method'): m.blend_method = 'BLEND'
+
+
+# ------------------------------------------------------------------ everything
+def setup():
+    o = A.build()
+    sc = bpy.context.scene; jake, mj = o['jake'], o['mj']
+    o['mouth_local'] = mouth_local(jake)
+    gp = Grip(o); o['gp'] = gp
+    drink_ik(o, gp)
+    gp.key_hand(range(1, NF + 1))
+    sc.frame_set(gp.fg); gp.apply(gp.fg)
+    grip = auto_grip(jake, o['glass'], gp.fg); key_grip(jake, grip, gp.fg); o['grip'] = grip
+    key_faces(jake, o['jms'], 'jake'); key_faces(mj, o['mms'], 'mj')
+    J, M = {}, {}
+    for f in range(1, NF + 1):
+        sc.frame_set(f); J[f] = bone_w(jake, 'CC_Base_Head').translation.copy(); M[f] = bone_w(mj, 'CC_Base_Head').translation.copy()
+    head_yaw_to(mj, range(1, NF + 1), lambda f: J[f], max_yaw=65)
+    wj = lambda f: 1.0 - pulse(f, fr(2.9), fr(3.3), fr(10.6), fr(11.3))
+    head_yaw_to(jake, range(1, NF + 1), lambda f: M[f], max_yaw=70, weight_fn=wj)
+    o['look_j'] = eye_rig(jake); o['look_m'] = eye_rig(mj); o['J'] = J; o['M'] = M
+    xray_materials(o['jms'], 'xray'); o['xr'] = XRay(jake)
+    return o
+
+
+def eyes_update(o, f):
+    J, M = o['J'], o['M']; gl = o['glass'].matrix_world.translation
+    # Jake looks at MJ, at the glass from the reach to the drink, then at MJ again; MJ at Jake's face (or the glass)
+    if fr(2.2) <= f < fr(10.6): o['look_j'].location = gl
+    else: o['look_j'].location = M[f]
+    o['look_m'].location = J[f]
+
+
+def per_frame(o, f):
+    sc = bpy.context.scene; sc.frame_set(f)
+    o['gp'].apply(f)
+    eyes_update(o, f)
+    sc['xray'] = 0.78 * pulse(f, X_IN[0], X_IN[1], X_OUT[0], X_OUT[1])
+    o['xr'].update(f)
+    bpy.context.view_layer.update()
