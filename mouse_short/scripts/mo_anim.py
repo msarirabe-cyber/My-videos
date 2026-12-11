@@ -344,6 +344,11 @@ TP = catmull([Vector(p) for p in T_PTS])
 sp = tcu.splines[0]; sp.points.add(len(TP) - len(sp.points))
 for p, v in zip(sp.points, TP): p.co = (*v, 1)
 tube = S.link(bpy.data.objects.new('tube', tcu), er); tube.data.materials.append(tube_m)
+# in the X-ray the tube glows a soft white so it reads inside the throat
+tb_ = tube_m.node_tree.nodes['Principled BSDF']; tb_.inputs['Emission Color'].default_value = (0.85, 0.9, 1.0, 1)
+fc_ = tb_.inputs['Emission Strength'].driver_add('default_value'); d_ = fc_.driver; d_.type = 'SCRIPTED'
+v_ = d_.variables.new(); v_.name = 'k'; v_.type = 'SINGLE_PROP'; v_.targets[0].id_type = 'OBJECT'; v_.targets[0].id = ctl; v_.targets[0].data_path = '["xray"]'
+d_.expression = '1.5*k'
 tcu.bevel_factor_mapping_start = tcu.bevel_factor_mapping_end = 'SPLINE'
 sc.frame_set(GF); bpy.context.view_layer.update()
 for side, idx in (('L', range(0, 5)), ('R', range(9, 16))):
