@@ -100,6 +100,18 @@ else:
         if o.animation_data and o.animation_data.action:
             for fc in o.animation_data.action.fcurves:
                 for k in fc.keyframe_points: k.co[0] -= OFF; k.handle_left[0] -= OFF; k.handle_right[0] -= OFF
+    # keep the lowest paw on the ground every frame (the clip's root drifts a few cm up/down)
+    import numpy as np
+    dg = bpy.context.evaluated_depsgraph_get(); zs = []
+    for f in range(160, 311):
+        sc.frame_set(f); pc = parm.matrix_world @ parm.pose.bones['Bip001 Pelvis'].head; z = 1e9
+        for o in pms:
+            oe = o.evaluated_get(dg); me = oe.to_mesh(); mw = oe.matrix_world
+            z = min([z] + [(mw @ v.co).z for v in me.vertices if ((mw @ v.co) - pc).length < 3.0]); oe.to_mesh_clear()
+        zs.append(z)
+    zs = np.convolve(np.pad(np.array(zs), 1, mode='edge'), np.ones(3) / 3, mode='valid')
+    for i, f in enumerate(range(160, 311)):
+        pan.location.z = -zs[i]; pan.keyframe_insert('location', index=2, frame=f)
     def phead(f):
         sc.frame_set(f); return parm.matrix_world @ parm.pose.bones['Bip001 Head'].head
     def ppel(f):
@@ -114,8 +126,71 @@ else:
         (fr(10.5), h3 + Vector((0.12, -0.75, -0.08)), h3 + Vector((0, 0, 0.02)), 55),           # predator: push in, low angle
         (302, h4 + Vector((0.05, -0.55, -0.06)), h4 + Vector((0, 0, 0.02)), 60),                # ending creep-in
     ])
+
+if os.environ.get('SCAN'):
+    import json, numpy as np
+    from mathutils.bvhtree import BVHTree
+    rep = {'mode': MODE, 'frames': 0, 'flagged': [], 'checks': {}}
+    cnt = rep['checks']
+    def flag(f, msg, key): rep['flagged'].append([f, msg]); cnt[key] = cnt.get(key, 0) + 1
+    def bvh_of(objs):
+        dg = bpy.context.evaluated_depsgraph_get(); vs, ps = [], []
+        for o in objs:
+            oe = o.evaluated_get(dg); me = oe.to_mesh(); mw = oe.matrix_world; n = len(vs)
+            vs += [mw @ v.co for v in me.vertices]; ps += [tuple(n + i for i in p.vertices) for p in me.polygons]; oe.to_mesh_clear()
+        return BVHTree.FromPolygons(vs, ps), vs
+    if MODE == 'beach':
+        props = [o for o in bpy.data.objects if o.type == 'MESH' and (o.name.startswith(('blanket', 'basket', 'fries_box')))]
+        mc = mocap.check(arm, res, obstacles=props, every=1, verbose=False)
+        rep['mocap'] = {'self': {k: len(v) for k, v in mc['self'].items()}, 'joints': {k: len(v) for k, v in mc['joints'].items()},
+                        'floor': len(mc['floor']), 'props': {k: len(v) for k, v in mc['props'].items()}, 'slide_cm': mc['slide_cm']}
+        for k, v in mc['joints'].items():
+            if len(v): flag(v[0], f'joint limit {k}', 'joints')
+        for k, v in mc['self'].items():
+            if len(v): flag(v[0], f'self intersection {k}', 'self')
+        if len(mc['floor']): flag(mc['floor'][0], 'floor', 'floor')
+        for k, v in mc['props'].items():
+            if len(v): flag(v[0], f'body through {k}', 'props')
+        gms = [o for o in bpy.data.objects if o.type == 'MESH' and not o.hide_render and o.find_armature() == garm]
+        body = [o for o in ms if not o.hide_render]
+        P = {b: [] for b in ('CC_Base_Head', 'CC_Base_L_Hand', 'CC_Base_R_Hand', 'CC_Base_Spine02')}
+        for f in range(F0, F1 + 1):
+            sc.frame_set(f)
+            tb, _ = bvh_of(body); tg, gv = bvh_of(gms); tp, _ = bvh_of(props)
+            if tb.overlap(tg): flag(f, 'gull touches Jake', 'gull_jake')
+            if tg.overlap(tp): flag(f, 'gull touches props', 'gull_props')
+            if min(v.z for v in gv) < 0.02: flag(f, 'gull below/at sand', 'gull_floor')
+            cl = cam.matrix_world.translation
+            for nm, tr in (('Jake', tb), ('gull', tg), ('props', tp)):
+                n = tr.find_nearest(cl)
+                if n[0] is not None and n[3] < 0.03: flag(f, f'camera inside {nm}', 'camera_inside')
+            for e in ('CC_Base_L_Eye', 'CC_Base_R_Eye'):
+                pb = arm.pose.bones[e]; rest = (arm.matrix_world @ pb.bone.matrix_local).to_3x3() if False else None
+                ang = math.degrees(pb.matrix.to_quaternion().rotation_difference((arm.pose.bones[e].parent.matrix @ (pb.parent.bone.matrix_local.inverted() @ pb.bone.matrix_local)).to_quaternion()).angle)
+                if ang > 35: flag(f, f'{e} turned {ang:.0f} deg', 'eye_limit')
+            for b in P: P[b].append(np.array(arm.matrix_world @ arm.pose.bones[b].head))
+            rep['frames'] += 1
+        for b, xs in P.items():
+            a = np.linalg.norm(np.diff(np.array(xs), 2, axis=0), axis=1) * 1000
+            bad = np.nonzero(a > 2.0)[0]
+            rep.setdefault('jitter_mm_max', {})[b] = round(float(a.max()), 2)
+            for i in bad: flag(F0 + i + 1, f'jitter {b} {a[i]:.1f} mm', 'jitter')
+        lo, hi = S.bounds(body); rep['jake_seated_height_m'] = round(hi.z - lo.z, 3)
+    else:
+        for f in range(F0, F1 + 1):
+            sc.frame_set(f)
+            tp, pv = bvh_of(pms); pc = parm.matrix_world @ parm.pose.bones['Bip001 Pelvis'].head
+            zmin = min(v.z for v in pv if (v - pc).length < 3.0)   # the model has a few stray far-off vertices (not visible)
+            if zmin < -0.03: flag(f, f'panther sinks {zmin:.3f}', 'panther_floor')
+            if zmin > 0.03: flag(f, f'panther floats {zmin:.3f}', 'panther_floor')
+            n = tp.find_nearest(cam.matrix_world.translation)
+            if n[0] is not None and n[3] < 0.05: flag(f, 'camera inside panther', 'camera_inside')
+            rep['frames'] += 1
+    json.dump(rep, open(os.environ['SCAN'], 'w'), indent=1, default=float)
+    print('SCAN', MODE, 'frames', rep['frames'], 'flagged', len(rep['flagged']), cnt)
+    os._exit(0)
 os.makedirs(OUT, exist_ok=True)
-for f in range(F0, F1 + 1):
+for f in range(F0, F1 + 1, int(os.environ.get("STEP", "1"))):
     p = f'{OUT}/f{f:04d}.png'
     if os.path.exists(p): continue
     sc.frame_set(f); sc.render.filepath = p; bpy.ops.render.render(write_still=True)
