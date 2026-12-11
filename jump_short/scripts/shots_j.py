@@ -100,11 +100,19 @@ def space_cam(seg, f):
                 (DIS[2][3], c + Vector((1.4, -4.6, 1.7)), c + Vector((0, 0, -0.6)), 30)]
         return path(keys, f)
     c = J.SEESAW_C                                                                                # SEESAW
-    keys = [(DIS[2][2], c + Vector((-9, -12, 4.5)), c + Vector((-11, 0, 4.0)), 30),                # the people end, where the pile grows
-            (F_WEIGH, c + Vector((-8, -24, 6.0)), c + Vector((-9.5, 0, 3.5)), 30, eo),                # pull back as the pile grows; it tips down
-            (fr(11.3), c + Vector((-3, -44, 8.0)), c + Vector((-3, 0, 3.0)), 30),                     # keep pulling out: the whole seesaw
-            (F_TRILLION, c + Vector((2, -54, 10.0)), c + Vector((1, 0, 5.0)), 30),                    # the Earth drops onto the empty end, slam
-            (DIS[3][3], c + Vector((-2, -54, 16.0)), c + Vector((-6, 0, 14.0)), 30)]                  # tilt up after the flung pile
+    # owner: "zoom into scale by each side and zoom out for a little bit"
+    # wide (You see) -> push into the people end as the pile builds -> slide-hold close on "500 billion kilos"
+    # -> pull out to the whole seesaw -> push into the Earth end as it drops / lands on "weighs" -> slide-hold
+    # -> pull out to the whole seesaw on "times more than that" (until the dissolve)
+    F_PO = fr(10.95); F_WE = F_WEIGHS + 6; F_PO2 = fr(13.0)
+    keys = [(DIS[2][2], c + Vector((-4, -46, 9.0)), c + Vector((-2, 0, 3.5)), 30),               # wide: the whole seesaw
+            (F_ALL + 2, c + Vector((-5, -42, 8.5)), c + Vector((-3, 0, 3.5)), 30),                 # (creeps in)
+            (fr(8.3), c + Vector((-10.0, -15, 5.0)), c + Vector((-10.5, 0, 3.6)), 30),            # push into the people end: the pile builds
+            (F_PO, c + Vector((-12.5, -14, 3.6)), c + Vector((-11.5, 0, 2.4)), 30),               # slide-hold close as it tips down ("500 billion kilos")
+            (F_EARTH2 - 3, c + Vector((1, -44, 11.0)), c + Vector((2.0, 0, 8.0)), 30),                     # pull out: the whole seesaw
+            (F_WE, c + Vector((9.5, -18, 6.0)), c + Vector((11.0, 0, 4.6)), 30),                  # push into the Earth end as it lands ("weighs")
+            (F_PO2, c + Vector((12.0, -17, 5.0)), c + Vector((11.5, 0, 4.4)), 30),                # slide-hold close ("over 10 trillion")
+            (DIS[3][3], c + Vector((-1, -50, 12.0)), c + Vector((0, 0, 7.0)), 30)]                # pull out: the whole seesaw, flung people
     return path(keys, f)
 
 # ---------------------------------------------------------------- build
@@ -191,11 +199,11 @@ def build_space():
     piv.rotation_euler = (0, 0.20, 0); piv.keyframe_insert('rotation_euler', frame=F_WEIGHS + 9)
     # small Earth drops on "while Earth", lands on "weighs" (rides the +X end afterwards: parented)
     small.parent = piv; end_local = Vector((11.0, 0, 0.25 + 3.4))
-    small.location = end_local + Vector((0, 0, 40)); small.keyframe_insert('location', frame=F_EARTH2 - 6)
+    small.location = end_local + Vector((0, 0, 24)); small.keyframe_insert('location', frame=F_EARTH2 - 8)   # in view on "Earth"
     small.location = end_local; small.keyframe_insert('location', frame=F_WEIGHS)
     for fc in small.animation_data.action.fcurves:
         for kp in fc.keyframe_points: kp.interpolation = 'QUAD'; kp.easing = 'EASE_IN'
-    small.rotation_euler = (0.3, 0, 0); small.keyframe_insert('rotation_euler', frame=F_EARTH2 - 6)
+    small.rotation_euler = (0.3, 0, 0); small.keyframe_insert('rotation_euler', frame=F_EARTH2 - 8)
     small.rotation_euler = (0.3, 0, 0.8); small.keyframe_insert('rotation_euler', frame=F_END)
     # Earth: slow spin; atoms: the grid shifts a hair on "atom" and settles back
     earth.rotation_euler = (0.25, 0, 0); earth.keyframe_insert('rotation_euler', frame=1); earth.rotation_euler = (0.25, 0, 0.35); earth.keyframe_insert('rotation_euler', frame=F_END)
@@ -243,7 +251,7 @@ def main():
     RES = os.environ.get('RES', '540x960'); W, Hh = map(int, RES.split('x'))
     LIST = os.environ.get('LIST'); rng_ = [int(x) for x in LIST.split(',')] if LIST else range(F0, F1 + 1)
     todo = [f for f in rng_ if not os.path.exists(f'{OUT}/f{f:04d}.png')]
-    if not todo: print('nothing to do'); return
+    if not todo and not os.environ.get('ANCHORS'): print('nothing to do'); return
     J.su.clear()
     S = build_street(); P = build_space()
     sc = S['sc']
@@ -253,6 +261,19 @@ def main():
     cam = bpy.data.objects.new('CAM', bpy.data.cameras.new('CAM')); sc.collection.objects.link(cam); sc.camera = cam
     cam.data.clip_start = 0.02; cam.data.clip_end = 3000
     SEESAW_OBJS = [P['piv'].parent] + list(P['piv'].parent.children_recursive)
+    if os.environ.get('ANCHORS'):
+        # weight labels (owner: "write weight on scale"): screen positions of the two plank ends, for labels.py
+        out = {}
+        for f in range(F0, F1 + 1):
+            wg = dict(world(f)).get('SEESAW', 0.0)
+            if wg <= 0: continue
+            sc.frame_set(f); loc, tgt, lens = space_cam('SEESAW', f); set_cam(sc.camera, loc, tgt, lens)
+            bpy.context.view_layer.update(); M = P['piv'].matrix_world
+            d = {'w': wg}
+            for k, pt in (('people', Vector((-11.0, 0, 5.4))), ('earth', Vector((11.0, 0, 7.9)))):
+                v = world_to_camera_view(sc, sc.camera, M @ pt); d[k] = [v.x, 1 - v.y, v.z]
+            out[f] = d
+        json.dump(out, open(os.environ['ANCHORS'], 'w'), indent=0); print('anchors', len(out)); return
     tmp = f'{OUT}/_tmp_{F0}'; os.makedirs(tmp, exist_ok=True)
     for f in todo:
         imgs = []

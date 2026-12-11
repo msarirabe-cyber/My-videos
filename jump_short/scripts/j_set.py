@@ -160,7 +160,7 @@ def _torus(R, r, n=64, m=8):
             fs.append((a * m + b, ((a + 1) % n) * m + b, ((a + 1) % n) * m + (b + 1) % m, a * m + (b + 1) % m))
     return vs, fs
 
-def atoms(sc, n=7, step=1.0, f0=100, f1=172, fps=24):
+def atoms(sc, n=5, step=1.35, f0=100, f1=172, fps=24):
     """textbook atoms (owner: "make atom look more like atoms"): a nucleus of red protons + grey neutrons,
     three tilted glowing orbit rings, and an electron racing round each ring"""
     import random as _r
