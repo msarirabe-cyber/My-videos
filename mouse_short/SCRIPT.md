@@ -1,27 +1,25 @@
-# mouse_short - "If you swallow a mouse in your sleep" (draft script, for the owner to record)
+# mouse_short - "If you swallow a mouse in your sleep" (script for the owner to record)
 
-Voice (ElevenLabs, "Alex - Goofy, Nerdy and Enthusiastic"), about 20 s:
+Voice (ElevenLabs, "Alex - Goofy, Nerdy and Enthusiastic"), about 20 s. Opening line is the owner's own wording.
 
-> If you swallow a mouse in your sleep, you'd wake up choking - it's way too big for your throat.
+> If you swallow a mouse in your sleep, there's a good chance you'll die. You see, it's about as wide as your whole throat, so you'd wake up choking.
 > But what if it slid all the way down?
-> It would drop into acid almost as strong as battery acid.
-> Its tiny heart would be racing at 600 beats a minute.
-> And since a mouse can squeeze through a hole the width of a pencil...
-> it would try to climb right back up.
+> Your stomach would flood it with acid almost as strong as battery acid.
+> But the germs on it could survive, and one of them, leptospirosis, can kill up to 1 in 10 people who catch it.
 > So yeah... sleep with your mouth closed.
 
 Fact notes:
-- Gag reflex: food that is too big triggers choking/gagging. Adult esophagus is about 2-2.5 cm wide at rest; a house mouse is 7-10 cm long without the tail.
-- Stomach acid is pH 1.5-3.5; battery (sulfuric) acid is about pH 0.8.
-- Mouse resting heart rate is about 500-700 beats per minute.
-- Mice fit through gaps of about 6 mm (a pencil is about 7 mm wide).
-- No gore: the mouse is never hurt on screen. The stomach is a clean, cartoon-style cutaway.
+- Opening line is the owner's choice (a hook); the real outcome is usually choking/coughing it up.
+- Mouse body about 2-3 cm wide; resting adult esophagus about 2-2.5 cm.
+- Stomach acid pH 1.5-3.5; battery (sulfuric) acid about pH 0.8.
+- Leptospirosis: caught by swallowing things contaminated with rodent urine; severe form fatal in about 5-15%.
+- No gore: the mouse is never hurt on screen; the stomach is a clean cutaway; death shown only as 10 silhouettes with 1 fading.
 
-Visual plan (one beat per sentence):
-1. Night bedroom, Jake asleep, mouth open; a mouse creeps up the pillow -> he gulps -> wakes, gagging (throat glow).
-2. Dive-in X-ray cutaway down the throat, the mouse sliding down.
-3. Mouse drops into a bubbling green stomach-acid pool (it floats on top, unhurt) next to a battery for comparison.
-4. Macro on the mouse, a glowing heart pulsing fast.
-5. Mouse squeezing through a pencil-sized hole in a wall (with a real pencil beside it).
-6. Mouse climbing back up the throat; Jake's eyes snap open.
-7. Jake sleeping with his mouth firmly shut, the mouse sulking on the pillow; slow push-in.
+Shots (one per sentence):
+1. Night bedroom, he sleeps mouth open, a mouse creeps up the pillow; gulp, eyes snap open, choking; X-ray throat shows the mouse just fits.
+2. X-ray dive down the throat following the mouse.
+3. Stomach cutaway, green acid bubbling up around it, a battery beside it for scale.
+4. Glowing germs escape the acid and spread; 10 people silhouettes, 1 fades.
+5. He sleeps mouth shut, the mouse sulking on the pillow; slow push-in to the end.
+
+Models needed from the owner (CC BY only): mouse ("mouse rigged animated"), stomach ("stomach anatomy").
