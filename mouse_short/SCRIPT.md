@@ -2,9 +2,8 @@
 
 Voice (ElevenLabs, "Alex - Goofy, Nerdy and Enthusiastic"), about 20 s. Opening line is the owner's own wording.
 
-> If you swallow a mouse in your sleep, there's a good chance you'll die. You see, it's about as wide as your whole throat, so you'd wake up choking.
-> But what if it slid all the way down?
-> Your stomach would flood it with acid almost as strong as battery acid.
+> If you swallow a mouse in your sleep, there's a good chance you'll die.
+> You see, it would slide all the way down into your stomach, where acid almost as strong as battery acid floods it.
 > But the germs on it could survive, and one of them, leptospirosis, can kill up to 1 in 10 people who catch it.
 > So yeah... sleep with your mouth closed.
 
@@ -16,8 +15,8 @@ Fact notes:
 - No gore: the mouse is never hurt on screen; the stomach is a clean cutaway; death shown only as 10 silhouettes with 1 fading.
 
 Shots (one per sentence):
-1. Night bedroom, he sleeps mouth open, a mouse creeps up the pillow; gulp, eyes snap open, choking; X-ray throat shows the mouse just fits.
-2. X-ray dive down the throat following the mouse.
+1. Night bedroom, he sleeps mouth open, the mouse slips in.
+2. X-ray dive straight down the throat following the mouse.
 3. Stomach cutaway, green acid bubbling up around it, a battery beside it for scale.
 4. Glowing germs escape the acid and spread; 10 people silhouettes, 1 fades.
 5. He sleeps mouth shut, the mouse sulking on the pillow; slow push-in to the end.
