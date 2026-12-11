@@ -13,7 +13,7 @@ SEAT_C = Vector((-3.30, -6.98, 0.465))     # MJ (chair left as built, faces the 
 JAKE_H = float(os.environ.get('JH', 74))   # degrees; 0 faces -Y, +90 faces +X. Seated facing MJ, table at his front-right
 JAKE_T = float(os.environ.get('JT', 65))   # he turns left (away from the table, to the open floor) as he gets up
 JAKE_D = float(os.environ.get('JD', 0.70)) # chair distance from the table centre (pulled out)
-MJ_H = -48.0
+MJ_H = -70.0
 W = json.load(open('/home/user/My-videos/hiccups_short/hiccups_words.json'))
 
 
@@ -91,7 +91,7 @@ def jake_seq(g):
     grab = word('grab') + 0.12
     tm = os.environ.get('ARMTM')
     s.replace(H.ARM['Right'], 'drink_coffee',
-              timemap=json.loads(tm) if tm else [(0, 1.56), (grab - 0.3, 1.58), (grab, 1.62), (2.85, 2.0), (3.6, 2.0), (word('upside'), 2.15), (10.45, 8.1), (11.3, 8.3), (20, 8.3)],
+              timemap=json.loads(tm) if tm else [(0, 1.56), (grab - 0.3, 1.58), (grab, 1.62), (2.85, 2.0), (3.6, 2.0), (word('upside'), 2.15), (10.25, 7.0), (11.3, 8.3), (20, 8.3)],
               weights=[(0, 1), (20, 1)])
     h1, h2 = 0.22, word('hiccups') - 0.02
     s.additive(H.TORSO, 'surprised', 3.9,
