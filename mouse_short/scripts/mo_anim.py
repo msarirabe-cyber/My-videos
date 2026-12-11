@@ -410,6 +410,7 @@ def q_from(fwd, up):          # mouse nose = -Y along fwd, back = +Z along up
     x = (-fwd).cross(up); return Matrix((x, -fwd, up)).transposed().to_quaternion()
 mctrl.rotation_mode = 'QUATERNION'
 T_OUT = fr(10.45); T_SIT = fr(10.85)
+PS, QS = [], []
 for f in range(1, END + 1):
     if f < fr(9.45):
         p, tg = along(MP, ml, interp(M1, f)); up = FRONT if f < fr(1.25) else FRONT
@@ -422,7 +423,15 @@ for f in range(1, END + 1):
         fd = (HEAD - CHEST); fd = (fd - FRONT * fd.dot(FRONT)).normalized(); q1 = q_from(fd, FRONT)
         u = min(1.0, (f - T_OUT) / (T_SIT - T_OUT)); us = u * u * (3 - 2 * u)
         p = p0.lerp(CHEST, us) + FRONT * (0.07 * 4 * u * (1 - u)); q = q0.slerp(q1, us)
-    mctrl.location = p; mctrl.rotation_quaternion = q
+    PS.append(p); QS.append(q)
+# no one-frame flips: quaternion sign continuity + 7-frame smoothing of the heading
+QA = np.array([tuple(q) for q in QS])
+for i in range(1, len(QA)):
+    if np.dot(QA[i], QA[i - 1]) < 0: QA[i] = -QA[i]
+KQ = np.array([1, 6, 15, 20, 15, 6, 1], float); KQ /= KQ.sum()
+QA = np.array([np.convolve(np.pad(QA[:, c], 3, mode='edge'), KQ, mode='valid') for c in range(4)]).T
+for f, p, q in zip(range(1, END + 1), PS, QA):
+    mctrl.location = p; mctrl.rotation_quaternion = Quaternion(q).normalized()
     mctrl.keyframe_insert('location', frame=f); mctrl.keyframe_insert('rotation_quaternion', frame=f)
 for fc in mctrl.animation_data.action.fcurves:
     for k in fc.keyframe_points: k.interpolation = 'LINEAR'
