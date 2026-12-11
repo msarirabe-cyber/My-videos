@@ -58,31 +58,32 @@ J = lambda t: hips(t)
 P1a, P1b, P1c = ppel(1, 13.4), ppel(1, 14.6), ppel(1, 15.9)
 P1h = phead(1, 14.6)
 ring = V((0, -1.2, 0.3))
+P0h = lambda t: phead(0, t)
 keys = [
     (-6, H0 + V((-0.36, -0.42, -0.16)), H0 + V((0, 0, -0.02)), 24),                   # (already moving at frame 1)
     (1, H0 + V((-0.42, -0.45, -0.15)), H0 + V((0, 0, -0.02)), 24),                    # OPEN: tight, low, on the scared face
-    (fr(0.8), H1 + V((-0.5, -1.3, 0.15)), H1 + V((0, -0.2, -0.1)), 24),               # pulling back
-    (fr(1.75), V((0.4, -0.8, 6.4)), V((0.0, -1.3, 0.0)), 24),                         # CRANE: top-down ring (panthers)
-    (fr(2.5), J(2.5) + V((1.1, 2.5, 0.4)), J(2.5) * 0.6 + ppel(0, 2.5) * 0.4 + V((0, 0, 0.3)), 26),       # DIVE: behind him as he bolts at the front panther
-    (fr(2.75), J(2.75) + V((-1.9, 0.5, 0.1)), (J(2.75) + ppel(0, 2.75)) / 2 + V((0, 0, 0.3)), 26),   # round his left side
-    (fr(3.0), J(3.0) + V((-1.0, -1.5, -0.25)), head(3.0) + V((0, 0, -0.35)), 26),      # RISE: low hero angle
-    (fr(4.8), J(4.8) + V((-0.85, -1.65, 0.05)), head(4.8) + V((0, 0, -0.35)), 26),
-    (fr(5.75), J(5.75) + V((-0.6, -3.5, 0.15)), J(5.75) + V((0, 0, 0.75)), 26),       # PULL: full body, arms up
-    (fr(6.85), J(6.85) + V((0.9, -3.3, 0.25)), J(6.85) + V((0, 0, 0.75)), 26),        # SLIDE: arms wide
-    (fr(7.35), head(7.35) + V((0.25, -0.8, -0.18)), head(7.35) + V((0, 0, -0.05)), 24),   # PUSH: the yell
-    (fr(8.15), head(8.15) + V((0.2, -0.62, -0.14)), head(8.15) + V((0, 0, -0.05)), 24),
-    (fr(8.45), head(8.45) + V((1.55, -0.45, 0.3)), head(8.45) * 0.5 + phead(0, 8.45) * 0.5, 28),   # round his right side
-    (fr(8.7), head(8.7) + V((1.0, 1.0, 0.2)), phead(0, 8.7), 30),                 # OTS: panthers flinch
-    (fr(9.25), J(9.25) + V((2.5, -0.7, 0.2)), J(9.25) + V((0, -0.6, -0.05)), 26),         # TRACK: backs away (his right side)
-    (fr(10.45), J(10.45) + V((2.5, -0.8, 0.2)), J(10.45) + V((0, -0.6, -0.05)), 26),
-    (fr(11.0), head(11.0) + V((-0.15, -0.95, 0.0)), head(11.0) + V((0, 0, 0.02)), 40), # PUSH: his eyes
-    (fr(12.35), head(12.35) + V((-0.1, -0.72, 0.0)), head(12.35) + V((0, 0, 0.02)), 42),
-    (fr(13.0), P1a + V((-2.2, 1.6, 1.3)), P1a + V((0, 0, 0.3)), 30),                  # ORBIT: rise, swing to the lone panther
+    (fr(0.6), H1 + V((-0.5, -1.2, 0.3)), H1 + V((0, -0.3, -0.2)), 24),                # pulling back, rising
+    (fr(1.15), V((0.2, -1.3, 5.0)), V((0.0, -1.45, 0.0)), 24),                        # CRANE: top-down - the ring of panthers (outline)
+    (fr(1.75), V((0.25, -1.25, 5.4)), V((0.0, -1.4, 0.0)), 24),                       #   creeping up
+    (fr(2.5), J(2.5) + V((-2.6, 0.35, -0.1)), (J(2.5) + ppel(0, 2.5)) / 2 + V((0, 0, 0.35)), 28),   # DIVE: low profile - he bolts, the panther crouches
+    (fr(3.05), V((-0.95, -3.75, 0.55)), head(3.05) + V((0, 0, -0.3)), 30),             # RISE: low, over the front panther's shoulder
+    (fr(4.7), V((-0.85, -3.45, 0.75)), head(4.7) + V((0, 0, -0.3)), 30),
+    (fr(5.75), V((-1.1, -4.9, 1.0)), J(5.75) + V((0, 0, 0.7)), 28),                    # PULL: past the panther, full body, arms up
+    (fr(6.85), J(6.85) + V((1.0, -3.6, 0.75)), J(6.85) + V((0, -0.4, 0.55)), 26),      # SLIDE: arms wide, panther whole in frame
+    (fr(7.35), head(7.35) + V((0.2, -0.7, -0.12)), head(7.35) + V((0, 0, -0.04)), 24), # PUSH: the yell
+    (fr(8.15), head(8.15) + V((0.16, -0.58, -0.1)), head(8.15) + V((0, 0, -0.04)), 24),
+    (fr(8.5), head(8.5) + V((1.55, -0.5, 0.3)), head(8.5) * 0.5 + P0h(8.5) * 0.5, 28),   # round his right side (clear of his arms)
+    (fr(9.0), head(9.0) + V((1.0, 1.0, 0.2)), P0h(9.0), 30),                          # OTS: the panthers flinch
+    (fr(9.6), V((0.75, -4.6, 0.8)), J(9.6) + V((0, 0, 0.75)), 30),                    # BACK AWAY: low over the panther, he backs off facing it
+    (fr(10.5), V((0.7, -4.3, 0.85)), J(10.5) + V((0, 0, 0.8)), 32),
+    (fr(11.3), V((0.45, -2.9, 1.15)), head(11.3) + V((0, 0, -0.08)), 38),             # PUSH: his eyes, the panther's head in the foreground
+    (fr(12.3), V((0.4, -2.3, 1.25)), head(12.3) + V((0, 0, -0.06)), 42),
+    (fr(13.1), P1a + V((-2.1, 1.4, 1.1)), phead(1, 13.1), 32),                         # ORBIT: swing to the lone panther
     (fr(13.9), P1a + V((-1.6, 1.0, 0.35)), phead(1, 13.9) + V((0.2, -0.1, -0.05)), 32),   # TRACK: low on the lone hunter
     (fr(15.75), P1c + V((-1.75, 1.15, 0.3)), phead(1, 15.75) + V((0.2, -0.1, -0.05)), 34),
-    (fr(16.9), V((0.4, -5.5, 7.8)), ring, 24),                                         # CRANE: high angle, the whole ring
-    (fr(18.3), V((0.8, -18.6, 3.6)), V((0, -8.0, 0.6)), 24),                           # PULL: back over the fence - the zoo
-    (PS.LAST, V((0.7, -19.5, 3.3)), V((0, -8.5, 0.8)), 24),                           # ending creep
+    (fr(16.9), V((0.4, -5.0, 7.6)), ring, 24),                                         # CRANE: high angle, the whole ring
+    (fr(18.3), V((0.8, -19.2, 7.0)), V((0, -6.0, 0.3)), 30),                           # PULL: back over the fence - visitors = the zoo
+    (PS.LAST, V((0.7, -20.0, 6.6)), V((0, -6.3, 0.4)), 31),                           # ending creep
 ]
 key_cam(keys)
 sc.frame_set(1)

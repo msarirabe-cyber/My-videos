@@ -51,6 +51,17 @@ def eye_track(arm, target, infl=1.0):
     for e in ('CC_Base_L_Eye', 'CC_Base_R_Eye'):
         pb = arm.pose.bones[e]; c = pb.constraints.new('DAMPED_TRACK'); c.target = target; c.track_axis = 'TRACK_NEGATIVE_Y'; c.influence = infl
 
+def head_track(arm, target, keys, fwd):
+    """small head turn toward a target (allowed by hand): DAMPED_TRACK on the head bone, axis = the one facing fwd at frame 1"""
+    bpy.context.scene.frame_set(1)
+    hb = arm.pose.bones['CC_Base_Head']; Mh = (arm.matrix_world @ hb.matrix).to_3x3().normalized()
+    hax = {'TRACK_Y': Mh.col[1], 'TRACK_NEGATIVE_Y': -Mh.col[1], 'TRACK_Z': Mh.col[2], 'TRACK_NEGATIVE_Z': -Mh.col[2]}
+    hk = max(hax, key=lambda k: hax[k].dot(fwd))
+    c = hb.constraints.new('DAMPED_TRACK'); c.target = target; c.track_axis = hk
+    for t, v in keys:
+        c.influence = v; c.keyframe_insert('influence', frame=fr(t))
+    return c
+
 def build(W=720, H=1280, SAMP=24, light=False):
     bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
     cam, sun = SG.render_setup(W, H, SAMP)
@@ -115,6 +126,7 @@ def build(W=720, H=1280, SAMP=24, light=False):
         for t, v in ((0, 0.0), (2.9, 0.0), (3.4, 0.5), (12.6, 0.5), (13.4, 0.0)):   # partial: the head does most of the looking
             c.influence = v; c.keyframe_insert('influence', frame=fr(t))
     out['look'] = look
+    head_track(arm, look, ((0, 0.0), (2.7, 0.0), (3.1, 0.55), (12.5, 0.55), (13.3, 0.0)), Vector((0, -1, 0)))
 
     # ---------------- panthers ----------------
     pans = []
@@ -133,8 +145,8 @@ def build(W=720, H=1280, SAMP=24, light=False):
         if i == 0:     # stalks forward: crouch onto "don't run", holds low, rises after the yell
             strip(tr, 'stalk', fr(1.5), 150, 300, 1.6)
         elif i == 1:   # the lone hunter: slowed idle, then (top track) the stalk for "hunt alone"
-            strip(tr, 'idle', 1, 20, 140, (fr(11.6) + 12) / 120.0)
-            st = strip(parm.animation_data.nla_tracks.new(), 'stalk', fr(11.6), 140, 300, 1.2); st.blend_in = 12
+            strip(tr, 'idle', 1, 20, 140, (fr(12.0) + 12) / 120.0)
+            st = strip(parm.animation_data.nla_tracks.new(), 'stalk', fr(12.0), 140, 300, 0.85); st.blend_in = 12
         else:          # slowed idle (calm breathing, small head moves), different phase each
             strip(tr, 'idle', 1, 1 + 18 * i, 140, (LAST + 5) / (139 - 18 * i))
         # eye mesh / body shape keys (breath) stay with the mesh actions
@@ -164,22 +176,24 @@ def build(W=720, H=1280, SAMP=24, light=False):
 
     # ---------------- visitors (behind the fence) ----------------
     vis = []
-    V = [('mj', -2.0, (0.15, 0.35, 0.6), (0.12, 0.12, 0.14), 'idle_still', 0.4),
-         ('jake', -0.65, (0.08, 0.16, 0.45), (0.25, 0.22, 0.18), 'idle_still', 0.0),
-         ('mj', 0.7, (0.75, 0.6, 0.2), (0.2, 0.25, 0.35), 'idle_still', 0.8),
-         ('jake', 2.05, (0.2, 0.45, 0.25), (0.1, 0.1, 0.1), 'idle_still', 1.0)]
+    V = [('mj', -2.0, (0.15, 0.35, 0.6), (0.12, 0.12, 0.14), 'idle_still', 0.0),
+         ('jake', -0.65, (0.08, 0.16, 0.45), (0.25, 0.22, 0.18), 'idle_standing', 1.0),
+         ('mj', 0.7, (0.75, 0.6, 0.2), (0.2, 0.25, 0.35), 'idle_still', 0.0),
+         ('jake', 2.05, (0.2, 0.45, 0.25), (0.1, 0.1, 0.1), 'idle_standing', 4.5)]
+    vlook = SG.link(bpy.data.objects.new('visitor_look', None)); vlook.location = (0.3, -2.0, 1.0)
     for i, (who, x, top, bot, clip, st0) in enumerate(V):
         h = 1.66 if who == 'mj' else 1.80
         fbx = f'{CC}/{who}/source/{"MJ" if who == "mj" else "Jake"}.fbx'
         y = P.FENCE_Y - 0.75
         _, va, vms = load_cc.load(fbx, h, (x, y, 0), name=f'visitor{i}')
         outfit(vms, top, bot)
-        s = mocap.Sequence(fps=FPS); s.add(clip, start=st0, end=st0 + 10.5, speed=0.5)
-        vres = mocap.apply(va, s, start_frame=1, at=(x, y), heading=0)
+        s = mocap.Sequence(fps=FPS); s.add(clip, start=st0, end=st0 + 11.3, speed=1.0)
+        vres = mocap.apply(va, s, start_frame=fr(9.0), at=(x, y), heading=0)
         # mocap.apply's heading turns the path twice (library bug): turn the rig object instead -> faces +Y, into the enclosure
         from mathutils import Matrix
         piv = Matrix.Translation((x, y, 0)); va.matrix_world = piv @ Matrix.Rotation(math.radians(180 - x * 4), 4, 'Z') @ piv.inverted() @ va.matrix_world
         smooth_action(va, 5)
+        head_track(va, vlook, ((0, 0.5), (LAST / FPS, 0.5)), Vector((0, 1, 0)))
         vis.append(dict(arm=va, ms=vms, res=vres))
     out['vis'] = vis
     return out
