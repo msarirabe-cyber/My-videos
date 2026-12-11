@@ -53,7 +53,7 @@ track = {'head_j': [], 'hand_j': [], 'head_m': [], 'cam': []}
 gp = o['gp']; ml = o['mouth_local']
 fingers = [m for m in o['jms'] if 'Body' in m.name]
 _vg = {i: g.name for i, g in enumerate(fingers[0].vertex_groups)}
-PALM = [v.index for v in fingers[0].data.vertices if v.groups and _vg[max(v.groups, key=lambda x: x.weight).group] == 'CC_Base_R_Hand']
+PALM = [v.index for v in fingers[0].data.vertices if v.groups and _vg[max(v.groups, key=lambda x: x.weight).group] in ('CC_Base_R_Hand', 'CC_Base_R_Thumb1')]   # palm incl. the thumb ball
 for f in range(1, NF + 1):
     H.per_frame(o, f); dg = bpy.context.evaluated_depsgraph_get()
     tj, tm = bvh_of(jbody, dg), bvh_of(mbody, dg)
@@ -106,8 +106,11 @@ for k, v in track.items():
     # jitter = shake: the frame-to-frame wobble left after removing the smooth motion (Gaussian, sigma 2 frames)
     a = np.array(v); w = np.exp(-0.5 * (np.arange(-6, 7) / 2.0) ** 2); w /= w.sum()
     pad = np.pad(a, ((6, 6), (0, 0)), mode='edge'); sm = np.stack([np.convolve(pad[:, c], w, mode='valid') for c in range(3)], 1)
-    rsd = a - sm; acc = np.linalg.norm(rsd[2:] - 2 * rsd[1:-1] + rsd[:-2], axis=1) * 1000
-    bad = np.nonzero(acc > 2.0)[0]
+    # shake = the zig-zag part of the acceleration (an acceleration that flips back the next frame); smooth fast motion
+    # (standing up, a hiccup jolt) has accelerations that change gradually and is not flagged
+    A = a[2:] - 2 * a[1:-1] + a[:-2]; acc = np.zeros(len(A))
+    acc[1:-1] = np.linalg.norm(A[1:-1] - (A[:-2] + A[2:]) / 2, axis=1) * 1000
+    bad = np.nonzero(acc > 3.0)[0]
     res.setdefault('jitter_mm', {})[k] = round(float(acc.max()), 2)
     for i in bad: flag(int(i) + 2, f'{k} jitter {acc[i]:.1f} mm/f^2', 'jitter_' + k)
 res['checks'] = cnt

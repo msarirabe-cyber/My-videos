@@ -31,7 +31,7 @@ F_HICCUP = fr(tw('hiccup'))
 F_ALLOW = fr(tw('allowing'))
 F_DATE2 = fr(tw('date', 1))
 IK_IN = (fr(4.05), fr(4.6))               # glass rim reaches the lips while he goes upside down
-IK_OUT = (fr(10.25), fr(10.75))           # glass leaves the lips as he straightens up
+IK_OUT = (fr(9.8), fr(10.25))            # glass leaves the lips just before he straightens up
 X_IN = (fr(7.45), fr(7.85)); X_OUT = (fr(10.7), fr(11.05))     # x-ray cutaway on / off
 
 
