@@ -186,15 +186,33 @@ for o in dms:
             m.node_tree.links.new(mx.outputs[2], bc)
 # body: calm standing idle the whole time (CMU 113_21), feet planted on the floor
 dseq = mocap.Sequence(fps=FPS)
-dseq.add('idle_still', start=0.0, end=8.0)
-dseq.add('idle_still', start=1.0, end=7.0, blend=0.5)
+IDLE = os.environ.get('IDLE', 'idle_still')
+dseq.add(IDLE, start=0.0, end=8.0)
+dseq.add(IDLE, start=1.0, end=7.0, blend=0.5)
 dres = mocap.apply(darm, dseq, start_frame=1, at=(DOC_AT.x, DOC_AT.y), heading=190, floor_z=ER_FLOOR)
 # arms: two-bone IK from the idle so both hands hold the tube (R hand 10-15 cm off the bed edge toward his mouth,
 # L hand behind it on the tube), feeding it in, then pulling it back out; blended in/out over 0.6 s
-T_, M_, H_ = dres.T, dres.M, dres.hips
+def _desc0(T, ib):
+    d = {ib}
+    for i in T.order:
+        if T.parent[i] in d: d.add(i)
+    return d
+T_, M_, H_ = dres.T, dres.M.copy(), dres.hips.copy()
 NF = len(M_)
+# the 'standing still' clips shuffle the feet: legs + hip position are held at the first pose (feet planted);
+# the upper body keeps the clip's calm idle (breathing, small sway)
+H_[:] = H_[0]; M_[:, T_.map['Hips']] = M_[0, T_.map['Hips']]
+if 'CC_Base_Pelvis' in T_.bnames:                 # the legs hang off CC_Base_Pelvis, which the clip also turns
+    ip_ = T_.bnames.index('CC_Base_Pelvis'); M_[:, ip_] = M_[0, ip_]
+for side in ('Left', 'Right'):
+    for i in _desc0(T_, T_.map[side + 'UpLeg']): M_[:, i] = M_[0, i]
+dres.hips = H_
+if os.environ.get('DBG'):
+    Pq = mocap.target_fk(T_, M_, H_)
+    for side in ('Left', 'Right'):
+        ia_ = T_.map[side + 'Foot']; print('IKDBG', side, np.round(Pq[[0, 113, 128], ia_], 4).tolist(), 'hips', np.round(H_[[0, 113, 128]], 3).tolist(), 'len', len(H_), 'frames', dres.frames)
 EDGE = blo.y + 0.10
-R0 = Vector((HEAD.x + 0.04, EDGE + 0.10, S.SEAT_Z + 0.40))
+R0 = Vector((HEAD.x + 0.04, EDGE + 0.10, S.SEAT_Z + 0.46))
 dirm = (MOUTH - R0).normalized()
 def sstep(x): x = max(0.0, min(1.0, x)); return x * x * (3 - 2 * x)
 def rgrip(f):
@@ -202,9 +220,9 @@ def rgrip(f):
     feed = sstep((t - 7.6) / 1.7) * 0.08
     pull = sstep((t - 9.5) / 0.9)
     return R0 + dirm * feed * (1 - pull) - dirm * 0.12 * pull + Vector((0, 0, 0.05)) * pull
-def lgrip(f): return rgrip(f) + Vector((0.07, -0.17, -0.09))
+def lgrip(f): return rgrip(f) + Vector((0.07, -0.17, -0.03))
 def wgt(f):
-    t = (f - 1) / FPS; return sstep((t - 6.4) / 0.6) * (1 - sstep((t - 10.6) / 0.6))
+    t = (f - 1) / FPS; return sstep((t - 6.2) / 0.8) * (1 - sstep((t - 10.6) / 0.8))
 j_ = lambda n: T_.j(n)
 def palm(P, side):
     h, i1, p1 = P[:, j_(side + 'Hand')], P[:, j_(side + 'HandIndex1')], P[:, j_(side + 'HandPinky1')]
@@ -239,7 +257,9 @@ for side in ('Right', 'Left'):
             for i in _desc(T_, b1): M_[:, i] = R @ M_[:, i]
 dres.M = M_
 mocap.write_action(T_, M_, H_, dres.frames[0], dres.action.name)
-for fc in darm.animation_data.action.fcurves:           # 7-frame smoothing (steady hands, no jerks)
+if os.environ.get('DBG'):
+    Pq = mocap.target_fk(T_, M_, H_); print('IKDBG2', np.round(Pq[[0, 113, 128], T_.map['LeftFoot']], 4).tolist(), 'T.W', np.round(np.array(T_.W), 3).tolist())
+for fc in ([] if os.environ.get('NOSM') else darm.animation_data.action.fcurves):           # 7-frame smoothing (steady hands, no jerks)
     kp = fc.keyframe_points
     if len(kp) < 10: continue
     v = np.array([k.co[1] for k in kp]); K = np.array([1, 6, 15, 20, 15, 6, 1], float); K /= K.sum()
@@ -269,7 +289,7 @@ def upright_cc(rig, names=('CC_Base_Waist', 'CC_Base_Spine01', 'CC_Base_Spine02'
             q2 = Quaternion(rv.normalized(), rv.length) if rv.length > 1e-8 else Quaternion()
             for i, x in enumerate(fc): x.keyframe_points[k].co[1] = q2[i]; x.keyframe_points[k].handle_left[1] = q2[i]; x.keyframe_points[k].handle_right[1] = q2[i]
         for x in fc: x.update()
-upright_cc(darm)
+if not os.environ.get('NOUP'): upright_cc(darm)
 def dpos(name, f): sc.frame_set(f); return darm.matrix_world @ darm.pose.bones[name].head
 def axis_toward(rig, bone, fwd):
     M2 = (rig.matrix_world @ rig.pose.bones[bone].matrix).to_3x3().normalized()
@@ -529,6 +549,16 @@ sc.frame_set(1)
 # ------------------------------------------------------------------ modes
 if os.environ.get('SAVE'):
     bpy.ops.wm.save_as_mainfile(filepath=os.environ['SAVE'])
+if os.environ.get('DBG'):
+    act_ = darm.animation_data.action; print('ACT', act_.name, len(act_.fcurves), darm.animation_data.nla_tracks[:] if darm.animation_data else None)
+    for fc in act_.fcurves:
+        if 'L_Thigh' in fc.data_path or 'L_Calf' in fc.data_path or 'Pelvis' in fc.data_path or 'BoneRoot' in fc.data_path:
+            print('FC', fc.data_path, fc.array_index, round(fc.evaluate(114), 4), round(fc.evaluate(129), 4))
+    print('CONS', [(pb.name, [c.type for c in pb.constraints]) for pb in darm.pose.bones if pb.constraints])
+    for f in range(114, 130):
+        sc.frame_set(f)
+        print('DBG', f, [round(x, 4) for x in darm.matrix_world @ darm.pose.bones['CC_Base_L_Foot'].head], [round(x, 4) for x in darm.matrix_world @ darm.pose.bones['CC_Base_R_Foot'].head], [round(x, 4) for x in darm.matrix_world @ darm.pose.bones['CC_Base_Hip'].head], [round(x, 3) for x in darm.matrix_world.translation])
+    os._exit(0)
 if os.environ.get('SCAN'):
     from mathutils.bvhtree import BVHTree
     rep = {'frames': 0, 'flagged': [], 'checks': {}, 'notes': []}; cnt = rep['checks']
