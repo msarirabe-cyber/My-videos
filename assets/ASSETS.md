@@ -53,6 +53,7 @@ Only **CC BY 4.0** or **CC0** assets go here. No CC BY-NC, no CC BY-SA, no Sketc
 | Air Traffic Control Tower | Air traffic control tower (USDZ). Use exterior; for the inside shot build the cab view from the tower's windows or use its interior if present. | `buildings/air_traffic_tower/Air_Traffic_Control_Tower.usdz` | CC BY 4.0 | "Air Traffic Control Tower" (https://skfb.ly/oSVZM) by abass20 is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 
 ## Props
+| human antomy | Human anatomy illustration (organs). Two variants recovered from a damaged upload (the outer zip had a bad CRC; the stored GLBs were cut out by their glTF length) - check they load and look right before use. | `props/human_anatomy/anatomy_stylize.glb`, `props/human_anatomy/anatomy_texture.glb` | CC BY 4.0 | "human antomy" (https://skfb.ly/puqNA) by indan modeler is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 | Name | What it is | Path | License | Credit line |
 |---|---|---|---|---|
 | Chess | Chessboard with a full set of pieces. | `props/chess/chess.fbx` | CC BY 4.0 | "Chess" (https://skfb.ly/oYQtT) by Verfassen is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
@@ -79,6 +80,7 @@ Only **CC BY 4.0** or **CC0** assets go here. No CC BY-NC, no CC BY-SA, no Sketc
 | lowpoly cars | 3 old low-poly cars: a station wagon and two coupes (one FBX, oddly named characters.fbx; photo textures). Recolor copies for traffic; blank any badge on grilles/trunks. | `vehicles/lowpoly_cars/source/characters.fbx` (+ `textures/`) | CC BY 4.0 | "lowpoly cars" (https://skfb.ly/oOYtn) by Wardster is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 
 ## Animals
+| mouse | Rigged cartoon-ish mouse with its own idle / jump / run-cycle animations (actions 'rig|idol animtion', 'rig|jump', 'rig|run cycle'). | `animals/mouse/source/mouse.glb` (+ textures/) | CC BY 4.0 | "mouse" (https://skfb.ly/oY7Cz) by tech.service.allwe is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 | Name | What it is | Path | License | Credit line |
 |---|---|---|---|---|
 | Horse Rigged (Game Ready) | Rigged horse. | `animals/horse/source/horse.glb` | CC BY 4.0 | This work is based on "Horse Rigged(Game Ready)" (https://skfb.ly/p8wzz) by abhayexe licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). |
