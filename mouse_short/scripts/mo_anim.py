@@ -604,9 +604,17 @@ if os.environ.get('SCAN'):
                 bv = BVHTree.FromObject(o, dg_); n_ = bv.find_nearest(o.matrix_world.inverted() @ cp)
                 if n_[0] is not None and n_[3] < 0.02: flag(f, f'camera within 2 cm of {nm} {o.name}', 'camera_inside')
         if f >= fr(10.9):
-            mp = low_pts(mms); mz = min((p - CHEST).dot(FRONT) for p in mp)
-            if mz < -0.004: flag(f, f'mouse {1000*mz:.0f} mm into his chest', 'mouse_contact')
-            if mz > 0.01: flag(f, f'mouse floats {1000*mz:.0f} mm over his chest', 'mouse_contact')
+            dg_ = bpy.context.evaluated_depsgraph_get()
+            jb = [(o, BVHTree.FromObject(o, dg_)) for o in ms if 'Shirt' in o.name or 'Body' in o.name]
+            mp = low_pts(mms); worst_in = 0.0; gap = 1e9
+            for p in mp[::7]:
+                for o, bv in jb:
+                    lp = o.matrix_world.inverted() @ p; loc, nrm, _, d = bv.find_nearest(lp)
+                    if loc is None: continue
+                    sd = d if (lp - loc).dot(nrm) >= 0 else -d
+                    worst_in = min(worst_in, sd); gap = min(gap, sd)
+            if worst_in < -0.003: flag(f, f'mouse {1000*worst_in:.0f} mm into his shirt', 'mouse_contact')
+            if gap > 0.01: flag(f, f'mouse floats {1000*gap:.0f} mm over his chest', 'mouse_contact')
     for sd in ('L', 'R'):              # sliding: planted foot (low, slow) moving > 1 cm
         fh = [(f, p) for f, s_, p in foot_hist if s_ == sd]
         for (f1, p1), (f2, p2) in zip(fh, fh[1:]):

@@ -2,42 +2,6 @@
  "frames": 318,
  "flagged": [
   [
-   189,
-   "doctor shoe -11 mm into the floor"
-  ],
-  [
-   190,
-   "doctor shoe -12 mm into the floor"
-  ],
-  [
-   191,
-   "doctor shoe -11 mm into the floor"
-  ],
-  [
-   192,
-   "doctor shoe -10 mm into the floor"
-  ],
-  [
-   225,
-   "doctor shoes float 11 mm"
-  ],
-  [
-   226,
-   "doctor shoes float 12 mm"
-  ],
-  [
-   227,
-   "doctor shoes float 13 mm"
-  ],
-  [
-   228,
-   "doctor shoes float 12 mm"
-  ],
-  [
-   229,
-   "doctor shoes float 10 mm"
-  ],
-  [
    263,
    "mouse -45 mm into his chest"
   ],
@@ -178,790 +142,6 @@
    "mouse -13 mm into his chest"
   ],
   [
-   116,
-   "doctor L foot slides 15 mm"
-  ],
-  [
-   117,
-   "doctor L foot slides 17 mm"
-  ],
-  [
-   118,
-   "doctor L foot slides 18 mm"
-  ],
-  [
-   119,
-   "doctor L foot slides 19 mm"
-  ],
-  [
-   120,
-   "doctor L foot slides 20 mm"
-  ],
-  [
-   121,
-   "doctor L foot slides 19 mm"
-  ],
-  [
-   122,
-   "doctor L foot slides 18 mm"
-  ],
-  [
-   123,
-   "doctor L foot slides 18 mm"
-  ],
-  [
-   124,
-   "doctor L foot slides 17 mm"
-  ],
-  [
-   125,
-   "doctor L foot slides 17 mm"
-  ],
-  [
-   126,
-   "doctor L foot slides 17 mm"
-  ],
-  [
-   127,
-   "doctor L foot slides 17 mm"
-  ],
-  [
-   128,
-   "doctor L foot slides 17 mm"
-  ],
-  [
-   129,
-   "doctor L foot slides 16 mm"
-  ],
-  [
-   130,
-   "doctor L foot slides 15 mm"
-  ],
-  [
-   131,
-   "doctor L foot slides 13 mm"
-  ],
-  [
-   132,
-   "doctor L foot slides 12 mm"
-  ],
-  [
-   133,
-   "doctor L foot slides 11 mm"
-  ],
-  [
-   134,
-   "doctor L foot slides 10 mm"
-  ],
-  [
-   162,
-   "doctor L foot slides 11 mm"
-  ],
-  [
-   163,
-   "doctor L foot slides 11 mm"
-  ],
-  [
-   164,
-   "doctor L foot slides 12 mm"
-  ],
-  [
-   165,
-   "doctor L foot slides 13 mm"
-  ],
-  [
-   166,
-   "doctor L foot slides 13 mm"
-  ],
-  [
-   167,
-   "doctor L foot slides 14 mm"
-  ],
-  [
-   168,
-   "doctor L foot slides 15 mm"
-  ],
-  [
-   169,
-   "doctor L foot slides 15 mm"
-  ],
-  [
-   170,
-   "doctor L foot slides 15 mm"
-  ],
-  [
-   171,
-   "doctor L foot slides 15 mm"
-  ],
-  [
-   172,
-   "doctor L foot slides 15 mm"
-  ],
-  [
-   173,
-   "doctor L foot slides 14 mm"
-  ],
-  [
-   174,
-   "doctor L foot slides 14 mm"
-  ],
-  [
-   175,
-   "doctor L foot slides 14 mm"
-  ],
-  [
-   176,
-   "doctor L foot slides 14 mm"
-  ],
-  [
-   177,
-   "doctor L foot slides 13 mm"
-  ],
-  [
-   178,
-   "doctor L foot slides 13 mm"
-  ],
-  [
-   179,
-   "doctor L foot slides 14 mm"
-  ],
-  [
-   180,
-   "doctor L foot slides 14 mm"
-  ],
-  [
-   181,
-   "doctor L foot slides 14 mm"
-  ],
-  [
-   182,
-   "doctor L foot slides 11 mm"
-  ],
-  [
-   185,
-   "doctor L foot slides 11 mm"
-  ],
-  [
-   186,
-   "doctor L foot slides 16 mm"
-  ],
-  [
-   187,
-   "doctor L foot slides 20 mm"
-  ],
-  [
-   188,
-   "doctor L foot slides 24 mm"
-  ],
-  [
-   189,
-   "doctor L foot slides 27 mm"
-  ],
-  [
-   190,
-   "doctor L foot slides 28 mm"
-  ],
-  [
-   191,
-   "doctor L foot slides 25 mm"
-  ],
-  [
-   192,
-   "doctor L foot slides 20 mm"
-  ],
-  [
-   193,
-   "doctor L foot slides 12 mm"
-  ],
-  [
-   209,
-   "doctor L foot slides 11 mm"
-  ],
-  [
-   210,
-   "doctor L foot slides 11 mm"
-  ],
-  [
-   211,
-   "doctor L foot slides 12 mm"
-  ],
-  [
-   212,
-   "doctor L foot slides 13 mm"
-  ],
-  [
-   213,
-   "doctor L foot slides 14 mm"
-  ],
-  [
-   214,
-   "doctor L foot slides 15 mm"
-  ],
-  [
-   215,
-   "doctor L foot slides 16 mm"
-  ],
-  [
-   216,
-   "doctor L foot slides 17 mm"
-  ],
-  [
-   217,
-   "doctor L foot slides 16 mm"
-  ],
-  [
-   218,
-   "doctor L foot slides 16 mm"
-  ],
-  [
-   219,
-   "doctor L foot slides 15 mm"
-  ],
-  [
-   220,
-   "doctor L foot slides 15 mm"
-  ],
-  [
-   221,
-   "doctor L foot slides 16 mm"
-  ],
-  [
-   222,
-   "doctor L foot slides 16 mm"
-  ],
-  [
-   223,
-   "doctor L foot slides 16 mm"
-  ],
-  [
-   224,
-   "doctor L foot slides 15 mm"
-  ],
-  [
-   225,
-   "doctor L foot slides 14 mm"
-  ],
-  [
-   226,
-   "doctor L foot slides 12 mm"
-  ],
-  [
-   227,
-   "doctor L foot slides 12 mm"
-  ],
-  [
-   228,
-   "doctor L foot slides 12 mm"
-  ],
-  [
-   229,
-   "doctor L foot slides 13 mm"
-  ],
-  [
-   230,
-   "doctor L foot slides 14 mm"
-  ],
-  [
-   231,
-   "doctor L foot slides 13 mm"
-  ],
-  [
-   232,
-   "doctor L foot slides 12 mm"
-  ],
-  [
-   233,
-   "doctor L foot slides 11 mm"
-  ],
-  [
-   268,
-   "doctor L foot slides 11 mm"
-  ],
-  [
-   269,
-   "doctor L foot slides 12 mm"
-  ],
-  [
-   270,
-   "doctor L foot slides 13 mm"
-  ],
-  [
-   271,
-   "doctor L foot slides 13 mm"
-  ],
-  [
-   272,
-   "doctor L foot slides 14 mm"
-  ],
-  [
-   273,
-   "doctor L foot slides 15 mm"
-  ],
-  [
-   274,
-   "doctor L foot slides 17 mm"
-  ],
-  [
-   275,
-   "doctor L foot slides 18 mm"
-  ],
-  [
-   276,
-   "doctor L foot slides 19 mm"
-  ],
-  [
-   277,
-   "doctor L foot slides 20 mm"
-  ],
-  [
-   278,
-   "doctor L foot slides 19 mm"
-  ],
-  [
-   279,
-   "doctor L foot slides 18 mm"
-  ],
-  [
-   280,
-   "doctor L foot slides 18 mm"
-  ],
-  [
-   281,
-   "doctor L foot slides 17 mm"
-  ],
-  [
-   282,
-   "doctor L foot slides 17 mm"
-  ],
-  [
-   283,
-   "doctor L foot slides 17 mm"
-  ],
-  [
-   284,
-   "doctor L foot slides 17 mm"
-  ],
-  [
-   285,
-   "doctor L foot slides 17 mm"
-  ],
-  [
-   286,
-   "doctor L foot slides 16 mm"
-  ],
-  [
-   287,
-   "doctor L foot slides 15 mm"
-  ],
-  [
-   288,
-   "doctor L foot slides 13 mm"
-  ],
-  [
-   289,
-   "doctor L foot slides 12 mm"
-  ],
-  [
-   290,
-   "doctor L foot slides 11 mm"
-  ],
-  [
-   291,
-   "doctor L foot slides 10 mm"
-  ],
-  [
-   116,
-   "doctor R foot slides 15 mm"
-  ],
-  [
-   117,
-   "doctor R foot slides 17 mm"
-  ],
-  [
-   118,
-   "doctor R foot slides 18 mm"
-  ],
-  [
-   119,
-   "doctor R foot slides 19 mm"
-  ],
-  [
-   120,
-   "doctor R foot slides 20 mm"
-  ],
-  [
-   121,
-   "doctor R foot slides 19 mm"
-  ],
-  [
-   122,
-   "doctor R foot slides 19 mm"
-  ],
-  [
-   123,
-   "doctor R foot slides 18 mm"
-  ],
-  [
-   124,
-   "doctor R foot slides 17 mm"
-  ],
-  [
-   125,
-   "doctor R foot slides 17 mm"
-  ],
-  [
-   126,
-   "doctor R foot slides 17 mm"
-  ],
-  [
-   127,
-   "doctor R foot slides 18 mm"
-  ],
-  [
-   128,
-   "doctor R foot slides 17 mm"
-  ],
-  [
-   129,
-   "doctor R foot slides 16 mm"
-  ],
-  [
-   130,
-   "doctor R foot slides 15 mm"
-  ],
-  [
-   131,
-   "doctor R foot slides 13 mm"
-  ],
-  [
-   132,
-   "doctor R foot slides 12 mm"
-  ],
-  [
-   133,
-   "doctor R foot slides 11 mm"
-  ],
-  [
-   134,
-   "doctor R foot slides 10 mm"
-  ],
-  [
-   162,
-   "doctor R foot slides 11 mm"
-  ],
-  [
-   163,
-   "doctor R foot slides 11 mm"
-  ],
-  [
-   164,
-   "doctor R foot slides 12 mm"
-  ],
-  [
-   165,
-   "doctor R foot slides 13 mm"
-  ],
-  [
-   166,
-   "doctor R foot slides 14 mm"
-  ],
-  [
-   167,
-   "doctor R foot slides 14 mm"
-  ],
-  [
-   168,
-   "doctor R foot slides 15 mm"
-  ],
-  [
-   169,
-   "doctor R foot slides 15 mm"
-  ],
-  [
-   170,
-   "doctor R foot slides 15 mm"
-  ],
-  [
-   171,
-   "doctor R foot slides 14 mm"
-  ],
-  [
-   172,
-   "doctor R foot slides 14 mm"
-  ],
-  [
-   173,
-   "doctor R foot slides 14 mm"
-  ],
-  [
-   174,
-   "doctor R foot slides 14 mm"
-  ],
-  [
-   175,
-   "doctor R foot slides 14 mm"
-  ],
-  [
-   176,
-   "doctor R foot slides 14 mm"
-  ],
-  [
-   177,
-   "doctor R foot slides 13 mm"
-  ],
-  [
-   178,
-   "doctor R foot slides 13 mm"
-  ],
-  [
-   179,
-   "doctor R foot slides 14 mm"
-  ],
-  [
-   180,
-   "doctor R foot slides 14 mm"
-  ],
-  [
-   181,
-   "doctor R foot slides 13 mm"
-  ],
-  [
-   182,
-   "doctor R foot slides 11 mm"
-  ],
-  [
-   185,
-   "doctor R foot slides 11 mm"
-  ],
-  [
-   186,
-   "doctor R foot slides 17 mm"
-  ],
-  [
-   187,
-   "doctor R foot slides 21 mm"
-  ],
-  [
-   188,
-   "doctor R foot slides 24 mm"
-  ],
-  [
-   189,
-   "doctor R foot slides 27 mm"
-  ],
-  [
-   190,
-   "doctor R foot slides 27 mm"
-  ],
-  [
-   191,
-   "doctor R foot slides 24 mm"
-  ],
-  [
-   192,
-   "doctor R foot slides 19 mm"
-  ],
-  [
-   193,
-   "doctor R foot slides 11 mm"
-  ],
-  [
-   209,
-   "doctor R foot slides 11 mm"
-  ],
-  [
-   210,
-   "doctor R foot slides 11 mm"
-  ],
-  [
-   211,
-   "doctor R foot slides 12 mm"
-  ],
-  [
-   212,
-   "doctor R foot slides 13 mm"
-  ],
-  [
-   213,
-   "doctor R foot slides 14 mm"
-  ],
-  [
-   214,
-   "doctor R foot slides 15 mm"
-  ],
-  [
-   215,
-   "doctor R foot slides 16 mm"
-  ],
-  [
-   216,
-   "doctor R foot slides 16 mm"
-  ],
-  [
-   217,
-   "doctor R foot slides 16 mm"
-  ],
-  [
-   218,
-   "doctor R foot slides 16 mm"
-  ],
-  [
-   219,
-   "doctor R foot slides 15 mm"
-  ],
-  [
-   220,
-   "doctor R foot slides 15 mm"
-  ],
-  [
-   221,
-   "doctor R foot slides 16 mm"
-  ],
-  [
-   222,
-   "doctor R foot slides 16 mm"
-  ],
-  [
-   223,
-   "doctor R foot slides 16 mm"
-  ],
-  [
-   224,
-   "doctor R foot slides 15 mm"
-  ],
-  [
-   225,
-   "doctor R foot slides 14 mm"
-  ],
-  [
-   226,
-   "doctor R foot slides 12 mm"
-  ],
-  [
-   227,
-   "doctor R foot slides 12 mm"
-  ],
-  [
-   228,
-   "doctor R foot slides 12 mm"
-  ],
-  [
-   229,
-   "doctor R foot slides 13 mm"
-  ],
-  [
-   230,
-   "doctor R foot slides 13 mm"
-  ],
-  [
-   231,
-   "doctor R foot slides 13 mm"
-  ],
-  [
-   232,
-   "doctor R foot slides 12 mm"
-  ],
-  [
-   233,
-   "doctor R foot slides 11 mm"
-  ],
-  [
-   268,
-   "doctor R foot slides 11 mm"
-  ],
-  [
-   269,
-   "doctor R foot slides 12 mm"
-  ],
-  [
-   270,
-   "doctor R foot slides 13 mm"
-  ],
-  [
-   271,
-   "doctor R foot slides 13 mm"
-  ],
-  [
-   272,
-   "doctor R foot slides 14 mm"
-  ],
-  [
-   273,
-   "doctor R foot slides 15 mm"
-  ],
-  [
-   274,
-   "doctor R foot slides 17 mm"
-  ],
-  [
-   275,
-   "doctor R foot slides 18 mm"
-  ],
-  [
-   276,
-   "doctor R foot slides 19 mm"
-  ],
-  [
-   277,
-   "doctor R foot slides 20 mm"
-  ],
-  [
-   278,
-   "doctor R foot slides 19 mm"
-  ],
-  [
-   279,
-   "doctor R foot slides 19 mm"
-  ],
-  [
-   280,
-   "doctor R foot slides 18 mm"
-  ],
-  [
-   281,
-   "doctor R foot slides 17 mm"
-  ],
-  [
-   282,
-   "doctor R foot slides 17 mm"
-  ],
-  [
-   283,
-   "doctor R foot slides 17 mm"
-  ],
-  [
-   284,
-   "doctor R foot slides 18 mm"
-  ],
-  [
-   285,
-   "doctor R foot slides 17 mm"
-  ],
-  [
-   286,
-   "doctor R foot slides 16 mm"
-  ],
-  [
-   287,
-   "doctor R foot slides 15 mm"
-  ],
-  [
-   288,
-   "doctor R foot slides 13 mm"
-  ],
-  [
-   289,
-   "doctor R foot slides 12 mm"
-  ],
-  [
-   290,
-   "doctor R foot slides 11 mm"
-  ],
-  [
-   291,
-   "doctor R foot slides 10 mm"
-  ],
-  [
    43,
    "jitter cam 6.2 mm"
   ],
@@ -1019,7 +199,7 @@
   ],
   [
    159,
-   "jitter cam 36.5 mm"
+   "jitter cam 36.6 mm"
   ],
   [
    160,
@@ -1063,11 +243,11 @@
   ],
   [
    172,
-   "jitter cam 25.0 mm"
+   "jitter cam 25.1 mm"
   ],
   [
    173,
-   "jitter cam 29.7 mm"
+   "jitter cam 29.8 mm"
   ],
   [
    174,
@@ -1075,23 +255,23 @@
   ],
   [
    175,
-   "jitter cam 39.2 mm"
+   "jitter cam 39.3 mm"
   ],
   [
    176,
-   "jitter cam 24.7 mm"
+   "jitter cam 24.8 mm"
   ],
   [
    177,
-   "jitter cam 7.0 mm"
+   "jitter cam 6.9 mm"
   ],
   [
    178,
-   "jitter cam 6.5 mm"
+   "jitter cam 6.4 mm"
   ],
   [
    217,
-   "jitter cam 7.3 mm"
+   "jitter cam 7.4 mm"
   ],
   [
    218,
@@ -1186,827 +366,357 @@
    "jitter cam 6.6 mm"
   ],
   [
-   14,
-   "jitter doc_head 2.5 mm"
-  ],
-  [
-   17,
-   "jitter doc_head 2.7 mm"
-  ],
-  [
-   18,
-   "jitter doc_head 3.8 mm"
-  ],
-  [
-   19,
-   "jitter doc_head 3.3 mm"
-  ],
-  [
    20,
-   "jitter doc_head 3.1 mm"
-  ],
-  [
-   21,
-   "jitter doc_head 3.0 mm"
-  ],
-  [
-   23,
-   "jitter doc_head 3.6 mm"
-  ],
-  [
-   24,
-   "jitter doc_head 4.1 mm"
-  ],
-  [
-   26,
-   "jitter doc_head 3.5 mm"
-  ],
-  [
-   27,
-   "jitter doc_head 2.7 mm"
-  ],
-  [
-   59,
-   "jitter doc_head 2.0 mm"
-  ],
-  [
-   69,
-   "jitter doc_head 2.1 mm"
-  ],
-  [
-   72,
-   "jitter doc_head 2.3 mm"
-  ],
-  [
-   73,
-   "jitter doc_head 3.8 mm"
-  ],
-  [
-   74,
-   "jitter doc_head 3.8 mm"
-  ],
-  [
-   75,
-   "jitter doc_head 2.6 mm"
-  ],
-  [
-   83,
-   "jitter doc_head 2.2 mm"
-  ],
-  [
-   116,
-   "jitter doc_head 2.6 mm"
-  ],
-  [
-   117,
-   "jitter doc_head 2.9 mm"
-  ],
-  [
-   118,
-   "jitter doc_head 2.8 mm"
-  ],
-  [
-   126,
-   "jitter doc_head 5.2 mm"
-  ],
-  [
-   127,
-   "jitter doc_head 4.0 mm"
-  ],
-  [
-   128,
-   "jitter doc_head 4.0 mm"
-  ],
-  [
-   129,
-   "jitter doc_head 3.0 mm"
-  ],
-  [
-   137,
-   "jitter doc_head 2.1 mm"
-  ],
-  [
-   138,
-   "jitter doc_head 2.0 mm"
-  ],
-  [
-   140,
-   "jitter doc_head 2.4 mm"
-  ],
-  [
-   164,
-   "jitter doc_head 2.6 mm"
-  ],
-  [
-   165,
-   "jitter doc_head 2.8 mm"
-  ],
-  [
-   166,
-   "jitter doc_head 2.3 mm"
-  ],
-  [
-   182,
-   "jitter doc_head 2.5 mm"
-  ],
-  [
-   183,
-   "jitter doc_head 2.7 mm"
-  ],
-  [
-   184,
-   "jitter doc_head 3.0 mm"
-  ],
-  [
-   185,
-   "jitter doc_head 3.7 mm"
-  ],
-  [
-   186,
-   "jitter doc_head 4.3 mm"
-  ],
-  [
-   187,
-   "jitter doc_head 4.3 mm"
-  ],
-  [
-   188,
-   "jitter doc_head 3.4 mm"
-  ],
-  [
-   191,
-   "jitter doc_head 3.5 mm"
-  ],
-  [
-   192,
-   "jitter doc_head 4.7 mm"
-  ],
-  [
-   193,
-   "jitter doc_head 4.4 mm"
-  ],
-  [
-   194,
-   "jitter doc_head 3.0 mm"
-  ],
-  [
-   216,
-   "jitter doc_head 2.0 mm"
-  ],
-  [
-   226,
-   "jitter doc_head 2.1 mm"
-  ],
-  [
-   229,
-   "jitter doc_head 2.3 mm"
-  ],
-  [
-   230,
-   "jitter doc_head 3.8 mm"
-  ],
-  [
-   231,
-   "jitter doc_head 3.8 mm"
-  ],
-  [
-   232,
-   "jitter doc_head 2.6 mm"
-  ],
-  [
-   240,
-   "jitter doc_head 2.2 mm"
-  ],
-  [
-   273,
-   "jitter doc_head 2.6 mm"
-  ],
-  [
-   274,
-   "jitter doc_head 2.9 mm"
-  ],
-  [
-   275,
-   "jitter doc_head 2.8 mm"
-  ],
-  [
-   283,
-   "jitter doc_head 5.2 mm"
-  ],
-  [
-   284,
-   "jitter doc_head 4.0 mm"
-  ],
-  [
-   285,
-   "jitter doc_head 4.0 mm"
-  ],
-  [
-   286,
-   "jitter doc_head 3.0 mm"
-  ],
-  [
-   294,
-   "jitter doc_head 2.1 mm"
-  ],
-  [
-   295,
-   "jitter doc_head 2.0 mm"
-  ],
-  [
-   297,
-   "jitter doc_head 2.4 mm"
-  ],
-  [
-   14,
-   "jitter doc_Rhand 2.1 mm"
-  ],
-  [
-   15,
-   "jitter doc_Rhand 2.0 mm"
-  ],
-  [
-   19,
-   "jitter doc_Rhand 2.1 mm"
-  ],
-  [
-   60,
-   "jitter doc_Rhand 2.2 mm"
+   "jitter doc_Rhand 2.3 mm"
   ],
   [
    70,
    "jitter doc_Rhand 2.1 mm"
   ],
   [
-   73,
+   74,
    "jitter doc_Rhand 2.1 mm"
   ],
   [
-   74,
-   "jitter doc_Rhand 2.8 mm"
-  ],
-  [
-   75,
+   149,
    "jitter doc_Rhand 2.5 mm"
   ],
   [
-   121,
-   "jitter doc_Rhand 2.2 mm"
+   150,
+   "jitter doc_Rhand 4.9 mm"
   ],
   [
-   122,
-   "jitter doc_Rhand 2.7 mm"
+   151,
+   "jitter doc_Rhand 6.7 mm"
   ],
   [
-   123,
-   "jitter doc_Rhand 3.0 mm"
+   152,
+   "jitter doc_Rhand 7.3 mm"
   ],
   [
-   124,
-   "jitter doc_Rhand 2.8 mm"
-  ],
-  [
-   127,
-   "jitter doc_Rhand 2.2 mm"
-  ],
-  [
-   154,
-   "jitter doc_Rhand 5.1 mm"
-  ],
-  [
-   155,
-   "jitter doc_Rhand 9.3 mm"
-  ],
-  [
-   156,
-   "jitter doc_Rhand 12.0 mm"
-  ],
-  [
-   157,
-   "jitter doc_Rhand 11.6 mm"
-  ],
-  [
-   158,
-   "jitter doc_Rhand 8.8 mm"
-  ],
-  [
-   159,
-   "jitter doc_Rhand 5.7 mm"
-  ],
-  [
-   160,
-   "jitter doc_Rhand 3.3 mm"
-  ],
-  [
-   163,
-   "jitter doc_Rhand 6.0 mm"
-  ],
-  [
-   164,
-   "jitter doc_Rhand 13.6 mm"
-  ],
-  [
-   165,
-   "jitter doc_Rhand 14.2 mm"
-  ],
-  [
-   166,
-   "jitter doc_Rhand 12.0 mm"
-  ],
-  [
-   167,
-   "jitter doc_Rhand 11.3 mm"
-  ],
-  [
-   168,
-   "jitter doc_Rhand 9.9 mm"
-  ],
-  [
-   169,
-   "jitter doc_Rhand 6.8 mm"
-  ],
-  [
-   170,
-   "jitter doc_Rhand 3.3 mm"
-  ],
-  [
-   182,
-   "jitter doc_Rhand 2.8 mm"
-  ],
-  [
-   183,
-   "jitter doc_Rhand 3.4 mm"
-  ],
-  [
-   184,
-   "jitter doc_Rhand 4.0 mm"
-  ],
-  [
-   185,
-   "jitter doc_Rhand 4.8 mm"
-  ],
-  [
-   186,
-   "jitter doc_Rhand 5.1 mm"
-  ],
-  [
-   187,
-   "jitter doc_Rhand 4.8 mm"
-  ],
-  [
-   188,
-   "jitter doc_Rhand 3.6 mm"
-  ],
-  [
-   191,
-   "jitter doc_Rhand 3.3 mm"
-  ],
-  [
-   192,
-   "jitter doc_Rhand 4.6 mm"
-  ],
-  [
-   193,
-   "jitter doc_Rhand 4.6 mm"
-  ],
-  [
-   194,
-   "jitter doc_Rhand 3.3 mm"
-  ],
-  [
-   230,
-   "jitter doc_Rhand 2.8 mm"
-  ],
-  [
-   231,
-   "jitter doc_Rhand 2.7 mm"
-  ],
-  [
-   239,
-   "jitter doc_Rhand 2.4 mm"
-  ],
-  [
-   240,
-   "jitter doc_Rhand 4.8 mm"
-  ],
-  [
-   241,
+   153,
    "jitter doc_Rhand 6.6 mm"
   ],
   [
-   242,
-   "jitter doc_Rhand 4.4 mm"
+   154,
+   "jitter doc_Rhand 5.4 mm"
   ],
   [
-   244,
-   "jitter doc_Rhand 2.7 mm"
+   155,
+   "jitter doc_Rhand 4.2 mm"
   ],
   [
-   245,
-   "jitter doc_Rhand 2.7 mm"
+   156,
+   "jitter doc_Rhand 3.2 mm"
   ],
   [
-   246,
+   157,
+   "jitter doc_Rhand 2.4 mm"
+  ],
+  [
+   162,
+   "jitter doc_Rhand 2.2 mm"
+  ],
+  [
+   163,
+   "jitter doc_Rhand 3.0 mm"
+  ],
+  [
+   164,
+   "jitter doc_Rhand 5.5 mm"
+  ],
+  [
+   165,
+   "jitter doc_Rhand 9.0 mm"
+  ],
+  [
+   166,
+   "jitter doc_Rhand 8.7 mm"
+  ],
+  [
+   167,
+   "jitter doc_Rhand 6.9 mm"
+  ],
+  [
+   168,
+   "jitter doc_Rhand 5.9 mm"
+  ],
+  [
+   169,
+   "jitter doc_Rhand 4.2 mm"
+  ],
+  [
+   170,
+   "jitter doc_Rhand 2.1 mm"
+  ],
+  [
+   238,
+   "jitter doc_Rhand 5.4 mm"
+  ],
+  [
+   239,
+   "jitter doc_Rhand 6.6 mm"
+  ],
+  [
+   240,
    "jitter doc_Rhand 2.3 mm"
   ],
   [
    247,
-   "jitter doc_Rhand 2.1 mm"
-  ],
-  [
-   248,
-   "jitter doc_Rhand 2.4 mm"
-  ],
-  [
-   249,
-   "jitter doc_Rhand 2.7 mm"
-  ],
-  [
-   252,
-   "jitter doc_Rhand 2.1 mm"
-  ],
-  [
-   254,
-   "jitter doc_Rhand 2.5 mm"
+   "jitter doc_Rhand 2.0 mm"
   ],
   [
    255,
-   "jitter doc_Rhand 6.3 mm"
+   "jitter doc_Rhand 3.7 mm"
   ],
   [
    256,
-   "jitter doc_Rhand 10.1 mm"
+   "jitter doc_Rhand 6.1 mm"
   ],
   [
    257,
-   "jitter doc_Rhand 11.7 mm"
+   "jitter doc_Rhand 7.3 mm"
   ],
   [
    258,
-   "jitter doc_Rhand 10.7 mm"
+   "jitter doc_Rhand 7.1 mm"
   ],
   [
    259,
-   "jitter doc_Rhand 8.3 mm"
+   "jitter doc_Rhand 6.1 mm"
   ],
   [
    260,
-   "jitter doc_Rhand 5.8 mm"
+   "jitter doc_Rhand 5.1 mm"
   ],
   [
    261,
-   "jitter doc_Rhand 3.5 mm"
-  ],
-  [
-   264,
-   "jitter doc_Rhand 2.6 mm"
-  ],
-  [
-   265,
-   "jitter doc_Rhand 4.9 mm"
-  ],
-  [
-   266,
-   "jitter doc_Rhand 7.5 mm"
-  ],
-  [
-   267,
-   "jitter doc_Rhand 10.1 mm"
-  ],
-  [
-   268,
-   "jitter doc_Rhand 11.4 mm"
-  ],
-  [
-   269,
-   "jitter doc_Rhand 10.2 mm"
-  ],
-  [
-   270,
-   "jitter doc_Rhand 6.6 mm"
-  ],
-  [
-   271,
-   "jitter doc_Rhand 2.7 mm"
-  ],
-  [
-   278,
-   "jitter doc_Rhand 2.2 mm"
-  ],
-  [
-   279,
-   "jitter doc_Rhand 2.7 mm"
-  ],
-  [
-   280,
-   "jitter doc_Rhand 3.0 mm"
-  ],
-  [
-   281,
-   "jitter doc_Rhand 2.8 mm"
-  ],
-  [
-   284,
-   "jitter doc_Rhand 2.2 mm"
-  ],
-  [
-   14,
-   "jitter doc_Lhand 3.1 mm"
-  ],
-  [
-   15,
-   "jitter doc_Lhand 3.2 mm"
-  ],
-  [
-   16,
-   "jitter doc_Lhand 2.4 mm"
-  ],
-  [
-   17,
-   "jitter doc_Lhand 2.2 mm"
-  ],
-  [
-   18,
-   "jitter doc_Lhand 2.9 mm"
-  ],
-  [
-   19,
-   "jitter doc_Lhand 3.2 mm"
-  ],
-  [
-   20,
-   "jitter doc_Lhand 2.6 mm"
-  ],
-  [
-   21,
-   "jitter doc_Lhand 2.2 mm"
-  ],
-  [
-   22,
-   "jitter doc_Lhand 2.9 mm"
-  ],
-  [
-   23,
-   "jitter doc_Lhand 3.7 mm"
-  ],
-  [
-   24,
-   "jitter doc_Lhand 3.3 mm"
-  ],
-  [
-   74,
-   "jitter doc_Lhand 2.2 mm"
-  ],
-  [
-   122,
-   "jitter doc_Lhand 2.2 mm"
-  ],
-  [
-   123,
-   "jitter doc_Lhand 2.9 mm"
-  ],
-  [
-   124,
-   "jitter doc_Lhand 3.1 mm"
-  ],
-  [
-   125,
-   "jitter doc_Lhand 2.4 mm"
-  ],
-  [
-   127,
-   "jitter doc_Lhand 2.2 mm"
-  ],
-  [
-   128,
-   "jitter doc_Lhand 2.4 mm"
-  ],
-  [
-   154,
-   "jitter doc_Lhand 4.9 mm"
-  ],
-  [
-   155,
-   "jitter doc_Lhand 8.9 mm"
-  ],
-  [
-   156,
-   "jitter doc_Lhand 11.2 mm"
-  ],
-  [
-   157,
-   "jitter doc_Lhand 10.8 mm"
-  ],
-  [
-   158,
-   "jitter doc_Lhand 9.0 mm"
-  ],
-  [
-   159,
-   "jitter doc_Lhand 6.6 mm"
-  ],
-  [
-   160,
-   "jitter doc_Lhand 4.1 mm"
-  ],
-  [
-   163,
-   "jitter doc_Lhand 2.4 mm"
-  ],
-  [
-   164,
-   "jitter doc_Lhand 4.3 mm"
-  ],
-  [
-   165,
-   "jitter doc_Lhand 6.5 mm"
-  ],
-  [
-   166,
-   "jitter doc_Lhand 9.5 mm"
-  ],
-  [
-   167,
-   "jitter doc_Lhand 12.4 mm"
-  ],
-  [
-   168,
-   "jitter doc_Lhand 11.5 mm"
-  ],
-  [
-   169,
-   "jitter doc_Lhand 7.4 mm"
-  ],
-  [
-   170,
-   "jitter doc_Lhand 3.5 mm"
-  ],
-  [
-   182,
-   "jitter doc_Lhand 2.2 mm"
-  ],
-  [
-   183,
-   "jitter doc_Lhand 2.5 mm"
-  ],
-  [
-   184,
-   "jitter doc_Lhand 3.0 mm"
-  ],
-  [
-   185,
-   "jitter doc_Lhand 3.9 mm"
-  ],
-  [
-   186,
-   "jitter doc_Lhand 4.3 mm"
-  ],
-  [
-   187,
-   "jitter doc_Lhand 4.3 mm"
-  ],
-  [
-   188,
-   "jitter doc_Lhand 3.5 mm"
-  ],
-  [
-   191,
-   "jitter doc_Lhand 2.4 mm"
-  ],
-  [
-   192,
-   "jitter doc_Lhand 3.5 mm"
-  ],
-  [
-   193,
-   "jitter doc_Lhand 3.5 mm"
-  ],
-  [
-   194,
-   "jitter doc_Lhand 2.6 mm"
-  ],
-  [
-   230,
-   "jitter doc_Lhand 2.3 mm"
-  ],
-  [
-   231,
-   "jitter doc_Lhand 2.5 mm"
-  ],
-  [
-   232,
-   "jitter doc_Lhand 2.0 mm"
-  ],
-  [
-   254,
-   "jitter doc_Lhand 2.3 mm"
-  ],
-  [
-   255,
-   "jitter doc_Lhand 5.2 mm"
-  ],
-  [
-   256,
-   "jitter doc_Lhand 8.4 mm"
-  ],
-  [
-   257,
-   "jitter doc_Lhand 10.8 mm"
-  ],
-  [
-   258,
-   "jitter doc_Lhand 12.6 mm"
-  ],
-  [
-   259,
-   "jitter doc_Lhand 16.1 mm"
-  ],
-  [
-   260,
-   "jitter doc_Lhand 18.9 mm"
-  ],
-  [
-   261,
-   "jitter doc_Lhand 11.7 mm"
+   "jitter doc_Rhand 4.0 mm"
   ],
   [
    262,
-   "jitter doc_Lhand 2.1 mm"
+   "jitter doc_Rhand 3.0 mm"
   ],
   [
    263,
-   "jitter doc_Lhand 2.2 mm"
-  ],
-  [
-   264,
-   "jitter doc_Lhand 3.6 mm"
-  ],
-  [
-   265,
-   "jitter doc_Lhand 5.4 mm"
-  ],
-  [
-   266,
-   "jitter doc_Lhand 8.0 mm"
-  ],
-  [
-   267,
-   "jitter doc_Lhand 11.0 mm"
+   "jitter doc_Rhand 2.0 mm"
   ],
   [
    268,
-   "jitter doc_Lhand 12.9 mm"
+   "jitter doc_Rhand 2.8 mm"
   ],
   [
    269,
-   "jitter doc_Lhand 11.9 mm"
+   "jitter doc_Rhand 4.0 mm"
   ],
   [
    270,
-   "jitter doc_Lhand 8.0 mm"
+   "jitter doc_Rhand 5.2 mm"
   ],
   [
    271,
-   "jitter doc_Lhand 3.5 mm"
+   "jitter doc_Rhand 6.4 mm"
   ],
   [
-   279,
-   "jitter doc_Lhand 2.2 mm"
+   272,
+   "jitter doc_Rhand 7.2 mm"
   ],
   [
-   280,
+   273,
+   "jitter doc_Rhand 7.0 mm"
+  ],
+  [
+   274,
+   "jitter doc_Rhand 5.4 mm"
+  ],
+  [
+   275,
+   "jitter doc_Rhand 3.3 mm"
+  ],
+  [
+   15,
+   "jitter doc_Lhand 2.1 mm"
+  ],
+  [
+   19,
+   "jitter doc_Lhand 2.7 mm"
+  ],
+  [
+   20,
    "jitter doc_Lhand 2.9 mm"
   ],
   [
-   281,
-   "jitter doc_Lhand 3.1 mm"
+   21,
+   "jitter doc_Lhand 2.5 mm"
   ],
   [
-   282,
-   "jitter doc_Lhand 2.4 mm"
+   22,
+   "jitter doc_Lhand 2.6 mm"
   ],
   [
-   284,
-   "jitter doc_Lhand 2.2 mm"
+   23,
+   "jitter doc_Lhand 2.7 mm"
   ],
   [
-   285,
-   "jitter doc_Lhand 2.4 mm"
+   24,
+   "jitter doc_Lhand 2.3 mm"
+  ],
+  [
+   149,
+   "jitter doc_Lhand 2.6 mm"
+  ],
+  [
+   150,
+   "jitter doc_Lhand 5.0 mm"
+  ],
+  [
+   151,
+   "jitter doc_Lhand 6.9 mm"
+  ],
+  [
+   152,
+   "jitter doc_Lhand 7.3 mm"
+  ],
+  [
+   153,
+   "jitter doc_Lhand 6.7 mm"
+  ],
+  [
+   154,
+   "jitter doc_Lhand 5.8 mm"
+  ],
+  [
+   155,
+   "jitter doc_Lhand 4.9 mm"
+  ],
+  [
+   156,
+   "jitter doc_Lhand 3.6 mm"
+  ],
+  [
+   157,
+   "jitter doc_Lhand 2.5 mm"
+  ],
+  [
+   162,
+   "jitter doc_Lhand 2.9 mm"
+  ],
+  [
+   163,
+   "jitter doc_Lhand 3.9 mm"
+  ],
+  [
+   164,
+   "jitter doc_Lhand 4.8 mm"
+  ],
+  [
+   165,
+   "jitter doc_Lhand 5.7 mm"
+  ],
+  [
+   166,
+   "jitter doc_Lhand 6.6 mm"
+  ],
+  [
+   167,
+   "jitter doc_Lhand 7.1 mm"
+  ],
+  [
+   168,
+   "jitter doc_Lhand 6.5 mm"
+  ],
+  [
+   169,
+   "jitter doc_Lhand 4.5 mm"
+  ],
+  [
+   170,
+   "jitter doc_Lhand 2.3 mm"
+  ],
+  [
+   247,
+   "jitter doc_Lhand 2.1 mm"
+  ],
+  [
+   255,
+   "jitter doc_Lhand 3.2 mm"
+  ],
+  [
+   256,
+   "jitter doc_Lhand 5.4 mm"
+  ],
+  [
+   257,
+   "jitter doc_Lhand 6.7 mm"
+  ],
+  [
+   258,
+   "jitter doc_Lhand 6.8 mm"
+  ],
+  [
+   259,
+   "jitter doc_Lhand 6.0 mm"
+  ],
+  [
+   260,
+   "jitter doc_Lhand 5.0 mm"
+  ],
+  [
+   261,
+   "jitter doc_Lhand 3.9 mm"
+  ],
+  [
+   262,
+   "jitter doc_Lhand 2.9 mm"
+  ],
+  [
+   263,
+   "jitter doc_Lhand 2.1 mm"
+  ],
+  [
+   268,
+   "jitter doc_Lhand 2.7 mm"
+  ],
+  [
+   269,
+   "jitter doc_Lhand 3.9 mm"
+  ],
+  [
+   270,
+   "jitter doc_Lhand 5.2 mm"
+  ],
+  [
+   271,
+   "jitter doc_Lhand 6.5 mm"
+  ],
+  [
+   272,
+   "jitter doc_Lhand 7.3 mm"
+  ],
+  [
+   273,
+   "jitter doc_Lhand 7.1 mm"
+  ],
+  [
+   274,
+   "jitter doc_Lhand 5.6 mm"
+  ],
+  [
+   275,
+   "jitter doc_Lhand 3.4 mm"
   ]
  ],
  "checks": {
-  "feet_floor": 9,
   "mouse_contact": 35,
-  "foot_slide": 196,
-  "jitter": 258
+  "jitter": 141
  },
  "notes": [
   "mouse inside his body 1.25-10.4 s is intended (X-ray story)"
  ],
  "check_doctor": {
-  "self": "{'l_forearm x torso': (11, 14.284083109968352, [162, 163, 164, 165, 260, 261, 262, 263, 264, 265, 266]), 'l_hand x torso': (3, 7.640122757971462, [264, 265, 266]), 'l_hand x l_thigh': (1, 3.5897714851106057, [268])}",
+  "self": "{'l_forearm x torso': (33, 9.476014275223926, [157, 158, 159, 160, 161, 162, 163, 164, 165, 243, 244, 245, 246, 247, 248, 249, 250, 251, 252, 253, 254, 255, 256, 257, 258, 259, 260, 261, 262, 263, 264, 265, 266])}",
   "floor": "[]",
-  "props": "{'NurbsCurve.005 <- hand': [(169, 44.5), (171, 44.9), (173, 44.9), (175, 48.3), (177, 49.8), (179, 51.2), (181, 51.0), (183, 51.1), (185, 51.4), (187, 51.7), (189, 51.7), (191, 52.4), (193, 52.4), (195, 52.7), (197, 52.9), (199, 53.0), (201, 53.0), (203, 52.9), (205, 53.9), (207, 54.2), (209, 54.2), (211, 54.7), (213, 55.0), (215, 56.3), (217, 55.7), (219, 55.7), (221, 54.9), (223, 55.1), (225, 54",
+  "props": "{'NurbsCurve.005 <- hand': [(159, 38.1), (161, 43.0), (167, 50.8), (169, 52.4), (171, 52.6), (173, 52.6), (175, 52.7), (177, 52.6), (179, 52.7), (181, 52.4), (183, 52.3), (213, 48.7), (215, 48.5), (217, 48.6), (219, 49.0), (221, 49.4), (223, 50.4), (225, 50.9), (227, 51.9), (229, 52.7), (231, 53.4), (233, 54.8), (235, 54.9)], 'NurbsCurve.005 <- CC_Base_R_ForearmTwist01': [(163, 41.2)]}",
   "joints": "{}",
   "slide_cm": "{'Left': (1.4, 0.0), 'Right': (2.3, 0.0)}"
  },
@@ -2020,10 +730,10 @@
  "doctor_height_m": 1.788,
  "jake_length_m": 2.064,
  "jitter_max_mm": {
-  "cam": 41.25,
-  "doc_head": 5.17,
-  "doc_Rhand": 14.21,
-  "doc_Lhand": 18.93,
+  "cam": 41.3,
+  "doc_head": 1.75,
+  "doc_Rhand": 8.95,
+  "doc_Lhand": 7.33,
   "jake_head": 0.02
  }
 }
