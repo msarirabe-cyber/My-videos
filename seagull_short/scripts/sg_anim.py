@@ -126,6 +126,7 @@ if MODE == 'beach':
     def gpos(t):
         f = fr(t); return Vector([next(fc for fc in gull.animation_data.action.fcurves if fc.data_path == 'location' and fc.array_index == i).evaluate(f) for i in range(3)])
     hd = head0
+    EM = (Vector((0, 0.24, 0.776)) + HOV) / 2                 # between his eyes and the gull's eyes
     key_cam([
         (-10, gpos(0) + Vector((1.5, -2.6, 2.5)), (gpos(0) * 0.6 + hd * 0.4), 22),               # (before frame 1: already moving at frame 1)
         (1, gpos(0) + Vector((0.9, -1.7, 1.7)), (gpos(0) * 0.6 + hd * 0.4), 24),               # high over the beach, looking down on the gull
@@ -134,10 +135,9 @@ if MODE == 'beach':
         (fr(1.6), gpos(1.6) + Vector((1.45, -1.25, 0.3)), (gpos(1.6) + hd) / 2, 28),           # and out, gull + him in profile
         (fr(2.0), Vector((1.9, -3.0, 1.1)), Vector((0.1, -0.3, 0.6)), 28),                      # pull back: picnic on the beach
         (fr(2.7), Vector((1.9, -3.2, 1.15)), Vector((-0.1, -0.6, 0.9)), 28),                  # he shoos it: him + gull
-        (fr(3.6), Vector((-1.3, -3.0, 1.15)), Vector((0.0, -0.7, 0.85)), 30),                    # orbit round as it comes back
-        (fr(3.95), Vector((0.9, -1.9, 0.6)), hd, 38),                                           # low round the right, under the gull
-        (fr(4.3), hd + Vector((0.7, -0.75, 0.05)), hd + Vector((0, 0, 0.04)), 45),             # round to his face
-        (fr(5.4), hd + Vector((0.32, -0.55, 0.03)), hd + Vector((0, 0, 0.05)), 50),             # push in: dead in the eye
+        (fr(3.6), Vector((2.9, -2.5, 1.1)), Vector((0.0, -0.6, 0.85)), 26),                      # orbit round to the right as it comes back
+        (fr(3.95), EM + Vector((2.8, -0.45, 0.2)), EM + Vector((0, 0.1, 0)), 24),                                    # round to the side: his face and the gull's face
+        (fr(5.4), EM + Vector((2.45, 0.05, 0.08)), EM + Vector((0, 0.14, 0)), 26),             # creep in on the stare-down (dotted eyeline added in post)
         (fr(6.1), hd + Vector((0.5, 0.1, 0.3)), HOV, 38),                                    # his eyeline onto the gull (scare)
         (fr(6.9), hd + Vector((0.6, 0.1, 0.4)), gpos(6.9), 32),                                 # follow it away
         (fr(7.5), hd + Vector((0.9, 0.0, 0.7)), gpos(7.5), 30),
@@ -181,6 +181,16 @@ else:
         (302, h4 + Vector((0.05, -0.55, -0.06)), h4 + Vector((0, 0, 0.02)), 60),                # ending creep-in
     ])
 
+if os.environ.get('EYES') and MODE == 'beach':
+    import json
+    from bpy_extras.object_utils import world_to_camera_view
+    ga = [o for o in gull.children_recursive if o.type == 'ARMATURE'][0]; out = {}
+    for f in range(F0, F1 + 1):
+        sc.frame_set(f)
+        je = sum((arm.matrix_world @ arm.pose.bones[e].head for e in ('CC_Base_L_Eye', 'CC_Base_R_Eye')), Vector()) / 2
+        ge = ga.matrix_world @ ga.pose.bones['Bone.011_4'].head + Vector((0, 0, 0.02))
+        out[f] = [list(world_to_camera_view(sc, cam, p))[:3] for p in (je, ge)]
+    json.dump(out, open(os.environ['EYES'], 'w')); os._exit(0)
 if os.environ.get('SCAN'):
     import json, numpy as np
     from mathutils.bvhtree import BVHTree
