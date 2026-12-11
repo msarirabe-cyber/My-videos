@@ -14,13 +14,30 @@ def eio(u): u = max(0.0, min(1.0, u)); return u * u * u * (u * (6 * u - 15) + 10
 def eo(u): u = max(0.0, min(1.0, u)); return 1 - (1 - u) ** 3
 
 
-def path(keys, f):
+def path_raw(keys, f):
+    """piecewise linear through the keys (constant speed per glide); path() smooths it"""
     if f <= keys[0][0]: k = keys[0]; return Vector(k[1]), Vector(k[2]), k[3]
     for a, b in zip(keys, keys[1:]):
         if f <= b[0]:
-            u = (f - a[0]) / (b[0] - a[0]); e = b[4](u) if len(b) > 4 else eio(u)
-            return Vector(a[1]).lerp(Vector(b[1]), e), Vector(a[2]).lerp(Vector(b[2]), e), a[3] + (b[3] - a[3]) * e
+            u = (f - a[0]) / (b[0] - a[0])
+            return Vector(a[1]).lerp(Vector(b[1]), u), Vector(a[2]).lerp(Vector(b[2]), u), a[3] + (b[3] - a[3]) * u
     k = keys[-1]; return Vector(k[1]), Vector(k[2]), k[3]
+
+
+_PC = {}
+def path(keys, f, sigma=6.0):
+    """one continuous camera: the key path Gaussian-smoothed over time - it never stops at a key, eases every change of
+    direction/speed, and has no acceleration spikes"""
+    kid = id(keys)
+    if kid not in _PC:
+        F0, F1 = 1 - 30, NF + 30
+        raw = np.array([list(path_raw(keys, x)[0]) + list(path_raw(keys, x)[1]) + [path_raw(keys, x)[2]] for x in range(F0, F1 + 1)])
+        r = int(3 * sigma); w = np.exp(-0.5 * (np.arange(-r, r + 1) / sigma) ** 2); w /= w.sum()
+        pad = np.pad(raw, ((r, r), (0, 0)), mode='edge')
+        sm = np.stack([np.convolve(pad[:, c], w, mode='valid') for c in range(raw.shape[1])], 1)
+        _PC[kid] = (F0, sm)
+    F0, sm = _PC[kid]; i = int(round(f)) - F0; i = max(0, min(len(sm) - 1, i)); v = sm[i]
+    return Vector(v[:3]), Vector(v[3:6]), float(v[6])
 
 
 def camera_keys(o):

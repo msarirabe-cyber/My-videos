@@ -23,9 +23,11 @@ def flag(f, msg, key):
     res['flagged'].append([f, msg]); cnt[key] = cnt.get(key, 0) + 1
 # heights (rest pose, before acting) from the load
 for nm, arm in (('Jake', jake), ('MJ', mj)):
-    ms = mocap.body_meshes(arm); sc.frame_set(1)
+    ms = mocap.body_meshes(arm); arm.data.pose_position = 'REST'; bpy.context.view_layer.update()
     res['heights'][nm] = round(max((o_.matrix_world @ Vector(c)).z for o_ in ms for c in o_.bound_box) - min((o_.matrix_world @ Vector(c)).z for o_ in ms for c in o_.bound_box), 2)
 table = [ob for ob in bpy.data.objects if ob.name.startswith('Object_')]
+for arm in (jake, mj): arm.data.pose_position = 'POSE'
+bpy.context.view_layer.update()
 chair_j = o['chair']
 for nm, arm, rr in (('Jake', jake, o['jres']), ('MJ', mj, o['mres'])):
     rep = mocap.check(arm, rr, obstacles=[chair_j], every=2, verbose=False)
@@ -96,7 +98,10 @@ for f in range(1, NF + 1):
     track['head_m'].append(list(H.bone_w(mj, 'CC_Base_Head').translation)); track['cam'].append(list(loc))
     if f % 50 == 0: print('scan', f, flush=True)
 for k, v in track.items():
-    a = np.array(v); acc = np.linalg.norm(a[2:] - 2 * a[1:-1] + a[:-2], axis=1) * 1000
+    # jitter = shake: the frame-to-frame wobble left after removing the smooth motion (Gaussian, sigma 2 frames)
+    a = np.array(v); w = np.exp(-0.5 * (np.arange(-6, 7) / 2.0) ** 2); w /= w.sum()
+    pad = np.pad(a, ((6, 6), (0, 0)), mode='edge'); sm = np.stack([np.convolve(pad[:, c], w, mode='valid') for c in range(3)], 1)
+    rsd = a - sm; acc = np.linalg.norm(rsd[2:] - 2 * rsd[1:-1] + rsd[:-2], axis=1) * 1000
     bad = np.nonzero(acc > 2.0)[0]
     res.setdefault('jitter_mm', {})[k] = round(float(acc.max()), 2)
     for i in bad: flag(int(i) + 2, f'{k} jitter {acc[i]:.1f} mm/f^2', 'jitter_' + k)
