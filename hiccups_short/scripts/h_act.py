@@ -256,6 +256,30 @@ class Grip:
                 bpy.context.view_layer.update()
             pb.keyframe_insert('rotation_quaternion', frame=f)
         print('HAND grip rotation max', round(worst, 1), 'deg')
+        self.key_twist(frames)
+
+    def key_twist(self, frames):
+        """share the hand's roll about the forearm axis with the forearm-twist bone (like a real radius/ulna), so the
+        sleeve and skin of the forearm turn with the hand instead of wringing at the wrist"""
+        sc = bpy.context.scene; arm = self.arm
+        tb = arm.pose.bones['CC_Base_R_ForearmTwist01']; tb.rotation_mode = 'QUATERNION'
+        worst = 0.0
+        for f in frames:
+            sc.frame_set(f)
+            tb.rotation_quaternion = Quaternion(); bpy.context.view_layer.update()
+            Fa = bone_w(arm, 'CC_Base_R_ForearmTwist01').to_3x3().normalized(); Hd = bone_w(arm, 'CC_Base_R_Hand').to_3x3().normalized()
+            rel = (Fa.inverted() @ Hd).to_quaternion()          # hand relative to the twist bone
+            ax = Vector((0, 1, 0))                                # bone axis
+            p = Vector((rel.x, rel.y, rel.z)).dot(ax)
+            tw = Quaternion((rel.w, 0, p, 0)).normalized()        # swing-twist: twist part about Y
+            ang = 2 * math.atan2(p, rel.w)
+            if ang > math.pi: ang -= 2 * math.pi
+            if ang < -math.pi: ang += 2 * math.pi
+            share = 0.5 * ang
+            worst = max(worst, abs(math.degrees(ang)))
+            tb.rotation_quaternion = Quaternion(ax, share)
+            tb.keyframe_insert('rotation_quaternion', frame=f)
+        print('FOREARM twist max', round(worst, 1), 'deg (half given to the twist bone)')
 
     def apply(self, f):
         self.g.matrix_world = self.glass_at(f)
@@ -464,14 +488,15 @@ def xray_materials(meshes, key):
             if not out or not out.inputs['Surface'].links: continue
             src = out.inputs['Surface'].links[0].from_socket
             tr = nt.nodes.new('ShaderNodeBsdfTransparent'); mx = nt.nodes.new('ShaderNodeMixShader')
-            fade_only = any(k in m.name for k in ('Hair', 'Taper', 'Eye', 'Cornea', 'Teeth', 'Tongue', 'Lash', 'Shoe', 'Sole', 'Laces', 'Nails'))
+            # only his skin becomes the ghost; clothes, hair, eyes, teeth, shoes, nails fade out (one clean layer)
+            fade_only = not m.name.startswith('Std_Skin')
             if fade_only:
                 ghost = tr.outputs[0]
             else:
-                em = nt.nodes.new('ShaderNodeEmission'); em.inputs['Color'].default_value = (0.72, 0.88, 1.0, 1); em.inputs['Strength'].default_value = 0.9
+                em = nt.nodes.new('ShaderNodeEmission'); em.inputs['Color'].default_value = (0.72, 0.88, 1.0, 1); em.inputs['Strength'].default_value = 0.7
                 lw = nt.nodes.new('ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value = 0.35
                 g2 = nt.nodes.new('ShaderNodeMixShader')
-                pw = nt.nodes.new('ShaderNodeMath'); pw.operation = 'POWER'; pw.inputs[1].default_value = 1.6
+                pw = nt.nodes.new('ShaderNodeMath'); pw.operation = 'POWER'; pw.inputs[1].default_value = 2.2
                 nt.links.new(lw.outputs['Facing'], pw.inputs[0])
                 nt.links.new(pw.outputs[0], g2.inputs[0]); nt.links.new(tr.outputs[0], g2.inputs[1]); nt.links.new(em.outputs[0], g2.inputs[2])
                 ghost = g2.outputs[0]
@@ -498,7 +523,7 @@ def setup():
         sc.frame_set(f); J[f] = bone_w(jake, 'CC_Base_Head').translation.copy(); M[f] = bone_w(mj, 'CC_Base_Head').translation.copy()
     head_yaw_to(mj, range(1, NF + 1), lambda f: J[f], max_yaw=65)
     wj = lambda f: 1.0 - pulse(f, fr(2.9), fr(3.3), fr(10.6), fr(11.3))
-    head_yaw_to(jake, range(1, NF + 1), lambda f: M[f], max_yaw=70, weight_fn=wj)
+    head_yaw_to(jake, range(1, NF + 1), lambda f: M[f], max_yaw=45, weight_fn=wj)
     o['look_j'] = eye_rig(jake); o['look_m'] = eye_rig(mj); o['J'] = J; o['M'] = M
     xray_materials(o['jms'], 'xray'); o['xr'] = XRay(jake)
     return o

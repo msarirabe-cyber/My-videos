@@ -32,39 +32,44 @@ def camera_keys(o):
     mouth = lambda f: at(f, lambda: H.bone_w(jake, 'CC_Base_Head') @ o['mouth_local'])
     sc.frame_set(150)
     hip = lambda f: B(f, 'CC_Base_Hip')
-    face_dir = Vector((0.83, 0.56, 0)).normalized()         # standing / bending heading (~124 deg)
-    left = Vector((-face_dir.y, face_dir.x, 0))             # his left
-    mjb = lambda f: M[f] + Vector((0.55, 0.32, 0.26))        # behind MJ's right shoulder (over-the-shoulder on Jake)
+    V = Vector
+    face_dir = V((0.71, 0.70, 0)).normalized()               # standing / bending heading (measured from the hips)
+    left = V((-face_dir.y, face_dir.x, 0))                   # his left (toward +Y: open floor, MJ + table behind him)
+    u = (M[1] - J[1]); u.z = 0; u.normalize()                # Jake -> MJ
+    lat = V((u.y, -u.x, 0))                                  # side of the table the glass is on
+    ots = lambda f: M[f] + u * 0.62 + lat * 0.32 + V((0, 0, 0.12))   # behind MJ, past her left cheek and hair
     k = []
-    # S1 0-1.25 s  FOCUS Jake's face (hiccup 0.22) -> pull back over MJ's shoulder to reveal the date ("date" 0.68)
-    k += [(1, J[1] + Vector((0.40, 0.10, 0.03)), J[1], 24),
-          (8, J[8] + Vector((0.46, 0.12, 0.04)), J[8], 24, eo),
-          (28, mjb(28), J[28] - Vector((0, 0, 0.12)), 26)]
-    # S2 1.2-2.2 s  FOCUS Jake, second hiccup (1.46): push in over her shoulder
-    k += [(44, M[44] + Vector((0.30, 0.22, 0.20)), J[44] - Vector((0, 0, 0.06)), 30),
-          (54, M[54] + Vector((0.27, 0.21, 0.19)), J[54] - Vector((0, 0, 0.07)), 30)]
-    # S3 2.2-3.0 s  FOCUS his hand closing on the glass ("grab a glass of water"): crane down to a macro over the table
-    g62 = G(62); g72 = G(72)
-    k += [(64, g62 + Vector((0.30, 0.04, 0.17)), g62, 30),
-          (74, g72 + Vector((0.34, 0.06, 0.15)), g72, 30)]
-    # S4 3.0-4.9 s  FOCUS his whole body: stands, turns to the open floor, bends upside down -> pull back, low, in front of him
-    h96 = hip(96)
-    k += [(96, h96 + face_dir * 2.1 + Vector((0, 0, -0.22)), h96 + Vector((0, 0, 0.05)), 22),
-          (116, h96 + face_dir * 1.95 + left * 0.18 + Vector((0, 0, -0.25)), h96 + face_dir * 0.3 + Vector((0, 0, -0.2)), 22)]
-    # S5 4.9-7.4 s  FOCUS the glass at his upside-down mouth ("drink from the far side"): push in
-    m136 = mouth(136); m176 = mouth(176)
-    k += [(138, m136 + face_dir * 0.60 + left * 0.30 + Vector((0, 0, 0.02)), m136 - Vector((0, 0, 0.05)), 34),
-          (176, m176 + face_dir * 0.50 + left * 0.25 + Vector((0, 0, 0.01)), m176 - Vector((0, 0, 0.05)), 36)]
-    # S6 7.4-10.9 s  FOCUS inside him (x-ray): throat (swallow 8.16) -> nerve (reset 8.98) -> diaphragm (hiccup 10.5)
+    # S1 0-1.2 s  FOCUS Jake's face (hiccup 0.22) -> pull back past MJ to reveal the date ("date" 0.68)
+    k += [(1, J[1] + u * 0.40 + lat * 0.12 + V((0, 0, 0.03)), J[1], 24),
+          (8, J[8] + u * 0.46 + lat * 0.14 + V((0, 0, 0.04)), J[8], 24, eo),
+          (28, ots(28), J[28] - V((0, 0, 0.22)), 26)]
+    # S2 1.2-2.3 s  FOCUS Jake, second hiccup (1.46) - his hand by the glass: slow push over her shoulder
+    k += [(44, ots(44) + (J[44] - ots(44)) * 0.10, J[44] - V((0, 0, 0.26)), 28),
+          (54, ots(54) + (J[54] - ots(54)) * 0.18, J[54] - V((0, 0, 0.28)), 28)]
+    # S3 2.4-3.2 s  FOCUS his hand closing on the glass ("grab a glass of water"): drop to a macro from MJ's side
+    g62 = G(62); g74 = G(74)
+    k += [(64, g62 + u * 0.30 + lat * 0.06 + V((0, 0, 0.11)), g62, 32),
+          (74, G(70) + lat * 0.85 + u * 0.30 + V((0, 0, 0.48)), hip(74) + V((0, 0, 0.25)), 26)]
+    # S4 3.3-5.1 s  FOCUS his whole body: stands, bends over, upside down -> pull back and crane around to a 3/4 front wide
+    h96 = hip(96); m110 = mouth(110)
+    k += [(87, V((-2.88, -5.95, 1.45)), hip(87) + V((0, 0, 0.10)), 24),
+          (100, h96 + face_dir * 1.60 + left * 0.90 + V((0, 0, 0.20)), h96 + face_dir * 0.2 + V((0, 0, -0.2)), 24),
+          (122, h96 + face_dir * 1.45 + left * 0.90 + V((0, 0, 0.10)), (h96 + m110) * 0.5, 24)]
+    # S5 5.4-7.4 s  FOCUS the glass at his upside-down mouth ("drink from the far side"): push in
+    m138 = mouth(138); m176 = mouth(176)
+    k += [(140, m138 + left * 0.55 + face_dir * 0.30 + V((0, 0, 0.06)), m138 - V((0, 0, 0.03)), 34),
+          (178, m176 + left * 0.42 + face_dir * 0.24 + V((0, 0, 0.05)), m176 - V((0, 0, 0.03)), 38)]
+    # S6 7.7-10.9 s  FOCUS inside him (x-ray): throat (swallow 8.16) -> nerve (reset 8.98) -> diaphragm (hiccup 10.5)
     n196 = B(196, 'CC_Base_NeckTwist01'); c214 = B(214, 'CC_Base_Spine02'); d240 = B(240, 'CC_Base_Spine01')
-    k += [(196, n196 + left * 0.95 + face_dir * 0.15 + Vector((0, 0, 0.12)), n196, 34),
-          (216, c214 + left * 0.95 + face_dir * 0.1 + Vector((0, 0, 0.12)), c214, 34),
-          (242, d240 + left * 0.92 + Vector((0, 0, 0.14)), d240, 34),
-          (256, d240 + left * 0.98 + Vector((0, 0, 0.16)), d240 + Vector((0, 0, 0.04)), 33)]
-    # S7 10.9-14.5 s  FOCUS the date again ("continue your date"): around his front, back over MJ's shoulder (bookend), push in
-    k += [(274, J[274] + face_dir * 1.4 + left * 0.2 + Vector((0, 0, -0.1)), J[274] - Vector((0, 0, 0.1)), 26),
-          (298, mjb(298) + Vector((0.05, 0.05, 0.08)), J[298] - Vector((0, 0, 0.16)), 26),
-          (NF, mjb(NF) + (J[NF] - mjb(NF)) * 0.18, J[NF] - Vector((0, 0, 0.1)), 30, lambda u: u)]
+    sd = (left * 0.80 + face_dir * 0.60).normalized()
+    k += [(198, n196 + sd * 1.15 + V((0, 0, 0.12)), n196 + face_dir * 0.10, 32),
+          (220, (n196 + c214) * 0.5 + sd * 1.55 + V((0, 0, 0.14)), (n196 + c214) * 0.5 + face_dir * 0.12, 30),
+          (240, (c214 + d240) * 0.5 + sd * 1.75 + V((0, 0, 0.20)), (c214 + d240) * 0.5 + face_dir * 0.12 + V((0, 0, 0.05)), 30),
+          (258, B(258, 'CC_Base_Spine02') + sd * 1.70 + V((0, 0, 0.10)), B(258, 'CC_Base_Spine02'), 28)]
+    # S7 11.0-14.5 s  FOCUS the date again ("continue your date"): pull back to both of them, then slow push in
+    mid = (J[300] + M[300]) * 0.5; vd = V((-0.10, 1.0, 0)).normalized()
+    k += [(284, mid + vd * 2.45 + V((0, 0, 0.05)), mid - V((0, 0, 0.06)), 22),
+          (NF, mid + vd * 2.05 + V((0, 0, 0.04)), mid + V((0, 0, 0.02)), 24, lambda u: u)]
     return k
 
 
