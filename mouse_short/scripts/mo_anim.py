@@ -47,6 +47,15 @@ for o in arm.children_recursive:
     if o.name not in chars.objects:
         for uc in list(o.users_collection): uc.objects.unlink(o)
         chars.objects.link(o)
+# patient's shirt: muted blue (the white mouse must stand out on his chest)
+for o in ms:
+    if 'Shirt' not in o.name: continue
+    for s_ in o.material_slots:
+        m = s_.material; b_ = next((x for x in m.node_tree.nodes if x.type == 'BSDF_PRINCIPLED'), None)
+        if not b_ or not b_.inputs['Base Color'].links: continue
+        src = b_.inputs['Base Color'].links[0].from_socket
+        mx = m.node_tree.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs['Factor'].default_value = 1
+        m.node_tree.links.new(src, mx.inputs[6]); mx.inputs[7].default_value = (0.30, 0.42, 0.62, 1); m.node_tree.links.new(mx.outputs[2], b_.inputs['Base Color'])
 seq = mocap.Sequence(fps=FPS); seq.add('lay_down', start=12.3, end=13.3, speed=0.075)   # lying still (last second of CMU 111_12, slowed to ~13 s)
 res = mocap.apply(arm, seq, start_frame=1, at=(0, -3), heading=0, plant_feet=False, fix_arm_collisions=False)
 for fc in arm.animation_data.action.fcurves:          # smooth the slowed clip (no steps, no jitter)
@@ -102,7 +111,7 @@ print('FRONT', FRONT, 'HEAD', HEAD, 'MOUTH', MOUTH)
 
 # ------------------------------------------------------------------ organs (X-ray only)
 org = S.coll('organs')
-eso_m = S.organ_mat('esophagus', (0.85, 0.35, 0.38), a=0.55); sto_m = S.organ_mat('stomach', (0.9, 0.42, 0.42), a=0.6)
+eso_m = S.organ_mat('esophagus', (0.85, 0.35, 0.38), a=0.45); sto_m = S.organ_mat('stomach', (0.9, 0.42, 0.42), a=0.35)
 THROAT = depth(MOUTH_IN + DN * 0.07, 0.45)
 E_PTS = [MOUTH_IN, THROAT, depth(NECK + DN * 0.03, 0.5), depth(SP2, 0.5), depth(SP1 - DN * 0.06 + L * 0.03, 0.4)]
 CARDIA = E_PTS[-1]
@@ -111,7 +120,7 @@ sto = S.stomach(org, (CARDIA, DN, -L, FRONT), sto_m)
 STO_C = CARDIA + DN * 0.09 + L * 0.045
 # stomach heaves at "throw up" (pivot at the cardia) - scale pulses, then settles
 piv_e = S.link(bpy.data.objects.new('sto_pivot', None), org); piv_e.location = CARDIA
-sto.parent = piv_e; sto.matrix_parent_inverse = piv_e.matrix_world.inverted()
+bpy.context.view_layer.update(); sto.parent = piv_e; sto.matrix_parent_inverse = piv_e.matrix_world.inverted()
 for t, s in ((2.55, 1.0), (2.8, 1.16), (3.0, 0.94), (3.2, 1.13), (3.42, 0.97), (3.65, 1.0)):
     piv_e.scale = (s, s, s); piv_e.keyframe_insert('scale', frame=fr(t))
 for o in (eso, sto):           # organs only exist in the X-ray
@@ -144,22 +153,37 @@ for o in room.children_recursive:               # small furniture where she stan
     if (hi_ - lo_).length < 2.6 and lo_.x < DOC_AT.x + 0.5 and hi_.x > DOC_AT.x - 0.5 and lo_.y < DOC_AT.y + 0.5 and hi_.y > DOC_AT.y - 0.5 and lo_.z < ER_FLOOR + 1.7:
         o.hide_render = True; print('hid furniture', o.name)
 
-# ------------------------------------------------------------------ doctor (MJ, clothes recoloured teal)
-droot, darm, dms = load_cc.load(f'{S.ROOT}/assets/characters/cc_cast/mj/source/MJ.fbx', 1.68, tuple(DOC_AT))
+# ------------------------------------------------------------------ doctor: a second, re-dressed copy of Jake (owner's choice after MJ's
+# rig failed the human-look review): teal scrubs (shirt + trousers), white shoes, dark hair
+droot, darm, dms = load_cc.load(f'{S.ROOT}/assets/characters/cc_cast/jake/source/Jake.fbx', 1.80, tuple(DOC_AT))
 for o in [darm] + list(darm.children_recursive):
     for uc in list(o.users_collection): uc.objects.unlink(o)
     er.objects.link(o)
-SCRUB = (0.10, 0.42, 0.45)
+SCRUB = (0.07, 0.36, 0.40)
 for o in dms:
     for s_ in o.material_slots:
         m = s_.material
         if not m or not m.use_nodes: continue
-        if not any(k in o.name for k in ('Top_', 'Skirt', 'Panties', 'Boot')): continue      # clothes only (her hair is 'model:Mesh')
+        if m.users > 1:
+            m = m.copy(); s_.material = m
         b_ = next((x for x in m.node_tree.nodes if x.type == 'BSDF_PRINCIPLED'), None)
         if not b_: continue
-        lk = b_.inputs['Base Color'].links
-        if lk: m.node_tree.links.remove(lk[0])
-        b_.inputs['Base Color'].default_value = (*(SCRUB if 'Boot' not in o.name else (0.85, 0.85, 0.85)), 1)
+        bc = b_.inputs['Base Color']
+        if any(k in o.name for k in ('Shirt', 'Pants', 'shoes')):
+            col = SCRUB if 'shoes' not in o.name else (0.85, 0.86, 0.88)
+            src = bc.links[0].from_socket if (bc.links and 'Shirt' in o.name) else None
+            if bc.links and src is None: m.node_tree.links.remove(bc.links[0])
+            if src is not None:        # keep the shirt texture's folds, change its colour
+                bw = m.node_tree.nodes.new('ShaderNodeRGBToBW'); m.node_tree.links.new(src, bw.inputs[0])
+                mx = m.node_tree.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs['Factor'].default_value = 1
+                m.node_tree.links.new(bw.outputs[0], mx.inputs[6]); mx.inputs[7].default_value = (*[c * 1.15 for c in col], 1)
+                m.node_tree.links.new(mx.outputs[2], bc)
+            else: bc.default_value = (*col, 1)
+        elif 'Hair' in o.name and bc.links:
+            src = bc.links[0].from_socket
+            mx = m.node_tree.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs['Factor'].default_value = 1
+            m.node_tree.links.new(src, mx.inputs[6]); mx.inputs[7].default_value = (0.22, 0.16, 0.12, 1)
+            m.node_tree.links.new(mx.outputs[2], bc)
 # body: calm standing idle the whole time (CMU 113_21), feet planted on the floor
 dseq = mocap.Sequence(fps=FPS)
 dseq.add('idle_still', start=0.0, end=8.0)
@@ -222,6 +246,30 @@ for fc in darm.animation_data.action.fcurves:           # 7-frame smoothing (ste
     sm = np.convolve(np.pad(v, 3, mode='edge'), K, mode='valid')
     for k, x in zip(kp, sm): k.co[1] = x; k.handle_left[1] = x; k.handle_right[1] = x
     fc.update()
+# posture: head, neck and spine upright - no sideways lean, head nod limited to +/-8 deg (UPDATES 2026-11-27 A1)
+def upright_cc(rig, names=('CC_Base_Waist', 'CC_Base_Spine01', 'CC_Base_Spine02', 'CC_Base_NeckTwist01', 'CC_Base_NeckTwist02', 'CC_Base_Head'), nod=8.0):
+    bones = rig.data.bones
+    up = (bones['CC_Base_Head'].head_local - bones['CC_Base_Hip'].head_local).normalized()
+    lat = (bones['CC_Base_L_Upperarm'].head_local - bones['CC_Base_R_Upperarm'].head_local).normalized()
+    fwd = up.cross(lat).normalized()
+    act = rig.animation_data.action
+    for nm in names:
+        if nm not in bones: continue
+        R = bones[nm].matrix_local.to_3x3()
+        f_l = R.transposed() @ fwd; l_l = R.transposed() @ lat
+        dp = f'pose.bones["{nm}"].rotation_quaternion'
+        fc = [act.fcurves.find(dp, index=i) for i in range(4)]
+        if any(x is None for x in fc): continue
+        for k in range(len(fc[0].keyframe_points)):
+            q = Quaternion([x.keyframe_points[k].co[1] for x in fc])
+            ax, ang = q.to_axis_angle(); rv = ax * ang
+            rv = rv - f_l * rv.dot(f_l)                                    # no sideways lean
+            c = rv.dot(l_l); lim = math.radians(nod)
+            rv = rv - l_l * (c - max(-lim, min(lim, c)))                   # nod clamped
+            q2 = Quaternion(rv.normalized(), rv.length) if rv.length > 1e-8 else Quaternion()
+            for i, x in enumerate(fc): x.keyframe_points[k].co[1] = q2[i]; x.keyframe_points[k].handle_left[1] = q2[i]; x.keyframe_points[k].handle_right[1] = q2[i]
+        for x in fc: x.update()
+upright_cc(darm)
 def dpos(name, f): sc.frame_set(f); return darm.matrix_world @ darm.pose.bones[name].head
 def axis_toward(rig, bone, fwd):
     M2 = (rig.matrix_world @ rig.pose.bones[bone].matrix).to_3x3().normalized()
@@ -238,6 +286,13 @@ DFWD = (MOUTH - dpos('CC_Base_Head', fr(7.5))).normalized()
 for e in ('CC_Base_L_Eye', 'CC_Base_R_Eye'):
     c = darm.pose.bones[e].constraints.new('DAMPED_TRACK'); c.target = mt; c.track_axis = axis_toward(darm, e, DFWD); c.influence = 0.6
     eye_limit(darm, e)
+# head turns (yaw only, locked to the head's up axis) toward his face
+hb_ = darm.pose.bones['CC_Base_Head']
+Mh_ = (darm.matrix_world @ hb_.matrix).to_3x3().normalized()
+upk = max(('LOCK_X', 0), ('LOCK_Y', 1), ('LOCK_Z', 2), key=lambda k: abs(Mh_.col[k[1]].dot(Vector((0, 0, 1)))))
+lt_ = hb_.constraints.new('LOCKED_TRACK'); lt_.target = mt; lt_.lock_axis = upk[0]
+lt_.track_axis = axis_toward(darm, 'CC_Base_Head', DFWD).replace('TRACK_NEGATIVE_', 'TRACK_NEGATIVE_')
+for f, v in ((1, 0.0), (fr(4.8), 0.0), (fr(5.6), 0.7), (END, 0.7)): lt_.influence = v; lt_.keyframe_insert('influence', frame=f)
 
 # ------------------------------------------------------------------ endoscope tube: L hand -> R hand -> arc -> mouth -> throat -> stomach
 GF = fr(7.0); sc.frame_set(GF); bpy.context.view_layer.update()
@@ -311,8 +366,8 @@ strip(macts['idol'], fr(2.0), fr(9.6))                     # sits curled in the 
 strip(macts['idol'], fr(9.6), END + 5)                     # clings to the tube, then sits on his chest
 # every frame keyed from sampled paths (no constraints): path 1 = up his chest, over the chin, into the mouth,
 # down the esophagus into the stomach; then it clings behind the tube tip on the way out; then hops onto his chest.
-P1 = [surf(SP1 + DN * 0.02 - L * 0.06) + FRONT * 0.006, surf(SP2 - L * 0.02) + FRONT * 0.006, surf(NECK - DN * 0.02) + FRONT * 0.01,
-      surf(MOUTH_IN + DN * 0.05) + FRONT * 0.01, MOUTH + FRONT * 0.01, MOUTH_IN] + E_PTS[1:] + [STO_C]
+P1 = [surf(SP1 + DN * 0.02 - L * 0.06) + FRONT * 0.02, surf(SP2 - L * 0.02) + FRONT * 0.02, surf(NECK - DN * 0.02) + FRONT * 0.02,
+      surf(MOUTH_IN + DN * 0.05) + FRONT * 0.015, MOUTH + FRONT * 0.01, MOUTH_IN] + E_PTS[1:] + [STO_C]
 MP = catmull([Vector(p) for p in P1])
 ml = np.cumsum([0] + [(MP[i + 1] - MP[i]).length for i in range(len(MP) - 1)]); ML = ml[-1]
 def mfrac(p): i = int(np.argmin([(q - p).length for q in MP])); return ml[i] / ML
@@ -329,7 +384,7 @@ def interp(keys, f):
 M1 = [(0.0, 0.0), (0.9, mfrac(P1[3])), (1.3, mfrac(MOUTH_IN)), (2.15, 1.0), (2.7, 1.0), (2.85, 0.955), (3.05, 0.995), (3.25, 0.96), (3.5, 1.0)]
 TPc = tube_lens
 M2 = [(t, v - 0.012) for t, v in key_t[3:7]]
-CHEST = surf(SP2 + DN * 0.04) + FRONT * 0.015
+CHEST = surf(SP2 + DN * 0.04) + FRONT * 0.02
 def q_from(fwd, up):          # mouse nose = -Y along fwd, back = +Z along up
     fwd = fwd.normalized(); up = (up - fwd * up.dot(fwd)).normalized()
     x = (-fwd).cross(up); return Matrix((x, -fwd, up)).transposed().to_quaternion()
@@ -451,8 +506,8 @@ def mpos(t):
 SIDE = Vector((0, -1, 0))                       # camera side (in front of the sofa)
 DOC = dpos('CC_Base_Head', fr(7.2)); DHAND = rgrip(fr(7.8))
 CAMK = [
-    (-8, MOUTH + FRONT * 0.24 + SIDE * 0.42 + DN * 0.16, (mpos(0) * 0.5 + MOUTH * 0.5), 24),
-    (1, MOUTH + FRONT * 0.22 + SIDE * 0.38 + DN * 0.14, (mpos(0) * 0.5 + MOUTH * 0.5), 24),        # tight on his sleeping face, the mouse already running up his chest
+    (-8, MOUTH + FRONT * 0.50 + SIDE * 0.38 + DN * 0.30, (mpos(0) * 0.5 + MOUTH * 0.5), 24),
+    (1, MOUTH + FRONT * 0.46 + SIDE * 0.35 + DN * 0.27, (mpos(0) * 0.5 + MOUTH * 0.5), 24),        # tight on his sleeping face, the mouse already running up his chest
     (fr(1.0), MOUTH + FRONT * 0.17 + SIDE * 0.27 + DN * 0.07, (mpos(1.0) + MOUTH) / 2, 26),          # push in as it reaches his mouth
     (fr(1.7), THROAT + FRONT * 0.30 + SIDE * 0.17, (MOUTH_IN + SP2) / 2, 26),                          # X-ray: follow it down the throat
     (fr(2.4), STO_C + FRONT * 0.34 + SIDE * 0.16 - DN * 0.04, STO_C, 28),                              # to the stomach
@@ -474,6 +529,70 @@ sc.frame_set(1)
 # ------------------------------------------------------------------ modes
 if os.environ.get('SAVE'):
     bpy.ops.wm.save_as_mainfile(filepath=os.environ['SAVE'])
+if os.environ.get('SCAN'):
+    from mathutils.bvhtree import BVHTree
+    rep = {'frames': 0, 'flagged': [], 'checks': {}, 'notes': []}; cnt = rep['checks']
+    def flag(f, msg, key): rep['flagged'].append([f, msg]); cnt[key] = cnt.get(key, 0) + 1
+    ER0 = fr(4.75)
+    # 1) mocap.check: joint limits, self-intersection, floor, props (doctor vs the bed; Jake lying)
+    for nm, rig, rr, obs in (('doctor', darm, dres, [bedm]), ('jake', arm, res, [])):
+        try:
+            r = mocap.check(rig, rr, obstacles=obs, every=2, verbose=False)
+            rep[f'check_{nm}'] = {k: (v if isinstance(v, (int, float, str)) else str(v)[:400]) for k, v in r.items()} if isinstance(r, dict) else str(r)[:800]
+        except Exception as ex:
+            rep[f'check_{nm}'] = f'error {ex}'
+    # 2) heights (standing doctor at frame 1, before any action)
+    sc.frame_set(1); lo_, hi_ = S.bounds(dms); rep['doctor_height_m'] = round(hi_.z - lo_.z, 3)
+    rep['jake_length_m'] = round((S.bounds(ms)[1] - S.bounds(ms)[0]).length, 3)
+    # 3) per frame: feet on the floor / no slide (doctor), camera not inside a body, mouse resting on the chest, jitter
+    prev = {}; acc = {}
+    dfeet = [o for o in dms if 'shoes' in o.name]
+    def low_pts(objs):
+        dg_ = bpy.context.evaluated_depsgraph_get(); pts = []
+        for o in objs:
+            oe = o.evaluated_get(dg_); me = oe.to_mesh(); pts += [oe.matrix_world @ v.co for v in me.vertices]; oe.to_mesh_clear()
+        return pts
+    track = {'cam': lambda: cam.matrix_world.translation.copy(), 'doc_head': lambda: darm.matrix_world @ darm.pose.bones['CC_Base_Head'].head,
+             'doc_Rhand': lambda: darm.matrix_world @ darm.pose.bones['CC_Base_R_Hand'].head, 'doc_Lhand': lambda: darm.matrix_world @ darm.pose.bones['CC_Base_L_Hand'].head,
+             'jake_head': lambda: arm.matrix_world @ arm.pose.bones['CC_Base_Head'].head}
+    hist = {k: [] for k in track}; foot_hist = []
+    for f in range(F0, F1 + 1):
+        sc.frame_set(f); rep['frames'] += 1
+        for k, fn in track.items(): hist[k].append(fn())
+        if f >= ER0:
+            P_ = low_pts(dfeet); zmin = min(p.z for p in P_)
+            if zmin < ER_FLOOR - 0.01: flag(f, f'doctor shoe {1000*(zmin-ER_FLOOR):.0f} mm into the floor', 'feet_floor')
+            if zmin > ER_FLOOR + 0.01: flag(f, f'doctor shoes float {1000*(zmin-ER_FLOOR):.0f} mm', 'feet_floor')
+            for sd in ('L', 'R'):
+                fp = darm.matrix_world @ darm.pose.bones[f'CC_Base_{sd}_Foot'].head
+                foot_hist.append((f, sd, fp))
+        cp = cam.matrix_world.translation
+        for nm, objs in (('jake', [o for o in ms if 'Body' in o.name or 'Shirt' in o.name]), ('doctor', [o for o in dms if 'Body' in o.name or 'Shirt' in o.name])):
+            if nm == 'doctor' and f < ER0: continue
+            dg_ = bpy.context.evaluated_depsgraph_get()
+            for o in objs:
+                bv = BVHTree.FromObject(o, dg_); n_ = bv.find_nearest(o.matrix_world.inverted() @ cp)
+                if n_[0] is not None and n_[3] < 0.02: flag(f, f'camera within 2 cm of {nm} {o.name}', 'camera_inside')
+        if f >= fr(10.9):
+            mp = low_pts(mms); mz = min((p - CHEST).dot(FRONT) for p in mp)
+            if mz < -0.004: flag(f, f'mouse {1000*mz:.0f} mm into his chest', 'mouse_contact')
+            if mz > 0.01: flag(f, f'mouse floats {1000*mz:.0f} mm over his chest', 'mouse_contact')
+    for sd in ('L', 'R'):              # sliding: planted foot (low, slow) moving > 1 cm
+        fh = [(f, p) for f, s_, p in foot_hist if s_ == sd]
+        for (f1, p1), (f2, p2) in zip(fh, fh[1:]):
+            if p2.z < ER_FLOOR + 0.12 and p1.z < ER_FLOOR + 0.12:
+                d = ((p2 - p1).to_2d()).length
+                if d > 0.01: flag(f2, f'doctor {sd} foot slides {1000*d:.0f} mm', 'foot_slide')
+    for k, h in hist.items():          # jitter: 2nd difference of position > 2 mm (the camera may accelerate on purpose: limit 6 mm)
+        lim = 0.006 if k == 'cam' else 0.002; worst = 0
+        for i in range(1, len(h) - 1):
+            a_ = (h[i + 1] - 2 * h[i] + h[i - 1]).length; worst = max(worst, a_)
+            if a_ > lim: flag(F0 + i, f'jitter {k} {1000*a_:.1f} mm', 'jitter')
+        rep.setdefault('jitter_max_mm', {})[k] = round(1000 * worst, 2)
+    rep['notes'].append('mouse inside his body 1.25-10.4 s is intended (X-ray story)')
+    json.dump(rep, open(os.environ['SCAN'], 'w'), indent=1, default=str)
+    print('SCAN frames', rep['frames'], 'flagged', len(rep['flagged']), cnt)
+    os._exit(0)
 if os.environ.get('STILLS'):
     os.makedirs(OUT, exist_ok=True)
     def shot(name, f, loc=None, tgt=None, lens=None):
@@ -493,6 +612,12 @@ if os.environ.get('STILLS'):
             shot(f'doc_hands_{f}', f, rh + Vector((0.15, 0.55, 0.25)), rh + Vector((0, -0.1, 0)), 30)
             shot(f'doc_body_{f}', f, DOC_AT + Vector((1.9, 0.5, 1.2)), DOC_AT + Vector((0, 0.2, 0.9)), 24)
             shot(f'doc_feet_{f}', f, DOC_AT + Vector((0.9, -1.0, 0.25)), DOC_AT + Vector((0, 0, 0.1)), 30)
+    if os.environ.get('MO'):
+        sc.frame_set(fr(0.3)); bpy.context.view_layer.update(); print('MOUSE', mctrl.matrix_world.translation, 'P1_0', P1[0], 'surfacegap', (mctrl.matrix_world.translation - surf(mctrl.matrix_world.translation)).dot(FRONT))
+        shot('m_top', fr(0.3), mctrl.matrix_world.translation + FRONT * 0.6 + SIDE * 0.15, mctrl.matrix_world.translation, 30)
+    if os.environ.get('STO'):
+        sc.frame_set(fr(3.0)); print('STO', [round(x, 3) for x in S.bounds([sto])[0]], [round(x, 3) for x in S.bounds([sto])[1]], 'STO_C', STO_C, 'hide', sto.hide_render, sto.hide_viewport, 'CARDIA', CARDIA)
+        shot('s_wide', fr(3.0), STO_C + FRONT * 0.7 + SIDE * 0.2, STO_C, 30)
     if os.environ.get('TOP'):
         c0 = Vector((BODY_X, BODY_Y, ER_FLOOR))
         shot('k_er_top', fr(7.0), c0 + Vector((0.01, 0, 6)), c0, 16)
