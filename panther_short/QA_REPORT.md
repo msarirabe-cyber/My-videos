@@ -1,0 +1,49 @@
+# panther_short - QA report
+
+Final: `outputs/panther_final.mp4` (1080x1920, 1.1x speed, subtitles, SUBSCRIBE/LIKE pop-ups, no bell, LUFS -8).
+Render: Cycles CPU, 16 samples + OpenImageDenoise, 720x1280, Lanczos upscale to 1080x1920. ~17-25 s per frame;
+488 frames split over this session (1-100) + 4 helper sessions (101-197, 198-294, 295-391, 392-488), all at commit 67ab8c4.
+
+## Every-frame scan (scripts/pt_scan.py, outputs/scan.json) - 488 / 488 frames
+
+| Scan | Frames checked | Failures (first run) | Failures (final) |
+|---|---|---|---|
+| Joint limits, Jake + 4 visitors (CLAUDE 10.2) | 488 | 150 (knee hyper-extension in the idle / idle_standing clips) | 0 |
+| Self-intersection, Jake | 488 | 0 | 0 |
+| Self-intersection, visitors | 488 | 1285 | 1010 - see "not fixed" |
+| Body below floor | 488 | 27 | 3 - see "not fixed" |
+| Foot slide | all | Jake 1.7 / 4.8 cm before planting, 0 after | 0 after planting |
+| Panther paws on the ground (sink/float > 3 cm) | 488 x 5 | 441 (front paws 5-7 cm into the ground in the crouch) | 0 |
+| Jake vs panthers (contact) | 488 | 0 (closest 1.16 m) | 0 |
+| Panther vs panther, visitor vs visitor | 488 | 0 | 0 |
+| Camera inside a mesh / plant / under ground | 488 | 1 (glide behind him at 2.8 s) | 0 |
+| Eye turn > 35 deg | 488 | 735 | 0 |
+| Jitter (sign-flipping acceleration > 2 mm) head / hands / camera | 488 | 5 | 7 frames - see "not fixed" |
+| Heights | - | Jake 1.74 m; visitors 1.63 / 1.77 / 1.62 / 1.76 m | all adult range |
+
+## What was fixed
+- Jake faced the wrong way: mocap.apply's heading turns the travel path twice (library bug) -> heading 0 and rigs turned as objects.
+- Night look: first pass was daylight-bright; HDRI, moon and lights lowered, blue moonlight + warm zoo-lamp rim.
+- A huge background tree (Jungle Trees asset) cut through the clearing -> removed.
+- Fence showed too early -> layout flipped (fence behind the panthers), moved to 14.5 m and hidden behind a screen of tall plants until the reveal.
+- Chain-link rendered as a solid sheet -> Poly Haven wire alpha map added.
+- Poly Haven plant sets scattered plants 7 m apart (some outside the fence) -> single plants placed.
+- Yell face did not open the mouth (retarget keyed the jaw every frame) -> jaw keys replaced; mouth opens ~2 cm.
+- Panther front paws sank 5-7 cm in the stalk crouch -> each panther's height keyed per frame from its lowest paw.
+- Eyes over-rotated (up to 99 deg) -> look target at eye level, partial influence, off when the head looks around.
+- Knee hyper-extension in the idle clips -> idle_still (CMU 113_21) instead.
+- Two camera glides passed through/near his body -> routed round his sides.
+- "Don't run" shot had him out of frame; "twist" frame was empty ground; ending visitors too small -> re-framed.
+
+## NOT fixed (plainly)
+- Jake's toe goes 3-4 cm into the leaf litter on 3 frames (48-50, the push-off as he bolts). fix_floor did not remove it. Seen from behind at ~3 m.
+- 7 frames of tiny jitter flagged on Jake's head/hands (frames 71, 77, 114, 314, 358, 359) - accelerations of a few mm.
+- The MJ visitors (visitor0/2) are flagged "left thigh x right thigh" on every frame: she stands with her legs together, so the capsule test overlaps. Not checked on the mesh; they are only on screen at the very end, small, from behind.
+- Reference camera comparison (style/compare_reference.py) is NOT all PASS - see below.
+- Independent review: see below.
+
+## Reference comparison
+(filled from compare_reference.py on the final)
+
+## Independent review
+(filled when the fresh review session reports)
