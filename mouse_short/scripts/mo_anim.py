@@ -311,7 +311,12 @@ hb_ = darm.pose.bones['CC_Base_Head']
 Mh_ = (darm.matrix_world @ hb_.matrix).to_3x3().normalized()
 upk = max(('LOCK_X', 0), ('LOCK_Y', 1), ('LOCK_Z', 2), key=lambda k: abs(Mh_.col[k[1]].dot(Vector((0, 0, 1)))))
 lt_ = hb_.constraints.new('LOCKED_TRACK'); lt_.target = mt; lt_.lock_axis = upk[0]
-lt_.track_axis = axis_toward(darm, 'CC_Base_Head', DFWD).replace('TRACK_NEGATIVE_', 'TRACK_NEGATIVE_')
+DH_ = DFWD.copy(); DH_.z = 0; DH_.normalize()
+sc.frame_set(1); bpy.context.view_layer.update()
+FWD0 = (darm.matrix_world @ darm.pose.bones['CC_Base_Head'].tail - darm.matrix_world @ darm.pose.bones['CC_Base_Head'].head)
+# the head's face direction at rest = the doctor's heading (190 deg: facing +Y, a little toward -X)
+FACE0 = Vector((math.sin(math.radians(190)) * -1, -math.cos(math.radians(190)), 0)).normalized()
+lt_.track_axis = axis_toward(darm, 'CC_Base_Head', FACE0)
 for f, v in ((1, 0.0), (fr(4.8), 0.0), (fr(5.6), 0.7), (END, 0.7)): lt_.influence = v; lt_.keyframe_insert('influence', frame=f)
 
 # ------------------------------------------------------------------ endoscope tube: L hand -> R hand -> arc -> mouth -> throat -> stomach
@@ -657,6 +662,10 @@ if os.environ.get('STILLS'):
     for nm, t in (('a_open', 0.3), ('b_mouth', 1.1), ('c_throat', 1.8), ('d_stomach', 3.0), ('e_er', 6.4), ('f_doctor', 7.6), ('g_tube', 8.4), ('h_xray', 9.3), ('i_out', 10.2), ('j_pet', 11.6)):
         if os.environ.get('ONLY') and nm[0] not in os.environ['ONLY']: continue
         shot(nm, fr(t))
+    if os.environ.get('HEADCHK'):
+        for t in (6.0, 7.2, 8.0):
+            f = fr(t); sc.frame_set(f); hd_ = darm.matrix_world @ darm.pose.bones['CC_Base_Head'].head
+            shot(f'hc_{f}', f, hd_ + Vector((0.9, 1.6, 0.3)), hd_ + Vector((0.2, 0.3, -0.3)), 28)
     if os.environ.get('DOC'):
         for f in (fr(6.0), fr(7.5), fr(10.2)):
             sc.frame_set(f); bpy.context.view_layer.update()
