@@ -127,36 +127,95 @@ bc = (blo + bhi) / 2
 bed.location += Vector((BODY_X + 0.20 - bc.x, BODY_Y - bc.y, S.SEAT_Z - btop))
 bpy.context.view_layer.update()
 blo, bhi = S.bounds([bedm]); ER_FLOOR = blo.z
-# room around the bed: centre it on the bed, floor level with the bed's wheels
-klo, khi = S.bounds([o for o in room.children_recursive if o.type == 'MESH' and 'Main_5m' in o.name] or [o for o in room.children_recursive if o.type == 'MESH'][:1])
-room.location += Vector((BODY_X + 0.4 - (klo.x + khi.x) / 2, BODY_Y + 0.1 - (klo.y + khi.y) / 2, ER_FLOOR - klo.z))
+# room around the bed; its floor (Main_4m_0) level with the bed's wheels
+klo, khi = S.bounds([o for o in room.children_recursive if o.type == 'MESH' and 'Main_5m' in o.name])
+flo, fhi = S.bounds([o for o in room.children_recursive if o.type == 'MESH' and 'Main_4m_0' in o.name])
+room.location += Vector((BODY_X + 0.4 - (klo.x + khi.x) / 2, BODY_Y + 0.1 - (klo.y + khi.y) / 2, ER_FLOOR - fhi.z))
 bpy.context.view_layer.update()
 print('ER floor', ER_FLOOR, 'bed', blo, bhi, 'top', btop)
+# the doctor stands on the floor at the head end of his bed, 30 cm from its side, facing his face
+DOC_AT = Vector((HEAD.x + 0.12, blo.y - 0.32, ER_FLOOR))
+def wbb(o):
+    ws = [o.matrix_world @ Vector(c) for c in o.bound_box]
+    return Vector([min(w[i] for w in ws) for i in range(3)]), Vector([max(w[i] for w in ws) for i in range(3)])
+for o in room.children_recursive:               # small furniture where she stands is moved out (hidden)
+    if o.type != 'MESH' or o.hide_render: continue
+    lo_, hi_ = wbb(o)
+    if (hi_ - lo_).length < 2.6 and lo_.x < DOC_AT.x + 0.5 and hi_.x > DOC_AT.x - 0.5 and lo_.y < DOC_AT.y + 0.5 and hi_.y > DOC_AT.y - 0.5 and lo_.z < ER_FLOOR + 1.7:
+        o.hide_render = True; print('hid furniture', o.name)
 
-# ------------------------------------------------------------------ doctor (MJ in scrubs)
-droot, darm, dms = load_cc.load(f'{S.ROOT}/assets/characters/cc_cast/mj/source/MJ.fbx', 1.68, (BODY_X - 0.95, BODY_Y - 0.72, ER_FLOOR))
+# ------------------------------------------------------------------ doctor (MJ, clothes recoloured teal)
+droot, darm, dms = load_cc.load(f'{S.ROOT}/assets/characters/cc_cast/mj/source/MJ.fbx', 1.68, tuple(DOC_AT))
 for o in [darm] + list(darm.children_recursive):
     for uc in list(o.users_collection): uc.objects.unlink(o)
     er.objects.link(o)
 SCRUB = (0.10, 0.42, 0.45)
 for o in dms:
-    for s in o.material_slots:
-        m = s.material
+    for s_ in o.material_slots:
+        m = s_.material
         if not m or not m.use_nodes: continue
-        n = m.name.lower()
         if not any(k in o.name for k in ('Top_', 'Skirt', 'Panties', 'Boot')): continue      # clothes only (her hair is 'model:Mesh')
-        b = next((x for x in m.node_tree.nodes if x.type == 'BSDF_PRINCIPLED'), None)
-        if not b: continue
-        lk = b.inputs['Base Color'].links
+        b_ = next((x for x in m.node_tree.nodes if x.type == 'BSDF_PRINCIPLED'), None)
+        if not b_: continue
+        lk = b_.inputs['Base Color'].links
         if lk: m.node_tree.links.remove(lk[0])
-        sh = SCRUB if 'Boot' not in o.name else (0.85, 0.85, 0.85)
-        b.inputs['Base Color'].default_value = (*sh, 1)
+        b_.inputs['Base Color'].default_value = (*(SCRUB if 'Boot' not in o.name else (0.85, 0.85, 0.85)), 1)
+# body: calm standing idle the whole time (CMU 113_21), feet planted on the floor
 dseq = mocap.Sequence(fps=FPS)
-dseq.add('idle_still', start=0.0, end=6.4)
-dseq.add('look_at_device', start=1.0, end=5.6, blend=0.5)
-dseq.add('idle_still', start=6.4, end=9.0, blend=0.5)
-dres = mocap.apply(darm, dseq, start_frame=1, at=(BODY_X - 0.95, BODY_Y - 0.72), heading=180 - 25, floor_z=ER_FLOOR)
-for fc in darm.animation_data.action.fcurves:           # 7-frame smoothing (steady hands)
+dseq.add('idle_still', start=0.0, end=8.0)
+dseq.add('idle_still', start=1.0, end=7.0, blend=0.5)
+dres = mocap.apply(darm, dseq, start_frame=1, at=(DOC_AT.x, DOC_AT.y), heading=190, floor_z=ER_FLOOR)
+# arms: two-bone IK from the idle so both hands hold the tube (R hand 10-15 cm off the bed edge toward his mouth,
+# L hand behind it on the tube), feeding it in, then pulling it back out; blended in/out over 0.6 s
+T_, M_, H_ = dres.T, dres.M, dres.hips
+NF = len(M_)
+EDGE = blo.y + 0.10
+R0 = Vector((HEAD.x + 0.04, EDGE + 0.10, S.SEAT_Z + 0.40))
+dirm = (MOUTH - R0).normalized()
+def sstep(x): x = max(0.0, min(1.0, x)); return x * x * (3 - 2 * x)
+def rgrip(f):
+    t = (f - 1) / FPS
+    feed = sstep((t - 7.6) / 1.7) * 0.08
+    pull = sstep((t - 9.5) / 0.9)
+    return R0 + dirm * feed * (1 - pull) - dirm * 0.12 * pull + Vector((0, 0, 0.05)) * pull
+def lgrip(f): return rgrip(f) + Vector((0.07, -0.17, -0.09))
+def wgt(f):
+    t = (f - 1) / FPS; return sstep((t - 6.4) / 0.6) * (1 - sstep((t - 10.6) / 0.6))
+j_ = lambda n: T_.j(n)
+def palm(P, side):
+    h, i1, p1 = P[:, j_(side + 'Hand')], P[:, j_(side + 'HandIndex1')], P[:, j_(side + 'HandPinky1')]
+    d = (i1 + p1) / 2 - h; d /= np.linalg.norm(d, axis=1, keepdims=True)
+    n = (1 if side == 'Left' else -1) * np.cross(i1 - h, p1 - h); n /= np.linalg.norm(n, axis=1, keepdims=True)
+    return d * 0.065 + n * 0.022, n
+for side, gfun in (('Right', rgrip), ('Left', lgrip)):
+    P = mocap.target_fk(T_, M_, H_)
+    off, _ = palm(P, side)
+    wr = P[:, j_(side + 'Hand')]
+    tgt = np.array([np.array(gfun(dres.frames[0] + i)) for i in range(NF)]) - off
+    w = np.array([wgt(dres.frames[0] + i) for i in range(NF)])[:, None]
+    M_ = mocap.arm_ik(T_, M_, H_, side, wr * (1 - w) + tgt * w, P)
+# fingers wrap the tube (2-joint fingers: ~65/70 deg, thumb opposed)
+def _desc(T, ib):
+    d = {ib}
+    for i in T.order:
+        if T.parent[i] in d: d.add(i)
+    return d
+for side in ('Right', 'Left'):
+    sgn = 1 if side == 'Left' else -1
+    h = j_(side + 'Hand'); i1 = j_(side + 'HandIndex1'); p1 = j_(side + 'HandPinky1')
+    if None in (h, i1, p1): print('no finger bones'); break
+    for k, (ang, tang) in enumerate(((65, 20), (70, 35), (50, 30)), start=1):
+        P = mocap.target_fk(T_, M_, H_)
+        n = sgn * np.cross(P[:, i1] - P[:, h], P[:, p1] - P[:, h]); n /= np.linalg.norm(n, axis=-1, keepdims=True) + 1e-9
+        for fg in ('Index', 'Middle', 'Ring', 'Pinky', 'Thumb'):
+            b1 = j_(f'{side}Hand{fg}{k}'); c1 = j_(f'{side}Hand{fg}{k + 1}')
+            if b1 is None or c1 is None: continue
+            ax_ = np.cross(n, P[:, c1] - P[:, b1])
+            R = mocap.rot_axis(ax_, np.radians(tang if fg == 'Thumb' else ang))
+            for i in _desc(T_, b1): M_[:, i] = R @ M_[:, i]
+dres.M = M_
+mocap.write_action(T_, M_, H_, dres.frames[0], dres.action.name)
+for fc in darm.animation_data.action.fcurves:           # 7-frame smoothing (steady hands, no jerks)
     kp = fc.keyframe_points
     if len(kp) < 10: continue
     v = np.array([k.co[1] for k in kp]); K = np.array([1, 6, 15, 20, 15, 6, 1], float); K /= K.sum()
@@ -164,31 +223,36 @@ for fc in darm.animation_data.action.fcurves:           # 7-frame smoothing (ste
     for k, x in zip(kp, sm): k.co[1] = x; k.handle_left[1] = x; k.handle_right[1] = x
     fc.update()
 def dpos(name, f): sc.frame_set(f); return darm.matrix_world @ darm.pose.bones[name].head
-# she looks at his mouth
-mt = S.link(bpy.data.objects.new('mouth_tgt', None), er); mt.location = MOUTH
 def axis_toward(rig, bone, fwd):
-    M_ = (rig.matrix_world @ rig.pose.bones[bone].matrix).to_3x3().normalized()
-    ax = {'TRACK_X': M_.col[0], 'TRACK_NEGATIVE_X': -M_.col[0], 'TRACK_Y': M_.col[1], 'TRACK_NEGATIVE_Y': -M_.col[1], 'TRACK_Z': M_.col[2], 'TRACK_NEGATIVE_Z': -M_.col[2]}
+    M2 = (rig.matrix_world @ rig.pose.bones[bone].matrix).to_3x3().normalized()
+    ax = {'TRACK_X': M2.col[0], 'TRACK_NEGATIVE_X': -M2.col[0], 'TRACK_Y': M2.col[1], 'TRACK_NEGATIVE_Y': -M2.col[1], 'TRACK_Z': M2.col[2], 'TRACK_NEGATIVE_Z': -M2.col[2]}
     return max(ax, key=lambda k: ax[k].dot(fwd))
+def eye_limit(rig, e, deg=25):
+    c = rig.pose.bones[e].constraints.new('LIMIT_ROTATION'); c.owner_space = 'LOCAL'
+    for a_ in 'xyz':
+        setattr(c, f'use_limit_{a_}', True); setattr(c, f'min_{a_}', math.radians(-deg)); setattr(c, f'max_{a_}', math.radians(deg))
+# she looks at his mouth with her eyes (head stays upright, no extra head track)
+mt = S.link(bpy.data.objects.new('mouth_tgt', None), er); mt.location = MOUTH
 sc.frame_set(fr(7.5))
 DFWD = (MOUTH - dpos('CC_Base_Head', fr(7.5))).normalized()
 for e in ('CC_Base_L_Eye', 'CC_Base_R_Eye'):
-    c = darm.pose.bones[e].constraints.new('DAMPED_TRACK'); c.target = mt; c.track_axis = axis_toward(darm, e, DFWD); c.influence = 0.8
-dh = darm.pose.bones['CC_Base_Head']; c = dh.constraints.new('DAMPED_TRACK'); c.target = mt; c.track_axis = axis_toward(darm, 'CC_Base_Head', DFWD); c.influence = 0.3
+    c = darm.pose.bones[e].constraints.new('DAMPED_TRACK'); c.target = mt; c.track_axis = axis_toward(darm, e, DFWD); c.influence = 0.6
+    eye_limit(darm, e)
 
-# ------------------------------------------------------------------ endoscope tube: hand -> arc -> mouth -> throat -> stomach
-HAND = 'CC_Base_R_Hand'
-hand_e = S.link(bpy.data.objects.new('tube_hand', None), er)
-cc = hand_e.constraints.new('CHILD_OF'); cc.target = darm; cc.subtarget = HAND
-sc.frame_set(fr(7.0)); bpy.context.view_layer.update()
-hm = darm.matrix_world @ darm.pose.bones[HAND].matrix
-hand_e.location = (0, 0, 0)
-cc.inverse_matrix = Matrix.Identity(4)
-# palm centre: 8 cm along the hand bone
-hand_e.location = (0, 0.08, 0)
-HP = dpos(HAND, fr(7.0)) + (hm.to_3x3() @ Vector((0, 0.08, 0)))
-ARC = (HP + MOUTH) / 2 + FRONT * 0.18
-T_PTS = [HP, ARC, MOUTH + FRONT * 0.04, MOUTH_IN] + E_PTS[1:] + [STO_C]
+# ------------------------------------------------------------------ endoscope tube: L hand -> R hand -> arc -> mouth -> throat -> stomach
+GF = fr(7.0); sc.frame_set(GF); bpy.context.view_layer.update()
+LG, RG = lgrip(GF), rgrip(GF)
+hands_e = {}
+for side, bone, gp in (('L', 'CC_Base_L_Hand', LG), ('R', 'CC_Base_R_Hand', RG)):
+    he = S.link(bpy.data.objects.new(f'tube_hand_{side}', None), er)
+    cc = he.constraints.new('CHILD_OF'); cc.target = darm; cc.subtarget = bone; cc.inverse_matrix = Matrix.Identity(4)
+    bm_ = darm.matrix_world @ darm.pose.bones[bone].matrix
+    he.location = bm_.inverted() @ gp
+    hands_e[side] = he
+bpy.context.view_layer.update()
+HP = RG
+ARC = (RG + MOUTH) / 2 + FRONT * 0.12
+T_PTS = [LG, RG, ARC, MOUTH + FRONT * 0.04, MOUTH_IN] + E_PTS[1:] + [STO_C]
 tube_m = S.simple('tube', (0.03, 0.03, 0.035), rough=0.35)
 tcu = bpy.data.curves.new('tube', 'CURVE'); tcu.dimensions = '3D'; tcu.bevel_depth = 0.0045; tcu.bevel_resolution = 4; tcu.resolution_u = 24
 sp = tcu.splines.new('POLY'); sp.points.add(len(T_PTS) - 1)
@@ -206,18 +270,17 @@ sp = tcu.splines[0]; sp.points.add(len(TP) - len(sp.points))
 for p, v in zip(sp.points, TP): p.co = (*v, 1)
 tube = S.link(bpy.data.objects.new('tube', tcu), er); tube.data.materials.append(tube_m)
 tcu.bevel_factor_mapping_start = tcu.bevel_factor_mapping_end = 'SPLINE'
-hk = tube.modifiers.new('hand', 'HOOK'); hk.object = hand_e
-sc.frame_set(fr(7.0)); bpy.context.view_layer.update()
-hk.matrix_inverse = hand_e.matrix_world.inverted(); hk.center = HP
-hk.vertex_indices_set(list(range(0, 4))); hk.falloff_type = 'SMOOTH'; hk.falloff_radius = 0.0; hk.strength = 1.0
-hk2 = tube.modifiers.new('hand2', 'HOOK'); hk2.object = hand_e; hk2.matrix_inverse = hand_e.matrix_world.inverted()
-hk2.vertex_indices_set(list(range(4, 10))); hk2.strength = 0.5
+sc.frame_set(GF); bpy.context.view_layer.update()
+for side, idx in (('L', range(0, 5)), ('R', range(9, 16))):
+    hk = tube.modifiers.new(f'hand_{side}', 'HOOK'); hk.object = hands_e[side]
+    hk.matrix_inverse = hands_e[side].matrix_world.inverted(); hk.vertex_indices_set(list(idx))
 # hook only the first 8 points (the part in her hand follows it)
 tube_lens = np.cumsum([0] + [(TP[i + 1] - TP[i]).length for i in range(len(TP) - 1)]); TL = tube_lens[-1]
 def frac_at(p):           # tube fraction of the point closest to p
     i = int(np.argmin([(q - p).length for q in TP])); return tube_lens[i] / TL
 F_MOUTH, F_STO = frac_at(MOUTH), 1.0
-key_t = [(6.6, 0.12), (7.6, 0.2), (8.45, F_MOUTH), (9.35, F_STO), (9.6, F_STO), (10.15, F_MOUTH - 0.01), (10.45, F_MOUTH - 0.05), (11.2, 0.14)]
+F_R = frac_at(RG)
+key_t = [(6.6, F_R + 0.06), (7.6, F_R + 0.10), (8.45, F_MOUTH), (9.35, F_STO), (9.6, F_STO), (10.15, F_MOUTH - 0.01), (10.45, F_MOUTH - 0.05), (11.2, F_R + 0.08)]
 for t, v in key_t:
     tcu.bevel_factor_end = v; tcu.keyframe_insert('bevel_factor_end', frame=fr(t))
 tip = S.simple('lens', (0.02, 0.02, 0.02), rough=0.05, emit=(0.6, 0.85, 1.0), es=4.0)
@@ -266,7 +329,7 @@ def interp(keys, f):
 M1 = [(0.0, 0.0), (0.9, mfrac(P1[3])), (1.3, mfrac(MOUTH_IN)), (2.15, 1.0), (2.7, 1.0), (2.85, 0.955), (3.05, 0.995), (3.25, 0.96), (3.5, 1.0)]
 TPc = tube_lens
 M2 = [(t, v - 0.012) for t, v in key_t[3:7]]
-CHEST = surf(SP2 + DN * 0.04) + FRONT * 0.004
+CHEST = surf(SP2 + DN * 0.04) + FRONT * 0.015
 def q_from(fwd, up):          # mouse nose = -Y along fwd, back = +Z along up
     fwd = fwd.normalized(); up = (up - fwd * up.dot(fwd)).normalized()
     x = (-fwd).cross(up); return Matrix((x, -fwd, up)).transposed().to_quaternion()
@@ -316,20 +379,12 @@ for t in (5.3, 8.6, 11.3):
     for dt, v in ((0, 0.0), (2, 0.6), (4, 0.0)):
         load_cc.face(dms, {k: v for k in CLOSED}, frame=fr(t) + dt)
 # eyes: closed asleep; awake he watches the doctor, then the mouse on his chest
-dtg = S.link(bpy.data.objects.new('doc_face', None), er)
-dcc = dtg.constraints.new('CHILD_OF'); dcc.target = darm; dcc.subtarget = 'CC_Base_Head'; dcc.inverse_matrix = Matrix.Identity(4)
-for e in ('CC_Base_L_Eye', 'CC_Base_R_Eye'):
-    sc.frame_set(1); ax_ = axis_toward(arm, e, FRONT)
-    c1 = arm.pose.bones[e].constraints.new('DAMPED_TRACK'); c1.target = dtg; c1.track_axis = ax_
-    c2 = arm.pose.bones[e].constraints.new('DAMPED_TRACK'); c2.target = mctrl; c2.track_axis = ax_
-    for c_, ks in ((c1, ((1, 0), (fr(5.0), 0), (fr(5.4), 0.5), (fr(10.4), 0.5), (fr(10.6), 0))), (c2, ((1, 0), (fr(10.4), 0), (fr(10.75), 0.6)))):
-        for f, v in ks: c_.influence = v; c_.keyframe_insert('influence', frame=f)
 hb = arm.pose.bones['CC_Base_Head']
 Mh = (arm.matrix_world @ hb.matrix).to_3x3().normalized()
 hax = {'TRACK_Y': Mh.col[1], 'TRACK_NEGATIVE_Y': -Mh.col[1], 'TRACK_Z': Mh.col[2], 'TRACK_NEGATIVE_Z': -Mh.col[2]}
 hk_ = max(hax, key=lambda k: hax[k].dot(FRONT))
 ch = hb.constraints.new('DAMPED_TRACK'); ch.target = mctrl; ch.track_axis = hk_
-for f, v in ((1, 0), (fr(10.5), 0), (fr(11.0), 0.25)): ch.influence = v; ch.keyframe_insert('influence', frame=f)
+for f, v in ((1, 0), (fr(10.5), 0), (fr(11.0), 0.3)): ch.influence = v; ch.keyframe_insert('influence', frame=f)
 
 # ------------------------------------------------------------------ X-ray + darkness keys
 S.xray_setup(ms, ctl, 'xray')
@@ -364,7 +419,7 @@ v = d.variables.new(); v.name = 'k'; v.type = 'SINGLE_PROP'; v.targets[0].id_typ
 d.expression = '25*k'
 
 # ------------------------------------------------------------------ set swap (living room -> ER) hidden in the dark X-ray
-KEEP = {'tube', 'tube_tip', 'tip_cap', 'tube_hand', 'mouth_tgt', 'doc_face'}
+KEEP = {'tube', 'tube_tip', 'tip_cap', 'tube_hand_L', 'tube_hand_R', 'mouth_tgt'}
 def vis_keys(o, spans):
     o.hide_render = True; o.keyframe_insert('hide_render', frame=1)
     for f0, f1 in spans:
@@ -394,7 +449,7 @@ def key_cam(keys):
 def mpos(t):
     sc.frame_set(fr(t)); bpy.context.view_layer.update(); return mctrl.matrix_world.translation.copy()
 SIDE = Vector((0, -1, 0))                       # camera side (in front of the sofa)
-DOC = dpos('CC_Base_Head', fr(7.2)); DHAND = dpos(HAND, fr(7.8))
+DOC = dpos('CC_Base_Head', fr(7.2)); DHAND = rgrip(fr(7.8))
 CAMK = [
     (-8, MOUTH + FRONT * 0.24 + SIDE * 0.42 + DN * 0.16, (mpos(0) * 0.5 + MOUTH * 0.5), 24),
     (1, MOUTH + FRONT * 0.22 + SIDE * 0.38 + DN * 0.14, (mpos(0) * 0.5 + MOUTH * 0.5), 24),        # tight on his sleeping face, the mouse already running up his chest
@@ -431,6 +486,13 @@ if os.environ.get('STILLS'):
     for nm, t in (('a_open', 0.3), ('b_mouth', 1.1), ('c_throat', 1.8), ('d_stomach', 3.0), ('e_er', 6.4), ('f_doctor', 7.6), ('g_tube', 8.4), ('h_xray', 9.3), ('i_out', 10.2), ('j_pet', 11.6)):
         if os.environ.get('ONLY') and nm[0] not in os.environ['ONLY']: continue
         shot(nm, fr(t))
+    if os.environ.get('DOC'):
+        for f in (fr(6.0), fr(7.5), fr(10.2)):
+            sc.frame_set(f); bpy.context.view_layer.update()
+            rh = rgrip(f); hd_ = darm.matrix_world @ darm.pose.bones['CC_Base_Head'].head
+            shot(f'doc_hands_{f}', f, rh + Vector((0.15, 0.55, 0.25)), rh + Vector((0, -0.1, 0)), 30)
+            shot(f'doc_body_{f}', f, DOC_AT + Vector((1.9, 0.5, 1.2)), DOC_AT + Vector((0, 0.2, 0.9)), 24)
+            shot(f'doc_feet_{f}', f, DOC_AT + Vector((0.9, -1.0, 0.25)), DOC_AT + Vector((0, 0, 0.1)), 30)
     if os.environ.get('TOP'):
         c0 = Vector((BODY_X, BODY_Y, ER_FLOOR))
         shot('k_er_top', fr(7.0), c0 + Vector((0.01, 0, 6)), c0, 16)
