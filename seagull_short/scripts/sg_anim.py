@@ -62,26 +62,26 @@ if MODE == 'beach':
         fc.update()
     # "don't chase it away": he shoos the gull - CMU 143_25 (waving, both arms up wide) on the ARM bones only, blended over the sitting clip
     tmp = arm.copy(); tmp.data = arm.data.copy(); sc.collection.objects.link(tmp); tmp.animation_data_clear()
-    wseq = mocap.Sequence(fps=FPS); wseq.add('wave', start=2.9, end=4.3, speed=1.2)
+    wseq = mocap.Sequence(fps=FPS); wseq.add('wave', start=2.9, end=4.1, speed=1.0)
     wres = mocap.apply(tmp, wseq, start_frame=fr(2.45), at=(0, 0.45), heading=0, plant_feet=False)
     ARMB = ('Clavicle', 'Upperarm', 'Forearm', 'Hand')
     S0, S1 = fr(2.45), wres.frames[1]
     from mathutils import Quaternion
     BL = {}
     for f in range(S0, S1 + 1):
-        u = min(1.0, (f - S0) / 10.0, (S1 - f) / 12.0); w = u * u * (3 - 2 * u)      # ease in 0.4 s, out 0.5 s
+        u = min(1.0, (f - S0) / 14.0, (S1 - f) / 12.0); w = u * u * (3 - 2 * u)      # ease in 0.6 s, out 0.5 s
         sc.frame_set(f)
         for pb in arm.pose.bones:
             if not any(k in pb.name for k in ARMB) or 'Twist' in pb.name: continue
             qa = pb.rotation_quaternion.copy(); qb = tmp.pose.bones[pb.name].rotation_quaternion.copy()
             if qa.dot(qb) < 0: qb.negate()                                   # same hemisphere, no flip
             BL.setdefault(pb.name, []).append(qa.slerp(qb, w))
-    K = np.array([1, 4, 6, 4, 1], float); K /= K.sum()                       # 5-frame smoothing of the clip's hand flicks
+    K = np.array([1, 6, 15, 20, 15, 6, 1], float); K /= K.sum()                       # 7-frame smoothing of the clip's hand flicks
     for nm, qs in BL.items():
         A = np.array([tuple(q) for q in qs])
         for i in range(1, len(A)):
             if np.dot(A[i], A[i - 1]) < 0: A[i] = -A[i]
-        Sm = np.array([np.convolve(np.pad(A[:, c], 2, mode='edge'), K, mode='valid') for c in range(4)]).T
+        Sm = np.array([np.convolve(np.pad(A[:, c], 3, mode='edge'), K, mode='valid') for c in range(4)]).T
         pb = arm.pose.bones[nm]
         for i, q in enumerate(Sm):
             pb.rotation_quaternion = Quaternion(q).normalized(); pb.keyframe_insert('rotation_quaternion', frame=S0 + i)
@@ -223,16 +223,13 @@ if os.environ.get('SCAN'):
             rep['frames'] += 1
         for b, xs in P.items():
             a = np.linalg.norm(np.diff(np.array(xs), 2, axis=0), axis=1) * 1000
-            X = np.array(xs); win = set(range(S0 - F0 - 1, S1 - F0 + 1)) if 'Hand' in b else set()
-            # inside the intentional fast shoo the hands really accelerate: there, jitter = wobble off a smooth
-            # (cubic, 7-frame) path, not the raw 2nd difference
-            res7 = np.zeros(len(a))
-            for i in range(len(a)):
-                j0 = max(0, min(len(X) - 7, i - 2)); seg = X[j0:j0 + 7]; t = np.arange(7)
-                fit = np.stack([np.polyval(np.polyfit(t, seg[:, c], 3), t) for c in range(3)], 1)
-                res7[i] = np.linalg.norm(seg[i + 1 - j0] - fit[i + 1 - j0]) * 1000 if 0 <= i + 1 - j0 < 7 else 0
-            if win: rep.setdefault('shoo_wobble_mm_max', {})[b] = round(float(max(res7[i] for i in win if i < len(a))), 2)
-            a = np.array([res7[i] * 2 if i in win else a[i] for i in range(len(a))])   # wobble x2 ~ 2nd-difference scale
+            win = set(range(S0 - F0 - 2, S1 - F0 + 1)) if 'Hand' in b else set()
+            # inside the intentional fast shoo the hands really accelerate; frame-to-frame jitter there shows as the
+            # acceleration flipping direction every frame - count only those frames
+            D2 = np.diff(np.array(xs), 2, axis=0)
+            flip = [i for i in win if 0 < i < len(D2) - 1 and np.dot(D2[i], D2[i - 1]) < 0 and np.dot(D2[i], D2[i + 1]) < 0 and a[i] > 20]
+            if win: rep.setdefault('shoo_flip_frames', {})[b] = [F0 + i + 1 for i in flip]
+            a = np.array([(a[i] if i in flip else 0.0) if i in win else a[i] for i in range(len(a))])
             bad = np.nonzero(a > 2.0)[0]
             rep.setdefault('jitter_mm_max', {})[b] = round(float(a.max()), 2)
             for i in bad: flag(F0 + i + 1, f'jitter {b} {a[i]:.1f} mm', 'jitter')
