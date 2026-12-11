@@ -1,22 +1,13 @@
 {
  "mode": "beach",
  "frames": 180,
- "flagged": [
-  [
-   [
-    114,
-    1.8
-   ],
-   "floor"
-  ]
- ],
- "checks": {
-  "floor": 1
- },
+ "flagged": [],
+ "checks": {},
  "mocap": {
   "self": {},
   "joints": {},
-  "floor": 80,
+  "floor": 0,
+  "floor_list": [],
   "props": {},
   "slide_cm": {
    "Left": [
@@ -32,8 +23,12 @@
  "jitter_mm_max": {
   "CC_Base_Head": 0.53,
   "CC_Base_L_Hand": 0.57,
-  "CC_Base_R_Hand": 0.65,
+  "CC_Base_R_Hand": 0.82,
   "CC_Base_Spine02": 0.54
  },
- "jake_seated_height_m": 0.982
+ "shoo_flip_frames": {
+  "CC_Base_L_Hand": [],
+  "CC_Base_R_Hand": []
+ },
+ "jake_seated_height_m": 0.899
 }

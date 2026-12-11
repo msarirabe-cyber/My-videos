@@ -31,7 +31,7 @@ put(sfx, wv / (np.abs(wv).max() + 1e-6), 0.0, 0.12)
 # wing flaps while the gull is flying (flap clip 50 frames ~ 2 flaps/s): soft low thumps
 for k in np.arange(0.05, 7.6, 0.5):
     n = int(0.09 * SR); x = lp(rng.standard_normal(n).astype(np.float32), 0.12) * env(n, 0.01, 0.07)
-    put(sfx, x / (np.abs(x).max() + 1e-6), k, 0.10 if k < 6.2 else 0.16)
+    put(sfx, x / (np.abs(x).max() + 1e-6), k, 0.13 if k < 6.2 else 0.16)
 # gull cries: "kyow" - falling pitched tone with harmonics + rasp
 def cry(dur, f0, f1):
     n = int(dur * SR); tt = np.arange(n) / SR; f = np.linspace(f0, f1, n) * (1 + 0.03 * np.sin(2 * np.pi * 28 * tt))
@@ -40,12 +40,15 @@ def cry(dur, f0, f1):
     return (x * env(n, 0.02, dur * 0.5)).astype(np.float32) / 2
 put(sfx, cry(0.35, 1500, 950), 0.25, 0.22); put(sfx, cry(0.28, 1450, 900), 0.75, 0.16)
 put(sfx, cry(0.22, 1700, 1300), 6.2, 0.25)       # startled squawk at "scare"
+put(sfx, cry(0.25, 1600, 1100), 2.95, 0.2)       # squawk as it darts back from his waving arms
 # whooshes: camera glides + gull flying off
 def whoosh(dur):
     n = int(dur * SR); x = rng.standard_normal(n).astype(np.float32)
     x = lp(x, 0.08) * np.sin(np.linspace(0, np.pi, n)) ** 2; return x / (np.abs(x).max() + 1e-6)
-for at, g in ((1.4, 0.10), (2.7, 0.08), (3.6, 0.08), (6.3, 0.18), (7.1, 0.14), (8.3, 0.08), (10.2, 0.10)):
+for at, g in ((1.4, 0.10), (3.6, 0.08), (6.3, 0.18), (7.1, 0.14), (8.3, 0.08), (10.2, 0.10)):
     put(sfx, whoosh(0.6), at, g)
+for at in (2.75, 3.05, 3.35):                     # his arms swishing as he shoos it
+    put(sfx, whoosh(0.25), at, 0.09)
 # jungle from 7.1 s: low wind bed + insect trill + distant bird
 n = N - int(7.1 * SR); jw = lp(rng.standard_normal(n).astype(np.float32), 0.02); jw /= np.abs(jw).max() + 1e-6
 tt = np.arange(n) / SR
