@@ -75,12 +75,14 @@ def build(W=720, H=1280, SAMP=24, light=False):
     seq = mocap.Sequence(fps=FPS)
     seq.add('scared', start=2.0, end=3.8)                                   # 0.0-1.8  crouched, hands up, looking around
     seq.add('run_start', start=1.1, end=1.75, blend=0.25, speed=0.8)        # 1.6-2.4  bolts ("don't run")
-    seq.add('idle', start=0.0, end=3.1, blend=0.35)                         # 2.0-5.1  stops, stands tall
+    seq.add('idle_still', start=0.0, end=3.1, blend=0.35)                   # 2.0-5.1  stops, stands tall
     seq.add('wave', start=3.1, end=4.4, blend=0.5, speed=0.45, hold=1.1)    # 4.6-8.6  arms up -> spread wide -> up (yell)
     seq.add('walk_backwards', start=0.6, end=4.6, blend=0.5, speed=0.85)    # 8.1-12.8 backs away slowly
     seq.add('idle_still', start=0.5, end=9.0, blend=0.5)                    # 12.3-     stands, eyes on them
     res = mocap.apply(arm, seq, start_frame=1, at=(0, 0), heading=0)   # faces -Y, toward the panthers and (far, hidden) the fence
-    smooth_action(arm, 5)
+    mocap.fix_floor(arm, res, tol=0.008)          # the bolting step dipped a toe 3-4 cm into the ground (rewrites the action)
+    mocap.fix_floor(arm, res, tol=0.008)
+    smooth_action(arm, 7)
     out.update(arm=arm, ms=ms, res=res)
     # face
     keys = sorted({k.name for o in ms if o.data.shape_keys for k in o.data.shape_keys.key_blocks[1:]})
@@ -106,11 +108,11 @@ def build(W=720, H=1280, SAMP=24, light=False):
         jb.rotation_quaternion = Euler((0, 0, math.radians(deg))).to_quaternion(); jb.keyframe_insert('rotation_quaternion', frame=fr(t))
     # eyes: on the front panther (a look-at empty), free while he looks around at the start
     look = SG.link(bpy.data.objects.new('jake_look', None))
-    for t, p in ((0, (0, -3.0, 0.6)), (12.5, (0, -2.9, 0.55)), (13.5, (0.8, -2.6, 0.5)), (LAST / FPS, (0.8, -2.6, 0.5))):
+    for t, p in ((0, (0, -3.0, 1.5)), (LAST / FPS, (0, -3.0, 1.5))):
         look.location = p; look.keyframe_insert('location', frame=fr(t))
     for e in ('CC_Base_L_Eye', 'CC_Base_R_Eye'):
         c = arm.pose.bones[e].constraints.new('DAMPED_TRACK'); c.target = look; c.track_axis = 'TRACK_NEGATIVE_Y'
-        for t, v in ((0, 0.0), (1.7, 0.0), (2.2, 1.0)):
+        for t, v in ((0, 0.0), (2.9, 0.0), (3.4, 0.5), (12.6, 0.5), (13.4, 0.0)):   # partial: the head does most of the looking
             c.influence = v; c.keyframe_insert('influence', frame=fr(t))
     out['look'] = look
 
@@ -138,12 +140,33 @@ def build(W=720, H=1280, SAMP=24, light=False):
         # eye mesh / body shape keys (breath) stay with the mesh actions
         pans.append(dict(ctrl=ctrl, arm=parm, ms=pms, pos=pos))
     out['pans'] = pans
+    # paws on the ground every frame: the clip's root sits a few cm low in the crouch -> key each panther's height
+    # (computed once from the lowest vertex near the pelvis, cached)
+    import json
+    zf = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'outputs', 'panther_z.json')
+    if os.path.exists(zf):
+        Z = json.load(open(zf))
+    else:
+        Z = {}; dg = bpy.context.evaluated_depsgraph_get()
+        for f in range(1, LAST + 1):
+            sc.frame_set(f)
+            for i, p in enumerate(pans):
+                pc = p['arm'].matrix_world @ p['arm'].pose.bones['Bip001 Pelvis'].head; z = 1e9
+                for o in p['ms']:
+                    oe = o.evaluated_get(dg); me = oe.to_mesh(); mw = oe.matrix_world
+                    z = min([z] + [w.z for w in (mw @ v.co for v in me.vertices) if (w - pc).length < 3.0]); oe.to_mesh_clear()
+                Z.setdefault(str(i), []).append(z - p['ctrl'].location.z)
+        os.makedirs(os.path.dirname(zf), exist_ok=True); json.dump(Z, open(zf, 'w'))
+    for i, p in enumerate(pans):
+        zs = np.array(Z[str(i)]); zs = np.convolve(np.pad(zs, 2, mode='edge'), np.ones(5) / 5, mode='valid')
+        for f in range(1, LAST + 1):
+            p['ctrl'].location.z = -zs[f - 1]; p['ctrl'].keyframe_insert('location', index=2, frame=f)
 
     # ---------------- visitors (behind the fence) ----------------
     vis = []
-    V = [('mj', -2.0, (0.15, 0.35, 0.6), (0.12, 0.12, 0.14), 'idle_standing', 0.0),
+    V = [('mj', -2.0, (0.15, 0.35, 0.6), (0.12, 0.12, 0.14), 'idle_still', 0.4),
          ('jake', -0.65, (0.08, 0.16, 0.45), (0.25, 0.22, 0.18), 'idle_still', 0.0),
-         ('mj', 0.7, (0.75, 0.6, 0.2), (0.2, 0.25, 0.35), 'idle_standing', 4.0),
+         ('mj', 0.7, (0.75, 0.6, 0.2), (0.2, 0.25, 0.35), 'idle_still', 0.8),
          ('jake', 2.05, (0.2, 0.45, 0.25), (0.1, 0.1, 0.1), 'idle_still', 1.0)]
     for i, (who, x, top, bot, clip, st0) in enumerate(V):
         h = 1.66 if who == 'mj' else 1.80
