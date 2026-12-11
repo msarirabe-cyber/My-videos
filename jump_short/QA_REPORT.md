@@ -1,5 +1,19 @@
 # jump_short - QA report
 
+## Pass 2026-12-11 (owner requests: atoms, weight labels, seesaw zooms)
+- Atoms: now the owner's uploaded "atom" model (rosaliarenda, CC BY 4.0) - nucleus, 3 rings, electrons orbiting; grid thinned 7x7x2 -> 5x5x2. Credit in CREDITS.md.
+- Weight labels (owner-approved exception to the no-text rule): "500 BILLION KG" pops on "500", "6 TRILLION TRILLION KG" pops as the Earth lands
+  ("weighs"). Drawn by scripts/labels.py from the projected plank ends (outputs/label_anchors.json), so they follow the tilting plank; a label hides
+  when its end is off screen and fades out in the dissolve. Never over the subtitles.
+- Seesaw camera: wide -> push into the people end as the pile builds -> slide-hold on "500 billion kilos" -> pull out to the whole seesaw (Earth falls
+  into view on "Earth") -> push into the Earth end as it lands -> slide-hold -> pull out to the whole seesaw until the dissolve. Eased glides, no cuts.
+- Frame check: every re-rendered frame (110-339) on contact sheets (outputs/contact_new, with labels). Found + fixed: the small Earth was visible
+  parked above the plank in frames 156-179 -> now parked out of view until it drops; those frames re-rendered.
+- Scan re-run (scripts/scan_j.py): 406 frames, 0 flagged; mocap.check self-intersection 0, joint limits 0 (same known jump-air / 3-4 cm push-off slide as above).
+- Not done: no new independent-review session for this pass (only the seesaw/atoms section changed).
+- Render times: atoms 110-163 = 25 min here (54 frames); seesaw 164-339 = ~40 min on 4 helper sessions in parallel (~1.1 min/frame);
+  fix 156-179 = 21 min; final encode + labels + subtitles + upscale = 3.5 min.
+
 ## Scripted every-frame scan (scripts/scan_j.py -> outputs/scan_j.json)
 - 406 frames scanned with the final script: **0 frames flagged**.
 - Covered: man vs man overlap (evaluated bodies, every street frame), camera never inside a mesh (street + space),
