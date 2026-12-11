@@ -188,7 +188,8 @@ if os.environ.get('EYES') and MODE == 'beach':
     for f in range(F0, F1 + 1):
         sc.frame_set(f)
         je = sum((arm.matrix_world @ arm.pose.bones[e].head for e in ('CC_Base_L_Eye', 'CC_Base_R_Eye')), Vector()) / 2
-        ge = ga.matrix_world @ ga.pose.bones['Bone.011_4'].head + Vector((0, 0, 0.02))
+        fw = -(gull.matrix_world.to_3x3() @ Vector((0, 1, 0))).normalized()   # beak direction
+        ge = ga.matrix_world @ ga.pose.bones['Bone.011_4'].head - fw * 0.045 + Vector((0, 0, 0.03))   # its eye, just behind the beak
         out[f] = [list(world_to_camera_view(sc, cam, p))[:3] for p in (je, ge)]
     json.dump(out, open(os.environ['EYES'], 'w')); os._exit(0)
 if os.environ.get('SCAN'):
