@@ -1,6 +1,7 @@
 # panther_short - QA report
 
 Final: `outputs/panther_final.mp4` (1080x1920, 1.1x speed, subtitles, SUBSCRIBE/LIKE pop-ups, no bell, LUFS -8).
+Final: 18.5 s, 1080x1920, -9.6 LUFS integrated. Post (subtitles, pop-ups, mix, encode): 20 min.
 Render: Cycles CPU, 16 samples + OpenImageDenoise, 720x1280, Lanczos upscale to 1080x1920. ~17-25 s per frame;
 488 frames split over this session (1-100) + 4 helper sessions (101-197, 198-294, 295-391, 392-488), all at commit 67ab8c4.
 
@@ -33,6 +34,7 @@ Render: Cycles CPU, 16 samples + OpenImageDenoise, 720x1280, Lanczos upscale to 
 - Eyes over-rotated (up to 99 deg) -> look target at eye level, partial influence, off when the head looks around.
 - Knee hyper-extension in the idle clips -> idle_still (CMU 113_21) instead.
 - Two camera glides passed through/near his body -> routed round his sides.
+- Contact-sheet check found the camera inside his spread arm at 8.3 s (frames 200-202 nearly black) -> path moved outside his arms, frames 190-222 re-rendered.
 - "Don't run" shot had him out of frame; "twist" frame was empty ground; ending visitors too small -> re-framed.
 
 ## NOT fixed (plainly)
@@ -42,8 +44,11 @@ Render: Cycles CPU, 16 samples + OpenImageDenoise, 720x1280, Lanczos upscale to 
 - Reference camera comparison (style/compare_reference.py) is NOT all PASS - see below.
 - Independent review: see below.
 
-## Reference comparison
-(filled from compare_reference.py on the final)
+## Reference comparison (style/compare_reference.py on the final) - NOT all PASS
+Full video: 4 out of range (sideways speed p90 too high, fast-move sharpness too high, subject slightly left of centre, too little push-in vs pull-back).
+First 4 s: 5 out of range (sideways speed too high in the top-down glide, subject left of centre, calm-frame centring 90% vs 92% min, camera smoother than the references).
+Not fixed: it needs camera changes and a re-render of the affected frames.
+Full output: outputs/reference_compare.txt
 
 ## Independent review
 (filled when the fresh review session reports)
