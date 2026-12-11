@@ -295,6 +295,14 @@ def drink_ik(o, gp):
         sc.frame_set(f); locs[f] = jake.location.copy()
     for it in range(4):
         F = len(res.M); delta = np.zeros((F, 3))
+        # keep the glass off his right thigh while he folds forward (a hand would carry it clear)
+        for f in range(gp.fg, IK_IN[1] + 6):
+            sc.frame_set(f)
+            G = gp.predicted_glass(f); c = G @ Vector((0, 0, GH * 0.4))
+            a = bone_w(jake, 'CC_Base_R_Thigh').translation; b = bone_w(jake, 'CC_Base_R_Calf').translation
+            ab = b - a; t = max(0.0, min(1.0, (c - a).dot(ab) / ab.length_squared)); q = a + ab * t
+            need = 0.085 + 0.045 - (c - q).length
+            if need > 0: delta[f - res.frames[0]] += np.array((c - q).normalized() * need)
         for f in range(IK_IN[0] - 2, IK_OUT[1] + 3):
             w = pulse(f, IK_IN[0], IK_IN[1], IK_OUT[0], IK_OUT[1])
             if w <= 0: continue
@@ -303,7 +311,7 @@ def drink_ik(o, gp):
             hip = jake.matrix_world @ jake.pose.bones['CC_Base_Hip'].head
             G = gp.predicted_glass(f); c = G @ Vector((0, 0, GH)); ax = G.to_3x3().col[2].normalized()
             d = c - hip; d -= ax * d.dot(ax); d.normalize(); rim = c + d * 0.0365
-            delta[f - res.frames[0]] = np.array((mouth - rim) * w)
+            delta[f - res.frames[0]] += np.array((mouth - rim) * w)
         if np.abs(delta).max() < 0.004: break
         P = mocap.target_fk(T, res.M, res.hips)
         res.M = mocap.arm_ik(T, res.M, res.hips, 'Right', P[:, T.map['RightHand']] + delta, P)
@@ -562,6 +570,27 @@ def smooth_hair(meshes):
 
 
 # ------------------------------------------------------------------ everything
+def smooth_action(arm, ranges, sigma=1.5):
+    """remove frame-to-frame shake left by clip blends / IK passes: Gaussian over every keyed channel of the rig
+    (bone rotations + object location) inside the given frame ranges, faded in/out at the range ends"""
+    import numpy as np
+    acts = [arm.animation_data.action]
+    r = int(3 * sigma); k = np.exp(-0.5 * (np.arange(-r, r + 1) / sigma) ** 2); k /= k.sum()
+    n = 0
+    for act in acts:
+        for fc in act.fcurves:
+            kp = fc.keyframe_points
+            if len(kp) < 2 * r + 2: continue
+            xs = np.array([p.co[0] for p in kp]); ys = np.array([p.co[1] for p in kp])
+            pad = np.pad(ys, r, mode='edge'); sm = np.convolve(pad, k, mode='valid')
+            for a, b in ranges:
+                w = np.clip(np.minimum(xs - a, b - xs) / 4.0, 0, 1)
+                ys = ys * (1 - w) + sm * w
+            for p, y in zip(kp, ys): p.co[1] = y; p.handle_left[1] = y; p.handle_right[1] = y
+            fc.update(); n += 1
+    print('SMOOTH', arm.name, n, 'channels', ranges)
+
+
 def palm_clearance(o, gp):
     """how far (m) the palm/finger-base skin reaches inside the glass wall at the grab (rigid hand frame), 0 if clear"""
     jake = o['jake']; body = next(m for m in o['jms'] if m.name.startswith('CC_Base_Body'))
@@ -595,6 +624,7 @@ def setup():
         print('GRIP palm was %.1f mm inside the glass wall -> glass moved out (GR %.4f)' % (d * 1000, GR), 'now', round(palm_clearance(o, gp) * 1000, 1), 'mm')
     o['gp'] = gp
     drink_ik(o, gp)
+    smooth_action(jake, [(55, 105), (222, 268)])
     gp.key_hand(range(1, NF + 1))
     sc.frame_set(gp.fg); gp.apply(gp.fg)
     grip = auto_grip(jake, o['glass'], gp.fg); key_grip(jake, grip, gp.fg); o['grip'] = grip

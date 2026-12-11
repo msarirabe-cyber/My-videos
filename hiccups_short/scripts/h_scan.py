@@ -52,6 +52,8 @@ mbody = [m for m in o['mms']]
 track = {'head_j': [], 'hand_j': [], 'head_m': [], 'cam': []}
 gp = o['gp']; ml = o['mouth_local']
 fingers = [m for m in o['jms'] if 'Body' in m.name]
+_vg = {i: g.name for i, g in enumerate(fingers[0].vertex_groups)}
+PALM = [v.index for v in fingers[0].data.vertices if v.groups and _vg[max(v.groups, key=lambda x: x.weight).group] == 'CC_Base_R_Hand']
 for f in range(1, NF + 1):
     H.per_frame(o, f); dg = bpy.context.evaluated_depsgraph_get()
     tj, tm = bvh_of(jbody, dg), bvh_of(mbody, dg)
@@ -61,12 +63,13 @@ for f in range(1, NF + 1):
     if f < gp.fg:
         if abs(G.translation.z - o['tz']) > 0.003: flag(f, f'glass not on table {G.translation.z - o["tz"]:.3f}', 'glass_rest')
     else:
-        c, n, al = H.palm_frame(jake) if hasattr(H, 'palm_frame') else (None, None, None)
-        wr, al, ac, nn, hl = H.hand_axes(jake)
-        pc = wr + al * hl * 0.55
-        loc, nrm, _, d = tg.find_nearest(pc)
-        gap = d - 0.015                        # palm skin ~1.5 cm from the bone line
-        if gap > 0.006: flag(f, f'palm off the glass {gap*100:.1f} cm', 'grip_gap')
+        # palm skin (vertices of the hand bone) to the glass outer surface
+        be = fingers[0].evaluated_get(dg); me = be.to_mesh(); mw = fingers[0].matrix_world; Mi = G.inverted(); gap = 1e9
+        for vi in PALM:
+            lp = Mi @ (mw @ me.vertices[vi].co)
+            if 0.0 < lp.z < H.GH: gap = min(gap, lp.xy.length - (0.030 + 0.007 * lp.z / H.GH))
+        be.to_mesh_clear()
+        if gap > 0.004: flag(f, f'palm off the glass {gap*100:.1f} cm', 'grip_gap')
         # glass inside the table?
         if f > gp.fg + 3:
             bz = G.translation.z
@@ -83,7 +86,7 @@ for f in range(1, NF + 1):
             if 0.009 + 0.002 < lp.z < H.GH and lp.xy.length < r_in: inside += 1   # inside the cavity (2 mm tolerance)
             elif 0.0 < lp.z < H.GH and lp.xy.length < 0.030 - 0.002 and lp.z < 0.009: inside += 1
         be.to_mesh_clear()
-        if inside > 3: flag(f, f'{inside} hand vertices inside the glass', 'fingers_in_glass')
+        if inside > 3: flag(f, f'{inside} body vertices inside the glass', 'fingers_in_glass')
     # drink contact
     w = H.pulse(f, H.IK_IN[0], H.IK_IN[1], H.IK_OUT[0], H.IK_OUT[1])
     if w > 0.99:
