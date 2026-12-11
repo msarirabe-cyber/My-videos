@@ -199,6 +199,7 @@ def build_space():
     piv.rotation_euler = (0, 0.20, 0); piv.keyframe_insert('rotation_euler', frame=F_WEIGHS + 9)
     # small Earth drops on "while Earth", lands on "weighs" (rides the +X end afterwards: parented)
     small.parent = piv; end_local = Vector((11.0, 0, 0.25 + 3.4))
+    small.location = end_local + Vector((0, 0, 400)); small.keyframe_insert('location', frame=F_EARTH2 - 9)   # parked far out of view
     small.location = end_local + Vector((0, 0, 24)); small.keyframe_insert('location', frame=F_EARTH2 - 8)   # in view on "Earth"
     small.location = end_local; small.keyframe_insert('location', frame=F_WEIGHS)
     for fc in small.animation_data.action.fcurves:
