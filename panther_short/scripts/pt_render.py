@@ -65,9 +65,10 @@ keys = [
     (fr(0.6), H1 + V((-0.5, -1.2, 0.3)), H1 + V((0, -0.3, -0.2)), 24),                # pulling back, rising
     (fr(1.15), V((0.2, -1.3, 5.0)), V((0.0, -1.45, 0.0)), 24),                        # CRANE: top-down - the ring of panthers (outline)
     (fr(1.75), V((0.25, -1.25, 5.4)), V((0.0, -1.4, 0.0)), 24),                       #   creeping up
-    (fr(2.5), J(2.5) + V((-2.6, 0.35, -0.1)), (J(2.5) + ppel(0, 2.5)) / 2 + V((0, 0, 0.35)), 28),   # DIVE: low profile - he bolts, the panther crouches
-    (fr(3.05), V((-0.95, -3.75, 0.55)), head(3.05) + V((0, 0, -0.3)), 30),             # RISE: low, over the front panther's shoulder
-    (fr(4.7), V((-0.85, -3.45, 0.75)), head(4.7) + V((0, 0, -0.3)), 30),
+    (fr(2.5), J(2.5) + V((1.1, 2.5, 0.4)), J(2.5) * 0.6 + ppel(0, 2.5) * 0.4 + V((0, 0, 0.3)), 26),   # DIVE: behind him as he bolts at the crouching panther
+    (fr(2.75), J(2.75) + V((-1.9, 0.5, 0.1)), (J(2.75) + ppel(0, 2.75)) / 2 + V((0, 0, 0.3)), 26),   # round his left side
+    (fr(3.05), J(3.05) + V((-1.0, -1.6, -0.2)), head(3.05) + V((0, 0, -0.35)), 26),    # RISE: low hero angle
+    (fr(4.7), J(4.7) + V((-0.9, -1.75, 0.05)), head(4.7) + V((0, 0, -0.35)), 26),
     (fr(5.75), V((-1.1, -4.9, 1.0)), J(5.75) + V((0, 0, 0.7)), 28),                    # PULL: past the panther, full body, arms up
     (fr(6.85), J(6.85) + V((1.0, -3.6, 0.75)), J(6.85) + V((0, -0.4, 0.55)), 26),      # SLIDE: arms wide, panther whole in frame
     (fr(7.35), head(7.35) + V((0.2, -0.7, -0.12)), head(7.35) + V((0, 0, -0.04)), 24), # PUSH: the yell
@@ -76,9 +77,9 @@ keys = [
     (fr(9.0), head(9.0) + V((1.0, 1.0, 0.2)), P0h(9.0), 30),                          # OTS: the panthers flinch
     (fr(9.6), V((0.75, -4.6, 0.8)), J(9.6) + V((0, 0, 0.75)), 30),                    # BACK AWAY: low over the panther, he backs off facing it
     (fr(10.5), V((0.7, -4.3, 0.85)), J(10.5) + V((0, 0, 0.8)), 32),
-    (fr(11.3), V((0.45, -2.9, 1.15)), head(11.3) + V((0, 0, -0.08)), 38),             # PUSH: his eyes, the panther's head in the foreground
-    (fr(12.3), V((0.4, -2.3, 1.25)), head(12.3) + V((0, 0, -0.06)), 42),
-    (fr(13.1), P1a + V((-2.1, 1.4, 1.1)), phead(1, 13.1), 32),                         # ORBIT: swing to the lone panther
+    (fr(11.3), V((0.5, -3.8, 0.58)), head(11.3) + V((0, 0, -0.4)), 40),            # PUSH: his eyes over the front panther's head
+    (fr(12.45), V((0.45, -3.65, 0.6)), head(12.45) + V((0, 0, -0.32)), 46),
+    (fr(13.1), V((0.9, -3.3, 0.6)), phead(1, 13.1), 32),                              # PAN: to the lone panther (twist)
     (fr(13.9), P1a + V((-1.6, 1.0, 0.35)), phead(1, 13.9) + V((0.2, -0.1, -0.05)), 32),   # TRACK: low on the lone hunter
     (fr(15.75), P1c + V((-1.75, 1.15, 0.3)), phead(1, 15.75) + V((0.2, -0.1, -0.05)), 34),
     (fr(16.9), V((0.4, -5.0, 7.6)), ring, 24),                                         # CRANE: high angle, the whole ring

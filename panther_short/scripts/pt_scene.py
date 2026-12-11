@@ -55,8 +55,12 @@ def head_track(arm, target, keys, fwd):
     """small head turn toward a target (allowed by hand): DAMPED_TRACK on the head bone, axis = the one facing fwd at frame 1"""
     bpy.context.scene.frame_set(1)
     hb = arm.pose.bones['CC_Base_Head']; Mh = (arm.matrix_world @ hb.matrix).to_3x3().normalized()
-    hax = {'TRACK_Y': Mh.col[1], 'TRACK_NEGATIVE_Y': -Mh.col[1], 'TRACK_Z': Mh.col[2], 'TRACK_NEGATIVE_Z': -Mh.col[2]}
-    hk = max(hax, key=lambda k: hax[k].dot(fwd))
+    pb = arm.pose.bones   # the face direction = eyes minus head (not the body heading: the head may be turned)
+    eyes = (arm.matrix_world @ pb['CC_Base_L_Eye'].head + arm.matrix_world @ pb['CC_Base_R_Eye'].head) / 2
+    d = eyes - arm.matrix_world @ hb.head; d.z = 0; d.normalize()
+    hax = {'TRACK_X': Mh.col[0], 'TRACK_NEGATIVE_X': -Mh.col[0], 'TRACK_Y': Mh.col[1], 'TRACK_NEGATIVE_Y': -Mh.col[1], 'TRACK_Z': Mh.col[2], 'TRACK_NEGATIVE_Z': -Mh.col[2]}
+    hk = max(hax, key=lambda k: hax[k].dot(d))
+    print('HEAD_TRACK', arm.name, hk, round(hax[hk].dot(d), 2))
     c = hb.constraints.new('DAMPED_TRACK'); c.target = target; c.track_axis = hk
     for t, v in keys:
         c.influence = v; c.keyframe_insert('influence', frame=fr(t))
