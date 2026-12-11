@@ -1,0 +1,179 @@
+{
+ "arms_fixed": true,
+ "lifted": [
+  {
+   "Left": 0.02,
+   "Right": 0.02
+  },
+  {
+   "Left": 0.02,
+   "Right": 0.02
+  },
+  {
+   "Left": 0.02,
+   "Right": 0.02
+  }
+ ],
+ "slide0_cm": {
+  "Left": 9.84,
+  "Right": 7.13
+ },
+ "feet_fix_cm": 0.0,
+ "smooth_passes": 2,
+ "feet_fix2_cm": 0.13,
+ "lifted2": [
+  {
+   "Left": 0.0,
+   "Right": 0.02
+  },
+  {
+   "Left": 0.0,
+   "Right": 0.02
+  }
+ ],
+ "feet_fix3_cm": 0.02,
+ "keys": [
+  82215,
+  27006
+ ],
+ "jitter": {
+  "Head": [
+   22.77,
+   2.35,
+   0
+  ],
+  "Neck": [
+   19.17,
+   2.26,
+   0
+  ],
+  "Spine": [
+   4.38,
+   2.11,
+   0
+  ],
+  "Spine1": [
+   4.59,
+   2.15,
+   0
+  ],
+  "Spine2": [
+   13.34,
+   2.21,
+   0
+  ],
+  "LeftShoulder": [
+   16.32,
+   2.21,
+   0
+  ],
+  "RightShoulder": [
+   16.29,
+   2.21,
+   0
+  ],
+  "LeftArm": [
+   15.64,
+   2.63,
+   0
+  ],
+  "RightArm": [
+   15.65,
+   8.84,
+   0
+  ],
+  "LeftForeArm": [
+   9.18,
+   2.62,
+   0
+  ],
+  "RightForeArm": [
+   18.0,
+   9.03,
+   0
+  ],
+  "LeftHand": [
+   11.27,
+   5.32,
+   0
+  ],
+  "RightHand": [
+   27.97,
+   24.03,
+   0
+  ],
+  "Hips": [
+   4.39,
+   0.8,
+   0
+  ],
+  "LeftFoot": [
+   276.24,
+   24.53,
+   0
+  ],
+  "RightFoot": [
+   122.27,
+   17.73,
+   0
+  ],
+  "LeftUpLeg": [
+   4.01,
+   32.08,
+   0
+  ],
+  "RightUpLeg": [
+   4.74,
+   18.5,
+   0
+  ],
+  "LeftLeg": [
+   214.75,
+   19.15,
+   0
+  ],
+  "RightLeg": [
+   124.67,
+   17.69,
+   0
+  ]
+ },
+ "jitter_bad": 0,
+ "joints": {},
+ "joint_worst": {},
+ "slide_cm": {
+  "Left": 0.0,
+  "Right": 3.25
+ },
+ "check": {
+  "floor": 0,
+  "floor_worst": 0,
+  "props": {
+   "Chair_seat <- Left": 6
+  },
+  "props_worst": {
+   "Chair_seat <- Left": 2.5
+  },
+  "self": {},
+  "self_worst": {},
+  "joints": {}
+ },
+ "fails": 1,
+ "frames": [
+  1,
+  189
+ ],
+ "final": {
+  "jitter_bad": 0,
+  "props": {},
+  "floor": 0,
+  "self": {},
+  "joints": {},
+  "limits": {},
+  "slide_cm": {
+   "Left": 0.0,
+   "Right": 3.25
+  },
+  "prop_frames": {}
+ }
+}

@@ -1,0 +1,99 @@
+{
+ "idle_sit": {
+  "frames": 162,
+  "check_fail": 0,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "joints": {},
+  "jitter_bad": 0,
+  "jitter_by_bone": {},
+  "angle_max": {
+   "LeftElbow": 102.2,
+   "RightElbow": 100.2,
+   "LeftKnee": 108.6,
+   "RightKnee": 113.1,
+   "LeftWrist": 5.5,
+   "RightWrist": 5.3
+  },
+  "angle_bad": 0,
+  "head_tilt_max": 1.4,
+  "head_tilt_bad": 0,
+  "slide_cm": {
+   "Left": 0.06,
+   "Right": 0.04
+  },
+  "limit_influence_deg": {},
+  "props_objs": [
+   "friend_man__idle_sit__Chair_back",
+   "friend_man__idle_sit__Chair_leg1",
+   "friend_man__idle_sit__Chair_leg2",
+   "friend_man__idle_sit__Chair_leg3",
+   "friend_man__idle_sit__Chair_leg4",
+   "friend_man__idle_sit__Chair_seat"
+  ],
+  "secs": 7.9
+ },
+ "idle_stand": {
+  "frames": 272,
+  "check_fail": 0,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "joints": {},
+  "jitter_bad": 0,
+  "jitter_by_bone": {},
+  "angle_max": {
+   "LeftElbow": 130.7,
+   "RightElbow": 126.9,
+   "LeftKnee": 36.0,
+   "RightKnee": 52.0,
+   "LeftWrist": 7.1,
+   "RightWrist": 6.8
+  },
+  "angle_bad": 0,
+  "head_tilt_max": 4.1,
+  "head_tilt_bad": 0,
+  "slide_cm": {
+   "Left": 0.0,
+   "Right": 0.16
+  },
+  "limit_influence_deg": {},
+  "props_objs": [],
+  "secs": 11.4
+ },
+ "sit_on_stool": {
+  "frames": 91,
+  "check_fail": 0,
+  "floor": [],
+  "props": {},
+  "self": {},
+  "joints": {},
+  "jitter_bad": 0,
+  "jitter_by_bone": {},
+  "angle_max": {
+   "LeftElbow": 70.7,
+   "RightElbow": 67.9,
+   "LeftKnee": 92.7,
+   "RightKnee": 90.1,
+   "LeftWrist": 5.4,
+   "RightWrist": 5.8
+  },
+  "angle_bad": 0,
+  "head_tilt_max": 5.1,
+  "head_tilt_bad": 0,
+  "slide_cm": {
+   "Left": 0.0,
+   "Right": 0.0
+  },
+  "limit_influence_deg": {},
+  "props_objs": [
+   "friend_man__sit_on_stool__Chair_leg1",
+   "friend_man__sit_on_stool__Chair_leg2",
+   "friend_man__sit_on_stool__Chair_leg3",
+   "friend_man__sit_on_stool__Chair_leg4",
+   "friend_man__sit_on_stool__Chair_seat"
+  ],
+  "secs": 4.4
+ }
+}

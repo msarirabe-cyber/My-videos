@@ -1,0 +1,4 @@
+{"climb_stairs": "needs stairs: the fitted step blocks are hit by the swinging toes (the clip's stair geometry cannot be rebuilt as simple steps for the child) - use walk/climb_ladder instead",
+ "climb_stairs_2": "needs stairs: the fitted step blocks are hit by the swinging toes - use walk/climb_ladder instead",
+ "sit_on_stool": "high-stool sit: no stool can be fitted under the child (the hips barely drop), knees/shins press together - use kid__sit_down_get_up or kid__idle_sit",
+ "sit_stool_stand_up": "the fitted stool's front edge is crossed by the shins while standing up - use kid__sit_down_get_up"}

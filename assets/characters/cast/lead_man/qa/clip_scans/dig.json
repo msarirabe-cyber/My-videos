@@ -1,0 +1,201 @@
+{
+ "clip": "dig",
+ "source": "dig",
+ "speed": 1.0,
+ "section_s": [
+  0.0,
+  7.6
+ ],
+ "frames": 228,
+ "sigma": 1.5,
+ "post_sigma": {
+  "all_but_legs": 1.0,
+  "Head": 3.0,
+  "Hips": 3.0,
+  "LeftFoot": 2.0,
+  "LeftLeg": 2.0,
+  "LeftUpLeg": 2.0,
+  "Neck": 3.0,
+  "RightFoot": 2.0,
+  "RightLeg": 2.0,
+  "RightUpLeg": 2.0,
+  "Spine": 3.0,
+  "Spine1": 3.0,
+  "Spine2": 3.0,
+  "lowerleg02.L": 2.0,
+  "lowerleg02.R": 2.0,
+  "neck02": 3.0,
+  "neck03": 3.0,
+  "spine02": 3.0,
+  "spine04": 3.0,
+  "upperleg02.L": 2.0,
+  "upperleg02.R": 2.0
+ },
+ "prop": "",
+ "floor_lift_cm": 1.0,
+ "limit_clamp_deg": [
+  23.9,
+  0.2
+ ],
+ "head_level_fix_deg": 5.5,
+ "clamp_bones": {
+  "Spine": 23.9,
+  "RightLeg": 11.6,
+  "Spine2": 8.4,
+  "Neck": 6.0
+ },
+ "sole_gap_cm": [
+  4.08,
+  2.52,
+  2.06,
+  0.22
+ ],
+ "check": {
+  "floor": 0,
+  "props": {},
+  "self": {},
+  "joints": {},
+  "slide_cm": {
+   "Left": [
+    3.7,
+    0.0
+   ],
+   "Right": [
+    1.4,
+    0.0
+   ]
+  }
+ },
+ "scan": {
+  "jitter_bones": {
+   "Hips": [
+    0.79,
+    0.06,
+    0
+   ],
+   "Spine": [
+    0.76,
+    0.11,
+    0
+   ],
+   "Spine1": [
+    0.69,
+    0.13,
+    0
+   ],
+   "Spine2": [
+    0.97,
+    0.13,
+    0
+   ],
+   "Neck": [
+    1.72,
+    0.08,
+    0
+   ],
+   "Head": [
+    1.91,
+    0.08,
+    0
+   ],
+   "LeftShoulder": [
+    0.0,
+    0.13,
+    0
+   ],
+   "RightShoulder": [
+    0.0,
+    0.13,
+    0
+   ],
+   "LeftArm": [
+    0.0,
+    0.85,
+    0
+   ],
+   "RightArm": [
+    0.0,
+    0.89,
+    0
+   ],
+   "LeftForeArm": [
+    0.0,
+    0.86,
+    0
+   ],
+   "RightForeArm": [
+    0.0,
+    0.78,
+    0
+   ],
+   "LeftHand": [
+    0.0,
+    0.86,
+    0
+   ],
+   "RightHand": [
+    0.0,
+    0.78,
+    0
+   ],
+   "LeftUpLeg": [
+    0.0,
+    1.36,
+    0
+   ],
+   "RightUpLeg": [
+    0.0,
+    2.91,
+    2
+   ],
+   "LeftLeg": [
+    0.0,
+    1.28,
+    0
+   ],
+   "RightLeg": [
+    0.0,
+    2.69,
+    3
+   ],
+   "LeftFoot": [
+    0.0,
+    0.06,
+    0
+   ],
+   "RightFoot": [
+    0.0,
+    1.88,
+    0
+   ]
+  },
+  "jitter": {
+   "bad_frames": 5,
+   "worst_mm": 0.0,
+   "worst_deg": 2.91,
+   "bone": "RightUpLeg"
+  },
+  "floor": {
+   "bad_frames": 0,
+   "min_cm": -0.19
+  },
+  "feet": {
+   "float_frames": 0,
+   "max_float_cm": 0.22,
+   "max_slide_cm": 0.1,
+   "sole_creep_cm": 6.92,
+   "slide_def": "max displacement from planted position"
+  },
+  "clamp": {},
+  "summary": {
+   "jitter": 5,
+   "floor": 0,
+   "float": 0,
+   "slide_cm": 0.1,
+   "clamp_max": 0
+  }
+ },
+ "secs": 19.1,
+ "check_fail": 0,
+ "variant": "A"
+}

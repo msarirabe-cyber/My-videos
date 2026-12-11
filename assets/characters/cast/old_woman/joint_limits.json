@@ -1,0 +1,903 @@
+{
+ "Spine": {
+  "flex_axis": "X+",
+  "limits_deg": [
+   [
+    -10,
+    55
+   ],
+   [
+    -25,
+    25
+   ],
+   [
+    -15,
+    15
+   ]
+  ]
+ },
+ "spine04": {
+  "flex_axis": "X+",
+  "limits_deg": [
+   [
+    -6,
+    19
+   ],
+   [
+    -12,
+    12
+   ],
+   [
+    -7,
+    7
+   ]
+  ]
+ },
+ "Spine1": {
+  "flex_axis": "X+",
+  "limits_deg": [
+   [
+    -10,
+    55
+   ],
+   [
+    -25,
+    25
+   ],
+   [
+    -15,
+    15
+   ]
+  ]
+ },
+ "spine02": {
+  "flex_axis": "X+",
+  "limits_deg": [
+   [
+    -6,
+    19
+   ],
+   [
+    -12,
+    12
+   ],
+   [
+    -7,
+    7
+   ]
+  ]
+ },
+ "Spine2": {
+  "flex_axis": "X+",
+  "limits_deg": [
+   [
+    -10,
+    55
+   ],
+   [
+    -25,
+    25
+   ],
+   [
+    -15,
+    15
+   ]
+  ]
+ },
+ "Neck": {
+  "flex_axis": "X+",
+  "limits_deg": [
+   [
+    -35,
+    30
+   ],
+   [
+    -60,
+    60
+   ],
+   [
+    -22,
+    22
+   ]
+  ]
+ },
+ "neck02": {
+  "flex_axis": "X+",
+  "limits_deg": [
+   [
+    -16,
+    13
+   ],
+   [
+    -25,
+    25
+   ],
+   [
+    -12,
+    12
+   ]
+  ]
+ },
+ "neck03": {
+  "flex_axis": "X+",
+  "limits_deg": [
+   [
+    -16,
+    13
+   ],
+   [
+    -25,
+    25
+   ],
+   [
+    -12,
+    12
+   ]
+  ]
+ },
+ "Head": {
+  "flex_axis": "X+",
+  "limits_deg": [
+   [
+    -35,
+    30
+   ],
+   [
+    -50,
+    50
+   ],
+   [
+    -22,
+    22
+   ]
+  ]
+ },
+ "LeftShoulder": {
+  "flex_axis": "Z+",
+  "limits_deg": [
+   [
+    -25,
+    25
+   ],
+   [
+    -25,
+    25
+   ],
+   [
+    -15,
+    35
+   ]
+  ]
+ },
+ "LeftArm": {
+  "flex_axis": "X+",
+  "limits_deg": [
+   [
+    -179,
+    179
+   ],
+   [
+    -120,
+    120
+   ],
+   [
+    -179,
+    179
+   ]
+  ]
+ },
+ "LeftUpLeg": {
+  "flex_axis": "X-",
+  "limits_deg": [
+   [
+    -179,
+    179
+   ],
+   [
+    -120,
+    120
+   ],
+   [
+    -179,
+    179
+   ]
+  ]
+ },
+ "LeftForeArm": {
+  "flex_axis": "X+",
+  "limits_deg": [
+   [
+    -44.0,
+    106.0
+   ],
+   [
+    -85,
+    85
+   ],
+   [
+    -32,
+    32
+   ]
+  ]
+ },
+ "LeftHand": {
+  "flex_axis": "Z-",
+  "limits_deg": [
+   [
+    -30,
+    20
+   ],
+   [
+    -85,
+    85
+   ],
+   [
+    -80,
+    70
+   ]
+  ]
+ },
+ "LeftLeg": {
+  "flex_axis": "X+",
+  "limits_deg": [
+   [
+    -13.6,
+    131.4
+   ],
+   [
+    -15,
+    15
+   ],
+   [
+    -12,
+    12
+   ]
+  ]
+ },
+ "LeftFoot": {
+  "flex_axis": "X-",
+  "limits_deg": [
+   [
+    -50,
+    40
+   ],
+   [
+    -25,
+    25
+   ],
+   [
+    -30,
+    30
+   ]
+  ]
+ },
+ "LeftHandIndex1": {
+  "flex_axis": "X+",
+  "limits_deg": [
+   [
+    -15,
+    90
+   ],
+   [
+    -5,
+    5
+   ],
+   [
+    -12,
+    12
+   ]
+  ]
+ },
+ "LeftHandIndex2": {
+  "flex_axis": "X+",
+  "limits_deg": [
+   [
+    -5,
+    110
+   ],
+   [
+    -3,
+    3
+   ],
+   [
+    -2,
+    2
+   ]
+  ]
+ },
+ "LeftHandIndex3": {
+  "flex_axis": "X+",
+  "limits_deg": [
+   [
+    -5,
+    90
+   ],
+   [
+    -3,
+    3
+   ],
+   [
+    -2,
+    2
+   ]
+  ]
+ },
+ "LeftHandMiddle1": {
+  "flex_axis": "X+",
+  "limits_deg": [
+   [
+    -15,
+    90
+   ],
+   [
+    -5,
+    5
+   ],
+   [
+    -12,
+    12
+   ]
+  ]
+ },
+ "LeftHandMiddle2": {
+  "flex_axis": "X+",
+  "limits_deg": [
+   [
+    -5,
+    110
+   ],
+   [
+    -3,
+    3
+   ],
+   [
+    -2,
+    2
+   ]
+  ]
+ },
+ "LeftHandMiddle3": {
+  "flex_axis": "X+",
+  "limits_deg": [
+   [
+    -5,
+    90
+   ],
+   [
+    -3,
+    3
+   ],
+   [
+    -2,
+    2
+   ]
+  ]
+ },
+ "LeftHandRing1": {
+  "flex_axis": "X+",
+  "limits_deg": [
+   [
+    -15,
+    90
+   ],
+   [
+    -5,
+    5
+   ],
+   [
+    -12,
+    12
+   ]
+  ]
+ },
+ "LeftHandRing2": {
+  "flex_axis": "X+",
+  "limits_deg": [
+   [
+    -5,
+    110
+   ],
+   [
+    -3,
+    3
+   ],
+   [
+    -2,
+    2
+   ]
+  ]
+ },
+ "LeftHandRing3": {
+  "flex_axis": "X+",
+  "limits_deg": [
+   [
+    -5,
+    90
+   ],
+   [
+    -3,
+    3
+   ],
+   [
+    -2,
+    2
+   ]
+  ]
+ },
+ "LeftHandPinky1": {
+  "flex_axis": "X+",
+  "limits_deg": [
+   [
+    -15,
+    90
+   ],
+   [
+    -5,
+    5
+   ],
+   [
+    -12,
+    12
+   ]
+  ]
+ },
+ "LeftHandPinky2": {
+  "flex_axis": "X+",
+  "limits_deg": [
+   [
+    -5,
+    110
+   ],
+   [
+    -3,
+    3
+   ],
+   [
+    -2,
+    2
+   ]
+  ]
+ },
+ "LeftHandPinky3": {
+  "flex_axis": "X+",
+  "limits_deg": [
+   [
+    -5,
+    90
+   ],
+   [
+    -3,
+    3
+   ],
+   [
+    -2,
+    2
+   ]
+  ]
+ },
+ "LeftHandThumb1": {
+  "flex_axis": "X+",
+  "limits_deg": [
+   [
+    -30,
+    30
+   ],
+   [
+    -30,
+    30
+   ],
+   [
+    -30,
+    65
+   ]
+  ]
+ },
+ "LeftHandThumb2": {
+  "flex_axis": "X+",
+  "limits_deg": [
+   [
+    -10,
+    80
+   ],
+   [
+    -10,
+    10
+   ],
+   [
+    -10,
+    10
+   ]
+  ]
+ },
+ "LeftHandThumb3": {
+  "flex_axis": "X+",
+  "limits_deg": [
+   [
+    -10,
+    90
+   ],
+   [
+    -5,
+    5
+   ],
+   [
+    -8,
+    8
+   ]
+  ]
+ },
+ "RightShoulder": {
+  "flex_axis": "Z-",
+  "limits_deg": [
+   [
+    -25,
+    25
+   ],
+   [
+    -25,
+    25
+   ],
+   [
+    -35,
+    15
+   ]
+  ]
+ },
+ "RightArm": {
+  "flex_axis": "X+",
+  "limits_deg": [
+   [
+    -179,
+    179
+   ],
+   [
+    -120,
+    120
+   ],
+   [
+    -179,
+    179
+   ]
+  ]
+ },
+ "RightUpLeg": {
+  "flex_axis": "X-",
+  "limits_deg": [
+   [
+    -179,
+    179
+   ],
+   [
+    -120,
+    120
+   ],
+   [
+    -179,
+    179
+   ]
+  ]
+ },
+ "RightForeArm": {
+  "flex_axis": "X+",
+  "limits_deg": [
+   [
+    -44.0,
+    106.0
+   ],
+   [
+    -85,
+    85
+   ],
+   [
+    -32,
+    32
+   ]
+  ]
+ },
+ "RightHand": {
+  "flex_axis": "Z+",
+  "limits_deg": [
+   [
+    -30,
+    20
+   ],
+   [
+    -85,
+    85
+   ],
+   [
+    -70,
+    80
+   ]
+  ]
+ },
+ "RightLeg": {
+  "flex_axis": "X+",
+  "limits_deg": [
+   [
+    -13.6,
+    131.4
+   ],
+   [
+    -15,
+    15
+   ],
+   [
+    -12,
+    12
+   ]
+  ]
+ },
+ "RightFoot": {
+  "flex_axis": "X-",
+  "limits_deg": [
+   [
+    -50,
+    40
+   ],
+   [
+    -25,
+    25
+   ],
+   [
+    -30,
+    30
+   ]
+  ]
+ },
+ "RightHandIndex1": {
+  "flex_axis": "X+",
+  "limits_deg": [
+   [
+    -15,
+    90
+   ],
+   [
+    -5,
+    5
+   ],
+   [
+    -12,
+    12
+   ]
+  ]
+ },
+ "RightHandIndex2": {
+  "flex_axis": "X+",
+  "limits_deg": [
+   [
+    -5,
+    110
+   ],
+   [
+    -3,
+    3
+   ],
+   [
+    -2,
+    2
+   ]
+  ]
+ },
+ "RightHandIndex3": {
+  "flex_axis": "X+",
+  "limits_deg": [
+   [
+    -5,
+    90
+   ],
+   [
+    -3,
+    3
+   ],
+   [
+    -2,
+    2
+   ]
+  ]
+ },
+ "RightHandMiddle1": {
+  "flex_axis": "X+",
+  "limits_deg": [
+   [
+    -15,
+    90
+   ],
+   [
+    -5,
+    5
+   ],
+   [
+    -12,
+    12
+   ]
+  ]
+ },
+ "RightHandMiddle2": {
+  "flex_axis": "X+",
+  "limits_deg": [
+   [
+    -5,
+    110
+   ],
+   [
+    -3,
+    3
+   ],
+   [
+    -2,
+    2
+   ]
+  ]
+ },
+ "RightHandMiddle3": {
+  "flex_axis": "X+",
+  "limits_deg": [
+   [
+    -5,
+    90
+   ],
+   [
+    -3,
+    3
+   ],
+   [
+    -2,
+    2
+   ]
+  ]
+ },
+ "RightHandRing1": {
+  "flex_axis": "X+",
+  "limits_deg": [
+   [
+    -15,
+    90
+   ],
+   [
+    -5,
+    5
+   ],
+   [
+    -12,
+    12
+   ]
+  ]
+ },
+ "RightHandRing2": {
+  "flex_axis": "X+",
+  "limits_deg": [
+   [
+    -5,
+    110
+   ],
+   [
+    -3,
+    3
+   ],
+   [
+    -2,
+    2
+   ]
+  ]
+ },
+ "RightHandRing3": {
+  "flex_axis": "X+",
+  "limits_deg": [
+   [
+    -5,
+    90
+   ],
+   [
+    -3,
+    3
+   ],
+   [
+    -2,
+    2
+   ]
+  ]
+ },
+ "RightHandPinky1": {
+  "flex_axis": "X+",
+  "limits_deg": [
+   [
+    -15,
+    90
+   ],
+   [
+    -5,
+    5
+   ],
+   [
+    -12,
+    12
+   ]
+  ]
+ },
+ "RightHandPinky2": {
+  "flex_axis": "X+",
+  "limits_deg": [
+   [
+    -5,
+    110
+   ],
+   [
+    -3,
+    3
+   ],
+   [
+    -2,
+    2
+   ]
+  ]
+ },
+ "RightHandPinky3": {
+  "flex_axis": "X+",
+  "limits_deg": [
+   [
+    -5,
+    90
+   ],
+   [
+    -3,
+    3
+   ],
+   [
+    -2,
+    2
+   ]
+  ]
+ },
+ "RightHandThumb1": {
+  "flex_axis": "X+",
+  "limits_deg": [
+   [
+    -30,
+    30
+   ],
+   [
+    -30,
+    30
+   ],
+   [
+    -30,
+    65
+   ]
+  ]
+ },
+ "RightHandThumb2": {
+  "flex_axis": "X+",
+  "limits_deg": [
+   [
+    -10,
+    80
+   ],
+   [
+    -10,
+    10
+   ],
+   [
+    -10,
+    10
+   ]
+  ]
+ },
+ "RightHandThumb3": {
+  "flex_axis": "X+",
+  "limits_deg": [
+   [
+    -10,
+    90
+   ],
+   [
+    -5,
+    5
+   ],
+   [
+    -8,
+    8
+   ]
+  ]
+ }
+}

@@ -1,0 +1,301 @@
+{
+ "cup": {
+  "RightHandIndex1": [
+   34.0,
+   true
+  ],
+  "RightHandIndex2": [
+   2.0,
+   true
+  ],
+  "RightHandIndex3": [
+   10.0,
+   true
+  ],
+  "RightHandMiddle1": [
+   32.0,
+   true
+  ],
+  "RightHandMiddle2": [
+   0.0,
+   true
+  ],
+  "RightHandMiddle3": [
+   30.0,
+   true
+  ],
+  "RightHandRing1": [
+   20.0,
+   true
+  ],
+  "RightHandRing2": [
+   8.0,
+   true
+  ],
+  "RightHandRing3": [
+   20.0,
+   true
+  ],
+  "RightHandPinky1": [
+   90.0,
+   true
+  ],
+  "RightHandPinky2": [
+   106.0,
+   true
+  ],
+  "RightHandPinky3": [
+   80.0,
+   true
+  ],
+  "RightHandThumb1": [
+   36.0,
+   true
+  ],
+  "RightHandThumb2": [
+   50.0,
+   true
+  ],
+  "RightHandThumb3": [
+   60.0,
+   false
+  ]
+ },
+ "cup_contact_m": {
+  "RightHandThumb1": -0.0053,
+  "RightHandThumb2": -0.0047,
+  "RightHandThumb3": 0.0033,
+  "RightHandIndex1": 0.0041,
+  "RightHandIndex2": 0.003,
+  "RightHandIndex3": 0.0026,
+  "RightHandMiddle1": 0.0026,
+  "RightHandMiddle2": 0.0028,
+  "RightHandMiddle3": 0.0029,
+  "RightHandRing1": 0.0027,
+  "RightHandRing2": 0.0026,
+  "RightHandRing3": 0.0028,
+  "RightHandPinky1": -0.0068,
+  "RightHandPinky2": -0.0063,
+  "RightHandPinky3": -0.0056
+ },
+ "handle": {
+  "RightHandIndex1": [
+   32.0,
+   true
+  ],
+  "RightHandIndex2": [
+   24.0,
+   true
+  ],
+  "RightHandIndex3": [
+   38.0,
+   true
+  ],
+  "RightHandMiddle1": [
+   26.0,
+   true
+  ],
+  "RightHandMiddle2": [
+   46.0,
+   true
+  ],
+  "RightHandMiddle3": [
+   38.0,
+   true
+  ],
+  "RightHandRing1": [
+   10.0,
+   true
+  ],
+  "RightHandRing2": [
+   46.0,
+   true
+  ],
+  "RightHandRing3": [
+   32.0,
+   true
+  ],
+  "RightHandPinky1": [
+   90.0,
+   true
+  ],
+  "RightHandPinky2": [
+   106.0,
+   true
+  ],
+  "RightHandPinky3": [
+   80.0,
+   false
+  ],
+  "RightHandThumb1": [
+   36.0,
+   true
+  ],
+  "RightHandThumb2": [
+   50.0,
+   true
+  ],
+  "RightHandThumb3": [
+   60.0,
+   true
+  ]
+ },
+ "handle_contact_m": {
+  "RightHandThumb1": 0.0103,
+  "RightHandThumb2": -0.0026,
+  "RightHandThumb3": -0.0019,
+  "RightHandIndex1": 0.0026,
+  "RightHandIndex2": 0.0026,
+  "RightHandIndex3": 0.0026,
+  "RightHandMiddle1": 0.0029,
+  "RightHandMiddle2": 0.0026,
+  "RightHandMiddle3": 0.0025,
+  "RightHandRing1": 0.0026,
+  "RightHandRing2": 0.0026,
+  "RightHandRing3": 0.0026,
+  "RightHandPinky1": -0.0073,
+  "RightHandPinky2": -0.0061,
+  "RightHandPinky3": 0.0033
+ },
+ "hs_kid": {
+  "RightHandIndex1": [
+   90.0,
+   true
+  ],
+  "RightHandIndex2": [
+   48.0,
+   true
+  ],
+  "RightHandIndex3": [
+   80.0,
+   false
+  ],
+  "RightHandMiddle1": [
+   90.0,
+   true
+  ],
+  "RightHandMiddle2": [
+   58.0,
+   true
+  ],
+  "RightHandMiddle3": [
+   44.0,
+   true
+  ],
+  "RightHandRing1": [
+   90.0,
+   true
+  ],
+  "RightHandRing2": [
+   50.0,
+   true
+  ],
+  "RightHandRing3": [
+   38.0,
+   true
+  ],
+  "RightHandPinky1": [
+   90.0,
+   true
+  ],
+  "RightHandPinky2": [
+   30.0,
+   true
+  ],
+  "RightHandPinky3": [
+   44.0,
+   true
+  ],
+  "RightHandThumb1": [
+   36.0,
+   true
+  ],
+  "RightHandThumb2": [
+   50.0,
+   true
+  ],
+  "RightHandThumb3": [
+   14.0,
+   true
+  ]
+ },
+ "hs_officer": {
+  "RightHandIndex1": [
+   90.0,
+   true
+  ],
+  "RightHandIndex2": [
+   106.0,
+   true
+  ],
+  "RightHandIndex3": [
+   80.0,
+   true
+  ],
+  "RightHandMiddle1": [
+   38.0,
+   true
+  ],
+  "RightHandMiddle2": [
+   94.0,
+   true
+  ],
+  "RightHandMiddle3": [
+   6.0,
+   true
+  ],
+  "RightHandRing1": [
+   90.0,
+   false
+  ],
+  "RightHandRing2": [
+   36.0,
+   true
+  ],
+  "RightHandRing3": [
+   30.0,
+   true
+  ],
+  "RightHandPinky1": [
+   90.0,
+   false
+  ],
+  "RightHandPinky2": [
+   38.0,
+   true
+  ],
+  "RightHandPinky3": [
+   0.0,
+   true
+  ],
+  "RightHandThumb1": [
+   36.0,
+   true
+  ],
+  "RightHandThumb2": [
+   50.0,
+   true
+  ],
+  "RightHandThumb3": [
+   54.0,
+   true
+  ]
+ },
+ "hs_contact_kid": {
+  "RightHandThumb1": -0.0075,
+  "RightHandThumb2": 0.0011,
+  "RightHandThumb3": 0.0025,
+  "RightHandIndex1": 0.0026,
+  "RightHandIndex2": 0.0069,
+  "RightHandIndex3": 0.0057,
+  "RightHandMiddle1": -0.0059,
+  "RightHandMiddle2": 0.0077,
+  "RightHandMiddle3": 0.0025,
+  "RightHandRing1": -0.0062,
+  "RightHandRing2": 0.0067,
+  "RightHandRing3": 0.0025,
+  "RightHandPinky1": -0.0064,
+  "RightHandPinky2": 0.0026,
+  "RightHandPinky3": 0.0029
+ }
+}
