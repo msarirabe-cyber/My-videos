@@ -330,14 +330,16 @@ def auto_grip(arm, glass, frame):
     out = {}
 
     def seg_gap(bn):
-        b = pb[bn]; a = W @ b.head; z = W @ b.tail; best = 1e9; inside = False
-        for u in (0.35, 0.7, 1.0):
+        """skin-to-glass gap of a finger segment: the glass is a cone (r 30 -> 37 mm over GH), the finger a capsule
+        around its bone line (skin radius ~8.5 mm, thumb 10 mm). negative = through the wall"""
+        b = pb[bn]; a = W @ b.head; z = W @ b.tail; best = 1e9
+        rs = 0.010 if 'Thumb' in bn else 0.0085
+        for u in (0.0, 0.35, 0.7, 1.0):
             lp = Mi @ a.lerp(z, u)
-            loc, nrm, _, d = tree.find_nearest(lp)
-            if loc is None: continue
-            if (lp - loc).dot(nrm) < 0: inside = True
-            best = min(best, d)
-        return best, inside
+            if lp.z > GH + rs or lp.z < -rs: continue
+            ro = 0.030 + 0.007 * max(0.0, min(1.0, lp.z / GH))
+            best = min(best, lp.xy.length - ro - rs)
+        return best, best < -0.0005
     for fn, chain in finger_chains().items():
         want = n if fn != 'Thumb' else (n * 0.7 - ac * 0.7).normalized()
         for ci, bn in enumerate(chain):
@@ -349,13 +351,20 @@ def auto_grip(arm, glass, frame):
                 if s > best_s: best_s, best_ax = s, ax
             b.rotation_quaternion = base; bpy.context.view_layer.update()
             ang = 0
+            # already through the glass before curling (e.g. the thumb base over the rim): open the joint until clear
+            for a_ in range(0, -31, -2):
+                b.rotation_quaternion = base @ Quaternion(best_ax, math.radians(a_)); bpy.context.view_layer.update()
+                if not any(seg_gap(x)[0] < 0.001 for x in chain[ci:]): break
+            if a_ < 0:
+                base = base @ Quaternion(best_ax, math.radians(a_))
+                b.rotation_quaternion = base; bpy.context.view_layer.update()
             for a_ in range(0, 96, 3):
                 b.rotation_quaternion = base @ Quaternion(best_ax, math.radians(a_)); bpy.context.view_layer.update()
                 gs = [seg_gap(x) for x in chain[ci:]]
                 d = min(g_[0] for g_ in gs); inside = any(g_[1] for g_ in gs)
                 if inside: break
                 ang = a_
-                if d <= 0.002: break
+                if d <= 0.0015: break
             b.rotation_quaternion = base @ Quaternion(best_ax, math.radians(ang)); bpy.context.view_layer.update()
             out[bn] = (base.copy(), best_ax.copy(), ang)
     return out
@@ -553,11 +562,38 @@ def smooth_hair(meshes):
 
 
 # ------------------------------------------------------------------ everything
+def palm_clearance(o, gp):
+    """how far (m) the palm/finger-base skin reaches inside the glass wall at the grab (rigid hand frame), 0 if clear"""
+    jake = o['jake']; body = next(m for m in o['jms'] if m.name.startswith('CC_Base_Body'))
+    sc = bpy.context.scene; sc.frame_set(gp.fg)
+    wr, al, ac, n, hl = hand_axes(jake); G = glass_matrix(wr, al, ac, n, gp.hl, gp.h_off); Mi = G.inverted()
+    dg = bpy.context.evaluated_depsgraph_get(); be = body.evaluated_get(dg); me = be.to_mesh()
+    names = {i: g.name for i, g in enumerate(body.vertex_groups)}
+    worst = 0.0
+    for v in me.vertices:
+        ov = body.data.vertices[v.index]
+        if not ov.groups: continue
+        gm = max(ov.groups, key=lambda x: x.weight)
+        if names.get(gm.group) not in ('CC_Base_R_Hand', 'CC_Base_R_Thumb1'): continue   # palm + thumb ball; fingers curl onto it later
+        lp = Mi @ (body.matrix_world @ v.co)
+        if not (0.0 < lp.z < GH): continue
+        rw = 0.030 + 0.007 * lp.z / GH + 0.0015
+        worst = max(worst, rw - lp.xy.length)
+    be.to_mesh_clear()
+    return worst
+
+
 def setup():
     o = A.build()
     sc = bpy.context.scene; jake, mj = o['jake'], o['mj']
     o['mouth_local'] = mouth_local(jake)
-    gp = Grip(o); o['gp'] = gp
+    gp = Grip(o)
+    d = palm_clearance(o, gp)
+    if d > 0:
+        global GR
+        GR += d; gp = Grip(o)
+        print('GRIP palm was %.1f mm inside the glass wall -> glass moved out (GR %.4f)' % (d * 1000, GR), 'now', round(palm_clearance(o, gp) * 1000, 1), 'mm')
+    o['gp'] = gp
     drink_ik(o, gp)
     gp.key_hand(range(1, NF + 1))
     sc.frame_set(gp.fg); gp.apply(gp.fg)
