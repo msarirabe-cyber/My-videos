@@ -18,6 +18,7 @@ if mode == 'beach':
     box, fr = S.fries((0.25, -0.3), rot=-0.2)
     S.gull(at=(0.3, -0.55, 0.95), heading=-10)
     root, arm, ms = load_cc.load(f'{S.ROOT}/assets/characters/cc_cast/jake/source/Jake.fbx', 1.78, (0, 0.45, 0))
+    load_cc.swimwear(arm, ms)
     seq = mocap.Sequence(fps=24); seq.add('sit_ground', start=0.0, end=2.0)
     res = mocap.apply(arm, seq, start_frame=1, at=(0, 0.45), heading=0)
     sc.frame_set(12)
@@ -27,7 +28,7 @@ if mode == 'beach':
     shot('03_gull', (1.3, -2.2, 1.1), (0.3, -0.55, 0.95), 50)
     head = arm.matrix_world @ arm.pose.bones['CC_Base_Head'].head
     keys = [k.name for o in ms if o.data.shape_keys for k in o.data.shape_keys.key_blocks[1:]]
-    print('KEYS', sorted(set(keys)))
+    shot('07_body', (0.9, -2.6, 0.7), (0, 0.3, 0.45), 40)
     tgt = S.link(bpy.data.objects.new('look', None)); tgt.location = head + Vector((0.1, -0.6, 0.02))
     for e in ('CC_Base_L_Eye', 'CC_Base_R_Eye'):
         if e in arm.pose.bones:

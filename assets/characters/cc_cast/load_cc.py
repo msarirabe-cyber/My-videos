@@ -60,3 +60,52 @@ def face(meshes, values, frame=None):
             if kb:
                 kb.value = v
                 if frame is not None: kb.keyframe_insert('value', frame=frame)
+
+def swimwear(arm, meshes, color=(0.75, 0.08, 0.05), top=None, bottom=None, offset=0.007):
+    """Strip to swim trunks: hide clothes + shoes, and grow board shorts out of the body mesh
+    (hip region of the skin, pushed out along the normals) so they deform with the same skin weights.
+    top/bottom: heights (m, rest pose standing) of the waistband and the hem; default from the body height."""
+    import bmesh
+    body = next(o for o in meshes if o.name.startswith('CC_Base_Body'))
+    for o in meshes:
+        n = o.name.lower()
+        if any(k in n for k in ('shirt', 'pants', 'shoe', 'sock', 'jacket', 'hoodie', 'top', 'shorts', 'dress', 'skirt')):
+            o.hide_render = True; o.hide_viewport = True
+    lo, hi = _bounds([body]); H = hi.z - lo.z
+    top = lo.z + 0.585 * H if top is None else top
+    bottom = lo.z + 0.335 * H if bottom is None else bottom
+    tr = body.copy(); tr.data = body.data.copy(); tr.name = 'swim_trunks'
+    bpy.context.scene.collection.objects.link(tr)
+    if tr.data.shape_keys: tr.shape_key_clear()
+    keep = {i for i, s in enumerate(tr.material_slots) if s.material and s.material.name.split('.')[0] in ('Std_Skin_Body', 'Std_Skin_Leg')}
+    mw = tr.matrix_world
+    bm = bmesh.new(); bm.from_mesh(tr.data)
+    kill = [f for f in bm.faces if f.material_index not in keep or not all(bottom <= (mw @ v.co).z <= top for v in f.verts)]
+    bmesh.ops.delete(bm, geom=kill, context='FACES')
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+    bm.normal_update()
+    s = 1.0 / max(mw.to_scale())
+    span = top - bottom
+    for v in bm.verts:   # looser toward the hem, like board shorts
+        u = max(0.0, min(1.0, (top - (mw @ v.co).z) / span))
+        v.co += v.normal * (offset + 0.018 * u ** 1.5) * s
+    for f in bm.faces: f.material_index = 0
+    bm.to_mesh(tr.data); bm.free()
+    # skin that was under the clothes: drop the normal maps (they show seams where the clothes used to hide them)
+    for sl in body.material_slots:
+        mm = sl.material
+        if mm and mm.use_nodes and mm.name.split('.')[0] in ('Std_Skin_Body', 'Std_Skin_Arm', 'Std_Skin_Leg'):
+            bs = next((n for n in mm.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'), None)
+            if bs:
+                for l in list(bs.inputs['Normal'].links): mm.node_tree.links.remove(l)
+    tr.data.materials.clear()
+    m = bpy.data.materials.new('swim_trunks'); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']
+    b.inputs['Base Color'].default_value = (*color, 1); b.inputs['Roughness'].default_value = 0.7; b.inputs['Sheen Weight'].default_value = 0.3
+    nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 400
+    bp = nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.15
+    nt.links.new(nz.outputs[0], bp.inputs['Height']); nt.links.new(bp.outputs[0], b.inputs['Normal'])
+    tr.data.materials.append(m)
+    so = tr.modifiers.new('thick', 'SOLIDIFY'); so.thickness = 0.003 * s; so.offset = 1
+    bpy.context.view_layer.update()
+    meshes.append(tr)
+    return tr
