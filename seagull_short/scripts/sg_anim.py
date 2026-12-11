@@ -39,18 +39,26 @@ if MODE == 'beach':
     sun.rotation_euler = (math.radians(55), 0, math.radians(160))
     fill = S.link(bpy.data.objects.new('fill', bpy.data.lights.new('fill', 'AREA'))); fill.data.energy = 250; fill.data.size = 3
     fill.location = (1.5, -3.5, 2.0); fill.rotation_euler = (Vector((0, 0.3, 0.7)) - fill.location).to_track_quat('-Z', 'Y').to_euler()
-    S.blanket((0, 0)); S.basket((-0.6, 0.25), rot=0.3)
+    S.blanket((0, 0)); S.basket((-0.95, 0.6), rot=0.3)
     box, fries = S.fries((0.25, -0.3), rot=-0.2)
     gull, garm = S.gull(at=(3.0, -3.0, 2.6), heading=-10)
     # Jake, shirtless in board shorts, sitting on the blanket (CMU 82_05 sitting on the ground, slowed to a calm idle)
     root, arm, ms = load_cc.load(f'{S.ROOT}/assets/characters/cc_cast/jake/source/Jake.fbx', 1.78, (0, 0.45, 0))
     load_cc.swimwear(arm, ms)
     seq = mocap.Sequence(fps=FPS); seq.add('sit_ground', start=0.0, end=1.6, speed=0.2)
-    res = mocap.apply(arm, seq, start_frame=1, at=(0, 0.45), heading=0)
+    res = mocap.apply(arm, seq, start_frame=1, at=(0, 0.45), heading=0, floor_z=0.02)
+    import numpy as np                       # the slowed clip steps every 4 frames: smooth every curve (9-frame window)
+    for fc in arm.animation_data.action.fcurves:
+        kp = fc.keyframe_points
+        if len(kp) < 10: continue
+        v = np.array([k.co[1] for k in kp]); w = np.ones(9) / 9
+        sm = np.convolve(np.pad(v, 4, mode='edge'), w, mode='valid')
+        for k, x in zip(kp, sm): k.co[1] = x; k.handle_left[1] = x; k.handle_right[1] = x
+        fc.update()
     sc.frame_set(1)
     head0 = arm.matrix_world @ arm.pose.bones['CC_Base_Head'].head
     # gull flight: glides in from high right, hovers over the fries facing Jake, flinches at "scare", flies off up-left
-    HOV = Vector((0.1, -0.85, 0.8))
+    HOV = Vector((-0.3, -1.35, 0.85))
     key_path(gull, [(1, (2.4, -2.6, 2.2)), (fr(1.4), (0.9, -1.3, 1.25)), (fr(2.0), HOV + Vector((0.05, 0, 0.05))),
                     (fr(3.0), HOV + Vector((-0.04, 0.02, -0.03))), (fr(4.0), HOV + Vector((0.03, -0.02, 0.04))),
                     (fr(5.0), HOV + Vector((-0.03, 0.01, -0.02))), (fr(5.9), HOV), (fr(6.25), HOV + Vector((0.1, -0.35, 0.15))),
@@ -60,6 +68,10 @@ if MODE == 'beach':
     gull.rotation_euler[2] = math.radians(-150); gull.keyframe_insert('rotation_euler', index=2, frame=fr(6.7))
     gh = S.link(bpy.data.objects.new('gull_head', None)); gh.parent = gull; gh.location = (0, 1.0, 0.1)   # look-at target on the gull's head
     # eyes on the gull the whole time (the stare), head pose stays mocap
+    hb = arm.pose.bones['CC_Base_Head']; Mh = (arm.matrix_world @ hb.matrix).to_3x3().normalized()
+    hax = {'TRACK_Y': Mh.col[1], 'TRACK_NEGATIVE_Y': -Mh.col[1], 'TRACK_Z': Mh.col[2], 'TRACK_NEGATIVE_Z': -Mh.col[2]}
+    hk = max(hax, key=lambda k: hax[k].dot(Vector((0, -1, 0))))
+    c = hb.constraints.new('DAMPED_TRACK'); c.target = gh; c.track_axis = hk; c.influence = 0.45   # small head turn toward the gull
     for e in ('CC_Base_L_Eye', 'CC_Base_R_Eye'):
         c = arm.pose.bones[e].constraints.new('DAMPED_TRACK'); c.target = gh; c.track_axis = 'TRACK_NEGATIVE_Y'
     # face: neutral -> annoyed (gull arrives) -> hard stare (no blinking) -> small satisfied smile
@@ -81,10 +93,11 @@ if MODE == 'beach':
         (1, gpos(0) + Vector((0.9, -1.1, 0.15)), gpos(0), 30),                                  # tight on the gull flying in
         (fr(1.0), gpos(1.0) + Vector((0.9, -1.4, 0.2)), gpos(1.0), 30),                         # follow it down
         (fr(2.2), Vector((2.0, -3.4, 1.15)), Vector((0.1, -0.15, 0.6)), 28),                    # pull back: picnic on the beach
-        (fr(3.4), Vector((-0.45, 1.35, 1.35)), HOV, 35),                                        # over Jake's shoulder onto the gull (don't chase it)
-        (fr(4.1), hd + Vector((0.35, -0.95, 0.05)), hd + Vector((0, 0, 0.04)), 45),             # round to his face
-        (fr(5.4), hd + Vector((0.12, -0.42, 0.03)), hd + Vector((0, 0, 0.05)), 55),             # push in: dead in the eye
-        (fr(6.1), hd + Vector((0.25, 0.25, 0.12)), HOV, 40),                                    # his eyeline onto the gull (scare)
+        (fr(2.8), Vector((1.3, -0.4, 1.9)), Vector((0, -0.4, 0.7)), 32),                      # arc up over the picnic
+        (fr(3.4), Vector((0.45, 1.35, 1.35)), HOV, 35),                                        # over Jake's shoulder onto the gull (don't chase it)
+        (fr(4.1), hd + Vector((0.55, -0.85, 0.05)), hd + Vector((0, 0, 0.04)), 45),             # round to his face
+        (fr(5.4), hd + Vector((0.3, -0.45, 0.03)), hd + Vector((0, 0, 0.05)), 55),             # push in: dead in the eye
+        (fr(6.1), hd + Vector((0.5, 0.1, 0.3)), HOV, 38),                                    # his eyeline onto the gull (scare)
         (fr(6.9), hd + Vector((0.6, 0.1, 0.4)), gpos(6.9), 32),                                 # follow it away
         (fr(7.5), hd + Vector((0.9, 0.0, 0.7)), gpos(7.5), 30),
     ])
