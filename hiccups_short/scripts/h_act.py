@@ -341,7 +341,7 @@ def auto_grip(arm, glass, frame):
         """skin-to-glass gap of a finger segment: the glass is a cone (r 30 -> 37 mm over GH), the finger a capsule
         around its bone line (skin radius ~8.5 mm, thumb 10 mm). negative = through the wall"""
         b = pb[bn]; a = W @ b.head; z = W @ b.tail; best = 1e9
-        rs = 0.010 if 'Thumb' in bn else 0.0085
+        rs = 0.0105 if 'Thumb' in bn else 0.0095
         for u in (0.0, 0.35, 0.7, 1.0):
             lp = Mi @ a.lerp(z, u)
             if lp.z > GH + rs or lp.z < -rs: continue
@@ -591,14 +591,16 @@ def smooth_action(arm, ranges, sigma=1.5):
     print('SMOOTH', arm.name, n, 'channels', ranges)
 
 
-def palm_clearance(o, gp):
+def palm_clearance(o, gp, gap_mode=False, keep_pose=False):
     """how far (m) the palm/finger-base skin reaches inside the glass wall at the grab (rigid hand frame), 0 if clear"""
     jake = o['jake']; body = next(m for m in o['jms'] if m.name.startswith('CC_Base_Body'))
-    sc = bpy.context.scene; sc.frame_set(gp.fg)
+    sc = bpy.context.scene
+    if not keep_pose: sc.frame_set(gp.fg)
+    bpy.context.view_layer.update()
     wr, al, ac, n, hl = hand_axes(jake); G = glass_matrix(wr, al, ac, n, gp.hl, gp.h_off); Mi = G.inverted()
     dg = bpy.context.evaluated_depsgraph_get(); be = body.evaluated_get(dg); me = be.to_mesh()
     names = {i: g.name for i, g in enumerate(body.vertex_groups)}
-    worst = 0.0
+    worst = -1.0
     for v in me.vertices:
         ov = body.data.vertices[v.index]
         if not ov.groups: continue
@@ -609,17 +611,17 @@ def palm_clearance(o, gp):
         rw = 0.030 + 0.007 * lp.z / GH + 0.0015
         worst = max(worst, rw - lp.xy.length)
     be.to_mesh_clear()
-    return worst
+    return (-worst - 0.0015) if gap_mode else max(0.0, worst)      # gap mode: skin-to-outer-wall gap of the closest point
 
 
 def setup():
     o = A.build()
     sc = bpy.context.scene; jake, mj = o['jake'], o['mj']
     o['mouth_local'] = mouth_local(jake)
+    global GR
     gp = Grip(o)
     d = palm_clearance(o, gp)
     if d > 0:
-        global GR
         GR += d; gp = Grip(o)
         print('GRIP palm was %.1f mm inside the glass wall -> glass moved out (GR %.4f)' % (d * 1000, GR), 'now', round(palm_clearance(o, gp) * 1000, 1), 'mm')
     o['gp'] = gp
@@ -627,7 +629,17 @@ def setup():
     smooth_action(jake, [(55, 105), (222, 268)])
     gp.key_hand(range(1, NF + 1))
     sc.frame_set(gp.fg); gp.apply(gp.fg)
-    grip = auto_grip(jake, o['glass'], gp.fg); key_grip(jake, grip, gp.fg); o['grip'] = grip
+    grip = auto_grip(jake, o['glass'], gp.fg)
+    # closing the thumb moves the thumb ball off the glass: bring the glass back onto the palm skin, then let the
+    # fingers close the rest of the way onto it (they only curl further, never through)
+    for it in range(3):
+        gap = palm_clearance(o, gp, gap_mode=True, keep_pose=True)
+        print('GRIP pass', it, 'palm/thumb-ball gap %.1f mm' % (gap * 1000))
+        if gap <= 0.0025: break
+        GR -= gap - 0.001; gnew = Grip(o); gp.rest, gp.h_off = gnew.rest, gnew.h_off
+        sc.frame_set(gp.fg); gp.apply(gp.fg)
+        grip = auto_grip(jake, o['glass'], gp.fg)          # fresh fit around the glass at its new place
+    key_grip(jake, grip, gp.fg); o['grip'] = grip
     key_faces(jake, o['jms'], 'jake'); key_faces(mj, o['mms'], 'mj')
     J, M = {}, {}
     for f in range(1, NF + 1):
