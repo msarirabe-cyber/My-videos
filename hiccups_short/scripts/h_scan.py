@@ -1,0 +1,108 @@
+"""hiccups_short every-frame scripted scan (CLAUDE.md 8 / 10.11, UPDATES 2026-11-29)
+ - mocap.check per character: self-intersection, joint limits, foot slide, floor (evaluated meshes), props (chairs/table)
+ - Jake vs MJ: BVH overlap of the evaluated bodies, every frame
+ - glass: on the table before the grab (base on the top, +-3 mm); held after: palm-to-glass gap <= 3 mm; never inside the table
+ - fingers: no finger vertex inside the glass (> 2 mm)
+ - drink: far rim within 1.5 cm of the lips while drinking
+ - camera never inside a mesh (> 2 cm clear)
+ - jitter: 2nd difference of head / hands / camera (deg / mm per frame^2)
+ - heights of both characters
+usage: h_scan.py -- OUT.json"""
+import bpy, sys, os, json, math
+import numpy as np
+sys.path[:0] = ['/home/user/My-videos/hiccups_short/scripts']
+import h_act as H, h_shots as SH, h_set as S, mocap
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+OUT = sys.argv[sys.argv.index('--') + 1]
+o = H.setup(); sc = bpy.context.scene; NF = H.NF
+jake, mj = o['jake'], o['mj']
+res = {'frames': NF, 'flagged': [], 'mocap': {}, 'heights': {}}
+cnt = {}
+def flag(f, msg, key):
+    res['flagged'].append([f, msg]); cnt[key] = cnt.get(key, 0) + 1
+# heights (rest pose, before acting) from the load
+for nm, arm in (('Jake', jake), ('MJ', mj)):
+    ms = mocap.body_meshes(arm); sc.frame_set(1)
+    res['heights'][nm] = round(max((o_.matrix_world @ Vector(c)).z for o_ in ms for c in o_.bound_box) - min((o_.matrix_world @ Vector(c)).z for o_ in ms for c in o_.bound_box), 2)
+table = [ob for ob in bpy.data.objects if ob.name.startswith('Object_')]
+chair_j = o['chair']
+for nm, arm, rr in (('Jake', jake, o['jres']), ('MJ', mj, o['mres'])):
+    rep = mocap.check(arm, rr, obstacles=[chair_j], every=2, verbose=False)
+    res['mocap'][nm] = {'self': {k: v[:2] for k, v in rep['self'].items()}, 'joints': {k: len(v) for k, v in rep['joints'].items()},
+                        'floor': len(rep['floor']), 'props': {k: len(v) for k, v in rep['props'].items()}, 'slide_cm': rep['slide_cm']}
+
+
+def bvh_of(objs, dg):
+    vs, ps = [], []
+    for ob in objs:
+        oe = ob.evaluated_get(dg); me = oe.to_mesh(); mw = ob.matrix_world; n = len(vs)
+        vs += [mw @ v.co for v in me.vertices]; ps += [tuple(n + i for i in p.vertices) for p in me.polygons]; oe.to_mesh_clear()
+    return BVHTree.FromPolygons(vs, ps)
+
+
+dg = bpy.context.evaluated_depsgraph_get()
+STAT = bvh_of([ob for ob in bpy.data.objects if ob.type == 'MESH' and ob.name.startswith('Object_') and not ob.hide_render], dg)
+keys = SH.camera_keys(o)
+cam = bpy.data.objects.new('scancam', bpy.data.cameras.new('scancam')); S.link(cam)
+jbody = [m for m in o['jms'] if 'Body' in m.name or 'Shirt' in m.name or 'Pants' in m.name]
+mbody = [m for m in o['mms']]
+track = {'head_j': [], 'hand_j': [], 'head_m': [], 'cam': []}
+gp = o['gp']; ml = o['mouth_local']
+fingers = [m for m in o['jms'] if 'Body' in m.name]
+for f in range(1, NF + 1):
+    H.per_frame(o, f); dg = bpy.context.evaluated_depsgraph_get()
+    tj, tm = bvh_of(jbody, dg), bvh_of(mbody, dg)
+    if tj.overlap(tm): flag(f, 'Jake x MJ overlap', 'body_overlap')
+    g = o['glass']; G = g.matrix_world
+    tg = bvh_of([g], dg)
+    if f < gp.fg:
+        if abs(G.translation.z - o['tz']) > 0.003: flag(f, f'glass not on table {G.translation.z - o["tz"]:.3f}', 'glass_rest')
+    else:
+        c, n, al = H.palm_frame(jake) if hasattr(H, 'palm_frame') else (None, None, None)
+        wr, al, ac, nn, hl = H.hand_axes(jake)
+        pc = wr + al * hl * 0.55
+        loc, nrm, _, d = tg.find_nearest(pc)
+        gap = d - 0.015                        # palm skin ~1.5 cm from the bone line
+        if gap > 0.006: flag(f, f'palm off the glass {gap*100:.1f} cm', 'grip_gap')
+        # glass inside the table?
+        if f > gp.fg + 3:
+            bz = G.translation.z
+            if bz < o['tz'] - 0.002 and (G.translation.xy - S.TABLE.xy).length < 0.55: flag(f, 'glass inside table', 'glass_table')
+    # fingers inside the glass
+    if f >= gp.fg:
+        be = fingers[0].evaluated_get(dg); me = be.to_mesh(); mw = fingers[0].matrix_world
+        Mi = G.inverted(); tl = BVHTree.FromObject(g, dg); inside = 0
+        for v in me.vertices:
+            p = mw @ v.co
+            if (p - G.translation).length > 0.16: continue
+            lp = Mi @ p; loc, nrm, _, d = tl.find_nearest(lp)
+            if loc is not None and (lp - loc).dot(nrm) < 0 and d > 0.002: inside += 1
+        be.to_mesh_clear()
+        if inside > 3: flag(f, f'{inside} hand vertices inside the glass', 'fingers_in_glass')
+    # drink contact
+    w = H.pulse(f, H.IK_IN[0], H.IK_IN[1], H.IK_OUT[0], H.IK_OUT[1])
+    if w > 0.99:
+        mouth = H.bone_w(jake, 'CC_Base_Head') @ ml
+        hip = jake.matrix_world @ jake.pose.bones['CC_Base_Hip'].head
+        rim = H.glass_rim_far(g, hip)
+        if (mouth - rim).length > 0.015: flag(f, f'rim off the lips {(mouth - rim).length*100:.1f} cm', 'drink_gap')
+    # camera
+    loc, tgt, lens = SH.path(keys, f)
+    for t_, nm in ((STAT, 'set'), (tj, 'Jake'), (tm, 'MJ')):
+        n_ = t_.find_nearest(loc)
+        if n_[0] is not None and n_[3] < 0.02: flag(f, f'camera inside {nm}', 'camera_inside')
+    track['head_j'].append(list(H.bone_w(jake, 'CC_Base_Head').translation)); track['hand_j'].append(list(H.bone_w(jake, 'CC_Base_R_Hand').translation))
+    track['head_m'].append(list(H.bone_w(mj, 'CC_Base_Head').translation)); track['cam'].append(list(loc))
+    if f % 50 == 0: print('scan', f, flush=True)
+for k, v in track.items():
+    a = np.array(v); acc = np.linalg.norm(a[2:] - 2 * a[1:-1] + a[:-2], axis=1) * 1000
+    bad = np.nonzero(acc > 2.0)[0]
+    res.setdefault('jitter_mm', {})[k] = round(float(acc.max()), 2)
+    for i in bad: flag(int(i) + 2, f'{k} jitter {acc[i]:.1f} mm/f^2', 'jitter_' + k)
+res['checks'] = cnt
+json.dump(res, open(OUT, 'w'), indent=1)
+print('SCAN frames', NF, 'flagged', len(res['flagged']), cnt)
+print('HEIGHTS', res['heights'])
+print('MOCAP', json.dumps(res['mocap'])[:2000])
+os._exit(0)

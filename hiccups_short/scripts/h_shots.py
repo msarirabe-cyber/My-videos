@@ -34,38 +34,37 @@ def camera_keys(o):
     hip = lambda f: B(f, 'CC_Base_Hip')
     face_dir = Vector((0.83, 0.56, 0)).normalized()         # standing / bending heading (~124 deg)
     left = Vector((-face_dir.y, face_dir.x, 0))             # his left
-    two = lambda f: (J[f] + M[f]) / 2 - Vector((0, 0, 0.06))
-    BSIDE = Vector((-3.40, -7.95, 1.50))                    # the free side of the table (chair removed): both faces
+    mjb = lambda f: M[f] + Vector((0.55, 0.32, 0.26))        # behind MJ's right shoulder (over-the-shoulder on Jake)
     k = []
-    # S1 0-1.25 s  FOCUS Jake's face (the hiccup at 0.22) -> pull back to reveal the date (MJ) on "date"
-    k += [(1, J[1] + Vector((0.36, -0.27, 0.03)), J[1] + Vector((0, 0, 0.0)), 24),
-          (9, J[9] + Vector((0.42, -0.31, 0.03)), J[9], 24, eo),
-          (30, BSIDE, two(30), 28)]
-    # S2 1.25-2.2 s  FOCUS Jake (second hiccup, 1.46): slide in toward him
-    k += [(46, J[46] + Vector((0.55, -0.62, 0.10)), J[46] - Vector((0, 0, 0.03)), 30),
-          (54, J[54] + Vector((0.53, -0.58, 0.09)), J[54] - Vector((0, 0, 0.04)), 30)]
-    # S3 2.2-3.0 s  FOCUS the glass + his hand ("grab a glass of water"): crane down to a macro
+    # S1 0-1.25 s  FOCUS Jake's face (hiccup 0.22) -> pull back over MJ's shoulder to reveal the date ("date" 0.68)
+    k += [(1, J[1] + Vector((0.40, 0.10, 0.03)), J[1], 24),
+          (8, J[8] + Vector((0.46, 0.12, 0.04)), J[8], 24, eo),
+          (28, mjb(28), J[28] - Vector((0, 0, 0.12)), 26)]
+    # S2 1.2-2.2 s  FOCUS Jake, second hiccup (1.46): push in over her shoulder
+    k += [(44, M[44] + Vector((0.30, 0.22, 0.20)), J[44] - Vector((0, 0, 0.06)), 30),
+          (54, M[54] + Vector((0.27, 0.21, 0.19)), J[54] - Vector((0, 0, 0.07)), 30)]
+    # S3 2.2-3.0 s  FOCUS his hand closing on the glass ("grab a glass of water"): crane down to a macro over the table
     g62 = G(62); g72 = G(72)
-    k += [(64, g62 + Vector((0.18, -0.36, 0.14)), g62, 34),
-          (74, g72 + Vector((0.22, -0.42, 0.16)), g72, 34)]
-    # S4 3.0-4.9 s  FOCUS his whole body: he stands, turns and bends upside down -> pull back low in front of him
+    k += [(64, g62 + Vector((0.30, 0.04, 0.17)), g62, 30),
+          (74, g72 + Vector((0.34, 0.06, 0.15)), g72, 30)]
+    # S4 3.0-4.9 s  FOCUS his whole body: stands, turns to the open floor, bends upside down -> pull back, low, in front of him
     h96 = hip(96)
-    k += [(94, h96 + face_dir * 1.9 + Vector((0, 0, -0.25)), h96 + Vector((0, 0, 0.1)), 22),
-          (116, h96 + face_dir * 1.8 + left * 0.15 + Vector((0, 0, -0.28)), h96 + face_dir * 0.3 + Vector((0, 0, -0.15)), 22)]
-    # S5 4.9-7.4 s  FOCUS the glass at his upside-down mouth ("drink from the far side of the glass"): push in
+    k += [(96, h96 + face_dir * 2.1 + Vector((0, 0, -0.22)), h96 + Vector((0, 0, 0.05)), 22),
+          (116, h96 + face_dir * 1.95 + left * 0.18 + Vector((0, 0, -0.25)), h96 + face_dir * 0.3 + Vector((0, 0, -0.2)), 22)]
+    # S5 4.9-7.4 s  FOCUS the glass at his upside-down mouth ("drink from the far side"): push in
     m136 = mouth(136); m176 = mouth(176)
-    k += [(138, m136 + face_dir * 0.62 + left * 0.30 + Vector((0, 0, 0.02)), m136 - Vector((0, 0, 0.05)), 34),
-          (176, m176 + face_dir * 0.52 + left * 0.26 + Vector((0, 0, 0.01)), m176 - Vector((0, 0, 0.05)), 36)]
-    # S6 7.4-10.9 s  FOCUS inside him (x-ray): throat (swallow 8.16) -> nerve (9.0-9.6) -> diaphragm (hiccup 10.5)
+    k += [(138, m136 + face_dir * 0.60 + left * 0.30 + Vector((0, 0, 0.02)), m136 - Vector((0, 0, 0.05)), 34),
+          (176, m176 + face_dir * 0.50 + left * 0.25 + Vector((0, 0, 0.01)), m176 - Vector((0, 0, 0.05)), 36)]
+    # S6 7.4-10.9 s  FOCUS inside him (x-ray): throat (swallow 8.16) -> nerve (reset 8.98) -> diaphragm (hiccup 10.5)
     n196 = B(196, 'CC_Base_NeckTwist01'); c214 = B(214, 'CC_Base_Spine02'); d240 = B(240, 'CC_Base_Spine01')
-    k += [(196, n196 + left * 0.95 + Vector((0, 0, 0.12)), n196, 34),
-          (216, c214 + left * 0.95 + Vector((0, 0, 0.12)), c214, 34),
+    k += [(196, n196 + left * 0.95 + face_dir * 0.15 + Vector((0, 0, 0.12)), n196, 34),
+          (216, c214 + left * 0.95 + face_dir * 0.1 + Vector((0, 0, 0.12)), c214, 34),
           (242, d240 + left * 0.92 + Vector((0, 0, 0.14)), d240, 34),
           (256, d240 + left * 0.98 + Vector((0, 0, 0.16)), d240 + Vector((0, 0, 0.04)), 33)]
-    # S7 10.9-14.5 s  FOCUS the date again ("continue your date"): around his front to the free side, both faces; end push-in
-    k += [(274, J[274] + face_dir * 1.3 + Vector((0.3, -0.4, -0.05)), J[274], 28),
-          (296, BSIDE + Vector((0.02, -0.02, 0.05)), two(296), 28),
-          (NF, BSIDE + (two(NF) - BSIDE) * 0.22, two(NF), 32, lambda u: u)]
+    # S7 10.9-14.5 s  FOCUS the date again ("continue your date"): around his front, back over MJ's shoulder (bookend), push in
+    k += [(274, J[274] + face_dir * 1.4 + left * 0.2 + Vector((0, 0, -0.1)), J[274] - Vector((0, 0, 0.1)), 26),
+          (298, mjb(298) + Vector((0.05, 0.05, 0.08)), J[298] - Vector((0, 0, 0.16)), 26),
+          (NF, mjb(NF) + (J[NF] - mjb(NF)) * 0.18, J[NF] - Vector((0, 0, 0.1)), 30, lambda u: u)]
     return k
 
 

@@ -452,8 +452,8 @@ class XRay:
 
 
 def xray_materials(meshes, key):
-    """Jake's materials fade to see-through during the cutaway: Mix(original, Transparent) by a shared value node driven
-    by scene['xray']"""
+    """the x-ray look: during the cutaway Jake's skin and clothes turn into a see-through glass body with soft cool edges
+    (Mix(original, ghost) by scene['xray']); hair, eyes, teeth, tongue and shoes simply fade out"""
     sc = bpy.context.scene; sc['xray'] = 0.0
     done = set()
     for o in meshes:
@@ -464,12 +464,22 @@ def xray_materials(meshes, key):
             if not out or not out.inputs['Surface'].links: continue
             src = out.inputs['Surface'].links[0].from_socket
             tr = nt.nodes.new('ShaderNodeBsdfTransparent'); mx = nt.nodes.new('ShaderNodeMixShader')
+            fade_only = any(k in m.name for k in ('Hair', 'Taper', 'Eye', 'Cornea', 'Teeth', 'Tongue', 'Lash', 'Shoe', 'Sole', 'Laces', 'Nails'))
+            if fade_only:
+                ghost = tr.outputs[0]
+            else:
+                em = nt.nodes.new('ShaderNodeEmission'); em.inputs['Color'].default_value = (0.72, 0.88, 1.0, 1); em.inputs['Strength'].default_value = 0.9
+                lw = nt.nodes.new('ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value = 0.35
+                g2 = nt.nodes.new('ShaderNodeMixShader')
+                pw = nt.nodes.new('ShaderNodeMath'); pw.operation = 'POWER'; pw.inputs[1].default_value = 1.6
+                nt.links.new(lw.outputs['Facing'], pw.inputs[0])
+                nt.links.new(pw.outputs[0], g2.inputs[0]); nt.links.new(tr.outputs[0], g2.inputs[1]); nt.links.new(em.outputs[0], g2.inputs[2])
+                ghost = g2.outputs[0]
             val = nt.nodes.new('ShaderNodeValue'); val.name = 'XRAY'
             d = val.outputs[0].driver_add('default_value'); d.driver.type = 'AVERAGE'
             v = d.driver.variables.new(); v.type = 'SINGLE_PROP'; v.targets[0].id_type = 'SCENE'; v.targets[0].id = sc; v.targets[0].data_path = '["xray"]'
-            nt.links.new(val.outputs[0], mx.inputs[0]); nt.links.new(src, mx.inputs[1]); nt.links.new(tr.outputs[0], mx.inputs[2])
+            nt.links.new(val.outputs[0], mx.inputs[0]); nt.links.new(src, mx.inputs[1]); nt.links.new(ghost, mx.inputs[2])
             nt.links.new(mx.outputs[0], out.inputs['Surface'])
-            if hasattr(m, 'blend_method'): m.blend_method = 'BLEND'
 
 
 # ------------------------------------------------------------------ everything
@@ -506,6 +516,6 @@ def per_frame(o, f):
     sc = bpy.context.scene; sc.frame_set(f)
     o['gp'].apply(f)
     eyes_update(o, f)
-    sc['xray'] = 0.78 * pulse(f, X_IN[0], X_IN[1], X_OUT[0], X_OUT[1])
+    sc['xray'] = pulse(f, X_IN[0], X_IN[1], X_OUT[0], X_OUT[1])
     o['xr'].update(f)
     bpy.context.view_layer.update()

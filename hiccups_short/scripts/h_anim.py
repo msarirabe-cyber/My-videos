@@ -59,6 +59,25 @@ def cut_chair(center, half=0.30, name='chair'):
     return o
 
 
+CLEAR = [((-3.62, -4.52), 1.3), ((-3.45, -5.35), 0.95), ((-1.62, -6.96), 0.95)]   # the long table + chairs and the round table + chairs next to the date
+
+
+def clear_area(zones=CLEAR, zmin=0.003, zmax=1.3):
+    """take the furniture of the two neighbouring tables out (faces fully inside the zone, between floor and 1.3 m)"""
+    n = 0
+    for o in [o for o in bpy.data.objects if o.type == 'MESH' and o.name.startswith('Object_') and not o.name.startswith(('Object_2', 'Object_12'))]:
+        mw = o.matrix_world; bm = bmesh.new(); bm.from_mesh(o.data)
+        dead = []
+        for f in bm.faces:
+            ps = [mw @ v.co for v in f.verts]
+            if all(zmin < p.z < zmax for p in ps) and any(all((p.x - cx) ** 2 + (p.y - cy) ** 2 < r * r for p in ps) for (cx, cy), r in zones):
+                dead.append(f)
+        if dead:
+            bmesh.ops.delete(bm, geom=dead, context='FACES'); bm.to_mesh(o.data); n += len(dead)
+        bm.free()
+    print('CLEARED faces', n)
+
+
 def jake_seq(g):
     """Jake: seated (CMU 111_09) -> rises -> bends over (CMU 14_20) -> holds -> rises -> idle (CMU 111_28).
     Right arm: CMU 79_41 sipping coffee (reach, hold, to the mouth, lower). Hiccups: CMU startle (surprised) on the torso, additive."""
@@ -166,7 +185,7 @@ def rest_ankle(arm):
 
 def build(glass_on_hand=True):
     sc = bpy.context.scene; sc.render.fps = FPS; sc.frame_start = 1; sc.frame_end = NF
-    S.world(0.06); S.restaurant(); S.lights()
+    S.world(0.06); S.restaurant(); S.lights(); clear_area()
     tc = S.TABLE
     chA = cut_chair(SEAT_A, name='chair_jake'); chB = cut_chair(SEAT_B, name='chair_spare')
     bpy.data.objects.remove(chB)
