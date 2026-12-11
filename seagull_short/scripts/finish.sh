@@ -2,7 +2,7 @@
 # collect helper renders -> compose (dissolve + 1080x1920 Lanczos) -> subtitles -> subscribe/like pop-ups -> mix -> mp4
 set -e
 cd "$(dirname "$0")/../.."
-for b in 1 2 3 4 5 6; do git fetch -q origin claude/sg-r$b && git checkout FETCH_HEAD -- seagull_short/parts 2>/dev/null; git reset -q seagull_short/parts 2>/dev/null; true; done
+for b in 3 4 5 6 1 2; do git fetch -q origin claude/sg-r$b && git checkout FETCH_HEAD -- seagull_short/parts 2>/dev/null; git reset -q seagull_short/parts 2>/dev/null; true; done
 [ -d /tmp/sg_local/jungle ] && cp /tmp/sg_local/jungle/*.png seagull_short/parts/jungle/
 ls seagull_short/parts/beach | wc -l; ls seagull_short/parts/jungle | wc -l
 T=/tmp/sg_post; rm -rf "${T:?}"; mkdir -p $T
