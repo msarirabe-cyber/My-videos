@@ -88,18 +88,20 @@ for arm, ms, h, nm, home in ((jake, jms, 1.78, 'jake', jake_at), (mj, mms, 1.66,
     for o in [other] + [c for c in other.children]: o.hide_render = False
 
 # face sheets (front heading 0 -> faces -Y)
+B = lambda v, *ks: {f'{k}_{sd}': v for k in ks for sd in 'LR'}
 FACES = {
     'jake': [('neutral', {}),
-             ('hiccup', {'Eye_Wide_L': 0.55, 'Eye_Wide_R': 0.55, 'Brow_Raise_L': 0.5, 'Brow_Raise_R': 0.5, 'Mouth_Lips_Part': 0.5, 'Open': 0.25}),
-             ('embarrassed', {'Brow_Raise_Inner_L': 0.6, 'Brow_Raise_Inner_R': 0.6, 'Mouth_Smile': 0.3, 'Mouth_Lips_Tight': 0.4}),
-             ('swallow', {'Eye_Blink': 0.9, 'Mouth_Lips_Tight': 0.5, 'Cheek_Blow_L': 0.2, 'Cheek_Blow_R': 0.2}),
-             ('relieved_smile', {'Mouth_Smile': 0.6, 'Cheek_Raise_L': 0.4, 'Cheek_Raise_R': 0.4, 'Brow_Raise_L': 0.2, 'Brow_Raise_R': 0.2}),
+             ('hiccup_jolt', {**B(1.0, 'Eye_Wide', 'Brow_Raise'), 'Mouth_Lips_Part': 1.0, 'Nose_Nostrils_Flare': 0.6, 'JAW': 9}),
+             ('embarrassed', {**B(1.0, 'Brow_Raise_Inner', 'Cheek_Raise'), 'Mouth_Smile': 1.0, 'Mouth_Lips_Tight': 0.6, **B(0.35, 'Eye_Squint')}),
+             ('upside_down_gulp', {**B(1.0, 'Cheek_Blow', 'Brow_Drop'), **B(0.7, 'Eye_Squint'), 'Mouth_Lips_Tight': 0.8}),
+             ('relieved_grin', {'Mouth_Smile': 1.0, **B(1.0, 'Cheek_Raise'), **B(0.6, 'Brow_Raise'), 'Mouth_Open': 0.6, 'JAW': 5}),
              ('blink', {'Eye_Blink': 1.0})],
     'mj': [('neutral', {}),
-           ('amused', {'Mouth_Smile': 0.5, 'Cheek_Raise_L': 0.3, 'Cheek_Raise_R': 0.3, 'Brow_Raise_Inner_L': 0.3, 'Brow_Raise_Inner_R': 0.3}),
-           ('surprised', {'Eye_Wide_L': 0.5, 'Eye_Wide_R': 0.5, 'Brow_Raise_L': 0.6, 'Brow_Raise_R': 0.6, 'Open': 0.2}),
-           ('big_smile', {'Mouth_Smile': 0.8, 'Cheek_Raise_L': 0.5, 'Cheek_Raise_R': 0.5}),
-           ('blink', {'Eye_Blink': 1.0})]}
+           ('amused', {'Mouth_Smile': 1.0, **B(1.0, 'Cheek_Raise'), 'Brow_Raise_L': 0.9, 'Brow_Raise_Inner_R': 0.6, 'Mouth_Smile_L': 0.5}),
+           ('surprised', {**B(1.0, 'Eye_Wide', 'Brow_Raise'), 'Mouth_Lips_Part': 1.0, 'JAW': 11}),
+           ('laugh', {'Mouth_Smile': 1.0, **B(1.0, 'Cheek_Raise'), **B(0.6, 'Eye_Squint'), 'Mouth_Open': 0.8, 'JAW': 10}),
+           ('confused', {'Brow_Drop_L': 1.0, 'Brow_Raise_R': 1.0, 'Mouth_Frown_L': 0.8, 'Mouth_L': 0.6, 'Eye_Squint_L': 0.5}),
+           ('blink', {'Eye_Blink': 1.0, **B(1.0, 'Eye_Blink')})]}
 for arm, ms, nm in ((jake, jms, 'jake'), (mj, mms, 'mj')):
     other = mj if arm is jake else jake
     for o in [other] + list(other.children): o.hide_render = True
@@ -108,7 +110,9 @@ for arm, ms, nm in ((jake, jms, 'jake'), (mj, mms, 'mj')):
     eyes_to(arm, camp)
     keys = [k.name for o in ms if o.data.shape_keys for k in o.data.shape_keys.key_blocks[1:]]
     for fn, vals in FACES[nm]:
-        load_cc.face(ms, {k: 0.0 for k in keys}); load_cc.face(ms, vals)
+        load_cc.face(ms, {k: 0.0 for k in keys}); vals = dict(vals); jaw = vals.pop('JAW', 0)
+        jb = arm.pose.bones['CC_Base_JawRoot']; jb.rotation_mode = 'XYZ'; jb.rotation_euler = (0, 0, math.radians(jaw))
+        load_cc.face(ms, vals)
         shot(f'05_{nm}_face_{fn}', camp, eye, 75)
     load_cc.face(ms, {k: 0.0 for k in keys})
     for o in [other] + list(other.children): o.hide_render = False
