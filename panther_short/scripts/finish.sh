@@ -4,6 +4,8 @@ set -e
 cd "$(dirname "$0")/../.."
 LAST=488; T=${T:-/tmp/pt_post}; rm -rf "${T:?}"; mkdir -p $T
 python3 panther_short/scripts/compose.py panther_short/frames panther_short/glow $T/comp $LAST
+[ -f panther_short/outputs/eyes.json ] || (cd panther_short/scripts && EYES=../outputs/eyes.json /root/bvenv/bin/python pt_render.py -- 250 300 x > /dev/null 2>&1)
+python3 panther_short/scripts/eyeline.py panther_short/outputs/eyes.json $T/comp
 LOOK=clean python3 panther_short/scripts/subtitles.py $T/comp $T/sub $LAST
 SPEED=1.1 python3 panther_short/scripts/subscribe_clean.py $T/sub $T/subs $LAST > /dev/null
 python3 panther_short/audio/make_audio.py panther_short/audio/pt_mix.wav

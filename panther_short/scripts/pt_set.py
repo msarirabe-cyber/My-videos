@@ -14,6 +14,9 @@ ROOT = '/home/user/My-videos'
 PH = f'{ROOT}/panther_short/set/ph'
 SG.SET = f'{ROOT}/seagull_short/set'
 FENCE_Y = -14.5
+GATE_X = -14 + 1.95 * 7          # the gate panel spans x -0.35..1.56
+VIEW = (-1.4, 2.6)               # clear corridor (x range) from the gate to the clearing, for the final shot
+def open_view(x, y): return VIEW[0] < x < VIEW[1] and y < -3.5
 
 def imp_gltf(name):
     before = set(bpy.data.objects)
@@ -94,8 +97,13 @@ def fence(x0=-14, x1=14):
     x = x0
     while x < x1:
         # source panel spans world x -1.95..-0.04 at y 0; source post is centred at (-1, 1)
-        c = pan.copy(); link(c); c.hide_render = c.hide_viewport = False; c.parent = root
-        c.location = pan.location + Vector((x + 1.95, FENCE_Y, 0.06))
+        if abs(x - GATE_X) < 0.1:    # Poly Haven door frame + gate + latch instead of this panel
+            for nm in ('modular_chainlink_fence_door_frame', 'modular_chainlink_fence_door_gate', 'modular_chainlink_fence_door_latch'):
+                g = lib[nm].copy(); link(g); g.hide_render = g.hide_viewport = False; g.parent = root
+                g.location = lib[nm].location + Vector((x - 0.04, FENCE_Y, 0.12))
+        else:
+            c = pan.copy(); link(c); c.hide_render = c.hide_viewport = False; c.parent = root
+            c.location = pan.location + Vector((x + 1.95, FENCE_Y, 0.06))
         p = post.copy(); link(p); p.hide_render = p.hide_viewport = False; p.parent = root
         p.location = post.location + Vector((x + 1.0, FENCE_Y - 1.0, 0.12))
         x += 1.95
@@ -122,7 +130,8 @@ def jungle(seed=5):
         a = random.uniform(0, 2 * math.pi); r = random.uniform(5.2, 13.0)
         x, y = r * math.sin(a), r * math.cos(a)
         if y < FENCE_Y + 1.2: continue
-        pl(big(), (x, y, 0), random.uniform(0, 6.28), random.uniform(1.0, 1.5))
+        np_ = big(); rr = random.uniform(0, 6.28); ss = random.uniform(1.0, 1.5)
+        if not open_view(x, y): pl(np_, (x, y, 0), rr, ss)
     for i in range(90):
         a = random.uniform(0, 2 * math.pi); r = random.uniform(4.2, 9.0)
         x, y = r * math.sin(a), r * math.cos(a)
@@ -130,9 +139,9 @@ def jungle(seed=5):
         pl(small(), (x, y, 0), random.uniform(0, 6.28), random.uniform(1.0, 1.6))
     for i in range(16):     # screen of tall plants hiding the fence until the crane-up reveal
         x = -11 + i * 1.5 + random.uniform(-0.4, 0.4); y = FENCE_Y + random.uniform(2.4, 4.2)
-        pl(big(True), (x, y, 0), random.uniform(0, 6.28), random.uniform(1.6, 2.0))
-        pl(big(True), (x + 0.7, y + 1.3, 0), random.uniform(0, 6.28), random.uniform(1.6, 2.0))
-        pl(big(True), (x - 0.4, y + 2.6, 0), random.uniform(0, 6.28), random.uniform(1.7, 2.2))
+        for dx, dy, s0, s1 in ((0, 0, 1.6, 2.0), (0.7, 1.3, 1.6, 2.0), (-0.4, 2.6, 1.7, 2.2)):
+            np_ = big(True); rr = random.uniform(0, 6.28); ss = random.uniform(s0, s1)
+            if not open_view(x + dx, y + dy): pl(np_, (x + dx, y + dy, 0), rr, ss)
     place('rock_moss_set_01', (-5.5, 3.0, 0), 0.6, 0.7)
     place('boulder_01', (5.2, 2.2, 0), 1.2, 1.3)
     place('boulder_01', (-3.6, -4.6, 0), 2.6, 0.9)

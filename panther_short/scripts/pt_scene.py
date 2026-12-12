@@ -90,8 +90,10 @@ def build(W=720, H=1280, SAMP=24, light=False):
     seq = mocap.Sequence(fps=FPS)
     seq.add('scared', start=2.0, end=3.8)                                   # 0.0-1.8  crouched, hands up, looking around
     seq.add('run_start', start=1.1, end=1.75, blend=0.25, speed=0.8)        # 1.6-2.4  bolts ("don't run")
-    seq.add('idle_still', start=0.0, end=3.1, blend=0.35)                   # 2.0-5.1  stops, stands tall
-    seq.add('wave', start=3.1, end=4.4, blend=0.5, speed=0.45, hold=1.1)    # 4.6-8.6  arms up -> spread wide -> up (yell)
+    seq.add('idle_still', start=0.0, end=1.6, blend=0.35)                   # 2.0-3.6  stops, stands tall
+    seq.add('wave', start=3.1, end=3.33, blend=0.4, speed=0.45)             # 3.2-3.8  arms go up ("look bigger" - owner: arms already up)
+    seq.add('wave', start=3.33, end=3.45, blend=0.1, speed=0.055)           # 3.7-5.8  arms up, slow drift ("raise your arms")
+    seq.add('wave', start=3.45, end=4.4, blend=0.25, speed=0.7, hold=1.6)   # 5.6-8.5  spread wide ("open your jacket") -> up (yell)
     seq.add('walk_backwards', start=0.6, end=4.6, blend=0.5, speed=0.85)    # 8.1-12.8 backs away slowly
     seq.add('idle_still', start=0.5, end=9.0, blend=0.5)                    # 12.3-     stands, eyes on them
     res = mocap.apply(arm, seq, start_frame=1, at=(0, 0), heading=0)   # faces -Y, toward the panthers and (far, hidden) the fence
@@ -123,7 +125,8 @@ def build(W=720, H=1280, SAMP=24, light=False):
         jb.rotation_quaternion = Euler((0, 0, math.radians(deg))).to_quaternion(); jb.keyframe_insert('rotation_quaternion', frame=fr(t))
     # eyes: on the front panther (a look-at empty), free while he looks around at the start
     look = SG.link(bpy.data.objects.new('jake_look', None))
-    for t, p in ((0, (0, -3.0, 1.5)), (LAST / FPS, (0, -3.0, 1.5))):
+    for t, p in ((0, (0, -3.0, 1.5)), (10.1, (0, -3.0, 1.5)), (10.55, (-0.05, -2.75, 0.55)), (12.4, (-0.05, -2.75, 0.55)),
+                 (13.0, (0, -3.0, 1.5)), (LAST / FPS, (0, -3.0, 1.5))):   # eyes onto the front panther's eyes for the eyeline beat
         look.location = p; look.keyframe_insert('location', frame=fr(t))
     for e in ('CC_Base_L_Eye', 'CC_Base_R_Eye'):
         c = arm.pose.bones[e].constraints.new('DAMPED_TRACK'); c.target = look; c.track_axis = 'TRACK_NEGATIVE_Y'
@@ -180,10 +183,8 @@ def build(W=720, H=1280, SAMP=24, light=False):
 
     # ---------------- visitors (behind the fence) ----------------
     vis = []
-    V = [('mj', -2.0, (0.15, 0.35, 0.6), (0.12, 0.12, 0.14), 'idle_still', 0.0),
-         ('jake', -0.65, (0.08, 0.16, 0.45), (0.25, 0.22, 0.18), 'idle_standing', 1.0),
-         ('mj', 0.7, (0.75, 0.6, 0.2), (0.2, 0.25, 0.35), 'idle_still', 0.0),
-         ('jake', 2.05, (0.2, 0.45, 0.25), (0.1, 0.1, 0.1), 'idle_standing', 4.5)]
+    V = [('jake', -0.65, (0.08, 0.16, 0.45), (0.25, 0.22, 0.18), 'idle_standing', 1.0),
+         ('jake', 2.05, (0.2, 0.45, 0.25), (0.1, 0.1, 0.1), 'idle_standing', 4.5)]   # owner: the women (MJ) removed
     vlook = SG.link(bpy.data.objects.new('visitor_look', None)); vlook.location = (0.3, -2.0, 1.0)
     for i, (who, x, top, bot, clip, st0) in enumerate(V):
         h = 1.66 if who == 'mj' else 1.80

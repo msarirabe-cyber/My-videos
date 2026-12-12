@@ -59,6 +59,16 @@ P1a, P1b, P1c = ppel(1, 13.4), ppel(1, 14.6), ppel(1, 15.9)
 P1h = phead(1, 14.6)
 ring = V((0, -1.2, 0.3))
 P0h = lambda t: phead(0, t)
+def JE(t):   # Jake's eyes (mid point)
+    sc.frame_set(fr(t)); pb = arm.pose.bones
+    return (arm.matrix_world @ pb['CC_Base_L_Eye'].head + arm.matrix_world @ pb['CC_Base_R_Eye'].head) / 2
+EYEM = min(pans[0]['ms'], key=lambda o: len(o.data.vertices))      # the front panther's eye mesh
+def PE(t):   # the front panther's eyes (centre of the eye mesh)
+    sc.frame_set(fr(t)); dg = bpy.context.evaluated_depsgraph_get(); oe = EYEM.evaluated_get(dg); me = oe.to_mesh()
+    c = sum((oe.matrix_world @ v.co for v in me.vertices), V()) / len(me.vertices); oe.to_mesh_clear(); return c
+def LU(t): return (PE(t) - JE(t)).normalized()                     # eyeline direction
+def LP(t, u): return JE(t).lerp(PE(t), u)                          # point on the eyeline
+def SIDE(t): d = LU(t); s_ = d.cross(V((0, 0, 1))).normalized(); return s_ if s_.x > 0 else -s_
 keys = [
     (-6, H0 + V((-0.36, -0.42, -0.16)), H0 + V((0, 0, -0.02)), 24),                   # (already moving at frame 1)
     (1, H0 + V((-0.42, -0.45, -0.15)), H0 + V((0, 0, -0.02)), 24),                    # OPEN: tight, low, on the scared face
@@ -77,14 +87,17 @@ keys = [
     (fr(9.0), head(9.0) + V((1.0, 1.0, 0.2)), P0h(9.0), 30),                          # OTS: the panthers flinch
     (fr(9.6), V((0.75, -4.6, 0.8)), J(9.6) + V((0, 0, 0.75)), 30),                    # BACK AWAY: low over the panther, he backs off facing it
     (fr(10.5), V((0.7, -4.3, 0.85)), J(10.5) + V((0, 0, 0.8)), 32),
-    (fr(11.3), V((0.5, -3.8, 0.58)), head(11.3) + V((0, 0, -0.4)), 40),            # PUSH: his eyes over the front panther's head
-    (fr(12.45), V((0.45, -3.65, 0.6)), head(12.45) + V((0, 0, -0.32)), 46),
+    (fr(10.9), JE(10.9) + LU(10.9) * 0.42 + SIDE(10.9) * 0.14, JE(10.9), 32),          # EYES: right on his eyes (owner)
+    (fr(11.3), JE(11.3) + LU(11.3) * 0.5 + SIDE(11.3) * 0.16, JE(11.3), 32),
+    (fr(11.85), LP(11.85, 0.5) + SIDE(11.85) * 0.45 + V((0, 0, 0.12)), LP(11.85, 0.75), 30),   # ... then along the dotted eyeline
+    (fr(12.3), LP(12.3, 0.82) + SIDE(12.3) * 0.3 + V((0, 0, 0.05)), PE(12.3), 30),            # ... to the panther's eyes
     (fr(13.1), V((0.9, -3.3, 0.6)), phead(1, 13.1), 32),                              # PAN: to the lone panther (twist)
     (fr(13.9), P1a + V((-1.6, 1.0, 0.35)), phead(1, 13.9) + V((0.2, -0.1, -0.05)), 32),   # TRACK: low on the lone hunter
     (fr(15.75), P1c + V((-1.75, 1.15, 0.3)), phead(1, 15.75) + V((0.2, -0.1, -0.05)), 34),
     (fr(16.9), V((0.4, -5.0, 7.6)), ring, 24),                                         # CRANE: high angle, the whole ring
-    (fr(18.3), V((0.8, -19.2, 7.0)), V((0, -6.0, 0.3)), 30),                           # PULL: back over the fence - visitors = the zoo
-    (PS.LAST, V((0.7, -20.0, 6.6)), V((0, -6.3, 0.4)), 31),                           # ending creep
+    (fr(17.4), V((0.6, -12.8, 4.7)), V((0.4, 0.0, 0.8)), 28),                         #   back over the plants
+    (fr(17.95), V((0.65, -17.3, 1.62)), J(17.95) + V((0, 0, 0.1)), 32),               # BEHIND THE GATE at eye level: visitors = the zoo (owner)
+    (PS.LAST, V((0.62, -16.5, 1.6)), J(PS.LAST) + V((0, 0, 0.15)), 52),               # ending: slow push through the gate
 ]
 key_cam(keys)
 sc.frame_set(1)
@@ -108,6 +121,14 @@ if os.environ.get('GLOW'):
                 oe.to_mesh_clear()
         im.save(f"{os.environ['GLOW']}/m{f:04d}.png")
     os._exit(0)
+
+if os.environ.get('EYES'):     # per-frame screen positions of Jake's eyes and the panther's eyes (dotted eyeline in post)
+    from bpy_extras.object_utils import world_to_camera_view
+    out = {}
+    for f in range(F0, F1 + 1):
+        t = (f - 1) / 24.0
+        out[f] = [list(world_to_camera_view(sc, cam, p))[:3] for p in (JE(t), PE(t))]
+    json.dump(out, open(os.environ['EYES'], 'w')); os._exit(0)
 
 if os.environ.get('SCAN'):
     import pt_scan; pt_scan.run(S, cam, F0, F1, os.environ['SCAN']); os._exit(0)
