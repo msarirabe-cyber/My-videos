@@ -68,3 +68,7 @@ top near the lens at the bottom-left of the end shot, and MJ's seated hands rest
 
 ## Grip close-ups
 `qa_sheets/grip_closeups.jpg` - frames 70, 110, 160 from 3 angles (the 3rd angle at 110/160 is blocked by his head).
+
+## Final render
+- Frames 1-174: 100 min (about 41 s/frame). Frames 175-348: 94 min (about 32 s/frame). Total about 3 h 14 min, Cycles CPU, 720x1280, 16 samples.
+- Assembled at 1080x1920 (lanczos upscale), 1.1x speed, LUFS -8, subtitles + subscribe pop-up: outputs/hiccups_final.mp4 (13.2 s).
