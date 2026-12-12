@@ -13,7 +13,7 @@ Frames checked: 348. Flags: 5 (all listed below).
 | Glass rim off the lips | 235-236 | 1.6 / 2.1 cm (limit 1.5) - the moment he starts taking the glass away, during the x-ray |
 | Hand shake (zig-zag) | 50, 226 | 3.5 mm (limit 3 mm) |
 | Max shake | - | head 3.0 mm, hand 3.5 mm, MJ head 1.0 mm, camera 0.25 mm |
-| Foot slide | - | Jake L 1.2 / R 2.3 cm (the 2.3 cm is the pivot toward MJ at the end), MJ 0.9 / 0.5 cm |
+| Foot slide | - | Jake L 1.2 / R 2.3 cm (limit 1 cm), MJ 0.9 / 0.5 cm |
 | Feet below/above floor | - | Jake 4 frames (stand-up), MJ 0 |
 | Jake vs his chair | - | contacts while seated (intended) and while he rises out of it |
 | MJ self-contact | - | her hands and forearm resting on her thighs while seated (intended contact, up to 16 mm into the skirt/thigh) |
@@ -23,7 +23,7 @@ Frames checked: 348. Flags: 5 (all listed below).
 | Heights | Jake 1.78 m, MJ 1.68 m |
 | Fingers / palm inside the glass (exact cylinder test) | 0 frames |
 | Palm-to-glass gap while holding (> 4 mm) | 0 frames |
-| Glass rim off the lips while drinking (> 1.5 cm) | 0 frames |
+| Glass rim off the lips while drinking (> 1.5 cm) | 2 frames (235-236, see above) |
 | Camera inside a mesh | 0 frames |
 | Jake x MJ body overlap | 1 frame (74): his shin touches her boot under the table as he stands. Hidden by the table; not visible in any frame. |
 
