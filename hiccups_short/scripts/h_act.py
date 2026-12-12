@@ -489,14 +489,14 @@ class XRay:
 
     def update(self, f):
         vis = pulse(f, X_IN[0], X_IN[1], X_OUT[0], X_OUT[1])
-        for ob in self.objs: ob.hide_render = vis < 0.45      # organs only while the body is clearly see-through (no pink patch on the shirt)
+        for ob in self.objs: ob.hide_render = vis < 0.6      # organs only while the body is clearly see-through (no pink patch on the shirt)
         for ob in self.hair: ob.hide_render = vis > 0.5      # his hair would read as a dark blob inside the ghost
-        if vis < 0.45: return vis
+        if vis < 0.6: return vis
         for ob, lst in ((self.tube, self.throat), (self.nline, self.nerve)):
             for bp, p in zip(ob.data.splines[0].bezier_points, self.pts(lst)): bp.co = p
         # tubes grow in with the fade
-        for ob in (self.tube, self.nline): ob.data.bevel_factor_end = max(0.0, min(1.0, (vis - 0.45) / 0.5))
-        k_ = max(0.05, min(1.0, (vis - 0.45) / 0.5))
+        for ob in (self.tube, self.nline): ob.data.bevel_factor_end = max(0.0, min(1.0, (vis - 0.6) / 0.4))
+        k_ = max(0.05, min(1.0, (vis - 0.6) / 0.4))
         self.dia.matrix_world = bone_w(self.arm, 'CC_Base_Spine01') @ self.dia_local @ Matrix.Diagonal((k_, k_, k_, 1.0))
         # diaphragm: a small spasm on "making you hiccup" before the reset? no - calm after reset; a twitch at the nerve word
         tw_ = pulse(f, F_NERVE, F_NERVE + 2, F_NERVE + 3, F_NERVE + 6) * 0.0

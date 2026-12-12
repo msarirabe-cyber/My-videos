@@ -86,8 +86,8 @@ def camera_keys(o):
           (258, B(258, 'CC_Base_Spine02') + sd * 1.70 + V((0, 0, 0.10)), B(258, 'CC_Base_Spine02'), 28)]
     # S7 11.0-14.5 s  FOCUS the date again ("continue your date"): pull back to both of them, then slow push in
     mid = (J[300] + M[300]) * 0.5; vd = V((-0.10, 1.0, 0)).normalized()
-    k += [(284, mid + vd * 2.45 + V((0, 0, 0.05)), mid - V((0, 0, 0.06)), 22),
-          (NF, mid + vd * 2.30 + V((0, 0, 0.10)) + (J[300] - M[300]) * 0.12, mid + V((0, 0, 0.22)) + (J[300] - M[300]) * 0.15, 22, lambda u: u)]
+    k += [(284, mid + vd * 2.45 + V((0, 0, 0.35)), mid - V((0, 0, 0.10)), 22),
+          (NF, mid + vd * 2.05 + V((0, 0, 0.32)) + (J[300] - M[300]) * 0.12, mid + V((0, 0, 0.08)) + (J[300] - M[300]) * 0.15, 22, lambda u: u)]
     return k
 
 

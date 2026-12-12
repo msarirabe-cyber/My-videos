@@ -6,7 +6,19 @@
    "Jake x MJ overlap"
   ],
   [
+   235,
+   "rim off the lips 1.6 cm"
+  ],
+  [
+   236,
+   "rim off the lips 2.1 cm"
+  ],
+  [
    50,
+   "hand_j jitter 3.5 mm/f^2"
+  ],
+  [
+   226,
    "hand_j jitter 3.5 mm/f^2"
   ]
  ],
@@ -14,27 +26,27 @@
   "Jake": {
    "self": {},
    "joints": {},
-   "floor": 2,
+   "floor": 4,
    "props": {
-    "chair_jake <- CC_Base_L_ThighTwist01": 39,
-    "chair_jake <- CC_Base_R_ThighTwist01": 32,
-    "chair_jake <- hand": 18,
-    "chair_jake <- CC_Base_L_ForearmTwist01": 8,
-    "chair_jake <- torso": 32,
-    "chair_jake <- CC_Base_L_CalfTwist01": 17,
-    "chair_jake <- CC_Base_R_ForearmTwist01": 3,
-    "chair_jake <- foot": 12,
-    "chair_jake <- CC_Base_Pelvis": 41,
-    "chair_jake <- CC_Base_R_CalfTwist01": 6,
-    "chair_jake <- CC_Base_L_UpperarmTwist01": 4
+    "chair_jake <- CC_Base_Pelvis": 26,
+    "chair_jake <- CC_Base_L_ThighTwist01": 37,
+    "chair_jake <- CC_Base_R_ThighTwist01": 27,
+    "chair_jake <- hand": 15,
+    "chair_jake <- CC_Base_L_ForearmTwist01": 6,
+    "chair_jake <- CC_Base_L_UpperarmTwist01": 7,
+    "chair_jake <- CC_Base_L_CalfTwist01": 16,
+    "chair_jake <- foot": 13,
+    "chair_jake <- torso": 6,
+    "chair_jake <- CC_Base_R_ForearmTwist01": 2,
+    "chair_jake <- CC_Base_R_CalfTwist01": 6
    },
    "slide_cm": {
     "Left": [
-     2.7,
+     1.2,
      0.0
     ],
     "Right": [
-     2.4,
+     2.3,
      0.0
     ]
    }
@@ -42,20 +54,20 @@
   "MJ": {
    "self": {
     "l_hand x l_thigh": [
-     196,
-     17.596865395620263
+     168,
+     15.805793185144552
     ],
     "r_hand x r_thigh": [
-     193,
-     15.402130924614296
+     164,
+     13.26856777890432
     ],
     "l_forearm x l_thigh": [
-     112,
-     8.930252492093185
+     99,
+     8.052931714740206
     ],
     "l_thigh x r_thigh": [
      340,
-     18.557196693203146
+     17.085387158128714
     ]
    },
    "joints": {},
@@ -78,13 +90,14 @@
   "MJ": 1.68
  },
  "jitter_mm": {
-  "head_j": 2.25,
-  "hand_j": 3.55,
+  "head_j": 2.98,
+  "hand_j": 3.54,
   "head_m": 1.01,
   "cam": 0.25
  },
  "checks": {
   "body_overlap": 1,
-  "jitter_hand_j": 1
+  "drink_gap": 2,
+  "jitter_hand_j": 2
  }
 }
