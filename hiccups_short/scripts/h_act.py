@@ -444,8 +444,8 @@ class XRay:
         self.throat = [(bn, H(bn).inverted() @ p) for bn, (b, p) in zip(self.bones_t, throat_pts)]
         bones_n = ['CC_Base_NeckTwist01', 'CC_Base_NeckTwist01', 'CC_Base_Spine02', 'CC_Base_Spine02', 'CC_Base_Spine01']
         self.nerve = [(bn, H(bn).inverted() @ p) for bn, (b, p) in zip(bones_n, nerve_pts)]
-        self.tube = self._curve('xr_throat', len(self.throat), 0.011, _emit('xr_throat', (1.0, 0.45, 0.5), 2.2, 0.85))
-        self.nline = self._curve('xr_nerve', len(self.nerve), 0.0035, _emit('xr_nerve', (1.0, 0.925, 0.55), 6.0))
+        self.tube = self._curve('xr_throat', len(self.throat), 0.017, _emit('xr_throat', (1.0, 0.35, 0.42), 3.2, 0.9))
+        self.nline = self._curve('xr_nerve', len(self.nerve), 0.0075, _emit('xr_nerve', (1.0, 0.85, 0.2), 9.0))
         # diaphragm dome under the lungs, in Spine01's frame
         bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=28, v_segments=14, radius=1.0)
         for v in bm.verts:
@@ -453,13 +453,13 @@ class XRay:
         bmesh.ops.scale(bm, vec=(0.13, 0.085, 0.06), verts=bm.verts)
         me = bpy.data.meshes.new('xr_diaphragm'); bm.to_mesh(me); bm.free()
         for p in me.polygons: p.use_smooth = True
-        self.dia = S.link(bpy.data.objects.new('xr_diaphragm', me)); me.materials.append(_emit('xr_dia', (0.95, 0.22, 0.25), 1.6, 0.8))
+        self.dia = S.link(bpy.data.objects.new('xr_diaphragm', me)); me.materials.append(_emit('xr_dia', (0.95, 0.18, 0.2), 2.8, 0.9))
         c = s1p + fwd * 0.04 + up * 0.07
         M0 = Matrix.Translation(c) @ Matrix((right, fwd, up)).transposed().to_4x4()
         self.dia_local = H('CC_Base_Spine01').inverted() @ M0
-        self.gulp = S.link(bpy.data.objects.new('xr_gulp', self._sphere(0.016)))
+        self.gulp = S.link(bpy.data.objects.new('xr_gulp', self._sphere(0.026)))
         self.gulp.data.materials.append(_emit('xr_gulp', (0.45, 0.8, 1.0), 5.0))
-        self.spark = S.link(bpy.data.objects.new('xr_spark', self._sphere(0.009)))
+        self.spark = S.link(bpy.data.objects.new('xr_spark', self._sphere(0.02)))
         self.spark.data.materials.append(_emit('xr_spark', (1.0, 0.97, 0.8), 25.0))
         self.objs = [self.tube, self.nline, self.dia, self.gulp, self.spark]
         for ob in self.objs: ob.visible_shadow = False
@@ -489,14 +489,15 @@ class XRay:
 
     def update(self, f):
         vis = pulse(f, X_IN[0], X_IN[1], X_OUT[0], X_OUT[1])
-        for ob in self.objs: ob.hide_render = vis < 0.02
+        for ob in self.objs: ob.hide_render = vis < 0.45      # organs only while the body is clearly see-through (no pink patch on the shirt)
         for ob in self.hair: ob.hide_render = vis > 0.5      # his hair would read as a dark blob inside the ghost
-        if vis < 0.02: return vis
+        if vis < 0.45: return vis
         for ob, lst in ((self.tube, self.throat), (self.nline, self.nerve)):
             for bp, p in zip(ob.data.splines[0].bezier_points, self.pts(lst)): bp.co = p
         # tubes grow in with the fade
-        for ob in (self.tube, self.nline): ob.data.bevel_factor_end = vis
-        self.dia.matrix_world = bone_w(self.arm, 'CC_Base_Spine01') @ self.dia_local
+        for ob in (self.tube, self.nline): ob.data.bevel_factor_end = max(0.0, min(1.0, (vis - 0.45) / 0.5))
+        k_ = max(0.05, min(1.0, (vis - 0.45) / 0.5))
+        self.dia.matrix_world = bone_w(self.arm, 'CC_Base_Spine01') @ self.dia_local @ Matrix.Diagonal((k_, k_, k_, 1.0))
         # diaphragm: a small spasm on "making you hiccup" before the reset? no - calm after reset; a twitch at the nerve word
         tw_ = pulse(f, F_NERVE, F_NERVE + 2, F_NERVE + 3, F_NERVE + 6) * 0.0
         # swallow: the gulp travels from the mouth down the throat (= up, he's upside down) on "swallow"
@@ -528,7 +529,7 @@ def xray_materials(meshes, key):
             if fade_only:
                 ghost = tr.outputs[0]
             else:
-                em = nt.nodes.new('ShaderNodeEmission'); em.inputs['Color'].default_value = (0.72, 0.88, 1.0, 1); em.inputs['Strength'].default_value = 1.2
+                em = nt.nodes.new('ShaderNodeEmission'); em.inputs['Color'].default_value = (0.45, 0.72, 1.0, 1); em.inputs['Strength'].default_value = 1.8
                 lw = nt.nodes.new('ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value = 0.35
                 g2 = nt.nodes.new('ShaderNodeMixShader')
                 pw = nt.nodes.new('ShaderNodeMath'); pw.operation = 'POWER'; pw.inputs[1].default_value = 1.8

@@ -55,14 +55,15 @@ def camera_keys(o):
     u = (M[1] - J[1]); u.z = 0; u.normalize()                # Jake -> MJ
     lat = V((u.y, -u.x, 0))                                  # side of the table the glass is on
     ots = lambda f: M[f] + u * 0.58 + lat * 0.19 + V((0, 0, 0.16))   # behind MJ, past her left cheek and hair
+    two = lambda f: M[f] + u * 1.00 + lat * 0.45 + V((0, 0, 0.42))   # high and wide behind MJ: both of them, the candle, the table
     k = []
     # S1 0-1.2 s  FOCUS Jake's face (hiccup 0.22) -> pull back past MJ to reveal the date ("date" 0.68)
     k += [(1, J[1] + u * 0.40 + lat * 0.12 + V((0, 0, 0.03)), J[1], 24),
           (8, J[8] + u * 0.46 + lat * 0.14 + V((0, 0, 0.04)), J[8], 24, eo),
-          (28, ots(28), J[28] - V((0, 0, 0.22)), 26)]
+          (26, two(26), J[26] - V((0, 0, 0.20)) + u * 0.25, 22)]       # wide two-shot on "date"
     # S2 1.2-2.3 s  FOCUS Jake, second hiccup (1.46) - his hand by the glass: slow push over her shoulder
-    k += [(44, ots(44) + (J[44] - ots(44)) * 0.10, J[44] - V((0, 0, 0.26)), 28),
-          (54, ots(54) + (J[54] - ots(54)) * 0.18, J[54] - V((0, 0, 0.28)), 28)]
+    k += [(44, two(44) + (J[44] - two(44)) * 0.22, J[44] - V((0, 0, 0.22)), 25),
+          (54, ots(54) + (J[54] - ots(54)) * 0.15, J[54] - V((0, 0, 0.28)), 28)]
     # S3 2.4-3.2 s  FOCUS his hand closing on the glass ("grab a glass of water"): drop to a macro from MJ's side
     g62 = G(62); g74 = G(74)
     k += [(64, g62 + u * 0.30 + lat * 0.06 + V((0, 0, 0.11)), g62, 32),
@@ -101,9 +102,7 @@ def glow_windows():
 
 
 def glow_amt(f, which):
-    for w, a, b, c, d in glow_windows():
-        if w == which: return H.pulse(f, a, b, c, d)
-    return 0.0
+    return 0.0   # glow outline dropped: it read as a random yellow scribble over the fingers (review)
 
 
 def mask_of(objs, cam, W, Hh):

@@ -79,7 +79,7 @@ def clear_area(zones=CLEAR, zmin=0.003, zmax=1.3):
 
 
 def jake_seq(g):
-    """Jake: seated (CMU 111_09) -> rises -> bends over (CMU 14_20) -> holds -> rises -> idle (CMU 111_28).
+    """Jake: seated (CMU 111_09) -> rises -> bends over (CMU 14_20) -> holds -> rises -> idle (CMU 113_21).
     Right arm: CMU 79_41 sipping coffee (reach, hold, to the mouth, lower). Hiccups: CMU startle (surprised) on the torso, additive."""
     s = H.OSeq(FPS)
     s.add('get_up_from_chair', start=0.35, end=1.75, speed=0.45)                 # seated 0 .. 3.1
@@ -87,7 +87,7 @@ def jake_seq(g):
     s.add('bend_over', start=1.3, end=1.8, speed=0.62, blend=0.35)        # deep bend reached at ~upside(4.38)
     s.add('bend_over', start=1.8, end=1.95, speed=0.026, blend=0.25)      # held bent while drinking (tiny live motion)
     s.add('bend_over', start=1.95, end=2.5, speed=0.7, blend=0.2)         # straightens up
-    s.add('idle_standing', start=0.0, end=4.0, blend=0.45)
+    s.add('idle_still', start=0.0, end=4.0, blend=0.45)            # calm standing (CMU 113_21), no stretch
     grab = word('grab') + 0.12
     tm = os.environ.get('ARMTM')
     s.replace(H.ARM['Right'], 'drink_coffee',
@@ -214,7 +214,7 @@ def build(glass_on_hand=True):
     rise = lock_root(jake, ank0=jank); lock_root(mj, NF)
     # his legs push the chair back as he stands (chair scrape at 3.05 s) - so his calves clear its seat edge
     chA.keyframe_insert('location', frame=74)
-    chA.location = jseat - jf * 0.16; chA.keyframe_insert('location', frame=85)
+    chA.location = jseat - jf * 0.40; chA.keyframe_insert('location', frame=84)   # pushed well clear of his legs as he steps out
     out.update(rise=rise, jake=jake, jms=jms, mj=mj, mms=mms, jres=jres, mres=mres)
     # glass: placed on the table exactly where Jake's right hand closes on it, then held (Child Of the hand)
     gf = int(round((word('grab') + 0.12) * FPS)) + 1
