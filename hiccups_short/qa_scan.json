@@ -1,0 +1,175 @@
+{
+ "frames": 348,
+ "flagged": [
+  [
+   74,
+   "Jake x MJ overlap"
+  ],
+  [
+   92,
+   "head_j jitter 3.5 mm/f^2"
+  ],
+  [
+   93,
+   "head_j jitter 3.4 mm/f^2"
+  ],
+  [
+   232,
+   "head_j jitter 9.9 mm/f^2"
+  ],
+  [
+   233,
+   "head_j jitter 4.8 mm/f^2"
+  ],
+  [
+   236,
+   "head_j jitter 3.5 mm/f^2"
+  ],
+  [
+   50,
+   "hand_j jitter 3.5 mm/f^2"
+  ],
+  [
+   62,
+   "hand_j jitter 4.8 mm/f^2"
+  ],
+  [
+   65,
+   "hand_j jitter 4.1 mm/f^2"
+  ],
+  [
+   66,
+   "hand_j jitter 5.6 mm/f^2"
+  ],
+  [
+   92,
+   "hand_j jitter 3.8 mm/f^2"
+  ],
+  [
+   96,
+   "hand_j jitter 6.2 mm/f^2"
+  ],
+  [
+   97,
+   "hand_j jitter 3.5 mm/f^2"
+  ],
+  [
+   101,
+   "hand_j jitter 3.7 mm/f^2"
+  ],
+  [
+   105,
+   "hand_j jitter 3.5 mm/f^2"
+  ],
+  [
+   106,
+   "hand_j jitter 3.0 mm/f^2"
+  ],
+  [
+   122,
+   "hand_j jitter 4.8 mm/f^2"
+  ],
+  [
+   124,
+   "hand_j jitter 3.7 mm/f^2"
+  ],
+  [
+   232,
+   "hand_j jitter 11.2 mm/f^2"
+  ],
+  [
+   233,
+   "hand_j jitter 5.4 mm/f^2"
+  ],
+  [
+   235,
+   "hand_j jitter 3.2 mm/f^2"
+  ],
+  [
+   236,
+   "hand_j jitter 4.3 mm/f^2"
+  ],
+  [
+   237,
+   "hand_j jitter 3.5 mm/f^2"
+  ]
+ ],
+ "mocap": {
+  "Jake": {
+   "self": {},
+   "joints": {},
+   "floor": 2,
+   "props": {
+    "chair_jake <- CC_Base_L_ThighTwist01": 37,
+    "chair_jake <- CC_Base_R_ThighTwist01": 33,
+    "chair_jake <- hand": 16,
+    "chair_jake <- CC_Base_L_ForearmTwist01": 8,
+    "chair_jake <- torso": 30,
+    "chair_jake <- CC_Base_L_CalfTwist01": 17,
+    "chair_jake <- CC_Base_R_ForearmTwist01": 3,
+    "chair_jake <- foot": 12,
+    "chair_jake <- CC_Base_Pelvis": 46,
+    "chair_jake <- CC_Base_R_CalfTwist01": 6,
+    "chair_jake <- CC_Base_L_UpperarmTwist01": 3
+   },
+   "slide_cm": {
+    "Left": [
+     2.7,
+     0.0
+    ],
+    "Right": [
+     2.4,
+     0.0
+    ]
+   }
+  },
+  "MJ": {
+   "self": {
+    "l_hand x l_thigh": [
+     196,
+     17.596865395620263
+    ],
+    "r_hand x r_thigh": [
+     193,
+     15.402130924614296
+    ],
+    "l_forearm x l_thigh": [
+     112,
+     8.930252492093185
+    ],
+    "l_thigh x r_thigh": [
+     340,
+     18.557196693203146
+    ]
+   },
+   "joints": {},
+   "floor": 0,
+   "props": {},
+   "slide_cm": {
+    "Left": [
+     0.9,
+     0.0
+    ],
+    "Right": [
+     0.5,
+     0.0
+    ]
+   }
+  }
+ },
+ "heights": {
+  "Jake": 1.78,
+  "MJ": 1.68
+ },
+ "jitter_mm": {
+  "head_j": 9.91,
+  "hand_j": 11.22,
+  "head_m": 1.01,
+  "cam": 0.28
+ },
+ "checks": {
+  "body_overlap": 1,
+  "jitter_head_j": 5,
+  "jitter_hand_j": 17
+ }
+}
