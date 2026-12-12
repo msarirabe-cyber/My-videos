@@ -120,8 +120,10 @@ def small():
     if random.random() < 0.5: return 'fern_02', [f'fern_02_{random.choice("abcd")}']
     return 'calathea_orbifolia_01', [f'calathea_orbifolia_01_{random.choice("abc")}']
 
-def pl(np_, at, rot, sc):
-    place(np_[0], at, rot, sc, np_[1])
+CORRIDOR = []    # plants in the gate's line of sight: hidden only for the final gate shot (keyed in pt_scene)
+def pl(np_, at, rot, sc, corridor=False):
+    e = place(np_[0], at, rot, sc, np_[1])
+    if corridor: CORRIDOR.append(e)
 
 def jungle(seed=5):
     """dense plants around the clearing (radius 4.5-13 m), fewer on the fence side; big trees far out"""
@@ -131,7 +133,7 @@ def jungle(seed=5):
         x, y = r * math.sin(a), r * math.cos(a)
         if y < FENCE_Y + 1.2: continue
         np_ = big(); rr = random.uniform(0, 6.28); ss = random.uniform(1.0, 1.5)
-        if not open_view(x, y): pl(np_, (x, y, 0), rr, ss)
+        pl(np_, (x, y, 0), rr, ss, open_view(x, y))
     for i in range(90):
         a = random.uniform(0, 2 * math.pi); r = random.uniform(4.2, 9.0)
         x, y = r * math.sin(a), r * math.cos(a)
@@ -141,7 +143,7 @@ def jungle(seed=5):
         x = -11 + i * 1.5 + random.uniform(-0.4, 0.4); y = FENCE_Y + random.uniform(2.4, 4.2)
         for dx, dy, s0, s1 in ((0, 0, 1.6, 2.0), (0.7, 1.3, 1.6, 2.0), (-0.4, 2.6, 1.7, 2.2)):
             np_ = big(True); rr = random.uniform(0, 6.28); ss = random.uniform(s0, s1)
-            if not open_view(x + dx, y + dy): pl(np_, (x + dx, y + dy, 0), rr, ss)
+            pl(np_, (x + dx, y + dy, 0), rr, ss, open_view(x + dx, y + dy))
     place('rock_moss_set_01', (-5.5, 3.0, 0), 0.6, 0.7)
     place('boulder_01', (5.2, 2.2, 0), 1.2, 1.3)
     place('boulder_01', (-3.6, -4.6, 0), 2.6, 0.9)

@@ -72,9 +72,10 @@ def SIDE(t): d = LU(t); s_ = d.cross(V((0, 0, 1))).normalized(); return s_ if s_
 keys = [
     (-6, H0 + V((-0.36, -0.42, -0.16)), H0 + V((0, 0, -0.02)), 24),                   # (already moving at frame 1)
     (1, H0 + V((-0.42, -0.45, -0.15)), H0 + V((0, 0, -0.02)), 24),                    # OPEN: tight, low, on the scared face
-    (fr(0.6), H1 + V((-0.5, -1.2, 0.3)), H1 + V((0, -0.3, -0.2)), 24),                # pulling back, rising
-    (fr(1.15), V((0.2, -1.3, 5.0)), V((0.0, -1.45, 0.0)), 24),                        # CRANE: top-down - the ring of panthers (outline)
-    (fr(1.75), V((0.25, -1.25, 5.4)), V((0.0, -1.4, 0.0)), 24),                       #   creeping up
+    (fr(0.6), V((-1.35, -0.45, 0.85)), H1 + V((0, 0, -0.3)), 22),                    # round his left side, dropping
+    (fr(0.95), V((-1.05, 1.3, 0.42)), phead(2, 0.95), 20),                           # GROUND LEVEL (owner): low behind him, pan across the ring
+    (fr(1.45), V((-0.6, 1.45, 0.4)), phead(0, 1.45), 20),                            #   ... the front panther
+    (fr(2.0), V((-0.2, 1.4, 0.42)), phead(1, 2.0), 20),                              #   ... to the other side
     (fr(2.5), J(2.5) + V((1.1, 2.5, 0.4)), J(2.5) * 0.6 + ppel(0, 2.5) * 0.4 + V((0, 0, 0.3)), 26),   # DIVE: behind him as he bolts at the crouching panther
     (fr(2.75), J(2.75) + V((-1.9, 0.5, 0.1)), (J(2.75) + ppel(0, 2.75)) / 2 + V((0, 0, 0.3)), 26),   # round his left side
     (fr(3.05), J(3.05) + V((-1.0, -1.6, -0.2)), head(3.05) + V((0, 0, -0.35)), 26),    # RISE: low hero angle
@@ -96,7 +97,7 @@ keys = [
     (fr(15.75), P1c + V((-1.75, 1.15, 0.3)), phead(1, 15.75) + V((0.2, -0.1, -0.05)), 34),
     (fr(16.9), V((0.4, -5.0, 7.6)), ring, 24),                                         # CRANE: high angle, the whole ring
     (fr(17.4), V((0.6, -12.8, 4.7)), V((0.4, 0.0, 0.8)), 28),                         #   back over the plants
-    (fr(17.95), V((0.65, -17.3, 1.62)), J(17.95) + V((0, 0, 0.1)), 32),               # BEHIND THE GATE at eye level: visitors = the zoo (owner)
+    (fr(17.95), V((0.65, -17.3, 1.62)), J(17.95) + V((0, 0, 0.1)), 24),               # BEHIND THE GATE at eye level: visitors = the zoo (owner)
     (PS.LAST, V((0.62, -16.5, 1.6)), J(PS.LAST) + V((0, 0, 0.15)), 52),               # ending: slow push through the gate
 ]
 key_cam(keys)

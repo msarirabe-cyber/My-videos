@@ -79,6 +79,10 @@ def build(W=720, H=1280, SAMP=24, light=False):
     P.night_world(0.05); P.ground(); P.path(); P.fence()
     if not light:
         P.jungle()
+        for e in P.CORRIDOR:      # the plants between the gate and the clearing vanish while the camera is high (17.4 s), for the gate shot
+            for o in [e] + list(e.children):
+                for f, h in ((fr(17.35), False), (fr(17.4), True)):
+                    o.hide_render = h; o.keyframe_insert('hide_render', frame=f)
     lamps = P.lamps(); rim, key = P.lights(sun)
     warm = SG.link(bpy.data.objects.new('warm_rim', bpy.data.lights.new('warm_rim', 'AREA')))   # zoo lamps glow on his back
     warm.data.energy = 450; warm.data.size = 5; warm.data.color = (1.0, 0.7, 0.4)
@@ -183,8 +187,8 @@ def build(W=720, H=1280, SAMP=24, light=False):
 
     # ---------------- visitors (behind the fence) ----------------
     vis = []
-    V = [('jake', -0.65, (0.08, 0.16, 0.45), (0.25, 0.22, 0.18), 'idle_standing', 1.0),
-         ('jake', 2.05, (0.2, 0.45, 0.25), (0.1, 0.1, 0.1), 'idle_standing', 4.5)]   # owner: the women (MJ) removed
+    V = [('jake', -0.15, (0.08, 0.16, 0.45), (0.25, 0.22, 0.18), 'idle_standing', 1.0),
+         ('jake', 1.45, (0.2, 0.45, 0.25), (0.1, 0.1, 0.1), 'idle_standing', 4.5)]   # owner: the women (MJ) removed
     vlook = SG.link(bpy.data.objects.new('visitor_look', None)); vlook.location = (0.3, -2.0, 1.0)
     for i, (who, x, top, bot, clip, st0) in enumerate(V):
         h = 1.66 if who == 'mj' else 1.80
