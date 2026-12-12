@@ -156,8 +156,25 @@ def eye_rig(arm):
         M = (arm.matrix_world @ pb.matrix).to_3x3().normalized()
         hd = bone_w(arm, 'CC_Base_Head').to_3x3() @ Vector((0, 0, 1))
         axes = {'TRACK_X': M.col[0], 'TRACK_Y': M.col[1], 'TRACK_Z': M.col[2], 'TRACK_NEGATIVE_X': -M.col[0], 'TRACK_NEGATIVE_Y': -M.col[1], 'TRACK_NEGATIVE_Z': -M.col[2]}
-        c = pb.constraints.new('DAMPED_TRACK'); c.target = tgt; c.track_axis = max(axes, key=lambda k: axes[k].dot(hd))
+        k = max(axes, key=lambda k: axes[k].dot(hd))
+        if e == 'CC_Base_L_Eye':   # the eyes' rest look direction in head space (for the look-angle clamp)
+            arm['eye_fwd'] = tuple(bone_w(arm, 'CC_Base_Head').to_3x3().inverted() @ axes[k].normalized())
+        c = pb.constraints.new('DAMPED_TRACK'); c.target = tgt; c.track_axis = k
     return tgt
+
+
+EYE_MAX = 25.0   # eyes never turn further than this from the head's forward (no rolled-up white eyes)
+
+
+def aim_eyes(arm, tgt, p):
+    hw = bone_w(arm, 'CC_Base_Head'); e = (bone_w(arm, 'CC_Base_L_Eye').translation + bone_w(arm, 'CC_Base_R_Eye').translation) * 0.5
+    fwd = (hw.to_3x3() @ Vector(arm['eye_fwd'])).normalized(); d = p - e; L = max(d.length, 0.3); d.normalize()
+    ang = fwd.angle(d, 0.0); lim = math.radians(EYE_MAX)
+    if ang > lim:
+        side = d - fwd * fwd.dot(d)
+        if side.length > 1e-6: d = fwd * math.cos(lim) + side.normalized() * math.sin(lim)
+        else: d = fwd
+    tgt.location = e + d * L
 
 
 # ------------------------------------------------------------------ the grip (power grip: thumb up, palm on the glass side)
@@ -473,6 +490,7 @@ class XRay:
     def update(self, f):
         vis = pulse(f, X_IN[0], X_IN[1], X_OUT[0], X_OUT[1])
         for ob in self.objs: ob.hide_render = vis < 0.02
+        for ob in self.hair: ob.hide_render = vis > 0.5      # his hair would read as a dark blob inside the ghost
         if vis < 0.02: return vis
         for ob, lst in ((self.tube, self.throat), (self.nline, self.nerve)):
             for bp, p in zip(ob.data.splines[0].bezier_points, self.pts(lst)): bp.co = p
@@ -650,16 +668,16 @@ def setup():
     head_yaw_to(jake, range(1, NF + 1), lambda f: M[f], max_yaw=45, weight_fn=wj)
     o['look_j'] = eye_rig(jake); o['look_m'] = eye_rig(mj); o['J'] = J; o['M'] = M
     hide_covered_skin(jake, o['jms']); smooth_hair(o['mms'])
-    xray_materials(o['jms'], 'xray'); o['xr'] = XRay(jake)
+    xray_materials(o['jms'], 'xray'); o['xr'] = XRay(jake); o['xr'].hair = [m for m in o['jms'] if 'Hair' in m.name]
     return o
 
 
 def eyes_update(o, f):
     J, M = o['J'], o['M']; gl = o['glass'].matrix_world.translation
     # Jake looks at MJ, at the glass from the reach to the drink, then at MJ again; MJ at Jake's face (or the glass)
-    if fr(2.2) <= f < fr(10.6): o['look_j'].location = gl
-    else: o['look_j'].location = M[f]
-    o['look_m'].location = J[f]
+    bpy.context.view_layer.update()
+    aim_eyes(o['jake'], o['look_j'], gl if fr(2.2) <= f < fr(10.6) else M[f])
+    aim_eyes(o['mj'], o['look_m'], J[f])
 
 
 def per_frame(o, f):

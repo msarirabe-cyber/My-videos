@@ -54,7 +54,7 @@ def camera_keys(o):
     left = V((-face_dir.y, face_dir.x, 0))                   # his left (toward +Y: open floor, MJ + table behind him)
     u = (M[1] - J[1]); u.z = 0; u.normalize()                # Jake -> MJ
     lat = V((u.y, -u.x, 0))                                  # side of the table the glass is on
-    ots = lambda f: M[f] + u * 0.62 + lat * 0.42 + V((0, 0, 0.12))   # behind MJ, past her left cheek and hair
+    ots = lambda f: M[f] + u * 0.58 + lat * 0.19 + V((0, 0, 0.16))   # behind MJ, past her left cheek and hair
     k = []
     # S1 0-1.2 s  FOCUS Jake's face (hiccup 0.22) -> pull back past MJ to reveal the date ("date" 0.68)
     k += [(1, J[1] + u * 0.40 + lat * 0.12 + V((0, 0, 0.03)), J[1], 24),
@@ -66,16 +66,16 @@ def camera_keys(o):
     # S3 2.4-3.2 s  FOCUS his hand closing on the glass ("grab a glass of water"): drop to a macro from MJ's side
     g62 = G(62); g74 = G(74)
     k += [(64, g62 + u * 0.30 + lat * 0.06 + V((0, 0, 0.11)), g62, 32),
-          (74, G(70) + lat * 0.85 + u * 0.30 + V((0, 0, 0.48)), hip(74) + V((0, 0, 0.25)), 26)]
+          (74, G(70) + u * 0.90 + lat * 0.20 + V((0, 0, 0.70)), hip(74) + V((0, 0, 0.25)), 26)]   # above MJ's head, looking down at him rising
     # S4 3.3-5.1 s  FOCUS his whole body: stands, bends over, upside down -> pull back and crane around to a 3/4 front wide
     h96 = hip(96); m110 = mouth(110)
-    k += [(87, V((-2.88, -5.95, 1.45)), hip(87) + V((0, 0, 0.10)), 24),
-          (100, h96 + face_dir * 1.60 + left * 0.90 + V((0, 0, 0.35)), h96 + face_dir * 0.2 + V((0, 0, -0.2)), 24),
-          (122, h96 + face_dir * 1.45 + left * 0.90 + V((0, 0, 0.26)), (h96 + m110) * 0.5, 24)]
+    k += [(86, V((-2.85, -5.70, 1.50)), hip(86) + V((0, 0, 0.10)), 24),
+          (100, h96 + face_dir * 1.60 + left * 0.90 + V((0, 0, 0.60)), h96 + face_dir * 0.2 + V((0, 0, -0.2)), 24),
+          (122, h96 + face_dir * 1.45 + left * 0.90 + V((0, 0, 0.50)), (h96 + m110) * 0.5, 24)]
     # S5 5.4-7.4 s  FOCUS the glass at his upside-down mouth ("drink from the far side"): push in
     m138 = mouth(138); m176 = mouth(176)
-    k += [(140, m138 + left * 0.55 + face_dir * 0.30 + V((0, 0, 0.06)), m138 - V((0, 0, 0.03)), 34),
-          (178, m176 + left * 0.42 + face_dir * 0.24 + V((0, 0, 0.05)), m176 - V((0, 0, 0.03)), 38)]
+    k += [(140, m138 + left * 0.80 + face_dir * 0.42 + V((0, 0, 0.08)), m138 - V((0, 0, 0.05)), 30),
+          (178, m176 + left * 0.62 + face_dir * 0.32 + V((0, 0, 0.06)), m176 - V((0, 0, 0.05)), 32)]
     # S6 7.7-10.9 s  FOCUS inside him (x-ray): throat (swallow 8.16) -> nerve (reset 8.98) -> diaphragm (hiccup 10.5)
     n196 = B(196, 'CC_Base_NeckTwist01'); c214 = B(214, 'CC_Base_Spine02'); d240 = B(240, 'CC_Base_Spine01')
     sd = (left * 0.80 + face_dir * 0.60).normalized()
@@ -86,7 +86,7 @@ def camera_keys(o):
     # S7 11.0-14.5 s  FOCUS the date again ("continue your date"): pull back to both of them, then slow push in
     mid = (J[300] + M[300]) * 0.5; vd = V((-0.10, 1.0, 0)).normalized()
     k += [(284, mid + vd * 2.45 + V((0, 0, 0.05)), mid - V((0, 0, 0.06)), 22),
-          (NF, mid + vd * 2.05 + V((0, 0, 0.04)), mid + V((0, 0, 0.02)), 24, lambda u: u)]
+          (NF, mid + vd * 2.30 + V((0, 0, 0.10)) + (J[300] - M[300]) * 0.12, mid + V((0, 0, 0.22)) + (J[300] - M[300]) * 0.15, 22, lambda u: u)]
     return k
 
 
