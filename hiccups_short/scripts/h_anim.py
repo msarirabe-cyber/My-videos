@@ -87,7 +87,7 @@ def jake_seq(g):
     s.add('bend_over', start=1.3, end=1.8, speed=0.62, blend=0.35)        # deep bend reached at ~upside(4.38)
     s.add('bend_over', start=1.8, end=1.95, speed=0.026, blend=0.25)      # held bent while drinking (tiny live motion)
     s.add('bend_over', start=1.95, end=2.5, speed=0.7, blend=0.2)         # straightens up
-    s.add('idle_still', start=0.0, end=4.0, blend=0.45)            # calm standing (CMU 113_21), no stretch
+    s.add('idle_still', start=0.0, end=2.0, speed=0.5, blend=0.9, turn=60)          # calm standing (CMU 113_21), no stretch
     grab = word('grab') + 0.12
     tm = os.environ.get('ARMTM')
     s.replace(H.ARM['Right'], 'drink_coffee',

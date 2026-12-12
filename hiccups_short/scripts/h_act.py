@@ -646,7 +646,7 @@ def setup():
     o['gp'] = gp
     drink_ik(o, gp)
     smooth_action(jake, [(1, 52), (55, 105), (222, 268), (320, 348)])
-    smooth_action(jake, [(54, 130), (222, 276)], sigma=2.5)        # standing up / straightening: no residual wobble
+    smooth_action(jake, [(54, 130), (222, 276), (292, 348)], sigma=2.5)        # standing up / straightening: no residual wobble
     gp.key_hand(range(1, NF + 1))
     sc.frame_set(gp.fg); gp.apply(gp.fg)
     grip = auto_grip(jake, o['glass'], gp.fg)
@@ -666,7 +666,7 @@ def setup():
         sc.frame_set(f); J[f] = bone_w(jake, 'CC_Base_Head').translation.copy(); M[f] = bone_w(mj, 'CC_Base_Head').translation.copy()
     head_yaw_to(mj, range(1, NF + 1), lambda f: J[f], max_yaw=65)
     wj = lambda f: 1.0 - pulse(f, fr(2.9), fr(3.3), fr(10.6), fr(11.3))
-    head_yaw_to(jake, range(1, NF + 1), lambda f: M[f], max_yaw=45, weight_fn=wj)
+    head_yaw_to(jake, range(1, NF + 1), lambda f: M[f], max_yaw=70, weight_fn=wj)
     o['look_j'] = eye_rig(jake); o['look_m'] = eye_rig(mj); o['J'] = J; o['M'] = M
     hide_covered_skin(jake, o['jms']); smooth_hair(o['mms'])
     xray_materials(o['jms'], 'xray'); o['xr'] = XRay(jake); o['xr'].hair = [m for m in o['jms'] if 'Hair' in m.name]
