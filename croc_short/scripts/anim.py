@@ -58,7 +58,7 @@ def croc_pose(t):
     # head / neck yaw shake with the kid (calmer under the voice of beat 1, angry thrash in beat 2)
     calm = 1 - smooth(t, T_PUNCT + 0.3, T_PUNCT + 1.2)
     a_head = (math.radians(7) * math.sin(t * 2 * math.pi * 1.3) * (1 - smooth(t, T_BODY - 0.3, T_BODY))
-              + math.radians(12) * math.sin(t * 2 * math.pi * 1.6) * smooth(t, T_BODY + 0.2, T_BODY + 0.6) * (1 - smooth(t, T_MAD + 0.5, T_SHARP)))
+              + math.radians(6) * math.sin(t * 2 * math.pi * 1.6) * smooth(t, T_BODY + 0.2, T_BODY + 0.6) * (1 - smooth(t, T_MAD + 0.5, T_SHARP)))
     a_head *= calm
     flinch = smooth(t, T_PUNCT, T_PUNCT + 0.12) * (1 - smooth(t, T_PUNCT + 0.6, T_PUNCT + 1.4))
     snap = smooth(t, T_GOUGE - 0.6, T_PUNCT - 0.1) * (1 - smooth(t, T_PUNCT + 0.2, T_PUNCT + 1.0))
@@ -78,7 +78,8 @@ def croc_pose(t):
     # retreat into the river after letting go: backs off, turns, sinks
     r = smooth(t, T_PUNCT + 0.9, T_PUNCT + 4.6)
     yaw = math.radians(-28) * r
-    croc.matrix_world = Matrix.Translation(Vector((-0.9 * r, -2.3 * r, -0.55 * smooth(t, T_PUNCT + 2.0, T_PUNCT + 5.0)))) @ \
+    lift = 0.045 * min(max((j - 0.32) / 0.68, 0), 1)          # open jaw would dig into the mud: lift the head end
+    croc.matrix_world = Matrix.Translation(Vector((-0.9 * r, -2.3 * r, lift - 0.55 * smooth(t, T_PUNCT + 2.0, T_PUNCT + 5.0)))) @ \
         Matrix.Translation(CROC0) @ Matrix.Rotation(yaw, 4, 'Z') @ Matrix.Translation(-CROC0) @ cmw0
 
 def key_croc():
@@ -112,7 +113,7 @@ def eye_world(f):
 
 # ------------------------------------------------------------------ kid A: in the croc's mouth, legs kicking out
 kidA, kidA_m = S.load_toddler(height=0.82, at=(0, 0, 0), name='KidA')
-seq = mocap.Sequence(fps=FPS); seq.add('walk', start=0.5, speed=1.7)
+seq = mocap.Sequence(fps=FPS); seq.add('run_short', speed=1.3)   # looped run stride = fast, big kicks while lying in the jaws
 while (seq.items[0]['end'] or 9) and False: pass
 rA = mocap.apply(kidA, seq, start_frame=1, at=(0, 0), heading=0, plant_feet=False, fix_arm_collisions=False)
 actA = kidA.animation_data.action
@@ -134,7 +135,7 @@ R = Matrix(((0, 0, -1), (1, 0, 0), (0, -1, 0))).to_4x4()   # columns: x->(0,1,0)
 hipsZ = (kidA.matrix_world @ kidA.pose.bones['Hips'].head).z
 hb = croc.matrix_world @ B['ago'].head
 snout_tip_x = max(v[0] for v in [croc.matrix_world @ croc_m[0].data.vertices[i].co for i in range(0, len(croc_m[0].data.vertices), 7)])
-HIP_T = Vector((snout_tip_x - 0.24, CROC0.y, hb.z - 0.06))
+HIP_T = Vector((snout_tip_x - 0.16, CROC0.y, hb.z - 0.06))
 kidA.matrix_world = Matrix.Translation(HIP_T) @ R @ Matrix.Translation(Vector((0, 0, -hipsZ))) @ Matrix.Diagonal(kidA.matrix_world.to_scale()).to_4x4()
 mw = kidA.matrix_world.copy()
 kidA.parent = croc; kidA.parent_type = 'BONE'; kidA.parent_bone = 'atama'
@@ -146,7 +147,7 @@ for o in [kidA] + kidA_m:
 
 # ------------------------------------------------------------------ mom
 mom, mom_objs = S.load_mom('casual')
-MOM_STOP = Vector((1.60, 1.07))          # beside the croc's neck, facing it (-Y)
+MOM_STOP = Vector((1.60, 1.13))          # beside the croc's neck, facing it (-Y)
 def mom_seq():
     q = mocap.Sequence(fps=FPS)
     q.add('run_to_stop', start=0.0, end=1.75)                       # runs in
@@ -165,6 +166,27 @@ fs = int(marks[1][0] + 10)
 d = Vector((MOM_STOP.x - resM.hips[fs][0], MOM_STOP.y - resM.hips[fs][1]))
 resM = mocap.apply(mom, mom_seq(), start_frame=1, at=(MOM_STOP.x + d.x, MOM_STOP.y + 3.2 + d.y), heading=0)
 MOM_END = Vector(resM.hips[-1][:2])
+
+def floor_fix(arm, objs, hips, f0, label):
+    """per-frame lowest vertex of the skinned body -> hip height correction (feet ON the mud: no sinking, no floating)"""
+    lows = []
+    for i in range(len(hips)):
+        sc.frame_set(f0 + i); dg = bpy.context.evaluated_depsgraph_get(); lo = 9.0
+        for o in objs:
+            if o.type != 'MESH' or o.hide_render: continue
+            e = o.evaluated_get(dg); m = e.to_mesh(); mw = o.matrix_world
+            for k in range(0, len(m.vertices), 5):
+                z = (mw @ m.vertices[k].co).z
+                if z < lo: lo = z
+            e.to_mesh_clear()
+        lows.append(lo)
+    c = -np.array(lows)
+    n = len(c); med = np.array([np.median(c[max(0, i - 7):i + 8]) for i in range(n)])
+    sm = np.array([med[max(0, i - 4):i + 5].mean() for i in range(n)])
+    hips[:, 2] += sm
+    print('FLOORFIX', label, 'corr cm min/max', round(sm.min() * 100, 1), round(sm.max() * 100, 1), flush=True)
+    return hips
+resM.hips = floor_fix(mom, mom_objs, resM.hips, 1, 'mom')
 print('MOM stop', resM.hips[fs][:2], 'end', MOM_END, flush=True)
 
 # right-hand IK: the key tip goes into the eye at T_PUNCT (eased in/out around the stab)
@@ -244,7 +266,7 @@ sc.frame_set(N); bpy.context.view_layer.update()
 Lh = mom.matrix_world @ mom.pose.bones['LeftUpLeg'].head; Rh = mom.matrix_world @ mom.pose.bones['RightUpLeg'].head
 fvec = (Lh - Rh).cross(Vector((0, 0, 1))); fvec.z = 0; fvec.normalize()
 MOM_END = ((Lh + Rh) / 2).xy
-KID_AT = MOM_END + fvec.xy * 0.58
+KID_AT = MOM_END + fvec.xy * 0.66
 KID_HEAD = math.degrees(math.atan2(-fvec.x, fvec.y))      # kid faces mom (direction -fvec): heading = atan2(dx, -dy)
 print('MOM END', MOM_END, 'facing', fvec, 'KID_AT', KID_AT, flush=True)
 seqB = mocap.Sequence(fps=FPS)
@@ -252,6 +274,9 @@ seqB.add('get_up_from_floor', start=6.2, end=10.6, speed=1.0)
 seqB.add('idle_still', start=0.5, end=6.0, blend=0.4)
 fB = F(T_REL)
 rB = mocap.apply(kidB, seqB, start_frame=fB, at=(KID_AT.x, KID_AT.y), heading=KID_HEAD)
+for o in kidB_m: o.hide_render = False
+rB.hips = floor_fix(kidB, kidB_m, rB.hips, fB, 'kidB')
+kidB.animation_data.action = mocap.write_action(rB.T, rB.M, rB.hips, fB, 'kidB_fix')
 try:
     upright(kidB)
 except Exception as ex:
