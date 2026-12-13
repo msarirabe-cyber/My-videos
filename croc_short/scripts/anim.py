@@ -302,7 +302,10 @@ _PB = np.array(_PB); _XS = np.array(_XS); _HS = np.array(_HS)
 # pendulum lag: effective gravity at the bite point (g - a), low-passed per chain level
 _acc = np.zeros_like(_PB); _acc[1:-1] = (_PB[2:] - 2 * _PB[1:-1] + _PB[:-2]) * FPS * FPS
 _acc = np.array([_acc[max(0, i - 2):i + 3].mean(0) for i in range(len(_acc))])
-_g = np.array([0, 0, -9.81]) - 0.8 * _acc
+_g = np.array([0, 0, -9.81]) - 0.45 * _acc
+for i_ in range(len(_g)):            # the jaws stop him swinging far: at most 25 deg off plumb
+    v_ = _g[i_]; hz = np.linalg.norm(v_[:2]); lim = math.tan(math.radians(25)) * abs(v_[2])
+    if hz > lim: v_[:2] *= lim / hz
 def _lp(a_, k):
     out = [a_[0]]
     for x in a_[1:]: out.append(out[-1] + (x - out[-1]) / k)
@@ -322,6 +325,10 @@ def _aim(pb, d_world):
     dq = (Rb.inverted() @ Ra @ Rb).to_quaternion(); dq.normalize()                   # same turn in the bone's own frame
     pb.rotation_quaternion = (pb.rotation_quaternion @ dq).normalized()
 _DROOP = [math.radians(a_) for a_ in (0, 40, 60, 70, 50, 50, 50)]   # below horizontal, per spine bone: pelvis side rises to the jaw, chest droops, neck/head lift (he looks up)
+def _bite_rest():      # the part the teeth hold: from his hip joints to his waist (the jaw is ~13 cm wide; this is ~12 cm of him)
+    return 0.5 * (0.5 * (_KB['LeftUpLeg'].bone.head_local + _KB['RightUpLeg'].bone.head_local)) + 0.5 * _KB[_SPN[1]].bone.head_local
+def _bite_pose():
+    return 0.5 * (0.5 * (_KB['LeftUpLeg'].head + _KB['RightUpLeg'].head)) + 0.5 * _KB[_SPN[1]].head
 _KEYB = ['Hips'] + _SPN + [s_ + b_ for s_ in ('Left', 'Right') for b_ in ('UpLeg', 'Leg', 'Foot', 'Arm', 'ForeArm', 'Hand', 'Shoulder')]
 _KEYB = [b_ for b_ in _KEYB if b_ in _KB]
 _BASE = []
@@ -332,7 +339,7 @@ for f in range(1, _NB + 1):
     _tl = math.radians(8); Up_ = (H * math.cos(_tl) + Vector((0, 0, 1)) * math.sin(_tl)).normalized(); Fr_ = (Dn * math.cos(_tl) + H * math.sin(_tl)).normalized()
     Rk = Matrix((Up_, Fr_, Up_.cross(Fr_))).transposed() @ Matrix((Vector((0, 0, 1)), _FRONT_L, Vector((0, 0, 1)).cross(_FRONT_L))).transposed().inverted()   # pelvis tilted down to the legs' side
     Rk = Rk.to_quaternion().to_matrix()
-    loc = Vector(_PB[i]) - Rk @ (_KB[_WAIST_B].bone.head_local * _SC)
+    loc = Vector(_PB[i]) - Rk @ (_bite_rest() * _SC)
     kidA.matrix_world = Matrix.Translation(loc) @ Rk.to_4x4() @ Matrix.Diagonal((_SC, _SC, _SC, 1))
     for pb in _KB: pb.rotation_quaternion = (1, 0, 0, 0)
     bpy.context.view_layer.update()
@@ -357,7 +364,7 @@ for f in range(1, _NB + 1):
         _aim(_KB[s_ + 'ForeArm'], (_ang_vec(Vector(_DWN[4][i]), Vector(_HL[4][i]), math.radians(72) + 0.15 * kk) + X * lat_a * 0.08).normalized())
         if s_ + 'Hand' in _KB: _aim(_KB[s_ + 'Hand'], _ang_vec(Vector(_DWN[5][i]), Vector(_HL[5][i]), math.radians(40)))
     bpy.context.view_layer.update()
-    _dw = Vector(_PB[i]) - kidA.matrix_world @ _KB[_WAIST_B].head          # the posing moved his waist: put it back on the bite spot
+    _dw = Vector(_PB[i]) - kidA.matrix_world @ _bite_pose()          # the posing moved his waist: put it back on the bite spot
     kidA.matrix_world = Matrix.Translation(_dw) @ kidA.matrix_world; bpy.context.view_layer.update()
     for bn in _KEYB: _KB[bn].keyframe_insert('rotation_quaternion', frame=f)
     _BASE.append(kidA.matrix_world.copy())
@@ -2717,7 +2724,7 @@ if os.environ.get('CHECK'):
         if f <= F(T_PUNCT) and Tc:                     # the jaws HOLD him: upper and lower jaw both on him (owner: no floating in the mouth)
             _dgq = bpy.context.evaluated_depsgraph_get(); _Cv = _tree_from(croc_m[0], _dgq)[1]
             _TU = _BVH.FromPolygons(_Cv, _BITE_PU); _TL = _BVH.FromPolygons(_Cv, _BITE_PL)
-            _wq = kidA.matrix_world @ kidA.pose.bones[_WAIST_B].head
+            _wq = kidA.matrix_world @ _bite_pose()
             _Pk = [p_ for p_ in pts(kidA_m) if (p_ - _wq).length < 0.13]               # his waist, where the jaws close
             _hq = kidA.matrix_world @ kidA.pose.bones['Hips'].head                  # held, he HANGS: feet well below his hips
             row['kidA_feet_below_hips_cm'] = round(min(_hq.z - (kidA.matrix_world @ kidA.pose.bones[s_ + 'Foot'].head).z for s_ in ('Left', 'Right')) * 100, 1)
