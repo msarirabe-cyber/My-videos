@@ -138,22 +138,57 @@ def build_mouth(arm, me):
     return inside, teeth
 
 
-WV0 = float(os.environ.get('G_WV0', 0.3)); WV1 = float(os.environ.get('G_WV1', 3.9))
+WV0 = float(os.environ.get('G_WV0', 0.3)); WV1 = float(os.environ.get('G_WV1', 3.6))
 TSTOP = float(os.environ.get('G_TSTOP', -19))
+DISP0 = float(os.environ.get('G_DISP0', 5.2))
 def animate(arm, start=(float(os.environ.get('G_X0', 0.45)), float(os.environ.get('G_Y0', -10.0)))):
     """Body: CMU mocap (Mixamo bones). Times are seconds of the video."""
-    s = mocap.Sequence(fps=FPS)
-    s.add('run', start=1.05, end=2.35, blend=0.3, speed=1.0)            # 0.0-1.3   already at full charge at frame 0
-    s.add('run_to_stop', start=0.0, end=1.73, blend=0.3, speed=0.8, turn=TSTOP)   # 1.0-3.2 keeps coming, slows, skids to a stop
-    s.add('ape_hunch', start=0.3, end=2.5, blend=0.35)               # 2.8-5.0   hunched, huffing
-    s.add('ape_display', start=3.3, end=5.4, blend=0.35)             # 4.7-6.8   rears up, arms up, fists (bluff display)
-    s.add('ape_hunch', start=2.4, end=4.8, blend=0.4)                # 6.4-8.8   drops back down, curious
-    s.add('ape_squat', start=0.5, end=4.6, blend=0.5)                # 8.3-12.4  sits back on its haunches, calm; burps here
-    s.add('wave', start=WV0, end=WV1, blend=0.7)                     # 11.7-     stands up slowly and waves back (long CMU wave)
-    s.add('ape_hunch', start=0.3, end=1.8, blend=0.45)               # 13.6-     relaxed
+    import mixseq
+    A = mocap.Sequence(fps=FPS); B = mocap.Sequence(fps=FPS)
+    def both(*a, **k): A.add(*a, **k); B.add(*a, **k)
+    both('run', start=1.05, end=2.35, blend=0.3, speed=1.0)            # 0.0-1.3   already at full charge at frame 0
+    both('run_to_stop', start=0.0, end=1.73, blend=0.3, speed=0.8, turn=TSTOP)   # 1.0-3.2 keeps coming, slows, skids to a stop
+    both('ape_hunch', start=0.3, end=2.5, blend=0.35)               # 2.8-5.0   hunched, huffing
+    both('ape_display', start=DISP0, end=DISP0 + 2.1, blend=0.35)             # 4.7-6.8   rears up, arms up, fists (bluff display)
+    both('ape_hunch', start=2.4, end=4.8, blend=0.4)                # 6.4-8.8   drops back down, curious
+    both('ape_squat', start=0.5, end=4.6, blend=0.5)                # 8.3-12.4  sits back on its haunches, calm; burps here
+    # wave: legs and body from a planted standing idle (owner: the first wave stood off balance), arms from the CMU wave
+    A.add('idle_still', start=1.0, end=1.0 + (WV1 - WV0), blend=0.7)
+    B.add('wave', start=WV0, end=WV1, blend=0.7)                     # 11.7-     stands up slowly and waves back (long CMU wave)
+    both('ape_hunch', start=0.3, end=1.8, blend=0.45)               # 13.6-     relaxed
+    s = mixseq.MixSeq(A, B, mixseq.ARMS)
     res = mocap.apply(arm, s, start_frame=1, at=start, heading=180.0)          # faces +Y, toward Jake
     mocap.fix_floor(arm, res, tol=0.008)
+    settle(arm, res, fr(1.9), res.frames[1])   # after the run: never crouched or standing in mid-air (owner, Dec 13)
+    mixseq.foot_down(arm, res, fr(1.9), res.frames[1], FPS)   # and no single foot left hovering in the squat
+    settle(arm, res, fr(1.9), res.frames[1])   # tidy up: the leg IK can push a heel a little under the floor
+    # the skull is skinned to Spine2 with only a back patch on Neck/Head: turning those bones tears a flap off the
+    # back of the head (seen in the side and back stills), so the head stays locked to the chest
+    act = arm.animation_data.action; res.action = act; held = 0
+    for fc in list(act.fcurves):
+        if any(fc.data_path.startswith('pose.bones["mixamorig:%s"]' % n) for n in ('Neck', 'Head')) and 'rotation' in fc.data_path:
+            act.fcurves.remove(fc); held += 1
+    for n in ('Neck', 'Head'):
+        pb = arm.pose.bones.get('mixamorig:' + n)
+        if pb: pb.rotation_quaternion = (1, 0, 0, 0); pb.rotation_euler = (0, 0, 0)
+    print('GORILLA neck/head rotation curves held at rest', held)
     return res
+
+
+def settle(arm, res, f0, f1, tol=0.006):
+    """lower the hips on frames f0..f1 where the whole gorilla floats above the floor (and lift it where it sinks below).
+    The run before f0 keeps its real flight phase."""
+    import numpy as np
+    scn = bpy.context.scene; meshes = mocap.body_meshes(arm); a0, a1 = res.frames
+    drop = np.zeros(a1 - a0 + 1)
+    for f in range(max(f0, a0), min(f1, a1) + 1):
+        scn.frame_set(f); pts = mocap._eval_points(meshes, bpy.context.evaluated_depsgraph_get(), step=2)
+        gap = pts[:, 2].min() - res.floor_z
+        drop[f - a0] = gap - tol if gap > tol else (gap if gap < -0.008 else 0.0)   # float comes down, sink comes up
+    if not np.any(drop): return 0.0
+    res.hips = res.hips - np.stack([0 * drop, 0 * drop, drop], 1)
+    mocap.write_action(res.T, res.M, res.hips, a0, res.action.name)
+    print('SETTLE gorilla max drop', round(float(drop.max()), 3), 'max lift', round(float(-drop.min()), 3)); return float(drop.max())
 
 
 def key_jaw(arm, keys):

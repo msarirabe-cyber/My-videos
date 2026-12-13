@@ -13,6 +13,8 @@ import mocap, load_cc, sg_set as SG, g_set as G
 from mathutils import Vector, Euler
 
 FPS = 24; LAST = 372
+WAVE_CLIP = os.environ.get('WAVE_CLIP', 'wave_hello'); WAVE_T = (float(os.environ.get('WAVE_T0', 0.0)),)
+GORILLA_AIRBORNE = range(1, 47)   # the charge (0-1.9 s): a real run has moments with both feet off the ground
 def fr(t): return int(round(t * FPS)) + 1
 CC = '/home/user/My-videos/assets/characters/cc_cast'
 TURN = (25.0, 12.0, 0.0)           # heading corrections (deg, + = left) so he keeps facing the gorilla
@@ -45,22 +47,35 @@ def head_track(arm, target, keys):
 def build_jake(out):
     """Jake (Canino3d, CC BY) - all body motion from CMU mocap (ACTIONS.md)"""
     _, arm, ms = load_cc.load(f'{CC}/jake/source/Jake.fbx', 1.78, (0, 0, 0), name='Jake')
-    seq = mocap.Sequence(fps=FPS)
-    seq.add('idle_still', start=0.0, end=0.35)                                # 0.00-0.35 standing, already facing the charge
-    seq.add('surprised', start=3.45, end=4.0, blend=0.2, speed=0.9)           # 0.15-0.8  startled flinch, shoulders up, head back
-    seq.add('scared', start=2.0, end=3.39, blend=0.3, turn=TURN[0])           # 0.5-1.85  crouched, hands up, frozen by the roar
-    seq.add('run_start', start=1.05, end=1.45, blend=0.25, speed=0.75)         # 1.6-2.1   starts to bolt ("don't run")
-    seq.add('idle_still', start=1.0, end=2.77, blend=0.35)                     # 1.8-3.55  catches himself, stops
-    seq.add('duck', start=5.0, end=5.55, blend=0.3, speed=0.85, turn=TURN[1])  # 3.25-3.9  crouches down low ("crouch down low" 3.43)
-    seq.add('duck', start=5.55, end=6.1, blend=0.2, speed=0.15)                # 3.7-7.2   stays low and still, hands by his face (the clip's real low hold, slowed)
-    seq.add('ape_squat', start=1.0, end=4.0, blend=0.5, speed=0.73)              # 6.9-11.0  sits low on his heels, hands down off his face so the burp shows (CMU 55_24)
-    seq.add('duck', start=6.75, end=7.65, blend=0.25, speed=0.85)              # 11.1-12.2 rises ("burps back")
-    seq.add('wave_hello', start=0.0, end=2.2, blend=0.35, turn=TURN[2])        # 11.8-14.0 one-hand wave back at the gorilla (hand up 12.1-13.4)
-    seq.add('idle_still', start=2.0, end=4.0, blend=0.4)                       # 13.6-     stands, smiling
+    # Two sequences with the SAME timing (mixseq.py): A drives the whole body, B only the arms where noted.
+    # Owner rejected (Dec 13): floating cross-legged burp squat and a tiptoe / leaning-back / stiff-arm wave.
+    # Fix: the burp keeps the duck clip's real low crouch on flat feet (legs + body), arms come down to the ground
+    # from a real CMU squat-and-reach (115_06); the wave keeps a planted standing idle for the legs and body, and
+    # only the arms come from the CMU wave.
+    def seqs():
+        A = mocap.Sequence(fps=FPS); B = mocap.Sequence(fps=FPS)
+        def both(*a, **k): A.add(*a, **k); B.add(*a, **k)
+        both('idle_still', start=0.0, end=0.35)                                # 0.00-0.35 standing, already facing the charge
+        both('surprised', start=3.45, end=4.0, blend=0.2, speed=0.9)           # 0.15-0.8  startled flinch, shoulders up, head back
+        both('scared', start=2.0, end=3.39, blend=0.3, turn=TURN[0])           # 0.5-1.85  crouched, hands up, frozen by the roar
+        both('run_start', start=1.05, end=1.45, blend=0.25, speed=0.75)         # 1.6-2.1   starts to bolt ("don't run")
+        both('idle_still', start=1.0, end=2.77, blend=0.35)                     # 1.8-3.55  catches himself, stops
+        both('duck', start=5.0, end=5.55, blend=0.3, speed=0.85, turn=TURN[1])  # 3.25-3.9  crouches down low ("crouch down low" 3.43)
+        both('duck', start=5.55, end=6.1, blend=0.2, speed=0.15)                # 3.7-7.2   stays low and still (the clip's real low hold, slowed)
+        A.add('duck', start=6.1, end=6.5, blend=0.35, speed=0.1)               # 7.0-11.0  still low on flat feet (body + legs)
+        B.add('pick_up_floor', start=0.72, end=0.92, blend=0.35, speed=0.05)   #           arms: hands come down off his face to the ground (CMU 115_06 squat)
+        both('duck', start=6.75, end=7.65, blend=0.25, speed=0.85)              # 11.1-12.0 rises ("burps back")
+        A.add('idle_still', start=2.0, end=4.2, blend=0.35, turn=TURN[2])       # 11.8-14.0 legs planted, standing
+        B.add(WAVE_CLIP, start=WAVE_T[0], end=WAVE_T[0] + 2.2, blend=0.35, turn=TURN[2])   # arms: one-hand wave back at the gorilla
+        both('idle_still', start=0.3, end=2.3, blend=0.4)                       # 13.6-     stands, smiling (4.2-6.2 of this take cocks the head right over)
+        return A, B
+    import mixseq
+    A, B = seqs(); seq = mixseq.MixSeq(A, B, mixseq.ARMS)
     res = mocap.apply(arm, seq, start_frame=1, at=(0, 0), heading=0)           # faces -Y, toward the gorilla
     mocap.fix_floor(arm, res, tol=0.008); mocap.fix_floor(arm, res, tol=0.008)
     settle(arm, res, 1, LAST)   # some CMU takes (the duck hold, the squat) float above the floor on Jake: lower him onto it
     smooth_action(arm, 7)
+    floor_pass(arm, res)        # smoothing the joints moves the feet a little: put him back on the floor
     out.update(arm=arm, ms=ms, res=res, seq_marks=getattr(res, 'marks', None))
 
     keys = sorted({k.name for o in ms if o.data.shape_keys for k in o.data.shape_keys.key_blocks[1:]})
@@ -93,7 +108,8 @@ def build_jake(out):
     for e in ('CC_Base_L_Eye', 'CC_Base_R_Eye'):
         c = arm.pose.bones[e].constraints.new('DAMPED_TRACK'); c.target = look; c.track_axis = 'TRACK_NEGATIVE_Y'
         c.influence = 0.6; c.keyframe_insert('influence', frame=1)
-    head_track(arm, look, ((0, 0.0), (3.0, 0.0), (3.5, 0.6), (LAST / FPS, 0.6)))
+    # the head turn is let go after the wave: on the end idle it rolled his head over sideways (seen Dec 13)
+    head_track(arm, look, ((0, 0.0), (3.0, 0.0), (3.5, 0.6), (13.4, 0.6), (13.9, 0.0), (LAST / FPS, 0.0)))
 
 def settle(arm, res, f0, f1, tol=0.006):
     """lower the hips on frames f0..f1 where the whole body floats above the floor (never below it)"""
@@ -102,13 +118,36 @@ def settle(arm, res, f0, f1, tol=0.006):
     drop = np.zeros(a1 - a0 + 1)
     for f in range(max(f0, a0), min(f1, a1) + 1):
         scn.frame_set(f); pts = mocap._eval_points(meshes, bpy.context.evaluated_depsgraph_get(), step=2)
-        drop[f - a0] = max(0.0, pts[:, 2].min() - res.floor_z - tol)
-    if drop.max() <= 0: return 0.0
-    kk = 6; pad = np.concatenate([np.zeros(kk), drop, np.zeros(kk)])
-    drop = mocap.smooth(np.min([pad[i:i + len(drop)] for i in range(2 * kk + 1)], axis=0), 2.0)
+        gap = pts[:, 2].min() - res.floor_z
+        drop[f - a0] = gap - tol if gap > tol else (gap if gap < -0.008 else 0.0)   # float comes down, sink comes up
+    if not np.any(drop): return 0.0
     res.hips = res.hips - np.stack([0 * drop, 0 * drop, drop], 1)
     mocap.write_action(res.T, res.M, res.hips, a0, res.action.name)
-    print('SETTLE jake max drop', round(float(drop.max()), 3)); return float(drop.max())
+    print('SETTLE max drop', round(float(drop.max()), 3), 'max lift', round(float(-drop.min()), 3)); return float(drop.max())
+
+
+def floor_pass(arm, res, tol=0.006, bone=None):
+    """after any joint smoothing: shift the hips key on each frame so the lowest point of the body sits on the floor
+    (a float comes down, a sink comes up). Changes the hips height only."""
+    import numpy as np, mathutils
+    scn = bpy.context.scene; meshes = mocap.body_meshes(arm); a0, a1 = res.frames
+    hb = bone or next(b for b in arm.pose.bones if b.name.endswith('Hips') or b.name.endswith('Hip'))
+    act = arm.animation_data.action
+    fcs = [act.fcurves.find(f'pose.bones["{hb.name}"].location', index=i) for i in range(3)]
+    W = (hb.bone.matrix_local.to_3x3().inverted() @ arm.matrix_world.to_3x3().inverted())
+    moved = []
+    for f in range(a0, a1 + 1):
+        scn.frame_set(f); pts = mocap._eval_points(meshes, bpy.context.evaluated_depsgraph_get(), step=2)
+        gap = pts[:, 2].min() - res.floor_z
+        d = gap - tol if gap > tol else (gap if gap < -0.008 else 0.0)
+        if not d: continue
+        loc = W @ mathutils.Vector((0, 0, -d)); moved.append(d)
+        for i, fc in enumerate(fcs):
+            for k in fc.keyframe_points:
+                if abs(k.co[0] - f) < 0.5:
+                    k.co[1] += loc[i]; k.handle_left[1] += loc[i]; k.handle_right[1] += loc[i]
+    for fc in fcs: fc.update()
+    print('FLOOR PASS', arm.name, len(moved), 'frames, max', round(max(map(abs, moved), default=0), 3))
 
 
 def build(W=540, H=960, SAMP=16, light=False, gorilla=True):
@@ -130,4 +169,5 @@ def build(W=540, H=960, SAMP=16, light=False, gorilla=True):
             out['gorilla'] = g_gorilla.build(out)
         except ImportError:
             print('GORILLA not built yet (model not uploaded)')
+    out['char_lights'] = G.char_lights(out)
     return out

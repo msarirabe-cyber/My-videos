@@ -1,0 +1,10 @@
+Frames used by the stills (24 fps): Jake 351 (01-03), 15 (04), 191 (05, 07b), 287 (06), 133 (07), 308 (08);
+gorilla 68 (11-13), 15 (14), 145 (15, 19), 287 (16), 241 (17), 318 (18, 20). Both characters are scanned on every listed frame,
+but the gorilla is hidden in Jake's own stills (13 = an older roar frame, 308 = Jake's wave), so only its frames 15, 68, 145, 241, 287, 318 count.
+
+Jake: frames checked 12, frames failing 0
+Gorilla: frames checked 12, frames failing 2
+   KNEE_BACK: 1 frames, e.g. [13]
+   OFF_BALANCE: 1 frames, e.g. [308]
+     f13: [('KNEE_BACK', 'Right', 3.9)]
+     f308: [('OFF_BALANCE', 4.7)]

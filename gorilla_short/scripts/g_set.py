@@ -35,3 +35,48 @@ def build_set(sun, light=False):
     warm.data.energy = 380; warm.data.size = 5; warm.data.color = (1.0, 0.7, 0.4)
     warm.location = (0, 7.5, 3.0); warm.rotation_euler = (Vector((0, 1.0, 0.8)) - warm.location).to_track_quat('-Z', 'Y').to_euler()
     return dict(rim=rim, key=key, rim2=rim2, warm=warm)
+
+
+def char_lights(out):
+    """owner, Dec 13: "fix lighting so that the character and the gorilla are very clearly visible".
+    The night set stays dark and moonlit, but Jake and the gorilla each get their own soft front key and a rim that
+    follow them (light-linked: they light only that character, so the jungle leaves
+    stay dark and nothing bright and green smears across the top of the frame). The panther-short key light also
+    lights only the characters and the ground now."""
+    sc = bpy.context.scene
+    ground = [o for o in bpy.data.objects if o.name.startswith('ground')]
+    jake = [o for o in out['ms']]
+    gor = [o for o in bpy.data.objects if o.name.startswith('Gorilla') and o.type == 'MESH']
+    def recv(name, objs):
+        c = bpy.data.collections.new(name)
+        for o in objs: c.objects.link(o)
+        return c
+    both = recv('LL_chars_and_ground', jake + gor + ground)
+    out['key'].light_linking.receiver_collection = both
+    chars = recv('LL_chars', jake + gor)
+    for k in ('rim', 'rim2', 'warm'):          # the rims were lighting the tree tops behind the characters bright green
+        out[k].light_linking.receiver_collection = chars
+    out['sun'].data.energy = 0.32; out['sun'].data.angle = 0.02          # a little more moon: crisp contact shadows under feet
+    bg = sc.world.node_tree.nodes['Background']; bg.inputs['Strength'].default_value = 0.11   # even moonlit sky: the jungle reads, with no hot spots
+    pool = SG.link(bpy.data.objects.new('clearing_pool', bpy.data.lights.new('clearing_pool', 'AREA')))
+    pool.data.energy = 520; pool.data.size = 9; pool.data.color = (0.6, 0.72, 1.0)   # cool moonlight pooled on the clearing floor
+    pool.location = (0.3, -2.0, 7.5); pool.rotation_euler = (0, 0, 0)
+    pool.light_linking.receiver_collection = recv('LL_pool', ground)
+    made = {}
+    def follow(name, arm, bone, offset, energy, size, color, objs):
+        L = SG.link(bpy.data.objects.new(name, bpy.data.lights.new(name, 'AREA')))
+        L.data.energy = energy; L.data.size = size; L.data.color = color
+        L.location = offset
+        c = L.constraints.new('COPY_LOCATION'); c.target = arm; c.subtarget = bone; c.use_offset = True
+        t = L.constraints.new('TRACK_TO'); t.target = arm; t.subtarget = bone; t.track_axis = 'TRACK_NEGATIVE_Z'; t.up_axis = 'UP_Y'
+        L.light_linking.receiver_collection = recv('LL_' + name, objs)
+        made[name] = L
+    # Jake faces -Y (toward the gorilla); key from his front-left, high, plus a cool rim behind him
+    follow('jake_key', out['arm'], 'CC_Base_Hip', (-1.6, -2.6, 1.6), 120, 2.5, (0.9, 0.93, 1.0), jake)
+    follow('jake_rim', out['arm'], 'CC_Base_Hip', (1.2, 2.4, 1.4), 220, 2.0, (0.65, 0.8, 1.0), jake)
+    ga = out.get('gorilla_arm')
+    if ga:   # the gorilla faces +Y (toward Jake); black fur needs more light to show its shape
+        follow('gorilla_key', ga, 'mixamorig:Hips', (1.8, 2.8, 1.8), 125, 3.0, (0.9, 0.93, 1.0), gor)
+        follow('gorilla_fill', ga, 'mixamorig:Hips', (-2.4, 1.0, 0.6), 70, 3.0, (0.8, 0.85, 1.0), gor)
+        follow('gorilla_rim', ga, 'mixamorig:Hips', (-1.2, -2.6, 1.8), 230, 2.5, (0.65, 0.8, 1.0), gor)
+    return made
