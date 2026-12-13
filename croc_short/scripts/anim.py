@@ -377,6 +377,7 @@ def true_kneel(T, M, hips, marks):
     _lat = P[k_dn, T.map['LeftUpLeg'], :2] - P[k_dn, T.map['RightUpLeg'], :2]; _lat /= np.linalg.norm(_lat)
     _dl = float(np.dot(P[k_dn, T.map[front + 'Leg'], :2] - fa_xy, _lat)) * float(os.environ.get('KFOOTLAT', '0.0'))
     fa_xy = fa_xy + _lat * _dl                                    # foot under the knee (not splayed out): her weight sits over the knee-foot base
+    fa_xy = fa_xy - _lat * float(os.environ.get('KFOOTR', '0.08'))   # common sense (Zack D stance scan): leaning to the kid on her right, the front foot is under her body, not out to the left
     print('KNEEL front foot moved sideways under the knee (cm)', round(_dl * 100, 1), flush=True)
     RA_, RT_ = float(T.head(front + 'Foot')[2]), float(T.head(front + 'ToeBase')[2])
     _KFIX = {}
@@ -661,6 +662,22 @@ def kid_plant(T, M, hips, rng=None, lift=0.035, label='KID', maxcreep=9.0, locka
         Mn = (leg_ik_fwd if fwdpole else mocap.leg_ik)(T, M, hips, s_, tg, P); chg = wt > 0   # kid: knee in its own plane (crawling knees stay off the mud)
         M[chg] = Mn[chg]; P = mocap.target_fk(T, M, hips)
         print(label, 'plant', s_, 'stances locked', nl, 'max creep removed cm', round(float(np.linalg.norm((tg - an)[:, :2], axis=1).max()) * 100, 1), flush=True)
+    # one foot is always on the mud: on a frame where both are up, the lower one is put down (eased over 3 frames)
+    lo = {s_: np.array([P[max(0, f - 15):f + 16, T.map[s_ + 'Foot'], 2].min() for f in range(len(P))]) for s_ in ('Left', 'Right')}
+    for _pass in range(0 if label == 'MOMRUN' else 2):          # a run has its moment in the air: left as it is
+        P = mocap.target_fk(T, M, hips); up = {s_: P[:, T.map[s_ + 'Foot'], 2] - lo[s_] for s_ in lo}
+        both = (up['Left'] > 0.010) & (up['Right'] > 0.010)
+        if rng is not None: both &= np.array([rng[0] <= k + 1 <= rng[1] for k in range(len(P))])
+        if not both.any(): break
+        for s_ in ('Left', 'Right'):
+            o_ = 'Right' if s_ == 'Left' else 'Left'; dz = np.zeros(len(P))
+            for k in np.nonzero(both & (up[s_] <= up[o_]))[0]:
+                for j in range(k - 3, k + 4):
+                    if 0 <= j < len(P): dz[j] = max(dz[j], (up[s_][k] - 0.004) * (1 - abs(j - k) / 4))
+            if not dz.any(): continue
+            tg = P[:, T.map[s_ + 'Foot']].copy(); tg[:, 2] -= dz
+            Mn = (leg_ik_fwd if fwdpole else mocap.leg_ik)(T, M, hips, s_, tg, P); chg = dz > 0; M[chg] = Mn[chg]
+        print(label, 'plant both-up frames put down', int(both.sum()), flush=True)
     return M
 if os.environ.get('MOMDBG'):
     _P = mocap.target_fk(resM.T, resM.M, resM.hips)
@@ -1798,6 +1815,50 @@ for _it in range(10):
         msk = np.linalg.norm(_HP[sd], axis=1) > 1e-7
         if not msk.any(): continue
         Mn = arm_ik_twist(T_, M2, resM.hips, sd, _Pb[:, T_.map[sd + 'Hand']], _HP[sd]); M2[msk] = Mn[msk]
+    write_mom(M2)
+
+# ---- no one-frame pops in her hands (jitter scan): a wrist that jumps for a frame and back is put on the line through
+#      its neighbours (never the fist blows on the croc or the stab, which are real impacts; never the hug, locked on him)
+_IMP = set(range(100, 161)) | set(range(265, 281)) | set(range(HOLD_R0 - 2, N + 2))
+for _it in range(3):
+    _Pd = mocap.target_fk(T_, M2, resM.hips); _fixed = []
+    for sd in ('Left', 'Right'):
+        W = _Pd[:, T_.map[sd + 'Hand']]; a = np.linalg.norm(W[2:] - 2 * W[1:-1] + W[:-2], axis=1); tg = W.copy(); msk = np.zeros(len(W), bool)
+        for i, v in enumerate(a):
+            f = i + 2
+            if f in _IMP or v < 0.012 or v < 4 * np.median(a[max(0, i - 6):i + 7]): continue
+            i0, i1 = max(0, i - 2), min(len(W) - 1, i + 4)
+            for j in range(i0 + 1, i1):
+                u = (j - i0) / (i1 - i0); tg[j] = W[i0] * (1 - u) + W[i1] * u; msk[j] = True
+            _fixed.append((sd[0], f))
+        if msk.any():
+            Mn = arm_ik_twist(T_, M2, resM.hips, sd, tg, None); M2[msk] = Mn[msk]
+    print('HAND despike pass', _it, _fixed, flush=True)
+    if not _fixed: break
+write_mom(M2)
+
+# ---- kneeling and hugging, both soles stay ON the mud (Zack D pressure scan): a foot whose lowest point floats 2-40 mm
+#      is put down by that much (leg IK, measured on the real mesh every 2nd frame, interpolated)
+_FG = {sd: [i for i, n in _dom.items() if n.startswith(sd + 'Foot') or n.startswith(sd + 'ToeBase')] for sd in ('Left', 'Right')}
+_KF0 = int(marks[5][0]) + int(1.1 * FPS) - 14 + 16
+for _it in range(3):
+    gap = {sd: np.zeros(len(M2)) for sd in _FG}; smp = list(range(_KF0, N + 1, 2)) + [N]
+    for f in smp:
+        sc.frame_set(f); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
+        e = MOM_BODY.evaluated_get(dg); m = e.to_mesh(); V = m.vertices; mw = MOM_BODY.matrix_world
+        for sd, ids in _FG.items():
+            z = min((mw @ V[i].co).z for i in ids); gap[sd][f - 1] = z - 0.001 if 0.002 < z < 0.04 else 0.0
+        e.to_mesh_clear()
+    for sd in gap:
+        g = gap[sd]; xs = np.array(smp) - 1; g[_KF0 - 1:] = np.interp(np.arange(_KF0 - 1, len(g)), xs, g[xs])
+        g *= np.array([smooth(f, _KF0, _KF0 + 6) for f in range(1, len(g) + 1)])
+    print('KNEEL sole pass', _it, {sd: round(float(gap[sd].max()) * 100, 2) for sd in gap}, flush=True)
+    if max(gap[sd].max() for sd in gap) < 0.003: break
+    _Pf = mocap.target_fk(T_, M2, resM.hips)
+    for sd in gap:
+        if gap[sd].max() < 0.002: continue
+        tg = _Pf[:, T_.map[sd + 'Foot']].copy(); tg[:, 2] -= gap[sd]
+        Mn = leg_ik_fwd(T_, M2, resM.hips, sd, tg, _Pf); msk = gap[sd] > 0; M2[msk] = Mn[msk]
     write_mom(M2)
 
 # ------------------------------------------------------------------ gaze: she looks at what she is doing (eyes lead, head follows ~0.1 s later)
