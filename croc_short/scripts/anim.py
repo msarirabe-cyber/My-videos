@@ -935,6 +935,7 @@ for _it in range(7):
     D_, DF_ = _hand_in_thigh(_fa, _fb)
     print('HANDS-in-thigh pass', _it, 'worst mm hand L/R', round(D_['Left'].max() * 1000), round(D_['Right'].max() * 1000),
           'forearm L/R', round(DF_['Left'].max() * 1000), round(DF_['Right'].max() * 1000), flush=True)
+    print('   worst frames L hand', [int(i) + 1 for i in np.argsort(-D_['Left'])[:6] if D_['Left'][i] > 0], flush=True)
     if max(D_['Left'].max(), D_['Right'].max(), DF_['Left'].max(), DF_['Right'].max()) < 0.002: break
     for s_ in EOUT:                                                   # forearm across the thigh: elbow a little out to her side
         add = np.where(DF_[s_] > 0, DF_[s_] + 0.004, 0.0); sm = add.copy()
@@ -968,7 +969,7 @@ def _need(T, pts, margin=0.003, open_mesh=False):
         loc, nrm, _, d = T.find_nearest(p_, 0.3)
         if loc is None: continue
         if open_mesh:
-            if (p_ - loc).dot(nrm) < 0: need = d + margin; dv = nrm
+            if (p_ - loc).dot(nrm) < 0 and d < 0.08: need = d + margin; dv = nrm     # deeper = an inner face (mouth, belly): not a real hit
             elif d < margin: need = margin - d; dv = nrm
             else: continue
             if need > best: best = need
