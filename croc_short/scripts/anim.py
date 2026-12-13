@@ -1183,6 +1183,7 @@ def hold_pass(M, lean):
     tg = {'Right': P[:, ih].copy(), 'Left': P[:, il_].copy()}
     for f in range(HOLD_R0, N + 1):
         i = f - 1; w = smooth(f, HOLD_R0, HOLD_C)
+        Rpre = {s_: M[i, T_.map[s_ + 'Hand']].copy() for s_ in ('Left', 'Right')}   # hand turn before the lean: it starts from here (a hand on the thigh is not tipped into it)
         # lean in from the lower back, towards the kid
         ang = lean[i]
         if ang > 0:
@@ -1202,8 +1203,8 @@ def hold_pass(M, lean):
             U, _, Vt = np.linalg.svd(Rh); Rh = U @ Vt
             HRH[side][f] = Rh.copy()                                     # the hand turn we want (checked in the scene later)
             Rh = HROT[side].get(f, np.eye(3)) @ Rh                       # + correction for the posture clean-up in write_mom
-            Rw = Rh @ M[i, ihs].T
-            Rw = np.array(Quaternion().slerp(Matrix(Rw.tolist()).to_quaternion(), w).to_matrix())
+            Rgoal = np.array(Matrix(Rpre[side].tolist()).to_quaternion().slerp(Matrix(Rh.tolist()).to_quaternion(), w).to_matrix())
+            Rw = Rgoal @ M[i, ihs].T
             for j in _desc(ihs): M[i, j] = Rw @ M[i, j]
             wr = np.array(Sp) + np.array(nS) * 0.006 - (M[i, ihs] @ Pl) + HCORR[side].get(f, np.zeros(3))
             tg[side][i] = tg[side][i] * (1 - w) + wr * w + np.array([0, 0, 1.0]) * float(os.environ.get('REACHARC', '0.10')) * math.sin(math.pi * (1 - (1 - w) ** 2))   # hand lifts off the thigh and arcs over to him (never slides through the leg)
@@ -1616,7 +1617,7 @@ def _drop_keys():
     # they leave the open palm (away from it), not through it: a small push straight off the palm
     _hb = mom.pose.bones['RightHand']; _h0 = mom.matrix_world @ _hb.head; _h1 = mom.matrix_world @ _hb.tail
     _ax = (_h1 - _h0).normalized(); _off = loc0 - _h0; _off -= _ax * _off.dot(_ax)
-    if _off.length > 1e-4: v0 = v0 + _off.normalized() * float(os.environ.get('KEYSEP', '0.7'))
+    if _off.length > 1e-4: v0 = v0 + _off.normalized() * float(os.environ.get('KEYSEP', '1.2'))
     h0 = max(loc0.z - zf, 0.0)
     t_fall = (v0.z + math.sqrt(v0.z * v0.z + 2 * 9.81 * h0)) / 9.81; nf = max(2, int(math.ceil(t_fall * FPS)))
     for i in range(nf + 1):
@@ -1638,6 +1639,54 @@ def _drop_keys():
     print('KEYS dropped at f', FREL, 'from z', round(loc0.z, 3), 'to', round(zf, 3), 'in', nf, 'frames', flush=True)
     return FREL + nf
 F_KLAND = _drop_keys()
+# ---- thumbs in the hug: a thumb that still sinks into him swings out off his arm (base joint), the smallest angle that clears,
+#      one axis per hand for the whole hug, eased frame to frame - measured on the final pose
+def _thumb_fix():
+    TVS = {s_: set(i for i, n in _dom.items() if n.startswith(s_ + 'HandThumb')) for s_ in ('Left', 'Right')}
+    TPL = {s_: [list(pl.vertices) for pl in MOM_BODY.data.polygons if all(i in TVS[s_] for i in pl.vertices)] for s_ in TVS}
+    frs = list(range(HOLD_C, N + 1))
+    def hits(f, side):
+        bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
+        e = MOM_BODY.evaluated_get(dg); m = e.to_mesh(); V = [MOM_BODY.matrix_world @ v.co for v in m.vertices]; e.to_mesh_clear()
+        TK_, _ = _tree_from(kidB_m[0], dg)
+        return len(TK_.overlap(_BVH.FromPolygons(V, TPL[side])))
+    for side in ('Left', 'Right'):
+        pb = mom.pose.bones.get(side + 'HandThumb1')
+        if pb is None: continue
+        bad = []
+        for f in frs:
+            sc.frame_set(f)
+            if hits(f, side): bad.append(f)
+        if not bad: print('THUMB', side, 'clear', flush=True); continue
+        AX = [Vector(a) for a in ((1, 0, 0), (-1, 0, 0), (0, 0, 1), (0, 0, -1), (0, 1, 0), (0, -1, 0))]
+        def need(f, ax):
+            sc.frame_set(f); q0 = pb.rotation_quaternion.copy(); lo, hi = 0.0, 75.0
+            pb.rotation_quaternion = Quaternion(ax, math.radians(hi)) @ q0
+            if hits(f, side): pb.rotation_quaternion = q0; return None
+            for _ in range(5):
+                mid = (lo + hi) / 2; pb.rotation_quaternion = Quaternion(ax, math.radians(mid)) @ q0
+                if hits(f, side): lo = mid
+                else: hi = mid
+            pb.rotation_quaternion = q0; return hi
+        smp = bad[::max(1, len(bad) // 4)][:5]
+        best = None
+        for ax in AX:
+            r = [need(f, ax) for f in smp]
+            if any(x is None for x in r): continue
+            if best is None or sum(r) < best[1]: best = (ax, sum(r))
+        if best is None: print('THUMB', side, 'no clear axis', bad[:10], flush=True); continue
+        ax = best[0]; ang = np.zeros(N + 2)
+        for f in bad: ang[f] = (need(f, ax) or 75.0) + 4.0
+        sm = ang.copy()
+        for k in (1, 2, 3, 4):
+            sm = np.maximum(sm, np.roll(ang, k) * (1 - k / 5)); sm = np.maximum(sm, np.roll(ang, -k) * (1 - k / 5))
+        sm = np.convolve(np.pad(sm, 2, mode='edge'), np.ones(5) / 5, mode='valid'); sm = np.maximum(sm, ang)
+        for f in range(max(1, HOLD_C - 4), N + 1):
+            if sm[f] <= 0: continue
+            sc.frame_set(f); q0 = pb.rotation_quaternion.copy()
+            pb.rotation_quaternion = Quaternion(ax, math.radians(sm[f])) @ q0; pb.keyframe_insert('rotation_quaternion', frame=f, group='grip')
+        print('THUMB', side, 'axis', tuple(ax), 'frames', len(bad), 'max deg', round(float(sm.max()), 1), flush=True)
+_thumb_fix()
 if os.environ.get('SAVE'):
     bpy.ops.wm.save_as_mainfile(filepath=os.environ['SAVE'])
     print('saved', os.environ['SAVE'], flush=True)
