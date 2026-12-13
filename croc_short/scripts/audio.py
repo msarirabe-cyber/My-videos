@@ -79,8 +79,11 @@ put(jingle(0.6), 6.0, 0.5, 0.2); put(jingle(0.4), T_KEYS + 0.1, 0.45, 0.2)
 put(stab(), T_PUNCT - 0.02, 1.0); put(hiss(1.1), T_PUNCT + 0.05, 0.55); put(growl(0.9, 70), T_PUNCT + 0.08, 0.5)
 put(thud(0.25, 80), T_REL + 0.45, 0.45, 0.2)              # kid drops on the mud
 # keys let go as she hugs him: short fall, soft clink on the mud (fall ~0.2 s)
-put(jingle(0.25), T_WELCOME - 0.85 + 0.2, 0.35, 0.15); put(thud(0.12, 140), T_WELCOME - 0.85 + 0.2, 0.2, 0.15)
-put(splash(1.6), T_PUNCT + 1.6, 0.6, -0.4); put(splash(2.2), T_PUNCT + 3.3, 0.5, -0.6)
+import json as _js, os as _os
+EV = _js.load(open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..', 'events.json')))   # written by anim.py: real event times
+put(jingle(0.25), EV['keys_land'], 0.35, 0.15); put(thud(0.12, 140), EV['keys_land'], 0.2, 0.15)
+_sp = sorted(EV.get('splash', []))
+for k_, t_ in enumerate(_sp[:4]): put(splash(1.6 if k_ == 0 else 1.0), t_, 0.6 if k_ == 0 else 0.35, -0.4)
 # camera glides
 for t in (1.15, T_BODY - 0.25, T_SHARP - 0.2, T_GOUGE - 0.05, T_ONLY - 0.15, T_THICK - 0.2, T_WELCOME - 0.1):
     put(whoosh(0.7), t, 0.22)
