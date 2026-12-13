@@ -314,6 +314,8 @@ def calm_left_arm(T, M, marks, side='Left', a=None, b=None):
 resM.M = calm_left_arm(resM.T, resM.M, marks)
 # kneel clip: the actor's right hand goes up to comfort someone's face - on her it's a pinched hand by her own face. Hang it until she reaches for him.
 resM.M = calm_left_arm(resM.T, resM.M, marks, 'Right', int(marks[5][0]) + 6, len(resM.M) + 20)
+# her left hand rests on her front knee - when that knee goes down she takes the hand off (it hangs, then reaches for him)
+resM.M = calm_left_arm(resM.T, resM.M, marks, 'Left', int(marks[5][0]) + int(1.1 * FPS) + 2, len(resM.M) + 20)
 def true_kneel(T, M, hips, marks):
     """The CMU kneel lands on the Rocketbox body as a low lunge (back knee ~35 cm up, leg out to the side).
     1) real one-knee kneel: back knee ON the mud just behind the hip, shin flat behind, toes tucked;
@@ -743,7 +745,7 @@ def clearance(M2, passes=5):
                 if we > 0 and ne.length > 0:
                     epush[side][f - 1] = np.array(ne.normalized() * min(we + 0.003, 0.06)); nbad += 1; worst_all = max(worst_all, we)
                 w0, n0 = _depths(pts, Tb_)                                   # her own body (incl. the other hand)
-                w1, n1 = _depths(pts, Tc_) if f not in stab else (0.0, Vector())   # the croc (the stab itself is the one allowed contact)
+                w1, n1 = _depths(pts, Tc_, 0.18) if f not in stab else (0.0, Vector())   # fists on its back: stop AT the scales (deep hits are real here)   # the croc (the stab itself is the one allowed contact)
                 w2, n2 = _depths(pts, Tkb_)                                  # the kid
                 w3, n3 = (_depths(pts, Tkeys_) if side == 'Left' else (0.0, Vector()))   # left hand vs the keys
                 w = max(w0, w1, w2, w3); n_ = n0 + n1 + n2 + n3
@@ -1112,7 +1114,7 @@ if 'HOLD_R0' in globals():
     print('KID looks up at mom: max deg', round(float(sm_k.max()), 1), flush=True)
 if 'HOLD_R0' in globals():
     need = {}
-    for f in range(HOLD_R0 - 10, N + 1):
+    for f in range(HOLD_R0 - 30, N + 1):
         if _head_hits(f) == 0: continue
         q0 = pbH.rotation_quaternion.copy(); d = 0
         while d < 30:
@@ -1120,7 +1122,7 @@ if 'HOLD_R0' in globals():
             if _head_hits(f) == 0: break
         pbH.rotation_quaternion = q0; bpy.context.view_layer.update(); need[f] = d + 3
     if need:
-        fr = list(range(HOLD_R0 - 22, N + 1)); raw_ = np.array([max([need.get(g, 0) for g in range(f - 6, f + 7)]) for f in fr], float)
+        fr = list(range(HOLD_R0 - 40, N + 1)); raw_ = np.array([max([need.get(g, 0) for g in range(f - 6, f + 7)]) for f in fr], float)
         sm_ = np.convolve(np.pad(raw_, 6, mode='edge'), np.ones(13) / 13, mode='valid')
         for f, d in zip(fr, sm_):
             sc.frame_set(f); bpy.context.view_layer.update()
@@ -1310,11 +1312,11 @@ if os.environ.get('CHECK'):
             e = o.evaluated_get(dg); m = e.to_mesh(); mw = o.matrix_world; b = len(vs)
             vs += [mw @ v.co for v in m.vertices]; fs += [[b + i for i in p.vertices] for p in m.polygons]; e.to_mesh_clear()
         return BVHTree.FromPolygons(vs, fs) if fs else None
-    def inside(P, T, tol=0.015):
+    def inside(P, T, tol=0.015, dmax=0.12):
         n = 0; worst = 0
         for p in P:
             loc, nor, _, d = T.find_nearest(p, 0.25)
-            if loc is not None and d > tol and (p - loc).dot(nor) < 0:
+            if loc is not None and tol < d < dmax and (p - loc).dot(nor) < 0:      # deeper = nearest face is the far side / an inner shell
                 n += 1; worst = max(worst, d)
         return n, worst
     rows = []
