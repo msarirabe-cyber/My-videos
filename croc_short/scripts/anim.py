@@ -889,13 +889,12 @@ def hands_on_thighs(M2, LIFT=None, EOUT=None):
             th_o = P[i, T_.map[ot + 'Leg']] - P[i, T_.map[ot + 'UpLeg']]; thn_o = th_o / np.linalg.norm(th_o)
             sb = smooth(-thn[2], 0.5, 0.8) * (1 - smooth(-thn_o[2], 0.5, 0.8))
             if sb > 0:
-                up_o = np.array([0, 0, 1.0]) - thn_o * thn_o[2]; up_o /= np.linalg.norm(up_o)
-                lat_o = P[i, iu] - P[i, T_.map[ot + 'UpLeg']]; lat_o -= thn_o * lat_o.dot(thn_o) + up_o * lat_o.dot(up_o)
-                lat_o = lat_o / max(np.linalg.norm(lat_o), 1e-6)
-                spot_o = P[i, T_.map[ot + 'UpLeg']] + th_o * 0.78 + up_o * lift_ + lat_o * 0.075
-                spot = spot * (1 - sb) + spot_o * sb
-                thn = thn * (1 - sb) + thn_o * sb; thn /= np.linalg.norm(thn)
-                up_ = np.array([0, 0, 1.0]) - thn * thn[2]; up_ /= np.linalg.norm(up_)
+                # that arm simply hangs relaxed beside her hip, the hand just outside the upright thigh (palm towards it)
+                lat_h = P[i, iu] - P[i, T_.map[ot + 'UpLeg']]; lat_h[2] = 0; lat_h /= max(np.linalg.norm(lat_h), 1e-6)
+                spot_h = P[i, iu] + th * 0.30 + lat_h * (0.135 + (LIFT[side][i] if LIFT else 0.0))
+                spot = spot * (1 - sb) + spot_h * sb
+                fwd_h = thn * (1 - sb) + np.array([0, 0, -1.0]) * sb; fwd_h /= np.linalg.norm(fwd_h)
+                thn = fwd_h; up_ = up_ * (1 - sb) + lat_h * sb; up_ -= thn * up_.dot(thn); up_ /= np.linalg.norm(up_)
             tg[i] = tg[i] * (1 - w) + spot * w
             # hand flat ON the thigh: fingers along the thigh towards the knee, palm down onto it
             Ll, Pl = HLOC[side]; pal = -up_; tt = np.cross(thn, pal); Lw_ = np.column_stack([thn, pal, tt])
@@ -1028,6 +1027,10 @@ def _parity_in(T, p_, dirs):
         if n % 2 == 0: return False
     return True
 _DIRS = (Vector((0, 0, 1)), Vector((0.6, 0.8, 0)), Vector((-0.8, 0.6, 0)))
+def _up_exit(T, p_):
+    """distance straight up to the croc's skin above p_ (None when there is none within 20 cm)"""
+    h = T.ray_cast(p_, Vector((0, 0, 1)), 0.20)
+    return h[3] if h[0] is not None else None
 def _need(T, pts, margin=0.003, open_mesh=False):
     """push needed to get pts out of T (+ margin): (amount, direction). open_mesh: inside = behind the nearest face (croc skin is not closed)"""
     best = 0.0; dsum = Vector()
@@ -1035,8 +1038,10 @@ def _need(T, pts, margin=0.003, open_mesh=False):
         loc, nrm, _, d = T.find_nearest(p_, 0.3)
         if loc is None: continue
         if open_mesh:
-            if (p_ - loc).dot(nrm) < 0 and d < 0.08: need = d + margin; dv = nrm     # deeper = an inner face (mouth, belly): not a real hit
-            elif d < margin: need = margin - d; dv = nrm
+            if (p_ - loc).dot(nrm) < 0 and d < 0.12:                                # deeper = an inner face (mouth, belly): not a real hit
+                hz = _up_exit(T, p_)                                                  # fists come down ON its back: lift them straight up out of it
+                need = (hz if hz is not None else d) + margin; dv = Vector((0, 0, 1)) if hz is not None else nrm
+            elif d < margin: need = margin - d; dv = Vector((0, 0, 1)) if nrm.z > 0.3 else nrm
             else: continue
             if need > best: best = need
             dsum += dv * need
