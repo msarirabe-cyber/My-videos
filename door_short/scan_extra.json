@@ -2,7 +2,7 @@
  "camera_inside_or_within_5cm": [],
  "camera_shake_over_2mm": [
   [],
-  26.74
+  57.72
  ],
  "head_shake_over_2mm": [
   [
@@ -28,9 +28,7 @@
   68.91
  ],
  "left_hand_shake_over_2mm": [
-  [
-   57
-  ],
-  34.14
+  [],
+  21.62
  ]
 }

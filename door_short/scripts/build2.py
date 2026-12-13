@@ -48,7 +48,7 @@ for fc in actB.fcurves:
     dp=fc.data_path
     if 'pose.bones' not in dp: continue
     bn=dp.split('"')[1].split(':')[-1]
-    if not bn.startswith(('Spine','Neck','Head','LeftShoulder','RightShoulder','LeftArm','RightArm','LeftForeArm','RightForeArm','LeftHand','RightHand')) or 'location' in dp: continue
+    if not bn.startswith(('Spine','Neck','Head','LeftShoulder','RightShoulder','RightArm','RightForeArm','RightHand')) or 'location' in dp: continue
     fa=actA.fcurves.find(dp,index=fc.array_index)
     if fa is None: continue
     n=min(len(fa.keyframe_points),len(fc.keyframe_points))
@@ -136,7 +136,7 @@ f_hit=f-1
 for g in range(f,len(G)):
     t=g-f_hit; angs[g]=A_HIT-math.radians(3)*math.sin(min(t,10)/10*math.pi)*math.exp(-t/8)
 HIT=f_hit+1; REL=f_peak+1
-F1=min(F1,HIT+44); sc.frame_end=F1
+F1=min(F1,HIT+34); sc.frame_end=F1
 print('hit',HIT,'release',REL)
 open('/home/user/My-videos/door_short/timing.txt','w').write(f'contact {f_c+1}\nrelease {REL}\nhit {HIT}\nend {F1}\n')
 exec(open('/home/user/My-videos/door_short/scripts/mats_part.py').read())
@@ -144,10 +144,10 @@ bronze=mat('bronze_alu',(0.12,0.1,0.08),0.3,1.0)
 def glass_mat(name):
     m=bpy.data.materials.new(name); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear()
     o=nt.nodes.new('ShaderNodeOutputMaterial'); mx=nt.nodes.new('ShaderNodeMixShader')
-    tr=nt.nodes.new('ShaderNodeBsdfTransparent'); tr.inputs[0].default_value=(0.62,0.84,0.8,1)
+    tr=nt.nodes.new('ShaderNodeBsdfTransparent'); tr.inputs[0].default_value=(0.45,0.72,0.66,1)
     gl=nt.nodes.new('ShaderNodeBsdfGlossy'); gl.inputs['Roughness'].default_value=0.04; gl.inputs['Color'].default_value=(0.9,1,0.97,1)
     lw=nt.nodes.new('ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value=0.45
-    mp=nt.nodes.new('ShaderNodeMapRange'); mp.inputs['To Min'].default_value=0.22; mp.inputs['To Max'].default_value=0.85
+    mp=nt.nodes.new('ShaderNodeMapRange'); mp.inputs['To Min'].default_value=0.3; mp.inputs['To Max'].default_value=0.85
     nt.links.new(lw.outputs['Facing'],mp.inputs['Value']); nt.links.new(mp.outputs['Result'],mx.inputs['Fac'])
     nt.links.new(tr.outputs[0],mx.inputs[1]); nt.links.new(gl.outputs[0],mx.inputs[2]); nt.links.new(mx.outputs[0],o.inputs['Surface'])
     m.blend_method='BLEND'
@@ -190,6 +190,8 @@ dpart('stile_h',(st,2*TH,DH),st/2+0.01,DH/2+0.01,bronze); dpart('stile_f',(st,2*
 dpart('rail_b',(DW-0.01,2*TH,0.24),DW/2+0.005,0.13,bronze); dpart('rail_t',(DW-0.01,2*TH,0.1),DW/2+0.005,DH-0.04,bronze)
 GX0,GX1=st+0.01,DW-st; GZ0,GZ1=0.25,DH-0.09
 pane=dpart('glass_pane',(GX1-GX0,0.01,GZ1-GZ0),(GX0+GX1)/2,(GZ0+GZ1)/2,glass,bw_=0.001)
+frost=mat('frosted_band',(0.88,0.92,0.92),0.6)
+bands=[dpart('frost_band_'+str(i),(GX1-GX0-0.02,0.012,0.11),(GX0+GX1)/2,zz,frost,bw_=0.001) for i,zz in enumerate((1.0,1.62))]
 # push bar (horizontal or vertical to suit the hand), on two standoffs
 bl=0.62
 if horiz:
@@ -342,7 +344,8 @@ print('grip gap mm max',round(max(gaps)*1000,1),'mean',round(np.mean(gaps)*1000,
 open('/home/user/My-videos/door_short/grip_check.txt','w').write(f'frames {FC0}-{REL}: grip centre to bar axis max {max(gaps)*1000:.1f} mm, mean {np.mean(gaps)*1000:.1f} mm\n')
 # ---------------- shards: Voronoi cells around random seeds (denser at the impact), learned from
 # "The CORRECT Way to Fracture Objects in Blender" (5 Minutes Blender): random seeds, not a grid.
-pane.hide_render=False; pane.keyframe_insert('hide_render',frame=HIT-1); pane.hide_render=True; pane.keyframe_insert('hide_render',frame=HIT)
+for ob_ in [pane]+bands:
+    ob_.hide_render=False; ob_.keyframe_insert('hide_render',frame=HIT-1); ob_.hide_render=True; ob_.keyframe_insert('hide_render',frame=HIT)
 sc.frame_set(HIT); bpy.context.view_layer.update()
 PM=pane.matrix_world.copy(); PR=PM.to_3x3().normalized()
 PW,PH=GX1-GX0,GZ1-GZ0
@@ -378,13 +381,15 @@ for k,poly in enumerate(cells):
     vs=[(x-cen[0],yo,z-cen[1]) for yo in (-0.0045,0.0045) for x,z in P]
     faces=[tuple(range(n))[::-1],tuple(range(n,2*n))]+[(i,(i+1)%n,n+(i+1)%n,n+i) for i in range(n)]
     me=bpy.data.meshes.new(f'sh{k}'); me.from_pydata(vs,[],faces); me.update()
-    o=bpy.data.objects.new(f'shard{k}',me); sc.collection.objects.link(o); o.data.materials.append(gl2)
+    o=bpy.data.objects.new(f'shard{k}',me); sc.collection.objects.link(o)
+    zc=cen[1]+(GZ0+GZ1)/2
+    o.data.materials.append(frost if any(abs(zc-zz)<0.055 for zz in (1.0,1.62)) else gl2)
     pos=PM@Vector((cen[0],0,cen[1]))
     d=math.hypot(cen[0]-ix,cen[1]-iz)
     rad=PR@Vector((cen[0]-ix,0,cen[1]-iz)); rad=rad.normalized() if rad.length>1e-6 else Vector((0,0,1))
     near=math.exp(-d/0.25)
-    vel=(-nrmv*random.uniform(0.3,0.9)+nrmv*1.6*near+rad*(0.4+1.5*near)+Vector((0,0,random.uniform(-0.2,0.3))))/30
-    delay=1+int(min(3,d*4))
+    vel=(-nrmv*random.uniform(0.5,1.2)+nrmv*2.0*near+rad*(0.6+1.8*near)+Vector((0,0,random.uniform(-0.6,0.2))))/30
+    delay=int(min(1,d*2))
     w=Vector(np.random.uniform(-1,1,3))*(0.08+0.25*near)
     o.hide_render=True; o.keyframe_insert('hide_render',frame=HIT-1); o.hide_render=False; o.keyframe_insert('hide_render',frame=HIT)
     o.rotation_mode='XYZ'; ang=Vector((0,0,0)); state=0; yaw=random.uniform(0,6.28)
@@ -408,7 +413,7 @@ def setk(name,f,v):
     for o in faces:
         kb=o.data.shape_keys.key_blocks.get(name)
         if kb: kb.value=v; kb.keyframe_insert('value',frame=f)
-shock={'browInnerUp':0.7,'browOuterUpLeft':0.6,'browOuterUpRight':0.6,'eyeWideLeft':0.6,'eyeWideRight':0.6,'jawOpen':0.45,'mouthFunnel':0.3,'mouthFrownLeft':0.2,'mouthFrownRight':0.2,'eyeLookOutLeft':0.3,'eyeLookInRight':0.3}
+shock={'browInnerUp':0.9,'browOuterUpLeft':0.85,'browOuterUpRight':0.85,'eyeWideLeft':0.7,'eyeWideRight':0.7,'jawOpen':0.5,'mouthFunnel':0.3,'mouthFrownLeft':0.2,'mouthFrownRight':0.2,'eyeLookOutLeft':0.3,'eyeLookInRight':0.3}
 for n,v in shock.items():
     setk(n,1,0); setk(n,REACT,0); setk(n,REACT+5,v); setk(n,F1,v*0.92)
 for n in ('eyeBlinkLeft','eyeBlinkRight'):
@@ -450,12 +455,12 @@ bc=tuple(barc)
 mid_ds=((hinge[0]+hit_pt[0])/2,(hinge[1]+hit_pt[1])/2,1.05)
 # camera inside the shop, looking out through the glass door (door, hand, spike, shatter, face all face us)
 keys=[
- (1,(0.05,-2.35,1.45),(0.0,0.0,1.35),32),
- (FC,(-0.05,-1.95,1.4),(barc[0],barc[1],barc[2]-0.05),34),
- (HIT-8,(hit_pt[0]+0.35,hit_pt[1]-2.0,1.4),(hit_pt[0]-0.1,hit_pt[1],1.08),28),
- (HIT+6,(hit_pt[0]+0.45,hit_pt[1]-2.1,1.3),(hit_pt[0]-0.1,hit_pt[1],0.8),28),
- (F1-10,(-0.15,-1.75,1.55),face(F1-10),34),
- (F1,(-0.1,-1.62,1.56),face(F1),38)]
+ (1,(0.55,-2.3,1.45),(0.05,0.0,1.4),32),
+ (FC,(0.85,-2.1,1.42),(barc[0]-0.1,barc[1],1.38),34),
+ (HIT-8,(hit_pt[0]+0.85,hit_pt[1]-1.9,1.2),(hit_pt[0]-0.1,hit_pt[1],1.15),28),
+ (HIT+8,(hit_pt[0]+0.95,hit_pt[1]-2.0,1.0),(hit_pt[0]-0.15,hit_pt[1],0.95),28),
+ (F1-14,(0.6,-2.05,2.35),(0.3,-0.5,1.05),26),
+ (F1,(0.3,-1.95,2.2),(0.22,-0.4,1.15),27)]
 for f,p,t,lens in keys:
     co.location=p; co.keyframe_insert('location',frame=f); tg.location=t; tg.keyframe_insert('location',frame=f)
     cam.lens=lens; cam.keyframe_insert('lens',frame=f)
