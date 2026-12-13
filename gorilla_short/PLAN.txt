@@ -1,0 +1,34 @@
+GORILLA CHARGE - shot plan v3 (Slimey Films, Zack D style). Dec 13.
+Owner's changes: Zack D style; a VERY aggressive gorilla charge in the first second; shot 9 they wave at each other; both characters always moving; same set and lighting as the panther Short; same person (Jake); both mouths open on the burps; learn whatever isn't known first.
+Rules: follow CLAUDE.md + UPDATES.md (they win), then the zackd-short skill (Zack D recipe from earlier Shorts). Read them first. Where a move or action isn't known well, study it first (real gorilla bluff-charge footage descriptions, the Zack D reference notes in style/REFERENCE_STYLE.md and CLAUDE.md section 13).
+
+VOICE: audio/gorilla_voiceover.mp3 (owner's ElevenLabs Alex take, 13.95 s). The phrase times below come from the pauses in the file; they still need exact word times from Whisper before animating. Final plays at 1.1x, so render about 15.5 s (voice ends at 13.8 s, then ~1.5 s of the wave).
+  0.00-1.49 "If a gorilla charges you,"   1.63-2.45 "don't run."
+  2.80-3.19 "Rather,"   3.35-4.33 "crouch down low,"   4.49-6.36 "look at the ground, and stay still." (split ~5.4)
+  6.79-8.75 "Then make a deep burp sound."   9.18-11.04 "In gorilla, that means 'I'm calm, I'm no threat.'"
+  11.32-13.80 "And if it burps back... congratulations, you're friends now." (split ~12.4)
+
+LOOK (Zack D + panther set): the panther Short's set (claude/panther-r4, panther_short/scripts/pt_set.py): deep-blue moonlit jungle clearing, mossy_forest HDRI darkened blue, one warm practical light, forest_leaves_02 ground, ferns/calathea/pachira/shrubs/mossy rocks/boulder, Jungle Trees far back. Zoo fence, path, lamps and visitors kept out of frame. Strong rim light on both characters, AgX Medium High Contrast, final grade contrast 1.07 / saturation 1.13. No motion blur. Subtitles only (white bold, black outline, 2-3 words, word-timed). No pop-ups at all (CLAUDE.md: no text except subtitles).
+CAST: Jake (cc_cast/jake), same as the panther Short. Gorilla: see MODELS.
+MOVEMENT: in every shot BOTH Jake and the gorilla visibly move (an action, or at least breathing, blinks, head turns, weight shifts, chest heaving). Never frozen.
+CAMERA: ONE continuous camera, no cuts, brisk leaning slow. Whatever the voice names is centred at that word, 35-45% down the frame, filling at least 40% of the frame height. Creep, then one eased 0.3-0.6 s glide to the next subject, never stopping. Never the same move twice in a row. Wide lens 22-26 mm for action and faces, 30-45 mm for calm shots.
+
+SHOTS
+1. 0.0-1.6 "If a gorilla charges you," FOCUS: the gorilla charging, very aggressive.
+   Frame 0: the gorilla is already mid-charge, huge in frame, low wide angle (22 mm) just in front of its face. It pounds toward the lens on its knuckles, mouth wide open roaring (white teeth), leaves and dirt flying off its hands, ripping a fern aside as it comes. The camera is already backing away fast and low, slowed down only so it stays clear. Its big moment (fists slamming down, roar at full open) lands by 0.7 s. Jake shows ahead at the edge of frame, flinching back. SFX: ground thuds, roar, crashing leaves.
+2. 1.6-2.8 "don't run." FOCUS: Jake stopping himself. The camera swings up and over the gorilla's shoulder, then an over-the-shoulder push to Jake: he turns to run, one step, stops and turns back. The gorilla keeps coming, slowing, still huffing.
+3. 2.8-4.4 "Rather, crouch down low," FOCUS: Jake crouching. Pull-back + gentle crane down to side view: Jake drops into a low crouch, one hand on the ground. The gorilla skids to a stop on its knuckles a few metres away, chest heaving.
+4. 4.4-5.4 "look at the ground," FOCUS: Jake's eyes. Slow push-in on his face: eyes drop, head bows. The gorilla behind him huffs and shifts from knuckle to knuckle.
+5. 5.4-6.8 "and stay still." FOCUS: Jake still while the gorilla bluffs. Reveal pan from Jake (only breathing and blinking, nervous) up to the gorilla rearing up over him and beating its chest (a real bluff display), roaring.
+6. 6.8-9.1 "Then make a deep burp sound." FOCUS: Jake's burp. Macro insert creeping in on his face in profile: chest lifts, MOUTH OPENS on a deep burp, then closes. The gorilla in frame drops to all fours and tilts its head, curious.
+7. 9.1-11.3 "In gorilla, that means 'I'm calm, I'm no threat.'" FOCUS: the gorilla calming. Pull-back + gentle crane up: the gorilla's shoulders loosen, it sits down, scratches its arm, glances away. Jake slowly lifts his eyes to peek.
+8. 11.3-12.4 "And if it burps back..." FOCUS: the gorilla's burp. Slow side slide from Jake to the gorilla: its chest swells and its MOUTH OPENS on a burp (white teeth). Jake's eyebrows go up, he leans back a little.
+9. 12.4-end "congratulations, you're friends now." FOCUS: the two waving. Ending move: slow high-angle overhead rotate. Jake raises a hand and waves; the gorilla raises its arm and waves back; Jake smiles. Keeps moving to the last frame.
+Balance: pulls 1,3,7 / pushes 2,4,6 / pan 5 / slide 8 / ending 9. No back-to-back repeats.
+
+MODELS
+- Jake: in the repo (cc_cast). His open mouth for the burp comes from his face expression set; if it has no mouth-open pose, that gets fixed at the stills step before anything moves on.
+- Gorilla uploaded today: "Gorilla" by Player 1 The SFM Animator (https://skfb.ly/pnVqZ), CC BY 4.0, repo root "gorilla (1).zip". Has only a 25-bone body rig: NO jaw, NO teeth or mouth inside, NO fingers, NO animations. It CANNOT roar, open its mouth, charge, sit or wave.
+- NEEDED: a gorilla that comes with its own animations, like the panther did (human mocap can't move a gorilla): a run or charge on its knuckles, idle, chest beat, roar, sit, and ideally one arm raised (for the wave). Plus a jaw or mouth-open shape and teeth inside (rendered white). Sketchfab, Downloadable + CC BY: search "gorilla roar animated" or "gorilla rigged animated". A roar animation means it has a jaw. If it has no arm-raise clip, the gorilla's wave can't be done and shot 9 would need a change.
+- Mocap for Jake (run start, stop, crouch, wave, idle): crouch is in the 65-move pack (waiting on owner's yes to merge); wave = CMU 143_25 (used in the seagull Short).
+- Credits: Gorilla, Jake, Jungle Trees, Poly Haven CC0, CMU mocap.

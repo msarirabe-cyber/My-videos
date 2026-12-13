@@ -79,3 +79,11 @@ surprised,120_15,emotion,Mickey Surprised,big startled jump back at ~4.5 s (cart
 laugh_2,80_44,emotion,laughing,second laugh take
 dig,79_04,action,digging,shovel digging
 dig_hole,80_05,action,digging a hole,shovel digging a hole
+walk_backwards,111_01,walk,Walk backwards,slow natural backward walk (added for panther_short)
+walk_backwards_2,76_09,walk,walking backwards,
+walk_backwards_3,136_25,walk,Normal Walk Backwards,
+walk_backwards_4,113_01,walk,Walk backwards,
+duck,139_09,dodge,Ducking,"ducks down twice; the 2nd duck (5.0-5.6 s) goes low and stays low to ~6.8 s, rises 6.8-7.6 s; arm/body overlap up to 6 cm (l_hand x torso) - run fix/check (added for gorilla_short)"
+ape_display,55_26,animal,monkey (human subject),"ape pantomime: hunched 0-3 s, then rears up with both arms raised and fists shaking 3.3-9.5 s (added for gorilla_short)"
+ape_hunch,55_08,animal,monkey (human subject),"ape pantomime: hunched ape stance, arms hanging, weight shifting; scratches head with right hand ~4.5-5.5 s (added for gorilla_short)"
+ape_squat,55_24,animal,various animals (human subject),"low squat on the haunches, one arm reaching/resting; first 12 s (added for gorilla_short)"
