@@ -1220,7 +1220,7 @@ def hold_pass(M, lean):
     return M, tg
 # lean needed per frame: enough that the wrist target is within 95 % of the arm's reach
 lean = np.zeros(len(M2))
-for it in range(4):
+for it in range(7):
     Mh, tgh = hold_pass(M2, lean)
     Ph = mocap.target_fk(T_, Mh, resM.hips); short = 0.0
     for f in range(HOLD_R0, N + 1):
@@ -1228,7 +1228,7 @@ for it in range(4):
         for side in ('Left', 'Right'):
             ish_ = T_.map[side + 'Arm']; d = np.linalg.norm(tgh[side][i] - Ph[i, ish_]) - 0.95 * ARM_LEN
             need = max(need, d)
-        if need > 0: lean[i] = min(lean[i] + 1.6 * need / 0.45, math.radians(float(os.environ.get('LEANMAX', '30')))); short = max(short, need)
+        if need > 0: lean[i] = min(lean[i] + 1.6 * need / 0.45, math.radians(float(os.environ.get('LEANMAX', '38')))); short = max(short, need)
     lean = np.convolve(np.pad(lean, 6, mode='edge'), np.ones(13) / 13, mode='valid')
     print('HOLD lean pass', it, 'max lean deg', round(math.degrees(lean.max()), 1), 'reach short (m)', round(short, 3), flush=True)
 M_HB = M2.copy()                      # pose before the hug edits: every hold pass starts from it (no double lean)
