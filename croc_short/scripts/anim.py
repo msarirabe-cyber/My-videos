@@ -633,6 +633,7 @@ def lock_target(side, f):
     return Mb @ Sl, (Mb.to_3x3() @ nl).normalized(), (Mb.to_3x3() @ al).normalized()
 LOCK = {s_: {f: lock_target(s_, f) for f in range(HOLD_R0, N + 1)} for s_ in ('Left', 'Right')}
 kfw = (kc - (mom.matrix_world @ mom.pose.bones['Hips'].head)); kfw.z = 0; kfw.normalize()   # mom -> kid
+HCORR = {'Left': {}, 'Right': {}}
 def hold_pass(M, lean):
     M = M.copy(); P = mocap.target_fk(T_, M, resM.hips)
     tg = {'Right': P[:, ih].copy(), 'Left': P[:, il_].copy()}
@@ -658,7 +659,7 @@ def hold_pass(M, lean):
             Rw = Rh @ M[i, ihs].T
             Rw = np.array(Quaternion().slerp(Matrix(Rw.tolist()).to_quaternion(), w).to_matrix())
             for j in _desc(ihs): M[i, j] = Rw @ M[i, j]
-            wr = np.array(Sp) + np.array(nS) * 0.002 - (M[i, ihs] @ Pl)
+            wr = np.array(Sp) + np.array(nS) * 0.002 - (M[i, ihs] @ Pl) + HCORR[side].get(f, np.zeros(3))
             tg[side][i] = tg[side][i] * (1 - w) + wr * w
     for _ in range(3):
         M = arm_ik_twist(T_, M, resM.hips, 'Right', tg['Right'])
@@ -674,11 +675,34 @@ for it in range(4):
         for side in ('Left', 'Right'):
             ish_ = T_.map[side + 'Arm']; d = np.linalg.norm(tgh[side][i] - Ph[i, ish_]) - 0.95 * ARM_LEN
             need = max(need, d)
-        if need > 0: lean[i] = min(lean[i] + need / 0.45, math.radians(34)); short = max(short, need)
+        if need > 0: lean[i] = min(lean[i] + 1.6 * need / 0.45, math.radians(36)); short = max(short, need)
     lean = np.convolve(np.pad(lean, 6, mode='edge'), np.ones(13) / 13, mode='valid')
     print('HOLD lean pass', it, 'max lean deg', round(math.degrees(lean.max()), 1), 'reach short (m)', round(short, 3), flush=True)
-M2, _ = hold_pass(M2, lean)
+M_HB = M2.copy()                      # pose before the hug edits: every hold pass starts from it (no double lean)
+M2, _ = hold_pass(M_HB, lean)
 write_mom(M2)
+# palm ON his arm: measure the palm-to-arm vector in the scene every 3rd frame, add it to the wrist target, repeat
+def _palm_vec(side, f, TKf):
+    h = mom.matrix_world @ mom.pose.bones[side + 'Hand'].head; Rb = (mom.matrix_world @ mom.pose.bones[side + 'Hand'].matrix).to_3x3().normalized()
+    p = h + Rb @ Vector(HLOC[side][1]); loc, nrm, _, d = TKf.find_nearest(p, 0.4)
+    if loc is None: return np.zeros(3), 0.4
+    return np.array(loc + nrm * 0.002 - p), (d if (p - loc).dot(nrm) >= 0 else -d)
+for it in range(4):
+    smp = list(range(HOLD_C, N + 1, 3)) + [N]; worst = 0.0
+    vec = {'Left': {}, 'Right': {}}
+    for f in smp:
+        sc.frame_set(f); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); TKf, _ = _tree_from(kidB_m[0], dg)
+        for side in ('Left', 'Right'):
+            v, g = _palm_vec(side, f, TKf); vec[side][f] = v; worst = max(worst, abs(g))
+    print('HOLD palm correction pass', it, 'worst palm gap cm', round(worst * 100, 2), flush=True)
+    if worst < 0.005: break
+    for side in ('Left', 'Right'):
+        for f in range(HOLD_R0, N + 1):
+            a = max([x for x in smp if x <= f] or [smp[0]]); b = min([x for x in smp if x >= f] or [smp[-1]]); u = 0 if b == a else (f - a) / (b - a)
+            v = vec[side][a] * (1 - u) + vec[side][b] * u
+            HCORR[side][f] = HCORR[side].get(f, np.zeros(3)) + v * smooth(f, HOLD_R0, HOLD_C)
+    M2, _ = hold_pass(M_HB, lean)
+    write_mom(M2)
 # palm gap measured in the scene -> correct the lock spot along the arm normal (2 passes)
 def palm_gap(side, f):
     sc.frame_set(f); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
