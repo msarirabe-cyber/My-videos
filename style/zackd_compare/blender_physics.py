@@ -465,6 +465,7 @@ for fi, f in enumerate(FRAMES):
         if (feet_contact or support_pts) and not supported:
             poly = hull(np.array(support_pts)) if support_pts else []
             out = dist_outside(poly, com[:2]) - A.support_margin
+            if os.environ.get('PHYSDBG'): print('PHYSDBG', c['name'], f, 'com', np.round(com, 3).tolist(), 'npts', len(support_pts), 'hull', np.round(np.array(poly), 2).tolist()[:12], 'out', round(float(out), 3), 'feet', feet_contact, flush=True)
             T["imbal"].append(out)
         else:
             T["imbal"].append(None)
