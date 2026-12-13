@@ -520,7 +520,7 @@ _lat = Vector((-fvec.y, fvec.x))
 _kn = {s_: (mom.matrix_world @ mom.pose.bones[s_ + 'Leg'].head) for s_ in ('Left', 'Right')}
 _front = max(_kn.values(), key=lambda k: (k.xy - _hp).dot(fvec.xy))
 _sd = -1.0 if (_front.xy - _hp).dot(_lat) > 0 else 1.0
-KID_END = _hp + fvec.xy * float(os.environ.get('KIDEND', '0.47')) + _lat * _sd * float(os.environ.get('KIDLAT', '0.0')) - _lat * float(os.environ.get('KIDR', '0.04'))   # a little off her left arm
+KID_END = _hp + fvec.xy * float(os.environ.get('KIDEND', '0.47')) + _lat * _sd * float(os.environ.get('KIDLAT', '0.0')) - _lat * float(os.environ.get('KIDR', '0.07'))   # a little off her left arm
 _iN = min(N - fB, len(rB.hips) - 1)
 _d = KID_END - Vector((float(rB.hips[_iN][0]), float(rB.hips[_iN][1])))
 rB.hips[:, 0] += _d.x; rB.hips[:, 1] += _d.y
@@ -1146,7 +1146,7 @@ def _measure_fit(frames):
                 if dh.dot(lat3) < 0 and dh.dot(fwd3) < 1e-3: dh = lat3.copy()
                 dh = dh.normalized() if dh.length > 1e-6 else lat3
                 E[side][f] = np.array(dh * a3 * 1.5)
-                W[side][f] = W[side].get(f, np.zeros(3)) + np.array(dh * a3 * 0.6)   # the lower forearm by her hip: the hand moves out a little too
+                W[side][f] = W[side].get(f, np.zeros(3)) + np.array(dh * a3 * 1.0)   # the lower forearm by her hip: the hand moves out a little too
             if a2f > 0:
                 E[side][f] = E[side].get(f, np.zeros(3)) + np.array(d2f * a2f)
                 FITWHY[(side, f)] = FITWHY.get((side, f), ()) + ('croc-forearm', round(a2f * 1000))
@@ -1620,7 +1620,29 @@ def _drop_keys():
     # they leave the open palm (away from it), not through it: a small push straight off the palm
     _hb = mom.pose.bones['RightHand']; _h0 = mom.matrix_world @ _hb.head; _h1 = mom.matrix_world @ _hb.tail
     _ax = (_h1 - _h0).normalized(); _off = loc0 - _h0; _off -= _ax * _off.dot(_ax)
-    if _off.length > 1e-4: v0 = v0 + _off.normalized() * float(os.environ.get('KEYSEP', '1.5'))
+    # which way out of the open hand? measured: try pushes and keep the first whose fall (next 3 frames) touches no part of her
+    _MB = {}
+    for k_ in (1, 2, 3):
+        sc.frame_set(FREL + k_); dg_ = bpy.context.evaluated_depsgraph_get(); e_ = MOM_BODY.evaluated_get(dg_); m_ = e_.to_mesh()
+        _MB[k_] = _BVH.FromPolygons([MOM_BODY.matrix_world @ v.co for v in m_.vertices], [list(pl.vertices) for pl in m_.polygons]); e_.to_mesh_clear()
+    sc.frame_set(FREL); bpy.context.view_layer.update()
+    _KV = [v.co.copy() for v in keys.data.vertices]; _KP = [list(pl.vertices) for pl in keys.data.polygons]
+    def _hitsfall(vv):
+        for k_ in (1, 2, 3):
+            t_ = k_ / FPS; L_ = loc0 + vv * t_ + Vector((0, 0, -0.5 * 9.81 * t_ * t_))
+            Mk_ = Matrix.LocRotScale(L_, q0, s0)
+            if _MB[k_].overlap(_BVH.FromPolygons([Mk_ @ c for c in _KV], _KP)): return True
+        return False
+    _pref = _off.normalized() if _off.length > 1e-4 else Vector((1, 0, 0))
+    _cands = [Vector((math.cos(a_), math.sin(a_), 0.0)) for a_ in np.linspace(0, 2 * math.pi, 12, endpoint=False)]
+    _cands.sort(key=lambda d_: -d_.dot(_pref))
+    _pick = None
+    for sp_ in (0.6, 1.0, 1.5):
+        for d_ in [_pref] + _cands:
+            if not _hitsfall(v0 + d_ * sp_): _pick = d_ * sp_; break
+        if _pick is not None: break
+    v0 = v0 + (_pick if _pick is not None else _pref * 1.5)
+    print('KEYS out of the hand: push', tuple(round(x, 2) for x in (_pick if _pick is not None else _pref * 1.5)), 'clear' if _pick is not None else 'NOT CLEAR', flush=True)
     h0 = max(loc0.z - zf, 0.0)
     t_fall = (v0.z + math.sqrt(v0.z * v0.z + 2 * 9.81 * h0)) / 9.81; nf = max(2, int(math.ceil(t_fall * FPS)))
     for i in range(nf + 1):
