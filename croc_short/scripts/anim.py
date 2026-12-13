@@ -390,13 +390,14 @@ def _bite_fit():
     aw = 2 * math.acos(abs(jaw_open_q.w)); fe = F(T_PUNCT); fr = list(range(1, fe + 1))
     DZ = {}; JJ = {}
     kpol_ = [tuple(p.vertices) for p in kidA_m[0].data.polygons]
-    fit_fr = sorted(set(list(range(1, fe + 1, 2)) + [fe]))
+    fit_fr = list(range(1, fe + 1))
     for f in fit_fr:
         # PHYSICAL bite: gravity lowers him onto the lower teeth (no overlap), then the jaw closes on his back until the
         # upper teeth touch (no overlap) - tested with real triangle-triangle overlap of his whole body against the jaws
         sc.frame_set(f); bpy.context.view_layer.update(); q0 = B['ago'].rotation_quaternion.copy()
         U = np.array((croc.matrix_world @ B['atama'].matrix).to_3x3().normalized() @ R1.inverted() @ Vector((0, 0, 1)))
-        C = _pts(cm_); KT = _BT.FromPolygons([Vector(c) for c in _pts(kidA_m[0])], kpol_)
+        C = _pts(cm_); Kp_ = _pts(kidA_m[0]); _nr = np.linalg.norm(Kp_ - _PB[f - 1], axis=1) < 0.14
+        KT = _BT.FromPolygons([Vector(c) for c in Kp_], [p for p in kpol_ if _nr[p[0]]])     # his waist/belly/back: what the teeth hold
         H = np.array(croc.matrix_world @ B['ago'].head); Rw0 = (croc.matrix_world @ B['ago'].matrix).to_3x3().normalized()
         def _lowC(j):
             B['ago'].rotation_quaternion = Quaternion().slerp(jaw_open_q, min(1.0, max(0.0, j))); bpy.context.view_layer.update()
@@ -427,7 +428,7 @@ def _bite_fit():
     n_ = len(dzs); dzm = np.array([dzs[max(0, i - 2):i + 3].max() for i in range(n_)]); jm = np.array([js[max(0, i - 2):i + 3].max() for i in range(n_)])
     ker = np.exp(-0.5 * (np.arange(-4, 5) / 2.0) ** 2); ker /= ker.sum()
     sm = lambda a_: np.convolve(np.r_[[a_[0]] * 4, a_, [a_[-1]] * 4], ker, 'valid')
-    dzs = np.maximum(sm(dzm), dzm - 0.002); js = np.maximum(sm(jm), jm - 0.002)
+    dzs = dzs.copy(); js = np.array([js[max(0, i - 1):i + 2].max() for i in range(n_)])     # no lift smoothing (it floated him / pushed him into the teeth); the jaw only ever a hair more open
     return dzs, js
 _DZ, _JFIT = _bite_fit()
 print('BITE fit: lift cm', np.round(np.percentile(_DZ, [0, 50, 100]) * 100, 1), 'jaw', np.round(np.percentile(_JFIT, [0, 50, 100]), 3), flush=True)
