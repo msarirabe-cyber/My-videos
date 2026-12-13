@@ -1,6 +1,8 @@
-"""Test a phone-video clip (made by ../phone_mocap.py) on two characters that
-have ARKit face shape keys - the teen boy (Mixamo rig) and the Rocketbox mom
-(Biped rig) - alone and blended after a CMU walk.
+"""Test a phone-video clip (made by ../phone_mocap.py) on the teen boy (Mixamo
+rig, ARKit face shape keys), the Rocketbox mom (Biped rig, ARKit face shape keys)
+and the PSX stubble man (psx_male_02, Mixamo rig, faces are swapped textures from
+psx/approved_faces/sheet_dark_hair_stubble_man.jpg), alone and blended after a
+CMU walk.
 
     python -I test_phone_clip.py <clip.bvh> <out dir> [t0 t1 ...]
 
@@ -21,8 +23,9 @@ CLIP, OUT = args[0], args[1]
 TIMES = [float(t) for t in args[2:]] or [0.5, 2.0, 3.5, 5.0, 6.5, 8.0]
 os.makedirs(OUT, exist_ok=True)
 CHARS = {'teen_boy': os.path.join(REPO, 'assets/characters/teen_boy/source/protagonist.fbx'),
-         'mom': os.path.join(REPO, 'assets/characters/rocketbox_woman/source/Female_Adult_01_facial.fbx')}
-HEIGHT = {'teen_boy': 1.72, 'mom': 1.68}
+         'mom': os.path.join(REPO, 'assets/characters/rocketbox_woman/source/Female_Adult_01_facial.fbx'),
+         'stubble_man': os.path.join(REPO, 'assets/characters/psx/psx_male_02/source/Walking.fbx')}
+HEIGHT = {'teen_boy': 1.72, 'mom': 1.68, 'stubble_man': 1.80}
 
 
 def import_any(path, height):
