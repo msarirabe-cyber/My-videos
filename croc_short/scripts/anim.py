@@ -947,7 +947,7 @@ HANDV = {s_: [i for i, n in _dom.items() if n.startswith(s_ + 'Hand') or n.start
 FOREARMSET = {s_: set(i for i, n in _dom.items() if n.startswith(s_ + 'ForeArm')) for s_ in ('Left', 'Right')}
 _M2base = M2.copy(); LIFT = {'Left': np.zeros(N), 'Right': np.zeros(N)}; EOUT = {'Left': np.zeros(N), 'Right': np.zeros(N)}
 _fa = int(marks[5][0]) + int(1.1 * FPS) - 14; _fb = F(T_WELCOME - 0.4) + 5    # after this the hands reach for him (hold_pass arcs them over the thighs)
-for _it in range(7):
+for _it in range(12):
     M2 = hands_on_thighs(_M2base.copy(), LIFT, EOUT); write_mom(M2)
     D_, DF_ = _hand_in_thigh(_fa, _fb)
     print('HANDS-in-thigh pass', _it, 'worst mm hand L/R', round(D_['Left'].max() * 1000), round(D_['Right'].max() * 1000),
@@ -1145,7 +1145,7 @@ def _measure_fit(frames):
                 if dh.dot(fwd3) < 0: dh -= fwd3 * dh.dot(fwd3)
                 if dh.dot(lat3) < 0 and dh.dot(fwd3) < 1e-3: dh = lat3.copy()
                 dh = dh.normalized() if dh.length > 1e-6 else lat3
-                E[side][f] = np.array(dh * a3 * 1.5)
+                E[side][f] = np.array(dh * a3 * 2.2)
                 W[side][f] = W[side].get(f, np.zeros(3)) + np.array(dh * a3 * 1.0)   # the lower forearm by her hip: the hand moves out a little too
             if a2f > 0:
                 E[side][f] = E[side].get(f, np.zeros(3)) + np.array(d2f * a2f)
@@ -1154,7 +1154,7 @@ def _measure_fit(frames):
 FIT_FR = [f for f in range(1, HOLD_R0 - 10)]
 _Pb = mocap.target_fk(T_, M2, resM.hips); _M2fit = M2.copy()
 _LM = len(M2); OFF = {s_: np.zeros((_LM, 3)) for s_ in ('Left', 'Right')}; POFF = {s_: np.zeros((_LM, 3)) for s_ in ('Left', 'Right')}
-for _it in range(int(os.environ.get('FITPASS', '8'))):
+for _it in range(int(os.environ.get('FITPASS', '11'))):
     W_, E_ = _measure_fit(FIT_FR)
     nb = sum(len(W_[s_]) + len(E_[s_]) for s_ in W_)
     wm = max([float(np.linalg.norm(v)) for s_ in W_ for v in list(W_[s_].values()) + list(E_[s_].values())] + [0.0])
@@ -1241,7 +1241,7 @@ def _palm_vec(side, f, TKf):
     tgt_ = Sp_ + nS_ * 0.006
     return np.array(tgt_ - p), float((tgt_ - p).length)
 for it in range(7):
-    smp = list(range(HOLD_C, N + 1, 2)) + [N]; worst = 0.0; worst_r = 0.0
+    smp = list(range(HOLD_C, N + 1)); worst = 0.0; worst_r = 0.0
     vec = {'Left': {}, 'Right': {}}; rot = {'Left': {}, 'Right': {}}
     for f in smp:
         sc.frame_set(f); bpy.context.view_layer.update(); TKf = None
