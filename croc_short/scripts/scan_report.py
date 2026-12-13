@@ -19,6 +19,7 @@ CHK = [
  ('kid x mom overlaps', 'ovl_kidB_mom', lambda v: v > 0),
  ('kid legs x jaws/teeth', 'ovl_kidA_croc', lambda v: v > 0),
  ('kid in the jaws: gap to upper/lower jaw > 1 cm (floating)', 'kidA_jaw_gap_mm', lambda v: max(v) > 10),
+ ('kid held but stiff/level: a foot < 12 cm below his hips', 'kidA_feet_below_hips_cm', lambda v: v < 12),
  ('blow misses: fist > 2 cm from the croc at a stroke bottom', 'fist_croc_mm', lambda v: max(v.values()) > 20),
  ('fist stretched out in the air while pounding', 'fist_air', lambda v: len(v) > 0),
  ('keys x mom (nothing through the hand)', 'ovl_keys_mom', lambda v: v > 0),

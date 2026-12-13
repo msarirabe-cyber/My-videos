@@ -237,19 +237,21 @@ def build_set():
     wd = bpy.data.worlds.new("Sky"); sc.world = wd; wd.use_nodes = True
     N = wd.node_tree.nodes; L = wd.node_tree.links
     sky = N.new('ShaderNodeTexSky'); sky.sky_type = 'NISHITA'
-    sky.sun_elevation = math.radians(38); sky.sun_rotation = math.radians(200)
+    # owner: 'lighting no good - the main objects must be clear': the sun was BEHIND the subjects (backlit, flat faces).
+    # Key from the camera side (front-left), back lights stay as rims, sky a little dimmer so the subjects stand out
+    sky.sun_elevation = math.radians(40); sky.sun_rotation = math.radians(330)
     sky.sun_intensity = 0.5
     L.new(sky.outputs['Color'], N['Background'].inputs['Color'])
-    N['Background'].inputs['Strength'].default_value = 0.35
-    bpy.ops.object.light_add(type='SUN', rotation=(math.radians(50), 0, math.radians(200)))
-    sun = bpy.context.object; sun.data.energy = 4.0; sun.data.angle = math.radians(2)
+    N['Background'].inputs['Strength'].default_value = 0.25
+    bpy.ops.object.light_add(type='SUN', rotation=(math.radians(50), 0, math.radians(330)))
+    sun = bpy.context.object; sun.data.energy = 5.0; sun.data.angle = math.radians(2)
     return col
 
 
 def rim_light(target, from_dir=(0, 1, 0.6), power=600, dist=4):
     d = Vector(from_dir).normalized() * dist
     bpy.ops.object.light_add(type='AREA', location=Vector(target) + d)
-    l = bpy.context.object; l.data.energy = power; l.data.size = 2.0
+    l = bpy.context.object; l.data.energy = power * 1.6; l.data.size = 2.0
     l.data.color = (1.0, 0.92, 0.8)
     l.rotation_euler = (Vector(target) - l.location).to_track_quat('-Z', 'Y').to_euler()
     return l
