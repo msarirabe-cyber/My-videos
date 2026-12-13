@@ -58,7 +58,7 @@ S.rim_light((0.6, 3.2, 1.0), from_dir=(0.2, 1, 0.7), power=900)
 BASE = None
 def shot(name, loc, tgt, lens, hide=()):
     global BASE
-    if os.environ.get('ONLY') and not name.startswith(os.environ['ONLY']): return
+    if os.environ.get('ONLY') and not name.startswith(tuple(os.environ['ONLY'].split(','))): return
     if BASE is None: BASE = {o.name: o.hide_render for o in bpy.data.objects}
     for o in bpy.data.objects:
         o.hide_render = BASE.get(o.name, False)
@@ -83,6 +83,6 @@ shot("mom_front", mc + Vector((0, -3.4, 0.0)), mc, 40, only(moms))
 shot("mom_side", mc + Vector((3.4, 0, 0.0)), mc, 40, only(moms))
 shot("mom_back", mc + Vector((0, 3.4, 0.2)), mc, 40, only(moms))
 shot("croc_side", cc + Vector((0, -5.5, 1.2)), cc, 35, only(crocs))
-shot("croc_mouth", cc + Vector((-3.4, -2.2, 0.9)), cc + Vector((-1.6, 0, 0.1)), 30, only(crocs))
+shot("croc_mouth", cc + Vector((3.6, -2.0, 0.8)), cc + Vector((1.5, 0, 0.15)), 30, only(crocs))
 shot("set_wide", Vector((3.5, -4.5, 2.4)), Vector((-0.6, 2.2, 0.5)), 24)
 sys.stdout.flush(); os._exit(0)

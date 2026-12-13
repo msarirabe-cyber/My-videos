@@ -43,10 +43,11 @@ def _relink(objs, folder, ext_map=None):
             for n in m.node_tree.nodes:
                 if n.type == 'TEX_IMAGE' and n.image:
                     stem = os.path.splitext(os.path.basename(n.image.filepath))[0].lower()
-                    cand = [p for k, p in files.items() if k == stem or k.endswith(stem) or stem.endswith(k)]
+                    cand = [p for k, p in files.items() if k == stem] or [p for k, p in files.items() if k.endswith(stem) or stem.endswith(k)]
                     if cand:
-                        n.image.filepath = cand[0]
-                        n.image.reload()
+                        cs = n.image.colorspace_settings.name
+                        n.image = bpy.data.images.load(cand[0], check_existing=True)   # packed images ignore filepath
+                        n.image.colorspace_settings.name = cs
 
 
 def bounds(meshes):
@@ -115,7 +116,7 @@ def load_gator(length=5.0, at=(0, 0, 0), name="Croc"):
     act = [a for a in bpy.data.actions if 'BigMouth' in a.name][0]
     arm.animation_data_create(); arm.animation_data.action = None
     _rest(arm)
-    _relink(meshes, A + "animals/alligator/textures")
+    _relink(meshes, REPO + "croc_short/tex")   # red flesh caps painted out (fix_croc_tex.py)
     # length along the longer horizontal axis
     bpy.context.view_layer.update()
     lo, hi = mocap_bounds(meshes)
@@ -152,12 +153,12 @@ def mud_material():
     nz = N.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 3.0; nz.inputs['Detail'].default_value = 8
     nz2 = N.new('ShaderNodeTexNoise'); nz2.inputs['Scale'].default_value = 40.0; nz2.inputs['Detail'].default_value = 4
     cr = N.new('ShaderNodeValToRGB')
-    cr.color_ramp.elements[0].color = (0.16, 0.11, 0.07, 1)
-    cr.color_ramp.elements[1].color = (0.36, 0.27, 0.17, 1)
+    cr.color_ramp.elements[0].color = (0.055, 0.04, 0.025, 1)
+    cr.color_ramp.elements[1].color = (0.16, 0.12, 0.075, 1)
     L.new(tc.outputs['Object'], nz.inputs['Vector']); L.new(tc.outputs['Object'], nz2.inputs['Vector'])
     L.new(nz.outputs['Fac'], cr.inputs['Fac'])
     L.new(cr.outputs['Color'], b.inputs['Base Color'])
-    b.inputs['Roughness'].default_value = 0.75
+    b.inputs['Roughness'].default_value = 0.45
     bump = N.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 0.35
     L.new(nz2.outputs['Fac'], bump.inputs['Height']); L.new(bump.outputs['Normal'], b.inputs['Normal'])
     return m
@@ -167,8 +168,8 @@ def water_material():
     m = bpy.data.materials.new("River"); m.use_nodes = True
     nt = m.node_tree; N = nt.nodes; L = nt.links
     b = N['Principled BSDF']
-    b.inputs['Base Color'].default_value = (0.05, 0.14, 0.11, 1)
-    b.inputs['Roughness'].default_value = 0.04
+    b.inputs['Base Color'].default_value = (0.035, 0.05, 0.03, 1)
+    b.inputs['Roughness'].default_value = 0.12
     b.inputs['IOR'].default_value = 1.33
     b.inputs['Transmission Weight'].default_value = 0.0
     tc = N.new('ShaderNodeTexCoord')

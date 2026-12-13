@@ -1,0 +1,262 @@
+[
+ {
+  "word": "If",
+  "start": 0.12,
+  "end": 0.31
+ },
+ {
+  "word": "a",
+  "start": 0.31,
+  "end": 0.5
+ },
+ {
+  "word": "crocodile",
+  "start": 0.5,
+  "end": 1.27
+ },
+ {
+  "word": "is",
+  "start": 1.27,
+  "end": 1.46
+ },
+ {
+  "word": "eating",
+  "start": 1.46,
+  "end": 1.84
+ },
+ {
+  "word": "your",
+  "start": 1.84,
+  "end": 2.03
+ },
+ {
+  "word": "child,",
+  "start": 2.03,
+  "end": 2.22
+ },
+ {
+  "word": "don't",
+  "start": 2.22,
+  "end": 2.41
+ },
+ {
+  "word": "go",
+  "start": 2.41,
+  "end": 2.61
+ },
+ {
+  "word": "for",
+  "start": 2.61,
+  "end": 2.8
+ },
+ {
+  "word": "its",
+  "start": 2.8,
+  "end": 2.99
+ },
+ {
+  "word": "body",
+  "start": 2.99,
+  "end": 3.37
+ },
+ {
+  "word": "this",
+  "start": 3.65,
+  "end": 3.85
+ },
+ {
+  "word": "will",
+  "start": 3.85,
+  "end": 4.04
+ },
+ {
+  "word": "just",
+  "start": 4.04,
+  "end": 4.24
+ },
+ {
+  "word": "get",
+  "start": 4.24,
+  "end": 4.44
+ },
+ {
+  "word": "it",
+  "start": 4.44,
+  "end": 4.63
+ },
+ {
+  "word": "mad.",
+  "start": 4.63,
+  "end": 4.83
+ },
+ {
+  "word": "Rather,",
+  "start": 5.3,
+  "end": 5.7
+ },
+ {
+  "word": "take",
+  "start": 5.83,
+  "end": 6.06
+ },
+ {
+  "word": "something",
+  "start": 6.06,
+  "end": 6.74
+ },
+ {
+  "word": "sharp,",
+  "start": 6.74,
+  "end": 6.97
+ },
+ {
+  "word": "like",
+  "start": 6.97,
+  "end": 7.2
+ },
+ {
+  "word": "your",
+  "start": 7.2,
+  "end": 7.42
+ },
+ {
+  "word": "car",
+  "start": 7.42,
+  "end": 7.65
+ },
+ {
+  "word": "keys,",
+  "start": 7.65,
+  "end": 7.88
+ },
+ {
+  "word": "and",
+  "start": 8.11,
+  "end": 8.39
+ },
+ {
+  "word": "gouge",
+  "start": 8.39,
+  "end": 8.66
+ },
+ {
+  "word": "at",
+  "start": 8.66,
+  "end": 8.94
+ },
+ {
+  "word": "its",
+  "start": 8.94,
+  "end": 9.21
+ },
+ {
+  "word": "eyes,",
+  "start": 9.21,
+  "end": 9.49
+ },
+ {
+  "word": "because",
+  "start": 9.66,
+  "end": 10.05
+ },
+ {
+  "word": "this",
+  "start": 10.05,
+  "end": 10.25
+ },
+ {
+  "word": "is",
+  "start": 10.25,
+  "end": 10.44
+ },
+ {
+  "word": "the",
+  "start": 10.44,
+  "end": 10.64
+ },
+ {
+  "word": "only",
+  "start": 10.64,
+  "end": 11.03
+ },
+ {
+  "word": "part",
+  "start": 11.03,
+  "end": 11.23
+ },
+ {
+  "word": "of",
+  "start": 11.23,
+  "end": 11.42
+ },
+ {
+  "word": "the",
+  "start": 11.42,
+  "end": 11.62
+ },
+ {
+  "word": "croc",
+  "start": 11.62,
+  "end": 11.82
+ },
+ {
+  "word": "that",
+  "start": 11.82,
+  "end": 12.01
+ },
+ {
+  "word": "isn't",
+  "start": 12.01,
+  "end": 12.21
+ },
+ {
+  "word": "protected",
+  "start": 12.21,
+  "end": 12.8
+ },
+ {
+  "word": "by",
+  "start": 12.8,
+  "end": 12.99
+ },
+ {
+  "word": "its",
+  "start": 12.99,
+  "end": 13.19
+ },
+ {
+  "word": "thick",
+  "start": 13.19,
+  "end": 13.38
+ },
+ {
+  "word": "skin.",
+  "start": 13.38,
+  "end": 13.58
+ },
+ {
+  "word": "You're",
+  "start": 14.04,
+  "end": 14.2
+ },
+ {
+  "word": "welcome",
+  "start": 14.2,
+  "end": 14.51
+ },
+ {
+  "word": "by",
+  "start": 14.51,
+  "end": 14.66
+ },
+ {
+  "word": "the",
+  "start": 14.66,
+  "end": 14.82
+ },
+ {
+  "word": "way",
+  "start": 14.82,
+  "end": 14.97
+ }
+]
