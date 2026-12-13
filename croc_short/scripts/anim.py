@@ -898,10 +898,10 @@ def _hand_in_thigh(fa, fb):
             out[side][f - 1] = w
     return out
 THIGHV = {s_: set(i for i, n in _dom.items() if n.startswith(s_ + 'UpLeg')) for s_ in ('Left', 'Right')}
-HANDV = {s_: [i for i, n in _dom.items() if n.startswith(s_ + 'Hand')][::2] for s_ in ('Left', 'Right')}
+HANDV = {s_: [i for i, n in _dom.items() if n.startswith(s_ + 'Hand') or n.startswith(s_ + 'ForeArm')][::2] for s_ in ('Left', 'Right')}   # forearm too: it rests across the thigh as she goes down
 _M2base = M2.copy(); LIFT = {'Left': np.zeros(N), 'Right': np.zeros(N)}
 _fa = int(marks[5][0]) + int(1.1 * FPS) - 14; _fb = F(T_WELCOME - 0.4) + 10
-for _it in range(4):
+for _it in range(7):
     M2 = hands_on_thighs(_M2base.copy(), LIFT); write_mom(M2)
     D_ = _hand_in_thigh(_fa, _fb)
     print('HANDS-in-thigh pass', _it, 'worst mm L/R', round(D_['Left'].max() * 1000), round(D_['Right'].max() * 1000), flush=True)
