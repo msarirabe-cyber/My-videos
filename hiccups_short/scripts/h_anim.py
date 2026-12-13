@@ -96,7 +96,7 @@ def jake_seq(g):
     grab = word('grab') + 0.12
     tm = os.environ.get('ARMTM')
     s.replace(H.ARM['Right'], 'drink_coffee',
-              timemap=json.loads(tm) if tm else [(0, 1.56), (grab - 0.3, 1.58), (grab, 1.62), (2.85, 2.0), (3.6, 2.0), (word('upside'), 2.15), (10.0, 7.0), (11.1, 8.3), (20, 8.3)],
+              timemap=json.loads(tm) if tm else [(0, 1.56), (grab - 0.3, 1.58), (grab, 1.62), (2.85, 2.0), (3.6, 2.0), (word('upside'), 2.15), (8.6, 7.0), (9.9, 8.3), (20, 8.3)],
               weights=[(0, 1), (20, 1)])
     h1, h2 = HIC
     tmap = [(0, 3.9)]; wts = [(0, 0)]
@@ -360,7 +360,6 @@ def build(glass_on_hand=True):
     mres = apply_facing(mj, mj_seq, mat, MJ_H, fix_arm_collisions=False)
     rise = lock_root(jake, ank0=jank); lock_root(mj, NF)
     hic_lift(jake)
-    lift_arms_off_table(jake, jms)
     # his legs push the chair back as he stands (chair scrape at 3.05 s) - so his calves clear its seat edge
     chA.keyframe_insert('location', frame=74)
     chA.location = jseat - jf * 0.40; chA.keyframe_insert('location', frame=84)   # pushed well clear of his legs as he steps out

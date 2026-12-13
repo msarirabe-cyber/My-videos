@@ -31,7 +31,7 @@ F_HICCUP = fr(tw('hiccup'))
 F_ALLOW = fr(tw('allowing'))
 F_DATE2 = fr(tw('date', 1))
 IK_IN = (fr(4.05), fr(4.6))               # glass rim reaches the lips while he goes upside down
-IK_OUT = (fr(9.8), fr(10.25))            # glass leaves the lips just before he straightens up
+IK_OUT = (fr(8.5), fr(8.95))             # glass leaves the lips right after the swallow (8.2 s), before he straightens and turns back
 X_IN = (fr(7.45), fr(7.85)); X_OUT = (fr(10.7), fr(11.05))     # x-ray cutaway on / off
 
 
@@ -333,6 +333,14 @@ def drink_ik(o, gp):
             ab = b - a; t = max(0.0, min(1.0, (c - a).dot(ab) / ab.length_squared)); q = a + ab * t
             need = 0.085 + 0.045 - (c - q).length
             if need > 0: delta[f - res.frames[0]] += np.array((c - q).normalized() * need)
+        # after the sip the glass comes away from his face as he straightens and turns: never through his head
+        for f in range(IK_OUT[0] - 4, min(NF, IK_OUT[1] + 48)):
+            sc.frame_set(f)
+            G = gp.predicted_glass(f); c = G @ Vector((0, 0, GH * 0.5))
+            hb = bone_w(jake, 'CC_Base_Head'); a = hb.translation; b = a + (hb.to_3x3() @ Vector((0, 1, 0))).normalized() * 0.19
+            ab = b - a; t = max(0.0, min(1.0, (c - a).dot(ab) / ab.length_squared)); q = a + ab * t
+            need = (0.105 + 0.045 + 0.012 - (c - q).length) * (1.0 - pulse(f, IK_IN[0], IK_IN[1], IK_OUT[0], IK_OUT[1]))
+            if need > 0: delta[f - res.frames[0]] += np.array((c - q).normalized() * need)
         for f in range(IK_IN[0] - 2, IK_OUT[1] + 3):
             w = pulse(f, IK_IN[0], IK_IN[1], IK_OUT[0], IK_OUT[1])
             if w <= 0: continue
@@ -448,7 +456,8 @@ def fit_grip(o, gp):
         if ok(mid): hi = mid
         else: lo = mid
     GR = hi; print('GRIP glass axis %.1f mm from the palm bone line (palm skin touching)' % (GR * 1000))
-    gp.apply(gp.fg); bpy.context.view_layer.update()
+    wr_, al_, ac_, n_, _ = hand_axes(jake)      # the glass exactly where it will sit in the hand (not its eased hand-over pose)
+    o["glass"].matrix_world = glass_matrix(wr_, al_, ac_, n_, gp.hl, gp.h_off); bpy.context.view_layer.update()
     G = o['glass'].matrix_world; Gi = G.inverted(); W = jake.matrix_world
     def rad(z): return 0.030 + 0.007 * max(0.0, min(1.0, z / GH))
     def cap_gap(bn, rs):
@@ -510,6 +519,41 @@ def fit_grip(o, gp):
             if gap() < -0.0005:
                 ang -= 3; pb[b1].rotation_quaternion = base @ Quaternion(ax, math.radians(ang)); bpy.context.view_layer.update(); break
         grip[b1] = (base, ax, ang, None)
+    # 5. exact check on the skinned mesh (the capsule model misses the curled fingertip past the bone tail):
+    #    open the finger's outer joint (then its knuckle) until no skin vertex is inside the glass wall
+    body = next(m for m in o['jms'] if m.name.startswith('CC_Base_Body'))
+    gnames = {g.index: g.name for g in body.vertex_groups}
+    own = {}
+    for v in body.data.vertices:
+        if v.groups:
+            gm = gnames.get(max(v.groups, key=lambda x: x.weight).group, '')
+            if gm.startswith('CC_Base_R_') and gm[10:].rstrip('12') in ('Index', 'Mid', 'Ring', 'Pinky', 'Thumb'):
+                own.setdefault(gm[10:].rstrip('12'), []).append(v.index)
+    def skin_pen(fn):
+        dg = bpy.context.evaluated_depsgraph_get(); be = body.evaluated_get(dg); me = be.to_mesh()
+        co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', co); be.to_mesh_clear()
+        co = co.reshape(-1, 3)[own[fn]]
+        Mi = np.array(o['glass'].matrix_world.inverted() @ body.matrix_world)
+        lp = co @ Mi[:3, :3].T + Mi[:3, 3]
+        m = (lp[:, 2] > 0.0) & (lp[:, 2] < GH)
+        if not m.any(): return 0.0
+        r = np.hypot(lp[m, 0], lp[m, 1]) - (0.030 + 0.007 * np.clip(lp[m, 2] / GH, 0, 1))
+        return float(max(0.0, -r.min()))
+    for fn in ('Index', 'Mid', 'Ring', 'Pinky', 'Thumb'):
+        b1, b2 = f'CC_Base_R_{fn}1', f'CC_Base_R_{fn}2'
+        n = 0
+        while skin_pen(fn) > 0.0006 and n < 60:
+            n += 1
+            base, ax, ang, qf = grip[b2]
+            if ang > 1:
+                ang -= 2; grip[b2] = (base, ax, ang, qf); pb[b2].rotation_quaternion = base @ Quaternion(ax, math.radians(ang))
+            elif fn != 'Thumb':
+                base, ax, ang, qf = grip[b1]; ang -= 2; grip[b1] = (base, ax, ang, qf)
+                pb[b1].rotation_quaternion = base @ Quaternion(ax, math.radians(ang))
+            else:
+                break
+            bpy.context.view_layer.update()
+        print('SKINFIT', fn, 'opened %d steps, skin in glass %.1f mm' % (n, skin_pen(fn) * 1000), flush=True)
     for fn in ('Index', 'Mid', 'Ring', 'Pinky'):
         print('FINGER', fn, 'knuckle %d deg, rest %d deg' % (grip[f'CC_Base_R_{fn}1'][2], grip[f'CC_Base_R_{fn}2'][2]),
               'gap %.1f mm' % (min(cap_gap(f'CC_Base_R_{fn}{k}', 0.0095) for k in (1, 2)) * 1000))
@@ -843,8 +887,10 @@ def setup():
     despike(jake, IK_IN[0] - 6, IK_OUT[1] + 6, ['CC_Base_R_Clavicle', 'CC_Base_R_Upperarm', 'CC_Base_R_Forearm', 'CC_Base_R_Hand'])
     smooth_action(jake, [(IK_IN[0] - 6, IK_OUT[1] + 6)], sigma=1.5)
     smooth_action(mj, [(1, NF)], sigma=2.2)                                    # her laugh / startle: lively but no shake
+    A.lift_arms_off_table(jake, o['jms'], 1, gp.fg, clear=0.006, passes=4)     # resting forearms/hands lie ON the table
     gp.key_hand(range(1, NF + 1))
-    sc.frame_set(gp.fg); Gf = gp.glass_at(gp.fg).copy(); dz = Gf.translation.z - o['tz']
+    sc.frame_set(gp.fg); wr_, al_, ac_, n_, _ = hand_axes(jake)
+    Gf = glass_matrix(wr_, al_, ac_, n_, gp.hl, gp.h_off); dz = Gf.translation.z - o['tz']      # exactly the in-hand pose
     Gf.translation.z = o['tz']; gp.rest = Gf     # on the table, exactly where the hand closes on it
     print('GLASS rest: in-hand base was %.1f mm above the table at the grab' % (dz * 1000))
     key_grip(jake, grip, gp.fg); o['grip'] = grip
