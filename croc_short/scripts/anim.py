@@ -1070,7 +1070,8 @@ def _measure_fit(frames):
             hp = [V[i] for i in HANDONLY[side]] + [V[i] for i in FOREV[side][len(FOREV[side]) // 2:]]
             if side == 'Right': hp = hp + KW
             a1, d1 = _need(Tth, hp) if f < _fa - 4 else (0.0, Vector())   # hand / keys / lower forearm vs her thigh (kneeling: done above)
-            a2, d2 = (_need(Tc_, [V[i] for i in HANDONLY[side]] + [V[i] for i in FOREV[side]] + ([] if f in stab else KW), open_mesh=True) if Tc_ else (0.0, Vector()))   # fists / forearms stop ON the croc
+            a2, d2 = (_need(Tc_, [V[i] for i in HANDONLY[side]] + ([] if f in stab else KW), open_mesh=True) if Tc_ else (0.0, Vector()))   # fists stop ON the croc
+            a2f, d2f = (_need(Tc_, [V[i] for i in FOREV[side]], open_mesh=True) if Tc_ else (0.0, Vector()))   # a forearm on it: lift the elbow off
             a, d = (a1, d1) if a1 >= a2 else (a2, d2)
             if a > 0: W[side][f] = np.array(d * a)
             FITWHY[(side, f)] = ('thigh' if a1 >= a2 else 'croc', round(a1 * 1000), round(a2 * 1000))
@@ -1086,6 +1087,9 @@ def _measure_fit(frames):
                 if dh.dot(lat3) < 0 and dh.dot(fwd3) < 1e-3: dh = lat3.copy()
                 dh = dh.normalized() if dh.length > 1e-6 else lat3
                 E[side][f] = np.array(dh * a3)
+            if a2f > 0:
+                E[side][f] = E[side].get(f, np.zeros(3)) + np.array(d2f * a2f)
+                FITWHY[(side, f)] = FITWHY.get((side, f), ()) + ('croc-forearm', round(a2f * 1000))
     return W, E
 FIT_FR = [f for f in range(1, HOLD_R0 - 10)]
 _Pb = mocap.target_fk(T_, M2, resM.hips); _M2fit = M2.copy()
