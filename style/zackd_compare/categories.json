@@ -300,6 +300,79 @@
         "real life reference footage for animators physics"
       ]
     },
+    "physical_plausibility": {
+      "name": "Physical plausibility: nothing weird, random or wrong",
+      "always": true,
+      "refs": [
+        "croc_02_croc-skin-material-closeup_thought-bubble_creature-holding-child",
+        "trapeze_02_hang_gravity_body-weight",
+        "emptypot_07_holding-weight-in-arms_sad-face_two-char",
+        "goat_00_animal-contact_body-lying-on-ground_daylight"
+      ],
+      "look_for": [
+        "WHAT HERE LOOKS WRONG OR RANDOM? Look at every frame on the plausibility sheets as a viewer would, and fail anything you have to think twice about.",
+        "Contact: every fist, grip, push or hold touches its target. A fist or grabbing hand held out at nothing is wrong.",
+        "Support: anything held or carried (objects, kids, animals) is clamped from both sides or carried from below by what holds it. No floating, hovering or gaps.",
+        "Gravity: a held or limp body hangs, sags and swings (head, arms and legs droop). Nothing stays stiff and level in mid-air. Unsupported things fall.",
+        "Weight over the feet, feet planted, no sliding. Nothing passes through anything (teeth through a body, hands through a torso). No joint bends the wrong way.",
+        "Intent: every reach, strike or pose is aimed at something in the scene and fits the action. No random arm swings or poses that match nothing.",
+        "Read the Blender physical_plausibility results for these frames before judging."
+      ],
+      "fail_signs": [
+        "fist or grip out at nothing",
+        "body or object floating between jaws/hands without being clamped",
+        "held body stiff and level instead of hanging",
+        "limb or prop in mid-air with no support",
+        "one thing passing through another",
+        "pose or reach that relates to nothing on screen",
+        "knee or elbow bending backwards"
+      ],
+      "scripted": [
+        "blender:physical_plausibility"
+      ],
+      "youtube": [
+        "animating a character carrying another character weight",
+        "how to animate a creature biting and holding prey",
+        "animation contact points hands grabbing objects",
+        "animating limp body ragdoll hanging gravity",
+        "animation posing with clear intent action line",
+        "how to animate a punch that connects impact"
+      ]
+    },
+    "subject_clarity": {
+      "name": "Lighting: main subjects clear",
+      "always": true,
+      "refs": [
+        "croc_01_running-pose_arm-swing_contralateral_low-angle",
+        "emptypot_05_holding-pot-two-hands_sad-face_foreground-wipe",
+        "waterslide_04_brace-stance_water-contact_topdown",
+        "trapeze_00_opening-frame0_face-closeup"
+      ],
+      "look_for": [
+        "The lighting makes the main subjects (characters, creatures, the object the story is about) read instantly: they stand apart from the background in brightness or colour.",
+        "Rim/back light or a darker or blurred background separates dark subjects (a dark croc on sand, dark hair on a dark wall).",
+        "No haze or wash-out: rich colour, real blacks, highlights not blown. The background is calmer and less detailed than the subjects.",
+        "Read the scripted subject_clarity numbers (measured on the character silhouettes against the Zack D frames)."
+      ],
+      "fail_signs": [
+        "subject blends into the background",
+        "flat, hazy or washed-out image",
+        "background as busy or bright as the subject",
+        "dark creature lost against the ground",
+        "no rim light on a dark subject"
+      ],
+      "scripted": [
+        "blender:subjects",
+        "subject_clarity"
+      ],
+      "youtube": [
+        "blender lighting to separate character from background rim light",
+        "how to make subject pop lighting 3d render",
+        "three point lighting blender character",
+        "blender eevee cycles fix washed out hazy render filmic agx contrast",
+        "depth of field and value contrast to focus the viewer 3d animation"
+      ]
+    },
     "body_pose_motion": {
       "name": "Body pose and motion",
       "always": true,

@@ -20,6 +20,8 @@ it does not replace them.
 | Stance and balance | looked at + Blender: centre of mass over the feet (or whatever the body rests on) when standing still |
 | Physics | looked at + Blender: falling things fall at gravity, nothing floats at rest, no body snaps; pixels: pops |
 | Common sense: real-world motion | looked at on every sheet: would it happen exactly like this in real life? cause before effect, reactions in the right direction and size, weight, gravity, balance, follow-through, people and animals reacting + Blender physics/stance + pixel pops |
+| **Physical plausibility** (anything that looks weird, random or wrong) | looked at on every PLAUSIBILITY sheet ("what here looks wrong or random?") + Blender: fists/grips held out or punching at nothing, held or carried bodies not clamped from both sides or carried from below (floating, gaps), held bodies stiff and level instead of hanging with gravity, things hanging in mid-air, one character passing into another, backwards knees, reaches aimed at nothing |
+| **Lighting: main subjects clear** | looked at + Blender silhouettes + pixels: each character's separation from its surroundings and detail vs the background, frame haze (colour strength, black level), all against the Zack D stills |
 | Body pose and motion | looked at + pixels: pops |
 | Camera, framing and focus | looked at + pixels: soft/out-of-focus frames + `style/compare_reference.py` camera rhythm |
 | Composition | looked at + pixels: where the detail sits |
@@ -52,6 +54,9 @@ The stills are in `references/` (see `references/INDEX.md`).
    ```
    (or `--video <video>_short/preview.mp4`; then frames count from 1.) Needs numpy + Pillow, ffmpeg for mp4.
 
+   `prepare` also makes `plaus_*.jpg` PLAUSIBILITY sheets: 2 frames a second, 8 to a sheet, with the checklist
+   and the scan's flags printed on them.
+
 3. **Look at every sheet** in `<video>_short/zackd_compare/sheets/` with the Read tool. Top row = our frames,
    bottom row = Zack D. `detail_*.jpg` shows one of our frames full size beside two Zack D stills, for hands,
    faces, skin, water and animals. For every category on the sheet, ask: *is ours as good as the Zack D frame?*
@@ -65,7 +70,9 @@ The stills are in `references/` (see `references/INDEX.md`).
        --out <video>_short/zackd_compare/physics.json --tags <video>_short/zackd_tags.json
    ```
    Options: `--step 2` for speed, `--slowmo 0.5` if the action plays at half speed, `--ground-z 0` for a flat floor,
-   `--tag-offset N` if you tagged mp4 frame numbers (N = scene start frame - 1), `--expr-min 0.8`.
+   `--tag-offset N` if you tagged mp4 frame numbers (N = scene start frame - 1), `--expr-min 0.8`,
+   `--reach-cm 8` (how close a fist or grip must be to a target), `--mask-every 6` (how often to save the
+   character silhouettes to `subjects/` next to physics.json, used by the lighting check).
 
 5. **Camera rhythm**: `python3 style/compare_reference.py <video>.mp4 > <video>_short/zackd_compare/camera.txt`
 
@@ -104,7 +111,8 @@ set its status back to "open".
 ## Files
 
 - `scan.py`: prepare / report / mark-done / build-refs
-- `blender_physics.py`: stance, pressure, holding, physics, intersections, motion blur switch, expression strength
+- `blender_physics.py`: stance, pressure, holding, physics, intersections, motion blur switch, expression strength, physical plausibility, subject silhouettes
+- `SKILL_ADDITION.md`: the text to add to the zackd-short skill (not applied to the skill yet)
 - `research_watch.py`: finds open research requests on GitHub
 - `categories.json`: categories, what to look for, reference stills, YouTube searches
-- `references/`: Zack D stills + INDEX.md; `ref_image_stats.json`: their measurements (`scan.py build-refs` remakes it)
+- `references/`: Zack D stills + INDEX.md, `subjects.json` (where the main subjects are in each still, for the lighting check); `ref_image_stats.json`: their measurements (`scan.py build-refs` remakes it)

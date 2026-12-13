@@ -121,6 +121,60 @@ def to_analysis(img):
     return np.asarray(img.convert("RGB").resize((W, H), Image.BILINEAR))
 
 
+# ---------------------------------------------------------------- subject clarity (lighting separates subjects)
+def lab(rgb):
+    c = rgb.astype(np.float32) / 255
+    c = np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+    M = np.array([[0.4124, 0.3576, 0.1805], [0.2126, 0.7152, 0.0722], [0.0193, 0.1192, 0.9505]], np.float32)
+    xyz = c @ M.T / np.array([0.9505, 1.0, 1.089], np.float32)
+    f = np.where(xyz > 0.008856, np.cbrt(xyz), 7.787 * xyz + 16 / 116)
+    return np.stack([116 * f[..., 1] - 16, 500 * (f[..., 0] - f[..., 1]), 200 * (f[..., 1] - f[..., 2])], -1)
+
+
+def clarity(rgb, core, ring, area=None):
+    """how well the light separates a subject (core pixels) from what is around it (ring pixels)
+      sep     1 - overlap of the subject's and the surroundings' colour/brightness histograms (0 = identical, 1 = no overlap)
+      detail  subject detail / background detail (Zack D keeps backgrounds calmer than the subject)
+      dL      brightness difference, subject minus surroundings (L*, 0-100)
+      chroma, dark, bright  whole-frame colour richness, black level and highlight level (haze / wash-out)"""
+    L = lab(rgb)
+    l = L[..., 0]
+    g = np.hypot(*np.gradient(l))
+    a, b = L[core], L[ring]
+    rng = [(0, 100), (-60, 60), (-60, 80)]
+    ha, _ = np.histogramdd(a, bins=(10, 8, 8), range=rng)
+    hb, _ = np.histogramdd(b, bins=(10, 8, 8), range=rng)
+    area = np.ones(l.shape, bool) if area is None else area
+    return {"sep": float(1 - np.minimum(ha / max(ha.sum(), 1), hb / max(hb.sum(), 1)).sum()),
+            "detail": float(g[core].mean() / (g[ring].mean() + 1e-6)),
+            "dL": float(np.median(a[:, 0]) - np.median(b[:, 0])),
+            "chroma": float(np.hypot(L[..., 1], L[..., 2])[area].mean()),
+            "dark": float(np.percentile(l[area], 2)), "bright": float(np.percentile(l[area], 98))}
+
+
+def ellipse_masks(h, w, e, band=(0.08, 0.74)):
+    cx, cy, rx, ry = e
+    yy, xx = np.mgrid[0:h, 0:w]
+    r = np.sqrt(((xx / w - cx) / rx) ** 2 + ((yy / h - cy) / ry) ** 2)
+    bm = (yy / h > band[0]) & (yy / h < band[1])
+    return (r < 0.7) & bm, (r > 1.15) & (r < 1.6) & bm, bm
+
+
+def silhouette_masks(mask_img):
+    """core = silhouette shrunk 2 px, ring = a band around it about a quarter of the subject's size wide"""
+    from PIL import ImageFilter
+    m = mask_img.convert("L")
+    a = np.asarray(m) > 127
+    n = int(a.sum())
+    if n < 40:
+        return None, None
+    d = int(max(6, min(40, 0.25 * np.sqrt(n)))) | 1
+    core = np.asarray(m.filter(ImageFilter.MinFilter(5))) > 127
+    near = np.asarray(m.filter(ImageFilter.MaxFilter(5))) > 127
+    far = np.asarray(m.filter(ImageFilter.MaxFilter(d))) > 127
+    return core, far & ~near
+
+
 # ---------------------------------------------------------------- references
 def ref_files():
     return sorted(glob.glob(os.path.join(REF_DIR, "*.jpg")) + glob.glob(os.path.join(REF_DIR, "*.png")))
@@ -154,6 +208,21 @@ def build_refs(_args):
     stats = {"_about": "Measured from references/ by scan.py build-refs at 180x320, rows 9%-72%.",
              "all": agg(list(usable)), "per_ref": per,
              "per_category": {c: agg(d.get("refs", [])) for c, d in cats.items()}}
+    sj = os.path.join(REF_DIR, "subjects.json")
+    if os.path.exists(sj):
+        sub = json.load(open(sj))["subjects"]
+        sc = {}
+        for stem, e in sub.items():
+            if not ref_path(stem):
+                continue
+            rgb = np.asarray(Image.open(ref_path(stem)).convert("RGB").resize((270, 480), Image.BILINEAR))
+            core, ring, band = ellipse_masks(480, 270, e)
+            sc[stem] = clarity(rgb, core, ring, band)
+        pct = {k: {"p10": float(np.percentile([v[k] for v in sc.values()], 10)),
+                   "p50": float(np.median([v[k] for v in sc.values()])),
+                   "p90": float(np.percentile([v[k] for v in sc.values()], 90))} for k in next(iter(sc.values()))}
+        stats["subject_clarity"] = {"_about": "subject vs surroundings on the stills in references/subjects.json (270x480)",
+                                    "per_ref": sc, "pct": pct}
     with open(REF_STATS, "w") as f:
         json.dump(stats, f, indent=1)
     missing = [s for d in cats.values() for s in d.get("refs", []) if not ref_path(s)]
@@ -171,10 +240,9 @@ def read_frames(args):
         info = json.loads(subprocess.check_output(cmd))["streams"][0]
         num, den = info["r_frame_rate"].split("/")
         fps = float(num) / float(den)
-        proc = subprocess.Popen(["ffmpeg", "-v", "error", "-i", args.video, "-vf", f"scale={W}:{H}",
-                                 "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE)
-
         def gen():
+            proc = subprocess.Popen(["ffmpeg", "-v", "error", "-i", args.video, "-vf", f"scale={W}:{H}",
+                                     "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE)
             i = 0
             while True:
                 buf = proc.stdout.read(W * H * 3)
@@ -338,6 +406,26 @@ def make_sheet(path, ours, refs, title, lines, tile=SHEET_TILE):
     img.save(path, quality=88)
 
 
+def make_grid(path, ours, title, lines, cols=4, tile=SHEET_TILE):
+    """contact sheet of our frames only, for the 'what looks wrong or random?' look"""
+    tw, th = tile
+    rows = (len(ours) + cols - 1) // cols
+    f_big, f_small = font(22), font(17)
+    img = Image.new("RGB", (tw * cols, 34 + th * rows + 12 + 22 * len(lines) + 10), (24, 24, 24))
+    d = ImageDraw.Draw(img)
+    d.text((8, 6), title, fill=(255, 220, 90), font=f_big)
+    for i, (lab_, im) in enumerate(ours):
+        x, y = (i % cols) * tw, 34 + (i // cols) * th
+        img.paste(im.resize(tile, Image.BILINEAR), (x, y))
+        d.rectangle([x, y, x + 120, y + 24], fill=(0, 0, 0))
+        d.text((x + 4, y + 2), lab_, fill=(255, 255, 255), font=f_small)
+    y = 34 + th * rows + 8
+    for ln in lines:
+        d.text((8, y), ln, fill=(230, 230, 230), font=f_small)
+        y += 22
+    img.save(path, quality=88)
+
+
 def wrap(text, n=100):
     out, cur = [], ""
     for w in text.split():
@@ -345,7 +433,7 @@ def wrap(text, n=100):
             out.append(cur)
             cur = "    " + w
         else:
-            cur = (cur + " " + w).strip() if cur else w
+            cur = cur + " " + w if cur else w
     if cur:
         out.append(cur)
     return out
@@ -441,6 +529,28 @@ def prepare(args):
                        sum([wrap(f"[{c}] " + " / ".join(cats[c]["look_for"])) for c in det], []), tile=(504, 896))
             entry["detail_sheet"] = "sheets/" + dname
         verdicts["sheets"].append(entry)
+    # plausibility sheets: 2 frames a second, 8 to a sheet, judged with one question
+    pl = cats.get("physical_plausibility")
+    if pl:
+        pf = fr[::max(1, int(round(fps / 2)))]
+        if pf[-1] != fr[-1]:
+            pf.append(fr[-1])
+        checklist = ["WHAT HERE LOOKS WRONG OR RANDOM? Look at every frame. Anything you'd think twice about FAILS:"]
+        for x in pl["look_for"][1:6]:
+            checklist += wrap("- " + x, 110)
+        if "subject_clarity" in cats:
+            checklist += wrap("- LIGHTING: " + cats["subject_clarity"]["look_for"][0], 110)
+        for k in range(0, len(pf), 8):
+            chunk = pf[k:k + 8]
+            fl = [x for x in flags if chunk[0] <= x["frame"] <= chunk[-1] and x["category"] in ("physical_plausibility", "subject_clarity")]
+            name = f"plaus_{k // 8 + 1:03d}_f{chunk[0]}-{chunk[-1]}.jpg"
+            make_grid(os.path.join(args.out, "sheets", name), [(f"frame {p}", full(p)) for p in chunk],
+                      f"PLAUSIBILITY frames {chunk[0]}-{chunk[-1]}", checklist + [f"SCAN f{x['frame']}: {x['problem']}" for x in fl[:4]])
+            v = {"physical_plausibility": {"pass": None, "why": ""}}
+            if "subject_clarity" in cats:
+                v["subject_clarity"] = {"pass": None, "why": ""}
+            verdicts["sheets"].append({"sheet": "sheets/" + name, "kind": "plausibility",
+                                       "frames": f"{chunk[0]}-{chunk[-1]}", "shown": chunk, "verdicts": v})
     run = {"created": datetime.datetime.now().isoformat(timespec="seconds"),
            "source": args.video or args.frames, "fps": fps, "frames": [fr[0], fr[-1]], "n_frames": len(fr),
            "segments": segs, "flags": flags,
@@ -484,6 +594,56 @@ def read_request(path):
     return json.loads(m.group(1)) if m else None
 
 
+def subject_clarity_check(run, phys, phys_dir):
+    """measure each character silhouette (written by blender_physics.py) against its surroundings on our frames"""
+    from types import SimpleNamespace
+    pct = json.load(open(REF_STATS)).get("subject_clarity", {}).get("pct")
+    if not pct:
+        return [{"frames": "", "level": "warn", "problem": "ref_image_stats.json has no subject_clarity numbers - run scan.py build-refs"}]
+    src = run["source"]
+    ns = SimpleNamespace(video=src if os.path.isfile(src) else None, frames=None if os.path.isfile(src) else src, fps=run["fps"])
+    try:
+        _, _, full = read_frames(ns)
+    except SystemExit:
+        return [{"frames": "", "level": "warn", "problem": f"couldn't reopen {src} to measure the subjects"}]
+    off = int(phys.get("frame_offset", 0) or 0)
+    first, last = run["frames"]
+    out = []
+    zd = lambda k: pct[k]["p50"]
+    for fs, subs in sorted(phys["subjects"].items(), key=lambda x: int(x[0])):
+        fr = int(fs) - off
+        if not (first <= fr <= last) or not subs:
+            continue
+        try:
+            img = full(fr)
+        except Exception:
+            continue
+        mask0 = Image.open(os.path.join(phys_dir, subs[0]["file"]))
+        rgb = np.asarray(img.convert("RGB").resize(mask0.size, Image.BILINEAR))
+        frame_done = False
+        for sb in subs:
+            if sb.get("area", 0) < 0.01:
+                continue
+            core, ring = silhouette_masks(Image.open(os.path.join(phys_dir, sb["file"])))
+            if core is None or ring.sum() < 40:
+                continue
+            m = clarity(rgb, core, ring)
+            if not frame_done:
+                frame_done = True
+                if m["chroma"] < pct["chroma"]["p10"]:
+                    out.append({"frames": fr, "level": "fail", "problem": f"washed-out, hazy colour: colour strength {m['chroma']:.0f} (Zack D {zd('chroma'):.0f}, lowest ok {pct['chroma']['p10']:.0f}) - raise contrast/saturation (AgX Punchy / Filmic High Contrast), cut the haze or fog, warmer key light"})
+                if m["dark"] > pct["dark"]["p90"]:
+                    out.append({"frames": fr, "level": "fail", "problem": f"no real blacks: darkest tones sit at L {m['dark']:.0f} (Zack D {zd('dark'):.0f}) - the image looks hazy; lower the world/fill light or add contrast"})
+                elif m["bright"] > pct["bright"]["p90"] + 3 and m["dark"] > zd("dark"):
+                    out.append({"frames": fr, "level": "warn", "problem": f"highlights near white (L {m['bright']:.0f}) with lifted blacks - looks washed out"})
+            who = sb["name"]
+            if m["sep"] < pct["sep"]["p10"]:
+                out.append({"frames": fr, "level": "fail", "problem": f"{who} blends into the background: subject/background separation {m['sep']:.2f} (Zack D {zd('sep'):.2f}, lowest ok {pct['sep']['p10']:.2f}), brightness difference {m['dL']:+.0f} - add a rim/back light or darken/brighten the background behind {who}"})
+            elif m["detail"] < pct["detail"]["p10"] and m["sep"] < zd("sep"):
+                out.append({"frames": fr, "level": "fail", "problem": f"{who} doesn't stand out: the background behind it is as busy as {who} (detail ratio {m['detail']:.2f}, Zack D {zd('detail'):.2f}) and the tones are close (separation {m['sep']:.2f}) - calm or blur the background (depth of field), light {who} brighter than its surroundings"})
+    return out
+
+
 def report(args):
     cats = load_cats()
     with open(os.path.join(args.out, "run.json")) as f:
@@ -522,6 +682,12 @@ def report(args):
                 R[c]["fail"].append({"frames": x.get("frames", ""), "problem": x["problem"], "src": "blender"})
             for x in d.get("warnings", []):
                 R[c]["warn"].append({"frames": x.get("frames", ""), "problem": x["problem"], "src": "blender"})
+    if phys and phys.get("subjects") and "subject_clarity" in R:
+        R["subject_clarity"]["sources"] |= {"scripted", "blender"}
+        R["subject_clarity"]["checked"] += 1
+        for x in subject_clarity_check(run, phys, os.path.dirname(os.path.abspath(args.physics))):
+            (R["subject_clarity"]["fail"] if x["level"] == "fail" else R["subject_clarity"]["warn"]).append(
+                {"frames": x["frames"], "problem": x["problem"], "src": "scripted"})
     if cam is not None:
         R["camera_framing_focus"]["sources"].add("camera_report")
         for ln in cam:

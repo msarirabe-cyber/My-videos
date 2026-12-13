@@ -14,6 +14,16 @@ Writes physics.json with pass/fail per category and frame ranges, which scan.py 
   no_motion_blur     render motion blur switched on
   faces_expression   EXPRESSIONS ON HIGH: on every emotional beat in tags.json ("emotion": "fear" etc.)
                      the main face shape keys reach --expr-min (default 0.8)
+  physical_plausibility  anything that would look weird, random or wrong to a viewer:
+                     - a fist or gripping hand held out (or punching) at nothing: no target within --reach-cm
+                     - an open hand reaching / pointing at nothing in the scene
+                     - a body or object hanging in mid-air touching nothing and not falling
+                     - a body carried by someone (hands, jaws, back) that only touches one side (nothing clamps
+                       or carries it) or stays stiff and level instead of hanging/sagging with gravity
+                     - one character passing into another (teeth through a body, a hand through a torso)
+                     - knees bending backwards
+  subject_clarity    writes a silhouette mask of every character every --mask-every frames (subjects/), so
+                     scan.py report can measure whether the lighting separates the main subjects from the background
 
 Frame numbers in tags.json are the numbers on the scan sheets. If you scanned an .mp4 (frames start at 1)
 pass --tag-offset <scene start frame - 1>.
@@ -41,6 +51,8 @@ ap.add_argument("--contact-mm", type=float, default=3.0)
 ap.add_argument("--feet-cm", type=float, default=1.0)
 ap.add_argument("--support-margin", type=float, default=0.05)
 ap.add_argument("--expr-min", type=float, default=0.8)
+ap.add_argument("--reach-cm", type=float, default=8.0, help="a fist/grip held out must have a target this close")
+ap.add_argument("--mask-every", type=int, default=6, help="write subject masks every N frames (0 = never)")
 A = ap.parse_args(argv)
 if A.blend:
     bpy.ops.wm.open_mainfile(filepath=A.blend)
@@ -57,7 +69,7 @@ G = 9.81 * A.slowmo ** 2
 
 RESULT = {c: {"frames_checked": 0, "failures": [], "warnings": []} for c in
           ["stance_balance", "pressure_contact", "hands_holding", "physics_motion", "no_intersections",
-           "no_motion_blur", "faces_expression"]}
+           "no_motion_blur", "faces_expression", "physical_plausibility"]}
 ISSUES = {}   # (cat, level, key) -> {"frames": [], "problem": str, "worst": float}
 
 
@@ -142,6 +154,124 @@ for o in scene.objects:
         chars.append({"arm": o, "body": body, "meshes": meshes, "parts": {k: np.array(v) for k, v in sel.items()},
                       "faces": faces, "name": o.name})
 char_objs = {m.name for c in chars for m in c["meshes"]} | {c["arm"].name for c in chars}
+
+
+# ---------------------------------------------------------------- bones (for poses: fists, reaches, knees)
+def _depth(b):
+    n = 0
+    while b.parent is not None:
+        b, n = b.parent, n + 1
+    return n
+
+
+def _chain_up(bone, keys, avoid=()):
+    """topmost of the unbroken run of ancestors (starting at the parent) whose names contain one of keys"""
+    b, top = bone.parent, None
+    while b is not None:
+        n = b.name.lower()
+        if any(k in n for k in keys) and not any(a in n for a in avoid):
+            top, b = b, b.parent
+        else:
+            break
+    return top
+
+
+def bone_info(arm):
+    bones = [b for b in arm.data.bones if b.use_deform] or list(arm.data.bones)
+    info = {"hand": {}, "fingers": {"L": {}, "R": {}}, "elbow": {}, "shoulder": {}, "foot": {}, "knee": {}, "hip": {}}
+    for b in sorted(bones, key=_depth):
+        part, s, f = classify(b.name)
+        n = b.name.lower()
+        if s is None:
+            continue
+        if part == "finger" and f != "thumb":
+            info["fingers"][s].setdefault(f, []).append(b.name)
+        elif part == "palm" and "hand" in n and s not in info["hand"]:
+            info["hand"][s] = b.name
+        elif part == "foot" and "foot" in n and s not in info["foot"]:
+            info["foot"][s] = b.name
+    for s, hn in info["hand"].items():
+        hb = arm.data.bones[hn]
+        fore = _chain_up(hb, ["fore", "lower", "elbow"]) or hb.parent
+        if fore is None:
+            continue
+        upper = _chain_up(fore, ["upper", "arm"], ("fore", "lower", "shoulder", "clav")) or fore.parent
+        if upper is None:
+            continue
+        info["elbow"][s], info["shoulder"][s] = fore.name, upper.name
+    for s, fn in info["foot"].items():
+        fb = arm.data.bones[fn]
+        shin = _chain_up(fb, ["shin", "calf", "knee", "leg", "lower"], ("up", "thigh")) or fb.parent
+        if shin is None:
+            continue
+        thigh = _chain_up(shin, ["thigh", "upleg", "up_leg", "upperleg", "upper_leg"]) or shin.parent
+        if thigh is None:
+            continue
+        info["knee"][s], info["hip"][s] = shin.name, thigh.name
+    for s in ("L", "R"):
+        for f in list(info["fingers"][s]):
+            if len(info["fingers"][s][f]) < 2:
+                del info["fingers"][s][f]
+    return info
+
+
+for c in chars:
+    c["bones"] = bone_info(c["arm"])
+    c["pose_bones"] = [b.name for b in c["arm"].data.bones if b.use_deform and b.parent is not None]
+
+
+def bhead(c, n):
+    return np.array(c["arm"].matrix_world @ c["arm"].pose.bones[n].head)
+
+
+def btail(c, n):
+    return np.array(c["arm"].matrix_world @ c["arm"].pose.bones[n].tail)
+
+
+def ang(u, v):
+    nu, nv = np.linalg.norm(u), np.linalg.norm(v)
+    if nu < 1e-6 or nv < 1e-6:
+        return 0.0
+    return math.degrees(math.acos(max(-1.0, min(1.0, float(np.dot(u, v) / (nu * nv))))))
+
+
+def finger_curl(c, s):
+    """median bend (degrees) of the four fingers from the hand line: ~40 relaxed, ~150+ gripping, ~250 fist"""
+    hb = c["bones"]["hand"].get(s)
+    fing = c["bones"]["fingers"][s]
+    if hb is None or not fing:
+        return None
+    hd = btail(c, hb) - bhead(c, hb)
+    tot = []
+    for f, names in fing.items():
+        prev, t = hd, 0.0
+        for n in names:
+            d = btail(c, n) - bhead(c, n)
+            t += ang(prev, d)
+            prev = d
+        tot.append(t)
+    return float(np.median(tot))
+
+
+def arm_pose(c, s):
+    """-> (extension 0..1, wrist, shoulder, direction) ; extension 1 = arm dead straight"""
+    b = c["bones"]
+    if s not in b["shoulder"] or s not in b["hand"]:
+        return None
+    sh, el, wr = bhead(c, b["shoulder"][s]), bhead(c, b["elbow"][s]), bhead(c, b["hand"][s])
+    L = np.linalg.norm(el - sh) + np.linalg.norm(wr - el)
+    if L < 1e-4:
+        return None
+    return float(np.linalg.norm(wr - sh) / L), wr, sh, (wr - sh) / (np.linalg.norm(wr - sh) + 1e-9)
+
+
+def local_rots(c):
+    pb = c["arm"].pose.bones
+    out = []
+    for n in c["pose_bones"]:
+        p = pb[n]
+        out.append(np.array((p.parent.matrix.inverted() @ p.matrix).to_quaternion()))
+    return np.array(out) if out else np.zeros((0, 4))
 
 
 def held_by(o):
@@ -355,22 +485,151 @@ if A.tags and os.path.exists(A.tags):
             emo_segments.append({"frames": (a, b), "emotion": s["emotion"].lower(), "character": s.get("character"),
                                  "best": {}, "best_frame": {}})
 
+# ---------------------------------------------------------------- other characters as targets / holders
+char_mesh_names = {m.name for c in chars for m in c["meshes"]}
+
+
+def char_geom(c, dg, cache):
+    """BVH of all of a character's meshes this frame (teeth, eyes, clothes included)"""
+    if c["name"] in cache:
+        return cache[c["name"]]
+    cos, tris, off = [], [], 0
+    for m in c["meshes"]:
+        if m.hide_render:
+            continue
+        co, tr = world_verts(m, dg)
+        cos.append(co)
+        tris += [(a + off, b + off, d + off) for a, b, d in tr]
+        off += len(co)
+    if not tris:
+        cache[c["name"]] = None
+        return None
+    co = np.concatenate(cos)
+    g = (BVHTree.FromPolygons(co.tolist(), tris), co.min(0), co.max(0))
+    cache[c["name"]] = g
+    return g
+
+
+def targets(dg, cache, me, lo, hi):
+    """(name, bvh, is_character) for every prop and other character whose box comes near lo..hi"""
+    out = []
+    for o in props:
+        a, b = bbox_world(o)
+        if (a > hi).any() or (b < lo).any():
+            continue
+        bv = bvh_of(o, dg)
+        if bv is not None:
+            out.append((o.name, bv[0], False))
+    for c2 in chars:
+        if c2 is me:
+            continue
+        g = char_geom(c2, dg, cache)
+        if g is None or (g[1] > hi).any() or (g[2] < lo).any():
+            continue
+        out.append((c2["name"], g[0], True))
+    return out
+
+
+def nearest_target(points, dg, cache, me, reach):
+    if len(points) == 0:
+        return np.inf, None
+    best, who = np.inf, None
+    for name, bv, _ in targets(dg, cache, me, points.min(0) - reach, points.max(0) + reach):
+        for p in points:
+            loc, nor, _, d = bv.find_nearest(Vector(p), reach)
+            if loc is not None and d < best:
+                best, who = d, name
+    return best, who
+
+
+def aim_target(origin, direction, dg, skip, dist):
+    """what an arm points at: (distance, name) of the first thing hit along it, or None"""
+    o = Vector(origin) + Vector(direction) * 0.02
+    d = Vector(direction)
+    travelled = 0.0
+    for _ in range(12):
+        hit, loc, nor, _, obj, _ = scene.ray_cast(dg, o, d, distance=dist - travelled)
+        if not hit:
+            return None
+        travelled += (loc - o).length
+        if obj.name not in skip:
+            return travelled, obj.name
+        o = loc + d * 0.001
+    return None
+
+
+def contacts_with(points, dg, cache, me, tol=0.015, deep=0.02):
+    """contact points of a body with props / other characters: [(point, holder surface normal, holder, is_char)],
+    plus the deepest pass-through into another character {name: depth_m}"""
+    lo, hi = points.min(0) - 0.05, points.max(0) + 0.05
+    out, pen = [], {}
+    for name, bv, is_char in targets(dg, cache, me, lo, hi):
+        for p in points:
+            v = Vector(p)
+            loc, nor, _, d = bv.find_nearest(v, 0.3)
+            if loc is None:
+                continue
+            if d <= tol:
+                out.append((p, np.array(nor), name, is_char))
+            if is_char and d > tol and inside(bv, v):
+                pen[name] = max(pen.get(name, 0.0), d)
+    return out, pen
+
+
+def project_mask(c, dg, cache, cam, size):
+    """silhouette of a character in the camera image (PIL 'L' image) and its mean depth"""
+    from PIL import Image, ImageDraw
+    w, h = size
+    rx, ry = scene.render.resolution_x, scene.render.resolution_y
+    P = np.array(cam.calc_matrix_camera(dg, x=rx, y=ry, scale_x=scene.render.pixel_aspect_x, scale_y=scene.render.pixel_aspect_y))
+    V = np.array(cam.matrix_world.inverted())
+    img = Image.new("L", (w, h), 0)
+    dr = ImageDraw.Draw(img)
+    depths = []
+    for m in c["meshes"]:
+        if m.hide_render:
+            continue
+        co, tris = world_verts(m, dg)
+        hom = np.c_[co, np.ones(len(co))]
+        vc = hom @ V.T
+        cl = vc @ P.T
+        z = -vc[:, 2]
+        ok = z > 0.01
+        x = (cl[:, 0] / np.where(ok, cl[:, 3], 1) + 1) / 2 * w
+        y = (1 - (cl[:, 1] / np.where(ok, cl[:, 3], 1) + 1) / 2) * h
+        depths.append(z[ok])
+        for t in tris:
+            if ok[t[0]] and ok[t[1]] and ok[t[2]]:
+                xs = x[list(t)]
+                ys = y[list(t)]
+                if xs.max() < 0 or xs.min() > w or ys.max() < 0 or ys.min() > h:
+                    continue
+                dr.polygon([(xs[0], ys[0]), (xs[1], ys[1]), (xs[2], ys[2])], fill=255)
+    dep = np.concatenate(depths) if depths else np.array([])
+    return img, (float(np.median(dep)) if len(dep) else None)
+
+
+SUBJECTS = {}
+mask_dir = os.path.join(os.path.dirname(os.path.abspath(A.out)), "subjects")
+
 # ---------------------------------------------------------------- per-frame pass
 if scene.render.use_motion_blur:
     issue("no_motion_blur", "fail", "render", F0, "Render motion blur is switched ON (Render Properties > Motion Blur) - the owner's rule is no motion blur")
 RESULT["no_motion_blur"]["frames_checked"] = 1
 
-track = {c["name"]: {"com": [], "foot": {"L": [], "R": []}, "supported": [], "imbal": [], "hover": []} for c in chars}
+track = {c["name"]: {"com": [], "foot": {"L": [], "R": []}, "supported": [], "imbal": [], "hover": [], "pl": []} for c in chars}
 prop_track = {o.name: [] for o in props}
+prop_touch = {}
 for fi, f in enumerate(FRAMES):
     scene.frame_set(f)
     dg = bpy.context.evaluated_depsgraph_get()
+    gcache = {}
     for c in chars:
         T = track[c["name"]]
         co, tris = world_verts(c["body"], dg)
         com = centre_of_mass(co, tris)
         T["com"].append(com)
-        skip = {m.name for m in c["meshes"]}
+        skip = char_mesh_names        # the floor is never another character: being held is checked separately
         support_pts, feet_contact = [], False
         for s in ("L", "R"):
             fv = c["parts"].get(("foot", s, None))
@@ -394,9 +653,10 @@ for fi, f in enumerate(FRAMES):
                 issue("no_intersections", "fail", f"sink-{c['name']}-{s}", f, f"{c['name']} {s} foot passes {-h * 100:.1f} cm into the ground", h)
         # other body parts resting on the ground (kneeling, sitting, lying)
         gz_c = ground_below(com, dg, skip)
+        rest = co[:0]
         if gz_c is not None:
             rest = co[co[:, 2] <= gz_c + 0.02]
-            if len(rest) > 20:
+            if len(rest) >= min(20, max(3, 0.005 * len(co))):
                 support_pts += list(rest[:, :2])
         # seated / hanging / leaning on props: pelvis or hands touching something
         pel = np.concatenate([v for k, v in c["parts"].items() if k[0] == "pelvis"] or [np.array([], int)])
@@ -428,6 +688,60 @@ for fi, f in enumerate(FRAMES):
             T["imbal"].append(None)
         RESULT["stance_balance"]["frames_checked"] += 1
         RESULT["pressure_contact"]["frames_checked"] += 1
+        # ---- physical plausibility: arms, support, pass-through, knees
+        RESULT["physical_plausibility"]["frames_checked"] += 1
+        on_ground = bool(feet_contact or len(rest) >= min(20, max(3, 0.005 * len(co))))
+        rec = {"f": f, "com": com, "on_ground": on_ground, "supported_prop": supported, "arms": {}}
+        for s in ("L", "R"):
+            apose = arm_pose(c, s)
+            if apose is None:
+                continue
+            ext, wr, sh, dirv = apose
+            hv = hands[s]
+            pts = co[hv[::3]] if len(hv) else wr[None]
+            near, who = nearest_target(pts, dg, gcache, c, A.reach_cm / 100.0)
+            a_ = {"ext": ext, "raised": bool(dirv[2] > -0.5), "curl": finger_curl(c, s), "wrist": wr, "near": near, "who": who}
+            if ext >= 0.88 and a_["raised"]:
+                a_["aim"] = aim_target(wr, dirv, dg, skip | {o.name for o in c["meshes"]}, 1.5)
+            rec["arms"][s] = a_
+        samp = co[::max(1, len(co) // 1500)]
+        cts, pen = contacts_with(samp, dg, gcache, c)
+        for other, depth in pen.items():
+            if depth > 0.02:
+                issue("physical_plausibility", "fail", f"pen-{c['name']}-{other}", f, f"{c['name']}'s body passes {depth * 100:.0f} cm into {other} (one goes through the other)", -depth)
+                issue("no_intersections", "fail", f"pen-{c['name']}-{other}", f, f"{c['name']} passes {depth * 100:.0f} cm into {other}", -depth)
+        rec["contacts"] = [(p, n, h, ic) for p, n, h, ic in cts]
+        if not on_ground:
+            rec["rots"] = local_rots(c)
+            # parts sticking out level from where the body is held, with nothing under them
+            if cts:
+                C = np.array([x[0] for x in cts])
+                dd = np.linalg.norm(samp[:, None, :] - C[None, :, :], axis=2)
+                j = dd.argmin(1)
+                far = dd.min(1) > 0.25
+                dz = samp[:, 2] - C[j, 2]
+                dh = np.linalg.norm(samp[:, :2] - C[j, :2], axis=1)
+                cant = far & (np.abs(dz) < dh)
+                rec["cant_frac"] = float(cant.mean())
+                rec["cant_slope"] = float(np.mean(dz[cant] / (dh[cant] + 1e-6))) if cant.any() else 0.0
+        # knees: the knee must stay in front of the hip-ankle line (toward the toes)
+        for s in ("L", "R"):
+            b_ = c["bones"]
+            if s not in b_["knee"] or s not in b_["foot"]:
+                continue
+            hp, kn, an, toe = bhead(c, b_["hip"][s]), bhead(c, b_["knee"][s]), bhead(c, b_["foot"][s]), btail(c, b_["foot"][s])
+            ax = an - hp
+            L2 = float(np.dot(ax, ax))
+            if L2 < 1e-4:
+                continue
+            off = kn - (hp + np.clip(np.dot(kn - hp, ax) / L2, 0, 1) * ax)
+            fwd = (toe - an) - np.dot(toe - an, ax) / L2 * ax
+            if np.linalg.norm(fwd) < 0.3 * np.linalg.norm(toe - an):
+                continue
+            back = -float(np.dot(off, fwd / np.linalg.norm(fwd)))
+            if back > 0.02:
+                issue("physical_plausibility", "fail", f"knee-{c['name']}-{s}", f, f"{c['name']}'s {s} knee bends backwards ({back * 100:.0f} cm behind the hip-ankle line)", back)
+        T["pl"].append(rec)
         # expressions
         for seg in emo_segments:
             a, b = seg["frames"]
@@ -443,6 +757,52 @@ for fi, f in enumerate(FRAMES):
                 if prev is None or score >= prev:
                     seg["best"][c["name"]] = score
                     seg["best_frame"][c["name"]] = (f, {k: round(vals.get(k, 0.0), 2) for k in keys if k in vals})
+    # silhouettes of the characters for the lighting / subject clarity measure
+    if A.mask_every and scene.camera and (f - F0) % A.mask_every == 0 and chars:
+        rx, ry = scene.render.resolution_x, scene.render.resolution_y
+        k = 480 / max(rx, ry)
+        size = (max(1, round(rx * k)), max(1, round(ry * k)))
+        ms = []
+        for c in chars:
+            img, dep = project_mask(c, dg, gcache, scene.camera, size)
+            if dep is not None and np.asarray(img).mean() > 255 * 0.003:
+                ms.append([c["name"], img, dep])
+        ms.sort(key=lambda x: x[2])
+        from PIL import ImageChops
+        cover = None
+        os.makedirs(mask_dir, exist_ok=True)
+        lst = []
+        for name, img, dep in ms:
+            vis = img if cover is None else ImageChops.subtract(img, cover)
+            cover = img if cover is None else ImageChops.lighter(cover, img)
+            fn = f"f{f:05d}_{re.sub(r'[^A-Za-z0-9]+', '_', name)}.png"
+            vis.save(os.path.join(mask_dir, fn))
+            lst.append({"name": name, "file": "subjects/" + fn, "depth": round(dep, 3),
+                        "area": round(float(np.asarray(vis).mean() / 255), 4)})
+        SUBJECTS[str(f)] = lst
+    # props moving through the air must be touching something (a hand, a holder) or falling
+    for o in props:
+        if held_by(o):
+            continue
+        a, b = bbox_world(o)
+        if np.linalg.norm(b - a) > 2.0:
+            continue
+        bv = bvh_of(o, dg)
+        touch = False
+        if bv is not None:
+            pco, _ = world_verts(o, dg)
+            ps = pco[::max(1, len(pco) // 300)]
+            for name, tb, _ in targets(dg, gcache, None, a - 0.02, b + 0.02):
+                if name == o.name:
+                    continue
+                for p in ps:
+                    loc, _, _, d = tb.find_nearest(Vector(p), 0.012)
+                    if loc is not None:
+                        touch = True
+                        break
+                if touch:
+                    break
+        prop_touch.setdefault(o.name, []).append(touch)
     # held objects
     for o in props:
         hb = held_by(o)
@@ -551,7 +911,7 @@ for c in chars:
                 run = []
     # flight: centre of mass must fall with gravity
     free = [i for i in range(len(FRAMES)) if not T["supported"][i] and all(x[i] is None or x[i][1] > 0.03 for x in T["foot"].values())
-            and T["imbal"][i] is None]
+            and T["imbal"][i] is None and not T["pl"][i]["contacts"]]     # held/carried by someone is not flight
     segs, cur = [], []
     for i in free:
         if cur and i != cur[-1] + 1:
@@ -579,6 +939,147 @@ for c in chars:
                 issue("physics_motion", "warn", f"snap-{c['name']}", FRAMES[i + 1], f"{c['name']}'s whole body jerks ({v:.0f} m/s^2) - a pop or a hard cut in the animation?", v)
 RESULT["physics_motion"]["frames_checked"] = len(FRAMES)
 RESULT["no_intersections"]["frames_checked"] = len(FRAMES)
+
+
+# ---------------------------------------------------------------- physical plausibility (after the pass)
+CLOSED = 140.0          # median finger bend in degrees: above this the hand is a fist or a grip
+
+
+def runs(flags):
+    """consecutive True stretches -> list of index lists"""
+    out, cur = [], []
+    for i, x in enumerate(flags):
+        if x:
+            cur.append(i)
+        elif cur:
+            out.append(cur)
+            cur = []
+    if cur:
+        out.append(cur)
+    return out
+
+
+def aim_text(a):
+    t = a.get("aim")
+    return f"it points at {t[1]} {t[0]:.1f} m away" if t else "it points at nothing within 1.5 m"
+
+
+for c in chars:
+    PL = track[c["name"]]["pl"]
+    nm = c["name"]
+    if not PL:
+        continue
+    # 1) fists / grips held out or punching at nothing; open hands reaching at nothing
+    for s in ("L", "R"):
+        seq = [r["arms"].get(s) for r in PL]
+        side = "right" if s == "R" else "left"
+        air_fist = [bool(a and a["curl"] is not None and a["curl"] >= CLOSED and a["ext"] >= 0.9 and a["raised"]
+                         and not np.isfinite(a["near"])) for a in seq]
+        for rn in runs(air_fist):
+            a = seq[rn[len(rn) // 2]]
+            fr = [PL[i]["f"] for i in rn]
+            if len(rn) >= step_ok:
+                for x in fr:
+                    issue("physical_plausibility", "fail", f"airfist-{nm}-{s}-{fr[0]}", x,
+                          f"{nm}'s {side} arm is held straight out with a closed fist/grip touching nothing (nearest thing over {A.reach_cm:.0f} cm away, {aim_text(a)}) - a fist or grip has to hit, push or hold something", 1)
+            else:
+                # short: a punch / grab at full stretch that connects with nothing
+                peak = max(rn, key=lambda i: seq[i]["ext"])
+                if peak > 0 and seq[peak - 1] is not None:
+                    v = np.linalg.norm(seq[peak]["wrist"] - seq[peak - 1]["wrist"]) / dt
+                else:
+                    v = 0.0
+                if v > 1.5 * max(A.slowmo, 0.2) or len(rn) >= max(2, step_ok // 2):
+                    for x in fr:
+                        issue("physical_plausibility", "fail", f"airpunch-{nm}-{s}-{fr[0]}", x,
+                              f"{nm}'s {side} fist/grab reaches full stretch at frame {PL[peak]['f']} and connects with nothing ({aim_text(seq[peak])}) - a strike or grab must land on its target", 1)
+        reach = [bool(a and (a["curl"] is None or a["curl"] < CLOSED) and a["ext"] >= 0.93 and a["raised"]
+                      and not np.isfinite(a["near"]) and not a.get("aim")) for a in seq]
+        for rn in runs(reach):
+            if len(rn) >= 2 * step_ok:
+                for i in rn:
+                    issue("physical_plausibility", "warn", f"reach-{nm}-{s}-{PL[rn[0]]['f']}", PL[i]["f"],
+                          f"{nm}'s {side} arm is stretched out toward nothing (no object or character along it within 1.5 m) - make sure the pose matches an action (reaching for something, balancing, pointing at something on screen)")
+    # 2) off the ground: touching nothing and not falling
+    com = np.array([r["com"] for r in PL])
+    vz = np.r_[0, np.diff(com[:, 2]) / dt]
+    free = [bool(not r["on_ground"] and not r["supported_prop"] and not r["contacts"] and abs(vz[i]) < 0.5) for i, r in enumerate(PL)]
+    for rn in runs(free):
+        if len(rn) >= step_ok:
+            for i in rn:
+                issue("physical_plausibility", "fail", f"floatchar-{nm}-{PL[rn[0]]['f']}", PL[i]["f"],
+                      f"{nm} hangs in mid-air touching nothing (no ground, no hands, no holder under or around it) and doesn't fall - it must be held, resting on something, or falling", 1)
+    # 3) carried / held by another character or object
+    carried = [bool(not r["on_ground"] and r["contacts"]) for r in PL]
+    for rn in runs(carried):
+        one_side, level = [], []
+        for i in rn:
+            r = PL[i]
+            N = np.array([x[1] for x in r["contacts"]])
+            P_ = np.array([x[0] for x in r["contacts"]])
+            holders = sorted({x[2] for x in r["contacts"]})
+            by_char = any(x[3] for x in r["contacts"])
+            Nn = N / (np.linalg.norm(N, axis=1, keepdims=True) + 1e-9)
+            clamped = len(Nn) > 1 and float((Nn @ Nn.T).min()) < -0.17
+            under = P_[(Nn[:, 2] > 0.5) & (P_[:, 2] < r["com"][2])]
+            resting = len(under) >= 3 and dist_outside(hull(under[:, :2]), r["com"][:2]) <= A.support_margin
+            if not clamped and not resting and not r["supported_prop"]:
+                one_side.append((i, ", ".join(holders)))
+            if (by_char or not resting) and r.get("cant_frac", 0) >= 0.15 and r.get("cant_slope", -1) > -0.15:
+                level.append((i, ", ".join(holders), r["cant_frac"], r["cant_slope"]))
+        for grp in runs([i in {x[0] for x in one_side} for i in range(len(PL))]):
+            if len(grp) >= 3:
+                h = dict(one_side)[grp[0]]
+                for i in grp:
+                    issue("physical_plausibility", "fail", f"oneside-{nm}-{PL[grp[0]]['f']}", PL[i]["f"],
+                          f"{nm} is off the ground and only touches {h} on one side - nothing clamps it from both sides or carries it from below, so it would fall (close the jaws/hands on it, or put the support under its centre)", 1)
+        for grp in runs([i in {x[0] for x in level} for i in range(len(PL))]):
+            if len(grp) >= max(2, step_ok // 2):
+                _, h, fr_, sl = next(x for x in level if x[0] == grp[0])
+                for i in grp:
+                    issue("physical_plausibility", "fail", f"rigid-{nm}-{PL[grp[0]]['f']}", PL[i]["f"],
+                          f"{nm} is held by {h} but {fr_ * 100:.0f}% of the body sticks out level from the grip (droop {sl:+.2f}) with nothing under it - a held body hangs: head, arms and legs droop and swing with gravity", 1)
+        # stiff as a board while the holder moves
+        if len(rn) >= step_ok:
+            holder = PL[rn[0]]["contacts"][0][2]
+            hc = next((x for x in chars if x["name"] == holder), None)
+            moved = 0.0
+            if hc is not None:
+                hcom = np.array([track[holder]["com"][i] for i in rn])
+                moved = float(np.linalg.norm(hcom.max(0) - hcom.min(0)))
+            R0 = PL[rn[0]].get("rots")
+            if R0 is not None and len(R0):
+                change = 0.0
+                for i in rn[1:]:
+                    Ri = PL[i].get("rots")
+                    if Ri is None or len(Ri) != len(R0):
+                        continue
+                    dots = np.clip(np.abs(np.sum(R0 * Ri, axis=1)), 0, 1)
+                    change = max(change, float(np.degrees(2 * np.arccos(dots)).max()))
+                if (moved > 0.3 or hc is None) and change < 3.0:
+                    for i in rn:
+                        issue("physical_plausibility", "fail" if moved > 0.3 else "warn", f"stiff-{nm}-{PL[rn[0]]['f']}", PL[i]["f"],
+                              f"{nm} stays frozen stiff (no joint moves more than {change:.1f} degrees) while being held{' and moved ' + f'{moved:.1f} m' if moved > 0.3 else ''} - a carried body's limbs and head swing and settle", 1)
+
+# props moving through the air must touch something or fall with gravity
+for o in props:
+    t = prop_touch.get(o.name)
+    tr = prop_track[o.name]
+    if not t or len(t) != len(tr):
+        continue
+    pos = np.array([x["pos"] for x in tr])
+    if np.ptp(pos, axis=0).max() < 0.05:
+        continue
+    loose = [not t[i] and not tr[i]["held"] for i in range(len(tr))]
+    for rn in runs(loose):
+        if len(rn) < step_ok:
+            continue
+        acc = 2 * np.polyfit(np.array(rn) * dt, pos[rn, 2], 2)[0]
+        travel = float(np.linalg.norm(pos[rn[-1]] - pos[rn[0]]))
+        if travel > 0.05 and not (-1.35 * G <= acc <= -0.65 * G):
+            for i in rn:
+                issue("physical_plausibility", "fail", f"loose-{o.name}-{FRAMES[rn[0]]}", FRAMES[i],
+                      f"{o.name} moves {travel:.2f} m through the air touching nothing and not falling with gravity ({acc:.1f} m/s^2) - something must hold or carry it", 1)
 
 # props: falling and floating
 scene.frame_set(F0)
@@ -679,7 +1180,8 @@ if not any(held_by(o) for o in props) and RESULT["hands_holding"]["frames_checke
 if not emo_segments:
     RESULT["faces_expression"]["warnings"].append({"frames": "", "problem": "tags.json marks no emotional beats (\"emotion\": ...) - expression strength not measured"})
 out = {"blend": bpy.data.filepath, "frames": [F0, F1], "step": A.step, "fps": fps, "slowmo": A.slowmo,
-       "characters": [c["name"] for c in chars], "categories": RESULT}
+       "characters": [c["name"] for c in chars], "categories": RESULT,
+       "subjects": SUBJECTS, "frame_offset": A.tag_offset}
 os.makedirs(os.path.dirname(os.path.abspath(A.out)), exist_ok=True)
 with open(A.out, "w") as f:
     json.dump(out, f, indent=1)
