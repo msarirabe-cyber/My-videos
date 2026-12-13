@@ -1397,6 +1397,9 @@ for i in range(N):
     ang = min(z0.angle(d) * 0.92, math.radians(75))           # the head follows the eyes most of the way (neck turns up to 80 deg)
     ax = z0.cross(d)
     z1 = (_Q(ax.normalized(), ang) @ z0) if ax.length > 1e-6 else z0
+    if abs(z1.z) > 0.82:                                   # looking (almost) straight down/up: keep within a real neck's pitch, and the side axis well defined
+        hz_ = Vector((z1.x, z1.y, 0.0)); hz_ = hz_.normalized() if hz_.length > 1e-4 else (R0.col[H_FWD[0]] * H_FWD[1]).normalized()
+        hz_.z = 0; hz_.normalize(); z1 = (hz_ * math.sqrt(1 - 0.82 ** 2) + Vector((0, 0, math.copysign(0.82, z1.z)))).normalized()
     x1 = Vector((0, 0, 1)).cross(z1).normalized()          # side axis kept horizontal = head level
     if x1.dot(R0.col[H_SIDE]) < 0: x1 = -x1
     y1 = z1.cross(x1).normalized()
@@ -1818,6 +1821,7 @@ if os.environ.get('CHECK'):
         pe = mom.pose.bones['eye.L']; me = mom.matrix_world @ pe.matrix
         row['eye_err_deg'] = round(math.degrees((me.to_3x3().col[E_FWD[0]].normalized() * E_FWD[1]).angle((tE.matrix_world.translation - me.translation).normalized())), 1)
         mh = (mom.matrix_world @ mom.pose.bones['Head'].matrix).to_3x3()
+        _hq = mh.to_quaternion(); row['head_dang_deg'] = round(math.degrees(_hq.rotation_difference(globals().get('_HQPREV', _hq)).angle), 1); globals()['_HQPREV'] = _hq   # head turn since the last frame (snaps)
         row['head_roll_deg'] = round(math.degrees(math.asin(max(-1, min(1, mh.col[H_SIDE].normalized().z)))), 1)
         _hf = mh.col[H_FWD[0]].normalized() * H_FWD[1]; _hh = mom.matrix_world @ mom.pose.bones['Head'].head
         # head vs where it is meant to point: the target the eyes jumped to, followed ~0.1 s later (eyes lead, CLAUDE 10.6)

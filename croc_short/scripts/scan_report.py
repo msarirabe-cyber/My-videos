@@ -24,6 +24,7 @@ CHK = [
  ('head tilted sideways > 4 deg', 'head_roll_deg', lambda v: abs(v) > 4),
  ('knee bent backwards > 8 deg (real rig)', 'knee_deg', lambda v: min(v.values()) < -8),
  ('head > 40 deg away from target', 'head_err_deg', lambda v: v > 40),
+ ('head snaps > 12 deg in one frame', 'head_dang_deg', lambda v: v > 12),
  ('keys held: < 3 fingers touching (0-3 mm)', 'keys_finger_gap_mm', lambda v: sum(1 for x in v.values() if x <= 3.0) < 3),
  ('mom self-intersection (mesh: hands/thighs/forearms/torso)', 'self_ovl', lambda v: sum(v.values()) > 0),
  ('croc not moving (<0.05 cm and <0.1 deg)', 'croc_motion', lambda v: v[0] < 0.05 and v[1] < 0.1),
