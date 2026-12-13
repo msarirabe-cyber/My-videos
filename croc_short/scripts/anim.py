@@ -285,14 +285,14 @@ sc.frame_set(1); bpy.context.view_layer.update()
 hb = croc.matrix_world @ B['ago'].head
 snout_tip_x = max(v[0] for v in [croc.matrix_world @ croc_m[0].data.vertices[i].co for i in range(0, len(croc_m[0].data.vertices), 7)])
 _MH1 = croc.matrix_world @ B['atama'].matrix
-_BITE_W = Vector((snout_tip_x - float(os.environ.get('BITEBACK', '0.30')), CROC0.y, hb.z + float(os.environ.get('BITEDZ', '0.0'))))
+_BITE_W = Vector((snout_tip_x - float(os.environ.get('BITEBACK', '0.10')), CROC0.y, hb.z + float(os.environ.get('BITEDZ', '0.0'))))
 _BITE_L = _MH1.inverted() @ _BITE_W
 _X1 = (_MH1.to_3x3().normalized().inverted() @ Vector((1, 0, 0)))       # snout forward, head-local
 def _frame_axes(f):
     sc.frame_set(f); Mh = croc.matrix_world @ B['atama'].matrix
     X = Mh.to_3x3().normalized() @ _X1; X.z = 0; X.normalize()
     H = Vector((0, 0, 1)).cross(X).normalized()             # across the jaws, towards mom's side (+y)
-    if H.y < 0: H = -H
+    if H.y > 0: H = -H                                      # his upper body + face hang on the VIEWER's side (and clear of the stab camera on mom's side)
     return Mh @ _BITE_L, X, H
 _NB = F(T_REL) + 2
 _PB = []; _XS = []; _HS = []
@@ -321,7 +321,7 @@ def _aim(pb, d_world):
     Rb = pb.matrix.to_3x3().normalized()
     dq = (Rb.inverted() @ Ra @ Rb).to_quaternion(); dq.normalize()                   # same turn in the bone's own frame
     pb.rotation_quaternion = (pb.rotation_quaternion @ dq).normalized()
-_DROOP = [math.radians(a_) for a_ in (-22, 10, 38, 5, -20, -20, -20)]   # below horizontal, per spine bone: pelvis side rises to the jaw, chest droops, neck/head lift (he looks up)
+_DROOP = [math.radians(a_) for a_ in (0, 0, 15, 55, 10, 10, 10)]   # below horizontal, per spine bone: pelvis side rises to the jaw, chest droops, neck/head lift (he looks up)
 _KEYB = ['Hips'] + _SPN + [s_ + b_ for s_ in ('Left', 'Right') for b_ in ('UpLeg', 'Leg', 'Foot', 'Arm', 'ForeArm', 'Hand', 'Shoulder')]
 _KEYB = [b_ for b_ in _KEYB if b_ in _KB]
 _BASE = []
@@ -329,7 +329,7 @@ for f in range(1, _NB + 1):
     i = f - 1; sc.frame_set(f)
     H = Vector(_HS[i]); X = Vector(_XS[i]); Dn = Vector((0, 0, -1))
     # object: body horizontal across the jaws, belly down: rest up (z) -> H, rest front -> down
-    _tl = math.radians(25); Up_ = (H * math.cos(_tl) + Vector((0, 0, 1)) * math.sin(_tl)).normalized(); Fr_ = (Dn * math.cos(_tl) + H * math.sin(_tl)).normalized()
+    _tl = math.radians(0); Up_ = (H * math.cos(_tl) + Vector((0, 0, 1)) * math.sin(_tl)).normalized(); Fr_ = (Dn * math.cos(_tl) + H * math.sin(_tl)).normalized()
     Rk = Matrix((Up_, Fr_, Up_.cross(Fr_))).transposed() @ Matrix((Vector((0, 0, 1)), _FRONT_L, Vector((0, 0, 1)).cross(_FRONT_L))).transposed().inverted()   # pelvis tilted down to the legs' side
     Rk = Rk.to_quaternion().to_matrix()
     loc = Vector(_PB[i]) - Rk @ (_KB[_WAIST_B].bone.head_local * _SC)
@@ -344,7 +344,7 @@ for f in range(1, _NB + 1):
         mw = kidA.matrix_world
         lat = 1.0 if ((mw @ _KB[s_ + 'UpLeg'].head) - Vector(_PB[i])).dot(X) > 0 else -1.0
         hk, kk = _KICK[s_][i % len(_KICK[s_])] if len(_KICK[s_]) else (0.0, 0.0)
-        phi_t = math.radians(22) + 0.35 * hk; knee = max(math.radians(6), min(math.radians(80), math.radians(24) + 0.5 * kk))
+        phi_t = math.radians(22) + 0.35 * hk; knee = max(math.radians(6), min(math.radians(65), math.radians(24) + 0.35 * kk))
         dL = Vector(_DWN[2][i]); hL = -Vector(_HL[2][i])
         th = (_ang_vec(dL, hL, phi_t) + X * lat * 0.10).normalized(); _aim(_KB[s_ + 'UpLeg'], th)
         dS = Vector(_DWN[3][i]); hS = -Vector(_HL[3][i])
@@ -393,29 +393,35 @@ def _bite_fit():
         sc.frame_set(f); bpy.context.view_layer.update(); q0 = B['ago'].rotation_quaternion.copy()
         U = np.array((croc.matrix_world @ B['atama'].matrix).to_3x3().normalized() @ R1.inverted() @ Vector((0, 0, 1)))
         C = _pts(cm_); TU = _BT.FromPolygons([Vector(c) for c in C], pu_)
-        Kall = _pts(kidA_m[0]); K = Kall[np.linalg.norm(Kall - _PB[f - 1], axis=1) < 0.13][::2]
-        dz = -0.10; st = 0.005                                    # from below the teeth line: up until the upper jaw touches
-        while dz < 0.25 and _mind(TU, K + U * (dz + st)) >= GAP: dz += st
-        for _ in range(3):
-            st /= 2
-            if _mind(TU, K + U * (dz + st)) >= GAP: dz += st
-        K2 = K + U * dz; H = np.array(croc.matrix_world @ B['ago'].head); Rw0 = (croc.matrix_world @ B['ago'].matrix).to_3x3().normalized()
+        Kall = _pts(kidA_m[0]); K = Kall[np.linalg.norm(Kall - _PB[f - 1], axis=1) < 0.10][::2]     # his waist (the part across the jaws)
+        H = np.array(croc.matrix_world @ B['ago'].head); Rw0 = (croc.matrix_world @ B['ago'].matrix).to_3x3().normalized()
         def _low(j):
             B['ago'].rotation_quaternion = Quaternion().slerp(jaw_open_q, min(1.0, max(0.0, j))); bpy.context.view_layer.update()
             D = np.array((croc.matrix_world @ B['ago'].matrix).to_3x3().normalized() @ Rw0.inverted())
             return _BT.FromPolygons([Vector(c) for c in (C - H) @ D.T + H], pl_)
-        jc = 2 * math.acos(min(1, abs(q0.w))) / aw; j = min(1.0, jc + 0.2); st = 0.03
-        while j > 0.02 and _mind(_low(j - st), K2) >= GAP: j -= st
-        for _ in range(4):
-            st /= 2
-            if _mind(_low(j - st), K2) >= GAP: j -= st
+        def _rest(TL):                       # gravity: lower him from above until his belly rests on the lower teeth
+            dz = 0.25; st = 0.01
+            while dz > -0.25 and _mind(TL, K + U * (dz - st)) >= GAP: dz -= st
+            for _ in range(4):
+                st /= 2
+                if _mind(TL, K + U * (dz - st)) >= GAP: dz -= st
+            return dz
+        jc = 2 * math.acos(min(1, abs(q0.w))) / aw; j = min(1.0, jc + 0.15); st = 0.015
+        dz = _rest(_low(j))
+        while j > 0.02:                      # close the jaw (he stays resting on the lower teeth) until the upper teeth touch his back
+            dzn = _rest(_low(j - st))
+            if _mind(TU, K + U * dzn) < GAP: break
+            j -= st; dz = dzn
+        for _ in range(3):
+            st /= 2; dzn = _rest(_low(j - st))
+            if _mind(TU, K + U * dzn) >= GAP: j -= st; dz = dzn
         B['ago'].rotation_quaternion = q0; bpy.context.view_layer.update()
         DZ[f] = dz; JJ[f] = j
     xs = sorted(DZ); dzs = np.array([DZ[x] for x in xs]); js = np.array([JJ[x] for x in xs])
-    n_ = len(dzs); dzm = np.array([dzs[max(0, i - 2):i + 3].min() for i in range(n_)]); jm = np.array([js[max(0, i - 2):i + 3].max() for i in range(n_)])
+    n_ = len(dzs); dzm = np.array([dzs[max(0, i - 2):i + 3].max() for i in range(n_)]); jm = np.array([js[max(0, i - 2):i + 3].max() for i in range(n_)])
     ker = np.exp(-0.5 * (np.arange(-4, 5) / 2.0) ** 2); ker /= ker.sum()
     sm = lambda a_: np.convolve(np.r_[[a_[0]] * 4, a_, [a_[-1]] * 4], ker, 'valid')
-    dzs = np.minimum(sm(dzm), dzm + 0.002); js = np.maximum(sm(jm), jm - 0.002)
+    dzs = np.maximum(sm(dzm), dzm - 0.002); js = np.maximum(sm(jm), jm - 0.002)
     return dzs, js
 _DZ, _JFIT = _bite_fit()
 print('BITE fit: lift cm', np.round(np.percentile(_DZ, [0, 50, 100]) * 100, 1), 'jaw', np.round(np.percentile(_JFIT, [0, 50, 100]), 3), flush=True)
@@ -1840,6 +1846,16 @@ def _fist_gap(s_, f):
         if loc is not None and d < best[0]: best = (d, np.array(loc - p_))
     e.to_mesh_clear(); return best
 _SOFF = {s_: np.zeros((len(M2), 3)) for s_ in ('Left', 'Right')}
+_ARML = {s_: float(np.linalg.norm(_Pst[0, T_.map[s_ + 'ForeArm']] - _Pst[0, T_.map[s_ + 'Arm']]) + np.linalg.norm(_Pst[0, T_.map[s_ + 'Hand']] - _Pst[0, T_.map[s_ + 'ForeArm']])) for s_ in ('Left', 'Right')}
+def _bent_targets(s_):
+    # the owner: no arms stretched out holding nothing - between blows the elbow stays bent (hand kept within 90% of the arm's reach)
+    tg = _Pst[:, T_.map[s_ + 'Hand']] + _SOFF[s_]; sh = _Pst[:, T_.map[s_ + 'Arm']]
+    for f in range(_SL0 - 6, min(_SL1 + 6, len(tg))):
+        w = smooth(f, _SL0 - 6, _SL0) * (1 - smooth(f, _SL1, _SL1 + 6))
+        if min([abs(f - fb) for fb in STRIKE_BOTTOMS[s_]] or [99]) <= 1: w = 0.0       # a blow touching the head may straighten the arm
+        r = tg[f - 1] - sh[f - 1]; n_ = np.linalg.norm(r); lim = 0.9 * _ARML[s_]
+        if n_ > lim and w > 0: tg[f - 1] = sh[f - 1] + r / n_ * (n_ + (lim - n_) * w)
+    return tg
 for _it in range(5):
     worst = 0.0
     for s_ in ('Left', 'Right'):
@@ -1848,6 +1864,12 @@ for _it in range(5):
             worst = max(worst, d)
             if v is None or d < 0.006: continue
             v = v / max(d, 1e-6) * (d - 0.004)
+            _sh = _Pst[fb - 1, T_.map[s_ + 'Arm']]; _hp = _Pst[fb - 1, T_.map[s_ + 'Hand']] + _SOFF[s_][fb - 1]
+            if np.linalg.norm(_hp + v - _sh) > 0.9 * _ARML[s_]:          # out of her reach: she hits the nearest part of the head she CAN reach
+                sc.frame_set(fb); _Tc = _tree_from(croc_m[0], bpy.context.evaluated_depsgraph_get())[0]
+                _ls = np.array(_Tc.find_nearest(Vector(_sh), 2.0)[0])
+                _tg = _ls + (_sh - _ls) / max(np.linalg.norm(_sh - _ls), 1e-6) * 0.03      # hand-bone point 3 cm off the skin
+                if np.linalg.norm(_tg - _sh) < 0.9 * _ARML[s_]: v = _tg - _hp
             for k in range(-5, 6):
                 j = fb - 1 + k
                 if 0 <= j < len(M2): _SOFF[s_][j] += v * math.cos(k / 6 * math.pi / 2) ** 2
@@ -1855,8 +1877,12 @@ for _it in range(5):
     if worst < 0.008: break
     M2 = _M2st.copy()
     for s_ in ('Left', 'Right'):
-        M2 = arm_ik_twist(T_, M2, resM.hips, s_, _Pst[:, T_.map[s_ + 'Hand']] + _SOFF[s_])
+        M2 = arm_ik_twist(T_, M2, resM.hips, s_, _bent_targets(s_))
     write_mom(M2)
+M2 = _M2st.copy()
+for s_ in ('Left', 'Right'):
+    M2 = arm_ik_twist(T_, M2, resM.hips, s_, _bent_targets(s_))
+write_mom(M2)
 HPOLE = {}
 HCORR = {'Left': {}, 'Right': {}}; HROT = {'Left': {}, 'Right': {}}; HRH = {'Left': {}, 'Right': {}}
 def hold_pass(M, lean):
