@@ -1762,6 +1762,44 @@ for _it in range(10):
         Mn = arm_ik_twist(T_, M2, resM.hips, sd, _Pb[:, T_.map[sd + 'Hand']] + _CORR[sd], None); M2[msk] = Mn[msk]
     write_mom(M2)
 
+# ---- the hug: her forearms and upper arms go AROUND his head, never into it. Measured on the real meshes from the
+#      moment her hands land on him to the end; the elbow is swung away from his head (the hand stays on his arm).
+_KHO = [o for o in kidB_m if o.type == 'MESH' and o.vertex_groups]
+_KHO = max(_KHO, key=lambda o: len(o.data.vertices))
+_kgn = {g.index: g.name for g in _KHO.vertex_groups}
+_KHV = set(v.index for v in _KHO.data.vertices if v.groups and _kgn.get(max(v.groups, key=lambda x: x.weight).group, '') in ('Head', 'Neck'))
+_KHP = [list(pl.vertices) for pl in _KHO.data.polygons if all(i in _KHV for i in pl.vertices)]
+_AG = {sd: set(i for i, n in _dom.items() if n.startswith(sd + 'ForeArm') or n.startswith(sd + 'Arm')) for sd in ('Left', 'Right')}
+_AGP = {sd: [list(pl.vertices) for pl in MOM_BODY.data.polygons if all(i in _AG[sd] for i in pl.vertices)] for sd in ('Left', 'Right')}
+def _arm_in_head(f):
+    sc.frame_set(f); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
+    e = MOM_BODY.evaluated_get(dg); m = e.to_mesh(); V = [MOM_BODY.matrix_world @ v.co for v in m.vertices]; e.to_mesh_clear()
+    ek = _KHO.evaluated_get(dg); mk = ek.to_mesh(); Vk = [_KHO.matrix_world @ v.co for v in mk.vertices]; ek.to_mesh_clear()
+    TK = _BVH.FromPolygons(Vk, _KHP); hc = sum((Vk[i] for i in _KHV), Vector()) / max(len(_KHV), 1)
+    return [sd for sd in ('Left', 'Right') if _AGP[sd] and _BVH.FromPolygons(V, _AGP[sd]).overlap(TK)], np.array(hc)
+_HFR = list(range(HOLD_C, N + 1)); _M2h = M2.copy(); _HP = {sd: np.zeros((len(M2), 3)) for sd in ('Left', 'Right')}
+for _it in range(10):
+    _bad = {}; _hc = {}
+    for f in _HFR:
+        sds, hc = _arm_in_head(f); _hc[f] = hc
+        for sd in sds: _bad.setdefault(sd, []).append(f)
+    print('HUG arm pass', _it, 'arm in his head', {k: v for k, v in _bad.items()}, flush=True)
+    if not _bad: break
+    _Pq = mocap.target_fk(T_, M2, resM.hips)
+    for sd, frs in _bad.items():
+        for f in frs:
+            i = f - 1; el_ = _Pq[i, T_.map[sd + 'ForeArm']]; d = el_ - _hc[f]; d[2] = 0; d /= np.linalg.norm(d) + 1e-9
+            d = (d + np.array([0, 0, -0.35])) * 0.004                       # out from his head and a little down
+            for k in range(-4, 5):
+                j = i + k
+                if 0 <= j < len(M2) and j + 1 >= HOLD_C - 4: _HP[sd][j] += d * (1 - abs(k) / 5) * smooth(j + 1, HOLD_C - 4, HOLD_C)
+    _Pb = mocap.target_fk(T_, _M2h, resM.hips); M2 = _M2h.copy()
+    for sd in ('Left', 'Right'):
+        msk = np.linalg.norm(_HP[sd], axis=1) > 1e-7
+        if not msk.any(): continue
+        Mn = arm_ik_twist(T_, M2, resM.hips, sd, _Pb[:, T_.map[sd + 'Hand']], _HP[sd]); M2[msk] = Mn[msk]
+    write_mom(M2)
+
 # ------------------------------------------------------------------ gaze: she looks at what she is doing (eyes lead, head follows ~0.1 s later)
 def _bw(ob, bn): return ob.matrix_world @ ob.pose.bones[bn].head
 def look_point(t, f):
