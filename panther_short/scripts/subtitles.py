@@ -6,7 +6,7 @@ import os, sys, json, re
 from PIL import Image, ImageDraw, ImageFont
 HERE = os.path.dirname(os.path.abspath(__file__)); FPS = 24
 SANS = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
-W = json.load(open(os.path.join(HERE, '..', 'panther_words.json')))
+W = json.load(open(os.environ.get('WORDS') or os.path.join(HERE, '..', 'panther_words.json')))
 LOOK = os.environ.get('LOOK', 'ps1')     # ps1: hard pixel edges at 270x480 x2 | clean: same style drawn smooth at full size
 def clean(w): return re.sub(r"[^A-Za-z0-9']", '', w).upper()
 NOEND = {'A', 'THE', 'ITS', 'AND', 'EYE', 'YOUR', 'INTO', 'AS', 'TO', 'OF'}     # a chunk never ends on a word that leans on the next
