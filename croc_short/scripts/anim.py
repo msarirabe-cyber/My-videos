@@ -285,7 +285,7 @@ sc.frame_set(1); bpy.context.view_layer.update()
 hb = croc.matrix_world @ B['ago'].head
 snout_tip_x = max(v[0] for v in [croc.matrix_world @ croc_m[0].data.vertices[i].co for i in range(0, len(croc_m[0].data.vertices), 7)])
 _MH1 = croc.matrix_world @ B['atama'].matrix
-_BITE_W = Vector((snout_tip_x - float(os.environ.get('BITEBACK', '0.10')), CROC0.y, hb.z + float(os.environ.get('BITEDZ', '0.0'))))
+_BITE_W = Vector((snout_tip_x - float(os.environ.get('BITEBACK', '0.07')), CROC0.y, hb.z + float(os.environ.get('BITEDZ', '0.0'))))
 _BITE_L = _MH1.inverted() @ _BITE_W
 _X1 = (_MH1.to_3x3().normalized().inverted() @ Vector((1, 0, 0)))       # snout forward, head-local
 def _frame_axes(f):
@@ -346,21 +346,21 @@ for f in range(1, _NB + 1):
     # spine: droops progressively towards the ground on mom's side (lags the head by level)
     for k, bn in enumerate(_SPN):
         lv = min(5, k + 1); a_ = _DROOP[min(k, len(_DROOP) - 1)]
-        _aim(_KB[bn], _ang_vec(Vector(_DWN[lv][i]), Vector(_HL[lv][i]), math.pi / 2 - a_))
+        _aim(_KB[bn], (_ang_vec(Vector(_DWN[lv][i]), Vector(_HL[lv][i]), math.pi / 2 - a_) + X * (0.25 if k >= 2 else 0.0)).normalized())   # chest/head curl towards the snout tip, where the jaw is narrow (behind, it widens into him)
     for s_ in ('Left', 'Right'):
         mw = kidA.matrix_world
         lat = 1.0 if ((mw @ _KB[s_ + 'UpLeg'].head) - Vector(_PB[i])).dot(X) > 0 else -1.0
         hk, kk = _KICK[s_][i % len(_KICK[s_])] if len(_KICK[s_]) else (0.0, 0.0)
         phi_t = math.radians(22) + 0.35 * hk; knee = max(math.radians(6), min(math.radians(65), math.radians(24) + 0.35 * kk))
         dL = Vector(_DWN[2][i]); hL = -Vector(_HL[2][i])
-        th = (_ang_vec(dL, hL, phi_t) + X * lat * 0.10).normalized(); _aim(_KB[s_ + 'UpLeg'], th)
+        th = (_ang_vec(dL, hL, phi_t) + X * (lat * 0.10 + 0.12)).normalized(); _aim(_KB[s_ + 'UpLeg'], th)
         dS = Vector(_DWN[3][i]); hS = -Vector(_HL[3][i])
-        _aim(_KB[s_ + 'Leg'], (_ang_vec(dS, hS, phi_t + knee) + X * lat * 0.06).normalized())
+        _aim(_KB[s_ + 'Leg'], (_ang_vec(dS, hS, phi_t + knee) + X * (lat * 0.06 + 0.10)).normalized())
         if s_ + 'Foot' in _KB: _aim(_KB[s_ + 'Foot'], _ang_vec(Vector(_DWN[4][i]), hS, phi_t + knee - math.radians(40)))
         # arms hang towards mom, elbows a little bent, loose
         lat_a = 1.0 if ((mw @ _KB[s_ + 'Arm'].head) - Vector(_PB[i])).dot(X) > 0 else -1.0
         dA = Vector(_DWN[3][i]); hA = Vector(_HL[3][i])
-        _aim(_KB[s_ + 'Arm'], (_ang_vec(dA, hA, math.radians(30) + 0.15 * hk) + X * lat_a * 0.15).normalized())
+        _aim(_KB[s_ + 'Arm'], (_ang_vec(dA, hA, math.radians(30) + 0.15 * hk) + X * (lat_a * 0.15 + 0.15)).normalized())
         _aim(_KB[s_ + 'ForeArm'], (_ang_vec(Vector(_DWN[4][i]), Vector(_HL[4][i]), math.radians(72) + 0.15 * kk) + X * lat_a * 0.08).normalized())
         if s_ + 'Hand' in _KB: _aim(_KB[s_ + 'Hand'], _ang_vec(Vector(_DWN[5][i]), Vector(_HL[5][i]), math.radians(40)))
     bpy.context.view_layer.update()
