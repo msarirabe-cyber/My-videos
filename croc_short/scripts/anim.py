@@ -450,6 +450,49 @@ for f in range(1, _NB + 1):
     kidA.keyframe_insert('location', frame=f); kidA.keyframe_insert('rotation_quaternion' if kidA.rotation_mode == 'QUATERNION' else 'rotation_euler', frame=f)
     kidA.keyframe_insert('scale', frame=f)
 sc.frame_set(1)
+# ---- LIMBS CLEAR OF THE JAW (nothing goes through anything): every hanging chain (chest+head, each arm, each leg) that
+#      touches the croc is swung away from it, a step at a time, until it is free; the swing is smoothed over time.
+def _clear_limbs():
+    from mathutils.bvhtree import BVHTree as _BT
+    km_ = kidA_m[0]; kpol_ = [tuple(p.vertices) for p in km_.data.polygons]; cpol_ = [tuple(p.vertices) for p in croc_m[0].data.polygons]
+    gname = {g.index: g.name for g in km_.vertex_groups}
+    vg_ = np.array([gname[max(v.groups, key=lambda g: g.weight).group] if len(v.groups) else '' for v in km_.data.vertices])
+    roots = [r_ for r_ in (_SPN[2], 'RightArm', 'LeftArm', 'RightUpLeg', 'LeftUpLeg') if r_ in _KB]
+    chains = {r_: set([r_] + [c.name for c in _KB[r_].bone.children_recursive]) for r_ in roots}
+    def _pts(o):
+        dg = bpy.context.evaluated_depsgraph_get(); e = o.evaluated_get(dg); m = e.to_mesh(); mw_ = o.matrix_world
+        a_ = np.array([v.co for v in m.vertices]); e.to_mesh_clear()
+        return (np.c_[a_, np.ones(len(a_))] @ np.array(mw_).T)[:, :3]
+    fe_ = F(T_REL); PUSH = {r_: np.zeros((fe_, 3)) for r_ in roots}
+    for f in range(1, fe_ + 1):
+        sc.frame_set(f); C = _pts(croc_m[0]); TC = _BT.FromPolygons([Vector(c) for c in C], cpol_)
+        for r_ in roots:
+            q_save = _KB[r_].rotation_quaternion.copy(); tot = Vector((0, 0, 0))
+            for it in range(10):
+                K = _pts(km_); inc = np.isin(vg_, list(chains[r_]))
+                ov = [(a_, b_) for a_, b_ in _BT.FromPolygons([Vector(c) for c in K], [p for p in kpol_ if inc[p[0]]]).overlap(TC)] if inc.any() else []
+                if not ov: break
+                cc = np.mean([C[list(cpol_[b_])].mean(0) for _, b_ in ov], 0)
+                mw = kidA.matrix_world; h = mw @ _KB[r_].head; t = mw @ _KB[r_].tail
+                away = Vector(t) - Vector(cc); away.z = 0; away = away.normalized() if away.length > 1e-6 else Vector((1, 0, 0))
+                step = away * 0.12; tot += step
+                _aim(_KB[r_], ((t - h).normalized() + step).normalized())
+            PUSH[r_][f - 1] = np.array(tot); _KB[r_].rotation_quaternion = q_save
+    print('LIMBS clear: frames pushed', {r_: int((np.linalg.norm(PUSH[r_], axis=1) > 0).sum()) for r_ in roots}, flush=True)
+    # smooth the pushes in time (a held-out limb does not twitch), keep at least the needed push
+    ker = np.exp(-0.5 * (np.arange(-5, 6) / 2.5) ** 2); ker /= ker.sum()
+    for r_ in roots:
+        P_ = PUSH[r_]; mx = np.array([P_[max(0, i - 3):i + 4][np.argmax(np.linalg.norm(P_[max(0, i - 3):i + 4], axis=1))] for i in range(len(P_))])
+        PUSH[r_] = np.array([np.convolve(np.r_[[mx[0, c]] * 5, mx[:, c], [mx[-1, c]] * 5], ker, 'valid') for c in range(3)]).T * 1.15
+    for f in range(1, fe_ + 1):
+        sc.frame_set(f)
+        for r_ in roots:
+            p_ = Vector(PUSH[r_][f - 1])
+            if p_.length < 1e-4: continue
+            bpy.context.view_layer.update(); mw = kidA.matrix_world
+            _aim(_KB[r_], ((mw @ _KB[r_].tail - mw @ _KB[r_].head).normalized() + p_).normalized())
+            _KB[r_].keyframe_insert('rotation_quaternion', frame=f)
+_clear_limbs()
 if os.environ.get('BITEDBG'):
     bpy.ops.wm.save_as_mainfile(filepath=os.environ['BITEDBG']); sys.exit(0)
 
