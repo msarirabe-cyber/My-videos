@@ -379,6 +379,7 @@ def true_kneel(T, M, hips, marks):
     fa_xy = fa_xy + _lat * _dl                                    # foot under the knee (not splayed out): her weight sits over the knee-foot base
     print('KNEEL front foot moved sideways under the knee (cm)', round(_dl * 100, 1), flush=True)
     RA_, RT_ = float(T.head(front + 'Foot')[2]), float(T.head(front + 'ToeBase')[2])
+    _KFIX = {}
     def _leg(f, side, at, pole):
         iu, il, ia = T.map[side + 'UpLeg'], T.map[side + 'Leg'], T.map[side + 'Foot']
         hp = P[f, iu]
@@ -419,6 +420,9 @@ def true_kneel(T, M, hips, marks):
             kd = np.array([hp[0], hp[1], KR]) + fw * b_ * sgn       # knee on the mud: behind the hip (one knee), in front (sitting back)
             KT_ = float(os.environ.get('KTOE', '0.10'))                   # ankle height behind the knee: the tucked toes' tips (not the toe joint) rest on the mud
             ad = kd - fw * math.sqrt(Ls * Ls - KT_ ** 2) + np.array([0, 0, KT_])   # shin behind the knee, toes tucked
+            if side == back and sgn < 0:                          # once down, the back knee and foot stay where they rest on the mud
+                if w >= 1 and _KFIX.get('kd') is None: _KFIX['kd'], _KFIX['ad'] = kd.copy(), ad.copy()
+                if _KFIX.get('kd') is not None: kd, ad = _KFIX['kd'].copy(), _KFIX['ad'].copy()
             kt = P[f, il] * (1 - w) + kd * w; at = P[f, ia] * (1 - w) + ad * w
             if 0 < w < 1: at = at + np.array([0, 0, float(os.environ.get('KLIFT', '0.08'))]) * math.sin(math.pi * w)   # common sense: the foot steps back through the air (no drag on the mud)
             nk, na = mocap.two_bone_ik(hp[None], P[f, il][None], P[f, ia][None], at[None], kt[None])
@@ -591,7 +595,7 @@ def balance_hips(T, M, hips, a, b):
         if worst < 0.005: break
     return M, hips
 _ba, _bb = int(marks[0][1]), int(marks[4][0])
-def kid_plant(T, M, hips, rng=None, lift=0.035, label='KID', maxcreep=9.0, lockat='mean'):
+def kid_plant(T, M, hips, rng=None, lift=0.035, label='KID', maxcreep=9.0, lockat='mean', fwdpole=False):
     """common sense (Zack D foot scan): the toddler's walk clip, scaled to his size, lets a standing foot creep along the
     mud. Every stance (foot low and slow) is locked to one spot; the foot only moves while it is in the air."""
     P = mocap.target_fk(T, M, hips); M = M.copy()
@@ -651,7 +655,7 @@ def kid_plant(T, M, hips, rng=None, lift=0.035, label='KID', maxcreep=9.0, locka
         if rng is not None:                                       # only inside rng, eased in/out at its ends
             rw = np.array([smooth(k, rng[0], rng[0] + 6) * (1 - smooth(k, rng[1] - 6, rng[1])) for k in range(len(an))])
             tg = an + (tg - an) * rw[:, None]; wt = wt * rw
-        Mn = mocap.leg_ik(T, M, hips, s_, tg, P); chg = wt > 0          # knee stays in its own plane (crawling knees stay off the mud)
+        Mn = (leg_ik_fwd if fwdpole else mocap.leg_ik)(T, M, hips, s_, tg, P); chg = wt > 0   # kid: knee in its own plane (crawling knees stay off the mud)
         M[chg] = Mn[chg]; P = mocap.target_fk(T, M, hips)
         print(label, 'plant', s_, 'stances locked', nl, 'max creep removed cm', round(float(np.linalg.norm((tg - an)[:, :2], axis=1).max()) * 100, 1), flush=True)
     return M
@@ -662,9 +666,9 @@ if os.environ.get('MOMDBG'):
 resM.M, resM.hips = balance_hips(resM.T, resM.M, resM.hips, _ba, _bb)
 # common sense (Zack D foot scan): walking to the kid her standing foot never skates; a step lifts clear of the mud
 _kst = int(marks[5][0]) + int(1.1 * FPS) - 16
-resM.M = kid_plant(resM.T, resM.M, resM.hips, rng=(_bb - 30, _kst + 8), lift=0.05, label='MOM', maxcreep=0.30, lockat='start')
+resM.M = kid_plant(resM.T, resM.M, resM.hips, rng=(_bb - 30, _kst + 8), lift=0.05, label='MOM', maxcreep=0.30, lockat='start', fwdpole=True)
 # the run in: each footfall stays where it lands (the run clip's stance foot creeps a little on her size)
-resM.M = kid_plant(resM.T, resM.M, resM.hips, rng=(1, _ba + 8), lift=0.0, label='MOMRUN', maxcreep=0.30, lockat='start')
+resM.M = kid_plant(resM.T, resM.M, resM.hips, rng=(1, _ba + 8), lift=0.0, label='MOMRUN', maxcreep=0.30, lockat='start', fwdpole=True)
 # then she goes down on one knee from where she stands (after the feet are planted: the kneel starts from the planted feet)
 _kdbg('before kneel')
 resM.M, resM.hips = true_kneel(resM.T, resM.M, resM.hips, marks)
@@ -825,7 +829,7 @@ _lat = Vector((-fvec.y, fvec.x))
 _kn = {s_: (mom.matrix_world @ mom.pose.bones[s_ + 'Leg'].head) for s_ in ('Left', 'Right')}
 _front = max(_kn.values(), key=lambda k: (k.xy - _hp).dot(fvec.xy))
 _sd = -1.0 if (_front.xy - _hp).dot(_lat) > 0 else 1.0
-KID_END = _hp + fvec.xy * float(os.environ.get('KIDEND', '0.47')) + _lat * _sd * float(os.environ.get('KIDLAT', '0.0')) - _lat * float(os.environ.get('KIDR', '0.11'))   # a little off her left arm
+KID_END = _hp + fvec.xy * float(os.environ.get('KIDEND', '0.47')) + _lat * _sd * float(os.environ.get('KIDLAT', '0.0')) - _lat * float(os.environ.get('KIDR', '0.18'))   # a little off her left arm
 _iN = min(N - fB, len(rB.hips) - 1)
 _d = KID_END - Vector((float(rB.hips[_iN][0]), float(rB.hips[_iN][1])))
 rB.hips[:, 0] += _d.x; rB.hips[:, 1] += _d.y
