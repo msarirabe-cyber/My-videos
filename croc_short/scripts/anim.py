@@ -1027,12 +1027,12 @@ for s_ in ('Left', 'Right'):
     z_ = _tgpz[s_][:, 2]
     bots = [f for f in range(_sw0 + 3, _sw1 - 3) if z_[f - 1] <= min(z_[f - 4:f + 3])]
     if not bots: continue
-    B = np.mean([_tgpz[s_][f - 1] for f in bots], axis=0)
+    _Bb = np.mean([_tgpz[s_][f - 1] for f in bots], axis=0)
     for f in range(max(1, _pz_on), min(len(M2), _pz_off) + 1):
         w = smooth(f, _pz_on, _sw0) * (1 - smooth(f, _sw1, _pz_off))
-        want = np.array([B[0], _cy[f] + 0.16, _cz[f] + 0.17 + 0.06])     # near half of the top of its head, fist ON the scales
-        _tgpz[s_][f - 1] = _tgpz[s_][f - 1] + (want - B) * np.array([0.0, 1.0, 1.0]) * w
-    print('STRIKES', s_, 'beats', len(bots), 'mean beat', np.round(B, 2), flush=True)
+        want = np.array([_Bb[0], _cy[f] + 0.16, _cz[f] + 0.17 + 0.06])     # near half of the top of its head, fist ON the scales
+        _tgpz[s_][f - 1] = _tgpz[s_][f - 1] + (want - _Bb) * np.array([0.0, 1.0, 1.0]) * w
+    print('STRIKES', s_, 'beats', len(bots), 'mean beat', np.round(_Bb, 2), flush=True)
 _npz = 0
 for f in range(max(1, _pz_on), min(len(M2), _pz_off) + 1):
     w = smooth(f, _pz_on, _pz_on + 8) * (1 - smooth(f, _pz_off - 8, _pz_off))
