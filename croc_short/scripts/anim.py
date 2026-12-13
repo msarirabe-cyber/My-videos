@@ -929,7 +929,7 @@ THIGHV = {s_: set(i for i, n in _dom.items() if n.startswith(s_ + 'UpLeg')) for 
 HANDV = {s_: [i for i, n in _dom.items() if n.startswith(s_ + 'Hand') or n.startswith(s_ + 'ForeArm')][::2] for s_ in ('Left', 'Right')}   # forearm too: it rests across the thigh as she goes down
 FOREARMSET = {s_: set(i for i, n in _dom.items() if n.startswith(s_ + 'ForeArm')) for s_ in ('Left', 'Right')}
 _M2base = M2.copy(); LIFT = {'Left': np.zeros(N), 'Right': np.zeros(N)}; EOUT = {'Left': np.zeros(N), 'Right': np.zeros(N)}
-_fa = int(marks[5][0]) + int(1.1 * FPS) - 14; _fb = F(T_WELCOME - 0.4) + 10
+_fa = int(marks[5][0]) + int(1.1 * FPS) - 14; _fb = F(T_WELCOME - 0.4)      # after this the hands reach for him (hold_pass arcs them over the thighs)
 for _it in range(7):
     M2 = hands_on_thighs(_M2base.copy(), LIFT, EOUT); write_mom(M2)
     D_, DF_ = _hand_in_thigh(_fa, _fb)
@@ -1062,7 +1062,7 @@ def hold_pass(M, lean):
             Rw = np.array(Quaternion().slerp(Matrix(Rw.tolist()).to_quaternion(), w).to_matrix())
             for j in _desc(ihs): M[i, j] = Rw @ M[i, j]
             wr = np.array(Sp) + np.array(nS) * 0.006 - (M[i, ihs] @ Pl) + HCORR[side].get(f, np.zeros(3))
-            tg[side][i] = tg[side][i] * (1 - w) + wr * w
+            tg[side][i] = tg[side][i] * (1 - w) + wr * w + np.array([0, 0, 1.0]) * float(os.environ.get('REACHARC', '0.07')) * math.sin(math.pi * w)   # hand lifts off the thigh and arcs over to him (never slides through the leg)
             # elbows out to her sides and a little down: her arms go AROUND his head, never through it
             sh_ = P[i, T_.map[side + 'Arm']]; v_ = sh_ - np.array(kc); v_ = v_ - np.array(kfw) * v_.dot(np.array(kfw)); v_[2] = 0
             if np.linalg.norm(v_) > 1e-6: HPOLE[side][i] = (v_ / np.linalg.norm(v_) * float(os.environ.get('HPOLEK', '0.02')) + np.array([0, 0, -0.01])) * smooth(f, HOLD_R0 - 6, HOLD_R0 + 4)
