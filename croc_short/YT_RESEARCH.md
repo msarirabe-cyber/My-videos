@@ -1,12 +1,13 @@
 # Croc Short: YouTube research, turned into Blender steps
 
-Ten YouTube videos were watched (transcript plus key frames), using the method in
+Fourteen YouTube videos were watched (transcript plus key frames), using the method in
 `zackd-plan-combined.md`. vidIQ was not used. Real footage is reference only. Every rule below is a
 concrete step for `croc_short/scripts/anim.py`. A rule with no video source is marked
 "(Blender API, not from a video)".
 
-Sources are listed at the end as [V1] to [V10]. Sections F (tight grip, hand locked to the kid)
-and G (the croc never stands still) were added in a second pass.
+Sources are listed at the end as [V1] to [V14]. Sections F (tight grip, hand locked to the kid)
+and G (the croc never stands still) were added in a second pass. Sections H (kid held in the jaws,
+no floating) and I (strikes and grips that land) were added in a third pass.
 
 ---
 
@@ -383,6 +384,161 @@ G8. Scan check for "always moving" (add to the scan in E):
     ```
     (Blender API, not from a video.)
 
+## H. Kid held in the jaws: no floating, no stiff level body
+
+**What the still shows.** The jaws are wide open, the kid's head just sits between them, and his body sticks out stiff and level in mid-air. Nothing closes on him and nothing hangs down.
+
+**Why anim.py does that (croc branch):**
+- `JAW0 = 0.64` keeps the jaw open on purpose ("measured clear of him"), so the teeth never touch him.
+- KidA is parented to the croc's head bone `atama`, not the lower jaw `ago`, so a jaw move never carries him.
+- He is laid flat on his back (`R` matrix) with only his head and shoulders between the jaws.
+- His body runs the looped `run_short` clip with `plant_feet=False`. The hips are frozen and nothing pulls the legs down, so he reads as a stiff plank kicking in the air.
+
+**Fix in Blender, step by step:**
+1. **Bite point, not the head.** Put an empty `BITE` on the lower jaw at the waist or chest line of the kid, and give it a Child Of to the croc armature, bone `ago`. The teeth should land on his middle, not round his head.
+2. **Hold him with Child Of, keyed on and off** [V11][V13]:
+   - On KidA's `Hips` bone (pose mode), add Child Of, target the croc armature, bone `ago` (or the `BITE` empty).
+   - Key influence 0 on the frame before the bite and 1 on the bite frame. Press Set Inverse once, at influence 1, and never again: each extra press adds a new pivot and throws him away [V13].
+   - Release: on the last held frame key his loc/rot. On the next frame run Pose > Apply Visual Transform to Pose, key it, then key influence 0. Doing it in the other order makes a double transform and he jumps [V13]. He must sit perfectly still across those two frames.
+3. **Close the jaw on him.** Drop the fixed `JAW0` for the hold. Per frame, find the jaw angle `j` where the upper and lower teeth just touch his torso: bisection on `j`, measured with BVH, gap ≤ 1 cm and no tooth deeper than 3 mm. Then add the croc's chewing shake on top. The mouth ends up mostly shut on his waist, not wide open.
+4. **Let him hang.** Replace `run_short` for the hold with a hang pose keyed by hand or from a "carried" clip:
+   - Spine bends over the lower jaw. Head and shoulders droop toward the ground on one side, legs droop on the other. The feet sit well below the hips.
+   - Arms hang down and reach a little (toward mom), with loose wrists.
+   - Kicks are small and layered on top with the F-curve Noise modifier, Restrict Frame Range on [V10], or small keys, not a full run stride.
+5. **Weight and follow-through.** When the croc shakes or turns its head, each limb lags its parent by about 2 frames: upper leg, then shin, then foot; upper arm, then forearm, then hand [V14][V7]. Hold the pose to the stop, then let the chain swing past it. The croc's head dips a little on the bite and while it holds him, because he has weight.
+6. **Check it.** Scrub at 25% speed with Motion Paths on his feet and hands (Armature Data > Motion Paths, Around Frame ±5) [V12]. The paths should swing in loose arcs that follow the head shakes, not slide flat.
+
+**Scan checks for this case** (run per frame over the whole hold; all must pass):
+- `jaw_torso_gap` ≤ 1 cm on upper and lower jaw, and `jaw_penetration` < 3 mm.
+- `hips_drift_in_jaw`: KidA's Hips position in `ago`-local space moves ≤ 1 cm between frames (no sliding in the mouth).
+- `jaw_wide_open_while_held`: flag any held frame where `j` is more open than the measured closed-on-torso value + 0.1.
+- `head_only_in_jaws`: flag when Head is the bone nearest the jaw while the torso gap is > 5 cm. That is exactly the still.
+- `stiff_level_body`: flag when either foot is not at least 12 cm below the Hips in world z, or the thigh points more than 60° from straight down, for 4+ frames in a row.
+- `no_follow_through`: flag 3+ frames where the croc head rotates > 2° per frame but the hands and feet keep the same position relative to the Hips.
+
+```python
+import bpy
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+
+def bvh(obj, dg):
+    ev = obj.evaluated_get(dg)
+    me = ev.to_mesh()
+    me.transform(ev.matrix_world)
+    t = BVHTree.FromPolygons([v.co.copy() for v in me.vertices], [p.vertices[:] for p in me.polygons])
+    ev.to_mesh_clear()
+    return t
+
+def wpos(rig, bone):
+    return rig.matrix_world @ rig.pose.bones[bone].head
+
+def scan_hold(croc, croc_mesh, kid, kid_mesh, f0, f1, torso_ids):
+    """torso_ids: vertex indices of the kid's waist/chest. Returns a list of (frame, problem)."""
+    sc = bpy.context.scene
+    bad, prev_local, prev_rel, prev_head_rot = [], None, None, None
+    for f in range(f0, f1 + 1):
+        sc.frame_set(f)
+        dg = bpy.context.evaluated_depsgraph_get()
+        tc = bvh(croc_mesh, dg)
+        ev = kid_mesh.evaluated_get(dg)
+        me = ev.to_mesh()
+        torso = [ev.matrix_world @ me.vertices[i].co for i in torso_ids]
+        ev.to_mesh_clear()
+        gap = min(tc.find_nearest(p)[3] for p in torso)
+        if gap > 0.01:
+            bad.append((f, 'jaw_torso_gap %.3f' % gap))
+        hips = wpos(kid, 'Hips')
+        head = wpos(kid, 'Head')
+        if tc.find_nearest(head)[3] < gap and gap > 0.05:
+            bad.append((f, 'head_only_in_jaws'))
+        ago = croc.matrix_world @ croc.pose.bones['ago'].matrix
+        local = ago.inverted() @ hips
+        if prev_local is not None and (local - prev_local).length > 0.01:
+            bad.append((f, 'hips_drift_in_jaw'))
+        prev_local = local
+        feet = [wpos(kid, 'LeftFoot'), wpos(kid, 'RightFoot')]
+        if min(hips.z - p.z for p in feet) < 0.12:
+            bad.append((f, 'stiff_level_body'))
+        rel = [p - hips for p in feet + [wpos(kid, 'LeftHand'), wpos(kid, 'RightHand')]]
+        head_rot = (croc.matrix_world @ croc.pose.bones['atama'].matrix).to_quaternion()
+        if prev_rel is not None and prev_head_rot is not None:
+            turned = prev_head_rot.rotation_difference(head_rot).angle > 0.035
+            still = max((a - b).length for a, b in zip(rel, prev_rel)) < 0.003
+            if turned and still:
+                bad.append((f, 'no_follow_through'))
+        prev_rel, prev_head_rot = rel, head_rot
+    return bad
+```
+Penetration (< 3 mm) uses the same `overlap()` and inside test already in section F. Turn single-frame flags into runs (4+ frames for `stiff_level_body`, 3+ for `no_follow_through`) before failing the render. (Blender API, not from a video.)
+
+---
+
+## I. Strikes and grips that actually land
+
+**What the still shows.** Mom's right arm is fully stretched with the fist in the air, away from the croc. Her hand with the keys on the croc's back looks fine.
+
+**Why anim.py does that:** only two things are aimed at a target. The right-hand key stab is IK-aimed at the eye around `T_PUNCT`, and the hammer-fist beats are moved onto the top of the head in the pound zone. Every other frame keeps the raw mocap arm, and the pound zone lets a raised fist go free ("a fist raised for the next blow is free"). So between beats, and in clips like `pay_handover`, the arm reaches straight out at nothing.
+
+**Fix in Blender, step by step** [V12]:
+1. **Arms on IK.** Bake the mocap arm motion onto IK hand controls over the whole shot, so a hand can be pinned to a spot.
+2. **Correction layer, mocap untouched.** Push mom's mocap Action down into the NLA. Make a new Action on top and set its blend mode to Combine, so your fixes add onto the mocap like an adjustment layer.
+3. **A target for every hit.** For each strike or grip, put an empty on the croc (or the kid) at the hit frame, snapped to the surface with `closest_point_on_mesh`, and parent it to the nearest croc bone (`atama`, `kubi`, `mune`) so it rides with the thrashing. This extends what line 797 already does for the stab to every punch and grab, both hands.
+4. **Key the hit** (Location & Rotation keying set, Auto Keying on):
+   - Neutral key (type Extreme) 5 to 6 frames before contact.
+   - Contact key: move the hand control onto the target empty.
+   - Hold 1 to 3 frames on contact, with the croc reacting (head jerks away, a small squash).
+   - Duplicate the neutral key (Shift D) about 5 frames after, so the fix blends back out. The gap to the contact key sets how fast.
+   - Keys only 1 frame apart look like a snap; move one back 1 to 2 frames.
+5. **Elbow never locks.** If the arm goes fully straight, move the hand control closer to her body so the elbow keeps a slight bend [V12]. A real punch lands with a bent elbow.
+6. **Raised fist = wind-up, not a pose.** Between beats the fist goes up and back over her shoulder, close to the head, then comes down on the croc. It never stops in the air pointing at nothing.
+7. **Eyes on the target.** Aim her head and eyes at the target empty a few frames before each hit.
+8. **Arc check.** Motion Paths on both hands, Around Frame ±5, step 1 [V12]. Look for smooth arcs and no sudden turns. Fix the keys that make a sharp corner.
+9. **Bake.** Push the correction down and bake to one Action with NLA Bake Action, Visual Keying on. Mute the old tracks and check before deleting them.
+
+**Scan checks for strikes and grips:**
+- `hand_contact_gap`: on every contact frame, fist or palm surface to the target mesh ≤ 1 cm.
+- `punching_air`: flag any frame where the elbow angle is > 165° and the hand is > 5 cm from the croc and the kid. That is exactly the still.
+- `hand_penetration` < 3 mm (reuse the section F test).
+- `sharp_turn`: flag frames outside contact where the hand's direction changes by > 90° between two velocity steps.
+- `gaze_off_target`: flag contact frames where her head's forward axis is more than 30° off the line to the target.
+
+```python
+import math
+from mathutils import Vector
+
+def elbow_angle(rig, side):
+    s = rig.pose.bones[side + 'Arm'].head
+    e = rig.pose.bones[side + 'ForeArm'].head
+    w = rig.pose.bones[side + 'Hand'].head
+    a, b = (s - e).normalized(), (w - e).normalized()
+    return math.degrees(a.angle(b))
+
+def scan_strikes(mom, croc_mesh, kid_mesh, f0, f1, contact_frames, bvh):
+    """contact_frames: {frame: side}. bvh(obj, dg) as in section H. Returns (frame, problem)."""
+    import bpy
+    sc = bpy.context.scene
+    bad, path = [], {'Left': [], 'Right': []}
+    for f in range(f0, f1 + 1):
+        sc.frame_set(f)
+        dg = bpy.context.evaluated_depsgraph_get()
+        tc, tk = bvh(croc_mesh, dg), bvh(kid_mesh, dg)
+        for side in ('Left', 'Right'):
+            hand = mom.matrix_world @ mom.pose.bones[side + 'Hand'].tail
+            d = min(tc.find_nearest(hand)[3], tk.find_nearest(hand)[3])
+            path[side].append(hand)
+            if contact_frames.get(f) == side and d > 0.01:
+                bad.append((f, side + ' hand_contact_gap %.3f' % d))
+            if elbow_angle(mom, side) > 165 and d > 0.05:
+                bad.append((f, side + ' punching_air'))
+            p = path[side]
+            if len(p) >= 3 and f not in contact_frames:
+                v1, v2 = p[-2] - p[-3], p[-1] - p[-2]
+                if v1.length > 1e-4 and v2.length > 1e-4 and math.degrees(v1.angle(v2)) > 90:
+                    bad.append((f, side + ' sharp_turn'))
+    return bad
+```
+Bone names follow the Mixamo-style kid rig; on mom's Rocketbox rig map them to her upper arm, forearm and hand bones first. Run it after the pound zone and the stab are written, so it sees the final arms. (Blender API, not from a video.)
+
 ---
 
 ## Sources
@@ -397,6 +553,10 @@ G8. Scan check for "always moving" (add to the scan in E):
 - [V8] "How to Pick up and Throw objects in Blender", MK Graphics. https://www.youtube.com/watch?v=UdQhwOaxnZA
 - [V9] "Blender Rigging Tutorial: How to Make a Character Hold a Rifle with Both Hands", MK Graphics. https://www.youtube.com/watch?v=y2iPJBHZkvM
 - [V10] "How to Create RANDOM MOVEMENT in Animations with NOISE!", The CG Essentials (Justin Geis). https://www.youtube.com/watch?v=cO4OKaM8SnQ
+- [V11] "Blender: The 'Child Of' Constraint Demystified", Johnny Matthews. https://www.youtube.com/watch?v=ul6dDAOc7zY
+- [V12] "Clean Up Fight Mocap in Blender — IK Hands & NLA Workflow", 22722studios. https://www.youtube.com/watch?v=xIuN9_tymxc
+- [V13] "Child Of Constraint Shot Example | Blender Rigging For Animation", Level Pixel Level. https://www.youtube.com/watch?v=jXCq8CncEeA
+- [V14] "Give Your Characters Life | Follow through | Animation Tip | Blender 2.8", Grant Abbitt. https://www.youtube.com/watch?v=gKRyurFWwDM
 
 Not found as a good video: a Python intersection-check tutorial, a croc-in-Blender animation
 tutorial and a free finger-contact tutorial (the one found was an ad for a paid add-on, skipped). Those parts come from the Blender API and the zackd plan, and are marked that way above.
