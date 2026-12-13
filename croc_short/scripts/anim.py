@@ -299,13 +299,14 @@ E_FWD = _ax(mom, 'eye.L', (0, -1, 0))
 print('MOM AXES head fwd', H_FWD, 'up', H_UP, 'side', H_SIDE, 'eye', E_FWD, flush=True)
 MOM_STOP = Vector((1.60 + float(os.environ.get('MOMDX', '-0.12')), 1.13 + float(os.environ.get('MOMDY', '0.04'))))   # beside the croc's neck (behind its jaws), facing it (-Y)
 def mom_seq():
+    FITH = bool(int(os.environ.get('FITH', '1')))                    # every clip at her real height (actors differ in size)
     q = mocap.Sequence(fps=FPS)
     q.add('run_to_stop', start=0.0, end=1.75)                       # runs in
-    q.add('pound_drum', start=1.1, end=5.1, blend=0.35, speed=1.05)           # beats down on its head with both fists (CMU 80_13 drumming)
-    q.add('pay_handover', start=0.3, end=5.6, blend=0.4, speed=1.04) # keys out of the pocket ... reach forward (stab)
-    q.add('idle_still', start=1.0, end=2.4, blend=0.4)
+    q.add('pound_drum', start=1.1, end=5.1, blend=0.35, speed=1.05, fit_height=FITH)           # beats down on its head with both fists (CMU 80_13 drumming)
+    q.add('pay_handover', start=0.3, end=5.6, blend=0.4, speed=1.04, fit_height=FITH) # keys out of the pocket ... reach forward (stab)
+    q.add('idle_still', start=1.0, end=2.4, blend=0.4, fit_height=FITH)
     q.add('walk', start=0.6, end=1.6, blend=0.4, turn=60)            # steps towards the kid
-    q.add('kneel', start=0.1, end=4.0, blend=0.4, hold=3.0, ease=0.6)          # kneels and hugs
+    q.add('kneel', start=0.1, end=4.0, blend=0.4, hold=3.0, ease=0.6, fit_height=FITH)          # kneels and hugs
     return q
 q = mom_seq()
 _, loc_, root_, marks = q.build()
@@ -315,8 +316,17 @@ resM = mocap.apply(mom, q, start_frame=1, at=(MOM_STOP.x, MOM_STOP.y + 3.2), hea
 fs = int(marks[1][0] + 10)
 d = Vector((MOM_STOP.x - resM.hips[fs][0], MOM_STOP.y - resM.hips[fs][1]))
 resM = mocap.apply(mom, mom_seq(), start_frame=1, at=(MOM_STOP.x + d.x, MOM_STOP.y + 3.2 + d.y), heading=0)
+def _kdbg(tag):
+    if not os.environ.get('MOMDBG'): return
+    _P = mocap.target_fk(resM.T, resM.M, resM.hips); out = []
+    for i in (150, 289, 305, 318, 325):
+        u_ = _P[i, resM.T.map['LeftLeg']] - _P[i, resM.T.map['LeftUpLeg']]; v_ = _P[i, resM.T.map['LeftFoot']] - _P[i, resM.T.map['LeftLeg']]
+        out.append((i + 1, round(math.degrees(math.acos(max(-1, min(1, float(u_ @ v_) / np.linalg.norm(u_) / np.linalg.norm(v_)))))), round(float(resM.hips[i, 2]), 3)))
+    print('KDBG', tag, out, flush=True)
+_kdbg('after apply')
 resM.M = S.rb_lean(resM.T, resM.M, 8.0)          # Rocketbox rest-pose calibration (trunk otherwise leans back)
 resM.M = S.rb_knees(resM.T, resM.M, resM.hips)   # knees bend forward (rest legs are hyper-extended)
+_kdbg('after rb_knees')
 def calm_left_arm(T, M, marks, side='Left', a=None, b=None):
     """pay_handover's actor holds a wallet at his chest with the LEFT hand: on her that fist sinks into her chest.
     Her left arm only needs to hang relaxed while the right hand gets the keys: copy the left arm (relative to its
@@ -402,7 +412,8 @@ def true_kneel(T, M, hips, marks):
             hp = P[f, iu]; H = hp[2] - KR
             b_ = math.sqrt(max(0.0, Lt * Lt - H * H))
             kd = np.array([hp[0], hp[1], KR]) + fw * b_ * sgn       # knee on the mud: behind the hip (one knee), in front (sitting back)
-            ad = kd - fw * math.sqrt(Ls * Ls - 0.065 ** 2) + np.array([0, 0, 0.065])   # shin flat behind the knee, toes tucked
+            KT_ = float(os.environ.get('KTOE', '0.11'))                   # ankle height behind the knee: the tucked toes' tips (not the toe joint) rest on the mud
+            ad = kd - fw * math.sqrt(Ls * Ls - KT_ ** 2) + np.array([0, 0, KT_])   # shin behind the knee, toes tucked
             kt = P[f, il] * (1 - w) + kd * w; at = P[f, ia] * (1 - w) + ad * w
             if 0 < w < 1: at = at + np.array([0, 0, float(os.environ.get('KLIFT', '0.08'))]) * math.sin(math.pi * w)   # common sense: the foot steps back through the air (no drag on the mud)
             nk, na = mocap.two_bone_ik(hp[None], P[f, il][None], P[f, ia][None], at[None], kt[None])
@@ -425,6 +436,7 @@ def true_kneel(T, M, hips, marks):
                   'front ank/toe', np.round(P[f, T.map[front + 'Foot']], 3).tolist(), round(float(P[f, T.map[front + 'ToeBase'], 2]), 3),
                   'rest', round(RA_, 3), round(RT_, 3), flush=True)
     return M, hips
+_kdbg('before kneel')
 resM.M, resM.hips = true_kneel(resM.T, resM.M, resM.hips, marks)
 _SEGS = [('Hips', 'Spine', 0.142), ('Spine', 'Neck', 0.355), ('Head', None, 0.081)] + [
     (s_ + a_, (s_ + b_) if b_ else None, w_) for s_ in ('Left', 'Right') for a_, b_, w_ in
@@ -574,7 +586,87 @@ def balance_hips(T, M, hips, a, b):
         if worst < 0.005: break
     return M, hips
 _ba, _bb = int(marks[0][1]), int(marks[4][0])
+def kid_plant(T, M, hips, rng=None, lift=0.035, label='KID', maxcreep=9.0, lockat='mean'):
+    """common sense (Zack D foot scan): the toddler's walk clip, scaled to his size, lets a standing foot creep along the
+    mud. Every stance (foot low and slow) is locked to one spot; the foot only moves while it is in the air."""
+    P = mocap.target_fk(T, M, hips); M = M.copy()
+    ST = {}
+    for s_ in ('Left', 'Right'):
+        an_ = P[:, T.map[s_ + 'Foot']]; sp_ = np.r_[0, np.linalg.norm(np.diff(an_[:, :2], axis=0), axis=1)] * FPS
+        lo2 = np.array([an_[max(0, f - 15):f + 16, 2].min() for f in range(len(an_))])
+        ST[s_] = ((sp_ < 0.35) & (an_[:, 2] < lo2 + 0.02), an_[:, 2] < lo2 + 0.02)
+    # a low foot that moves while the other foot is in the air is the one he stands on: it is locked too
+    ST = {s_: ST[s_][0] | (ST[s_][1] & ~ST['Right' if s_ == 'Left' else 'Left'][0]) for s_ in ST}
+    for s_ in ('Left', 'Right'):
+        other = ST['Right' if s_ == 'Left' else 'Left']
+        an = P[:, T.map[s_ + 'Foot']].copy(); sp = np.r_[0, np.linalg.norm(np.diff(an[:, :2], axis=0), axis=1)] * FPS
+        lo_ = np.array([an[max(0, f - 15):f + 16, 2].min() for f in range(len(an))])
+        st = ST[s_].copy()
+        for f in range(1, len(st)):                               # a foot lifts only once the other one is down (one foot always on the mud)
+            if st[f - 1] and not st[f] and not other[f] and an[f, 2] < lo_[f] + 0.06: st[f] = True
+        for f in range(1, len(st) - 4):                           # a 1-3 frame low 'gap' between two stances is one stance (no skate)
+            if st[f - 1] and not st[f]:
+                g = f
+                while g < len(st) and not st[g] and g - f < 4: g += 1
+                if g < len(st) and st[g] and an[f:g, 2].max() < lo_[f:g].min() + 0.03:
+                    a0 = f - 1
+                    while a0 > 0 and st[a0 - 1]: a0 -= 1
+                    b0 = g
+                    while b0 < len(st) and st[b0]: b0 += 1
+                    seg_ = an[a0:b0, :2]
+                    if np.linalg.norm(seg_ - seg_.mean(0), axis=1).max() < 0.09: st[f:g] = True   # only a small creep, not a real step
+        tg = an.copy(); wt = np.zeros(len(an)); f = 0; nl = 0; pe_ = None; plk_ = None
+        if os.environ.get('MOMDBG') and label == 'MOM': print('MOMST', s_, ''.join('S' if st[i] else ('o' if other[i] else '.') for i in range(300, 345)), [round(float(an[i, 2] - lo_[i]), 3) for i in range(318, 334)], [round(float(sp[i]), 2) for i in range(318, 334)], flush=True)
+        while f < len(an):
+            if not st[f]: f += 1; continue
+            g = f
+            while g < len(an) and st[g]: g += 1
+            if g - f >= 4 and np.linalg.norm(an[f:g, :2] - an[f:g, :2].mean(0), axis=1).max() > maxcreep: f = g; continue   # a real step, not a creep: leave it
+            if g - f >= 4:
+                lk = an[f:g, :2].mean(0) if lockat == 'mean' else an[f, :2].copy(); nl += 1
+                if pe_ is not None and f - pe_ < 5 and an[pe_:f + 1, 2].max() < lo_[pe_:f + 1].min() + 0.03:
+                    lk = plk_                                          # it never lifted: still the same spot on the mud
+                pe_, plk_ = g, lk
+                for k in range(f - 4, g + 4):
+                    if 0 <= k < len(an):
+                        w = 1.0 if f <= k < g else (1 - smooth(f - k, 0, 5) if k < f else 1 - smooth(k - g + 1, 0, 5))
+                        if w > wt[k]: wt[k] = w; tg[k, :2] = an[k, :2] * (1 - w) + lk * w
+            f = g
+        # a swing that shuffles along the mud lifts the foot clear (a real little step: ~3 cm up)
+        f = 0
+        while f < len(an):
+            if wt[f] >= 1 or sp[f] < 0.2: f += 1; continue
+            g = f
+            while g < len(an) and wt[g] < 1 and sp[g] >= 0.2: g += 1
+            if g - f >= 2 and an[f:g, 2].max() < lo_[f:g].min() + 0.03 and np.linalg.norm(an[g - 1, :2] - an[f, :2]) > 0.04:
+                ow = mocap.smooth(other.astype(float), 1.0)                # only while the other foot stands on the mud
+                for k in range(f, g):
+                    tg[k, 2] += lift * math.sin(math.pi * (k - f + 0.5) / (g - f)) * float(ow[k]); wt[k] = max(wt[k], 1e-3)
+            f = g
+        if rng is not None:                                       # only inside rng, eased in/out at its ends
+            rw = np.array([smooth(k, rng[0], rng[0] + 6) * (1 - smooth(k, rng[1] - 6, rng[1])) for k in range(len(an))])
+            tg = an + (tg - an) * rw[:, None]; wt = wt * rw
+        Mn = mocap.leg_ik(T, M, hips, s_, tg, P); chg = wt > 0          # knee stays in its own plane (crawling knees stay off the mud)
+        M[chg] = Mn[chg]; P = mocap.target_fk(T, M, hips)
+        print(label, 'plant', s_, 'stances locked', nl, 'max creep removed cm', round(float(np.linalg.norm((tg - an)[:, :2], axis=1).max()) * 100, 1), flush=True)
+    return M
+if os.environ.get('MOMDBG'):
+    _P = mocap.target_fk(resM.T, resM.M, resM.hips)
+    print('MOMDBG pre-balance R', [(i + 1, round(float(_P[i, resM.T.map['RightFoot'], 0]), 2), round(float(_P[i, resM.T.map['RightFoot'], 2]), 3)) for i in range(316, 336, 2)], flush=True)
+    print('MOMDBG pre-balance L', [(i + 1, round(float(_P[i, resM.T.map['LeftFoot'], 0]), 2), round(float(_P[i, resM.T.map['LeftFoot'], 2]), 3)) for i in range(316, 336, 2)], flush=True)
 resM.M, resM.hips = balance_hips(resM.T, resM.M, resM.hips, _ba, _bb)
+# common sense (Zack D foot scan): walking to the kid her standing foot never skates; a step lifts clear of the mud
+_kst = int(marks[5][0]) + int(1.1 * FPS) - 16
+resM.M = kid_plant(resM.T, resM.M, resM.hips, rng=(_bb - 30, _kst), lift=0.05, label='MOM', maxcreep=0.30, lockat='start')
+if os.environ.get('MOMDBG'):
+    _P = mocap.target_fk(resM.T, resM.M, resM.hips)
+    for s_ in ('Left', 'Right'):
+        an = _P[:, resM.T.map[s_ + 'Foot']]
+        print('MOMDBG', s_, [(i + 1, round(float(an[i, 0]), 3), round(float(an[i, 1]), 3), round(float(an[i, 2]), 3)) for i in range(286, 354, 2)], flush=True)
+        u_ = _P[:, resM.T.map[s_ + 'Leg']] - _P[:, resM.T.map[s_ + 'UpLeg']]; v_ = _P[:, resM.T.map[s_ + 'Foot']] - _P[:, resM.T.map[s_ + 'Leg']]
+        kn_ = np.degrees(np.arccos(np.clip((u_ * v_).sum(-1) / np.linalg.norm(u_, axis=-1) / np.linalg.norm(v_, axis=-1), -1, 1)))
+        print('MOMDBG knee bend', s_, [(i + 1, round(float(kn_[i]))) for i in range(286, 354, 2)], flush=True)
+    os._exit(0)
 if os.environ.get('BALDBG') and not os.environ.get('KIDDBG'):
     _P = mocap.target_fk(resM.T, resM.M, resM.hips); _C = _com(resM.T, _P)
     for f in range(_ba, _bb, 6):
@@ -750,66 +842,6 @@ def _despike(Ma, thr=float(os.environ.get('DESPIKE', '5.0')), span=3):
 rB.M, _nds = _despike(rB.M.copy()); print('KID despike: joint-spikes replaced', _nds, flush=True)
 _Mf = mocap.smooth(rB.M.reshape(len(rB.M), -1), float(os.environ.get('KIDSM', '1.3'))).reshape(rB.M.shape)
 _U, _, _Vt = np.linalg.svd(_Mf); rB.M = _U @ _Vt
-def kid_plant(T, M, hips):
-    """common sense (Zack D foot scan): the toddler's walk clip, scaled to his size, lets a standing foot creep along the
-    mud. Every stance (foot low and slow) is locked to one spot; the foot only moves while it is in the air."""
-    P = mocap.target_fk(T, M, hips); M = M.copy()
-    ST = {}
-    for s_ in ('Left', 'Right'):
-        an_ = P[:, T.map[s_ + 'Foot']]; sp_ = np.r_[0, np.linalg.norm(np.diff(an_[:, :2], axis=0), axis=1)] * FPS
-        lo2 = np.array([an_[max(0, f - 15):f + 16, 2].min() for f in range(len(an_))])
-        ST[s_] = ((sp_ < 0.35) & (an_[:, 2] < lo2 + 0.02), an_[:, 2] < lo2 + 0.02)
-    # a low foot that moves while the other foot is in the air is the one he stands on: it is locked too
-    ST = {s_: ST[s_][0] | (ST[s_][1] & ~ST['Right' if s_ == 'Left' else 'Left'][0]) for s_ in ST}
-    for s_ in ('Left', 'Right'):
-        other = ST['Right' if s_ == 'Left' else 'Left']
-        an = P[:, T.map[s_ + 'Foot']].copy(); sp = np.r_[0, np.linalg.norm(np.diff(an[:, :2], axis=0), axis=1)] * FPS
-        lo_ = np.array([an[max(0, f - 15):f + 16, 2].min() for f in range(len(an))])
-        st = ST[s_].copy()
-        for f in range(1, len(st)):                               # a foot lifts only once the other one is down (one foot always on the mud)
-            if st[f - 1] and not st[f] and not other[f] and an[f, 2] < lo_[f] + 0.06: st[f] = True
-        for f in range(1, len(st) - 4):                           # a 1-3 frame low 'gap' between two stances is one stance (no skate)
-            if st[f - 1] and not st[f]:
-                g = f
-                while g < len(st) and not st[g] and g - f < 4: g += 1
-                if g < len(st) and st[g] and an[f:g, 2].max() < lo_[f:g].min() + 0.03:
-                    a0 = f - 1
-                    while a0 > 0 and st[a0 - 1]: a0 -= 1
-                    b0 = g
-                    while b0 < len(st) and st[b0]: b0 += 1
-                    seg_ = an[a0:b0, :2]
-                    if np.linalg.norm(seg_ - seg_.mean(0), axis=1).max() < 0.09: st[f:g] = True   # only a small creep, not a real step
-        tg = an.copy(); wt = np.zeros(len(an)); f = 0; nl = 0; pe_ = None; plk_ = None
-        if os.environ.get('KIDDBG'): print('KIDST', s_, ''.join('S' if st[i] else ('o' if other[i] else '.') for i in range(370 - fB, 400 - fB)), [round(float(an[i, 2] - lo_[i]), 3) for i in range(380 - fB, 392 - fB)], flush=True)
-        while f < len(an):
-            if not st[f]: f += 1; continue
-            g = f
-            while g < len(an) and st[g]: g += 1
-            if g - f >= 4:
-                lk = an[f:g, :2].mean(0); nl += 1
-                if pe_ is not None and f - pe_ < 5 and an[pe_:f + 1, 2].max() < lo_[pe_:f + 1].min() + 0.03:
-                    lk = plk_                                          # it never lifted: still the same spot on the mud
-                pe_, plk_ = g, lk
-                for k in range(f - 4, g + 4):
-                    if 0 <= k < len(an):
-                        w = 1.0 if f <= k < g else (1 - smooth(f - k, 0, 5) if k < f else 1 - smooth(k - g + 1, 0, 5))
-                        if w > wt[k]: wt[k] = w; tg[k, :2] = an[k, :2] * (1 - w) + lk * w
-            f = g
-        # a swing that shuffles along the mud lifts the foot clear (a real little step: ~3 cm up)
-        f = 0
-        while f < len(an):
-            if wt[f] >= 1 or sp[f] < 0.2: f += 1; continue
-            g = f
-            while g < len(an) and wt[g] < 1 and sp[g] >= 0.2: g += 1
-            if g - f >= 3 and an[f:g, 2].max() < lo_[f:g].min() + 0.03 and np.linalg.norm(an[g - 1, :2] - an[f, :2]) > 0.04:
-                ow = mocap.smooth(other.astype(float), 1.0)                # only while the other foot stands on the mud
-                for k in range(f, g):
-                    tg[k, 2] += 0.035 * math.sin(math.pi * (k - f + 0.5) / (g - f)) * float(ow[k]); wt[k] = max(wt[k], 1e-3)
-            f = g
-        Mn = mocap.leg_ik(T, M, hips, s_, tg, P); chg = wt > 0          # knee stays in its own plane (crawling knees stay off the mud)
-        M[chg] = Mn[chg]; P = mocap.target_fk(T, M, hips)
-        print('KID plant', s_, 'stances locked', nl, 'max creep removed cm', round(float(np.linalg.norm((tg - an)[:, :2], axis=1).max()) * 100, 1), flush=True)
-    return M
 rB.M = kid_plant(rB.T, rB.M, rB.hips)
 def kid_hands_down(T, M, hips):
     """common sense (Zack D stance scan): getting up from all fours, a toddler keeps his hands pressed on the mud
