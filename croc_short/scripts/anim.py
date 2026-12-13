@@ -305,7 +305,7 @@ def mom_seq():
     q.add('pay_handover', start=0.3, end=5.6, blend=0.4, speed=1.04) # keys out of the pocket ... reach forward (stab)
     q.add('idle_still', start=1.0, end=2.4, blend=0.4)
     q.add('walk', start=0.6, end=1.6, blend=0.4, turn=60)            # steps towards the kid
-    q.add('kneel', start=0.1, end=4.0, blend=0.4, hold=3.0)          # kneels and hugs
+    q.add('kneel', start=0.1, end=4.0, blend=0.4, hold=3.0, ease=0.6)          # kneels and hugs
     return q
 q = mom_seq()
 _, loc_, root_, marks = q.build()
@@ -527,7 +527,26 @@ rB.hips[:, 0] += _d.x; rB.hips[:, 1] += _d.y
 print('KID END', KID_END, 'shift', _d, 'front knee', _front, flush=True)
 for o in kidB_m: o.hide_render = False
 # getting up from the floor: the raw clip's hand/foot shake a little (jitter scan) - light gaussian smoothing, re-orthonormalised
-_Mf = mocap.smooth(rB.M.reshape(len(rB.M), -1), float(os.environ.get('KIDSM', '2.0'))).reshape(rB.M.shape)
+def _despike(Ma, thr=float(os.environ.get('DESPIKE', '3.0')), span=3):
+    """mocap clean-up: a joint that jumps away and back within a few frames (a capture glitch) is replaced by the
+    smooth turn between the frames around it. Only spikes change; real motion (steady speed) is kept."""
+    from mathutils import Matrix as _Mx
+    L_, J_ = Ma.shape[0], Ma.shape[1]; Q = [[_Mx(Ma[i, j].tolist()).to_quaternion() for j in range(J_)] for i in range(L_)]; nfix = 0
+    for j in range(J_):
+        v = np.array([math.degrees(Q[i][j].rotation_difference(Q[i + 1][j]).angle) for i in range(L_ - 1)])
+        for i in range(span, L_ - span - 1):
+            loc = np.median(np.r_[v[max(0, i - 8):i - 1], v[i + 2:i + 9]]) + 0.3
+            if v[i] > thr and v[i] > 4 * loc:
+                a_, b_ = i - span, i + span + 1
+                # only a real spike: the pose comes BACK (the ends agree better than the jump)
+                if math.degrees(Q[a_][j].rotation_difference(Q[b_][j]).angle) > v[i] * 1.5: continue
+                for k in range(a_ + 1, b_):
+                    u = (k - a_) / (b_ - a_); u = u * u * (3 - 2 * u)
+                    Ma[k, j] = np.array(Q[a_][j].slerp(Q[b_][j], u).to_matrix())
+                nfix += 1
+    return Ma, nfix
+rB.M, _nds = _despike(rB.M.copy()); print('KID despike: joint-spikes replaced', _nds, flush=True)
+_Mf = mocap.smooth(rB.M.reshape(len(rB.M), -1), float(os.environ.get('KIDSM', '1.3'))).reshape(rB.M.shape)
 _U, _, _Vt = np.linalg.svd(_Mf); rB.M = _U @ _Vt
 rB.hips = floor_fix(kidB, kidB_m, rB.hips, fB, 'kidB')
 kidB.animation_data.action = mocap.write_action(rB.T, rB.M, rB.hips, fB, 'kidB_fix')
