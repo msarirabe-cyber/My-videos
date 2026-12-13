@@ -325,7 +325,7 @@ _lat = Vector((-fvec.y, fvec.x))
 _kn = {s_: (mom.matrix_world @ mom.pose.bones[s_ + 'Leg'].head) for s_ in ('Left', 'Right')}
 _front = max(_kn.values(), key=lambda k: (k.xy - _hp).dot(fvec.xy))
 _sd = -1.0 if (_front.xy - _hp).dot(_lat) > 0 else 1.0
-KID_END = _hp + fvec.xy * float(os.environ.get('KIDEND', '0.42')) + _lat * _sd * 0.10
+KID_END = _hp + fvec.xy * float(os.environ.get('KIDEND', '0.52')) + _lat * _sd * 0.10
 _iN = min(N - fB, len(rB.hips) - 1)
 _d = KID_END - Vector((float(rB.hips[_iN][0]), float(rB.hips[_iN][1])))
 rB.hips[:, 0] += _d.x; rB.hips[:, 1] += _d.y
@@ -620,7 +620,7 @@ kc = kidB.matrix_world @ kidB.pose.bones['Spine01'].head
 GRIPLOCK = {}
 for side, ks in (('Left', 'Right'), ('Right', 'Left')):
     a0 = kidB.matrix_world @ kidB.pose.bones[ks + 'Arm'].head; a1 = kidB.matrix_world @ kidB.pose.bones[ks + 'ForeArm'].head
-    A = a0 + (a1 - a0) * 0.18; ax_ = (a1 - a0).normalized()
+    A = a0 + (a1 - a0) * 0.32; ax_ = (a1 - a0).normalized()
     out = A - kc; out = out - ax_ * out.dot(ax_); out.z = 0; out.normalize()
     hit = TK.ray_cast(A + out * 0.25, -out, 0.3)
     Sp, nS = (hit[0], hit[1]) if hit[0] is not None else (A + out * 0.03, out)
@@ -691,7 +691,7 @@ for it in range(4):
         for side in ('Left', 'Right'):
             ish_ = T_.map[side + 'Arm']; d = np.linalg.norm(tgh[side][i] - Ph[i, ish_]) - 0.95 * ARM_LEN
             need = max(need, d)
-        if need > 0: lean[i] = min(lean[i] + 1.6 * need / 0.45, math.radians(36)); short = max(short, need)
+        if need > 0: lean[i] = min(lean[i] + 1.6 * need / 0.45, math.radians(40)); short = max(short, need)
     lean = np.convolve(np.pad(lean, 6, mode='edge'), np.ones(13) / 13, mode='valid')
     print('HOLD lean pass', it, 'max lean deg', round(math.degrees(lean.max()), 1), 'reach short (m)', round(short, 3), flush=True)
 M_HB = M2.copy()                      # pose before the hug edits: every hold pass starts from it (no double lean)
@@ -734,6 +734,12 @@ def palm_gap(side, f):
     return cap_d(p, arm_cap(side))
 # ---- fingers: close each until it touches his arm (binary search, no overlap), every 4th frame, interpolated
 FVL = {s_: KG.finger_vertices(MOM_BODY, s_) for s_ in ('Left', 'Right')}
+_PLall = [list(pl.vertices) for pl in MOM_BODY.data.polygons]
+FPL = {}
+for s_ in FVL:
+    FPL[s_] = {}
+    for Fg, ids in FVL[s_].items():
+        st_ = set(ids); FPL[s_][Fg] = [pl for pl in _PLall if all(i in st_ for i in pl)]
 def finger_close(f):
     sc.frame_set(f); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
     TKf, _ = _tree_from(kidB_m[0], dg); res = {}
@@ -748,9 +754,9 @@ def finger_close(f):
                     if pb: pb.rotation_mode = 'QUATERNION'; pb.rotation_quaternion = Quaternion(CURL[pb.name], math.radians(ang * mid))
                 bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
                 e = MOM_BODY.evaluated_get(dg); m = e.to_mesh(); mw = MOM_BODY.matrix_world
-                ins = False; cap = arm_cap(side)
-                for vi in FVL[side][Fg][::2]:
-                    if cap_d(mw @ m.vertices[vi].co, cap) < -0.0005: ins = True; break
+                Vf = [mw @ v.co for v in m.vertices]
+                Tf = _BVH.FromPolygons(Vf, FPL[side][Fg]) if FPL[side][Fg] else None
+                ins = bool(Tf and TKf.overlap(Tf))
                 e.to_mesh_clear()
                 if ins: hi = mid
                 else: lo = mid
@@ -1039,6 +1045,7 @@ if os.environ.get('CHECK'):
             row['ovl_kidB_mom'] = ovl(Tk, Tnh); row['ovl_kidB_momhands'] = ovl(Tk, Tm) - row['ovl_kidB_mom']
         row['ovl_keys_mom'] = ovl(Tkey, Tm)            # intended contact while held (fist): small numbers = touching
         row['ovl_keys_croc'] = ovl(Tkey, Tc)           # intended only at the stab
+        row['ovl_keys_croc_out'] = 0 if f_in - 2 <= f <= f_out + 2 else row['ovl_keys_croc']
         row['ovl_kidA_croc'] = ovl(TkA, Tc)            # legs vs jaws/teeth
         Pk = pts(kidB_m)
         if Pk and Tm: row['kidB_in_mom'] = inside(Pk, Tm, 0.02)
@@ -1096,7 +1103,9 @@ if os.environ.get('CHECK'):
                 for Fg in ('Index', 'Middle', 'Ring', 'Pinky', 'Thumb'):
                     dd = [cap_d(mw @ m.vertices[vi].co, cap) for vi in FVL[side][Fg][::2]]
                     gap[side[0] + '_' + Fg] = round(max(0.0, min(dd)) * 100, 2)
-                    pen[side[0] + '_' + Fg] = round(max(0.0, -min(dd)) * 1000, 1)
+                    Vf = [mw @ v.co for v in m.vertices]
+                    Tf = BVHTree.FromPolygons(Vf, FPL[side][Fg]) if FPL[side][Fg] else None
+                    pen[side[0] + '_' + Fg] = len(TKf.overlap(Tf)) if Tf else 0          # triangles of this finger crossing his mesh
                 bn = GRIPLOCK[side][0]
                 HK0.setdefault(side, _kb(bn).inverted() @ pp)
                 rep.setdefault('hk_slide', {}).setdefault(side, []).append(round((_kb(bn) @ HK0[side] - pp).length * 100, 2))

@@ -19,7 +19,7 @@ CHK = [
  ('kid x mom overlaps', 'ovl_kidB_mom', lambda v: v > 0),
  ('kid legs x jaws/teeth', 'ovl_kidA_croc', lambda v: v > 0),
  ('keys x mom (nothing through the hand)', 'ovl_keys_mom', lambda v: v > 0),
- ('keys x croc (only at the stab)', 'ovl_keys_croc', lambda v: v > 0),
+ ('keys x croc (allowed only in the stab, frames in stab_window)', 'ovl_keys_croc_out', lambda v: v > 0),
  ('eyes off target > 8 deg', 'eye_err_deg', lambda v: v > 8),
  ('head tilted sideways > 4 deg', 'head_roll_deg', lambda v: abs(v) > 4),
  ('head > 40 deg away from target', 'head_err_deg', lambda v: v > 40),
@@ -48,7 +48,7 @@ print('%-44s %4d runs  %s' % ('croc static 3+ frames in a row', len(runs(st, 3))
 print('%-44s %4d runs  %s' % ('croc stiff (one bone) 12+ frames', len(runs(sf, 12)), runs(sf, 12)[:10]))
 # research F9: mom's hands on the kid (only frames of the hold window carry these keys)
 for name, k, bad in (('hand->kid gap > 1 cm (fingertips/palm)', 'hk_gap_cm', lambda v: max(v.values()) > 1.0),
-                     ('fingers inside the kid > 3 mm', 'hk_pen_mm', lambda v: max(v.values()) > 3.0)):
+                     ('fingers crossing the kid mesh (triangles)', 'hk_pen_mm', lambda v: max(v.values()) > 0)):
     fr = [x['f'] for x in F if k in x and bad(x[k])]; n_ = sum(1 for x in F if k in x)
     print('%-44s %4d bad of %d  frames: %s' % (name, len(fr), n_, rng(fr)[:160]))
 sl = r.get('hk_slide_cm')
