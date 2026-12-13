@@ -526,6 +526,9 @@ _d = KID_END - Vector((float(rB.hips[_iN][0]), float(rB.hips[_iN][1])))
 rB.hips[:, 0] += _d.x; rB.hips[:, 1] += _d.y
 print('KID END', KID_END, 'shift', _d, 'front knee', _front, flush=True)
 for o in kidB_m: o.hide_render = False
+# getting up from the floor: the raw clip's hand/foot shake a little (jitter scan) - light gaussian smoothing, re-orthonormalised
+_Mf = mocap.smooth(rB.M.reshape(len(rB.M), -1), 1.3).reshape(rB.M.shape)
+_U, _, _Vt = np.linalg.svd(_Mf); rB.M = _U @ _Vt
 rB.hips = floor_fix(kidB, kidB_m, rB.hips, fB, 'kidB')
 kidB.animation_data.action = mocap.write_action(rB.T, rB.M, rB.hips, fB, 'kidB_fix')
 try:
@@ -943,7 +946,7 @@ THIGHV = {s_: set(i for i, n in _dom.items() if n.startswith(s_ + 'UpLeg')) for 
 HANDV = {s_: [i for i, n in _dom.items() if n.startswith(s_ + 'Hand') or n.startswith(s_ + 'ForeArm')][::2] for s_ in ('Left', 'Right')}   # forearm too: it rests across the thigh as she goes down
 FOREARMSET = {s_: set(i for i, n in _dom.items() if n.startswith(s_ + 'ForeArm')) for s_ in ('Left', 'Right')}
 _M2base = M2.copy(); LIFT = {'Left': np.zeros(N), 'Right': np.zeros(N)}; EOUT = {'Left': np.zeros(N), 'Right': np.zeros(N)}
-_fa = int(marks[5][0]) + int(1.1 * FPS) - 14; _fb = F(T_WELCOME - 0.4)      # after this the hands reach for him (hold_pass arcs them over the thighs)
+_fa = int(marks[5][0]) + int(1.1 * FPS) - 14; _fb = F(T_WELCOME - 0.4) + 5    # after this the hands reach for him (hold_pass arcs them over the thighs)
 for _it in range(7):
     M2 = hands_on_thighs(_M2base.copy(), LIFT, EOUT); write_mom(M2)
     D_, DF_ = _hand_in_thigh(_fa, _fb)
@@ -957,7 +960,7 @@ for _it in range(7):
             sm = np.maximum(sm, np.roll(add, k) * (1 - k / 5)); sm = np.maximum(sm, np.roll(add, -k) * (1 - k / 5))
         EOUT[s_] += sm
     for s_ in LIFT:
-        add = np.where(D_[s_] > 0, D_[s_] + 0.003, 0.0); sm = add.copy()
+        add = np.where(D_[s_] > 0, D_[s_] + 0.006, 0.0); sm = add.copy()
         for k in (1, 2, 3):                                           # spread a little over the neighbouring frames (no pops)
             sm = np.maximum(sm, np.roll(add, k) * (1 - k / 4)); sm = np.maximum(sm, np.roll(add, -k) * (1 - k / 4))
         LIFT[s_] += sm
@@ -1142,7 +1145,7 @@ def _measure_fit(frames):
                 if dh.dot(fwd3) < 0: dh -= fwd3 * dh.dot(fwd3)
                 if dh.dot(lat3) < 0 and dh.dot(fwd3) < 1e-3: dh = lat3.copy()
                 dh = dh.normalized() if dh.length > 1e-6 else lat3
-                E[side][f] = np.array(dh * a3)
+                E[side][f] = np.array(dh * a3 * 1.5)
                 W[side][f] = W[side].get(f, np.zeros(3)) + np.array(dh * a3 * 0.6)   # the lower forearm by her hip: the hand moves out a little too
             if a2f > 0:
                 E[side][f] = E[side].get(f, np.zeros(3)) + np.array(d2f * a2f)
@@ -1593,7 +1596,7 @@ if os.environ.get('OVLDBG'):
     sys.stdout.flush(); os._exit(0)
 # ------------------------------------------------------------------ keys drop: let go as her hand opens, fall (gravity), land flat on the mud
 def _drop_keys():
-    FREL = F_KDROP + 2        # the fingers open first (F_KDROP-1 .. +2), then the keys fall out of the open hand
+    FREL = F_KDROP + 3        # the fingers open first (F_KDROP-1 .. +2), then the keys fall out of the open hand
     kc = keys.constraints[0]
     sc.frame_set(FREL - 1); pa = keys.matrix_world.translation.copy()
     sc.frame_set(FREL + 1); pb = keys.matrix_world.translation.copy()
@@ -1617,7 +1620,7 @@ def _drop_keys():
     # they leave the open palm (away from it), not through it: a small push straight off the palm
     _hb = mom.pose.bones['RightHand']; _h0 = mom.matrix_world @ _hb.head; _h1 = mom.matrix_world @ _hb.tail
     _ax = (_h1 - _h0).normalized(); _off = loc0 - _h0; _off -= _ax * _off.dot(_ax)
-    if _off.length > 1e-4: v0 = v0 + _off.normalized() * float(os.environ.get('KEYSEP', '1.2'))
+    if _off.length > 1e-4: v0 = v0 + _off.normalized() * float(os.environ.get('KEYSEP', '1.5'))
     h0 = max(loc0.z - zf, 0.0)
     t_fall = (v0.z + math.sqrt(v0.z * v0.z + 2 * 9.81 * h0)) / 9.81; nf = max(2, int(math.ceil(t_fall * FPS)))
     for i in range(nf + 1):
