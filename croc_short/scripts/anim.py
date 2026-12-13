@@ -297,7 +297,7 @@ def _ax(rig, bone, want):
 H_FWD = _ax(mom, 'Head', (0, -1, 0)); H_UP = _ax(mom, 'Head', (0, 0, 1)); H_SIDE = 3 - H_FWD[0] - H_UP[0]
 E_FWD = _ax(mom, 'eye.L', (0, -1, 0))
 print('MOM AXES head fwd', H_FWD, 'up', H_UP, 'side', H_SIDE, 'eye', E_FWD, flush=True)
-MOM_STOP = Vector((1.60, 1.13 + float(os.environ.get('MOMDY', '0.1'))))          # beside the croc's neck, facing it (-Y)
+MOM_STOP = Vector((1.60, 1.13 + float(os.environ.get('MOMDY', '0.22'))))          # beside the croc's neck, facing it (-Y)
 def mom_seq():
     q = mocap.Sequence(fps=FPS)
     q.add('run_to_stop', start=0.0, end=1.75)                       # runs in
@@ -892,7 +892,7 @@ def hands_on_thighs(M2, LIFT=None, EOUT=None):
                 up_o = np.array([0, 0, 1.0]) - thn_o * thn_o[2]; up_o /= np.linalg.norm(up_o)
                 lat_o = P[i, iu] - P[i, T_.map[ot + 'UpLeg']]; lat_o -= thn_o * lat_o.dot(thn_o) + up_o * lat_o.dot(up_o)
                 lat_o = lat_o / max(np.linalg.norm(lat_o), 1e-6)
-                spot_o = P[i, T_.map[ot + 'UpLeg']] + th_o * 0.78 + up_o * lift_ + lat_o * 0.05
+                spot_o = P[i, T_.map[ot + 'UpLeg']] + th_o * 0.78 + up_o * lift_ + lat_o * 0.075
                 spot = spot * (1 - sb) + spot_o * sb
                 thn = thn * (1 - sb) + thn_o * sb; thn /= np.linalg.norm(thn)
                 up_ = np.array([0, 0, 1.0]) - thn * thn[2]; up_ /= np.linalg.norm(up_)
@@ -1018,8 +1018,14 @@ def _measure_fit(frames):
             a3, d3 = _need(Tt, [V[i] for i in FOREV[side]])             # forearm vs her torso: swing the elbow out to her SIDE (never behind her)
             if a3 > 0:
                 lat3 = (mom.matrix_world @ mom.pose.bones['RightUpLeg'].head) - (mom.matrix_world @ mom.pose.bones['LeftUpLeg'].head); lat3.z = 0; lat3.normalize()
+                fwd3 = Vector((0, 0, 1)).cross(lat3).normalized()            # her front (right x up)
+                dh = Vector((d3.x, d3.y, 0.0))
                 if side == 'Left': lat3 = -lat3
-                E[side][f] = np.array(lat3 * a3)
+                # out of her body sideways or forwards (an arm across her front moves forward) - never backwards behind her
+                if dh.dot(fwd3) < 0: dh -= fwd3 * dh.dot(fwd3)
+                if dh.dot(lat3) < 0 and dh.dot(fwd3) < 1e-3: dh = lat3.copy()
+                dh = dh.normalized() if dh.length > 1e-6 else lat3
+                E[side][f] = np.array(dh * a3)
     return W, E
 FIT_FR = [f for f in range(1, HOLD_R0 - 10)]
 _Pb = mocap.target_fk(T_, M2, resM.hips); _M2fit = M2.copy()
