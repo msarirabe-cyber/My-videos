@@ -9,5 +9,7 @@
 - Mom: cast woman built with MPFB2 / MakeHuman (makehumancommunity.org), all parts CC0 (MakeHuman system assets: Data Collection AB, Joel Palmius, Jonas Hauquier).
   Modified: outfit "casual", facial expressions keyed.
 - Motion capture: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), created with funding from NSF EIA-0196217.
-- Car keys, riverbank, water, sky, sound effects and music: made for this video (procedural / synthesised).
+- Car keys: "Lost Car Keys (TLOU inspired)" (https://skfb.ly/6TyUS) by DC_knights is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
+  Modified: scaled to ~8 cm, damaged normal/occlusion maps dropped, ring given a plain metal material.
+- Riverbank, water, sky, sound effects and music: made for this video (procedural / synthesised).
 - Voice: the channel owner's own ElevenLabs recording.
