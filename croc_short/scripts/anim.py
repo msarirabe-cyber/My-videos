@@ -77,7 +77,11 @@ def croc_pose(t):
     for i, bn in enumerate(['hara', 'mune'] + ['sippo0%d' % k for k in range(1, 7)]):
         zl, _ = zaxis_local(B[bn])
         amp = math.radians(2.5 + 9 * mad) * (1.0 if bn.startswith('sippo') else 0.5)
-        B[bn].rotation_quaternion = Quaternion(zl, amp * math.sin(t * 2 * math.pi * (0.5 + 1.1 * mad) - i * 0.6))
+        q = Quaternion(zl, amp * math.sin(t * 2 * math.pi * (0.5 + 1.1 * mad) - i * 0.6))
+        if bn in ('hara', 'mune'):          # slow breathing, one breath every ~2.6 s (YT_RESEARCH G4)
+            _, yl = zaxis_local(B[bn])
+            q = q @ Quaternion(yl.cross(zl).normalized(), math.radians(1.2 if bn == 'hara' else 0.7) * math.sin(t * 2 * math.pi / 2.6))
+        B[bn].rotation_quaternion = q
     # retreat into the river after letting go: backs off, turns, sinks
     r = smooth(t, T_PUNCT + 0.9, T_PUNCT + 4.6)
     yaw = math.radians(-28) * r
@@ -190,6 +194,7 @@ fs = int(marks[1][0] + 10)
 d = Vector((MOM_STOP.x - resM.hips[fs][0], MOM_STOP.y - resM.hips[fs][1]))
 resM = mocap.apply(mom, mom_seq(), start_frame=1, at=(MOM_STOP.x + d.x, MOM_STOP.y + 3.2 + d.y), heading=0)
 resM.M = S.rb_lean(resM.T, resM.M, 8.0)          # Rocketbox rest-pose calibration (trunk otherwise leans back)
+resM.M = S.rb_knees(resM.T, resM.M, resM.hips)   # knees bend forward (rest legs are hyper-extended)
 mom.animation_data.action = mocap.write_action(resM.T, resM.M, resM.hips, 1, 'mom_lean')
 MOM_END = Vector(resM.hips[-1][:2])
 
@@ -201,14 +206,14 @@ def floor_fix(arm, objs, hips, f0, label):
         for o in objs:
             if o.type != 'MESH' or o.hide_render: continue
             e = o.evaluated_get(dg); m = e.to_mesh(); mw = o.matrix_world
-            for k in range(0, len(m.vertices), 5):
+            for k in range(0, len(m.vertices), 1):
                 z = (mw @ m.vertices[k].co).z
                 if z < lo: lo = z
             e.to_mesh_clear()
         lows.append(lo)
     c = -np.array(lows)
-    n = len(c); med = np.array([np.median(c[max(0, i - 7):i + 8]) for i in range(n)])
-    sm = np.array([med[max(0, i - 4):i + 5].mean() for i in range(n)])
+    n = len(c); med = np.array([np.median(c[max(0, i - 2):i + 3]) for i in range(n)])
+    sm = np.array([med[max(0, i - 1):i + 2].mean() for i in range(n)])
     hips[:, 2] += sm
     print('FLOORFIX', label, 'corr cm min/max', round(sm.min() * 100, 1), round(sm.max() * 100, 1), flush=True)
     return hips
@@ -272,23 +277,25 @@ def write_mom(M2):
     def sc_(p, k): return {a: b * k for a, b in X.PRESETS[p].items()}
     # face acting on the story beats (research: change 2-4 frames BEFORE the beat, brows/eyes lead,
     # 4-8 frame transitions, hold with tiny drift, blink on the change, no blinks at peak fear / the stare)
-    W_ = lambda **k: k
-    worry = W_(brows_inner_up=0.9, eyes_wide=0.7, brows_up=0.4, jaw_open=0.25)
-    fear = W_(brows_up=1.1, brows_inner_up=0.6, eyes_wide=1.1, jaw_open=0.55, viseme_O=0.25)
-    effort = W_(brows_down=0.9, squint=0.35, lips_press=0.9, frown=0.3)
-    determ = W_(brows_down=0.6, squint=0.25, lips_press=0.6)
-    strike = W_(brows_down=1.0, squint=0.5, lips_press=0.4, jaw_open=0.2, sneer=0.2)
-    concern = W_(brows_inner_up=1.0, frown=0.35, jaw_open=0.15)
-    relief = W_(smile=0.65, cheeks_up=0.3, brows_inner_up=0.35)
-    def amp(e, k): return {a: b * k for a, b in e.items()}
-    K = float(os.environ.get('FACEK', '1.6'))
-    worry, fear, effort, determ, strike, concern, relief = (amp(e, K) for e in (worry, fear, effort, determ, strike, concern, relief))
+    # YT_RESEARCH.md section A: raw ARKit values, peaks 0.8-1.0, held; every shape keyed at every beat (zeros too)
+    def P_(**k): return k
+    def LR(n, v): return {n + 'Left': v, n + 'Right': v}
+    fear = P_(BrowInnerUp=1.0, JawOpen=0.3, **LR('BrowOuterUp', 0.6), **LR('EyeWide', 1.0), **LR('MouthStretch', 0.9), **LR('MouthFrown', 0.5),
+              **LR('MouthLowerDown', 0.5), **LR('NoseSneer', 0.3))
+    effort = P_(JawForward=0.2, **LR('BrowDown', 0.9), **LR('EyeSquint', 0.15), **LR('EyeWide', 0.3), **LR('MouthPress', 0.9), **LR('NoseSneer', 0.45))
+    worry = P_(BrowInnerUp=0.9, JawOpen=0.15, **LR('EyeWide', 0.6), **LR('MouthFrown', 0.45), **LR('MouthStretch', 0.35))
+    determ = P_(**LR('BrowDown', 0.7), **LR('MouthPress', 0.7), **LR('EyeSquint', 0.1), **LR('EyeWide', 0.3))
+    strike = P_(JawForward=0.3, MouthRollLower=0.6, **LR('BrowDown', 1.0), **LR('NoseSneer', 0.7), **LR('EyeWide', 0.6))
+    concern = P_(BrowInnerUp=1.0, JawOpen=0.1, **LR('MouthFrown', 0.5), **LR('EyeWide', 0.3))
+    relief = P_(BrowInnerUp=0.3, **LR('MouthSmile', 0.9), **LR('CheekSquint', 0.7), **LR('EyeSquint', 0.4))
+    smile_end = P_(BrowInnerUp=0.2, **LR('MouthSmile', 1.0), **LR('CheekSquint', 0.7), **LR('EyeSquint', 0.4))
     def mix(a, b, w):
         ks = set(a) | set(b); return {k: a.get(k, 0) * (1 - w) + b.get(k, 0) * w for k in ks}
-    TL = [(0.0, fear), (0.5, fear), (T_BODY - 0.45, effort), (T_MAD - 0.1, effort),
-          (T_MAD + 0.1, mix(effort, worry, 0.6)), (5.2, worry), (T_SHARP - 0.25, determ), (T_KEYS + 0.3, determ),
-          (T_GOUGE - 0.1, strike), (T_PUNCT + 0.25, strike), (T_REL + 0.1, concern), (T_ONLY, concern),
-          (T_THICK, mix(concern, relief, 0.25)), (T_WELCOME - 0.12, relief), (DUR, W_(smile=0.75 * K, cheeks_up=0.35 * K, brows_inner_up=0.2 * K))]
+    def drift(e, k=0.95): return {a_: b_ * k for a_, b_ in e.items()}       # alive inside a hold, not frozen
+    TL = [(0.0, fear), (0.5, drift(fear)), (T_BODY - 0.45, effort), (T_MAD - 0.1, drift(effort)),
+          (T_MAD + 0.1, mix(effort, worry, 0.6)), (5.2, worry), (T_SHARP - 0.25, determ), (T_KEYS + 0.3, drift(determ)),
+          (T_GOUGE - 0.1, strike), (T_PUNCT + 0.25, drift(strike)), (T_REL + 0.1, concern), (T_ONLY, drift(concern)),
+          (T_THICK, mix(concern, relief, 0.25)), (T_WELCOME - 0.12, relief), (DUR, smile_end)]
     for t, e in TL:
         RF.key(MOM_BODY, e, max(1, F(t)))
     for t in (T_BODY - 0.5, T_SHARP - 0.3, T_REL + 0.05, T_ONLY + 0.6, T_WELCOME - 0.15, 15.6):   # blinks on the changes
@@ -690,7 +697,7 @@ if os.environ.get('CHECK'):
     for nm, arm, res in (('mom', mom, resM), ('kidB', kidB, rB)):
         try:
             r = mocap.check(arm, res, obstacles=(), every=3, verbose=False)
-            rep[nm + '_mocap'] = {k: (v if k == 'slide_cm' else {kk: (vv[:2] if isinstance(vv, tuple) else len(vv)) for kk, vv in v.items()} if isinstance(v, dict) else len(v)) for k, v in r.items()}
+            rep[nm + '_mocap'] = {k: (v if k == 'slide_cm' else {kk: ((vv[0], round(vv[1], 1), '%d-%d' % (vv[2][0], vv[2][-1])) if isinstance(vv, tuple) else len(vv)) for kk, vv in v.items()} if isinstance(v, dict) else len(v)) for k, v in r.items()}
         except Exception as ex:
             rep[nm + '_mocap'] = 'error %r' % ex
     def floor_z(x, y): return 0.0 if y > -0.4 else -0.14 * (-0.4 - y)
@@ -719,6 +726,19 @@ if os.environ.get('CHECK'):
     def ovl(Ta, Tb):
         return len(Ta.overlap(Tb)) if (Ta and Tb) else 0
     EVERY = int(os.environ.get('EVERY', '2'))
+    FVR = KG.finger_vertices(MOM_BODY, 'Right')
+    # mesh self-intersection groups on mom (research E3): dominant bone of each vertex
+    _vg = {g.index: g.name for g in MOM_BODY.vertex_groups}; GRP = {}
+    for v in MOM_BODY.data.vertices:
+        if not v.groups: continue
+        nm_ = _vg.get(max(v.groups, key=lambda x: x.weight).group, '')
+        for gname, pref in (('l_hand', 'LeftHand'), ('r_hand', 'RightHand'), ('l_thigh', 'LeftUpLeg'), ('r_thigh', 'RightUpLeg'),
+                            ('l_forearm', 'LeftForeArm'), ('r_forearm', 'RightForeArm'), ('torso', 'Spine')):
+            if nm_.startswith(pref): GRP.setdefault(gname, set()).add(v.index)
+    SELF_PAIRS = (('l_hand', 'l_thigh'), ('r_hand', 'r_thigh'), ('l_thigh', 'r_thigh'), ('l_forearm', 'torso'), ('r_forearm', 'torso'),
+                  ('l_hand', 'r_hand'))
+    croc_prev = None; croc_static = []
+    sc.frame_set(1); rep['heights_m'] = {'mom_rest': 1.70, 'kidB': 0.82}
     for f in range(1, N + 1, EVERY):
         sc.frame_set(f); bpy.context.view_layer.update(); row = {'f': f}
         Tc = tree(croc_m); Tm = tree([o for o in mom_objs if 'hair' not in o.name.lower()])
@@ -749,10 +769,34 @@ if os.environ.get('CHECK'):
         mh = (mom.matrix_world @ mom.pose.bones['Head'].matrix).to_3x3()
         row['head_roll_deg'] = round(math.degrees(math.asin(max(-1, min(1, mh.col[H_SIDE].normalized().z)))), 1)
         row['head_err_deg'] = round(math.degrees((mh.col[H_FWD[0]].normalized() * H_FWD[1]).angle((raw[f - 1] - (mom.matrix_world @ mom.pose.bones['Head'].head)).normalized())), 1)
-        # keys in the fist: distance from the fob centre to the palm (hand bone mid)
-        if not keys.hide_render:
-            hb_ = mom.pose.bones['RightHand']; palm = mom.matrix_world @ ((hb_.head + hb_.tail) / 2)
-            row['keys_fob_palm_cm'] = round((keys.matrix_world.translation - palm).length * 100, 1)
+        # keys held: gap from each finger's skin to the keys (0-3 mm = touching) - UPDATES: hands holding 0-3 mm
+        if not keys.hide_render and Tkey:
+            dg = bpy.context.evaluated_depsgraph_get(); e = MOM_BODY.evaluated_get(dg); m = e.to_mesh(); mw = MOM_BODY.matrix_world
+            row['keys_finger_gap_mm'] = {Fg: round(min(Tkey.find_nearest(mw @ m.vertices[i].co, 0.2)[3] or 0.2 for i in ids[::2]) * 1000, 1) for Fg, ids in FVR.items()}
+            e.to_mesh_clear()
+        # bone positions for the jitter scan (scan_report: frame-to-frame acceleration)
+        row['jit'] = {nm + ':' + b: [round(v, 4) for v in (ob.matrix_world @ ob.pose.bones[b].head)] for nm, ob, bs in
+                      (('mom', mom, ('Head', 'LeftHand', 'RightHand', 'LeftFoot', 'RightFoot')), ('kidB', kidB, ('Head', 'LeftHand', 'RightHand', 'LeftFoot', 'RightFoot')))
+                      for b in bs if b in ob.pose.bones}
+        # mom self-intersection (mesh, per body-part group)
+        dg = bpy.context.evaluated_depsgraph_get(); e = MOM_BODY.evaluated_get(dg); m = e.to_mesh(); mw = MOM_BODY.matrix_world
+        V = [mw @ v.co for v in m.vertices]; PL = [list(pl.vertices) for pl in m.polygons]; e.to_mesh_clear()
+        trees = {}
+        for g, ids in GRP.items():
+            pls = [pl for pl in PL if all(i in ids for i in pl)]
+            if pls:
+                used = sorted({i for pl in pls for i in pl}); mp = {i: k for k, i in enumerate(used)}
+                trees[g] = BVHTree.FromPolygons([V[i] for i in used], [[mp[i] for i in pl] for pl in pls])
+        row['self_ovl'] = {a_ + ' x ' + b_: len(trees[a_].overlap(trees[b_])) for a_, b_ in SELF_PAIRS if a_ in trees and b_ in trees}
+        # croc never still (research G8): largest bone change since the last frame
+        cur = {b.name: b.matrix.copy() for b in croc.pose.bones}; cur['_root'] = croc.matrix_world.copy()
+        if croc_prev is not None and EVERY == 1:
+            dmax = max((cur[k].translation - croc_prev[k].translation).length * 100 for k in cur)
+            amax = max(math.degrees(cur[k].to_quaternion().rotation_difference(croc_prev[k].to_quaternion()).angle) for k in cur)
+            row['croc_motion'] = [round(dmax, 3), round(amax, 3)]
+        croc_prev = cur
+        # face: summed shape-key values (research E4: the face must change between beats)
+        row['face_sum'] = round(sum(k.value for k in MOM_BODY.data.shape_keys.key_blocks if k.name.startswith('AK_')), 3)
         rows.append(row)
     # face timeline at the beats (weights of the face controls keyed on mom)
     rep['face_beats'] = {'%.2f' % t: n for t, n in ((0.0, 'fear'), (T_BODY, 'effort'), (T_MAD + 0.1, 'effort+worry'), (5.2, 'worry'),

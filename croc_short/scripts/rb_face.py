@@ -19,6 +19,10 @@ C = {   # control -> [(shape key suffix, weight per 1.0 of the control)]
     'blink': [('EyeBlinkLeft', 1.0), ('EyeBlinkRight', 1.0)],
 }
 _ALL = sorted({s for v in C.values() for s, _ in v})
+ARKIT = ['BrowDownLeft', 'BrowDownRight', 'BrowInnerUp', 'BrowOuterUpLeft', 'BrowOuterUpRight', 'CheekSquintLeft', 'CheekSquintRight',
+         'EyeSquintLeft', 'EyeSquintRight', 'EyeWideLeft', 'EyeWideRight', 'JawForward', 'JawOpen', 'MouthFrownLeft', 'MouthFrownRight',
+         'MouthFunnel', 'MouthLowerDownLeft', 'MouthLowerDownRight', 'MouthPressLeft', 'MouthPressRight', 'MouthRollLower',
+         'MouthSmileLeft', 'MouthSmileRight', 'MouthStretchLeft', 'MouthStretchRight', 'NoseSneerLeft', 'NoseSneerRight']
 
 
 def _keys(mesh):
@@ -31,10 +35,14 @@ def _keys(mesh):
 
 
 def weights(expr):
-    out = {s: 0.0 for s in _ALL}
+    """controls (C) or raw ARKit names (e.g. 'MouthStretchLeft'); every known shape is returned (zeros included)"""
+    out = {s: 0.0 for s in _ALL + ARKIT}
     for c, v in expr.items():
-        for s, w in C.get(c, []):
-            out[s] = out.get(s, 0.0) + v * w
+        if c in C:
+            for s, w in C[c]:
+                out[s] = out.get(s, 0.0) + v * w
+        else:
+            out[c] = out.get(c, 0.0) + v
     return {s: max(0.0, min(1.0, v)) for s, v in out.items()}
 
 
@@ -46,8 +54,8 @@ def key(mesh, expr, frame, skip=('EyeBlinkLeft', 'EyeBlinkRight')):
 
 
 def blink(mesh, frame):
-    """about 2 frames closing, 3 opening (research note)"""
+    """closes in 2 frames, held 1, opens over 4 (YT_RESEARCH A7)"""
     K = _keys(mesh)
     for s in ('EyeBlinkLeft', 'EyeBlinkRight'):
-        for f, v in ((frame - 2, 0.0), (frame, 1.0), (frame + 3, 0.0)):
+        for f, v in ((frame - 2, 0.0), (frame, 1.0), (frame + 1, 1.0), (frame + 5, 0.0)):
             K[s].value = v; K[s].keyframe_insert('value', frame=f)

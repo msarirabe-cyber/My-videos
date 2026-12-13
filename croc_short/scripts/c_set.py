@@ -405,3 +405,26 @@ def rb_lean(T, M, deg=8.0):
         Rf = np.eye(3) + math.sin(a) * K + (1 - math.cos(a)) * K @ K
         for i in up: M[f, i] = Rf @ M[f, i]
     return M
+
+
+def rb_knees(T, M, hips):
+    """Rocketbox rest legs are slightly hyper-extended, so retargeted knees bend backwards a few degrees.
+    Re-solve each leg (two-bone IK) to the SAME ankle position with the knee pole pointing forward
+    (towards the toes): feet stay exactly where they were, knees bend the human way."""
+    P = mocap.target_fk(T, M, hips)
+    M = M.copy()
+    for s in ('Left', 'Right'):
+        iu, il, ia = T.map[s + 'UpLeg'], T.map[s + 'Leg'], T.map[s + 'Foot']
+        hp, kn, an = P[:, iu], P[:, il], P[:, ia]
+        toe = P[:, T.map[s + 'ToeBase']] if s + 'ToeBase' in T.map else an + np.array([0, -0.1, 0])
+        fwd = toe - an; fwd[:, 2] = 0; fwd /= np.linalg.norm(fwd, axis=-1, keepdims=True) + 1e-9
+        pole = kn + fwd * 0.5
+        new_k, new_a = mocap.two_bone_ik(hp, kn, an, an, pole)
+        R1 = mocap.swing(kn - hp, new_k - hp)
+        kn1 = hp + np.einsum('fij,fj->fi', R1, kn - hp)
+        an1 = kn1 + np.einsum('fij,fj->fi', R1, an - kn)
+        R2 = mocap.swing(an1 - kn1, new_a - kn1)
+        M[:, iu] = R1 @ M[:, iu]
+        M[:, il] = R2 @ R1 @ M[:, il]
+        P = mocap.target_fk(T, M, hips)
+    return M
