@@ -101,6 +101,31 @@ croc.animation_data.action = None
 croc.rotation_mode = 'XYZ'
 key_croc()
 bpy.context.view_layer.update()
+def croc_on_mud():
+    """the croc rests ON the mud: per frame lowest point vs the bank (flat, then sloping to the river) -> raise only, smoothed.
+    Fades out once it slides into the water (sinking there is meant)."""
+    gz = lambda x, y: 0.0 if y > -0.4 else -0.14 * (-0.4 - y)
+    f_w = F(T_PUNCT + 2.5); raise_ = np.zeros(N)
+    for f in range(1, min(N, f_w + 20) + 1):
+        sc.frame_set(f); dg = bpy.context.evaluated_depsgraph_get(); lo = 9.0
+        for o in croc_m:
+            e = o.evaluated_get(dg); m = e.to_mesh(); mw = o.matrix_world
+            for k in range(0, len(m.vertices), 5):
+                p_ = mw @ m.vertices[k].co; lo = min(lo, p_.z - gz(p_.x, p_.y))
+            e.to_mesh_clear()
+        raise_[f - 1] = max(0.0, 0.004 - lo)
+    kk = 3; pad = np.concatenate([np.zeros(kk), raise_, np.zeros(kk)])
+    r_ = np.max([pad[i:i + N] for i in range(2 * kk + 1)], axis=0)
+    r_ = np.convolve(np.pad(r_, 3, mode='edge'), np.ones(7) / 7, mode='valid')
+    fc = croc.animation_data.action.fcurves.find('location', index=2)
+    for f in range(1, N + 1):
+        w = 1.0 - smooth(f, f_w, f_w + 20)
+        if r_[f - 1] * w <= 0: continue
+        kp = [k for k in fc.keyframe_points if int(round(k.co[0])) == f]
+        if kp: kp[0].co[1] += float(r_[f - 1] * w); kp[0].handle_left[1] += float(r_[f - 1] * w); kp[0].handle_right[1] += float(r_[f - 1] * w)
+    fc.update(); bpy.context.view_layer.update()
+    print('CROC on mud: max raise cm', round(float(r_.max()) * 100, 1), 'frames raised', int((r_ > 0).sum()), flush=True)
+croc_on_mud()
 
 # eye point in the 'atama' bone frame: the yellow eye texture sits at (1.62, +-0.10, 0.781) on the rest croc
 # (found from the head texture's eye pixels -> mesh faces; probe in scratch eye2.py)
@@ -195,18 +220,18 @@ d = Vector((MOM_STOP.x - resM.hips[fs][0], MOM_STOP.y - resM.hips[fs][1]))
 resM = mocap.apply(mom, mom_seq(), start_frame=1, at=(MOM_STOP.x + d.x, MOM_STOP.y + 3.2 + d.y), heading=0)
 resM.M = S.rb_lean(resM.T, resM.M, 8.0)          # Rocketbox rest-pose calibration (trunk otherwise leans back)
 resM.M = S.rb_knees(resM.T, resM.M, resM.hips)   # knees bend forward (rest legs are hyper-extended)
-def calm_left_arm(T, M, marks):
+def calm_left_arm(T, M, marks, side='Left', a=None, b=None):
     """pay_handover's actor holds a wallet at his chest with the LEFT hand: on her that fist sinks into her chest.
     Her left arm only needs to hang relaxed while the right hand gets the keys: copy the left arm (relative to its
     parent) from the calm idle_still frames, blended in/out over 10 frames."""
-    root = T.map['LeftShoulder']; arm = []
+    root = T.map[side + 'Shoulder']; arm = []
     for i in T.order:
         j = i
         while j >= 0 and j != root: j = T.parent[j]
         if j == root: arm.append(i)
     fi = int((marks[3][0] + marks[3][1]) / 2)
     rel = {i: M[fi, T.parent[i]].T @ M[fi, i] for i in arm}
-    a, b = int(marks[2][0]), int(marks[3][0]) + 6
+    if a is None: a, b = int(marks[2][0]), int(marks[3][0]) + 6
     M = M.copy()
     from scipy.spatial.transform import Rotation as _R, Slerp as _Sl
     for f in range(max(0, a - 10), min(len(M), b + 1)):
@@ -216,9 +241,11 @@ def calm_left_arm(T, M, marks):
             tgt = M[f, T.parent[i]] @ rel[i]
             if w >= 1.0: M[f, i] = tgt; continue
             sl = _Sl([0, 1], _R.from_matrix([M[f, i], tgt])); M[f, i] = sl([w]).as_matrix()[0]
-    print('LEFT ARM calm over frames', a, b, 'from idle frame', fi, flush=True)
+    print(side.upper(), 'ARM calm over frames', a, b, 'from idle frame', fi, flush=True)
     return M
 resM.M = calm_left_arm(resM.T, resM.M, marks)
+# kneel clip: the actor's right hand goes up to comfort someone's face - on her it's a pinched hand by her own face. Hang it until she reaches for him.
+resM.M = calm_left_arm(resM.T, resM.M, marks, 'Right', int(marks[5][0]) + 6, len(resM.M) + 20)
 def true_kneel(T, M, hips, marks):
     """The CMU kneel lands on the Rocketbox body as a low lunge: back knee ~35 cm up, leg out to the side.
     A real one-knee kneel: back thigh almost vertical, knee ON the ground under/just behind the hip, shin flat
@@ -707,7 +734,7 @@ kc = kidB.matrix_world @ kidB.pose.bones['Spine01'].head
 GRIPLOCK = {}
 for side, ks in (('Left', 'Right'), ('Right', 'Left')):
     a0 = kidB.matrix_world @ kidB.pose.bones[ks + 'Arm'].head; a1 = kidB.matrix_world @ kidB.pose.bones[ks + 'ForeArm'].head
-    A = a0 + (a1 - a0) * 0.32; ax_ = (a1 - a0).normalized()
+    A = a0 + (a1 - a0) * float(os.environ.get('GRIPF', '0.55')); ax_ = (a1 - a0).normalized()   # lower on the arm: her forearms stay under his big head
     out = A - kc; out = out - ax_ * out.dot(ax_); out.z = 0; out.normalize()
     hit = TK.ray_cast(A + out * 0.25, -out, 0.3)
     Sp, nS = (hit[0], hit[1]) if hit[0] is not None else (A + out * 0.03, out)
@@ -734,9 +761,11 @@ def lock_target(side, f):
     return Mb @ Sl, (Mb.to_3x3() @ nl).normalized(), (Mb.to_3x3() @ al).normalized()
 LOCK = {s_: {f: lock_target(s_, f) for f in range(HOLD_R0, N + 1)} for s_ in ('Left', 'Right')}
 kfw = (kc - (mom.matrix_world @ mom.pose.bones['Hips'].head)); kfw.z = 0; kfw.normalize()   # mom -> kid
+HPOLE = {}
 HCORR = {'Left': {}, 'Right': {}}; HROT = {'Left': {}, 'Right': {}}; HRH = {'Left': {}, 'Right': {}}
 def hold_pass(M, lean):
     M = M.copy(); P = mocap.target_fk(T_, M, resM.hips)
+    HPOLE.update({'Right': np.zeros((len(M), 3)), 'Left': np.zeros((len(M), 3))})
     tg = {'Right': P[:, ih].copy(), 'Left': P[:, il_].copy()}
     for f in range(HOLD_R0, N + 1):
         i = f - 1; w = smooth(f, HOLD_R0, HOLD_C)
@@ -764,9 +793,12 @@ def hold_pass(M, lean):
             for j in _desc(ihs): M[i, j] = Rw @ M[i, j]
             wr = np.array(Sp) + np.array(nS) * 0.006 - (M[i, ihs] @ Pl) + HCORR[side].get(f, np.zeros(3))
             tg[side][i] = tg[side][i] * (1 - w) + wr * w
+            # elbows out to her sides and a little down: her arms go AROUND his head, never through it
+            sh_ = P[i, T_.map[side + 'Arm']]; v_ = sh_ - np.array(kc); v_ = v_ - np.array(kfw) * v_.dot(np.array(kfw)); v_[2] = 0
+            if np.linalg.norm(v_) > 1e-6: HPOLE[side][i] = (v_ / np.linalg.norm(v_) * 0.06 + np.array([0, 0, -0.02])) * smooth(f, HOLD_R0 - 6, HOLD_R0 + 4)
     for _ in range(3):
-        M = arm_ik_twist(T_, M, resM.hips, 'Right', tg['Right'])
-        M = arm_ik_twist(T_, M, resM.hips, 'Left', tg['Left'])
+        M = arm_ik_twist(T_, M, resM.hips, 'Right', tg['Right'], HPOLE['Right'])
+        M = arm_ik_twist(T_, M, resM.hips, 'Left', tg['Left'], HPOLE['Left'])
     return M, tg
 # lean needed per frame: enough that the wrist target is within 95 % of the arm's reach
 lean = np.zeros(len(M2))
@@ -984,12 +1016,12 @@ if 'HOLD_R0' in globals():
     for f in range(HOLD_R0 - 35, N + 1):
         if _head_hits(f) == 0: continue
         q0 = pbH.rotation_quaternion.copy(); d = 0
-        while d < 35:
+        while d < 45:
             d += 5; pbH.rotation_quaternion = q0; _pitch_up(f, d)
             if _head_hits(f) == 0: break
         pbH.rotation_quaternion = q0; bpy.context.view_layer.update(); need[f] = d + 3
     if need:
-        fr = list(range(HOLD_R0 - 25, N + 1)); raw_ = np.array([max([need.get(g, 0) for g in range(f - 6, f + 7)]) for f in fr], float)
+        fr = list(range(HOLD_R0 - 45, N + 1)); raw_ = np.array([max([need.get(g, 0) for g in range(f - 6, f + 7)]) for f in fr], float)
         sm_ = np.convolve(np.pad(raw_, 6, mode='edge'), np.ones(13) / 13, mode='valid')
         for f, d in zip(fr, sm_):
             sc.frame_set(f); bpy.context.view_layer.update()
