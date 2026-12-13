@@ -2139,8 +2139,8 @@ KEYS = [
     (T_MAD + 0.4, Vector((2.15, -0.35, 1.25)), Vector((1.2, 1.05, 0.7)), 28),     # creep in on the pounding
     (T_SHARP - 0.1, None, 'sharp', 28),                                       # glide to mom: face + hand at the pocket
     (T_KEYS + 0.2, None, 'keys', 32),                                          # push in on the keys in her fist (face stays in)
-    (T_GOUGE + 0.05, EYE_HIT + Vector((1.0, -0.12, 0.5)), EYE_HIT + Vector((0, 0.0, 0.06)), 30),          # glide to the eye
-    (T_PUNCT + 0.35, EYE_HIT + Vector((0.72, -0.02, 0.33)), EYE_HIT + Vector((0, 0.0, 0.05)), 31),          # push in at the stab
+    (T_GOUGE + 0.05, EYE_HIT + Vector((0.72, 0.46, 0.38)), EYE_HIT + Vector((0, 0.0, 0.04)), 36),          # glide round to HER side of the head: the eye she stabs (the far side hides it behind her fist)
+    (T_PUNCT + 0.35, EYE_HIT + Vector((0.46, 0.30, 0.24)), EYE_HIT + Vector((0, 0.0, 0.03)), 40),          # push in: the key goes into the eye, clearly in frame
     (T_ONLY - 0.05, EYE_HIT + Vector((0.5, -0.9, 0.55)), EYE_HIT + Vector((-0.4, 0, 0)), 30),  # pull out over the snout
     (T_THICK - 0.1, None, 'back', 26),                                         # line-follow along the armoured back
     (T_SKIN + 0.1, None, 'tail', 24),
