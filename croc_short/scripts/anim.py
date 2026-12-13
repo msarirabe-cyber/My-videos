@@ -527,7 +527,7 @@ rB.hips[:, 0] += _d.x; rB.hips[:, 1] += _d.y
 print('KID END', KID_END, 'shift', _d, 'front knee', _front, flush=True)
 for o in kidB_m: o.hide_render = False
 # getting up from the floor: the raw clip's hand/foot shake a little (jitter scan) - light gaussian smoothing, re-orthonormalised
-_Mf = mocap.smooth(rB.M.reshape(len(rB.M), -1), 1.3).reshape(rB.M.shape)
+_Mf = mocap.smooth(rB.M.reshape(len(rB.M), -1), float(os.environ.get('KIDSM', '2.0'))).reshape(rB.M.shape)
 _U, _, _Vt = np.linalg.svd(_Mf); rB.M = _U @ _Vt
 rB.hips = floor_fix(kidB, kidB_m, rB.hips, fB, 'kidB')
 kidB.animation_data.action = mocap.write_action(rB.T, rB.M, rB.hips, fB, 'kidB_fix')
@@ -1472,6 +1472,7 @@ if 'HOLD_R0' in globals():
         pbK.rotation_quaternion = q0; bpy.context.view_layer.update(); kneed[f] = d
     fr_ = sorted(kneed); raw_k = np.array([max(kneed.get(g, 0) for g in range(f - 5, f + 6) if g in kneed) for f in fr_])
     sm_k = np.convolve(np.pad(raw_k, 5, mode='edge'), np.ones(11) / 11, mode='valid')
+    sm_k = np.convolve(np.pad(sm_k, 5, mode='edge'), np.ones(11) / 11, mode='valid')   # twice: eased in and out (no sudden stop)
     for f, d in zip(fr_, sm_k):
         sc.frame_set(f); bpy.context.view_layer.update(); _kid_look(f, float(d)); pbK.keyframe_insert('rotation_quaternion', frame=f)
     print('KID looks up at mom: max deg', round(float(sm_k.max()), 1), flush=True)
@@ -1487,6 +1488,7 @@ if 'HOLD_R0' in globals():
     if need:
         fr = list(range(HOLD_R0 - 40, N + 1)); raw_ = np.array([max([need.get(g, 0) for g in range(f - 6, f + 7)]) for f in fr], float)
         sm_ = np.convolve(np.pad(raw_, 6, mode='edge'), np.ones(13) / 13, mode='valid')
+        sm_ = np.convolve(np.pad(sm_, 6, mode='edge'), np.ones(13) / 13, mode='valid')   # twice: eased in and out (no sudden stop)
         for f, d in zip(fr, sm_):
             sc.frame_set(f); bpy.context.view_layer.update()
             if d > 0.5: _pitch_up(f, float(d))
