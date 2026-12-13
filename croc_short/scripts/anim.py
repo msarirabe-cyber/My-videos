@@ -9,6 +9,7 @@ mocap = S.mocap
 from common import upright
 import expressions as X
 import rb_face as RF
+import keygrip as KG
 
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 OUT = argv[0] if argv else '/tmp/croc_frames'
@@ -50,7 +51,7 @@ jaw_open_q = Quaternion((0.9207820296287537, -0.3900774121284485, 0, 0))   # Big
 def smooth(t, a, b):
     x = min(max((t - a) / max(b - a, 1e-6), 0), 1); return x * x * (3 - 2 * x)
 
-JAW0 = float(os.environ.get('JAW0', '0.28'))
+JAW0 = float(os.environ.get('JAW0', '0.5'))
 def croc_pose(t):
     """procedural croc: jaw, head shake, thrash, flinch, retreat"""
     # jaw: 0.28 = clamped on the kid (gap for the body), 1 = wide open after the stab
@@ -122,6 +123,18 @@ actA = kidA.animation_data.action
 for fc in list(actA.fcurves):
     if fc.data_path == 'pose.bones["Hips"].location':
         actA.fcurves.remove(fc)
+# thighs swing a little less (they are inside the jaws: no contact with the teeth); shins and feet keep the full kick
+KD = float(os.environ.get('KICKDAMP', '0.6'))
+for bn in ('LeftUpLeg', 'RightUpLeg'):
+    fcs = [actA.fcurves.find(f'pose.bones["{bn}"].rotation_quaternion', index=i) for i in range(4)]
+    if not all(fcs): continue
+    n = len(fcs[0].keyframe_points)
+    Q = np.array([[fc.keyframe_points[k].co[1] for fc in fcs] for k in range(n)])
+    mean = Q.mean(0); mean /= np.linalg.norm(mean)
+    for k in range(n):
+        q = Quaternion(mean).slerp(Quaternion(Q[k]), KD)
+        for i, fc in enumerate(fcs): fc.keyframe_points[k].co[1] = q[i]
+    for fc in fcs: fc.update()
 for fc in actA.fcurves:
     fc.modifiers.new('CYCLES')
 # hide the upper body (it is inside the mouth): mask = hips + legs only
@@ -137,7 +150,7 @@ R = Matrix(((0, 0, -1), (1, 0, 0), (0, -1, 0))).to_4x4()   # columns: x->(0,1,0)
 hipsZ = (kidA.matrix_world @ kidA.pose.bones['Hips'].head).z
 hb = croc.matrix_world @ B['ago'].head
 snout_tip_x = max(v[0] for v in [croc.matrix_world @ croc_m[0].data.vertices[i].co for i in range(0, len(croc_m[0].data.vertices), 7)])
-HIP_T = Vector((snout_tip_x - 0.16, CROC0.y, hb.z - 0.06 + float(os.environ.get('KIDDZ', '0'))))
+HIP_T = Vector((snout_tip_x - 0.16, CROC0.y, hb.z - 0.06 + float(os.environ.get('KIDDZ', '-0.03'))))
 kidA.matrix_world = Matrix.Translation(HIP_T) @ R @ Matrix.Translation(Vector((0, 0, -hipsZ))) @ Matrix.Diagonal(kidA.matrix_world.to_scale()).to_4x4()
 mw = kidA.matrix_world.copy()
 kidA.parent = croc; kidA.parent_type = 'BONE'; kidA.parent_bone = 'atama'
@@ -351,116 +364,36 @@ keys.hide_render = False; keys.keyframe_insert('hide_render', frame=F_KEYS)
 keys.hide_render = True; keys.keyframe_insert('hide_render', frame=F(T_WELCOME - 0.8))
 _KV = np.array([tuple(v.co) for v in keys.data.vertices])
 KEY_TIP_L = Vector(_KV[np.argmin(_KV[:, 1])])            # tip of the main key (furthest along local -Y)
-FIST = {1: 72, 2: 88, 3: 55}; THUMB = {1: 18, 2: 32, 3: 28}
-def _curl_axes(side):
-    """per finger bone: the rest-local axis that curls it toward the palm (from the hand's own geometry)"""
-    W = mom.matrix_world; B = mom.data.bones
-    h = W @ B[side + 'Hand'].head_local; i1 = W @ B[side + 'HandIndex1'].head_local; p1 = W @ B[side + 'HandPinky1'].head_local
-    n = (i1 - h).cross(p1 - h).normalized() * (1 if side == 'Left' else -1)       # palm normal (same as mocap.py)
-    out = {}
-    for Fg in ('Thumb', 'Index', 'Middle', 'Ring', 'Pinky'):
-        d = None
-        for k in (1, 2, 3):
-            b = B.get(f'{side}Hand{Fg}{k}')
-            if b is None: continue
-            c = B.get(f'{side}Hand{Fg}{k + 1}')
-            if c is not None: d = (W @ c.head_local - W @ b.head_local).normalized()
-            elif d is None: d = (W @ b.tail_local - W @ b.head_local).normalized()
-            ax = n.cross(d).normalized()
-            out[b.name] = ((W @ b.matrix_local).to_3x3().normalized().inverted() @ ax).normalized()
-    return out
-CURL = {**_curl_axes('Left'), **_curl_axes('Right')}
-def put_fist(f, w, side="Right"):
-    for Fg, tab in (("Index", FIST), ("Middle", FIST), ("Ring", FIST), ("Pinky", FIST), ("Thumb", THUMB)):
+CURL = {**KG.curl_axes(mom, 'Left'), **KG.curl_axes(mom, 'Right')}
+def put_fist(f, w, side="Right", weights=None):
+    for Fg in KG.FINGERS:
+        tab = KG.THUMB if Fg == 'Thumb' else KG.FIST
+        ww = w * (weights.get(Fg, 1.0) if weights else 1.0)
         for k, ang in tab.items():
             pb = mom.pose.bones.get(f"{side}Hand{Fg}{k}")
             if pb is None: continue
             pb.rotation_mode = 'QUATERNION'
-            pb.rotation_quaternion = Quaternion(CURL[pb.name], math.radians(ang * w))
+            pb.rotation_quaternion = Quaternion(CURL[pb.name], math.radians(ang * ww))
             pb.keyframe_insert('rotation_quaternion', frame=f, group='grip')
 def fist_all():
     f_on, f_off = F_KEYS - 5, F(T_WELCOME - 0.9)
     for f in range(f_on - 6, f_off + 7):
         w = smooth(f, f_on - 6, f_on) * (1 - smooth(f, f_off, f_off + 6))
-        put_fist(f, w)
+        put_fist(f, w, 'Right', globals().get('GRIP_W'))
     # both fists while she pounds the croc (hammer fists), open again before reaching for the keys
     p_on, p_off = F(T_BODY - 0.75), F(5.1)
     for side in ("Left", "Right"):
         for f in range(p_on - 6, p_off + 7):
             w = smooth(f, p_on - 6, p_on) * (1 - smooth(f, p_off, p_off + 6))
             put_fist(f, w, side)
+# ---- grip: ice-pick hold, fitted on the hand (keygrip.py): keys against the palm, each finger closed until it touches (0-3 mm, no overlap)
+_act = mom.animation_data.action; mom.animation_data.action = None
+for pb in mom.pose.bones: pb.matrix_basis.identity()
+bpy.context.view_layer.update()
+GRIP_BASIS, GRIP_W, GRIP_REP, GRIP_OV = KG.fit_grip(mom, MOM_BODY, keys, 'Right')
+keys.matrix_basis = GRIP_BASIS
+mom.animation_data.action = _act
 fist_all()
-# ---- grip: ice-pick hold (fist round the ring and key heads, blade out of the pinky side), found by search:
-# zero overlaps with her hand, and the thumb + fingers touching the keys (0-3 mm)
-from mathutils.bvhtree import BVHTree
-def _hand_frame():
-    W = mom.matrix_world; B = mom.data.bones
-    h = W @ B['RightHand'].head_local; m1 = W @ B['RightHandMiddle1'].head_local
-    i1 = W @ B['RightHandIndex1'].head_local; p1 = W @ B['RightHandPinky1'].head_local
-    fw = (m1 - h).normalized()
-    n = -(i1 - h).cross(p1 - h).normalized()            # palm side (fingers curl towards it)
-    t = (i1 - p1); t = (t - fw * t.dot(fw)).normalized()  # pinky -> thumb side
-    n = fw.cross(t).normalized() * (1 if fw.cross(t).dot(n) > 0 else -1)
-    Hr = (W @ B['RightHand'].matrix_local)
-    return Hr, h, m1, fw, n, t
-def grip_search(fr):
-    sc.frame_set(fr); bpy.context.view_layer.update()
-    dg = bpy.context.evaluated_depsgraph_get()
-    e = MOM_BODY.evaluated_get(dg); me = e.to_mesh(); mw = MOM_BODY.matrix_world
-    Hw = mom.matrix_world @ mom.pose.bones['RightHand'].matrix
-    hand_c = Hw.translation
-    vg = {g.index: g.name for g in MOM_BODY.vertex_groups}
-    V = [mw @ v.co for v in me.vertices]
-    near = [i for i, p in enumerate(V) if (p - hand_c).length < 0.2]
-    idx = {i: k for k, i in enumerate(near)}
-    polys = [[idx[j] for j in pl.vertices] for pl in me.polygons if all(j in idx for j in pl.vertices)]
-    Th = BVHTree.FromPolygons([V[i] for i in near], polys)
-    fing = {}
-    for i in near:
-        v = MOM_BODY.data.vertices[i]
-        if not v.groups: continue
-        g = max(v.groups, key=lambda x: x.weight); nm = vg.get(g.group, '')
-        for Fg in ('Thumb', 'Index', 'Middle', 'Ring', 'Pinky'):
-            if nm.startswith('RightHand' + Fg): fing.setdefault(Fg, []).append(V[i])
-    e.to_mesh_clear()
-    # hand frame now (posed): rest frame carried by the bone
-    Hr, h0, m10, fw0, n0, t0 = _hand_frame()
-    Rp = Hw.to_3x3() @ Hr.to_3x3().inverted()
-    fw, n, t = Rp @ fw0, Rp @ n0, Rp @ t0
-    knuck = Hw @ (Hr.inverted() @ m10)
-    kpolys = [list(pl.vertices) for pl in keys.data.polygons]
-    best = None
-    for tilt in (0, 15, 30):
-        bd = (-t * math.cos(math.radians(tilt)) + fw * math.sin(math.radians(tilt))).normalized()    # blade direction (out of the pinky side)
-        for roll in range(0, 180, 30):
-            ry = -bd
-            x0 = fw.cross(ry); x0 = x0.normalized() if x0.length > 1e-6 else n.cross(ry).normalized()
-            rx = (Matrix.Rotation(math.radians(roll), 3, ry) @ x0).normalized(); rz = rx.cross(ry)
-            Rk = Matrix((rx, ry, rz)).transposed()
-            for da in np.arange(-0.03, 0.031, 0.01):
-                for db in np.arange(-0.03, 0.011, 0.01):
-                    for dc in np.arange(0.0, 0.041, 0.01):
-                        org = knuck + t * da + fw * db + n * dc
-                        Kw = [org + Rk @ Vector(v) for v in _KV]
-                        Tk = BVHTree.FromPolygons(Kw, kpolys)
-                        ov = len(Th.overlap(Tk))
-                        if ov: continue
-                        tip = org + Rk @ KEY_TIP_L
-                        if (tip - knuck).length < 0.05: continue         # blade must stick out of the fist
-                        cont = 0; gap = 0.0
-                        for Fg, pts in fing.items():
-                            dmin = min((Tk.find_nearest(p, 0.05)[3] or 0.05) for p in pts[::3])
-                            if dmin <= 0.003: cont += 1
-                            gap += min(dmin, 0.02)
-                        sc_ = cont * 1.0 - gap * 20
-                        if best is None or sc_ > best[0]:
-                            best = (sc_, cont, gap, org.copy(), Rk.copy(), tilt, roll)
-    print('GRIP best: fingers touching', best[1], 'sum gaps cm', round(best[2] * 100, 2), 'tilt', best[5], 'roll', best[6], flush=True)
-    Mw = Rk4 = best[4].to_4x4(); Mw.translation = best[3]
-    keys.matrix_basis = Hw.inverted() @ Mw
-    return best
-F_GRIP = F_KEYS + 12
-GRIP = grip_search(F_GRIP)
 # ---- stab: aim the HAND (wrist + fingers, key fixed in the fist) so the blade points at the eye, IK the arm so the tip lands in it
 def _desc(i):
     out = [i]
@@ -490,16 +423,73 @@ def stab_pass(M, tgt):
         wr = np.array(eye_pts[f]) - tipo
         tgt[i] = tgt[i] * (1 - w) + wr * w
     return M, tgt
-M2 = resM.M
-for it in range(4):
-    M2, tgt = stab_pass(M2.copy(), tgt)
-    for _ in range(3):
-        M2 = arm_ik_twist(T_, M2, resM.hips, 'Right', tgt)
-write_mom(M2)
+# she bends forward from the hips towards the eye (the eye is lower and further than her arm reaches standing)
+def _upper():
+    isp = T_.map['Spine']; legs = set()
+    for nm in ('LeftUpLeg', 'RightUpLeg'):
+        r = T_.map[nm]
+        for i in T_.order:
+            j = i
+            while j >= 0 and j != r: j = T_.parent[j]
+            if j == r: legs.add(i)
+    out = []
+    for i in T_.order:
+        j = i
+        while j >= 0 and j != isp: j = T_.parent[j]
+        if j == isp and i not in legs: out.append(i)
+    return out
+UPPER = _upper()
+TIP_LEN = (keys.matrix_basis @ KEY_TIP_L).length
+ARM_LEN = float(np.linalg.norm(Pm[0, T_.map['RightForeArm']] - Pm[0, ish]) + np.linalg.norm(Pm[0, ih] - Pm[0, T_.map['RightForeArm']]))
+def bend(M, f, ang):
+    i = f - 1; hp = mocap.target_fk(T_, M[i:i + 1], resM.hips[i:i + 1])[0, T_.map['Hips']]
+    dh = np.array(eye_pts[f]) - hp; dh[2] = 0; dh /= np.linalg.norm(dh)
+    ax = np.cross([0, 0, 1.0], dh); ax /= np.linalg.norm(ax)
+    K = np.array([[0, -ax[2], ax[1]], [ax[2], 0, -ax[0]], [-ax[1], ax[0], 0]])
+    Rb = np.eye(3) + math.sin(ang) * K + (1 - math.cos(ang)) * K @ K
+    for j in UPPER: M[i, j] = Rb @ M[i, j]
+def reach_ok(M, f):
+    i = f - 1; P = mocap.target_fk(T_, M[i:i + 1], resM.hips[i:i + 1])[0]
+    e = np.array(eye_pts[f]); sh = P[ish]; d = e - sh; L = np.linalg.norm(d)
+    return L - TIP_LEN <= 0.93 * ARM_LEN, L
+KB = np.array(keys.matrix_basis.to_3x3()); TIPO = np.array(keys.matrix_basis @ KEY_TIP_L)
+def solve(base_M, tgt0, ang, eye_off):
+    """bend -> aim the hand -> arm IK; returns M and the numeric tip gap at the hit"""
+    global eye_pts
+    keep = eye_pts
+    eye_pts = {f: Vector(np.array(keep[f]) + eye_off * (smooth(f, f_in, f_hit) * (1 - smooth(f, f_hit + 6, f_out)))) for f in keep}
+    M = base_M.copy(); tg = tgt0.copy()
+    for f in range(f_in, f_out + 1):
+        w = smooth(f, f_in, f_hit) * (1 - smooth(f, f_hit + 6, f_out))
+        if w > 0: bend(M, f, ang * w)
+    for it in range(4):
+        M, tg = stab_pass(M, tg)
+        for _ in range(3):
+            M = arm_ik_twist(T_, M, resM.hips, 'Right', tg)
+    P = mocap.target_fk(T_, M, resM.hips); i = f_hit - 1
+    tip = P[i, ih] + M[i, ih] @ TIPO
+    gap = float(np.linalg.norm(tip - np.array(eye_pts[f_hit])))
+    eye_pts = keep
+    return M, gap
+tgt0 = tgt.copy(); BEND = math.radians(60); eye_off = np.zeros(3)
+for deg in range(0, 61, 4):
+    _, g = solve(resM.M, tgt0, math.radians(deg), eye_off)
+    if g < 0.012: BEND = math.radians(deg); break
+print('STAB bend deg', round(math.degrees(BEND)), 'numeric gap', round(g, 3), flush=True)
 def key_tip_world(f):
     sc.frame_set(f); bpy.context.view_layer.update()
     return keys.matrix_world @ KEY_TIP_L
 eye = eye_world(F(T_PUNCT))
+for it in range(4):                                     # the posture clean-up in write_mom moves the shoulder a little: correct in the scene
+    M2, g = solve(resM.M, tgt0, BEND, eye_off)
+    write_mom(M2)
+    r = np.array(eye - key_tip_world(F(T_PUNCT)))
+    print('STAB pass', it, 'scene tip-eye gap (m)', round(float(np.linalg.norm(r)), 3), flush=True)
+    if np.linalg.norm(r) < 0.012: break
+    eye_off = eye_off + r
+P2 = mocap.target_fk(T_, M2, resM.hips); fh = F(T_PUNCT) - 1
+print('STAB reach: wrist target vs got (m)', round(float(np.linalg.norm(P2[fh, ih] - tgt[fh])), 3), 'shoulder->target', round(float(np.linalg.norm(tgt[fh] - P2[fh, ish])), 3),
+      'arm len', round(float(np.linalg.norm(P2[fh, T_.map['RightForeArm']] - P2[fh, ish]) + np.linalg.norm(P2[fh, ih] - P2[fh, T_.map['RightForeArm']])), 3), flush=True)
 print('KEY tip-eye gap at the hit (m):', round((key_tip_world(F(T_PUNCT)) - eye).length, 3), flush=True)
 # ------------------------------------------------------------------ gaze: she looks at what she is doing (eyes lead, head follows ~0.1 s later)
 def _bw(ob, bn): return ob.matrix_world @ ob.pose.bones[bn].head
