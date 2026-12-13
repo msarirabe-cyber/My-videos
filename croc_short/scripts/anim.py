@@ -236,6 +236,11 @@ def eye_local():
     croc.animation_data.action = act; sc.frame_set(1)
     return l
 EYE_L = eye_local()
+# the visible eye DOME sits ~2 cm forward/outward of that texture point (raycast from a low front view at the hit, scratch dome.py):
+# move the stab point onto the dome, ~6 mm inside it, so the key tip is seen going INTO the eye, not the brow behind it
+_ef = [float(x) for x in os.environ.get('EYEFIX', '0.0073,-0.0197,-0.0044').split(',')]
+sc.frame_set(F(T_PUNCT)); bpy.context.view_layer.update(); _Mh = croc.matrix_world @ B['atama'].matrix
+EYE_L = _Mh.inverted() @ (_Mh @ EYE_L + Vector(_ef)); sc.frame_set(1)
 def eye_world(f):
     sc.frame_set(f)
     return (croc.matrix_world @ B['atama'].matrix) @ EYE_L
@@ -2133,6 +2138,12 @@ def croc_pt(f, bone='mune'):
 EYE_HIT = eye_world(F(T_PUNCT))
 print("DBG eye", EYE_HIT, "mom hips at hit", mom.matrix_world @ mom.pose.bones["Hips"].head, "rhand", mom.matrix_world @ mom.pose.bones["RightHand"].head, flush=True)
 HAND_KEYS = mom_pt(F(T_KEYS), 'RightHand')
+# soft white fill on the stabbed eye (it is in the head's shade): fades in/out over ~0.5 s around the stab, no colour tint
+_LF = bpy.data.lights.new('EyeFill', 'AREA'); _LF.size = 0.4; _LF.color = (1, 1, 1)
+_lfo = bpy.data.objects.new('EyeFill', _LF); sc.collection.objects.link(_lfo)
+_lfo.location = EYE_HIT + Vector((0.455, 0.455, 0.28)); _lfo.rotation_euler = (EYE_HIT - _lfo.location).to_track_quat('-Z', 'Y').to_euler()
+for _t, _e in ((T_GOUGE - 0.6, 0.0), (T_GOUGE - 0.1, 15.0), (T_PUNCT + 0.6, 15.0), (T_PUNCT + 1.1, 0.0)):
+    _LF.energy = _e; _LF.keyframe_insert('energy', frame=F(_t))
 KEYS = [
     (0.0,  Vector((3.05, -0.25, 0.62)), Vector((2.35, 0.5, 0.42)), 22),       # tight + low on the kicking legs in the jaws
     (1.25, Vector((3.55, -1.05, 1.05)), Vector((1.95, 0.75, 0.55)), 22),      # pull back: croc + kid, mom running in
@@ -2140,8 +2151,8 @@ KEYS = [
     (T_MAD + 0.4, Vector((2.15, -0.35, 1.25)), Vector((1.2, 1.05, 0.7)), 28),     # creep in on the pounding
     (T_SHARP - 0.1, None, 'sharp', 28),                                       # glide to mom: face + hand at the pocket
     (T_KEYS + 0.2, None, 'keys', 32),                                          # push in on the keys in her fist (face stays in)
-    (T_GOUGE + 0.05, EYE_HIT + Vector((0.72, 0.46, 0.38)), EYE_HIT + Vector((0, 0.0, 0.04)), 36),          # glide round to HER side of the head: the eye she stabs (the far side hides it behind her fist)
-    (T_PUNCT + 0.35, EYE_HIT + Vector((0.46, 0.30, 0.24)), EYE_HIT + Vector((0, 0.0, 0.03)), 40),          # push in: the key goes into the eye, clearly in frame
+    (T_GOUGE + 0.05, EYE_HIT + Vector((0.70, 0.50, 0.22)), EYE_HIT + Vector((0, 0.0, 0.03)), 36),          # glide round to HER side of the head: the eye she stabs (the far side hides it behind her fist)
+    (T_PUNCT + 0.35, EYE_HIT + Vector((0.35, 0.35, 0.03)), EYE_HIT + Vector((0, 0.0, 0.01)), 38),          # push in: the key goes into the eye, clearly in frame
     (T_ONLY - 0.05, EYE_HIT + Vector((0.5, -0.9, 0.55)), EYE_HIT + Vector((-0.4, 0, 0)), 30),  # pull out over the snout
     (T_THICK - 0.1, None, 'back', 26),                                         # line-follow along the armoured back
     (T_SKIN + 0.1, None, 'tail', 24),

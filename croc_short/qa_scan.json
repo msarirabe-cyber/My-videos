@@ -77,7 +77,7 @@
  "frames": [
   {
    "f": 1,
-   "mom_low_cm": 1.8,
+   "mom_low_cm": 1.7,
    "mom_in_croc": [
     0,
     0
@@ -94,11 +94,11 @@
    "cam_to_mom": null,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.0,
-   "head_roll_deg": 0.0,
-   "head_err_deg": 0.1,
-   "head_err_raw_deg": 0.1,
+   "head_roll_deg": -0.0,
+   "head_err_deg": 0.3,
+   "head_err_raw_deg": 0.3,
    "knee_deg": {
-    "Left": 34.8,
+    "Left": 34.4,
     "Right": 0.7
    },
    "jit": {
@@ -120,7 +120,7 @@
     "mom:LeftFoot": [
      1.9198,
      4.9651,
-     0.1238
+     0.1228
     ],
     "mom:RightFoot": [
      1.8746,
@@ -166,7 +166,7 @@
   },
   {
    "f": 2,
-   "mom_low_cm": 1.2,
+   "mom_low_cm": 1.0,
    "mom_in_croc": [
     0,
     0
@@ -182,12 +182,12 @@
    "cam_to_croc": 1.09,
    "cam_to_mom": null,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 0.5,
+   "head_dang_deg": 0.6,
    "head_roll_deg": 0.0,
-   "head_err_deg": 0.2,
-   "head_err_raw_deg": 0.3,
+   "head_err_deg": 0.4,
+   "head_err_raw_deg": 0.5,
    "knee_deg": {
-    "Left": 52.2,
+    "Left": 51.5,
     "Right": 1.2
    },
    "jit": {
@@ -209,7 +209,7 @@
     "mom:LeftFoot": [
      1.9015,
      4.9173,
-     0.1145
+     0.1125
     ],
     "mom:RightFoot": [
      1.8248,
@@ -252,7 +252,7 @@
    },
    "croc_motion": [
     60.134,
-    1.007
+    1.008
    ],
    "croc_nmov": 17,
    "face_sum": 8.899,
@@ -260,7 +260,7 @@
   },
   {
    "f": 3,
-   "mom_low_cm": 0.6,
+   "mom_low_cm": 0.5,
    "mom_in_croc": [
     0,
     0
@@ -276,12 +276,12 @@
    "cam_to_croc": 1.14,
    "cam_to_mom": 4.94,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 0.4,
-   "head_roll_deg": 0.0,
-   "head_err_deg": 0.4,
+   "head_dang_deg": 0.5,
+   "head_roll_deg": -0.0,
+   "head_err_deg": 0.5,
    "head_err_raw_deg": 0.8,
    "knee_deg": {
-    "Left": 55.7,
+    "Left": 55.4,
     "Right": 16.9
    },
    "jit": {
@@ -303,7 +303,7 @@
     "mom:LeftFoot": [
      1.8933,
      4.9103,
-     0.1137
+     0.1127
     ],
     "mom:RightFoot": [
      1.7847,
@@ -346,7 +346,7 @@
    },
    "croc_motion": [
     58.728,
-    0.958
+    0.959
    ],
    "croc_nmov": 17,
    "face_sum": 8.894,
@@ -370,9 +370,9 @@
    "cam_to_croc": 1.2,
    "cam_to_mom": 4.78,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 1.1,
-   "head_roll_deg": 0.0,
-   "head_err_deg": 0.3,
+   "head_dang_deg": 1.2,
+   "head_roll_deg": -0.0,
+   "head_err_deg": 0.5,
    "head_err_raw_deg": 0.9,
    "knee_deg": {
     "Left": 33.6,
@@ -464,10 +464,10 @@
    "cam_to_croc": 1.25,
    "cam_to_mom": 4.65,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 0.8,
+   "head_dang_deg": 0.9,
    "head_roll_deg": -0.0,
-   "head_err_deg": 0.3,
-   "head_err_raw_deg": 0.8,
+   "head_err_deg": 0.6,
+   "head_err_raw_deg": 1.1,
    "knee_deg": {
     "Left": 20.1,
     "Right": 47.3
@@ -534,7 +534,7 @@
    },
    "croc_motion": [
     50.218,
-    0.713
+    0.712
    ],
    "croc_nmov": 17,
    "face_sum": 8.876,
@@ -542,7 +542,7 @@
   },
   {
    "f": 6,
-   "mom_low_cm": 1.9,
+   "mom_low_cm": 1.8,
    "mom_in_croc": [
     0,
     0
@@ -558,13 +558,13 @@
    "cam_to_croc": 1.3,
    "cam_to_mom": 4.54,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 1.0,
+   "head_dang_deg": 1.1,
    "head_roll_deg": 0.0,
-   "head_err_deg": 0.3,
-   "head_err_raw_deg": 0.9,
+   "head_err_deg": 0.7,
+   "head_err_raw_deg": 1.3,
    "knee_deg": {
     "Left": 11.5,
-    "Right": 35.6
+    "Right": 35.2
    },
    "jit": {
     "mom:Head": [
@@ -590,7 +590,7 @@
     "mom:RightFoot": [
      1.7493,
      3.9971,
-     0.1246
+     0.1236
     ],
     "kidB:Head": [
      3.8261,
@@ -628,7 +628,7 @@
    },
    "croc_motion": [
     43.703,
-    0.535
+    0.534
    ],
    "croc_nmov": 17,
    "face_sum": 8.861,
@@ -636,7 +636,7 @@
   },
   {
    "f": 7,
-   "mom_low_cm": 1.3,
+   "mom_low_cm": 1.1,
    "mom_in_croc": [
     0,
     0
@@ -652,13 +652,13 @@
    "cam_to_croc": 1.34,
    "cam_to_mom": 4.41,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 0.7,
+   "head_dang_deg": 0.8,
    "head_roll_deg": -0.0,
-   "head_err_deg": 0.4,
-   "head_err_raw_deg": 0.9,
+   "head_err_deg": 0.7,
+   "head_err_raw_deg": 1.2,
    "knee_deg": {
     "Left": 7.2,
-    "Right": 42.3
+    "Right": 41.6
    },
    "jit": {
     "mom:Head": [
@@ -684,7 +684,7 @@
     "mom:RightFoot": [
      1.764,
      3.9038,
-     0.1162
+     0.1142
     ],
     "kidB:Head": [
      3.8261,
@@ -730,7 +730,7 @@
   },
   {
    "f": 8,
-   "mom_low_cm": 1.6,
+   "mom_low_cm": 1.4,
    "mom_in_croc": [
     0,
     0
@@ -746,13 +746,13 @@
    "cam_to_croc": 1.39,
    "cam_to_mom": 4.35,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 0.7,
+   "head_dang_deg": 0.9,
    "head_roll_deg": 0.0,
-   "head_err_deg": 0.5,
-   "head_err_raw_deg": 1.1,
+   "head_err_deg": 0.9,
+   "head_err_raw_deg": 1.5,
    "knee_deg": {
     "Left": 21.0,
-    "Right": 47.1
+    "Right": 46.5
    },
    "jit": {
     "mom:Head": [
@@ -778,7 +778,7 @@
     "mom:RightFoot": [
      1.7825,
      3.8942,
-     0.1193
+     0.1173
     ],
     "kidB:Head": [
      3.8261,
@@ -824,7 +824,7 @@
   },
   {
    "f": 9,
-   "mom_low_cm": 0.9,
+   "mom_low_cm": 0.8,
    "mom_in_croc": [
     0,
     0
@@ -837,16 +837,16 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
-   "cam_to_croc": 1.42,
+   "cam_to_croc": 1.43,
    "cam_to_mom": 4.19,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 1.4,
-   "head_roll_deg": 0.0,
-   "head_err_deg": 0.6,
-   "head_err_raw_deg": 1.1,
+   "head_dang_deg": 1.6,
+   "head_roll_deg": -0.0,
+   "head_err_deg": 0.9,
+   "head_err_raw_deg": 1.7,
    "knee_deg": {
     "Left": 55.3,
-    "Right": 37.3
+    "Right": 37.0
    },
    "jit": {
     "mom:Head": [
@@ -872,7 +872,7 @@
     "mom:RightFoot": [
      1.7814,
      3.88,
-     0.1316
+     0.1306
     ],
     "kidB:Head": [
      3.8261,
@@ -918,7 +918,7 @@
   },
   {
    "f": 10,
-   "mom_low_cm": 1.2,
+   "mom_low_cm": 1.0,
    "mom_in_croc": [
     0,
     0
@@ -934,13 +934,13 @@
    "cam_to_croc": 1.46,
    "cam_to_mom": 4.02,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 1.4,
+   "head_dang_deg": 1.6,
    "head_roll_deg": -0.0,
-   "head_err_deg": 0.7,
-   "head_err_raw_deg": 1.0,
+   "head_err_deg": 1.0,
+   "head_err_raw_deg": 1.6,
    "knee_deg": {
     "Left": 49.6,
-    "Right": 25.8
+    "Right": 24.9
    },
    "jit": {
     "mom:Head": [
@@ -966,7 +966,7 @@
     "mom:RightFoot": [
      1.7537,
      3.8182,
-     0.1708
+     0.1688
     ],
     "kidB:Head": [
      3.8261,
@@ -1012,7 +1012,7 @@
   },
   {
    "f": 11,
-   "mom_low_cm": 1.6,
+   "mom_low_cm": 1.5,
    "mom_in_croc": [
     0,
     0
@@ -1028,13 +1028,13 @@
    "cam_to_croc": 1.49,
    "cam_to_mom": 3.81,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 1.7,
-   "head_roll_deg": 0.0,
-   "head_err_deg": 0.8,
-   "head_err_raw_deg": 1.1,
+   "head_dang_deg": 1.9,
+   "head_roll_deg": -0.0,
+   "head_err_deg": 1.2,
+   "head_err_raw_deg": 1.5,
    "knee_deg": {
-    "Left": 32.2,
-    "Right": 24.1
+    "Left": 31.7,
+    "Right": 23.9
    },
    "jit": {
     "mom:Head": [
@@ -1055,12 +1055,12 @@
     "mom:LeftFoot": [
      1.8001,
      3.0255,
-     0.1228
+     0.1218
     ],
     "mom:RightFoot": [
      1.7256,
      3.7118,
-     0.2656
+     0.2646
     ],
     "kidB:Head": [
      3.8261,
@@ -1106,7 +1106,7 @@
   },
   {
    "f": 12,
-   "mom_low_cm": 1.2,
+   "mom_low_cm": 1.0,
    "mom_in_croc": [
     0,
     0
@@ -1122,12 +1122,12 @@
    "cam_to_croc": 1.52,
    "cam_to_mom": 3.76,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 1.3,
-   "head_roll_deg": 0.0,
-   "head_err_deg": 1.0,
-   "head_err_raw_deg": 1.2,
+   "head_dang_deg": 1.5,
+   "head_roll_deg": -0.0,
+   "head_err_deg": 1.4,
+   "head_err_raw_deg": 1.7,
    "knee_deg": {
-    "Left": 43.1,
+    "Left": 42.4,
     "Right": 11.9
    },
    "jit": {
@@ -1149,7 +1149,7 @@
     "mom:LeftFoot": [
      1.7793,
      2.9024,
-     0.1167
+     0.1147
     ],
     "mom:RightFoot": [
      1.6791,
@@ -1192,7 +1192,7 @@
    },
    "croc_motion": [
     110.304,
-    0.577
+    0.579
    ],
    "croc_nmov": 16,
    "face_sum": 8.68,
@@ -1200,7 +1200,7 @@
   },
   {
    "f": 13,
-   "mom_low_cm": 0.7,
+   "mom_low_cm": 0.6,
    "mom_in_croc": [
     0,
     0
@@ -1216,12 +1216,12 @@
    "cam_to_croc": 1.54,
    "cam_to_mom": 3.69,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 1.6,
-   "head_roll_deg": 0.0,
-   "head_err_deg": 1.2,
-   "head_err_raw_deg": 1.5,
+   "head_dang_deg": 1.9,
+   "head_roll_deg": -0.0,
+   "head_err_deg": 1.6,
+   "head_err_raw_deg": 2.0,
    "knee_deg": {
-    "Left": 57.2,
+    "Left": 56.9,
     "Right": 22.9
    },
    "jit": {
@@ -1243,7 +1243,7 @@
     "mom:LeftFoot": [
      1.7634,
      2.8891,
-     0.1105
+     0.1095
     ],
     "mom:RightFoot": [
      1.6353,
@@ -1294,7 +1294,7 @@
   },
   {
    "f": 14,
-   "mom_low_cm": 0.6,
+   "mom_low_cm": 0.5,
    "mom_in_croc": [
     0,
     0
@@ -1310,12 +1310,12 @@
    "cam_to_croc": 1.56,
    "cam_to_mom": 3.56,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 2.0,
-   "head_roll_deg": 0.0,
-   "head_err_deg": 1.3,
-   "head_err_raw_deg": 1.1,
+   "head_dang_deg": 2.2,
+   "head_roll_deg": -0.0,
+   "head_err_deg": 1.8,
+   "head_err_raw_deg": 1.5,
    "knee_deg": {
-    "Left": 54.1,
+    "Left": 53.8,
     "Right": 46.5
    },
    "jit": {
@@ -1337,7 +1337,7 @@
     "mom:LeftFoot": [
      1.7561,
      2.8868,
-     0.1222
+     0.1212
     ],
     "mom:RightFoot": [
      1.6053,
@@ -1388,7 +1388,7 @@
   },
   {
    "f": 15,
-   "mom_low_cm": 1.2,
+   "mom_low_cm": 1.0,
    "mom_in_croc": [
     0,
     0
@@ -1404,12 +1404,12 @@
    "cam_to_croc": 1.57,
    "cam_to_mom": 3.41,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 2.6,
+   "head_dang_deg": 2.8,
    "head_roll_deg": 0.0,
-   "head_err_deg": 1.6,
-   "head_err_raw_deg": 0.7,
+   "head_err_deg": 2.1,
+   "head_err_raw_deg": 0.9,
    "knee_deg": {
-    "Left": 54.4,
+    "Left": 53.9,
     "Right": 51.4
    },
    "jit": {
@@ -1431,7 +1431,7 @@
     "mom:LeftFoot": [
      1.7412,
      2.8002,
-     0.1717
+     0.1697
     ],
     "mom:RightFoot": [
      1.5856,
@@ -1498,12 +1498,12 @@
    "cam_to_croc": 1.59,
    "cam_to_mom": 3.3,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 2.6,
-   "head_roll_deg": 0.0,
-   "head_err_deg": 1.8,
-   "head_err_raw_deg": 0.7,
+   "head_dang_deg": 2.9,
+   "head_roll_deg": -0.0,
+   "head_err_deg": 2.3,
+   "head_err_raw_deg": 0.8,
    "knee_deg": {
-    "Left": 56.6,
+    "Left": 56.5,
     "Right": 30.9
    },
    "jit": {
@@ -1525,7 +1525,7 @@
     "mom:LeftFoot": [
      1.7262,
      2.586,
-     0.1963
+     0.1953
     ],
     "mom:RightFoot": [
      1.5587,
@@ -1568,7 +1568,7 @@
    },
    "croc_motion": [
     148.907,
-    1.296
+    1.297
    ],
    "croc_nmov": 16,
    "face_sum": 8.455,
@@ -1576,7 +1576,7 @@
   },
   {
    "f": 17,
-   "mom_low_cm": 1.0,
+   "mom_low_cm": 0.9,
    "mom_in_croc": [
     0,
     0
@@ -1592,13 +1592,13 @@
    "cam_to_croc": 1.61,
    "cam_to_mom": 3.19,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 3.0,
+   "head_dang_deg": 3.2,
    "head_roll_deg": 0.0,
-   "head_err_deg": 2.1,
-   "head_err_raw_deg": 1.0,
+   "head_err_deg": 2.6,
+   "head_err_raw_deg": 1.1,
    "knee_deg": {
-    "Left": 57.9,
-    "Right": 34.2
+    "Left": 57.8,
+    "Right": 33.7
    },
    "jit": {
     "mom:Head": [
@@ -1619,12 +1619,12 @@
     "mom:LeftFoot": [
      1.6958,
      2.2754,
-     0.2286
+     0.2276
     ],
     "mom:RightFoot": [
      1.5263,
      1.982,
-     0.1174
+     0.1164
     ],
     "kidB:Head": [
      3.8261,
@@ -1670,7 +1670,7 @@
   },
   {
    "f": 18,
-   "mom_low_cm": 1.5,
+   "mom_low_cm": 1.3,
    "mom_in_croc": [
     0,
     0
@@ -1686,13 +1686,13 @@
    "cam_to_croc": 1.63,
    "cam_to_mom": 3.04,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 2.4,
+   "head_dang_deg": 2.7,
    "head_roll_deg": -0.0,
-   "head_err_deg": 2.3,
-   "head_err_raw_deg": 0.8,
+   "head_err_deg": 2.8,
+   "head_err_raw_deg": 0.9,
    "knee_deg": {
     "Left": 59.1,
-    "Right": 51.9
+    "Right": 51.3
    },
    "jit": {
     "mom:Head": [
@@ -1718,7 +1718,7 @@
     "mom:RightFoot": [
      1.547,
      1.9359,
-     0.1163
+     0.1143
     ],
     "kidB:Head": [
      3.8261,
@@ -1764,7 +1764,7 @@
   },
   {
    "f": 19,
-   "mom_low_cm": 1.1,
+   "mom_low_cm": 1.0,
    "mom_in_croc": [
     0,
     0
@@ -1780,13 +1780,13 @@
    "cam_to_croc": 1.66,
    "cam_to_mom": 3.0,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 3.0,
+   "head_dang_deg": 3.1,
    "head_roll_deg": -0.0,
-   "head_err_deg": 2.4,
-   "head_err_raw_deg": 0.2,
+   "head_err_deg": 2.9,
+   "head_err_raw_deg": 0.4,
    "knee_deg": {
     "Left": 41.4,
-    "Right": 54.3
+    "Right": 54.0
    },
    "jit": {
     "mom:Head": [
@@ -1812,7 +1812,7 @@
     "mom:RightFoot": [
      1.5495,
      1.9264,
-     0.1171
+     0.1161
     ],
     "kidB:Head": [
      3.8261,
@@ -1858,7 +1858,7 @@
   },
   {
    "f": 20,
-   "mom_low_cm": 1.2,
+   "mom_low_cm": 1.0,
    "mom_in_croc": [
     0,
     0
@@ -1874,13 +1874,13 @@
    "cam_to_croc": 1.69,
    "cam_to_mom": 2.9,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 3.5,
+   "head_dang_deg": 3.4,
    "head_roll_deg": 0.0,
-   "head_err_deg": 2.6,
+   "head_err_deg": 3.1,
    "head_err_raw_deg": 0.5,
    "knee_deg": {
     "Left": 1.5,
-    "Right": 59.8
+    "Right": 59.3
    },
    "jit": {
     "mom:Head": [
@@ -1906,7 +1906,7 @@
     "mom:RightFoot": [
      1.5231,
      1.8051,
-     0.1609
+     0.1589
     ],
     "kidB:Head": [
      3.8261,
@@ -1952,7 +1952,7 @@
   },
   {
    "f": 21,
-   "mom_low_cm": 1.6,
+   "mom_low_cm": 1.5,
    "mom_in_croc": [
     0,
     0
@@ -1968,13 +1968,13 @@
    "cam_to_croc": 1.73,
    "cam_to_mom": 2.88,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 3.5,
+   "head_dang_deg": 3.4,
    "head_roll_deg": 0.0,
-   "head_err_deg": 2.9,
-   "head_err_raw_deg": 1.3,
+   "head_err_deg": 3.4,
+   "head_err_raw_deg": 1.2,
    "knee_deg": {
-    "Left": 12.2,
-    "Right": 52.3
+    "Left": 11.1,
+    "Right": 52.0
    },
    "jit": {
     "mom:Head": [
@@ -1995,12 +1995,12 @@
     "mom:LeftFoot": [
      1.5687,
      1.3801,
-     0.12
+     0.119
     ],
     "mom:RightFoot": [
      1.4678,
      1.5474,
-     0.1603
+     0.1593
     ],
     "kidB:Head": [
      3.8261,
@@ -2046,7 +2046,7 @@
   },
   {
    "f": 22,
-   "mom_low_cm": 1.2,
+   "mom_low_cm": 1.0,
    "mom_in_croc": [
     0,
     0
@@ -2063,12 +2063,12 @@
    "cam_to_mom": 2.79,
    "eye_err_deg": 0.0,
    "head_dang_deg": 3.2,
-   "head_roll_deg": -0.0,
-   "head_err_deg": 2.9,
-   "head_err_raw_deg": 2.2,
+   "head_roll_deg": 0.0,
+   "head_err_deg": 3.5,
+   "head_err_raw_deg": 2.3,
    "knee_deg": {
-    "Left": 42.5,
-    "Right": 36.7
+    "Left": 42.0,
+    "Right": 36.3
    },
    "jit": {
     "mom:Head": [
@@ -2089,12 +2089,12 @@
     "mom:LeftFoot": [
      1.5553,
      1.3586,
-     0.114
+     0.112
     ],
     "mom:RightFoot": [
      1.3989,
      1.3219,
-     0.1196
+     0.1186
     ],
     "kidB:Head": [
      3.8261,
@@ -2132,7 +2132,7 @@
    },
    "croc_motion": [
     157.725,
-    1.383
+    1.384
    ],
    "croc_nmov": 16,
    "face_sum": 8.073,
@@ -2140,7 +2140,7 @@
   },
   {
    "f": 23,
-   "mom_low_cm": 0.6,
+   "mom_low_cm": 0.5,
    "mom_in_croc": [
     0,
     0
@@ -2156,13 +2156,13 @@
    "cam_to_croc": 1.81,
    "cam_to_mom": 2.73,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 3.6,
+   "head_dang_deg": 3.3,
    "head_roll_deg": -0.0,
-   "head_err_deg": 2.7,
-   "head_err_raw_deg": 3.7,
+   "head_err_deg": 3.2,
+   "head_err_raw_deg": 4.2,
    "knee_deg": {
-    "Left": 53.3,
-    "Right": 47.1
+    "Left": 53.1,
+    "Right": 46.4
    },
    "jit": {
     "mom:Head": [
@@ -2183,12 +2183,12 @@
     "mom:LeftFoot": [
      1.5465,
      1.3611,
-     0.1075
+     0.1065
     ],
     "mom:RightFoot": [
      1.3553,
      1.2508,
-     0.1141
+     0.1121
     ],
     "kidB:Head": [
      3.8261,
@@ -2226,7 +2226,7 @@
    },
    "croc_motion": [
     153.071,
-    1.639
+    1.64
    ],
    "croc_nmov": 16,
    "face_sum": 8.015,
@@ -2250,13 +2250,13 @@
    "cam_to_croc": 1.85,
    "cam_to_mom": 2.7,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 3.1,
-   "head_roll_deg": -0.0,
-   "head_err_deg": 2.4,
-   "head_err_raw_deg": 5.2,
+   "head_dang_deg": 2.7,
+   "head_roll_deg": 0.0,
+   "head_err_deg": 2.9,
+   "head_err_raw_deg": 5.9,
    "knee_deg": {
     "Left": 54.6,
-    "Right": 51.0
+    "Right": 50.7
    },
    "jit": {
     "mom:Head": [
@@ -2282,7 +2282,7 @@
     "mom:RightFoot": [
      1.344,
      1.2442,
-     0.1077
+     0.1067
     ],
     "kidB:Head": [
      3.8261,
@@ -2344,10 +2344,10 @@
    "cam_to_croc": 1.88,
    "cam_to_mom": 2.69,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 2.8,
-   "head_roll_deg": -0.0,
-   "head_err_deg": 2.5,
-   "head_err_raw_deg": 5.6,
+   "head_dang_deg": 2.3,
+   "head_roll_deg": 0.0,
+   "head_err_deg": 2.9,
+   "head_err_raw_deg": 6.2,
    "knee_deg": {
     "Left": 49.0,
     "Right": 43.7
@@ -2438,10 +2438,10 @@
    "cam_to_croc": 1.9,
    "cam_to_mom": 2.69,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 3.0,
+   "head_dang_deg": 2.5,
    "head_roll_deg": -0.0,
-   "head_err_deg": 2.5,
-   "head_err_raw_deg": 6.1,
+   "head_err_deg": 2.8,
+   "head_err_raw_deg": 6.7,
    "knee_deg": {
     "Left": 40.1,
     "Right": 35.2
@@ -2532,10 +2532,10 @@
    "cam_to_croc": 1.92,
    "cam_to_mom": 2.7,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 2.4,
+   "head_dang_deg": 2.0,
    "head_roll_deg": 0.0,
-   "head_err_deg": 2.5,
-   "head_err_raw_deg": 6.0,
+   "head_err_deg": 2.7,
+   "head_err_raw_deg": 6.7,
    "knee_deg": {
     "Left": 34.8,
     "Right": 32.1
@@ -2626,10 +2626,10 @@
    "cam_to_croc": 1.94,
    "cam_to_mom": 2.72,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 2.4,
+   "head_dang_deg": 2.0,
    "head_roll_deg": -0.0,
-   "head_err_deg": 2.4,
-   "head_err_raw_deg": 5.1,
+   "head_err_deg": 2.5,
+   "head_err_raw_deg": 5.9,
    "knee_deg": {
     "Left": 31.3,
     "Right": 31.5
@@ -2720,10 +2720,10 @@
    "cam_to_croc": 1.95,
    "cam_to_mom": 2.77,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 2.7,
+   "head_dang_deg": 2.3,
    "head_roll_deg": -0.0,
    "head_err_deg": 2.4,
-   "head_err_raw_deg": 4.8,
+   "head_err_raw_deg": 5.3,
    "knee_deg": {
     "Left": 27.2,
     "Right": 31.9
@@ -2812,12 +2812,12 @@
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
    "cam_to_croc": 1.96,
-   "cam_to_mom": 2.83,
+   "cam_to_mom": 2.84,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 2.6,
-   "head_roll_deg": -0.0,
-   "head_err_deg": 2.6,
-   "head_err_raw_deg": 4.3,
+   "head_dang_deg": 2.3,
+   "head_roll_deg": 0.0,
+   "head_err_deg": 2.4,
+   "head_err_raw_deg": 4.6,
    "knee_deg": {
     "Left": 23.8,
     "Right": 32.6
@@ -2906,12 +2906,12 @@
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
    "cam_to_croc": 1.96,
-   "cam_to_mom": 2.84,
+   "cam_to_mom": 2.85,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 1.6,
-   "head_roll_deg": 0.0,
-   "head_err_deg": 2.8,
-   "head_err_raw_deg": 3.3,
+   "head_dang_deg": 1.5,
+   "head_roll_deg": -0.0,
+   "head_err_deg": 2.4,
+   "head_err_raw_deg": 3.6,
    "knee_deg": {
     "Left": 21.9,
     "Right": 33.4
@@ -2999,13 +2999,13 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
-   "cam_to_croc": 1.97,
-   "cam_to_mom": 2.84,
+   "cam_to_croc": 1.96,
+   "cam_to_mom": 2.85,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.6,
    "head_roll_deg": -0.0,
-   "head_err_deg": 2.8,
-   "head_err_raw_deg": 2.5,
+   "head_err_deg": 2.5,
+   "head_err_raw_deg": 2.7,
    "knee_deg": {
     "Left": 21.8,
     "Right": 34.0
@@ -3096,10 +3096,10 @@
    "cam_to_croc": 1.96,
    "cam_to_mom": 2.86,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 0.8,
-   "head_roll_deg": -0.0,
-   "head_err_deg": 3.0,
-   "head_err_raw_deg": 2.9,
+   "head_dang_deg": 0.7,
+   "head_roll_deg": 0.0,
+   "head_err_deg": 2.6,
+   "head_err_raw_deg": 2.5,
    "knee_deg": {
     "Left": 21.7,
     "Right": 35.5
@@ -3166,7 +3166,7 @@
    },
    "croc_motion": [
     52.56,
-    0.728
+    0.727
    ],
    "croc_nmov": 17,
    "face_sum": 7.512,
@@ -3190,10 +3190,10 @@
    "cam_to_croc": 1.96,
    "cam_to_mom": 2.87,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 1.1,
+   "head_dang_deg": 1.0,
    "head_roll_deg": 0.0,
-   "head_err_deg": 3.2,
-   "head_err_raw_deg": 3.2,
+   "head_err_deg": 2.7,
+   "head_err_raw_deg": 2.7,
    "knee_deg": {
     "Left": 20.6,
     "Right": 36.4
@@ -3286,8 +3286,8 @@
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.2,
    "head_roll_deg": -0.0,
-   "head_err_deg": 3.2,
-   "head_err_raw_deg": 2.5,
+   "head_err_deg": 2.7,
+   "head_err_raw_deg": 2.2,
    "knee_deg": {
     "Left": 20.8,
     "Right": 37.1
@@ -3354,7 +3354,7 @@
    },
    "croc_motion": [
     58.891,
-    0.893
+    0.895
    ],
    "croc_nmov": 17,
    "face_sum": 7.428,
@@ -3378,10 +3378,10 @@
    "cam_to_croc": 1.93,
    "cam_to_mom": 2.89,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 0.2,
+   "head_dang_deg": 0.3,
    "head_roll_deg": -0.0,
-   "head_err_deg": 3.3,
-   "head_err_raw_deg": 4.4,
+   "head_err_deg": 2.8,
+   "head_err_raw_deg": 4.1,
    "knee_deg": {
     "Left": 21.5,
     "Right": 37.5
@@ -3448,7 +3448,7 @@
    },
    "croc_motion": [
     75.758,
-    1.395
+    1.397
    ],
    "croc_nmov": 17,
    "face_sum": 7.388,
@@ -3470,12 +3470,12 @@
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
    "cam_to_croc": 1.91,
-   "cam_to_mom": 2.89,
+   "cam_to_mom": 2.9,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 0.4,
+   "head_dang_deg": 0.5,
    "head_roll_deg": -0.0,
-   "head_err_deg": 3.6,
-   "head_err_raw_deg": 6.9,
+   "head_err_deg": 3.1,
+   "head_err_raw_deg": 6.7,
    "knee_deg": {
     "Left": 22.2,
     "Right": 37.6
@@ -3542,7 +3542,7 @@
    },
    "croc_motion": [
     99.207,
-    2.098
+    2.099
    ],
    "croc_nmov": 17,
    "face_sum": 7.35,
@@ -3564,12 +3564,12 @@
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.5,
    "cam_to_croc": 1.89,
-   "cam_to_mom": 2.9,
+   "cam_to_mom": 2.91,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.3,
-   "head_roll_deg": 0.0,
-   "head_err_deg": 3.9,
-   "head_err_raw_deg": 8.8,
+   "head_roll_deg": -0.0,
+   "head_err_deg": 3.3,
+   "head_err_raw_deg": 8.9,
    "knee_deg": {
     "Left": 22.9,
     "Right": 37.7
@@ -3658,12 +3658,12 @@
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.5,
    "cam_to_croc": 1.85,
-   "cam_to_mom": 2.88,
+   "cam_to_mom": 2.89,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 0.3,
-   "head_roll_deg": -0.0,
-   "head_err_deg": 3.9,
-   "head_err_raw_deg": 10.4,
+   "head_dang_deg": 0.2,
+   "head_roll_deg": 0.0,
+   "head_err_deg": 3.4,
+   "head_err_raw_deg": 10.5,
    "knee_deg": {
     "Left": 24.1,
     "Right": 37.9
@@ -3752,12 +3752,12 @@
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.5,
    "cam_to_croc": 1.81,
-   "cam_to_mom": 2.86,
+   "cam_to_mom": 2.87,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.4,
-   "head_roll_deg": 0.0,
-   "head_err_deg": 4.1,
-   "head_err_raw_deg": 11.1,
+   "head_roll_deg": -0.0,
+   "head_err_deg": 3.5,
+   "head_err_raw_deg": 11.3,
    "knee_deg": {
     "Left": 24.9,
     "Right": 38.1
@@ -3824,7 +3824,7 @@
    },
    "croc_motion": [
     83.301,
-    1.219
+    1.218
    ],
    "croc_nmov": 17,
    "face_sum": 7.241,
@@ -3846,12 +3846,12 @@
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.5,
    "cam_to_croc": 1.78,
-   "cam_to_mom": 2.83,
+   "cam_to_mom": 2.84,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 0.4,
+   "head_dang_deg": 0.3,
    "head_roll_deg": -0.0,
-   "head_err_deg": 4.3,
-   "head_err_raw_deg": 10.6,
+   "head_err_deg": 3.7,
+   "head_err_raw_deg": 11.0,
    "knee_deg": {
     "Left": 26.0,
     "Right": 38.5
@@ -3940,12 +3940,12 @@
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.5,
    "cam_to_croc": 1.75,
-   "cam_to_mom": 2.8,
+   "cam_to_mom": 2.81,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.4,
    "head_roll_deg": -0.0,
-   "head_err_deg": 4.5,
-   "head_err_raw_deg": 10.3,
+   "head_err_deg": 3.9,
+   "head_err_raw_deg": 10.7,
    "knee_deg": {
     "Left": 26.9,
     "Right": 39.2
@@ -4034,12 +4034,12 @@
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.5,
    "cam_to_croc": 1.73,
-   "cam_to_mom": 2.77,
+   "cam_to_mom": 2.78,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 1.0,
+   "head_dang_deg": 0.9,
    "head_roll_deg": -0.0,
-   "head_err_deg": 4.4,
-   "head_err_raw_deg": 10.2,
+   "head_err_deg": 3.9,
+   "head_err_raw_deg": 10.4,
    "knee_deg": {
     "Left": 27.9,
     "Right": 39.6
@@ -4106,7 +4106,7 @@
    },
    "croc_motion": [
     122.065,
-    0.615
+    0.614
    ],
    "croc_nmov": 16,
    "face_sum": 7.143,
@@ -4128,12 +4128,12 @@
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.5,
    "cam_to_croc": 1.72,
-   "cam_to_mom": 2.74,
+   "cam_to_mom": 2.75,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 1.6,
-   "head_roll_deg": -0.0,
-   "head_err_deg": 4.0,
-   "head_err_raw_deg": 8.4,
+   "head_dang_deg": 1.5,
+   "head_roll_deg": 0.0,
+   "head_err_deg": 3.5,
+   "head_err_raw_deg": 8.5,
    "knee_deg": {
     "Left": 28.9,
     "Right": 40.0
@@ -4222,11 +4222,11 @@
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.5,
    "cam_to_croc": 1.72,
-   "cam_to_mom": 2.71,
+   "cam_to_mom": 2.72,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 2.2,
+   "head_dang_deg": 2.1,
    "head_roll_deg": 0.0,
-   "head_err_deg": 3.4,
+   "head_err_deg": 2.8,
    "head_err_raw_deg": 5.9,
    "knee_deg": {
     "Left": 30.2,
@@ -4294,7 +4294,7 @@
    },
    "croc_motion": [
     141.475,
-    1.363
+    1.364
    ],
    "croc_nmov": 16,
    "face_sum": 7.084,
@@ -4318,10 +4318,10 @@
    "cam_to_croc": 1.72,
    "cam_to_mom": 2.69,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 2.4,
-   "head_roll_deg": 0.0,
-   "head_err_deg": 2.7,
-   "head_err_raw_deg": 3.9,
+   "head_dang_deg": 2.3,
+   "head_roll_deg": -0.0,
+   "head_err_deg": 2.2,
+   "head_err_raw_deg": 3.6,
    "knee_deg": {
     "Left": 30.7,
     "Right": 39.3
@@ -4412,10 +4412,10 @@
    "cam_to_croc": 1.72,
    "cam_to_mom": 2.56,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 2.4,
-   "head_roll_deg": -0.0,
-   "head_err_deg": 2.3,
-   "head_err_raw_deg": 2.8,
+   "head_dang_deg": 2.3,
+   "head_roll_deg": 0.0,
+   "head_err_deg": 1.9,
+   "head_err_raw_deg": 2.2,
    "knee_deg": {
     "Left": 30.6,
     "Right": 38.2
@@ -4506,9 +4506,9 @@
    "cam_to_croc": 1.72,
    "cam_to_mom": 2.4,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 2.3,
+   "head_dang_deg": 2.2,
    "head_roll_deg": 0.0,
-   "head_err_deg": 2.4,
+   "head_err_deg": 2.3,
    "head_err_raw_deg": 2.9,
    "knee_deg": {
     "Left": 29.3,
@@ -4600,10 +4600,10 @@
    "cam_to_croc": 1.71,
    "cam_to_mom": 2.29,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 2.1,
+   "head_dang_deg": 2.0,
    "head_roll_deg": 0.0,
    "head_err_deg": 2.9,
-   "head_err_raw_deg": 4.2,
+   "head_err_raw_deg": 4.7,
    "knee_deg": {
     "Left": 28.0,
     "Right": 32.9
@@ -4694,10 +4694,10 @@
    "cam_to_croc": 1.7,
    "cam_to_mom": 2.28,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 1.8,
-   "head_roll_deg": -0.0,
-   "head_err_deg": 3.3,
-   "head_err_raw_deg": 5.4,
+   "head_dang_deg": 1.7,
+   "head_roll_deg": 0.0,
+   "head_err_deg": 3.4,
+   "head_err_raw_deg": 6.0,
    "knee_deg": {
     "Left": 27.2,
     "Right": 30.9
@@ -4788,10 +4788,10 @@
    "cam_to_croc": 1.7,
    "cam_to_mom": 2.42,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 1.2,
-   "head_roll_deg": -0.0,
-   "head_err_deg": 3.4,
-   "head_err_raw_deg": 6.2,
+   "head_dang_deg": 1.1,
+   "head_roll_deg": 0.0,
+   "head_err_deg": 3.6,
+   "head_err_raw_deg": 6.9,
    "knee_deg": {
     "Left": 26.8,
     "Right": 30.0
@@ -4884,8 +4884,8 @@
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.6,
    "head_roll_deg": 0.0,
-   "head_err_deg": 3.5,
-   "head_err_raw_deg": 7.1,
+   "head_err_deg": 3.8,
+   "head_err_raw_deg": 7.8,
    "knee_deg": {
     "Left": 26.1,
     "Right": 28.9
@@ -4977,9 +4977,9 @@
    "cam_to_mom": 2.34,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.2,
-   "head_roll_deg": -0.0,
-   "head_err_deg": 3.5,
-   "head_err_raw_deg": 7.2,
+   "head_roll_deg": 0.0,
+   "head_err_deg": 3.8,
+   "head_err_raw_deg": 8.0,
    "knee_deg": {
     "Left": 25.6,
     "Right": 27.9
@@ -5071,9 +5071,9 @@
    "cam_to_mom": 2.12,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.5,
-   "head_roll_deg": 0.0,
-   "head_err_deg": 3.5,
-   "head_err_raw_deg": 6.5,
+   "head_roll_deg": -0.0,
+   "head_err_deg": 3.8,
+   "head_err_raw_deg": 7.3,
    "knee_deg": {
     "Left": 25.1,
     "Right": 26.7
@@ -5165,9 +5165,9 @@
    "cam_to_mom": 2.08,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.4,
-   "head_roll_deg": 0.0,
-   "head_err_deg": 3.5,
-   "head_err_raw_deg": 6.2,
+   "head_roll_deg": -0.0,
+   "head_err_deg": 3.7,
+   "head_err_raw_deg": 6.9,
    "knee_deg": {
     "Left": 25.4,
     "Right": 26.5
@@ -5259,9 +5259,9 @@
    "cam_to_mom": 2.13,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.3,
-   "head_roll_deg": 0.0,
-   "head_err_deg": 3.4,
-   "head_err_raw_deg": 5.6,
+   "head_roll_deg": -0.0,
+   "head_err_deg": 3.6,
+   "head_err_raw_deg": 6.2,
    "knee_deg": {
     "Left": 26.6,
     "Right": 28.0
@@ -5352,10 +5352,10 @@
    "cam_to_croc": 1.64,
    "cam_to_mom": 2.37,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 0.1,
+   "head_dang_deg": 0.2,
    "head_roll_deg": 0.0,
-   "head_err_deg": 3.1,
-   "head_err_raw_deg": 5.0,
+   "head_err_deg": 3.5,
+   "head_err_raw_deg": 5.5,
    "knee_deg": {
     "Left": 27.5,
     "Right": 28.8
@@ -5447,9 +5447,9 @@
    "cam_to_mom": 2.41,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.1,
-   "head_roll_deg": -0.0,
-   "head_err_deg": 3.1,
-   "head_err_raw_deg": 4.7,
+   "head_roll_deg": 0.0,
+   "head_err_deg": 3.5,
+   "head_err_raw_deg": 5.0,
    "knee_deg": {
     "Left": 27.3,
     "Right": 28.5
@@ -5537,13 +5537,13 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
-   "cam_to_croc": 1.61,
+   "cam_to_croc": 1.6,
    "cam_to_mom": 2.38,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.3,
    "head_roll_deg": -0.0,
-   "head_err_deg": 3.1,
-   "head_err_raw_deg": 4.3,
+   "head_err_deg": 3.5,
+   "head_err_raw_deg": 4.6,
    "knee_deg": {
     "Left": 26.6,
     "Right": 28.2
@@ -5631,12 +5631,12 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
-   "cam_to_croc": 1.58,
+   "cam_to_croc": 1.57,
    "cam_to_mom": 2.38,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.3,
-   "head_roll_deg": -0.0,
-   "head_err_deg": 3.2,
+   "head_roll_deg": 0.0,
+   "head_err_deg": 3.5,
    "head_err_raw_deg": 3.4,
    "knee_deg": {
     "Left": 26.4,
@@ -5729,9 +5729,9 @@
    "cam_to_mom": 2.26,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.4,
-   "head_roll_deg": -0.0,
-   "head_err_deg": 3.3,
-   "head_err_raw_deg": 2.1,
+   "head_roll_deg": 0.0,
+   "head_err_deg": 3.6,
+   "head_err_raw_deg": 1.9,
    "knee_deg": {
     "Left": 25.6,
     "Right": 27.3
@@ -5749,8 +5749,8 @@
     ],
     "mom:RightHand": [
      1.4017,
-     0.9441,
-     1.098
+     0.9442,
+     1.0983
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -5823,9 +5823,9 @@
    "cam_to_mom": 2.09,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.1,
-   "head_roll_deg": -0.0,
-   "head_err_deg": 3.4,
-   "head_err_raw_deg": 1.5,
+   "head_roll_deg": 0.0,
+   "head_err_deg": 3.7,
+   "head_err_raw_deg": 1.1,
    "knee_deg": {
     "Left": 27.2,
     "Right": 27.7
@@ -5838,13 +5838,13 @@
     ],
     "mom:LeftHand": [
      1.7515,
-     0.8357,
-     1.0467
+     0.8358,
+     1.0469
     ],
     "mom:RightHand": [
-     1.4757,
-     0.772,
-     1.1933
+     1.4756,
+     0.7722,
+     1.194
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -5918,7 +5918,7 @@
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.1,
    "head_roll_deg": -0.0,
-   "head_err_deg": 3.3,
+   "head_err_deg": 3.6,
    "head_err_raw_deg": 0.4,
    "knee_deg": {
     "Left": 28.2,
@@ -5931,14 +5931,14 @@
      1.4436
     ],
     "mom:LeftHand": [
-     1.793,
-     0.7948,
-     1.1323
+     1.7906,
+     0.7941,
+     1.1326
     ],
     "mom:RightHand": [
-     1.4535,
-     0.7338,
-     1.0632
+     1.4537,
+     0.7334,
+     1.0639
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -5986,7 +5986,7 @@
    },
    "croc_motion": [
     31.002,
-    0.725
+    0.726
    ],
    "croc_nmov": 17,
    "face_sum": 6.736,
@@ -6011,9 +6011,9 @@
    "cam_to_mom": 2.17,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.2,
-   "head_roll_deg": 0.0,
-   "head_err_deg": 3.2,
-   "head_err_raw_deg": 0.5,
+   "head_roll_deg": -0.0,
+   "head_err_deg": 3.6,
+   "head_err_raw_deg": 0.8,
    "knee_deg": {
     "Left": 28.6,
     "Right": 29.0
@@ -6025,14 +6025,14 @@
      1.4433
     ],
     "mom:LeftHand": [
-     1.6757,
+     1.6761,
      0.9275,
-     0.9272
+     0.9274
     ],
     "mom:RightHand": [
-     1.4243,
-     0.7699,
-     1.0188
+     1.4245,
+     0.7693,
+     1.0195
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -6079,7 +6079,7 @@
     "l_hand x r_hand": 0
    },
    "croc_motion": [
-    27.498,
+    27.339,
     359.744
    ],
    "croc_nmov": 17,
@@ -6105,9 +6105,9 @@
    "cam_to_mom": 2.09,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.2,
-   "head_roll_deg": -0.0,
-   "head_err_deg": 3.4,
-   "head_err_raw_deg": 0.6,
+   "head_roll_deg": 0.0,
+   "head_err_deg": 3.7,
+   "head_err_raw_deg": 0.3,
    "knee_deg": {
     "Left": 28.4,
     "Right": 28.7
@@ -6119,14 +6119,14 @@
      1.4434
     ],
     "mom:LeftHand": [
-     1.6555,
-     0.8923,
-     1.1401
+     1.6553,
+     0.8926,
+     1.1409
     ],
     "mom:RightHand": [
-     1.522,
-     0.7754,
-     1.1363
+     1.5195,
+     0.7759,
+     1.1387
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -6198,10 +6198,10 @@
    "cam_to_croc": 1.52,
    "cam_to_mom": 1.97,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 0.3,
-   "head_roll_deg": -0.0,
-   "head_err_deg": 3.5,
-   "head_err_raw_deg": 1.3,
+   "head_dang_deg": 0.2,
+   "head_roll_deg": 0.0,
+   "head_err_deg": 3.8,
+   "head_err_raw_deg": 1.1,
    "knee_deg": {
     "Left": 27.3,
     "Right": 28.6
@@ -6213,14 +6213,14 @@
      1.4437
     ],
     "mom:LeftHand": [
-     1.6044,
-     0.7757,
-     1.2404
+     1.6047,
+     0.7759,
+     1.2414
     ],
     "mom:RightHand": [
-     1.6431,
+     1.6433,
      0.7504,
-     1.2901
+     1.2922
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -6268,7 +6268,7 @@
    },
    "croc_motion": [
     53.808,
-    0.849
+    0.847
    ],
    "croc_nmov": 17,
    "face_sum": 6.706,
@@ -6294,7 +6294,7 @@
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.4,
    "head_roll_deg": 0.0,
-   "head_err_deg": 3.7,
+   "head_err_deg": 3.9,
    "head_err_raw_deg": 2.8,
    "knee_deg": {
     "Left": 26.1,
@@ -6307,14 +6307,14 @@
      1.4448
     ],
     "mom:LeftHand": [
-     1.6584,
-     0.806,
-     1.3127
+     1.6586,
+     0.8062,
+     1.314
     ],
     "mom:RightHand": [
      1.5447,
-     0.7178,
-     1.3738
+     0.7181,
+     1.3759
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -6362,7 +6362,7 @@
    },
    "croc_motion": [
     69.127,
-    1.302
+    1.303
    ],
    "croc_nmov": 17,
    "face_sum": 6.697,
@@ -6386,10 +6386,10 @@
    "cam_to_croc": 1.56,
    "cam_to_mom": 2.0,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 0.1,
+   "head_dang_deg": 0.2,
    "head_roll_deg": 0.0,
-   "head_err_deg": 3.7,
-   "head_err_raw_deg": 4.3,
+   "head_err_deg": 3.9,
+   "head_err_raw_deg": 4.5,
    "knee_deg": {
     "Left": 26.2,
     "Right": 26.5
@@ -6401,14 +6401,14 @@
      1.4453
     ],
     "mom:LeftHand": [
-     1.711,
-     0.8223,
-     1.2874
+     1.7112,
+     0.8224,
+     1.289
     ],
     "mom:RightHand": [
-     1.4788,
-     0.7479,
-     1.3478
+     1.4787,
+     0.7481,
+     1.35
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -6482,8 +6482,8 @@
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.4,
    "head_roll_deg": 0.0,
-   "head_err_deg": 3.6,
-   "head_err_raw_deg": 6.1,
+   "head_err_deg": 3.8,
+   "head_err_raw_deg": 6.4,
    "knee_deg": {
     "Left": 27.4,
     "Right": 28.1
@@ -6495,14 +6495,14 @@
      1.4455
     ],
     "mom:LeftHand": [
-     1.7081,
-     0.793,
-     1.2171
+     1.7082,
+     0.7931,
+     1.219
     ],
     "mom:RightHand": [
      1.4684,
-     0.7257,
-     1.215
+     0.7258,
+     1.2171
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -6575,9 +6575,9 @@
    "cam_to_mom": 2.06,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.5,
-   "head_roll_deg": -0.0,
-   "head_err_deg": 3.3,
-   "head_err_raw_deg": 8.3,
+   "head_roll_deg": 0.0,
+   "head_err_deg": 3.6,
+   "head_err_raw_deg": 8.8,
    "knee_deg": {
     "Left": 27.8,
     "Right": 29.5
@@ -6589,14 +6589,14 @@
      1.445
     ],
     "mom:LeftHand": [
-     1.5789,
-     0.7855,
-     1.1162
+     1.578,
+     0.7849,
+     1.118
     ],
     "mom:RightHand": [
-     1.4168,
-     0.7275,
-     1.0467
+     1.417,
+     0.7266,
+     1.0481
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -6644,7 +6644,7 @@
    },
    "croc_motion": [
     93.634,
-    2.113
+    2.114
    ],
    "croc_nmov": 16,
    "face_sum": 6.676,
@@ -6669,9 +6669,9 @@
    "cam_to_mom": 2.13,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.7,
-   "head_roll_deg": 0.0,
-   "head_err_deg": 3.3,
-   "head_err_raw_deg": 9.3,
+   "head_roll_deg": -0.0,
+   "head_err_deg": 3.6,
+   "head_err_raw_deg": 10.0,
    "knee_deg": {
     "Left": 28.2,
     "Right": 29.3
@@ -6683,14 +6683,14 @@
      1.4446
     ],
     "mom:LeftHand": [
-     1.5608,
-     0.8283,
-     1.0594
+     1.5607,
+     0.8274,
+     1.0609
     ],
     "mom:RightHand": [
-     1.4023,
-     0.7656,
-     1.0164
+     1.4026,
+     0.7643,
+     1.018
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -6764,8 +6764,8 @@
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.3,
    "head_roll_deg": 0.0,
-   "head_err_deg": 3.3,
-   "head_err_raw_deg": 9.4,
+   "head_err_deg": 3.7,
+   "head_err_raw_deg": 10.4,
    "knee_deg": {
     "Left": 27.6,
     "Right": 28.4
@@ -6778,13 +6778,13 @@
     ],
     "mom:LeftHand": [
      1.5635,
-     0.8151,
-     1.0759
+     0.8142,
+     1.0776
     ],
     "mom:RightHand": [
-     1.4023,
-     0.7676,
-     1.0192
+     1.4026,
+     0.7664,
+     1.0208
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -6856,10 +6856,10 @@
    "cam_to_croc": 1.65,
    "cam_to_mom": 2.02,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 0.4,
-   "head_roll_deg": 0.0,
-   "head_err_deg": 3.4,
-   "head_err_raw_deg": 10.0,
+   "head_dang_deg": 0.3,
+   "head_roll_deg": -0.0,
+   "head_err_deg": 3.7,
+   "head_err_raw_deg": 11.0,
    "knee_deg": {
     "Left": 26.5,
     "Right": 28.3
@@ -6871,14 +6871,14 @@
      1.4444
     ],
     "mom:LeftHand": [
-     1.5981,
-     0.7726,
-     1.1403
+     1.5979,
+     0.7719,
+     1.1425
     ],
     "mom:RightHand": [
-     1.4153,
-     0.7138,
-     1.0991
+     1.4155,
+     0.7128,
+     1.1012
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -6926,7 +6926,7 @@
    },
    "croc_motion": [
     122.065,
-    0.749
+    0.751
    ],
    "croc_nmov": 16,
    "face_sum": 6.661,
@@ -6950,10 +6950,10 @@
    "cam_to_croc": 1.66,
    "cam_to_mom": 1.93,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 0.5,
+   "head_dang_deg": 0.4,
    "head_roll_deg": 0.0,
-   "head_err_deg": 3.6,
-   "head_err_raw_deg": 10.3,
+   "head_err_deg": 3.9,
+   "head_err_raw_deg": 11.2,
    "knee_deg": {
     "Left": 25.5,
     "Right": 26.9
@@ -6965,14 +6965,14 @@
      1.4459
     ],
     "mom:LeftHand": [
-     1.6846,
-     0.7421,
-     1.1922
+     1.6847,
+     0.7415,
+     1.1946
     ],
     "mom:RightHand": [
-     1.4768,
-     0.6857,
-     1.1824
+     1.4771,
+     0.685,
+     1.1851
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -7046,8 +7046,8 @@
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.4,
    "head_roll_deg": 0.0,
-   "head_err_deg": 3.8,
-   "head_err_raw_deg": 10.5,
+   "head_err_deg": 4.1,
+   "head_err_raw_deg": 11.4,
    "knee_deg": {
     "Left": 25.5,
     "Right": 26.3
@@ -7059,14 +7059,14 @@
      1.4463
     ],
     "mom:LeftHand": [
-     1.6922,
-     0.7334,
-     1.2002
+     1.6925,
+     0.7329,
+     1.2027
     ],
     "mom:RightHand": [
-     1.4747,
-     0.677,
-     1.1961
+     1.475,
+     0.6763,
+     1.1991
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -7138,10 +7138,10 @@
    "cam_to_croc": 1.67,
    "cam_to_mom": 1.94,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 0.5,
+   "head_dang_deg": 0.6,
    "head_roll_deg": 0.0,
-   "head_err_deg": 3.8,
-   "head_err_raw_deg": 35.3,
+   "head_err_deg": 4.2,
+   "head_err_raw_deg": 42.2,
    "knee_deg": {
     "Left": 26.2,
     "Right": 27.0
@@ -7153,14 +7153,14 @@
      1.4463
     ],
     "mom:LeftHand": [
-     1.6556,
-     0.7402,
-     1.175
+     1.6558,
+     0.7395,
+     1.1775
     ],
     "mom:RightHand": [
-     1.4201,
-     0.6974,
-     1.1179
+     1.4204,
+     0.6963,
+     1.1203
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -7234,8 +7234,8 @@
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.5,
    "head_roll_deg": 0.0,
-   "head_err_deg": 3.8,
-   "head_err_raw_deg": 37.8,
+   "head_err_deg": 4.2,
+   "head_err_raw_deg": 44.9,
    "knee_deg": {
     "Left": 26.7,
     "Right": 27.8
@@ -7247,14 +7247,14 @@
      1.4465
     ],
     "mom:LeftHand": [
-     1.6079,
-     0.757,
-     1.15
+     1.6081,
+     0.7562,
+     1.1523
     ],
     "mom:RightHand": [
-     1.3986,
-     0.736,
-     1.0591
+     1.399,
+     0.7348,
+     1.061
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -7328,8 +7328,8 @@
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.4,
    "head_roll_deg": 0.0,
-   "head_err_deg": 4.0,
-   "head_err_raw_deg": 38.7,
+   "head_err_deg": 4.4,
+   "head_err_raw_deg": 45.9,
    "knee_deg": {
     "Left": 27.3,
     "Right": 27.6
@@ -7341,14 +7341,14 @@
      1.4462
     ],
     "mom:LeftHand": [
-     1.5941,
-     0.7572,
-     1.1413
+     1.5942,
+     0.7564,
+     1.1437
     ],
     "mom:RightHand": [
-     1.3954,
-     0.7349,
-     1.0667
+     1.3958,
+     0.7337,
+     1.0685
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -7417,13 +7417,13 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.5,
-   "cam_to_croc": 1.66,
+   "cam_to_croc": 1.65,
    "cam_to_mom": 1.93,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.8,
    "head_roll_deg": 0.0,
-   "head_err_deg": 4.0,
-   "head_err_raw_deg": 35.7,
+   "head_err_deg": 4.4,
+   "head_err_raw_deg": 42.6,
    "knee_deg": {
     "Left": 26.9,
     "Right": 28.5
@@ -7435,14 +7435,14 @@
      1.445
     ],
     "mom:LeftHand": [
-     1.6447,
-     0.7339,
-     1.1715
+     1.6449,
+     0.7333,
+     1.174
     ],
     "mom:RightHand": [
-     1.4265,
-     0.69,
-     1.1537
+     1.4269,
+     0.6892,
+     1.1562
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -7511,13 +7511,13 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.5,
-   "cam_to_croc": 1.65,
+   "cam_to_croc": 1.64,
    "cam_to_mom": 1.87,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.6,
-   "head_roll_deg": 0.0,
-   "head_err_deg": 4.1,
-   "head_err_raw_deg": 38.3,
+   "head_roll_deg": -0.0,
+   "head_err_deg": 4.4,
+   "head_err_raw_deg": 44.4,
    "knee_deg": {
     "Left": 26.6,
     "Right": 28.7
@@ -7529,14 +7529,14 @@
      1.4435
     ],
     "mom:LeftHand": [
-     1.6569,
-     0.7067,
-     1.2437
+     1.6571,
+     0.7064,
+     1.2465
     ],
     "mom:RightHand": [
-     1.4211,
-     0.6505,
-     1.2599
+     1.4216,
+     0.6507,
+     1.263
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -7608,10 +7608,10 @@
    "cam_to_croc": 1.63,
    "cam_to_mom": 1.86,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 0.2,
+   "head_dang_deg": 0.3,
    "head_roll_deg": 0.0,
-   "head_err_deg": 4.2,
-   "head_err_raw_deg": 41.5,
+   "head_err_deg": 4.5,
+   "head_err_raw_deg": 47.4,
    "knee_deg": {
     "Left": 27.7,
     "Right": 29.3
@@ -7623,14 +7623,14 @@
      1.4404
     ],
     "mom:LeftHand": [
-     1.6471,
+     1.6473,
      0.6933,
-     1.287
+     1.2901
     ],
     "mom:RightHand": [
-     1.3753,
-     0.662,
-     1.2837
+     1.3761,
+     0.6624,
+     1.2867
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -7700,12 +7700,12 @@
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.5,
    "cam_to_croc": 1.62,
-   "cam_to_mom": 1.88,
+   "cam_to_mom": 1.87,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 0.5,
-   "head_roll_deg": 0.0,
-   "head_err_deg": 4.1,
-   "head_err_raw_deg": 39.4,
+   "head_dang_deg": 0.6,
+   "head_roll_deg": -0.0,
+   "head_err_deg": 4.3,
+   "head_err_raw_deg": 45.6,
    "knee_deg": {
     "Left": 29.7,
     "Right": 32.2
@@ -7717,14 +7717,14 @@
      1.438
     ],
     "mom:LeftHand": [
-     1.6147,
-     0.6939,
-     1.2469
+     1.6151,
+     0.6936,
+     1.2501
     ],
     "mom:RightHand": [
-     1.3462,
-     0.6455,
-     1.2008
+     1.3475,
+     0.6451,
+     1.2034
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -7796,10 +7796,10 @@
    "cam_to_croc": 1.59,
    "cam_to_mom": 1.96,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 0.8,
+   "head_dang_deg": 0.7,
    "head_roll_deg": 0.0,
-   "head_err_deg": 3.8,
-   "head_err_raw_deg": 37.8,
+   "head_err_deg": 4.1,
+   "head_err_raw_deg": 44.3,
    "knee_deg": {
     "Left": 30.5,
     "Right": 36.0
@@ -7811,14 +7811,14 @@
      1.4338
     ],
     "mom:LeftHand": [
-     1.5555,
-     0.7237,
-     1.1377
+     1.5558,
+     0.723,
+     1.1405
     ],
     "mom:RightHand": [
-     1.2937,
-     0.6847,
-     1.0888
+     1.2952,
+     0.6841,
+     1.0903
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -7876,8 +7876,8 @@
    "f": 84,
    "mom_low_cm": 0.0,
    "mom_in_croc": [
-    1,
-    0.11045031994581223
+    0,
+    0
    ],
    "ovl_mom_croc": 0,
    "ovl_kidB_croc": 0,
@@ -7890,10 +7890,10 @@
    "cam_to_croc": 1.57,
    "cam_to_mom": 2.05,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 1.2,
+   "head_dang_deg": 1.0,
    "head_roll_deg": 0.0,
-   "head_err_deg": 3.4,
-   "head_err_raw_deg": 36.1,
+   "head_err_deg": 3.6,
+   "head_err_raw_deg": 42.1,
    "knee_deg": {
     "Left": 30.8,
     "Right": 38.0
@@ -7905,14 +7905,14 @@
      1.4294
     ],
     "mom:LeftHand": [
-     1.5392,
-     0.7795,
-     1.0523
+     1.5396,
+     0.7784,
+     1.0546
     ],
     "mom:RightHand": [
-     1.2617,
-     0.6904,
-     1.0698
+     1.2635,
+     0.6898,
+     1.0713
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -7960,7 +7960,7 @@
    },
    "croc_motion": [
     146.74,
-    1.357
+    1.358
    ],
    "croc_nmov": 16,
    "face_sum": 6.639,
@@ -7984,10 +7984,10 @@
    "cam_to_croc": 1.56,
    "cam_to_mom": 2.02,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 1.5,
+   "head_dang_deg": 1.1,
    "head_roll_deg": 0.0,
-   "head_err_deg": 2.9,
-   "head_err_raw_deg": 30.3,
+   "head_err_deg": 3.0,
+   "head_err_raw_deg": 35.8,
    "knee_deg": {
     "Left": 29.9,
     "Right": 39.0
@@ -7999,14 +7999,14 @@
      1.4253
     ],
     "mom:LeftHand": [
-     1.5409,
-     0.7896,
-     1.0706
+     1.5417,
+     0.7883,
+     1.0731
     ],
     "mom:RightHand": [
-     1.3147,
-     0.6968,
-     1.0467
+     1.3165,
+     0.6963,
+     1.0483
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -8078,10 +8078,10 @@
    "cam_to_croc": 1.56,
    "cam_to_mom": 1.97,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 1.8,
-   "head_roll_deg": -0.0,
-   "head_err_deg": 2.5,
-   "head_err_raw_deg": 20.9,
+   "head_dang_deg": 1.3,
+   "head_roll_deg": 0.0,
+   "head_err_deg": 2.4,
+   "head_err_raw_deg": 25.8,
    "knee_deg": {
     "Left": 28.6,
     "Right": 39.7
@@ -8093,14 +8093,14 @@
      1.4198
     ],
     "mom:LeftHand": [
-     1.5654,
-     0.7982,
-     1.154
+     1.5665,
+     0.7975,
+     1.1575
     ],
     "mom:RightHand": [
-     1.4008,
-     0.6822,
-     1.1652
+     1.4017,
+     0.6828,
+     1.1682
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -8169,13 +8169,13 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
-   "cam_to_croc": 1.55,
+   "cam_to_croc": 1.54,
    "cam_to_mom": 1.94,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 1.0,
+   "head_dang_deg": 0.5,
    "head_roll_deg": -0.0,
-   "head_err_deg": 2.5,
-   "head_err_raw_deg": 15.9,
+   "head_err_deg": 2.4,
+   "head_err_raw_deg": 19.2,
    "knee_deg": {
     "Left": 26.3,
     "Right": 38.5
@@ -8187,14 +8187,14 @@
      1.4185
     ],
     "mom:LeftHand": [
-     1.6081,
-     0.8307,
-     1.2694
+     1.6089,
+     0.831,
+     1.2734
     ],
     "mom:RightHand": [
-     1.4165,
-     0.7305,
-     1.2761
+     1.4171,
+     0.7309,
+     1.2792
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -8266,10 +8266,10 @@
    "cam_to_croc": 1.53,
    "cam_to_mom": 1.94,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 0.7,
+   "head_dang_deg": 1.0,
    "head_roll_deg": 0.0,
-   "head_err_deg": 2.9,
-   "head_err_raw_deg": 15.6,
+   "head_err_deg": 2.7,
+   "head_err_raw_deg": 16.2,
    "knee_deg": {
     "Left": 25.0,
     "Right": 37.4
@@ -8281,14 +8281,14 @@
      1.4197
     ],
     "mom:LeftHand": [
-     1.6086,
-     0.8846,
-     1.3605
+     1.6089,
+     0.8855,
+     1.3646
     ],
     "mom:RightHand": [
-     1.5102,
-     0.7461,
-     1.2991
+     1.5104,
+     0.7463,
+     1.3022
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -8357,13 +8357,13 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
-   "cam_to_croc": 1.52,
+   "cam_to_croc": 1.51,
    "cam_to_mom": 1.85,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 3.1,
-   "head_roll_deg": 0.0,
-   "head_err_deg": 3.4,
-   "head_err_raw_deg": 15.4,
+   "head_dang_deg": 3.2,
+   "head_roll_deg": -0.0,
+   "head_err_deg": 3.1,
+   "head_err_raw_deg": 13.7,
    "knee_deg": {
     "Left": 26.6,
     "Right": 37.6
@@ -8375,14 +8375,14 @@
      1.4222
     ],
     "mom:LeftHand": [
-     1.6223,
-     0.93,
-     1.4103
+     1.6225,
+     0.9308,
+     1.414
     ],
     "mom:RightHand": [
-     1.6402,
-     0.7419,
-     1.2306
+     1.6405,
+     0.742,
+     1.2342
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -8455,9 +8455,9 @@
    "cam_to_mom": 1.81,
    "eye_err_deg": 0.0,
    "head_dang_deg": 6.6,
-   "head_roll_deg": -0.0,
-   "head_err_deg": 3.8,
-   "head_err_raw_deg": 17.5,
+   "head_roll_deg": 0.0,
+   "head_err_deg": 3.5,
+   "head_err_raw_deg": 15.0,
    "knee_deg": {
     "Left": 30.0,
     "Right": 36.9
@@ -8470,13 +8470,13 @@
     ],
     "mom:LeftHand": [
      1.7251,
-     0.9391,
-     1.3907
+     0.9401,
+     1.3938
     ],
     "mom:RightHand": [
-     1.6652,
-     0.7307,
-     1.2338
+     1.6657,
+     0.7308,
+     1.237
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -8550,8 +8550,8 @@
    "eye_err_deg": 0.0,
    "head_dang_deg": 7.0,
    "head_roll_deg": 0.0,
-   "head_err_deg": 5.4,
-   "head_err_raw_deg": 17.6,
+   "head_err_deg": 5.1,
+   "head_err_raw_deg": 15.0,
    "knee_deg": {
     "Left": 34.0,
     "Right": 35.8
@@ -8563,14 +8563,14 @@
      1.4322
     ],
     "mom:LeftHand": [
-     1.7888,
-     0.9458,
-     1.302
+     1.789,
+     0.9461,
+     1.3044
     ],
     "mom:RightHand": [
-     1.6807,
-     0.7133,
-     1.3061
+     1.6811,
+     0.7137,
+     1.3091
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -8643,9 +8643,9 @@
    "cam_to_mom": 1.7,
    "eye_err_deg": 0.0,
    "head_dang_deg": 7.0,
-   "head_roll_deg": -0.0,
+   "head_roll_deg": 0.0,
    "head_err_deg": 6.8,
-   "head_err_raw_deg": 16.8,
+   "head_err_raw_deg": 14.6,
    "knee_deg": {
     "Left": 37.1,
     "Right": 35.2
@@ -8657,14 +8657,14 @@
      1.4336
     ],
     "mom:LeftHand": [
-     1.809,
-     0.9332,
-     1.2938
+     1.8094,
+     0.9335,
+     1.296
     ],
     "mom:RightHand": [
-     1.678,
-     0.7055,
-     1.3183
+     1.6785,
+     0.7059,
+     1.321
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -8737,9 +8737,9 @@
    "cam_to_mom": 1.68,
    "eye_err_deg": 0.0,
    "head_dang_deg": 7.0,
-   "head_roll_deg": -0.1,
-   "head_err_deg": 8.3,
-   "head_err_raw_deg": 15.6,
+   "head_roll_deg": -0.0,
+   "head_err_deg": 8.7,
+   "head_err_raw_deg": 14.1,
    "knee_deg": {
     "Left": 40.0,
     "Right": 34.0
@@ -8751,14 +8751,14 @@
      1.4318
     ],
     "mom:LeftHand": [
-     1.8266,
-     0.9271,
-     1.3444
+     1.827,
+     0.9277,
+     1.3465
     ],
     "mom:RightHand": [
-     1.6537,
-     0.7065,
-     1.2808
+     1.6544,
+     0.7066,
+     1.2831
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -8832,8 +8832,8 @@
    "eye_err_deg": 0.0,
    "head_dang_deg": 7.0,
    "head_roll_deg": -0.1,
-   "head_err_deg": 9.5,
-   "head_err_raw_deg": 15.6,
+   "head_err_deg": 10.4,
+   "head_err_raw_deg": 13.6,
    "knee_deg": {
     "Left": 42.0,
     "Right": 32.1
@@ -8845,14 +8845,14 @@
      1.4246
     ],
     "mom:LeftHand": [
-     1.878,
-     0.9228,
-     1.3307
+     1.8785,
+     0.9234,
+     1.3327
     ],
     "mom:RightHand": [
-     1.6805,
-     0.7468,
-     1.2814
+     1.6813,
+     0.7469,
+     1.2836
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -8921,13 +8921,13 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
-   "cam_to_croc": 1.36,
+   "cam_to_croc": 1.35,
    "cam_to_mom": 1.68,
    "eye_err_deg": 0.0,
    "head_dang_deg": 7.0,
    "head_roll_deg": -0.2,
-   "head_err_deg": 8.3,
-   "head_err_raw_deg": 13.9,
+   "head_err_deg": 9.7,
+   "head_err_raw_deg": 11.6,
    "knee_deg": {
     "Left": 42.3,
     "Right": 30.8
@@ -8939,14 +8939,14 @@
      1.4158
     ],
     "mom:LeftHand": [
-     1.8864,
-     0.8937,
-     1.2516
+     1.8869,
+     0.8939,
+     1.2535
     ],
     "mom:RightHand": [
-     1.6837,
-     0.7711,
-     1.3229
+     1.6844,
+     0.7714,
+     1.3255
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -9020,8 +9020,8 @@
    "eye_err_deg": 0.0,
    "head_dang_deg": 7.0,
    "head_roll_deg": -0.2,
-   "head_err_deg": 5.3,
-   "head_err_raw_deg": 10.7,
+   "head_err_deg": 7.0,
+   "head_err_raw_deg": 8.2,
    "knee_deg": {
     "Left": 41.3,
     "Right": 28.6
@@ -9033,14 +9033,14 @@
      1.4111
     ],
     "mom:LeftHand": [
-     1.8725,
-     0.8708,
-     1.2359
+     1.873,
+     0.8709,
+     1.2378
     ],
     "mom:RightHand": [
-     1.6347,
-     0.7882,
-     1.3106
+     1.6353,
+     0.7883,
+     1.313
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -9113,9 +9113,9 @@
    "cam_to_mom": 1.65,
    "eye_err_deg": 0.0,
    "head_dang_deg": 7.0,
-   "head_roll_deg": -0.0,
-   "head_err_deg": 1.7,
-   "head_err_raw_deg": 7.3,
+   "head_roll_deg": -0.1,
+   "head_err_deg": 2.5,
+   "head_err_raw_deg": 4.4,
    "knee_deg": {
     "Left": 41.3,
     "Right": 28.0
@@ -9127,14 +9127,14 @@
      1.406
     ],
     "mom:LeftHand": [
-     1.8385,
-     0.8503,
-     1.2781
+     1.839,
+     0.8505,
+     1.28
     ],
     "mom:RightHand": [
-     1.5629,
-     0.8106,
-     1.2475
+     1.5635,
+     0.8104,
+     1.2495
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -9206,10 +9206,10 @@
    "cam_to_croc": 1.24,
    "cam_to_mom": 1.63,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 1.6,
-   "head_roll_deg": 0.0,
+   "head_dang_deg": 4.3,
+   "head_roll_deg": -0.0,
    "head_err_deg": 1.7,
-   "head_err_raw_deg": 1.4,
+   "head_err_raw_deg": 1.0,
    "knee_deg": {
     "Left": 39.9,
     "Right": 24.7
@@ -9221,14 +9221,14 @@
      1.4055
     ],
     "mom:LeftHand": [
-     1.799,
-     0.8222,
-     1.3021
+     1.7996,
+     0.8224,
+     1.304
     ],
     "mom:RightHand": [
-     1.5025,
-     0.8331,
-     1.2267
+     1.503,
+     0.8327,
+     1.2286
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -9300,10 +9300,10 @@
    "cam_to_croc": 1.26,
    "cam_to_mom": 1.61,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 0.7,
+   "head_dang_deg": 0.9,
    "head_roll_deg": -0.0,
    "head_err_deg": 2.2,
-   "head_err_raw_deg": 3.2,
+   "head_err_raw_deg": 4.2,
    "knee_deg": {
     "Left": 39.6,
     "Right": 26.1
@@ -9315,14 +9315,14 @@
      1.4024
     ],
     "mom:LeftHand": [
-     1.7236,
+     1.7241,
      0.7825,
-     1.2488
+     1.2507
     ],
     "mom:RightHand": [
-     1.5063,
-     0.8567,
-     1.2587
+     1.5069,
+     0.8564,
+     1.261
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -9394,10 +9394,10 @@
    "cam_to_croc": 1.37,
    "cam_to_mom": 1.63,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 1.3,
-   "head_roll_deg": 0.0,
+   "head_dang_deg": 1.1,
+   "head_roll_deg": -0.0,
    "head_err_deg": 3.2,
-   "head_err_raw_deg": 13.5,
+   "head_err_raw_deg": 14.5,
    "knee_deg": {
     "Left": 37.6,
     "Right": 26.0
@@ -9409,14 +9409,14 @@
      1.4071
     ],
     "mom:LeftHand": [
-     1.6253,
-     0.7549,
-     1.1913
+     1.6256,
+     0.7545,
+     1.1934
     ],
     "mom:RightHand": [
-     1.4208,
-     0.88,
-     1.3006
+     1.4213,
+     0.8799,
+     1.3034
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -9488,10 +9488,10 @@
    "cam_to_croc": 1.14,
    "cam_to_mom": 1.63,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 3.5,
+   "head_dang_deg": 3.4,
    "head_roll_deg": 0.0,
-   "head_err_deg": 4.3,
-   "head_err_raw_deg": 21.2,
+   "head_err_deg": 4.4,
+   "head_err_raw_deg": 22.1,
    "knee_deg": {
     "Left": 34.6,
     "Right": 27.9
@@ -9503,14 +9503,14 @@
      1.4125
     ],
     "mom:LeftHand": [
-     1.567,
-     0.7156,
-     1.2284
+     1.5673,
+     0.7154,
+     1.2304
     ],
     "mom:RightHand": [
-     1.3399,
-     0.9008,
-     1.2357
+     1.3401,
+     0.9004,
+     1.2378
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -9582,10 +9582,10 @@
    "cam_to_croc": 1.37,
    "cam_to_mom": 1.67,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 3.5,
+   "head_dang_deg": 3.4,
    "head_roll_deg": 0.0,
-   "head_err_deg": 5.1,
-   "head_err_raw_deg": 36.0,
+   "head_err_deg": 5.2,
+   "head_err_raw_deg": 36.9,
    "knee_deg": {
     "Left": 31.4,
     "Right": 27.2
@@ -9597,14 +9597,14 @@
      1.417
     ],
     "mom:LeftHand": [
-     1.4444,
-     0.7126,
-     1.3332
+     1.445,
+     0.7127,
+     1.3356
     ],
     "mom:RightHand": [
-     1.2347,
-     0.9529,
-     1.1883
+     1.2346,
+     0.9521,
+     1.1907
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -9676,10 +9676,10 @@
    "cam_to_croc": 1.07,
    "cam_to_mom": 1.61,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 3.5,
-   "head_roll_deg": -0.0,
+   "head_dang_deg": 3.4,
+   "head_roll_deg": 0.0,
    "head_err_deg": 5.7,
-   "head_err_raw_deg": 33.9,
+   "head_err_raw_deg": 34.7,
    "knee_deg": {
     "Left": 27.2,
     "Right": 26.0
@@ -9691,14 +9691,14 @@
      1.4226
     ],
     "mom:LeftHand": [
-     1.4337,
-     0.6521,
-     1.3364
+     1.4341,
+     0.6522,
+     1.3385
     ],
     "mom:RightHand": [
-     1.2778,
-     0.884,
-     1.2415
+     1.278,
+     0.8835,
+     1.2438
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -9770,10 +9770,10 @@
    "cam_to_croc": 1.37,
    "cam_to_mom": 1.73,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 2.1,
+   "head_dang_deg": 2.0,
    "head_roll_deg": 0.0,
    "head_err_deg": 5.7,
-   "head_err_raw_deg": 48.8,
+   "head_err_raw_deg": 49.5,
    "knee_deg": {
     "Left": 24.3,
     "Right": 27.9
@@ -9785,14 +9785,14 @@
      1.4267
     ],
     "mom:LeftHand": [
-     1.3001,
-     0.7419,
-     1.3089
+     1.3005,
+     0.7417,
+     1.3115
     ],
     "mom:RightHand": [
-     1.232,
-     0.9775,
-     1.3022
+     1.2323,
+     0.9772,
+     1.3053
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -9864,10 +9864,10 @@
    "cam_to_croc": 0.99,
    "cam_to_mom": 1.63,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 1.7,
+   "head_dang_deg": 1.8,
    "head_roll_deg": 0.0,
-   "head_err_deg": 5.5,
-   "head_err_raw_deg": 37.0,
+   "head_err_deg": 5.6,
+   "head_err_raw_deg": 37.5,
    "knee_deg": {
     "Left": 22.4,
     "Right": 27.8
@@ -9879,14 +9879,14 @@
      1.4284
     ],
     "mom:LeftHand": [
-     1.3543,
-     0.6627,
-     1.2306
+     1.3544,
+     0.6623,
+     1.2328
     ],
     "mom:RightHand": [
-     1.243,
-     0.8836,
-     1.2546
+     1.2432,
+     0.8832,
+     1.2571
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -9958,10 +9958,10 @@
    "cam_to_croc": 1.22,
    "cam_to_mom": 1.69,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 2.9,
+   "head_dang_deg": 3.0,
    "head_roll_deg": -0.0,
    "head_err_deg": 5.4,
-   "head_err_raw_deg": 47.6,
+   "head_err_raw_deg": 48.1,
    "knee_deg": {
     "Left": 21.8,
     "Right": 28.0
@@ -9973,14 +9973,14 @@
      1.4273
     ],
     "mom:LeftHand": [
-     1.2768,
-     0.7415,
-     1.2577
+     1.277,
+     0.741,
+     1.2604
     ],
     "mom:RightHand": [
-     1.1345,
-     0.9954,
-     1.1708
+     1.1342,
+     0.9945,
+     1.1735
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -10052,10 +10052,10 @@
    "cam_to_croc": 1.23,
    "cam_to_mom": 1.68,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 2.7,
+   "head_dang_deg": 2.8,
    "head_roll_deg": 0.0,
-   "head_err_deg": 4.8,
-   "head_err_raw_deg": 44.8,
+   "head_err_deg": 4.9,
+   "head_err_raw_deg": 45.3,
    "knee_deg": {
     "Left": 21.1,
     "Right": 27.1
@@ -10067,14 +10067,14 @@
      1.4291
     ],
     "mom:LeftHand": [
-     1.2759,
-     0.7464,
-     1.278
+     1.2762,
+     0.7461,
+     1.2808
     ],
     "mom:RightHand": [
-     1.1369,
-     1.0009,
-     1.1123
+     1.1363,
+     0.9998,
+     1.1148
     ],
     "mom:LeftFoot": [
      1.5442,
@@ -10149,7 +10149,7 @@
    "head_dang_deg": 3.9,
    "head_roll_deg": -0.0,
    "head_err_deg": 4.0,
-   "head_err_raw_deg": 27.8,
+   "head_err_raw_deg": 28.1,
    "knee_deg": {
     "Left": 22.4,
     "Right": 27.2
@@ -10162,13 +10162,13 @@
     ],
     "mom:LeftHand": [
      1.3634,
-     0.6715,
-     1.2081
+     0.671,
+     1.2104
     ],
     "mom:RightHand": [
-     1.2307,
-     0.8954,
-     1.1091
+     1.2305,
+     0.8944,
+     1.1111
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -10237,13 +10237,13 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.79,
+   "cam_to_croc": 0.78,
    "cam_to_mom": 1.55,
    "eye_err_deg": 0.0,
    "head_dang_deg": 5.3,
    "head_roll_deg": 0.0,
    "head_err_deg": 3.0,
-   "head_err_raw_deg": 22.6,
+   "head_err_raw_deg": 22.8,
    "knee_deg": {
     "Left": 25.5,
     "Right": 27.6
@@ -10255,14 +10255,14 @@
      1.4274
     ],
     "mom:LeftHand": [
-     1.425,
-     0.6823,
-     1.1176
+     1.4248,
+     0.6816,
+     1.1196
     ],
     "mom:RightHand": [
-     1.2637,
-     0.8973,
-     1.0558
+     1.2635,
+     0.8962,
+     1.0574
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -10331,13 +10331,13 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.78,
+   "cam_to_croc": 0.77,
    "cam_to_mom": 1.53,
    "eye_err_deg": 0.0,
    "head_dang_deg": 2.8,
    "head_roll_deg": 0.0,
-   "head_err_deg": 2.5,
-   "head_err_raw_deg": 21.9,
+   "head_err_deg": 2.4,
+   "head_err_raw_deg": 22.0,
    "knee_deg": {
     "Left": 27.4,
     "Right": 29.0
@@ -10349,14 +10349,14 @@
      1.4286
     ],
     "mom:LeftHand": [
-     1.4907,
-     0.6986,
-     1.0615
+     1.4905,
+     0.6977,
+     1.0634
     ],
     "mom:RightHand": [
-     1.3038,
-     0.9038,
-     1.0023
+     1.3036,
+     0.9027,
+     1.0035
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -10431,7 +10431,7 @@
    "head_dang_deg": 1.3,
    "head_roll_deg": 0.0,
    "head_err_deg": 2.2,
-   "head_err_raw_deg": 20.0,
+   "head_err_raw_deg": 20.1,
    "knee_deg": {
     "Left": 27.7,
     "Right": 31.9
@@ -10443,14 +10443,14 @@
      1.4321
     ],
     "mom:LeftHand": [
-     1.5466,
-     0.7068,
-     1.0697
+     1.5465,
+     0.7059,
+     1.0715
     ],
     "mom:RightHand": [
      1.331,
-     0.8756,
-     0.9951
+     0.8746,
+     0.9963
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -10519,13 +10519,13 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.86,
+   "cam_to_croc": 0.85,
    "cam_to_mom": 1.43,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.4,
-   "head_roll_deg": 0.0,
-   "head_err_deg": 2.0,
-   "head_err_raw_deg": 13.5,
+   "head_roll_deg": -0.0,
+   "head_err_deg": 1.9,
+   "head_err_raw_deg": 13.6,
    "knee_deg": {
     "Left": 27.1,
     "Right": 32.4
@@ -10537,14 +10537,14 @@
      1.4352
     ],
     "mom:LeftHand": [
-     1.5784,
-     0.7023,
-     1.1509
+     1.5795,
+     0.7019,
+     1.1533
     ],
     "mom:RightHand": [
-     1.353,
-     0.822,
-     1.0377
+     1.3523,
+     0.8208,
+     1.039
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -10619,7 +10619,7 @@
    "head_dang_deg": 2.1,
    "head_roll_deg": -0.0,
    "head_err_deg": 1.8,
-   "head_err_raw_deg": 10.6,
+   "head_err_raw_deg": 10.7,
    "knee_deg": {
     "Left": 26.2,
     "Right": 31.6
@@ -10631,14 +10631,14 @@
      1.4391
     ],
     "mom:LeftHand": [
-     1.6208,
-     0.6983,
-     1.2502
+     1.6222,
+     0.6999,
+     1.2524
     ],
     "mom:RightHand": [
-     1.3797,
-     0.7697,
-     1.1256
+     1.3799,
+     0.7682,
+     1.1266
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -10713,7 +10713,7 @@
    "head_dang_deg": 2.3,
    "head_roll_deg": -0.0,
    "head_err_deg": 1.9,
-   "head_err_raw_deg": 13.5,
+   "head_err_raw_deg": 13.8,
    "knee_deg": {
     "Left": 25.6,
     "Right": 30.2
@@ -10725,14 +10725,14 @@
      1.4422
     ],
     "mom:LeftHand": [
-     1.6308,
-     0.7087,
-     1.2518
+     1.633,
+     0.7115,
+     1.2535
     ],
     "mom:RightHand": [
-     1.3977,
-     0.7515,
-     1.1646
+     1.3997,
+     0.7485,
+     1.1712
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -10805,9 +10805,9 @@
    "cam_to_mom": 1.41,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.2,
-   "head_roll_deg": 0.0,
-   "head_err_deg": 2.2,
-   "head_err_raw_deg": 12.1,
+   "head_roll_deg": -0.0,
+   "head_err_deg": 2.1,
+   "head_err_raw_deg": 12.2,
    "knee_deg": {
     "Left": 27.0,
     "Right": 30.7
@@ -10819,14 +10819,14 @@
      1.4421
     ],
     "mom:LeftHand": [
-     1.5744,
-     0.7564,
-     1.1433
+     1.5783,
+     0.7596,
+     1.1454
     ],
     "mom:RightHand": [
-     1.3921,
-     0.7831,
-     1.0968
+     1.3937,
+     0.78,
+     1.104
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -10899,9 +10899,9 @@
    "cam_to_mom": 1.49,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.2,
-   "head_roll_deg": -0.0,
+   "head_roll_deg": 0.0,
    "head_err_deg": 2.4,
-   "head_err_raw_deg": 17.6,
+   "head_err_raw_deg": 17.7,
    "knee_deg": {
     "Left": 27.7,
     "Right": 31.5
@@ -10913,14 +10913,14 @@
      1.442
     ],
     "mom:LeftHand": [
-     1.5579,
-     0.827,
-     1.0423
+     1.5637,
+     0.8311,
+     1.0447
     ],
     "mom:RightHand": [
-     1.3753,
-     0.8308,
-     1.0356
+     1.3772,
+     0.8273,
+     1.0436
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -10993,7 +10993,7 @@
    "cam_to_mom": 1.48,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.8,
-   "head_roll_deg": 0.0,
+   "head_roll_deg": -0.0,
    "head_err_deg": 2.7,
    "head_err_raw_deg": 17.7,
    "knee_deg": {
@@ -11007,14 +11007,14 @@
      1.4431
     ],
     "mom:LeftHand": [
-     1.5571,
-     0.84,
-     1.0458
+     1.559,
+     0.8407,
+     1.0488
     ],
     "mom:RightHand": [
-     1.3897,
-     0.8357,
-     1.0369
+     1.3904,
+     0.8368,
+     1.0434
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -11087,9 +11087,9 @@
    "cam_to_mom": 1.45,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.9,
-   "head_roll_deg": -0.0,
+   "head_roll_deg": 0.0,
    "head_err_deg": 2.7,
-   "head_err_raw_deg": 13.6,
+   "head_err_raw_deg": 13.9,
    "knee_deg": {
     "Left": 25.8,
     "Right": 31.0
@@ -11101,13 +11101,13 @@
      1.4427
     ],
     "mom:LeftHand": [
-     1.5501,
-     0.8249,
-     1.0591
+     1.556,
+     0.8232,
+     1.0615
     ],
     "mom:RightHand": [
-     1.42,
-     0.8088,
+     1.4153,
+     0.8145,
      1.1071
     ],
     "mom:LeftFoot": [
@@ -11178,12 +11178,12 @@
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.5,
    "cam_to_croc": 1.25,
-   "cam_to_mom": 1.41,
+   "cam_to_mom": 1.4,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.7,
-   "head_roll_deg": 0.0,
+   "head_roll_deg": -0.0,
    "head_err_deg": 2.9,
-   "head_err_raw_deg": 10.3,
+   "head_err_raw_deg": 10.4,
    "knee_deg": {
     "Left": 24.6,
     "Right": 29.3
@@ -11195,14 +11195,14 @@
      1.4439
     ],
     "mom:LeftHand": [
-     1.5664,
-     0.8104,
-     1.1071
+     1.5713,
+     0.8103,
+     1.1107
     ],
     "mom:RightHand": [
-     1.4374,
-     0.8386,
-     1.2179
+     1.4338,
+     0.843,
+     1.2183
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -11274,10 +11274,10 @@
    "cam_to_croc": 1.22,
    "cam_to_mom": 1.35,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 1.3,
+   "head_dang_deg": 1.2,
    "head_roll_deg": -0.0,
    "head_err_deg": 3.2,
-   "head_err_raw_deg": 10.3,
+   "head_err_raw_deg": 10.4,
    "knee_deg": {
     "Left": 25.6,
     "Right": 26.7
@@ -11289,14 +11289,14 @@
      1.445
     ],
     "mom:LeftHand": [
-     1.6068,
-     0.791,
-     1.1304
+     1.6108,
+     0.7903,
+     1.132
     ],
     "mom:RightHand": [
-     1.4222,
-     0.8386,
-     1.1944
+     1.4197,
+     0.8419,
+     1.1949
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -11365,12 +11365,12 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.5,
-   "cam_to_croc": 1.17,
+   "cam_to_croc": 1.16,
    "cam_to_mom": 1.34,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.8,
    "head_roll_deg": 0.0,
-   "head_err_deg": 3.3,
+   "head_err_deg": 3.2,
    "head_err_raw_deg": 8.5,
    "knee_deg": {
     "Left": 28.0,
@@ -11383,14 +11383,14 @@
      1.4444
     ],
     "mom:LeftHand": [
-     1.5742,
-     0.7771,
-     1.1059
+     1.5757,
+     0.7763,
+     1.1092
     ],
     "mom:RightHand": [
-     1.4154,
-     0.7625,
-     1.0743
+     1.415,
+     0.7633,
+     1.0769
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -11459,13 +11459,13 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.5,
-   "cam_to_croc": 1.09,
+   "cam_to_croc": 1.08,
    "cam_to_mom": 1.36,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.7,
-   "head_roll_deg": -0.0,
+   "head_roll_deg": 0.0,
    "head_err_deg": 3.2,
-   "head_err_raw_deg": 10.0,
+   "head_err_raw_deg": 9.9,
    "knee_deg": {
     "Left": 28.8,
     "Right": 28.4
@@ -11477,14 +11477,14 @@
      1.4445
     ],
     "mom:LeftHand": [
-     1.563,
-     0.799,
-     1.0782
+     1.5622,
+     0.7972,
+     1.0822
     ],
     "mom:RightHand": [
-     1.4048,
-     0.7683,
-     1.0107
+     1.405,
+     0.7689,
+     1.0128
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -11571,14 +11571,14 @@
      1.446
     ],
     "mom:LeftHand": [
-     1.5708,
-     0.7979,
-     1.0887
+     1.5709,
+     0.7973,
+     1.091
     ],
     "mom:RightHand": [
-     1.3979,
-     0.76,
-     1.0215
+     1.398,
+     0.7601,
+     1.0235
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -11665,14 +11665,14 @@
      1.4456
     ],
     "mom:LeftHand": [
-     1.5812,
-     0.7824,
-     1.1249
+     1.5814,
+     0.7821,
+     1.1273
     ],
     "mom:RightHand": [
-     1.3994,
+     1.3993,
      0.7234,
-     1.1029
+     1.1052
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -11745,7 +11745,7 @@
    "cam_to_mom": 1.26,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.6,
-   "head_roll_deg": -0.0,
+   "head_roll_deg": 0.0,
    "head_err_deg": 3.0,
    "head_err_raw_deg": 8.8,
    "knee_deg": {
@@ -11759,14 +11759,14 @@
      1.4467
     ],
     "mom:LeftHand": [
-     1.6244,
-     0.7577,
-     1.1691
+     1.6246,
+     0.7574,
+     1.1715
     ],
     "mom:RightHand": [
      1.4012,
      0.6928,
-     1.2022
+     1.2048
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -11841,7 +11841,7 @@
    "head_dang_deg": 0.4,
    "head_roll_deg": -0.0,
    "head_err_deg": 3.1,
-   "head_err_raw_deg": 11.7,
+   "head_err_raw_deg": 11.8,
    "knee_deg": {
     "Left": 25.2,
     "Right": 26.7
@@ -11853,14 +11853,14 @@
      1.4465
     ],
     "mom:LeftHand": [
-     1.6532,
-     0.7454,
-     1.191
+     1.6535,
+     0.7452,
+     1.1932
     ],
     "mom:RightHand": [
      1.3945,
-     0.6862,
-     1.2313
+     0.6861,
+     1.2339
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -11947,14 +11947,14 @@
      1.4454
     ],
     "mom:LeftHand": [
-     1.6059,
-     0.756,
-     1.1642
+     1.606,
+     0.7556,
+     1.1663
     ],
     "mom:RightHand": [
      1.3927,
-     0.7036,
-     1.1746
+     0.703,
+     1.1767
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -12027,9 +12027,9 @@
    "cam_to_mom": 1.27,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.5,
-   "head_roll_deg": -0.0,
-   "head_err_deg": 3.2,
-   "head_err_raw_deg": 1.5,
+   "head_roll_deg": 0.0,
+   "head_err_deg": 3.1,
+   "head_err_raw_deg": 1.4,
    "knee_deg": {
     "Left": 27.9,
     "Right": 29.8
@@ -12042,13 +12042,13 @@
     ],
     "mom:LeftHand": [
      1.5949,
-     0.7678,
-     1.1187
+     0.7672,
+     1.1205
     ],
     "mom:RightHand": [
-     1.3798,
-     0.7455,
-     1.0882
+     1.3799,
+     0.7446,
+     1.0899
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -12121,7 +12121,7 @@
    "cam_to_mom": 1.26,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.2,
-   "head_roll_deg": -0.0,
+   "head_roll_deg": 0.0,
    "head_err_deg": 3.2,
    "head_err_raw_deg": 3.1,
    "knee_deg": {
@@ -12136,13 +12136,13 @@
     ],
     "mom:LeftHand": [
      1.5872,
-     0.7556,
-     1.1084
+     0.7549,
+     1.1101
     ],
     "mom:RightHand": [
-     1.3573,
-     0.7634,
-     1.0701
+     1.3575,
+     0.7625,
+     1.0716
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -12214,10 +12214,10 @@
    "cam_to_croc": 0.62,
    "cam_to_mom": 1.24,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 2.0,
+   "head_dang_deg": 2.1,
    "head_roll_deg": -0.0,
    "head_err_deg": 3.3,
-   "head_err_raw_deg": 1.3,
+   "head_err_raw_deg": 1.4,
    "knee_deg": {
     "Left": 27.7,
     "Right": 28.5
@@ -12229,14 +12229,14 @@
      1.4426
     ],
     "mom:LeftHand": [
-     1.577,
-     0.7328,
-     1.1127
+     1.5771,
+     0.7321,
+     1.1146
     ],
     "mom:RightHand": [
-     1.3485,
-     0.7372,
-     1.1519
+     1.3488,
+     0.7365,
+     1.1538
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -12309,7 +12309,7 @@
    "cam_to_mom": 1.23,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.3,
-   "head_roll_deg": -0.0,
+   "head_roll_deg": 0.0,
    "head_err_deg": 3.6,
    "head_err_raw_deg": 8.0,
    "knee_deg": {
@@ -12323,14 +12323,14 @@
      1.4425
     ],
     "mom:LeftHand": [
-     1.5696,
-     0.7125,
-     1.1147
+     1.5698,
+     0.7117,
+     1.1166
     ],
     "mom:RightHand": [
-     1.3481,
-     0.7095,
-     1.2881
+     1.3484,
+     0.7093,
+     1.2905
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -12404,7 +12404,7 @@
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.7,
    "head_roll_deg": 0.0,
-   "head_err_deg": 4.0,
+   "head_err_deg": 3.9,
    "head_err_raw_deg": 12.8,
    "knee_deg": {
     "Left": 24.6,
@@ -12417,14 +12417,14 @@
      1.4417
     ],
     "mom:LeftHand": [
-     1.5669,
-     0.7046,
-     1.1068
+     1.5671,
+     0.7037,
+     1.1089
     ],
     "mom:RightHand": [
-     1.3278,
-     0.7012,
-     1.3909
+     1.3282,
+     0.7016,
+     1.3938
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -12498,8 +12498,8 @@
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.3,
    "head_roll_deg": -0.0,
-   "head_err_deg": 4.1,
-   "head_err_raw_deg": 13.2,
+   "head_err_deg": 4.0,
+   "head_err_raw_deg": 13.3,
    "knee_deg": {
     "Left": 25.3,
     "Right": 27.6
@@ -12511,14 +12511,14 @@
      1.4409
     ],
     "mom:LeftHand": [
-     1.5629,
-     0.7121,
-     1.0977
+     1.5631,
+     0.7111,
+     1.0999
     ],
     "mom:RightHand": [
-     1.2845,
-     0.7078,
-     1.4083
+     1.285,
+     0.7083,
+     1.4113
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -12605,14 +12605,14 @@
      1.4393
     ],
     "mom:LeftHand": [
-     1.5548,
-     0.7341,
-     1.088
+     1.555,
+     0.7331,
+     1.0904
     ],
     "mom:RightHand": [
-     1.2439,
-     0.7238,
-     1.3294
+     1.2442,
+     0.7237,
+     1.332
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -12700,13 +12700,13 @@
     ],
     "mom:LeftHand": [
      1.5467,
-     0.7556,
-     1.0765
+     0.7545,
+     1.079
     ],
     "mom:RightHand": [
-     1.1965,
-     0.7487,
-     1.2776
+     1.1967,
+     0.7484,
+     1.28
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -12781,7 +12781,7 @@
    "head_dang_deg": 2.2,
    "head_roll_deg": 0.0,
    "head_err_deg": 3.2,
-   "head_err_raw_deg": 11.5,
+   "head_err_raw_deg": 11.6,
    "knee_deg": {
     "Left": 30.7,
     "Right": 27.3
@@ -12794,13 +12794,13 @@
     ],
     "mom:LeftHand": [
      1.5406,
-     0.7654,
-     1.0811
+     0.7642,
+     1.0841
     ],
     "mom:RightHand": [
-     1.1859,
-     0.7536,
-     1.3177
+     1.1862,
+     0.7534,
+     1.3204
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -12875,7 +12875,7 @@
    "head_dang_deg": 0.5,
    "head_roll_deg": 0.0,
    "head_err_deg": 3.2,
-   "head_err_raw_deg": 12.7,
+   "head_err_raw_deg": 12.8,
    "knee_deg": {
     "Left": 29.8,
     "Right": 27.0
@@ -12887,14 +12887,14 @@
      1.4372
     ],
     "mom:LeftHand": [
-     1.5378,
-     0.7794,
-     1.0657
+     1.5381,
+     0.7795,
+     1.0696
     ],
     "mom:RightHand": [
-     1.1951,
-     0.7399,
-     1.4091
+     1.1955,
+     0.7403,
+     1.4121
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -12967,9 +12967,9 @@
    "cam_to_mom": 1.27,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.3,
-   "head_roll_deg": -0.0,
+   "head_roll_deg": 0.0,
    "head_err_deg": 3.3,
-   "head_err_raw_deg": 9.7,
+   "head_err_raw_deg": 9.9,
    "knee_deg": {
     "Left": 28.6,
     "Right": 27.0
@@ -12982,13 +12982,13 @@
     ],
     "mom:LeftHand": [
      1.5448,
-     0.7835,
-     1.046
+     0.7837,
+     1.0502
     ],
     "mom:RightHand": [
-     1.2529,
+     1.253,
      0.8076,
-     1.4513
+     1.4545
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -13063,7 +13063,7 @@
    "head_dang_deg": 1.0,
    "head_roll_deg": -0.0,
    "head_err_deg": 3.2,
-   "head_err_raw_deg": 7.0,
+   "head_err_raw_deg": 7.2,
    "knee_deg": {
     "Left": 29.9,
     "Right": 28.6
@@ -13076,13 +13076,13 @@
     ],
     "mom:LeftHand": [
      1.5476,
-     0.7799,
-     1.0658
+     0.7802,
+     1.0704
     ],
     "mom:RightHand": [
-     1.2751,
+     1.2752,
      0.8227,
-     1.4108
+     1.414
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -13155,7 +13155,7 @@
    "cam_to_mom": 1.27,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.4,
-   "head_roll_deg": -0.0,
+   "head_roll_deg": 0.0,
    "head_err_deg": 2.9,
    "head_err_raw_deg": 6.3,
    "knee_deg": {
@@ -13169,14 +13169,14 @@
      1.4348
     ],
     "mom:LeftHand": [
-     1.5571,
-     0.8034,
-     1.0374
+     1.5567,
+     0.8024,
+     1.0409
     ],
     "mom:RightHand": [
-     1.2215,
+     1.2217,
      0.7058,
-     1.3364
+     1.3395
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -13245,13 +13245,13 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.95,
+   "cam_to_croc": 0.94,
    "cam_to_mom": 1.28,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.5,
-   "head_roll_deg": -0.0,
+   "head_roll_deg": 0.0,
    "head_err_deg": 2.7,
-   "head_err_raw_deg": 8.2,
+   "head_err_raw_deg": 8.1,
    "knee_deg": {
     "Left": 31.8,
     "Right": 30.0
@@ -13263,14 +13263,14 @@
      1.4341
     ],
     "mom:LeftHand": [
-     1.5607,
-     0.8078,
-     1.0291
+     1.5604,
+     0.8068,
+     1.0322
     ],
     "mom:RightHand": [
-     1.2075,
-     0.7264,
-     1.2663
+     1.2076,
+     0.7261,
+     1.2686
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -13340,10 +13340,10 @@
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
    "cam_to_croc": 0.85,
-   "cam_to_mom": 1.28,
+   "cam_to_mom": 1.27,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.8,
-   "head_roll_deg": -0.0,
+   "head_roll_deg": 0.0,
    "head_err_deg": 2.6,
    "head_err_raw_deg": 7.2,
    "knee_deg": {
@@ -13357,14 +13357,14 @@
      1.4343
     ],
     "mom:LeftHand": [
-     1.5672,
-     0.8092,
-     1.0131
+     1.5669,
+     0.8083,
+     1.0158
     ],
     "mom:RightHand": [
-     1.2322,
-     0.7214,
-     1.281
+     1.2323,
+     0.7212,
+     1.2833
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -13437,7 +13437,7 @@
    "cam_to_mom": 1.26,
    "eye_err_deg": 0.0,
    "head_dang_deg": 2.2,
-   "head_roll_deg": -0.0,
+   "head_roll_deg": 0.0,
    "head_err_deg": 2.6,
    "head_err_raw_deg": 3.3,
    "knee_deg": {
@@ -13451,14 +13451,14 @@
      1.432
     ],
     "mom:LeftHand": [
-     1.5734,
-     0.7978,
-     1.0066
+     1.5731,
+     0.7968,
+     1.0088
     ],
     "mom:RightHand": [
-     1.276,
-     0.7093,
-     1.3619
+     1.2762,
+     0.7095,
+     1.3642
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -13531,7 +13531,7 @@
    "cam_to_mom": 1.25,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.6,
-   "head_roll_deg": -0.0,
+   "head_roll_deg": 0.0,
    "head_err_deg": 2.7,
    "head_err_raw_deg": 3.7,
    "knee_deg": {
@@ -13545,14 +13545,14 @@
      1.4338
     ],
     "mom:LeftHand": [
-     1.5801,
-     0.786,
-     0.9964
+     1.5799,
+     0.785,
+     0.9982
     ],
     "mom:RightHand": [
-     1.3151,
-     0.6943,
-     1.4086
+     1.3153,
+     0.6948,
+     1.4111
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -13621,11 +13621,11 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.57,
+   "cam_to_croc": 0.56,
    "cam_to_mom": 1.25,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.6,
-   "head_roll_deg": 0.0,
+   "head_roll_deg": -0.0,
    "head_err_deg": 2.8,
    "head_err_raw_deg": 5.9,
    "knee_deg": {
@@ -13639,14 +13639,14 @@
      1.4327
     ],
     "mom:LeftHand": [
-     1.5816,
-     0.7797,
-     0.9831
+     1.5815,
+     0.7787,
+     0.9844
     ],
     "mom:RightHand": [
-     1.3347,
-     0.6827,
-     1.399
+     1.3349,
+     0.6832,
+     1.4016
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -13719,7 +13719,7 @@
    "cam_to_mom": 1.26,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.7,
-   "head_roll_deg": 0.0,
+   "head_roll_deg": -0.0,
    "head_err_deg": 2.8,
    "head_err_raw_deg": 6.2,
    "knee_deg": {
@@ -13733,14 +13733,14 @@
      1.4326
     ],
     "mom:LeftHand": [
-     1.5779,
-     0.7859,
-     0.9775
+     1.5777,
+     0.7849,
+     0.9788
     ],
     "mom:RightHand": [
-     1.3185,
-     0.6806,
-     1.3625
+     1.3187,
+     0.6808,
+     1.3649
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -13809,13 +13809,13 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.51,
-   "cam_to_mom": 1.27,
+   "cam_to_croc": 0.5,
+   "cam_to_mom": 1.25,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.2,
-   "head_roll_deg": -0.0,
+   "head_roll_deg": 0.0,
    "head_err_deg": 2.6,
-   "head_err_raw_deg": 7.6,
+   "head_err_raw_deg": 8.1,
    "knee_deg": {
     "Left": 32.6,
     "Right": 29.4
@@ -13827,14 +13827,14 @@
      1.4334
     ],
     "mom:LeftHand": [
-     1.5746,
-     0.7992,
-     0.979
+     1.5744,
+     0.7982,
+     0.9803
     ],
     "mom:RightHand": [
-     1.2578,
-     0.7014,
-     1.2872
+     1.2814,
+     0.6965,
+     1.2855
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -13907,9 +13907,9 @@
    "cam_to_mom": 1.27,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.8,
-   "head_roll_deg": -0.0,
-   "head_err_deg": 2.4,
-   "head_err_raw_deg": 12.4,
+   "head_roll_deg": 0.0,
+   "head_err_deg": 2.3,
+   "head_err_raw_deg": 12.5,
    "knee_deg": {
     "Left": 31.6,
     "Right": 30.0
@@ -13921,14 +13921,14 @@
      1.4352
     ],
     "mom:LeftHand": [
-     1.5939,
-     0.822,
-     0.9694
+     1.5938,
+     0.8209,
+     0.9706
     ],
     "mom:RightHand": [
-     1.2072,
-     0.7316,
-     1.2022
+     1.2214,
+     0.7268,
+     1.2025
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -14015,14 +14015,14 @@
      1.4372
     ],
     "mom:LeftHand": [
-     1.6213,
-     0.8417,
-     0.9557
+     1.6212,
+     0.8405,
+     0.9569
     ],
     "mom:RightHand": [
-     1.2005,
-     0.7282,
-     1.1756
+     1.2065,
+     0.7251,
+     1.1787
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -14095,9 +14095,9 @@
    "cam_to_mom": 1.26,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.2,
-   "head_roll_deg": -0.0,
+   "head_roll_deg": 0.0,
    "head_err_deg": 2.3,
-   "head_err_raw_deg": 16.1,
+   "head_err_raw_deg": 16.0,
    "knee_deg": {
     "Left": 29.1,
     "Right": 30.1
@@ -14109,14 +14109,14 @@
      1.4377
     ],
     "mom:LeftHand": [
-     1.6451,
-     0.8648,
-     0.9358
+     1.6452,
+     0.8636,
+     0.9369
     ],
     "mom:RightHand": [
-     1.1962,
-     0.7206,
-     1.1674
+     1.1945,
+     0.7192,
+     1.1731
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -14185,13 +14185,13 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.68,
-   "cam_to_mom": 1.27,
+   "cam_to_croc": 0.67,
+   "cam_to_mom": 1.26,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 1.1,
-   "head_roll_deg": -0.0,
-   "head_err_deg": 2.3,
-   "head_err_raw_deg": 19.7,
+   "head_dang_deg": 1.2,
+   "head_roll_deg": 0.0,
+   "head_err_deg": 2.2,
+   "head_err_raw_deg": 19.5,
    "knee_deg": {
     "Left": 28.1,
     "Right": 29.7
@@ -14203,14 +14203,14 @@
      1.4398
     ],
     "mom:LeftHand": [
-     1.6704,
-     0.8954,
-     0.9153
+     1.6707,
+     0.8941,
+     0.9163
     ],
     "mom:RightHand": [
-     1.1768,
-     0.7416,
-     1.1251
+     1.1675,
+     0.7412,
+     1.1346
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -14280,12 +14280,12 @@
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
    "cam_to_croc": 0.72,
-   "cam_to_mom": 1.28,
+   "cam_to_mom": 1.27,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.8,
    "head_roll_deg": -0.0,
    "head_err_deg": 2.1,
-   "head_err_raw_deg": 25.6,
+   "head_err_raw_deg": 25.4,
    "knee_deg": {
     "Left": 28.0,
     "Right": 29.8
@@ -14297,14 +14297,14 @@
      1.4405
     ],
     "mom:LeftHand": [
-     1.7152,
-     0.9362,
-     0.8932
+     1.7157,
+     0.935,
+     0.894
     ],
     "mom:RightHand": [
-     1.1659,
-     0.798,
-     1.0528
+     1.1256,
+     0.8063,
+     1.0729
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -14373,13 +14373,13 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.75,
-   "cam_to_mom": 1.3,
+   "cam_to_croc": 0.74,
+   "cam_to_mom": 1.29,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.8,
-   "head_roll_deg": 0.0,
+   "head_roll_deg": -0.0,
    "head_err_deg": 1.9,
-   "head_err_raw_deg": 33.7,
+   "head_err_raw_deg": 33.4,
    "knee_deg": {
     "Left": 27.9,
     "Right": 29.9
@@ -14391,14 +14391,14 @@
      1.4403
     ],
     "mom:LeftHand": [
-     1.763,
-     0.9889,
-     0.875
+     1.7638,
+     0.9879,
+     0.8757
     ],
     "mom:RightHand": [
-     1.1658,
-     0.8977,
-     0.9662
+     1.132,
+     0.9009,
+     0.9828
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -14473,7 +14473,7 @@
    "head_dang_deg": 1.0,
    "head_roll_deg": -0.0,
    "head_err_deg": 1.9,
-   "head_err_raw_deg": 37.0,
+   "head_err_raw_deg": 36.8,
    "knee_deg": {
     "Left": 27.5,
     "Right": 29.4
@@ -14485,14 +14485,14 @@
      1.4408
     ],
     "mom:LeftHand": [
-     1.7669,
-     1.0266,
-     0.8604
+     1.7677,
+     1.0258,
+     0.8609
     ],
     "mom:RightHand": [
-     1.1717,
-     0.948,
-     0.9383
+     1.1455,
+     0.949,
+     0.9505
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -14565,9 +14565,9 @@
    "cam_to_mom": 1.34,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.4,
-   "head_roll_deg": 0.0,
+   "head_roll_deg": -0.0,
    "head_err_deg": 1.9,
-   "head_err_raw_deg": 38.7,
+   "head_err_raw_deg": 38.6,
    "knee_deg": {
     "Left": 27.1,
     "Right": 28.6
@@ -14579,14 +14579,14 @@
      1.4414
     ],
     "mom:LeftHand": [
-     1.7656,
-     1.0601,
-     0.8479
+     1.7663,
+     1.0595,
+     0.8482
     ],
     "mom:RightHand": [
-     1.1842,
-     0.9778,
-     0.9238
+     1.1662,
+     0.9777,
+     0.9315
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -14634,7 +14634,7 @@
    },
    "croc_motion": [
     51.974,
-    0.458
+    0.456
    ],
    "croc_nmov": 17,
    "face_sum": 5.301,
@@ -14658,10 +14658,10 @@
    "cam_to_croc": 0.73,
    "cam_to_mom": 1.33,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 1.8,
+   "head_dang_deg": 1.7,
    "head_roll_deg": -0.0,
    "head_err_deg": 2.0,
-   "head_err_raw_deg": 40.2,
+   "head_err_raw_deg": 40.3,
    "knee_deg": {
     "Left": 26.6,
     "Right": 28.0
@@ -14673,14 +14673,14 @@
      1.4419
     ],
     "mom:LeftHand": [
-     1.7635,
+     1.7638,
      1.0929,
-     0.8417
+     0.8435
     ],
     "mom:RightHand": [
-     1.2039,
-     1.0122,
-     0.9056
+     1.1946,
+     1.0117,
+     0.9091
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -14749,13 +14749,13 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.5,
-   "cam_to_croc": 0.7,
+   "cam_to_croc": 0.69,
    "cam_to_mom": 1.32,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 2.2,
+   "head_dang_deg": 2.1,
    "head_roll_deg": -0.0,
    "head_err_deg": 2.2,
-   "head_err_raw_deg": 41.5,
+   "head_err_raw_deg": 41.8,
    "knee_deg": {
     "Left": 26.4,
     "Right": 27.6
@@ -14767,14 +14767,14 @@
      1.4423
     ],
     "mom:LeftHand": [
-     1.7608,
+     1.7611,
      1.1235,
-     0.8419
+     0.8432
     ],
     "mom:RightHand": [
      1.2255,
-     1.0548,
-     0.8876
+     1.0545,
+     0.8877
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -14846,10 +14846,10 @@
    "cam_to_croc": 0.65,
    "cam_to_mom": 1.31,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 2.6,
-   "head_roll_deg": 0.0,
+   "head_dang_deg": 2.5,
+   "head_roll_deg": -0.0,
    "head_err_deg": 2.4,
-   "head_err_raw_deg": 41.6,
+   "head_err_raw_deg": 41.9,
    "knee_deg": {
     "Left": 26.2,
     "Right": 27.3
@@ -14861,13 +14861,13 @@
      1.4427
     ],
     "mom:LeftHand": [
-     1.7589,
+     1.7591,
      1.1544,
-     0.8428
+     0.8437
     ],
     "mom:RightHand": [
      1.2225,
-     1.0872,
+     1.0871,
      0.8818
     ],
     "mom:LeftFoot": [
@@ -14937,13 +14937,13 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.5,
-   "cam_to_croc": 0.61,
+   "cam_to_croc": 0.6,
    "cam_to_mom": 1.3,
    "eye_err_deg": 0.0,
    "head_dang_deg": 2.9,
    "head_roll_deg": 0.0,
    "head_err_deg": 2.7,
-   "head_err_raw_deg": 41.1,
+   "head_err_raw_deg": 41.5,
    "knee_deg": {
     "Left": 25.9,
     "Right": 27.2
@@ -14955,13 +14955,13 @@
      1.4428
     ],
     "mom:LeftHand": [
-     1.7573,
-     1.1863,
-     0.8441
+     1.7574,
+     1.1862,
+     0.8447
     ],
     "mom:RightHand": [
      1.2202,
-     1.1104,
+     1.1103,
      0.8781
     ],
     "mom:LeftFoot": [
@@ -15036,8 +15036,8 @@
    "eye_err_deg": 0.0,
    "head_dang_deg": 3.2,
    "head_roll_deg": -0.0,
-   "head_err_deg": 3.0,
-   "head_err_raw_deg": 40.3,
+   "head_err_deg": 2.9,
+   "head_err_raw_deg": 40.6,
    "knee_deg": {
     "Left": 25.4,
     "Right": 27.1
@@ -15051,7 +15051,7 @@
     "mom:LeftHand": [
      1.7551,
      1.2153,
-     0.8456
+     0.8458
     ],
     "mom:RightHand": [
      1.2188,
@@ -15129,9 +15129,9 @@
    "cam_to_mom": 1.28,
    "eye_err_deg": 0.0,
    "head_dang_deg": 3.4,
-   "head_roll_deg": 0.0,
-   "head_err_deg": 3.3,
-   "head_err_raw_deg": 38.9,
+   "head_roll_deg": -0.0,
+   "head_err_deg": 3.2,
+   "head_err_raw_deg": 39.2,
    "knee_deg": {
     "Left": 25.1,
     "Right": 27.1
@@ -15145,12 +15145,12 @@
     "mom:LeftHand": [
      1.7539,
      1.237,
-     0.8468
+     0.8469
     ],
     "mom:RightHand": [
      1.2211,
      1.1497,
-     0.8807
+     0.8808
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -15222,10 +15222,10 @@
    "cam_to_croc": 0.55,
    "cam_to_mom": 1.27,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 3.3,
-   "head_roll_deg": -0.0,
-   "head_err_deg": 3.6,
-   "head_err_raw_deg": 36.3,
+   "head_dang_deg": 3.4,
+   "head_roll_deg": 0.0,
+   "head_err_deg": 3.5,
+   "head_err_raw_deg": 36.5,
    "knee_deg": {
     "Left": 24.9,
     "Right": 27.1
@@ -15316,10 +15316,10 @@
    "cam_to_croc": 0.56,
    "cam_to_mom": 1.26,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 0.5,
+   "head_dang_deg": 0.6,
    "head_roll_deg": 0.0,
-   "head_err_deg": 7.3,
-   "head_err_raw_deg": 36.2,
+   "head_err_deg": 7.0,
+   "head_err_raw_deg": 36.1,
    "knee_deg": {
     "Left": 24.8,
     "Right": 27.0
@@ -15411,9 +15411,9 @@
    "cam_to_mom": 1.25,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.9,
-   "head_roll_deg": -0.0,
-   "head_err_deg": 10.9,
-   "head_err_raw_deg": 36.1,
+   "head_roll_deg": 0.0,
+   "head_err_deg": 10.6,
+   "head_err_raw_deg": 36.0,
    "knee_deg": {
     "Left": 24.9,
     "Right": 26.9
@@ -15506,8 +15506,8 @@
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.2,
    "head_roll_deg": 0.0,
-   "head_err_deg": 14.3,
-   "head_err_raw_deg": 36.1,
+   "head_err_deg": 14.1,
+   "head_err_raw_deg": 36.0,
    "knee_deg": {
     "Left": 24.9,
     "Right": 26.9
@@ -15600,7 +15600,7 @@
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.2,
    "head_roll_deg": 0.0,
-   "head_err_deg": 17.6,
+   "head_err_deg": 17.4,
    "head_err_raw_deg": 36.1,
    "knee_deg": {
     "Left": 24.8,
@@ -15694,7 +15694,7 @@
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.6,
    "head_roll_deg": 0.0,
-   "head_err_deg": 20.5,
+   "head_err_deg": 20.3,
    "head_err_raw_deg": 36.1,
    "knee_deg": {
     "Left": 24.9,
@@ -15788,8 +15788,8 @@
    "eye_err_deg": 0.0,
    "head_dang_deg": 2.0,
    "head_roll_deg": 0.0,
-   "head_err_deg": 23.1,
-   "head_err_raw_deg": 36.1,
+   "head_err_deg": 22.9,
+   "head_err_raw_deg": 36.0,
    "knee_deg": {
     "Left": 25.1,
     "Right": 27.4
@@ -15877,12 +15877,12 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.76,
+   "cam_to_croc": 0.75,
    "cam_to_mom": 1.22,
    "eye_err_deg": 0.0,
    "head_dang_deg": 2.6,
    "head_roll_deg": -0.0,
-   "head_err_deg": 25.3,
+   "head_err_deg": 25.2,
    "head_err_raw_deg": 35.9,
    "knee_deg": {
     "Left": 25.4,
@@ -15976,8 +15976,8 @@
    "eye_err_deg": 0.0,
    "head_dang_deg": 3.9,
    "head_roll_deg": 0.0,
-   "head_err_deg": 27.1,
-   "head_err_raw_deg": 35.4,
+   "head_err_deg": 27.0,
+   "head_err_raw_deg": 35.3,
    "knee_deg": {
     "Left": 25.8,
     "Right": 27.6
@@ -16068,9 +16068,9 @@
    "cam_to_croc": 0.65,
    "cam_to_mom": 1.22,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 5.4,
-   "head_roll_deg": 0.0,
-   "head_err_deg": 28.6,
+   "head_dang_deg": 5.3,
+   "head_roll_deg": -0.0,
+   "head_err_deg": 28.4,
    "head_err_raw_deg": 34.8,
    "knee_deg": {
     "Left": 26.4,
@@ -16162,10 +16162,10 @@
    "cam_to_croc": 0.65,
    "cam_to_mom": 1.21,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 6.3,
-   "head_roll_deg": 0.0,
-   "head_err_deg": 29.7,
-   "head_err_raw_deg": 34.9,
+   "head_dang_deg": 6.2,
+   "head_roll_deg": -0.0,
+   "head_err_deg": 29.6,
+   "head_err_raw_deg": 34.8,
    "knee_deg": {
     "Left": 26.8,
     "Right": 27.6
@@ -16253,13 +16253,13 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.66,
+   "cam_to_croc": 0.65,
    "cam_to_mom": 1.21,
    "eye_err_deg": 0.0,
    "head_dang_deg": 7.0,
    "head_roll_deg": 0.0,
-   "head_err_deg": 30.5,
-   "head_err_raw_deg": 36.7,
+   "head_err_deg": 30.4,
+   "head_err_raw_deg": 36.6,
    "knee_deg": {
     "Left": 27.1,
     "Right": 27.6
@@ -16347,13 +16347,13 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.67,
+   "cam_to_croc": 0.66,
    "cam_to_mom": 1.21,
    "eye_err_deg": 0.0,
    "head_dang_deg": 7.0,
-   "head_roll_deg": 0.0,
-   "head_err_deg": 31.2,
-   "head_err_raw_deg": 39.5,
+   "head_roll_deg": -0.0,
+   "head_err_deg": 31.1,
+   "head_err_raw_deg": 39.4,
    "knee_deg": {
     "Left": 27.4,
     "Right": 27.6
@@ -16446,8 +16446,8 @@
    "eye_err_deg": 0.0,
    "head_dang_deg": 7.0,
    "head_roll_deg": 0.0,
-   "head_err_deg": 31.2,
-   "head_err_raw_deg": 41.0,
+   "head_err_deg": 31.1,
+   "head_err_raw_deg": 40.9,
    "knee_deg": {
     "Left": 27.8,
     "Right": 26.9
@@ -16536,12 +16536,12 @@
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
    "cam_to_croc": 0.76,
-   "cam_to_mom": 1.2,
+   "cam_to_mom": 1.19,
    "eye_err_deg": 0.0,
    "head_dang_deg": 7.0,
    "head_roll_deg": 0.0,
-   "head_err_deg": 30.5,
-   "head_err_raw_deg": 39.6,
+   "head_err_deg": 30.4,
+   "head_err_raw_deg": 39.5,
    "knee_deg": {
     "Left": 29.0,
     "Right": 26.4
@@ -16634,8 +16634,8 @@
    "eye_err_deg": 0.0,
    "head_dang_deg": 7.0,
    "head_roll_deg": 0.0,
-   "head_err_deg": 29.6,
-   "head_err_raw_deg": 36.2,
+   "head_err_deg": 29.5,
+   "head_err_raw_deg": 36.0,
    "knee_deg": {
     "Left": 30.0,
     "Right": 26.2
@@ -16728,8 +16728,8 @@
    "eye_err_deg": 0.0,
    "head_dang_deg": 7.0,
    "head_roll_deg": -0.0,
-   "head_err_deg": 28.7,
-   "head_err_raw_deg": 54.3,
+   "head_err_deg": 28.6,
+   "head_err_raw_deg": 54.7,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
     "Pinky": 1.3,
@@ -16828,9 +16828,9 @@
    "cam_to_mom": 1.11,
    "eye_err_deg": 0.0,
    "head_dang_deg": 7.0,
-   "head_roll_deg": 0.0,
-   "head_err_deg": 27.9,
-   "head_err_raw_deg": 61.6,
+   "head_roll_deg": -0.0,
+   "head_err_deg": 27.8,
+   "head_err_raw_deg": 62.0,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
     "Pinky": 1.3,
@@ -16926,12 +16926,12 @@
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
    "cam_to_croc": 0.71,
-   "cam_to_mom": 1.1,
+   "cam_to_mom": 1.09,
    "eye_err_deg": 0.0,
    "head_dang_deg": 7.0,
    "head_roll_deg": -0.0,
-   "head_err_deg": 26.6,
-   "head_err_raw_deg": 66.4,
+   "head_err_deg": 26.5,
+   "head_err_raw_deg": 66.8,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
     "Pinky": 1.3,
@@ -17027,12 +17027,12 @@
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
    "cam_to_croc": 0.71,
-   "cam_to_mom": 1.09,
+   "cam_to_mom": 1.08,
    "eye_err_deg": 0.0,
    "head_dang_deg": 7.0,
    "head_roll_deg": 0.0,
-   "head_err_deg": 25.2,
-   "head_err_raw_deg": 68.2,
+   "head_err_deg": 25.1,
+   "head_err_raw_deg": 68.5,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
     "Pinky": 1.3,
@@ -17131,9 +17131,9 @@
    "cam_to_mom": 1.1,
    "eye_err_deg": 0.0,
    "head_dang_deg": 7.0,
-   "head_roll_deg": -0.0,
-   "head_err_deg": 26.0,
-   "head_err_raw_deg": 61.4,
+   "head_roll_deg": 0.0,
+   "head_err_deg": 25.9,
+   "head_err_raw_deg": 61.8,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
     "Pinky": 1.3,
@@ -17229,12 +17229,12 @@
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
    "cam_to_croc": 0.75,
-   "cam_to_mom": 1.12,
+   "cam_to_mom": 1.11,
    "eye_err_deg": 0.0,
    "head_dang_deg": 7.0,
-   "head_roll_deg": -0.0,
+   "head_roll_deg": 0.0,
    "head_err_deg": 26.3,
-   "head_err_raw_deg": 55.1,
+   "head_err_raw_deg": 55.5,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
     "Pinky": 1.3,
@@ -17333,9 +17333,9 @@
    "cam_to_mom": 1.13,
    "eye_err_deg": 0.0,
    "head_dang_deg": 7.0,
-   "head_roll_deg": -0.0,
-   "head_err_deg": 26.4,
-   "head_err_raw_deg": 52.1,
+   "head_roll_deg": 0.0,
+   "head_err_deg": 26.5,
+   "head_err_raw_deg": 52.5,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
     "Pinky": 1.3,
@@ -17435,8 +17435,8 @@
    "eye_err_deg": 0.0,
    "head_dang_deg": 7.0,
    "head_roll_deg": -0.0,
-   "head_err_deg": 26.8,
-   "head_err_raw_deg": 51.6,
+   "head_err_deg": 27.0,
+   "head_err_raw_deg": 52.0,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
     "Pinky": 1.3,
@@ -17536,8 +17536,8 @@
    "eye_err_deg": 0.0,
    "head_dang_deg": 7.0,
    "head_roll_deg": -0.0,
-   "head_err_deg": 27.1,
-   "head_err_raw_deg": 50.5,
+   "head_err_deg": 27.3,
+   "head_err_raw_deg": 50.9,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
     "Pinky": 1.3,
@@ -17611,7 +17611,7 @@
    },
    "croc_motion": [
     1119.744,
-    356.197
+    356.196
    ],
    "croc_nmov": 17,
    "face_sum": 6.598,
@@ -17636,9 +17636,9 @@
    "cam_to_mom": 1.21,
    "eye_err_deg": 0.0,
    "head_dang_deg": 7.0,
-   "head_roll_deg": -0.0,
-   "head_err_deg": 27.0,
-   "head_err_raw_deg": 47.5,
+   "head_roll_deg": 0.0,
+   "head_err_deg": 27.2,
+   "head_err_raw_deg": 47.9,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
     "Pinky": 1.3,
@@ -17738,8 +17738,8 @@
    "eye_err_deg": 0.0,
    "head_dang_deg": 7.0,
    "head_roll_deg": 0.2,
-   "head_err_deg": 26.6,
-   "head_err_raw_deg": 42.9,
+   "head_err_deg": 27.0,
+   "head_err_raw_deg": 43.3,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
     "Pinky": 1.3,
@@ -17839,8 +17839,8 @@
    "eye_err_deg": 0.0,
    "head_dang_deg": 7.0,
    "head_roll_deg": 0.5,
-   "head_err_deg": 25.5,
-   "head_err_raw_deg": 36.8,
+   "head_err_deg": 25.9,
+   "head_err_raw_deg": 37.2,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
     "Pinky": 1.3,
@@ -17914,7 +17914,7 @@
    },
    "croc_motion": [
     550.553,
-    356.687
+    356.688
    ],
    "croc_nmov": 17,
    "face_sum": 7.287,
@@ -17940,8 +17940,8 @@
    "eye_err_deg": 0.0,
    "head_dang_deg": 7.0,
    "head_roll_deg": 0.8,
-   "head_err_deg": 23.5,
-   "head_err_raw_deg": 30.6,
+   "head_err_deg": 23.9,
+   "head_err_raw_deg": 31.0,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
     "Pinky": 1.3,
@@ -18041,8 +18041,8 @@
    "eye_err_deg": 0.0,
    "head_dang_deg": 7.0,
    "head_roll_deg": 1.1,
-   "head_err_deg": 20.6,
-   "head_err_raw_deg": 25.2,
+   "head_err_deg": 21.0,
+   "head_err_raw_deg": 25.6,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
     "Pinky": 1.3,
@@ -18142,8 +18142,8 @@
    "eye_err_deg": 0.0,
    "head_dang_deg": 7.0,
    "head_roll_deg": 1.2,
-   "head_err_deg": 17.2,
-   "head_err_raw_deg": 21.2,
+   "head_err_deg": 17.6,
+   "head_err_raw_deg": 21.6,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
     "Pinky": 1.3,
@@ -18238,13 +18238,13 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.75,
+   "cam_to_croc": 0.74,
    "cam_to_mom": 1.23,
    "eye_err_deg": 0.0,
    "head_dang_deg": 7.0,
    "head_roll_deg": 1.2,
-   "head_err_deg": 14.0,
-   "head_err_raw_deg": 18.1,
+   "head_err_deg": 14.3,
+   "head_err_raw_deg": 18.5,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
     "Pinky": 1.3,
@@ -18344,8 +18344,8 @@
    "eye_err_deg": 0.0,
    "head_dang_deg": 7.0,
    "head_roll_deg": 1.0,
-   "head_err_deg": 10.1,
-   "head_err_raw_deg": 14.4,
+   "head_err_deg": 10.5,
+   "head_err_raw_deg": 14.8,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
     "Pinky": 1.3,
@@ -18444,9 +18444,9 @@
    "cam_to_mom": 1.19,
    "eye_err_deg": 0.0,
    "head_dang_deg": 7.0,
-   "head_roll_deg": 0.5,
-   "head_err_deg": 5.4,
-   "head_err_raw_deg": 9.6,
+   "head_roll_deg": 0.6,
+   "head_err_deg": 5.8,
+   "head_err_raw_deg": 9.9,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
     "Pinky": 1.3,
@@ -18541,10 +18541,10 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.72,
+   "cam_to_croc": 0.71,
    "cam_to_mom": 1.17,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 6.3,
+   "head_dang_deg": 6.8,
    "head_roll_deg": 0.0,
    "head_err_deg": 1.9,
    "head_err_raw_deg": 4.6,
@@ -18648,7 +18648,7 @@
    "head_dang_deg": 2.7,
    "head_roll_deg": 0.0,
    "head_err_deg": 1.7,
-   "head_err_raw_deg": 12.3,
+   "head_err_raw_deg": 12.4,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
     "Pinky": 1.3,
@@ -18743,13 +18743,13 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.5,
-   "cam_to_croc": 0.7,
+   "cam_to_croc": 0.69,
    "cam_to_mom": 1.16,
    "eye_err_deg": 0.0,
    "head_dang_deg": 2.6,
-   "head_roll_deg": 0.0,
+   "head_roll_deg": -0.0,
    "head_err_deg": 1.5,
-   "head_err_raw_deg": 21.9,
+   "head_err_raw_deg": 22.0,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
     "Pinky": 1.3,
@@ -18848,9 +18848,9 @@
    "cam_to_mom": 1.16,
    "eye_err_deg": 0.0,
    "head_dang_deg": 2.2,
-   "head_roll_deg": 0.0,
+   "head_roll_deg": -0.0,
    "head_err_deg": 1.3,
-   "head_err_raw_deg": 20.9,
+   "head_err_raw_deg": 21.0,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
     "Pinky": 1.3,
@@ -18924,7 +18924,7 @@
    },
    "croc_motion": [
     152.4,
-    358.924
+    358.925
    ],
    "croc_nmov": 17,
    "face_sum": 5.569,
@@ -18949,9 +18949,9 @@
    "cam_to_mom": 1.15,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.4,
-   "head_roll_deg": -0.0,
+   "head_roll_deg": 0.0,
    "head_err_deg": 1.2,
-   "head_err_raw_deg": 20.0,
+   "head_err_raw_deg": 20.1,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
     "Pinky": 1.3,
@@ -19050,9 +19050,9 @@
    "cam_to_mom": 1.14,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.7,
-   "head_roll_deg": -0.0,
+   "head_roll_deg": 0.0,
    "head_err_deg": 1.2,
-   "head_err_raw_deg": 19.1,
+   "head_err_raw_deg": 19.2,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
     "Pinky": 1.3,
@@ -19151,9 +19151,9 @@
    "cam_to_mom": 1.13,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.6,
-   "head_roll_deg": -0.0,
+   "head_roll_deg": 0.0,
    "head_err_deg": 1.3,
-   "head_err_raw_deg": 18.3,
+   "head_err_raw_deg": 18.4,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
     "Pinky": 1.3,
@@ -19252,9 +19252,9 @@
    "cam_to_mom": 1.12,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.6,
-   "head_roll_deg": 0.0,
+   "head_roll_deg": -0.0,
    "head_err_deg": 1.4,
-   "head_err_raw_deg": 18.1,
+   "head_err_raw_deg": 18.2,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
     "Pinky": 1.3,
@@ -19355,7 +19355,7 @@
    "head_dang_deg": 0.8,
    "head_roll_deg": -0.0,
    "head_err_deg": 1.5,
-   "head_err_raw_deg": 17.5,
+   "head_err_raw_deg": 17.7,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
     "Pinky": 1.3,
@@ -19429,7 +19429,7 @@
    },
    "croc_motion": [
     44.497,
-    0.439
+    0.441
    ],
    "croc_nmov": 15,
    "face_sum": 5.547,
@@ -19450,13 +19450,13 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.5,
-   "cam_to_croc": 0.65,
+   "cam_to_croc": 0.64,
    "cam_to_mom": 1.09,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.8,
-   "head_roll_deg": 0.0,
+   "head_roll_deg": -0.0,
    "head_err_deg": 1.7,
-   "head_err_raw_deg": 16.3,
+   "head_err_raw_deg": 16.4,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
     "Pinky": 1.3,
@@ -19555,9 +19555,9 @@
    "cam_to_mom": 1.07,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.2,
-   "head_roll_deg": 0.0,
+   "head_roll_deg": -0.0,
    "head_err_deg": 1.9,
-   "head_err_raw_deg": 14.4,
+   "head_err_raw_deg": 14.5,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
     "Pinky": 1.3,
@@ -19656,9 +19656,9 @@
    "cam_to_mom": 1.05,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.1,
-   "head_roll_deg": 0.0,
+   "head_roll_deg": -0.0,
    "head_err_deg": 2.1,
-   "head_err_raw_deg": 13.5,
+   "head_err_raw_deg": 13.6,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
     "Pinky": 1.3,
@@ -19757,7 +19757,7 @@
    "cam_to_mom": 1.04,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.2,
-   "head_roll_deg": 0.0,
+   "head_roll_deg": -0.0,
    "head_err_deg": 2.3,
    "head_err_raw_deg": 12.5,
    "keys_finger_gap_mm": {
@@ -19854,13 +19854,13 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.62,
+   "cam_to_croc": 0.61,
    "cam_to_mom": 1.03,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.1,
-   "head_roll_deg": 0.0,
+   "head_roll_deg": -0.0,
    "head_err_deg": 2.4,
-   "head_err_raw_deg": 11.4,
+   "head_err_raw_deg": 11.5,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
     "Pinky": 1.3,
@@ -20060,9 +20060,9 @@
    "cam_to_mom": 1.01,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.1,
-   "head_roll_deg": 0.0,
+   "head_roll_deg": -0.0,
    "head_err_deg": 2.5,
-   "head_err_raw_deg": 6.1,
+   "head_err_raw_deg": 6.2,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
     "Pinky": 1.3,
@@ -20359,7 +20359,7 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.59,
+   "cam_to_croc": 0.58,
    "cam_to_mom": 1.01,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.7,
@@ -20439,7 +20439,7 @@
    },
    "croc_motion": [
     36.344,
-    359.75
+    359.747
    ],
    "croc_nmov": 17,
    "face_sum": 5.492,
@@ -20561,13 +20561,13 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.58,
+   "cam_to_croc": 0.57,
    "cam_to_mom": 0.99,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.4,
-   "head_roll_deg": 0.0,
+   "head_roll_deg": -0.0,
    "head_err_deg": 2.8,
-   "head_err_raw_deg": 5.3,
+   "head_err_raw_deg": 5.4,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
     "Pinky": 1.3,
@@ -20666,7 +20666,7 @@
    "cam_to_mom": 0.98,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.3,
-   "head_roll_deg": -0.0,
+   "head_roll_deg": 0.0,
    "head_err_deg": 2.8,
    "head_err_raw_deg": 3.5,
    "keys_finger_gap_mm": {
@@ -20767,7 +20767,7 @@
    "cam_to_mom": 0.96,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.4,
-   "head_roll_deg": 0.0,
+   "head_roll_deg": -0.0,
    "head_err_deg": 2.9,
    "head_err_raw_deg": 1.8,
    "keys_finger_gap_mm": {
@@ -20843,7 +20843,7 @@
    },
    "croc_motion": [
     59.854,
-    0.48
+    0.478
    ],
    "croc_nmov": 16,
    "face_sum": 5.467,
@@ -20864,11 +20864,11 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.57,
+   "cam_to_croc": 0.56,
    "cam_to_mom": 0.95,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.3,
-   "head_roll_deg": -0.0,
+   "head_roll_deg": 0.0,
    "head_err_deg": 2.8,
    "head_err_raw_deg": 1.8,
    "keys_finger_gap_mm": {
@@ -20969,7 +20969,7 @@
    "cam_to_mom": 0.94,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.4,
-   "head_roll_deg": -0.0,
+   "head_roll_deg": 0.0,
    "head_err_deg": 2.8,
    "head_err_raw_deg": 3.5,
    "keys_finger_gap_mm": {
@@ -21070,7 +21070,7 @@
    "cam_to_mom": 0.91,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.8,
-   "head_roll_deg": 0.0,
+   "head_roll_deg": -0.0,
    "head_err_deg": 2.8,
    "head_err_raw_deg": 5.7,
    "keys_finger_gap_mm": {
@@ -21373,7 +21373,7 @@
    "cam_to_mom": 0.91,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.5,
-   "head_roll_deg": -0.0,
+   "head_roll_deg": 0.0,
    "head_err_deg": 2.7,
    "head_err_raw_deg": 5.9,
    "keys_finger_gap_mm": {
@@ -21470,11 +21470,11 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.55,
+   "cam_to_croc": 0.54,
    "cam_to_mom": 0.91,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.7,
-   "head_roll_deg": 0.0,
+   "head_roll_deg": -0.0,
    "head_err_deg": 2.7,
    "head_err_raw_deg": 5.9,
    "keys_finger_gap_mm": {
@@ -21575,7 +21575,7 @@
    "cam_to_mom": 0.9,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.4,
-   "head_roll_deg": 0.0,
+   "head_roll_deg": -0.0,
    "head_err_deg": 2.6,
    "head_err_raw_deg": 6.0,
    "keys_finger_gap_mm": {
@@ -21777,7 +21777,7 @@
    "cam_to_mom": 0.88,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.9,
-   "head_roll_deg": 0.0,
+   "head_roll_deg": -0.0,
    "head_err_deg": 2.5,
    "head_err_raw_deg": 10.9,
    "keys_finger_gap_mm": {
@@ -21975,7 +21975,7 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.54,
+   "cam_to_croc": 0.53,
    "cam_to_mom": 0.9,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.5,
@@ -22076,7 +22076,7 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.54,
+   "cam_to_croc": 0.53,
    "cam_to_mom": 0.89,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.5,
@@ -22177,7 +22177,7 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.54,
+   "cam_to_croc": 0.53,
    "cam_to_mom": 0.9,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.9,
@@ -22383,7 +22383,7 @@
    "cam_to_mom": 0.93,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.9,
-   "head_roll_deg": 0.0,
+   "head_roll_deg": -0.0,
    "head_err_deg": 2.1,
    "head_err_raw_deg": 11.0,
    "keys_finger_gap_mm": {
@@ -22682,8 +22682,8 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.5,
-   "cam_to_croc": 0.54,
-   "cam_to_mom": 0.93,
+   "cam_to_croc": 0.52,
+   "cam_to_mom": 0.9,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.5,
    "head_roll_deg": -0.0,
@@ -22783,8 +22783,8 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.5,
-   "cam_to_croc": 0.54,
-   "cam_to_mom": 0.94,
+   "cam_to_croc": 0.52,
+   "cam_to_mom": 0.86,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.3,
    "head_roll_deg": 0.0,
@@ -22884,8 +22884,8 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.5,
-   "cam_to_croc": 0.55,
-   "cam_to_mom": 0.95,
+   "cam_to_croc": 0.52,
+   "cam_to_mom": 0.82,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.7,
    "head_roll_deg": 0.0,
@@ -22985,13 +22985,13 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.5,
-   "cam_to_croc": 0.56,
-   "cam_to_mom": 0.96,
+   "cam_to_croc": 0.52,
+   "cam_to_mom": 0.78,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.8,
    "head_roll_deg": -0.0,
    "head_err_deg": 2.2,
-   "head_err_raw_deg": 7.1,
+   "head_err_raw_deg": 7.2,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
     "Pinky": 1.3,
@@ -23086,13 +23086,13 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.5,
-   "cam_to_croc": 0.56,
-   "cam_to_mom": 0.96,
+   "cam_to_croc": 0.54,
+   "cam_to_mom": 0.74,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.0,
    "head_roll_deg": -0.0,
    "head_err_deg": 2.3,
-   "head_err_raw_deg": 7.7,
+   "head_err_raw_deg": 7.8,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
     "Pinky": 1.3,
@@ -23187,13 +23187,13 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.5,
-   "cam_to_croc": 0.57,
-   "cam_to_mom": 0.97,
+   "cam_to_croc": 0.55,
+   "cam_to_mom": 0.72,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.0,
    "head_roll_deg": -0.0,
    "head_err_deg": 2.4,
-   "head_err_raw_deg": 8.2,
+   "head_err_raw_deg": 8.4,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
     "Pinky": 1.3,
@@ -23288,13 +23288,13 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.58,
-   "cam_to_mom": 0.97,
+   "cam_to_croc": 0.56,
+   "cam_to_mom": 0.7,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.2,
-   "head_roll_deg": 0.0,
+   "head_roll_deg": -0.0,
    "head_err_deg": 2.5,
-   "head_err_raw_deg": 8.0,
+   "head_err_raw_deg": 8.2,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
     "Pinky": 1.3,
@@ -23368,7 +23368,7 @@
    },
    "croc_motion": [
     48.139,
-    0.777
+    0.776
    ],
    "croc_nmov": 17,
    "face_sum": 5.618,
@@ -23389,13 +23389,13 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.58,
-   "cam_to_mom": 0.99,
+   "cam_to_croc": 0.57,
+   "cam_to_mom": 0.7,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.0,
    "head_roll_deg": -0.0,
    "head_err_deg": 2.5,
-   "head_err_raw_deg": 7.0,
+   "head_err_raw_deg": 7.1,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
     "Pinky": 1.3,
@@ -23490,13 +23490,13 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.59,
-   "cam_to_mom": 1.0,
+   "cam_to_croc": 0.58,
+   "cam_to_mom": 0.69,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.4,
    "head_roll_deg": 0.0,
    "head_err_deg": 2.4,
-   "head_err_raw_deg": 5.4,
+   "head_err_raw_deg": 5.6,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
     "Pinky": 1.3,
@@ -23570,7 +23570,7 @@
    },
    "croc_motion": [
     49.233,
-    0.839
+    0.841
    ],
    "croc_nmov": 17,
    "face_sum": 5.896,
@@ -23591,13 +23591,13 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.6,
-   "cam_to_mom": 1.0,
+   "cam_to_croc": 0.59,
+   "cam_to_mom": 0.67,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.6,
    "head_roll_deg": -0.0,
    "head_err_deg": 2.3,
-   "head_err_raw_deg": 3.8,
+   "head_err_raw_deg": 3.9,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
     "Pinky": 1.3,
@@ -23693,12 +23693,12 @@
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
    "cam_to_croc": 0.6,
-   "cam_to_mom": 1.0,
+   "cam_to_mom": 0.67,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.3,
    "head_roll_deg": -0.0,
    "head_err_deg": 2.1,
-   "head_err_raw_deg": 2.2,
+   "head_err_raw_deg": 2.3,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
     "Pinky": 1.3,
@@ -23772,7 +23772,7 @@
    },
    "croc_motion": [
     48.564,
-    0.849
+    0.85
    ],
    "croc_nmov": 17,
    "face_sum": 6.158,
@@ -23793,13 +23793,13 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.6,
-   "cam_to_mom": 1.0,
+   "cam_to_croc": 0.61,
+   "cam_to_mom": 0.66,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 1.1,
-   "head_roll_deg": -0.0,
+   "head_dang_deg": 1.2,
+   "head_roll_deg": 0.0,
    "head_err_deg": 2.0,
-   "head_err_raw_deg": 0.9,
+   "head_err_raw_deg": 1.0,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
     "Pinky": 1.3,
@@ -23873,7 +23873,7 @@
    },
    "croc_motion": [
     59.854,
-    0.843
+    0.844
    ],
    "croc_nmov": 17,
    "face_sum": 6.258,
@@ -23895,12 +23895,12 @@
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
    "cam_to_croc": 0.61,
-   "cam_to_mom": 1.0,
+   "cam_to_mom": 0.65,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.8,
-   "head_roll_deg": 0.0,
+   "head_roll_deg": -0.0,
    "head_err_deg": 1.9,
-   "head_err_raw_deg": 0.6,
+   "head_err_raw_deg": 0.5,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
     "Pinky": 1.3,
@@ -23974,7 +23974,7 @@
    },
    "croc_motion": [
     70.484,
-    0.839
+    0.837
    ],
    "croc_nmov": 17,
    "face_sum": 6.325,
@@ -23996,12 +23996,12 @@
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
    "cam_to_croc": 0.61,
-   "cam_to_mom": 0.99,
+   "cam_to_mom": 0.65,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.6,
-   "head_roll_deg": -0.0,
+   "head_roll_deg": 0.0,
    "head_err_deg": 1.8,
-   "head_err_raw_deg": 1.6,
+   "head_err_raw_deg": 1.5,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
     "Pinky": 1.3,
@@ -24075,7 +24075,7 @@
    },
    "croc_motion": [
     83.301,
-    0.837
+    0.836
    ],
    "croc_nmov": 16,
    "face_sum": 6.35,
@@ -24097,12 +24097,12 @@
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
    "cam_to_croc": 0.61,
-   "cam_to_mom": 0.98,
+   "cam_to_mom": 0.64,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.6,
    "head_roll_deg": 0.0,
    "head_err_deg": 1.8,
-   "head_err_raw_deg": 2.5,
+   "head_err_raw_deg": 2.4,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
     "Pinky": 1.3,
@@ -24176,7 +24176,7 @@
    },
    "croc_motion": [
     97.332,
-    0.84
+    0.839
    ],
    "croc_nmov": 16,
    "face_sum": 6.35,
@@ -24197,8 +24197,8 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.62,
-   "cam_to_mom": 0.99,
+   "cam_to_croc": 0.61,
+   "cam_to_mom": 0.64,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.4,
    "head_roll_deg": 0.0,
@@ -24298,13 +24298,13 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.62,
-   "cam_to_mom": 1.02,
+   "cam_to_croc": 0.6,
+   "cam_to_mom": 0.63,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.1,
-   "head_roll_deg": 0.0,
-   "head_err_deg": 1.9,
-   "head_err_raw_deg": 4.1,
+   "head_roll_deg": -0.0,
+   "head_err_deg": 1.8,
+   "head_err_raw_deg": 4.0,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
     "Pinky": 1.3,
@@ -24399,12 +24399,12 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.62,
-   "cam_to_mom": 1.03,
+   "cam_to_croc": 0.6,
+   "cam_to_mom": 0.63,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.1,
    "head_roll_deg": -0.0,
-   "head_err_deg": 1.9,
+   "head_err_deg": 1.8,
    "head_err_raw_deg": 4.6,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
@@ -24479,7 +24479,7 @@
    },
    "croc_motion": [
     132.492,
-    0.875
+    0.876
    ],
    "croc_nmov": 16,
    "face_sum": 6.349,
@@ -24500,8 +24500,8 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.61,
-   "cam_to_mom": 1.01,
+   "cam_to_croc": 0.58,
+   "cam_to_mom": 0.62,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.2,
    "head_roll_deg": 0.0,
@@ -24601,13 +24601,13 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.59,
-   "cam_to_mom": 0.99,
+   "cam_to_croc": 0.55,
+   "cam_to_mom": 0.6,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.1,
    "head_roll_deg": -0.0,
    "head_err_deg": 1.9,
-   "head_err_raw_deg": 5.5,
+   "head_err_raw_deg": 5.4,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
     "Pinky": 1.3,
@@ -24702,8 +24702,8 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.58,
-   "cam_to_mom": 0.97,
+   "cam_to_croc": 0.53,
+   "cam_to_mom": 0.59,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.3,
    "head_roll_deg": 0.0,
@@ -24734,7 +24734,7 @@
     "mom:RightHand": [
      1.5458,
      1.0001,
-     1.1527
+     1.1528
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -24782,7 +24782,7 @@
    },
    "croc_motion": [
     154.715,
-    0.858
+    0.859
    ],
    "croc_nmov": 16,
    "face_sum": 6.346,
@@ -24803,8 +24803,8 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.56,
-   "cam_to_mom": 0.94,
+   "cam_to_croc": 0.51,
+   "cam_to_mom": 0.58,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.6,
    "head_roll_deg": -0.0,
@@ -24835,7 +24835,7 @@
     "mom:RightHand": [
      1.5425,
      0.9786,
-     1.1448
+     1.1453
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -24883,7 +24883,7 @@
    },
    "croc_motion": [
     158.824,
-    0.823
+    0.824
    ],
    "croc_nmov": 16,
    "face_sum": 6.344,
@@ -24904,13 +24904,13 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.55,
-   "cam_to_mom": 0.92,
+   "cam_to_croc": 0.49,
+   "cam_to_mom": 0.56,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.8,
    "head_roll_deg": 0.0,
    "head_err_deg": 1.8,
-   "head_err_raw_deg": 6.0,
+   "head_err_raw_deg": 5.9,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
     "Pinky": 1.3,
@@ -24936,7 +24936,7 @@
     "mom:RightHand": [
      1.5374,
      0.9331,
-     1.1209
+     1.122
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -25005,8 +25005,8 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.53,
-   "cam_to_mom": 0.91,
+   "cam_to_croc": 0.48,
+   "cam_to_mom": 0.55,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.9,
    "head_roll_deg": -0.0,
@@ -25036,8 +25036,8 @@
     ],
     "mom:RightHand": [
      1.5303,
-     0.8812,
-     1.082
+     0.8813,
+     1.0836
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -25106,8 +25106,8 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.52,
-   "cam_to_mom": 0.9,
+   "cam_to_croc": 0.46,
+   "cam_to_mom": 0.54,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.1,
    "head_roll_deg": -0.0,
@@ -25137,8 +25137,8 @@
     ],
     "mom:RightHand": [
      1.5186,
-     0.8333,
-     1.0436
+     0.8334,
+     1.0457
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -25207,11 +25207,11 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.51,
-   "cam_to_mom": 0.9,
+   "cam_to_croc": 0.45,
+   "cam_to_mom": 0.52,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.3,
-   "head_roll_deg": -0.0,
+   "head_roll_deg": 0.0,
    "head_err_deg": 1.6,
    "head_err_raw_deg": 5.7,
    "keys_finger_gap_mm": {
@@ -25238,8 +25238,8 @@
     ],
     "mom:RightHand": [
      1.5073,
-     0.8009,
-     1.0142
+     0.801,
+     1.0171
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -25308,13 +25308,13 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.49,
-   "cam_to_mom": 0.89,
+   "cam_to_croc": 0.44,
+   "cam_to_mom": 0.51,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.5,
    "head_roll_deg": -0.0,
    "head_err_deg": 1.6,
-   "head_err_raw_deg": 5.6,
+   "head_err_raw_deg": 5.5,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
     "Pinky": 1.3,
@@ -25339,8 +25339,8 @@
     ],
     "mom:RightHand": [
      1.5001,
-     0.7804,
-     0.9958
+     0.7805,
+     0.9989
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -25409,8 +25409,8 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.48,
-   "cam_to_mom": 0.88,
+   "cam_to_croc": 0.43,
+   "cam_to_mom": 0.49,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.5,
    "head_roll_deg": 0.0,
@@ -25439,9 +25439,9 @@
      0.9469
     ],
     "mom:RightHand": [
-     1.493,
-     0.7713,
-     0.9903
+     1.4936,
+     0.7702,
+     0.9924
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -25510,8 +25510,8 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.47,
-   "cam_to_mom": 0.86,
+   "cam_to_croc": 0.42,
+   "cam_to_mom": 0.48,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.6,
    "head_roll_deg": -0.0,
@@ -25540,9 +25540,9 @@
      0.9637
     ],
     "mom:RightHand": [
-     1.491,
-     0.7635,
-     0.9868
+     1.4916,
+     0.7623,
+     0.989
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -25611,8 +25611,8 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.46,
-   "cam_to_mom": 0.85,
+   "cam_to_croc": 0.41,
+   "cam_to_mom": 0.47,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.4,
    "head_roll_deg": -0.0,
@@ -25641,9 +25641,9 @@
      0.9764
     ],
     "mom:RightHand": [
-     1.4887,
-     0.7551,
-     0.9874
+     1.4894,
+     0.7539,
+     0.99
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -25712,11 +25712,11 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.45,
-   "cam_to_mom": 0.83,
+   "cam_to_croc": 0.41,
+   "cam_to_mom": 0.46,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.2,
-   "head_roll_deg": 0.0,
+   "head_roll_deg": -0.0,
    "head_err_deg": 1.5,
    "head_err_raw_deg": 4.1,
    "keys_finger_gap_mm": {
@@ -25742,9 +25742,9 @@
      0.9853
     ],
     "mom:RightHand": [
-     1.4896,
-     0.7469,
-     0.9867
+     1.4903,
+     0.7457,
+     0.9896
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -25813,13 +25813,13 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.44,
-   "cam_to_mom": 0.81,
+   "cam_to_croc": 0.4,
+   "cam_to_mom": 0.45,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.9,
-   "head_roll_deg": 0.0,
-   "head_err_deg": 2.2,
-   "head_err_raw_deg": 4.5,
+   "head_roll_deg": -0.0,
+   "head_err_deg": 2.0,
+   "head_err_raw_deg": 4.3,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
     "Pinky": 1.3,
@@ -25843,9 +25843,9 @@
      0.9895
     ],
     "mom:RightHand": [
-     1.4893,
-     0.7412,
-     0.9847
+     1.4901,
+     0.74,
+     0.988
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -25910,17 +25910,17 @@
    "ovl_kidB_croc": 0,
    "ovl_kidB_mom": 0,
    "ovl_keys_mom": 0,
-   "ovl_keys_croc": 0,
+   "ovl_keys_croc": 8,
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.43,
-   "cam_to_mom": 0.8,
+   "cam_to_croc": 0.4,
+   "cam_to_mom": 0.44,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.1,
-   "head_roll_deg": -0.0,
-   "head_err_deg": 3.1,
-   "head_err_raw_deg": 4.8,
+   "head_roll_deg": 0.0,
+   "head_err_deg": 2.9,
+   "head_err_raw_deg": 4.7,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
     "Pinky": 1.3,
@@ -25944,9 +25944,9 @@
      0.9914
     ],
     "mom:RightHand": [
-     1.4911,
-     0.7342,
-     0.9852
+     1.4918,
+     0.733,
+     0.9884
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -26015,13 +26015,13 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.42,
-   "cam_to_mom": 0.79,
+   "cam_to_croc": 0.4,
+   "cam_to_mom": 0.43,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.5,
    "head_roll_deg": 0.0,
-   "head_err_deg": 4.0,
-   "head_err_raw_deg": 5.1,
+   "head_err_deg": 3.8,
+   "head_err_raw_deg": 5.0,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
     "Pinky": 1.3,
@@ -26045,9 +26045,9 @@
      0.9995
     ],
     "mom:RightHand": [
-     1.496,
-     0.728,
-     0.9867
+     1.4966,
+     0.7269,
+     0.9899
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -26115,14 +26115,14 @@
    "ovl_keys_croc": 0,
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
-   "croc_low_cm": 0.5,
-   "cam_to_croc": 0.41,
-   "cam_to_mom": 0.78,
+   "croc_low_cm": 0.4,
+   "cam_to_croc": 0.4,
+   "cam_to_mom": 0.42,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.8,
    "head_roll_deg": -0.0,
-   "head_err_deg": 4.6,
-   "head_err_raw_deg": 5.1,
+   "head_err_deg": 4.4,
+   "head_err_raw_deg": 4.9,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
     "Pinky": 1.3,
@@ -26146,9 +26146,9 @@
      0.9965
     ],
     "mom:RightHand": [
-     1.4992,
-     0.7201,
-     0.9914
+     1.4999,
+     0.719,
+     0.9943
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -26218,12 +26218,12 @@
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.5,
    "cam_to_croc": 0.4,
-   "cam_to_mom": 0.77,
+   "cam_to_mom": 0.41,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.6,
    "head_roll_deg": -0.0,
-   "head_err_deg": 5.0,
-   "head_err_raw_deg": 4.8,
+   "head_err_deg": 4.8,
+   "head_err_raw_deg": 4.7,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
     "Pinky": 1.3,
@@ -26247,9 +26247,9 @@
      0.9802
     ],
     "mom:RightHand": [
-     1.4997,
-     0.7138,
-     0.9937
+     1.5005,
+     0.7127,
+     0.9965
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -26318,13 +26318,13 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.5,
-   "cam_to_croc": 0.39,
-   "cam_to_mom": 0.76,
+   "cam_to_croc": 0.4,
+   "cam_to_mom": 0.41,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.3,
    "head_roll_deg": -0.0,
-   "head_err_deg": 5.4,
-   "head_err_raw_deg": 5.0,
+   "head_err_deg": 5.3,
+   "head_err_raw_deg": 4.9,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
     "Pinky": 1.3,
@@ -26348,9 +26348,9 @@
      0.9739
     ],
     "mom:RightHand": [
-     1.4993,
-     0.7146,
-     0.99
+     1.5001,
+     0.7135,
+     0.993
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -26398,7 +26398,7 @@
    },
    "croc_motion": [
     45.507,
-    1.451
+    1.374
    ],
    "croc_nmov": 17,
    "face_sum": 6.207,
@@ -26419,13 +26419,13 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.5,
-   "cam_to_croc": 0.39,
-   "cam_to_mom": 0.76,
+   "cam_to_croc": 0.41,
+   "cam_to_mom": 0.4,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.2,
-   "head_roll_deg": -0.0,
-   "head_err_deg": 5.7,
-   "head_err_raw_deg": 6.5,
+   "head_roll_deg": 0.0,
+   "head_err_deg": 5.5,
+   "head_err_raw_deg": 6.4,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
     "Pinky": 1.3,
@@ -26449,9 +26449,9 @@
      0.961
     ],
     "mom:RightHand": [
-     1.4911,
-     0.7287,
-     0.9717
+     1.4917,
+     0.7278,
+     0.9741
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -26499,7 +26499,7 @@
    },
    "croc_motion": [
     87.944,
-    359.545
+    359.597
    ],
    "croc_nmov": 18,
    "face_sum": 6.187,
@@ -26516,17 +26516,17 @@
    "ovl_kidB_croc": 0,
    "ovl_kidB_mom": 0,
    "ovl_keys_mom": 0,
-   "ovl_keys_croc": 77,
+   "ovl_keys_croc": 81,
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
-   "croc_low_cm": 0.5,
-   "cam_to_croc": 0.39,
-   "cam_to_mom": 0.75,
+   "croc_low_cm": 0.4,
+   "cam_to_croc": 0.41,
+   "cam_to_mom": 0.39,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.1,
    "head_roll_deg": 0.0,
-   "head_err_deg": 6.0,
-   "head_err_raw_deg": 8.5,
+   "head_err_deg": 5.9,
+   "head_err_raw_deg": 8.4,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
     "Pinky": 1.3,
@@ -26550,9 +26550,9 @@
      0.9438
     ],
     "mom:RightHand": [
-     1.479,
-     0.7419,
-     0.9564
+     1.4794,
+     0.7413,
+     0.957
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -26600,7 +26600,7 @@
    },
    "croc_motion": [
     98.611,
-    9.111
+    8.352
    ],
    "croc_nmov": 18,
    "face_sum": 6.166,
@@ -26621,12 +26621,12 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.39,
-   "cam_to_mom": 0.75,
+   "cam_to_croc": 0.41,
+   "cam_to_mom": 0.39,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.5,
-   "head_roll_deg": 0.0,
-   "head_err_deg": 6.3,
+   "head_roll_deg": -0.0,
+   "head_err_deg": 6.1,
    "head_err_raw_deg": 9.3,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
@@ -26651,9 +26651,9 @@
      0.9291
     ],
     "mom:RightHand": [
-     1.4705,
-     0.754,
-     0.9405
+     1.4707,
+     0.7536,
+     0.9408
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -26701,7 +26701,7 @@
    },
    "croc_motion": [
     68.655,
-    7.017
+    5.802
    ],
    "croc_nmov": 18,
    "face_sum": 6.143,
@@ -26722,12 +26722,12 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.38,
-   "cam_to_mom": 0.74,
+   "cam_to_croc": 0.42,
+   "cam_to_mom": 0.38,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.3,
    "head_roll_deg": 0.0,
-   "head_err_deg": 6.5,
+   "head_err_deg": 6.3,
    "head_err_raw_deg": 9.1,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
@@ -26752,9 +26752,9 @@
      0.9159
     ],
     "mom:RightHand": [
-     1.4691,
-     0.7586,
-     0.9319
+     1.4693,
+     0.7585,
+     0.9321
     ],
     "mom:LeftFoot": [
      1.5441,
@@ -26802,7 +26802,7 @@
    },
    "croc_motion": [
     48.564,
-    4.818
+    3.408
    ],
    "croc_nmov": 18,
    "face_sum": 6.119,
@@ -26823,12 +26823,12 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.38,
-   "cam_to_mom": 0.73,
+   "cam_to_croc": 0.42,
+   "cam_to_mom": 0.38,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.3,
    "head_roll_deg": -0.0,
-   "head_err_deg": 6.6,
+   "head_err_deg": 6.5,
    "head_err_raw_deg": 8.8,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
@@ -26853,8 +26853,8 @@
      0.9079
     ],
     "mom:RightHand": [
-     1.4715,
-     0.7609,
+     1.4714,
+     0.7608,
      0.9273
     ],
     "mom:LeftFoot": [
@@ -26903,7 +26903,7 @@
    },
    "croc_motion": [
     59.854,
-    3.033
+    2.159
    ],
    "croc_nmov": 18,
    "face_sum": 6.092,
@@ -26924,12 +26924,12 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.38,
-   "cam_to_mom": 0.72,
+   "cam_to_croc": 0.42,
+   "cam_to_mom": 0.37,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.0,
    "head_roll_deg": -0.0,
-   "head_err_deg": 6.7,
+   "head_err_deg": 6.6,
    "head_err_raw_deg": 8.5,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
@@ -26954,8 +26954,8 @@
      0.9038
     ],
     "mom:RightHand": [
-     1.4747,
-     0.7603,
+     1.4746,
+     0.7604,
      0.9257
     ],
     "mom:LeftFoot": [
@@ -27004,7 +27004,7 @@
    },
    "croc_motion": [
     70.484,
-    0.603
+    0.486
    ],
    "croc_nmov": 17,
    "face_sum": 6.063,
@@ -27034,12 +27034,12 @@
     0
    ],
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.37,
-   "cam_to_mom": 0.72,
+   "cam_to_croc": 0.43,
+   "cam_to_mom": 0.37,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.2,
-   "head_roll_deg": 0.0,
-   "head_err_deg": 6.6,
+   "head_roll_deg": -0.0,
+   "head_err_deg": 6.5,
    "head_err_raw_deg": 7.9,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
@@ -27064,7 +27064,7 @@
      0.9006
     ],
     "mom:RightHand": [
-     1.4765,
+     1.4766,
      0.7605,
      0.9236
     ],
@@ -27144,12 +27144,12 @@
     0
    ],
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.37,
-   "cam_to_mom": 0.72,
+   "cam_to_croc": 0.43,
+   "cam_to_mom": 0.37,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.5,
    "head_roll_deg": 0.0,
-   "head_err_deg": 6.1,
+   "head_err_deg": 6.0,
    "head_err_raw_deg": 6.8,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
@@ -27254,12 +27254,12 @@
     0
    ],
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.37,
-   "cam_to_mom": 0.73,
+   "cam_to_croc": 0.44,
+   "cam_to_mom": 0.37,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.2,
    "head_roll_deg": -0.0,
-   "head_err_deg": 5.4,
+   "head_err_deg": 5.3,
    "head_err_raw_deg": 5.5,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
@@ -27364,12 +27364,12 @@
     0
    ],
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.37,
-   "cam_to_mom": 0.73,
+   "cam_to_croc": 0.45,
+   "cam_to_mom": 0.38,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.9,
-   "head_roll_deg": -0.0,
-   "head_err_deg": 4.6,
+   "head_roll_deg": 0.0,
+   "head_err_deg": 4.5,
    "head_err_raw_deg": 4.0,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
@@ -27474,12 +27474,12 @@
     0
    ],
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.38,
-   "cam_to_mom": 0.75,
+   "cam_to_croc": 0.42,
+   "cam_to_mom": 0.39,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.3,
-   "head_roll_deg": 0.0,
-   "head_err_deg": 3.4,
+   "head_roll_deg": -0.0,
+   "head_err_deg": 3.3,
    "head_err_raw_deg": 2.3,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
@@ -27584,8 +27584,8 @@
     0
    ],
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.38,
-   "cam_to_mom": 0.7,
+   "cam_to_croc": 0.41,
+   "cam_to_mom": 0.33,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.0,
    "head_roll_deg": 0.0,
@@ -27694,11 +27694,11 @@
     0
    ],
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.39,
-   "cam_to_mom": 0.7,
+   "cam_to_croc": 0.4,
+   "cam_to_mom": 0.36,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.6,
-   "head_roll_deg": 0.0,
+   "head_roll_deg": -0.0,
    "head_err_deg": 2.9,
    "head_err_raw_deg": 53.9,
    "keys_finger_gap_mm": {
@@ -27804,8 +27804,8 @@
     0
    ],
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.4,
-   "cam_to_mom": 0.69,
+   "cam_to_croc": 0.39,
+   "cam_to_mom": 0.44,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.4,
    "head_roll_deg": 0.0,
@@ -27914,8 +27914,8 @@
     0
    ],
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.41,
-   "cam_to_mom": 0.7,
+   "cam_to_croc": 0.39,
+   "cam_to_mom": 0.47,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.2,
    "head_roll_deg": 0.0,
@@ -28024,8 +28024,8 @@
     0
    ],
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.43,
-   "cam_to_mom": 0.73,
+   "cam_to_croc": 0.38,
+   "cam_to_mom": 0.5,
    "eye_err_deg": 0.0,
    "head_dang_deg": 5.0,
    "head_roll_deg": -0.0,
@@ -28134,8 +28134,8 @@
     0
    ],
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.44,
-   "cam_to_mom": 0.74,
+   "cam_to_croc": 0.38,
+   "cam_to_mom": 0.52,
    "eye_err_deg": 0.0,
    "head_dang_deg": 7.0,
    "head_roll_deg": 0.0,
@@ -28244,8 +28244,8 @@
     0
    ],
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.45,
-   "cam_to_mom": 0.83,
+   "cam_to_croc": 0.38,
+   "cam_to_mom": 0.6,
    "eye_err_deg": 0.0,
    "head_dang_deg": 7.0,
    "head_roll_deg": 0.1,
@@ -28354,8 +28354,8 @@
     0
    ],
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.47,
-   "cam_to_mom": 0.81,
+   "cam_to_croc": 0.39,
+   "cam_to_mom": 0.59,
    "eye_err_deg": 0.0,
    "head_dang_deg": 7.0,
    "head_roll_deg": 0.2,
@@ -28464,8 +28464,8 @@
     0
    ],
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.48,
-   "cam_to_mom": 0.86,
+   "cam_to_croc": 0.4,
+   "cam_to_mom": 0.65,
    "eye_err_deg": 0.0,
    "head_dang_deg": 7.0,
    "head_roll_deg": 0.3,
@@ -28574,8 +28574,8 @@
     0
    ],
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.5,
-   "cam_to_mom": 0.94,
+   "cam_to_croc": 0.41,
+   "cam_to_mom": 0.75,
    "eye_err_deg": 0.0,
    "head_dang_deg": 7.0,
    "head_roll_deg": 0.3,
@@ -28684,12 +28684,12 @@
     0
    ],
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.51,
-   "cam_to_mom": 1.01,
+   "cam_to_croc": 0.43,
+   "cam_to_mom": 0.82,
    "eye_err_deg": 0.0,
    "head_dang_deg": 7.0,
    "head_roll_deg": 0.2,
-   "head_err_deg": 6.7,
+   "head_err_deg": 6.6,
    "head_err_raw_deg": 17.5,
    "keys_finger_gap_mm": {
     "Middle": 0.3,
@@ -28794,8 +28794,8 @@
     0
    ],
    "croc_low_cm": 0.4,
-   "cam_to_croc": 0.53,
-   "cam_to_mom": 1.04,
+   "cam_to_croc": 0.45,
+   "cam_to_mom": 0.87,
    "eye_err_deg": 0.0,
    "head_dang_deg": 5.9,
    "head_roll_deg": 0.0,
@@ -28904,8 +28904,8 @@
     0
    ],
    "croc_low_cm": 0.5,
-   "cam_to_croc": 0.55,
-   "cam_to_mom": 1.08,
+   "cam_to_croc": 0.47,
+   "cam_to_mom": 0.93,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.9,
    "head_roll_deg": 0.0,
@@ -29014,8 +29014,8 @@
     0
    ],
    "croc_low_cm": 0.8,
-   "cam_to_croc": 0.57,
-   "cam_to_mom": 1.1,
+   "cam_to_croc": 0.49,
+   "cam_to_mom": 0.97,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.5,
    "head_roll_deg": -0.0,
@@ -29124,11 +29124,11 @@
     0
    ],
    "croc_low_cm": 1.4,
-   "cam_to_croc": 0.59,
-   "cam_to_mom": 1.13,
+   "cam_to_croc": 0.51,
+   "cam_to_mom": 1.0,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.1,
-   "head_roll_deg": 0.0,
+   "head_roll_deg": -0.0,
    "head_err_deg": 5.2,
    "head_err_raw_deg": 8.5,
    "keys_finger_gap_mm": {
@@ -29233,8 +29233,8 @@
     0,
     0
    ],
-   "cam_to_croc": 0.61,
-   "cam_to_mom": 1.15,
+   "cam_to_croc": 0.53,
+   "cam_to_mom": 1.04,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.9,
    "head_roll_deg": -0.0,
@@ -29342,11 +29342,11 @@
     0,
     0
    ],
-   "cam_to_croc": 0.62,
-   "cam_to_mom": 1.17,
+   "cam_to_croc": 0.56,
+   "cam_to_mom": 1.07,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.7,
-   "head_roll_deg": -0.0,
+   "head_roll_deg": 0.0,
    "head_err_deg": 5.4,
    "head_err_raw_deg": 7.2,
    "keys_finger_gap_mm": {
@@ -29451,8 +29451,8 @@
     0,
     0
    ],
-   "cam_to_croc": 0.63,
-   "cam_to_mom": 1.19,
+   "cam_to_croc": 0.57,
+   "cam_to_mom": 1.1,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.5,
    "head_roll_deg": -0.0,
@@ -29560,8 +29560,8 @@
     0,
     0
    ],
-   "cam_to_croc": 0.64,
-   "cam_to_mom": 1.21,
+   "cam_to_croc": 0.59,
+   "cam_to_mom": 1.13,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.4,
    "head_roll_deg": 0.0,
@@ -29669,8 +29669,8 @@
     0,
     0
    ],
-   "cam_to_croc": 0.65,
-   "cam_to_mom": 1.22,
+   "cam_to_croc": 0.6,
+   "cam_to_mom": 1.15,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.3,
    "head_roll_deg": 0.0,
@@ -29778,8 +29778,8 @@
     0,
     0
    ],
-   "cam_to_croc": 0.64,
-   "cam_to_mom": 1.24,
+   "cam_to_croc": 0.61,
+   "cam_to_mom": 1.18,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.2,
    "head_roll_deg": -0.0,
@@ -29887,11 +29887,11 @@
     0,
     0
    ],
-   "cam_to_croc": 0.63,
-   "cam_to_mom": 1.25,
+   "cam_to_croc": 0.6,
+   "cam_to_mom": 1.2,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.2,
-   "head_roll_deg": 0.0,
+   "head_roll_deg": -0.0,
    "head_err_deg": 5.6,
    "head_err_raw_deg": 6.2,
    "keys_finger_gap_mm": {
@@ -29996,11 +29996,11 @@
     0,
     0
    ],
-   "cam_to_croc": 0.6,
-   "cam_to_mom": 1.27,
+   "cam_to_croc": 0.58,
+   "cam_to_mom": 1.23,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.1,
-   "head_roll_deg": -0.0,
+   "head_roll_deg": 0.0,
    "head_err_deg": 5.6,
    "head_err_raw_deg": 6.2,
    "keys_finger_gap_mm": {
@@ -30105,8 +30105,8 @@
     0,
     0
    ],
-   "cam_to_croc": 0.56,
-   "cam_to_mom": 1.28,
+   "cam_to_croc": 0.55,
+   "cam_to_mom": 1.25,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.1,
    "head_roll_deg": 0.0,
@@ -30214,8 +30214,8 @@
     0,
     0
    ],
-   "cam_to_croc": 0.52,
-   "cam_to_mom": 1.29,
+   "cam_to_croc": 0.51,
+   "cam_to_mom": 1.26,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.1,
    "head_roll_deg": -0.0,
@@ -30324,10 +30324,10 @@
     0
    ],
    "cam_to_croc": 0.5,
-   "cam_to_mom": 1.31,
+   "cam_to_mom": 1.28,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.0,
-   "head_roll_deg": -0.0,
+   "head_roll_deg": 0.0,
    "head_err_deg": 5.8,
    "head_err_raw_deg": 6.3,
    "keys_finger_gap_mm": {
@@ -30433,10 +30433,10 @@
     0
    ],
    "cam_to_croc": 0.51,
-   "cam_to_mom": 1.31,
+   "cam_to_mom": 1.3,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.0,
-   "head_roll_deg": -0.0,
+   "head_roll_deg": 0.0,
    "head_err_deg": 5.8,
    "head_err_raw_deg": 6.3,
    "keys_finger_gap_mm": {
@@ -30542,7 +30542,7 @@
     0
    ],
    "cam_to_croc": 0.52,
-   "cam_to_mom": 1.32,
+   "cam_to_mom": 1.31,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.0,
    "head_roll_deg": -0.0,
@@ -30651,9 +30651,9 @@
     0
    ],
    "cam_to_croc": 0.54,
-   "cam_to_mom": 1.33,
+   "cam_to_mom": 1.32,
    "eye_err_deg": 0.0,
-   "head_dang_deg": 0.0,
+   "head_dang_deg": 0.1,
    "head_roll_deg": 0.0,
    "head_err_deg": 5.9,
    "head_err_raw_deg": 6.3,
@@ -30763,7 +30763,7 @@
    "cam_to_mom": 1.33,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.1,
-   "head_roll_deg": -0.0,
+   "head_roll_deg": 0.0,
    "head_err_deg": 5.9,
    "head_err_raw_deg": 6.4,
    "keys_finger_gap_mm": {
@@ -30869,7 +30869,7 @@
     0
    ],
    "cam_to_croc": 0.59,
-   "cam_to_mom": 1.34,
+   "cam_to_mom": 1.33,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.1,
    "head_roll_deg": 0.0,
@@ -31086,7 +31086,7 @@
     0,
     0
    ],
-   "cam_to_croc": 0.74,
+   "cam_to_croc": 0.75,
    "cam_to_mom": 1.34,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.1,
@@ -31308,7 +31308,7 @@
    "cam_to_mom": 1.37,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.2,
-   "head_roll_deg": 0.0,
+   "head_roll_deg": -0.0,
    "head_err_deg": 5.9,
    "head_err_raw_deg": 6.3,
    "keys_finger_gap_mm": {
@@ -31417,7 +31417,7 @@
    "cam_to_mom": 1.45,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.5,
-   "head_roll_deg": 0.0,
+   "head_roll_deg": -0.0,
    "head_err_deg": 5.6,
    "head_err_raw_deg": 6.0,
    "keys_finger_gap_mm": {
@@ -31526,7 +31526,7 @@
    "cam_to_mom": 1.54,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.8,
-   "head_roll_deg": 0.0,
+   "head_roll_deg": -0.0,
    "head_err_deg": 5.1,
    "head_err_raw_deg": 5.6,
    "keys_finger_gap_mm": {
@@ -31631,11 +31631,11 @@
     0,
     0
    ],
-   "cam_to_croc": 0.93,
+   "cam_to_croc": 0.94,
    "cam_to_mom": 1.62,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.0,
-   "head_roll_deg": 0.0,
+   "head_roll_deg": -0.0,
    "head_err_deg": 4.5,
    "head_err_raw_deg": 4.9,
    "keys_finger_gap_mm": {
@@ -31744,7 +31744,7 @@
    "cam_to_mom": 1.69,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.4,
-   "head_roll_deg": 0.0,
+   "head_roll_deg": -0.0,
    "head_err_deg": 3.7,
    "head_err_raw_deg": 4.2,
    "keys_finger_gap_mm": {
@@ -31853,7 +31853,7 @@
    "cam_to_mom": 1.76,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.5,
-   "head_roll_deg": 0.0,
+   "head_roll_deg": -0.0,
    "head_err_deg": 2.9,
    "head_err_raw_deg": 3.4,
    "keys_finger_gap_mm": {
@@ -31937,7 +31937,7 @@
   },
   {
    "f": 325,
-   "mom_low_cm": 0.2,
+   "mom_low_cm": 0.1,
    "mom_in_croc": [
     0,
     0
@@ -31962,7 +31962,7 @@
    "cam_to_mom": 1.82,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.2,
-   "head_roll_deg": 0.0,
+   "head_roll_deg": -0.0,
    "head_err_deg": 2.2,
    "head_err_raw_deg": 2.6,
    "keys_finger_gap_mm": {
@@ -31973,7 +31973,7 @@
     "Thumb": 1.7
    },
    "knee_deg": {
-    "Left": 6.9,
+    "Left": 4.1,
     "Right": 1.4
    },
    "jit": {
@@ -31995,7 +31995,7 @@
     "mom:LeftFoot": [
      1.5679,
      1.3509,
-     0.103
+     0.102
     ],
     "mom:RightFoot": [
      1.3674,
@@ -32046,7 +32046,7 @@
   },
   {
    "f": 326,
-   "mom_low_cm": 1.2,
+   "mom_low_cm": 1.0,
    "mom_in_croc": [
     0,
     0
@@ -32082,7 +32082,7 @@
     "Thumb": 1.7
    },
    "knee_deg": {
-    "Left": 9.3,
+    "Left": 5.4,
     "Right": 1.4
    },
    "jit": {
@@ -32104,7 +32104,7 @@
     "mom:LeftFoot": [
      1.589,
      1.341,
-     0.1134
+     0.1114
     ],
     "mom:RightFoot": [
      1.432,
@@ -32155,7 +32155,7 @@
   },
   {
    "f": 327,
-   "mom_low_cm": 0.8,
+   "mom_low_cm": 0.7,
    "mom_in_croc": [
     0,
     0
@@ -32191,8 +32191,8 @@
     "Thumb": 1.7
    },
    "knee_deg": {
-    "Left": 6.4,
-    "Right": 12.4
+    "Left": 3.8,
+    "Right": 11.3
    },
    "jit": {
     "mom:Head": [
@@ -32212,13 +32212,13 @@
     ],
     "mom:LeftFoot": [
      1.5865,
-     1.3442,
-     0.1703
+     1.3441,
+     0.1693
     ],
     "mom:RightFoot": [
      1.6033,
      1.1627,
-     0.1275
+     0.1265
     ],
     "kidB:Head": [
      3.5604,
@@ -32264,7 +32264,7 @@
   },
   {
    "f": 328,
-   "mom_low_cm": 1.2,
+   "mom_low_cm": 1.0,
    "mom_in_croc": [
     0,
     0
@@ -32301,7 +32301,7 @@
    },
    "knee_deg": {
     "Left": 1.6,
-    "Right": 18.5
+    "Right": 16.9
    },
    "jit": {
     "mom:Head": [
@@ -32326,8 +32326,8 @@
     ],
     "mom:RightFoot": [
      2.2104,
-     0.981,
-     0.1145
+     0.9811,
+     0.1125
     ],
     "kidB:Head": [
      3.5641,
@@ -32373,7 +32373,7 @@
   },
   {
    "f": 329,
-   "mom_low_cm": 1.7,
+   "mom_low_cm": 1.6,
    "mom_in_croc": [
     0,
     0
@@ -32410,7 +32410,7 @@
    },
    "knee_deg": {
     "Left": 1.5,
-    "Right": 13.0
+    "Right": 11.9
    },
    "jit": {
     "mom:Head": [
@@ -32436,7 +32436,7 @@
     "mom:RightFoot": [
      2.4491,
      0.9139,
-     0.1223
+     0.1213
     ],
     "kidB:Head": [
      3.5686,
@@ -32482,7 +32482,7 @@
   },
   {
    "f": 330,
-   "mom_low_cm": 1.6,
+   "mom_low_cm": 1.4,
    "mom_in_croc": [
     0,
     0
@@ -32507,7 +32507,7 @@
    "cam_to_mom": 2.21,
    "eye_err_deg": 0.0,
    "head_dang_deg": 2.3,
-   "head_roll_deg": -0.0,
+   "head_roll_deg": 0.0,
    "head_err_deg": 2.2,
    "head_err_raw_deg": 1.1,
    "keys_finger_gap_mm": {
@@ -32519,7 +32519,7 @@
    },
    "knee_deg": {
     "Left": 1.5,
-    "Right": 14.6
+    "Right": 12.4
    },
    "jit": {
     "mom:Head": [
@@ -32545,7 +32545,7 @@
     "mom:RightFoot": [
      2.5217,
      0.9018,
-     0.119
+     0.117
     ],
     "kidB:Head": [
      3.574,
@@ -32591,7 +32591,7 @@
   },
   {
    "f": 331,
-   "mom_low_cm": 1.4,
+   "mom_low_cm": 1.2,
    "mom_in_croc": [
     0,
     0
@@ -32613,7 +32613,7 @@
     0
    ],
    "cam_to_croc": 1.38,
-   "cam_to_mom": 2.29,
+   "cam_to_mom": 2.3,
    "eye_err_deg": 0.0,
    "head_dang_deg": 2.1,
    "head_roll_deg": -0.0,
@@ -32628,7 +32628,7 @@
    },
    "knee_deg": {
     "Left": 1.5,
-    "Right": 28.3
+    "Right": 27.2
    },
    "jit": {
     "mom:Head": [
@@ -32654,7 +32654,7 @@
     "mom:RightFoot": [
      2.5316,
      0.9015,
-     0.1204
+     0.1184
     ],
     "kidB:Head": [
      3.5802,
@@ -32700,7 +32700,7 @@
   },
   {
    "f": 332,
-   "mom_low_cm": 0.7,
+   "mom_low_cm": 0.6,
    "mom_in_croc": [
     0,
     0
@@ -32737,7 +32737,7 @@
    },
    "knee_deg": {
     "Left": 1.6,
-    "Right": 32.0
+    "Right": 31.5
    },
    "jit": {
     "mom:Head": [
@@ -32763,7 +32763,7 @@
     "mom:RightFoot": [
      2.5316,
      0.9015,
-     0.1123
+     0.1113
     ],
     "kidB:Head": [
      3.587,
@@ -33463,7 +33463,7 @@
   },
   {
    "f": 339,
-   "mom_low_cm": 0.7,
+   "mom_low_cm": 0.6,
    "mom_in_croc": [
     0,
     0
@@ -33499,7 +33499,7 @@
     "Thumb": 1.7
    },
    "knee_deg": {
-    "Left": 13.7,
+    "Left": 12.5,
     "Right": 1.5
    },
    "jit": {
@@ -33521,7 +33521,7 @@
     "mom:LeftFoot": [
      3.1869,
      0.8025,
-     0.1143
+     0.1133
     ],
     "mom:RightFoot": [
      2.5506,
@@ -33572,7 +33572,7 @@
   },
   {
    "f": 340,
-   "mom_low_cm": 1.2,
+   "mom_low_cm": 1.0,
    "mom_in_croc": [
     0,
     0
@@ -33597,7 +33597,7 @@
    "cam_to_mom": 3.14,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.6,
-   "head_roll_deg": -0.0,
+   "head_roll_deg": 0.0,
    "head_err_deg": 11.1,
    "head_err_raw_deg": 8.0,
    "keys_finger_gap_mm": {
@@ -33608,7 +33608,7 @@
     "Thumb": 1.7
    },
    "knee_deg": {
-    "Left": 27.1,
+    "Left": 25.9,
     "Right": 1.4
    },
    "jit": {
@@ -33630,7 +33630,7 @@
     "mom:LeftFoot": [
      3.1875,
      0.8023,
-     0.1171
+     0.1151
     ],
     "mom:RightFoot": [
      2.5885,
@@ -33681,7 +33681,7 @@
   },
   {
    "f": 341,
-   "mom_low_cm": 0.6,
+   "mom_low_cm": 0.5,
    "mom_in_croc": [
     0,
     0
@@ -33717,7 +33717,7 @@
     "Thumb": 1.7
    },
    "knee_deg": {
-    "Left": 27.1,
+    "Left": 26.5,
     "Right": 22.0
    },
    "jit": {
@@ -33739,7 +33739,7 @@
     "mom:LeftFoot": [
      3.1875,
      0.8023,
-     0.1091
+     0.1081
     ],
     "mom:RightFoot": [
      2.6743,
@@ -33924,7 +33924,7 @@
    "cam_to_mom": 3.47,
    "eye_err_deg": 0.0,
    "head_dang_deg": 5.7,
-   "head_roll_deg": 0.0,
+   "head_roll_deg": -0.0,
    "head_err_deg": 17.7,
    "head_err_raw_deg": 14.6,
    "keys_finger_gap_mm": {
@@ -34469,7 +34469,7 @@
    "cam_to_mom": 3.93,
    "eye_err_deg": 0.0,
    "head_dang_deg": 2.6,
-   "head_roll_deg": -0.0,
+   "head_roll_deg": 0.0,
    "head_err_deg": 17.3,
    "head_err_raw_deg": 15.7,
    "keys_finger_gap_mm": {
@@ -34792,11 +34792,11 @@
     0,
     0
    ],
-   "cam_to_croc": 1.79,
+   "cam_to_croc": 1.8,
    "cam_to_mom": 4.11,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.0,
-   "head_roll_deg": -0.0,
+   "head_roll_deg": 0.0,
    "head_err_deg": 15.5,
    "head_err_raw_deg": 14.7,
    "keys_finger_gap_mm": {
@@ -35123,7 +35123,7 @@
    "cam_to_mom": 4.23,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.2,
-   "head_roll_deg": 0.0,
+   "head_roll_deg": -0.0,
    "head_err_deg": 14.5,
    "head_err_raw_deg": 13.8,
    "keys_finger_gap_mm": {
@@ -35232,7 +35232,7 @@
    "cam_to_mom": 4.27,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.3,
-   "head_roll_deg": -0.0,
+   "head_roll_deg": 0.0,
    "head_err_deg": 14.1,
    "head_err_raw_deg": 13.4,
    "keys_finger_gap_mm": {
@@ -35995,7 +35995,7 @@
    "cam_to_mom": 4.75,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.4,
-   "head_roll_deg": 0.0,
+   "head_roll_deg": -0.0,
    "head_err_deg": 8.2,
    "head_err_raw_deg": 6.6,
    "keys_finger_gap_mm": {
@@ -36737,7 +36737,7 @@
    "cam_to_mom": null,
    "eye_err_deg": 0.0,
    "head_dang_deg": 2.3,
-   "head_roll_deg": -0.0,
+   "head_roll_deg": 0.0,
    "head_err_deg": 3.8,
    "head_err_raw_deg": 7.5,
    "knee_deg": {
@@ -36768,7 +36768,7 @@
     "mom:RightFoot": [
      2.4997,
      0.9903,
-     0.1686
+     0.1676
     ],
     "kidB:Head": [
      3.776,
@@ -36839,7 +36839,7 @@
    "cam_to_mom": null,
    "eye_err_deg": 0.0,
    "head_dang_deg": 2.0,
-   "head_roll_deg": 0.0,
+   "head_roll_deg": -0.0,
    "head_err_deg": 4.0,
    "head_err_raw_deg": 8.6,
    "knee_deg": {
@@ -36870,7 +36870,7 @@
     "mom:RightFoot": [
      2.4714,
      1.0214,
-     0.1656
+     0.1636
     ],
     "kidB:Head": [
      3.7789,
@@ -36916,7 +36916,7 @@
   },
   {
    "f": 371,
-   "mom_low_cm": 0.5,
+   "mom_low_cm": 0.4,
    "mom_in_croc": [
     0,
     0
@@ -36941,12 +36941,12 @@
    "cam_to_mom": null,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.5,
-   "head_roll_deg": -0.0,
+   "head_roll_deg": 0.0,
    "head_err_deg": 4.1,
    "head_err_raw_deg": 9.6,
    "knee_deg": {
     "Left": 53.5,
-    "Right": 83.9
+    "Right": 83.8
    },
    "jit": {
     "mom:Head": [
@@ -36972,7 +36972,7 @@
     "mom:RightFoot": [
      2.4613,
      1.033,
-     0.1594
+     0.1584
     ],
     "kidB:Head": [
      3.7818,
@@ -37349,7 +37349,7 @@
    "cam_to_mom": null,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.6,
-   "head_roll_deg": -0.0,
+   "head_roll_deg": 0.0,
    "head_err_deg": 4.2,
    "head_err_raw_deg": 11.8,
    "knee_deg": {
@@ -37451,7 +37451,7 @@
    "cam_to_mom": null,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.6,
-   "head_roll_deg": 0.0,
+   "head_roll_deg": -0.0,
    "head_err_deg": 4.2,
    "head_err_raw_deg": 11.9,
    "knee_deg": {
@@ -37553,7 +37553,7 @@
    "cam_to_mom": null,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.7,
-   "head_roll_deg": -0.0,
+   "head_roll_deg": 0.0,
    "head_err_deg": 4.2,
    "head_err_raw_deg": 12.0,
    "knee_deg": {
@@ -37655,7 +37655,7 @@
    "cam_to_mom": null,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.7,
-   "head_roll_deg": -0.0,
+   "head_roll_deg": 0.0,
    "head_err_deg": 4.2,
    "head_err_raw_deg": 12.0,
    "knee_deg": {
@@ -37961,7 +37961,7 @@
    "cam_to_mom": null,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.7,
-   "head_roll_deg": 0.0,
+   "head_roll_deg": -0.0,
    "head_err_deg": 4.2,
    "head_err_raw_deg": 9.8,
    "knee_deg": {
@@ -38165,7 +38165,7 @@
    "cam_to_mom": null,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.0,
-   "head_roll_deg": -0.0,
+   "head_roll_deg": 0.0,
    "head_err_deg": 4.3,
    "head_err_raw_deg": 3.7,
    "knee_deg": {
@@ -38777,7 +38777,7 @@
    "cam_to_mom": null,
    "eye_err_deg": 0.0,
    "head_dang_deg": 2.4,
-   "head_roll_deg": 0.0,
+   "head_roll_deg": -0.0,
    "head_err_deg": 9.4,
    "head_err_raw_deg": 20.8,
    "knee_deg": {
@@ -38879,7 +38879,7 @@
    "cam_to_mom": null,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.9,
-   "head_roll_deg": 0.0,
+   "head_roll_deg": -0.0,
    "head_err_deg": 11.1,
    "head_err_raw_deg": 25.7,
    "knee_deg": {
@@ -39185,7 +39185,7 @@
    "cam_to_mom": null,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.5,
-   "head_roll_deg": 0.0,
+   "head_roll_deg": -0.0,
    "head_err_deg": 17.6,
    "head_err_raw_deg": 40.4,
    "knee_deg": {
@@ -39389,7 +39389,7 @@
    "cam_to_mom": null,
    "eye_err_deg": 0.0,
    "head_dang_deg": 2.3,
-   "head_roll_deg": -0.0,
+   "head_roll_deg": 0.0,
    "head_err_deg": 22.5,
    "head_err_raw_deg": 48.9,
    "knee_deg": {
@@ -39491,7 +39491,7 @@
    "cam_to_mom": null,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.8,
-   "head_roll_deg": 0.0,
+   "head_roll_deg": -0.0,
    "head_err_deg": 24.5,
    "head_err_raw_deg": 51.4,
    "knee_deg": {
@@ -39695,7 +39695,7 @@
    "cam_to_mom": null,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.9,
-   "head_roll_deg": -0.0,
+   "head_roll_deg": 0.0,
    "head_err_deg": 27.5,
    "head_err_raw_deg": 51.2,
    "knee_deg": {
@@ -40205,7 +40205,7 @@
    "cam_to_mom": null,
    "eye_err_deg": 0.0,
    "head_dang_deg": 3.5,
-   "head_roll_deg": 0.0,
+   "head_roll_deg": -0.0,
    "head_err_deg": 28.0,
    "head_err_raw_deg": 33.3,
    "knee_deg": {
@@ -40409,7 +40409,7 @@
    "cam_to_mom": 4.96,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.8,
-   "head_roll_deg": 0.0,
+   "head_roll_deg": -0.0,
    "head_err_deg": 27.3,
    "head_err_raw_deg": 28.7,
    "knee_deg": {
@@ -40504,8 +40504,8 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "kidB_in_mom": [
-    0,
-    0
+    3,
+    0.11645590513944626
    ],
    "cam_to_croc": 1.99,
    "cam_to_mom": 4.76,
@@ -41021,7 +41021,7 @@
    "cam_to_mom": 3.88,
    "eye_err_deg": 0.0,
    "head_dang_deg": 2.0,
-   "head_roll_deg": 0.0,
+   "head_roll_deg": -0.0,
    "head_err_deg": 15.8,
    "head_err_raw_deg": 14.8,
    "knee_deg": {
@@ -41225,7 +41225,7 @@
    "cam_to_mom": 3.58,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.6,
-   "head_roll_deg": -0.0,
+   "head_roll_deg": 0.0,
    "head_err_deg": 12.2,
    "head_err_raw_deg": 11.2,
    "knee_deg": {
@@ -41423,8 +41423,8 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "kidB_in_mom": [
-    20,
-    0.11840508133172989
+    13,
+    0.11365348100662231
    ],
    "cam_to_croc": 2.17,
    "cam_to_mom": 3.32,
@@ -41526,7 +41526,7 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "kidB_in_mom": [
-    15,
+    12,
     0.11925958096981049
    ],
    "cam_to_croc": 2.22,
@@ -41636,7 +41636,7 @@
    "cam_to_mom": 2.99,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.1,
-   "head_roll_deg": 0.0,
+   "head_roll_deg": -0.0,
    "head_err_deg": 7.2,
    "head_err_raw_deg": 6.3,
    "knee_deg": {
@@ -41733,7 +41733,7 @@
    "ovl_kidA_croc": 0,
    "kidB_in_mom": [
     10,
-    0.11896104365587234
+    0.11896076798439026
    ],
    "cam_to_croc": 2.34,
    "cam_to_mom": 2.85,
@@ -42151,7 +42151,7 @@
    "cam_to_mom": 2.51,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.5,
-   "head_roll_deg": 0.0,
+   "head_roll_deg": -0.0,
    "head_err_deg": 4.6,
    "head_err_raw_deg": 3.8,
    "knee_deg": {
@@ -42247,8 +42247,8 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "kidB_in_mom": [
-    49,
-    0.11981135606765747
+    44,
+    0.11817974597215652
    ],
    "cam_to_croc": 2.6,
    "cam_to_mom": 2.46,
@@ -42357,7 +42357,7 @@
    "cam_to_mom": 2.42,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.6,
-   "head_roll_deg": -0.0,
+   "head_roll_deg": 0.0,
    "head_err_deg": 4.0,
    "head_err_raw_deg": 3.1,
    "knee_deg": {
@@ -43097,14 +43097,14 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "kidB_in_mom": [
-    144,
+    149,
     0.11980012059211731
    ],
    "cam_to_croc": 2.75,
    "cam_to_mom": 2.35,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.6,
-   "head_roll_deg": 0.0,
+   "head_roll_deg": -0.0,
    "head_err_deg": 3.7,
    "head_err_raw_deg": 2.7,
    "knee_deg": {
@@ -43355,14 +43355,14 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "kidB_in_mom": [
-    170,
+    130,
     0.11967526376247406
    ],
    "cam_to_croc": 2.77,
    "cam_to_mom": 2.29,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.2,
-   "head_roll_deg": -0.0,
+   "head_roll_deg": 0.0,
    "head_err_deg": 3.3,
    "head_err_raw_deg": 2.4,
    "knee_deg": {
@@ -43491,7 +43491,7 @@
    "cam_to_mom": 2.25,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.2,
-   "head_roll_deg": 0.0,
+   "head_roll_deg": -0.0,
    "head_err_deg": 3.3,
    "head_err_raw_deg": 2.4,
    "knee_deg": {
@@ -44000,7 +44000,7 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "kidB_in_mom": [
-    203,
+    208,
     0.11909690499305725
    ],
    "cam_to_croc": 2.83,
@@ -44136,7 +44136,7 @@
    "cam_to_mom": 2.09,
    "eye_err_deg": 0.0,
    "head_dang_deg": 2.7,
-   "head_roll_deg": -0.0,
+   "head_roll_deg": 0.0,
    "head_err_deg": 2.9,
    "head_err_raw_deg": 2.0,
    "knee_deg": {
@@ -44652,7 +44652,7 @@
    "cam_to_mom": 1.95,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.1,
-   "head_roll_deg": -0.0,
+   "head_roll_deg": 0.0,
    "head_err_deg": 2.2,
    "head_err_raw_deg": 2.1,
    "knee_deg": {
@@ -44910,7 +44910,7 @@
    "cam_to_mom": 1.91,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.1,
-   "head_roll_deg": -0.0,
+   "head_roll_deg": 0.0,
    "head_err_deg": 2.4,
    "head_err_raw_deg": 2.1,
    "knee_deg": {
@@ -45032,7 +45032,7 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "kidB_in_mom": [
-    146,
+    150,
     0.11901813745498657
    ],
    "cam_to_croc": 2.91,
@@ -45168,7 +45168,7 @@
    "cam_to_mom": 1.88,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.5,
-   "head_roll_deg": 0.0,
+   "head_roll_deg": -0.0,
    "head_err_deg": 2.5,
    "head_err_raw_deg": 2.1,
    "knee_deg": {
@@ -45426,7 +45426,7 @@
    "cam_to_mom": 1.84,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.6,
-   "head_roll_deg": -0.0,
+   "head_roll_deg": 0.0,
    "head_err_deg": 2.6,
    "head_err_raw_deg": 2.2,
    "knee_deg": {
@@ -45555,7 +45555,7 @@
    "cam_to_mom": 1.82,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.6,
-   "head_roll_deg": 0.0,
+   "head_roll_deg": -0.0,
    "head_err_deg": 2.5,
    "head_err_raw_deg": 2.3,
    "knee_deg": {
@@ -45684,7 +45684,7 @@
    "cam_to_mom": 1.8,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.6,
-   "head_roll_deg": -0.0,
+   "head_roll_deg": 0.0,
    "head_err_deg": 2.5,
    "head_err_raw_deg": 2.4,
    "knee_deg": {
@@ -45813,7 +45813,7 @@
    "cam_to_mom": 1.78,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.6,
-   "head_roll_deg": -0.0,
+   "head_roll_deg": 0.0,
    "head_err_deg": 2.4,
    "head_err_raw_deg": 2.5,
    "knee_deg": {
@@ -46458,7 +46458,7 @@
    "cam_to_mom": 1.69,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.4,
-   "head_roll_deg": 0.0,
+   "head_roll_deg": -0.0,
    "head_err_deg": 2.1,
    "head_err_raw_deg": 2.8,
    "knee_deg": {
@@ -46587,7 +46587,7 @@
    "cam_to_mom": 1.67,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.3,
-   "head_roll_deg": -0.0,
+   "head_roll_deg": 0.0,
    "head_err_deg": 2.1,
    "head_err_raw_deg": 2.9,
    "knee_deg": {
@@ -46709,7 +46709,7 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "kidB_in_mom": [
-    174,
+    169,
     0.119692362844944
    ],
    "cam_to_croc": 3.03,
@@ -46839,13 +46839,13 @@
    "ovl_kidA_croc": 0,
    "kidB_in_mom": [
     140,
-    0.11958914250135422
+    0.11958909034729004
    ],
    "cam_to_croc": 3.03,
    "cam_to_mom": 1.64,
    "eye_err_deg": 0.0,
    "head_dang_deg": 1.8,
-   "head_roll_deg": 0.0,
+   "head_roll_deg": -0.0,
    "head_err_deg": 1.9,
    "head_err_raw_deg": 3.0,
    "knee_deg": {
@@ -47483,14 +47483,14 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "kidB_in_mom": [
-    159,
+    160,
     0.11961403489112854
    ],
    "cam_to_croc": 3.03,
    "cam_to_mom": 1.56,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.7,
-   "head_roll_deg": 0.0,
+   "head_roll_deg": -0.0,
    "head_err_deg": 1.6,
    "head_err_raw_deg": 2.8,
    "knee_deg": {
@@ -47612,14 +47612,14 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "kidB_in_mom": [
-    122,
+    119,
     0.11965641379356384
    ],
    "cam_to_croc": 3.03,
    "cam_to_mom": 1.55,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.7,
-   "head_roll_deg": -0.0,
+   "head_roll_deg": 0.0,
    "head_err_deg": 1.5,
    "head_err_raw_deg": 2.7,
    "knee_deg": {
@@ -48393,7 +48393,7 @@
    "cam_to_mom": 1.47,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.5,
-   "head_roll_deg": -0.0,
+   "head_roll_deg": 0.0,
    "head_err_deg": 1.3,
    "head_err_raw_deg": 1.9,
    "knee_deg": {
@@ -48515,7 +48515,7 @@
    "ovl_keys_croc_out": 0,
    "ovl_kidA_croc": 0,
    "kidB_in_mom": [
-    201,
+    199,
     0.11940257996320724
    ],
    "cam_to_croc": 3.01,
@@ -48780,7 +48780,7 @@
    "cam_to_mom": 1.45,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.4,
-   "head_roll_deg": -0.0,
+   "head_roll_deg": 0.0,
    "head_err_deg": 1.3,
    "head_err_raw_deg": 1.4,
    "knee_deg": {
@@ -49554,7 +49554,7 @@
    "cam_to_mom": 1.42,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.2,
-   "head_roll_deg": -0.0,
+   "head_roll_deg": 0.0,
    "head_err_deg": 1.2,
    "head_err_raw_deg": 0.2,
    "knee_deg": {
@@ -49812,7 +49812,7 @@
    "cam_to_mom": 1.42,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.5,
-   "head_roll_deg": -0.0,
+   "head_roll_deg": 0.0,
    "head_err_deg": 1.3,
    "head_err_raw_deg": 0.1,
    "knee_deg": {
@@ -50070,7 +50070,7 @@
    "cam_to_mom": 1.43,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.7,
-   "head_roll_deg": -0.0,
+   "head_roll_deg": 0.0,
    "head_err_deg": 1.4,
    "head_err_raw_deg": 0.3,
    "knee_deg": {
@@ -50199,7 +50199,7 @@
    "cam_to_mom": 1.43,
    "eye_err_deg": 0.0,
    "head_dang_deg": 0.8,
-   "head_roll_deg": 0.0,
+   "head_roll_deg": -0.0,
    "head_err_deg": 1.5,
    "head_err_raw_deg": 0.5,
    "knee_deg": {
