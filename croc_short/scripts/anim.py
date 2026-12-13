@@ -1014,7 +1014,7 @@ for _it in range(4):
     write_mom(M2)
 # ---- pound zone: her hammer fists come down on the BACK of its head / neck (behind the eyes, behind the jaw hinge),
 #      never forward over the open jaws, and never below the skin when they are over its head (ray down = the top).
-PZ_X = {'Left': float(np.array(eye_pts[min(eye_pts)])[0]) - 0.10, 'Right': float(np.array(eye_pts[min(eye_pts)])[0]) - 0.22}
+PZ_X = {'Left': float(np.array(eye_pts[min(eye_pts)])[0]) - 0.04, 'Right': float(np.array(eye_pts[min(eye_pts)])[0]) - 0.16}
 _pz_on, _pz_off = F(T_BODY - 0.75) - 8, F(5.1) + 8
 _Ppz = mocap.target_fk(T_, M2, resM.hips); _tgpz = {s_: _Ppz[:, T_.map[s_ + 'Hand']].copy() for s_ in ('Left', 'Right')}
 _npz = 0
@@ -1361,7 +1361,7 @@ for i in range(N):
     f = i + 1; sc.frame_set(f); bpy.context.view_layer.update()
     Mw = mom.matrix_world @ pbH.matrix; R0 = Mw.to_3x3().normalized(); hp = Mw.translation
     z0 = R0.col[H_FWD[0]].normalized() * H_FWD[1]; d = (headP[i] - hp).normalized()
-    ang = min(z0.angle(d) * 0.88, math.radians(60))           # the head follows the eyes most of the way (neck turns up to 80 deg)
+    ang = min(z0.angle(d) * 0.92, math.radians(75))           # the head follows the eyes most of the way (neck turns up to 80 deg)
     ax = z0.cross(d)
     z1 = (_Q(ax.normalized(), ang) @ z0) if ax.length > 1e-6 else z0
     x1 = Vector((0, 0, 1)).cross(z1).normalized()          # side axis kept horizontal = head level
