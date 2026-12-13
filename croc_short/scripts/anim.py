@@ -390,7 +390,7 @@ def true_kneel(T, M, hips, marks):
     return M, hips
 resM.M, resM.hips = true_kneel(resM.T, resM.M, resM.hips, marks)
 _SEGS = [('Hips', 'Spine', 0.142), ('Spine', 'Neck', 0.355), ('Head', None, 0.081)] + [
-    (s_ + a_, s_ + b_, w_) for s_ in ('Left', 'Right') for a_, b_, w_ in
+    (s_ + a_, (s_ + b_) if b_ else None, w_) for s_ in ('Left', 'Right') for a_, b_, w_ in
     (('Arm', 'ForeArm', 0.028), ('ForeArm', 'Hand', 0.016), ('Hand', None, 0.006), ('UpLeg', 'Leg', 0.100), ('Leg', 'Foot', 0.0465), ('Foot', 'ToeBase', 0.0145))]
 def _com(T, P):
     c = np.zeros((len(P), 3)); W_ = 0.0
