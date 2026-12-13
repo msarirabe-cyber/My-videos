@@ -546,12 +546,22 @@ def balance_hips(T, M, hips, a, b):
         lo_ = np.array([az[max(0, f - 20):f + 21].min() for f in range(len(az))])
         air = az > lo_ + 0.025                                   # lifted (a low shuffle of the clip is not a step: the foot stays put)
         wv = np.zeros(len(M)); wv[a:b] = 1.0
-        for d_, st_ in ((1, b), (-1, a - 1)):                     # after the window / before it
+        for d_, st_, NS in ((1, b, 2), (-1, a - 1, 3)):           # after the window / before it
             f = st_
             while 0 <= f < len(M) and not air[f]: wv[f] = 1.0; f += d_     # still standing on the locked spot
-            sw = []
-            while 0 <= f < len(M) and air[f]: sw.append(f); f += d_
-            for k_, g_ in enumerate(sw): wv[g_] = 1 - smooth(k_ + 1, 0, len(sw) + 1)
+            # common sense: the offset to the locked spot is shared out over the last few steps (each step a little
+            # longer or shorter), never crammed into one swing (a foot flying 70 cm in a frame); on the mud it holds
+            segs = []
+            while 0 <= f < len(M) and len([x for x in segs if x[0]]) < NS:
+                isair = bool(air[f]); g_ = f
+                while 0 <= g_ < len(M) and bool(air[g_]) == isair: g_ += d_
+                segs.append((isair, list(range(f, g_, d_)))); f = g_
+            while segs and not segs[-1][0]: segs.pop()
+            Ls = sum(len(x[1]) for x in segs if x[0]); c = 0; w_ = 1.0
+            for isair, frs in segs:
+                for g_ in frs:
+                    if isair: c += 1; w_ = 1 - smooth(c, 0, Ls + 1)
+                    wv[g_] = w_
         WV[s_] = wv
         print('BALANCE', s_, 'lock frames', int(np.argmax(wv > 0)) + 1, '-', int(len(wv) - np.argmax(wv[::-1] > 0)), flush=True)
         for f in range(len(M)):
