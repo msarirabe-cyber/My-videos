@@ -49,10 +49,11 @@ jaw_open_q = Quaternion((0.9207820296287537, -0.3900774121284485, 0, 0))   # Big
 def smooth(t, a, b):
     x = min(max((t - a) / max(b - a, 1e-6), 0), 1); return x * x * (3 - 2 * x)
 
+JAW0 = float(os.environ.get('JAW0', '0.28'))
 def croc_pose(t):
     """procedural croc: jaw, head shake, thrash, flinch, retreat"""
     # jaw: 0.28 = clamped on the kid (gap for the body), 1 = wide open after the stab
-    j = 0.28 + 0.04 * math.sin(t * 7.0)
+    j = JAW0 + 0.04 * math.sin(t * 7.0)
     j = j + (1.0 - j) * smooth(t, T_PUNCT, T_PUNCT + 0.2) - 0.75 * smooth(t, T_PUNCT + 1.6, T_PUNCT + 2.4)
     B['ago'].rotation_quaternion = Quaternion().slerp(jaw_open_q, j)
     # head / neck yaw shake with the kid (calmer under the voice of beat 1, angry thrash in beat 2)
@@ -135,7 +136,7 @@ R = Matrix(((0, 0, -1), (1, 0, 0), (0, -1, 0))).to_4x4()   # columns: x->(0,1,0)
 hipsZ = (kidA.matrix_world @ kidA.pose.bones['Hips'].head).z
 hb = croc.matrix_world @ B['ago'].head
 snout_tip_x = max(v[0] for v in [croc.matrix_world @ croc_m[0].data.vertices[i].co for i in range(0, len(croc_m[0].data.vertices), 7)])
-HIP_T = Vector((snout_tip_x - 0.16, CROC0.y, hb.z - 0.06))
+HIP_T = Vector((snout_tip_x - 0.16, CROC0.y, hb.z - 0.06 + float(os.environ.get('KIDDZ', '0'))))
 kidA.matrix_world = Matrix.Translation(HIP_T) @ R @ Matrix.Translation(Vector((0, 0, -hipsZ))) @ Matrix.Diagonal(kidA.matrix_world.to_scale()).to_4x4()
 mw = kidA.matrix_world.copy()
 kidA.parent = croc; kidA.parent_type = 'BONE'; kidA.parent_bone = 'atama'
@@ -147,7 +148,7 @@ for o in [kidA] + kidA_m:
 
 # ------------------------------------------------------------------ mom
 mom, mom_objs = S.load_mom('casual')
-MOM_STOP = Vector((1.60, 1.13))          # beside the croc's neck, facing it (-Y)
+MOM_STOP = Vector((1.60, 1.13 + float(os.environ.get('MOMDY', '0'))))          # beside the croc's neck, facing it (-Y)
 def mom_seq():
     q = mocap.Sequence(fps=FPS)
     q.add('run_to_stop', start=0.0, end=1.75)                       # runs in
@@ -244,18 +245,25 @@ def write_mom(M2):
 
     # face acting (30-60 % of the presets)
     def sc_(p, k): return {a: b * k for a, b in X.PRESETS[p].items()}
-    X.key(mom, sc_('shock', 0.0), 1)
-    X.key(mom, sc_('shock', 0.55), 4)
-    X.key(mom, sc_('shock', 0.5), F(T_BODY - 0.3))
-    X.key(mom, sc_('angry', 0.6), F(T_BODY + 0.1))
-    X.key(mom, sc_('angry', 0.6), F(T_SHARP - 0.2))
-    X.key(mom, sc_('angry', 0.35), F(T_SHARP + 0.2))
-    X.key(mom, sc_('angry', 0.7), F(T_PUNCT - 0.2))
-    X.key(mom, sc_('angry', 0.7), F(T_PUNCT + 0.3))
-    X.key(mom, sc_('neutral', 1), F(T_PUNCT + 0.9))
-    X.key(mom, sc_('neutral', 1), F(T_WELCOME - 0.6))
-    X.key(mom, sc_('warm_smile', 0.8), F(T_WELCOME))
-    for t in (1.6, 5.2, 10.4, 12.9):
+    # face acting on the story beats (research: change 2-4 frames BEFORE the beat, brows/eyes lead,
+    # 4-8 frame transitions, hold with tiny drift, blink on the change, no blinks at peak fear / the stare)
+    W_ = lambda **k: k
+    worry = W_(brows_inner_up=0.9, eyes_wide=0.7, brows_up=0.4, jaw_open=0.25)
+    fear = W_(brows_up=1.1, brows_inner_up=0.6, eyes_wide=1.1, jaw_open=0.55, viseme_O=0.25)
+    effort = W_(brows_down=0.9, squint=0.35, lips_press=0.9, frown=0.3)
+    determ = W_(brows_down=0.6, squint=0.25, lips_press=0.6)
+    strike = W_(brows_down=1.0, squint=0.5, lips_press=0.4, jaw_open=0.2, sneer=0.2)
+    concern = W_(brows_inner_up=1.0, frown=0.35, jaw_open=0.15)
+    relief = W_(smile=0.65, cheeks_up=0.3, brows_inner_up=0.35)
+    def mix(a, b, w):
+        ks = set(a) | set(b); return {k: a.get(k, 0) * (1 - w) + b.get(k, 0) * w for k in ks}
+    TL = [(0.0, fear), (0.5, fear), (T_BODY - 0.45, effort), (T_MAD - 0.1, effort),
+          (T_MAD + 0.1, mix(effort, worry, 0.6)), (5.2, worry), (T_SHARP - 0.25, determ), (T_KEYS + 0.3, determ),
+          (T_GOUGE - 0.1, strike), (T_PUNCT + 0.25, strike), (T_REL + 0.1, concern), (T_ONLY, concern),
+          (T_THICK, mix(concern, relief, 0.25)), (T_WELCOME - 0.12, relief), (DUR, mix(relief, W_(smile=0.75, cheeks_up=0.35), 1.0))]
+    for t, e in TL:
+        X.key(mom, e, max(1, F(t)))
+    for t in (T_BODY - 0.5, T_SHARP - 0.3, T_REL + 0.05, T_ONLY + 0.6, T_WELCOME - 0.15, 15.6):   # blinks on the changes
         X.blink(mom, F(t))
 
 write_mom(M2)
@@ -318,7 +326,8 @@ def make_keys():
     k = bpy.context.object; k.name = 'CarKeys'
     bpy.ops.object.modifier_apply(modifier='b') if 'b' in k.modifiers else None
     return k
-keys = make_keys()
+keys = S.load_carkeys(ring_d=0.028)
+keys.data.transform(Matrix.Translation((0, 0.03, 0)))   # origin = middle of the fob (held in the fist), blade tip along -Y
 # held: ring in the fist, the main key points out past the thumb/index (pointing along the hand's forward)
 hb = mom.pose.bones['RightHand']
 ch = keys.constraints.new('CHILD_OF'); ch.target = mom; ch.subtarget = 'RightHand'
@@ -326,7 +335,7 @@ ch.inverse_matrix = Matrix()
 # key placed in the bone's local frame: along the bone (y) = towards the fingers
 _bh = mom.data.bones['RightHand']; _m1 = mom.data.bones['RightHandMiddle1']; _i1 = mom.data.bones['RightHandIndex1']
 _palm = _bh.head_local * 0.1 + _m1.head_local * 0.9            # at the knuckles: ring in the fist, blade out past them
-keys.matrix_basis = Matrix.Translation(_bh.matrix_local.inverted() @ _palm) @ Euler((math.radians(90), 0, 0)).to_matrix().to_4x4()
+keys.matrix_basis = Matrix.Translation(_bh.matrix_local.inverted() @ _palm + Vector((0, 0, float(os.environ.get('KEYZ', '-0.03'))))) @ Euler((math.radians(90), 0, 0)).to_matrix().to_4x4()
 F_KEYS = F(5.9)
 keys.hide_render = True; keys.keyframe_insert('hide_render', frame=1)
 keys.hide_render = False; keys.keyframe_insert('hide_render', frame=F_KEYS)
@@ -342,8 +351,8 @@ print('KEY tip-eye gap (m):', round((tip - eye).length, 3), flush=True)
 def key_tip_world(f):
     sc.frame_set(f); bpy.context.view_layer.update()
     dg = bpy.context.evaluated_depsgraph_get(); ke = keys.evaluated_get(dg); kme = ke.to_mesh()
-    pts = [ke.matrix_world @ v.co for v in kme.vertices]; ke.to_mesh_clear()
-    return max(pts, key=lambda p: (p - (ke.matrix_world @ Vector((0, 0, 0)))).length), ke.matrix_world.translation.copy()
+    lo = min(kme.vertices, key=lambda v: v.co.y).co.copy(); mw = ke.matrix_world.copy(); ke.to_mesh_clear()
+    return mw @ lo, mw.translation.copy()      # tip of the main key = furthest along local -Y
 for it in range(5):
     sc.frame_set(F(T_PUNCT)); bpy.context.view_layer.update()
     Hw = mom.matrix_world @ mom.pose.bones['RightHand'].matrix
@@ -365,16 +374,16 @@ for it in range(5):
     write_mom(M2)
 # fingers: a fist around the key ring while she holds the keys (finger poses are allowed by hand; curl = +X)
 FIST = {1: 72, 2: 88, 3: 55}; THUMB = {1: 18, 2: 32, 3: 28}
-def put_fist(f, w):
+def put_fist(f, w, side="Right"):
     for Fg in ("Index", "Middle", "Ring", "Pinky"):
         for k, ang in FIST.items():
-            pb = mom.pose.bones.get(f"RightHand{Fg}{k}")
+            pb = mom.pose.bones.get(f"{side}Hand{Fg}{k}")
             if pb is None: continue
             pb.rotation_mode = 'QUATERNION'
             pb.rotation_quaternion = Quaternion((1, 0, 0), math.radians(ang * w))
             pb.keyframe_insert('rotation_quaternion', frame=f, group='grip')
     for k, ang in THUMB.items():
-        pb = mom.pose.bones.get(f"RightHandThumb{k}")
+        pb = mom.pose.bones.get(f"{side}HandThumb{k}")
         if pb is None: continue
         pb.rotation_mode = 'QUATERNION'
         pb.rotation_quaternion = Quaternion((1, 0, 0), math.radians(ang * w))
@@ -384,7 +393,77 @@ def fist_all():
     for f in range(f_on - 6, f_off + 7):
         w = smooth(f, f_on - 6, f_on) * (1 - smooth(f, f_off, f_off + 6))
         put_fist(f, w)
+    # both fists while she pounds the croc (hammer fists), open again before reaching for the keys
+    p_on, p_off = F(T_BODY - 0.75), F(5.1)
+    for side in ("Left", "Right"):
+        for f in range(p_on - 6, p_off + 7):
+            w = smooth(f, p_on - 6, p_on) * (1 - smooth(f, p_off, p_off + 6))
+            put_fist(f, w, side)
 fist_all()
+# ------------------------------------------------------------------ gaze: she looks at what she is doing (eyes lead, head follows ~0.1 s later)
+def _bw(ob, bn): return ob.matrix_world @ ob.pose.bones[bn].head
+def look_point(t, f):
+    if t < T_BODY - 0.5:   return (_bw(kidA, 'LeftFoot') + _bw(kidA, 'RightFoot')) / 2        # the kid in the jaws
+    if t < T_SHARP - 0.6:  return (_bw(mom, 'LeftHand') + _bw(mom, 'RightHand')) / 2 + Vector((0, 0, -0.03))  # her fists on the croc
+    if t < T_GOUGE - 0.45: return _bw(mom, 'RightHand')                                      # the keys
+    if t < T_REL + 0.2:    return eye_world(f)                                               # the eye she stabs
+    return _bw(kidB, 'Head')                                                                  # the kid
+raw = []
+for f in range(1, N + 1):
+    sc.frame_set(f); raw.append(look_point((f - 1) / FPS, f))
+def ease_follow(pts, k):        # two passes of exponential smoothing (stable): ~k frames to settle, eased in and out
+    al = 1.0 / max(k, 1.0)
+    for _ in range(2):
+        out = [pts[0].copy()]
+        for p in pts[1:]: out.append(out[-1] + (p - out[-1]) * al)
+        pts = out
+    return pts
+eyeP = ease_follow(raw, 1.6)                    # eyes jump in ~3 frames
+headP = [eyeP[max(0, i - 3)] for i in range(N)]
+headP = ease_follow(headP, 4.5)                 # head follows 3 frames later over ~10 frames
+tE = bpy.data.objects.new('MomEyeTarget', None); tH = bpy.data.objects.new('MomHeadTarget', None)
+sc.collection.objects.link(tE); sc.collection.objects.link(tH)
+for i in range(N):
+    tE.location = eyeP[i]; tE.keyframe_insert('location', frame=i + 1)
+    tH.location = headP[i]; tH.keyframe_insert('location', frame=i + 1)
+for eb in ('eye.L', 'eye.R'):
+    c = mom.pose.bones[eb].constraints.new('DAMPED_TRACK'); c.target = tE; c.track_axis = 'TRACK_Y'
+# head: baked per frame - turn 60 % of the way to the (lagged) target, never more than 35 deg past the mocap, roll kept LEVEL
+from mathutils import Quaternion as _Q
+NECKC = [mom.pose.bones[n] for n in ('Neck', 'neck02', 'neck03', 'Head')]   # the turn is shared by the whole neck (rig limits per bone)
+for pb in NECKC: pb.rotation_mode = 'QUATERNION'
+pbH = NECKC[-1]
+BAKE = []
+for i in range(N):
+    f = i + 1; sc.frame_set(f); bpy.context.view_layer.update()
+    Mw = mom.matrix_world @ pbH.matrix; R0 = Mw.to_3x3().normalized(); hp = Mw.translation
+    z0 = R0.col[2].normalized(); d = (headP[i] - hp).normalized()
+    ang = min(z0.angle(d) * 0.75, math.radians(45))
+    ax = z0.cross(d)
+    z1 = (_Q(ax.normalized(), ang) @ z0) if ax.length > 1e-6 else z0
+    x1 = Vector((0, 0, 1)).cross(z1).normalized()
+    if x1.dot(R0.col[0]) < 0: x1 = -x1
+    y1 = z1.cross(x1).normalized()
+    Rn = Matrix((x1, y1, z1)).transposed()
+    dq = (Rn @ R0.inverted()).to_quaternion()
+    part = _Q().slerp(dq, 1.0 / len(NECKC))
+    for pb in NECKC:
+        M = mom.matrix_world @ pb.matrix
+        Mn = (part.to_matrix() @ M.to_3x3().normalized()).to_4x4(); Mn.translation = M.translation
+        sc_ = M.to_scale(); Mn = Mn @ Matrix.Diagonal((*sc_, 1.0))
+        pb.matrix = mom.matrix_world.inverted() @ Mn
+        bpy.context.view_layer.update()
+    BAKE.append([pb.rotation_quaternion.copy() for pb in NECKC])
+for i, qs in enumerate(BAKE):
+    for pb, q in zip(NECKC, qs):
+        pb.rotation_quaternion = q; pb.keyframe_insert('rotation_quaternion', frame=i + 1)
+if os.environ.get('GAZEDBG'):
+    for f in (75, 140, 228, 262, 320, 450):
+        sc.frame_set(f); bpy.context.view_layer.update()
+        pb = mom.pose.bones['Head']; m = (mom.matrix_world @ pb.matrix).to_3x3(); hp = mom.matrix_world @ pb.head
+        nose = (mom.matrix_world @ mom.pose.bones['eye.L'].head + mom.matrix_world @ mom.pose.bones['eye.R'].head) / 2 - hp
+        print('GAZE', f, 'X', [round(v,2) for v in m.col[0]], 'Y', [round(v,2) for v in m.col[1]], 'Z', [round(v,2) for v in m.col[2]], 'eyes-head', [round(v,2) for v in nose], 'tH-head', [round(v,2) for v in (tH.matrix_world.translation - hp)], 'tE', [round(v,2) for v in tE.matrix_world.translation], flush=True)
+    sys.stdout.flush(); os._exit(0)
 # ------------------------------------------------------------------ lights + camera
 S.rim_light((1.4, 1.2, 1.0), from_dir=(0.3, 1, 0.7), power=700)
 S.rim_light((2.4, 0.5, 0.6), from_dir=(1, 0.4, 0.6), power=350)
@@ -466,6 +545,44 @@ if os.environ.get('SAVE'):
     bpy.ops.wm.save_as_mainfile(filepath=os.environ['SAVE'])
     print('saved', os.environ['SAVE'], flush=True)
 
+if os.environ.get('OVLDBG'):
+    from mathutils.bvhtree import BVHTree
+    def wtree(objs):
+        dg = bpy.context.evaluated_depsgraph_get(); vs, fs, own = [], [], []
+        for o in objs:
+            if o.type != 'MESH' or o.hide_render: continue
+            e = o.evaluated_get(dg); m = e.to_mesh(); mw = o.matrix_world; b = len(vs)
+            vs += [mw @ v.co for v in m.vertices]
+            for p in m.polygons: fs.append([b + i for i in p.vertices]); own.append((o.name, p.center.copy()))
+            e.to_mesh_clear()
+        return BVHTree.FromPolygons(vs, fs), vs, fs, own
+    bones = [b for b in mom.pose.bones if b.bone.use_deform]
+    def nearest_bone(p):
+        return min(bones, key=lambda b: ((mom.matrix_world @ ((b.head + b.tail) / 2)) - p).length).name
+    for f in [int(v) for v in os.environ['OVLDBG'].split(',')]:
+        sc.frame_set(f); bpy.context.view_layer.update()
+        Tm, vm, fm, om = wtree([o for o in mom_objs if 'hair' not in o.name.lower()])
+        Tc, vc, fc, oc = wtree(croc_m)
+        Tk, vk, fk, ok = wtree([keys]); TA, vA, fA, oA = wtree(kidA_m)
+        from collections import Counter
+        cnt = Counter(); 
+        for a, b in Tm.overlap(Tc):
+            c = sum((vm[i] for i in fm[a]), Vector()) / len(fm[a]); cnt[(om[a][0], nearest_bone(c))] += 1
+        print('OVL', f, 'mom-croc', cnt.most_common(6), flush=True)
+        if not keys.hide_render:
+            cnt = Counter()
+            for a, b in Tk.overlap(Tm):
+                c = sum((vm[i] for i in fm[b]), Vector()) / len(fm[b]); cnt[nearest_bone(c)] += 1
+            print('OVL', f, 'keys-mom', len(Tk.overlap(Tm)), cnt.most_common(6), flush=True)
+        if not kidA.hide_render:
+            pairs = TA.overlap(Tc)
+            kb = [b for b in kidA.pose.bones]
+            cnt = Counter()
+            for a, b in pairs:
+                c = sum((vA[i] for i in fA[a]), Vector()) / len(fA[a])
+                cnt[min(kb, key=lambda bb: ((kidA.matrix_world @ ((bb.head + bb.tail) / 2)) - c).length).name] += 1
+            print('OVL', f, 'kidA-croc', len(pairs), cnt.most_common(6), flush=True)
+    sys.stdout.flush(); os._exit(0)
 # ------------------------------------------------------------------ scripted checks (CLAUDE.md 8 / 10.11)
 if os.environ.get('CHECK'):
     import json as _json
@@ -501,17 +618,24 @@ if os.environ.get('CHECK'):
                 n += 1; worst = max(worst, d)
         return n, worst
     rows = []
-    for f in range(1, N + 1, 3):
+    def ovl(Ta, Tb):
+        return len(Ta.overlap(Tb)) if (Ta and Tb) else 0
+    EVERY = int(os.environ.get('EVERY', '2'))
+    for f in range(1, N + 1, EVERY):
         sc.frame_set(f); bpy.context.view_layer.update(); row = {'f': f}
-        Tc = tree(croc_m)
+        Tc = tree(croc_m); Tm = tree([o for o in mom_objs if 'hair' not in o.name.lower()])
+        Tk = tree(kidB_m); Tkey = tree([keys]); TkA = tree(kidA_m)
         for nm, objs in (('mom', mom_objs), ('kidB', kidB_m)):
             P = pts(objs)
             if not P: continue
-            low = min(p.z - floor_z(p.x, p.y) for p in P)
-            row[nm + '_low_cm'] = round(low * 100, 1)
+            row[nm + '_low_cm'] = round(min(p.z - floor_z(p.x, p.y) for p in P) * 100, 1)
             if Tc: row[nm + '_in_croc'] = inside(P, Tc)
+        # triangle overlaps (world space BVH, research: tree.overlap), contact pairs listed separately
+        row['ovl_mom_croc'] = ovl(Tm, Tc); row['ovl_kidB_croc'] = ovl(Tk, Tc); row['ovl_kidB_mom'] = ovl(Tk, Tm)
+        row['ovl_keys_mom'] = ovl(Tkey, Tm)            # intended contact while held (fist): small numbers = touching
+        row['ovl_keys_croc'] = ovl(Tkey, Tc)           # intended only at the stab
+        row['ovl_kidA_croc'] = ovl(TkA, Tc)            # legs vs jaws/teeth
         Pk = pts(kidB_m)
-        Tm = tree(mom_objs)
         if Pk and Tm: row['kidB_in_mom'] = inside(Pk, Tm, 0.02)
         Pc = pts(croc_m, 5)
         if Pc and (f - 1) / FPS < T_PUNCT + 0.9:
@@ -521,7 +645,20 @@ if os.environ.get('CHECK'):
             if T:
                 loc, _, _, d = T.find_nearest(cl, 5)
                 row['cam_to_' + nm] = round(d, 2) if d is not None else None
+        # gaze: eyes on the target, head level (no sideways tilt), head turned towards it
+        pe = mom.pose.bones['eye.L']; me = mom.matrix_world @ pe.matrix
+        row['eye_err_deg'] = round(math.degrees(me.to_3x3().col[1].normalized().angle((tE.matrix_world.translation - me.translation).normalized())), 1)
+        mh = (mom.matrix_world @ mom.pose.bones['Head'].matrix).to_3x3()
+        row['head_roll_deg'] = round(math.degrees(math.asin(max(-1, min(1, mh.col[0].normalized().z)))), 1)
+        row['head_err_deg'] = round(math.degrees(mh.col[2].normalized().angle((raw[f - 1] - (mom.matrix_world @ mom.pose.bones['Head'].head)).normalized())), 1)
+        # keys in the fist: distance from the fob centre to the palm (hand bone mid)
+        if not keys.hide_render:
+            hb_ = mom.pose.bones['RightHand']; palm = mom.matrix_world @ ((hb_.head + hb_.tail) / 2)
+            row['keys_fob_palm_cm'] = round((keys.matrix_world.translation - palm).length * 100, 1)
         rows.append(row)
+    # face timeline at the beats (weights of the face controls keyed on mom)
+    rep['face_beats'] = {'%.2f' % t: n for t, n in ((0.0, 'fear'), (T_BODY, 'effort'), (T_MAD + 0.1, 'effort+worry'), (5.2, 'worry'),
+                          (T_SHARP, 'determined'), (T_GOUGE, 'strike'), (T_REL + 0.1, 'concern'), (T_THICK, 'concern->relief'), (T_WELCOME, 'relief smile'))}
     rep['frames'] = rows
     _json.dump(rep, open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'qa_scan.json'), 'w'), indent=1, default=str)
     print('CHECK written', flush=True); sys.stdout.flush(); os._exit(0)

@@ -1,6 +1,6 @@
 """croc_short: shared loaders + set (river bank, daylight)."""
 import bpy, os, sys, math, numpy as np
-from mathutils import Vector, Euler
+from mathutils import Vector, Euler, Matrix
 
 REPO = "/home/user/My-videos/"
 A = REPO + "assets/"
@@ -267,3 +267,59 @@ def aim(cam, loc, target, lens=None):
     cam.location = loc
     cam.rotation_euler = (Vector(target) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
     if lens: cam.data.lens = lens
+
+
+def load_carkeys(ring_d=0.03, name="CarKeys"):
+    """'Lost Car Keys (TLOU inspired)' by DC_knights (CC BY 4.0). Joined into one object:
+    origin = centre of the ring, the longest key points along local -Y, ring plane = local YZ... (see below).
+    The upload's normal/occlusion maps were damaged and the ring colour map missing: those use plain metal."""
+    objs = _new_objs(lambda: bpy.ops.wm.usd_import(filepath=A + "props/car_keys/source/scene.usdc"))
+    meshes = [o for o in objs if o.type == 'MESH']
+    bpy.context.view_layer.update()
+    ring = [o for o in meshes if o.data.materials and o.data.materials[0].name.startswith('Ring')][0]
+    keym = [o for o in meshes if o is not ring][0]
+    # materials: drop broken maps
+    for m in {mt for o in meshes for mt in o.data.materials}:
+        nt = m.node_tree; b = [n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'][0]
+        for n in list(nt.nodes):
+            if n.type == 'TEX_IMAGE' and (n.image is None or 'normal' in (n.image.name.lower()) or 'emissive' in n.image.name.lower()):
+                nt.nodes.remove(n)
+        for n in list(nt.nodes):
+            if n.type == 'NORMAL_MAP': nt.nodes.remove(n)
+        b.inputs['Emission Strength'].default_value = 0.0
+        if m.name.startswith('Ring'):
+            for l in list(b.inputs['Base Color'].links): nt.links.remove(l)
+            b.inputs['Base Color'].default_value = (0.75, 0.74, 0.72, 1); b.inputs['Metallic'].default_value = 1.0
+            for l in list(b.inputs['Roughness'].links): nt.links.remove(l)
+            b.inputs['Roughness'].default_value = 0.28
+    rv = [ring.matrix_world @ v.co for v in ring.data.vertices]
+    rc = sum(rv, Vector()) / len(rv)
+    rdiam = max((v - rc).length for v in rv) * 2
+    kv = [keym.matrix_world @ v.co for v in keym.data.vertices]
+    far = max(kv, key=lambda p: (p - rc).length)
+    s = ring_d / rdiam
+    # ring axis = smallest-extent direction of the ring
+    ext = [max(v[i] for v in rv) - min(v[i] for v in rv) for i in range(3)]
+    ax = Vector([1 if i == ext.index(min(ext)) else 0 for i in range(3)])
+    d = (far - rc).normalized()
+    ax = (ax - d * ax.dot(d)).normalized()
+    # build a frame: -Y = d (towards the key tip), X = ring axis
+    X = ax; Y = -d; Z = X.cross(Y)
+    print('KEYS frame', X, Y, Z, 'ext', ext, 's', s, flush=True)
+    Rm = Matrix((X, Y, Z)).transposed().to_4x4()        # local->world
+    T = Matrix.Scale(s, 4) @ Rm.inverted() @ Matrix.Translation(-rc)
+    extra = [o.name for o in objs if o.type != 'MESH']
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in meshes: o.select_set(True)
+    bpy.context.view_layer.objects.active = keym
+    bpy.ops.object.parent_clear(type='CLEAR_KEEP_TRANSFORM')
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    bpy.ops.object.join()
+    keym.data.transform(T); keym.data.update()
+    k = keym
+    for nm in extra:
+        if nm in bpy.data.objects: bpy.data.objects.remove(bpy.data.objects[nm])
+    bpy.context.view_layer.objects.active = k
+    k = keym; k.name = name
+    print('KEYS loaded: length (m)', round((far - rc).length * s, 3), 'ring', ring_d, flush=True)
+    return k
