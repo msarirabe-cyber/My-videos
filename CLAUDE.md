@@ -229,7 +229,7 @@ Numbers are for a normal healthy adult. Use them when posing, when animating by 
   into a clip with `python3 mocap/phone_mocap.py <video> --name my_<action> --category <cat>`.
   It writes `mocap/clips/my_<action>.bvh` on the CMU skeleton and adds it to
   `clips.csv` (cmu_id `phone`), so it is used, chained and blended with CMU clips
-  exactly like any other clip, on every rig (the teen boy, the Rocketbox mom, the PSX stubble man ...). Every
+  exactly like any other clip, on every rig (the teen boy, the Rocketbox mom ...). Every
   rule and check above still applies to it (foot planting, `mocap.check`, the UPDATES.md
   scans, ACTIONS.md lists the phone clip like any other). Only use videos the owner
   filmed or sent for this. Phone clips have no toe, ear or jump data: feet stay flat,
