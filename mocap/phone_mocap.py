@@ -2,8 +2,8 @@
 phone_mocap.py - turn a phone video of a real person into a mocap clip that
 mocap.py can use exactly like the CMU clips (same joint names, Y-up, frame 0 =
 T-pose, 30 fps, same units). Foot planting, floor fixes, the arm/body fix and
-every check in mocap.py then work on it, on any rig mocap.py supports (Cool
-Man, the Rocketbox mom, Mixamo rigs ...).
+every check in mocap.py then work on it, on any rig mocap.py supports (Mixamo
+rigs such as the teen boy, Biped rigs such as the Rocketbox mom ...).
 
     # 1. film it (see "Filming" below), then in the repo:
     python3 mocap/phone_mocap.py my_dance.mp4 --name my_dance \

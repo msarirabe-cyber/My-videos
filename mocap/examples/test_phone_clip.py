@@ -1,5 +1,6 @@
-"""Test a phone-video clip (made by ../phone_mocap.py) on Cool Man and the
-Rocketbox mom, alone and blended after a CMU walk.
+"""Test a phone-video clip (made by ../phone_mocap.py) on two characters that
+have ARKit face shape keys - the teen boy (Mixamo rig) and the Rocketbox mom
+(Biped rig) - alone and blended after a CMU walk.
 
     python -I test_phone_clip.py <clip.bvh> <out dir> [t0 t1 ...]
 
@@ -19,9 +20,9 @@ args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
 CLIP, OUT = args[0], args[1]
 TIMES = [float(t) for t in args[2:]] or [0.5, 2.0, 3.5, 5.0, 6.5, 8.0]
 os.makedirs(OUT, exist_ok=True)
-CHARS = {'cool_man': os.path.join(REPO, 'assets/characters/cool_man/scene.gltf'),
+CHARS = {'teen_boy': os.path.join(REPO, 'assets/characters/teen_boy/source/protagonist.fbx'),
          'mom': os.path.join(REPO, 'assets/characters/rocketbox_woman/source/Female_Adult_01_facial.fbx')}
-HEIGHT = {'cool_man': 1.80, 'mom': 1.68}
+HEIGHT = {'teen_boy': 1.72, 'mom': 1.68}
 
 
 def import_any(path, height):
@@ -110,10 +111,10 @@ for tname, (items, times) in TESTS.items():
 
 # CMU reference for the jitter number
 bpy.ops.wm.read_factory_settings(use_empty=True)
-root, arm, meshes = import_any(CHARS['cool_man'], 1.8)
+root, arm, meshes = import_any(CHARS['teen_boy'], HEIGHT['teen_boy'])
 seq = mocap.Sequence(30); seq.add('wave', 0.3, 4.0)
 res = mocap.apply(arm, seq, start_frame=1, at=(0, 0), heading=0)
-report['cmu_wave_reference/cool_man'] = {'jitter_p95_deg': round(jitter(res.T, res.M), 2)}
+report['cmu_wave_reference/teen_boy'] = {'jitter_p95_deg': round(jitter(res.T, res.M), 2)}
 
 
 def clean(o):

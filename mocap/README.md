@@ -116,12 +116,13 @@ T-pose frame 0), so foot planting, the arm fix and `check` all work on it.
 * Limits: no toe or ear data (feet kept flat, head follows the neck), the body
   stays on the floor (use a CMU clip for jumps), fingers get the usual relaxed curl.
 * Name your clips `my_<action>` (`phone_answer` is a CMU clip).
-* Test: `examples/test_phone_clip.py <clip.bvh> <out>` renders it on Cool Man and
-  the Rocketbox mom, alone and after a CMU walk, and runs `check`.
+* Test: `examples/test_phone_clip.py <clip.bvh> <out>` renders it on the teen boy
+  (Mixamo rig) and the Rocketbox mom (Biped rig), the two characters here with ARKit
+  face shape keys, alone and after a CMU walk, and runs `check`.
   Result on an 11 s dance (test_renders/phone/): poses match the video on both
-  characters, foot slide 0.0 cm after planting, floor clean; flagged: feet
-  touching for 0.2 s during a crossing step (Cool Man) and the mom's right knee
-  turning in for 0.2 s (knee check).
+  characters, foot slide 0.0 cm after planting, floor clean; flagged: the teen boy's
+  shin touching the other foot for 0.1 s during a crossing step and the mom's right
+  knee turning in for 0.2 s (knee check).
 
 `mocap.py` also maps 3ds Max Biped bone names (`Bip01 L UpperArm` ...), so
 Microsoft Rocketbox characters such as the mom take any clip directly.
