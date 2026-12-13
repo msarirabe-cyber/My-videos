@@ -1086,6 +1086,30 @@ def _pitch_up(f, deg):
     q = _Q(ax.normalized(), math.radians(deg))
     Mn = (q.to_matrix() @ R).to_4x4(); Mn.translation = M.translation; Mn = Mn @ Matrix.Diagonal((*M.to_scale(), 1.0))
     pbH.matrix = mom.matrix_world.inverted() @ Mn; bpy.context.view_layer.update()
+# the toddler looks up at her face as he reaches her (eyes on mom - and his hair moves back out of her face)
+pbK = kidB.pose.bones['Head']; pbK.rotation_mode = 'QUATERNION'
+def _kid_look(f, deg):
+    sc.frame_set(f); bpy.context.view_layer.update()
+    M = kidB.matrix_world @ pbK.matrix; R = M.to_3x3().normalized()
+    fw = (mom.matrix_world @ mom.pose.bones['Head'].head) - M.translation; fw.z = 0
+    if fw.length < 1e-6: return
+    ax = fw.normalized().cross(Vector((0, 0, 1)))
+    Mn = (_Q(ax.normalized(), math.radians(deg)).to_matrix() @ R).to_4x4(); Mn.translation = M.translation
+    Mn = Mn @ Matrix.Diagonal((*M.to_scale(), 1.0)); pbK.matrix = kidB.matrix_world.inverted() @ Mn; bpy.context.view_layer.update()
+if 'HOLD_R0' in globals():
+    f_arr = HOLD_R0 - 30; kneed = {}
+    for f in range(f_arr - 15, N + 1):
+        base = 22.0 * smooth(f, f_arr - 15, f_arr + 5)
+        sc.frame_set(f); q0 = pbK.rotation_quaternion.copy(); d = base
+        _kid_look(f, d)
+        while _head_hits(f) and d < 40:
+            d += 4; pbK.rotation_quaternion = q0; _kid_look(f, d)
+        pbK.rotation_quaternion = q0; bpy.context.view_layer.update(); kneed[f] = d
+    fr_ = sorted(kneed); raw_k = np.array([max(kneed.get(g, 0) for g in range(f - 5, f + 6) if g in kneed) for f in fr_])
+    sm_k = np.convolve(np.pad(raw_k, 5, mode='edge'), np.ones(11) / 11, mode='valid')
+    for f, d in zip(fr_, sm_k):
+        sc.frame_set(f); bpy.context.view_layer.update(); _kid_look(f, float(d)); pbK.keyframe_insert('rotation_quaternion', frame=f)
+    print('KID looks up at mom: max deg', round(float(sm_k.max()), 1), flush=True)
 if 'HOLD_R0' in globals():
     need = {}
     for f in range(HOLD_R0 - 10, N + 1):
