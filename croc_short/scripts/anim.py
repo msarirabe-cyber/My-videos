@@ -1326,7 +1326,7 @@ for i in range(N):
     f = i + 1; sc.frame_set(f); bpy.context.view_layer.update()
     Mw = mom.matrix_world @ pbH.matrix; R0 = Mw.to_3x3().normalized(); hp = Mw.translation
     z0 = R0.col[H_FWD[0]].normalized() * H_FWD[1]; d = (headP[i] - hp).normalized()
-    ang = min(z0.angle(d) * 0.75, math.radians(45))
+    ang = min(z0.angle(d) * 0.88, math.radians(60))           # the head follows the eyes most of the way (neck turns up to 80 deg)
     ax = z0.cross(d)
     z1 = (_Q(ax.normalized(), ang) @ z0) if ax.length > 1e-6 else z0
     x1 = Vector((0, 0, 1)).cross(z1).normalized()          # side axis kept horizontal = head level
