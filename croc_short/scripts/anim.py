@@ -997,6 +997,7 @@ def _need(T, pts, margin=0.003, open_mesh=False):
         if need > best: best = need
         dsum += dv * need
     return best, (dsum.normalized() if dsum.length > 0 else Vector())
+FITWHY = {}
 def _measure_fit(frames):
     W = {s_: {} for s_ in ('Left', 'Right')}; E = {s_: {} for s_ in ('Left', 'Right')}
     stab = set(range(f_in - 2, f_out + 3))
@@ -1015,7 +1016,9 @@ def _measure_fit(frames):
             a2, d2 = (_need(Tc_, [V[i] for i in HANDONLY[side]] + [V[i] for i in FOREV[side]] + ([] if f in stab else KW), open_mesh=True) if Tc_ else (0.0, Vector()))   # fists / forearms stop ON the croc
             a, d = (a1, d1) if a1 >= a2 else (a2, d2)
             if a > 0: W[side][f] = np.array(d * a)
-            a3, d3 = _need(Tt, [V[i] for i in FOREV[side]])             # forearm vs her torso: swing the elbow out to her SIDE (never behind her)
+            FITWHY[(side, f)] = ('thigh' if a1 >= a2 else 'croc', round(a1 * 1000), round(a2 * 1000))
+            a3, d3 = _need(Tt, [V[i] for i in FOREV[side]])
+            FITWHY[(side, f)] = FITWHY.get((side, f), ()) + ('torso', round(a3 * 1000))             # forearm vs her torso: swing the elbow out to her SIDE (never behind her)
             if a3 > 0:
                 lat3 = (mom.matrix_world @ mom.pose.bones['RightUpLeg'].head) - (mom.matrix_world @ mom.pose.bones['LeftUpLeg'].head); lat3.z = 0; lat3.normalize()
                 fwd3 = Vector((0, 0, 1)).cross(lat3).normalized()            # her front (right x up)
@@ -1035,6 +1038,8 @@ for _it in range(int(os.environ.get('FITPASS', '6'))):
     nb = sum(len(W_[s_]) + len(E_[s_]) for s_ in W_)
     wm = max([float(np.linalg.norm(v)) for s_ in W_ for v in list(W_[s_].values()) + list(E_[s_].values())] + [0.0])
     print('FIT pass', _it, 'arm-frames touching/inside', nb, 'worst mm', round(wm * 1000), 'frames', sorted(set(f for s_ in W_ for f in list(W_[s_]) + list(E_[s_])))[:40], flush=True)
+    _wk = sorted(((max([v for v in FITWHY.get(k, ()) if isinstance(v, int)] + [0]), k, FITWHY.get(k)) for k in FITWHY), reverse=True)[:6]
+    print('   worst', [(k[0][0], k[1], why) for _, k, why in _wk], flush=True); FITWHY.clear()
     if nb == 0: break
     FIT_FR = sorted(set(f2 for s_ in W_ for f in list(W_[s_]) + list(E_[s_]) for f2 in range(f - 4, f + 5) if 1 <= f2 < HOLD_R0 - 10))
     for s_ in ('Left', 'Right'):
