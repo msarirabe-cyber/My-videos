@@ -647,7 +647,7 @@ def lock_target(side, f):
     return Mb @ Sl, (Mb.to_3x3() @ nl).normalized(), (Mb.to_3x3() @ al).normalized()
 LOCK = {s_: {f: lock_target(s_, f) for f in range(HOLD_R0, N + 1)} for s_ in ('Left', 'Right')}
 kfw = (kc - (mom.matrix_world @ mom.pose.bones['Hips'].head)); kfw.z = 0; kfw.normalize()   # mom -> kid
-HCORR = {'Left': {}, 'Right': {}}
+HCORR = {'Left': {}, 'Right': {}}; HROT = {'Left': {}, 'Right': {}}; HRH = {'Left': {}, 'Right': {}}
 def hold_pass(M, lean):
     M = M.copy(); P = mocap.target_fk(T_, M, resM.hips)
     tg = {'Right': P[:, ih].copy(), 'Left': P[:, il_].copy()}
@@ -670,6 +670,8 @@ def hold_pass(M, lean):
             if np.linalg.det(Lw_) * np.linalg.det(Ll) < 0: Lw_[:, 2] *= -1
             Rh = Lw_ @ np.linalg.inv(Ll)                                  # wanted world rotation of the hand bone
             U, _, Vt = np.linalg.svd(Rh); Rh = U @ Vt
+            HRH[side][f] = Rh.copy()                                     # the hand turn we want (checked in the scene later)
+            Rh = HROT[side].get(f, np.eye(3)) @ Rh                       # + correction for the posture clean-up in write_mom
             Rw = Rh @ M[i, ihs].T
             Rw = np.array(Quaternion().slerp(Matrix(Rw.tolist()).to_quaternion(), w).to_matrix())
             for j in _desc(ihs): M[i, j] = Rw @ M[i, j]
@@ -700,21 +702,27 @@ def _palm_vec(side, f, TKf):
     h = mom.matrix_world @ mom.pose.bones[side + 'Hand'].head; Rb = (mom.matrix_world @ mom.pose.bones[side + 'Hand'].matrix).to_3x3().normalized()
     p = h + Rb @ Vector(HLOC[side][1]); Sp_, nS_, _ = LOCK[side][f]
     tgt_ = Sp_ + nS_ * 0.003
-    return np.array(tgt_ - p), cap_d(p, arm_cap(side)) - 0.003
-for it in range(4):
-    smp = list(range(HOLD_C, N + 1, 3)) + [N]; worst = 0.0
-    vec = {'Left': {}, 'Right': {}}
+    return np.array(tgt_ - p), float((tgt_ - p).length)
+for it in range(7):
+    smp = list(range(HOLD_C, N + 1, 3)) + [N]; worst = 0.0; worst_r = 0.0
+    vec = {'Left': {}, 'Right': {}}; rot = {'Left': {}, 'Right': {}}
     for f in smp:
-        sc.frame_set(f); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); TKf, _ = _tree_from(kidB_m[0], dg)
+        sc.frame_set(f); bpy.context.view_layer.update(); TKf = None
         for side in ('Left', 'Right'):
             v, g = _palm_vec(side, f, TKf); vec[side][f] = v; worst = max(worst, abs(g))
-    print('HOLD palm correction pass', it, 'worst palm gap cm', round(worst * 100, 2), flush=True)
-    if worst < 0.005: break
+            Ra = np.array((mom.matrix_world @ mom.pose.bones[side + 'Hand'].matrix).to_3x3().normalized())
+            C = HRH[side][f] @ Ra.T; rot[side][f] = Matrix(C.tolist()).to_quaternion()
+            worst_r = max(worst_r, math.degrees(rot[side][f].angle))
+    print('HOLD palm correction pass', it, 'palm off its spot (cm)', round(worst * 100, 2), 'hand turn off (deg)', round(worst_r, 1), flush=True)
+    if worst < 0.004 and worst_r < 3: break
     for side in ('Left', 'Right'):
         for f in range(HOLD_R0, N + 1):
             a = max([x for x in smp if x <= f] or [smp[0]]); b = min([x for x in smp if x >= f] or [smp[-1]]); u = 0 if b == a else (f - a) / (b - a)
             v = vec[side][a] * (1 - u) + vec[side][b] * u
-            HCORR[side][f] = HCORR[side].get(f, np.zeros(3)) + v * smooth(f, HOLD_R0, HOLD_C)
+            w_ = smooth(f, HOLD_R0, HOLD_C)
+            HCORR[side][f] = HCORR[side].get(f, np.zeros(3)) + v * w_
+            q = rot[side][a].slerp(rot[side][b], u); q = Quaternion().slerp(q, w_)
+            HROT[side][f] = np.array(q.to_matrix()) @ HROT[side].get(f, np.eye(3))
     M2, _ = hold_pass(M_HB, lean)
     write_mom(M2)
 # palm gap measured in the scene -> correct the lock spot along the arm normal (2 passes)
@@ -1021,6 +1029,10 @@ if os.environ.get('CHECK'):
             if Tc: row[nm + '_in_croc'] = inside(P, Tc)
         # triangle overlaps (world space BVH, research: tree.overlap), contact pairs listed separately
         row['ovl_mom_croc'] = ovl(Tm, Tc); row['ovl_kidB_croc'] = ovl(Tk, Tc); row['ovl_kidB_mom'] = ovl(Tk, Tm)
+        if f >= HOLD_R0:      # the hug: her hands on his arms are the intended contact - check the rest of her body against him
+            _hs = {i for i, n in _dom.items() if n.startswith('LeftHand') or n.startswith('RightHand')}
+            Tnh, _ = _tree_from(MOM_BODY, bpy.context.evaluated_depsgraph_get(), _hs)
+            row['ovl_kidB_mom'] = ovl(Tk, Tnh); row['ovl_kidB_momhands'] = ovl(Tk, Tm) - row['ovl_kidB_mom']
         row['ovl_keys_mom'] = ovl(Tkey, Tm)            # intended contact while held (fist): small numbers = touching
         row['ovl_keys_croc'] = ovl(Tkey, Tc)           # intended only at the stab
         row['ovl_kidA_croc'] = ovl(TkA, Tc)            # legs vs jaws/teeth
