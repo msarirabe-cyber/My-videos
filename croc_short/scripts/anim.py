@@ -489,7 +489,7 @@ _lat = Vector((-fvec.y, fvec.x))
 _kn = {s_: (mom.matrix_world @ mom.pose.bones[s_ + 'Leg'].head) for s_ in ('Left', 'Right')}
 _front = max(_kn.values(), key=lambda k: (k.xy - _hp).dot(fvec.xy))
 _sd = -1.0 if (_front.xy - _hp).dot(_lat) > 0 else 1.0
-KID_END = _hp + fvec.xy * float(os.environ.get('KIDEND', '0.55')) + _lat * _sd * float(os.environ.get('KIDLAT', '0.0'))
+KID_END = _hp + fvec.xy * float(os.environ.get('KIDEND', '0.47')) + _lat * _sd * float(os.environ.get('KIDLAT', '0.0'))
 _iN = min(N - fB, len(rB.hips) - 1)
 _d = KID_END - Vector((float(rB.hips[_iN][0]), float(rB.hips[_iN][1])))
 rB.hips[:, 0] += _d.x; rB.hips[:, 1] += _d.y
@@ -885,7 +885,7 @@ for it in range(4):
         for side in ('Left', 'Right'):
             ish_ = T_.map[side + 'Arm']; d = np.linalg.norm(tgh[side][i] - Ph[i, ish_]) - 0.95 * ARM_LEN
             need = max(need, d)
-        if need > 0: lean[i] = min(lean[i] + 1.6 * need / 0.45, math.radians(50)); short = max(short, need)
+        if need > 0: lean[i] = min(lean[i] + 1.6 * need / 0.45, math.radians(float(os.environ.get('LEANMAX', '30')))); short = max(short, need)
     lean = np.convolve(np.pad(lean, 6, mode='edge'), np.ones(13) / 13, mode='valid')
     print('HOLD lean pass', it, 'max lean deg', round(math.degrees(lean.max()), 1), 'reach short (m)', round(short, 3), flush=True)
 M_HB = M2.copy()                      # pose before the hug edits: every hold pass starts from it (no double lean)
@@ -1088,15 +1088,15 @@ def _pitch_up(f, deg):
     pbH.matrix = mom.matrix_world.inverted() @ Mn; bpy.context.view_layer.update()
 if 'HOLD_R0' in globals():
     need = {}
-    for f in range(HOLD_R0 - 35, N + 1):
+    for f in range(HOLD_R0 - 10, N + 1):
         if _head_hits(f) == 0: continue
         q0 = pbH.rotation_quaternion.copy(); d = 0
-        while d < 45:
+        while d < 30:
             d += 5; pbH.rotation_quaternion = q0; _pitch_up(f, d)
             if _head_hits(f) == 0: break
         pbH.rotation_quaternion = q0; bpy.context.view_layer.update(); need[f] = d + 3
     if need:
-        fr = list(range(HOLD_R0 - 45, N + 1)); raw_ = np.array([max([need.get(g, 0) for g in range(f - 6, f + 7)]) for f in fr], float)
+        fr = list(range(HOLD_R0 - 22, N + 1)); raw_ = np.array([max([need.get(g, 0) for g in range(f - 6, f + 7)]) for f in fr], float)
         sm_ = np.convolve(np.pad(raw_, 6, mode='edge'), np.ones(13) / 13, mode='valid')
         for f, d in zip(fr, sm_):
             sc.frame_set(f); bpy.context.view_layer.update()
