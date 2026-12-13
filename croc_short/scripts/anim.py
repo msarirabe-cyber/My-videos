@@ -520,7 +520,7 @@ _lat = Vector((-fvec.y, fvec.x))
 _kn = {s_: (mom.matrix_world @ mom.pose.bones[s_ + 'Leg'].head) for s_ in ('Left', 'Right')}
 _front = max(_kn.values(), key=lambda k: (k.xy - _hp).dot(fvec.xy))
 _sd = -1.0 if (_front.xy - _hp).dot(_lat) > 0 else 1.0
-KID_END = _hp + fvec.xy * float(os.environ.get('KIDEND', '0.47')) + _lat * _sd * float(os.environ.get('KIDLAT', '0.0')) - _lat * float(os.environ.get('KIDR', '0.07'))   # a little off her left arm
+KID_END = _hp + fvec.xy * float(os.environ.get('KIDEND', '0.47')) + _lat * _sd * float(os.environ.get('KIDLAT', '0.0')) - _lat * float(os.environ.get('KIDR', '0.11'))   # a little off her left arm
 _iN = min(N - fB, len(rB.hips) - 1)
 _d = KID_END - Vector((float(rB.hips[_iN][0]), float(rB.hips[_iN][1])))
 rB.hips[:, 0] += _d.x; rB.hips[:, 1] += _d.y
@@ -1067,8 +1067,8 @@ print('POUND-ZONE limits x', {k: round(v, 2) for k, v in PZ_X.items()}, 'hand-fr
 # ---- measured contact fit: nothing of her arms goes INTO the croc, her own thighs or her torso (fists stop on the scales,
 #      the keys fist stays beside the thigh, elbows sit just off her sides). Measured in the scene, fixed, measured again.
 TORSOV = set(i for i, n in _dom.items() if n.startswith('Spine') or n.startswith('Hips') or n.startswith('Neck'))
-FOREV = {s_: [i for i, n in _dom.items() if n.startswith(s_ + 'ForeArm')][::2] for s_ in ('Left', 'Right')}
-HANDONLY = {s_: [i for i, n in _dom.items() if n.startswith(s_ + 'Hand')][::2] for s_ in ('Left', 'Right')}
+FOREV = {s_: [i for i, n in _dom.items() if n.startswith(s_ + 'ForeArm')] for s_ in ('Left', 'Right')}
+HANDONLY = {s_: [i for i, n in _dom.items() if n.startswith(s_ + 'Hand')] for s_ in ('Left', 'Right')}
 HANDSET = {s_: set(i for i, n in _dom.items() if n.startswith(s_ + 'Hand')) for s_ in ('Left', 'Right')}
 def _parity_in(T, p_, dirs):
     for d in dirs:
