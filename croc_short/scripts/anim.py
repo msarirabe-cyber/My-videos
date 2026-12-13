@@ -722,7 +722,7 @@ _lat = Vector((-fvec.y, fvec.x))
 _kn = {s_: (mom.matrix_world @ mom.pose.bones[s_ + 'Leg'].head) for s_ in ('Left', 'Right')}
 _front = max(_kn.values(), key=lambda k: (k.xy - _hp).dot(fvec.xy))
 _sd = -1.0 if (_front.xy - _hp).dot(_lat) > 0 else 1.0
-KID_END = _hp + fvec.xy * float(os.environ.get('KIDEND', '0.47')) + _lat * _sd * float(os.environ.get('KIDLAT', '0.0')) - _lat * float(os.environ.get('KIDR', '0.11'))   # a little off her left arm
+KID_END = _hp + fvec.xy * float(os.environ.get('KIDEND', '0.43')) + _lat * _sd * float(os.environ.get('KIDLAT', '0.0')) - _lat * float(os.environ.get('KIDR', '0.11'))   # a little off her left arm
 _iN = min(N - fB, len(rB.hips) - 1)
 _d = KID_END - Vector((float(rB.hips[_iN][0]), float(rB.hips[_iN][1])))
 rB.hips[:, 0] += _d.x; rB.hips[:, 1] += _d.y
@@ -754,17 +754,42 @@ def kid_plant(T, M, hips):
     """common sense (Zack D foot scan): the toddler's walk clip, scaled to his size, lets a standing foot creep along the
     mud. Every stance (foot low and slow) is locked to one spot; the foot only moves while it is in the air."""
     P = mocap.target_fk(T, M, hips); M = M.copy()
+    ST = {}
     for s_ in ('Left', 'Right'):
+        an_ = P[:, T.map[s_ + 'Foot']]; sp_ = np.r_[0, np.linalg.norm(np.diff(an_[:, :2], axis=0), axis=1)] * FPS
+        lo2 = np.array([an_[max(0, f - 15):f + 16, 2].min() for f in range(len(an_))])
+        ST[s_] = ((sp_ < 0.35) & (an_[:, 2] < lo2 + 0.02), an_[:, 2] < lo2 + 0.02)
+    # a low foot that moves while the other foot is in the air is the one he stands on: it is locked too
+    ST = {s_: ST[s_][0] | (ST[s_][1] & ~ST['Right' if s_ == 'Left' else 'Left'][0]) for s_ in ST}
+    for s_ in ('Left', 'Right'):
+        other = ST['Right' if s_ == 'Left' else 'Left']
         an = P[:, T.map[s_ + 'Foot']].copy(); sp = np.r_[0, np.linalg.norm(np.diff(an[:, :2], axis=0), axis=1)] * FPS
         lo_ = np.array([an[max(0, f - 15):f + 16, 2].min() for f in range(len(an))])
-        st = (sp < 0.35) & (an[:, 2] < lo_ + 0.02)
-        tg = an.copy(); wt = np.zeros(len(an)); f = 0; nl = 0
+        st = ST[s_].copy()
+        for f in range(1, len(st)):                               # a foot lifts only once the other one is down (one foot always on the mud)
+            if st[f - 1] and not st[f] and not other[f] and an[f, 2] < lo_[f] + 0.06: st[f] = True
+        for f in range(1, len(st) - 4):                           # a 1-3 frame low 'gap' between two stances is one stance (no skate)
+            if st[f - 1] and not st[f]:
+                g = f
+                while g < len(st) and not st[g] and g - f < 4: g += 1
+                if g < len(st) and st[g] and an[f:g, 2].max() < lo_[f:g].min() + 0.03:
+                    a0 = f - 1
+                    while a0 > 0 and st[a0 - 1]: a0 -= 1
+                    b0 = g
+                    while b0 < len(st) and st[b0]: b0 += 1
+                    seg_ = an[a0:b0, :2]
+                    if np.linalg.norm(seg_ - seg_.mean(0), axis=1).max() < 0.09: st[f:g] = True   # only a small creep, not a real step
+        tg = an.copy(); wt = np.zeros(len(an)); f = 0; nl = 0; pe_ = None; plk_ = None
+        if os.environ.get('KIDDBG'): print('KIDST', s_, ''.join('S' if st[i] else ('o' if other[i] else '.') for i in range(370 - fB, 400 - fB)), [round(float(an[i, 2] - lo_[i]), 3) for i in range(380 - fB, 392 - fB)], flush=True)
         while f < len(an):
             if not st[f]: f += 1; continue
             g = f
             while g < len(an) and st[g]: g += 1
             if g - f >= 4:
                 lk = an[f:g, :2].mean(0); nl += 1
+                if pe_ is not None and f - pe_ < 5 and an[pe_:f + 1, 2].max() < lo_[pe_:f + 1].min() + 0.03:
+                    lk = plk_                                          # it never lifted: still the same spot on the mud
+                pe_, plk_ = g, lk
                 for k in range(f - 4, g + 4):
                     if 0 <= k < len(an):
                         w = 1.0 if f <= k < g else (1 - smooth(f - k, 0, 5) if k < f else 1 - smooth(k - g + 1, 0, 5))
@@ -777,10 +802,11 @@ def kid_plant(T, M, hips):
             g = f
             while g < len(an) and wt[g] < 1 and sp[g] >= 0.2: g += 1
             if g - f >= 3 and an[f:g, 2].max() < lo_[f:g].min() + 0.03 and np.linalg.norm(an[g - 1, :2] - an[f, :2]) > 0.04:
+                ow = mocap.smooth(other.astype(float), 1.0)                # only while the other foot stands on the mud
                 for k in range(f, g):
-                    tg[k, 2] += 0.035 * math.sin(math.pi * (k - f + 0.5) / (g - f)); wt[k] = max(wt[k], 1e-3)
+                    tg[k, 2] += 0.035 * math.sin(math.pi * (k - f + 0.5) / (g - f)) * float(ow[k]); wt[k] = max(wt[k], 1e-3)
             f = g
-        Mn = leg_ik_fwd(T, M, hips, s_, tg, P); chg = wt > 0
+        Mn = mocap.leg_ik(T, M, hips, s_, tg, P); chg = wt > 0          # knee stays in its own plane (crawling knees stay off the mud)
         M[chg] = Mn[chg]; P = mocap.target_fk(T, M, hips)
         print('KID plant', s_, 'stances locked', nl, 'max creep removed cm', round(float(np.linalg.norm((tg - an)[:, :2], axis=1).max()) * 100, 1), flush=True)
     return M
@@ -866,7 +892,7 @@ ch.inverse_matrix = Matrix()
 F_KEYS = F(5.9)
 keys.hide_render = True; keys.keyframe_insert('hide_render', frame=1)
 keys.hide_render = False; keys.keyframe_insert('hide_render', frame=F_KEYS)
-F_KDROP = int(marks[5][0]) + int(1.1 * FPS) - int(os.environ.get('KDROPB', '10'))          # she lets the keys drop as she goes down on her knee (frees her hands for the kid)
+F_KDROP = int(marks[5][0]) + int(1.1 * FPS) - int(os.environ.get('KDROPB', '4'))          # she lets the keys drop as she goes down on her knee (frees her hands for the kid)
 keys_held = lambda f: F_KEYS <= f < F_KDROP
 _KV = np.array([tuple(v.co) for v in keys.data.vertices])
 KEY_TIP_L = Vector(_KV[np.argmin(_KV[:, 1])])            # tip of the main key (furthest along local -Y)
@@ -1227,14 +1253,18 @@ def _hand_in_thigh(fa, fb):
                 if _hits(T, p_, upd) % 2 and _hits(T, p_, lat) % 2 and _hits(T, p_, -lat) % 2:
                     if i in FOREARMSET[side]: wf = max(wf, T.find_nearest(p_)[3])
                     else: w = max(w, T.find_nearest(p_)[3])
+            if w == 0.0:                                              # skin crossing the thigh's skin (shallow, not inside): lift too
+                hp_ = [pl for pl in PL if all(i in HSET[side] for i in pl)]
+                if hp_ and T.overlap(_BVH.FromPolygons(V, hp_)): w = 0.002
             out[side][f - 1] = w; outf[side][f - 1] = wf
     return out, outf
 THIGHV = {s_: set(i for i, n in _dom.items() if n.startswith(s_ + 'UpLeg')) for s_ in ('Left', 'Right')}
 HANDV = {s_: [i for i, n in _dom.items() if n.startswith(s_ + 'Hand') or n.startswith(s_ + 'ForeArm')] for s_ in ('Left', 'Right')}   # forearm too: it rests across the thigh as she goes down
 FOREARMSET = {s_: set(i for i, n in _dom.items() if n.startswith(s_ + 'ForeArm')) for s_ in ('Left', 'Right')}
+HSET = {s_: set(i for i, n in _dom.items() if n.startswith(s_ + 'Hand')) for s_ in ('Left', 'Right')}
 _M2base = M2.copy(); LIFT = {'Left': np.zeros(N), 'Right': np.zeros(N)}; EOUT = {'Left': np.zeros(N), 'Right': np.zeros(N)}
 _fa = int(marks[5][0]) + int(1.1 * FPS) - 14; _fb = F(T_WELCOME - 0.4) + 5    # after this the hands reach for him (hold_pass arcs them over the thighs)
-for _it in range(12):
+for _it in range(16):
     M2 = hands_on_thighs(_M2base.copy(), LIFT, EOUT); write_mom(M2)
     D_, DF_ = _hand_in_thigh(_fa, _fb)
     print('HANDS-in-thigh pass', _it, 'worst mm hand L/R', round(D_['Left'].max() * 1000), round(D_['Right'].max() * 1000),
@@ -1497,10 +1527,10 @@ def hold_pass(M, lean):
             Rw = Rgoal @ M[i, ihs].T
             for j in _desc(ihs): M[i, j] = Rw @ M[i, j]
             wr = np.array(Sp) + np.array(nS) * 0.006 - (M[i, ihs] @ Pl) + HCORR[side].get(f, np.zeros(3))
-            tg[side][i] = tg[side][i] * (1 - w) + wr * w + np.array([0, 0, 1.0]) * float(os.environ.get('REACHARC', '0.10')) * math.sin(math.pi * (1 - (1 - w) ** 2))   # hand lifts off the thigh and arcs over to him (never slides through the leg)
+            tg[side][i] = tg[side][i] * (1 - w) + wr * w + np.array([0, 0, 1.0]) * float(os.environ.get('REACHARC', '0.14')) * math.sin(math.pi * (1 - (1 - w) ** 2))   # hand lifts off the thigh and arcs over to him (never slides through the leg)
             # elbows out to her sides and a little down: her arms go AROUND his head, never through it
             sh_ = P[i, T_.map[side + 'Arm']]; v_ = sh_ - np.array(kc); v_ = v_ - np.array(kfw) * v_.dot(np.array(kfw)); v_[2] = 0
-            if np.linalg.norm(v_) > 1e-6: HPOLE[side][i] = (v_ / np.linalg.norm(v_) * float(os.environ.get('HPOLEK', '0.02')) + np.array([0, 0, -0.01])) * smooth(f, HOLD_R0 - 6, HOLD_R0 + 4)
+            if np.linalg.norm(v_) > 1e-6: HPOLE[side][i] = (v_ / np.linalg.norm(v_) * float(os.environ.get('HPOLEK', '0.04')) + np.array([0, 0, -0.01])) * smooth(f, HOLD_R0 - 6, HOLD_R0 + 4)
     for _ in range(3):
         M = arm_ik_twist(T_, M, resM.hips, 'Right', tg['Right'], HPOLE['Right'])
         M = arm_ik_twist(T_, M, resM.hips, 'Left', tg['Left'], HPOLE['Left'])
