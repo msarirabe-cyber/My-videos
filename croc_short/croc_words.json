@@ -27,12 +27,13 @@
  {
   "word": "your",
   "start": 1.84,
-  "end": 2.03
+  "end": 1.9
  },
  {
   "word": "child,",
-  "start": 2.03,
-  "end": 2.22
+  "start": 1.9,
+  "end": 2.22,
+  "src": "hand-aligned on waveform energy"
  },
  {
   "word": "don't",
@@ -82,12 +83,13 @@
  {
   "word": "it",
   "start": 4.44,
-  "end": 4.63
+  "end": 4.45
  },
  {
   "word": "mad.",
-  "start": 4.63,
-  "end": 4.83
+  "start": 4.45,
+  "end": 4.83,
+  "src": "hand-aligned on waveform energy"
  },
  {
   "word": "Rather,",
@@ -102,12 +104,13 @@
  {
   "word": "something",
   "start": 6.06,
-  "end": 6.74
+  "end": 6.5
  },
  {
   "word": "sharp,",
-  "start": 6.74,
-  "end": 6.97
+  "start": 6.5,
+  "end": 6.97,
+  "src": "hand-aligned on waveform energy"
  },
  {
   "word": "like",
@@ -142,17 +145,19 @@
  {
   "word": "at",
   "start": 8.66,
-  "end": 8.94
+  "end": 8.84
  },
  {
   "word": "its",
-  "start": 8.94,
-  "end": 9.21
+  "start": 8.84,
+  "end": 9.0,
+  "src": "hand-aligned on waveform energy"
  },
  {
   "word": "eyes,",
-  "start": 9.21,
-  "end": 9.49
+  "start": 9.0,
+  "end": 9.49,
+  "src": "hand-aligned on waveform energy"
  },
  {
   "word": "because",
@@ -222,17 +227,19 @@
  {
   "word": "its",
   "start": 12.99,
-  "end": 13.19
+  "end": 13.12
  },
  {
   "word": "thick",
-  "start": 13.19,
-  "end": 13.38
+  "start": 13.12,
+  "end": 13.3,
+  "src": "hand-aligned on waveform energy"
  },
  {
   "word": "skin.",
-  "start": 13.38,
-  "end": 13.58
+  "start": 13.3,
+  "end": 13.58,
+  "src": "hand-aligned on waveform energy"
  },
  {
   "word": "You're",

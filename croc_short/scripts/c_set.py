@@ -153,12 +153,20 @@ def mud_material():
     nz = N.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 3.0; nz.inputs['Detail'].default_value = 8
     nz2 = N.new('ShaderNodeTexNoise'); nz2.inputs['Scale'].default_value = 40.0; nz2.inputs['Detail'].default_value = 4
     cr = N.new('ShaderNodeValToRGB')
-    cr.color_ramp.elements[0].color = (0.055, 0.04, 0.025, 1)
-    cr.color_ramp.elements[1].color = (0.16, 0.12, 0.075, 1)
+    cr.color_ramp.elements[0].color = (0.03, 0.019, 0.010, 1)      # dark riverbank mud
+    cr.color_ramp.elements[1].color = (0.085, 0.058, 0.032, 1)
     L.new(tc.outputs['Object'], nz.inputs['Vector']); L.new(tc.outputs['Object'], nz2.inputs['Vector'])
     L.new(nz.outputs['Fac'], cr.inputs['Fac'])
-    L.new(cr.outputs['Color'], b.inputs['Base Color'])
-    b.inputs['Roughness'].default_value = 0.45
+    # wet band towards the water (object Y < ~0): darker and glossier
+    sp = N.new('ShaderNodeSeparateXYZ'); L.new(tc.outputs['Object'], sp.inputs['Vector'])
+    mr = N.new('ShaderNodeMapRange'); mr.inputs['From Min'].default_value = 1.5; mr.inputs['From Max'].default_value = -1.0
+    L.new(sp.outputs['Y'], mr.inputs['Value'])
+    mx = N.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'
+    L.new(mr.outputs['Result'], mx.inputs['Factor']); L.new(cr.outputs['Color'], mx.inputs[6])
+    mx.inputs[7].default_value = (0.55, 0.55, 0.55, 1)
+    L.new(mx.outputs[2], b.inputs['Base Color'])
+    rr = N.new('ShaderNodeMapRange'); rr.inputs['To Min'].default_value = 0.62; rr.inputs['To Max'].default_value = 0.28
+    L.new(mr.outputs['Result'], rr.inputs['Value']); L.new(rr.outputs['Result'], b.inputs['Roughness'])
     bump = N.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 0.35
     L.new(nz2.outputs['Fac'], bump.inputs['Height']); L.new(bump.outputs['Normal'], b.inputs['Normal'])
     return m
@@ -168,13 +176,13 @@ def water_material():
     m = bpy.data.materials.new("River"); m.use_nodes = True
     nt = m.node_tree; N = nt.nodes; L = nt.links
     b = N['Principled BSDF']
-    b.inputs['Base Color'].default_value = (0.035, 0.05, 0.03, 1)
-    b.inputs['Roughness'].default_value = 0.12
+    b.inputs['Base Color'].default_value = (0.028, 0.03, 0.016, 1)    # murky brown-green
+    b.inputs['Roughness'].default_value = 0.22
     b.inputs['IOR'].default_value = 1.33
     b.inputs['Transmission Weight'].default_value = 0.0
     tc = N.new('ShaderNodeTexCoord')
-    w = N.new('ShaderNodeTexNoise'); w.inputs['Scale'].default_value = 1.6; w.inputs['Detail'].default_value = 6
-    bump = N.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 0.12; bump.inputs['Distance'].default_value = 0.05
+    w = N.new('ShaderNodeTexNoise'); w.inputs['Scale'].default_value = 6.0; w.inputs['Detail'].default_value = 8
+    bump = N.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 0.2; bump.inputs['Distance'].default_value = 0.05
     L.new(tc.outputs['Object'], w.inputs['Vector']); L.new(w.outputs['Fac'], bump.inputs['Height'])
     L.new(bump.outputs['Normal'], b.inputs['Normal'])
     return m

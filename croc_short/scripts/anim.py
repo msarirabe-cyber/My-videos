@@ -381,10 +381,10 @@ KEYS = [
     (1.25, Vector((3.55, -1.05, 1.05)), Vector((1.95, 0.75, 0.55)), 22),      # pull back: croc + kid, mom running in
     (T_BODY - 0.15, Vector((2.6, -0.95, 1.55)), Vector((1.25, 1.0, 0.65)), 24),   # glide to mom at the croc's back
     (T_MAD + 0.4, Vector((2.15, -0.35, 1.25)), Vector((1.2, 1.05, 0.7)), 28),     # creep in on the pounding
-    (T_SHARP - 0.1, HAND_KEYS + Vector((0.75, -0.45, 0.05)), HAND_KEYS, 30),   # glide to the hand at the pocket
-    (T_KEYS + 0.2, HAND_KEYS + Vector((0.5, -0.3, 0.08)), HAND_KEYS, 38),      # push in on the keys
-    (T_GOUGE + 0.05, EYE_HIT + Vector((0.48, -0.1, 0.48)), EYE_HIT + Vector((0, 0.0, 0.06)), 30),          # glide to the eye
-    (T_PUNCT + 0.35, EYE_HIT + Vector((0.35, -0.05, 0.38)), EYE_HIT + Vector((0, 0.0, 0.06)), 32),          # push in at the stab
+    (T_SHARP - 0.1, None, 'sharp', 28),                                       # glide to mom: face + hand at the pocket
+    (T_KEYS + 0.2, None, 'keys', 32),                                          # push in on the keys in her fist (face stays in)
+    (T_GOUGE + 0.05, EYE_HIT + Vector((1.0, -0.12, 0.5)), EYE_HIT + Vector((0, 0.0, 0.06)), 30),          # glide to the eye
+    (T_PUNCT + 0.35, EYE_HIT + Vector((0.72, -0.02, 0.33)), EYE_HIT + Vector((0, 0.0, 0.05)), 31),          # push in at the stab
     (T_ONLY - 0.05, EYE_HIT + Vector((0.5, -0.9, 0.55)), EYE_HIT + Vector((-0.4, 0, 0)), 30),  # pull out over the snout
     (T_THICK - 0.1, None, 'back', 26),                                         # line-follow along the armoured back
     (T_SKIN + 0.1, None, 'tail', 24),
@@ -398,6 +398,12 @@ def resolve(k):
         c = croc_pt(f, 'hara'); return t, c + Vector((0.9, -2.5, 1.5)), c + Vector((0, 0, 0.2)), lens
     if tgt == 'tail':
         c = croc_pt(f, 'sippo02'); return t, c + Vector((1.2, -2.8, 1.7)), c, lens
+    if tgt in ('sharp', 'keys'):
+        hd = mom_pt(f, 'Head', 0.08); hn = mom_pt(f, 'RightHand')
+        w = 0.5 if tgt == 'sharp' else 0.62
+        c = hn * w + hd * (1 - w)
+        dv = Vector((0.8, -0.55, 0.12)).normalized()
+        return t, c + dv * (1.45 if tgt == 'sharp' else 1.05), c, lens
     if tgt in ('hug_wide', 'hug_close'):
         m = mom_pt(min(f, N), 'Spine1'); kc = Vector((KID_AT.x, KID_AT.y, 0.45))
         mid = (m + kc) / 2; mid.z = 0.62
@@ -434,6 +440,66 @@ for f in range(1, N + 1):
 if os.environ.get('SAVE'):
     bpy.ops.wm.save_as_mainfile(filepath=os.environ['SAVE'])
     print('saved', os.environ['SAVE'], flush=True)
+
+# ------------------------------------------------------------------ scripted checks (CLAUDE.md 8 / 10.11)
+if os.environ.get('CHECK'):
+    import json as _json
+    from mathutils.bvhtree import BVHTree
+    rep = {}
+    resM.M = M2
+    for nm, arm, res in (('mom', mom, resM), ('kidB', kidB, rB)):
+        try:
+            r = mocap.check(arm, res, obstacles=(), every=3, verbose=False)
+            rep[nm + '_mocap'] = {k: (v if k == 'slide_cm' else {kk: (vv[:2] if isinstance(vv, tuple) else len(vv)) for kk, vv in v.items()} if isinstance(v, dict) else len(v)) for k, v in r.items()}
+        except Exception as ex:
+            rep[nm + '_mocap'] = 'error %r' % ex
+    def floor_z(x, y): return 0.0 if y > -0.4 else -0.14 * (-0.4 - y)
+    def pts(objs, step=3):
+        dg = bpy.context.evaluated_depsgraph_get(); out = []
+        for o in objs:
+            if o.type != 'MESH' or o.hide_render: continue
+            e = o.evaluated_get(dg); m = e.to_mesh(); mw = o.matrix_world
+            out += [mw @ m.vertices[i].co for i in range(0, len(m.vertices), step)]; e.to_mesh_clear()
+        return out
+    def tree(objs):
+        dg = bpy.context.evaluated_depsgraph_get(); vs, fs = [], []
+        for o in objs:
+            if o.type != 'MESH' or o.hide_render: continue
+            e = o.evaluated_get(dg); m = e.to_mesh(); mw = o.matrix_world; b = len(vs)
+            vs += [mw @ v.co for v in m.vertices]; fs += [[b + i for i in p.vertices] for p in m.polygons]; e.to_mesh_clear()
+        return BVHTree.FromPolygons(vs, fs) if fs else None
+    def inside(P, T, tol=0.015):
+        n = 0; worst = 0
+        for p in P:
+            loc, nor, _, d = T.find_nearest(p, 0.25)
+            if loc is not None and d > tol and (p - loc).dot(nor) < 0:
+                n += 1; worst = max(worst, d)
+        return n, worst
+    rows = []
+    for f in range(1, N + 1, 3):
+        sc.frame_set(f); bpy.context.view_layer.update(); row = {'f': f}
+        Tc = tree(croc_m)
+        for nm, objs in (('mom', mom_objs), ('kidB', kidB_m)):
+            P = pts(objs)
+            if not P: continue
+            low = min(p.z - floor_z(p.x, p.y) for p in P)
+            row[nm + '_low_cm'] = round(low * 100, 1)
+            if Tc: row[nm + '_in_croc'] = inside(P, Tc)
+        Pk = pts(kidB_m)
+        Tm = tree(mom_objs)
+        if Pk and Tm: row['kidB_in_mom'] = inside(Pk, Tm, 0.02)
+        Pc = pts(croc_m, 5)
+        if Pc and (f - 1) / FPS < T_PUNCT + 0.9:
+            row['croc_low_cm'] = round(min(p.z - floor_z(p.x, p.y) for p in Pc) * 100, 1)
+        cl = cam.matrix_world.translation
+        for nm, T in (('croc', Tc), ('mom', Tm)):
+            if T:
+                loc, _, _, d = T.find_nearest(cl, 5)
+                row['cam_to_' + nm] = round(d, 2) if d is not None else None
+        rows.append(row)
+    rep['frames'] = rows
+    _json.dump(rep, open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'qa_scan.json'), 'w'), indent=1, default=str)
+    print('CHECK written', flush=True); sys.stdout.flush(); os._exit(0)
 
 # ------------------------------------------------------------------ render
 if os.environ.get('CAMTRY'):      # debug: several camera offsets around the eye at the stab frame

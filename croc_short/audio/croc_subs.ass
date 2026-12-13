@@ -1,0 +1,33 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 540
+PlayResY: 960
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Cap,Inter Black,46,&H00FFFFFF,&H00FFFFFF,&H00000000,&H64000000,1,0,0,0,100,100,0,0,1,4.5,1.5,2,30,30,300,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.12,0:00:00.50,Cap,,0,0,0,,{\fad(40,0)}IF A
+Dialogue: 0,0:00:00.50,0:00:01.84,Cap,,0,0,0,,{\fad(40,0)}CROCODILE IS EATING
+Dialogue: 0,0:00:01.84,0:00:02.22,Cap,,0,0,0,,{\fad(40,0)}YOUR CHILD,
+Dialogue: 0,0:00:02.22,0:00:02.61,Cap,,0,0,0,,{\fad(40,0)}DON'T GO
+Dialogue: 0,0:00:02.61,0:00:03.65,Cap,,0,0,0,,{\fad(40,0)}FOR ITS BODY
+Dialogue: 0,0:00:03.65,0:00:04.24,Cap,,0,0,0,,{\fad(40,0)}THIS WILL JUST
+Dialogue: 0,0:00:04.24,0:00:05.30,Cap,,0,0,0,,{\fad(40,0)}GET IT MAD.
+Dialogue: 0,0:00:05.30,0:00:05.83,Cap,,0,0,0,,{\fad(40,0)}RATHER,
+Dialogue: 0,0:00:05.83,0:00:06.97,Cap,,0,0,0,,{\fad(40,0)}TAKE SOMETHING SHARP,
+Dialogue: 0,0:00:06.97,0:00:07.42,Cap,,0,0,0,,{\fad(40,0)}LIKE YOUR
+Dialogue: 0,0:00:07.42,0:00:08.11,Cap,,0,0,0,,{\fad(40,0)}CAR KEYS,
+Dialogue: 0,0:00:08.11,0:00:08.66,Cap,,0,0,0,,{\fad(40,0)}AND GOUGE
+Dialogue: 0,0:00:08.66,0:00:09.66,Cap,,0,0,0,,{\fad(40,0)}AT ITS EYES,
+Dialogue: 0,0:00:09.66,0:00:10.44,Cap,,0,0,0,,{\fad(40,0)}BECAUSE THIS IS
+Dialogue: 0,0:00:10.44,0:00:11.03,Cap,,0,0,0,,{\fad(40,0)}THE ONLY
+Dialogue: 0,0:00:11.03,0:00:11.62,Cap,,0,0,0,,{\fad(40,0)}PART OF THE
+Dialogue: 0,0:00:11.62,0:00:12.21,Cap,,0,0,0,,{\fad(40,0)}CROC THAT ISN'T
+Dialogue: 0,0:00:12.21,0:00:12.99,Cap,,0,0,0,,{\fad(40,0)}PROTECTED BY
+Dialogue: 0,0:00:12.99,0:00:14.04,Cap,,0,0,0,,{\fad(40,0)}ITS THICK SKIN.
+Dialogue: 0,0:00:14.04,0:00:14.51,Cap,,0,0,0,,{\fad(40,0)}YOU'RE WELCOME
+Dialogue: 0,0:00:14.51,0:00:15.32,Cap,,0,0,0,,{\fad(40,0)}BY THE WAY
