@@ -85,26 +85,32 @@ def croc_pose(t):
             _, yl = zaxis_local(B[bn])
             q = q @ Quaternion(yl.cross(zl).normalized(), math.radians(1.2 if bn == 'hara' else 0.7) * math.sin(t * 2 * math.pi / 2.6))
         B[bn].rotation_quaternion = q
-    # retreat into the river after letting go: backs off, turns, sinks
-    r = smooth(t, T_PUNCT + 0.9, T_PUNCT + 4.6)
-    # legs walk while it backs off (diagonal pairs, like a real croc's walk): phase driven by the distance travelled, so the
-    # planted feet move back exactly as far as the body moves (no skating); lifted only while swinging; body bends with the gait
-    gate = smooth(t, T_PUNCT + 0.75, T_PUNCT + 1.05) * (1 - smooth(t, T_PUNCT + 4.4, T_PUNCT + 4.9))
-    ph = 2 * math.pi * (2.47 * r) / 0.42
+    # retreat after letting go (common sense: it turns away to the river and WALKS in head first - no crab-sliding):
+    # turns ~85 deg in place, then walks forward down the bank; the body follows the slope and settles into the water
+    r_turn = smooth(t, T_PUNCT + 0.9, T_PUNCT + 2.2); r_walk = smooth(t, T_PUNCT + 1.9, T_PUNCT + 5.6)
+    yaw = math.radians(-85) * r_turn
+    D = 3.6 * r_walk
+    # legs walk: diagonal pairs, phase driven by how far the feet travel (turning in place: ~1 m of foot travel per radian)
+    gate = smooth(t, T_PUNCT + 0.8, T_PUNCT + 1.1) * (1 - smooth(t, T_PUNCT + 5.3, T_PUNCT + 5.8))
+    ph = 2 * math.pi * (D + abs(yaw) * 1.0) / 0.42
     for bn, off, side in (('L_kata', 0.0, 1), ('R_momo', 0.0, -1), ('R_kata', math.pi, -1), ('L_momo', math.pi, 1)):
         if bn not in B: continue
         zl, xl = LEGAX[bn]
         sw = math.radians(18) * math.sin(ph + off) * gate
-        lf = math.radians(16) * max(0.0, -math.cos(ph + off)) * gate
+        lf = math.radians(16) * max(0.0, math.cos(ph + off)) * gate        # lifted while the foot swings forward
         B[bn].rotation_quaternion = Quaternion(zl, -side * sw) @ Quaternion(xl, side * lf)
         kn = bn.replace('kata', 'hiji').replace('momo', 'hiza')
         if kn in B: B[kn].rotation_quaternion = Quaternion(LEGAX[kn][1], -side * 0.6 * lf)
     for bn, k in (('hara', 1.0), ('mune', -0.7)):
         B[bn].rotation_quaternion = Quaternion(zaxis_local(B[bn])[0], math.radians(4) * k * math.sin(ph) * gate) @ B[bn].rotation_quaternion
-    yaw = math.radians(-28) * r
-    lift = 0.012 * min(max((j - 0.32) / 0.68, 0), 1)          # open jaw would dig into the mud: lift the head end
-    croc.matrix_world = Matrix.Translation(Vector((-0.9 * r, -2.3 * r, lift - 0.55 * smooth(t, T_PUNCT + 2.5, T_PUNCT + 5.2)))) @ \
-        Matrix.Translation(CROC0) @ Matrix.Rotation(yaw, 4, 'Z') @ Matrix.Translation(-CROC0) @ cmw0
+    hd = Vector((math.cos(yaw), math.sin(yaw), 0.0))
+    c_xy = Vector((CROC0.x, CROC0.y, 0)) + hd * D
+    gzc = 0.0 if c_xy.y > -0.4 else 0.14 * (c_xy.y + 0.4)                 # bank height under its middle
+    z = max(gzc, -0.12 - 0.22)                                             # walks down the slope; in deep water it floats, back at the surface
+    pitch = math.atan(0.14) * smooth(-c_xy.y, 0.2, 0.9)                   # nose down along the slope
+    lift = 0.012 * min(max((j - 0.32) / 0.68, 0), 1)                      # open jaw would dig into the mud: lift the head end
+    Rz = Matrix.Rotation(yaw, 4, 'Z'); Rp = Matrix.Rotation(pitch, 4, Vector((0, 0, 1)).cross(hd)) if pitch > 1e-6 else Matrix()
+    croc.matrix_world = Matrix.Translation(Vector((hd.x * D, hd.y * D, lift + z))) @ Matrix.Translation(CROC0) @ Rp @ Rz @ Matrix.Translation(-CROC0) @ cmw0
 
 def key_croc():
     for f in range(1, N + 1):
@@ -123,7 +129,7 @@ def croc_on_mud():
     Fades out once it slides into the water (sinking there is meant)."""
     gz = lambda x, y: 0.0 if y > -0.4 else -0.14 * (-0.4 - y)
     f_w = F(T_PUNCT + 2.5); raise_ = np.zeros(N)
-    for f in range(1, min(N, f_w + 20) + 1):
+    for f in range(1, N + 1):
         sc.frame_set(f); dg = bpy.context.evaluated_depsgraph_get(); lo = 9.0
         for o in croc_m:
             e = o.evaluated_get(dg); m = e.to_mesh(); mw = o.matrix_world
@@ -136,7 +142,7 @@ def croc_on_mud():
     r_ = np.convolve(np.pad(r_, 3, mode='edge'), np.ones(7) / 7, mode='valid')
     fc = croc.animation_data.action.fcurves.find('location', index=2)
     for f in range(1, N + 1):
-        w = 1.0 - smooth(f, f_w, f_w + 20)
+        w = 1.0
         if r_[f - 1] * w <= 0: continue
         kp = [k for k in fc.keyframe_points if int(round(k.co[0])) == f]
         if kp: kp[0].co[1] += float(r_[f - 1] * w); kp[0].handle_left[1] += float(r_[f - 1] * w); kp[0].handle_right[1] += float(r_[f - 1] * w)
@@ -148,18 +154,18 @@ def water_splash():
     and fade around the tail and the body as it slides under (small props built in code: rings + drops, no particles)."""
     WZ = -0.12
     fm = bpy.data.materials.new('SplashFoam'); fm.use_nodes = True; nt = fm.node_tree; Nn = nt.nodes; Ln = nt.links
-    pb_ = Nn['Principled BSDF']; pb_.inputs['Base Color'].default_value = (0.75, 0.76, 0.70, 1); pb_.inputs['Roughness'].default_value = 0.35
-    oi = Nn.new('ShaderNodeObjectInfo'); mt = Nn.new('ShaderNodeMath'); mt.operation = 'MULTIPLY'; mt.inputs[1].default_value = 0.85
+    pb_ = Nn['Principled BSDF']; pb_.inputs['Base Color'].default_value = (0.42, 0.43, 0.38, 1); pb_.inputs['Roughness'].default_value = 0.6
+    oi = Nn.new('ShaderNodeObjectInfo'); mt = Nn.new('ShaderNodeMath'); mt.operation = 'MULTIPLY'; mt.inputs[1].default_value = 0.35
     sep = Nn.new('ShaderNodeSeparateColor'); Ln.new(oi.outputs['Color'], sep.inputs[0]); Ln.new(sep.outputs[0], mt.inputs[0]); Ln.new(mt.outputs[0], pb_.inputs['Alpha'])
     fm.blend_method = 'BLEND' if hasattr(fm, 'blend_method') else None
     dm = bpy.data.materials.new('SplashDrop'); dm.use_nodes = True; d_ = dm.node_tree.nodes['Principled BSDF']
     d_.inputs['Base Color'].default_value = (0.55, 0.58, 0.52, 1); d_.inputs['Roughness'].default_value = 0.08
     def ring(f0, c, r0, r1, life=40, a0=0.9):
-        bpy.ops.mesh.primitive_torus_add(major_radius=1.0, minor_radius=0.012, major_segments=48, minor_segments=6, location=(c.x, c.y, WZ + 0.004))
-        o = bpy.context.object; o.name = 'Ripple'; o.data.materials.append(fm); o.scale = (1, 1, 0.35)
+        bpy.ops.mesh.primitive_torus_add(major_radius=1.0, minor_radius=0.035, major_segments=64, minor_segments=8, location=(c.x, c.y, WZ + 0.004))
+        o = bpy.context.object; o.name = 'Ripple'; o.data.materials.append(fm); o.scale = (1, 1, 0.12)
         for k in range(0, life + 1, 2):
             u = k / life; rr = r0 + (r1 - r0) * (1 - (1 - u) ** 2)
-            o.scale = (rr, rr, 0.35); o.keyframe_insert('scale', frame=f0 + k)
+            o.scale = (rr, rr, 0.12); o.keyframe_insert('scale', frame=f0 + k)
             o.color = (a0 * (1 - u) ** 1.5, 0, 0, 1); o.keyframe_insert('color', frame=f0 + k)
         o.hide_render = True; o.keyframe_insert('hide_render', frame=1)
         o.hide_render = False; o.keyframe_insert('hide_render', frame=f0)
@@ -744,7 +750,7 @@ def clearance(M2, passes=5):
                     push[side][f - 1] = np.array(nu.normalized() * min(wu + 0.005, 0.10))
                 if we > 0 and ne.length > 0:
                     epush[side][f - 1] = np.array(ne.normalized() * min(we + 0.003, 0.06)); nbad += 1; worst_all = max(worst_all, we)
-                w0, n0 = _depths(pts, Tb_)                                   # her own body (incl. the other hand)
+                w0, n0 = _depths(pts, Tb_, 0.09)                             # her own body (incl. the other hand; a hand sunk in a thigh can be deep)
                 w1, n1 = _depths(pts, Tc_, 0.18) if f not in stab else (0.0, Vector())   # fists on its back: stop AT the scales (deep hits are real here)   # the croc (the stab itself is the one allowed contact)
                 w2, n2 = _depths(pts, Tkb_)                                  # the kid
                 w3, n3 = (_depths(pts, Tkeys_) if side == 'Left' else (0.0, Vector()))   # left hand vs the keys
