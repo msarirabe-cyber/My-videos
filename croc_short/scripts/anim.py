@@ -911,6 +911,80 @@ for _it in range(7):
         for k in (1, 2, 3):                                           # spread a little over the neighbouring frames (no pops)
             sm = np.maximum(sm, np.roll(add, k) * (1 - k / 4)); sm = np.maximum(sm, np.roll(add, -k) * (1 - k / 4))
         LIFT[s_] += sm
+# ---- measured contact fit: nothing of her arms goes INTO the croc, her own thighs or her torso (fists stop on the scales,
+#      the keys fist stays beside the thigh, elbows sit just off her sides). Measured in the scene, fixed, measured again.
+TORSOV = set(i for i, n in _dom.items() if n.startswith('Spine') or n.startswith('Hips') or n.startswith('Neck'))
+FOREV = {s_: [i for i, n in _dom.items() if n.startswith(s_ + 'ForeArm')][::2] for s_ in ('Left', 'Right')}
+HANDONLY = {s_: [i for i, n in _dom.items() if n.startswith(s_ + 'Hand')][::2] for s_ in ('Left', 'Right')}
+def _parity_in(T, p_, dirs):
+    for d in dirs:
+        n = 0; q = p_.copy()
+        for _ in range(12):
+            h = T.ray_cast(q, d, 3.0)
+            if h[0] is None: break
+            n += 1; q = h[0] + d * 1e-4
+        if n % 2 == 0: return False
+    return True
+_DIRS = (Vector((0, 0, 1)), Vector((0.6, 0.8, 0)), Vector((-0.8, 0.6, 0)))
+def _need(T, pts, margin=0.003):
+    """push needed to get pts out of T (+ margin): (amount, direction)"""
+    best = 0.0; dsum = Vector()
+    for p_ in pts:
+        loc, nrm, _, d = T.find_nearest(p_, 0.3)
+        if loc is None: continue
+        if d < 0.03 and _parity_in(T, p_, _DIRS): need = d + margin; dv = (loc - p_).normalized() if d > 1e-6 else nrm
+        elif d < margin: need = margin - d; dv = (p_ - loc).normalized() if d > 1e-6 else nrm
+        elif d >= 0.03 and _parity_in(T, p_, _DIRS): need = d + margin; dv = (loc - p_).normalized()
+        else: continue
+        if need > best: best = need
+        dsum += dv * need
+    return best, (dsum.normalized() if dsum.length > 0 else Vector())
+def _measure_fit(frames):
+    W = {s_: {} for s_ in ('Left', 'Right')}; E = {s_: {} for s_ in ('Left', 'Right')}
+    stab = set(range(f_in - 2, f_out + 3))
+    for f in frames:
+        sc.frame_set(f); dg = bpy.context.evaluated_depsgraph_get()
+        e = MOM_BODY.evaluated_get(dg); m = e.to_mesh(); mw = MOM_BODY.matrix_world
+        V = [mw @ v.co for v in m.vertices]; PL = [list(pl.vertices) for pl in m.polygons]; e.to_mesh_clear()
+        Tc_ = _tree_from(croc_m[0], dg)[0] if not croc_m[0].hide_render else None
+        KW = _tree_from(keys, dg)[1][::6] if (keys_held(f) and not keys.hide_render) else []
+        Tt = _BVH.FromPolygons(V, [pl for pl in PL if all(i in TORSOV for i in pl)])
+        for side in ('Left', 'Right'):
+            Tth = _BVH.FromPolygons(V, [pl for pl in PL if all(i in THIGHV[side] for i in pl)])
+            hp = [V[i] for i in HANDONLY[side]] + [V[i] for i in FOREV[side][len(FOREV[side]) // 2:]]
+            if side == 'Right': hp = hp + KW
+            a1, d1 = _need(Tth, hp)                                    # hand / keys / lower forearm vs her thigh
+            a2, d2 = (_need(Tc_, [V[i] for i in HANDONLY[side]] + ([] if f in stab else KW)) if Tc_ else (0.0, Vector()))   # fists stop ON the croc
+            a, d = (a1, d1) if a1 >= a2 else (a2, d2)
+            if a > 0: W[side][f] = np.array(d * a)
+            a3, d3 = _need(Tt, [V[i] for i in FOREV[side]])             # forearm vs her torso: swing the elbow out
+            if a3 > 0: E[side][f] = np.array(d3 * a3)
+    return W, E
+FIT_FR = [f for f in range(1, HOLD_R0 - 10)]
+_Pb = mocap.target_fk(T_, M2, resM.hips); _M2fit = M2.copy()
+OFF = {s_: np.zeros((N, 3)) for s_ in ('Left', 'Right')}; POFF = {s_: np.zeros((N, 3)) for s_ in ('Left', 'Right')}
+for _it in range(int(os.environ.get('FITPASS', '6'))):
+    W_, E_ = _measure_fit(FIT_FR)
+    nb = sum(len(W_[s_]) + len(E_[s_]) for s_ in W_)
+    wm = max([float(np.linalg.norm(v)) for s_ in W_ for v in list(W_[s_].values()) + list(E_[s_].values())] + [0.0])
+    print('FIT pass', _it, 'arm-frames touching/inside', nb, 'worst mm', round(wm * 1000), 'frames', sorted(set(f for s_ in W_ for f in list(W_[s_]) + list(E_[s_])))[:40], flush=True)
+    if nb == 0: break
+    FIT_FR = sorted(set(f2 for s_ in W_ for f in list(W_[s_]) + list(E_[s_]) for f2 in range(f - 4, f + 5) if 1 <= f2 < HOLD_R0 - 10))
+    for s_ in ('Left', 'Right'):
+        for src, dst, g in ((W_[s_], OFF[s_], 1.0), (E_[s_], POFF[s_], 1.0)):
+            add = np.zeros((N, 3))
+            for f, v in src.items(): add[f - 1] = v * g
+            sm = add.copy()
+            for k in (1, 2, 3, 4):
+                for sh_ in (k, -k):
+                    r = np.roll(add, sh_, axis=0) * (1 - k / 5)
+                    msk = np.linalg.norm(r, axis=1) > np.linalg.norm(sm, axis=1); sm[msk] = r[msk]
+            dst += sm
+    M2 = _M2fit.copy()
+    for s_ in ('Left', 'Right'):
+        ihs_ = T_.map[s_ + 'Hand']
+        M2 = arm_ik_twist(T_, M2, resM.hips, s_, _Pb[:, ihs_] + OFF[s_], POFF[s_])
+    write_mom(M2)
 HPOLE = {}
 HCORR = {'Left': {}, 'Right': {}}; HROT = {'Left': {}, 'Right': {}}; HRH = {'Left': {}, 'Right': {}}
 def hold_pass(M, lean):
