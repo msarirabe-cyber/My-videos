@@ -480,7 +480,7 @@ def _to_hull(pts, c):
     from scipy.spatial import ConvexHull
     if len(pts) < 3: return np.zeros(2)
     hu = ConvexHull(pts); E = hu.equations
-    MG = float(os.environ.get('BALMARGIN', '0.05'))
+    MG = float(os.environ.get('BALMARGIN', '0.04'))
     if np.all(E[:, :2] @ c + E[:, 2] <= -MG): return np.zeros(2)  # inside with 5 cm to spare (the sole that really touches is smaller than the foot)
     best = None; V = pts[hu.vertices]
     for i in range(len(V)):
@@ -519,7 +519,7 @@ def balance_hips(T, M, hips, a, b):
     med = {s_: np.median(anks[s_][a + 15:b - 15, :2], axis=0) for s_ in anks}
     far = np.array([any(np.linalg.norm(anks[s_][f, :2] - med[s_]) > 0.06 for s_ in anks) for f in range(len(M))])
     for f in range(a + 40, b - 15):                                # a real step = the foot stays away (a pedal tap comes back)
-        if far[f:f + 15].all(): b = f; break
+        if far[f:f + 15].all(): b = f; _BAL_CUT[0] = f; break
     ok_ = [f for f in range(a + 15, b - 15) if all(np.linalg.norm(anks[s_][f, :2] - med[s_]) < 0.03 for s_ in anks)]
     # flattest frame: heel and ball of each foot at the same height above their rest heights (whole sole down)
     fl_ = [sum(abs((P0[f, T.map[s_ + 'Foot'], 2] - _REST[s_][0]) - (P0[f, T.map[s_ + 'ToeBase'], 2] - _REST[s_][1])) for s_ in anks) for f in ok_]
@@ -570,7 +570,7 @@ def balance_hips(T, M, hips, a, b):
             M = M.copy(); M[chg] = Mn[chg]; P = mocap.target_fk(T, M, hips)
         return M, P
     M, P0 = _ik(M, hips, P0)                                     # support is judged on the planted feet
-    for it_ in range(7):
+    for it_ in range(11):
         P = mocap.target_fk(T, M, hips); C = _com(T, P); need = np.zeros((len(M), 2))
         for f in range(a, b):
             need[f] = _to_hull(_support(T, P0, f), C[f, :2])
@@ -666,14 +666,14 @@ def kid_plant(T, M, hips, rng=None, lift=0.035, label='KID', maxcreep=9.0, locka
     lo = {s_: np.array([P[max(0, f - 15):f + 16, T.map[s_ + 'Foot'], 2].min() for f in range(len(P))]) for s_ in ('Left', 'Right')}
     for _pass in range(0 if label == 'MOMRUN' else 2):          # a run has its moment in the air: left as it is
         P = mocap.target_fk(T, M, hips); up = {s_: P[:, T.map[s_ + 'Foot'], 2] - lo[s_] for s_ in lo}
-        both = (up['Left'] > 0.010) & (up['Right'] > 0.010)
+        both = (up['Left'] > 0.014) & (up['Right'] > 0.014)
         if rng is not None: both &= np.array([rng[0] <= k + 1 <= rng[1] for k in range(len(P))])
         if not both.any(): break
         for s_ in ('Left', 'Right'):
             o_ = 'Right' if s_ == 'Left' else 'Left'; dz = np.zeros(len(P))
             for k in np.nonzero(both & (up[s_] <= up[o_]))[0]:
                 for j in range(k - 3, k + 4):
-                    if 0 <= j < len(P): dz[j] = max(dz[j], (up[s_][k] - 0.004) * (1 - abs(j - k) / 4))
+                    if 0 <= j < len(P): dz[j] = max(dz[j], (up[s_][k] - 0.009) * (1 - abs(j - k) / 4))   # down to just above its lowest: a tilted sole never digs in
             if not dz.any(): continue
             tg = P[:, T.map[s_ + 'Foot']].copy(); tg[:, 2] -= dz
             Mn = (leg_ik_fwd if fwdpole else mocap.leg_ik)(T, M, hips, s_, tg, P); chg = dz > 0; M[chg] = Mn[chg]
@@ -683,7 +683,10 @@ if os.environ.get('MOMDBG'):
     _P = mocap.target_fk(resM.T, resM.M, resM.hips)
     print('MOMDBG pre-balance R', [(i + 1, round(float(_P[i, resM.T.map['RightFoot'], 0]), 2), round(float(_P[i, resM.T.map['RightFoot'], 2]), 3)) for i in range(316, 336, 2)], flush=True)
     print('MOMDBG pre-balance L', [(i + 1, round(float(_P[i, resM.T.map['LeftFoot'], 0]), 2), round(float(_P[i, resM.T.map['LeftFoot'], 2]), 3)) for i in range(316, 336, 2)], flush=True)
-resM.M, resM.hips = balance_hips(resM.T, resM.M, resM.hips, _ba, _bb)
+_BAL_CUT = [None]
+resM.M, resM.hips = balance_hips(resM.T, resM.M, resM.hips, _ba - 6, _bb)
+if _BAL_CUT[0] is not None and _BAL_CUT[0] < _bb - 20:              # she took a step while working: balance the new stance too
+    resM.M, resM.hips = balance_hips(resM.T, resM.M, resM.hips, _BAL_CUT[0] - 4, _bb)
 # common sense (Zack D foot scan): walking to the kid her standing foot never skates; a step lifts clear of the mud
 _kst = int(marks[5][0]) + int(1.1 * FPS) - 16
 resM.M = kid_plant(resM.T, resM.M, resM.hips, rng=(_bb - 30, _kst + 8), lift=0.05, label='MOM', maxcreep=0.30, lockat='start', fwdpole=True)
@@ -1187,6 +1190,24 @@ def clearance(M2, passes=5):
             M2 = arm_ik_twist(T_, M2, resM.hips, 'Left', tg['Left'], EPOLE['Left'])
         write_mom(M2)
     return M2
+# ---- no one-frame pops in her hands (jitter scan): a wrist that jumps for a frame and back is put on the line through
+#      its neighbours (never the fist blows on the croc or the stab, which are real impacts; never the hug, locked on him)
+_IMP = set(range(100, 161)) | set(range(265, 281)) | set(range(int(marks[5][0]), N + 2))
+for _it in range(1):
+    _Pd = mocap.target_fk(T_, M2, resM.hips); _fixed = []
+    for sd in ('Left', 'Right'):
+        W = _Pd[:, T_.map[sd + 'Hand']]; a = np.linalg.norm(W[2:] - 2 * W[1:-1] + W[:-2], axis=1); tg = W.copy(); msk = np.zeros(len(W), bool)
+        for i, v in enumerate(a):
+            f = i + 2
+            if f in _IMP or v < 0.012 or v < 4 * np.median(a[max(0, i - 6):i + 7]): continue
+            i0, i1 = max(0, i - 2), min(len(W) - 1, i + 4)
+            for j in range(i0 + 1, i1):
+                u = (j - i0) / (i1 - i0); tg[j] = W[i0] * (1 - u) + W[i1] * u; msk[j] = True
+            _fixed.append((sd[0], f))
+        if msk.any():
+            Mn = arm_ik_twist(T_, M2, resM.hips, sd, tg, None); M2[msk] = Mn[msk]
+    print('HAND despike pass', _it, _fixed, flush=True)
+    if not _fixed: break
 M2 = clearance(M2, passes=int(os.environ.get('CLRPASS', '9')))
 P2 = mocap.target_fk(T_, M2, resM.hips); fh = F(T_PUNCT) - 1
 print('STAB reach: wrist target vs got (m)', round(float(np.linalg.norm(P2[fh, ih] - tgt[fh])), 3), 'shoulder->target', round(float(np.linalg.norm(tgt[fh] - P2[fh, ish])), 3),
@@ -1806,7 +1827,7 @@ for _it in range(10):
     for sd, frs in _bad.items():
         for f in frs:
             i = f - 1; el_ = _Pq[i, T_.map[sd + 'ForeArm']]; d = el_ - _hc[f]; d[2] = 0; d /= np.linalg.norm(d) + 1e-9
-            d = (d + np.array([0, 0, -0.35])) * 0.004                       # out from his head and a little down
+            d = (d + np.array([0, 0, -0.35])) * 0.004 * (1 + _it)           # out from his head and a little down (more if it is still in)
             for k in range(-4, 5):
                 j = i + k
                 if 0 <= j < len(M2) and j + 1 >= HOLD_C - 4: _HP[sd][j] += d * (1 - abs(k) / 5) * smooth(j + 1, HOLD_C - 4, HOLD_C)
@@ -1816,26 +1837,6 @@ for _it in range(10):
         if not msk.any(): continue
         Mn = arm_ik_twist(T_, M2, resM.hips, sd, _Pb[:, T_.map[sd + 'Hand']], _HP[sd]); M2[msk] = Mn[msk]
     write_mom(M2)
-
-# ---- no one-frame pops in her hands (jitter scan): a wrist that jumps for a frame and back is put on the line through
-#      its neighbours (never the fist blows on the croc or the stab, which are real impacts; never the hug, locked on him)
-_IMP = set(range(100, 161)) | set(range(265, 281)) | set(range(HOLD_R0 - 2, N + 2))
-for _it in range(3):
-    _Pd = mocap.target_fk(T_, M2, resM.hips); _fixed = []
-    for sd in ('Left', 'Right'):
-        W = _Pd[:, T_.map[sd + 'Hand']]; a = np.linalg.norm(W[2:] - 2 * W[1:-1] + W[:-2], axis=1); tg = W.copy(); msk = np.zeros(len(W), bool)
-        for i, v in enumerate(a):
-            f = i + 2
-            if f in _IMP or v < 0.012 or v < 4 * np.median(a[max(0, i - 6):i + 7]): continue
-            i0, i1 = max(0, i - 2), min(len(W) - 1, i + 4)
-            for j in range(i0 + 1, i1):
-                u = (j - i0) / (i1 - i0); tg[j] = W[i0] * (1 - u) + W[i1] * u; msk[j] = True
-            _fixed.append((sd[0], f))
-        if msk.any():
-            Mn = arm_ik_twist(T_, M2, resM.hips, sd, tg, None); M2[msk] = Mn[msk]
-    print('HAND despike pass', _it, _fixed, flush=True)
-    if not _fixed: break
-write_mom(M2)
 
 # ---- kneeling and hugging, both soles stay ON the mud (Zack D pressure scan): a foot whose lowest point floats 2-40 mm
 #      is put down by that much (leg IK, measured on the real mesh every 2nd frame, interpolated)
