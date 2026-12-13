@@ -218,6 +218,32 @@ def floor_fix(arm, objs, hips, f0, label):
     print('FLOORFIX', label, 'corr cm min/max', round(sm.min() * 100, 1), round(sm.max() * 100, 1), flush=True)
     return hips
 resM.hips = floor_fix(mom, mom_objs, resM.hips, 1, 'mom')
+# common sense: kneeling = the back knee RESTS on the ground (the clip leaves it hanging ~15 cm up, a lunge).
+# Lower the hips until the lower knee touches, legs re-solved to the SAME ankle positions (feet stay planted).
+def kneel_down(T, M, hips, f_from):
+    P0 = mocap.target_fk(T, M, hips); an0 = {s_: P0[:, T.map[s_ + 'Foot']].copy() for s_ in ('Left', 'Right')}
+    hips = hips.copy(); M = M.copy(); n = len(hips)
+    for it in range(4):
+        P = mocap.target_fk(T, M, hips)
+        kz = np.minimum(P[:, T.map['LeftLeg'], 2], P[:, T.map['RightLeg'], 2])
+        want = np.where((np.arange(n) + 1 >= f_from) & (kz < 0.35), np.maximum(0.0, kz - 0.06), 0.0)
+        want = np.convolve(np.pad(want, 7, mode='edge'), np.ones(15) / 15, mode='valid')
+        hips[:, 2] -= want * 0.8
+        P = mocap.target_fk(T, M, hips)
+        for s_ in ('Left', 'Right'):
+            iu, il, ia = T.map[s_ + 'UpLeg'], T.map[s_ + 'Leg'], T.map[s_ + 'Foot']
+            hp, kn, an = P[:, iu], P[:, il], P[:, ia]
+            fwd = P[:, T.map[s_ + 'ToeBase']] - an if s_ + 'ToeBase' in T.map else np.tile([1.0, 0, 0], (n, 1))
+            fwd[:, 2] = 0; fwd /= np.linalg.norm(fwd, axis=-1, keepdims=True) + 1e-9
+            new_k, new_a = mocap.two_bone_ik(hp, kn, an, an0[s_], kn + fwd * 0.5)
+            R1 = mocap.swing(kn - hp, new_k - hp)
+            kn1 = hp + np.einsum('fij,fj->fi', R1, kn - hp); an1 = kn1 + np.einsum('fij,fj->fi', R1, an - kn)
+            R2 = mocap.swing(an1 - kn1, new_a - kn1)
+            M[:, iu] = R1 @ M[:, iu]; M[:, il] = R2 @ R1 @ M[:, il]
+            P = mocap.target_fk(T, M, hips)
+        print('KNEEL pass', it, 'lowest knee joint z max over kneel (m)', round(float(np.max(np.where(want > 0, kz, 0))), 3), 'lowered cm', round(float(want.max() * 80), 1), flush=True)
+    return M, hips
+resM.M, resM.hips = kneel_down(resM.T, resM.M, resM.hips, F(T_ONLY))
 print('MOM stop', resM.hips[fs][:2], 'end', MOM_END, flush=True)
 
 # right-hand IK: the key tip goes into the eye at T_PUNCT (eased in/out around the stab)
