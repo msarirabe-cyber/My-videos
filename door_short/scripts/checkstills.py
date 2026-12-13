@@ -5,7 +5,7 @@ sc=bpy.context.scene; sc.render.resolution_percentage=50; sc.cycles.samples=8
 out='/tmp/claude-0/s/363767133603/scratchpad/c2'; os.makedirs(out,exist_ok=True)
 t=dict(l.split() for l in open('/home/user/My-videos/door_short/timing.txt'))
 C,R,H=int(t['contact']),int(t['release']),int(t['hit'])
-for f in (1,30,C,R,62,H-1,H,H+3,H+8,H+15,H+24,int(t['end'])):
+for f in (1,20,C,R,H-6,H,H+3,H+9,H+18,H+30,int(t['end'])-8,int(t['end'])):
     sc.frame_set(f); sc.render.filepath=f'{out}/main_{f:03d}.png'; bpy.ops.render.render(write_still=True)
 # grip close-ups from 3 angles
 arm=[o for o in bpy.data.objects if o.type=='ARMATURE'][0]

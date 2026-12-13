@@ -34,9 +34,39 @@ h0=(arm.matrix_world@arm.data.bones['mixamorig:HeadTop_End'].head_local).z
 top.scale=top.scale*(1.72/h0); bpy.context.view_layer.update()
 print('height',round((arm.matrix_world@arm.data.bones['mixamorig:HeadTop_End'].head_local).z,3))
 # ---- mocap: calm stand -> arm pushes straight forward (CMU 'point' reach) -> startle (CMU 'surprised')
-seq=mocap.Sequence().add('idle_still',0,0.6).add('buy_handover',1.6,3.6,blend=0.3).add('surprised',3.3,3.9,blend=0.2,hold=1.2)
+# legs/hips: stand still after the push; upper body: startle from 'surprised' (masked, UPDATES 2026-11-29)
+seqB=mocap.Sequence().add('idle_still',0,0.8).add('buy_handover',2.15,3.6,blend=0.3).add('surprised',3.3,3.9,blend=0.2,hold=1.2)
+rB=mocap.apply(arm,seqB,at=(0,0),heading=0); actB=arm.animation_data.action
+nB=rB.frames[1]
+seq=mocap.Sequence().add('idle_still',0,0.8).add('buy_handover',2.15,3.6,blend=0.3).add('idle_still',2.0,2.0+(nB/30.0),blend=0.2)
 r=mocap.apply(arm,seq,at=(0,0),heading=0)
 mocap.fix_floor(arm,r)
+actA=arm.animation_data.action
+UPPER=('Spine','Neck','Head','Shoulder','Arm','ForeArm','Hand')
+startB=int(round((0.8+1.45-0.3)*30))-6   # where the third clip starts blending
+for fc in actB.fcurves:
+    dp=fc.data_path
+    if 'pose.bones' not in dp: continue
+    bn=dp.split('"')[1].split(':')[-1]
+    if not bn.startswith(('Spine','Neck','Head','LeftShoulder','RightShoulder','LeftArm','RightArm','LeftForeArm','RightForeArm','LeftHand','RightHand')) or 'location' in dp: continue
+    fa=actA.fcurves.find(dp,index=fc.array_index)
+    if fa is None: continue
+    n=min(len(fa.keyframe_points),len(fc.keyframe_points))
+    for i in range(startB,n):
+        w=min(1.0,(i-startB)/6.0); fa.keyframe_points[i].co[1]=fa.keyframe_points[i].co[1]*(1-w)+fc.keyframe_points[i].co[1]*w
+    fa.update()
+# keep quaternion signs consistent after blending
+groups={}
+for fc in actA.fcurves:
+    if fc.data_path.endswith('rotation_quaternion'): groups.setdefault(fc.data_path,[]).append(fc)
+for dp,fcs in groups.items():
+    if len(fcs)!=4: continue
+    fcs=sorted(fcs,key=lambda f:f.array_index); n=len(fcs[0].keyframe_points)
+    for i in range(n):
+        q=np.array([f.keyframe_points[i].co[1] for f in fcs]); q/=np.linalg.norm(q)+1e-9
+        for f,v in zip(fcs,q): f.keyframe_points[i].co[1]=v
+    for f in fcs: f.update()
+bpy.data.actions.remove(actB)
 # smooth mocap curves (no jitter, no pop into the hold): Gaussian sigma 2 frames, normalise quaternions
 def smooth_action(act,sig=2.0):
     k=np.exp(-0.5*(np.arange(-6,7)/sig)**2); k/=k.sum()
@@ -77,7 +107,7 @@ for f in range(1,F1+1):
     G.append(np.array(c)); N.append(np.array(n)); AX.append(np.array((p1-i1).normalized()))
 G=np.array(G); N=np.array(N)
 fwd=-G[:,1]
-win=(np.arange(len(G))<62)&(np.arange(len(G))>20)
+win=(np.arange(len(G))<60)&(np.arange(len(G))>18)
 f_peak=int(np.argmax(np.where(win,fwd,-9)))
 f_c=int(np.where(win&(fwd>=fwd[f_peak]-0.22)&(np.arange(len(G))<=f_peak))[0][0])
 print('contact',f_c+1,'peak',f_peak+1,'fwd',round(fwd[f_c],3),round(fwd[f_peak],3),'n',np.round(N[f_c],2),'ax',np.round(AX[f_c],2))
@@ -175,11 +205,29 @@ for e in ends:
     bpy.ops.mesh.primitive_cylinder_add(radius=0.011,depth=STAND,vertices=16,location=(e.x,e.y-STAND/2,e.z),rotation=(math.pi/2,0,0))
     o_=bpy.context.object; o_.data.materials.append(steel); o_.parent=pv; o_.matrix_parent_inverse=pv.matrix_world.inverted()
 print('bar horiz',horiz,'barc',np.round(barc,3))
+pv.rotation_mode='XYZ'
+for f in range(len(angs)):
+    pv.rotation_euler=(0,0,-S*angs[f]); pv.keyframe_insert('rotation_euler',frame=f+1)
+for fc in pv.animation_data.action.fcurves:
+    for k in fc.keyframe_points: k.interpolation='LINEAR'
 # spike: steel post inside, spike pointing at the glass where the door arrives
-u=np.array([S*math.cos(A_HIT),-math.sin(A_HIT)]); nrm=np.array([S*math.sin(A_HIT),math.cos(A_HIT)])   # door width dir, door front normal at hit
-hit_pt=hinge+u*0.55
+# measured from the real door: pane centre line at the hit, travel direction of the glass
+def pane_pt(f,lx):
+    sc.frame_set(f); return pane.matrix_world@Vector((lx,0,0))
+pw=GX1-GX0
+cand=[]
+for lx in np.linspace(-pw/2,pw/2,21):
+    p=pane_pt(HIT,lx); cand.append((abs((Vector((p.x,p.y))-Vector((hinge[0],hinge[1]))).length-0.55),lx))
+lx=min(cand)[1]
+p1=pane_pt(HIT,lx); p0=pane_pt(HIT-1,lx)
+mv=(p1-p0); mv.z=0; mv.normalize()
+ax_n=(pane.matrix_world.to_3x3()@Vector((0,1,0))); ax_n.z=0; ax_n.normalize()
+if ax_n.dot(mv)<0: ax_n=-ax_n       # ax_n: the way the glass is travelling
+nrm=np.array([-ax_n.x,-ax_n.y])     # spike points back against the travel
+hit_pt=np.array([p1.x,p1.y])
+print('hit_pt',np.round(hit_pt,3),'spike dir',np.round(nrm,2))
 sp_len=0.34; SPZ=1.08
-base=hit_pt-nrm*(TH+0.004+sp_len)      # spike sits behind the door (inside), tip touching glass back at hit
+base=hit_pt-nrm*(0.005+0.004+sp_len)      # spike sits behind the door (inside), tip touching glass back at hit
 pc=base-nrm*0.07
 blackm=mat('black_paint',(0.02,0.02,0.02),0.35)
 bpy.ops.mesh.primitive_cylinder_add(radius=0.06,depth=1.1,location=(pc[0],pc[1],0.55),vertices=32)
@@ -192,11 +240,6 @@ tc_=base+nrm*(sp_len/2); sp.location=(tc_[0],tc_[1],SPZ)
 bpy.ops.mesh.primitive_cylinder_add(radius=0.065,depth=0.14,location=(base[0]-nrm[0]*0.07,base[1]-nrm[1]*0.07,SPZ),vertices=32)
 col=bpy.context.object; col.rotation_mode='QUATERNION'; col.rotation_quaternion=d.to_track_quat('Z','Y'); col.data.materials.append(blackm); bevel(col,0.006)
 bpy.ops.mesh.primitive_cylinder_add(radius=0.065,depth=0.04,location=(pc[0],pc[1],1.12),vertices=32); bpy.context.object.data.materials.append(blackm)
-pv.rotation_mode='XYZ'
-for f in range(len(angs)):
-    pv.rotation_euler=(0,0,-S*angs[f]); pv.keyframe_insert('rotation_euler',frame=f+1)
-for fc in pv.animation_data.action.fcurves:
-    for k in fc.keyframe_points: k.interpolation='LINEAR'
 # ---------------- IK: lock the wrist to the bar while pushing (body stays mocap)
 sc.frame_set(f_c+1)
 hb=arm.pose.bones['mixamorig:RightHand']
@@ -365,7 +408,7 @@ def setk(name,f,v):
     for o in faces:
         kb=o.data.shape_keys.key_blocks.get(name)
         if kb: kb.value=v; kb.keyframe_insert('value',frame=f)
-shock={'browInnerUp':0.6,'browOuterUpLeft':0.6,'browOuterUpRight':0.6,'eyeWideLeft':0.55,'eyeWideRight':0.55,'jawOpen':0.38,'mouthFunnel':0.2,'mouthStretchLeft':0.2,'mouthStretchRight':0.2,'eyeLookOutLeft':0.35,'eyeLookInRight':0.35}
+shock={'browInnerUp':0.7,'browOuterUpLeft':0.6,'browOuterUpRight':0.6,'eyeWideLeft':0.6,'eyeWideRight':0.6,'jawOpen':0.45,'mouthFunnel':0.3,'mouthFrownLeft':0.2,'mouthFrownRight':0.2,'eyeLookOutLeft':0.3,'eyeLookInRight':0.3}
 for n,v in shock.items():
     setk(n,1,0); setk(n,REACT,0); setk(n,REACT+5,v); setk(n,F1,v*0.92)
 for n in ('eyeBlinkLeft','eyeBlinkRight'):
@@ -373,27 +416,21 @@ for n in ('eyeBlinkLeft','eyeBlinkRight'):
     for bf in (18,HIT-2):
         setk(n,bf,0); setk(n,bf+2,1); setk(n,bf+4,0)
     setk(n,REACT,0)
-# head turns toward the broken door (his left, +X): eyes lead, head follows ~3 frames later
-eyeb='mixamorig:LeftEye' if 'mixamorig:LeftEye' in arm.pose.bones else None
-def eye_x(f):
-    sc.frame_set(f); return (MW@arm.pose.bones[eyeb or 'mixamorig:HeadTop_End'].head).x
-hd=arm.pose.bones['mixamorig:Head']; nk=arm.pose.bones['mixamorig:Neck']
-fcsH=[fc for fc in r.action.fcurves if fc.data_path=='pose.bones["mixamorig:Head"].rotation_quaternion']
-fcsN=[fc for fc in r.action.fcurves if fc.data_path=='pose.bones["mixamorig:Neck"].rotation_quaternion']
-sc.frame_set(REACT+8); q0=hd.rotation_quaternion.copy(); x0_=eye_x(REACT+8)
-hd.rotation_quaternion=q0@Quaternion((0,1,0),math.radians(15)); bpy.context.view_layer.update()
-sgnY=1 if (MW@arm.pose.bones[eyeb or 'mixamorig:HeadTop_End'].head).x>x0_ else -1
-hd.rotation_quaternion=q0
-def turn(f,w):
-    for pb,fcs,deg in ((hd,fcsH,16),(nk,fcsN,8)):
-        q=Quaternion([fc.evaluate(f) for fc in fcs]); pb.rotation_quaternion=q@Quaternion((0,1,0),math.radians(sgnY*deg*w)); pb.keyframe_insert('rotation_quaternion',frame=f)
-for f in range(REACT+3,F1+1):
-    w=min(1,(f-(REACT+3))/7); w=w*w*(3-2*w); turn(f,w)
-print('head turn sign',sgnY,'eye bone',eyeb)
-for o in faces:
-    if o.data.shape_keys.animation_data:
-        for fc in o.data.shape_keys.animation_data.action.fcurves:
-            for k in fc.keyframe_points: k.interpolation='BEZIER'
+# head looks at the broken door after the hit: damped track on the head bone, eased in, partial influence
+look=bpy.data.objects.new('look_target',None); sc.collection.objects.link(look); look.location=(hit_pt[0],hit_pt[1],0.75)
+hd=arm.pose.bones['mixamorig:Head']
+sc.frame_set(1)
+fw=None
+for axn,vec in (('TRACK_Z',Vector((0,0,1))),('TRACK_NEGATIVE_Z',Vector((0,0,-1))),('TRACK_Y',Vector((0,1,0)))):
+    d=(MW.to_3x3()@hd.matrix.to_3x3()@vec).normalized()
+    if d.y<-0.5: fw=axn; break
+print('head forward axis',fw)
+dt=hd.constraints.new('DAMPED_TRACK'); dt.target=look; dt.track_axis=fw or 'TRACK_Z'
+for f in range(1,F1+1):
+    if f<REACT+2: v=0
+    elif f<REACT+10: x=(f-(REACT+2))/8; v=0.65*x*x*(3-2*x)
+    else: v=0.65
+    dt.influence=v; dt.keyframe_insert('influence',frame=f)
 # ---------------- light/world: bright daylight, sun front-left, rim behind
 w=bpy.data.worlds.new('w'); sc.world=w; w.use_nodes=True
 bg=w.node_tree.nodes['Background']; sky=w.node_tree.nodes.new('ShaderNodeTexSky'); sky.sky_type='NISHITA'; sky.sun_elevation=math.radians(50); sky.sun_rotation=math.radians(150)
@@ -401,7 +438,7 @@ w.node_tree.links.new(sky.outputs['Color'],bg.inputs['Color']); bg.inputs['Stren
 sun=bpy.data.lights.new('sun','SUN'); sun.energy=3.0; sun.angle=math.radians(2); so=bpy.data.objects.new('sun',sun); sc.collection.objects.link(so)
 so.rotation_mode='QUATERNION'; so.rotation_quaternion=Vector((-0.55,0.55,-0.75)).to_track_quat('-Z','Y')
 rim=bpy.data.lights.new('rim','AREA'); rim.energy=300; rim.size=1.5; ro=bpy.data.objects.new('rim',rim); sc.collection.objects.link(ro)
-ro.location=(-0.4,2.0,2.4); ro.rotation_mode='QUATERNION'; ro.rotation_quaternion=(Vector((0,0,1.5))-ro.location).to_track_quat('-Z','Y')
+ro.location=(0.3,1.8,2.3); ro.rotation_mode='QUATERNION'; ro.rotation_quaternion=(Vector((0,0,1.5))-ro.location).to_track_quat('-Z','Y')
 # ---------------- camera (one continuous move)
 cam=bpy.data.cameras.new('cam'); co=bpy.data.objects.new('cam',cam); sc.collection.objects.link(co); sc.camera=co
 tg=bpy.data.objects.new('tgt',None); sc.collection.objects.link(tg)
@@ -411,14 +448,14 @@ def face(f):
 FC=FC0
 bc=tuple(barc)
 mid_ds=((hinge[0]+hit_pt[0])/2,(hinge[1]+hit_pt[1])/2,1.05)
+# camera inside the shop, looking out through the glass door (door, hand, spike, shatter, face all face us)
 keys=[
- (1,(0.4,1.25,1.5),(barc[0],barc[1],barc[2]-0.05),30),
- (FC,(-0.45,0.8,1.42),(barc[0],barc[1],barc[2]),34),
- (HIT-10,(-1.35,0.45,1.38),mid_ds,28),
- (HIT+5,(-1.25,0.3,1.3),(hit_pt[0],hit_pt[1],1.02),32),
- (HIT+18,(-0.3,1.2,1.62),(0.25,-0.5,1.25),30),
- (F1-6,(0.95,-0.28,1.6),face(F1-6),32),
- (F1,(0.82,-0.3,1.56),face(F1),36)]
+ (1,(0.05,-2.35,1.45),(0.0,0.0,1.35),32),
+ (FC,(-0.05,-1.95,1.4),(barc[0],barc[1],barc[2]-0.05),34),
+ (HIT-8,(hit_pt[0]+0.35,hit_pt[1]-2.0,1.4),(hit_pt[0]-0.1,hit_pt[1],1.08),28),
+ (HIT+6,(hit_pt[0]+0.45,hit_pt[1]-2.1,1.3),(hit_pt[0]-0.1,hit_pt[1],0.8),28),
+ (F1-10,(-0.15,-1.75,1.55),face(F1-10),34),
+ (F1,(-0.1,-1.62,1.56),face(F1),38)]
 for f,p,t,lens in keys:
     co.location=p; co.keyframe_insert('location',frame=f); tg.location=t; tg.keyframe_insert('location',frame=f)
     cam.lens=lens; cam.keyframe_insert('lens',frame=f)
