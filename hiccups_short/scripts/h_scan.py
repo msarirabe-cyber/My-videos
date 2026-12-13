@@ -30,7 +30,7 @@ for arm in (jake, mj): arm.data.pose_position = 'POSE'
 bpy.context.view_layer.update()
 chair_j = o['chair']
 for nm, arm, rr in (('Jake', jake, o['jres']), ('MJ', mj, o['mres'])):
-    rep = mocap.check(arm, rr, obstacles=[chair_j], every=2, verbose=False)
+    rep = mocap.check(arm, rr, obstacles=[chair_j, o['chair_mj']], every=2, verbose=False)
     res['mocap'][nm] = {'self': {k: v[:2] for k, v in rep['self'].items()}, 'joints': {k: len(v) for k, v in rep['joints'].items()},
                         'floor': len(rep['floor']), 'props': {k: len(v) for k, v in rep['props'].items()}, 'slide_cm': rep['slide_cm']}
 
@@ -43,12 +43,25 @@ def bvh_of(objs, dg):
     return BVHTree.FromPolygons(vs, ps)
 
 
+for ob in bpy.data.objects:
+    if ob.hide_render: ob.hide_viewport = True          # ray casts see only what renders
 dg = bpy.context.evaluated_depsgraph_get()
+STATOBJ = [ob for ob in bpy.data.objects if ob.type == 'MESH' and ob.name.startswith('Object_') and not ob.hide_render]
+_sv = []
+for ob in STATOBJ:
+    oe = ob.evaluated_get(dg); me = oe.to_mesh(); mw = ob.matrix_world
+    _sv += [(mw @ p.center).z for p in me.polygons]; oe.to_mesh_clear()
+SETZ = np.array(_sv)
 STAT = bvh_of([ob for ob in bpy.data.objects if ob.type == 'MESH' and ob.name.startswith('Object_') and not ob.hide_render], dg)
 keys = SH.camera_keys(o)
 cam = bpy.data.objects.new('scancam', bpy.data.cameras.new('scancam')); S.link(cam)
 jbody = [m for m in o['jms'] if 'Body' in m.name or 'Shirt' in m.name or 'Pants' in m.name]
 mbody = [m for m in o['mms']]
+mjb = next(m for m in o['mms'] if m.name.startswith('CC_Base_Body'))
+_mg = {i: g.name for i, g in enumerate(mjb.vertex_groups)}
+ARMV = [v.index for v in mjb.data.vertices if v.groups and any(k in _mg[max(v.groups, key=lambda x: x.weight).group] for k in ('Upperarm', 'UpperArm', 'Forearm', 'Elbow', '_Hand', 'Index', 'Mid', 'Ring', 'Pinky', 'Thumb'))][::3]
+print('MJ arm sample vertices', len(ARMV))
+scam = S.render_setup(360, 640, engine='BLENDER_WORKBENCH')
 track = {'head_j': [], 'hand_j': [], 'head_m': [], 'cam': []}
 gp = o['gp']; ml = o['mouth_local']
 fingers = [m for m in o['jms'] if 'Body' in m.name]
@@ -58,6 +71,20 @@ for f in range(1, NF + 1):
     H.per_frame(o, f); dg = bpy.context.evaluated_depsgraph_get()
     tj, tm = bvh_of(jbody, dg), bvh_of(mbody, dg)
     if tj.overlap(tm): flag(f, 'Jake x MJ overlap', 'body_overlap')
+    for t_, nm in ((tj, 'Jake'), (tm, 'MJ')):
+        hits = {b for a, b in t_.overlap(STAT) if SETZ[b] > 0.03}       # the floor under the feet is not a hit
+        if hits: flag(f, f'{nm} through the table/set ({len(hits)} faces, z {max(SETZ[list(hits)]):.2f})', 'body_set_' + nm)
+    # MJ's arms must never be visible (owner)
+    loc_, tgt_, lens_ = SH.path(keys, f); SH.set_cam(scam, loc_, tgt_, lens_); bpy.context.view_layer.update()
+    P = np.array(scam.calc_matrix_camera(dg, x=360, y=640)) @ np.array(scam.matrix_world.inverted())
+    be = mjb.evaluated_get(dg); me = be.to_mesh(); mw = mjb.matrix_world; vis = 0
+    for vi in ARMV:
+        p = mw @ me.vertices[vi].co; c = P @ np.array([p.x, p.y, p.z, 1.0])
+        if c[3] <= 0.02 or abs(c[0] / c[3]) > 1 or abs(c[1] / c[3]) > 1: continue
+        d = p - loc_; L = d.length; hit = sc.ray_cast(dg, loc_, d.normalized(), distance=L - 0.006)
+        if not hit[0]: vis += 1
+    be.to_mesh_clear()
+    if vis > 2: flag(f, f'MJ arm visible ({vis} sample points)', 'mj_arm_visible')
     g = o['glass']; G = g.matrix_world
     tg = bvh_of([g], dg)
     if f < gp.fg:
