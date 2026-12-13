@@ -373,7 +373,11 @@ def true_kneel(T, M, hips, marks):
     # common sense (Zack D stance scan): kneeling, her weight is on the back KNEE and the whole FRONT SOLE - both on the mud.
     # The front foot stays planted where it stepped (flat, at its rest-pose ankle height); the hips come down far enough
     # for the back knee to reach the mud with the thigh nearly upright.
-    fa_xy = P[k_dn, T.map[front + 'Foot'], :2].copy()
+    fa_xy = P[k_st, T.map[front + 'Foot'], :2].copy()            # where the foot stands when she starts to go down
+    _lat = P[k_dn, T.map['LeftUpLeg'], :2] - P[k_dn, T.map['RightUpLeg'], :2]; _lat /= np.linalg.norm(_lat)
+    _dl = float(np.dot(P[k_dn, T.map[front + 'Leg'], :2] - fa_xy, _lat)) * float(os.environ.get('KFOOTLAT', '0.0'))
+    fa_xy = fa_xy + _lat * _dl                                    # foot under the knee (not splayed out): her weight sits over the knee-foot base
+    print('KNEEL front foot moved sideways under the knee (cm)', round(_dl * 100, 1), flush=True)
     RA_, RT_ = float(T.head(front + 'Foot')[2]), float(T.head(front + 'ToeBase')[2])
     def _leg(f, side, at, pole):
         iu, il, ia = T.map[side + 'UpLeg'], T.map[side + 'Leg'], T.map[side + 'Foot']
@@ -393,6 +397,7 @@ def true_kneel(T, M, hips, marks):
             fw0 = np.cross(P[f, T.map['LeftUpLeg']] - P[f, T.map['RightUpLeg']], [0, 0, 1.0]); fw0[2] = 0; fw0 /= np.linalg.norm(fw0)
             ia = T.map[front + 'Foot']; it = T.map[front + 'ToeBase']
             at = P[f, ia] * (1 - wb) + np.array([fa_xy[0], fa_xy[1], RA_]) * wb
+            if 0 < wb < 1 and abs(_dl) > 0.015: at = at + np.array([0, 0, 0.04]) * math.sin(math.pi * wb)   # a little step, not a slide
             _leg(f, front, at, (P[f, T.map[front + 'UpLeg']] + at) / 2 + fw0 * 0.6 + np.array([0, 0, 0.1]))
             Pf = mocap.target_fk(T, M[f:f + 1], hips[f:f + 1])[0]
             v = Pf[it] - Pf[ia]; dz = (v[2] - (RT_ - RA_)) * wb
@@ -412,7 +417,7 @@ def true_kneel(T, M, hips, marks):
             hp = P[f, iu]; H = hp[2] - KR
             b_ = math.sqrt(max(0.0, Lt * Lt - H * H))
             kd = np.array([hp[0], hp[1], KR]) + fw * b_ * sgn       # knee on the mud: behind the hip (one knee), in front (sitting back)
-            KT_ = float(os.environ.get('KTOE', '0.11'))                   # ankle height behind the knee: the tucked toes' tips (not the toe joint) rest on the mud
+            KT_ = float(os.environ.get('KTOE', '0.10'))                   # ankle height behind the knee: the tucked toes' tips (not the toe joint) rest on the mud
             ad = kd - fw * math.sqrt(Ls * Ls - KT_ ** 2) + np.array([0, 0, KT_])   # shin behind the knee, toes tucked
             kt = P[f, il] * (1 - w) + kd * w; at = P[f, ia] * (1 - w) + ad * w
             if 0 < w < 1: at = at + np.array([0, 0, float(os.environ.get('KLIFT', '0.08'))]) * math.sin(math.pi * w)   # common sense: the foot steps back through the air (no drag on the mud)
@@ -436,8 +441,6 @@ def true_kneel(T, M, hips, marks):
                   'front ank/toe', np.round(P[f, T.map[front + 'Foot']], 3).tolist(), round(float(P[f, T.map[front + 'ToeBase'], 2]), 3),
                   'rest', round(RA_, 3), round(RT_, 3), flush=True)
     return M, hips
-_kdbg('before kneel')
-resM.M, resM.hips = true_kneel(resM.T, resM.M, resM.hips, marks)
 _SEGS = [('Hips', 'Spine', 0.142), ('Spine', 'Neck', 0.355), ('Head', None, 0.081)] + [
     (s_ + a_, (s_ + b_) if b_ else None, w_) for s_ in ('Left', 'Right') for a_, b_, w_ in
     (('Arm', 'ForeArm', 0.028), ('ForeArm', 'Hand', 0.016), ('Hand', None, 0.006), ('UpLeg', 'Leg', 0.100), ('Leg', 'Foot', 0.0465), ('Foot', 'ToeBase', 0.0145))]
@@ -578,7 +581,9 @@ def balance_hips(T, M, hips, a, b):
             L_ = 0.975 * (np.linalg.norm(kn_ - hp_, axis=-1) + np.linalg.norm(an_ - kn_, axis=-1))
             d_ = anks[s_] - hp_; dxy = np.linalg.norm(d_[:, :2], axis=-1)
             low_ = np.maximum(low_, np.maximum(0, -d_[:, 2] - np.sqrt(np.maximum(L_ ** 2 - dxy ** 2, 0))))
+        low_ = low_ * (w > 0)                                       # only while she stands and works (a locked foot out of reach steps, it does not pull her down)
         low_ = mocap.smooth(np.max([np.roll(low_, k_) for k_ in range(-3, 4)], axis=0), 2.0)   # spread over the neighbours (no jerk)
+        low_ = np.minimum(low_, 0.10)
         hips[:, 2] -= low_; P = mocap.target_fk(T, M, hips)
         M, P = _ik(M, hips, P)
         worst = max(np.linalg.norm(_to_hull(_support(T, P0, f), _com(T, P[f:f + 1])[0, :2])) for f in range(a + 15, b - 15))
@@ -657,15 +662,21 @@ if os.environ.get('MOMDBG'):
 resM.M, resM.hips = balance_hips(resM.T, resM.M, resM.hips, _ba, _bb)
 # common sense (Zack D foot scan): walking to the kid her standing foot never skates; a step lifts clear of the mud
 _kst = int(marks[5][0]) + int(1.1 * FPS) - 16
-resM.M = kid_plant(resM.T, resM.M, resM.hips, rng=(_bb - 30, _kst), lift=0.05, label='MOM', maxcreep=0.30, lockat='start')
+resM.M = kid_plant(resM.T, resM.M, resM.hips, rng=(_bb - 30, _kst + 8), lift=0.05, label='MOM', maxcreep=0.30, lockat='start')
+# the run in: each footfall stays where it lands (the run clip's stance foot creeps a little on her size)
+resM.M = kid_plant(resM.T, resM.M, resM.hips, rng=(1, _ba + 8), lift=0.0, label='MOMRUN', maxcreep=0.30, lockat='start')
+# then she goes down on one knee from where she stands (after the feet are planted: the kneel starts from the planted feet)
+_kdbg('before kneel')
+resM.M, resM.hips = true_kneel(resM.T, resM.M, resM.hips, marks)
 if os.environ.get('MOMDBG'):
     _P = mocap.target_fk(resM.T, resM.M, resM.hips)
     for s_ in ('Left', 'Right'):
         an = _P[:, resM.T.map[s_ + 'Foot']]
-        print('MOMDBG', s_, [(i + 1, round(float(an[i, 0]), 2), round(float(an[i, 1]), 2), round(float(an[i, 2]), 3)) for i in range(286, 354, 2)], flush=True)
+        print('MOMDBG', s_, [(i + 1, round(float(an[i, 0]), 2), round(float(an[i, 1]), 2), round(float(an[i, 2]), 3)) for i in list(range(0, 60, 2)) + list(range(330, 380, 3))], flush=True)
         u_ = _P[:, resM.T.map[s_ + 'Leg']] - _P[:, resM.T.map[s_ + 'UpLeg']]; v_ = _P[:, resM.T.map[s_ + 'Foot']] - _P[:, resM.T.map[s_ + 'Leg']]
         kn_ = np.degrees(np.arccos(np.clip((u_ * v_).sum(-1) / np.linalg.norm(u_, axis=-1) / np.linalg.norm(v_, axis=-1), -1, 1)))
-        print('MOMDBG knee bend', s_, [(i + 1, round(float(kn_[i]))) for i in range(286, 354, 2)], flush=True)
+        print('MOMDBG legpts', s_, [(i + 1, np.round(_P[i, resM.T.map[s_ + 'UpLeg']], 2).tolist(), np.round(_P[i, resM.T.map[s_ + 'Leg']], 2).tolist()) for i in (328, 330, 333, 336)], flush=True)
+        print('MOMDBG knee bend', s_, [(i + 1, round(float(kn_[i]))) for i in list(range(0, 60, 2)) + list(range(330, 380, 3))], flush=True)
     os._exit(0)
 if os.environ.get('BALDBG') and not os.environ.get('KIDDBG'):
     _P = mocap.target_fk(resM.T, resM.M, resM.hips); _C = _com(resM.T, _P)
