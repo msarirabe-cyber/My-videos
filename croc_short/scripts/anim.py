@@ -301,7 +301,7 @@ MOM_STOP = Vector((1.60 + float(os.environ.get('MOMDX', '-0.12')), 1.13 + float(
 def mom_seq():
     q = mocap.Sequence(fps=FPS)
     q.add('run_to_stop', start=0.0, end=1.75)                       # runs in
-    q.add('pound_drum', start=1.1, end=5.1, blend=0.35)             # beats down on its head with both fists (CMU 80_13 drumming)
+    q.add('pound_drum', start=1.1, end=5.1, blend=0.35, speed=1.05)           # beats down on its head with both fists (CMU 80_13 drumming)
     q.add('pay_handover', start=0.3, end=5.6, blend=0.4, speed=1.04) # keys out of the pocket ... reach forward (stab)
     q.add('idle_still', start=1.0, end=2.4, blend=0.4)
     q.add('walk', start=0.6, end=1.6, blend=0.4, turn=60)            # steps towards the kid
