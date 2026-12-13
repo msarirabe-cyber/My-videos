@@ -746,8 +746,8 @@ def finger_close(f):
     for side in ('Left', 'Right'):
         res[side] = {}
         for Fg in KG.FINGERS:
-            lo, hi = 0.0, 1.2
-            for _ in range(7):
+            lo, hi = (-0.5 if Fg == 'Thumb' else 0.0), 1.2       # the thumb may open away from the palm if it rests on his sleeve
+            for _ in range(8):
                 mid = (lo + hi) / 2
                 for k, ang in (KG.THUMB if Fg == 'Thumb' else KG.FIST).items():
                     pb = mom.pose.bones.get(f"{side}Hand{Fg}{k}")
@@ -760,10 +760,10 @@ def finger_close(f):
                 e.to_mesh_clear()
                 if ins: hi = mid
                 else: lo = mid
-            res[side][Fg] = lo
+            res[side][Fg] = lo - 0.02                                  # a hair short of the first touch: resting on, not into
     return res
 if os.environ.get('NOHOLDFINGERS') is None:
-    samp = list(range(HOLD_C, N + 1, 4)) + ([N] if (N - HOLD_C) % 4 else [])
+    samp = list(range(HOLD_C, N + 1, 2)) + ([N] if (N - HOLD_C) % 2 else [])
     # fingers keyed by fist_all from HOLD_W; sample with the arm pose written but fingers driven here
     _fa = globals().pop('fist_all')
     write_mom(M2)
@@ -780,7 +780,7 @@ if os.environ.get('NOHOLDFINGERS') is None:
                 ww = {Fg: got[samp[0]][side][Fg] * (0.3 + 0.7 * smooth(f, HOLD_R0 - 4, HOLD_C)) for Fg in KG.FINGERS}   # hand opens, then closes onto him
             else:
                 a = max(s_ for s_ in samp if s_ <= f); b = min([s_ for s_ in samp if s_ >= f] or [a]); u = 0 if b == a else (f - a) / (b - a)
-                sq = 0.06 * smooth(f, HOLD_SQ - 3, HOLD_SQ + 3)          # squeeze: ~5 deg more, led 2-3 frames before the pull
+                sq = 0.0 * smooth(f, HOLD_SQ - 3, HOLD_SQ + 3)          # squeeze: ~5 deg more, led 2-3 frames before the pull
                 ww = {Fg: got[a][side][Fg] * (1 - u) + got[b][side][Fg] * u + sq for Fg in KG.FINGERS}
             HOLD_W[(side, f)] = ww
     print('HOLD fingers', {s_: {Fg: round(got[samp[0]][s_][Fg], 2) for Fg in KG.FINGERS} for s_ in ('Left', 'Right')}, flush=True)
@@ -851,6 +851,41 @@ for i in range(N):
 for i, qs in enumerate(BAKE):
     for pb, q in zip(NECKC, qs):
         pb.rotation_quaternion = q; pb.keyframe_insert('rotation_quaternion', frame=i + 1)
+# common sense: leaning in over the kid, her face must not go into his (big) head - she tilts her head up just enough
+# (chin up, still looking at him), checked against his mesh frame by frame, smoothed, within the neck limit (60 deg up)
+_HEADV = {i for i, n in _dom.items() if n == 'Head' or n.startswith('Bip01') or n.startswith('eye')}
+_HPL = [list(pl.vertices) for pl in MOM_BODY.data.polygons if all(i in _HEADV for i in pl.vertices)]
+def _head_hits(f):
+    sc.frame_set(f); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
+    e = MOM_BODY.evaluated_get(dg); m = e.to_mesh(); V = [MOM_BODY.matrix_world @ v.co for v in m.vertices]; e.to_mesh_clear()
+    TK_, _ = _tree_from(kidB_m[0], dg)
+    return len(TK_.overlap(_BVH.FromPolygons(V, _HPL)))
+def _pitch_up(f, deg):
+    sc.frame_set(f); bpy.context.view_layer.update()
+    M = mom.matrix_world @ pbH.matrix; R = M.to_3x3().normalized()
+    fw = R.col[H_FWD[0]].normalized() * H_FWD[1]; ax = fw.cross(Vector((0, 0, 1)))
+    if ax.length < 1e-6: return
+    q = _Q(ax.normalized(), math.radians(deg))
+    Mn = (q.to_matrix() @ R).to_4x4(); Mn.translation = M.translation; Mn = Mn @ Matrix.Diagonal((*M.to_scale(), 1.0))
+    pbH.matrix = mom.matrix_world.inverted() @ Mn; bpy.context.view_layer.update()
+if 'HOLD_R0' in globals():
+    need = {}
+    for f in range(HOLD_R0 - 15, N + 1):
+        if _head_hits(f) == 0: continue
+        q0 = pbH.rotation_quaternion.copy(); d = 0
+        while d < 35:
+            d += 5; pbH.rotation_quaternion = q0; _pitch_up(f, d)
+            if _head_hits(f) == 0: break
+        pbH.rotation_quaternion = q0; bpy.context.view_layer.update(); need[f] = d + 3
+    if need:
+        fr = list(range(HOLD_R0 - 25, N + 1)); raw_ = np.array([max([need.get(g, 0) for g in range(f - 6, f + 7)]) for f in fr], float)
+        sm_ = np.convolve(np.pad(raw_, 6, mode='edge'), np.ones(13) / 13, mode='valid')
+        for f, d in zip(fr, sm_):
+            sc.frame_set(f); bpy.context.view_layer.update()
+            if d > 0.5: _pitch_up(f, float(d))
+            pbH.keyframe_insert('rotation_quaternion', frame=f)
+        print('HEAD clear of the kid: frames', len(need), 'max chin-up deg', round(float(sm_.max()), 1),
+              'hits after', sum(_head_hits(f) > 0 for f in range(HOLD_R0 - 15, N + 1)), flush=True)
 if os.environ.get('GAZEDBG'):
     for f in (75, 140, 228, 262, 320, 450):
         sc.frame_set(f); bpy.context.view_layer.update()
@@ -1101,8 +1136,8 @@ if os.environ.get('CHECK'):
                 pp = h + Rb @ Vector(HLOC[side][1]); cap = arm_cap(side)
                 gap[side[0] + '_palm'] = round(max(0.0, cap_d(pp, cap)) * 100, 2)
                 for Fg in ('Index', 'Middle', 'Ring', 'Pinky', 'Thumb'):
-                    dd = [cap_d(mw @ m.vertices[vi].co, cap) for vi in FVL[side][Fg][::2]]
-                    gap[side[0] + '_' + Fg] = round(max(0.0, min(dd)) * 100, 2)
+                    dd = [TKf.find_nearest(mw @ m.vertices[vi].co, 0.3)[3] or 0.3 for vi in FVL[side][Fg][::2]]
+                    gap[side[0] + '_' + Fg] = round(min(dd) * 100, 2)
                     Vf = [mw @ v.co for v in m.vertices]
                     Tf = BVHTree.FromPolygons(Vf, FPL[side][Fg]) if FPL[side][Fg] else None
                     pen[side[0] + '_' + Fg] = len(TKf.overlap(Tf)) if Tf else 0          # triangles of this finger crossing his mesh
