@@ -255,12 +255,15 @@ def write_mom(M2):
     strike = W_(brows_down=1.0, squint=0.5, lips_press=0.4, jaw_open=0.2, sneer=0.2)
     concern = W_(brows_inner_up=1.0, frown=0.35, jaw_open=0.15)
     relief = W_(smile=0.65, cheeks_up=0.3, brows_inner_up=0.35)
+    def amp(e, k): return {a: b * k for a, b in e.items()}
+    K = float(os.environ.get('FACEK', '1.6'))
+    worry, fear, effort, determ, strike, concern, relief = (amp(e, K) for e in (worry, fear, effort, determ, strike, concern, relief))
     def mix(a, b, w):
         ks = set(a) | set(b); return {k: a.get(k, 0) * (1 - w) + b.get(k, 0) * w for k in ks}
     TL = [(0.0, fear), (0.5, fear), (T_BODY - 0.45, effort), (T_MAD - 0.1, effort),
           (T_MAD + 0.1, mix(effort, worry, 0.6)), (5.2, worry), (T_SHARP - 0.25, determ), (T_KEYS + 0.3, determ),
           (T_GOUGE - 0.1, strike), (T_PUNCT + 0.25, strike), (T_REL + 0.1, concern), (T_ONLY, concern),
-          (T_THICK, mix(concern, relief, 0.25)), (T_WELCOME - 0.12, relief), (DUR, mix(relief, W_(smile=0.75, cheeks_up=0.35), 1.0))]
+          (T_THICK, mix(concern, relief, 0.25)), (T_WELCOME - 0.12, relief), (DUR, W_(smile=0.75 * K, cheeks_up=0.35 * K, brows_inner_up=0.2 * K))]
     for t, e in TL:
         X.key(mom, e, max(1, F(t)))
     for t in (T_BODY - 0.5, T_SHARP - 0.3, T_REL + 0.05, T_ONLY + 0.6, T_WELCOME - 0.15, 15.6):   # blinks on the changes
@@ -674,6 +677,13 @@ if os.environ.get('CAMTRY'):      # debug: several camera offsets around the eye
         cam.location = e + off; cam.rotation_euler = (e + Vector((0, 0, 0.05)) - cam.location).to_track_quat('-Z', 'Y').to_euler(); cam.data.lens = 30
         sc.render.filepath = os.path.join(OUT, 'try%d.png' % i); bpy.ops.render.render(write_still=True)
     sys.stdout.flush(); os._exit(0)
+if os.environ.get('FACECAM'):     # debug: close-up of mom's face (expression check stills)
+    cam.animation_data_clear(); cam.data.animation_data_clear()
+    def _fc(scene, *a):
+        h = mom.matrix_world @ mom.pose.bones['Head'].head + Vector((0, 0, 0.07))
+        fw = (mom.matrix_world @ mom.pose.bones['Head'].matrix).to_3x3().col[2].normalized(); fw.z = 0; fw.normalize()
+        cam.location = h + fw * 0.7 + Vector((0, 0, -0.22)); cam.rotation_euler = (h - cam.location).to_track_quat('-Z', 'Y').to_euler(); cam.data.lens = 60
+    bpy.app.handlers.frame_change_post.append(_fc)
 if os.environ.get('HANDCAM'):     # debug: close-up of the right hand + key (grip check stills)
     cam.animation_data_clear(); cam.data.animation_data_clear()
     off = Vector([float(v) for v in os.environ['HANDCAM'].split(',')])
