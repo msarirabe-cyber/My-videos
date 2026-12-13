@@ -273,12 +273,12 @@ def make_keys():
         bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=0.011, depth=0.0025, location=(0, 0, 0))
         head = bpy.context.object
         bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, 0))
-        blade = bpy.context.object; blade.scale = (0.006, 0.048, 0.0022); blade.location = (0, -0.034, 0)
+        blade = bpy.context.object; blade.scale = (0.0065, 0.064, 0.0024); blade.location = (0, -0.042, 0)
         bev = blade.modifiers.new('b', 'BEVEL'); bev.width = 0.0008; bev.segments = 2
         bpy.ops.object.transform_apply(location=True, scale=True)
         # teeth notches: taper the tip
         for v in blade.data.vertices:
-            if v.co.y < -0.055: v.co.x *= 0.4
+            if v.co.y < -0.068: v.co.x *= 0.4
         head.data.materials.append(mat); blade.data.materials.append(mat)
         for o in (head, blade):
             o.location.y -= 0.022; o.rotation_euler.z = math.radians(ang)
@@ -302,7 +302,7 @@ ch.inverse_matrix = Matrix()
 _bh = mom.data.bones['RightHand']; _m1 = mom.data.bones['RightHandMiddle1']; _i1 = mom.data.bones['RightHandIndex1']
 _palm = _bh.head_local * 0.1 + _m1.head_local * 0.9            # at the knuckles: ring in the fist, blade out past them
 keys.matrix_basis = Matrix.Translation(_bh.matrix_local.inverted() @ _palm) @ Euler((math.radians(90), 0, 0)).to_matrix().to_4x4()
-F_KEYS = F(T_SHARP + 0.15)
+F_KEYS = F(5.9)
 keys.hide_render = True; keys.keyframe_insert('hide_render', frame=1)
 keys.hide_render = False; keys.keyframe_insert('hide_render', frame=F_KEYS)
 keys.hide_render = True; keys.keyframe_insert('hide_render', frame=F(T_WELCOME - 0.8))
@@ -383,8 +383,8 @@ KEYS = [
     (T_MAD + 0.4, Vector((2.15, -0.35, 1.25)), Vector((1.2, 1.05, 0.7)), 28),     # creep in on the pounding
     (T_SHARP - 0.1, HAND_KEYS + Vector((0.75, -0.45, 0.05)), HAND_KEYS, 30),   # glide to the hand at the pocket
     (T_KEYS + 0.2, HAND_KEYS + Vector((0.5, -0.3, 0.08)), HAND_KEYS, 38),      # push in on the keys
-    (T_GOUGE + 0.05, EYE_HIT + Vector((0.55, -0.32, 0.3)), EYE_HIT + Vector((0, 0.02, 0.08)), 30),          # glide to the eye
-    (T_PUNCT + 0.35, EYE_HIT + Vector((0.38, -0.22, 0.2)), EYE_HIT + Vector((0, 0.02, 0.06)), 34),          # push in at the stab
+    (T_GOUGE + 0.05, EYE_HIT + Vector((0.48, -0.1, 0.48)), EYE_HIT + Vector((0, 0.0, 0.06)), 30),          # glide to the eye
+    (T_PUNCT + 0.35, EYE_HIT + Vector((0.35, -0.05, 0.38)), EYE_HIT + Vector((0, 0.0, 0.06)), 32),          # push in at the stab
     (T_ONLY - 0.05, EYE_HIT + Vector((0.5, -0.9, 0.55)), EYE_HIT + Vector((-0.4, 0, 0)), 30),  # pull out over the snout
     (T_THICK - 0.1, None, 'back', 26),                                         # line-follow along the armoured back
     (T_SKIN + 0.1, None, 'tail', 24),
@@ -436,6 +436,16 @@ if os.environ.get('SAVE'):
     print('saved', os.environ['SAVE'], flush=True)
 
 # ------------------------------------------------------------------ render
+if os.environ.get('CAMTRY'):      # debug: several camera offsets around the eye at the stab frame
+    cam.animation_data_clear(); cam.data.animation_data_clear()
+    os.makedirs(OUT, exist_ok=True)
+    sc.frame_set(F(T_PUNCT))
+    e = eye_world(F(T_PUNCT))
+    for i, o in enumerate(os.environ['CAMTRY'].split(';')):
+        off = Vector([float(v) for v in o.split(',')])
+        cam.location = e + off; cam.rotation_euler = (e + Vector((0, 0, 0.05)) - cam.location).to_track_quat('-Z', 'Y').to_euler(); cam.data.lens = 30
+        sc.render.filepath = os.path.join(OUT, 'try%d.png' % i); bpy.ops.render.render(write_still=True)
+    sys.stdout.flush(); os._exit(0)
 if os.environ.get('HANDCAM'):     # debug: close-up of the right hand + key (grip check stills)
     cam.animation_data_clear(); cam.data.animation_data_clear()
     off = Vector([float(v) for v in os.environ['HANDCAM'].split(',')])
@@ -449,8 +459,11 @@ if os.environ.get('LIST'):
 else:
     f0 = int(argv[1]) if len(argv) > 1 else 1; f1 = int(argv[2]) if len(argv) > 2 else N
     frames = range(f0, f1 + 1)
+EXT = 'jpg' if os.environ.get('FMT') == 'JPEG' else 'png'
+if EXT == 'jpg':
+    sc.render.image_settings.file_format = 'JPEG'; sc.render.image_settings.quality = 93
 for f in frames:
-    p = os.path.join(OUT, 'f%04d.png' % f)
+    p = os.path.join(OUT, 'f%04d.%s' % (f, EXT))
     if os.path.exists(p): continue
     sc.frame_set(f)
     sc.render.filepath = p
