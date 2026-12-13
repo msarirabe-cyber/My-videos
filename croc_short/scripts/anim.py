@@ -165,10 +165,14 @@ def water_splash():
         o.hide_render = False; o.keyframe_insert('hide_render', frame=f0)
         o.hide_render = True; o.keyframe_insert('hide_render', frame=f0 + life + 1)
     rng_ = np.random.default_rng(11); n_r = 0; n_d = 0; prev_in = {}; last = {}
+    BP = (('tail', 'sippo05', 'tail'), ('hips', 'koshi', 'head'), ('chest', 'mune', 'head'))
+    sc.frame_set(1); H0 = {k: (croc.matrix_world @ getattr(B[b], e)).z for k, b, e in BP}   # bone height above the mud at rest = belly offset
     for f in range(F(T_PUNCT + 0.9), N + 1):
         sc.frame_set(f)
-        for key, pt in (('tail', croc.matrix_world @ B['sippo05'].tail), ('hips', croc.matrix_world @ B['koshi'].head), ('chest', croc.matrix_world @ B['mune'].head)):
-            inside = pt.z < WZ + 0.03
+        for key, bn, end in BP:
+            pt = croc.matrix_world @ getattr(B[bn], end)
+            inside = pt.z - H0[key] < WZ                                  # its belly at this bone has reached the water
+            pt = Vector((pt.x, pt.y, WZ))
             if inside and not prev_in.get(key):
                 # first contact: drops thrown up and out, falling back with gravity
                 for _ in range(18 if key == 'tail' else 10):
@@ -478,7 +482,7 @@ _lat = Vector((-fvec.y, fvec.x))
 _kn = {s_: (mom.matrix_world @ mom.pose.bones[s_ + 'Leg'].head) for s_ in ('Left', 'Right')}
 _front = max(_kn.values(), key=lambda k: (k.xy - _hp).dot(fvec.xy))
 _sd = -1.0 if (_front.xy - _hp).dot(_lat) > 0 else 1.0
-KID_END = _hp + fvec.xy * float(os.environ.get('KIDEND', '0.60')) + _lat * _sd * 0.14
+KID_END = _hp + fvec.xy * float(os.environ.get('KIDEND', '0.48')) + _lat * _sd * 0.14
 _iN = min(N - fB, len(rB.hips) - 1)
 _d = KID_END - Vector((float(rB.hips[_iN][0]), float(rB.hips[_iN][1])))
 rB.hips[:, 0] += _d.x; rB.hips[:, 1] += _d.y
@@ -798,7 +802,7 @@ kc = kidB.matrix_world @ kidB.pose.bones['Spine01'].head
 GRIPLOCK = {}
 for side, ks in (('Left', 'Right'), ('Right', 'Left')):
     a0 = kidB.matrix_world @ kidB.pose.bones[ks + 'Arm'].head; a1 = kidB.matrix_world @ kidB.pose.bones[ks + 'ForeArm'].head
-    A = a0 + (a1 - a0) * float(os.environ.get('GRIPF', '0.55')); ax_ = (a1 - a0).normalized()   # lower on the arm: her forearms stay under his big head
+    A = a0 + (a1 - a0) * float(os.environ.get('GRIPF', '0.45')); ax_ = (a1 - a0).normalized()   # lower on the arm: her forearms stay under his big head
     out = A - kc; out = out - ax_ * out.dot(ax_); out.z = 0; out.normalize()
     hit = TK.ray_cast(A + out * 0.25, -out, 0.3)
     Sp, nS = (hit[0], hit[1]) if hit[0] is not None else (A + out * 0.03, out)
@@ -874,7 +878,7 @@ for it in range(4):
         for side in ('Left', 'Right'):
             ish_ = T_.map[side + 'Arm']; d = np.linalg.norm(tgh[side][i] - Ph[i, ish_]) - 0.95 * ARM_LEN
             need = max(need, d)
-        if need > 0: lean[i] = min(lean[i] + 1.6 * need / 0.45, math.radians(40)); short = max(short, need)
+        if need > 0: lean[i] = min(lean[i] + 1.6 * need / 0.45, math.radians(50)); short = max(short, need)
     lean = np.convolve(np.pad(lean, 6, mode='edge'), np.ones(13) / 13, mode='valid')
     print('HOLD lean pass', it, 'max lean deg', round(math.degrees(lean.max()), 1), 'reach short (m)', round(short, 3), flush=True)
 M_HB = M2.copy()                      # pose before the hug edits: every hold pass starts from it (no double lean)
