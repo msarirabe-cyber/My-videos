@@ -962,6 +962,57 @@ for _it in range(7):
         for k in (1, 2, 3):                                           # spread a little over the neighbouring frames (no pops)
             sm = np.maximum(sm, np.roll(add, k) * (1 - k / 4)); sm = np.maximum(sm, np.roll(add, -k) * (1 - k / 4))
         LIFT[s_] += sm
+# ---- head clearance while she pounds it: she keeps her head UP (looking at the croc), never her face on its head/jaw.
+#      Measured: head/neck/chest skin vs the croc; the upper body straightens from the lower back just enough (+6 cm),
+#      fists held where the clip puts them (arm IK), so the pounding still lands.
+HEADV = [i for i, n in _dom.items() if n.startswith('Head') or n.startswith('Neck') or n.startswith('Spine2') or 'Eye' in n or 'Jaw' in n or 'Lip' in n or 'Brow' in n or 'Cheek' in n][::3]
+def _head_gap(frames):
+    out = {}
+    for f in frames:
+        sc.frame_set(f); dg = bpy.context.evaluated_depsgraph_get()
+        if croc_m[0].hide_render: continue
+        Tc_ = _tree_from(croc_m[0], dg)[0]
+        e = MOM_BODY.evaluated_get(dg); m = e.to_mesh(); mw = MOM_BODY.matrix_world
+        best = (1.0, None, None)
+        for i in HEADV:
+            p_ = mw @ m.vertices[i].co; loc, nrm, _, d = Tc_.find_nearest(p_, 0.3)
+            if loc is None: continue
+            sd = -d if ((p_ - loc).dot(nrm) < 0 and d < 0.10) else d
+            if sd < best[0]: best = (sd, p_.copy(), nrm.copy())
+        e.to_mesh_clear()
+        if best[1] is not None and best[0] < 0.06: out[f] = best
+    return out
+HC_FR = list(range(max(1, F(T_BODY - 1.0)), F(T_SHARP) + 1))
+_P0hc = mocap.target_fk(T_, M2, resM.hips); _M2hc = M2.copy(); HCANG = np.zeros(len(M2)); HCAX = np.zeros((len(M2), 3))
+for _it in range(4):
+    G_ = _head_gap(HC_FR)
+    print('HEAD-CLEAR pass', _it, 'frames', len(G_), 'worst cm', round(min([g[0] for g in G_.values()] + [1.0]) * 100, 1), sorted(G_)[:30], flush=True)
+    if not G_: break
+    add = np.zeros(len(M2))
+    for f, (sd, p_, nrm) in G_.items():
+        root = _P0hc[f - 1, T_.map['Spine1']]
+        r = np.array(p_) - root; rl = max(np.linalg.norm(r), 0.2)
+        ax = np.cross(r, np.array(nrm)); 
+        if np.linalg.norm(ax) < 1e-6: continue
+        ax /= np.linalg.norm(ax)
+        HCAX[f - 1] = ax if np.linalg.norm(HCAX[f - 1]) == 0 else HCAX[f - 1]
+        add[f - 1] = (0.06 - sd) / rl
+    sm = add.copy()
+    for k in range(1, 7):
+        sm = np.maximum(sm, np.roll(add, k) * (1 - k / 7)); sm = np.maximum(sm, np.roll(add, -k) * (1 - k / 7))
+    HCANG = np.minimum(HCANG + sm, math.radians(35))
+    # axis for frames that only got a spread angle: nearest frame's axis
+    idx = [i for i in range(len(M2)) if np.linalg.norm(HCAX[i]) > 0]
+    M2 = _M2hc.copy()
+    for i in range(len(M2)):
+        if HCANG[i] <= 0 or not idx: continue
+        ax = HCAX[min(idx, key=lambda j: abs(j - i))]
+        K = np.array([[0, -ax[2], ax[1]], [ax[2], 0, -ax[0]], [-ax[1], ax[0], 0]])
+        Rb_ = np.eye(3) + math.sin(HCANG[i]) * K + (1 - math.cos(HCANG[i])) * K @ K
+        for j in UPPER: M2[i, j] = Rb_ @ M2[i, j]
+    for s_ in ('Left', 'Right'):
+        M2 = arm_ik_twist(T_, M2, resM.hips, s_, _P0hc[:, T_.map[s_ + 'Hand']])
+    write_mom(M2)
 # ---- measured contact fit: nothing of her arms goes INTO the croc, her own thighs or her torso (fists stop on the scales,
 #      the keys fist stays beside the thigh, elbows sit just off her sides). Measured in the scene, fixed, measured again.
 TORSOV = set(i for i, n in _dom.items() if n.startswith('Spine') or n.startswith('Hips') or n.startswith('Neck'))
