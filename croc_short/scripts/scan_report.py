@@ -82,3 +82,9 @@ print('self-intersection frames per pair:', dict(c))
 # face changes between beats (summed AK weights at the beat frames)
 fs = {x['f']: x.get('face_sum') for x in F}
 print('face sum every 15 frames:', [(f, fs[f]) for f in sorted(fs)[::15] if fs[f] is not None])
+
+# owner (via research chat): expressions on high - main face keys peak >= 0.8 at every emotional beat (within +-8 frames)
+fm = {x['f']: x.get('face_max') for x in F}
+for n, fb in r.get('face_beat_frames', {}).items():
+    v = max([fm[f] for f in range(fb - 8, fb + 9) if fm.get(f) is not None] or [0])
+    print('face beat %-10s f%-4d peak %.2f %s' % (n, fb, v, 'OK' if v >= 0.8 else 'BAD (< 0.8)'))

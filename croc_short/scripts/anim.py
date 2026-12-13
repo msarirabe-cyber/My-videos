@@ -282,13 +282,13 @@ def write_mom(M2):
     def LR(n, v): return {n + 'Left': v, n + 'Right': v}
     fear = P_(BrowInnerUp=1.0, JawOpen=0.3, **LR('BrowOuterUp', 0.6), **LR('EyeWide', 1.0), **LR('MouthStretch', 0.9), **LR('MouthFrown', 0.5),
               **LR('MouthLowerDown', 0.5), **LR('NoseSneer', 0.3))
-    effort = P_(JawForward=0.2, **LR('BrowDown', 0.9), **LR('EyeSquint', 0.15), **LR('EyeWide', 0.3), **LR('MouthPress', 0.9), **LR('NoseSneer', 0.45))
-    worry = P_(BrowInnerUp=0.9, JawOpen=0.15, **LR('EyeWide', 0.6), **LR('MouthFrown', 0.45), **LR('MouthStretch', 0.35))
-    determ = P_(**LR('BrowDown', 0.7), **LR('MouthPress', 0.7), **LR('EyeSquint', 0.1), **LR('EyeWide', 0.3))
-    strike = P_(JawForward=0.3, MouthRollLower=0.6, **LR('BrowDown', 1.0), **LR('NoseSneer', 0.7), **LR('EyeWide', 0.6))
-    concern = P_(BrowInnerUp=1.0, JawOpen=0.1, **LR('MouthFrown', 0.5), **LR('EyeWide', 0.3))
-    relief = P_(BrowInnerUp=0.3, **LR('MouthSmile', 0.9), **LR('CheekSquint', 0.7), **LR('EyeSquint', 0.4))
-    smile_end = P_(BrowInnerUp=0.2, **LR('MouthSmile', 1.0), **LR('CheekSquint', 0.7), **LR('EyeSquint', 0.4))
+    effort = P_(JawForward=0.25, **LR('BrowDown', 1.0), **LR('EyeSquint', 0.3), **LR('EyeWide', 0.3), **LR('MouthPress', 1.0), **LR('NoseSneer', 0.6))
+    worry = P_(BrowInnerUp=1.0, JawOpen=0.2, **LR('EyeWide', 0.85), **LR('MouthFrown', 0.7), **LR('MouthStretch', 0.5))
+    determ = P_(**LR('BrowDown', 0.95), **LR('MouthPress', 0.9), **LR('EyeSquint', 0.3), **LR('EyeWide', 0.35), **LR('NoseSneer', 0.3))
+    strike = P_(JawForward=0.35, MouthRollLower=0.8, **LR('BrowDown', 1.0), **LR('NoseSneer', 0.9), **LR('EyeWide', 0.7))
+    concern = P_(BrowInnerUp=1.0, JawOpen=0.15, **LR('MouthFrown', 0.8), **LR('EyeWide', 0.6))
+    relief = P_(BrowInnerUp=0.4, **LR('MouthSmile', 1.0), **LR('CheekSquint', 0.9), **LR('EyeSquint', 0.5))
+    smile_end = P_(BrowInnerUp=0.2, **LR('MouthSmile', 1.0), **LR('CheekSquint', 0.9), **LR('EyeSquint', 0.5))
     def mix(a, b, w):
         ks = set(a) | set(b); return {k: a.get(k, 0) * (1 - w) + b.get(k, 0) * w for k in ks}
     def drift(e, k=0.95): return {a_: b_ * k for a_, b_ in e.items()}       # alive inside a hold, not frozen
@@ -1043,8 +1043,11 @@ if os.environ.get('CHECK'):
             row['hk_gap_cm'] = gap; row['hk_pen_mm'] = pen
         # face: summed shape-key values (research E4: the face must change between beats)
         row['face_sum'] = round(sum(k.value for k in MOM_BODY.data.shape_keys.key_blocks if k.name.startswith('AK_')), 3)
+        row['face_max'] = round(max((k.value for k in MOM_BODY.data.shape_keys.key_blocks if k.name.startswith('AK_') and 'Blink' not in k.name), default=0), 3)
         rows.append(row)
     # face timeline at the beats (weights of the face controls keyed on mom)
+    rep['face_beat_frames'] = {n: F(t) for t, n in ((0.3, 'fear'), (T_BODY, 'effort'), (5.2, 'worry'), (T_SHARP, 'determined'), (T_GOUGE + 0.1, 'strike'),
+                                                   (T_REL + 0.3, 'concern'), (T_WELCOME, 'relief'), (DUR - 0.3, 'smile'))}
     rep['face_beats'] = {'%.2f' % t: n for t, n in ((0.0, 'fear'), (T_BODY, 'effort'), (T_MAD + 0.1, 'effort+worry'), (5.2, 'worry'),
                           (T_SHARP, 'determined'), (T_GOUGE, 'strike'), (T_REL + 0.1, 'concern'), (T_THICK, 'concern->relief'), (T_WELCOME, 'relief smile'))}
     if 'hk_palm_local' in rep:
