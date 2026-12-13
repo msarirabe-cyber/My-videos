@@ -25,7 +25,7 @@ def flag(f, msg, key):
 for nm, arm in (('Jake', jake), ('MJ', mj)):
     ms = mocap.body_meshes(arm); arm.data.pose_position = 'REST'; bpy.context.view_layer.update()
     res['heights'][nm] = round(max((o_.matrix_world @ Vector(c)).z for o_ in ms for c in o_.bound_box) - min((o_.matrix_world @ Vector(c)).z for o_ in ms for c in o_.bound_box), 2)
-table = [ob for ob in bpy.data.objects if ob.name.startswith('Object_')]
+table = [ob for ob in bpy.data.objects if ob.name.startswith(('Object_', 'table_ped'))]
 for arm in (jake, mj): arm.data.pose_position = 'POSE'
 bpy.context.view_layer.update()
 chair_j = o['chair']
@@ -46,13 +46,13 @@ def bvh_of(objs, dg):
 for ob in bpy.data.objects:
     if ob.hide_render: ob.hide_viewport = True          # ray casts see only what renders
 dg = bpy.context.evaluated_depsgraph_get()
-STATOBJ = [ob for ob in bpy.data.objects if ob.type == 'MESH' and ob.name.startswith('Object_') and not ob.hide_render]
+STATOBJ = [ob for ob in bpy.data.objects if ob.type == 'MESH' and ob.name.startswith(('Object_', 'table_ped')) and not ob.hide_render]
 _sv = []
 for ob in STATOBJ:
     oe = ob.evaluated_get(dg); me = oe.to_mesh(); mw = ob.matrix_world
     _sv += [(mw @ p.center).z for p in me.polygons]; oe.to_mesh_clear()
 SETZ = np.array(_sv)
-STAT = bvh_of([ob for ob in bpy.data.objects if ob.type == 'MESH' and ob.name.startswith('Object_') and not ob.hide_render], dg)
+STAT = bvh_of([ob for ob in bpy.data.objects if ob.type == 'MESH' and ob.name.startswith(('Object_', 'table_ped')) and not ob.hide_render], dg)
 keys = SH.camera_keys(o)
 cam = bpy.data.objects.new('scancam', bpy.data.cameras.new('scancam')); S.link(cam)
 jbody = [m for m in o['jms'] if 'Body' in m.name or 'Shirt' in m.name or 'Pants' in m.name]

@@ -25,6 +25,7 @@ def path_raw(keys, f):
 
 
 _PC = {}
+SIGMA_ZONES = [(300, 322, 2.0)]
 def path(keys, f, sigma=6.0):
     """one continuous camera: the key path Gaussian-smoothed over time - it never stops at a key, eases every change of
     direction/speed, and has no acceleration spikes"""
@@ -32,9 +33,13 @@ def path(keys, f, sigma=6.0):
     if kid not in _PC:
         F0, F1 = 1 - 30, NF + 30
         raw = np.array([list(path_raw(keys, x)[0]) + list(path_raw(keys, x)[1]) + [path_raw(keys, x)[2]] for x in range(F0, F1 + 1)])
-        r = int(3 * sigma); w = np.exp(-0.5 * (np.arange(-r, r + 1) / sigma) ** 2); w /= w.sum()
-        pad = np.pad(raw, ((r, r), (0, 0)), mode='edge')
-        sm = np.stack([np.convolve(pad[:, c], w, mode='valid') for c in range(raw.shape[1])], 1)
+        # per-frame smoothing width: tighter where a foreground wipe needs the camera to really pass close to a key
+        sg = np.array([min([sigma] + [z for a, b, z in SIGMA_ZONES if a <= x <= b]) for x in range(F0, F1 + 1)], float)
+        sg = np.convolve(np.pad(sg, 8, mode='edge'), np.ones(17) / 17, mode='valid')          # widths change gradually
+        r = int(3 * sigma); pad = np.pad(raw, ((r, r), (0, 0)), mode='edge'); sm = np.empty_like(raw)
+        for i in range(len(raw)):
+            w = np.exp(-0.5 * (np.arange(-r, r + 1) / sg[i]) ** 2); w /= w.sum()
+            sm[i] = w @ pad[i:i + 2 * r + 1]
         _PC[kid] = (F0, sm)
     F0, sm = _PC[kid]; i = int(round(f)) - F0; i = max(0, min(len(sm) - 1, i)); v = sm[i]
     return Vector(v[:3]), Vector(v[3:6]), float(v[6])
@@ -55,57 +60,93 @@ def camera_keys(o):
     u = (M[1] - J[1]); u.z = 0; u.normalize()                       # Jake -> MJ
     room = V((u.y, -u.x, 0))
     if room.dot(V((0.866, 0.5, 0))) < 0: room = -room               # away from the window wall
+    jn = {m.name for m in o['jms']}; mn = {m.name for m in o['mms']}
+
+    def free(a, b, skip):
+        """segment a->b is clear of the set (walls, pillars, chairs, table); the characters are checked by the scan"""
+        dg = bpy.context.evaluated_depsgraph_get(); d = b - a; L = d.length; d.normalize(); p = a.copy(); t = 0.0
+        while t < L:
+            ok, loc, _, _, ob, _ = sc.ray_cast(dg, p, d, distance=L - t)
+            if not ok: return True
+            if ob.hide_render or not ob.name.startswith(('Object_', 'chair', 'table_ped')):     # only the set blocks the view
+                t += (loc - p).length + 0.002; p = loc + d * 0.002; continue
+            return False
+        return True
+
+    def clear(f, tgt, pos, skip=()):
+        """keep the framing but swing the camera round the target (about Z) until nothing sits between them"""
+        sc.frame_set(f); o['gp'].apply(f); bpy.context.view_layer.update()
+        hid = [ob for ob in bpy.data.objects if ob.hide_render and not ob.hide_viewport]
+        for ob in hid: ob.hide_viewport = True
+        off = pos - tgt; best = pos
+        for da in (0, 12, -12, 25, -25, 40, -40, 55, -55, 70, -70, 90, -90, 115, -115):
+            q = tgt + Matrix.Rotation(math.radians(da), 3, 'Z') @ off
+            if free(tgt, q + (q - tgt).normalized() * 0.15, skip):
+                best = q
+                if da: print('CAMCLEAR f%d swung %d deg' % (f, da), flush=True)
+                break
+        else:
+            print('CAMCLEAR f%d: no clear spot' % f, flush=True)
+        for ob in hid: ob.hide_viewport = False
+        return best
+
+    def key(f, pos, tgt, lens, *ease, skip=()):
+        return (f, clear(f, tgt, pos, skip), tgt, lens) + tuple(ease)
     k = []
     # S1 0-1.25 s  FOCUS Jake's face (hiccup 0.20, mouth pops open) -> "date" (0.68): pull back past MJ's head (OTS)
-    k += [(1, J[1] + u * 0.42 + room * 0.06 + Z(0.02), J[1], 26),
-          (9, J[9] + u * 0.50 + room * 0.08 + Z(0.03), J[9], 26, eo),
-          (24, M[24] + u * 0.32 + room * 0.13 + Z(0.07), J[24] - Z(0.06), 27)]     # her hair at the edge of frame
+    k += [key(1, J[1] + u * 0.42 + room * 0.06 + Z(0.02), J[1], 26),
+          key(9, J[9] + u * 0.50 + room * 0.08 + Z(0.03), J[9], 26, eo),
+          key(24, M[24] + u * 0.32 + room * 0.13 + Z(0.07), J[24] - Z(0.06), 27, skip=mn)]     # her hair at the edge of frame
     # S2 1.25-2.3 s  FOCUS Jake, second hiccup (1.44): push past her hair to a medium of him (the jolt fills the frame)
-    k += [(40, J[40] + u * 0.80 + room * 0.24 + Z(0.00), J[40] - Z(0.12), 30),
-          (52, J[52] + u * 0.70 + room * 0.30 + Z(0.02), J[52] - Z(0.20), 30)]
-    # S3 2.4-3.1 s  FOCUS his hand closing round the glass ("grab a glass of water"): crane down to a macro from the room side
-    g60 = G(60)
-    k += [(62, g60 + room * 0.34 + u * 0.12 + Z(0.13), g60, 34),
-          (72, G(72) + room * 0.44 + u * 0.05 + Z(0.22), G(72) + Z(0.03), 32)]
-    # S4 3.1-4.9 s  FOCUS his whole body: stands, turns to the room, bends over upside down -> pull back, wide, in front of him
-    h100 = hip(100); fwd = (h100 - hip(60)); fwd.z = 0; fwd = fwd.normalized() if fwd.length > 0.05 else room
-    k += [(88, hip(88) + room * 1.55 + u * 0.15 + Z(0.55), hip(88) + Z(0.15), 22),
-          (112, h100 + room * 1.70 - u * 0.45 + Z(0.35), (h100 + mouth(112)) * 0.5, 22)]
-    # his bent-over facing (hips -> head, horizontal) and the open profile side (away from MJ / the table)
+    k += [key(40, J[40] + u * 0.80 + room * 0.24 + Z(0.00), J[40] - Z(0.12), 30, skip=mn),
+          key(46, J[46] + u * 0.72 + room * 0.30 + Z(0.02), J[46] - Z(0.20), 30, skip=mn)]
+    # S3 2.4-3.1 s  FOCUS his hand closing round the glass ("grab" 58, "glass" 63): crane down to a macro from the room side
+    g58 = G(58)
+    k += [key(52, g58 + room * 0.34 + u * 0.12 + Z(0.13), g58, 34),
+          key(72, G(72) + room * 0.44 + u * 0.05 + Z(0.22), G(72) + Z(0.03), 32)]
+    # S4 3.1-4.9 s  FOCUS his whole body: stands, turns to the room, bends over upside down ("upside" 106): side-front, wide.
+    # From here on the camera sits on MJ's side of him looking away from her, so she (and her arms) stay out of frame.
     def prof(f):
         hd = B(f, 'CC_Base_Head'); hp = hip(f); fw = hd - hp; fw.z = 0; fw.normalize()
         sd_ = V((0, 0, 1)).cross(fw)
-        if sd_.dot(-u) < 0: sd_ = -sd_
+        if sd_.dot(M[f] - hp) < 0: sd_ = -sd_
         return fw, sd_
-    # S5 5.0-7.4 s  FOCUS the glass at his upside-down mouth ("drink from the far side"): profile, push in, the water drains
     fw, sd = prof(150)
+    h100 = hip(100)
+    k += [key(88, hip(88) + fw * 1.25 + sd * 1.0 + Z(0.75), hip(88) + Z(0.15), 22),
+          key(112, h100 + sd * 1.55 + fw * 0.45 + Z(0.55), (h100 + mouth(112)) * 0.5, 22)]
+    # S5 5.0-7.4 s  FOCUS the glass at his upside-down mouth ("drink from the far side"): profile, push in, the water drains
     m140 = mouth(140); g140 = G(140); c140 = (m140 + g140) * 0.5
     m176 = mouth(176); g176 = G(176); c176 = (m176 + g176) * 0.5
-    k += [(138, c140 + sd * 0.70 + fw * 0.25 + Z(0.08), c140, 34),
-          (178, c176 + sd * 0.48 + fw * 0.18 + Z(0.05), c176, 38)]
-    # S6 7.6-10.9 s  FOCUS inside him (x-ray): throat on "swallow" -> close on the NERVE ("reset the nerve") -> diaphragm ("hiccup")
+    k += [key(138, c140 + sd * 0.70 + fw * 0.25 + Z(0.30), c140, 34),
+          key(178, c176 + sd * 0.50 + fw * 0.18 + Z(0.22), c176, 38)]
+    # S6 7.6-10.9 s  FOCUS inside him (x-ray): throat on "swallow" -> close on the NERVE ("reset the nerve") -> diaphragm
+    # ("hiccup"). He straightens and turns back to her meanwhile, so the camera rides in his body frame (keys every 4 frames).
     xr = o['xr']
-    nm = lambda f, u_: at(f, lambda: xr.along(xr.pts(xr.nerve), u_))
-    th = lambda f, u_: at(f, lambda: xr.along(xr.pts(xr.throat), u_))
-    t198 = th(198, 0.45); n218 = nm(218, 0.3); n232 = nm(232, 0.55)
-    def lft(f):      # his left side (the nerve runs down his left side)
-        v = B(f, 'CC_Base_L_Thigh') - B(f, 'CC_Base_R_Thigh'); v.z = 0; return v.normalized()
-    sd2 = lft(222)
-    d256 = at(256, lambda: xr.dia.matrix_world.translation.copy()) if True else None
-    fw3, sd3 = prof(256)
-    sdl = lft(198)
-    k += [(198, t198 + sdl * 0.95 + fw * 0.15 + Z(0.10), t198, 32),
-          (218, n218 + sd2 * 0.62 + Z(0.06), n218, 36),
-          (234, n232 + sd2 * 0.34 + Z(0.03), n232, 42),                 # close-up of the nerve as the pulse runs down it
-          (256, B(256, 'CC_Base_Spine02') + lft(256) * 1.05 + fw3 * 0.25 + Z(0.05), B(256, 'CC_Base_Spine02') - Z(0.06), 32)]
-    # S7 11.0-14.5 s  FOCUS the date: he stands grinning (seen from MJ's side) -> glide over his shoulder to MJ's laughing face
+    def body(f):
+        sc.frame_set(f); o['gp'].apply(f); bpy.context.view_layer.update()
+        lv = B(f, 'CC_Base_L_Upperarm') - B(f, 'CC_Base_R_Upperarm'); lv.normalize()
+        th_ = xr.along(xr.pts(xr.throat), 0.45); nv = xr.pts(xr.nerve)
+        dia_ = (H.bone_w(jake, 'CC_Base_Spine01') @ xr.dia_local).translation.copy()      # (the dome object is only placed per frame)
+        return lv, th_, nv, dia_
+    sm = lambda x: x * x * (3 - 2 * x)
+    for f in range(196, 266, 4):
+        lv, th_, nv, dia_ = body(f)
+        if f <= 210:   tgt, dist, lens = th_, 0.95 - 0.25 * sm((f - 196) / 14), 32
+        elif f <= 238: tgt, dist, lens = xr.along(nv, 0.3 + 0.3 * sm((f - 210) / 28)), 0.70 - 0.34 * sm((f - 210) / 24), 36 + 6 * sm((f - 210) / 24)
+        else:          tgt, dist, lens = th_.lerp(dia_, 0.6 + 0.4 * sm((f - 238) / 16)), 0.36 + 0.5 * sm((f - 238) / 24), 42 - 8 * sm((f - 238) / 24)
+        side_ = lv if (M[f] - tgt).dot(-lv) < 0 else -lv          # his left, unless MJ would be behind him in frame
+        k.append(key(f, tgt + side_ * dist + Z(0.06), tgt, lens))
+    # S7 11.0-14.5 s  FOCUS the date: he has turned back to her, grinning (over her head) -> over his shoulder onto MJ's
+    # laughing face (tight: head and shoulders only, her arms below the frame)
     def vjm(f):
         v = M[f] - J[f]; v.z = 0; return v.normalized()
     side7 = lambda f: V((0, 0, 1)).cross(vjm(f)) if V((0, 0, 1)).cross(vjm(f)).dot(room) > 0 else -V((0, 0, 1)).cross(vjm(f))
-    k += [(284, M[284] - vjm(284) * 0.10 + side7(284) * 0.55 + Z(0.30), J[284] - Z(0.12), 30),
-          (300, (J[300] + M[300]) * 0.5 + side7(300) * 0.85 + Z(0.10), (J[300] + M[300]) * 0.5, 34),      # around him, never through
-          (318, J[318] - vjm(318) * 0.42 + side7(318) * 0.17 + Z(0.03), M[318] + Z(0.02), 50),
-          (NF, J[NF] - vjm(NF) * 0.28 + side7(NF) * 0.14 + Z(0.01), M[NF] + Z(0.02), 56, lambda q: q)]
+    k += [key(284, M[284] - vjm(284) * 0.10 + side7(284) * 0.45 + Z(0.32), J[284] - Z(0.10), 34, skip=mn),
+          key(298, J[298] + side7(298) * 0.65 + vjm(298) * 0.15 + Z(0.03), J[298] - Z(0.03), 40),       # "date": his grin, side on (room side)
+          key(311, J[311] - vjm(311) * 0.20 + side7(311) * 0.08 + Z(0.03), J[311] + Z(0.01), 40),       # foreground wipe: the back of his head fills the frame
+          key(320, J[320] + side7(320) * 0.36 - vjm(320) * 0.42 + Z(0.06), M[320] + Z(0.08), 95, skip=jn),
+          key(NF, J[NF] + side7(NF) * 0.30 - vjm(NF) * 0.30 + Z(0.05), M[NF] + Z(0.08), 110, lambda q: q, skip=jn)]
     return k
 
 

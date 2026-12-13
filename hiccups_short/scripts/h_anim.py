@@ -13,9 +13,9 @@ SEAT_C = Vector((-3.30, -6.98, 0.465))     # third chair: cut out and removed (o
 _TC = Vector((-84 * 0.0455, -160 * 0.0455, 0))
 def _hd(a, b): d = b - a; return math.degrees(math.atan2(d.x, -d.y))
 JAKE_H = float(os.environ.get('JH', _hd(SEAT_A, _TC)))   # degrees; 0 faces -Y, +90 faces +X. Faces MJ across the table
-JAKE_T = float(os.environ.get('JT', 80))   # he turns left (away from the table, to the open floor) as he gets up
-JAKE_D = float(os.environ.get('JD', 0.74)) # chair distance from the table centre
-MJ_D = float(os.environ.get('MD', 0.66))   # MJ's chair distance from the table centre
+JAKE_T = float(os.environ.get('JT', 105))   # he turns left (away from the table, to the open floor) as he gets up
+JAKE_D = float(os.environ.get('JD', 0.72)) # chair distance from the table centre
+MJ_D = float(os.environ.get('MD', 0.74))   # MJ's chair distance from the table centre
 MJ_H = _hd(SEAT_B, _TC)
 W = json.load(open('/home/user/My-videos/hiccups_short/hiccups_words.json'))
 HIC = (0.20, [x for x in W if x['word'].strip(',.').lower() == 'hiccups'][0]['start'] - 0.02)   # = the hiccup sounds (audio/make_audio.py)
@@ -92,7 +92,7 @@ def jake_seq(g):
     s.add('bend_over', start=1.3, end=1.8, speed=0.62, blend=0.35)        # deep bend reached at ~upside(4.38)
     s.add('bend_over', start=1.8, end=1.95, speed=0.026, blend=0.25)      # held bent while drinking (tiny live motion)
     s.add('bend_over', start=1.95, end=2.5, speed=0.7, blend=0.2)         # straightens up
-    s.add('idle_still', start=0.0, end=2.0, speed=0.5, blend=0.9, turn=60)          # calm standing (CMU 113_21), no stretch
+    s.add('idle_still', start=0.0, end=2.0, speed=0.5, blend=1.2, turn=float(os.environ.get('IDT', -115)))   # calm standing (CMU 113_21), pivots back round to face MJ
     grab = word('grab') + 0.12
     tm = os.environ.get('ARMTM')
     s.replace(H.ARM['Right'], 'drink_coffee',
@@ -219,6 +219,116 @@ def rest_ankle(arm):
     return min((mw @ arm.pose.bones[b].head).z for b in ('CC_Base_L_Foot', 'CC_Base_R_Foot'))
 
 
+def thin_table(r=0.66):
+    """Date table fixes so seated legs fit under it (nothing passes through it):
+    the 10 cm slab top is thinned to ~3.5 cm (underside 0.62 -> 0.69; the top surface does not move), and the
+    splayed 4-leg base (its legs and floor bars sat between the diners' knees and feet) is replaced by a
+    restaurant pedestal base: one column on a low round foot, in the old base's material."""
+    tc = S.TABLE; n6 = 0
+    for o in bpy.data.objects:
+        if o.type != 'MESH' or not o.name.startswith('Object_6'): continue
+        mw = o.matrix_world; inv = mw.inverted()
+        for v in o.data.vertices:
+            p = mw @ v.co
+            if (p.x - tc.x) ** 2 + (p.y - tc.y) ** 2 < r * r and 0.55 < p.z < 0.70:
+                p.z = 0.69 + (p.z - 0.62) * 0.3; v.co = inv @ p; n6 += 1
+        o.data.update()
+    o8 = next(o for o in bpy.data.objects if o.name.startswith('Object_8'))
+    mw = o8.matrix_world; bm = bmesh.new(); bm.from_mesh(o8.data)
+    near = lambda p: (p.x - tc.x) ** 2 + (p.y - tc.y) ** 2 < 0.36 and 0.004 < max(p.z, 0.005) and p.z < 0.70
+    dead = [f for f in bm.faces if all(near(mw @ v.co) for v in f.verts) and max((mw @ v.co).z for v in f.verts) > 0.006]
+    mi = max(set(f.material_index for f in dead), key=[f.material_index for f in dead].count) if dead else 0
+    bmesh.ops.delete(bm, geom=dead, context='FACES'); bm.to_mesh(o8.data); bm.free()
+    # pedestal: lathe profile (radius, height) in metres
+    prof = [(0.0, 0.0), (0.235, 0.0), (0.245, 0.006), (0.243, 0.016), (0.225, 0.024), (0.12, 0.036), (0.06, 0.048),
+            (0.042, 0.075), (0.040, 0.62), (0.046, 0.645), (0.085, 0.672), (0.15, 0.684), (0.155, 0.69), (0.0, 0.69)]
+    pb = bmesh.new(); seg = 48; rings = []
+    axis = {i: pb.verts.new((tc.x, tc.y, z)) for i, (rr, z) in enumerate(prof) if rr == 0}
+    for k in range(seg):
+        a = 2 * math.pi * k / seg
+        rings.append([axis.get(i) or pb.verts.new((tc.x + rr * math.cos(a), tc.y + rr * math.sin(a), z)) for i, (rr, z) in enumerate(prof)])
+    for k in range(seg):
+        r0, r1 = rings[k], rings[(k + 1) % seg]
+        for i in range(len(prof) - 1):
+            vs = [r0[i], r1[i], r1[i + 1], r0[i + 1]]
+            uniq = []
+            for v in vs:
+                if v not in uniq: uniq.append(v)
+            if len(uniq) >= 3: pb.faces.new(uniq)
+    bmesh.ops.remove_doubles(pb, verts=pb.verts, dist=1e-5); bmesh.ops.recalc_face_normals(pb, faces=pb.faces)
+    me = bpy.data.meshes.new('table_pedestal'); pb.to_mesh(me); pb.free()
+    for pl in me.polygons: pl.use_smooth = True
+    me.materials.append(o8.data.materials[mi] if o8.data.materials else None)
+    ped = bpy.data.objects.new('table_pedestal', me); S.link(ped)
+    print('THIN_TABLE', n6, 'base faces removed', len(dead))
+    return ped
+
+
+def clear_chair_bits(r=0.95):
+    """chair fragments of the restaurant mesh left around/under the date table after the chairs are cut out"""
+    tc = S.TABLE; n = 0
+    for o in [o for o in bpy.data.objects if o.type == 'MESH' and o.name.startswith('Object_3')]:
+        mw = o.matrix_world; bm = bmesh.new(); bm.from_mesh(o.data)
+        dead = [f for f in bm.faces if all((p.x - tc.x) ** 2 + (p.y - tc.y) ** 2 < r * r and p.z < 1.05 for p in [mw @ v.co for v in f.verts])]
+        if dead: bmesh.ops.delete(bm, geom=dead, context='FACES'); bm.to_mesh(o.data); n += len(dead)
+        bm.free()
+    print('CHAIR_BITS', n)
+
+
+def lift_arms_off_table(arm, meshes, f0=1, f1=80, clear=0.004, passes=3):
+    """Contact correction (allowed on top of mocap): where a resting forearm/hand sinks into the table top,
+    swing that upper arm up about the shoulder just enough that it rests ON the table (smoothed over frames)."""
+    import numpy as np
+    from mathutils.bvhtree import BVHTree
+    sc = bpy.context.scene; tc = S.TABLE; dg = bpy.context.evaluated_depsgraph_get()
+    t6 = next(o for o in bpy.data.objects if o.name.startswith('Object_6'))
+    oe = t6.evaluated_get(dg); me = oe.to_mesh(); mw = t6.matrix_world
+    T = BVHTree.FromPolygons([mw @ v.co for v in me.vertices],
+                             [tuple(p.vertices) for p in me.polygons if ((mw @ p.center).xy - tc.xy).length < 0.7])
+    oe.to_mesh_clear()
+    parts = ('Forearm', 'Hand', 'Elbow', 'Thumb', 'Index', 'Mid', 'Ring', 'Pinky')
+    for it in range(passes):
+        need = {s: np.zeros(f1 - f0 + 1) for s in 'LR'}
+        for f in range(f0, f1 + 1):
+            sc.frame_set(f); dg = bpy.context.evaluated_depsgraph_get()
+            for ms in meshes:
+                e = ms.evaluated_get(dg); m = e.to_mesh(); w = ms.matrix_world
+                gname = {g.index: g.name for g in ms.vertex_groups}
+                for v in m.vertices:
+                    p = w @ v.co
+                    if p.z < 0.6 or p.z > 0.80 or (p.xy - tc.xy).length > 0.62 or not len(v.groups): continue
+                    loc, nrm, _, dd = T.find_nearest(p, 0.05)
+                    if loc is None: continue
+                    pen = dd if (p - loc).dot(nrm) < 0 else -dd
+                    if pen + clear <= 0: continue
+                    gn = gname.get(max(v.groups, key=lambda g: g.weight).group, '')
+                    for sd in 'LR':
+                        if f'_{sd}_' in gn and any(k in gn for k in parts):
+                            need[sd][f - f0] = max(need[sd][f - f0], pen + clear)
+                e.to_mesh_clear()
+        tot = 0
+        for sd in 'LR':
+            n = need[sd]
+            if n.max() <= 0.0005: continue
+            n = np.array([n[max(0, i - 3):i + 4].max() for i in range(len(n))])           # lift a little early / late
+            k = np.exp(-0.5 * (np.arange(-6, 7) / 2.5) ** 2); k /= k.sum()
+            n = np.convolve(np.pad(n, 6, mode='edge'), k, mode='valid')
+            pb = arm.pose.bones[f'CC_Base_{sd}_Upperarm']
+            for f in range(f0, f1 + 1):
+                d = float(n[f - f0])
+                if d <= 0.0003: continue
+                sc.frame_set(f); amw = arm.matrix_world
+                sh = amw @ pb.head; hand = amw @ arm.pose.bones[f'CC_Base_{sd}_Hand'].head
+                dirv = hand - sh; dirv.z = 0; L = max(dirv.length, 0.15); dirv.normalize()
+                ax = dirv.cross(Vector((0, 0, 1))).normalized()
+                ang = math.atan2(d, L)
+                R = Matrix.Translation(sh) @ Matrix.Rotation(ang, 4, ax) @ Matrix.Translation(-sh)
+                pb.matrix = amw.inverted() @ (R @ (amw @ pb.matrix))
+                pb.keyframe_insert('rotation_quaternion', frame=f); tot += 1
+        print('LIFT_ARMS pass', it, {sd: round(float(need[sd].max()) * 1000, 1) for sd in 'LR'}, 'mm keys', tot)
+        if tot == 0: break
+
+
 def build(glass_on_hand=True):
     sc = bpy.context.scene; sc.render.fps = FPS; sc.frame_start = 1; sc.frame_end = NF
     S.world(0.06); S.restaurant(); S.lights(); clear_area()
@@ -226,6 +336,7 @@ def build(glass_on_hand=True):
     chA = cut_chair(SEAT_A, name='chair_jake'); chC = cut_chair(SEAT_C, name='chair_spare')
     bpy.data.objects.remove(chC)
     chB = cut_chair(SEAT_B, name='chair_mj')
+    clear_chair_bits(); ped = thin_table()
     dB = (SEAT_B - tc); dB.z = 0; dB.normalize(); mseat = Vector((tc.x, tc.y, 0)) + dB * MJ_D
     faceB = math.degrees(math.atan2((tc - SEAT_B).x, -(tc - SEAT_B).y))
     chB.location = mseat; chB.rotation_euler.z = math.radians(MJ_H - faceB)
@@ -238,7 +349,7 @@ def build(glass_on_hand=True):
     tz = S.table_top_z(tc.x, tc.y) or 0.726
     for dd in (dA, dB):      # one plate in front of each of them
         S.plate(Vector((tc.x, tc.y, tz)) + dd * 0.22)
-    out = dict(tz=tz, chair=chA, chair_mj=chB)
+    out = dict(tz=tz, chair=chA, chair_mj=chB, pedestal=ped)
     # characters
     jf = heading_vec(JAKE_H); mf = heading_vec(MJ_H)
     jat = jseat + jf * 0.04; mat = mseat + mf * 0.02
@@ -249,6 +360,7 @@ def build(glass_on_hand=True):
     mres = apply_facing(mj, mj_seq, mat, MJ_H, fix_arm_collisions=False)
     rise = lock_root(jake, ank0=jank); lock_root(mj, NF)
     hic_lift(jake)
+    lift_arms_off_table(jake, jms)
     # his legs push the chair back as he stands (chair scrape at 3.05 s) - so his calves clear its seat edge
     chA.keyframe_insert('location', frame=74)
     chA.location = jseat - jf * 0.40; chA.keyframe_insert('location', frame=84)   # pushed well clear of his legs as he steps out
