@@ -76,7 +76,7 @@ def build(W=720, H=1280, SAMP=24, light=False):
     sc.cycles.transmission_bounces = 2; sc.cycles.volume_bounces = 0; sc.render.use_persistent_data = True
     sc.cycles.blur_glossy = 1.0; sc.cycles.caustics_reflective = False; sc.cycles.caustics_refractive = False
     sc.render.film_transparent = False; sc.render.threads_mode = 'AUTO'
-    P.night_world(0.05); P.ground(); P.path(); P.fence()
+    P.night_world(0.05); P.ground(); P.path(); P.fence(); P.sign()
     if not light:
         P.jungle()
         for e in P.CORRIDOR:      # the plants between the gate and the clearing vanish while the camera is high (17.4 s), for the gate shot

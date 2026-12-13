@@ -188,3 +188,30 @@ def lights(sun):
     key.data.energy = 90; key.data.size = 4; key.data.color = (0.75, 0.82, 1.0)
     key.location = (-3, -5, 4); key.rotation_euler = (Vector((0, 0.5, 1.0)) - key.location).to_track_quat('-Z', 'Y').to_euler()
     return rim, key
+
+def sign(lines=('MORRISTOWN ZOO', 'PANTHERS'), at=None):
+    """Owner request: zoo sign on the gate (rounded green metal plate, white border + lettering), facing the visitors (-Y)."""
+    import bmesh
+    cx = GATE_X + 0.95 + 0.04; y = FENCE_Y - 0.09; zc = 2.25
+    W, H, T = 1.5, 0.52, 0.025
+    root = link(bpy.data.objects.new('zoo_sign', None)); root.location = (cx, y, zc)
+    plate = SG._rounded_box('zoo_sign_plate', W, T, H, 0.02, (0, 0, -H / 2)); plate.parent = root
+    plate.data.materials.append(simple('sign_green', (0.02, 0.16, 0.07), 0.45, 0.3))
+    border = SG._rounded_box('zoo_sign_border', W - 0.05, T * 0.3, H - 0.05, 0.01, (0, -T / 2 - 0.002, -(H - 0.05) / 2)); border.parent = root
+    border.data.materials.append(simple('sign_white', (0.9, 0.9, 0.86), 0.4))
+    inner = SG._rounded_box('zoo_sign_inner', W - 0.09, T * 0.3, H - 0.09, 0.01, (0, -T / 2 - 0.004, -(H - 0.09) / 2)); inner.parent = root
+    inner.data.materials.append(bpy.data.materials['sign_green'])
+    font = bpy.data.fonts.load('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf')
+    white = simple('sign_letters', (0.95, 0.95, 0.9), 0.35)
+    b = white.node_tree.nodes['Principled BSDF']; b.inputs['Emission Color'].default_value = (1, 0.97, 0.9, 1); b.inputs['Emission Strength'].default_value = 0.6
+    for i, (txt, size, z) in enumerate(zip(lines, (0.15, 0.13), (0.08, -0.12))):
+        cu = bpy.data.curves.new(f'sign_txt{i}', 'FONT'); cu.body = txt; cu.font = font; cu.size = size
+        cu.align_x = 'CENTER'; cu.align_y = 'CENTER'; cu.extrude = 0.004
+        o = link(bpy.data.objects.new(f'sign_txt{i}', cu)); o.parent = root
+        o.rotation_euler = (math.radians(90), 0, 0); o.location = (0, -T / 2 - 0.012, z)
+        cu.materials.append(white)
+    # two short brackets holding it to the gate frame top bar
+    for sx in (-0.55, 0.55):
+        br = SG._rounded_box('zoo_sign_bracket', 0.04, 0.12, 0.34, 0.005, (sx, 0.05, 0.0)); br.parent = root
+        br.data.materials.append(simple('bracket_metal', (0.25, 0.25, 0.27), 0.4, 0.9))
+    return root
