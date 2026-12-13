@@ -297,7 +297,7 @@ def _ax(rig, bone, want):
 H_FWD = _ax(mom, 'Head', (0, -1, 0)); H_UP = _ax(mom, 'Head', (0, 0, 1)); H_SIDE = 3 - H_FWD[0] - H_UP[0]
 E_FWD = _ax(mom, 'eye.L', (0, -1, 0))
 print('MOM AXES head fwd', H_FWD, 'up', H_UP, 'side', H_SIDE, 'eye', E_FWD, flush=True)
-MOM_STOP = Vector((1.60 + float(os.environ.get('MOMDX', '-0.12')), 1.13 + float(os.environ.get('MOMDY', '0.0'))))   # beside the croc's neck (behind its jaws), facing it (-Y)
+MOM_STOP = Vector((1.60 + float(os.environ.get('MOMDX', '-0.12')), 1.13 + float(os.environ.get('MOMDY', '0.04'))))   # beside the croc's neck (behind its jaws), facing it (-Y)
 def mom_seq():
     q = mocap.Sequence(fps=FPS)
     q.add('run_to_stop', start=0.0, end=1.75)                       # runs in
@@ -943,7 +943,7 @@ def _hand_in_thigh(fa, fb):
             out[side][f - 1] = w; outf[side][f - 1] = wf
     return out, outf
 THIGHV = {s_: set(i for i, n in _dom.items() if n.startswith(s_ + 'UpLeg')) for s_ in ('Left', 'Right')}
-HANDV = {s_: [i for i, n in _dom.items() if n.startswith(s_ + 'Hand') or n.startswith(s_ + 'ForeArm')][::2] for s_ in ('Left', 'Right')}   # forearm too: it rests across the thigh as she goes down
+HANDV = {s_: [i for i, n in _dom.items() if n.startswith(s_ + 'Hand') or n.startswith(s_ + 'ForeArm')] for s_ in ('Left', 'Right')}   # forearm too: it rests across the thigh as she goes down
 FOREARMSET = {s_: set(i for i, n in _dom.items() if n.startswith(s_ + 'ForeArm')) for s_ in ('Left', 'Right')}
 _M2base = M2.copy(); LIFT = {'Left': np.zeros(N), 'Right': np.zeros(N)}; EOUT = {'Left': np.zeros(N), 'Right': np.zeros(N)}
 _fa = int(marks[5][0]) + int(1.1 * FPS) - 14; _fb = F(T_WELCOME - 0.4) + 5    # after this the hands reach for him (hold_pass arcs them over the thighs)
@@ -1241,7 +1241,7 @@ def _palm_vec(side, f, TKf):
     tgt_ = Sp_ + nS_ * 0.006
     return np.array(tgt_ - p), float((tgt_ - p).length)
 for it in range(7):
-    smp = list(range(HOLD_C, N + 1, 3)) + [N]; worst = 0.0; worst_r = 0.0
+    smp = list(range(HOLD_C, N + 1, 2)) + [N]; worst = 0.0; worst_r = 0.0
     vec = {'Left': {}, 'Right': {}}; rot = {'Left': {}, 'Right': {}}
     for f in smp:
         sc.frame_set(f); bpy.context.view_layer.update(); TKf = None
@@ -1354,7 +1354,10 @@ def _bw(ob, bn): return ob.matrix_world @ ob.pose.bones[bn].head
 def look_point(t, f):
     if t < T_BODY - 0.5:   return (_bw(kidA, 'LeftFoot') + _bw(kidA, 'RightFoot')) / 2        # the kid in the jaws
     if t < T_SHARP - 0.6:  return (_bw(mom, 'LeftHand') + _bw(mom, 'RightHand')) / 2 + Vector((0, 0, -0.03))  # her fists on the croc
-    if t < T_GOUGE - 0.45: return _bw(mom, 'RightHand')                                      # the keys
+    if t < T_GOUGE - 0.45:                                                                      # the keys - unless the hand is behind her (back pocket): then the eye
+        hp_ = _bw(mom, 'RightHand'); ch_ = _bw(mom, 'Spine2') if 'Spine2' in mom.pose.bones else _bw(mom, 'Spine1')
+        Lh_ = _bw(mom, 'LeftUpLeg'); Rh_ = _bw(mom, 'RightUpLeg'); fw_ = (Lh_ - Rh_).cross(Vector((0, 0, 1))); fw_.z = 0; fw_.normalize()
+        return hp_ if (hp_ - ch_).dot(fw_) > 0.08 else eye_world(f)
     if t < T_REL + 0.2:    return eye_world(f)                                               # the eye she stabs
     return _bw(kidB, 'Head')                                                                  # the kid
 raw = []
