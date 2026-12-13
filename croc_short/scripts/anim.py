@@ -575,7 +575,7 @@ def balance_hips(T, M, hips, a, b):
     return M, hips
 _ba, _bb = int(marks[0][1]), int(marks[4][0])
 resM.M, resM.hips = balance_hips(resM.T, resM.M, resM.hips, _ba, _bb)
-if os.environ.get('BALDBG'):
+if os.environ.get('BALDBG') and not os.environ.get('KIDDBG'):
     _P = mocap.target_fk(resM.T, resM.M, resM.hips); _C = _com(resM.T, _P)
     for f in range(_ba, _bb, 6):
         sp = _support(resM.T, _P, f); o_ = _to_hull(sp, _C[f, :2])
@@ -750,6 +750,47 @@ def _despike(Ma, thr=float(os.environ.get('DESPIKE', '5.0')), span=3):
 rB.M, _nds = _despike(rB.M.copy()); print('KID despike: joint-spikes replaced', _nds, flush=True)
 _Mf = mocap.smooth(rB.M.reshape(len(rB.M), -1), float(os.environ.get('KIDSM', '1.3'))).reshape(rB.M.shape)
 _U, _, _Vt = np.linalg.svd(_Mf); rB.M = _U @ _Vt
+def kid_plant(T, M, hips):
+    """common sense (Zack D foot scan): the toddler's walk clip, scaled to his size, lets a standing foot creep along the
+    mud. Every stance (foot low and slow) is locked to one spot; the foot only moves while it is in the air."""
+    P = mocap.target_fk(T, M, hips); M = M.copy()
+    for s_ in ('Left', 'Right'):
+        an = P[:, T.map[s_ + 'Foot']].copy(); sp = np.r_[0, np.linalg.norm(np.diff(an[:, :2], axis=0), axis=1)] * FPS
+        lo_ = np.array([an[max(0, f - 15):f + 16, 2].min() for f in range(len(an))])
+        st = (sp < 0.35) & (an[:, 2] < lo_ + 0.02)
+        tg = an.copy(); wt = np.zeros(len(an)); f = 0; nl = 0
+        while f < len(an):
+            if not st[f]: f += 1; continue
+            g = f
+            while g < len(an) and st[g]: g += 1
+            if g - f >= 4:
+                lk = an[f:g, :2].mean(0); nl += 1
+                for k in range(f - 4, g + 4):
+                    if 0 <= k < len(an):
+                        w = 1.0 if f <= k < g else (1 - smooth(f - k, 0, 5) if k < f else 1 - smooth(k - g + 1, 0, 5))
+                        if w > wt[k]: wt[k] = w; tg[k, :2] = an[k, :2] * (1 - w) + lk * w
+            f = g
+        # a swing that shuffles along the mud lifts the foot clear (a real little step: ~3 cm up)
+        f = 0
+        while f < len(an):
+            if wt[f] >= 1 or sp[f] < 0.2: f += 1; continue
+            g = f
+            while g < len(an) and wt[g] < 1 and sp[g] >= 0.2: g += 1
+            if g - f >= 3 and an[f:g, 2].max() < lo_[f:g].min() + 0.03 and np.linalg.norm(an[g - 1, :2] - an[f, :2]) > 0.04:
+                for k in range(f, g):
+                    tg[k, 2] += 0.035 * math.sin(math.pi * (k - f + 0.5) / (g - f)); wt[k] = max(wt[k], 1e-3)
+            f = g
+        Mn = leg_ik_fwd(T, M, hips, s_, tg, P); chg = wt > 0
+        M[chg] = Mn[chg]; P = mocap.target_fk(T, M, hips)
+        print('KID plant', s_, 'stances locked', nl, 'max creep removed cm', round(float(np.linalg.norm((tg - an)[:, :2], axis=1).max()) * 100, 1), flush=True)
+    return M
+rB.M = kid_plant(rB.T, rB.M, rB.hips)
+if os.environ.get('KIDDBG'):
+    _P = mocap.target_fk(rB.T, rB.M, rB.hips)
+    for s_ in ('Left', 'Right'):
+        an = _P[:, rB.T.map[s_ + 'Foot']]
+        print('KIDDBG', s_, [(i + fB, round(float(an[i, 0]), 3), round(float(an[i, 2]), 3)) for i in range(370 - fB, 400 - fB, 2)], flush=True)
+    os._exit(0)
 rB.hips = floor_fix(kidB, kidB_m, rB.hips, fB, 'kidB')
 kidB.animation_data.action = mocap.write_action(rB.T, rB.M, rB.hips, fB, 'kidB_fix')
 try:
