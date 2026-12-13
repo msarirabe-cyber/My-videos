@@ -44,7 +44,7 @@ Kept: the grip on the bar (IK-locked wrist, fingers curled until they touch), th
 - Shards burst on the hit frame or the one after, and fall faster (no upright block hanging in the air).
 - Camera starts to the right of the handle, so the bar doesn't cover his face. The hit is filmed from a high angle, so the door's swing into the spike tip is visible. The shot ends on a high angle of him over the shards and the broken door, still moving.
 - Left arm stays in its relaxed idle pose (the startle clip no longer moves it, so no stiff forearm across the chest).
-- Stronger shock face (brows up 85-90%, eyes wide 70%, jaw 50%). Ending shortened to 1.1 s after the hit.
+- Stronger shock face (brows up 85-90%, eyes wide 70%, jaw 50%). Ending shortened to 1.1 s after the hit. Render: 91 frames in 8 min 42 s (Cycles CPU, 10 samples, 540x960), upscaled to 1080x1920.
 
 ## Independent review (fresh agent, of the v4 eye-level camera version)
 Verdict NOT READY. Its top points and what was done:
