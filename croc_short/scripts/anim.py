@@ -195,6 +195,30 @@ d = Vector((MOM_STOP.x - resM.hips[fs][0], MOM_STOP.y - resM.hips[fs][1]))
 resM = mocap.apply(mom, mom_seq(), start_frame=1, at=(MOM_STOP.x + d.x, MOM_STOP.y + 3.2 + d.y), heading=0)
 resM.M = S.rb_lean(resM.T, resM.M, 8.0)          # Rocketbox rest-pose calibration (trunk otherwise leans back)
 resM.M = S.rb_knees(resM.T, resM.M, resM.hips)   # knees bend forward (rest legs are hyper-extended)
+def calm_left_arm(T, M, marks):
+    """pay_handover's actor holds a wallet at his chest with the LEFT hand: on her that fist sinks into her chest.
+    Her left arm only needs to hang relaxed while the right hand gets the keys: copy the left arm (relative to its
+    parent) from the calm idle_still frames, blended in/out over 10 frames."""
+    root = T.map['LeftShoulder']; arm = []
+    for i in T.order:
+        j = i
+        while j >= 0 and j != root: j = T.parent[j]
+        if j == root: arm.append(i)
+    fi = int((marks[3][0] + marks[3][1]) / 2)
+    rel = {i: M[fi, T.parent[i]].T @ M[fi, i] for i in arm}
+    a, b = int(marks[2][0]), int(marks[3][0]) + 6
+    M = M.copy()
+    from scipy.spatial.transform import Rotation as _R, Slerp as _Sl
+    for f in range(max(0, a - 10), min(len(M), b + 1)):
+        w = min(1.0, (f - (a - 10)) / 10.0) if f < a else 1.0
+        if f > b - 10: w = min(w, max(0.0, (b - f) / 10.0))
+        for i in arm:                                             # parents first: each child follows its updated parent
+            tgt = M[f, T.parent[i]] @ rel[i]
+            if w >= 1.0: M[f, i] = tgt; continue
+            sl = _Sl([0, 1], _R.from_matrix([M[f, i], tgt])); M[f, i] = sl([w]).as_matrix()[0]
+    print('LEFT ARM calm over frames', a, b, 'from idle frame', fi, flush=True)
+    return M
+resM.M = calm_left_arm(resM.T, resM.M, marks)
 mom.animation_data.action = mocap.write_action(resM.T, resM.M, resM.hips, 1, 'mom_lean')
 MOM_END = Vector(resM.hips[-1][:2])
 
@@ -214,6 +238,7 @@ def floor_fix(arm, objs, hips, f0, label):
     c = -np.array(lows)
     n = len(c); med = np.array([np.median(c[max(0, i - 2):i + 3]) for i in range(n)])
     sm = np.array([med[max(0, i - 1):i + 2].mean() for i in range(n)])
+    sm = np.clip(sm, c, c + 0.010)          # smoothing may never push a foot into the mud, or lift it more than 1 cm
     hips[:, 2] += sm
     print('FLOORFIX', label, 'corr cm min/max', round(sm.min() * 100, 1), round(sm.max() * 100, 1), flush=True)
     return hips
