@@ -1040,7 +1040,8 @@ def _need(T, pts, margin=0.003, open_mesh=False):
         if open_mesh:
             if (p_ - loc).dot(nrm) < 0 and d < 0.12:                                # deeper = an inner face (mouth, belly): not a real hit
                 hz = _up_exit(T, p_)                                                  # fists come down ON its back: lift them straight up out of it
-                need = (hz if hz is not None else d) + margin; dv = Vector((0, 0, 1)) if hz is not None else nrm
+                if hz is not None and hz < 1.5 * d + 0.02: need = hz + margin; dv = Vector((0, 0, 1))   # on top: straight up
+                else: need = d + margin; dv = nrm                                                         # under/beside its head: out the nearest way
             elif d < margin: need = margin - d; dv = Vector((0, 0, 1)) if nrm.z > 0.3 else nrm
             else: continue
             if need > best: best = need
