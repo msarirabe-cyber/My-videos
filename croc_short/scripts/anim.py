@@ -1357,7 +1357,8 @@ def look_point(t, f):
     if t < T_GOUGE - 0.45:                                                                      # the keys - unless the hand is behind her (back pocket): then the eye
         hp_ = _bw(mom, 'RightHand'); ch_ = _bw(mom, 'Spine2') if 'Spine2' in mom.pose.bones else _bw(mom, 'Spine1')
         Lh_ = _bw(mom, 'LeftUpLeg'); Rh_ = _bw(mom, 'RightUpLeg'); fw_ = (Lh_ - Rh_).cross(Vector((0, 0, 1))); fw_.z = 0; fw_.normalize()
-        return hp_ if (hp_ - ch_).dot(fw_) > 0.08 else eye_world(f)
+        w_ = min(1.0, max(0.0, ((hp_ - ch_).dot(fw_) - 0.0) / 0.16)); w_ = w_ * w_ * (3 - 2 * w_)   # smooth blend hand <-> eye (no target jump)
+        return eye_world(f).lerp(hp_, w_)
     if t < T_REL + 0.2:    return eye_world(f)                                               # the eye she stabs
     return _bw(kidB, 'Head')                                                                  # the kid
 raw = []
@@ -1389,7 +1390,7 @@ NECKC = [pb for pb in NECKC if pb.name not in _armpar and not any(c.name in ('Le
 print('GAZE neck bones', [pb.name for pb in NECKC], flush=True)
 for pb in NECKC: pb.rotation_mode = 'QUATERNION'
 pbH = NECKC[-1]
-BAKE = []
+BAKE = []; BAKE_W = []
 for i in range(N):
     f = i + 1; sc.frame_set(f); bpy.context.view_layer.update()
     Mw = mom.matrix_world @ pbH.matrix; R0 = Mw.to_3x3().normalized(); hp = Mw.translation
@@ -1406,11 +1407,20 @@ for i in range(N):
     sd = R1.col[H_SIDE].normalized(); tl = Vector((0, 0, 1)).cross(z1)
     if tl.length > 1e-4:
         tl.normalize()
-        if tl.dot(sd) < 0: tl = -tl
-        sp = (sd - z1 * sd.dot(z1)).normalized()
-        rl = math.atan2(z1.dot(sp.cross(tl)), sp.dot(tl))
-        R1 = _Q(z1, rl).to_matrix() @ R1
-    Rn = R1
+        sp = (sd - z1 * sd.dot(z1)).normalized(); best_ = None
+        for tl_ in (tl, -tl):                              # of the two levelling rolls keep the one with the top of the head UP (never upside down)
+            rl = math.atan2(z1.dot(sp.cross(tl_)), sp.dot(tl_)); Rc_ = _Q(z1, rl).to_matrix() @ R1
+            upz = (Rc_.col[H_UP[0]] * H_UP[1]).z
+            if best_ is None or upz > best_[0]: best_ = (upz, Rc_)
+        R1 = best_[1]
+    qn_ = R1.to_quaternion()
+    if BAKE_W:                                             # continuity: a real head turns at most ~7 deg per frame (210 deg/s), never flips
+        qp_ = BAKE_W[-1]
+        if qp_.dot(qn_) < 0: qn_ = -qn_
+        a_ = qp_.rotation_difference(qn_).angle
+        if a_ > math.radians(7): qn_ = qp_.slerp(qn_, math.radians(7) / a_)
+    BAKE_W.append(qn_.copy())
+    Rn = qn_.to_matrix()
     dq = (Rn @ R0.inverted()).to_quaternion()
     part = _Q().slerp(dq, 1.0 / len(NECKC))
     for pb in NECKC:
