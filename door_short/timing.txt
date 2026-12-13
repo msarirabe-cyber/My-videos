@@ -1,4 +1,4 @@
 contact 44
-release 55
-hit 68
-end 150
+release 54
+hit 67
+end 111

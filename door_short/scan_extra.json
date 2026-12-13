@@ -1,0 +1,33 @@
+{
+ "camera_inside_or_within_5cm": [],
+ "camera_shake_over_2mm": [
+  [],
+  30.94
+ ],
+ "head_shake_over_2mm": [
+  [],
+  7.13
+ ],
+ "elbow_over_145": [],
+ "fingers_into_bar_over_3mm": [],
+ "shards_not_on_floor_at_end": [],
+ "shards_still_moving_at_end": [],
+ "height_m": [
+  1.6519746780395508
+ ],
+ "right_hand_shake_over_2mm": [
+  [
+   43,
+   53,
+   54,
+   61
+  ],
+  69.28
+ ],
+ "left_hand_shake_over_2mm": [
+  [
+   67
+  ],
+  33.3
+ ]
+}
