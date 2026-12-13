@@ -1,0 +1,504 @@
+{
+ "woman__idle_stand": {
+  "arms_fixed": true,
+  "lifted": [
+   {
+    "Left": 0.02,
+    "Right": 0.0
+   },
+   {
+    "Left": 0.02,
+    "Right": 0.0
+   },
+   {
+    "Left": 0.02,
+    "Right": 0.0
+   }
+  ],
+  "slide0_cm": {
+   "Left": 35.47,
+   "Right": 0.0
+  },
+  "feet_fix_cm": 0.0,
+  "smooth_passes": 1,
+  "feet_fix2_cm": 0.0,
+  "lifted2": [
+   {
+    "Left": 0.02,
+    "Right": 0.0
+   }
+  ],
+  "feet_fix3_cm": 0.0,
+  "keys": [
+   128325,
+   18927
+  ],
+  "jitter": {
+   "Head": [
+    1.14,
+    0.27,
+    0
+   ],
+   "Neck": [
+    0.9,
+    0.22,
+    0
+   ],
+   "Spine": [
+    0.5,
+    0.1,
+    0
+   ],
+   "Spine1": [
+    0.55,
+    0.21,
+    0
+   ],
+   "Spine2": [
+    0.73,
+    0.22,
+    0
+   ],
+   "LeftShoulder": [
+    0.77,
+    0.22,
+    0
+   ],
+   "RightShoulder": [
+    0.79,
+    0.22,
+    0
+   ],
+   "LeftArm": [
+    0.8,
+    2.59,
+    0
+   ],
+   "RightArm": [
+    0.95,
+    1.88,
+    0
+   ],
+   "LeftForeArm": [
+    1.09,
+    2.59,
+    0
+   ],
+   "RightForeArm": [
+    1.03,
+    1.87,
+    0
+   ],
+   "LeftHand": [
+    10.11,
+    2.64,
+    0
+   ],
+   "RightHand": [
+    7.22,
+    1.9,
+    0
+   ],
+   "Hips": [
+    0.52,
+    0.08,
+    0
+   ],
+   "LeftFoot": [
+    180.79,
+    15.59,
+    0
+   ],
+   "RightFoot": [
+    1.48,
+    5.05,
+    0
+   ],
+   "LeftUpLeg": [
+    0.53,
+    28.39,
+    0
+   ],
+   "RightUpLeg": [
+    0.52,
+    0.19,
+    0
+   ],
+   "LeftLeg": [
+    189.92,
+    12.69,
+    0
+   ],
+   "RightLeg": [
+    0.98,
+    0.27,
+    0
+   ]
+  },
+  "jitter_bad": 0,
+  "joints": {},
+  "joint_worst": {},
+  "slide_cm": {
+   "Left": 15.73,
+   "Right": 1.68
+  },
+  "check": {
+   "floor": 0,
+   "floor_worst": 0,
+   "props": {},
+   "props_worst": {},
+   "self": {},
+   "self_worst": {},
+   "joints": {}
+  },
+  "fails": 2,
+  "frames": [
+   1,
+   295
+  ],
+  "verify": {
+   "frames": [
+    1,
+    295
+   ],
+   "jitter_bad": 0,
+   "joints": {},
+   "slide_cm": {
+    "Left": 15.73,
+    "Right": 1.68
+   },
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "kneeelbow": {},
+   "jitter_max": {
+    "Head": [
+     6.63,
+     0.27
+    ],
+    "Neck": [
+     6.64,
+     0.21
+    ],
+    "Spine": [
+     6.63,
+     0.08
+    ],
+    "Spine1": [
+     6.63,
+     0.2
+    ],
+    "Spine2": [
+     6.64,
+     0.21
+    ],
+    "LeftShoulder": [
+     6.65,
+     0.22
+    ],
+    "RightShoulder": [
+     6.63,
+     0.21
+    ],
+    "LeftArm": [
+     6.69,
+     2.6
+    ],
+    "RightArm": [
+     6.61,
+     1.88
+    ],
+    "LeftForeArm": [
+     6.74,
+     2.6
+    ],
+    "RightForeArm": [
+     6.56,
+     1.87
+    ],
+    "LeftHand": [
+     9.96,
+     2.65
+    ],
+    "RightHand": [
+     7.22,
+     1.9
+    ],
+    "Hips": [
+     6.64,
+     0.08
+    ],
+    "LeftFoot": [
+     180.79,
+     15.59
+    ],
+    "RightFoot": [
+     6.58,
+     5.05
+    ],
+    "LeftUpLeg": [
+     6.65,
+     28.39
+    ],
+    "RightUpLeg": [
+     6.61,
+     0.19
+    ],
+    "LeftLeg": [
+     189.92,
+     12.69
+    ],
+    "RightLeg": [
+     6.59,
+     0.27
+    ]
+   },
+   "float": 0,
+   "fails": 2
+  },
+  "float_frames": 0
+ },
+ "woman__idle_sit": {
+  "lifted": [
+   {
+    "Left": 0.02,
+    "Right": 0.0
+   }
+  ],
+  "slide0_cm": {
+   "Left": 0.65,
+   "Right": 0.22
+  },
+  "feet_fix_cm": 0.0,
+  "smooth_passes": 0,
+  "feet_fix2_cm": 0.0,
+  "keys": [
+   102660,
+   13010
+  ],
+  "jitter": {
+   "Head": [
+    4.51,
+    0.36,
+    0
+   ],
+   "Neck": [
+    3.83,
+    0.38,
+    0
+   ],
+   "Spine": [
+    1.01,
+    0.43,
+    0
+   ],
+   "Spine1": [
+    0.93,
+    0.44,
+    0
+   ],
+   "Spine2": [
+    2.78,
+    0.41,
+    0
+   ],
+   "LeftShoulder": [
+    3.3,
+    0.41,
+    0
+   ],
+   "RightShoulder": [
+    3.29,
+    0.41,
+    0
+   ],
+   "LeftArm": [
+    3.25,
+    0.43,
+    0
+   ],
+   "RightArm": [
+    3.13,
+    0.43,
+    0
+   ],
+   "LeftForeArm": [
+    2.72,
+    0.43,
+    0
+   ],
+   "RightForeArm": [
+    2.39,
+    0.43,
+    0
+   ],
+   "LeftHand": [
+    1.26,
+    0.43,
+    0
+   ],
+   "RightHand": [
+    1.26,
+    0.43,
+    0
+   ],
+   "Hips": [
+    0.73,
+    0.4,
+    0
+   ],
+   "LeftFoot": [
+    68.88,
+    10.87,
+    0
+   ],
+   "RightFoot": [
+    35.29,
+    11.9,
+    0
+   ],
+   "LeftUpLeg": [
+    1.09,
+    8.0,
+    0
+   ],
+   "RightUpLeg": [
+    1.02,
+    4.17,
+    0
+   ],
+   "LeftLeg": [
+    16.8,
+    10.86,
+    0
+   ],
+   "RightLeg": [
+    8.74,
+    11.9,
+    0
+   ]
+  },
+  "jitter_bad": 0,
+  "joints": {},
+  "joint_worst": {},
+  "slide_cm": {
+   "Left": 10.97,
+   "Right": 6.96
+  },
+  "check": {
+   "floor": 0,
+   "floor_worst": 0,
+   "props": {},
+   "props_worst": {},
+   "self": {},
+   "self_worst": {},
+   "joints": {}
+  },
+  "fails": 2,
+  "frames": [
+   1,
+   236
+  ],
+  "verify": {
+   "frames": [
+    1,
+    236
+   ],
+   "jitter_bad": 0,
+   "joints": {},
+   "slide_cm": {
+    "Left": 10.97,
+    "Right": 6.96
+   },
+   "floor": 0,
+   "props": {},
+   "self": {},
+   "kneeelbow": {},
+   "jitter_max": {
+    "Head": [
+     4.52,
+     0.34
+    ],
+    "Neck": [
+     3.84,
+     0.38
+    ],
+    "Spine": [
+     1.05,
+     0.43
+    ],
+    "Spine1": [
+     0.96,
+     0.44
+    ],
+    "Spine2": [
+     2.79,
+     0.41
+    ],
+    "LeftShoulder": [
+     3.32,
+     0.41
+    ],
+    "RightShoulder": [
+     3.3,
+     0.41
+    ],
+    "LeftArm": [
+     3.26,
+     0.43
+    ],
+    "RightArm": [
+     3.14,
+     0.43
+    ],
+    "LeftForeArm": [
+     2.76,
+     0.43
+    ],
+    "RightForeArm": [
+     2.43,
+     0.43
+    ],
+    "LeftHand": [
+     1.33,
+     0.43
+    ],
+    "RightHand": [
+     1.29,
+     0.43
+    ],
+    "Hips": [
+     0.76,
+     0.4
+    ],
+    "LeftFoot": [
+     68.87,
+     10.87
+    ],
+    "RightFoot": [
+     35.3,
+     11.9
+    ],
+    "LeftUpLeg": [
+     1.13,
+     8.0
+    ],
+    "RightUpLeg": [
+     1.05,
+     4.17
+    ],
+    "LeftLeg": [
+     16.77,
+     10.86
+    ],
+    "RightLeg": [
+     8.5,
+     11.9
+    ]
+   },
+   "float": 0,
+   "fails": 2
+  },
+  "float_frames": 0
+ }
+}

@@ -1,0 +1,3 @@
+outfit casual 1.664 skin-top 1.656 sole 0.0  (m)
+outfit work 1.651 skin-top 1.643 sole 0.0  (m)
+outfit jacket 1.671 skin-top 1.663 sole -0.0  (m)
