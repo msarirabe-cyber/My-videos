@@ -2049,17 +2049,24 @@ def _kid_look(f, deg):
     Mn = (_Q(ax.normalized(), math.radians(deg)).to_matrix() @ R).to_4x4(); Mn.translation = M.translation
     Mn = Mn @ Matrix.Diagonal((*M.to_scale(), 1.0)); pbK.matrix = kidB.matrix_world.inverted() @ Mn; bpy.context.view_layer.update()
 if 'HOLD_R0' in globals():
-    f_arr = HOLD_R0 - 30; kneed = {}
+    f_arr = HOLD_R0 - 30; kneed = {}; kcap = {}
     for f in range(f_arr - 15, N + 1):
         base = 22.0 * smooth(f, f_arr - 15, f_arr + 5)
         sc.frame_set(f); q0 = pbK.rotation_quaternion.copy(); d = base
         _kid_look(f, d)
         while _head_hits(f) and d < 40:
             d += 4; pbK.rotation_quaternion = q0; _kid_look(f, d)
+        _lim = False
+        while f >= HOLD_C and _arm_in_head(f)[0] and d > 0:      # his head never tips back into her arm round him
+            d = max(0.0, d - 4); pbK.rotation_quaternion = q0; _kid_look(f, d); _lim = True
+        if _lim: kcap[f] = d
         pbK.rotation_quaternion = q0; bpy.context.view_layer.update(); kneed[f] = d
     fr_ = sorted(kneed); raw_k = np.array([max(kneed.get(g, 0) for g in range(f - 5, f + 6) if g in kneed) for f in fr_])
     sm_k = np.convolve(np.pad(raw_k, 5, mode='edge'), np.ones(11) / 11, mode='valid')
     sm_k = np.convolve(np.pad(sm_k, 5, mode='edge'), np.ones(11) / 11, mode='valid')   # twice: eased in and out (no sudden stop)
+    if kcap:                                                        # never above the cap where her arm is (eased into it)
+        cap_ = np.array([min(c_ + 2.0 * abs(f - g) for g, c_ in kcap.items()) for f in fr_])   # eased: at most 2 deg a frame
+        sm_k = np.minimum(sm_k, cap_)
     for f, d in zip(fr_, sm_k):
         sc.frame_set(f); bpy.context.view_layer.update(); _kid_look(f, float(d)); pbK.keyframe_insert('rotation_quaternion', frame=f)
     print('KID looks up at mom: max deg', round(float(sm_k.max()), 1), flush=True)
