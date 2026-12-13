@@ -313,7 +313,8 @@ KID_AT = MOM_END + fvec.xy * float(os.environ.get("KIDGAP", "0.78"))   # far eno
 KID_HEAD = math.degrees(math.atan2(-fvec.x, fvec.y))      # kid faces mom (direction -fvec): heading = atan2(dx, -dy)
 print('MOM END', MOM_END, 'facing', fvec, 'KID_AT', KID_AT, flush=True)
 seqB = mocap.Sequence(fps=FPS)
-seqB.add('get_up_from_floor', start=6.2, end=10.6, speed=1.0)
+seqB.add('get_up_from_floor', start=6.2, end=10.6, speed=1.25)
+seqB.add('walk', start=0.6, end=1.5, blend=0.35)                 # two little steps to mom, into the hug
 seqB.add('idle_still', start=0.5, end=6.0, blend=0.4)
 fB = F(T_REL)
 rB = mocap.apply(kidB, seqB, start_frame=fB, at=(KID_AT.x, KID_AT.y), heading=KID_HEAD)
@@ -580,7 +581,7 @@ print('KEY tip-eye gap at the hit (m):', round((key_tip_world(F(T_PUNCT)) - eye)
 # Contact point picked once on the contact frame, stored in the kid's arm-bone space, re-read every frame = no sliding.
 # Hand turned so the palm faces the arm and the fingers wrap round to his back; she leans in (lower back) to reach;
 # each finger closes until it touches his arm (no overlap), then ~5 deg more once she holds him (squeeze).
-HOLD_R0 = F(T_WELCOME - 0.8) + 1; HOLD_C = F(T_WELCOME - 0.3); HOLD_SQ = HOLD_C + 5
+HOLD_R0 = F(T_WELCOME - 0.4); HOLD_C = F(T_WELCOME + 0.1); HOLD_SQ = HOLD_C + 5
 HOLD_W = {}
 def _kb(b, f=None):
     return kidB.matrix_world @ kidB.pose.bones[b].matrix
@@ -607,13 +608,13 @@ kc = kidB.matrix_world @ kidB.pose.bones['Spine01'].head
 GRIPLOCK = {}
 for side, ks in (('Left', 'Right'), ('Right', 'Left')):
     a0 = kidB.matrix_world @ kidB.pose.bones[ks + 'Arm'].head; a1 = kidB.matrix_world @ kidB.pose.bones[ks + 'ForeArm'].head
-    A = a0 + (a1 - a0) * 0.45; ax_ = (a1 - a0).normalized()
+    A = a0 + (a1 - a0) * 0.3; ax_ = (a1 - a0).normalized()
     out = A - kc; out = out - ax_ * out.dot(ax_); out.z = 0; out.normalize()
     hit = TK.ray_cast(A + out * 0.25, -out, 0.3)
-    S, nS = (hit[0], hit[1]) if hit[0] is not None else (A + out * 0.03, out)
+    Sp, nS = (hit[0], hit[1]) if hit[0] is not None else (A + out * 0.03, out)
     Mb = _kb(ks + 'Arm').inverted()
-    GRIPLOCK[side] = (ks + 'Arm', Mb @ S, (Mb.to_3x3() @ nS).normalized(), (Mb.to_3x3() @ ax_).normalized())
-    print('HOLD spot', side, 'on kid', ks, 'S', tuple(round(v, 3) for v in S), flush=True)
+    GRIPLOCK[side] = (ks + 'Arm', Mb @ Sp, (Mb.to_3x3() @ nS).normalized(), (Mb.to_3x3() @ ax_).normalized())
+    print('HOLD spot', side, 'on kid', ks, 'Sp', tuple(round(v, 3) for v in Sp), flush=True)
 def lock_target(side, f):
     bn, Sl, nl, al = GRIPLOCK[side]
     sc.frame_set(f); Mb = _kb(bn)
@@ -633,7 +634,7 @@ def hold_pass(M, lean):
             Rb_ = np.eye(3) + math.sin(ang) * K + (1 - math.cos(ang)) * K @ K
             for j in UPPER: M[i, j] = Rb_ @ M[i, j]
         for side in ('Left', 'Right'):
-            S, nS, aS = LOCK[side][f]
+            Sp, nS, aS = LOCK[side][f]
             ihs = T_.map[side + 'Hand']; Ll, Pl = HLOC[side]
             fwd = np.array(nS.cross(aS)); fwd /= np.linalg.norm(fwd)
             if fwd.dot(np.array(kfw)) < 0: fwd = -fwd                  # fingers wrap round to his back
@@ -645,7 +646,7 @@ def hold_pass(M, lean):
             Rw = Rh @ M[i, ihs].T
             Rw = np.array(Quaternion().slerp(Matrix(Rw.tolist()).to_quaternion(), w).to_matrix())
             for j in _desc(ihs): M[i, j] = Rw @ M[i, j]
-            wr = np.array(S) + np.array(nS) * 0.002 - (M[i, ihs] @ Pl)
+            wr = np.array(Sp) + np.array(nS) * 0.002 - (M[i, ihs] @ Pl)
             tg[side][i] = tg[side][i] * (1 - w) + wr * w
     for _ in range(3):
         M = arm_ik_twist(T_, M, resM.hips, 'Right', tg['Right'])
@@ -661,7 +662,7 @@ for it in range(4):
         for side in ('Left', 'Right'):
             ish_ = T_.map[side + 'Arm']; d = np.linalg.norm(tgh[side][i] - Ph[i, ish_]) - 0.95 * ARM_LEN
             need = max(need, d)
-        if need > 0: lean[i] = min(lean[i] + need / 0.45, math.radians(40)); short = max(short, need)
+        if need > 0: lean[i] = min(lean[i] + need / 0.45, math.radians(30)); short = max(short, need)
     lean = np.convolve(np.pad(lean, 6, mode='edge'), np.ones(13) / 13, mode='valid')
     print('HOLD lean pass', it, 'max lean deg', round(math.degrees(lean.max()), 1), 'reach short (m)', round(short, 3), flush=True)
 M2, _ = hold_pass(M2, lean)
