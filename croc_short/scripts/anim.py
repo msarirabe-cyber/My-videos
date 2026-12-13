@@ -297,7 +297,7 @@ def _ax(rig, bone, want):
 H_FWD = _ax(mom, 'Head', (0, -1, 0)); H_UP = _ax(mom, 'Head', (0, 0, 1)); H_SIDE = 3 - H_FWD[0] - H_UP[0]
 E_FWD = _ax(mom, 'eye.L', (0, -1, 0))
 print('MOM AXES head fwd', H_FWD, 'up', H_UP, 'side', H_SIDE, 'eye', E_FWD, flush=True)
-MOM_STOP = Vector((1.60 + float(os.environ.get('MOMDX', '-0.25')), 1.13 + float(os.environ.get('MOMDY', '0.22'))))   # beside the croc's neck (behind its jaws), facing it (-Y)
+MOM_STOP = Vector((1.60 + float(os.environ.get('MOMDX', '-0.12')), 1.13 + float(os.environ.get('MOMDY', '0.22'))))   # beside the croc's neck (behind its jaws), facing it (-Y)
 def mom_seq():
     q = mocap.Sequence(fps=FPS)
     q.add('run_to_stop', start=0.0, end=1.75)                       # runs in
