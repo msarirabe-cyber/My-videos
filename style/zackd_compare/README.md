@@ -19,6 +19,7 @@ it does not replace them.
 | Pressure and contact | looked at + Blender: feet planted (no hovering, sinking, sliding), hands that rest on things touch them |
 | Stance and balance | looked at + Blender: centre of mass over the feet (or whatever the body rests on) when standing still |
 | Physics | looked at + Blender: falling things fall at gravity, nothing floats at rest, no body snaps; pixels: pops |
+| Common sense: real-world motion | looked at on every sheet: would it happen exactly like this in real life? cause before effect, reactions in the right direction and size, weight, gravity, balance, follow-through, people and animals reacting + Blender physics/stance + pixel pops |
 | Body pose and motion | looked at + pixels: pops |
 | Camera, framing and focus | looked at + pixels: soft/out-of-focus frames + `style/compare_reference.py` camera rhythm |
 | Composition | looked at + pixels: where the detail sits |

@@ -262,6 +262,44 @@
         "pendulum swing animation arcs timing"
       ]
     },
+    "common_sense_motion": {
+      "name": "Common sense: real-world motion",
+      "always": true,
+      "refs": [
+        "croc_01_running-pose_arm-swing_contralateral_low-angle",
+        "trapeze_02_hang_gravity_body-weight",
+        "waterslide_05_water-level_arm-in-water",
+        "croc_00_creature-behind_depth-of-field_hands-press-sand_daylight"
+      ],
+      "look_for": [
+        "Ask of every shot: would this happen exactly like this in real life? Use common sense and a basic understanding of how things move.",
+        "Cause comes before effect: the push lands, then the body moves; the hand reaches the object, then it moves.",
+        "Reactions go the right way and are the right size: hit from the front falls backward, a heavy thing is lifted slowly with effort, a light one quickly.",
+        "Gravity and balance: things fall, people catch themselves, nobody leans or stands where they would tip over.",
+        "Bodies, water and animals follow through: a stopping runner takes a step, water splashes then settles, hair and clothes swing then settle.",
+        "People notice what is happening around them and react in time (turn, flinch, step back); animals move like the real animal.",
+        "Read the Blender physics and stance results for this segment before judging."
+      ],
+      "fail_signs": [
+        "effect before its cause",
+        "reaction in the wrong direction or far too small/big",
+        "object moves with nothing touching it",
+        "heavy thing handled like it weighs nothing",
+        "nobody reacts to something they would see or hear",
+        "instant stop with no follow-through",
+        "water or animals not reacting to a body"
+      ],
+      "scripted": [
+        "pop"
+      ],
+      "youtube": [
+        "animation cause and effect timing anticipation reaction",
+        "12 principles of animation weight and follow through",
+        "how to animate believable reactions to being hit pushed",
+        "animating weight lifting heavy vs light objects",
+        "real life reference footage for animators physics"
+      ]
+    },
     "body_pose_motion": {
       "name": "Body pose and motion",
       "always": true,
