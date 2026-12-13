@@ -67,6 +67,7 @@ def croc_pose(t):
     a_head = (math.radians(7) * math.sin(t * 2 * math.pi * 1.3) * (1 - smooth(t, T_BODY - 0.3, T_BODY))
               + math.radians(6) * math.sin(t * 2 * math.pi * 1.6) * smooth(t, T_BODY + 0.2, T_BODY + 0.6) * (1 - smooth(t, T_MAD + 0.5, T_SHARP)))
     a_head *= calm
+    if a_head > 0: a_head *= 0.35          # thrashes mostly AWAY from her side (its jaw would hit her bent-over head)
     flinch = smooth(t, T_PUNCT, T_PUNCT + 0.12) * (1 - smooth(t, T_PUNCT + 0.6, T_PUNCT + 1.4))
     snap = smooth(t, T_GOUGE - 0.6, T_PUNCT - 0.1) * (1 - smooth(t, T_PUNCT + 0.2, T_PUNCT + 1.0))
     a_head += math.radians(13) * snap
@@ -880,7 +881,21 @@ def hands_on_thighs(M2, LIFT=None, EOUT=None):
             if w <= 0: continue
             th = P[i, il] - P[i, iu]; thn = th / np.linalg.norm(th)
             up_ = np.array([0, 0, 1.0]) - thn * thn[2]; up_ /= np.linalg.norm(up_)        # 'up' off the top of the thigh
-            spot = P[i, iu] + th * 0.55 + up_ * (0.128 + (LIFT[side][i] if LIFT else 0.0))  # wrist above the top of the thigh (+ measured lift)
+            lift_ = 0.128 + (LIFT[side][i] if LIFT else 0.0)
+            spot = P[i, iu] + th * 0.55 + up_ * lift_                                      # wrist above the top of the thigh (+ measured lift)
+            # the kneeling (back) leg's thigh points down: a hand there would end up behind her hip. Real people put that
+            # hand on the raised front knee too - so blend over to the other thigh, just above its knee, side by side
+            ot = 'Right' if side == 'Left' else 'Left'
+            th_o = P[i, T_.map[ot + 'Leg']] - P[i, T_.map[ot + 'UpLeg']]; thn_o = th_o / np.linalg.norm(th_o)
+            sb = smooth(-thn[2], 0.5, 0.8) * (1 - smooth(-thn_o[2], 0.5, 0.8))
+            if sb > 0:
+                up_o = np.array([0, 0, 1.0]) - thn_o * thn_o[2]; up_o /= np.linalg.norm(up_o)
+                lat_o = P[i, iu] - P[i, T_.map[ot + 'UpLeg']]; lat_o -= thn_o * lat_o.dot(thn_o) + up_o * lat_o.dot(up_o)
+                lat_o = lat_o / max(np.linalg.norm(lat_o), 1e-6)
+                spot_o = P[i, T_.map[ot + 'UpLeg']] + th_o * 0.78 + up_o * lift_ + lat_o * 0.05
+                spot = spot * (1 - sb) + spot_o * sb
+                thn = thn * (1 - sb) + thn_o * sb; thn /= np.linalg.norm(thn)
+                up_ = np.array([0, 0, 1.0]) - thn * thn[2]; up_ /= np.linalg.norm(up_)
             tg[i] = tg[i] * (1 - w) + spot * w
             # hand flat ON the thigh: fingers along the thigh towards the knee, palm down onto it
             Ll, Pl = HLOC[side]; pal = -up_; tt = np.cross(thn, pal); Lw_ = np.column_stack([thn, pal, tt])
@@ -916,7 +931,7 @@ def _hand_in_thigh(fa, fb):
         for side in ('Left', 'Right'):
             a_ = mom.matrix_world @ mom.pose.bones[side + 'UpLeg'].head; b_ = mom.matrix_world @ mom.pose.bones[side + 'Leg'].head
             ax_ = (b_ - a_).normalized(); upd = (Vector((0, 0, 1)) - ax_ * ax_.z).normalized(); lat = ax_.cross(upd)
-            st = THIGHV[side]; T = _BVH.FromPolygons(V, [pl for pl in PL if all(i in st for i in pl)])
+            st = THIGHV['Left'] | THIGHV['Right']; T = _BVH.FromPolygons(V, [pl for pl in PL if all(i in st for i in pl)])   # a hand may rest on the other (front) knee
             w = 0.0; wf = 0.0
             for i in HANDV[side]:
                 p_ = V[i]
@@ -1554,6 +1569,22 @@ if os.environ.get('CHECK'):
             if Tc: row[nm + '_in_croc'] = inside(P, Tc)
         # triangle overlaps (world space BVH, research: tree.overlap), contact pairs listed separately
         row['ovl_mom_croc'] = ovl(Tm, Tc); row['ovl_kidB_croc'] = ovl(Tk, Tc); row['ovl_kidB_mom'] = ovl(Tk, Tm)
+        if row['ovl_mom_croc'] or (row.get('mom_in_croc') or [0])[0]:
+            try:
+                from collections import Counter as _C
+                _dg = bpy.context.evaluated_depsgraph_get(); _cnt = _C()
+                for o in mom_objs:
+                    e = o.evaluated_get(_dg); m = e.to_mesh(); mw = o.matrix_world
+                    for v in list(m.vertices)[::3]:
+                        p_ = mw @ v.co; loc, nor, _, d = Tc.find_nearest(p_, 0.25)
+                        if loc is not None and 0.015 < d < 0.12 and (p_ - loc).dot(nor) < 0:
+                            gb = max(v.groups, key=lambda g: g.weight).group if len(v.groups) else -1
+                            _cnt[(o.name[:10], o.vertex_groups[gb].name if gb >= 0 and gb < len(o.vertex_groups) else '?',
+                                  min(B, key=lambda pb: ((croc.matrix_world @ ((pb.head + pb.tail) / 2)) - loc).length).name)] += 1
+                    e.to_mesh_clear()
+                print('MOMxCROC f', f, row['ovl_mom_croc'], _cnt.most_common(4), flush=True)
+            except Exception as ex:
+                print('MOMxCROC dbg error', ex, flush=True)
         if f >= HOLD_R0:      # the hug: her hands on his arms are the intended contact - check the rest of her body against him
             _hs = {i for i, n in _dom.items() if n.startswith('LeftHand') or n.startswith('RightHand')}
             Tnh, _ = _tree_from(MOM_BODY, bpy.context.evaluated_depsgraph_get(), _hs)
