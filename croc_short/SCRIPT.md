@@ -1,19 +1,19 @@
 # croc_short - "What to do if your child is getting grabbed by a crocodile"
 
 Voice: owner records it in ElevenLabs ("Alex - Goofy, Nerdy and Enthusiastic"), ~20 s.
-No gore: the croc only grabs the kid's inflatable swim ring / shorts, never skin. Cut away before any bite.
+THIS OVERRIDES CLAUDE.md section 7 'No gore' for beats 1 and 4 (owner's request 2026-12-13): kid shown inside the croc's mouth with feet sticking out, and the key shown puncturing the croc's eye. Still NO blood, no wounds on the kid, cartoon-clean; the kid is fine at the end.
 
 ## Script = THE OWNER'S RECORDED VOICE (2026-12-13, ElevenLabs Alex, "Fast paced storyteller", 15 s)
 This replaces the earlier draft. Words exactly as recorded:
 "If a crocodile is eating your child, don't go for its body - this will just get it mad. Rather, take something sharp, like your car keys, and gouge at its eyes, because this is the only part of the croc that isn't protected by its thick skin. You're welcome by the way."
 
 Beats (one visual each; exact times come from Whisper):
-1. "If a crocodile is eating your child" -> frame 0: croc already clamped on the kid's inflatable swim ring in the shallows, kid shocked, mom running in (no skin bitten, no gore)
+1. "If a crocodile is eating your child" -> frame 0: the kid is INSIDE the croc's mouth, only his legs and sneakers sticking out and kicking (owner 2026-12-13); mom running in. Cartoon gag: no blood, no teeth in skin.
 2. "don't go for its body - this will just get it mad" -> mom's fist bounces off the bony back plates, croc thrashes angrier
 3. "take something sharp, like your car keys" -> macro: mom pulls car keys from her pocket (key ring in a fist, key between thumb and index), glow outline on the keys
-4. "and gouge at its eyes" -> push in on the croc's eye, glow outline; keys jab toward it (cut away before contact)
+4. "and gouge at its eyes" -> push in on the croc's eye, glow outline; the key visibly PUNCTURES the eye (owner 2026-12-13): the key tip goes into the eye, the eyelid squeezes shut, the croc flinches. Clean/cartoon: NO blood, no fluid, no torn tissue.
 5. "the only part of the croc that isn't protected by its thick skin" -> line-follow glide along the armored back/scales up to the eye
-6. "You're welcome by the way" -> croc lets go and slides back into the water, mom hugs kid, slow push-in to the end
+6. "You're welcome by the way" -> croc spits the kid out (kid unhurt, just slimy), lets go and slides back into the water, mom hugs kid, slow push-in to the end
 
 ## Fact check
 - Back and tail are covered in bony plates (osteoderms), so hitting the body does little; the eyes are the most vulnerable spot (survival guides, survivor accounts). Owner's line.
