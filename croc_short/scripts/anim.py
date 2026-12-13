@@ -312,6 +312,10 @@ q = mom_seq()
 _, loc_, root_, marks = q.build()
 print('MOM MARKS (s):', [(round(a / FPS, 2), round(b / FPS, 2)) for a, b in marks], 'len', len(loc_) / FPS, flush=True)
 resM = mocap.apply(mom, q, start_frame=1, at=(MOM_STOP.x, MOM_STOP.y + 3.2), heading=0)
+if os.environ.get('RAWDBG'):
+    _P = mocap.target_fk(resM.T, resM.M, resM.hips)
+    for _s in ('Left', 'Right'): print('RAW', _s, [(i + 1, round(float(_P[i, resM.T.map[_s + 'Foot'], 1]), 2), round(float(_P[i, resM.T.map[_s + 'Foot'], 2]), 2)) for i in range(0, 40)], flush=True)
+    print('RAW hips', [(i + 1, round(float(resM.hips[i][1]), 2)) for i in range(0, 40, 2)], flush=True); sys.exit(0)
 # shift so she stops at MOM_STOP when the pounding starts
 fs = int(marks[1][0] + 10)
 d = Vector((MOM_STOP.x - resM.hips[fs][0], MOM_STOP.y - resM.hips[fs][1]))
@@ -519,7 +523,7 @@ def balance_hips(T, M, hips, a, b):
     med = {s_: np.median(anks[s_][a + 15:b - 15, :2], axis=0) for s_ in anks}
     far = np.array([any(np.linalg.norm(anks[s_][f, :2] - med[s_]) > 0.06 for s_ in anks) for f in range(len(M))])
     for f in range(a + 40, b - 15):                                # a real step = the foot stays away (a pedal tap comes back)
-        if far[f:f + 15].all(): b = f; _BAL_CUT[0] = f; break
+        if f + 45 <= b and far[f:f + 45].all(): b = f; _BAL_CUT[0] = f; break      # (the idle clip's feet stand a little elsewhere: hers stay put)
     ok_ = [f for f in range(a + 15, b - 15) if all(np.linalg.norm(anks[s_][f, :2] - med[s_]) < 0.03 for s_ in anks)]
     # flattest frame: heel and ball of each foot at the same height above their rest heights (whole sole down)
     fl_ = [sum(abs((P0[f, T.map[s_ + 'Foot'], 2] - _REST[s_][0]) - (P0[f, T.map[s_ + 'ToeBase'], 2] - _REST[s_][1])) for s_ in anks) for f in ok_]
@@ -546,7 +550,8 @@ def balance_hips(T, M, hips, a, b):
         lo_ = np.array([az[max(0, f - 20):f + 21].min() for f in range(len(az))])
         air = az > lo_ + 0.025                                   # lifted (a low shuffle of the clip is not a step: the foot stays put)
         wv = np.zeros(len(M)); wv[a:b] = 1.0
-        for d_, st_, NS in ((1, b, 2), (-1, a - 1, 3)):           # after the window / before it
+        for d_, st_, NS in ((1, b, 1), (-1, a - 1, 1)):           # after the window / before it
+            if d_ < 0: air = sp > 0.8                            # the run in: a foot on the mud is the one that is not moving (its height still changes in the run clip)
             f = st_
             while 0 <= f < len(M) and not air[f]: wv[f] = 1.0; f += d_     # still standing on the locked spot
             # common sense: the offset to the locked spot is shared out over the last few steps (each step a little
@@ -562,7 +567,9 @@ def balance_hips(T, M, hips, a, b):
                 for g_ in frs:
                     if isair: c += 1; w_ = 1 - smooth(c, 0, Ls + 1)
                     wv[g_] = w_
+            air = az > lo_ + 0.025
         WV[s_] = wv
+        if os.environ.get('RUNDBG'): print('RUNDBG wv', s_, np.round(wv[:26], 2).tolist(), 'air', ''.join('A' if x else '.' for x in (sp > 0.8)[:26]), flush=True)
         print('BALANCE', s_, 'lock frames', int(np.argmax(wv > 0)) + 1, '-', int(len(wv) - np.argmax(wv[::-1] > 0)), flush=True)
         for f in range(len(M)):
             w = wv[f]
@@ -694,14 +701,21 @@ if os.environ.get('MOMDBG'):
     print('MOMDBG pre-balance R', [(i + 1, round(float(_P[i, resM.T.map['RightFoot'], 0]), 2), round(float(_P[i, resM.T.map['RightFoot'], 2]), 3)) for i in range(316, 336, 2)], flush=True)
     print('MOMDBG pre-balance L', [(i + 1, round(float(_P[i, resM.T.map['LeftFoot'], 0]), 2), round(float(_P[i, resM.T.map['LeftFoot'], 2]), 3)) for i in range(316, 336, 2)], flush=True)
 _BAL_CUT = [None]
+def _rundbg(tag):
+    if not os.environ.get('RUNDBG'): return
+    _P = mocap.target_fk(resM.T, resM.M, resM.hips)
+    print('RUNDBG', tag, 'L', [round(float(_P[i, resM.T.map['LeftFoot'], 1]), 2) for i in range(0, 26)], 'R', [round(float(_P[i, resM.T.map['RightFoot'], 1]), 2) for i in range(0, 26)], flush=True)
+_rundbg('pre-balance')
 resM.M, resM.hips = balance_hips(resM.T, resM.M, resM.hips, _ba - 6, _bb)
-if _BAL_CUT[0] is not None and _BAL_CUT[0] < _bb - 20:              # she took a step while working: balance the new stance too
-    resM.M, resM.hips = balance_hips(resM.T, resM.M, resM.hips, _BAL_CUT[0] - 4, _bb)
+_rundbg('post-balance')
 # common sense (Zack D foot scan): walking to the kid her standing foot never skates; a step lifts clear of the mud
 _kst = int(marks[5][0]) + int(1.1 * FPS) - 16
 resM.M = kid_plant(resM.T, resM.M, resM.hips, rng=(_bb - 30, _kst + 8), lift=0.05, label='MOM', maxcreep=0.30, lockat='start', fwdpole=True)
 # the run in: each footfall stays where it lands (the run clip's stance foot creeps a little on her size)
-resM.M = kid_plant(resM.T, resM.M, resM.hips, rng=(1, _ba + 8), lift=0.0, label='MOMRUN', maxcreep=0.30, lockat='start', fwdpole=True)
+# (the run's own footfalls already stay put within 1-2 cm: no extra run plant - it held a foot back and made it leap)
+_rundbg('post-MOMRUN')
+_rundbg('post-runplant')
+if os.environ.get('RUNDBG'): sys.exit(0)
 # then she goes down on one knee from where she stands (after the feet are planted: the kneel starts from the planted feet)
 _kdbg('before kneel')
 resM.M, resM.hips = true_kneel(resM.T, resM.M, resM.hips, marks)
@@ -709,7 +723,7 @@ if os.environ.get('MOMDBG'):
     _P = mocap.target_fk(resM.T, resM.M, resM.hips)
     for s_ in ('Left', 'Right'):
         an = _P[:, resM.T.map[s_ + 'Foot']]
-        print('MOMDBG', s_, [(i + 1, round(float(an[i, 0]), 2), round(float(an[i, 1]), 2), round(float(an[i, 2]), 3)) for i in list(range(0, 60, 2)) + list(range(330, 380, 3))], flush=True)
+        print('MOMDBG', s_, [(i + 1, round(float(an[i, 0]), 2), round(float(an[i, 1]), 2), round(float(an[i, 2]), 3)) for i in list(range(0, 40, 1)) + list(range(330, 380, 3))], flush=True)
         u_ = _P[:, resM.T.map[s_ + 'Leg']] - _P[:, resM.T.map[s_ + 'UpLeg']]; v_ = _P[:, resM.T.map[s_ + 'Foot']] - _P[:, resM.T.map[s_ + 'Leg']]
         kn_ = np.degrees(np.arccos(np.clip((u_ * v_).sum(-1) / np.linalg.norm(u_, axis=-1) / np.linalg.norm(v_, axis=-1), -1, 1)))
         print('MOMDBG legpts', s_, [(i + 1, np.round(_P[i, resM.T.map[s_ + 'UpLeg']], 2).tolist(), np.round(_P[i, resM.T.map[s_ + 'Leg']], 2).tolist()) for i in (328, 330, 333, 336)], flush=True)
