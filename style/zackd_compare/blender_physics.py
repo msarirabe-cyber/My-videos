@@ -208,6 +208,35 @@ def centre_of_mass(co, tris):
     return ((a + b + c) / 3 * area[:, None]).sum(0) / (area.sum() + 1e-12)
 
 
+SEG_MASS = (  # share of body mass per segment (Dempster / Winter), matched on the bone name
+    (("head",), 0.081), (("neck",), 0.0), (("spine", "chest", "abdomen", "torso"), 0.355), (("hips", "pelvis"), 0.142),
+    (("forearm", "lowerarm"), 0.016), (("hand",), 0.006), (("upperarm", "uparm", "arm"), 0.028),
+    (("upleg", "thigh", "upperleg"), 0.100), (("shin", "calf", "lowerleg", "leg"), 0.0465), (("foot",), 0.0145))
+
+
+def bone_com(arm):
+    """centre of mass from the skeleton: each body segment at its middle, weighted by its real share of the mass.
+    (The mesh is clothes + hair + a dense face, so a surface/volume centre sits too far forward.)
+    None if the rig is not recognisably human."""
+    pts, ws, seen = [], [], set()
+    for pb in arm.pose.bones:
+        n = re.sub(r"[^a-z]", "", pb.name.lower())
+        if any(x in n for x in ("finger", "thumb", "index", "middle", "ring", "pinky", "toe", "eye", "jaw", "twist", "nub", "end", "ik", "pole")):
+            continue
+        n = re.sub(r"^(bip\d*|mixamorig|def|org)", "", n); n = re.sub(r"(left|right|l|r)$", "", n); n = re.sub(r"^(left|right|l|r)", "", n)
+        n = re.sub(r"\d+$", "", n)
+        for keys, w in SEG_MASS:
+            if any(n == k or n.endswith(k) for k in keys):
+                if w > 0:
+                    M = arm.matrix_world
+                    pts.append(np.array((M @ pb.head + M @ pb.tail) / 2)); ws.append(w)
+                    seen.add(keys[0])
+                break
+    if not {"head", "upleg", "foot", "hand"} <= seen or len(ws) < 10:
+        return None
+    ws = np.array(ws); return (np.array(pts) * ws[:, None]).sum(0) / ws.sum()
+
+
 def bbox_world(o):
     M = o.matrix_world
     pts = np.array([list(M @ Vector(c)) for c in o.bound_box])
@@ -338,6 +367,8 @@ def key_values(face_meshes):
     for m in face_meshes:
         for kb in m.data.shape_keys.key_blocks[1:]:
             n = re.sub(r"[^a-z]", "", kb.name.lower())
+            n = re.sub(r"^ak(?=[a-z])", "", n) if re.match(r"(?i)^ak_?\d", kb.name) else n      # Rocketbox 'AK_21_EyeWideLeft'
+            n = re.sub(r"(left|right)$", "", n)                                                 # one value per key, either side
             for base in EXPRESSIVE:
                 if n.startswith(base) or n.endswith(base):
                     vals[base] = max(vals.get(base, 0.0), float(kb.value) if not kb.mute else 0.0)
@@ -368,7 +399,9 @@ for fi, f in enumerate(FRAMES):
     for c in chars:
         T = track[c["name"]]
         co, tris = world_verts(c["body"], dg)
-        com = centre_of_mass(co, tris)
+        com = bone_com(c["arm"])
+        if com is None:
+            com = centre_of_mass(co, tris)
         T["com"].append(com)
         skip = {m.name for m in c["meshes"]}
         support_pts, feet_contact = [], False
@@ -385,7 +418,7 @@ for fi, f in enumerate(FRAMES):
                 T["foot"][s].append(None)
                 continue
             h = float(pts[:, 2].min() - gz)
-            T["foot"][s].append((cen.copy(), h))
+            T["foot"][s].append((cen.copy(), h, {int(i): co[i].copy() for i in fv[pts[:, 2] <= gz + 0.01]}))
             if -FEET <= h <= FEET:
                 feet_contact = True
                 support_pts += list(pts[pts[:, 2] <= gz + 0.02][:, :2])
@@ -450,6 +483,8 @@ for fi, f in enumerate(FRAMES):
         a, b = bbox_world(o)
         prop_track[o.name].append({"pos": np.array(ev.matrix_world.translation), "bottom": float(a[2]),
                                    "center": (a + b) / 2, "held": bool(hb)})
+        if o.hide_render:
+            continue                      # not rendered on this frame (e.g. keys still in the pocket): nothing to judge
         for arm, bone in hb:
             c = next((x for x in chars if x["arm"] == arm), None)
             if c is None:
@@ -530,8 +565,11 @@ for c in chars:
         for i in range(1, len(seq)):
             if seq[i] is None or seq[i - 1] is None:
                 continue
-            (p0, h0), (p1, h1) = seq[i - 1], seq[i]
+            (p0, h0, g0), (p1, h1, g1) = seq[i - 1], seq[i]
             v = np.linalg.norm(p1[:2] - p0[:2]) / dt
+            common = set(g0) & set(g1)
+            if common:                    # a foot rolling heel -> toe moves its low part, not the skin on the ground
+                v = min(np.linalg.norm(g1[k][:2] - g0[k][:2]) for k in common) / dt
             vz = abs(p1[2] - p0[2]) / dt
             if FEET < h1 <= 0.04 and vz < 0.02 and v < 0.05:
                 issue("pressure_contact", "fail", f"hover-{c['name']}-{s}", FRAMES[i], f"{c['name']} {s} foot hovers {h1 * 100:.1f} cm above the ground while standing (should be planted)", h1)
