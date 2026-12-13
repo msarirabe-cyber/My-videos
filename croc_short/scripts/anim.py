@@ -961,12 +961,19 @@ def _parity_in(T, p_, dirs):
         if n % 2 == 0: return False
     return True
 _DIRS = (Vector((0, 0, 1)), Vector((0.6, 0.8, 0)), Vector((-0.8, 0.6, 0)))
-def _need(T, pts, margin=0.003):
-    """push needed to get pts out of T (+ margin): (amount, direction)"""
+def _need(T, pts, margin=0.003, open_mesh=False):
+    """push needed to get pts out of T (+ margin): (amount, direction). open_mesh: inside = behind the nearest face (croc skin is not closed)"""
     best = 0.0; dsum = Vector()
     for p_ in pts:
         loc, nrm, _, d = T.find_nearest(p_, 0.3)
         if loc is None: continue
+        if open_mesh:
+            if (p_ - loc).dot(nrm) < 0: need = d + margin; dv = nrm
+            elif d < margin: need = margin - d; dv = nrm
+            else: continue
+            if need > best: best = need
+            dsum += dv * need
+            continue
         if d < 0.03 and _parity_in(T, p_, _DIRS): need = d + margin; dv = (loc - p_).normalized() if d > 1e-6 else nrm
         elif d < margin: need = margin - d; dv = (p_ - loc).normalized() if d > 1e-6 else nrm
         elif d >= 0.03 and _parity_in(T, p_, _DIRS): need = d + margin; dv = (loc - p_).normalized()
@@ -989,7 +996,7 @@ def _measure_fit(frames):
             hp = [V[i] for i in HANDONLY[side]] + [V[i] for i in FOREV[side][len(FOREV[side]) // 2:]]
             if side == 'Right': hp = hp + KW
             a1, d1 = _need(Tth, hp) if f < _fa - 4 else (0.0, Vector())   # hand / keys / lower forearm vs her thigh (kneeling: done above)
-            a2, d2 = (_need(Tc_, [V[i] for i in HANDONLY[side]] + ([] if f in stab else KW)) if Tc_ else (0.0, Vector()))   # fists stop ON the croc
+            a2, d2 = (_need(Tc_, [V[i] for i in HANDONLY[side]] + [V[i] for i in FOREV[side]] + ([] if f in stab else KW), open_mesh=True) if Tc_ else (0.0, Vector()))   # fists / forearms stop ON the croc
             a, d = (a1, d1) if a1 >= a2 else (a2, d2)
             if a > 0: W[side][f] = np.array(d * a)
             a3, d3 = _need(Tt, [V[i] for i in FOREV[side]])             # forearm vs her torso: swing the elbow out to her SIDE (never behind her)
