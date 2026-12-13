@@ -534,7 +534,7 @@ def _depths(points, T):
     for p_ in points:
         loc, nrm, _, d = T.find_nearest(p_, 0.2)
         if loc is None: continue
-        if (p_ - loc).dot(nrm) < 0 and d > 0.002:
+        if (p_ - loc).dot(nrm) < 0 and 0.002 < d < 0.05:    # deeper than 5 cm = the nearest face is an inner shell (eyes, hair): not a real hit
             if d > worst: worst = d
             nsum += nrm * d
     return worst, nsum
@@ -627,6 +627,20 @@ for side, ks in (('Left', 'Right'), ('Right', 'Left')):
     Mb = _kb(ks + 'Arm').inverted()
     GRIPLOCK[side] = (ks + 'Arm', Mb @ Sp, (Mb.to_3x3() @ nS).normalized(), (Mb.to_3x3() @ ax_).normalized())
     print('HOLD spot', side, 'on kid', ks, 'Sp', tuple(round(v, 3) for v in Sp), flush=True)
+def _seg_dist(p, a0, a1):
+    d = a1 - a0; t = max(0.0, min(1.0, (p - a0).dot(d) / max(d.length_squared, 1e-9)))
+    return (p - (a0 + d * t)).length
+HOLD_R = {}
+for side, ks in (('Left', 'Right'), ('Right', 'Left')):
+    sc.frame_set(HOLD_C)
+    a0 = kidB.matrix_world @ kidB.pose.bones[ks + 'Arm'].head; a1 = kidB.matrix_world @ kidB.pose.bones[ks + 'ForeArm'].head
+    HOLD_R[side] = _seg_dist(_kb(GRIPLOCK[side][0]) @ GRIPLOCK[side][1], a0, a1)
+print('HOLD arm radius (outer sleeve) cm', {k: round(v * 100, 2) for k, v in HOLD_R.items()}, flush=True)
+def arm_cap(side, f=None):
+    ks = 'Right' if side == 'Left' else 'Left'
+    if f is not None: sc.frame_set(f)
+    return (kidB.matrix_world @ kidB.pose.bones[ks + 'Arm'].head, kidB.matrix_world @ kidB.pose.bones[ks + 'ForeArm'].head, HOLD_R[side])
+def cap_d(p, cap): return _seg_dist(p, cap[0], cap[1]) - cap[2]
 def lock_target(side, f):
     bn, Sl, nl, al = GRIPLOCK[side]
     sc.frame_set(f); Mb = _kb(bn)
@@ -684,9 +698,9 @@ write_mom(M2)
 # palm ON his arm: measure the palm-to-arm vector in the scene every 3rd frame, add it to the wrist target, repeat
 def _palm_vec(side, f, TKf):
     h = mom.matrix_world @ mom.pose.bones[side + 'Hand'].head; Rb = (mom.matrix_world @ mom.pose.bones[side + 'Hand'].matrix).to_3x3().normalized()
-    p = h + Rb @ Vector(HLOC[side][1]); loc, nrm, _, d = TKf.find_nearest(p, 0.4)
-    if loc is None: return np.zeros(3), 0.4
-    return np.array(loc + nrm * 0.002 - p), (d if (p - loc).dot(nrm) >= 0 else -d)
+    p = h + Rb @ Vector(HLOC[side][1]); Sp_, nS_, _ = LOCK[side][f]
+    tgt_ = Sp_ + nS_ * 0.003
+    return np.array(tgt_ - p), cap_d(p, arm_cap(side)) - 0.003
 for it in range(4):
     smp = list(range(HOLD_C, N + 1, 3)) + [N]; worst = 0.0
     vec = {'Left': {}, 'Right': {}}
@@ -708,8 +722,8 @@ def palm_gap(side, f):
     sc.frame_set(f); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
     TKf, _ = _tree_from(kidB_m[0], dg)
     h = mom.matrix_world @ mom.pose.bones[side + 'Hand'].head; Rb = (mom.matrix_world @ mom.pose.bones[side + 'Hand'].matrix).to_3x3().normalized()
-    p = h + Rb @ Vector(HLOC[side][1]); loc, nrm, _, d = TKf.find_nearest(p, 0.3)
-    return (d if (p - loc).dot(nrm) >= 0 else -d) if loc is not None else 0.3
+    p = h + Rb @ Vector(HLOC[side][1])
+    return cap_d(p, arm_cap(side))
 # ---- fingers: close each until it touches his arm (binary search, no overlap), every 4th frame, interpolated
 FVL = {s_: KG.finger_vertices(MOM_BODY, s_) for s_ in ('Left', 'Right')}
 def finger_close(f):
@@ -726,10 +740,9 @@ def finger_close(f):
                     if pb: pb.rotation_mode = 'QUATERNION'; pb.rotation_quaternion = Quaternion(CURL[pb.name], math.radians(ang * mid))
                 bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
                 e = MOM_BODY.evaluated_get(dg); m = e.to_mesh(); mw = MOM_BODY.matrix_world
-                ins = False
+                ins = False; cap = arm_cap(side)
                 for vi in FVL[side][Fg][::2]:
-                    p = mw @ m.vertices[vi].co; loc, nrm, _, d = TKf.find_nearest(p, 0.05)
-                    if loc is not None and (p - loc).dot(nrm) < 0 and d > 0.0005: ins = True; break
+                    if cap_d(mw @ m.vertices[vi].co, cap) < -0.0005: ins = True; break
                 e.to_mesh_clear()
                 if ins: hi = mid
                 else: lo = mid
@@ -995,7 +1008,7 @@ if os.environ.get('CHECK'):
             if nm_.startswith(pref): GRP.setdefault(gname, set()).add(v.index)
     SELF_PAIRS = (('l_hand', 'l_thigh'), ('r_hand', 'r_thigh'), ('l_thigh', 'r_thigh'), ('l_forearm', 'torso'), ('r_forearm', 'torso'),
                   ('l_hand', 'r_hand'))
-    croc_prev = None; croc_static = []
+    croc_prev = None; croc_static = []; HK0 = {}
     sc.frame_set(1); rep['heights_m'] = {'mom_rest': 1.70, 'kidB': 0.82}
     for f in range(1, N + 1, EVERY):
         sc.frame_set(f); bpy.context.view_layer.update(); row = {'f': f}
@@ -1062,20 +1075,15 @@ if os.environ.get('CHECK'):
             e = MOM_BODY.evaluated_get(dg); m = e.to_mesh(); mw = MOM_BODY.matrix_world
             for side in ('Left', 'Right'):
                 h = mom.matrix_world @ mom.pose.bones[side + 'Hand'].head; Rb = (mom.matrix_world @ mom.pose.bones[side + 'Hand'].matrix).to_3x3().normalized()
-                pp = h + Rb @ Vector(HLOC[side][1]); loc, nrm, _, d = TKf.find_nearest(pp, 0.3)
-                gap[side[0] + '_palm'] = round((d if (pp - loc).dot(nrm) >= 0 else 0.0) * 100, 2) if loc is not None else 30.0
+                pp = h + Rb @ Vector(HLOC[side][1]); cap = arm_cap(side)
+                gap[side[0] + '_palm'] = round(max(0.0, cap_d(pp, cap)) * 100, 2)
                 for Fg in ('Index', 'Middle', 'Ring', 'Pinky', 'Thumb'):
-                    ids = FVL[side][Fg]
-                    ds = []; dmax = 0.0
-                    for vi in ids[::2]:
-                        p_ = mw @ m.vertices[vi].co; loc, nrm, _, d = TKf.find_nearest(p_, 0.3)
-                        if loc is None: continue
-                        if (p_ - loc).dot(nrm) < 0: dmax = max(dmax, d); ds.append(0.0)
-                        else: ds.append(d)
-                    gap[side[0] + '_' + Fg] = round(min(ds) * 100, 2) if ds else 30.0
-                    pen[side[0] + '_' + Fg] = round(dmax * 1000, 1)
+                    dd = [cap_d(mw @ m.vertices[vi].co, cap) for vi in FVL[side][Fg][::2]]
+                    gap[side[0] + '_' + Fg] = round(max(0.0, min(dd)) * 100, 2)
+                    pen[side[0] + '_' + Fg] = round(max(0.0, -min(dd)) * 1000, 1)
                 bn = GRIPLOCK[side][0]
-                rep.setdefault('hk_palm_local', {}).setdefault(side, []).append(list(_kb(bn).inverted() @ pp))
+                HK0.setdefault(side, _kb(bn).inverted() @ pp)
+                rep.setdefault('hk_slide', {}).setdefault(side, []).append(round((_kb(bn) @ HK0[side] - pp).length * 100, 2))
             e.to_mesh_clear()
             row['hk_gap_cm'] = gap; row['hk_pen_mm'] = pen
         # face: summed shape-key values (research E4: the face must change between beats)
@@ -1087,9 +1095,8 @@ if os.environ.get('CHECK'):
                                                    (T_REL + 0.3, 'concern'), (T_WELCOME, 'relief'), (DUR - 0.3, 'smile'))}
     rep['face_beats'] = {'%.2f' % t: n for t, n in ((0.0, 'fear'), (T_BODY, 'effort'), (T_MAD + 0.1, 'effort+worry'), (5.2, 'worry'),
                           (T_SHARP, 'determined'), (T_GOUGE, 'strike'), (T_REL + 0.1, 'concern'), (T_THICK, 'concern->relief'), (T_WELCOME, 'relief smile'))}
-    if 'hk_palm_local' in rep:
-        rep['hk_slide_cm'] = {s_: round(float(max(np.linalg.norm(np.array(v) - np.array(v[0]), axis=1))) * 100, 2) for s_, v in rep['hk_palm_local'].items()}
-        del rep['hk_palm_local']
+    if 'hk_slide' in rep:
+        rep['hk_slide_cm'] = {s_: max(v) for s_, v in rep['hk_slide'].items()}; del rep['hk_slide']
     rep['frames'] = rows
     _json.dump(rep, open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'qa_scan.json'), 'w'), indent=1, default=str)
     print('CHECK written', flush=True); sys.stdout.flush(); os._exit(0)
