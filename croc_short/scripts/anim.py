@@ -269,7 +269,7 @@ def write_mom(M2):
     mom.animation_data.action = actM
     if 'fist_all' in globals(): fist_all()        # finger grip keys live in the same action
     try:
-        upright(mom)
+        upright(mom, bones=("Spine1", "Spine2", "Neck", "Head"))   # not "Spine": the thighs hang off it in this rig
     except Exception as ex:
         print('upright', ex)
 
@@ -309,7 +309,7 @@ sc.frame_set(N); bpy.context.view_layer.update()
 Lh = mom.matrix_world @ mom.pose.bones['LeftUpLeg'].head; Rh = mom.matrix_world @ mom.pose.bones['RightUpLeg'].head
 fvec = (Lh - Rh).cross(Vector((0, 0, 1))); fvec.z = 0; fvec.normalize()
 MOM_END = ((Lh + Rh) / 2).xy
-KID_AT = MOM_END + fvec.xy * 0.66
+KID_AT = MOM_END + fvec.xy * float(os.environ.get("KIDGAP", "0.78"))   # far enough that her walk-in never goes through him
 KID_HEAD = math.degrees(math.atan2(-fvec.x, fvec.y))      # kid faces mom (direction -fvec): heading = atan2(dx, -dy)
 print('MOM END', MOM_END, 'facing', fvec, 'KID_AT', KID_AT, flush=True)
 seqB = mocap.Sequence(fps=FPS)
@@ -492,13 +492,82 @@ def key_tip_world(f):
     sc.frame_set(f); bpy.context.view_layer.update()
     return keys.matrix_world @ KEY_TIP_L
 eye = eye_world(F(T_PUNCT))
-for it in range(4):                                     # the posture clean-up in write_mom moves the shoulder a little: correct in the scene
+for it in range(7):                                     # the posture clean-up in write_mom moves the shoulder a little: correct in the scene
     M2, g = solve(resM.M, tgt0, BEND, eye_off)
     write_mom(M2)
     r = np.array(eye - key_tip_world(F(T_PUNCT)))
     print('STAB pass', it, 'scene tip-eye gap (m)', round(float(np.linalg.norm(r)), 3), flush=True)
     if np.linalg.norm(r) < 0.012: break
     eye_off = eye_off + r
+# ---- nothing goes through anything (arms): hands, forearms and the held keys vs her own body, her other hand, the croc, the kid.
+# Each frame: find arm points INSIDE an obstacle (nearest surface normal test), push that wrist out by the depth (+2 mm, so it
+# RESTS on the surface), smooth the pushes over neighbouring frames (no pops), arm IK, repeat.
+from mathutils.bvhtree import BVHTree as _BVH
+_vgm = {g.index: g.name for g in MOM_BODY.vertex_groups}
+_dom = {v.index: _vgm.get(max(v.groups, key=lambda x: x.weight).group, '') for v in MOM_BODY.data.vertices if v.groups}
+ARMV = {s_: [i for i, n in _dom.items() if n.startswith(s_ + 'Hand') or n.startswith(s_ + 'ForeArm')] for s_ in ('Left', 'Right')}
+ARMSET = {s_: set(v) | {i for i, n in _dom.items() if n.startswith(s_ + 'Arm')} for s_, v in ARMV.items()}   # upper arm too: the elbow crease is not a collision
+il_ = T_.map['LeftHand']
+def _tree_from(ob, dg, skip=None):
+    e = ob.evaluated_get(dg); m = e.to_mesh(); mw = ob.matrix_world
+    V = [mw @ v.co for v in m.vertices]; PL = [list(pl.vertices) for pl in m.polygons]; e.to_mesh_clear()
+    if skip is not None: PL = [pl for pl in PL if not any(i in skip for i in pl)]
+    return (_BVH.FromPolygons(V, PL) if PL else None), V
+def _depths(points, T):
+    worst = 0.0; nsum = Vector()
+    if T is None: return 0.0, nsum
+    for p_ in points:
+        loc, nrm, _, d = T.find_nearest(p_, 0.2)
+        if loc is None: continue
+        if (p_ - loc).dot(nrm) < 0 and d > 0.002:
+            if d > worst: worst = d
+            nsum += nrm * d
+    return worst, nsum
+def clearance(M2, passes=5):
+    Pk = mocap.target_fk(T_, M2, resM.hips)
+    tg = {'Right': Pk[:, ih].copy(), 'Left': Pk[:, il_].copy()}
+    stab = set(range(f_in - 2, f_out + 3))
+    for it in range(passes):
+        L_ = len(tg['Right']); push = {'Right': np.zeros((L_, 3)), 'Left': np.zeros((L_, 3))}; nbad = 0; worst_all = 0.0
+        for f in range(1, N + 1):
+            sc.frame_set(f); dg = bpy.context.evaluated_depsgraph_get()
+            keys_on = not keys.hide_render
+            Tc_, _ = _tree_from(croc_m[0], dg) if not croc_m[0].hide_render else (None, None)
+            Tkb_, _ = _tree_from(kidB_m[0], dg) if not kidB_m[0].hide_render else (None, None)
+            Tkeys_, KW = _tree_from(keys, dg) if keys_on else (None, [])
+            e = MOM_BODY.evaluated_get(dg); m = e.to_mesh(); mw = MOM_BODY.matrix_world
+            V = [mw @ v.co for v in m.vertices]; PL = [list(pl.vertices) for pl in m.polygons]; e.to_mesh_clear()
+            for side in ('Right', 'Left'):
+                other = [pl for pl in PL if not any(i in ARMSET[side] for i in pl)]
+                Tb_ = _BVH.FromPolygons(V, other)
+                el_ = mom.matrix_world @ mom.pose.bones[side + 'ForeArm'].head; wr_ = mom.matrix_world @ mom.pose.bones[side + 'Hand'].head
+                lim_ = 0.45 * (wr_ - el_).length
+                pts = [V[i] for i in ARMV[side][::2] if (V[i] - el_).length > lim_]   # skip the elbow end of the forearm
+                if side == 'Right' and keys_on: pts += KW[::4]
+                w0, n0 = _depths(pts, Tb_)                                   # her own body (incl. the other hand)
+                w1, n1 = _depths(pts, Tc_) if f not in stab else (0.0, Vector())   # the croc (the stab itself is the one allowed contact)
+                w2, n2 = _depths(pts, Tkb_)                                  # the kid
+                w3, n3 = (_depths(pts, Tkeys_) if side == 'Left' else (0.0, Vector()))   # left hand vs the keys
+                w = max(w0, w1, w2, w3); n_ = n0 + n1 + n2 + n3
+                if w > 0 and n_.length > 0:
+                    push[side][f - 1] = np.array(n_.normalized() * min(w + 0.002, 0.04)); nbad += 1; worst_all = max(worst_all, w)
+        print('CLEARANCE pass', it, 'arm-frames inside something', nbad, 'worst cm', round(worst_all * 100, 1), flush=True)
+        if nbad == 0: break
+        ker = np.array([0.35, 0.7, 1.0, 0.7, 0.35])
+        for side in ('Right', 'Left'):
+            P_ = push[side]; sm = np.zeros_like(P_)
+            for i in range(N):
+                for k, wk in zip(range(-2, 3), ker):
+                    j = i + k
+                    if 0 <= j < N and j < L_ and np.linalg.norm(P_[j]) * wk > np.linalg.norm(sm[i]):
+                        sm[i] = P_[j] * wk if k else P_[j]
+            tg[side] += sm
+        for _ in range(3):
+            M2 = arm_ik_twist(T_, M2, resM.hips, 'Right', tg['Right'])
+            M2 = arm_ik_twist(T_, M2, resM.hips, 'Left', tg['Left'])
+        write_mom(M2)
+    return M2
+M2 = clearance(M2, passes=int(os.environ.get('CLRPASS', '6')))
 P2 = mocap.target_fk(T_, M2, resM.hips); fh = F(T_PUNCT) - 1
 print('STAB reach: wrist target vs got (m)', round(float(np.linalg.norm(P2[fh, ih] - tgt[fh])), 3), 'shoulder->target', round(float(np.linalg.norm(tgt[fh] - P2[fh, ish])), 3),
       'arm len', round(float(np.linalg.norm(P2[fh, T_.map['RightForeArm']] - P2[fh, ish]) + np.linalg.norm(P2[fh, ih] - P2[fh, T_.map['RightForeArm']])), 3), flush=True)
