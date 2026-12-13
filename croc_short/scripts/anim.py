@@ -85,8 +85,8 @@ def croc_pose(t):
     # retreat into the river after letting go: backs off, turns, sinks
     r = smooth(t, T_PUNCT + 0.9, T_PUNCT + 4.6)
     yaw = math.radians(-28) * r
-    lift = 0.045 * min(max((j - 0.32) / 0.68, 0), 1)          # open jaw would dig into the mud: lift the head end
-    croc.matrix_world = Matrix.Translation(Vector((-0.9 * r, -2.3 * r, lift - 0.55 * smooth(t, T_PUNCT + 2.0, T_PUNCT + 5.0)))) @ \
+    lift = 0.012 * min(max((j - 0.32) / 0.68, 0), 1)          # open jaw would dig into the mud: lift the head end
+    croc.matrix_world = Matrix.Translation(Vector((-0.9 * r, -2.3 * r, lift - 0.55 * smooth(t, T_PUNCT + 2.5, T_PUNCT + 5.2)))) @ \
         Matrix.Translation(CROC0) @ Matrix.Rotation(yaw, 4, 'Z') @ Matrix.Translation(-CROC0) @ cmw0
 
 def key_croc():
@@ -435,6 +435,11 @@ def fist_all():
             put_fist(f, w, side)
     for (side, f), ww in sorted(globals().get('HOLD_W', {}).items(), key=lambda x: x[0][1]):
         put_fist(f, 1.0, side, ww)      # the hug: fingers closed on the kid's arms
+        lift = globals().get('THUMB_LIFT', {}).get((side, f))
+        pb1 = mom.pose.bones.get(f"{side}HandThumb1")
+        if pb1 is not None:
+            if lift: pb1.rotation_quaternion = Quaternion(lift[0], math.radians(lift[1])) @ pb1.rotation_quaternion
+            pb1.keyframe_insert('rotation_quaternion', frame=f, group='grip')
 # ---- grip: ice-pick hold, fitted on the hand (keygrip.py): keys against the palm, each finger closed until it touches (0-3 mm, no overlap)
 _act = mom.animation_data.action; mom.animation_data.action = None
 for pb in mom.pose.bones: pb.matrix_basis.identity()
@@ -555,17 +560,18 @@ def _tree_from(ob, dg, skip=None):
     V = [mw @ v.co for v in m.vertices]; PL = [list(pl.vertices) for pl in m.polygons]; e.to_mesh_clear()
     if skip is not None: PL = [pl for pl in PL if not any(i in skip for i in pl)]
     return (_BVH.FromPolygons(V, PL) if PL else None), V
-def _depths(points, T):
+def _depths(points, T, dmax=0.05):
     worst = 0.0; nsum = Vector()
     if T is None: return 0.0, nsum
     for p_ in points:
         loc, nrm, _, d = T.find_nearest(p_, 0.2)
         if loc is None: continue
-        if (p_ - loc).dot(nrm) < 0 and 0.002 < d < 0.05:    # deeper than 5 cm = the nearest face is an inner shell (eyes, hair): not a real hit
+        if (p_ - loc).dot(nrm) < 0 and 0.002 < d < dmax:    # deeper than 5 cm = the nearest face is an inner shell (eyes, hair): not a real hit
             if d > worst: worst = d
             nsum += nrm * d
     return worst, nsum
 EPOLE = {}
+UPV = {s_: [i for i, n in _dom.items() if n.startswith(s_ + 'Arm')] for s_ in ('Left', 'Right')}
 ELBV = {s_: [i for i, n in _dom.items() if n.startswith(s_ + 'ForeArm')] for s_ in ('Left', 'Right')}
 def clearance(M2, passes=5):
     Pk = mocap.target_fk(T_, M2, resM.hips)
@@ -592,6 +598,10 @@ def clearance(M2, passes=5):
                 if side == 'Right' and keys_on: pts += KW[::4]
                 ept = [V[i] for i in ELBV[side][::2]]
                 we, ne = _depths(ept, Tb_)                                   # elbow end of the arm pressed into her side
+                wu, nu = _depths([V[i] for i in UPV[side][::3]], Tkb_, 0.12)  # upper arm vs the kid walking in (his head is round: deeper is real)
+                if wu > we: we, ne = wu, nu
+                if wu > 0 and nu.length > 0:
+                    push[side][f - 1] = np.array(nu.normalized() * min(wu + 0.005, 0.10))
                 if we > 0 and ne.length > 0:
                     epush[side][f - 1] = np.array(ne.normalized() * min(we + 0.003, 0.06)); nbad += 1; worst_all = max(worst_all, we)
                 w0, n0 = _depths(pts, Tb_)                                   # her own body (incl. the other hand)
@@ -635,7 +645,7 @@ print('KEY tip-eye gap at the hit (m):', round((key_tip_world(F(T_PUNCT)) - eye)
 # Hand turned so the palm faces the arm and the fingers wrap round to his back; she leans in (lower back) to reach;
 # each finger closes until it touches his arm (no overlap), then ~5 deg more once she holds him (squeeze).
 HOLD_R0 = F(T_WELCOME - 0.4); HOLD_C = F(T_WELCOME + 0.1); HOLD_SQ = HOLD_C + 5
-HOLD_W = {}
+HOLD_W = {}; THUMB_LIFT = {}
 def _kb(b, f=None):
     return kidB.matrix_world @ kidB.pose.bones[b].matrix
 _act = mom.animation_data.action; mom.animation_data.action = None
@@ -802,9 +812,27 @@ def finger_close(f):
                 if ins: hi = mid
                 else: lo = mid
             res[side][Fg] = lo - 0.02                                  # a hair short of the first touch: resting on, not into
+        # thumb still inside his sleeve even fully open: lift it off the palm plane (thumb base joint), smallest angle that clears
+        res[side]['ThumbLift'] = None
+        if res[side]['Thumb'] <= -0.49:
+            pb1 = mom.pose.bones.get(f"{side}HandThumb1")
+            base = {k: mom.pose.bones.get(f"{side}HandThumb{k}") for k in KG.THUMB}
+            for k, ang in KG.THUMB.items():
+                if base[k]: base[k].rotation_quaternion = Quaternion(CURL[base[k].name], math.radians(ang * -0.5))
+            q0 = pb1.rotation_quaternion.copy(); found = None
+            for a_ in range(8, 49, 8):
+                for ax in ((1, 0, 0), (-1, 0, 0), (0, 0, 1), (0, 0, -1)):
+                    pb1.rotation_quaternion = Quaternion(ax, math.radians(a_)) @ q0
+                    bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
+                    e = MOM_BODY.evaluated_get(dg); m = e.to_mesh(); mw = MOM_BODY.matrix_world
+                    Tf = _BVH.FromPolygons([mw @ v.co for v in m.vertices], FPL[side]['Thumb']); e.to_mesh_clear()
+                    if not TKf.overlap(Tf): found = (ax, a_ + 4); break
+                if found: break
+            pb1.rotation_quaternion = q0
+            res[side]['ThumbLift'] = found
     return res
 if os.environ.get('NOHOLDFINGERS') is None:
-    samp = list(range(HOLD_C, N + 1, 2)) + ([N] if (N - HOLD_C) % 2 else [])
+    samp = list(range(HOLD_R0, N + 1, 2)) + ([N] if (N - HOLD_R0) % 2 else [])
     # fingers keyed by fist_all from HOLD_W; sample with the arm pose written but fingers driven here
     _fa = globals().pop('fist_all')
     write_mom(M2)
@@ -817,13 +845,19 @@ if os.environ.get('NOHOLDFINGERS') is None:
     globals()['fist_all'] = _fa
     for side in ('Left', 'Right'):
         for f in range(HOLD_R0 - 4, N + 1):
-            if f < HOLD_C:
-                ww = {Fg: got[samp[0]][side][Fg] * (0.3 + 0.7 * smooth(f, HOLD_R0 - 4, HOLD_C)) for Fg in KG.FINGERS}   # hand opens, then closes onto him
+            a = max([s_ for s_ in samp if s_ <= f] or [samp[0]]); b = min([s_ for s_ in samp if s_ >= f] or [a]); u = 0 if b == a else (f - a) / (b - a)
+            fit = {Fg: got[a][side][Fg] * (1 - u) + got[b][side][Fg] * u for Fg in KG.FINGERS}
+            if f < HOLD_C:      # hand opens on the way, then closes onto him - never further than the touch
+                cg = got[min(s_ for s_ in samp if s_ >= HOLD_C)][side]
+                ww = {Fg: min(cg[Fg] * (0.3 + 0.7 * smooth(f, HOLD_R0 - 4, HOLD_C)), fit[Fg]) for Fg in KG.FINGERS}
             else:
-                a = max(s_ for s_ in samp if s_ <= f); b = min([s_ for s_ in samp if s_ >= f] or [a]); u = 0 if b == a else (f - a) / (b - a)
-                sq = 0.0 * smooth(f, HOLD_SQ - 3, HOLD_SQ + 3)          # squeeze: ~5 deg more, led 2-3 frames before the pull
-                ww = {Fg: got[a][side][Fg] * (1 - u) + got[b][side][Fg] * u + sq for Fg in KG.FINGERS}
+                ww = fit
             HOLD_W[(side, f)] = ww
+            la, lb = got[a][side]['ThumbLift'], got[b][side]['ThumbLift']
+            if la or lb:
+                if la and lb and la[0] == lb[0]: THUMB_LIFT[(side, f)] = (la[0], la[1] * (1 - u) + lb[1] * u)
+                else: THUMB_LIFT[(side, f)] = max([x for x in (la, lb) if x], key=lambda x: x[1])
+    print('HOLD thumb lifts', len(THUMB_LIFT), flush=True)
     print('HOLD fingers', {s_: {Fg: round(got[samp[0]][s_][Fg], 2) for Fg in KG.FINGERS} for s_ in ('Left', 'Right')}, flush=True)
 write_mom(M2)
 print('HOLD palm gap at contact (cm)', {s_: round(palm_gap(s_, HOLD_C) * 100, 2) for s_ in ('Left', 'Right')},
@@ -1173,6 +1207,13 @@ if os.environ.get('CHECK'):
             dg = bpy.context.evaluated_depsgraph_get(); e = MOM_BODY.evaluated_get(dg); m = e.to_mesh(); mw = MOM_BODY.matrix_world
             row['keys_finger_gap_mm'] = {Fg: round(min(Tkey.find_nearest(mw @ m.vertices[i].co, 0.2)[3] or 0.2 for i in ids[::2]) * 1000, 1) for Fg, ids in FVR.items()}
             e.to_mesh_clear()
+        # knees on the REAL rig (what renders): signed flexion in the pelvis' sagittal plane, < -8 deg = bent backwards
+        _W = lambda b: mom.matrix_world @ mom.pose.bones[b].head
+        _fw = (_W('LeftUpLeg') - _W('RightUpLeg')).cross(Vector((0, 0, 1))); _fw.z = 0; _fw.normalize(); _sd_ = _fw.cross(Vector((0, 0, 1)))
+        row['knee_deg'] = {}
+        for s_ in ('Left', 'Right'):
+            u_, v_ = _W(s_ + 'Leg') - _W(s_ + 'UpLeg'), _W(s_ + 'Foot') - _W(s_ + 'Leg')
+            row['knee_deg'][s_] = round(math.degrees(math.asin(max(-1, min(1, -u_.cross(v_).dot(_sd_) / (u_.length * v_.length))))), 1)
         # bone positions for the jitter scan (scan_report: frame-to-frame acceleration)
         row['jit'] = {nm + ':' + b: [round(v, 4) for v in (ob.matrix_world @ ob.pose.bones[b].head)] for nm, ob, bs in
                       (('mom', mom, ('Head', 'LeftHand', 'RightHand', 'LeftFoot', 'RightFoot')), ('kidB', kidB, ('Head', 'LeftHand', 'RightHand', 'LeftFoot', 'RightFoot')))
