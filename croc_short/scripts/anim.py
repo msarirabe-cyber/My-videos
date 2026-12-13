@@ -234,7 +234,7 @@ for f in range(f_in, f_out + 1):
     wrist = e + d * 0.115                       # key (7 cm) + fist: wrist 11.5 cm back from the eye
     w = smooth(f, f_in, f_hit) * (1 - smooth(f, f_hit + 6, f_out))
     tgt[i] = Pm[i, ih] * (1 - w) + wrist * w
-def arm_ik_twist(T, M, hips, side, target):
+def arm_ik_twist(T, M, hips, side, target, pole_off=None):
     """mocap.arm_ik, but the MakeHuman twist bones (upperarm02 / lowerarm02) follow their segment"""
     P = mocap.target_fk(T, M, hips)
     ia, ie, ih = T.map[side + 'Arm'], T.map[side + 'ForeArm'], T.map[side + 'Hand']
@@ -246,6 +246,7 @@ def arm_ik_twist(T, M, hips, side, target):
     up_tw = chain(ia, ie); lo_tw = chain(ie, ih)
     sh, el, wr = P[:, ia], P[:, ie], P[:, ih]
     pole = el + (el - (sh + wr) / 2) * 2.0
+    if pole_off is not None: pole = pole + pole_off * 6.0          # swing the elbow out of whatever it is pressed into
     new_el, new_wr = mocap.two_bone_ik(sh, el, wr, target, pole)
     M = M.copy()
     R1 = mocap.swing(el - sh, new_el - sh)
@@ -381,7 +382,8 @@ ch.inverse_matrix = Matrix()
 F_KEYS = F(5.9)
 keys.hide_render = True; keys.keyframe_insert('hide_render', frame=1)
 keys.hide_render = False; keys.keyframe_insert('hide_render', frame=F_KEYS)
-keys.hide_render = True; keys.keyframe_insert('hide_render', frame=F(T_WELCOME - 0.8))
+F_KDROP = F(T_WELCOME - 0.85)                            # her hand opens at T_WELCOME-0.9; the keys fall to the mud (never vanish)
+keys_held = lambda f: F_KEYS <= f < F_KDROP
 _KV = np.array([tuple(v.co) for v in keys.data.vertices])
 KEY_TIP_L = Vector(_KV[np.argmin(_KV[:, 1])])            # tip of the main key (furthest along local -Y)
 CURL = {**KG.curl_axes(mom, 'Left'), **KG.curl_axes(mom, 'Right')}
@@ -538,15 +540,19 @@ def _depths(points, T):
             if d > worst: worst = d
             nsum += nrm * d
     return worst, nsum
+EPOLE = {}
+ELBV = {s_: [i for i, n in _dom.items() if n.startswith(s_ + 'ForeArm')] for s_ in ('Left', 'Right')}
 def clearance(M2, passes=5):
     Pk = mocap.target_fk(T_, M2, resM.hips)
+    EPOLE.update({'Right': np.zeros((len(Pk), 3)), 'Left': np.zeros((len(Pk), 3))})
     tg = {'Right': Pk[:, ih].copy(), 'Left': Pk[:, il_].copy()}
     stab = set(range(f_in - 2, f_out + 3))
     for it in range(passes):
         L_ = len(tg['Right']); push = {'Right': np.zeros((L_, 3)), 'Left': np.zeros((L_, 3))}; nbad = 0; worst_all = 0.0
+        epush = {'Right': np.zeros((L_, 3)), 'Left': np.zeros((L_, 3))}
         for f in range(1, N + 1):
             sc.frame_set(f); dg = bpy.context.evaluated_depsgraph_get()
-            keys_on = not keys.hide_render
+            keys_on = keys_held(f)
             Tc_, _ = _tree_from(croc_m[0], dg) if not croc_m[0].hide_render else (None, None)
             Tkb_, _ = _tree_from(kidB_m[0], dg) if not kidB_m[0].hide_render else (None, None)
             Tkeys_, KW = _tree_from(keys, dg) if keys_on else (None, [])
@@ -559,6 +565,10 @@ def clearance(M2, passes=5):
                 lim_ = 0.45 * (wr_ - el_).length
                 pts = [V[i] for i in ARMV[side][::2] if (V[i] - el_).length > lim_]   # skip the elbow end of the forearm
                 if side == 'Right' and keys_on: pts += KW[::4]
+                ept = [V[i] for i in ELBV[side][::2]]
+                we, ne = _depths(ept, Tb_)                                   # elbow end of the arm pressed into her side
+                if we > 0 and ne.length > 0:
+                    epush[side][f - 1] = np.array(ne.normalized() * min(we + 0.003, 0.06)); nbad += 1; worst_all = max(worst_all, we)
                 w0, n0 = _depths(pts, Tb_)                                   # her own body (incl. the other hand)
                 w1, n1 = _depths(pts, Tc_) if f not in stab else (0.0, Vector())   # the croc (the stab itself is the one allowed contact)
                 w2, n2 = _depths(pts, Tkb_)                                  # the kid
@@ -579,9 +589,15 @@ def clearance(M2, passes=5):
                     if 0 <= j < N and j < L_ and np.linalg.norm(P_[j]) * wk > np.linalg.norm(sm[i]):
                         sm[i] = P_[j] * wk if k else P_[j]
             tg[side] += sm
+            E_ = epush[side]; se = np.zeros_like(E_)
+            for i in range(min(N, L_)):
+                for k, wk in zip(range(-3, 4), (0.3, 0.55, 0.8, 1.0, 0.8, 0.55, 0.3)):
+                    j = i + k
+                    if 0 <= j < min(N, L_) and np.linalg.norm(E_[j]) * wk > np.linalg.norm(se[i]): se[i] = E_[j] * wk
+            EPOLE[side] += se
         for _ in range(3):
-            M2 = arm_ik_twist(T_, M2, resM.hips, 'Right', tg['Right'])
-            M2 = arm_ik_twist(T_, M2, resM.hips, 'Left', tg['Left'])
+            M2 = arm_ik_twist(T_, M2, resM.hips, 'Right', tg['Right'], EPOLE['Right'])
+            M2 = arm_ik_twist(T_, M2, resM.hips, 'Left', tg['Left'], EPOLE['Left'])
         write_mom(M2)
     return M2
 M2 = clearance(M2, passes=int(os.environ.get('CLRPASS', '9')))
@@ -1012,6 +1028,35 @@ if os.environ.get('OVLDBG'):
                 cnt[min(kb, key=lambda bb: ((kidA.matrix_world @ ((bb.head + bb.tail) / 2)) - c).length).name] += 1
             print('OVL', f, 'kidA-croc', len(pairs), cnt.most_common(6), flush=True)
     sys.stdout.flush(); os._exit(0)
+# ------------------------------------------------------------------ keys drop: let go as her hand opens, fall (gravity), land flat on the mud
+def _drop_keys():
+    kc = keys.constraints[0]
+    sc.frame_set(F_KDROP); bpy.context.view_layer.update()
+    Mw = keys.matrix_world.copy(); loc0, q0, s0 = Mw.decompose()
+    B0 = keys.matrix_basis.copy()
+    kc.influence = 1.0; kc.keyframe_insert('influence', frame=F_KDROP - 1)
+    kc.influence = 0.0; kc.keyframe_insert('influence', frame=F_KDROP)
+    keys.rotation_mode = 'QUATERNION'
+    def put(f, M_):
+        keys.matrix_basis = M_
+        keys.keyframe_insert('location', frame=f); keys.keyframe_insert('rotation_quaternion', frame=f); keys.keyframe_insert('scale', frame=f)
+    put(F_KDROP - 1, B0)
+    z_ax = (q0.to_matrix() @ Vector((0, 0, 1)))
+    q_flat = (z_ax.rotation_difference(Vector((0, 0, 1 if z_ax.z >= 0 else -1))) @ q0)
+    V_ = [v.co for v in keys.data.vertices]
+    lowest = min((q_flat.to_matrix() @ Vector((v.x * s0.x, v.y * s0.y, v.z * s0.z))).z for v in V_)
+    zf = (0.0 if loc0.y > -0.4 else -0.14 * (-0.4 - loc0.y)) - lowest + 0.0008
+    t_fall = math.sqrt(max(2 * (loc0.z - zf) / 9.81, 0.0)); nf = max(2, int(math.ceil(t_fall * FPS)))
+    for i in range(nf + 1):
+        t = min(i / FPS, t_fall); u = t / t_fall if t_fall > 0 else 1.0
+        z = loc0.z - 0.5 * 9.81 * t * t
+        put(F_KDROP + i, Matrix.LocRotScale(Vector((loc0.x, loc0.y, max(z, zf))), q0.slerp(q_flat, u * u), s0))
+    for fc in keys.animation_data.action.fcurves:
+        for kp in fc.keyframe_points:
+            kp.interpolation = 'CONSTANT' if kp.co[0] <= F_KDROP else 'LINEAR'
+    print('KEYS dropped at f', F_KDROP, 'from z', round(loc0.z, 3), 'to', round(zf, 3), 'in', nf, 'frames', flush=True)
+    return F_KDROP + nf
+F_KLAND = _drop_keys()
 # ------------------------------------------------------------------ scripted checks (CLAUDE.md 8 / 10.11)
 if os.environ.get('CHECK'):
     import json as _json
@@ -1099,7 +1144,7 @@ if os.environ.get('CHECK'):
         row['head_roll_deg'] = round(math.degrees(math.asin(max(-1, min(1, mh.col[H_SIDE].normalized().z)))), 1)
         row['head_err_deg'] = round(math.degrees((mh.col[H_FWD[0]].normalized() * H_FWD[1]).angle((raw[f - 1] - (mom.matrix_world @ mom.pose.bones['Head'].head)).normalized())), 1)
         # keys held: gap from each finger's skin to the keys (0-3 mm = touching) - UPDATES: hands holding 0-3 mm
-        if not keys.hide_render and Tkey:
+        if keys_held(f) and Tkey:
             dg = bpy.context.evaluated_depsgraph_get(); e = MOM_BODY.evaluated_get(dg); m = e.to_mesh(); mw = MOM_BODY.matrix_world
             row['keys_finger_gap_mm'] = {Fg: round(min(Tkey.find_nearest(mw @ m.vertices[i].co, 0.2)[3] or 0.2 for i in ids[::2]) * 1000, 1) for Fg, ids in FVR.items()}
             e.to_mesh_clear()
