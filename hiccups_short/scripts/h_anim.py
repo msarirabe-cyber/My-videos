@@ -7,14 +7,19 @@ from mathutils import Vector, Matrix
 FPS = 24
 NF = 348
 CC = '/home/user/My-videos/assets/characters/cc_cast'
-SEAT_A = Vector((-4.16, -6.88, 0.465))     # Jake's chair: cut out, pulled back from the table, turned toward MJ
-SEAT_B = Vector((-3.49, -7.78, 0.465))     # window-side chair: cut out and removed (only two people at the date)
-SEAT_C = Vector((-3.30, -6.98, 0.465))     # MJ (chair left as built, faces the table)
-JAKE_H = float(os.environ.get('JH', 74))   # degrees; 0 faces -Y, +90 faces +X. Seated facing MJ, table at his front-right
-JAKE_T = float(os.environ.get('JT', 65))   # he turns left (away from the table, to the open floor) as he gets up
-JAKE_D = float(os.environ.get('JD', 0.76)) # chair distance from the table centre (pulled out)
-MJ_H = -80.0
+SEAT_A = Vector((-4.16, -6.88, 0.465))     # Jake's chair (cut out), squarely facing the table centre
+SEAT_B = Vector((-3.49, -7.78, 0.465))     # MJ's chair: straight across the table from Jake (cut out, faces the centre)
+SEAT_C = Vector((-3.30, -6.98, 0.465))     # third chair: cut out and removed (only two people at the date)
+_TC = Vector((-84 * 0.0455, -160 * 0.0455, 0))
+def _hd(a, b): d = b - a; return math.degrees(math.atan2(d.x, -d.y))
+JAKE_H = float(os.environ.get('JH', _hd(SEAT_A, _TC)))   # degrees; 0 faces -Y, +90 faces +X. Faces MJ across the table
+JAKE_T = float(os.environ.get('JT', 80))   # he turns left (away from the table, to the open floor) as he gets up
+JAKE_D = float(os.environ.get('JD', 0.74)) # chair distance from the table centre
+MJ_D = float(os.environ.get('MD', 0.66))   # MJ's chair distance from the table centre
+MJ_H = _hd(SEAT_B, _TC)
 W = json.load(open('/home/user/My-videos/hiccups_short/hiccups_words.json'))
+HIC = (0.20, [x for x in W if x['word'].strip(',.').lower() == 'hiccups'][0]['start'] - 0.02)   # = the hiccup sounds (audio/make_audio.py)
+HIC_LIFT = 0.045   # the jolt lifts him off the seat (owner: jolt higher)
 
 
 def word(w, n=0):
@@ -93,10 +98,12 @@ def jake_seq(g):
     s.replace(H.ARM['Right'], 'drink_coffee',
               timemap=json.loads(tm) if tm else [(0, 1.56), (grab - 0.3, 1.58), (grab, 1.62), (2.85, 2.0), (3.6, 2.0), (word('upside'), 2.15), (10.0, 7.0), (11.1, 8.3), (20, 8.3)],
               weights=[(0, 1), (20, 1)])
-    h1, h2 = 0.22, word('hiccups') - 0.02
-    s.additive(H.TORSO, 'surprised', 3.9,
-               timemap=[(0, 3.9), (h1 - 0.05, 3.9), (h1 + 0.45, 4.4), (h2 - 0.05, 3.9), (h2 + 0.45, 4.4), (20, 4.4)],
-               weights=[(0, 0), (h1 - 0.04, 0), (h1 + 0.06, 0.8), (h1 + 0.35, 0.8), (h1 + 0.6, 0), (h2 - 0.04, 0), (h2 + 0.06, 0.8), (h2 + 0.35, 0.8), (h2 + 0.6, 0), (20, 0)])
+    h1, h2 = HIC
+    tmap = [(0, 3.9)]; wts = [(0, 0)]
+    for h in (h1, h2):          # startle on the torso, sharp attack on the 'hic' sound, held, eased off
+        tmap += [(h - 0.03, 3.9), (h + 0.42, 4.4)]
+        wts += [(h - 0.03, 0), (h + 0.05, 1), (h + 0.30, 1), (h + 0.62, 0)]
+    s.additive(H.TORSO, 'surprised', 3.9, timemap=tmap + [(20, 4.4)], weights=wts + [(20, 0)], gain=1.25)
     return s
 
 
@@ -104,6 +111,15 @@ def mj_seq():
     """MJ: seated the whole time (CMU 111_09 seated section, slowed = calm seated idle)."""
     s = H.OSeq(FPS)
     s.add('get_up_from_chair', start=0.0, end=1.2, speed=0.085)
+    body = ['LowerBack', 'Spine', 'Spine1']          # her reactions (real CMU data, torso only; the head turns are separate)
+    tmap = [(0, 3.9)]; wts = [(0, 0)]
+    for h in HIC:            # a small startle a beat (0.2 s) after each of his hiccups
+        a = h + 0.2; tmap += [(a - 0.03, 3.9), (a + 0.42, 4.4)]; wts += [(a - 0.03, 0), (a + 0.08, 0.55), (a + 0.3, 0.55), (a + 0.65, 0)]
+    s.additive(body, 'surprised', 3.9, timemap=tmap + [(20, 4.4)], weights=wts + [(20, 0)])
+    # giggles: after the first hiccup, while he drinks upside down, and the big laugh at the end
+    s.additive(body, 'laugh_2', 0.0, timemap=[(0, 0.0), (7.5, 7.5), (11.0, 0.4), (20, 7.7)],   # clip is 7.8 s: restart it (weight 0 there)
+               weights=[(0, 0), (0.6, 0), (0.85, 0.6), (1.2, 0.6), (1.4, 0), (5.4, 0), (5.8, 0.55), (7.0, 0.55), (7.4, 0),
+                        (11.1, 0), (11.5, 0.8), (20, 0.8)])
     return s
 
 
@@ -179,6 +195,22 @@ def lock_root(arm, f_switch=None, nf=NF, sigma=2.0, ank0=None):
     return f_switch
 
 
+def hic_lift(arm):
+    """the hiccup jolt pops him up off the seat: object z offset, up in 0.08 s on the sound, down over 0.35 s"""
+    fc = next(c for c in arm.animation_data.action.fcurves if c.data_path == 'location' and c.array_index == 2)
+    def bump(t):
+        v = 0.0
+        for h in HIC:
+            a = (t - h) / 0.08; b = (t - h - 0.16) / 0.35
+            if 0 <= a < 1: v = max(v, a * a * (3 - 2 * a))
+            elif a >= 1 and b < 0: v = max(v, 1.0)
+            elif 0 <= b < 1: v = max(v, 1 - b * b * (3 - 2 * b))
+        return v
+    for kp in fc.keyframe_points:
+        kp.co[1] += HIC_LIFT * bump((kp.co[0] - 1) / FPS); kp.handle_left[1] = kp.handle_right[1] = kp.co[1]
+    fc.update()
+
+
 def rest_ankle(arm):
     if arm.animation_data: arm.animation_data.action = None
     for pb in arm.pose.bones:
@@ -191,8 +223,12 @@ def build(glass_on_hand=True):
     sc = bpy.context.scene; sc.render.fps = FPS; sc.frame_start = 1; sc.frame_end = NF
     S.world(0.06); S.restaurant(); S.lights(); clear_area()
     tc = S.TABLE
-    chA = cut_chair(SEAT_A, name='chair_jake'); chB = cut_chair(SEAT_B, name='chair_spare')
-    bpy.data.objects.remove(chB)
+    chA = cut_chair(SEAT_A, name='chair_jake'); chC = cut_chair(SEAT_C, name='chair_spare')
+    bpy.data.objects.remove(chC)
+    chB = cut_chair(SEAT_B, name='chair_mj')
+    dB = (SEAT_B - tc); dB.z = 0; dB.normalize(); mseat = Vector((tc.x, tc.y, 0)) + dB * MJ_D
+    faceB = math.degrees(math.atan2((tc - SEAT_B).x, -(tc - SEAT_B).y))
+    chB.location = mseat; chB.rotation_euler.z = math.radians(MJ_H - faceB)
     # Jake's chair: pulled back from the table and turned to his heading (it faced the table centre)
     face0 = math.degrees(math.atan2((tc - SEAT_A).x, -(tc - SEAT_A).y))
     dA = (SEAT_A - tc); dA.z = 0; dA.normalize()
@@ -200,18 +236,19 @@ def build(glass_on_hand=True):
     chA.location = jseat
     chA.rotation_euler.z = math.radians(JAKE_H - face0)
     tz = S.table_top_z(tc.x, tc.y) or 0.726
-    for p in (Vector((tc.x - 0.15, tc.y + 0.22, tz)), Vector((tc.x + 0.12, tc.y - 0.24, tz))):
-        S.plate(p)
-    out = dict(tz=tz, chair=chA)
+    for dd in (dA, dB):      # one plate in front of each of them
+        S.plate(Vector((tc.x, tc.y, tz)) + dd * 0.22)
+    out = dict(tz=tz, chair=chA, chair_mj=chB)
     # characters
     jf = heading_vec(JAKE_H); mf = heading_vec(MJ_H)
-    jat = jseat + jf * 0.04; mat = SEAT_C - mf * 0.01      # MJ sits back in her chair (her boots clear his step)
+    jat = jseat + jf * 0.04; mat = mseat + mf * 0.02
     _, jake, jms = load_cc.load(f'{CC}/jake/source/Jake.fbx', 1.78, (jat.x, jat.y, 0), name='Jake')
     _, mj, mms = load_cc.load(f'{CC}/mj/source/MJ.fbx', 1.66, (mat.x, mat.y, 0), name='MJ')
     jank = rest_ankle(jake)
     jres = apply_facing(jake, lambda: jake_seq(None), jat, JAKE_H)
     mres = apply_facing(mj, mj_seq, mat, MJ_H, fix_arm_collisions=False)
     rise = lock_root(jake, ank0=jank); lock_root(mj, NF)
+    hic_lift(jake)
     # his legs push the chair back as he stands (chair scrape at 3.05 s) - so his calves clear its seat edge
     chA.keyframe_insert('location', frame=74)
     chA.location = jseat - jf * 0.40; chA.keyframe_insert('location', frame=84)   # pushed well clear of his legs as he steps out

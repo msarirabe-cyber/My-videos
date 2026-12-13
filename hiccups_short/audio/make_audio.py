@@ -63,7 +63,7 @@ def thud(d=0.3, f0=80):
 amb = band(rng.standard_normal(N), 150, 1800) * 0.008 * (0.8 + 0.2 * np.sin(2 * np.pi * 0.3 * np.arange(N) / SR))
 SFX[:, 0] += amb; SFX[:, 1] += np.roll(amb, 900)
 # the two hiccups (frames of the torso jolts: 0.22 s and 'hiccups' 1.46 s)
-put(SFX, hic(235), 0.20, 0.32, -0.1); put(SFX, hic(250), w('hiccups') - 0.02, 0.30, -0.1)
+put(SFX, hic(235), 0.20, 0.46, -0.1); put(SFX, hic(250), w('hiccups') - 0.02, 0.44, -0.1)   # = h_anim.HIC (jolt + mouth open on the sound)
 # camera pull back / push in
 put(SFX, whoosh(0.6, 250, 2200), 0.35, 0.05, 0.2); put(SFX, whoosh(0.45, 300, 2600), 1.3, 0.04, -0.2)
 # grab the glass: a soft knock on the table, glass clink

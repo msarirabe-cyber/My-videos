@@ -85,7 +85,7 @@ B = lambda v, *ks: {f'{k}_{s}': v for k in ks for s in 'LR'}
 EXPR = {
     'jake': {
         'neutral': {},
-        'jolt': {**B(1.0, 'Eye_Wide', 'Brow_Raise'), 'Mouth_Lips_Part': 1.0, 'Nose_Nostrils_Flare': 0.6, 'JAW': 9},
+        'jolt': {**B(1.0, 'Eye_Wide', 'Brow_Raise'), 'Mouth_Lips_Part': 1.0, 'Mouth_Open': 0.7, 'Nose_Nostrils_Flare': 0.6, 'JAW': 17},
         'embarrassed': {**B(1.0, 'Brow_Raise_Inner', 'Cheek_Raise'), 'Mouth_Smile': 1.0, 'Mouth_Lips_Tight': 0.6, **B(0.35, 'Eye_Squint')},
         'focus': {**B(0.6, 'Brow_Drop'), 'Mouth_Lips_Tight': 0.5},
         'gulp': {**B(1.0, 'Cheek_Blow', 'Brow_Drop'), **B(0.7, 'Eye_Squint'), 'Mouth_Lips_Tight': 0.8},
@@ -95,15 +95,21 @@ EXPR = {
         'amused': {'Mouth_Smile': 1.0, **B(1.0, 'Cheek_Raise'), 'Brow_Raise_L': 0.9, 'Brow_Raise_Inner_R': 0.6, 'Mouth_Smile_L': 0.5},
         'surprised': {**B(1.0, 'Eye_Wide', 'Brow_Raise'), 'Mouth_Lips_Part': 1.0, 'JAW': 11},
         'confused': {'Brow_Drop_L': 1.0, 'Brow_Raise_R': 1.0, 'Mouth_Frown_L': 0.8, 'Mouth_L': 0.6, 'Eye_Squint_L': 0.5},
-        'laugh': {'Mouth_Smile': 1.0, **B(1.0, 'Cheek_Raise'), **B(0.6, 'Eye_Squint'), 'Mouth_Open': 0.8, 'JAW': 10}}}
+        'laugh': {'Mouth_Smile': 1.0, **B(1.0, 'Cheek_Raise'), **B(0.6, 'Eye_Squint'), 'Mouth_Open': 0.8, 'JAW': 10},
+        'curious': {**B(0.8, 'Brow_Raise'), 'Brow_Raise_Inner_L': 0.5, 'Mouth_Smile': 0.35, 'Mouth_Lips_Part': 0.5, 'JAW': 3},
+        'impressed': {**B(1.0, 'Brow_Raise'), 'Mouth_Smile': 0.6, 'Mouth_Lips_Part': 0.8, **B(0.5, 'Eye_Wide'), 'JAW': 6}}}
 # (time s, expression, weight) keys; between keys the face eases (keys ~0.15-0.3 s apart for a change)
 FACE_KEYS = {
-    'jake': [(0.0, 'neutral', 1), (0.12, 'jolt', 1), (0.55, 'jolt', 1), (0.8, 'embarrassed', 1), (1.32, 'embarrassed', 1),
-             (1.46, 'jolt', 1), (1.85, 'jolt', 1), (2.1, 'embarrassed', 1), (2.3, 'focus', 1), (4.6, 'focus', 1),
+    'jake': [(0.0, 'neutral', 1), (A.HIC[0] - 0.02, 'neutral', 1), (A.HIC[0] + 0.07, 'jolt', 1), (A.HIC[0] + 0.32, 'jolt', 1),
+             (0.8, 'embarrassed', 1), (A.HIC[1] - 0.03, 'embarrassed', 1),
+             (A.HIC[1] + 0.07, 'jolt', 1), (A.HIC[1] + 0.34, 'jolt', 1), (2.1, 'embarrassed', 1), (2.3, 'focus', 1), (4.6, 'focus', 1),
              (5.0, 'gulp', 1), (10.3, 'gulp', 1), (10.7, 'neutral', 1), (11.05, 'grin', 1), (14.5, 'grin', 1)],
-    'mj': [(0.0, 'amused', 0.6), (0.6, 'amused', 0.6), (0.85, 'amused', 1), (1.5, 'amused', 1), (1.62, 'surprised', 1),
-           (2.3, 'surprised', 1), (2.6, 'amused', 0.8), (3.7, 'amused', 0.8), (4.05, 'confused', 1), (7.3, 'confused', 1),
-           (7.7, 'amused', 1), (11.0, 'amused', 1), (11.35, 'laugh', 1), (14.5, 'laugh', 1)]}
+    'mj': [(0.0, 'amused', 0.6), (A.HIC[0] + 0.18, 'amused', 0.6), (A.HIC[0] + 0.30, 'surprised', 1), (0.62, 'surprised', 0.8),
+           (0.85, 'laugh', 0.8), (1.25, 'laugh', 0.8), (A.HIC[1] + 0.18, 'amused', 0.8), (A.HIC[1] + 0.30, 'surprised', 1),
+           (2.0, 'amused', 1), (2.35, 'amused', 1), (2.6, 'curious', 1), (2.95, 'curious', 1), (3.2, 'surprised', 0.8),
+           (3.6, 'surprised', 0.8), (3.95, 'confused', 1), (5.2, 'confused', 1), (5.55, 'laugh', 0.9), (7.1, 'laugh', 0.9),
+           (7.5, 'curious', 1), (8.1, 'curious', 1), (8.4, 'impressed', 1), (9.4, 'impressed', 1), (9.7, 'curious', 1),
+           (10.9, 'curious', 1), (11.3, 'laugh', 1), (14.5, 'laugh', 1)]}
 
 
 def key_faces(arm, meshes, who):
@@ -238,11 +244,13 @@ class Grip:
         return ramp(f, self.fg - 10, self.fg - 1)
 
     def tilt(self, f):
-        return 22.0 * pulse(f, IK_IN[0], IK_IN[1], IK_OUT[0], IK_OUT[1])
+        # drinking from the far side: the glass tips AWAY from his body so the water runs to the far rim at his lips
+        return 34.0 * pulse(f, IK_IN[0], IK_IN[1] + 8, IK_OUT[0] - 6, IK_OUT[1])
 
     def target_axes(self, f):
         hip = self.arm.matrix_world @ self.arm.pose.bones['CC_Base_Hip'].head
-        return grip_target(self.arm, f, tilt_to=hip, tilt=self.tilt(f))
+        wr = self.arm.matrix_world @ self.arm.pose.bones['CC_Base_R_Hand'].head
+        return grip_target(self.arm, f, tilt_to=wr + (wr - hip), tilt=self.tilt(f))
 
     def glass_at(self, f):
         """call after frame_set(f) with the final keys"""
@@ -366,7 +374,7 @@ def auto_grip(arm, glass, frame):
             best = min(best, lp.xy.length - ro - rs)
         return best, best < -0.0005
     for fn, chain in finger_chains().items():
-        want = n if fn != 'Thumb' else (n * 0.7 - ac * 0.7).normalized()
+        want = n if fn != 'Thumb' else (n * 0.75 + al * 0.55 + ac * 0.15).normalized()   # thumb wraps the glass opposite the fingers, pointing up-forward
         for ci, bn in enumerate(chain):
             b = pb[bn]; b.rotation_mode = 'QUATERNION'; base = b.rotation_quaternion.copy()
             tip0 = W @ b.tail; best_ax, best_s = None, -1e9
@@ -403,6 +411,66 @@ def key_grip(arm, grip, f_close):
         for bn, (base, ax, ang) in grip.items():
             b = pb[bn]; b.rotation_mode = 'QUATERNION'
             b.rotation_quaternion = base @ Quaternion(ax, math.radians(ang * k)); b.keyframe_insert('rotation_quaternion', frame=f)
+
+
+# ------------------------------------------------------------------ water: level surface, volume drops as he drinks
+class Water:
+    """the water inside the glass, rebuilt every frame: the glass's inner frustum cut by a HORIZONTAL plane (world)
+    at the height that holds the current volume, and by the rim plane (what reaches the rim runs into his mouth)"""
+    def __init__(self, g):
+        self.g = g
+        old = [c for c in g.children if c.name.startswith(g.name + '_water')]
+        mat = old[0].data.materials[0] if old else None
+        for c in old: bpy.data.objects.remove(c)
+        self.o = S.link(bpy.data.objects.new('water_dyn', bpy.data.meshes.new('water_dyn')))
+        if mat: self.o.data.materials.append(mat)
+        Hh, R1, R0, w, base = 0.115, 0.037, 0.030, 0.0025, 0.009
+        self.base, self.top = base + 0.0002, Hh - 0.0006
+        self.rz = lambda z: (R0 - w) + (R1 - R0) * z / Hh - 0.0003
+        self.V0 = self._vol(Matrix.Identity(4), base + (Hh - base) * 0.72)
+        print('WATER V0 %.1f ml' % (self.V0 * 1e6))
+
+    def _frustum(self, M):
+        bm = bmesh.new(); n = 40
+        rings = []
+        for z in (self.base, self.top):
+            r = self.rz(z); rings.append([bm.verts.new(M @ Vector((r * math.cos(2 * math.pi * i / n), r * math.sin(2 * math.pi * i / n), z))) for i in range(n)])
+        for i in range(n):
+            bm.faces.new((rings[0][i], rings[0][(i + 1) % n], rings[1][(i + 1) % n], rings[1][i]))
+        bm.faces.new(list(reversed(rings[0]))); bm.faces.new(rings[1])
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        return bm
+
+    def _cut(self, M, h):
+        bm = self._frustum(M)
+        geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
+        bmesh.ops.bisect_plane(bm, geom=geom, plane_co=(0, 0, h), plane_no=(0, 0, 1), clear_outer=True, use_fill=False)
+        edges = [e for e in bm.edges if e.is_boundary]
+        if edges: bmesh.ops.holes_fill(bm, edges=edges)
+        return bm
+
+    def _vol(self, M, h):
+        bm = self._cut(M, h); v = abs(bm.calc_volume()); bm.free(); return v
+
+    def update(self, frac):
+        """frac = remaining volume / full (0.72 fill)"""
+        M = self.g.matrix_world.copy(); V = self.V0 * frac
+        zs = [(M @ Vector((self.rz(z) * math.cos(a), self.rz(z) * math.sin(a), z))).z for z in (self.base, self.top) for a in (0, 1.57, 3.14, 4.71)]
+        lo, hi = min(zs), max(zs)
+        for _ in range(22):
+            mid = (lo + hi) / 2
+            if self._vol(M, mid) < V: lo = mid
+            else: hi = mid
+        bm = self._cut(M, (lo + hi) / 2)
+        for fc in bm.faces: fc.smooth = False
+        bm.to_mesh(self.o.data); bm.free()
+
+
+def water_left(f):
+    """72% full until he starts drinking; then sip by sip (the sip sounds in make_audio.py) and the big swallow"""
+    t = (f - 1) / FPS; d = tw('drink')
+    steps = [d + 0.05 + 0.75 * k for k in range(3)] + [tw('swallow') - 0.15]
+    return 1.0 - sum(0.13 * ss((t - a) / 0.4) for a in steps)
 
 
 # ------------------------------------------------------------------ x-ray anatomy (built props; anchored to bones)
@@ -669,6 +737,7 @@ def setup():
     head_yaw_to(jake, range(1, NF + 1), lambda f: M[f], max_yaw=70, weight_fn=wj)
     o['look_j'] = eye_rig(jake); o['look_m'] = eye_rig(mj); o['J'] = J; o['M'] = M
     hide_covered_skin(jake, o['jms']); smooth_hair(o['mms'])
+    o['water'] = Water(o['glass'])
     xray_materials(o['jms'], 'xray'); o['xr'] = XRay(jake); o['xr'].hair = [m for m in o['jms'] if 'Hair' in m.name]
     return o
 
@@ -684,6 +753,7 @@ def eyes_update(o, f):
 def per_frame(o, f):
     sc = bpy.context.scene; sc.frame_set(f)
     o['gp'].apply(f)
+    bpy.context.view_layer.update(); o['water'].update(water_left(f))
     eyes_update(o, f)
     sc['xray'] = pulse(f, X_IN[0], X_IN[1], X_OUT[0], X_OUT[1])
     o['xr'].update(f)
