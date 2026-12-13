@@ -1,11 +1,12 @@
 # Croc Short: YouTube research, turned into Blender steps
 
-Seven YouTube videos were watched (transcript plus key frames), using the method in
+Ten YouTube videos were watched (transcript plus key frames), using the method in
 `zackd-plan-combined.md`. vidIQ was not used. Real footage is reference only. Every rule below is a
 concrete step for `croc_short/scripts/anim.py`. A rule with no video source is marked
 "(Blender API, not from a video)".
 
-Sources are listed at the end as [V1] to [V7].
+Sources are listed at the end as [V1] to [V10]. Sections F (tight grip, hand locked to the kid)
+and G (the croc never stands still) were added in a second pass.
 
 ---
 
@@ -222,6 +223,166 @@ evaluated mesh) and check hand × thigh, thigh × thigh and arm × torso every f
   is > 0.5
 Then make contact sheets of every 6th frame and get an independent review before render.
 
+## F. Tight hand grip, and the hand staying locked to the kid
+
+Goal: mom's hand closes hard on the kid (no air gap, no fingers inside the arm), and once it grabs,
+it moves with the kid exactly, with no sliding, until she lets go.
+
+F1. Put the grip point first. Make an empty `GripR` (and `GripL` for a second hand) exactly where
+    the palm should sit on the kid, e.g. on the kid's wrist or upper arm. Parent it to the kid's
+    bone (Child Of the kid armature, subtarget `LeftForeArm` or `LeftArm`, then Set Inverse), so it
+    rides with the kid every frame. [V9, V4]
+
+F2. Drive mom's hand from that empty, not from keys. Two ways:
+    - IK on mom's `RightForeArm`, chain length 2, target `GripR`, pole target an empty behind and
+      below her elbow so the elbow doesn't flip. [V9, B2]
+    - Or, if the hand is FK: Copy Location + Copy Rotation on mom's `RightHand` to `GripR`. [V9]
+    Key the constraint influence: 0 one frame before contact, 1 on the contact frame, back to 0 at
+    the release. At the release, Apply Visual Transform and key the hand, so it doesn't jump back. [V4, V8]
+    In anim.py the hand is set per frame, so the same idea there is: from the contact frame on,
+    compute the hand target as `kid_bone_matrix @ grip_offset` each frame, where `grip_offset` is
+    stored once on the contact frame. That is the "lock". (Blender API, not from a video.)
+
+F3. Find the true contact frame by scrubbing to the first frame the palm touches the kid, and start
+    the lock there, not earlier, or the kid's arm will be dragged before she touches it. [V8]
+
+F4. Close the fingers around the arm, not into it. Select the finger bones except the thumb and
+    index, set the pivot to Individual Origins, and rotate them closed around the kid's arm; then
+    pose the index and the thumb separately so the thumb wraps the other side. [V9]
+    Tight grip look: on the pull frames add 5–10° more curl on every joint than the "just touching"
+    pose, flex the knuckles (the middle joints bend more than the base), and spread the fingers a
+    little less. Lead the squeeze by 2–3 frames before the pull starts, so the hand reads as gripping
+    before the body pulls. (Animation rule, not from a video.)
+
+F5. Close each finger until it touches, automatically (Blender API, not from a video):
+    ```python
+    import bpy, math
+    from mathutils.bvhtree import BVHTree
+    def bvh(ob, dg):
+        e = ob.evaluated_get(dg); m = e.to_mesh()
+        t = BVHTree.FromPolygons([e.matrix_world @ v.co for v in m.vertices], [p.vertices[:] for p in m.polygons])
+        e.to_mesh_clear(); return t
+    def close_finger(mom, mom_mesh, kid_mesh, bones, step=2.0, max_deg=90, back_off=1.0):
+        """bones = e.g. ['RightHandMiddle1','RightHandMiddle2','RightHandMiddle3']"""
+        dg = bpy.context.evaluated_depsgraph_get(); kid = bvh(kid_mesh, dg)
+        for bn in bones:
+            pb = mom.pose.bones[bn]; pb.rotation_mode = 'XYZ'; turned = 0.0
+            while turned < max_deg:
+                pb.rotation_euler.x += math.radians(step); turned += step
+                bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
+                if bvh(mom_mesh, dg).overlap(kid):      # first touch
+                    pb.rotation_euler.x -= math.radians(back_off * step); break
+            pb.keyframe_insert('rotation_euler')
+    ```
+    Use a vertex-group copy of just mom's hand for `mom_mesh` so it runs fast, check which axis
+    curls on this rig first, and run it on the contact frame and every few frames during the pull.
+
+F6. Cheap squash where she grips (optional, only if it is quick): a shape key on the kid's sleeve or
+    forearm that pinches in 3–5 mm under the palm, keyed 0 → 1 over the squeeze frames. Or a
+    Displace modifier on a vertex group under the hand, strength −0.004, influence keyed. Skip it if
+    it costs more than a few minutes. (Blender API, not from a video.)
+
+F7. Two hands on the kid: lock the first hand as in F2. For the second hand, put an empty where it
+    grips, give that hand's controller Copy Location + Copy Rotation to the empty, then parent the
+    empty to the kid (keep transform) so the second hand follows him too. [V9]
+
+F8. The kid reacts to the pull: during the pull, the kid's arm bone is pulled toward mom (a Damped
+    Track or a few degrees of rotation keyed on his shoulder and elbow), so the grip looks like force
+    and not a hand hovering on a mannequin. (Animation rule, not from a video.)
+
+F9. Scan check for the hands (add to the scan in E, run every frame of the grip window):
+    - gap: for each fingertip bone tail and the palm centre, `kid_bvh.find_nearest(point)`; the distance
+      must be ≤ 1 cm on every frame of the grip (≤ 0.5 cm for the palm). A bigger gap = "hand floats".
+    - penetration: overlap pairs between mom's hand vertex group and the kid mesh must be 0, OR the
+      deepest point must be under 3 mm (a light press is fine; a finger through the arm is not). Depth:
+      for overlapping hand vertices, distance to the kid surface from inside.
+    - slide: put the palm position into the kid bone's local space each frame
+      (`kid_bone_world.inverted() @ palm_world`). It must drift ≤ 1 cm across the whole lock window.
+    - squeeze timing: the summed finger curl on the pull frames must be higher than on the first
+      contact frame.
+    Report frame numbers for every failure in qa_scan.json, like the other checks.
+    (Blender API, not from a video.)
+
+## G. The crocodile never stands still
+
+Goal: on every frame the croc is doing something: breathing, the tail swaying, the body and head
+drifting a little, floating up and down in the water. No frozen frames, even while it waits.
+
+G1. Add noise on top of the keyed animation with an F-curve Noise modifier. In the Graph Editor,
+    select a channel, press N, open the Modifiers tab, Add Modifier → Noise. Scale = how slow the
+    wobble is (bigger = slower), Strength = how big. Start with a small strength and a big scale;
+    the default is far too jittery. [V10]
+
+G2. Turn the noise off where it would break something. Tick Restrict Frame Range on the modifier and
+    set start and end (with a few blend-in and blend-out frames), e.g. no noise during the lunge and
+    the stab, where the keyed motion must stay exact. Drop noise on any channel that pushes the croc
+    through the ground or the water surface; in the video only the vertical (Z) channel went through
+    the floor, and the fix was to restrict or weaken just that one. [V10]
+
+G3. Which channels on this rig (bone names from anim.py) and starting values:
+    - tail `sippo01`–`sippo06` rotation: Noise scale 25–40 frames, strength 0.02–0.04 on the
+      quaternion X/Y/Z channels, plus a different Phase (offset) per bone so the tail ripples instead
+      of moving as one stick. Bigger strength toward the tip. [V10, V7]
+    - body `hara`, `mune` rotation: scale 40–60, strength about half of the tail's.
+    - head and neck `kubi`, `atama`: scale 30–50, very small strength (a few degrees at most) so the
+      eye line for the stab stays true.
+    - jaw `ago`: tiny noise (1–2°) only while the jaw is not clamped on the kid.
+    - croc root location Z (floating): scale 40–60, strength 1–2 cm; restrict it on frames where the
+      belly is on the bank. Lock the root X/Y noise near the kid.
+    (Values are a starting point; the video shows the method, the numbers are for this rig.)
+
+G4. Breathing: a slow cycle on `hara` (and a smaller one on `mune`), about one breath every
+    2–3 seconds (48–72 frames at 24 fps), 1–2 % scale or 1–2° rotation. Key two poses and add a
+    Cycles modifier, or add it in code as a sine term. (Blender API, not from a video.)
+
+G5. Tail sway with overlap: each tail bone follows the one before it 1–2 frames later, and the tip
+    overshoots. In anim.py this is already the `- i * 0.6` phase term on the tail loop: keep it and
+    never let the amplitude go to 0 (the idle floor is the 2.5° term; keep at least that on every
+    frame, including during the retreat). [V7, C2]
+
+G6. Because anim.py sets the croc pose in code each frame, the simplest fix is in code: add a small
+    idle term to every croc bone on every frame, e.g.
+    `idle = math.radians(1.5) * math.sin(t * 2*math.pi * 0.35 + phase[bn])` for body and head,
+    plus the breathing term, on top of whatever the beat does, and fade it with `smooth()` only
+    around the exact keyed hits. Noise modifiers (G1) can be added after the keys are written as a
+    second layer. (Blender API, not from a video.)
+
+G7. It must not slide or pass through things because of the idle: noise is rotation-only on the
+    tail, body and head; the root moves only in Z (floating), and only where it is in the water.
+    The scan in E still has to show 0 croc×kid and croc×mom overlaps, and the croc must not dip
+    under the ground plane on land.
+
+G8. Scan check for "always moving" (add to the scan in E):
+    - each frame, for every croc pose bone, store `bone.matrix` (pose space) and the root
+      `matrix_world`; compare with the frame before. The croc's motion for that frame is the largest
+      change in location (cm) or rotation (degrees) of any bone.
+    - flag any run of 3 or more frames where that value is below 0.05 cm and 0.1°: "croc static".
+    - also flag a run of 12+ frames where only one bone moves (e.g. only the tail): "croc stiff".
+    - the result must be 0 static runs across the whole shot. Write the frame ranges into
+      qa_scan.json.
+    ```python
+    import math
+    def croc_motion_scan(sc, croc, f0, f1, eps_cm=0.05, eps_deg=0.1, run=3):
+        prev, low, bad = None, [], []
+        for f in range(f0, f1 + 1):
+            sc.frame_set(f)
+            cur = {b.name: b.matrix.copy() for b in croc.pose.bones}; cur['_root'] = croc.matrix_world.copy()
+            if prev:
+                d = 0.0; a = 0.0
+                for k, m in cur.items():
+                    d = max(d, (m.translation - prev[k].translation).length * 100)
+                    a = max(a, math.degrees(m.to_quaternion().rotation_difference(prev[k].to_quaternion()).angle))
+                if d < eps_cm and a < eps_deg:
+                    low.append(f)
+                else:
+                    if len(low) >= run: bad.append((low[0], low[-1]))
+                    low = []
+            prev = cur
+        if len(low) >= run: bad.append((low[0], low[-1]))
+        return bad   # list of (first_frame, last_frame) static runs; must be []
+    ```
+    (Blender API, not from a video.)
+
 ---
 
 ## Sources
@@ -233,6 +394,9 @@ Then make contact sheets of every 6th frame and get an independent review before
 - [V5] "Shape Keys for Beginners (Blender Tutorial)", Ryan King Art. https://www.youtube.com/watch?v=Kumk-reupso
 - [V6] "Simple Hack for Better Crown Splash Simulation with Blender 3D", CrossMind Studio. https://www.youtube.com/watch?v=Y_C4jpisngA
 - [V7] "Animation fundamentals in Blender - Overlapping, Follow through and overshoot", Pierrick Picaut. https://www.youtube.com/watch?v=T5R4GT-cuz4
+- [V8] "How to Pick up and Throw objects in Blender", MK Graphics. https://www.youtube.com/watch?v=UdQhwOaxnZA
+- [V9] "Blender Rigging Tutorial: How to Make a Character Hold a Rifle with Both Hands", MK Graphics. https://www.youtube.com/watch?v=y2iPJBHZkvM
+- [V10] "How to Create RANDOM MOVEMENT in Animations with NOISE!", The CG Essentials (Justin Geis). https://www.youtube.com/watch?v=cO4OKaM8SnQ
 
-Not found as a good video: a Python intersection-check tutorial and a croc-in-Blender animation
-tutorial. Those parts come from the Blender API and the zackd plan, and are marked that way above.
+Not found as a good video: a Python intersection-check tutorial, a croc-in-Blender animation
+tutorial and a free finger-contact tutorial (the one found was an ad for a paid add-on, skipped). Those parts come from the Blender API and the zackd plan, and are marked that way above.
