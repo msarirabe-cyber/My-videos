@@ -125,3 +125,9 @@ Findings and what was done:
   adds clutter. NOT changed.
 - **Window reflection of Jake** (f57-90) and a candle in front of the glass (f17-34): soft and natural. NOT changed.
 - **MJ's hair shows faceted polygons** in the end close-up: a property of the model's hair mesh. NOT changed.
+
+## Render (fix round 2)
+- 348 frames at 720x1280, Cycles CPU, split across 8 helper sessions (~35-60 min each, about 1 min per frame), plus
+  re-renders: the ending (270-348) after the camera change, and 1-50 / 260-348 after the jaw fix (~25-45 min each).
+- Assembly (subtitles, pop-ups, grade, lanczos upscale to 1080x1920, SPEED 1.1, LUFS -8): 4 min 48 s.
+- Final: `outputs/hiccups_final_fix2.mp4`, 1080x1920, 13.2 s.
