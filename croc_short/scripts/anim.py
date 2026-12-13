@@ -1028,6 +1028,8 @@ for f in range(max(1, _pz_on), min(len(M2), _pz_off) + 1):
         if Tc_ is not None:      # only a fist that is NEAR the croc is kept off its jaws (one held at her side stays where it is)
             _n = Tc_.find_nearest(Vector(p0), 0.5)
             wc = 1.0 - smooth(_n[3], 0.08, 0.22) if _n[0] is not None else 0.0
+            _ya = (croc.matrix_world @ croc.pose.bones['atama'].head).y          # or level with its head (inside the open jaws faces are far away)
+            wc = max(wc, 1.0 - smooth(abs(p0[1] - _ya), 0.30, 0.45))
         if p[0] > lim - 0.06: p[0] = p0[0] + ((lim - 0.06) + 0.06 * math.tanh((p0[0] - (lim - 0.06)) / 0.06) - p0[0]) * wc      # soft stop before the jaws
         if Tc_ is not None:
             h = Tc_.ray_cast(Vector((p[0], p[1], 2.5)), Vector((0, 0, -1)), 3.0)
