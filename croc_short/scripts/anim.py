@@ -553,7 +553,7 @@ ch.inverse_matrix = Matrix()
 F_KEYS = F(5.9)
 keys.hide_render = True; keys.keyframe_insert('hide_render', frame=1)
 keys.hide_render = False; keys.keyframe_insert('hide_render', frame=F_KEYS)
-F_KDROP = F(T_WELCOME - 0.85)                            # her hand opens at T_WELCOME-0.9; the keys fall to the mud (never vanish)
+F_KDROP = int(marks[5][0]) + int(1.1 * FPS) - 18          # she lets the keys drop as she goes down on her knee (frees her hands for the kid)
 keys_held = lambda f: F_KEYS <= f < F_KDROP
 _KV = np.array([tuple(v.co) for v in keys.data.vertices])
 KEY_TIP_L = Vector(_KV[np.argmin(_KV[:, 1])])            # tip of the main key (furthest along local -Y)
@@ -569,7 +569,7 @@ def put_fist(f, w, side="Right", weights=None):
             pb.rotation_quaternion = Quaternion(CURL[pb.name], math.radians(ang * ww))
             pb.keyframe_insert('rotation_quaternion', frame=f, group='grip')
 def fist_all():
-    f_on, f_off = F_KEYS - 5, F(T_WELCOME - 0.9)
+    f_on, f_off = F_KEYS - 5, F_KDROP - 2
     for f in range(f_on - 6, f_off + 7):
         w = smooth(f, f_on - 6, f_on) * (1 - smooth(f, f_off, f_off + 6))
         put_fist(f, w, 'Right', globals().get('GRIP_W'))
@@ -858,7 +858,7 @@ def hands_on_thighs(M2):
             if w <= 0: continue
             th = P[i, il] - P[i, iu]; thn = th / np.linalg.norm(th)
             up_ = np.array([0, 0, 1.0]) - thn * thn[2]; up_ /= np.linalg.norm(up_)        # 'up' off the top of the thigh
-            spot = P[i, iu] + th * 0.55 + up_ * 0.112                                      # wrist above the top of the thigh
+            spot = P[i, iu] + th * 0.55 + up_ * 0.128                                      # wrist above the top of the thigh
             tg[i] = tg[i] * (1 - w) + spot * w
             # hand flat ON the thigh: fingers along the thigh towards the knee, palm down onto it
             Ll, Pl = HLOC[side]; pal = -up_; tt = np.cross(thn, pal); Lw_ = np.column_stack([thn, pal, tt])
