@@ -1120,6 +1120,7 @@ def _measure_fit(frames):
                 if dh.dot(lat3) < 0 and dh.dot(fwd3) < 1e-3: dh = lat3.copy()
                 dh = dh.normalized() if dh.length > 1e-6 else lat3
                 E[side][f] = np.array(dh * a3)
+                W[side][f] = W[side].get(f, np.zeros(3)) + np.array(dh * a3 * 0.6)   # the lower forearm by her hip: the hand moves out a little too
             if a2f > 0:
                 E[side][f] = E[side].get(f, np.zeros(3)) + np.array(d2f * a2f)
                 FITWHY[(side, f)] = FITWHY.get((side, f), ()) + ('croc-forearm', round(a2f * 1000))
