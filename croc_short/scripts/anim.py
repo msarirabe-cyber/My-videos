@@ -394,7 +394,7 @@ def _bite_fit():
     for f in fit_fr:
         # PHYSICAL bite: gravity lowers him onto the lower teeth (no overlap), then the jaw closes on his back until the
         # upper teeth touch (no overlap) - tested with real triangle-triangle overlap of his whole body against the jaws
-        sc.frame_set(f); bpy.context.view_layer.update(); q0 = B['ago'].rotation_quaternion.copy()
+        sc.frame_set(f); kidA.matrix_world = _BASE[f - 1]; bpy.context.view_layer.update(); q0 = B['ago'].rotation_quaternion.copy()   # his own placement on THIS frame (not keyed yet)
         U = np.array((croc.matrix_world @ B['atama'].matrix).to_3x3().normalized() @ R1.inverted() @ Vector((0, 0, 1)))
         C = _pts(cm_); Kp_ = _pts(kidA_m[0]); _nr = np.linalg.norm(Kp_ - _PB[f - 1], axis=1) < 0.14
         KT = _BT.FromPolygons([Vector(c) for c in Kp_], [p for p in kpol_ if _nr[p[0]]])     # his waist/belly/back: what the teeth hold
