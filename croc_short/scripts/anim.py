@@ -400,15 +400,18 @@ def _com(T, P):
         q = P[:, ia_] if b_ is None or T.map.get(b_) is None else (P[:, ia_] + P[:, T.map[b_]]) / 2
         c += q * w_; W_ += w_
     return c / W_
+_REST = {}
 def _support(T, P, f):
-    """foot soles on the mud as a polygon (heel behind the ankle, toes ahead of the ball, foot width)"""
+    """the parts of her soles that really touch the mud, as points: the heel only when it is down, the ball/toes
+    only when they are down (a raised heel = standing on the toes; a hovering foot holds no weight)"""
     pts = []
     for s_ in ('Left', 'Right'):
-        an, to = P[f, T.map[s_ + 'Foot']], P[f, T.map[s_ + 'ToeBase']]
-        if min(an[2], to[2]) > 0.16: continue                    # foot in the air
+        ia_, it_ = T.map[s_ + 'Foot'], T.map[s_ + 'ToeBase']
+        if s_ not in _REST: _REST[s_] = (float(np.percentile(P[:, ia_, 2], 3)), float(np.percentile(P[:, it_, 2], 3)))
+        an, to = P[f, ia_], P[f, it_]; ra, rt = _REST[s_]
         d = (to - an)[:2]; d = d / (np.linalg.norm(d) + 1e-9); l = np.array([-d[1], d[0]])
-        for p_ in (an[:2] - d * 0.05, to[:2] + d * 0.05):
-            pts += [p_ + l * 0.04, p_ - l * 0.04]
+        if an[2] <= ra + 0.012: pts += [an[:2] - d * 0.05 + l * 0.035, an[:2] - d * 0.05 - l * 0.035]
+        if to[2] <= rt + 0.012: pts += [to[:2] + d * 0.05 + l * 0.04, to[:2] + d * 0.05 - l * 0.04, to[:2] + l * 0.045, to[:2] - l * 0.045]
     return np.array(pts)
 def _to_hull(pts, c):
     """vector from c to the nearest point of the convex hull of pts (0 if inside)"""
