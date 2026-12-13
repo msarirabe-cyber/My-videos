@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Finds open YouTube research requests on recently pushed branches of the repo (and main), for the watcher in the main chat.
 
-  python3 style/zackd_compare/research_watch.py [--repo msarirabe-cyber/my-videos] [--days 3]
+  python3 style/zackd_compare/research_watch.py [--repo msarirabe-cyber/My-videos] [--days 3]
 
 Needs only the gh CLI (uses `gh api`, REST). Prints one JSON object per open request:
   {"branch", "path", "commit", "video", "answer_file", "topics": [{"id","name","failed_frames","problem","search"}]}
@@ -21,7 +21,7 @@ def gh(path):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--repo", default="msarirabe-cyber/my-videos")
+    ap.add_argument("--repo", default="msarirabe-cyber/My-videos")
     ap.add_argument("--days", type=float, default=1, help="only branches pushed in the last N days")
     a = ap.parse_args()
     since = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=a.days)
