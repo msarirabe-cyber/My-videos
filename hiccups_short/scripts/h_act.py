@@ -444,7 +444,7 @@ class Water:
     def _cut(self, M, h):
         bm = self._frustum(M)
         geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
-        bmesh.ops.bisect_plane(bm, geom=geom, plane_co=(0, 0, h), plane_no=(0, 0, 1), clear_outer=True, use_fill=False)
+        bmesh.ops.bisect_plane(bm, geom=geom, plane_co=(0, 0, h), plane_no=(0, 0, 1), clear_outer=True)
         edges = [e for e in bm.edges if e.is_boundary]
         if edges: bmesh.ops.holes_fill(bm, edges=edges)
         return bm
