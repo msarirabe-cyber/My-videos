@@ -455,12 +455,12 @@ bc=tuple(barc)
 mid_ds=((hinge[0]+hit_pt[0])/2,(hinge[1]+hit_pt[1])/2,1.05)
 # camera inside the shop, looking out through the glass door (door, hand, spike, shatter, face all face us)
 keys=[
- (1,(0.55,-2.3,1.45),(0.05,0.0,1.4),32),
- (FC,(0.85,-2.1,1.42),(barc[0]-0.1,barc[1],1.38),34),
- (HIT-8,(hit_pt[0]+0.85,hit_pt[1]-1.9,1.2),(hit_pt[0]-0.1,hit_pt[1],1.15),28),
- (HIT+8,(hit_pt[0]+0.95,hit_pt[1]-2.0,1.0),(hit_pt[0]-0.15,hit_pt[1],0.95),28),
- (F1-14,(0.6,-2.05,2.35),(0.3,-0.5,1.05),26),
- (F1,(0.3,-1.95,2.2),(0.22,-0.4,1.15),27)]
+ (1,(0.75,-2.6,1.5),(0.05,0.0,1.4),30),
+ (FC,(0.85,-2.05,1.42),(barc[0]-0.1,barc[1],1.38),34),
+ (HIT-10,(hit_pt[0]+0.75,hit_pt[1]-1.55,2.45),(hit_pt[0]-0.2,hit_pt[1]+0.1,0.95),24),
+ (HIT+8,(hit_pt[0]+0.9,hit_pt[1]-1.45,2.3),(hit_pt[0]-0.25,hit_pt[1]+0.15,0.8),24),
+ (F1-10,(0.7,-2.0,2.3),(0.3,-0.5,1.05),26),
+ (F1,(0.3,-1.95,2.15),(0.2,-0.4,1.2),28)]
 for f,p,t,lens in keys:
     co.location=p; co.keyframe_insert('location',frame=f); tg.location=t; tg.keyframe_insert('location',frame=f)
     cam.lens=lens; cam.keyframe_insert('lens',frame=f)

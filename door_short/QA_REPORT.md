@@ -1,6 +1,6 @@
-# door_short - QA report (v3, 2026-12-13)
+# door_short - QA report (v4, 2026-12-13)
 
-101 frames at 30 fps (3.4 s). Rendered in Cycles at 540x960 with 10 samples and denoising, then upscaled to 1080x1920 (lanczos) with a grade of contrast 1.07 and saturation 1.13.
+91 frames at 30 fps (3.0 s). Rendered in Cycles at 540x960 with 10 samples and denoising, then upscaled to 1080x1920 (lanczos) with a grade of contrast 1.07 and saturation 1.13.
 Character: teen_boy (CC BY) scaled to 1.72 m, with its ARKit face blendshapes. Mocap: CMU idle_still, buy_handover (the push) and surprised (startle, upper body only).
 
 ## Owner fix list (from the review of door_final v2)
@@ -18,17 +18,17 @@ Kept: the grip on the bar (IK-locked wrist, fingers curled until they touch), th
 ## Automated scans (every frame, 1-101)
 | Scan | Frames | Failures |
 |---|---|---|
-| Body vs walls, door, frame, bar and spike (mocap.check, evaluated mesh) | 101 | 0 |
-| Self-intersection (capsules) | 101 | 0 |
-| Joint limits (CLAUDE 10.2) | 101 | 0 |
-| Elbows over 145 deg (evaluated pose, includes IK) | 101 | 0 |
-| Floor penetration / feet | 101 | 0 (slide after planting 0.0 cm) |
+| Body vs walls, door, frame, bar and spike (mocap.check, evaluated mesh) | 91 | 0 |
+| Self-intersection (capsules) | 91 | 0 |
+| Joint limits (CLAUDE 10.2) | 91 | 0 |
+| Elbows over 145 deg (evaluated pose, includes IK) | 91 | 0 |
+| Floor penetration / feet | 91 | 0 (slide after planting 0.0 cm) |
 | Fingers into bar over 3 mm (mesh vs bar BVH) | 34-44 | 0 |
 | Wrist on bar (IK target gap) | 34-44 | 0.0 mm |
-| Camera inside or within 5 cm of any mesh | 101 | 0 |
-| Camera shake (direction-flipping acceleration over 2 mm) | 101 | 0 |
-| Head shake | 101 | 1 (f58, the startle onset - intended) |
-| Hand shake | 101 | right f33-34, 43-44, 51; left f57 - the grip on/off blends and the startle snap (intended fast actions, see below) |
+| Camera inside or within 5 cm of any mesh | 91 | 0 |
+| Camera shake (direction-flipping acceleration over 2 mm) | 91 | 1 (f40, where the glide turns up into the high angle) |
+| Head shake | 91 | 1 (f58, the startle onset - intended) |
+| Hand shake | 91 | right f33-34, 43-44, 51; left 0 - the grip on/off blends and the startle snap (intended fast actions, see below) |
 | Shards on the floor at the end / still moving | 71 shards | 0 / 0 |
 | Height | - | 1.72 m at rest |
 
@@ -38,3 +38,16 @@ Kept: the grip on the bar (IK-locked wrist, fingers curled until they touch), th
 - The glass shatter is my own Voronoi plus ballistic code. The Cell Fracture add-on and rigid-body sim were not used (they're not available in this headless bpy).
 - The set (door, frame, spike, walls, sidelights) is built in code, not from model files.
 - Independent review: see below.
+
+## v4 changes (after the review of v3)
+- Glass: stronger teal tint and Fresnel reflections, plus two frosted safety bands on the door, so the moving door reads as glass.
+- Shards burst on the hit frame or the one after, and fall faster (no upright block hanging in the air).
+- Camera starts to the right of the handle, so the bar doesn't cover his face. The hit is filmed from a high angle, so the door's swing into the spike tip is visible. The shot ends on a high angle of him over the shards and the broken door, still moving.
+- Left arm stays in its relaxed idle pose (the startle clip no longer moves it, so no stiff forearm across the chest).
+- Stronger shock face (brows up 85-90%, eyes wide 70%, jaw 50%). Ending shortened to 1.1 s after the hit.
+
+## Independent review (fresh agent, of the v4 eye-level camera version)
+Verdict NOT READY. Its top points and what was done:
+1. The hit wasn't readable from eye level: the door's swing was mostly toward the camera. **Changed**: the hit is now shot from a high angle (frames 47-75).
+2. "The handle doesn't move with the door": it does (the bar is parented to the door, scripted check). From eye level the door swung toward the camera, so the bar barely moved on screen. The high-angle camera shows the swing. **Partly fixed (readability).**
+3. Body acting is weak. **Not fixed**: the wide push stance (buy_handover mocap), the small startle (surprised clip, upper body only), and the stand-still opening (idle mocap). These need different mocap clips or a different push action.
