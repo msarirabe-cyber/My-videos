@@ -297,7 +297,7 @@ def _ax(rig, bone, want):
 H_FWD = _ax(mom, 'Head', (0, -1, 0)); H_UP = _ax(mom, 'Head', (0, 0, 1)); H_SIDE = 3 - H_FWD[0] - H_UP[0]
 E_FWD = _ax(mom, 'eye.L', (0, -1, 0))
 print('MOM AXES head fwd', H_FWD, 'up', H_UP, 'side', H_SIDE, 'eye', E_FWD, flush=True)
-MOM_STOP = Vector((1.60 + float(os.environ.get('MOMDX', '-0.12')), 1.13 + float(os.environ.get('MOMDY', '0.22'))))   # beside the croc's neck (behind its jaws), facing it (-Y)
+MOM_STOP = Vector((1.60 + float(os.environ.get('MOMDX', '-0.12')), 1.13 + float(os.environ.get('MOMDY', '0.0'))))   # beside the croc's neck (behind its jaws), facing it (-Y)
 def mom_seq():
     q = mocap.Sequence(fps=FPS)
     q.add('run_to_stop', start=0.0, end=1.75)                       # runs in
@@ -1017,6 +1017,22 @@ for _it in range(4):
 PZ_X = {'Left': float(np.array(eye_pts[min(eye_pts)])[0]) - 0.04, 'Right': float(np.array(eye_pts[min(eye_pts)])[0]) - 0.16}
 _pz_on, _pz_off = F(T_BODY - 0.75) - 8, F(5.1) + 8
 _Ppz = mocap.target_fk(T_, M2, resM.hips); _tgpz = {s_: _Ppz[:, T_.map[s_ + 'Hand']].copy() for s_ in ('Left', 'Right')}
+# the drummer beats on drums in front of his hips: move each fist's beat (bottoms of the strokes) onto the top of the croc's
+# head, beside her, following its head as it thrashes - the stroke shape (lift, beat, rebound) stays the mocap's
+_sw0, _sw1 = F(T_BODY - 0.5), F(5.0)
+_cy = np.array([0.0] * (len(M2) + 1)); _cz = np.array([0.0] * (len(M2) + 1))
+for f in range(max(1, _pz_on), min(len(M2), _pz_off) + 1):
+    sc.frame_set(f); _a = croc.matrix_world @ croc.pose.bones['atama'].head; _cy[f] = _a.y; _cz[f] = _a.z
+for s_ in ('Left', 'Right'):
+    z_ = _tgpz[s_][:, 2]
+    bots = [f for f in range(_sw0 + 3, _sw1 - 3) if z_[f - 1] <= min(z_[f - 4:f + 3])]
+    if not bots: continue
+    B = np.mean([_tgpz[s_][f - 1] for f in bots], axis=0)
+    for f in range(max(1, _pz_on), min(len(M2), _pz_off) + 1):
+        w = smooth(f, _pz_on, _sw0) * (1 - smooth(f, _sw1, _pz_off))
+        want = np.array([B[0], _cy[f] + 0.16, _cz[f] + 0.17 + 0.06])     # near half of the top of its head, fist ON the scales
+        _tgpz[s_][f - 1] = _tgpz[s_][f - 1] + (want - B) * np.array([0.0, 1.0, 1.0]) * w
+    print('STRIKES', s_, 'beats', len(bots), 'mean beat', np.round(B, 2), flush=True)
 _npz = 0
 for f in range(max(1, _pz_on), min(len(M2), _pz_off) + 1):
     w = smooth(f, _pz_on, _pz_on + 8) * (1 - smooth(f, _pz_off - 8, _pz_off))
