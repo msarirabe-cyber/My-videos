@@ -315,39 +315,46 @@ resM.M = calm_left_arm(resM.T, resM.M, marks)
 # kneel clip: the actor's right hand goes up to comfort someone's face - on her it's a pinched hand by her own face. Hang it until she reaches for him.
 resM.M = calm_left_arm(resM.T, resM.M, marks, 'Right', int(marks[5][0]) + 6, len(resM.M) + 20)
 def true_kneel(T, M, hips, marks):
-    """The CMU kneel lands on the Rocketbox body as a low lunge: back knee ~35 cm up, leg out to the side.
-    A real one-knee kneel: back thigh almost vertical, knee ON the ground under/just behind the hip, shin flat
-    behind it, toes tucked. Re-solve the back leg (two-bone IK) to that, blended in as she goes down."""
+    """The CMU kneel lands on the Rocketbox body as a low lunge (back knee ~35 cm up, leg out to the side).
+    1) real one-knee kneel: back knee ON the mud just behind the hip, shin flat behind, toes tucked;
+    2) then, as the kid comes, she brings the front knee down too and sits back halfway towards her heels - the way a
+       parent gets down to a toddler's height (her shoulders drop ~12 cm, so she can hold him without bending over his head).
+    Legs re-solved with two-bone IK, blended in."""
     P = mocap.target_fk(T, M, hips); M = M.copy(); hips = hips.copy(); n = len(M)
     k0 = int(marks[5][0]); k_dn = k0 + int(1.1 * FPS); k_st = k_dn - 16
+    k2 = k_dn + 10; k2e = k2 + 20; DROP = float(os.environ.get('KNEELDROP', '0.12'))
     fwd_ = np.cross(P[k_dn, T.map['LeftUpLeg']] - P[k_dn, T.map['RightUpLeg']], [0, 0, 1.0]); fwd_[2] = 0; fwd_ /= np.linalg.norm(fwd_)
     back = min(('Left', 'Right'), key=lambda s_: float(np.dot(P[k_dn, T.map[s_ + 'Foot']] - P[k_dn, T.map['Hips']], fwd_)))
-    iu, il, ia = T.map[back + 'UpLeg'], T.map[back + 'Leg'], T.map[back + 'Foot']
-    Lt = float(np.linalg.norm(P[0, il] - P[0, iu])); Ls = float(np.linalg.norm(P[0, ia] - P[0, il]))
+    front = 'Left' if back == 'Right' else 'Right'
+    Lt = float(np.linalg.norm(P[0, T.map['LeftLeg']] - P[0, T.map['LeftUpLeg']])); Ls = float(np.linalg.norm(P[0, T.map['LeftFoot']] - P[0, T.map['LeftLeg']]))
     KR = 0.055                                                    # knee joint centre height when the knee cap rests on the mud
     for f in range(k_st, n):
-        w = smooth(f, k_st, k_dn)
-        if w <= 0: continue
+        wb = smooth(f, k_st, k_dn); wf = smooth(f, k2, k2e)
+        if wb <= 0: continue
+        if wf > 0:
+            hips[f, 2] -= DROP * wf; P[f] = mocap.target_fk(T, M[f:f + 1], hips[f:f + 1])[0]
         fw = np.cross(P[f, T.map['LeftUpLeg']] - P[f, T.map['RightUpLeg']], [0, 0, 1.0]); fw[2] = 0; fw /= np.linalg.norm(fw)
-        hp = P[f, iu]; H = hp[2] - KR
-        b = math.sqrt(max(0.0, Lt * Lt - H * H))
-        kd = np.array([hp[0], hp[1], KR]) - fw * b                # knee on the mud, just behind the hip
-        ad = kd - fw * math.sqrt(Ls * Ls - 0.065 ** 2) + np.array([0, 0, 0.065])   # shin flat behind, ankle a little up (toes tucked)
-        kt = P[f, il] * (1 - w) + kd * w; at = P[f, ia] * (1 - w) + ad * w
-        nk, na = mocap.two_bone_ik(hp[None], P[f, il][None], P[f, ia][None], at[None], kt[None])
-        R1 = mocap.swing((P[f, il] - hp)[None], (nk[0] - hp)[None])
-        k1 = hp + R1[0] @ (P[f, il] - hp); a1 = k1 + R1[0] @ (P[f, ia] - P[f, il])
-        R2 = mocap.swing((a1 - k1)[None], (na[0] - k1)[None])
-        M[f, iu] = R1[0] @ M[f, iu]; M[f, il] = R2[0] @ R1[0] @ M[f, il]
-        # foot: toes point back and down to the mud (tucked), turned with the shin
-        toe_i = T.map.get(back + 'ToeBase')
-        if toe_i is not None:
-            Pf = mocap.target_fk(T, M[f:f + 1], hips[f:f + 1])[0]
-            cur = Pf[toe_i] - Pf[ia]; want = -fw * 0.75 + np.array([0, 0, -0.66])
-            want = cur * (1 - w) + want / np.linalg.norm(want) * np.linalg.norm(cur) * w
-            Rf = mocap.swing(cur[None], want[None])[0]; M[f, ia] = Rf @ M[f, ia]; M[f, toe_i] = Rf @ M[f, toe_i]
-        P[f] = mocap.target_fk(T, M[f:f + 1], hips[f:f + 1])[0]
-    print('KNEEL back leg', back, 'frames', k_st, k_dn, 'thigh', round(Lt, 3), flush=True)
+        for side, w, sgn in ((back, wb, -1 + 2 * wf), (front, wf, 1.0)):
+            if w <= 0: continue
+            iu, il, ia = T.map[side + 'UpLeg'], T.map[side + 'Leg'], T.map[side + 'Foot']
+            hp = P[f, iu]; H = hp[2] - KR
+            b_ = math.sqrt(max(0.0, Lt * Lt - H * H))
+            kd = np.array([hp[0], hp[1], KR]) + fw * b_ * sgn       # knee on the mud: behind the hip (one knee), in front (sitting back)
+            ad = kd - fw * math.sqrt(Ls * Ls - 0.065 ** 2) + np.array([0, 0, 0.065])   # shin flat behind the knee, toes tucked
+            kt = P[f, il] * (1 - w) + kd * w; at = P[f, ia] * (1 - w) + ad * w
+            nk, na = mocap.two_bone_ik(hp[None], P[f, il][None], P[f, ia][None], at[None], kt[None])
+            R1 = mocap.swing((P[f, il] - hp)[None], (nk[0] - hp)[None])
+            k1 = hp + R1[0] @ (P[f, il] - hp); a1 = k1 + R1[0] @ (P[f, ia] - P[f, il])
+            R2 = mocap.swing((a1 - k1)[None], (na[0] - k1)[None])
+            M[f, iu] = R1[0] @ M[f, iu]; M[f, il] = R2[0] @ R1[0] @ M[f, il]
+            toe_i = T.map.get(side + 'ToeBase')
+            if toe_i is not None:
+                Pf = mocap.target_fk(T, M[f:f + 1], hips[f:f + 1])[0]
+                cur = Pf[toe_i] - Pf[ia]; want = -fw * 0.75 + np.array([0, 0, -0.66])
+                want = cur * (1 - w) + want / np.linalg.norm(want) * np.linalg.norm(cur) * w
+                Rf = mocap.swing(cur[None], want[None])[0]; M[f, ia] = Rf @ M[f, ia]; M[f, toe_i] = Rf @ M[f, toe_i]
+            P[f] = mocap.target_fk(T, M[f:f + 1], hips[f:f + 1])[0]
+    print('KNEEL back leg', back, 'one knee', k_st, k_dn, 'both knees + sit back', k2, k2e, 'drop', DROP, flush=True)
     return M, hips
 resM.M, resM.hips = true_kneel(resM.T, resM.M, resM.hips, marks)
 mom.animation_data.action = mocap.write_action(resM.T, resM.M, resM.hips, 1, 'mom_lean')
@@ -482,7 +489,7 @@ _lat = Vector((-fvec.y, fvec.x))
 _kn = {s_: (mom.matrix_world @ mom.pose.bones[s_ + 'Leg'].head) for s_ in ('Left', 'Right')}
 _front = max(_kn.values(), key=lambda k: (k.xy - _hp).dot(fvec.xy))
 _sd = -1.0 if (_front.xy - _hp).dot(_lat) > 0 else 1.0
-KID_END = _hp + fvec.xy * float(os.environ.get('KIDEND', '0.48')) + _lat * _sd * 0.14
+KID_END = _hp + fvec.xy * float(os.environ.get('KIDEND', '0.55')) + _lat * _sd * float(os.environ.get('KIDLAT', '0.0'))
 _iN = min(N - fB, len(rB.hips) - 1)
 _d = KID_END - Vector((float(rB.hips[_iN][0]), float(rB.hips[_iN][1])))
 rB.hips[:, 0] += _d.x; rB.hips[:, 1] += _d.y
