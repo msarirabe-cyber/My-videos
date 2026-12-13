@@ -457,7 +457,7 @@ def fit_grip(o, gp):
             q = a.lerp(b, u)
             if -rs < q.z < GH + rs: best = min(best, q.xy.length - rad(q.z) - rs)
         return best
-    zi = (Gi @ (W @ pb['CC_Base_R_Index1'].head)).z
+    zi = min((Gi @ (W @ pb['CC_Base_R_Index1'].head)).z, GH - 0.032)     # thumb pad well below the rim (never over it)
     def surf(deg, z, rs):
         t = math.radians(deg); r = rad(z) + rs; return Vector((r * math.cos(t), r * math.sin(t), z))
     # 3. thumb: local X = palm normal (palm at -X), fingers run toward -Y; the thumb comes from +Y and wraps toward +X
@@ -477,7 +477,7 @@ def fit_grip(o, gp):
                 if cap_gap('CC_Base_R_Thumb1', 0.012) < -0.0005 or cap_gap('CC_Base_R_Thumb2', 0.0095) < -0.0005: continue
                 tip = Gi @ (W @ t2.tail); md = Gi @ ((W @ t2.head).lerp(W @ t2.tail, 0.5))
                 up = ((W @ t2.tail) - (W @ t2.head)).normalized().dot(ac)
-                sc_ = (tip - tip_t).length + (md - mid_t).length + (0.05 if up < 0 else 0.0)
+                sc_ = (tip - tip_t).length + (md - mid_t).length + (0.05 if up < 0 else 0.0) + (0.2 if tip.z > GH - 0.012 else 0.0)
                 if best is None or sc_ < best[0]: best = (sc_, rx, rz, c2)
     print('THUMB search best', best)
     _, rx, rz, c2 = best
@@ -490,7 +490,7 @@ def fit_grip(o, gp):
                 if cap_gap('CC_Base_R_Thumb1', 0.012) < -0.0005 or cap_gap('CC_Base_R_Thumb2', 0.0095) < -0.0005: continue
                 tip = Gi @ (W @ t2.tail); md = Gi @ ((W @ t2.head).lerp(W @ t2.tail, 0.5))
                 up = ((W @ t2.tail) - (W @ t2.head)).normalized().dot(ac)
-                sc_ = (tip - tip_t).length + (md - mid_t).length + (0.05 if up < 0 else 0.0)
+                sc_ = (tip - tip_t).length + (md - mid_t).length + (0.05 if up < 0 else 0.0) + (0.2 if tip.z > GH - 0.012 else 0.0)
                 if sc_ < best[0]: best = (sc_, rx_, rz_, c2_)
     _, rx, rz, c2 = best
     q1 = Quaternion((1, 0, 0), math.radians(rx)) @ Quaternion((0, 0, 1), math.radians(rz))
@@ -792,6 +792,21 @@ def smooth_action(arm, ranges, sigma=1.5):
     print('SMOOTH', arm.name, n, 'channels', ranges)
 
 
+def despike(arm, a, b, bones, win=5):
+    """remove 1-2 frame pops (an IK elbow flip) inside [a, b]: per-channel running median, then the usual Gaussian"""
+    act = arm.animation_data.action; h = win // 2; n = 0
+    for fc in act.fcurves:
+        if not any(f'"{bn}"' in fc.data_path for bn in bones): continue
+        kp = {int(round(p.co[0])): p for p in fc.keyframe_points}
+        vals = {f: kp[f].co[1] for f in kp}
+        for f in range(a, b + 1):
+            if f not in kp: continue
+            win_ = [vals[g] for g in range(f - h, f + h + 1) if g in vals]
+            m = sorted(win_)[len(win_) // 2]; kp[f].co[1] = m; kp[f].handle_left[1] = kp[f].handle_right[1] = m
+        fc.update(); n += 1
+    print('DESPIKE', arm.name, n, 'channels', a, b)
+
+
 def palm_clearance(o, gp, gap_mode=False, keep_pose=False):
     """how far (m) the palm/finger-base skin reaches inside the glass wall at the grab (rigid hand frame), 0 if clear"""
     jake = o['jake']; body = next(m for m in o['jms'] if m.name.startswith('CC_Base_Body'))
@@ -825,6 +840,9 @@ def setup():
     drink_ik(o, gp)
     smooth_action(jake, [(1, 52), (55, 105), (222, 268), (320, 348)])
     smooth_action(jake, [(54, 130), (222, 276), (292, 348)], sigma=2.5)        # standing up / straightening: no residual wobble
+    despike(jake, IK_IN[0] - 6, IK_OUT[1] + 6, ['CC_Base_R_Clavicle', 'CC_Base_R_Upperarm', 'CC_Base_R_Forearm', 'CC_Base_R_Hand'])
+    smooth_action(jake, [(IK_IN[0] - 6, IK_OUT[1] + 6)], sigma=1.5)
+    smooth_action(mj, [(1, NF)], sigma=2.2)                                    # her laugh / startle: lively but no shake
     gp.key_hand(range(1, NF + 1))
     sc.frame_set(gp.fg); Gf = gp.glass_at(gp.fg).copy(); dz = Gf.translation.z - o['tz']
     Gf.translation.z = o['tz']; gp.rest = Gf     # on the table, exactly where the hand closes on it

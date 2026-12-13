@@ -88,18 +88,22 @@ def camera_keys(o):
     nm = lambda f, u_: at(f, lambda: xr.along(xr.pts(xr.nerve), u_))
     th = lambda f, u_: at(f, lambda: xr.along(xr.pts(xr.throat), u_))
     t198 = th(198, 0.45); n218 = nm(218, 0.3); n232 = nm(232, 0.55)
-    fw2, sd2 = prof(226)
+    def lft(f):      # his left side (the nerve runs down his left side)
+        v = B(f, 'CC_Base_L_Thigh') - B(f, 'CC_Base_R_Thigh'); v.z = 0; return v.normalized()
+    sd2 = lft(222)
     d256 = at(256, lambda: xr.dia.matrix_world.translation.copy()) if True else None
     fw3, sd3 = prof(256)
-    k += [(198, t198 + sd * 0.95 + fw * 0.10 + Z(0.08), t198, 32),
+    sdl = lft(198)
+    k += [(198, t198 + sdl * 0.95 + fw * 0.15 + Z(0.10), t198, 32),
           (218, n218 + sd2 * 0.62 + Z(0.06), n218, 36),
           (234, n232 + sd2 * 0.34 + Z(0.03), n232, 42),                 # close-up of the nerve as the pulse runs down it
-          (256, B(256, 'CC_Base_Spine02') + sd3 * 0.95 + Z(0.05), B(256, 'CC_Base_Spine02') - Z(0.06), 34)]
+          (256, B(256, 'CC_Base_Spine02') + lft(256) * 1.05 + fw3 * 0.25 + Z(0.05), B(256, 'CC_Base_Spine02') - Z(0.06), 32)]
     # S7 11.0-14.5 s  FOCUS the date: he stands grinning (seen from MJ's side) -> glide over his shoulder to MJ's laughing face
     def vjm(f):
         v = M[f] - J[f]; v.z = 0; return v.normalized()
     side7 = lambda f: V((0, 0, 1)).cross(vjm(f)) if V((0, 0, 1)).cross(vjm(f)).dot(room) > 0 else -V((0, 0, 1)).cross(vjm(f))
     k += [(284, M[284] - vjm(284) * 0.10 + side7(284) * 0.55 + Z(0.30), J[284] - Z(0.12), 30),
+          (300, (J[300] + M[300]) * 0.5 + side7(300) * 0.85 + Z(0.10), (J[300] + M[300]) * 0.5, 34),      # around him, never through
           (318, J[318] - vjm(318) * 0.42 + side7(318) * 0.17 + Z(0.03), M[318] + Z(0.02), 50),
           (NF, J[NF] - vjm(NF) * 0.28 + side7(NF) * 0.14 + Z(0.01), M[NF] + Z(0.02), 56, lambda q: q)]
     return k
