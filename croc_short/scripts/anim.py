@@ -962,7 +962,7 @@ def _measure_fit(frames):
     return W, E
 FIT_FR = [f for f in range(1, HOLD_R0 - 10)]
 _Pb = mocap.target_fk(T_, M2, resM.hips); _M2fit = M2.copy()
-OFF = {s_: np.zeros((N, 3)) for s_ in ('Left', 'Right')}; POFF = {s_: np.zeros((N, 3)) for s_ in ('Left', 'Right')}
+_LM = len(M2); OFF = {s_: np.zeros((_LM, 3)) for s_ in ('Left', 'Right')}; POFF = {s_: np.zeros((_LM, 3)) for s_ in ('Left', 'Right')}
 for _it in range(int(os.environ.get('FITPASS', '6'))):
     W_, E_ = _measure_fit(FIT_FR)
     nb = sum(len(W_[s_]) + len(E_[s_]) for s_ in W_)
@@ -972,7 +972,7 @@ for _it in range(int(os.environ.get('FITPASS', '6'))):
     FIT_FR = sorted(set(f2 for s_ in W_ for f in list(W_[s_]) + list(E_[s_]) for f2 in range(f - 4, f + 5) if 1 <= f2 < HOLD_R0 - 10))
     for s_ in ('Left', 'Right'):
         for src, dst, g in ((W_[s_], OFF[s_], 1.0), (E_[s_], POFF[s_], 1.0)):
-            add = np.zeros((N, 3))
+            add = np.zeros((_LM, 3))
             for f, v in src.items(): add[f - 1] = v * g
             sm = add.copy()
             for k in (1, 2, 3, 4):
