@@ -73,3 +73,5 @@ Changes: ground-level opening pan across the panthers; arms already up on "look 
 Final: 18.5 s, 1080x1920, -9.6 LUFS. Reference compare: full 4 out of range, first 4 s 5 out of range (not fixed).
 Not fixed: a faint fence line can be seen at the top of the frame behind the plants during the eyeline ride (dark, ~1 s); toe in the leaves f48-50; armpit skin through the shirt with arms up; independent review not re-run on v3.
 v3.1: owner asked for a gate sign "MORRISTOWN ZOO / PANTHERS" (owner request overrides the no-text rule for this sign). Built in code (green plate, white border + letters, brackets on the gate frame); frames 420-488 re-rendered.
+v4 (owner): "make yourself look huge" (3.33-4.88 s) and "open your jacket" (5.88-6.88 s) cut from audio AND video (scripts/cut.py, 4-frame dissolve at each join, mix cut at the same times with 40 ms crossfades, subtitles re-timed). New length: 427 frames = 16.2 s at 1.1x, -9.7 LUFS. The voice ends ~1.2 s before the video.
+Not fixed: the two joins are short dissolves (a brief ghost of the pose/camera change is visible for 4 frames).
