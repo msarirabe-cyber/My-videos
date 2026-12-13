@@ -142,6 +142,7 @@ for o in scene.objects:
         chars.append({"arm": o, "body": body, "meshes": meshes, "parts": {k: np.array(v) for k, v in sel.items()},
                       "faces": faces, "name": o.name})
 char_objs = {m.name for c in chars for m in c["meshes"]} | {c["arm"].name for c in chars}
+ALL_BODIES = {o.name for o in scene.objects if o.type == "MESH" and any(m.type == "ARMATURE" and m.object for m in o.modifiers)}
 
 
 def held_by(o):
@@ -301,7 +302,7 @@ def ground_below(p, dg, skip):
         hit, loc, nor, _, obj, _ = scene.ray_cast(dg, origin, Vector((0, 0, -1)), distance=50)
         if not hit:
             return None
-        if obj.name not in skip:
+        if obj.name not in skip and obj.name not in ALL_BODIES and not obj.hide_render:   # the ground: not a body (her own, a kid in her arms, an animal), not a hidden object
             return loc.z
         origin = loc + Vector((0, 0, -0.0005))
     return None
@@ -402,6 +403,10 @@ for fi, f in enumerate(FRAMES):
     dg = bpy.context.evaluated_depsgraph_get()
     for c in chars:
         T = track[c["name"]]
+        if c["body"].hide_render:                 # not on screen on this frame (e.g. the kid before he appears)
+            T["com"].append(np.full(3, np.nan)); T["foot"]["L"].append(None); T["foot"]["R"].append(None)
+            T["supported"].append(True); T["imbal"].append(None); T["hover"].append({})
+            continue
         co, tris = world_verts(c["body"], dg)
         com = bone_com(c["arm"])
         if com is None:

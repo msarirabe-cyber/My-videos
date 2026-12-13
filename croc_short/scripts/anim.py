@@ -354,6 +354,7 @@ def true_kneel(T, M, hips, marks):
     P = mocap.target_fk(T, M, hips); M = M.copy(); hips = hips.copy(); n = len(M)
     k0 = int(marks[5][0]); k_dn = k0 + int(1.1 * FPS); k_st = k_dn - 16
     k2 = k_dn + 10; k2e = k2 + 20; DROP = float(os.environ.get('KNEELDROP', '0.12'))
+    if not int(os.environ.get('KNEEL2', '0')): k2 = k2e = n + 999   # common sense: she stays on one knee for the hug (the 'sit back' phase slid the back knee along the mud)
     fwd_ = np.cross(P[k_dn, T.map['LeftUpLeg']] - P[k_dn, T.map['RightUpLeg']], [0, 0, 1.0]); fwd_[2] = 0; fwd_ /= np.linalg.norm(fwd_)
     back = min(('Left', 'Right'), key=lambda s_: float(np.dot(P[k_dn, T.map[s_ + 'Foot']] - P[k_dn, T.map['Hips']], fwd_)))
     front = 'Left' if back == 'Right' else 'Right'
@@ -484,6 +485,15 @@ def balance_hips(T, M, hips, a, b):
         hips[:, :2] += add
         hips[:, 2] -= 0.15 * np.linalg.norm(add, axis=1)          # knees bend a little as the hips go back
         P = mocap.target_fk(T, M, hips)
+        # a leg locked to its foot must keep the knee a little bent (never straight / bent backwards): lower the hips where needed
+        low_ = np.zeros(len(M))
+        for s_ in ('Left', 'Right'):
+            hp_ = P[:, T.map[s_ + 'UpLeg']]; kn_ = P[:, T.map[s_ + 'Leg']]; an_ = P[:, T.map[s_ + 'Foot']]
+            L_ = 0.975 * (np.linalg.norm(kn_ - hp_, axis=-1) + np.linalg.norm(an_ - kn_, axis=-1))
+            d_ = anks[s_] - hp_; dxy = np.linalg.norm(d_[:, :2], axis=-1)
+            low_ = np.maximum(low_, np.maximum(0, -d_[:, 2] - np.sqrt(np.maximum(L_ ** 2 - dxy ** 2, 0))))
+        low_ = mocap.smooth(np.max([np.roll(low_, k_) for k_ in range(-3, 4)], axis=0), 2.0)   # spread over the neighbours (no jerk)
+        hips[:, 2] -= low_; P = mocap.target_fk(T, M, hips)
         for s_ in ('Left', 'Right'):
             M = mocap.leg_ik(T, M, hips, s_, anks[s_], P); P = mocap.target_fk(T, M, hips)
         worst = max(np.linalg.norm(_to_hull(_support(T, P0, f), _com(T, P[f:f + 1])[0, :2])) for f in range(a + 15, b - 15))
