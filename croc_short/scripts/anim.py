@@ -112,7 +112,28 @@ def croc_pose(t):
     lift = 0.012 * min(max((j - 0.32) / 0.68, 0), 1)                      # open jaw would dig into the mud: lift the head end
     Rz = Matrix.Rotation(yaw, 4, 'Z'); Rp = Matrix.Rotation(pitch, 4, Vector((0, 0, 1)).cross(hd)) if pitch > 1e-6 else Matrix()
     croc.matrix_world = Matrix.Translation(Vector((hd.x * D, hd.y * D, lift + z))) @ Matrix.Translation(CROC0) @ Rp @ Rz @ Matrix.Translation(-CROC0) @ cmw0
+    # front feet ON the mud (the model holds them ~0.5 m up): swing each front leg down at the shoulder until the
+    # wrist is a hand's height above the ground; while walking, the swinging foot lifts a little
+    bpy.context.view_layer.update()
+    for bn, tn, off in (('L_kata', 'L_te', 0.0), ('R_kata', 'R_te', math.pi)):
+        if bn not in B or tn not in B: continue
+        pb = B[bn]; Mw = croc.matrix_world
+        ax = ((Mw.to_3x3() @ pb.matrix.to_3x3()).normalized() @ LEGAX[bn][1]).normalized()
+        h = Mw @ pb.head; r = (Mw @ B[tn].head) - h
+        g = 0.0 if (Mw @ B[tn].head).y > -0.4 else -0.14 * (-0.4 - (Mw @ B[tn].head).y)
+        if (Mw @ B[tn].head).z < -0.02 and g < -0.1: continue                     # in the river: legs paddle as they are
+        tz = g + FRONT_FOOT_H + 0.06 * max(0.0, math.cos(ph + off)) * gate - h.z
+        rp = ax * r.dot(ax); rq = r - rp; aq = ax.cross(rq)
+        A_, Bc, C_ = rq.z, aq.z, tz - rp.z                                      # A cos + B sin = C
+        R_ = math.hypot(A_, Bc)
+        if R_ < 1e-6: continue
+        c_ = max(-1.0, min(1.0, C_ / R_)); ph0 = math.atan2(Bc, A_)
+        th = min((ph0 + math.acos(c_), ph0 - math.acos(c_)), key=lambda v: abs(math.remainder(v, 2 * math.pi)))
+        th = math.remainder(th, 2 * math.pi)
+        pb.rotation_quaternion = pb.rotation_quaternion @ Quaternion(LEGAX[bn][1], th)
+        bpy.context.view_layer.update()
 
+FRONT_FOOT_H = 0.055        # te bone head above the sole (measured on the mesh)
 def key_croc():
     for f in range(1, N + 1):
         t = (f - 1) / FPS
@@ -845,7 +866,7 @@ def lock_target(side, f):
     return Mb @ Sl, (Mb.to_3x3() @ nl).normalized(), (Mb.to_3x3() @ al).normalized()
 LOCK = {s_: {f: lock_target(s_, f) for f in range(HOLD_R0, N + 1)} for s_ in ('Left', 'Right')}
 kfw = (kc - (mom.matrix_world @ mom.pose.bones['Hips'].head)); kfw.z = 0; kfw.normalize()   # mom -> kid
-def hands_on_thighs(M2, LIFT=None):
+def hands_on_thighs(M2, LIFT=None, EOUT=None):
     """kneeling: her hands rest ON her thighs (palms on top, a few cm above the knee) until she reaches for him -
     hanging arms would sink into the thighs of a kneeling body."""
     P = mocap.target_fk(T_, M2, resM.hips)
@@ -869,12 +890,18 @@ def hands_on_thighs(M2, LIFT=None):
             Rw = np.array(Quaternion().slerp(Matrix(Rw.tolist()).to_quaternion(), w).to_matrix())
             for j in _desc(ihs): M2[i, j] = Rw @ M2[i, j]
             tg[i] = tg[i] - (M2[i, ihs] @ Pl - (M2[i, ihs] @ Pl).dot(up_) * up_) * w * 0.0
-        M2 = arm_ik_twist(T_, M2, resM.hips, side, tg)
+        po = None
+        if EOUT is not None:
+            sgn = 1.0 if side == 'Right' else -1.0
+            lat_ = P[:, T_.map['RightUpLeg']] - P[:, T_.map['LeftUpLeg']]; lat_[:, 2] = 0
+            lat_ /= np.maximum(np.linalg.norm(lat_, axis=1, keepdims=True), 1e-6)
+            po = lat_ * sgn * EOUT[side][:len(P), None] if len(EOUT[side]) >= len(P) else lat_ * sgn * np.pad(EOUT[side], (0, len(P) - len(EOUT[side])))[:, None]
+        M2 = arm_ik_twist(T_, M2, resM.hips, side, tg, po)
     print('HANDS on thighs while kneeling, frames', a, b, flush=True)
     return M2
 def _hand_in_thigh(fa, fb):
     """measured in the scene: how deep each hand sinks into its own thigh (ray parity = really inside)"""
-    out = {'Left': np.zeros(N), 'Right': np.zeros(N)}
+    out = {'Left': np.zeros(N), 'Right': np.zeros(N)}; outf = {'Left': np.zeros(N), 'Right': np.zeros(N)}
     def _hits(T, p, d):
         n = 0; q = p.copy()
         for _ in range(12):
@@ -890,22 +917,30 @@ def _hand_in_thigh(fa, fb):
             a_ = mom.matrix_world @ mom.pose.bones[side + 'UpLeg'].head; b_ = mom.matrix_world @ mom.pose.bones[side + 'Leg'].head
             ax_ = (b_ - a_).normalized(); upd = (Vector((0, 0, 1)) - ax_ * ax_.z).normalized(); lat = ax_.cross(upd)
             st = THIGHV[side]; T = _BVH.FromPolygons(V, [pl for pl in PL if all(i in st for i in pl)])
-            w = 0.0
+            w = 0.0; wf = 0.0
             for i in HANDV[side]:
                 p_ = V[i]
                 if _hits(T, p_, upd) % 2 and _hits(T, p_, lat) % 2 and _hits(T, p_, -lat) % 2:
-                    w = max(w, T.find_nearest(p_)[3])
-            out[side][f - 1] = w
-    return out
+                    if i in FOREARMSET[side]: wf = max(wf, T.find_nearest(p_)[3])
+                    else: w = max(w, T.find_nearest(p_)[3])
+            out[side][f - 1] = w; outf[side][f - 1] = wf
+    return out, outf
 THIGHV = {s_: set(i for i, n in _dom.items() if n.startswith(s_ + 'UpLeg')) for s_ in ('Left', 'Right')}
 HANDV = {s_: [i for i, n in _dom.items() if n.startswith(s_ + 'Hand') or n.startswith(s_ + 'ForeArm')][::2] for s_ in ('Left', 'Right')}   # forearm too: it rests across the thigh as she goes down
-_M2base = M2.copy(); LIFT = {'Left': np.zeros(N), 'Right': np.zeros(N)}
+FOREARMSET = {s_: set(i for i, n in _dom.items() if n.startswith(s_ + 'ForeArm')) for s_ in ('Left', 'Right')}
+_M2base = M2.copy(); LIFT = {'Left': np.zeros(N), 'Right': np.zeros(N)}; EOUT = {'Left': np.zeros(N), 'Right': np.zeros(N)}
 _fa = int(marks[5][0]) + int(1.1 * FPS) - 14; _fb = F(T_WELCOME - 0.4) + 10
 for _it in range(7):
-    M2 = hands_on_thighs(_M2base.copy(), LIFT); write_mom(M2)
-    D_ = _hand_in_thigh(_fa, _fb)
-    print('HANDS-in-thigh pass', _it, 'worst mm L/R', round(D_['Left'].max() * 1000), round(D_['Right'].max() * 1000), flush=True)
-    if max(D_['Left'].max(), D_['Right'].max()) < 0.002: break
+    M2 = hands_on_thighs(_M2base.copy(), LIFT, EOUT); write_mom(M2)
+    D_, DF_ = _hand_in_thigh(_fa, _fb)
+    print('HANDS-in-thigh pass', _it, 'worst mm hand L/R', round(D_['Left'].max() * 1000), round(D_['Right'].max() * 1000),
+          'forearm L/R', round(DF_['Left'].max() * 1000), round(DF_['Right'].max() * 1000), flush=True)
+    if max(D_['Left'].max(), D_['Right'].max(), DF_['Left'].max(), DF_['Right'].max()) < 0.002: break
+    for s_ in EOUT:                                                   # forearm across the thigh: elbow a little out to her side
+        add = np.where(DF_[s_] > 0, DF_[s_] + 0.004, 0.0); sm = add.copy()
+        for k in (1, 2, 3, 4):
+            sm = np.maximum(sm, np.roll(add, k) * (1 - k / 5)); sm = np.maximum(sm, np.roll(add, -k) * (1 - k / 5))
+        EOUT[s_] += sm
     for s_ in LIFT:
         add = np.where(D_[s_] > 0, D_[s_] + 0.003, 0.0); sm = add.copy()
         for k in (1, 2, 3):                                           # spread a little over the neighbouring frames (no pops)
@@ -953,12 +988,15 @@ def _measure_fit(frames):
             Tth = _BVH.FromPolygons(V, [pl for pl in PL if all(i in THIGHV[side] for i in pl)])
             hp = [V[i] for i in HANDONLY[side]] + [V[i] for i in FOREV[side][len(FOREV[side]) // 2:]]
             if side == 'Right': hp = hp + KW
-            a1, d1 = _need(Tth, hp)                                    # hand / keys / lower forearm vs her thigh
+            a1, d1 = _need(Tth, hp) if f < _fa - 4 else (0.0, Vector())   # hand / keys / lower forearm vs her thigh (kneeling: done above)
             a2, d2 = (_need(Tc_, [V[i] for i in HANDONLY[side]] + ([] if f in stab else KW)) if Tc_ else (0.0, Vector()))   # fists stop ON the croc
             a, d = (a1, d1) if a1 >= a2 else (a2, d2)
             if a > 0: W[side][f] = np.array(d * a)
-            a3, d3 = _need(Tt, [V[i] for i in FOREV[side]])             # forearm vs her torso: swing the elbow out
-            if a3 > 0: E[side][f] = np.array(d3 * a3)
+            a3, d3 = _need(Tt, [V[i] for i in FOREV[side]])             # forearm vs her torso: swing the elbow out to her SIDE (never behind her)
+            if a3 > 0:
+                lat3 = (mom.matrix_world @ mom.pose.bones['RightUpLeg'].head) - (mom.matrix_world @ mom.pose.bones['LeftUpLeg'].head); lat3.z = 0; lat3.normalize()
+                if side == 'Left': lat3 = -lat3
+                E[side][f] = np.array(lat3 * a3)
     return W, E
 FIT_FR = [f for f in range(1, HOLD_R0 - 10)]
 _Pb = mocap.target_fk(T_, M2, resM.hips); _M2fit = M2.copy()
