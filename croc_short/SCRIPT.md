@@ -10,18 +10,18 @@ No gore: the croc only grabs the kid's inflatable swim ring / shorts, never skin
    -> croc bursts out of the water and clamps onto the kid's swim ring
 3. A crocodile bites with 3,700 pounds per square inch - the strongest bite of any animal alive.
    -> croc jaws snap a coconut/melon flat (shown, no number on screen)
-4. But the muscles that OPEN its jaws are so weak, you can hold them shut with your bare hands.
-   -> mom's two hands clamp the snout shut
-5. So go for its eyes - they're its weakest spot.
-   -> push in on the croc's eye, glow outline
-6. In 2020, a mom in Zimbabwe jumped on a crocodile and blocked its nose with her fingers... and it let her son go.
+4. Don't hit its body - that's armor, and it'll just make it mad.
+   -> mom's fist bounces off the bony back plates, croc thrashes angrier (owner's line, 2026-12-13)
+5. Grab anything sharp, like your car keys, and gouge at its eyes - the only unprotected part of a crocodile.
+   -> mom pulls car keys from her pocket (key ring in a fist, key between thumb and index), push in on the croc's eye, glow outline (owner's line, 2026-12-13)
+6. Or do what a mom in Zimbabwe did in 2020: she jumped on a crocodile, blocked its nose with her fingers... and it let her son go.
    -> mom on the croc's back, fingers over the nostrils, croc lets go, kid runs to the bank
 7. So, yeah... pick your nose. I mean, ITS nose.
    -> mom hugs kid, croc slides back into the water, slow push-in
 
 ## Fact check
 - 3,700 psi (16,460 N), saltwater crocodile, highest measured bite of any living animal: Erickson et al. 2012, PLoS ONE.
-- Jaw-opening muscles are weak; jaws can be held shut by hand or tape: standard crocodilian anatomy (widely cited).
+- Back and tail are covered in bony plates (osteoderms), so hitting the body does little; the eyes are the most vulnerable spot (survival guides, survivor accounts). Owner's line.
 - Eyes are the most vulnerable target (survivor accounts, survival guides).
 - Zimbabwe 2020: Maurina Musisinyana, near Gonarezhou National Park, jumped on a crocodile that dragged her 3-year-old son Gideon and blocked its nose; it let go (news reports, Apr 2020).
 
