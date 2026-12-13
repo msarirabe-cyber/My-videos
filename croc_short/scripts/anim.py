@@ -318,6 +318,18 @@ seqB.add('walk', start=0.6, end=1.5, blend=0.35)                 # two little st
 seqB.add('idle_still', start=0.5, end=6.0, blend=0.4)
 fB = F(T_REL)
 rB = mocap.apply(kidB, seqB, start_frame=fB, at=(KID_AT.x, KID_AT.y), heading=KID_HEAD)
+# common sense: he ends up standing a short step in front of her, beside her raised (front) knee - never inside her leg
+sc.frame_set(N); bpy.context.view_layer.update()
+_hp = ((mom.matrix_world @ mom.pose.bones['Hips'].head)).xy
+_lat = Vector((-fvec.y, fvec.x))
+_kn = {s_: (mom.matrix_world @ mom.pose.bones[s_ + 'Leg'].head) for s_ in ('Left', 'Right')}
+_front = max(_kn.values(), key=lambda k: (k.xy - _hp).dot(fvec.xy))
+_sd = -1.0 if (_front.xy - _hp).dot(_lat) > 0 else 1.0
+KID_END = _hp + fvec.xy * float(os.environ.get('KIDEND', '0.42')) + _lat * _sd * 0.10
+_iN = min(N - fB, len(rB.hips) - 1)
+_d = KID_END - Vector((float(rB.hips[_iN][0]), float(rB.hips[_iN][1])))
+rB.hips[:, 0] += _d.x; rB.hips[:, 1] += _d.y
+print('KID END', KID_END, 'shift', _d, 'front knee', _front, flush=True)
 for o in kidB_m: o.hide_render = False
 rB.hips = floor_fix(kidB, kidB_m, rB.hips, fB, 'kidB')
 kidB.animation_data.action = mocap.write_action(rB.T, rB.M, rB.hips, fB, 'kidB_fix')
