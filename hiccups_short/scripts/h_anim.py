@@ -329,6 +329,80 @@ def lift_arms_off_table(arm, meshes, f0=1, f1=80, clear=0.004, passes=3):
         if tot == 0: break
 
 
+def steer_legs_off_pedestal(arm, meshes, f0=60, f1=90, clear=0.045, passes=6):
+    """Contact correction (allowed on top of mocap): where a swinging leg (shoe/calf) would pass through the table's
+    pedestal column, swing that thigh about the hip just enough that it passes beside the column (smoothed)."""
+    import numpy as np
+    sc = bpy.context.scene; tc = S.TABLE; FIXED_SIDE = {}
+    PR = [(0.0, 0.245), (0.016, 0.243), (0.024, 0.225), (0.036, 0.12), (0.048, 0.06), (0.075, 0.042), (0.62, 0.040), (0.69, 0.16)]
+    def RCz(z):
+        for (z0, r0), (z1, r1) in zip(PR, PR[1:]):
+            if z <= z1: return r0 + (r1 - r0) * (z - z0) / (z1 - z0)
+        return 0.16
+    def pts(m, w):     # vertices + face centres (big sole faces can straddle the thin column with no vertex inside)
+        for v in m.vertices: yield v, w @ v.co
+        for pl in m.polygons: yield m.vertices[pl.vertices[0]], w @ pl.center
+    for it in range(passes):
+        need = {s_: np.zeros(f1 - f0 + 1) for s_ in 'LR'}; dirs = {s_: {} for s_ in 'LR'}
+        for f in range(f0, f1 + 1):
+            sc.frame_set(f); dg = bpy.context.evaluated_depsgraph_get()
+            for ms in meshes:
+                e = ms.evaluated_get(dg); m = e.to_mesh(); w = ms.matrix_world
+                gname = {g.index: g.name for g in ms.vertex_groups}
+                for v, p in pts(m, w):
+                    if p.z < 0.0 or p.z > 0.62 or not len(v.groups): continue
+                    r = (p.xy - tc.xy).length
+                    pen = RCz(p.z) + clear - r
+                    if pen <= 0: continue
+                    gn = gname.get(max(v.groups, key=lambda g: g.weight).group, '')
+                    for sd in 'LR':
+                        if f'_{sd}_' in gn and any(k in gn for k in ('Thigh', 'Calf', 'Foot', 'Toe', 'Knee')) or (
+                                sd == 'R' and 'shoe' in ms.name.lower() and p.x > -99 and False):
+                            if pen > need[sd][f - f0]:
+                                need[sd][f - f0] = pen; dirs[sd][f] = (p.xy - tc.xy)
+                e.to_mesh_clear()
+            # shoes carry no side in their groups: give them to the nearer foot
+            for ms in meshes:
+                if 'shoe' not in ms.name.lower(): continue
+                e = ms.evaluated_get(dg); m = e.to_mesh(); w = ms.matrix_world
+                lf = arm.matrix_world @ arm.pose.bones['CC_Base_L_Foot'].head; rf = arm.matrix_world @ arm.pose.bones['CC_Base_R_Foot'].head
+                for v, p in pts(m, w):
+                    if p.z < 0.0 or p.z > 0.62: continue
+                    pen = RCz(p.z) + clear - (p.xy - tc.xy).length
+                    if pen <= 0: continue
+                    sd = 'L' if (p - lf).length < (p - rf).length else 'R'
+                    if pen > need[sd][f - f0]:
+                        need[sd][f - f0] = pen; dirs[sd][f] = (p.xy - tc.xy)
+                e.to_mesh_clear()
+        tot = 0
+        for sd in 'LR':
+            n = need[sd]
+            if n.max() <= 0.0005: continue
+            fs = sorted(dirs[sd]); n = np.array([n[max(0, i - 4):i + 5].max() for i in range(len(n))])
+            k = np.exp(-0.5 * (np.arange(-6, 7) / 2.5) ** 2); k /= k.sum()
+            n = np.convolve(np.pad(n, 6, mode='edge'), k, mode='valid')
+            pb = arm.pose.bones[f'CC_Base_{sd}_Thigh']
+            if sd not in FIXED_SIDE:     # pass on the side the foot is heading to (where it ends after the move)
+                sc.frame_set(f1); fe = arm.matrix_world @ arm.pose.bones[f'CC_Base_{sd}_Foot'].head
+                FIXED_SIDE[sd] = Vector((fe.x - tc.x, fe.y - tc.y, 0)).normalized(); print('STEER side', sd, tuple(round(x, 2) for x in FIXED_SIDE[sd]))
+            side_push = FIXED_SIDE
+            for f in range(f0, f1 + 1):
+                d = float(n[f - f0])
+                if d <= 0.0003: continue
+                sc.frame_set(f); amw = arm.matrix_world
+                hip = amw @ pb.head
+                push = side_push[sd]          # one side for the whole pass: the side most of the leg already passes on; ft = amw @ arm.pose.bones[f'CC_Base_{sd}_Foot'].head
+                ft = amw @ arm.pose.bones[f"CC_Base_{sd}_Foot"].head; leg = ft - hip; leg.z = 0
+                # yaw the leg about a vertical axis through the hip: the foot moves sideways only, keeping its height
+                sgn = 1.0 if leg.cross(push).z > 0 else -1.0; ax = Vector((0, 0, sgn))
+                ang = min(0.6, d / max(0.15, leg.length) * 1.1)
+                R = Matrix.Translation(hip) @ Matrix.Rotation(ang, 4, ax) @ Matrix.Translation(-hip)
+                pb.matrix = amw.inverted() @ (R @ (amw @ pb.matrix))
+                pb.keyframe_insert('rotation_quaternion', frame=f); tot += 1
+        print('STEER_LEGS pass', it, {sd: round(float(need[sd].max()) * 1000, 1) for sd in 'LR'}, 'mm keys', tot, flush=True)
+        if tot == 0: break
+
+
 def build(glass_on_hand=True):
     sc = bpy.context.scene; sc.render.fps = FPS; sc.frame_start = 1; sc.frame_end = NF
     S.world(0.06); S.restaurant(); S.lights(); clear_area()

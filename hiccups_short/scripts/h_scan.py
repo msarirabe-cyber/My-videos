@@ -66,6 +66,7 @@ track = {'head_j': [], 'hand_j': [], 'head_m': [], 'cam': []}
 gp = o['gp']; ml = o['mouth_local']
 fingers = [m for m in o['jms'] if 'Body' in m.name]
 _vg = {i: g.name for i, g in enumerate(fingers[0].vertex_groups)}
+HEADV = {v.index for v in fingers[0].data.vertices if v.groups and any(k in _vg[max(v.groups, key=lambda x: x.weight).group] for k in ('Head', 'Jaw', 'Facial', 'Tongue', 'Teeth'))}
 PALM = [v.index for v in fingers[0].data.vertices if v.groups and _vg[max(v.groups, key=lambda x: x.weight).group] in ('CC_Base_R_Hand', 'CC_Base_R_Thumb1')]   # palm incl. the thumb ball
 for f in range(1, NF + 1):
     H.per_frame(o, f); dg = bpy.context.evaluated_depsgraph_get()
@@ -106,6 +107,7 @@ for f in range(1, NF + 1):
         be = fingers[0].evaluated_get(dg); me = be.to_mesh(); mw = fingers[0].matrix_world
         Mi = G.inverted(); tl = BVHTree.FromObject(g, dg); inside = 0
         for v in me.vertices:
+            if v.index in HEADV: continue          # lips at the rim: checked separately (drink contact)
             p = mw @ v.co
             if (p - G.translation).length > 0.16: continue
             lp = Mi @ p                         # glass local: base at z=0, axis +Z, radius 30 -> 37 mm

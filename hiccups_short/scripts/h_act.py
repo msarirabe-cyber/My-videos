@@ -323,7 +323,7 @@ def drink_ik(o, gp):
     locs = {}
     for f in range(1, NF + 1):
         sc.frame_set(f); locs[f] = jake.location.copy()
-    for it in range(4):
+    for it in range(7):
         F = len(res.M); delta = np.zeros((F, 3))
         # keep the glass off his right thigh while he folds forward (a hand would carry it clear)
         for f in range(gp.fg, IK_OUT[1] + 6):
@@ -539,6 +539,19 @@ def fit_grip(o, gp):
         if not m.any(): return 0.0
         r = np.hypot(lp[m, 0], lp[m, 1]) - (0.030 + 0.007 * np.clip(lp[m, 2] / GH, 0, 1))
         return float(max(0.0, -r.min()))
+    # the thumb ball: swing the thumb's base joint (small steps, the way that clears the glass fastest) before opening its tip
+    q1 = grip['CC_Base_R_Thumb1'][3]; tsteps = 0
+    while skin_pen('Thumb') > 0.0006 and tsteps < 25:
+        tsteps += 1; cur = skin_pen('Thumb'); best = None
+        for ax in (Vector((1, 0, 0)), Vector((-1, 0, 0)), Vector((0, 0, 1)), Vector((0, 0, -1)), Vector((0, 1, 0)), Vector((0, -1, 0))):
+            pb['CC_Base_R_Thumb1'].rotation_quaternion = q1 @ Quaternion(ax, math.radians(3)); bpy.context.view_layer.update()
+            pv = skin_pen('Thumb')
+            if best is None or pv < best[0]: best = (pv, ax)
+        if best[0] >= cur - 1e-5:
+            pb['CC_Base_R_Thumb1'].rotation_quaternion = q1; bpy.context.view_layer.update(); break
+        q1 = q1 @ Quaternion(best[1], math.radians(3)); pb['CC_Base_R_Thumb1'].rotation_quaternion = q1; bpy.context.view_layer.update()
+    grip['CC_Base_R_Thumb1'] = grip['CC_Base_R_Thumb1'][:3] + (q1,)
+    print('SKINFIT thumb base swung %d steps, thumb skin in glass %.1f mm' % (tsteps, skin_pen('Thumb') * 1000), flush=True)
     for fn in ('Index', 'Mid', 'Ring', 'Pinky', 'Thumb'):
         b1, b2 = f'CC_Base_R_{fn}1', f'CC_Base_R_{fn}2'
         n = 0
@@ -887,7 +900,8 @@ def setup():
     despike(jake, IK_IN[0] - 6, IK_OUT[1] + 6, ['CC_Base_R_Clavicle', 'CC_Base_R_Upperarm', 'CC_Base_R_Forearm', 'CC_Base_R_Hand'])
     smooth_action(jake, [(IK_IN[0] - 6, IK_OUT[1] + 6)], sigma=1.5)
     smooth_action(mj, [(1, NF)], sigma=2.2)                                    # her laugh / startle: lively but no shake
-    A.lift_arms_off_table(jake, o['jms'], 1, gp.fg, clear=0.006, passes=4)     # resting forearms/hands lie ON the table
+    A.lift_arms_off_table(jake, o['jms'], 1, gp.fg, clear=0.009, passes=4)
+    smooth_action(jake, [(44, 82), (196, 236)], sigma=2.5)                       # reach/lift and glass-off-the-lips: no hand jerk
     gp.key_hand(range(1, NF + 1))
     sc.frame_set(gp.fg); wr_, al_, ac_, n_, _ = hand_axes(jake)
     Gf = glass_matrix(wr_, al_, ac_, n_, gp.hl, gp.h_off); dz = Gf.translation.z - o['tz']      # exactly the in-hand pose
