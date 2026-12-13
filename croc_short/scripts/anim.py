@@ -478,7 +478,7 @@ _lat = Vector((-fvec.y, fvec.x))
 _kn = {s_: (mom.matrix_world @ mom.pose.bones[s_ + 'Leg'].head) for s_ in ('Left', 'Right')}
 _front = max(_kn.values(), key=lambda k: (k.xy - _hp).dot(fvec.xy))
 _sd = -1.0 if (_front.xy - _hp).dot(_lat) > 0 else 1.0
-KID_END = _hp + fvec.xy * float(os.environ.get('KIDEND', '0.52')) + _lat * _sd * 0.14
+KID_END = _hp + fvec.xy * float(os.environ.get('KIDEND', '0.60')) + _lat * _sd * 0.14
 _iN = min(N - fB, len(rB.hips) - 1)
 _d = KID_END - Vector((float(rB.hips[_iN][0]), float(rB.hips[_iN][1])))
 rB.hips[:, 0] += _d.x; rB.hips[:, 1] += _d.y
@@ -859,7 +859,7 @@ def hold_pass(M, lean):
             tg[side][i] = tg[side][i] * (1 - w) + wr * w
             # elbows out to her sides and a little down: her arms go AROUND his head, never through it
             sh_ = P[i, T_.map[side + 'Arm']]; v_ = sh_ - np.array(kc); v_ = v_ - np.array(kfw) * v_.dot(np.array(kfw)); v_[2] = 0
-            if np.linalg.norm(v_) > 1e-6: HPOLE[side][i] = (v_ / np.linalg.norm(v_) * 0.06 + np.array([0, 0, -0.02])) * smooth(f, HOLD_R0 - 6, HOLD_R0 + 4)
+            if np.linalg.norm(v_) > 1e-6: HPOLE[side][i] = (v_ / np.linalg.norm(v_) * float(os.environ.get('HPOLEK', '0.02')) + np.array([0, 0, -0.01])) * smooth(f, HOLD_R0 - 6, HOLD_R0 + 4)
     for _ in range(3):
         M = arm_ik_twist(T_, M, resM.hips, 'Right', tg['Right'], HPOLE['Right'])
         M = arm_ik_twist(T_, M, resM.hips, 'Left', tg['Left'], HPOLE['Left'])
