@@ -10,10 +10,10 @@ No gore: the croc only grabs the kid's inflatable swim ring / shorts, never skin
    -> croc bursts out of the water and clamps onto the kid's swim ring
 3. A crocodile bites with 3,700 pounds per square inch - the strongest bite of any animal alive.
    -> croc jaws snap a coconut/melon flat (shown, no number on screen)
-4. Don't hit its body - that's armor, and it'll just make it mad.
-   -> mom's fist bounces off the bony back plates, croc thrashes angrier (owner's line, 2026-12-13)
-5. Grab anything sharp, like your car keys, and gouge at its eyes - the only unprotected part of a crocodile.
-   -> mom pulls car keys from her pocket (key ring in a fist, key between thumb and index), push in on the croc's eye, glow outline (owner's line, 2026-12-13)
+4. If a crocodile is eating your child, don't hit its body - this will just get it mad.
+   -> mom's fist bounces off the bony back plates, croc thrashes angrier (OWNER'S EXACT WORDS, 2026-12-13)
+5. Rather, take anything sharp, like your car keys, and gouge at its eyes, because this is the only unprotected part of the crocodile.
+   -> mom pulls car keys from her pocket (key ring in a fist, key between thumb and index), push in on the croc's eye, glow outline (OWNER'S EXACT WORDS, 2026-12-13)
 6. Or do what a mom in Zimbabwe did in 2020: she jumped on a crocodile, blocked its nose with her fingers... and it let her son go.
    -> mom on the croc's back, fingers over the nostrils, croc lets go, kid runs to the bank
 7. So, yeah... pick your nose. I mean, ITS nose.
