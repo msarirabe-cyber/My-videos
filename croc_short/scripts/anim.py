@@ -325,7 +325,7 @@ _lat = Vector((-fvec.y, fvec.x))
 _kn = {s_: (mom.matrix_world @ mom.pose.bones[s_ + 'Leg'].head) for s_ in ('Left', 'Right')}
 _front = max(_kn.values(), key=lambda k: (k.xy - _hp).dot(fvec.xy))
 _sd = -1.0 if (_front.xy - _hp).dot(_lat) > 0 else 1.0
-KID_END = _hp + fvec.xy * float(os.environ.get('KIDEND', '0.52')) + _lat * _sd * 0.10
+KID_END = _hp + fvec.xy * float(os.environ.get('KIDEND', '0.52')) + _lat * _sd * 0.14
 _iN = min(N - fB, len(rB.hips) - 1)
 _d = KID_END - Vector((float(rB.hips[_iN][0]), float(rB.hips[_iN][1])))
 rB.hips[:, 0] += _d.x; rB.hips[:, 1] += _d.y
@@ -675,7 +675,7 @@ def hold_pass(M, lean):
             Rw = Rh @ M[i, ihs].T
             Rw = np.array(Quaternion().slerp(Matrix(Rw.tolist()).to_quaternion(), w).to_matrix())
             for j in _desc(ihs): M[i, j] = Rw @ M[i, j]
-            wr = np.array(Sp) + np.array(nS) * 0.002 - (M[i, ihs] @ Pl) + HCORR[side].get(f, np.zeros(3))
+            wr = np.array(Sp) + np.array(nS) * 0.006 - (M[i, ihs] @ Pl) + HCORR[side].get(f, np.zeros(3))
             tg[side][i] = tg[side][i] * (1 - w) + wr * w
     for _ in range(3):
         M = arm_ik_twist(T_, M, resM.hips, 'Right', tg['Right'])
@@ -701,7 +701,7 @@ write_mom(M2)
 def _palm_vec(side, f, TKf):
     h = mom.matrix_world @ mom.pose.bones[side + 'Hand'].head; Rb = (mom.matrix_world @ mom.pose.bones[side + 'Hand'].matrix).to_3x3().normalized()
     p = h + Rb @ Vector(HLOC[side][1]); Sp_, nS_, _ = LOCK[side][f]
-    tgt_ = Sp_ + nS_ * 0.003
+    tgt_ = Sp_ + nS_ * 0.006
     return np.array(tgt_ - p), float((tgt_ - p).length)
 for it in range(7):
     smp = list(range(HOLD_C, N + 1, 3)) + [N]; worst = 0.0; worst_r = 0.0
