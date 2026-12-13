@@ -781,24 +781,6 @@ def clearance(M2, passes=5):
             M2 = arm_ik_twist(T_, M2, resM.hips, 'Left', tg['Left'], EPOLE['Left'])
         write_mom(M2)
     return M2
-def hands_on_thighs(M2):
-    """kneeling: her hands rest ON her thighs (palms on top, a few cm above the knee) until she reaches for him -
-    hanging arms would sink into the thighs of a kneeling body."""
-    P = mocap.target_fk(T_, M2, resM.hips)
-    a = int(marks[5][0]) + int(1.1 * FPS) - 4; b = F(T_WELCOME - 0.4) + 2
-    for side in ('Left', 'Right'):
-        iu, il, ihs = T_.map[side + 'UpLeg'], T_.map[side + 'Leg'], T_.map[side + 'Hand']
-        tg = P[:, ihs].copy()
-        for f in range(max(1, a - 10), min(N, b + 8) + 1):
-            i = f - 1
-            w = smooth(f, a - 10, a) * (1 - smooth(f, b - 2, b + 8))
-            if w <= 0: continue
-            spot = P[i, iu] + (P[i, il] - P[i, iu]) * 0.62 + np.array([0, 0, 0.115])   # on top of the thigh, wrist just behind the palm
-            tg[i] = tg[i] * (1 - w) + spot * w
-        M2 = arm_ik_twist(T_, M2, resM.hips, side, tg)
-    print('HANDS on thighs while kneeling, frames', a, b, flush=True)
-    return M2
-M2 = hands_on_thighs(M2)
 M2 = clearance(M2, passes=int(os.environ.get('CLRPASS', '9')))
 P2 = mocap.target_fk(T_, M2, resM.hips); fh = F(T_PUNCT) - 1
 print('STAB reach: wrist target vs got (m)', round(float(np.linalg.norm(P2[fh, ih] - tgt[fh])), 3), 'shoulder->target', round(float(np.linalg.norm(tgt[fh] - P2[fh, ish])), 3),
@@ -862,6 +844,34 @@ def lock_target(side, f):
     return Mb @ Sl, (Mb.to_3x3() @ nl).normalized(), (Mb.to_3x3() @ al).normalized()
 LOCK = {s_: {f: lock_target(s_, f) for f in range(HOLD_R0, N + 1)} for s_ in ('Left', 'Right')}
 kfw = (kc - (mom.matrix_world @ mom.pose.bones['Hips'].head)); kfw.z = 0; kfw.normalize()   # mom -> kid
+def hands_on_thighs(M2):
+    """kneeling: her hands rest ON her thighs (palms on top, a few cm above the knee) until she reaches for him -
+    hanging arms would sink into the thighs of a kneeling body."""
+    P = mocap.target_fk(T_, M2, resM.hips)
+    a = int(marks[5][0]) + int(1.1 * FPS) - 4; b = F(T_WELCOME - 0.4) + 2
+    for side in ('Left', 'Right'):
+        iu, il, ihs = T_.map[side + 'UpLeg'], T_.map[side + 'Leg'], T_.map[side + 'Hand']
+        tg = P[:, ihs].copy()
+        for f in range(max(1, a - 10), min(N, b + 8) + 1):
+            i = f - 1
+            w = smooth(f, a - 10, a) * (1 - smooth(f, b - 2, b + 8))
+            if w <= 0: continue
+            th = P[i, il] - P[i, iu]; thn = th / np.linalg.norm(th)
+            up_ = np.array([0, 0, 1.0]) - thn * thn[2]; up_ /= np.linalg.norm(up_)        # 'up' off the top of the thigh
+            spot = P[i, iu] + th * 0.55 + up_ * 0.112                                      # wrist above the top of the thigh
+            tg[i] = tg[i] * (1 - w) + spot * w
+            # hand flat ON the thigh: fingers along the thigh towards the knee, palm down onto it
+            Ll, Pl = HLOC[side]; pal = -up_; tt = np.cross(thn, pal); Lw_ = np.column_stack([thn, pal, tt])
+            if np.linalg.det(Lw_) * np.linalg.det(Ll) < 0: Lw_[:, 2] *= -1
+            Rh = Lw_ @ np.linalg.inv(Ll); U, _, Vt = np.linalg.svd(Rh); Rh = U @ Vt
+            Rw = Rh @ M2[i, ihs].T
+            Rw = np.array(Quaternion().slerp(Matrix(Rw.tolist()).to_quaternion(), w).to_matrix())
+            for j in _desc(ihs): M2[i, j] = Rw @ M2[i, j]
+            tg[i] = tg[i] - (M2[i, ihs] @ Pl - (M2[i, ihs] @ Pl).dot(up_) * up_) * w * 0.0
+        M2 = arm_ik_twist(T_, M2, resM.hips, side, tg)
+    print('HANDS on thighs while kneeling, frames', a, b, flush=True)
+    return M2
+M2 = hands_on_thighs(M2); write_mom(M2)
 HPOLE = {}
 HCORR = {'Left': {}, 'Right': {}}; HROT = {'Left': {}, 'Right': {}}; HRH = {'Left': {}, 'Right': {}}
 def hold_pass(M, lean):
