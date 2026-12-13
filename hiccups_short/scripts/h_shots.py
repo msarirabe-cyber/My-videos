@@ -59,7 +59,7 @@ def camera_keys(o):
     # S1 0-1.25 s  FOCUS Jake's face (hiccup 0.20, mouth pops open) -> "date" (0.68): pull back past MJ's head (OTS)
     k += [(1, J[1] + u * 0.42 + room * 0.06 + Z(0.02), J[1], 26),
           (9, J[9] + u * 0.50 + room * 0.08 + Z(0.03), J[9], 26, eo),
-          (24, M[24] + u * 0.42 + room * 0.17 + Z(0.08), J[24] - Z(0.06), 27)]
+          (24, M[24] + u * 0.32 + room * 0.13 + Z(0.07), J[24] - Z(0.06), 27)]     # her hair at the edge of frame
     # S2 1.25-2.3 s  FOCUS Jake, second hiccup (1.44): push past her hair to a medium of him (the jolt fills the frame)
     k += [(40, J[40] + u * 0.80 + room * 0.24 + Z(0.00), J[40] - Z(0.12), 30),
           (52, J[52] + u * 0.70 + room * 0.30 + Z(0.02), J[52] - Z(0.20), 30)]
@@ -71,27 +71,37 @@ def camera_keys(o):
     h100 = hip(100); fwd = (h100 - hip(60)); fwd.z = 0; fwd = fwd.normalized() if fwd.length > 0.05 else room
     k += [(88, hip(88) + room * 1.55 + u * 0.15 + Z(0.55), hip(88) + Z(0.15), 22),
           (112, h100 + room * 1.70 - u * 0.45 + Z(0.35), (h100 + mouth(112)) * 0.5, 22)]
-    # S5 5.0-7.4 s  FOCUS the glass at his upside-down mouth ("drink from the far side"): push in at his side, the water drains
+    # his bent-over facing (hips -> head, horizontal) and the open profile side (away from MJ / the table)
+    def prof(f):
+        hd = B(f, 'CC_Base_Head'); hp = hip(f); fw = hd - hp; fw.z = 0; fw.normalize()
+        sd_ = V((0, 0, 1)).cross(fw)
+        if sd_.dot(-u) < 0: sd_ = -sd_
+        return fw, sd_
+    # S5 5.0-7.4 s  FOCUS the glass at his upside-down mouth ("drink from the far side"): profile, push in, the water drains
+    fw, sd = prof(150)
     m140 = mouth(140); g140 = G(140); c140 = (m140 + g140) * 0.5
     m176 = mouth(176); g176 = G(176); c176 = (m176 + g176) * 0.5
-    side = room - u * 0.35; side.normalize()
-    k += [(140, c140 + side * 0.62 + Z(0.06), c140, 34),
-          (178, c176 + side * 0.42 + Z(0.04), c176, 38)]
+    k += [(138, c140 + sd * 0.70 + fw * 0.25 + Z(0.08), c140, 34),
+          (178, c176 + sd * 0.48 + fw * 0.18 + Z(0.05), c176, 38)]
     # S6 7.6-10.9 s  FOCUS inside him (x-ray): throat on "swallow" -> close on the NERVE ("reset the nerve") -> diaphragm ("hiccup")
-    n196 = B(196, 'CC_Base_NeckTwist01'); c214 = B(214, 'CC_Base_Spine02'); d240 = B(240, 'CC_Base_Spine01')
     xr = o['xr']
-    nm = lambda f: at(f, lambda: xr.along(xr.pts(xr.nerve), 0.5))
-    n231 = nm(231)
-    sd = (room * 0.85 - u * 0.5).normalized()
-    k += [(198, n196 + sd * 1.05 + Z(0.10), n196, 32),
-          (218, (n196 + n231) * 0.5 + sd * 0.70 + Z(0.08), (n196 + n231) * 0.5, 34),
-          (234, n231 + sd * 0.36 + Z(0.04), n231, 40),                 # close-up of the nerve as the pulse runs down it
-          (256, (n231 + d240) * 0.5 + sd * 0.85 + Z(0.10), d240, 34)]
-    # S7 11.0-14.5 s  FOCUS the date: he straightens grinning (MJ's side) -> glide behind him to MJ's laughing face, push in
-    j284 = J[284]; m318 = M[318]
-    k += [(282, M[282] + u * 0.45 + room * 0.30 + Z(0.25), j284 - Z(0.10), 30),
-          (318, J[318] - u * 0.45 + room * 0.16 + Z(0.02) + (m318 - J[318]) * 0.05, m318 + Z(0.02), 52),
-          (NF, J[NF] - u * 0.30 + room * 0.13 + Z(0.00) + (M[NF] - J[NF]) * 0.12, M[NF] + Z(0.02), 58, lambda q: q)]
+    nm = lambda f, u_: at(f, lambda: xr.along(xr.pts(xr.nerve), u_))
+    th = lambda f, u_: at(f, lambda: xr.along(xr.pts(xr.throat), u_))
+    t198 = th(198, 0.45); n218 = nm(218, 0.3); n232 = nm(232, 0.55)
+    fw2, sd2 = prof(226)
+    d256 = at(256, lambda: xr.dia.matrix_world.translation.copy()) if True else None
+    fw3, sd3 = prof(256)
+    k += [(198, t198 + sd * 0.95 + fw * 0.10 + Z(0.08), t198, 32),
+          (218, n218 + sd2 * 0.62 + Z(0.06), n218, 36),
+          (234, n232 + sd2 * 0.34 + Z(0.03), n232, 42),                 # close-up of the nerve as the pulse runs down it
+          (256, B(256, 'CC_Base_Spine02') + sd3 * 0.95 + Z(0.05), B(256, 'CC_Base_Spine02') - Z(0.06), 34)]
+    # S7 11.0-14.5 s  FOCUS the date: he stands grinning (seen from MJ's side) -> glide over his shoulder to MJ's laughing face
+    def vjm(f):
+        v = M[f] - J[f]; v.z = 0; return v.normalized()
+    side7 = lambda f: V((0, 0, 1)).cross(vjm(f)) if V((0, 0, 1)).cross(vjm(f)).dot(room) > 0 else -V((0, 0, 1)).cross(vjm(f))
+    k += [(284, M[284] - vjm(284) * 0.10 + side7(284) * 0.55 + Z(0.30), J[284] - Z(0.12), 30),
+          (318, J[318] - vjm(318) * 0.42 + side7(318) * 0.17 + Z(0.03), M[318] + Z(0.02), 50),
+          (NF, J[NF] - vjm(NF) * 0.28 + side7(NF) * 0.14 + Z(0.01), M[NF] + Z(0.02), 56, lambda q: q)]
     return k
 
 
