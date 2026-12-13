@@ -1012,6 +1012,31 @@ for _it in range(4):
     for s_ in ('Left', 'Right'):
         M2 = arm_ik_twist(T_, M2, resM.hips, s_, _P0hc[:, T_.map[s_ + 'Hand']])
     write_mom(M2)
+# ---- pound zone: her hammer fists come down on the BACK of its head / neck (behind the eyes, behind the jaw hinge),
+#      never forward over the open jaws, and never below the skin when they are over its head (ray down = the top).
+PZ_X = {'Left': float(np.array(eye_pts[min(eye_pts)])[0]) - 0.10, 'Right': float(np.array(eye_pts[min(eye_pts)])[0]) - 0.22}
+_pz_on, _pz_off = F(T_BODY - 0.75) - 8, F(5.1) + 8
+_Ppz = mocap.target_fk(T_, M2, resM.hips); _tgpz = {s_: _Ppz[:, T_.map[s_ + 'Hand']].copy() for s_ in ('Left', 'Right')}
+_npz = 0
+for f in range(max(1, _pz_on), min(len(M2), _pz_off) + 1):
+    w = smooth(f, _pz_on, _pz_on + 8) * (1 - smooth(f, _pz_off - 8, _pz_off))
+    if w <= 0: continue
+    sc.frame_set(f); dg = bpy.context.evaluated_depsgraph_get(); Tc_ = _tree_from(croc_m[0], dg)[0]
+    for s_ in ('Left', 'Right'):
+        p0 = _tgpz[s_][f - 1].copy(); p = p0.copy(); lim = PZ_X[s_]
+        if p[0] > lim - 0.06: p[0] = (lim - 0.06) + 0.06 * math.tanh((p[0] - (lim - 0.06)) / 0.06)      # soft stop before the jaws
+        if Tc_ is not None:
+            h = Tc_.ray_cast(Vector((p[0], p[1], 2.5)), Vector((0, 0, -1)), 3.0)
+            if h[0] is not None and h[0].z > 0.5 and p[2] < h[0].z + 0.05:
+                # over its head: the fist stops ON the top (strike) - lift only when it is above the head from her side
+                p[2] = max(p[2], h[0].z + 0.05)
+        p = p0 + (p - p0) * w
+        if np.linalg.norm(p - p0) > 1e-4: _npz += 1
+        _tgpz[s_][f - 1] = p
+for s_ in ('Left', 'Right'):
+    M2 = arm_ik_twist(T_, M2, resM.hips, s_, _tgpz[s_])
+write_mom(M2)
+print('POUND-ZONE limits x', {k: round(v, 2) for k, v in PZ_X.items()}, 'hand-frames moved', _npz, flush=True)
 # ---- measured contact fit: nothing of her arms goes INTO the croc, her own thighs or her torso (fists stop on the scales,
 #      the keys fist stays beside the thigh, elbows sit just off her sides). Measured in the scene, fixed, measured again.
 TORSOV = set(i for i, n in _dom.items() if n.startswith('Spine') or n.startswith('Hips') or n.startswith('Neck'))
