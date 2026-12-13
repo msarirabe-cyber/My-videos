@@ -6,7 +6,8 @@
   Modified: red "cut flesh" texture areas painted out, scaled to 4.6 m, jaw/head/body/tail posed and animated procedurally.
 - Trees and rocks: "Jungle Trees" (https://skfb.ly/6UWEB) by rhcreations is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
   Modified: grass and ground removed, rescaled and placed behind the riverbank.
-- Mom: cast woman built with MPFB2 / MakeHuman (makehumancommunity.org), all parts CC0 (MakeHuman system assets: Data Collection AB, Joel Palmius, Jonas Hauquier).
+- Mom: "Female_Adult_01" from the Microsoft Rocketbox Avatar Library (https://github.com/microsoft/Microsoft-Rocketbox), Copyright (c) 2020 Microsoft, MIT License.
+  Modified: bones renamed for mocap retargeting, the file's own animation take removed, scaled to 1.70 m, skin/cloth made non-metallic; facial expressions made with her ARKit shape keys.
   Modified: outfit "casual", facial expressions keyed.
 - Motion capture: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), created with funding from NSF EIA-0196217.
 - Car keys: "Lost Car Keys (TLOU inspired)" (https://skfb.ly/6TyUS) by DC_knights is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
