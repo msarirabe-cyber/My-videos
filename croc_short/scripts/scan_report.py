@@ -32,6 +32,27 @@ for name, k, bad in CHK:
     fr = [x['f'] for x in F if k in x and bad(x[k])]
     vals = [x[k] for x in F if k in x]
     print('%-44s %4d bad  frames: %s' % (name, len(fr), rng(fr)[:160]))
+# research G8: runs of 3+ static frames / 12+ frames with only one bone moving
+def runs(fl, n):
+    out = []; cur = []
+    for x in F:
+        if x['f'] in fl: cur.append(x['f'])
+        else:
+            if len(cur) >= n: out.append((cur[0], cur[-1]))
+            cur = []
+    if len(cur) >= n: out.append((cur[0], cur[-1]))
+    return out
+st = {x['f'] for x in F if 'croc_motion' in x and x['croc_motion'][0] < 0.05 and x['croc_motion'][1] < 0.1}
+sf = {x['f'] for x in F if 'croc_nmov' in x and x['croc_nmov'] <= 1}
+print('%-44s %4d runs  %s' % ('croc static 3+ frames in a row', len(runs(st, 3)), runs(st, 3)[:10]))
+print('%-44s %4d runs  %s' % ('croc stiff (one bone) 12+ frames', len(runs(sf, 12)), runs(sf, 12)[:10]))
+# research F9: mom's hands on the kid (only frames of the hold window carry these keys)
+for name, k, bad in (('hand->kid gap > 1 cm (fingertips/palm)', 'hk_gap_cm', lambda v: max(v.values()) > 1.0),
+                     ('fingers inside the kid > 3 mm', 'hk_pen_mm', lambda v: max(v.values()) > 3.0)):
+    fr = [x['f'] for x in F if k in x and bad(x[k])]; n_ = sum(1 for x in F if k in x)
+    print('%-44s %4d bad of %d  frames: %s' % (name, len(fr), n_, rng(fr)[:160]))
+sl = r.get('hk_slide_cm')
+print('%-44s %s' % ('hand sliding on the kid (<= 1 cm)', sl))
 for k in ('mom_mocap', 'kidB_mocap'): print(k, json.dumps(r.get(k))[:400])
 
 # jitter: frame-to-frame acceleration spikes of heads / hands / feet (needs EVERY=1)

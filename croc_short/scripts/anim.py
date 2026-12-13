@@ -863,6 +863,8 @@ if os.environ.get('CHECK'):
             dmax = max((cur[k].translation - croc_prev[k].translation).length * 100 for k in cur)
             amax = max(math.degrees(cur[k].to_quaternion().rotation_difference(croc_prev[k].to_quaternion()).angle) for k in cur)
             row['croc_motion'] = [round(dmax, 3), round(amax, 3)]
+            row['croc_nmov'] = sum(1 for k in cur if (cur[k].translation - croc_prev[k].translation).length * 100 > 0.05 or
+                                   math.degrees(cur[k].to_quaternion().rotation_difference(croc_prev[k].to_quaternion()).angle) > 0.1)
         croc_prev = cur
         # face: summed shape-key values (research E4: the face must change between beats)
         row['face_sum'] = round(sum(k.value for k in MOM_BODY.data.shape_keys.key_blocks if k.name.startswith('AK_')), 3)
