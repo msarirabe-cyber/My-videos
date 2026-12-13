@@ -256,7 +256,11 @@ class Grip:
         """call after frame_set(f) with the final keys"""
         if f < self.fg: return self.rest
         wr, al, ac, n, hl = hand_axes(self.arm)
-        return glass_matrix(wr, al, ac, n, self.hl, self.h_off)
+        M = glass_matrix(wr, al, ac, n, self.hl, self.h_off)
+        if f < self.fg + 5:      # the hand closes on the glass at the table, then lifts it (no pop)
+            u = ss((f - self.fg + 1) / 6.0); q = self.rest.to_quaternion().slerp(M.to_quaternion(), u)
+            M = Matrix.Translation(self.rest.translation.lerp(M.translation, u)) @ q.to_matrix().to_4x4()
+        return M
 
     def predicted_glass(self, f):
         """glass matrix if the hand had its grip orientation (used while solving the IK)"""
@@ -274,13 +278,14 @@ class Grip:
                 wr, al, ac, n, hl = hand_axes(self.arm); al2, ac2, n2 = self.target_axes(f)
                 Rc = Matrix((al, ac, n)).transposed(); Rt = Matrix((al2, ac2, n2)).transposed()
                 q = (Rt @ Rc.inverted()).to_quaternion()
-                ang = math.degrees(q.angle); worst = max(worst, ang * w)
+                ang = math.degrees(q.angle)
+                if ang * w > worst: worst = ang * w; self.worst_f = f
                 R = Quaternion().slerp(q, w).to_matrix().to_4x4()
                 Mw = W @ pb.matrix; piv = Mw.translation.copy()
                 pb.matrix = W.inverted() @ (Matrix.Translation(piv) @ R @ Matrix.Translation(-piv) @ Mw)
                 bpy.context.view_layer.update()
             pb.keyframe_insert('rotation_quaternion', frame=f)
-        print('HAND grip rotation max', round(worst, 1), 'deg')
+        print('HAND grip rotation max', round(worst, 1), 'deg at frame', getattr(self, 'worst_f', None))
         self.key_twist(frames)
 
     def key_twist(self, frames):
@@ -301,10 +306,10 @@ class Grip:
             if ang > math.pi: ang -= 2 * math.pi
             if ang < -math.pi: ang += 2 * math.pi
             share = 0.5 * ang
-            worst = max(worst, abs(math.degrees(ang)))
+            if abs(math.degrees(ang)) > worst: worst = abs(math.degrees(ang)); wf = f
             tb.rotation_quaternion = Quaternion(ax, share)
             tb.keyframe_insert('rotation_quaternion', frame=f)
-        print('FOREARM twist max', round(worst, 1), 'deg (half given to the twist bone)')
+        print('FOREARM twist max', round(worst, 1), 'deg at frame', locals().get('wf'), '(half given to the twist bone)')
 
     def apply(self, f):
         self.g.matrix_world = self.glass_at(f)
@@ -392,7 +397,7 @@ def auto_grip(arm, glass, frame, only=None):
             if a_ < 0:
                 base = base @ Quaternion(best_ax, math.radians(a_))
                 b.rotation_quaternion = base; bpy.context.view_layer.update()
-            for a_ in range(0, 96, 3):
+            for a_ in range(0, (46 if ci == 0 and fn != "Thumb" else 96), 3):   # knuckle ~45 deg max, the rest of the finger wraps (cylinder grasp)
                 b.rotation_quaternion = base @ Quaternion(best_ax, math.radians(a_)); bpy.context.view_layer.update()
                 gs = [seg_gap(x) for x in chain[ci:]]
                 d = min(g_[0] for g_ in gs); inside = any(g_[1] for g_ in gs)
@@ -495,6 +500,16 @@ def fit_grip(o, gp):
     # 4. fingers: curl to contact
     fg_ = auto_grip(jake, o['glass'], gp.fg, only=('Index', 'Mid', 'Ring', 'Pinky'))
     for bn, (base, ax, ang) in fg_.items(): grip[bn] = (base, ax, ang, None)
+    # ring / pinky sit lower where the glass is narrower: if the curled finger still floats, close the knuckle further
+    for fn in ('Index', 'Mid', 'Ring', 'Pinky'):
+        b1, b2 = f'CC_Base_R_{fn}1', f'CC_Base_R_{fn}2'
+        base, ax, ang, _ = grip[b1]
+        gap = lambda: min(cap_gap(b1, 0.0095), cap_gap(b2, 0.0095))
+        while gap() > 0.0015 and ang < 85:
+            ang += 3; pb[b1].rotation_quaternion = base @ Quaternion(ax, math.radians(ang)); bpy.context.view_layer.update()
+            if gap() < -0.0005:
+                ang -= 3; pb[b1].rotation_quaternion = base @ Quaternion(ax, math.radians(ang)); bpy.context.view_layer.update(); break
+        grip[b1] = (base, ax, ang, None)
     for fn in ('Index', 'Mid', 'Ring', 'Pinky'):
         print('FINGER', fn, 'knuckle %d deg, rest %d deg' % (grip[f'CC_Base_R_{fn}1'][2], grip[f'CC_Base_R_{fn}2'][2]),
               'gap %.1f mm' % (min(cap_gap(f'CC_Base_R_{fn}{k}', 0.0095) for k in (1, 2)) * 1000))

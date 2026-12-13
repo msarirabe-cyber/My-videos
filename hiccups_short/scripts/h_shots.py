@@ -41,53 +41,57 @@ def path(keys, f, sigma=6.0):
 
 
 def camera_keys(o):
+    """shot list (PLAN.txt, fix round 2): Jake and MJ face each other across the table (window wall behind the table,
+    the room on one side). MJ's arms are never in frame: she is seen from behind (head and hair in the foreground,
+    shoulders below the frame) or tight on her face."""
     sc = bpy.context.scene; jake = o['jake']; J, M = o['J'], o['M']
     def at(f, fn):
         sc.frame_set(f); o['gp'].apply(f); bpy.context.view_layer.update(); return fn()
     G = lambda f: at(f, lambda: o['glass'].matrix_world @ Vector((0, 0, 0.06)))
     B = lambda f, b: at(f, lambda: H.bone_w(jake, b).translation.copy())
     mouth = lambda f: at(f, lambda: H.bone_w(jake, 'CC_Base_Head') @ o['mouth_local'])
-    sc.frame_set(150)
     hip = lambda f: B(f, 'CC_Base_Hip')
-    V = Vector
-    face_dir = V((0.71, 0.70, 0)).normalized()               # standing / bending heading (measured from the hips)
-    left = V((-face_dir.y, face_dir.x, 0))                   # his left (toward +Y: open floor, MJ + table behind him)
-    u = (M[1] - J[1]); u.z = 0; u.normalize()                # Jake -> MJ
-    lat = V((u.y, -u.x, 0))                                  # side of the table the glass is on
-    ots = lambda f: M[f] + u * 0.58 + lat * 0.19 + V((0, 0, 0.16))   # behind MJ, past her left cheek and hair
-    two = lambda f: M[f] + u * 1.00 + lat * 0.45 + V((0, 0, 0.42))   # high and wide behind MJ: both of them, the candle, the table
+    V = Vector; Z = lambda z: V((0, 0, z))
+    u = (M[1] - J[1]); u.z = 0; u.normalize()                       # Jake -> MJ
+    room = V((u.y, -u.x, 0))
+    if room.dot(V((0.866, 0.5, 0))) < 0: room = -room               # away from the window wall
     k = []
-    # S1 0-1.2 s  FOCUS Jake's face (hiccup 0.22) -> pull back past MJ to reveal the date ("date" 0.68)
-    k += [(1, J[1] + u * 0.40 + lat * 0.12 + V((0, 0, 0.03)), J[1], 24),
-          (8, J[8] + u * 0.46 + lat * 0.14 + V((0, 0, 0.04)), J[8], 24, eo),
-          (26, two(26), J[26] - V((0, 0, 0.20)) + u * 0.25, 22)]       # wide two-shot on "date"
-    # S2 1.2-2.3 s  FOCUS Jake, second hiccup (1.46) - his hand by the glass: slow push over her shoulder
-    k += [(44, two(44) + (J[44] - two(44)) * 0.22, J[44] - V((0, 0, 0.22)), 25),
-          (54, ots(54) + (J[54] - ots(54)) * 0.15, J[54] - V((0, 0, 0.28)), 28)]
-    # S3 2.4-3.2 s  FOCUS his hand closing on the glass ("grab a glass of water"): drop to a macro from MJ's side
-    g62 = G(62); g74 = G(74)
-    k += [(64, g62 + u * 0.30 + lat * 0.06 + V((0, 0, 0.11)), g62, 32),
-          (74, G(70) + u * 0.90 + lat * 0.20 + V((0, 0, 0.70)), hip(74) + V((0, 0, 0.25)), 26)]   # above MJ's head, looking down at him rising
-    # S4 3.3-5.1 s  FOCUS his whole body: stands, bends over, upside down -> pull back and crane around to a 3/4 front wide
-    h96 = hip(96); m110 = mouth(110)
-    k += [(86, V((-2.85, -5.70, 1.50)), hip(86) + V((0, 0, 0.10)), 24),
-          (100, h96 + face_dir * 1.60 + left * 0.90 + V((0, 0, 0.60)), h96 + face_dir * 0.2 + V((0, 0, -0.2)), 24),
-          (122, h96 + face_dir * 1.45 + left * 0.90 + V((0, 0, 0.50)), (h96 + m110) * 0.5, 24)]
-    # S5 5.4-7.4 s  FOCUS the glass at his upside-down mouth ("drink from the far side"): push in
-    m138 = mouth(138); m176 = mouth(176)
-    k += [(140, m138 + left * 0.80 + face_dir * 0.42 + V((0, 0, 0.08)), m138 - V((0, 0, 0.05)), 30),
-          (178, m176 + left * 0.62 + face_dir * 0.32 + V((0, 0, 0.06)), m176 - V((0, 0, 0.05)), 32)]
-    # S6 7.7-10.9 s  FOCUS inside him (x-ray): throat (swallow 8.16) -> nerve (reset 8.98) -> diaphragm (hiccup 10.5)
+    # S1 0-1.25 s  FOCUS Jake's face (hiccup 0.20, mouth pops open) -> "date" (0.68): pull back past MJ's head (OTS)
+    k += [(1, J[1] + u * 0.42 + room * 0.06 + Z(0.02), J[1], 26),
+          (9, J[9] + u * 0.50 + room * 0.08 + Z(0.03), J[9], 26, eo),
+          (24, M[24] + u * 0.42 + room * 0.17 + Z(0.08), J[24] - Z(0.06), 27)]
+    # S2 1.25-2.3 s  FOCUS Jake, second hiccup (1.44): push past her hair to a medium of him (the jolt fills the frame)
+    k += [(40, J[40] + u * 0.80 + room * 0.24 + Z(0.00), J[40] - Z(0.12), 30),
+          (52, J[52] + u * 0.70 + room * 0.30 + Z(0.02), J[52] - Z(0.20), 30)]
+    # S3 2.4-3.1 s  FOCUS his hand closing round the glass ("grab a glass of water"): crane down to a macro from the room side
+    g60 = G(60)
+    k += [(62, g60 + room * 0.34 + u * 0.12 + Z(0.13), g60, 34),
+          (72, G(72) + room * 0.44 + u * 0.05 + Z(0.22), G(72) + Z(0.03), 32)]
+    # S4 3.1-4.9 s  FOCUS his whole body: stands, turns to the room, bends over upside down -> pull back, wide, in front of him
+    h100 = hip(100); fwd = (h100 - hip(60)); fwd.z = 0; fwd = fwd.normalized() if fwd.length > 0.05 else room
+    k += [(88, hip(88) + room * 1.55 + u * 0.15 + Z(0.55), hip(88) + Z(0.15), 22),
+          (112, h100 + room * 1.70 - u * 0.45 + Z(0.35), (h100 + mouth(112)) * 0.5, 22)]
+    # S5 5.0-7.4 s  FOCUS the glass at his upside-down mouth ("drink from the far side"): push in at his side, the water drains
+    m140 = mouth(140); g140 = G(140); c140 = (m140 + g140) * 0.5
+    m176 = mouth(176); g176 = G(176); c176 = (m176 + g176) * 0.5
+    side = room - u * 0.35; side.normalize()
+    k += [(140, c140 + side * 0.62 + Z(0.06), c140, 34),
+          (178, c176 + side * 0.42 + Z(0.04), c176, 38)]
+    # S6 7.6-10.9 s  FOCUS inside him (x-ray): throat on "swallow" -> close on the NERVE ("reset the nerve") -> diaphragm ("hiccup")
     n196 = B(196, 'CC_Base_NeckTwist01'); c214 = B(214, 'CC_Base_Spine02'); d240 = B(240, 'CC_Base_Spine01')
-    sd = (left * 0.80 + face_dir * 0.60).normalized()
-    k += [(198, n196 + sd * 1.15 + V((0, 0, 0.12)), n196 + face_dir * 0.10, 32),
-          (220, (n196 + c214) * 0.5 + sd * 1.55 + V((0, 0, 0.14)), (n196 + c214) * 0.5 + face_dir * 0.12, 30),
-          (240, (c214 + d240) * 0.5 + sd * 1.75 + V((0, 0, 0.20)), (c214 + d240) * 0.5 + face_dir * 0.12 + V((0, 0, 0.05)), 30),
-          (258, B(258, 'CC_Base_Spine02') + sd * 1.70 + V((0, 0, 0.10)), B(258, 'CC_Base_Spine02'), 28)]
-    # S7 11.0-14.5 s  FOCUS the date again ("continue your date"): pull back to both of them, then slow push in
-    mid = (J[300] + M[300]) * 0.5; vd = V((-0.10, 1.0, 0)).normalized()
-    k += [(284, mid + vd * 2.45 + V((0, 0, 0.35)), mid - V((0, 0, 0.10)), 22),
-          (NF, mid + vd * 2.05 + V((0, 0, 0.32)) + (J[300] - M[300]) * 0.12, mid + V((0, 0, 0.08)) + (J[300] - M[300]) * 0.15, 22, lambda u: u)]
+    xr = o['xr']
+    nm = lambda f: at(f, lambda: xr.along(xr.pts(xr.nerve), 0.5))
+    n231 = nm(231)
+    sd = (room * 0.85 - u * 0.5).normalized()
+    k += [(198, n196 + sd * 1.05 + Z(0.10), n196, 32),
+          (218, (n196 + n231) * 0.5 + sd * 0.70 + Z(0.08), (n196 + n231) * 0.5, 34),
+          (234, n231 + sd * 0.36 + Z(0.04), n231, 40),                 # close-up of the nerve as the pulse runs down it
+          (256, (n231 + d240) * 0.5 + sd * 0.85 + Z(0.10), d240, 34)]
+    # S7 11.0-14.5 s  FOCUS the date: he straightens grinning (MJ's side) -> glide behind him to MJ's laughing face, push in
+    j284 = J[284]; m318 = M[318]
+    k += [(282, M[282] + u * 0.45 + room * 0.30 + Z(0.25), j284 - Z(0.10), 30),
+          (318, J[318] - u * 0.45 + room * 0.16 + Z(0.02) + (m318 - J[318]) * 0.05, m318 + Z(0.02), 52),
+          (NF, J[NF] - u * 0.30 + room * 0.13 + Z(0.00) + (M[NF] - J[NF]) * 0.12, M[NF] + Z(0.02), 58, lambda q: q)]
     return k
 
 
