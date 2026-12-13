@@ -353,7 +353,7 @@ def finger_chains():
     return {n: [f'CC_Base_R_{n}1', f'CC_Base_R_{n}2'] for n in ('Index', 'Mid', 'Ring', 'Pinky', 'Thumb')}
 
 
-def auto_grip(arm, glass, frame):
+def auto_grip(arm, glass, frame, only=None):
     """curl each finger joint (0-95 deg, flexion axis found per bone) until its segment touches the glass (<= 2 mm)"""
     sc = bpy.context.scene; sc.frame_set(frame); bpy.context.view_layer.update()
     dg = bpy.context.evaluated_depsgraph_get()
@@ -374,6 +374,7 @@ def auto_grip(arm, glass, frame):
             best = min(best, lp.xy.length - ro - rs)
         return best, best < -0.0005
     for fn, chain in finger_chains().items():
+        if only and fn not in only: continue
         want = n if fn != 'Thumb' else (n * 0.75 + al * 0.55 + ac * 0.15).normalized()   # thumb wraps the glass opposite the fingers, pointing up-forward
         for ci, bn in enumerate(chain):
             b = pb[bn]; b.rotation_mode = 'QUATERNION'; base = b.rotation_quaternion.copy()
@@ -403,14 +404,112 @@ def auto_grip(arm, glass, frame):
     return out
 
 
+def fit_grip(o, gp):
+    """the grip, fitted at the grab frame in the hand's own frame (it is rigid after that):
+    1. fingers straight, glass axis along the index->pinky line (index on top, pinky at the base)
+    2. glass centre line moved toward the palm until the palm skin just touches the glass (no gap, not inside)
+    3. thumb (CMC swing + curl) searched so it wraps the near side of the glass, pointing up and around - never down
+    4. each finger curled (knuckle, then the rest) until its skin touches the glass
+    Reference: cylindrical power grasp (palm + finger pads touch, thumb pad flat on the glass) - written sources, see QA_REPORT"""
+    global GR
+    jake = o['jake']; sc = bpy.context.scene; pb = jake.pose.bones
+    sc.frame_set(gp.fg); gp.key_hand([gp.fg]); sc.frame_set(gp.fg)
+    chains = finger_chains()
+    for ch in chains.values():
+        for bn in ch:
+            pb[bn].rotation_mode = 'QUATERNION'; pb[bn].rotation_quaternion = Quaternion()
+    bpy.context.view_layer.update()
+    wr, al, ac, n, hl = hand_axes(jake)
+    body = next(m for m in o['jms'] if m.name.startswith('CC_Base_Body'))
+    gi = {g.name: g.index for g in body.vertex_groups}
+    ih, it1 = gi['CC_Base_R_Hand'], gi['CC_Base_R_Thumb1']
+    dg = bpy.context.evaluated_depsgraph_get(); be = body.evaluated_get(dg); me = be.to_mesh(); Wb = body.matrix_world
+    pc = wr + al * hl * 0.55; h_off = gp.h_off
+    pts = []
+    for v in body.data.vertices:
+        w = {g.group: g.weight for g in v.groups}
+        if w.get(ih, 0) < 0.5 or w.get(it1, 0) > 0.15: continue
+        p = Wb @ me.vertices[v.index].co; r_ = p - pc
+        pts.append((r_.dot(al), r_.dot(ac) + h_off, r_.dot(n)))     # along fingers, height above the glass base, toward the glass
+    be.to_mesh_clear()
+    def ok(d):
+        for a, z, m in pts:
+            if not (0 <= z <= GH) or m > d: continue
+            if math.hypot(a, m - d) < 0.030 + 0.007 * z / GH + 0.0008: return False
+        return True
+    lo, hi = 0.0, 0.10
+    for _ in range(30):
+        mid = (lo + hi) / 2
+        if ok(mid): hi = mid
+        else: lo = mid
+    GR = hi; print('GRIP glass axis %.1f mm from the palm bone line (palm skin touching)' % (GR * 1000))
+    gp.apply(gp.fg); bpy.context.view_layer.update()
+    G = o['glass'].matrix_world; Gi = G.inverted(); W = jake.matrix_world
+    def rad(z): return 0.030 + 0.007 * max(0.0, min(1.0, z / GH))
+    def cap_gap(bn, rs):
+        a = Gi @ (W @ pb[bn].head); b = Gi @ (W @ pb[bn].tail); best = 1e9
+        for u in (0.0, 0.25, 0.5, 0.75, 1.0):
+            q = a.lerp(b, u)
+            if -rs < q.z < GH + rs: best = min(best, q.xy.length - rad(q.z) - rs)
+        return best
+    zi = (Gi @ (W @ pb['CC_Base_R_Index1'].head)).z
+    def surf(deg, z, rs):
+        t = math.radians(deg); r = rad(z) + rs; return Vector((r * math.cos(t), r * math.sin(t), z))
+    # 3. thumb: local X = palm normal (palm at -X), fingers run toward -Y; the thumb comes from +Y and wraps toward +X
+    t1, t2 = pb['CC_Base_R_Thumb1'], pb['CC_Base_R_Thumb2']
+    tip_t, mid_t = surf(35, zi + 0.004, 0.0095), surf(80, zi - 0.004, 0.0105)
+    t2ax, bs = None, -1e9; tip0 = W @ t2.tail
+    for ax in (Vector((1, 0, 0)), Vector((-1, 0, 0)), Vector((0, 0, 1)), Vector((0, 0, -1))):
+        t2.rotation_quaternion = Quaternion(ax, math.radians(25)); bpy.context.view_layer.update()
+        s_ = ((W @ t2.tail) - tip0).dot(n)
+        if s_ > bs: bs, t2ax = s_, ax
+    best = None
+    for rx in range(-50, 51, 10):
+        for rz in range(-50, 51, 10):
+            t1.rotation_quaternion = Quaternion((1, 0, 0), math.radians(rx)) @ Quaternion((0, 0, 1), math.radians(rz))
+            for c2 in range(0, 71, 10):
+                t2.rotation_quaternion = Quaternion(t2ax, math.radians(c2)); bpy.context.view_layer.update()
+                if cap_gap('CC_Base_R_Thumb1', 0.012) < -0.0005 or cap_gap('CC_Base_R_Thumb2', 0.0095) < -0.0005: continue
+                tip = Gi @ (W @ t2.tail); md = Gi @ ((W @ t2.head).lerp(W @ t2.tail, 0.5))
+                up = ((W @ t2.tail) - (W @ t2.head)).normalized().dot(ac)
+                sc_ = (tip - tip_t).length + (md - mid_t).length + (0.05 if up < 0 else 0.0)
+                if best is None or sc_ < best[0]: best = (sc_, rx, rz, c2)
+    print('THUMB search best', best)
+    _, rx, rz, c2 = best
+    # refine +-5 deg
+    for rx_ in (rx - 5, rx, rx + 5):
+        for rz_ in (rz - 5, rz, rz + 5):
+            for c2_ in range(max(0, c2 - 8), c2 + 9, 2):
+                t1.rotation_quaternion = Quaternion((1, 0, 0), math.radians(rx_)) @ Quaternion((0, 0, 1), math.radians(rz_))
+                t2.rotation_quaternion = Quaternion(t2ax, math.radians(c2_)); bpy.context.view_layer.update()
+                if cap_gap('CC_Base_R_Thumb1', 0.012) < -0.0005 or cap_gap('CC_Base_R_Thumb2', 0.0095) < -0.0005: continue
+                tip = Gi @ (W @ t2.tail); md = Gi @ ((W @ t2.head).lerp(W @ t2.tail, 0.5))
+                up = ((W @ t2.tail) - (W @ t2.head)).normalized().dot(ac)
+                sc_ = (tip - tip_t).length + (md - mid_t).length + (0.05 if up < 0 else 0.0)
+                if sc_ < best[0]: best = (sc_, rx_, rz_, c2_)
+    _, rx, rz, c2 = best
+    q1 = Quaternion((1, 0, 0), math.radians(rx)) @ Quaternion((0, 0, 1), math.radians(rz))
+    t1.rotation_quaternion = q1; t2.rotation_quaternion = Quaternion(t2ax, math.radians(c2)); bpy.context.view_layer.update()
+    print('THUMB rx %d rz %d curl %d  score %.3f  gaps %.1f / %.1f mm' % (rx, rz, c2, best[0], cap_gap('CC_Base_R_Thumb1', 0.012) * 1000, cap_gap('CC_Base_R_Thumb2', 0.0095) * 1000))
+    grip = {'CC_Base_R_Thumb1': (Quaternion(), Vector((1, 0, 0)), 0.0, q1), 'CC_Base_R_Thumb2': (Quaternion(), t2ax, float(c2), None)}
+    # 4. fingers: curl to contact
+    fg_ = auto_grip(jake, o['glass'], gp.fg, only=('Index', 'Mid', 'Ring', 'Pinky'))
+    for bn, (base, ax, ang) in fg_.items(): grip[bn] = (base, ax, ang, None)
+    for fn in ('Index', 'Mid', 'Ring', 'Pinky'):
+        print('FINGER', fn, 'knuckle %d deg, rest %d deg' % (grip[f'CC_Base_R_{fn}1'][2], grip[f'CC_Base_R_{fn}2'][2]),
+              'gap %.1f mm' % (min(cap_gap(f'CC_Base_R_{fn}{k}', 0.0095) for k in (1, 2)) * 1000))
+    return grip
+
+
 def key_grip(arm, grip, f_close):
     """every frame (overrides any finger keys): relaxed curl (35%) before the reach, closing over 6 frames, held"""
     pb = arm.pose.bones
     for f in range(1, NF + 1):
         k = 0.35 + 0.65 * ramp(f, f_close - 6, f_close)
-        for bn, (base, ax, ang) in grip.items():
+        for bn, (base, ax, ang, qfix) in grip.items():
             b = pb[bn]; b.rotation_mode = 'QUATERNION'
-            b.rotation_quaternion = base @ Quaternion(ax, math.radians(ang * k)); b.keyframe_insert('rotation_quaternion', frame=f)
+            q = base @ Quaternion(ax, math.radians(ang * k)) if qfix is None else Quaternion().slerp(qfix, k)
+            b.rotation_quaternion = q; b.keyframe_insert('rotation_quaternion', frame=f)
 
 
 # ------------------------------------------------------------------ water: level surface, volume drops as he drinks
@@ -705,28 +804,16 @@ def setup():
     o = A.build()
     sc = bpy.context.scene; jake, mj = o['jake'], o['mj']
     o['mouth_local'] = mouth_local(jake)
-    global GR
     gp = Grip(o)
-    d = palm_clearance(o, gp)
-    if d > 0:
-        GR += d; gp = Grip(o)
-        print('GRIP palm was %.1f mm inside the glass wall -> glass moved out (GR %.4f)' % (d * 1000, GR), 'now', round(palm_clearance(o, gp) * 1000, 1), 'mm')
     o['gp'] = gp
+    grip = fit_grip(o, gp)                     # palm on the glass, thumb wrapped, fingers curled (hand frame, rigid)
     drink_ik(o, gp)
     smooth_action(jake, [(1, 52), (55, 105), (222, 268), (320, 348)])
     smooth_action(jake, [(54, 130), (222, 276), (292, 348)], sigma=2.5)        # standing up / straightening: no residual wobble
     gp.key_hand(range(1, NF + 1))
-    sc.frame_set(gp.fg); gp.apply(gp.fg)
-    grip = auto_grip(jake, o['glass'], gp.fg)
-    # closing the thumb moves the thumb ball off the glass: bring the glass back onto the palm skin, then let the
-    # fingers close the rest of the way onto it (they only curl further, never through)
-    for it in range(3):
-        gap = palm_clearance(o, gp, gap_mode=True, keep_pose=True)
-        print('GRIP pass', it, 'palm/thumb-ball gap %.1f mm' % (gap * 1000))
-        if gap <= 0.0025: break
-        GR -= gap - 0.001; gnew = Grip(o); gp.rest, gp.h_off = gnew.rest, gnew.h_off
-        sc.frame_set(gp.fg); gp.apply(gp.fg)
-        grip = auto_grip(jake, o['glass'], gp.fg)          # fresh fit around the glass at its new place
+    sc.frame_set(gp.fg); Gf = gp.glass_at(gp.fg).copy(); dz = Gf.translation.z - o['tz']
+    Gf.translation.z = o['tz']; gp.rest = Gf     # on the table, exactly where the hand closes on it
+    print('GLASS rest: in-hand base was %.1f mm above the table at the grab' % (dz * 1000))
     key_grip(jake, grip, gp.fg); o['grip'] = grip
     key_faces(jake, o['jms'], 'jake'); key_faces(mj, o['mms'], 'mj')
     J, M = {}, {}
