@@ -1206,7 +1206,7 @@ def hold_pass(M, lean):
             Rw = np.array(Quaternion().slerp(Matrix(Rw.tolist()).to_quaternion(), w).to_matrix())
             for j in _desc(ihs): M[i, j] = Rw @ M[i, j]
             wr = np.array(Sp) + np.array(nS) * 0.006 - (M[i, ihs] @ Pl) + HCORR[side].get(f, np.zeros(3))
-            tg[side][i] = tg[side][i] * (1 - w) + wr * w + np.array([0, 0, 1.0]) * float(os.environ.get('REACHARC', '0.10')) * math.sin(math.pi * math.sqrt(w))   # hand lifts off the thigh and arcs over to him (never slides through the leg)
+            tg[side][i] = tg[side][i] * (1 - w) + wr * w + np.array([0, 0, 1.0]) * float(os.environ.get('REACHARC', '0.10')) * math.sin(math.pi * (1 - (1 - w) ** 2))   # hand lifts off the thigh and arcs over to him (never slides through the leg)
             # elbows out to her sides and a little down: her arms go AROUND his head, never through it
             sh_ = P[i, T_.map[side + 'Arm']]; v_ = sh_ - np.array(kc); v_ = v_ - np.array(kfw) * v_.dot(np.array(kfw)); v_[2] = 0
             if np.linalg.norm(v_) > 1e-6: HPOLE[side][i] = (v_ / np.linalg.norm(v_) * float(os.environ.get('HPOLEK', '0.02')) + np.array([0, 0, -0.01])) * smooth(f, HOLD_R0 - 6, HOLD_R0 + 4)
@@ -1293,7 +1293,7 @@ def finger_close(f):
                 e.to_mesh_clear()
                 if ins: hi = mid
                 else: lo = mid
-            res[side][Fg] = lo - 0.05                                  # just short of the first touch: resting on, not into
+            res[side][Fg] = lo - (0.15 if Fg == 'Thumb' else 0.05)    # just short of the first touch: resting on, not into (thumb: its big pad needs more room)
         # thumb still inside his sleeve even fully open: lift it off the palm plane (thumb base joint), smallest angle that clears
         res[side]['ThumbLift'] = None
         if res[side]['Thumb'] <= -0.49:
@@ -1613,6 +1613,10 @@ def _drop_keys():
     zf = (0.0 if loc0.y > -0.4 else -0.14 * (-0.4 - loc0.y)) - lowest + 0.0008
     # released as her hand swings down: the keys keep the hand's own velocity (measured), then gravity
     v0 = (pb - pa) * (FPS / 2.0)
+    # they leave the open palm (away from it), not through it: a small push straight off the palm
+    _hb = mom.pose.bones['RightHand']; _h0 = mom.matrix_world @ _hb.head; _h1 = mom.matrix_world @ _hb.tail
+    _ax = (_h1 - _h0).normalized(); _off = loc0 - _h0; _off -= _ax * _off.dot(_ax)
+    if _off.length > 1e-4: v0 = v0 + _off.normalized() * float(os.environ.get('KEYSEP', '0.7'))
     h0 = max(loc0.z - zf, 0.0)
     t_fall = (v0.z + math.sqrt(v0.z * v0.z + 2 * 9.81 * h0)) / 9.81; nf = max(2, int(math.ceil(t_fall * FPS)))
     for i in range(nf + 1):
