@@ -1232,7 +1232,7 @@ def finger_close(f):
                 e.to_mesh_clear()
                 if ins: hi = mid
                 else: lo = mid
-            res[side][Fg] = lo - 0.02                                  # a hair short of the first touch: resting on, not into
+            res[side][Fg] = lo - 0.05                                  # just short of the first touch: resting on, not into
         # thumb still inside his sleeve even fully open: lift it off the palm plane (thumb base joint), smallest angle that clears
         res[side]['ThumbLift'] = None
         if res[side]['Thumb'] <= -0.49:
@@ -1253,7 +1253,7 @@ def finger_close(f):
             res[side]['ThumbLift'] = found
     return res
 if os.environ.get('NOHOLDFINGERS') is None:
-    samp = list(range(HOLD_R0, N + 1, 2)) + ([N] if (N - HOLD_R0) % 2 else [])
+    samp = list(range(HOLD_R0, N + 1))                      # every frame: he moves, the touch point moves
     # fingers keyed by fist_all from HOLD_W; sample with the arm pose written but fingers driven here
     _fa = globals().pop('fist_all')
     write_mom(M2)
