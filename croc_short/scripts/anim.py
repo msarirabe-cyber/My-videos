@@ -171,7 +171,7 @@ def _ax(rig, bone, want):
 H_FWD = _ax(mom, 'Head', (0, -1, 0)); H_UP = _ax(mom, 'Head', (0, 0, 1)); H_SIDE = 3 - H_FWD[0] - H_UP[0]
 E_FWD = _ax(mom, 'eye.L', (0, -1, 0))
 print('MOM AXES head fwd', H_FWD, 'up', H_UP, 'side', H_SIDE, 'eye', E_FWD, flush=True)
-MOM_STOP = Vector((1.60, 1.13 + float(os.environ.get('MOMDY', '0'))))          # beside the croc's neck, facing it (-Y)
+MOM_STOP = Vector((1.60, 1.13 + float(os.environ.get('MOMDY', '0.1'))))          # beside the croc's neck, facing it (-Y)
 def mom_seq():
     q = mocap.Sequence(fps=FPS)
     q.add('run_to_stop', start=0.0, end=1.75)                       # runs in
@@ -413,7 +413,7 @@ def stab_pass(M, tgt):
         R_hand_world = Hm @ T_.R[ih]                         # world rotation of the hand bone (no scale)
         kb = np.array(keys.matrix_basis.to_3x3())
         bd = R_hand_world @ kb @ np.array([0, -1.0, 0])     # blade direction in the world
-        want = np.array(eye_pts[f]) - P[i, ih]; want /= np.linalg.norm(want)
+        want = np.array(eye_pts[f]) - P[i, ish]; want /= np.linalg.norm(want)      # thrust along the arm: shoulder -> eye
         Rf = mocap.swing(bd[None], want[None])[0]
         Rw = np.array(Quaternion().slerp(Matrix(Rf.tolist()).to_quaternion(), w).to_matrix())
         for j in HAND_TREE: M[i, j] = Rw @ M[i, j]
@@ -425,7 +425,7 @@ def stab_pass(M, tgt):
     return M, tgt
 # she bends forward from the hips towards the eye (the eye is lower and further than her arm reaches standing)
 def _upper():
-    isp = T_.map['Spine']; legs = set()
+    isp = T_.map['Spine1']; legs = set()          # bend from the lower back (the thighs hang off 'Spine' in this rig: feet stay put)
     for nm in ('LeftUpLeg', 'RightUpLeg'):
         r = T_.map[nm]
         for i in T_.order:
@@ -469,10 +469,15 @@ def solve(base_M, tgt0, ang, eye_off):
     P = mocap.target_fk(T_, M, resM.hips); i = f_hit - 1
     tip = P[i, ih] + M[i, ih] @ TIPO
     gap = float(np.linalg.norm(tip - np.array(eye_pts[f_hit])))
+    if os.environ.get('STABDBG'):
+        e = np.array(eye_pts[f_hit])
+        print('STABDBG ang', round(math.degrees(ang)), 'hips', P[i, T_.map['Hips']].round(2), 'shoulder', P[i, ish].round(2), 'eye', e.round(2),
+              'sh-eye', round(float(np.linalg.norm(e - P[i, ish])), 3), 'wrist tgt err', round(float(np.linalg.norm(P[i, ih] - tg[i])), 3),
+              'sh-wtgt', round(float(np.linalg.norm(tg[i] - P[i, ish])), 3), 'tip off', (M[i, ih] @ TIPO).round(3), 'gap', round(gap, 3), flush=True)
     eye_pts = keep
     return M, gap
-tgt0 = tgt.copy(); BEND = math.radians(60); eye_off = np.zeros(3)
-for deg in range(0, 61, 4):
+tgt0 = tgt.copy(); BEND = math.radians(56); eye_off = np.zeros(3)
+for deg in range(0, 57, 4):
     _, g = solve(resM.M, tgt0, math.radians(deg), eye_off)
     if g < 0.012: BEND = math.radians(deg); break
 print('STAB bend deg', round(math.degrees(BEND)), 'numeric gap', round(g, 3), flush=True)
