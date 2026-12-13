@@ -936,6 +936,7 @@ if os.environ.get('KIDDBG'):
     for i in range(310 - fB, 350 - fB, 3):
         print('KIDDBG com', i + fB, np.round(_C[i, :2], 3).tolist(), 'hands z', [round(float(_P[i, rB.T.map[s_ + 'Hand'], 2]), 3) for s_ in ('Left', 'Right')], 'hips', np.round(rB.hips[i], 2).tolist(), flush=True)
     os._exit(0)
+kidB.animation_data.action = mocap.write_action(rB.T, rB.M, rB.hips, fB, 'kidB_pre')   # measured on the pose he really has now
 rB.hips = floor_fix(kidB, kidB_m, rB.hips, fB, 'kidB')
 kidB.animation_data.action = mocap.write_action(rB.T, rB.M, rB.hips, fB, 'kidB_fix')
 try:
@@ -1785,6 +1786,32 @@ _k0 = int(marks[5][0])
 _wf = np.array([1 - smooth(f, _k0 - 8, _k0) for f in range(1, len(resM.hips) + 1)])
 resM.hips = resM.hips + (_hf - resM.hips) * _wf[:, None]
 write_mom(M2)
+# ---- a moving foot never skids on the mud (Zack D slide scan): while the foot is still travelling fast (landing,
+#      pushing off), it is lifted just clear of the mud; it touches only once it has stopped (measured on the mesh)
+_FGS = {sd: [i for i, n in _dom.items() if n.startswith(sd + 'Foot') or n.startswith(sd + 'ToeBase')] for sd in ('Left', 'Right')}
+_SKF = list(range(1, _ba + 1)) + list(range(_bb - 10, int(marks[5][0]) + int(1.1 * FPS) + 1))
+for _it in range(3):
+    _Pk = mocap.target_fk(T_, M2, resM.hips); lift = {sd: np.zeros(len(M2)) for sd in _FGS}
+    for f in _SKF:
+        i = f - 1
+        if i < 1 or i >= len(M2) - 1: continue
+        sc.frame_set(f); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
+        e = MOM_BODY.evaluated_get(dg); m = e.to_mesh(); mw = MOM_BODY.matrix_world
+        for sd, ids in _FGS.items():
+            an_ = _Pk[:, T_.map[sd + 'Foot']]; v_ = np.linalg.norm(an_[i + 1, :2] - an_[i - 1, :2]) / 2 * FPS
+            if v_ < 0.9: continue
+            z = min((mw @ m.vertices[j].co).z for j in ids)
+            if z < 0.012: lift[sd][i] = 0.013 - z
+        e.to_mesh_clear()
+    n_ = {sd: int((lift[sd] > 0).sum()) for sd in lift}
+    print('SKID pass', _it, 'fast foot frames touching the mud', n_, flush=True)
+    if not any(n_.values()): break
+    for sd in lift:
+        if not lift[sd].any(): continue
+        sm = np.maximum.reduce([np.roll(lift[sd], k) * (1 - abs(k) / 3) for k in (-2, -1, 0, 1, 2)])   # eased, never a pop
+        tg = _Pk[:, T_.map[sd + 'Foot']].copy(); tg[:, 2] += sm
+        Mn = leg_ik_fwd(T_, M2, resM.hips, sd, tg, _Pk); msk = sm > 0; M2[msk] = Mn[msk]
+    write_mom(M2)
 # ---- last measured self-contact pass, after every arm edit (lean, reach, IK clean-ups all move the arms):
 #      from the kneel to the moment her hands land on him, a hand never sinks into her own thigh and a forearm never
 #      into her side. Measured on the real mesh, the wrist moved just enough (up off the thigh / out from her side), again.
@@ -1884,6 +1911,30 @@ for _it in range(3):
         if gap[sd].max() < 0.002: continue
         tg = _Pf[:, T_.map[sd + 'Foot']].copy(); tg[:, 2] -= gap[sd]
         Mn = leg_ik_fwd(T_, M2, resM.hips, sd, tg, _Pf); msk = gap[sd] > 0; M2[msk] = Mn[msk]
+    write_mom(M2)
+
+# ---- her free (left) hand never passes through the keys in her right hand (measured: keys mesh x left hand + fingers)
+_LHV = set(i for i, n in _dom.items() if n.startswith('LeftHand'))
+_LHP = [list(pl.vertices) for pl in MOM_BODY.data.polygons if all(i in _LHV for i in pl.vertices)]
+_KPp = [list(pl.vertices) for pl in keys.data.polygons]
+_M2k = M2.copy(); _KC = np.zeros((len(M2), 3))
+for _it in range(6):
+    _badk = {}
+    for f in range(F_KEYS, F_KDROP + 3):
+        sc.frame_set(f); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
+        e = MOM_BODY.evaluated_get(dg); m = e.to_mesh(); V = [MOM_BODY.matrix_world @ v.co for v in m.vertices]; e.to_mesh_clear()
+        KV = [keys.matrix_world @ v.co for v in keys.data.vertices]
+        if _BVH.FromPolygons(V, _LHP).overlap(_BVH.FromPolygons(KV, _KPp)):
+            hc = sum((V[i] for i in _LHV), Vector()) / len(_LHV); kc_ = sum(KV, Vector()) / len(KV)
+            d = np.array(hc - kc_); d /= np.linalg.norm(d) + 1e-9; _badk[f] = d
+    print('KEYS x left hand pass', _it, sorted(_badk), flush=True)
+    if not _badk: break
+    for f, d in _badk.items():
+        for k in range(-3, 4):
+            j = f - 1 + k
+            if 0 <= j < len(M2): _KC[j] += d * 0.008 * (1 - abs(k) / 4)
+    _Pb = mocap.target_fk(T_, _M2k, resM.hips); M2 = _M2k.copy(); msk = np.linalg.norm(_KC, axis=1) > 1e-7
+    Mn = arm_ik_twist(T_, M2, resM.hips, 'Left', _Pb[:, T_.map['LeftHand']] + _KC, None); M2[msk] = Mn[msk]
     write_mom(M2)
 
 # ------------------------------------------------------------------ gaze: she looks at what she is doing (eyes lead, head follows ~0.1 s later)
