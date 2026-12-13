@@ -109,3 +109,19 @@ MJ 0.9 / 0.5 cm. Heights: Jake 1.78 m, MJ 1.68 m.
 
 Research note: the owner asked to research the hand pose on YouTube. YouTube is blocked from this machine (bot check)
 and vidIQ had 0 credits, so written sources were used instead.
+
+## Independent review (fresh reviewer, contact sheets of all 348 final frames)
+Findings and what was done:
+- **Hiccup mouth only open for 1 frame** (f7, 13, 37, 44) -> FIXED. The mocap pass keyed the jaw on every frame, so the
+  face keys only showed on their own frames. Those jaw keys are now removed first; the mouth stays wide for ~8 frames
+  per hiccup. The same bug kept MJ's laughing mouth and Jake's grin closed at the end - fixed by the same change.
+- **MJ not on screen at "date"** -> FIXED: the camera turns from the back of his head to her face by f309.
+- **Over-long neck/ear framing before MJ** -> shortened (f292-304).
+- **Bent-over drinking arm** (f97-132): the glass arm hangs with the elbow low and the sleeve folds strongly. Joint
+  limits pass; the sleeve crease is the shirt mesh at a deep elbow bend. NOT changed.
+- **Drinking reads as glass at the chin** (f121-176): in the upside-down trick the mouth meets the far rim under the
+  chin; the glass tilt and water show best at f177-184. NOT changed.
+- **X-ray hard to read** (f189-258): the nerve close-up (f221-237) and the diaphragm show, but the see-through shirt
+  adds clutter. NOT changed.
+- **Window reflection of Jake** (f57-90) and a candle in front of the glass (f17-34): soft and natural. NOT changed.
+- **MJ's hair shows faceted polygons** in the end close-up: a property of the model's hair mesh. NOT changed.
