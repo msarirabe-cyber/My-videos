@@ -88,10 +88,10 @@ keys = [
     (fr(9.0), head(9.0) + V((1.0, 1.0, 0.2)), P0h(9.0), 30),                          # OTS: the panthers flinch
     (fr(9.6), V((0.75, -4.6, 0.8)), J(9.6) + V((0, 0, 0.75)), 30),                    # BACK AWAY: low over the panther, he backs off facing it
     (fr(10.5), V((0.7, -4.3, 0.85)), J(10.5) + V((0, 0, 0.8)), 32),
-    (fr(10.9), JE(10.9) + LU(10.9) * 0.42 + SIDE(10.9) * 0.14, JE(10.9), 32),          # EYES: right on his eyes (owner)
-    (fr(11.3), JE(11.3) + LU(11.3) * 0.5 + SIDE(11.3) * 0.16, JE(11.3), 32),
-    (fr(11.85), LP(11.85, 0.5) + SIDE(11.85) * 0.45 + V((0, 0, 0.12)), LP(11.85, 0.75), 30),   # ... then along the dotted eyeline
-    (fr(12.3), LP(12.3, 0.82) + SIDE(12.3) * 0.3 + V((0, 0, 0.05)), PE(12.3), 30),            # ... to the panther's eyes
+    (fr(10.9), JE(10.9) + SIDE(10.9) * 0.34 - LU(10.9) * 0.06 + V((0, 0, 0.02)), JE(10.9) + LU(10.9) * 0.16, 30),   # EYES: his eye in profile (owner)
+    (fr(11.4), LP(11.4, 0.22) + SIDE(11.4) * 0.38 + V((0, 0, 0.12)), LP(11.4, 0.55), 26),     # ride the dotted eyeline ...
+    (fr(11.95), LP(11.95, 0.55) + SIDE(11.95) * 0.3 + V((0, 0, 0.12)), PE(11.95), 26),
+    (fr(12.35), LP(12.35, 0.78) + SIDE(12.35) * 0.22 + V((0, 0, 0.06)), PE(12.35), 30),       # ... to the panther's eyes
     (fr(13.1), V((0.9, -3.3, 0.6)), phead(1, 13.1), 32),                              # PAN: to the lone panther (twist)
     (fr(13.9), P1a + V((-1.6, 1.0, 0.35)), phead(1, 13.9) + V((0.2, -0.1, -0.05)), 32),   # TRACK: low on the lone hunter
     (fr(15.75), P1c + V((-1.75, 1.15, 0.3)), phead(1, 15.75) + V((0.2, -0.1, -0.05)), 34),
@@ -128,7 +128,8 @@ if os.environ.get('EYES'):     # per-frame screen positions of Jake's eyes and t
     out = {}
     for f in range(F0, F1 + 1):
         t = (f - 1) / 24.0
-        out[f] = [list(world_to_camera_view(sc, cam, p))[:3] for p in (JE(t), PE(t))]
+        a_, b_ = JE(t), PE(t)       # 3D points along the eyeline, each projected (dots stay right even when one end is off screen)
+        out[f] = [list(world_to_camera_view(sc, cam, a_.lerp(b_, k / 60.0)))[:3] for k in range(61)]
     json.dump(out, open(os.environ['EYES'], 'w')); os._exit(0)
 
 if os.environ.get('SCAN'):
