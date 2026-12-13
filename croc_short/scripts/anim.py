@@ -321,7 +321,7 @@ def _aim(pb, d_world):
     Rb = pb.matrix.to_3x3().normalized()
     dq = (Rb.inverted() @ Ra @ Rb).to_quaternion(); dq.normalize()                   # same turn in the bone's own frame
     pb.rotation_quaternion = (pb.rotation_quaternion @ dq).normalized()
-_DROOP = [math.radians(a_) for a_ in (0, 0, 15, 55, 10, 10, 10)]   # below horizontal, per spine bone: pelvis side rises to the jaw, chest droops, neck/head lift (he looks up)
+_DROOP = [math.radians(a_) for a_ in (0, 0, 50, 65, 45, 45, 45)]   # below horizontal, per spine bone: pelvis side rises to the jaw, chest droops, neck/head lift (he looks up)
 _KEYB = ['Hips'] + _SPN + [s_ + b_ for s_ in ('Left', 'Right') for b_ in ('UpLeg', 'Leg', 'Foot', 'Arm', 'ForeArm', 'Hand', 'Shoulder')]
 _KEYB = [b_ for b_ in _KEYB if b_ in _KB]
 _BASE = []
@@ -329,7 +329,7 @@ for f in range(1, _NB + 1):
     i = f - 1; sc.frame_set(f)
     H = Vector(_HS[i]); X = Vector(_XS[i]); Dn = Vector((0, 0, -1))
     # object: body horizontal across the jaws, belly down: rest up (z) -> H, rest front -> down
-    _tl = math.radians(0); Up_ = (H * math.cos(_tl) + Vector((0, 0, 1)) * math.sin(_tl)).normalized(); Fr_ = (Dn * math.cos(_tl) + H * math.sin(_tl)).normalized()
+    _tl = math.radians(20); Up_ = (H * math.cos(_tl) + Vector((0, 0, 1)) * math.sin(_tl)).normalized(); Fr_ = (Dn * math.cos(_tl) + H * math.sin(_tl)).normalized()
     Rk = Matrix((Up_, Fr_, Up_.cross(Fr_))).transposed() @ Matrix((Vector((0, 0, 1)), _FRONT_L, Vector((0, 0, 1)).cross(_FRONT_L))).transposed().inverted()   # pelvis tilted down to the legs' side
     Rk = Rk.to_quaternion().to_matrix()
     loc = Vector(_PB[i]) - Rk @ (_KB[_WAIST_B].bone.head_local * _SC)
@@ -353,7 +353,7 @@ for f in range(1, _NB + 1):
         # arms hang towards mom, elbows a little bent, loose
         lat_a = 1.0 if ((mw @ _KB[s_ + 'Arm'].head) - Vector(_PB[i])).dot(X) > 0 else -1.0
         dA = Vector(_DWN[3][i]); hA = Vector(_HL[3][i])
-        _aim(_KB[s_ + 'Arm'], (_ang_vec(dA, hA, math.radians(52) + 0.15 * hk) + X * lat_a * 0.15).normalized())
+        _aim(_KB[s_ + 'Arm'], (_ang_vec(dA, hA, math.radians(30) + 0.15 * hk) + X * lat_a * 0.15).normalized())
         _aim(_KB[s_ + 'ForeArm'], (_ang_vec(Vector(_DWN[4][i]), Vector(_HL[4][i]), math.radians(72) + 0.15 * kk) + X * lat_a * 0.08).normalized())
         if s_ + 'Hand' in _KB: _aim(_KB[s_ + 'Hand'], _ang_vec(Vector(_DWN[5][i]), Vector(_HL[5][i]), math.radians(40)))
     bpy.context.view_layer.update()
@@ -389,34 +389,40 @@ def _bite_fit():
     sc.frame_set(1); bpy.context.view_layer.update(); R1 = (croc.matrix_world @ B['atama'].matrix).to_3x3().normalized()
     aw = 2 * math.acos(abs(jaw_open_q.w)); fe = F(T_PUNCT); fr = list(range(1, fe + 1))
     DZ = {}; JJ = {}
-    for f in fr:
+    kpol_ = [tuple(p.vertices) for p in kidA_m[0].data.polygons]
+    fit_fr = sorted(set(list(range(1, fe + 1, 2)) + [fe]))
+    for f in fit_fr:
+        # PHYSICAL bite: gravity lowers him onto the lower teeth (no overlap), then the jaw closes on his back until the
+        # upper teeth touch (no overlap) - tested with real triangle-triangle overlap of his whole body against the jaws
         sc.frame_set(f); bpy.context.view_layer.update(); q0 = B['ago'].rotation_quaternion.copy()
         U = np.array((croc.matrix_world @ B['atama'].matrix).to_3x3().normalized() @ R1.inverted() @ Vector((0, 0, 1)))
-        C = _pts(cm_); TU = _BT.FromPolygons([Vector(c) for c in C], pu_)
-        Kall = _pts(kidA_m[0]); K = Kall[np.linalg.norm(Kall - _PB[f - 1], axis=1) < 0.10][::2]     # his waist (the part across the jaws)
+        C = _pts(cm_); KT = _BT.FromPolygons([Vector(c) for c in _pts(kidA_m[0])], kpol_)
         H = np.array(croc.matrix_world @ B['ago'].head); Rw0 = (croc.matrix_world @ B['ago'].matrix).to_3x3().normalized()
-        def _low(j):
+        def _lowC(j):
             B['ago'].rotation_quaternion = Quaternion().slerp(jaw_open_q, min(1.0, max(0.0, j))); bpy.context.view_layer.update()
             D = np.array((croc.matrix_world @ B['ago'].matrix).to_3x3().normalized() @ Rw0.inverted())
-            return _BT.FromPolygons([Vector(c) for c in (C - H) @ D.T + H], pl_)
-        def _rest(TL):                       # gravity: lower him from above until his belly rests on the lower teeth
-            dz = 0.25; st = 0.01
-            while dz > -0.25 and _mind(TL, K + U * (dz - st)) >= GAP: dz -= st
-            for _ in range(4):
-                st /= 2
-                if _mind(TL, K + U * (dz - st)) >= GAP: dz -= st
-            return dz
-        jc = 2 * math.acos(min(1, abs(q0.w))) / aw; j = min(1.0, jc + 0.15); st = 0.015
-        dz = _rest(_low(j))
-        while j > 0.02:                      # close the jaw (he stays resting on the lower teeth) until the upper teeth touch his back
-            dzn = _rest(_low(j - st))
-            if _mind(TU, K + U * dzn) < GAP: break
-            j -= st; dz = dzn
-        for _ in range(3):
-            st /= 2; dzn = _rest(_low(j - st))
-            if _mind(TU, K + U * dzn) >= GAP: j -= st; dz = dzn
+            return (C - H) @ D.T + H
+        def _hit(Cx, pols, dz):
+            return len(KT.overlap(_BT.FromPolygons([Vector(c) for c in Cx - U * dz], pols))) > 0
+        def _rest(Cl):
+            lo, hi = -0.15, 0.30
+            if not _hit(Cl, pl_, lo): lo_ok = True
+            for _ in range(9):
+                m_ = (lo + hi) / 2
+                if _hit(Cl, pl_, m_): lo = m_
+                else: hi = m_
+            return hi
+        jl, jh = 0.0, 1.0; dz = _rest(_lowC(1.0))
+        if _hit(C, pu_, dz): print('BITE: open jaw still touches him at f', f, flush=True)
+        for _ in range(8):
+            jm_ = (jl + jh) / 2; dzm_ = _rest(_lowC(jm_))
+            if _hit(C, pu_, dzm_): jl = jm_
+            else: jh = jm_; dz = dzm_
         B['ago'].rotation_quaternion = q0; bpy.context.view_layer.update()
-        DZ[f] = dz; JJ[f] = j
+        DZ[f] = dz + 0.001; JJ[f] = jh
+    for f in range(1, fe + 1):
+        if f not in DZ:
+            DZ[f] = 0.5 * (DZ[f - 1] + DZ[f + 1]) if f + 1 in DZ else DZ[f - 1]; JJ[f] = max(JJ[f - 1], JJ.get(f + 1, 0))
     xs = sorted(DZ); dzs = np.array([DZ[x] for x in xs]); js = np.array([JJ[x] for x in xs])
     n_ = len(dzs); dzm = np.array([dzs[max(0, i - 2):i + 3].max() for i in range(n_)]); jm = np.array([js[max(0, i - 2):i + 3].max() for i in range(n_)])
     ker = np.exp(-0.5 * (np.arange(-4, 5) / 2.0) ** 2); ker /= ker.sum()
