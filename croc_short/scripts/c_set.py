@@ -323,3 +323,85 @@ def load_carkeys(ring_d=0.03, name="CarKeys"):
     k = keym; k.name = name
     print('KEYS loaded: length (m)', round((far - rc).length * s, 3), 'ring', ring_d, flush=True)
     return k
+
+
+# ---------------------------------------------------------------- Rocketbox woman (MIT, Microsoft Rocketbox Avatar Library)
+RB_NAMES = {'Pelvis': 'Hips', 'Spine': 'Spine', 'Spine1': 'Spine1', 'Spine2': 'Spine2', 'Neck': 'Neck', 'Head': 'Head',
+            'LEye': 'eye.L', 'REye': 'eye.R'}
+for _s, _S in (('L', 'Left'), ('R', 'Right')):
+    RB_NAMES.update({f'{_s} Clavicle': f'{_S}Shoulder', f'{_s} UpperArm': f'{_S}Arm', f'{_s} Forearm': f'{_S}ForeArm',
+                     f'{_s} Hand': f'{_S}Hand', f'{_s} Thigh': f'{_S}UpLeg', f'{_s} Calf': f'{_S}Leg', f'{_s} Foot': f'{_S}Foot',
+                     f'{_s} Toe0': f'{_S}ToeBase'})
+    for _n, _f in enumerate(('Thumb', 'Index', 'Middle', 'Ring', 'Pinky')):
+        RB_NAMES[f'{_s} Finger{_n}'] = f'{_S}Hand{_f}1'
+        RB_NAMES[f'{_s} Finger{_n}1'] = f'{_S}Hand{_f}2'
+        RB_NAMES[f'{_s} Finger{_n}2'] = f'{_S}Hand{_f}3'
+
+
+def load_rb_mom(height=1.70, name="Mom"):
+    """Rocketbox Female_Adult_01: bones renamed to Mixamo names (vertex groups follow), scale applied,
+    turned to face -Y (like the cast woman), standing on z=0. Returns (rig, [mesh])."""
+    objs = _new_objs(lambda: bpy.ops.import_scene.fbx(filepath=A + "characters/rocketbox_woman/source/Female_Adult_01_facial.fbx"))
+    rig = [o for o in objs if o.type == 'ARMATURE'][0]; body = [o for o in objs if o.type == 'MESH'][0]
+    if rig.animation_data:                  # the FBX's own take (wrong units) would override the pose at render
+        rig.animation_data_clear()
+    for pb in rig.pose.bones: pb.matrix_basis.identity()
+    for b in rig.data.bones:
+        k = b.name.replace('Bip01 ', '')
+        if k in RB_NAMES: b.name = RB_NAMES[k]
+    bpy.context.view_layer.update()
+    # face direction: nose bone relative to the head
+    hd = rig.matrix_world @ rig.data.bones['Head'].head_local
+    ns = rig.matrix_world @ rig.data.bones['Bip01 MNose'].head_local
+    fw = ns - hd; fw.z = 0; fw.normalize()
+    yaw = math.atan2(fw.x, -fw.y)          # rotation that brings fw onto -Y
+    lo, hi = mocap_bounds([body])
+    s = height / (hi[2] - lo[2])
+    rig.rotation_mode = 'XYZ'
+    rig.matrix_world = Matrix.Rotation(-yaw, 4, 'Z') @ Matrix.Scale(s, 4) @ rig.matrix_world
+    bpy.context.view_layer.update()
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in (rig, body): o.select_set(True)
+    bpy.context.view_layer.objects.active = rig
+    bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+    bpy.context.view_layer.update()
+    lo, hi = mocap_bounds([body])
+    rig.location -= Vector((0, 0, lo[2])) + Vector(((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, 0))
+    rig.name = name
+    for m in body.data.materials:           # skin / cloth not shiny
+        if not m.use_nodes: continue
+        b = [n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED']
+        if b:
+            b[0].inputs['Metallic'].default_value = 0.0
+            if not b[0].inputs['Roughness'].links: b[0].inputs['Roughness'].default_value = 0.6
+    bpy.context.view_layer.update()
+    print('RB MOM height', round(mocap_bounds([body])[1][2] - mocap_bounds([body])[0][2], 3), 'yaw fix deg', round(math.degrees(yaw), 1), flush=True)
+    return rig, [body]
+
+
+def rb_lean(T, M, deg=8.0):
+    """Rocketbox rest pose has the pelvis pushed forward and the trunk ~8 deg back (vs the CMU actor),
+    so every retargeted clip leans back. Calibration: tilt the upper body (Spine and everything above it,
+    not the legs) forward about the pelvis's left-right axis, same amount on every frame."""
+    ih = T.map['Hips']; isp = T.map['Spine']
+    legs = set()
+    for s in ('LeftUpLeg', 'RightUpLeg'):
+        r = T.map[s]
+        for i in T.order:
+            j = i
+            while j >= 0 and j != r: j = T.parent[j]
+            if j == r: legs.add(i)
+    up = []
+    for i in T.order:
+        j = i
+        while j >= 0 and j != isp: j = T.parent[j]
+        if j == isp and i not in legs: up.append(i)
+    side_rest = T.R[ih].T @ np.array([1.0, 0, 0])            # body left-right axis in the pelvis frame
+    M = M.copy()
+    a = math.radians(deg)
+    for f in range(len(M)):
+        ax = M[f, ih] @ side_rest; ax /= np.linalg.norm(ax)
+        K = np.array([[0, -ax[2], ax[1]], [ax[2], 0, -ax[0]], [-ax[1], ax[0], 0]])
+        Rf = np.eye(3) + math.sin(a) * K + (1 - math.cos(a)) * K @ K
+        for i in up: M[f, i] = Rf @ M[f, i]
+    return M
