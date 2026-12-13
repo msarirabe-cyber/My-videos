@@ -520,7 +520,7 @@ _lat = Vector((-fvec.y, fvec.x))
 _kn = {s_: (mom.matrix_world @ mom.pose.bones[s_ + 'Leg'].head) for s_ in ('Left', 'Right')}
 _front = max(_kn.values(), key=lambda k: (k.xy - _hp).dot(fvec.xy))
 _sd = -1.0 if (_front.xy - _hp).dot(_lat) > 0 else 1.0
-KID_END = _hp + fvec.xy * float(os.environ.get('KIDEND', '0.47')) + _lat * _sd * float(os.environ.get('KIDLAT', '0.0'))
+KID_END = _hp + fvec.xy * float(os.environ.get('KIDEND', '0.47')) + _lat * _sd * float(os.environ.get('KIDLAT', '0.0')) - _lat * float(os.environ.get('KIDR', '0.04'))   # a little off her left arm
 _iN = min(N - fB, len(rB.hips) - 1)
 _d = KID_END - Vector((float(rB.hips[_iN][0]), float(rB.hips[_iN][1])))
 rB.hips[:, 0] += _d.x; rB.hips[:, 1] += _d.y
@@ -592,9 +592,9 @@ def put_fist(f, w, side="Right", weights=None):
             pb.rotation_quaternion = Quaternion(CURL[pb.name], math.radians(ang * ww))
             pb.keyframe_insert('rotation_quaternion', frame=f, group='grip')
 def fist_all():
-    f_on, f_off = F_KEYS - 5, F_KDROP - 2
-    for f in range(f_on - 6, f_off + 7):
-        w = smooth(f, f_on - 6, f_on) * (1 - smooth(f, f_off, f_off + 6))
+    f_on, f_off = F_KEYS - 5, F_KDROP - 1          # the hand snaps open as the keys go (they fall out of the opening fingers)
+    for f in range(f_on - 6, f_off + 5):
+        w = smooth(f, f_on - 6, f_on) * (1 - smooth(f, f_off, f_off + 3))
         put_fist(f, w, 'Right', globals().get('GRIP_W'))
     # both fists while she pounds the croc (hammer fists), open again before reaching for the keys
     p_on, p_off = F(T_BODY - 0.75), F(5.1)
@@ -1066,6 +1066,7 @@ print('POUND-ZONE limits x', {k: round(v, 2) for k, v in PZ_X.items()}, 'hand-fr
 TORSOV = set(i for i, n in _dom.items() if n.startswith('Spine') or n.startswith('Hips') or n.startswith('Neck'))
 FOREV = {s_: [i for i, n in _dom.items() if n.startswith(s_ + 'ForeArm')][::2] for s_ in ('Left', 'Right')}
 HANDONLY = {s_: [i for i, n in _dom.items() if n.startswith(s_ + 'Hand')][::2] for s_ in ('Left', 'Right')}
+HANDSET = {s_: set(i for i, n in _dom.items() if n.startswith(s_ + 'Hand')) for s_ in ('Left', 'Right')}
 def _parity_in(T, p_, dirs):
     for d in dirs:
         n = 0; q = p_.copy()
@@ -1122,6 +1123,12 @@ def _measure_fit(frames):
             a2, d2 = (_need(Tc_, [V[i] for i in HANDONLY[side]] + ([] if f in stab else KW), open_mesh=True) if Tc_ else (0.0, Vector()))   # fists stop ON the croc
             a2f, d2f = (_need(Tc_, [V[i] for i in FOREV[side]], open_mesh=True) if Tc_ else (0.0, Vector()))   # a forearm on it: lift the elbow off
             a, d = (a1, d1) if a1 >= a2 else (a2, d2)
+            ot_ = 'Right' if side == 'Left' else 'Left'           # fists beating side by side: never through each other
+            Tho = _BVH.FromPolygons(V, [pl for pl in PL if all(i in HANDSET[ot_] for i in pl)])
+            a4, d4 = _need(Tho, [V[i] for i in HANDONLY[side]])
+            if a4 > 0:
+                a4 *= 0.6; FITWHY[(side, f)] = ('hands', round(a4 * 1000))
+                if a4 > a: a, d = a4, d4
             if a > 0: W[side][f] = np.array(d * a)
             FITWHY[(side, f)] = ('thigh' if a1 >= a2 else 'croc', round(a1 * 1000), round(a2 * 1000))
             a3, d3 = _need(Tt, [V[i] for i in FOREV[side]])
@@ -1144,7 +1151,7 @@ def _measure_fit(frames):
 FIT_FR = [f for f in range(1, HOLD_R0 - 10)]
 _Pb = mocap.target_fk(T_, M2, resM.hips); _M2fit = M2.copy()
 _LM = len(M2); OFF = {s_: np.zeros((_LM, 3)) for s_ in ('Left', 'Right')}; POFF = {s_: np.zeros((_LM, 3)) for s_ in ('Left', 'Right')}
-for _it in range(int(os.environ.get('FITPASS', '6'))):
+for _it in range(int(os.environ.get('FITPASS', '8'))):
     W_, E_ = _measure_fit(FIT_FR)
     nb = sum(len(W_[s_]) + len(E_[s_]) for s_ in W_)
     wm = max([float(np.linalg.norm(v)) for s_ in W_ for v in list(W_[s_].values()) + list(E_[s_].values())] + [0.0])
