@@ -407,8 +407,13 @@ def _support(T, P, f):
     pts = []
     for s_ in ('Left', 'Right'):
         ia_, it_ = T.map[s_ + 'Foot'], T.map[s_ + 'ToeBase']
-        if s_ not in _REST: _REST[s_] = (float(np.percentile(P[:, ia_, 2], 3)), float(np.percentile(P[:, it_, 2], 3)))
-        an, to = P[f, ia_], P[f, it_]; ra, rt = _REST[s_]
+        if s_ not in _REST: _REST[s_] = (float(T.head(s_ + 'Foot')[2]), float(T.head(s_ + 'ToeBase')[2]))   # flat-foot heights of the rig's rest pose
+    # the floor fix later puts her lowest point on the mud: what touches is what is lowest on this frame (within 1.2 cm)
+    hs = {s_: (P[f, T.map[s_ + 'Foot'], 2] - _REST[s_][0], P[f, T.map[s_ + 'ToeBase'], 2] - _REST[s_][1]) for s_ in ('Left', 'Right')}
+    g0 = min(min(v) for v in hs.values())
+    for s_ in ('Left', 'Right'):
+        ia_, it_ = T.map[s_ + 'Foot'], T.map[s_ + 'ToeBase']
+        an, to = P[f, ia_], P[f, it_]; ra, rt = _REST[s_][0] + g0, _REST[s_][1] + g0
         d = (to - an)[:2]; d = d / (np.linalg.norm(d) + 1e-9); l = np.array([-d[1], d[0]])
         if an[2] <= ra + 0.012: pts += [an[:2] - d * 0.05 + l * 0.035, an[:2] - d * 0.05 - l * 0.035]
         if to[2] <= rt + 0.012: pts += [to[:2] + d * 0.05 + l * 0.04, to[:2] + d * 0.05 - l * 0.04, to[:2] + l * 0.045, to[:2] - l * 0.045]
@@ -432,6 +437,43 @@ def balance_hips(T, M, hips, a, b):
     feet stay where they are (legs re-solved with IK). Only while she stands and works (a..b)."""
     hips = hips.copy(); P0 = mocap.target_fk(T, M, hips); M = M.copy(); tot = np.zeros((len(M), 2))
     anks = {s_: P0[:, T.map[s_ + 'Foot']].copy() for s_ in ('Left', 'Right')}
+    _support(T, P0, a)                                            # fills _REST (each foot's resting ankle / toe height)
+    # common sense: standing there she stands on BOTH feet, flat and still on the mud (the drumming clip taps the
+    # pedals with its feet - she doesn't): each foot is locked where it stands on its flattest frame, blended in/out
+    # where she stands while she works (median foot position), and the lock ends before her next real step
+    med = {s_: np.median(anks[s_][a + 15:b - 15, :2], axis=0) for s_ in anks}
+    far = np.array([any(np.linalg.norm(anks[s_][f, :2] - med[s_]) > 0.06 for s_ in anks) for f in range(len(M))])
+    for f in range(a + 40, b - 15):                                # a real step = the foot stays away (a pedal tap comes back)
+        if far[f:f + 15].all(): b = f; break
+    ok_ = [f for f in range(a + 15, b - 15) if all(np.linalg.norm(anks[s_][f, :2] - med[s_]) < 0.03 for s_ in anks)]
+    # flattest frame: heel and ball of each foot at the same height above their rest heights (whole sole down)
+    fl_ = [sum(abs((P0[f, T.map[s_ + 'Foot'], 2] - _REST[s_][0]) - (P0[f, T.map[s_ + 'ToeBase'], 2] - _REST[s_][1])) for s_ in anks) for f in ok_]
+    fref = ok_[int(np.argmin(fl_))]
+    from scipy.spatial.transform import Rotation as _R, Slerp as _Sl
+    for s_ in anks:                                               # level each foot on that frame: heel and ball both down
+        ia_, it_ = T.map[s_ + 'Foot'], T.map[s_ + 'ToeBase']
+        an, to = P0[fref, ia_], P0[fref, it_]; v = to - an
+        dz = (to[2] - an[2]) - (_REST[s_][1] - _REST[s_][0])
+        ax = np.cross(v, [0, 0, 1.0]); ax /= np.linalg.norm(ax) + 1e-9
+        ang = math.asin(max(-0.5, min(0.5, dz / (np.linalg.norm(v) + 1e-9))))
+        Rl = _R.from_rotvec(ax * ang).as_matrix()
+        if np.dot(Rl @ v, [0, 0, 1.0]) > v[2]: Rl = Rl.T             # rotate the toe DOWN
+        for j_ in ('Foot', 'ToeBase'): M[fref, T.map[s_ + j_]] = Rl @ M[fref, T.map[s_ + j_]]
+    P0 = mocap.target_fk(T, M, hips)
+    gl = min(min(P0[fref, T.map[s_ + 'Foot'], 2] - _REST[s_][0], P0[fref, T.map[s_ + 'ToeBase'], 2] - _REST[s_][1]) for s_ in anks)
+    for s_ in anks:
+        tgt = P0[fref, T.map[s_ + 'Foot']].copy()
+        tgt[2] -= max(P0[fref, T.map[s_ + 'Foot'], 2] - _REST[s_][0], P0[fref, T.map[s_ + 'ToeBase'], 2] - _REST[s_][1]) - gl   # both at the same level
+        for f in range(a, b):
+            w = smooth(f, a, a + 12) * (1 - smooth(f, b - 12, b))
+            if w <= 0: continue
+            anks[s_][f] = anks[s_][f] * (1 - w) + tgt * w
+            for j_ in ('Foot', 'ToeBase'):
+                ij = T.map[s_ + j_]
+                M[f, ij] = M[fref, ij] if w >= 1 else _Sl([0, 1], _R.from_matrix([M[f, ij], M[fref, ij]]))([w]).as_matrix()[0]
+    print('BALANCE feet locked flat from frame', fref, 'window', a, b, 'feet at', {k: np.round(v, 2).tolist() for k, v in med.items()}, flush=True)
+    P0 = mocap.target_fk(T, M, hips)
+    for s_ in anks: M = mocap.leg_ik(T, M, hips, s_, anks[s_], P0); P0 = mocap.target_fk(T, M, hips)   # support is judged on the planted feet
     for it_ in range(4):
         P = mocap.target_fk(T, M, hips); C = _com(T, P); need = np.zeros((len(M), 2))
         for f in range(a, b):
@@ -444,12 +486,20 @@ def balance_hips(T, M, hips, a, b):
         P = mocap.target_fk(T, M, hips)
         for s_ in ('Left', 'Right'):
             M = mocap.leg_ik(T, M, hips, s_, anks[s_], P); P = mocap.target_fk(T, M, hips)
-        worst = max(np.linalg.norm(_to_hull(_support(T, P0, f), _com(T, P[f:f + 1])[0, :2])) for f in range(a, b))
+        worst = max(np.linalg.norm(_to_hull(_support(T, P0, f), _com(T, P[f:f + 1])[0, :2])) for f in range(a + 15, b - 15))
         print('BALANCE pass', it_, 'hips moved max cm', round(float(np.linalg.norm(tot, axis=1).max()) * 100, 1), 'COM outside feet worst cm', round(worst * 100, 1), flush=True)
         if worst < 0.005: break
     return M, hips
-_ba, _bb = int(marks[0][1]) - 20, int(marks[4][0])
+_ba, _bb = int(marks[0][1]), int(marks[4][0])
 resM.M, resM.hips = balance_hips(resM.T, resM.M, resM.hips, _ba, _bb)
+if os.environ.get('BALDBG'):
+    _P = mocap.target_fk(resM.T, resM.M, resM.hips); _C = _com(resM.T, _P)
+    for f in range(_ba, _bb, 6):
+        sp = _support(resM.T, _P, f); o_ = _to_hull(sp, _C[f, :2])
+        print('BALDBG', f, 'npts', len(sp), 'out cm', round(float(np.linalg.norm(o_)) * 100, 1), 'com', np.round(_C[f, :2], 2),
+              'anks', [np.round(_P[f, resM.T.map[s_ + 'Foot']], 2).tolist() for s_ in ('Left', 'Right')],
+              'toes', [np.round(_P[f, resM.T.map[s_ + 'ToeBase']], 2).tolist() for s_ in ('Left', 'Right')], 'rest', {k: np.round(v, 3).tolist() for k, v in _REST.items()}, flush=True)
+    os._exit(0)
 mom.animation_data.action = mocap.write_action(resM.T, resM.M, resM.hips, 1, 'mom_lean')
 MOM_END = Vector(resM.hips[-1][:2])
 
