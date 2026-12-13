@@ -52,6 +52,9 @@ def smooth(t, a, b):
     x = min(max((t - a) / max(b - a, 1e-6), 0), 1); return x * x * (3 - 2 * x)
 
 JAW0 = float(os.environ.get('JAW0', '0.5'))
+def _wax(pb, v):
+    m = (cmw0.to_3x3() @ pb.bone.matrix_local.to_3x3()).inverted(); return (m @ Vector(v)).normalized()
+LEGAX = {bn: (_wax(B[bn], (0, 0, 1)), _wax(B[bn], (1, 0, 0))) for bn in ('L_kata', 'R_kata', 'L_momo', 'R_momo', 'L_hiji', 'R_hiji', 'L_hiza', 'R_hiza') if bn in B}
 def croc_pose(t):
     """procedural croc: jaw, head shake, thrash, flinch, retreat"""
     # jaw: 0.28 = clamped on the kid (gap for the body), 1 = wide open after the stab
@@ -84,6 +87,20 @@ def croc_pose(t):
         B[bn].rotation_quaternion = q
     # retreat into the river after letting go: backs off, turns, sinks
     r = smooth(t, T_PUNCT + 0.9, T_PUNCT + 4.6)
+    # legs walk while it backs off (diagonal pairs, like a real croc's walk): phase driven by the distance travelled, so the
+    # planted feet move back exactly as far as the body moves (no skating); lifted only while swinging; body bends with the gait
+    gate = smooth(t, T_PUNCT + 0.75, T_PUNCT + 1.05) * (1 - smooth(t, T_PUNCT + 4.4, T_PUNCT + 4.9))
+    ph = 2 * math.pi * (2.47 * r) / 0.42
+    for bn, off, side in (('L_kata', 0.0, 1), ('R_momo', 0.0, -1), ('R_kata', math.pi, -1), ('L_momo', math.pi, 1)):
+        if bn not in B: continue
+        zl, xl = LEGAX[bn]
+        sw = math.radians(18) * math.sin(ph + off) * gate
+        lf = math.radians(16) * max(0.0, -math.cos(ph + off)) * gate
+        B[bn].rotation_quaternion = Quaternion(zl, -side * sw) @ Quaternion(xl, side * lf)
+        kn = bn.replace('kata', 'hiji').replace('momo', 'hiza')
+        if kn in B: B[kn].rotation_quaternion = Quaternion(LEGAX[kn][1], -side * 0.6 * lf)
+    for bn, k in (('hara', 1.0), ('mune', -0.7)):
+        B[bn].rotation_quaternion = Quaternion(zaxis_local(B[bn])[0], math.radians(4) * k * math.sin(ph) * gate) @ B[bn].rotation_quaternion
     yaw = math.radians(-28) * r
     lift = 0.012 * min(max((j - 0.32) / 0.68, 0), 1)          # open jaw would dig into the mud: lift the head end
     croc.matrix_world = Matrix.Translation(Vector((-0.9 * r, -2.3 * r, lift - 0.55 * smooth(t, T_PUNCT + 2.5, T_PUNCT + 5.2)))) @ \
@@ -94,7 +111,7 @@ def key_croc():
         t = (f - 1) / FPS
         croc_pose(t)
         for pb in B:
-            if pb.name in ('ago', 'kubi', 'atama', 'hara', 'mune') or pb.name.startswith('sippo'):
+            if pb.name in ('ago', 'kubi', 'atama', 'hara', 'mune') or pb.name.startswith('sippo') or pb.name in LEGAX:
                 pb.keyframe_insert('rotation_quaternion', frame=f)
         croc.keyframe_insert('location', frame=f); croc.keyframe_insert('rotation_euler', frame=f); croc.keyframe_insert('scale', frame=f)
 croc.animation_data.action = None
@@ -126,6 +143,53 @@ def croc_on_mud():
     fc.update(); bpy.context.view_layer.update()
     print('CROC on mud: max raise cm', round(float(r_.max()) * 100, 1), 'frames raised', int((r_ > 0).sum()), flush=True)
 croc_on_mud()
+def water_splash():
+    """where the croc goes into the river: drops thrown up by the tail as it hits the water, then foam ripples that spread
+    and fade around the tail and the body as it slides under (small props built in code: rings + drops, no particles)."""
+    WZ = -0.12
+    fm = bpy.data.materials.new('SplashFoam'); fm.use_nodes = True; nt = fm.node_tree; Nn = nt.nodes; Ln = nt.links
+    pb_ = Nn['Principled BSDF']; pb_.inputs['Base Color'].default_value = (0.75, 0.76, 0.70, 1); pb_.inputs['Roughness'].default_value = 0.35
+    oi = Nn.new('ShaderNodeObjectInfo'); mt = Nn.new('ShaderNodeMath'); mt.operation = 'MULTIPLY'; mt.inputs[1].default_value = 0.85
+    sep = Nn.new('ShaderNodeSeparateColor'); Ln.new(oi.outputs['Color'], sep.inputs[0]); Ln.new(sep.outputs[0], mt.inputs[0]); Ln.new(mt.outputs[0], pb_.inputs['Alpha'])
+    fm.blend_method = 'BLEND' if hasattr(fm, 'blend_method') else None
+    dm = bpy.data.materials.new('SplashDrop'); dm.use_nodes = True; d_ = dm.node_tree.nodes['Principled BSDF']
+    d_.inputs['Base Color'].default_value = (0.55, 0.58, 0.52, 1); d_.inputs['Roughness'].default_value = 0.08
+    def ring(f0, c, r0, r1, life=40, a0=0.9):
+        bpy.ops.mesh.primitive_torus_add(major_radius=1.0, minor_radius=0.012, major_segments=48, minor_segments=6, location=(c.x, c.y, WZ + 0.004))
+        o = bpy.context.object; o.name = 'Ripple'; o.data.materials.append(fm); o.scale = (1, 1, 0.35)
+        for k in range(0, life + 1, 2):
+            u = k / life; rr = r0 + (r1 - r0) * (1 - (1 - u) ** 2)
+            o.scale = (rr, rr, 0.35); o.keyframe_insert('scale', frame=f0 + k)
+            o.color = (a0 * (1 - u) ** 1.5, 0, 0, 1); o.keyframe_insert('color', frame=f0 + k)
+        o.hide_render = True; o.keyframe_insert('hide_render', frame=1)
+        o.hide_render = False; o.keyframe_insert('hide_render', frame=f0)
+        o.hide_render = True; o.keyframe_insert('hide_render', frame=f0 + life + 1)
+    rng_ = np.random.default_rng(11); n_r = 0; n_d = 0; prev_in = {}; last = {}
+    for f in range(F(T_PUNCT + 0.9), N + 1):
+        sc.frame_set(f)
+        for key, pt in (('tail', croc.matrix_world @ B['sippo05'].tail), ('hips', croc.matrix_world @ B['koshi'].head), ('chest', croc.matrix_world @ B['mune'].head)):
+            inside = pt.z < WZ + 0.03
+            if inside and not prev_in.get(key):
+                # first contact: drops thrown up and out, falling back with gravity
+                for _ in range(18 if key == 'tail' else 10):
+                    bpy.ops.mesh.primitive_uv_sphere_add(radius=float(rng_.uniform(0.008, 0.02)), segments=8, ring_count=6, location=(pt.x, pt.y, WZ))
+                    d = bpy.context.object; d.name = 'Drop'; d.data.materials.append(dm)
+                    ang = rng_.uniform(0, 2 * math.pi); vh = rng_.uniform(0.4, 1.1); vz = rng_.uniform(1.2, 2.4)
+                    T_air = 2 * vz / 9.81
+                    for k in range(0, int(T_air * FPS) + 2):
+                        tt = min(k / FPS, T_air)
+                        d.location = (pt.x + math.cos(ang) * vh * tt, pt.y + math.sin(ang) * vh * tt, WZ + vz * tt - 4.905 * tt * tt)
+                        d.keyframe_insert('location', frame=f + k)
+                    d.hide_render = True; d.keyframe_insert('hide_render', frame=1)
+                    d.hide_render = False; d.keyframe_insert('hide_render', frame=f)
+                    d.hide_render = True; d.keyframe_insert('hide_render', frame=f + int(T_air * FPS) + 2)
+                    n_d += 1
+                ring(f, pt, 0.05, 0.9, 36, 1.0); n_r += 1; last[key] = f; print('SPLASH first contact', key, 'f', f, 't', round((f - 1) / FPS, 2), flush=True)
+            elif inside and f - last.get(key, -99) >= 9 and f < N - 10:
+                ring(f, pt, 0.12, 0.8 if key == 'tail' else 1.3, 40, 0.6); n_r += 1; last[key] = f
+            prev_in[key] = inside
+    print('SPLASH rings', n_r, 'drops', n_d, flush=True)
+water_splash()
 
 # eye point in the 'atama' bone frame: the yellow eye texture sits at (1.62, +-0.10, 0.781) on the rest croc
 # (found from the head texture's eye pixels -> mesh faces; probe in scratch eye2.py)
