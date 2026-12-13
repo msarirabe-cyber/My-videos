@@ -1,0 +1,228 @@
+{
+ "frames": 348,
+ "flagged": [
+  [
+   10,
+   "Jake through the table/set (1 faces, z 0.69)"
+  ],
+  [
+   56,
+   "Jake through the table/set (1 faces, z 0.73)"
+  ],
+  [
+   57,
+   "Jake through the table/set (1 faces, z 0.73)"
+  ],
+  [
+   62,
+   "5 body vertices inside the glass"
+  ],
+  [
+   63,
+   "20 body vertices inside the glass"
+  ],
+  [
+   64,
+   "6 body vertices inside the glass"
+  ],
+  [
+   72,
+   "Jake through the table/set (23 faces, z 0.35)"
+  ],
+  [
+   179,
+   "rim off the lips 1.9 cm"
+  ],
+  [
+   180,
+   "rim off the lips 2.2 cm"
+  ],
+  [
+   181,
+   "rim off the lips 1.9 cm"
+  ],
+  [
+   311,
+   "MJ arm visible (8 sample points)"
+  ],
+  [
+   312,
+   "MJ arm visible (14 sample points)"
+  ],
+  [
+   313,
+   "MJ arm visible (16 sample points)"
+  ],
+  [
+   314,
+   "MJ arm visible (13 sample points)"
+  ],
+  [
+   315,
+   "MJ arm visible (5 sample points)"
+  ],
+  [
+   10,
+   "head_j jitter 3.0 mm/f^2"
+  ],
+  [
+   78,
+   "head_j jitter 6.9 mm/f^2"
+  ],
+  [
+   79,
+   "head_j jitter 4.3 mm/f^2"
+  ],
+  [
+   81,
+   "head_j jitter 5.5 mm/f^2"
+  ],
+  [
+   82,
+   "head_j jitter 6.8 mm/f^2"
+  ],
+  [
+   232,
+   "head_j jitter 4.5 mm/f^2"
+  ],
+  [
+   236,
+   "head_j jitter 3.5 mm/f^2"
+  ],
+  [
+   44,
+   "hand_j jitter 7.3 mm/f^2"
+  ],
+  [
+   77,
+   "hand_j jitter 5.3 mm/f^2"
+  ],
+  [
+   78,
+   "hand_j jitter 11.0 mm/f^2"
+  ],
+  [
+   79,
+   "hand_j jitter 7.6 mm/f^2"
+  ],
+  [
+   81,
+   "hand_j jitter 4.9 mm/f^2"
+  ],
+  [
+   82,
+   "hand_j jitter 4.9 mm/f^2"
+  ],
+  [
+   232,
+   "hand_j jitter 4.3 mm/f^2"
+  ],
+  [
+   236,
+   "hand_j jitter 3.8 mm/f^2"
+  ],
+  [
+   291,
+   "cam jitter 4.9 mm/f^2"
+  ],
+  [
+   292,
+   "cam jitter 3.2 mm/f^2"
+  ]
+ ],
+ "mocap": {
+  "Jake": {
+   "self": {},
+   "joints": {},
+   "floor": 6,
+   "props": {
+    "chair_jake <- CC_Base_Pelvis": 30,
+    "chair_jake <- CC_Base_L_ThighTwist01": 50,
+    "chair_jake <- CC_Base_R_ThighTwist01": 25,
+    "chair_jake <- hand": 16,
+    "chair_jake <- CC_Base_L_ForearmTwist01": 4,
+    "chair_jake <- CC_Base_L_CalfTwist01": 19,
+    "chair_jake <- CC_Base_R_ForearmTwist01": 2,
+    "chair_jake <- CC_Base_L_UpperarmTwist01": 5,
+    "chair_jake <- foot": 51,
+    "chair_jake <- CC_Base_R_CalfTwist01": 41,
+    "chair_jake <- torso": 6
+   },
+   "slide_cm": {
+    "Left": [
+     2.0,
+     0.0
+    ],
+    "Right": [
+     1.5,
+     0.0
+    ]
+   }
+  },
+  "MJ": {
+   "self": {
+    "l_hand x l_thigh": [
+     49,
+     8.016051891881403
+    ],
+    "r_hand x r_thigh": [
+     58,
+     7.864364305143207
+    ],
+    "l_thigh x r_thigh": [
+     327,
+     7.823374024032703
+    ]
+   },
+   "joints": {},
+   "floor": 0,
+   "props": {
+    "chair_mj <- shin": 144,
+    "chair_mj <- CC_Base_L_ThighTwist01": 170,
+    "chair_mj <- CC_Base_Pelvis": 170,
+    "chair_mj <- CC_Base_R_ThighTwist01": 170,
+    "chair_mj <- shoulder": 42,
+    "chair_mj <- CC_Base_R_UpperarmTwist01": 16,
+    "chair_mj <- hand": 102,
+    "chair_mj <- torso": 127,
+    "chair_mj <- hips": 170,
+    "chair_mj <- thigh": 158,
+    "chair_mj <- upper arm": 26,
+    "chair_mj <- CC_Base_L_UpperarmTwist01": 7,
+    "chair_mj <- foot": 18,
+    "chair_mj <- CC_Base_R_ForearmTwist01": 3,
+    "chair_mj <- CC_Base_R_CalfTwist01": 85,
+    "chair_mj <- CC_Base_L_CalfTwist01": 38
+   },
+   "slide_cm": {
+    "Left": [
+     0.9,
+     0.0
+    ],
+    "Right": [
+     0.5,
+     0.0
+    ]
+   }
+  }
+ },
+ "heights": {
+  "Jake": 1.78,
+  "MJ": 1.68
+ },
+ "jitter_mm": {
+  "head_j": 6.93,
+  "hand_j": 11.04,
+  "head_m": 1.87,
+  "cam": 4.85
+ },
+ "checks": {
+  "body_set_Jake": 4,
+  "fingers_in_glass": 3,
+  "drink_gap": 3,
+  "mj_arm_visible": 5,
+  "jitter_head_j": 7,
+  "jitter_hand_j": 8,
+  "jitter_cam": 2
+ }
+}

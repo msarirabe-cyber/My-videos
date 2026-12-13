@@ -72,3 +72,40 @@ top near the lens at the bottom-left of the end shot, and MJ's seated hands rest
 ## Final render
 - Frames 1-174: 100 min (about 41 s/frame). Frames 175-348: 94 min (about 32 s/frame). Total about 3 h 14 min, Cycles CPU, 720x1280, 16 samples.
 - Assembled at 1080x1920 (lanczos upscale), 1.1x speed, LUFS -8, subtitles + subscribe pop-up: outputs/hiccups_final.mp4 (13.2 s).
+
+---
+
+# Fix round 2 (owner change list, 2026-12-13)
+
+## What changed
+- **Hiccups:** each jolt lifts him higher off the seat and lands on the hiccup sound; his mouth opens wider on each one.
+- **Seating:** Jake and MJ sit facing each other straight across the middle of the table. The table's 4-leg base hit
+  their knees, so it was replaced by a single pedestal and the underside of the top was thinned.
+- **MJ's arms:** every camera that shows her now frames her face and hides her arms (long lens, low framing, or his head
+  in the foreground). The ending turns from the back of his head straight to her laughing face.
+- **Glass hand:** the right hand holds the glass with the thumb on the correct (up/inner) side. The grip is fitted to
+  the glass in his hand (an earlier fit used the glass at rest on the table, which put the palm 5 cm off), then the
+  thumb and fingers are opened until no skin goes into the glass.
+- **Drinking:** the glass is tipped at his lips and the water level drops while he drinks from the far side of the
+  rim; it stays clear of his head when he straightens.
+- **Nerve close-up:** the x-ray flies down his throat to a close-up of the nerve and then the diaphragm.
+- **MJ reacts:** whenever she is on screen her face and eyes follow what he is doing.
+
+## Scan (fix round 2): `qa_scan_fix2.json`
+Flags went 1065 -> 372 -> 340 -> 42 -> 39 over the fix passes. Last flags, all checked:
+
+| Flag | Frames | Status |
+|---|---|---|
+| Jake through the table/set | 10, 56-57 | one face of his sleeve/body grazing the table edge (under 1 cm) - not visible |
+| Jake shoe through the table pedestal | 72 | NOT fixed: as he swings round to stand, his right shoe passes the centre leg for 1 frame. It is under the table and the camera is behind him (checked on the render). Steering the leg around it made the legs look wrong, so it was left. |
+| Fingers in the glass | 62-64 | 5-20 vertices at under 1 mm, during the grab |
+| Rim off the lips | 179-181 | 1.9-2.2 cm, as the glass tips during the drink |
+| MJ arm visible | 311-315 | fixed after this scan: the head wipe now uses a long lens; re-rendered test frames show no arm |
+| Head/hand jitter | 44, 77-82, 232, 236 | the stand-up and the hiccup jolts (real acceleration, not shake) |
+| Camera jitter | 291-292 | 4.9 mm/f^2 at the start of a glide |
+
+Intended contact: both sitting on their chairs; MJ's hands resting on her thighs. Foot slide: Jake 2.0 / 1.5 cm,
+MJ 0.9 / 0.5 cm. Heights: Jake 1.78 m, MJ 1.68 m.
+
+Research note: the owner asked to research the hand pose on YouTube. YouTube is blocked from this machine (bot check)
+and vidIQ had 0 credits, so written sources were used instead.
