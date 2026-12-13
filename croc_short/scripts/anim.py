@@ -1154,7 +1154,7 @@ def _measure_fit(frames):
 FIT_FR = [f for f in range(1, HOLD_R0 - 10)]
 _Pb = mocap.target_fk(T_, M2, resM.hips); _M2fit = M2.copy()
 _LM = len(M2); OFF = {s_: np.zeros((_LM, 3)) for s_ in ('Left', 'Right')}; POFF = {s_: np.zeros((_LM, 3)) for s_ in ('Left', 'Right')}
-for _it in range(int(os.environ.get('FITPASS', '11'))):
+for _it in range(int(os.environ.get('FITPASS', '15'))):
     W_, E_ = _measure_fit(FIT_FR)
     nb = sum(len(W_[s_]) + len(E_[s_]) for s_ in W_)
     wm = max([float(np.linalg.norm(v)) for s_ in W_ for v in list(W_[s_].values()) + list(E_[s_].values())] + [0.0])
@@ -1241,16 +1241,17 @@ def _palm_vec(side, f, TKf):
     tgt_ = Sp_ + nS_ * 0.006
     return np.array(tgt_ - p), float((tgt_ - p).length)
 for it in range(7):
-    smp = list(range(HOLD_C, N + 1)); worst = 0.0; worst_r = 0.0
+    smp = list(range(HOLD_C, N + 1)); worst = 0.0; worst_r = 0.0; worst_at = None
     vec = {'Left': {}, 'Right': {}}; rot = {'Left': {}, 'Right': {}}
     for f in smp:
         sc.frame_set(f); bpy.context.view_layer.update(); TKf = None
         for side in ('Left', 'Right'):
-            v, g = _palm_vec(side, f, TKf); vec[side][f] = v; worst = max(worst, abs(g))
+            v, g = _palm_vec(side, f, TKf); vec[side][f] = v
+            if abs(g) > worst: worst = abs(g); worst_at = (side, f)
             Ra = np.array((mom.matrix_world @ mom.pose.bones[side + 'Hand'].matrix).to_3x3().normalized())
             C = HRH[side][f] @ Ra.T; rot[side][f] = Matrix(C.tolist()).to_quaternion()
             worst_r = max(worst_r, math.degrees(rot[side][f].angle))
-    print('HOLD palm correction pass', it, 'palm off its spot (cm)', round(worst * 100, 2), 'hand turn off (deg)', round(worst_r, 1), flush=True)
+    print('HOLD palm correction pass', it, 'palm off its spot (cm)', round(worst * 100, 2), 'hand turn off (deg)', round(worst_r, 1), 'worst at', worst_at, flush=True)
     if worst < 0.004 and worst_r < 3: break
     for side in ('Left', 'Right'):
         for f in range(HOLD_R0, N + 1):
