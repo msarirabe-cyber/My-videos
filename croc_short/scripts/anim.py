@@ -1030,6 +1030,8 @@ for f in range(max(1, _pz_on), min(len(M2), _pz_off) + 1):
             wc = 1.0 - smooth(_n[3], 0.08, 0.22) if _n[0] is not None else 0.0
             _ya = (croc.matrix_world @ croc.pose.bones['atama'].head).y          # or level with its head (inside the open jaws faces are far away)
             wc = max(wc, 1.0 - smooth(abs(p0[1] - _ya), 0.30, 0.45))
+            _za = (croc.matrix_world @ croc.pose.bones['atama'].head).z + 0.17     # top of its head
+            wc *= 1.0 - smooth(p0[2] - _za, 0.08, 0.22)                             # a fist raised for the next blow is free (no crossed arms)
         if p[0] > lim - 0.06: p[0] = p0[0] + ((lim - 0.06) + 0.06 * math.tanh((p0[0] - (lim - 0.06)) / 0.06) - p0[0]) * wc      # soft stop before the jaws
         if Tc_ is not None:
             h = Tc_.ray_cast(Vector((p[0], p[1], 2.5)), Vector((0, 0, -1)), 3.0)
@@ -1711,7 +1713,10 @@ if os.environ.get('CHECK'):
         row['eye_err_deg'] = round(math.degrees((me.to_3x3().col[E_FWD[0]].normalized() * E_FWD[1]).angle((tE.matrix_world.translation - me.translation).normalized())), 1)
         mh = (mom.matrix_world @ mom.pose.bones['Head'].matrix).to_3x3()
         row['head_roll_deg'] = round(math.degrees(math.asin(max(-1, min(1, mh.col[H_SIDE].normalized().z)))), 1)
-        row['head_err_deg'] = round(math.degrees((mh.col[H_FWD[0]].normalized() * H_FWD[1]).angle((raw[f - 1] - (mom.matrix_world @ mom.pose.bones['Head'].head)).normalized())), 1)
+        _hf = mh.col[H_FWD[0]].normalized() * H_FWD[1]; _hh = mom.matrix_world @ mom.pose.bones['Head'].head
+        # head vs where it is meant to point: the target the eyes jumped to, followed ~0.1 s later (eyes lead, CLAUDE 10.6)
+        row['head_err_deg'] = round(math.degrees(_hf.angle((headP[f - 1] - _hh).normalized())), 1)
+        row['head_err_raw_deg'] = round(math.degrees(_hf.angle((raw[f - 1] - _hh).normalized())), 1)   # vs the instant target (info)
         # keys held: gap from each finger's skin to the keys (0-3 mm = touching) - UPDATES: hands holding 0-3 mm
         if keys_held(f) and Tkey:
             dg = bpy.context.evaluated_depsgraph_get(); e = MOM_BODY.evaluated_get(dg); m = e.to_mesh(); mw = MOM_BODY.matrix_world
