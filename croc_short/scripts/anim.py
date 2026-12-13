@@ -219,6 +219,42 @@ def calm_left_arm(T, M, marks):
     print('LEFT ARM calm over frames', a, b, 'from idle frame', fi, flush=True)
     return M
 resM.M = calm_left_arm(resM.T, resM.M, marks)
+def true_kneel(T, M, hips, marks):
+    """The CMU kneel lands on the Rocketbox body as a low lunge: back knee ~35 cm up, leg out to the side.
+    A real one-knee kneel: back thigh almost vertical, knee ON the ground under/just behind the hip, shin flat
+    behind it, toes tucked. Re-solve the back leg (two-bone IK) to that, blended in as she goes down."""
+    P = mocap.target_fk(T, M, hips); M = M.copy(); hips = hips.copy(); n = len(M)
+    k0 = int(marks[5][0]); k_dn = k0 + int(1.1 * FPS); k_st = k_dn - 16
+    fwd_ = np.cross(P[k_dn, T.map['LeftUpLeg']] - P[k_dn, T.map['RightUpLeg']], [0, 0, 1.0]); fwd_[2] = 0; fwd_ /= np.linalg.norm(fwd_)
+    back = min(('Left', 'Right'), key=lambda s_: float(np.dot(P[k_dn, T.map[s_ + 'Foot']] - P[k_dn, T.map['Hips']], fwd_)))
+    iu, il, ia = T.map[back + 'UpLeg'], T.map[back + 'Leg'], T.map[back + 'Foot']
+    Lt = float(np.linalg.norm(P[0, il] - P[0, iu])); Ls = float(np.linalg.norm(P[0, ia] - P[0, il]))
+    KR = 0.055                                                    # knee joint centre height when the knee cap rests on the mud
+    for f in range(k_st, n):
+        w = smooth(f, k_st, k_dn)
+        if w <= 0: continue
+        fw = np.cross(P[f, T.map['LeftUpLeg']] - P[f, T.map['RightUpLeg']], [0, 0, 1.0]); fw[2] = 0; fw /= np.linalg.norm(fw)
+        hp = P[f, iu]; H = hp[2] - KR
+        b = math.sqrt(max(0.0, Lt * Lt - H * H))
+        kd = np.array([hp[0], hp[1], KR]) - fw * b                # knee on the mud, just behind the hip
+        ad = kd - fw * math.sqrt(Ls * Ls - 0.065 ** 2) + np.array([0, 0, 0.065])   # shin flat behind, ankle a little up (toes tucked)
+        kt = P[f, il] * (1 - w) + kd * w; at = P[f, ia] * (1 - w) + ad * w
+        nk, na = mocap.two_bone_ik(hp[None], P[f, il][None], P[f, ia][None], at[None], kt[None])
+        R1 = mocap.swing((P[f, il] - hp)[None], (nk[0] - hp)[None])
+        k1 = hp + R1[0] @ (P[f, il] - hp); a1 = k1 + R1[0] @ (P[f, ia] - P[f, il])
+        R2 = mocap.swing((a1 - k1)[None], (na[0] - k1)[None])
+        M[f, iu] = R1[0] @ M[f, iu]; M[f, il] = R2[0] @ R1[0] @ M[f, il]
+        # foot: toes point back and down to the mud (tucked), turned with the shin
+        toe_i = T.map.get(back + 'ToeBase')
+        if toe_i is not None:
+            Pf = mocap.target_fk(T, M[f:f + 1], hips[f:f + 1])[0]
+            cur = Pf[toe_i] - Pf[ia]; want = -fw * 0.75 + np.array([0, 0, -0.66])
+            want = cur * (1 - w) + want / np.linalg.norm(want) * np.linalg.norm(cur) * w
+            Rf = mocap.swing(cur[None], want[None])[0]; M[f, ia] = Rf @ M[f, ia]; M[f, toe_i] = Rf @ M[f, toe_i]
+        P[f] = mocap.target_fk(T, M[f:f + 1], hips[f:f + 1])[0]
+    print('KNEEL back leg', back, 'frames', k_st, k_dn, 'thigh', round(Lt, 3), flush=True)
+    return M, hips
+resM.M, resM.hips = true_kneel(resM.T, resM.M, resM.hips, marks)
 mom.animation_data.action = mocap.write_action(resM.T, resM.M, resM.hips, 1, 'mom_lean')
 MOM_END = Vector(resM.hips[-1][:2])
 
@@ -945,7 +981,7 @@ def _pitch_up(f, deg):
     pbH.matrix = mom.matrix_world.inverted() @ Mn; bpy.context.view_layer.update()
 if 'HOLD_R0' in globals():
     need = {}
-    for f in range(HOLD_R0 - 15, N + 1):
+    for f in range(HOLD_R0 - 35, N + 1):
         if _head_hits(f) == 0: continue
         q0 = pbH.rotation_quaternion.copy(); d = 0
         while d < 35:
@@ -960,7 +996,7 @@ if 'HOLD_R0' in globals():
             if d > 0.5: _pitch_up(f, float(d))
             pbH.keyframe_insert('rotation_quaternion', frame=f)
         print('HEAD clear of the kid: frames', len(need), 'max chin-up deg', round(float(sm_.max()), 1),
-              'hits after', sum(_head_hits(f) > 0 for f in range(HOLD_R0 - 15, N + 1)), flush=True)
+              'hits after', sum(_head_hits(f) > 0 for f in range(HOLD_R0 - 35, N + 1)), flush=True)
 if os.environ.get('GAZEDBG'):
     for f in (75, 140, 228, 262, 320, 450):
         sc.frame_set(f); bpy.context.view_layer.update()
