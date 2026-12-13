@@ -1,0 +1,13 @@
+# Credits - "If a crocodile is eating your child"
+
+- Kid: "DF_AI_1.5 years_old_toddle_biped 3 Tantrum" (https://skfb.ly/pIMKA) by aizad_musafir77 is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
+  Modified: made matte (metallic removed), extra cube/camera/light removed, scaled to 0.82 m, re-animated with CMU mocap. In the jaws only the legs are shown.
+- Crocodile: "Alligator" (https://skfb.ly/oVYBy) by Lahcen.el is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
+  Modified: red "cut flesh" texture areas painted out, scaled to 4.6 m, jaw/head/body/tail posed and animated procedurally.
+- Trees and rocks: "Jungle Trees" (https://skfb.ly/6UWEB) by rhcreations is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
+  Modified: grass and ground removed, rescaled and placed behind the riverbank.
+- Mom: cast woman built with MPFB2 / MakeHuman (makehumancommunity.org), all parts CC0 (MakeHuman system assets: Data Collection AB, Joel Palmius, Jonas Hauquier).
+  Modified: outfit "casual", facial expressions keyed.
+- Motion capture: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), created with funding from NSF EIA-0196217.
+- Car keys, riverbank, water, sky, sound effects and music: made for this video (procedural / synthesised).
+- Voice: the channel owner's own ElevenLabs recording.
