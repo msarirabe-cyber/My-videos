@@ -535,7 +535,7 @@ def balance_hips(T, M, hips, a, b):
         # (the step before she stops, the first step of the walk), so on the mud it stays put
         az = anks[s_][:, 2]; sp = np.r_[0, np.linalg.norm(np.diff(anks[s_][:, :2], axis=0), axis=1)] * FPS
         lo_ = np.array([az[max(0, f - 20):f + 21].min() for f in range(len(az))])
-        air = (az > lo_ + 0.025) | (sp > 0.45)
+        air = az > lo_ + 0.025                                   # lifted (a low shuffle of the clip is not a step: the foot stays put)
         wv = np.zeros(len(M)); wv[a:b] = 1.0
         for d_, st_ in ((1, b), (-1, a - 1)):                     # after the window / before it
             f = st_
@@ -662,7 +662,7 @@ if os.environ.get('MOMDBG'):
     _P = mocap.target_fk(resM.T, resM.M, resM.hips)
     for s_ in ('Left', 'Right'):
         an = _P[:, resM.T.map[s_ + 'Foot']]
-        print('MOMDBG', s_, [(i + 1, round(float(an[i, 0]), 3), round(float(an[i, 1]), 3), round(float(an[i, 2]), 3)) for i in range(286, 354, 2)], flush=True)
+        print('MOMDBG', s_, [(i + 1, round(float(an[i, 0]), 2), round(float(an[i, 1]), 2), round(float(an[i, 2]), 3)) for i in range(286, 354, 2)], flush=True)
         u_ = _P[:, resM.T.map[s_ + 'Leg']] - _P[:, resM.T.map[s_ + 'UpLeg']]; v_ = _P[:, resM.T.map[s_ + 'Foot']] - _P[:, resM.T.map[s_ + 'Leg']]
         kn_ = np.degrees(np.arccos(np.clip((u_ * v_).sum(-1) / np.linalg.norm(u_, axis=-1) / np.linalg.norm(v_, axis=-1), -1, 1)))
         print('MOMDBG knee bend', s_, [(i + 1, round(float(kn_[i]))) for i in range(286, 354, 2)], flush=True)
@@ -814,7 +814,7 @@ _lat = Vector((-fvec.y, fvec.x))
 _kn = {s_: (mom.matrix_world @ mom.pose.bones[s_ + 'Leg'].head) for s_ in ('Left', 'Right')}
 _front = max(_kn.values(), key=lambda k: (k.xy - _hp).dot(fvec.xy))
 _sd = -1.0 if (_front.xy - _hp).dot(_lat) > 0 else 1.0
-KID_END = _hp + fvec.xy * float(os.environ.get('KIDEND', '0.43')) + _lat * _sd * float(os.environ.get('KIDLAT', '0.0')) - _lat * float(os.environ.get('KIDR', '0.11'))   # a little off her left arm
+KID_END = _hp + fvec.xy * float(os.environ.get('KIDEND', '0.47')) + _lat * _sd * float(os.environ.get('KIDLAT', '0.0')) - _lat * float(os.environ.get('KIDR', '0.11'))   # a little off her left arm
 _iN = min(N - fB, len(rB.hips) - 1)
 _d = KID_END - Vector((float(rB.hips[_iN][0]), float(rB.hips[_iN][1])))
 rB.hips[:, 0] += _d.x; rB.hips[:, 1] += _d.y
@@ -1503,7 +1503,7 @@ def _measure_fit(frames):
 FIT_FR = [f for f in range(1, HOLD_R0 - 10)]
 _Pb = mocap.target_fk(T_, M2, resM.hips); _M2fit = M2.copy()
 _LM = len(M2); OFF = {s_: np.zeros((_LM, 3)) for s_ in ('Left', 'Right')}; POFF = {s_: np.zeros((_LM, 3)) for s_ in ('Left', 'Right')}
-for _it in range(int(os.environ.get('FITPASS', '15'))):
+for _it in range(int(os.environ.get('FITPASS', '22'))):
     W_, E_ = _measure_fit(FIT_FR)
     nb = sum(len(W_[s_]) + len(E_[s_]) for s_ in W_)
     wm = max([float(np.linalg.norm(v)) for s_ in W_ for v in list(W_[s_].values()) + list(E_[s_].values())] + [0.0])
@@ -1559,10 +1559,10 @@ def hold_pass(M, lean):
             Rw = Rgoal @ M[i, ihs].T
             for j in _desc(ihs): M[i, j] = Rw @ M[i, j]
             wr = np.array(Sp) + np.array(nS) * 0.006 - (M[i, ihs] @ Pl) + HCORR[side].get(f, np.zeros(3))
-            tg[side][i] = tg[side][i] * (1 - w) + wr * w + np.array([0, 0, 1.0]) * float(os.environ.get('REACHARC', '0.14')) * math.sin(math.pi * (1 - (1 - w) ** 2))   # hand lifts off the thigh and arcs over to him (never slides through the leg)
+            tg[side][i] = tg[side][i] * (1 - w) + wr * w + np.array([0, 0, 1.0]) * float(os.environ.get('REACHARC', '0.18')) * math.sin(math.pi * (1 - (1 - w) ** 2))   # hand lifts off the thigh and arcs over to him (never slides through the leg)
             # elbows out to her sides and a little down: her arms go AROUND his head, never through it
             sh_ = P[i, T_.map[side + 'Arm']]; v_ = sh_ - np.array(kc); v_ = v_ - np.array(kfw) * v_.dot(np.array(kfw)); v_[2] = 0
-            if np.linalg.norm(v_) > 1e-6: HPOLE[side][i] = (v_ / np.linalg.norm(v_) * float(os.environ.get('HPOLEK', '0.04')) + np.array([0, 0, -0.01])) * smooth(f, HOLD_R0 - 6, HOLD_R0 + 4)
+            if np.linalg.norm(v_) > 1e-6: HPOLE[side][i] = (v_ / np.linalg.norm(v_) * float(os.environ.get('HPOLEK', '0.06')) + np.array([0, 0, -0.01])) * smooth(f, HOLD_R0 - 6, HOLD_R0 + 4)
     for _ in range(3):
         M = arm_ik_twist(T_, M, resM.hips, 'Right', tg['Right'], HPOLE['Right'])
         M = arm_ik_twist(T_, M, resM.hips, 'Left', tg['Left'], HPOLE['Left'])
