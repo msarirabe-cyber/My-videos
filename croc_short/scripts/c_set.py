@@ -191,8 +191,7 @@ def build_set():
     for v in me.vertices:
         x, y = v.co.x, v.co.y
         # dry bank at y>2, slopes into water below y<0
-        h = 0.0 if y > 1.5 else (y - 1.5) * 0.12
-        h += 0.03 * math.sin(x * 0.9) * math.cos(y * 0.7)
+        h = 0.0 if y > -0.4 else (y + 0.4) * 0.14      # flat where people stand (feet on z=0), slopes into the river
         v.co.z = max(h, -1.2)
     g.data.materials.append(mud_material())
     bpy.ops.object.shade_smooth()

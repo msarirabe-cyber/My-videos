@@ -1,0 +1,459 @@
+"""croc_short: the whole animated scene. Builds everything, then renders frames.
+usage: python anim.py -- OUTDIR F0 F1   (env: RES=540x960 SAMPLES=16 LIST=1,30,90 SAVE=scene.blend)"""
+import bpy, sys, os, math, json
+import numpy as np
+sys.path.insert(0, os.path.dirname(__file__))
+import c_set as S
+from mathutils import Vector, Matrix, Quaternion, Euler
+mocap = S.mocap
+from common import upright
+import expressions as X
+
+argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
+OUT = argv[0] if argv else '/tmp/croc_frames'
+FPS = 30
+DUR = 16.2
+N = int(DUR * FPS)
+res = tuple(int(v) for v in os.environ.get('RES', '540x960').split('x'))
+sc = S.reset(res=res, samples=int(os.environ.get('SAMPLES', '16')))
+sc.frame_end = N
+W = json.load(open(S.REPO + 'croc_short/croc_words.json'))
+def ws(word, k=0):
+    hits = [w for w in W if w['word'].lower().strip(',.-').startswith(word)]
+    return hits[k]['start']
+F = lambda t: int(round(t * FPS)) + 1          # seconds -> frame
+
+T_CROC = ws('crocodile'); T_BODY = ws('body'); T_MAD = ws('mad'); T_SHARP = ws('sharp'); T_KEYS = ws('keys')
+T_GOUGE = ws('gouge'); T_EYES = ws('eyes'); T_ONLY = ws('only'); T_THICK = ws('thick'); T_SKIN = ws('skin')
+T_WELCOME = ws('welcome'); T_END_VOICE = W[-1]['end']
+T_PUNCT = T_EYES + 0.05            # key goes in on "eyes"
+T_REL = T_PUNCT + 0.25             # croc lets go (camera is tight on the eye)
+
+S.build_set()
+
+# ------------------------------------------------------------------ croc
+croc, croc_m, big = S.load_gator(length=4.6, at=(0, 0, 0))
+CROC0 = Vector((0.0, 0.5, 0.0))
+croc.location += CROC0
+bpy.context.view_layer.update()
+cmw0 = croc.matrix_world.copy()
+
+def zaxis_local(pb):
+    """bone-local axis that points along world Z / world -Y at rest"""
+    m = (croc.matrix_world.to_3x3() @ pb.bone.matrix_local.to_3x3()).inverted()
+    return (m @ Vector((0, 0, 1))).normalized(), (m @ Vector((0, 1, 0))).normalized()
+
+B = croc.pose.bones
+for pb in B: pb.rotation_mode = 'QUATERNION'
+jaw_open_q = Quaternion((0.9207820296287537, -0.3900774121284485, 0, 0))   # BigMouth widest
+def smooth(t, a, b):
+    x = min(max((t - a) / max(b - a, 1e-6), 0), 1); return x * x * (3 - 2 * x)
+
+def croc_pose(t):
+    """procedural croc: jaw, head shake, thrash, flinch, retreat"""
+    # jaw: 0.28 = clamped on the kid (gap for the body), 1 = wide open after the stab
+    j = 0.28 + 0.04 * math.sin(t * 7.0)
+    j = j + (1.0 - j) * smooth(t, T_PUNCT, T_PUNCT + 0.2) - 0.75 * smooth(t, T_PUNCT + 1.6, T_PUNCT + 2.4)
+    B['ago'].rotation_quaternion = Quaternion().slerp(jaw_open_q, j)
+    # head / neck yaw shake with the kid (calmer under the voice of beat 1, angry thrash in beat 2)
+    calm = 1 - smooth(t, T_PUNCT + 0.3, T_PUNCT + 1.2)
+    a_head = (math.radians(7) * math.sin(t * 2 * math.pi * 1.3) * (1 - smooth(t, T_BODY - 0.3, T_BODY))
+              + math.radians(12) * math.sin(t * 2 * math.pi * 1.6) * smooth(t, T_BODY + 0.2, T_BODY + 0.6) * (1 - smooth(t, T_MAD + 0.5, T_SHARP)))
+    a_head *= calm
+    flinch = smooth(t, T_PUNCT, T_PUNCT + 0.12) * (1 - smooth(t, T_PUNCT + 0.6, T_PUNCT + 1.4))
+    snap = smooth(t, T_GOUGE - 0.6, T_PUNCT - 0.1) * (1 - smooth(t, T_PUNCT + 0.2, T_PUNCT + 1.0))
+    a_head += math.radians(13) * snap
+    for bn, k in (('kubi', 0.6), ('atama', 0.4)):
+        zl, yl = zaxis_local(B[bn])
+        q = Quaternion(zl, a_head * k)
+        xl = zl.cross(yl)
+        q = q @ Quaternion(yl.cross(zl).normalized(), math.radians(-18) * flinch * k - math.radians(10) * snap * k)   # head lifts to snap, jerks on the stab
+        B[bn].rotation_quaternion = q
+    # body + tail thrash (beat 2 "get it mad"), small tail sway otherwise
+    mad = smooth(t, T_BODY + 0.2, T_BODY + 0.6) * (1 - smooth(t, T_MAD + 0.5, T_SHARP + 0.3))
+    for i, bn in enumerate(['hara', 'mune'] + ['sippo0%d' % k for k in range(1, 7)]):
+        zl, _ = zaxis_local(B[bn])
+        amp = math.radians(2.5 + 9 * mad) * (1.0 if bn.startswith('sippo') else 0.5)
+        B[bn].rotation_quaternion = Quaternion(zl, amp * math.sin(t * 2 * math.pi * (0.5 + 1.1 * mad) - i * 0.6))
+    # retreat into the river after letting go: backs off, turns, sinks
+    r = smooth(t, T_PUNCT + 0.9, T_PUNCT + 4.6)
+    yaw = math.radians(-28) * r
+    croc.matrix_world = Matrix.Translation(Vector((-0.9 * r, -2.3 * r, -0.55 * smooth(t, T_PUNCT + 2.0, T_PUNCT + 5.0)))) @ \
+        Matrix.Translation(CROC0) @ Matrix.Rotation(yaw, 4, 'Z') @ Matrix.Translation(-CROC0) @ cmw0
+
+def key_croc():
+    for f in range(1, N + 1):
+        t = (f - 1) / FPS
+        croc_pose(t)
+        for pb in B:
+            if pb.name in ('ago', 'kubi', 'atama', 'hara', 'mune') or pb.name.startswith('sippo'):
+                pb.keyframe_insert('rotation_quaternion', frame=f)
+        croc.keyframe_insert('location', frame=f); croc.keyframe_insert('rotation_euler', frame=f); croc.keyframe_insert('scale', frame=f)
+croc.animation_data.action = None
+croc.rotation_mode = 'XYZ'
+key_croc()
+bpy.context.view_layer.update()
+
+# eye point in the 'atama' bone frame: the yellow eye texture sits at (1.62, +-0.10, 0.781) on the rest croc
+# (found from the head texture's eye pixels -> mesh faces; probe in scratch eye2.py)
+def eye_local():
+    act = croc.animation_data.action; croc.animation_data.action = None
+    for pb in B: pb.rotation_quaternion = (1, 0, 0, 0); pb.location = (0, 0, 0)
+    croc.matrix_world = cmw0; bpy.context.view_layer.update()
+    p = cmw0 @ (cmw0.inverted() @ Vector((1.62 + CROC0.x, 0.10 + 0.012 + CROC0.y, 0.781 + CROC0.z)))
+    M = croc.matrix_world @ B['atama'].matrix
+    l = M.inverted() @ p
+    croc.animation_data.action = act; sc.frame_set(1)
+    return l
+EYE_L = eye_local()
+def eye_world(f):
+    sc.frame_set(f)
+    return (croc.matrix_world @ B['atama'].matrix) @ EYE_L
+
+# ------------------------------------------------------------------ kid A: in the croc's mouth, legs kicking out
+kidA, kidA_m = S.load_toddler(height=0.82, at=(0, 0, 0), name='KidA')
+seq = mocap.Sequence(fps=FPS); seq.add('walk', start=0.5, speed=1.7)
+while (seq.items[0]['end'] or 9) and False: pass
+rA = mocap.apply(kidA, seq, start_frame=1, at=(0, 0), heading=0, plant_feet=False, fix_arm_collisions=False)
+actA = kidA.animation_data.action
+for fc in list(actA.fcurves):
+    if fc.data_path == 'pose.bones["Hips"].location':
+        actA.fcurves.remove(fc)
+for fc in actA.fcurves:
+    fc.modifiers.new('CYCLES')
+# hide the upper body (it is inside the mouth): mask = hips + legs only
+body = kidA_m[0]
+vg = body.vertex_groups.new(name='legs_only')
+legs = {g.index for g in body.vertex_groups if any(k in g.name for k in ('UpLeg', 'Leg', 'Foot', 'Toe', 'Hips'))}
+ids = [v.index for v in body.data.vertices if sum(g.weight for g in v.groups if g.group in legs) > 0.5]
+vg.add(ids, 1.0, 'REPLACE')
+mk = body.modifiers.new('mouth_mask', 'MASK'); mk.vertex_group = 'legs_only'
+# lying on his back, head into the mouth (-X), feet out of the snout (+X); follows the croc's head
+sc.frame_set(1)
+R = Matrix(((0, 0, -1), (1, 0, 0), (0, -1, 0))).to_4x4()   # columns: x->(0,1,0) y->(0,0,-1) z->(-1,0,0)
+hipsZ = (kidA.matrix_world @ kidA.pose.bones['Hips'].head).z
+hb = croc.matrix_world @ B['ago'].head
+snout_tip_x = max(v[0] for v in [croc.matrix_world @ croc_m[0].data.vertices[i].co for i in range(0, len(croc_m[0].data.vertices), 7)])
+HIP_T = Vector((snout_tip_x - 0.24, CROC0.y, hb.z - 0.06))
+kidA.matrix_world = Matrix.Translation(HIP_T) @ R @ Matrix.Translation(Vector((0, 0, -hipsZ))) @ Matrix.Diagonal(kidA.matrix_world.to_scale()).to_4x4()
+mw = kidA.matrix_world.copy()
+kidA.parent = croc; kidA.parent_type = 'BONE'; kidA.parent_bone = 'atama'
+bpy.context.view_layer.update()
+kidA.matrix_world = mw
+for o in [kidA] + kidA_m:
+    o.hide_render = False; o.keyframe_insert('hide_render', frame=1)
+    o.hide_render = True; o.keyframe_insert('hide_render', frame=F(T_REL))
+
+# ------------------------------------------------------------------ mom
+mom, mom_objs = S.load_mom('casual')
+MOM_STOP = Vector((1.60, 1.07))          # beside the croc's neck, facing it (-Y)
+def mom_seq():
+    q = mocap.Sequence(fps=FPS)
+    q.add('run_to_stop', start=0.0, end=1.75)                       # runs in
+    q.add('dig', start=1.0, end=5.0, blend=0.35, speed=1.05)         # pounds the back
+    q.add('pay_handover', start=0.3, end=5.6, blend=0.4, speed=1.04) # keys out of the pocket ... reach forward (stab)
+    q.add('idle_still', start=1.0, end=2.4, blend=0.4)
+    q.add('walk', start=0.6, end=1.6, blend=0.4, turn=60)            # steps towards the kid
+    q.add('kneel', start=0.1, end=4.0, blend=0.4, hold=3.0)          # kneels and hugs
+    return q
+q = mom_seq()
+_, loc_, root_, marks = q.build()
+print('MOM MARKS (s):', [(round(a / FPS, 2), round(b / FPS, 2)) for a, b in marks], 'len', len(loc_) / FPS, flush=True)
+resM = mocap.apply(mom, q, start_frame=1, at=(MOM_STOP.x, MOM_STOP.y + 3.2), heading=0)
+# shift so she stops at MOM_STOP when the pounding starts
+fs = int(marks[1][0] + 10)
+d = Vector((MOM_STOP.x - resM.hips[fs][0], MOM_STOP.y - resM.hips[fs][1]))
+resM = mocap.apply(mom, mom_seq(), start_frame=1, at=(MOM_STOP.x + d.x, MOM_STOP.y + 3.2 + d.y), heading=0)
+MOM_END = Vector(resM.hips[-1][:2])
+print('MOM stop', resM.hips[fs][:2], 'end', MOM_END, flush=True)
+
+# right-hand IK: the key tip goes into the eye at T_PUNCT (eased in/out around the stab)
+T_ = resM.T
+Pm = mocap.target_fk(T_, resM.M, resM.hips)
+ih = T_.map['RightHand']; ish = T_.map['RightArm']
+f_in, f_hit, f_out = F(T_PUNCT - 0.55), F(T_PUNCT), F(T_PUNCT + 0.55)
+eye_pts = {f: eye_world(f) for f in range(f_in, f_out + 1)}
+tgt = Pm[:, ih].copy()
+for f in range(f_in, f_out + 1):
+    i = f - 1
+    e = np.array(eye_pts[f]); sh = Pm[i, ish]
+    d = (sh - e); d /= np.linalg.norm(d)
+    wrist = e + d * 0.115                       # key (7 cm) + fist: wrist 11.5 cm back from the eye
+    w = smooth(f, f_in, f_hit) * (1 - smooth(f, f_hit + 6, f_out))
+    tgt[i] = Pm[i, ih] * (1 - w) + wrist * w
+def arm_ik_twist(T, M, hips, side, target):
+    """mocap.arm_ik, but the MakeHuman twist bones (upperarm02 / lowerarm02) follow their segment"""
+    P = mocap.target_fk(T, M, hips)
+    ia, ie, ih = T.map[side + 'Arm'], T.map[side + 'ForeArm'], T.map[side + 'Hand']
+    def chain(i, stop):            # bones from i (excl.) down to stop (excl.)
+        out = []; j = stop
+        while T.parent[j] != i and T.parent[j] >= 0:
+            j = T.parent[j]; out.append(j)
+        return out
+    up_tw = chain(ia, ie); lo_tw = chain(ie, ih)
+    sh, el, wr = P[:, ia], P[:, ie], P[:, ih]
+    pole = el + (el - (sh + wr) / 2) * 2.0
+    new_el, new_wr = mocap.two_bone_ik(sh, el, wr, target, pole)
+    M = M.copy()
+    R1 = mocap.swing(el - sh, new_el - sh)
+    el1 = sh + np.einsum('fij,fj->fi', R1, el - sh)
+    wr1 = el1 + np.einsum('fij,fj->fi', R1, wr - el)
+    R2 = mocap.swing(wr1 - el1, new_wr - el1)
+    for i in [ia] + up_tw:
+        M[:, i] = R1 @ M[:, i]
+    for i in [ie] + lo_tw:
+        M[:, i] = R2 @ R1 @ M[:, i]
+    return M
+print('twist bones', flush=True)
+M2 = resM.M
+for _ in range(3):
+    M2 = arm_ik_twist(T_, M2, resM.hips, 'Right', tgt)
+P2 = mocap.target_fk(T_, M2, resM.hips)
+print('IK wrist err at hit (m):', round(float(np.linalg.norm(P2[f_hit - 1, ih] - tgt[f_hit - 1])), 3), 'shoulder-eye', round(float(np.linalg.norm(Pm[f_hit - 1, ish] - np.array(eye_pts[f_hit]))), 3), flush=True)
+def write_mom(M2):
+    mom.animation_data.action = None
+    globals().get('fist_all', lambda: None)
+    actM = mocap.write_action(T_, M2, resM.hips, 1, 'mom_croc')
+    mom.animation_data.action = actM
+    try:
+        upright(mom)
+    except Exception as ex:
+        print('upright', ex)
+
+    # face acting (30-60 % of the presets)
+    def sc_(p, k): return {a: b * k for a, b in X.PRESETS[p].items()}
+    X.key(mom, sc_('shock', 0.0), 1)
+    X.key(mom, sc_('shock', 0.55), 4)
+    X.key(mom, sc_('shock', 0.5), F(T_BODY - 0.3))
+    X.key(mom, sc_('angry', 0.6), F(T_BODY + 0.1))
+    X.key(mom, sc_('angry', 0.6), F(T_SHARP - 0.2))
+    X.key(mom, sc_('angry', 0.35), F(T_SHARP + 0.2))
+    X.key(mom, sc_('angry', 0.7), F(T_PUNCT - 0.2))
+    X.key(mom, sc_('angry', 0.7), F(T_PUNCT + 0.3))
+    X.key(mom, sc_('neutral', 1), F(T_PUNCT + 0.9))
+    X.key(mom, sc_('neutral', 1), F(T_WELCOME - 0.6))
+    X.key(mom, sc_('warm_smile', 0.8), F(T_WELCOME))
+    for t in (1.6, 5.2, 10.4, 12.9):
+        X.blink(mom, F(t))
+
+write_mom(M2)
+
+# ------------------------------------------------------------------ kid B: out of the mouth, gets up, mom hugs him
+kidB, kidB_m = S.load_toddler(height=0.82, at=(0, 0, 0), name='KidB')
+sc.frame_set(N); bpy.context.view_layer.update()
+Lh = mom.matrix_world @ mom.pose.bones['LeftUpLeg'].head; Rh = mom.matrix_world @ mom.pose.bones['RightUpLeg'].head
+fvec = (Lh - Rh).cross(Vector((0, 0, 1))); fvec.z = 0; fvec.normalize()
+MOM_END = ((Lh + Rh) / 2).xy
+KID_AT = MOM_END + fvec.xy * 0.58
+KID_HEAD = math.degrees(math.atan2(-fvec.x, fvec.y))      # kid faces mom (direction -fvec): heading = atan2(dx, -dy)
+print('MOM END', MOM_END, 'facing', fvec, 'KID_AT', KID_AT, flush=True)
+seqB = mocap.Sequence(fps=FPS)
+seqB.add('get_up_from_floor', start=6.2, end=10.6, speed=1.0)
+seqB.add('idle_still', start=0.5, end=6.0, blend=0.4)
+fB = F(T_REL)
+rB = mocap.apply(kidB, seqB, start_frame=fB, at=(KID_AT.x, KID_AT.y), heading=KID_HEAD)
+try:
+    upright(kidB)
+except Exception as ex:
+    print('upright kid', ex)
+for o in [kidB] + kidB_m:
+    o.hide_render = True; o.keyframe_insert('hide_render', frame=1)
+    o.hide_render = False; o.keyframe_insert('hide_render', frame=fB)
+
+# ------------------------------------------------------------------ keys prop (small prop built in code: ring + 2 keys + fob)
+def make_keys():
+    col = []
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.012, minor_radius=0.0016, location=(0, 0, 0))
+    ring = bpy.context.object; col.append(ring)
+    metal = S._mat('KeyMetal', (0.72, 0.70, 0.66), 0.25); metal.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value = 1.0
+    brass = S._mat('KeyBrass', (0.75, 0.55, 0.25), 0.3); brass.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value = 1.0
+    plast = S._mat('Fob', (0.03, 0.03, 0.035), 0.5)
+    ring.data.materials.append(metal)
+    for i, (mat, ang) in enumerate(((metal, 0), (brass, 25))):
+        bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=0.011, depth=0.0025, location=(0, 0, 0))
+        head = bpy.context.object
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, 0))
+        blade = bpy.context.object; blade.scale = (0.006, 0.048, 0.0022); blade.location = (0, -0.034, 0)
+        bev = blade.modifiers.new('b', 'BEVEL'); bev.width = 0.0008; bev.segments = 2
+        bpy.ops.object.transform_apply(location=True, scale=True)
+        # teeth notches: taper the tip
+        for v in blade.data.vertices:
+            if v.co.y < -0.055: v.co.x *= 0.4
+        head.data.materials.append(mat); blade.data.materials.append(mat)
+        for o in (head, blade):
+            o.location.y -= 0.022; o.rotation_euler.z = math.radians(ang)
+        col += [head, blade]
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0.03, 0))
+    fob = bpy.context.object; fob.scale = (0.016, 0.03, 0.008)
+    fb = fob.modifiers.new('b', 'BEVEL'); fb.width = 0.005; fb.segments = 4
+    fob.data.materials.append(plast); col.append(fob)
+    for o in col: o.select_set(True)
+    bpy.context.view_layer.objects.active = ring
+    bpy.ops.object.join()
+    k = bpy.context.object; k.name = 'CarKeys'
+    bpy.ops.object.modifier_apply(modifier='b') if 'b' in k.modifiers else None
+    return k
+keys = make_keys()
+# held: ring in the fist, the main key points out past the thumb/index (pointing along the hand's forward)
+hb = mom.pose.bones['RightHand']
+ch = keys.constraints.new('CHILD_OF'); ch.target = mom; ch.subtarget = 'RightHand'
+ch.inverse_matrix = Matrix()
+# key placed in the bone's local frame: along the bone (y) = towards the fingers
+_bh = mom.data.bones['RightHand']; _m1 = mom.data.bones['RightHandMiddle1']; _i1 = mom.data.bones['RightHandIndex1']
+_palm = _bh.head_local * 0.1 + _m1.head_local * 0.9            # at the knuckles: ring in the fist, blade out past them
+keys.matrix_basis = Matrix.Translation(_bh.matrix_local.inverted() @ _palm) @ Euler((math.radians(90), 0, 0)).to_matrix().to_4x4()
+F_KEYS = F(T_SHARP + 0.15)
+keys.hide_render = True; keys.keyframe_insert('hide_render', frame=1)
+keys.hide_render = False; keys.keyframe_insert('hide_render', frame=F_KEYS)
+keys.hide_render = True; keys.keyframe_insert('hide_render', frame=F(T_WELCOME - 0.8))
+# key tip to the eye: measure at the hit frame, nudge the key so its tip is IN the eye
+sc.frame_set(F(T_PUNCT)); bpy.context.view_layer.update()
+dg = bpy.context.evaluated_depsgraph_get(); ke = keys.evaluated_get(dg); kme = ke.to_mesh()
+pts = [ke.matrix_world @ v.co for v in kme.vertices]; ke.to_mesh_clear()
+eye = eye_world(F(T_PUNCT))
+tip = max(pts, key=lambda p: (p - (ke.matrix_world @ Vector((0, 0, 0)))).length)
+print('KEY tip-eye gap (m):', round((tip - eye).length, 3), flush=True)
+# aim the key: rotate it in the fist so the blade points at the eye at the stab, then push the wrist along it
+def key_tip_world(f):
+    sc.frame_set(f); bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get(); ke = keys.evaluated_get(dg); kme = ke.to_mesh()
+    pts = [ke.matrix_world @ v.co for v in kme.vertices]; ke.to_mesh_clear()
+    return max(pts, key=lambda p: (p - (ke.matrix_world @ Vector((0, 0, 0)))).length), ke.matrix_world.translation.copy()
+for it in range(5):
+    sc.frame_set(F(T_PUNCT)); bpy.context.view_layer.update()
+    Hw = mom.matrix_world @ mom.pose.bones['RightHand'].matrix
+    ring = (Hw @ keys.matrix_basis).translation
+    dl = (Hw.to_3x3().inverted() @ (eye - ring)).normalized()
+    rot = Vector((0, -1, 0)).rotation_difference(dl).to_matrix().to_4x4()
+    keys.matrix_basis = Matrix.Translation(keys.matrix_basis.translation) @ rot
+    tip, ring = key_tip_world(F(T_PUNCT))
+    gap = (eye - tip).length
+    print('KEY aim pass', it, 'tip-eye gap (m):', round(gap, 3), flush=True)
+    if gap < 0.012: break
+    delta = np.array(eye - tip) * 3.0     # upright() shifts the shoulder after the IK, so over-correct
+    for f in range(f_in, f_out + 1):
+        w = smooth(f, f_in, f_hit) * (1 - smooth(f, f_hit + 6, f_out))
+        tgt[f - 1] = tgt[f - 1] + delta * w
+    M2 = resM.M
+    for _ in range(3):
+        M2 = arm_ik_twist(T_, M2, resM.hips, 'Right', tgt)
+    write_mom(M2)
+# fingers: a fist around the key ring while she holds the keys (finger poses are allowed by hand; curl = +X)
+FIST = {1: 72, 2: 88, 3: 55}; THUMB = {1: 18, 2: 32, 3: 28}
+def put_fist(f, w):
+    for Fg in ("Index", "Middle", "Ring", "Pinky"):
+        for k, ang in FIST.items():
+            pb = mom.pose.bones.get(f"RightHand{Fg}{k}")
+            if pb is None: continue
+            pb.rotation_mode = 'QUATERNION'
+            pb.rotation_quaternion = Quaternion((1, 0, 0), math.radians(ang * w))
+            pb.keyframe_insert('rotation_quaternion', frame=f, group='grip')
+    for k, ang in THUMB.items():
+        pb = mom.pose.bones.get(f"RightHandThumb{k}")
+        if pb is None: continue
+        pb.rotation_mode = 'QUATERNION'
+        pb.rotation_quaternion = Quaternion((1, 0, 0), math.radians(ang * w))
+        pb.keyframe_insert('rotation_quaternion', frame=f, group='grip')
+def fist_all():
+    f_on, f_off = F_KEYS - 5, F(T_WELCOME - 0.9)
+    for f in range(f_on - 6, f_off + 7):
+        w = smooth(f, f_on - 6, f_on) * (1 - smooth(f, f_off, f_off + 6))
+        put_fist(f, w)
+fist_all()
+# ------------------------------------------------------------------ lights + camera
+S.rim_light((1.4, 1.2, 1.0), from_dir=(0.3, 1, 0.7), power=700)
+S.rim_light((2.4, 0.5, 0.6), from_dir=(1, 0.4, 0.6), power=350)
+cam = S.camera((3, -1, 1), (2, 0.5, 0.5), 24)
+cam.data.sensor_width = 36
+def kid_legs(f):
+    sc.frame_set(f); return kidA.matrix_world @ kidA.pose.bones['LeftLeg'].head
+def mom_pt(f, bone='Spine1', dz=0):
+    sc.frame_set(f); return mom.matrix_world @ mom.pose.bones[bone].head + Vector((0, 0, dz))
+def croc_pt(f, bone='mune'):
+    sc.frame_set(f); return croc.matrix_world @ B[bone].head
+
+# keys: (time, camera location, look-at point, lens)
+EYE_HIT = eye_world(F(T_PUNCT))
+print("DBG eye", EYE_HIT, "mom hips at hit", mom.matrix_world @ mom.pose.bones["Hips"].head, "rhand", mom.matrix_world @ mom.pose.bones["RightHand"].head, flush=True)
+HAND_KEYS = mom_pt(F(T_KEYS), 'RightHand')
+KEYS = [
+    (0.0,  Vector((3.05, -0.25, 0.62)), Vector((2.35, 0.5, 0.42)), 22),       # tight + low on the kicking legs in the jaws
+    (1.25, Vector((3.55, -1.05, 1.05)), Vector((1.95, 0.75, 0.55)), 22),      # pull back: croc + kid, mom running in
+    (T_BODY - 0.15, Vector((2.6, -0.95, 1.55)), Vector((1.25, 1.0, 0.65)), 24),   # glide to mom at the croc's back
+    (T_MAD + 0.4, Vector((2.15, -0.35, 1.25)), Vector((1.2, 1.05, 0.7)), 28),     # creep in on the pounding
+    (T_SHARP - 0.1, HAND_KEYS + Vector((0.75, -0.45, 0.05)), HAND_KEYS, 30),   # glide to the hand at the pocket
+    (T_KEYS + 0.2, HAND_KEYS + Vector((0.5, -0.3, 0.08)), HAND_KEYS, 38),      # push in on the keys
+    (T_GOUGE + 0.05, EYE_HIT + Vector((0.55, -0.32, 0.3)), EYE_HIT + Vector((0, 0.02, 0.08)), 30),          # glide to the eye
+    (T_PUNCT + 0.35, EYE_HIT + Vector((0.38, -0.22, 0.2)), EYE_HIT + Vector((0, 0.02, 0.06)), 34),          # push in at the stab
+    (T_ONLY - 0.05, EYE_HIT + Vector((0.5, -0.9, 0.55)), EYE_HIT + Vector((-0.4, 0, 0)), 30),  # pull out over the snout
+    (T_THICK - 0.1, None, 'back', 26),                                         # line-follow along the armoured back
+    (T_SKIN + 0.1, None, 'tail', 24),
+    (T_WELCOME + 0.1, None, 'hug_wide', 30),                                  # glide to mom + kid
+    (DUR, None, 'hug_close', 38),                                              # slow push-in to the end
+]
+def resolve(k):
+    t, loc, tgt, lens = k
+    f = F(t)
+    if tgt == 'back':
+        c = croc_pt(f, 'hara'); return t, c + Vector((0.9, -2.5, 1.5)), c + Vector((0, 0, 0.2)), lens
+    if tgt == 'tail':
+        c = croc_pt(f, 'sippo02'); return t, c + Vector((1.2, -2.8, 1.7)), c, lens
+    if tgt in ('hug_wide', 'hug_close'):
+        m = mom_pt(min(f, N), 'Spine1'); kc = Vector((KID_AT.x, KID_AT.y, 0.45))
+        mid = (m + kc) / 2; mid.z = 0.62
+        side = Vector((fvec.y, -fvec.x, 0)).normalized()
+        if side.dot(Vector((0, -1, 0))) < 0: side = -side     # camera on the river side looking up the bank
+        dist = 2.6 if tgt == 'hug_wide' else 1.7
+        return t, mid + side * dist + Vector((0, 0, 0.55 if tgt == 'hug_wide' else 0.3)), mid, lens
+    return t, loc, tgt, lens
+KEYS = [resolve(k) for k in KEYS]
+for k in KEYS: print('CAM', round(k[0], 2), [round(v, 2) for v in k[1]], [round(v, 2) for v in k[2]], k[3])
+
+def ease(x):   # fast start, soft landing (13.1 easing)
+    x = min(max(x, 0), 1); return 1 - (1 - x) ** 3 if x < 1 else 1
+def cam_at(t):
+    for a, b in zip(KEYS, KEYS[1:]):
+        if a[0] <= t <= b[0]:
+            u = (t - a[0]) / (b[0] - a[0])
+            u = 0.5 - 0.5 * math.cos(math.pi * u) * 1.0 if False else (u * u * (3 - 2 * u)) * 0.35 + ease(u) * 0.65
+            loc = a[1].lerp(b[1], u); tgt = a[2].lerp(b[2], u); lens = a[3] + (b[3] - a[3]) * u
+            return loc, tgt, lens
+    return KEYS[-1][1], KEYS[-1][2], KEYS[-1][3]
+prev = None
+for f in range(1, N + 1):
+    loc, tgt, lens = cam_at((f - 1) / FPS)
+    cam.location = loc
+    cam.rotation_euler = (tgt - loc).to_track_quat('-Z', 'Y').to_euler()
+    if prev is not None:
+        e = cam.rotation_euler; e.make_compatible(prev)
+    prev = cam.rotation_euler.copy()
+    cam.data.lens = lens
+    cam.keyframe_insert('location', frame=f); cam.keyframe_insert('rotation_euler', frame=f)
+    cam.data.keyframe_insert('lens', frame=f)
+
+if os.environ.get('SAVE'):
+    bpy.ops.wm.save_as_mainfile(filepath=os.environ['SAVE'])
+    print('saved', os.environ['SAVE'], flush=True)
+
+# ------------------------------------------------------------------ render
+if os.environ.get('HANDCAM'):     # debug: close-up of the right hand + key (grip check stills)
+    cam.animation_data_clear(); cam.data.animation_data_clear()
+    off = Vector([float(v) for v in os.environ['HANDCAM'].split(',')])
+    def _hc(scene, *a):
+        h = mom.matrix_world @ mom.pose.bones['RightHand'].head
+        cam.location = h + off; cam.rotation_euler = (h - cam.location).to_track_quat('-Z', 'Y').to_euler(); cam.data.lens = 50
+    bpy.app.handlers.frame_change_post.append(_hc)
+os.makedirs(OUT, exist_ok=True)
+if os.environ.get('LIST'):
+    frames = [int(v) for v in os.environ['LIST'].split(',')]
+else:
+    f0 = int(argv[1]) if len(argv) > 1 else 1; f1 = int(argv[2]) if len(argv) > 2 else N
+    frames = range(f0, f1 + 1)
+for f in frames:
+    p = os.path.join(OUT, 'f%04d.png' % f)
+    if os.path.exists(p): continue
+    sc.frame_set(f)
+    sc.render.filepath = p
+    bpy.ops.render.render(write_still=True)
+    print('frame', f, flush=True)
+sys.stdout.flush(); os._exit(0)
