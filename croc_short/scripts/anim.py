@@ -52,7 +52,7 @@ jaw_open_q = Quaternion((0.9207820296287537, -0.3900774121284485, 0, 0))   # Big
 def smooth(t, a, b):
     x = min(max((t - a) / max(b - a, 1e-6), 0), 1); return x * x * (3 - 2 * x)
 
-JAW0 = float(os.environ.get('JAW0', '0.5'))
+JAW0 = float(os.environ.get('JAW0', '0.64'))      # jaws open round his head and shoulders (measured clear of him)
 def _wax(pb, v):
     m = (cmw0.to_3x3() @ pb.bone.matrix_local.to_3x3()).inverted(); return (m @ Vector(v)).normalized()
 LEGAX = {bn: (_wax(B[bn], (0, 0, 1)), _wax(B[bn], (1, 0, 0))) for bn in ('L_kata', 'R_kata', 'L_momo', 'R_momo', 'L_hiji', 'R_hiji', 'L_hiza', 'R_hiza') if bn in B}
@@ -269,14 +269,15 @@ vg = body.vertex_groups.new(name='legs_only')
 legs = {g.index for g in body.vertex_groups if any(k in g.name for k in ('UpLeg', 'Leg', 'Foot', 'Toe', 'Hips'))}
 ids = [v.index for v in body.data.vertices if sum(g.weight for g in v.groups if g.group in legs) > 0.5]
 vg.add(ids, 1.0, 'REPLACE')
-mk = body.modifiers.new('mouth_mask', 'MASK'); mk.vertex_group = 'legs_only'
+if os.environ.get('KIDMASK', '0') == '1':                          # (old: hid all but his legs - the owner saw 'only half a kid')
+    mk = body.modifiers.new('mouth_mask', 'MASK'); mk.vertex_group = 'legs_only'
 # lying on his back, head into the mouth (-X), feet out of the snout (+X); follows the croc's head
 sc.frame_set(1)
 R = Matrix(((0, 0, -1), (1, 0, 0), (0, -1, 0))).to_4x4()   # columns: x->(0,1,0) y->(0,0,-1) z->(-1,0,0)
 hipsZ = (kidA.matrix_world @ kidA.pose.bones['Hips'].head).z
 hb = croc.matrix_world @ B['ago'].head
 snout_tip_x = max(v[0] for v in [croc.matrix_world @ croc_m[0].data.vertices[i].co for i in range(0, len(croc_m[0].data.vertices), 7)])
-HIP_T = Vector((snout_tip_x - 0.16, CROC0.y, hb.z - 0.06 + float(os.environ.get('KIDDZ', '-0.03'))))
+HIP_T = Vector((snout_tip_x - 0.16 + float(os.environ.get('KIDFWD', '0.30')), CROC0.y, hb.z - 0.06 + float(os.environ.get('KIDDZ', '-0.07'))))   # the WHOLE kid: head and shoulders between the jaws, legs out of the mouth (measured: no part of him inside the croc)
 kidA.matrix_world = Matrix.Translation(HIP_T) @ R @ Matrix.Translation(Vector((0, 0, -hipsZ))) @ Matrix.Diagonal(kidA.matrix_world.to_scale()).to_4x4()
 mw = kidA.matrix_world.copy()
 kidA.parent = croc; kidA.parent_type = 'BONE'; kidA.parent_bone = 'atama'
@@ -1822,7 +1823,7 @@ for _it in range(3):
                 if not both.any(): continue
                 mv = float(np.median(np.linalg.norm(cur[sd][both, :2] - prev[1][sd][both, :2], axis=1)))
                 if mv > 0.015:                                    # this skin slid along the mud: lift the foot clear on this frame
-                    lift[sd][f - 1] = max(lift[sd][f - 1], 0.012 - float(cur[sd][:, 2].min())); skids.append((sd[0], f, round(mv * 100, 1)))
+                    lift[sd][f - 1] = max(lift[sd][f - 1], 0.010 - float(cur[sd][:, 2].min())); skids.append((sd[0], f, round(mv * 100, 1)))
         prev = (f, cur)
     print('SKID pass', _it, 'skin sliding on the mud (side, frame, cm)', skids, flush=True)
     if not skids: break
