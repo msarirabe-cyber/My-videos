@@ -21,10 +21,12 @@ And step 6: run the Zack D comparison scan again on the final render. The final 
     4. `blender_physics.py` on the .blend: stance, pressure, holding, physics, intersections, the motion-blur switch, expression strength, physical plausibility, and the subject silhouettes for the lighting check.
     5. `style/compare_reference.py` into camera.txt.
     6. `scan.py report`.
-  - **Physical plausibility and lighting (owner's rule: catch anything that looks weird, random or wrong before the owner does).** `blender_physics.py` measures it in the .blend and every PLAUSIBILITY sheet (2 frames a second) gets one question: "what here looks wrong or random?". It fails:
+  - **Physical plausibility and lighting (owner's rule: catch anything that looks weird, random or wrong before the owner does).** `blender_physics.py` measures it in the .blend and every PLAUSIBILITY sheet (2 frames a second) gets two questions: "what here looks wrong or random?" and "does every body look like a real person or animal?". It fails:
     - a fist or gripping hand held out, or punching, at nothing (no target within 8 cm)
     - anything held or carried (objects, kids, animals) that isn't clamped from both sides or carried from below by what holds it: no floating, hovering or gaps (the kid between the open croc jaws)
     - a held or limp body that stays stiff and level instead of hanging, sagging and swinging with gravity; anything hanging in mid-air touching nothing
+    - feet or body floating above the ground, or crouching or sitting on thin air (Jake's burp crouch and the crouched gorilla in the gorilla Short)
+    - a stiff straight body tipped over like a plank; feet bent at odd angles: standing on the heel with the front of the foot up, on tiptoe, rolled onto the edge (Jake's wave in the gorilla Short)
     - one character passing into another (teeth through a body), knees bending backwards
     - a reach or pose aimed at nothing in the scene (warning, judged on the sheet)
     - lighting that doesn't make the main subjects clear: each character's silhouette is measured against its surroundings (separation, background detail) and the whole frame for haze (colour strength, black level), against the Zack D stills. The croc stills (hazy, the dark croc lost on the sand) fail this.

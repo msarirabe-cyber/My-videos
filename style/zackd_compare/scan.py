@@ -535,11 +535,11 @@ def prepare(args):
         pf = fr[::max(1, int(round(fps / 2)))]
         if pf[-1] != fr[-1]:
             pf.append(fr[-1])
-        checklist = ["WHAT HERE LOOKS WRONG OR RANDOM? Look at every frame. Anything you'd think twice about FAILS:"]
-        for x in pl["look_for"][1:6]:
-            checklist += wrap("- " + x, 110)
+        checklist = wrap("WHAT HERE LOOKS WRONG OR RANDOM? DOES EVERY BODY LOOK LIKE A REAL PERSON OR ANIMAL? Anything you'd think twice about FAILS:", 96)
+        for x in pl["look_for"][1:9]:
+            checklist += wrap("- " + x, 96)
         if "subject_clarity" in cats:
-            checklist += wrap("- LIGHTING: " + cats["subject_clarity"]["look_for"][0], 110)
+            checklist += wrap("- LIGHTING: " + cats["subject_clarity"]["look_for"][0], 96)
         for k in range(0, len(pf), 8):
             chunk = pf[k:k + 8]
             fl = [x for x in flags if chunk[0] <= x["frame"] <= chunk[-1] and x["category"] in ("physical_plausibility", "subject_clarity")]

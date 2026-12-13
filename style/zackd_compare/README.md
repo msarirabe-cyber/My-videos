@@ -20,7 +20,7 @@ it does not replace them.
 | Stance and balance | looked at + Blender: centre of mass over the feet (or whatever the body rests on) when standing still |
 | Physics | looked at + Blender: falling things fall at gravity, nothing floats at rest, no body snaps; pixels: pops |
 | Common sense: real-world motion | looked at on every sheet: would it happen exactly like this in real life? cause before effect, reactions in the right direction and size, weight, gravity, balance, follow-through, people and animals reacting + Blender physics/stance + pixel pops |
-| **Physical plausibility** (anything that looks weird, random or wrong) | looked at on every PLAUSIBILITY sheet ("what here looks wrong or random?") + Blender: fists/grips held out or punching at nothing, held or carried bodies not clamped from both sides or carried from below (floating, gaps), held bodies stiff and level instead of hanging with gravity, things hanging in mid-air, one character passing into another, backwards knees, reaches aimed at nothing |
+| **Physical plausibility** (anything that looks weird, random or wrong) | looked at on every PLAUSIBILITY sheet ("what here looks wrong or random? does every body look like a real person or animal?") + Blender: fists/grips held out or punching at nothing, held or carried bodies not clamped from both sides or carried from below (floating, gaps), held bodies stiff and level instead of hanging with gravity, characters or things hanging in mid-air or crouching/sitting on thin air, stiff plank leans, feet bent at odd angles (heel only, tiptoe, rolled on the edge), one character passing into another, backwards knees, reaches aimed at nothing |
 | **Lighting: main subjects clear** | looked at + Blender silhouettes + pixels: each character's separation from its surroundings and detail vs the background, frame haze (colour strength, black level), all against the Zack D stills |
 | Body pose and motion | looked at + pixels: pops |
 | Camera, framing and focus | looked at + pixels: soft/out-of-focus frames + `style/compare_reference.py` camera rhythm |
@@ -73,6 +73,8 @@ The stills are in `references/` (see `references/INDEX.md`).
    `--tag-offset N` if you tagged mp4 frame numbers (N = scene start frame - 1), `--expr-min 0.8`,
    `--reach-cm 8` (how close a fist or grip must be to a target), `--mask-every 6` (how often to save the
    character silhouettes to `subjects/` next to physics.json, used by the lighting check).
+   Every visible mesh of a character counts for contact (shoes reach the floor, gloves hold), and a file saved
+   with an empty frame range is scanned over its animation's frames.
 
 5. **Camera rhythm**: `python3 style/compare_reference.py <video>.mp4 > <video>_short/zackd_compare/camera.txt`
 

@@ -62,6 +62,13 @@ fps = scene.render.fps / (scene.render.fps_base or 1)
 dt = A.step / fps
 F0 = A.start if A.start is not None else scene.frame_start
 F1 = A.end if A.end is not None else scene.frame_end
+if F1 <= F0 and A.start is None and A.end is None:
+    # a file saved with no frame range: use the characters' animation
+    rng = [ob.animation_data.action.frame_range for ob in scene.objects
+           if ob.type == "ARMATURE" and ob.animation_data and ob.animation_data.action]
+    if rng:
+        F0, F1 = int(min(r[0] for r in rng)), int(max(r[1] for r in rng))
+        print(f"scene frame range is empty - using the animation's frames {F0}-{F1}")
 FRAMES = list(range(F0, F1 + 1, A.step))
 CONTACT = A.contact_mm / 1000.0
 FEET = A.feet_cm / 100.0
@@ -134,25 +141,39 @@ for o in scene.objects:
         meshes = deforming_meshes(o)
         if not meshes:
             continue
-        body = max(meshes, key=lambda m: len(m.data.vertices))
-        groups = {}
-        for vg in body.vertex_groups:
-            part, s, f = classify(vg.name)
-            if part:
-                groups[vg.index] = (part, s, f)
-        idx = {}
-        w = {}
-        for v in body.data.vertices:
-            for g in v.groups:
-                if g.group in groups and g.weight > 0.5 and g.weight > w.get(v.index, 0):
-                    w[v.index] = g.weight
-                    idx[v.index] = groups[g.group]
-        sel = {}
-        for vi, key in idx.items():
-            sel.setdefault(key, []).append(vi)
+        def mesh_parts(m):
+            groups = {}
+            for vg in m.vertex_groups:
+                part, s, f = classify(vg.name)
+                if part:
+                    groups[vg.index] = (part, s, f)
+            idx, w = {}, {}
+            for v in m.data.vertices:
+                for g in v.groups:
+                    if g.group in groups and g.weight > 0.5 and g.weight > w.get(v.index, 0):
+                        w[v.index] = g.weight
+                        idx[v.index] = groups[g.group]
+            sel = {}
+            for vi, key in idx.items():
+                sel.setdefault(key, []).append(vi)
+            return sel
+        mparts = {m.name: mesh_parts(m) for m in meshes}
+        # the skin: the mesh that covers the most body parts (clothes or shoes can have more vertices)
+        body = max(meshes, key=lambda m: (len({k[0] for k in mparts[m.name]}), len(m.data.vertices)))
+        # every visible mesh counts for touching things: shoes are what reach the floor, gloves what hold
+        vis = [m for m in meshes if not m.hide_render]
+        if body not in vis:
+            vis.insert(0, body)
+        vis.remove(body)
+        vis.insert(0, body)
+        sel, off = {}, 0
+        for m in vis:
+            for k, v in mparts[m.name].items():
+                sel.setdefault(k, []).extend(i + off for i in v)
+            off += len(m.data.vertices)
         faces = [m for m in meshes if m.data.shape_keys]
-        chars.append({"arm": o, "body": body, "meshes": meshes, "parts": {k: np.array(v) for k, v in sel.items()},
-                      "faces": faces, "name": o.name})
+        chars.append({"arm": o, "body": body, "meshes": meshes, "vis": vis, "nbody": len(body.data.vertices),
+                      "parts": {k: np.array(v) for k, v in sel.items()}, "faces": faces, "name": o.name})
 char_objs = {m.name for c in chars for m in c["meshes"]} | {c["arm"].name for c in chars}
 
 
@@ -178,7 +199,7 @@ def _chain_up(bone, keys, avoid=()):
 
 def bone_info(arm):
     bones = [b for b in arm.data.bones if b.use_deform] or list(arm.data.bones)
-    info = {"hand": {}, "fingers": {"L": {}, "R": {}}, "elbow": {}, "shoulder": {}, "foot": {}, "knee": {}, "hip": {}}
+    info = {"hand": {}, "fingers": {"L": {}, "R": {}}, "elbow": {}, "shoulder": {}, "foot": {}, "knee": {}, "hip": {}, "toe": {}}
     for b in sorted(bones, key=_depth):
         part, s, f = classify(b.name)
         n = b.name.lower()
@@ -208,6 +229,9 @@ def bone_info(arm):
         if thigh is None:
             continue
         info["knee"][s], info["hip"][s] = shin.name, thigh.name
+        toes = [ch for ch in fb.children if ch.use_deform and any(k in ch.name.lower() for k in ("toe", "ball"))]
+        if toes:
+            info["toe"][s] = toes[0].name
     for s in ("L", "R"):
         for f in list(info["fingers"][s]):
             if len(info["fingers"][s][f]) < 2:
@@ -226,6 +250,42 @@ def bhead(c, n):
 
 def btail(c, n):
     return np.array(c["arm"].matrix_world @ c["arm"].pose.bones[n].tail)
+
+
+def rest_vec(c, n, tail=False):
+    """a bone's rest direction (head->tail) in world space, armature as placed"""
+    b = c["arm"].data.bones[n]
+    M = c["arm"].matrix_world.to_3x3()
+    return np.array(M @ (b.tail_local - b.head_local))
+
+
+def pitch(v):
+    """angle of a vector above the horizontal, degrees"""
+    v = np.asarray(v, float)
+    return float(np.degrees(np.arctan2(v[2], np.linalg.norm(v[:2]) + 1e-9)))
+
+
+def foot_pose(c, s):
+    """(heel raise deg, toe bend up deg, sideways roll deg) compared with the rest pose; None if no foot bone"""
+    b_ = c["bones"]
+    if s not in b_["foot"]:
+        return None
+    fn = b_["foot"][s]
+    pb = c["arm"].pose.bones[fn]
+    M = c["arm"].matrix_world
+    fv = np.array(M.to_3x3() @ (pb.tail - pb.head))
+    heel = pitch(rest_vec(c, fn)) - pitch(fv)            # + = heel up, toes pointing down
+    side = np.array((M.to_3x3() @ pb.matrix.to_3x3()).col[0])
+    rside = np.array(M.to_3x3() @ c["arm"].data.bones[fn].matrix_local.to_3x3().col[0])
+    roll = abs(pitch(side)) - abs(pitch(rside))         # foot tipped onto its edge
+    toe = 0.0
+    if s in b_["toe"]:
+        tn = b_["toe"][s]
+        tpb = c["arm"].pose.bones[tn]
+        tv = np.array(M.to_3x3() @ (tpb.tail - tpb.head))
+        # how much more the toes point up from the foot than in the rest pose
+        toe = (pitch(tv) - pitch(fv)) - (pitch(rest_vec(c, tn)) - pitch(rest_vec(c, fn)))
+    return heel, toe, roll
 
 
 def ang(u, v):
@@ -290,6 +350,17 @@ props = [o for o in scene.objects if o.type == "MESH" and o.name not in char_obj
 
 
 # ---------------------------------------------------------------- geometry helpers
+def char_verts(c, dg):
+    """all visible meshes of a character, skin first; tris are the skin's (for the centre of mass)"""
+    cos, tris = [], None
+    for i, m in enumerate(c["vis"]):
+        co, t = world_verts(m, dg)
+        cos.append(co)
+        if i == 0:
+            tris = t
+    return np.concatenate(cos), tris
+
+
 def world_verts(o, dg):
     ev = o.evaluated_get(dg)
     me = ev.to_mesh()
@@ -609,6 +680,12 @@ def project_mask(c, dg, cache, cam, size):
     return img, (float(np.median(dep)) if len(dep) else None)
 
 
+big_scenery = set()
+for o in props:
+    a_, b_ = bbox_world(o)
+    if np.linalg.norm(np.asarray(b_) - np.asarray(a_)) > 3.0:
+        big_scenery.add(o.name)
+
 SUBJECTS = {}
 mask_dir = os.path.join(os.path.dirname(os.path.abspath(A.out)), "subjects")
 
@@ -626,8 +703,8 @@ for fi, f in enumerate(FRAMES):
     gcache = {}
     for c in chars:
         T = track[c["name"]]
-        co, tris = world_verts(c["body"], dg)
-        com = centre_of_mass(co, tris)
+        co, tris = char_verts(c, dg)
+        com = centre_of_mass(co[:c["nbody"]], tris)
         T["com"].append(com)
         skip = char_mesh_names        # the floor is never another character: being held is checked separately
         support_pts, feet_contact = [], False
@@ -710,6 +787,10 @@ for fi, f in enumerate(FRAMES):
             if depth > 0.02:
                 issue("physical_plausibility", "fail", f"pen-{c['name']}-{other}", f, f"{c['name']}'s body passes {depth * 100:.0f} cm into {other} (one goes through the other)", -depth)
                 issue("no_intersections", "fail", f"pen-{c['name']}-{other}", f, f"{c['name']} passes {depth * 100:.0f} cm into {other}", -depth)
+        # touching the ground itself or big scenery (a slope, a boulder) with any part counts as standing on it
+        if not rec["on_ground"] and any(not ic and h in big_scenery for _, _, h, ic in cts):
+            rec["on_ground"] = on_ground = True
+        cts = [x for x in cts if x[3] or x[2] not in big_scenery]
         rec["contacts"] = [(p, n, h, ic) for p, n, h, ic in cts]
         if not on_ground:
             rec["rots"] = local_rots(c)
@@ -741,6 +822,31 @@ for fi, f in enumerate(FRAMES):
             back = -float(np.dot(off, fwd / np.linalg.norm(fwd)))
             if back > 0.02:
                 issue("physical_plausibility", "fail", f"knee-{c['name']}-{s}", f, f"{c['name']}'s {s} knee bends backwards ({back * 100:.0f} cm behind the hip-ankle line)", back)
+        # feet: heel raise, toes bent up, foot rolled on its edge
+        rec["feet"] = {}
+        for s in ("L", "R"):
+            fp = foot_pose(c, s)
+            fs = T["foot"][s][-1] if T["foot"][s] else None
+            if fp is not None:
+                rec["feet"][s] = {"heel": fp[0], "toe": fp[1], "roll": fp[2], "down": bool(fs is not None and abs(fs[1]) <= max(FEET, 0.02))}
+        # body line: ankles -> hips -> shoulders; a stiff straight body tipped over like a plank
+        b_ = c["bones"]
+        if all(s in b_["foot"] and s in b_["hip"] and s in b_["shoulder"] for s in ("L", "R")):
+            an = (bhead(c, b_["foot"]["L"]) + bhead(c, b_["foot"]["R"])) / 2
+            hp = (bhead(c, b_["hip"]["L"]) + bhead(c, b_["hip"]["R"])) / 2
+            sh = (bhead(c, b_["shoulder"]["L"]) + bhead(c, b_["shoulder"]["R"])) / 2
+            ln = sh - an
+            L = float(np.linalg.norm(ln))
+            if L > 0.3:
+                u = ln / L
+                hoff = hp - an - np.dot(hp - an, u) * u
+                koff = 0.0
+                for s in ("L", "R"):
+                    if s in b_["knee"]:
+                        kn = bhead(c, b_["knee"][s])
+                        koff = max(koff, float(np.linalg.norm(kn - an - np.dot(kn - an, u) * u)))
+                rec["line"] = {"tilt": float(np.degrees(np.arccos(np.clip(u[2], -1, 1)))), "hip_off": float(np.linalg.norm(hoff)),
+                               "knee_off": koff, "dir": u[:2].tolist(), "hip_z": float(hp[2]), "low": float(np.mean([bhead(c, b_["knee"][s])[2] for s in ("L", "R") if s in b_["knee"]] or [hp[2]]))}
         T["pl"].append(rec)
         # expressions
         for seg in emo_segments:
@@ -819,7 +925,7 @@ for fi, f in enumerate(FRAMES):
             bv = bvh_of(o, dg)
             if bv is None:
                 continue
-            co, _ = world_verts(c["body"], dg)
+            co, _ = char_verts(c, dg)
             parts = {k: v for k, v in c["parts"].items() if k[0] in ("palm", "finger") and (s is None or k[1] == s)}
             if not parts:
                 issue("hands_holding", "warn", f"nogroups-{c['name']}", f, f"{c['name']}: no hand/finger vertex groups found, can't measure the grip on {o.name}")
@@ -911,7 +1017,7 @@ for c in chars:
                 run = []
     # flight: centre of mass must fall with gravity
     free = [i for i in range(len(FRAMES)) if not T["supported"][i] and all(x[i] is None or x[i][1] > 0.03 for x in T["foot"].values())
-            and T["imbal"][i] is None and not T["pl"][i]["contacts"]]     # held/carried by someone is not flight
+            and T["imbal"][i] is None and not T["pl"][i]["contacts"] and not T["pl"][i]["on_ground"]]     # held/carried by someone is not flight
     segs, cur = [], []
     for i in free:
         if cur and i != cur[-1] + 1:
@@ -964,6 +1070,21 @@ def aim_text(a):
     return f"it points at {t[1]} {t[0]:.1f} m away" if t else "it points at nothing within 1.5 m"
 
 
+def close_gaps(b, gap=2):
+    """fill short False gaps inside True runs (a foot flickering on and off the floor)"""
+    b = list(b)
+    idx = [i for i, x in enumerate(b) if x]
+    for a, c in zip(idx, idx[1:]):
+        if 1 < c - a <= gap + 1:
+            for j in range(a + 1, c):
+                b[j] = True
+    return b
+
+
+if os.environ.get("ZDUMP"):
+    with open(os.environ["ZDUMP"], "w") as fh:
+        json.dump({c["name"]: [{k: v for k, v in r.items() if k in ("f", "on_ground", "supported_prop", "feet", "line")} | {"nct": len(r["contacts"]), "com": [float(x) for x in r["com"]]}
+                               for r in track[c["name"]]["pl"]] for c in chars}, fh, default=float)
 for c in chars:
     PL = track[c["name"]]["pl"]
     nm = c["name"]
@@ -1004,11 +1125,54 @@ for c in chars:
     com = np.array([r["com"] for r in PL])
     vz = np.r_[0, np.diff(com[:, 2]) / dt]
     free = [bool(not r["on_ground"] and not r["supported_prop"] and not r["contacts"] and abs(vz[i]) < 0.5) for i, r in enumerate(PL)]
+    FT = track[nm]["foot"]
     for rn in runs(free):
         if len(rn) >= step_ok:
+            gaps = [h for i in rn for s in ("L", "R") if i < len(FT[s]) and FT[s][i] is not None for h in [FT[s][i][1]]]
+            gap = f", feet {min(gaps) * 100:.0f}-{max(gaps) * 100:.0f} cm above the ground" if gaps else ""
+            seated = sum(1 for i in rn if PL[i].get("line") and PL[i]["line"]["hip_z"] - PL[i]["line"]["low"] < 0.15) > len(rn) / 2
+            what = "crouches or sits on thin air" if seated else "hangs in mid-air"
             for i in rn:
                 issue("physical_plausibility", "fail", f"floatchar-{nm}-{PL[rn[0]]['f']}", PL[i]["f"],
-                      f"{nm} hangs in mid-air touching nothing (no ground, no hands, no holder under or around it) and doesn't fall - it must be held, resting on something, or falling", 1)
+                      f"{nm} {what} touching nothing{gap} (no ground, no hands, no holder under or around it) and doesn't fall - feet or body must rest on the ground or something solid, or it must be held or falling", 1)
+    # 2b) standing: stiff plank lean, tiptoe, toes bent up, feet rolled onto their edges
+    vh = np.r_[0, np.linalg.norm(np.diff(com[:, :2], axis=0), axis=1) / dt]
+    stand = [bool(r["on_ground"] and not r["supported_prop"] and not r["contacts"]) for r in PL]
+    plank = [bool(stand[i] and r.get("line") and r["line"]["tilt"] >= 10 and r["line"]["hip_off"] < 0.05
+                  and r["line"]["knee_off"] < 0.04 and vh[i] < 0.6) for i, r in enumerate(PL)]
+    for rn in runs(plank):
+        if len(rn) >= step_ok:
+            t = max(PL[i]["line"]["tilt"] for i in rn)
+            for i in rn:
+                issue("physical_plausibility", "fail", f"plank-{nm}-{PL[rn[0]]['f']}", PL[i]["f"],
+                      f"{nm} stands tipped over {t:.0f} degrees as one stiff straight line from ankles to shoulders, like a plank - a real person bends at the hips and knees and keeps their weight over their feet", 1)
+    for s in ("L", "R"):
+        side = "right" if s == "R" else "left"
+        fe = [r["feet"].get(s) if r.get("feet") else None for r in PL]
+        tip = close_gaps([bool(not PL[i]["contacts"] and f and f["down"] and f["heel"] >= 25 and vh[i] < 0.4) for i, f in enumerate(fe)])
+        for rn in runs(tip):
+            if len(rn) >= int(1.5 * step_ok):
+                for i in rn:
+                    issue("physical_plausibility", "fail", f"tiptoe-{nm}-{s}-{PL[rn[0]]['f']}", PL[i]["f"],
+                          f"{nm} stands still on the toes of the {side} foot (heel raised {max(fe[j]['heel'] for j in rn):.0f} degrees) - standing feet are flat with the heel down", 1)
+        heels = close_gaps([bool(PL[i]["on_ground"] and not PL[i]["contacts"] and f and f["heel"] <= -30 and vh[i] < 0.8) for i, f in enumerate(fe)])
+        for rn in runs(heels):
+            if len(rn) >= step_ok:
+                for i in rn:
+                    issue("physical_plausibility", "fail", f"heels-{nm}-{s}-{PL[rn[0]]['f']}", PL[i]["f"],
+                          f"{nm}'s {side} foot is bent at an odd angle: it stands on the heel with the front of the foot tipped up {-min(fe[j]['heel'] for j in rn):.0f} degrees off the ground - a standing foot is flat", 1)
+        toe = close_gaps([bool(f and f["down"] and f["toe"] >= 35) for f in fe])
+        for rn in runs(toe):
+            if len(rn) >= step_ok:
+                for i in rn:
+                    issue("physical_plausibility", "fail", f"toe-{nm}-{s}-{PL[rn[0]]['f']}", PL[i]["f"],
+                          f"{nm}'s {side} foot is bent at an odd angle: the toes bend up {max(fe[j]['toe'] for j in rn):.0f} degrees while the foot is on the ground - a foot on the floor lies flat", 1)
+        roll = close_gaps([bool(f and f["down"] and f["roll"] >= 25) for f in fe])
+        for rn in runs(roll):
+            if len(rn) >= step_ok:
+                for i in rn:
+                    issue("physical_plausibility", "fail", f"roll-{nm}-{s}-{PL[rn[0]]['f']}", PL[i]["f"],
+                          f"{nm}'s {side} foot is rolled onto its edge ({max(fe[j]['roll'] for j in rn):.0f} degrees) while on the ground - the sole should sit flat on the floor", 1)
     # 3) carried / held by another character or object
     carried = [bool(not r["on_ground"] and r["contacts"]) for r in PL]
     for rn in runs(carried):
