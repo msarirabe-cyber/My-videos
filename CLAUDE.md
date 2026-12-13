@@ -208,7 +208,8 @@ Numbers are for a normal healthy adult. Use them when posing, when animating by 
 
 ## 11. MOTION CAPTURE LIBRARY (mocap/) - how section 3 is done in this repo
 - ALL character body movement must come from the mocap clips in `mocap/clips/`
-  (CMU motion capture, free for commercial use - see `mocap/README.md`), applied
+  (CMU motion capture, free for commercial use - see `mocap/README.md` - OR the
+  owner's own phone-video clips made with `mocap/phone_mocap.py`, see below), applied
   with `mocap/mocap.py` (`mocap.Sequence` + `mocap.apply`). Do NOT hand-key limb
   rotations and do NOT use the rigs' built-in animations (walking, sit, salute,
   shakehand ...) for body movement, even if a bundle's PROMPT.md suggests it.
@@ -224,7 +225,17 @@ Numbers are for a normal healthy adult. Use them when posing, when animating by 
 - If no clip fits an action, add one from the CMU set (github.com/una-dinosauria/cmu-mocap,
   `mocap/tools_downsample.py`) and list it in `clips.csv` - never use NC/ND mocap
   (LAFAN1, Bandai Namco, ...).
-- Add to the video's CREDITS.md: "Motion capture: CMU Graphics Lab Motion Capture
+- PHONE MOCAP (owner's own videos): when the owner films the action on a phone, turn it
+  into a clip with `python3 mocap/phone_mocap.py <video> --name my_<action> --category <cat>`.
+  It writes `mocap/clips/my_<action>.bvh` on the CMU skeleton and adds it to
+  `clips.csv` (cmu_id `phone`), so it is used, chained and blended with CMU clips
+  exactly like any other clip, on every rig (Cool Man, the Rocketbox mom ...). Every
+  rule and check above still applies to it (foot planting, `mocap.check`, the UPDATES.md
+  scans, ACTIONS.md lists the phone clip like any other). Only use videos the owner
+  filmed or sent for this. Phone clips have no toe, ear or jump data: feet stay flat,
+  the head follows the neck, the body stays on the floor - use a CMU clip for jumps.
+  Phone clips need no credit line.
+- Add to the video's CREDITS.md (when a CMU clip is used): "Motion capture: CMU Graphics Lab Motion Capture
   Database (mocap.cs.cmu.edu), created with funding from NSF EIA-0196217."
 
 ## 12. BLENDER INSTALL

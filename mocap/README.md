@@ -96,6 +96,36 @@ change (degrees) at that clip.
 | wave (walk → wave blend) | ✅ | ✅ |
 | fall (walk → rug-pull fall) | ✅ (checker flags 3 frames of backwards knee mid-fall, not visible in the stills) | ✅ |
 
+## Phone mocap: your own moves (`phone_mocap.py`)
+
+When no CMU clip fits, film the move on a phone and turn it into a clip:
+
+```bash
+python3 mocap/phone_mocap.py my_dance.mp4 --name my_dance --category dance --notes "owner dancing"
+# -> mocap/clips/my_dance.bvh + a row in clips.csv (cmu_id "phone")
+```
+
+Then use `"my_dance"` in a `Sequence` like any other clip; it chains and
+cross-fades with CMU clips. Body tracking is vid2anim + MediaPipe on CPU (setup
+at the top of `phone_mocap.py`); the converter solves every bone's rotation from
+the tracked joints and writes it on the CMU skeleton (same joints, units and
+T-pose frame 0), so foot planting, the arm fix and `check` all work on it.
+
+* Filming: whole body in frame, phone still at hip height 3-4 m away, plain
+  background, fitted clothes, face the phone or 3/4, stand still 1 s at start/end.
+* Limits: no toe or ear data (feet kept flat, head follows the neck), the body
+  stays on the floor (use a CMU clip for jumps), fingers get the usual relaxed curl.
+* Name your clips `my_<action>` (`phone_answer` is a CMU clip).
+* Test: `examples/test_phone_clip.py <clip.bvh> <out>` renders it on Cool Man and
+  the Rocketbox mom, alone and after a CMU walk, and runs `check`.
+  Result on an 11 s dance (test_renders/phone/): poses match the video on both
+  characters, foot slide 0.0 cm after planting, floor clean; flagged: feet
+  touching for 0.2 s during a crossing step (Cool Man) and the mom's right knee
+  turning in for 0.2 s (knee check).
+
+`mocap.py` also maps 3ds Max Biped bone names (`Bip01 L UpperArm` ...), so
+Microsoft Rocketbox characters such as the mom take any clip directly.
+
 ## Clip index
 
 Not in the CMU set: **nod** (use `mocap.nod(arm, res, frame)` - a head layer on top of any clip), **tear paper** and **binoculars** (closest real clips: `two_hand_work`, `binoculars` = "taking a movie"), **cheer** (`cheer` = "very happy", arms up).

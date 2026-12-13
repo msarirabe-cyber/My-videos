@@ -348,6 +348,19 @@ ALIASES = {
     'lefttoes': 'LeftToeBase', 'righttoes': 'RightToeBase',
 }
 
+# 3ds Max Biped rigs (Microsoft Rocketbox characters, e.g. the mom):
+# "Bip01 L UpperArm" -> 'lupperarm' after the "bip01" prefix is stripped
+BIPED = {'pelvis': 'Hips', 'spine': 'Spine', 'spine1': 'Spine1', 'spine2': 'Spine2',
+         'neck': 'Neck', 'head': 'Head'}
+for _c, _s in (('l', 'Left'), ('r', 'Right')):
+    BIPED.update({_c + 'clavicle': _s + 'Shoulder', _c + 'upperarm': _s + 'Arm',
+                  _c + 'forearm': _s + 'ForeArm', _c + 'hand': _s + 'Hand',
+                  _c + 'thigh': _s + 'UpLeg', _c + 'calf': _s + 'Leg', _c + 'foot': _s + 'Foot',
+                  _c + 'toe0': _s + 'ToeBase'})
+    for _k, _f in enumerate(('Thumb', 'Index', 'Middle', 'Ring', 'Pinky')):
+        for _j, _suf in enumerate(('', '1', '2')):
+            BIPED[f'{_c}finger{_k}{_suf}'] = f'{_s}Hand{_f}{_j + 1}'
+
 
 def canonical(name):
     """'mixamorig:LeftArm_011' -> 'LeftArm'; 'upper_arm.L' -> 'LeftArm' (alias)"""
@@ -356,6 +369,8 @@ def canonical(name):
     if n in CANON or re.match(r'^(Left|Right)Hand(Thumb|Index|Middle|Ring|Pinky)\d$', n) or n.endswith('_End'):
         return n
     k = re.sub(r'[^a-z0-9]', '', n.lower().replace('def', ''))
+    if re.match(r'^bip0*1', k):
+        return BIPED.get(re.sub(r'^bip0*1', '', k), n)
     return ALIASES.get(k, n)
 
 
