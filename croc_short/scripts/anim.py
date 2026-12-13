@@ -305,7 +305,7 @@ def mom_seq():
     q.add('pound_drum', start=1.1, end=5.1, blend=0.35, speed=1.05, fit_height=FITH)           # beats down on its head with both fists (CMU 80_13 drumming)
     q.add('pay_handover', start=0.3, end=5.6, blend=0.4, speed=1.04, fit_height=FITH) # keys out of the pocket ... reach forward (stab)
     q.add('idle_still', start=1.0, end=2.4, blend=0.4, fit_height=FITH)
-    q.add('walk', start=0.6, end=1.6, blend=0.4, turn=60)            # steps towards the kid
+    q.add('walk', start=0.6, end=1.6, blend=float(os.environ.get('WALKBL', '0.4')), turn=60)            # steps towards the kid
     q.add('kneel', start=0.1, end=4.0, blend=0.4, hold=3.0, ease=0.6, fit_height=FITH)          # kneels and hugs
     return q
 q = mom_seq()
@@ -1698,6 +1698,51 @@ if os.environ.get('NOHOLDFINGERS') is None:
 write_mom(M2)
 print('HOLD palm gap at contact (cm)', {s_: round(palm_gap(s_, HOLD_C) * 100, 2) for s_ in ('Left', 'Right')},
       'at end', {s_: round(palm_gap(s_, N) * 100, 2) for s_ in ('Left', 'Right')}, flush=True)
+# ---- feet on the mud again after every edit (later passes move her a little): the floor fix once more, measured on the
+#      final pose, up to the kneel (the kneel and the hug have their own measured contacts)
+_hf = floor_fix(mom, mom_objs, resM.hips.copy(), 1, 'mom-final')
+_k0 = int(marks[5][0])
+_wf = np.array([1 - smooth(f, _k0 - 8, _k0) for f in range(1, len(resM.hips) + 1)])
+resM.hips = resM.hips + (_hf - resM.hips) * _wf[:, None]
+write_mom(M2)
+# ---- last measured self-contact pass, after every arm edit (lean, reach, IK clean-ups all move the arms):
+#      from the kneel to the moment her hands land on him, a hand never sinks into her own thigh and a forearm never
+#      into her side. Measured on the real mesh, the wrist moved just enough (up off the thigh / out from her side), again.
+_SG = {'l_hand': 'LeftHand', 'r_hand': 'RightHand', 'l_thigh': 'LeftUpLeg', 'r_thigh': 'RightUpLeg',
+       'l_forearm': 'LeftForeArm', 'r_forearm': 'RightForeArm', 'torso': 'Spine'}
+_SGV = {g: set(i for i, n in _dom.items() if n.startswith(pre)) for g, pre in _SG.items()}
+_SGP = {g: [list(pl.vertices) for pl in MOM_BODY.data.polygons if all(i in _SGV[g] for i in pl.vertices)] for g in _SG}
+_SPAIRS = (('Left', 'l_hand', 'l_thigh', 'up'), ('Right', 'r_hand', 'r_thigh', 'up'), ('Left', 'l_hand', 'r_thigh', 'up'),
+           ('Right', 'r_hand', 'l_thigh', 'up'), ('Left', 'l_forearm', 'torso', 'out'), ('Right', 'r_forearm', 'torso', 'out'))
+def _self_contacts(f):
+    sc.frame_set(f); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
+    e = MOM_BODY.evaluated_get(dg); m = e.to_mesh(); V = [MOM_BODY.matrix_world @ v.co for v in m.vertices]; e.to_mesh_clear()
+    TR = {g: _BVH.FromPolygons(V, _SGP[g]) for g in _SG if _SGP[g]}
+    return [(sd, kind) for sd, a_, b_, kind in _SPAIRS if a_ in TR and b_ in TR and TR[a_].overlap(TR[b_])]
+_SFR = list(range(int(marks[5][0]) + int(1.1 * FPS) - 14, HOLD_C))
+_M2s = M2.copy(); _CORR = {'Left': np.zeros((len(M2), 3)), 'Right': np.zeros((len(M2), 3))}
+for _it in range(10):
+    _bad = {}
+    for f in _SFR:
+        for sd, kind in _self_contacts(f): _bad.setdefault((sd, f), set()).add(kind)
+    print('SELF final pass', _it, 'frames with a hand/forearm in her body', sorted(set(f for _, f in _bad)), flush=True)
+    if not _bad: break
+    _Pq = mocap.target_fk(T_, M2, resM.hips)
+    for (sd, f), kinds in _bad.items():
+        i = f - 1; d = np.zeros(3)
+        if 'up' in kinds: d += np.array([0, 0, 0.006])
+        if 'out' in kinds:
+            lat = _Pq[i, T_.map[sd + 'Arm']] - _Pq[i, T_.map['Spine1']]; lat[2] = 0; lat /= np.linalg.norm(lat) + 1e-9
+            d += lat * 0.006
+        for k in range(-3, 4):
+            j = i + k
+            if 0 <= j < len(M2): _CORR[sd][j] += d * (1 - abs(k) / 4) * (1 - smooth(j + 1, HOLD_C - 4, HOLD_C))
+    _Pb = mocap.target_fk(T_, _M2s, resM.hips); M2 = _M2s.copy()
+    for sd in ('Left', 'Right'):
+        msk = np.linalg.norm(_CORR[sd], axis=1) > 1e-6
+        if not msk.any(): continue
+        Mn = arm_ik_twist(T_, M2, resM.hips, sd, _Pb[:, T_.map[sd + 'Hand']] + _CORR[sd], None); M2[msk] = Mn[msk]
+    write_mom(M2)
 
 # ------------------------------------------------------------------ gaze: she looks at what she is doing (eyes lead, head follows ~0.1 s later)
 def _bw(ob, bn): return ob.matrix_world @ ob.pose.bones[bn].head
