@@ -94,6 +94,12 @@ def load_toddler(height=0.82, at=(0, 0, 0), name="Kid"):
     arm.animation_data.action = None
     _rest(arm)
     _relink(meshes, A + "characters/toddler/source")
+    for o in meshes:   # the FBX imports as full metal = shiny plastic; owner: "too shiny"
+        for mat in o.data.materials:
+            b = [n for n in mat.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'][0]
+            for i, v in (('Metallic', 0.0), ('Roughness', 0.62), ('Specular IOR Level', 0.35)):
+                for l in list(b.inputs[i].links): mat.node_tree.links.remove(l)
+                b.inputs[i].default_value = v
     for m in meshes:
         bpy.context.view_layer.objects.active = m
         bpy.ops.object.shade_smooth()

@@ -58,6 +58,7 @@ S.rim_light((0.6, 3.2, 1.0), from_dir=(0.2, 1, 0.7), power=900)
 BASE = None
 def shot(name, loc, tgt, lens, hide=()):
     global BASE
+    if os.environ.get('ONLY') and not name.startswith(os.environ['ONLY']): return
     if BASE is None: BASE = {o.name: o.hide_render for o in bpy.data.objects}
     for o in bpy.data.objects:
         o.hide_render = BASE.get(o.name, False)
