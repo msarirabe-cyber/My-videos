@@ -116,6 +116,10 @@ def key_faces(arm, meshes, who):
     names = sorted({k for e in EXPR[who].values() for k in e if k != 'JAW'})
     jb = arm.pose.bones['CC_Base_JawRoot']; jb.rotation_mode = 'QUATERNION'
     q0 = jb.rotation_quaternion.copy()
+    act = arm.animation_data.action if arm.animation_data else None
+    if act:     # the mocap pass keys the jaw on every frame: drop those, or the face keys only show on their own frames
+        for fc in [fc for fc in act.fcurves if fc.data_path.startswith('pose.bones["CC_Base_JawRoot"]')]:
+            act.fcurves.remove(fc)
     for t, ex, wgt in FACE_KEYS[who]:
         f = fr(t); vals = {k: 0.0 for k in names}
         e = EXPR[who][ex]
