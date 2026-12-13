@@ -25,7 +25,7 @@ def path_raw(keys, f):
 
 
 _PC = {}
-SIGMA_ZONES = [(300, 330, 2.0)]
+SIGMA_ZONES = [(292, 324, 2.0)]
 def path(keys, f, sigma=6.0):
     """one continuous camera: the key path Gaussian-smoothed over time - it never stops at a key, eases every change of
     direction/speed, and has no acceleration spikes"""
@@ -143,9 +143,9 @@ def camera_keys(o):
         v = M[f] - J[f]; v.z = 0; return v.normalized()
     side7 = lambda f: V((0, 0, 1)).cross(vjm(f)) if V((0, 0, 1)).cross(vjm(f)).dot(room) > 0 else -V((0, 0, 1)).cross(vjm(f))
     k += [key(284, M[284] - vjm(284) * 0.10 + side7(284) * 0.45 + Z(0.32), J[284] - Z(0.10), 34, skip=mn),
-          key(298, J[298] + side7(298) * 0.65 + vjm(298) * 0.15 + Z(0.03), J[298] - Z(0.03), 40),       # "date": his grin, side on (room side)
-          key(311, J[311] - vjm(311) * 0.44 + side7(311) * 0.10 + Z(0.05), J[311] + Z(0.03), 90),       # foreground wipe: the back of his head fills the frame
-          key(320, J[320] + side7(320) * 0.36 - vjm(320) * 0.46 + Z(0.08), M[320] + Z(0.11), 125, skip=jn),  # her laughing face, tight (long lens keeps her arms out)
+          key(292, J[292] + side7(292) * 0.65 + vjm(292) * 0.15 + Z(0.03), J[292] - Z(0.03), 40),       # "date": his grin, side on (room side)
+          key(302, J[302] - vjm(302) * 0.44 + side7(302) * 0.10 + Z(0.05), J[302] + Z(0.03), 90),       # foreground wipe: the back of his head fills the frame
+          key(311, J[311] + side7(311) * 0.36 - vjm(311) * 0.46 + Z(0.08), M[311] + Z(0.11), 125, skip=jn),  # her laughing face, tight (long lens keeps her arms out)
           key(NF, J[NF] + side7(NF) * 0.30 - vjm(NF) * 0.34 + Z(0.07), M[NF] + Z(0.11), 140, lambda q: q, skip=jn)]
     return k
 
