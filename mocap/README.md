@@ -240,10 +240,11 @@ and rendered: contact sheets in `test_renders/new_clips/` (4 stills per clip), f
 Her rig uses 3ds Max Biped bone names (`Bip01 ...`): `mocap.py` maps those once the Biped-name addition from the
 "Phone-video body mocap" PR is in main (the tests here used exactly that mapping).
 These are plain body clips: use them on whichever character the video calls for; the face shapes are untouched.
-All 65 were also tested on the **man with stubble** (`assets/characters/psx/psx_man`, the PS1-style man in the dark jacket
-whose expressions are face-picture swaps; his model is `Smoking.fbx` inside `source/misha.rar`, Mixamo bone names, works with
-`mocap.py` as it is): same result, foot slide 0.0 cm, no floor problems. Sheets and check results:
-`test_renders/new_clips/stubble_man/`. The notes below come from the Rocketbox woman's check.
+All 65 were also tested on **Jake** (the man with stubble from the panther and seagull Shorts, Canino3d cartoon man,
+Character Creator rig with 69 face shape keys, `assets/characters/cc_cast/jake`): foot slide 0.0 cm, no floor problems,
+arm/body overlap over 5 cm only in `roll_over` and `walk_hurt_stomach` (hand on stomach, meant). Jake and the `CC_Base` bone
+names in `mocap.py` are on the panther-short branch, not in main yet; the test used that branch's `mocap.py` as is.
+Sheets and check results: `test_renders/new_clips/jake/`. The notes below come from the Rocketbox woman's check.
 Notes list what the checker flagged - read them before using a clip.
 
 **No free door or hug mocap exists in CMU.** For a door: `reach_forward` to the handle, then `push_high`/`push_heavy` (push it open)
