@@ -418,7 +418,7 @@ def true_kneel(T, M, hips, marks):
             hp = P[f, iu]; H = hp[2] - KR
             b_ = math.sqrt(max(0.0, Lt * Lt - H * H))
             kd = np.array([hp[0], hp[1], KR]) + fw * b_ * sgn       # knee on the mud: behind the hip (one knee), in front (sitting back)
-            KT_ = float(os.environ.get('KTOE', '0.10'))                   # ankle height behind the knee: the tucked toes' tips (not the toe joint) rest on the mud
+            KT_ = float(os.environ.get('KTOE', '0.09'))                   # ankle height behind the knee: the tucked toes' tips (not the toe joint) rest on the mud
             ad = kd - fw * math.sqrt(Ls * Ls - KT_ ** 2) + np.array([0, 0, KT_])   # shin behind the knee, toes tucked
             if side == back and sgn < 0:                          # once down, the back knee and foot stay where they rest on the mud
                 if w >= 1 and _KFIX.get('kd') is None: _KFIX['kd'], _KFIX['ad'] = kd.copy(), ad.copy()
@@ -479,7 +479,8 @@ def _to_hull(pts, c):
     from scipy.spatial import ConvexHull
     if len(pts) < 3: return np.zeros(2)
     hu = ConvexHull(pts); E = hu.equations
-    if np.all(E[:, :2] @ c + E[:, 2] <= -0.03): return np.zeros(2)  # inside with 3 cm to spare
+    MG = float(os.environ.get('BALMARGIN', '0.05'))
+    if np.all(E[:, :2] @ c + E[:, 2] <= -MG): return np.zeros(2)  # inside with 5 cm to spare (the sole that really touches is smaller than the foot)
     best = None; V = pts[hu.vertices]
     for i in range(len(V)):
         a_, b_ = V[i], V[(i + 1) % len(V)]; t = np.clip(np.dot(c - a_, b_ - a_) / (np.dot(b_ - a_, b_ - a_) + 1e-12), 0, 1)
@@ -487,7 +488,7 @@ def _to_hull(pts, c):
         if best is None or np.linalg.norm(n_) < np.linalg.norm(best): best = n_
     inside = np.all(E[:, :2] @ c + E[:, 2] <= 0)
     L = np.linalg.norm(best) + 1e-9
-    return (best / L) * (0.03 - L) * -1 if inside else best + best / L * 0.03
+    return (best / L) * (MG - L) * -1 if inside else best + best / L * MG
 def leg_ik_fwd(T, M, hips, side, target, P=None):
     """mocap.leg_ik with a stable pole: the knee always points forward over the toes (mocap.leg_ik takes the pole
     from the current knee, which flips between frames when the leg is almost straight -> knee 'bent backwards')"""
@@ -611,8 +612,9 @@ def kid_plant(T, M, hips, rng=None, lift=0.035, label='KID', maxcreep=9.0, locka
         an = P[:, T.map[s_ + 'Foot']].copy(); sp = np.r_[0, np.linalg.norm(np.diff(an[:, :2], axis=0), axis=1)] * FPS
         lo_ = np.array([an[max(0, f - 15):f + 16, 2].min() for f in range(len(an))])
         st = ST[s_].copy()
+        ext = np.zeros(len(st), bool)
         for f in range(1, len(st)):                               # a foot lifts only once the other one is down (one foot always on the mud)
-            if st[f - 1] and not st[f] and not other[f] and an[f, 2] < lo_[f] + 0.06: st[f] = True
+            if st[f - 1] and not st[f] and not other[f] and an[f, 2] < lo_[f] + 0.06: st[f] = True; ext[f] = True
         for f in range(1, len(st) - 4):                           # a 1-3 frame low 'gap' between two stances is one stance (no skate)
             if st[f - 1] and not st[f]:
                 g = f
@@ -640,6 +642,7 @@ def kid_plant(T, M, hips, rng=None, lift=0.035, label='KID', maxcreep=9.0, locka
                     if 0 <= k < len(an):
                         w = 1.0 if f <= k < g else (1 - smooth(f - k, 0, 5) if k < f else 1 - smooth(k - g + 1, 0, 5))
                         if w > wt[k]: wt[k] = w; tg[k, :2] = an[k, :2] * (1 - w) + lk * w
+                        if ext[k] and k > 0: tg[k, 2] = min(tg[k, 2], tg[k - 1, 2])   # still standing on it: it does not lift yet
             f = g
         # a swing that shuffles along the mud lifts the foot clear (a real little step: ~3 cm up)
         f = 0
@@ -2055,14 +2058,15 @@ def _drop_keys():
     _ax = (_h1 - _h0).normalized(); _off = loc0 - _h0; _off -= _ax * _off.dot(_ax)
     # which way out of the open hand? measured: try pushes and keep the first whose fall (next 3 frames) touches no part of her
     _MB = {}
-    for k_ in (1, 2, 3):
+    for k_ in range(1, 21):
         sc.frame_set(FREL + k_); dg_ = bpy.context.evaluated_depsgraph_get(); e_ = MOM_BODY.evaluated_get(dg_); m_ = e_.to_mesh()
         _MB[k_] = _BVH.FromPolygons([MOM_BODY.matrix_world @ v.co for v in m_.vertices], [list(pl.vertices) for pl in m_.polygons]); e_.to_mesh_clear()
     sc.frame_set(FREL); bpy.context.view_layer.update()
     _KV = [v.co.copy() for v in keys.data.vertices]; _KP = [list(pl.vertices) for pl in keys.data.polygons]
     def _hitsfall(vv):
-        for k_ in (1, 2, 3):
+        for k_ in range(1, 21):                                   # the whole fall and where they land (never on her foot / knee)
             t_ = k_ / FPS; L_ = loc0 + vv * t_ + Vector((0, 0, -0.5 * 9.81 * t_ * t_))
+            if L_.z < zf: L_ = Vector((L_.x, L_.y, zf))
             Mk_ = Matrix.LocRotScale(L_, q0, s0)
             if _MB[k_].overlap(_BVH.FromPolygons([Mk_ @ c for c in _KV], _KP)): return True
         return False
