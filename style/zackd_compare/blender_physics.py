@@ -218,7 +218,7 @@ def bone_com(arm):
     """centre of mass from the skeleton: each body segment at its middle, weighted by its real share of the mass.
     (The mesh is clothes + hair + a dense face, so a surface/volume centre sits too far forward.)
     None if the rig is not recognisably human."""
-    pts, ws, seen = [], [], set()
+    pts, ws, seen, grp = [], [], set(), []
     for pb in arm.pose.bones:
         n = re.sub(r"[^a-z]", "", pb.name.lower())
         if any(x in n for x in ("finger", "thumb", "index", "middle", "ring", "pinky", "toe", "eye", "jaw", "twist", "nub", "end", "ik", "pole")):
@@ -229,12 +229,16 @@ def bone_com(arm):
             if any(n == k or n.endswith(k) for k in keys):
                 if w > 0:
                     M = arm.matrix_world
-                    pts.append(np.array((M @ pb.head + M @ pb.tail) / 2)); ws.append(w)
+                    side = "L" if re.match(r"(?i).*(left|\.l$|_l$)", pb.name) else ("R" if re.match(r"(?i).*(right|\.r$|_r$)", pb.name) else "")
+                    pts.append(np.array((M @ pb.head + M @ pb.tail) / 2)); ws.append(w); grp.append((keys[0], side))
                     seen.add(keys[0])
                 break
     if not {"head", "upleg", "foot", "hand"} <= seen or len(ws) < 10:
         return None
-    ws = np.array(ws); return (np.array(pts) * ws[:, None]).sum(0) / ws.sum()
+    # a segment made of several bones (Spine, Spine1, Spine2 ...) shares its mass between them
+    cnt = {}
+    for g in grp: cnt[g] = cnt.get(g, 0) + 1
+    ws = np.array([w / cnt[g] for w, g in zip(ws, grp)]); return (np.array(pts) * ws[:, None]).sum(0) / ws.sum()
 
 
 def bbox_world(o):

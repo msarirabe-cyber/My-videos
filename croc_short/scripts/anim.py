@@ -373,6 +373,7 @@ def true_kneel(T, M, hips, marks):
             kd = np.array([hp[0], hp[1], KR]) + fw * b_ * sgn       # knee on the mud: behind the hip (one knee), in front (sitting back)
             ad = kd - fw * math.sqrt(Ls * Ls - 0.065 ** 2) + np.array([0, 0, 0.065])   # shin flat behind the knee, toes tucked
             kt = P[f, il] * (1 - w) + kd * w; at = P[f, ia] * (1 - w) + ad * w
+            if 0 < w < 1: at = at + np.array([0, 0, float(os.environ.get('KLIFT', '0.08'))]) * math.sin(math.pi * w)   # common sense: the foot steps back through the air (no drag on the mud)
             nk, na = mocap.two_bone_ik(hp[None], P[f, il][None], P[f, ia][None], at[None], kt[None])
             R1 = mocap.swing((P[f, il] - hp)[None], (nk[0] - hp)[None])
             k1 = hp + R1[0] @ (P[f, il] - hp); a1 = k1 + R1[0] @ (P[f, ia] - P[f, il])
@@ -388,6 +389,64 @@ def true_kneel(T, M, hips, marks):
     print('KNEEL back leg', back, 'one knee', k_st, k_dn, 'both knees + sit back', k2, k2e, 'drop', DROP, flush=True)
     return M, hips
 resM.M, resM.hips = true_kneel(resM.T, resM.M, resM.hips, marks)
+_SEGS = [('Hips', 'Spine', 0.142), ('Spine', 'Neck', 0.355), ('Head', None, 0.081)] + [
+    (s_ + a_, s_ + b_, w_) for s_ in ('Left', 'Right') for a_, b_, w_ in
+    (('Arm', 'ForeArm', 0.028), ('ForeArm', 'Hand', 0.016), ('Hand', None, 0.006), ('UpLeg', 'Leg', 0.100), ('Leg', 'Foot', 0.0465), ('Foot', 'ToeBase', 0.0145))]
+def _com(T, P):
+    c = np.zeros((len(P), 3)); W_ = 0.0
+    for a_, b_, w_ in _SEGS:
+        ia_ = T.map.get(a_)
+        if ia_ is None: continue
+        q = P[:, ia_] if b_ is None or T.map.get(b_) is None else (P[:, ia_] + P[:, T.map[b_]]) / 2
+        c += q * w_; W_ += w_
+    return c / W_
+def _support(T, P, f):
+    """foot soles on the mud as a polygon (heel behind the ankle, toes ahead of the ball, foot width)"""
+    pts = []
+    for s_ in ('Left', 'Right'):
+        an, to = P[f, T.map[s_ + 'Foot']], P[f, T.map[s_ + 'ToeBase']]
+        if min(an[2], to[2]) > 0.16: continue                    # foot in the air
+        d = (to - an)[:2]; d = d / (np.linalg.norm(d) + 1e-9); l = np.array([-d[1], d[0]])
+        for p_ in (an[:2] - d * 0.05, to[:2] + d * 0.05):
+            pts += [p_ + l * 0.04, p_ - l * 0.04]
+    return np.array(pts)
+def _to_hull(pts, c):
+    """vector from c to the nearest point of the convex hull of pts (0 if inside)"""
+    from scipy.spatial import ConvexHull
+    if len(pts) < 3: return np.zeros(2)
+    hu = ConvexHull(pts); E = hu.equations
+    if np.all(E[:, :2] @ c + E[:, 2] <= -0.03): return np.zeros(2)  # inside with 3 cm to spare
+    best = None; V = pts[hu.vertices]
+    for i in range(len(V)):
+        a_, b_ = V[i], V[(i + 1) % len(V)]; t = np.clip(np.dot(c - a_, b_ - a_) / (np.dot(b_ - a_, b_ - a_) + 1e-12), 0, 1)
+        q = a_ + (b_ - a_) * t; n_ = q - c
+        if best is None or np.linalg.norm(n_) < np.linalg.norm(best): best = n_
+    inside = np.all(E[:, :2] @ c + E[:, 2] <= 0)
+    L = np.linalg.norm(best) + 1e-9
+    return (best / L) * (0.03 - L) * -1 if inside else best + best / L * 0.03
+def balance_hips(T, M, hips, a, b):
+    """common sense: leaning over the croc she keeps her weight over her feet - hips back (knees a little bent),
+    feet stay where they are (legs re-solved with IK). Only while she stands and works (a..b)."""
+    hips = hips.copy(); P0 = mocap.target_fk(T, M, hips); M = M.copy(); tot = np.zeros((len(M), 2))
+    anks = {s_: P0[:, T.map[s_ + 'Foot']].copy() for s_ in ('Left', 'Right')}
+    for it_ in range(4):
+        P = mocap.target_fk(T, M, hips); C = _com(T, P); need = np.zeros((len(M), 2))
+        for f in range(a, b):
+            need[f] = _to_hull(_support(T, P0, f), C[f, :2])
+        need = mocap.smooth(need, 4.0)
+        w = np.array([smooth(f, a, a + 15) * (1 - smooth(f, b - 15, b)) for f in range(len(M))])
+        add = need * w[:, None] / 0.75; tot += add
+        hips[:, :2] += add
+        hips[:, 2] -= 0.15 * np.linalg.norm(add, axis=1)          # knees bend a little as the hips go back
+        P = mocap.target_fk(T, M, hips)
+        for s_ in ('Left', 'Right'):
+            M = mocap.leg_ik(T, M, hips, s_, anks[s_], P); P = mocap.target_fk(T, M, hips)
+        worst = max(np.linalg.norm(_to_hull(_support(T, P0, f), _com(T, P[f:f + 1])[0, :2])) for f in range(a, b))
+        print('BALANCE pass', it_, 'hips moved max cm', round(float(np.linalg.norm(tot, axis=1).max()) * 100, 1), 'COM outside feet worst cm', round(worst * 100, 1), flush=True)
+        if worst < 0.005: break
+    return M, hips
+_ba, _bb = int(marks[0][1]) - 20, int(marks[4][0])
+resM.M, resM.hips = balance_hips(resM.T, resM.M, resM.hips, _ba, _bb)
 mom.animation_data.action = mocap.write_action(resM.T, resM.M, resM.hips, 1, 'mom_lean')
 MOM_END = Vector(resM.hips[-1][:2])
 
