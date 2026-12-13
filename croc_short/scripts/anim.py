@@ -1119,7 +1119,7 @@ def _measure_fit(frames):
             Tth = _BVH.FromPolygons(V, [pl for pl in PL if all(i in THIGHV[side] for i in pl)])
             hp = [V[i] for i in HANDONLY[side]] + [V[i] for i in FOREV[side][len(FOREV[side]) // 2:]]
             if side == 'Right': hp = hp + KW
-            a1, d1 = _need(Tth, hp) if f < _fa - 4 else (0.0, Vector())   # hand / keys / lower forearm vs her thigh (kneeling: done above)
+            a1, d1 = _need(Tth, hp, margin=0.008) if f < _fa - 4 else (0.0, Vector())   # hand / keys / lower forearm vs her thigh (kneeling: done above)
             a2, d2 = (_need(Tc_, [V[i] for i in HANDONLY[side]] + ([] if f in stab else KW), open_mesh=True) if Tc_ else (0.0, Vector()))   # fists stop ON the croc
             a2f, d2f = (_need(Tc_, [V[i] for i in FOREV[side]], open_mesh=True) if Tc_ else (0.0, Vector()))   # a forearm on it: lift the elbow off
             a, d = (a1, d1) if a1 >= a2 else (a2, d2)
@@ -1131,7 +1131,7 @@ def _measure_fit(frames):
                 if a4 > a: a, d = a4, d4
             if a > 0: W[side][f] = np.array(d * a)
             FITWHY[(side, f)] = ('thigh' if a1 >= a2 else 'croc', round(a1 * 1000), round(a2 * 1000))
-            a3, d3 = _need(Tt, [V[i] for i in FOREV[side]])
+            a3, d3 = _need(Tt, [V[i] for i in FOREV[side]], margin=0.006)
             FITWHY[(side, f)] = FITWHY.get((side, f), ()) + ('torso', round(a3 * 1000))             # forearm vs her torso: swing the elbow out to her SIDE (never behind her)
             if a3 > 0:
                 lat3 = (mom.matrix_world @ mom.pose.bones['RightUpLeg'].head) - (mom.matrix_world @ mom.pose.bones['LeftUpLeg'].head); lat3.z = 0; lat3.normalize()
@@ -1206,7 +1206,7 @@ def hold_pass(M, lean):
             Rw = np.array(Quaternion().slerp(Matrix(Rw.tolist()).to_quaternion(), w).to_matrix())
             for j in _desc(ihs): M[i, j] = Rw @ M[i, j]
             wr = np.array(Sp) + np.array(nS) * 0.006 - (M[i, ihs] @ Pl) + HCORR[side].get(f, np.zeros(3))
-            tg[side][i] = tg[side][i] * (1 - w) + wr * w + np.array([0, 0, 1.0]) * float(os.environ.get('REACHARC', '0.07')) * math.sin(math.pi * w)   # hand lifts off the thigh and arcs over to him (never slides through the leg)
+            tg[side][i] = tg[side][i] * (1 - w) + wr * w + np.array([0, 0, 1.0]) * float(os.environ.get('REACHARC', '0.10')) * math.sin(math.pi * math.sqrt(w))   # hand lifts off the thigh and arcs over to him (never slides through the leg)
             # elbows out to her sides and a little down: her arms go AROUND his head, never through it
             sh_ = P[i, T_.map[side + 'Arm']]; v_ = sh_ - np.array(kc); v_ = v_ - np.array(kfw) * v_.dot(np.array(kfw)); v_[2] = 0
             if np.linalg.norm(v_) > 1e-6: HPOLE[side][i] = (v_ / np.linalg.norm(v_) * float(os.environ.get('HPOLEK', '0.02')) + np.array([0, 0, -0.01])) * smooth(f, HOLD_R0 - 6, HOLD_R0 + 4)
@@ -1592,19 +1592,20 @@ if os.environ.get('OVLDBG'):
     sys.stdout.flush(); os._exit(0)
 # ------------------------------------------------------------------ keys drop: let go as her hand opens, fall (gravity), land flat on the mud
 def _drop_keys():
+    FREL = F_KDROP + 2        # the fingers open first (F_KDROP-1 .. +2), then the keys fall out of the open hand
     kc = keys.constraints[0]
-    sc.frame_set(F_KDROP - 1); pa = keys.matrix_world.translation.copy()
-    sc.frame_set(F_KDROP + 1); pb = keys.matrix_world.translation.copy()
-    sc.frame_set(F_KDROP); bpy.context.view_layer.update()
+    sc.frame_set(FREL - 1); pa = keys.matrix_world.translation.copy()
+    sc.frame_set(FREL + 1); pb = keys.matrix_world.translation.copy()
+    sc.frame_set(FREL); bpy.context.view_layer.update()
     Mw = keys.matrix_world.copy(); loc0, q0, s0 = Mw.decompose()
     B0 = keys.matrix_basis.copy()
-    kc.influence = 1.0; kc.keyframe_insert('influence', frame=F_KDROP - 1)
-    kc.influence = 0.0; kc.keyframe_insert('influence', frame=F_KDROP)
+    kc.influence = 1.0; kc.keyframe_insert('influence', frame=FREL - 1)
+    kc.influence = 0.0; kc.keyframe_insert('influence', frame=FREL)
     keys.rotation_mode = 'QUATERNION'
     def put(f, M_):
         keys.matrix_basis = M_
         keys.keyframe_insert('location', frame=f); keys.keyframe_insert('rotation_quaternion', frame=f); keys.keyframe_insert('scale', frame=f)
-    put(F_KDROP - 1, B0)
+    put(FREL - 1, B0)
     z_ax = (q0.to_matrix() @ Vector((0, 0, 1)))
     q_flat = (z_ax.rotation_difference(Vector((0, 0, 1 if z_ax.z >= 0 else -1))) @ q0)
     V_ = [v.co for v in keys.data.vertices]
@@ -1617,21 +1618,21 @@ def _drop_keys():
     for i in range(nf + 1):
         t = min(i / FPS, t_fall); u = t / t_fall if t_fall > 0 else 1.0
         z = loc0.z + v0.z * t - 0.5 * 9.81 * t * t
-        put(F_KDROP + i, Matrix.LocRotScale(Vector((loc0.x + v0.x * t, loc0.y + v0.y * t, max(z, zf))), q0.slerp(q_flat, u * u), s0))
+        put(FREL + i, Matrix.LocRotScale(Vector((loc0.x + v0.x * t, loc0.y + v0.y * t, max(z, zf))), q0.slerp(q_flat, u * u), s0))
     land = Vector((loc0.x + v0.x * t_fall, loc0.y + v0.y * t_fall, zf))
     vh = Vector((v0.x, v0.y, 0.0)); dskid = min(0.06, 0.04 * vh.length); dirh = vh.normalized() if vh.length > 1e-4 else Vector((1, 0, 0))
     for i in range(1, 7):                                          # a short skid on the mud, slowing to a stop
         d = dskid * (1 - (1 - i / 6) ** 2)
-        put(F_KDROP + nf + i, Matrix.LocRotScale(land + dirh * d, q_flat, s0))
+        put(FREL + nf + i, Matrix.LocRotScale(land + dirh * d, q_flat, s0))
     print('KEYS release v', tuple(round(x, 2) for x in v0), 'land at', tuple(round(v, 3) for v in land + dirh * dskid), flush=True)
     nf += 6
     for fc in keys.animation_data.action.fcurves:
         for kp in fc.keyframe_points:
-            kp.interpolation = 'CONSTANT' if kp.co[0] <= F_KDROP else 'LINEAR'
-    EVENTS['keys_land'] = (F_KDROP + nf - 6 - 1) / FPS; EVENTS['keys_release'] = (F_KDROP - 1) / FPS
+            kp.interpolation = 'CONSTANT' if kp.co[0] <= FREL else 'LINEAR'
+    EVENTS['keys_land'] = (FREL + nf - 6 - 1) / FPS; EVENTS['keys_release'] = (FREL - 1) / FPS
     json.dump(EVENTS, open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'events.json'), 'w'), indent=1)
-    print('KEYS dropped at f', F_KDROP, 'from z', round(loc0.z, 3), 'to', round(zf, 3), 'in', nf, 'frames', flush=True)
-    return F_KDROP + nf
+    print('KEYS dropped at f', FREL, 'from z', round(loc0.z, 3), 'to', round(zf, 3), 'in', nf, 'frames', flush=True)
+    return FREL + nf
 F_KLAND = _drop_keys()
 if os.environ.get('SAVE'):
     bpy.ops.wm.save_as_mainfile(filepath=os.environ['SAVE'])
