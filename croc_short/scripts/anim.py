@@ -527,7 +527,7 @@ rB.hips[:, 0] += _d.x; rB.hips[:, 1] += _d.y
 print('KID END', KID_END, 'shift', _d, 'front knee', _front, flush=True)
 for o in kidB_m: o.hide_render = False
 # getting up from the floor: the raw clip's hand/foot shake a little (jitter scan) - light gaussian smoothing, re-orthonormalised
-def _despike(Ma, thr=float(os.environ.get('DESPIKE', '3.0')), span=3):
+def _despike(Ma, thr=float(os.environ.get('DESPIKE', '5.0')), span=3):
     """mocap clean-up: a joint that jumps away and back within a few frames (a capture glitch) is replaced by the
     smooth turn between the frames around it. Only spikes change; real motion (steady speed) is kept."""
     from mathutils import Matrix as _Mx
@@ -536,7 +536,7 @@ def _despike(Ma, thr=float(os.environ.get('DESPIKE', '3.0')), span=3):
         v = np.array([math.degrees(Q[i][j].rotation_difference(Q[i + 1][j]).angle) for i in range(L_ - 1)])
         for i in range(span, L_ - span - 1):
             loc = np.median(np.r_[v[max(0, i - 8):i - 1], v[i + 2:i + 9]]) + 0.3
-            if v[i] > thr and v[i] > 4 * loc:
+            if v[i] > thr and v[i] > 5 * loc:
                 a_, b_ = i - span, i + span + 1
                 # only a real spike: the pose comes BACK (the ends agree better than the jump)
                 if math.degrees(Q[a_][j].rotation_difference(Q[b_][j]).angle) > v[i] * 1.5: continue

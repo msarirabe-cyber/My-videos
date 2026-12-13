@@ -272,16 +272,18 @@ class Sequence:
             if it.get('ease', 0) > 0 and it['hold'] > 0:
                 # ease into the hold: keep playing the real clip past `end`, slowing down to a stop over `ease`
                 # seconds (no dead stop); these frames come out of the hold time, so the total length is the same
-                K = max(2, int(round(it['ease'] * self.fps))); dt = (t[-1] - t[-2]) if len(t) > 1 else 1.0
-                ext = t[-1] + np.cumsum(dt * (1 - np.arange(1, K + 1) / K) ** 2)
-                t = np.concatenate([t, np.minimum(ext, len(b.local) - 1.001)])
+                # the last K0 frames are re-timed with an ease-out over 2*K0 frames: same end pose, same speed where
+                # it starts, zero speed where the hold starts (K0 frames come out of the hold, total length unchanged)
+                K0 = max(2, min(len(t) - 2, int(round(it['ease'] * self.fps / 2))))
+                ta, tb = t[-K0 - 1], t[-1]; x = np.arange(1, 2 * K0 + 1) / (2 * K0)
+                t = np.concatenate([t[:-K0], ta + (tb - ta) * (1 - (1 - x) ** 2)])
             i0 = np.floor(t).astype(int); i1 = np.minimum(i0 + 1, len(b.local) - 1)
             w = t - i0
             loc = slerp_mats(b.local[i0], b.local[i1], w[:, None])
             root = b.root_pos[i0] * (1 - w[:, None]) + b.root_pos[i1] * w[:, None]
             if it['hold'] > 0:
                 k = int(it['hold'] * self.fps)
-                if it.get('ease', 0) > 0: k = max(0, k - max(2, int(round(it['ease'] * self.fps))))
+                if it.get('ease', 0) > 0: k = max(0, k - max(2, int(round(it['ease'] * self.fps / 2))))
                 loc = np.concatenate([loc, np.repeat(loc[-1:], k, 0)])
                 root = np.concatenate([root, np.repeat(root[-1:], k, 0)])
             hips = b.idx['Hips']
