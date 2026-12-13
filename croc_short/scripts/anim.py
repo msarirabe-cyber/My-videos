@@ -785,11 +785,36 @@ def kid_plant(T, M, hips):
         print('KID plant', s_, 'stances locked', nl, 'max creep removed cm', round(float(np.linalg.norm((tg - an)[:, :2], axis=1).max()) * 100, 1), flush=True)
     return M
 rB.M = kid_plant(rB.T, rB.M, rB.hips)
+def kid_hands_down(T, M, hips):
+    """common sense (Zack D stance scan): getting up from all fours, a toddler keeps his hands pressed on the mud
+    until his weight is back over his feet - the clip lifts them while he still leans forward (he would tip over)."""
+    P = mocap.target_fk(T, M, hips); C = _com(T, P); n = len(M); M = M.copy()
+    lo = {s_: P[:, T.map[s_ + 'Hand'], 2] for s_ in ('Left', 'Right')}
+    end_ = min(n, int(1.6 * FPS))
+    mid = (P[:, T.map['LeftFoot'], :2] + P[:, T.map['RightFoot'], :2]) / 2
+    h0s = {s_: int(np.argmin(lo[s_][:end_])) for s_ in lo}          # each palm's firm push on the mud
+    h0 = max(h0s.values())
+    h1 = next((i for i in range(h0, n) if np.linalg.norm(C[i, :2] - mid[i]) < 0.05), h0)
+    print('KID hands: push frames', {k: v + fB for k, v in h0s.items()}, 'balanced at', h1 + fB, flush=True)
+    if h1 - h0 < 3: return M
+    R_ = 8                                                        # the hands come up over 8 frames once he is balanced
+    for s_ in ('Left', 'Right'):
+        tg = P[:, T.map[s_ + 'Hand']].copy(); hold = tg[h0].copy(); hold[2] = lo[s_][:end_].min() + 0.004   # palm pressed on the mud
+        for i in range(h0 - R_, min(n, h1 + R_)):
+            w = smooth(i, h0 - R_, h0) if i < h0 else (1.0 if i < h1 else 1 - smooth(i, h1, h1 + R_))
+            tg[i] = tg[i] * (1 - w) + hold * w
+        Mn = mocap.arm_ik(T, M, hips, s_, tg, P); a0 = h0 - R_; M[a0:h1 + R_] = Mn[a0:h1 + R_]; P = mocap.target_fk(T, M, hips)
+    print('KID hands kept on the mud', h0 + fB, '-', h1 + fB, flush=True)
+    return M
+rB.M = kid_hands_down(rB.T, rB.M, rB.hips)
 if os.environ.get('KIDDBG'):
     _P = mocap.target_fk(rB.T, rB.M, rB.hips)
     for s_ in ('Left', 'Right'):
         an = _P[:, rB.T.map[s_ + 'Foot']]
         print('KIDDBG', s_, [(i + fB, round(float(an[i, 0]), 3), round(float(an[i, 2]), 3)) for i in range(370 - fB, 400 - fB, 2)], flush=True)
+    _C = _com(rB.T, _P)
+    for i in range(310 - fB, 350 - fB, 3):
+        print('KIDDBG com', i + fB, np.round(_C[i, :2], 3).tolist(), 'hands z', [round(float(_P[i, rB.T.map[s_ + 'Hand'], 2]), 3) for s_ in ('Left', 'Right')], 'hips', np.round(rB.hips[i], 2).tolist(), flush=True)
     os._exit(0)
 rB.hips = floor_fix(kidB, kidB_m, rB.hips, fB, 'kidB')
 kidB.animation_data.action = mocap.write_action(rB.T, rB.M, rB.hips, fB, 'kidB_fix')
