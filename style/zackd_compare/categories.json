@@ -1,0 +1,466 @@
+{
+  "_about": "What each scan category checks, what Zack D Films does (from the stills in references/), how it is measured, and what to search on YouTube when it fails. Edit this file to tune the scan. 'always' categories are checked on every segment; the rest only where tags.json says the segment shows them.",
+  "categories": {
+    "opening": {
+      "name": "Opening (first 3 s)",
+      "always": false,
+      "auto_first_seconds": 3,
+      "refs": [
+        "trapeze_00_opening-frame0_face-closeup",
+        "croc_00_creature-behind_depth-of-field_hands-press-sand_daylight",
+        "emptypot_00_face-neutral-sad_hands-rest-on-table_pressure"
+      ],
+      "look_for": [
+        "Frame 0 is already a finished, lit, close shot of the main character's face or the key object. No black, no fade in, no empty set.",
+        "The danger or the hook is visible in frame 0 (croc behind the kid, man on the trapeze).",
+        "The camera is already moving on frame 0."
+      ],
+      "fail_signs": [
+        "empty or wide establishing frame first",
+        "fade from black",
+        "character still in T-pose or settling",
+        "camera static at start"
+      ],
+      "scripted": [
+        "first_frame_lum",
+        "camera_motion_start"
+      ],
+      "youtube": [
+        "how to hook viewers in the first second of a YouTube Short",
+        "first frame hook examples viral shorts",
+        "cold open technique short form video"
+      ]
+    },
+    "lighting": {
+      "name": "Lighting",
+      "always": true,
+      "refs": [
+        "trapeze_07_wide-establish_sunset-light",
+        "waterslide_02_lighting_color-shift_tube",
+        "goat_02_shout-face_arm-reach_daylight-farm",
+        "croc_03_croc-head-macro_scales-teeth-wet-eyes_water-bg_shallow-dof"
+      ],
+      "look_for": [
+        "Bright, warm sunlit look with soft shadows; faces never in murk.",
+        "A clear key light plus a rim or back light separating the subject from a blurred background.",
+        "Saturated but natural colour: blue sky and water, green foliage, warm skin.",
+        "Exposure stays steady from frame to frame (no flicker) unless the story changes the light (tube colour shift)."
+      ],
+      "fail_signs": [
+        "flat grey light",
+        "faces darker than the background",
+        "blown-out highlights on skin",
+        "noise or fireflies",
+        "light flickering between frames"
+      ],
+      "scripted": [
+        "lum_mean",
+        "contrast",
+        "saturation",
+        "clipped_highlights",
+        "crushed_shadows",
+        "noise",
+        "flicker"
+      ],
+      "youtube": [
+        "blender cycles sunlight character lighting tutorial",
+        "blender rim light three point lighting character",
+        "blender nishita sky hdri outdoor realistic lighting",
+        "blender reduce noise fireflies cycles render"
+      ]
+    },
+    "materials_skin": {
+      "name": "Materials and skin",
+      "always": true,
+      "refs": [
+        "emptypot_03_face-calm-neutral_closeup-portrait",
+        "croc_03_croc-head-macro_scales-teeth-wet-eyes_water-bg_shallow-dof",
+        "croc_02_croc-skin-material-closeup_thought-bubble_creature-holding-child",
+        "trapeze_03_face-peak-fear_hand-on-chain"
+      ],
+      "look_for": [
+        "Skin has subsurface scattering, pores and a light sheen; ears and fingers glow slightly in back light.",
+        "Eyes are wet with a catch light.",
+        "Clothes show weave, folds and creases where the body bends.",
+        "Animals have detailed wet scales/fur with specular highlights; metal, wood and water read as what they are."
+      ],
+      "fail_signs": [
+        "plastic or waxy skin",
+        "dead eyes with no catch light",
+        "clothes with no folds",
+        "stretched or missing textures",
+        "everything the same roughness"
+      ],
+      "scripted": [
+        "saturation",
+        "sharpness"
+      ],
+      "youtube": [
+        "blender realistic skin shader subsurface scattering tutorial",
+        "blender realistic eyes shader catch light",
+        "blender cloth wrinkles folds realistic clothing",
+        "blender realistic crocodile reptile skin scales material"
+      ]
+    },
+    "faces_expression": {
+      "name": "Faces and expressions",
+      "always": false,
+      "refs": [
+        "trapeze_03_face-peak-fear_hand-on-chain",
+        "trapeze_01_hands-grip-bar_hang_fear-face",
+        "goat_02_shout-face_arm-reach_daylight-farm",
+        "emptypot_05_holding-pot-two-hands_sad-face_foreground-wipe"
+      ],
+      "look_for": [
+        "EXPRESSIONS ON HIGH (owner's rule): every emotional beat is as strong and readable as Zack D's peaks. The main expression keys reach at least 0.8 (fear: browInnerUp + eyeWide + jawOpen; joy: mouthSmile + cheekSquint; sadness: browInnerUp + mouthFrown). A mild or half-strength face fails.",
+        "At an emotional peak the whole face acts: brows, eyelids, cheeks and mouth together (fear = brows up and in, eyes wide, mouth open).",
+        "Calm faces are relaxed and alive (slight asymmetry, blinks), not frozen.",
+        "Eyes look at something specific in the scene."
+      ],
+      "fail_signs": [
+        "expression at half strength or less on an emotional beat (main keys under 0.8)",
+        "only the mouth moves",
+        "dead stare",
+        "expression does not match the voice line",
+        "uncanny or creepy face",
+        "teeth or tongue through lips"
+      ],
+      "scripted": [
+        "blender:expression_strength"
+      ],
+      "youtube": [
+        "exaggerated facial expressions 3d animation push the pose",
+        "blender facial expression shape keys fear surprise",
+        "animating believable facial expressions 3d character",
+        "blender arkit face shape keys animation tutorial",
+        "how to animate eyes and blinks realistic"
+      ]
+    },
+    "hands_holding": {
+      "name": "Hands and holding",
+      "always": false,
+      "refs": [
+        "trapeze_01_hands-grip-bar_hang_fear-face",
+        "emptypot_01_macro-hands_pinch-grip_cupped-palm",
+        "emptypot_06_holding-pot-two-hands-under_proud-face_stance",
+        "trapeze_05_seated-swing_both-hands-grip_wide"
+      ],
+      "look_for": [
+        "Fingers wrap around the object and touch it; the thumb presses from the opposite side.",
+        "Small objects are pinched by thumb and finger tips; heavy objects rest in the palms with both hands underneath.",
+        "The wrist is straight or slightly bent, never bent back.",
+        "The grip carries the weight: a hanging body pulls the arms straight above the grip."
+      ],
+      "fail_signs": [
+        "object floats in front of open fingers",
+        "fingers through the object",
+        "claw hand",
+        "thumb on the same side as the fingers",
+        "wrist bent backwards"
+      ],
+      "scripted": [
+        "blender:holding"
+      ],
+      "youtube": [
+        "blender hand grip pose holding object tutorial",
+        "how to pose hands holding objects 3d animation",
+        "blender child of constraint pick up object animation",
+        "hand anatomy grip types power grip pinch grip reference"
+      ]
+    },
+    "pressure_contact": {
+      "name": "Pressure and contact",
+      "always": false,
+      "refs": [
+        "waterslide_01_body-pressure_hands-on-chest_tube",
+        "goat_01_body-sunk-in-soft-material_pressure-displacement",
+        "croc_00_creature-behind_depth-of-field_hands-press-sand_daylight",
+        "emptypot_00_face-neutral-sad_hands-rest-on-table_pressure"
+      ],
+      "look_for": [
+        "Where things touch, something gives: fingers splay and flatten on sand, a shirt bunches under pressing hands, a body sinks into soft ground.",
+        "Feet are flat and planted with weight on them; nothing hovers just above a surface.",
+        "Hands that rest on a table actually rest on it (0-3 mm)."
+      ],
+      "fail_signs": [
+        "hand hovering 1-3 cm above a surface",
+        "feet floating or sinking",
+        "feet sliding while planted",
+        "soft surfaces with no dent",
+        "clothes not reacting to a pressing hand"
+      ],
+      "scripted": [
+        "blender:pressure"
+      ],
+      "youtube": [
+        "blender hand pressing on surface deformation",
+        "blender soft body contact deformation corrective shape key",
+        "animation weight and contact feet planted tutorial",
+        "blender displace footprints in sand"
+      ]
+    },
+    "stance_balance": {
+      "name": "Stance and balance",
+      "always": true,
+      "refs": [
+        "emptypot_04_two-char-stance_weight-on-feet_contact-floor",
+        "waterslide_04_brace-stance_water-contact_topdown",
+        "croc_02_croc-skin-material-closeup_thought-bubble_creature-holding-child",
+        "emptypot_06_holding-pot-two-hands-under_proud-face_stance"
+      ],
+      "look_for": [
+        "The body's centre of mass sits over the feet (or over what supports it).",
+        "Weight shifts before a step; hips tilt toward the standing leg.",
+        "Carrying something heavy, the body leans back to counter it.",
+        "Bracing (slide, impact): knees bent, feet wide, arms out."
+      ],
+      "fail_signs": [
+        "leaning with no support",
+        "standing stiff and straight like a mannequin",
+        "weight on neither foot",
+        "carrying a heavy object with no lean"
+      ],
+      "scripted": [
+        "blender:stance"
+      ],
+      "youtube": [
+        "animation center of gravity balance tutorial",
+        "weight shift animation standing pose",
+        "contrapposto pose 3d character",
+        "how to animate carrying heavy object weight"
+      ]
+    },
+    "physics_motion": {
+      "name": "Physics",
+      "always": true,
+      "refs": [
+        "trapeze_02_hang_gravity_body-weight",
+        "waterslide_05_water-level_arm-in-water",
+        "croc_01_running-pose_arm-swing_contralateral_low-angle"
+      ],
+      "look_for": [
+        "Anything in the air falls with gravity (speeds up as it falls), then lands with a reaction.",
+        "Momentum carries through: a swing goes past the bottom and slows at the top; a run leans forward.",
+        "Follow-through: hair, clothes, loose parts settle after the body stops.",
+        "Nothing floats at rest or starts moving by itself."
+      ],
+      "fail_signs": [
+        "objects falling at constant speed",
+        "floating objects",
+        "instant stops and starts",
+        "no follow-through",
+        "hanging body not pulled straight by gravity"
+      ],
+      "scripted": [
+        "blender:physics",
+        "pop"
+      ],
+      "youtube": [
+        "12 principles of animation follow through overlapping action",
+        "animating gravity falling objects spacing",
+        "blender rigid body physics realistic falling",
+        "pendulum swing animation arcs timing"
+      ]
+    },
+    "body_pose_motion": {
+      "name": "Body pose and motion",
+      "always": true,
+      "refs": [
+        "croc_01_running-pose_arm-swing_contralateral_low-angle",
+        "goat_02_shout-face_arm-reach_daylight-farm",
+        "waterslide_06_brace-pose_reflection-water",
+        "emptypot_07_holding-weight-in-arms_sad-face_two-char"
+      ],
+      "look_for": [
+        "Poses read clearly in silhouette and match the voice line.",
+        "Running and walking use opposite arm and leg; elbows bend about 90 degrees when running.",
+        "Joints stay inside human limits; motion follows arcs.",
+        "Idle characters breathe and shift a little, they do not vibrate."
+      ],
+      "fail_signs": [
+        "same arm and leg forward",
+        "robotic straight-line motion",
+        "joints bent past their limit",
+        "pose doesn't match what the voice says",
+        "jitter"
+      ],
+      "scripted": [
+        "pop"
+      ],
+      "youtube": [
+        "running animation arm swing contralateral reference",
+        "silhouette clear pose 3d animation",
+        "blender mocap cleanup natural movement",
+        "body mechanics animation tutorial"
+      ]
+    },
+    "camera_framing_focus": {
+      "name": "Camera, framing and focus",
+      "always": true,
+      "refs": [
+        "trapeze_00_opening-frame0_face-closeup",
+        "trapeze_06_pov-down_legs",
+        "croc_00_creature-behind_depth-of-field_hands-press-sand_daylight",
+        "waterslide_04_brace-stance_water-contact_topdown"
+      ],
+      "look_for": [
+        "Mostly close and medium-close shots; faces fill a good part of the frame.",
+        "The subject is sharp and the background softly blurred (shallow depth of field).",
+        "Varied angles: low angle, POV down, top-down, occasional wide establishing shot.",
+        "The camera keeps moving (see style/REFERENCE_STYLE.md)."
+      ],
+      "fail_signs": [
+        "subject out of focus",
+        "everything equally sharp like a game render",
+        "camera too far away for long stretches",
+        "static camera",
+        "subject cut off at a joint"
+      ],
+      "scripted": [
+        "sharpness",
+        "camera_report"
+      ],
+      "youtube": [
+        "blender depth of field focus pull camera tutorial",
+        "cinematic close up shot composition vertical video",
+        "camera angles for storytelling low angle pov",
+        "blender camera animation handheld cinematic"
+      ]
+    },
+    "composition_clarity": {
+      "name": "Composition",
+      "always": true,
+      "refs": [
+        "croc_03_croc-head-macro_scales-teeth-wet-eyes_water-bg_shallow-dof",
+        "emptypot_05_holding-pot-two-hands_sad-face_foreground-wipe",
+        "trapeze_07_wide-establish_sunset-light"
+      ],
+      "look_for": [
+        "One clear subject, centred left-right, eyes in the upper middle of the frame.",
+        "Uncluttered, blurred background; foreground objects sometimes frame or wipe across the shot.",
+        "The important action is never in the bottom 25% (subtitles live there)."
+      ],
+      "fail_signs": [
+        "two things fighting for attention",
+        "subject in a corner",
+        "key action hidden behind subtitles",
+        "busy sharp background"
+      ],
+      "scripted": [
+        "centroid"
+      ],
+      "youtube": [
+        "vertical video composition 9:16 framing tips",
+        "visual hierarchy single subject film composition",
+        "foreground framing technique cinematography"
+      ]
+    },
+    "no_motion_blur": {
+      "name": "No motion blur (owner's rule)",
+      "always": true,
+      "refs": [
+        "trapeze_04_topdown_feet-dangle_REFUSE-motionblur"
+      ],
+      "look_for": [
+        "Every frame is crisp, even in fast camera moves. Zack D does use motion blur (see the REFUSE still); we do not."
+      ],
+      "fail_signs": [
+        "smeared frames in fast moves",
+        "render motion blur switched on",
+        "directional streaks"
+      ],
+      "scripted": [
+        "blur_drop",
+        "blender:render"
+      ],
+      "youtube": [
+        "blender turn off motion blur render settings",
+        "fast camera move without motion blur crisp"
+      ],
+      "research": false,
+      "fix": "Render Properties > Motion Blur OFF (scene.render.use_motion_blur = False); for fast moves shorten the move or add frames, never blur."
+    },
+    "no_intersections": {
+      "name": "Nothing passing through anything",
+      "always": true,
+      "refs": [
+        "emptypot_06_holding-pot-two-hands-under_proud-face_stance",
+        "trapeze_05_seated-swing_both-hands-grip_wide"
+      ],
+      "look_for": [
+        "Hands, bodies, clothes and props touch but never pass into each other.",
+        "Seated characters sit on the seat; nobody walks through anybody."
+      ],
+      "fail_signs": [
+        "fingers inside an object",
+        "arm through the body or clothes",
+        "head through a roof",
+        "feet in the floor"
+      ],
+      "scripted": [
+        "blender:holding_penetration",
+        "blender:feet_sinking"
+      ],
+      "youtube": [
+        "blender fix clipping clothes through body",
+        "blender collision detection animation hands objects",
+        "blender shrinkwrap constraint prevent intersection"
+      ]
+    },
+    "water_fluids": {
+      "name": "Water and fluids",
+      "always": false,
+      "refs": [
+        "waterslide_03_water_hands-pressing_face",
+        "waterslide_05_water-level_arm-in-water",
+        "waterslide_06_brace-pose_reflection-water",
+        "croc_03_croc-head-macro_scales-teeth-wet-eyes_water-bg_shallow-dof"
+      ],
+      "look_for": [
+        "Water reacts to bodies: ripples, splashes and a wet line where it meets skin.",
+        "A visible water line on limbs; refraction below the surface; reflections on top.",
+        "Wet skin and hair look darker and shinier."
+      ],
+      "fail_signs": [
+        "body enters water with no splash or ripple",
+        "water surface frozen",
+        "no water line",
+        "dry look after getting wet"
+      ],
+      "scripted": [],
+      "youtube": [
+        "blender realistic water splash character interaction",
+        "blender dynamic paint ripples water surface",
+        "blender ocean modifier realistic water tutorial",
+        "blender wet skin shader"
+      ]
+    },
+    "animals_creatures": {
+      "name": "Animals and creatures",
+      "always": false,
+      "refs": [
+        "croc_03_croc-head-macro_scales-teeth-wet-eyes_water-bg_shallow-dof",
+        "croc_00_creature-behind_depth-of-field_hands-press-sand_daylight",
+        "goat_00_animal-contact_body-lying-on-ground_daylight"
+      ],
+      "look_for": [
+        "Real-world size next to the people; anatomy and gait of the real animal.",
+        "Detailed skin/fur, wet eyes, teeth; the animal touches the ground with its weight.",
+        "Moves the way the real animal moves (a croc's belly drags, legs splay)."
+      ],
+      "fail_signs": [
+        "wrong scale",
+        "sliding animal",
+        "toy-like material",
+        "animal floating above ground",
+        "gait of a different animal"
+      ],
+      "scripted": [],
+      "youtube": [
+        "how crocodiles walk and move real footage",
+        "blender animal walk cycle realistic quadruped",
+        "blender animal fur scales realistic render"
+      ]
+    }
+  }
+}
