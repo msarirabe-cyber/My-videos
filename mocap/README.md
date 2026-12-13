@@ -231,3 +231,133 @@ No CMU clip exists for **clapping**, **sitting cross-legged** or **raising one f
 are posed by hand following CLAUDE.md section 10 (allowed by section 3 when no clip fits).
 
 `mocap.py` now also runs on Blender 4.4+ / 5.x (layered actions: `fcurve_ensure_for_datablock`).
+
+## Added clips (Dec 13, 2026 - moves our Shorts use most)
+65 more CMU clips, same license and credit line as the rest. Each was retargeted onto Cool Man, run through
+`mocap.check`, and rendered: contact sheets in `test_renders/new_clips/` (4 stills per clip), full check results in
+`test_renders/new_clips/report.json`. Foot slide after planting was 0.0 cm on every clip.
+Notes list what the checker flagged - read them before using a clip.
+
+**No free door or hug mocap exists in CMU.** For a door: `reach_forward` to the handle, then `push_high`/`push_heavy` (push it open)
+or `pull_person` (pull it open), with the hand parented to the handle. For a hug: `comfort_shoulders` is the closest (both hands on
+the other person's shoulders). Real door/hug mocap is only in paid packs (see the PR).
+
+**push / pull (doors, carts, heavy things, people)**
+
+| clip | CMU | length | what it is | notes |
+|---|---|---|---|---|
+| `push_heavy` | 81_05 | 11.4s | push heavy object | push a big object / stuck door with both hands - lean in |
+| `push_heavy_box` | 81_06 | 10.6s | push heavy box | two-hand push low (box / cart / car) |
+| `push_heavy_2` | 82_06 | 9.1s | Pushing on heavy object | second push - good for shoving a door open; arm/body overlap up to 5 cm (r_shin x l_foot) - run fix/check and frame around it |
+| `push_high` | 81_10 | 14.9s | push object that is high in air | two-hand push at chest/head height (door / wall) |
+| `drag_heavy_2` | 81_08 | 11.5s | drag heavy object | walk backwards dragging something heavy |
+| `pull_person` | 18_03 | 4.9s | A pulls B; B resists (2 subjects - subject A) | pulls something/someone toward himself - use for pulling a door open |
+| `pull_by_elbow` | 18_05 | 3.7s | A pulls B by the elbow; B resists (2 subjects - subject A) | one-hand pull at elbow height |
+| `resist_pull` | 19_03 | 4.9s | A pulls B; B resists (2 subjects - subject B) | leans back being pulled (partner of pull_person) |
+| `pull_up_person` | 22_01 | 6.5s | B sits; A pulls up B (2 subjects - subject A) | reaches down and pulls someone up from a seat |
+
+**reach / grab**
+
+| clip | CMU | length | what it is | notes |
+|---|---|---|---|---|
+| `reach_forward` | 15_06 | 30.0s | lean forward; reach for | lean in and reach for something (door handle / shelf) |
+| `reach_tiptoe` | 15_07 | 40.0s | lean forward; tiptoe; reach for | reach up high on tiptoes (top shelf) |
+| `reach_left` | 144_22 | 27.8s | Reach_Left001 | reach out to the left; checker flags knee past straight on 101 frames - check legs per shot (or mask legs with an idle) |
+| `reach_right` | 144_24 | 39.2s | Reach_Right | reach out to the right; checker flags knee past straight on 57 frames - check legs per shot (or mask legs with an idle) |
+
+**pick up / carry**
+
+| clip | CMU | length | what it is | notes |
+|---|---|---|---|---|
+| `pick_up_floor` | 115_06 | 3.0s | Picking box up; bending knees | squat with bent knees and lift a box from the floor |
+| `pick_up_bend` | 115_01 | 3.9s | Pick up box; bend from waist | bend from the waist to lift a box |
+| `pick_up_small` | 111_17 | 4.7s | Pick up | bend and pick up a small object; checker flags knee past straight on 26 frames - check legs per shot (or mask legs with an idle) |
+| `pick_up_laundry` | 143_13 | 4.9s | Walk and Pick up Laundry Basket | walk up and lift a basket with both hands |
+| `pick_up_toolbox` | 143_10 | 4.8s | Walk And Pick up Tool Box | walk up and pick up a box by its handle |
+| `pick_up_carry_back` | 69_69 | 6.7s | walk forward and pick up object; carry back object | walk over pick up and carry it back; arm/body overlap up to 7 cm (l_hand x l_thigh) - hand near thigh while carrying |
+| `carry_suitcase` | 70_03 | 15.5s | carry 19.5lb suitcase | walk carrying a heavy suitcase in one hand |
+| `carry_suitcase_light` | 70_01 | 6.0s | carry 5.5lb suitcase | walk carrying a light bag in one hand; arm/body overlap up to 5 cm (l_shin x r_shin) - run fix/check and frame around it |
+| `walk_carry` | 111_36 | 12.2s | Walk and carry | walk carrying something in front with both arms |
+
+**throw / catch**
+
+| clip | CMU | length | what it is | notes |
+|---|---|---|---|---|
+| `throw` | 111_33 | 17.3s | Throwing | overhand throw |
+| `throw_2` | 113_24 | 9.2s | Throw | throw |
+| `catch_throw` | 143_20 | 5.4s | Catch And Throw | catch then throw back; checker flags knee past straight on 1 frames - check legs per shot (or mask legs with an idle) |
+| `catch_keys` | 23_22 | 1.5s | walk; B catches keys thrown by A (2 subjects - subject B) | walk and catch small object |
+
+**fight**
+
+| clip | CMU | length | what it is | notes |
+|---|---|---|---|---|
+| `punch` | 143_23 | 6.8s | Punching | punches; arm/body overlap up to 10 cm (r_forearm x torso) - run fix/check and frame around it |
+| `kick` | 143_24 | 8.4s | Kicking | kicks |
+| `punch_kick` | 141_14 | 4.8s | Punch and Kick | punch then kick; checker flags knee past straight on 37 frames - check legs per shot (or mask legs with an idle); arm/body overlap up to 5 cm (r_shin x l_foot) - run fix/check and frame around it |
+| `threaten_stool` | 22_20 | 3.1s | violence - A picks up high stool; threatens to strike B (2 subjects - subject A) | grabs a stool and raises it (no hitting); arm/body overlap up to 7 cm (r_forearm x torso) - run fix/check and frame around it |
+
+**duck**
+
+| clip | CMU | length | what it is | notes |
+|---|---|---|---|---|
+| `duck` | 139_09 | 8.2s | Ducking | ducks down fast; arm/body overlap up to 13 cm (r_hand x torso) - run fix/check and frame around it |
+
+**floor (crawl, lie, get up)**
+
+| clip | CMU | length | what it is | notes |
+|---|---|---|---|---|
+| `crawl` | 111_03 | 12.7s | Crawling | crawl on hands and knees (vents / under things); checker flags knee past straight on 11 frames - check legs per shot (or mask legs with an idle) |
+| `roll_over` | 111_21 | 19.0s | Roll over | lying on the floor and rolling over; arm/body overlap up to 12 cm (l_forearm x torso) - run fix/check and frame around it |
+| `lay_down_get_up` | 114_11 | 29.0s | Laying down and getting up | lie down on the floor then get up; checker flags knee past straight on 43 frames - check legs per shot (or mask legs with an idle) |
+| `get_up_from_back` | 140_08 | 7.5s | Get Up From Ground Laying on Back | starts lying on back; checker flags knee past straight on 3 frames - check legs per shot (or mask legs with an idle) |
+| `get_up_from_side` | 140_03 | 8.5s | Get Up Laying on Side | starts lying on side; arm/body overlap up to 9 cm (l_forearm x torso) - run fix/check and frame around it |
+
+**walk styles (hurt, sneaky, crouched)**
+
+| clip | CMU | length | what it is | notes |
+|---|---|---|---|---|
+| `limp` | 91_16 | 15.8s | Limp | limping walk |
+| `walk_hurt_stomach` | 91_26 | 17.4s | HurtStomachWalk | walks holding the stomach; arm/body overlap up to 15 cm (l_forearm x torso) - hand on stomach is meant |
+| `walk_wounded` | 139_19 | 8.3s | Walk Wounded Leg | wounded leg walk; arm/body overlap up to 13 cm (r_forearm x r_thigh) - hands on thighs are meant |
+| `walk_crouched` | 136_09 | 9.4s | Walk Crouched | crouched walk (sneaking low) |
+| `walk_back_crouched` | 136_11 | 12.0s | Walk Backwards Crouched | backs away crouched |
+| `sneak_sideways` | 139_14 | 8.3s | Sneak Sideways | sneak sideways along a wall |
+| `sneaking` | 139_29 | 17.5s | Sneaking | sneaking |
+| `run_to_sneak` | 139_11 | 2.7s | Run To Sneak | runs then slows into a sneak |
+
+**emotion**
+
+| clip | CMU | length | what it is | notes |
+|---|---|---|---|---|
+| `mope` | 111_14 | 10.7s | Mope | sad mope; checker flags knee past straight on 6 frames - check legs per shot (or mask legs with an idle) |
+
+**everyday actions**
+
+| clip | CMU | length | what it is | notes |
+|---|---|---|---|---|
+| `sweep` | 143_28 | 5.4s | Sweeping; Push Broom | push broom; arm/body overlap up to 5 cm (l_shin x r_shin) - run fix/check and frame around it |
+| `wash_window` | 143_26 | 5.3s | Washing Window | wipes a window |
+| `hammer` | 62_07 | 9.3s | hammering a nail | hammering |
+| `pull_nail` | 62_09 | 9.5s | pulling a nail | pulls with both hands |
+| `open_box` | 62_19 | 5.5s | opening a box | opens a box on a table |
+| `umbrella` | 62_14 | 5.6s | opening umbrella | opens an umbrella |
+| `drink_soda` | 13_09 | 9.2s | drink soda | drink from a can/bottle |
+| `eat_sandwich` | 79_15 | 7.3s | eating a sandwich | eats from the hand |
+| `brush_teeth` | 79_81 | 7.8s | brushing teeth | checker flags knee past straight on 235 frames - check legs per shot (or mask legs with an idle) |
+| `dial_phone` | 79_37 | 5.0s | dialing phone |  |
+| `put_on_hat` | 80_22 | 8.8s | putting on a hat | checker flags knee past straight on 50 frames - check legs per shot (or mask legs with an idle); arm/body overlap up to 9 cm (l_hand x torso) - run fix/check and frame around it |
+| `swim` | 79_02 | 6.5s | swimming | swimming strokes (actor upright - check orientation) |
+| `push_swing` | 79_30 | 6.7s | pushing a swing | pushes forward with both hands repeatedly |
+
+**with another person**
+
+| clip | CMU | length | what it is | notes |
+|---|---|---|---|---|
+| `comfort_shoulders` | 22_05 | 4.4s | A comforts B; puts both hands on B's shoulders (2 subjects - subject A) | both hands on someone's shoulders (closest CMU has to a hug); arm/body overlap up to 7 cm (r_forearm x head) - run fix/check and frame around it |
+| `comfort_one_hand` | 22_07 | 2.5s | A comforts B; puts one hand on B's shoulder (2 subjects - subject A) | one hand on someone's shoulder |
+| `link_arms_walk` | 20_02 | 1.9s | link arms; walk (2 subjects - subject A) | walking arm in arm |
+| `walk_handshake` | 18_01 | 2.5s | walk; shake hands (2 subjects - subject A) | walk up and shake hands |
+| `talk_gestures` | 18_08 | 17.4s | conversation - explain with hand gestures (2 subjects - subject A) | explaining with hands |
+| `scramble_seat` | 18_13 | 3.9s | run; scramble for last seat (2 subjects - subject A) | runs and grabs a seat |
+| `stare_down` | 22_18 | 4.5s | A stares down B; leans with hands on high stool (2 subjects - subject A) | leans on hands and stares |
