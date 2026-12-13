@@ -278,7 +278,7 @@ kidA.animation_data.action = None; kidA.rotation_mode = 'QUATERNION'
 for pb in _KB: pb.rotation_mode = 'QUATERNION'; pb.rotation_quaternion = (1, 0, 0, 0); pb.location = (0, 0, 0); pb.scale = (1, 1, 1)
 kidA.matrix_world = _FR0; bpy.context.view_layer.update()
 _SC = _FR0.to_scale()[0]
-_WAIST_B = _SPN[1]                                  # waist = top of the lowest spine bone (mid-belly): the jaws close here
+_WAIST_B = 'Hips' if 'Hips' in _KB else _SPN[0]                                  # waist = top of the lowest spine bone (mid-belly): the jaws close here
 _FRONT_L = _fwd0.copy()
 # bite spot on the snout, in the head bone's frame (constant): across the jaws a hand-width behind the narrow tip
 sc.frame_set(1); bpy.context.view_layer.update()
@@ -321,7 +321,7 @@ def _aim(pb, d_world):
     Rb = pb.matrix.to_3x3().normalized()
     dq = (Rb.inverted() @ Ra @ Rb).to_quaternion(); dq.normalize()                   # same turn in the bone's own frame
     pb.rotation_quaternion = (pb.rotation_quaternion @ dq).normalized()
-_DROOP = [math.radians(a_) for a_ in (0, 0, 50, 65, 45, 45, 45)]   # below horizontal, per spine bone: pelvis side rises to the jaw, chest droops, neck/head lift (he looks up)
+_DROOP = [math.radians(a_) for a_ in (0, 40, 60, 70, 50, 50, 50)]   # below horizontal, per spine bone: pelvis side rises to the jaw, chest droops, neck/head lift (he looks up)
 _KEYB = ['Hips'] + _SPN + [s_ + b_ for s_ in ('Left', 'Right') for b_ in ('UpLeg', 'Leg', 'Foot', 'Arm', 'ForeArm', 'Hand', 'Shoulder')]
 _KEYB = [b_ for b_ in _KEYB if b_ in _KB]
 _BASE = []
@@ -329,7 +329,7 @@ for f in range(1, _NB + 1):
     i = f - 1; sc.frame_set(f)
     H = Vector(_HS[i]); X = Vector(_XS[i]); Dn = Vector((0, 0, -1))
     # object: body horizontal across the jaws, belly down: rest up (z) -> H, rest front -> down
-    _tl = math.radians(20); Up_ = (H * math.cos(_tl) + Vector((0, 0, 1)) * math.sin(_tl)).normalized(); Fr_ = (Dn * math.cos(_tl) + H * math.sin(_tl)).normalized()
+    _tl = math.radians(8); Up_ = (H * math.cos(_tl) + Vector((0, 0, 1)) * math.sin(_tl)).normalized(); Fr_ = (Dn * math.cos(_tl) + H * math.sin(_tl)).normalized()
     Rk = Matrix((Up_, Fr_, Up_.cross(Fr_))).transposed() @ Matrix((Vector((0, 0, 1)), _FRONT_L, Vector((0, 0, 1)).cross(_FRONT_L))).transposed().inverted()   # pelvis tilted down to the legs' side
     Rk = Rk.to_quaternion().to_matrix()
     loc = Vector(_PB[i]) - Rk @ (_KB[_WAIST_B].bone.head_local * _SC)
@@ -399,10 +399,9 @@ def _bite_fit():
         C = _pts(cm_); Kp_ = _pts(kidA_m[0]); _nr = np.linalg.norm(Kp_ - _PB[f - 1], axis=1) < 0.14
         KT = _BT.FromPolygons([Vector(c) for c in Kp_], [p for p in kpol_ if _nr[p[0]]])     # his waist/belly/back: what the teeth hold
         H = np.array(croc.matrix_world @ B['ago'].head); Rw0 = (croc.matrix_world @ B['ago'].matrix).to_3x3().normalized()
-        def _lowC(j):
+        def _lowC(j):                        # the REAL deformed croc mesh with the jaw at j
             B['ago'].rotation_quaternion = Quaternion().slerp(jaw_open_q, min(1.0, max(0.0, j))); bpy.context.view_layer.update()
-            D = np.array((croc.matrix_world @ B['ago'].matrix).to_3x3().normalized() @ Rw0.inverted())
-            return (C - H) @ D.T + H
+            return _pts(cm_)
         def _hit(Cx, pols, dz):
             return len(KT.overlap(_BT.FromPolygons([Vector(c) for c in Cx - U * dz], pols))) > 0
         def _rest(Cl):
@@ -413,11 +412,11 @@ def _bite_fit():
                 if _hit(Cl, pl_, m_): lo = m_
                 else: hi = m_
             return hi
-        jl, jh = 0.0, 1.0; dz = _rest(_lowC(1.0))
-        if _hit(C, pu_, dz): print('BITE: open jaw still touches him at f', f, flush=True)
+        jl, jh = 0.0, 1.0; Cj = _lowC(1.0); dz = _rest(Cj)
+        if _hit(Cj, pu_, dz): print('BITE: open jaw still touches him at f', f, flush=True)
         for _ in range(8):
-            jm_ = (jl + jh) / 2; dzm_ = _rest(_lowC(jm_))
-            if _hit(C, pu_, dzm_): jl = jm_
+            jm_ = (jl + jh) / 2; Cj = _lowC(jm_); dzm_ = _rest(Cj)
+            if _hit(Cj, pu_, dzm_): jl = jm_
             else: jh = jm_; dz = dzm_
         B['ago'].rotation_quaternion = q0; bpy.context.view_layer.update()
         DZ[f] = dz + 0.001; JJ[f] = jh
