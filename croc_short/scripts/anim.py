@@ -813,6 +813,10 @@ for eb in ('eye.L', 'eye.R'):
 # head: baked per frame - turn 60 % of the way to the (lagged) target, never more than 35 deg past the mocap, roll kept LEVEL
 from mathutils import Quaternion as _Q
 NECKC = [mom.pose.bones[n] for n in ('Neck', 'neck02', 'neck03', 'Head') if n in mom.pose.bones]   # the turn is shared by the whole neck (rig limits per bone)
+# Rocketbox: the shoulders hang off 'Neck' - turning it would swing both arms (hands off the keys / the kid). Head bones above the shoulders only.
+_armpar = {mom.pose.bones[b].parent.name for b in ('LeftShoulder', 'RightShoulder') if b in mom.pose.bones and mom.pose.bones[b].parent}
+NECKC = [pb for pb in NECKC if pb.name not in _armpar and not any(c.name in ('LeftShoulder', 'RightShoulder') for c in pb.children_recursive)]
+print('GAZE neck bones', [pb.name for pb in NECKC], flush=True)
 for pb in NECKC: pb.rotation_mode = 'QUATERNION'
 pbH = NECKC[-1]
 BAKE = []
