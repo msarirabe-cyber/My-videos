@@ -443,6 +443,24 @@ def true_kneel(T, M, hips, marks):
                 Rf = mocap.swing(cur[None], want[None])[0]; M[f, ia] = Rf @ M[f, ia]; M[f, toe_i] = Rf @ M[f, toe_i]
             P[f] = mocap.target_fk(T, M[f:f + 1], hips[f:f + 1])[0]
     print('KNEEL back leg', back, 'one knee', k_st, k_dn, 'both knees + sit back', k2, k2e, 'drop', DROP, flush=True)
+    # common sense (owner's stills): once the back knee is down it STAYS on the mud - she leans in to the kid from the
+    # waist, her hips never rise or slide forward off the knee (the clip's lean-in would lift the knee 12 cm)
+    ib_u, ib_k, ib_a = T.map[back + 'UpLeg'], T.map[back + 'Leg'], T.map[back + 'Foot']
+    K0 = P[k_dn, ib_k].copy(); A0 = P[k_dn, ib_a].copy(); Lk = float(np.linalg.norm(P[k_dn, ib_u] - K0)); moved = 0.0
+    tgF = P[:, T.map[front + 'Foot']].copy()
+    for f in range(k_dn, n):
+        up = P[f, ib_u]; d = float(np.linalg.norm(up - K0))
+        w = smooth(f, k_dn, k_dn + 4); dv = (K0 + (up - K0) * (Lk / d) - up) * w   # her hip pivots round the knee on the mud
+        hips[f] = hips[f] + dv; moved = max(moved, float(np.linalg.norm(dv)))
+        P[f] = mocap.target_fk(T, M[f:f + 1], hips[f:f + 1])[0]
+        up = P[f, ib_u]
+        _leg(f, back, A0 * w + P[f, ib_a] * (1 - w), K0 + (K0 - (up + A0) / 2) * 2.0)            # knee and tucked foot stay put
+        P[f] = mocap.target_fk(T, M[f:f + 1], hips[f:f + 1])[0]
+        kf = P[f, T.map[front + 'Leg']]; uf = P[f, T.map[front + 'UpLeg']]
+        _leg(f, front, tgF[f], kf + (kf - (uf + tgF[f]) / 2) * 2.0)                        # front sole stays where it stands
+        P[f] = mocap.target_fk(T, M[f:f + 1], hips[f:f + 1])[0]
+    print('KNEEL knee stays down: hips moved max cm', round(moved * 100, 1), 'back knee z', round(float(P[k_dn:, ib_k, 2].min()), 3), '-', round(float(P[k_dn:, ib_k, 2].max()), 3),
+          'knee drift cm', round(float(np.linalg.norm(P[k_dn:, ib_k] - K0, axis=1).max()) * 100, 1), 'front foot drift cm', round(float(np.linalg.norm(P[k_dn:, T.map[front + 'Foot']] - tgF[k_dn:], axis=1).max()) * 100, 1), flush=True)
     if os.environ.get('KNDBG'):
         for f in range(k_st - 4, n, 8):
             print('KNDBG', f, 'hipz', round(float(hips[f, 2]), 3), 'backknee z', round(float(P[f, T.map[back + 'Leg'], 2]), 3),
@@ -1790,25 +1808,27 @@ write_mom(M2)
 #      pushing off), it is lifted just clear of the mud; it touches only once it has stopped (measured on the mesh)
 _FGS = {sd: [i for i, n in _dom.items() if n.startswith(sd + 'Foot') or n.startswith(sd + 'ToeBase')] for sd in ('Left', 'Right')}
 _SKF = list(range(1, _ba + 1)) + list(range(_bb - 10, int(marks[5][0]) + int(1.1 * FPS) + 1))
+def _foot_pts(f):
+    sc.frame_set(f); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
+    e = MOM_BODY.evaluated_get(dg); m = e.to_mesh(); mw = MOM_BODY.matrix_world
+    out = {sd: np.array([tuple(mw @ m.vertices[j].co) for j in ids]) for sd, ids in _FGS.items()}; e.to_mesh_clear(); return out
 for _it in range(3):
-    _Pk = mocap.target_fk(T_, M2, resM.hips); lift = {sd: np.zeros(len(M2)) for sd in _FGS}
+    _Pk = mocap.target_fk(T_, M2, resM.hips); lift = {sd: np.zeros(len(M2)) for sd in _FGS}; prev = None; skids = []
     for f in _SKF:
-        i = f - 1
-        if i < 1 or i >= len(M2) - 1: continue
-        sc.frame_set(f); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
-        e = MOM_BODY.evaluated_get(dg); m = e.to_mesh(); mw = MOM_BODY.matrix_world
-        for sd, ids in _FGS.items():
-            an_ = _Pk[:, T_.map[sd + 'Foot']]; v_ = np.linalg.norm(an_[i + 1, :2] - an_[i - 1, :2]) / 2 * FPS
-            if v_ < 0.9: continue
-            z = min((mw @ m.vertices[j].co).z for j in ids)
-            if z < 0.012: lift[sd][i] = 0.013 - z
-        e.to_mesh_clear()
-    n_ = {sd: int((lift[sd] > 0).sum()) for sd in lift}
-    print('SKID pass', _it, 'fast foot frames touching the mud', n_, flush=True)
-    if not any(n_.values()): break
+        cur = _foot_pts(f)
+        if prev is not None and prev[0] == f - 1:
+            for sd in _FGS:
+                on0, on1 = prev[1][sd][:, 2] < 0.01, cur[sd][:, 2] < 0.01; both = on0 & on1
+                if not both.any(): continue
+                mv = float(np.median(np.linalg.norm(cur[sd][both, :2] - prev[1][sd][both, :2], axis=1)))
+                if mv > 0.015:                                    # this skin slid along the mud: lift the foot clear on this frame
+                    lift[sd][f - 1] = max(lift[sd][f - 1], 0.012 - float(cur[sd][:, 2].min())); skids.append((sd[0], f, round(mv * 100, 1)))
+        prev = (f, cur)
+    print('SKID pass', _it, 'skin sliding on the mud (side, frame, cm)', skids, flush=True)
+    if not skids: break
     for sd in lift:
         if not lift[sd].any(): continue
-        sm = np.maximum.reduce([np.roll(lift[sd], k) * (1 - abs(k) / 3) for k in (-2, -1, 0, 1, 2)])   # eased, never a pop
+        sm = np.maximum.reduce([np.roll(lift[sd], k) * (1 - abs(k) / 2) for k in (-1, 0, 1)])   # eased over a frame each side
         tg = _Pk[:, T_.map[sd + 'Foot']].copy(); tg[:, 2] += sm
         Mn = leg_ik_fwd(T_, M2, resM.hips, sd, tg, _Pk); msk = sm > 0; M2[msk] = Mn[msk]
     write_mom(M2)
@@ -2240,7 +2260,8 @@ def _drop_keys():
     _ax = (_h1 - _h0).normalized(); _off = loc0 - _h0; _off -= _ax * _off.dot(_ax)
     # which way out of the open hand? measured: try pushes and keep the first whose fall (next 3 frames) touches no part of her
     _MB = {}
-    for k_ in range(1, 21):
+    _LATE = list(range(24, N - FREL + 1, 6)) + [N - FREL]
+    for k_ in list(range(1, 21)) + _LATE:
         sc.frame_set(FREL + k_); dg_ = bpy.context.evaluated_depsgraph_get(); e_ = MOM_BODY.evaluated_get(dg_); m_ = e_.to_mesh()
         _MB[k_] = _BVH.FromPolygons([MOM_BODY.matrix_world @ v.co for v in m_.vertices], [list(pl.vertices) for pl in m_.polygons]); e_.to_mesh_clear()
     sc.frame_set(FREL); bpy.context.view_layer.update()
@@ -2251,6 +2272,10 @@ def _drop_keys():
             if L_.z < zf: L_ = Vector((L_.x, L_.y, zf))
             Mk_ = Matrix.LocRotScale(L_, q0, s0)
             if _MB[k_].overlap(_BVH.FromPolygons([Mk_ @ c for c in _KV], _KP)): return True
+        h_ = max(loc0.z - zf, 0.0); t_ = (vv.z + math.sqrt(vv.z * vv.z + 2 * 9.81 * h_)) / 9.81; L_ = Vector((loc0.x + vv.x * t_, loc0.y + vv.y * t_, zf))   # where they come to rest
+        Mk_ = Matrix.LocRotScale(L_, q_flat, s0); KT_ = _BVH.FromPolygons([Mk_ @ c for c in _KV], _KP)
+        for k_ in _LATE:                                          # where they lie, for the rest of the video: never under her knee / toes
+            if _MB[k_].overlap(KT_): return True
         return False
     _pref = _off.normalized() if _off.length > 1e-4 else Vector((1, 0, 0))
     _cands = [Vector((math.cos(a_), math.sin(a_), 0.0)) for a_ in np.linspace(0, 2 * math.pi, 12, endpoint=False)]
