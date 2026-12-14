@@ -75,3 +75,9 @@ Dec 13 evening (video):
 - One continuous camera in g_render.py (shot list in its docstring). Final rendered at 432x768 to make the owner's 9 PM deadline, upscaled to 1080x1920 in compose.py.
 
 Dec 14 final: owner's fixes done (smooth charge with arms up, quick skid at 1.7 s, push in on Jake at "crouch" 3.45 s), camera kept Jake clear of the gorilla, ending shows both. Rendered 720x1280 SAMP 8, upscaled to 1080x1920, gamma 1.18 grade. Output gorilla_short/outputs/gorilla_final.mp4 (14.1 s). Known: brief empty ground in the pan to the sitting gorilla (about 9.2 s raw), gorilla cut at the edge in two pans.
+
+## Dec 14 round 2 (owner feedback on the final)
+Gorilla stops straight across from Jake and faces him (g_gorilla TSTOP -6, X0 0.18). Camera holds on Jake through "stay still",
+then a side-on shot of both (no empty-ground pan). Brighter lights (g_set). Louder, chestier burps (make_audio). compose.py draws
+glowing sound waves from each mouth on the burps and heart emojis rising from both chests from "he likes YOU, too" (points from
+g_render.py OVL mode -> ovl.json). Subtitles rebuilt from the real voiceover script (align_words.py). Output gorilla_final_v2.mp4, 14.1 s.
