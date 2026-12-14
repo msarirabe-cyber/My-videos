@@ -56,10 +56,11 @@ def char_lights(out):
     chars = recv('LL_chars', jake + gor)
     for k in ('rim', 'rim2', 'warm'):          # the rims were lighting the tree tops behind the characters bright green
         out[k].light_linking.receiver_collection = chars
-    out['sun'].data.energy = 0.32; out['sun'].data.angle = 0.02          # a little more moon: crisp contact shadows under feet
-    bg = sc.world.node_tree.nodes['Background']; bg.inputs['Strength'].default_value = 0.11   # even moonlit sky: the jungle reads, with no hot spots
+    out['sun'].data.energy = 0.5; out['sun'].data.angle = 0.02          # a little more moon: crisp contact shadows under feet
+    # owner Dec 14: 'lighting is too dark' -> sky 0.11->0.38, pool 520->1300, moon 0.32->0.5, character keys/fills ~1.7x
+    bg = sc.world.node_tree.nodes['Background']; bg.inputs['Strength'].default_value = 0.38   # even moonlit sky: the jungle reads, with no hot spots
     pool = SG.link(bpy.data.objects.new('clearing_pool', bpy.data.lights.new('clearing_pool', 'AREA')))
-    pool.data.energy = 520; pool.data.size = 9; pool.data.color = (0.6, 0.72, 1.0)   # cool moonlight pooled on the clearing floor
+    pool.data.energy = 1300; pool.data.size = 9; pool.data.color = (0.6, 0.72, 1.0)   # cool moonlight pooled on the clearing floor
     pool.location = (0.3, -2.0, 7.5); pool.rotation_euler = (0, 0, 0)
     pool.light_linking.receiver_collection = recv('LL_pool', ground)
     made = {}
@@ -72,11 +73,11 @@ def char_lights(out):
         L.light_linking.receiver_collection = recv('LL_' + name, objs)
         made[name] = L
     # Jake faces -Y (toward the gorilla); key from his front-left, high, plus a cool rim behind him
-    follow('jake_key', out['arm'], 'CC_Base_Hip', (-1.6, -2.6, 1.6), 120, 2.5, (0.9, 0.93, 1.0), jake)
-    follow('jake_rim', out['arm'], 'CC_Base_Hip', (1.2, 2.4, 1.4), 220, 2.0, (0.65, 0.8, 1.0), jake)
+    follow('jake_key', out['arm'], 'CC_Base_Hip', (-1.6, -2.6, 1.6), 210, 2.5, (0.9, 0.93, 1.0), jake)
+    follow('jake_rim', out['arm'], 'CC_Base_Hip', (1.2, 2.4, 1.4), 300, 2.0, (0.65, 0.8, 1.0), jake)
     ga = out.get('gorilla_arm')
     if ga:   # the gorilla faces +Y (toward Jake); black fur needs more light to show its shape
-        follow('gorilla_key', ga, 'mixamorig:Hips', (1.8, 2.8, 1.8), 125, 3.0, (0.9, 0.93, 1.0), gor)
-        follow('gorilla_fill', ga, 'mixamorig:Hips', (-2.4, 1.0, 0.6), 70, 3.0, (0.8, 0.85, 1.0), gor)
-        follow('gorilla_rim', ga, 'mixamorig:Hips', (-1.2, -2.6, 1.8), 230, 2.5, (0.65, 0.8, 1.0), gor)
+        follow('gorilla_key', ga, 'mixamorig:Hips', (1.8, 2.8, 1.8), 230, 3.0, (0.9, 0.93, 1.0), gor)
+        follow('gorilla_fill', ga, 'mixamorig:Hips', (-2.4, 1.0, 0.6), 130, 3.0, (0.8, 0.85, 1.0), gor)
+        follow('gorilla_rim', ga, 'mixamorig:Hips', (-1.2, -2.6, 1.8), 320, 2.5, (0.65, 0.8, 1.0), gor)
     return made

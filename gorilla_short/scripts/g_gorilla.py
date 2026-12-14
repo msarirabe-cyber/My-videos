@@ -171,12 +171,12 @@ def build_mouth(arm, me):
 
 
 WV0 = float(os.environ.get('G_WV0', 0.3)); WV1 = float(os.environ.get('G_WV1', 3.6))
-TSTOP = float(os.environ.get('G_TSTOP', -19))
+TSTOP = float(os.environ.get('G_TSTOP', -6))
 DISP0 = float(os.environ.get('G_DISP0', 5.2))
 RUN1 = float(os.environ.get('G_RUN1', 2.35)); RTS0 = float(os.environ.get('G_RTS0', 0.15))
 RBLEND = float(os.environ.get('G_RBLEND', 0.45)); ARMS_SKID = float(os.environ.get('G_ASKID', 0.8))
 ARMS_UP = os.environ.get('G_ARMSUP', '1') == '1'
-def animate(arm, start=(float(os.environ.get('G_X0', 0.45)), float(os.environ.get('G_Y0', -8.51)))):
+def animate(arm, start=(float(os.environ.get('G_X0', 0.18)), float(os.environ.get('G_Y0', -8.51)))):
     """Body: CMU mocap (Mixamo bones). Times are seconds of the video."""
     import mixseq
     A = mocap.Sequence(fps=FPS); B = mocap.Sequence(fps=FPS)
@@ -255,6 +255,6 @@ def build(out):
     res = animate(arm)
     # roar on the charge (wide open, white teeth), close on the stop, roar on the display, burp back (open)
     key_jaw(arm, ((0, 26), (0.5, 30), (1.0, 24), (1.5, 30), (2.2, 22), (2.7, 0), (3.6, 0), (5.2, 1), (5.6, 30), (6.6, 28),
-                  (7.0, 0), (11.3, 0), (11.5, 22), (12.2, 24), (12.45, 0), (15.5, 0)))
+                  (7.0, 0), (11.65, 0), (11.85, 24), (12.45, 26), (12.7, 0), (15.5, 0)))
     out.update(gorilla_arm=arm, gorilla_mesh=me, gorilla_res=res, gorilla_parts=[me])
     return arm

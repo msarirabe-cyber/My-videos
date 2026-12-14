@@ -44,7 +44,9 @@ def burp(d, f0):
     n = int(d * SR); tt = np.arange(n) / SR
     am = 0.5 + 0.5 * np.abs(np.sin(2 * np.pi * 22 * tt + 2 * np.sin(2 * np.pi * 2 * tt)))
     x = (np.sin(2 * np.pi * f0 * tt) + 0.6 * np.sin(2 * np.pi * 2 * f0 * tt)) * am + 0.5 * bp(noise(d), 150, 700) * am
-    return norm(x).astype(np.float32) * env(n, 0.04, 0.25)
+    x = x + 0.8 * np.sin(2 * np.pi * (f0 / 2) * tt) * am          # sub layer: a big, chesty burp
+    x = np.tanh(2.2 * norm(x))                                     # a little grit so it cuts through
+    return norm(x).astype(np.float32) * env(n, 0.03, 0.25)
 def whoosh(d):
     n = int(d * SR); return norm(bp(noise(d), 200, 1800) * np.sin(np.linspace(0, np.pi, n)) ** 2)
 for k in np.arange(0.0, 1.5, 0.27):         # knuckle-walk charge: heavy thuds (gorilla skids to a stop by 1.7 s)
@@ -57,9 +59,9 @@ put(sfx, whoosh(0.5), 3.5, 0.10)              # he crouches (clothes rustle)
 for k in np.arange(5.55, 6.4, 0.11):          # chest beats as it rears
     put(sfx, thud(0.8, 90), k, 0.22)
 put(sfx, roar(1.2, 62), 5.7, 0.26)            # rearing roar
-put(sfx, burp(1.1, 78), 7.3, 0.20)            # Jake's deep burp (under the voice)
+put(sfx, burp(1.3, 78), 7.1, 0.48)            # owner: Jake's burp loud and powerful (jaw open 7.0-8.55)
 put(sfx, thud(1.0, 50), 9.25, 0.35)           # the gorilla sits down
-put(sfx, burp(0.8, 62), 11.5, 0.26)           # the gorilla burps back
+put(sfx, burp(0.85, 58), 11.82, 0.6)          # owner: the gorilla's big burp back (jaw open 11.65-12.7)
 for at, g in ((1.4, 0.10), (2.3, 0.08), (9.9, 0.08), (13.1, 0.10)):
     put(sfx, whoosh(0.6), at, g)                # camera moves
 # music: tense low pulse until "congratulations", then a light plucky tune
