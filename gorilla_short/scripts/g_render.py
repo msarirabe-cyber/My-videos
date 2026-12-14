@@ -32,25 +32,25 @@ keys = [   # (time s, camera, target, lens)
     (-0.25, GF(0) + V((0.25, 1.75, -0.55)), GF(0) + V((0, 0, -0.12)), 22),
     (0.00, GF(0) + V((0.25, 1.62, -0.55)), GF(0) + V((0, 0, -0.12)), 22),            # frame 1: right in front of the charge, low
     (0.70, GF(0.7) + V((0.32, 1.45, -0.5)), GF(0.7) + V((0, 0, -0.1)), 22),          # the roar lands, camera backing off at its speed
-    (1.35, GF(1.35) + V((0.95, 1.4, -0.3)), GF(1.35) + V((0, 0, -0.08)), 22),         # starts swinging round its right side
-    (1.60, V((2.4, -3.6, 1.5)), GF(1.6) + V((0, 0, -0.1)), 22),                       # beside it as it passes
-    (2.00, V((2.5, -4.0, 1.6)), JH(2.0) + V((0, 0, -0.3)), 22),                       # turn to Jake: "don't run"                     # beside it, turning toward Jake
-    (2.30, V((1.75, -5.5, 1.4)), V((0.2, -2.0, 1.15)), 22),                    # OTS: behind its right shoulder, Jake bolts and stops
-    (2.80, V((1.6, -5.2, 1.35)), V((0.22, -1.6, 1.1)), 24),                    # push toward Jake
-    (3.50, V((3.45, -1.55, 0.85)), V((0.3, -1.25, 0.72)), 26),                        # PULL + CRANE down: low side view as he crouches
-    (4.30, V((3.25, -1.4, 0.72)), V((0.3, -1.2, 0.66)), 26),
+    (1.35, GF(1.35) + V((1.6, 0.9, -0.1)), GF(1.35) + V((0, 0, -0.1)), 22),         # starts swinging round its right side
+    (1.60, V((2.9, -3.9, 1.6)), GF(1.6) + V((0, 0, -0.1)), 22),                       # beside it as it passes
+    (2.00, V((2.8, -4.3, 1.6)), JH(2.0) + V((0, 0, -0.3)), 22),                       # turn to Jake: "don't run"                     # beside it, turning toward Jake
+    (2.30, V((3.6, -3.35, 1.35)), V((0.6, -1.0, 1.15)), 22),                    # OTS: behind its right shoulder, Jake bolts and stops
+    (2.80, V((3.3, -2.6, 1.2)), V((0.35, -0.75, 1.05)), 24),                    # push toward Jake
+    (3.45, JH(3.45) + V((1.55, -0.95, -0.3)), JH(3.45) + V((0, -0.1, -0.35)), 28),  # owner: push in on Jake right as he crouches
+    (4.20, JH(4.2) + V((1.1, -0.68, -0.3)), JH(4.2) + V((0, -0.1, -0.18)), 32),
     (4.75, JH(4.75) + V((0.95, -0.6, -0.3)), JH(4.75) + V((0, -0.1, -0.12)), 32),   # PUSH in on his bowed face
-    (5.40, JH(5.4) + V((0.78, -0.5, -0.3)), JH(5.4) + V((0, -0.1, -0.12)), 32),
-    (6.05, V((1.55, 0.05, 0.7)), GF(6.05), 24),                                     # REVEAL PAN: low behind him, up to the gorilla roaring
-    (6.80, V((1.5, -0.05, 0.75)), GF(6.8) + V((0, 0, 0.1)), 24),
-    (7.25, JH(7.25) + V((0.8, -0.1, -0.02)), JH(7.25) + V((0, -0.1, -0.07)), 35),   # MACRO: his face in profile, the burp
-    (9.05, JH(9.05) + V((0.62, -0.08, -0.02)), JH(9.05) + V((0, -0.1, -0.07)), 35),
-    (9.80, V((1.25, 0.85, 2.15)), GH(9.8) + V((0, 0, 0.45)), 28),                     # PULL + CRANE up behind him: the gorilla sits, calm
-    (11.25, V((1.15, 1.15, 2.35)), GH(11.25) + V((0, 0, 0.45)), 28),
-    (11.75, V((1.55, -1.35, 1.25)), GF(11.75), 32),                                   # SIDE SLIDE toward the gorilla's face: its burp
-    (12.35, V((1.3, -1.8, 1.35)), GF(12.35) + V((0, 0, -0.1)), 32),
-    (13.10, V((3.7, -0.7, 3.0)), V((0.25, -1.6, 0.95)), 24),                          # ENDING: high, both waving, slow rotate
-    (LAST / 24, V((3.55, -2.6, 3.3)), V((0.2, -1.7, 0.95)), 24),
+    (5.15, JH(5.15) + V((0.78, -0.5, -0.3)), JH(5.15) + V((0, -0.1, -0.12)), 32),
+    (6.20, V((1.55, 0.05, 0.7)), GF(6.2), 24),                                     # REVEAL PAN: low behind him, up to the gorilla roaring
+    (6.60, V((1.5, -0.05, 0.75)), GF(6.6) + V((0, 0, 0.1)), 24),
+    (7.45, JH(7.45) + V((0.8, -0.1, -0.02)), JH(7.45) + V((0, -0.1, -0.07)), 35),   # MACRO: his face in profile, the burp
+    (8.85, JH(8.85) + V((0.62, -0.08, -0.02)), JH(8.85) + V((0, -0.1, -0.07)), 35),
+    (10.05, V((1.25, 0.85, 2.15)), GH(10.05) + V((0, 0, 0.45)), 28),                     # PULL + CRANE up behind him: the gorilla sits, calm
+    (11.00, V((1.15, 1.15, 2.35)), GH(11.0) + V((0, 0, 0.45)), 28),
+    (11.95, V((1.55, -1.35, 1.25)), GF(11.95), 32),                                   # SIDE SLIDE toward the gorilla's face: its burp
+    (12.45, V((1.3, -1.8, 1.35)), GF(12.45) + V((0, 0, -0.1)), 32),
+    (13.20, V((4.0, 0.1, 2.3)), V((1.0, -1.5, 1.1)), 24),                          # ENDING: high, both waving, slow rotate
+    (LAST / 24, V((4.3, -0.6, 2.5)), V((1.0, -1.55, 1.1)), 24),
 ]
 
 def key_cam(keys):
@@ -103,7 +103,8 @@ if os.environ.get('CAMTAB'):   # for the camera checks: where the subjects land 
     for f in range(F0, F1 + 1):
         t = (f - 1) / 24
         out[f] = dict(cam=list(cam.matrix_world.translation), lens=cam.data.lens,
-                      jake=list(world_to_camera_view(sc, cam, JH(t))), gorilla=list(world_to_camera_view(sc, cam, GF(t))))
+                      jake=list(world_to_camera_view(sc, cam, JH(t))), gorilla=list(world_to_camera_view(sc, cam, GF(t))),
+                      jw=list(JH(t)), gw=list(GF(t)))
     json.dump(out, open(os.environ['CAMTAB'], 'w')); os._exit(0)
 
 os.makedirs(OUT, exist_ok=True)

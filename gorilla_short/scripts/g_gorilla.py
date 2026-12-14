@@ -173,14 +173,32 @@ def build_mouth(arm, me):
 WV0 = float(os.environ.get('G_WV0', 0.3)); WV1 = float(os.environ.get('G_WV1', 3.6))
 TSTOP = float(os.environ.get('G_TSTOP', -19))
 DISP0 = float(os.environ.get('G_DISP0', 5.2))
-def animate(arm, start=(float(os.environ.get('G_X0', 0.45)), float(os.environ.get('G_Y0', -10.0)))):
+RUN1 = float(os.environ.get('G_RUN1', 2.35)); RTS0 = float(os.environ.get('G_RTS0', 0.15))
+RBLEND = float(os.environ.get('G_RBLEND', 0.45)); ARMS_SKID = float(os.environ.get('G_ASKID', 0.8))
+ARMS_UP = os.environ.get('G_ARMSUP', '1') == '1'
+def animate(arm, start=(float(os.environ.get('G_X0', 0.45)), float(os.environ.get('G_Y0', -8.51)))):
     """Body: CMU mocap (Mixamo bones). Times are seconds of the video."""
     import mixseq
     A = mocap.Sequence(fps=FPS); B = mocap.Sequence(fps=FPS)
     def both(*a, **k): A.add(*a, **k); B.add(*a, **k)
-    both('run', start=1.05, end=2.35, blend=0.3, speed=1.0)            # 0.0-1.3   already at full charge at frame 0
-    both('run_to_stop', start=0.0, end=1.73, blend=0.3, speed=0.8, turn=TSTOP)   # 1.0-3.2 keeps coming, slows, skids to a stop
-    both('ape_hunch', start=0.3, end=2.5, blend=0.35)               # 2.8-5.0   hunched, huffing
+    # owner: it looked like it stopped mid-run (the run-to-stop was slowed to 0.8 and the blend dipped),
+    # and wanted its arms up while it charges like in the display later. Legs (A) run and skid at full speed;
+    # arms (B) hold the arms-up display until the skid, then come down. Same lengths in A and B so they stay in step.
+    rs0 = RTS0; rsm = rs0 + ARMS_SKID                                # clip time where the arms come down
+    D1 = RUN1 - 1.05; BL2 = 0.35                                    # a continued clip starts BL2 early so the crossfade is with itself
+    A.add('run', start=1.05, end=RUN1, blend=0.3, speed=1.0)
+    A.add('run_to_stop', start=rs0, end=rsm, blend=RBLEND, speed=1.0, turn=TSTOP)
+    if ARMS_UP:
+        k = 1.3 / (D1 + ARMS_SKID - RBLEND); c1 = DISP0 + 0.8 + D1 * k
+        B.add('ape_display', start=DISP0 + 0.8, end=c1, blend=0.3, speed=k)
+        B.add('ape_display', start=c1 - RBLEND * k, end=DISP0 + 2.1, blend=RBLEND, speed=k)
+    else:
+        B.add('run', start=1.05, end=RUN1, blend=0.3, speed=1.0)
+        B.add('run_to_stop', start=rs0, end=rsm, blend=RBLEND, speed=1.0, turn=TSTOP)
+    both('run_to_stop', start=rsm - BL2, end=1.73, blend=BL2, speed=1.0, turn=TSTOP)
+    # hunch is longer by the time saved, so everything later stays on the voice (old: run 1.3, rts 1.73 at 0.8, hunch 2.2)
+    hun = (1.3 + 1.73 / 0.8 + 2.2 - 0.3 - 0.35) - (D1 + ARMS_SKID + (1.73 - rsm + BL2) - RBLEND - BL2 - 0.35)
+    both('ape_hunch', start=0.3, end=0.3 + hun, blend=0.35)          # hunched, huffing
     both('ape_display', start=DISP0, end=DISP0 + 2.1, blend=0.35)             # 4.7-6.8   rears up, arms up, fists (bluff display)
     both('ape_hunch', start=2.4, end=4.8, blend=0.4)                # 6.4-8.8   drops back down, curious
     both('ape_squat', start=0.5, end=4.6, blend=0.5)                # 8.3-12.4  sits back on its haunches, calm; burps here

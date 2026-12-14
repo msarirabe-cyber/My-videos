@@ -47,10 +47,10 @@ def burp(d, f0):
     return norm(x).astype(np.float32) * env(n, 0.04, 0.25)
 def whoosh(d):
     n = int(d * SR); return norm(bp(noise(d), 200, 1800) * np.sin(np.linspace(0, np.pi, n)) ** 2)
-for k in np.arange(0.0, 2.45, 0.27):        # knuckle-walk charge: heavy thuds
+for k in np.arange(0.0, 1.5, 0.27):         # knuckle-walk charge: heavy thuds (gorilla skids to a stop by 1.7 s)
     put(sfx, thud(), k, 0.42)
 put(sfx, roar(1.1, 70), 0.45, 0.32)          # charge roar (mouth open)
-put(sfx, norm(bp(noise(0.5), 150, 1500)) * env(int(0.5 * SR), 0.02, 0.4), 2.35, 0.22)   # skids to a stop in the leaves
+put(sfx, norm(bp(noise(0.5), 150, 1500)) * env(int(0.5 * SR), 0.02, 0.4), 1.38, 0.22)   # skids to a stop in the leaves
 for k in (1.7, 1.95):                         # Jake's step back
     put(sfx, norm(bp(noise(0.12), 120, 2500) * np.exp(-np.arange(int(0.12 * SR)) / SR * 40)), k, 0.25)
 put(sfx, whoosh(0.5), 3.5, 0.10)              # he crouches (clothes rustle)
