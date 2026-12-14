@@ -109,9 +109,11 @@ def build_jake(out):
         both('run_start', start=1.05, end=1.45, blend=0.25, speed=0.75)         # 1.6-2.1   starts to bolt ("don't run")
         both('idle_still', start=1.0, end=2.77, blend=0.35)                     # 1.8-3.55  catches himself, stops
         both('duck', start=5.0, end=5.55, blend=0.3, speed=0.85, turn=TURN[1])  # 3.25-3.9  crouches down low ("crouch down low" 3.43)
-        both('duck', start=5.55, end=6.1, blend=0.2, speed=0.15)                # 3.7-7.2   stays low and still (the clip's real low hold, slowed)
-        A.add('duck', start=6.1, end=6.5, blend=0.35, speed=0.1)               # 7.0-11.0  still low on flat feet (body + legs)
-        B.add('pick_up_floor', start=0.72, end=0.92, blend=0.35, speed=0.05)   #           arms: hands come down off his face to the ground (CMU 115_06 squat)
+        # owner Dec 14: the burp covered his face -> hands come off his face ~0.47 s sooner (before the burp at 7.1); the rise keeps its time
+        both('duck', start=5.55, end=6.03, blend=0.2, speed=0.15)               # 3.7-6.75  stays low and still (the clip's real low hold, slowed)
+        MID = 4.0 + (6.1 - 6.03) / 0.15
+        A.add('duck', start=6.1, end=6.5, blend=0.35, speed=0.4 / MID)         # 6.75-11.0 still low on flat feet (body + legs)
+        B.add('pick_up_floor', start=0.72, end=0.92, blend=0.35, speed=0.2 / MID)   #       arms: hands come down off his face to the ground (CMU 115_06 squat)
         both('duck', start=6.75, end=7.65, blend=0.25, speed=0.85)              # 11.1-12.0 rises ("burps back")
         A.add('idle_still', start=2.0, end=4.2, blend=0.35, turn=TURN[2])       # 11.8-14.0 legs planted, standing
         B.add(WAVE_CLIP, start=WAVE_T[0], end=WAVE_T[0] + 2.2, blend=0.35, turn=TURN[2])   # arms: one-hand wave back at the gorilla
