@@ -91,7 +91,13 @@ LOADERS = {'teen': load_teen, 'girl': load_girl, 'blonde': load_blonde}
 
 
 def idle(arm, clip, offset, frames, at=(0, 0), heading=0.0, fps=24):
-    seq = mocap.Sequence(fps=fps); seq.add(clip, start=offset, end=offset + frames / fps + 0.1)
+    seq = mocap.Sequence(fps=fps)
+    _b = mocap.load_clip(clip); L = (len(_b.local) - 1) * _b.frame_time
+    need = frames / fps + 0.2; piece = min(6.0, L - 0.6); t = 0.0; i = 0
+    while t < need:                                   # pieces, so a short clip never runs out and freezes
+        st = (offset + 2.7 * i) % max(0.1, L - piece - 0.1)
+        seq.add(clip, start=st, end=st + piece, blend=0.0 if i == 0 else 0.5)
+        t += piece - (0 if i == 0 else 0.5); i += 1
     res = mocap.apply(arm, seq, start_frame=1, at=at, heading=heading)
     mocap.fix_floor(arm, res, tol=0.008)
     return res
@@ -155,12 +161,15 @@ def big_crowd(protos, pts, seed=11, face=(0.0, -1.0), spread=40.0):
     return root, obs
 
 
+CALM = ['idle_still', 'idle_standing']     # the near people stand still (no bending over or looking about)
+
+
 def near_people(kinds_spots, frames, seed=5):
     """real rigs with idles. kinds_spots: [(kind, (x, y), heading_deg)] -> [(arm, meshes)]"""
     rnd = random.Random(seed); out = []
     for i, (k, (x, y), hd) in enumerate(kinds_spots):
         root, arm, meshes = LOADERS[k]()
-        clip = IDLES[(i * 3 + 1) % len(IDLES)]
+        clip = CALM[i % len(CALM)]
         idle(arm, clip, rnd.uniform(0.3, 3.0), frames, at=(x, y), heading=hd)
         for o in meshes: o['oim_rnd'] = rnd.random()
         out.append((arm, meshes))

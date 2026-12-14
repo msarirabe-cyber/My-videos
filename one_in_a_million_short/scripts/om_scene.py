@@ -16,7 +16,7 @@ import om_common as C, mocap, mixseq, om_kiss, om_tongue
 FPS = 24
 LAST = 494                       # 20.55 s of voice time (voice ends 19.55, then a 1 s ending)
 JAKE = (0.0, -5.0)
-WOMAN = (5.5, 2.6)
+WOMAN = (5.5, 4.6)                # front edge of the crowd (crowd y 3.7..22, out of the low group shots)
 B = 'CC_Base_'
 
 
@@ -54,6 +54,7 @@ def jake(meshes_out=None):
     res = mocap.apply(arm, mixseq.MixSeq(A, Bq, om_kiss.KISS_BODY), start_frame=1, at=JAKE, heading=0.0)
     mocap.fix_floor(arm, res, tol=0.008)
     head_keys(arm)
+    look_keys(arm)
     face_keys(arm, ms)
     rig = om_kiss.rig(arm, FPS, 0.0, kiss=KISS, meshes=ms)
     return dict(arm=arm, ms=ms, res=res, kiss=rig)
@@ -78,6 +79,26 @@ def head_keys(arm):
     for t, p, y in keys:
         e.rotation_euler = (math.radians(p), math.radians(y), 0); e.keyframe_insert('rotation_euler', frame=T(t))
     return e
+
+
+def look_keys(arm):
+    """where Jake looks (world points), so his face is where the camera expects it whatever the idle's head does:
+    up at the sun, the sneeze jerk, straight ahead, a little up while his tongue reaches his nose. Hands over to the
+    elbow-kiss pose from 15.9 s."""
+    Hd = Vector((JAKE[0], JAKE[1], 1.6)); SUN = C.sun_dir(); Zv = Vector((0, 0, 1)); FWD = Vector((0, -4.0, 0))
+    e = C.link(bpy.data.objects.new('jake_look', None))
+    for t, p in ((0.0, Hd + SUN * 4), (0.42, Hd + SUN * 4 + Zv * 0.5), (0.62, Hd + SUN * 4 + Zv * 0.5),
+                 (0.72, Hd + FWD - Zv * 1.6), (0.90, Hd + FWD - Zv * 0.9), (1.30, Hd + FWD - Zv * 0.1),
+                 (1.60, Hd + SUN * 4), (2.10, Hd + SUN * 4), (2.50, Hd + FWD), (4.10, Hd + FWD),
+                 (4.45, Hd + FWD + Zv * 0.9), (5.95, Hd + FWD + Zv * 0.9), (6.30, Hd + FWD), (15.9, Hd + FWD)):
+        e.location = p; e.keyframe_insert('location', frame=T(t))
+    c = arm.pose.bones[B + 'Head'].constraints.new('DAMPED_TRACK'); c.target = e; c.track_axis = 'TRACK_Z'; c.name = 'look'
+    up = C.link(bpy.data.objects.new('jake_up', None)); up.location = (JAKE[0], JAKE[1] + 0.3, 4.0)
+    r = arm.pose.bones[B + 'Head'].constraints.new('LOCKED_TRACK'); r.target = up; r.lock_axis = 'LOCK_Z'
+    r.track_axis = 'TRACK_Y'; r.name = 'level'            # take out the idle's sideways head tilt (keep a little)
+    for t, v in ((0.0, 1.0), (15.9, 1.0), (16.3, 0.0)):
+        c.influence = v; c.keyframe_insert('influence', frame=T(t))
+        r.influence = 0.85 * v; r.keyframe_insert('influence', frame=T(t))
 
 
 def face_keys(arm, ms):
@@ -112,9 +133,18 @@ BACK = [('girl', (-2.3, -4.15)), ('teen', (-1.4, -4.1)), ('blonde', (-0.45, -4.2
         ('girl', (1.45, -4.15))]
 
 
+BACK_IN = 4.0       # the 5 behind the row are out of the picture until the tongue close-up (shot 3) covers their arrival
+
+
 def near(frames):
     import om_crowd as CR
-    return CR.near_people([(k, p, 0.0) for k, p in ROW + BACK], frames)
+    out = CR.near_people([(k, p, 0.0) for k, p in ROW + BACK], frames)
+    for arm, ms in out[len(ROW):]:
+        for o in ms + [arm]:
+            for f, v in ((1, True), (T(BACK_IN), False)):
+                o.hide_render = v; o.keyframe_insert('hide_render', frame=f)
+                o.hide_viewport = v; o.keyframe_insert('hide_viewport', frame=f)
+    return out
 
 
 # ------------------------------------------------------------------ the woman with the phone
@@ -122,8 +152,7 @@ def woman():
     import om_cast
     rig, body = om_cast.load_woman(height=1.68, name='Red', red=True)
     A = mocap.Sequence(fps=FPS)
-    A.add('idle_still', start=4.0, end=10.0, blend=0.0)            # idle_still is 11.4 s long: two pieces
-    A.add('idle_still', start=1.0, end=1.0 + 5.6, blend=0.4)           # ... she looks up (shot 5, her eyes) until 11.2
+    A.add('idle_standing', start=2.0, end=2.0 + 11.2, blend=0.0)    # standing, head level (shot 5: her eyes) until 11.2
     A.add('look_at_device', start=0.0, end=None, blend=0.6)            # then lifts the phone and looks at it
     res = mocap.apply(rig, A, start_frame=1, at=WOMAN, heading=0.0)
     mocap.fix_floor(rig, res, tol=0.008)
