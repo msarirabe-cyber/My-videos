@@ -1,0 +1,76 @@
+"""Jake's tongue reaching up to touch the tip of his nose (shot 3: "touch your nose with your tongue").
+The CC tongue's own shape keys (Tongue_Out / up / curl) only move it a few mm inside the mouth, so two shape keys are built here
+on CC_Base_Tongue (a face shape, allowed by hand):
+  OM_Out    - tongue straight out past the lips (stage 1, so the tip never passes through the upper lip on the way)
+  OM_ToNose - from there it curls up in front of the upper lip and the tip touches the underside of the nose tip
+Each vertex keeps its place in the tongue's cross-section (width, thickness) and slides along a new centre line (the tongue is
+stretched evenly along its length). Built for the jaw at JAW_DEG (mouth open about 1.5 cm, lips around the tongue).
+usage: om_tongue.build(arm, meshes) -> dict(jaw=deg); then key 'OM_Out' 0->1, then 'OM_Out' 1->0 with 'OM_ToNose' 0->1."""
+import bpy, math
+from mathutils import Vector, Euler, Matrix
+
+JAW_DEG = 11.0
+# centre-line points (y, z) in the head's rest space (Jake at the origin facing -Y, scaled to 1.78 m); measured from the body
+# profile: lip line z~1.548, upper lip front y~-0.045, philtrum y~-0.043 at z 1.576, nose tip y~-0.064 at z 1.584-1.592.
+PATH_OUT = [(0.050, 1.552), (0.000, 1.548), (-0.036, 1.5425), (-0.052, 1.541), (-0.068, 1.5415), (-0.084, 1.543)]
+PATH_NOSE = [(0.050, 1.552), (0.000, 1.548), (-0.036, 1.5425), (-0.049, 1.5415), (-0.0570, 1.5450), (-0.0585, 1.5530),
+             (-0.0575, 1.5630), (-0.0572, 1.5730), (-0.0592, 1.5838)]
+
+def _poly(path):
+    P = [Vector((0, y, z)) for y, z in path]; L = [0.0]
+    for a, b in zip(P, P[1:]): L.append(L[-1] + (b - a).length)
+    return P, L
+
+def _at(P, L, s):
+    s = max(0.0, min(L[-1], s))
+    for i in range(len(P) - 1):
+        if s <= L[i + 1] or i == len(P) - 2:
+            t = (s - L[i]) / max(1e-9, L[i + 1] - L[i]); a, b = P[i], P[i + 1]
+            tan = (b - a).normalized()
+            # smooth the tangent across the corner
+            if i + 2 < len(P) and t > 0.5: tan = (tan * (1.5 - t) + (P[i + 2] - b).normalized() * (t - 0.5)).normalized()
+            if i > 0 and t < 0.5: tan = (tan * (0.5 + t) + (a - P[i - 1]).normalized() * (0.5 - t)).normalized()
+            return a.lerp(b, t), tan
+    return P[-1], (P[-1] - P[-2]).normalized()
+
+def build(arm, meshes, x0=None):
+    tong = next(o for o in meshes if o.name.startswith('CC_Base_Tongue'))
+    me = tong.data
+    if not me.shape_keys: tong.shape_key_add(name='Basis')
+    for n in ('OM_Out', 'OM_ToNose'):
+        if n in me.shape_keys.key_blocks: tong.shape_key_remove(me.shape_keys.key_blocks[n])
+    Wt = tong.matrix_world; Wti = Wt.inverted()
+    # jaw deform at JAW_DEG (the tongue bones are children of the jaw, and are never posed)
+    # the tongue verts are weighted only to Tongue01/02, which are rigid children of the jaw: so the whole tongue moves by one
+    # rigid matrix when the jaw opens. Measure it with the jaw posed, then undo it on the key targets.
+    Wa = arm.matrix_world; jb = arm.pose.bones['CC_Base_JawRoot']; jb.rotation_mode = 'XYZ'
+    keep = tuple(jb.rotation_euler); jb.rotation_euler = (0, 0, math.radians(JAW_DEG)); bpy.context.view_layer.update()
+    t1 = arm.pose.bones['CC_Base_Tongue01']
+    D = Wa @ (t1.matrix @ t1.bone.matrix_local.inverted()) @ Wa.inverted(); Di = D.inverted()
+    jb.rotation_euler = keep; bpy.context.view_layer.update()
+    base = [Wt @ v.co for v in me.shape_keys.key_blocks['Basis'].data]
+    ox = sum(p.x for p in base) / len(base) if x0 is None else x0
+    oy = Vector((0, 0, 0))
+    # the model is placed so its rest head is at x~0; express the path relative to the tongue's own x centre and the scene
+    yb = max(p.y for p in base); yf = min(p.y for p in base); L0 = yb - yf
+    # original centre line height per y bin (thickness middle)
+    bins = {}
+    for p in base: bins.setdefault(round(p.y / 0.004), []).append(p.z)
+    zc = {k: (min(v) + max(v)) / 2 for k, v in bins.items()}
+    def zmid(y):
+        k = round(y / 0.004); ks = sorted(zc, key=lambda q: abs(q - k)); return zc[ks[0]]
+    for name, path in (('OM_Out', PATH_OUT), ('OM_ToNose', PATH_NOSE)):
+        P, L = _poly(path); L1 = L[-1]
+        kb = tong.shape_key_add(name=name, from_mix=False); kb.value = 0.0
+        for i, p in enumerate(base):
+            s = (yb - p.y) / L0 * L1
+            c, t = _at(P, L, s)
+            n = Vector((0, t.z, -t.y))          # cross-section 'up' (tongue top) turns with the centre line
+            if n.z < 0 and t.y < 0: n = -n
+            u = s / L1                              # 0 at the back, 1 at the tip: the stretched tongue gets narrower and thinner
+            sw = 1.0 - (0.32 if name == 'OM_ToNose' else 0.18) * u * u; st = 1.0 - 0.25 * u
+            w = c + n * ((p.z - zmid(p.y)) * st) + Vector(((p.x - ox) * sw + ox, 0, 0))
+            w = Di @ w                              # undo the jaw so it lands right when the jaw is at JAW_DEG
+            kb.data[i].co = Wti @ w
+    print('TONGUE keys built: length', round(L0, 4), '->', round(_poly(PATH_OUT)[1][-1], 4), '/', round(_poly(PATH_NOSE)[1][-1], 4))
+    return dict(jaw=JAW_DEG, tongue=tong)
