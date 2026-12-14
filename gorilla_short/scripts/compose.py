@@ -8,7 +8,7 @@ G0, G1, FADE = 9, 23, 3
 # owner Dec 14: powerful sound waves out of the mouth on each burp; heart emojis out of both chests once they are friends.
 # Screen points per raw frame come from g_render.py OVL mode (../ovl.json): x, y (0-1, top-down), depth, frame-widths per metre.
 OV = json.load(open(os.environ.get('OVL') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'ovl.json')))
-BURPS = [('jm', 'jt', 7.15, 8.35, 0.13, 0), ('gm', 'gt', 11.84, 12.55, 0.11, 1)]   # mouth, aim, start, end, every (raw s), lip glow
+BURPS = [('jm', 'jt', 7.15, 8.35, 0.09, 0), ('gm', 'gt', 11.84, 12.55, 0.11, 1)]   # mouth, aim, start, end, every (raw s), lip glow
 # owner Dec 14: Jake's burp covered his face -> his waves start clear of his face, narrower, no glow on his lips
 WLIFE = 0.5
 HSTART, HEVERY, HLIFE = 12.9, 0.2, 1.5
@@ -39,7 +39,7 @@ def overlay(f, size):
         while e <= t1:
             age = t - e
             if 0 <= age <= WLIFE:
-                p = age / WLIFE; r = min(W * 0.5, sc * ((0.04 if lip else 0.09) + 0.42 * p ** 0.7))
+                p = age / WLIFE; r = min(W * 0.5, sc * ((0.04 if lip else 0.09) + (0.42 if lip else 0.26) * p ** 0.7))
                 al = (1 - p) ** 1.3; wd = max(5, int(min(22, sc * 0.009) * (1 - 0.5 * p)))
                 cx, cy = m[0] * W, m[1] * H; box = (cx - r, cy - r, cx + r, cy + r)
                 span = (38 + 22 * p) if lip else (26 + 12 * p)
