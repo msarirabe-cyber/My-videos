@@ -124,7 +124,10 @@ def build_mouth(arm, me):
         m = bpy.data.materials.new(name); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']
         b.inputs['Base Color'].default_value = (*col, 1); b.inputs['Roughness'].default_value = rough
         return m
-    dark = mat('g_mouth_inside', (0.018, 0.004, 0.005), 0.85)
+    dark = mat('g_mouth_inside', (0.006, 0.0015, 0.002), 1.0)
+    dark.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value = 0.05
+    gum = mat('g_gums', (0.16, 0.035, 0.045), 0.45)
+    tongue = mat('g_tongue', (0.13, 0.03, 0.035), 0.5)
     tooth = mat('g_teeth', (0.92, 0.91, 0.88), 0.3)    # owner rule: teeth always white
     def bake_into_body(o, groups):
         """join a small part into the body mesh, skinned 100% to one bone, so the armature carries it exactly"""
@@ -141,14 +144,27 @@ def build_mouth(arm, me):
     bpy.ops.mesh.primitive_uv_sphere_add(segments=40, ring_count=20, radius=1, location=(cx, -0.352, LIP_Z - 0.006))
     inside = bpy.context.active_object; inside.name = 'Gorilla_mouth_inside'; inside.scale = (0.088, 0.054, 0.05)
     inside.data.materials.append(dark); bake_into_body(inside, FACE_BONE)
+    # tongue on the jaw: covers the grey jaw floor seen between the tooth rows
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12, radius=1, location=(cx, -0.355, LIP_Z - 0.013))
+    tg = bpy.context.active_object; tg.name = 'Gorilla_tongue'; tg.scale = (0.062, 0.046, 0.013)
+    tg.data.materials.append(tongue); bake_into_body(tg, 'Jaw')
+    # gums: a band of overlapping rounded pieces along each tooth row, so the teeth grow out of something (owner: top of the mouth)
+    for nm, z, bone in (('upper', LIP_Z + 0.017, FACE_BONE), ('lower', LIP_Z - 0.017, 'Jaw')):
+        for k in range(-8, 9):
+            a = math.radians(k * 6.5); r = 0.062
+            x = cx + r * math.sin(a); y = -0.395 - r * math.cos(a) + 0.048
+            bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=8, radius=0.5, location=(x, y, z))
+            gp = bpy.context.active_object; gp.name = f'Gorilla_gum_{nm}_{k}'
+            gp.scale = (0.022, 0.016, 0.016); gp.rotation_euler = (0, 0, -a)
+            gp.data.materials.append(gum); bake_into_body(gp, bone)
     for nm, z, bone, sgn in (('upper', LIP_Z + 0.004, FACE_BONE, -1), ('lower', LIP_Z - 0.004, 'Jaw', 1)):
         for k in range(-3, 4):
-            a = math.radians(k * 16); r = 0.062
+            a = math.radians(k * 14); r = 0.062
             x = cx + r * math.sin(a); y = -0.395 - r * math.cos(a) + 0.045   # tucked behind the lips so a closed mouth hides them
             bpy.ops.mesh.primitive_uv_sphere_add(segments=14, ring_count=8, radius=0.5, location=(x, y, z + sgn * 0.006))   # rounded, not boxes
             t = bpy.context.active_object; t.name = f'Gorilla_tooth_{nm}_{k}'
             big = 1.6 if abs(k) == 2 else 1.0     # canines
-            t.scale = (0.014, 0.008, (0.015 if nm == 'upper' else 0.012) * big)   # fuller teeth so the top row reads; t.rotation_euler = (0, 0, -a)
+            t.scale = (0.016, 0.009, (0.019 if nm == 'upper' else 0.015) * big)   # fuller teeth so the top row reads; t.rotation_euler = (0, 0, -a)
             t.data.materials.append(tooth); bake_into_body(t, bone)
     inside, teeth = None, []
     return inside, teeth

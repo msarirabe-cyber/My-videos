@@ -32,11 +32,13 @@ def draw(img, words):
     lines = [' '.join(words)] if d.textlength(' '.join(words), font=F) <= 250 * k else words
     y = (352 - 15 * (len(lines) - 1)) * k
     for ln in lines:
-        w = d.textlength(ln, font=F); x = int(135 * k - w / 2)
+        Fl = F; w = d.textlength(ln, font=Fl)
+        if w > 250 * k and k > 1: Fl = ImageFont.truetype(SANS, int(52 * 250 * k / w)); w = d.textlength(ln, font=Fl)   # long word: shrink to fit
+        x = int(135 * k - w / 2)
         for dx in range(-k, k + 1):
             for dy in range(-k, k + 1):
-                if dx or dy: d.text((x + dx, y + dy), ln, font=F, fill=(0, 0, 0, 255))
-        d.text((x, y), ln, font=F, fill=(255, 255, 255, 255)); y += 30 * k
+                if dx or dy: d.text((x + dx, y + dy), ln, font=Fl, fill=(0, 0, 0, 255))
+        d.text((x, y), ln, font=Fl, fill=(255, 255, 255, 255)); y += 30 * k
     lo = lo.resize(img.size, Image.NEAREST if k == 1 else Image.LANCZOS)
     return Image.alpha_composite(img.convert('RGBA'), lo).convert('RGB')
 if __name__ == '__main__':
