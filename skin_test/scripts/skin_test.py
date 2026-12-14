@@ -161,10 +161,10 @@ def upgrade_skin(nt, b, s, face=True):
         return m.outputs[0]
     # --- colour: blotchy variation (~5-10 cm), fine mottling (~5 mm), red cheeks + nose
     bc = src(nt, b.inputs['Base Color']) or tuple(b.inputs['Base Color'].default_value)
-    col = mix(bc, ramp(noise(9.0, 4).outputs['Fac'], (0.90, 0.86, 0.86), (1.04, 1.0, 0.97)), 1.0)
-    col = mix(col, ramp(noise(180.0, 2).outputs['Fac'], (0.93, 0.90, 0.90), (1.0, 1.0, 1.0)), 0.8)
-    red = math('ADD', math('MULTIPLY', CK, 0.45), math('MULTIPLY', TZ, 0.12)) if face else 0.0
-    if face: col = mix(col, (1.0, 0.72, 0.70, 1.0), red)
+    col = mix(bc, ramp(noise(9.0, 4).outputs['Fac'], (0.84, 0.76, 0.75), (1.05, 1.0, 0.95)), 1.0)
+    col = mix(col, ramp(noise(180.0, 2).outputs['Fac'], (0.86, 0.80, 0.79), (1.0, 1.0, 1.0)), 1.0)
+    red = math('ADD', math('MULTIPLY', CK, 0.65), math('MULTIPLY', TZ, 0.2)) if face else 0.0
+    if face: col = mix(col, (1.0, 0.62, 0.58, 1.0), red)
     L(col, b.inputs['Base Color'])
     # --- pores (Voronoi pits ~0.6 mm apart) + micro noise; stacked on any existing normal map
     vor = N('ShaderNodeTexVoronoi'); vor.feature = 'F1'; vor.inputs['Scale'].default_value = 1600.0; L(P, vor.inputs['Vector'])
@@ -173,7 +173,7 @@ def upgrade_skin(nt, b, s, face=True):
     micro = noise(4500.0, 2, 0.6)
     h = math('ADD', math('MULTIPLY', pits.outputs['Result'], 0.7), math('MULTIPLY', micro.outputs['Fac'], 0.3))
     bump = N('ShaderNodeBump'); bump.inputs['Strength'].default_value = 1.0
-    bump.inputs['Distance'].default_value = 0.00004 / s           # 0.04 mm deep, in object units
+    bump.inputs['Distance'].default_value = 0.00012 / s           # 0.12 mm deep, in object units
     L(h, bump.inputs['Height'])
     nsrc = src(nt, b.inputs['Normal'])
     if nsrc: L(nsrc, bump.inputs['Normal'])
@@ -190,7 +190,7 @@ def upgrade_skin(nt, b, s, face=True):
     for k in ('Subsurface Weight', 'Subsurface Radius', 'Subsurface Scale'):
         for l in list(b.inputs[k].links): nt.links.remove(l)
     b.subsurface_method = 'RANDOM_WALK_SKIN'
-    b.inputs['Subsurface Weight'].default_value = 0.35
+    b.inputs['Subsurface Weight'].default_value = 0.5
     b.inputs['Subsurface Radius'].default_value = (1.0, 0.32, 0.16)
     b.inputs['Subsurface Scale'].default_value = 0.006          # metres
 
