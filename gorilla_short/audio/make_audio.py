@@ -80,7 +80,7 @@ for i, at in enumerate(np.arange(12.4, DUR - 0.3, 0.25)):
     put(mus, x.astype(np.float32), at, 0.06)
 
 voice = load_voice()
-mix = voice * 1.0 + sfx * 0.1 + mus * 0.1 + bur * 2.2   # owner Dec 14: sound effects and background WAY lower, burps WAY louder
+mix = voice * 1.0 + sfx * 0.2 + mus * 0.1 + bur * 2.2   # owner Dec 14: background WAY lower, burps WAY louder, sfx a little up from 0.1
 mix = mix / max(1.0, np.abs(mix).max() / 0.95)
 st = np.stack([mix, mix], 1)
 with wave.open(sys.argv[1], 'wb') as w:
