@@ -73,3 +73,5 @@ Dec 13 evening (video):
 - Jake's skin no longer pokes through his shirt collar or shoulders: g_scene.hide_under_clothes hides body skin well under the clothes (mask) and tucks skin near cloth edges in by 7 mm (neck left alone).
 - Top of the gorilla's mouth: the lip cut left jagged grey upper-lip flaps hanging over the teeth. build_mouth now lifts the upper-lip edge onto a smooth line just above the lip line and tucks it in; mouth inside is darker and sits behind the teeth; teeth are rounder, fuller and white.
 - One continuous camera in g_render.py (shot list in its docstring). Final rendered at 432x768 to make the owner's 9 PM deadline, upscaled to 1080x1920 in compose.py.
+
+Dec 14 final: owner's fixes done (smooth charge with arms up, quick skid at 1.7 s, push in on Jake at "crouch" 3.45 s), camera kept Jake clear of the gorilla, ending shows both. Rendered 720x1280 SAMP 8, upscaled to 1080x1920, gamma 1.18 grade. Output gorilla_short/outputs/gorilla_final.mp4 (14.1 s). Known: brief empty ground in the pan to the sitting gorilla (about 9.2 s raw), gorilla cut at the edge in two pans.
