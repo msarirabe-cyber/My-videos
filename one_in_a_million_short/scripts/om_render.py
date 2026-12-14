@@ -88,8 +88,8 @@ K = [
     (1.75, JE(1.75) - SUNH * 0.55 + SUNL * 0.12 - Z * 0.04, JE(1.75) + SUN * 30 - Z * 6, 28),
     (1.95, JE(1.95) - SUNH * 0.50 + SUNL * 0.12 - Z * 0.02, JE(1.95) + SUN * 30 - Z * 6, 28),
     (2.20, V((0.6, -4.9, 3.4)), V((0.0, -5.3, 0.9)), 26),
-    (2.55, V((0.0, -7.9, 5.4)), GROUND5, 21),
-    (3.50, V((0.0, -7.6, 5.0)), GROUND5, 21),
+    (2.55, V((0.0, -8.8, 6.4)), GROUND5, 18),
+    (3.50, V((0.0, -8.5, 6.0)), GROUND5, 18),
     (3.95, MOUTH(3.95) + FACE(3.95) * 0.9 + LEFT(3.95) * 0.7 + Z * 0.4, MOUTH(3.95), 40),
     (4.30, MOUTH(4.3) + LEFT(4.3) * 0.24 + FACE(4.3) * 0.46 + Z * 0.04, MOUTH(4.3) + Z * 0.04, 45),
     (5.90, MOUTH(5.9) + LEFT(5.9) * 0.20 + FACE(5.9) * 0.44 + Z * 0.05, MOUTH(5.9) + Z * 0.05, 45),
@@ -200,6 +200,30 @@ if space_mix:
     for fc in sc.world.node_tree.animation_data.action.fcurves:
         for k in fc.keyframe_points: k.interpolation = 'LINEAR'
 sc.frame_set(1)
+
+
+def eyes_to_camera(arm, cam, t_in, t_out, ramp=0.2):
+    """owner: her blue eyes look straight into the camera in the eyes shot. A Damped Track on each eye bone, aimed at
+    the camera; the axis that points out through the pupil is found from the posed bone (the one closest to her face's
+    forward direction). Influence 0 -> 1 -> 0 around the shot."""
+    at(t_in); fwd = WFACE(t_in)
+    for nm in ('eye.L', 'eye.R'):
+        pb = arm.pose.bones.get(nm)
+        if pb is None: print('NO EYE BONE', nm); continue
+        M = (arm.matrix_world @ pb.matrix).to_3x3()
+        best = max(((ax, sg) for ax in range(3) for sg in (1, -1)), key=lambda q: (M.col[q[0]].normalized() * q[1]).dot(fwd))
+        axis = ('TRACK_' if best[1] > 0 else 'TRACK_NEGATIVE_') + 'XYZ'[best[0]]
+        c = pb.constraints.new('DAMPED_TRACK'); c.target = cam; c.track_axis = axis; c.name = 'look_at_camera'
+        for t, v in ((t_in - ramp, 0.0), (t_in, 1.0), (t_out, 1.0), (t_out + ramp, 0.0)):
+            c.influence = v; c.keyframe_insert('influence', frame=T(t))
+        print('EYES', nm, axis, round((M.col[best[0]].normalized() * best[1]).dot(fwd), 2))
+
+
+eyes_to_camera(wa, cam, 8.55, 9.55)
+sc.frame_set(1)
+
+if os.environ.get('SCAN'):
+    import om_scan; om_scan.run(X, cam, 1, S.LAST, os.environ['SCAN']); os._exit(0)
 
 if os.environ.get('CAMDBG'):
     for t in (0.3, 1.3, 1.75, 4.3, 5.0, 5.9):

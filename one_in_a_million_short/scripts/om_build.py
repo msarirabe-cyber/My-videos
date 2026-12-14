@@ -4,7 +4,7 @@ import bpy, sys, math, time
 sys.path[:0] = ['/home/user/My-videos/one_in_a_million_short/scripts']
 import om_common as C, om_scene as S, om_set, om_crowd as CR, om_earth as E
 
-CROWD_BOX = (-14.0, 14.0, 3.7, 22.0)
+CROWD_BOX = (-19.0, 19.0, 3.7, 20.0)
 
 
 def build(W=720, H=1280, SAMP=16, light=False, crowd=True, earth=True):
@@ -14,12 +14,12 @@ def build(W=720, H=1280, SAMP=16, light=False, crowd=True, earth=True):
     cam.data.clip_end = 40000
     st = om_set.build()
     J = S.jake()
-    near = S.near(S.LAST)
+    near = S.near(S.LAST, J['arm'])
     Wm = S.woman(); ph = S.woman_phone(Wm)
     if crowd:
-        protos = CR.prototypes(poses=3)
-        pts = CR.spots(600, *CROWD_BOX, keep_out=[(S.WOMAN[0], S.WOMAN[1], 1.0)])
-        root, obs = CR.big_crowd(protos, pts)
+        protos = CR.animated_prototypes(S.LAST)
+        pts = CR.spots(720, *CROWD_BOX, spacing=0.86, keep_out=[(S.WOMAN[0], S.WOMAN[1], 1.2)])
+        root, obs = CR.lively_crowd(protos, pts, fixed=[CR.res_tracks(Wm['res'], S.LAST)])
     else:
         obs = []
     out = dict(sc=sc, cam=cam, jake=J, near=near, woman=Wm, phone=ph, crowd=obs, set=st)

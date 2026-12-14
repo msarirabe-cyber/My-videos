@@ -174,3 +174,186 @@ def near_people(kinds_spots, frames, seed=5):
         for o in meshes: o['oim_rnd'] = rnd.random()
         out.append((arm, meshes))
     return out
+
+
+# ------------------------------------------------------------------ lively crowd (owner: "people are too idle")
+# Every person now moves the whole time: chatting with their hands (teaching / point), laughing, looking around, checking
+# or answering a phone, shrugging, waving hello, a cheer now and then. Each one runs its own playlist of real CMU clips
+# (random order, random part of each clip, cross-faded), so nobody moves in step. Root travel is damped so people stay on
+# their spot (no wandering into a neighbour).
+LIVELY = ['point', 'laugh', 'look_around', 'laugh_2', 'look_at_device', 'phone_answer', 'shrug_2', 'wave_hello',
+          'cheer', 'point', 'laugh', 'idle_standing']
+MEDIUM = ['look_around', 'look_at_device', 'shrug_2', 'idle_standing', 'phone_answer']   # near Jake: upright, hands close
+
+
+class PinSeq:
+    """a mocap.Sequence whose root (hips) travel across the floor is scaled down to `keep` (people stay on their spot)"""
+    def __init__(self, seq, keep=0.3):
+        self.seq, self.keep = seq, keep; self.fps = seq.fps; self.items = seq.items
+
+    def build(self):
+        ref, loc, root, marks = self.seq.build()
+        root = root.copy(); r0 = root[0, :2].copy()
+        root[:, :2] = r0 + (root[:, :2] - r0) * self.keep
+        return ref, loc, root, marks
+
+
+_CLIP_LEN = {}
+
+
+def _clip_len(c):
+    if c not in _CLIP_LEN:
+        b = mocap.load_clip(c); _CLIP_LEN[c] = (len(b.local) - 1) * b.frame_time
+    return _CLIP_LEN[c]
+
+
+def lively(arm, seed, frames, at=(0, 0), heading=0.0, pool=LIVELY, fps=24):
+    rnd = random.Random(seed); seq = mocap.Sequence(fps=fps)
+    need = frames / fps + 0.3; t = 0.0; last = None; first = True; names = []
+    while t < need:
+        c = rnd.choice([p for p in pool if p != last]); L = _clip_len(c)
+        piece = min(L - 0.2, rnd.uniform(2.6, 5.0)); st = rnd.uniform(0.0, max(0.0, L - piece - 0.1))
+        seq.add(c, start=st, end=st + piece, blend=0.0 if first else 0.6)
+        t += piece - (0.0 if first else 0.6); first = False; last = c; names.append(c)
+    res = mocap.apply(arm, PinSeq(seq), start_frame=1, at=at, heading=heading)
+    mocap.fix_floor(arm, res, tol=0.008)
+    return res, names
+
+
+def _pb(arm, n):
+    return arm.pose.bones.get(n) or arm.pose.bones.get('mixamorig:' + n)
+
+
+REACH = ['LeftHand', 'RightHand', 'LeftForeArm', 'RightForeArm']
+BODY = ['Hips', 'Spine1', 'Head', 'LeftArm', 'RightArm', 'LeftLeg', 'RightLeg', 'LeftFoot', 'RightFoot'] + REACH
+
+
+def tracks(arm, frames, names=BODY, step=2):
+    """world positions of a few bones (frames, bones, 3) every `step` frames"""
+    sc = bpy.context.scene; out = []
+    for f in range(1, frames + 1, step):
+        sc.frame_set(f)
+        out.append([tuple(arm.matrix_world @ _pb(arm, n).head) if _pb(arm, n) else (0, 0, -9) for n in names])
+    return np.array(out)
+
+
+def res_tracks(res, frames, names=BODY, step=2):
+    """the same bone tracks straight from the retarget result (no scene evaluation: fast)"""
+    P = mocap.target_fk(res.T, res.M, res.hips)
+    idx = [res.T.map.get(n, res.T.map['Hips']) for n in names]
+    P = P[:, idx]
+    if len(P) < frames: P = np.concatenate([P, np.repeat(P[-1:], frames - len(P), 0)])
+    return P[:frames:step]
+
+
+def animated_prototypes(frames, variants=6, kinds=('teen', 'girl', 'blonde'), seed=21):
+    """moving prototypes: each is a whole rig + meshes in its own collection (not in the scene), used as instances.
+    Returns [(collection, local bone tracks (F, B, 3) relative to the rig at the origin facing -Y)]"""
+    rnd = random.Random(seed); out = []
+    for k in kinds:
+        for v in range(variants):
+            r = LOADERS[k](v=v) if k == 'girl' else LOADERS[k]()
+            root, arm, meshes = r
+            meshes = meshes if isinstance(meshes, list) else [meshes]
+            res, names = lively(arm, rnd.randrange(10 ** 6), frames)
+            tr = res_tracks(res, frames)
+            coll = bpy.data.collections.new(f'proto_{k}_{v}')
+            objs = {arm, root} | set(meshes) | set(root.children_recursive)
+            for o in objs:
+                for c in list(o.users_collection): c.objects.unlink(o)
+                coll.objects.link(o)
+            print('PROTO', coll.name, names[:6], flush=True)
+            out.append((coll, tr))
+    return out
+
+
+def _world(tr, x, y, yaw, s):
+    c, si = math.cos(yaw), math.sin(yaw)
+    X = tr[..., 0] * s; Y = tr[..., 1] * s
+    return np.stack([X * c - Y * si + x, X * si + Y * c + y, tr[..., 2] * s], -1)
+
+
+def lively_crowd(protos, pts, seed=11, face=(0.0, -1.0), spread=40.0, fixed=(), gap=0.22, n=600):
+    """instances at the spots, each given a moving prototype and a turn such that no two people (nor a `fixed` person:
+    world tracks of a real rig, same frame sampling) come closer than `gap` between any bones at any frame.
+    A spot that can't be made clear with any prototype/turn is left empty."""
+    rnd = random.Random(seed); base = math.atan2(face[0], -face[1])
+    nb = len(BODY); ri = [BODY.index(n) for n in REACH]
+    placed = []                                       # (x, y, world tracks)
+    from collections import defaultdict
+    grid = defaultdict(list)
+    def near(x, y):
+        gx, gy = int(math.floor(x / 2.0)), int(math.floor(y / 2.0))
+        for i in (-1, 0, 1):
+            for j in (-1, 0, 1): yield from grid[(gx + i, gy + j)]
+    def clear(W, x, y):
+        for P in list(near(x, y)) + list(fixed):
+            A = W[:, ri][:, :, None, :] - P[:, None, :, :]          # my hands vs all their bones
+            B = P[:, ri][:, :, None, :] - W[:, None, :, :]          # their hands vs all my bones
+            if np.sqrt((A ** 2).sum(-1)).min() < gap or np.sqrt((B ** 2).sum(-1)).min() < gap: return False
+            C_ = W[:, :, None, :2] - P[:, None, :, :2]                # bodies (hips/spine/head) too close
+            if np.sqrt((C_[:, :3, :3] ** 2).sum(-1)).min() < 0.40: return False
+        return True
+    root = C.link(bpy.data.objects.new('crowd600', None)); obs = []; skipped = 0
+    fixed = [np.asarray(f) for f in fixed]
+    for i, (x, y) in enumerate(pts):
+        if len(obs) >= n: break
+        order = list(range(len(protos))); rnd.shuffle(order); ok = None
+        yaw0 = base + math.radians(rnd.uniform(-spread, spread)); s = rnd.uniform(0.95, 1.05)
+        for pi in order:
+            for dy in (0, 35, -35, 70, -70):
+                yaw = yaw0 + math.radians(dy)
+                W = _world(protos[pi][1], x, y, yaw, s)
+                if clear(W, x, y): ok = (pi, yaw, W); break
+            if ok: break
+        if ok is None: skipped += 1; continue
+        pi, yaw, W = ok
+        o = bpy.data.objects.new(f'crowd_{i:03d}', None)
+        o.instance_type = 'COLLECTION'; o.instance_collection = protos[pi][0]
+        o.location = (x, y, 0); o.rotation_euler = (0, 0, yaw); o.scale = (s, s, s)
+        o.parent = root; bpy.context.scene.collection.objects.link(o); obs.append(o)
+        grid[(int(math.floor(x / 2.0)), int(math.floor(y / 2.0)))].append(W)
+    print(f'CROWD placed {len(obs)} skipped {skipped}', flush=True)
+    return root, obs
+
+
+CC_MAP = {'Hips': 'CC_Base_Hip', 'Spine1': 'CC_Base_Spine01', 'Head': 'CC_Base_Head', 'LeftArm': 'CC_Base_L_Upperarm',
+          'RightArm': 'CC_Base_R_Upperarm', 'LeftLeg': 'CC_Base_L_Calf', 'RightLeg': 'CC_Base_R_Calf',
+          'LeftFoot': 'CC_Base_L_Foot', 'RightFoot': 'CC_Base_R_Foot', 'LeftHand': 'CC_Base_L_Hand',
+          'RightHand': 'CC_Base_R_Hand', 'LeftForeArm': 'CC_Base_L_Forearm', 'RightForeArm': 'CC_Base_R_Forearm'}
+
+
+def cc_tracks(arm, frames):
+    return tracks(arm, frames, names=[CC_MAP[n] for n in BODY])
+
+
+def _pair_min(W, P):
+    """closest distance between my hands/forearms and any of their bones, or theirs and mine: (metres, frame index)"""
+    ri = [BODY.index(n) for n in REACH]
+    A = np.sqrt(((W[:, ri][:, :, None, :] - P[:, None, :, :]) ** 2).sum(-1)).min(axis=(1, 2))
+    B = np.sqrt(((P[:, ri][:, :, None, :] - W[:, None, :, :]) ** 2).sum(-1)).min(axis=(1, 2))
+    m = np.minimum(A, B); return float(m.min()), int(m.argmin())
+
+
+def _clear_pair(W, P, gap):
+    return _pair_min(W, P)[0] >= gap
+
+
+def lively_near(kinds_spots, frames, fixed=(), seed=5, gap=0.26):
+    """the row of 5 / the 5 behind: real rigs, each with its own lively (but not wild) playlist; a playlist whose hands
+    would come within `gap` of a neighbour or of a `fixed` person (Jake) is replaced by another one."""
+    rnd = random.Random(seed); out = []; placed = [np.asarray(f) for f in fixed]
+    for i, (k, (x, y), hd) in enumerate(kinds_spots):
+        root, arm, meshes = LOADERS[k](v=i) if k == 'girl' else LOADERS[k]()
+        meshes = meshes if isinstance(meshes, list) else [meshes]
+        for attempt in range(12):
+            res, names = lively(arm, rnd.randrange(10 ** 6), frames, at=(x, y), heading=hd, pool=MEDIUM)
+            W = res_tracks(res, frames)
+            mins = [_pair_min(W, P) for P in placed]
+            if all(m >= gap for m, _ in mins): break
+            j = int(np.argmin([m for m, _ in mins]))
+            print('NEAR', i, 'closest to', j, 'min %.3f at frame %d' % (mins[j][0], 1 + 2 * mins[j][1]), names[:4], flush=True)
+        placed.append(W)
+        for o in meshes: o['oim_rnd'] = rnd.random()
+        out.append((arm, meshes))
+    return out, placed

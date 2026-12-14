@@ -80,6 +80,7 @@ def build():
     C.sunny_world()
     pav = paving()
     roots = buildings(); use_clean_shops()
+    street()
     return dict(paving=pav, buildings=roots)
 
 
@@ -123,3 +124,133 @@ def use_clean_shops():
                 key = m.name.split('.')[0]
                 try: nd.image = bpy.data.images.load(CLEAN + key + '.png', check_existing=True)
                 except RuntimeError: print('NO CLEAN TEXTURE', key)
+
+
+# ------------------------------------------------------------------ street furniture (owner: "the city looks too basic")
+# street lamps, trees in concrete planters, a road along the open south side with kerbs, lane paint and parked cars,
+# and the Manhattan skyline far off behind the north buildings. Models: Poly Haven street_lamp_01 / pachira_aquatica_01
+# (copies kept in panther_short/set/ph, CC0), lowpoly cars (Wardster, CC BY), Police car (SpatialNeglect, CC BY),
+# New York City. Manhattan (truekit, CC BY). Planters, kerbs and lane paint are small props built here.
+PH = C.REPO + 'panther_short/set/ph'
+_cache = {}
+
+
+def _imp(fn, path):
+    before = set(bpy.data.objects); fn(filepath=path)
+    return [o for o in bpy.data.objects if o not in before]
+
+
+def _bounds(objs):
+    bpy.context.view_layer.update()
+    vs = [o.matrix_world @ Vector(c) for o in objs if o.type == 'MESH' for c in o.bound_box]
+    return (Vector([min(v[i] for v in vs) for i in range(3)]), Vector([max(v[i] for v in vs) for i in range(3)]))
+
+
+def place(name, at, rot=0.0, s=1.0, pick=None):
+    """a copy of a Poly Haven model's meshes (linked mesh data); pick = the object names to keep, re-centred"""
+    if name not in _cache:
+        objs = _imp(bpy.ops.import_scene.gltf, f'{PH}/{name}/{name}.gltf')
+        for o in objs: o.hide_render = True; o.hide_viewport = True
+        _cache[name] = objs
+    src = [o for o in _cache[name] if o.type == 'MESH' and (pick is None or o.name in pick)]
+    lo, hi = _bounds(src); cx, cy = (lo.x + hi.x) / 2, (lo.y + hi.y) / 2
+    e = C.link(bpy.data.objects.new(f'{name}_inst', None))
+    for o in src:
+        c = o.copy(); C.link(c); c.hide_render = False; c.hide_viewport = False
+        c.matrix_world = Matrix.Translation((-cx, -cy, -lo.z if pick else 0)) @ o.matrix_world
+        c.parent = e
+    e.location = at; e.rotation_euler[2] = rot; e.scale = (s, s, s)
+    return e
+
+
+def _mat(name, rgb, rough=0.8, noise=0.0, scale=40.0):
+    m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']
+    b.inputs['Base Color'].default_value = (*rgb, 1); b.inputs['Roughness'].default_value = rough
+    if noise:
+        nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = scale; nz.inputs['Detail'].default_value = 8
+        cr = nt.nodes.new('ShaderNodeValToRGB')
+        cr.color_ramp.elements[0].color = (*[c * (1 - noise) for c in rgb], 1); cr.color_ramp.elements[1].color = (*[min(1, c * (1 + noise)) for c in rgb], 1)
+        nt.links.new(nz.outputs['Fac'], cr.inputs['Fac']); nt.links.new(cr.outputs['Color'], b.inputs['Base Color'])
+        bp = nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.2
+        nt.links.new(nz.outputs['Fac'], bp.inputs['Height']); nt.links.new(bp.outputs['Normal'], b.inputs['Normal'])
+    return m
+
+
+def _box(name, size, at, mat, bevel=0.03):
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=at); o = bpy.context.active_object; o.name = name
+    o.scale = size; bpy.ops.object.transform_apply(scale=True)
+    bv = o.modifiers.new('bevel', 'BEVEL'); bv.width = bevel; bv.segments = 3
+    o.data.materials.append(mat)
+    for p in o.data.polygons: p.use_smooth = True
+    return o
+
+
+LAMPS = [(x, y) for x in (-21.0, 21.0) for y in (-14.0, -6.0, 2.0, 10.0, 18.0)] + [(x, 21.3) for x in (-14.0, -6.0, 6.0, 14.0)] + \
+        [(x, -16.6) for x in (-30.0, -16.0, 16.0, 30.0)]
+TREES = [(x, -13.4) for x in (-15.0, -9.0, 9.0, 15.0)] + [(-5.2, -15.2), (4.6, -15.2)] + [(x, y) for x in (-21.0, 21.0) for y in (-10.0, 6.0, 14.0)]
+
+
+def street():
+    concrete = _mat('planter_concrete', (0.46, 0.45, 0.42), 0.9, noise=0.18, scale=25.0)
+    soil = _mat('planter_soil', (0.10, 0.07, 0.05), 1.0, noise=0.35, scale=120.0)
+    for i, (x, y) in enumerate(LAMPS):
+        place('street_lamp_01', (x, y, 0.0), rot=math.radians(90 if abs(x) > 20 and y > -16 else 0))
+    picks = [('pachira_aquatica_01_bark_' + k, 'pachira_aquatica_01_leaves_' + k) for k in 'abcd']
+    for i, (x, y) in enumerate(TREES):
+        _box(f'planter_{i}', (1.5, 1.5, 0.55), (x, y, 0.275), concrete, 0.05)
+        _box(f'planter_soil_{i}', (1.32, 1.32, 0.04), (x, y, 0.52), soil, 0.005)
+        place('pachira_aquatica_01', (x, y, 0.5), rot=math.radians(37 * i), s=1.7, pick=list(picks[i % 4]))
+    road()
+    cars()
+    skyline()
+
+
+def road(y0=-27.5, y1=-18.6, x0=-90.0, x1=90.0):
+    asphalt = _mat('asphalt', (0.07, 0.07, 0.075), 0.75, noise=0.4, scale=60.0)
+    kerb = _mat('kerb', (0.55, 0.54, 0.51), 0.85, noise=0.12, scale=20.0)
+    paint = _mat('lane_paint', (0.85, 0.85, 0.82), 0.6)
+    me = bpy.data.meshes.new('road'); me.from_pydata([(x0, y0, 0.004), (x1, y0, 0.004), (x1, y1, 0.004), (x0, y1, 0.004)], [], [(0, 1, 2, 3)])
+    r = C.link(bpy.data.objects.new('road', me)); r.data.materials.append(asphalt)
+    for y in (y1, y0):
+        _box(f'kerb_{y}', (x1 - x0, 0.3, 0.16), (0, y, 0.08), kerb, 0.03)
+    ym = (y0 + y1) / 2; x = x0 + 2
+    while x < x1 - 2:
+        p = bpy.data.meshes.new('lane'); p.from_pydata([(x, ym - 0.07, 0.008), (x + 3, ym - 0.07, 0.008), (x + 3, ym + 0.07, 0.008), (x, ym + 0.07, 0.008)], [], [(0, 1, 2, 3)])
+        o = C.link(bpy.data.objects.new('lane', p)); o.data.materials.append(paint); x += 7.0
+
+
+CAR_COLS = [(0.55, 0.05, 0.05), (0.05, 0.16, 0.42), (0.75, 0.74, 0.70), (0.10, 0.30, 0.18)]
+
+
+def cars():
+    objs = _imp(bpy.ops.import_scene.fbx, C.REPO + 'assets/vehicles/lowpoly_cars/source/characters.fbx')
+    ms = [o for o in objs if o.type == 'MESH']
+    for o in objs:
+        if o.type != 'MESH': o.hide_render = True
+    spots = [(-24.0, -20.2, 90), (-8.5, -20.2, 90), (12.0, -20.2, 90), (27.0, -20.2, 90), (-36.0, -20.2, 90)]
+    for i, (x, y, yaw) in enumerate(spots):
+        src = ms[i % len(ms)]
+        c = src.copy(); c.data = src.data.copy(); C.link(c)
+        lo, hi = _bounds([src]); cx, cy = (lo.x + hi.x) / 2, (lo.y + hi.y) / 2
+        long_ = max(hi.x - lo.x, hi.y - lo.y); s = 4.4 / long_
+        c.parent = None
+        c.matrix_world = Matrix.Translation((x, y, 0)) @ Matrix.Rotation(math.radians(yaw if (hi.y - lo.y) > (hi.x - lo.x) else 0), 4, 'Z') \
+            @ Matrix.Scale(s, 4) @ Matrix.Translation((-cx, -cy, -lo.z)) @ src.matrix_world
+    for o in ms: o.hide_render = True; o.hide_viewport = True
+    pol = _imp(bpy.ops.wm.usd_import, C.REPO + 'assets/vehicles/police_car_modern/Police_car.usdz')
+    body = [o for o in pol if o.type == 'MESH']
+    lo, hi = _bounds(body); s = 5.1 / max(hi.x - lo.x, hi.y - lo.y)
+    e = C.link(bpy.data.objects.new('police_car', None))
+    for o in pol:
+        if o.parent is None: o.parent = e
+    e.matrix_world = Matrix.Translation((2.0, -25.8, 0)) @ Matrix.Rotation(math.radians(90), 4, 'Z') @ Matrix.Scale(s, 4) @ \
+        Matrix.Translation((-(lo.x + hi.x) / 2, -(lo.y + hi.y) / 2, -lo.z))
+
+
+def skyline():
+    objs = _imp(bpy.ops.import_scene.gltf, C.REPO + 'assets/buildings/nyc_manhattan/scene.gltf')
+    lo, hi = _bounds(objs); s = 110.0
+    e = C.link(bpy.data.objects.new('skyline', None))
+    for o in objs:
+        if o.parent is None: o.parent = e
+    e.matrix_world = Matrix.Translation((0, 760, 0)) @ Matrix.Scale(s, 4) @ Matrix.Translation((-(lo.x + hi.x) / 2, -(lo.y + hi.y) / 2, -lo.z))

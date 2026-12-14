@@ -128,17 +128,21 @@ def face_keys(arm, ms):
 
 
 # ------------------------------------------------------------------ the people round Jake
-ROW = [('teen', (-1.85, -5.0)), ('girl', (-0.95, -5.05)), ('blonde', (0.95, -5.0)), ('teen', (1.9, -5.05))]
-BACK = [('girl', (-2.3, -4.15)), ('teen', (-1.4, -4.1)), ('blonde', (-0.45, -4.2)), ('teen', (0.5, -4.1)),
-        ('girl', (1.45, -4.15))]
+ROW = [('teen', (-2.2, -5.0)), ('girl', (-1.1, -5.05)), ('blonde', (1.1, -5.0)), ('teen', (2.2, -5.05))]
+BACK = [('girl', (-2.75, -3.75)), ('teen', (-1.65, -3.7)), ('blonde', (-0.55, -3.8)), ('teen', (0.55, -3.7)),
+        ('girl', (1.65, -3.75))]
 
 
 BACK_IN = 4.0       # the 5 behind the row are out of the picture until the tongue close-up (shot 3) covers their arrival
 
 
-def near(frames):
+TURN = [20.0, -15.0, 15.0, -20.0, 10.0, -10.0, 15.0, -15.0, 10.0]   # turned a little toward each other, chatting
+
+
+def near(frames, jake_arm=None):
     import om_crowd as CR
-    out = CR.near_people([(k, p, 0.0) for k, p in ROW + BACK], frames)
+    fixed = [CR.cc_tracks(jake_arm, frames)] if jake_arm is not None else []
+    out, _ = CR.lively_near([(k, p, TURN[i]) for i, (k, p) in enumerate(ROW + BACK)], frames, fixed=fixed)
     for arm, ms in out[len(ROW):]:
         for o in ms + [arm]:
             for f, v in ((1, True), (T(BACK_IN), False)):
