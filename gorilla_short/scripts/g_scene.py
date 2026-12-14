@@ -44,9 +44,57 @@ def head_track(arm, target, keys):
         c.influence = v; c.keyframe_insert('influence', frame=fr(t))
     return c
 
+
+def hide_under_clothes(ms, out_reach=0.05, in_reach=0.015, margin=0.06, push=0.007):
+    """CLAUDE.md 5 / UPDATES 2026-11-24: skin must never poke through the shirt or trousers (owner saw it at the collar and
+    the shoulder). Skin a cloth covers (a ray along the skin normal hits the cloth within 5 cm, or the skin already sticks
+    out past it by up to 1.5 cm) is masked out when it is well inside the cloth (6+ cm from any cloth edge), and pushed
+    7 mm inward near the edges (collar, cuffs, hem) and on the neck, so no hole can ever show."""
+    from mathutils.bvhtree import BVHTree
+    from mathutils.kdtree import KDTree
+    body = next(o for o in ms if o.name.startswith('CC_Base_Body'))
+    cloths = [o for o in ms if o.name.startswith(('TrendyLongSleevesShirt', 'Pants_', 'hnsshoes'))]
+    dg = bpy.context.evaluated_depsgraph_get(); trees = []; edge_pts = []
+    for c in cloths:
+        ce = c.evaluated_get(dg); me = ce.to_mesh(); mw = ce.matrix_world
+        trees.append(BVHTree.FromPolygons([mw @ v.co for v in me.vertices], [tuple(p.vertices) for p in me.polygons]))
+        cnt = {}
+        for pl in me.polygons:
+            for ek in pl.edge_keys: cnt[ek] = cnt.get(ek, 0) + 1
+        for (a, b), k in cnt.items():
+            if k == 1:
+                pa, pb = mw @ me.vertices[a].co, mw @ me.vertices[b].co
+                edge_pts += [pa, (pa + pb) / 2]
+        ce.to_mesh_clear()
+    kd = KDTree(len(edge_pts))
+    for k, p in enumerate(edge_pts): kd.insert(p, k)
+    kd.balance()
+    be = body.evaluated_get(dg); bm = be.to_mesh(); bw = be.matrix_world; nw = bw.to_3x3().inverted().transposed()
+    hide, near = [], {}
+    ys = [(bw @ v.co).y for v in bm.vertices if (bw @ v.co).z > 1.5]; neck_y = sum(ys) / len(ys)
+    for v in bm.vertices:
+        p = bw @ v.co; n = (nw @ v.normal).normalized()
+        if any(t.ray_cast(p, n, out_reach)[0] is not None or t.ray_cast(p, -n, in_reach)[0] is not None for t in trees):
+            d = kd.find(p)[2]
+            neck = p.z > 1.38 and (p.x ** 2 + (p.y - neck_y) ** 2) ** 0.5 < 0.11   # the neck turns a lot: never cut holes there
+            if d > margin and not neck: hide.append(v.index)
+            else: near[v.index] = d / margin
+    be.to_mesh_clear()
+    vg = body.vertex_groups.new(name='under_clothes'); vg.add(hide, 1.0, 'REPLACE')
+    pg = body.vertex_groups.new(name='under_cloth_edge')
+    for i, u in near.items(): pg.add([i], 1.0, 'REPLACE')
+    d = body.modifiers.new('tuck_under_cloth_edge', 'DISPLACE'); d.direction = 'NORMAL'; d.strength = -push; d.mid_level = 0
+    d.vertex_group = pg.name; body.modifiers.move(len(body.modifiers) - 1, 0)
+    m = body.modifiers.new('hide_under_clothes', 'MASK'); m.vertex_group = vg.name; m.invert_vertex_group = True
+    body.modifiers.move(len(body.modifiers) - 1, 0)   # both before the armature
+    print('JAKE skin hidden under clothes', len(hide), 'tucked near cloth edges', len(near), 'of', len(body.data.vertices))
+    return len(hide)
+
+
 def build_jake(out):
     """Jake (Canino3d, CC BY) - all body motion from CMU mocap (ACTIONS.md)"""
     _, arm, ms = load_cc.load(f'{CC}/jake/source/Jake.fbx', 1.78, (0, 0, 0), name='Jake')
+    hide_under_clothes(ms)
     # Two sequences with the SAME timing (mixseq.py): A drives the whole body, B only the arms where noted.
     # Owner rejected (Dec 13): floating cross-legged burp squat and a tiptoe / leaning-back / stiff-arm wave.
     # Fix: the burp keeps the duck clip's real low crouch on flat feet (legs + body), arms come down to the ground

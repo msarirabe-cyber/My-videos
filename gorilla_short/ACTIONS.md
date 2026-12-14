@@ -68,3 +68,8 @@ On the rejected animation it failed every frame the owner flagged (`qa/pose_scan
 Now every still frame passes for the character in it (`qa/pose_scan_stills.txt`). What is still flagged in the full run is in
 `qa/pose_scan_full_run.txt`: mostly mid-step frames (one foot up while stepping into or out of the squat), the gorilla's feet
 turned out with toes up in its squat, and a knee that locks a little on two strides of the run. To fix before the video.
+
+Dec 13 evening (video):
+- Jake's skin no longer pokes through his shirt collar or shoulders: g_scene.hide_under_clothes hides body skin well under the clothes (mask) and tucks skin near cloth edges in by 7 mm (neck left alone).
+- Top of the gorilla's mouth: the lip cut left jagged grey upper-lip flaps hanging over the teeth. build_mouth now lifts the upper-lip edge onto a smooth line just above the lip line and tucks it in; mouth inside is darker and sits behind the teeth; teeth are rounder, fuller and white.
+- One continuous camera in g_render.py (shot list in its docstring). Final rendered at 432x768 to make the owner's 9 PM deadline, upscaled to 1080x1920 in compose.py.

@@ -64,6 +64,22 @@ def build_mouth(arm, me):
             if m.y < -0.355 and abs(m.z - LIP_Z) < 0.03: cut.append(e)
     bmesh.ops.split_edges(bm, edges=cut)
     bm.faces.ensure_lookup_table()
+    # 2b) owner: the top of the mouth showed jagged grey flaps (upper-lip faces hanging below the lip line).
+    #     Pull the upper-lip edge up onto a smooth line and tuck it in; push the lower-lip edge down a touch.
+    bm.verts.ensure_lookup_table(); lifted = 0
+    for v in bm.verts:
+        if not v.is_boundary: continue
+        p = W @ v.co
+        if not (abs(p.x - cx) < 0.12 and p.y < -0.33 and abs(p.z - LIP_Z) < 0.045): continue
+        side = {f.index in jawf for f in v.link_faces}
+        if side == {False}:
+            q = p.copy(); q.z = max(p.z, LIP_Z + 0.005); q.y = p.y + 0.004
+            v.co = Wi @ q; lifted += 1
+        elif side == {True}:
+            q = p.copy(); q.z = min(p.z, LIP_Z - 0.004); v.co = Wi @ q
+    bmesh.ops.smooth_vert(bm, verts=[v for v in bm.verts if v.is_boundary and abs((W @ v.co).x - cx) < 0.12 and (W @ v.co).y < -0.33 and abs((W @ v.co).z - LIP_Z) < 0.05],
+                          factor=0.5, use_axis_x=False, use_axis_y=True, use_axis_z=True)
+    print('GORILLA upper lip edge verts lifted', lifted)
     jv = {}
     for f in bm.faces:
         if f.index in jawf:
@@ -108,31 +124,31 @@ def build_mouth(arm, me):
         m = bpy.data.materials.new(name); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']
         b.inputs['Base Color'].default_value = (*col, 1); b.inputs['Roughness'].default_value = rough
         return m
-    dark = mat('g_mouth_inside', (0.035, 0.008, 0.01), 0.7)
-    tooth = mat('g_teeth', (0.82, 0.78, 0.66), 0.35)
+    dark = mat('g_mouth_inside', (0.018, 0.004, 0.005), 0.85)
+    tooth = mat('g_teeth', (0.92, 0.91, 0.88), 0.3)    # owner rule: teeth always white
     def bake_into_body(o, groups):
         """join a small part into the body mesh, skinned 100% to one bone, so the armature carries it exactly"""
         bpy.context.view_layer.update()
         bpy.context.view_layer.objects.active = o
         for x in bpy.context.view_layer.objects: x.select_set(x is o)
         for m in list(o.modifiers): bpy.ops.object.modifier_apply(modifier=m.name)
+        for pl in o.data.polygons: pl.use_smooth = True     # owner: no blocky mouth (smooth, not faceted)
         o.data.transform(o.matrix_world); o.matrix_world = Matrix.Identity(4)
         g = o.vertex_groups.new(name=groups); g.add(list(range(len(o.data.vertices))), 1.0, 'REPLACE')
         for x in bpy.context.view_layer.objects: x.select_set(x is o or x is me)
         bpy.context.view_layer.objects.active = me
         bpy.ops.object.join()
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=10, radius=1, location=(cx, -0.375, LIP_Z - 0.008))
-    inside = bpy.context.active_object; inside.name = 'Gorilla_mouth_inside'; inside.scale = (0.088, 0.062, 0.048)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=40, ring_count=20, radius=1, location=(cx, -0.352, LIP_Z - 0.006))
+    inside = bpy.context.active_object; inside.name = 'Gorilla_mouth_inside'; inside.scale = (0.088, 0.054, 0.05)
     inside.data.materials.append(dark); bake_into_body(inside, FACE_BONE)
     for nm, z, bone, sgn in (('upper', LIP_Z + 0.004, FACE_BONE, -1), ('lower', LIP_Z - 0.004, 'Jaw', 1)):
         for k in range(-3, 4):
             a = math.radians(k * 16); r = 0.062
             x = cx + r * math.sin(a); y = -0.395 - r * math.cos(a) + 0.045   # tucked behind the lips so a closed mouth hides them
-            bpy.ops.mesh.primitive_cube_add(size=1, location=(x, y, z + sgn * 0.006))
+            bpy.ops.mesh.primitive_uv_sphere_add(segments=14, ring_count=8, radius=0.5, location=(x, y, z + sgn * 0.006))   # rounded, not boxes
             t = bpy.context.active_object; t.name = f'Gorilla_tooth_{nm}_{k}'
             big = 1.6 if abs(k) == 2 else 1.0     # canines
-            t.scale = (0.011, 0.007, 0.012 * big); t.rotation_euler = (0, 0, -a)
-            bev = t.modifiers.new('b', 'BEVEL'); bev.width = 0.003; bev.segments = 2
+            t.scale = (0.014, 0.008, (0.015 if nm == 'upper' else 0.012) * big)   # fuller teeth so the top row reads; t.rotation_euler = (0, 0, -a)
             t.data.materials.append(tooth); bake_into_body(t, bone)
     inside, teeth = None, []
     return inside, teeth
