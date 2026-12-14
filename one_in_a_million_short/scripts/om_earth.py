@@ -34,6 +34,18 @@ def earth():
     L.new(sep.outputs['Z'], mr.inputs['Value'])
     mx = N.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.inputs['B'].default_value = (0.32, 0.33, 0.27, 1)
     L.new(mr.outputs['Result'], mx.inputs['Factor']); L.new(cr.outputs['Color'], mx.inputs['A'])
+    # seen from the dive the land round the square reads as town from above: blocks of roofs with streets between
+    bk = N.new('ShaderNodeTexBrick'); bk.offset = 0.5; bk.squash = 1.0
+    bk.inputs['Scale'].default_value = 0.035; bk.inputs['Mortar Size'].default_value = 0.05
+    bk.inputs['Mortar Smooth'].default_value = 0.05; bk.inputs['Bias'].default_value = 0.0
+    bk.inputs['Color1'].default_value = (0.075, 0.075, 0.072, 1); bk.inputs['Color2'].default_value = (0.105, 0.095, 0.088, 1)
+    bk.inputs['Mortar'].default_value = (0.045, 0.045, 0.048, 1)
+    L.new(tc.outputs['Object'], bk.inputs['Vector'])
+    rn = N.new('ShaderNodeTexNoise'); rn.inputs['Scale'].default_value = 0.08; rn.inputs['Detail'].default_value = 4
+    L.new(tc.outputs['Object'], rn.inputs['Vector'])
+    rm = N.new('ShaderNodeMix'); rm.data_type = 'RGBA'; rm.blend_type = 'OVERLAY'; rm.inputs['Factor'].default_value = 0.35
+    L.new(bk.outputs['Color'], rm.inputs['A']); L.new(rn.outputs['Color'], rm.inputs['B'])
+    L.new(rm.outputs['Result'], mx.inputs['B'])
     L.new(mx.outputs['Result'], b.inputs['Base Color'])
     e.data.materials.append(m)
     # make sure the square itself is land (the paving sits on it): a soft green-grey disc round the top

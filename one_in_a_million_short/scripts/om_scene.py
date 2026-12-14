@@ -126,8 +126,8 @@ def face_keys(arm, ms):
         tk['OM_Out'].value = o; tk['OM_Out'].keyframe_insert('value', frame=T(t))
         tk['OM_ToNose'].value = n; tk['OM_ToNose'].keyframe_insert('value', frame=T(t))
     for n in ('Eye_Squint_L', 'Eye_Squint_R'): pass
-    key('Eye_Wide_L', [(4.4, 0.0), (4.8, 0.5), (5.9, 0.5), (6.2, 0.0)])
-    key('Eye_Wide_R', [(4.4, 0.0), (4.8, 0.5), (5.9, 0.5), (6.2, 0.0)])
+    key('Eye_Wide_L', [(4.4, 0.0), (4.8, 0.12), (5.9, 0.12), (6.2, 0.0)])
+    key('Eye_Wide_R', [(4.4, 0.0), (4.8, 0.12), (5.9, 0.12), (6.2, 0.0)])
 
 
 # ------------------------------------------------------------------ the people round Jake

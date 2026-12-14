@@ -81,6 +81,7 @@ def build():
     pav = paving()
     roots = buildings(); use_clean_shops()
     south_row(roots)
+    town(roots)
     street()
     return dict(paving=pav, buildings=roots)
 
@@ -203,7 +204,7 @@ def street():
         place('pachira_aquatica_01', (x, y, 0.5), rot=math.radians(37 * i), s=2.8, pick=list(picks[i % 4]))
     road()
     cars()
-    skyline()
+    # skyline()   # off: from space and the dive it showed as a black block on the Earth and a broken panel in the sky
 
 
 def road(y0=-27.5, y1=-18.6, x0=-90.0, x1=90.0):
@@ -269,6 +270,31 @@ def south_row(roots):
         for o in src.children:
             c = o.copy(); C.link(c); c.parent = e; c.matrix_parent_inverse = o.matrix_parent_inverse.copy()
         e.scale = src.scale; e.rotation_euler = (0, 0, math.radians(180)); e.location = (x, y, 0)
+
+
+def town(roots, step=34.0, reach=300.0, seed=3):
+    """blocks of the same buildings all round the square, so on the way down from space the square sits in a town
+    (not a set on a plate). The square, the road and the south row stay clear, and so does the low sun's line."""
+    import random
+    rnd = random.Random(seed); keys = sorted(roots)
+    sd = C.sun_dir(); az = math.atan2(sd.y, sd.x)
+    n = 0; k = int(reach // step)
+    for i in range(-k, k + 1):
+        for j in range(-k, k + 1):
+            x = i * step + rnd.uniform(-3, 3); y = j * step + rnd.uniform(-3, 3)
+            if -64 < x < 64 and -60 < y < 54: continue
+            a = math.atan2(y + 5.0, x)
+            if abs((a - az + math.pi) % (2 * math.pi) - math.pi) < math.radians(22): continue
+            src = roots[rnd.choice(keys)]; e = C.link(bpy.data.objects.new(f'town_{n}', None))
+            for o in src.children:
+                c = o.copy(); C.link(c); c.parent = e; c.matrix_parent_inverse = o.matrix_parent_inverse.copy()
+            e.scale = src.scale; e.rotation_euler = (0, 0, math.radians(90 * rnd.randrange(4)))
+            # off the 220 m paving the ground is the small Earth (radius 2500, top at -0.6): sit on its curve, base a
+            # little into it so nothing hovers
+            z = 0.0 if max(abs(x), abs(y)) < 100 else -0.6 - (x * x + y * y) / (2 * 2500.0) - 0.4
+            e.location = (x, y, z)
+            n += 1
+    print('TOWN buildings', n)
 
 
 def _relink(folder):
