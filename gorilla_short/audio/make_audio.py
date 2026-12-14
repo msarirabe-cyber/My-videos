@@ -23,6 +23,7 @@ def put(buf, x, at, gain=1.0):
 def noise(d): return rng.standard_normal(int(d * SR)).astype(np.float32)
 
 sfx = np.zeros(N, np.float32)
+bur = np.zeros(N, np.float32)   # owner Dec 14: burps on their own track so they can be bigger than the other sounds
 # forest bed: low wind + birds far off (daytime rainforest)
 wind = norm(lowp(noise(DUR), 300)); put(sfx, wind * env(len(wind), 0.3, 0.6), 0, 0.10)
 t = np.arange(N) / SR
@@ -59,9 +60,9 @@ put(sfx, whoosh(0.5), 3.5, 0.10)              # he crouches (clothes rustle)
 for k in np.arange(5.55, 6.4, 0.11):          # chest beats as it rears
     put(sfx, thud(0.8, 90), k, 0.22)
 put(sfx, roar(1.2, 62), 5.7, 0.26)            # rearing roar
-put(sfx, burp(1.3, 78), 7.1, 0.48)            # owner: Jake's burp loud and powerful (jaw open 7.0-8.55)
+put(bur, burp(1.4, 76), 7.1, 0.75)            # owner: Jake's burp loud and powerful (jaw open 7.0-8.55)
 put(sfx, thud(1.0, 50), 9.25, 0.35)           # the gorilla sits down
-put(sfx, burp(0.85, 58), 11.82, 0.6)          # owner: the gorilla's big burp back (jaw open 11.65-12.7)
+put(bur, burp(0.95, 56), 11.82, 0.9)          # owner: the gorilla's big burp back (jaw open 11.65-12.7)
 for at, g in ((1.4, 0.10), (2.3, 0.08), (9.9, 0.08), (13.1, 0.10)):
     put(sfx, whoosh(0.6), at, g)                # camera moves
 # music: tense low pulse until "congratulations", then a light plucky tune
@@ -79,7 +80,7 @@ for i, at in enumerate(np.arange(12.4, DUR - 0.3, 0.25)):
     put(mus, x.astype(np.float32), at, 0.06)
 
 voice = load_voice()
-mix = voice * 1.0 + sfx * 0.7 + mus * 0.8
+mix = voice * 1.0 + sfx * 0.35 + mus * 0.4 + bur * 0.8   # owner Dec 14: sound effects and background lower, burps bigger
 mix = mix / max(1.0, np.abs(mix).max() / 0.95)
 st = np.stack([mix, mix], 1)
 with wave.open(sys.argv[1], 'wb') as w:
