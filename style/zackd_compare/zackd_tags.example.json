@@ -1,0 +1,5 @@
+{"segments": [
+  {"frames": "1-60",    "categories": ["faces_expression"], "emotion": "fear", "character": "Boy", "note": "boy sees the croc"},
+  {"frames": "61-130",  "categories": ["hands_holding", "pressure_contact"], "note": "grabs the rope with both hands"},
+  {"frames": "131-220", "categories": ["water_fluids", "animals_creatures"], "note": "croc in the river"}
+]}
