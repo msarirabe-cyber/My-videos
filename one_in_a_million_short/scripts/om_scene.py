@@ -52,6 +52,9 @@ def jake(meshes_out=None):
         st = (0.5 + 2.3 * j) % 6.0
         A.add('idle_still', start=st, end=st + (a1 - a0), **kb)
     res = mocap.apply(arm, mixseq.MixSeq(A, Bq, om_kiss.KISS_BODY), start_frame=1, at=JAKE, heading=0.0)
+    import om_fix
+    om_fix.dejitter(res, 1.0, write=False)          # the phone clips shake a little; keep the sneeze snap readable
+    mocap.write_action(res.T, res.M, res.hips, res.frames[0], res.action.name)
     mocap.fix_floor(arm, res, tol=0.008)
     head_keys(arm)
     look_keys(arm)
@@ -155,11 +158,17 @@ def near(frames, jake_arm=None):
 def woman():
     import om_cast
     rig, body = om_cast.load_woman(height=1.68, name='Red', red=True)
-    A = mocap.Sequence(fps=FPS)
-    A.add('idle_standing', start=2.0, end=2.0 + 11.2, blend=0.0)    # standing, head level (shot 5: her eyes) until 11.2
-    A.add('look_at_device', start=0.0, end=None, blend=0.6)            # then lifts the phone and looks at it
-    res = mocap.apply(rig, A, start_frame=1, at=WOMAN, heading=0.0)
-    mocap.fix_floor(rig, res, tol=0.008)
+    import om_fix
+    # upper body: standing, head level (shot 5: her eyes) until 11.2, then lifts the phone and looks at it.
+    # legs and hips stay in a standing idle the whole time (look_at_device's own legs float and lock the knee back)
+    A = mocap.Sequence(fps=FPS); Lg = mocap.Sequence(fps=FPS)
+    A.add('idle_standing', start=2.0, end=2.0 + 11.2, blend=0.0)
+    A.add('look_at_device', start=0.0, end=8.2, blend=0.6, hold=2.0)
+    Lg.add('idle_standing', start=2.0, end=2.0 + 11.2, blend=0.0)
+    Lg.add('idle_still', start=1.0, end=9.2, blend=0.6, hold=2.0)
+    res = mocap.apply(rig, mixseq.MixSeq(Lg, A, mixseq.UPPER), start_frame=1, at=WOMAN, heading=0.0)
+    om_fix.dejitter(res, 1.0)
+    om_fix.ground(rig, res, tol=0.004)
     return dict(arm=rig, ms=[body] if not isinstance(body, list) else body, res=res)
 
 

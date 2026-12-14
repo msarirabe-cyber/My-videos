@@ -216,7 +216,8 @@ def lively(arm, seed, frames, at=(0, 0), heading=0.0, pool=LIVELY, fps=24):
         seq.add(c, start=st, end=st + piece, blend=0.0 if first else 0.6)
         t += piece - (0.0 if first else 0.6); first = False; last = c; names.append(c)
     res = mocap.apply(arm, PinSeq(seq), start_frame=1, at=at, heading=heading)
-    mocap.fix_floor(arm, res, tol=0.008)
+    import om_fix
+    om_fix.ground(arm, res, tol=0.004)          # feet on the floor every frame (the clip blends float or sink)
     return res, names
 
 

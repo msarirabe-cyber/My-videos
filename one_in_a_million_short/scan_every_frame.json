@@ -1,0 +1,71 @@
+{
+ "frames": 494,
+ "flagged": [],
+ "checks": {},
+ "info": {
+  "crowd": 547,
+  "crowd_pairs_closer_40cm": 0,
+  "height_Jake": 1.758,
+  "height_Woman": 1.666,
+  "height_near0": 1.764,
+  "height_near1": 1.615,
+  "height_near2": 1.65,
+  "height_near3": 1.766,
+  "height_near4": 1.657,
+  "height_near5": 1.683,
+  "height_near6": 1.633,
+  "height_near7": 1.741,
+  "height_near8": 1.633,
+  "lowest_point_m": {
+   "Jake": 0.008,
+   "Woman": -0.001,
+   "near0": -0.001,
+   "near1": 0.002,
+   "near2": 0.0,
+   "near3": 0.001,
+   "near4": 0.002,
+   "near5": -0.001,
+   "near6": -0.001,
+   "near7": -0.001,
+   "near8": 0.001
+  },
+  "accel_max_mm_Jake_head": 5.84,
+  "accel_max_mm_Jake_L_hand": 206.09,
+  "accel_max_mm_Jake_R_hand": 207.74,
+  "accel_max_mm_Woman_head": 3.72,
+  "accel_max_mm_Woman_R_index": 54.53,
+  "accel_max_mm_cam": 816694.93
+ },
+ "mocap": {
+  "Jake": {
+   "self": {},
+   "joints": {},
+   "floor": 0,
+   "slide_cm": {
+    "Left": [
+     1.9,
+     0.0
+    ],
+    "Right": [
+     2.1,
+     0.0
+    ]
+   }
+  },
+  "Woman": {
+   "self": {},
+   "joints": {},
+   "floor": 0,
+   "slide_cm": {
+    "Left": [
+     3.5,
+     0.0
+    ],
+    "Right": [
+     2.6,
+     0.0
+    ]
+   }
+  }
+ }
+}
