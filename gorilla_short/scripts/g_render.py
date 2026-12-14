@@ -32,9 +32,9 @@ keys = [   # (time s, camera, target, lens)
     (-0.25, GF(0) + V((0.25, 1.75, -0.55)), GF(0) + V((0, 0, -0.12)), 22),
     (0.00, GF(0) + V((0.25, 1.62, -0.55)), GF(0) + V((0, 0, -0.12)), 22),            # frame 1: right in front of the charge, low
     (0.70, GF(0.7) + V((0.32, 1.45, -0.5)), GF(0.7) + V((0, 0, -0.1)), 22),          # the roar lands, camera backing off at its speed
-    (1.35, GF(1.35) + V((1.6, 0.9, -0.1)), GF(1.35) + V((0, 0, -0.1)), 22),         # starts swinging round its right side
-    (1.60, V((2.9, -3.9, 1.6)), GF(1.6) + V((0, 0, -0.1)), 22),                       # beside it as it passes
-    (2.00, V((2.8, -4.3, 1.6)), JH(2.0) + V((0, 0, -0.3)), 22),                       # turn to Jake: "don't run"                     # beside it, turning toward Jake
+    (1.35, GF(1.35) + V((2.3, 1.0, 0.0)), GF(1.35) + V((0, 0, -0.1)), 22),         # starts swinging round its right side
+    (1.60, V((3.5, -3.6, 1.65)), GF(1.6) + V((0, 0, -0.1)), 22),                       # beside it as it passes
+    (2.00, V((3.75, -3.7, 1.6)), JH(2.0) + V((0, 0, -0.3)), 22),                       # turn to Jake: "don't run"                     # beside it, turning toward Jake
     (2.30, V((3.6, -3.35, 1.35)), V((0.6, -1.0, 1.15)), 22),                    # OTS: behind its right shoulder, Jake bolts and stops
     (2.80, V((3.3, -2.6, 1.2)), V((0.35, -0.75, 1.05)), 24),                    # push toward Jake
     (3.45, JH(3.45) + V((1.55, -0.95, -0.3)), JH(3.45) + V((0, -0.1, -0.35)), 28),  # owner: push in on Jake right as he crouches

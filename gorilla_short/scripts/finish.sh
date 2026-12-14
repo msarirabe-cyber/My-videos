@@ -8,4 +8,4 @@ python3 gorilla_short/scripts/compose.py $FR $GL $T/comp $LAST
 (cd gorilla_short/scripts && LOOK=clean python3 subtitles.py $T/comp $T/sub $LAST > /dev/null)
 [ -f gorilla_short/audio/gor_mix.wav ] || /home/claude/venv/bin/python gorilla_short/audio/make_audio.py gorilla_short/audio/gor_mix.wav
 mkdir -p gorilla_short/outputs
-SPEED=1.1 LUFS=-8 FLAGS=lanczos GRADE="eq=contrast=1.07:saturation=1.13" bash seagull_short/scripts/assemble.sh $T/sub ${OUT:-gorilla_short/outputs/gorilla_final.mp4} 1080x1920 $LAST gorilla_short/audio/gor_mix.wav
+SPEED=1.1 LUFS=-8 FLAGS=lanczos GRADE="${GRADE:-eq=contrast=1.07:saturation=1.13:gamma=1.18}" bash seagull_short/scripts/assemble.sh $T/sub ${OUT:-gorilla_short/outputs/gorilla_final.mp4} 1080x1920 $LAST gorilla_short/audio/gor_mix.wav
