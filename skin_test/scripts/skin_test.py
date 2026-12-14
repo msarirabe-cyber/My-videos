@@ -25,41 +25,65 @@ def build_jake():
     skin_mats = [s.material for s in body.material_slots if s.material and s.material.name.startswith('Std_Skin_')]
     return arm, meshes, body, head_mats, skin_mats, 'CC_Base_Head'
 
+def eye_material():
+    m = bpy.data.materials.new('mpfb_test_eye'); m.use_nodes = True; nt = m.node_tree; N = nt.nodes.new; L = nt.links.new
+    b = nt.nodes['Principled BSDF']; b.inputs['Roughness'].default_value = 0.05; b.inputs['Coat Weight'].default_value = 1.0
+    tc = N('ShaderNodeTexCoord'); mp = N('ShaderNodeMapping'); mp.inputs['Location'].default_value = (-1, -1, -1)
+    mp.inputs['Scale'].default_value = (2, 2, 2); L(tc.outputs['Generated'], mp.inputs['Vector'])
+    sx = N('ShaderNodeSeparateXYZ'); L(mp.outputs[0], sx.inputs[0])
+    r = N('ShaderNodeMath'); r.operation = 'POWER'; L(sx.outputs['X'], r.inputs[0]); r.inputs[1].default_value = 2
+    r2 = N('ShaderNodeMath'); r2.operation = 'POWER'; L(sx.outputs['Z'], r2.inputs[0]); r2.inputs[1].default_value = 2
+    a = N('ShaderNodeMath'); a.operation = 'ADD'; L(r.outputs[0], a.inputs[0]); L(r2.outputs[0], a.inputs[1])
+    d = N('ShaderNodeMath'); d.operation = 'SQRT'; L(a.outputs[0], d.inputs[0])
+    fr = N('ShaderNodeMath'); fr.operation = 'LESS_THAN'; L(sx.outputs['Y'], fr.inputs[0]); fr.inputs[1].default_value = 0.0
+    dd = N('ShaderNodeMath'); dd.operation = 'ADD'; L(d.outputs[0], dd.inputs[0]); dd.inputs[1].default_value = 0.0
+    sel = N('ShaderNodeMix'); sel.data_type = 'FLOAT'; L(fr.outputs[0], sel.inputs['Factor'])
+    sel.inputs[2].default_value = 9.0; L(d.outputs[0], sel.inputs[3])          # back half -> sclera
+    cr = N('ShaderNodeValToRGB'); e = cr.color_ramp.elements; cr.color_ramp.interpolation = 'EASE'
+    e[0].position, e[0].color = 0.16, (0.01, 0.01, 0.01, 1)
+    e[1].position, e[1].color = 0.20, (0.07, 0.035, 0.015, 1)
+    e3 = e.new(0.40); e3.color = (0.14, 0.075, 0.03, 1)
+    e4 = e.new(0.47); e4.color = (0.06, 0.04, 0.03, 1)
+    e5 = e.new(0.52); e5.color = (0.85, 0.82, 0.78, 1)
+    L(sel.outputs[0], cr.inputs['Fac']); L(cr.outputs['Color'], b.inputs['Base Color'])
+    return m
+
 def build_mpfb():
     from mpfb_util import imp
     HS = imp('mpfb.services.humanservice', 'HumanService')
     TS = imp('mpfb.services.targetservice', 'TargetService')
     HOP = imp('mpfb.entities.objectproperties', 'HumanObjectProperties')
-    H = HS.create_human()
-    HOP.set_value('gender', 1.0, entity_reference=H)      # male; everything else MPFB default
-    TS.reapply_macro_details(H)
+    macro = TS.get_default_macro_info_dict(); macro['gender'] = 1.0; macro['muscle'] = 0.65   # male, a bit fitter; rest MPFB default
+    H = HS.create_human(macro_detail_dict=macro)
     HS.set_character_skin(None, H, skin_type='LAYERED')     # MPFB's own default skin (no skin pack)
     rig = HS.add_builtin_rig(H, 'mixamo')
     # eyes: the base mesh's own helper eyeballs, split off, with MPFB's procedural eye material
-    eyes = H.copy(); eyes.data = H.data.copy(); eyes.name = 'Human.eyes'
-    bpy.context.scene.collection.objects.link(eyes)
     import bmesh
-    gi = {eyes.vertex_groups[n].index for n in ('helper-l-eye', 'helper-r-eye')}
-    bm = bmesh.new(); bm.from_mesh(eyes.data); dl = bm.verts.layers.deform.active
-    kill = [v for v in bm.verts if not any(g in gi for g in v[dl].keys())]
-    bmesh.ops.delete(bm, geom=kill, context='VERTS'); bm.to_mesh(eyes.data); bm.free()
-    for m in list(eyes.modifiers):
-        if m.type == 'MASK': eyes.modifiers.remove(m)
-    eyes.data.materials.clear()
-    import json
-    NS = imp('mpfb.services.nodeservice', 'NodeService'); MS = imp('mpfb.services.materialservice', 'MaterialService')
-    LS = imp('mpfb.services.locationservice', 'LocationService')
-    em = MS.create_empty_material('Human.eyes', eyes)
-    NS.apply_node_tree_from_dict(em.node_tree, json.load(open(os.path.join(LS.get_mpfb_data('node_trees'), 'procedural_eyes.json'))), True)
+    eye_objs = []
+    for gname in ('helper-l-eye', 'helper-r-eye'):
+        eyes = H.copy(); eyes.data = H.data.copy(); eyes.name = 'Human.eye.' + gname[7]
+        bpy.context.scene.collection.objects.link(eyes)
+        gi = eyes.vertex_groups[gname].index
+        bm = bmesh.new(); bm.from_mesh(eyes.data); dl = bm.verts.layers.deform.active
+        bmesh.ops.delete(bm, geom=[v for v in bm.verts if gi not in v[dl].keys()], context='VERTS')
+        bm.to_mesh(eyes.data); bm.free()
+        for m in list(eyes.modifiers):
+            if m.type == 'MASK': eyes.modifiers.remove(m)
+        eye_objs.append(eyes)
+    # MPFB's procedural eye material needs the eye-pack's UVs (blank white on the helper eyeballs),
+    # so a simple eye shader on each eyeball's rest-pose (Generated) coordinates
+    eyes_m = eye_material()
+    for o in eye_objs: o.data.materials.clear(); o.data.materials.append(eyes_m)
     sd = H.modifiers.new('Subdivision', 'SUBSURF'); sd.levels = 1; sd.render_levels = 2
-    sd = eyes.modifiers.new('Subdivision', 'SUBSURF'); sd.levels = 1; sd.render_levels = 1
+    for o in eye_objs:
+        sd = o.modifiers.new('Subdivision', 'SUBSURF'); sd.levels = 1; sd.render_levels = 1
     bpy.context.view_layer.update()
     s = HEIGHT / H.dimensions.z
     rig.scale = [v * s for v in rig.scale]
     bpy.context.view_layer.update()
     m = H.active_material
     skin_mats = [m]
-    return rig, [H, eyes], H, None, skin_mats, 'mixamorig:Head'
+    return rig, [H] + eye_objs, H, None, skin_mats, 'mixamorig:Head'
 
 # ---------------------------------------------------------------- face zone mask (T-zone shine, cheek colour)
 def zone_attribute(body, head_mats, head_bone_z):
