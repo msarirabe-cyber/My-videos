@@ -87,4 +87,6 @@ duck,139_09,dodge,Ducking,"ducks down twice; the 2nd duck (5.0-5.6 s) goes low a
 ape_display,55_26,animal,monkey (human subject),"ape pantomime: hunched 0-3 s, then rears up with both arms raised and fists shaking 3.3-9.5 s (added for gorilla_short)"
 ape_hunch,55_08,animal,monkey (human subject),"ape pantomime: hunched ape stance, arms hanging, weight shifting; scratches head with right hand ~4.5-5.5 s (added for gorilla_short)"
 ape_squat,55_24,animal,various animals (human subject),"low squat on the haunches, one arm reaching/resting; first 12 s (added for gorilla_short)"
-pick_up_floor,115_06,carry,"Picking box up; bending knees","real deep squat on flat feet, knees bent, hands reach down to the floor ~0.6-1.1 s (added for gorilla_short burp crouch)"
+pick_up_floor,115_06,carry,Picking box up; bending knees,"real deep squat on flat feet, knees bent, hands reach down to the floor ~0.6-1.1 s (added for gorilla_short burp crouch)"
+my_sneeze,phone,gesture,owner phone video (phone_mocap.py),owner's phone video for one_in_a_million_short (upper body only in frame)
+my_elbow_kiss,phone,gesture,owner phone video (phone_mocap.py),owner's phone video for one_in_a_million_short (upper body only in frame)
