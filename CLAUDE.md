@@ -23,6 +23,7 @@ The owner works only from a phone: keep messages short and clear, show stills as
 - Write a CREDITS.md for every video with each model's full credit line and "Modified: ..." notes.
 - **No real brand logos** (Facebook, Walmart, etc.) - make a generic look-alike. No copies of real money.
 - Free props/skies/textures: Poly Haven (CC0) is OK.
+- **Teeth must always render white** (owner's rule, every video from now on). A missing teeth texture shows purple: fix it in the character's asset folder, never per video. Teen boy: `teen_boy/textures/AvatarTeeth_Color_1K.jpg`; Rocketbox mom: teeth whitened in `f001_head_color.tga`.
 - **Shared asset library:** use models from `assets/` (see `assets/ASSETS.md`), then Poly Haven (CC0). Only CC BY / CC0 assets go into `assets/`; add new ones there with their credit line.
 - **NO BOXY STAND-INS.** People, vehicles, buildings, rooms, and animals ALWAYS come from real models (assets/, Poly Haven, or models I upload) - never built in code. If one of those is missing, STOP at the stills checkpoint and tell me exactly which models to upload (with Sketchfab search words). Small props (a cooler, a soda can, a knife, a sandwich, a tank, a fence, a pole, a box, a balloon, ropes, wires, particles) you MAY build in code when no model exists - but they must look real: proper curved shapes, bevelled edges, enough detail, real materials and textures, correct real-world size. Never a plain cube/cylinder stand-in. Show built props at the stills checkpoint.
 
@@ -67,7 +68,7 @@ The owner works only from a phone: keep messages short and clear, show stills as
 
 ## 8. FRAME-BY-FRAME CHECK (before every final render)
 - Render EVERY frame at 360x640 on contact sheets (about 30 frames per sheet, frame numbers on each) and look through EVERY sheet.
-- Look for: (a) floating objects, (b) anything going through anything - including body parts, (c) wrong or awkward hands, (d) limbs bending the wrong way / poses a human couldn't do, (e) motion blur or random colors, (f) foot sliding, (g) the visual not matching what the voice says.
+- Look for: (a) floating objects, (b) anything going through anything - including body parts, (c) wrong or awkward hands, (d) limbs bending the wrong way / poses a human couldn't do, (e) motion blur or random colors, teeth that are not white, (f) foot sliding, (g) the visual not matching what the voice says.
 - Also run scripted checks: feet height above floor, objects resting on surfaces, mesh intersections (including body-to-body), joint rotation limits.
 - Fix everything, re-render, re-check. Report what you fixed.
 
@@ -208,7 +209,8 @@ Numbers are for a normal healthy adult. Use them when posing, when animating by 
 
 ## 11. MOTION CAPTURE LIBRARY (mocap/) - how section 3 is done in this repo
 - ALL character body movement must come from the mocap clips in `mocap/clips/`
-  (CMU motion capture, free for commercial use - see `mocap/README.md`), applied
+  (CMU motion capture, free for commercial use - see `mocap/README.md` - OR the
+  owner's own phone-video clips made with `mocap/phone_mocap.py`, see below), applied
   with `mocap/mocap.py` (`mocap.Sequence` + `mocap.apply`). Do NOT hand-key limb
   rotations and do NOT use the rigs' built-in animations (walking, sit, salute,
   shakehand ...) for body movement, even if a bundle's PROMPT.md suggests it.
@@ -224,7 +226,17 @@ Numbers are for a normal healthy adult. Use them when posing, when animating by 
 - If no clip fits an action, add one from the CMU set (github.com/una-dinosauria/cmu-mocap,
   `mocap/tools_downsample.py`) and list it in `clips.csv` - never use NC/ND mocap
   (LAFAN1, Bandai Namco, ...).
-- Add to the video's CREDITS.md: "Motion capture: CMU Graphics Lab Motion Capture
+- PHONE MOCAP (owner's own videos): when the owner films the action on a phone, turn it
+  into a clip with `python3 mocap/phone_mocap.py <video> --name my_<action> --category <cat>`.
+  It writes `mocap/clips/my_<action>.bvh` on the CMU skeleton and adds it to
+  `clips.csv` (cmu_id `phone`), so it is used, chained and blended with CMU clips
+  exactly like any other clip, on every rig (the teen boy, the Rocketbox mom ...). Every
+  rule and check above still applies to it (foot planting, `mocap.check`, the UPDATES.md
+  scans, ACTIONS.md lists the phone clip like any other). Only use videos the owner
+  filmed or sent for this. Phone clips have no toe, ear or jump data: feet stay flat,
+  the head follows the neck, the body stays on the floor - use a CMU clip for jumps.
+  Phone clips need no credit line.
+- Add to the video's CREDITS.md (when a CMU clip is used): "Motion capture: CMU Graphics Lab Motion Capture
   Database (mocap.cs.cmu.edu), created with funding from NSF EIA-0196217."
 
 ## 12. BLENDER INSTALL
