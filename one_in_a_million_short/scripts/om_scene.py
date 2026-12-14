@@ -1,0 +1,150 @@
+"""One in a million - the whole scene for the one continuous camera (times are VOICE time, see om_words.py).
+  Jake (the one in five / ten / the not-human)      at JAKE, facing -Y (toward the low sun)
+  row of 5 = Jake + 4 (y = JAKE.y), group of 10 = the row + 5 behind (y = JAKE.y + 0.85)
+  crowd of 600 north of them (y 2..20), the red-haired woman in its front edge at WOMAN, phone in her right hand
+  Earth (procedural, small-planet scale under the square) + cloud shell + stars for the space pull-out (shot 8)
+  red X over Jake on "aren't human" (shot 10): the only graphic besides subtitles (owner)
+Timeline (voice s): sneeze 0.65 | row of 5, glow on Jake 2.4-3.6 | tongue out 4.35, on nose 5.05-5.9 |
+  ten, glow on Jake 6.4-7.5 | woman: hair 8.2, eyes 8.9 | 600, glow on woman 9.9-11.4 | phone up 11.3, tap 12.45 |
+  space 13.6-15.8 (dot glows from 14.2) | kiss rises 16.0, elbow on lips 16.6 | red X pops 18.8 | end LAST."""
+import bpy, sys, math, os
+from mathutils import Vector, Matrix
+sys.path[:0] = ['/home/user/My-videos/one_in_a_million_short/scripts', '/home/user/My-videos/gorilla_short/scripts',
+                '/home/user/My-videos/mocap']
+import om_common as C, mocap, mixseq, om_kiss, om_tongue
+
+FPS = 24
+LAST = 494                       # 20.55 s of voice time (voice ends 19.55, then a 1 s ending)
+JAKE = (0.0, -5.0)
+WOMAN = (5.5, 2.6)
+B = 'CC_Base_'
+
+
+def T(t): return int(round(t * FPS)) + 1          # voice time -> frame
+
+
+def F_(f): return (f - 1) / FPS
+
+
+# ------------------------------------------------------------------ Jake
+SNEEZE_AT = 0.68          # hands to face (phone clip my_sneeze at 2.38 s)
+KISS = (16.0, 16.6, 99.0, 100.0)
+
+
+def jake(meshes_out=None):
+    import load_cc
+    _, arm, ms = load_cc.load(C.REPO + 'assets/characters/cc_cast/jake/source/Jake.fbx', 1.78, (0, 0, 0), name='Jake')
+    om_tongue.build(arm, ms)                         # tongue keys are built at rest at the origin
+    om_kiss.hide_under_shirt(ms)
+    # body: the owner's phone clips over a standing idle (head from the idle; it is aimed by head_keys below)
+    A = mocap.Sequence(fps=FPS); Bq = mocap.Sequence(fps=FPS)
+    s0 = 2.38 - SNEEZE_AT                            # phone clip time that lands on t=0
+    k_in = KISS[0] - 0.55                             # phone clip my_elbow_kiss starts here (arm starts up ~0.5 s in)
+    idle_len = k_in - (3.6 - s0) + 0.4 + 0.3          # standing between the sneeze and the kiss (blends overlap)
+    items = [('my_sneeze', dict(start=s0, end=3.6, blend=0.0))]
+    n = int(math.ceil(idle_len / 4.5)); seg = idle_len / n + 0.4
+    for i in range(n):                                  # idle_still is 11.4 s: use it in pieces so nothing clamps
+        st = (1.0 + 3.1 * i) % 6.0
+        items.append(('idle_still', dict(start=st, end=st + seg, blend=0.4)))
+    items.append(('my_elbow_kiss', dict(start=0.0, end=2.9, blend=0.3, hold=max(0.0, F_(LAST) - k_in - 2.9 + 0.5))))
+    for j, (clip, kw) in enumerate(items):
+        Bq.add(clip, **kw); kb = dict(kw); a0 = kb.pop('start'); a1 = kb.pop('end')
+        st = (0.5 + 2.3 * j) % 6.0
+        A.add('idle_still', start=st, end=st + (a1 - a0), **kb)
+    res = mocap.apply(arm, mixseq.MixSeq(A, Bq, om_kiss.KISS_BODY), start_frame=1, at=JAKE, heading=0.0)
+    mocap.fix_floor(arm, res, tol=0.008)
+    head_keys(arm)
+    face_keys(arm, ms)
+    rig = om_kiss.rig(arm, FPS, 0.0, kiss=KISS, meshes=ms)
+    return dict(arm=arm, ms=ms, res=res, kiss=rig)
+
+
+def _offset_bone(arm, bone, name):
+    """an extra rotation on top of the mocap, keyed on a helper empty (Copy Rotation, added in the bone's local space)"""
+    e = bpy.data.objects.new(name, None); C.link(e); e.rotation_mode = 'XYZ'
+    c = arm.pose.bones[bone].constraints.new('COPY_ROTATION'); c.target = e; c.mix_mode = 'AFTER'
+    c.owner_space = 'LOCAL'; c.target_space = 'WORLD'; c.name = name
+    return e
+
+
+def head_keys(arm):
+    """head: looks up at the sun (pitch up, turned 20 deg to his right where the sun is), snaps down on the sneeze,
+    tips a little up for the tongue, and turns a touch toward his raised elbow for the kiss. local X = pitch (+ = down),
+    local Y = turn (+ = to his right)"""
+    e = _offset_bone(arm, B + 'Head', 'jake_head_off')
+    keys = [(0.0, -14, 10), (0.42, -26, 18), (0.60, -28, 18), (0.70, 18, 6), (0.86, 12, 4), (1.3, 2, 0), (1.8, 0, 0),
+            (4.1, 0, 0), (4.5, -6, 0), (6.1, -6, 0), (6.5, 0, 0),
+            (15.9, 0, 0), (16.5, 6, 8), (99, 6, 8)]
+    for t, p, y in keys:
+        e.rotation_euler = (math.radians(p), math.radians(y), 0); e.keyframe_insert('rotation_euler', frame=T(t))
+    return e
+
+
+def face_keys(arm, ms):
+    body = next(m for m in ms if m.name.startswith(B + 'Body'))
+    kb = body.data.shape_keys.key_blocks
+    def key(name, pts):
+        if name not in kb: print('NO KEY', name); return
+        for t, v in pts: kb[name].value = v; kb[name].keyframe_insert('value', frame=T(t))
+    # sneeze: eyes squeeze, nose wrinkle, mouth opens on the in-breath ("ah..."), then the snap shut
+    for n in ('Eye_Squint_L', 'Eye_Squint_R'): key(n, [(0.0, 0.3), (0.45, 0.8), (0.66, 0.6), (0.9, 0.2), (1.3, 0.0)])
+    key('Eye_Blink', [(0.55, 0.0), (0.66, 1.0), (0.82, 1.0), (0.98, 0.0)])
+    key('Mouth_Open', [(0.1, 0.0), (0.5, 0.45), (0.64, 0.5), (0.7, 0.0)])
+    key('Mouth_Snarl_Upper_L', [(0.3, 0.0), (0.6, 0.6), (0.8, 0.3), (1.1, 0.0)])
+    key('Mouth_Snarl_Upper_R', [(0.3, 0.0), (0.6, 0.6), (0.8, 0.3), (1.1, 0.0)])
+    key('Mouth_Smile', [(2.2, 0.0), (2.6, 0.35), (3.6, 0.35), (3.9, 0.0), (6.4, 0.0), (6.7, 0.4), (7.5, 0.4), (7.8, 0.0)])
+    # tongue to nose: jaw opens, tongue out, tongue up to the nose tip, back in
+    jb = arm.pose.bones[B + 'JawRoot']; jb.rotation_mode = 'XYZ'
+    for t, d in ((4.2, 0), (4.45, om_tongue.JAW_DEG), (5.95, om_tongue.JAW_DEG), (6.25, 0)):
+        jb.rotation_euler = (0, 0, math.radians(d)); jb.keyframe_insert('rotation_euler', frame=T(t))
+    tong = next(m for m in ms if m.name.startswith(B + 'Tongue')); tk = tong.data.shape_keys.key_blocks
+    for t, o, n in ((4.3, 0, 0), (4.62, 1, 0), (5.02, 0, 1), (5.92, 0, 1), (6.08, 1, 0), (6.22, 0, 0)):
+        tk['OM_Out'].value = o; tk['OM_Out'].keyframe_insert('value', frame=T(t))
+        tk['OM_ToNose'].value = n; tk['OM_ToNose'].keyframe_insert('value', frame=T(t))
+    for n in ('Eye_Squint_L', 'Eye_Squint_R'): pass
+    key('Eye_Wide_L', [(4.4, 0.0), (4.8, 0.5), (5.9, 0.5), (6.2, 0.0)])
+    key('Eye_Wide_R', [(4.4, 0.0), (4.8, 0.5), (5.9, 0.5), (6.2, 0.0)])
+
+
+# ------------------------------------------------------------------ the people round Jake
+ROW = [('teen', (-1.85, -5.0)), ('girl', (-0.95, -5.05)), ('blonde', (0.95, -5.0)), ('teen', (1.9, -5.05))]
+BACK = [('girl', (-2.3, -4.15)), ('teen', (-1.4, -4.1)), ('blonde', (-0.45, -4.2)), ('teen', (0.5, -4.1)),
+        ('girl', (1.45, -4.15))]
+
+
+def near(frames):
+    import om_crowd as CR
+    return CR.near_people([(k, p, 0.0) for k, p in ROW + BACK], frames)
+
+
+# ------------------------------------------------------------------ the woman with the phone
+def woman():
+    import om_cast
+    rig, body = om_cast.load_woman(height=1.68, name='Red', red=True)
+    A = mocap.Sequence(fps=FPS)
+    A.add('idle_still', start=4.0, end=10.0, blend=0.0)            # idle_still is 11.4 s long: two pieces
+    A.add('idle_still', start=1.0, end=1.0 + 5.6, blend=0.4)           # ... she looks up (shot 5, her eyes) until 11.2
+    A.add('look_at_device', start=0.0, end=None, blend=0.6)            # then lifts the phone and looks at it
+    res = mocap.apply(rig, A, start_frame=1, at=WOMAN, heading=0.0)
+    mocap.fix_floor(rig, res, tol=0.008)
+    return dict(arm=rig, ms=[body] if not isinstance(body, list) else body, res=res)
+
+
+TAP = 12.45                     # thumb on the button ("subscribed"), button turns grey
+
+
+def woman_phone(W):
+    import om_phone as P
+    arm = W['arm']
+    phone, scr, mat = P.make_phone()
+    bpy.context.scene.frame_set(T(12.2))
+    P.straighten(arm, 'Left')
+    P.attach(arm, phone, T(12.2))
+    P.curl(arm, 'Left', 'Thumb', (5, 10, 10), P.CURL_SIGN)
+    P.grip(arm, phone, T(12.2))
+    P.key_fingers(arm, [1, LAST], 'Left')
+    sc = bpy.context.scene; sc.frame_set(T(12.2))
+    P.point_pose(arm, 'Right', -P.CURL_SIGN); P.key_fingers(arm, [1, LAST], 'Right')
+    tgt, ik = P.index_tap(arm, phone, (T(TAP - 0.55), T(TAP), T(TAP + 0.15), T(TAP + 0.9)))
+    P.screen_switch(mat, T(TAP) + 1)
+    return dict(phone=phone, screen=scr, button=tgt)
