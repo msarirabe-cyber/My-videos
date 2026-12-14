@@ -33,8 +33,7 @@ def overlay(f, size):
         if t0 - 0.05 <= t <= t1 + 0.35:                     # hot glow at the lips while it burps
             gl = min(1.0, (t - t0 + 0.05) / 0.1, (t1 + 0.35 - t) / 0.35); rr = max(18, min(120, sc * 0.05))
             cx, cy = m[0] * W, m[1] * H
-            dg.ellipse((cx - rr * 1.6, cy - rr * 1.6, cx + rr * 1.6, cy + rr * 1.6), fill=(255, 180, 60, int(200 * gl)))
-            dl.ellipse((cx - rr * 0.5, cy - rr * 0.5, cx + rr * 0.5, cy + rr * 0.5), fill=(255, 245, 210, int(150 * gl)))
+            dg.ellipse((cx - rr * 0.9, cy - rr * 0.9, cx + rr * 0.9, cy + rr * 0.9), fill=(255, 190, 80, int(55 * gl)))
         e = t0
         while e <= t1:
             age = t - e
@@ -67,7 +66,7 @@ def overlay(f, size):
                         lay.alpha_composite(h, (int(x - h.width / 2), int(y - h.height / 2))); any_ = True
             n += 1; e += HEVERY
     if not any_: return None
-    return glow.filter(ImageFilter.GaussianBlur(9)), lay.filter(ImageFilter.GaussianBlur(0.7))
+    return glow.filter(ImageFilter.GaussianBlur(12)), lay.filter(ImageFilter.GaussianBlur(0.7))
 for f in range(1, LAST + 1):
     im = Image.open(f'{FR}/f{f:04d}.png').convert('RGB').resize((1080, 1920), Image.LANCZOS)
     mp = f'{MK}/m{f:04d}.png'
