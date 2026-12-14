@@ -140,7 +140,7 @@ def spots(n, x0, x1, y0, y1, spacing=0.78, keep_out=(), seed=7):
         x = cx + rnd.uniform(-0.2, 0.2) * spacing; y = cy + rnd.uniform(-0.2, 0.2) * spacing
         if any((x - kx) ** 2 + (y - ky) ** 2 < kr * kr for kx, ky, kr in keep_out): continue
         ex = (x - (x0 + x1) / 2) / ((x1 - x0) / 2); ey = (y - (y0 + y1) / 2) / ((y1 - y0) / 2)
-        if ex * ex + ey * ey > rnd.uniform(0.85, 1.25) ** 2: continue        # rounded, ragged edge (not a rectangle)
+        if ex * ex + ey * ey > rnd.uniform(1.0, 1.35) ** 2: continue        # rounded, ragged edge (not a rectangle)
         pts.append((x, y))
         if len(pts) >= n: break
     return pts
@@ -183,7 +183,7 @@ def near_people(kinds_spots, frames, seed=5):
 # their spot (no wandering into a neighbour).
 LIVELY = ['point', 'laugh', 'look_around', 'laugh_2', 'look_at_device', 'phone_answer', 'shrug_2', 'wave_hello',
           'cheer', 'point', 'laugh', 'idle_standing']
-MEDIUM = ['look_around', 'look_at_device', 'shrug_2', 'idle_standing', 'phone_answer']   # near Jake: upright, hands close
+MEDIUM = ['look_at_device', 'shrug_2', 'idle_standing', 'phone_answer', 'idle_still']   # near Jake: upright, hands close
 
 
 class PinSeq:
@@ -273,7 +273,7 @@ def _world(tr, x, y, yaw, s):
     return np.stack([X * c - Y * si + x, X * si + Y * c + y, tr[..., 2] * s], -1)
 
 
-def lively_crowd(protos, pts, seed=11, face=(0.0, -1.0), spread=40.0, fixed=(), gap=0.22, n=600):
+def lively_crowd(protos, pts, seed=11, face=(0.0, -1.0), spread=40.0, fixed=(), gap=0.20, n=600):
     """instances at the spots, each given a moving prototype and a turn such that no two people (nor a `fixed` person:
     world tracks of a real rig, same frame sampling) come closer than `gap` between any bones at any frame.
     A spot that can't be made clear with any prototype/turn is left empty."""

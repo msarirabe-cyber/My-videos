@@ -4,7 +4,7 @@ import bpy, sys, math, time
 sys.path[:0] = ['/home/user/My-videos/one_in_a_million_short/scripts']
 import om_common as C, om_scene as S, om_set, om_crowd as CR, om_earth as E
 
-CROWD_BOX = (-19.0, 19.0, 3.7, 20.0)
+CROWD_BOX = (-19.0, 19.0, 1.2, 20.0)
 
 
 def build(W=720, H=1280, SAMP=16, light=False, crowd=True, earth=True):
@@ -18,7 +18,8 @@ def build(W=720, H=1280, SAMP=16, light=False, crowd=True, earth=True):
     Wm = S.woman(); ph = S.woman_phone(Wm)
     if crowd:
         protos = CR.animated_prototypes(S.LAST)
-        pts = CR.spots(720, *CROWD_BOX, spacing=0.86, keep_out=[(S.WOMAN[0], S.WOMAN[1], 1.2)])
+        pts = CR.spots(800, *CROWD_BOX, spacing=0.80, keep_out=[(S.WOMAN[0], S.WOMAN[1], 1.2)] +
+                        [(4.4 + 1.1 * k / 8, -0.8 + 5.4 * k / 8, 1.0) for k in range(9)])   # the camera's way in to her
         root, obs = CR.lively_crowd(protos, pts, fixed=[CR.res_tracks(Wm['res'], S.LAST)])
     else:
         obs = []

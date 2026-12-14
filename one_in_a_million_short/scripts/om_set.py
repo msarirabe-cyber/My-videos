@@ -19,7 +19,7 @@ LAYOUT = {
     '01': (-13.0, 29.0, 0), '00': (8.5, 28.5, 0), '02': (33.0, 30.5, 0),
     '04': (-29.5, 10.0, 90), '05': (-30.5, -9.0, 90),
     '03': (29.0, 9.0, -90), '07': (28.5, -9.5, -90),
-    '06': (-24.0, -40.0, 180), '08': (2.0, -42.0, 180), '09': (26.0, -40.0, 180),
+    '06': (-10.0, -50.0, 180), '08': (62.0, -46.0, 180), '09': (-48.0, -36.0, 180),
 }
 
 
@@ -80,6 +80,7 @@ def build():
     C.sunny_world()
     pav = paving()
     roots = buildings(); use_clean_shops()
+    south_row(roots)
     street()
     return dict(paving=pav, buildings=roots)
 
@@ -199,7 +200,7 @@ def street():
     for i, (x, y) in enumerate(TREES):
         _box(f'planter_{i}', (1.5, 1.5, 0.55), (x, y, 0.275), concrete, 0.05)
         _box(f'planter_soil_{i}', (1.32, 1.32, 0.04), (x, y, 0.52), soil, 0.005)
-        place('pachira_aquatica_01', (x, y, 0.5), rot=math.radians(37 * i), s=1.7, pick=list(picks[i % 4]))
+        place('pachira_aquatica_01', (x, y, 0.5), rot=math.radians(37 * i), s=2.8, pick=list(picks[i % 4]))
     road()
     cars()
     skyline()
@@ -237,6 +238,7 @@ def cars():
         c.matrix_world = Matrix.Translation((x, y, 0)) @ Matrix.Rotation(math.radians(yaw if (hi.y - lo.y) > (hi.x - lo.x) else 0), 4, 'Z') \
             @ Matrix.Scale(s, 4) @ Matrix.Translation((-cx, -cy, -lo.z)) @ src.matrix_world
     for o in ms: o.hide_render = True; o.hide_viewport = True
+    _relink(C.REPO + 'assets/vehicles/lowpoly_cars/textures')
     pol = _imp(bpy.ops.wm.usd_import, C.REPO + 'assets/vehicles/police_car_modern/Police_car.usdz')
     body = [o for o in pol if o.type == 'MESH']
     lo, hi = _bounds(body); s = 5.1 / max(hi.x - lo.x, hi.y - lo.y)
@@ -254,3 +256,26 @@ def skyline():
     for o in objs:
         if o.parent is None: o.parent = e
     e.matrix_world = Matrix.Translation((0, 760, 0)) @ Matrix.Scale(s, 4) @ Matrix.Translation((-(lo.x + hi.x) / 2, -(lo.y + hi.y) / 2, -lo.z))
+
+
+# copies of three north buildings across the road on the south side, fronts facing the square. The gap between
+# x -18.5 and -1.5 is left open on purpose: it is the sun's line from Jake (shot 1 sees the sun over low buildings).
+SOUTH = [('01', -30.0, -36.2), ('00', 8.0, -36.2), ('02', 34.0, -36.8)]
+
+
+def south_row(roots):
+    for g, x, y in SOUTH:
+        src = roots[g]; e = C.link(bpy.data.objects.new(f'bld_{g}_south', None))
+        for o in src.children:
+            c = o.copy(); C.link(c); c.parent = e; c.matrix_parent_inverse = o.matrix_parent_inverse.copy()
+        e.scale = src.scale; e.rotation_euler = (0, 0, math.radians(180)); e.location = (x, y, 0)
+
+
+def _relink(folder):
+    """images whose file is missing (the FBX's own paths) are pointed at the same file name in `folder`"""
+    import os
+    files = {f.lower(): os.path.join(folder, f) for f in os.listdir(folder)}
+    for im in bpy.data.images:
+        if im.filepath and not os.path.exists(bpy.path.abspath(im.filepath)):
+            k = os.path.basename(im.filepath.replace('\\', '/')).lower()
+            if k in files: im.filepath = files[k]; im.reload(); print('RELINK', im.name, '->', files[k])

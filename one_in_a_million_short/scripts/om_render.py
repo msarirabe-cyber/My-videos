@@ -202,21 +202,22 @@ if space_mix:
 sc.frame_set(1)
 
 
-def eyes_to_camera(arm, cam, t_in, t_out, ramp=0.2):
-    """owner: her blue eyes look straight into the camera in the eyes shot. A Damped Track on each eye bone, aimed at
-    the camera; the axis that points out through the pupil is found from the posed bone (the one closest to her face's
-    forward direction). Influence 0 -> 1 -> 0 around the shot."""
+def eyes_to_camera(arm, cam, t_in, t_out, ramp=0.25):
+    """owner: her blue eyes look straight into the camera in the eyes shot. Her head comes up to face the camera (the
+    clip has it tipped down, so eyes alone would roll up under the lids), then each eye is aimed at the camera.
+    Damped Track constraints; the bone axis used is the one closest to her face's forward direction."""
     at(t_in); fwd = WFACE(t_in)
-    for nm in ('eye.L', 'eye.R'):
-        pb = arm.pose.bones.get(nm)
-        if pb is None: print('NO EYE BONE', nm); continue
-        M = (arm.matrix_world @ pb.matrix).to_3x3()
+    def axis_of(nm):
+        M = (arm.matrix_world @ arm.pose.bones[nm].matrix).to_3x3()
         best = max(((ax, sg) for ax in range(3) for sg in (1, -1)), key=lambda q: (M.col[q[0]].normalized() * q[1]).dot(fwd))
-        axis = ('TRACK_' if best[1] > 0 else 'TRACK_NEGATIVE_') + 'XYZ'[best[0]]
-        c = pb.constraints.new('DAMPED_TRACK'); c.target = cam; c.track_axis = axis; c.name = 'look_at_camera'
-        for t, v in ((t_in - ramp, 0.0), (t_in, 1.0), (t_out, 1.0), (t_out + ramp, 0.0)):
+        return ('TRACK_' if best[1] > 0 else 'TRACK_NEGATIVE_') + 'XYZ'[best[0]]
+    for nm, inf in (('Head', 0.8), ('eye.L', 1.0), ('eye.R', 1.0)):
+        pb = arm.pose.bones.get(nm)
+        if pb is None: print('NO BONE', nm); continue
+        c = pb.constraints.new('DAMPED_TRACK'); c.target = cam; c.track_axis = axis_of(nm); c.name = 'look_at_camera'
+        for t, v in ((t_in - ramp, 0.0), (t_in, inf), (t_out, inf), (t_out + ramp, 0.0)):
             c.influence = v; c.keyframe_insert('influence', frame=T(t))
-        print('EYES', nm, axis, round((M.col[best[0]].normalized() * best[1]).dot(fwd), 2))
+        print('LOOK', nm, c.track_axis)
 
 
 eyes_to_camera(wa, cam, 8.55, 9.55)
