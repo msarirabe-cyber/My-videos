@@ -79,3 +79,68 @@ surprised,120_15,emotion,Mickey Surprised,big startled jump back at ~4.5 s (cart
 laugh_2,80_44,emotion,laughing,second laugh take
 dig,79_04,action,digging,shovel digging
 dig_hole,80_05,action,digging a hole,shovel digging a hole
+push_heavy,81_05,interact,push heavy object,push a big object / stuck door with both hands - lean in
+push_heavy_box,81_06,interact,push heavy box,two-hand push low (box / cart / car)
+push_heavy_2,82_06,interact,Pushing on heavy object,second push - good for shoving a door open
+push_high,81_10,interact,push object that is high in air,two-hand push at chest/head height (door / wall)
+drag_heavy_2,81_08,interact,drag heavy object,walk backwards dragging something heavy
+pull_person,18_03,interact,A pulls B; B resists (2 subjects - subject A),pulls something/someone toward himself - use for pulling a door open
+pull_by_elbow,18_05,interact,A pulls B by the elbow; B resists (2 subjects - subject A),one-hand pull at elbow height
+resist_pull,19_03,interact,A pulls B; B resists (2 subjects - subject B),leans back being pulled (partner of pull_person)
+pull_up_person,22_01,interact,B sits; A pulls up B (2 subjects - subject A),reaches down and pulls someone up from a seat
+reach_forward,15_06,reach,lean forward; reach for,lean in and reach for something (door handle / shelf)
+reach_tiptoe,15_07,reach,lean forward; tiptoe; reach for,reach up high on tiptoes (top shelf)
+reach_left,144_22,reach,Reach_Left001,reach out to the left; checker flags knee past straight on 52 frames - check legs per shot (or mask legs with an idle)
+reach_right,144_24,reach,Reach_Right,reach out to the right; checker flags knee past straight on 48 frames - check legs per shot (or mask legs with an idle)
+pick_up_floor,115_06,carry,Picking box up; bending knees,squat with bent knees and lift a box from the floor
+pick_up_bend,115_01,carry,Pick up box; bend from waist,bend from the waist to lift a box
+pick_up_small,111_17,carry,Pick up,bend and pick up a small object; checker flags knee past straight on 2 frames - check legs per shot (or mask legs with an idle)
+pick_up_laundry,143_13,carry,Walk and Pick up Laundry Basket,walk up and lift a basket with both hands
+pick_up_toolbox,143_10,carry,Walk And Pick up Tool Box,walk up and pick up a box by its handle
+pick_up_carry_back,69_69,carry,walk forward and pick up object; carry back object,walk over pick up and carry it back; arm/body overlap up to 6 cm (r_hand x torso) - hand close to the body while carrying
+carry_suitcase,70_03,carry,carry 19.5lb suitcase,walk carrying a heavy suitcase in one hand
+carry_suitcase_light,70_01,carry,carry 5.5lb suitcase,walk carrying a light bag in one hand
+walk_carry,111_36,carry,Walk and carry,walk carrying something in front with both arms
+throw,111_33,throw,Throwing,overhand throw
+throw_2,113_24,throw,Throw,throw
+catch_throw,143_20,throw,Catch And Throw,catch then throw back
+catch_keys,23_22,throw,walk; B catches keys thrown by A (2 subjects - subject B),walk and catch small object
+punch,143_23,fight,Punching,punches
+kick,143_24,fight,Kicking,kicks
+punch_kick,141_14,fight,Punch and Kick,punch then kick; checker flags knee past straight on 37 frames - check legs per shot (or mask legs with an idle); arm/body overlap up to 7 cm (l_thigh x r_thigh) - run fix/check and frame around it
+threaten_stool,22_20,fight,violence - A picks up high stool; threatens to strike B (2 subjects - subject A),grabs a stool and raises it (no hitting)
+duck,139_09,dodge,Ducking,ducks down fast; arm/body overlap up to 6 cm (l_hand x torso) - run fix/check and frame around it
+crawl,111_03,floor,Crawling,crawl on hands and knees (vents / under things); checker flags knee past straight on 36 frames - check legs per shot (or mask legs with an idle)
+roll_over,111_21,floor,Roll over,lying on the floor and rolling over; arm/body overlap up to 9 cm (l_shin x r_foot) - run fix/check and frame around it
+lay_down_get_up,114_11,floor,Laying down and getting up,lie down on the floor then get up; checker flags knee past straight on 43 frames - check legs per shot (or mask legs with an idle)
+get_up_from_back,140_08,floor,Get Up From Ground Laying on Back,starts lying on back; checker flags knee past straight on 8 frames - check legs per shot (or mask legs with an idle)
+get_up_from_side,140_03,floor,Get Up Laying on Side,starts lying on side
+limp,91_16,walk,Limp,limping walk
+walk_hurt_stomach,91_26,walk,HurtStomachWalk,walks holding the stomach; arm/body overlap up to 14 cm (l_hand x torso) - hand on stomach is meant
+walk_wounded,139_19,walk,Walk Wounded Leg,wounded leg walk; arm/body overlap up to 10 cm (r_forearm x r_thigh) - hands on thighs are meant
+walk_crouched,136_09,walk,Walk Crouched,crouched walk (sneaking low)
+walk_back_crouched,136_11,walk,Walk Backwards Crouched,backs away crouched
+sneak_sideways,139_14,walk,Sneak Sideways,sneak sideways along a wall
+sneaking,139_29,walk,Sneaking,sneaking
+run_to_sneak,139_11,walk,Run To Sneak,runs then slows into a sneak
+mope,111_14,emotion,Mope,sad mope; checker flags knee past straight on 1 frames - check legs per shot (or mask legs with an idle)
+sweep,143_28,action,Sweeping; Push Broom,push broom
+wash_window,143_26,action,Washing Window,wipes a window
+hammer,62_07,action,hammering a nail,hammering
+pull_nail,62_09,action,pulling a nail,pulls with both hands
+open_box,62_19,action,opening a box,opens a box on a table
+umbrella,62_14,action,opening umbrella,opens an umbrella; checker flags knee past straight on 1 frames - check legs per shot (or mask legs with an idle)
+drink_soda,13_09,action,drink soda,drink from a can/bottle
+eat_sandwich,79_15,action,eating a sandwich,eats from the hand
+brush_teeth,79_81,action,brushing teeth,checker flags knee past straight on 246 frames - check legs per shot (or mask legs with an idle)
+dial_phone,79_37,action,dialing phone,
+put_on_hat,80_22,action,putting on a hat,checker flags knee past straight on 115 frames - check legs per shot (or mask legs with an idle)
+swim,79_02,action,swimming,swimming strokes (actor upright - check orientation)
+push_swing,79_30,action,pushing a swing,pushes forward with both hands repeatedly; checker flags knee past straight on 3 frames - check legs per shot (or mask legs with an idle)
+comfort_shoulders,22_05,people,A comforts B; puts both hands on B's shoulders (2 subjects - subject A),both hands on someone's shoulders (closest CMU has to a hug)
+comfort_one_hand,22_07,people,A comforts B; puts one hand on B's shoulder (2 subjects - subject A),one hand on someone's shoulder
+link_arms_walk,20_02,people,link arms; walk (2 subjects - subject A),walking arm in arm
+walk_handshake,18_01,people,walk; shake hands (2 subjects - subject A),walk up and shake hands
+talk_gestures,18_08,people,conversation - explain with hand gestures (2 subjects - subject A),explaining with hands
+scramble_seat,18_13,people,run; scramble for last seat (2 subjects - subject A),runs and grabs a seat
+stare_down,22_18,people,A stares down B; leans with hands on high stool (2 subjects - subject A),leans on hands and stares
