@@ -282,3 +282,12 @@ Mostly smooth glides that follow a look, a line or an object to the next FOCUS (
 
 ### 13.6 Check before rendering
 Write a shot list with, for each framing: start time, length, move name from 13.3, start framing, end framing, and how it connects to the next one. Verify: no framing longer than 4 s, average 2-3 s, no still camera anywhere, no move repeated back-to-back, push/pull roughly balanced.
+
+---
+
+## 14. PLAN AND REVIEW SCRIPTS WITH EGM (Elephant-Goldfish Model plugin)
+- The EGM plugin (github.com/google/elephant-goldfish-model, Apache-2.0) is enabled for this repo in `.claude/settings.json`. If its commands are missing, run `claude plugin marketplace add google/elephant-goldfish-model` and `claude plugin install egm@egm`, then start a new session.
+- **Before writing any new or bigger script** (Blender scene builds, mocap/animation, camera, QA scans, render pipelines): plan it with `/egm:egm` (or `/egm:egm-lite` for small fixes and refactors), then review the plan with `/egm:egm-review <plan file>` BEFORE writing code. Fix what the reviewers find, then write the code.
+- In Claude Code the `Skill` tool refuses EGM skills: open the skill's `SKILL.md` in the plugin folder and follow it in the same thread.
+- EGM artifact directory: docs/egm
+- EGM review does not replace the frame-by-frame check (section 8), the scans or QA_REPORT.md (UPDATES.md) - do those too.
