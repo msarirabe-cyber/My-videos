@@ -12,9 +12,11 @@ from mathutils import Vector, Euler, Matrix
 JAW_DEG = 11.0
 # centre-line points (y, z) in the head's rest space (Jake at the origin facing -Y, scaled to 1.78 m); measured from the body
 # profile: lip line z~1.548, upper lip front y~-0.045, philtrum y~-0.043 at z 1.576, nose tip y~-0.064 at z 1.584-1.592.
-PATH_OUT = [(0.050, 1.552), (0.000, 1.548), (-0.036, 1.5425), (-0.052, 1.541), (-0.068, 1.5415), (-0.084, 1.543)]
-PATH_NOSE = [(0.050, 1.552), (0.000, 1.548), (-0.036, 1.5425), (-0.049, 1.5415), (-0.0570, 1.5450), (-0.0585, 1.5530),
-             (-0.0575, 1.5630), (-0.0572, 1.5730), (-0.0592, 1.5838)]
+# owner (Dec 15): the tongue came out under the mouth -> it now leaves through the middle of the open mouth (between the lips)
+# and bends up in front of the upper lip, never dipping below the lower lip
+PATH_OUT = [(0.050, 1.555), (0.000, 1.5525), (-0.036, 1.5510), (-0.052, 1.5510), (-0.068, 1.5520), (-0.084, 1.5535)]
+PATH_NOSE = [(0.050, 1.555), (0.000, 1.5525), (-0.036, 1.5510), (-0.0485, 1.5515), (-0.0555, 1.5540), (-0.0592, 1.5595),
+             (-0.0596, 1.5665), (-0.0588, 1.5745), (-0.0598, 1.5840)]
 
 def _poly(path):
     P = [Vector((0, y, z)) for y, z in path]; L = [0.0]

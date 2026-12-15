@@ -1,6 +1,7 @@
 """One in a million: upscale the 720x1280 renders to 1080x1920 (Lanczos), draw the warm glow outline on whoever is the
 "one in ..." (masks from om_render.py GLOW mode), and pop the red X over Jake on "aren't human" (positions from XPOS mode).
-The X is the only graphic besides the subtitles (owner).
+The X is the only graphic besides the subtitles, apart from the hearts at the elbow kiss (owner, Dec 15): red hearts pop
+out of the kiss and float up (positions from HPOS mode, outputs/hpos.json).
 usage: compose.py FRAMES_DIR MASK_DIR XPOS.json OUT_DIR LAST"""
 import sys, os, json
 from PIL import Image, ImageFilter, ImageChops, ImageDraw
@@ -30,6 +31,45 @@ def red_x(im, f):
     return Image.alpha_composite(im.convert('RGBA'), lay).convert('RGB')
 
 
+import math, random
+HP = os.path.join(os.path.dirname(XP), 'hpos.json')
+HPOS = {int(k): v for k, v in json.load(open(HP)).items()} if os.path.exists(HP) else {}
+H0, H1 = T(16.65), X0 - 8          # hearts start as his lips touch the elbow; all are gone as the X pops
+LIFE = 26                          # frames each heart lives
+_rnd = random.Random(5)
+HEARTS = []                        # (birth frame, drift x, rise, size, wobble phase)
+_b = H0
+while _b < H1:
+    HEARTS.append((_b, _rnd.uniform(-1.1, -0.25), _rnd.uniform(0.9, 1.3), _rnd.uniform(0.8, 1.15), _rnd.uniform(0, 6.3)))
+    _b += _rnd.choice((7, 8, 9))
+_HS = [(16 * math.sin(t) ** 3, -(13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)))
+       for t in [i / 60 * 2 * math.pi for i in range(60)]]
+
+
+def hearts(im, f):
+    lay = None
+    for b, dx, rise, sz, ph in HEARTS:
+        a = f - b
+        if a < 0 or a >= LIFE or f not in HPOS: continue
+        (lx, ly, _), (tx, ty), (nx, ny) = HPOS[f]          # rides with the kiss as the camera moves
+        head = 326.0 / max(0.3, HPOS[f][0][2]) * im.height / 1920     # head height in px (from the X's size at 1.62 m)
+        cx = lx * im.width - head * 0.28 + dx * head * 0.9 * (a / LIFE) + math.sin(ph + a * 0.35) * head * 0.06   # out to the side, away from his face
+        cy = (1 - ly) * im.height - rise * head * 1.8 * (a / LIFE) - head * 0.2
+        pop = [0.0, 0.6, 1.1, 1.2, 1.08, 1.0][min(5, a)]
+        fade = min(1.0, (LIFE - a) / 6, (X0 + 2 - f) / 5)
+        if fade <= 0: continue
+        r = head * 0.015 * sz * pop * (0.85 + 0.15 * fade)
+        if r <= 0: continue
+        if lay is None: lay = Image.new('RGBA', im.size, (0, 0, 0, 0))
+        hl = Image.new('RGBA', im.size, (0, 0, 0, 0)); d = ImageDraw.Draw(hl)
+        pts = [(cx + x * r, cy + y * r) for x, y in _HS]
+        d.polygon(pts, fill=(0, 0, 0, 255)); d.line(pts + pts[:1], fill=(0, 0, 0, 255), width=max(4, int(r * 3.2)))
+        d.polygon(pts, fill=(230, 20, 25, 255))
+        if fade < 1: hl.putalpha(hl.getchannel('A').point(lambda v: int(v * fade)))
+        lay = Image.alpha_composite(lay, hl)
+    return im if lay is None else Image.alpha_composite(im.convert('RGBA'), lay).convert('RGB')
+
+
 import time
 for f in range(1, LAST + 1):
     if INCR:
@@ -48,6 +88,7 @@ for f in range(1, LAST + 1):
             ring = ring.point(lambda v: int(min(255, v * 1.7) * a))
             gold = Image.new('RGB', im.size, (255, 236, 140))
             im = Image.composite(gold, im, halo); im = Image.composite(gold, im, ring)
+    if H0 <= f <= X0 + 2: im = hearts(im, f)
     if f >= X0 and f in XPOS: im = red_x(im, f)
     im.save(f'{OUT}/f_{f:04d}.png')
 print('composed', LAST)

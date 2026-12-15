@@ -83,12 +83,17 @@ GROUND5 = V((0.0, -4.95, 0.95)); GROUND10 = V((0.0, -4.6, 0.95))
 # (time, camera, target, lens) — monotone cubic through the keys (no overshoot), every frame keyed
 K = [
     (0.00, JE(0.0) + FACE(0.0) * 0.95 + LEFT(0.0) * 0.28, JE(0.0), 40),
-    (0.80, JE(0.8) + FACE(0.8) * 1.00 + LEFT(0.8) * 0.34 + Z * 0.04, JE(0.8), 40),
-    (1.30, JE(1.3) + FACE(1.3) * 0.55 + LEFT(1.3) * 0.75 + Z * 0.12, JE(1.3) + SUN * 0.12, 32),
-    (1.75, JE(1.75) - SUNH * 0.55 + SUNL * 0.12 - Z * 0.04, JE(1.75) + SUN * 30 - Z * 6, 28),
-    (1.95, JE(1.95) - SUNH * 0.50 + SUNL * 0.12 - Z * 0.02, JE(1.95) + SUN * 30 - Z * 6, 28),
-    (2.20, V((0.6, -4.9, 3.4)), V((0.0, -5.3, 0.9)), 26),
-    (2.55, V((0.0, -8.8, 6.4)), GROUND5, 18),
+    # owner (Dec 15): the turn to the sun was a 2-frame swing. Now one slow arc round his left side to over his
+    # shoulder (his face in frame the whole way, the sun coming in), then up over his head, tilting down onto the row.
+    # Targets stay within a few metres of the camera so the aim turns as smoothly as the camera moves.
+    (0.55, JE(0.55) + FACE(0.55) * 0.98 + LEFT(0.55) * 0.33 + Z * 0.03, JE(0.55), 40),
+    (1.00, JE(1.0) + FACE(1.0) * 0.72 + LEFT(1.0) * 0.68 + Z * 0.06, JE(1.0), 38),
+    (1.32, JE(1.32) + FACE(1.32) * 0.12 + LEFT(1.32) * 0.80 + Z * 0.10, JE(1.32) + SUN * 0.6, 34),
+    (1.58, JE(1.58) - SUNH * 0.50 + SUNL * 0.30 + Z * 0.06, JE(1.58) + SUN * 2.5 - Z * 0.3, 30),
+    (1.85, JE(1.85) - SUNH * 0.55 + SUNL * 0.16 - Z * 0.02, JE(1.85) + SUN * 3.0 - Z * 0.4, 28),
+    (2.08, V((0.15, -4.70, 2.45)), V((-0.3, -6.2, 1.0)), 26),
+    (2.32, V((0.20, -4.95, 3.35)), V((0.0, -5.35, 0.9)), 24),
+    (2.72, V((0.0, -8.8, 6.4)), GROUND5, 18),
     (3.50, V((0.0, -8.5, 6.0)), GROUND5, 18),
     (3.95, MOUTH(3.95) + FACE(3.95) * 0.9 + LEFT(3.95) * 0.7 + Z * 0.4, MOUTH(3.95), 40),
     (4.30, MOUTH(4.3) + LEFT(4.3) * 0.24 + FACE(4.3) * 0.46 + Z * 0.04, MOUTH(4.3) + Z * 0.04, 45),
@@ -270,6 +275,18 @@ if os.environ.get('XPOS'):        # red X over Jake: screen centre + size (from 
         a_, b_ = world_to_camera_view(sc, cam, top), world_to_camera_view(sc, cam, mid)
         out[f] = [list(a_)[:2], list(b_)[:2]]
     json.dump(out, open(os.environ['XPOS'], 'w')); os._exit(0)
+
+if os.environ.get('HPOS'):        # hearts at the kiss: screen point of his lips (on the elbow) + head size, per frame
+    from bpy_extras.object_utils import world_to_camera_view
+    out = {}
+    for f in range(T(15.9), S.LAST + 1):
+        sc.frame_set(f)
+        lp = lips_e.matrix_world.translation
+        top = ja.matrix_world @ ja.pose.bones['CC_Base_Head'].tail
+        nk = ja.matrix_world @ ja.pose.bones['CC_Base_Head'].head
+        a_, b_, c_ = (world_to_camera_view(sc, cam, q) for q in (lp, top, nk))
+        out[f] = [list(a_)[:3], list(b_)[:2], list(c_)[:2]]
+    json.dump(out, open(os.environ['HPOS'], 'w')); os._exit(0)
 
 os.makedirs(OUT, exist_ok=True)
 frames = [int(x) for x in os.environ['LIST'].split(',')] if os.environ.get('LIST') else range(F0, F1 + 1)

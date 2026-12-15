@@ -41,7 +41,9 @@ def jake(meshes_out=None):
     s0 = 2.38 - SNEEZE_AT                            # phone clip time that lands on t=0
     k_in = KISS[0] - 0.55                             # phone clip my_elbow_kiss starts here (arm starts up ~0.5 s in)
     idle_len = k_in - (3.6 - s0) + 0.4 + 0.3          # standing between the sneeze and the kiss (blends overlap)
-    items = [('my_sneeze', dict(start=s0, end=3.6, blend=0.0))]
+    # owner (Dec 15): the phone-video sneeze looked wrong; no sneeze capture exists in the repo or the packs, so he stands
+    # with a real standing idle here and the sneeze is keyed on top (sneeze_keys: inhale back, snap forward, recover)
+    items = [('idle_still', dict(start=4.0, end=4.0 + (3.6 - s0), blend=0.0))]
     n = int(math.ceil(idle_len / 4.5)); seg = idle_len / n + 0.4
     for i in range(n):                                  # idle_still is 11.4 s: use it in pieces so nothing clamps
         st = (1.0 + 3.1 * i) % 6.0
@@ -57,6 +59,7 @@ def jake(meshes_out=None):
     mocap.write_action(res.T, res.M, res.hips, res.frames[0], res.action.name)
     mocap.fix_floor(arm, res, tol=0.008)
     head_keys(arm)
+    sneeze_keys(arm)
     look_keys(arm)
     face_keys(arm, ms)
     rig = om_kiss.rig(arm, FPS, 0.0, kiss=KISS, meshes=ms)
@@ -69,6 +72,27 @@ def _offset_bone(arm, bone, name):
     c = arm.pose.bones[bone].constraints.new('COPY_ROTATION'); c.target = e; c.mix_mode = 'AFTER'
     c.owner_space = 'LOCAL'; c.target_space = 'WORLD'; c.name = name
     return e
+
+
+def sneeze_keys(arm):
+    """the sneeze on the body (voice "sneeze" ~0.45-0.8 s, snap at 0.68): on the in-breath the chest lifts, he leans
+    back a little and his shoulders rise; on the snap his upper back curls forward and the shoulders roll in and drop;
+    then he straightens up. Offsets on top of the standing idle (local X: + = bend forward, checked: head ~12 cm forward
+    at the snap; clavicle Z: L +, R - = shoulders up)."""
+    keys = {  # bone: [(t, x_deg, y_deg, z_deg)]
+        B + 'Spine01': [(0.0, 0, 0, 0), (0.25, -2, 0, 0), (0.62, -4, 0, 0), (0.72, 6, 0, 0), (0.90, 5, 0, 0), (1.45, 0, 0, 0)],
+        B + 'Spine02': [(0.0, 0, 0, 0), (0.25, -2, 0, 0), (0.62, -4, 0, 0), (0.72, 7, 0, 0), (0.90, 6, 0, 0), (1.45, 0, 0, 0)],
+        B + 'NeckTwist01': [(0.0, 0, 0, 0), (0.62, -2, 0, 0), (0.72, 4, 0, 0), (0.90, 3, 0, 0), (1.45, 0, 0, 0)],
+        B + 'L_Clavicle': [(0.0, 0, 0, 0), (0.30, 0, 0, 0), (0.62, 0, 0, 6), (0.72, 0, 0, -4), (0.95, 0, 0, -3), (1.45, 0, 0, 0)],
+        B + 'R_Clavicle': [(0.0, 0, 0, 0), (0.30, 0, 0, 0), (0.62, 0, 0, -6), (0.72, 0, 0, 4), (0.95, 0, 0, 3), (1.45, 0, 0, 0)],
+    }
+    for bone, ks in keys.items():
+        if bone not in arm.pose.bones: print('NO BONE', bone); continue
+        e = _offset_bone(arm, bone, 'snz_' + bone[8:])
+        for t, x, y, z in ks + [(99.0, 0, 0, 0)]:
+            e.rotation_euler = (math.radians(x), math.radians(y), math.radians(z)); e.keyframe_insert('rotation_euler', frame=T(t))
+        for fc in e.animation_data.action.fcurves:
+            for kp in fc.keyframe_points: kp.interpolation = 'BEZIER'
 
 
 def head_keys(arm):
