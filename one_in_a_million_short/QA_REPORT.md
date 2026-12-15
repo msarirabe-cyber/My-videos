@@ -36,3 +36,10 @@ Kept as is (owner's own choices or minor):
   - Jake's open collar showed a black hole (the chest under the shirt was hidden). The chest near the collar now stays. Frames 1-32 and 97-150 re-rendered.
   - Dancer-girl extras had skin-coloured back hair and ponytails. Head faces behind the ears and on the crown now get hair colour. Frames 186-230 re-rendered (the closest crowd).
 - style/compare_reference.py on the final: OUT OF RANGE 4 (whole video), 5 (first 4 s). The fast swings at 1.21 s and 1.97 s (Jake's face up to the sun and back) read as hard cuts, and the sideways speed in the first 4 s is too high. Fix if wanted: a slower opening camera move and a re-render of about the first 100 frames.
+
+## v3 (Dec 15): new sneeze, arm over the middle of his face, sun in view, tongue out of the mouth, hearts
+- Changed frames 1-153 re-rendered at full quality (720x1280, 16 samples); glow masks 59-87 redone; hearts drawn on 401-456 in the edit.
+- Frame check found the first arm version crossing his eyes on the breath in (fr 14-16); the arm now follows a path up his front (chest, chin, level in front of his mouth, then sleeve over nose and mouth on the snap) and frames 9-37 were re-rendered.
+- Every-frame scan: no people touching, no self-intersection, no joint limits, feet on the floor (lowest +8 mm). 6 jitter flags: frames 17-18 are the sneeze snap itself (head and hands jerk forward, intended); frames 10 and 35 are his left hand while it is out of frame.
+- Style check (style/compare_reference.py) on one_in_a_million_final_v3.mp4: OUT OF RANGE 4 (full) / 5 (first 4 s), vs 3 / 6 for v2. Detected cuts in the first 4 s down from 2 to 1: the 1.0 s "cut" is the background sweeping as the camera circles close around his head (no jump; he stays in frame every frame). Sideways speed in the first 4 s is still above the reference.
+- Loudness -9.3 LUFS integrated (same as v1 and v2).
