@@ -80,20 +80,40 @@ def PH(t):
 
 SUN = C.sun_dir(); Z = V((0, 0, 1)); SUNH = V((SUN.x, SUN.y, 0)).normalized(); SUNL = -SUNH.cross(Z)
 GROUND5 = V((0.0, -4.95, 0.95)); GROUND10 = V((0.0, -4.6, 0.95))
+def smooth(u): return u * u * (3 - 2 * u)
+
+
+def ORBIT(t):
+    """the slow orbit round his left side to over his shoulder; the aim leans from his eyes toward the sun but
+    never so far that his face leaves the frame (at most 12 deg off his eyes)"""
+    a = smooth(min(1.0, max(0.0, (t - 0.55) / (1.85 - 0.55)))); w = smooth(min(1.0, max(0.0, (t - 0.95) / (1.85 - 0.95))))
+    th = math.radians(20 + 140 * a)
+    F = FACE(t) * (1 - a) + SUNH * a; L = LEFT(t) * (1 - a) + SUNL * a
+    cam = JE(t) + F * math.cos(th) + L * math.sin(th) + Z * (0.03 + 0.10 * a)
+    de = (JE(t) - cam).normalized(); ds = (SUNH + Z * 0.42).normalized()
+    lo, hi = 0.0, w
+    for _ in range(30):
+        mid = (lo + hi) / 2
+        if math.degrees((de * (1 - mid) + ds * mid).angle(de)) <= 12.0: lo = mid
+        else: hi = mid
+    d = (de * (1 - lo) + ds * lo).normalized()
+    return (t, cam, cam + d * 2.0, 40 - 10 * a)
+
+
 # (time, camera, target, lens) — monotone cubic through the keys (no overshoot), every frame keyed
 K = [
     (0.00, JE(0.0) + FACE(0.0) * 0.95 + LEFT(0.0) * 0.28, JE(0.0), 40),
-    # owner (Dec 15): the turn to the sun was a 2-frame swing. Now one slow arc round his left side to over his
-    # shoulder (his face in frame the whole way, the sun coming in), then up over his head, tilting down onto the row.
-    # Targets stay within a few metres of the camera so the aim turns as smoothly as the camera moves.
-    (0.55, JE(0.55) + FACE(0.55) * 0.98 + LEFT(0.55) * 0.33 + Z * 0.03, JE(0.55), 40),
-    (1.00, JE(1.0) + FACE(1.0) * 0.72 + LEFT(1.0) * 0.68 + Z * 0.06, JE(1.0), 38),
-    (1.32, JE(1.32) - FACE(1.32) * 0.10 + LEFT(1.32) * 0.72 + Z * 0.08, JE(1.32) + FACE(1.32) * 0.25 + Z * 0.05, 34),   # profile: he stays in frame while it turns
-    (1.58, JE(1.58) - SUNH * 0.50 + SUNL * 0.30 + Z * 0.06, JE(1.58) + SUN * 2.5 - Z * 0.3, 30),
-    (1.85, JE(1.85) - SUNH * 0.55 + SUNL * 0.16 - Z * 0.02, JE(1.85) + SUN * 3.0 - Z * 0.4, 28),
-    (2.08, V((0.15, -4.70, 2.45)), V((-0.3, -6.2, 1.0)), 26),
-    (2.32, V((0.20, -4.95, 3.35)), V((0.0, -5.35, 0.9)), 24),
-    (2.72, V((0.0, -8.8, 6.4)), GROUND5, 18),
+    # owner (Dec 15): the turn to the sun was a 2-frame swing, then a smoother arc still lost him from the frame.
+    # Now ORBIT: one slow orbit round his left side to over his shoulder (0.55-1.85 s, at most ~8 deg a frame), the
+    # aim leaning from his eyes toward the sun but never more than 12 deg off his eyes, so his face stays in frame
+    # the whole way and the sun comes in over his shoulder; then up over his head, tilting down onto the row.
+    # (laid out offline from his measured eye path: CAMDBG2 mode)
+    *[ORBIT(0.55 + 0.1 * i) for i in range(14)],
+    (1.98, JE(1.98) - SUNH * 1.05 + SUNL * 0.18 + Z * 0.16, JE(1.98) + SUNH * 2.0 + Z * 0.80, 29),
+    (2.16, JE(2.16) - SUNH * 0.95 + SUNL * 0.14 + Z * 0.48, JE(2.16) + SUNH * 2.0 + Z * 0.10, 27),
+    (2.34, V((0.15, -4.70, 2.45)), V((-0.3, -6.2, 1.0)), 25),
+    (2.56, V((0.20, -4.95, 3.35)), V((0.0, -5.35, 0.9)), 23),
+    (2.92, V((0.0, -8.8, 6.4)), GROUND5, 18),
     (3.50, V((0.0, -8.5, 6.0)), GROUND5, 18),
     (3.95, MOUTH(3.95) + FACE(3.95) * 0.9 + LEFT(3.95) * 0.7 + Z * 0.4, MOUTH(3.95), 40),
     (4.30, MOUTH(4.3) + LEFT(4.3) * 0.24 + FACE(4.3) * 0.46 + Z * 0.04, MOUTH(4.3) + Z * 0.04, 45),
@@ -123,8 +143,6 @@ END = [
     (S.F_(S.LAST), LIPS(19.6) + V((0.55, -1.08, 0.03)), LIPS(19.6) + V((0, 0, -0.02)), 35),
 ]
 
-
-def smooth(u): return u * u * (3 - 2 * u)
 
 
 def _slopes(ts, ys):
@@ -231,6 +249,13 @@ sc.frame_set(1)
 
 if os.environ.get('SCAN'):
     import om_scan; om_scan.run(X, cam, 1, S.LAST, os.environ['SCAN']); os._exit(0)
+
+if os.environ.get('CAMDBG2'):     # Jake's eyes/facing and the camera, for laying out the turn to the sun offline
+    import json; out = {}
+    for i in range(0, 31):
+        t = 0.5 + i * 0.05; c, g, l = cam_at(t)
+        out[round(t, 2)] = dict(JE=list(JE(t)), FACE=list(FACE(t)), LEFT=list(LEFT(t)), CAM=list(c), TGT=list(g), LENS=l)
+    out['SUN'] = list(SUN); json.dump(out, open(os.environ['CAMDBG2'], 'w')); os._exit(0)
 
 if os.environ.get('CAMDBG'):
     for t in (0.3, 1.3, 1.75, 4.3, 5.0, 5.9):
