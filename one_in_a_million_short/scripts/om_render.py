@@ -84,20 +84,26 @@ def smooth(u): return u * u * (3 - 2 * u)
 
 
 def ORBIT(t):
-    """the slow orbit round his left side to over his shoulder; the aim leans from his eyes toward the sun but
-    never so far that his face leaves the frame (at most 12 deg off his eyes)"""
-    a = smooth(min(1.0, max(0.0, (t - 0.55) / (1.85 - 0.55)))); w = smooth(min(1.0, max(0.0, (t - 0.95) / (1.85 - 0.95))))
-    th = math.radians(20 + 140 * a)
+    """the slow orbit round his left side to over his shoulder (owner: sun more visible): the aim leans from his eyes
+    toward the sun as far as keeps his head in frame (eyes within 55% of the half-width, 62% of the half-height), then
+    holds on the sun over his shoulder with a slow push in"""
+    a = smooth(min(1.0, max(0.0, (t - 0.55) / (1.85 - 0.55)))); w = smooth(min(1.0, max(0.0, (t - 0.95) / (1.95 - 0.95))))
+    th = math.radians(20 + 145 * a); r = 1.0 - 0.15 * smooth(min(1.0, max(0.0, (t - 1.8) / 0.45)))
     F = FACE(t) * (1 - a) + SUNH * a; L = LEFT(t) * (1 - a) + SUNL * a
-    cam = JE(t) + F * math.cos(th) + L * math.sin(th) + Z * (0.03 + 0.10 * a)
-    de = (JE(t) - cam).normalized(); ds = (SUNH + Z * 0.42).normalized()
+    cam = JE(t) + F * (r * math.cos(th)) + L * (r * math.sin(th)) + Z * (0.03 - 0.06 * a)
+    lens = 40 - 12 * a
+    pe = JE(t) - cam; de = pe.normalized(); ds = (SUNH + Z * 0.45).normalized()
+
+    def scr(d):
+        rr = d.cross(Z).normalized(); uu = rr.cross(d); z = pe.dot(d); tv = 18.0 / lens
+        return pe.dot(rr) / z / (tv * 0.5625), pe.dot(uu) / z / tv
     lo, hi = 0.0, w
     for _ in range(30):
-        mid = (lo + hi) / 2
-        if math.degrees((de * (1 - mid) + ds * mid).angle(de)) <= 12.0: lo = mid
+        mid = (lo + hi) / 2; x, y = scr((de * (1 - mid) + ds * mid).normalized())
+        if abs(x) <= 0.55 and abs(y) <= 0.62: lo = mid
         else: hi = mid
     d = (de * (1 - lo) + ds * lo).normalized()
-    return (t, cam, cam + d * 2.0, 40 - 10 * a)
+    return (t, cam, cam + d * 2.0, lens)
 
 
 # (time, camera, target, lens) — monotone cubic through the keys (no overshoot), every frame keyed
@@ -106,14 +112,13 @@ K = [
     # owner (Dec 15): the turn to the sun was a 2-frame swing, then a smoother arc still lost him from the frame.
     # Now ORBIT: one slow orbit round his left side to over his shoulder (0.55-1.85 s, at most ~8 deg a frame), the
     # aim leaning from his eyes toward the sun but never more than 12 deg off his eyes, so his face stays in frame
-    # the whole way and the sun comes in over his shoulder; then up over his head, tilting down onto the row.
+    # the whole way and the sun comes in over his shoulder and stays ~0.6 s; then up over his head onto the row.
     # (laid out offline from his measured eye path: CAMDBG2 mode)
-    *[ORBIT(0.55 + 0.1 * i) for i in range(14)],
-    (1.98, JE(1.98) - SUNH * 1.05 + SUNL * 0.18 + Z * 0.16, JE(1.98) + SUNH * 2.0 + Z * 0.80, 29),
-    (2.16, JE(2.16) - SUNH * 0.95 + SUNL * 0.14 + Z * 0.48, JE(2.16) + SUNH * 2.0 + Z * 0.10, 27),
-    (2.34, V((0.15, -4.70, 2.45)), V((-0.3, -6.2, 1.0)), 25),
-    (2.56, V((0.20, -4.95, 3.35)), V((0.0, -5.35, 0.9)), 23),
-    (2.92, V((0.0, -8.8, 6.4)), GROUND5, 18),
+    *[ORBIT(0.55 + 0.1 * i) for i in range(17)],
+    (2.38, JE(2.0) - SUNH * 0.95 + SUNL * 0.14 + Z * 0.48, JE(2.0) + SUNH * 2.0 + Z * 0.10, 27),
+    (2.56, V((0.15, -4.70, 2.45)), V((-0.3, -6.2, 1.0)), 25),
+    (2.76, V((0.20, -4.95, 3.35)), V((0.0, -5.35, 0.9)), 23),
+    (3.08, V((0.0, -8.8, 6.4)), GROUND5, 18),
     (3.50, V((0.0, -8.5, 6.0)), GROUND5, 18),
     (3.95, MOUTH(3.95) + FACE(3.95) * 0.9 + LEFT(3.95) * 0.7 + Z * 0.4, MOUTH(3.95), 40),
     (4.30, MOUTH(4.3) + LEFT(4.3) * 0.24 + FACE(4.3) * 0.46 + Z * 0.04, MOUTH(4.3) + Z * 0.04, 45),

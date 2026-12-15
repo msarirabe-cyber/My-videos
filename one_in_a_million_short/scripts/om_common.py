@@ -42,7 +42,14 @@ def sunny_world(strength=1.0):
     bg = nt.nodes['Background']; sk = nt.nodes.new('ShaderNodeTexSky'); sk.sky_type = 'NISHITA'
     sk.sun_elevation = math.radians(SUN_ELEV); sk.sun_rotation = math.radians(SUN_AZ)
     sk.sun_disc = True; sk.sun_size = math.radians(1.6); sk.sun_intensity = 0.35; sk.altitude = 300; sk.air_density = 1.2; sk.dust_density = 0.6
-    nt.links.new(sk.outputs[0], bg.inputs[0]); bg.inputs[1].default_value = strength * 0.22
+    # owner (Dec 15): the sun should be more visible -> for camera rays only, a bigger, brighter disc (the light on
+    # the scene is unchanged: every other ray still sees the original sky)
+    sk2 = nt.nodes.new('ShaderNodeTexSky'); sk2.sky_type = 'NISHITA'
+    for k in ('sun_elevation', 'sun_rotation', 'altitude', 'air_density', 'dust_density'): setattr(sk2, k, getattr(sk, k))
+    sk2.sun_disc = True; sk2.sun_size = math.radians(3.0); sk2.sun_intensity = 1.0
+    lp = nt.nodes.new('ShaderNodeLightPath'); mx = nt.nodes.new('ShaderNodeMixRGB')
+    nt.links.new(lp.outputs['Is Camera Ray'], mx.inputs[0]); nt.links.new(sk.outputs[0], mx.inputs[1]); nt.links.new(sk2.outputs[0], mx.inputs[2])
+    nt.links.new(mx.outputs[0], bg.inputs[0]); bg.inputs[1].default_value = strength * 0.22
     sun = link(bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN'))); sun.data.energy = 4.0
     sun.data.angle = math.radians(1.5); sun.data.color = (1.0, 0.93, 0.82)
     sun.rotation_euler = (-sun_dir()).to_track_quat('-Z', 'Y').to_euler()
