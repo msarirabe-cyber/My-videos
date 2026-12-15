@@ -30,3 +30,9 @@ Kept as is (owner's own choices or minor):
 - the sneeze and elbow-kiss body motion are the owner's phone recordings
 - the twisted sleeve is the owner's "impossible arm" joke and the red X lands on it
 - Jake's glossy trousers
+
+## Final checks (Dec 15)
+- Helper review of the split render found two faults, both fixed in code and re-rendered:
+  - Jake's open collar showed a black hole (the chest under the shirt was hidden). The chest near the collar now stays. Frames 1-32 and 97-150 re-rendered.
+  - Dancer-girl extras had skin-coloured back hair and ponytails. Head faces behind the ears and on the crown now get hair colour. Frames 186-230 re-rendered (the closest crowd).
+- style/compare_reference.py on the final: OUT OF RANGE 4 (whole video), 5 (first 4 s). The fast swings at 1.21 s and 1.97 s (Jake's face up to the sun and back) read as hard cuts, and the sideways speed in the first 4 s is too high. Fix if wanted: a slower opening camera move and a re-render of about the first 100 frames.
