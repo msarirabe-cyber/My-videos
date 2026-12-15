@@ -44,6 +44,7 @@ if __name__ == '__main__':
     IN, OUT = sys.argv[1], sys.argv[2]; LAST = int(sys.argv[3]) if len(sys.argv) > 3 else 479
     os.makedirs(OUT, exist_ok=True)
     for f in range(1, LAST + 1):
+        if os.environ.get('INCR') and (os.path.exists(f'{OUT}/f_{f:04d}.png') or not os.path.exists(f'{IN}/f_{f:04d}.png')): continue
         t = (f - 1) / FPS; img = Image.open(f'{IN}/f_{f:04d}.png').convert('RGB')
         cur = [s for s in spans if s[0] <= t < s[1]]
         if cur: img = draw(img, cur[-1][2])

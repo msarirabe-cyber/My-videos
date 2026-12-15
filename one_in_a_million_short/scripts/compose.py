@@ -7,7 +7,8 @@ from PIL import Image, ImageFilter, ImageChops, ImageDraw
 FR, MK, XP, OUT, LAST = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], int(sys.argv[5]); os.makedirs(OUT, exist_ok=True)
 FPS = 24; T = lambda t: int(round(t * FPS)) + 1
 GLOWS = [(T(2.4), T(3.6)), (T(6.4), T(7.5)), (T(9.9), T(11.4))]; FADE = 4
-XPOS = {int(k): v for k, v in json.load(open(XP)).items()}
+XPOS = {int(k): v for k, v in json.load(open(XP)).items()} if os.path.exists(XP) else {}
+INCR = bool(os.environ.get('INCR'))     # compose only frames that are rendered (and settled) and not composed yet
 X0 = T(18.8)                                  # "aren't"
 POP = [0.0, 0.55, 1.05, 1.22, 1.12, 1.0]      # scale by frame from X0 (quick pop with a small overshoot)
 
@@ -29,7 +30,12 @@ def red_x(im, f):
     return Image.alpha_composite(im.convert('RGBA'), lay).convert('RGB')
 
 
+import time
 for f in range(1, LAST + 1):
+    if INCR:
+        src = f'{FR}/f{f:04d}.png'
+        if os.path.exists(f'{OUT}/f_{f:04d}.png') or not os.path.exists(src) or time.time() - os.path.getmtime(src) < 8: continue
+        if f >= X0 and f not in XPOS: continue
     im = Image.open(f'{FR}/f{f:04d}.png').convert('RGB').resize((1080, 1920), Image.LANCZOS)
     mp = f'{MK}/m{f:04d}.png'
     for g0, g1 in GLOWS:
