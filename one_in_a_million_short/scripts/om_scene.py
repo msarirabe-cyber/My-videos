@@ -99,7 +99,7 @@ def sneeze_keys(arm):
         e.matrix_parent_inverse = Matrix.Identity(4); e.location = (rest_tail.inverted() @ Vector(rest_pt)); aims.append(e)
     for bone, tgt in ((B + 'L_Upperarm', aims[0]), (B + 'L_Forearm', aims[1])):
         c = arm.pose.bones[bone].constraints.new('DAMPED_TRACK'); c.target = tgt; c.track_axis = 'TRACK_Y'; c.name = 'snz_arm'
-        for t, v in ((0.0, 0.0), (0.30, 0.0), (0.64, 1.0), (1.00, 1.0), (1.50, 0.0)):   # arm reaches the face as he snaps forward
+        for t, v in ((0.0, 0.0), (0.44, 0.0), (0.71, 1.0), (1.00, 1.0), (1.50, 0.0)):   # arm stays low on the breath in, reaches nose and mouth on the snap
             c.influence = v; c.keyframe_insert('influence', frame=T(t))
     for bone, ks in keys.items():
         if bone not in arm.pose.bones: print('NO BONE', bone); continue
@@ -115,7 +115,7 @@ def head_keys(arm):
     tips a little up for the tongue, and turns a touch toward his raised elbow for the kiss. local X = pitch (+ = down),
     local Y = turn (+ = to his right)"""
     e = _offset_bone(arm, B + 'Head', 'jake_head_off')
-    keys = [(0.0, -14, 10), (0.42, -19, 14), (0.60, -20, 14), (0.70, 16, 6),   # head back less on the 'ah' (arm comes up to the face)
+    keys = [(0.0, -14, 10), (0.42, -13, 14), (0.60, -14, 14), (0.70, 16, 6),   # head back less on the 'ah' (arm comes up to the face)
             (0.86, 12, 4), (1.3, 2, 0), (1.8, 0, 0),
             (4.1, 0, 0), (4.5, -6, 0), (6.1, -6, 0), (6.5, 0, 0),
             (15.9, 0, 0), (16.5, 6, 8), (99, 6, 8)]
