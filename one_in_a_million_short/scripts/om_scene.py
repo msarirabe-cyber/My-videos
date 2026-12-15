@@ -90,17 +90,7 @@ def sneeze_keys(arm):
     # the upper arm aims at a point in front of his left cheek and the forearm at a point by his right temple, both
     # carried by his head, so the sleeve covers his nose and mouth ~2 cm clear of them and the hand passes in front
     # of his right brow (checked front / both sides / top on Jake alone, nothing through anything).
-    hb = arm.data.bones[B + 'Head']
-    rest_tail = arm.matrix_world @ hb.matrix_local @ Matrix.Translation((0, hb.length, 0))
-    aims = []
-    for name, rest_pt in (('snz_elbow_aim', (0.110, -0.150, 1.595)), ('snz_wrist_aim', (-0.14, -0.08, 1.66))):
-        e = bpy.data.objects.new(name, None); C.link(e)
-        e.parent = arm; e.parent_type = 'BONE'; e.parent_bone = B + 'Head'
-        e.matrix_parent_inverse = Matrix.Identity(4); e.location = (rest_tail.inverted() @ Vector(rest_pt)); aims.append(e)
-    for bone, tgt in ((B + 'L_Upperarm', aims[0]), (B + 'L_Forearm', aims[1])):
-        c = arm.pose.bones[bone].constraints.new('DAMPED_TRACK'); c.target = tgt; c.track_axis = 'TRACK_Y'; c.name = 'snz_arm'
-        for t, v in ((0.0, 0.0), (0.44, 0.0), (0.71, 1.0), (1.00, 1.0), (1.50, 0.0)):   # arm stays low on the breath in, reaches nose and mouth on the snap
-            c.influence = v; c.keyframe_insert('influence', frame=T(t))
+    sneeze_arm(arm)
     for bone, ks in keys.items():
         if bone not in arm.pose.bones: print('NO BONE', bone); continue
         e = _offset_bone(arm, bone, 'snz_' + bone[8:])
@@ -230,3 +220,39 @@ def woman_phone(W):
     tgt, ik = P.index_tap(arm, phone, (T(TAP - 0.55), T(TAP), T(TAP + 0.15), T(TAP + 0.9)))
     P.screen_switch(mat, T(TAP) + 1)
     return dict(phone=phone, screen=scr, button=tgt)
+
+
+# owner (Dec 15): his arm comes up over the middle of his face for the sneeze (into the crook of his left elbow).
+# Two aim points carried by his head: the upper arm aims at the elbow point, the forearm at the wrist point.
+# They follow a path (arm hanging -> forearm forward at chest -> hand by his chin -> sleeve over nose and mouth)
+# so the arm comes straight up the front of him and never crosses his eyes (a plain influence blend swung the
+# hand over his head). Final points: sleeve ~2 cm clear of nose and mouth, hand in front of his right brow.
+SNZ_PATH = [  # t, elbow aim, wrist aim (rest-pose world points; shoulder ~(0.16, 0.01, 1.44))
+    (0.38, (0.19, -0.02, 1.15), (0.20, -0.08, 0.88)),
+    (0.50, (0.18, -0.12, 1.18), (0.14, -0.30, 1.05)),
+    (0.60, (0.17, -0.25, 1.30), (0.02, -0.30, 1.42)),
+    (0.66, (0.13, -0.20, 1.47), (-0.10, -0.19, 1.51)),   # forearm level in front of his mouth (below his eyes)
+    (0.71, (0.110, -0.150, 1.595), (-0.14, -0.08, 1.66)),
+    (1.00, (0.110, -0.150, 1.595), (-0.14, -0.08, 1.66)),
+    (1.20, (0.17, -0.25, 1.30), (0.10, -0.30, 1.15)),
+    (1.40, (0.19, -0.02, 1.15), (0.20, -0.08, 0.88)),
+]
+
+
+def sneeze_arm(arm, path=SNZ_PATH):
+    B = 'CC_Base_'
+    hb = arm.data.bones[B + 'Head']
+    rest_tail = arm.matrix_world @ hb.matrix_local @ Matrix.Translation((0, hb.length, 0))
+    inv = rest_tail.inverted()
+    aims = []
+    for k, name in enumerate(('snz_elbow_aim', 'snz_wrist_aim')):
+        e = bpy.data.objects.new(name, None); C.link(e)
+        e.parent = arm; e.parent_type = 'BONE'; e.parent_bone = B + 'Head'
+        e.matrix_parent_inverse = Matrix.Identity(4)
+        for t, *pts in path:
+            e.location = inv @ Vector(pts[k]); e.keyframe_insert('location', frame=T(t))
+        aims.append(e)
+    for bone, tgt in ((B + 'L_Upperarm', aims[0]), (B + 'L_Forearm', aims[1])):
+        c = arm.pose.bones[bone].constraints.new('DAMPED_TRACK'); c.target = tgt; c.track_axis = 'TRACK_Y'; c.name = 'snz_arm'
+        for t, v in ((0.0, 0.0), (0.38, 0.0), (0.46, 1.0), (1.36, 1.0), (1.46, 0.0)):   # short blend while the aims sit on the hanging arm
+            c.influence = v; c.keyframe_insert('influence', frame=T(t))
