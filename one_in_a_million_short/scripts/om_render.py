@@ -88,7 +88,7 @@ K = [
     # Targets stay within a few metres of the camera so the aim turns as smoothly as the camera moves.
     (0.55, JE(0.55) + FACE(0.55) * 0.98 + LEFT(0.55) * 0.33 + Z * 0.03, JE(0.55), 40),
     (1.00, JE(1.0) + FACE(1.0) * 0.72 + LEFT(1.0) * 0.68 + Z * 0.06, JE(1.0), 38),
-    (1.32, JE(1.32) + FACE(1.32) * 0.12 + LEFT(1.32) * 0.80 + Z * 0.10, JE(1.32) + SUN * 0.6, 34),
+    (1.32, JE(1.32) - FACE(1.32) * 0.10 + LEFT(1.32) * 0.72 + Z * 0.08, JE(1.32) + FACE(1.32) * 0.25 + Z * 0.05, 34),   # profile: he stays in frame while it turns
     (1.58, JE(1.58) - SUNH * 0.50 + SUNL * 0.30 + Z * 0.06, JE(1.58) + SUN * 2.5 - Z * 0.3, 30),
     (1.85, JE(1.85) - SUNH * 0.55 + SUNL * 0.16 - Z * 0.02, JE(1.85) + SUN * 3.0 - Z * 0.4, 28),
     (2.08, V((0.15, -4.70, 2.45)), V((-0.3, -6.2, 1.0)), 26),
