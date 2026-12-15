@@ -88,9 +88,10 @@ def ORBIT(t):
     toward the sun as far as keeps his head in frame (eyes within 55% of the half-width, 62% of the half-height), then
     holds on the sun over his shoulder with a slow push in"""
     a = smooth(min(1.0, max(0.0, (t - 0.55) / (1.85 - 0.55)))); w = smooth(min(1.0, max(0.0, (t - 0.95) / (1.95 - 0.95))))
-    th = math.radians(20 + 145 * a); r = 1.0 - 0.15 * smooth(min(1.0, max(0.0, (t - 1.8) / 0.45)))
+    th = math.radians(20 + 145 * a); s2 = math.sin(th) ** 2   # side-on: closer in and higher, clear over the blonde next to him
+    r = 1.0 - 0.4 * s2 - 0.15 * smooth(min(1.0, max(0.0, (t - 1.8) / 0.45)))
     F = FACE(t) * (1 - a) + SUNH * a; L = LEFT(t) * (1 - a) + SUNL * a
-    cam = JE(t) + F * (r * math.cos(th)) + L * (r * math.sin(th)) + Z * (0.03 - 0.06 * a)
+    cam = JE(t) + F * (r * math.cos(th)) + L * (r * math.sin(th)) + Z * (0.03 - 0.06 * a + 0.25 * s2)
     lens = 40 - 12 * a
     pe = JE(t) - cam; de = pe.normalized(); ds = (SUNH + Z * 0.45).normalized()
 
