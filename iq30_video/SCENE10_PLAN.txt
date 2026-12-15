@@ -1,0 +1,15 @@
+POV: THE WHOLE WORLD HAS 30 IQ - SCENE 10 "2:00 PM - MONEY" - SHOT PLAN
+Voice: scene10_money_voice.mp3 (14.52 s). Times from Whisper - re-check. Scene length 15.30 s.
+16:9, PS1 look, HARD CUTS, gentle purposeful camera inside each shot, never still, no motion blur, never the same move twice in a row. Daylight; supermarket interior under flat light.
+NO TEXT anywhere: no prices, no numbers on registers or signs. Amounts are shown by SIZE (one small bill vs a huge stack). NO real money copies and NO Monopoly branding: use generic, plain, colored play-money bills with blank faces/no numbers.
+
+1. 0.00-2.60 "At the grocery store, nobody can count." FOCUS: the shoppers who can't count.
+   Dolly in through the supermarket's automatic doors; shoppers in the aisles count on their fingers, one stares at his hands confused, another counts the same can again and again. Push-in.
+2. 2.60-6.90 "A cashier charges ten dollars for gum and gives back a hundred in change." FOCUS: the money.
+   Macro on the counter: the customer slides ONE small generic bill across (~3.8 "ten"); the cashier scans a pack of gum, then counts out a huge fat stack of generic bills back into his hands (~5.7 "hundred"); the customer's jaw drops with joy. Slow sideways drift along the counter.
+3. 6.90-10.80 "People pay with leaves, monopoly money, and toilet paper." FOCUS: the payments.
+   At the register, a line of shoppers: the first hands over a fistful of leaves (~8.0), the second a fan of generic colorful play bills (~8.8), the third a toilet roll (~9.8-10.1, big and clear). The cashier smiles and takes each. Starts on the first customer's hands and pulls back to reveal the whole line.
+4. 10.80-15.30 "And since the tellers also have 30 IQ, they accept them." FOCUS: the cashier accepting.
+   Close on the cashier: she nods happily, scans the toilet roll (beep), gives a thumbs-up; at the next register another cashier stuffs a toilet roll into an overflowing drawer of leaves. Slow push-in that keeps creeping to the last frame (voice ends 14.34).
+
+FACES: neutral in calm moments; confusion for the counter, joy for the stack, a calm pleased smile for the cashier.

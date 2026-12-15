@@ -1,0 +1,22 @@
+POV: THE WHOLE WORLD HAS 30 IQ - SCENE 13 "6:00 PM - THE LIGHTS GO OUT" - SHOT PLAN
+Voice: scene13_lights_voice.mp3 (19.72 s). Times from Whisper - re-check. Scene length 20.50 s.
+16:9, PS1 look, HARD CUTS, gentle purposeful camera inside each shot, never still, no motion blur, never the same move twice in a row. Light goes from golden evening to dusk to dark as the lights die (story beat). No text anywhere (switch, panels, signs blank).
+
+1a. 0.00-1.30 "Power plants," FOCUS: the power plant.
+   Power-plant control room: an operator mashes buttons with a banana. Slow push-in.
+1b. 1.30-2.20 "water plants," FOCUS: the water plant.
+   Water treatment tank: a worker sits at the edge with a fishing rod. Slow side slide.
+1c. 2.20-3.60 "air traffic towers," FOCUS: the control tower.
+   Inside the tower: the controller spins on his chair, eating a donut, while a plane circles outside the window. Slow pull-back.
+1d. 3.60-6.50 "they all need smart people to run them." FOCUS: the confused operator.
+   Back at the power plant: close on the operator's face as he stares at a huge panel of blinking lights and scratches his head. Slow push-in.
+2. 6.50-9.60 "One by one, the lights start going out." FOCUS: the street lights.
+   A street at dusk lined with buildings: the lights go out ONE BY ONE in a wave from far to near (street lamps, then windows), each one dying with a tiny flicker, the last one at ~9.0. Camera pulls back ahead of the wave.
+3. 9.60-11.20 "Cities go dark." FOCUS: the skyline.
+   Manhattan skyline (nyc_manhattan) at dusk: every lit window switches off in a sweep across the skyline; only the fading orange sky is left. Slow lateral drift.
+4. 11.20-15.50 "Nobody can fix it, because nobody remembers how a light switch works." FOCUS: the light switch.
+   A dark living room lit only by the window: man 1 flips a switch up and down, staring; man 2 inspects the switch with a magnifying glass; man 3 tries to plug a lamp into a loaf of bread. ~14.1 ("light switch") macro on man 1's finger flipping the blank switch. Slow push-in on the hand and the switch.
+5. 15.50-20.50 "People stare at the sunset, convinced someone turned the sky off." FOCUS: the sunset.
+   A hilltop: a crowd stares at the setting sun; ~18.6-19.1 ("turned the sky off") the sun drops below the horizon, the sky goes from orange to deep blue, they gasp (small shoulder jumps), and one guy reaches up as if flipping a switch. Slow rise from behind the crowd toward the horizon, still moving on the last frame (voice ends 19.46).
+
+FACES: neutral and blank in calm moments; confusion on the operator and the switch man; wonder at the sunset.

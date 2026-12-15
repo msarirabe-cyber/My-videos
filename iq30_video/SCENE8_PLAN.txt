@@ -1,0 +1,20 @@
+POV: THE WHOLE WORLD HAS 30 IQ - SCENE 8 "12:00 PM - THE RICHEST MAN" - SHOT PLAN
+Voice: scene8_richest_voice.mp3 (19.33 s). Times from Whisper - re-check. Scene length 20.20 s.
+16:9, PS1 look, HARD CUTS, gentle purposeful camera, never still, no motion blur, never the same move twice in a row. Daylight.
+THE RICHEST MAN = the PS1 suit character with the HEAD from the owner's upload millionaire.zip (see PROMPT.md). Not a real person's likeness - Code must stop if the head turns out to be one.
+No text anywhere. Dream bubble = round vignette, grows in 4-5 frames, holds, pops in 4.
+
+1. 0.00-5.20 "Then, the richest man in the world steps up to a microphone and makes a huge announcement." FOCUS: the richest man.
+   Stage with the podium + microphone (podium model), crowd of reporters with phones, camera flashes pop. He walks up in his suit and sunglasses, reaches the mic at ~2.8 ("microphone"), spreads his arms at ~4.3 ("huge announcement"). Push from behind the crowd's phones toward him.
+2. 5.20-9.40 "If you eat enough toe fungus, it'll take you to Mars." FOCUS: his idea.
+   Close on his confident grin at the mic. ~6.4 ("toe fungus") a dream bubble grows beside him: a guy eating a pile of toe fungus (clearly toe fungus, the stills example); ~8.4 ("Mars") the guy floats up out of the bubble's ground toward a big red planet. Slow lateral drift from his face to the bubble.
+3. 9.40-12.00 "Fungus prices go through the roof." FOCUS: the vendor's roof.
+   A market stall: the vendor frantically stacks gold coins into a tower; ~11.0 ("roof") the tower bursts straight up through the stall's roof, tiles flying. Pull-back.
+4. 12.00-14.50 "People start lining up at nail salons." FOCUS: the line.
+   Outside the nail salon (salon model, sign text blanked): a long line of people holding their shoes, barefoot, around the corner. Slow lateral dolly along the line.
+5. 14.50-15.90 "Rocket launches are cancelled," FOCUS: the rocket.
+   Launch pad with the rocket (rocket model scaled up): workers unplug the tower, lay it on its side, walk away. Wide pull-back.
+6. 15.90-20.20 "because why build rockets when you can just eat your way to space?" FOCUS: the guy floating up.
+   A guy gulps a huge bite of toe fungus at ~17.8 ("eat"), his belly inflates like a balloon and at ~18.6 ("space") he floats up into the sky; the crowd cheers. Camera tilts up with him and keeps moving to the last frame (voice ends 18.90).
+
+FACES: richest man smug; vendor panicked; line people bored; floating guy blissful.

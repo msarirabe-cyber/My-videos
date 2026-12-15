@@ -1,0 +1,17 @@
+POV: THE WHOLE WORLD HAS 30 IQ - SCENE 5 "9:00 AM - HOSPITALS" - SHOT PLAN
+Voice: scene5_hospital_voice.mp3 (16.12 s). Times from Whisper - re-check. Scene length 16.90 s.
+16:9, PS1 look, HARD CUTS, gentle purposeful camera inside each shot, never still, no motion blur, never the same move twice in a row. Daylight; hospital interiors under flat white fluorescent light.
+No gore, no blood, no surgery shown - the patient is fine and covered by a sheet; nothing ever touches him.
+
+1. 0.00-3.20 "Hospitals are the scariest place on Earth today." FOCUS: the hospital.
+   Hospital front on a street lined with buildings; the ambulance (white van) is parked crooked across the front steps. Low angle, slow push toward the entrance doors.
+2a. 3.20-5.20 "A surgeon holds a fork... and a banana..." FOCUS: the surgeon's hands.
+   Operating room: surgeon in green scrubs, cap and mask. ~4.4 ("fork") he raises a fork in his right hand; ~5.46 ("banana") a banana in his left (fingers wrapped around both). Slow push-in to the two hands.
+2b. 5.20-9.00 "...and can't decide which one is for surgery." FOCUS: the surgeon deciding.
+   Over the shoulder of the patient lying on the table (sheet up to his chin, nervous eyes): the surgeon looks from the fork to the banana and back (eyes lead, then head) on "can't decide" (~6.5-7.3), then shrugs. Slow drift sideways.
+3. 9.00-11.80 "Nurses put casts on the wrong legs." FOCUS: the cast.
+   Ward: a patient on a bed, his hurt leg propped up with an ice pack on the knee. A nurse wraps a big white cast on his OTHER, healthy leg; done at ~10.8 ("wrong legs"). He points at the ice-pack leg; the nurse smiles and pats the cast. Side dolly along the bed.
+4. 11.80-16.90 "Patients get sent home 'cured' with a lollipop and a pat on the head." FOCUS: the patient leaving.
+   Hospital exit doors: the same patient on crutches, cast on the wrong leg. A doctor hands him a lollipop at ~14.3 ("lollipop") and pats his head at ~15.2 ("pat"). He grins with the lollipop and hobbles out through the doors. Slow pull-back that keeps moving to the last frame (voice ends 15.86).
+
+FACES: surgeon eyes confused over the mask; patient on the table nervous; ward patient confused then pointing; final patient big grin.
