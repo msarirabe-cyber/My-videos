@@ -70,6 +70,7 @@ def load_girl(height=1.68, v=0):
             hv = [hair_of.get(i, False) for i in p.vertices]
             cats.append(5 if 'eye' in hv else (2 if sum(h is True for h in hv) * 2 > len(hv) else 0))
         else: cats.append({'hand': 0, 'leg': 3, 'foot': 4}.get(c, 1))
+    _girl_hair_fix(body, arm, cats, hair_of)
     m_skin = chars._skin(f'CrowdSkinG{v}', chars.SKINS[(v * 3 + 4) % len(chars.SKINS)])
     m_top = _hue_random(f'crowd_top_g{v}', (0.12, 0.30, 0.55))
     m_hair = chars._hair(f'CrowdHairG{v}', [(0.012, 0.010, 0.009), (0.20, 0.11, 0.045), (0.05, 0.028, 0.015)][v % 3])
@@ -79,6 +80,27 @@ def load_girl(height=1.68, v=0):
     chars._assign_by_category(body, cats, [m_skin, m_top, m_hair, m_pants, m_shoe, m_eye])
     chars._finish(root, arm, [body])
     return root, arm, [body]
+
+
+def _girl_hair_fix(body, arm, cats, hair_of):
+    """her back hair and ponytail are one shell with the head, so they came out skin coloured: head faces that sit
+    behind the ears or high on the crown are hair"""
+    mw = body.matrix_world
+    hb = arm.data.bones.get('mixamorig:Head')
+    if hb is None: return
+    h = arm.matrix_world @ hb.head_local
+    ev = [mw @ body.data.vertices[i].co for i, x in hair_of.items() if x == 'eye']
+    if not ev: return
+    e = sum(ev, Vector()) / len(ev)
+    f = Vector((e.x - h.x, e.y - h.y, 0)).normalized()
+    top = max((mw @ body.data.vertices[i].co).z for i in hair_of)
+    n = 0
+    for p, c in zip(body.data.polygons, list(cats)):
+        if c != 0 or not all(i in hair_of for i in p.vertices): continue
+        q = mw @ p.center; d = q - h; fwd = d.dot(f)
+        if fwd < -0.03 or q.z > e.z + 0.045 or q.z > top - 0.035:
+            cats[p.index] = 2; n += 1
+    print('GIRL hair faces fixed', n, flush=True)
 
 
 def load_blonde(height=1.68):

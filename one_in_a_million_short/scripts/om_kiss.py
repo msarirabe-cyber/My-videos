@@ -133,10 +133,15 @@ def hide_under_shirt(meshes, tol=0.03):
     keep = ('Hand', 'Finger', 'Thumb', 'Index', 'Mid', 'Ring', 'Pinky', 'Head', 'Neck', 'Jaw', 'Eye', 'Tongue', 'Teeth',
             'Thigh', 'Calf', 'Foot', 'Toe', 'Knee')
     mw = body.matrix_world; hid = []
+    arm = next((md.object for md in body.modifiers if md.type == 'ARMATURE' and md.object), None)
+    nb = arm.data.bones.get(B + 'NeckTwist01') if arm else None
+    neck = (arm.matrix_world @ nb.head_local) if nb else None
     for v in body.data.vertices:
         top = max(v.groups, key=lambda ge: ge.weight, default=None)
         if top is None or any(k in g.get(top.group, '') for k in keep): continue
         p = mw @ v.co
+        # the chest in the open collar stays (hiding it left a black hole inside the collar)
+        if neck is not None and 'Spine' in g.get(top.group, '') and (p - neck).length < 0.24 and p.z > neck.z - 0.24: continue
         loc, nrm, _, d = bvh.find_nearest(p, tol)
         if loc is not None and (p - loc).dot(nrm) < 0.002: hid.append(v.index)
     vg = body.vertex_groups.get('OM_under_shirt') or body.vertex_groups.new(name='OM_under_shirt')
