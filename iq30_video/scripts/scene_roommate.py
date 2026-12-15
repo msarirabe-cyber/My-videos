@@ -142,10 +142,11 @@ if MODE == 'ps1':
     ps1.textures(cl, 128)
     ps1.textures(B['bed'] + B['ns'] + bed2, 128)
 STEP = int(os.environ.get('STEP', 1))
-for f in range(F0, F1 + 1, STEP):
+IW = int(os.environ.get('IW', 480)); OW = int(os.environ.get('OW', 960))
+for f in ([int(x) for x in os.environ['FRAMES'].split(',')] if os.environ.get('FRAMES') else range(F0, F1 + 1, STEP)):
     if os.path.exists(f'{OUT}/ps1_{f:04d}.png'): continue
     sc.frame_set(f)
     if MODE == 'raw': render(f'{OUT}/raw_{f:04d}.png', 960, 540, 16)
     else:
-        render(f'{OUT}/lo_{f:04d}.png', 480, 270, 8); ps1.post(f'{OUT}/lo_{f:04d}.png', f'{OUT}/ps1_{f:04d}.png', (960, 540))
+        render(f'{OUT}/lo_{f:04d}.png', IW, IW * 9 // 16, 8); ps1.post(f'{OUT}/lo_{f:04d}.png', f'{OUT}/ps1_{f:04d}.png', (OW, OW * 9 // 16))
 os._exit(0)
