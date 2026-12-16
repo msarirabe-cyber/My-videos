@@ -3,3 +3,8 @@ __pycache__/
 index_full.zip
 *_full.zip
 *_short/*.zip
+
+# POMIYA daisy hair (blue_eyes_short): its licence bans resharing the source file; it is loaded from /mnt/project-files only
+*hair_daisy*
+*daisy_baked*
+*pomiya*
