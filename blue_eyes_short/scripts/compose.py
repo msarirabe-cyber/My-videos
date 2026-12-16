@@ -24,8 +24,8 @@ GLOWS = [(T(word('one', 1)[0]), T(word('ten')[1] + 0.15)), (T(word('one', 2)[0])
          (T(word('one', 3)[0]), T(word('hundred')[1] + 0.15))]
 FADE = 4
 C0, C1 = T(word('like')[0] - 0.05), T(word('subscriber')[1] + 0.25)
-CARD = Image.open(os.path.join(HERE, '..', 'overlay', 'comment_card.png')).convert('RGBA')
-CW = 1040; CH = int(CARD.height * CW / CARD.width); CARD = CARD.resize((CW, CH), Image.LANCZOS)
+CARD = Image.open(os.path.join(HERE, '..', 'overlay', 'comment_card_thick.png')).convert('RGBA')
+CW = 1060; CH = int(CARD.height * CW / CARD.width); CARD = CARD.resize((CW, CH), Image.LANCZOS)
 POP = [0.0, 0.55, 0.95, 1.06, 1.02, 1.0]                 # quick pop in with a small overshoot, 4-frame fade out
 INCR = bool(os.environ.get('INCR'))
 
@@ -36,7 +36,7 @@ def card(im, f):
     w, h = max(2, int(CW * s)), max(2, int(CH * s))
     c = CARD.resize((w, h), Image.LANCZOS)
     if fade < 1: c.putalpha(c.getchannel('A').point(lambda v: int(v * fade)))
-    lay = Image.new('RGBA', im.size, (0, 0, 0, 0)); lay.alpha_composite(c, ((im.width - w) // 2, int(im.height * 0.60) - h // 2))
+    lay = Image.new('RGBA', im.size, (0, 0, 0, 0)); lay.alpha_composite(c, ((im.width - w) // 2, int(im.height * 0.64) - h // 2))
     return Image.alpha_composite(im.convert('RGBA'), lay).convert('RGB')
 
 

@@ -117,14 +117,27 @@ def keys():
           (su + 0.12, *face_view(BE(su), BF(su), 1.15, up=0.0, lens=40, aim_dz=-0.31))]
     # CRANE up and back over the crowd of 100 (lands on "one", creeps through "hundred")
     k += [(o3 + 0.3, V((-5.0, -4.6, 7.0)), C100 + V((0, 0.4, 0)), 30), (hu + 0.25, V((-5.2, -5.2, 7.6)), C100 + V((0, 0.4, 0)), 30)]
-    # RISE north over the town to the plaza: the huge crowd fills the frame, still rising at the end
-    # (over the roofs, then out over the plaza's sunlit north half: the crowd fills the frame from the bottom edge to the
-    #  far buildings; the square's buildings shade the plaza's south half, so the camera looks past that shadow)
-    ch = AN['channel'][1]
-    k += [(b2 + 0.9, V((-1.5, 20.0, 30.0)), V((0.0, 70.0, 0.0)), 30),
-          (ch + 0.06, V((0.0, 64.0, 35.0)), V((0.0, 91.0, 0.0)), 34),
-          (mi, V((0.0, 72.0, 38.0)), V((0.0, 98.0, 0.0)), 36),
-          (S.F_(S.LAST), V((0.0, 76.0, 46.0)), V((0.0, 104.0, 0.0)), 36)]
+    # FLY over the roofs to the guy in the plaza crowd, in over his right shoulder to his phone (Solo's channel page),
+    # he taps subscribe on "this channel"; then PULL back and up off his phone to the whole crowd ("eleven million"),
+    # growing evenly (about 1.15x farther each frame), still rising at the end over the plaza's sunlit north half
+    gx, gy = S.PG; ch = AN['channel']
+    def PH(t):
+        at(t); bpy.context.view_layer.update(); return X['guy']['phone'].matrix_world.translation.copy()
+    def GH(t):
+        at(t); a_ = X['guy']['arm']; return a_.matrix_world @ a_.pose.bones['Head'].head
+    def PV(t, d, e):                 # his own view of the phone: out along the screen normal, back toward his chest,
+        at(t); bpy.context.view_layer.update(); M = X['guy']['phone'].matrix_world   # so the screen reads upright
+        return M.translation + M.col[2].xyz * d - M.col[1].xyz * e
+    k += [(b2 + 0.45, V((gx * 0.5 - 2.0, 18.0, 34.0)), V((gx, gy + 2.0, 1.2)), 30),
+          (AN['subscribed'][1], V((gx + 2.2, gy - 7.0, 6.0)), PH(AN['subscribed'][1]), 32),
+          (ch[0] - 0.35, PH(ch[0] - 0.35) + V((0.42, -0.62, 0.45)), PH(ch[0] - 0.35), 35),
+          (ch[0] + 0.02, PV(ch[0] + 0.02, 0.33, 0.15), PH(ch[0] + 0.02), 35),
+          (ch[1] + 0.02, PV(ch[1] + 0.02, 0.31, 0.14), PH(ch[1] + 0.02), 35),
+          (ch[1] + 0.30, PH(ch[1] + 0.30) + V((0.55, -0.95, 0.75)), GH(ch[1] + 0.30) + V((0, 0.25, -0.25)), 36),
+          (ch[1] + 0.62, V((gx + 1.4, gy - 3.4, 3.4)), V((gx, gy + 0.6, 1.1)), 34),
+          (ch[1] + 1.02, V((gx + 2.0, gy - 8.5, 10.0)), V((gx, gy + 5.0, 0.6)), 34),
+          (mi + 0.1, V((gx * 0.5, gy - 8.0, 24.0)), V((gx * 0.25, gy + 18.0, 0.0)), 36),
+          (S.F_(S.LAST), V((0.0, gy + 4.0, 48.0)), V((0.0, gy + 38.0, 0.0)), 36)]
     return k
 
 
@@ -195,6 +208,17 @@ if os.environ.get('GLOW'):
                     d.polygon([(pr[i].x * W, (1 - pr[i].y) * H) for i in ids], fill=255)
                 oe.to_mesh_clear()
             im.save(f"{os.environ['GLOW']}/m{f:04d}.png")
+    os._exit(0)
+
+if os.environ.get('POVTEST'):      # thumb / phone check: a view from his eyes and one from the side, at the tap
+    os.makedirs(OUT, exist_ok=True)
+    for i, t in enumerate([float(x) for x in os.environ['POVTEST'].split(',')]):
+        sc.frame_set(T(t)); bpy.context.view_layer.update()
+        M = X['guy']['phone'].matrix_world; c0 = M.translation; Yp = M.col[1].xyz; Zp = M.col[2].xyz
+        cam.animation_data_clear(); tgt_o.animation_data_clear(); cam.data.animation_data_clear(); cam.data.clip_start = 0.01
+        for nm, loc, lens in (('pov', c0 + Zp * 0.30 - Yp * 0.14, 35), ('side', c0 + Zp * 0.18 - M.col[0].xyz * 0.30, 35)):
+            cam.location = loc; tgt_o.location = c0; cam.data.lens = lens
+            sc.render.filepath = f'{OUT}/{nm}_{i}.png'; bpy.ops.render.render(write_still=True)
     os._exit(0)
 
 if os.environ.get('STILL'):        # extra views for the stills (characters front/side/back, close-ups, crowds)

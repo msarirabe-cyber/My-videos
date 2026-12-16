@@ -54,7 +54,9 @@ for t_, d, up in ((2.45, 0.6, True), (3.05, 0.5, False), (5.1, 0.7, True), (6.0,
                   (8.75, 0.6, True)):
     put(sfx, whoosh(d, rise=up), t_, 0.16)
 put(sfx, click(), 7.45, 0.45)                     # comment card pops in
-put(sfx, whoosh(2.2, 200, 5000, True), 10.2, 0.24)  # long climb over the huge crowd
+put(sfx, whoosh(1.1, 250, 3000, False), 10.2, 0.20)  # down over the plaza to the guy with the phone
+put(sfx, click(), 11.84, 0.55)                   # his tap on Subscribe (the button turns grey on this frame)
+put(sfx, whoosh(1.8, 200, 5000, True), 12.45, 0.24)  # pull back up to the huge crowd
 # soft music bed: warm chord pad (C - Am - F - G, 2 s each) with a gentle pulse; ducked under the voice later
 t = np.arange(N) / SR; music = np.zeros(N, np.float32)
 chords = [(261.6, 329.6, 392.0), (220.0, 261.6, 329.6), (174.6, 220.0, 261.6), (196.0, 246.9, 293.7)]

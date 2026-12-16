@@ -4,6 +4,7 @@ anchors (AN) so the whole video re-times itself when the real voice replaces the
   the green-eyed woman     GREEN, front edge of the crowd of 50 (east side of the square)
   the blonde subscriber (a woman) BLONDE, front edge of the crowd of 100 (west side of the square)
   the huge crowd           the plaza north of the square (be_set.PLAZA)"""
+import os
 import bpy, sys, math, os, json
 from mathutils import Vector
 REPO = '/home/user/My-videos/'
@@ -221,3 +222,69 @@ def row(frames, jake_arm):
     fixed = [CR.cc_tracks(jake_arm, frames)]
     out, placed = CR.lively_near([(k, p, TURN[i]) for i, (k, p) in enumerate(ROW)], frames, fixed=fixed)
     return out, placed
+
+
+# ------------------------------------------------------------------ the guy who subscribes (Solo, Dec 16)
+# "show one guy subscribe and then zoom out to 11 million": a young man in the plaza crowd (teen boy model, CC BY) looks at
+# his phone (left hand) and taps the big red subscribe button with his right index on "this channel"; the screen is
+# Solo's Slimey Films channel page (their logo). He faces north, so the camera comes in over his right shoulder.
+PG = [-4.0, 46.0]                           # chosen in be_build (a sunlit spot near the plaza's south edge if there is one)
+PG_HEAD = 180.0
+TAP = AN['channel'][0] + 0.15               # finger on the button during "channel"; the button turns grey
+
+
+def thumb_hold(arm, P, spec):
+    """left thumb along the phone's side edge: swing the thumb in toward the phone about the palm normal (a deg,
+    sign s), then bend its two outer joints (b, c deg)"""
+    import math
+    from mathutils import Matrix
+    a, sg, b, c = [float(x) for x in spec.split(',')]
+    W = arm.matrix_world
+    _, fwd, across, nrm = P._hand_frame(arm, 'Left')
+    t1 = arm.pose.bones['LeftHandThumb1']; t1.rotation_mode = 'QUATERNION'
+    bm = W @ t1.matrix; hw = bm.translation
+    R = Matrix.Rotation(math.radians(a), 4, nrm * sg)
+    t1.matrix = W.inverted() @ (Matrix.Translation(hw) @ R @ Matrix.Translation(-hw) @ bm)
+    bpy.context.view_layer.update()
+    P.curl(arm, 'Left', 'Thumb', (0, b, c), P.CURL_SIGN)
+
+
+def phone_guy():
+    import om_crowd as CR, om_phone as P, om_fix
+    root, arm, meshes = CR.load_teen(1.78)
+    for b in arm.data.bones:                       # om_phone uses bare Mixamo names; renaming also renames vertex groups
+        if b.name.startswith('mixamorig:'): b.name = b.name[10:]
+    for o in meshes:                         # his own plain colours (not the crowd's random tint): teal top, dark jeans
+        mn = o.data.materials[0].name.split('.')[0] if o.data.materials else ''
+        if mn.startswith('crowd_top') or mn.startswith('crowd_pants'):
+            m = bpy.data.materials.new('guy_' + mn); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']
+            b.inputs['Base Color'].default_value = (0.03, 0.30, 0.36, 1) if 'top' in mn else (0.05, 0.06, 0.10, 1)
+            b.inputs['Roughness'].default_value = 0.8; o.data.materials[0] = m
+    A = mocap.Sequence(fps=FPS); Lg = mocap.Sequence(fps=FPS)
+    tu = TAP - 2.0                           # phone comes up 2 s before the tap (camera arrives about 1 s before it)
+    A.add('idle_standing', start=2.0, end=2.0 + tu, blend=0.0)
+    A.add('look_at_device', start=0.0, end=8.2, blend=0.6, hold=4.0)
+    Lg.add('idle_standing', start=2.0, end=2.0 + tu, blend=0.0)
+    Lg.add('idle_still', start=1.0, end=9.2, blend=0.6, hold=4.0)
+    res = mocap.apply(arm, mixseq.MixSeq(Lg, A, mixseq.UPPER), start_frame=1, at=tuple(PG), heading=PG_HEAD)
+    om_fix.dejitter(res, 1.0); fix_knees(res)
+    om_fix.ground(arm, res, tol=0.004)
+    # the phone with Solo's channel page
+    P.BUTTON_UV = (0.5, 1 - 800 / 1500)
+    phone, scr, mat = P.make_phone('guy_phone')
+    tex = REPO + 'blue_eyes_short/textures/'
+    imgs = [n for n in mat.node_tree.nodes if n.type == 'TEX_IMAGE']
+    imgs[0].image = bpy.data.images.load(tex + 'be_phone_red.png', check_existing=True)
+    imgs[1].image = bpy.data.images.load(tex + 'be_phone_grey.png', check_existing=True)
+    fa = T(TAP - 1.2)                        # phone pose is settled here (look_at_device is up by then)
+    bpy.context.scene.frame_set(fa)
+    P.straighten(arm, 'Left')
+    P.attach(arm, phone, fa)
+    thumb_hold(arm, P, os.environ.get('THUMB', '35,1,10,20'))
+    P.grip(arm, phone, fa)
+    P.key_fingers(arm, [1, LAST], 'Left')
+    bpy.context.scene.frame_set(fa)
+    P.point_pose(arm, 'Right', -P.CURL_SIGN); P.key_fingers(arm, [1, LAST], 'Right')
+    tgt, ik = P.index_tap(arm, phone, (T(TAP - 0.55), T(TAP), T(TAP + 0.15), T(TAP + 0.9)))
+    P.screen_switch(mat, T(TAP) + 1)
+    return dict(arm=arm, ms=list(meshes), res=res, phone=phone, screen=scr)

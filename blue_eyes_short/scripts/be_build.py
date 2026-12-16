@@ -6,6 +6,22 @@ sys.path[:0] = ['/home/user/My-videos/blue_eyes_short/scripts', '/home/user/My-v
 import om_common as C, be_scene as S, be_set, om_crowd as CR
 
 
+def pick_guy_spot():
+    """the subscribe guy's spot: the sunlit plaza spot nearest (0, 60), the middle of the sunny part of the plaza (chest
+    height sees the sun past the buildings), so the pull back ends centred on the crowd"""
+    from mathutils import Vector
+    sc = bpy.context.scene; bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); s = C.sun_dir()
+    best = None
+    for y in [42.0 + 2 * j for j in range(15)]:
+        for x in [-20.0 + 2 * i for i in range(21)]:
+            lit = all(not sc.ray_cast(dg, Vector((x + dx, y, z)), s)[0] for dx in (-0.6, 0.6) for z in (1.0, 1.7))
+            if lit:
+                d = math.hypot(x, y - 60.0)
+                if best is None or d < best[0]: best = (d, x, y)
+    if best: S.PG[0], S.PG[1] = best[1], best[2]
+    print('GUY spot', S.PG, 'sunlit' if best else 'shade (no sunlit spot found)', flush=True)
+
+
 def build(W=720, H=1280, SAMP=16):
     t0 = time.time()
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -17,7 +33,9 @@ def build(W=720, H=1280, SAMP=16):
     row, row_tr = S.row(S.LAST, J['arm']) if os.environ.get('ROW', '1') != '0' else ([], [])
     G = S.green_woman()
     BJ = S.subscriber()
-    out = dict(sc=sc, cam=cam, jake=J, row=row, green=G, blonde=BJ, set=st, c50=[], c100=[], plaza=[])
+    pick_guy_spot()
+    PGd = S.phone_guy()
+    out = dict(sc=sc, cam=cam, jake=J, row=row, green=G, blonde=BJ, guy=PGd, set=st, c50=[], c100=[], plaza=[])
     print(f'BUILD people {time.time() - t0:.1f}s', flush=True)
     if os.environ.get('CROWD', '1') != '0':
         protos = CR.animated_prototypes(S.LAST)
@@ -41,6 +59,9 @@ def build(W=720, H=1280, SAMP=16):
             for i in range(nx):
                 for j in range(ny):
                     pts.append((x0 + 1 + (i + 0.5) * sp + rnd.uniform(-0.18, 0.18), y0 + 1 + (j + 0.5) * sp + rnd.uniform(-0.18, 0.18)))
-            _, out['plaza'] = CR.lively_crowd(pp, pts, seed=7, face=(0.0, -1.0), spread=60.0, n=len(pts))
+            gx, gy = S.PG          # keep clear: round the subscribe guy, and the strip behind his right shoulder the camera uses
+            pts = [(x, y) for x, y in pts if math.hypot(x - gx, y - gy) > 1.0 and not (gx - 0.7 < x < gx + 1.6 and gy - 3.4 < y < gy + 0.2)]
+            gtr = CR.res_tracks(PGd['res'], S.LAST, step=4)
+            _, out['plaza'] = CR.lively_crowd(pp, pts, seed=7, face=(0.0, -1.0), spread=60.0, fixed=[gtr], n=len(pts))
     print(f'BUILD {time.time() - t0:.1f}s  c50 {len(out["c50"])} c100 {len(out["c100"])} plaza {len(out["plaza"])}', flush=True)
     return out
