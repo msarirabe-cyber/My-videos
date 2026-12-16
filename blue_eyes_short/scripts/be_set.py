@@ -94,7 +94,7 @@ def shade(jake_xy, row_x=(-7.5, 8.5), row_y=(-9.0, -1.5), z_top=2.05, h=5.5, gap
     return ob
 
 
-def sunbeam(objs, energy=3.5):
+def sunbeam(objs, energy=5.0):
     """extra sun from the same direction that lights only Jake (Cycles light linking), so he reads as the one in the
     sunlight against the sky fill on the others; it is blocked by the same shade caster, so only his strip gets it"""
     col = bpy.data.collections.new('sunbeam_receivers')
@@ -106,6 +106,48 @@ def sunbeam(objs, energy=3.5):
     return l
 
 
+def beam(jake_xy, t_off=None, radius=0.5, length=16.0, strength=1.6):
+    """a soft visible shaft of sunlight down onto Jake (camera rays only, casts nothing): makes 'only he is in the
+    sun' read at a glance. It fades out after the row shot (t_off = (start fade, end fade) in frames)"""
+    s = C.sun_dir(); base = Vector((jake_xy[0], jake_xy[1], 0.0))
+    bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=radius, depth=length, location=base + s * (length / 2), end_fill_type='NOTHING')
+    ob = bpy.context.object; ob.name = 'sunbeam_shaft'
+    ob.rotation_euler = s.to_track_quat('Z', 'Y').to_euler()
+    m = bpy.data.materials.new('sunbeam_shaft'); m.use_nodes = True; nt = m.node_tree; N = nt.nodes; L = nt.links
+    for n in list(N): N.remove(n)
+    out = N.new('ShaderNodeOutputMaterial'); mix = N.new('ShaderNodeMixShader'); tr = N.new('ShaderNodeBsdfTransparent')
+    em = N.new('ShaderNodeEmission'); em.inputs['Color'].default_value = (1.0, 0.9, 0.72, 1); em.inputs['Strength'].default_value = strength
+    lw = N.new('ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value = 0.5
+    inv = N.new('ShaderNodeMath'); inv.operation = 'SUBTRACT'; inv.inputs[0].default_value = 1.0
+    L.new(lw.outputs['Facing'], inv.inputs[1])                      # 1 at the shaft's middle, 0 at its edges
+    pw = N.new('ShaderNodeMath'); pw.operation = 'POWER'; pw.inputs[1].default_value = 2.0; L.new(inv.outputs[0], pw.inputs[0])
+    tc = N.new('ShaderNodeTexCoord'); sep = N.new('ShaderNodeSeparateXYZ'); L.new(tc.outputs['Generated'], sep.inputs[0])
+    fade = N.new('ShaderNodeMapRange'); fade.inputs['From Min'].default_value = 0.0; fade.inputs['From Max'].default_value = 1.0
+    fade.inputs['To Min'].default_value = 1.0; fade.inputs['To Max'].default_value = 0.0; L.new(sep.outputs['Z'], fade.inputs['Value'])
+    mul = N.new('ShaderNodeMath'); mul.operation = 'MULTIPLY'; L.new(pw.outputs[0], mul.inputs[0]); L.new(fade.outputs[0], mul.inputs[1])
+    amt = N.new('ShaderNodeMath'); amt.operation = 'MULTIPLY'; amt.name = 'amount'; amt.inputs[1].default_value = 0.22
+    L.new(mul.outputs[0], amt.inputs[0])
+    L.new(amt.outputs[0], mix.inputs['Fac']); L.new(tr.outputs[0], mix.inputs[1]); L.new(em.outputs[0], mix.inputs[2])
+    L.new(mix.outputs[0], out.inputs['Surface'])
+    m.blend_method = 'BLEND'; ob.data.materials.append(m)
+    ob.visible_diffuse = False; ob.visible_glossy = False; ob.visible_transmission = False
+    ob.visible_volume_scatter = False; ob.visible_shadow = False
+    if t_off:
+        for f, v in ((t_off[0], 0.22), (t_off[1], 0.0)):
+            amt.inputs[1].default_value = v; amt.inputs[1].keyframe_insert('default_value', frame=f)
+    return ob
+
+
+def canopy(x0=-7.5, x1=9.0, y0=-8.4, y1=-1.6, z=4.6):
+    """an unseen roof over the row (shadow rays only): it takes the open-sky light off the row, so they stand in real
+    shade and Jake in his sunbeam pops. Jake's ray to the low sun passes under its south edge."""
+    bpy.ops.mesh.primitive_plane_add(size=1.0, location=((x0 + x1) / 2, (y0 + y1) / 2, z))
+    ob = bpy.context.object; ob.name = 'shade_canopy'; ob.scale = (x1 - x0, y1 - y0, 1.0)
+    ob.visible_camera = False; ob.visible_diffuse = False; ob.visible_glossy = False; ob.visible_transmission = False
+    ob.visible_volume_scatter = False; ob.visible_shadow = True
+    return ob
+
+
 def build(jake_xy):
     C.sunny_world()
     pav = om_set.paving(size=700.0)
@@ -114,5 +156,5 @@ def build(jake_xy):
     town(roots)
     plaza_ring(roots)
     om_set.street()
-    sh = shade(jake_xy)
+    sh = shade(jake_xy); canopy()
     return dict(paving=pav, buildings=roots, shade=sh)

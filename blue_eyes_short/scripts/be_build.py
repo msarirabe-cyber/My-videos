@@ -28,7 +28,7 @@ def build(W=720, H=1280, SAMP=16):
                        [(S.GREEN[0] + 0.3 * k, S.GREEN[1] - 0.6 * k, 0.9) for k in range(1, 5)], seed=17)
         _, out['c50'] = CR.lively_crowd(protos, pts, seed=51, fixed=[g_tr], n=49)
         cx, cy = S.C100
-        pts = CR.spots(170, cx - 4.6, cx + 4.6, cy - 4.4, cy + 4.8, spacing=0.8, keep_out=[(S.BLONDE[0], S.BLONDE[1], 0.85)] +
+        pts = CR.spots(260, cx - 5.2, cx + 5.2, cy - 4.4, cy + 5.8, spacing=0.74, keep_out=[(S.BLONDE[0], S.BLONDE[1], 0.85)] +
                        [(S.BLONDE[0] - 0.3 * k, S.BLONDE[1] - 0.6 * k, 0.9) for k in range(1, 5)], seed=19)
         _, out['c100'] = CR.lively_crowd(protos, pts, seed=101, fixed=[b_tr], n=99)
         if os.environ.get('PLAZA', '1') != '0':
