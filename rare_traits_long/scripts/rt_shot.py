@@ -35,6 +35,7 @@ be_set.build((0, -5))
 import be_scene
 print('SET', KEY, 'frames', NF, 'one', round(ONE, 2), round(time.time() - t0, 1), flush=True)
 HOOKS = []                     # per-frame callables, run before each render
+HEROES = []                    # (name, arm, meshes, mocap result) of every person() for the scan
 EXTRAS = []                    # crowd instances (any standing where the low camera flies is removed)
 
 
@@ -56,6 +57,36 @@ def top_of(arm):
     return t
 
 
+def upright(arm, heading, amount=0.9):
+    """no sideways lean of the head (CLAUDE: upright posture): per frame, turn the neck about the facing axis so the
+    head's up line stands vertical seen from the front (nodding forward/back is kept)"""
+    nk = next((b for b in arm.pose.bones if b.name.split(':')[-1] in ('Neck', 'CC_Base_NeckTwist01')), None)
+    hd = next((b for b in arm.pose.bones if b.name.split(':')[-1] in ('Head', 'CC_Base_Head')), None)
+    if not nk or not hd: return
+    h = math.radians(heading); Fw = Vector((math.sin(h), -math.cos(h), 0)); Z = Vector((0, 0, 1)); worst = 0.0
+    # the head's own up axis: the bone axis that stands most vertical in the rest pose (Y for Mixamo / CC, but the
+    # Rocketbox Biped head bone lies along another axis)
+    rest = (arm.matrix_world.to_3x3() @ hd.bone.matrix_local.to_3x3())
+    axes = [Vector(v) for v in ((1, 0, 0), (0, 1, 0), (0, 0, 1), (-1, 0, 0), (0, -1, 0), (0, 0, -1))]
+    a_up = max(axes, key=lambda v: (rest @ v).normalized().dot(Z))
+    if any(b.parent == nk and ('Shoulder' in b.name or 'Clavicle' in b.name) for b in arm.pose.bones):
+        nk = hd                          # Biped: the arms hang off the neck, so turn the head itself
+    for f in range(1, NF + 1):
+        sc.frame_set(f); bpy.context.view_layer.update()
+        up = (arm.matrix_world.to_3x3() @ hd.matrix.to_3x3()) @ a_up
+        up_p = up - Fw * up.dot(Fw)
+        if up_p.length < 1e-6: continue
+        q = up_p.normalized().rotation_difference(Z)
+        ang = q.angle; worst = max(worst, math.degrees(ang))
+        if ang < math.radians(2): nk.keyframe_insert('rotation_quaternion' if nk.rotation_mode == 'QUATERNION' else 'rotation_euler', frame=f); continue
+        R = q.to_matrix().to_4x4(); R = Matrix.Identity(4).lerp(R, amount) if False else Matrix.Rotation(ang * amount, 4, q.axis)
+        pw = arm.matrix_world @ nk.head; Wn = arm.matrix_world @ nk.matrix
+        Wn2 = Matrix.Translation(pw) @ R @ Matrix.Translation(-pw) @ Wn
+        nk.matrix = arm.matrix_world.inverted() @ Wn2
+        nk.keyframe_insert('rotation_quaternion' if nk.rotation_mode == 'QUATERNION' else 'rotation_euler', frame=f)
+    print('UPRIGHT', arm.name, 'worst head lean', round(worst, 1), flush=True)
+
+
 def person(load, clips, at, heading, mirror=False):
     """clips: [(clip, start, end, blend, speed, hold)]; mirror=True swaps left and right (a left-handed take of a
     right-handed mocap) by mirroring the whole figure across its own facing line"""
@@ -68,6 +99,8 @@ def person(load, clips, at, heading, mirror=False):
     else: res = mocap.apply(arm, seq, start_frame=1, at=at, heading=heading)
     try: be_scene.fix_knees(res)
     except Exception as e: print('knees skip', e)
+    upright(arm, heading)
+    HEROES.append((arm.name, arm, ms, res))
     if mirror:
         e = bpy.data.objects.new(arm.name + '_mirror', None); sc.collection.objects.link(e)
         e.location = (at[0], at[1], 0.0); bpy.context.view_layer.update()
@@ -84,15 +117,16 @@ POOL = {'redhair': lambda: rt_cast.teen('redhair', 'X_redhair'), 'donor': lambda
         'f07': lambda: rt_cast.woman('f07', 'X_f07'), 'f03': lambda: rt_cast.woman('f03', 'X_f03'),
         'f11': lambda: rt_cast.woman('f11', 'X_f11'), 'f12': lambda: rt_cast.woman('f12', 'X_f12'),
         'blonde01': lambda: rt_cast.woman('blonde01', 'X_blonde01')}
-IDLES = ('idle_standing', 'idle_still', 'idle', 'idle_standing', 'idle_still')   # no look_around: it bends over
+IDLES = ('idle_standing', 'idle_still')   # no look_around: it bends over
 
 
 def live_protos(exclude=(), seed=3, takes=1):
     rnd = random.Random(seed); out = []
+    exclude = tuple(exclude) + ('nurse',)          # teal scrubs read as nurses: only the nurse wears them
     for k, name in enumerate([n for n in POOL if n not in exclude]):
         for tk in range(takes):
             root, arm, ms = POOL[name]()
-            clip = IDLES[(k + tk * 2) % len(IDLES)]; off = rnd.uniform(0.2, 1.8)
+            clip = IDLES[(k + tk) % len(IDLES)]; off = rnd.uniform(0.2, 6.0) if clip == 'idle_standing' else rnd.uniform(0.2, 3.5)
             seq = mocap.Sequence(fps=FPS); seq.add(clip, start=off, end=off + DUR + 0.6, blend=0.0)
             res = mocap.apply(arm, seq, start_frame=1, at=(0.0, 0.0), heading=0.0)
             try: be_scene.fix_knees(res)
@@ -123,8 +157,11 @@ def crowd(protos, pts, face=None, jitter=22.0, seed=11, tag='ex'):
     return obs
 
 
-def number(text, at, height, yaw=0.0, t_up=None):
+def number(text, at, height, yaw=0.0, t_up=None, tilt=0.0):
     ob = NUM.make(text, at, height=height, yaw=yaw)
+    if tilt: ob.rotation_euler[0] = math.radians(90.0 - tilt)
+    if '\n' in text:                                   # two lines: the block's bottom on the ground
+        ob.data.align_y = 'BOTTOM'; ob['base'] = (at[0], at[1], at[2] - 0.21 * height); ob['height'] = 2.1 * height
     NUM.key_rise(ob, F((ONE - 0.45) if t_up is None else t_up), None, rise=0.9)
     return ob
 
@@ -201,6 +238,19 @@ def soft_prop(name, size, colour, emit=0.0, metal=0.0, rough=0.35, trans=0.0):
     return ob
 
 
+def pillow(name, size, colour, rough=0.3, trans=0.0):
+    """a soft flat pouch (a subdivided box rounded into a pillow): the blood bag, the test card"""
+    bpy.ops.mesh.primitive_cube_add(size=1.0)
+    ob = bpy.context.active_object; ob.name = name; ob.scale = size
+    md = ob.modifiers.new('round', 'SUBSURF'); md.levels = 3; md.render_levels = 3
+    bpy.ops.object.shade_smooth()
+    m = bpy.data.materials.new(name); m.use_nodes = True; bs = m.node_tree.nodes['Principled BSDF']
+    bs.inputs['Base Color'].default_value = colour + (1,); bs.inputs['Roughness'].default_value = rough
+    if trans: bs.inputs['Transmission Weight'].default_value = trans
+    ob.data.materials.append(m)
+    return ob
+
+
 def hold_in(ob, arm, bone, frame, at, rot=None):
     """Child Of the hand bone, posed at `at` (world) on `frame`"""
     sc.frame_set(frame); bpy.context.view_layer.update()
@@ -229,13 +279,13 @@ P = ONE - 0.55               # the pull back starts just before "one"
 
 if KEY == 'opening':
     J = (-11.0, 14.0)
-    jarm, jms, _ = person(lambda: rt_cast.jake('Jake'), [('idle_still', 1.0, 1.0 + DUR + 1, 0.0)], J, 270.0)
+    jarm, jms, _ = person(lambda: rt_cast.jake('Jake'), [('idle_standing', 1.0, 1.0 + DUR + 1, 0.0)], J, 300.0)
     PR = live_protos(seed=1); rnd = random.Random(1)
     pts = [(J[0] + 0.85 * (i + 1) + rnd.uniform(-0.08, 0.08), J[1] + rnd.uniform(-0.12, 0.12)) for i in range(16)]
     crowd(PR, pts, face=(J[0] - 30, J[1]), jitter=10, seed=1)
     jh = head_of(jarm)
     KEYS = [(0.0, (6.2, 10.0, 1.85), (2.0, 14.0, 1.5), 30), (2.2, (-2.5, 10.6, 1.8), (-7.0, 14.0, 1.5), 30),
-            (3.6, (-10.2, 11.6, 1.78), (-11.0, 14.0, 1.62), 30), (DUR, (-11.9, 12.2, 1.76), (-11.0, 14.0, 1.64), 30)]
+            (3.6, (-10.6, 11.9, 1.76), (-11.0, 14.0, 1.62), 30), (DUR, (-12.3, 13.1, 1.72), (-11.0, 14.0, 1.64), 30)]
 
 elif KEY == 'tooth':
     J = (0.0, 13.0)
@@ -258,7 +308,7 @@ elif KEY == 'tooth':
     l_close = M + fwd * 0.20 + Vector((0, 0, 0.08)) - lft * 0.06; t_close = (G + M) / 2
     HM1 = (arm.matrix_world @ hb.matrix).copy(); inv1 = HM1.inverted()
     lc, tc = inv1 @ l_close, inv1 @ t_close
-    WIDE = [(P, None, None, 45), (P + 2.3, (0.6, 6.4, 2.1), (0.5, 14.0, 1.45), 28), (DUR, (0.6, 5.7, 2.25), (0.5, 14.2, 1.45), 28)]
+    WIDE = [(P, None, None, 45), (P + 2.3, (0.6, 8.9, 1.85), (0.5, 14.2, 1.45), 28), (DUR, (0.6, 8.4, 1.95), (0.5, 14.3, 1.45), 28)]
 
     def CAMF(t):
         sc_f = (arm.matrix_world @ hb.matrix)
@@ -288,30 +338,34 @@ elif KEY == 'lefty':
     PR = live_protos(exclude=('f07',), seed=7)
     pts = [(-2.4, 12.2), (-1.6, 11.5), (-0.6, 11.0), (0.6, 10.9), (1.6, 11.3), (2.4, 11.9), (-3.0, 13.1), (3.0, 13.0), (-2.0, 10.4)]
     crowd(PR, pts, face=(0.0, 13.4), jitter=10, seed=7)
-    number('1 in 10', (bx, BY + 2.6, 0.0), 2.6)
-    hand0 = Vector(tips[min(len(tips) - 1, F(0.9) // 2)])
-    KEYS = [(0.0, (hand0.x - 1.0, hand0.y - 0.75, hand0.z + 0.10), (hand0.x + 0.05, hand0.y, hand0.z), 30),
-            (P, (hand0.x - 0.85, hand0.y - 0.68, hand0.z + 0.08), (hand0.x + 0.05, hand0.y, hand0.z - 0.02), 32),
-            (P + 2.2, (-1.4, 4.2, 2.6), (0.2, 13.5, 1.6), 28), (DUR, (-1.45, 3.7, 2.7), (0.2, 13.6, 1.6), 28)]
+    number('1 in 10', (bx + 3.1, BY + 1.6, 0.0), 2.4, yaw=-12.0)
+    wp = [p for p in tips if p.y > BY - 0.06]
+    wz = [p.z for p in wp if p.z > 1.15] or [1.45]
+    hand0 = Vector((sum(p.x for p in wp) / len(wp), BY, max(1.3, sum(wz) / len(wz))))
+    print('LEFTY write zone', tuple(round(v, 2) for v in hand0), flush=True)
+    KEYS = [(0.0, (hand0.x - 1.25, hand0.y - 0.62, hand0.z + 0.28), (hand0.x + 0.05, hand0.y - 0.05, hand0.z - 0.04), 30),
+            (P, (hand0.x - 1.1, hand0.y - 0.6, hand0.z + 0.26), (hand0.x + 0.05, hand0.y - 0.05, hand0.z - 0.04), 31),
+            (P + 2.2, (-1.2, 6.2, 2.3), (1.2, 13.6, 1.3), 26), (DUR, (-1.3, 5.6, 2.45), (1.2, 13.7, 1.3), 26)]
 
 elif KEY == 'oneg':
     D = (0.0, 13.0)
-    arm, ms, res = person(lambda: rt_cast.teen('donor', 'Donor'), [('look_at_device', 0.6, 0.6 + DUR + 1, 0.0)], D, 0.0)
+    arm, ms, res = person(lambda: rt_cast.teen('donor', 'Donor'), [('look_at_device', 2.0, 2.0 + DUR + 1, 0.0)], D, 0.0)
     nurse, nms, _ = person(lambda: rt_cast.teen('nurse', 'Nurse'), [('idle_standing', 1.2, 1.2 + DUR + 1, 0.0)], (1.05, 13.5), 340.0)
     ch = rt_props.donation_chair(); ch.location = (-1.5, 13.6, 0.0); ch.rotation_euler = (0, 0, math.radians(-20))
     # the bag: in his right hand, at chest height on the frame the clip lifts it
-    sc.frame_set(F(1.2)); bpy.context.view_layer.update()
+    sc.frame_set(1); bpy.context.view_layer.update()
     rh = bone_world(arm, 'RightHand', tail=True); lh = bone_world(arm, 'LeftHand', tail=True)
     mid = (rh + lh) / 2
-    bag = soft_prop('blood_bag', (0.13, 0.035, 0.19), (0.32, 0.006, 0.01), rough=0.18, trans=0.25)
-    hold_in(bag, arm, 'RightHand', F(1.2), rh + Vector((0, -0.03, 0.08)))
+    bag = pillow('blood_bag', (0.10, 0.013, 0.15), (0.16, 0.004, 0.006), rough=0.55)
+    hold_in(bag, arm, 'RightHand', 1, rh + Vector((0, -0.03, 0.07)))
+    print('BAG at', tuple(round(v, 2) for v in rh), flush=True)
     PR = live_protos(exclude=('donor', 'nurse'), seed=15)
     pts = spots(13, -3.6, 3.6, 13.8, 16.6, 0.95, [(0, 13, 0.9), (1.05, 13.5, 0.7), (-1.5, 13.6, 1.0)], 15)
     crowd(PR, pts, face=(0.0, 5.0), seed=15)
     number('1 in 15', (0.0, 18.2, 0.0), 3.0)
     KEYS = [(0.0, (mid.x + 0.25, mid.y - 0.95, mid.z + 0.12), (mid.x, mid.y, mid.z + 0.02), 32),
             (P, (mid.x + 0.2, mid.y - 0.75, mid.z + 0.14), (mid.x, mid.y, mid.z + 0.05), 34),
-            (P + 2.3, (0.2, 5.6, 2.5), (0.0, 14.6, 1.5), 28), (DUR, (0.2, 5.0, 2.65), (0.0, 14.8, 1.5), 28)]
+            (P + 2.3, (0.2, 8.0, 2.1), (0.0, 14.6, 1.4), 26), (DUR, (0.2, 7.5, 2.2), (0.0, 14.8, 1.4), 26)]
 
 elif KEY == 'tall':
     TM = (0.0, 13.0)
@@ -326,7 +380,7 @@ elif KEY == 'tall':
 
 elif KEY == 'colours':
     CG = (0.0, 13.0)
-    arm, ms, res = person(lambda: rt_cast.woman('f12', 'Colours'), [('look_around', 0.4, 0.4 + DUR + 1, 0.0, 0.8)], CG, 0.0)
+    arm, ms, res = person(lambda: rt_cast.woman('f12', 'Colours'), [('idle_standing', 2.0, 2.0 + DUR + 1, 0.0)], CG, 0.0)
     hp = rt_props.headphones()
     sc.frame_set(1); bpy.context.view_layer.update()
     hb = B(arm, 'Head'); hh = arm.matrix_world @ hb.head; ht = arm.matrix_world @ hb.tail
@@ -364,7 +418,7 @@ elif KEY == 'colours':
 
 elif KEY == 'redhair':
     R = (0.0, 14.0)
-    arm, ms, res = person(lambda: rt_cast.teen('redhair', 'Redhair'), [('look_around', 0.8, 0.8 + DUR + 1, 0.0)], R, 0.0)
+    arm, ms, res = person(lambda: rt_cast.teen('redhair', 'Redhair'), [('idle_standing', 3.0, 3.0 + DUR + 1, 0.0)], R, 0.0)
     PR = live_protos(exclude=('redhair', 'tall'), seed=50)
     pts = spots(49, -5.2, 5.2, 10.6, 17.6, 0.95, [(R[0], R[1], 0.8)], 50)
     crowd(PR, pts, face=(0.0, 3.0), seed=50)
@@ -393,47 +447,48 @@ elif KEY == 'both':
     number('1 in 100', (0.0, BY + 3.2, 0.0), 3.4)
     h0 = Vector(tips['Right'][len(tips['Right']) // 3]); l0 = Vector(tips['Left'][len(tips['Left']) // 3])
     mid = (h0 + l0) / 2
-    KEYS = [(0.0, (mid.x + 0.15, mid.y - 1.9, mid.z + 0.25), (mid.x, mid.y, mid.z), 30),
-            (P, (mid.x + 0.1, mid.y - 1.65, mid.z + 0.22), (mid.x, mid.y, mid.z), 31),
+    KEYS = [(0.0, (mid.x + 0.1, BY - 1.05, mid.z + 1.0), (mid.x, BY, mid.z - 0.05), 30),
+            (P, (mid.x + 0.08, BY - 0.95, mid.z + 0.95), (mid.x, BY, mid.z - 0.05), 31),
             (P + 2.4, (0.0, 1.2, 6.2), (0.0, 11.6, 0.6), 24), (DUR, (0.0, 0.4, 6.8), (0.0, 11.8, 0.6), 24)]
 
 elif KEY == 'abneg':
     AB = (0.0, 13.0)
-    arm, ms, res = person(lambda: rt_cast.woman('f03', 'Patient'), [('look_at_device', 0.6, 0.6 + DUR + 1, 0.0)], AB, 0.0)
-    sc.frame_set(F(1.2)); bpy.context.view_layer.update()
+    arm, ms, res = person(lambda: rt_cast.woman('f03', 'Patient'), [('look_at_device', 2.0, 2.0 + DUR + 1, 0.0)], AB, 0.0)
+    sc.frame_set(1); bpy.context.view_layer.update()
     rh = bone_world(arm, 'RightHand', tail=True); lh = bone_world(arm, 'LeftHand', tail=True); mid = (rh + lh) / 2
     # the blood-type test card: a small white card with four round wells, no writing
-    card = soft_prop('test_card', (0.11, 0.004, 0.075), (0.85, 0.85, 0.82), rough=0.5)
+    card = bpy.data.objects.new('test_card', None); sc.collection.objects.link(card)
+    body = pillow('test_card_body', (0.11, 0.004, 0.075), (0.85, 0.85, 0.82), rough=0.5); body.parent = card
     for i in range(4):
         w = soft_prop(f'well_{i}', (0.018, 0.004, 0.018), (0.30, 0.01, 0.012) if i != 2 else (0.55, 0.06, 0.05), rough=0.25)
         w.location = (-0.039 + 0.026 * i, -0.0025, 0.004); w.parent = card
-    hold_in(card, arm, 'RightHand', F(1.2), rh + Vector((0, -0.04, 0.07)))
+    hold_in(card, arm, 'RightHand', 1, rh + Vector((0, -0.04, 0.07)))
     PR = live_protos(exclude=('f03',), seed=170)
-    pts = spots(169, -8.2, 8.2, 11.0, 20.5, 0.92, [(AB[0], AB[1], 0.9)], 170)
+    pts = spots(169, -10.0, 10.0, 10.5, 19.6, 0.92, [(AB[0], AB[1], 0.9)], 170)
     crowd(PR, pts, face=(0.0, 0.0), seed=170)
-    number('1 in 170', (0.0, 22.6, 0.0), 4.6)
+    number('1 in 170', (0.0, 20.8, 0.0), 4.6)
     KEYS = [(0.0, (mid.x + 0.2, mid.y - 0.8, mid.z + 0.12), (mid.x, mid.y, mid.z + 0.03), 34),
             (P, (mid.x + 0.15, mid.y - 0.62, mid.z + 0.12), (mid.x, mid.y, mid.z + 0.05), 36),
             (P + 2.4, (0.0, 1.0, 5.6), (0.0, 16.0, 1.0), 26), (DUR, (0.0, 0.2, 6.1), (0.0, 16.2, 1.0), 26)]
 
 elif KEY == 'twins':
-    t1, m1, _ = person(lambda: rt_cast.teen('twin', 'Twin1'), [('look_around', 1.0, 1.0 + DUR + 1, 0.0)], (-0.42, 13.0), 0.0)
-    t2, m2, _ = person(lambda: rt_cast.teen('twin', 'Twin2'), [('look_around', 1.0, 1.0 + DUR + 1, 0.0)], (0.42, 13.0), 0.0)
+    t1, m1, _ = person(lambda: rt_cast.teen('twin', 'Twin1'), [('idle_standing', 4.0, 4.0 + DUR + 1, 0.0)], (-0.42, 13.0), 0.0)
+    t2, m2, _ = person(lambda: rt_cast.teen('twin', 'Twin2'), [('idle_standing', 4.0, 4.0 + DUR + 1, 0.0)], (0.42, 13.0), 0.0)
     PR = live_protos(exclude=('twin',), seed=250)
-    pts = spots(248, -11.5, 11.5, 11.8, 21.5, 0.9, [(-0.42, 13.0, 0.75), (0.42, 13.0, 0.75)], 250)
+    pts = spots(248, -14.0, 14.0, 10.0, 19.6, 0.9, [(-0.42, 13.0, 0.75), (0.42, 13.0, 0.75)], 250)
     crowd(PR, pts, face=(0.0, -2.0), seed=250)
-    number('1 in 250', (0.0, 23.4, 0.0), 5.2)
+    number('1 in 250', (0.0, 20.8, 0.0), 5.0)
     KEYS = [(0.0, (0.12, 11.4, 1.68), (0.0, 13.0, 1.62), 30), (P, (0.1, 11.15, 1.72), (0.0, 13.0, 1.6), 30),
             (P + 2.5, (0.0, 1.0, 7.4), (0.0, 16.2, 1.0), 24), (DUR, (0.0, 0.0, 8.0), (0.0, 16.4, 1.0), 24)]
 
 elif KEY == 'pitch':
     PC = (0.0, 62.0)
-    pn = rt_props.piano(); pn.location = (1.6, 62.6, 0.0); pn.rotation_euler = (0, 0, math.radians(90))
+    pn = rt_props.piano(); pn.location = (0.9, 64.3, 0.0); pn.rotation_euler = (0, 0, math.radians(90))
     arm, ms, res = person(lambda: rt_cast.woman('f11', 'Pitch'),
-                          [('idle_still', 1.0, 1.0 + ONE - 0.2, 0.0), ('point', 2.0, 2.0 + DUR, 0.45)], PC, 0.0)
+                          [('idle_standing', 2.0, 2.0 + ONE - 0.2, 0.0), ('point', 2.0, 2.0 + DUR, 0.45)], PC, 0.0)
     PR = live_protos(exclude=('f11',), seed=10000)
     x0, x1, y0, y1 = be_set.PLAZA
-    pts = spots(9998, x0 + 2, x1 - 2, y0 + 2, y1 - 2, 0.82, [(PC[0], PC[1], 3.5), (1.6, 62.6, 2.6)], 10000)
+    pts = spots(9998, x0 + 2, x1 - 2, y0 + 2, y1 - 2, 0.82, [(PC[0], PC[1], 3.5), (0.9, 64.3, 2.8)], 10000)
     crowd(PR, pts, face=(0.0, 62.0), jitter=30, seed=10000)
     number('1 in 10,000', (0.0, 70.5, 0.0), 9.0)
     KEYS = [(0.0, (0.7, 60.9, 1.62), (0.0, 62.0, 1.52), 30), (P, (0.6, 60.6, 1.7), (0.0, 62.0, 1.5), 30),
@@ -441,16 +496,18 @@ elif KEY == 'pitch':
 
 elif KEY == 'golden':
     J = (0.0, 13.0)
-    arm, ms, res = person(lambda: rt_cast.jake('Jake'), [('look_at_device', 0.6, 0.6 + DUR + 1, 0.0)], J, 0.0)
-    sc.frame_set(F(1.2)); bpy.context.view_layer.update()
-    tip = bone_world(arm, 'R_Index3', tail=True) if any(b.name.endswith('R_Index3') for b in arm.pose.bones) else bone_world(arm, 'RightHand', tail=True)
+    arm, ms, res = person(lambda: rt_cast.jake('Jake'), [('look_at_device', 2.0, 2.0 + DUR + 1, 0.0)], J, 0.0)
+    sc.frame_set(1); bpy.context.view_layer.update()
+    idx = sorted(b.name for b in arm.pose.bones if b.name.endswith(('R_Index1', 'R_Index2', 'R_Index3')))
+    print('JAKE fingers', idx[:6], flush=True)
+    tip = bone_world(arm, idx[-1], tail=True) if idx else bone_world(arm, 'R_Hand', tail=True) + Vector((0, -0.04, 0.0))
     drop = soft_prop('gold_drop', (0.022, 0.022, 0.03), (1.0, 0.62, 0.12), metal=1.0, rough=0.12)
     rb = next(b.name for b in arm.pose.bones if b.name.endswith('R_Hand'))
-    hold_in(drop, arm, rb, F(1.2), tip + Vector((0, -0.005, 0.018)))
+    hold_in(drop, arm, rb, 1, tip + Vector((0, -0.005, 0.018)))
     PR = live_protos(seed=160)
-    pts = spots(600, -14, 14, 8.5, 22, 0.9, [(J[0], J[1], 0.9)], 160)
+    pts = spots(600, -16, 16, 8.5, 19.2, 0.9, [(J[0], J[1], 0.9)], 160)
     crowd(PR, pts, face=(0.0, 0.0), jitter=35, seed=160)
-    number('1 in 160 million', (0.0, 24.5, 0.0), 7.5)
+    number('1 in 160 million', (0.0, 20.6, 0.0), 2.8, tilt=18.0)
     KEYS = [(0.0, (tip.x + 0.10, tip.y - 0.32, tip.z + 0.05), (tip.x, tip.y, tip.z + 0.01), 40),
             (P, (tip.x + 0.08, tip.y - 0.26, tip.z + 0.05), (tip.x, tip.y, tip.z + 0.015), 42),
             (P + 1.2, (0.3, 9.0, 4.0), (0.0, 14.5, 1.6), 30),
@@ -469,6 +526,17 @@ def clear_camera_path():
         x, y = o.location.x, o.location.y
         if any((p.x - x) ** 2 + (p.y - y) ** 2 < 0.75 ** 2 for p in low):
             bpy.data.objects.remove(o, do_unlink=True); EXTRAS.remove(o); gone += 1
+    # the close part: nobody stands in the line of sight from the camera to what it looks at
+    sight = [cam_at(i / FPS * 0.5) for i in range(int(min(DUR, P + 0.8) * FPS * 2) + 1)]
+    for o in list(EXTRAS):
+        q = Vector((o.location.x, o.location.y))
+        for c, g, _ in sight:
+            a = Vector((c.x, c.y)); b = Vector((g.x, g.y)); ab = b - a
+            if ab.length < 1e-6: continue
+            u = max(0.0, min(1.0, (q - a).dot(ab) / ab.length_squared))
+            if KEY == 'opening' or (q - b).length < 1.1: continue          # the queue / people beside the hero stay
+            if (a + ab * u - q).length < 0.9 and u < 0.92:
+                bpy.data.objects.remove(o, do_unlink=True); EXTRAS.remove(o); gone += 1; break
     print('CAMPATH cleared', gone, 'kept', len(EXTRAS), flush=True)
 
 
@@ -480,8 +548,20 @@ def cam_at(t):
 clear_camera_path()
 print('BUILT', KEY, round(time.time() - t0, 1), flush=True)
 
+if os.environ.get('SCAN'):
+    import rt_scan
+    def _fb(arm, part):
+        alt = {'Head': ('Head', 'CC_Base_Head'), 'RightHand': ('RightHand', 'CC_Base_R_Hand'), 'LeftHand': ('LeftHand', 'CC_Base_L_Hand')}[part]
+        for n in alt:
+            try: return B(arm, n)
+            except KeyError: pass
+        return None
+    rt_scan.run(sc, KEY, HEROES, cam_at, NF, EXTRAS, os.environ['SCAN'], _fb)
+    os._exit(0)
+
 
 LIST = [int(x) for x in os.environ['LIST'].split(',')] if os.environ.get('LIST') else range(1, NF + 1)
+if os.environ.get('QUICK'): LIST = sorted({1, F(ONE * 0.6), F(ONE + 0.5), F(ONE + 1.6), NF})
 camlog = {}
 for f in LIST:
     path = os.path.join(OUT, f'{KEY}_{f:04d}.png')

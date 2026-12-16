@@ -323,6 +323,7 @@ if os.environ.get('HPOS'):        # hearts at the kiss: screen point of his lips
     json.dump(out, open(os.environ['HPOS'], 'w'))
     if not os.environ.get('RT_WIDE'): os._exit(0)
 
+if os.environ.get('RT_WIDE'): rt_wide.place()
 os.makedirs(OUT, exist_ok=True)
 frames = [int(x) for x in os.environ['LIST'].split(',')] if os.environ.get('LIST') else range(F0, F1 + 1)
 for f in frames:

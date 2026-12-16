@@ -257,6 +257,7 @@ if os.environ.get('STILL'):        # extra views for the stills (characters fron
     os._exit(0)
 
 os.makedirs(OUT, exist_ok=True)
+if os.environ.get('RT_WIDE'): rt_wide.place()
 frames = [int(x) for x in os.environ['LIST'].split(',')] if os.environ.get('LIST') else range(F0, F1 + 1)
 for f in frames:
     p = f'{OUT}/f{f:04d}.png'
