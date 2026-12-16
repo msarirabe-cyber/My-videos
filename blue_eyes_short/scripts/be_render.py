@@ -23,6 +23,8 @@ F0, F1, OUT = int(a[0]), int(a[1]), a[2]
 W, H, SAMP = (int(a[3]), int(a[4]), int(a[5])) if len(a) > 5 else (720, 1280, 16)
 X = BB.build(W, H, SAMP)
 sc, cam = X['sc'], X['cam']
+if os.environ.get('RT_WIDE'):                       # rare_traits_long: wide re-render with the numbers
+    sys.path.insert(0, '/home/user/My-videos/rare_traits_long/scripts'); import rt_wide; rt_wide.apply('be', X, cam)
 T = S.T; AN = S.AN
 dg = bpy.context.evaluated_depsgraph_get()
 Z = V((0, 0, 1))

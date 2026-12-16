@@ -81,3 +81,8 @@ def waiting_chair(name='wchair'):
 def headphones(name='phones'):
     """Headphones by Alaskaman (CC0), about 19 cm tall"""
     return _wrap(_obj(A + 'headphones_alaskaman/headphones.obj'), name, 0.19, 'z', 0.0)
+
+
+def whiteboard():
+    """the mobile whiteboard (redsymbzone, CC0), about 1.9 m tall, board face toward -Y"""
+    return _wrap(_obj(A + 'whiteboard_redsymbzone/whiteBoard.obj'), 'whiteboard', 1.9, 'z', 0.0)

@@ -25,6 +25,8 @@ F0, F1, OUT = int(a[0]), int(a[1]), a[2]
 W, H, SAMP = (int(a[3]), int(a[4]), int(a[5])) if len(a) > 5 else (720, 1280, 16)
 X = B.build(W, H, SAMP, light=bool(os.environ.get('GLOW')))
 sc, cam = X['sc'], X['cam']
+if os.environ.get('RT_WIDE'):                       # rare_traits_long: wide re-render with the numbers
+    sys.path.insert(0, '/home/user/My-videos/rare_traits_long/scripts'); import rt_wide; rt_wide.apply('om', X, cam)
 T = S.T
 ja = X['jake']['arm']; wa = X['woman']['arm']; lips_e = X['jake']['kiss']['lips']; phone = X['phone']['phone']
 
@@ -305,7 +307,8 @@ if os.environ.get('XPOS'):        # red X over Jake: screen centre + size (from 
         mid = ja.matrix_world @ ja.pose.bones['CC_Base_Spine02'].head
         a_, b_ = world_to_camera_view(sc, cam, top), world_to_camera_view(sc, cam, mid)
         out[f] = [list(a_)[:2], list(b_)[:2]]
-    json.dump(out, open(os.environ['XPOS'], 'w')); os._exit(0)
+    json.dump(out, open(os.environ['XPOS'], 'w'))
+    if not os.environ.get('RT_WIDE'): os._exit(0)
 
 if os.environ.get('HPOS'):        # hearts at the kiss: screen point of his lips (on the elbow) + head size, per frame
     from bpy_extras.object_utils import world_to_camera_view
@@ -317,7 +320,8 @@ if os.environ.get('HPOS'):        # hearts at the kiss: screen point of his lips
         nk = ja.matrix_world @ ja.pose.bones['CC_Base_Head'].head
         a_, b_, c_ = (world_to_camera_view(sc, cam, q) for q in (lp, top, nk))
         out[f] = [list(a_)[:3], list(b_)[:2], list(c_)[:2]]
-    json.dump(out, open(os.environ['HPOS'], 'w')); os._exit(0)
+    json.dump(out, open(os.environ['HPOS'], 'w'))
+    if not os.environ.get('RT_WIDE'): os._exit(0)
 
 os.makedirs(OUT, exist_ok=True)
 frames = [int(x) for x in os.environ['LIST'].split(',')] if os.environ.get('LIST') else range(F0, F1 + 1)

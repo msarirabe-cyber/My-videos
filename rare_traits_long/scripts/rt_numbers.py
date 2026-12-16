@@ -8,7 +8,7 @@ import bpy, math
 from mathutils import Vector
 
 FONT = '/usr/share/fonts/opentype/inter/InterDisplay-Black.otf'
-YELLOW = (0.70, 0.40, 0.008)          # the logo yellow (linear; deeper than it looks, the low sun and AgX lift it)
+YELLOW = (0.56, 0.27, 0.0)          # the logo yellow (linear; deeper than it looks, the low sun and AgX lift it)
 OLIVE = (0.22, 0.17, 0.012)           # the logo's darker sides
 
 
@@ -26,7 +26,7 @@ def material():
     mix.inputs['A'].default_value = OLIVE + (1,); mix.inputs['B'].default_value = YELLOW + (1,)
     L.new(mr.outputs[0], mix.inputs['Factor']); L.new(mix.outputs['Result'], b.inputs['Base Color'])
     b.inputs['Roughness'].default_value = 0.42
-    b.inputs['Specular IOR Level'].default_value = 0.35
+    b.inputs['Specular IOR Level'].default_value = 0.2
     return m
 
 
