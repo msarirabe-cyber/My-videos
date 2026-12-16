@@ -43,7 +43,8 @@ def run(X, cam, F0, F1, out):
     def flag(f, msg, key): rep['flagged'].append([f, msg]); cnt[key] = cnt.get(key, 0) + 1
     J, G, B = X['jake'], X['green'], X['blonde']
     rep['mocap'] = {}
-    for nm, P in (('Jake', J), ('Green', G), ('Subscriber', B)):
+    Gy = X.get('guy')
+    for nm, P in (('Jake', J), ('Green', G), ('Subscriber', B)) + ((('Guy', Gy),) if Gy else ()):
         mc = mocap.check(P['arm'], P['res'], obstacles=[], every=1, verbose=False)
         rep['mocap'][nm] = {'self': {k: v[0] for k, v in mc['self'].items()}, 'joints': {k: len(v) for k, v in mc['joints'].items()},
                             'floor': len(mc['floor']), 'slide_cm': mc['slide_cm']}
@@ -65,13 +66,13 @@ def run(X, cam, F0, F1, out):
         if close: flag(0, f'{key}: {close} crowd pairs closer than 40 cm', 'crowd_spacing')
     body_b = [B['body']]
     people = [('Jake', J['arm'], J['ms']), ('Green', G['arm'], G['ms']), ('Subscriber', B['arm'], body_b)] + \
-             [(f'row{i}', a, ms) for i, (a, ms) in enumerate(X['row'])]
+             [(f'row{i}', a, ms) for i, (a, ms) in enumerate(X['row'])] + ([('Guy', Gy['arm'], Gy['ms'])] if Gy else [])
     hair = [h for h in B['hair'] if h.type == 'MESH']
     sc.frame_set(1)
     for nm, arm, ms in people[:3]:
         vs = bvh_of(ms)[1]
         rep['info'][f'height_{nm}'] = round(max(v.z for v in vs) - min(v.z for v in vs), 3)
-    trk = {k: [] for k in ('Jake_head', 'Jake_L_hand', 'Jake_R_hand', 'Green_head', 'Sub_head', 'Sub_L_hand', 'Sub_R_hand', 'cam')}
+    trk = {k: [] for k in ('Guy_head', 'Guy_L_hand', 'Guy_R_hand', 'Jake_head', 'Jake_L_hand', 'Jake_R_hand', 'Green_head', 'Sub_head', 'Sub_L_hand', 'Sub_R_hand', 'cam')}
     minfeet = {}
     for f in range(F0, F1 + 1):
         sc.frame_set(f)
@@ -86,15 +87,20 @@ def run(X, cam, F0, F1, out):
             trees.append((nm, t))
         if hair:
             trees.append(('SubscriberHair', bvh_of(hair)[0]))
+        if Gy: trees.append(('GuyPhone', bvh_of([Gy['phone']])[0]))      # held in his hand by design: camera test only
         for i in range(len(trees)):
             for k in range(i + 1, len(trees)):
                 a_, b_ = trees[i][0], trees[k][0]
-                if {a_, b_} == {'Subscriber', 'SubscriberHair'}: continue
+                if {a_, b_} == {'Subscriber', 'SubscriberHair'} or {a_, b_} == {'Guy', 'GuyPhone'}: continue
                 if trees[i][1].overlap(trees[k][1]): flag(f, f'{a_} touches {b_}', 'people_overlap')
         cl = cam.matrix_world.translation
         for nm, t in trees:
             n = t.find_nearest(cl)
             if n[0] is not None and n[3] < 0.05: flag(f, f'camera inside/too close {nm}', 'camera_inside')
+            if n[0] is not None and nm in ('Guy', 'GuyPhone') and n[3] < 0.15:
+                ins = (n[0] - cl).dot(n[1]) > 0          # nearest face's normal points away from the camera: inside
+                ga = Gy['arm']; bn = min(ga.pose.bones, key=lambda b: ((ga.matrix_world @ ((b.head + b.tail) / 2)) - n[0]).length).name
+                rep['info'].setdefault('cam_near_guy', []).append([f, nm, round(n[3] * 100, 1), 'INSIDE' if ins else 'outside', bn])
         if cl.z < 0.15: flag(f, 'camera at/under the ground', 'camera_inside')
         a = J['arm']
         trk['Jake_head'].append(np.array(bone_pos(a, 'CC_Base_Head')))
@@ -105,6 +111,11 @@ def run(X, cam, F0, F1, out):
         trk['Sub_L_hand'].append(np.array(bone_pos(B['arm'], 'LeftHand')))
         trk['Sub_R_hand'].append(np.array(bone_pos(B['arm'], 'RightHand')))
         trk['cam'].append(np.array(cl))
+        if Gy:
+            for k_, b_ in (('Guy_head', 'Head'), ('Guy_L_hand', 'LeftHand'), ('Guy_R_hand', 'RightHand')):
+                trk[k_].append(np.array(bone_pos(Gy['arm'], b_)))
+        else:
+            for k_ in ('Guy_head', 'Guy_L_hand', 'Guy_R_hand'): trk[k_].append(None)
         for who, arm, names in (('Jake', a, ('CC_Base_L_Eye', 'CC_Base_R_Eye')), ('Green', G['arm'], ('eye.L', 'eye.R')),
                                 ('Subscriber', B['arm'], ('eye.L', 'eye.R'))):
             for e in names:

@@ -30,6 +30,7 @@
 ## Motion capture
 Motion capture: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), created with funding from NSF EIA-0196217.
 Jake, the green-eyed woman and the subscriber: CMU standing clips (113_21 standing still, 111_28 standing).
+The man who taps Subscribe: 111_28, 79_80 (using a palm pilot: phone at chest), 113_21.
 The row and the crowds: 113_21, 111_28, 79_80, 139_01, 79_70 / 80_44, 79_36, 111_25, 141_16, 80_14, 79_69, 141_20.
 
 ## Texture with no recorded license
@@ -37,8 +38,9 @@ The row and the crowds: 113_21, 111_28, 79_80, 139_01, 79_70 / 80_44, 79_36, 111
 
 ## Other
 - Voice: Solo (ElevenLabs).
-- The comment card: cut from Solo's own YouTube Studio screenshot.
-- Built in code: ground, road, kerbs, sky (Blender's own sky), the unseen shade roof. Music and sound effects synthesized in code.
+- The comment card: redrawn thicker in code from Solo's own YouTube comment (the text is the commenter's words).
+- Slimey Films logo on the phone screen: Solo's own channel logo.
+- Built in code: the phone and its channel page, ground, road, kerbs, sky (Blender's own sky), the unseen shade roof. Music and sound effects synthesized in code.
 
 ## Copy-paste block for the YouTube description
 Models: "Free Cartoon Game Man Character (Rigged)" by Canino3d, "teen-boy" by theskipper, "Dancer girl" by vaess, "Buildings" by Elbolillo, "lowpoly cars" by Wardster, "Police car" by SpatialNeglect, "New York City. Manhattan" by truekit (all CC BY 4.0, sketchfab.com). "Female_Adult_01" and "Female_Adult_04" from the Microsoft Rocketbox Avatar Library (MIT). Hair: POMIYA, CGTrader (Royalty Free license). Poly Haven (CC0). Motion capture: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), created with funding from NSF EIA-0196217.

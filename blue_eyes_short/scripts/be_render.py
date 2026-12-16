@@ -127,13 +127,14 @@ def keys():
         at(t); a_ = X['guy']['arm']; return a_.matrix_world @ a_.pose.bones['Head'].head
     def PV(t, d, e):                 # his own view of the phone: out along the screen normal, back toward his chest,
         at(t); bpy.context.view_layer.update(); M = X['guy']['phone'].matrix_world   # so the screen reads upright
-        return M.translation + M.col[2].xyz * d - M.col[1].xyz * e
+        return M.translation + M.col[2].xyz * d - M.col[1].xyz * e - M.col[0].xyz * float(os.environ.get('PVX', 0.0))
     k += [(b2 + 0.45, V((gx * 0.5 - 2.0, 18.0, 34.0)), V((gx, gy + 2.0, 1.2)), 30),
           (AN['subscribed'][1], V((gx + 2.2, gy - 7.0, 6.0)), PH(AN['subscribed'][1]), 32),
-          (ch[0] - 0.35, PH(ch[0] - 0.35) + V((0.42, -0.62, 0.45)), PH(ch[0] - 0.35), 35),
-          (ch[0] + 0.02, PV(ch[0] + 0.02, 0.33, 0.15), PH(ch[0] + 0.02), 35),
-          (ch[1] + 0.02, PV(ch[1] + 0.02, 0.31, 0.14), PH(ch[1] + 0.02), 35),
-          (ch[1] + 0.30, PH(ch[1] + 0.30) + V((0.55, -0.95, 0.75)), GH(ch[1] + 0.30) + V((0, 0.25, -0.25)), 36),
+          (ch[0] - 0.35, PH(ch[0] - 0.35) + V((0.50, -0.55, 0.55)), PH(ch[0] - 0.35), 35),
+          (ch[0] + 0.02, PV(ch[0] + 0.02, float(os.environ.get('PVD', 0.22)), float(os.environ.get('PVE', 0.01))), PH(ch[0] + 0.02), 28),
+          (ch[1] + 0.02, PV(ch[1] + 0.02, float(os.environ.get('PVD', 0.22)) - 0.01, float(os.environ.get('PVE', 0.01)) - 0.01), PH(ch[1] + 0.02), 28),
+          (ch[1] + 0.15, PV(ch[1] + 0.15, 0.24, 0.08) + V((0.38, 0.0, 0.08)), PH(ch[1] + 0.15), 35),   # out to his right first,
+          (ch[1] + 0.30, PH(ch[1] + 0.30) + V((0.60, -0.95, 0.80)), GH(ch[1] + 0.30) + V((0, 0.25, -0.25)), 36),  # clear of his head
           (ch[1] + 0.62, V((gx + 1.4, gy - 3.4, 3.4)), V((gx, gy + 0.6, 1.1)), 34),
           (ch[1] + 1.02, V((gx + 2.0, gy - 8.5, 10.0)), V((gx, gy + 5.0, 0.6)), 34),
           (mi + 0.1, V((gx * 0.5, gy - 8.0, 24.0)), V((gx * 0.25, gy + 18.0, 0.0)), 36),
@@ -155,6 +156,27 @@ for f in range(1, S.LAST + 1):
 for o in (cam, tgt_o, cam.data):
     for fc in o.animation_data.action.fcurves:
         for kp in fc.keyframe_points: kp.interpolation = 'LINEAR'
+# camera roll for the phone shot: the render camera is a child of the tracked rig, turned about its own axis so the
+# phone's screen reads upright (the rig alone keeps world-up, which shows the portrait screen on its side)
+rcam = C.link(bpy.data.objects.new('cam_roll', cam.data)); rcam.parent = cam
+rcam.location = (0, 0, 0); rcam.rotation_mode = 'XYZ'; rcam.rotation_euler = (0, 0, 0)
+if X.get('guy'):
+    import math as _m
+    ch_ = AN['channel']
+    def need_roll(t):
+        sc.frame_set(S.T(t)); bpy.context.view_layer.update()
+        y = cam.matrix_world.to_3x3().inverted() @ X['guy']['phone'].matrix_world.col[1].xyz
+        return _m.atan2(-y.x, y.y)
+    RK = [(ch_[0] - 0.35, 0.0), (ch_[0] + 0.02, need_roll(ch_[0] + 0.02)), (ch_[1] + 0.02, need_roll(ch_[1] + 0.02)),
+          (ch_[1] + 0.30, 0.0)]
+    print('ROLL keys (deg)', [(round(a, 2), round(_m.degrees(b), 1)) for a, b in RK], flush=True)
+    for f in range(1, S.LAST + 1):
+        t = S.F_(f); r = 0.0
+        for (t0, r0), (t1, r1) in zip(RK, RK[1:]):
+            if t0 <= t <= t1:
+                u = (t - t0) / (t1 - t0); u = u * u * (3 - 2 * u); r = r0 + (r1 - r0) * u
+        rcam.rotation_euler = (0, 0, r); rcam.keyframe_insert('rotation_euler', index=2, frame=f)
+sc.camera = rcam
 sc.frame_set(1)
 print('KEYS', [(round(k_[0], 2), tuple(round(v, 2) for v in k_[1]), k_[3]) for k_ in K], flush=True)
 
@@ -181,7 +203,7 @@ eyes_to_camera(X['blonde']['arm'], cam, AN['blonde'][0] - 0.1, AN['subscriber'][
 sc.frame_set(1)
 
 if os.environ.get('SCAN'):
-    import be_scan; be_scan.run(X, cam, 1, S.LAST, os.environ['SCAN']); os._exit(0)
+    import be_scan; be_scan.run(X, cam, int(os.environ.get('SCANF0', 1)), int(os.environ.get('SCANF1', S.LAST)), os.environ['SCAN']); os._exit(0)
 
 if os.environ.get('GLOW'):
     from bpy_extras.object_utils import world_to_camera_view
