@@ -10,5 +10,5 @@ One continuous camera, no cuts (times = voice time, be_words.json):
 3  5.5-10.0  rise over the crowd of 100, glide down to the blonde, pale, light-blue-eyed subscriber (a woman, POMIYA
              daisy hair); Solo's comment card full width mid-screen on "like this subscriber"; glow on "one in a hundred"
 4  10.0-15.0 rise over the huge crowd filling the screen, still moving after the voice ends
-Render 540x960 Cycles 20 spp + denoise, Lanczos upscale to 1080x1920, played at 1.1x (13.7 s), LUFS -8.
+Render 540x960 Cycles 20 spp (frames 1-172) and 14 spp (173-361) + denoise, Lanczos upscale to 1080x1920, played at 1.1x (13.7 s), LUFS -8.
 Run: blue_eyes_short/scripts/finish.sh

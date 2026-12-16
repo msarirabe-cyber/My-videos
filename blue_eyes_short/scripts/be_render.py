@@ -98,8 +98,12 @@ def keys():
           (ten + 0.25, V((-3.9, -8.7, 1.95)), V((0.15, -5.0, 1.05)), 28)]
     # DRIFT up and across (above the row's heads), push in to the green-eyed woman, close on her eyes
     k += [(b1 + 0.25, V((2.6, -7.0, 4.6)), C50 + V((0, -1.5, 0.6)), 30)]
-    k += [(gr + 0.2, *face_view(WE(gr + 0.2), WFACE(gr + 0.2), 0.9, side=0.25, up=0.05, lens=40)),
-          (e2 - 0.05, *face_view(WE(e2 - 0.05), WFACE(e2 - 0.05), 0.30, side=0.03, up=0.0, lens=50))]
+    # (an approach key half way so the camera comes down to her face without a swing, a little above her eyes so it
+    #  never looks up her nose, and a pull key just after the close-up so the pull back grows evenly)
+    k += [(gr - 0.01, *face_view(WE(gr - 0.01), WFACE(gr - 0.01), 2.6, side=0.5, up=1.0, lens=34, aim_dz=-0.2)),
+          (gr + 0.2, *face_view(WE(gr + 0.2), WFACE(gr + 0.2), 0.9, side=0.25, up=0.12, lens=40)),
+          (e2 - 0.05, *face_view(WE(e2 - 0.05), WFACE(e2 - 0.05), 0.30, side=0.03, up=0.04, lens=50)),
+          (e2 + 0.25, *face_view(WE(e2 + 0.25), WFACE(e2 + 0.25), 1.3, side=0.25, up=0.3, lens=40))]
     # PULL back to the crowd of 50 (lands on "fifty")
     k += [(AN['fifty'][0] - 0.05, V((5.0, -6.0, 6.0)), C50 + V((0, 0.5, 0)), 30), (fi + 0.2, V((5.2, -6.6, 6.4)), C50 + V((0, 0.5, 0)), 30)]
     # RISE over the crowd of 100, glide down to the blonde subscriber: her hair on "hair", her eyes on "eyes"
@@ -114,9 +118,13 @@ def keys():
     # CRANE up and back over the crowd of 100 (lands on "one", creeps through "hundred")
     k += [(o3 + 0.3, V((-5.0, -4.6, 7.0)), C100 + V((0, 0.4, 0)), 30), (hu + 0.25, V((-5.2, -5.2, 7.6)), C100 + V((0, 0.4, 0)), 30)]
     # RISE north over the town to the plaza: the huge crowd fills the frame, still rising at the end
-    k += [(b2 + 0.9, V((-2.0, 8.0, 26.0)), V((0.0, 52.0, 0.0)), 30),
-          (mi, V((0.0, 34.0, 52.0)), V((0.0, 82.0, 0.0)), 30),
-          (S.F_(S.LAST), V((0.0, 40.0, 62.0)), V((0.0, 88.0, 0.0)), 30)]
+    # (over the roofs, then out over the plaza's sunlit north half: the crowd fills the frame from the bottom edge to the
+    #  far buildings; the square's buildings shade the plaza's south half, so the camera looks past that shadow)
+    ch = AN['channel'][1]
+    k += [(b2 + 0.9, V((-1.5, 20.0, 30.0)), V((0.0, 70.0, 0.0)), 30),
+          (ch + 0.06, V((0.0, 64.0, 35.0)), V((0.0, 91.0, 0.0)), 34),
+          (mi, V((0.0, 72.0, 38.0)), V((0.0, 98.0, 0.0)), 36),
+          (S.F_(S.LAST), V((0.0, 76.0, 46.0)), V((0.0, 104.0, 0.0)), 36)]
     return k
 
 
