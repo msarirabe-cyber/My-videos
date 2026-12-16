@@ -8,6 +8,9 @@
 | Every-frame scan 3 after row clip change (scan_every_frame.json) | 1-361 | 0 |
 | Neighbour-frame jump check (jumps.py) | 1-361 | see final line below |
 | Contact sheets of every frame (30 per sheet) | 1-361 | looked at every sheet |
+| v3 scan (adds the subscribe guy and his phone; crowd left out of this run) | 200-361 | 0 (min camera distance to him 7.8 cm) |
+| v3 jump check (jumps.py) | 200-361 | 0 |
+| v3 contact sheets of the new frames | 217-361 | looked at |
 
 Info from scan 3: heights Jake 1.75 m, green woman 1.66 m, subscriber 1.65 m; lowest foot points -3 to +8 mm;
 no two crowd people closer than 40 cm; camera never inside a mesh.
@@ -25,6 +28,18 @@ no two crowd people closer than 40 cm; camera never inside a mesh.
   still rising at the last frame. Frames 218-361 re-rendered.
 - Comment card moved to 60% height so it no longer covers the subscriber's mouth.
 - Glow outline now covers the subscriber's hair, not only her body.
+
+## v3 (Solo: thicker comment, one guy subscribes then zoom out to 11 million, Slimey Films logo)
+- Comment card redrawn thicker (make_card.py), sits on her torso below her face.
+- A man in a teal shirt stands mid-plaza in the sun; the camera dives to him, looks at his phone (Solo's Slimey Films
+  logo on the channel page), he taps Subscribe on "channel" and the button turns grey with a tick, then the camera pulls
+  back over the whole crowd. Tap click added to the sound.
+- Caught and fixed before sending: the first pull back went through his head (one black frame, 296); in the phone
+  shot the camera sat 1-2 mm from his chin/chest. The camera now stays 7.8 cm or more from him and goes round his right
+  side; it rolls about 55 deg so the phone screen reads upright, then rolls back.
+- Not checked in v3: the every-frame scan ran without the plaza crowd (memory), so camera-to-crowd distance in the
+  dive was checked on contact sheets only. Scan flags his right hand touching his chest at frames 52-65, while he is
+  off screen (not visible).
 
 ## Not fixed (plainly)
 - Green woman's hair reads a little auburn in strong sun.
