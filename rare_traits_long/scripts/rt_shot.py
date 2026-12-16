@@ -238,11 +238,16 @@ def soft_prop(name, size, colour, emit=0.0, metal=0.0, rough=0.35, trans=0.0):
     return ob
 
 
-def pillow(name, size, colour, rough=0.3, trans=0.0):
-    """a soft flat pouch (a subdivided box rounded into a pillow): the blood bag, the test card"""
+def pillow(name, size, colour, rough=0.3, trans=0.0, flat=False):
+    """a soft flat pouch (a subdivided box rounded into a pillow): the blood bag, the test card. flat = square corners
+    with a small rounded edge (reads as a bag or a card, not an egg)"""
     bpy.ops.mesh.primitive_cube_add(size=1.0)
     ob = bpy.context.active_object; ob.name = name; ob.scale = size
-    md = ob.modifiers.new('round', 'SUBSURF'); md.levels = 3; md.render_levels = 3
+    if flat:
+        bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+        md = ob.modifiers.new('edge', 'BEVEL'); md.width = min(size) * 0.45; md.segments = 4
+    else:
+        md = ob.modifiers.new('round', 'SUBSURF'); md.levels = 3; md.render_levels = 3
     bpy.ops.object.shade_smooth()
     m = bpy.data.materials.new(name); m.use_nodes = True; bs = m.node_tree.nodes['Principled BSDF']
     bs.inputs['Base Color'].default_value = colour + (1,); bs.inputs['Roughness'].default_value = rough
@@ -356,7 +361,10 @@ elif KEY == 'oneg':
     sc.frame_set(1); bpy.context.view_layer.update()
     rh = bone_world(arm, 'RightHand', tail=True); lh = bone_world(arm, 'LeftHand', tail=True)
     mid = (rh + lh) / 2
-    bag = pillow('blood_bag', (0.10, 0.013, 0.15), (0.16, 0.004, 0.006), rough=0.55)
+    bag = pillow('blood_bag', (0.10, 0.014, 0.15), (0.16, 0.004, 0.006), rough=0.6, flat=True)
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.0035, depth=0.22, vertices=12)
+    tb = bpy.context.active_object; tb.name = 'bag_tube'; tb.location = (0.02, 0.0, -0.075 - 0.11); tb.parent = bag
+    tb.data.materials.append(bag.data.materials[0])
     hold_in(bag, arm, 'RightHand', 1, rh + Vector((0, -0.03, 0.07)))
     print('BAG at', tuple(round(v, 2) for v in rh), flush=True)
     PR = live_protos(exclude=('donor', 'nurse'), seed=15)
@@ -383,10 +391,16 @@ elif KEY == 'colours':
     arm, ms, res = person(lambda: rt_cast.woman('f12', 'Colours'), [('idle_standing', 2.0, 2.0 + DUR + 1, 0.0)], CG, 0.0)
     hp = rt_props.headphones()
     sc.frame_set(1); bpy.context.view_layer.update()
-    hb = B(arm, 'Head'); hh = arm.matrix_world @ hb.head; ht = arm.matrix_world @ hb.tail
-    top = hh + (ht - hh).normalized() * 0.105
-    hp.scale = (1.0, 1.0, 1.0); hold_in(hp, arm, hb.name, 1, top - Vector((0, 0, 0.13)))
-    hp.scale = (0.98, 0.98, 0.98)
+    hb = B(arm, 'Head'); hh = arm.matrix_world @ hb.head
+    dg = bpy.context.evaluated_depsgraph_get(); tz = hh.z
+    for o in ms:                                  # the top of her head on the skinned mesh (any rig's head axis)
+        oe = o.evaluated_get(dg); me = oe.to_mesh(); mw = oe.matrix_world
+        for v in me.vertices:
+            w = mw @ v.co
+            if (w.x - hh.x) ** 2 + (w.y - hh.y) ** 2 < 0.13 ** 2 and w.z > tz: tz = w.z
+        oe.to_mesh_clear()
+    print('HEADPHONES head top', round(tz, 3), 'head joint', round(hh.z, 3), flush=True)
+    hp.scale = (1.0, 1.0, 1.0); hold_in(hp, arm, hb.name, 1, Vector((hh.x, hh.y + 0.01, tz - 0.175)))
     # sounds she sees: coloured light orbs drifting around her head, pulsing to the beat (0.5 s), and coloured light
     orbs = []; rnd = random.Random(8)
     HUES = [(1.0, 0.25, 0.6), (0.2, 0.6, 1.0), (1.0, 0.75, 0.1), (0.4, 1.0, 0.45), (0.75, 0.35, 1.0), (0.1, 0.95, 0.9)]
@@ -458,7 +472,7 @@ elif KEY == 'abneg':
     rh = bone_world(arm, 'RightHand', tail=True); lh = bone_world(arm, 'LeftHand', tail=True); mid = (rh + lh) / 2
     # the blood-type test card: a small white card with four round wells, no writing
     card = bpy.data.objects.new('test_card', None); sc.collection.objects.link(card)
-    body = pillow('test_card_body', (0.11, 0.004, 0.075), (0.85, 0.85, 0.82), rough=0.5); body.parent = card
+    body = pillow('test_card_body', (0.11, 0.004, 0.075), (0.85, 0.85, 0.82), rough=0.5, flat=True); body.parent = card
     for i in range(4):
         w = soft_prop(f'well_{i}', (0.018, 0.004, 0.018), (0.30, 0.01, 0.012) if i != 2 else (0.55, 0.06, 0.05), rough=0.25)
         w.location = (-0.039 + 0.026 * i, -0.0025, 0.004); w.parent = card
@@ -510,7 +524,7 @@ elif KEY == 'golden':
     number('1 in 160 million', (0.0, 20.6, 0.0), 2.8, tilt=18.0)
     KEYS = [(0.0, (tip.x + 0.10, tip.y - 0.32, tip.z + 0.05), (tip.x, tip.y, tip.z + 0.01), 40),
             (P, (tip.x + 0.08, tip.y - 0.26, tip.z + 0.05), (tip.x, tip.y, tip.z + 0.015), 42),
-            (P + 1.2, (0.3, 9.0, 4.0), (0.0, 14.5, 1.6), 30),
+            (P + 1.2, (0.3, 8.6, 4.7), (0.0, 15.2, 2.0), 30),
             (DUR, (0.0, -24.0, 70.0), (0.0, 18.0, 0.0), 24)]
 
 else:

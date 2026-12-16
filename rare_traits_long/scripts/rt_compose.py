@@ -162,15 +162,16 @@ def segment_image(s, lt):
 
 
 if __name__ == '__main__':
+    G0 = int(os.environ.get('G0', 1)); G1 = int(os.environ.get('G1', NG))
     GRADE = os.environ.get('GRADE', 'eq=contrast=1.07:saturation=1.13')
     LUFS = os.environ.get('LUFS', '-8')
     ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}',
-                           '-r', str(FPS), '-i', '-', '-i', MIX, '-vf', f'{GRADE},format=yuv420p', '-c:v', 'libx264',
+                           '-r', str(FPS), '-i', '-', '-ss', f'{(G0 - 1) / FPS:.3f}', '-i', MIX, '-vf', f'{GRADE},format=yuv420p', '-c:v', 'libx264',
                            '-preset', 'slow', '-crf', '17',
                            '-af', f'acompressor=threshold=-20dB:ratio=4:attack=5:release=80:makeup=2,alimiter=limit=0.9,loudnorm=I={LUFS}:TP=-0.5:LRA=9',
-                           '-ar', '48000', '-c:a', 'aac', '-b:a', '192k', '-t', f'{NG / FPS:.3f}', OUTMP4], stdin=subprocess.PIPE)
+                           '-ar', '48000', '-c:a', 'aac', '-b:a', '192k', '-t', f'{(G1 - G0 + 1) / FPS:.3f}', OUTMP4], stdin=subprocess.PIPE)
     missing = 0
-    for g in range(1, NG + 1):
+    for g in range(G0, G1 + 1):
         t = (g - 1) / FPS
         cur = [s for s in S if s['t0'] - 1e-6 <= t < s['t1']]
         ims = []
