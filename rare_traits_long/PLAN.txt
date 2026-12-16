@@ -1,0 +1,25 @@
+rare_traits_long - wide 16:9 long video, about 100 s. One continuous camera through one sunny town (no cuts).
+Every shot: FOCUS on what the voice names, then as the camera pulls back the "1 in N" number rises out of the
+ground first (0.9 s, settles), then the pull back shows that many people. Numbers sink back after the camera leaves.
+Times are estimates (2.75 words/s) until the voice is recorded.
+
+ #  start  line                                   focus / move
+ 1   0.3   opening                                camera glides down a long queue to Jake at its front
+ 2   4.8   wisdom tooth  1 in 4                   Jake's open mouth, back tooth missing; pull back, him among 4
+ 3★  9.6   sun sneeze    1 in 5                   re-render wide: Jake sneezes into his sleeve, sun behind
+ 4  13.6   left-handed   1 in 10                  woman (f07) writes with her left hand; pull back, 10 desks
+ 5★ 16.6   blue eyes     1 in 10                  re-render wide: Jake's blue eye to the row of 10
+ 6  20.7   O negative    1 in 15                  nurse hands a blood bag (no label) to the donor; 15 chairs
+ 7  25.2   over 6 feet   1 in 25                  tall man stands; camera rises till his head is above 25
+ 8  29.6   colours       1 in 25                  girl (f12) with headphones, soft colour round her; 25
+ 9★ 35.2   green eyes    1 in 50                  re-render wide push-in
+10  38.9   red hair      1 in 50                  camera drifts over 50 heads, settles on the red-haired man
+11  43.7   both hands    1 in 100                 man writes with both hands; room of 100
+12★ 48.5   blonde+blue   1 in 100                 re-render wide: subscriber + the comment card
+13  54.4   AB negative   1 in 170                 blood test card (4 wells, no text) to the patient (f03) among 170
+14  60.0   twins         1 in 250                 twin brothers turn together; crowd of 250
+15★ 64.8   red+blue      1 in 600                 re-render wide: red-haired woman's eyes to the crowd of 600
+16  70.0   perfect pitch 1 in 10,000              woman (f11) hears one piano note and names it; big audience
+17★ 75.9   subscribed    1 in 11 million          re-render wide: man taps Subscribe, pull back to 11 million
+18  80.3   golden blood  1 in 160 million         a gold-tinted drop, camera rises over the city then Earth
+19★ 85.5   elbow                                  Jake twists his arm, red X ("probably aren't human")
