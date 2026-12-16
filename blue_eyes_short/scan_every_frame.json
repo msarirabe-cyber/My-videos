@@ -1,0 +1,85 @@
+{
+ "frames": 361,
+ "flagged": [],
+ "checks": {},
+ "info": {
+  "crowd_c50": 0,
+  "crowd_c50_pairs_closer_40cm": 0,
+  "crowd_c100": 0,
+  "crowd_c100_pairs_closer_40cm": 0,
+  "crowd_plaza": 0,
+  "crowd_plaza_pairs_closer_40cm": 0,
+  "height_Jake": 1.747,
+  "height_Green": 1.655,
+  "height_Subscriber": 1.646,
+  "lowest_point_m": {
+   "Jake": 0.008,
+   "Green": -0.001,
+   "Subscriber": -0.003,
+   "row0": -0.001,
+   "row1": 0.001,
+   "row2": -0.001,
+   "row3": -0.001,
+   "row4": 0.002,
+   "row5": -0.001,
+   "row6": -0.001,
+   "row7": -0.002,
+   "row8": 0.002
+  },
+  "accel_max_mm_Jake_head": 3.26,
+  "accel_max_mm_Jake_L_hand": 2.64,
+  "accel_max_mm_Jake_R_hand": 2.82,
+  "accel_max_mm_Green_head": 3.7,
+  "accel_max_mm_Sub_head": 3.77,
+  "accel_max_mm_Sub_L_hand": 11.42,
+  "accel_max_mm_Sub_R_hand": 14.15,
+  "accel_max_mm_cam": 447.95
+ },
+ "mocap": {
+  "Jake": {
+   "self": {},
+   "joints": {},
+   "floor": 0,
+   "slide_cm": {
+    "Left": [
+     3.9,
+     0.0
+    ],
+    "Right": [
+     5.4,
+     0.0
+    ]
+   }
+  },
+  "Green": {
+   "self": {},
+   "joints": {},
+   "floor": 0,
+   "slide_cm": {
+    "Left": [
+     4.2,
+     0.0
+    ],
+    "Right": [
+     4.3,
+     0.0
+    ]
+   }
+  },
+  "Subscriber": {
+   "self": {},
+   "joints": {},
+   "floor": 0,
+   "slide_cm": {
+    "Left": [
+     3.4,
+     0.0
+    ],
+    "Right": [
+     6.4,
+     0.0
+    ]
+   }
+  }
+ }
+}

@@ -142,13 +142,38 @@ def rb_face(body, keys):
         for t, v in pts: kb[name].value = v; kb[name].keyframe_insert('value', frame=T(t))
 
 
+def fix_knees(res):
+    """CLAUDE.md 10.2: a standing idle can lock a knee a few degrees backwards. Mirror any backwards knee to the
+    front (same hip and ankle, so the foot stays planted and keeps its world rotation)."""
+    import numpy as np
+    T = res.T; M = res.M.copy(); P = mocap.target_fk(T, M, res.hips); n = 0
+    fwd = np.cross(P[:, T.map['LeftUpLeg']] - P[:, T.map['RightUpLeg']], np.array([0, 0, 1.0]))
+    fwd[:, 2] = 0; fwd /= np.linalg.norm(fwd, axis=-1, keepdims=True) + 1e-9
+    side = np.cross(fwd, np.array([0, 0, 1.0]))
+    for s in ('Left', 'Right'):
+        iu, il, ia = T.map[s + 'UpLeg'], T.map[s + 'Leg'], T.map[s + 'Foot']
+        hp, kn, an = P[:, iu], P[:, il], P[:, ia]
+        u, v = kn - hp, an - kn
+        bad = (-(np.cross(u, v) * side).sum(-1)) < 0
+        if not bad.any(): continue
+        n += int(bad.sum())
+        pole = (hp + an) / 2 + fwd * 1.0
+        nk, na = mocap.two_bone_ik(hp, kn, an, an, pole)
+        R1 = mocap.swing(kn - hp, nk - hp)
+        kn1 = hp + np.einsum('fij,fj->fi', R1, kn - hp); an1 = kn1 + np.einsum('fij,fj->fi', R1, an - kn)
+        R2 = mocap.swing(an1 - kn1, na - kn1)
+        M[bad, iu] = (R1 @ M[:, iu])[bad]; M[bad, il] = (R2 @ R1 @ M[:, il])[bad]
+    res.M = M; mocap.write_action(T, res.M, res.hips, res.frames[0], res.action.name)
+    print('KNEES mirrored', n, 'leg-frames', flush=True)
+
+
 def subscriber():
     """the blonde, pale, light-blue-eyed subscriber (a woman: Rocketbox Female_Adult_04 + POMIYA daisy hair, blonder)"""
     import be_cast, om_fix
     rig, body, H = be_cast.load_subscriber()
     seq = _idle_pieces('idle_standing', END, offset=2.2)
     res = mocap.apply(rig, seq, start_frame=1, at=BLONDE, heading=0.0)
-    om_fix.dejitter(res, 1.0)
+    om_fix.dejitter(res, 1.0); fix_knees(res)
     om_fix.ground(rig, res, tol=0.004)
     # relaxed lids (her eyes are aimed up into the lens in the close-up, which showed white all round the iris) and
     # a soft smile from "blonde hair" on: friendly, not startled
@@ -159,7 +184,7 @@ def subscriber():
     sm = [(t0 - 0.3, 0.0), (t0 + 0.2, 0.22), (AN['like'][0], 0.22), (AN['like'][0] + 0.35, 0.45), (AN['hundred'][1] + 0.3, 0.45), (AN['hundred'][1] + 0.8, 0.0)]
     rb_face(body[0], {'AK_09_EyeBlinkLeft': b, 'AK_10_EyeBlinkRight': b, 'AK_19_EyeSquintLeft': sq, 'AK_20_EyeSquintRight': sq,
                       'AK_44_MouthSmileLeft': sm, 'AK_45_MouthSmileRight': sm})
-    return dict(arm=rig, ms=list(body) + list(H), body=body[0], hair=H, res=res)
+    return dict(arm=rig, ms=list(body) + [H['scalp']] + list(H['hair']), body=body[0], hair=[H['scalp']] + list(H['hair']), res=res)
 
 
 # ------------------------------------------------------------------ the green-eyed woman
@@ -168,7 +193,7 @@ def green_woman():
     rig, body = be_cast.load_green_woman()
     seq = _idle_pieces('idle_standing', END, offset=3.0)
     res = mocap.apply(rig, seq, start_frame=1, at=GREEN, heading=0.0)
-    om_fix.dejitter(res, 1.0)
+    om_fix.dejitter(res, 1.0); fix_knees(res)
     om_fix.ground(rig, res, tol=0.004)
     bl = body[0] if isinstance(body, list) else body
     # relaxed lids and a hint of a smile for her close-up (wide-open lids read startled when the eyes look into the lens)
@@ -191,6 +216,8 @@ TURN = [12.0, -10.0, 10.0, -12.0, 12.0, -10.0, 10.0, -12.0, 8.0]
 
 def row(frames, jake_arm):
     import om_crowd as CR
+    # no phone clips in the row: with no phone in their hands the girl's 'look_at_device' tipped her head to one side
+    CR.MEDIUM = ['shrug_2', 'idle_standing', 'idle_still']
     fixed = [CR.cc_tracks(jake_arm, frames)]
     out, placed = CR.lively_near([(k, p, TURN[i]) for i, (k, p) in enumerate(ROW)], frames, fixed=fixed)
     return out, placed

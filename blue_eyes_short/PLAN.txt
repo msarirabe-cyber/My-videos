@@ -1,0 +1,14 @@
+blue_eyes_short - Slimey Films 3D Short (Solo's script and ElevenLabs voice, audio/voice.mp3, 13.6 s)
+
+"If you have blue eyes, you're one in ten. But if you have green eyes, you're one in fifty. If you have blonde hair and
+blue eyes, like this subscriber, you're one in a hundred. But if you're subscribed to this channel... you're one in
+eleven million."
+
+One continuous camera, no cuts (times = voice time, be_words.json):
+1  0.0-2.8   close on Jake's blue eye, pull back to the row of 10; only he stands in the sun; glow on "one in ten"
+2  2.8-5.3   drift up over the crowd of 50, push in to the green-eyed woman, close on her eye; glow on "one in fifty"
+3  5.5-10.0  rise over the crowd of 100, glide down to the blonde, pale, light-blue-eyed subscriber (a woman, POMIYA
+             daisy hair); Solo's comment card full width mid-screen on "like this subscriber"; glow on "one in a hundred"
+4  10.0-15.0 rise over the huge crowd filling the screen, still moving after the voice ends
+Render 540x960 Cycles 20 spp + denoise, Lanczos upscale to 1080x1920, played at 1.1x (13.7 s), LUFS -8.
+Run: blue_eyes_short/scripts/finish.sh

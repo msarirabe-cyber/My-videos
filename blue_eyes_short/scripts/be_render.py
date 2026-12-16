@@ -88,14 +88,18 @@ def keys():
     k = []
     # EYE: tight on his right eye, creeping back
     E = JE_R(0.0); F = JF(0.0)
-    k += [(0.0, *face_view(E, F, 0.10, lens=50)), (e1, *face_view(JE_R(e1), JF(e1), 0.17, lens=50))]
+    k += [(0.0, *face_view(E, F, 0.10, lens=50)), (e1 - 0.18, *face_view(JE_R(e1 - 0.18), JF(e1 - 0.18), 0.15, lens=50))]
+    # PULL out evenly (about 1.25x farther every frame, not one big jump off the eye): his face, then his body, then the row
+    k += [(e1 + 0.07, *face_view(JE_R(e1 + 0.07), JF(e1 + 0.07), 0.5, side=-0.2, up=0.04, lens=42)),
+          (o1 + 0.05, *face_view(JE_R(o1 + 0.05), JF(o1 + 0.05), 2.0, side=-1.3, up=0.25, lens=32))]
     # PULL to the row of 10 (front-left, high): lands on "one", creeps on through "ten"
-    k += [(o1 + 0.3, V((-5.7, -9.9, 2.35)), V((1.0, -5.0, 1.0)), 24),
-          (ten + 0.25, V((-5.3, -9.3, 2.25)), V((1.0, -5.0, 1.0)), 24)]
+    # (lower, Jake nearer the centre, then a push in on him through "one in ten" so he fills about a quarter of the frame)
+    k += [(o1 + 0.3, V((-5.7, -9.9, 2.1)), V((0.4, -5.0, 1.0)), 24),
+          (ten + 0.25, V((-3.9, -8.7, 1.95)), V((0.15, -5.0, 1.05)), 28)]
     # DRIFT up and across (above the row's heads), push in to the green-eyed woman, close on her eyes
     k += [(b1 + 0.25, V((2.6, -7.0, 4.6)), C50 + V((0, -1.5, 0.6)), 30)]
     k += [(gr + 0.2, *face_view(WE(gr + 0.2), WFACE(gr + 0.2), 0.9, side=0.25, up=0.05, lens=40)),
-          (e2 - 0.05, *face_view(WE(e2 - 0.05), WFACE(e2 - 0.05), 0.42, side=0.04, up=0.0, lens=45))]
+          (e2 - 0.05, *face_view(WE(e2 - 0.05), WFACE(e2 - 0.05), 0.30, side=0.03, up=0.0, lens=50))]
     # PULL back to the crowd of 50 (lands on "fifty")
     k += [(AN['fifty'][0] - 0.05, V((5.0, -6.0, 6.0)), C50 + V((0, 0.5, 0)), 30), (fi + 0.2, V((5.2, -6.6, 6.4)), C50 + V((0, 0.5, 0)), 30)]
     # RISE over the crowd of 100, glide down to the blonde subscriber: her hair on "hair", her eyes on "eyes"
@@ -168,6 +172,13 @@ if os.environ.get('GLOW'):
             sc.frame_set(f); im = Image.new('L', (W, H), 0); d = ImageDraw.Draw(im)
             for o in ms:
                 if o.hide_render: continue
+                if o.type == 'CURVES':                              # her hair strands: a small disc at every 3rd point
+                    oe = o.evaluated_get(dg); mw = oe.matrix_world; P = oe.data.points
+                    for i in range(0, len(P), 3):
+                        q = world_to_camera_view(sc, cam, mw @ P[i].position)
+                        if q.z > 0: d.ellipse([q.x * W - 1.5, (1 - q.y) * H - 1.5, q.x * W + 1.5, (1 - q.y) * H + 1.5], fill=255)
+                    continue
+                if o.type != 'MESH': continue
                 oe = o.evaluated_get(dg); me = oe.to_mesh(); me.calc_loop_triangles(); mw = oe.matrix_world
                 pr = [world_to_camera_view(sc, cam, mw @ v.co) for v in me.vertices]
                 for tri in me.loop_triangles:
