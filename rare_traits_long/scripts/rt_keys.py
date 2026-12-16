@@ -102,7 +102,7 @@ elif SHOT == 'tooth':
     J = (0.0, 13.0)
     arm, ms, res = person(lambda: rt_cast.jake('Jake'), 'idle_still', 1.0, J, 0.0)
     import rt_tooth
-    gap = rt_tooth.pull_molar(ms)
+    gap = rt_tooth.pull_molar(ms, rank=int(os.environ.get('RANK', '2')))
     # the other side's rearmost lower molar (still there) mirrors the gap: the middle of the lower jaw's back row
     rt_tooth.open_wide(ms, FR, jaw_deg=24.0, amount=1.0)
     sc.frame_set(FR); bpy.context.view_layer.update()
@@ -111,6 +111,23 @@ elif SHOT == 'tooth':
     head = arm.matrix_world @ arm.pose.bones['CC_Base_Head'].matrix.translation
     print('GAP', tuple(round(x, 3) for x in g), 'HEAD', tuple(round(x, 3) for x in head), flush=True)
     # close: above and in front of the chin, looking down into the open mouth at the gap
-    render('tooth_close', (mid.x - 0.03, mid.y - 0.21, mid.z + 0.075), (mid.x + 0.004, mid.y + 0.01, mid.z - 0.004), 40)
-    render('tooth_pullback', (mid.x + 1.0, mid.y - 3.4, mid.z + 0.15), (mid.x, mid.y, mid.z - 0.55), 32)
+    G, FL, FU = rt_tooth.gap_view(ms)
+    hb = arm.pose.bones['CC_Base_Head']; H0 = arm.matrix_world @ hb.bone.matrix_local.translation
+    fwd = rt_tooth.posed(arm, 'CC_Base_Head', H0 + Vector((0, -0.1, 0))) - rt_tooth.posed(arm, 'CC_Base_Head', H0)
+    lft = rt_tooth.posed(arm, 'CC_Base_Head', H0 + Vector((0.1, 0, 0))) - rt_tooth.posed(arm, 'CC_Base_Head', H0)
+    fwd.normalize(); lft.normalize(); up = Vector((0, 0, 1)); side = -lft; M = (FL + FU) / 2
+    print('FWD', tuple(round(x, 2) for x in fwd), flush=True)
+    print('GV', tuple(round(x, 3) for x in G), tuple(round(x, 3) for x in FL), tuple(round(x, 3) for x in FU), flush=True)
+    TV = os.environ.get('TV', 'a')
+    VIEWS = {'g': (tuple(M + fwd * 0.16 + up * 0.06 + side * 0.03), tuple(G), 38),
+             'h': (tuple(M + fwd * 0.20 + up * 0.08 + side * 0.06), tuple((G + M) / 2), 45),
+             'd': (tuple(M + fwd * 0.15 + up * 0.10 + side * 0.03), tuple(G), 38),
+             'e': (tuple(M + fwd * 0.17 + up * 0.13 + side * 0.05), tuple(G), 45),
+             'f': (tuple(M + fwd * 0.14 + up * 0.15), tuple(G + Vector((0, 0, 0)) * 1.0), 40),'a': ((g.x - 0.05, g.y - 0.17, g.z + 0.10), (g.x - 0.004, g.y, g.z), 45),
+             'b': ((g.x - 0.08, g.y - 0.14, g.z + 0.07), (g.x - 0.01, g.y + 0.005, g.z), 50),
+             'c': ((mid.x - 0.03, mid.y - 0.21, mid.z + 0.075), (mid.x + 0.004, mid.y + 0.01, mid.z - 0.004), 40)}
+    l, t_, ln = VIEWS[TV]
+    render('tooth_close' + os.environ.get('SUF', ''), l, t_, ln)
+    if os.environ.get('CLOSE_ONLY'): os._exit(0)
+    render('tooth_pullback' + os.environ.get('SUF', ''), (mid.x + 1.0, mid.y - 3.4, mid.z + 0.15), (mid.x, mid.y, mid.z - 0.55), 32)
 os._exit(0)
