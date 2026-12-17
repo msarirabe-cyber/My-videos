@@ -495,6 +495,11 @@ def import_usd_char(path, height, name):
     new = [o for o in bpy.data.objects if o not in before]
     meshes = [o for o in new if o.type == 'MESH']
     pts = [o.matrix_world @ Vector(c) for o in meshes for c in o.bound_box]
+    if max(p.y for p in pts) - min(p.y for p in pts) > 1.5 * (max(p.z for p in pts) - min(p.z for p in pts)):
+        for o in new:                      # this bpy build leaves the model lying along +Y: stand it up (Y -> Z)
+            if o.parent is None: o.matrix_world = Matrix.Rotation(math.pi / 2, 4, 'X') @ o.matrix_world
+        bpy.context.view_layer.update()
+        pts = [o.matrix_world @ Vector(c) for o in meshes for c in o.bound_box]
     zmin = min(p.z for p in pts); zmax = max(p.z for p in pts); s = height / (zmax - zmin)
     for o in new:
         if o.parent is None:

@@ -23,6 +23,7 @@ def render_setup(res, samples):
 
 def cam_obj(lens=30, name='Cam'):
     cd = bpy.data.cameras.new(name); cd.lens = lens; cd.sensor_width = 36; cd.clip_start = 0.01
+    if os.environ.get('WIDE_K'): cd.sensor_fit = 'VERTICAL'; cd.sensor_height = 36 * float(os.environ['WIDE_K'])
     o = bpy.data.objects.new(name, cd); link(o); bpy.context.scene.camera = o
     return o
 
