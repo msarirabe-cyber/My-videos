@@ -16,9 +16,9 @@ def rng(a, b):
     return list(range(int(a), int(b) + 1))
 
 
-jobs = json.load(open(C + '/jobs.json'))
-jobs.sort(key=lambda j: next(i for i, p in enumerate(ORDER) if j[0].startswith(p)))
 while True:
+    jobs = json.load(open(C + '/jobs.json'))          # re-read each time: jobs can be added while helpers run
+    jobs.sort(key=lambda j: next(i for i, p in enumerate(ORDER) if j[0].startswith(p)))
     job = None
     for j in jobs:
         try: os.mkdir(C + '/' + j[0]); job = j; break
