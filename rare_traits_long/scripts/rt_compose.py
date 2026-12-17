@@ -165,7 +165,11 @@ if __name__ == '__main__':
     G0 = int(os.environ.get('G0', 1)); G1 = int(os.environ.get('G1', NG))
     GRADE = os.environ.get('GRADE', 'eq=contrast=1.07:saturation=1.13')
     LUFS = os.environ.get('LUFS', '-8')
-    ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}',
+    if os.environ.get('NOAUDIO'):       # video-only part, for joining several parts made side by side (rt_join.sh)
+        ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}',
+                               '-r', str(FPS), '-i', '-', '-vf', f'{GRADE},format=yuv420p', '-c:v', 'libx264', '-preset', 'slow',
+                               '-crf', '17', '-an', OUTMP4], stdin=subprocess.PIPE)
+    else: ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}',
                            '-r', str(FPS), '-i', '-', '-ss', f'{(G0 - 1) / FPS:.3f}', '-i', MIX, '-vf', f'{GRADE},format=yuv420p', '-c:v', 'libx264',
                            '-preset', 'slow', '-crf', '17',
                            '-af', f'acompressor=threshold=-20dB:ratio=4:attack=5:release=80:makeup=2,alimiter=limit=0.9,loudnorm=I={LUFS}:TP=-0.5:LRA=9',
@@ -189,4 +193,4 @@ if __name__ == '__main__':
         if STRIP and g % 6 == 1: im.save(os.path.join(STRIP, f'c{g:05d}.jpg'), quality=85)
         ff.stdin.write(im.tobytes())
     ff.stdin.close(); ff.wait()
-    print('wrote', OUTMP4, NG, 'frames', 'missing source frames:', missing)
+    print('wrote', OUTMP4, G1 - G0 + 1, 'frames', 'missing source frames:', missing)

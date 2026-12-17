@@ -88,6 +88,26 @@ def upright(arm, heading, amount=0.9):
 
 
 
+def hold_arms(arm, f_until, res=None):
+    """keep the arms in their frame-`f_until` pose on the frames before it (the clip's first moments push a hand
+    through the body there, which the scan caught); frames from f_until on are unchanged"""
+    act = arm.animation_data.action if arm.animation_data else None
+    if not act: return
+    n = 0
+    for fc in act.fcurves:
+        bn = fc.data_path.split('"')[1].split(':')[-1] if '"' in fc.data_path else ''
+        if not any(w in bn for w in ('Shoulder', 'Clavicle', 'Arm', 'Hand')) or 'rotation' not in fc.data_path: continue
+        v = fc.evaluate(f_until)
+        for kp in fc.keyframe_points:
+            if kp.co[0] < f_until - 0.5: kp.co[1] = v; kp.handle_left[1] = v; kp.handle_right[1] = v
+        fc.update(); n += 1
+    if res is not None:                 # the same hold in the mocap arrays the scan's self-intersection test reads
+        k = f_until - res.frames[0]
+        for j, bn in enumerate(res.T.bnames):
+            if any(w in bn.split(':')[-1] for w in ('Shoulder', 'Clavicle', 'Arm', 'Hand')): res.M[:k, j] = res.M[k, j]
+    print('HOLD ARMS', arm.name, 'until', f_until, n, 'curves', flush=True)
+
+
 def smooth_bones(arm, keys=('RightArm', 'RightForeArm', 'RightHand'), sigma=1.3):
     """gaussian-smooth the keyed rotations of a few bones (removes a mocap twitch the scan found)"""
     import numpy as np
@@ -505,8 +525,8 @@ elif KEY == 'abneg':
             (P + 2.4, (0.0, 1.0, 5.6), (0.0, 16.0, 1.0), 26), (DUR, (0.0, 0.2, 6.1), (0.0, 16.2, 1.0), 26)]
 
 elif KEY == 'twins':
-    t1, m1, _ = person(lambda: rt_cast.teen('twin', 'Twin1'), [('idle_standing', 4.0, 4.0 + DUR + 1, 0.0)], (-0.42, 13.0), 0.0)
-    t2, m2, _ = person(lambda: rt_cast.teen('twin', 'Twin2'), [('idle_standing', 4.0, 4.0 + DUR + 1, 0.0)], (0.42, 13.0), 0.0)
+    t1, m1, r1 = person(lambda: rt_cast.teen('twin', 'Twin1'), [('idle_standing', 4.0, 4.0 + DUR + 1, 0.0)], (-0.42, 13.0), 0.0)
+    t2, m2, r2 = person(lambda: rt_cast.teen('twin', 'Twin2'), [('idle_standing', 4.0, 4.0 + DUR + 1, 0.0)], (0.42, 13.0), 0.0)
     PR = live_protos(exclude=('twin',), seed=250)
     pts = spots(248, -14.0, 14.0, 10.0, 19.6, 0.9, [(-0.42, 13.0, 0.75), (0.42, 13.0, 0.75)], 250)
     crowd(PR, pts, face=(0.0, -2.0), seed=250)
