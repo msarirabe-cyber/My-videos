@@ -2,6 +2,7 @@
 No IDIOT pop-up, no captions, normal speed. Same 4-frame dissolves (frames 1294, 1504) and the
 same voice + SFX mix as lawnchair_short/scripts/post.py.
 usage: python3 assemble_lawnchair.py <parts_dir> <voice.mp3> <sfx.wav> <out.mp4>
+   or: python3 assemble_lawnchair.py <parts_dir> <original_final.mp4> - <out.mp4>  (copies its audio as is)
 Parts are named l<lane>.mp4; each one starts at its range's first frame."""
 import sys, subprocess, numpy as np
 P, VOICE, SFX, OUT = sys.argv[1:5]
@@ -14,11 +15,10 @@ assert [a for _, a, _ in LANES] == [1] + [b + 1 for _, _, b in LANES[:-1]] and L
 DISSOLVE = (1294, 1504)
 N = 1725
 enc = subprocess.Popen(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}',
-                        '-r', str(FPS), '-i', '-', '-i', VOICE, '-i', SFX, '-filter_complex',
+                        '-r', str(FPS), '-i', '-'] + (['-i', VOICE, '-map', '0:v', '-map', '1:a', '-c:a', 'copy'] if SFX == '-' else ['-i', VOICE, '-i', SFX, '-filter_complex',
                         '[1:a]volume=1.0[v];[2:a]volume=0.5[s];[v][s]amix=inputs=2:normalize=0:duration=longest[a]',
-                        '-map', '0:v', '-map', '[a]', '-c:v', 'libx264', '-preset', 'slow', '-crf', '14',
-                        '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-movflags', '+faststart',
-                        '-c:a', 'aac', '-b:a', '320k', '-t', str(N / FPS), OUT], stdin=subprocess.PIPE)
+                        '-map', '0:v', '-map', '[a]', '-c:a', 'aac', '-b:a', '320k']) + [ '-c:v', 'libx264', '-preset', 'medium', '-crf', '14',
+                        '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-movflags', '+faststart', '-t', str(N / FPS), OUT], stdin=subprocess.PIPE)
 def frames():
     for lane, a, b in LANES:
         dec = subprocess.Popen(['ffmpeg', '-loglevel', 'error', '-i', f'{P}/l{lane}.mp4', '-frames:v', str(b - a + 1),
