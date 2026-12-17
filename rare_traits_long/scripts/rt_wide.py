@@ -21,7 +21,7 @@ def apply(kind, X, cam):
     spec = os.environ.get('RT_NUMS')
     nums = NUMS[kind] if spec is None else eval(spec)
     for text, at, h, yaw, t_up, t_down in nums:
-        if isinstance(at, tuple) and at and at[0] == 'anchor':
+        if isinstance(at, tuple) and at and at[0] in ('anchor', 'fixed'):
             _PENDING.append((S, cam, text, at, h, yaw, t_up, t_down)); continue    # placed once the camera is keyed
         ob = NUM.make(text, at, height=h, yaw=yaw)
         NUM.key_rise(ob, S.T(t_up), S.T(t_down) if t_down else None)
@@ -34,14 +34,17 @@ def place():
     leaning back `tilt` degrees (the 4th field) so a high camera still reads it. Extras standing in its footprint go."""
     sc = bpy.context.scene
     for S, cam, text, at, h, tilt, t_up, t_down in _PENDING:
-        _, ax, ay, R, t_view = at
-        sc.frame_set(S.T(t_view)); bpy.context.view_layer.update()
-        mw = cam.matrix_world; fw = -(mw.to_3x3() @ Vector((0, 0, 1))); up = mw.to_3x3() @ Vector((0, 1, 0))
-        d = Vector((fw.x, fw.y))
-        if d.length < 0.3: d = Vector((up.x, up.y))
-        d.normalize()
-        base = Vector((ax, ay)) + d * R
-        yaw = math.atan2(-d.x, d.y)
+        if at[0] == 'fixed':             # ('fixed', x, y, yaw_deg): a placement an earlier anchor run printed
+            _, fx, fy, fyaw = at; yaw = math.radians(fyaw); base = Vector((fx, fy)); d = Vector((-math.sin(yaw), math.cos(yaw)))
+        else:
+            _, ax, ay, R, t_view = at
+            sc.frame_set(S.T(t_view)); bpy.context.view_layer.update()
+            mw = cam.matrix_world; fw = -(mw.to_3x3() @ Vector((0, 0, 1))); up = mw.to_3x3() @ Vector((0, 1, 0))
+            d = Vector((fw.x, fw.y))
+            if d.length < 0.3: d = Vector((up.x, up.y))
+            d.normalize()
+            base = Vector((ax, ay)) + d * R
+            yaw = math.atan2(-d.x, d.y)
         ob = NUM.make(text, (base.x, base.y, 0.0), height=h, yaw=math.degrees(yaw))
         ob.rotation_euler = (math.radians(90 - tilt), 0, yaw)
         W = 0.62 * h * len(text); ux = Vector((math.cos(yaw), math.sin(yaw)))
