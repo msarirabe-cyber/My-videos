@@ -19,7 +19,7 @@ if [ ! -f $S/ok ]; then
   touch $S/ok
 fi
 if [ ! -x /home/user/bl/bin/python ]; then python3.11 -m venv /home/user/bl && /home/user/bl/bin/pip -q install bpy==4.2.0 numpy pillow; fi
-fc-list | grep -q DejaVuSans-Oblique || (apt-get install -y -q fonts-dejavu-extra >/dev/null 2>&1 || true)
+fc-list | grep -q DejaVuSans-Oblique || (apt-get update -q >/dev/null 2>&1; apt-get install -y -q fonts-dejavu-extra >/dev/null 2>&1 || true)
 export KEITH_ASSETS=$S/keith/x/keith_short KEITH_WORK=$S/sued/work SOLDIER_ASSETS=$S/soldier/x/soldier_short SOLDIER_WORK=$S/work
 export REESER_ASSETS=$S/reeser/x/reeser_short REESER_WORK=$S/sued/work SUED_ASSETS=$S/sued/x/sued_short SUED_WORK=$S/sued/work
 export PYTHONPATH=$R/sued_short_work:$R/keith_short_work:$R/reeser_short_work WIDE_K=0.9
