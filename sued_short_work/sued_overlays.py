@@ -25,7 +25,7 @@ def bubble(img, t, W, H, morph):
     pop = 1 + 0.25 * max(0.0, 1 - (t - 19.55) / 0.2)
     S = min(W, H); bw = int(S * 0.5 * pop); bh = int(bw * 0.95)
     layer = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(layer)
-    cx, cy = int(W * 0.6), int(max(H * 0.2, bh * 0.55))
+    cx, cy = int(W * (0.6 if W < H else 0.68)), int(max(H * 0.2, bh * 0.66))
     # cloud: overlapping circles
     rng = np.random.default_rng(2)
     for k in range(14):
@@ -38,7 +38,8 @@ def bubble(img, t, W, H, morph):
         r = bw * (0.15 + 0.03 * rng.random()); x, y = cx + rx * math.cos(ang), cy + ry * math.sin(ang)
         d.ellipse((x - r, y - r, x + r, y + r), fill=(255, 255, 255, int(255 * a)))
     d.ellipse((cx - bw * 0.47, cy - bh * 0.44, cx + bw * 0.47, cy + bh * 0.44), fill=(255, 255, 255, int(255 * a)))
-    for k, (fx, fy, fr) in enumerate(((0.36, 0.36, 0.045), (0.3, 0.41, 0.032), (0.25, 0.45, 0.02))):
+    TR = ((0.36, 0.36, 0.045), (0.3, 0.41, 0.032), (0.25, 0.45, 0.02)) if W < H else ((0.5, 0.4, 0.045), (0.455, 0.46, 0.032), (0.42, 0.51, 0.02))
+    for k, (fx, fy, fr) in enumerate(TR):
         x, y, r = W * fx, H * fy, S * fr
         d.ellipse((x - r - 3, y - r - 3, x + r + 3, y + r + 3), fill=(30, 30, 30, int(255 * a))); d.ellipse((x - r, y - r, x + r, y + r), fill=(255, 255, 255, int(255 * a)))
     pw = int(bw * 0.62); ph = int(pw * poster.size[1] / poster.size[0])
