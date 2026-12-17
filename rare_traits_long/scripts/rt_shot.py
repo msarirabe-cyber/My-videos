@@ -88,6 +88,23 @@ def upright(arm, heading, amount=0.9):
 
 
 
+def ground(arm, ms, tol=0.012):
+    """the scan found her floating once the second clip takes over: per frame, lower the whole figure by how far her
+    lowest point is above the paving (eased, never below it); frames already on the ground are left as they are"""
+    import numpy as np
+    meshes = mocap.body_meshes(arm); lift = []
+    for f in range(1, NF + 1):
+        sc.frame_set(f); dg = bpy.context.evaluated_depsgraph_get()
+        lift.append(max(0.0, float(mocap._eval_points(meshes, dg, step=4)[:, 2].min())))
+    lift = np.array(lift); lift[lift < tol] = 0.0
+    k = np.exp(-0.5 * (np.arange(-3, 4) / 1.2) ** 2); k /= k.sum()
+    sm = np.minimum(lift, np.convolve(np.pad(lift, 3, mode='edge'), k, mode='valid'))
+    z0 = arm.location.z; pz = arm.parent.matrix_world.to_scale().z if arm.parent else 1.0
+    for f in range(1, NF + 1):
+        arm.location.z = z0 - float(sm[f - 1]) / pz; arm.keyframe_insert('location', index=2, frame=f)
+    print('GROUND', arm.name, 'max lift', round(float(lift.max()), 3), 'frames lifted', int((lift > 0).sum()), flush=True)
+
+
 def hold_arms(arm, f_until, res=None):
     """keep the arms in their frame-`f_until` pose on the frames before it (the clip's first moments push a hand
     through the body there, which the scan caught); frames from f_until on are unchanged"""
@@ -539,6 +556,7 @@ elif KEY == 'pitch':
     pn = rt_props.piano(); pn.location = (0.9, 64.3, 0.0); pn.rotation_euler = (0, 0, math.radians(90))
     arm, ms, res = person(lambda: rt_cast.woman('f11', 'Pitch'),
                           [('idle_standing', 2.0, 2.0 + ONE - 0.2, 0.0), ('point', 2.0, 2.0 + DUR, 0.45)], PC, 0.0)
+    ground(arm, ms)
     PR = live_protos(exclude=('f11',), seed=10000)
     x0, x1, y0, y1 = be_set.PLAZA
     pts = spots(9998, x0 + 2, x1 - 2, y0 + 2, y1 - 2, 0.82, [(PC[0], PC[1], 3.5), (0.9, 64.3, 2.8)], 10000)
