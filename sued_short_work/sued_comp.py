@@ -138,28 +138,29 @@ def stamp_img(txt, size, col, ang):
 
 
 def popup(img, t, st, en, txt, kind, y_rel=0.13):
+    S = min(W, H)
     a = min(1, (t - st) / 0.1) * min(1, (en - t) / 0.15)
     layer = Image.new('RGBA', img.size, (0, 0, 0, 0)); d = ImageDraw.Draw(layer)
     if kind == 'stamp':
         sc_ = 1 + 1.4 * max(0, 1 - (t - st) / 0.1)
-        box = stamp_img(txt, int(W * 0.15 * sc_), (215, 25, 25, int(240 * a)), -10)
+        box = stamp_img(txt, int(S * 0.15 * sc_), (215, 25, 25, int(240 * a)), -10)
         layer.alpha_composite(box, (int((W - box.size[0]) / 2), int(H * 0.36 - box.size[1] / 2)))
     elif kind == 'label':                                   # red banner label (NOT SUBSCRIBED)
         sc_ = 1 + 0.5 * max(0, 1 - (t - st) / 0.15)
-        f = ImageFont.truetype(FONTK, int(W * 0.085 * sc_)); tw = d.textlength(txt, font=f)
-        bw, bh = tw + W * 0.08, f.size * 1.45; x0 = (W - bw) / 2; y0 = H * y_rel
-        d.rounded_rectangle((x0, y0, x0 + bw, y0 + bh), radius=int(bh * 0.25), fill=(210, 20, 20, int(235 * a)), outline=(255, 255, 255, int(255 * a)), width=max(3, int(W * 0.006)))
-        d.text((x0 + W * 0.04, y0 + bh * 0.12), txt, font=f, fill=(255, 255, 255, int(255 * a)))
+        f = ImageFont.truetype(FONTK, int(S * 0.085 * sc_)); tw = d.textlength(txt, font=f)
+        bw, bh = tw + S * 0.08, f.size * 1.45; x0 = (W - bw) / 2; y0 = H * y_rel
+        d.rounded_rectangle((x0, y0, x0 + bw, y0 + bh), radius=int(bh * 0.25), fill=(210, 20, 20, int(235 * a)), outline=(255, 255, 255, int(255 * a)), width=max(3, int(S * 0.006)))
+        d.text((x0 + S * 0.04, y0 + bh * 0.12), txt, font=f, fill=(255, 255, 255, int(255 * a)))
     else:
         sc_ = 1 + 0.4 * max(0, 1 - (t - st) / 0.18)
         wob = math.sin(t * 9) * 3 if kind == 'wobble' else 0
-        f = ImageFont.truetype(FONTK, int(W * (0.12 if len(txt) < 12 else 0.085) * sc_))
+        f = ImageFont.truetype(FONTK, int(S * (0.12 if len(txt) < 12 else 0.085) * sc_))
         lines = txt.split('|')
         y = H * y_rel
         for ln in lines:
             tw = d.textlength(ln, font=f); x = (W - tw) / 2
             fill = (255, 214, 60, int(255 * a)) if kind in ('pop', 'wobble') else (255, 80, 60, int(255 * a))
-            d.text((x, y), ln, font=f, fill=fill, stroke_width=int(W * 0.008), stroke_fill=(0, 0, 0, int(230 * a)))
+            d.text((x, y), ln, font=f, fill=fill, stroke_width=int(S * 0.008), stroke_fill=(0, 0, 0, int(230 * a)))
             y += f.size * 1.1
         if wob: layer = layer.rotate(wob, resample=Image.BICUBIC, center=(W / 2, H * y_rel + f.size / 2))
     return Image.alpha_composite(img.convert('RGBA'), layer).convert('RGB')
@@ -196,6 +197,6 @@ for g in range(FIRST, LAST + 1):
     for p_ in POPUPS:
         st, en, txt, kind = p_[:4]
         if st <= t < en: img = popup(img, t, st, en, txt, kind, *(p_[4:5]))
-    img = draw_caption(img, t)
+    if not os.environ.get('NO_CAPS'): img = draw_caption(img, t)
     img.save(os.path.join(OUT, f'c{g:04d}.jpg'), quality=93)
 print('COMP DONE', FIRST, LAST, len(CAPS), 'captions')

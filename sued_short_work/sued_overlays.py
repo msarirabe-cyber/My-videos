@@ -23,9 +23,9 @@ def bubble(img, t, W, H, morph):
     poster = _cache[key]
     a = min(1.0, (t - 19.55) / 0.2) * min(1.0, (24.5 - t) / 0.2)
     pop = 1 + 0.25 * max(0.0, 1 - (t - 19.55) / 0.2)
-    bw = int(W * 0.5 * pop); bh = int(bw * 0.95)
+    S = min(W, H); bw = int(S * 0.5 * pop); bh = int(bw * 0.95)
     layer = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(layer)
-    cx, cy = int(W * 0.6), int(H * 0.2)
+    cx, cy = int(W * 0.6), int(max(H * 0.2, bh * 0.55))
     # cloud: overlapping circles
     rng = np.random.default_rng(2)
     for k in range(14):
@@ -39,7 +39,7 @@ def bubble(img, t, W, H, morph):
         d.ellipse((x - r, y - r, x + r, y + r), fill=(255, 255, 255, int(255 * a)))
     d.ellipse((cx - bw * 0.47, cy - bh * 0.44, cx + bw * 0.47, cy + bh * 0.44), fill=(255, 255, 255, int(255 * a)))
     for k, (fx, fy, fr) in enumerate(((0.36, 0.36, 0.045), (0.3, 0.41, 0.032), (0.25, 0.45, 0.02))):
-        x, y, r = W * fx, H * fy, W * fr
+        x, y, r = W * fx, H * fy, S * fr
         d.ellipse((x - r - 3, y - r - 3, x + r + 3, y + r + 3), fill=(30, 30, 30, int(255 * a))); d.ellipse((x - r, y - r, x + r, y + r), fill=(255, 255, 255, int(255 * a)))
     pw = int(bw * 0.62); ph = int(pw * poster.size[1] / poster.size[0])
     pp = poster.resize((pw, ph), Image.LANCZOS).rotate(-4, expand=True, resample=Image.BICUBIC)
@@ -54,7 +54,7 @@ def check_pop(img, t, W, H):
     c = _cache['check']; u = t - 33.9
     a = min(1.0, u / 0.1) * min(1.0, (35.65 - t) / 0.15)
     sc_ = (0.2 + 0.95 * min(1.0, u / 0.15)) if u < 0.15 else 1 + 0.08 * math.exp(-(u - 0.15) * 8) * math.cos((u - 0.15) * 25)
-    w = int(W * 0.9 * sc_); h = int(w * c.size[1] / c.size[0])
+    w = int(min(W, H) * 0.9 * sc_); h = int(w * c.size[1] / c.size[0])
     cc = c.resize((max(1, w), max(1, h)), Image.LANCZOS).rotate(6 - 3 * min(1.0, u), expand=True, resample=Image.BICUBIC)
     sh = Image.new('RGBA', cc.size, (0, 0, 0, 0)); sh.putalpha(cc.split()[3].point(lambda v: int(v * 0.45 * a)))
     if a < 1: cc.putalpha(cc.split()[3].point(lambda v: int(v * a)))
