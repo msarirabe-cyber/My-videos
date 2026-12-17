@@ -87,6 +87,24 @@ def upright(arm, heading, amount=0.9):
     print('UPRIGHT', arm.name, 'worst head lean', round(worst, 1), flush=True)
 
 
+
+def smooth_bones(arm, keys=('RightArm', 'RightForeArm', 'RightHand'), sigma=1.3):
+    """gaussian-smooth the keyed rotations of a few bones (removes a mocap twitch the scan found)"""
+    import numpy as np
+    act = arm.animation_data.action if arm.animation_data else None
+    if not act: return
+    k = np.exp(-0.5 * (np.arange(-4, 5) / sigma) ** 2); k /= k.sum(); n = 0
+    for fc in act.fcurves:
+        bn = fc.data_path.split('"')[1] if '"' in fc.data_path else ''
+        if bn.split(':')[-1] not in keys or 'rotation' not in fc.data_path: continue
+        v = np.array([kp.co[1] for kp in fc.keyframe_points])
+        if len(v) < 9: continue
+        sm = np.convolve(np.pad(v, 4, mode='edge'), k, mode='valid')
+        for kp, y in zip(fc.keyframe_points, sm): kp.co[1] = float(y); kp.handle_left[1] = float(y); kp.handle_right[1] = float(y)
+        fc.update(); n += 1
+    print('SMOOTH', arm.name, n, 'curves', flush=True)
+
+
 def person(load, clips, at, heading, mirror=False):
     """clips: [(clip, start, end, blend, speed, hold)]; mirror=True swaps left and right (a left-handed take of a
     right-handed mocap) by mirroring the whole figure across its own facing line"""
@@ -329,6 +347,7 @@ elif KEY == 'lefty':
     LW = (0.0, 13.0)
     arm, ms, res = person(lambda: rt_cast.woman('f07', 'Lefty'), [('write_whiteboard', 0.0, None, 0.0, 0.85, 1.5)],
                           LW, 180.0, mirror=True)
+    smooth_bones(arm)
     # where her (mirrored, so left) hand reaches: the board face goes there
     tips = []
     for f in range(1, NF + 1, 2):
