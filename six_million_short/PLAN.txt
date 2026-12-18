@@ -1,0 +1,16 @@
+one_in_six_million_short - Slimey Films 3D Short (Solo's script and ElevenLabs voice, audio/voice.mp3, 15.5 s)
+
+"If you have green eyes with brown hair, you're one in four hundred fifty. If you're six feet tall, you're one in nine
+thousand. But if you're subscribed to my channel, you're one in six million. And if you can lift your ring finger like
+this... you're not human."
+
+One continuous camera, no cuts (times = voice time, sm_words.json; no Whisper here, timings from the waveform):
+1  0.0-1.4   frame 1 already moving: tight on the woman's green eye, pulling back fast to her face and brown hair
+2  1.4-3.8   still rising to a top-down view of her in a crowd of ~450 in the town square; 3D "1 in 450" rises beside her
+3  3.8-7.2   glide north over the roofs to the big man in the plaza crowd, low angle: a head taller than everyone;
+             crane up high over the whole plaza (~9,000 people), 3D "1 in 9,000" rises above him
+4  7.2-10.9  down behind his right shoulder into his phone (Solo's Slimey Films channel page); he taps Subscribe on
+             "subscribed", it turns grey; lift high over the city, 3D "1 in 6,000,000"
+5  10.9-13.3 dive to Jake's right hand flat on a café table, middle finger folded under; the ring finger lifts on "like this"
+6  13.3-16.8 up to Jake's face as the people round him turn and stare; slow push in to the end
+Render 540x960 Cycles + OIDN, Lanczos upscale to 1080x1920, played at 1.1x, LUFS -8.
