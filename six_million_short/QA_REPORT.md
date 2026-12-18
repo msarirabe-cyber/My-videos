@@ -26,3 +26,15 @@
   near his torso. Mesh renders from the side and from above show neither passes through; these are capsule false positives.
 - The camera passes 3.5-4 cm from the big man's shoulder on frames 189-190 (it does not go inside).
 - Jake's right wrist cannot reach the table spot on the first ~2 seconds of his idle clip; he is far off screen then.
+
+## Found while rendering (fixed)
+- Frames 124-141 ("six feet tall"): the camera passed 10-30 cm from 7 people in the stadium crowd, so the shot was a dark
+  wall. Those 7 people were removed and frames 50-216 (every frame they are in view) were re-rendered from the fixed scene.
+
+## Still not right
+- Jake's hand reads as a fingertip arch (knuckles up), not a fully flat palm; the ring finger lift itself is clear.
+
+## Render
+- Scene build about 39 min; Cycles CPU 540x960, 17-28 s per frame; 405 frames plus 167 fix frames over 9 machines in about 35 min.
+- Final: six_million_short/outputs/six_million_final.mp4 (also in the shared project folder), 1080x1920, 15.3 s at 1.1x,
+  measured -9.1 LUFS integrated (loudnorm target -8), true peak -0.3 dBTP.
