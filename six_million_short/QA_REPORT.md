@@ -38,3 +38,12 @@
 - Scene build about 39 min; Cycles CPU 540x960, 17-28 s per frame; 405 frames plus 167 fix frames over 9 machines in about 35 min.
 - Final: six_million_short/outputs/six_million_final.mp4 (also in the shared project folder), 1080x1920, 15.3 s at 1.1x,
   measured -9.1 LUFS integrated (loudnorm target -8), true peak -0.3 dBTP.
+
+## v2 (Dec 18)
+- Hand character: Jake replaced by the teen boy (assets, CC BY, already credited), 1.76 m, white shirt, dark pants. No Cool Man, Mr Man Walking or New Fool.
+- Hand: flat on the table, middle finger tucked under the palm (scaled 0.42 so it does not touch the top), ring finger lifts about 14 mm (mesh) at the beat.
+- Table raised to 1.04 m so the flat hand meets it; camera orbits 55 deg to the side of the hand over frames 258-355 (smooth ramps, nobody within 35 cm of the lens).
+- Red X over him from frame 330 ("you're not human") to the end, drawn in post (sm_v2_post.py).
+- Re-rendered 189 frames (8 helpers + local). 53 far frames (some of 1-6 and 52-114, figure under 15 px) were not re-rendered and still show v1 Jake.
+- Not fixed: palm skin dips up to about 2.4 mm below the tabletop on some frames (wrist sway).
+- Final: six_million_final_v2.mp4, 15.34 s, 1080x1920, -8.8 LUFS integrated. v1 kept unchanged.
