@@ -4,7 +4,7 @@
 - "Free Cartoon Game Man Character (Rigged)" (https://skfb.ly/oSB7p) by Canino3d is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
   Modified: scaled, CMU motion capture retargeted, hand posed on the table, face shape keys keyed (Jake).
 - "teen-boy" (https://skfb.ly/pBHXO) by theskipper is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
-  Modified: re-coloured shirts, crowd copies with CMU clips.
+  Modified: re-coloured shirts, crowd copies with CMU clips; in v2 also the hand character (flat hand, ring finger lift).
 - "Dancer girl" (https://skfb.ly/6Rs7C) by vaess is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
   Modified: re-coloured crowd copies, CMU clips.
 - "Buildings" (https://skfb.ly/oSVnr) by Elbolillo is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
