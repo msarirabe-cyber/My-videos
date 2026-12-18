@@ -11,7 +11,7 @@
   Modified: placed round a city square and plaza; shop signs left without words.
 - "lowpoly cars" (https://skfb.ly/oOYtn) by Wardster is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
 - This work is based on "New York City. Manhattan" (https://sketchfab.com/3d-models/new-york-city-manhattan-372bc495b3a941308f4a3198bc45e17b) by truekit (https://sketchfab.com/truekit) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
-  Modified: scaled up as the distant skyline.
+  Not used in the final video (the distant skyline was turned off).
 
 ## MIT
 - "Female_Adult_01" from the Microsoft Rocketbox Avatar Library (https://github.com/microsoft/Microsoft-Rocketbox), Copyright (c) 2020 Microsoft, MIT License.

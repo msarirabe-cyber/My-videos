@@ -135,6 +135,20 @@ def ground_world(arm, res, root, tol=0.004, every=4):
     print('MAN world floor: min/max before', round(float(z.min()), 3), round(float(z.max()), 3))
 
 
+def _smooth_body(arm, sigma):
+    act = arm.animation_data.action; n = 0
+    t = np.arange(-4, 5); w = np.exp(-t ** 2 / (2 * sigma ** 2)); w /= w.sum()
+    for fc in act.fcurves:
+        if not fc.data_path.startswith('pose.bones') or any(k in fc.data_path for k in ('Thumb', 'Index', 'Middle', 'Ring', 'Pinky', 'Finger')):
+            continue
+        kp = fc.keyframe_points
+        if len(kp) < 9: continue
+        v = np.empty(len(kp) * 2); kp.foreach_get('co', v); v = v.reshape(-1, 2)
+        v[:, 1] = np.convolve(np.pad(v[:, 1], 4, mode='edge'), w, mode='valid'); kp.foreach_set('co', v.ravel())
+        fc.update(); n += 1
+    print('MAN smoothed curves', n, flush=True)
+
+
 def big_man():
     import sm_man, om_phone as P, om_fix
     P._palm_skin = _palm_skin
@@ -174,6 +188,8 @@ def big_man():
     op = [(0.0, 0.25)]
     bl = blink_pts([1.2, 3.3, 7.0, 9.9, 12.8, 15.2], peak=0.75)
     man_face(M['ms'], {'eye-left-opened-up': op, 'eye-right-opened-up': op, 'eye-left-closure': bl, 'eye-right-closure': bl})
+    try: _smooth_body(arm, 1.3)          # the scan saw a small hand tremor: a light blur on the body curves (not fingers)
+    except Exception as e: print('SMOOTH failed', e, flush=True)
     return dict(arm=arm, ms=M['ms'], res=res, phone=phone, screen=scr, root=M['root'])
 
 

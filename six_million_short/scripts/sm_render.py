@@ -208,7 +208,7 @@ if os.environ.get('SAVE'):
     print('IMAGES missing', miss, flush=True)
     try: bpy.ops.file.pack_all()
     except Exception as e: print('PACK failed', e, flush=True)
-    bpy.ops.wm.save_as_mainfile(filepath=os.environ['SAVE'], compress=False)
+    bpy.ops.wm.save_as_mainfile(filepath=os.environ['SAVE'], compress=True)
     print('SAVED', os.environ['SAVE'], flush=True); os._exit(0)
 if os.environ.get('SCAN'):
     cam_check() if 'cam_check' in globals() else None
