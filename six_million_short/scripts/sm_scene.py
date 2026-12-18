@@ -48,8 +48,8 @@ def F_(f): return (f - 1) / FPS
 GREEN = (0.0, -4.0)
 MAN = [0.0, 70.0]                           # moved to the nearest sunlit spot in sm_build
 JAKE = (16.0, 102.0)
-TABLE = (JAKE[0] + 0.20, JAKE[1] - 0.55)   # centre of the round table top, in front of his right shoulder (+X)
-TABLE_R, TABLE_TOP = 0.34, 1.04
+TABLE = (JAKE[0] + 0.22, JAKE[1] - 0.45)   # centre of the round table top: in front of his right shoulder (+X), far enough out that his elbow stays clear of his side
+TABLE_R, TABLE_TOP = 0.28, 0.92    # a counter-height bistro table: his forearm slopes down to the hand, the sleeve stays off the top
 TAP = AN['subscribed'][0] + 0.30            # right index on the button inside "subscribed"; the button turns grey
 LIFT = (AN['like'][0] + 0.02, AN['this'][0] + 0.10)   # the ring finger rises during "like this"
 STARE = AN['not_'][0] - 0.25                # the people round Jake turn to stare from "you're not"
@@ -147,7 +147,7 @@ def big_man():
     Lg.add('idle_standing', start=2.0, end=2.0 + tu, blend=0.0)
     Lg.add('idle_still', start=1.0, end=9.2, blend=0.6, hold=6.0)
     res = mocap.apply(arm, mixseq.MixSeq(Lg, A, mixseq.UPPER), start_frame=1, at=tuple(MAN), heading=0.0)
-    om_fix.dejitter(res, 1.0); BS.fix_knees(res)
+    om_fix.dejitter(res, 1.6); BS.fix_knees(res)
     om_fix.ground(arm, res, tol=0.004)
     ground_world(arm, res, M['root'])
     # the phone: portrait, the same shape as Solo's screenshot (1080 x 2340), screen = Solo's channel page
@@ -237,6 +237,57 @@ def _chain_pts(arm, finger, side='R'):
 SKIN = 0.0085            # finger bone line to the skin under it (Jake's fingers)
 
 
+def _arm_ik_pole(Tg, M, hips, side, target, pole_dir):
+    """mocap.arm_ik with the elbow pointing pole_dir (out to his side and back), not wherever the idle clip had it"""
+    P = mocap.target_fk(Tg, M, hips)
+    ia, ie, ih = Tg.map[side + 'Arm'], Tg.map[side + 'ForeArm'], Tg.map[side + 'Hand']
+    sh, el, wr = P[:, ia], P[:, ie], P[:, ih]
+    pole = (sh + target) / 2 + pole_dir[None] * 0.5
+    new_el, new_wr = mocap.two_bone_ik(sh, el, wr, target, pole)
+    M = M.copy()
+    R1 = mocap.swing(el - sh, new_el - sh)
+    el1 = sh + np.einsum('fij,fj->fi', R1, el - sh)
+    wr1 = el1 + np.einsum('fij,fj->fi', R1, wr - el)
+    R2 = mocap.swing(wr1 - el1, new_wr - el1)
+    M[:, ia] = R1 @ M[:, ia]
+    M[:, ie] = R2 @ R1 @ M[:, ie]
+    return M
+
+
+def _finger_skin_low(arm, body, finger):
+    """lowest evaluated skin point near one right finger (body vertices within 1.6 cm of its bone line)"""
+    def seg_d(P, a, b):
+        ab = b - a; t = np.clip(((P - a) @ ab) / max(ab @ ab, 1e-9), 0, 1)
+        return np.linalg.norm(P - (a + t[:, None] * ab), axis=1)
+    dg = bpy.context.evaluated_depsgraph_get(); ev = body.evaluated_get(dg); me = ev.to_mesh()
+    P = np.empty(len(me.vertices) * 3); me.vertices.foreach_get('co', P); P = P.reshape(-1, 3)
+    Mw = np.array(ev.matrix_world); P = P @ Mw[:3, :3].T + Mw[:3, 3]; ev.to_mesh_clear()
+    ch = [np.array(p) for p in _chain_pts(arm, finger)]
+    tip = ch[-1] - ch[-2]; ch.append(ch[-1] + tip / max(np.linalg.norm(tip), 1e-9) * 0.028)   # the last finger bone stops short of the nail
+    d = np.min([seg_d(P, ch[i], ch[i + 1]) for i in range(len(ch) - 1)], axis=0)
+    near = P[d < 0.016]
+    return float(near[:, 2].min()) if len(near) else 9.0
+
+
+def _skin_clear(arm, ms, ax, gap=0.0015, fingers=('Index', 'Ring', 'Pinky', 'Thumb')):
+    """the real skin (not the bone line) of each right finger: turn whichever joint, whichever way, lifts the lowest
+    skin point, one degree at a time, until it is clear of the top"""
+    body = [o for o in ms if o.type == 'MESH' and o.name.startswith('CC_Base_Body')][0]
+    for finger in fingers:
+        low = _finger_skin_low(arm, body, finger); n = 0
+        while low < TABLE_TOP + gap and n < 40:
+            best = None
+            for j in (1, 2):
+                for sgn in (-1.0, 1.0):
+                    _rot_about(arm, f'{CCB}R_{finger}{j}', ax, sgn)
+                    v = _finger_skin_low(arm, body, finger)
+                    _rot_about(arm, f'{CCB}R_{finger}{j}', ax, -sgn)
+                    if best is None or v > best[0]: best = (v, j, sgn)
+            if best[0] <= low + 1e-5: break
+            _rot_about(arm, f'{CCB}R_{finger}{best[1]}', ax, best[2]); low = best[0]; n += 1
+        print(f'JAKE skin {finger}: lowest {1000 * (low - TABLE_TOP):+.1f} mm after {n} steps', flush=True)
+
+
 def jake():
     import load_cc, be_cast, om_fix
     _, arm, ms = load_cc.load(REPO + 'assets/characters/cc_cast/jake/source/Jake.fbx', 1.78, (0, 0, 0), name='Jake')
@@ -253,10 +304,14 @@ def jake():
     Fd = np.array([list(fwd_d), list(acr), list(fwd_d.cross(acr))]).T
 
     def place(wz):
-        WR = np.array([TABLE[0] - 0.03, TABLE[1] + 0.28, wz])
+        WR = np.array([TABLE[0] - 0.08, TABLE[1] + 0.21, wz])
         tgt = np.repeat(WR[None], len(M0), 0)
-        Mm = mocap.arm_ik(Tg, M0, res.hips, 'Right', tgt)
-        P = mocap.target_fk(Tg, Mm, res.hips)
+        h = Tg.map['RightHand']
+        for k in range(4):      # the wrist stays on the same spot every frame while his body sways
+            Mm = _arm_ik_pole(Tg, M0, res.hips, 'Right', tgt, np.array([0.85, 0.30, -0.15]))
+            P = mocap.target_fk(Tg, Mm, res.hips)
+            err = WR[None] - P[:, h]; tgt = tgt + err
+        print('JAKE wrist error mm max', round(float(np.abs(err).max()) * 1000, 2), flush=True)
         h, m1, i1, p1 = (Tg.map['RightHand'], Tg.bi[CCB + 'R_Mid1'], Tg.bi[CCB + 'R_Index1'], Tg.bi[CCB + 'R_Pinky1'])
         for f in range(len(Mm)):
             fw = P[f, m1] - P[f, h]; fw /= np.linalg.norm(fw)
@@ -269,7 +324,7 @@ def jake():
     f0 = T(AN['lift'][0])
     wz = TABLE_TOP + 0.075
     across = fwd_d.cross(Vector((0, 0, 1))).normalized()       # axis: + curls the fingers down (checked below)
-    for it in range(2):
+    for it in range(3):
         place(wz)
         sc = bpy.context.scene; sc.frame_set(f0)
         act = arm.animation_data.action
@@ -287,8 +342,9 @@ def jake():
         ax = across * sgn
         # middle finger folded under the palm: knuckle bent down, middle joint bent hard back under
         for j, d in zip((1, 2), (88, 105)): _rot_about(arm, f'{CCB}R_Mid{j}', ax, d)
-        low = min(p.z for p in _chain_pts(arm, 'Mid')[1:])
-        dz = low - (TABLE_TOP + SKIN + 0.001)
+        body = [o for o in ms if o.type == 'MESH' and o.name.startswith('CC_Base_Body')][0]
+        low = _finger_skin_low(arm, body, 'Mid')          # the folded middle finger's real skin rests on the top
+        dz = low - (TABLE_TOP + 0.0015)
         print(f'JAKE hand pass {it}: wrist z {wz:.3f}, folded middle lowest {low:.3f} -> move {dz:+.3f}', flush=True)
         if abs(dz) < 0.002: break
         wz -= dz
@@ -305,6 +361,7 @@ def jake():
     for f in ('Index', 'Ring', 'Pinky'): settle(f, ax, steps=(2,), maxdeg=30)
     fw_ = (_chain_pts(arm, 'Index')[0] - _hand_pts(arm)[0]).normalized()
     settle('Thumb', fw_ * -sgn, steps=(1,), maxdeg=60); settle('Thumb', ax, steps=(2,), maxdeg=30)
+    _skin_clear(arm, ms, ax)
     rep = {f: round(min(p.z for p in _chain_pts(arm, f)) - TABLE_TOP, 4) for f in ('Thumb', 'Index', 'Mid', 'Ring', 'Pinky')}
     print('JAKE finger lowest bone line above the top', rep, flush=True)
     fing = [f'{CCB}R_{f}{j}' for f in ('Thumb', 'Index', 'Mid', 'Ring', 'Pinky') for j in (1, 2)]

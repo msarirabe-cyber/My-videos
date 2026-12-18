@@ -102,7 +102,7 @@ def keys():
     pv = PV(sub[0] - 0.05, 0.30, 0.10)
     side = 1.0 if (pv - hd).x > 0 else -1.0
     k += [(bu + 0.2, V((mx + side * 2.0, my + 4.5, 5.5)), PH(bu + 0.2), 32),
-          (sub[0] - 0.25, hd + V((side * 0.55, 0.65, 0.45)), PH(sub[0] - 0.25), 34),
+          (sub[0] - 0.25, hd + V((side * 0.75, 0.80, 0.55)), PH(sub[0] - 0.25), 34),
           (sub[0] + 0.1, PV(sub[0] + 0.1, 0.30, 0.10), PH(sub[0] + 0.1), 32),
           (ch[0], PV(ch[0], 0.26, 0.08), PH(ch[0]), 32)]
     # LIFT up off the phone (out past his shoulder first), high over the plaza and the city: "1 in 6,000,000"
@@ -176,7 +176,7 @@ def eyes_to_camera(arm, t_in, t_out, fwd, bones=(('eye.L', 1.0), ('eye.R', 1.0))
             c.influence = v; c.keyframe_insert('influence', frame=T(t))
 
 
-eyes_to_camera(X['green']['arm'], 0.0, AN['hair'][1], WFACE(0.0))
+# (no eye tracking: at 8 cm both eyes turned to the lens look crossed; she looks straight ahead, into the lens)
 
 # ---------------------------------------------------------------- camera checks: never inside or through a mesh
 def cam_check():
@@ -191,6 +191,28 @@ def cam_check():
     print('CAMERA PATH HITS', bad[:40], len(bad), flush=True)
 
 
+if os.environ.get('SAVE'):
+    sc.frame_set(1)
+    # images whose saved path is stale (FBX .fbm folders): find the same file name under the repo, so everything packs
+    idx = {}
+    for dp, dn, fn in os.walk('/home/user/My-videos/assets'):
+        for n in fn: idx.setdefault(n, os.path.join(dp, n))
+    miss = []
+    for im in bpy.data.images:
+        if im.packed_file or im.source not in ('FILE', 'SEQUENCE') or not im.filepath: continue
+        fp = bpy.path.abspath(im.filepath)
+        if not os.path.exists(fp):
+            alt = idx.get(os.path.basename(fp))
+            if alt: im.filepath = alt
+            else: miss.append(im.name)
+    print('IMAGES missing', miss, flush=True)
+    try: bpy.ops.file.pack_all()
+    except Exception as e: print('PACK failed', e, flush=True)
+    bpy.ops.wm.save_as_mainfile(filepath=os.environ['SAVE'], compress=False)
+    print('SAVED', os.environ['SAVE'], flush=True); os._exit(0)
+if os.environ.get('SCAN'):
+    cam_check() if 'cam_check' in globals() else None
+    import sm_scan; sm_scan.run(X, cam, int(os.environ.get('SCANF0', 1)), int(os.environ.get('SCANF1', S.LAST)), os.environ['SCAN']); os._exit(0)
 STILLS = os.environ.get('STILLS')
 if os.environ.get('CAMCHECK', '1') != '0' and STILLS:
     cam_check()
