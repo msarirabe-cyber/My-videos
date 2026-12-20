@@ -39,7 +39,7 @@ def drop(arm, t_land, h0):
             for k in fc.keyframe_points: k.interpolation = 'LINEAR'
     return v0
 
-GRIP = dict(tw=90.0, px=-3.7, py=8.8, pz=7.0, t1=5.0, t2=0.0, c1=5.0, c2=75.0)   # tuned: no hand/phone overlap, tips on the edges
+GRIP = dict(tw=90.0, px=-3.4, py=8.8, pz=7.0, t1=25.0, t2=25.0, tx=15.0, c1=10.0, c2=70.0)   # v2 firm grip: fingertips 2-8 mm from the phone, palm 6 mm, no overlap   # tuned: no hand/phone overlap, tips on the edges
 def phone_grip(arm, t_up0=3.7, t_up1=4.2, t_dn0=7.0, t_dn1=7.35, t_g0=3.75, t_g1=3.95):
     """v2: one-handed grip. The right forearm turns (supination, 90 deg about its own axis) so the palm faces his eyes
     while he watches; the fingers curl round the phone's left edge and the thumb lies along its right edge."""
@@ -67,9 +67,9 @@ def phone_grip(arm, t_up0=3.7, t_up1=4.2, t_dn0=7.0, t_dn1=7.35, t_g0=3.75, t_g1
     for k in range(g0, g3 + 1):
         g = (k - g0) / (g1 - g0) if k < g1 else (1.0 if k <= g2 else 1.0 - (k - g2) / (g3 - g2))
         g = max(0.0, min(1.0, g)); g = g * g * (3 - 2 * g)
-        for fn, extra in (('Index', 0), ('Mid', 0), ('Ring', 0), ('Pinky', 6)):
-            setq(f'CC_Base_R_{fn}1', (0, 0, g * (GRIP['c1'] + extra)), k); setq(f'CC_Base_R_{fn}2', (0, 0, g * GRIP['c2']), k)
-        setq('CC_Base_R_Thumb1', (0, 0, g * GRIP['t1']), k); setq('CC_Base_R_Thumb2', (0, 0, g * GRIP['t2']), k)
+        for fn, e1, e2 in (('Index', 0, -6), ('Mid', 0, 5), ('Ring', 0, 0), ('Pinky', 8, 5)):
+            setq(f'CC_Base_R_{fn}1', (0, 0, g * (GRIP['c1'] + e1)), k); setq(f'CC_Base_R_{fn}2', (0, 0, g * (GRIP['c2'] + e2)), k)
+        setq('CC_Base_R_Thumb1', (g * GRIP['tx'], 0, g * GRIP['t1']), k); setq('CC_Base_R_Thumb2', (0, 0, g * GRIP['t2']), k)
 
 def make_phone(arm, ms):
     """a real-size smartphone (71 x 147 x 8 mm), rounded, black glass, aluminium edge; screen plays PHONE_SEQ"""

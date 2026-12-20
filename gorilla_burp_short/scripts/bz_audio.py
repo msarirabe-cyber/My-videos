@@ -67,7 +67,7 @@ for k in np.arange(2.45, 3.4, 0.17): put(sfx, step(), k, 0.28)            # runn
 put(sfx, norm(bp(noise(0.35), 150, 1500)) * env(int(0.35 * SR), 0.02, 0.3), 3.35, 0.2)   # skids to a stop
 put(sfx, rustle(0.3), 3.9, 0.22)                        # pulls the phone out of his pocket
 put(sfx, whoosh(0.5), 4.8, 0.10)                        # camera pushes into the screen
-put(bur, burp(0.6, 120) * 0.35, 7.6, 0.5)               # the burp in the video on his phone (small, tinny)
+put(bur, burp(0.6, 120) * 0.35, 6.72, 0.5)              # the burp in the video on his phone (v2: when the screen shows it)
 put(sfx, rustle(0.35), 7.1, 0.2)                        # he crouches
 put(bur, burp(0.75, 82), 7.85, 0.7)                     # his burp (mouth open 7.85-8.6)
 put(bur, burp(0.75, 78), 9.55, 0.7)                     # and again ("do it for about one minute")
