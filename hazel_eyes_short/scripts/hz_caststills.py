@@ -29,10 +29,11 @@ F = 30; sc.frame_set(F)
 sc.frame_set(F); bpy.context.view_layer.update()
 def bw(arm, nm):
     pb = arm.pose.bones.get(nm) or arm.pose.bones.get('mixamorig:' + nm); return arm.matrix_world @ pb.head
+HIDDEN0 = {o.name for o in bpy.data.objects if o.hide_render}      # the man's shirt stays off (shirtless)
 def show(who):
     for arm_, ms_ in ((rig, body), (tarm, tms)):
         hide = who is not None and arm_ is not who
-        for o in list(ms_) + [arm_] + ([clip] + list(clip.children) if arm_ is tarm else []): o.hide_render = hide
+        for o in list(ms_) + [arm_] + ([clip] + list(clip.children) if arm_ is tarm else []): o.hide_render = hide or o.name in HIDDEN0
 def shot(name, loc, tgt, lens, dof=None):
     only = os.environ.get('ONLY')
     if only and name not in only.split(','): return
