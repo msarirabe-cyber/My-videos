@@ -68,14 +68,18 @@ def textures(force=False):
         for k in range(18):
             fr = rnd.randint(30, 90); ph = rnd.uniform(0, 6.28); streak += np.cos(ang * fr + ph) * rnd.uniform(0.3, 1.0)
         streak = 0.5 + 0.5 * streak / 9.0
-        u = _sm(rr, rp + 0.15 * (ri - rp), rp + 0.65 * (ri - rp))
-        gold = np.array([0.52, 0.31, 0.10]); green = np.array([0.40, 0.44, 0.19]); limb = np.array([0.12, 0.13, 0.06])
+        # the source pupil is wide (0.65 of the iris) and grey: paint a smaller, black pupil (0.42) and fill the rest
+        rp0 = rp; rp = int(round(0.42 * ri))
+        u = _sm(rr, rp + 0.10 * (ri - rp), rp + 0.60 * (ri - rp))
+        gold = np.array([0.42, 0.20, 0.05]); green = np.array([0.24, 0.30, 0.09]); limb = np.array([0.04, 0.05, 0.02])
         col = gold[None, None] * (1 - u[..., None]) + green[None, None] * u[..., None]
         v = _sm(rr, ri - 0.14 * (ri - rp), ri)[..., None]
         col = col * (1 - v) + limb[None, None] * v
         col = col * (0.75 + 0.5 * streak[..., None])
         mask = (_sm(rr, rp - 1, rp + 2) * (1 - _sm(rr, ri, ri + 2)))[..., None]
         out = np.clip(im * (1 - mask) + col * mask, 0, 1)
+        pup = (1 - _sm(rr, rp - 1.5, rp + 1.5))[..., None]
+        out = out * (1 - pup) + 0.012 * pup
         Image.fromarray((out * 255).astype(np.uint8)).save(names['eye' + side])
         print('EYE', side, 'pupil r', rp, 'iris r', ri, flush=True)
     print('MAN textures', names, flush=True)

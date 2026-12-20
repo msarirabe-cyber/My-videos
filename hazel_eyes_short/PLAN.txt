@@ -1,18 +1,24 @@
-hazel_eyes_short - Slimey Films 3D Short (Solo's script and ElevenLabs voice, audio/voice.mp3, 13.9 s)
+hazel_eyes_short - Slimey Films 3D Short (Solo's script; Solo's ElevenLabs voice to come, timed to an estimate for now)
 
-"If you have hazel eyes, you're one in twenty. If you also have red hair, you're one in fourteen hundred. If you're also
-subscribed to this channel, you're one in six million. And if you can hum with your nose pinched... you're not human."
+"If you have hazel eyes, you're one in twenty. If you also have three nipples, you're one in a thousand. If you also
+have red hair, you're one in seventy thousand. If you're also subscribed to this channel, you're one in six million.
+And if you can hum with your nose pinched... you're not human."
+Kept factual (Solo): 1/20 hazel x ~1/50 third nipple = 1 in 1,000; red hair ~1-2% -> ~1 in 70,000; numbers are cumulative.
 
-One continuous camera, no cuts (voice time, hz_words.json; no Whisper here, timings from the waveform):
-1  0.0-2.8   frame 1 already moving: tight on her hazel eye, pulling back to her face, then back and up to her
-             front-left: she leads a row of 20 receding into the square; 3D "1 in 20" rises by the row
-2  3.2-5.2   glide round to her right side, close on her copper-red hair and ponytail in the low sun
-3  5.3-6.4   crane straight up to a high view of the square: 1,400 people (the row + 1,380 behind); "1 in 1,400" rises
-4  6.7-9.2   down behind her right shoulder into her phone (Solo's channel page); she taps Subscribe on "subscribed"
-5  9.2-10.5  lift up off the phone, high over the town; "1 in 6,000,000" rises
-6  10.5-11.6 dive down to the teen boy next to her: he hums (lips pressed, eyes half closed)
-7  11.6-12.5 push in on his nose and the swimmer's nose clip on "your nose pinched"
-8  12.9-15.3 ease back to his face; red X over him on "not human" (post); slow push in to the end
-HIGHER QUALITY (Solo): native 1080x1920 render (no upscale), Cycles 64 spp adaptive + OIDN (albedo/normal, accurate
-prefilter), 8 bounces, cubic texture filtering, render subdivision + skin subsurface scattering on the two heroes,
-softer sun, depth of field on the close shots only. Played at 1.1x, LUFS -8 as before.
+Cast: the man (Jake, shirtless the whole video, copper-red hair and beard, hazel eyes, small third nipple under his
+left nipple); the teen boy beside him in the row is the nose-clip man; 18 others in the row; a crowd of ~860 behind.
+
+One continuous camera, no cuts (estimated voice time, hz_words.json, 16.8 s of voice + 1.6 s tail):
+1  0.0-2.8   frame 1 already moving: tight on his hazel eye, pulling back to his face, then up and back to his front:
+             he leads a row of 20 into the square; 3D "1 in 20" by the row
+2  3.2-6.0   down and in on his chest: two nipples and the small third one under the left; crane up, "1 in 1,000"
+3  7.3-8.3   round to his right side, close on his copper-red hair
+4  8.3-9.6   crane high over the square: "1 in 70,000" rises
+5  9.6-12.4  down over his head into his phone (Solo's channel page); he taps Subscribe on "subscribed"
+6  12.4-13.6 lift up off the phone, high over the town; "1 in 6,000,000" rises
+7  13.6-14.9 dive down to the teen boy next to him: he hums (lips pressed, eyes half closed)
+8  14.9-15.5 push in on his nose and the swimmer's nose clip on "nose pinched"
+9  16.2-18.4 ease back to his face; red X over him on "not human" (post); slow push in to the end
+HIGHER QUALITY (Solo): native 1080x1920 render (no upscale), Cycles 40 spp adaptive + OIDN (albedo/normal, accurate
+prefilter), 6 bounces, cubic texture filtering, render subdivision + skin subsurface scattering on the heroes, softer sun,
+depth of field on the close shots only. Played at 1.1x, LUFS -8.
