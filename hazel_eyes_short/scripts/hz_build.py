@@ -15,7 +15,7 @@ _lively = CR.lively                  # its pool default was bound when om_crowd 
 CR.lively = lambda arm, seed, frames, at=(0, 0), heading=0.0, pool=None, fps=24: _lively(arm, seed, frames, at, heading, pool or CR.LIVELY, fps)
 from mathutils import Vector
 
-CROWD_N = 1380                       # + the row of 20 = 1,400 people in the square
+CROWD_N = 980                        # + the row of 20 = 1,000 people in the square ("one in a thousand")
 CROWD_BOX = (-20.0, 20.0, 2.5, 21.0)     # inside the lamps and trees round the square
 
 
@@ -29,7 +29,7 @@ def build(W=1080, H=1920, SAMP=64):
     roots = om_set.buildings(); om_set.use_clean_shops(); om_set.south_row(roots)
     be_set.town(roots); be_set.plaza_ring(roots); om_set.street()
     hz_quality.raise_quality(sc)
-    Wm = S.woman(); ph = S.woman_phone(Wm)
+    Wm = S.man(); ph = S.man_phone(Wm)
     Tn = S.teen()
     print(f'BUILD heroes {time.time() - t0:.1f}s', flush=True)
     out = dict(sc=sc, cam=cam, woman=Wm, phone=ph, teen=Tn, row=[], crowd=[], numbers={})
@@ -39,10 +39,12 @@ def build(W=1080, H=1920, SAMP=64):
         out['row'], placed = S.row_people([w_tr, t_tr])
     hx, hy = S.HAZEL
     mid = S.ROW[10]
+    A = S.AN
     out['numbers'] = dict(
-        n20=S.number('1 in 20', (S.ROW[6][0] - 0.8, S.ROW[6][1] - 1.0), 1.0, 1.0, 2.9, S.AN['one1'][0] - 0.05, S.AN['red'][0] - 0.35, cam, 'num_20'),
-        n1400=S.number('1 in 1,400', (hx + 1.0, hy + 7.0), 2.6, 2.5, 6.5, S.AN['one2'][0] - 0.05, S.AN['if3'][0] + 0.10, cam, 'num_1400'),
-        n6m=S.number('1 in 6,000,000', (hx, hy + 40.0), 5.0, 14.0, 26.0, S.AN['one3'][0] - 0.05, S.AN['million'][1] + 0.25, cam, 'num_6m'))
+        n20=S.number('1 in 20', (S.ROW[6][0] - 0.8, S.ROW[6][1] - 1.0), 1.0, 1.0, 2.9, A['one1'][0] - 0.05, A['if2'][0] + 0.15, cam, 'num_20'),
+        n1000=S.number('1 in 1,000', (hx + 1.5, hy + 7.0), 2.4, 2.5, 6.2, A['one2'][0] - 0.05, A['if3'][0] + 0.10, cam, 'num_1000'),
+        n70k=S.number('1 in 70,000', (hx + 1.0, hy + 14.0), 4.2, 6.0, 14.0, A['one3'][0] - 0.05, A['if4'][0] + 0.10, cam, 'num_70k'),
+        n6m=S.number('1 in 6,000,000', (hx, hy + 40.0), 5.0, 14.0, 26.0, A['one4'][0] - 0.05, A['million'][1] + 0.25, cam, 'num_6m'))
     if os.environ.get('CROWD', '1') != '0':
         import sm_build
         protos = CR.animated_prototypes(S.LAST)

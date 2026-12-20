@@ -13,7 +13,8 @@ cam = C.render_setup(W, H, SAMP); sc = bpy.context.scene
 C.sunny_world(); om_set.paving(size=80.0)
 import hz_quality; hz_quality.raise_quality(sc)
 WX, TX = (0.0, 0.0), (6.0, 0.0)
-rig, body = hz_cast.load_woman()
+import hz_man
+M_ = hz_man.load(); rig, body = M_['arm'], M_['ms']
 r2, tarm, tms = hz_cast.load_teen()
 r2.location.x += TX[0]; bpy.context.view_layer.update()
 clip = hz_cast.nose_clip(tarm, tms)
@@ -35,22 +36,25 @@ def show(who):
 def shot(name, loc, tgt, lens, dof=None):
     only = os.environ.get('ONLY')
     if only and name not in only.split(','): return
-    show(rig if name.startswith('woman') else tarm)
+    show(rig if name.startswith('man') else tarm)
     C.aim(cam, loc, tgt, lens)
     cam.data.dof.use_dof = dof is not None
     if dof: cam.data.dof.focus_distance = (V(loc) - V(tgt)).length; cam.data.dof.aperture_fstop = dof
     sc.render.filepath = os.path.join(OUT, name + '.png'); bpy.ops.render.render(write_still=True); print('STILL', name, flush=True)
 os.makedirs(OUT, exist_ok=True)
-for who, arm, (x, y), hgt in (('woman', rig, WX, 1.68), ('teen', tarm, TX, 1.75)):
+for who, arm, (x, y), hgt in (('man', rig, WX, 1.80), ('teen', tarm, TX, 1.75)):
     c = V((x, y, hgt * 0.53))
     shot(f'{who}_front', c + V((0, -4.2, 0.25)), c, 50)
     shot(f'{who}_side', c + V((4.2, 0, 0.25)) if who == 'teen' else c + V((-4.2, 0, 0.25)), c, 50)
     shot(f'{who}_back', c + V((0, 4.2, 0.35)), c, 50)
-# her face and hazel eye
-eyeR = rig.matrix_world @ rig.pose.bones['Bip01 REyeBlinkTop'].head
-hd = bw(rig, 'Head')
-shot('woman_face', hd + V((0.12, -0.75, 0.10)), hd + V((0, -0.06, 0.06)), 75, dof=4.0)
-shot('woman_hazel_eye', eyeR + V((0.0, -0.13, 0.0)), eyeR + V((0, 0, -0.004)), 50, dof=5.6)
+# his face, hazel eye and chest (three nipples)
+eyeR = rig.matrix_world @ rig.pose.bones['CC_Base_R_Eye'].head + V((0, -0.011, 0))
+hd = rig.matrix_world @ rig.pose.bones['CC_Base_Head'].head
+shot('man_face', hd + V((0.12, -0.80, 0.10)), hd + V((0, -0.06, 0.08)), 75, dof=4.0)
+shot('man_hazel_eye', eyeR + V((0.0, -0.10, 0.0)), eyeR, 50, dof=5.6)
+pb = rig.pose.bones['CC_Base_Spine02']
+ch = rig.matrix_world @ pb.matrix @ pb.bone.matrix_local.inverted() @ rig.matrix_world.inverted() @ V((0.03, -0.045, 1.265))
+shot('man_three_nipples', ch + V((0.07, -0.72, 0.04)), ch, 48, dof=4.0)
 # his face, and the nose clip close
 th = bw(tarm, 'Head')
 shot('teen_face', th + V((-0.10, -0.80, 0.12)), th + V((0, -0.05, 0.07)), 75, dof=4.0)

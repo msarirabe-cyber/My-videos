@@ -29,10 +29,11 @@ def word(w, n=1):
 
 
 AN = dict(hazel=word('hazel'), eyes=word('eyes'), one1=word('one', 1), twenty=word('twenty'),
-          red=word('red'), hair=word('hair'), one2=word('one', 2), fourteen=word('fourteen'), hundred=word('hundred'),
-          if3=word('if', 3), subscribed=word('subscribed'), channel=word('channel'), one3=word('one', 3), six=word('six'),
-          million=word('million'), and_=word('and'), hum=word('hum'), nose=word('nose'), pinched=word('pinched'),
-          not_=word('not'), human=word('human'))
+          if2=word('if', 2), three=word('three'), nipples=word('nipples'), one2=word('one', 2), thousand=word('thousand', 1),
+          if3=word('if', 3), red=word('red'), hair=word('hair'), one3=word('one', 3), seventy=word('seventy'),
+          thousand2=word('thousand', 2), if4=word('if', 4), subscribed=word('subscribed'), channel=word('channel'),
+          one4=word('one', 4), six=word('six'), million=word('million'), and_=word('and'), hum=word('hum'),
+          nose=word('nose'), pinched=word('pinched'), not_=word('not'), human=word('human'))
 VOICE_END = WORDS[-1][1]
 END = VOICE_END + 1.6                      # the picture keeps moving after the voice ends
 LAST = int(round(END * FPS)) + 1
@@ -70,32 +71,25 @@ def calm_idle(total, seq=None, k0=0):
     return seq, t
 
 
-# ------------------------------------------------------------------ the woman (hazel eyes, red hair) with her phone
-def woman():
-    import hz_cast, om_fix
-    rig, body = hz_cast.load_woman(height=1.68, name='Hazel')
+# ------------------------------------------------------------------ the man (hazel eyes, three nipples, red hair, shirtless)
+def man():
+    import hz_man, om_fix
+    M = hz_man.load(height=1.80, name='Man')
+    arm = M['arm']
     tu = TAP - 1.55                                  # the phone comes up 1.55 s before the tap
     A, ta = calm_idle(tu); Lg, tl = calm_idle(tu)
     A.add('look_at_device', start=0.0, end=8.2, blend=0.6, hold=4.0)
     Lg.add('idle_standing', start=0.0, end=8.2, blend=0.6, hold=4.0)   # only its legs are used (calm standing)
-    res = mocap.apply(rig, mixseq.MixSeq(Lg, A, mixseq.UPPER), start_frame=1, at=HAZEL, heading=0.0)
+    res = mocap.apply(arm, mixseq.MixSeq(Lg, A, mixseq.UPPER), start_frame=1, at=HAZEL, heading=0.0)
     om_fix.dejitter(res, 1.0); BS.fix_knees(res)
-    om_fix.ground(rig, res, tol=0.004)
-    bl = body[0]
-    # relaxed lids and no blink while the camera is on her eye; smooth blinks after
-    h = 0.085
-    lid = [(0.0, 0.12), (1.9, 0.12), (2.2, 0.0)]
-    pts = list(lid)
-    for tb in (2.9, 6.5, 9.0, 12.4, 14.6):
-        pts += [(tb - h, 0.0), (tb, 1.0), (tb + h, 0.0)]
-    pts.sort()
-    BS.rb_face(bl, {'AK_09_EyeBlinkLeft': pts, 'AK_10_EyeBlinkRight': pts,
-                    'AK_19_EyeSquintLeft': [(t, v * 1.3) for t, v in lid], 'AK_20_EyeSquintRight': [(t, v * 1.3) for t, v in lid]})
-    return dict(arm=rig, ms=body, res=res)
+    mocap.fix_floor(arm, res, tol=0.008)
+    # face: relaxed, no blink while the camera is on his eye, smooth blinks after; brows up a touch on his phone
+    BS.cc_face(M['ms'], {'Eye_Blink': BS.blinks([2.9, 6.0, 9.3, 12.6, 15.4, 17.6])})
+    return dict(arm=arm, ms=M['ms'], res=res, body=M['body'], nipples=M['nipples'])
 
 
-def woman_phone(W):
-    """her phone: portrait, Solo's own channel page on the screen (six_million_short textures: Solo's exception to the
+def man_phone(W):
+    """his phone: portrait, Solo's own channel page on the screen (six_million_short textures: Solo's exception to the
     no-text rule); left hand holds it (fingers curl until they touch), right index taps Subscribe; it turns grey"""
     import om_phone as P
     arm = W['arm']
@@ -119,6 +113,9 @@ def woman_phone(W):
     tgt, ik = P.index_tap(arm, phone, (T(TAP - 0.5), T(TAP), T(TAP + 0.15), T(TAP + 0.8)))
     P.screen_switch(mat, T(TAP) + 1)
     return dict(phone=phone, screen=scr, button=tgt)
+
+
+woman, woman_phone = man, man_phone          # older names used by hz_build
 
 
 # ------------------------------------------------------------------ the teen boy with the nose clip, humming
