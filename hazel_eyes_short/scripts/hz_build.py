@@ -1,0 +1,52 @@
+"""hazel_eyes_short - build the whole scene: the town (square + town blocks + plaza ring, as six_million_short), the
+woman at the front of the row of 20, the teen boy next to her (nose clip), the other 18 of the row, the crowd that makes
+the square 1,400 people, the 3D numbers.
+  CROWD=0  skips the instanced crowd (fast tests)   ROW=0  skips the 18 row people"""
+import bpy, sys, os, math, time, random
+REPO = '/home/user/My-videos/'
+sys.path[:0] = [REPO + 'hazel_eyes_short/scripts', REPO + 'six_million_short/scripts', REPO + 'blue_eyes_short/scripts',
+                REPO + 'one_in_a_million_short/scripts']
+import om_common as C, hz_scene as S, be_set, om_set, om_crowd as CR, hz_quality
+# Solo (blue_eyes, Dec 16): crowd heads thrown back laughing looked wrong -> no laugh clips in the crowd here
+CR.LIVELY = ['point', 'look_around', 'look_at_device', 'phone_answer', 'shrug_2', 'wave_hello', 'cheer', 'idle_standing',
+             'point', 'look_at_device']
+from mathutils import Vector
+
+CROWD_N = 1380                       # + the row of 20 = 1,400 people in the square
+CROWD_BOX = (-21.0, 21.0, 3.0, 21.5)
+
+
+def build(W=1080, H=1920, SAMP=64):
+    t0 = time.time()
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    cam = C.render_setup(W, H, SAMP); sc = bpy.context.scene; sc.frame_start, sc.frame_end = 1, S.LAST
+    cam.data.clip_end = 4000
+    C.sunny_world()
+    om_set.paving(size=700.0)
+    roots = om_set.buildings(); om_set.use_clean_shops(); om_set.south_row(roots)
+    be_set.town(roots); be_set.plaza_ring(roots); om_set.street()
+    hz_quality.raise_quality(sc)
+    Wm = S.woman(); ph = S.woman_phone(Wm)
+    Tn = S.teen()
+    print(f'BUILD heroes {time.time() - t0:.1f}s', flush=True)
+    out = dict(sc=sc, cam=cam, woman=Wm, phone=ph, teen=Tn, row=[], crowd=[], numbers={})
+    w_tr = CR.res_tracks(Wm['res'], S.LAST); t_tr = CR.cc_tracks(Tn['arm'], S.LAST) if False else CR.res_tracks(Tn['res'], S.LAST)
+    placed = [w_tr, t_tr]
+    if os.environ.get('ROW', '1') != '0':
+        out['row'], placed = S.row_people([w_tr, t_tr])
+    hx, hy = S.HAZEL
+    mid = S.ROW[10]
+    out['numbers'] = dict(
+        n20=S.number('1 in 20', (mid[0] - 0.6, mid[1] - 1.2), 1.1, 1.0, 2.6, S.AN['one1'][0] - 0.05, S.AN['red'][0] - 0.35, cam, 'num_20'),
+        n1400=S.number('1 in 1,400', (hx + 1.0, hy + 7.0), 2.6, 2.5, 6.5, S.AN['one2'][0] - 0.05, S.AN['if3'][0] + 0.10, cam, 'num_1400'),
+        n6m=S.number('1 in 6,000,000', (hx, hy + 40.0), 5.0, 14.0, 26.0, S.AN['one3'][0] - 0.05, S.AN['million'][1] + 0.25, cam, 'num_6m'))
+    if os.environ.get('CROWD', '1') != '0':
+        import sm_build
+        protos = CR.animated_prototypes(S.LAST)
+        x0, x1, y0, y1 = CROWD_BOX
+        pts = CR.spots(2200, x0, x1, y0, y1, spacing=0.70, keep_out=[], seed=23)
+        # a few more along the sides of the row's far end, so the square reads full from above
+        pts += CR.spots(260, 15.5, 21.0, -6.0, 3.0, spacing=0.72, keep_out=[], seed=24)
+        _, out['crowd'] = sm_build.fast_lively_crowd(protos, pts, seed=31, fixed=placed, n=CROWD_N)
+    print(f'BUILD {time.time() - t0:.1f}s  row {len(out["row"])} crowd {len(out["crowd"])}', flush=True)
+    return out

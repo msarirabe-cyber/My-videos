@@ -1,0 +1,18 @@
+hazel_eyes_short - Slimey Films 3D Short (Solo's script and ElevenLabs voice, audio/voice.mp3, 13.9 s)
+
+"If you have hazel eyes, you're one in twenty. If you also have red hair, you're one in fourteen hundred. If you're also
+subscribed to this channel, you're one in six million. And if you can hum with your nose pinched... you're not human."
+
+One continuous camera, no cuts (voice time, hz_words.json; no Whisper here, timings from the waveform):
+1  0.0-2.8   frame 1 already moving: tight on her hazel eye, pulling back to her face, then back and up to her
+             front-left: she leads a row of 20 receding into the square; 3D "1 in 20" rises by the row
+2  3.2-5.2   glide round to her right side, close on her copper-red hair and ponytail in the low sun
+3  5.3-6.4   crane straight up to a high view of the square: 1,400 people (the row + 1,380 behind); "1 in 1,400" rises
+4  6.7-9.2   down behind her right shoulder into her phone (Solo's channel page); she taps Subscribe on "subscribed"
+5  9.2-10.5  lift up off the phone, high over the town; "1 in 6,000,000" rises
+6  10.5-11.6 dive down to the teen boy next to her: he hums (lips pressed, eyes half closed)
+7  11.6-12.5 push in on his nose and the swimmer's nose clip on "your nose pinched"
+8  12.9-15.3 ease back to his face; red X over him on "not human" (post); slow push in to the end
+HIGHER QUALITY (Solo): native 1080x1920 render (no upscale), Cycles 64 spp adaptive + OIDN (albedo/normal, accurate
+prefilter), 8 bounces, cubic texture filtering, render subdivision + skin subsurface scattering on the two heroes,
+softer sun, depth of field on the close shots only. Played at 1.1x, LUFS -8 as before.
