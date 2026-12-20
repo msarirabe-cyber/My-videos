@@ -1,6 +1,6 @@
 """Gorilla short mix: owner's voice (loudest) + synthesized SFX + music bed. 48 kHz stereo wav.
 usage: python3 make_audio.py OUT.wav"""
-import sys, subprocess, numpy as np, wave
+import sys, os, subprocess, numpy as np, wave
 from scipy.signal import lfilter, butter
 SR = 48000; LAST = 350; DUR = LAST / 24 + 0.2
 HERE = __file__.rsplit('/', 1)[0]
@@ -86,9 +86,16 @@ for i, at in enumerate(np.arange(11.8, DUR - 0.3, 0.25)):     # light plucky tun
     x = (np.sin(2 * np.pi * f * tt2) + 0.3 * np.sin(4 * np.pi * f * tt2)) * np.exp(-tt2 * 12)
     put(mus, x.astype(np.float32), at, 0.06)
 voice = load_voice()
-mix = voice * 1.0 + sfx * 0.25 + mus * 0.1 + bur * 2.0
+BG = float(os.environ.get('BURP_GAIN', 2.0))   # v3: 1.1 - burps sit beside the voice, no ducking anywhere
+mix = voice * 1.0 + sfx * 0.25 + mus * 0.1 + bur * BG
 mix = mix / max(1.0, np.abs(mix).max() / 0.95)
 st = np.stack([mix, mix], 1)
+def wr(path, x):
+    st2 = np.stack([x, x], 1)
+    with wave.open(path, 'wb') as w:
+        w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(st2, -1, 1) * 32767).astype(np.int16).tobytes())
+if os.environ.get('STEMS'):     # v3: separate voice and effects stems, so the voice is processed on its own (never ducked)
+    base = sys.argv[1][:-4]; wr(base + '_voice.wav', voice * 0.9); wr(base + '_fx.wav', (sfx * 0.25 + mus * 0.1 + bur * BG) * 0.9)
 with wave.open(sys.argv[1], 'wb') as w:
     w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((st * 32767).astype(np.int16).tobytes())
 print('wrote', sys.argv[1], round(DUR, 2), 's')
