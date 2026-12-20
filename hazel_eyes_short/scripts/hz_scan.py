@@ -54,7 +54,7 @@ for nm, arm, ms in people[:2]:
 trk = {k: [] for k in ('man_head', 'man_L_hand', 'man_R_hand', 'teen_head', 'phone', 'cam')}
 pad_gap = [9, -9]; band_min = 9.0; phone_gap_max = 0.0
 teen_head = [o for o in meshes_of(teen) if o.name.startswith('AvatarHead')]
-LAST = sc.frame_end
+LAST = max(sc.frame_end, int(os.environ.get('LAST', '442')))   # the saved scene's frame_end can read 0
 for f in range(1, LAST + 1, EVERY):
     sc.frame_set(f)
     trees = []
