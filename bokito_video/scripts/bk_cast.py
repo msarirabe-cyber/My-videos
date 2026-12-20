@@ -85,7 +85,7 @@ def ak_face(meshes, expr, frame=None, gain=RB_GAIN):
                  0.5 * (e.get('MouthUpperUpLeft', 0.0) + e.get('MouthUpperUpRight', 0.0)), frame)
 
 
-RB_SMILE = dict(corner_up=0.013, corner_out=0.0065, corner_back=0.005, lip_up=0.0045)   # metres at full smile (Solo: 'doesn't look like a smile')
+RB_SMILE = dict(corner_up=0.013, corner_out=0.0065, corner_back=0.005, lip_up=0.0045, mid=float(os.environ.get('RB_MID', 0.0)))   # metres at full smile (Solo: 'doesn't look like a smile')
 def rb_smile(arm, sl, sr, up, frame=None):
     """Rocketbox smile shapes top out weak: the mouth-corner bones pull the corners up/out/back and the upper-lip
     bones lift the lip so the upper teeth show. Offsets in the head's frame (they turn with the head)."""
@@ -96,7 +96,7 @@ def rb_smile(arm, sl, sr, up, frame=None):
     moves = {'Bip01 LMouthCorner': (sgn * K['corner_out'] * sl, K['corner_back'] * sl, K['corner_up'] * sl),
              'Bip01 RMouthCorner': (-sgn * K['corner_out'] * sr, K['corner_back'] * sr, K['corner_up'] * sr)}
     lift = K['lip_up'] * max(up, 0.6 * max(sl, sr))
-    for n in ('Bip01 LUpperlip', 'Bip01 RUpperlip', 'Bip01 MUpperLip'): moves[n] = (0, 0.3 * K['corner_back'] * max(sl, sr), lift)
+    for n in ('Bip01 LUpperlip', 'Bip01 RUpperlip', 'Bip01 MUpperLip'): moves[n] = (0, 0.3 * K['corner_back'] * max(sl, sr), lift * (K['mid'] if n == 'Bip01 MUpperLip' else 1.0))
     for n, d in moves.items():
         pb = arm.pose.bones[n]; pb.location = pb.bone.matrix_local.to_3x3().inverted() @ Vector(d)
         if frame is not None: pb.keyframe_insert('location', frame=frame)
@@ -119,7 +119,7 @@ def rb_brows(arm, inner_up, outer_l, outer_r, down_l, down_r, frame=None):
         if frame is not None: pb.keyframe_insert('location', frame=frame)
 
 
-RB_JAW_DEG = 22.0   # Rocketbox: the JawOpen shape opens the lips only; the lower teeth + tongue ride the 'Bip01 MJaw' bone (+Z opens)
+RB_JAW_DEG = float(os.environ.get('RB_JAW', 30.0))   # Rocketbox: the JawOpen shape opens the lips only; the lower teeth + tongue ride the 'Bip01 MJaw' bone (+Z opens)
 def rb_jaw(arm, v, frame=None):
     if not arm or 'Bip01 MJaw' not in arm.pose.bones: return
     jb = arm.pose.bones['Bip01 MJaw']; jb.rotation_mode = 'XYZ'; jb.rotation_euler = (0, 0, math.radians(RB_JAW_DEG * v))

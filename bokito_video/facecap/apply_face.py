@@ -3,7 +3,7 @@
 c = bk_cast loader dict (kind 'rb' Rocketbox: AK_NN_ names; 'teen': camelCase ARKit names; 'cc' Jake: ARKit -> his own
 CC shapes + jaw bone). neutral = (t0, t1) of a still, relaxed stretch in the clip: its average is subtracted (Solo's
 resting face reads as 0). Eye-look shapes are skipped unless eyes=True (eye direction is aimed at story targets)."""
-import bpy, json, math
+import bpy, json, math, os
 import numpy as np
 ARKIT = ['browDownLeft', 'browDownRight', 'browInnerUp', 'browOuterUpLeft', 'browOuterUpRight', 'cheekPuff', 'cheekSquintLeft',
          'cheekSquintRight', 'eyeBlinkLeft', 'eyeBlinkRight', 'eyeLookDownLeft', 'eyeLookDownRight', 'eyeLookInLeft', 'eyeLookInRight',
@@ -66,7 +66,7 @@ def targets(c):
 
 
 BROWS = ('browDownLeft', 'browDownRight', 'browInnerUp', 'browOuterUpLeft', 'browOuterUpRight')
-DEFAULT_GAIN = {'rb': {n: 1.8 for n in BROWS}, 'teen': {n: 3.0 for n in BROWS}, 'cc': {n: 1.6 for n in BROWS}}
+DEFAULT_GAIN = {'rb': {**{n: 1.8 for n in BROWS}, **{n: float(os.environ.get('RB_UU', 0.6)) for n in ('mouthUpperUpLeft', 'mouthUpperUpRight')}, **{n: float(os.environ.get('RB_LD', 1.6)) for n in ('mouthLowerDownLeft', 'mouthLowerDownRight')}}, 'teen': {n: 3.0 for n in BROWS}, 'cc': {n: 1.6 for n in BROWS}}
 
 
 def apply(c, cap_json, frame0, src_t0=0.0, src_t1=None, gain=1.0, smooth=1.0, neutral=None, eyes=False, fps=None,
@@ -93,7 +93,7 @@ def apply(c, cap_json, frame0, src_t0=0.0, src_t1=None, gain=1.0, smooth=1.0, ne
     tg, missing = targets(c)
     jaw = None; jaw_deg_per = 0.0
     if c['kind'] == 'rb' and 'Bip01 MJaw' in c['arm'].pose.bones:
-        jaw = c['arm'].pose.bones['Bip01 MJaw']; jaw.rotation_mode = 'XYZ'; jaw_deg_per = 22.0
+        jaw = c['arm'].pose.bones['Bip01 MJaw']; jaw.rotation_mode = 'XYZ'; import bk_cast; jaw_deg_per = bk_cast.RB_JAW_DEG
     if c['kind'] == 'cc':
         arm = c['arm']; jaw = arm.pose.bones.get('CC_Base_JawRoot')
         if jaw: jaw.rotation_mode = 'XYZ'

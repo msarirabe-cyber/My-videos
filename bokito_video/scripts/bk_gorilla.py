@@ -48,10 +48,9 @@ def animate(g, seq, at=(0.0, 0.0), heading=0.0, hold=None, reach=0.40, down=0.15
     return res
 
 
-def lean_chest(T, M, hips, ang):
-    """rotate the chest (Spine and everything above it) forward by ang[F] radians about the body's side axis"""
-    P = mocap.target_fk(T, M, hips)
-    isp = T.map['Spine']; sub = [i for i in T.order if i == isp or any(a == isp for a in BZ._anc(T, i))]
+def lean_chest(T, M, hips, ang, bone='Spine'):
+    """rotate the chest (bone, default Spine, and everything above it) forward by ang[F] radians about the body's side axis"""
+    isp = T.map[bone]; sub = [i for i in T.order if i == isp or any(a == isp for a in BZ._anc(T, i))]
     ih = T.map['Hips']
     side = np.einsum('fij,j->fi', M[:, ih] @ T.R[ih].T, np.array([1.0, 0, 0])); side[:, 2] = 0
     side /= np.linalg.norm(side, axis=1, keepdims=True) + 1e-9
@@ -59,7 +58,32 @@ def lean_chest(T, M, hips, ang):
     return M2
 
 
-LEAN_MAX = 12.0      # deg of extra chest lean at most (more bows the head to the floor: the neck can't turn up)
+LEAN_MAX = float(os.environ.get('GLEAN', 24.0))   # deg of extra lower-back lean at most (the head is lifted back by HEAD_UP)
+HEAD_LEVEL = float(os.environ.get('GHEAD', 8.0))  # deg the face may look down from level (rest pose = level)
+
+
+def head_pitch(T, M, hips, sgn):
+    """how far (radians, + = down) the upper chest - which carries the whole head on this model - is pitched from rest"""
+    ih, i2 = T.map['Hips'], T.map['Spine2']
+    side = np.einsum('fij,j->fi', M[:, ih] @ T.R[ih].T, np.array([1.0, 0, 0])); side[:, 2] = 0
+    side /= np.linalg.norm(side, axis=1, keepdims=True) + 1e-9
+    D = M[:, i2] @ T.R[i2].T
+    up = np.einsum('fij,j->fi', D, np.array([0, 0, 1.0]))      # where the rest 'up' of the chest points now
+    up -= side * np.einsum('fi,fi->f', up, side)[:, None]; up /= np.linalg.norm(up, axis=1, keepdims=True) + 1e-9
+    ang = np.arccos(np.clip(up[:, 2], -1, 1))
+    # sign: leaning 'sgn' way counts as down
+    test = lean_chest(T, M, hips, np.full(len(M), 0.05 * sgn), 'Spine2')
+    D2 = test[:, i2] @ T.R[i2].T; up2 = np.einsum('fij,j->fi', D2, np.array([0, 0, 1.0]))
+    up2 -= side * np.einsum('fi,fi->f', up2, side)[:, None]; up2 /= np.linalg.norm(up2, axis=1, keepdims=True) + 1e-9
+    grows = np.arccos(np.clip(up2[:, 2], -1, 1)) > ang
+    return np.where(grows, ang, -ang)
+
+
+def lift_head(T, M, hips, sgn):
+    """turn the upper chest (and the head on it) back up until the face looks at most HEAD_LEVEL deg down"""
+    pitch = head_pitch(T, M, hips, sgn)
+    back = np.clip(pitch - math.radians(HEAD_LEVEL), 0, None)
+    return lean_chest(T, M, hips, -back * sgn, 'Spine2'), back
 
 
 def drop_shoulders(T, M, hips, lp, w, floor, fwd_m, out_m, max_deg=28.0):
@@ -91,6 +115,7 @@ def force_plant(T, M, hips, lp, hw, floor=0.0, fwd_m=0.16, out_m=0.06, passes=4)
     M0 = M; extra = np.zeros(len(M)); sgn = 1.0
     for it in range(passes):
         Mi = lean_chest(T, M0, hips, extra * sgn) if extra.any() else M0
+        if it >= 1: Mi, lifted = lift_head(T, Mi, hips, sgn)
         if it >= 2: Mi = drop_shoulders(T, Mi, hips, lp, w, floor, fwd_m, out_m)
         Mo, short = _plant(T, Mi, hips, lp, w, floor, fwd_m, out_m)
         if it == 0 and short.max() > 0.01:
@@ -99,6 +124,10 @@ def force_plant(T, M, hips, lp, hw, floor=0.0, fwd_m=0.16, out_m=0.06, passes=4)
             ish = T.map['LeftArm']; sgn = 1.0 if (P1[:, ish, 2] < P0[:, ish, 2]).mean() > 0.5 else -1.0
         if short.max() < 0.01: break
         extra = np.clip(extra + mocap.smooth(short, 2.0) * 1.6 * w, 0, math.radians(LEAN_MAX))
+    if passes > 1:
+        Mo2, lifted = lift_head(T, Mo, hips, sgn)
+        if lifted.max() > 0.01: Mo, short = _plant(T, Mo2, hips, lp, w, floor, fwd_m, out_m)
+        print('FORCE_PLANT head lifted max %.1f deg, head pitch now max %.1f deg down' % (math.degrees(lifted.max()), math.degrees(head_pitch(T, Mo, hips, sgn).max())), flush=True)
     print('FORCE_PLANT extra chest lean max %.1f deg, shortfall left %.3f m' % (math.degrees(extra.max()), short.max()), flush=True)
     return Mo
 
