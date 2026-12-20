@@ -61,8 +61,10 @@ def camera(S):
     h0 = head(0.0); K.append((0.0, h0 + Vector((-0.15, -1.0, 1.15)), h0 + Vector((0.05, 0.3, -1.3))))
     h1 = head(0.36); K.append((0.36, h1 + Vector((-0.2, -1.1, 1.8)), h1 + Vector((0, 0.2, -0.3))))
     # lands on his back: camera pulls up and back a little, then glides down behind his head (gorillas past his feet)
-    h2 = head(0.7); K.append((0.72, h2 + Vector((-0.3, -0.2, 2.2)), h2 + Vector((0, -0.6, 0))))
-    h3 = head(1.1); K.append((1.12, h3 + Vector((-0.2, 0.65, 0.28)), Vector((-0.9, -8.0, 0.7))))
+    #   (swings round his left side, never straight over him: no roll flip, he stays in frame)
+    h2 = head(0.7); K.append((0.72, h2 + Vector((-1.15, -0.55, 1.65)), h2 + Vector((0.15, -0.45, 0.0))))
+    h3 = head(0.92); K.append((0.92, h3 + Vector((-1.0, 0.35, 1.3)), h3 + Vector((0.0, -0.2, 0.0))))
+    h3 = head(1.33); K.append((1.33, h3 + Vector((-0.25, 1.35, 0.85)), h3.lerp(Vector((-0.9, -8.0, 0.7)), 0.12)))
     # get-up: creeps forward and rises with him, over his shoulder at the gorillas
     h4 = head(2.15); K.append((2.15, h4 + Vector((-0.5, 1.4, 0.6)), h4.lerp(Vector((-1.2, -7.0, 0.8)), 0.12)))
     # 2 "don't run": he spins and bolts toward the far end, straight at us; camera backs away in front of him (front retreat)
