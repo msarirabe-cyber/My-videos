@@ -75,18 +75,26 @@ def camera(S):
     p7 = php(4.45); hh = head(4.45); bk = (hh - p7); bk.z = 0; bk.normalize(); rt = Vector((bk.y, -bk.x, 0))
     # swings round his right side at head height first (never over his head, never through him)
     h7 = head(3.85); K.append((3.85, Vector((min((h7 - bk * 0.15 - rt * 1.25).x, 0.72), (h7 - bk * 0.15 - rt * 1.25).y, h7.z + 0.05)), h7 + Vector((0, 0, -0.35)) - bk * 0.15))
-    K.append((4.45, hh + bk * 0.55 - rt * 0.32 + Vector((0, 0, 0.28)), p7))
+    K.append((4.45, hh + bk * 0.25 - rt * 0.7 + Vector((0, 0, 0.02)), p7))   # v2: lower and wider past his right shoulder, so the phone shows
     pu = lambda t: (sc.frame_set(fr(t)), (ph.matrix_world.to_3x3() @ Vector((0, 1, 0))).normalized())[1]
     scr = S['screen']
     scp = lambda t: (sc.frame_set(fr(t)), scr.matrix_world.translation.copy())[1]
-    # comes in from in front of and above the phone (clear of his hand), then locks square onto the screen
-    c0 = scp(5.1); K.append((5.1, c0 + phn(5.1) * 0.42 + pu(5.1) * 0.12, c0))
-    for t in (5.5, 5.8, 6.1, 6.4, 6.8):
-        c0 = scp(t) + pu(t) * 0.02; K.append((t, c0 + phn(t) * 0.155, c0))
+    # v2: the screen is watched from just beside his right eye (over his right cheek): the shot shows the phone in his
+    #   hand with this video playing on it. Keyed densely (follows his head and hand), aimed at the screen centre.
+    def side_eye(t):
+        sc.frame_set(fr(t)); bpy.context.view_layer.update()
+        ER = J.matrix_world @ J.pose.bones['CC_Base_R_Eye'].head; S0 = scr.matrix_world.translation.copy()
+        dv = (S0 - ER).normalized()
+        return ER - rt * float(os.environ.get('BZ_SCR_SIDE', 0.08)) + dv * float(os.environ.get('BZ_SCR_FWD', 0.08)) + Vector((0, 0, 0.02)), S0
+    p0, s0 = side_eye(5.1); K.append((5.1, p0 - rt * 0.12 + Vector((0, 0, 0.03)), s0))   # v2: outside his cheek, clear of his hair
+    t = 5.5
+    while t < 6.86:
+        p, s_ = side_eye(t); K.append((round(t, 2), p, s_)); t += 0.15
     # pulls back up and away over the top of the phone as he starts to crouch
-    # NOTE: the final render's move off the phone (6.8-8 s) was rebuilt by scripts/bz_camfix3.py on the saved scene
-    #   (past his left cheek, then round in front of him as he crouches); run bz_camfix3.py after a rebuild.
-    c1 = scp(7.2); K.append((7.2, c1 + phn(7.2) * 0.5 + pu(7.2) * 0.3, c1))
+    # v2: off the phone past his right cheek, then round in front of him as he crouches (was bz_camfix3 on v1's scene)
+    c172 = Vector((-0.62, 5.0, 1.5)); p172 = scp(7.125); K.append((7.125, c172, p172 + (p172 - c172).normalized() * 0.4))
+    K.append((7.375, Vector((-0.55, 5.7, 1.2)), head(7.375)))
+    K.append((7.708, Vector((-0.9, 6.05, 0.9)), head(7.708) + Vector((0, 0, -0.1))))
     # 4 "...crouch down and make a burping sound": pulls back out of the screen as he crouches: low, in front of his
     #   face (slightly to the side), his burping face and the phone; G3 watching far behind him
     h10 = head(8.1); hp10 = hip(8.1); fd = (h10 - hp10); fd.z = 0; fd.normalize(); sd = Vector((fd.y, -fd.x, 0))
@@ -101,15 +109,17 @@ def camera(S):
     h12 = hip(12.6); K.append((12.6, h12 + Vector((-1.0, -1.6, 0.75)), h12 + Vector((0.5, 1.2, 0.35))))
     K.append((L.LAST / L.FPS, Vector((-2.2, 3.4, 2.6)), Vector((0.8, 6.0, 0.9))))
     K = [(t, Vector((min(p.x, 0.72), p.y, max(p.z, 0.25))), q) for t, p, q in K]   # never inside the wall or the ground
-    lens = ((0, 24), (1.0, 24), (2.2, 26), (2.6, 26), (3.3, 28), (4.4, 30), (5.4, 60), (6.9, 60), (7.3, 40), (8.1, 32), (9.8, 26), (10.7, 30), (11.6, 32), (12.4, 28), (L.LAST / L.FPS, 28))
+    lens = ((0, 24), (1.0, 24), (2.2, 26), (2.6, 26), (3.3, 28), (4.4, 30), (5.4, 35), (6.9, 35), (7.3, 32), (8.1, 32), (9.8, 26), (10.7, 30), (11.6, 32), (12.4, 28), (L.LAST / L.FPS, 28))
     key_cam(cam, tgt, K, lens)
     # on the screen the camera is locked square onto the phone (it follows his hand exactly): an anchor parented to
     # the phone, 15.5 cm in front of the screen; the camera copies it, eased in/out
-    anc = _link(bpy.data.objects.new('ScreenCamAnchor', None)); anc.parent = ph
-    anc.location = (0, 0.02, 0.159); anc.rotation_euler = (0, 0, 0)
-    ct = cam.constraints.new('COPY_TRANSFORMS'); ct.target = anc
-    for t, v in ((0, 0.0), (5.25, 0.0), (5.55, 1.0), (6.85, 1.0), (7.2, 0.0)):
-        ct.influence = v; ct.keyframe_insert('influence', frame=fr(t))
+    # v2: soft fill light riding with the camera (up and to the right of the lens) so every face reads clearly
+    fl = bpy.data.lights.new('cam_fill', 'AREA'); fl.shape = 'DISK'; fl.size = float(os.environ.get('BZ_FILL_SIZE', 1.6))
+    fl.energy = float(os.environ.get('BZ_FILL', 45)); fl.color = (1.0, 0.97, 0.93)
+    fo = _link(bpy.data.objects.new('cam_fill', fl)); fo.parent = cam; fo.location = (0.55, 0.6, 0.25)
+    fo.rotation_euler = (math.radians(-12), math.radians(14), 0)   # aims slightly down/left, roughly along the lens
+    try: fl.cycles.cast_shadow = True
+    except Exception: pass
     sc.frame_set(1)
     return cam, tgt
 

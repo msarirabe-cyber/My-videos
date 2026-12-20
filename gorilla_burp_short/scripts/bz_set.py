@@ -145,16 +145,16 @@ def sky_and_sun():
     sky = nt.nodes.new('ShaderNodeTexSky'); sky.sky_type = 'NISHITA'
     sky.sun_disc = False; sky.sun_elevation = math.radians(SUN_ELEV); sky.sun_rotation = math.radians(SUN_AZ - 90.0)
     sky.altitude = 200.0; sky.air_density = 1.0; sky.dust_density = 0.6; sky.ozone_density = 1.0
-    bg = nt.nodes['Background']; bg.inputs['Strength'].default_value = 0.11
+    bg = nt.nodes['Background']; bg.inputs['Strength'].default_value = 0.17   # v2 brighter sky fill
     nt.links.new(sky.outputs[0], bg.inputs[0]); sc.world = w
     sun = link(bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')))
-    sun.data.energy = 4.2; sun.data.angle = math.radians(0.8); sun.data.color = (1.0, 0.955, 0.89)
+    sun.data.energy = 4.6; sun.data.angle = math.radians(0.8); sun.data.color = (1.0, 0.955, 0.89)
     el, az = math.radians(SUN_ELEV), math.radians(SUN_AZ)
     to_sun = Vector((math.cos(el) * math.cos(az), math.cos(el) * math.sin(az), math.sin(el)))
     sun.rotation_euler = (-to_sun).to_track_quat('-Z', 'Y').to_euler()
     sun.location = (0, 0, 20)
-    sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'
-    sc.view_settings.exposure = 0.3
+    sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Base Contrast'   # v2: more open shadows so faces read
+    sc.view_settings.exposure = 0.15
     return sun, w
 
 # ---------------------------------------------------------------- ground (mesh + dirt/grass maps + material)

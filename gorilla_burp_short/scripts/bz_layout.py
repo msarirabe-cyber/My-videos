@@ -20,7 +20,7 @@ GATE_IN = (0.2, 6.0)          # point in front of the doorway (inside the enclos
 
 # --- gorillas: 3 by the fence ahead at landing, 2 more from the -X side; they approach slowly and settle in an
 #     arc 2.6-3.4 m from JAKE_STOP on his -Y/-X side, watching him. G3 is nearest (in front of his old landing spot).
-G_START = ((-1.2, -8.0), (-4.5, -6.5), (0.2, -9.5), (-7.5, 0.5), (-6.5, 7.0))
+G_START = ((-1.2, -8.0), (-4.5, -6.5), (0.3, -2.7), (-7.5, 0.5), (-6.5, 7.0))   # v2: G3 crouches right where he lands
 ARC_C = (-0.8, 3.2)   # the gorillas' arc centre (kept where their slots were tuned)
 G_SLOT = {'G3': (285, 2.7), 'G1': (250, 3.3), 'G2': (215, 3.4), 'G4': (180, 3.4), 'G5': (145, 3.4)}  # (deg from +X CCW, radius)
 

@@ -48,7 +48,7 @@ def _slot(name):
 SPEC = [
     dict(name='G1', start=L.G_START[0], scale=1.00, idle=('ape_crouch', 2.0), w0=1.20, w1=8.50, ws=1.45, ph=14.4, hsrc=(0.3, 4.6, 1.8), via=(-2.2, -2.6), lane_xmax=-1.45),
     dict(name='G2', start=L.G_START[1], scale=0.95, idle=('ape_crouch', 4.0), w0=1.65, w1=7.20, ws=1.78, ph=15.0, hsrc=(5.2, 0.8, 4.0, 2.4)),
-    dict(name='G3', start=L.G_START[2], scale=1.08, idle=('ape_crouch', 1.0), w0=1.55, w1=7.95, ws=2.00, ph=13.8, hsrc=(0.0, 4.4), silver=True, burp=True),
+    dict(name='G3', start=L.G_START[2], scale=1.08, idle=('ape_crouch', 1.0), w0=3.30, w1=7.95, ws=0.90, ph=13.8, hsrc=(0.0, 4.4), silver=True, burp=True),
     dict(name='G4', start=L.G_START[3], scale=0.93, idle=('ape_crouch', 3.0), w0=2.10, w1=6.00, ws=1.45, ph=14.8, hsrc=(0.5, 4.8), squat=(9.35, float(os.environ.get('BZ_SQ4', 0.0)))),
     dict(name='G5', start=L.G_START[4], scale=1.02, idle=('ape_crouch', 5.0), w0=1.90, w1=6.60, ws=1.25, ph=16.2, hsrc=(0.2, 5.0), squat=(9.65, float(os.environ.get('BZ_SQ5', 0.4)))),
 ]

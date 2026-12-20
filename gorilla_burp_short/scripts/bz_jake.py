@@ -5,12 +5,13 @@ import bpy, sys, math, os
 sys.path[:0] = ['/home/user/My-videos/mocap', '/home/user/My-videos/assets/characters/cc_cast',
                 '/home/user/My-videos/gorilla_short/scripts', '/tmp/work/burp/scripts']
 import numpy as np, mocap, load_cc, mixseq, bz_jake_seq, bz_layout as L
-from mathutils import Vector, Euler, Matrix
+from mathutils import Vector, Euler, Matrix, Quaternion
 CC = '/home/user/My-videos/assets/characters/cc_cast'
 fr = L.fr
 DEF_P = {"at": [-0.6, 0.3], "rt": 34, "r0": 1.3, "hold": 0.119, "wt": -76, "wt2": -92}
+PHONE_OFF = 11.92        # v2: put away while he stands up, when the camera is on the gorilla/door (off him)
 PHONE_ON = 3.95          # phone appears in his right hand (out of the pocket) - hand is at the hip there
-PHONE_SEQ = '/tmp/work/burp/phone/seq'   # frames shown on the phone screen (1 png per video frame)
+PHONE_SEQ = '/mnt/project-files/gorilla_burp_short/build/phone_seq_v2'   # v2: this very video (frames of the final) plays on the screen
 PHONE_SEQ_START = 0.0    # video second when the phone's clip starts playing
 
 def _link(o):
@@ -37,6 +38,38 @@ def drop(arm, t_land, h0):
         if fc.data_path == 'location' and fc.array_index == 2:
             for k in fc.keyframe_points: k.interpolation = 'LINEAR'
     return v0
+
+GRIP = dict(tw=90.0, px=-3.7, py=8.8, pz=7.0, t1=5.0, t2=0.0, c1=5.0, c2=75.0)   # tuned: no hand/phone overlap, tips on the edges
+def phone_grip(arm, t_up0=3.7, t_up1=4.2, t_dn0=7.0, t_dn1=7.35, t_g0=3.75, t_g1=3.95):
+    """v2: one-handed grip. The right forearm turns (supination, 90 deg about its own axis) so the palm faces his eyes
+    while he watches; the fingers curl round the phone's left edge and the thumb lies along its right edge."""
+    sc = bpy.context.scene; pb = arm.pose.bones
+    fa = pb['CC_Base_R_Forearm']; fa.rotation_mode = 'QUATERNION'
+    # forearm turn (deg) over time: palm to his face while he watches, then back to the clip's own hand for the crouch
+    TW = [(t_up0, 0.0), (t_up1, GRIP['tw']), (t_dn0, GRIP['tw']), (t_dn1, 0.0)]
+    def tw(t):
+        if t <= TW[0][0] or t >= TW[-1][0]: return 0.0
+        for (a0, v0), (a1, v1) in zip(TW, TW[1:]):
+            if a0 <= t <= a1:
+                x = (t - a0) / (a1 - a0); x = x * x * (3 - 2 * x); return v0 + (v1 - v0) * x
+        return 0.0
+    fs = list(range(fr(t_up0) - 1, fr(t_dn1) + 2)); qs = {}
+    for f in fs: sc.frame_set(f); qs[f] = fa.rotation_quaternion.copy()
+    for f in fs:
+        fa.rotation_quaternion = qs[f] @ Quaternion((0, 1, 0), math.radians(tw((f - 1) / L.FPS)))
+        fa.keyframe_insert('rotation_quaternion', frame=f)
+    def setq(nm, e, f):
+        b = pb[nm]; b.rotation_mode = 'QUATERNION'; b.rotation_quaternion = Euler([math.radians(v) for v in e]).to_quaternion()
+        b.keyframe_insert('rotation_quaternion', frame=f)
+    # grip from when the phone comes out until he pockets it while standing up (off camera, 11.9 s), then relaxed.
+    #   The mocap keys every finger bone on every frame, so every frame in the window is keyed.
+    g0, g1, g2, g3 = fr(t_g0), fr(t_g1), fr(PHONE_OFF), fr(PHONE_OFF) + 5
+    for k in range(g0, g3 + 1):
+        g = (k - g0) / (g1 - g0) if k < g1 else (1.0 if k <= g2 else 1.0 - (k - g2) / (g3 - g2))
+        g = max(0.0, min(1.0, g)); g = g * g * (3 - 2 * g)
+        for fn, extra in (('Index', 0), ('Mid', 0), ('Ring', 0), ('Pinky', 6)):
+            setq(f'CC_Base_R_{fn}1', (0, 0, g * (GRIP['c1'] + extra)), k); setq(f'CC_Base_R_{fn}2', (0, 0, g * GRIP['c2']), k)
+        setq('CC_Base_R_Thumb1', (0, 0, g * GRIP['t1']), k); setq('CC_Base_R_Thumb2', (0, 0, g * GRIP['t2']), k)
 
 def make_phone(arm, ms):
     """a real-size smartphone (71 x 147 x 8 mm), rounded, black glass, aluminium edge; screen plays PHONE_SEQ"""
@@ -70,14 +103,15 @@ def make_phone(arm, ms):
     scr.data.materials.append(ms_)
     # hold it in the right hand: placed in world space at a frame where he looks at it (screen toward his eyes,
     # centre ~6 cm along the fingers from the hand bone), then follows the hand with a Child Of constraint
+    # v2: lies in the palm of his right hand (see phone_grip): back on the palm, screen toward his eyes, top away from him
     sc = bpy.context.scene; f = fr(5.0); sc.frame_set(f); bpy.context.view_layer.update()
     pb = arm.pose.bones; Hm = arm.matrix_world @ pb['CC_Base_R_Hand'].matrix
-    H = Hm.translation; fing = (Hm.to_3x3() @ Vector((0, 1, 0))).normalized()
-    E = (arm.matrix_world @ pb['CC_Base_L_Eye'].head + arm.matrix_world @ pb['CC_Base_R_Eye'].head) / 2
-    C = H + fing * 0.10
-    n = (E - C).normalized(); up = Vector((0, 0, 1)); up = (up - n * up.dot(n)).normalized(); x = up.cross(n)
-    C = C + up * 0.035
-    R = Matrix((x, up, n)).transposed().to_4x4(); body.matrix_world = Matrix.Translation(C) @ R
+    # screen normal = palm side (hand -X), long axis = thumb direction (hand +Z); built as a proper rotation (the hand
+    #   matrix may be mirrored, which would mirror the phone and flip the camera locked to it)
+    R3 = Hm.to_3x3(); n = -(R3.col[0]).normalized(); up = R3.col[2].normalized(); up = (up - n * up.dot(n)).normalized()
+    x = up.cross(n)
+    C = Hm @ Vector((GRIP['px'], GRIP['py'], GRIP['pz']))
+    body.matrix_world = Matrix.Translation(C) @ Matrix((x, up, n)).transposed().to_4x4()
     cons = body.constraints.new('CHILD_OF'); cons.target = arm; cons.subtarget = 'CC_Base_R_Hand'
     cons.inverse_matrix = Hm.inverted()
     sc.frame_set(1)
@@ -89,9 +123,10 @@ def build_jake(out, P=None, face=True):
     try:
         import g_scene; g_scene.hide_under_clothes(ms)
     except Exception as e: print('hide_under_clothes skipped', e)
-    A, B, C = bz_jake_seq.seqs(P)
+    A, B, C, D = bz_jake_seq.seqs(P)
+    LEFT_ARM = lambda n: mixseq.ARMS(n) and (n.startswith('Left') or n.startswith('L'))
     LEGS = lambda n: any(k in n for k in ('UpLeg', 'Leg', 'Foot', 'Toe', 'HipJoint')) and 'Arm' not in n
-    seq = mixseq.MixSeq(mixseq.MixSeq(A, B, mixseq.ARMS), C, LEGS)
+    seq = mixseq.MixSeq(mixseq.MixSeq(mixseq.MixSeq(A, B, mixseq.ARMS), D, LEFT_ARM), C, LEGS)
     res = mocap.apply(arm, seq, start_frame=1, at=tuple(P['at']), heading=0.0)
     mocap.fix_floor(arm, res, tol=0.008); mocap.fix_floor(arm, res, tol=0.008)
     smooth_action(arm, 5)
@@ -117,8 +152,9 @@ def build_jake(out, P=None, face=True):
     for t, deg in ((0, 9), (2.2, 9), (3.3, 6), (3.7, 0), (7.75, 0), (7.95, 22), (8.5, 21), (8.7, 0), (9.45, 0), (9.65, 22), (10.2, 20), (10.4, 0),
                    (11.1, 3), (11.6, 3), (11.9, 0), (L.LAST / L.FPS, 0)):
         jb.rotation_quaternion = Euler((0, 0, math.radians(deg))).to_quaternion(); jb.keyframe_insert('rotation_quaternion', frame=fr(t))
+    phone_grip(arm)
     phone, scr = make_phone(arm, ms)
-    for t, v in ((0, False), (PHONE_ON - 0.01, False), (PHONE_ON, True)):
+    for t, v in ((0, False), (PHONE_ON - 0.01, False), (PHONE_ON, True), (PHONE_OFF - 0.01, True), (PHONE_OFF, False)):
         phone.hide_render = not v; scr.hide_render = not v; phone.hide_viewport = not v
         phone.keyframe_insert('hide_render', frame=fr(t)); scr.keyframe_insert('hide_render', frame=fr(t))
     out.update(phone=phone, screen=scr)

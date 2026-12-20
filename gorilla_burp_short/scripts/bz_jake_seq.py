@@ -39,4 +39,18 @@ def seqs(P=None):
             dur = (it['end'] - it['start']) / it['speed']
             it.update(clip='idle_still', start=0.5, end=0.5 + dur, speed=1.0)
         C.items.append(it)
-    return A, B, C
+    # v2: the phone is held in his RIGHT hand only - the left arm hangs relaxed (idle_still) while he watches it
+    # and while he is crouched (phone in his right hand on the ground) the left arm keeps the duck clip's own arms
+    #   so his left hand stays clear of the phone
+    D = mocap.Sequence(fps=FPS)
+    for i, it in enumerate(B.items):
+        it = dict(it)
+        if it['clip'] == 'pick_up_floor' and A.items[i]['clip'] == 'duck':
+            if P.get('larm', 'idle') == 'duck': it = dict(A.items[i])
+            else:
+                dur = (it['end'] - it['start']) / it['speed']; it.update(clip='idle_still', start=0.5, end=0.5 + dur, speed=1.0)
+        if it['clip'] == 'look_at_device':
+            dur = (it['end'] - it['start']) / it['speed']
+            it.update(clip='idle_still', start=0.5, end=0.5 + dur, speed=1.0)
+        D.items.append(it)
+    return A, B, C, D
