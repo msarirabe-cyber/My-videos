@@ -73,6 +73,8 @@ def camera(S):
     K.append((3.25, h6 + dr * 2.1 + Vector((0, 0, -0.1)), h6 + Vector((0, 0, -0.2))))
     # 3 "rather pull out your phone and watch this video": swings to over his right shoulder, then pushes into the screen
     p7 = php(4.45); hh = head(4.45); bk = (hh - p7); bk.z = 0; bk.normalize(); rt = Vector((bk.y, -bk.x, 0))
+    # swings round his right side at head height first (never over his head, never through him)
+    h7 = head(3.85); K.append((3.85, Vector((min((h7 - bk * 0.15 - rt * 1.25).x, 0.72), (h7 - bk * 0.15 - rt * 1.25).y, h7.z + 0.05)), h7 + Vector((0, 0, -0.35)) - bk * 0.15))
     K.append((4.45, hh + bk * 0.55 - rt * 0.32 + Vector((0, 0, 0.28)), p7))
     pu = lambda t: (sc.frame_set(fr(t)), (ph.matrix_world.to_3x3() @ Vector((0, 1, 0))).normalized())[1]
     scr = S['screen']
