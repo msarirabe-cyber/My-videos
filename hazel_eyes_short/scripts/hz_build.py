@@ -8,8 +8,9 @@ sys.path[:0] = [REPO + 'hazel_eyes_short/scripts', REPO + 'six_million_short/scr
                 REPO + 'one_in_a_million_short/scripts']
 import om_common as C, hz_scene as S, be_set, om_set, om_crowd as CR, hz_quality
 # Solo (blue_eyes, Dec 16): crowd heads thrown back laughing looked wrong -> no laugh clips in the crowd here
-CR.LIVELY = ['point', 'look_around', 'look_at_device', 'phone_answer', 'shrug_2', 'wave_hello', 'cheer', 'idle_standing',
-             'point', 'look_at_device']
+# and a calmer mix (fewer wide arm moves) so 1,380 people fit the square without touching
+CR.LIVELY = ['look_around', 'look_at_device', 'phone_answer', 'shrug_2', 'idle_standing', 'look_at_device', 'point',
+             'look_around']
 _lively = CR.lively                  # its pool default was bound when om_crowd loaded: route the default to the list above
 CR.lively = lambda arm, seed, frames, at=(0, 0), heading=0.0, pool=None, fps=24: _lively(arm, seed, frames, at, heading, pool or CR.LIVELY, fps)
 from mathutils import Vector
@@ -46,10 +47,11 @@ def build(W=1080, H=1920, SAMP=64):
         import sm_build
         protos = CR.animated_prototypes(S.LAST)
         x0, x1, y0, y1 = CROWD_BOX
-        pts = CR.spots(4000, x0, x1, y0, y1, spacing=0.60, keep_out=[], seed=23)
+        pts = CR.spots(6000, x0, x1, y0, y1, spacing=0.56, keep_out=[], seed=23)
         # more along the far end of the row (east), so the square reads full from above
         pts += CR.spots(400, 16.0, 20.0, -7.0, 2.5, spacing=0.62, keep_out=[(r[0], r[1], 0.9) for r in S.ROW], seed=24)
         random.Random(3).shuffle(pts)                 # fill evenly (not row by row) if the count is reached early
-        _, out['crowd'] = sm_build.fast_lively_crowd(protos, pts, seed=31, fixed=placed, n=CROWD_N, gap=0.13)
+        print('CROWD spots', len(pts), flush=True)
+        _, out['crowd'] = sm_build.fast_lively_crowd(protos, pts, seed=31, fixed=placed, n=CROWD_N, gap=0.10)
     print(f'BUILD {time.time() - t0:.1f}s  row {len(out["row"])} crowd {len(out["crowd"])}', flush=True)
     return out

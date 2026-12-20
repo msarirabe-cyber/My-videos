@@ -57,12 +57,16 @@ CALM = [(0.2, 3.3), (6.4, 8.2), (0.6, 3.1), (6.5, 8.1), (0.3, 3.3), (6.4, 8.2), 
 
 
 def calm_idle(total, seq=None, k0=0):
-    """a standing idle made only of the calm windows, chained with 0.5 s blends, at least `total` seconds long"""
+    """a standing idle made only of the calm windows, chained with 0.5 s blends, EXACTLY `total` seconds long (the last
+    window is cut short), so whatever follows it starts on time"""
     seq = seq or mocap.Sequence(fps=FPS); t = 0.0; i = 0
-    while t < total + 0.3:
+    while t < total - 1e-3:
         a, b = CALM[(i + k0) % len(CALM)]
-        seq.add('idle_standing', start=a, end=b, blend=0.0 if i == 0 else 0.5)
-        t += (b - a) - (0.0 if i == 0 else 0.5); i += 1
+        bl = 0.0 if i == 0 else 0.5
+        left = total - t + bl                       # clip seconds still needed (a blend overlaps the previous piece)
+        if b - a > left: b = a + max(left, 0.9)
+        seq.add('idle_standing', start=a, end=b, blend=bl)
+        t += (b - a) - bl; i += 1
     return seq, t
 
 

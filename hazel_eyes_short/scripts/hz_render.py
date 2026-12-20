@@ -23,7 +23,20 @@ from mathutils import Vector as V
 a = sys.argv[sys.argv.index('--') + 1:]
 F0, F1, OUT = int(a[0]), int(a[1]), a[2]
 W, H, SAMP = (int(a[3]), int(a[4]), int(a[5])) if len(a) > 5 else (1080, 1920, 64)
-X = BB.build(W, H, SAMP)
+def from_blend(path):
+    """re-key only the camera on a scene saved by an earlier run (SAVE=...): the people, crowd and set stay as built"""
+    bpy.ops.wm.open_mainfile(filepath=path)
+    sc_ = bpy.context.scene; ob = bpy.data.objects
+    for n in ('cam_roll', 'cam_tgt'):
+        if n in ob: bpy.data.objects.remove(ob[n], do_unlink=True)
+    cam_ = ob['cam']; cam_.constraints.clear(); cam_.animation_data_clear(); cam_.data.animation_data_clear()
+    sc_.camera = cam_
+    tarm = ob['nose_clip'].parent                     # the clip rides on the teen's head bone
+    return dict(sc=sc_, cam=cam_, woman=dict(arm=ob['Hazel']), phone=dict(phone=ob['hazel_phone']),
+                teen=dict(arm=tarm, clip=ob['nose_clip']))
+
+
+X = from_blend(os.environ['FROM_BLEND']) if os.environ.get('FROM_BLEND') else BB.build(W, H, SAMP)
 sc, cam = X['sc'], X['cam']
 T = S.T; AN = S.AN
 Z = V((0, 0, 1))
@@ -104,13 +117,13 @@ def keys():
     # DOWN behind her RIGHT shoulder (west; the teen stands at her left) into the phone: over-the-shoulder, then in
     # closer so the screen fills the frame on "subscribed" and the tap reads
     side = -1.0
-    def OS(t, k=1.0):           # over her right shoulder, behind and above it (she faces -Y, so behind = +Y)
-        p_ = PH(t); h_ = WHEAD(t) + V((side * 0.24, 0.16, 0.12))
-        return p_ + (h_ - p_) * k
-    k += [(i3 + 0.25, V((hx + side * 2.2, hy + 4.0, 6.5)), PH(i3 + 0.25), 32),
-          (sub[0] - 0.25, OS(sub[0] - 0.25, 1.0), PH(sub[0] - 0.25), 36),
-          (sub[0] + 0.12, OS(sub[0] + 0.12, 0.62), PH(sub[0] + 0.12), 36),
-          (ch[0] + 0.1, OS(ch[0] + 0.1, 0.55), PH(ch[0] + 0.1), 36)]
+    def OS(t, k=1.0):           # her own view from just above her head: the screen faces up toward her face
+        p_ = PH(t); b_ = WE(t) + V((side * 0.05, -0.05, 0.34))
+        return p_ + (b_ - p_) * k
+    k += [(i3 + 0.25, V((hx + side * 1.6, hy + 2.2, 4.0)), PH(i3 + 0.25), 32),
+          (sub[0] - 0.25, OS(sub[0] - 0.25, 1.15), PH(sub[0] - 0.25), 40),
+          (sub[0] + 0.12, OS(sub[0] + 0.12, 0.92), PH(sub[0] + 0.12), 50),
+          (ch[0] + 0.1, OS(ch[0] + 0.1, 0.88), PH(ch[0] + 0.1), 52)]
     # LIFT up off the phone, out past her right shoulder and in front of her, high over the town
     k += [(ch[1] + 0.12, WHEAD(ch[1]) + V((side * 0.9, -0.75, 0.75)), PH(ch[1] + 0.12), 34),
           (o3 + 0.15, V((hx + side * 3.0, hy - 7.0, 9.0)), V((hx, hy + 22.0, 11.0)), 30),
@@ -169,6 +182,7 @@ for f in range(1, S.LAST + 1):
     for (t0, r0), (t1, r1) in zip(RK, RK[1:]):
         if t0 <= t <= t1:
             u = (t - t0) / (t1 - t0); u = u * u * (3 - 2 * u); r = r0 + (r1 - r0) * u
+    r = max(-math.radians(35), min(math.radians(35), r))     # a gentle tilt toward upright, never a big spin
     rcam.rotation_euler = (0, 0, r); rcam.keyframe_insert('rotation_euler', index=2, frame=f)
 sc.camera = rcam
 print('KEYS', [(round(k_[0], 2), tuple(round(v, 2) for v in k_[1]), round(k_[3])) for k_ in K], flush=True)
