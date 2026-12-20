@@ -79,6 +79,44 @@ def ak_face(meshes, expr, frame=None, gain=RB_GAIN):
                 kb[m[k]].value = v
                 if frame is not None: kb[m[k]].keyframe_insert('value', frame=frame)
         rb_jaw(o.find_armature(), e.get('JawOpen', 0.0), frame)
+        rb_brows(o.find_armature(), e.get('BrowInnerUp', 0.0), e.get('BrowOuterUpLeft', 0.0), e.get('BrowOuterUpRight', 0.0),
+                 e.get('BrowDownLeft', 0.0), e.get('BrowDownRight', 0.0), frame)
+        rb_smile(o.find_armature(), e.get('MouthSmileLeft', 0.0), e.get('MouthSmileRight', 0.0),
+                 0.5 * (e.get('MouthUpperUpLeft', 0.0) + e.get('MouthUpperUpRight', 0.0)), frame)
+
+
+RB_SMILE = dict(corner_up=0.013, corner_out=0.0065, corner_back=0.005, lip_up=0.0045)   # metres at full smile (Solo: 'doesn't look like a smile')
+def rb_smile(arm, sl, sr, up, frame=None):
+    """Rocketbox smile shapes top out weak: the mouth-corner bones pull the corners up/out/back and the upper-lip
+    bones lift the lip so the upper teeth show. Offsets in the head's frame (they turn with the head)."""
+    if not arm or 'Bip01 LMouthCorner' not in arm.pose.bones: return
+    from mathutils import Vector
+    K = RB_SMILE
+    xl = arm.pose.bones['Bip01 LMouthCorner'].bone.head_local.x; sgn = 1 if xl > 0 else -1
+    moves = {'Bip01 LMouthCorner': (sgn * K['corner_out'] * sl, K['corner_back'] * sl, K['corner_up'] * sl),
+             'Bip01 RMouthCorner': (-sgn * K['corner_out'] * sr, K['corner_back'] * sr, K['corner_up'] * sr)}
+    lift = K['lip_up'] * max(up, 0.6 * max(sl, sr))
+    for n in ('Bip01 LUpperlip', 'Bip01 RUpperlip', 'Bip01 MUpperLip'): moves[n] = (0, 0.3 * K['corner_back'] * max(sl, sr), lift)
+    for n, d in moves.items():
+        pb = arm.pose.bones[n]; pb.location = pb.bone.matrix_local.to_3x3().inverted() @ Vector(d)
+        if frame is not None: pb.keyframe_insert('location', frame=frame)
+
+
+RB_BROW = dict(inner_up=0.009, outer_up=0.007, down=0.006, knit=0.003)      # metres at full value (Solo: 'also eyebrows')
+def rb_brows(arm, inner_up, outer_l, outer_r, down_l, down_r, frame=None):
+    """Rocketbox brow shapes are weak: the brow bones lift the inner/outer brows and pull them down and together"""
+    if not arm or 'Bip01 LInnerEyebrow' not in arm.pose.bones: return
+    from mathutils import Vector
+    K = RB_BROW
+    sgn = 1 if arm.pose.bones['Bip01 LInnerEyebrow'].bone.head_local.x > 0 else -1
+    moves = {'Bip01 LInnerEyebrow': (-sgn * K['knit'] * down_l, 0, K['inner_up'] * inner_up - K['down'] * down_l),
+             'Bip01 RInnerEyebrow': (sgn * K['knit'] * down_r, 0, K['inner_up'] * inner_up - K['down'] * down_r),
+             'Bip01 MMiddleEyebrow': (0, 0, 0.6 * K['inner_up'] * inner_up - 0.5 * K['down'] * (down_l + down_r) / 2),
+             'Bip01 LOuterEyebrow': (0, 0, K['outer_up'] * outer_l - 0.6 * K['down'] * down_l),
+             'Bip01 ROuterEyebrow': (0, 0, K['outer_up'] * outer_r - 0.6 * K['down'] * down_r)}
+    for n, d in moves.items():
+        pb = arm.pose.bones[n]; pb.location = pb.bone.matrix_local.to_3x3().inverted() @ Vector(d)
+        if frame is not None: pb.keyframe_insert('location', frame=frame)
 
 
 RB_JAW_DEG = 22.0   # Rocketbox: the JawOpen shape opens the lips only; the lower teeth + tongue ride the 'Bip01 MJaw' bone (+Z opens)
@@ -135,6 +173,24 @@ def keeper(v=0, name=None):
                                      skin=chars.SKINS[[3, 0][v % 2]], h=[1.80, 1.76][v % 2])
     r = rt_cast.teen('keeper%d' % v, name=name or 'Keeper%d' % v)
     root, arm, ms = r[:3]
+    mask = REPO + 'bokito_video/textures/teen_brow_mask.png'     # bk_teen_brows.py: the model has no eyebrows
+    if os.path.exists(mask):
+        for o in ms:
+            if o.type != 'MESH' or not o.name.startswith('AvatarHead'): continue
+            for sl in o.material_slots:
+                m = sl.material
+                if not m or not m.use_nodes: continue
+                nt = m.node_tree; bs = next((n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'), None)
+                if not bs or not bs.inputs['Base Color'].links: continue
+                src = bs.inputs['Base Color'].links[0].from_socket
+                mt = nt.nodes.new('ShaderNodeTexImage'); mt.image = bpy.data.images.load(mask, check_existing=True)
+                mt.image.colorspace_settings.name = 'Non-Color'
+                uvn = next((n for n in nt.nodes if n.type == 'TEX_IMAGE' and n is not mt), None)
+                if uvn and uvn.inputs['Vector'].links: nt.links.new(uvn.inputs['Vector'].links[0].from_socket, mt.inputs['Vector'])
+                mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'
+                nt.links.new(mt.outputs['Color'], mx.inputs['Factor']); nt.links.new(src, mx.inputs[6])
+                mx.inputs[7].default_value = (0.03, 0.019, 0.012, 1)
+                nt.links.new(mx.outputs[2], bs.inputs['Base Color'])
     return dict(arm=arm, ms=[o for o in ms if o.type == 'MESH'], face=ak_face, kind='teen')
 
 

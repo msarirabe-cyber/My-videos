@@ -48,12 +48,39 @@ def animate(g, seq, at=(0.0, 0.0), heading=0.0, hold=None, reach=0.40, down=0.15
     return res
 
 
-def force_plant(T, M, hips, lp, hw, floor=0.0, fwd_m=0.16, out_m=0.06):
+def lean_chest(T, M, hips, ang):
+    """rotate the chest (Spine and everything above it) forward by ang[F] radians about the body's side axis"""
+    P = mocap.target_fk(T, M, hips)
+    isp = T.map['Spine']; sub = [i for i in T.order if i == isp or any(a == isp for a in BZ._anc(T, i))]
+    ih = T.map['Hips']
+    side = np.einsum('fij,j->fi', M[:, ih] @ T.R[ih].T, np.array([1.0, 0, 0])); side[:, 2] = 0
+    side /= np.linalg.norm(side, axis=1, keepdims=True) + 1e-9
+    R = BZ._rodrigues(side, ang); M2 = M.copy(); M2[:, sub] = np.einsum('fij,fbjk->fbik', R, M[:, sub])
+    return M2
+
+
+def force_plant(T, M, hips, lp, hw, floor=0.0, fwd_m=0.16, out_m=0.06, passes=4):
+    """plant(); where an arm can't reach the floor, the chest leans forward a little more and it is tried again"""
+    w = np.clip((np.asarray(hw, float) - 0.5) * 2, 0, 1)
+    M0 = M; extra = np.zeros(len(M)); sgn = 1.0
+    for it in range(passes):
+        Mi = lean_chest(T, M0, hips, extra * sgn) if extra.any() else M0
+        Mo, short = _plant(T, Mi, hips, lp, w, floor, fwd_m, out_m)
+        if it == 0 and short.max() > 0.01:
+            # which way is 'forward'? try a small lean and keep the sign that lowers the shoulders
+            P0 = mocap.target_fk(T, M0, hips); P1 = mocap.target_fk(T, lean_chest(T, M0, hips, np.full(len(M), 0.1)), hips)
+            ish = T.map['LeftArm']; sgn = 1.0 if (P1[:, ish, 2] < P0[:, ish, 2]).mean() > 0.5 else -1.0
+        if short.max() < 0.01: break
+        extra = np.clip(extra + mocap.smooth(short, 2.0) * 1.6 * w, 0, math.radians(35))
+    print('FORCE_PLANT extra chest lean max %.1f deg, shortfall left %.3f m' % (math.degrees(extra.max()), short.max()), flush=True)
+    return Mo
+
+
+def _plant(T, M, hips, lp, w, floor, fwd_m, out_m):
     """in crouched holds (hw > 0.5) both arms hang straight down to the floor and the knuckles rest ON it, fixed in
     place: the hand goes to (under the shoulder + a little forward/out, at the height that puts its lowest knuckle on
     the floor). Two-bone arm IK; the weight eases in/out."""
     P = mocap.target_fk(T, M, hips); n = len(M)
-    w = np.clip((np.asarray(hw, float) - 0.5) * 2, 0, 1)
     ihd, ihp = T.map['Head'], T.map['Hips']
     fwd = P[:, ihd] - P[:, ihp]; fwd[:, 2] = 0; fwd /= np.linalg.norm(fwd, axis=1, keepdims=True) + 1e-9
     for side in ('Left', 'Right'):
@@ -78,5 +105,10 @@ def force_plant(T, M, hips, lp, hw, floor=0.0, fwd_m=0.16, out_m=0.06):
         M = mocap.arm_ik(T, M, hips, side, tgt, P)
         P = mocap.target_fk(T, M, hips)
     after = np.stack([BZ.lowest(T, M, P, lp[s_])[:, 2] for s_ in ('Left', 'Right')], 1) - floor
-    print('FORCE_PLANT fists in holds: max %.3f / min %.3f m above floor' % ((after[w > 0.99].max(), after[w > 0.99].min()) if (w > 0.99).any() else (-1, -1)), flush=True)
-    return M
+    short = np.where(w > 0.5, after.max(1), 0.0)
+    for k_, s_ in enumerate(('Left', 'Right')):
+        ia_, ih_ = T.map[s_ + 'Arm'], T.map[s_ + 'Hand']
+        L1 = np.linalg.norm(P[:, T.map[s_ + 'ForeArm']] - P[:, ia_], axis=1); L2 = np.linalg.norm(P[:, ih_] - P[:, T.map[s_ + 'ForeArm']], axis=1)
+        print('  %s: fist max %.3f, shoulder z %.2f, arm len %.2f, shoulder-to-floor %.2f' % (s_, after[:, k_].max(), P[:, ia_, 2].mean(), (L1 + L2).mean(), (P[:, ia_, 2] - floor).mean()), flush=True)
+    print('PLANT pass: fists in holds max %.3f / min %.3f m above floor' % (short.max(), after[w > 0.5].min() if (w > 0.5).any() else -1), flush=True)
+    return M, np.clip(short, 0, None)

@@ -65,8 +65,13 @@ def targets(c):
     return out, missing
 
 
+BROWS = ('browDownLeft', 'browDownRight', 'browInnerUp', 'browOuterUpLeft', 'browOuterUpRight')
+DEFAULT_GAIN = {'rb': {n: 1.8 for n in BROWS}, 'teen': {n: 3.0 for n in BROWS}, 'cc': {n: 1.6 for n in BROWS}}
+
+
 def apply(c, cap_json, frame0, src_t0=0.0, src_t1=None, gain=1.0, smooth=1.0, neutral=None, eyes=False, fps=None,
           per_shape_gain=None):
+    psg = dict(DEFAULT_GAIN.get(c['kind'], {})); psg.update(per_shape_gain or {}); per_shape_gain = psg
     d = json.load(open(cap_json)); F = [f for f in d['frames']]
     sfps = d.get('fps', 30.0); fps = fps or bpy.context.scene.render.fps
     t = np.array([f['t'] for f in F]); ok = np.array([f['ok'] for f in F])
@@ -101,13 +106,20 @@ def apply(c, cap_json, frame0, src_t0=0.0, src_t1=None, gain=1.0, smooth=1.0, ne
         for j, n in enumerate(ARKIT):
             if n in EYE and not eyes: continue
             g = gain * (per_shape_gain or {}).get(n, 1.0)
-            v = float(min(1.0, row[j] * (1.0 if n.startswith('eyeBlink') else g)))
+            cap = 1.9 if (c['kind'] == 'teen' and n in BROWS) else 1.0      # teen-boy brows are faint: extrapolate past 1
+            v = float(min(cap, row[j] * (1.0 if n.startswith('eyeBlink') else g)))
             for o, key, f in tg[n]:
                 if o == 'JAW': jdeg += v * f; continue
                 acc[(o.name, key)] = acc.get((o.name, key), 0.0) + v * f
         for (on, key), v in acc.items():
             kb = bpy.data.objects[on].data.shape_keys.key_blocks[key]
-            kb.value = min(1.0, v); kb.keyframe_insert('value', frame=fr)
+            if v > 1.0 and kb.slider_max < 2.0: kb.slider_max = 2.0
+            kb.value = min(kb.slider_max, v); kb.keyframe_insert('value', frame=fr)
+        if c['kind'] == 'rb':
+            import bk_cast
+            g_ = lambda n: float(min(1.0, Wf[k, ARKIT.index(n)] * gain * (per_shape_gain or {}).get(n, 1.0)))
+            bk_cast.rb_brows(c['arm'], g_('browInnerUp'), g_('browOuterUpLeft'), g_('browOuterUpRight'), g_('browDownLeft'), g_('browDownRight'), fr)
+            bk_cast.rb_smile(c['arm'], g_('mouthSmileLeft'), g_('mouthSmileRight'), 0.5 * (g_('mouthUpperUpLeft') + g_('mouthUpperUpRight')), fr)
         if jaw and jaw_deg_per:
             jv = float(min(1.0, Wf[k, ARKIT.index('jawOpen')] * gain * (per_shape_gain or {}).get('jawOpen', 1.0)))
             jaw.rotation_euler = (0, 0, math.radians(jaw_deg_per * jv)); jaw.keyframe_insert('rotation_euler', frame=fr)

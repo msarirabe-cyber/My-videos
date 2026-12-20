@@ -26,7 +26,8 @@ def frames():
     while True:
         ok, im = cap.read()
         if not ok: break
-        yield i / vf, im, None; i += 1
+        ms = cap.get(cv2.CAP_PROP_POS_MSEC)          # real presentation time (phone clips are often variable frame rate)
+        yield (ms / 1000.0 if ms and ms > 0 else i / vf), im, None; i += 1
 
 res = []
 for t, im, name in frames():
