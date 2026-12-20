@@ -1,0 +1,24 @@
+# Bokito video - plan (16:9 1920x1080, 30 fps, one continuous camera, brisk leaning slow)
+Voice: /mnt/project-files/bokito_video/voice_final.mp3 (104.04 s; last line re-recorded by Solo; recogniser hears
+"...killed her? He was still her sweetheart." without "To her,"). Word times: voice_final_words.json (pocketsphinx
+forced alignment). Video ends ~105.5 s (voice ends 1.5 s before, last image still moving).
+
+| # | time (s) | voice | PURPOSE / what is on screen | camera move |
+|---|---|---|---|---|
+| 1 | 0.0-6.4 | In 1996 a baby gorilla was born at the Berlin Zoo. His name was Bokito. | frame 0 close on the baby's face in straw (moving); pull back to the Berlin indoor enclosure, mother beside him ("Berlin Zoo" 3.2-4.0); push back to the baby on "Bokito" 5.3 | pull back -> push in |
+| 2 | 6.4-14.3 | Four months later... saw him for the first time. And she fell in love. Literally. | drift sideways to the glass: Yvonne standing at it, staring ("Yvonne" 8.7); push in on her face; "fell in love" 12.3: hearts pop into her eyes + smile; "Literally" 13.6 hearts hold | lateral slide -> slow push-in |
+| 3 | 14.3-24.9 | She started collecting photos... so did her love. | glide down into an album on a table: it opens by itself 14.7, pages flip: baby photo ("photos" 15.6), a phone/video frame ("videos" 17.2), photos grow tiny baby -> huge silverback (19.4-22.0), the subscribe button in each photo grows with him; "her love" 24.4: hearts rise off the page | dive -> top-down creep over pages |
+| 4 | 24.9-31.2 | In 2005, Bokito was moved to another zoo, in Rotterdam. So Yvonne followed him there. | the last photo fills the frame -> rise to top-down over a road: truck with the crate ("moved" 27.2, "Rotterdam" 28.5); "Yvonne followed" 29.9: camera turns around and looks back through her windshield: Yvonne driving, behind the truck | crane up -> turn-around |
+| 5 | 31.2-44.6 | Four times a week... press her hand flat against the glass... stare... smile. | Rotterdam path, Yvonne and her husband at the window ("husband" 34.7); "press her hand" 38.6 macro on her flat hand on the glass; rise to her eyes "stare" 41.3; through the glass to Bokito behind it staring back "eyes" 42.7; "smile" 43.9 back to her smile | push -> rise -> through-glass -> reveal |
+| 6 | 44.6-47.6 | She was convinced they shared a special bond. | dream bubble: the two stare at each other through the glass, hearts streaming out between them (no hand holding) | slow creep |
+| 7 | 47.6-54.4 | But she didn't know... showing your teeth isn't love. It's a challenge. | bubble pops; over Bokito's shoulder: Yvonne grins with teeth ("teeth" 51.8); his brow drops / glare (body tenses, head drops) and one chest beat on "challenge" 53.6 | over-shoulder push |
+| 8 | 54.4-61.4 | The zookeepers saw... warned her... She ignored them. | a keeper walks up, waves her back from the glass, points at the eyes ("warned" 56.6); she turns back to the glass and smiles again ("ignored" 60.7) | slide to keeper -> back to her |
+| 9 | 61.4-70.7 | Then came May 18, 2007. ... turned to walk away. Behind them... a loud splash. | the couple walk away along the path ("turned" 66.9), camera follows in front, low; "splash" 69.8 a splash behind them, camera swings to the moat | front retreat -> whip-follow |
+| 10 | 70.7-76.9 | Bokito had leaped across the moat... ran past every other visitor, straight for her. | Bokito climbs out of the moat ("leaped" 71.6, "moat" 72.4), charges on all fours past screaming visitors ("visitor" 75.4), camera runs low beside him; "her" 76.5 he reaches her | side tracking |
+| 11 | 76.9-89.6 | He grabbed her. He dragged her... bit her again and again... wounds... crushed hand. | NON-GRAPHIC: he grabs her arm ("grabbed" 77.3), pulls her along the grass ("dragged" 78.3) seen wide / partly hidden by a bench; "bit" 80.1: white flash, cut away to the screaming crowd; keepers rush in ("keepers" 82.8), he goes back inside; camera pulls up and away to a high wide view over the zoo while the injuries are listed | follow -> crane-up |
+| 12 | 89.6-100.1 | But here's the strange part... hospital bed... reporters... he smiled back... darling. | pass through a window into the hospital room: Yvonne bandaged in bed (arm in a cast), reporters with microphones ("reporters" 95.0); she smiles ("smiled" 97.1); camera drifts to the framed photo of Bokito on the bedside table ("darling" 99.4) | through-window -> drift |
+| 13 | 100.1-105.5 | The gorilla who nearly killed her? He was still her sweetheart. | slow push into the photo, which becomes Bokito behind his glass, still staring ("sweetheart" 103.2); still creeping at the end | slow push-in (ending) |
+
+Set modules (helpers, HELPERS.md): zoo_berlin, zoo_rotterdam, road_truck, hospital, album, effects.
+Main scene (me): bk_cast (cast), bk_gorilla (gorilla mocap), bk_scene (layout per beat, all sets in one scene, collections
+hidden outside their beats), bk_camera (keys per beat), stills.

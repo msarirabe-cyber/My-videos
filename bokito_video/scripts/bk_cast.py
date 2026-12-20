@@ -78,6 +78,14 @@ def ak_face(meshes, expr, frame=None, gain=RB_GAIN):
             if k in m:
                 kb[m[k]].value = v
                 if frame is not None: kb[m[k]].keyframe_insert('value', frame=frame)
+        rb_jaw(o.find_armature(), e.get('JawOpen', 0.0), frame)
+
+
+RB_JAW_DEG = 22.0   # Rocketbox: the JawOpen shape opens the lips only; the lower teeth + tongue ride the 'Bip01 MJaw' bone (+Z opens)
+def rb_jaw(arm, v, frame=None):
+    if not arm or 'Bip01 MJaw' not in arm.pose.bones: return
+    jb = arm.pose.bones['Bip01 MJaw']; jb.rotation_mode = 'XYZ'; jb.rotation_euler = (0, 0, math.radians(RB_JAW_DEG * v))
+    if frame is not None: jb.keyframe_insert('rotation_euler', frame=frame)
 
 
 CC_GAIN = 1.8       # Jake's CC shapes read weaker than their numbers (gorilla_burp used 0.6-0.9)
@@ -124,7 +132,7 @@ KEEPER = (0.30, 0.27, 0.16)     # khaki shirt
 def keeper(v=0, name=None):
     import rt_cast, chars
     rt_cast.TEEN['keeper%d' % v] = dict(top=KEEPER, bottom=(0.09, 0.11, 0.06), hair=[(0.05, 0.03, 0.018), (0.012, 0.01, 0.009)][v % 2],
-                                     skin=chars.SKINS[[0, 3][v % 2]], h=[1.80, 1.76][v % 2])
+                                     skin=chars.SKINS[[3, 0][v % 2]], h=[1.80, 1.76][v % 2])
     r = rt_cast.teen('keeper%d' % v, name=name or 'Keeper%d' % v)
     root, arm, ms = r[:3]
     return dict(arm=arm, ms=[o for o in ms if o.type == 'MESH'], face=ak_face, kind='teen')

@@ -25,17 +25,16 @@ arm, ms = c['arm'], c['ms']
 seq = mocap.Sequence(fps=FPS)
 if c['kind'] == 'gorilla': seq.add('ape_crouch', start=1.0, end=4.0)
 else: seq.add('idle_still', start=1.0, end=4.0)
-res = mocap.apply(arm, seq, start_frame=1, at=(0, 0), heading=0.0)
-mocap.fix_floor(arm, res, tol=0.004)
 if c['kind'] == 'gorilla':
-    act = arm.animation_data.action
-    for fc in list(act.fcurves):
-        if any(fc.data_path.startswith('pose.bones["mixamorig:%s"]' % n) for n in ('Neck', 'Head')) and 'rotation' in fc.data_path:
-            act.fcurves.remove(fc)
+    import bk_gorilla
+    res = bk_gorilla.animate(c, seq, at=(0, 0), heading=0.0, fps=FPS, down=float(os.environ.get('GDOWN', 0.35)), reach=float(os.environ.get('GREACH', 0.5)))
+else:
+    res = mocap.apply(arm, seq, start_frame=1, at=(0, 0), heading=0.0)
+    mocap.fix_floor(arm, res, tol=0.004)
 F = 40
 act = arm.animation_data.action
 for fc in list(act.fcurves):
-    if 'JawRoot' in fc.data_path: act.fcurves.remove(fc)
+    if 'JawRoot' in fc.data_path or 'MJaw' in fc.data_path: act.fcurves.remove(fc)
 sc.frame_set(F)
 
 def level_head(arm, f, keep_pitch=0.0):
@@ -112,13 +111,13 @@ if c['kind'] == 'gorilla':
     fy = min(p.y for p in band); front = [p for p in band if p.y < fy + 0.06 * H]
     tgt = Vector((sum(p.x for p in front) / len(front), fy + 0.05 * H, sum(p.z for p in front) / len(front) + 0.04 * H))
     print('GORILLA face', tgt, flush=True)
-    for name, deg in (('neutral', 0), ('jaw_half', 14), ('roar', 28)):
+    for name, deg in (('neutral', 0), ('jaw_half', 20), ('roar', 40)):
         arm.pose.bones['Jaw'].rotation_mode = 'XYZ'; arm.pose.bones['Jaw'].rotation_euler = (math.radians(deg), 0, 0)
         if arm.animation_data and arm.animation_data.action:
             for fc in list(arm.animation_data.action.fcurves):
                 if 'Jaw' in fc.data_path: arm.animation_data.action.fcurves.remove(fc)
         bpy.context.view_layer.update()
-        shoot(os.path.join(exd, f'{name}.png'), tgt + Vector((-0.3 * H, -1.3 * H, 0.05 * H)), tgt, 85, 900, 900)
+        shoot(os.path.join(exd, f'{name}.png'), tgt + Vector((-0.25 * H, -1.3 * H, -0.3 * H)), tgt, 85, 900, 900)
 else:
     hb = next(b for b in arm.pose.bones if b.name.endswith('Head') or b.name == 'Head')
     hp = arm.matrix_world @ hb.head
