@@ -88,3 +88,6 @@ ape_display,55_26,animal,monkey (human subject),"ape pantomime: hunched 0-3 s, t
 ape_hunch,55_08,animal,monkey (human subject),"ape pantomime: hunched ape stance, arms hanging, weight shifting; scratches head with right hand ~4.5-5.5 s (added for gorilla_short)"
 ape_squat,55_24,animal,various animals (human subject),"low squat on the haunches, one arm reaching/resting; first 12 s (added for gorilla_short)"
 pick_up_floor,115_06,carry,"Picking box up; bending knees","real deep squat on flat feet, knees bent, hands reach down to the floor ~0.6-1.1 s (added for gorilla_short burp crouch)"
+bear_walk,54_02,animal,bear (human subject),"bear pantomime walking on all fours in a small circle; clean loop 13.8-17.67 s (loop back to 15.33); avoid 12.8-13.6 (arm raised). Used with a path warp (bz_gorillas.py) for a gorilla knuckle-walk (added for gorilla_burp_short)"
+ape_crouch,55_28,animal,monkey (human subject),"ape pantomime: deep hunched crouch, torso ~65 deg forward, both arms hanging to the ground, almost still (breathing) 0-8 s; rises out of it 8-9 s (added for gorilla_burp_short)"
+getup_back,140_09,fall,Get Up From Ground Laying on Back,"lying on back 0-1.4 s, sits straight up 1.4-2.4, crouch 2.4-4.2, standing 4.7 (added for gorilla_burp_short)"
