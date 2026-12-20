@@ -186,15 +186,18 @@ def build():
             tex.image = bpy.data.images.load(img, check_existing=True)
             bs = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'); nt.links.new(tex.outputs['Color'], bs.inputs['Base Color'])
     # --- camera (one continuous move; dissolve in from seg D's high wide view)
-    yf = Vector((-1.45, 1.33, 1.22)); ph = H['bedside_table_top'] + Vector((0, 0, 0.11))
+    sc.frame_set(fr(97.2)); bpy.context.view_layer.update()
+    hb = next(b for b in y['arm'].pose.bones if b.name.split(':')[-1] == 'Head')
+    yf = y['arm'].matrix_world @ hb.head + Vector((0, 0, 0.07)); print('SEG_E face', tuple(round(v, 2) for v in yf), flush=True)
+    ph = H['bedside_table_top'] + Vector((0, 0, 0.11))
     keys = [
         (89.6, (-8.6, -2.6, 3.2), (-1.4, 0.6, 1.0), 26),
         (91.4, (-5.3, -0.55, 1.78), (-1.4, 0.9, 1.0), 28, 'eio'),     # nearing the window, pane centre
         (92.6, (-3.4, -0.9, 1.62), (-1.45, 1.1, 1.05), 28, 'lin'),     # through the glass ("hospital" 92.0)
         (94.6, (-2.95, -2.05, 1.72), (-0.95, 0.25, 1.15), 24, 'eio'),  # reporters by the bed ("reporters" 95.0)
         (96.0, (-2.75, -1.75, 1.66), (-1.05, 0.45, 1.15), 24, 'lin'),  # creep
-        (97.2, (-0.95, 0.30, 1.42), yf, 45, 'eo'),                      # her smile ("smiled" 97.1)
-        (98.6, (-1.0, 0.42, 1.38), yf, 50, 'lin'),                      # creep in
+        (97.2, tuple(yf + Vector((0.62, -0.78, 0.12))), yf, 45, 'eo'),  # her smile ("smiled" 97.1)
+        (98.6, tuple(yf + Vector((0.52, -0.66, 0.10))), yf, 50, 'lin'), # creep in
         (99.5, (-1.75, 0.95, 0.98), ph, 50, 'eo'),                      # the photo ("darling" 99.4)
         (100.6, (-2.03, 1.48, 0.74), ph, 50, 'eio'),                    # push: the photo fills the frame
     ]
@@ -229,8 +232,10 @@ def build_end():
     cam = bk_cam.build(keys, FPS, fr(T_END), fr(T1)); sc.camera = cam
     # the sun comes from behind the island: a big soft fill from the visitors' side so his face reads (as daylight
     # bouncing off the pale path would)
-    L = bpy.data.lights.new('end_fill', 'AREA'); L.energy = float(os.environ.get('END_FILL', 900)); L.size = 3.0; L.color = (1.0, 0.97, 0.92)
+    L = bpy.data.lights.new('end_fill', 'AREA'); L.energy = float(os.environ.get('END_FILL', 260)); L.size = 3.0; L.color = (1.0, 0.97, 0.92)
     lo = bpy.data.objects.new('end_fill', L); sc.collection.objects.link(lo)
+    lo.visible_glossy = False; lo.visible_camera = False; lo.visible_transmission = False
+    import g_gorilla; g_gorilla.key_jaw(g['arm'], [(0, float(os.environ.get('END_JAW', -4))), (30, float(os.environ.get('END_JAW', -4)))])
     lo.location = face + Vector((0.8, -3.6, 1.4)); lo.rotation_euler = (face - lo.location).to_track_quat('-Z', 'Y').to_euler()
     print('END face', tuple(round(x, 2) for x in face), flush=True)
     return dict(Z=Z, g=g, cam=cam, keys=keys, face=face)
@@ -254,7 +259,7 @@ def face_fill(cam):
 if __name__ == '__main__':
     a = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else ['stills']
     mode = a[0]
-    if mode == 'photo':
+    if mode in ('photo', 'frames_end'):
         S = None
     else:
         S = build(); sc = bpy.context.scene
@@ -265,14 +270,26 @@ if __name__ == '__main__':
         S = build_end(); sc = bpy.context.scene; render_setup((1080, 1350), 96)
         sc.frame_set(fr(T_END)); sc.render.filepath = OUT + 'stills/segE_photo_bokito_glass.png'; bpy.ops.render.render(write_still=True)
         sys.stdout.flush(); os._exit(0)
+    if mode == 'frames_end':
+        S = build_end(); sc = bpy.context.scene; render_setup((rx, ry), int(os.environ.get('SAMPLES', 64)))
+        f0, f1, od = int(a[1]), int(a[2]), a[3]; os.makedirs(od, exist_ok=True)
+        for f in range(f0, f1 + 1):
+            p = os.path.join(od, '%05d.png' % f)
+            if os.path.exists(p): continue
+            sc.frame_set(f); sc.render.filepath = p; bpy.ops.render.render(write_still=True)
+        sys.stdout.flush(); os._exit(0)
     if mode == 'stills':
         os.makedirs(OUT + 'stills', exist_ok=True)
         from PIL import Image
-        for t, what in ((90.6, 'window'), (95.0, 'reporters'), (97.3, 'smile'), (99.5, 'photo_frame')):
-            sc.frame_set(fr(t)); p = OUT + 'stills/segE_%05.1fs_%s.png' % (t, what)
+        def shoot(t, what):
+            sc = bpy.context.scene; sc.frame_set(fr(t)); p = OUT + 'stills/segE_%05.1fs_%s.png' % (t, what)
             sc.render.filepath = p; bpy.ops.render.render(write_still=True)
             Image.open(p).convert('RGB').save(OUT + 'wip/segE_%05.1fs_%s.jpg' % (t, what), quality=88)
             print('STILL', p, flush=True)
+        for t, what in ((90.6, 'window'), (95.0, 'reporters'), (97.3, 'smile'), (99.5, 'photo_frame'), (100.5, 'photo_fills')):
+            shoot(t, what)
+        S2 = build_end(); render_setup((rx, ry), int(os.environ.get('SAMPLES', 64)))
+        shoot(103.2, 'bokito_behind_glass_end')
     elif mode == 'debug':
         sc.frame_set(fr(95.5)); cam = S['cam']; cam.animation_data_clear(); cam.constraints.clear()
         for nm, loc, tgt, lens in (('reps', (-0.55, 1.75, 1.55), (-0.85, -0.3, 1.1), 26), ('face', (-0.75, 0.2, 1.35), (-1.45, 1.33, 1.2), 40)):

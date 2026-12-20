@@ -87,3 +87,9 @@ Commit your script to a local branch `claude/bokito-seg-<x>`, then copy the scri
 and a short `seg_<X>.md` (what's where, what each still shows, what is NOT right yet, plainly, render seconds per still)
 to `/mnt/project-files/bokito_video/seg_<x>/`. Report to the coordinator: "done seg<X>", the still names, and what's
 not fixed. STOP at the stills: no full frame renders until the main thread says so.
+
+## Frame ranges for the final (added): your `frames` mode must render these exact video frames
+A 1-433, B 427-940, C 934-1843, D 1844-2692 (E 2686-3022 and E2 3016-3166 are the main thread's).
+The 7 frames shared at A/B, B/C and D/E are cross-dissolved, so your scene must still look right for those 3 extra
+frames past your start/end (just hold your first/last camera move a little longer). C ends and D starts as one shot.
+Output to `/mnt/project-files/bokito_video/frames/<X>/NNNNN.png` (render helpers do this from RENDER.md).
