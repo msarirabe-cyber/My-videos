@@ -16,3 +16,22 @@ the scene is fully built and every texture is packed into final_scene.blend. Do 
    time, no background tasks); it takes a while (~40-60 s per frame).
 4. When it finishes it writes build/DONE_K. Then report "done K" with your frame count and seconds per frame.
 If anything fails (missing file, crash), report the exact error instead of working around it.
+
+
+## After your share is done (added later)
+I re-rendered part of the opening after a camera fix, so a few frames are missing again. Once `render_part.py` prints
+ALL DONE and you have written DONE_K, run this once (same K), then report "done K" as before:
+
+    /tmp/bv/bin/python /mnt/project-files/gorilla_burp_short/build/render_any.py K 3
+
+It renders any frame still missing (claiming each with a .lock file so we never double up) and writes build/DONE_ANY_K.
+
+
+## Camera fixed again (please switch now)
+build/final_scene.blend changed again (camera move off the phone at 6.8-8 s). render_part.py keeps the old scene in
+memory, so please stop it now (Ctrl-C or kill the process) and run instead, same K:
+
+    /tmp/bv/bin/python /mnt/project-files/gorilla_burp_short/build/render_any.py K 3
+
+It loads the new scene, renders every missing frame of your share first, then helps with any other missing frames.
+Report "switched K" when it is running, and "done K" when it prints ALL DONE.

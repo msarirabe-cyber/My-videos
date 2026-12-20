@@ -84,6 +84,8 @@ def camera(S):
     for t in (5.5, 5.8, 6.1, 6.4, 6.8):
         c0 = scp(t) + pu(t) * 0.02; K.append((t, c0 + phn(t) * 0.155, c0))
     # pulls back up and away over the top of the phone as he starts to crouch
+    # NOTE: the final render's move off the phone (6.8-8 s) was rebuilt by scripts/bz_camfix3.py on the saved scene
+    #   (past his left cheek, then round in front of him as he crouches); run bz_camfix3.py after a rebuild.
     c1 = scp(7.2); K.append((7.2, c1 + phn(7.2) * 0.5 + pu(7.2) * 0.3, c1))
     # 4 "...crouch down and make a burping sound": pulls back out of the screen as he crouches: low, in front of his
     #   face (slightly to the side), his burping face and the phone; G3 watching far behind him
