@@ -101,14 +101,16 @@ def keys():
     # CRANE straight up and back to a high view of the full square, "1 in 1,400" rises by her
     k += [(o2 + 0.25, V((hx - 2.0, hy - 6.0, 11.0)), V((hx + 0.5, hy + 6.0, 0.5)), 30),
           (hu_[1] + 0.15, V((hx - 2.6, hy - 12.0, 21.0)), V((hx + 0.8, hy + 9.0, 0.5)), 30)]
-    # DOWN behind her shoulder into the phone; on the screen by "subscribed", the tap inside it
-    whd = WHEAD(sub[0]); pv = PV(sub[0] - 0.05, 0.30, 0.10)
-    side = 1.0 if (pv - whd).x > 0 else -1.0
-    if side > 0: side = -1.0           # always over her RIGHT shoulder (west): the teen stands at her left
+    # DOWN behind her RIGHT shoulder (west; the teen stands at her left) into the phone: over-the-shoulder, then in
+    # closer so the screen fills the frame on "subscribed" and the tap reads
+    side = -1.0
+    def OS(t, k=1.0):           # over her right shoulder, behind and above it (she faces -Y, so behind = +Y)
+        p_ = PH(t); h_ = WHEAD(t) + V((side * 0.24, 0.16, 0.12))
+        return p_ + (h_ - p_) * k
     k += [(i3 + 0.25, V((hx + side * 2.2, hy + 4.0, 6.5)), PH(i3 + 0.25), 32),
-          (sub[0] - 0.25, whd + V((side * 0.70, 0.75, 0.55)), PH(sub[0] - 0.25), 34),
-          (sub[0] + 0.12, PV(sub[0] + 0.12, 0.30, 0.10), PH(sub[0] + 0.12), 32),
-          (ch[0] + 0.1, PV(ch[0] + 0.1, 0.26, 0.08), PH(ch[0] + 0.1), 32)]
+          (sub[0] - 0.25, OS(sub[0] - 0.25, 1.0), PH(sub[0] - 0.25), 36),
+          (sub[0] + 0.12, OS(sub[0] + 0.12, 0.62), PH(sub[0] + 0.12), 36),
+          (ch[0] + 0.1, OS(ch[0] + 0.1, 0.55), PH(ch[0] + 0.1), 36)]
     # LIFT up off the phone, out past her right shoulder and in front of her, high over the town
     k += [(ch[1] + 0.12, WHEAD(ch[1]) + V((side * 0.9, -0.75, 0.75)), PH(ch[1] + 0.12), 34),
           (o3 + 0.15, V((hx + side * 3.0, hy - 7.0, 9.0)), V((hx, hy + 22.0, 11.0)), 30),
@@ -198,6 +200,7 @@ if os.environ.get('XPOS'):
     xp = {f: xpos(f) for f in range(T(AN['not_'][0]) - 1, S.LAST + 1)}
     json.dump(xp, open(os.environ['XPOS'], 'w')); print('XPOS saved', flush=True)
 if os.environ.get('SAVE'):
+    if os.environ.get('CAMCHECK', '1') != '0': cam_check()
     sc.frame_set(1)
     if os.environ.get('PACK'):
         try: bpy.ops.file.pack_all()

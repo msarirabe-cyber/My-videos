@@ -71,8 +71,9 @@ def woman():
     import hz_cast, om_fix
     rig, body = hz_cast.load_woman(height=1.68, name='Hazel')
     tu = TAP - 1.55                                  # the phone comes up 1.55 s before the tap
-    A, ta = calm_idle(tu); Lg, tl = calm_idle(END + 0.5)      # legs: calm standing all through
+    A, ta = calm_idle(tu); Lg, tl = calm_idle(tu)
     A.add('look_at_device', start=0.0, end=8.2, blend=0.6, hold=4.0)
+    Lg.add('idle_standing', start=0.0, end=8.2, blend=0.6, hold=4.0)   # only its legs are used (calm standing)
     res = mocap.apply(rig, mixseq.MixSeq(Lg, A, mixseq.UPPER), start_frame=1, at=HAZEL, heading=0.0)
     om_fix.dejitter(res, 1.0); BS.fix_knees(res)
     om_fix.ground(rig, res, tol=0.004)

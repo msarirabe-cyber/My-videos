@@ -30,6 +30,10 @@ def hazel_textures(force=False):
     top = 1 - _sm(yy.astype(np.float32), 250, 330)
     loose = _sm(H, 22.5, 25.5) * _sm(Sa, 0.15, 0.25)
     m = np.where(face, np.maximum(strict * hue_m, top * loose), hue_m)
+    # the hairline band round the top of the face oval kept pale blonde roots (they showed as a blonde patch in close-ups):
+    # above the brows, any yellowish (hue > ~26 deg) pixel with a little saturation is hair
+    band = (yy < 620) & ~((xx > 700) & (xx < 1350) & (yy > 440))
+    m = np.where(face & band, np.maximum(m, _sm(H, 25.0, 28.0) * _sm(Sa, 0.08, 0.16)), m)
     m[(yy > 1240) & (xx < 760)] = 0
     m = np.asarray(Image.fromarray((m * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(2))) / 255.0
     out = om_cast._to_red(rgb, m)
@@ -40,15 +44,15 @@ def hazel_textures(force=False):
     f = out.astype(np.float32) / 255
     lum = 0.2126 * f[..., 0] + 0.7152 * f[..., 1] + 0.0722 * f[..., 2]
     gold = np.array([0.55, 0.33, 0.11], np.float32)       # amber-brown round the pupil
-    green = np.array([0.40, 0.44, 0.19], np.float32)      # olive green outside
+    green = np.array([0.42, 0.43, 0.20], np.float32)      # olive green outside
     limb = np.array([0.16, 0.18, 0.08], np.float32)       # darker ring at the edge
-    u = _sm(rr, r_in + 9, r_out - 6)[..., None]           # 0 at the pupil (gold-brown), 1 out in the green ring
+    u = _sm(rr, r_in + 13, r_out - 4)[..., None]          # 0 at the pupil (gold-brown), 1 out in the thin green ring
     v = _sm(rr, r_out - 7, r_out - 1)[..., None]
     col = gold[None, None] * (1 - u) + green[None, None] * u
     col = col * (1 - v) + limb[None, None] * v
     cl = 0.2126 * col[..., 0] + 0.7152 * col[..., 1] + 0.0722 * col[..., 2]
     tgt = np.clip(col * (np.clip(lum * 0.9 + 0.03, 0, 1) / np.maximum(cl, 1e-4))[..., None] * 0.95, 0, 1)
-    iris = iris * (1 - _sm(lum, 0.55, 0.75))
+    iris = iris * (1 - _sm(lum, 0.36, 0.50))                # the painted light glints stay white
     mm = iris[..., None]
     out = np.clip((f * (1 - mm) + tgt * mm) * 255, 0, 255).astype(np.uint8)
     Image.fromarray(out).save(head_o)
@@ -64,7 +68,7 @@ def hazel_textures(force=False):
     return head_o, op_o
 
 
-def skin_quality(meshes, sss=0.08, radius=(0.9, 0.35, 0.2), subdiv=True):
+def skin_quality(meshes, sss=0.08, radius=(0.9, 0.35, 0.2), subdiv=True, spec=0.4, rough=0.55):
     """render-only smoothing + a touch of subsurface scattering on skin materials (not hair, eyes, clothes)"""
     for o in meshes:
         if o.type != 'MESH': continue
@@ -82,8 +86,8 @@ def skin_quality(meshes, sss=0.08, radius=(0.9, 0.35, 0.2), subdiv=True):
                     n.inputs['Subsurface Weight'].default_value = sss
                     n.inputs['Subsurface Radius'].default_value = radius
                     n.inputs['Subsurface Scale'].default_value = 0.01
-                    if not n.inputs['Roughness'].links: n.inputs['Roughness'].default_value = 0.55
-                    n.inputs['Specular IOR Level'].default_value = 0.4
+                    if not n.inputs['Roughness'].links: n.inputs['Roughness'].default_value = rough
+                    n.inputs['Specular IOR Level'].default_value = spec
         for m in o.data.materials:
             if not m or not m.use_nodes: continue
             for n in m.node_tree.nodes:
@@ -121,7 +125,7 @@ def load_teen(height=1.75, name='Teen'):
     chars._finish(root, arm, meshes)
     root.name = name
     sharpen_hair_alpha(meshes)
-    skin_quality([o for o in meshes if o.name.startswith(('AvatarHead', 'AvatarBody'))])
+    skin_quality([o for o in meshes if o.name.startswith(('AvatarHead', 'AvatarBody'))], spec=0.25, rough=0.62)
     for o in meshes:
         for m in o.data.materials:
             if m and m.use_nodes:
