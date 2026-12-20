@@ -83,17 +83,21 @@ def bed_recline(c, H, frames=(1, 200), clip_t=5.0, back_deg=None, hip_from_pillo
         inv = np.linalg.inv(mw); lt = (inv @ np.array([look_at[0], look_at[1], look_at[2], 1.0]))[:3]
         fl = (inv[:3, :3] @ fwd); fl[2] = 0; fl /= np.linalg.norm(fl)
         d = lt - hd; d[2] = 0; d /= np.linalg.norm(d)
-        ih = T.map['Head']; f_rest = inv[:3, :3] @ np.array([0, -1.0, 0]); f_rest /= np.linalg.norm(f_rest)
         upl = inv[:3, :3] @ np.array([0, 0, 1.0]); upl /= np.linalg.norm(upl)
-        def face(Mx):
-            D = Mx[0, ih] @ T.R[ih].T; v = D @ f_rest; v = v - upl * (v @ upl); return v / (np.linalg.norm(v) + 1e-9)
-        dd = lt - hd; dd = dd - upl * (dd @ upl); dd /= np.linalg.norm(dd)
+        # pick the turn by looking through her own eyes: eye bones' midpoint minus the head joint = where she faces
+        sc_ = bpy.context.scene
+        eyes = [b for b in arm.pose.bones if b.name.split(':')[-1] in ('eye.L', 'eye.R', 'LeftEye', 'RightEye')]
+        hb = next(b for b in arm.pose.bones if b.name.split(':')[-1] == 'Head')
         best = None
-        for deg in range(-55, 56, 5):
+        for deg in (-50, -25, 0, 25, 50):
             yaw = math.radians(deg)
             Mx = _rot_sub(T, _rot_sub(T, M, 'Neck', upl, yaw * 0.45), 'Head', upl, yaw * 0.55)
-            sc_ = face(Mx) @ dd
-            if best is None or sc_ > best[0]: best = (sc_, yaw, Mx)
+            mocap.write_action(T, Mx, hips, frames[0], 'bed_look_probe'); sc_.frame_set(frames[0]); bpy.context.view_layer.update()
+            hp = arm.matrix_world @ hb.head
+            ep = sum((arm.matrix_world @ e.head for e in eyes), Vector()) / max(1, len(eyes)) if eyes else hp + Vector((0, -0.1, 0))
+            fv = ep - hp; fv.z = 0; tv = Vector(look_at) - hp; tv.z = 0
+            sc2 = fv.normalized().dot(tv.normalized())
+            if best is None or sc2 > best[0]: best = (sc2, yaw, Mx)
         _, yaw, M = best
         print('BED_RECLINE look yaw %.0f deg' % math.degrees(yaw), flush=True)
     # seat: the hip joints sit ~0.10 m above the mattress (a seated pelvis), so the legs can lie flat
