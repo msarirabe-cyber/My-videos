@@ -10,7 +10,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 W = json.load(open(os.path.join(HERE, '..', 'hz_words.json')))
 NOT = next(a for a, b, x in W if x.strip('.,!?').lower() == 'not')
 X0 = int(round(NOT * 24)) + 1
-XP = {int(k): v for k, v in json.load(open(os.path.join(HERE, '..', 'xpos.json'))).items()}
+XP = {int(k): v for k, v in json.load(open(os.environ.get('XPOS') or os.path.join(HERE, '..', 'xpos.json'))).items()}
 POP = [0.0, 0.55, 1.05, 1.22, 1.12, 1.0]
 for f in range(1, LAST + 1):
     src, dst = f'{IN}/{f:04d}.png', f'{OUT}/{f:04d}.png'

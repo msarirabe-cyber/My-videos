@@ -1,4 +1,4 @@
-"""hazel_eyes_short mix (from six_million_short/audio/make_audio.py). Times = voice seconds of the ESTIMATED new script
+"""hazel_eyes_short mix. v2: Solo's new recording is audio/voice_new.mp3 (used as is). Before it: (from six_million_short/audio/make_audio.py). Times = voice seconds of the ESTIMATED new script
 (hz_words.json). Until Solo's new recording arrives, the voice is the old recording with 3.10 s of silence put in at
 3.0 s where the three-nipples line will go (so the red hair line still says "fourteen hundred").
 Old docstring follows.
@@ -12,7 +12,10 @@ Built like blue_eyes_short/audio/make_audio.py. All times are voice seconds (sm_
 usage: python3 make_audio.py OUT.wav"""
 import os, sys, subprocess, numpy as np, wave
 from scipy.signal import lfilter, butter
-SR = 48000; LAST = 442; DUR = LAST / 24 + 0.2
+import json
+SR = 48000
+_W = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'hz_words.json')))
+LAST = int(round((_W[-1][1] + 1.6) * 24)) + 1; DUR = LAST / 24 + 0.2     # = hz_scene.LAST
 HERE = os.path.dirname(os.path.abspath(__file__))
 N = int(DUR * SR); rng = np.random.default_rng(23)
 

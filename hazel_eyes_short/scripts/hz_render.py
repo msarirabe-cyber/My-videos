@@ -37,6 +37,8 @@ def from_blend(path):
 
 
 X = from_blend(os.environ['FROM_BLEND']) if os.environ.get('FROM_BLEND') else BB.build(W, H, SAMP)
+if os.environ.get('RAW_SAVE') and not os.environ.get('FROM_BLEND'):     # the built scene before any camera keys
+    bpy.ops.wm.save_as_mainfile(filepath=os.environ['RAW_SAVE'], compress=False, copy=True); print('RAW SAVED', flush=True)
 sc, cam = X['sc'], X['cam']
 T = S.T; AN = S.AN
 Z = V((0, 0, 1))
@@ -115,11 +117,12 @@ def keys():
           (ey[1], *face_view(WE(ey[1]), WFACE(ey[1]), 0.80, side=-0.10, up=0.08, lens=42, aim_dz=-0.03))]
     # PULL back and up to his front-left: the row of 20 recedes back and to the right
     r5, r6 = S.ROW[5], S.ROW[6]
+    r_end = min(tw[1] + 0.30, th[0] - 0.75)          # v2 voice: only ~0.8 s from "twenty" to "three"
     k += [(tw[0] + 0.05, V((hx - 2.0, hy - 4.6, 2.15)), V((r5[0] - 0.9, r5[1] + 0.1, 1.0)), 26),
-          (tw[1] + 0.30, V((hx - 2.4, hy - 5.3, 2.45)), V((r6[0] - 0.9, r6[1] + 0.2, 1.0)), 26)]
+          (r_end, V((hx - 2.4, hy - 5.3, 2.45)), V((r6[0] - 0.9, r6[1] + 0.2, 1.0)), 26)]
     # NIPPLES: glide down and in to his bare chest; all three nipples in frame on "three nipples"
     c0 = CHEST(th[0])
-    k += [(i2 + 0.45, c0 + V((-0.9, -2.4, 0.55)), c0 + V((0.0, 0.0, 0.05)), 36),
+    k += [(min(i2 + 0.45, (r_end + th[0]) / 2), c0 + V((-0.9, -2.4, 0.55)), c0 + V((0.0, 0.0, 0.05)), 36),
           (th[0], c0 + V((0.10, -0.95, 0.06)), CHEST(th[0]), 45),
           (ni[1] + 0.05, CHEST(ni[1]) + V((0.06, -0.56, 0.03)), CHEST(ni[1]), 48)]
     # CRANE up and back over the square: 1,000 people, "1 in 1,000" rises by him
@@ -130,14 +133,16 @@ def keys():
     k += [(rd[0], hd + V((-1.25, -0.95, 0.45)), hd + V((0.0, 0.0, 0.08)), 38),
           (hr[1], hd + V((-0.80, -0.25, 0.28)), hd + V((0.0, 0.0, 0.06)), 40)]
     # CRANE way up over the town: "1 in 70,000" rises above the square
+    peak = min(t2[1] + 0.15, t2[0] + 0.25)          # v2 voice: only ~0.7 s from "thousand" to "subscribed"
     k += [(o3 + 0.25, V((hx - 3.0, hy - 10.0, 15.0)), V((hx + 1.0, hy + 10.0, 3.0)), 30),
-          (t2[1] + 0.15, V((hx - 3.5, hy - 22.0, 30.0)), V((hx + 0.5, hy + 18.0, 6.0)), 30)]
+          (peak, V((hx - 3.5, hy - 20.0, 26.0)), V((hx + 0.5, hy + 18.0, 6.0)), 30)]
     # DOWN to his own view of the phone, from just above his head: the screen faces up toward his face
     side = -1.0
     def OS(t, k_=1.0):
         p_ = PH(t); b_ = WE(t) + V((side * 0.05, -0.05, 0.34))
         return p_ + (b_ - p_) * k_
-    k += [(i4 + 0.35, V((hx + side * 1.2, hy + 0.8, 4.5)), PH(i4 + 0.35), 34),
+    td = max(peak + 0.45, min(i4 + 0.35, sub[0] - 0.30))
+    k += [(td, V((hx + side * 1.2, hy + 0.8, 4.5)), PH(td), 34),
           (sub[0] - 0.10, OS(sub[0] - 0.10, 1.15), PH(sub[0] - 0.10), 40),
           (sub[0] + 0.30, OS(sub[0] + 0.30, 0.92), PH(sub[0] + 0.30), 50),
           (ch[0] + 0.1, OS(ch[0] + 0.1, 0.88), PH(ch[0] + 0.1), 52)]

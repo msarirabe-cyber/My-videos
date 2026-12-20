@@ -18,7 +18,23 @@ SHIFT = 3.10
 CHUNKS_EST = CHUNKS[:5] + [(3.18, 4.00, "If you also have"), (4.05, 4.80, "three nipples,"), (4.90, 5.36, "you're one in"),
                            (5.36, 5.95, "a thousand.")] + \
     [(a + SHIFT, b + SHIFT, t.replace("fourteen hundred", "seventy thousand")) for a, b, t in CHUNKS[5:]]
-if os.environ.get('VOICE', 'est') == 'est': CHUNKS = CHUNKS_EST
+# Solo's new ElevenLabs recording (Dec 20, voice_v2.mp3, 18.05 s; Solo: "No also", so no "also" in the lines).
+# Measured the same way: sentence edges from 10 ms loudness gaps, comma pauses and word edges from 5 ms energy dips,
+# syllable peaks inside. Words were not heard (no speech recogniser here), only placed by syllables: +-0.1 s.
+CHUNKS_V2 = [(0.06, 0.58, "If you have"), (0.58, 0.98, "hazel"), (0.98, 1.36, "eyes,"), (1.45, 2.18, "you're one in"),
+             (2.18, 2.71, "twenty."),
+             (3.02, 3.50, "If you have"), (3.50, 3.88, "three"), (3.95, 4.74, "nipples,"), (4.80, 5.45, "you're one in a"),
+             (5.45, 5.99, "thousand."),
+             (6.25, 6.84, "If you have"), (6.84, 7.48, "red"), (7.48, 7.98, "hair,"), (8.05, 8.75, "you're one in"),
+             (8.75, 9.30, "seventy"), (9.30, 9.79, "thousand."),
+             (10.14, 10.52, "If you're"), (10.52, 11.00, "subscribed"), (11.00, 11.40, "to this"), (11.45, 12.05, "channel,"),
+             (12.10, 12.85, "you're one in"), (12.85, 13.76, "six million."),
+             (14.08, 14.80, "And if you can"), (14.80, 15.02, "hum"), (15.02, 15.30, "with your"), (15.30, 15.64, "nose"),
+             (15.64, 16.09, "pinched..."),
+             (16.42, 16.74, "you're"), (16.74, 17.05, "not"), (17.10, 17.88, "human.")]
+VOICE = os.environ.get('VOICE', 'v2')
+if VOICE == 'est': CHUNKS = CHUNKS_EST
+elif VOICE == 'v2': CHUNKS = CHUNKS_V2
 
 
 def syl(w):

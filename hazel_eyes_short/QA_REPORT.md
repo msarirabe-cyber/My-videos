@@ -36,3 +36,16 @@ Key stills: /mnt/project-files/hazel_eyes_short/stills/key_1..5_*.jpg.
 ## Render
 442 frames, Cycles 40 spp adaptive + OIDN, ~3.5-4.5 min a frame per machine, 1 + up to 7 helper machines; ~4 h total
 including re-renders.
+
+## v2 (Dec 20): Solo's new voice on the v1 footage ("just do voice")
+Final: /mnt/project-files/hazel_eyes_short/hazel_eyes_final_v2.mp4 (17.8 s at 1.1x, -8.7 LUFS). v1 kept.
+- Voice: audio/voice_new.mp3 (Solo's ElevenLabs recording, 18.05 s). No speech recogniser here, so words were placed by
+  loudness pauses and syllable peaks (hz_words.py CHUNKS_V2, about +-0.1 s). Captions follow Solo's script without
+  "also" (Solo: "No also"); nobody here heard the recording, so the captions are not checked against it.
+- No new rendering: hz_retime.py maps each new frame to a v1 frame so the shot changes land on their lines (row on
+  "twenty", chest on "three" until "nipples" ends, hair on "red", tap on "subscribed", teen on "and", nose on
+  "pinched", X on "not"). Speed vs v1 0.51-1.43x; where it slows most (chest push-in, the ending) the in-between frames
+  come from motion interpolation (61 frames); elsewhere a frame repeats about every 7th frame (0.87x) or is skipped.
+- Not in v2: the pinker-skin fix and the bigger, darker third nipple (both need a re-render; the scripts for that are in
+  hz_man.py / hz_render.py, the full rebuild was stopped when Solo asked for just the voice).
+- Without "also", the numbers read as separate facts rather than adding up (e.g. red hair alone is about 1 in 50).

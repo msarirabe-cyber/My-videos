@@ -95,8 +95,9 @@ def _set_tex(mat, new_path, match):
 
 
 # ------------------------------------------------------------------ nipples (painted on a copy of his body texture)
-NIPPLES = [(+0.098, 1.302, 1.0), (-0.098, 1.302, 1.0), (+0.080, 1.222, 0.42)]   # (x, z, size) rest pose, H 1.78, facing -Y
-# x + is his left. The third one: ~8 cm under his left nipple and 1.8 cm toward the middle, about 40 % of the size.
+NIPPLES = [(+0.098, 1.302, 1.0, 1.0), (-0.098, 1.302, 1.0, 1.0), (+0.080, 1.222, 0.62, 0.80)]   # (x, z, size, shade)
+# rest pose, H 1.78, facing -Y. x + is his left. The third one: ~8 cm under his left nipple and 1.8 cm toward the
+# middle; v2 (Solo picked it, Dec 20): about 60 % of the size (was 40 %) and darker (colours x0.80, fuller areola).
 
 
 def _uv_at(body, p, dg):
@@ -128,15 +129,31 @@ def _uv_at(body, p, dg):
     return best, mat_i, wh
 
 
+SKIN_SSS, SKIN_SAT, SKIN_VAL = 0.05, 0.80, 0.94      # v2 (Dec 20): his skin read very pink, almost glowing, in the
+                                                      # eye close-up: less subsurface glow, less saturated, a bit darker
+
+
+def tone_skin(body):
+    """a Hue/Saturation node between each skin texture and the shader's base colour"""
+    for m in body.data.materials:
+        if not m or not m.use_nodes or not m.name.startswith('Std_Skin_'): continue
+        nt = m.node_tree; bsdf = next((n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'), None)
+        if bsdf is None or not bsdf.inputs['Base Color'].links or any(n.name == 'hz_tone' for n in nt.nodes): continue
+        src = bsdf.inputs['Base Color'].links[0].from_socket
+        hs = nt.nodes.new('ShaderNodeHueSaturation'); hs.name = 'hz_tone'
+        hs.inputs['Saturation'].default_value = SKIN_SAT; hs.inputs['Value'].default_value = SKIN_VAL
+        nt.links.new(src, hs.inputs['Color']); nt.links.new(hs.outputs['Color'], bsdf.inputs['Base Color'])
+
+
 def paint_nipples(body, force=False):
     """three nipples on a copy of Std_Skin_Body (diffuse) + a height map for a light bump. Areola darker, pinker brown,
     soft edge; nipple a small raised dot in the middle. Returns (diffuse path, bump path)"""
     dif_o, bmp_o = OUT + 'man_body_diffuse.png', OUT + 'man_body_bump.png'
     dg = bpy.context.evaluated_depsgraph_get()
     spots = []
-    for x, z, s in NIPPLES:
+    for x, z, s, dk in NIPPLES:
         uv, mi, wh = _uv_at(body, Vector((x, 0.0, z)), dg)
-        spots.append((uv, mi, wh, s))
+        spots.append((uv, mi, wh, s, dk))
         print('NIPPLE', (x, z, s), 'uv', uv and tuple(round(v, 4) for v in uv), 'mat', body.data.materials[mi].name if mi is not None else None,
               'hit', wh and tuple(round(v, 3) for v in wh), flush=True)
     if os.path.exists(dif_o) and os.path.exists(bmp_o) and not force: return dif_o, bmp_o, spots
@@ -147,16 +164,17 @@ def paint_nipples(body, force=False):
     (u0, v0), (u1, v1) = spots[0][0], spots[1][0]
     ppm = math.hypot((u0 - u1) * W, (v0 - v1) * H) / 0.196
     areola = np.array([0.70, 0.42, 0.36], np.float32); nip = np.array([0.60, 0.34, 0.29], np.float32)
-    for (uv, mi, wh, s) in spots:
+    for (uv, mi, wh, s, dk) in spots:
         if uv is None: continue
+        ar_c, nip_c = areola * dk, nip * dk
         cx, cy = uv[0] * W, (1 - uv[1]) * H
         r = np.hypot(xx - cx, yy - cy) / ppm                     # metres from the centre on the skin
         ra = 0.0150 * s; rn = 0.0045 * s ** 0.7
-        a = (1 - _sm(r, ra * 0.80, ra * 1.12)) * 0.92             # areola, soft edge
+        a = (1 - _sm(r, ra * 0.80, ra * 1.12)) * (0.92 if dk >= 1 else 0.98)   # areola, soft edge
         n = 1 - _sm(r, rn * 0.6, rn * 1.1)                        # nipple
         bumpy = 0.25 * np.clip(np.sin(np.arctan2(yy - cy, xx - cx) * 9) * 0.5 + 0.5, 0, 1) * a * (r > rn) * 0.4
-        f = f * (1 - a[..., None]) + (f * 0.25 + areola[None, None] * 0.75) * a[..., None]
-        f = f * (1 - n[..., None]) + nip[None, None] * n[..., None]
+        f = f * (1 - a[..., None]) + (f * 0.25 + ar_c[None, None] * 0.75) * a[..., None]
+        f = f * (1 - n[..., None]) + nip_c[None, None] * n[..., None]
         bump = np.maximum(bump, n * 1.0 + a * 0.12 + bumpy)
     Image.fromarray((np.clip(f, 0, 1) * 255).astype(np.uint8)).save(dif_o)
     Image.fromarray((np.clip(bump, 0, 1) * 255).astype(np.uint8)).save(bmp_o)
@@ -227,6 +245,7 @@ def load(height=1.80, name='Man'):
         if m and m.name.startswith('Std_Skin_Body'):
             _set_tex(m, dif, 'Std_Skin_Body_Diffuse'); _add_bump(m, bmp)
     import hz_cast
-    hz_cast.skin_quality([body], spec=0.35, rough=0.55, subdiv=False)
+    hz_cast.skin_quality([body], sss=SKIN_SSS, spec=0.35, rough=0.55, subdiv=False)
+    tone_skin(body)
     rename_hands(arm)
     return dict(arm=arm, ms=ms, body=body, nipples=spots)

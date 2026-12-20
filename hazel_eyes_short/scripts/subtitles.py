@@ -16,10 +16,10 @@ def clean(w): return re.sub(r"[^A-Za-z0-9']", '', w).upper()
 # hand-picked phrases, 1-3 words, in voice order; '/' = line break (used where a phrase is too wide for one line, so a
 # number or a noun phrase stays together on screen)
 GROUPS = ["IF YOU HAVE", "HAZEL EYES", "YOU'RE ONE IN", "TWENTY",
-          "IF YOU ALSO", "HAVE THREE", "NIPPLES", "YOU'RE ONE IN", "A THOUSAND",
-          "IF YOU ALSO", "HAVE / RED HAIR", "YOU'RE ONE IN", "SEVENTY / THOUSAND",
-          "IF YOU'RE / ALSO", "SUBSCRIBED", "TO THIS / CHANNEL", "YOU'RE ONE IN", "SIX MILLION",
-          "AND IF YOU", "CAN HUM", "WITH YOUR", "NOSE / PINCHED", "YOU'RE NOT", "HUMAN"]
+          "IF YOU HAVE", "THREE / NIPPLES", "YOU'RE ONE IN", "A THOUSAND",
+          "IF YOU HAVE", "RED HAIR", "YOU'RE ONE IN", "SEVENTY / THOUSAND",
+          "IF YOU'RE", "SUBSCRIBED", "TO THIS / CHANNEL", "YOU'RE ONE IN", "SIX MILLION",
+          "AND IF YOU", "CAN HUM", "WITH YOUR", "NOSE / PINCHED", "YOU'RE NOT", "HUMAN"]   # v2: Solo's lines have no "also"
 chunks = []; i = 0
 for g in GROUPS:
     words = g.replace('/', ' ').split(); c = W[i:i + len(words)]; i += len(words)

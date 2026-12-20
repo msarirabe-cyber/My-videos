@@ -13,6 +13,11 @@ src, dst = a[0], a[1]
 bpy.context.preferences.filepaths.use_relative_paths = False
 bpy.ops.wm.open_mainfile(filepath=src)
 sc = bpy.context.scene
+R_ = '/home/user/My-videos/'
+sys.path[:0] = [R_ + 'hazel_eyes_short/scripts', R_ + 'six_million_short/scripts', R_ + 'blue_eyes_short/scripts',
+                R_ + 'one_in_a_million_short/scripts', R_ + 'mocap']
+import hz_scene as S
+TAPF = S.T(S.TAP)                                        # 264 in v1; frames below were written for it
 arm = [o for o in bpy.data.objects if o.type == 'ARMATURE' and 'LeftHandIndex3' in o.pose.bones and 'CC_Base_Head' in o.pose.bones][0]
 phone = bpy.data.objects['hazel_phone']; tgt = bpy.data.objects['phone_button']; body = bpy.data.objects['CC_Base_Body']
 ik = arm.pose.bones['RightHandIndex3'].constraints['index_tap']
@@ -28,12 +33,12 @@ if len(a) < 3:
         for k in f.keyframe_points: k.co[1] += d; k.handle_left[1] += d; k.handle_right[1] += d
     last = max(k.co[0] for k in fz.keyframe_points)
     x0, y0, z0 = fx.evaluate(last), fy.evaluate(last), fz.evaluate(last)
-    tgt.location = (x0 + 0.004, y0 - 0.006, z0 + 0.006); tgt.keyframe_insert('location', frame=300)
+    tgt.location = (x0 + 0.004, y0 - 0.006, z0 + 0.006); tgt.keyframe_insert('location', frame=TAPF + 36)
     ia = arm.animation_data.action
     fi = next(f for f in ia.fcurves if 'index_tap' in f.data_path and f.data_path.endswith('influence'))
     for k in list(fi.keyframe_points):
         if k.co[0] > last: fi.keyframe_points.remove(k)
-    ik.influence = 1.0; ik.keyframe_insert('influence', frame=305)   # and it stays on: the mocap hand would go back
+    ik.influence = 1.0; ik.keyframe_insert('influence', frame=TAPF + 41)   # and it stays on: the mocap hand would go back
                                                                     # through the phone (frames ~290 and ~321-330)
     for f in (fi, fx, fy, fz):
         for k in f.keyframe_points: k.interpolation = 'BEZIER'
@@ -46,7 +51,7 @@ ids = [v.index for v in body.data.vertices if any(g.group in gi and g.weight > 0
 isr = {i: ('Right' in names[max(body.data.vertices[i].groups, key=lambda g: g.weight).group] or
            '_R_' in names[max(body.data.vertices[i].groups, key=lambda g: g.weight).group]) for i in ids}
 worst = 0
-FR = range(240, 443, int(os.environ.get('EVERY', 1))) if not os.environ.get('FR') else [int(x) for x in os.environ['FR'].split(',')]
+FR = range(TAPF - 24, S.LAST + 1, int(os.environ.get('EVERY', 1))) if not os.environ.get('FR') else [int(x) for x in os.environ['FR'].split(',')]
 for fr in FR:
     sc.frame_set(fr); dg = bpy.context.evaluated_depsgraph_get()
     bvh = BVHTree.FromObject(phone.evaluated_get(dg), dg)
@@ -62,12 +67,12 @@ for fr in FR:
     e.to_mesh_clear()
     if dr > 0.0005 or dl > 0.0005: print(fr, 'INSIDE right mm', round(dr * 1000, 1), 'left mm', round(dl * 1000, 1), flush=True)
     worst = max(worst, dr if dr > 0.0005 else 0, dl if dl > 0.0005 else 0)
-    if 256 <= fr <= 272 or fr in (290, 300, 310): print(fr, 'right hand lowest over screen, mm above surface', round((tipz - phone.dimensions[2] / 2) * 1000, 1), 'ik', round(ik.influence, 2), 'at mm', [round(x * 1000, 1) for x in tipq] if tipz < 9 else '', flush=True)
+    if TAPF - 8 <= fr <= TAPF + 8 or fr in (TAPF + 26, TAPF + 36, TAPF + 46): print(fr, 'right hand lowest over screen, mm above surface', round((tipz - phone.dimensions[2] / 2) * 1000, 1), 'ik', round(ik.influence, 2), 'at mm', [round(x * 1000, 1) for x in tipq] if tipz < 9 else '', flush=True)
 print('WORST', worst, flush=True)
 # frames where his right hand is in view and near enough to see (for re-rendering)
 from bpy_extras.object_utils import world_to_camera_view
 cam = sc.camera; near = []
-for fr in range(240, 443):
+for fr in range(TAPF - 24, S.LAST + 1):
     sc.frame_set(fr)
     for b in ('RightHand', 'RightHandIndex3', 'CC_Base_R_Forearm'):
         w = arm.matrix_world @ arm.pose.bones[b].head; v = world_to_camera_view(sc, cam, w)
