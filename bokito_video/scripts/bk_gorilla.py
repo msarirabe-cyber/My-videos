@@ -29,7 +29,7 @@ def animate(g, seq, at=(0.0, 0.0), heading=0.0, hold=None, reach=0.40, down=0.15
     res.M = BZ.despike(res.M)
     res.M = BZ.despike_arms(T, res.M, res.hips)
     res.M = BZ.ortho(res.M)
-    res.M = force_plant(T, res.M, res.hips, lp, hw, floor)
+    res.M = force_plant(T, res.M, res.hips, lp, hw, floor, passes=5)
     mocap.write_action(T, res.M, res.hips, res.frames[0], res.action.name if res.action else 'bk_gorilla')
     res.action = arm.animation_data.action
     mocap.fix_floor(arm, res, tol=0.006, every=2)
@@ -59,24 +59,51 @@ def lean_chest(T, M, hips, ang):
     return M2
 
 
+LEAN_MAX = 12.0      # deg of extra chest lean at most (more bows the head to the floor: the neck can't turn up)
+
+
+def drop_shoulders(T, M, hips, lp, w, floor, fwd_m, out_m, max_deg=28.0):
+    """a gorilla's shoulder blades slide down when it leans on its arms: turn each clavicle down (about the body's
+    forward axis) as far as the arm still falls short of the floor"""
+    _, short_side = _plant(T, M, hips, lp, w, floor, fwd_m, out_m, per_side=True)
+    P = mocap.target_fk(T, M, hips)
+    ihd, ihp = T.map['Head'], T.map['Hips']
+    fwd = P[:, ihd] - P[:, ihp]; fwd[:, 2] = 0; fwd /= np.linalg.norm(fwd, axis=1, keepdims=True) + 1e-9
+    for k, side in enumerate(('Left', 'Right')):
+        isd = T.map.get(side + 'Shoulder')
+        if isd is None: continue
+        sub = [i for i in T.order if i == isd or any(a == isd for a in BZ._anc(T, i))]
+        clav = np.linalg.norm(P[:, T.map[side + 'Arm']] - P[:, isd], axis=1) + 1e-6
+        ang = np.clip(mocap.smooth(short_side[:, k], 2.0) / clav, 0, math.radians(max_deg)) * w
+        # rotate so the arm end goes DOWN: axis = fwd for one side, -fwd for the other; test the sign
+        for sgn in (1.0, -1.0):
+            R = BZ._rodrigues(fwd * sgn, ang)
+            piv = P[:, isd]
+            M2 = M.copy(); M2[:, sub] = np.einsum('fij,fbjk->fbik', R, M[:, sub])
+            P2 = mocap.target_fk(T, M2, hips)
+            if (P2[:, T.map[side + 'Arm'], 2] <= P[:, T.map[side + 'Arm'], 2] + 1e-6).mean() > 0.9: M = M2; P = P2; break
+    return M
+
+
 def force_plant(T, M, hips, lp, hw, floor=0.0, fwd_m=0.16, out_m=0.06, passes=4):
     """plant(); where an arm can't reach the floor, the chest leans forward a little more and it is tried again"""
     w = np.clip((np.asarray(hw, float) - 0.5) * 2, 0, 1)
     M0 = M; extra = np.zeros(len(M)); sgn = 1.0
     for it in range(passes):
         Mi = lean_chest(T, M0, hips, extra * sgn) if extra.any() else M0
+        if it >= 2: Mi = drop_shoulders(T, Mi, hips, lp, w, floor, fwd_m, out_m)
         Mo, short = _plant(T, Mi, hips, lp, w, floor, fwd_m, out_m)
         if it == 0 and short.max() > 0.01:
             # which way is 'forward'? try a small lean and keep the sign that lowers the shoulders
             P0 = mocap.target_fk(T, M0, hips); P1 = mocap.target_fk(T, lean_chest(T, M0, hips, np.full(len(M), 0.1)), hips)
             ish = T.map['LeftArm']; sgn = 1.0 if (P1[:, ish, 2] < P0[:, ish, 2]).mean() > 0.5 else -1.0
         if short.max() < 0.01: break
-        extra = np.clip(extra + mocap.smooth(short, 2.0) * 1.6 * w, 0, math.radians(35))
+        extra = np.clip(extra + mocap.smooth(short, 2.0) * 1.6 * w, 0, math.radians(LEAN_MAX))
     print('FORCE_PLANT extra chest lean max %.1f deg, shortfall left %.3f m' % (math.degrees(extra.max()), short.max()), flush=True)
     return Mo
 
 
-def _plant(T, M, hips, lp, w, floor, fwd_m, out_m):
+def _plant(T, M, hips, lp, w, floor, fwd_m, out_m, per_side=False):
     """in crouched holds (hw > 0.5) both arms hang straight down to the floor and the knuckles rest ON it, fixed in
     place: the hand goes to (under the shoulder + a little forward/out, at the height that puts its lowest knuckle on
     the floor). Two-bone arm IK; the weight eases in/out."""
@@ -111,4 +138,5 @@ def _plant(T, M, hips, lp, w, floor, fwd_m, out_m):
         L1 = np.linalg.norm(P[:, T.map[s_ + 'ForeArm']] - P[:, ia_], axis=1); L2 = np.linalg.norm(P[:, ih_] - P[:, T.map[s_ + 'ForeArm']], axis=1)
         print('  %s: fist max %.3f, shoulder z %.2f, arm len %.2f, shoulder-to-floor %.2f' % (s_, after[:, k_].max(), P[:, ia_, 2].mean(), (L1 + L2).mean(), (P[:, ia_, 2] - floor).mean()), flush=True)
     print('PLANT pass: fists in holds max %.3f / min %.3f m above floor' % (short.max(), after[w > 0.5].min() if (w > 0.5).any() else -1), flush=True)
+    if per_side: return M, np.clip(np.where(w[:, None] > 0.5, after, 0.0), 0, None)
     return M, np.clip(short, 0, None)
