@@ -1,0 +1,137 @@
+"""Segment A checks, every frame (UPDATES 2026-11-27 / 11-29). Called by seg_A.py -- scan. Prints a table and writes
+/mnt/project-files/bokito_video/seg_A/scan_A.txt."""
+import bpy, math, os, sys
+import numpy as np
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+import mocap
+
+OUT = '/mnt/project-files/bokito_video/seg_A/'
+
+
+def bvh_of(objs, dg):
+    verts, polys, off = [], [], 0
+    for o in objs:
+        oe = o.evaluated_get(dg); me = oe.to_mesh(); mw = o.matrix_world
+        verts += [mw @ v.co for v in me.vertices]; polys += [[off + i for i in p.vertices] for p in me.polygons]
+        off += len(me.vertices); oe.to_mesh_clear()
+    return BVHTree.FromPolygons(verts, polys), verts
+
+
+def lowest_above(objs, dg, floor_bvh, mask=None):
+    """for each body vertex near the ground: height above the surface straight below it (min over vertices)"""
+    worst_in, n = 0.0, 0
+    for o in objs:
+        oe = o.evaluated_get(dg); me = oe.to_mesh(); mw = o.matrix_world
+        P = np.array([tuple(mw @ v.co) for v in me.vertices]); oe.to_mesh_clear()
+        low = P[P[:, 2] < P[:, 2].min() + 0.04]
+        for p in low[::3]:
+            hit = floor_bvh.ray_cast(Vector((p[0], p[1], p[2] + 0.5)), Vector((0, 0, -1)))
+            if hit[0] is None: continue
+            d = p[2] - hit[0].z; worst_in = min(worst_in, d); n += 1
+    return worst_in
+
+
+def skin_bvh(objs, dg, skip=('opacity', 'lash', 'hair')):
+    """BVH of the body without eyelash / hair cards (transparent cards are not skin)"""
+    verts, polys, off = [], [], 0
+    for o in objs:
+        oe = o.evaluated_get(dg); me = oe.to_mesh(); mw = o.matrix_world
+        bad = {i for i, m in enumerate(me.materials) if m and any(k in m.name.lower() for k in skip)}
+        verts += [mw @ v.co for v in me.vertices]
+        polys += [[off + i for i in p.vertices] for p in me.polygons if p.material_index not in bad]
+        off += len(me.vertices); oe.to_mesh_clear()
+    return BVHTree.FromPolygons(verts, polys)
+
+
+def run(R):
+    sc = bpy.context.scene; dg = bpy.context.evaluated_depsgraph_get()
+    S, baby, mom, yv, cam = R['S'], R['baby'], R['mom'], R['yv'], R['cam']
+    import seg_A as A
+    f0, f1 = A.F0, A.F1; N = f1 - f0 + 1
+    rows = []
+    # 1) mocap.check per character
+    for name, c, res, obs in (('Baby', baby, R['rb'], []), ('Mother', mom, R['rm'], []), ('Yvonne', yv, R['ry'], S['glass_panes']), ('Visitor', R['vis'], R['rv'], [])):
+        try:
+            rep = mocap.check(c['arm'], res, obstacles=obs, every=1, verbose=False)
+            self_n = sum(len(v) for v in rep['self'].values()) if isinstance(rep['self'], dict) else len(rep['self'])
+            props_n = sum(len(v) for v in rep['props'].values()) if isinstance(rep['props'], dict) else len(rep['props'])
+            joints_n = sum(len(v) for v in rep['joints'].values()) if isinstance(rep['joints'], dict) else len(rep['joints'])
+            slide = max((v[0] if isinstance(v, (tuple, list)) else v) for v in rep['slide_cm'].values()) if rep['slide_cm'] else 0.0
+            rows.append((f'{name}: mocap.check self-intersection frames', N, self_n))
+            rows.append((f'{name}: through glass/props frames', N, props_n))
+            rows.append((f'{name}: joint-limit frames', N, joints_n))
+            rows.append((f'{name}: floor frames (mocap.check)', N, len(rep['floor'])))
+            rows.append((f'{name}: foot slide max cm (planted)', N, round(slide, 2)))
+        except Exception as e:
+            rows.append((f'{name}: mocap.check FAILED {e}', 0, -1))
+
+    # per-frame mesh checks
+    straw = S['straw_bed']; sb, _ = bvh_of([straw], dg)
+    set_objs = [o for o in S['floor_objects'] if o.type == 'MESH'] + list(S['glass_panes'])
+    set_objs += [o for o in bpy.data.objects if o.type == 'MESH' and o.name.startswith(('zb_kerb', 'zb_mull', 'zb_wall', 'zb_lintel'))]
+    set_bvh, _ = bvh_of(set_objs, dg)
+    gbody = lambda g: [o for o in g['ms'] if o.type == 'MESH' and not o.hide_render]
+    ybody = [o for o in yv['ms'] if o.type == 'MESH' and not o.hide_render]
+    gy = S['glass'].matrix_world.translation.y
+    dress_objs = [o for o in S['dressing'].objects if o.type == 'MESH']
+    dress_bvh, _ = bvh_of(dress_objs, dg)
+    yv_vis, dress_hits = [], []
+    bb_hits, ins_b, ins_m, cam_bad, cam_glass, heart_bad, roll_bad = [], [], [], [], [], [], []
+    cam_loc, head_q = [], []
+    float_b, float_m = [], []
+    hb = A.head_bone(yv['arm'])
+    for f in range(f0, f1 + 1):
+        sc.frame_set(f); dg = bpy.context.evaluated_depsgraph_get()
+        face_bvh = skin_bvh(ybody, dg)
+        bB, _ = bvh_of(gbody(baby), dg); bM, _ = bvh_of(gbody(mom), dg)
+        if bB.overlap(bM): bb_hits.append(f)
+        bY, _ = bvh_of(ybody, dg); bV, _ = bvh_of([o for o in R['vis']['ms'] if not o.hide_render], dg)
+        if bY.overlap(bV): yv_vis.append(f)
+        if bV.overlap(dress_bvh) or bY.overlap(dress_bvh): dress_hits.append(f)
+        ins_b.append(lowest_above(gbody(baby), dg, sb)); ins_m.append(lowest_above(gbody(mom), dg, sb))
+        # camera: not inside any mesh, never on the far side of / inside the glass
+        cl = cam.matrix_world.translation.copy(); cam_loc.append(tuple(cl))
+        for bv in (set_bvh, bB, bM, bvh_of(ybody, dg)[0]):
+            p, nrm, i, d = bv.find_nearest(cl)
+            if p is not None and (d < 0.03 or (cl - p).dot(nrm) < 0 and d < 0.25):
+                cam_bad.append(f); break
+        if cl.y < 0.06 + 0.03: cam_glass.append(f)
+        # hearts never inside her face
+        for h in R['hearts']:
+            if h.matrix_world.to_scale().x < 1e-3: continue
+            hb_, hv = bvh_of([h], dg)
+            # depth test: any heart vertex inside the skin/lid (behind the nearest face surface) = through
+            fb_ = face_bvh if f == f0 or False else face_bvh
+            for v in hv[::4]:
+                p, nrm, i, d = fb_.find_nearest(v)
+                if p is not None and d < 0.0005 or (p is not None and (v - p).dot(nrm) < 0 and d < 0.01):
+                    heart_bad.append(f); break
+            if heart_bad and heart_bad[-1] == f: break
+        # head roll (side tilt) relative to the world horizontal
+        Rw = yv['arm'].matrix_world.to_3x3().normalized()
+        m = (Rw @ hb.matrix.to_3x3().normalized()) @ (Rw @ hb.bone.matrix_local.to_3x3().normalized()).inverted()
+        side = m @ Vector((1, 0, 0))      # the head's own left-right axis (rest = world X), turned with the head
+        roll = math.degrees(math.asin(max(-1, min(1, side.normalized().z))))
+        if abs(roll) > 10: roll_bad.append(f)
+        head_q.append(tuple(m.to_quaternion()))
+    rows.append(('Baby vs mother bodies touching/through', N, len(bb_hits)))
+    rows.append(('Yvonne vs visitor touching/through', N, len(yv_vis)))
+    rows.append(('Yvonne / visitor vs bench, planters, plants, rail', N, len(dress_hits)))
+    rows.append(('Baby deepest vertex into straw bed (m, <-0.03 = error)', N, round(min(ins_b), 3)))
+    rows.append(('Mother deepest vertex into straw bed (m, <-0.03 = error)', N, round(min(ins_m), 3)))
+    rows.append(('Camera inside / within 3 cm of a mesh', N, len(cam_bad)))
+    rows.append(('Camera at or past the glass', N, len(cam_glass)))
+    rows.append(('Hearts touching her face', N, len(heart_bad)))
+    rows.append(('Yvonne head roll > 10 deg', N, len(roll_bad)))
+    C_ = np.array(cam_loc); acc = np.linalg.norm(C_[2:] - 2 * C_[1:-1] + C_[:-2], axis=1)
+    rows.append(('Camera jitter: max 2nd difference (mm/frame^2), frame %d' % (f0 + 1 + int(acc.argmax())), N, round(acc.max() * 1000, 2)))
+    Q = np.array(head_q); Q *= np.sign(Q[:, :1] + 1e-9)
+    ang = 2 * np.degrees(np.arccos(np.clip(np.abs((Q[1:] * Q[:-1]).sum(1)), -1, 1)))
+    jerk = np.abs(np.diff(ang))
+    rows.append(('Yvonne head: max rotation accel (deg/frame^2, >2 = shake), frame %d' % (f0 + 1 + int(jerk.argmax())), N, round(float(jerk.max()), 2)))
+    os.makedirs(OUT, exist_ok=True)
+    lines = ['| scan | frames | result |', '|---|---|---|'] + [f'| {a} | {b} | {c} |' for a, b, c in rows]
+    detail = dict(bb=bb_hits, cam=cam_bad, glass=cam_glass, hearts=heart_bad, roll=roll_bad)
+    txt = '\n'.join(lines) + '\n\nframes: ' + repr(detail) + '\n'
+    open(OUT + 'scan_A.txt', 'w').write(txt); print(txt, flush=True)
