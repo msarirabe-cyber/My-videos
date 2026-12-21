@@ -358,11 +358,7 @@ def build_fx():
             c, k = ln.split()[:2]; at = (int(c) - 1) / 30.0
             if k == 'ZOOM': fx.put(whoosh(0.30, 500, 5000), at - 0.16, 0.05)
             elif k == 'WHIP': fx.put(whoosh(0.26, 700, 6000), at - 0.12, 0.05, 0.5)
-    # E2 X-ray: a low electric hum while it is on screen, a dry crack on each break
-    xg = segment_gain(E['xray'][0], E['xray'][1], 0.08, 0.08)
-    hum = (np.sin(2 * np.pi * 60 * T) * 0.5 + np.sin(2 * np.pi * 120 * T) * 0.3).astype(np.float32) * 0.010
-    fx.b += (hum * xg)[:, None]
-    for at in E['cracks']: fx.put(peak(noise(0.05, 1500, 9000) * dec(int(0.05 * SR), 60)), at, 0.05)
+    # E2 is the plaster cast now (Solo, round 6): no X-ray hum or bone cracks
     # nothing but the music tail after fx_end
     fx.b *= ramp(T, [(0, 1), (E['fx_end'] - 0.3, 1), (E['fx_end'], 0), (DUR + 1, 0)])[:, None]
     return fx.b
