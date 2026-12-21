@@ -266,8 +266,38 @@ def yvonne_motion(X):
         f_ = np.arange(len(h)) + A0; h = h.copy()
         h[:, 0] += -0.045 * env(f_, [(40.9, 0), (41.9, 1), (54.3, 1), (55.1, 0)])
         return h
-    res = apply_at(Y['arm'], idle_seq('idle_still', (A1 - A0 + 1) / FPS, offset=1.0), (vs.x, vs.y), HEAD_YV, hips_fn=hip_shift)
+    T, M, hips, res = _yv_pose(X, legacy=True, hip_shift=hip_shift)
+    Mo, ho = M.copy(), hips.copy()
+    T, M, hips, res = _yv_pose(X, legacy=False, hip_shift=hip_shift)
+    fr = np.arange(max(len(M), len(Mo))) + A0
+    M, hips = lock_end(M, hips, Mo, ho, fr)                  # 61.4 s end frames = round-3 pose exactly (segment D starts there)
+    res.M, res.hips = M, hips; res.frames = (A0, A0 + len(M) - 1)
+    mocap.write_action(T, M, hips, A0, 'yvonne_segC')
+    res.action = Y['arm'].animation_data.action
+    mocap.fix_floor(Y['arm'], res, tol=0.004)
+    X['yv_res'] = res
+
+
+def _yv_pose(X, legacy=False, hip_shift=None):
+    """Yvonne's whole motion. legacy=True: the round-3 motion (idle_still), only used for the locked end frames.
+    Otherwise (Solo's Mixamo picks): Mixamo Idle underneath; in the dream bubble (44.6-47.6 s) Mixamo Thinking,
+    mirrored so her free LEFT hand goes to her chin while the right palm stays flat on the glass."""
+    import mocap
+    Y = X['yv']; S = X['S']; vs = S['visitor_spot']
+    total = (A1 - A0 + 1) / FPS
+    # hips and legs: the calm standing clip (feet planted, as scanned); upper body: Solo's Mixamo Idle over it
+    res = apply_at(Y['arm'], idle_seq('idle_still', total, offset=1.0), (vs.x, vs.y), HEAD_YV, hips_fn=hip_shift)
     T, M, hips = res.T, res.M.copy(), res.hips.copy(); n = len(M); fr = np.arange(n) + A0
+    if not legacy:
+        place_rig(Y['arm'], (vs.x, vs.y), HEAD_YV)
+        ri = mocap.apply(Y['arm'], idle_seq('mx_idle', total, offset=1.0, piece=8.0, blend=0.5), start_frame=A0, at=None, heading=None, plant_feet=False)
+        M = overlay_upper(T, M, ri.M, 0, np.ones(n))
+        t_k = 44.30
+        sq = mocap.Sequence(fps=FPS); sq.add('mx_thinking', start=0.2, end=3.3)
+        place_rig(Y['arm'], (vs.x, vs.y), HEAD_YV)
+        rt = mocap.apply(Y['arm'], sq, start_frame=F(t_k), at=None, heading=None, plant_feet=False)
+        w = env(fr, [(t_k, 0), (t_k + 0.45, 1), (46.75, 1), (47.25, 0)])     # back to idle before the clip's own wide hand-down
+        M = overlay_upper(T, M, mirror_pose(T, rt.M), F(t_k) - A0, w)
     # chest turns toward the keeper while he talks (the neck and head do the rest, by constraint)
     yaw = np.radians(env(fr, [(55.55, 0), (56.25, -11), (59.95, -11), (60.65, 0)]))
     M = rotate_sub(T, M, hips, 'Spine1', rot_z(yaw * 0.5)); M = rotate_sub(T, M, hips, 'Spine2', rot_z(yaw * 0.5))
@@ -298,18 +328,70 @@ def yvonne_motion(X):
     up_back = np.array([-0.15, -0.25, 1.0]); up_back /= np.linalg.norm(up_back)
     nL = np.array([1.0, 0.0, 0.0]); e2L = np.cross(nL, up_back)
     DL = np.stack([up_back, e2L, nL], 1) @ np.stack([le1, le2, ln], 1).T
-    t_h = TW['smile'] + 0.15
+    t_h = TW['smile'] + 0.15 if legacy else 42.05      # Mixamo version: tuck during 'into his eyes', hand down before the dream
     wl = env(fr, [(t_h, 0), (t_h + 0.5, 1), (t_h + 1.05, 1), (t_h + 1.6, 0)])
     slide = env(fr, [(t_h + 0.5, 0), (t_h + 1.05, 1)])
     ear = P[:, ihd] + np.array([-X.get('ear_out', 0.175), -0.05, -0.03])[None] + np.array([0, -0.06, 0.01])[None] * slide[:, None]
     tL = P[:, il] * (1 - wl)[:, None] + ear * wl[:, None]
     M[:, il] = mocap.slerp_mats(M[:, il], np.repeat((DL @ T.R[il])[None], n, 0), wl)
     M = mocap.arm_ik(T, M, hips, 'Left', tL, P)
-    res.M, res.hips = M, hips
-    mocap.write_action(T, M, hips, A0, 'yvonne_segC')
-    res.action = Y['arm'].animation_data.action
-    mocap.fix_floor(Y['arm'], res, tol=0.004)
-    X['yv_res'] = res; X['yv_goal'] = goal; X['yv_frames'] = (F(t_c), A1)
+    if not legacy: M = mocap.fix_arms(T, M, hips, mocap.capsule_radii(T))      # Mixamo arms hang closer: keep hands off her thighs/torso
+    X['yv_goal'] = goal; X['yv_frames'] = (F(t_c), A1)
+    return T, M, hips, res
+
+
+def lock_end(Mn, hn, Mo, ho, fr, t0=60.70, t1=61.30):
+    """cross-fade into the round-3 motion before 61.4 s so the end frames (61.4 s + 3 frames) stay exactly as segment D
+    starts from them"""
+    import mocap
+    nn = min(len(Mn), len(Mo), len(fr)); Mn, hn, Mo, ho, fr = Mn[:nn], hn[:nn], Mo[:nn], ho[:nn], fr[:nn]
+    w = env(fr, [(t0, 0), (t1, 1)])
+    M = mocap.slerp_mats(Mn, Mo, w[:, None]); h = hn * (1 - w)[:, None] + ho * w[:, None]
+    k = fr >= F(t1); M[k] = Mo[k]; h[k] = ho[k]
+    return M, h
+
+
+def overlay_upper(T, M, Mov, k0, w):
+    """blend another clip's upper body (Mov, starting at frame index k0 of M) over M with weights w[F]; the overlay is
+    turned about Z each frame so its hips face the same way as M's (legs and hips stay M's)"""
+    import mocap
+    ih = T.map['Hips']; n = len(M); k1 = min(n, k0 + len(Mov)); L = k1 - k0
+    Db = M[k0:k1, ih] @ T.R[ih].T; Do = Mov[:L, ih] @ T.R[ih].T
+    dy = mocap.yaw_of(Db) - mocap.yaw_of(Do)
+    Rz = rot_z(dy)
+    full = M.copy()
+    full[k0:k1] = np.einsum('fij,fbjk->fbik', Rz, Mov[:L])
+    out = M.copy()
+    for i in upper_body(T):
+        out[:, i] = mocap.slerp_mats(M[:, i], full[:, i], w)
+    return out
+
+
+def upper_body(T):
+    """bone indices from Spine up (spine, neck, head, shoulders, arms, hands, fingers)"""
+    sp = T.map['Spine']; legs = {T.map['LeftUpLeg'], T.map['RightUpLeg']}; out = []
+    for i in range(len(T.bnames)):
+        j = i; leg = False
+        while j >= 0 and j != sp:
+            if j in legs: leg = True
+            j = T.parent[j]
+        if j == sp and not leg: out.append(i)          # (Rocketbox thighs hang off the spine: keep the legs out)
+    return out
+
+
+def mirror_pose(T, M):
+    """left-right mirror of a pose (world rotations), about the body's own centre plane (she faces +-Y, so the plane
+    normal is world X): each bone takes its partner's mirrored world turn"""
+    Sm = np.diag([-1.0, 1.0, 1.0])
+    D = M @ np.transpose(T.R, (0, 2, 1))[None]
+    Dm = Sm @ D @ Sm
+    out = M.copy()
+    for i, nm in enumerate(T.bnames):
+        j = i
+        if ' L ' in nm: j = T.bi.get(nm.replace(' L ', ' R '), i)
+        elif ' R ' in nm: j = T.bi.get(nm.replace(' R ', ' L '), i)
+        out[:, i] = Dm[:, j] @ T.R[i]
+    return out
 
 
 GY_FRONT = -10.225      # front face of the glass (zoo_rotterdam.GY)
@@ -362,7 +444,16 @@ def ground_mesh(c, res, floor, only_up=False, write=True):
 def husband_motion(X):
     import mocap
     Hb = X['hb']
-    res = apply_at(Hb['arm'], idle_seq('idle_still', (A1 - A0 + 1) / FPS, offset=6.0), HUSB_AT, HUSB_HEAD)
+    total = (A1 - A0 + 1) / FPS
+    ro = apply_at(Hb['arm'], idle_seq('idle_still', total, offset=6.0), HUSB_AT, HUSB_HEAD)      # round 3 (end frames)
+    Mo, ho = ro.M.copy(), ro.hips.copy()
+    res = ro                                         # hips and legs as before; upper body: Solo's Mixamo Idle
+    place_rig(Hb['arm'], HUSB_AT, HUSB_HEAD)
+    ri = mocap.apply(Hb['arm'], idle_seq('mx_idle', total, offset=6.0, piece=8.0, blend=0.5), start_frame=A0, at=None, heading=None, plant_feet=False)
+    res.M = overlay_upper(res.T, res.M, ri.M, 0, np.ones(len(res.M)))
+    fr = np.arange(max(len(res.M), len(Mo))) + A0
+    res.M, res.hips = lock_end(res.M, res.hips, Mo, ho, fr); res.frames = (A0, A0 + len(res.M) - 1)
+    mocap.write_action(res.T, res.M, res.hips, A0, Hb['arm'].name + '_segC'); res.action = Hb['arm'].animation_data.action
     X['hb_res'] = res
 
 
@@ -375,7 +466,7 @@ def keeper_motion(X):
     seq = mocap.Sequence(fps=FPS)
     seq.add('walk_casual', start=0.35, end=2.95, blend=0.0)               # in along the path
     seq.add('idle_still', start=2.0, end=2.7, blend=0.45)
-    seq.add('wave', start=0.55, end=2.9, blend=0.4)                       # 'warned her' - waves her back
+    seq.add('wave', start=0.55, end=2.9, blend=0.4)                       # legs/feet while he warns her (upper body: Mixamo Talking below)
     seq.add('point', start=1.25, end=3.6, blend=0.45, turn=-21.0)         # points at Bokito through the glass
     seq.add('idle_still', start=3.0, end=3.5, blend=0.45, turn=0.0)
     seq.add('walk_casual', start=0.35, end=2.95, blend=0.6, turn=-135.0)  # turns and walks back off to the right
@@ -383,7 +474,17 @@ def keeper_motion(X):
     def knees(h):          # standing still while he points: knees soft, not locked straight
         f_ = np.arange(len(h)) + F(t_walk); h = h.copy(); h[:, 2] -= 0.025 * env(f_, [(57.9, 0), (58.3, 1), (59.9, 1), (60.3, 0)]); return h
     res = apply_at(Kp['arm'], seq, KEEP_FROM, KEEP_HEAD, start=F(t_walk), drift=False, hips_fn=knees)
-    ground_mesh(Kp, res, 0.0)
+    ground_mesh(Kp, res, 0.0, write=False)
+    # Solo: Mixamo Talking for the warning ('warned her to stop touching the glass'), both hands; the point stays
+    k_t = 56.15
+    sq = mocap.Sequence(fps=FPS); sq.add('mx_talking', start=0.75, end=3.55)
+    hf = F(k_t) - F(t_walk); place_rig(Kp['arm'], tuple(res.hips[hf][:2]), KEEP_HEAD)
+    rt = mocap.apply(Kp['arm'], sq, start_frame=F(k_t), at=None, heading=None, plant_feet=False)
+    fr = np.arange(len(res.M)) + F(t_walk)
+    w = env(fr, [(k_t, 0), (k_t + 0.45, 1), (58.05, 1), (58.5, 0)])
+    res.M = overlay_upper(res.T, res.M, rt.M, hf, w)
+    place_rig(Kp['arm'], KEEP_FROM, KEEP_HEAD)
+    mocap.write_action(res.T, res.M, res.hips, F(t_walk), Kp['arm'].name + '_segC'); res.action = Kp['arm'].animation_data.action
     X['kp_res'] = res
     # hidden while waiting off screen
     show = F(t_walk) - 2
