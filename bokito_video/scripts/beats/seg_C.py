@@ -695,7 +695,7 @@ CAM = [
     # 1 31.2 Yvonne's face through the glass (matches B's windshield close-up) -> pull back over Bokito: his enclosure
     (31.2, (0.40, -9.97, 1.60), (0.06, -10.62, 1.53), 50, 'eio'),
     (32.0, (0.55, -9.78, 1.66), (0.04, -10.60, 1.50), 44, 'eo'),
-    (33.6, (1.45, -7.55, 2.05), (-0.15, -10.30, 1.25), 28, 'eo'),
+    (33.6, (2.10, -7.30, 2.35), (-0.20, -10.20, 1.25), 26, 'eo'),   # higher and wider: the whole window, her at it, Bokito small to the side
     # 2 'husband' 34.7: slide left to the couple at the window
     (35.3, (-1.35, -8.30, 1.80), (-0.45, -10.65, 1.45), 32, 'eo'),
     # 3 'every visit she would do the same thing': through the glass to the visitors' side, round behind them
@@ -706,14 +706,14 @@ CAM = [
     (38.55, (0.72, -10.58, 1.30), (0.20, -10.25, 1.44), 40, 'eo'),
     (40.55, (0.66, -10.52, 1.32), (0.19, -10.24, 1.44), 44, 'lin'),
     # 5 'stare' 41.3: rise to her eyes (3/4 front, from beside the glass)
-    (41.45, (0.52, -10.38, 1.63), (0.08, -10.58, 1.54), 40, 'eo'),
+    (41.45, (0.63, -10.52, 1.55), (0.00, -10.45, 1.52), 36, 'eo'),   # her profile, lined up so her own head hides the husband behind her
     # 6 'into his eyes' 42.65: round to over her shoulder, Bokito staring back through the glass
     (42.05, (0.62, -10.66, 1.85), (0.05, -10.10, 1.48), 40, 'eio'),
     (42.75, (0.36, -11.02, 1.96), (-0.02, -9.88, 1.36), 44, 'eo'),
     # 7 'smile' 43.9: push through the glass past his head, back onto her smile
     (43.30, (0.48, -10.34, 1.86), (0.02, -9.95, 1.55), 46, 'eio'),
-    (43.85, (0.46, -9.96, 1.63), (0.07, -10.61, 1.54), 44, 'lin'),
-    (44.25, (0.50, -9.88, 1.65), (0.06, -10.62, 1.56), 44, 'eo'),
+    (43.85, (0.46, -9.96, 1.63), (0.16, -10.61, 1.54), 44, 'lin'),
+    (44.25, (0.50, -9.88, 1.65), (0.15, -10.62, 1.56), 44, 'eo'),
     # 8 dream bubble 44.6-47.6: rise and pull back over his shoulder: her head + the bubble above it
     (45.35, (1.05, -9.05, 1.78), (0.0, -10.65, 1.80), 30, 'eo'),
     (47.45, (0.98, -8.95, 1.80), (0.0, -10.65, 1.82), 30, 'lin'),
@@ -837,10 +837,6 @@ def dream_picture(X, out=None, size=1080, samples=96):
     if up:
         hd = X['yv']['arm'].matrix_world @ X['yv']['arm'].pose.bones['Head'].head; a_ = math.radians(12)
         up.location = hd + Vector((4 * math.sin(a_), 0, 4 * math.cos(a_))); up.keyframe_insert('location', frame=f)
-    for m in bpy.data.materials:                       # his fur near black, like a real silverback (dream only)
-        if not m.name.startswith('TGorilla') or not m.use_nodes: continue
-        for nd in m.node_tree.nodes:
-            if nd.type == 'MIX' and nd.blend_type == 'MULTIPLY': nd.inputs[7].default_value = (0.13, 0.125, 0.12, 1)
     sc.frame_set(f)
     yh = head_pt(X['yv']['arm']); gf = gorilla_face(X)
     print('DREAM yvonne eyes', tuple(yh), 'gorilla face', tuple(gf), flush=True)
@@ -863,7 +859,7 @@ def dream_picture(X, out=None, size=1080, samples=96):
     cam.rotation_euler = (aim - cam.location).to_track_quat('-Z', 'Y').to_euler()
     sc.camera = cam
     for nm, at, tgt, e, sz in (('dream_key_her', yh + Vector((0.45, 0.55, 0.30)), yh, 22, 0.5),
-                               ('dream_key_him', gf + Vector((0.40, -0.40, 0.25)), gf, 20, 0.4)):
+                               ('dream_key_him', gf + Vector((0.40, -0.40, 0.25)), gf, 7, 0.4)):
         ld = bpy.data.lights.new(nm, 'AREA'); ld.size = sz; ld.energy = e; ld.color = (1.0, 0.94, 0.88)
         lo = bpy.data.objects.new(nm, ld); sc.collection.objects.link(lo); lo.location = at; lo.visible_camera = False; lo.visible_glossy = False; lo.visible_transmission = False
         lo.rotation_euler = (tgt - at).to_track_quat('-Z', 'Y').to_euler()
