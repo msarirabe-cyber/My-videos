@@ -93,3 +93,24 @@ A 1-433, B 427-940, C 934-1843, D 1844-2692 (E 2686-3022 and E2 3016-3166 are th
 The 7 frames shared at A/B, B/C and D/E are cross-dissolved, so your scene must still look right for those 3 extra
 frames past your start/end (just hold your first/last camera move a little longer). C ends and D starts as one shot.
 Output to `/mnt/project-files/bokito_video/frames/<X>/NNNNN.png` (render helpers do this from RENDER.md).
+
+## Scans and rules added Dec 21 (Solo; every segment, every stills round, before hand-in)
+1. **Motion / transition scan (every frame).** Add a `scan` mode to your script that builds the scene (no render) and runs
+   `import bk_motion_scan; bk_motion_scan.scan(f0, f1)` over your whole frame range. It checks every deforming bone of
+   every character on every frame and prints:
+   - `POP`: a sudden change of speed (a bad clip join or blend, a jump). Fix by moving the join to where the two clips'
+     poses match, lengthening the blend (0.4-0.6 s), or adding a short in-between clip.
+   - `SHAKE`: jitter, a bone turning back and forth frame after frame (e.g. a shaky gorilla). Fix by smoothing that
+     stretch (`mocap.smooth`, `BZ.despike`) or holding the bone still.
+   - `FREEZE`: a bone that is fully still and then snaps into motion with no ease-in.
+   Also look frame by frame at the contact sheet around every clip join. Hand in with zero POP/SHAKE/FREEZE, or list each
+   one left and why it is right (e.g. a real impact).
+2. **Real-life scan (every stills round).** Before the stills, write `REALLIFE_<seg>.md`: for each moment, what would
+   really happen in real life (everyone's reaction, cause and effect, physics, timing) and the frame that shows it.
+   Then check each item on screen. Examples Solo gave: when a gorilla breaks out, EVERYONE nearby runs, not only her;
+   her turn to run comes straight out of the reaction with no pause, and the turn takes a real person's time (about
+   0.6-0.9 s, feet stepping round), not a snap.
+3. **Bokito must read as a gorilla (lighting).** Every shot with Bokito uses `bk_gorilla.light_rig(g, cam, '<seg>_bokito')`
+   after the camera exists: a soft key from the camera side plus two rim lights behind him that follow him and the
+   camera on every frame, light-linked to him only, so fur edges, face and silver back always read. Tune with env
+   GKEY / GRIM, never by brightening the whole set. A still where he reads as a dark shape is not done.

@@ -169,3 +169,35 @@ def _plant(T, M, hips, lp, w, floor, fwd_m, out_m, per_side=False):
     print('PLANT pass: fists in holds max %.3f / min %.3f m above floor' % (short.max(), after[w > 0.5].min() if (w > 0.5).any() else -1), flush=True)
     if per_side: return M, np.clip(np.where(w[:, None] > 0.5, after, 0.0), 0, None)
     return M, np.clip(short, 0, None)
+
+
+def light_rig(g, cam, name='bokito', key=50.0, rim=300.0, bone='mixamorig:Spine2'):
+    """Solo, Dec 21: Bokito must always read as a gorilla. A light rig that follows him and the camera on every frame:
+    a soft key from the camera side (face, eyes, chest), two rim lights beside-behind him and a top light behind (left and right of the camera's
+    view, above) that outline the fur edges and the silver back. Light-linked to the gorilla only, so the set's
+    lighting is unchanged; invisible to camera, glossy and glass. Strength: key/rim watts, scaled by env GKEY / GRIM."""
+    sc = bpy.context.scene; arm = g['arm']
+    key *= float(os.environ.get('GKEY', 1.0)); rim *= float(os.environ.get('GRIM', 1.0))
+    piv = bpy.data.objects.new(name + '_light_pivot', None); sc.collection.objects.link(piv)
+    c = piv.constraints.new('COPY_LOCATION'); c.target = arm
+    if arm.pose.bones.get(bone): c.subtarget = bone
+    c = piv.constraints.new('LOCKED_TRACK'); c.target = cam; c.track_axis = 'TRACK_Y'; c.lock_axis = 'LOCK_Z'   # +Y toward the camera, upright
+    coll = bpy.data.collections.new(name + '_light_receivers'); sc.collection.children.link(coll)
+    for m in g['ms'] + [arm]:
+        if m.name not in coll.objects: coll.objects.link(m)
+    out = []
+    for nm, loc, watts, size, col in (('key', (0.9, 2.2, 0.8), key, 1.6, (1.0, 0.96, 0.9)),
+                                      ('rimL', (-1.7, -0.9, 0.55), rim, 0.6, (1.0, 0.98, 0.95)),   # grazes the left/right edges
+                                      ('rimR', (1.7, -0.9, 0.55), rim, 0.6, (1.0, 0.98, 0.95)),
+                                      ('top', (0.0, -1.3, 1.7), rim * 0.6, 0.8, (1.0, 0.98, 0.95))):   # head and silver back
+        L = bpy.data.lights.new('%s_%s' % (name, nm), 'AREA'); L.energy = watts; L.size = size; L.color = col
+        o = bpy.data.objects.new(L.name, L); sc.collection.objects.link(o)
+        o.parent = piv; o.location = loc
+        t = o.constraints.new('TRACK_TO'); t.target = piv; t.track_axis = 'TRACK_NEGATIVE_Z'; t.up_axis = 'UP_Y'
+        o.visible_camera = False; o.visible_glossy = False; o.visible_transmission = False
+        try:
+            o.light_linking.receiver_collection = coll
+        except Exception as e:
+            print('LIGHT LINKING not available:', e, flush=True)
+        out.append(o)
+    return out

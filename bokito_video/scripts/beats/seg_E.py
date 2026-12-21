@@ -179,9 +179,9 @@ def build():
         import numpy as np
         sh = P[:, T_.map['RightArm']]; tgt = sh + (np.array(face_pt) - sh) * 0.0
         dirv = np.array(face_pt) - sh; dirv /= np.linalg.norm(dirv, axis=1, keepdims=True)
-        reach = sh + dirv * 0.50; reach[:, 2] -= 0.12
+        reach = sh + dirv * 0.44; reach[:, 2] -= 0.12
         tt = (np.arange(n) / FPS + T0)
-        w = np.clip((tt - 93.6) / 0.8, 0, 1); w = w * w * (3 - 2 * w)
+        w = np.clip((tt - 93.5) / 1.0, 0, 1); w = w * w * (3 - 2 * w)
         cur = P[:, T_.map['RightHand']]; goal = cur * (1 - w[:, None]) + reach * w[:, None]
         M_ = mocap.arm_ik(T_, M_, rr.hips, 'Right', goal)
         # turn the hand about its own length so the thumb side (where the mic head comes out of the fist) points at her
@@ -197,6 +197,8 @@ def build():
                 ang = math.atan2(np.cross(td, gd) @ fd, td @ gd) * w[f]
                 Rr = mocap.rot_axis(fd, ang); M_[f, sub] = np.einsum('ij,bjk->bik', Rr, M_[f, sub])
         mocap.write_action(T_, M_, rr.hips, f0, rr.action.name)
+        import bk_motion_scan   # Solo Dec 21 scan: the reach and the idle/talking joins popped the arms
+        bk_motion_scan.smooth_bones(c['arm'], ('Shoulder', 'Arm', 'Hand', 'Spine', 'Neck', 'Head'), f0, f1, 2.5)
         mic = microphone('mic%d' % k); hold_mic(c, mic, fr(95.0))
         AF.apply(c, FC % ('163901' if k == 0 else '163040'), f0, 0.3 + k, 8.0 + k, neutral=(0.0, 0.4))
         reps.append(c)
@@ -279,6 +281,8 @@ def build_end():
     act = g['arm'].animation_data.action; off = fr(T_END) - 1
     for fc in act.fcurves:
         for kp in fc.keyframe_points: kp.co.x += off; kp.handle_left.x += off; kp.handle_right.x += off
+    import bk_motion_scan   # Solo Dec 21 scan: the fist re-plants popped his arms
+    bk_motion_scan.smooth_bones(g['arm'], ('Shoulder', 'Arm', 'Hand'), fr(T_END), fr(T1), 2.5)
     sc.frame_set(fr(T_END)); dg = bpy.context.evaluated_depsgraph_get()
     me = g['ms'][0]; oe = me.evaluated_get(dg); mm = oe.to_mesh()
     pts = [me.matrix_world @ v.co for v in mm.vertices]; oe.to_mesh_clear()
@@ -294,6 +298,7 @@ def build_end():
     lo.visible_glossy = False; lo.visible_camera = False; lo.visible_transmission = False
     import g_gorilla; g_gorilla.key_jaw(g['arm'], [(0, float(os.environ.get('END_JAW', -4))), (30, float(os.environ.get('END_JAW', -4)))])
     lo.location = face + Vector((0.8, -3.6, 1.4)); lo.rotation_euler = (face - lo.location).to_track_quat('-Z', 'Y').to_euler()
+    if os.environ.get('GLIGHT', '1') == '1': bk_gorilla.light_rig(g, cam, 'segE2_bokito')   # Solo Dec 21: he must read as a gorilla
     print('END face', tuple(round(x, 2) for x in face), flush=True)
     return dict(Z=Z, g=g, cam=cam, keys=keys, face=face)
 
@@ -356,6 +361,11 @@ if __name__ == '__main__':
         if only is None or 'end' in only:
             S2 = build_end(); render_setup((rx, ry), int(os.environ.get('SAMPLES', 64)))
             shoot(103.2, 'bokito_behind_glass_end')
+    elif mode == 'scan':
+        # Solo Dec 21: every frame, every character: smooth clip joins, no shaking, no snapping out of a hold
+        import bk_motion_scan
+        bk_motion_scan.scan(fr(T0), fr(100.6) - 1)
+        build_end(); bk_motion_scan.scan(fr(100.6), fr(T1))
     elif mode == 'debug':
         sc.frame_set(fr(95.5)); cam = S['cam']; cam.animation_data_clear(); cam.constraints.clear()
         for nm, loc, tgt, lens in (('reps', (-0.55, 1.75, 1.55), (-0.85, -0.3, 1.1), 26), ('face', (-0.75, 0.2, 1.35), (-1.45, 1.33, 1.2), 40)):
