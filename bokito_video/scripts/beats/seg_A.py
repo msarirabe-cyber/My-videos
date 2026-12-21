@@ -23,6 +23,7 @@ STILLS, WIP = PF + 'stills/', PF + 'wip/'
 FPS = 30
 def fr(t): return 1 + int(round(t * FPS))
 T_END = 14.3; F0, F1 = 1, fr(T_END) + 6          # + the 6-frame dissolve into segment B
+T_THANK = float(os.environ.get('T_THANK', 11.85))   # her hands come up to her chest (mx_thankful starts)
 T_LOVE = 12.3                                     # "fell in love": hearts pop + smile
 
 # staging (world = set local, origin 0)
@@ -118,6 +119,49 @@ def build_cam(keys, f0, f1, sigma=7.0):
     return bk_cam.build(k2, FPS, f0, f1, name='CamA')
 
 
+def pin_feet(arm, res, f_from):
+    """the cut from mx_idle into mx_thankful lines the hips up, not the feet: her feet would slide ~15 cm across
+    the floor without lifting. Both feet stay exactly where they stood (leg IK, foot rotation kept)."""
+    T, M, hips = res.T, res.M, res.hips
+    P = mocap.target_fk(T, M, hips); k = f_from - res.frames[0]
+    for side in ('Left', 'Right'):
+        tgt = P[:, T.map[side + 'Foot']].copy(); tgt[k:] = tgt[k]
+        M = mocap.leg_ik(T, M, hips, side, tgt, P); P = mocap.target_fk(T, M, hips)
+    res.M = M
+    mocap.write_action(T, M, hips, res.frames[0], res.action.name if res.action else 'mocap')
+    res.action = arm.animation_data.action
+    log('pin_feet from frame %d' % f_from)
+
+
+def elbow_down(arm, res):
+    """mx_thankful retargets with the elbow lifted out to shoulder height while the hand is on her chest. A real
+    hand-on-heart keeps the elbow down by the ribs: same wrist point and hand rotation, elbow re-solved (two-bone IK)
+    toward a point below and a little out from the shoulder, faded in/out with how far the wrist is raised."""
+    T, M, hips = res.T, res.M, res.hips
+    P = mocap.target_fk(T, M, hips); n = len(M)
+    up = np.array([0, 0, 1.0])
+    for side in ('Left', 'Right'):
+        ia, ie, ih = T.map[side + 'Arm'], T.map[side + 'ForeArm'], T.map[side + 'Hand']
+        wz = P[:, ih, 2]; rest = np.median(wz[:int(T_THANK * FPS) - 20])
+        w = np.clip((wz - rest - 0.08) / 0.18, 0, 1); w = np.clip(mocap.smooth(w, 4.0) * 1.15, 0, 1)
+        if w.max() < 0.05: continue
+        sh, el, wr = P[:, ia], P[:, ie], P[:, ih]
+        outv = sh - P[:, T.map['Spine2']]; outv[:, 2] = 0; outv /= np.linalg.norm(outv, axis=1, keepdims=True) + 1e-9
+        pole = sh - up * 0.40 + outv * 0.16
+        new_el, new_wr = mocap.two_bone_ik(sh, el, wr, wr, pole)
+        M2 = M.copy()
+        R1 = mocap.swing(el - sh, new_el - sh)
+        el1 = sh + np.einsum('fij,fj->fi', R1, el - sh); wr1 = el1 + np.einsum('fij,fj->fi', R1, wr - el)
+        R2 = mocap.swing(wr1 - el1, new_wr - el1)
+        M2[:, ia] = R1 @ M[:, ia]; M2[:, ie] = R2 @ R1 @ M[:, ie]
+        M = M.copy()
+        for i in (ia, ie): M[:, i] = mocap.slerp_mats(M[:, i], M2[:, i], w[:, None] if False else w)
+        log('elbow_down %s: frames raised %d, max w %.2f, elbow drop max %.2f m' % (side, int((w > 0.05).sum()), w.max(), float((el[:, 2] - new_el[:, 2]).max())))
+    res.M = M
+    mocap.write_action(T, M, hips, res.frames[0], res.action.name if res.action else 'mocap')
+    res.action = arm.animation_data.action
+
+
 def gorilla_face(g, f):
     """front-most skin point of the gorilla's face at frame f (the head is skinned to Spine2)"""
     bpy.context.scene.frame_set(f)
@@ -167,16 +211,22 @@ def build_scene():
     for g in (baby, mom):
         g_jaw_closed(g)
 
-    sy = mocap.Sequence(fps=FPS); sy.add('idle_still', start=1.0, end=1.0 + n_sec, speed=1.0)
+    # Solo's Mixamo picks: mx_idle while she stands staring, mx_thankful (hands to her chest) as she falls in love.
+    # Sequence.add puts a clip's first frame at len(previous) - blend, so the idle runs to T_THANK + blend.
+    nb = int(round(0.45 * FPS)); n_idle = int(round(T_THANK * FPS)) + nb
+    sy = mocap.Sequence(fps=FPS); sy.add('mx_idle', start=0.5, end=0.5 + (n_idle - 1) / FPS)
+    sy.add('mx_thankful', start=0.0, end=3.0, blend=0.45)
     vs = S['visitor_spot']
     ry = mocap.apply(yv['arm'], sy, start_frame=1, at=(vs.x, vs.y), heading=YV_HEAD)
+    elbow_down(yv['arm'], ry)
+    pin_feet(yv['arm'], ry, fr(T_THANK) - 8)
     mocap.fix_floor(yv['arm'], ry, tol=0.004)
     # a visitor further along the hall, looking in at the gorillas (seen soft, behind her)
     import rt_cast, chars
     rt_cast.TEEN['visitor'] = dict(top=(0.05, 0.11, 0.22), bottom=(0.07, 0.07, 0.08), hair=(0.03, 0.02, 0.015), skin=chars.SKINS[1], h=1.78)
     vr = rt_cast.teen('visitor', name='Visitor'); sc.render.fps = FPS
     vis = dict(arm=vr[1], ms=[o for o in vr[2] if o.type == 'MESH'], face=C.ak_face, kind='teen')
-    sv = mocap.Sequence(fps=FPS); sv.add('idle_still', start=3.0, end=3.0 + n_sec * 0.85, speed=0.85)
+    sv = mocap.Sequence(fps=FPS); sv.add('mx_idle', start=2.0, end=2.0 + n_sec * 0.85, speed=0.85)
     rv = mocap.apply(vis['arm'], sv, start_frame=1, at=VIS_AT, heading=172.0)
     mocap.fix_floor(vis['arm'], rv, tol=0.004)
     log('mocap done', round(time.time() - t0, 1))
@@ -190,7 +240,10 @@ def build_scene():
     hb = head_bone(yv['arm']); yarm = yv['arm']
     eyes = [(yarm.matrix_world @ yarm.pose.bones[n].head).copy() for n in ('eye.R', 'eye.L')]
     yf = (eyes[0] + eyes[1]) / 2
-    log('yvonne eyes', tuple(round(v, 3) for v in yf))
+    sc.frame_set(fr(14.0))      # mx_thankful bows her a little: the close-up keys frame her eyes where they are then
+    e2 = [(yarm.matrix_world @ yarm.pose.bones[n].head).copy() for n in ('eye.R', 'eye.L')]
+    yf2 = (e2[0] + e2[1]) / 2
+    log('yvonne eyes', tuple(round(v, 3) for v in yf), 'at 14 s', tuple(round(v, 3) for v in yf2))
 
     # ---- faces: calm (163040, neutral + blinks) then "fell in love" (163230: pucker -> smile; we use the smile part)
     cap = PF + 'facecap_json/20261220_%s.json'
@@ -229,7 +282,7 @@ def build_scene():
     # ---- camera
     h = bf - yf; h.z = 0; h.normalize(); p_ = math.radians(YV_PITCH)
     g = Vector((h.x * math.cos(p_), h.y * math.cos(p_), -math.sin(p_)))     # along her face (head pitched down at him)
-    keys = cam_keys(bf, yf, g)
+    keys = cam_keys(bf, yf, g, yf2)
     cam = build_cam(keys, F0, F1)
     log('scene ready', round(time.time() - t0, 1))
     set_dof(cam, bf, yf)
@@ -396,7 +449,8 @@ def hold_face(c, f_from, f_to):
             for f in (f_from + 1, f_to): fc.keyframe_points.insert(f, v)
 
 
-def cam_keys(bf, yf, g):
+def cam_keys(bf, yf, g, yf2=None):
+    yf2 = yf if yf2 is None else yf2
     V = lambda *a: Vector(a)
     mid = bf.lerp(yf, 0.6) + Vector((0, 0, 0.1))
     side = V(1, 0, 0)
@@ -414,10 +468,13 @@ def cam_keys(bf, yf, g):
         (7.35, bf + V(0.22, 0.02, 0.92), bf + V(0, -0.04, -0.06), 30),
         # "a Dutch woman named Yvonne": come down behind him and tilt up - she stands at the glass, staring in at him
         (8.75, bf + V(0.75, 0.45, 0.32), yf + V(0, 0, -0.60), 30, 'eio'),
-        # "saw him for the first time": slow push along her gaze, past his head, to her face
-        (11.9, yf + g * 0.58, yf + V(0, 0, -0.025), 50, 'eio'),
-        # "fell in love. Literally.": tight creep on her eyes + hearts
-        (14.5, yf + g * 0.485, yf + V(0, 0, -0.015), 62, 'lin'),
+        # "saw him for the first time": slow push along her face line to head-and-chest
+        (11.6, yf + g * 1.40, yf + V(0, 0, -0.17), 42, 'eio'),
+        # "and she fell in love": the push slows right down while her hands come to her chest and the hearts pop
+        (12.95, yf2 + g * 1.34, yf2 + V(0, 0, -0.13), 43, 'lin'),
+        # "Literally.": on in to her eyes + hearts, still creeping at the end (tight face for the dissolve to B)
+        (14.25, yf2 + g * 0.52, yf2 + V(0, 0, -0.022), 60, 'eo'),
+        (14.6, yf2 + g * 0.50, yf2 + V(0, 0, -0.02), 61, 'lin'),
     ]
 
 
@@ -452,7 +509,7 @@ def to_jpg(png, jpg):
 
 STILL_LIST = [  # (t, what)
     (0.0, 'baby_face_frame0'), (2.0, 'baby_gorilla_pulling_back'), (3.6, 'berlin_zoo_wide'), (5.5, 'bokito'),
-    (7.3, 'crane_over_baby'), (8.8, 'yvonne_at_glass'), (10.6, 'push_in_her_face'), (12.75, 'fell_in_love_hearts'),
+    (7.3, 'crane_over_baby'), (8.8, 'yvonne_at_glass'), (10.6, 'push_in_her_face'), (12.75, 'fell_in_love_hands_hearts'), (13.6, 'literally_hearts'),
     (14.3, 'end_tight_face'),
 ]
 

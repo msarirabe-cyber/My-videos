@@ -57,12 +57,22 @@ def run(R):
             self_n = sum(len(v) for v in rep['self'].values()) if isinstance(rep['self'], dict) else len(rep['self'])
             props_n = sum(len(v) for v in rep['props'].values()) if isinstance(rep['props'], dict) else len(rep['props'])
             joints_n = sum(len(v) for v in rep['joints'].values()) if isinstance(rep['joints'], dict) else len(rep['joints'])
-            slide = max((v[0] if isinstance(v, (tuple, list)) else v) for v in rep['slide_cm'].values()) if rep['slide_cm'] else 0.0
+            slide = max((v[1] if isinstance(v, (tuple, list)) else v) for v in rep['slide_cm'].values()) if rep['slide_cm'] else 0.0
             rows.append((f'{name}: mocap.check self-intersection frames', N, self_n))
             rows.append((f'{name}: through glass/props frames', N, props_n))
             rows.append((f'{name}: joint-limit frames', N, joints_n))
             rows.append((f'{name}: floor frames (mocap.check)', N, len(rep['floor'])))
-            rows.append((f'{name}: foot slide max cm (planted)', N, round(slide, 2)))
+            rows.append((f'{name}: foot slide max cm (mocap foot planting)', N, round(slide, 2)))
+            P = mocap.target_fk(res.T, res.M, res.hips); worst = 0.0
+            for sd in ('LeftFoot', 'RightFoot'):
+                p = P[:, res.T.map[sd]]; low = p[:, 2] < p[:, 2].min() + 0.02
+                v = np.linalg.norm(np.diff(p[:, :2], axis=0), axis=1); on = low[1:] & low[:-1]
+                # longest stretch of travel while the foot stays down (cm)
+                run = best = 0.0
+                for i in range(len(v)):
+                    run = run + v[i] if on[i] and v[i] > 0.0005 else 0.0; best = max(best, run)
+                worst = max(worst, best)
+            rows.append((f'{name}: foot sliding on the floor, longest slide cm', N, round(worst * 100, 2)))
         except Exception as e:
             rows.append((f'{name}: mocap.check FAILED {e}', 0, -1))
 
