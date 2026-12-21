@@ -22,7 +22,7 @@ D:       RES=1920x1080 SAMPLES=32 /root/bvenv/bin/python bokito_video/scripts/be
 E:       RES=1920x1080 SAMPLES=32 /root/bvenv/bin/python bokito_video/scripts/beats/seg_E.py -- frames <f0> <f1> $O/E
 ```
 (C also writes its dissolve frames into $O/C/xfade on the chunk that holds each cut.)
-D: only start D chunks once D's round-6b (Bokito's head visible in the charge and bite) is on the branch.
+D: its head fix is on the branch now (Dec 21), so D jobs can start.
 Before the last frame of your chunk: check 2-3 of your frames look right (not black, characters in frame); if the
 2-hour limit is near, stop and report the last finished frame.
 Main thread assembles: bk_gather.py (FR=frames_hq), bk_cuts.py, bk_assemble.sh -> bokito_final.mp4 + QA_REPORT.md.
