@@ -240,7 +240,7 @@ def number(text, at, size, z0, z1, t_in, t_out, cam, name):
 
 
 
-def flat_palm(arm, body, t0, t1, t2, t3, side='Left', thick=0.013, fdir_w=(0.20, -1.0, -0.15)):
+def flat_palm(arm, body, t0, t1, t2, t3, side='Left', thick=0.013, fdir_w=(0.55, 0.85, 0.0)):
     """Solo: her left palm FLAT on top of her left shoulder. Over the reach's hold (eased in t0->t1, out t2->t3):
     the shoulder's top surface under her hand is measured on her own mesh each frame (point p, normal n); the hand is
     turned so the palm faces down onto it, fingers straight (her rest pose, a flat hand) pointing back over the
@@ -273,7 +273,7 @@ def flat_palm(arm, body, t0, t1, t2, t3, side='Left', thick=0.013, fdir_w=(0.20,
     Mb = Wi @ body.matrix_world
     rco = np.array([list(Mb @ v.co) for v in body.data.vertices]); rnr = np.array([list((Mb.to_3x3() @ v.normal).normalized()) for v in body.data.vertices])
     nk = arm.data.bones['Neck'].head_local; tip = arm.data.bones[side + 'Arm'].head_local
-    tgt = nk + (tip - nk) * 0.72
+    tgt = nk + (tip - nk) * 0.72 + Vector((0, -0.022, 0))      # Solo: more on top (a little forward of the ridge)
     cand = keep & (np.abs(rco[:, 0] - tgt.x) < 0.02) & (np.abs(rco[:, 1] - tgt.y) < 0.03) & (rco[:, 2] > tgt.z - 0.05) & (rco[:, 2] < tgt.z + 0.07)
     k_ = np.argmax(np.where(cand, rco[:, 2], -9)); P_REST = Vector(rco[k_]); N_REST = Vector(rnr[cand & (np.linalg.norm(rco - rco[k_], axis=1) < 0.03)].mean(0)).normalized()
     print('SHOULDER SPOT rest', tuple(round(x, 3) for x in P_REST), 'normal', tuple(round(x, 2) for x in N_REST), flush=True)

@@ -14,12 +14,10 @@ bpy.ops.wm.open_mainfile(filepath=a[0]); OUT = a[1]; EVERY = int(a[2]) if len(a)
 sc = bpy.context.scene; ob = bpy.data.objects
 sys.path[:0] = ['/home/user/My-videos/rare_eyes_short/scripts']
 import re_scene as S
-ARMS = {nm: ob[nm] for nm in ('Amber', 'Grey', 'Six', 'Reach') if nm in ob}
-ARMS['Hetero'] = next(o for o in ob if o.type == 'ARMATURE' and o.parent and o.parent.name.startswith('Hetero')) if 'Hetero' in ob else None
-phone = ob['sub_phone']; ARMS['Sub'] = phone.parent if phone.parent and phone.parent.type == 'ARMATURE' else None
-if ARMS['Sub'] is None:
-    ARMS['Sub'] = next(o for o in ob if o.type == 'ARMATURE' and 'LeftHandIndex1' in o.data.bones and 'Head' in o.data.bones
-                       and abs(o.matrix_world.translation.x - S.SUB[0]) < 3 and o.name not in ('Grey', 'Reach'))
+ARMS = {nm: ob[nm] for nm in ('Amber', 'Grey', 'Hetero', 'Six', 'Reach') if nm in ob and ob[nm].type == 'ARMATURE'}
+phone = ob['sub_phone']
+ARMS['Sub'] = next(o for o in ob if o.type == 'ARMATURE' and o.name not in ARMS and 'LeftHandIndex1' in o.data.bones
+                   and not o.name.startswith('proto'))
 ARMS = {k: v for k, v in ARMS.items() if v is not None}
 
 
