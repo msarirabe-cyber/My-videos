@@ -33,15 +33,15 @@ FPS = 30
 PF = '/mnt/project-files/bokito_video/'
 FACECAP = PF + 'facecap_json/'
 STILLS, WIP = PF + 'stills/', PF + 'wip/'
-T0, T1 = 31.2, 61.4
+T0, T1 = 31.4, 62.4        # TAKES.md: C1 31.4 .. C13 ends at the cut to D1 (62.4)
 
 
 def F(t): return 1 + int(round(t * FPS))
 
 
-F0, F1 = F(T0), F(T1)          # 937 .. 1843
-A0 = F0 - 12                   # animation starts a little early (dissolve + blends)
-A1 = F1 + 6
+F0, F1 = F(T0), F(T1) - 1      # 943 .. 1872
+A0 = F0 - 14                   # animation starts a little early (blends)
+A1 = F1 + 20
 WORDS = json.load(open(PF + 'voice_final_words.json'))
 
 
@@ -61,7 +61,7 @@ TW = dict(enclosure=W('enclosure'), husband=W('husband'), visit=W('visit'), pres
 
 # ---------------------------------------------------------------- staging (world metres; set built at the origin)
 HEAD_YV = 180.0                         # Yvonne faces the glass (+Y)
-HUSB_AT, HUSB_HEAD = (-0.95, -10.72), 166.0     # husband on her left, turned a little toward Bokito
+HUSB_AT, HUSB_HEAD = (-1.10, -10.74), 166.0     # husband on her left, turned a little toward Bokito
 KEEP_FROM, KEEP_HEAD = (3.02, -13.31), 226.0   # keeper walks up the visitor path from behind her right shoulder, stops ~(1.15, -11.5)
 
 
@@ -138,7 +138,9 @@ def build(quick=False, motion_only=False):
     sc.frame_start, sc.frame_end = A0, A1
     motion(X)
     if not motion_only:
-        looks(X); faces(X); camera(X); gorilla_light(X); bubble(X)
+        looks(X); faces(X); camera(X); gorilla_light(X); bubble(X); setup_coats(X)
+        import bk_gorilla
+        X['grig'] = bk_gorilla.light_rig(X['g'], X['cam'], 'segC_bokito')
     return X
 
 
@@ -272,15 +274,12 @@ def yvonne_motion(X):
         f_ = np.arange(len(h)) + A0; h = h.copy()
         h[:, 0] += -0.045 * env(f_, [(40.9, 0), (41.9, 1), (54.3, 1), (55.1, 0)])
         return h
-    T, M, hips, res = _yv_pose(X, legacy=True, hip_shift=hip_shift)
-    Mo, ho = M.copy(), hips.copy()
     T, M, hips, res = _yv_pose(X, legacy=False, hip_shift=hip_shift)
-    fr = np.arange(max(len(M), len(Mo))) + A0
-    M, hips = lock_end(M, hips, Mo, ho, fr)                  # 61.4 s end frames = round-3 pose exactly (segment D starts there)
     res.M, res.hips = M, hips; res.frames = (A0, A0 + len(M) - 1)
     mocap.write_action(T, M, hips, A0, 'yvonne_segC')
     res.action = Y['arm'].animation_data.action
     mocap.fix_floor(Y['arm'], res, tol=0.004)
+    ground_mesh(Y, res, 0.0)                                   # the walk-up kept its feet on the path
     X['yv_res'] = res
 
 
@@ -291,21 +290,37 @@ def _yv_pose(X, legacy=False, hip_shift=None):
     import mocap
     Y = X['yv']; S = X['S']; vs = S['visitor_spot']
     total = (A1 - A0 + 1) / FPS
-    # hips and legs: the calm standing clip (feet planted, as scanned); upper body: Solo's Mixamo Idle over it
-    res = apply_at(Y['arm'], idle_seq('idle_still', total, offset=1.0), (vs.x, vs.y), HEAD_YV, hips_fn=hip_shift)
+    # C1: she walks up to the glass (the last steps are shown four times, one coat each visit) and stops at 33.85 s;
+    # then the calm standing clip (feet planted) with Solo's Mixamo Idle over the upper body
+    # one continuous walk-up through all of C1; the coat changes at each match dissolve (same step, other day)
+    t_w0, t_stop = 31.08, YV_STOP
+    seq = mocap.Sequence(fps=FPS)
+    seq.add('idle_still', start=2.0, end=2.0 + (t_w0 - (A0 - 1) / FPS) + 0.4, blend=0.0)
+    seq.add('walk_casual', start=0.35, end=2.95, blend=0.4, speed=0.86)
+    rest = idle_seq('idle_still', total, offset=1.0)
+    for i_, it in enumerate(rest.items): seq.items.append(dict(it, blend=0.5 if i_ == 0 else it['blend']))
+    place_rig(Y['arm'], (vs.x, vs.y), HEAD_YV)
+    res = mocap.apply(Y['arm'], seq, start_frame=A0, at=None, heading=None, plant_feet=False)
     T, M, hips = res.T, res.M.copy(), res.hips.copy(); n = len(M); fr = np.arange(n) + A0
+    k = F(t_stop + 0.3) - A0
+    hips = no_backstep(hips, F(t_stop - 0.45) - A0, k)
+    M[k:], hips[k:] = detrend(T, M[k:], hips[k:], sigma_s=1.2)
+    M, hips = settle(T, M, hips, k, (vs.x, vs.y), math.pi)        # standing: on her spot, facing the glass
+    if hip_shift is not None: hips = hip_shift(hips)
+    M, hips, _ = mocap.foot_plant(T, M, hips, FPS, 0.0)
+    res.M, res.hips = M, hips; res.frames = (A0, A0 + n - 1)
     if not legacy:
         place_rig(Y['arm'], (vs.x, vs.y), HEAD_YV)
         ri = mocap.apply(Y['arm'], idle_seq('mx_idle', total, offset=1.0, piece=8.0, blend=0.5), start_frame=A0, at=None, heading=None, plant_feet=False)
-        M = overlay_upper(T, M, ri.M, 0, np.ones(n))
-        t_k = 44.30
+        M = overlay_upper(T, M, ri.M, 0, env(fr, [(t_stop + 0.1, 0), (t_stop + 0.75, 1)]))
+        t_k = 45.25                                                   # C7 dream bubble 45.9-47.9
         sq = mocap.Sequence(fps=FPS); sq.add('mx_thinking', start=0.2, end=3.3)
         place_rig(Y['arm'], (vs.x, vs.y), HEAD_YV)
         rt = mocap.apply(Y['arm'], sq, start_frame=F(t_k), at=None, heading=None, plant_feet=False)
-        w = env(fr, [(t_k, 0), (t_k + 0.45, 1), (46.75, 1), (47.25, 0)])     # back to idle before the clip's own wide hand-down
+        w = env(fr, [(t_k, 0), (t_k + 0.45, 1), (47.75, 1), (48.25, 0)])     # back to idle before the clip's own wide hand-down
         M = overlay_upper(T, M, mirror_pose(T, rt.M), F(t_k) - A0, w)
     # chest turns toward the keeper while he talks (the neck and head do the rest, by constraint)
-    yaw = np.radians(env(fr, [(55.55, 0), (56.25, -11), (59.95, -11), (60.65, 0)]))
+    yaw = np.radians(env(fr, [(56.5, 0), (57.25, -24), (60.45, -24), (61.15, 0)]))       # C12 turns to the keeper, C13 back to the glass
     M = rotate_sub(T, M, hips, 'Spine1', rot_z(yaw * 0.5)); M = rotate_sub(T, M, hips, 'Spine2', rot_z(yaw * 0.5))
     # right hand: palm flat ON the glass (fingers up, a little outward), reached from 'press'
     P = mocap.target_fk(T, M, hips); ih = T.map['RightHand']
@@ -339,11 +354,49 @@ def _yv_pose(X, legacy=False, hip_shift=None):
     slide = env(fr, [(t_h + 0.5, 0), (t_h + 1.05, 1)])
     ear = P[:, ihd] + np.array([-X.get('ear_out', 0.175), -0.05, -0.03])[None] + np.array([0, -0.06, 0.01])[None] * slide[:, None]
     tL = P[:, il] * (1 - wl)[:, None] + ear * wl[:, None]
-    M[:, il] = mocap.slerp_mats(M[:, il], np.repeat((DL @ T.R[il])[None], n, 0), wl)
-    M = mocap.arm_ik(T, M, hips, 'Left', tL, P)
-    if not legacy: M = mocap.fix_arms(T, M, hips, mocap.capsule_radii(T))      # Mixamo arms hang closer: keep hands off her thighs/torso
+    if os.environ.get('SEGC_TUCK'): M[:, il] = mocap.slerp_mats(M[:, il], np.repeat((DL @ T.R[il])[None], n, 0), wl)
+    # elbow direction: starts where her elbow already points (so the IK takes over without a jump), moves out to her
+    # left side as the hand rises
+    ia_, ie_ = T.map['LeftArm'], T.map['LeftForeArm']; on = np.nonzero(wl > 1e-4)[0] if os.environ.get('SEGC_TUCK') else []   # tuck off: the IK elbow swung (motion scan); her hand goes to her face in C7 instead
+    if len(on):
+        k0_ = on[0]; e0 = P[k0_, ie_] + (P[k0_, ie_] - (P[k0_, ia_] + P[k0_, il]) / 2) * 2.0
+        side = P[:, ia_] + np.array([-0.5, -0.15, -0.2])[None]
+        pole = e0[None] * (1 - wl)[:, None] + side * wl[:, None]
+        Mi = arm_ik_pole(T, M, hips, 'Left', tL, pole, P)
+        M[on] = Mi[on]
+    if not legacy and not os.environ.get('SEGC_NOFIX'): M = mocap.fix_arms(T, M, hips, mocap.capsule_radii(T))
+    M = despike_rot(M)                                             # single-frame flips (motion scan)      # Mixamo arms hang closer: keep hands off her thighs/torso
     X['yv_goal'] = goal; X['yv_frames'] = (F(t_c), A1)
     return T, M, hips, res
+
+
+YV_STOP = 33.85         # she reaches the glass (C1)
+
+
+def no_backstep(hips, k0, k1):
+    """the walk -> stand blend pulls the hips back after the last step (the stand's root sits where the blend began):
+    keep the body where the walking left it, easing the difference in between k0 and k1"""
+    hips = hips.copy(); d = hips[k1, :2] - hips[max(0, k0 - 40), :2]; d /= np.linalg.norm(d) + 1e-9
+    prog = hips[:, :2] @ d; kp = k0 + int(np.argmax(prog[k0:k1 + 1]))
+    if kp >= k1: return hips
+    delta = hips[kp, :2] - hips[k1, :2]
+    x = np.clip((np.arange(len(hips)) - kp) / max(1, k1 - kp), 0, 1); r = x * x * (3 - 2 * x)
+    hips[:, :2] += delta[None] * r[:, None]
+    print('BACKSTEP removed %.3f m' % float(np.linalg.norm(delta)), flush=True)
+    return hips
+
+
+def settle(T, M, hips, k, spot, face_yaw):
+    """turn the whole motion about frame k's hips so the body faces face_yaw (angle of her LEFT side vector: pi = facing
+    +Y), then move it so frame k's hips stand on spot"""
+    import mocap
+    P = mocap.target_fk(T, M[k:k + 1], hips[k:k + 1]); sd = P[0, T.map['LeftUpLeg']] - P[0, T.map['RightUpLeg']]
+    dy = face_yaw - math.atan2(sd[1], sd[0]); dy = (dy + math.pi) % (2 * math.pi) - math.pi
+    R = rot_z(np.full(len(M), dy)); M = np.einsum('fij,fbjk->fbik', R, M)
+    piv = hips[k].copy(); hips = hips.copy(); hips = (hips - piv) @ R[0].T + piv
+    hips[:, 0] += spot[0] - hips[k, 0]; hips[:, 1] += spot[1] - hips[k, 1]
+    print('SETTLE turn %.1f deg' % math.degrees(dy), flush=True)
+    return M, hips
 
 
 def lock_end(Mn, hn, Mo, ho, fr, t0=60.70, t1=61.30):
@@ -361,6 +414,7 @@ def overlay_upper(T, M, Mov, k0, w):
     """blend another clip's upper body (Mov, starting at frame index k0 of M) over M with weights w[F]; the overlay is
     turned about Z each frame so its hips face the same way as M's (legs and hips stay M's)"""
     import mocap
+    Mov = despike_rot(Mov)
     ih = T.map['Hips']; n = len(M); k1 = min(n, k0 + len(Mov)); L = k1 - k0
     Db = M[k0:k1, ih] @ T.R[ih].T; Do = Mov[:L, ih] @ T.R[ih].T
     dy = mocap.yaw_of(Db) - mocap.yaw_of(Do)
@@ -369,7 +423,69 @@ def overlay_upper(T, M, Mov, k0, w):
     full[k0:k1] = np.einsum('fij,fbjk->fbik', Rz, Mov[:L])
     out = M.copy()
     for i in upper_body(T):
+        if any(k in T.bnames[i] for k in ('Finger', 'Thumb', 'Index', 'Middle', 'Ring', 'Pinky')): continue
         out[:, i] = mocap.slerp_mats(M[:, i], full[:, i], w)
+    return out
+
+
+def ik_blend(T, M, hips, side, tgt, P, w):
+    """arm IK, faded in by turning the arm bones from the clip's pose toward the IK pose with weight w: no IK where w is
+    0 (a straight arm gives two-bone IK no elbow direction, so the elbow could flip there)"""
+    import mocap
+    Mi = mocap.arm_ik(T, M, hips, side, tgt, P); M = M.copy()
+    for b in (side + 'Arm', side + 'ForeArm'):
+        i = T.map[b]; M[:, i] = mocap.slerp_mats(M[:, i], Mi[:, i], w)
+    return M
+
+
+def despike_rot(M, big=80.0, back=35.0, span=3):
+    """a bone that flips for 1-3 frames and flips back (a glitch in a clip): those frames are filled in between the
+    frames on either side"""
+    import mocap
+    M = M.copy(); n = len(M)
+    def ang(a, b):
+        c = (np.trace(np.einsum('...ij,...kj->...ik', a, b), axis1=-2, axis2=-1) - 1) / 2
+        return np.degrees(np.arccos(np.clip(c, -1, 1)))
+    fixed = 0
+    for i in range(M.shape[1]):
+        f = 1
+        while f < n - 1:
+            if ang(M[f, i], M[f - 1, i]) > big:
+                for j in range(1, span + 1):
+                    if f + j < n and ang(M[f + j, i], M[f - 1, i]) < back:
+                        w = (np.arange(1, j + 1) / (j + 1))[:, None, None]
+                        M[f:f + j, i] = mocap.slerp_mats(np.repeat(M[f - 1, i][None], j, 0), np.repeat(M[f + j, i][None], j, 0), w[:, 0, 0])
+                        fixed += 1; break
+            f += 1
+    if fixed: print('DESPIKE fixed', fixed, flush=True)
+    return M
+
+
+def arm_ik_pole(T, M, hips, side, target, pole, P=None):
+    """two-bone arm IK with a given elbow direction (pole[F,3] world points): no elbow flip near a straight arm"""
+    import mocap
+    if P is None: P = mocap.target_fk(T, M, hips)
+    ia, ie, ih = T.map[side + 'Arm'], T.map[side + 'ForeArm'], T.map[side + 'Hand']
+    sh, el, wr = P[:, ia], P[:, ie], P[:, ih]
+    new_el, new_wr = mocap.two_bone_ik(sh, el, wr, target, pole)
+    M = M.copy(); R1 = mocap.swing(el - sh, new_el - sh)
+    el1 = sh + np.einsum('fij,fj->fi', R1, el - sh); wr1 = el1 + np.einsum('fij,fj->fi', R1, wr - el)
+    R2 = mocap.swing(wr1 - el1, new_wr - el1)
+    M[:, ia] = R1 @ M[:, ia]; M[:, ie] = R2 @ R1 @ M[:, ie]
+    return M
+
+
+def smooth_rot(M, sigma, keep=None, bones=None):
+    """gaussian smoothing of every bone's world rotation over time (takes out pops at clip joins); keep[F] in 0..1
+    keeps the original where 1 (a real impact)"""
+    import mocap
+    Q = mocap.mat_to_quat(M)                                   # [F,B,4]
+    for k in range(1, len(Q)):                                 # same hemisphere frame to frame
+        flip = (Q[k] * Q[k - 1]).sum(-1) < 0; Q[k][flip] *= -1
+    Qs = mocap.smooth(Q, sigma, axis=0); Ms = mocap.quat_to_mat(Qs)
+    out = M.copy(); idx = range(M.shape[1]) if bones is None else bones
+    for i in idx:
+        out[:, i] = Ms[:, i] if keep is None else mocap.slerp_mats(Ms[:, i], M[:, i], keep)
     return out
 
 
@@ -448,49 +564,70 @@ def ground_mesh(c, res, floor, only_up=False, write=True):
 
 
 def husband_motion(X):
+    """C2: he walks up from behind her left and stops beside her at the glass ('husband' 34.7); Mixamo Idle after"""
     import mocap
-    Hb = X['hb']
-    total = (A1 - A0 + 1) / FPS
-    ro = apply_at(Hb['arm'], idle_seq('idle_still', total, offset=6.0), HUSB_AT, HUSB_HEAD)      # round 3 (end frames)
-    Mo, ho = ro.M.copy(), ro.hips.copy()
-    res = ro                                         # hips and legs as before; upper body: Solo's Mixamo Idle
+    Hb = X['hb']; total = (A1 - A0 + 1) / FPS; n = None
+    t_w0, t_stop = 34.0, 35.45
+    hd_walk = 146.4                                     # walking toward his spot from behind her left
+    seq = mocap.Sequence(fps=FPS)
+    seq.add('idle_still', start=2.0, end=2.0 + (t_w0 - (A0 - 1) / FPS) + 0.4, blend=0.0)
+    seq.add('walk_casual', start=0.35, end=0.35 + (t_stop - t_w0) + 0.25, blend=0.4)
+    rest = idle_seq('idle_still', total, offset=6.0)
+    for i_, it in enumerate(rest.items): seq.items.append(dict(it, blend=0.5 if i_ == 0 else it['blend']))
+    place_rig(Hb['arm'], HUSB_AT, hd_walk)
+    res = mocap.apply(Hb['arm'], seq, start_frame=A0, at=None, heading=None, plant_feet=False)
+    T, M, hips = res.T, res.M.copy(), res.hips.copy(); n = len(M); fr = np.arange(n) + A0
+    k = F(t_stop + 0.3) - A0
+    hips = no_backstep(hips, F(t_stop - 0.45) - A0, k)
+    M[k:], hips[k:] = detrend(T, M[k:], hips[k:], sigma_s=1.2)
+    # standing: on his spot, turned to the glass (heading HUSB_HEAD); before that the walk keeps its own line
+    M, hips = settle(T, M, hips, k, HUSB_AT, math.radians(HUSB_HEAD))
+    ii = np.arange(n); x_ = np.clip((ii - (k - 50)) / 50.0, 0, 1); ang = np.radians(-40.0) * (1 - x_ * x_ * (3 - 2 * x_))
+    R = rot_z(ang); piv = hips[k].copy()
+    M = np.einsum('fij,fbjk->fbik', R, M); hips = np.einsum('fij,fj->fi', R, hips - piv) + piv     # curving in from her left
+    M, hips, _ = mocap.foot_plant(T, M, hips, FPS, 0.0)
     place_rig(Hb['arm'], HUSB_AT, HUSB_HEAD)
     ri = mocap.apply(Hb['arm'], idle_seq('mx_idle', total, offset=6.0, piece=8.0, blend=0.5), start_frame=A0, at=None, heading=None, plant_feet=False)
-    res.M = overlay_upper(res.T, res.M, ri.M, 0, np.ones(len(res.M)))
-    fr = np.arange(max(len(res.M), len(Mo))) + A0
-    res.M, res.hips = lock_end(res.M, res.hips, Mo, ho, fr); res.frames = (A0, A0 + len(res.M) - 1)
-    mocap.write_action(res.T, res.M, res.hips, A0, Hb['arm'].name + '_segC'); res.action = Hb['arm'].animation_data.action
+    M = overlay_upper(T, M, ri.M, 0, env(fr, [(t_stop + 0.15, 0), (t_stop + 0.8, 1)]))
+    res.M, res.hips = M, hips; res.frames = (A0, A0 + n - 1)
+    mocap.write_action(T, M, hips, A0, Hb['arm'].name + '_segC'); res.action = Hb['arm'].animation_data.action
+    ground_mesh(Hb, res, 0.0)
     X['hb_res'] = res
 
 
 def keeper_motion(X):
-    """hidden until he walks in (from her right) at 'zookeepers'; waves her back from the glass ('warned'),
-    points at Bokito's eyes ('looking him in the eyes'), then turns and walks back the way he came"""
+    """hidden until he walks in (from her right) at 'zookeepers'; waves her back from the glass ('warned'), points at
+    her hand on the glass ('touching the glass') then at her eyes ('looking him in the eyes'); shakes his head when she
+    turns back to the glass"""
     import mocap
     Kp = X['kp']
     t_walk = TW['zookeepers'] - 1.15
     seq = mocap.Sequence(fps=FPS)
-    seq.add('walk_casual', start=0.35, end=2.95, blend=0.0)               # in along the path
-    seq.add('idle_still', start=2.0, end=2.7, blend=0.45)
-    seq.add('wave', start=0.55, end=2.9, blend=0.4)                       # legs/feet while he warns her (upper body: Mixamo Talking below)
-    seq.add('point', start=1.25, end=3.6, blend=0.45, turn=-21.0)         # points at Bokito through the glass
-    seq.add('idle_still', start=3.0, end=3.5, blend=0.45, turn=0.0)
-    seq.add('walk_casual', start=0.35, end=2.95, blend=0.6, turn=-135.0)  # turns and walks back off to the right
-    seq.add('walk_casual', start=0.35, end=2.95, blend=0.3)
+    seq.add('walk_casual', start=0.35, end=2.95, blend=0.0)               # C11: up the visitor path
+    seq.add('wave', start=0.55, end=2.3, blend=0.4)                       # 'warned her' - waves her back from the glass
+    seq.add('point', start=1.25, end=4.0, blend=0.45, turn=-21.0)         # C12: points (aimed below: her hand, then her eyes)
+    seq.add('idle_still', start=3.0, end=7.5, blend=0.45, turn=0.0)       # C13: stands, shakes his head
     def knees(h):          # standing still while he points: knees soft, not locked straight
-        f_ = np.arange(len(h)) + F(t_walk); h = h.copy(); h[:, 2] -= 0.025 * env(f_, [(57.9, 0), (58.3, 1), (59.9, 1), (60.3, 0)]); return h
+        f_ = np.arange(len(h)) + F(t_walk); h = h.copy(); h[:, 2] -= 0.025 * env(f_, [(57.6, 0), (58.0, 1), (59.5, 1), (59.9, 0)]); return h
     res = apply_at(Kp['arm'], seq, KEEP_FROM, KEEP_HEAD, start=F(t_walk), drift=False, hips_fn=knees)
-    ground_mesh(Kp, res, 0.0, write=False)
-    # Solo: Mixamo Talking for the warning ('warned her to stop touching the glass'), both hands; the point stays
-    k_t = 56.15
-    sq = mocap.Sequence(fps=FPS); sq.add('mx_talking', start=0.75, end=3.55)
-    hf = F(k_t) - F(t_walk); place_rig(Kp['arm'], tuple(res.hips[hf][:2]), KEEP_HEAD)
-    rt = mocap.apply(Kp['arm'], sq, start_frame=F(k_t), at=None, heading=None, plant_feet=False)
-    fr = np.arange(len(res.M)) + F(t_walk)
-    w = env(fr, [(k_t, 0), (k_t + 0.45, 1), (58.05, 1), (58.5, 0)])
-    res.M = overlay_upper(res.T, res.M, rt.M, hf, w)
-    place_rig(Kp['arm'], KEEP_FROM, KEEP_HEAD)
-    mocap.write_action(res.T, res.M, res.hips, F(t_walk), Kp['arm'].name + '_segC'); res.action = Kp['arm'].animation_data.action
+    T, M, hips = res.T, res.M.copy(), res.hips.copy(); n = len(M); fr = np.arange(n) + F(t_walk)
+    # the point: right arm aimed at her hand on the glass (57.9), then up at her eyes (59.0)
+    P = mocap.target_fk(T, M, hips); ish, ihn = T.map['RightArm'], T.map['RightHand']
+    hand = np.array(X['yv_goal']); eyes = np.array(YE)
+    s_ = env(fr, [(58.7, 0), (58.95, 1)])[:, None]
+    aim = hand[None] * (1 - s_) + eyes[None] * s_
+    d = aim - P[:, ish]; d /= np.linalg.norm(d, axis=1, keepdims=True) + 1e-9
+    w = env(fr, [(57.45, 0), (57.75, 1), (59.55, 1), (59.85, 0)])
+    tgt = P[:, ihn] * (1 - w)[:, None] + (P[:, ish] + d * 0.56) * w[:, None]
+    M = ik_blend(T, M, hips, 'Right', tgt, P, w)
+    M = smooth_rot(M, 1.6)                                         # no pops at the clip joins (motion scan)
+    # C13: he shakes his head (no) as she turns back to the glass
+    tt = (fr - 1) / FPS
+    shake = np.radians(13.0) * np.sin(2 * np.pi * 1.7 * (tt - 60.9)) * env(fr, [(60.85, 0), (61.05, 1), (61.95, 1), (62.25, 0)])
+    M = rotate_sub(T, M, hips, 'Head', rot_z(shake))
+    res.M = M
+    mocap.write_action(T, M, hips, F(t_walk), Kp['arm'].name + '_segC'); res.action = Kp['arm'].animation_data.action
+    ground_mesh(Kp, res, 0.0)
     X['kp_res'] = res
     # hidden while waiting off screen
     show = F(t_walk) - 2
@@ -548,6 +685,7 @@ def gorilla_motion(X):
         M = mocap.arm_ik(T, M, hips, side, tgt, P); P = mocap.target_fk(T, M, hips)
     back = np.radians(env(fr, [(t_up0 + 0.2, 0), (t_beat0, 9.0), (t_beat1 + 0.1, 9.0), (t_down + 0.5, 0)]))
     M = bk_gorilla.lean_chest(T, M, hips, -back)
+    M = smooth_rot(M, 1.6, keep=env(fr, [(t_beat0 - 0.3, 0), (t_beat0 - 0.1, 1), (t_beat1 + 0.2, 1), (t_beat1 + 0.4, 0)]))
     res.M = M
     mocap.write_action(T, M, hips, A0, 'gorilla_segC')
     res.frames = (A0, A0 + n - 1)
@@ -645,11 +783,12 @@ def looks(X):
     sc = X['sc']; sc.frame_set(F(40)); gf = gorilla_face(X); X['g_face'] = gf
     sc.frame_set(F(57.5)); kh = head_pt(X['kp']['arm']); yh = head_pt(X['yv']['arm'])
     tw = TW
-    yl = look_empty('yv_look', [(T0 - 1, gf), (55.45, gf), (56.05, kh + Vector((0, 0, -0.03))), (59.9, kh + Vector((0, 0, -0.03))),
-                                (60.55, gf)])
+    yl = look_empty('yv_look', [(T0 - 1, gf), (56.3, gf), (56.9, kh + Vector((0, 0, -0.03))), (60.45, kh + Vector((0, 0, -0.03))),
+                                (61.05, gf)])
     hl = look_empty('hb_look', [(T0 - 1, gf + Vector((0.1, 0, 0))), (53.75, gf + Vector((0.1, 0, 0))), (53.95, gf + Vector((0.1, 0, 0.25))),
                                 (55.6, gf + Vector((0.1, 0, 0.1))), (56.3, kh), (59.4, kh), (60.2, gf)])
-    kl = look_empty('kp_look', [(T0 - 1, yh), (58.1, yh), (58.45, gf), (59.55, gf), (59.9, yh), (61.5, yh + Vector((1.5, -0.5, 0)))])
+    hand = Vector(X['yv_goal'])
+    kl = look_empty('kp_look', [(T0 - 1, yh), (57.6, yh), (57.85, hand), (58.75, hand), (59.0, yh), (62.6, yh)])
     Y, Hb, Kp = X['yv']['arm'], X['hb']['arm'], X['kp']['arm']
     f = F(40)
     FY = (0.0000, 1.0000, 0.0); FH = (0.2079, 0.9781, 0.0)
@@ -763,6 +902,15 @@ def face_mix(frames, layers):
     return np.clip(out, 0, 1)
 
 
+def teeth_vec():
+    import apply_face as AF
+    v = np.zeros(len(AF.ARKIT))
+    for n, w in (('mouthSmileLeft', 0.9), ('mouthSmileRight', 0.9), ('mouthUpperUpLeft', 0.85), ('mouthUpperUpRight', 0.85),
+                 ('mouthLowerDownLeft', 0.5), ('mouthLowerDownRight', 0.5), ('jawOpen', 0.12)):
+        v[AF.ARKIT.index(n)] = w
+    return v
+
+
 def faces(X):
     import apply_face as AF
     fr = np.arange(A0, A1 + 1)
@@ -772,12 +920,14 @@ def faces(X):
     grin = cap_track('163413', 0.4, 3.7)
     bite = np.zeros(len(AF.ARKIT)); bite[AF.ARKIT.index('mouthRollLower')] = 0.7     # Solo: flirty - a short lip bite
     bite[AF.ARKIT.index('mouthSmileLeft')] = bite[AF.ARKIT.index('mouthSmileRight')] = 0.3
+    teeth = teeth_vec()                                                                 # C9: the big grin shows her white teeth
     yb = blink_track(fr, [32.6, 35.2, 37.6, 40.4, 44.9, 47.9, 50.2, 55.0, 57.1, 59.0, 61.0])
     Wy = face_mix(fr, [('expr', expr_vec('warm_smile'), [(0, 0), (tw['smile'] - 0.15, 0), (tw['smile'] + 0.3, 1.0), (47.3, 1.0), (47.9, 0.6),
                                                           (50.6, 0.6), (51.0, 0.0), (54.0, 0.0), (54.3, 0.5), (55.3, 0.5), (55.9, 0.0),
-                                                          (tw['ignored'] - 0.05, 0.0), (tw['ignored'] + 0.35, 0.9)]),
+                                                          (60.95, 0.0), (61.35, 0.9)]),
                        ('clip', grin, tw['teeth'] - 1.37 + 0.4 - 0.4, [(0, 0), (50.7, 0), (51.0, 1), (53.75, 1), (54.15, 0)]),
                        ('expr', bite, [(0, 0), (42.25, 0), (42.45, 1), (42.85, 1), (43.1, 0)]),
+                       ('expr', teeth, [(0, 0), (51.05, 0), (51.45, 1), (53.6, 1), (54.0, 0)]),
                        ('add', yb), ('add', slow_blink(fr, 43.2, 14))])
     write_face(X['yv'], Wy, A0)
     # husband: calm, blinks; startled a beat after the chest beat
@@ -862,17 +1012,107 @@ def cam_build(keys, f0, f1, sigma=5.0, name='SegC_Cam'):
     return cam
 
 
+# (name, t0, t1, out-transition, fill-light watts, keys [(t, loc, target, lens)])  -  TAKES.md rows C1-C13
+TAKES = [
+    ('C1', 31.4, 34.1, 'WHIP', 0,       # she arrives at the glass again and again (4 visits, 4 coats): from inside, slow slide
+     [(31.4, (0.85, -9.55, 1.52), (0.10, -10.95, 1.38), 30), (34.1, (0.55, -9.58, 1.50), (-0.05, -10.85, 1.38), 30)]),
+    ('C2', 34.1, 36.6, 'DISS', 0,       # husband steps in beside her: low slide past them (inside, left of Bokito)
+     [(34.1, (-1.60, -9.72, 1.22), (-0.55, -10.90, 1.42), 24), (36.6, (-0.85, -9.70, 1.28), (-0.35, -10.85, 1.44), 24)]),
+    ('C3', 36.6, 38.4, 'ZOOM', 0,       # over Bokito's shoulder, she at the glass: push
+     [(36.6, (0.62, -8.45, 1.78), (0.02, -10.60, 1.45), 30), (38.4, (0.46, -8.95, 1.70), (0.04, -10.60, 1.47), 32)]),
+    ('C4', 38.4, 41.1, 'IN', 14,        # macro: her palm comes onto the glass and presses flat: tilt up the hand
+     [(38.4, (0.72, -10.60, 1.27), (0.22, -10.27, 1.33), 40), (41.1, (0.68, -10.56, 1.30), (0.21, -10.24, 1.55), 40)]),
+    ('C5', 41.1, 43.5, 'ZOOM', 14,      # her eyes, then through the glass to HIS eyes on 'his eyes' 42.4
+     [(41.1, (0.40, -10.34, 1.62), (0.06, -10.56, 1.56), 45), (41.75, (0.36, -10.28, 1.68), (0.05, -10.30, 1.55), 42),
+      (42.15, (0.30, -10.16, 1.72), (0.00, -9.75, 1.47), 40), (42.45, (0.24, -10.10, 1.56), (-0.02, -9.70, 1.44), 40),
+      (43.5, (0.21, -10.06, 1.52), (-0.02, -9.70, 1.44), 44)]),
+    ('C6', 43.5, 45.9, 'IN', 12,        # her smile (43.9): low rise to her face, through the glass
+     [(43.5, (-0.34, -9.98, 1.14), (0.06, -10.52, 1.52), 36), (45.9, (-0.32, -9.98, 1.42), (0.06, -10.52, 1.58), 36)]),
+    ('C7', 45.9, 47.9, 'ZOOM', 0,       # the dream bubble: slow creep
+     [(45.9, (0.74, -9.46, 1.96), (0.06, -10.65, 1.90), 22), (47.9, (0.70, -9.52, 1.95), (0.06, -10.66, 1.91), 23.5)]),
+    ('C8', 47.9, 50.4, 'WHIP', 0,       # over Bokito's shoulder she stares at him: slide behind his shoulder
+     [(47.9, (1.05, -8.35, 1.72), (0.02, -10.60, 1.48), 32), (50.4, (0.45, -8.30, 1.75), (0.03, -10.60, 1.48), 32)]),
+    ('C9', 50.4, 52.3, 'ZOOM', 16,      # macro on her big grin, white teeth (51.7): pull back
+     [(50.4, (-0.22, -10.08, 1.50), (-0.04, -10.53, 1.48), 50), (52.3, (-0.34, -9.86, 1.52), (-0.04, -10.53, 1.48), 46)]),
+    ('C10', 52.3, 54.7, 'WHIP', 0,      # Bokito: brow drops, glare, one chest beat on 'challenge': low angle push
+     [(52.3, (-0.52, -10.70, 0.98), (0.00, -9.80, 1.50), 28), (54.7, (-0.40, -10.50, 1.10), (0.00, -9.75, 1.58), 30)]),
+    ('C11', 54.7, 57.6, 'IN', 0, None), # keeper walks up and waves her back: track with the keeper (keys from his walk)
+    ('C12', 57.6, 60.5, 'ZOOM', 0, None),  # keeper points at her hand, then her eyes: tilt hand -> eyes (keys from his spot)
+    ('C13', 60.5, 62.4, 'WHIP', 0,      # she turns back to the glass and smiles, keeper shakes his head: arc round her
+     [(60.5, (-0.58, -10.78, 1.62), (0.05, -10.53, 1.55), 30), (61.45, (-0.50, -10.42, 1.62), (0.05, -10.53, 1.56), 30),
+      (62.4, (-0.34, -10.29, 1.62), (0.05, -10.52, 1.57), 30)]),
+]
+CUTS = [tk[1] for tk in TAKES[1:]]
+
+
+def take_of(t):
+    for tk in TAKES:
+        if tk[1] - 1e-6 <= t < tk[2] - 1e-6: return tk
+    return TAKES[0] if t < TAKES[0][1] else TAKES[-1]
+
+
+def _interp(keys, t):
+    """Catmull-Rom through the keys (constant speed between two keys: the camera never stops inside a take);
+    outside the take's keys it carries on along the end tangent (for the dissolve's extra frames)"""
+    ts = [k[0] for k in keys]; V = [np.array(list(k[1]) + list(k[2]) + [k[3]], float) for k in keys]
+    if len(keys) == 1: return V[0]
+    if t <= ts[0]: return V[0] + (V[1] - V[0]) * (t - ts[0]) / (ts[1] - ts[0])
+    if t >= ts[-1]: return V[-1] + (V[-1] - V[-2]) * (t - ts[-1]) / (ts[-1] - ts[-2])
+    i = max(j for j in range(len(ts) - 1) if ts[j] <= t)
+    u = (t - ts[i]) / (ts[i + 1] - ts[i])
+    if len(keys) == 2: return V[0] + (V[1] - V[0]) * u
+    p0 = V[i - 1] if i > 0 else 2 * V[i] - V[i + 1]; p3 = V[i + 2] if i + 2 < len(V) else 2 * V[i + 1] - V[i]
+    p1, p2 = V[i], V[i + 1]
+    return 0.5 * ((2 * p1) + (-p0 + p2) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (-p0 + 3 * p1 - 3 * p2 + p3) * u ** 3)
+
+
+def cam_value(t, tk=None):
+    tk = tk or take_of(t); v = _interp(tk[5], t)
+    return Vector(v[0:3]), Vector(v[3:6]), float(v[6])
+
+
+def cam_set(cam, t, tk=None):
+    loc, tgt, lens = cam_value(t, tk)
+    cam.location = loc; cam.rotation_quaternion = (tgt - loc).to_track_quat('-Z', 'Y'); cam.data.lens = lens
+
+
+def dynamic_takes(X):
+    """C11/C12 keys from where the keeper really walks and stands"""
+    kr = X['kp_res']; f0k = kr.frames[0]; H = _gf1d_(kr.hips[:, :2], 6.0)
+    def kp_at(t): return H[int(np.clip(F(t) - f0k, 0, len(H) - 1))]
+    her = np.array([X['S']['visitor_spot'].x, X['S']['visitor_spot'].y])
+    keys = []
+    for t in np.arange(54.7, 57.61, 0.25):
+        kp = kp_at(t); fw = her - kp; fw /= np.linalg.norm(fw); rt = np.array([fw[1], -fw[0]])
+        c = kp + rt * 1.35 + fw * (0.55 + 0.15 * (t - 54.7) / 2.9)
+        g = kp + fw * 0.5 - rt * 0.05
+        keys.append((float(t), (c[0], c[1], 1.55), (g[0], g[1], 1.38), 26))
+    kp = kp_at(58.5); fw = her - kp; fw /= np.linalg.norm(fw); rt = np.array([fw[1], -fw[0]])
+    c0 = kp + rt * 0.5 - fw * 0.55; c1 = kp + rt * 0.46 - fw * 0.50
+    hand = X['yv_goal']
+    k12 = [(57.6, (c0[0], c0[1], 1.60), (hand[0] + 0.02, hand[1] - 0.06, 1.30), 34), (60.5, (c1[0], c1[1], 1.62), (0.06, -10.55, 1.58), 34)]
+    for i, tk in enumerate(TAKES):
+        if tk[0] == 'C11': TAKES[i] = tk[:5] + (keys,)
+        if tk[0] == 'C12': TAKES[i] = tk[:5] + (k12,)
+
+
 def camera(X):
-    import bk_cam
     sc = X['sc']
-    cam = cam_build(CAM, A0 - 20, A1 + 20, sigma=8.0)
-    cam.data.clip_start = 0.02
-    # soft fill near the camera for face close-ups (mouths and eyes not dark), only while the camera is close
+    dynamic_takes(X)
+    cd = bpy.data.cameras.new('SegC_Cam'); cd.sensor_width = 36.0; cd.clip_start = 0.02; cd.clip_end = 3000
+    cam = bpy.data.objects.new('SegC_Cam', cd); sc.collection.objects.link(cam); cam.rotation_mode = 'QUATERNION'
+    # soft fill near the camera for face close-ups (mouths and eyes not dark)
     fl = bpy.data.lights.new('segC_cam_fill', 'AREA'); fl.size = 0.6; fl.color = (1.0, 0.97, 0.93)
     fo = bpy.data.objects.new('segC_cam_fill', fl); sc.collection.objects.link(fo); fo.visible_camera = False; fo.visible_glossy = False
-    fo.parent = cam; fo.location = (-0.35, 0.25, 0.1); fo.rotation_euler = (0, 0, 0)
-    for t, e in ((31.0, 18), (33.0, 18), (33.6, 0), (38.3, 0), (38.6, 14), (44.3, 14), (44.8, 0), (49.5, 0), (50.5, 16), (52.4, 16), (52.9, 0)):
-        fl.energy = e; fl.keyframe_insert('energy', frame=F(t))
+    fo.visible_transmission = False; fo.parent = cam; fo.location = (-0.35, 0.25, 0.1)
+    for f in range(A0, A1 + 1):
+        t = (f - 1) / FPS; tk = take_of(t); cam_set(cam, t, tk); fl.energy = tk[4]
+        cam.keyframe_insert('location', frame=f); cam.keyframe_insert('rotation_quaternion', frame=f); cd.keyframe_insert('lens', frame=f)
+        fl.keyframe_insert('energy', frame=f)
+    for idb in (cam, cd, fl):
+        for fc in idb.animation_data.action.fcurves:
+            for kp in fc.keyframe_points: kp.interpolation = 'CONSTANT'
+    sc.camera = cam
     X['cam'] = cam
     return cam
 
@@ -881,7 +1121,8 @@ def gorilla_light(X):
     """a soft light from the visitors' side on Bokito's face (light-linked to him only), so his eyes read through
     the glass; the sun is behind the window wall for much of his face"""
     sc = X['sc']; gf = X.get('g_face', GF)
-    l = bpy.data.lights.new('segC_bokito_face', 'AREA'); l.size = 1.2; l.energy = 22; l.color = (1.0, 0.96, 0.9)
+    l = bpy.data.lights.new('segC_bokito_face', 'AREA'); l.size = 1.2; l.energy = 0;   # (the shared light rig lights him now)
+    l.energy = 0; l.color = (1.0, 0.96, 0.9)
     o = bpy.data.objects.new('segC_bokito_face', l); sc.collection.objects.link(o); o.visible_camera = False; o.visible_glossy = False
     o.location = gf + Vector((0.6, -1.6, 0.7)); o.rotation_euler = (gf - o.location).to_track_quat('-Z', 'Y').to_euler()
     coll = bpy.data.collections.new('segC_bokito_only'); sc.collection.children.link(coll)
@@ -896,10 +1137,10 @@ def gorilla_light(X):
 
 def bubble(X):
     import effects
-    sc = X['sc']; sc.frame_set(F(45.0))
+    sc = X['sc']; sc.frame_set(F(46.0))
     yh = head_pt(X['yv']['arm'])
     img = PF + 'dream/dream_staring.png'
-    parts = effects.dream_bubble(img, yh + Vector((0.14, -0.20, 0.66)), 0.42, F(44.6), F(47.55), X['cam'],   # big: readable on a phone
+    parts = effects.dream_bubble(img, yh + Vector((0.14, -0.20, 0.66)), 0.42, F(45.6), F(47.76), X['cam'],   # big: readable on a phone
                                  tail_to=yh + Vector((0.07, -0.08, 0.17)))
     up = bpy.data.objects.new('segC_bubble_up', None); sc.collection.objects.link(up); up.location = yh + Vector((0, 0, 50))
     for o in parts:
@@ -918,7 +1159,7 @@ def probe(out, t, cam, tgt, lens, samples=12, pct=50):
     return X
 
 
-def dream_picture(X, out=None, size=1080, samples=96):
+def dream_picture(X, out=None, size=1080, samples=96, kind='dream'):
     """the picture inside the dream bubble, rendered in this set: Yvonne at the glass, head tilted, smiling; Bokito
     behind it, his face lit and turned to her; a stream of hearts between their faces (no hand holding). Seen from the
     side along the glass so both faces read."""
@@ -939,8 +1180,13 @@ def dream_picture(X, out=None, size=1080, samples=96):
                 for lk in list(nd.inputs['Specular IOR Level'].links): m.node_tree.links.remove(lk)
                 nd.inputs['Specular IOR Level'].default_value = 0.0; nd.inputs['IOR'].default_value = 1.02   # seen almost edge-on here: no mirror sheen over her
             if nd.type == 'MATH' and nd.operation == 'MULTIPLY': nd.inputs[1].default_value = 0.0
-    # her dream face: a soft smile, eyes on him; head tilted toward her shoulder
-    write_face(X['yv'], (expr_vec('warm_smile', 0.8) + expr_vec('loving_stare', 0.5))[None], f)
+    # her dream face: a soft smile, eyes on him; head tilted toward her shoulder. Memory (E6): her big toothy smile
+    if kind == 'memory':
+        gr = cap_track('163413', 0.4, 3.7); import apply_face as AF
+        sm = gr[:, AF.ARKIT.index('mouthSmileLeft')] + gr[:, AF.ARKIT.index('mouthSmileRight')]
+        write_face(X['yv'], np.clip(gr[int(np.argmax(sm))] + teeth_vec(), 0, 1)[None], f)
+    else:
+        write_face(X['yv'], (expr_vec('warm_smile', 0.8) + expr_vec('loving_stare', 0.5))[None], f)
     up = bpy.data.objects.get(X['yv']['arm'].name + '_up')
     if up:
         hd = X['yv']['arm'].matrix_world @ X['yv']['arm'].pose.bones['Head'].head; a_ = math.radians(12)
@@ -960,18 +1206,21 @@ def dream_picture(X, out=None, size=1080, samples=96):
     except Exception: pass
     ga = X['g']['arm'] if 'g' in X else None
     jb = ga.pose.bones.get('Jaw') if ga else None
-    if jb:                                       # calm loving stare: his mouth closed
+    if jb:                                       # dream: calm loving stare, mouth closed. Memory: he bares his teeth back
         ad = ga.animation_data
         if ad and ad.action:
             for fc in list(ad.action.fcurves):
                 if fc.data_path == 'pose.bones["Jaw"].rotation_euler': ad.action.fcurves.remove(fc)
-        jb.rotation_mode = 'XYZ'; jb.rotation_euler = (math.radians(-5), 0, 0)
+        jb.rotation_mode = 'XYZ'; jb.rotation_euler = (math.radians(15 if kind == 'memory' else -5), 0, 0)
     cd = bpy.data.cameras.new('dream'); cam = bpy.data.objects.new('dream', cd); sc.collection.objects.link(cam)
     # from his side, close to the glass and a little in front of him: both faces 3/4, the glass edge between them
     cam.location = Vector((1.45, -10.12, 1.57)); cd.lens = 42; cd.clip_start = 0.05
     aim = Vector((0.0, -10.20, 1.50))      # tight on both faces (it is seen small, inside the bubble)
     cam.rotation_euler = (aim - cam.location).to_track_quat('-Z', 'Y').to_euler()
     sc.camera = cam
+    for o in bpy.data.objects:                   # the gorilla light rig follows this camera now
+        for c in o.constraints:
+            if getattr(c, 'target', None) is X['cam']: c.target = cam
     for nm, at, tgt, e, sz in (('dream_key_her', yh + Vector((0.45, 0.55, 0.30)), yh, 22, 0.5),
                                ('dream_key_him', gf + Vector((0.40, -0.40, 0.25)), gf, 7, 0.4)):
         ld = bpy.data.lights.new(nm, 'AREA'); ld.size = sz; ld.energy = e; ld.color = (1.0, 0.94, 0.88)
@@ -982,13 +1231,13 @@ def dream_picture(X, out=None, size=1080, samples=96):
             except Exception as ex: print('no light linking', ex)
     # hearts float from each face toward the other and fade before the glass (nothing passes through it)
     gy = GY_FRONT; bar_her = (Vector((0, gy - 0.005, 1.5)), Vector((0, -1, 0))); bar_him = (Vector((0, gy + 0.055, 1.5)), Vector((0, 1, 0)))
-    effects.heart_stream(yh + Vector((0.03, 0.08, 0.02)), yh + Vector((0.02, 0.16, 0.22)), f - 40, f + 5, n=4, size=0.05, barrier=bar_her, stop_short=0.0, seed=3)   # hearts rise from her
-    effects.heart_stream(gf + Vector((0.03, -0.12, 0.05)), gf + Vector((0.02, -0.18, 0.30)), f - 36, f + 5, n=4, size=0.05, barrier=bar_him, stop_short=0.0, seed=8)   # and from him
+    if kind == 'dream': effects.heart_stream(yh + Vector((0.03, 0.08, 0.02)), yh + Vector((0.02, 0.16, 0.22)), f - 40, f + 5, n=4, size=0.05, barrier=bar_her, stop_short=0.0, seed=3)   # hearts rise from her
+    if kind == 'dream': effects.heart_stream(gf + Vector((0.03, -0.12, 0.05)), gf + Vector((0.02, -0.18, 0.30)), f - 36, f + 5, n=4, size=0.05, barrier=bar_him, stop_short=0.0, seed=8)   # and from him
     sc.render.resolution_x = sc.render.resolution_y = size; sc.render.resolution_percentage = 100; sc.cycles.samples = samples
     out = out or PF + 'dream/dream_staring.png'
     os.makedirs(os.path.dirname(out), exist_ok=True)
     sc.render.filepath = out; t0 = time.time(); bpy.ops.render.render(write_still=True)
-    Image.open(out).convert('RGB').save(WIP + 'segC_dream_picture.jpg', quality=90)
+    Image.open(out).convert('RGB').save(WIP + ('segC_dream_picture.jpg' if kind == 'dream' else 'segC_memory_picture.jpg'), quality=90)
     print('DREAM saved', out, '%.0f s' % (time.time() - t0), flush=True)
 
 
@@ -1059,10 +1308,117 @@ def scan(X, out, f0=None, f1=None):
         Xs = np.array(xs); acc = np.linalg.norm(np.diff(Xs, 2, axis=0), axis=1) * 1000
         rep['info'][f'accel_max_mm_{nm}'] = round(float(acc.max()), 2)
         thr = 6.0 if nm == 'cam' else 2.5
-        for i in np.nonzero(acc > thr)[0]: flag(f0 + 1 + int(i), f'jitter {nm} {acc[i]:.1f} mm/f2', 'jitter')
+        cutf = set(F(c) + d for c in CUTS for d in (-2, -1, 0, 1)) | set(F(c) + d for c in (31.4 + 0.675 * k for k in range(1, 4)) for d in (-2, -1, 0, 1))
+        for i in np.nonzero(acc > thr)[0]:
+            if nm != 'cam' or (f0 + 1 + int(i)) not in cutf: flag(f0 + 1 + int(i), f'jitter {nm} {acc[i]:.1f} mm/f2', 'jitter')
     json.dump(rep, open(out, 'w'), indent=1, default=float)
     print('SCAN DONE frames', rep['frames'], 'flagged', len(rep['flagged']), rep['counts'], rep['info'], flush=True)
     return rep
+
+
+# ---------------------------------------------------------------- C1: four visits, four coats (match dissolves)
+C1_VISITS = 4
+C1_DIS = 5                                   # frames per match dissolve
+COATS = [(0.97, 0.55, 1.35), (0.43, 1.55, 1.45), (0.68, 1.0, 1.45), None]     # (hue, sat, value) per visit; last = her own brown jacket
+
+
+def setup_coats(X):
+    """a tint on her jacket only: vertices of the torso/arms/thighs (not head, neck, hands, lower legs) AND texture
+    pixels that are dark and not blue (leather, not jeans or skin); hue/sat/value set per visit before a render"""
+    body = X['yv']['ms'][0]; me = body.data
+    keep = [g.index for g in body.vertex_groups if not any(k in g.name for k in ('Head', 'Neck', 'Hand', 'Finger', 'Calf', 'Foot', 'Toe', 'Eye', 'Jaw', 'Brow', 'Lip', 'Mouth', 'Cheek', 'Ponytail', 'Hair'))]
+    ks = set(keep)
+    at = me.attributes.get('coat_mask') or me.attributes.new('coat_mask', 'FLOAT', 'POINT')
+    vals = [min(1.0, sum(g.weight for g in v.groups if g.group in ks)) for v in me.vertices]
+    at.data.foreach_set('value', vals)
+    mat = next((sl.material for sl in body.material_slots if sl.material and sl.material.name.startswith('f007_body')), None)
+    if mat is None: print('COATS: no body material', flush=True); return
+    nt = mat.node_tree; b = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
+    src = b.inputs['Base Color'].links[0].from_socket
+    hs = nt.nodes.new('ShaderNodeHueSaturation'); hs.name = 'segC_coat'; nt.links.new(src, hs.inputs['Color'])
+    sep = nt.nodes.new('ShaderNodeSeparateColor'); sep.mode = 'HSV'; nt.links.new(src, sep.inputs[0])
+    def m(op, a, b_=None, v=None):
+        n = nt.nodes.new('ShaderNodeMath'); n.operation = op; n.use_clamp = True
+        nt.links.new(a, n.inputs[0])
+        if b_ is not None: nt.links.new(b_, n.inputs[1])
+        if v is not None: n.inputs[1].default_value = v
+        return n.outputs[0]
+    dark = m('LESS_THAN', sep.outputs[2], v=0.42)                       # leather is dark
+    hue = sep.outputs[0]
+    notblue = m('MAXIMUM', m('LESS_THAN', hue, v=0.22), m('GREATER_THAN', hue, v=0.9))
+    attr = nt.nodes.new('ShaderNodeAttribute'); attr.attribute_name = 'coat_mask'
+    region = m('GREATER_THAN', attr.outputs['Fac'], v=0.5)
+    fac = m('MULTIPLY', m('MULTIPLY', dark, notblue), region)
+    on = nt.nodes.new('ShaderNodeValue'); on.name = 'segC_coat_on'; on.outputs[0].default_value = 0.0
+    fac = m('MULTIPLY', fac, on.outputs[0])
+    mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; nt.links.new(fac, mx.inputs['Factor'])
+    nt.links.new(src, mx.inputs[6]); nt.links.new(hs.outputs['Color'], mx.inputs[7]); nt.links.new(mx.outputs[2], b.inputs['Base Color'])
+    X['coat_nodes'] = (hs, on)
+
+
+def set_coat(X, v):
+    if 'coat_nodes' not in X: return
+    hs, on = X['coat_nodes']; c = COATS[v]
+    if c is None: on.outputs[0].default_value = 0.0; return
+    on.outputs[0].default_value = 1.0
+    hs.inputs['Hue'].default_value, hs.inputs['Saturation'].default_value, hs.inputs['Value'].default_value = c
+
+
+def c1_plan(f):
+    """C1 (frames F(31.4)..F(34.1)-1): [(visit, weight)] for video frame f: four stretches of her walk-up, each in
+    another coat, cross-dissolved over C1_DIS frames"""
+    a, b = F(31.4), F(34.1)
+    L = (b - a) / C1_VISITS
+    out = []
+    for v in range(C1_VISITS):
+        s0, s1 = a + v * L, a + (v + 1) * L
+        lo = s0 - C1_DIS / 2 if v > 0 else -1e9; hi = s1 + C1_DIS / 2 if v < C1_VISITS - 1 else 1e9
+        if lo <= f < hi:
+            w = 1.0
+            if v > 0 and f < s0 + C1_DIS / 2: w = (f - lo + 0.5) / C1_DIS
+            if v < C1_VISITS - 1 and f >= s1 - C1_DIS / 2: w = 1 - (f - (s1 - C1_DIS / 2) + 0.5) / C1_DIS
+            out.append((v, max(0.0, min(1.0, w))))
+    return out
+
+
+def c1_anim_frame(f, v):
+    return f          # the visits are one continuous walk-up: only the coat changes across each dissolve (a true match)
+
+
+def render_frame(X, f, path, tk=None):
+    """one video frame. tk forces a take's camera (the other side of a dissolve). C1 frames are made of the visits."""
+    from PIL import Image
+    sc = X['sc']; cam = X['cam']; t = (f - 1) / FPS
+    tk = tk or take_of(t)
+    plan = c1_plan(f) if tk[0] == 'C1' else [(None, 1.0)]
+    ims = []
+    for v, w in plan:
+        g = f if v is None else c1_anim_frame(f, v)
+        sc.frame_set(g); cam_set(cam, t, tk)
+        set_coat(X, C1_VISITS - 1 if v is None else v)
+        tmp = path if len(plan) == 1 else '/tmp/segC_part_%d.png' % v
+        sc.render.filepath = tmp; bpy.ops.render.render(write_still=True)
+        if len(plan) > 1: ims.append((Image.open(tmp).convert('RGB'), w))
+    set_coat(X, C1_VISITS - 1)
+    if len(plan) > 1:
+        tot = sum(w for _, w in ims); acc = None
+        for im, w in ims:
+            a_ = np.asarray(im, np.float32) * (w / tot); acc = a_ if acc is None else acc + a_
+        Image.fromarray(np.clip(acc, 0, 255).astype(np.uint8)).save(path)
+
+
+TAKE_STILLS = [('C1', 32.4), ('C2', 35.4), ('C3', 37.5), ('C4', 39.6), ('C5', 42.6), ('C6', 44.4), ('C7', 46.9),
+               ('C8', 49.1), ('C9', 51.7), ('C10', 53.6), ('C11', 56.0), ('C12', 59.1), ('C13', 61.5)]
+
+
+def render_take_still(X, name, t, samples=16, pct=50):
+    from PIL import Image
+    sc = X['sc']; sc.cycles.samples = samples; sc.render.resolution_percentage = pct
+    tk = next(k for k in TAKES if k[0] == name)
+    nm = 'segC_%s_%05.2fs' % (name, t); pth = STILLS + nm + '.png'; t0 = time.time()
+    render_frame(X, F(t), pth, tk)
+    Image.open(pth).convert('RGB').save(WIP + nm + '.jpg', quality=90)
+    print('STILL', nm, 'frame', F(t), '%.0f s' % (time.time() - t0), flush=True)
 
 
 STILLS_LIST = [   # (t, what) key moments (low quality: 50 %, 16 samples; full quality only for the final, after the scans)
@@ -1108,17 +1464,17 @@ if __name__ == '__main__':
         import mocap
         for k in ('yv', 'hb', 'kp', 'g'):
             a = X[k]['arm']
-            for t in (31.2, 40.0, 53.6, 56.0, 58.5, 61.4):
+            for t in (32.5, 33.5, 33.9, 34.2, 35.5, 40.0, 56.2, 58.5, 62.0):
                 sc.frame_set(F(t)); hb = next(b for b in a.pose.bones if mocap.canonical(b.name) == 'Hips')
                 print('POS %s t%.1f hips %s' % (k, t, tuple(round(v, 3) for v in a.matrix_world @ hb.head)), flush=True)
         for t in (40.0, 53.6, 57.5):
             sc.frame_set(F(t)); print('FACEPT t%.1f gorilla %s yv_eyes %s kp_head %s hb_head %s' % (t, tuple(round(v, 3) for v in gorilla_face(X)),
                   tuple(round(v, 3) for v in head_pt(X['yv']['arm'])), tuple(round(v, 3) for v in head_pt(X['kp']['arm'])), tuple(round(v, 3) for v in head_pt(X['hb']['arm']))), flush=True)
-    if mode == 'stills':
+    if mode == 'stills':                     # one still per take (TAKES.md), low quality until all scans pass
         X = build(); names = args[1:]
-        for t, what in STILLS_LIST:
-            if names and what not in names: continue
-            render_still(X, t, what, samples=int(os.environ.get('SPP', 16)), pct=int(os.environ.get('PCT', 50)))   # Solo: low quality until all scans pass
+        for nm, t in TAKE_STILLS:
+            if names and nm not in names: continue
+            render_take_still(X, nm, t, samples=int(os.environ.get('SPP', 16)), pct=int(os.environ.get('PCT', 50)))
     if mode == 'sheet':
         X = build(quick=os.environ.get('QUICK') == '1')
         sheet(X, args[1], every=int(args[2]) if len(args) > 2 else 15, f0=int(args[3]) if len(args) > 3 else None,
@@ -1126,15 +1482,38 @@ if __name__ == '__main__':
     if mode == 'frames':
         f0, f1, outd = int(args[1]), int(args[2]), args[3]; os.makedirs(outd, exist_ok=True)
         X = build(); sc = X['sc']
+        if os.environ.get('RES'): sc.render.resolution_x, sc.render.resolution_y = map(int, os.environ['RES'].split('x'))
+        if os.environ.get('SAMPLES'): sc.cycles.samples = int(os.environ['SAMPLES'])
         for f in range(f0, f1 + 1):
             pth = os.path.join(outd, '%05d.png' % f)
             if os.path.exists(pth): continue
-            sc.frame_set(f); sc.render.filepath = pth; bpy.ops.render.render(write_still=True); print('FRAME', f, flush=True)
+            render_frame(X, f, pth); print('FRAME', f, flush=True)
+        # dissolves (TAKES.md 'DISS'): the other side of each cut goes to <out>/xfade/ (bk_post.py: incoming J-3..J-1,
+        # outgoing J..J+2)
+        xd = os.path.join(outd, 'xfade'); os.makedirs(xd, exist_ok=True)
+        for i, tk in enumerate(TAKES[:-1]):
+            if tk[3] != 'DISS': continue
+            J = F(tk[2]); nxt = TAKES[i + 1]
+            for f, k in [(J - 3, nxt), (J - 2, nxt), (J - 1, nxt), (J, tk), (J + 1, tk), (J + 2, tk)]:
+                if not (f0 <= f <= f1): continue
+                pth = os.path.join(xd, '%05d.png' % f)
+                if not os.path.exists(pth): render_frame(X, f, pth, k); print('XFADE', f, k[0], flush=True)
     if mode == 'scan':
         X = build(quick=os.environ.get('QUICK') == '1')
         scan(X, args[1] if len(args) > 1 else PF + 'seg_C/scan_segC.json')
+        import bk_motion_scan                  # BEATS.md 'Scans and rules added Dec 21' (1): POP / SHAKE / FREEZE
+        probs = bk_motion_scan.scan(F0, F1)
+        json.dump([list(map(str, p_)) for p_ in probs], open((args[1] if len(args) > 1 else PF + 'seg_C/scan_segC.json').replace('.json', '_motion.json'), 'w'), indent=1)
+    if mode == 'c1mix':                    # check a C1 match dissolve frame (two coats mixing)
+        X = build(); sc = X['sc']; sc.cycles.samples = 16; sc.render.resolution_percentage = 50
+        from PIL import Image
+        f = int(args[1]) if len(args) > 1 else 963; pth = STILLS + 'segC_C1_dissolve_f%d.png' % f
+        render_frame(X, f, pth); Image.open(pth).convert('RGB').save(WIP + 'segC_C1_dissolve_f%d.jpg' % f, quality=90); print('STILL c1mix', f, flush=True)
     if mode == 'dream':
         X = build(); dream_picture(X, out=args[1] if len(args) > 1 else None, samples=int(os.environ.get('SPP', 96)))
+    if mode == 'memory':                   # E6: she smiles at the glass, Bokito bares his teeth back (same look as the dream)
+        X = build(); dream_picture(X, out=args[1] if len(args) > 1 else PF + 'dream/memory_smile_back.png',
+                                   samples=int(os.environ.get('SPP', 96)), kind='memory')
     if mode == 'probe':
         out, t = args[1], float(args[2]); v = [float(a) for a in args[3:10]]
         probe(out, t, v[0:3], v[3:6], v[6])
