@@ -90,3 +90,5 @@ ape_squat,55_24,animal,various animals (human subject),"low squat on the haunche
 pick_up_floor,115_06,carry,Picking box up; bending knees,"real deep squat on flat feet, knees bent, hands reach down to the floor ~0.6-1.1 s (added for gorilla_short burp crouch)"
 my_sneeze,phone,gesture,owner phone video (phone_mocap.py),owner's phone video for one_in_a_million_short (upper body only in frame)
 my_elbow_kiss,phone,gesture,owner phone video (phone_mocap.py),owner's phone video for one_in_a_million_short (upper body only in frame)
+stretching_long,114_10,action,Stretching,"long stretch routine; 60.9-62.0 s the LEFT arm goes up and over, the hand reaching down behind the left shoulder/neck, right hand pushing the left elbow; holds to ~65.2 s, arm comes down 65.3-65.8 s (added for rare_eyes_short: trying to touch the left shoulder)"
+stretch_rotate,42_01,action,"stretch - rotate head, shoulders, arms, legs","arm swings and shoulder rolls (looked at for rare_eyes_short, not used)"
