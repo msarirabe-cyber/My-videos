@@ -240,7 +240,7 @@ def number(text, at, size, z0, z1, t_in, t_out, cam, name):
 
 
 
-def flat_palm(arm, body, t0, t1, t2, t3, side='Left', thick=0.013, fdir_w=(-0.25, 1.0, 0.0)):
+def flat_palm(arm, body, t0, t1, t2, t3, side='Left', thick=0.013, fdir_w=(0.20, -1.0, -0.15)):
     """Solo: her left palm FLAT on top of her left shoulder. Over the reach's hold (eased in t0->t1, out t2->t3):
     the shoulder's top surface under her hand is measured on her own mesh each frame (point p, normal n); the hand is
     turned so the palm faces down onto it, fingers straight (her rest pose, a flat hand) pointing back over the

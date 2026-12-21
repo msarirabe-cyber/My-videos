@@ -51,9 +51,27 @@ def build(W=1080, H=1920, SAMP=64):
                 try: placed.append(CR.res_tracks(out[k]['res'], S.LAST))
                 except Exception as e: print('TRACK skip', k, e, flush=True)
         protos = CR.animated_prototypes(S.LAST)
-        x0, x1, y0, y1 = CROWD_BOX
-        pts = CR.spots(6000, x0, x1, y0, y1, spacing=0.58, keep_out=[], seed=23)
-        random.Random(3).shuffle(pts)
-        _, out['crowd'] = sm_build.fast_lively_crowd(protos, pts, seed=31, fixed=placed, n=CROWD_N, gap=0.10)
+        cache = os.environ.get('CROWD_CACHE', REPO + 'rare_eyes_short/crowd_cache.json')
+        if os.path.exists(cache) and os.environ.get('CROWD_FRESH', '0') == '0':
+            # the placement found by an earlier build (who stands where, which prototype, turn, size): no need to
+            # re-run the 20-minute no-touching search; the prototypes are rebuilt the same way (fixed seeds)
+            import json
+            root = C.link(bpy.data.objects.new('crowd_fast', None)); obs = []
+            pmap = {pc[0].name: pc for pc in protos}
+            for i, (pn, x, y, yaw, sc_) in enumerate(json.load(open(cache))):
+                o = bpy.data.objects.new(f'crowdF_{i:05d}', None)
+                o.instance_type = 'COLLECTION'; o.instance_collection = pmap[pn][0]
+                o.location = (x, y, 0); o.rotation_euler = (0, 0, yaw); o.scale = (sc_, sc_, sc_)
+                o.parent = root; bpy.context.scene.collection.objects.link(o); obs.append(o)
+            out['crowd'] = obs; print('CROWD from cache', len(obs), flush=True)
+        else:
+            x0, x1, y0, y1 = CROWD_BOX
+            pts = CR.spots(6000, x0, x1, y0, y1, spacing=0.58, keep_out=[], seed=23)
+            random.Random(3).shuffle(pts)
+            _, out['crowd'] = sm_build.fast_lively_crowd(protos, pts, seed=31, fixed=placed, n=CROWD_N, gap=0.10)
+            import json
+            json.dump([[o.instance_collection.name, round(o.location.x, 4), round(o.location.y, 4), round(o.rotation_euler.z, 5),
+                        round(o.scale.x, 4)] for o in out['crowd']], open(cache, 'w'))
+            print('CROWD cache written', cache, flush=True)
     print(f'BUILD {time.time() - t0:.1f}s crowd {len(out["crowd"])}', flush=True)
     return out
