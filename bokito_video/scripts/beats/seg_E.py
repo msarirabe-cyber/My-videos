@@ -204,7 +204,15 @@ def build():
         nt = H['photo_plane'].active_material.node_tree; tex = nt.nodes.get('photo')
         if tex:
             tex.image = bpy.data.images.load(img, check_existing=True)
-            bs = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'); nt.links.new(tex.outputs['Color'], bs.inputs['Base Color'])
+            bs = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
+            # the print shows the shot it turns into: lit by the room it went dark or milky depending on where the
+            # camera was, so it carries its own light (emission = the picture), base colour a little of it for shading
+            nt.links.new(tex.outputs['Color'], bs.inputs['Base Color'])
+            nt.links.new(tex.outputs['Color'], bs.inputs['Emission Color']); bs.inputs['Emission Strength'].default_value = float(os.environ.get('PHOTO_EMIT', 0.55))
+            # a matte photo print: no milky sheen from the room lights when the camera is right on it
+            bs.inputs['Roughness'].default_value = 0.65
+            if 'Specular IOR Level' in bs.inputs: bs.inputs['Specular IOR Level'].default_value = 0.08
+            if 'Coat Weight' in bs.inputs: bs.inputs['Coat Weight'].default_value = 0.0
     # --- camera (one continuous move; dissolve in from seg D's high wide view)
     sc.frame_set(fr(97.2)); bpy.context.view_layer.update()
     hb = next(b for b in y['arm'].pose.bones if b.name.split(':')[-1] == 'Head')
@@ -307,6 +315,7 @@ def face_fill(cam):
     L = bpy.data.lights.new('cam_fill', 'AREA'); L.energy = 18; L.size = 0.6; L.color = (1.0, 0.97, 0.93)
     o = bpy.data.objects.new('cam_fill', L); bpy.context.scene.collection.objects.link(o)
     o.parent = cam; o.location = (0.25, 0.15, 0.0)
+    o.visible_glossy = False
 
 
 if __name__ == '__main__':
