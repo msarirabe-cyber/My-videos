@@ -93,9 +93,32 @@ def cut_frame(f):
     return None
 
 
+HELD = {}          # frames that are a held take still (FALLBACK in bk_gather.py): realpath -> (first, last) frame
+
+
+def _held_runs():
+    if HELD or not os.path.isdir(FR): return
+    for n in sorted(os.listdir(FR)):
+        p = os.path.join(FR, n)
+        if not n.endswith('.png') or not os.path.islink(p): continue
+        r = os.path.realpath(p)
+        if '/stills/' in r:
+            f = int(n[:-4]); a, b = HELD.get(r, (f, f)); HELD[r] = (min(a, f), max(b, f))
+
+
+def held_push(f, img):
+    """a held still gets a slow push (1.00 -> 1.08 over its take) so the camera never stops in the preview"""
+    _held_runs(); p = os.path.join(FR, '%05d.png' % f)
+    if os.path.islink(p):
+        r = os.path.realpath(p)
+        if r in HELD:
+            a, b = HELD[r]; return _zoom(img, 1 + 0.08 * (f - a) / max(1, b - a))
+    return img
+
+
 def frame(f):
     img = cut_frame(f)
-    if img is None: img = main_frame(f)
+    if img is None: img = held_push(f, main_frame(f))
     for J in JOINS:
         if J - 3 <= f <= J + 2:
             other = os.path.join(XF, '%05d.png' % f)
