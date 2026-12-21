@@ -1,0 +1,34 @@
+rare_eyes_short - Slimey Films 3D Short, vertical 1080x1920 (Solo's script and ElevenLabs voice, 21.3 s)
+
+"If you have amber eyes, you're one in twenty. If you have grey eyes, you're one in thirty. If you have two different
+colored eyes, you're one in two hundred. If you were born with six fingers, you're one in a thousand. If you're
+subscribed to this channel, you're one in four million. And if you can touch your left shoulder with your left palm...
+you are extremely rare."
+Each line is a new person (Solo: "each one anew"); no "also". Word times placed from the recording's pauses and hiss
+sounds (no speech recogniser here): +-0.15 s.
+
+Set: the town square (as hazel/six_million), six people in a line across the front, about 2.8 m apart, ~700 people
+behind them; low sun behind the camera. 3D yellow "1 in N" numbers rise beside each person on "one in ..."
+(no other text but subtitles). Video 22.7 s (voice + 1.6 s), played at 1.1x in the final like the earlier Shorts.
+
+One continuous camera, no cuts (voice time; FOCUS = what the voice names then):
+ #  time        move (CLAUDE.md 13.3)            FOCUS                                         voice
+ 1  0.0-1.4     pull back from a macro           Jake's amber eye -> his face, both eyes      "If you have amber eyes"
+ 1b 1.4-2.6     pull back and up                 Jake + "1 in 20"                              "you're one in twenty"
+ 2  2.6-4.1     slow lateral dolly + push in     the woman's face, both grey eyes              "If you have grey eyes"
+ 2b 4.1-5.1     ease back and up                 her + "1 in 30"                               "you're one in thirty"
+ 3  5.1-7.3     lateral glide + push in, then    the teen's eyes: blue (his right) drifting    "two different colored eyes"
+                a slow drift across               across to brown (his left)
+ 3b 7.3-9.0     pull back and up                 him + "1 in 200"                              "one in two hundred"
+ 4  9.0-11.0    glide right, push in (macro)     blonde Jake's waving right hand, six fingers  "born with six fingers"
+ 4b 11.0-12.5   pull back                        him waving, smiling + "1 in 1,000"            "one in a thousand"
+ 5  12.5-14.2   crane over his head, down into   the young man's phone: Solo's channel page,   "subscribed to this channel"
+                his own view (over the shoulder)  his finger taps Subscribe (turns grey)
+ 5b 14.2-16.0   crane up off the phone, high     the whole town + "1 in 4,000,000" rising      "one in four million"
+ 6  16.0-17.0   dive down                        the blonde woman lifting her left arm         "And if you can"
+ 6b 17.0-19.2   round to her left side, behind   her left hand reaching down behind her left   "touch your left shoulder with
+                                                  shoulder, right hand pushing the elbow          your left palm"
+ 6c 19.4-22.7   ease round to her face, slow     her face: effort, then a small proud smile     "you are extremely rare"
+                push in to the last frame
+Push / pull alternate; no move repeats back to back; no framing over 3.3 s; the camera never stops.
+Quality as hazel (Solo: higher quality): native 1080x1920, Cycles 40-64 spp + OIDN, skin SSS, DOF on close shots only.

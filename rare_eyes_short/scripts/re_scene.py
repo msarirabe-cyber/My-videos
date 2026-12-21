@@ -202,17 +202,14 @@ def reacher():
     rig, body = re_cast.load_shoulder_woman()
     seq = calm(REACH, k0=6)
     # CMU 114_10 (stretching): the left arm goes up and over, the hand reaching down behind the left shoulder, the right
-    # hand pushing on the left elbow; the reach at real speed, then its hold played a little slower (5 s)
+    # hand pushing on the left elbow (61.0-62.0 s); it holds through "...left palm", then the arm comes down (65.2-66.0 s)
+    # and she stands easy, head up to the camera, for "you are extremely rare" (idle_standing calm window)
+    t2 = REACH + 0.6; down = AN['palm'][1] + 0.05
     seq.add('stretching_long', start=60.9, end=62.0, blend=0.5)
-    seq.add('stretching_long', start=62.0, end=65.0, blend=0.0, speed=0.6, hold=0.6)
-    # her head and neck: the same clip while she reaches (she looks down), then from a standing idle (head up, to the
-    # camera) for "you are extremely rare" - same timing, only Neck/Head taken from it
-    t2 = REACH + 0.6; up = AN['palm'][1] + 0.25; total = t2 + 5.0 + 0.6
-    hd = calm(REACH, k0=6)
-    hd.add('stretching_long', start=60.9, end=62.0, blend=0.5)
-    hd.add('stretching_long', start=62.0, end=62.0 + (up - t2) * 0.6, blend=0.0, speed=0.6)
-    hd.add('idle_standing', start=0.6, end=0.6 + (total - up) + 0.5, blend=0.5)
-    res = mocap.apply(rig, mixseq.MixSeq(seq, hd, lambda nm: 'Neck' in nm or nm == 'Head'), start_frame=1, at=REA, heading=0.0)
+    seq.add('stretching_long', start=62.0, end=62.0 + (down - t2), blend=0.0)
+    seq.add('stretching_long', start=65.2, end=66.1, blend=0.35)
+    seq.add('idle_standing', start=0.6, end=0.6 + (END - down) + 0.5, blend=0.5)
+    res = mocap.apply(rig, seq, start_frame=1, at=REA, heading=0.0)
     _ground(rig, res, rb=True)
     bl = body[0] if isinstance(body, list) else body
     h = 0.085; r0 = REACH + 0.3; r1 = AN['palm'][1]
@@ -220,7 +217,7 @@ def reacher():
          (13.1 - h, 0.0), (13.1, 1.0), (13.1 + h, 0.0)]
     # effort while she reaches (brows down, eyes narrowed, lips pressed), then a small proud smile on "extremely rare"
     ef = [(r0, 0.0), (r0 + 0.4, 0.45), (r1, 0.45), (r1 + 0.35, 0.0)]
-    sm = [(r1, 0.0), (r1 + 0.4, 0.35), (END, 0.35)]
+    sm = [(r1 + 0.3, 0.0), (r1 + 0.8, 0.35), (END, 0.35)]
     BS.rb_face(bl, {'AK_09_EyeBlinkLeft': b, 'AK_10_EyeBlinkRight': b,
                     'AK_01_BrowDownLeft': ef, 'AK_02_BrowDownRight': ef,
                     'AK_19_EyeSquintLeft': ef, 'AK_20_EyeSquintRight': ef,
