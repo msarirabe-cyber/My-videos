@@ -212,6 +212,7 @@ def reacher():
     res = mocap.apply(rig, seq, start_frame=1, at=REA, heading=0.0)
     _ground(rig, res, rb=True)
     bl = body[0] if isinstance(body, list) else body
+    flat_palm(rig, bl, REACH + 0.70, REACH + 1.00, down - 0.40, down)
     h = 0.085; r0 = REACH + 0.3; r1 = AN['palm'][1]
     b = [(0.0, 0.0), (2.2 - h, 0.0), (2.2, 1.0), (2.2 + h, 0.0), (7.9 - h, 0.0), (7.9, 1.0), (7.9 + h, 0.0),
          (13.1 - h, 0.0), (13.1, 1.0), (13.1 + h, 0.0)]
@@ -236,3 +237,96 @@ def number(text, at, size, z0, z1, t_in, t_out, cam, name):
         return sm_scene.number(text, at, size, z0, z1, t_in, t_out, cam, name)
     finally:
         sm_scene.T = old
+
+
+
+def flat_palm(arm, body, t0, t1, t2, t3, side='Left', thick=0.013, fdir_w=(-0.25, 1.0, 0.0)):
+    """Solo: her left palm FLAT on top of her left shoulder. Over the reach's hold (eased in t0->t1, out t2->t3):
+    the shoulder's top surface under her hand is measured on her own mesh each frame (point p, normal n); the hand is
+    turned so the palm faces down onto it, fingers straight (her rest pose, a flat hand) pointing back over the
+    shoulder, and the arm is bent with two-bone IK (upper arm + forearm, the elbow staying on the side the mocap has it)
+    so the palm skin sits on the shirt (thick = half the hand's thickness). Like the phone tap's IK: a contact fix on
+    top of the CMU reach, the body stays as captured."""
+    import numpy as np
+    from mathutils import Quaternion, Matrix as M_
+    sc = bpy.context.scene; W = arm.matrix_world; Wi = W.inverted(); W3 = W.to_3x3()
+    pb = arm.pose.bones; ua, fa, hb = pb[side + 'Arm'], pb[side + 'ForeArm'], pb[side + 'Hand']
+    fingers = [b for b in pb if b.name.startswith(side + 'Hand') and b.name != side + 'Hand' and 'Thumb' not in b.name]
+    R0 = arm.data.bones[side + 'Hand'].matrix_local.to_3x3()
+    n_loc = (R0.inverted() @ Vector((0, 0, -1))).normalized()               # palm normal (palms down in the T pose)
+    groups = {g.index: g.name for g in body.vertex_groups}
+    def dom(v):
+        g = max(v.groups, key=lambda g: g.weight, default=None); return groups.get(g.group, '') if g else ''
+    names = [dom(v) for v in body.data.vertices]
+    keep = np.array([not (n.startswith(side) and any(k in n for k in ('Arm', 'Hand', 'Finger', 'Thumb'))) for n in names])
+    handv = np.array([n.startswith(side + 'Hand') for n in names])
+    for b in [ua, fa, hb] + fingers: b.rotation_mode = 'QUATERNION'
+    def key(b, f):
+        b.keyframe_insert('rotation_quaternion', frame=f)
+    def rot_about(b, piv, q):
+        b.matrix = M_.Translation(piv) @ q.to_matrix().to_4x4() @ M_.Translation(-piv) @ b.matrix
+        bpy.context.view_layer.update()
+    log = []
+    fd_w = Vector(fdir_w).normalized()
+    # rest mesh (armature space = her object space here, all transforms applied at load): top of the left shoulder
+    # halfway between the base of the neck and the shoulder's tip
+    Mb = Wi @ body.matrix_world
+    rco = np.array([list(Mb @ v.co) for v in body.data.vertices]); rnr = np.array([list((Mb.to_3x3() @ v.normal).normalized()) for v in body.data.vertices])
+    nk = arm.data.bones['Neck'].head_local; tip = arm.data.bones[side + 'Arm'].head_local
+    tgt = nk + (tip - nk) * 0.72
+    cand = keep & (np.abs(rco[:, 0] - tgt.x) < 0.02) & (np.abs(rco[:, 1] - tgt.y) < 0.03) & (rco[:, 2] > tgt.z - 0.05) & (rco[:, 2] < tgt.z + 0.07)
+    k_ = np.argmax(np.where(cand, rco[:, 2], -9)); P_REST = Vector(rco[k_]); N_REST = Vector(rnr[cand & (np.linalg.norm(rco - rco[k_], axis=1) < 0.03)].mean(0)).normalized()
+    print('SHOULDER SPOT rest', tuple(round(x, 3) for x in P_REST), 'normal', tuple(round(x, 2) for x in N_REST), flush=True)
+    for f in range(T(t0), T(t3) + 1):
+        t = F_(f)
+        w = 1.0 if t1 <= t <= t2 else (max(0.0, (t - t0) / (t1 - t0)) if t < t1 else max(0.0, (t3 - t) / (t3 - t2)))
+        w = w * w * (3 - 2 * w)
+        sc.frame_set(f); bpy.context.view_layer.update()
+        # 2. the spot on top of her left shoulder (picked once on her rest mesh, carried by the clavicle bone)
+        mid = pb[side + 'HandMiddle1']
+        Mc = pb[side + 'Shoulder'].matrix @ arm.data.bones[side + 'Shoulder'].matrix_local.inverted()
+        p = Mc @ P_REST; n = (Mc.to_3x3() @ N_REST).normalized()
+        # 3. the hand's target frame: palm normal = -n, fingers back over the shoulder (in the surface plane)
+        fd = (Wi.to_3x3() @ fd_w); fd = (fd - n * fd.dot(n)).normalized()
+        H = hb.matrix.to_3x3()
+        def palm_n():                                   # left hand: palm side = fingers x (index - pinky)
+            fdv = (mid.head - hb.head); ip = pb[side + 'HandIndex1'].head - pb[side + 'HandPinky1'].head
+            v = fdv.cross(ip).normalized(); return v if side == 'Left' else -v
+        cur_pn = palm_n(); cur_fd = (mid.head - hb.head); cur_fd = (cur_fd - cur_pn * cur_fd.dot(cur_pn)).normalized()
+        q1 = cur_pn.rotation_difference(-n)
+        fd1 = (q1 @ cur_fd); fd1 = (fd1 - n * fd1.dot(n)).normalized()
+        q2 = fd1.rotation_difference(fd)
+        qh = Quaternion().slerp(q2 @ q1, w)
+        c_off = (mid.head - hb.head) * 0.45                                   # wrist -> palm centre, now
+        wt = p + n * thick - (qh @ c_off) if w > 0 else hb.head.copy()
+        wt = hb.head.lerp(wt, w)
+        # 4. two-bone IK: shoulder S, elbow E, wrist Wr -> wt; the elbow stays in the plane of S, wt and its old place
+        S_, E_, Wr = ua.head.copy(), fa.head.copy(), hb.head.copy()
+        a, b_ = (E_ - S_).length, (Wr - E_).length
+        dv = wt - S_; dl = min(max(dv.length, abs(a - b_) + 1e-4), a + b_ - 1e-4); dn = dv.normalized()
+        x = (a * a - b_ * b_ + dl * dl) / (2 * dl); h = math.sqrt(max(a * a - x * x, 0.0))
+        pole = (E_ - S_) - dn * (E_ - S_).dot(dn); pole = pole.normalized() if pole.length > 1e-6 else Vector((0, 0, 1))
+        E2 = S_ + dn * x + pole * h
+        rot_about(ua, S_, (E_ - S_).rotation_difference(E2 - S_))
+        E_n, W_n = fa.head.copy(), hb.head.copy()
+        rot_about(fa, E_n, (W_n - E_n).rotation_difference((S_ + dn * dl) - E_n))
+        # 5. the hand: keep the target turn in the world (undo what the arm moves did to it, then apply qh)
+        Hn = hb.matrix.to_3x3()
+        qfix = (qh.to_matrix() @ H @ Hn.inverted()).to_quaternion()
+        rot_about(hb, hb.head.copy(), qfix)
+        # 6. fingers straight and flat in the palm's plane (the curl taken out, joint by joint, proximal first)
+        pn_now = palm_n()
+        for b in sorted(fingers, key=lambda b: b.name[-1]):
+            dcur = (b.tail - b.head).normalized()
+            if b.name.endswith('1'): dt = (dcur - pn_now * dcur.dot(pn_now)).normalized()
+            else: dt = (b.parent.tail - b.parent.head).normalized()
+            rot_about(b, b.head.copy(), Quaternion().slerp(dcur.rotation_difference(dt), w))
+        for b in [ua, fa, hb] + fingers: key(b, f)
+        if w > 0.99 and (f - T(t1)) % 6 == 0:
+            e = body.evaluated_get(bpy.context.evaluated_depsgraph_get()); me = e.to_mesh()
+            hv = np.array([list(Wi @ e.matrix_world @ v.co) for v in me.vertices])[handv]; e.to_mesh_clear()
+            near = hv[np.linalg.norm(hv - np.array(p), axis=1) < 0.08]
+            fdir = (fa.tail - fa.head).normalized(); hdir = (mid.head - hb.head).normalized()
+            wrist = math.degrees(fdir.angle(hdir))
+            log.append((f, round(float(((near - np.array(p)) @ np.array(n)).min()) * 1000, 1) if len(near) else None, round(wrist), round(dv.length - dl, 3)))
+    print('FLAT PALM (frame, lowest hand skin above shoulder mm, wrist bend deg, unreached m):', log, flush=True)

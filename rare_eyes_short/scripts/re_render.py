@@ -143,8 +143,8 @@ def keys():
         h = LH(t); f = bone('rea', 'LeftHandMiddle1', t); return h + (f - h) * 0.4 + V((0, 0, -0.03))
     k += [(an + 0.35, V((rx + 0.3, ry - 6.5, 3.4)), HEAD('rea', an + 0.35) + V((0, 0, -0.25)), 34),
           (to + 0.05, V((rx + 0.25, ry - 2.6, 1.55)), V((rx + 0.12, ry, 1.30)), 38),
-          (sh[0] + 0.05, mid(sh[0]) + V((0.16, -1.00, 0.20)), mid(sh[0]), 42),
-          (pa[1] + 0.05, mid(pa[1]) + V((0.08, -0.46, 0.20)), mid(pa[1]), 48)]
+          (sh[0] + 0.05, mid(sh[0]) + V((0.12, -0.85, 0.62)), mid(sh[0]), 42),
+          (pa[1] + 0.05, mid(pa[1]) + V((0.06, -0.30, 0.46)), mid(pa[1]), 48)]
     # 6c FACE: ease round to her face for "you are extremely rare", slow push in to the end
     Fr = FACE('rea', ya + 0.45)
     k += [(ya + 0.45, *fv(EM('rea', ya + 0.45), Fr, 1.0, side=0.05, up=0.06, lens=42, aim_dz=-0.10)),
