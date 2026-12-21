@@ -900,6 +900,24 @@ def gorilla_lights():
     print('GORILLA lights keyed', flush=True)
 import bk_gorilla
 bk_gorilla.light_rig(G, CAM, 'segD_bokito')
+# soft face light: follows his head, from the camera side and a little below the brow, so his brow, eyes and mouth read
+# (light-linked to the gorilla only; invisible to camera). Strength env GFACE watts.
+def face_light(g, cam, name='segD_bokito', watts=float(os.environ.get('GFACE', 30.0))):
+    arm = g['arm']; hb = next((b.name for b in arm.pose.bones if b.name.split(':')[-1] == 'Head'), None)
+    piv = bpy.data.objects.new(name + '_face_pivot', None); sc.collection.objects.link(piv)
+    c_ = piv.constraints.new('COPY_LOCATION'); c_.target = arm
+    if hb: c_.subtarget = hb
+    c_ = piv.constraints.new('LOCKED_TRACK'); c_.target = cam; c_.track_axis = 'TRACK_Y'; c_.lock_axis = 'LOCK_Z'
+    L = bpy.data.lights.new(name + '_face', 'AREA'); L.energy = watts; L.size = 0.9; L.color = (1.0, 0.95, 0.88)
+    o = bpy.data.objects.new(L.name, L); sc.collection.objects.link(o); o.parent = piv; o.location = (0.15, 1.1, -0.3)
+    t_ = o.constraints.new('TRACK_TO'); t_.target = piv; t_.track_axis = 'TRACK_NEGATIVE_Z'; t_.up_axis = 'UP_Y'
+    o.visible_camera = False; o.visible_glossy = False; o.visible_transmission = False
+    coll = bpy.data.collections.get(name + '_light_receivers')
+    try:
+        if coll: o.light_linking.receiver_collection = coll
+    except Exception as e: print('FACE light linking not available:', e, flush=True)
+    print('FACE light on', hb, watts, 'W', flush=True)
+face_light(G, CAM)
 sc.frame_start, sc.frame_end = F0, F1
 K.render_settings(sc, samples=int(os.environ.get('SEGD_SAMPLES', 64)))
 sc.render.resolution_percentage = int(os.environ.get('SEGD_PCT', 100))
