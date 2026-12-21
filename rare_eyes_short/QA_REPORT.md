@@ -26,3 +26,13 @@ are in the final. Frames 315-330 (10) rendered here after their helper stopped.
 - Small lump at the sixth finger's root; amber-eye man's skin a little pink and flat; his knees close together.
 - Wrist bend on the flat palm is ~90-110 deg on purpose (Solo: a pose a person can't do).
 - Smiles are subtle.
+
+## v2 (Dec 21, Solo's notes): rare_eyes_final_v2.mp4, 20.7 s
+- Grey eyes: iris recoloured to a plain neutral grey (was blue-grey); checked in the close-up frames.
+- Six-finger man: only his right arm waves (CMU wave masked to that arm over a standing idle), extra smoothing, so he
+  no longer sways or shakes. His model's knees bow inward, so the pull-back now frames him square from the front,
+  waist up, with the waving hand in view; "1 in 1,000" moved to sit centred above him.
+- Shoulder hold: the camera now follows her palm through the end of the hold (palm stays mid-frame until she lets go).
+- Re-rendered only the frames that changed (76-118, 219-311, 426-476; 187 frames, 8 helpers); the seams between old and
+  new frames match normal frame-to-frame motion.
+- Still known: amber man's knees also bow slightly (seen briefly full-body), sixth-finger root lump, subtle smiles.
