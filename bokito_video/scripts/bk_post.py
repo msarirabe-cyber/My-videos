@@ -21,7 +21,16 @@ FPS = 30; W, H = 1920, 1080
 FR = os.environ.get('FR', '/mnt/project-files/bokito_video/frames')
 XF = os.environ.get('XF', os.path.join(FR, 'xfade'))
 HOLD = os.environ.get('HOLD_MISSING') == '1'
-JOINS_S = (14.3, 31.2, 89.6, 100.6)                       # A|B, B|C, D|E, hospital photo | Bokito behind glass
+# Zack D takes (TAKES.md -> CUTS.txt via bk_cuts.py): transitions made here from the rendered frames, all SHARP (no
+# motion blur, Solo Nov 19). ZOOM: 4 frames punch in (1.00 -> 1.30) then 4 frames settle (1.30 -> 1.00).
+# WHIP: 6-frame sideways slide, outgoing out to the left while incoming comes in from the right (ends held).
+# DISS: 5-frame cross-dissolve (other side from $XF if rendered, else the held end frame). IN: plain cut.
+CUTS_FILE = os.environ.get('CUTS', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'CUTS.txt'))
+CUTS = {}
+if os.path.exists(CUTS_FILE):
+    for ln in open(CUTS_FILE):
+        if ln.strip(): c, k = ln.split()[:2]; CUTS[int(c)] = k
+JOINS_S = ()                                              # the old one-camera dissolves (replaced by CUTS)
 FLASH_S = (80.1,)                                         # "bit": white flash, 3 frames (effects.white_flash, done here)
 FLASH = (0.92, 0.6, 0.28)
 CONTRAST, SAT = 1.07, 1.13
@@ -49,8 +58,44 @@ def main_frame(f):
     raise FileNotFoundError(p)
 
 
+def _ease(u): u = min(1.0, max(0.0, u)); return u * u * (3 - 2 * u)
+
+
+def _zoom(img, z):
+    if z <= 1.0001: return img
+    h, w = img.shape[:2]; cw, ch = w / z, h / z; x0, y0 = (w - cw) / 2, (h - ch) / 2
+    im = Image.fromarray((np.clip(img, 0, 1) * 255 + 0.5).astype(np.uint8)).resize((w, h), Image.LANCZOS, box=(x0, y0, x0 + cw, y0 + ch))
+    return np.asarray(im, np.float32) / 255.0
+
+
+def _other(f, held):
+    p = os.path.join(XF, '%05d.png' % f)
+    return load(p) if os.path.exists(p) else main_frame(held)
+
+
+def cut_frame(f):
+    """the frame with any take transition applied, or None if f is not inside one"""
+    for c, k in CUTS.items():
+        if k == 'ZOOM' and c - 4 <= f <= c + 3:
+            img = main_frame(f)
+            z = 1 + 0.30 * (_ease((f - (c - 4) + 1) / 4.0) if f < c else 1 - _ease((f - c + 1) / 4.0))
+            return _zoom(img, z)
+        if k == 'WHIP' and c - 3 <= f <= c + 2:
+            a = main_frame(min(f, c - 1)); b = main_frame(max(f, c))
+            if b.shape != a.shape: b = np.asarray(Image.fromarray((b * 255).astype(np.uint8)).resize(a.shape[1::-1], Image.LANCZOS), np.float32) / 255
+            w = a.shape[1]; u = int(round(_ease((f - (c - 3) + 0.5) / 6.0) * w))
+            out = np.empty_like(a); out[:, :w - u] = a[:, u:]; out[:, w - u:] = b[:, :u]
+            return out
+        if k == 'DISS' and c - 2 <= f <= c + 2:
+            w_in = (f - (c - 2) + 0.5) / 5.0
+            if f < c: return main_frame(f) * (1 - w_in) + _other(f, c) * w_in
+            return _other(f, c - 1) * (1 - w_in) + main_frame(f) * w_in
+    return None
+
+
 def frame(f):
-    img = main_frame(f)
+    img = cut_frame(f)
+    if img is None: img = main_frame(f)
     for J in JOINS:
         if J - 3 <= f <= J + 2:
             other = os.path.join(XF, '%05d.png' % f)

@@ -1,5 +1,6 @@
-"""Segment E (89.6-105.5 s, beats 12-13): the hospital room, then the push into the photo that becomes Bokito behind
-his glass. usage:  python seg_E.py -- stills [RES=960x540] | frames f0 f1 outdir | scan"""
+"""Segment E (84.4-105.5 s, Zack D takes E1-E9 in TAKES.md): bandages, X-ray of her arm, the hospital room, the
+memory bubble, the push into the photo that becomes Bokito behind his glass.
+usage:  python seg_E.py -- stills [RES=960x540] | frames f0 f1 outdir | scan"""
 import bpy, sys, os, math, json
 from mathutils import Vector, Matrix
 R = '/home/user/My-videos/'
@@ -7,7 +8,9 @@ sys.path[:0] = [R + 'bokito_video/scripts', R + 'bokito_video/scripts/sets', R +
 import bk_cast as C, bk_cam, bk_poses, mocap, apply_face as AF
 FPS = 30
 def fr(t): return 1 + int(round(t * FPS))
-T0, T1 = 89.6, 105.5
+T0, T1 = 84.4, 105.5
+X0, X1 = 86.3, 89.9          # E2: the X-ray of her arm (own scene)
+CUT = 1.0 / 30               # a take ends one frame before the next starts
 FC = '/mnt/project-files/bokito_video/facecap_json/20261220_%s.json'
 OUT = '/mnt/project-files/bokito_video/'
 
@@ -62,6 +65,183 @@ def arm_cast(c, side='Right'):
     bs.inputs['Base Color'].default_value = (0.86, 0.86, 0.84, 1); bs.inputs['Roughness'].default_value = 0.9
     me.materials.append(m)
     return o
+
+
+def keep_on_bone(o, arm, pb):
+    """parent o to a pose bone and keep where it is now (bone parenting hangs on the bone's TAIL in its current pose)"""
+    bpy.context.view_layer.update(); want = o.matrix_world.copy()
+    o.parent = arm; o.parent_type = 'BONE'; o.parent_bone = pb.name; o.matrix_parent_inverse = Matrix.Identity(4)
+    o.matrix_basis = (arm.matrix_world @ pb.matrix @ Matrix.Translation((0, pb.bone.length, 0))).inverted() @ want
+
+
+def bandage(c, bone, u0=0.15, u1=0.85, pad=0.006, name=None, pct=90, rmax=0.06):
+    """white gauze wrapped round a limb between u0..u1 of the bone's length, fitted to the skin there (90th percentile
+    of the skin's distance from the bone axis + pad), parented to the bone (non-graphic: shows "bite wounds")"""
+    import bmesh, numpy as np
+    arm = c['arm']; pb = next(b for b in arm.pose.bones if b.name.split(':')[-1] == bone)
+    body = c['ms'][0]; dg = bpy.context.evaluated_depsgraph_get(); oe = body.evaluated_get(dg); mm = oe.to_mesh()
+    # Rocketbox bone tails don't sit on the next joint: the limb runs from this bone's head to its child's head
+    nxt = {'LeftArm': 'LeftForeArm', 'RightArm': 'RightForeArm', 'LeftForeArm': 'LeftHand', 'RightForeArm': 'RightHand',
+           'LeftHand': 'LeftHandMiddle1', 'RightHand': 'RightHandMiddle1'}.get(bone)
+    cb = next((b for b in arm.pose.bones if b.name.split(':')[-1] == nxt), None)
+    h = arm.matrix_world @ pb.head; t = arm.matrix_world @ (cb.head if cb else pb.tail); ax = (t - h); L = ax.length; ax.normalize()
+    # the gauze is a shell over the skin/sleeve of that stretch of limb (her own surface pushed out a few mm), so it
+    # follows every bump and nothing pokes through; built in a frame whose Z runs along the limb (wraps go round it)
+    frame = (Matrix.Translation(h) @ ax.to_track_quat('Z', 'Y').to_matrix().to_4x4()); finv = frame.inverted()
+    keep = {}
+    # which vertices belong to this limb: the skin weights of that bone (sleeve included), within u0..u1 of its length
+    gi = body.vertex_groups.get(pb.name) or body.vertex_groups.get(bone)
+    # a vertex is on this arm when its strongest skin weight is an arm/twist/hand bone of that side (not torso, not fingers)
+    sd = 'Left' if bone.startswith('Left') else 'Right'
+    gname = {g.index: g.name.split(':')[-1] for g in body.vertex_groups}
+    def on_arm(n): return n.startswith(sd) and ('Arm' in n or n == sd + 'Hand')
+    wmap = {}
+    if len(body.data.vertices) == len(mm.vertices):
+        for v in body.data.vertices:
+            if v.groups:
+                g = max(v.groups, key=lambda g: g.weight); wmap[v.index] = 1.0 if on_arm(gname.get(g.group, '')) else 0.0
+    W = [body.matrix_world @ v.co for v in mm.vertices]
+    vin = [wmap.get(i, 0.0) > 0.5 if wmap else ((W[i] - h) - ax * (W[i] - h).dot(ax)).length < rmax * 1.6 for i in range(len(W))]
+    bm = bmesh.new(); vmap = {}
+    for poly in mm.polygons:
+        cen = sum((W[i] for i in poly.vertices), Vector()) / len(poly.vertices); u = (cen - h).dot(ax) / L
+        dd = ((cen - h) - ax * (cen - h).dot(ax)).length
+        if not (u0 <= u <= u1 and dd < 0.11 and sum(vin[i] for i in poly.vertices) * 2 > len(poly.vertices)): continue
+        vs = []
+        for i in poly.vertices:
+            if i not in vmap:
+                p = body.matrix_world @ mm.vertices[i].co; n = (body.matrix_world.to_3x3() @ mm.vertices[i].normal).normalized()
+                vmap[i] = bm.verts.new(finv @ (p + n * (pad + 0.002)))
+            vs.append(vmap[i])
+        try: bm.faces.new(vs)
+        except ValueError: pass
+    oe.to_mesh_clear()
+    print('BANDAGE', bone, 'group', gi.name if gi else None, 'weights', len(wmap), 'faces', len(bm.faces), flush=True)
+    nm = name or 'bandage_' + bone
+    me = bpy.data.meshes.new(nm); bm.to_mesh(me); bm.free()
+    o = bpy.data.objects.new(nm, me); bpy.context.scene.collection.objects.link(o)
+    # her arms rest still on the lap for all of E (bed_recline holds one pose), so the gauze stays where it was fitted
+    o.matrix_world = frame
+    so = o.modifiers.new('t', 'SOLIDIFY'); so.thickness = 0.003; so.offset = 1.0
+    sub = o.modifiers.new('s', 'SUBSURF'); sub.levels = 1
+    for q in me.polygons: q.use_smooth = True
+    m = bpy.data.materials.get('gauze')
+    if not m:
+        m = bpy.data.materials.new('gauze'); m.use_nodes = True; nt = m.node_tree; bs = nt.nodes['Principled BSDF']
+        bs.inputs['Base Color'].default_value = (0.88, 0.88, 0.86, 1); bs.inputs['Roughness'].default_value = 0.95
+        wv = nt.nodes.new('ShaderNodeTexWave'); wv.wave_type = 'BANDS'; wv.bands_direction = 'Z'; wv.inputs['Scale'].default_value = 30; wv.inputs['Distortion'].default_value = 5.0
+        tc = nt.nodes.new('ShaderNodeTexCoord'); nt.links.new(tc.outputs['Object'], wv.inputs['Vector'])
+        bp = nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.35
+        cr = nt.nodes.new('ShaderNodeMapRange'); cr.inputs['To Min'].default_value = 0.80; cr.inputs['To Max'].default_value = 0.90
+        nt.links.new(wv.outputs['Fac'], cr.inputs['Value']); nt.links.new(cr.outputs[0], bs.inputs['Base Color'])
+        nt.links.new(wv.outputs['Fac'], bp.inputs['Height']); nt.links.new(bp.outputs['Normal'], bs.inputs['Normal'])
+    me.materials.append(m)
+    return o
+
+
+def build_xray():
+    """E2 (86.3-89.9): X-ray cutaway of her left arm on black. Skin = faint blue see-through glow; bones = white glow
+    (humerus, radius + ulna, metacarpals, finger bones, made from her own rig's bones); a crack appears in the wrist
+    (86.5, "broken wrist"), the forearm (87.5, "broken arm") and three hand bones (88.5, "crushed hand")."""
+    import numpy as np, bmesh
+    bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
+    y = C.yvonne(); sc.render.fps = FPS
+    seq = mocap.Sequence(); seq.add('mx_idle', start=2.0, end=2.0 + (X1 - X0) + 1.0)
+    mocap.apply(y['arm'], seq, fr(X0), at=(0, 0), heading=0)
+    w = bpy.data.worlds.new('xray'); w.use_nodes = True; w.node_tree.nodes['Background'].inputs['Color'].default_value = (0, 0, 0, 1); sc.world = w
+    # skin: fresnel glow, see-through
+    sk = bpy.data.materials.new('xray_skin'); sk.use_nodes = True; nt = sk.node_tree; nt.nodes.clear()
+    out = nt.nodes.new('ShaderNodeOutputMaterial'); lw = nt.nodes.new('ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value = 0.15
+    em = nt.nodes.new('ShaderNodeEmission'); em.inputs['Color'].default_value = (0.25, 0.55, 1.0, 1); em.inputs['Strength'].default_value = 0.6
+    tr = nt.nodes.new('ShaderNodeBsdfTransparent'); mx = nt.nodes.new('ShaderNodeMixShader')
+    nt.links.new(lw.outputs['Facing'], mx.inputs[0]); nt.links.new(tr.outputs[0], mx.inputs[1]); nt.links.new(em.outputs[0], mx.inputs[2])
+    nt.links.new(mx.outputs[0], out.inputs[0])
+    for o in y['ms']:
+        o.data.materials.clear(); o.data.materials.append(sk)
+        if o != y['ms'][0]: o.hide_render = True                 # hair, eyes, teeth: not in the X-ray
+    bone_m = bpy.data.materials.new('xray_bone'); bone_m.use_nodes = True; nt = bone_m.node_tree; nt.nodes.clear()
+    out = nt.nodes.new('ShaderNodeOutputMaterial'); lw = nt.nodes.new('ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value = 0.5
+    em = nt.nodes.new('ShaderNodeEmission'); em.inputs['Color'].default_value = (0.85, 0.93, 1.0, 1)
+    mp = nt.nodes.new('ShaderNodeMapRange'); mp.inputs['To Min'].default_value = 1.5; mp.inputs['To Max'].default_value = 0.35
+    nt.links.new(lw.outputs['Facing'], mp.inputs['Value']); nt.links.new(mp.outputs[0], em.inputs['Strength']); nt.links.new(em.outputs[0], out.inputs[0])
+    crack_m = bpy.data.materials.new('xray_crack'); crack_m.use_nodes = True; nt = crack_m.node_tree; nt.nodes.clear()
+    out = nt.nodes.new('ShaderNodeOutputMaterial'); em = nt.nodes.new('ShaderNodeEmission'); em.inputs['Color'].default_value = (1.0, 0.08, 0.03, 1)
+    em.inputs['Strength'].default_value = 14.0; nt.links.new(em.outputs[0], out.inputs[0])
+    arm = y['arm']; P = {b.name.split(':')[-1]: b for b in arm.pose.bones}
+    sc.frame_set(fr(X0)); bpy.context.view_layer.update()
+    def wpt(bn, tail=False): b = P[bn]; return arm.matrix_world @ (b.tail if tail else b.head)
+    def bone_mesh(name, a, b, r, parent):
+        """a long bone: thin shaft, knobby ends (lathe), parented to the rig bone"""
+        prof = []
+        for i in range(17):
+            u = i / 16.0; k = 1 + 0.65 * math.exp(-(u / 0.09) ** 2) + 0.65 * math.exp(-((1 - u) / 0.09) ** 2)
+            prof.append((u, r * k))
+        bm = bmesh.new(); rings = []
+        ax = (b - a); L = ax.length; q = ax.normalized().to_track_quat('Z', 'Y')
+        for u, rr in prof:
+            ring = [bm.verts.new(a + q @ Vector((rr * math.cos(t), rr * math.sin(t), u * L))) for t in [2 * math.pi * j / 14 for j in range(14)]]
+            rings.append(ring)
+        for r0, r1 in zip(rings, rings[1:]):
+            for j in range(14): bm.faces.new((r0[j], r0[(j + 1) % 14], r1[(j + 1) % 14], r1[j]))
+        bm.faces.new(rings[0][::-1]); bm.faces.new(rings[-1])
+        me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
+        o = bpy.data.objects.new(name, me); sc.collection.objects.link(o); me.materials.append(bone_m)
+        for f in me.polygons: f.use_smooth = True
+        o.modifiers.new('s', 'SUBSURF').levels = 1
+        keep_on_bone(o, arm, P[parent])
+        return o
+    side = 'Left'
+    sh, el, wr = wpt(side + 'Arm'), wpt(side + 'ForeArm'), wpt(side + 'Hand')
+    bone_mesh('x_humerus', sh, el, 0.011, side + 'Arm')
+    fa = (wr - el); perp = fa.cross(Vector((0, 0, 1))).normalized() * 0.011
+    bone_mesh('x_radius', el + perp, wr + perp * 1.3, 0.0058, side + 'ForeArm')
+    bone_mesh('x_ulna', el - perp, wr - perp * 0.8, 0.0052, side + 'ForeArm')
+    meta = {}
+    for fg in ('Thumb', 'Index', 'Middle', 'Ring', 'Pinky'):
+        n1, n2, n3 = side + 'Hand' + fg + '1', side + 'Hand' + fg + '2', side + 'Hand' + fg + '3'
+        if n1 not in P: continue
+        if fg != 'Thumb': meta[fg] = bone_mesh('x_meta_' + fg, wr + (wpt(n1) - wr) * 0.12, wpt(n1), 0.0030, side + 'Hand')
+        for a_, b_, pn in ((n1, n2, n1), (n2, n3, n2), (n3, None, n3)):
+            bb = wpt(b_) if b_ else wpt(a_, tail=True)
+            bone_mesh('x_ph_' + a_, wpt(a_), bb, 0.0024, pn)
+    def crack(name, at, along, size, parent, t_on):
+        """a short zigzag crack across the bone, red glow, grows in over 3 frames"""
+        across = along.cross(Vector((0, 0, 1))).normalized()
+        if across.length < 0.5: across = along.cross(Vector((1, 0, 0))).normalized()
+        cu = bpy.data.curves.new(name, 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = 0.0016
+        sp = cu.splines.new('POLY'); pts = []
+        for i in range(7):
+            u = i / 6.0 - 0.5; pts.append(at + across * u * size * 2 + along.normalized() * size * 0.35 * (1 if i % 2 else -1))
+        sp.points.add(len(pts) - 1)
+        for pnt, v in zip(sp.points, pts): pnt.co = (v.x, v.y, v.z, 1)
+        o = bpy.data.objects.new(name, cu); sc.collection.objects.link(o); cu.materials.append(crack_m)
+        keep_on_bone(o, arm, P[parent])
+        o.hide_render = True; o.keyframe_insert('hide_render', frame=fr(t_on) - 1)
+        o.hide_render = False; o.keyframe_insert('hide_render', frame=fr(t_on))
+        return o
+    crack('x_crack_wrist', wr + (el - wr) * 0.06 + perp * 1.2, fa, 0.016, side + 'ForeArm', 86.5)
+    crack('x_crack_arm', el + fa * 0.5 + perp, fa, 0.016, side + 'ForeArm', 87.5)
+    for k, fg in enumerate(('Index', 'Middle', 'Ring')):
+        if fg in meta:
+            a_ = wr + (wpt(side + 'Hand' + fg + '1') - wr) * 0.55
+            crack('x_crack_hand%d' % k, a_, wpt(side + 'Hand' + fg + '1') - wr, 0.008, side + 'Hand', 88.5 + 0.12 * k)
+    # camera glides wrist -> forearm -> hand, from the outer side of the arm; each key aimed at where the arm is then
+    def at(t):
+        sc.frame_set(fr(t)); bpy.context.view_layer.update()
+        e, w_ = wpt(side + 'ForeArm'), wpt(side + 'Hand')
+        m1 = wpt(side + 'HandMiddle1') if side + 'HandMiddle1' in P else w_
+        ch = wpt('Spine2') if 'Spine2' in P else wpt('Spine')
+        ov = (e - ch); ov.z = 0; ov.normalize(); o2 = (ov * 0.6 + Vector((0, -1, 0))).normalized()
+        return e, w_, m1 + (m1 - w_) * 0.35, o2
+    keys = []
+    for t, what, dist, ease in ((X0, 'wrist', 0.42, None), (87.0, 'wrist_fore', 0.46, 'eio'), (87.7, 'fore', 0.50, 'eio'),
+                                (88.5, 'hand', 0.40, 'eio'), (X1, 'hand', 0.34, 'lin')):
+        e, w_, hc, o2 = at(t)
+        tg = {'wrist': w_, 'wrist_fore': w_ + (e - w_) * 0.35, 'fore': (e + w_) / 2, 'hand': hc}[what]
+        k = (t, tuple(tg + o2 * dist + Vector((0, 0, 0.02))), tg, 40)
+        keys.append(k + ((ease,) if ease else ()))
+    cam = bk_cam.build(keys, FPS, fr(X0), fr(X1)); sc.camera = cam
+    return dict(y=y, cam=cam)
 
 
 def microphone(name):
@@ -154,6 +334,11 @@ def build():
     res = bk_poses.bed_recline(y, H, frames=(f0, f1), look_at=(look_spot.x, look_spot.y, 1.5))
     bk_poses.bed_pillows(H, res); bk_poses.bed_blanket(H, res, y['ms'][0])
     tint_patient_top(y); arm_cast(y, 'Right')
+    # E1 "over a hundred bite wounds": gauze on both arms and the left hand (non-graphic), on from the first frame
+    sc.frame_set(fr(85.0)); bpy.context.view_layer.update()
+    for bn, u0, u1 in (('LeftForeArm', 0.12, 0.88), ('LeftArm', 0.30, 0.80), ('RightArm', 0.35, 0.80), ('LeftHand', 0.0, 0.45)):
+        try: bandage(y, bn, u0, u1, pad=0.002, rmax=0.04)
+        except Exception as e: print('BANDAGE', bn, e, flush=True)
     # face: calm (blinks) -> answering (talking) -> the smile on "smiled" 97.1 -> held soft smile
     AF.apply(y, FC % '163040', f0, 0.5, 4.0, neutral=(0.0, 0.4))
     AF.apply(y, FC % '163200', fr(94.4), 0.5, 2.6, neutral=(0.0, 0.4))
@@ -171,7 +356,7 @@ def build():
         sc.render.fps = FPS
         d = face_pt - spot; hd = math.degrees(math.atan2(d.x, -d.y))
         seq = mocap.Sequence()        # Solo: the Mixamo idle for standing; the first reporter asks her question (Mixamo talking)
-        if k == 0: seq.add('mx_idle', start=1.0, end=5.0); seq.add('mx_talking', start=0.0, end=5.9, blend=0.5); seq.add('mx_idle', start=6.0, end=6.0 + (T1 - T0), blend=0.5)
+        if k == 0: seq.add('mx_idle', start=1.0, end=1.0 + (93.6 - T0)); seq.add('mx_talking', start=0.0, end=5.9, blend=0.5); seq.add('mx_idle', start=6.0, end=6.0 + (T1 - T0), blend=0.5)
         else: seq.add('mx_idle', start=1.5 + 3.0 * k, end=1.5 + 3.0 * k + (T1 - T0) + 1.0)
         rr = mocap.apply(c['arm'], seq, f0, at=(spot.x, spot.y), heading=hd)
         # the mic arm reaches toward her face (held from just before "reporters")
@@ -201,6 +386,9 @@ def build():
         bk_motion_scan.smooth_bones(c['arm'], ('Shoulder', 'Arm', 'Hand', 'Spine', 'Neck', 'Head'), f0, f1, 2.5)
         mic = microphone('mic%d' % k); hold_mic(c, mic, fr(95.0))
         AF.apply(c, FC % ('163901' if k == 0 else '163040'), f0, 0.3 + k, 8.0 + k, neutral=(0.0, 0.4))
+        for o in [c['arm']] + c['ms'] + [mic]:
+            o.hide_render = True; o.keyframe_insert('hide_render', frame=fr(T0))
+            o.hide_render = False; o.keyframe_insert('hide_render', frame=fr(92.0))
         reps.append(c)
     # --- the photo of Bokito on the bedside table
     img = OUT + 'stills/segE_photo_bokito_glass.png'
@@ -236,23 +424,45 @@ def build():
     to_bed = (yf - pc); to_bed.z = 0
     if pn.dot(to_bed) < 0: pn = -pn                                  # the picture's front faces the room
     print('SEG_E photo', tuple(round(v, 2) for v in pc), tuple(round(v, 2) for v in pn), flush=True)
+    # Zack D takes (TAKES.md): E1 bandages | (E2 X-ray: own scene) | E3 window | E4 bed arc | E5 reporters |
+    # E6 memory bubble | E7 photo push. Each take: a key at its start and one frame before the next take ('cut' jumps).
+    sc.frame_set(fr(85.3)); bpy.context.view_layer.update()
+    def bp(n, tail=False):
+        b = next(b for b in y['arm'].pose.bones if b.name.split(':')[-1] == n); return y['arm'].matrix_world @ (b.tail if tail else b.head)
+    lh, lfa, lua = bp('LeftHand'), (bp('LeftForeArm') + bp('LeftHand')) / 2, (bp('LeftArm') + bp('LeftForeArm')) / 2
+    ov = (fdir + side * 0.6).normalized()
+    e1a = lh + fdir * 0.42 + Vector((0, 0, 0.22)) - side * 0.18; e1b = lua + fdir * 0.45 + Vector((0, 0, 0.16)) - side * 0.22
+    def arc(ang, dist=1.55, up=0.32):
+        d = Matrix.Rotation(math.radians(ang), 3, 'Z') @ fdir; return tuple(yf + d * dist + Vector((0, 0, up)))
+    bub_c = yf + side * 0.30 + Vector((0, 0, 0.42)) + fdir * 0.05
     keys = [
-        (89.6, (-8.6, -2.6, 3.2), (-1.4, 0.6, 1.0), 26),
-        (91.4, (-5.3, -0.55, 1.78), (-1.4, 0.9, 1.0), 28, 'eio'),     # nearing the window, pane centre
-        (92.6, (-3.4, -0.9, 1.62), (-1.45, 1.1, 1.05), 28, 'lin'),     # through the glass ("hospital" 92.0)
-        (94.6, (-2.95, -2.05, 1.72), (-0.95, 0.25, 1.15), 24, 'eio'),  # reporters by the bed ("reporters" 95.0)
-        (96.0, (-2.75, -1.75, 1.66), (-1.05, 0.45, 1.15), 24, 'lin'),  # creep
-        (97.2, tuple(sm0), yf, 40, 'eo'),  # her smile ("smiled" 97.1)
-        (98.6, tuple(sm1), yf, 42, 'lin'), # creep in
-        (99.5, (-1.75, 0.95, 0.98), ph, 50, 'eo'),                      # the photo ("darling" 99.4)
-        (100.6, tuple(pc + pn * 0.165), pc, 50, 'eio'),                 # push: the photo fills the frame
+        (84.4, tuple(e1a), lh, 32),                                       # E1 slide along the bandages
+        (86.3 - CUT, tuple(e1b), lua, 32, 'lin'),
+        (89.9, (-8.6, -2.6, 3.2), (-1.4, 0.6, 1.0), 26, 'cut'),            # E3 outside -> through the window
+        (91.3, (-5.3, -0.55, 1.78), (-1.4, 0.9, 1.0), 28, 'eio'),
+        (92.0 - CUT, (-3.6, -0.85, 1.64), (-1.45, 1.1, 1.05), 28, 'lin'),
+        (92.0, arc(48), yf, 32, 'cut'),                                   # E4 arc round her in the bed
+        (94.6 - CUT, arc(18), yf, 32, 'eio'),
+        (94.6, (-2.95, -2.05, 1.72), (-0.95, 0.25, 1.15), 24, 'cut'),      # E5 slide past the reporters
+        (96.0 - CUT, (-2.75, -1.75, 1.66), (-1.15, 0.55, 1.15), 25, 'lin'),
+        (96.0, tuple(yf + fdir * 1.75 + side * 0.25 + Vector((0, 0, 0.30))), yf + Vector((0, 0, 0.22)) + side * 0.12, 30, 'cut'),  # E6 memory bubble
+        (98.4 - CUT, tuple(yf + fdir * 1.50 + side * 0.22 + Vector((0, 0, 0.28))), yf + Vector((0, 0, 0.22)) + side * 0.12, 30, 'lin'),
+        (98.4, (-1.75, 0.95, 0.98), ph, 40, 'cut'),                       # E7 push to the photo ("darling" 99.4)
+        (99.6, tuple(pc + pn * 0.45 + Vector((0, 0, 0.04))), pc, 50, 'eio'),
+        (T_END, tuple(pc + pn * 0.165), pc, 50, 'eio'),                  # the photo fills the frame
     ]
-    cam = bk_cam.build(keys, FPS, f0, fr(100.6))
+    # E6: memory bubble from her head: she smiles at him through the glass, he bares his teeth back (C renders it)
+    import effects
+    mem = OUT + 'dream/memory_smile_back.png'
+    if not os.path.exists(mem): mem = OUT + 'dream/dream_staring.png'; print('E6 MEMORY PICTURE MISSING: placeholder', flush=True)
+    sc.frame_set(fr(96.0))
+    cam = bk_cam.build(keys, FPS, f0, fr(T_END))
     sc.camera = cam
+    effects.dream_bubble(mem, bub_c, 0.30, fr(96.0), fr(98.4) - 5, cam, tail_to=yf + side * 0.10 + Vector((0, 0, 0.14)))
     return dict(H=H, y=y, res=res, reps=reps, cam=cam, keys=keys)
 
 
-T_END = 100.6     # the photo has filled the frame: dissolve to the real Bokito behind his glass
+T_END = 100.2     # E7 ends with the photo filling the frame; E8 starts on the same picture, now the real Bokito
 
 
 def build_end():
@@ -288,7 +498,9 @@ def build_end():
     pts = [me.matrix_world @ v.co for v in mm.vertices]; oe.to_mesh_clear()
     top = max(p.z for p in pts); fy = min(p.y for p in pts if p.z > top - 0.45)
     face = Vector((gs.x, fy + 0.10, top - 0.28))
-    keys = [(T_END, (face.x + 0.35, -12.35, face.z + 0.05), face, 40),
+    keys = [(T_END, (face.x - 0.45, -12.55, face.z - 0.55), face + Vector((0, 0, 0.05)), 34),     # E8 low, rising
+            (102.3 - CUT, (face.x - 0.35, -12.4, face.z - 0.18), face, 36, 'eio'),
+            (102.3, (face.x + 0.35, -12.35, face.z + 0.05), face, 40, 'cut'),                    # E9 slow push to the end
             (T1, (face.x + 0.12, -11.15, face.z + 0.02), face, 40, 'lin')]
     cam = bk_cam.build(keys, FPS, fr(T_END), fr(T1)); sc.camera = cam
     # the sun comes from behind the island: a big soft fill from the visitors' side so his face reads (as daylight
@@ -325,59 +537,61 @@ def face_fill(cam):
     o.visible_glossy = False
 
 
+def parts():
+    """(first frame, last frame, builder) of each scene in E, in video order"""
+    return [(fr(T0), fr(X0) - 1, 'hospital'), (fr(X0), fr(X1) - 1, 'xray'), (fr(X1), fr(T_END) - 1, 'hospital'), (fr(T_END), fr(T1), 'end')]
+
+
+def make(kind, rx, ry, samples):
+    S = build() if kind == 'hospital' else build_xray() if kind == 'xray' else build_end()
+    render_setup((rx, ry), samples)
+    if kind == 'hospital': face_fill(S['cam'])
+    if kind == 'xray': bpy.context.scene.cycles.transparent_max_bounces = 64
+    return S
+
+
+# one still per take, mid-take (Zack D takes, TAKES.md)
+STILL_TAKES = (('E1', 85.4, 'hospital', 'bandages'), ('E2', 89.2, 'xray', 'xray_crushed_hand'), ('E3', 91.2, 'hospital', 'window'),
+               ('E4', 93.3, 'hospital', 'bed'), ('E5', 95.3, 'hospital', 'reporters'), ('E6', 97.2, 'hospital', 'memory_bubble'),
+               ('E7', 99.6, 'hospital', 'photo'), ('E8', 101.2, 'end', 'bokito_low'), ('E9', 104.0, 'end', 'bokito_end'))
+
+
 if __name__ == '__main__':
     a = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else ['stills']
     mode = a[0]
-    if mode in ('photo', 'frames_end'):
-        S = None
-    else:
-        S = build(); sc = bpy.context.scene
     rx, ry = (int(v) for v in os.environ.get('RES', '1920x1080').split('x'))
-    if S: render_setup((rx, ry), int(os.environ.get('SAMPLES', 64))); face_fill(S['cam'])
+    spp = int(os.environ.get('SAMPLES', 64))
     if mode == 'photo':
-        # the framed photo = the first frame of the ending, portrait crop (it becomes the ending when the push-in lands)
-        S = build_end(); sc = bpy.context.scene; render_setup((1080, 1350), 96)
+        # the framed photo = the first frame of E8 (portrait crop): the push-in lands on it and E8 starts on the same picture
+        build_end(); sc = bpy.context.scene; render_setup((1080, 1350), int(os.environ.get('SAMPLES', 64)))
         sc.frame_set(fr(T_END)); sc.render.filepath = OUT + 'stills/segE_photo_bokito_glass.png'; bpy.ops.render.render(write_still=True)
-        sys.stdout.flush(); os._exit(0)
-    if mode == 'frames_end':
-        S = build_end(); sc = bpy.context.scene; render_setup((rx, ry), int(os.environ.get('SAMPLES', 64)))
+    elif mode == 'frames':
+        # frames f0 f1 outdir: renders the part of [f0, f1] in each scene (skips existing files)
         f0, f1, od = int(a[1]), int(a[2]), a[3]; os.makedirs(od, exist_ok=True)
-        for f in range(f0, f1 + 1):
-            p = os.path.join(od, '%05d.png' % f)
-            if os.path.exists(p): continue
-            sc.frame_set(f); sc.render.filepath = p; bpy.ops.render.render(write_still=True)
-        sys.stdout.flush(); os._exit(0)
-    if mode == 'stills':
-        os.makedirs(OUT + 'stills', exist_ok=True)
+        for p0, p1, kind in parts():
+            todo = [f for f in range(max(f0, p0), min(f1, p1) + 1) if not os.path.exists(os.path.join(od, '%05d.png' % f))]
+            if not todo: continue
+            make(kind, rx, ry, spp); sc = bpy.context.scene
+            for f in todo:
+                sc.frame_set(f); sc.render.filepath = os.path.join(od, '%05d.png' % f); bpy.ops.render.render(write_still=True)
+    elif mode == 'stills':
         from PIL import Image
-        def shoot(t, what):
-            sc = bpy.context.scene; sc.frame_set(fr(t)); p = OUT + 'stills/segE_%05.1fs_%s.png' % (t, what)
-            sc.render.filepath = p; bpy.ops.render.render(write_still=True)
-            Image.open(p).convert('RGB').save(OUT + 'wip/segE_%05.1fs_%s.jpg' % (t, what), quality=88)
-            print('STILL', p, flush=True)
+        os.makedirs(OUT + 'stills', exist_ok=True)
         only = os.environ.get('STILLS', '').split(',') if os.environ.get('STILLS') else None
-        for t, what in ((90.6, 'window'), (95.0, 'reporters'), (97.3, 'smile'), (99.5, 'photo_frame'), (100.55, 'photo_fills')):
-            if only is None or what in only: shoot(t, what)
-        if only is None or 'end' in only:
-            S2 = build_end(); render_setup((rx, ry), int(os.environ.get('SAMPLES', 64)))
-            shoot(103.2, 'bokito_behind_glass_end')
+        built = None
+        for tk, t, kind, what in STILL_TAKES:
+            if only and tk not in only: continue
+            if built != kind: make(kind, rx, ry, spp); built = kind
+            sc = bpy.context.scene; sc.frame_set(fr(t)); p = OUT + 'stills/segE_%s_%05.1fs_%s.png' % (tk, t, what)
+            sc.render.filepath = p; bpy.ops.render.render(write_still=True)
+            Image.open(p).convert('RGB').save(OUT + 'wip/segE_%s_%05.1fs_%s.jpg' % (tk, t, what), quality=88)
+            print('STILL', p, flush=True)
     elif mode == 'scan':
         # Solo Dec 21: every frame, every character: smooth clip joins, no shaking, no snapping out of a hold
         import bk_motion_scan
-        bk_motion_scan.scan(fr(T0), fr(100.6) - 1)
-        build_end(); bk_motion_scan.scan(fr(100.6), fr(T1))
-    elif mode == 'debug':
-        sc.frame_set(fr(95.5)); cam = S['cam']; cam.animation_data_clear(); cam.constraints.clear()
-        for nm, loc, tgt, lens in (('reps', (-0.55, 1.75, 1.55), (-0.85, -0.3, 1.1), 26), ('face', (-0.75, 0.2, 1.35), (-1.45, 1.33, 1.2), 40)):
-            cam.location = Vector(loc); cam.rotation_euler = (Vector(tgt) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler(); cam.data.lens = lens
-            sc.render.filepath = '/tmp/bk/segE_dbg_%s.png' % nm; bpy.ops.render.render(write_still=True)
-        for c in S['reps']:
-            for b in c['arm'].pose.bones:
-                if b.name.split(':')[-1] == 'RightHand': print('HAND', c['arm'].name, tuple(round(x, 2) for x in c['arm'].matrix_world @ b.tail), flush=True)
-    elif mode == 'frames':
-        f0, f1, od = int(a[1]), int(a[2]), a[3]; os.makedirs(od, exist_ok=True)
-        for f in range(f0, f1 + 1):
-            p = os.path.join(od, '%05d.png' % f)
-            if os.path.exists(p): continue
-            sc.frame_set(f); sc.render.filepath = p; bpy.ops.render.render(write_still=True)
+        bad = 0
+        for p0, p1, kind in parts():
+            S = build() if kind == 'hospital' else build_xray() if kind == 'xray' else build_end()
+            bad += len(bk_motion_scan.scan(p0, p1))
+        print('SCAN TOTAL', bad, flush=True)
     sys.stdout.flush(); os._exit(0)

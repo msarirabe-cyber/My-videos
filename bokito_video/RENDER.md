@@ -19,3 +19,14 @@ Check 3 of your frames by eye (first, middle, last): not black, nothing missing,
 Frames are written straight into the shared folder (`/mnt/project-files/bokito_video/frames/<seg>/NNNNN.png`).
 Report to the coordinator: "done <seg> <f0>-<f1>", the seconds per frame, and anything that looked wrong.
 If you run short of time, report how far you got: the next helper continues from the first missing frame.
+
+## PREVIEW (Dec 21, Solo: low-quality full preview first; NO high-quality render until Solo OKs it)
+Every segment renders its Zack D frame range (TAKES.md) at preview quality into frames_preview/<seg>/:
+```
+FR=/mnt/project-files/bokito_video/frames_preview
+RES=960x540 SAMPLES=12 /root/bvenv/bin/python bokito_video/scripts/beats/seg_<X>.py -- frames <f0> <f1> $FR/<X>
+```
+Ranges: A 1-441, B 442-942, C 943-1872, D 1873-2532, E 2533-3166. E in chunks (each its own helper):
+E 2533-2697 (bandages + X-ray), 2698-2852, 2853-3006, 3007-3166 (main thread).
+Then (main thread): `FR=$FR python3 scripts/bk_gather.py`, `python3 scripts/bk_cuts.py`, and
+`FR=$FR/main HOLD_MISSING=1 OUT=/mnt/project-files/bokito_video/wip/full_preview_v1.mp4 CRF=23 bash scripts/bk_assemble.sh`.

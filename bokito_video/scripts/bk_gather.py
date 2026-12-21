@@ -3,9 +3,9 @@
 (one picture per video frame) and frames/xfade/NNNNN.png (the other side of each 6-frame dissolve), as symlinks.
 Prints any missing frame. usage: python3 bk_gather.py"""
 import os
-FR = '/mnt/project-files/bokito_video/frames'
-SEGS = [('A', 1, 433), ('B', 427, 940), ('C', 934, 1843), ('D', 1844, 2692), ('E', 2686, 3022), ('E2', 3016, 3166)]
-JOINS = {430: ('A', 'B'), 937: ('B', 'C'), 2689: ('D', 'E'), 3019: ('E', 'E2')}
+FR = os.environ.get('FR', '/mnt/project-files/bokito_video/frames')   # preview: FR=.../frames_preview
+SEGS = [('A', 1, 441), ('B', 442, 942), ('C', 943, 1872), ('D', 1873, 2532), ('E', 2533, 3166)]   # Zack D takes (TAKES.md): no overlap
+JOINS = {}
 CONT = {1844: ('C', 'D')}
 main, xf = os.path.join(FR, 'main'), os.path.join(FR, 'xfade')
 for d in (main, xf): os.makedirs(d, exist_ok=True)
