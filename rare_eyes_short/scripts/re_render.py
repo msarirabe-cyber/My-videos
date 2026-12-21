@@ -133,21 +133,23 @@ def keys():
     k += [(o5 + 0.20, HEAD('sub', o5) + V((side * 0.9, -0.9, 0.9)), PH(o5 + 0.2), 34),
           (g['four'][1] + 0.1, V((ux + 1.0, uy - 8.0, 9.5)), V((ux, uy + 24.0, 12.0)), 30),
           (mi[1] + 0.15, V((ux + 1.6, uy - 26.0, 34.0)), V((ux + 0.6, uy + 32.0, 16.0)), 30)]
-    # 6 DIVE down to the blonde woman (her left = +X); she lifts her left arm up and over from about "and"
+    # 6 DIVE down in front of the blonde woman (her left = +X); she lifts her left arm up and over from about "and"
+    # 6b REACH (Solo: from the front, push in mainly on the palm on the shoulder): straight in from the front on her
+    # left hand resting on top of her left shoulder, a little above so the palm on the shoulder reads
     rx, ry = S.REA
-    k += [(an + 0.35, V((rx - 0.6, ry - 9.0, 5.0)), HEAD('rea', an + 0.35) + V((0, 0, -0.2)), 34),
-          (to + 0.05, HEAD('rea', to) + V((0.9, -1.6, 0.15)), HEAD('rea', to) + V((0.05, 0.0, -0.12)), 40)]
-    # 6b REACH: round to her left side, a little behind, close on her left hand reaching down behind her left shoulder
     def LS(t): return bone('rea', 'LeftArm', t)
     def LH(t): return bone('rea', 'LeftHand', t)
-    def mid(t): return LS(t) + (LH(t) - LS(t)) * 0.5 + V((0, 0, 0.05))
-    k += [(sh[0], mid(sh[0]) + V((1.05, 0.10, 0.25)), mid(sh[0]), 40),
-          (pa[1] + 0.05, mid(pa[1]) + V((0.62, 0.95, 0.30)), mid(pa[1]), 42)]
+    def mid(t):                                       # the palm on the shoulder (between the wrist and the knuckles)
+        h = LH(t); f = bone('rea', 'LeftHandMiddle1', t); return h + (f - h) * 0.4 + V((0, 0, -0.03))
+    k += [(an + 0.35, V((rx + 0.3, ry - 6.5, 3.4)), HEAD('rea', an + 0.35) + V((0, 0, -0.25)), 34),
+          (to + 0.05, V((rx + 0.25, ry - 2.6, 1.55)), V((rx + 0.12, ry, 1.30)), 38),
+          (sh[0] + 0.05, mid(sh[0]) + V((0.16, -1.00, 0.20)), mid(sh[0]), 42),
+          (pa[1] + 0.05, mid(pa[1]) + V((0.08, -0.46, 0.20)), mid(pa[1]), 48)]
     # 6c FACE: ease round to her face for "you are extremely rare", slow push in to the end
-    Fr = FACE('rea', ya)
-    k += [(ya + 0.15, *fv(EM('rea', ya), Fr, 1.05, side=-0.35, up=0.05, lens=42, aim_dz=-0.08)),
-          (ra[1] + 0.2, *fv(EM('rea', ra[1]), FACE('rea', ra[1]), 0.78, side=-0.22, up=0.03, lens=44, aim_dz=-0.07)),
-          (S.F_(S.LAST), *fv(EM('rea', S.F_(S.LAST)), FACE('rea', S.F_(S.LAST)), 0.66, side=-0.18, up=0.02, lens=45, aim_dz=-0.06))]
+    Fr = FACE('rea', ya + 0.45)
+    k += [(ya + 0.45, *fv(EM('rea', ya + 0.45), Fr, 1.0, side=0.05, up=0.06, lens=42, aim_dz=-0.10)),
+          (ra[1] + 0.2, *fv(EM('rea', ra[1]), FACE('rea', ra[1]), 0.80, side=-0.08, up=0.03, lens=44, aim_dz=-0.07)),
+          (S.F_(S.LAST), *fv(EM('rea', S.F_(S.LAST)), FACE('rea', S.F_(S.LAST)), 0.68, side=-0.12, up=0.02, lens=45, aim_dz=-0.06))]
     return k, side
 
 
@@ -211,7 +213,7 @@ BEATS = dict(b1_amber_eye=0.04, b1b_face=g['eyes1'][1], b1c_one_in_20=g['twenty'
              b3_two_colors=g['colored'][0] + 0.1, b3b_brown_side=g['eyes3'][1], b3c_one_in_200=g['hundred'][1] - 0.1,
              b4_six_fingers=g['fingers'][0] + 0.1, b4b_one_in_1000=g['thousand'][1],
              b5_phone_tap=S.TAP, b5b_subscribed=g['channel'][0] + 0.1, b5c_one_in_4_million=g['million'][1] + 0.1,
-             b6_dive=g['touch'][0], b6b_left_shoulder=g['left2'][0] + 0.1, b6c_extremely_rare=g['extremely'][1],
+             b6_dive=g['and_'][0] + 0.45, b6a_touch=g['touch'][1], b6b_left_shoulder=g['shoulder'][1], b6b2_palm=g['palm'][0] + 0.1, b6c_extremely_rare=g['extremely'][1],
              b6d_end=S.F_(S.LAST))
 STILLS = os.environ.get('STILLS')
 if os.environ.get('SAVE'):
