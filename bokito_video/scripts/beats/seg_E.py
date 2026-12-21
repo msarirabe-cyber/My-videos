@@ -123,10 +123,30 @@ def hold_mic(c, mic, frame, side='Right', r_h=0.019):
     con.inverse_matrix = (W @ pb[f'{side}Hand'].matrix).inverted(); mic.matrix_world = M
 
 
+def blur_text(mat_names=('material_23', 'material_24', 'material_25', 'material_26', 'material_28', 'material_29'), radius=7):
+    """the headwall's gas/electric panels carry printed labels ('AMMETER'...): no readable text on screen, so their
+    colour textures are blurred in memory (shapes and colours stay)"""
+    import numpy as np
+    from PIL import Image, ImageFilter
+    done = set()
+    for mn in mat_names:
+        m = bpy.data.materials.get(mn)
+        if not m or not m.use_nodes: continue
+        for n in m.node_tree.nodes:
+            im = getattr(n, 'image', None)
+            if n.type != 'TEX_IMAGE' or not im or im.name in done or 'normal' in im.name.lower(): continue
+            w, h = im.size
+            if w * h == 0: continue
+            a = np.array(im.pixels[:], np.float32).reshape(h, w, 4)
+            pi = Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8), 'RGBA').filter(ImageFilter.GaussianBlur(radius * w / 1024))
+            im.pixels[:] = (np.asarray(pi, np.float32) / 255.0).ravel(); im.update(); done.add(im.name)
+    print('BLUR_TEXT', sorted(done), flush=True)
+
+
 def build():
     import hospital
     bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
-    H = hospital.build((0, 0, 0)); hospital.look(sc)
+    H = hospital.build((0, 0, 0)); hospital.look(sc); blur_text()
     f0, f1 = fr(T0), fr(T1)
     # --- Yvonne in bed
     y = C.yvonne(); sc.render.fps = FPS
@@ -137,7 +157,7 @@ def build():
     # face: calm (blinks) -> answering (talking) -> the smile on "smiled" 97.1 -> held soft smile
     AF.apply(y, FC % '163040', f0, 0.5, 4.0, neutral=(0.0, 0.4))
     AF.apply(y, FC % '163200', fr(94.4), 0.5, 2.6, neutral=(0.0, 0.4))
-    AF.apply(y, FC % '163339', fr(96.9), 0.6, 4.2, neutral=(0.0, 0.4))
+    AF.apply(y, FC % '163339', fr(96.9), 1.1, 4.2, neutral=(0.0, 0.4))
     AF.apply(y, FC % '163339', fr(100.3), 2.5, 7.0, neutral=(0.0, 0.4))
     # --- reporters at the foot / side of the bed, facing her, mics out
     import be_cast
@@ -188,18 +208,32 @@ def build():
     # --- camera (one continuous move; dissolve in from seg D's high wide view)
     sc.frame_set(fr(97.2)); bpy.context.view_layer.update()
     hb = next(b for b in y['arm'].pose.bones if b.name.split(':')[-1] == 'Head')
-    yf = y['arm'].matrix_world @ hb.head + Vector((0, 0, 0.07)); print('SEG_E face', tuple(round(v, 2) for v in yf), flush=True)
+    yf = y['arm'].matrix_world @ hb.head + Vector((0, 0, 0.07))
+    body = y['ms'][0]; gi = body.vertex_groups['Bip01 MNose']
+    nix = [v.index for v in body.data.vertices if any(g.group == gi.index and g.weight > 0.5 for g in v.groups)][:40]
+    dg = bpy.context.evaluated_depsgraph_get(); oe = body.evaluated_get(dg); mm = oe.to_mesh()
+    nose = sum((body.matrix_world @ mm.vertices[i].co for i in nix), Vector()) / len(nix); oe.to_mesh_clear()
+    fdir = nose - (y['arm'].matrix_world @ hb.head); fdir.z = 0; fdir.normalize()
+    side = Vector((-fdir.y, fdir.x, 0))
+    sm0 = yf + fdir * 1.15 + side * 0.35 + Vector((0, 0, 0.12)); sm1 = yf + fdir * 1.0 + side * 0.30 + Vector((0, 0, 0.10))
+    print('SEG_E face', tuple(round(v, 2) for v in yf), flush=True)
     ph = H['bedside_table_top'] + Vector((0, 0, 0.11))
+    pp = H['photo_plane']; bpy.context.view_layer.update()
+    pc = sum((pp.matrix_world @ v.co for v in pp.data.vertices), Vector()) / len(pp.data.vertices)
+    pn = (pp.matrix_world.to_3x3() @ pp.data.polygons[0].normal).normalized()
+    to_bed = (yf - pc); to_bed.z = 0
+    if pn.dot(to_bed) < 0: pn = -pn                                  # the picture's front faces the room
+    print('SEG_E photo', tuple(round(v, 2) for v in pc), tuple(round(v, 2) for v in pn), flush=True)
     keys = [
         (89.6, (-8.6, -2.6, 3.2), (-1.4, 0.6, 1.0), 26),
         (91.4, (-5.3, -0.55, 1.78), (-1.4, 0.9, 1.0), 28, 'eio'),     # nearing the window, pane centre
         (92.6, (-3.4, -0.9, 1.62), (-1.45, 1.1, 1.05), 28, 'lin'),     # through the glass ("hospital" 92.0)
         (94.6, (-2.95, -2.05, 1.72), (-0.95, 0.25, 1.15), 24, 'eio'),  # reporters by the bed ("reporters" 95.0)
         (96.0, (-2.75, -1.75, 1.66), (-1.05, 0.45, 1.15), 24, 'lin'),  # creep
-        (97.2, tuple(yf + Vector((0.62, -0.78, 0.12))), yf, 45, 'eo'),  # her smile ("smiled" 97.1)
-        (98.6, tuple(yf + Vector((0.52, -0.66, 0.10))), yf, 50, 'lin'), # creep in
+        (97.2, tuple(sm0), yf, 40, 'eo'),  # her smile ("smiled" 97.1)
+        (98.6, tuple(sm1), yf, 42, 'lin'), # creep in
         (99.5, (-1.75, 0.95, 0.98), ph, 50, 'eo'),                      # the photo ("darling" 99.4)
-        (100.6, (-2.03, 1.48, 0.74), ph, 50, 'eio'),                    # push: the photo fills the frame
+        (100.6, tuple(pc + pn * 0.165), pc, 50, 'eio'),                 # push: the photo fills the frame
     ]
     cam = bk_cam.build(keys, FPS, f0, fr(100.6))
     sc.camera = cam
@@ -216,6 +250,19 @@ def build_end():
     Z = zoo_rotterdam.build((0, 0, 0)); zoo_rotterdam.look(sc)
     g = C.gorilla(1.0); sc.render.fps = FPS
     gs = Z['gorilla_spot']
+    # the window mirrored the path's brick wall as a hard band across him: soften the reflection (it stays glass)
+    for sl in Z['glass'].material_slots:
+        m = sl.material
+        if not m or not m.use_nodes: continue
+        for n in m.node_tree.nodes:
+            # the hand-print/smudge layer covers the lower part with a visible edge across his body: off for this
+            # close shot (the glass itself stays)
+            if n.type == 'MIX_SHADER' and n.inputs[2].links and n.inputs[2].links[0].from_node.type == 'BSDF_PRINCIPLED' \
+                    and abs(n.inputs[2].links[0].from_node.inputs['Transmission Weight'].default_value - 0.85) < 1e-3:
+                for l in list(n.inputs[0].links): m.node_tree.links.remove(l)
+                n.inputs[0].default_value = 0.0
+            if n.type == 'BSDF_PRINCIPLED' and n.inputs['Transmission Weight'].default_value > 0.5:
+                n.inputs['IOR'].default_value = float(os.environ.get('GLASS_IOR', 1.12))   # flat 5 cm pane: no visible refraction change
     seq = mocap.Sequence(); seq.add('ape_crouch', start=1.0, end=1.0 + (T1 - T_END) + 0.6)
     bk_gorilla.animate(g, seq, at=(gs.x, gs.y), heading=0.0, fps=FPS, down=0.35, reach=0.5, floor=gs.z)
     # the action starts at frame 1: shift it to the segment's frames
@@ -247,6 +294,12 @@ def render_setup(res_xy=(1920, 1080), samples=64):
     sc.render.resolution_x, sc.render.resolution_y = res_xy; sc.render.fps = FPS
     sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'
     sc.render.use_motion_blur = False
+    # speed without visible loss: adaptive sampling, sane bounce limits, keep the scene between frames
+    sc.cycles.use_adaptive_sampling = True; sc.cycles.adaptive_threshold = float(os.environ.get('NOISE', 0.02))
+    sc.cycles.max_bounces = 8; sc.cycles.diffuse_bounces = 3; sc.cycles.glossy_bounces = 3
+    sc.cycles.transmission_bounces = 8; sc.cycles.transparent_max_bounces = 8; sc.cycles.volume_bounces = 0
+    sc.cycles.denoiser = 'OPENIMAGEDENOISE'; sc.cycles.denoising_input_passes = 'RGB_ALBEDO_NORMAL'
+    sc.render.use_persistent_data = True
 
 
 def face_fill(cam):
@@ -286,10 +339,12 @@ if __name__ == '__main__':
             sc.render.filepath = p; bpy.ops.render.render(write_still=True)
             Image.open(p).convert('RGB').save(OUT + 'wip/segE_%05.1fs_%s.jpg' % (t, what), quality=88)
             print('STILL', p, flush=True)
-        for t, what in ((90.6, 'window'), (95.0, 'reporters'), (97.3, 'smile'), (99.5, 'photo_frame'), (100.5, 'photo_fills')):
-            shoot(t, what)
-        S2 = build_end(); render_setup((rx, ry), int(os.environ.get('SAMPLES', 64)))
-        shoot(103.2, 'bokito_behind_glass_end')
+        only = os.environ.get('STILLS', '').split(',') if os.environ.get('STILLS') else None
+        for t, what in ((90.6, 'window'), (95.0, 'reporters'), (97.3, 'smile'), (99.5, 'photo_frame'), (100.55, 'photo_fills')):
+            if only is None or what in only: shoot(t, what)
+        if only is None or 'end' in only:
+            S2 = build_end(); render_setup((rx, ry), int(os.environ.get('SAMPLES', 64)))
+            shoot(103.2, 'bokito_behind_glass_end')
     elif mode == 'debug':
         sc.frame_set(fr(95.5)); cam = S['cam']; cam.animation_data_clear(); cam.constraints.clear()
         for nm, loc, tgt, lens in (('reps', (-0.55, 1.75, 1.55), (-0.85, -0.3, 1.1), 26), ('face', (-0.75, 0.2, 1.35), (-1.45, 1.33, 1.2), 40)):

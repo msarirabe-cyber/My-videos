@@ -18,7 +18,7 @@ SR = 48000
 DUR = float(os.environ.get('DUR', 105.5))
 N = int(DUR * SR)
 VOICE = os.environ.get('BK_VOICE', '/mnt/project-files/bokito_video/voice_final.wav')
-TARGET = float(os.environ.get('LUFS', -10.0))
+TARGET = float(os.environ.get('LUFS', -9.0))
 FX_DB = float(os.environ.get('FX_DB', 0)); MUSIC_DB = float(os.environ.get('MUSIC_DB', 0))
 FX_UNDER = float(os.environ.get('FX_UNDER', 13)); MUSIC_UNDER = float(os.environ.get('MUSIC_UNDER', 15))   # LU under the voice
 rng = np.random.default_rng(20070518)

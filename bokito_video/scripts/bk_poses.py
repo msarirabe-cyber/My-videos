@@ -86,19 +86,25 @@ def bed_recline(c, H, frames=(1, 200), clip_t=5.0, back_deg=None, hip_from_pillo
         upl = inv[:3, :3] @ np.array([0, 0, 1.0]); upl /= np.linalg.norm(upl)
         # pick the turn by looking through her own eyes: eye bones' midpoint minus the head joint = where she faces
         sc_ = bpy.context.scene
-        eyes = [b for b in arm.pose.bones if b.name.split(':')[-1] in ('eye.L', 'eye.R', 'LeftEye', 'RightEye')]
         hb = next(b for b in arm.pose.bones if b.name.split(':')[-1] == 'Head')
-        best = None
+        body = c['ms'][0]; gi = body.vertex_groups.get('Bip01 MNose')
+        nose_ix = [v.index for v in body.data.vertices if gi and any(g.group == gi.index and g.weight > 0.5 for g in v.groups)][:40]
+        def nose_pt():
+            dg = bpy.context.evaluated_depsgraph_get(); oe = body.evaluated_get(dg); mm = oe.to_mesh()
+            p = sum((body.matrix_world @ mm.vertices[i].co for i in nose_ix), Vector()) / len(nose_ix); oe.to_mesh_clear(); return p
+        best = None; M0_look = M
         for deg in (-50, -25, 0, 25, 50):
             yaw = math.radians(deg)
             Mx = _rot_sub(T, _rot_sub(T, M, 'Neck', upl, yaw * 0.45), 'Head', upl, yaw * 0.55)
             mocap.write_action(T, Mx, hips, frames[0], 'bed_look_probe'); sc_.frame_set(frames[0]); bpy.context.view_layer.update()
             hp = arm.matrix_world @ hb.head
-            ep = sum((arm.matrix_world @ e.head for e in eyes), Vector()) / max(1, len(eyes)) if eyes else hp + Vector((0, -0.1, 0))
+            ep = nose_pt() if nose_ix else hp + Vector((0, -0.1, 0))
             fv = ep - hp; fv.z = 0; tv = Vector(look_at) - hp; tv.z = 0
             sc2 = fv.normalized().dot(tv.normalized())
             if best is None or sc2 > best[0]: best = (sc2, yaw, Mx)
         _, yaw, M = best
+        if os.environ.get('BED_YAW'):
+            yaw = math.radians(float(os.environ['BED_YAW'])); M = _rot_sub(T, _rot_sub(T, M0_look, 'Neck', upl, yaw * 0.45), 'Head', upl, yaw * 0.55)
         print('BED_RECLINE look yaw %.0f deg' % math.degrees(yaw), flush=True)
     # seat: the hip joints sit ~0.10 m above the mattress (a seated pelvis), so the legs can lie flat
     P = mocap.target_fk(T, M, hips)

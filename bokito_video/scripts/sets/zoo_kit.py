@@ -127,7 +127,7 @@ def glass_material(name='zoo_glass', smudge=0.15, tint=(0.92, 1.0, 0.95)):
     sparse greasy hand prints at child/adult height (10-20 %) + the shadow-ray fix so the glass doesn't cast a dark shadow."""
     m, nt, b = new_mat(name)
     b.inputs['Base Color'].default_value = (*tint, 1); b.inputs['Roughness'].default_value = 0.0
-    b.inputs['Transmission Weight'].default_value = 1.0; b.inputs['IOR'].default_value = 1.5
+    b.inputs['Transmission Weight'].default_value = 1.0; b.inputs['IOR'].default_value = 1.15   # 1.5 mirrored the brick path as a hard band over dark fur (Dec 20); a flat 5 cm pane shows no refraction anyway
     b.inputs['Specular IOR Level'].default_value = 0.3      # faint reflections (anti-reflective zoo glass), not a mirror
     out = nt.nodes['Material Output']
     # smudge layer (greasy film: rougher, slightly milky)

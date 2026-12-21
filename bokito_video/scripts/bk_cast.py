@@ -205,9 +205,13 @@ def gorilla(scale=1.0, name='Bokito', mouth=True):
         nt = m.node_tree; b = next((n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'), None)
         if not b or not b.inputs['Base Color'].links: continue
         src = b.inputs['Base Color'].links[0].from_socket
+        # the texture is blue-grey: take its colour out first (keeps the fur detail), then a warm near-black brown,
+        # so he never reads grey-blue in bright sky light
+        hs = nt.nodes.new('ShaderNodeHueSaturation'); hs.inputs['Saturation'].default_value = 0.0; nt.links.new(src, hs.inputs['Color'])
         mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs['Factor'].default_value = 1.0
-        mx.inputs[7].default_value = (0.42, 0.40, 0.38, 1); nt.links.new(src, mx.inputs[6]); nt.links.new(mx.outputs[2], b.inputs['Base Color'])
+        mx.inputs[7].default_value = (0.36, 0.31, 0.27, 1); nt.links.new(hs.outputs['Color'], mx.inputs[6]); nt.links.new(mx.outputs[2], b.inputs['Base Color'])
         b.inputs['Roughness'].default_value = 0.85
+        if 'Specular IOR Level' in b.inputs: b.inputs['Specular IOR Level'].default_value = 0.22
     arm.scale = arm.scale * (g_gorilla.HEIGHT / 2.587 * scale)     # same size as the gorilla Shorts (1.85 m hunched)
     bpy.context.view_layer.update()
     return dict(arm=arm, ms=[me] + [o for o in bpy.data.objects if o.type == 'MESH' and o.parent == arm and o is not me], face=None, kind='gorilla')
