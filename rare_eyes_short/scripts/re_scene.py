@@ -133,20 +133,65 @@ def hetero():
     return dict(root=root, arm=arm, ms=ms, res=res, head=head)
 
 
+def widen_stance(res, deg):
+    """turn each thigh (and shin) out from the hip by deg about the body's forward axis; the feet keep their world turn
+    so they stay flat. For a knock-kneed standing pose."""
+    import numpy as np
+    T = res.T; M = res.M.copy(); P = mocap.target_fk(T, M, res.hips)
+    fwd = np.cross(P[:, T.map['LeftUpLeg']] - P[:, T.map['RightUpLeg']], np.array([0, 0, 1.0]))
+    fwd[:, 2] = 0; fwd /= np.linalg.norm(fwd, axis=-1, keepdims=True) + 1e-9
+    mid = (P[:, T.map['LeftUpLeg']] + P[:, T.map['RightUpLeg']]) / 2
+    def rod(ax, a):
+        K = np.zeros((len(ax), 3, 3)); K[:, 0, 1], K[:, 0, 2], K[:, 1, 2] = -ax[:, 2], ax[:, 1], -ax[:, 0]
+        K[:, 1, 0], K[:, 2, 0], K[:, 2, 1] = ax[:, 2], -ax[:, 1], ax[:, 0]
+        return np.eye(3)[None] + np.sin(a) * K + (1 - np.cos(a)) * K @ K
+    for s in ('Left', 'Right'):
+        iu, il, ia = T.map[s + 'UpLeg'], T.map[s + 'Leg'], T.map[s + 'Foot']
+        out = P[:, iu] - mid; out[:, 2] = 0
+        for sg in (1, -1):
+            R = rod(fwd, sg * np.radians(deg))
+            kn = P[:, iu] + np.einsum('fij,fj->fi', R, P[:, il] - P[:, iu])
+            if ((kn - P[:, il]) * out).sum(-1).mean() > 0: break
+        M[:, iu] = R @ M[:, iu]; M[:, il] = R @ M[:, il]
+    # knees pointing straight ahead (they bent in toward each other): the same hip and ankle, the knee in the plane
+    # that faces forward and a touch out
+    P = mocap.target_fk(T, M, res.hips)
+    for s in ('Left', 'Right'):
+        iu, il, ia = T.map[s + 'UpLeg'], T.map[s + 'Leg'], T.map[s + 'Foot']
+        hp, kn, an = P[:, iu], P[:, il], P[:, ia]
+        out = hp - mid; out[:, 2] = 0; out /= np.linalg.norm(out, axis=-1, keepdims=True) + 1e-9
+        pole = (hp + an) / 2 + fwd * 1.0 + out * 0.12
+        nk, na = mocap.two_bone_ik(hp, kn, an, an, pole)
+        R1 = mocap.swing(kn - hp, nk - hp)
+        kn1 = hp + np.einsum('fij,fj->fi', R1, kn - hp); an1 = kn1 + np.einsum('fij,fj->fi', R1, an - kn)
+        R2 = mocap.swing(an1 - kn1, na - kn1)
+        M[:, iu] = R1 @ M[:, iu]; M[:, il] = R2 @ R1 @ M[:, il]
+    res.M = M; mocap.write_action(T, res.M, res.hips, res.frames[0], res.action.name)
+    print('STANCE widened', deg, 'knees forward', flush=True)
+
+
 # ------------------------------------------------------------------ 4 blonde Jake waves his six-fingered right hand
 def six():
     import re_cast
     arm, ms = re_cast.load_blonde_jake('Six')
     BS._under_shirt(ms)
     finger = re_cast.six_finger(arm, ms, 'R')
-    seq = calm(WAVE, k0=3)
-    seq.add('wave_hello', start=0.0, end=1.55, blend=0.45)
-    seq.add('wave_hello', start=0.35, end=1.55, blend=0.35)
-    seq.add('wave_hello', start=0.35, end=2.5, blend=0.35)
+    # Solo (Dec 21): he shook and stood oddly - only his right arm waves now (CMU wave on the right arm alone);
+    # the rest of him is a calm standing idle with both feet planted
+    import mixseq
     rest = END - (WAVE + 1.55 + 0.85 + 1.8)
-    seq.add('idle_standing', start=0.5, end=0.5 + max(rest, 1.0) + 0.5, blend=0.5)
-    res = mocap.apply(arm, seq, start_frame=1, at=SIX, heading=0.0)
-    _ground(arm, res, rb=True)      # the wave clip stands ~5 cm high: drop as well as lift
+    def build(wave):
+        q = calm(WAVE, k0=3)
+        for a, b, bl in ((0.0, 1.55, 0.45), (0.35, 1.55, 0.35), (0.35, 2.5, 0.35)):
+            if wave: q.add('wave_hello', start=a, end=b, blend=bl)
+            else: q.add('idle_standing', start=1.0 + a, end=1.0 + b, blend=bl)
+        q.add('idle_standing', start=0.5, end=0.5 + max(rest, 1.0) + 0.5, blend=0.5)
+        return q
+    res = mocap.apply(arm, mixseq.MixSeq(build(False), build(True), mixseq.RIGHT_ARM), start_frame=1, at=SIX, heading=0.0)
+    import om_fix
+    om_fix.dejitter(res, 2.0)
+    widen_stance(res, float(os.environ.get("SIX_WIDEN", "0")))              # his knees sat close together: legs a little apart, feet flat
+    _ground(arm, res, rb=True)
     BS.level_head(arm, 'CC_Base_Head', (SIX[0], SIX[1] - 5.0), 'six', z=1.66)
     BS.cc_face(ms, {'Eye_Blink': BS.blinks([1.9, 5.3, 8.7, 12.9, 16.4, 20.2]),
                     'Mouth_Smile': [(WAVE - 0.1, 0.0), (WAVE + 0.4, 0.35), (AN['thousand'][1] + 0.3, 0.35), (AN['thousand'][1] + 0.8, 0.0)]})

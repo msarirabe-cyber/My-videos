@@ -5,11 +5,12 @@
 2. loops: claims the next free chunk in /mnt/project-files/rare_eyes_short/claims (mkdir = claim), renders it into
    /mnt/project-files/rare_eyes_short/frames/ (frames already there are skipped), marks it done.
 A chunk that died can be claimed again (delete its claim folder).
-CLAIMS=claims_six / claims_palm: second and third queues (Six's wave after the grounding fix; her palm going on and off)."""
+CLAIMS=claims_v2 FRAMES_DIR=frames_v2: the v2 re-render (Solo Dec 21: grey eyes, six-finger man, palm framing). CLAIMS=claims_six / claims_palm: second and third queues (Six's wave after the grounding fix; her palm going on and off)."""
 import json, os, subprocess, sys
 F = '/mnt/project-files/rare_eyes_short'; C = F + '/' + os.environ.get('CLAIMS', 'claims'); R = '/home/user/My-videos'; PY = '/root/bvenv/bin/python'
 BL = '/tmp/re_scene.blend'
-os.makedirs(F + '/frames', exist_ok=True)
+FO = F + '/' + os.environ.get('FRAMES_DIR', 'frames')
+os.makedirs(FO, exist_ok=True)
 if not os.path.exists(BL):
     env = dict(os.environ, SAVE=BL, CAMCHECK='0')
     rc = subprocess.call([PY, R + '/rare_eyes_short/scripts/re_render.py', '--', '0', '0', '/tmp/re_unused', '1080', '1920', '40'],
@@ -26,7 +27,7 @@ while True:
     jid, a, b = job
     print('JOB', jid, a, b, flush=True)
     log = open('/tmp/rejob_%s.log' % jid, 'w')
-    rc = subprocess.call([PY, R + '/six_million_short/scripts/render_blend.py', '--', BL, str(a), str(b), F + '/frames'],
+    rc = subprocess.call([PY, R + '/six_million_short/scripts/render_blend.py', '--', BL, str(a), str(b), FO],
                          cwd=R, stdout=log, stderr=log)
     open(C + '/%s.done' % jid, 'w').write(str(rc)); print('DONE', jid, rc, flush=True)
 os._exit(0)

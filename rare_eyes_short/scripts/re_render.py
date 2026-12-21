@@ -118,7 +118,9 @@ def keys():
     k += [(sx[0] - 0.05, hp(sx[0]) + V((0.25, -1.20, 0.10)), hp(sx[0]), 40),
           (fi[1], hp(fi[1]) + V((0.06, -0.48, 0.02)), hp(fi[1]), 45)]
     # 4b PULL back to him waving, "1 in 1,000"
-    k += [(ts[1], V((sx_ - 0.5, sy_ - 3.1, 1.75)), V((sx_ - 0.25, sy_, 1.45)), 32)]
+    # Solo Dec 21: keep him square in front of the camera (no swing to his side), his waving hand in frame
+    hx_ = (hp(ts[1]).x + sx_) / 2
+    k += [(ts[1], V((hx_, sy_ - 1.45, 1.50)), V((hx_, sy_, 1.40)), 32)]     # waist up: his model's knees bow in
     # 5 PHONE: up over the young man's head and down into his own view of the phone (just above and behind his eyes)
     side = -1.0
     def OS(t, k_=1.0):
@@ -143,8 +145,8 @@ def keys():
         h = LH(t); f = bone('rea', 'LeftHandMiddle1', t); return h + (f - h) * 0.4 + V((0, 0, -0.03))
     k += [(an + 0.35, V((rx + 0.3, ry - 6.5, 3.4)), HEAD('rea', an + 0.35) + V((0, 0, -0.25)), 34),
           (to + 0.05, V((rx + 0.25, ry - 2.6, 1.55)), V((rx + 0.12, ry, 1.30)), 38),
-          (sh[0] + 0.05, mid(sh[0]) + V((0.12, -0.85, 0.62)), mid(sh[0]), 42),
-          (pa[1] + 0.05, mid(pa[1]) + V((0.06, -0.32, 0.44)), mid(pa[1]), 48)]
+          ] + [(t_, mid(t_) + V((0.12, -0.85, 0.62)).lerp(V((0.06, -0.32, 0.44)), u_), mid(t_), 42 + 6 * u_)
+               for t_, u_ in [(sh[0] + 0.05 + (pa[1] - sh[0]) * j / 6, j / 6) for j in range(7)]]   # follows the palm
     # 6c FACE: ease round to her face for "you are extremely rare", slow push in to the end
     Fr = FACE('rea', ya + 0.45)
     k += [(ya + 0.45, *fv(EM('rea', ya + 0.45), Fr, 1.0, side=0.05, up=0.06, lens=42, aim_dz=-0.10)),
