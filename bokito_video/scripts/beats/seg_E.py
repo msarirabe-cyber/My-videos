@@ -149,7 +149,7 @@ def bandage(c, bone, u0=0.15, u1=0.85, pad=0.006, name=None, pct=90, rmax=0.06, 
     return o
 
 
-def bed_arm_and_talk(c, res, Mt, f0, talk=(93.6, 100.2)):
+def bed_arm_and_talk(c, res, Mt, f0, talk=(93.6, 100.2), look_pt=None):
     """1) her right arm (in the cast) rests across her belly ON TOP of the blanket (not buried in it);
     2) talking: per-bone motion of the Talking clip around its own average, added to the bed pose for the head, neck,
     chest and left arm while she talks (weight eases in/out), so she moves like she is speaking, not standing"""
@@ -157,7 +157,7 @@ def bed_arm_and_talk(c, res, Mt, f0, talk=(93.6, 100.2)):
     T, M, hips = res.T, res.M.copy(), res.hips; n = len(M); P = mocap.target_fk(T, M, hips)
     hp = P[0, T.map['Hips']]; sp = P[0, T.map['Spine1']] if T.j('Spine1') is not None else P[0, T.map['Spine']]
     fw = np.array(res.fwd) if hasattr(res, 'fwd') else np.array([0, -1, 0.0])
-    belly = hp * 0.45 + sp * 0.55 + fw * 0.17; belly[2] += 0.06
+    belly = hp * 0.25 + sp * 0.75 + fw * 0.22; belly[2] += 0.12        # on her upper belly, clear of the blanket
     M = mocap.arm_ik(T, M, hips, 'Right', np.repeat(belly[None], n, 0))
     # talking: local rotation of each bone relative to its parent, in the clip and on the bed pose
     nt = min(n, len(Mt)); par = T.parent
@@ -187,16 +187,53 @@ def bed_arm_and_talk(c, res, Mt, f0, talk=(93.6, 100.2)):
         if p >= 0: M[:, i] = np.einsum('fij,fjk->fik', M[:, p], L[i])
     mocap.write_action(T, M, hips, f0, 'bed_recline')
     res.M = M; res.action = c['arm'].animation_data.action
+    if look_pt is not None: look_fix(c, res, f0, look_pt)
+
+
+def look_fix(c, res, f0, look_pt, max_deg=70.0):
+    """turn her neck (45%) and head (55%) on every frame so her FACE (nose direction, read from the mesh) points at
+    look_pt: she looks at the reporter she answers, whatever the talking clip does"""
+    import numpy as np
+    T, M, hips = res.T, res.M.copy(), res.hips; arm = c['arm']; body = c['ms'][0]
+    ih = T.map['Head']; inn = T.j('Neck') if T.j('Neck') is not None else ih
+    sc = bpy.context.scene; sc.frame_set(f0); bpy.context.view_layer.update()
+    gi = body.vertex_groups['Bip01 MNose']; nix = [v.index for v in body.data.vertices if any(g.group == gi.index and g.weight > 0.5 for g in v.groups)][:40]
+    dg = bpy.context.evaluated_depsgraph_get(); oe = body.evaluated_get(dg); mm = oe.to_mesh()
+    nose = sum((body.matrix_world @ mm.vertices[i].co for i in nix), Vector()) / len(nix); oe.to_mesh_clear()
+    P = mocap.target_fk(T, M, hips)
+    # gaze = from eye height (9 cm up the head bone from its base) to the nose tip, so the face isn't aimed low
+    Hw = M[0, ih] @ T.R[ih]; eye0 = P[0, ih] + Hw[:, 1] * 0.09
+    fd = np.array(tuple(nose)) - eye0; fd /= np.linalg.norm(fd)
+    loc_f = Hw.T @ fd
+    kids = {i: [] for i in range(len(T.parent))}
+    for i, p in enumerate(T.parent):
+        if p >= 0: kids[p].append(i)
+    def sub(r):
+        out, st = [], [r]
+        while st: q = st.pop(); out.append(q); st += kids[q]
+        return out
+    sn, sh_ = sub(inn), sub(ih); L = np.array(look_pt, float)
+    for f in range(len(M)):
+        Pf = mocap.target_fk(T, M[f:f + 1], hips[f:f + 1])[0]
+        Hf = M[f, ih] @ T.R[ih]; cur = Hf @ loc_f; want = L - (Pf[ih] + Hf[:, 1] * 0.09); want /= np.linalg.norm(want)
+        ax = np.cross(cur, want); sn_ = np.linalg.norm(ax)
+        if sn_ < 1e-6: continue
+        ang = min(math.atan2(sn_, cur @ want), math.radians(max_deg)); ax /= sn_
+        Rn = mocap.rot_axis(ax, ang * 0.45); M[f, sn] = np.einsum('ij,bjk->bik', Rn, M[f, sn])
+        Rh = mocap.rot_axis(ax, ang * 0.55); M[f, sh_] = np.einsum('ij,bjk->bik', Rh, M[f, sh_])
+    mocap.write_action(T, M, hips, f0, 'bed_recline'); res.M = M; res.action = arm.animation_data.action
+    print('LOOK_FIX done', flush=True)
 
 
 def cast_tube(c, side='Right'):
     """a normal, full plaster arm cast: one smooth tube from the upper arm over the elbow, forearm and wrist to the
     knuckles, round ends, wide enough everywhere that no part of her arm/sleeve pokes through (measured per section)"""
     import numpy as np
-    arm = c['arm']; body = c['ms'][0]; bpy.context.view_layer.update()
+    arm = c['arm']; body = c['ms'][0]
+    arm.data.pose_position = 'REST'; bpy.context.view_layer.update()     # built on the rest arm, then skinned to its bones
     def bp(n): b = next(b for b in arm.pose.bones if b.name.split(':')[-1] == side + n); return arm.matrix_world @ b.head
     sh, el, wr, kn = bp('Arm'), bp('ForeArm'), bp('Hand'), bp('HandMiddle1')
-    ctrl = [sh + (el - sh) * 0.38, sh + (el - sh) * 0.75, el, el + (wr - el) * 0.5, wr, wr + (kn - wr) * 0.55, kn + (kn - wr) * 0.05]
+    ctrl = [sh + (el - sh) * 0.50, sh + (el - sh) * 0.78, el, el + (wr - el) * 0.5, wr, wr + (kn - wr) * 0.45, wr + (kn - wr) * 0.82]   # fingers stay out
     dg = bpy.context.evaluated_depsgraph_get(); oe = body.evaluated_get(dg); mm = oe.to_mesh()
     gname = {g.index: g.name.split(':')[-1] for g in body.vertex_groups}
     def on(n): return n.startswith(side) and ('Arm' in n or n == side + 'Hand')
@@ -210,18 +247,33 @@ def cast_tube(c, side='Right'):
         a = C_[max(0, k - 1)]; b = C_[min(len(C_) - 1, k + 1)]
         d, t = seg_d(V, a, b); near = np.linalg.norm(V - C_[k], axis=1) < max(0.05, np.linalg.norm(b - a) * 0.6)
         r = np.percentile(d[near & (d < 0.09)], 97) if np.any(near & (d < 0.09)) else 0.04
-        rad.append(float(r) + 0.007)
-    rad[-1] = max(rad[-1], 0.032); rad[0] = max(rad[0], rad[1])
+        rad.append(float(r) + 0.009)
+    rad[-1] = max(rad[-1], 0.030); rad[0] = max(rad[0], rad[1]) + 0.004
     cu = bpy.data.curves.new('arm_cast', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = 1.0; cu.bevel_resolution = 6
     cu.use_fill_caps = True; cu.resolution_u = 10
     sp = cu.splines.new('NURBS'); sp.points.add(len(ctrl) - 1); sp.use_endpoint_u = True; sp.order_u = 3
     for pt, q, r in zip(sp.points, ctrl, rad): pt.co = (q.x, q.y, q.z, 1); pt.radius = r
-    o = bpy.data.objects.new('arm_cast', cu); bpy.context.scene.collection.objects.link(o)
+    oc = bpy.data.objects.new('arm_cast_curve', cu); bpy.context.scene.collection.objects.link(oc)
     m = bpy.data.materials.new('plaster_cast_full'); m.use_nodes = True; nt = m.node_tree; bs = nt.nodes['Principled BSDF']
     bs.inputs['Base Color'].default_value = (0.90, 0.90, 0.88, 1); bs.inputs['Roughness'].default_value = 0.88
     nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 90; bpn = nt.nodes.new('ShaderNodeBump'); bpn.inputs['Strength'].default_value = 0.10
     nt.links.new(nz.outputs['Fac'], bpn.inputs['Height']); nt.links.new(bpn.outputs['Normal'], bs.inputs['Normal'])
     cu.materials.append(m)
+    bpy.context.view_layer.update(); me = bpy.data.meshes.new_from_object(oc.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    bpy.data.objects.remove(oc); o = bpy.data.objects.new('arm_cast', me); bpy.context.scene.collection.objects.link(o)
+    # weights: upper arm part -> Arm bone, forearm -> ForeArm, over the hand -> Hand (blended 3 cm round elbow and wrist)
+    names = {k: next(b.name for b in arm.pose.bones if b.name.split(':')[-1] == side + k) for k in ('Arm', 'ForeArm', 'Hand')}
+    vg = {k: o.vertex_groups.new(name=n) for k, n in names.items()}
+    e_, w_ = np.array(tuple(el)), np.array(tuple(wr)); s_ = np.array(tuple(sh)); ax1 = (e_ - s_) / np.linalg.norm(e_ - s_); ax2 = (w_ - e_) / np.linalg.norm(w_ - e_)
+    for v in me.vertices:
+        q = np.array(tuple(v.co)); d_el = (q - e_) @ ((ax1 + ax2) / 2); d_wr = (q - w_) @ ax2
+        a = float(np.clip(0.5 + d_el / 0.06, 0, 1)); b_ = float(np.clip(0.5 + d_wr / 0.06, 0, 1))
+        wu, wf, wh = 1 - a, a * (1 - b_), a * b_
+        for k, wv in (('Arm', wu), ('ForeArm', wf), ('Hand', wh)):
+            if wv > 1e-3: vg[k].add([v.index], wv, 'REPLACE')
+    o.parent = arm; o.matrix_parent_inverse = arm.matrix_world.inverted()
+    md = o.modifiers.new('arm', 'ARMATURE'); md.object = arm
+    arm.data.pose_position = 'POSE'; bpy.context.view_layer.update()
     print('CAST radii', [round(r, 3) for r in rad], flush=True)
     return o
 
@@ -472,10 +524,25 @@ def blur_text(mat_names=('material_23', 'material_24', 'material_25', 'material_
     print('BLUR_TEXT', sorted(done), flush=True)
 
 
+def clear_window_path(H, radius=1.7):
+    """E3 flies straight through one window pane: take out the pine branches that hung in front of the lens on the
+    way (only the parts of the forest mesh within `radius` of the camera's path outside the window)"""
+    import bmesh
+    wc = H['window_center']; Pw = Vector((wc.x, wc.y + 0.42, wc.z)); Tw = Vector((-1.45, 1.1, 1.0)); dw = Pw - Tw
+    a, b = Pw + dw * 1.6, Pw + dw * 0.02
+    for o in [o for o in bpy.data.objects if o.type == 'MESH' and o.name.startswith('pine')]:
+        bm = bmesh.new(); bm.from_mesh(o.data); M_ = o.matrix_world; ab = b - a; L2 = ab.dot(ab); kill = []
+        for v in bm.verts:
+            q = M_ @ v.co; t = max(0.0, min(1.0, (q - a).dot(ab) / L2))
+            if (q - (a + ab * t)).length < radius: kill.append(v)
+        bmesh.ops.delete(bm, geom=kill, context='VERTS'); bm.to_mesh(o.data); bm.free()
+        print('WINDOW PATH cleared', o.name, len(kill), 'verts', flush=True)
+
+
 def build():
     import hospital
     bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
-    H = hospital.build((0, 0, 0)); hospital.look(sc); blur_text()
+    H = hospital.build((0, 0, 0)); hospital.look(sc); blur_text(); clear_window_path(H)
     f0, f1 = fr(T0), fr(T1)
     # --- Yvonne in bed
     y = C.yvonne(); sc.render.fps = FPS
@@ -546,6 +613,10 @@ def build():
             o.hide_render = True; o.keyframe_insert('hide_render', frame=fr(T0))
             o.hide_render = False; o.keyframe_insert('hide_render', frame=fr(92.0))
         reps.append(c)
+    # she looks at the reporter who asks: Reporter0's real head (mid-question), not just her floor spot
+    sc.frame_set(fr(95.0)); bpy.context.view_layer.update()
+    rh_ = next(b for b in reps[0]['arm'].pose.bones if b.name.split(':')[-1] == 'Head'); look_pt = reps[0]['arm'].matrix_world @ rh_.head
+    look_fix(y, res, f0, tuple(look_pt)); print('LOOK at reporter head', tuple(round(v, 2) for v in look_pt), flush=True)
     # --- the photo of Bokito on the bedside table
     img = OUT + 'stills/segE_photo_bokito_glass.png'
     if os.path.exists(img):
@@ -591,6 +662,8 @@ def build():
     def def_arc(ang, dist=1.55, up=0.32):
         d = Matrix.Rotation(math.radians(ang), 3, 'Z') @ fdir; return tuple(yf + d * dist + Vector((0, 0, up)))
     arc = def_arc
+    lp_ = Vector(look_pt); dv = (lp_ - yf); dv.z = 0; dv.normalize(); sd_ = Vector((-dv.y, dv.x, 0))
+    e4a = lp_ + dv * 0.45 + sd_ * 0.30 + Vector((0, 0, 0.12)); e4b = lp_ + dv * 0.15 + sd_ * 0.26 + Vector((0, 0, 0.08))
     bub_c = yf + side * 0.30 + Vector((0, 0, 0.42)) + fdir * 0.05
     # E3: straight through the middle of the window pane at y=+0.42 (the poles are at y = -0.85, 0, +0.85), aimed at the bed
     wc = H['window_center']; Pw = Vector((wc.x, wc.y + 0.42, wc.z)); Tw = Vector((-1.45, 1.1, 1.0)); dw = Pw - Tw
@@ -603,10 +676,10 @@ def build():
         (88.5, tuple(rhm + fr_ * 0.72 + up_ * 0.42), (rhm + rw) / 2, 35, 'eio'),        # hand
         (89.9 - CUT, tuple(rhm + fr_ * 0.64 + up_ * 0.38), (rhm + rw) / 2, 35, 'lin'),
         (89.9, tuple(Pw + dw * 1.4), Tw, 26, 'cut'),                                   # E3 straight push through the pane
-        (91.3, tuple(Pw + dw * 0.35), Tw, 28, 'lin'),
-        (92.0 - CUT, tuple(Pw - dw * 0.30), Tw, 28, 'lin'),
-        (92.0, arc(48), yf, 32, 'cut'),                                   # E4 arc round her in the bed
-        (94.6 - CUT, arc(18), yf, 32, 'eio'),
+        (91.2, tuple(Pw + dw * 0.55), Tw, 28, 'eio'),                                 # slow approach...
+        (92.0 - CUT, tuple(Pw - dw * 0.38), Tw, 28, 'lin'),                            # ...quick pass through the pane
+        (92.0, tuple(e4a), yf, 40, 'cut'),                                # E4 over the asking reporter's shoulder: she looks at her
+        (94.6 - CUT, tuple(e4b), yf, 42, 'eio'),
         (94.6, (-2.95, -2.05, 1.72), (-0.95, 0.25, 1.15), 24, 'cut'),      # E5 slide past the reporters
         (96.0 - CUT, (-2.75, -1.75, 1.66), (-1.15, 0.55, 1.15), 25, 'lin'),
         (96.0, tuple(yf + fdir * 1.75 + side * 0.25 + Vector((0, 0, 0.30))), yf + Vector((0, 0, 0.22)) + side * 0.12, 30, 'cut'),  # E6 memory bubble
