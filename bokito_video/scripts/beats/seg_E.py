@@ -160,6 +160,14 @@ def build_xray():
     for o in y['ms']:
         o.data.materials.clear(); o.data.materials.append(sk)
         if o != y['ms'][0]: o.hide_render = True                 # hair, eyes, teeth: not in the X-ray
+    # only the left arm and hand are in the X-ray (not her hip and side): mask everything else away
+    body = y['ms'][0]; gname = {g.index: g.name.split(':')[-1] for g in body.vertex_groups}
+    vg = body.vertex_groups.new(name='xray_arm')
+    ids = [v.index for v in body.data.vertices if v.groups and gname.get(max(v.groups, key=lambda g: g.weight).group, '').startswith('Left')
+           and any(k in gname.get(max(v.groups, key=lambda g: g.weight).group, '') for k in ('Arm', 'Hand'))]
+    vg.add(ids, 1.0, 'REPLACE')
+    mk = body.modifiers.new('xray_mask', 'MASK'); mk.vertex_group = 'xray_arm'
+    print('XRAY arm verts', len(ids), flush=True)
     bone_m = bpy.data.materials.new('xray_bone'); bone_m.use_nodes = True; nt = bone_m.node_tree; nt.nodes.clear()
     out = nt.nodes.new('ShaderNodeOutputMaterial'); lw = nt.nodes.new('ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value = 0.5
     em = nt.nodes.new('ShaderNodeEmission'); em.inputs['Color'].default_value = (0.85, 0.93, 1.0, 1)
@@ -233,7 +241,7 @@ def build_xray():
         m1 = wpt(side + 'HandMiddle1') if side + 'HandMiddle1' in P else w_
         ch = wpt('Spine2') if 'Spine2' in P else wpt('Spine')
         ov = (e - ch); ov.z = 0; ov.normalize(); o2 = (ov * 0.6 + Vector((0, -1, 0))).normalized()
-        return e, w_, m1 + (m1 - w_) * 0.35, o2
+        return e, w_, m1 + (m1 - w_) * 0.05, o2
     keys = []
     for t, what, dist, ease in ((X0, 'wrist', 0.42, None), (87.0, 'wrist_fore', 0.46, 'eio'), (87.7, 'fore', 0.50, 'eio'),
                                 (88.5, 'hand', 0.40, 'eio'), (X1, 'hand', 0.34, 'lin')):
