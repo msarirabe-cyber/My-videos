@@ -89,8 +89,14 @@ def glass_look():
         for nd in m.node_tree.nodes:
             if nd.type == 'TEX_IMAGE': nd.image = img
             if nd.type == 'BSDF_PRINCIPLED' and nd.inputs['Transmission Weight'].default_value > 0.99:
-                nd.inputs['Specular IOR Level'].default_value = 0.6
-            if nd.type == 'MATH' and nd.operation == 'MULTIPLY': nd.inputs[1].default_value = 0.28
+                nt = m.node_tree; nd.inputs['IOR'].default_value = 1.45
+                geo = nt.nodes.new('ShaderNodeNewGeometry'); sx = nt.nodes.new('ShaderNodeSeparateXYZ')
+                mr = nt.nodes.new('ShaderNodeMapRange'); mr.interpolation_type = 'SMOOTHSTEP'
+                mr.inputs['From Min'].default_value = 0.9; mr.inputs['From Max'].default_value = 2.4
+                mr.inputs['To Min'].default_value = 0.9; mr.inputs['To Max'].default_value = 1.3
+                nt.links.new(geo.outputs['Position'], sx.inputs[0]); nt.links.new(sx.outputs['Z'], mr.inputs['Value'])
+                nt.links.new(mr.outputs['Result'], nd.inputs['Specular IOR Level'])
+            if nd.type == 'MATH' and nd.operation == 'MULTIPLY': nd.inputs[1].default_value = 0.4
 
 
 def shirt_tone(c):
@@ -318,7 +324,7 @@ def _yv_pose(X, legacy=False, hip_shift=None):
     tgt[:, 2] -= 0.07 * env(fr, [(45.7, 0), (47.3, 1)])         # Solo: her palm slides slowly down the glass
     Hg = D @ T.R[ih]
     M[:, ih] = mocap.slerp_mats(M[:, ih], np.repeat(Hg[None], n, 0), w_rot)
-    close = finger_close(T, 'Right', nrm)
+    close = finger_close(T, 'Right', nrm, k_fing=1.15, k_thumb=0.6, curl_deg=4.0)    # fingers together, relaxed and flat
     for fi in fingers(T, 'Right'):
         M[:, fi] = mocap.slerp_mats(M[:, fi], np.repeat((D @ close.get(fi, np.eye(3)) @ T.R[fi])[None], n, 0), w_rot)
     M = mocap.arm_ik(T, M, hips, 'Right', tgt, mocap.target_fk(T, M, hips))
@@ -807,7 +813,7 @@ CAM = [
     (38.55, (0.72, -10.58, 1.30), (0.20, -10.25, 1.44), 40, 'eo'),
     (40.55, (0.66, -10.52, 1.32), (0.19, -10.24, 1.44), 44, 'lin'),
     # 5 'stare' 41.3: rise to her eyes (3/4 front, from beside the glass)
-    (41.45, (0.63, -10.52, 1.55), (0.00, -10.45, 1.52), 36, 'eo'),   # her profile, lined up so her own head hides the husband behind her
+    (41.45, (0.63, -10.52, 1.55), (0.06, -10.56, 1.53), 44, 'eo'),   # her profile, lined up so her own head hides the husband behind her
     # 6 'into his eyes' 42.65: round to over her shoulder, Bokito staring back through the glass
     (42.05, (0.62, -10.66, 1.85), (0.05, -10.10, 1.48), 40, 'eio'),
     (42.75, (0.36, -11.02, 1.96), (-0.02, -9.88, 1.36), 44, 'eo'),
@@ -816,8 +822,8 @@ CAM = [
     (43.85, (0.46, -9.96, 1.63), (0.16, -10.61, 1.54), 44, 'lin'),
     (44.25, (0.50, -9.88, 1.65), (0.15, -10.62, 1.56), 44, 'eo'),
     # 8 dream bubble 44.6-47.6: rise and pull back over his shoulder: her head + the bubble above it
-    (45.35, (1.05, -9.05, 1.78), (0.0, -10.65, 1.80), 30, 'eo'),
-    (47.45, (0.98, -8.95, 1.80), (0.0, -10.65, 1.82), 30, 'lin'),
+    (45.35, (0.75, -9.45, 1.96), (0.0, -10.65, 1.90), 22, 'eo'),     # room for the big bubble above her head
+    (47.45, (0.70, -9.40, 1.98), (0.0, -10.65, 1.88), 22, 'lin'),
     # 9 'gorilla ... staring ... teeth' 51.8: down over his shoulder, slow push to her grin
     (48.6, (0.82, -9.05, 1.80), (0.06, -10.55, 1.52), 38, 'eio'),
     (51.70, (0.50, -9.42, 1.72), (0.08, -10.60, 1.54), 48, 'eo'),
@@ -829,9 +835,9 @@ CAM = [
     # 11 'the zookeepers saw' 54.8: back through the glass to the path, the keeper walking in
     (55.45, (-0.55, -12.95, 1.72), (0.90, -11.30, 1.45), 27, 'eo'),
     # 12 'warned her' 56.6 / 'stop looking him in the eyes' 59: slide left, keeper + her hand on the glass + Bokito
-    (56.30, (-0.72, -12.88, 1.70), (0.68, -11.05, 1.48), 28, 'lin'),
-    (58.60, (-0.90, -12.78, 1.66), (0.42, -10.55, 1.46), 30, 'eio'),
-    (59.70, (-1.05, -12.76, 1.62), (0.25, -10.52, 1.46), 31, 'lin'),
+    (56.30, (-0.72, -12.88, 1.70), (0.68, -11.05, 1.25), 26, 'lin'),   # lower aim: the window sill shows, Bokito behind it
+    (58.60, (-0.90, -12.78, 1.66), (0.42, -10.55, 1.25), 26, 'eio'),
+    (59.70, (-1.05, -12.76, 1.62), (0.25, -10.52, 1.34), 29, 'lin'),
     # 13 'she ignored them' 60.7: settle on the end state shared with segment D
     (61.4, (-1.40, -12.775, 1.55), (0.0, -10.575, 1.45), 32, 'eio'),
 ]
@@ -893,7 +899,7 @@ def bubble(X):
     sc = X['sc']; sc.frame_set(F(45.0))
     yh = head_pt(X['yv']['arm'])
     img = PF + 'dream/dream_staring.png'
-    parts = effects.dream_bubble(img, yh + Vector((0.12, -0.18, 0.47)), 0.27, F(44.6), F(47.55), X['cam'],
+    parts = effects.dream_bubble(img, yh + Vector((0.14, -0.20, 0.66)), 0.42, F(44.6), F(47.55), X['cam'],   # big: readable on a phone
                                  tail_to=yh + Vector((0.07, -0.08, 0.17)))
     up = bpy.data.objects.new('segC_bubble_up', None); sc.collection.objects.link(up); up.location = yh + Vector((0, 0, 50))
     for o in parts:
@@ -927,10 +933,11 @@ def dream_picture(X, out=None, size=1080, samples=96):
     if fo: fo.data.energy = 0
     # the dream is clean: no sky reflection or smudges on the glass between them (it still bends light like glass)
     for m in bpy.data.materials:
-        if not m.name.startswith('zoo_glass') or not m.use_nodes: continue
+        if not m.name.startswith(('zoo_glass', 'zr_glass')) or not m.use_nodes: continue
         for nd in m.node_tree.nodes:
             if nd.type == 'BSDF_PRINCIPLED' and nd.inputs['Transmission Weight'].default_value > 0.99:
-                nd.inputs['Specular IOR Level'].default_value = 0.04
+                for lk in list(nd.inputs['Specular IOR Level'].links): m.node_tree.links.remove(lk)
+                nd.inputs['Specular IOR Level'].default_value = 0.0; nd.inputs['IOR'].default_value = 1.02   # seen almost edge-on here: no mirror sheen over her
             if nd.type == 'MATH' and nd.operation == 'MULTIPLY': nd.inputs[1].default_value = 0.0
     # her dream face: a soft smile, eyes on him; head tilted toward her shoulder
     write_face(X['yv'], (expr_vec('warm_smile', 0.8) + expr_vec('loving_stare', 0.5))[None], f)
@@ -938,7 +945,13 @@ def dream_picture(X, out=None, size=1080, samples=96):
     if up:
         hd = X['yv']['arm'].matrix_world @ X['yv']['arm'].pose.bones['Head'].head; a_ = math.radians(12)
         up.location = hd + Vector((4 * math.sin(a_), 0, 4 * math.cos(a_))); up.keyframe_insert('location', frame=f)
-    sc.frame_set(f)
+    # dream only: the two of them lean in close to the glass, so both faces fit well inside the round bubble
+    X['g']['arm'].location.y -= 0.26; X['yv']['arm'].location.y += 0.14
+    sc.frame_set(f); bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get(); gmin = 9.0
+    for o in X['g']['ms']:
+        oe = o.evaluated_get(dg); me = oe.to_mesh(); gmin = min(gmin, min((o.matrix_world @ v.co).y for v in me.vertices)); oe.to_mesh_clear()
+    print('DREAM gorilla front y %.3f (glass back -10.175)' % gmin, flush=True)
     yh = head_pt(X['yv']['arm']); gf = gorilla_face(X)
     print('DREAM yvonne eyes', tuple(yh), 'gorilla face', tuple(gf), flush=True)
     for k in ('hb', 'kp'):                      # just the two of them in her dream
@@ -955,8 +968,8 @@ def dream_picture(X, out=None, size=1080, samples=96):
         jb.rotation_mode = 'XYZ'; jb.rotation_euler = (math.radians(-5), 0, 0)
     cd = bpy.data.cameras.new('dream'); cam = bpy.data.objects.new('dream', cd); sc.collection.objects.link(cam)
     # from his side, close to the glass and a little in front of him: both faces 3/4, the glass edge between them
-    cam.location = Vector((1.25, -9.98, 1.56)); cd.lens = 22; cd.clip_start = 0.05
-    aim = Vector((-0.05, -10.14, 1.40))
+    cam.location = Vector((1.45, -10.12, 1.57)); cd.lens = 42; cd.clip_start = 0.05
+    aim = Vector((0.0, -10.20, 1.50))      # tight on both faces (it is seen small, inside the bubble)
     cam.rotation_euler = (aim - cam.location).to_track_quat('-Z', 'Y').to_euler()
     sc.camera = cam
     for nm, at, tgt, e, sz in (('dream_key_her', yh + Vector((0.45, 0.55, 0.30)), yh, 22, 0.5),
@@ -969,8 +982,8 @@ def dream_picture(X, out=None, size=1080, samples=96):
             except Exception as ex: print('no light linking', ex)
     # hearts float from each face toward the other and fade before the glass (nothing passes through it)
     gy = GY_FRONT; bar_her = (Vector((0, gy - 0.005, 1.5)), Vector((0, -1, 0))); bar_him = (Vector((0, gy + 0.055, 1.5)), Vector((0, 1, 0)))
-    effects.heart_stream(yh + Vector((0.02, 0.10, -0.02)), gf + Vector((0, -0.1, 0.05)), f - 70, f + 5, n=8, size=0.05, barrier=bar_her, stop_short=0.1, seed=3)
-    effects.heart_stream(gf + Vector((0.0, -0.12, 0.0)), yh + Vector((0, 0.08, 0)), f - 62, f + 5, n=7, size=0.05, barrier=bar_him, stop_short=0.1, seed=8)
+    effects.heart_stream(yh + Vector((0.03, 0.08, 0.02)), yh + Vector((0.02, 0.16, 0.22)), f - 40, f + 5, n=4, size=0.05, barrier=bar_her, stop_short=0.0, seed=3)   # hearts rise from her
+    effects.heart_stream(gf + Vector((0.03, -0.12, 0.05)), gf + Vector((0.02, -0.18, 0.30)), f - 36, f + 5, n=4, size=0.05, barrier=bar_him, stop_short=0.0, seed=8)   # and from him
     sc.render.resolution_x = sc.render.resolution_y = size; sc.render.resolution_percentage = 100; sc.cycles.samples = samples
     out = out or PF + 'dream/dream_staring.png'
     os.makedirs(os.path.dirname(out), exist_ok=True)
