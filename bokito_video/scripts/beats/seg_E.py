@@ -75,7 +75,7 @@ def keep_on_bone(o, arm, pb):
     o.matrix_basis = (arm.matrix_world @ pb.matrix @ Matrix.Translation((0, pb.bone.length, 0))).inverted() @ want
 
 
-def bandage(c, bone, u0=0.15, u1=0.85, pad=0.006, name=None, pct=90, rmax=0.06):
+def bandage(c, bone, u0=0.15, u1=0.85, pad=0.006, name=None, pct=90, rmax=0.06, mat='gauze', thick=0.003):
     """white gauze wrapped round a limb between u0..u1 of the bone's length, fitted to the skin there (90th percentile
     of the skin's distance from the bone axis + pad), parented to the bone (non-graphic: shows "bite wounds")"""
     import bmesh, numpy as np
@@ -123,9 +123,18 @@ def bandage(c, bone, u0=0.15, u1=0.85, pad=0.006, name=None, pct=90, rmax=0.06):
     o = bpy.data.objects.new(nm, me); bpy.context.scene.collection.objects.link(o)
     # her arms rest still on the lap for all of E (bed_recline holds one pose), so the gauze stays where it was fitted
     o.matrix_world = frame
-    so = o.modifiers.new('t', 'SOLIDIFY'); so.thickness = 0.003; so.offset = 1.0
+    so = o.modifiers.new('t', 'SOLIDIFY'); so.thickness = thick; so.offset = 1.0
     sub = o.modifiers.new('s', 'SUBSURF'); sub.levels = 1
     for q in me.polygons: q.use_smooth = True
+    if mat == 'plaster':
+        m = bpy.data.materials.get('plaster_full')
+        if not m:
+            m = bpy.data.materials.new('plaster_full'); m.use_nodes = True; nt = m.node_tree; bs = nt.nodes['Principled BSDF']
+            bs.inputs['Base Color'].default_value = (0.90, 0.90, 0.88, 1); bs.inputs['Roughness'].default_value = 0.88
+            nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 120; bp = nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.12
+            nt.links.new(nz.outputs['Fac'], bp.inputs['Height']); nt.links.new(bp.outputs['Normal'], bs.inputs['Normal'])
+        me.materials.append(m); o.modifiers['s'].levels = 2
+        return o
     m = bpy.data.materials.get('gauze')
     if not m:
         m = bpy.data.materials.new('gauze'); m.use_nodes = True; nt = m.node_tree; bs = nt.nodes['Principled BSDF']
@@ -138,6 +147,137 @@ def bandage(c, bone, u0=0.15, u1=0.85, pad=0.006, name=None, pct=90, rmax=0.06):
         nt.links.new(wv.outputs['Fac'], bp.inputs['Height']); nt.links.new(bp.outputs['Normal'], bs.inputs['Normal'])
     me.materials.append(m)
     return o
+
+
+def bed_arm_and_talk(c, res, Mt, f0, talk=(93.6, 100.2)):
+    """1) her right arm (in the cast) rests across her belly ON TOP of the blanket (not buried in it);
+    2) talking: per-bone motion of the Talking clip around its own average, added to the bed pose for the head, neck,
+    chest and left arm while she talks (weight eases in/out), so she moves like she is speaking, not standing"""
+    import numpy as np
+    T, M, hips = res.T, res.M.copy(), res.hips; n = len(M); P = mocap.target_fk(T, M, hips)
+    hp = P[0, T.map['Hips']]; sp = P[0, T.map['Spine1']] if T.j('Spine1') is not None else P[0, T.map['Spine']]
+    fw = np.array(res.fwd) if hasattr(res, 'fwd') else np.array([0, -1, 0.0])
+    belly = hp * 0.45 + sp * 0.55 + fw * 0.17; belly[2] += 0.06
+    M = mocap.arm_ik(T, M, hips, 'Right', np.repeat(belly[None], n, 0))
+    # talking: local rotation of each bone relative to its parent, in the clip and on the bed pose
+    nt = min(n, len(Mt)); par = T.parent
+    def local(MM, i): p = par[i]; return MM[:, i] if p < 0 else np.einsum('fji,fjk->fik', MM[:, p], MM[:, i])
+    tt = np.arange(n) / FPS + (f0 - 1) / FPS
+    w = np.clip(np.minimum((tt - talk[0]) / 0.6, (talk[1] - tt) / 0.4), 0, 1); w = w * w * (3 - 2 * w)
+    gain = {'Neck': 0.8, 'Head': 0.8,   # (no chest: the cast is fitted to a still right arm)
+             'LeftShoulder': 0.6, 'LeftArm': 0.55, 'LeftForeArm': 0.6, 'LeftHand': 0.7}
+    names = {i: T.bnames[i].split(':')[-1] for i in range(len(T.bnames))}
+    L = {i: local(M, i) for i in T.order}
+    for i in T.order:
+        g = gain.get(names[i])
+        if g is None: continue
+        Lt = local(Mt[:nt], i); R0 = Lt[0]
+        D = np.einsum('ji,fjk->fik', R0, Lt)                          # motion relative to the clip's first frame
+        D = np.concatenate([D, np.repeat(D[-1:], n - nt, 0)]) if nt < n else D[:n]
+        # scale the rotation by g * w (axis-angle)
+        for f in range(n):
+            a = g * w[f]
+            if a <= 0: continue
+            Rm = D[f]; ang = math.acos(max(-1.0, min(1.0, (np.trace(Rm) - 1) / 2)))
+            if ang < 1e-5: continue
+            ax = np.array([Rm[2, 1] - Rm[1, 2], Rm[0, 2] - Rm[2, 0], Rm[1, 0] - Rm[0, 1]]) / (2 * math.sin(ang))
+            L[i][f] = L[i][f] @ mocap.rot_axis(ax, ang * a)
+    for i in T.order:                                                 # rebuild world rotations top-down
+        p = par[i]
+        if p >= 0: M[:, i] = np.einsum('fij,fjk->fik', M[:, p], L[i])
+    mocap.write_action(T, M, hips, f0, 'bed_recline')
+    res.M = M; res.action = c['arm'].animation_data.action
+
+
+def cast_tube(c, side='Right'):
+    """a normal, full plaster arm cast: one smooth tube from the upper arm over the elbow, forearm and wrist to the
+    knuckles, round ends, wide enough everywhere that no part of her arm/sleeve pokes through (measured per section)"""
+    import numpy as np
+    arm = c['arm']; body = c['ms'][0]; bpy.context.view_layer.update()
+    def bp(n): b = next(b for b in arm.pose.bones if b.name.split(':')[-1] == side + n); return arm.matrix_world @ b.head
+    sh, el, wr, kn = bp('Arm'), bp('ForeArm'), bp('Hand'), bp('HandMiddle1')
+    ctrl = [sh + (el - sh) * 0.38, sh + (el - sh) * 0.75, el, el + (wr - el) * 0.5, wr, wr + (kn - wr) * 0.55, kn + (kn - wr) * 0.05]
+    dg = bpy.context.evaluated_depsgraph_get(); oe = body.evaluated_get(dg); mm = oe.to_mesh()
+    gname = {g.index: g.name.split(':')[-1] for g in body.vertex_groups}
+    def on(n): return n.startswith(side) and ('Arm' in n or n == side + 'Hand')
+    vs = [body.matrix_world @ mm.vertices[v.index].co for v in body.data.vertices if v.groups and on(gname.get(max(v.groups, key=lambda g: g.weight).group, ''))]
+    oe.to_mesh_clear()
+    V = np.array([tuple(v) for v in vs]); C_ = np.array([tuple(p) for p in ctrl])
+    def seg_d(P_, a, b):
+        ab = b - a; t = np.clip(((P_ - a) @ ab) / (ab @ ab), 0, 1); return np.linalg.norm(P_ - (a + t[:, None] * ab), axis=1), t
+    rad = []
+    for k in range(len(C_)):
+        a = C_[max(0, k - 1)]; b = C_[min(len(C_) - 1, k + 1)]
+        d, t = seg_d(V, a, b); near = np.linalg.norm(V - C_[k], axis=1) < max(0.05, np.linalg.norm(b - a) * 0.6)
+        r = np.percentile(d[near & (d < 0.09)], 97) if np.any(near & (d < 0.09)) else 0.04
+        rad.append(float(r) + 0.007)
+    rad[-1] = max(rad[-1], 0.032); rad[0] = max(rad[0], rad[1])
+    cu = bpy.data.curves.new('arm_cast', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = 1.0; cu.bevel_resolution = 6
+    cu.use_fill_caps = True; cu.resolution_u = 10
+    sp = cu.splines.new('NURBS'); sp.points.add(len(ctrl) - 1); sp.use_endpoint_u = True; sp.order_u = 3
+    for pt, q, r in zip(sp.points, ctrl, rad): pt.co = (q.x, q.y, q.z, 1); pt.radius = r
+    o = bpy.data.objects.new('arm_cast', cu); bpy.context.scene.collection.objects.link(o)
+    m = bpy.data.materials.new('plaster_cast_full'); m.use_nodes = True; nt = m.node_tree; bs = nt.nodes['Principled BSDF']
+    bs.inputs['Base Color'].default_value = (0.90, 0.90, 0.88, 1); bs.inputs['Roughness'].default_value = 0.88
+    nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 90; bpn = nt.nodes.new('ShaderNodeBump'); bpn.inputs['Strength'].default_value = 0.10
+    nt.links.new(nz.outputs['Fac'], bpn.inputs['Height']); nt.links.new(bpn.outputs['Normal'], bs.inputs['Normal'])
+    cu.materials.append(m)
+    print('CAST radii', [round(r, 3) for r in rad], flush=True)
+    return o
+
+
+def face_wounds(c, seed=7):
+    """bite wounds on her face, non-graphic: a few thin scratches with a little dried blood on the cheeks, forehead and
+    chin, painted into the head texture in UV space where those face points are (posed at the current frame)"""
+    import numpy as np
+    from PIL import Image, ImageDraw, ImageFilter
+    body = c['ms'][0]; bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get(); oe = body.evaluated_get(dg); mm = oe.to_mesh()
+    W_ = [body.matrix_world @ v.co for v in mm.vertices]
+    hm = next(i for i, s_ in enumerate(body.material_slots) if s_.material and 'head' in s_.material.name.lower())
+    gi = body.vertex_groups['Bip01 MNose']
+    nose = [v.index for v in body.data.vertices if any(g.group == gi.index and g.weight > 0.5 for g in v.groups)]
+    npt = sum((W_[i] for i in nose), Vector()) / len(nose)
+    hv = sorted({i for p in mm.polygons if p.material_index == hm for i in p.vertices})
+    cen = sum((W_[i] for i in hv), Vector()) / len(hv)
+    front = npt - cen; front.z = 0; front.normalize(); up = Vector((0, 0, 1)); side = up.cross(front).normalized()
+    uvl = mm.uv_layers.active.data
+    v2uv = {}
+    for p in mm.polygons:
+        if p.material_index != hm: continue
+        for li, vi in zip(p.loop_indices, p.vertices): v2uv.setdefault(vi, tuple(uvl[li].uv))
+    oe.to_mesh_clear()
+    pts = np.array([tuple(W_[i]) for i in hv]); uvs = np.array([v2uv[i] for i in hv])
+    def uv_at(q):
+        d = np.linalg.norm(pts - np.array(tuple(q)), axis=1); k = np.argsort(d)[:6]; w = 1 / (d[k] + 1e-4)
+        return (uvs[k] * w[:, None]).sum(0) / w.sum(), d[k[0]]
+    # uv units per metre near the cheek (for sizes)
+    u0_, _ = uv_at(npt + side * 0.04); u1_, _ = uv_at(npt + side * 0.04 + up * 0.02); scale = np.linalg.norm(u1_ - u0_) / 0.02
+    spots = [(side * 0.048 - front * 0.020 - up * 0.012, 0.030, 3), (-side * 0.052 - front * 0.025 - up * 0.020, 0.026, 2),
+             (up * 0.060 - front * 0.015 + side * 0.022, 0.024, 2), (-up * 0.062 - front * 0.010 - side * 0.012, 0.016, 1)]
+    S_ = 2048; ov = Image.new('RGBA', (S_, S_), (0, 0, 0, 0)); dr = ImageDraw.Draw(ov); rng = np.random.default_rng(seed)
+    for off, length, n in spots:
+        uv, dist = uv_at(npt + off)
+        if dist > 0.03: continue
+        cx, cy = uv[0] * S_, (1 - uv[1]) * S_; L = length * scale * S_
+        ang = rng.uniform(-0.9, -0.4)
+        for k in range(n):
+            ox, oy = (k - (n - 1) / 2) * L * 0.18 * np.array([-np.sin(ang), np.cos(ang)])
+            pts_ = [(cx + ox + t * L * np.cos(ang) + rng.normal(0, L * 0.02), cy + oy + t * L * np.sin(ang) + rng.normal(0, L * 0.02)) for t in np.linspace(-0.5, 0.5, 8)]
+            dr.line(pts_, fill=(115, 6, 6, 245), width=max(3, int(L * 0.065)))
+            if k == 0 and n >= 2:   # a short line of dried blood running down from the scratch
+                x0, y0 = pts_[3]; dr.line([(x0, y0), (x0 + L * 0.03, y0 + L * 0.22), (x0 + L * 0.01, y0 + L * 0.38)], fill=(95, 4, 4, 220), width=max(2, int(L * 0.05)))
+        dr.ellipse((cx - L * 0.38, cy - L * 0.2, cx + L * 0.38, cy + L * 0.2), fill=(150, 30, 25, 95))     # sore skin round them
+    ov = ov.filter(ImageFilter.GaussianBlur(1.2))
+    img = bpy.data.images.new('yv_face_wounds', S_, S_, alpha=True)
+    img.pixels[:] = (np.asarray(ov.transpose(Image.FLIP_TOP_BOTTOM), np.float32) / 255.0).ravel()
+    m = body.material_slots[hm].material; nt = m.node_tree; bs = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
+    src = bs.inputs['Base Color'].links[0].from_socket
+    tx = nt.nodes.new('ShaderNodeTexImage'); tx.image = img
+    mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'
+    nt.links.new(tx.outputs['Alpha'], mx.inputs[0]); nt.links.new(src, mx.inputs[6]); nt.links.new(tx.outputs['Color'], mx.inputs[7])
+    nt.links.new(mx.outputs[2], bs.inputs['Base Color'])
+    print('FACE_WOUNDS uv scale %.2f' % scale, flush=True)
 
 
 def build_xray():
@@ -339,15 +479,22 @@ def build():
     f0, f1 = fr(T0), fr(T1)
     # --- Yvonne in bed
     y = C.yvonne(); sc.render.fps = FPS
-    look_spot = H['reporter_spots'][1]
+    look_spot = H['reporter_spots'][0]          # she looks at the reporter who asks (Reporter0)
+    # Solo round 6: she talks to the reporters from the bed: the upper body of Solo's Mixamo Talking clip on her bed
+    # pose (head, neck, chest, left arm; the right arm is in the cast and stays still), with face capture on top
+    tseq = mocap.Sequence(); tseq.add('mx_talking', start=0.0, end=5.9); tseq.add('mx_talking_2', start=0.0, end=3.7, blend=0.5)
+    tseq.add('mx_talking', start=0.5, end=5.9, blend=0.5)
+    rt = mocap.apply(y['arm'], tseq, f0, at=(0, 0), heading=0); Mt = rt.M.copy()
     res = bk_poses.bed_recline(y, H, frames=(f0, f1), look_at=(look_spot.x, look_spot.y, 1.5))
+    bed_arm_and_talk(y, res, Mt, f0)
     bk_poses.bed_pillows(H, res); bk_poses.bed_blanket(H, res, y['ms'][0])
-    tint_patient_top(y); arm_cast(y, 'Right')
+    tint_patient_top(y)
     # E1 "over a hundred bite wounds": gauze on both arms and the left hand (non-graphic), on from the first frame
     sc.frame_set(fr(85.0)); bpy.context.view_layer.update()
-    for bn, u0, u1 in (('LeftForeArm', 0.12, 0.88), ('LeftArm', 0.30, 0.80), ('RightArm', 0.35, 0.80), ('LeftHand', 0.0, 0.45)):
-        try: bandage(y, bn, u0, u1, pad=0.002, rmax=0.04)
-        except Exception as e: print('BANDAGE', bn, e, flush=True)
+    # Solo round 6: a normal, FULL plaster cast on her right arm (knuckles to above the elbow), fitted to the arm's own
+    # surface so nothing pokes through; and the bite wounds shown on her face (scratches, a little blood)
+    cast_tube(y, 'Right')
+    face_wounds(y)
     # face: calm (blinks) -> answering (talking) -> the smile on "smiled" 97.1 -> held soft smile
     AF.apply(y, FC % '163040', f0, 0.5, 4.0, neutral=(0.0, 0.4))
     AF.apply(y, FC % '163200', fr(94.4), 0.5, 2.6, neutral=(0.0, 0.4))
@@ -395,7 +542,7 @@ def build():
         bk_motion_scan.smooth_bones(c['arm'], ('Shoulder', 'Arm', 'Hand', 'Spine', 'Neck', 'Head'), f0, f1, 2.5)
         mic = microphone('mic%d' % k); hold_mic(c, mic, fr(95.0))
         AF.apply(c, FC % ('163901' if k == 0 else '163040'), f0, 0.3 + k, 8.0 + k, neutral=(0.0, 0.4))
-        for o in [c['arm']] + c['ms'] + [mic]:
+        for o in set([c['arm']] + c['ms'] + [mic] + list(mic.children_recursive) + list(c['arm'].children_recursive)):   # mic parts too (they showed on the floor)
             o.hide_render = True; o.keyframe_insert('hide_render', frame=fr(T0))
             o.hide_render = False; o.keyframe_insert('hide_render', frame=fr(92.0))
         reps.append(c)
@@ -438,18 +585,26 @@ def build():
     sc.frame_set(fr(85.3)); bpy.context.view_layer.update()
     def bp(n, tail=False):
         b = next(b for b in y['arm'].pose.bones if b.name.split(':')[-1] == n); return y['arm'].matrix_world @ (b.tail if tail else b.head)
-    lh, lfa, lua = bp('LeftHand'), (bp('LeftForeArm') + bp('LeftHand')) / 2, (bp('LeftArm') + bp('LeftForeArm')) / 2
-    ov = (fdir + side * 0.6).normalized()
-    e1a = lh + fdir * 0.42 + Vector((0, 0, 0.22)) - side * 0.18; e1b = lua + fdir * 0.45 + Vector((0, 0, 0.16)) - side * 0.22
-    def arc(ang, dist=1.55, up=0.32):
+    rw, rel, rsh = bp('RightHand'), bp('RightForeArm'), bp('RightArm')
+    rhm = bp('RightHandMiddle1'); rfa = (rw + rel) / 2
+    up_ = Vector((0, 0, 1)); fr_ = fdir - side * 0.15; fr_.normalize()           # front-right of her (her right arm side)
+    def def_arc(ang, dist=1.55, up=0.32):
         d = Matrix.Rotation(math.radians(ang), 3, 'Z') @ fdir; return tuple(yf + d * dist + Vector((0, 0, up)))
+    arc = def_arc
     bub_c = yf + side * 0.30 + Vector((0, 0, 0.42)) + fdir * 0.05
+    # E3: straight through the middle of the window pane at y=+0.42 (the poles are at y = -0.85, 0, +0.85), aimed at the bed
+    wc = H['window_center']; Pw = Vector((wc.x, wc.y + 0.42, wc.z)); Tw = Vector((-1.45, 1.1, 1.0)); dw = Pw - Tw
     keys = [
-        (84.4, tuple(e1a), lh, 32),                                       # E1 slide along the bandages
-        (86.3 - CUT, tuple(e1b), lua, 32, 'lin'),
-        (89.9, (-8.6, -2.6, 3.2), (-1.4, 0.6, 1.0), 26, 'cut'),            # E3 outside -> through the window
-        (91.3, (-5.3, -0.55, 1.78), (-1.4, 0.9, 1.0), 28, 'eio'),
-        (92.0 - CUT, (-3.6, -0.85, 1.64), (-1.45, 1.1, 1.05), 28, 'lin'),
+        (84.4, tuple(yf + fdir * 0.78 - side * 0.12 + up_ * 0.04), yf, 40),          # E1 her face: scratches, blood
+        (85.6, tuple(yf + fdir * 0.64 - side * 0.10 + up_ * 0.03), yf, 40, 'lin'),
+        (86.3 - CUT, tuple(rfa + fr_ * 0.60 + up_ * 0.32), rfa, 36, 'eio'),          # ...then down to her cast
+        (86.3, tuple(rw + fr_ * 0.80 + up_ * 0.42), rw, 35, 'lin'),                    # E2 along the cast: wrist
+        (87.5, tuple(rel + fr_ * 0.86 + up_ * 0.40), (rel + rw) / 2, 35, 'eio'),        # arm
+        (88.5, tuple(rhm + fr_ * 0.72 + up_ * 0.42), (rhm + rw) / 2, 35, 'eio'),        # hand
+        (89.9 - CUT, tuple(rhm + fr_ * 0.64 + up_ * 0.38), (rhm + rw) / 2, 35, 'lin'),
+        (89.9, tuple(Pw + dw * 1.4), Tw, 26, 'cut'),                                   # E3 straight push through the pane
+        (91.3, tuple(Pw + dw * 0.35), Tw, 28, 'lin'),
+        (92.0 - CUT, tuple(Pw - dw * 0.30), Tw, 28, 'lin'),
         (92.0, arc(48), yf, 32, 'cut'),                                   # E4 arc round her in the bed
         (94.6 - CUT, arc(18), yf, 32, 'eio'),
         (94.6, (-2.95, -2.05, 1.72), (-0.95, 0.25, 1.15), 24, 'cut'),      # E5 slide past the reporters
@@ -547,8 +702,8 @@ def face_fill(cam):
 
 
 def parts():
-    """(first frame, last frame, builder) of each scene in E, in video order"""
-    return [(fr(T0), fr(X0) - 1, 'hospital'), (fr(X0), fr(X1) - 1, 'xray'), (fr(X1), fr(T_END) - 1, 'hospital'), (fr(T_END), fr(T1), 'end')]
+    """(first frame, last frame, builder) of each scene in E, in video order (round 6: the cast, not the X-ray)"""
+    return [(fr(T0), fr(T_END) - 1, 'hospital'), (fr(T_END), fr(T1), 'end')]
 
 
 def make(kind, rx, ry, samples):
@@ -560,7 +715,7 @@ def make(kind, rx, ry, samples):
 
 
 # one still per take, mid-take (Zack D takes, TAKES.md)
-STILL_TAKES = (('E1', 85.4, 'hospital', 'bandages'), ('E2', 89.2, 'xray', 'xray_crushed_hand'), ('E3', 91.2, 'hospital', 'window'),
+STILL_TAKES = (('E1', 85.0, 'hospital', 'face_wounds'), ('E2', 88.0, 'hospital', 'full_cast'), ('E3', 91.2, 'hospital', 'window'),
                ('E4', 93.3, 'hospital', 'bed'), ('E5', 95.3, 'hospital', 'reporters'), ('E6', 97.2, 'hospital', 'memory_bubble'),
                ('E7', 99.6, 'hospital', 'photo'), ('E8', 101.2, 'end', 'bokito_low'), ('E9', 104.0, 'end', 'bokito_end'))
 
