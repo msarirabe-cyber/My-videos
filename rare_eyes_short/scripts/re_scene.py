@@ -146,7 +146,7 @@ def six():
     rest = END - (WAVE + 1.55 + 0.85 + 1.8)
     seq.add('idle_standing', start=0.5, end=0.5 + max(rest, 1.0) + 0.5, blend=0.5)
     res = mocap.apply(arm, seq, start_frame=1, at=SIX, heading=0.0)
-    _ground(arm, res)
+    _ground(arm, res, rb=True)      # the wave clip stands ~5 cm high: drop as well as lift
     BS.level_head(arm, 'CC_Base_Head', (SIX[0], SIX[1] - 5.0), 'six', z=1.66)
     BS.cc_face(ms, {'Eye_Blink': BS.blinks([1.9, 5.3, 8.7, 12.9, 16.4, 20.2]),
                     'Mouth_Smile': [(WAVE - 0.1, 0.0), (WAVE + 0.4, 0.35), (AN['thousand'][1] + 0.3, 0.35), (AN['thousand'][1] + 0.8, 0.0)]})
