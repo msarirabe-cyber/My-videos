@@ -22,18 +22,34 @@ PF = '/mnt/project-files/bokito_video/'
 STILLS, WIP = PF + 'stills/', PF + 'wip/'
 FPS = 30
 def fr(t): return 1 + int(round(t * FPS))
-T_END = 14.3; F0, F1 = 1, fr(T_END) + 6          # + the 6-frame dissolve into segment B
+T_END = 14.7; F0, F1 = 1, 441                     # TAKES.md: segment A renders frames 1-441 (B starts at 442)
 T_THANK = float(os.environ.get('T_THANK', 11.85))   # her hands come up to her chest (mx_thankful starts)
-T_LOVE = 12.3                                     # "fell in love": hearts pop + smile
+T_LOVE = 12.35                                    # "fell in love": hearts pop + smile
 
 # staging (world = set local, origin 0)
-BABY_AT, BABY_HEAD = (0.13, 2.35), 0.0           # faces the glass (-Y)
+NEWBORN_SCALE = float(os.environ.get('NEWBORN_SCALE', 0.22))
+NB_CLIP = os.environ.get('NB_CLIP', 'ape_hunch')
+WITH_MOTHER = os.environ.get('MOTHER', '0') == '1'
+NB_REGULAR = os.environ.get('NB_REGULAR', '1') == '1'   # Solo, round 6b: regular gorilla model, just smaller   # Solo, round 6: A1/A2 show only the baby
+NB_AT = (float(os.environ.get('NB_X', 0.05)), float(os.environ.get('NB_Y', 1.75)))   # the newborn's nest spot
+NB_HEADING = 8.0
+NB_PITCH = float(os.environ.get('NB_PITCH', -45.0))   # leans back: a newborn sitting on his bottom, not standing
+VIS_THINK = float(os.environ.get('VIS_THINK', 7.2))   # the visitor starts mx_thinking (4.3 s)
+CUP_FWD = float(os.environ.get('CUP_FWD', 0.09))
+MOM_CLIP = os.environ.get('MOM_CLIP', 'ape_hunch')
+NB_FWD, NB_DOWN = float(os.environ.get('NB_FWD', 0.07)), float(os.environ.get('NB_DROP', 0.16))   # gap between his back and her chest / his hips below her Spine2
+CUP_W = float(os.environ.get('CUP_W', 0.345))          # m from his centre to each of her hands
+BIG_AT, BIG_HEAD = (0.42, 0.85), -16.0            # four months on: playing by the glass, turned a little to Yvonne
+T_WALK, WALK_SEC = 6.85, 1.6                      # Yvonne walks up to the glass (already walking at A3's first frame), stops on 'Yvonne' 8.7
+WALK_SPEED = float(os.environ.get('WALK_SPEED', 0.85))
 BABY_SCALE = float(os.environ.get('BABY_SCALE', 0.30))
-MOM_AT, MOM_HEAD = (-0.40, 2.75), 40.0           # faces the baby / the glass           # beside him on his left, turned toward him / the glass
+MOM_AT, MOM_HEAD = (-0.05, 2.95), 8.0            # crouched in the nest facing the glass
 MOM_SCALE = 0.86
 YV_HEAD = 180.0
-YV_PITCH = float(os.environ.get('YV_PITCH', 13.0))   # deg her head looks down at the baby (her eyes do the rest)
-HEART_GAP = float(os.environ.get('HEART_GAP', 0.006))   # m in front of the cornea: clears the lids when she smiles
+YV_PITCH = float(os.environ.get('YV_PITCH', 22.0))   # deg her head looks down at the baby (her eyes do the rest)
+HEART_GAP = float(os.environ.get('HEART_GAP', 0.010))
+REACH_OUT = float(os.environ.get('REACH_OUT', 0.06))  # m the rising hand is carried out in front of her belly
+HEART_K = float(os.environ.get('HEART_K', 2.0))       # heart width = 2x the iris: reads as hearts on a phone   # m in front of the cornea: clears the lids when she smiles
 VIS_AT = (1.0, -2.62)
 JAW_SHUT = float(os.environ.get('JAW_SHUT', -15.0))     # deg: the model's rest lips are parted                                   # faces into the enclosure (+Y)
 
@@ -119,6 +135,184 @@ def build_cam(keys, f0, f1, sigma=7.0):
     return bk_cam.build(k2, FPS, f0, f1, name='CamA')
 
 
+def _rot_between(a, b):
+    a = a / np.linalg.norm(a); b = b / np.linalg.norm(b); v = np.cross(a, b); c = float(np.dot(a, b))
+    if np.linalg.norm(v) < 1e-9: return np.eye(3)
+    K_ = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
+    return np.eye(3) + K_ + K_ @ K_ * (1 / (1 + c))
+
+
+def _frame(f, n):
+    """3x3 with columns (f, n, f x n), f and n made orthonormal"""
+    f = f / np.linalg.norm(f); n = n - f * np.dot(n, f); n /= np.linalg.norm(n)
+    return np.stack([f, n, np.cross(f, n)], 1)
+
+
+def _axis_rot(k, ang):
+    k = k / (np.linalg.norm(k) + 1e-12); K_ = np.array([[0, -k[2], k[1]], [k[2], 0, -k[0]], [-k[1], k[0], 0]])
+    return np.eye(3) + math.sin(ang) * K_ + (1 - math.cos(ang)) * K_ @ K_
+
+
+def hand_on_heart(c, res, side='Right', t_in=(12.0, 12.55), curl_deg=6.0, palm_off=0.026, elbow_fwd=0.30, M_in=None):
+    """Coordinator/Solo: the hand goes OPEN and FLAT on her left upper chest, over the heart. mx_thankful brings the
+    hand up (its path is kept for the first part); then the palm is laid on the jacket: wrist by two-bone IK (elbow
+    down by her ribs), hand turned palm-in with the fingers pointing up and across, fingers open with a relaxed curl.
+    The spot on the chest is found on the mesh (ray onto the jacket) and rides on her upper chest bone."""
+    from mathutils.bvhtree import BVHTree
+    arm = c['arm']; T, hips = res.T, res.hips; M = res.M if M_in is None else M_in
+    P = mocap.target_fk(T, M, hips); n = len(M); f0 = res.frames[0]
+    i2 = T.map['Spine2']; ih = T.map[side + 'Hand']; ia, ie = T.map[side + 'Arm'], T.map[side + 'ForeArm']
+    D2 = np.einsum('fij,jk->fik', M[:, i2], T.R[i2].T)            # upper-chest rotation from rest, per frame
+    # 1) the heart spot on the jacket, measured once (arms still down) and carried by the chest bone
+    fm = fr(11.4) - f0
+    bpy.context.scene.frame_set(fm + f0)
+    body = next(o for o in c['ms'] if o.type == 'MESH'); dg = bpy.context.evaluated_depsgraph_get()
+    bvh = BVHTree.FromObject(body, dg); mw = body.matrix_world; mi = mw.inverted()
+    fwd = D2[fm] @ np.array([0, -1.0, 0]); left = D2[fm] @ np.array([1.0, 0, 0]); up = D2[fm] @ np.array([0, 0, 1.0])
+    sh_z = 0.5 * (P[fm, T.map['LeftArm'], 2] + P[fm, T.map['RightArm'], 2])
+    base = P[fm, i2].copy(); base[2] = sh_z - 0.16
+    aim = base + left * 0.075
+    o_ = Vector(aim + fwd * 0.4); d_ = Vector(-fwd)
+    hit = bvh.ray_cast(mi @ o_, (mi.to_3x3() @ d_).normalized())
+    if hit[0] is None: log('hand_on_heart: no chest hit'); return
+    C0 = np.array(mw @ hit[0]); N0 = np.array((mw.to_3x3().inverted().transposed() @ hit[1]).normalized())
+    if np.dot(N0, fwd) < 0: N0 = -N0
+    log('hand_on_heart: chest spot', np.round(C0, 3), 'normal', np.round(N0, 2))
+    rel = D2[fm].T @ (C0 - P[fm, i2]); reln = D2[fm].T @ N0
+    # 2) rest hand geometry: finger direction, palm normal (palm side), palm centre
+    def H(nm): return np.array(T.head(nm))
+    wr0 = H(side + 'Hand'); kn = np.mean([H(side + 'Hand' + k + '1') for k in ('Index', 'Middle', 'Ring', 'Pinky')], 0)
+    f_rest = kn - wr0; a_rest = H(side + 'HandIndex1') - H(side + 'HandPinky1')
+    n_rest = -np.cross(f_rest, a_rest) if side == 'Right' else np.cross(f_rest, a_rest)      # palm side
+    n_rest /= np.linalg.norm(n_rest); pc_rest = 0.55 * (kn - wr0)
+    F_rest = _frame(f_rest, n_rest)
+    fingers = [i for nm, i in T.map.items() if nm.startswith(side + 'Hand') and nm != side + 'Hand']
+    Mo = M.copy(); tgt = P[:, ih].copy(); w_all = np.zeros(n)
+    for k in range(n):
+        t = (k + f0 - 1) / FPS; w = _sstep(t_in[0], t_in[1], t); w_all[k] = w
+        if w <= 0: continue
+        C = P[k, i2] + D2[k] @ rel; Nc = D2[k] @ reln; Nc /= np.linalg.norm(Nc)
+        upk = D2[k] @ np.array([0, 0, 1.0]); lk = D2[k] @ np.array([1.0, 0, 0])
+        f_des = 0.75 * upk + 0.66 * (lk if side == 'Right' else -lk); f_des -= Nc * np.dot(f_des, Nc)
+        Dh = _frame(f_des, -Nc) @ F_rest.T                      # rest hand -> on the chest, palm in
+        Mh = Dh @ T.R[ih]
+        palm = C + Nc * palm_off                                   # palm skin rests on the jacket (palm half-thickness)
+        wr_t = palm - Dh @ pc_rest
+        tgt[k] = P[k, ih] * (1 - w) + wr_t * w
+        Mo[k, ih] = mocap.slerp_mats(M[k:k + 1, ih], Mh[None], np.array([w]))[0]
+        kc = np.cross(Dh @ f_rest, -Nc)                         # curl axis: fingers bend toward the palm side
+        for i in fingers:
+            nm = [a for a, b in T.map.items() if b == i][0]; j = int(nm[-1]) if nm[-1].isdigit() else 1
+            ang = math.radians(curl_deg) * j if 'Thumb' not in nm else -math.radians(4.0) * j   # thumb lies flat, a touch away from the palm
+            Mf = _axis_rot(kc, ang) @ Dh @ T.R[i]
+            Mo[k, i] = mocap.slerp_mats(M[k:k + 1, i], Mf[None], np.array([w]))[0]
+    # wrist by IK with the elbow down by her side
+    sh, el, wr = P[:, ia], P[:, ie], P[:, ih]
+    outv = sh - P[:, i2]; outv[:, 2] = 0; outv /= np.linalg.norm(outv, axis=1, keepdims=True) + 1e-9
+    fwdv = np.einsum('fij,j->fi', D2, np.array([0, -1.0, 0]))
+    pole = sh - np.array([0, 0, 1.0]) * 0.30 + outv * 0.12 + fwdv * elbow_fwd   # elbow in front of her ribs: the forearm lies ON her front, not in it
+    # on the way up the clip's hand skims her belly: carry it a few cm out in front of her while it rises
+    tt = (np.arange(n) + f0 - 1) / FPS
+    bump = np.array([_sstep(T_THANK, T_THANK + 0.25, t) * (1 - _sstep(t_in[0] + 0.15, t_in[1], t)) for t in tt])
+    tgt = tgt + fwdv * (REACH_OUT * bump)[:, None]
+    w_all = np.maximum(w_all, (bump > 0.001).astype(float) * 1e-3)
+    new_el, new_wr = mocap.two_bone_ik(sh, el, wr, tgt, pole)
+    R1 = mocap.swing(el - sh, new_el - sh)
+    el1 = sh + np.einsum('fij,fj->fi', R1, el - sh); wr1 = el1 + np.einsum('fij,fj->fi', R1, wr - el)
+    R2 = mocap.swing(wr1 - el1, new_wr - el1)
+    on = w_all > 0
+    Mo[on, ia] = (R1 @ M[:, ia])[on]; Mo[on, ie] = (R2 @ R1 @ M[:, ie])[on]
+    # undo the clip's own arm motion where w is 0 (nothing changes before the reach)
+    res.M = Mo
+    mocap.write_action(T, Mo, hips, f0, res.action.name if res.action else 'mocap')
+    res.action = arm.animation_data.action
+    P2 = mocap.target_fk(T, Mo, hips)
+    err = np.linalg.norm(P2[on, ih] - tgt[on], axis=1)
+    log('hand_on_heart: frames %d, wrist error max %.1f mm' % (int(on.sum()), err.max() * 1000))
+
+
+def arm_depth(c, res, frames, side='Right'):
+    """deepest forearm/hand/finger vertex inside her front (m) over the frames: a ray from each arm vertex straight
+    out of her front that leaves through her torso surface = that vertex is inside her"""
+    from mathutils.bvhtree import BVHTree
+    body = next(o for o in c['ms'] if o.type == 'MESH'); gi = {vg.index: vg.name for vg in body.vertex_groups}
+    def part(v, names): return sum(e.weight for e in v.groups if gi.get(e.group, '') in names)
+    if not hasattr(arm_depth, 'cache'):
+        A = [v.index for v in body.data.vertices if part(v, {side + 'ForeArm'} | {n for n in gi.values() if n.startswith(side + 'Hand')}) > 0.6]
+        Tv = set(v.index for v in body.data.vertices if part(v, {'Spine', 'Spine1', 'Spine2', 'Hips'}) > 0.5)
+        arm_depth.cache = (A, Tv)
+    A, Tv = arm_depth.cache
+    T = res.T; i2 = T.map['Spine2']; out = {}
+    for f in frames:
+        bpy.context.scene.frame_set(f); dg = bpy.context.evaluated_depsgraph_get()
+        oe = body.evaluated_get(dg); me = oe.to_mesh(); mw = body.matrix_world
+        V = [mw @ v.co for v in me.vertices]
+        polys = [list(p.vertices) for p in me.polygons if all(i in Tv for i in p.vertices)]
+        bvh = BVHTree.FromPolygons(V, polys); oe.to_mesh_clear()
+        k = f - res.frames[0]; fwd = Vector((res.M[k, i2] @ T.R[i2].T) @ np.array([0, -1.0, 0]))
+        worst = 0.0
+        for i in A:
+            loc, nrm, idx, d = bvh.ray_cast(V[i] + fwd * 0.0005, fwd, 0.4)
+            if loc is not None and nrm.dot(fwd) > 0.2: worst = max(worst, d)
+        out[f] = worst
+    return out
+
+
+def palm_gap(c, res, frames, side='Right'):
+    """closest distance (mm) from the hand/finger skin to the rest of her body (jacket), median over frames"""
+    from mathutils.bvhtree import BVHTree
+    body = next(o for o in c['ms'] if o.type == 'MESH'); gi = {vg.index: vg.name for vg in body.vertex_groups}
+    def w(v, pre): return sum(e.weight for e in v.groups if gi.get(e.group, '').startswith(pre))
+    H = [v.index for v in body.data.vertices if w(v, side + 'Hand') > 0.6]
+    Tv = set(v.index for v in body.data.vertices if sum(e.weight for e in v.groups if gi.get(e.group, '') in ('Spine1', 'Spine2', 'Spine')) > 0.5)
+    out = []
+    for f in frames:
+        bpy.context.scene.frame_set(f); dg = bpy.context.evaluated_depsgraph_get()
+        oe = body.evaluated_get(dg); me = oe.to_mesh(); mw = body.matrix_world; V = [mw @ v.co for v in me.vertices]
+        bvh = BVHTree.FromPolygons(V, [list(p.vertices) for p in me.polygons if all(i in Tv for i in p.vertices)]); oe.to_mesh_clear()
+        out.append(min(bvh.find_nearest(V[i])[3] for i in H))
+    return float(np.median(out)) * 1000
+
+
+def settle_hand(c, res):
+    """lay the hand on her heart, then lift palm and forearm off the jacket until no vertex is inside her (<= 2 mm)"""
+    M0 = res.M.copy(); po, ef = 0.024, 0.30
+    frames = list(range(fr(12.1), F1 + 1, 2))      # the rise and the rest on her chest (before 12.1 s the ray test misreads a hand hanging beside the hips)
+    for it in range(int(os.environ.get('SETTLE_IT', 10))):
+        hand_on_heart(c, res, palm_off=po, elbow_fwd=ef, M_in=M0)
+        d = arm_depth(c, res, frames); worst = max(d.values())
+        log('settle_hand pass %d: palm %.3f elbow fwd %.2f -> deepest %.1f mm' % (it, po, ef, worst * 1000))
+        if worst <= 0.002: break
+        if ef < 0.75: ef += 0.09                        # first bring the elbow forward so the forearm clears her front
+        else: po += min(0.01, worst * 0.6 + 0.002)      # then lift the palm a little
+    res.depth = worst; res.palm_off = po
+    log('settle_hand: palm gap to jacket ~%.0f mm' % palm_gap(c, res, [fr(13.0), fr(14.0)]))
+
+
+def relax_elbows(arm, res, deg=14.0, weight=None):
+    """mx_idle's arms hang almost straight: a relaxed person keeps the elbows a little bent (CLAUDE.md 10.3).
+    Forearm + hand + fingers turn forward about the elbow hinge."""
+    T, M, hips = res.T, res.M, res.hips
+    for side in ('Left', 'Right'):
+        ia, ie = T.map[side + 'Arm'], T.map[side + 'ForeArm']
+        sub = [i for nm, i in T.map.items() if nm == side + 'ForeArm' or nm.startswith(side + 'Hand')]
+        P = mocap.target_fk(T, M, hips)
+        best = None
+        for sg in (1.0, -1.0):
+            M2 = M.copy()
+            for k in range(len(M)):
+                upd = P[k, ie] - P[k, ia]; fwd = (np.einsum('ij,j->i', M[k, T.map['Hips']] @ T.R[T.map['Hips']].T, np.array([0, -1.0, 0])))
+                ax = np.cross(upd, fwd); Rk = _axis_rot(ax * sg, math.radians(deg) * (1.0 if weight is None else float(weight[k])))
+                for i in sub: M2[k, i] = Rk @ M[k, i]
+            P2 = mocap.target_fk(T, M2, hips)
+            gain = np.mean(np.einsum('fi,i->f', P2[:, T.map[side + 'Hand']] - P[:, T.map[side + 'Hand']], np.array([0, 0, 1.0])))
+            if best is None or gain > best[0]: best = (gain, M2)
+        M = best[1]
+    res.M = M
+    mocap.write_action(T, M, hips, res.frames[0], res.action.name if res.action else 'mocap')
+    res.action = arm.animation_data.action
+
+
 def pin_feet(arm, res, f_from):
     """the cut from mx_idle into mx_thankful lines the hips up, not the feet: her feet would slide ~15 cm across
     the floor without lifting. Both feet stay exactly where they stood (leg IK, foot rotation kept)."""
@@ -193,70 +387,135 @@ def build_scene():
     dress_corridor(S)
     floors = S['floor_objects']
     log('set built', round(time.time() - t0, 1))
+    n_sec = (F1 - F0 + 1) / FPS + 0.5
+    TA3 = take('A3')[1]                     # A3 = "four months later": the bigger baby and the people appear
 
-    # ---- cast
+    # ---- gorillas: mother crouched in the nest; the newborn between her hands (A1-A2); the 4-month baby by the glass (A3-)
+    nb = C.gorilla(NEWBORN_SCALE, name='NewbornBokito'); sc.render.fps = FPS
+    if NB_REGULAR:
+        # Solo, round 6b: the regular gorilla model, just smaller, in a natural crouch on the straw (slow ape_crouch,
+        # the same moves as the older baby), alone
+        sq = mocap.Sequence(fps=FPS); sq.add('ape_crouch', start=1.0, end=1.0 + n_sec * 0.5, speed=0.5)
+        rn = bk_gorilla.animate(nb, sq, at=NB_AT, heading=NB_HEADING, fps=FPS, floor=ray_down(floors, *NB_AT), reach=0.5, down=0.35)
+        import bk_motion_scan          # motion scan: his right hand popped on f19-40 (fist re-plants)
+        bk_motion_scan.smooth_bones(nb['arm'], ('Hand',), F0, fr(take('A3')[1]), 2.5)
+    else:
+        babyfy(nb, NEWBORN_SCALE, head_k=float(os.environ.get('NB_HEAD', 1.9)), limb_k=0.62, leg_k=0.72, crest=0.0)
+        nb0 = float(os.environ.get('NB_START', 1.1))      # clip time where his head is up (face to camera at frame 0)
+        sq = mocap.Sequence(fps=FPS); sq.add(NB_CLIP, start=nb0, end=nb0 + n_sec * 0.6, speed=0.6)     # he squirms
+        rn = mocap.apply(nb['arm'], sq, start_frame=1, at=(0.0, 0.0), heading=0.0, floor_z=0.0, plant_feet=False)
+        calm_newborn(rn)                   # a newborn hardly moves: arms held still in front of him, slow gentle squirm
+    import bk_motion_scan
+    if WITH_MOTHER:
+        # (round 5) she sits hunched and holds the newborn against her chest, her two hands round him
+        mom = C.gorilla(MOM_SCALE, name='MotherGorilla'); sc.render.fps = FPS
+        zm = ray_down(floors, *MOM_AT)
+        sm = mocap.Sequence(fps=FPS); sm.add(MOM_CLIP, start=0.3, end=0.3 + n_sec * 0.55, speed=0.55)
+        rm = bk_gorilla.animate(mom, sm, at=MOM_AT, heading=MOM_HEAD, fps=FPS, floor=zm + 0.012, reach=0.5, down=0.35, hold=np.zeros(4000))
+        cradle(mom, rm, nb, rn)
+        bk_motion_scan.smooth_bones(mom['arm'], ('Arm', 'Hand', 'Shoulder'), F0, F1 + 4, 2.5)
+        g_jaw_closed(mom)
+    else:
+        # Solo, round 6: only the baby - alone in the straw nest
+        mom, rm = None, None
+        if not NB_REGULAR: on_straw(nb, rn, NB_AT, NB_HEADING, floors)
+    if not NB_REGULAR: bk_motion_scan.smooth_bones(nb['arm'], ('Arm', 'Hand', 'Shoulder'), F0, F1 + 4, 3.0)
+    g_jaw_closed(nb)
     baby = C.gorilla(BABY_SCALE, name='BabyBokito'); sc.render.fps = FPS
-    babyfy(baby, BABY_SCALE)
-    mom = C.gorilla(MOM_SCALE, name='MotherGorilla'); sc.render.fps = FPS
+    if not NB_REGULAR: babyfy(baby, BABY_SCALE)          # round 6b: the regular model, smaller (no reshaping)
+    sb = mocap.Sequence(fps=FPS); sb.add('ape_crouch', start=0.0, end=0.0 + n_sec * 0.5, speed=0.5)     # moving about by the glass
+    rb = bk_gorilla.animate(baby, sb, at=BIG_AT, heading=BIG_HEAD, fps=FPS, floor=ray_down(floors, *BIG_AT), reach=0.5, down=0.35)
+    g_jaw_closed(baby)
+    import bk_motion_scan              # his clip's arms pop at f81-120, while he is still hidden (1996): smooth anyway
+    bk_motion_scan.smooth_bones(baby['arm'], ('Arm', 'Hand'), F0, fr(TA3) - 12, 3.0)
+    show(nb, F0, fr(TA3) - 1); show(baby, fr(TA3), F1 + 4)
+
+    # ---- Yvonne: hidden in 1996; four months later she walks up to the glass and stops on "Yvonne", stands looking at
+    # him (Mixamo idle), and on "fell in love" her hand goes to her heart (Mixamo thankful)
     yv = C.yvonne(); sc.render.fps = FPS
-    for o in [baby['arm'], mom['arm'], yv['arm']]: o.animation_data_clear() if o.animation_data else None
-
-    zb = ray_down(floors, *BABY_AT); zm = ray_down(floors, *MOM_AT)
-    log('straw z baby %.3f mother %.3f' % (zb, zm))
-    n_sec = (F1 - F0 + 1) / FPS + 0.3
-    sq = mocap.Sequence(fps=FPS); sq.add('ape_crouch', start=0.0, end=0.0 + n_sec * 0.5, speed=0.5)
-    rb = bk_gorilla.animate(baby, sq, at=BABY_AT, heading=BABY_HEAD, fps=FPS, floor=zb, reach=0.5, down=0.35)
-    sm = mocap.Sequence(fps=FPS); sm.add('ape_crouch', start=0.3, end=0.3 + n_sec * 0.55, speed=0.55)
-    rm = bk_gorilla.animate(mom, sm, at=MOM_AT, heading=MOM_HEAD, fps=FPS, floor=zm, reach=0.5, down=0.35)
-    for g in (baby, mom):
-        g_jaw_closed(g)
-
-    # Solo's Mixamo picks: mx_idle while she stands staring, mx_thankful (hands to her chest) as she falls in love.
-    # Sequence.add puts a clip's first frame at len(previous) - blend, so the idle runs to T_THANK + blend.
-    nb = int(round(0.45 * FPS)); n_idle = int(round(T_THANK * FPS)) + nb
-    sy = mocap.Sequence(fps=FPS); sy.add('mx_idle', start=0.5, end=0.5 + (n_idle - 1) / FPS)
-    sy.add('mx_thankful', start=0.0, end=3.0, blend=0.45)
     vs = S['visitor_spot']
-    ry = mocap.apply(yv['arm'], sy, start_frame=1, at=(vs.x, vs.y), heading=YV_HEAD)
-    elbow_down(yv['arm'], ry)
-    pin_feet(yv['arm'], ry, fr(T_THANK) - 8)
+    # the walk is a CMU clip and the idle/thankful are Mixamo clips (different skeletons, one Sequence can't blend
+    # them): retarget both onto her rig and cross-fade the two results (world bone rotations + hips) over 0.45 s
+    j = fr(T_WALK + WALK_SEC) - 1; nbl = int(round(0.45 * FPS))
+    sa = mocap.Sequence(fps=FPS)
+    sa.add('idle_still', start=0.5, end=0.5 + (fr(T_WALK) - 2) / FPS)
+    sa.add('walk_casual', start=0.35, end=2.95, speed=WALK_SPEED, blend=0.4)
+    at = (vs.x, vs.y - 2.0)
+    for it in range(3):                      # hips at the end of the walk on her spot at the glass
+        ra = mocap.apply(yv['arm'], sa, start_frame=1, at=at, heading=YV_HEAD)
+        d = np.array([vs.x, vs.y]) - ra.hips[j + 6][:2]
+        log('yvonne walk pass %d: start %s, ends %.3f m from her spot' % (it, np.round(at, 2).tolist(), float(np.linalg.norm(d))))
+        if np.linalg.norm(d) < 0.01: break
+        at = (at[0] + d[0], at[1] + d[1])
+    if at[1] < -3.2 + 0.30: log('WARNING her walk starts in the back wall', at)
+    sb_ = mocap.Sequence(fps=FPS)
+    sb_.add('mx_idle', start=0.5, end=0.5 + (fr(T_THANK) - 1 + int(round(0.45 * FPS))) / FPS)
+    sb_.add('mx_thankful', start=0.0, end=3.0, blend=0.45)
+    ry = mocap.apply(yv['arm'], sb_, start_frame=1, at=tuple(ra.hips[j + 6][:2]), heading=YV_HEAD)
+    M = ry.M.copy(); H = ry.hips.copy()
+    M[:j] = ra.M[:j]; H[:j] = ra.hips[:j]
+    w = np.array([_sstep(0, 1, (i + 1) / (nbl + 1)) for i in range(nbl)])
+    # she stops: the walk slows down (its clock runs slower and slower, so the hips ease to a halt just past her spot)
+    # while it fades into the idle - no sudden stop
+    idx = j + np.concatenate([[0.0], np.cumsum(1.0 - w[:-1])]); i0 = np.floor(idx).astype(int); u = idx - i0
+    Mw = mocap.slerp_mats(ra.M[i0], ra.M[np.minimum(i0 + 1, len(ra.M) - 1)], u[:, None])
+    Hw = ra.hips[i0] * (1 - u[:, None]) + ra.hips[np.minimum(i0 + 1, len(ra.M) - 1)] * u[:, None]
+    M[j:j + nbl] = mocap.slerp_mats(Mw, ry.M[j:j + nbl], w[:, None])
+    H[j:j + nbl] = Hw * (1 - w[:, None]) + ry.hips[j:j + nbl] * w[:, None]
+    ry.M, ry.hips = M, H
+    mocap.write_action(ry.T, M, H, 1, ry.action.name if ry.action else 'yvonne')
+    ry.action = yv['arm'].animation_data.action
+    pin_feet(yv['arm'], ry, j + nbl + 1)
+    settle_hand(yv, ry)
     mocap.fix_floor(yv['arm'], ry, tol=0.004)
-    # a visitor further along the hall, looking in at the gorillas (seen soft, behind her)
+    import bk_motion_scan              # Dec 21 motion scan: walk start/stop steps and the reach to her heart popped
+    bk_motion_scan.smooth_bones(yv['arm'], ('Leg', 'Foot', 'Toe'), fr(T_WALK) - 12, j + nbl + 12, 2.0)
+    bk_motion_scan.smooth_bones(yv['arm'], ('RightShoulder', 'RightArm', 'RightForeArm', 'RightHand'), fr(T_THANK) - 10, fr(12.7), 2.5)
+    show(yv, fr(TA3), F1 + 4)
+    # a visitor further along the hall, looking in at the gorillas (seen soft, behind her) - also only "four months later"
     import rt_cast, chars
     rt_cast.TEEN['visitor'] = dict(top=(0.05, 0.11, 0.22), bottom=(0.07, 0.07, 0.08), hair=(0.03, 0.02, 0.015), skin=chars.SKINS[1], h=1.78)
     vr = rt_cast.teen('visitor', name='Visitor'); sc.render.fps = FPS
     vis = dict(arm=vr[1], ms=[o for o in vr[2] if o.type == 'MESH'], face=C.ak_face, kind='teen')
-    sv = mocap.Sequence(fps=FPS); sv.add('mx_idle', start=2.0, end=2.0 + n_sec * 0.85, speed=0.85)
+    # Solo, round 6: he moves with purpose, on Solo's clips only: stands (mx_idle), then thinks while he watches the
+    # gorillas (mx_thinking: hand to chin), then stands again
+    sv = mocap.Sequence(fps=FPS)
+    sv.add('mx_idle', start=2.0, end=2.0 + VIS_THINK - 0.033)
+    sv.add('mx_thinking', start=0.0, end=4.27, blend=0.5)
+    sv.add('mx_idle', start=6.0, end=6.0 + n_sec, blend=0.5)
     rv = mocap.apply(vis['arm'], sv, start_frame=1, at=VIS_AT, heading=172.0)
+    a_, b_ = fr(VIS_THINK) - 1, fr(VIS_THINK + 4.27 - 0.5) - 1
+    wt = np.array([1.0 - _sstep(a_ - 15, a_ + 15, k) + _sstep(b_ - 15, b_ + 15, k) for k in range(len(rv.M))])
+    relax_elbows(vis['arm'], rv, deg=14.0, weight=wt)      # only on the idle stretches (thinking bends them itself)
+    pin_feet(vis['arm'], rv, fr(6.0))                      # he stands in one place: no foot slide at the clip joins
     mocap.fix_floor(vis['arm'], rv, tol=0.004)
+    bk_motion_scan.smooth_bones(vis['arm'], ('Arm', 'Hand', 'Spine', 'Neck', 'Head', 'Shoulder'), fr(VIS_THINK) - 20, fr(VIS_THINK + 4.3) + 20, 2.0)
+    show(vis, fr(TA3), F1 + 4)
     log('mocap done', round(time.time() - t0, 1))
 
     # ---- where things are
-    bf, bh = gorilla_face(baby, fr(9.0))
-    log('baby face', tuple(round(v, 3) for v in bf), 'height', round(bh, 3))
-    aim_head(yv['arm'], bf + Vector((0, 0.05, 0.02)), F0, F1, max_pitch=YV_PITCH)
-    aim_head(vis['arm'], Vector((-0.2, 2.6, 0.7)), F0, F1, weight=0.8, max_pitch=10.0)   # he watches the gorillas too
-    sc.frame_set(fr(11.0))
+    nbf, _ = gorilla_face(nb, fr(1.5)); bf, bh = gorilla_face(baby, fr(9.0))
+    log('newborn face', np.round(tuple(nbf), 3).tolist(), 'baby face', np.round(tuple(bf), 3).tolist())
+    aim_head(yv['arm'], bf + Vector((0, 0.05, 0.02)), F0, F1 + 4, max_pitch=YV_PITCH)
+    aim_head(vis['arm'], Vector((0.2, 1.6, 0.6)), F0, F1 + 4, weight=0.6, max_pitch=10.0)   # he watches the gorillas too
     hb = head_bone(yv['arm']); yarm = yv['arm']
-    eyes = [(yarm.matrix_world @ yarm.pose.bones[n].head).copy() for n in ('eye.R', 'eye.L')]
-    yf = (eyes[0] + eyes[1]) / 2
-    sc.frame_set(fr(14.0))      # mx_thankful bows her a little: the close-up keys frame her eyes where they are then
-    e2 = [(yarm.matrix_world @ yarm.pose.bones[n].head).copy() for n in ('eye.R', 'eye.L')]
-    yf2 = (e2[0] + e2[1]) / 2
-    log('yvonne eyes', tuple(round(v, 3) for v in yf), 'at 14 s', tuple(round(v, 3) for v in yf2))
+    def eyes_at(f):
+        sc.frame_set(f); e = [(yarm.matrix_world @ yarm.pose.bones[n].head).copy() for n in ('eye.R', 'eye.L')]; return (e[0] + e[1]) / 2
+    yf, yf2 = eyes_at(fr(11.0)), eyes_at(fr(14.0))
+    log('yvonne eyes', np.round(tuple(yf), 3).tolist(), 'at 14 s', np.round(tuple(yf2), 3).tolist())
 
-    # ---- faces: calm (163040, neutral + blinks) then "fell in love" (163230: pucker -> smile; we use the smile part)
+    # ---- faces: calm (163040, neutral + blinks) then "fell in love" (163230: the smile part)
     cap = PF + 'facecap_json/20261220_%s.json'
     j1 = smooth_json(cap % '163040', '/tmp/segA_163040.json'); j2 = smooth_json(cap % '163230', '/tmp/segA_163230.json')
     nblk = json.load(open(j1))['frames'][-1]['t']
     f = F0
-    while f < fr(T_LOVE) - 8:                       # loop the calm clip (it has 2 blinks) up to the smile
+    while f < fr(T_LOVE) - 8:
         t1 = min(nblk - 0.05, 0.4 + (fr(T_LOVE) - 8 - f) / FPS)
         apply_face.apply(yv, j1, f, src_t0=0.4, src_t1=t1, smooth=0, neutral=(0, 0.4))
         f += int((t1 - 0.4) * FPS) + 1
     apply_face.apply(yv, j2, fr(T_LOVE) - 8, src_t0=1.75, src_t1=3.1, smooth=0, neutral=(0, 0.4), gain=1.0,
                      per_shape_gain={'mouthSmileLeft': 1.45, 'mouthSmileRight': 1.45, 'cheekSquintLeft': 1.4, 'cheekSquintRight': 1.4})
-    hold_face(yv, fr(T_LOVE) - 8 + int((3.1 - 1.75) * FPS), F1)
+    hold_face(yv, fr(T_LOVE) - 8 + int((3.1 - 1.75) * FPS), F1 + 4)
 
     # ---- hearts in her eyes (pop in on "fell in love")
     sc.frame_set(fr(T_LOVE))
@@ -266,27 +525,261 @@ def build_scene():
         fw = (yarm.matrix_world.to_3x3() @ hb.matrix.to_3x3()) @ hb.bone.matrix_local.to_3x3().inverted() @ Vector((0, -1, 0))
         eyes.append((c_.copy(), fw.normalized()))
     body = next(o for o in yv['ms'] if o.type == 'MESH')
-    hearts = FX.heart_eyes(eyes, fr(T_LOVE), None, body=body, rig=yarm, bone=hb.name, gap=HEART_GAP)
+    hearts = FX.heart_eyes(eyes, fr(T_LOVE), None, body=body, rig=yarm, bone=hb.name, gap=HEART_GAP, size_k=HEART_K)
 
-    # ---- light: soft fills so faces read (no reflections in the glass: glossy-invisible)
-    # her key/fill shine through the glass: no shadow rays (the pane's shadow pass left a pale wedge on her forehead)
+    # ---- lights for her face (through the glass: no shadow rays), the visitors' hall
     light('segA_key_yvonne', 'AREA', yf + Vector((0.75, 0.75, 0.45)), yf, 17.0, 0.9, (1.0, 0.95, 0.9), shadow=False)
     light('segA_fill_yvonne', 'AREA', yf + Vector((-0.5, 0.9, 0.05)), yf, 5.0, 1.2, (0.92, 0.95, 1.0), shadow=False)
     light('segA_rim_yvonne', 'AREA', yf + Vector((-0.6, -1.1, 0.6)), yf, 18.0, 0.8, (1.0, 0.9, 0.78))
-    # the visitors' corridor: its own dim downlights leave it near black behind her - light it like a lit public hall
     light('segA_corridor_ceiling', 'AREA', Vector((0.0, -1.8, 2.82)), Vector((0.0, -1.8, 0.0)), 90.0, 2.6, (1.0, 0.9, 0.75))
-    light('segA_fill_baby', 'AREA', bf + Vector((0.45, -1.1, 0.45)), bf, 24.0, 0.9, (1.0, 0.96, 0.9))
-
     clear_glass_for_camera(S['glass'])
 
-    # ---- camera
+    # ---- camera: Zack D takes (TAKES.md), one move per take, a jump at each cut
     h = bf - yf; h.z = 0; h.normalize(); p_ = math.radians(YV_PITCH)
-    g = Vector((h.x * math.cos(p_), h.y * math.cos(p_), -math.sin(p_)))     # along her face (head pitched down at him)
-    keys = cam_keys(bf, yf, g, yf2)
-    cam = build_cam(keys, F0, F1)
+    g = Vector((h.x * math.cos(p_), h.y * math.cos(p_), -math.sin(p_)))     # her face's line (head pitched at the baby)
+    side = Vector((-h.y, h.x, 0))
+    K_ = take_keys(nbf, bf, yf, yf2, g, side)
+    cam = build_takes(K_, 'CamA')
+    J = take('A4')[2]
+    camx = build_takes(K_, 'CamA3x', only='A3', f_from=J, f_to=J + 2)          # DISS: A3 carries on 3 frames past the cut
+    camx4 = build_takes(K_, 'CamA4x', only='A4', f_from=J - 3, f_to=J - 1)     # ... and A4 starts 3 frames early
+    sc.camera = cam
+    # Bokito must read as a gorilla: soft key + rims + top that follow him and the camera (BEATS.md Dec 21)
+    for g_, nm in ((mom, 'segA_mother'), (nb, 'segA_newborn'), (baby, 'segA_baby')):
+        if g_ is None: continue
+        bk_gorilla.light_rig(g_, cam, nm)
+    TA3_ = take('A3')[1]
+    focus = [(0.0, nbf), (TA3_ - 0.02, nbf), (TA3_, bf), (7.6, bf), (8.35, yf), (12.3, yf), (14.8, yf2)]   # snaps at the cut
+    set_dof(cam, focus); set_dof(camx, focus); set_dof(camx4, focus)
     log('scene ready', round(time.time() - t0, 1))
-    set_dof(cam, bf, yf)
-    return dict(S=S, baby=baby, mom=mom, yv=yv, vis=vis, rv=rv, rb=rb, rm=rm, ry=ry, bf=bf, yf=yf, cam=cam, keys=keys, hearts=hearts)
+    return dict(S=S, baby=baby, nb=nb, mom=mom, yv=yv, vis=vis, rv=rv, rb=rb, rn=rn, rm=rm, ry=ry, bf=bf, nbf=nbf, yf=yf,
+                cam=cam, camx=camx, camx4=camx4, keys=K_, hearts=hearts)
+
+
+TAKES = [  # (name, t0, t1, out) - TAKES.md
+    ('A1', 0.0, 3.0, 'ZOOM'), ('A2', 3.0, 6.4, 'WHIP'), ('A3', 6.4, 9.7, 'DISS'), ('A4', 9.7, 12.3, 'IN'), ('A5', 12.3, 14.7, 'ZOOM')]
+
+
+def take(name):
+    for n, a, b, o in TAKES:
+        if n == name: return n, a, fr(a), fr(b) - 1, o
+
+
+def take_at(f):
+    for n, a, b, o in TAKES:
+        if fr(a) <= f <= fr(b) - 1: return n
+    return TAKES[-1][0]
+
+
+def hdir(heading):
+    h = math.radians(heading); return np.array([math.sin(h), -math.cos(h), 0.0])
+
+
+def mother_fists(g, f):
+    """world positions of the mother's two fists (lowest hand points) at frame f"""
+    bpy.context.scene.frame_set(f)
+    me = g['ms'][0]; dg = bpy.context.evaluated_depsgraph_get(); oe = me.evaluated_get(dg); mm = oe.to_mesh()
+    gi = {vg.index: vg.name.split(':')[-1] for vg in me.vertex_groups}
+    out = []
+    for side in ('LeftHand', 'RightHand'):
+        P = np.array([tuple(me.matrix_world @ v.co) for v, v0 in zip(mm.vertices, me.data.vertices)
+                      if any(gi.get(e.group) == side and e.weight > 0.5 for e in v0.groups)])
+        out.append(P[P[:, 2] < P[:, 2].min() + 0.04].mean(0))
+    oe.to_mesh_clear()
+    return np.array(out)
+
+
+def calm_newborn(rn, hold_frame=int(os.environ.get('NB_HOLD', 0)), sigma=float(os.environ.get('NB_SIGMA', 9.0))):
+    """the hunch clip swings his arms and bobs his head like an adult's: hold his arms in one tucked pose (a frame of
+    the clip where his hands are in front of him), and slow the rest right down (heavy smoothing)"""
+    T = rn.T; M = rn.M.copy()
+    if hold_frame <= 0:                # auto: the frame where his hands are tucked closest in to his body
+        P = mocap.target_fk(T, M, rn.hips)
+        sp = np.linalg.norm(P[:, T.map['LeftHand'], :2] - P[:, T.map['RightHand'], :2], axis=1) \
+            + np.abs(P[:, T.map['LeftHand'], 2] - P[:, T.map['Hips'], 2]) * 0.0
+        hold_frame = int(np.argmin(sp[:min(len(sp), 300)])) + 1
+        log('calm_newborn: arms held as in clip frame %d (hands %.3f m apart)' % (hold_frame, float(sp[hold_frame - 1])))
+    arm_idx = [i for n, i in T.map.items() if any(w in n for w in ('Hand', 'Arm', 'Shoulder'))]
+    M[:, arm_idx] = M[hold_frame - 1, arm_idx][None]
+    M = mocap.smooth(M, sigma)
+    U, _, Vt = np.linalg.svd(M); M = U @ Vt
+    rn.M = M; rn.hips = mocap.smooth(rn.hips, sigma)
+    mocap.write_action(T, M, rn.hips, rn.frames[0], rn.action.name if rn.action else 'newborn')
+    rn.action = T.arm.animation_data.action
+
+
+def on_straw(nb, rn, at, heading, floors):
+    """newborn alone: his rig follows the pose from the clip, turned to `heading`, placed at `at` so that his lowest
+    point rests on the straw on every frame (no floating, no sinking)"""
+    sc = bpy.context.scene; arm = nb['arm']; me = nb['ms'][0]
+    zf = ray_down(floors, *at)
+    R = Matrix.Rotation(math.radians(heading), 4, 'Z') @ Matrix.Rotation(math.radians(NB_PITCH), 4, 'X')   # + = leans forward
+    hip0 = Vector(tuple(float(x) for x in rn.hips[0])); W0 = arm.matrix_world.copy()
+    n = min(len(rn.M), F1 + 8); dz = np.zeros(n)
+    for i in range(n):
+        f = rn.frames[0] + i
+        arm.matrix_world = Matrix.Translation(Vector((at[0], at[1], zf))) @ R @ Matrix.Translation(-hip0) @ W0
+        arm.keyframe_insert('location', frame=f); arm.keyframe_insert('rotation_euler', frame=f)
+    for i in range(n):
+        sc.frame_set(rn.frames[0] + i); dg = bpy.context.evaluated_depsgraph_get(); oe = me.evaluated_get(dg); mm = oe.to_mesh()
+        dz[i] = zf + 0.004 - min((me.matrix_world @ v.co).z for v in mm.vertices); oe.to_mesh_clear()
+    dz = mocap.smooth(dz[:, None], 2.0)[:, 0]
+    for fc in arm.animation_data.action.fcurves:
+        if fc.data_path == 'location' and fc.array_index == 2:
+            for kp in fc.keyframe_points:
+                i = int(round(kp.co.x)) - rn.frames[0]
+                if 0 <= i < n: kp.co.y += dz[i]; kp.handle_left.y += dz[i]; kp.handle_right.y += dz[i]
+    log('on_straw: newborn at %s, lift %.3f..%.3f m' % (np.round(at, 2).tolist(), dz.min(), dz.max()))
+
+
+def cradle(mom, rm, nb, rn):
+    """newborn on his mother's chest: his rig object follows her Spine2 every frame (faces out, the way she faces);
+    then her wrists come in to either side of him (arm IK)"""
+    sc = bpy.context.scene; arm = nb['arm']; marm = mom['arm']
+    T = rm.T; P = mocap.target_fk(T, rm.M, rm.hips)
+    fw = Vector(tuple(hdir(MOM_HEAD))); h = math.radians(MOM_HEAD); left = Vector((math.cos(h), math.sin(h), 0))
+    R = Matrix.Rotation(h, 4, 'Z')                                   # baby rig faces -Y at heading 0 -> faces her way
+    hz = float(rn.hips[0][2]); hip0 = Vector((float(rn.hips[0][0]), float(rn.hips[0][1]), hz))
+    n = len(rm.M); spots = []; W0 = arm.matrix_world.copy()
+    from mathutils.bvhtree import BVHTree
+    def mesh_pts(o):
+        dg = bpy.context.evaluated_depsgraph_get(); oe = o.evaluated_get(dg); mm = oe.to_mesh()
+        V = [o.matrix_world @ v.co for v in mm.vertices]; Pp = [tuple(p.vertices) for p in mm.polygons]; oe.to_mesh_clear()
+        return V, Pp
+    # his back: how far behind his hips his body reaches (toward her), in his own rig at frame 1
+    sc.frame_set(1); V, _ = mesh_pts(nb['ms'][0])
+    fw0 = Vector((0, -1, 0)); back = min((v - hip0).dot(fw0) for v in V)          # his rig faces -Y before turning
+    # her chest front, in front of Spine2, at a few frames (deepest = safe for all)
+    front = 0.0
+    for f in range(1, min(n, F1 + 4) + 1, 2):
+        sc.frame_set(f); V, Pp = mesh_pts(mom['ms'][0]); bvh = BVHTree.FromPolygons(V, Pp)
+        ch = Vector(tuple(P[f - 1, T.map['Spine2']])) - Vector((0, 0, NB_DOWN))
+        hit = bvh.ray_cast(ch + fw * 1.2, -fw, 1.2)
+        if hit[0] is not None: front = max(front, (hit[0] - ch).dot(fw))
+    log('cradle: her chest front %.3f m in front of Spine2, his back %.3f m behind his hips' % (front, -back))
+    for i in range(n):
+        f = rm.frames[0] + i
+        ch = Vector(tuple(P[i, T.map['Spine2']]))
+        spot = ch - Vector((0, 0, NB_DOWN)) + fw * (front - back + NB_FWD)
+        spots.append(spot)
+        arm.matrix_world = Matrix.Translation(spot) @ R @ Matrix.Translation(-hip0) @ W0
+        arm.keyframe_insert('location', frame=f); arm.keyframe_insert('rotation_euler', frame=f)
+    M = rm.M
+    for side, sg in (('Left', 1.0), ('Right', -1.0)):
+        tgt = np.array([tuple(sp + left * sg * CUP_W + fw * CUP_FWD - Vector((0, 0, 0.02))) for sp in spots])
+        M = mocap.arm_ik(T, M, rm.hips, side, tgt, P); P = mocap.target_fk(T, M, rm.hips)
+    rm.M = M
+    mocap.write_action(T, M, rm.hips, rm.frames[0], rm.action.name if rm.action else 'mother')
+    rm.action = marm.animation_data.action
+    log('cradle: his hips at', np.round(tuple(spots[fr(1.5) - 1]), 3).tolist(), 'her wrists',
+        np.round(P[fr(1.5) - 1, [T.map['LeftHand'], T.map['RightHand']]], 3).tolist())
+
+
+def cup_hands(g, res, c_xy):
+    """the mother's planted fists come in to either side of the newborn (arm IK, fists keep their height/turn)"""
+    T = res.T; P = mocap.target_fk(T, res.M, res.hips); h = math.radians(MOM_HEAD)
+    left = np.array([math.cos(h), math.sin(h), 0.0]); fw = hdir(MOM_HEAD)
+    M = res.M
+    for side, sg in (('Left', 1.0), ('Right', -1.0)):
+        cur = P[:, T.map[side + 'Hand']]
+        tgt = cur.copy(); want = np.array([c_xy[0], c_xy[1], 0.0]) + left * sg * CUP_W + fw * 0.02
+        tgt[:, 0], tgt[:, 1] = want[0], want[1]
+        M = mocap.arm_ik(T, M, res.hips, side, tgt, P); P = mocap.target_fk(T, M, res.hips)
+    res.M = M
+    mocap.write_action(T, M, res.hips, res.frames[0], res.action.name if res.action else 'mother')
+    res.action = g['arm'].animation_data.action
+    log('cup_hands: wrists at', np.round(P[fr(1.5) - 1, [T.map['LeftHand'], T.map['RightHand']]], 3).tolist())
+
+
+def show(c, f_on, f_off):
+    """visible (render) only from f_on to f_off"""
+    objs = [c['arm']] + [o for o in c['ms']]
+    for o in objs:
+        for f, v in ((F0, f_on > F0), (f_on, False), (f_off + 1, True)):
+            o.hide_render = v; o.keyframe_insert('hide_render', frame=f)
+        if o.animation_data and o.animation_data.action:
+            for fc in o.animation_data.action.fcurves:
+                if fc.data_path == 'hide_render':
+                    for kp in fc.keyframe_points: kp.interpolation = 'CONSTANT'
+
+
+def take_keys(nbf, bf, yf, yf2, g, side):
+    """per take: [(t, loc, target, lens, ease)] - one camera move each (TAKES.md); the last key sits past the cut so the
+    camera is still moving on the cut frame"""
+    V = lambda *a: Vector(a); up = V(0, 0, 1)
+    f_nb = Vector(tuple(hdir(NB_HEADING))); s_nb = Vector((-f_nb.y, f_nb.x, 0))
+    f_b = Vector(tuple(hdir(BIG_HEAD))); s_b = Vector((-f_b.y, f_b.x, 0))
+    # A4 / A5 positions on her face line
+    a4_0, a4_1 = yf + g * 1.15, yf + g * 0.64
+    def orbit(deg, r, z=0.0, c=yf):
+        q = Quaternion((0, 0, 1), math.radians(-deg)); v = q @ (g * r); return c + v + V(0, 0, z)   # + = round to her left side
+    return {
+        # A1 "In 1996 a baby gorilla was born": newborn in the straw, his mother's hands round him; slow pull-back
+        'A1': [(0.0, nbf + f_nb * 0.48 + up * 0.10 + s_nb * 0.03, nbf + up * 0.08, 36, 'lin'),
+               (3.5, nbf + f_nb * 1.25 + up * 0.10 + s_nb * 0.22, nbf + up * 0.16, 30, 'lin')],
+        # A2 "at the Berlin Zoo. His name was Bokito.": from the visitors' side, drop from high and wide, push to the baby
+        'A2': [(3.0, V(1.55, -2.55, 2.45), nbf + V(-0.15, 0.9, 0.25), 24, 'lin'),
+               (5.1, V(0.32, -0.58, nbf.z + 0.30), nbf + up * 0.04, 68, 'eo'),
+               (6.9, V(0.27, -0.40, nbf.z + 0.27), nbf + up * 0.04, 74, 'lin')],
+        # A3 "Four months later, a Dutch woman named Yvonne de Horde": over the baby's shoulder by the glass, she walks
+        # up to it; slide round to her, ending on her face (the match-dissolve to A4 holds her eyes in the same spot)
+        'A3': [(6.4,) + frame_two(bf - f_b * 0.70 + up * 0.12 + s_b * 0.26, bf - up * 0.06, yf + V(0, 0, -0.35), 1.35) + ('lin',),
+               (8.7,) + frame_two(bf - f_b * 0.78 + up * 0.14 + s_b * 0.20, bf - up * 0.06, yf + V(0, 0, 0.16), 1.22) + ('eio',),
+               (10.0, yf + g * 2.05 + side * 0.32, yf, 72, 'eio')],
+        # A4 "saw him for the first time. And she": slow push in on her eyes along her line of sight (his view)
+        'A4': [(9.55, a4_0 + (a4_0 - a4_1) * (0.15 / 2.6), yf, 40 - 8 * 0.15 / 2.6, 'lin'),   # starts a hair early: DISS frames
+               (12.3, a4_1, yf, 48, 'lin')],
+        # A5 "fell in love. Literally.": arc a little round her face, easing out to show her hand on her heart
+        'A5': [(12.3, a4_1, yf, 48, 'lin'),
+               (13.1, orbit(-12, 0.88, -0.05, yf.lerp(yf2, 0.5)), yf.lerp(yf2, 0.5) + V(0, 0, -0.14), 44, 'lin'),
+               (15.2, orbit(-30, 1.30, -0.09, yf2), yf2 + V(0, 0, -0.17), 38, 'eo')],
+    }
+
+
+def frame_two(cam, p1, p2, margin=1.25):
+    """(cam, target, lens) aiming between two points so both are in frame (vertical span * margin)"""
+    d1, d2 = (p1 - cam).normalized(), (p2 - cam).normalized()
+    tgt = cam + (d1 + d2).normalized()
+    ang = math.acos(max(-1.0, min(1.0, d1.dot(d2)))) * margin
+    lens = 20.25 / 2 / math.tan(ang / 2)          # 36 mm sensor, 16:9 -> 20.25 mm tall
+    return cam, tgt, max(14.0, min(60.0, lens))
+
+
+def build_takes(K_, name, only=None, f_from=None, f_to=None, sigma=4.0):
+    """camera from per-take keys: each take sampled on its own frames and smoothed inside the take (A4+A5 are one
+    in-camera move: smoothed together); jumps at the cuts"""
+    groups = [['A1'], ['A2'], ['A3'], ['A4', 'A5']]
+    rows = {}
+    for grp in groups:
+        if only and only not in grp: continue
+        fa = take(grp[0])[2]; fb = take(grp[-1])[3] if grp[-1] != TAKES[-1][0] else F1 + 4
+        if only: fa, fb = f_from, f_to
+        T_ = [(f - 1) / FPS for f in range(fa, fb + 1)]
+        def kk(t):
+            if len(grp) == 1: return grp[0]
+            return grp[0] if t < take(grp[1])[1] else grp[1]
+        Ss = [bk_cam.sample(K_[kk(t)], t) for t in T_]
+        L = np.array([tuple(a[0]) for a in Ss]); G = np.array([tuple(a[1]) for a in Ss]); N = np.array([a[2] for a in Ss])
+        if True:                     # smooth within the take (no stop/start at a middle key); never across a cut
+            pad = int(3 * sigma)
+            def sm(x):
+                if x.ndim == 1: x = x[:, None]; one = True
+                else: one = False
+                v0, v1 = x[1] - x[0], x[-1] - x[-2]
+                x2 = np.concatenate([x[0] - v0 * np.arange(pad, 0, -1)[:, None], x, x[-1] + v1 * np.arange(1, pad + 1)[:, None]])
+                y = mocap.smooth(x2, sigma)[pad:-pad]; return y[:, 0] if one else y
+            L, G, N = sm(L), sm(G), sm(N)
+        for i, f in enumerate(range(fa, fb + 1)): rows[f] = (L[i], G[i], N[i])
+    cd = bpy.data.cameras.new(name); cd.sensor_width = 36.0; cd.clip_start = 0.02; cd.clip_end = 3000
+    cam = bpy.data.objects.new(name, cd); bpy.context.scene.collection.objects.link(cam)
+    cam.rotation_mode = 'QUATERNION'
+    for f in sorted(rows):
+        l, t, n = rows[f]; l, t = Vector(tuple(l)), Vector(tuple(t))
+        cam.location = l; cam.rotation_quaternion = (t - l).to_track_quat('-Z', 'Y'); cd.lens = float(n)
+        cam.keyframe_insert('location', frame=f); cam.keyframe_insert('rotation_quaternion', frame=f); cd.keyframe_insert('lens', frame=f)
+    for fc in list(cam.animation_data.action.fcurves) + list(cd.animation_data.action.fcurves):
+        for kp in fc.keyframe_points: kp.interpolation = 'CONSTANT'      # exact per-frame values, jumps at cuts
+    return cam
 
 
 def _sstep(a, b, x):
@@ -449,44 +942,20 @@ def hold_face(c, f_from, f_to):
             for f in (f_from + 1, f_to): fc.keyframe_points.insert(f, v)
 
 
-def cam_keys(bf, yf, g, yf2=None):
-    yf2 = yf if yf2 is None else yf2
-    V = lambda *a: Vector(a)
-    mid = bf.lerp(yf, 0.6) + Vector((0, 0, 0.1))
-    side = V(1, 0, 0)
-    return [
-        # frame 0: close on the baby's face in the straw (his mother's arm beside him for scale), already easing back
-        (0.0, bf + V(0.12, -0.78, 0.02), bf + V(-0.10, 0, -0.08), 36),
-        (1.3, bf + V(0.18, -0.95, 0.08), bf + V(-0.12, 0, -0.07), 34, 'lin'),
-        # "born at the Berlin Zoo": rise and pull back to the whole gorilla house (mother beside him, logs, skylights)
-        (3.5, V(1.95, 0.40, 2.25), V(-0.55, 3.35, 0.55), 24, 'eo'),
-        (4.2, V(1.84, 0.49, 2.19), V(-0.51, 3.31, 0.55), 24, 'lin'),
-        # "his name was Bokito": push back in on the baby
-        (5.6, bf + V(0.40, -0.82, 0.22), bf, 40, 'eo'),
-        (6.4, bf + V(0.38, -0.74, 0.20), bf, 41, 'lin'),
-        # "four months later": crane up and over the baby, looking down on him tucked under his mother
-        (7.35, bf + V(0.22, 0.02, 0.92), bf + V(0, -0.04, -0.06), 30),
-        # "a Dutch woman named Yvonne": come down behind him and tilt up - she stands at the glass, staring in at him
-        (8.75, bf + V(0.75, 0.45, 0.32), yf + V(0, 0, -0.60), 30, 'eio'),
-        # "saw him for the first time": slow push along her face line to head-and-chest
-        (11.6, yf + g * 1.40, yf + V(0, 0, -0.17), 42, 'eio'),
-        # "and she fell in love": the push slows right down while her hands come to her chest and the hearts pop
-        (12.95, yf2 + g * 1.34, yf2 + V(0, 0, -0.13), 43, 'lin'),
-        # "Literally.": on in to her eyes + hearts, still creeping at the end (tight face for the dissolve to B)
-        (14.25, yf2 + g * 0.52, yf2 + V(0, 0, -0.022), 60, 'eo'),
-        (14.6, yf2 + g * 0.50, yf2 + V(0, 0, -0.02), 61, 'lin'),
-    ]
-
-
-def set_dof(cam, bf, yf, fstop=float(os.environ.get('FSTOP', 4.0))):
-    """focus follows what the voice names: the baby, then Yvonne (pulled over 7.9-8.6 s); the hall behind her goes soft"""
+def set_dof(cam, focus, fstop=float(os.environ.get('FSTOP', 4.0))):
+    """focus follows what the voice names: [(t, point)] - held between points, pulled smoothly where they change"""
     d = cam.data; d.dof.use_dof = True; d.dof.aperture_fstop = fstop
     sc = bpy.context.scene
-    for f in range(F0, F1 + 1):
-        t = (f - 1) / FPS; w = _sstep(7.9, 8.6, t)
+    for f in sorted({int(round(kp.co.x)) for fc in cam.animation_data.action.fcurves for kp in fc.keyframe_points}):
+        t = (f - 1) / FPS
+        p = focus[0][1]
+        for (ta, pa), (tb, pb) in zip(focus, focus[1:]):
+            if ta <= t <= tb:
+                w = _sstep(ta, tb, t) if (pa - pb).length > 1e-6 else 0.0
+                p = pa.lerp(pb, w); break
+            if t > tb: p = pb
         sc.frame_set(f)
-        c = cam.matrix_world.translation
-        d.dof.focus_distance = (c - bf).length * (1 - w) + (c - yf).length * w
+        d.dof.focus_distance = (cam.matrix_world.translation - p).length
         d.dof.keyframe_insert('focus_distance', frame=f)
 
 
@@ -507,10 +976,9 @@ def to_jpg(png, jpg):
     Image.open(png).convert('RGB').save(jpg, quality=90)
 
 
-STILL_LIST = [  # (t, what)
-    (0.0, 'baby_face_frame0'), (2.0, 'baby_gorilla_pulling_back'), (3.6, 'berlin_zoo_wide'), (5.5, 'bokito'),
-    (7.3, 'crane_over_baby'), (8.8, 'yvonne_at_glass'), (10.6, 'push_in_her_face'), (12.75, 'fell_in_love_hands_hearts'), (13.6, 'literally_hearts'),
-    (14.3, 'end_tight_face'),
+STILL_LIST = [  # (t, what) - one low-quality still per take (TAKES.md), mid-take
+    (1.5, 'A1_baby_alone_in_straw'), (5.1, 'A2_his_name_was_bokito'), (8.7, 'A3_yvonne_stops_visitor_thinking'),
+    (11.0, 'A4_her_eyes'), (13.5, 'A5_fell_in_love_hearts'),
 ]
 
 
@@ -537,9 +1005,24 @@ if __name__ == '__main__':
             p = os.path.join(outd, '%05d.png' % f)      # BEATS.md: frames/<X>/NNNNN.png
             if os.path.exists(p): continue
             render_at(sc, f, p)
+    elif mode == 'xfade':
+        # TAKES.md A3 -> A4 DISS at J = frame 292: frames/ holds A3 for f < J and A4 for f >= J; xfade/ holds the other
+        # side: A4's camera on 289-291 and A3's camera on 292-294 (ASSEMBLY.md)
+        outd = argv[1]; pct = int(argv[2]) if len(argv) > 2 else 100
+        os.makedirs(outd, exist_ok=True); setup_render(sc, pct, int(os.environ.get('SAMPLES', 64)))
+        J = take('A4')[2]
+        for cam, fs in ((R['camx4'], range(J - 3, J)), (R['camx'], range(J, J + 3))):
+            sc.camera = cam
+            for f in fs:
+                p = os.path.join(outd, '%05d.png' % f)
+                if not os.path.exists(p): render_at(sc, f, p)
+        sc.camera = R['cam']
     elif mode == 'scan':
-        import seg_A_scan
+        import seg_A_scan, bk_motion_scan
         seg_A_scan.run(R)
+        probs = bk_motion_scan.scan(F0, F1)
+        open(PF + 'seg_A/motion_scan_A.txt', 'w').write('MOTION SCAN frames %d-%d: %d problems\n' % (F0, F1, len(probs)) +
+            ''.join('  %-6s %-14s %-24s f%d-%d  worst %.1f\n' % m for m in probs))
     elif mode == 'exec':
         exec(open(argv[1]).read())
     elif mode == 'blend':

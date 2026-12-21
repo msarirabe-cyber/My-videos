@@ -157,8 +157,15 @@ def bed_arm_and_talk(c, res, Mt, f0, talk=(93.6, 100.2), look_pt=None):
     T, M, hips = res.T, res.M.copy(), res.hips; n = len(M); P = mocap.target_fk(T, M, hips)
     hp = P[0, T.map['Hips']]; sp = P[0, T.map['Spine1']] if T.j('Spine1') is not None else P[0, T.map['Spine']]
     fw = np.array(res.fwd) if hasattr(res, 'fwd') else np.array([0, -1, 0.0])
-    belly = hp * 0.25 + sp * 0.75 + fw * 0.22; belly[2] += 0.12        # on her upper belly, clear of the blanket
-    M = mocap.arm_ik(T, M, hips, 'Right', np.repeat(belly[None], n, 0))
+    # Solo: the cast must never touch her body: the cast arm rests out beside her on the bed (elbow away from her side),
+    # hand on top of the blanket next to her hip, not across her belly
+    rs = P[0, T.map['RightArm']] - P[0, T.map['LeftArm']]; rs[2] = 0; rs /= np.linalg.norm(rs)
+    # nearly straight arm angled out and forward from the shoulder, so the elbow can't fold in against her side
+    shp = P[0, T.map['RightArm']]; alen = np.linalg.norm(P[0, T.map['RightForeArm']] - shp) + np.linalg.norm(P[0, T.map['RightHand']] - P[0, T.map['RightForeArm']])
+    dv_ = rs * float(os.environ.get('CAST_OUT', 0.70)) + fw * 0.45 + np.array([0, 0, -0.55]); dv_ /= np.linalg.norm(dv_)
+    rest_pt = shp + dv_ * alen * 0.93
+    print('CAST ARM rest point', np.round(rest_pt, 2), 'hips', np.round(hp, 2), 'shoulder', np.round(P[0, T.map['RightArm']], 2), flush=True)
+    M = mocap.arm_ik(T, M, hips, 'Right', np.repeat(rest_pt[None], n, 0))
     # talking: local rotation of each bone relative to its parent, in the clip and on the bed pose
     nt = min(n, len(Mt)); par = T.parent
     def local(MM, i): p = par[i]; return MM[:, i] if p < 0 else np.einsum('fji,fjk->fik', MM[:, p], MM[:, i])
@@ -233,7 +240,7 @@ def cast_tube(c, side='Right'):
     arm.data.pose_position = 'REST'; bpy.context.view_layer.update()     # built on the rest arm, then skinned to its bones
     def bp(n): b = next(b for b in arm.pose.bones if b.name.split(':')[-1] == side + n); return arm.matrix_world @ b.head
     sh, el, wr, kn = bp('Arm'), bp('ForeArm'), bp('Hand'), bp('HandMiddle1')
-    ctrl = [sh + (el - sh) * 0.50, sh + (el - sh) * 0.78, el, el + (wr - el) * 0.5, wr, wr + (kn - wr) * 0.45, wr + (kn - wr) * 0.82]   # fingers stay out
+    ctrl = [sh + (el - sh) * 0.64, sh + (el - sh) * 0.84, el, el + (wr - el) * 0.5, wr, wr + (kn - wr) * 0.45, wr + (kn - wr) * 0.82]   # fingers stay out
     dg = bpy.context.evaluated_depsgraph_get(); oe = body.evaluated_get(dg); mm = oe.to_mesh()
     gname = {g.index: g.name.split(':')[-1] for g in body.vertex_groups}
     def on(n): return n.startswith(side) and ('Arm' in n or n == side + 'Hand')
@@ -246,9 +253,9 @@ def cast_tube(c, side='Right'):
     for k in range(len(C_)):
         a = C_[max(0, k - 1)]; b = C_[min(len(C_) - 1, k + 1)]
         d, t = seg_d(V, a, b); near = np.linalg.norm(V - C_[k], axis=1) < max(0.05, np.linalg.norm(b - a) * 0.6)
-        r = np.percentile(d[near & (d < 0.09)], 97) if np.any(near & (d < 0.09)) else 0.04
-        rad.append(float(r) + 0.009)
-    rad[-1] = max(rad[-1], 0.030); rad[0] = max(rad[0], rad[1]) + 0.004
+        r = np.percentile(d[near & (d < 0.09)], 95) if np.any(near & (d < 0.09)) else 0.035
+        rad.append(float(r) + 0.005)          # Solo: thinner
+    rad[-1] = max(rad[-1], 0.028); rad[0] = max(rad[0], rad[1])
     cu = bpy.data.curves.new('arm_cast', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = 1.0; cu.bevel_resolution = 6
     cu.use_fill_caps = True; cu.resolution_u = 10
     sp = cu.splines.new('NURBS'); sp.points.add(len(ctrl) - 1); sp.use_endpoint_u = True; sp.order_u = 3
@@ -276,6 +283,44 @@ def cast_tube(c, side='Right'):
     arm.data.pose_position = 'POSE'; bpy.context.view_layer.update()
     print('CAST radii', [round(r, 3) for r in rad], flush=True)
     return o
+
+
+def cast_check(c, f0, f1, step=1):
+    """frame by frame: does the cast touch or pass into her body (everything but the cast arm itself)? prints the
+    frames where the cast mesh and the body mesh overlap, and the closest gap"""
+    import numpy as np
+    from mathutils.bvhtree import BVHTree
+    body = c['ms'][0]; cast = bpy.data.objects.get('arm_cast'); sc = bpy.context.scene
+    gname = {g.index: g.name.split(':')[-1] for g in body.vertex_groups}
+    def own(n): return n.startswith('Right') and ('Arm' in n or 'Hand' in n)
+    skip = {v.index for v in body.data.vertices if v.groups and own(gname.get(max(v.groups, key=lambda g: g.weight).group, ''))}
+    bad = []; gap = 9.0
+    for f in range(f0, f1 + 1, step):
+        sc.frame_set(f); dg = bpy.context.evaluated_depsgraph_get()
+        ob = body.evaluated_get(dg); mb = ob.to_mesh(); W = [body.matrix_world @ v.co for v in mb.vertices]
+        polys = [list(p.vertices) for p in mb.polygons if not any(i in skip for i in p.vertices)]
+        tb = BVHTree.FromPolygons(W, polys); ob.to_mesh_clear()
+        oc = cast.evaluated_get(dg); mc = oc.to_mesh(); Wc = [cast.matrix_world @ v.co for v in mc.vertices]
+        tc = BVHTree.FromPolygons(Wc, [list(p.vertices) for p in mc.polygons])
+        for q in Wc[::4]:
+            hit = tb.find_nearest(q)
+            if hit[0] is not None: gap = min(gap, hit[3])
+        ov = tc.overlap(tb)
+        if ov:
+            bad.append(f)
+            if len(bad) <= 3:
+                mcp = [list(p.vertices) for p in mc.polygons]; pb_ = polys
+                cen = [sum((Wc[i] for i in mcp[a]), Vector()) / len(mcp[a]) for a, b in ov[:400]]
+                cz = sum(cen, Vector()) / len(cen)
+                bn = {}
+                for a, b in ov[:400]:
+                    for i in pb_[b]:
+                        vv = body.data.vertices[i]
+                        if vv.groups: n_ = gname.get(max(vv.groups, key=lambda g: g.weight).group, ''); bn[n_] = bn.get(n_, 0) + 1
+                print('  overlap f%d: %d pairs, around %s, body parts %s' % (f, len(ov), tuple(round(v, 2) for v in cz), sorted(bn.items(), key=lambda x: -x[1])[:5]), flush=True)
+        oc.to_mesh_clear()
+    print('CAST_CHECK frames %d-%d: %d frames touch her body %s; closest gap %.1f mm' % (f0, f1, len(bad), bad[:20], gap * 1000), flush=True)
+    return bad
 
 
 def face_wounds(c, seed=7):
@@ -831,4 +876,6 @@ if __name__ == '__main__':
             S = build() if kind == 'hospital' else build_xray() if kind == 'xray' else build_end()
             bad += len(bk_motion_scan.scan(p0, p1))
         print('SCAN TOTAL', bad, flush=True)
+    elif mode == 'castcheck':
+        S = build(); cast_check(S['y'], fr(T0), fr(T_END) - 1, int(os.environ.get('STEP', 1)))
     sys.stdout.flush(); os._exit(0)

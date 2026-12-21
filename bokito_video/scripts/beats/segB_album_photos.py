@@ -119,6 +119,7 @@ def clear_photo_objs():
 
 
 ZFROM = [6.0]
+RIG = []
 
 
 def clear_view(cam_loc, G, btn):
@@ -176,6 +177,8 @@ def shoot(n, G, spot, clip, s, cam_loc, look_h, btn_side, lens, clip_t=(1.0, 3.0
     cam.rotation_euler = (tgt - cam.location).to_track_quat('-Z', 'Y').to_euler()
     cam.data.dof.use_dof = True; cam.data.dof.aperture_fstop = fstop; cam.data.dof.focus_distance = (Vector((x, y, fz + 0.6 * s)) - cam.location).length
     hid = clear_view(cam.location, G, btn)
+    import bk_gorilla
+    if not RIG: RIG.extend(bk_gorilla.light_rig(G, cam, 'segB_photo_bokito'))     # Solo Dec 21: he must read as a gorilla
     sc.render.filepath = f'{OUT}/photo_{n}.png'
     bpy.ops.render.render(write_still=True)
     print('WROTE', sc.render.filepath, flush=True)
@@ -233,6 +236,35 @@ def rotterdam():
               btn_off=(1.55, 0.35))
 
 
+def tv_video(out=None, n=48, t0=15):
+    """the home video she watches on her TV in B2 (Solo/TAKES: a moving video, not a photo): baby Bokito (0.42)
+    knuckle-walking across the straw in the Berlin enclosure, filmed like a camcorder through the glass (slow pan)"""
+    out = out or '/mnt/project-files/bokito_video/seg_b/tv_video'
+    os.makedirs(out, exist_ok=True)
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    import zoo_berlin as ZB, bk_gorilla, mocap
+    Z = ZB.build((0, 0, 0)); cam, M, G = setup(ZB.look); ZFROM[0] = 1.0
+    sc = bpy.context.scene; sc.render.resolution_x, sc.render.resolution_y = 640, 480; sc.cycles.samples = 16
+    arm = G['arm']; arm.scale = G['base_scale'] * 0.42
+    nest = Z['nest']; x, y = nest.x - 0.9, nest.y - 0.4
+    gc = Z['glass_center']
+    camp = Vector((gc.x - 0.6, gc.y - 0.5, 1.25))
+    seq = mocap.Sequence(); seq.add('ape_hunch', 3.6, 6.0, blend=0.3)      # sits hunched, shifts, scratches his head (moving)
+    arm.location = (x, y, ground_z(x, y)); bpy.context.view_layer.update()
+    bk_gorilla.animate(G, seq, at=(x, y), heading=heading_to((x, y, 0), camp), floor=ground_z(x, y))
+    cam.data.lens = 38; cam.data.dof.use_dof = False
+    bk_gorilla.light_rig(G, cam, 'segB_tv_bokito')
+    for k in range(n):
+        f = 1 + k; sc.frame_set(t0 + k)
+        hb = arm.matrix_world @ arm.pose.bones['mixamorig:Spine2'].head
+        cam.location = camp + Vector((0.004 * k, 0, 0))
+        cam.rotation_euler = (hb + Vector((0, 0, 0.05)) - cam.location).to_track_quat('-Z', 'Y').to_euler()
+        sc.render.filepath = f'{out}/{f:04d}.png'
+        if not os.path.exists(sc.render.filepath): bpy.ops.render.render(write_still=True)
+    print('TV video frames', n, out, flush=True)
+
+
+if WHICH == 'tv': tv_video()
 if WHICH in ('berlin', 'all'): berlin()
 if WHICH in ('rotterdam', 'all'): rotterdam()
 if WHICH in ('prints', 'all'):

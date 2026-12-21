@@ -25,8 +25,9 @@ FPS = 30
 def F(t): return 1 + int(round(t * FPS))
 
 
-ALBUM_F = (427, F(25.85))              # 427 .. 777 (BEATS final range starts at 427: A/B dissolve 427-433)
-ROAD_F = (F(25.7), 940)                # 772 .. 940 (B/C dissolve 934-940)
+ALBUM_F = (442, 759)                   # takes B1-B4 at home (TAKES.md, Dec 21: Zack D takes, cut between takes)
+ROAD_F = (760, 942)                    # takes B5-B6 on the road
+TAKES_B = [('B1', 442, 504), ('B2', 505, 546), ('B3', 547, 672), ('B4', 673, 759), ('B5', 760, 885), ('B6', 886, 942)]
 HIP_FWD, LEAN, FOOT_FWD = float(os.environ.get('HIP_FWD', 0.03)), float(os.environ.get('LEAN', 14)), float(os.environ.get('FOOT_FWD', 0.55))
 BENCH_FWD, BENCH_DOWN = float(os.environ.get('BENCH_FWD', 0.14)), float(os.environ.get('BENCH_DOWN', 0.13))
 PHOTO_W = 0.265
@@ -44,8 +45,11 @@ def _ease(u, kind):
 def cam_sample(keys, t):
     if t <= keys[0][0]: k = keys[0]; return Vector(k[1]), Vector(k[2]), k[3]
     for a, b in zip(keys, keys[1:]):
-        if a[0] <= t <= b[0]:
-            u = (t - a[0]) / max(1e-6, b[0] - a[0]); e = _ease(u, b[4] if len(b) > 4 else 'eio')
+        if a[0] <= t < b[0]:                        # half-open: on a cut's own frame the new take's key wins
+            u = (t - a[0]) / max(1e-6, b[0] - a[0]); kind = b[4] if len(b) > 4 else 'eio'
+            if kind == 'cut':                       # a take cut: hold the previous take's last key, jump on the cut frame
+                k = b if u >= 1.0 - 1e-9 else a; return Vector(k[1]), Vector(k[2]), k[3]
+            e = _ease(u, kind)
             return Vector(a[1]).lerp(Vector(b[1]), e), Vector(a[2]).lerp(Vector(b[2]), e), a[3] + (b[3] - a[3]) * e
     k = keys[-1]; return Vector(k[1]), Vector(k[2]), k[3]
 
@@ -137,6 +141,298 @@ def build_album():
     ]
     cam = cam_build(keys, *ALBUM_F)
     return dict(sc=sc, A=A, cam=cam, hearts=hs, photo_centers=dict(c1=c1, c3=c3, c5=c5, c6=c6))
+
+
+# ------------------------------------------------------------------ part 1 (v2, Dec 21): at home - takes B1-B4
+LR = REPO + 'assets/buildings/living_room/Living_Room.usdz'
+TV = REPO + 'assets/props/retro_tv/Retro_TV.usdz'
+TV_FRAMES = PF + 'seg_b/tv_video/'
+LR_HIDE = ('Object_3', 'Object_24', 'Object_17', 'Object_26', 'Object_27', 'Object_28', 'Object_29')  # flat TV + its box, posters / wall art (text, real faces, logos)
+
+
+def _bbox_w(objs):
+    pts = [o.matrix_world @ Vector(c) for o in objs for c in o.bound_box]
+    return Vector([min(p[k] for p in pts) for k in range(3)]), Vector([max(p[k] for p in pts) for k in range(3)])
+
+
+def _import(path):
+    before = set(bpy.data.objects)
+    bpy.ops.wm.usd_import(filepath=path)
+    return [o for o in bpy.data.objects if o not in before]
+
+
+def living_room():
+    """'Living Room' by Carlos Miguel Vieira Maciel (CC BY 4.0) at 1:100, turned 180 deg about the coffee table so the
+    sofa is on -Y (she reads the album the right way up from there) and the TV stand on +Y. The modern flat TV, its box
+    and the posters/wall art are hidden (text, real faces, logos); an old CRT ('Retro TV' by Alana G, CC BY 4.0) stands
+    on the TV stand instead (1996-2005), its brand text removed, playing the home video of baby Bokito."""
+    objs = _import(LR)
+    piv = bpy.data.objects.new('lr_root', None); bpy.context.scene.collection.objects.link(piv)
+    for o in objs:
+        if o.parent is None: o.parent = piv
+    piv.scale = (0.01, 0.01, 0.01); bpy.context.view_layer.update()
+    by = {o.name: o for o in objs}
+    for n in LR_HIDE:
+        if n in by: by[n].hide_render = True; by[n].hide_viewport = True
+    tmn, tmx = _bbox_w([by['Object_12']]); tc = (tmn + tmx) / 2
+    piv.location = Vector((-tc.x, -tc.y, 0.0)); bpy.context.view_layer.update()        # coffee table centre at x=y=0
+    piv.matrix_world = Matrix.Rotation(math.pi, 4, 'Z') @ piv.matrix_world; bpy.context.view_layer.update()
+    table = by['Object_12']; tmn, tmx = _bbox_w([table])
+    sofa = [by['Object_7'], by['Object_30']]; smn, smx = _bbox_w(sofa)
+    stand = by['Object_16']; dmn, dmx = _bbox_w([stand])
+    # nothing modern on the stand's shelves (games console, speaker box): 1996-2005
+    for o in objs:
+        if o is stand or o.type != 'MESH' or o.hide_render: continue
+        mn, mx = _bbox_w([o]); cx, cy = (mn.x + mx.x) / 2, (mn.y + mx.y) / 2
+        if dmn.x < cx < dmx.x and dmn.y < cy < dmx.y and mx.z < dmx.z + 0.01 and (mx - mn).length < 1.2:
+            o.hide_render = True; o.hide_viewport = True; print('LR hid on the stand:', o.name, flush=True)
+    # the CRT on the stand, screen toward the sofa (-Y)
+    tv = _import(TV)
+    for o in [o for o in tv if o.name.startswith('Text_brand')]:      # brand lettering: no text on screen
+        tv.remove(o); bpy.data.objects.remove(o, do_unlink=True)
+    tr = bpy.data.objects.new('crt_root', None); bpy.context.scene.collection.objects.link(tr)
+    for o in tv:
+        if o.parent is None: o.parent = tr
+    tr.scale = (0.0029, 0.0029, 0.0029); tr.rotation_euler = (0, 0, math.radians(90)); bpy.context.view_layer.update()
+    body = [o for o in tv if o.type == 'MESH' and o.name.startswith(('Cube_tv_base', 'Cylinder_01'))]   # cabinet + its feet
+    bmn, bmx = _bbox_w(body)
+    tr.location = Vector(((dmn.x + dmx.x) / 2 - (bmn.x + bmx.x) / 2, (dmn.y + dmx.y) / 2 - (bmn.y + bmx.y) / 2, dmx.z - bmn.z + 0.002))
+    bpy.context.view_layer.update()
+    screen = next(o for o in tv if o.name.startswith('Cube_001_screen'))
+    _screen_video(screen)
+    smin, smax = _bbox_w([screen])
+    return dict(table=table, table_top=tmx.z, table_c=(tmn + tmx) / 2, sofa=sofa, sofa_min=smn, sofa_max=smx,
+                tv=tv, screen=screen, screen_c=(smin + smax) / 2, objs=objs)
+
+
+def _screen_video(screen):
+    """the CRT screen plays the home-video frames (image sequence) as an emissive picture, mapped flat across the
+    screen from the viewer's side (object coords -> u, v), with a soft dark edge like a tube"""
+    import glob
+    frames = sorted(glob.glob(TV_FRAMES + '*.png'))
+    m = bpy.data.materials.new('crt_video'); m.use_nodes = True; nt = m.node_tree
+    for n in list(nt.nodes): nt.nodes.remove(n)
+    out = nt.nodes.new('ShaderNodeOutputMaterial')
+    tc = nt.nodes.new('ShaderNodeTexCoord'); sep = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(tc.outputs['Object'], sep.inputs[0])
+    me = screen.data; ys = [v.co.y for v in me.vertices]; zs = [v.co.z for v in me.vertices]
+    y0, y1 = min(ys), max(ys); z0, z1 = min(zs), max(zs)
+    y0 = y0 + 0.02 * (y1 - y0)                                    # the glass part (controls are a separate mesh)
+    def lin(src, a, b, flip=False):
+        n1 = nt.nodes.new('ShaderNodeMapRange'); n1.inputs['From Min'].default_value = a if not flip else b
+        n1.inputs['From Max'].default_value = b if not flip else a; nt.links.new(src, n1.inputs['Value']); return n1.outputs[0]
+    u = lin(sep.outputs['Y'], y0, y1, flip=True); v = lin(sep.outputs['Z'], z0, z1)
+    cmb = nt.nodes.new('ShaderNodeCombineXYZ'); nt.links.new(u, cmb.inputs[0]); nt.links.new(v, cmb.inputs[1])
+    im = nt.nodes.new('ShaderNodeTexImage')
+    if frames:
+        img = bpy.data.images.load(frames[0]); img.source = 'SEQUENCE'; im.image = img
+        im.image_user.frame_duration = len(frames); im.image_user.frame_start = TAKES_B[1][1] - 2; im.image_user.use_auto_refresh = True
+    im.extension = 'EXTEND'; nt.links.new(cmb.outputs[0], im.inputs['Vector'])
+    em = nt.nodes.new('ShaderNodeEmission'); em.inputs['Strength'].default_value = 1.0; nt.links.new(im.outputs['Color'], em.inputs['Color'])
+    gl = nt.nodes.new('ShaderNodeBsdfGlossy'); gl.inputs['Roughness'].default_value = 0.08
+    mx = nt.nodes.new('ShaderNodeMixShader'); mx.inputs[0].default_value = 0.06            # a faint glass sheen only
+    nt.links.new(em.outputs[0], mx.inputs[1]); nt.links.new(gl.outputs[0], mx.inputs[2])
+    nt.links.new(mx.outputs[0], out.inputs['Surface'])
+    me.materials.clear(); me.materials.append(m)
+
+
+def _rot_sub_frames(T, M, name, axis, angs):
+    """rotate bone `name` and its children by a per-frame angle (radians) about a world axis"""
+    import mocap
+    sub = [i for i in T.order if i == T.map[name] or T.map[name] in _anc(T, i)]
+    M = M.copy()
+    for f in range(len(M)):
+        if abs(angs[f]) < 1e-6: continue
+        R = mocap.rot_axis(np.asarray(axis, float), angs[f])
+        M[f][sub] = np.einsum('ij,bjk->bik', R, M[f][sub])
+    return M
+
+
+def _anc(T, i):
+    out = []; p = T.parent[i]
+    while p >= 0: out.append(p); p = T.parent[p]
+    return out
+
+
+def seat_on_sofa(c, H):
+    """Yvonne on the sofa, leaning a little toward the album on the coffee table, hands resting on her thighs.
+    Body: seated start of the real clip get_up_from_chair (slowed, held); hips onto the cushion, feet onto the rug by
+    leg IK; head down to the album, up to the TV in B2 (eyes lead: head turns over 0.3 s); breathing from the clip."""
+    import mocap, bk_poses
+    arm = c['arm']; sc = bpy.context.scene
+    n_fr = ALBUM_F[1] - ALBUM_F[0] + 1
+    seq = mocap.Sequence(); seq.add('get_up_from_chair', 0.1, 0.9, blend=0.3, speed=0.25, hold=max(0.0, n_fr / FPS - 3.2))
+    res = mocap.apply(arm, seq, ALBUM_F[0], at=(0, 0), heading=0.0, floor_z=0.0, plant_feet=False, fix_arm_collisions=False)
+    T, M0, hips0 = res.T, res.M.copy(), res.hips.copy()
+    Rz = mocap.rot_axis(np.array([0, 0, 1.0]), math.pi)                       # face +Y (toward the table and TV)
+    M0 = np.einsum('ij,fbjk->fbik', Rz, M0); hips0 = hips0 @ Rz.T
+    sx = -0.35                                                                 # her place on the sofa, left of centre
+    dg = bpy.context.evaluated_depsgraph_get()
+    hit = sc.ray_cast(dg, Vector((sx, H['sofa_max'].y - 0.30, 1.5)), Vector((0, 0, -1)))     # near the front of the seat (leaning to the table)
+    seat = hit[1]; print('SOFA seat', tuple(round(v, 3) for v in seat), hit[4].name, flush=True)
+    floor = sc.ray_cast(dg, Vector((sx, seat.y + 0.55, 0.6)), Vector((0, 0, -1)))[1].z
+    nF = len(M0); t = np.arange(nF) / FPS + (ALBUM_F[0] - 1) / FPS
+    # head: down to the album (-18 deg) except while she watches the TV in B2 (16.8-18.2)
+    w_tv = np.clip(np.minimum((t - 16.75) / 0.3, (18.3 - t) / 0.3), 0, 1); w_tv = w_tv * w_tv * (3 - 2 * w_tv)
+    pitch = np.radians(-18.0) * (1 - w_tv) + np.radians(2.0) * w_tv
+    hip_dz, foot_dz = 0.0, 0.0
+    for attempt in range(4):
+        M, hips = M0.copy(), hips0.copy(); P = mocap.target_fk(T, M, hips)
+        hips = hips + (np.array([sx, seat.y, seat.z + 0.105 + hip_dz]) - P[:, T.map['Hips']].mean(0))
+        M = bk_poses._rot_sub(T, M, 'Spine', np.array([1.0, 0, 0]), math.radians(-22))
+        nb = 'Neck' if T.j('Neck') is not None else 'Head'
+        ihd = T.map['Head']; fw = np.einsum('fij,j->fi', M[:, ihd] @ T.R[ihd].T, np.array([0, -1.0, 0]))
+        yaw = float(np.clip(np.degrees(np.arctan2(fw[:, 0], fw[:, 1])).mean(), -40, 40))
+        M = bk_poses._rot_sub(T, M, nb, np.array([0, 0, 1.0]), math.radians(yaw))      # face the table / TV
+        M = _rot_sub_frames(T, M, nb, np.array([1.0, 0, 0]), pitch)
+        P = mocap.target_fk(T, M, hips)
+        for side in ('Left', 'Right'):
+            x = P[:, T.map[side + 'Foot'], 0].mean()
+            M = mocap.leg_ik(T, M, hips, side, np.tile(np.array([x, seat.y + 0.68, floor + 0.085 + foot_dz]), (nF, 1)), P)
+            P = mocap.target_fk(T, M, hips)
+        for side in ('Left', 'Right'):                                         # hands resting on her thighs
+            kn = P[:, T.map[side + 'Leg']]; hp = P[:, T.map[side + 'UpLeg']]
+            tgt = hp + 0.62 * (kn - hp) + np.array([0, 0, 0.085])
+            M = mocap.arm_ik(T, M, hips, side, tgt, P); P = mocap.target_fk(T, M, hips)
+        res.M, res.hips = M, hips
+        mocap.write_action(T, M, hips, ALBUM_F[0], 'yvonne_sofa')
+        clear, inside = driver_report(c, dict(car_meshes=H['sofa'] + [H['table']] + [o for o in H['objs'] if o.name in ('Object_4', 'Object_5')]), ALBUM_F[0] + 20)
+        dz_h = max(inside.get('hips', 0.0), inside.get('thigh', 0.0)); dz_f = inside.get('foot', 0.0)
+        if dz_h < 0.001 and dz_f < 0.001: break
+        hip_dz += dz_h + 0.003 if dz_h >= 0.001 else 0.0; foot_dz += dz_f + 0.003 if dz_f >= 0.001 else 0.0
+    return res
+
+
+def cover_title(path=None):
+    """Solo (Dec 21, round 6): the album cover reads "I LOVE BOKITO" with hearts. Printed in gold on the green cloth, red
+    hearts; drawn here as an image in the cover's own UV (u along the cover's width from the spine, v along its depth)."""
+    from PIL import Image, ImageDraw, ImageFont
+    path = path or PF + 'seg_b/cover_title.png'
+    W, H = 1540, 1225                                          # cover 0.308 x 0.245 m
+    im = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    gold = (214, 172, 84, 255); red = (196, 24, 38, 255)
+    fnt = '/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf'
+    x0 = int(W * 0.034 / 0.308) + 40; cx = (x0 + W) // 2         # right of the spine strip
+    def heart(xc, yc, r, col):
+        pts = [(xc + r * 16 * math.sin(t) ** 3 / 17, yc - r * (13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)) / 17)
+               for t in [i * 2 * math.pi / 120 for i in range(120)]]
+        d.polygon(pts, fill=col)
+    def centred(txt, size, y):
+        f = ImageFont.truetype(fnt, size); w = d.textlength(txt, font=f); d.text((cx - w / 2, y), txt, font=f, fill=gold)
+    centred('I LOVE', 150, 250)
+    centred('BOKITO', 205, 455)
+    heart(cx, 860, 120, red)
+    for i, xx in enumerate(range(x0 + 70, W - 40, 150)):           # a row of small hearts along the top and bottom
+        heart(xx, 120, 34, red if i % 2 == 0 else gold); heart(xx, H - 120, 34, gold if i % 2 == 0 else red)
+    im.save(path); return path
+
+
+def apply_cover_title():
+    m = bpy.data.materials.get('album_cover_cloth')
+    if not m: return
+    nt = m.node_tree; b = nt.nodes['Principled BSDF']
+    tx = nt.nodes.new('ShaderNodeTexImage'); tx.image = bpy.data.images.load(cover_title(), check_existing=True)
+    uv = nt.nodes.new('ShaderNodeUVMap'); uv.uv_map = 'UVMap'; nt.links.new(uv.outputs[0], tx.inputs[0])
+    mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'
+    mx.inputs['A'].default_value = b.inputs['Base Color'].default_value[:]
+    nt.links.new(tx.outputs['Alpha'], mx.inputs['Factor']); nt.links.new(tx.outputs['Color'], mx.inputs['B'])
+    nt.links.new(mx.outputs['Result'], b.inputs['Base Color'])
+    rf = nt.nodes.new('ShaderNodeMapRange'); rf.inputs['To Min'].default_value = 0.78; rf.inputs['To Max'].default_value = 0.45
+    nt.links.new(tx.outputs['Alpha'], rf.inputs['Value']); nt.links.new(rf.outputs['Result'], b.inputs['Roughness'])
+
+
+def build_home():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    sc = bpy.context.scene
+    import album, effects, bk_cast, apply_face
+    _render_setup(sc); sc.frame_start, sc.frame_end = ALBUM_F
+    H = living_room()
+    album.PW, album.PH = PHOTO_W, PHOTO_W / 1.5
+    A = album.build((0.0, -0.30, H['table_top'] + 0.0005))                    # on the near side of the table, toward her
+    apply_cover_title()                                                       # "I LOVE BOKITO" + hearts (Solo, round 6)
+    A['table'].hide_render = True; A['table'].hide_viewport = True            # the album lies on the room's coffee table
+    for n in ('album_lamp', 'album_fill'):
+        o = bpy.data.objects.get(n)
+        if o: o.data.energy *= 0.6
+    # semi-matte prints: the 0.22-rough glossy coat mirrored the ceiling light over the whole print from above
+    # (milky haze in the top-down takes); a satin print keeps the pictures' blacks
+    for m in bpy.data.materials:
+        if m.use_nodes and m.node_tree.nodes.get('photo') and m.node_tree.nodes.get('Principled BSDF'):
+            b = m.node_tree.nodes['Principled BSDF']
+            b.inputs['Roughness'].default_value = 0.55; b.inputs['Coat Weight'].default_value = 0.0
+            b.inputs['Specular IOR Level'].default_value = 0.25
+    # daylight through the balcony + soft room light (warm lamp)
+    w = bpy.data.worlds.new('home_world'); w.use_nodes = True
+    w.node_tree.nodes['Background'].inputs[0].default_value = (0.75, 0.8, 0.9, 1); w.node_tree.nodes['Background'].inputs[1].default_value = 0.45
+    sc.world = w
+    for nm, loc, e, size in (('home_ceiling', (0.0, -1.0, 2.7), 140, 2.5), ('home_window', (-3.0, -1.5, 1.6), 200, 2.0)):
+        L = bpy.data.lights.new(nm, 'AREA'); L.energy = e; L.size = size; L.color = (1.0, 0.95, 0.88)
+        o = bpy.data.objects.new(nm, L); sc.collection.objects.link(o); o.location = loc
+        o.rotation_euler = (Vector((0, -1.5, 0.4)) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
+    # album timing (Zack D takes): opens by itself in B1 (14.9-15.6, "photos" 15.64 = baby photo); B3: leaf 1 turns
+    # 19.95-20.5, leaf 2 20.55-21.1 -> photo 6 ("huge silverback" 21.26)
+    album.open_cover(F(14.9), F(15.6))
+    album.flip_page(1, F(19.95), F(20.5))
+    album.flip_page(2, F(20.55), F(21.1))
+    pl = A['page_photo_planes']
+    c1 = _plane_center(pl[0], F(16.0)); c6 = _plane_center(pl[5], F(22.0)); cc = A['album_center_closed']; co = A['album_center']
+    # Yvonne
+    c = bk_cast.yvonne(); sc.render.fps = FPS
+    res = seat_on_sofa(c, H)
+    _scipy_shim()
+    try:
+        apply_face.apply(c, PF + 'facecap_json/20261220_163040.json', ALBUM_F[0], src_t0=0.0, src_t1=(F(23.3) - ALBUM_F[0]) / FPS, neutral=(0, 0.4))
+    except Exception as e:
+        print('face capture not applied:', e)
+    try:                                                   # B4 "so did her love": a warm smile grows over 0.6 s and holds
+        c['face'](c['ms'], bk_cast.EXPR['neutral'], frame=F(23.4))
+        c['face'](c['ms'], bk_cast.EXPR['small_smile'], frame=F(23.8))
+        c['face'](c['ms'], bk_cast.EXPR['warm_smile'], frame=F(24.3))
+        c['face'](c['ms'], bk_cast.EXPR['warm_smile'], frame=ALBUM_F[1])
+    except Exception as e:
+        print('face capture not applied:', e)
+    import mocap
+    Pq = mocap.target_fk(res.T, res.M, res.hips)
+    def head_at(t): return Vector(Pq[min(len(Pq) - 1, F(t) - ALBUM_F[0]), res.T.map['Head']]) + Vector((0, 0.03, 0.07))
+    sh = Vector(Pq[F(17.5) - ALBUM_F[0], res.T.map['RightArm']])
+    # B4 hearts: lift off the silverback print and float up toward her face (stop 22 cm short of it)
+    cam_h = c6 + Vector((0.40, 0.05, 0.40))                                    # B4 camera mid-rise (see keys)
+    hs = effects.heart_stream(c6 + Vector((0.0, 0.0, 0.012)), head_at(23.6) + Vector((0, 0, -0.10)), F(22.5), F(23.6),
+                              n=5, size=0.06, gap_frames=4, stop_short=0.22, seed=5)
+    for i, h in enumerate(hs):
+        for fc in list(h.animation_data.action.fcurves):
+            if fc.data_path == 'rotation_euler': h.animation_data.action.fcurves.remove(fc)
+        h.rotation_euler = (cam_h - (c6 + Vector((0, -0.15, 0.25)))).to_track_quat('-Y', 'Z').to_euler()   # face the camera
+    scr = H['screen_c']
+    keys = [
+        # B1 14.7-16.8 top-down creep over the album: it opens by itself, the baby photo ("photos")
+        (14.70, cc + Vector((0.02, -0.06, 0.66)), cc + Vector((0.0, 0.0, 0.0)), 40, 'cut'),
+        (16.80, c1 + Vector((0.03, -0.03, 0.44)), c1, 40, 'eio'),
+        # B2 16.8-18.2 over her right shoulder at the TV playing the home video ("videos"), push
+        (16.80, sh + Vector((0.14, -0.40, 0.12)), scr, 26, 'cut'),     # just behind her right shoulder: shoulder + hair
+        (18.20, sh + Vector((0.13, -0.36, 0.12)), scr, 31, 'eio'),     # lower left of frame, the TV ahead; slow push
+        # B3 18.2-22.4 top-down glide over the pages: baby photo -> pages turn -> silverback ("huge silverback" 21.26)
+        (18.20, c1 + Vector((-0.02, -0.03, 0.46)), c1, 40, 'cut'),
+        (21.40, c6 + Vector((0.0, -0.03, 0.42)), c6, 40, 'eio'),
+        (22.40, c6 + Vector((0.0, -0.025, 0.36)), c6, 40, 'lin'),
+        # B4 22.4-25.3 hearts rise off the silverback photo, rise from the page to her smiling face ("her love" 24.4)
+        # (B4 rise keys follow the hearts: added below)
+        (24.60, head_at(24.6) + Vector((0.08, 0.95, -0.02)), head_at(24.6) + Vector((0, 0, -0.08)), 40, 'eio'),
+        (25.30, head_at(25.3) + Vector((0.07, 0.88, -0.02)), head_at(25.3) + Vector((0, 0, -0.08)), 42, 'lin'),
+    ]
+    # B4: a crane on her left (-X): low at the silverback print (upright for her, seen 3/4), rising beside the
+    # hearts as they float from the print up to her face, ending on her smiling face in 3/4 profile
+    hf = lambda t: head_at(t) + Vector((0, 0, -0.06))
+    u = (c6 - hf(23.6)); u.z = 0; u.normalize()                 # her face -> the print, flat
+    sd = Vector((-u.y, u.x, 0)) if Vector((-u.y, u.x, 0)).x < 0 else Vector((u.y, -u.x, 0))   # her side toward -X (the room)
+    M = c6.lerp(hf(23.3), 0.62)
+    b4 = [(22.40, c6 + sd * 0.28 - u * 0.15 + Vector((0, 0, 0.14)), c6 + Vector((0.0, 0.0, 0.02)), 34, 'cut'),
+          (23.30, M + sd * 1.05 + u * 0.30, M, 28, 'eio')]
+    for h in hs: h.rotation_euler = (sd * 1.05 + u * 0.30).to_track_quat('-Y', 'Z').to_euler()   # face the rising camera
+    i4 = next(i for i, k in enumerate(keys) if k[0] == 24.60)
+    keys[i4:i4 + 2] = b4 + [(24.60, hf(24.6) + u * 0.75 + sd * 0.40, hf(24.6), 40, 'eio'),     # 3/4 front: her smile
+                           (25.30, hf(25.3) + u * 0.68 + sd * 0.36, hf(25.3), 42, 'lin')]
+    cam = cam_build(keys, *ALBUM_F)
+    return dict(sc=sc, A=A, H=H, c=c, res=res, cam=cam, hearts=hs)
 
 
 # ------------------------------------------------------------------ part 2: road + Yvonne driving
@@ -413,7 +709,7 @@ def build_road():
     # face: calm, eyes ahead on the truck; Solo's neutral capture with its natural blinks (clip 163040)
     _scipy_shim()
     try:
-        apply_face.apply(c, PF + 'facecap_json/20261220_163040.json', F(29.2), src_t0=0.0, src_t1=None, neutral=(0, 0.4))
+        apply_face.apply(c, PF + 'facecap_json/20261220_163040.json', ROAD_F[0], src_t0=0.0, src_t1=None, neutral=(0, 0.4))
     except Exception as e:
         print('face capture not applied:', e)
     # camera keys in the CAR's moving frame (car root; car faces +Y). Truck + crate are ahead (+Y).
@@ -423,13 +719,25 @@ def build_road():
     Pq = mocap.target_fk(res.T, res.M, res.hips)
     head_l = S['car'].matrix_world.inverted() @ Vector(Pq[F(30.5) - ROAD_F[0], res.T.map['Head']]) + Vector((0, 0.02, 0.06))   # eyes
     ws_l = S['car'].matrix_world.inverted() @ S['steering_wheel']['center']
+    ci = S['car'].matrix_world.inverted()
+    rear_l = min((ci @ (o.matrix_world @ Vector(cn))).y for o in S['truck_meshes'] if o.type == 'MESH' for cn in o.bound_box)
+    print('ROAD crate_l', tuple(round(v, 2) for v in crate_l), 'truck rear y', round(rear_l, 2), 'head_l', tuple(round(v, 2) for v in head_l), flush=True)
+    # B6 (Solo, round 6): a soft fill inside the car on her face so it reads through the windshield (light hidden from
+    # the camera and from reflections)
+    Lf = bpy.data.lights.new('car_face_fill', 'AREA'); Lf.energy = 14; Lf.size = 0.30; Lf.color = (1.0, 0.96, 0.92)
+    lf = bpy.data.objects.new('car_face_fill', Lf); sc.collection.objects.link(lf)
+    lf.parent = S['car']; lf.matrix_parent_inverse.identity()
+    lf.location = head_l + Vector((0.05, 0.50, 0.02))
+    lf.rotation_euler = (head_l - lf.location).to_track_quat('-Z', 'Y').to_euler()
+    lf.visible_camera = False; lf.visible_glossy = False
     keys = [
-        (25.70, crate_l + Vector((0.0, 0.0, 7.0)), crate_l + Vector((0.0, 0.0, 0.0)), 40),                   # top-down over the crate (matches photo)
-        (27.30, crate_l + Vector((0.6, 2.5, 23.0)), crate_l + Vector((0.0, 3.0, 0.0)), 30),                # crane up: truck + crate on the road ("moved")
-        (28.70, crate_l + Vector((-3.0, -16.0, 9.5)), crate_l + Vector((0.0, 30.0, 0.0)), 30),               # tilt to look down the road ahead ("another zoo, Rotterdam")
-        (29.95, head_l + Vector((0.5, 4.8, 0.55)), head_l + Vector((0.0, 0.0, -0.12)), 32),                 # swing round between truck and car: look back at her ("Yvonne")
-        (31.20, head_l + Vector((0.1, 2.2, 0.12)), head_l, 50),
-        (31.35, head_l + Vector((0.098, 2.15, 0.118)), head_l, 50, 'lin'),                                  # keeps creeping through the dissolve                  # push in through the windshield on her face
+        # B5 25.3-29.5 top-down aerial over the road: the truck with Bokito's crate drives on ("moved" 27.2), drop toward it
+        # (Solo, round 6: from behind the truck, a little above, looking down slightly - not top-down)
+        (25.30, Vector((crate_l.x + 0.9, rear_l - 7.5, crate_l.z + 2.4)), crate_l + Vector((0.0, 2.0, 0.0)), 35, 'cut'),
+        (29.47, Vector((crate_l.x + 0.4, rear_l - 5.5, crate_l.z + 2.0)), crate_l + Vector((0.0, 2.0, 0.2)), 35, 'eio'),
+        # B6 29.5-31.4 through her windshield: Yvonne driving behind the truck, push in ("Yvonne followed" 29.9)
+        (29.50, head_l + Vector((0.16, 3.3, 0.30)), head_l + Vector((0.0, 0.0, -0.08)), 40, 'cut'),
+        (31.40, head_l + Vector((0.08, 2.0, 0.10)), head_l, 50, 'eo'),
     ]
     _drive(S, *ROAD_F)
     car = S['car']
@@ -445,18 +753,19 @@ def _car_mat(car, t):
 
 
 # ------------------------------------------------------------------ stills / frames / scan
-STILLS_ALBUM = [(14.5, 'closed_album'), (15.2, 'album_opening'), (15.9, 'photos_baby'), (16.85, 'page_turning'),
-                (17.4, 'videos_spread2'), (19.6, 'tiny_baby'), (20.3, 'page2_turning'), (21.5, 'huge_silverback'),
-                (23.4, 'gorilla_grew'), (24.45, 'her_love_hearts'), (25.85, 'photo_fills_frame')]
-STILLS_ROAD = [(25.75, 'road_topdown_crate'), (27.3, 'truck_moved'), (28.6, 'road_ahead_rotterdam'),
-               (29.95, 'yvonne_followed'), (31.2, 'windshield_face')]
+STILLS_ALBUM = [(14.8, 'B1_cover_i_love_bokito'), (15.9, 'B1_album_opens_baby_photo'), (17.3, 'B2_home_video_on_tv'), (21.5, 'B3_pages_to_silverback'),
+                (24.4, 'B4_hearts_her_smile')]
+STILLS_ROAD = [(27.4, 'B5_truck_from_behind'), (30.9, 'B6_windshield_face_lit')]
 
 
 def render_stills(which=None):
     os.makedirs(STILLS, exist_ok=True); os.makedirs(WIP, exist_ok=True)
     from PIL import Image
-    for part, lst, build in (('album', STILLS_ALBUM, build_album), ('road', STILLS_ROAD, build_road)):
+    for part, lst, build in (('album', STILLS_ALBUM, build_home), ('road', STILLS_ROAD, build_road)):
         todo = [(t, w) for t, w in lst if not which or w in which or part in which]
+        if os.environ.get('SEGB_TIMES'):      # quick checks: SEGB_TIMES=part:t1,t2
+            pt, ts = os.environ['SEGB_TIMES'].split(':')
+            todo = [(float(x), 'check') for x in ts.split(',')] if pt == part else []
         if not todo: continue
         B = build(); sc = B['sc']
         draft = os.environ.get('SEGB_DRAFT')
@@ -478,12 +787,15 @@ def render_frames(f0, f1, out=None):
     from PIL import Image
     out = out or PF + 'frames/B'
     tmp = out + '/_parts'; os.makedirs(tmp, exist_ok=True)
-    for part, (a, b), build in (('album', ALBUM_F, build_album), ('road', ROAD_F, build_road)):
+    for part, (a, b), build in (('album', ALBUM_F, build_home), ('road', ROAD_F, build_road)):
         lo, hi = max(f0, a), min(f1, b)
         if lo > hi: continue
         todo = [f for f in range(lo, hi + 1) if not os.path.exists(f'{out}/{f:05d}.png')]
         if not todo: continue
         B = build(); sc = B['sc']
+        if os.environ.get('RES'):                  # preview (RENDER.md PREVIEW): RES=960x540 SAMPLES=12
+            sc.render.resolution_x, sc.render.resolution_y = map(int, os.environ['RES'].split('x'))
+        if os.environ.get('SAMPLES'): sc.cycles.samples = int(os.environ['SAMPLES'])
         for f in todo:
             p = f'{tmp}/{part}_{f:05d}.png'
             if not os.path.exists(p):
@@ -506,21 +818,31 @@ def scan():
     from mathutils.bvhtree import BVHTree
     rows = []
     # album: camera never inside a mesh / closer than 1 cm to a page; hearts never through a page or the camera
-    B = build_album(); sc = B['sc']; cam = B['cam']
-    meshes = [o for o in sc.objects if o.type == 'MESH' and not o.name.startswith('fx_heart')]
+    B = build_home(); sc = B['sc']; cam = B['cam']
+    meshes = [o for o in sc.objects if o.type == 'MESH' and not o.name.startswith('fx_heart') and not o.hide_render and len(o.data.polygons)]
     worst_cam, worst_heart = 9.0, 9.0
     for f in range(ALBUM_F[0], ALBUM_F[1] + 1, 2):
         sc.frame_set(f); dg = bpy.context.evaluated_depsgraph_get(); cp = cam.matrix_world.translation
         for o in meshes:
             if (o.matrix_world.translation - cp).length > 2.5 and 'table' not in o.name: continue
-            tr = BVHTree.FromObject(o, dg); mi = o.matrix_world.inverted()
+            try: tr = BVHTree.FromObject(o, dg)
+            except SystemError: continue
+            mi = o.matrix_world.inverted()
             loc, n, i, d = tr.find_nearest(mi @ cp)
             if loc is not None: worst_cam = min(worst_cam, (o.matrix_world @ loc - cp).length)
         for h in B['hearts']:
             if h.matrix_world.to_scale().x < 1e-3: continue
             worst_heart = min(worst_heart, (h.matrix_world.translation - cp).length)
     rows.append(('album camera: nearest mesh (m)', round(worst_cam, 4), 'OK' if worst_cam > 0.01 else 'FAIL'))
+    import bk_motion_scan
+    probs = bk_motion_scan.scan(*ALBUM_F)
+    rows.append(('motion scan B1-B4 (POP/SHAKE/FREEZE)', len(probs), 'OK' if not probs else 'CHECK'))
     rows.append(('album camera: nearest heart (m)', round(worst_heart, 4), 'OK' if worst_heart > 0.05 else 'FAIL'))
+    H = B['H']
+    obst = [o for o in H['sofa'] + [H['table']] + [o for o in H['objs'] if o.name in ('Object_4', 'Object_5')] if o.type == 'MESH']
+    rep = mocap.check(B['c']['arm'], B['res'], obstacles=obst, every=3, verbose=False)
+    for k, v in (rep.items() if isinstance(rep, dict) else []):
+        rows.append(('yvonne (sofa) ' + str(k), str(v)[:80], ''))
     # road: Yvonne checks + body vs car + camera vs meshes
     B = build_road(); sc = B['sc']; c = B['c']; res = B['res']; cam = B['cam']; S = B['S']
     rep = mocap.check(c['arm'], res, obstacles=[o for o in S['car_meshes'] if o.type == 'MESH'], every=3, verbose=False)
@@ -535,6 +857,9 @@ def scan():
             loc, n, i, d = tr.find_nearest(mi @ cp)
             if loc is not None: worst = min(worst, (o.matrix_world @ loc - cp).length)
     rows.append(('road camera: nearest vehicle mesh (m)', round(worst, 3), 'OK' if worst > 0.05 else 'FAIL'))
+    import bk_motion_scan
+    probs = bk_motion_scan.scan(*ROAD_F)
+    rows.append(('motion scan B5-B6 (POP/SHAKE/FREEZE)', len(probs), 'OK' if not probs else 'CHECK'))
     print('\nSCAN segB'); [print(f'  {a:42s} {b!s:>12s} {c_}') for a, b, c_ in rows]
 
 
@@ -545,4 +870,8 @@ if __name__ == '__main__':
     if mode == 'stills': render_stills(args[1].split(',') if len(args) > 1 and args[1] != 'hq' else None)
     elif mode == 'frames': render_frames(int(args[1]), int(args[2]), args[3] if len(args) > 3 else None)
     elif mode == 'scan': scan()
+    elif mode == 'scan_home':
+        import mocap; B = build_home(); H = B['H']
+        obst = [o for o in H['sofa'] + [H['table']] + [o for o in H['objs'] if o.name in ('Object_4', 'Object_5')] if o.type == 'MESH']
+        print('HOMECHECK', mocap.check(B['c']['arm'], B['res'], obstacles=obst, every=3, verbose=False)['self'], flush=True)
     sys.stdout.flush(); os._exit(0)

@@ -61,7 +61,7 @@ TW = dict(enclosure=W('enclosure'), husband=W('husband'), visit=W('visit'), pres
 
 # ---------------------------------------------------------------- staging (world metres; set built at the origin)
 HEAD_YV = 180.0                         # Yvonne faces the glass (+Y)
-HUSB_AT, HUSB_HEAD = (-1.10, -10.74), 166.0     # husband on her left, turned a little toward Bokito
+HUSB_AT, HUSB_HEAD = (-0.60, -10.68), 160.0     # round 6: close on her left like a couple (shoulders ~30 cm apart), turned a little to her
 KEEP_FROM, KEEP_HEAD = (3.02, -13.31), 226.0   # keeper walks up the visitor path from behind her right shoulder, stops ~(1.15, -11.5)
 
 
@@ -117,6 +117,15 @@ def shirt_tone(c):
             b.inputs['Sheen Weight'].default_value = 0.3
 
 
+def brighter_day(sc, sun):
+    """round 6 (Solo): brighter, clearer zoo daylight, faces and Bokito read, no murky shade. More sky fill in the
+    shade, a little more sun, half a stop up; the set file itself is shared with D, so this stays in seg C"""
+    sun.data.energy = float(os.environ.get('SEGC_SUN', 5.0))
+    bg = sc.world.node_tree.nodes['Background']; bg.inputs['Strength'].default_value = float(os.environ.get('SEGC_SKY', 0.45))
+    sc.view_settings.exposure = float(os.environ.get('SEGC_EXPO', 0.45))
+    sc.view_settings.look = 'AgX - Base Contrast'
+
+
 def build(quick=False, motion_only=False):
     """the whole segment: set, cast, motion, faces, effects, camera. Returns dict X."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -124,6 +133,7 @@ def build(quick=False, motion_only=False):
     import zoo_rotterdam as Z, zoo_kit as K
     t0 = time.time()
     S = Z.build((0.0, 0.0, 0.0), dense_grass=not quick); sun = Z.look(sc)
+    brighter_day(sc, sun)                                             # round 6: brighter, clearer zoo daylight
     K.render_settings(sc, samples=64)
     glass_look()
     print('SET built %.0f s' % (time.time() - t0), flush=True)
@@ -318,7 +328,10 @@ def _yv_pose(X, legacy=False, hip_shift=None):
         place_rig(Y['arm'], (vs.x, vs.y), HEAD_YV)
         rt = mocap.apply(Y['arm'], sq, start_frame=F(t_k), at=None, heading=None, plant_feet=False)
         w = env(fr, [(t_k, 0), (t_k + 0.45, 1), (47.75, 1), (48.25, 0)])     # back to idle before the clip's own wide hand-down
-        M = overlay_upper(T, M, mirror_pose(T, rt.M), F(t_k) - A0, w)
+        # round 6: her husband now stands close on her left, so the clip's left arm (which swung out wide to her
+        # left) stays out of the overlay; her left hand comes up to her chin instead (thinking, elbow down in front)
+        M = overlay_upper(T, M, mirror_pose(T, rt.M), F(t_k) - A0, w, skip=set(sub_of(T, 'LeftArm')))
+        M = chin_hand(T, M, hips, fr)
     # chest turns toward the keeper while he talks (the neck and head do the rest, by constraint)
     yaw = np.radians(env(fr, [(56.5, 0), (57.25, -24), (60.45, -24), (61.15, 0)]))       # C12 turns to the keeper, C13 back to the glass
     M = rotate_sub(T, M, hips, 'Spine1', rot_z(yaw * 0.5)); M = rotate_sub(T, M, hips, 'Spine2', rot_z(yaw * 0.5))
@@ -410,7 +423,7 @@ def lock_end(Mn, hn, Mo, ho, fr, t0=60.70, t1=61.30):
     return M, h
 
 
-def overlay_upper(T, M, Mov, k0, w):
+def overlay_upper(T, M, Mov, k0, w, skip=()):
     """blend another clip's upper body (Mov, starting at frame index k0 of M) over M with weights w[F]; the overlay is
     turned about Z each frame so its hips face the same way as M's (legs and hips stay M's)"""
     import mocap
@@ -423,9 +436,32 @@ def overlay_upper(T, M, Mov, k0, w):
     full[k0:k1] = np.einsum('fij,fbjk->fbik', Rz, Mov[:L])
     out = M.copy()
     for i in upper_body(T):
+        if i in skip: continue
         if any(k in T.bnames[i] for k in ('Finger', 'Thumb', 'Index', 'Middle', 'Ring', 'Pinky')): continue
         out[:, i] = mocap.slerp_mats(M[:, i], full[:, i], w)
     return out
+
+
+def chin_hand(T, M, hips, fr, t0=45.45, t1=48.15):
+    """C7 (dream): her left hand rises to her chin, fingers curled at the jaw, elbow down in front of her chest; eased
+    in and out by slerping the arm's world rotations (arm, forearm, hand and fingers) toward the IK pose"""
+    import mocap
+    wk = env(fr, [(t0, 0), (t0 + 0.6, 1), (t1 - 0.55, 1), (t1, 0)])
+    on = np.nonzero(wk > 1e-4)[0]
+    if not len(on): return M
+    P = mocap.target_fk(T, M, hips); ihd, ia, ih = T.map['Head'], T.map['LeftArm'], T.map['LeftHand']
+    fw = np.array([0.0, 1.0, 0.0]); lf = np.array([-1.0, 0.0, 0.0]); up = np.array([0.0, 0.0, 1.0])
+    chin = P[:, ihd] + fw * 0.085 - up * 0.075 + lf * 0.01
+    wrist = chin + fw * 0.085 - up * 0.095 + lf * 0.045        # wrist out in front of her collarbone (hand clear of her chest)
+    pole = P[:, ia] + fw * 0.40 - up * 0.35 + lf * 0.14
+    Mi = arm_ik_pole(T, M, hips, 'Left', wrist, pole, P)
+    Pi = mocap.target_fk(T, Mi, hips); im = T.map['LeftHandMiddle1']
+    d0 = Pi[:, im] - Pi[:, ih]; d1 = chin + lf * 0.02 - Pi[:, ih]
+    Mi = rotate_sub(T, Mi, hips, 'LeftHand', mocap.swing(d0, d1))
+    Mo = M.copy()
+    for i in sub_of(T, 'LeftArm'): Mo[:, i] = mocap.slerp_mats(M[:, i], Mi[:, i], wk)
+    print('CHIN hand: wrist-to-chin %.3f m at %.2f s' % (float(np.linalg.norm(Pi[on[len(on)//2], ih] - chin[on[len(on)//2]])), (fr[on[len(on)//2]] - 1) / FPS), flush=True)
+    return Mo
 
 
 def ik_blend(T, M, hips, side, tgt, P, w):
@@ -1035,12 +1071,12 @@ TAKES = [
     ('C9', 50.4, 52.3, 'ZOOM', 16,      # macro on her big grin, white teeth (51.7): pull back
      [(50.4, (-0.22, -10.08, 1.50), (-0.04, -10.53, 1.48), 50), (52.3, (-0.34, -9.86, 1.52), (-0.04, -10.53, 1.48), 46)]),
     ('C10', 52.3, 54.7, 'WHIP', 0,      # Bokito: brow drops, glare, one chest beat on 'challenge': low angle push
-     [(52.3, (-0.52, -10.70, 0.98), (0.00, -9.80, 1.50), 28), (54.7, (-0.40, -10.50, 1.10), (0.00, -9.75, 1.58), 30)]),
+     [(52.3, (-0.30, -11.10, 1.50), (-0.05, -9.40, 1.55), 30), (54.7, (-0.30, -10.95, 1.52), (-0.05, -9.40, 1.58), 32)]),   # round 6: push in between the couple's shoulders (he stands close on her left now)
     ('C11', 54.7, 57.6, 'IN', 0, None), # keeper walks up and waves her back: track with the keeper (keys from his walk)
     ('C12', 57.6, 60.5, 'ZOOM', 0, None),  # keeper points at her hand, then her eyes: tilt hand -> eyes (keys from his spot)
     ('C13', 60.5, 62.4, 'WHIP', 0,      # she turns back to the glass and smiles, keeper shakes his head: arc round her
-     [(60.5, (-0.58, -10.78, 1.62), (0.05, -10.53, 1.55), 30), (61.45, (-0.50, -10.42, 1.62), (0.05, -10.53, 1.56), 30),
-      (62.4, (-0.34, -10.29, 1.62), (0.05, -10.52, 1.57), 30)]),
+     [(60.5, (0.64, -10.84, 1.62), (-0.06, -10.53, 1.55), 30), (61.45, (0.56, -10.48, 1.63), (-0.06, -10.53, 1.56), 30),
+      (62.4, (0.42, -10.33, 1.64), (-0.06, -10.52, 1.57), 30)]),   # round 6: arc on her right (her husband is close on her left, in the background)
 ]
 CUTS = [tk[1] for tk in TAKES[1:]]
 
@@ -1415,7 +1451,7 @@ def render_take_still(X, name, t, samples=16, pct=50):
     from PIL import Image
     sc = X['sc']; sc.cycles.samples = samples; sc.render.resolution_percentage = pct
     tk = next(k for k in TAKES if k[0] == name)
-    nm = 'segC_%s_%05.2fs' % (name, t); pth = STILLS + nm + '.png'; t0 = time.time()
+    nm = 'segC_%s_%05.2fs%s' % (name, t, os.environ.get('STILL_TAG', '')); pth = STILLS + nm + '.png'; t0 = time.time()
     render_frame(X, F(t), pth, tk)
     Image.open(pth).convert('RGB').save(WIP + nm + '.jpg', quality=90)
     print('STILL', nm, 'frame', F(t), '%.0f s' % (time.time() - t0), flush=True)
