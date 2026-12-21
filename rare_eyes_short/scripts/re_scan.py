@@ -108,9 +108,22 @@ for f in range(1, LAST + 1, EVERY):
     tr = BVHTree.FromPolygons([Vector(v) for v in V_], keepP)
     ls = np.array(rea.matrix_world @ rea.pose.bones['LeftArm'].head); rs = np.array(rea.matrix_world @ rea.pose.bones['RightArm'].head)
     for side, m, sh in (('left', LARM, ls), ('right', RARM, rs)):
-        pts = V_[m & (np.linalg.norm(V_ - sh, axis=1) > 0.07)]
-        b = inside(tr, pts[::2], 0.003)
-        if b: flag(f, f'her {side} arm {len(b)} pts inside her body (max {max(b) * 1000:.0f} mm)', 'self_intersection')
+        far = m & (np.linalg.norm(V_ - sh, axis=1) > 0.09)
+        armP = [p for p in P if all(far[i] for i in p)]
+        if not armP: continue
+        # depth of her arm/hand skin inside the rest of her body; touching (hands resting on thighs) is fine
+        idx = np.where(far)[0][::2]; worst, wp = 0.0, None
+        for i in idx:
+            loc, nrm, _, _ = tr.find_nearest(Vector(V_[i]), 0.06)
+            if loc is None: continue
+            dd = -(Vector(V_[i]) - loc).dot(nrm)
+            if dd > worst: worst, wp = dd, V_[i]
+        if worst > 0.003:
+            from bpy_extras.object_utils import world_to_camera_view as w2c
+            c = w2c(sc, sc.camera, Vector(wp)); dist = (Vector(wp) - sc.camera.matrix_world.translation).length
+            seen = 0 < c.x < 1 and 0 < c.y < 1 and c.z > 0 and dist < 3.0
+            flag(f, f'her {side} arm {worst * 1000:.0f} mm inside her body' + ('' if seen else ' (off screen or far)'),
+                 'self_intersection' if seen else 'self_intersection_unseen')
     if FLAT0 <= f <= FLAT1:
         hp = V_[LHAND]; d = [tr.find_nearest(Vector(p))[3] for p in hp[::3]]
         g = min(d); palm_gap.append(g)
@@ -122,9 +135,13 @@ for f in range(1, LAST + 1, EVERY):
         if n[0] is not None and n[3] < 0.04: flag(f, f'camera inside/too close {nm} ({n[3] * 100:.1f} cm)', 'camera_inside')
     if cl.z < 0.15: flag(f, 'camera at/under the ground', 'camera_inside')
     for nm, arm, ms in people:
-        M = arm.matrix_world @ arm.pose.bones[HEADB[nm]].matrix
-        side = M.to_3x3().col[0].normalized()
-        tilt = abs(math.degrees(math.asin(max(-1, min(1, side.z)))))
+        EYEB = {'Amber': ('CC_Base_R_Eye', 'CC_Base_L_Eye'), 'Six': ('CC_Base_R_Eye', 'CC_Base_L_Eye'),
+                'Grey': ('eye.R', 'eye.L'), 'Reach': ('eye.R', 'eye.L')}.get(nm)
+        if EYEB:
+            e = (arm.matrix_world @ arm.pose.bones[EYEB[1]].head) - (arm.matrix_world @ arm.pose.bones[EYEB[0]].head)
+        else:
+            e = (arm.matrix_world @ arm.pose.bones[HEADB[nm]].matrix).to_3x3().col[0]
+        tilt = abs(math.degrees(math.asin(max(-1, min(1, e.normalized().z)))))
         if tilt > 12 and not (nm == 'Reach' and S.T(S.REACH) <= f <= S.T(S.AN['palm'][1] + 0.6)):
             flag(f, f'{nm} head tilted {tilt:.0f} deg', 'posture')
         trk[nm].append(np.array(arm.matrix_world @ arm.pose.bones[HEADB[nm]].head))

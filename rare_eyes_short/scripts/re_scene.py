@@ -9,7 +9,7 @@ anew"), left to right:
   SUB  the young man with his phone: taps Subscribe on Solo's channel page   "subscribed ... one in four million"
   REA  the blonde woman: lifts her left arm up and over and reaches back for her left shoulder (CMU 114_10 stretch)
                                                          "touch your left shoulder with your left palm ... extremely rare" """
-import bpy, sys, os, math, json
+import bpy, os, sys, os, math, json
 from mathutils import Vector, Matrix
 REPO = '/home/user/My-videos/'
 sys.path[:0] = [REPO + 'rare_eyes_short/scripts', REPO + 'hazel_eyes_short/scripts', REPO + 'six_million_short/scripts',
@@ -212,7 +212,7 @@ def reacher():
     res = mocap.apply(rig, seq, start_frame=1, at=REA, heading=0.0)
     _ground(rig, res, rb=True)
     bl = body[0] if isinstance(body, list) else body
-    flat_palm(rig, bl, REACH + 0.70, REACH + 1.00, down - 0.40, down)
+    flat_palm(rig, bl, REACH + 0.50, REACH + 1.00, down - 0.40, down + 0.20)
     h = 0.085; r0 = REACH + 0.3; r1 = AN['palm'][1]
     b = [(0.0, 0.0), (2.2 - h, 0.0), (2.2, 1.0), (2.2 + h, 0.0), (7.9 - h, 0.0), (7.9, 1.0), (7.9 + h, 0.0),
          (13.1 - h, 0.0), (13.1, 1.0), (13.1 + h, 0.0)]
@@ -249,6 +249,7 @@ def flat_palm(arm, body, t0, t1, t2, t3, side='Left', thick=0.013, fdir_w=(0.55,
     top of the CMU reach, the body stays as captured."""
     import numpy as np
     from mathutils import Quaternion, Matrix as M_
+    from mathutils.bvhtree import BVHTree
     sc = bpy.context.scene; W = arm.matrix_world; Wi = W.inverted(); W3 = W.to_3x3()
     pb = arm.pose.bones; ua, fa, hb = pb[side + 'Arm'], pb[side + 'ForeArm'], pb[side + 'Hand']
     fingers = [b for b in pb if b.name.startswith(side + 'Hand') and b.name != side + 'Hand' and 'Thumb' not in b.name]
@@ -260,6 +261,9 @@ def flat_palm(arm, body, t0, t1, t2, t3, side='Left', thick=0.013, fdir_w=(0.55,
     names = [dom(v) for v in body.data.vertices]
     keep = np.array([not (n.startswith(side) and any(k in n for k in ('Arm', 'Hand', 'Finger', 'Thumb'))) for n in names])
     handv = np.array([n.startswith(side + 'Hand') for n in names])
+    armish = np.array([any(k in n for k in ('Arm', 'Hand', 'Finger', 'Thumb')) and 'Shoulder' not in n for n in names])
+    bodyonly = ~armish
+    larm = np.where(armish & np.array([n.startswith(side) for n in names]))[0]
     for b in [ua, fa, hb] + fingers: b.rotation_mode = 'QUATERNION'
     def key(b, f):
         b.keyframe_insert('rotation_quaternion', frame=f)
@@ -277,6 +281,11 @@ def flat_palm(arm, body, t0, t1, t2, t3, side='Left', thick=0.013, fdir_w=(0.55,
     cand = keep & (np.abs(rco[:, 0] - tgt.x) < 0.02) & (np.abs(rco[:, 1] - tgt.y) < 0.03) & (rco[:, 2] > tgt.z - 0.05) & (rco[:, 2] < tgt.z + 0.07)
     k_ = np.argmax(np.where(cand, rco[:, 2], -9)); P_REST = Vector(rco[k_]); N_REST = Vector(rnr[cand & (np.linalg.norm(rco - rco[k_], axis=1) < 0.03)].mean(0)).normalized()
     print('SHOULDER SPOT rest', tuple(round(x, 3) for x in P_REST), 'normal', tuple(round(x, 2) for x in N_REST), flush=True)
+    def clav_wrist(f):
+        sc.frame_set(f); bpy.context.view_layer.update()
+        Mc = pb[side + 'Shoulder'].matrix @ arm.data.bones[side + 'Shoulder'].matrix_local.inverted()
+        return Mc.inverted() @ hb.head
+    S0_loc, S3_loc = clav_wrist(T(t0)), clav_wrist(T(t3))
     for f in range(T(t0), T(t3) + 1):
         t = F_(f)
         w = 1.0 if t1 <= t <= t2 else (max(0.0, (t - t0) / (t1 - t0)) if t < t1 else max(0.0, (t3 - t) / (t3 - t2)))
@@ -296,11 +305,89 @@ def flat_palm(arm, body, t0, t1, t2, t3, side='Left', thick=0.013, fdir_w=(0.55,
         q1 = cur_pn.rotation_difference(-n)
         fd1 = (q1 @ cur_fd); fd1 = (fd1 - n * fd1.dot(n)).normalized()
         q2 = fd1.rotation_difference(fd)
-        qh = Quaternion().slerp(q2 @ q1, w)
+        wr_ = min(1.0, w / 0.55); wr_ = wr_ * wr_ * (3 - 2 * wr_)
+        qh = Quaternion().slerp(q2 @ q1, wr_)      # turned flat before the last drop onto the shoulder
         c_off = (mid.head - hb.head) * 0.45                                   # wrist -> palm centre, now
         wt = p + n * thick - (qh @ c_off) if w > 0 else hb.head.copy()
-        wt = hb.head.lerp(wt, w)
-        # 4. two-bone IK: shoulder S, elbow E, wrist Wr -> wt; the elbow stays in the plane of S, wt and its old place
+        if w < 0.999:                       # in and out along an arc over her hair, from/to the wrist's clean place
+            base = Mc @ (S0_loc if t < t1 else S3_loc); above = wt + n * 0.10
+            wt = base.lerp(above, min(1.0, w / 0.55)) if w < 0.55 else above.lerp(wt, (w - 0.55) / 0.45)
+        def solve(wt, qh):
+            # 4. two-bone IK: shoulder S, elbow E, wrist Wr -> wt; the elbow stays in the plane of S, wt and its old place
+            S_, E_, Wr = ua.head.copy(), fa.head.copy(), hb.head.copy()
+            a, b_ = (E_ - S_).length, (Wr - E_).length
+            dv = wt - S_; dl = min(max(dv.length, abs(a - b_) + 1e-4), a + b_ - 1e-4); dn = dv.normalized()
+            x = (a * a - b_ * b_ + dl * dl) / (2 * dl); h = math.sqrt(max(a * a - x * x, 0.0))
+            pole = (E_ - S_) - dn * (E_ - S_).dot(dn); pole = pole.normalized() if pole.length > 1e-6 else Vector((0, 0, 1))
+            E2 = S_ + dn * x + pole * h
+            rot_about(ua, S_, (E_ - S_).rotation_difference(E2 - S_))
+            E_n, W_n = fa.head.copy(), hb.head.copy()
+            rot_about(fa, E_n, (W_n - E_n).rotation_difference((S_ + dn * dl) - E_n))
+            # 5. the hand: keep the target turn in the world (undo what the arm moves did to it, then apply qh)
+            Hn = hb.matrix.to_3x3()
+            qfix = (qh.to_matrix() @ H @ Hn.inverted()).to_quaternion()
+            rot_about(hb, hb.head.copy(), qfix)
+            return dv, dl
+        dv, dl = solve(wt, qh)
+        # 6. fingers straight and flat in the palm's plane (the curl taken out, joint by joint, proximal first)
+        pn_now = palm_n()
+        for b in sorted(fingers, key=lambda b: b.name[-1]):
+            dcur = (b.tail - b.head).normalized()
+            if b.name.endswith('1'): dt = (dcur - pn_now * dcur.dot(pn_now)).normalized()
+            else: dt = (b.parent.tail - b.parent.head).normalized()
+            rot_about(b, b.head.copy(), Quaternion().slerp(dcur.rotation_difference(dt), w))
+        # 7. nothing of her left hand or forearm inside the rest of her (her arms left out of the body here):
+        #    on the hold the heel is tilted up about the palm's centre (max 25 deg), on the way in/out the wrist is
+        #    pushed out along the surface it went into
+        tilt_deg = 0.0
+        for it in range(8):
+            dg_ = bpy.context.evaluated_depsgraph_get(); e = body.evaluated_get(dg_); me = e.to_mesh()
+            Ve = [Wi @ e.matrix_world @ v.co for v in me.vertices]
+            tr_ = BVHTree.FromPolygons(Ve, [tuple(pp.vertices) for pp in me.polygons if all(bodyonly[i] for i in pp.vertices)])
+            e.to_mesh_clear(); sh_ = ua.head.copy()
+            worst, wm = 0.0, None
+            for i in larm:
+                if (Ve[i] - sh_).length < 0.09: continue
+                loc, nrm, _, _ = tr_.find_nearest(Ve[i], 0.08)
+                if loc is None: continue
+                dd = -(Ve[i] - loc).dot(nrm)
+                if dd > worst: worst, wm = dd, nrm.normalized()
+            if worst < 0.0015 or w < 0.99: break    # in/out: the arc path handles it (pushes flipped the elbow)
+            if tilt_deg < 25:
+                cd = (qh @ c_off); ax = n.cross(cd).normalized()
+                ang = min(math.asin(min(1.0, (worst + 0.002) / max(cd.length, 1e-3))), math.radians(25 - tilt_deg))
+                qt = Quaternion(ax, ang)
+                if (qt @ cd).dot(n) > cd.dot(n): qt = Quaternion(ax, -ang)
+                tilt_deg += math.degrees(ang); qh = qt @ qh
+                wt = p + n * thick - (qh @ c_off)
+            else:
+                wt = wt + wm * (worst + 0.003)
+            dv, dl = solve(wt, qh)
+        if worst > 0.0015: log.append((f, 'inside mm', round(worst * 1000, 1), 'tilt', round(tilt_deg)))
+        for b in [ua, fa, hb] + fingers: key(b, f)
+        if w > 0.99 and (f - T(t1)) % 6 == 0:
+            e = body.evaluated_get(bpy.context.evaluated_depsgraph_get()); me = e.to_mesh()
+            hv = np.array([list(Wi @ e.matrix_world @ v.co) for v in me.vertices])[handv]; e.to_mesh_clear()
+            near = hv[np.linalg.norm(hv - np.array(p), axis=1) < 0.08]
+            fdir = (fa.tail - fa.head).normalized(); hdir = (mid.head - hb.head).normalized()
+            wrist = math.degrees(fdir.angle(hdir))
+            log.append((f, round(float(((near - np.array(p)) @ np.array(n)).min()) * 1000, 1) if len(near) else None, round(wrist), round(dv.length - dl, 3)))
+    # 8. check again on the keyed result, frame by frame; where any of her hand/forearm is still inside, push the
+    #    wrist out along that surface (hand keeps its turn) and key again
+    def measure():
+        dg_ = bpy.context.evaluated_depsgraph_get(); e = body.evaluated_get(dg_); me = e.to_mesh()
+        Ve = [Wi @ e.matrix_world @ v.co for v in me.vertices]
+        tr_ = BVHTree.FromPolygons(Ve, [tuple(pp.vertices) for pp in me.polygons if all(bodyonly[i] for i in pp.vertices)])
+        e.to_mesh_clear(); sh_ = ua.head.copy(); worst, wm = 0.0, None
+        for i in larm:
+            if (Ve[i] - sh_).length < 0.09: continue
+            loc, nrm, _, _ = tr_.find_nearest(Ve[i], 0.08)
+            if loc is None: continue
+            dd = -(Ve[i] - loc).dot(nrm)
+            if dd > worst: worst, wm = dd, nrm.normalized()
+        return worst, wm
+    def ik2(wt):
+        Hk = hb.matrix.to_3x3().copy()
         S_, E_, Wr = ua.head.copy(), fa.head.copy(), hb.head.copy()
         a, b_ = (E_ - S_).length, (Wr - E_).length
         dv = wt - S_; dl = min(max(dv.length, abs(a - b_) + 1e-4), a + b_ - 1e-4); dn = dv.normalized()
@@ -310,23 +397,20 @@ def flat_palm(arm, body, t0, t1, t2, t3, side='Left', thick=0.013, fdir_w=(0.55,
         rot_about(ua, S_, (E_ - S_).rotation_difference(E2 - S_))
         E_n, W_n = fa.head.copy(), hb.head.copy()
         rot_about(fa, E_n, (W_n - E_n).rotation_difference((S_ + dn * dl) - E_n))
-        # 5. the hand: keep the target turn in the world (undo what the arm moves did to it, then apply qh)
-        Hn = hb.matrix.to_3x3()
-        qfix = (qh.to_matrix() @ H @ Hn.inverted()).to_quaternion()
-        rot_about(hb, hb.head.copy(), qfix)
-        # 6. fingers straight and flat in the palm's plane (the curl taken out, joint by joint, proximal first)
-        pn_now = palm_n()
-        for b in sorted(fingers, key=lambda b: b.name[-1]):
-            dcur = (b.tail - b.head).normalized()
-            if b.name.endswith('1'): dt = (dcur - pn_now * dcur.dot(pn_now)).normalized()
-            else: dt = (b.parent.tail - b.parent.head).normalized()
-            rot_about(b, b.head.copy(), Quaternion().slerp(dcur.rotation_difference(dt), w))
-        for b in [ua, fa, hb] + fingers: key(b, f)
-        if w > 0.99 and (f - T(t1)) % 6 == 0:
-            e = body.evaluated_get(bpy.context.evaluated_depsgraph_get()); me = e.to_mesh()
-            hv = np.array([list(Wi @ e.matrix_world @ v.co) for v in me.vertices])[handv]; e.to_mesh_clear()
-            near = hv[np.linalg.norm(hv - np.array(p), axis=1) < 0.08]
-            fdir = (fa.tail - fa.head).normalized(); hdir = (mid.head - hb.head).normalized()
-            wrist = math.degrees(fdir.angle(hdir))
-            log.append((f, round(float(((near - np.array(p)) @ np.array(n)).min()) * 1000, 1) if len(near) else None, round(wrist), round(dv.length - dl, 3)))
+        rot_about(hb, hb.head.copy(), (Hk @ hb.matrix.to_3x3().inverted()).to_quaternion())
+    for sweep in range(int(os.environ.get('PALM_SWEEPS', '0'))):   # off: on hair cards the inside test is noisy
+        bad = []
+        for f in range(T(t0) - 2, T(t3) + 3):
+            sc.frame_set(f); bpy.context.view_layer.update()
+            worst, wm = measure()
+            if worst < 0.002: continue
+            bad.append((f, round(worst * 1000, 1)))
+            for b in [ua, fa, hb]: b.rotation_mode = 'QUATERNION'
+            for it in range(8):
+                ik2(hb.head + wm * (worst + 0.003))
+                worst, wm = measure()
+                if worst < 0.0015: break
+            for b in [ua, fa, hb]: key(b, f)
+        print('FLAT PALM re-check sweep', sweep, 'fixed frames', bad, flush=True)
+        if not bad: break
     print('FLAT PALM (frame, lowest hand skin above shoulder mm, wrist bend deg, unreached m):', log, flush=True)

@@ -5,7 +5,7 @@
 2. loops: claims the next free chunk in /mnt/project-files/rare_eyes_short/claims (mkdir = claim), renders it into
    /mnt/project-files/rare_eyes_short/frames/ (frames already there are skipped), marks it done.
 A chunk that died can be claimed again (delete its claim folder).
-CLAIMS=claims_six uses a second queue (the re-render of Six's wave after the grounding fix)."""
+CLAIMS=claims_six / claims_palm: second and third queues (Six's wave after the grounding fix; her palm going on and off)."""
 import json, os, subprocess, sys
 F = '/mnt/project-files/rare_eyes_short'; C = F + '/' + os.environ.get('CLAIMS', 'claims'); R = '/home/user/My-videos'; PY = '/root/bvenv/bin/python'
 BL = '/tmp/re_scene.blend'
