@@ -31,10 +31,11 @@ EVENTS = dict(
     hand_glass=38.6, bubble_in=44.6, bubble_out=47.6, grumble=52.2, chest_beat=53.6, keeper_steps=(54.5, 56.4),
     tense=61.4, walk=(66.9, 69.6), splash=69.8, climb_out=71.25, land=72.85, roar1=72.9, run=(72.9, 76.35),
     screams=74.3, roar2=76.6, grab=77.3, drag=(77.5, 80.25), bite_flash=80.1, crowd=80.3, keepers=(82.6, 84.2),
-    crane=84.3, window=89.6, beeps=(90.0, 100.9), shutter=(95.05, 95.35, 95.9, 97.25, 97.55), end_glass=100.6,
+    crane=999.0, window=89.9, beeps=(92.2, 100.0), shutter=(95.05, 95.35, 95.9, 97.25, 97.55), end_glass=100.2,
+    xray=(86.3, 89.9), cracks=(86.5, 87.5, 88.5, 88.62, 88.74),
     fx_end=104.0,
 )
-JOINS = (14.3, 31.2, 89.6, 100.6)
+JOINS = (14.7, 31.4, 84.4, 100.2)     # Zack D takes: album, Rotterdam, hospital (bandages), ending
 
 
 # ---------------------------------------------------------------------------------------------- tools
@@ -349,6 +350,19 @@ def build_fx():
     endg = segment_gain(E['end_glass'], E['fx_end'] - 0.4, 0.5, 0.4)
     fx.b += wind * (0.04 * endg)[:, None]
     fx.put(bird(3000), 101.4, 0.012, 0.6); fx.put(bird(3600), 102.9, 0.009, -0.6)
+    # Zack D cuts: a short swish on every zoom / whip transition (CUTS.txt), under the voice
+    cf = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'CUTS.txt')
+    if os.path.exists(cf):
+        for ln in open(cf):
+            if not ln.strip(): continue
+            c, k = ln.split()[:2]; at = (int(c) - 1) / 30.0
+            if k == 'ZOOM': fx.put(whoosh(0.30, 500, 5000), at - 0.16, 0.05)
+            elif k == 'WHIP': fx.put(whoosh(0.26, 700, 6000), at - 0.12, 0.05, 0.5)
+    # E2 X-ray: a low electric hum while it is on screen, a dry crack on each break
+    xg = segment_gain(E['xray'][0], E['xray'][1], 0.08, 0.08)
+    hum = (np.sin(2 * np.pi * 60 * T) * 0.5 + np.sin(2 * np.pi * 120 * T) * 0.3).astype(np.float32) * 0.010
+    fx.b += (hum * xg)[:, None]
+    for at in E['cracks']: fx.put(peak(noise(0.05, 1500, 9000) * dec(int(0.05 * SR), 60)), at, 0.05)
     # nothing but the music tail after fx_end
     fx.b *= ramp(T, [(0, 1), (E['fx_end'] - 0.3, 1), (E['fx_end'], 0), (DUR + 1, 0)])[:, None]
     return fx.b
