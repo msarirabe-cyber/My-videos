@@ -822,14 +822,14 @@ if _ww is not None:
         if _o.name.startswith('fx_drop') and _o.type == 'MESH' and _o.data.materials: _o.data.materials[0] = _ww
 
 # ------------------------------------------------------------------ camera (one continuous camera, no cuts)
-# D8 'bit her again and again': from behind Bokito (his back hides the contact), his head going down to her and up;
+# D8 'bit her again and again': from her far side, his face coming down over her (her body hides the contact), his head going down to her and up;
 # the husband shouting further off. Non-graphic.
 _hh = bones_world(G['arm'], 'Spine2', [fr(81.0)])[0]; _ga = bones_world(Y['arm'], 'Hips', [fr(81.0)])[0]
 _d = _hh[:2] - _ga[:2]; _d /= np.linalg.norm(_d)
-_r = math.radians(50); _dr = np.array([_d[0] * math.cos(_r) - _d[1] * math.sin(_r), _d[0] * math.sin(_r) + _d[1] * math.cos(_r)])
+_r = math.radians(35); _nd = -_d; _dr = np.array([_nd[0] * math.cos(_r) - _nd[1] * math.sin(_r), _nd[0] * math.sin(_r) + _nd[1] * math.cos(_r)])
 _mid = (_hh + _ga) / 2
-D8_CAM = ((float(_hh[0] + _dr[0] * 3.7), float(_hh[1] + _dr[1] * 3.7), 1.95), (float(_mid[0]), float(_mid[1]), 0.45),
-          (float(_hh[0] + _dr[0] * 3.0), float(_hh[1] + _dr[1] * 3.0), 1.8))
+D8_CAM = ((float(_ga[0] + _dr[0] * 2.8), float(_ga[1] + _dr[1] * 2.8), 1.45), (float(_mid[0]), float(_mid[1]), 0.75),
+          (float(_ga[0] + _dr[0] * 2.3), float(_ga[1] + _dr[1] * 2.3), 1.35))     # from her far side: his face over her, her body hides the contact
 print('D8 his chest', np.round(_hh, 2), 'her hips', np.round(_ga, 2), 'cam', D8_CAM, flush=True)
 # Zack D takes (TAKES.md): one move per take, a cut (camera jump) at each take boundary; assembly adds ZOOM/WHIP/DISS
 TAKES = [   # (take, t0, t1, [(t, loc, target, lens, ease), ...])
@@ -839,11 +839,11 @@ TAKES = [   # (take, t0, t1, [(t, loc, target, lens, ease), ...])
                         (69.75, (-5.1, -12.55, 1.68), (9.6, -9.2, 0.9), 42, 'eio'), (70.9, (-4.9, -12.7, 1.72), (10.0, -9.3, 0.9), 50, 'lin')]),   # over-shoulder, swing to the splash
     ('D4', 70.9, 74.0, [(70.9, (13.9, -13.7, 0.45), (10.0, -10.3, 1.3), 24, 'lin'), (72.75, (14.1, -13.85, 0.95), (10.0, -10.9, 1.25), 26, 'lin'),
                         (73.05, (14.15, -13.9, 1.05), (10.0, -11.2, 1.15), 38, 'eo'), (74.0, (14.4, -14.0, 1.5), (9.9, -11.3, 1.0), 40, 'lin')]),  # low rise, fast zoom once he's over
-    ('D5', 74.0, 75.9, [(74.0, (8.3, -10.6, 2.4), (9.8, -11.6, 0.6), 20, 'lin'), (75.0, (4.0, -10.6, 2.4), (5.6, -11.8, 0.6), 20, 'lin'),
-                        (75.9, (-1.6, -10.6, 2.4), (0.0, -12.0, 0.6), 20, 'lin')]),      # alongside him from the wall side, visitors fleeing beyond  # runs alongside him
+    ('D5', 74.0, 75.9, [(74.0, (6.3, -13.0, 0.7), (9.6, -11.5, 0.9), 26, 'lin'), (75.0, (2.1, -13.1, 0.7), (5.4, -11.6, 0.9), 26, 'lin'),
+                        (75.9, (-3.7, -13.2, 0.7), (-0.6, -11.8, 0.9), 26, 'lin')]),      # running ahead of him, low on the lawn side, looking back at his face
     ('D6', 75.9, 78.1, [(75.9, (-7.6, -13.4, 1.25), (-4.8, -12.1, 1.1), 30, 'lin'), (78.1, (-9.4, -13.6, 1.2), (-6.2, -12.4, 0.8), 28, 'lin')]),   # tracking in front of her
     ('D7', 78.1, 80.0, [(78.1, (-4.6, -16.9, 1.45), (-6.2, -12.9, 0.3), 30, 'lin'), (80.0, (-7.7, -16.85, 1.5), (-6.3, -13.4, 0.3), 30, 'lin')]),  # slow slide behind the bench
-    ('D8', 80.0, 82.3, [(80.0, D8_CAM[0], D8_CAM[1], 28, 'lin'), (82.3, D8_CAM[2], D8_CAM[1], 31, 'lin')]),                                        # push on the faces
+    ('D8', 80.0, 82.3, [(80.0, D8_CAM[0], D8_CAM[1], 30, 'lin'), (82.3, D8_CAM[2], D8_CAM[1], 34, 'lin')]),                                        # push on the faces
     ('D9', 82.3, 84.4, [(82.3, (-6.0, -12.8, 15.0), (-6.0, -12.79, 0.0), 28, 'lin'), (84.4, (-5.0, -12.6, 12.6), (-5.0, -12.59, 0.0), 28, 'lin'),
                         (92.0, (-1.4, -12.0, 3.6), (-1.4, -11.99, 0.0), 28, 'lin')]),                                                      # top-down aerial
 ]
