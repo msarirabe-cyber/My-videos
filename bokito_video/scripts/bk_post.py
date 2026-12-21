@@ -45,7 +45,9 @@ CAP = None
 
 
 def load(path):
-    return np.asarray(Image.open(path).convert('RGB'), np.float32) / 255.0
+    im = Image.open(path).convert('RGB')
+    if im.size != (W, H): im = im.resize((W, H), Image.LANCZOS)     # frames can come at 960x540 or 1920x1080
+    return np.asarray(im, np.float32) / 255.0
 
 
 def main_frame(f):
