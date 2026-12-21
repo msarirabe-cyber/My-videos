@@ -37,6 +37,7 @@ def tint_patient_top(c, col=(0.55, 0.68, 0.80)):
             sat_ok = mth('GREATER_THAN', hsv.outputs[1], 0.22)
             val_ok = mth('LESS_THAN', hsv.outputs[2], 0.42)
             mask = mth('MULTIPLY', mth('MULTIPLY', hue_ok, sat_ok), val_ok)
+            mask = mth('MAXIMUM', mask, mth('LESS_THAN', hsv.outputs[2], 0.13))     # the near-black crease texels too (read as dirt)
             shade = mth('MULTIPLY', mth('POWER', hsv.outputs[2], 0.6, False), 2.2)
             tintc = nt.nodes.new('ShaderNodeMix'); tintc.data_type = 'RGBA'; tintc.blend_type = 'MULTIPLY'
             tintc.inputs[0].default_value = 1.0; tintc.inputs[6].default_value = (*col, 1)
