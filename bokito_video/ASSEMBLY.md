@@ -10,7 +10,7 @@ from `gorilla_burp_short/scripts/` (bz_subtitles.py, bz_audio.py, bz_finish.sh) 
    dipped) + synthesized SFX at the PLAN.md moments (album page flips 14.7-22, truck/road ambience 25-31, zoo ambience,
    the splash 69.8, gorilla knuckle-run thumps 71.6-76.5, crowd screams 75-82, hospital room tone + monitor beeps 90-100)
    + a calm music bed that turns tense from 61 s and soft at the end. No sound in the last 1.5 s but a soft music tail.
-3. `bokito_video/scripts/bk_assemble.sh`: frames `/mnt/project-files/bokito_video/frames/<seg>/NNNNN.png` (960x540,
+3. `bokito_video/scripts/bk_assemble.sh`: frames `/mnt/project-files/bokito_video/frames/<seg>/NNNNN.png` (1920x1080 native,
    30 fps, video frame numbers; 3166 frames in all). Segment ranges: A 1-433, B 427-940, C 934-1843, D 1844-2692,
    E 2686-3022, E2 3016-3166. Where two segments overlap (A/B, B/C, D/E, E/E2: 7 shared frame numbers) make a
    cross-dissolve over those frames; C->D is one continuous shot (no overlap, just concatenate) -> lanczos upscale to 1920x1080 -> captions -> grade
