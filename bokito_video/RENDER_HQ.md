@@ -15,7 +15,7 @@ Assets the scripts read are in /mnt/project-files/bokito_video (face capture, mi
 ```
 cd /home/user/My-videos; O=/mnt/project-files/bokito_video/frames_hq
 A:       SAMPLES=32 /root/bvenv/bin/python bokito_video/scripts/beats/seg_A.py -- frames <f0> <f1> $O/A 100
-A-xfade: SAMPLES=32 /root/bvenv/bin/python bokito_video/scripts/beats/seg_A.py -- xfade $O/A/xfade 100
+A-xfade: SAMPLES=32 /root/bvenv/bin/python bokito_video/scripts/beats/seg_A.py -- xfade $O/A/xfade 100   (chunk line "A-xfade 0 0")
 B:       RES=1920x1080 SAMPLES=32 /root/bvenv/bin/python bokito_video/scripts/beats/seg_B.py -- frames <f0> <f1> $O/B
 C:       RES=1920x1080 SAMPLES=32 /root/bvenv/bin/python bokito_video/scripts/beats/seg_C.py -- frames <f0> <f1> $O/C
 D:       RES=1920x1080 SAMPLES=32 /root/bvenv/bin/python bokito_video/scripts/beats/seg_D.py -- frames <f0> <f1> $O/D
