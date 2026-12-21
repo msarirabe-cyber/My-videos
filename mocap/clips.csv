@@ -93,3 +93,11 @@ my_elbow_kiss,phone,gesture,owner phone video (phone_mocap.py),owner's phone vid
 bear_walk,54_02,animal,bear (human subject),"bear pantomime walking on all fours in a small circle; clean loop 13.8-17.67 s (loop back to 15.33); avoid 12.8-13.6 (arm raised). Used with a path warp (bz_gorillas.py) for a gorilla knuckle-walk (added for gorilla_burp_short)"
 ape_crouch,55_28,animal,monkey (human subject),"ape pantomime: deep hunched crouch, torso ~65 deg forward, both arms hanging to the ground, almost still (breathing) 0-8 s; rises out of it 8-9 s (added for gorilla_burp_short)"
 getup_back,140_09,fall,Get Up From Ground Laying on Back,"lying on back 0-1.4 s, sits straight up 1.4-2.4, crouch 2.4-4.2, standing 4.7 (added for gorilla_burp_short)"
+mx_idle,mixamo Idle,idle,Mixamo Idle (Solo's pick),standing idle for every standing character (Solo: use instead of idle_still/idle_standing); 16.6 s
+mx_thankful,mixamo Thankful,action,Mixamo Thankful,hands to the chest, grateful/love: Yvonne at 'fell in love' and when she thinks about the gorilla; 3.0 s
+mx_thinking,mixamo Thinking,action,Mixamo Thinking,hand to chin thinking: Yvonne thinking about him; 4.2 s
+mx_talking,mixamo Talking,talk,Mixamo Talking,talking with both-hand gestures: anyone who talks; 6.0 s
+mx_talking_2,mixamo Talking (2),talk,Mixamo Talking 1,talking, one-hand gestures; 3.8 s
+mx_sword_fight,mixamo Sword And Shield / Sword Fight One,action,Mixamo Sword Fight One,Solo: Bokito's aggressive fight moves in the attack (no sword); 8.2 s
+mx_goofy_run,mixamo Goofy Running,run,Mixamo Goofy Running,feminine scared goofy run (loop 0.67 s): Yvonne running from him
+mx_falling_down,mixamo Falling Down,fall,Mixamo Falling Down,knocked over and falling to the ground; 2.3 s

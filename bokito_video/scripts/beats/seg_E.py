@@ -170,7 +170,9 @@ def build():
             c = dict(arm=rig, ms=ms, face=C.ak_face, kind='rb')
         sc.render.fps = FPS
         d = face_pt - spot; hd = math.degrees(math.atan2(d.x, -d.y))
-        seq = mocap.Sequence(); seq.add('idle_still', start=1.0 + 2.0 * k, end=1.0 + 2.0 * k + (T1 - T0) + 1.0)
+        seq = mocap.Sequence()        # Solo: the Mixamo idle for standing; the first reporter asks her question (Mixamo talking)
+        if k == 0: seq.add('mx_idle', start=1.0, end=5.0); seq.add('mx_talking', start=0.0, end=5.9, blend=0.5); seq.add('mx_idle', start=6.0, end=6.0 + (T1 - T0), blend=0.5)
+        else: seq.add('mx_idle', start=1.5 + 3.0 * k, end=1.5 + 3.0 * k + (T1 - T0) + 1.0)
         rr = mocap.apply(c['arm'], seq, f0, at=(spot.x, spot.y), heading=hd)
         # the mic arm reaches toward her face (held from just before "reporters")
         T_, M_ = rr.T, rr.M.copy(); P = mocap.target_fk(T_, M_, rr.hips); n = len(M_)
