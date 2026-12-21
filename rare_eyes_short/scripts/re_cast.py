@@ -24,6 +24,8 @@ AMBER_IN, AMBER_OUT = (0.56, 0.40, 0.10), (0.44, 0.29, 0.07)
 GREY = (0.50, 0.55, 0.58)
 BLUE = (0.11, 0.33, 0.66)
 BROWN = (0.26, 0.13, 0.045)
+LIGHT_BLUE = (0.36, 0.58, 0.84)
+HAZEL_IN, HAZEL_OUT = (0.46, 0.27, 0.07), (0.27, 0.33, 0.11)
 
 
 def _sm(x, a, b):
@@ -79,7 +81,8 @@ def textures(force=False):
         Image.fromarray((out * 255).astype(np.uint8)).save(dst); print('TEX', dst, rp, ri, flush=True)
     # the teen's eye: one shared 512 px texture; his iris is the streaky band along the top (rows 0..113, unwrapped
     # round the eye), the white with veins is the rest. Copies at 2048 px with that band recoloured (streaks kept).
-    for name, col, seed in (('teen_eye_blue', BLUE, 7), ('teen_eye_brown', BROWN, 8)):
+    # Solo (Dec 21): one light blue, one hazel. Hazel = golden brown by the pupil turning green outward, along the band
+    for name, col, seed in (('teen_eye_blue', LIGHT_BLUE, 7), ('teen_eye_brown', 'hazel', 8)):
         dst = OUT + name + '.png'
         if os.path.exists(dst) and not force: continue
         src = Image.open(TEEN_EYE).convert('RGB').resize((2048, 2048), Image.LANCZOS)
@@ -88,7 +91,12 @@ def textures(force=False):
         band = (1 - _sm(yy, 112 * 4, 116 * 4))[..., None]
         lum = _lum(im); m = lum[: 110 * 4].mean()
         detail = np.clip(0.62 + (lum - m) * 2.0, 0.2, 1.4)[..., None]
-        tgt = np.clip(np.asarray(col)[None, None] * detail * (1.25 if 'blue' in name else 1.0), 0, 1)
+        if isinstance(col, str):
+            v = _sm(yy, 10 * 4, 100 * 4)[..., None]
+            base = np.asarray(HAZEL_IN)[None, None] * v + np.asarray(HAZEL_OUT)[None, None] * (1 - v)
+        else:
+            base = np.asarray(col)[None, None]
+        tgt = np.clip(base * detail * (1.15 if 'blue' in name else 1.1), 0, 1)
         out = im * (1 - band) + tgt * band
         Image.fromarray((out * 255).astype(np.uint8)).save(dst); print('TEX', dst, flush=True)
 
