@@ -9,7 +9,7 @@
 # env:    FR, XF (dissolve frames), MIX (made if missing), REMIX=1 (make the mix again), HOLD_MISSING=1, CRF=16
 set -e
 S=$(cd "$(dirname "$0")" && pwd)
-FR=${FR:-/mnt/project-files/bokito_video/frames}; export FR; export XF=${XF:-$FR/xfade}
+FR=${FR:-/mnt/project-files/bokito_video/frames}; export FR; export XF=${XF:-/tmp/bk_asm/xfade}
 START=${START:-0}; END=${END:-105.5}; CRF=${CRF:-16}
 OUT=${OUT:-/mnt/project-files/bokito_video/bokito_final.mp4}
 MIX=${MIX:-/tmp/bk_asm/mix.wav}; mkdir -p "$(dirname "$MIX")"

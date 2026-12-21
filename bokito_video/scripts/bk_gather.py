@@ -30,5 +30,16 @@ for s, a, b in SEGS:
         t = take_of(f); st = still_for(t) if os.environ.get('FALLBACK') == '1' and t else None
         if st: os.symlink(st, dst); filled.setdefault(t, 0); filled[t] += 1
         else: miss.setdefault(s, []).append(f)
+# dissolve frames (the other side of a DISS cut) that helpers rendered into FR/<seg>/xfade/
+xf = os.environ.get('XFD', '/tmp/bk_asm/xfade'); os.makedirs(xf, exist_ok=True); nx = 0
+for s, a, b in SEGS:
+    d = os.path.join(FR, s, 'xfade')
+    if not os.path.isdir(d): continue
+    for n in os.listdir(d):
+        if not n.endswith('.png'): continue
+        dst = os.path.join(xf, n)
+        if os.path.lexists(dst): os.remove(dst)
+        os.symlink(os.path.join(d, n), dst); nx += 1
+print('dissolve frames linked:', nx, '->', xf)
 for s, fs in miss.items(): print('missing', s, len(fs), 'frames', fs[0], '...', fs[-1])
 print('filled from take stills:', filled if filled else 'none')
