@@ -668,6 +668,71 @@ def attack():
     P = mocap.target_fk(T, M, hips); hj2 = P[:, T.map[side + 'UpLeg']]
     k2 = ((0.5 - 0.5 * np.cos(2 * np.pi * 2.4 * (t_ - 78.3) + np.pi)) * ke * 0.35)[:, None]
     M = mocap.leg_ik(T, M, hips, side, P[:, ia_] + (hj2 - P[:, ia_]) * 0.25 * k2, P)
+    # D8 (Solo, Dec 22: 'she's moving around'): she fights him off while he bites: both legs kick out of phase, her body
+    # twists and rocks side to side, her head turns, her free arm swings out at his chest (stops short of him) and back;
+    # the hand she leans on stays planted on the ground.
+    if os.environ.get('SEGD_STRUGGLE', '1') == '1':
+        e8 = sm(np.clip(env_([(79.95, 0), (80.3, 1), (82.25, 1), (82.6, 0)]), 0, 1)); t8 = t_ - 79.95
+        P0 = mocap.target_fk(T, M, hips); f81 = min(fr(81.0) - F0, n - 1)
+        sup = 'Left' if P0[f81, T.map['LeftHand']][2] < P0[f81, T.map['RightHand']][2] else 'Right'
+        free = 'Right' if sup == 'Left' else 'Left'; sup_hand = P0[:, T.map[sup + 'Hand']].copy()
+        for lg, ph, amt in ((other, 0.0, 0.34), (side, np.pi, 0.26)):
+            P = mocap.target_fk(T, M, hips); io = T.map[lg + 'Foot']; hj = P[:, T.map[lg + 'UpLeg']]
+            k8 = ((0.5 - 0.5 * np.cos(2 * np.pi * 2.6 * t8 + ph)) * e8 * amt)[:, None]
+            tgk = P[:, io] + (hj - P[:, io]) * k8 + np.array([0, 0, 0.10]) * k8
+            # keep her boot clear of his hands and feet (centres >= 0.30 m apart, pushed out sideways)
+            gPk = mocap.target_fk(gT, gM, gh); mk = min(n, len(gPk))
+            for gb in ('LeftHand', 'RightHand', 'LeftFoot', 'RightFoot', 'LeftLeg', 'RightLeg', 'LeftForeArm', 'RightForeArm'):
+                if gb not in gT.map: continue
+                q = gPk[:mk, gT.map[gb]]; dxy = tgk[:mk, :2] - q[:, :2]; dd = np.linalg.norm(dxy, axis=1)
+                near = (dd < 0.30) & (np.abs(tgk[:mk, 2] - q[:, 2]) < 0.30)
+                tgk[:mk][near, :2] = q[near, :2] + dxy[near] / (dd[near, None] + 1e-6) * 0.30
+            tgk = mocap.smooth(tgk, 1.5)
+            M = mocap.leg_ik(T, M, hips, lg, tgk, P)
+        P = mocap.target_fk(T, M, hips)
+        up = P[:, T.map['Neck']] - P[:, T.map['Hips']]; up /= np.linalg.norm(up, axis=1, keepdims=True) + 1e-9
+        twist = np.radians(16.0) * e8 * np.sin(2 * np.pi * 1.15 * t8)
+        hturn = np.radians(22.0) * e8 * np.sin(2 * np.pi * 1.15 * t8 + 0.9)
+        def _rot(ax, a):
+            K_ = np.array([[0, -ax[2], ax[1]], [ax[2], 0, -ax[0]], [-ax[1], ax[0], 0]])
+            return np.eye(3) + math.sin(a) * K_ + (1 - math.cos(a)) * K_ @ K_
+        parts = [('Spine', 0.3), ('Spine1', 0.65), ('Spine2', 1.0), ('Neck', 1.0), ('Head', 1.0)]
+        sh_ = [b for b in T.bnames if b.split(':')[-1].startswith(('LeftShoulder', 'RightShoulder', 'LeftArm', 'RightArm',
+               'LeftForeArm', 'RightForeArm', 'LeftHand', 'RightHand'))]
+        for f_ in np.flatnonzero(e8 > 1e-4):
+            for k_, w_ in parts:
+                if k_ not in T.map: continue
+                a_ = twist[f_] * w_ + (hturn[f_] * (0.5 if k_ == 'Neck' else 1.0) if k_ in ('Neck', 'Head') else 0.0)
+                M[f_, T.map[k_]] = _rot(up[f_], a_) @ M[f_, T.map[k_]]
+            for nm in sh_:
+                b_ = T.bnames.index(nm); M[f_, b_] = _rot(up[f_], twist[f_]) @ M[f_, b_]
+        # free arm: flails up in front of her face to fend him off and back down to her chest, ~1.5 times a second
+        # (kept on her side, only 0.12 m toward him, so it never meets his arms); the other hand stays planted
+        gP8 = mocap.target_fk(gT, gM, gh); P = mocap.target_fk(T, M, hips); m8 = min(n, len(gP8))
+        shp = P[:, T.map[free + 'Arm']]; chest = np.zeros_like(shp); chest[:m8] = gP8[:m8, gT.map['Spine2']]; chest[m8:] = chest[m8 - 1]
+        dv = chest - shp; dv[:, 2] = 0; dv /= np.linalg.norm(dv, axis=1, keepdims=True) + 1e-9
+        own = P[:, T.map['Spine2']] + (shp - P[:, T.map['Spine2']]) * 0.3 + up * 0.05
+        sw = (0.5 - 0.5 * np.cos(2 * np.pi * 1.5 * t8 + 0.4))
+        out_ = shp + up * 0.42 + dv * 0.12
+        # hold the swing back wherever his arms are near the line from her shoulder to the raised hand
+        gpts = []
+        for gb in ('LeftArm', 'RightArm', 'LeftForeArm', 'RightForeArm', 'LeftHand', 'RightHand'):
+            if gb in gT.map:
+                q = np.zeros_like(shp); q[:m8] = gP8[:m8, gT.map[gb]]; q[m8:] = q[m8 - 1]; gpts.append(q)
+        for a_, b_ in (('LeftArm', 'LeftForeArm'), ('LeftForeArm', 'LeftHand'), ('RightArm', 'RightForeArm'), ('RightForeArm', 'RightHand')):
+            if a_ in gT.map and b_ in gT.map:
+                q = np.zeros_like(shp); q[:m8] = (gP8[:m8, gT.map[a_]] + gP8[:m8, gT.map[b_]]) / 2; q[m8:] = q[m8 - 1]; gpts.append(q)
+        dmin = np.full(n, 9.0)
+        for s_ in np.linspace(0.3, 1.0, 5):
+            pt = shp + (out_ - shp) * s_
+            for q in gpts: dmin = np.minimum(dmin, np.linalg.norm(pt - q, axis=1))
+        fac = mocap.smooth(np.clip((dmin - 0.26) / 0.2, 0.0, 1.0), 2.0)
+        tgt8 = own * (1 - (sw * fac)[:, None]) + out_ * (sw * fac)[:, None]
+        ih = T.map[free + 'Hand']
+        M = mocap.arm_ik(T, M, hips, free, P[:, ih] * (1 - e8[:, None]) + tgt8 * e8[:, None], P)
+        P = mocap.target_fk(T, M, hips); ih = T.map[sup + 'Hand']
+        M = mocap.arm_ik(T, M, hips, sup, P[:, ih] * (1 - e8[:, None]) + sup_hand * e8[:, None], P)
+        print('D8 STRUGGLE support hand', sup, 'free hand', free, flush=True)
     M = mocap.fix_arms(T, M, hips, mocap.capsule_radii(T))
     res.M, res.hips = M, hips
     mocap.write_action(T, M, hips, F0, 'segD_yvonne'); res.action = c['arm'].animation_data.action
@@ -727,6 +792,16 @@ def attack():
     print('BITE his head/chest to her body: min %.3f m, at deepest dips %.3f m' % (dd_[bw].min() if bw.any() else -1,
           dd_[dip[:k3] > np.radians(20)].min() if (dip[:k3] > np.radians(20)).any() else -1), flush=True)
     ATTACK['bite_clear'] = float(dd_[bw].min()) if bw.any() else -1
+    # D8 struggle: her hands and feet vs his limbs/body bones (centres; his limbs ~0.15 m, hers ~0.06 m thick)
+    w8 = np.zeros(k3, bool); w8[max(0, fr(80.0) - F0):min(k3, fr(82.4) - F0)] = True
+    hisL = [b for b in ('Hips', 'Spine', 'Spine1', 'Spine2', 'LeftArm', 'RightArm', 'LeftForeArm', 'RightForeArm', 'LeftHand', 'RightHand',
+                        'LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg', 'LeftFoot', 'RightFoot') if b in gT.map]
+    herL = [b for b in ('LeftHand', 'RightHand', 'LeftForeArm', 'RightForeArm', 'LeftFoot', 'RightFoot', 'LeftLeg', 'RightLeg') if b in T.map]
+    gs_ = np.stack([gP[:k3, gT.map[b]] for b in hisL], 1); ys_ = np.stack([Pm[:k3, T.map[b]] for b in herL], 1)
+    dl_ = np.linalg.norm(ys_[:, :, None] - gs_[:, None], axis=-1)
+    if w8.any():
+        i_, j_, k_ = np.unravel_index(np.argmin(np.where(w8[:, None, None], dl_, 9)), dl_.shape)
+        print('D8 LIMBS her %s to his %s min %.3f m at frame %d' % (herL[j_], hisL[k_], dl_[i_, j_, k_], i_ + F0), flush=True)
     gP = mocap.target_fk(gT, gM, gh); wrist = gP[:, gT.map['RightHand']]
     M2, h2 = res.M.copy(), res.hips.copy(); P2 = mocap.target_fk(T, M2, h2); ia2 = T.map[side + 'Foot']
     k_ = min(len(M2), len(wrist)); tgt2 = P2[:, ia2].copy()
@@ -781,7 +856,11 @@ def faces():
     key_face(Y, 'neutral', 69.2); face_cap(Y, '20261220_163502', 69.6, ('jawOpen',), pre=0.3, post=1.0, gain=0.55)
     key_face(Y, 'alarmed', 71.9); key_face(Y, 'alarmed', 74.6)
     face_cap(Y, '20261220_163704', 77.35, ('jawOpen', 'mouthStretchLeft'), pre=0.5, post=1.2, gain=0.7)
-    key_face(Y, 'wince', 78.6); key_face(Y, 'wince', T1 + 1.5)
+    key_face(Y, 'wince', 78.6); key_face(Y, 'wince', 79.85)
+    # D8 (Solo, Dec 22): she screams while he bites (Solo's own scream clip twice, full scream shape between)
+    face_cap(Y, '20261220_163704', 80.45, ('jawOpen', 'mouthStretchLeft'), pre=0.4, post=0.45, gain=1.0)
+    key_face(Y, 'scream', 81.05); key_face(Y, 'shock', 81.35); key_face(Y, 'scream', 81.6); key_face(Y, 'scream', 82.0)
+    key_face(Y, 'shock', 82.2); key_face(Y, 'scream', 82.45); key_face(Y, 'wince', 83.0); key_face(Y, 'wince', T1 + 1.5)
     key_face(H, 'small_smile', T0); key_face(H, 'neutral', 66.5); key_face(H, 'neutral', 69.3)
     key_face(H, 'startled', 69.75)
     key_face(H, 'startled', 71.6); key_face(H, 'startled', 76.6)
@@ -927,7 +1006,7 @@ print('SCENE ready %.1f s' % (time.time() - t_start), flush=True)
 STILLS = [
     (63.65, 'D1_crane_drop'), (68.0, 'D2_walk_away_together'), (69.65, 'D3_splash_everyone_reacts'), (72.1, 'D4_over_the_wall_rail'),
     (73.2, 'D4_roar'), (75.0, 'D5_charge_everyone_runs'), (77.4, 'D6_grabbed_neck_pull'), (79.2, 'D7_dragged_behind_bench'),
-    (81.15, 'D8_bite_head_up'), (81.55, 'D8_bite_head_down'), (83.4, 'D9_keepers_topdown'),
+    (80.5, 'D8_scream'), (81.15, 'D8_bite_head_up'), (81.55, 'D8_bite_head_down'), (82.0, 'D8_struggle'), (83.4, 'D9_keepers_topdown'),
 ]
 
 
