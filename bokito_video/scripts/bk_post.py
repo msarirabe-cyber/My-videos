@@ -50,7 +50,16 @@ def load(path):
     return np.asarray(im, np.float32) / 255.0
 
 
+# frames where the camera sits inside the 5 cm window glass (C5 'passes through the glass'): Cycles renders them
+# nearly black. Replace them with a quick blend from the last frame in front of the glass to the first one behind it.
+GLASS_PASS = ((1258, 1264),)
+
+
 def main_frame(f):
+    for a, b in GLASS_PASS:
+        if a < f < b:
+            w = (f - a) / (b - a)
+            return (1 - w) * main_frame(a) + w * main_frame(b)
     p = os.path.join(FR, '%05d.png' % f)
     if os.path.exists(p): return load(p)
     if HOLD:
