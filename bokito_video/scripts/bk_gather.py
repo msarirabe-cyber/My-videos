@@ -20,7 +20,8 @@ def take_of(f):
 def still_for(t):
     s = t[0]
     c = sorted(glob.glob(os.path.join(ST, 'seg%s_*_%s_*.png' % (s, t))) + glob.glob(os.path.join(ST, 'seg%s_%s_*.png' % (s, t))))
-    return c[-1] if c else None
+    c = [x for x in c if 'xray' not in x and 'bandages' not in x]     # round 6: X-ray and bandage shots are gone
+    return max(c, key=os.path.getmtime) if c else None                # newest approved still of the take
 miss, filled = {}, {}
 FR2 = os.environ.get('FR2', '')   # second source (e.g. frames_lq): used where FR has no frame
 nlq = 0
