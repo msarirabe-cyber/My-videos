@@ -89,7 +89,7 @@ def glass_look():
         for nd in m.node_tree.nodes:
             if nd.type == 'TEX_IMAGE': nd.image = img
             if nd.type == 'BSDF_PRINCIPLED' and nd.inputs['Transmission Weight'].default_value > 0.99:
-                nt = m.node_tree; nd.inputs['IOR'].default_value = 1.45
+                nt = m.node_tree; nd.inputs['IOR'].default_value = float(os.environ.get('SEGC_GLASS_IOR', 1.45))  # C2 option: ~1.05 = no ghost reflection over her
                 geo = nt.nodes.new('ShaderNodeNewGeometry'); sx = nt.nodes.new('ShaderNodeSeparateXYZ')
                 mr = nt.nodes.new('ShaderNodeMapRange'); mr.interpolation_type = 'SMOOTHSTEP'
                 mr.inputs['From Min'].default_value = 0.9; mr.inputs['From Max'].default_value = 2.4
