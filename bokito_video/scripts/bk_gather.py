@@ -22,11 +22,15 @@ def still_for(t):
     c = sorted(glob.glob(os.path.join(ST, 'seg%s_*_%s_*.png' % (s, t))) + glob.glob(os.path.join(ST, 'seg%s_%s_*.png' % (s, t))))
     return c[-1] if c else None
 miss, filled = {}, {}
+FR2 = os.environ.get('FR2', '')   # second source (e.g. frames_lq): used where FR has no frame
+nlq = 0
 for s, a, b in SEGS:
     for f in range(a, b + 1):
         src = os.path.join(FR, s, '%05d.png' % f); dst = os.path.join(main, '%05d.png' % f)
         if os.path.lexists(dst): os.remove(dst)
         if os.path.exists(src): os.symlink(src, dst); continue
+        src2 = os.path.join(FR2, s, '%05d.png' % f) if FR2 else ''
+        if src2 and os.path.exists(src2): os.symlink(src2, dst); nlq += 1; continue
         t = take_of(f); st = still_for(t) if os.environ.get('FALLBACK') == '1' and t else None
         if st: os.symlink(st, dst); filled.setdefault(t, 0); filled[t] += 1
         else: miss.setdefault(s, []).append(f)
@@ -40,6 +44,7 @@ for s, a, b in SEGS:
         dst = os.path.join(xf, n)
         if os.path.lexists(dst): os.remove(dst)
         os.symlink(os.path.join(d, n), dst); nx += 1
+print('frames from FR2:', nlq)
 print('dissolve frames linked:', nx, '->', xf)
 for s, fs in miss.items(): print('missing', s, len(fs), 'frames', fs[0], '...', fs[-1])
 print('filled from take stills:', filled if filled else 'none')
