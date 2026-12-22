@@ -856,9 +856,20 @@ def faces():
     key_face(Y, 'neutral', 69.2); face_cap(Y, '20261220_163502', 69.6, ('jawOpen',), pre=0.3, post=1.0, gain=0.55)
     key_face(Y, 'alarmed', 71.9); key_face(Y, 'alarmed', 74.6)
     face_cap(Y, '20261220_163704', 77.35, ('jawOpen', 'mouthStretchLeft'), pre=0.5, post=1.2, gain=0.7)
-    key_face(Y, 'wince', 78.6); key_face(Y, 'wince', 79.85)
-    # D8 (Solo, Dec 22): she screams while he bites (Solo's own scream clip twice, full scream shape between)
-    face_cap(Y, '20261220_163704', 80.45, ('jawOpen', 'mouthStretchLeft'), pre=0.4, post=0.45, gain=1.0)
+    key_face(Y, 'wince', 78.6); key_face(Y, 'wince', 79.7); key_face(Y, 'scream', 80.0)
+    # D8 (Solo, Dec 22): she screams while he bites (Solo's own scream clip, entered close to its peak so no calm
+    # lead-in reads as a smile; full scream shapes after)
+    face_cap(Y, '20261220_163704', 80.05, ('jawOpen', 'mouthStretchLeft'), pre=0.1, post=0.95, gain=1.0)   # jaw open from 79.95
+    # Rocketbox: the scream shape keys open the lips only; the jaw bone opens the mouth. From 79.9 s keep the jaw at
+    # least well open (eased in) so her first frames read as a scream, not a stretched grin.
+    jb = Y['arm'].pose.bones.get('Bip01 MJaw')
+    if jb is not None:
+        fc = next((f_ for f_ in Y['arm'].animation_data.action.fcurves if 'Bip01 MJaw' in f_.data_path and 'rotation_euler' in f_.data_path and f_.array_index == 2), None)
+        for f_ in range(fr(79.8), fr(80.5) + 1):
+            cur = fc.evaluate(f_) if fc else 0.0
+            w_ = min(1.0, max(0.0, (f_ - fr(79.8)) / max(1, fr(80.0) - fr(79.8))))
+            jb.rotation_mode = 'XYZ'; jb.rotation_euler = (0, 0, max(cur, w_ * math.radians(0.6 * C.RB_JAW_DEG)))
+            jb.keyframe_insert('rotation_euler', frame=f_)
     key_face(Y, 'scream', 81.05); key_face(Y, 'shock', 81.35); key_face(Y, 'scream', 81.6); key_face(Y, 'scream', 82.0)
     key_face(Y, 'shock', 82.2); key_face(Y, 'scream', 82.45); key_face(Y, 'wince', 83.0); key_face(Y, 'wince', T1 + 1.5)
     key_face(H, 'small_smile', T0); key_face(H, 'neutral', 66.5); key_face(H, 'neutral', 69.3)
@@ -1006,7 +1017,7 @@ print('SCENE ready %.1f s' % (time.time() - t_start), flush=True)
 STILLS = [
     (63.65, 'D1_crane_drop'), (68.0, 'D2_walk_away_together'), (69.65, 'D3_splash_everyone_reacts'), (72.1, 'D4_over_the_wall_rail'),
     (73.2, 'D4_roar'), (75.0, 'D5_charge_everyone_runs'), (77.4, 'D6_grabbed_neck_pull'), (79.2, 'D7_dragged_behind_bench'),
-    (80.5, 'D8_scream'), (81.15, 'D8_bite_head_up'), (81.55, 'D8_bite_head_down'), (82.0, 'D8_struggle'), (83.4, 'D9_keepers_topdown'),
+    (80.2, 'D8_scream_start'), (80.5, 'D8_scream'), (81.15, 'D8_bite_head_up'), (81.55, 'D8_bite_head_down'), (82.0, 'D8_struggle'), (83.4, 'D9_keepers_topdown'),
 ]
 
 
