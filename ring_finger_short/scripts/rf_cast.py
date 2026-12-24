@@ -204,3 +204,56 @@ def load_ring_teen(height=1.76, name='Ring'):
     r = load_teen_tee(height, name, (0.40, 0.41, 0.42), jeans=(0.16, 0.13, 0.09), hair=(0.55, 0.36, 0.18), skin=(0.80, 0.66, 0.55))
     matte_skin(r[2])
     return r
+
+
+# ------------------------------------------------------------------ RNG v4 (Solo, Dec 24): the Character Creator man, who has
+# real hands, restyled so he reads as a new person: short dark hair, grey tee-like shirt, matte skin
+def load_ring_man(height=1.80, name='Ring'):
+    import be_cast, hz_man
+    be_cast.OUT = OUT; be_cast.make_textures()
+    arm, ms = be_cast.load_jake(name, height=height)
+    tint(ms, ['lambert3SG', 'shirt'], (0.42, 0.43, 0.45), 'rf_rng_shirt', blend='MIX', fac=0.85)
+    tint(ms, ['Classic_Taper'], (0.045, 0.032, 0.024), 'rf_rng_hair', blend='MIX', fac=0.92)
+    hd = bpy.data.images.load(shaved_head(), check_existing=True)
+    for o in ms:
+        if o.type != 'MESH': continue
+        for sl in o.material_slots:
+            m = sl.material
+            if not m or not m.use_nodes or not m.name.startswith('Std_Skin_Head'): continue
+            m = m.copy(); m.name = 'rf_rng_head'; sl.material = m
+            for n in m.node_tree.nodes:
+                if n.type == 'TEX_IMAGE' and n.image and n.image.name.startswith('Std_Skin_Head_Diffuse'): n.image = hd
+    tint(ms, ['lambert4', 'lambert5'], (0.10, 0.11, 0.14), 'rf_rng_pants')
+    matte_skin([o for o in ms if o.type == 'MESH' and o.name.startswith('CC_Base_Body')], rough=0.70, spec=0.18)
+    hz_man.rename_hands(arm)
+    return None, arm, ms
+
+
+def shaved_head(dst=None):
+    """Jake's head texture with the beard and moustache taken off (skin filled in from around it), and the scalp
+    stubble left: the ring-trick man is clean-shaven so he doesn't read as the bearded nipple man"""
+    from PIL import ImageFilter
+    import be_cast
+    dst = dst or OUT + 'rng_head_shaved.png'
+    if os.path.exists(dst): return dst
+    src = be_cast.JT + 'Std_Skin_Head_Diffuse.jpeg'
+    img = Image.open(src).convert('RGB'); im = np.asarray(img).astype(np.float32) / 255
+    h, w, _ = im.shape; yy, xx = np.mgrid[0:h, 0:w] / np.array([h, w])[:, None, None]
+    hsv = np.asarray(img.convert('HSV')).astype(np.float32) / 255
+    V, Sa = hsv[..., 2], hsv[..., 1]
+    sm = be_cast._sm
+    box = sm(yy, 0.40, 0.44) * (1 - sm(yy, 0.80, 0.85)) * sm(xx, 0.23, 0.28) * (1 - sm(xx, 0.72, 0.77))
+    lum = be_cast._lum(im)
+    cheek = im[int(0.36 * h):int(0.40 * h), int(0.33 * w):int(0.40 * w)].reshape(-1, 3)
+    skin = np.median(cheek, 0); sl = be_cast._lum(skin[None, None])[0, 0]
+    lips = (im[..., 0] - im[..., 1] > 0.20) & (lum > sl * 0.55)
+    hair = (1 - sm(lum / sl, 0.90, 1.02)) * (~lips)
+    from scipy.ndimage import gaussian_filter, maximum_filter
+    m = gaussian_filter(maximum_filter(np.clip(hair * 2.0, 0, 1), 15), 6) * box
+    m = np.clip(m, 0, 1)
+    wgt = ((hair < 0.05) & (box > 0.01) & ~lips).astype(np.float32) + 1e-5
+    sk = np.stack([gaussian_filter(im[..., c] * wgt, 40) for c in range(3)], -1) / gaussian_filter(wgt, 40)[..., None]
+    sk = 0.25 * sk + 0.75 * skin[None, None]
+    out = im * (1 - m[..., None]) + sk * m[..., None]
+    Image.fromarray((np.clip(out, 0, 1) * 255).astype(np.uint8)).save(dst); print('TEX', dst, flush=True)
+    return dst

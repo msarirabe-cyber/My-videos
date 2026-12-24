@@ -219,7 +219,195 @@ def _rot_about(b, piv, q):
     bpy.context.view_layer.update()
 
 
+RING_CC = os.environ.get('RING2', '1') != '0'      # Solo, Dec 24: the hand redo on the Character Creator man
+
+
+def ring_cc():
+    """v4 hand (Solo: the old hand looked wrecked): the Character Creator man, whose fingers are real-length. His right
+    hand rests on the table. On "lift your ring finger" the hand lies flat, pads on the wood, and the ring finger lifts once.
+    On "middle finger is folded under" the middle finger curls under the palm (the palm rises onto its knuckle, the
+    other fingers stay on the wood). On "palm" the ring finger lifts high and stays up."""
+    import rf_cast, rf_set
+    import numpy as np
+    root, arm, ms = rf_cast.load_ring_man()
+    table = rf_set.tall_table((TABLE[0], TABLE[1], 0.0), top_z=TABLE_Z)
+    res = mocap.apply(arm, calm(END, k0=6), start_frame=1, at=RNG, heading=0.0)
+    _ground(arm, res)
+    sc = bpy.context.scene; pb = arm.pose.bones
+    fa, hb = pb['CC_Base_R_Forearm'], pb['RightHand']
+    fing = {k: [pb[f'RightHand{k}{j}'] for j in (1, 2, 3) if f'RightHand{k}{j}' in pb] for k in ('Thumb', 'Index', 'Middle', 'Ring', 'Pinky')}
+    W = lambda b, tail=False: arm.matrix_world @ (b.tail if tail else b.head)
+    sc.frame_set(T(2.0)); bpy.context.view_layer.update()
+    Rh = (arm.matrix_world @ hb.matrix).to_3x3().normalized()
+    mid0 = W(fing['Middle'][0]); h0 = W(hb)
+    fdv = mid0 - h0; ip = W(fing['Index'][0]) - W(fing['Pinky'][0])
+    pn = -fdv.cross(ip).normalized()
+    if pn.z > 0 and False: pn = -pn
+    cur_fd = (fdv - pn * fdv.dot(pn)).normalized()
+    down = Vector((0, 0, -1)); fwd = Vector((0.12, -1.0, 0.0)).normalized()
+    q1 = pn.rotation_difference(down); fd1 = q1 @ cur_fd; fd1 = (fd1 - down * fd1.dot(down)).normalized()
+    q = fd1.rotation_difference(fwd) @ q1
+    Rd0 = q.to_matrix() @ Rh
+    ax_ = fwd.cross(Vector((0, 0, 1))).normalized()
+    pc = Vector((RNG[0] - 0.16, RNG[1] - 0.25, TABLE_Z + 0.03))
+    c_off = Rh.inverted() @ (fdv * 0.45)
+    tgt = C.link(bpy.data.objects.new('rng_wrist', None)); tgt.rotation_mode = 'QUATERNION'
+    sh = W(pb['CC_Base_R_Upperarm'])
+    pole = C.link(bpy.data.objects.new('rng_pole', None)); pole.location = sh + Vector((-0.45, 0.35, -0.45))
+    ik = fa.constraints.new('IK'); ik.target = tgt; ik.pole_target = pole; ik.chain_count = 2; ik.use_tail = True
+    ik.pole_angle = math.radians(float(os.environ.get('POLE_ANG', '-90')))
+    cr = hb.constraints.new('COPY_ROTATION'); cr.target = tgt; cr.mix_mode = 'REPLACE'
+    act = arm.animation_data.action
+    names = {b.name for bs in fing.values() for b in bs}
+    for fc in [fc for fc in act.fcurves if any(f'"{n}"' in fc.data_path for n in names)]: act.fcurves.remove(fc)
+    for bs in fing.values():
+        for b in bs: b.rotation_mode = 'QUATERNION'; b.rotation_quaternion = Quaternion(); b.location = (0, 0, 0)
+
+    def set_pitch(deg, z=None):
+        qp_ = Quaternion(ax_, math.radians(deg))
+        if (qp_ @ fwd).z < 0: qp_ = Quaternion(ax_, -math.radians(deg))
+        R_ = qp_.to_matrix() @ Rd0
+        tgt.rotation_quaternion = R_.to_quaternion(); tgt.location = pc - R_ @ c_off
+        if z is not None: tgt.location.z = z
+        bpy.context.view_layer.update()
+    set_pitch(0.0)
+    def palm_side():
+        f_ = W(fing['Middle'][0]) - W(hb); i_ = W(fing['Index'][0]) - W(fing['Pinky'][0]); return -f_.cross(i_).normalized()
+    PN = palm_side(); FD = fwd
+    print('RING2 palm normal', tuple(round(v, 2) for v in PN), flush=True)
+    def pose_finger(bs, degs):
+        out = []
+        for j, b in enumerate(bs):
+            b.rotation_quaternion = Quaternion(); bpy.context.view_layer.update()
+            Mb = (arm.matrix_world @ b.matrix).to_3x3().normalized(); Mi = Mb.inverted()
+            tgt_d = FD if j == 0 else (W(bs[j - 1], True) - W(bs[j - 1])).normalized()
+            tgt_d = (tgt_d - PN * tgt_d.dot(PN)).normalized() if j == 0 else tgt_d
+            qs = Vector((0, 1, 0)).rotation_difference((Mi @ tgt_d).normalized())
+            pn_l = (qs.inverted() @ (Mi @ PN)).normalized()
+            ax = Vector((0, 1, 0)).cross(pn_l); ax = ax.normalized() if ax.length > 1e-6 else Vector((1, 0, 0))
+            b.rotation_quaternion = qs @ Quaternion(ax, math.radians(degs[j] if j < len(degs) else 0.0)); bpy.context.view_layer.update()
+            out.append(b.rotation_quaternion.copy())
+        return out
+    body = [o for o in ms if o.name.startswith('CC_Base_Body')][0]
+    gn_ = {g.index: g.name for g in body.vertex_groups}
+    dom = [gn_.get(max(v.groups, key=lambda g: g.weight).group, '') if v.groups else '' for v in body.data.vertices]
+    idx = {k: np.array([i for i, n in enumerate(dom) if n.startswith(f'RightHand{k}')]) for k in ('Index', 'Middle', 'Ring', 'Pinky', 'Thumb')}
+    idx['Hand'] = np.array([i for i, n in enumerate(dom) if n == 'RightHand'])
+    print('RING2 verts', {k: len(v) for k, v in idx.items()}, flush=True)
+    def zmins():
+        dg = bpy.context.evaluated_depsgraph_get(); e = body.evaluated_get(dg); me = e.to_mesh()
+        co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', co); mw = np.array(e.matrix_world)
+        co = co.reshape(-1, 3) @ mw[:3, :3].T + mw[:3, 3]; e.to_mesh_clear()
+        return {k: float(co[v, 2].min()) for k, v in idx.items()}
+    zmin = lambda k: zmins()[k]
+    K2, K3 = 0.45, 0.25
+
+    def fit(fold):
+        """fit the hand to the wood: flat (fold False) or with the middle folded under (fold True); returns the
+        wrist target (location, rotation) and the finger poses"""
+        POSE = {'Index': [4, -3, 0], 'Middle': ([85, 100, 0] if fold else [4, -3, 0]), 'Ring': [4, -3, 0], 'Pinky': [5, -3, 0]}
+        rest = {k: pose_finger(fing[k], d) for k, d in POSE.items()}
+        pitches = [6.0 + 4 * i for i in range(10)] if fold else [2.0]
+        for pitch in pitches:
+            set_pitch(pitch)
+            keys_ = ('Middle', 'Hand') if fold else ('Index', 'Middle', 'Ring', 'Pinky', 'Hand')
+            for it in range(5):
+                z_ = zmins(); dz = TABLE_Z + 0.0015 - min(z_[k] for k in keys_)
+                tgt.location.z += dz; bpy.context.view_layer.update()
+                if abs(dz) < 0.0008: break
+            th = fing['Thumb']; TH = [0.0, 0.0, 0.0]
+            for it in range(16):
+                g_ = zmin('Thumb') - TABLE_Z
+                if 0.002 <= g_ <= 0.008: break
+                TH[0] += (3.0 if g_ > 0.008 else -3.0); TH[1] = TH[0] * 0.4; pose_finger(th, TH)
+            rest['Thumb'] = [b.rotation_quaternion.copy() for b in th]
+            for k in (('Index', 'Ring', 'Pinky') if fold else ('Index', 'Middle', 'Ring', 'Pinky')):
+                lo_, hi_ = -10.0, 80.0
+                for it in range(12):
+                    m_ = (lo_ + hi_) / 2; POSE[k] = [m_, m_ * K2, 0]
+                    rest[k] = pose_finger(fing[k], POSE[k])
+                    g_ = zmin(k) - TABLE_Z
+                    if g_ > 0.003: lo_ = m_
+                    elif g_ < 0.0005: hi_ = m_
+                    else: break
+            z_ = zmins(); hg = z_['Hand'] - TABLE_Z
+            print('RING2 fit fold' if fold else 'RING2 fit flat', 'pitch', pitch, 'heel gap mm', round(hg * 1000, 1),
+                  {k: round((v - TABLE_Z) * 1000, 1) for k, v in z_.items()}, {k: round(v[0], 1) for k, v in POSE.items()}, flush=True)
+            if not fold or hg < 0.004: break
+        return (tgt.location.copy(), tgt.rotation_quaternion.copy(), {k: list(v) for k, v in rest.items()}, dict(POSE))
+
+    A = fit(False)
+    B = fit(True)
+    RL = float(os.environ.get('RLIFT2', '75'))
+    def lifted_from(S_):
+        rest_, POSE_ = S_[2], S_[3]
+        for k in fing:
+            if k in rest_:
+                for b, q_ in zip(fing[k], rest_[k]): b.rotation_quaternion = q_
+        bpy.context.view_layer.update()
+        return pose_finger(fing['Ring'], (POSE_['Ring'][0] - RL, 4, 0))
+    tgt.location, tgt.rotation_quaternion = A[0], A[1]; bpy.context.view_layer.update(); LA = lifted_from(A)
+    tgt.location, tgt.rotation_quaternion = B[0], B[1]; bpy.context.view_layer.update(); LB = lifted_from(B)
+    ss = lambda u: (lambda c: c * c * (3 - 2 * c))(min(1.0, max(0.0, u)))
+    def wave(t, pts):
+        for (a_, va), (b_, vb) in zip(pts, pts[1:]):
+            if a_ <= t <= b_: return va + (vb - va) * ss((t - a_) / (b_ - a_))
+        return pts[0][1] if t < pts[0][0] else pts[-1][1]
+    F0, F1 = AN['middle'][1] + 0.05, AN['folded'][1] + 0.10                 # the fold
+    up1 = [(AN['lift'][0] - 0.05, 0.0), (AN['ring'][1] + 0.10, 1.0), (AN['finger1'][1] + 0.05, 1.0), (AN['middle'][0] + 0.05, 0.0)]
+    up2 = [(AN['under'][0] - 0.05, 0.0), (AN['palm'][1] + 0.10, 1.0), (AN['probably'][0] + 0.30, 1.0), (AN['probably'][0] + 0.70, 0.0)]
+    log = []
+    for f in range(1, LAST + 1):
+        t = F_(f); u = (t - F0) / (F1 - F0)
+        wpalm = ss(u / 0.6); wmid = ss((u - 0.25) / 0.75)
+        tgt.location = A[0].lerp(B[0], wpalm); tgt.rotation_quaternion = A[1].slerp(B[1], wpalm)
+        for k in fing:
+            for j, b in enumerate(fing[k]):
+                qa = A[2][k][j] if k in A[2] else Quaternion(); qb = B[2][k][j] if k in B[2] else Quaternion()
+                w_ = wmid if k == 'Middle' else wpalm
+                q_ = qa.slerp(qb, w_)
+                if k == 'Ring':
+                    l1 = wave(t, up1); l2 = wave(t, up2)
+                    if l1 > 0: q_ = q_.slerp(LA[j], l1)
+                    if l2 > 0: q_ = q_.slerp(LB[j], l2)
+                b.rotation_quaternion = q_
+        bpy.context.view_layer.update()
+        if 0 < u < 1.2 or f in (1, LAST):
+            for it in range(3):                                              # nothing into the wood during the fold
+                z_ = zmins(); lo = min(z_.values())
+                if lo >= TABLE_Z + 0.0008: break
+                tgt.location.z += TABLE_Z + 0.0012 - lo; bpy.context.view_layer.update()
+            if 0 < u < 1.2: log.append((f, round((min(zmins().values()) - TABLE_Z) * 1000, 1)))
+        tgt.keyframe_insert('location', frame=f); tgt.keyframe_insert('rotation_quaternion', frame=f)
+        for bs in fing.values():
+            for b in bs: b.keyframe_insert('rotation_quaternion', frame=f)
+    print('RING2 fold min gap mm', log, flush=True)
+    for o in (tgt,):
+        for fc in o.animation_data.action.fcurves:
+            for kp in fc.keyframe_points: kp.interpolation = 'LINEAR'
+    # face: Character Creator keys, a small strain while he tries, a puzzled brow at the end; blinks
+    head = [body]
+    def keys_on(nm, pts):
+        kb = body.data.shape_keys.key_blocks.get(nm) if body.data.shape_keys else None
+        if not kb: return
+        for t_, v_ in pts: kb.value = v_; kb.keyframe_insert('value', frame=T(t_))
+    s0, s1 = AN['lift'][0], AN['palm'][1]
+    for nm in ('Brow_Drop_L', 'Brow_Drop_R', 'Eye_Squint_L', 'Eye_Squint_R'):
+        keys_on(nm, [(s0, 0.0), (s0 + 0.35, 0.35), (s1, 0.35), (s1 + 0.4, 0.0)])
+    for nm in ('Brow_Raise_Inner_L', 'Brow_Raise_Inner_R'):
+        keys_on(nm, [(AN['probably'][0], 0.0), (AN['probably'][0] + 0.4, 0.35), (END, 0.35)])
+    bl = [(0.0, 0.0)]
+    for tb in (3.0, 7.4, 11.8, 15.6, 21.6): bl += [(tb - 0.085, 0.0), (tb, 1.0), (tb + 0.085, 0.0)]
+    keys_on('Eye_Blink', bl)
+    look = BS.level_head(arm, 'CC_Base_Head', (RNG[0] - 0.2, RNG[1] - 1.2), 'rng', z=0.9)
+    for t, (yy, zz) in ((0.0, (RNG[1] - 5.0, 1.6)), (AN['and_'][0] - 0.2, (RNG[1] - 5.0, 1.6)), (AN['lift'][0] + 0.1, (RNG[1] - 1.0, 0.7)),
+                        (AN['probably'][0] - 0.1, (RNG[1] - 1.0, 0.7)), (AN['probably'][0] + 0.4, (RNG[1] - 5.0, 1.6))):
+        look.location = (RNG[0], yy, zz); look.keyframe_insert('location', frame=T(t))
+    return dict(root=root, arm=arm, ms=ms, res=res, table=table)
+
+
 def ring():
+    if RING_CC: return ring_cc()
     """standing idle (CMU calm windows); his right hand rests flat on the table top the whole time: two-bone IK of the
     right arm onto a fixed spot on the table (a contact fix on top of the mocap, like the phone tap), the palm turned
     face down with the fingers pointing away from him. Fingers (allowed by hand): index, ring and little finger straight

@@ -30,7 +30,7 @@ def mesh_center(o):
 
 def EYES(k, t):
     """(right eye, left eye) centres in the world"""
-    if k in ('tng', 'nip'): return bone(k, 'CC_Base_R_Eye', t), bone(k, 'CC_Base_L_Eye', t)
+    if k in ('tng', 'nip') or (k == 'rng' and S.RING_CC): return bone(k, 'CC_Base_R_Eye', t), bone(k, 'CC_Base_L_Eye', t)
     if k in ('gry', 'grn'): return bone(k, 'eye.R', t), bone(k, 'eye.L', t)
     if k == 'sub':
         h = HEAD('sub', t); return h + V((-0.03, -0.09, 0.07)), h + V((0.03, -0.09, 0.07))
@@ -43,7 +43,7 @@ def EM(k, t): r, l = EYES(k, t); return (r + l) / 2
 
 
 def HEAD(k, t):
-    nm = {'tng': 'CC_Base_Head', 'nip': 'CC_Base_Head', 'gry': 'Head', 'grn': 'Head', 'het': 'mixamorig:Head', 'rng': 'mixamorig:Head', 'sub': 'Head'}[k]
+    nm = {'tng': 'CC_Base_Head', 'nip': 'CC_Base_Head', 'gry': 'Head', 'grn': 'Head', 'het': 'mixamorig:Head', 'rng': ('CC_Base_Head' if S.RING_CC else 'mixamorig:Head'), 'sub': 'Head'}[k]
     return bone(k, nm, t)
 
 
@@ -61,7 +61,8 @@ def PH(t): at(t); return X['sub']['phone'].matrix_world.translation.copy()
 
 def HANDR(t):
     """the middle of the young man's right hand on the table"""
-    h = bone('rng', 'mixamorig:RightHand', t); m = bone('rng', 'mixamorig:RightHandMiddle1', t); return h + (m - h) * 0.45
+    P_ = '' if S.RING_CC else 'mixamorig:'
+    h = bone('rng', P_ + 'RightHand', t); m = bone('rng', P_ + 'RightHandMiddle1', t); return h + (m - h) * 0.45
 
 
 def CHEST(t):
@@ -138,7 +139,17 @@ def keys():
           (ri[1] + 0.10, HANDR(ri[1]) + V((-0.34, -0.22, 0.05)), HANDR(ri[1]) + V((0, 0, 0.03)), 46),   # low from his side: the lifted ring finger shows against the street
           (mid + 0.10, HANDR(mid) + V((-0.24, -0.30, 0.16)), HANDR(mid) + V((0, 0, -0.01)), 48),
           (fo[1], HANDR(fo[1]) + V((-0.40, -0.06, 0.09)), HANDR(fo[1]) + V((0, 0, -0.01)), 48),
-          (pa[1], HANDR(pa[1]) + V((-0.38, -0.14, 0.15)), HANDR(pa[1]), 48)]
+          (pa[1], HANDR(pa[1]) + V((-0.38, -0.14, 0.15)), HANDR(pa[1]), 48)] if not S.RING_CC else [(li - 0.02, V((rx - 0.2, ry - 3.4, 2.2)), HANDR(li) + V((0, 0, 0.30)), 34)]
+    if S.RING_CC:
+        # v4 (Solo): from above and in front, a little to the little-finger side, so all five fingers on the wood read,
+        # the middle finger folding under and the ring finger lifting; a slow creep round and in, never still
+        ps = 1.0 if (bone('rng', 'RightHandPinky1', li).x - bone('rng', 'RightHandIndex1', li).x) > 0 else -1.0
+        AIM = lambda t: HANDR(t) + V((0.008, -0.065, 0.0))      # the middle of the whole hand, fingertips included
+        k += [(li + 0.30, AIM(li + 0.3) + V((0.10 * ps, -0.44, 0.38)), AIM(li + 0.3), 40),
+              (ri[1] + 0.10, AIM(ri[1]) + V((0.17 * ps, -0.38, 0.32)), AIM(ri[1]), 42),
+              (mid + 0.10, AIM(mid) + V((0.22 * ps, -0.33, 0.29)), AIM(mid), 43),
+              (fo[1], AIM(fo[1]) + V((0.26 * ps, -0.29, 0.26)), AIM(fo[1]), 44),
+              (pa[1], AIM(pa[1]) + V((0.29 * ps, -0.25, 0.24)), AIM(pa[1]), 44)]
     Fr = FACE('rng', pr + 0.4)
     k += [(pr + 0.45, *fv(EM('rng', pr + 0.45), Fr, 1.25, side=0.15, up=0.02, lens=40, aim_dz=-0.18)),
           (hm[1] + 0.2, *fv(EM('rng', hm[1]), FACE('rng', hm[1]), 1.00, side=0.05, up=0.0, lens=42, aim_dz=-0.12)),
@@ -214,7 +225,7 @@ BEATS = dict(b1_tongue_on_nose=0.04, b1b_tongue=g['tongue'][1], b1c_one_in_10=g[
 def xpos(f):
     """the young man's head on screen (normalised, y up): crown and chin, for the red X in post"""
     from bpy_extras.object_utils import world_to_camera_view
-    sc.frame_set(f); arm = X['rng']['arm']; hb = arm.pose.bones['mixamorig:Head']
+    sc.frame_set(f); arm = X['rng']['arm']; hb = arm.pose.bones['CC_Base_Head' if S.RING_CC else 'mixamorig:Head']
     top = arm.matrix_world @ hb.tail; hd = arm.matrix_world @ hb.head
     up = (top - hd).normalized(); chin = hd + up * -0.02; crown = hd + up * 0.22
     a_ = world_to_camera_view(sc, rcam, crown); b_ = world_to_camera_view(sc, rcam, chin)
