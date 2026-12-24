@@ -19,3 +19,12 @@ Frames: 1-396 from frames/ (main + fix queues), 397-550 from frames_h2/ (hand v2
 - Feet 1.5-2 cm above the grass on some frames.
 - The phone girl's head tilts (up to 38 degrees) while on the phone after frame 385; her hair is blurry in the over-shoulder view.
 - Cast are restyled models already in the repo (no new face models exist); new rigged realistic people with face shape keys would help.
+
+## v3 (Dec 24, 10:40 AM ET): ring_finger_final_v3.mp4
+- Solo's fixes: fast pull-back opening from the tongue tip by 0.7 s; third nipple centred between the other two; ring finger lifts clearly; matte skin. Frames 1-96, 283-342, 397-550 re-rendered (frames_v3, JPEG); rest reused.
+
+## v4 (Dec 24): ring_finger_final_v4.mp4 (hand redo, Solo's yes)
+- Ring-trick man is now the Character Creator man (real hands), clean-shaven, dark hair, white shirt, matte skin.
+- Hand: flat on the wood, ring finger lifts on "lift your ring finger"; middle finger curls under on "folded" (1 mm or more of gap to the wood through the fold); ring finger lifts high on "palm". Camera above-front, little-finger side.
+- Frames 397-550 from frames_v4 (JPEG); red X from xpos_v4.json.
+- Left: thumb is behind the hand from this angle; faint stubble outline on his face where the beard was painted out; in the aerial frames before 397 the tiny figure at the end of the line is still the old teen.
