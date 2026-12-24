@@ -150,7 +150,7 @@ def load_nipple_man(height=1.80, name='Nip'):
     import hz_man
     hz_man.OUT = OUT + 'nip_'
     # the third nipple a bit bigger and darker than in hazel_eyes_short so it reads at phone size
-    hz_man.NIPPLES = [(+0.098, 1.302, 1.0, 1.0), (-0.098, 1.302, 1.0, 1.0), (0.0, 1.290, 0.85, 0.62)]   # Solo: the third one centred between the other two
+    hz_man.NIPPLES = [(+0.098, 1.302, 1.0, 1.0), (-0.098, 1.302, 1.0, 1.0), (0.0, 1.290, 1.0, 0.85)]   # Solo: the third one centred between the other two
     hz_man.COPPER = np.array([0.075, 0.045, 0.028], np.float32)
     _cop = hz_man._copper
     hz_man._copper = lambda f, m, gain=1.0: _cop(f, m, gain * 0.75)
@@ -178,7 +178,7 @@ def load_sub_girl(height=1.68, name='SubGirl'):
 
 
 # ------------------------------------------------------------------ RNG teen, grey tee, light brown hair
-def matte_skin(ms, rough=0.62, spec=0.22):
+def matte_skin(ms, rough=0.80, spec=0.10):
     """Solo: he's too shiny. Skin rougher and less specular (eyes, lashes and teeth untouched)."""
     done = set()
     for o in ms:
