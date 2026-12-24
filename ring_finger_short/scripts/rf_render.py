@@ -87,8 +87,8 @@ def keys():
     # Solo: fast movement in the first second: frame 1 right on the tongue tip, a quick pull-back and arc out to his
     #   head and shoulders by 0.7 s, then easing
     k += [(0.0, *fv(nose(0.0), Ft, 0.08, side=0.16, up=0.0, lens=48)),
-          (0.70, *fv(nose(0.7), FACE('tng', 0.7), 0.40, side=0.42, up=0.04, lens=44, aim_dz=-0.02)),   # near profile so the tongue on the nose reads
-          (tg[1], *fv(nose(tg[1]), FACE('tng', tg[1]), 0.50, side=0.48, up=0.05, lens=44, aim_dz=-0.03))]
+          (0.70, *fv(nose(0.7), FACE('tng', 0.7), 0.52, side=0.30, up=0.05, lens=44, aim_dz=-0.02)),
+          (tg[1], *fv(nose(tg[1]), FACE('tng', tg[1]), 0.66, side=0.28, up=0.05, lens=44, aim_dz=-0.03))]
     # 1b PULL back and up to his front-left: him + "1 in 10"
     ax, ay = S.TNG
     k += [(te[1] + 0.05, V((ax - 0.55, ay - 3.0, 1.85)), V((ax - 0.25, ay, 1.55)), 32)]
