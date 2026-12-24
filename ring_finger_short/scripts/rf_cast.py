@@ -52,6 +52,8 @@ def load_tongue_jake(name='Tongue'):
     be_cast.OUT = OUT; be_cast.make_textures()
     arm, ms = be_cast.load_jake(name, blonde=True, height=1.78)
     tint(ms, ['lambert3SG', 'shirt'], (0.20, 0.55, 0.26), 'rf_tng_shirt')
+    # the tip goes a little further up than in one_in_a_million_short, so it visibly touches the underside of the nose tip
+    om_tongue.PATH_NOSE = om_tongue.PATH_NOSE[:-1] + [(-0.0600, 1.5790), (-0.0612, 1.5880), (-0.0625, 1.5935)]
     tg = om_tongue.build(arm, ms)
     return arm, ms
 
