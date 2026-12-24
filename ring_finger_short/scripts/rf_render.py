@@ -67,7 +67,7 @@ def HANDR(t):
 def CHEST(t):
     """between his three nipples, on the skin of his chest"""
     s = bone('nip', 'CC_Base_Spine02', t); F = FACE('nip', t)
-    return V((s.x + 0.02, s.y, 0.0)) + F * 0.12 + Z * (1.315 * 1.80 / 1.78)
+    return V((s.x + 0.02, s.y, 0.0)) + F * 0.12 + Z * (1.275 * 1.80 / 1.78)
 
 
 def keys():
@@ -113,7 +113,7 @@ def keys():
     #   5b pull back to him, "1 in 1,000"
     px, py = S.NIP; Fn = FACE('nip', i5)
     k += [(i5 + 0.25, CHEST(i5 + 0.25) + Fn * 1.25 + V((0.15, 0, 0.10)), CHEST(i5 + 0.25), 40),
-          (ni[1], CHEST(ni[1]) + Fn * 0.46 + V((0.03, 0, 0.03)), CHEST(ni[1]) + V((0.02, 0, -0.03)), 45),
+          (ni[1], CHEST(ni[1]) + Fn * 0.78 + V((0.03, 0, 0.02)), CHEST(ni[1]) + V((0.01, 0, -0.015)), 45),
           (ts[0] + 0.12, V((px - 0.1, py - 1.6, 1.45)), V((px - 0.1, py, 1.35)), 34)]
     # 6 PHONE: up over the girl's head and down into her own view of the phone; she taps Subscribe
     side = -1.0
@@ -203,7 +203,7 @@ BEATS = dict(b1_tongue_on_nose=0.04, b1b_tongue=g['tongue'][1], b1c_one_in_10=g[
              b2_grey_eyes=g['eyes2'][0] + 0.1, b2b_one_in_30=g['thirty'][1],
              b3_green_eyes=g['eyes3'][0] + 0.1, b3b_one_in_50=g['fifty'][1],
              b4_two_colors=g['colored'][0] + 0.1, b4b_brown_side=g['eyes4'][1], b4c_one_in_200=g['hundred'][1] - 0.1,
-             b5_three_nipples=g['nipples'][1], b5b_one_in_1000=g['thousand'][1],
+             b5_three_nipples=g['nipples'][1], b5b_one_in_1000=g['thousand'][0] + 0.12,
              b6_phone_tap=S.TAP, b6b_subscribed=g['channel'][0] + 0.1, b6c_one_in_3_million=g['million'][1],
              b7_dive=g['and_'][0] + 0.3, b7a_ring_finger=g['ring'][1] + 0.1, b7b_middle_folded=g['folded'][1],
              b7c_under_palm=g['palm'][0], b7d_arent_human=g['human'][1], b7e_end=S.F_(S.LAST))
