@@ -114,26 +114,25 @@ def keys():
     px, py = S.NIP; Fn = FACE('nip', i5)
     k += [(i5 + 0.25, CHEST(i5 + 0.25) + Fn * 1.25 + V((0.15, 0, 0.10)), CHEST(i5 + 0.25), 40),
           (ni[1], CHEST(ni[1]) + Fn * 0.46 + V((0.03, 0, 0.03)), CHEST(ni[1]) + V((0.02, 0, -0.03)), 45),
-          (ts[1], V((px - 0.1, py - 1.6, 1.45)), V((px - 0.1, py, 1.35)), 34)]
+          (ts[0] + 0.12, V((px - 0.1, py - 1.6, 1.45)), V((px - 0.1, py, 1.35)), 34)]
     # 6 PHONE: up over the girl's head and down into her own view of the phone; she taps Subscribe
     side = -1.0
     def OS(t, k_=1.0):
         p_ = PH(t); b_ = EM('sub', t) + V((side * 0.05, 0.04, 0.30))
         return p_ + (b_ - p_) * k_
     ux, uy = S.SUB
-    k += [(i6 + 0.10, V((ux + side * 0.8, uy + 1.2, 2.9)), PH(i6 + 0.10), 34),
-          (sub[0] + 0.05, OS(sub[0] + 0.05, 1.10), PH(sub[0] + 0.05), 42),
+    k += [(sub[0] + 0.05, OS(sub[0] + 0.05, 1.10), PH(sub[0] + 0.05), 42),
           (S.TAP + 0.10, OS(S.TAP + 0.10, 0.90), PH(S.TAP + 0.10), 50),
           (ch[1] - 0.05, OS(ch[1] - 0.05, 0.86), PH(ch[1] - 0.05), 52)]
     # 6b LIFT up off the phone, high over the street; "1 in 3,000,000" rises over the crowd
     k += [(o6 + 0.15, HEAD('sub', o6) + V((side * 0.9, -0.9, 0.9)), PH(o6 + 0.15), 34),
-          (g['three2'][1] + 0.05, V((ux + 1.0, uy - 8.0, 9.5)), V((ux, uy + 24.0, 12.0)), 30),
-          (mi[1] + 0.02, V((ux + 1.6, uy - 22.0, 30.0)), V((ux + 0.6, uy + 30.0, 15.0)), 30)]
+          (g['three2'][1] + 0.05, V((ux + 1.0, uy - 7.0, 8.0)), V((ux, uy + 24.0, 12.0)), 30),
+          (mi[1] + 0.0, V((ux + 1.3, uy - 10.5, 12.0)), V((ux + 0.6, uy + 28.0, 14.0)), 30)]
     # 7 DIVE down to the young man at the table; 7b close and low in front of his hand: the ring finger strains up;
     # 7c slide round to his right side, low: the middle finger folded under the palm; 7d up and back to his face
     rx, ry = S.RNG
-    k += [(an + 0.30, V((rx - 0.4, ry - 5.5, 3.2)), HANDR(an + 0.30) + V((0, 0, 0.35)), 34),
-          (li + 0.05, HANDR(li) + V((0.10, -0.75, 0.24)), HANDR(li), 40),
+    k += [(li - 0.02, V((rx - 0.2, ry - 3.4, 2.2)), HANDR(li) + V((0, 0, 0.30)), 34),
+          (li + 0.30, HANDR(li + 0.3) + V((0.10, -0.75, 0.24)), HANDR(li + 0.3), 40),
           (ri[1] + 0.10, HANDR(ri[1]) + V((0.04, -0.36, 0.08)), HANDR(ri[1]), 46),
           (mid + 0.10, HANDR(mid) + V((-0.12, -0.34, 0.035)), HANDR(mid) + V((0, 0, -0.01)), 48),
           (fo[1], HANDR(fo[1]) + V((0.0, -0.29, 0.012)), HANDR(fo[1]) + V((0, 0, -0.012)), 50),

@@ -285,9 +285,42 @@ def ring():
             b.rotation_quaternion = qs @ Quaternion(ax, math.radians(degs[j])); bpy.context.view_layer.update()
             out.append(b.rotation_quaternion.copy())
         return out
-    POSE = {'Index': (9, 4, 3), 'Middle': (92, 100, 55), 'Ring': (10, 4, 3), 'Pinky': (12, 5, 4)}
+    POSE = {'Index': [9, 4, 3], 'Middle': [88, 95, 50], 'Ring': [10, 4, 3], 'Pinky': [12, 5, 4]}
     rest = {k: pose_finger(fing[k], d) for k, d in POSE.items()}
-    lifted = pose_finger(fing['Ring'], (-6, 0, 2))          # the strain: base knuckle about 16 deg up
+    # fit onto the wood, measured on his skin: the folded middle finger's knuckle just touches the table (lifts the
+    # palm), then index / ring / little finger tilt down at the base knuckle until their pads touch (0-3 mm)
+    body = [o for o in ms if o.name.startswith('AvatarBody')][0]
+    gn_ = {g.index: g.name for g in body.vertex_groups}
+    dom = [gn_.get(max(v.groups, key=lambda g: g.weight).group, '') if v.groups else '' for v in body.data.vertices]
+    import numpy as np
+    idx = {k: np.array([i for i, n in enumerate(dom) if f'RightHand{k}' in n]) for k in ('Index', 'Middle', 'Ring', 'Pinky', 'Thumb')}
+    idx['Hand'] = np.array([i for i, n in enumerate(dom) if n.endswith('RightHand')])
+    def zmin(k):
+        dg = bpy.context.evaluated_depsgraph_get(); e = body.evaluated_get(dg); me = e.to_mesh()
+        co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', co); mw = np.array(e.matrix_world)
+        co = co.reshape(-1, 3) @ mw[:3, :3].T + mw[:3, 3]; e.to_mesh_clear()
+        return float(co[idx[k], 2].min())
+    for it in range(4):
+        dz = TABLE_Z + 0.0015 - min(zmin('Middle'), zmin('Hand'))
+        tgt.location.z += dz; bpy.context.view_layer.update()
+        if abs(dz) < 0.0008: break
+    th = fing['Thumb']; TH = [0.0, 0.0, 0.0]
+    for it in range(10):                                 # the thumb rests along the side, just clear of the wood
+        g_ = zmin('Thumb') - TABLE_Z
+        if g_ >= 0.002: break
+        TH[0] -= 4.0; pose_finger(th, TH)
+    for k in ('Index', 'Ring', 'Pinky'):
+        lo_, hi_ = -10.0, 60.0
+        for it in range(12):
+            POSE[k][0] = (lo_ + hi_) / 2; rest[k] = pose_finger(fing[k], POSE[k])
+            g_ = zmin(k) - TABLE_Z
+            if g_ > 0.003: lo_ = POSE[k][0]
+            elif g_ < 0.0005: hi_ = POSE[k][0]
+            else: break
+    print('RING fit: wrist up', round(tgt.location.z, 4), 'base knuckles', {k: round(v[0], 1) for k, v in POSE.items()},
+          'gaps mm', {k: round((zmin(k) - TABLE_Z) * 1000, 1) for k in ('Index', 'Middle', 'Ring', 'Pinky', 'Thumb', 'Hand')}, flush=True)
+    lifted = pose_finger(fing['Ring'], (POSE['Ring'][0] - 16, POSE['Ring'][1] - 4, POSE['Ring'][2]))   # the strain: about 16 deg up
+    rest['Ring'] = pose_finger(fing['Ring'], POSE['Ring'])
     ring_up = [(AN['lift'][0] - 0.05, 0.0), (AN['ring'][1] + 0.15, 1.0), (AN['finger1'][1] + 0.35, 0.8), (AN['middle'][1] + 0.3, 0.0)]
     for f in sorted(set([1, LAST] + [T(t) for t, _ in ring_up])):
         t = F_(f); w = 0.0
@@ -297,7 +330,7 @@ def ring():
             for j, b in enumerate(fing[k]):
                 q_ = rest[k][j] if k != 'Ring' else rest[k][j].slerp(lifted[j], w)
                 b.rotation_quaternion = q_; b.keyframe_insert('rotation_quaternion', frame=f)
-    for b in fing['Thumb']: b.keyframe_insert('rotation_quaternion', frame=1)
+    for b in fing['Thumb']: b.keyframe_insert('rotation_quaternion', frame=1); b.keyframe_insert('rotation_quaternion', frame=LAST)
     bpy.context.view_layer.update()
     log = []
     for f in range(1, LAST + 1, 60):
