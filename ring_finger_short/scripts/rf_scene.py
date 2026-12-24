@@ -249,7 +249,7 @@ def ring():
     Rd = q.to_matrix() @ Rh
     # the heel of the hand rests on the wood and the hand rises toward the knuckles (the folded middle finger holds
     # them up), as a real hand does in this trick: pitch the hand up by PITCH degrees about its side axis
-    ax_ = fwd.cross(Vector((0, 0, 1))).normalized(); th_ = math.radians(float(os.environ.get('PITCH', '0')))
+    ax_ = fwd.cross(Vector((0, 0, 1))).normalized(); th_ = math.radians(float(os.environ.get('PITCH', '30')))
     qp = Quaternion(ax_, th_)
     if (qp @ fwd).z < 0: qp = Quaternion(ax_, -th_)
     Rd = qp.to_matrix() @ Rd
@@ -292,7 +292,7 @@ def ring():
             b.rotation_quaternion = qs @ Quaternion(ax, math.radians(degs[j])); bpy.context.view_layer.update()
             out.append(b.rotation_quaternion.copy())
         return out
-    POSE = {'Index': [9, 4, 3], 'Middle': [float(x) for x in os.environ.get('MIDPOSE', '85,100,60').split(',')], 'Ring': [10, 4, 3], 'Pinky': [12, 5, 4]}
+    POSE = {'Index': [9, -8, -6], 'Middle': [float(x) for x in os.environ.get('MIDPOSE', '85,100,60').split(',')], 'Ring': [10, -8, -6], 'Pinky': [12, -6, -4]}
     rest = {k: pose_finger(fing[k], d) for k, d in POSE.items()}
     # fit onto the wood, measured on his skin: the folded middle finger's knuckle just touches the table (lifts the
     # palm), then index / ring / little finger tilt down at the base knuckle until their pads touch (0-3 mm)
@@ -312,14 +312,15 @@ def ring():
         tgt.location.z += dz; bpy.context.view_layer.update()
         if abs(dz) < 0.0008: break
     th = fing['Thumb']; TH = [0.0, 0.0, 0.0]
-    for it in range(10):                                 # the thumb rests along the side, just clear of the wood
+    for it in range(16):                                 # the thumb lies along the side, just above the wood
         g_ = zmin('Thumb') - TABLE_Z
-        if g_ >= 0.002: break
-        TH[0] -= 4.0; pose_finger(th, TH)
+        if 0.002 <= g_ <= 0.008: break
+        TH[0] += (3.0 if g_ > 0.008 else -3.0); TH[1] = TH[0] * 0.4; pose_finger(th, TH)
     for k in ('Index', 'Ring', 'Pinky'):
         lo_, hi_ = -10.0, 75.0
         for it in range(12):
-            POSE[k][0] = (lo_ + hi_) / 2; rest[k] = pose_finger(fing[k], POSE[k])
+            m_ = (lo_ + hi_) / 2; POSE[k] = [m_, m_ * float(os.environ.get('K2', '0.45')), m_ * float(os.environ.get('K3', '0.25'))]
+            rest[k] = pose_finger(fing[k], POSE[k])
             g_ = zmin(k) - TABLE_Z
             if g_ > 0.003: lo_ = POSE[k][0]
             elif g_ < 0.0005: hi_ = POSE[k][0]
