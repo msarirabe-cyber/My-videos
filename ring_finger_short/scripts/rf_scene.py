@@ -246,7 +246,7 @@ def ring():
     down = Vector((0, 0, -1)); fwd = Vector((0.12, -1.0, 0.0)).normalized()
     q1 = pn.rotation_difference(down); fd1 = q1 @ cur_fd; fd1 = (fd1 - down * fd1.dot(down)).normalized()
     q = fd1.rotation_difference(fwd) @ q1
-    Rd = q.to_matrix() @ Rh
+    Rd = q.to_matrix() @ Rh; Rd0 = Rd.copy()
     # the heel of the hand rests on the wood and the hand rises toward the knuckles (the folded middle finger holds
     # them up), as a real hand does in this trick: pitch the hand up by PITCH degrees about its side axis
     ax_ = fwd.cross(Vector((0, 0, 1))).normalized(); th_ = math.radians(float(os.environ.get('PITCH', '30')))
@@ -307,24 +307,37 @@ def ring():
         co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', co); mw = np.array(e.matrix_world)
         co = co.reshape(-1, 3) @ mw[:3, :3].T + mw[:3, 3]; e.to_mesh_clear()
         return float(co[idx[k], 2].min())
-    for it in range(4):
-        dz = TABLE_Z + 0.0015 - min(zmin('Middle'), zmin('Hand'))
-        tgt.location.z += dz; bpy.context.view_layer.update()
-        if abs(dz) < 0.0008: break
-    th = fing['Thumb']; TH = [0.0, 0.0, 0.0]
-    for it in range(16):                                 # the thumb lies along the side, just above the wood
-        g_ = zmin('Thumb') - TABLE_Z
-        if 0.002 <= g_ <= 0.008: break
-        TH[0] += (3.0 if g_ > 0.008 else -3.0); TH[1] = TH[0] * 0.4; pose_finger(th, TH)
-    for k in ('Index', 'Ring', 'Pinky'):
-        lo_, hi_ = -10.0, 75.0
-        for it in range(12):
-            m_ = (lo_ + hi_) / 2; POSE[k] = [m_, m_ * float(os.environ.get('K2', '0.45')), m_ * float(os.environ.get('K3', '0.25'))]
-            rest[k] = pose_finger(fing[k], POSE[k])
-            g_ = zmin(k) - TABLE_Z
-            if g_ > 0.003: lo_ = POSE[k][0]
-            elif g_ < 0.0005: hi_ = POSE[k][0]
-            else: break
+    def set_pitch(deg):
+        qp_ = Quaternion(ax_, math.radians(deg))
+        if (qp_ @ fwd).z < 0: qp_ = Quaternion(ax_, -math.radians(deg))
+        R_ = qp_.to_matrix() @ Rd0
+        tgt.rotation_quaternion = R_.to_quaternion(); tgt.location = pc - R_ @ c_off; bpy.context.view_layer.update()
+    # the heel of the hand and the wrist ON the wood (coordinator): raise the pitch until the heel touches as well as the
+    # folded middle finger's knuckle
+    for pitch in [float(os.environ.get('PITCH', '30')) + 4 * i for i in range(8)]:
+        set_pitch(pitch)
+        for it in range(4):
+            dz = TABLE_Z + 0.0015 - min(zmin('Middle'), zmin('Hand'))
+            tgt.location.z += dz; bpy.context.view_layer.update()
+            if abs(dz) < 0.0008: break
+        th = fing['Thumb']; TH = [0.0, 0.0, 0.0]
+        for it in range(16):                                 # the thumb lies along the side, just above the wood
+            g_ = zmin('Thumb') - TABLE_Z
+            if 0.002 <= g_ <= 0.008: break
+            TH[0] += (3.0 if g_ > 0.008 else -3.0); TH[1] = TH[0] * 0.4; pose_finger(th, TH)
+        for k in ('Index', 'Ring', 'Pinky'):
+            lo_, hi_ = -10.0, 75.0
+            for it in range(12):
+                m_ = (lo_ + hi_) / 2; POSE[k] = [m_, m_ * float(os.environ.get('K2', '0.45')), m_ * float(os.environ.get('K3', '0.25'))]
+                rest[k] = pose_finger(fing[k], POSE[k])
+                g_ = zmin(k) - TABLE_Z
+                if g_ > 0.003: lo_ = POSE[k][0]
+                elif g_ < 0.0005: hi_ = POSE[k][0]
+                else: break
+
+        hg = zmin('Hand') - TABLE_Z
+        print('RING pitch', pitch, 'heel gap mm', round(hg * 1000, 1), flush=True)
+        if hg < 0.004: break
     print('RING fit: wrist up', round(tgt.location.z, 4), 'base knuckles', {k: round(v[0], 1) for k, v in POSE.items()},
           'gaps mm', {k: round((zmin(k) - TABLE_Z) * 1000, 1) for k in ('Index', 'Middle', 'Ring', 'Pinky', 'Thumb', 'Hand')}, flush=True)
     lifted = pose_finger(fing['Ring'], (POSE['Ring'][0] - 16, POSE['Ring'][1] - 4, POSE['Ring'][2]))   # the strain: about 16 deg up
@@ -344,7 +357,7 @@ def ring():
     for f in range(1, LAST + 1, 60):
         sc.frame_set(f); bpy.context.view_layer.update()
         dg = bpy.context.evaluated_depsgraph_get()
-        log.append((f, round((W(hb) - wt).length * 1000, 1)))
+        log.append((f, round((W(hb) - tgt.matrix_world.translation).length * 1000, 1)))
     print('RING hand IK (frame, wrist miss mm):', log, flush=True)
     # face: strain on the ring finger (brows down, lips pressed), then he gives up with a small puzzled look
     head = [o for o in ms if o.name.startswith('AvatarHead')]
