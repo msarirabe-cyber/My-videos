@@ -67,7 +67,7 @@ def HANDR(t):
 def CHEST(t):
     """between his three nipples, on the skin of his chest"""
     s = bone('nip', 'CC_Base_Spine02', t); F = FACE('nip', t)
-    return V((s.x + 0.02, s.y, 0.0)) + F * 0.12 + Z * (1.27 * 1.80 / 1.78)
+    return V((s.x + 0.02, s.y, 0.0)) + F * 0.12 + Z * (1.315 * 1.80 / 1.78)
 
 
 def keys():
@@ -84,9 +84,9 @@ def keys():
     #   already easing back; his face whole by "tongue"
     nose = lambda t: EM('tng', t) + FACE('tng', t) * 0.075 + Z * -0.035
     Ft = FACE('tng', 0.0)
-    k += [(0.0, *fv(nose(0.0), Ft, 0.17, side=0.13, up=0.01, lens=48)),
-          (0.70, *fv(nose(0.7), FACE('tng', 0.7), 0.24, side=0.16, up=0.015, lens=46)),
-          (tg[1], *fv(nose(tg[1]), FACE('tng', tg[1]), 0.48, side=0.18, up=0.03, lens=44, aim_dz=0.0))]
+    k += [(0.0, *fv(nose(0.0), Ft, 0.10, side=0.19, up=0.01, lens=48)),
+          (0.70, *fv(nose(0.7), FACE('tng', 0.7), 0.17, side=0.24, up=0.015, lens=46)),
+          (tg[1], *fv(nose(tg[1]), FACE('tng', tg[1]), 0.42, side=0.26, up=0.03, lens=44, aim_dz=0.0))]
     # 1b PULL back and up to his front-left: him + "1 in 10"
     ax, ay = S.TNG
     k += [(te[1] + 0.05, V((ax - 0.55, ay - 3.0, 1.85)), V((ax - 0.25, ay, 1.55)), 32)]
@@ -113,7 +113,7 @@ def keys():
     #   5b pull back to him, "1 in 1,000"
     px, py = S.NIP; Fn = FACE('nip', i5)
     k += [(i5 + 0.25, CHEST(i5 + 0.25) + Fn * 1.25 + V((0.15, 0, 0.10)), CHEST(i5 + 0.25), 40),
-          (ni[1], CHEST(ni[1]) + Fn * 0.55 + V((0.03, 0, 0.03)), CHEST(ni[1]) + V((0.02, 0, -0.02)), 45),
+          (ni[1], CHEST(ni[1]) + Fn * 0.46 + V((0.03, 0, 0.03)), CHEST(ni[1]) + V((0.02, 0, -0.03)), 45),
           (ts[1], V((px - 0.1, py - 1.6, 1.45)), V((px - 0.1, py, 1.35)), 34)]
     # 6 PHONE: up over the girl's head and down into her own view of the phone; she taps Subscribe
     side = -1.0
@@ -135,9 +135,9 @@ def keys():
     k += [(an + 0.30, V((rx - 0.4, ry - 5.5, 3.2)), HANDR(an + 0.30) + V((0, 0, 0.35)), 34),
           (li + 0.05, HANDR(li) + V((0.10, -0.75, 0.24)), HANDR(li), 40),
           (ri[1] + 0.10, HANDR(ri[1]) + V((0.04, -0.36, 0.08)), HANDR(ri[1]), 46),
-          (mid + 0.10, HANDR(mid) + V((-0.22, -0.30, 0.05)), HANDR(mid), 48),
-          (fo[1], HANDR(fo[1]) + V((-0.34, -0.10, 0.025)), HANDR(fo[1]) + V((0, 0, -0.005)), 50),
-          (pa[1], HANDR(pa[1]) + V((-0.38, -0.02, 0.06)), HANDR(pa[1]), 48)]
+          (mid + 0.10, HANDR(mid) + V((-0.12, -0.34, 0.035)), HANDR(mid) + V((0, 0, -0.01)), 48),
+          (fo[1], HANDR(fo[1]) + V((0.0, -0.29, 0.012)), HANDR(fo[1]) + V((0, 0, -0.012)), 50),
+          (pa[1], HANDR(pa[1]) + V((0.10, -0.31, 0.05)), HANDR(pa[1]), 48)]
     Fr = FACE('rng', pr + 0.4)
     k += [(pr + 0.45, *fv(EM('rng', pr + 0.45), Fr, 1.25, side=0.15, up=0.02, lens=40, aim_dz=-0.18)),
           (hm[1] + 0.2, *fv(EM('rng', hm[1]), FACE('rng', hm[1]), 1.00, side=0.05, up=0.0, lens=42, aim_dz=-0.12)),

@@ -287,7 +287,7 @@ def ring():
         return out
     POSE = {'Index': (9, 4, 3), 'Middle': (92, 100, 55), 'Ring': (10, 4, 3), 'Pinky': (12, 5, 4)}
     rest = {k: pose_finger(fing[k], d) for k, d in POSE.items()}
-    lifted = pose_finger(fing['Ring'], (1, 2, 3))           # the strain: base knuckle about 9 deg up
+    lifted = pose_finger(fing['Ring'], (-6, 0, 2))          # the strain: base knuckle about 16 deg up
     ring_up = [(AN['lift'][0] - 0.05, 0.0), (AN['ring'][1] + 0.15, 1.0), (AN['finger1'][1] + 0.35, 0.8), (AN['middle'][1] + 0.3, 0.0)]
     for f in sorted(set([1, LAST] + [T(t) for t, _ in ring_up])):
         t = F_(f); w = 0.0

@@ -26,7 +26,7 @@ BLACK_HAIR = (0.13, 0.085, 0.055)
 def _lum(f): return 0.2126 * f[..., 0] + 0.7152 * f[..., 1] + 0.0722 * f[..., 2]
 
 
-def tint(meshes, keys, rgb, name):
+def tint(meshes, keys, rgb, name, blend='MULTIPLY', fac=1.0):
     """multiply the base colour of every material whose name has one of keys by rgb (a new single-user copy)"""
     n_ = 0
     for o in meshes:
@@ -38,7 +38,7 @@ def tint(meshes, keys, rgb, name):
             b = next((n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'), None)
             if b is None: continue
             src = b.inputs['Base Color'].links[0].from_socket if b.inputs['Base Color'].links else None
-            mx = nt.nodes.new('ShaderNodeMixRGB'); mx.blend_type = 'MULTIPLY'; mx.inputs[0].default_value = 1.0
+            mx = nt.nodes.new('ShaderNodeMixRGB'); mx.blend_type = blend; mx.inputs[0].default_value = fac
             mx.inputs[2].default_value = (*rgb, 1)
             if src: nt.links.new(src, mx.inputs[1])
             else: mx.inputs[1].default_value = b.inputs['Base Color'].default_value
@@ -112,14 +112,15 @@ def teen_eye_textures():
         Image.fromarray(((im * (1 - band) + tgt * band) * 255).astype(np.uint8)).save(dst); print('TEX', dst, flush=True)
 
 
-def load_teen_tee(height, name, tee, jeans=(0.06, 0.07, 0.11), hair=None):
+def load_teen_tee(height, name, tee, jeans=(0.06, 0.07, 0.11), hair=None, skin=None):
     import hz_cast, chars
     root, arm, ms = hz_cast.load_teen(height, name)
     for o in ms:
         for i, m in enumerate(o.data.materials):
             if m and m.name.startswith('hero_tee'): o.data.materials[i] = chars._fabric(name + '_tee', tee, 0.85)
             elif m and m.name.startswith('hero_jeans'): o.data.materials[i] = chars._fabric(name + '_jeans', jeans, 0.8)
-    if hair: tint(ms, ['hair'], hair, name + '_hair')
+    if hair: tint(ms, ['hair'], hair, name + '_hair', blend='MIX', fac=0.75)
+    if skin: tint(ms, ['head', 'body'], skin, name + '_skin')
     return root, arm, ms
 
 
@@ -174,4 +175,4 @@ def load_sub_girl(height=1.68, name='SubGirl'):
 
 # ------------------------------------------------------------------ RNG teen, grey tee, light brown hair
 def load_ring_teen(height=1.76, name='Ring'):
-    return load_teen_tee(height, name, (0.40, 0.41, 0.42), jeans=(0.16, 0.13, 0.09), hair=(1.9, 1.6, 1.25))
+    return load_teen_tee(height, name, (0.40, 0.41, 0.42), jeans=(0.16, 0.13, 0.09), hair=(0.55, 0.36, 0.18), skin=(0.80, 0.66, 0.55))
