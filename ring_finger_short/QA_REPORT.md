@@ -28,3 +28,7 @@ Frames: 1-396 from frames/ (main + fix queues), 397-550 from frames_h2/ (hand v2
 - Hand: flat on the wood, ring finger lifts on "lift your ring finger"; middle finger curls under on "folded" (1 mm or more of gap to the wood through the fold); ring finger lifts high on "palm". Camera above-front, little-finger side.
 - Frames 397-550 from frames_v4 (JPEG); red X from xpos_v4.json.
 - Left: thumb is behind the hand from this angle; faint stubble outline on his face where the beard was painted out; in the aerial frames before 397 the tiny figure at the end of the line is still the old teen.
+
+## v5 (Dec 24): ring_finger_final_v5.mp4 (Solo's new voice, audio/voice_v2.mp3, 24.9 s)
+- The first recording skipped "If you have two different colored eyes, you're one in two hundred"; the new one reads Solo's typed script. Word times (rf_words_v2.json) measured against the new recording (sound comparison with the old one for lines that match, syllable spacing inside pauses for the rest; not heard, about 0.15 s).
+- No new render: the v4 frames re-timed to the new words (smooth time warp on 28 anchor words), so each line's shot, the hand lift / fold / lift and the red X land on their words. Slowest stretch shows frames at 0.4x (near "three million"), so a few moves there hold frames.
