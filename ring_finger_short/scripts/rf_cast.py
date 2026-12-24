@@ -150,7 +150,7 @@ def load_nipple_man(height=1.80, name='Nip'):
     import hz_man
     hz_man.OUT = OUT + 'nip_'
     # the third nipple a bit bigger and darker than in hazel_eyes_short so it reads at phone size
-    hz_man.NIPPLES = [(+0.098, 1.302, 1.0, 1.0), (-0.098, 1.302, 1.0, 1.0), (+0.080, 1.222, 0.85, 0.62)]
+    hz_man.NIPPLES = [(+0.098, 1.302, 1.0, 1.0), (-0.098, 1.302, 1.0, 1.0), (0.0, 1.290, 0.85, 0.62)]   # Solo: the third one centred between the other two
     hz_man.COPPER = np.array([0.075, 0.045, 0.028], np.float32)
     _cop = hz_man._copper
     hz_man._copper = lambda f, m, gain=1.0: _cop(f, m, gain * 0.75)
@@ -178,5 +178,29 @@ def load_sub_girl(height=1.68, name='SubGirl'):
 
 
 # ------------------------------------------------------------------ RNG teen, grey tee, light brown hair
+def matte_skin(ms, rough=0.62, spec=0.22):
+    """Solo: he's too shiny. Skin rougher and less specular (eyes, lashes and teeth untouched)."""
+    done = set()
+    for o in ms:
+        if any(w in o.name.lower() for w in ('eye', 'lash', 'teeth', 'tongue', 'tear')): continue
+        for m in o.data.materials:
+            if not m or not m.use_nodes or m.name in done: continue
+            done.add(m.name)
+            for n in m.node_tree.nodes:
+                if n.type == 'BSDF_PRINCIPLED':
+                    r = n.inputs['Roughness']
+                    for l in list(r.links): m.node_tree.links.remove(l)
+                    r.default_value = max(r.default_value, rough)
+                    for key in ('Specular IOR Level', 'Specular'):
+                        if key in n.inputs:
+                            si = n.inputs[key]
+                            for l in list(si.links): m.node_tree.links.remove(l)
+                            si.default_value = min(si.default_value, spec); break
+                    if 'Coat Weight' in n.inputs: n.inputs['Coat Weight'].default_value = 0.0
+    print('MATTE', sorted(done), flush=True)
+
+
 def load_ring_teen(height=1.76, name='Ring'):
-    return load_teen_tee(height, name, (0.40, 0.41, 0.42), jeans=(0.16, 0.13, 0.09), hair=(0.55, 0.36, 0.18), skin=(0.80, 0.66, 0.55))
+    r = load_teen_tee(height, name, (0.40, 0.41, 0.42), jeans=(0.16, 0.13, 0.09), hair=(0.55, 0.36, 0.18), skin=(0.80, 0.66, 0.55))
+    matte_skin(r[2])
+    return r

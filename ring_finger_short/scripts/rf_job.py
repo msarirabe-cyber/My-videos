@@ -26,7 +26,8 @@ while True:
     jid, a, b = job
     print('JOB', jid, a, b, flush=True)
     log = open('/tmp/rfjob_%s.log' % jid, 'w')
-    rc = subprocess.call([PY, R + '/six_million_short/scripts/render_blend.py', '--', BL, str(a), str(b), FO],
+    rs = R + ('/ring_finger_short/scripts/rf_render_jpg.py' if os.environ.get('JPG') else '/six_million_short/scripts/render_blend.py')
+    rc = subprocess.call([PY, rs, '--', BL, str(a), str(b), FO],
                          cwd=R, stdout=log, stderr=log)
     open(C + '/%s.done' % jid, 'w').write(str(rc)); print('DONE', jid, rc, flush=True)
 os._exit(0)

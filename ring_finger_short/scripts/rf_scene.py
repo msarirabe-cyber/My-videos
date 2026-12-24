@@ -340,9 +340,10 @@ def ring():
         if hg < 0.004: break
     print('RING fit: wrist up', round(tgt.location.z, 4), 'base knuckles', {k: round(v[0], 1) for k, v in POSE.items()},
           'gaps mm', {k: round((zmin(k) - TABLE_Z) * 1000, 1) for k in ('Index', 'Middle', 'Ring', 'Pinky', 'Thumb', 'Hand')}, flush=True)
-    lifted = pose_finger(fing['Ring'], (POSE['Ring'][0] - 16, POSE['Ring'][1] - 4, POSE['Ring'][2]))   # the strain: about 16 deg up
+    RL = float(os.environ.get('RLIFT', '100'))
+    lifted = pose_finger(fing['Ring'], (POSE['Ring'][0] - RL, 6, 3))   # Solo: he lifts it clearly, straight up off the wood
     rest['Ring'] = pose_finger(fing['Ring'], POSE['Ring'])
-    ring_up = [(AN['lift'][0] - 0.05, 0.0), (AN['ring'][1] + 0.15, 1.0), (AN['finger1'][1] + 0.35, 0.8), (AN['middle'][1] + 0.3, 0.0)]
+    ring_up = [(AN['lift'][0] - 0.05, 0.0), (AN['ring'][1] + 0.10, 1.0), (AN['palm'][1] + 0.25, 1.0), (AN['probably'][0] + 0.30, 0.0)]   # up and held through 'palm'
     for f in sorted(set([1, LAST] + [T(t) for t, _ in ring_up])):
         t = F_(f); w = 0.0
         for (a_, va), (b_, vb) in zip(ring_up, ring_up[1:]):
@@ -361,7 +362,7 @@ def ring():
     print('RING hand IK (frame, wrist miss mm):', log, flush=True)
     # face: strain on the ring finger (brows down, lips pressed), then he gives up with a small puzzled look
     head = [o for o in ms if o.name.startswith('AvatarHead')]
-    s0, s1 = AN['lift'][0], AN['middle'][1] + 0.3
+    s0, s1 = AN['lift'][0], AN['palm'][1]
     ef = [(s0, 0.0), (s0 + 0.35, 0.45), (s1, 0.45), (s1 + 0.4, 0.0)]
     for nm in ('browDownLeft', 'browDownRight', 'mouthPressLeft', 'mouthPressRight', 'eyeSquintLeft', 'eyeSquintRight'):
         _keys_on(head, nm, ef)

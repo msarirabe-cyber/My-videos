@@ -84,9 +84,11 @@ def keys():
     #   already easing back; his face whole by "tongue"
     nose = lambda t: EM('tng', t) + FACE('tng', t) * 0.075 + Z * -0.035
     Ft = FACE('tng', 0.0)
-    k += [(0.0, *fv(nose(0.0), Ft, 0.10, side=0.19, up=0.01, lens=48)),
-          (0.70, *fv(nose(0.7), FACE('tng', 0.7), 0.17, side=0.24, up=0.015, lens=46)),
-          (tg[1], *fv(nose(tg[1]), FACE('tng', tg[1]), 0.42, side=0.26, up=0.03, lens=44, aim_dz=0.0))]
+    # Solo: fast movement in the first second: frame 1 right on the tongue tip, a quick pull-back and arc out to his
+    #   head and shoulders by 0.7 s, then easing
+    k += [(0.0, *fv(nose(0.0), Ft, 0.08, side=0.16, up=0.0, lens=48)),
+          (0.70, *fv(nose(0.7), FACE('tng', 0.7), 0.52, side=0.30, up=0.05, lens=44, aim_dz=-0.02)),
+          (tg[1], *fv(nose(tg[1]), FACE('tng', tg[1]), 0.66, side=0.28, up=0.05, lens=44, aim_dz=-0.03))]
     # 1b PULL back and up to his front-left: him + "1 in 10"
     ax, ay = S.TNG
     k += [(te[1] + 0.05, V((ax - 0.55, ay - 3.0, 1.85)), V((ax - 0.25, ay, 1.55)), 32)]
@@ -133,7 +135,7 @@ def keys():
     rx, ry = S.RNG
     k += [(li - 0.02, V((rx - 0.2, ry - 3.4, 2.2)), HANDR(li) + V((0, 0, 0.30)), 34),
           (li + 0.30, HANDR(li + 0.3) + V((0.10, -0.75, 0.24)), HANDR(li + 0.3), 40),
-          (ri[1] + 0.10, HANDR(ri[1]) + V((0.05, -0.36, 0.30)), HANDR(ri[1]), 46),
+          (ri[1] + 0.10, HANDR(ri[1]) + V((-0.34, -0.22, 0.05)), HANDR(ri[1]) + V((0, 0, 0.03)), 46),   # low from his side: the lifted ring finger shows against the street
           (mid + 0.10, HANDR(mid) + V((-0.24, -0.30, 0.16)), HANDR(mid) + V((0, 0, -0.01)), 48),
           (fo[1], HANDR(fo[1]) + V((-0.40, -0.06, 0.09)), HANDR(fo[1]) + V((0, 0, -0.01)), 48),
           (pa[1], HANDR(pa[1]) + V((-0.38, -0.14, 0.15)), HANDR(pa[1]), 48)]
