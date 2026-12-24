@@ -61,7 +61,7 @@ def PH(t): at(t); return X['sub']['phone'].matrix_world.translation.copy()
 
 def HANDR(t):
     """the middle of the young man's right hand on the table"""
-    h = bone('rng', 'mixamorig:RightHand', t); m = bone('rng', 'mixamorig:RightHandMiddle1', t); return h + (m - h) * 0.7
+    h = bone('rng', 'mixamorig:RightHand', t); m = bone('rng', 'mixamorig:RightHandMiddle1', t); return h + (m - h) * 0.45
 
 
 def CHEST(t):
@@ -133,10 +133,10 @@ def keys():
     rx, ry = S.RNG
     k += [(li - 0.02, V((rx - 0.2, ry - 3.4, 2.2)), HANDR(li) + V((0, 0, 0.30)), 34),
           (li + 0.30, HANDR(li + 0.3) + V((0.10, -0.75, 0.24)), HANDR(li + 0.3), 40),
-          (ri[1] + 0.10, HANDR(ri[1]) + V((0.04, -0.36, 0.08)), HANDR(ri[1]), 46),
-          (mid + 0.10, HANDR(mid) + V((-0.12, -0.34, 0.035)), HANDR(mid) + V((0, 0, -0.01)), 48),
-          (fo[1], HANDR(fo[1]) + V((0.0, -0.29, 0.012)), HANDR(fo[1]) + V((0, 0, -0.012)), 50),
-          (pa[1], HANDR(pa[1]) + V((0.10, -0.31, 0.05)), HANDR(pa[1]), 48)]
+          (ri[1] + 0.10, HANDR(ri[1]) + V((0.05, -0.36, 0.30)), HANDR(ri[1]), 46),
+          (mid + 0.10, HANDR(mid) + V((-0.10, -0.40, 0.22)), HANDR(mid) + V((0, 0, -0.01)), 48),
+          (fo[1], HANDR(fo[1]) + V((0.02, -0.42, 0.045)), HANDR(fo[1]) + V((0, 0, -0.012)), 50),
+          (pa[1], HANDR(pa[1]) + V((0.12, -0.36, 0.26)), HANDR(pa[1]), 48)]
     Fr = FACE('rng', pr + 0.4)
     k += [(pr + 0.45, *fv(EM('rng', pr + 0.45), Fr, 1.25, side=0.15, up=0.02, lens=40, aim_dz=-0.18)),
           (hm[1] + 0.2, *fv(EM('rng', hm[1]), FACE('rng', hm[1]), 1.00, side=0.05, up=0.0, lens=42, aim_dz=-0.12)),

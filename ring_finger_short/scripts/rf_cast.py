@@ -149,6 +149,8 @@ def load_hetero_teen(height=1.75, name='Hetero'):
 def load_nipple_man(height=1.80, name='Nip'):
     import hz_man
     hz_man.OUT = OUT + 'nip_'
+    # the third nipple a bit bigger and darker than in hazel_eyes_short so it reads at phone size
+    hz_man.NIPPLES = [(+0.098, 1.302, 1.0, 1.0), (-0.098, 1.302, 1.0, 1.0), (+0.080, 1.222, 0.85, 0.62)]
     hz_man.COPPER = np.array([0.075, 0.045, 0.028], np.float32)
     _cop = hz_man._copper
     hz_man._copper = lambda f, m, gain=1.0: _cop(f, m, gain * 0.75)

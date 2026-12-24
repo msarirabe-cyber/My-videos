@@ -190,13 +190,14 @@ def subscriber():
     res = mocap.apply(arm, mixseq.MixSeq(Lg, A, mixseq.UPPER), start_frame=1, at=SUB, heading=0.0)
     import om_fix
     om_fix.dejitter(res, 1.0); BS.fix_knees(res); mocap.fix_floor(arm, res, tol=0.008)
-    P.PW, P.PH = 0.074, 0.074 - 0.007 + 0.012 + (0.074 - 0.007) * (2340 / 1080 - 1)
-    P.BUTTON_UV = (0.2653, 0.5968)
+    # Solo's rule: no words on screen but the subtitles -> the blue_eyes_short screen: Slimey Films logo and a plain red
+    # button with no words, grey with a tick after the tap
+    P.BUTTON_UV = (0.5, 1 - 800 / 1500)
     phone, scr, mat = P.make_phone('sub_phone')
-    tex = REPO + 'six_million_short/textures/'
+    tex = REPO + 'blue_eyes_short/textures/'
     imgs = [n for n in mat.node_tree.nodes if n.type == 'TEX_IMAGE']
-    imgs[0].image = bpy.data.images.load(tex + 'sm_phone_before.png', check_existing=True)
-    imgs[1].image = bpy.data.images.load(tex + 'sm_phone_after.png', check_existing=True)
+    imgs[0].image = bpy.data.images.load(tex + 'be_phone_red.png', check_existing=True)
+    imgs[1].image = bpy.data.images.load(tex + 'be_phone_grey.png', check_existing=True)
     for n in imgs: n.interpolation = 'Cubic'
     fa = T(TAP - 1.0)
     bpy.context.scene.frame_set(fa)
@@ -246,6 +247,12 @@ def ring():
     q1 = pn.rotation_difference(down); fd1 = q1 @ cur_fd; fd1 = (fd1 - down * fd1.dot(down)).normalized()
     q = fd1.rotation_difference(fwd) @ q1
     Rd = q.to_matrix() @ Rh
+    # the heel of the hand rests on the wood and the hand rises toward the knuckles (the folded middle finger holds
+    # them up), as a real hand does in this trick: pitch the hand up by PITCH degrees about its side axis
+    ax_ = fwd.cross(Vector((0, 0, 1))).normalized(); th_ = math.radians(float(os.environ.get('PITCH', '0')))
+    qp = Quaternion(ax_, th_)
+    if (qp @ fwd).z < 0: qp = Quaternion(ax_, -th_)
+    Rd = qp.to_matrix() @ Rd
     lift = 0.024                                                # the folded middle finger under the palm
     pc = Vector((RNG[0] - 0.16, RNG[1] - 0.25, TABLE_Z + lift + 0.012))
     c_off = Rh.inverted() @ (fdv * 0.45)                         # wrist -> palm centre, in the hand's own frame
@@ -285,7 +292,7 @@ def ring():
             b.rotation_quaternion = qs @ Quaternion(ax, math.radians(degs[j])); bpy.context.view_layer.update()
             out.append(b.rotation_quaternion.copy())
         return out
-    POSE = {'Index': [9, 4, 3], 'Middle': [88, 95, 50], 'Ring': [10, 4, 3], 'Pinky': [12, 5, 4]}
+    POSE = {'Index': [9, 4, 3], 'Middle': [float(x) for x in os.environ.get('MIDPOSE', '85,100,60').split(',')], 'Ring': [10, 4, 3], 'Pinky': [12, 5, 4]}
     rest = {k: pose_finger(fing[k], d) for k, d in POSE.items()}
     # fit onto the wood, measured on his skin: the folded middle finger's knuckle just touches the table (lifts the
     # palm), then index / ring / little finger tilt down at the base knuckle until their pads touch (0-3 mm)
@@ -310,7 +317,7 @@ def ring():
         if g_ >= 0.002: break
         TH[0] -= 4.0; pose_finger(th, TH)
     for k in ('Index', 'Ring', 'Pinky'):
-        lo_, hi_ = -10.0, 60.0
+        lo_, hi_ = -10.0, 75.0
         for it in range(12):
             POSE[k][0] = (lo_ + hi_) / 2; rest[k] = pose_finger(fing[k], POSE[k])
             g_ = zmin(k) - TABLE_Z
