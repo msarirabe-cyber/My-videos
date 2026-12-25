@@ -472,8 +472,8 @@ def hands_on_ribs(arm, ms, t0, t1, P_='mixamorig:'):
     tg = {}
     for side, sgn in (('Right', -1.0), ('Left', 1.0)):
         rel = pts - loc; h = rel @ up_ax; s_ = rel @ right_ax * sgn
-        # the side of the chest 4-12 cm below the chest bone: outermost skin point
-        sel = (h > -0.14) & (h < -0.05)
+        # the side of the chest at the chest bone's height: outermost skin point
+        sel = (h > -0.05) & (h < 0.03)          # the ribs: level with the chest bone, not the waist
         if not sel.any(): sel = np.ones(len(pts), bool)
         i = np.argmax(np.where(sel, s_, -9)); p = Vector(pts[i])
         out = Vector(right_ax * sgn).normalized()
@@ -665,7 +665,7 @@ def snz():
                     'Nose_Sneer_L': [(snap - 0.5, 0.0), (snap - 0.05, 0.6), (snap + 0.4, 0.0)],
                     'Nose_Sneer_R': [(snap - 0.5, 0.0), (snap - 0.05, 0.6), (snap + 0.4, 0.0)],
                     'Eye_Blink': [(0.0, 0.0)] + blinks([3.6, 10.2, 18.8, 27.0, 35.4, 43.2, 50.6])[1:] +
-                                 [(snap - 0.04, 0.0), (snap + 0.03, 1.0), (snap + 0.45, 1.0), (snap + 0.7, 0.0)] +
+                                 [(snap - 0.04, 0.0), (snap + 0.03, 1.0), (AN['shuts'][1] + 0.12, 1.0), (AN['shuts'][1] + 0.42, 0.0)] +
                                  blinks([63.4, 71.0])[1:]})
     return dict(arm=arm, ms=ms, res=res, head='CC_Base_Head', snap=snap)
 
@@ -735,7 +735,10 @@ def mir():
                 if 'Look' in fc.data_path:
                     for kp in fc.keyframe_points: kp.interpolation = 'LINEAR'
     keys_on(body, 'EyeBlink', blinks([1.8, 8.6, 15.2, 22.6, 30.8, 38.0, 46.2, 54.6, 61.6, 74.6]), contains=True)
+    # this rig's head bone points anywhere: the brain goes 8.5 cm straight up from the head joint, 1 cm forward
+    fw_ = Vector((math.sin(math.radians(SPOT['mir'][2])), -math.cos(math.radians(SPOT['mir'][2])), 0))
     br = il_cast.brain_xray(rig, 'Head', body, AN['brain2'][0] - 0.05, AN['jump'][1] + 0.2, T, size=0.14, off=(0, 0.10, 0.01),
+                            off_world=Vector((0, 0, 0.085)) + fw_ * 0.012,
                             mat_keys=('head', 'hair', 'opacity', 'lash', 'brow'))
     return dict(arm=rig, ms=list(body) + [br], body=body[0], res=res, mirror=root, head='Head', brain=br)
 

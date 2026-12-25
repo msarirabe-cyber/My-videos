@@ -120,7 +120,7 @@ def coat_man(height=1.80):
 
 
 # ------------------------------------------------------------------ the brain X-ray (Solo: no X-rays except the brain)
-def brain_xray(arm, head_bone, head_meshes, t_in, t_out, T, size=0.145, off=(0.0, 0.0, 0.085), mat_keys=None):
+def brain_xray(arm, head_bone, head_meshes, t_in, t_out, T, size=0.145, off=(0.0, 0.0, 0.085), mat_keys=None, off_world=None):
     """"Brain" by maheshshinde777 (CC BY 4.0): inside the head, carried by the head bone; between t_in and t_out the
     skin, hair and lashes of the head fade to a see-through X-ray (fresnel edge kept), the brain glows softly.
     off = from the head bone's head, in the bone's own axes (y along the bone = up the head)."""
@@ -152,7 +152,7 @@ def brain_xray(arm, head_bone, head_meshes, t_in, t_out, T, size=0.145, off=(0.0
     bpy.context.view_layer.update()
     hm = arm.matrix_world @ hb.matrix
     R3 = hm.to_3x3().normalized()                       # the head's own axes, without the rig's import scale
-    want = hm.translation + R3 @ Vector(off)
+    want = hm.translation + (off_world if off_world is not None else R3 @ Vector(off))
     br.matrix_world = Matrix.Translation(want)
     # rotate the model's long axis front-back (FBX import is usually y-up already: check in the stills)
     br.hide_render = True; br.keyframe_insert('hide_render', frame=1)

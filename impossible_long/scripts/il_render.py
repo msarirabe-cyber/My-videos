@@ -76,15 +76,16 @@ def keys():
           (g['hum'][1], *fv(HEAD('pinch', g['hum'][1]), Fn, 0.62, side=-0.12, up=0.0, lens=40, aim_dz=-0.03)),
           (g['cant1'][1] + 0.1, *fv(HEAD('pinch', g['cant1'][1]) + Z * -0.25, Fn, 1.30, side=-0.25, up=0.15, lens=34)),
           (g['nose2'][1], *fv(HEAD('pinch', g['nose2'][1]), Fn, 0.70, side=-0.15, up=0.0, lens=40, aim_dz=-0.03))]
-    # 4 SUB: across the room to the girl by the side wall; on her face as her finger touches her nose, then follow the
+    # 4 SUB: across the room to the man by the side wall; on his face as his finger touches his nose, then follow the
     #   finger down onto the phone and the button
     Fs = FWD('sub')
     ph = lambda t: X['sub']['phone'].matrix_world.translation.copy() if (at(t) or True) else None
     k += [(g['index'][0], *fv(HEAD('sub', g['index'][0]) + Z * -0.12, Fs, 1.30, side=0.35, up=0.05, lens=34)),
           (g['nose3'][1], *fv(HEAD('sub', g['nose3'][1]), Fs, 0.80, side=0.20, up=0.0, lens=40, aim_dz=-0.02)),
-          (g['subscribe'][0], *fv((HEAD('sub', g['subscribe'][0]) + ph(g['subscribe'][0])) / 2, Fs, 0.75, side=0.15, up=0.05, lens=40)),
-          (S.TAP + 0.1, *fv(ph(S.TAP), Fs, 0.55, side=0.10, up=0.12, lens=42)),
-          (g['difficult'][0] - 0.4, *fv(ph(g['difficult'][0] - 0.4) + Z * 0.15, Fs, 0.95, side=0.25, up=0.15, lens=38))]
+          # round to his left (phone) side and up over his left shoulder, so the screen and the button face the lens
+          (g['subscribe'][0], ph(g['subscribe'][0]) + Fs * 0.45 + LEFT('sub') * 0.55 + Z * 0.25, ph(g['subscribe'][0]), 38),
+          (S.TAP + 0.1, ph(S.TAP) - Fs * 0.12 + LEFT('sub') * 0.42 + Z * 0.42, ph(S.TAP), 42),
+          (g['difficult'][0] - 0.4, ph(g['difficult'][0] - 0.4) - Fs * 0.05 + LEFT('sub') * 0.55 + Z * 0.55, ph(g['difficult'][0] - 0.4) + Z * 0.05, 36)]
     # 5 RING: up and over to the man at the tall table; from above and in front onto his hand, a slow creep in
     HR = lambda t: (lambda h_, m_: h_ + (m_ - h_) * 0.45)(bone('ring', 'RightHand', t), bone('ring', 'RightHandMiddle1', t))
     ps = 1.0 if (bone('ring', 'RightHandPinky1', g['fold'][0]).x - bone('ring', 'RightHandIndex1', g['fold'][0]).x) > 0 else -1.0
@@ -132,8 +133,9 @@ def keys():
     k += [(g['look'][1], *fv(HEAD('mir', g['look'][1]), -FWD('mir'), 1.10, side=-0.35, up=0.10, lens=34)),
           (g['eyes2'][1], HEAD('mir', g['eyes2'][1]) + -FWD('mir') * 0.55 + LEFT('mir') * 0.22 + Z * 0.06, mpos.lerp(HEAD('mir', g['eyes2'][1]), 0.35), 40),
           (g['never'][1] + 0.4, HEAD('mir', g['never'][1] + 0.4) + -FWD('mir') * 0.45 + LEFT('mir') * 0.20 + Z * 0.05, mpos.lerp(HEAD('mir', g['never'][1] + 0.4), 0.30), 44),
-          (g['brain2'][1], *fv(HEAD('mir', g['brain2'][1]), -FWD('mir'), 0.60, side=0.30, up=0.04, lens=42)),
-          (g['jump'][1], *fv(HEAD('mir', g['jump'][1]), -FWD('mir'), 0.55, side=0.32, up=0.04, lens=42))]
+          # round to her side for the brain X-ray (from behind, her hair hid it)
+          (g['brain2'][1], *fv(HEAD('mir', g['brain2'][1]), -FWD('mir'), 0.22, side=0.62, up=0.03, lens=40)),
+          (g['jump'][1], *fv(HEAD('mir', g['jump'][1]), -FWD('mir'), 0.12, side=0.56, up=0.03, lens=42))]
     # 12 KISS: back into the room and up: everyone tries to kiss an elbow; the camera keeps drifting to the end
     k += [(g['kiss'][0] + 0.2, V((1.9, -0.55, 2.25)), V((0.9, -3.2, 1.1)), 22),
           (g['nobody'][0], V((2.1, -0.45, 2.35)), V((1.0, -3.3, 1.1)), 22),
@@ -157,7 +159,7 @@ cam.data.clip_start = 0.02
 cam.data.dof.use_dof = True; cam.data.dof.focus_object = tgt_o
 for f in range(1, S.LAST + 1):
     c, gg, lens = interp(K, S.F_(f)); d = (c - gg).length
-    cam.data.dof.aperture_fstop = 4.0 if d < 1.2 else (8.0 if d < 3.0 else 64.0)
+    cam.data.dof.aperture_fstop = 5.6 if d < 1.2 else (8.0 if d < 3.0 else 64.0)
     cam.data.dof.keyframe_insert('aperture_fstop', frame=f)
 print('KEYS', [(round(k_[0], 2), tuple(round(v, 2) for v in k_[1]), round(k_[3])) for k_ in K], flush=True)
 
@@ -183,6 +185,7 @@ BEATS = dict(b01_opening=0.04, b01b_room=AN['impossible'][0], b02_palm=AN['shoul
              b09_eyes_open=AN['open_'][1], b09b_shut=AN['shuts'][1], b10_elbows=AN['together'][1], b11_mirror=AN['eyes2'][1],
              b11b_brain=AN['vision'][1], b12_kiss=AN['elbow2'][1], b12b_end=S.F_(S.LAST))
 STILLS = os.environ.get('STILLS')
+if os.environ.get('STILLS_ONLY'): BEATS = {k: v for k, v in BEATS.items() if k in os.environ['STILLS_ONLY'].split(',')}
 if os.environ.get('SAVE'):
     if os.environ.get('CAMCHECK', '1') != '0': cam_check()
     sc['beats'] = json.dumps({k: T(v) for k, v in BEATS.items()})
