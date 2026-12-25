@@ -92,3 +92,17 @@ my_sneeze,phone,gesture,owner phone video (phone_mocap.py),owner's phone video f
 my_elbow_kiss,phone,gesture,owner phone video (phone_mocap.py),owner's phone video for one_in_a_million_short (upper body only in frame)
 stretching_long,114_10,action,Stretching,"long stretch routine; 60.9-62.0 s the LEFT arm goes up and over, the hand reaching down behind the left shoulder/neck, right hand pushing the left elbow; holds to ~65.2 s, arm comes down 65.3-65.8 s (added for rare_eyes_short: trying to touch the left shoulder)"
 stretch_rotate,42_01,action,"stretch - rotate head, shoulders, arms, legs","arm swings and shoulder rolls (looked at for rare_eyes_short, not used)"
+my_palm_shoulder,phone,gesture,owner phone video (phone_mocap.py),owner phone video palm_to_shoulder (impossible_long)
+my_elbows_back,phone,gesture,owner phone video (phone_mocap.py),owner phone video elbows_behind_back (impossible_long)
+my_tickle_ribs,phone,gesture,owner phone video (phone_mocap.py),owner phone video tickle_ribs (impossible_long)
+my_nose_to_phone,phone,gesture,owner phone video (phone_mocap.py),owner phone video nose_to_phone (impossible_long)
+my_eyes_open,phone,gesture,owner phone video (phone_mocap.py),owner phone video eyes_held_open (impossible_long)
+mx_drinking,phone,mixamo,owner phone video (phone_mocap.py),Mixamo Drinking (raw FBX in project files only)
+mx_shrugging,phone,mixamo,owner phone video (phone_mocap.py),Mixamo Shrugging (raw FBX in project files only)
+mx_shoulder_rub,phone,mixamo,owner phone video (phone_mocap.py),Mixamo Shoulder_Rubbing (raw FBX in project files only)
+mx_scratch_idle,phone,mixamo,owner phone video (phone_mocap.py),Mixamo Zombie_Scratch_Idle (raw FBX in project files only)
+mx_laughing,phone,mixamo,owner phone video (phone_mocap.py),Mixamo Laughing (raw FBX in project files only)
+mx_texting,phone,mixamo,owner phone video (phone_mocap.py),Mixamo Texting_While_Standing (raw FBX in project files only)
+mx_sitting_idle,phone,mixamo,owner phone video (phone_mocap.py),Mixamo Sitting_Idle_1 (raw FBX in project files only)
+mx_sit_to_stand,phone,mixamo,owner phone video (phone_mocap.py),Mixamo Sit_To_Stand (raw FBX in project files only)
+my_palm_shoulder_l,phone,gesture,owner phone video (phone_mocap.py),"owner phone video palm_to_shoulder, mirrored to the LEFT arm (impossible_long)"
