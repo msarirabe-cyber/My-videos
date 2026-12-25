@@ -122,3 +122,8 @@ Only **CC BY 4.0** or **CC0** assets go here. No CC BY-NC, no CC BY-SA, no Sketc
 | rigged character low poly | Rigged low-poly character (.blend). | `characters/psx/psx_rigged_low_poly/` | CC BY 4.0 | "rigged character low poly" (https://skfb.ly/oKPZA) by Aero 3D is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 | PSX/PS1 Soviet schoolgirl | PS1-style schoolgirl (child) with satchel (.blend). | `characters/psx/psx_soviet_schoolgirl/` | Owner says no license needed (source not recorded) | No credit line required (per owner). |
 | PSXPROP male character 02 (rigged) | Rigged PS1-style man in a jacket (FBX). | `characters/psx/psx_male_02/` | Owner says no license needed (source not recorded) | No credit line required (per owner). |
+
+## Motion capture
+| Name | What it is | Path | License | Credit line |
+|---|---|---|---|---|
+| CMU Graphics Lab Motion Capture Database (cgspeed BVH) | 145 real mocap clips at 30 fps: walks, runs, sit, climb, jump, falls, gestures, idle, emotions, and (added Dec 13, 2026) push/pull, reach, pick up, carry, throw/catch, punch/kick, duck, crawl, lie/get up, hurt and sneaky walks, everyday actions, and moves with another person. Apply with `mocap/mocap.py`; full list and notes in `mocap/README.md` and `mocap/clips.csv`. No door or hug clips exist in CMU (see README for the closest). | `../mocap/clips/*.bvh` | Free for research and commercial use (CMU); no extra restrictions on the BVH conversion (cgspeed) | Motion capture: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), created with funding from NSF EIA-0196217. |
