@@ -54,6 +54,15 @@ def px(p):
 
 
 def eyes(k, up=None, fw=0.085, half=0.032):
+    pb = arm(k).pose.bones
+    for l_, r_ in (('CC_Base_L_Eye', 'CC_Base_R_Eye'), ('eye.L', 'eye.R')):
+        if l_ in pb and r_ in pb:
+            f = FWD(k)
+            return arm(k).matrix_world @ pb[l_].head + f * 0.012, arm(k).matrix_world @ pb[r_].head + f * 0.012
+    return eyes_guess(k, up, fw, half)
+
+
+def eyes_guess(k, up=None, fw=0.085, half=0.032):
     c = HEADC(k); f = FWD(k); L = Z.cross(f).normalized()
     if up is None: up = 0.0 if odd_head(k) else 0.035
     return c + f * fw + Z * up + L * half, c + f * fw + Z * up - L * half
@@ -63,13 +72,21 @@ def mirror_plane():
     c, n = CAST['mir']['plane']; return V(c), V(n)
 
 
+def clip_centre():
+    """the nose clip: middle of its two pads (bounding boxes, in the world)"""
+    ps = []
+    for n in ('clip_pad_L', 'clip_pad_R'):
+        o = bpy.data.objects[n]; bb = [o.matrix_world @ V(c) for c in o.bound_box]; ps.append(sum(bb, V()) / 8)
+    return (ps[0] + ps[1]) / 2
+
+
 # windows: name -> (t0, t1, function(t) -> dict of named world points)
 def win():
     w = {}
     w['palm'] = (AN['shoulder'][0] - 0.1, AN['you1'][1] + 0.15,
                  lambda: dict(a=(J('palm', 'hand', 'L') + J('palm', 'middle1', 'L')) / 2, b=J('palm', 'shoulder', 'L') + Z * 0.03))
-    w['pinch'] = (AN['nose2'][0] - 0.2, AN['humming'][1] + 0.1,
-                  lambda: dict(a=HEADC('pinch') + FWD('pinch') * 0.11 + Z * 0.0))
+    w['pinch'] = (AN['nose1'][0] - 0.1, AN['cant1'][1] + 0.2,
+                  lambda: dict(a=clip_centre()))
     ph = lambda: bpy.data.objects[CAST['sub']['phone']].matrix_world.translation.copy()
     w['sub'] = (AN['button'][0] - 0.1, S.TAP + 0.5, lambda: dict(a=ph()))
     w['ring'] = (AN['tendon'][0] - 0.1, AN['middle2'][1] + 0.3,
@@ -107,6 +124,7 @@ for name, (t0, t1, fn) in win().items():
             pts = {k: p - 2 * (p - c0).dot(n) * n for k, p in pts.items()}   # the reflected eyes, seen in the glass
         fr[f] = {k: px(p) for k, p in pts.items()}
     out[name] = dict(t0=t0, t1=t1, f0=T(t0), f1=T(t1), frames=fr)
-    print('PTS', name, T(t0), T(t1), fr[T(t0)], flush=True)
-json.dump(dict(W=W, H=H, win=out), open(a[1], 'w'))
+    print('PTS', name, T(t0), T(t1), fr.get(T(t0)), flush=True)
+MS = [(T(AN['left3'][0] - 0.1), T(AN['left3'][1] + 0.2), 'L'), (T(AN['right'][0] - 0.05), T(AN['right'][1] + 0.45), 'R')]
+json.dump(dict(W=W, H=H, win=out, mirror_sides=MS), open(a[1], 'w'))
 os._exit(0)

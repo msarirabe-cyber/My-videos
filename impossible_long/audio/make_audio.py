@@ -92,7 +92,7 @@ put(sfx, gulp(), wd('swallow', 1)[0] + 0.05, 0.30); put(sfx, gulp(), wd('swallow
 put(sfx, sneeze(), wd('body')[0] - 0.30, 0.33)
 for t_ in (wd('left', 3)[0] - 0.25, wd('right')[0] + 0.02): put(sfx, tick(), t_, 0.16)
 # a soft pop as each red mark appears (times match il_overlay: the mark starts drawing at its window's start)
-for t_ in (wd('shoulder')[0] - 0.1, wd('nose', 2)[0] - 0.2, wd('button')[0] - 0.1, wd('tendon')[0] - 0.1, wd('straight')[0] - 0.1,
+for t_ in (wd('shoulder')[0] - 0.1, wd('nose', 1)[0] - 0.1, wd('button')[0] - 0.1, wd('tendon')[0] - 0.1, wd('straight')[0] - 0.1,
            wd('balance')[0] - 0.1, wd('flap')[0] - 0.1, wd('eyes', 1)[0] - 0.1, wd('elbows')[0] - 0.1, wd('elbow', 2)[0] - 0.1):
     put(sfx, pop(700, 1100), t_ + 0.05, 0.12)
 # music bed: warm, curious pad (Dm - Bb - F - C, 2 s each) with a light pulse, ducked under the voice
