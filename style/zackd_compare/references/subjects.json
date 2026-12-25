@@ -1,0 +1,131 @@
+{
+  "_about": "Main subject of each reference still as an ellipse (centre x, centre y, radius x, radius y as fractions of the frame), drawn by eye. build-refs measures how Zack D's lighting separates these subjects from the background.",
+  "subjects": {
+    "croc_00_creature-behind_depth-of-field_hands-press-sand_daylight": [
+      0.33,
+      0.58,
+      0.28,
+      0.15
+    ],
+    "croc_01_running-pose_arm-swing_contralateral_low-angle": [
+      0.45,
+      0.42,
+      0.13,
+      0.28
+    ],
+    "croc_02_croc-skin-material-closeup_thought-bubble_creature-holding-child": [
+      0.28,
+      0.42,
+      0.16,
+      0.27
+    ],
+    "croc_03_croc-head-macro_scales-teeth-wet-eyes_water-bg_shallow-dof": [
+      0.55,
+      0.55,
+      0.4,
+      0.18
+    ],
+    "emptypot_00_face-neutral-sad_hands-rest-on-table_pressure": [
+      0.5,
+      0.4,
+      0.3,
+      0.25
+    ],
+    "emptypot_03_face-calm-neutral_closeup-portrait": [
+      0.5,
+      0.45,
+      0.35,
+      0.35
+    ],
+    "emptypot_04_two-char-stance_weight-on-feet_contact-floor": [
+      0.58,
+      0.62,
+      0.12,
+      0.2
+    ],
+    "emptypot_05_holding-pot-two-hands_sad-face_foreground-wipe": [
+      0.6,
+      0.55,
+      0.25,
+      0.35
+    ],
+    "emptypot_06_holding-pot-two-hands-under_proud-face_stance": [
+      0.55,
+      0.6,
+      0.25,
+      0.3
+    ],
+    "goat_00_animal-contact_body-lying-on-ground_daylight": [
+      0.35,
+      0.42,
+      0.17,
+      0.15
+    ],
+    "goat_02_shout-face_arm-reach_daylight-farm": [
+      0.6,
+      0.5,
+      0.25,
+      0.12
+    ],
+    "trapeze_00_opening-frame0_face-closeup": [
+      0.5,
+      0.5,
+      0.3,
+      0.25
+    ],
+    "trapeze_01_hands-grip-bar_hang_fear-face": [
+      0.5,
+      0.48,
+      0.1,
+      0.18
+    ],
+    "trapeze_02_hang_gravity_body-weight": [
+      0.5,
+      0.45,
+      0.1,
+      0.15
+    ],
+    "trapeze_03_face-peak-fear_hand-on-chain": [
+      0.55,
+      0.58,
+      0.3,
+      0.28
+    ],
+    "trapeze_05_seated-swing_both-hands-grip_wide": [
+      0.48,
+      0.58,
+      0.12,
+      0.2
+    ],
+    "waterslide_02_lighting_color-shift_tube": [
+      0.6,
+      0.62,
+      0.3,
+      0.15
+    ],
+    "waterslide_03_water_hands-pressing_face": [
+      0.5,
+      0.6,
+      0.3,
+      0.25
+    ],
+    "waterslide_04_brace-stance_water-contact_topdown": [
+      0.45,
+      0.55,
+      0.35,
+      0.2
+    ],
+    "waterslide_05_water-level_arm-in-water": [
+      0.5,
+      0.62,
+      0.35,
+      0.2
+    ],
+    "waterslide_06_brace-pose_reflection-water": [
+      0.45,
+      0.48,
+      0.3,
+      0.15
+    ]
+  }
+}
