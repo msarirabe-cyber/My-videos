@@ -19,7 +19,7 @@ for c in "${CHUNKS_CAM:-/mnt/project-files/impossible_long/chunks_cam}"/c_*.mp4 
   ffmpeg -y -loglevel error -i "$c" -start_number $a "$T/raw/%04d.png"
 done
 n=$(ls "$T/raw" | wc -l); echo "frames $n of $LAST"; [ "$n" -ge "$LAST" ] || { echo "missing frames"; exit 1; }
-/root/bvenv/bin/python $D/scripts/il_overlay.py "${PTS:-/tmp/il_pts.json}" "$T/raw" "$T/ov"
+/root/bvenv/bin/python $D/scripts/il_overlay.py "${PTS:-$D/il_points_v3.json}" "$T/raw" "$T/ov"
 /root/bvenv/bin/python $D/scripts/il_subtitles.py "$T/ov" "$T/sub" $LAST
 /root/bvenv/bin/python $D/audio/make_audio.py $T/mix.wav
 OUT=${OUT:-/tmp/impossible_long_final.mp4}
