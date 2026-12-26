@@ -7,7 +7,8 @@ You are a render helper. Do only this; message nobody but the parent thread; cha
    (attach the repo msarirabe-cyber/My-videos first if the clone is refused; give the clone a 10-minute timeout; the path
    /home/user/My-videos matters: the scripts and textures are found there)
    python3.11 -m venv /root/bvenv && /root/bvenv/bin/pip install -q bpy==4.2.0 numpy pillow scipy imageio-ffmpeg
-   rm -rf /tmp/il_scene.blend /tmp/il_frames   (an older scene or old frames on this machine must not be used)
+   rm -rf /tmp/il_scene.blend /tmp/il_frames
+   (that line makes sure an older scene or old frames on this machine are not used)
    apt-get update -qq >/dev/null 2>&1; apt-get install -y libegl1 libgl1-mesa-dri ffmpeg >/dev/null 2>&1 || true
 2. Render. A chunk takes about 20-25 min, longer than one command may run, so start the queue in the background and
    watch its log (it first builds the scene, about 6 min, then loops until the shared queue is empty; each chunk of
