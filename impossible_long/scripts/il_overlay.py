@@ -60,10 +60,7 @@ def draw(name, pts, u, sx, sy, d, w, f):
         for k in ('a', 'b'):
             t = S(k); g = 14 * sx * SS; arrow(d, (t[0], t[1] - g), (t[0], t[1] - g - off * 0.8), w * 0.8, u)
     elif name == 'ring':
-        a, b, c, e = S('c'), S('a'), S('b'), S('d')
-        seg(d, a, lerp(a, b, min(1, u * 3)), w * 0.8)
-        if u > 0.34: seg(d, b, lerp(b, c, min(1, (u - 0.34) * 3)), w * 0.8)
-        if u > 0.67: seg(d, c, lerp(c, e, min(1, (u - 0.67) * 3)), w * 0.8)
+        gap(d, S('a'), S('b'), w * 0.8, u)          # ring knuckle to middle knuckle: the shared tendon
     elif name == 'back':
         seg(d, S('a'), lerp(S('a'), S('b'), u), w)
     elif name == 'balance':
