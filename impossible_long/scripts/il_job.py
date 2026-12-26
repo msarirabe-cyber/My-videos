@@ -11,6 +11,13 @@ F = '/mnt/project-files/impossible_long'; C = F + '/' + os.environ.get('CLAIMS',
 PY = '/root/bvenv/bin/python'; BL = '/tmp/il_scene.blend'; TMP = '/tmp/il_frames'
 OUT = F + '/' + os.environ.get('CHUNKS', 'chunks')
 os.makedirs(OUT, exist_ok=True); os.makedirs(TMP, exist_ok=True)
+# ffmpeg: the system one, or the one bundled with the imageio-ffmpeg wheel (apt can fail quietly on a helper)
+FF = shutil.which('ffmpeg')
+if not FF:
+    subprocess.call([PY, '-m', 'pip', 'install', '-q', 'imageio-ffmpeg'])
+    FF = subprocess.run([PY, '-c', 'import imageio_ffmpeg;print(imageio_ffmpeg.get_ffmpeg_exe())'], capture_output=True, text=True).stdout.strip()
+print('FFMPEG', FF, flush=True)
+if not FF or not os.path.exists(FF): sys.exit('no ffmpeg: install it (apt-get install -y ffmpeg) and run again')
 # the Mixamo clips (converted to BVH) stay out of the public repo (Adobe's terms): they are read from the project files
 for f_ in glob.glob(F + '/mx_clips/mx_*.bvh'):
     d_ = R + '/mocap/clips/' + os.path.basename(f_)
@@ -35,7 +42,7 @@ while True:
     have = all(os.path.exists(f'{TMP}/{f:04d}.jpg') for f in range(a, b + 1))
     if rc == 0 and have:
         mp = f'{OUT}/c_{a:04d}.mp4'
-        rc = subprocess.call(['ffmpeg', '-y', '-loglevel', 'error', '-framerate', '24', '-start_number', str(a), '-i', TMP + '/%04d.jpg',
+        rc = subprocess.call([FF, '-y', '-loglevel', 'error', '-framerate', '24', '-start_number', str(a), '-i', TMP + '/%04d.jpg',
                               '-frames:v', str(b - a + 1), '-c:v', 'libx264', '-preset', 'slow', '-crf', os.environ.get('CRF', '15'),
                               '-pix_fmt', 'yuv420p', '-tune', 'film', '/tmp/il_chunk.mp4'])
         if rc == 0: shutil.move('/tmp/il_chunk.mp4', mp)
