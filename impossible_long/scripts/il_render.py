@@ -122,10 +122,10 @@ def keys():
     k += [(g['sneeze'][0], *fv(HEAD('snz', g['sneeze'][0]), Fz, 1.00, side=0.25, up=0.03, lens=36)),
           (g['open_'][1], *fv(HEAD('snz', g['open_'][1]), Fz, 0.62, side=0.12, up=0.0, lens=42)),
           (g['shuts'][1], *fv(HEAD('snz', g['shuts'][1]), Fz, 0.70, side=0.14, up=0.0, lens=42)),
-          (AN['hands'][0] - 0.35, *fv(HEAD('snz', AN['hands'][0] - 0.35), Fz, 0.85, side=0.18, up=0.02, lens=40))]
+          (59.3, *fv(HEAD('snz', 59.3), Fz, 0.85, side=0.18, up=0.02, lens=40))]
     # 10 ELB: round behind the girl at the far end of the balcony: her hands behind her back, the elbows stop apart
     Fe = FWD('elb'); bk = lambda t: bone('elb', 'Spine1', t)
-    k += [(g['behind'][0], *fv(bk(g['behind'][0]), -Fe, 1.45, side=0.30, up=0.15, lens=34)),
+    k += [(g['behind'][1], *fv(bk(g['behind'][1]), -Fe, 1.45, side=0.30, up=0.15, lens=34)),     # leave the sneeze man at 59.3 s: no whip
           (g['elbows'][1], *fv(bk(g['elbows'][1]) + Z * 0.05, -Fe, 1.05, side=0.15, up=0.10, lens=36)),
           (g['far'][1], *fv(bk(g['far'][1]) + Z * 0.05, -Fe, 0.95, side=0.10, up=0.10, lens=37))]
     # 11 MIR: over the woman's shoulder into the mirror: her reflected eyes jump left and right
