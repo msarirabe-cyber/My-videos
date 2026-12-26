@@ -739,7 +739,7 @@ def mir():
     fw_ = Vector((math.sin(math.radians(SPOT['mir'][2])), -math.cos(math.radians(SPOT['mir'][2])), 0))
     br = il_cast.brain_xray(rig, 'Head', body, AN['brain2'][0] - 0.05, AN['jump'][1] + 0.2, T, size=0.14, off=(0, 0.10, 0.01),
                             off_world=Vector((0, 0, 0.085)) + fw_ * 0.012,
-                            mat_keys=('head', 'hair', 'opacity', 'lash', 'brow'))
+                            mat_keys=('head', 'hair', 'opacity', 'lash', 'brow'), clear_keys=('hair', 'opacity'))
     return dict(arm=rig, ms=list(body) + [br], body=body[0], res=res, mirror=root, head='Head', brain=br)
 
 

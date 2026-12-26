@@ -85,7 +85,9 @@ def keys():
           # round to his left (phone) side and up over his left shoulder, so the screen and the button face the lens
           (g['subscribe'][0], ph(g['subscribe'][0]) + Fs * 0.45 + LEFT('sub') * 0.55 + Z * 0.25, ph(g['subscribe'][0]), 38),
           (S.TAP + 0.1, ph(S.TAP) - Fs * 0.12 + LEFT('sub') * 0.42 + Z * 0.42, ph(S.TAP), 42),
-          (g['difficult'][0] - 0.4, ph(g['difficult'][0] - 0.4) - Fs * 0.05 + LEFT('sub') * 0.55 + Z * 0.55, ph(g['difficult'][0] - 0.4) + Z * 0.05, 36)]
+          # then back out in front of him (his face and the phone), creeping out through "extremely difficult"
+          (g['many'][0] + 0.2, *fv(HEAD('sub', g['many'][0] + 0.2) + Z * -0.22, Fs, 1.05, side=0.45, up=0.05, lens=36)),
+          (g['difficult'][0] - 0.2, *fv(HEAD('sub', g['difficult'][0] - 0.2) + Z * -0.25, Fs, 1.35, side=0.55, up=0.12, lens=34))]
     # 5 RING: up and over to the man at the tall table; from above and in front onto his hand, a slow creep in
     HR = lambda t: (lambda h_, m_: h_ + (m_ - h_) * 0.45)(bone('ring', 'RightHand', t), bone('ring', 'RightHandMiddle1', t))
     ps = 1.0 if (bone('ring', 'RightHandPinky1', g['fold'][0]).x - bone('ring', 'RightHandIndex1', g['fold'][0]).x) > 0 else -1.0
@@ -129,10 +131,16 @@ def keys():
           (g['elbows'][1], *fv(bk(g['elbows'][1]) + Z * 0.05, -Fe, 1.05, side=0.15, up=0.10, lens=36)),
           (g['far'][1], *fv(bk(g['far'][1]) + Z * 0.05, -Fe, 0.95, side=0.10, up=0.10, lens=37))]
     # 11 MIR: over the woman's shoulder into the mirror: her reflected eyes jump left and right
-    mpos = V((S.MIRROR[0] + 0.18, S.MIRROR[1], 1.55))
+    # aim at her reflected head (behind the glass) with a longer lens, so her face in the mirror fills the frame
+    g_ = [(o, p_) for o in X['mir']['mirror'].children for p_ in o.data.polygons
+          if o.data.materials and 'mirror' in o.data.materials[p_.material_index].name.lower()]
+    mc = sum(((o.matrix_world @ p_.center) * p_.area for o, p_ in g_), V()) / sum(p_.area for o, p_ in g_)
+    mn = sum(((o.matrix_world.to_3x3() @ p_.normal).normalized() * p_.area for o, p_ in g_), V()).normalized()
+    REF = lambda t: (lambda h_: h_ - 2 * (h_ - mc).dot(mn) * mn)(HEAD('mir', t))
+    OVER = lambda t, b, sd, up: HEAD('mir', t) - FWD('mir') * b + LEFT('mir') * sd + Z * up
     k += [(g['look'][1], *fv(HEAD('mir', g['look'][1]), -FWD('mir'), 1.10, side=-0.35, up=0.10, lens=34)),
-          (g['eyes2'][1], HEAD('mir', g['eyes2'][1]) + -FWD('mir') * 0.55 + LEFT('mir') * 0.22 + Z * 0.06, mpos.lerp(HEAD('mir', g['eyes2'][1]), 0.35), 40),
-          (g['never'][1] + 0.4, HEAD('mir', g['never'][1] + 0.4) + -FWD('mir') * 0.45 + LEFT('mir') * 0.20 + Z * 0.05, mpos.lerp(HEAD('mir', g['never'][1] + 0.4), 0.30), 44),
+          (g['eyes2'][1], OVER(g['eyes2'][1], 0.42, 0.24, 0.07), REF(g['eyes2'][1]), 55),
+          (g['never'][1] + 0.4, OVER(g['never'][1] + 0.4, 0.36, 0.22, 0.06), REF(g['never'][1] + 0.4), 62),
           # round to her side for the brain X-ray (from behind, her hair hid it)
           (g['brain2'][1], *fv(HEAD('mir', g['brain2'][1]), -FWD('mir'), 0.22, side=0.62, up=0.03, lens=40)),
           (g['jump'][1], *fv(HEAD('mir', g['jump'][1]), -FWD('mir'), 0.12, side=0.56, up=0.03, lens=42))]

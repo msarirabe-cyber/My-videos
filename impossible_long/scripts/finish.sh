@@ -11,6 +11,12 @@ for c in "$CHUNKS"/c_*.mp4; do
   a=$(basename "$c" .mp4); a=$((10#${a#c_}))
   ffmpeg -loglevel error -i "$c" -start_number $a "$T/raw/%04d.png"
 done
+# redone chunks replace their first versions: chunks_cam (slowed camera move), then chunks_v2 (subscribe pull-back,
+# mirror close-up, X-ray hair)
+for c in "${CHUNKS_CAM:-/mnt/project-files/impossible_long/chunks_cam}"/c_*.mp4 "${CHUNKS_V2:-/mnt/project-files/impossible_long/chunks_v2}"/c_*.mp4; do
+  [ -f "$c" ] || continue; a=$(basename "$c" .mp4); a=$((10#${a#c_}))
+  ffmpeg -y -loglevel error -i "$c" -start_number $a "$T/raw/%04d.png"
+done
 n=$(ls "$T/raw" | wc -l); echo "frames $n of $LAST"; [ "$n" -ge "$LAST" ] || { echo "missing frames"; exit 1; }
 /root/bvenv/bin/python $D/scripts/il_overlay.py "${PTS:-/tmp/il_pts.json}" "$T/raw" "$T/ov"
 /root/bvenv/bin/python $D/scripts/il_subtitles.py "$T/ov" "$T/sub" $LAST

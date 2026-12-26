@@ -120,7 +120,7 @@ def coat_man(height=1.80):
 
 
 # ------------------------------------------------------------------ the brain X-ray (Solo: no X-rays except the brain)
-def brain_xray(arm, head_bone, head_meshes, t_in, t_out, T, size=0.145, off=(0.0, 0.0, 0.085), mat_keys=None, off_world=None):
+def brain_xray(arm, head_bone, head_meshes, t_in, t_out, T, size=0.145, off=(0.0, 0.0, 0.085), mat_keys=None, off_world=None, clear_keys=()):
     """"Brain" by maheshshinde777 (CC BY 4.0): inside the head, carried by the head bone; between t_in and t_out the
     skin, hair and lashes of the head fade to a see-through X-ray (fresnel edge kept), the brain glows softly.
     off = from the head bone's head, in the bone's own axes (y along the bone = up the head)."""
@@ -172,13 +172,17 @@ def brain_xray(arm, head_bone, head_meshes, t_in, t_out, T, size=0.145, off=(0.0
             src = out.inputs['Surface'].links[0].from_socket if out.inputs['Surface'].links else None
             if src is None: continue
             tr = nt.nodes.new('ShaderNodeBsdfTransparent')
-            em = nt.nodes.new('ShaderNodeEmission'); em.inputs['Color'].default_value = (1.0, 0.55, 0.55, 1); em.inputs['Strength'].default_value = 0.8
+            clear = any(k in mm.name.lower() for k in clear_keys)      # e.g. long hair: gone, not a tangle of pink rims
+            em = nt.nodes.new('ShaderNodeEmission'); em.inputs['Color'].default_value = (1.0, 0.55, 0.55, 1)
+            em.inputs['Strength'].default_value = 0.0 if clear else 0.8
             fr = nt.nodes.new('ShaderNodeFresnel'); fr.inputs['IOR'].default_value = 1.25
             rim = nt.nodes.new('ShaderNodeMixShader'); nt.links.new(fr.outputs[0], rim.inputs[0]); nt.links.new(tr.outputs[0], rim.inputs[1]); nt.links.new(em.outputs[0], rim.inputs[2])
             mx = nt.nodes.new('ShaderNodeMixShader'); mx.name = 'xray_mix'
-            nt.links.new(src, mx.inputs[1]); nt.links.new(rim.outputs[0], mx.inputs[2]); nt.links.new(mx.outputs[0], out.inputs['Surface'])
+            nt.links.new(src, mx.inputs[1]); nt.links.new((tr if clear else rim).outputs[0], mx.inputs[2]); nt.links.new(mx.outputs[0], out.inputs['Surface'])
             mm.surface_render_method = 'DITHERED'
             fac = mx.inputs[0]
-            for t, v in ((0.0, 0.0), (t_in - 0.35, 0.0), (t_in, 0.82), (t_out - 0.1, 0.82), (t_out + 0.25, 0.0)):
+            pk = 1.0 if clear else 0.82
+            if clear: fr.inputs['IOR'].default_value = 1.0
+            for t, v in ((0.0, 0.0), (t_in - 0.35, 0.0), (t_in, pk), (t_out - 0.1, pk), (t_out + 0.25, 0.0)):
                 fac.default_value = v; fac.keyframe_insert('default_value', frame=T(t))
     return br
