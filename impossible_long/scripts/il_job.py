@@ -29,7 +29,10 @@ if not os.path.exists(BL):
     print('BUILD rc', rc, 'saved', os.path.exists(BL), flush=True)
     if not os.path.exists(BL): sys.exit('build failed: see /tmp/il_build.log')
 import socket, time, uuid
-ME = socket.gethostname()
+# this machine's own id (every helper's hostname is the same, so a random id kept in this machine's /tmp)
+_IDF = '/tmp/il_helper_id'
+if not os.path.exists(_IDF): open(_IDF, 'w').write('h-' + uuid.uuid4().hex[:10])
+ME = open(_IDF).read().strip()
 
 
 def take(j):
