@@ -80,6 +80,10 @@ def keys():
     #   finger down onto the phone and the button
     Fs = FWD('sub')
     ph = lambda t: X['sub']['phone'].matrix_world.translation.copy() if (at(t) or True) else None
+    tm = (g['nose2'][1] + g['index'][0]) / 2
+    c0 = fv(HEAD('pinch', g['nose2'][1]), Fn, 0.70, side=-0.15, up=0.0)[0]
+    c1 = fv(HEAD('sub', g['index'][0]) + Z * -0.12, Fs, 1.30, side=0.35, up=0.05)[0]
+    k += [(tm, c0.lerp(c1, 0.45) + Z * 0.10, HEAD('sub', tm) + Z * -0.12, 36)]
     k += [(g['index'][0], *fv(HEAD('sub', g['index'][0]) + Z * -0.12, Fs, 1.30, side=0.35, up=0.05, lens=34)),
           (g['nose3'][1], *fv(HEAD('sub', g['nose3'][1]), Fs, 0.80, side=0.20, up=0.0, lens=40, aim_dz=-0.02)),
           # round to his left (phone) side and up over his left shoulder, so the screen and the button face the lens
@@ -92,11 +96,12 @@ def keys():
     HR = lambda t: (lambda h_, m_: h_ + (m_ - h_) * 0.45)(bone('ring', 'RightHand', t), bone('ring', 'RightHandMiddle1', t))
     ps = 1.0 if (bone('ring', 'RightHandPinky1', g['fold'][0]).x - bone('ring', 'RightHandIndex1', g['fold'][0]).x) > 0 else -1.0
     AIM = lambda t: HR(t) + V((0.008, -0.065, 0.0))
-    k += [(g['fold'][0] - 0.1, AIM(g['fold'][0]) + V((0.10 * ps, -0.62, 0.52)), AIM(g['fold'][0]), 38),
-          (g['palm2'][1], AIM(g['palm2'][1]) + V((0.16 * ps, -0.44, 0.38)), AIM(g['palm2'][1]), 40),
-          (g['ring'][1] + 0.25, AIM(g['ring'][1] + 0.25) + V((0.22 * ps, -0.36, 0.30)), AIM(g['ring'][1] + 0.25), 42),
-          (g['tendon'][0], AIM(g['tendon'][0]) + V((0.27 * ps, -0.30, 0.26)), AIM(g['tendon'][0]), 43),
-          (g['middle2'][1] + 0.2, AIM(g['middle2'][1]) + V((0.30 * ps, -0.27, 0.24)), AIM(g['middle2'][1]), 43)]
+    AIM2 = lambda t: AIM(t) + V((0.0, -0.03, -0.012))
+    k += [(g['fold'][0] - 0.1, AIM2(g['fold'][0]) + V((0.10 * ps, -0.66, 0.40)), AIM2(g['fold'][0]), 38),
+          (g['palm2'][1], AIM2(g['palm2'][1]) + V((0.10 * ps, -0.48, 0.17)), AIM2(g['palm2'][1]), 40),
+          (g['ring'][1] + 0.25, AIM2(g['ring'][1] + 0.25) + V((0.13 * ps, -0.42, 0.13)), AIM2(g['ring'][1] + 0.25), 42),
+          (g['tendon'][0], AIM2(g['tendon'][0]) + V((0.17 * ps, -0.39, 0.13)), AIM2(g['tendon'][0]), 43),
+          (g['middle2'][1] + 0.2, AIM2(g['middle2'][1]) + V((0.21 * ps, -0.37, 0.14)), AIM2(g['middle2'][1]), 43)]
     # 6 TICK: back across to the teen at the front: his hands on his ribs, his blank face; push in to his head for
     #   the brain X-ray
     Ft = FWD('tick')
@@ -145,9 +150,11 @@ def keys():
           (g['brain2'][1], *fv(HEAD('mir', g['brain2'][1]), -FWD('mir'), 0.22, side=0.62, up=0.03, lens=40)),
           (g['jump'][1], *fv(HEAD('mir', g['jump'][1]), -FWD('mir'), 0.12, side=0.56, up=0.03, lens=42))]
     # 12 KISS: back into the room and up: everyone tries to kiss an elbow; the camera keeps drifting to the end
-    k += [(g['kiss'][0] + 0.2, V((1.9, -0.55, 2.25)), V((0.9, -3.2, 1.1)), 22),
-          (g['nobody'][0], V((2.1, -0.45, 2.35)), V((1.0, -3.3, 1.1)), 22),
-          (S.F_(S.LAST), V((2.35, -0.35, 2.45)), V((1.15, -3.3, 1.05)), 22)]
+    tk = (g['jump'][1] + g['kiss'][0] + 0.2) / 2
+    k += [(tk, V((0.45, -2.35, 2.25)), V((1.15, -3.45, 1.15)), 24),
+          (g['kiss'][0] + 0.2, V((1.9, -0.55, 2.25)), V((1.25, -3.2, 1.1)), 22),
+          (g['nobody'][0], V((2.1, -0.45, 2.35)), V((1.35, -3.3, 1.1)), 22),
+          (S.F_(S.LAST), V((2.35, -0.35, 2.45)), V((1.50, -3.3, 1.05)), 22)]
     return k
 
 
@@ -191,7 +198,8 @@ BEATS = dict(b01_opening=0.04, b01b_room=AN['impossible'][0], b02_palm=AN['shoul
              b05_fold=AN['palm2'][1], b05b_ring=AN['ring'][1] + 0.3, b06_tickle=AN['tickle'][1], b06b_brain=AN['brain1'][1] + 0.6,
              b07_chair=AN['straight'][1], b07b_stand=AN['leaning'][1], b08_sip=AN['swallow1'][1], b08b_flap=AN['airway'][0],
              b09_eyes_open=AN['open_'][1], b09b_shut=AN['shuts'][1], b10_elbows=AN['together'][1], b11_mirror=AN['eyes2'][1],
-             b11b_brain=AN['vision'][1], b12_kiss=AN['elbow2'][1], b12b_end=S.F_(S.LAST))
+             b11b_brain=AN['vision'][1], b12_kiss=AN['elbow2'][1], b12b_end=S.F_(S.LAST),
+             b04c_travel=(AN['nose2'][1] + AN['index'][0]) / 2, b12a_try=AN['kiss'][0] - 0.9, b05c_stuck=AN['stuck'][0])
 STILLS = os.environ.get('STILLS')
 if os.environ.get('STILLS_ONLY'): BEATS = {k: v for k, v in BEATS.items() if k in os.environ['STILLS_ONLY'].split(',')}
 if os.environ.get('SAVE'):

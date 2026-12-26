@@ -12,8 +12,9 @@ for c in "$CHUNKS"/c_*.mp4; do
   ffmpeg -loglevel error -i "$c" -start_number $a "$T/raw/%04d.png"
 done
 # redone chunks replace their first versions: chunks_cam (slowed camera move), then chunks_v2 (subscribe pull-back,
-# mirror close-up, X-ray hair)
-for c in "${CHUNKS_CAM:-/mnt/project-files/impossible_long/chunks_cam}"/c_*.mp4 "${CHUNKS_V2:-/mnt/project-files/impossible_long/chunks_v2}"/c_*.mp4; do
+# mirror close-up, X-ray hair), then chunks_v3 (tickle X-ray, ring-hand angle, elbows hair, kiss-elbow camera)
+for c in "${CHUNKS_CAM:-/mnt/project-files/impossible_long/chunks_cam}"/c_*.mp4 "${CHUNKS_V2:-/mnt/project-files/impossible_long/chunks_v2}"/c_*.mp4 \
+         "${CHUNKS_V3:-/mnt/project-files/impossible_long/chunks_v3}"/c_*.mp4; do
   [ -f "$c" ] || continue; a=$(basename "$c" .mp4); a=$((10#${a#c_}))
   ffmpeg -y -loglevel error -i "$c" -start_number $a "$T/raw/%04d.png"
 done

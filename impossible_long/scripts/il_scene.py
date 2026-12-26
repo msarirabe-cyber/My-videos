@@ -448,7 +448,15 @@ def tick():
     b = blinks([2.6, 7.2, 12.0, 19.6, 26.4, 31.2, 34.6, 39.8, 47.0, 55.4, 63.0, 71.2])
     keys_on([head] + lash, 'eyeBlinkLeft', b); keys_on([head] + lash, 'eyeBlinkRight', b); ease_all([head] + lash)
     hm = [o for o in ms if o.name.startswith(('AvatarHead', 'AvatarEyelashes', 'AvatarEyebrows', 'AvatarHair', 'AvatarTeeth', 'AvatarLeftEye', 'AvatarRightEye', 'haircut'))]
-    br = il_cast.brain_xray(arm, 'mixamorig:Head', hm, AN['brain1'][0] - 0.05, AN['ignores'][1] + 0.1, T, size=0.15, off=(0, 0.095, 0.01))
+    br = il_cast.brain_xray(arm, 'mixamorig:Head', hm, AN['brain1'][0] - 0.05, AN['ignores'][1] + 0.1, T, size=0.15, off=(0, 0.095, 0.01),
+                          clear_keys=('hair', 'lash', 'eye', 'teeth'), pk_rim=0.96)   # face, eyes, hair gone: only the outline and the brain
+    # his hair cards made see-through stack up past the light-path limit and render black: hide them for the X-ray
+    for o in hm:
+        if o.name.startswith(('haircut', 'AvatarEyelashes')):
+            for f, v in ((1, False), (T(AN['brain1'][0] - 0.05 - 0.17), True), (T(AN['ignores'][1] + 0.1 + 0.12), False)):
+                o.hide_render = v; o.keyframe_insert('hide_render', frame=f)
+            for fc in o.animation_data.action.fcurves:
+                for kp in fc.keyframe_points: kp.interpolation = 'CONSTANT'
     return dict(root=root, arm=arm, ms=ms + [br], res=res, head='mixamorig:Head', brain=br, headmesh=head)
 
 

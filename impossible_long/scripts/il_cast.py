@@ -61,6 +61,19 @@ def sub_man():
     return arm, ms
 
 
+def elb_hair():
+    """dark brown, soft: the shiny near-black hair read as a grey striped helmet in daylight"""
+    m = bpy.data.materials.new('il_elb_hair'); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']
+    b.inputs['Roughness'].default_value = 0.62
+    b.inputs['Specular IOR Level'].default_value = 0.22
+    wave = nt.nodes.new('ShaderNodeTexWave'); wave.inputs['Scale'].default_value = 18; wave.inputs['Distortion'].default_value = 4
+    wave.bands_direction = 'Z'
+    ramp = nt.nodes.new('ShaderNodeValToRGB')
+    ramp.color_ramp.elements[0].color = (0.050, 0.028, 0.016, 1); ramp.color_ramp.elements[1].color = (0.105, 0.062, 0.034, 1)
+    nt.links.new(wave.outputs['Fac'], ramp.inputs[0]); nt.links.new(ramp.outputs[0], b.inputs['Base Color'])
+    return m
+
+
 def elbows_girl():
     import om_crowd as CR, chars
     root, arm, ms = CR.load_girl(1.67, v=1)
@@ -69,7 +82,7 @@ def elbows_girl():
             if not m: continue
             if m.name.startswith('crowd_top'): o.data.materials[i] = chars._fabric('il_elb_top', (0.10, 0.36, 0.22), 0.85)
             elif m.name.startswith('crowd_pants'): o.data.materials[i] = chars._fabric('il_elb_pants', (0.07, 0.07, 0.09), 0.8)
-            elif m.name.startswith('CrowdHair'): o.data.materials[i] = chars._hair('il_elb_hair', (0.010, 0.009, 0.008))
+            elif m.name.startswith('CrowdHair'): o.data.materials[i] = elb_hair()
     for b in arm.data.bones:
         if b.name.startswith('mixamorig:'): b.name = b.name[10:]
     root.name = 'Elb'
@@ -120,7 +133,7 @@ def coat_man(height=1.80):
 
 
 # ------------------------------------------------------------------ the brain X-ray (Solo: no X-rays except the brain)
-def brain_xray(arm, head_bone, head_meshes, t_in, t_out, T, size=0.145, off=(0.0, 0.0, 0.085), mat_keys=None, off_world=None, clear_keys=()):
+def brain_xray(arm, head_bone, head_meshes, t_in, t_out, T, size=0.145, off=(0.0, 0.0, 0.085), mat_keys=None, off_world=None, clear_keys=(), pk_rim=0.82):
     """"Brain" by maheshshinde777 (CC BY 4.0): inside the head, carried by the head bone; between t_in and t_out the
     skin, hair and lashes of the head fade to a see-through X-ray (fresnel edge kept), the brain glows softly.
     off = from the head bone's head, in the bone's own axes (y along the bone = up the head)."""
@@ -181,7 +194,7 @@ def brain_xray(arm, head_bone, head_meshes, t_in, t_out, T, size=0.145, off=(0.0
             nt.links.new(src, mx.inputs[1]); nt.links.new((tr if clear else rim).outputs[0], mx.inputs[2]); nt.links.new(mx.outputs[0], out.inputs['Surface'])
             mm.surface_render_method = 'DITHERED'
             fac = mx.inputs[0]
-            pk = 1.0 if clear else 0.82
+            pk = 1.0 if clear else pk_rim
             if clear: fr.inputs['IOR'].default_value = 1.0
             for t, v in ((0.0, 0.0), (t_in - 0.35, 0.0), (t_in, pk), (t_out - 0.1, pk), (t_out + 0.25, 0.0)):
                 fac.default_value = v; fac.keyframe_insert('default_value', frame=T(t))
