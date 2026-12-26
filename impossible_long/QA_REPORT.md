@@ -10,6 +10,17 @@ One living room, one continuous camera, 11 people, 12 beats; red lines/arrows (n
   frames 481-600 and 1561-1780: subscribe pull-back, mirror close-up, X-ray hair). Later folders replace earlier ones.
 - Every chunk checked: 20 frames (last one 17), 1280x720.
 
+## v3 fixes (Dec 26, after a frame check by the coordinator session)
+- 32 more chunks re-rendered into chunks_v3/ (crf 17 to fit storage; seams checked: no camera jump where old and new chunks meet).
+- Tickle X-ray: only the head outline and the brain (his hair, lashes, eyes and teeth hidden or clear); it was a blotchy pink head.
+- Ring hand: camera low and in front of the fingertips, so the middle finger bent under the palm shows (still not perfectly clear).
+- Elbows girl's hair: soft dark brown, not shiny grey stripes (her bun keeps the model's helmet-like shape; in the far mirror-beat
+  background, frames 1601-1760, her hair is still the old darker colour).
+- Kiss elbow: the camera crosses on the TV side of the nose-clip teen and aims a little left, so he no longer fills the right edge.
+- Pinch to subscribe: the camera turns to the subscribe man halfway through the move (no couch-only frames).
+- Left: the X-ray head is bald for about 0.2 s as it fades in and out; the move from the mirror to the room skims past the sneeze man
+  and a doorway post for about 0.3 s (73.7-73.9 s), as before.
+
 ## Checks done
 - Every-frame scan (il_scan.py, all 1,897 frames): no two people closer than 12 cm; no hand inside the ring man's table;
   the seated man not inside his chair seat; camera never inside a mesh; camera path ray test between frames: 0 hits.
