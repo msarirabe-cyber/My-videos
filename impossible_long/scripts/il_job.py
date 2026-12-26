@@ -28,15 +28,35 @@ if not os.path.exists(BL):
                           os.environ.get('SAMP', '32')], cwd=R, env=env, stdout=open('/tmp/il_build.log', 'w'), stderr=subprocess.STDOUT)
     print('BUILD rc', rc, 'saved', os.path.exists(BL), flush=True)
     if not os.path.exists(BL): sys.exit('build failed: see /tmp/il_build.log')
+import socket, time, uuid
+ME = socket.gethostname()
+
+
+def take(j):
+    """claim chunk j: a new claim, or this machine's own unfinished one (a run cut off by a time limit picks its chunk
+    up again; frames already in /tmp/il_frames are kept), or a claim left 45 min with no chunk (its helper stopped)"""
+    d = C + '/' + j[0]
+    if os.path.exists(d + '.done') or os.path.exists(f'{OUT}/c_{j[1]:04d}.mp4'): return False
+    try:
+        os.mkdir(d); open(d + '/owner', 'w').write(ME); return True
+    except FileExistsError: pass
+    try: owner = open(d + '/owner').read().strip()
+    except OSError: owner = ''
+    if owner == ME: return True
+    if time.time() - os.path.getmtime(d) > 45 * 60:
+        try:
+            os.rename(d, d + '.stale.' + uuid.uuid4().hex[:6]); os.mkdir(d); open(d + '/owner', 'w').write(ME)
+            print('RECLAIMED', j[0], 'from', owner or 'unknown', flush=True); return True
+        except OSError: return False
+    return False
+
+
 while True:
     jobs = json.load(open(C + '/jobs.json'))
-    job = None
-    for j in jobs:
-        try: os.mkdir(C + '/' + j[0]); job = j; break
-        except FileExistsError: continue
+    job = next((j for j in jobs if take(j)), None)
     if not job: print('no jobs left', flush=True); break
     jid, a, b = job
-    print('JOB', jid, a, b, flush=True)
+    print('JOB', jid, a, b, flush=True); os.utime(C + '/' + jid)
     log = open('/tmp/iljob_%s.log' % jid, 'w')
     rc = subprocess.call([PY, R + '/impossible_long/scripts/il_render_blend.py', '--', BL, str(a), str(b), TMP], cwd=R, stdout=log, stderr=log)
     have = all(os.path.exists(f'{TMP}/{f:04d}.jpg') for f in range(a, b + 1))
