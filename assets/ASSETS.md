@@ -122,3 +122,11 @@ Only **CC BY 4.0** or **CC0** assets go here. No CC BY-NC, no CC BY-SA, no Sketc
 | rigged character low poly | Rigged low-poly character (.blend). | `characters/psx/psx_rigged_low_poly/` | CC BY 4.0 | "rigged character low poly" (https://skfb.ly/oKPZA) by Aero 3D is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
 | PSX/PS1 Soviet schoolgirl | PS1-style schoolgirl (child) with satchel (.blend). | `characters/psx/psx_soviet_schoolgirl/` | Owner says no license needed (source not recorded) | No credit line required (per owner). |
 | PSXPROP male character 02 (rigged) | Rigged PS1-style man in a jacket (FBX). | `characters/psx/psx_male_02/` | Owner says no license needed (source not recorded) | No credit line required (per owner). |
+
+## Added for callahan_short (2026-12-29)
+| Name | What it is | Path | License | Credit line |
+|---|---|---|---|---|
+| Sailboat | Sailing yacht with mast, sails and rigging (static USDZ, ~cm units; scale to ~6.4 m long). | `vehicles/sailboat/Sailboat.usdz` | CC BY 4.0 | "Sailboat" (https://skfb.ly/MoEQ) by Sergei is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
+| Inflatable Raft | Yellow open inflatable dinghy, teal floor (static USDZ). | `vehicles/inflatable_raft/Inflatable_Raft.usdz` | CC BY 4.0 | "Inflatable Raft" (https://skfb.ly/6XOun) by Duznot is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
+| Fishing Boat 1 | Small wooden fishing boat with wheelhouse, masts, crates (static USDZ). Its texture Material.002_baseColor has the name "ABERDEEN" on 3 plates: use `Material.002_baseColor_notext.jpg` (plates painted out) in its place. | `vehicles/fishing_boat/Fishing_Boat_1.usdz` | Owner says no licence required (source not recorded) | No credit line required (per owner). |
+| Bream Fish (Dorade Royale) | Rigged gilt-head bream (64 bones, no animation). | `animals/bream_fish/Bream_Fish_Dorade_Royale.usdz` | CC BY 4.0 | "Bream Fish ( Dorade Royale)" (https://skfb.ly/6ACCS) by BlueMesh is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). |
