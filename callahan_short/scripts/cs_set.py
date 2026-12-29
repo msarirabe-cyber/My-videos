@@ -175,3 +175,55 @@ def fork(at=(0, 0, 0), rot=(0, 0, 0)):
     bv = o.modifiers.new('bevel', 'BEVEL'); bv.width = 0.0008; bv.segments = 2
     o.location = at; o.rotation_euler = rot
     o.data.materials.append(mat('steel', (0.85, 0.86, 0.88), rough=0.18, metal=1.0)); return o
+
+# ---------------- Callahan's look ----------------
+def sail_outfit(arm, meshes, thin=0.012, gaunt=0.45):
+    """Sailing clothes on Jake: navy/white striped long-sleeve shirt, khaki shorts (grown from the leg skin like load_cc.swimwear),
+    brown boat shoes with white soles. thin: shrink body + clothes along their normals (m), head and neck excluded."""
+    import load_cc
+    shirt = next(o for o in meshes if 'Shirt' in o.name)
+    shorts = load_cc.swimwear(arm, meshes, color=(0.52, 0.43, 0.28))
+    shirt.hide_render = False; shirt.hide_viewport = False
+    for o in meshes:
+        if 'shoes' in o.name.lower(): o.hide_render = False; o.hide_viewport = False
+    # striped shirt (rest-pose coordinates so stripes stay on the cloth)
+    m = bpy.data.materials.new('breton_shirt'); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']
+    tc = nt.nodes.new('ShaderNodeTexCoord'); sep = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(tc.outputs['Generated'], sep.inputs[0])
+    mth = nt.nodes.new('ShaderNodeMath'); mth.operation = 'MULTIPLY'; mth.inputs[1].default_value = 150.0; nt.links.new(sep.outputs['Y'], mth.inputs[0])
+    sn = nt.nodes.new('ShaderNodeMath'); sn.operation = 'SINE'; nt.links.new(mth.outputs[0], sn.inputs[0])
+    ramp = nt.nodes.new('ShaderNodeValToRGB'); ramp.color_ramp.interpolation = 'CONSTANT'
+    ramp.color_ramp.elements[0].position = 0.5; ramp.color_ramp.elements[0].color = (0.9, 0.88, 0.82, 1)
+    ramp.color_ramp.elements[1].position = 0.62; ramp.color_ramp.elements[1].color = (0.02, 0.05, 0.16, 1)
+    mp = nt.nodes.new('ShaderNodeMapRange'); mp.inputs['From Min'].default_value = -1; mp.inputs['From Max'].default_value = 1
+    nt.links.new(sn.outputs[0], mp.inputs['Value']); nt.links.new(mp.outputs[0], ramp.inputs[0]); nt.links.new(ramp.outputs[0], b.inputs['Base Color'])
+    b.inputs['Roughness'].default_value = 0.8; b.inputs['Sheen Weight'].default_value = 0.3
+    shirt.data.materials.clear(); shirt.data.materials.append(m)
+    # boat shoes
+    for o in meshes:
+        if 'shoes' not in o.name.lower(): continue
+        for sl in o.material_slots:
+            mm = sl.material
+            if not mm or not mm.use_nodes: continue
+            bs = next((n for n in mm.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'), None)
+            if not bs: continue
+            for l in list(bs.inputs['Base Color'].links): mm.node_tree.links.remove(l)
+            bs.inputs['Base Color'].default_value = (0.92, 0.9, 0.85, 1) if 'Sole' in mm.name else (0.24, 0.13, 0.06, 1)
+    # thin: displace inward along normals, head/neck/hands kept (vertex group by rest height)
+    if thin:
+        body = next(o for o in meshes if o.name.startswith('CC_Base_Body'))
+        lo, hi = load_cc._bounds([body]); H = hi.z - lo.z; neck = lo.z + 0.83 * H
+        for o in [body, shirt, shorts]:
+            s = 1.0 / max(o.matrix_world.to_scale())
+            mw = o.matrix_world
+            ex = {g.index for g in o.vertex_groups if any(k in g.name for k in ('Hand', 'Finger', 'Thumb', 'Index', 'Mid', 'Ring', 'Pinky', 'Foot', 'Toe', 'Ball'))}
+            vg = o.vertex_groups.new(name='thin')
+            for v in o.data.vertices:
+                if (mw @ v.co).z >= neck: continue
+                w = 1.0 - min(1.0, sum(g.weight for g in v.groups if g.group in ex))
+                if w > 0.01: vg.add([v.index], w, 'REPLACE')
+            d = o.modifiers.new('thin', 'DISPLACE'); d.direction = 'NORMAL'; d.strength = -thin * s; d.mid_level = 0.0; d.vertex_group = 'thin'
+            # displace must run before the armature so it acts in rest shape
+            while o.modifiers.find('thin') > 0: bpy.ops.object.modifier_move_up({'object': o}, modifier='thin') if False else o.modifiers.move(o.modifiers.find('thin'), o.modifiers.find('thin') - 1)
+    if gaunt: load_cc.face(meshes, {'Cheek_Suck': gaunt})
+    bpy.context.view_layer.update()
+    return shorts

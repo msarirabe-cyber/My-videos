@@ -17,3 +17,8 @@ Speargun: not uploaded yet.
 ## Jake reactions v2 (owner: "more reaction from Jake")
 - 10_face_shock / yell / worried / strain / exhausted / joy: CC face keys at 50-100% plus jaw bone opened (CC_Base_JawRoot, local Z: 14 deg shock, 18 deg yell, 4 deg joy/exhausted). Camera aimed square at the face (eye line).
 - 11_body_shock (CMU surprised ~4.65 s), 11_body_scared (CMU scared), 11_body_cheer (CMU cheer, for the rescue wave).
+
+## Jake v3: sailing clothes, very thin (owner 2026-12-29: "Dress him in sailboat clothes very thin tho")
+- Read as: Jake himself very thin (he lost 40 lb), in light sailing clothes.
+- cs_set.sail_outfit(): navy/white striped shirt (procedural, rest-pose coords), khaki shorts grown from the leg skin (load_cc.swimwear), brown boat shoes, body + clothes shrunk 1.6 cm along normals (head, neck, hands, feet kept), Cheek_Suck 0.45.
+- Stills: outputs/stills_v3/.

@@ -23,6 +23,7 @@ def shot(name):
 def jake(at=(0, 0, 0), heading=0, clip='idle', t0=1.0, t1=3.0, floor_z=0.0, speed=1.0):
     import load_cc, mocap
     root, arm, ms = load_cc.load(JAKE, 1.80, at)
+    if os.environ.get('OUTFIT', 'sail') == 'sail': ms_extra = S.sail_outfit(arm, ms, thin=float(os.environ.get('THIN', '0.012')))
     seq = mocap.Sequence(fps=24); seq.add(clip, start=t0, end=t1, speed=speed)
     res = mocap.apply(arm, seq, start_frame=1, at=(at[0], at[1]), heading=heading, floor_z=floor_z)
     bpy.context.scene.frame_set(12)
