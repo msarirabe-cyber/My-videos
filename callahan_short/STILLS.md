@@ -13,3 +13,7 @@
 | 09_props_tins_fork | built in code |
 
 Speargun: not uploaded yet.
+
+## Jake reactions v2 (owner: "more reaction from Jake")
+- 10_face_shock / yell / worried / strain / exhausted / joy: CC face keys at 50-100% plus jaw bone opened (CC_Base_JawRoot, local Z: 14 deg shock, 18 deg yell, 4 deg joy/exhausted). Camera aimed square at the face (eye line).
+- 11_body_shock (CMU surprised ~4.65 s), 11_body_scared (CMU scared), 11_body_cheer (CMU cheer, for the rescue wave).

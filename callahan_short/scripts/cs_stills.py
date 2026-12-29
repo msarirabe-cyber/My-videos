@@ -98,4 +98,61 @@ if want('props'):
     S.tin((-0.1, 0.05, 0)); S.tin((0.0, 0.12, 0)); S.food_bag((-0.25, -0.12, 0))
     S.fork((0.18, -0.12, 0.004), (0, 0, 0.6))
     cam((0.42, -0.5, 0.3), (0.0, -0.02, 0.05), 40); shot('09_props_tins_fork')
+
+FACES = {
+ 'shock':   {'Brow_Raise_L': 0.9, 'Brow_Raise_R': 0.9, 'Brow_Raise_Inner_L': 0.8, 'Brow_Raise_Inner_R': 0.8, 'Eye_Wide_L': 0.85, 'Eye_Wide_R': 0.85, 'Mouth_Open': 0.75, 'Open': 0.5},
+ 'yell':    {'Brow_Raise_Inner_L': 0.9, 'Brow_Raise_Inner_R': 0.9, 'Brow_Drop_L': 0.3, 'Brow_Drop_R': 0.3, 'Eye_Wide_L': 0.6, 'Eye_Wide_R': 0.6, 'Mouth_Open': 0.9, 'Open': 0.6, 'Mouth_Widen': 0.5, 'Nose_Scrunch': 0.3},
+ 'worried': {'Brow_Raise_Inner_L': 1.0, 'Brow_Raise_Inner_R': 1.0, 'Mouth_Frown': 0.8, 'Mouth_Down': 0.3, 'Eye_Wide_L': 0.3, 'Eye_Wide_R': 0.3},
+ 'strain':  {'Brow_Drop_L': 0.8, 'Brow_Drop_R': 0.8, 'Eye_Squint_L': 0.6, 'Eye_Squint_R': 0.6, 'Mouth_Lips_Tight': 0.7, 'Nose_Scrunch': 0.5, 'Mouth_Frown': 0.4},
+ 'exhausted': {'Eye_Blink': 0.45, 'Brow_Raise_Inner_L': 0.6, 'Brow_Raise_Inner_R': 0.6, 'Mouth_Lips_Part': 0.5, 'Mouth_Frown': 0.5, 'Cheek_Suck': 0.6},
+ 'joy':     {'Mouth_Smile': 1.0, 'Mouth_Smile_L': 0.7, 'Mouth_Smile_R': 0.7, 'Mouth_Widen': 0.35, 'Cheek_Raise_L': 1.0, 'Cheek_Raise_R': 1.0, 'Eye_Squint_L': 0.5, 'Eye_Squint_R': 0.5, 'Brow_Raise_L': 0.5, 'Brow_Raise_R': 0.5, 'Mouth_Top_Lip_Up': 0.3},
+}
+JAW = {'shock': 14, 'yell': 18, 'joy': 4, 'exhausted': 4}
+def jaw(arm, deg):
+    jb = next((b for b in arm.pose.bones if 'JawRoot' in b.name), None)
+    if jb and deg:
+        jb.rotation_mode = 'XYZ'; jb.rotation_euler[JAW_AXIS] = math.radians(deg * JAW_SIGN)
+    bpy.context.view_layer.update()
+JAW_AXIS = int(os.environ.get('JAW_AXIS', '2')); JAW_SIGN = float(os.environ.get('JAW_SIGN', '1'))
+def face_fwd(arm):
+    """true facing direction of the face: perpendicular to the line between the eyes, horizontal-ish, toward the nose"""
+    L = next(b for b in arm.pose.bones if b.name.endswith('L_Eye')); R = next(b for b in arm.pose.bones if b.name.endswith('R_Eye'))
+    pl = arm.matrix_world @ L.head; pr = arm.matrix_world @ R.head; mid = (pl + pr) / 2
+    f = (pl - pr).cross(Vector((0, 0, 1))).normalized()
+    hb = [b for b in arm.pose.bones if b.name.endswith('Head')][0]; hp = arm.matrix_world @ hb.head
+    if (mid - hp).dot(f) < 0: f = -f
+    return mid, f
+def eyes_at(arm, p):
+    if not os.environ.get('EYE_AXIS'): return
+    t = bpy.data.objects.new('eye_target', None); bpy.context.scene.collection.objects.link(t); t.location = p
+    for b in arm.pose.bones:
+        if b.name.endswith('L_Eye') or b.name.endswith('R_Eye'):
+            c = b.constraints.new('DAMPED_TRACK'); c.target = t; c.track_axis = os.environ.get('EYE_AXIS', 'TRACK_Y')
+    bpy.context.view_layer.update()
+if want('jake_react_faces'):
+    import load_cc
+    for nm, vals in [(k, v) for k, v in FACES.items() if not os.environ.get('FACE_ONLY') or k == os.environ['FACE_ONLY']]:
+        fresh((540, 720), 32); S.world(40, 150, 0.35)
+        arm, ms, res = jake((0, 0, 0), 0, 'idle_still', 1.0, 4.0)
+        load_cc.face(ms, vals); jaw(arm, JAW.get(nm, 0))
+        hb = [b for b in arm.pose.bones if b.name.endswith('Head')][0]
+        hp = arm.matrix_world @ ((hb.head + hb.tail) / 2); fwd = (arm.matrix_world.to_3x3() @ (hb.matrix.to_3x3() @ Vector((0, 0, 1)))).normalized()
+        mid, f = face_fwd(arm)
+        cp = mid + f * 0.62 + Vector((0, 0, -0.02))
+        cam(cp, mid + Vector((0, 0, -0.05)), 55)
+        shot(f'10_face_{nm}')
+
+if want('jake_react_body'):
+    import load_cc
+    for nm, clip, t0, t1, fr, face in (('shock', 'surprised', 4.4, 5.6, 6, 'shock'), ('scared', 'scared', 2.0, 3.5, 20, 'yell'), ('cheer', 'cheer', 3.0, 4.6, 24, 'joy')):
+        fresh((540, 960), 32); S.world(40, 150, 0.35)
+        bpy.ops.mesh.primitive_plane_add(size=30); g = bpy.context.object; g.data.materials.append(S.mat('deck_grey', (0.08, 0.075, 0.07), 0.8))
+        arm, ms, res = jake((0, 0, 0), 0, clip, t0, t1)
+        bpy.context.scene.frame_set(fr); load_cc.face(ms, FACES[face]); jaw(arm, JAW.get(face, 0))
+        hb = [b for b in arm.pose.bones if b.name.endswith('Head')][0]
+        hp = arm.matrix_world @ ((hb.head + hb.tail) / 2); fwd = (arm.matrix_world.to_3x3() @ (hb.matrix.to_3x3() @ Vector((0, 0, 1)))); fwd.z = 0; fwd.normalize()
+        mid, f = face_fwd(arm); f.z = 0; f.normalize()
+        cp = Vector((mid.x + f.x * 3.3, mid.y + f.y * 3.3, 1.25))
+        cam(cp, (hp.x, hp.y, 1.0), 45)
+        shot(f'11_body_{nm}')
 os._exit(0)
