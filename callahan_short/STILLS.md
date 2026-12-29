@@ -22,3 +22,6 @@ Speargun: not uploaded yet.
 - Read as: Jake himself very thin (he lost 40 lb), in light sailing clothes.
 - cs_set.sail_outfit(): navy/white striped shirt (procedural, rest-pose coords), khaki shorts grown from the leg skin (load_cc.swimwear), brown boat shoes, body + clothes shrunk 1.6 cm along normals (head, neck, hands, feet kept), Cheek_Suck 0.45.
 - Stills: outputs/stills_v3/.
+
+## Raft fix (owner: "Why is the raft floating in the air")
+- The model's tubes are very tall: height squashed to 55%, sunk so ~17 cm is under water (floor now ~11 cm above the sea), calmer waves (wave_scale 0.12), broken foam ring at the waterline (cs_set.raft_foam). In the animation the raft and Jake bob together with the waves.

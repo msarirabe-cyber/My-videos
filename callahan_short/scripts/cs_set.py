@@ -35,7 +35,7 @@ def world(sun_elev=32, sun_rot=150, strength=0.35):
     o.rotation_euler = (math.pi / 2 - el, 0, az + math.pi / 2)
     return o
 
-def ocean(size=60, repeat=6, wave_scale=0.25, choppy=0.6, time=1.0, z=0.0):
+def ocean(size=60, repeat=6, wave_scale=0.12, choppy=0.6, time=1.0, z=0.0):
     bpy.ops.mesh.primitive_plane_add(size=2, location=(0, 0, z)); o = bpy.context.object; o.name = 'ocean'
     md = o.modifiers.new('ocean', 'OCEAN'); md.geometry_mode = 'GENERATE'
     md.spatial_size = size; md.repeat_x = repeat; md.repeat_y = repeat; md.resolution = 12
@@ -86,8 +86,43 @@ def usd(path, name, length, axis='y', at=(0, 0, 0), bottom=None, rot_z=0.0):
 def sailboat(at=(0, 0, 0)):
     return usd(f'{A}/vehicles/sailboat/Sailboat.usdz', 'sailboat', 6.4, 'y', at, bottom=at[2] - 0.9)
 
-def raft(at=(4, 0, 0)):
-    return usd(f'{A}/vehicles/inflatable_raft/Inflatable_Raft.usdz', 'raft', 2.0, 'x', at, bottom=at[2] - 0.06)
+def raft(at=(4, 0, 0), squash=0.55, draft=0.17, foam=True):
+    """the model's tubes are very tall: squash its height, then sink it so the tubes sit ~draft m into the water
+    (a loaded inflatable sits low), with a foam/contact ring where it meets the sea."""
+    r, new = usd(f'{A}/vehicles/inflatable_raft/Inflatable_Raft.usdz', 'raft', 2.0, 'x', at, bottom=at[2] - draft)
+    r.scale.z *= squash; bpy.context.view_layer.update()
+    lo, hi = _bounds(new); r.location.z += (at[2] - draft) - lo.z; bpy.context.view_layer.update()
+    if foam:
+        lo, hi = _bounds(new); raft_foam((lo + hi) / 2, (hi.x - lo.x) / 2, (hi.y - lo.y) / 2, at[2])
+    return r, new
+
+RING0 = 0.76
+def raft_foam(c, a, b, z):
+    """thin white broken foam ring + darker wet band hugging the raft at the waterline"""
+    bpy.ops.mesh.primitive_plane_add(size=1, location=(c.x, c.y, z + 0.03)); o = bpy.context.object; o.name = 'raft_foam'
+    o.scale = (a * 2.6, b * 2.6, 1); bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    m = bpy.data.materials.new('foam'); m.use_nodes = True; nt = m.node_tree; b0 = nt.nodes['Principled BSDF']
+    b0.inputs['Base Color'].default_value = (0.95, 0.97, 1.0, 1); b0.inputs['Roughness'].default_value = 0.6
+    tc = nt.nodes.new('ShaderNodeTexCoord'); sep = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(tc.outputs['Object'], sep.inputs[0])
+    def math(op, x, y=None):
+        n = nt.nodes.new('ShaderNodeMath'); n.operation = op
+        (nt.links.new(x, n.inputs[0]) if not isinstance(x, (int, float)) else setattr(n.inputs[0], 'default_value', x))
+        if y is not None: (nt.links.new(y, n.inputs[1]) if not isinstance(y, (int, float)) else setattr(n.inputs[1], 'default_value', y))
+        return n.outputs[0]
+    # superellipse distance (rounded rectangle) normalised to the raft outline = 1
+    px = math('POWER', math('ABSOLUTE', math('DIVIDE', sep.outputs['X'], a)), 4.0)
+    py = math('POWER', math('ABSOLUTE', math('DIVIDE', sep.outputs['Y'], b)), 4.0)
+    d = math('POWER', math('ADD', px, py), 0.25)
+    ring = math('MULTIPLY', math('GREATER_THAN', d, RING0), math('LESS_THAN', d, RING0 + 0.13))
+    fall = math('SUBTRACT', 1.0, math('DIVIDE', math('SUBTRACT', d, RING0), 0.13))
+    nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 18; nz.inputs['Detail'].default_value = 8
+    nt.links.new(tc.outputs['Object'], nz.inputs['Vector'])
+    broken = math('GREATER_THAN', math('ADD', nz.outputs['Fac'], math('MULTIPLY', fall, 0.3)), 0.62)
+    alpha = math('MULTIPLY', math('MULTIPLY', ring, broken), fall)
+    nt.links.new(alpha, b0.inputs['Alpha'])
+    m.surface_render_method = 'DITHERED'
+    o.data.materials.append(m); o.visible_shadow = False
+    return o
 
 def fishing_boat(at=(-20, 10, 0), rot_z=0.0):
     r, new = usd(f'{A}/vehicles/fishing_boat/Fishing_Boat_1.usdz', 'fishing_boat', 8.0, 'y', at, bottom=at[2] - 0.9, rot_z=rot_z)
