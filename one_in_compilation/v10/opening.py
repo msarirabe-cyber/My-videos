@@ -18,31 +18,62 @@ enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_f
 def rd():
     b = dec.stdout.read(W * H * 3)
     return None if len(b) < W * H * 3 else np.frombuffer(b, np.uint8).reshape(H, W, 3)
-head = [rd() for _ in range(NZ + 2)]
-# de-duplicate repeated frames in the opening stretch
-fixed = list(head)
-for j in range(1, NZ + 1):
-    if np.abs(head[j].astype(np.int16) - head[j - 1]).mean() < 0.3:
-        fixed[j] = ((head[j - 1].astype(np.uint16) + head[j + 1]) // 2).astype(np.uint8)
+head = [rd() for _ in range(NZ + 3)]
+# repeated source frames: make a real in-between frame by warping the NEXT frame half way back toward the previous one
+# (zoom about a centre + shift, found by a search on the picture above the subtitles)
+def small(a): return np.asarray(Image.fromarray(a[:1300]).resize((270, 325), Image.BILINEAR).convert('L'), np.float32)
+def warp(a, s, dx, dy, size=(W, H)):           # crop-in by s (>1) about (CX+dx, CY+dy), back to full size
+    w, h = W / s, H / s; x0 = CX + dx - w * (CX / W); y0 = CY + dy - h * (CY / H)
+    return np.asarray(Image.fromarray(a).resize(size, Image.LANCZOS, box=(x0, y0, x0 + w, y0 + h)))
+def fit(prev, nxt):
+    P = small(prev); best = None
+    for s in np.arange(1.0, 1.15, 0.0025):
+        for dx in range(-40, 41, 8):
+            for dy in range(-40, 41, 8):
+                w, h = W / s, H / s; x0 = CX + dx - w * (CX / W); y0 = CY + dy - h * (CY / H)
+                if x0 < 0 or y0 < 0 or x0 + w > W or y0 + h > H: continue
+                Q = np.asarray(Image.fromarray(nxt[:int(y0 + h * 1300 / H) + 1] if False else nxt).resize((W // 4, H // 4), Image.BILINEAR,
+                     box=(x0, y0, x0 + w, y0 + h)).convert('L'), np.float32)[:325]
+                e = np.abs(Q - P).mean()
+                if best is None or e < best[0]: best = (e, s, dx, dy)
+    return best
+fixed = list(head); NFIX = NZ + 2
+dup = [j > 0 and np.abs(head[j].astype(np.int16) - head[j - 1]).mean() < 0.3 for j in range(len(head))]
+for j in range(1, NFIX):
+    if not dup[j]: continue
+    p = j - 1
+    while dup[p]: p -= 1
+    q = j + 1
+    while q < len(head) and dup[q]: q += 1
+    if q >= len(head): continue
+    e, s, dx, dy = fit(head[p], head[q])
+    if e > 10: print('skip', j, 'fit error', round(e, 1)); continue
+    g = 1 - (j - p) / (q - p)                 # how far back from the next distinct frame
+    fixed[j] = (warp(head[q], s ** g, dx * g, dy * g), True); print('in-between', j, p, q, round(s, 4), dx, dy, round(e, 2), flush=True)
+for j in range(len(fixed)):
+    if not isinstance(fixed[j], tuple): fixed[j] = (fixed[j], False)
 def smooth(rows):
     r = rows.mean(0); k = np.ones(81) / 81
     return np.stack([np.convolve(np.pad(r[:, c], 40, mode='edge'), k, 'valid') for c in range(3)], -1)[None]
-for j in range(NZ):
-    a = fixed[j].astype(np.float32).copy(); u = j / NZ; z = 1 + (Z0 - 1) * (1 - u) ** EXP
-    r0, r1 = 1385, 1575; wgt = np.linspace(0, 1, r1 - r0)[:, None, None]
-    fill = smooth(a[1330:1380]) * (1 - wgt) + smooth(a[1580:1630]) * wgt     # remove the burned subtitle,
+for j in range(NFIX):
+    if j >= NZ and not fixed[j][1]: enc.stdin.write(np.ascontiguousarray(fixed[j][0]).tobytes()); continue
+    a = fixed[j][0].astype(np.float32).copy(); u = min(1, j / NZ); z = 1 + (Z0 - 1) * (1 - u) ** EXP
+    r0, r1 = 1365, 1595; wgt = np.linspace(0, 1, r1 - r0)[:, None, None]
+    fill = smooth(a[1320:1362]) * (1 - wgt) + smooth(a[1598:1640]) * wgt     # remove the burned subtitle,
     al0 = L[tuple(cap_at(j / FPS))][..., 3]; xs = np.where(al0.max(0) > 10)[0]  # only across its own width
     xa, xb = xs.min() - 25, xs.max() + 25; cx = np.arange(W)[None, :, None]
     m = np.clip(np.minimum(cx - xa, xb - cx) / 20.0, 0, 1)
+    ry = np.arange(r1 - r0)[:, None, None]; mv = np.clip(np.minimum(ry, r1 - r0 - 1 - ry) / 24.0, 0, 1)
+    m = m * mv
     a[r0:r1] = fill * m + a[r0:r1] * (1 - m)
     w, h = W / z, H / z; x0 = min(max(CX - w * (CX / W), 0), W - w); y0 = min(max(CY - h * (CY / H), 0), H - h)
     zz = np.asarray(Image.fromarray(a.astype(np.uint8)).resize((W, H), Image.LANCZOS, box=(x0, y0, x0 + w, y0 + h)), np.float32)
     lo = L[tuple(cap_at(j / FPS))]; al = lo[..., 3:4] / 255.0
     out = (zz * (1 - al) + lo[..., :3] * al).astype(np.uint8)
     enc.stdin.write(np.ascontiguousarray(out).tobytes())
-for f in head[NZ:]:
+for f in head[NFIX:]:
     enc.stdin.write(np.ascontiguousarray(f).tobytes())
-n = NZ + 2
+n = len(head)
 while True:
     f = rd()
     if f is None: break
