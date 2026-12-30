@@ -1,0 +1,268 @@
+{
+ "beats": [
+  {
+   "name": "blue eyes 1 in 10",
+   "src": "blue_eyes_short/blue_eyes_final_v3_1.2x.mp4",
+   "window": [
+    0.0,
+    2.703
+   ],
+   "kind": "final",
+   "src_range": [
+    0.004,
+    2.229
+   ]
+  },
+  {
+   "name": "tongue 'also' 1 in 10",
+   "src": "ring_finger_short/ring_finger_final_v5.mp4",
+   "window": [
+    2.537,
+    5.848
+   ],
+   "kind": "clean",
+   "src_range": [
+    0.0,
+    2.972
+   ],
+   "captions": [
+    [
+     2.79,
+     3.42,
+     "IF YOUR TONGUE"
+    ],
+    [
+     3.42,
+     3.83,
+     "CAN TOUCH"
+    ],
+    [
+     3.83,
+     4.38,
+     "YOUR NOSE"
+    ],
+    [
+     4.38,
+     4.97,
+     "YOU'RE ALSO"
+    ],
+    [
+     4.97,
+     5.82,
+     "ONE IN TEN"
+    ]
+   ]
+  },
+  {
+   "name": "hazel 1 in 20",
+   "src": "hazel_eyes_short/hazel_eyes_final_v2.mp4",
+   "window": [
+    5.682,
+    8.518
+   ],
+   "kind": "final",
+   "src_range": [
+    0.0,
+    2.74
+   ]
+  },
+  {
+   "name": "three nipples 1 in 1000",
+   "src": "ring_finger_short/ring_finger_final_v5.mp4",
+   "window": [
+    8.352,
+    11.563
+   ],
+   "kind": "final",
+   "src_range": [
+    10.97,
+    13.59
+   ]
+  },
+  {
+   "name": "six feet tall 1 in 9000",
+   "src": "six_million_short/six_million_final_v2.mp4",
+   "window": [
+    11.397,
+    14.693
+   ],
+   "kind": "final",
+   "src_range": [
+    3.65,
+    6.524
+   ]
+  },
+  {
+   "name": "red hair 1 in 70,000",
+   "src": "hazel_eyes_short/hazel_eyes_final_v2.mp4",
+   "window": [
+    14.527,
+    17.793
+   ],
+   "kind": "final",
+   "src_range": [
+    5.72,
+    9.168
+   ]
+  },
+  {
+   "name": "subscribed 1 in 3 million",
+   "src": "ring_finger_short/ring_finger_final_v5.mp4",
+   "window": [
+    17.627,
+    21.528
+   ],
+   "kind": "final",
+   "src_range": [
+    13.6,
+    16.95
+   ]
+  },
+  {
+   "name": "left palm on left shoulder",
+   "src": "rare_eyes_short/rare_eyes_final_v2.mp4",
+   "window": [
+    21.362,
+    25.893
+   ],
+   "kind": "clean",
+   "src_range": [
+    14.95,
+    19.533
+   ],
+   "captions": [
+    [
+     21.66,
+     22.02,
+     "IF YOU CAN"
+    ],
+    [
+     22.02,
+     22.38,
+     "PUT YOUR"
+    ],
+    [
+     22.38,
+     22.68,
+     "LEFT PALM"
+    ],
+    [
+     22.68,
+     23.17,
+     "ON YOUR LEFT"
+    ],
+    [
+     23.17,
+     23.6,
+     "SHOULDER"
+    ],
+    [
+     23.6,
+     23.9,
+     "YOU'RE"
+    ],
+    [
+     23.9,
+     24.62,
+     "EXTREMELY"
+    ],
+    [
+     24.62,
+     25.85,
+     "RARE"
+    ]
+   ]
+  },
+  {
+   "name": "ring finger lift",
+   "src": "ring_finger_short/ring_finger_final_v5.mp4",
+   "window": [
+    25.727,
+    29.903
+   ],
+   "kind": "clean",
+   "src_range": [
+    17.9,
+    22.64
+   ],
+   "captions": [
+    [
+     26.02,
+     26.37,
+     "IF YOU CAN"
+    ],
+    [
+     26.37,
+     26.73,
+     "LIFT YOUR"
+    ],
+    [
+     26.73,
+     27.3,
+     "RING FINGER"
+    ],
+    [
+     27.3,
+     28.09,
+     "LIKE THIS"
+    ],
+    [
+     28.09,
+     28.91,
+     "YOU PROBABLY"
+    ],
+    [
+     28.91,
+     29.89,
+     "AREN'T / HUMAN"
+    ]
+   ]
+  },
+  {
+   "name": "hum with nose pinched (end)",
+   "src": "hazel_eyes_short/hazel_eyes_final_v2.mp4",
+   "window": [
+    29.737,
+    35.12
+   ],
+   "kind": "clean",
+   "src_range": [
+    12.92,
+    17.731
+   ],
+   "captions": [
+    [
+     30.0,
+     30.55,
+     "AND IF YOU"
+    ],
+    [
+     30.55,
+     30.92,
+     "CAN HUM"
+    ],
+    [
+     30.92,
+     31.29,
+     "WITH YOUR"
+    ],
+    [
+     31.29,
+     32.1,
+     "NOSE / PINCHED"
+    ],
+    [
+     32.1,
+     33.02,
+     "YOU'RE / DEFINITELY"
+    ],
+    [
+     33.02,
+     33.82,
+     "NOT HUMAN"
+    ]
+   ]
+  }
+ ],
+ "end": 35.12
+}
