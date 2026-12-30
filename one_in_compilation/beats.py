@@ -8,3 +8,6 @@ BEATS=[ # name, file, start, end, voice_start, voice_end (source times)
  ('ring finger lift','ring_finger_short/ring_finger_final_v5.mp4',16.98,22.80,17.17,22.49),
  ('hum with nose pinched (end)','hazel_eyes_short/hazel_eyes_final_v2.mp4',12.77,17.76,12.81,16.26),
 ]
+# video starts later than the sound on these beats, so a number from the source's previous line
+# doesn't show in the join; the first clean frame is held under the dissolve (index: video start)
+VSTART={3:10.99, 4:14.95, 6:12.92}
