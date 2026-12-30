@@ -6,7 +6,7 @@ neighbours so the move doesn't stutter. usage: opening.py IN.mp4 OUT.mp4"""
 import sys, os, subprocess, numpy as np
 from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-IN, OUT = sys.argv[1], sys.argv[2]; W, H = 1080, 1920; FPS = 30; T = 1.2; Z0 = 1.40; EXP = 1.6; CX, CY = 0.58 * W, 0.40 * H
+IN, OUT = sys.argv[1], sys.argv[2]; W, H = 1080, 1920; FPS = 30; T = 1.2; Z0 = 1.40; EXP = 1.3; CX, CY = 0.58 * W, 0.40 * H
 NZ = int(round(T * FPS))
 CAPS = [(0.0, ['IF YOU HAVE']), (0.60, ['BLUE EYES'])]          # the Short's own captions in this stretch (seen frame by frame)
 from build_layer import layer
@@ -37,40 +37,37 @@ def fit(prev, nxt):
                 e = np.abs(Q - P).mean()
                 if best is None or e < best[0]: best = (e, s, dx, dy)
     return best
-fixed = list(head); NFIX = NZ + 2
-dup = [j > 0 and np.abs(head[j].astype(np.int16) - head[j - 1]).mean() < 0.3 for j in range(len(head))]
-for j in range(1, NFIX):
-    if not dup[j]: continue
-    p = j - 1
-    while dup[p]: p -= 1
-    q = j + 1
-    while q < len(head) and dup[q]: q += 1
-    if q >= len(head): continue
-    e, s, dx, dy = fit(head[p], head[q])
-    if e > 10: print('skip', j, 'fit error', round(e, 1)); continue
-    g = 1 - (j - p) / (q - p)                 # how far back from the next distinct frame
-    fixed[j] = (warp(head[q], s ** g, dx * g, dy * g), True); print('in-between', j, p, q, round(s, 4), dx, dy, round(e, 2), flush=True)
-for j in range(len(fixed)):
-    if not isinstance(fixed[j], tuple): fixed[j] = (fixed[j], False)
+NFIX = NZ   # frames 0..NZ-1 are rebuilt; NZ onward are the original frames
 def smooth(rows):
     r = rows.mean(0); k = np.ones(81) / 81
     return np.stack([np.convolve(np.pad(r[:, c], 40, mode='edge'), k, 'valid') for c in range(3)], -1)[None]
-for j in range(NFIX):
-    if j >= NZ and not fixed[j][1]: enc.stdin.write(np.ascontiguousarray(fixed[j][0]).tobytes()); continue
-    a = fixed[j][0].astype(np.float32).copy(); u = min(1, j / NZ); z = 1 + (Z0 - 1) * (1 - u) ** EXP
-    r0, r1 = 1365, 1595; wgt = np.linspace(0, 1, r1 - r0)[:, None, None]
-    fill = smooth(a[1320:1362]) * (1 - wgt) + smooth(a[1598:1640]) * wgt     # remove the burned subtitle,
-    al0 = L[tuple(cap_at(j / FPS))][..., 3]; xs = np.where(al0.max(0) > 10)[0]  # only across its own width
-    xa, xb = xs.min() - 25, xs.max() + 25; cx = np.arange(W)[None, :, None]
+def paint(a, t):                                # remove the burned subtitle (only across its own width), feathered
+    a = a.astype(np.float32).copy(); r0, r1 = 1365, 1595; wgt = np.linspace(0, 1, r1 - r0)[:, None, None]
+    fill = smooth(a[1320:1362]) * (1 - wgt) + smooth(a[1598:1640]) * wgt
+    al0 = L[tuple(cap_at(t))][..., 3]; xs = np.where(al0.max(0) > 10)[0]
+    xa, xb = xs.min() - 35, xs.max() + 35; cx = np.arange(W)[None, :, None]
     m = np.clip(np.minimum(cx - xa, xb - cx) / 20.0, 0, 1)
-    ry = np.arange(r1 - r0)[:, None, None]; mv = np.clip(np.minimum(ry, r1 - r0 - 1 - ry) / 24.0, 0, 1)
-    m = m * mv
-    a[r0:r1] = fill * m + a[r0:r1] * (1 - m)
+    ry = np.arange(r1 - r0)[:, None, None]; m = m * np.clip(np.minimum(ry, r1 - r0 - 1 - ry) / 24.0, 0, 1)
+    a[r0:r1] = fill * m + a[r0:r1] * (1 - m); return a.astype(np.uint8)
+# the Short's distinct frames in this stretch, spread evenly over the output frames (its repeats made the move stutter);
+# an output frame that falls between two distinct frames is the later one warped part of the way back (zoom + shift)
+dup = [j > 0 and np.abs(head[j].astype(np.int16) - head[j - 1]).mean() < 0.3 for j in range(len(head))]
+uniq = [j for j in range(NZ + 1) if not dup[j]]           # includes frame NZ (the first original frame after the edit)
+P = {j: paint(head[j], j / FPS) for j in uniq}
+fits = {}
+out_src = []
+for j in range(NZ):
+    x = j * (len(uniq) - 1) / NZ; k = int(np.floor(x)); f = x - k
+    if f < 0.04: out_src.append(P[uniq[k]]); continue
+    if k not in fits: fits[k] = fit(P[uniq[k]], P[uniq[k + 1]]); print('fit', uniq[k], uniq[k + 1], [round(float(v), 4) for v in fits[k]], flush=True)
+    e, sc, dx, dy = fits[k]; g = 1 - f
+    out_src.append(warp(P[uniq[k + 1]], sc ** g, dx * g, dy * g))
+for j in range(NZ):
+    a = out_src[j]; u = j / NZ; z = 1 + (Z0 - 1) * (1 - u) ** EXP
     w, h = W / z, H / z; x0 = min(max(CX - w * (CX / W), 0), W - w); y0 = min(max(CY - h * (CY / H), 0), H - h)
-    zz = np.asarray(Image.fromarray(a.astype(np.uint8)).resize((W, H), Image.LANCZOS, box=(x0, y0, x0 + w, y0 + h)), np.float32)
+    zz = np.asarray(Image.fromarray(a).resize((W, H), Image.LANCZOS, box=(x0, y0, x0 + w, y0 + h)), np.float32)
     lo = L[tuple(cap_at(j / FPS))]; al = lo[..., 3:4] / 255.0
-    out = (zz * (1 - al) + lo[..., :3] * al).astype(np.uint8)
-    enc.stdin.write(np.ascontiguousarray(out).tobytes())
+    enc.stdin.write(np.ascontiguousarray((zz * (1 - al) + lo[..., :3] * al).astype(np.uint8)).tobytes())
 for f in head[NFIX:]:
     enc.stdin.write(np.ascontiguousarray(f).tobytes())
 n = len(head)
