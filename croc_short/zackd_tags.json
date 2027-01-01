@@ -1,0 +1,8 @@
+{"segments": [
+  {"frames": "1-60",    "categories": ["faces_expression", "animals_creatures", "water_fluids", "body_pose_motion"], "emotion": "fear", "character": "Mom", "note": "croc has the kid, legs kicking out of its jaws; mom runs in, terrified"},
+  {"frames": "61-158",  "categories": ["pressure_contact", "animals_creatures", "common_sense_motion"], "emotion": "anger", "character": "Mom", "note": "she pounds the back of its head with both fists - it only gets mad and thrashes"},
+  {"frames": "159-243", "categories": ["hands_holding", "common_sense_motion"], "emotion": "fear", "character": "Mom", "note": "worried, she pulls the car keys out of her jeans pocket"},
+  {"frames": "244-290", "categories": ["hands_holding", "animals_creatures", "physics_motion"], "emotion": "anger", "character": "Mom", "note": "determined, she gouges the key into its eye; the croc jerks back and opens its jaws"},
+  {"frames": "291-420", "categories": ["animals_creatures", "water_fluids", "physics_motion", "common_sense_motion"], "note": "kid slides out and gets up; croc backs into the river; keys drop and land on the mud"},
+  {"frames": "421-486", "categories": ["hands_holding", "pressure_contact", "stance_balance"], "emotion": "joy", "character": "Mom", "note": "relief: she kneels and hugs the kid, smiling"}
+]}
